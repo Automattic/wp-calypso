@@ -529,6 +529,10 @@ function getReaderCurrentPost( config ) {
 }
 
 function getReaderEmptyViewHeading( config ) {
+	if ( config?.display?.emptyViewHeading ) {
+		return config.display.emptyViewHeading;
+	}
+
 	return getReaderCurrentPost( config )
 		? __( 'Ask me anything about this post.', __i18n_text_domain__ )
 		: __( 'Ask me anything about this blog.', __i18n_text_domain__ );
