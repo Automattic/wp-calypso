@@ -11,6 +11,7 @@ import { vi } from 'vitest';
 import EmptyContent from 'calypso/components/empty-content';
 import * as pageView from 'calypso/lib/analytics/page-view';
 import * as tracks from 'calypso/lib/analytics/tracks';
+import * as navigation from 'calypso/lib/navigate';
 import { PREFERENCES_SET, SELECTED_SITE_SET } from 'calypso/state/action-types';
 import { redirectToLogout } from 'calypso/state/current-user/actions';
 import { requestSite } from 'calypso/state/sites/actions';
@@ -442,6 +443,31 @@ describe( 'siteSelection', () => {
 		expect( next ).not.toHaveBeenCalled();
 		// It settled on its redirect straight away instead of waiting out the backoff.
 		expect( page.redirect ).toHaveBeenCalled();
+	} );
+
+	it( 'should authorize an unlinked checkout in the fetched WordPress directory', async () => {
+		const adminUrl = `https://${ SITE_SLUG }/wordpress/wp-admin/`;
+		respondWithSite( {
+			URL: `https://${ SITE_SLUG }`,
+			meta: { links: { xmlrpc: `https://${ SITE_SLUG }/wordpress/xmlrpc.php` } },
+		} );
+		const navigate = vi.spyOn( navigation, 'navigate' ).mockImplementation( () => {} );
+		const checkoutPath = `/checkout/${ SITE_SLUG }/jetpack_videopress`;
+		const { next } = selectSite( () => unmanageableSiteState, {
+			path: `${ checkoutPath }?unlinked=1`,
+			pathname: checkoutPath,
+			query: { unlinked: '1' },
+		} );
+
+		await vi.advanceTimersByTimeAsync( 0 );
+
+		expect( navigate ).toHaveBeenCalledTimes( 1 );
+		const redirectUrl = new URL( navigate.mock.calls[ 0 ][ 0 ] );
+		expect( redirectUrl.origin + redirectUrl.pathname ).toBe( adminUrl );
+		expect( redirectUrl.searchParams.get( 'dest_url' ) ).toBe(
+			`${ window.origin }${ checkoutPath }`
+		);
+		expect( next ).not.toHaveBeenCalled();
 	} );
 
 	it( 'should give up retrying once the backoff is exhausted', async () => {
