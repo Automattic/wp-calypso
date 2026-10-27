@@ -118,6 +118,16 @@ const REMOVED_TAILORED_FLOWS: RedirectRule[] = [
 	{ flow: 'update-options', to: toSitePath( '/home' ) },
 	// Still linked from My Home's checklist, so don't leave a Back button that bounces here.
 	{ flow: 'update-design', to: toSitePath( '/themes' ), replace: true },
+	// A buyer mid-purchase returns from checkout with their new site's ID. A paid-media landing
+	// page still links here, so don't leave a Back button that bounces here.
+	{
+		flow: 'onboarding-unified',
+		to: ( searchParams ) =>
+			searchParams.has( 'siteId' )
+				? toSitePath( '/home' )( searchParams )
+				: '/start/onboarding-pm:lang?',
+		replace: true,
+	},
 	// Still linked from the store admin, so don't leave a Back button that bounces here.
 	{ flow: 'woo-hosted-plans', to: '/setup/plan-upgrade', replace: true },
 ];
