@@ -9,11 +9,13 @@ export function ActivityEvent( {
 	activity,
 	adminUrl,
 	badge,
+	action,
 }: {
 	activity: Activity;
 	adminUrl?: string;
 	/** Shown after the event text, on the same line. */
 	badge?: ReactNode;
+	action?: ReactNode;
 } ) {
 	const { activityDescription, activityIcon, activityTitle } = activity;
 	const formattedContent = activityDescription.items.length
@@ -45,6 +47,7 @@ export function ActivityEvent( {
 						{ badge && <span className="site-activity-logs__event-badge">{ badge }</span> }
 					</span>
 				) }
+				{ action }
 			</HStack>
 		</HStack>
 	);

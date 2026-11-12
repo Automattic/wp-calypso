@@ -9,7 +9,12 @@ import { ActivityEvent } from '../../../components/logs-activity/activity-event'
 import { Activity } from '../../../components/logs-activity/types';
 import { KnownThreatsBadge } from '../../backups/components/known-threats-badge';
 import { formatDateCell, getDateTimeLabel } from '../../logs/utils';
-import type { ActivityLogGroupCountResponse, BackupsKnownThreatsPage } from '@automattic/api-core';
+import { ManageBackupLink } from './manage-backup-link';
+import type {
+	ActivityLogGroupCountResponse,
+	BackupsKnownThreatsPage,
+	Site,
+} from '@automattic/api-core';
 import type { Field, Operator } from '@wordpress/dataviews';
 
 export type ActivityLogTypeOption = {
@@ -18,6 +23,7 @@ export type ActivityLogTypeOption = {
 };
 
 type UseActivityFieldsArgs = {
+	site: Site;
 	adminUrl?: string;
 } & (
 	| {
@@ -60,6 +66,7 @@ const isBackupCompleteRow = ( item: Activity ): boolean =>
 	item.activityIsRewindable && /^rewind__backup(_only)?_complete/.test( item.activityName ?? '' );
 
 export function useActivityFields( {
+	site,
 	adminUrl,
 	timezoneString,
 	gmtOffset,
@@ -70,6 +77,8 @@ export function useActivityFields( {
 	const isLargeScreen = useViewportMatch( 'huge', '>=' );
 	const dateTimeLabel = getDateTimeLabel( { timezoneString, gmtOffset, isLargeScreen } );
 	const localIsUTC = gmtOffset === 0;
+	// Inaccessible Jetpack sites can't open the backup detail route.
+	const canManageBackups = ! site.__inaccessible_jetpack_error;
 
 	return useMemo( () => {
 		const activityLogTypeElements: ActivityLogTypeOption[] = Object.entries(
@@ -145,6 +154,10 @@ export function useActivityFields( {
 									<KnownThreatsBadge count={ knownThreats.flagged } showWarning />
 								) : null
 							}
+							action={
+								canManageBackups &&
+								item.activityIsRewindable && <ManageBackupLink activity={ item } site={ site } />
+							}
 						/>
 					);
 				},
@@ -176,6 +189,8 @@ export function useActivityFields( {
 			},
 		];
 	}, [
+		site,
+		canManageBackups,
 		timezoneString,
 		gmtOffset,
 		locale,
