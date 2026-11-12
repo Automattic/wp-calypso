@@ -15,7 +15,7 @@ import { disable, enable } from '@automattic/calypso-config';
 import { QueryClient } from '@tanstack/react-query';
 import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { dispatch } from '@wordpress/data';
+import { dispatch, select } from '@wordpress/data';
 import { store as noticesStore } from '@wordpress/notices';
 import nock from 'nock';
 import { vi } from 'vitest';
@@ -153,15 +153,23 @@ async function startSurvey(
 	await user.click( screen.getByRole( 'button', { name: buttonName } ) );
 }
 
-async function pickReason( user: ReturnType< typeof userEvent.setup >, name: string ) {
+async function pickReason(
+	user: ReturnType< typeof userEvent.setup >,
+	name: string,
+	continueButton = 'Continue removal'
+) {
 	await user.click( await screen.findByRole( 'radio', { name: 'Too expensive' } ) );
 	await user.click( screen.getByRole( 'radio', { name } ) );
-	await user.click( screen.getByRole( 'button', { name: 'Continue removal' } ) );
+	await user.click( screen.getByRole( 'button', { name: continueButton } ) );
 }
 
-async function pickFoundBetterValue( user: ReturnType< typeof userEvent.setup > ) {
-	await startSurvey( user );
-	await pickReason( user, 'I found a competitor with better pricing/value' );
+async function pickFoundBetterValue(
+	user: ReturnType< typeof userEvent.setup >,
+	confirmButton = 'Continue removal',
+	continueButton = 'Continue removal'
+) {
+	await startSurvey( user, confirmButton );
+	await pickReason( user, 'I found a competitor with better pricing/value', continueButton );
 }
 
 const lackOfCustomization = 'Lack of customization features (e.g., colors, fonts, themes)';
@@ -718,6 +726,26 @@ describe( '<BillingPurchaseCancelScreen>', () => {
 
 	describe( 'free month offer', () => {
 		const monthlyPurchase = { ...purchase, bill_period_days: 31 } as Purchase;
+		const autoRenewingPurchase = {
+			...monthlyPurchase,
+			is_auto_renew_enabled: true,
+			price_integer: 900,
+		} as Purchase;
+
+		function mockDisableAutoRenew() {
+			return nock( 'https://public-api.wordpress.com' )
+				.post( `/rest/v1.1/upgrades/${ purchase.ID }/disable-auto-renew` )
+				.reply( 200, {
+					success: true,
+					upgrade: { ...autoRenewingPurchase, is_auto_renew_enabled: false },
+				} );
+		}
+
+		function mockExtend() {
+			return nock( 'https://public-api.wordpress.com' )
+				.post( `/wpcom/v2/upgrades/${ purchase.ID }/extend` )
+				.reply( 200, { status: 'completed' } );
+		}
 
 		test( 'offers a free month when the site never had one', async () => {
 			const user = userEvent.setup();
@@ -833,6 +861,147 @@ describe( '<BillingPurchaseCancelScreen>', () => {
 				expect( router.state.location.pathname ).toBe( `/me/billing/purchases/${ purchase.ID }` )
 			);
 			expect( router.state.location.search ).toEqual( { free_month: true } );
+		} );
+
+		test( 'shows the consent and turns auto-renew back on after the free month is added', async () => {
+			window.history.replaceState( {}, '', '/?intent=cancel' );
+			const user = userEvent.setup();
+			const check = mockHasExtended( 200, { has_extended: false } );
+			mockDisableAutoRenew();
+			const extend = mockExtend();
+			let extendDoneFirst = false;
+			let respond = () => {};
+			const responded = new Promise< void >( ( resolve ) => {
+				respond = resolve;
+			} );
+			const enable = nock( 'https://public-api.wordpress.com' )
+				.post( `/rest/v1.1/upgrades/${ purchase.ID }/enable-auto-renew` )
+				.reply( async () => {
+					extendDoneFirst = extend.isDone();
+					await responded;
+					return [ 200, { success: true, upgrade: autoRenewingPurchase } ];
+				} );
+			const { queryClient, router } = renderRemoveFlow( {
+				purchase: autoRenewingPurchase,
+				seedHasExtended: false,
+			} );
+			await waitForCheck( check, queryClient );
+
+			await pickFoundBetterValue( user, 'Cancel subscription', 'Continue' );
+			expect( await screen.findByText( /^By clicking “Get a free month”/ ) ).toBeVisible();
+			await user.click( screen.getByRole( 'button', { name: 'Get a free month' } ) );
+
+			await waitFor( () => expect( enable.isDone() ).toBe( true ) );
+			expect( extendDoneFirst ).toBe( true );
+			// The purchase page opens only once auto-renew is back on.
+			expect( router.state.location.pathname ).toBe( '/' );
+			respond();
+			await waitFor( () =>
+				expect( router.state.location.pathname ).toBe( `/me/billing/purchases/${ purchase.ID }` )
+			);
+		} );
+
+		test.each( [
+			{
+				reply: 'says it failed',
+				status: 200,
+				body: { success: false, upgrade: autoRenewingPurchase },
+			},
+			{
+				reply: 'is a server error',
+				status: 500,
+				body: { error: 'internal_error', message: 'Auto-renew could not be turned on.' },
+			},
+		] )(
+			'tells the customer and opens the purchase page when the auto-renew reply $reply',
+			async ( { status, body } ) => {
+				window.history.replaceState( {}, '', '/?intent=cancel' );
+				const user = userEvent.setup();
+				const check = mockHasExtended( 200, { has_extended: false } );
+				mockDisableAutoRenew();
+				mockExtend();
+				nock( 'https://public-api.wordpress.com' )
+					.post( `/rest/v1.1/upgrades/${ purchase.ID }/enable-auto-renew` )
+					.reply( status, body );
+				const { queryClient, router } = renderRemoveFlow( {
+					purchase: autoRenewingPurchase,
+					seedHasExtended: false,
+					withSnackbars: true,
+				} );
+				await waitForCheck( check, queryClient );
+
+				await pickFoundBetterValue( user, 'Cancel subscription', 'Continue' );
+				await user.click( await screen.findByRole( 'button', { name: 'Get a free month' } ) );
+
+				await waitFor( () =>
+					expect( router.state.location.pathname ).toBe( `/me/billing/purchases/${ purchase.ID }` )
+				);
+				expect( select( noticesStore ).getNotices() ).toEqual( [
+					expect.objectContaining( {
+						status: 'error',
+						type: 'snackbar',
+						content:
+							'Your free month was added, but we couldn’t turn auto-renew back on. You can turn it on from your plan settings.',
+					} ),
+				] );
+			}
+		);
+
+		test( 'turns auto-renew back on when the customer leaves before the free month is added', async () => {
+			window.history.replaceState( {}, '', '/?intent=cancel' );
+			const user = userEvent.setup();
+			const check = mockHasExtended( 200, { has_extended: false } );
+			mockDisableAutoRenew();
+			let respond = () => {};
+			const left = new Promise< void >( ( resolve ) => {
+				respond = resolve;
+			} );
+			nock( 'https://public-api.wordpress.com' )
+				.post( `/wpcom/v2/upgrades/${ purchase.ID }/extend` )
+				.reply( async () => {
+					await left;
+					return [ 200, { status: 'completed' } ];
+				} );
+			const enable = nock( 'https://public-api.wordpress.com' )
+				.post( `/rest/v1.1/upgrades/${ purchase.ID }/enable-auto-renew` )
+				.reply( 200, { success: true, upgrade: autoRenewingPurchase } );
+			const { queryClient, unmount } = renderRemoveFlow( {
+				purchase: autoRenewingPurchase,
+				seedHasExtended: false,
+			} );
+			await waitForCheck( check, queryClient );
+
+			await pickFoundBetterValue( user, 'Cancel subscription', 'Continue' );
+			await user.click( await screen.findByRole( 'button', { name: 'Get a free month' } ) );
+			unmount();
+			respond();
+
+			await waitFor( () => expect( enable.isDone() ).toBe( true ) );
+		} );
+
+		test( 'adds the free month in one click and leaves auto-renew alone on the legacy cancel link', async () => {
+			window.history.replaceState( {}, '', '/' );
+			const user = userEvent.setup();
+			const check = mockHasExtended( 200, { has_extended: false } );
+			mockExtend();
+			const enable = nock( 'https://public-api.wordpress.com' )
+				.post( `/rest/v1.1/upgrades/${ purchase.ID }/enable-auto-renew` )
+				.reply( 200, { success: true, upgrade: autoRenewingPurchase } );
+			const { queryClient, router } = renderRemoveFlow( {
+				purchase: autoRenewingPurchase,
+				seedHasExtended: false,
+			} );
+			await waitForCheck( check, queryClient );
+
+			await pickFoundBetterValue( user, 'Cancel subscription', 'Continue' );
+			const offer = await screen.findByRole( 'button', { name: 'Get a free month' } );
+			expect( screen.queryByText( /^By clicking/ ) ).not.toBeInTheDocument();
+			await user.click( offer );
+
+			await waitFor( () =>
+				expect( router.state.location.pathname ).toBe( `/me/billing/purchases/${ purchase.ID }` )
+			);
+			expect( enable.isDone() ).toBe( false );
 		} );
 	} );
 } );

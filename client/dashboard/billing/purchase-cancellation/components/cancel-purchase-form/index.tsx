@@ -89,6 +89,7 @@ interface CancelPurchaseFormProps {
 	surveyStep?: string;
 	upsell?: string;
 	willAtomicSiteRevert?: boolean;
+	willReenableAutoRenew?: boolean;
 	yearlyPlanSlug?: string;
 }
 
@@ -127,6 +128,7 @@ function SurveyContent( {
 	isVisible,
 	intent,
 	recordEvent,
+	willReenableAutoRenew,
 	yearlyPlanSlug,
 }: CancelPurchaseFormProps ) {
 	const { product_name: productName } = purchase;
@@ -170,6 +172,7 @@ function SurveyContent( {
 					purchase={ purchase }
 					recordEvent={ recordEvent }
 					showFreeMonthOffer={ upsell === 'free-month-offer' }
+					willReenableAutoRenew={ willReenableAutoRenew }
 					yearlyPlanSlug={ yearlyPlanSlug }
 				/>
 			);
@@ -205,6 +208,7 @@ function SurveyContent( {
 				recordEvent={ recordEvent }
 				refundAmount={ refundAmount }
 				upsell={ upsell ?? '' }
+				willReenableAutoRenew={ willReenableAutoRenew }
 			/>
 		);
 	}
