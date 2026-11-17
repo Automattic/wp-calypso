@@ -25,6 +25,7 @@ import {
 	DEFAULT_VIEW,
 	DEFAULT_LAYOUTS,
 } from '../../../../../../sites/deployments/dataviews/repository-views';
+import { useInstallGithub } from '../../../../../../sites/deployments/hooks/use-install-github';
 import illustrationDarkUrl from '../../../../../../sites/deployments/images/upsell-illustration-dark.svg';
 import illustrationUrl from '../../../../../../sites/deployments/images/upsell-illustration.svg';
 import HostingFeatureGatedWithCallout from '../../../../../../sites/hosting-features/components/hosting-feature-gated-with-callout';
@@ -34,9 +35,12 @@ import type { RenderModalProps, Action } from '@wordpress/dataviews';
 function RepositoriesList( { siteSlug }: { siteSlug: string } ) {
 	const router = useRouter();
 	const { data: site } = useSuspenseQuery( siteBySlugQuery( siteSlug ) );
-	const { error: githubInstallationsError, isLoading: isLoadingInstallations } = useQuery(
-		githubInstallationsQuery()
-	);
+	const {
+		error: githubInstallationsError,
+		isLoading: isLoadingInstallations,
+		refetch: refetchGithubInstallations,
+	} = useQuery( githubInstallationsQuery() );
+	const { installGithub } = useInstallGithub();
 
 	const searchParams = useSearch( { strict: false } );
 	const { view, updateView, resetView } = usePersistentView( {
@@ -107,8 +111,8 @@ function RepositoriesList( { siteSlug }: { siteSlug: string } ) {
 		return (
 			<DataViewsEmptyStateLayout
 				isCompact
-				title={ __( 'No repositories connected' ) }
-				description={ __( 'Deploy code from GitHub to this site.' ) }
+				title={ __( 'Deploy your code from GitHub' ) }
+				description={ __( 'Connect a repository to deploy automatically or manually.' ) }
 			/>
 		);
 	}
@@ -120,11 +124,17 @@ function RepositoriesList( { siteSlug }: { siteSlug: string } ) {
 		return (
 			<DataViewsEmptyStateLayout
 				isCompact
-				title={ __( 'Connect your GitHub account' ) }
-				description={ __(
-					'Install the WordPress.com app on GitHub to see the repositories connected to this site.'
-				) }
-			/>
+				title={ __( 'Install the WordPress.com app on GitHub' ) }
+				description={ __( 'This site’s repositories will appear here once the app is installed.' ) }
+			>
+				<Button
+					variant="secondary"
+					__next40pxDefaultSize
+					onClick={ () => installGithub( { onSuccess: () => refetchGithubInstallations() } ) }
+				>
+					{ __( 'Install the WordPress.com app' ) }
+				</Button>
+			</DataViewsEmptyStateLayout>
 		);
 	}
 
