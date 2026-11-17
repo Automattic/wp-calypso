@@ -66,7 +66,9 @@ export function NameRenderer( {
 	return (
 		<HStack justify="flex-start" alignment="center" spacing={ 1 }>
 			{ muted ? (
-				<Text variant="muted">{ value }</Text>
+				<Text variant="muted" style={ titleFieldTextOverflowStyles }>
+					{ value }
+				</Text>
 			) : (
 				<span style={ titleFieldTextOverflowStyles }>{ value }</span>
 			) }
