@@ -41,6 +41,8 @@ import PageLayout from '../../../../../components/page-layout';
 import RouterLinkButton from '../../../../../components/router-link-button';
 import { adjustDataViewFieldsForWidth } from '../../../../../utils/dataviews-width';
 
+import './style.scss';
+
 export default function PurchasesList() {
 	const { supports } = useAppContext();
 	// Hosts without a `me` section embed these screens already scoped to a site,
