@@ -15,6 +15,7 @@ import {
 	useDeepLinkedDataViewsAction,
 } from '../../../../../components/dataviews-action-modal';
 import { DataViewsCard } from '../../../../../components/dataviews-card';
+import { DataViewsEmptyStateLayout } from '../../../../../components/dataviews-empty-state-layout';
 import { Notice } from '../../../../../components/notice';
 import { PageHeader } from '../../../../../components/page-header';
 import PageLayout from '../../../../../components/page-layout';
@@ -212,6 +213,21 @@ function SiteDomains( {
 					getItemId={ getDomainId }
 					defaultLayouts={ isNarrow ? { grid: layouts.grid } : layouts }
 					config={ DOMAINS_LIST_CONFIG }
+					empty={
+						view.search ? (
+							<DataViewsEmptyStateLayout
+								isBorderless
+								title={ __( 'No domains match your search' ) }
+								description={ __( 'Try a different search term.' ) }
+							/>
+						) : (
+							<DataViewsEmptyStateLayout
+								isBorderless
+								title={ __( 'No domains match your filters' ) }
+								description={ __( 'Try different filters, or reset them.' ) }
+							/>
+						)
+					}
 				>
 					{ isCardsLayout ? (
 						<DomainCardsLayout
