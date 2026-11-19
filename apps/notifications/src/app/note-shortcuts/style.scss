@@ -8,6 +8,7 @@
 	// Lift the popover off the dark panel like the Actions menu: a lighter surface and
 	// a visible edge.
 	@include ui-mixins.when-dark-theme {
+		/* stylelint-disable plugin-wpds/no-setting-wpds-custom-properties -- Existing overrides of design system tokens. */
 		--wpds-color-background-surface-neutral-strong: color-mix(
 			in srgb,
 			var(--dashboard-surface__background-color) 94%,
@@ -15,6 +16,7 @@
 		);
 		--wpds-color-foreground-content-neutral: var(--dashboard__text-color);
 		--wpds-color-stroke-surface-neutral: var(--wpds-color-stroke-surface-neutral-strong);
+		/* stylelint-enable plugin-wpds/no-setting-wpds-custom-properties */
 	}
 
 	.wpnc__keyboard-shortcuts-title {
