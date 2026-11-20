@@ -23,7 +23,9 @@
 
 	// DataViews also sizes the sticky actions column and its fade with the token; keep its default there.
 	.dataviews-view-table__actions-column {
+		/* stylelint-disable plugin-wpds/no-setting-wpds-custom-properties -- TODO: Migrate away from overriding design system tokens. */
 		--wpds-dimension-padding-2xl: 24px;
+		/* stylelint-enable plugin-wpds/no-setting-wpds-custom-properties */
 	}
 
 	// Components 45 pads the card body with the same token; keep components 44's medium padding.

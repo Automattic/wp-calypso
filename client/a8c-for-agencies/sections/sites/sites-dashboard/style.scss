@@ -47,12 +47,16 @@
 	.dataviews-view-table:not(.has-actions) tr::after {
 		width: 16px;
 		min-width: 16px;
+		/* stylelint-disable plugin-wpds/no-setting-wpds-custom-properties -- TODO: Migrate away from overriding design system tokens. */
 		--wpds-dimension-padding-2xl: 16px;
+		/* stylelint-enable plugin-wpds/no-setting-wpds-custom-properties */
 
 		@media ( min-width: $break-small ) {
 			width: 64px;
 			min-width: 64px;
+			/* stylelint-disable plugin-wpds/no-setting-wpds-custom-properties -- TODO: Migrate away from overriding design system tokens. */
 			--wpds-dimension-padding-2xl: 24px;
+			/* stylelint-enable plugin-wpds/no-setting-wpds-custom-properties */
 		}
 	}
 

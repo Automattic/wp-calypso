@@ -51,7 +51,9 @@ a.dataviews-url-field {
 
 	// Tables inset their rows with a leading cell sized by this token, which also sets its scroll fade's ramp.
 	.dataviews-view-table tr::before {
+		/* stylelint-disable plugin-wpds/no-setting-wpds-custom-properties -- TODO: Migrate away from overriding design system tokens. */
 		--wpds-dimension-padding-2xl: #{$grid-unit-20};
+		/* stylelint-enable plugin-wpds/no-setting-wpds-custom-properties */
 	}
 
 	.dataviews-view-table tr td:first-child:not( :last-child ),
@@ -61,8 +63,10 @@ a.dataviews-url-field {
 
 	// A single-column row ends on its trailing edge cell, so that cell carries the 16px inset.
 	.dataviews-view-table:not( .has-actions ) tr:has( > :only-child )::after {
+		/* stylelint-disable plugin-wpds/no-setting-wpds-custom-properties -- TODO: Migrate away from overriding design system tokens. */
 		--wpds-dimension-padding-2xl: #{$grid-unit-20};
 		--wpds-dimension-padding-3xl: #{$grid-unit-20};
+		/* stylelint-enable plugin-wpds/no-setting-wpds-custom-properties */
 	}
 }
 
