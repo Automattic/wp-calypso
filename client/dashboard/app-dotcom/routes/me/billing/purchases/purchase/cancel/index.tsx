@@ -53,6 +53,7 @@ import DomainRemovalFlow from '../../../../../../../billing/purchase-cancellatio
 import MarketPlaceSubscriptionsDialog from '../../../../../../../billing/purchase-cancellation/components/marketplace-subscriptions-dialog';
 import {
 	CANCELLATION_OFFER_STEP,
+	FEEDBACK_STEP,
 	REMOVE_PLAN_STEP,
 	UPSELL_STEP,
 } from '../../../../../../../billing/purchase-cancellation/constants';
@@ -738,6 +739,14 @@ function CancelPurchaseInner() {
 	};
 
 	const clickNext = () => {
+		if (
+			state.surveyStep === FEEDBACK_STEP &&
+			( getSolutionsForReason( state.questionOneText ?? '' )?.length ?? 0 ) > 0
+		) {
+			recordEvent( 'calypso_purchases_cancel_options_eligible', {
+				cancellation_reason: state.questionOneText,
+			} );
+		}
 		changeSurveyStep( nextStep( state.surveyStep ?? '', allSteps ) );
 	};
 
