@@ -41,6 +41,21 @@ function makePurchase( overrides: Partial< Purchase > = {} ): Purchase {
 	} as Purchase;
 }
 
+const experimentName = 'calypso_cancel_options_cards_202611_v1';
+
+// Store a live assignment so ExPlat returns this variation from localStorage.
+function assignExperiment( variationName: string ) {
+	window.localStorage.setItem(
+		`explat-experiment--${ experimentName }`,
+		JSON.stringify( {
+			experimentName,
+			variationName,
+			retrievedTimestamp: Date.now(),
+			ttl: 3600,
+		} )
+	);
+}
+
 const noop = () => {};
 const defaultProps = {
 	isVisible: true,
@@ -71,6 +86,11 @@ describe( '<CancelPurchaseForm />', () => {
 	beforeEach( () => {
 		vi.clearAllMocks();
 		nock( 'https://wpcom.zendesk.com' ).get( '/embeddable/config' ).reply( 200, {} );
+		assignExperiment( 'control' );
+	} );
+
+	afterEach( () => {
+		window.localStorage.clear();
 	} );
 
 	test( 'asks for a cancellation reason for a Google Workspace purchase', () => {
