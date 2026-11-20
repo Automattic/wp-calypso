@@ -23,6 +23,7 @@
 	}
 
 	#{$theme} :where( * ) {
+		/* stylelint-disable plugin-wpds/no-setting-wpds-custom-properties -- TODO: Migrate away from overriding design system tokens. */
 		--wpds-typography-font-family-body: var( --ai-ui-theme-font );
 		--wpds-typography-font-family-heading: var( --ai-ui-theme-font );
 		--wpds-typography-font-size-xs: var( --ai-ui-theme-small-size );
@@ -88,6 +89,7 @@
 		--wpds-color-stroke-interactive-brand-disabled: var( --ai-ui-theme-border );
 		--wpds-color-stroke-surface-neutral: var( --ai-ui-theme-border );
 		--wpds-color-stroke-focus: var( --ai-ui-theme-ring );
+		/* stylelint-enable plugin-wpds/no-setting-wpds-custom-properties */
 	}
 
 	#{$theme} .ai-ui-renderer__text :is( h1, h2, h3, h4, h5, h6 ) {
