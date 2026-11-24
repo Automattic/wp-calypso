@@ -62,10 +62,11 @@ vi.mock( '@automattic/launchpad', () => ( {
 // dedicated "Close modal" button so tests can simulate the X / escape /
 // outside-click dismiss path that the real <Modal> wires up.
 vi.mock( '@wordpress/components', async () => {
-	const { Button } =
+	const { Button, Spinner } =
 		await vi.importActual< typeof import( '@wordpress/components' ) >( '@wordpress/components' );
 	return {
 		Button,
+		Spinner,
 		Modal: ( {
 			children,
 			headerActions,
