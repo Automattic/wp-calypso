@@ -9,7 +9,10 @@ import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import React from 'react';
 import { type Mock, vi } from 'vitest';
-import { useSiteSubscriptions } from 'calypso/reader/data/site-subscriptions';
+import {
+	getCachedFollowedNonSelfSitesCount,
+	useSiteSubscriptions,
+} from 'calypso/reader/data/site-subscriptions';
 import { useFollowedTags } from 'calypso/reader/data/tags';
 import { useNonSelfSubscriptionsCount } from 'calypso/reader/following/hooks/use-non-self-subscriptions-count';
 import {
@@ -189,6 +192,7 @@ vi.mock( 'calypso/reader/data/tags', () => ( {
 
 vi.mock( 'calypso/reader/data/site-subscriptions', () => ( {
 	useSiteSubscriptions: vi.fn( () => ( { subscriptions: [] } ) ),
+	getCachedFollowedNonSelfSitesCount: vi.fn( () => 0 ),
 } ) );
 
 vi.mock( 'calypso/reader/following/hooks/use-non-self-subscriptions-count', () => ( {
@@ -232,6 +236,7 @@ beforeEach( () => {
 
 	( useFollowedTags as Mock ).mockImplementation( () => ( { data: [], isPending: false } ) );
 	( useSiteSubscriptions as Mock ).mockReturnValue( { subscriptions: [] } );
+	vi.mocked( getCachedFollowedNonSelfSitesCount ).mockReturnValue( 0 );
 	( useNonSelfSubscriptionsCount as Mock ).mockImplementation( () => ( {
 		isLoading: false,
 		nonSelfSubscriptionsCount: 0,
@@ -696,6 +701,23 @@ describe( 'ReaderOnboardingRsm – onboarding completion', () => {
 		expect( recordTracksEvent ).toHaveBeenCalledWith(
 			`${ READER_ONBOARDING_TRACKS_EVENT_PREFIX }completed`,
 			expect.objectContaining( { followed_non_self_sites_count: 5 } )
+		);
+	} );
+
+	it( 'counts follows that reached the cache before the last render', async () => {
+		// The rendered follows are still empty, as when step 3's batch ends
+		// before React Query has told this component about its follows.
+		vi.mocked( getCachedFollowedNonSelfSitesCount ).mockReturnValue( 1 );
+
+		const user = userEvent.setup();
+		renderWithProvider( <ReaderOnboardingRsm /> );
+
+		await navigateToSubscribeStep( user );
+		await user.click( screen.getByRole( 'button', { name: 'Finish' } ) );
+
+		expect( recordTracksEvent ).toHaveBeenCalledWith(
+			`${ READER_ONBOARDING_TRACKS_EVENT_PREFIX }completed`,
+			expect.objectContaining( { followed_non_self_sites_count: 1 } )
 		);
 	} );
 
