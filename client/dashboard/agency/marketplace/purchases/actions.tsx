@@ -275,8 +275,7 @@ export function useLicenseActions( {
 		useDispatch( noticesStore );
 	const { mutate: fetchDownloadUrl } = useMutation(
 		withSnackbar( jetpackAgencyLicenseDownloadUrlMutation( agencyId ), {
-			error: ( error ) =>
-				error.message || __( 'Failed to download the product. Please try again.' ),
+			error: { source: 'server' },
 		} )
 	);
 
