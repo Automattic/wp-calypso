@@ -52,7 +52,11 @@ const InlineSupportLink = ( {
 	};
 
 	if ( opensInPanel ) {
-		return <Link { ...linkProps }>{ children }</Link>;
+		return (
+			<Link { ...linkProps } rel={ supportDocData.postId ? 'noopener noreferrer' : undefined }>
+				{ children }
+			</Link>
+		);
 	}
 
 	return (

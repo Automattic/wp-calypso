@@ -13,7 +13,6 @@
  * });
  * // Renders: Updated <a href="/reader/blogs/123/posts/456">Hello World</a>
  */
-
 import { Link as UILink } from '@wordpress/ui';
 import { Fragment, type MouseEvent, type ReactNode } from 'react';
 import isA8CForAgencies from '../../../lib/a8c-for-agencies/is-a8c-for-agencies';
