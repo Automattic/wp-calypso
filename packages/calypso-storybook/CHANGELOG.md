@@ -7,7 +7,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-- Changed: Resolve `exports` with webpack's default conditions plus `calypso:src`, instead of a fixed list that included `require`. Imports of packages that list `require` before `import`, such as `date-fns` and `framer-motion`, now get their ES module build, which can be tree-shaken, and the `browser`, `development` and `production` conditions now apply.
+- Changed: Resolve `exports` with webpack's default conditions plus `calypso:src`, instead of a fixed list that included `require`. Imports of packages that list `require` before `import`, such as `date-fns` and `framer-motion`, now get their ES module build, which can be tree-shaken, and the `browser`, `development` and `production` conditions now apply. `import` stays in the list, so a CommonJS dependency's `require()` still shares a package's ES module build, as before.
 - Remove the loose-mode class-properties, private-methods and private-property-in-object Babel plugins, a Storybook 6 workaround. Class fields now compile as in the app's Babel config.
 
 ### Added
