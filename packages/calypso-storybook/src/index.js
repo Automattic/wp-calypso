@@ -110,6 +110,7 @@ module.exports = function storybookDefaultConfig( {
 				},
 			];
 			config.resolve.mainFields = [ 'browser', 'calypso:src', 'module', 'main' ];
+			// '...' is webpack's default list. Spelling it out made `import` pick packages' CommonJS builds.
 			config.resolve.conditionNames = [ 'calypso:src', '...' ];
 			config.plugins.push( ...plugins );
 			return config;
