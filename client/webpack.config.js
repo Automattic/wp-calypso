@@ -305,7 +305,7 @@ const webpackConfig = {
 	resolve: {
 		extensions: [ '.json', '.js', '.mjs', '.jsx', '.ts', '.tsx' ],
 		mainFields: [ 'browser', 'calypso:src', 'module', 'main' ],
-		conditionNames: [ 'calypso:src', 'import', 'module', 'require' ],
+		conditionNames: [ 'calypso:src', '...' ],
 		alias: Object.assign( {
 			debug: path.resolve( __dirname, '../node_modules/debug' ),
 			store: 'store/dist/store.modern',

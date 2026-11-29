@@ -149,7 +149,7 @@ const webpackConfig = {
 	resolve: {
 		extensions: [ '.json', '.js', '.mjs', '.jsx', '.ts', '.tsx' ],
 		mainFields: [ 'calypso:src', 'module', 'main' ],
-		conditionNames: [ 'calypso:src', 'import', 'module', 'require' ],
+		conditionNames: [ 'calypso:src', '...' ],
 		alias: {
 			'@automattic/calypso-config': 'calypso/server/config',
 		},

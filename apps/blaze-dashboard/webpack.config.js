@@ -119,7 +119,7 @@ module.exports = {
 	resolve: {
 		extensions: [ '.json', '.js', '.mjs', '.jsx', '.ts', '.tsx' ],
 		mainFields: [ 'browser', 'calypso:src', 'module', 'main' ],
-		conditionNames: [ 'calypso:src', 'import', 'module', 'require' ],
+		conditionNames: [ 'calypso:src', '...' ],
 	},
 	node: false,
 	plugins: [

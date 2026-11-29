@@ -110,7 +110,7 @@ module.exports = function storybookDefaultConfig( {
 				},
 			];
 			config.resolve.mainFields = [ 'browser', 'calypso:src', 'module', 'main' ];
-			config.resolve.conditionNames = [ 'calypso:src', 'import', 'module', 'require' ];
+			config.resolve.conditionNames = [ 'calypso:src', '...' ];
 			config.plugins.push( ...plugins );
 			return config;
 		},

@@ -2,6 +2,7 @@
 
 ## trunk
 
+- Changed: Resolve `exports` with webpack's default conditions plus `calypso:src`, instead of a fixed list that included `require`. Imports of packages that list `require` before `import`, such as `date-fns` and `framer-motion`, now get their ES module build, which can be tree-shaken, and the `browser`, `development` and `production` conditions now apply.
 - Removed: The `recursive-copy` dependency. `copy-assets` copies the same files with Node.js's built-in `fs`.
 - Added: `build-app-languages` takes `--outputFormat='JS,JSON'` to write both formats in one run.
 - Breaking: Remove the Jest `matchMedia` mock, `@automattic/calypso-build/jest/mocks/match-media`. No package in this repository uses it any more; Jest setups that do can define `window.matchMedia` themselves.
