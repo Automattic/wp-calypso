@@ -149,8 +149,8 @@ const webpackConfig = {
 	resolve: {
 		extensions: [ '.json', '.js', '.mjs', '.jsx', '.ts', '.tsx' ],
 		mainFields: [ 'calypso:src', 'module', 'main' ],
-		// '...' is webpack's default list. Spelling it out made `import` pick packages' CommonJS builds;
-		// `import` lets `require()` share a package's ES module build too.
+		// '...' keeps webpack's defaults; a hand-written list makes `import` take CommonJS builds.
+		// `import` lets `require()` share a package's ES module build.
 		conditionNames: [ 'calypso:src', '...', 'import' ],
 		alias: {
 			'@automattic/calypso-config': 'calypso/server/config',
