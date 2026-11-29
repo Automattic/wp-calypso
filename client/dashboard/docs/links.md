@@ -7,13 +7,16 @@
 - Links styled as buttons use `RouterLinkButton` or `Button` with an `href`.
 
 ```tsx
-<RouterLink to="/me/purchases">View purchases</RouterLink>
+// Dashboard route
+<RouterLink to="/me/purchases">View purchases</RouterLink>;
 
-<Link href={ wpcomLink( '/start' ) }>Create new site</Link>
+// Other text link
+<Link href={ wpcomLink( '/start' ) }>Create new site</Link>;
 
-<Link href="https://wordpress.com/support/" openInNewTab>
+// Opens in a new tab
+<Link href="https://developer.wordpress.org/" openInNewTab>
 	Learn more
-</Link>
+</Link>;
 ```
 
 ## URLs
