@@ -107,7 +107,6 @@
 /client/layout/community-translator @Automattic/i18n
 /client/lib/i18n-utils @Automattic/i18n
 /client/state/i18n @Automattic/i18n
-/packages/babel-plugin-i18n-calypso @Automattic/i18n
 /packages/i18n-calypso @Automattic/i18n
 /packages/i18n-utils @Automattic/i18n
 /packages/language-picker @Automattic/i18n

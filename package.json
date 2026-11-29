@@ -10,7 +10,6 @@
 			"desktop",
 			"apps/*",
 			"packages/*",
-			"!packages/wp-babel-makepot",
 			"test/e2e"
 		]
 	},
