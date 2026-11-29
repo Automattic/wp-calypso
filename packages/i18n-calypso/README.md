@@ -282,10 +282,10 @@ When the wrapped component is rendered, the render behavior of the original comp
 
 ```jsx
 // index.jsx
-import { render } from 'react-dom';
+import { createRoot } from 'react-dom/client';
 import Greeting from './greeting';
 
-render( <Greeting className="greeting" />, document.body );
+createRoot( document.body ).render( <Greeting className="greeting" /> );
 ```
 
 ## React Hook
