@@ -572,20 +572,6 @@ __metadata:
   languageName: unknown
   linkType: soft
 
-"@automattic/babel-plugin-i18n-calypso@workspace:packages/babel-plugin-i18n-calypso":
-  version: 0.0.0-use.local
-  resolution: "@automattic/babel-plugin-i18n-calypso@workspace:packages/babel-plugin-i18n-calypso"
-  dependencies:
-    "@automattic/calypso-eslint-config": "workspace:^"
-    "@automattic/calypso-typescript-config": "workspace:^"
-    gettext-parser: "npm:^4.0.3"
-    vite: "npm:^8.3.8"
-    vitest: "npm:^5.1.2"
-  peerDependencies:
-    "@babel/core": ^7.29.13
-  languageName: unknown
-  linkType: soft
-
 "@automattic/babel-plugin-preserve-i18n@workspace:^, @automattic/babel-plugin-preserve-i18n@workspace:packages/babel-plugin-preserve-i18n":
   version: 0.0.0-use.local
   resolution: "@automattic/babel-plugin-preserve-i18n@workspace:packages/babel-plugin-preserve-i18n"

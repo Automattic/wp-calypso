@@ -408,7 +408,7 @@ Note that when generating the jed file, all possible strings need to be taken in
 
 ## Extracting Translatable Strings From JavaScript Sources
 
-To extract `translate()`-d strings from your JavaScript code into a POT file, use [@automattic/wp-babel-makepot](https://www.npmjs.com/package/@automattic/wp-babel-makepot).
+To extract `translate()`-d strings from your JavaScript code into a POT file, use [@automattic/wp-babel-makepot](https://github.com/Automattic/wp-babel-makepot).
 
 ## Number Formatters (including currencies, percentages, etc.)
 
