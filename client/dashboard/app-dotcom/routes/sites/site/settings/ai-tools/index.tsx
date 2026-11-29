@@ -73,7 +73,7 @@ import McpConnectCard from '../../../../../../me/mcp/connect-card';
 import { collectNamespaces } from '../../../../../../sites/ai-tools/components/remote-abilities-section';
 import upsellIllustrationDarkUrl from '../../../../../../sites/ai-tools/components/upsell-illustration/upsell-illustration-dark.svg';
 import upsellIllustrationUrl from '../../../../../../sites/ai-tools/components/upsell-illustration/upsell-illustration.svg';
-import UpsellCallout from '../../../../../../sites/hosting-feature-gated-with-callout/upsell';
+import UpsellCallout from '../../../../../../sites/hosting-features/components/hosting-feature-upsell-callout';
 import {
 	getAgentEmailAddress,
 	getAgentEmailVCardDataUrl,
@@ -316,7 +316,7 @@ export default function AIToolsSettings( { siteSlug }: { siteSlug: string } ) {
 	const remoteOptIn = userSettings?.mcp_abilities?.remote_abilities_requiring_opt_in;
 	const { data: remoteAbilities } = useQuery( {
 		...siteAbilitiesQuery( site.ID, wpLocale || undefined ),
-		enabled: config.isEnabled( 'mcp-settings' ) && isAvailable && isMcpEnabled && !! site.jetpack,
+		enabled: config.isEnabled( 'mcp-settings' ) && isMcpEnabled && !! site.jetpack,
 	} );
 	// Count published abilities individually; an ability counts as enabled when
 	// its group key is allowed. Saved-only groups (catalog unreachable) fall
@@ -508,7 +508,7 @@ export default function AIToolsSettings( { siteSlug }: { siteSlug: string } ) {
 						/>
 					</div>
 				) }
-				{ config.isEnabled( 'mcp-settings' ) && isAvailable && (
+				{ config.isEnabled( 'mcp-settings' ) && (
 					<>
 						<McpConnectCard
 							siteSlug={ siteSlug }
