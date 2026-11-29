@@ -408,7 +408,7 @@ Note that when generating the jed file, all possible strings need to be taken in
 
 ## Extracting Translatable Strings From JavaScript Sources
 
-There is a companion [i18n-calypso-cli](https://npmjs.com/package/i18n-calypso-cli) package that provides a tool to extract `translate()`-d strings from your JavaScript code and generate a POT or PHP translation file.
+To extract `translate()`-d strings from your JavaScript code into a POT file, use [@automattic/wp-babel-makepot](https://www.npmjs.com/package/@automattic/wp-babel-makepot).
 
 ## Number Formatters (including currencies, percentages, etc.)
 
