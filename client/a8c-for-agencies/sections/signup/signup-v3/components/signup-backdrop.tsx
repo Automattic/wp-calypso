@@ -32,16 +32,10 @@ export const PATTERNS: Record< string, string > = {
 export const LAST_PATTERN_KEY = 'a4a-signup-backdrop-kind';
 
 /**
- * A pattern name, never the same as the last page load's. `?art=<name>` pins
- * one, for screenshots.
+ * A pattern name, never the same as the last page load's.
  */
 export function pickPattern( random: () => number = Math.random ): string {
 	const names = Object.keys( PATTERNS );
-	const pinned = new URLSearchParams( window.location.search ).get( 'art' );
-	if ( pinned && names.includes( pinned ) ) {
-		return pinned;
-	}
-
 	let last: string | null = null;
 	try {
 		last = window.localStorage.getItem( LAST_PATTERN_KEY );
