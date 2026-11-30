@@ -107,4 +107,14 @@ describe( 'ReaderSiteSubscription', () => {
 			'/reader/feeds/123456789'
 		);
 	} );
+
+	it( 'renders the Back button inside the main content column', () => {
+		renderReaderSiteSubscription( mockSiteSubscriptionContext() );
+
+		expect(
+			screen
+				.getByRole( 'button', { name: 'Back' } )
+				.closest( '.site-subscription-page__main-content' )
+		).not.toBeNull();
+	} );
 } );
