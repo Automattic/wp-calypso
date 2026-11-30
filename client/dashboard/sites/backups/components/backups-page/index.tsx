@@ -4,6 +4,7 @@ import { __ } from '@wordpress/i18n';
 import Breadcrumbs from '../../../../app/breadcrumbs';
 import { useIntlLocale } from '../../../../app/locale';
 import { PerformanceTrackerStop } from '../../../../app/performance-tracking';
+import { ButtonStack } from '../../../../components/button-stack';
 import { DateRangePicker } from '../../../../components/date-range-picker';
 import { PageHeader } from '../../../../components/page-header';
 import PageLayout from '../../../../components/page-layout';
@@ -73,7 +74,7 @@ export function BackupsPage( {
 	const shouldShowActions = hasBackups && ! isMobileDetailsView;
 
 	const actions = (
-		<>
+		<ButtonStack justify="flex-start" wrap>
 			{ /* This div is required to fix a layout width issue when the DateRangePicker is placed together with the BackupNowButton. */ }
 			<div>
 				<DateRangePicker
@@ -87,7 +88,7 @@ export function BackupsPage( {
 				/>
 			</div>
 			<BackupNowButton site={ site } backupState={ backupState } />
-		</>
+		</ButtonStack>
 	);
 
 	return (
