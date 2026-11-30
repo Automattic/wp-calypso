@@ -205,7 +205,6 @@ const staticSiteImportPreview: FlowV2< typeof initialize > = {
 			},
 			[ STEPS.STATIC_SITE_IMPORT_PROGRESS.slug ]: {
 				from,
-				platform,
 				// Going back to this step picks up the move it started, rather than copying the site again.
 				startedImport:
 					! isCheckoutFirstRun &&

@@ -65,6 +65,16 @@ export function decodeStaticSiteImportPath( path: string ) {
 	}
 }
 
+/** The host of an address, with or without its scheme, e.g. `example.com`, or '' if it isn't one. */
+export const getStaticSiteImportHost = ( url = '' ) => {
+	try {
+		const withScheme = /^https?:\/\//i.test( url ) ? url : `https://${ url }`;
+		return new URL( withScheme ).hostname.replace( /^www\./, '' );
+	} catch {
+		return '';
+	}
+};
+
 /**
  * What the build is doing, from the importer's own step. Steps that work page by page also say how
  * many pages are done. Servers that don't report the step show no detail.

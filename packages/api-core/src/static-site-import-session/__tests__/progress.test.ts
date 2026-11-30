@@ -4,6 +4,7 @@ import {
 	getStaticSiteImportBuildActivity,
 	getStaticSiteImportCopyActivity,
 	getStaticSiteImportCopyCount,
+	getStaticSiteImportHost,
 	getStaticSiteImportOverallProgress,
 	getStaticSiteImportStep,
 	getStaticSiteImportStepProgress,
@@ -82,5 +83,11 @@ describe( 'static site import progress', () => {
 
 	it( 'leaves a path that can’t be decoded as it is', () => {
 		expect( decodeStaticSiteImportPath( '/%E0%A4%A/' ) ).toBe( '/%E0%A4%A/' );
+	} );
+
+	it( 'reads the host of an address with or without its scheme', () => {
+		expect( getStaticSiteImportHost( 'www.example.com/about' ) ).toBe( 'example.com' );
+		expect( getStaticSiteImportHost( 'https://example.com' ) ).toBe( 'example.com' );
+		expect( getStaticSiteImportHost( '' ) ).toBe( '' );
 	} );
 } );

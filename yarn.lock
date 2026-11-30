@@ -1092,6 +1092,7 @@ __metadata:
   dependencies:
     "@ariakit/react": "npm:^0.4.44"
     "@ariakit/test": "npm:0.4.15"
+    "@automattic/api-core": "workspace:^"
     "@automattic/calypso-build": "workspace:^"
     "@automattic/calypso-color-schemes": "workspace:^"
     "@automattic/calypso-eslint-config": "workspace:^"

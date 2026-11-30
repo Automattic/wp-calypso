@@ -13,7 +13,6 @@ import { __, _n, sprintf } from '@wordpress/i18n';
 import { Icon, published } from '@wordpress/icons';
 import clsx from 'clsx';
 import { useRef } from 'react';
-import type { StaticSiteImport } from './use-static-site-import';
 import type { StaticSiteImportPreviewSummary, StaticSiteImportSession } from '@automattic/api-core';
 
 import './stage-progress.scss';
@@ -35,20 +34,21 @@ function useBuildSeconds( session: StaticSiteImportSession | undefined, current:
 
 /** The move's stages: a bar that fills stage by stage, over what each stage did. */
 export function StaticSiteImportStageProgress( {
-	siteImport,
+	session,
+	isFinished = false,
 	isPreview,
 	layout = 'rows',
 }: {
 	/** Absent until the move has started, when every stage is still to come. */
-	siteImport?: StaticSiteImport | null;
+	session?: StaticSiteImportSession;
+	/** The move is done, so every stage is too. */
+	isFinished?: boolean;
 	/** The copy goes onto a preview site, rather than the site the customer is moving to. */
 	isPreview: boolean;
 	/** Columns put each stage under its part of the bar, where there's room for them. */
 	layout?: 'rows' | 'columns';
 } ) {
-	const session = siteImport?.session;
 	const progress = session?.progress;
-	const isFinished = siteImport?.status === 'finished';
 	// How many stages are done, with the fraction of the one under way. It never goes back down, so
 	// a step the server reports out of order can't rewind the bar.
 	const position = useRef( 0 );

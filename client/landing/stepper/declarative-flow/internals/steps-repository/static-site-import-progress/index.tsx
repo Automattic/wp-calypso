@@ -1,5 +1,12 @@
-import { getStaticSiteImportErrorCode } from '@automattic/api-core';
-import { createStaticSiteImportSessionMutation } from '@automattic/api-queries';
+import { getStaticSiteImportErrorCode, getStaticSiteImportHost } from '@automattic/api-core';
+import {
+	createStaticSiteImportSessionMutation,
+	useStaticSiteImport,
+} from '@automattic/api-queries';
+import {
+	StaticSiteImportPreviewWindow,
+	StaticSiteImportStageProgress,
+} from '@automattic/components/src/static-site-import-progress';
 import { HelpCenter } from '@automattic/data-stores';
 import { Step } from '@automattic/onboarding';
 import { useMutation } from '@tanstack/react-query';
@@ -9,12 +16,6 @@ import { sprintf } from '@wordpress/i18n';
 import { useI18n } from '@wordpress/react-i18n';
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import DocumentHead from 'calypso/components/data/document-head';
-import { StaticSiteImportPreviewWindow } from 'calypso/dashboard/sites/static-site-import/moving-card';
-import { StaticSiteImportStageProgress } from 'calypso/dashboard/sites/static-site-import/stage-progress';
-import {
-	getSourceHost,
-	useStaticSiteImport,
-} from 'calypso/dashboard/sites/static-site-import/use-static-site-import';
 import { startWowFunnelSite } from 'calypso/landing/stepper/utils/wow-funnel-site';
 import { addSchemeIfMissing } from 'calypso/lib/url';
 import type { Step as StepType } from '../../types';
@@ -60,12 +61,11 @@ const StaticSiteImportProgressStep: StepType< {
 	accepts: {
 		/** The source being moved, as the customer gave it. */
 		from?: string;
-		platform?: string;
 		/** A move this step started before, such as before going back, to show instead of starting another. */
 		startedImport?: StaticSiteImportProgressStartedImport;
 	};
 	submits: StaticSiteImportProgressStepSubmits;
-} > = function StaticSiteImportProgressStep( { navigation, from, platform, startedImport } ) {
+} > = function StaticSiteImportProgressStep( { navigation, from, startedImport } ) {
 	const { __ } = useI18n();
 	const { setShowHelpCenter } = useDispatch( HELP_CENTER_STORE );
 	const [ started, setStarted ] = useState( startedImport );
@@ -189,8 +189,7 @@ const StaticSiteImportProgressStep: StepType< {
 		);
 	}
 
-	const sourceHost = getSourceHost( from );
-	const search = { importSessionId, from, platform };
+	const sourceHost = getStaticSiteImportHost( from );
 
 	return (
 		<>
@@ -215,7 +214,11 @@ const StaticSiteImportProgressStep: StepType< {
 										)
 							}
 						/>
-						<StaticSiteImportStageProgress siteImport={ siteImport } isPreview />
+						<StaticSiteImportStageProgress
+							session={ siteImport?.session }
+							isFinished={ isFinished }
+							isPreview
+						/>
 						<Step.PrimaryButton
 							className="static-site-import-progress-step__continue"
 							disabled={ ! started?.previewSiteSlug || isFinished }
@@ -225,7 +228,7 @@ const StaticSiteImportProgressStep: StepType< {
 						</Step.PrimaryButton>
 					</VStack>
 					<aside className="static-site-import-progress-step__panel">
-						<StaticSiteImportPreviewWindow siteImport={ siteImport } search={ search } />
+						<StaticSiteImportPreviewWindow session={ siteImport?.session } sourceUrl={ from } />
 					</aside>
 				</div>
 			</Step.WideLayout>

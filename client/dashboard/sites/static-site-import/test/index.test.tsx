@@ -1,6 +1,7 @@
 /**
  * @vitest-environment jsdom
  */
+import { useStaticSiteImport } from '@automattic/api-queries';
 import { renderHook, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import nock from 'nock';
@@ -12,10 +13,10 @@ import {
 	StaticSiteImportNotice,
 	StaticSiteImportProgress,
 	useOpenPreviewWhenReady,
-	useStaticSiteImport,
 } from '../index';
-import type { StaticSiteImport as StaticSiteImportState, StaticSiteImportSearch } from '../index';
+import type { StaticSiteImportSearch } from '../index';
 import type { Site, StaticSiteImportSession } from '@automattic/api-core';
+import type { StaticSiteImport as StaticSiteImportState } from '@automattic/api-queries';
 
 const site = {
 	ID: 42,

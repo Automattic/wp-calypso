@@ -2,23 +2,17 @@ import {
 	STATIC_SITE_IMPORT_TERMINAL_STATES,
 	getStaticSiteImportErrorCode,
 } from '@automattic/api-core';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useEffect, useRef } from 'react';
+import { siteQueryFilter } from './site';
 import {
 	approveStaticSiteImportSessionMutation,
 	isPermanentStaticSiteImportError,
 	pollStaticSiteImportSessionUntil,
-	siteQueryFilter,
 	staticSiteImportSessionQuery,
-	wowFunnelPendingQuery,
-} from '@automattic/api-queries';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useEffect, useRef } from 'react';
+} from './static-site-import-session';
+import { wowFunnelPendingQuery } from './wow-funnel-pending';
 import type { StaticSiteImportSession } from '@automattic/api-core';
-
-export interface StaticSiteImportSearch {
-	importSessionId?: string;
-	from?: string;
-	platform?: string;
-}
 
 export interface StaticSiteImport {
 	/**
@@ -43,15 +37,6 @@ export interface StaticSiteImport {
 // The share link is made when the build lands, so a finished preview can briefly read without one.
 const PREVIEW_URL_POLL_INTERVAL = 3000;
 const PREVIEW_URL_MAX_POLLS = 10;
-
-export const getSourceHost = ( url = '' ) => {
-	try {
-		const withScheme = /^https?:\/\//i.test( url ) ? url : `https://${ url }`;
-		return new URL( withScheme ).hostname.replace( /^www\./, '' );
-	} catch {
-		return '';
-	}
-};
 
 /**
  * Follows a site's import, and names the site as its destination once the move can take one.

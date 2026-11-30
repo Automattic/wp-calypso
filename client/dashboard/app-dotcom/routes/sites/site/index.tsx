@@ -1,4 +1,4 @@
-import { siteBySlugQuery } from '@automattic/api-queries';
+import { siteBySlugQuery, useStaticSiteImport } from '@automattic/api-queries';
 import { useSuspenseQuery } from '@tanstack/react-query';
 import {
 	__experimentalHStack as HStack,
@@ -53,7 +53,6 @@ import {
 	StaticSiteImportNotice,
 	StaticSiteImportProgress,
 	useOpenPreviewWhenReady,
-	useStaticSiteImport,
 } from '../../../../sites/static-site-import';
 import {
 	StorageWarningBanner,

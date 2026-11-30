@@ -53,7 +53,7 @@
 
 .static-site-import-stage-progress__label {
 	flex: none;
-	color: var( --dashboard__text-color );
+	color: var( --wpds-color-foreground-content-neutral, var( --color-text ) );
 }
 
 .static-site-import-stage-progress__detail {
@@ -62,13 +62,13 @@
 	justify-content: flex-end;
 	gap: 6px;
 	min-width: 0;
-	color: var( --dashboard__text-muted-color );
+	color: var( --wpds-color-foreground-content-neutral-weak, var( --color-text-subtle ) );
 	font-variant-numeric: tabular-nums;
 	text-align: end;
 
 	svg {
 		flex: none;
-		color: var( --dashboard__foreground-color-success );
+		color: var( --wpds-color-foreground-content-success-weak, var( --color-success ) );
 	}
 
 	span {
@@ -102,7 +102,7 @@
 		line-height: 20px;
 
 		&:not( .is-done, .is-current ) .static-site-import-stage-progress__label {
-			color: var( --dashboard__text-muted-color );
+			color: var( --wpds-color-foreground-content-neutral-weak, var( --color-text-subtle ) );
 		}
 	}
 

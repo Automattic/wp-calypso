@@ -1,5 +1,5 @@
-import { WordPressLogo } from '@automattic/components/src/logos/wordpress-logo';
 import { useEffect, useState } from 'react';
+import { WordPressLogo } from '../logos/wordpress-logo';
 
 import './colliding-cards.scss';
 

@@ -69,12 +69,13 @@ lands. The started session and preview are kept in the flow state under the step
 source they copy. Going back to the step for the same source picks up that move (`startedImport`)
 instead of starting another.
 
-The step tracks the move with the same parts as the site’s Overview, from
-`client/dashboard/sites/static-site-import`: the hook (`useStaticSiteImport`), the site window
-(`StaticSiteImportPreviewWindow`) and the stages (`StaticSiteImportStageProgress`). The stages are
-a bar with a segment per stage, each filling as its stage goes, over what each finished stage did.
-The stages and the window show as soon as the step opens, before the session exists. The window shows two colliding cards until the first page is copied, then the list of
-pages, with a check on each copied one. When the move finishes, or the customer selects **Continue while
+The step tracks the move with the same parts as the site’s Overview: the hook
+(`useStaticSiteImport`) from `@automattic/api-queries`, and the site window
+(`StaticSiteImportPreviewWindow`) and the stages (`StaticSiteImportStageProgress`) from
+`@automattic/components/src/static-site-import-progress`. The stages are a bar with a segment per
+stage, each filling as its stage goes, over what each finished stage did. The stages and the window
+show as soon as the step opens, before the session exists. The window shows two colliding cards
+until the first page is copied, then the list of pages, with a check on each copied one. When the move finishes, or the customer selects **Continue while
 we’re copying**, the flow offers plans, and checkout buys the plan for the preview, which then
 opens its Overview. Skipping plans before the move finishes opens the preview’s Overview, which
 shows the move.
