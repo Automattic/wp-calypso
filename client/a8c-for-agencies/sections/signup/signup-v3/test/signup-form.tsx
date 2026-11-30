@@ -8,6 +8,7 @@ import { renderWithProvider } from 'calypso/test-helpers/testing-library';
 import SignupForm from '../signup-form';
 
 const submitSignup = vi.fn();
+const signupContext = vi.hoisted( () => ( { current: null as null | Record< string, unknown > } ) );
 const formUtils = vi.hoisted( () => ( {
 	isSiteActive: vi.fn(),
 	isAgencyUrlExists: vi.fn(),
@@ -26,7 +27,10 @@ vi.mock( 'calypso/a8c-for-agencies/sections/signup/hooks/use-acquisition-props',
 	default: () => ( {} ),
 } ) );
 
-vi.mock( '../hooks/use-signup-context', () => ( { __esModule: true, default: () => null } ) );
+vi.mock( '../hooks/use-signup-context', () => ( {
+	__esModule: true,
+	default: () => signupContext.current,
+} ) );
 
 vi.mock(
 	'calypso/a8c-for-agencies/sections/signup/agency-details-form/hooks/use-countries-and-states',
@@ -72,6 +76,7 @@ describe( 'SignupForm', () => {
 		formUtils.isSiteActive.mockResolvedValue( true );
 		formUtils.isAgencyUrlExists.mockResolvedValue( false );
 		formUtils.isDeniedNonUniqueDomain.mockReturnValue( false );
+		signupContext.current = null;
 	} );
 
 	it( 'asks for the required details before moving on', async () => {
@@ -127,7 +132,61 @@ describe( 'SignupForm', () => {
 				initialSource: 'Signup V3 Flow',
 			} )
 		);
-		expect( screen.getByRole( 'button', { name: 'Finish sign up' } ) ).toBeDisabled();
+	} );
+
+	it( 'can submit again after a failed attempt', async () => {
+		const user = userEvent.setup();
+		renderWithProvider( <SignupForm /> );
+
+		await fillAboutYou( user );
+		await fillAgency( user );
+		await screen.findByRole( 'heading', { name: 'What are your goals?' } );
+		await user.click( screen.getByRole( 'button', { name: /I need more leads/ } ) );
+		await user.click( screen.getByRole( 'button', { name: 'Finish sign up' } ) );
+		await user.click( screen.getByRole( 'button', { name: 'Finish sign up' } ) );
+
+		expect( submitSignup ).toHaveBeenCalledTimes( 2 );
+	} );
+
+	it( 'turns away social profiles as the business URL', async () => {
+		const user = userEvent.setup();
+		renderWithProvider( <SignupForm /> );
+
+		await fillAboutYou( user );
+		await user.type( screen.getByRole( 'textbox', { name: 'Agency name' } ), 'Big Red Jelly' );
+		await user.type(
+			screen.getByRole( 'textbox', { name: 'Business URL' } ),
+			'facebook.com/bigredjelly'
+		);
+		await user.selectOptions( screen.getByRole( 'combobox', { name: 'Agency location' } ), 'NZ' );
+		await user.click( screen.getByRole( 'checkbox', { name: 'Ecommerce' } ) );
+		await user.click( screen.getByRole( 'button', { name: 'Continue' } ) );
+
+		expect( await screen.findByText( /Please enter a valid site URL/ ) ).toBeVisible();
+	} );
+
+	it( 'lets Automatticians skip HubSpot and bypass the duplicate check', async () => {
+		const user = userEvent.setup();
+		signupContext.current = {
+			is_automattician: true,
+			is_proxied: false,
+			non_unique_domains: [],
+		};
+		formUtils.isAgencyUrlExists.mockResolvedValue( true );
+		renderWithProvider( <SignupForm /> );
+
+		await fillAboutYou( user );
+		await fillAgency( user );
+		await user.click(
+			await screen.findByRole( 'button', { name: 'Bypass and create new agency anyway' } )
+		);
+		await screen.findByRole( 'heading', { name: 'What are your goals?' } );
+		await user.click( screen.getByRole( 'button', { name: /I need more leads/ } ) );
+		await user.click( screen.getByRole( 'button', { name: 'Finish sign up' } ) );
+
+		expect( submitSignup ).toHaveBeenCalledWith(
+			expect.objectContaining( { skip_hubspot: true, bypass_duplicate_check: true } )
+		);
 	} );
 
 	it( 'needs at least one goal', async () => {

@@ -20,6 +20,7 @@ import {
 	getServicesOfferedOptions,
 } from '../lib/options';
 import type { DetailsField } from '../hooks/use-agency-details-validation';
+import type { SignupContext } from '../hooks/use-signup-context';
 import type { SignupData } from '../lib/signup-data';
 import type { MutableRefObject } from 'react';
 
@@ -31,20 +32,26 @@ type Props = {
 	// Filled in with this step's current answers, so going back to an
 	// earlier step (from the step header) keeps them.
 	draftRef: MutableRefObject< ( () => Partial< SignupData > ) | null >;
+	signupContext: SignupContext | null;
 };
 
 // Listed first in the country select. A guess at where most signups come from;
 // check against real signup data.
 const POPULAR_COUNTRIES = [ 'US', 'GB', 'CA', 'AU', 'IN' ];
 
-export default function AboutAgencyStep( { initialData, onContinue, draftRef }: Props ) {
+export default function AboutAgencyStep( {
+	initialData,
+	onContinue,
+	draftRef,
+	signupContext,
+}: Props ) {
 	const translate = useTranslate();
 	const { countryOptions } = useCountriesAndStates();
 	// A few common countries first, then the full list (which repeats them).
 	const popularCountries = POPULAR_COUNTRIES.map( ( code ) =>
 		countryOptions.find( ( option ) => option.value === code )
 	).filter( ( option ): option is ( typeof countryOptions )[ number ] => !! option );
-	const { check, internalFlags, dialogs } = useDuplicateAgencyCheck( onContinue );
+	const { check, internalFlags, dialogs } = useDuplicateAgencyCheck( onContinue, signupContext );
 	const { data, errors, update, onFieldChange, handleSubmit, formRef, isBusy } = useDetailsStep(
 		initialData,
 		REQUIRED_FIELDS,
