@@ -30,16 +30,21 @@ describe( 'loadCheckoutSupportAssignment', () => {
 		vi.useRealTimers();
 	} );
 
-	it( 'returns the variation the user is assigned to', async () => {
-		mockLoadExperimentAssignment.mockResolvedValue( assignment( 'human_only' ) );
+	// The experiment's variation names differ from the Help Center's for the human-only group.
+	it.each( [
+		[ 'control', 'control' ],
+		[ 'human', 'human_only' ],
+		[ 'hybrid', 'hybrid' ],
+	] )( 'returns the experiment variation %s as %s', async ( variationName, variation ) => {
+		mockLoadExperimentAssignment.mockResolvedValue( assignment( variationName ) );
 
 		await expect( loadCheckoutSupportAssignment() ).resolves.toEqual( {
-			variation: 'human_only',
+			variation,
 			timedOut: false,
 			durationMs: expect.any( Number ),
 		} );
 		expect( mockLoadExperimentAssignment ).toHaveBeenCalledWith(
-			'calypso_checkout_support_routing'
+			'wpcom_help_center_checkout_to_human'
 		);
 	} );
 
