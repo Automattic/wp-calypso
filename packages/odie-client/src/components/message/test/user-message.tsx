@@ -74,6 +74,8 @@ const renderMessage = (
 		isUserEligibleForPaidSupport = true,
 		forceEmailSupport = false,
 		isChatLoaded = true,
+		canConnectToZendesk = true,
+		humanSupportRouting = null as { Step: () => null } | null,
 		trackEvent = vi.fn(),
 	} = {}
 ) => {
@@ -81,10 +83,11 @@ const renderMessage = (
 	( useOdieAssistantContext as Mock ).mockReturnValue( {
 		chat: { provider: 'odie', status: 'loaded', messages: [ shownMessage ] },
 		isUserEligibleForPaidSupport,
-		canConnectToZendesk: true,
+		canConnectToZendesk,
 		forceEmailSupport,
 		isChatRestricted: false,
 		isChatLoaded,
+		humanSupportRouting,
 		trackEvent,
 	} );
 
@@ -108,6 +111,38 @@ describe( 'UserMessage support options', () => {
 			location: 'user-message',
 			destinations: 'forum',
 		} );
+	} );
+} );
+
+describe( 'UserMessage with a routing step', () => {
+	beforeEach( () => {
+		mockHasReachedLimit = false;
+	} );
+
+	/** The button opens the routing step, so text about email or cookies would send users astray. */
+	it.each( [
+		{
+			reason: 'third-party cookies are blocked',
+			message: getOdieZendeskConnectionErrorMessage(),
+			context: { canConnectToZendesk: false, isChatLoaded: false },
+		},
+		{
+			reason: 'chat is email-only',
+			message: getOdieEmailFallbackMessage(),
+			context: { forceEmailSupport: true },
+		},
+		{
+			reason: "the chat client hasn't loaded",
+			message: getOdieZendeskConnectionErrorMessage(),
+			context: { isChatLoaded: false },
+		},
+	] )( 'offers a person when $reason', ( { message, context } ) => {
+		renderMessage( message, { ...context, humanSupportRouting: { Step: () => null } } );
+
+		expect(
+			screen.getByText( 'Would you like to continue your conversation with a support agent?' )
+		).toBeVisible();
+		expect( screen.getByRole( 'button', { name: 'Get support' } ) ).toBeVisible();
 	} );
 } );
 

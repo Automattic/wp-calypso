@@ -76,6 +76,7 @@ export const UserMessage = ( {
 		isChatRestricted,
 		isChatLoaded,
 		chat,
+		humanSupportRouting,
 	} = useOdieAssistantContext();
 
 	const { data: currentSupportInteraction } = useCurrentSupportInteraction();
@@ -108,14 +109,16 @@ export const UserMessage = ( {
 			return getConversationLimitReachedMessage().content;
 		}
 
+		// A routing step takes the request even when the chat can't start, so the message offers a
+		// person, as GetSupport does, rather than email or cookie settings.
 		return getDisplayMessage(
 			!! hasRecentOpenConversation,
 			isUserEligibleForPaidSupport,
-			canConnectToZendesk,
-			forceEmailSupport,
+			canConnectToZendesk || !! humanSupportRouting,
+			forceEmailSupport && ! humanSupportRouting,
 			isChatRestricted,
 			message?.context?.flags?.is_error_message,
-			isChatLoaded
+			isChatLoaded || !! humanSupportRouting
 		);
 	};
 
