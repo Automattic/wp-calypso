@@ -18,7 +18,7 @@ import InlineSupportLink from '../inline-support-link';
 import { SectionHeader } from '../section-header';
 import { getCaContactFormFields, getCaContactFormLayout, hasCaDomain } from './ca-contact-fields';
 import { getContactFormFields } from './contact-form-fields';
-import { isValidityValid, mapValidationMessagesToFieldErrors } from './contact-validation-utils';
+import { mapValidationMessagesToFieldErrors } from './contact-validation-utils';
 import {
 	getFrContactFormFields,
 	getFrContactFormLayout,
@@ -64,8 +64,10 @@ export default function ContactForm( {
 	const [ formData, setFormData ] = useState< DomainContactDetails >(
 		initialData ?? { optOutTransferLock: false }
 	);
-	const [ lastValidationResult, setLastValidationResult ] =
-		useState< DomainContactValidationResponse | null >( null );
+	const [ lastValidation, setLastValidation ] = useState< {
+		item: DomainContactDetails;
+		result: DomainContactValidationResponse;
+	} | null >( null );
 	const selectedCountryCode = formData.countryCode ?? initialData?.countryCode ?? '';
 	const { data: statesList } = useQuery( statesListQuery( selectedCountryCode ) );
 
@@ -110,7 +112,7 @@ export default function ContactForm( {
 
 			validate( item )
 				.then( ( result ) => {
-					setLastValidationResult( result );
+					setLastValidation( { item, result } );
 					callbacks.forEach( ( callback ) => callback.resolve( result ) );
 				} )
 				.catch( ( error ) => {
@@ -142,8 +144,7 @@ export default function ContactForm( {
 				countryList ?? [],
 				statesList ?? [],
 				selectedCountryCode,
-				asyncValidator,
-				isOrganizationRequired
+				asyncValidator
 			),
 			...( needsUkFields ? getUkContactFormFields( ukRegistrantType ) : [] ),
 			...( needsFrFields ? getFrContactFormFields( frRegistrantType ) : [] ),
@@ -154,7 +155,6 @@ export default function ContactForm( {
 			statesList,
 			selectedCountryCode,
 			asyncValidator,
-			isOrganizationRequired,
 			needsUkFields,
 			ukRegistrantType,
 			needsFrFields,
@@ -198,34 +198,43 @@ export default function ContactForm( {
 		],
 	};
 
-	const { validity: formValidity } = useFormValidity( normalizedFormData, fields, form );
+	const { validity, isValid: isFormValid } = useFormValidity( normalizedFormData, fields, form );
 
 	// Whether the organization is required changes with the .fr registrant type,
 	// but useFormValidity only re-runs a field's validators when that field's
-	// value changes, so its `required` result would outlive the registrant type
-	// change that toggles it. The cross-field rule below enforces it instead.
-	const validity = useMemo( () => {
-		if ( ! formValidity?.organization?.required ) {
-			return formValidity;
-		}
-		const organizationValidity = { ...formValidity.organization };
-		delete organizationValidity.required;
-		return { ...formValidity, organization: organizationValidity };
-	}, [ formValidity ] );
-	const isFormValid = isValidityValid( validity );
+	// value changes, so a `required` result would outlive the registrant type
+	// change that toggles it. The flag is set only on the fields DataForm renders,
+	// for the label, and the cross-field rule below enforces it.
+	const displayFields = useMemo(
+		() =>
+			isOrganizationRequired
+				? fields.map( ( field ) =>
+						field.id === 'organization'
+							? { ...field, isValid: { ...field.isValid, required: true } }
+							: field
+					)
+				: fields,
+		[ fields, isOrganizationRequired ]
+	);
 
 	// A whole-form validation can invalidate a field (e.g. postal code) whose own
 	// validator DataForm won't re-run after another field (e.g. country) changes.
 	// Surface every field's error from the latest response, and gate Save on them.
-	const serverFieldErrors = useMemo(
-		() =>
-			mapValidationMessagesToFieldErrors(
-				lastValidationResult && ! lastValidationResult.success
-					? lastValidationResult.messages
-					: undefined
-			),
-		[ lastValidationResult ]
-	);
+	const serverFieldErrors = useMemo( () => {
+		const errors = mapValidationMessagesToFieldErrors(
+			lastValidation && ! lastValidation.result.success ? lastValidation.result.messages : undefined
+		);
+		// The endpoint's verdict on the organization depends on the .fr registrant
+		// type, and changing that type doesn't request a new validation.
+		if (
+			errors.organization &&
+			lastValidation &&
+			getFrExtra( lastValidation.item ).registrantType !== frRegistrantType
+		) {
+			delete errors.organization;
+		}
+		return errors;
+	}, [ lastValidation, frRegistrantType ] );
 
 	// Cross-field rules go through the same path, not through a field's own
 	// validator: useFormValidity only re-runs a field's validators when that
@@ -264,6 +273,7 @@ export default function ContactForm( {
 	const fieldsContainerRef = useRef< HTMLDivElement >( null );
 	const revealedErrorKeyRef = useRef( '' );
 	const fieldErrorKey = Object.keys( fieldErrors ).sort().join( ',' );
+	const hasServerFieldErrors = Object.keys( serverFieldErrors ).length > 0;
 	useEffect( () => {
 		if ( ! isDirty || ! fieldErrorKey ) {
 			revealedErrorKeyRef.current = '';
@@ -286,12 +296,19 @@ export default function ContactForm( {
 				)
 			);
 			// filter (not find) so checkValidity() runs on every control and reveals
-			// each invalid field, then focus the first invalid one.
+			// each invalid field, then focus the first invalid one. A cross-field
+			// error appears on the keystroke that causes it, so focus stays where it
+			// was: the controls focus themselves when they receive `invalid`.
+			const focusedBefore = container.ownerDocument.activeElement;
 			const invalidControls = controls.filter( ( control ) => ! control.checkValidity() );
-			invalidControls[ 0 ]?.focus();
+			if ( hasServerFieldErrors ) {
+				invalidControls[ 0 ]?.focus();
+			} else if ( focusedBefore instanceof HTMLElement ) {
+				focusedBefore.focus();
+			}
 		} );
 		return () => cancelAnimationFrame( raf );
-	}, [ isDirty, fieldErrorKey ] );
+	}, [ isDirty, fieldErrorKey, hasServerFieldErrors ] );
 
 	return (
 		<VStack spacing={ 10 }>
@@ -306,7 +323,7 @@ export default function ContactForm( {
 							<div ref={ fieldsContainerRef }>
 								<DataForm< DomainContactDetails >
 									data={ normalizedFormData }
-									fields={ fields }
+									fields={ displayFields }
 									form={ form }
 									validity={ validityWithFieldErrors }
 									onChange={ ( edits: Partial< DomainContactDetails > ) => {

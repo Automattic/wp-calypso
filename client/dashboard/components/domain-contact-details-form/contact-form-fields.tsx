@@ -182,8 +182,7 @@ export const getContactFormFields = (
 	countryList: CountryListItem[] | undefined,
 	statesList: StatesListItem[] | undefined,
 	countryCode: string,
-	asyncValidator: AsyncValidator,
-	isOrganizationRequired = false
+	asyncValidator: AsyncValidator
 ): Field< DomainContactDetails >[] => {
 	return [
 		{
@@ -209,7 +208,6 @@ export const getContactFormFields = (
 			label: __( 'Organization' ),
 			type: 'text',
 			isValid: {
-				required: isOrganizationRequired,
 				custom: createFieldAsyncValidator( 'organization', asyncValidator ),
 			},
 		},
