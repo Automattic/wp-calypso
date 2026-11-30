@@ -183,7 +183,8 @@ function applyCanvasPolicy( name: string, args: unknown ): CanvasPolicy {
 		};
 	}
 
-	// A call no chat made has no chat page to have left, and checks its own canvas.
+	// A call no chat made has no chat page to have left. WebMCP offers only `apply-block-edits`
+	// of these abilities, and that one checks its own canvas.
 	const isChatCall = ( args as { toolCallId?: unknown } | undefined )?.toolCallId !== null;
 
 	if ( isChatCall && CANVAS_BOUND_ABILITIES.has( normalizedName ) ) {

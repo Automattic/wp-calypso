@@ -484,10 +484,10 @@ describe( 'applyBlockEditsCallback', () => {
 	} );
 
 	describe( 'for a call no chat made', () => {
-		const ownMove = { from: 'Home', to: 'About' };
+		const move = { from: 'Home', to: 'About' };
 
 		it( 'ignores where the chat was', async () => {
-			vi.mocked( getBlockingMove ).mockReturnValue( ownMove );
+			vi.mocked( getBlockingMove ).mockReturnValue( move );
 
 			await applyBlockEditsCallback( { ...input, toolCallId: null } );
 
@@ -495,8 +495,8 @@ describe( 'applyBlockEditsCallback', () => {
 			expect( haveBlocksChanged ).toHaveBeenCalled();
 		} );
 
-		it( 'stops on its own canvas move', async () => {
-			const getOwnMove = () => ownMove;
+		it( 'checks its writes against its own canvas, and captures nothing once that is left', async () => {
+			const getOwnMove = () => move;
 			vi.mocked( watchOpenCanvas ).mockReturnValueOnce( getOwnMove );
 
 			await applyBlockEditsCallback( { ...input, toolCallId: null } );
@@ -508,6 +508,16 @@ describe( 'applyBlockEditsCallback', () => {
 			expect( captureCanvas ).not.toHaveBeenCalled();
 			expect( haveBlocksChanged ).not.toHaveBeenCalled();
 		} );
+	} );
+
+	// Big Sky's site build sends no id, unlike WebMCP's `null`.
+	it( 'checks a call with no id against the page the chat last saw', async () => {
+		vi.mocked( getBlockingMove ).mockReturnValue( { from: 'Home', to: 'About' } );
+
+		await applyBlockEditsCallback( { updates: [ update ] } );
+
+		expect( watchOpenCanvas ).not.toHaveBeenCalled();
+		expect( captureCanvas ).not.toHaveBeenCalled();
 	} );
 
 	it( 'takes an input that is not an object as an empty request', async () => {

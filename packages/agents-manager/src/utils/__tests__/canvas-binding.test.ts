@@ -43,6 +43,14 @@ describe( 'canvas binding', () => {
 		startNewUserRequest();
 	} );
 
+	it( 'reads no move while a navigation the agent started is on its way', () => {
+		setOpenPost( { id: 12, type: 'page', title: 'About' } );
+
+		bindToNavigationTarget( 'page:34' );
+
+		expect( getCanvasMove() ).toBeNull();
+	} );
+
 	it.each( [
 		[ 'stays open', { id: 12, type: 'page', title: 'About' }, null ],
 		[
@@ -58,14 +66,6 @@ describe( 'canvas binding', () => {
 		setOpenPost( next );
 
 		expect( getMove() ).toEqual( move );
-	} );
-
-	it( 'reads no move while a navigation the agent started is on its way', () => {
-		setOpenPost( { id: 12, type: 'page', title: 'About' } );
-
-		bindToNavigationTarget( 'page:34' );
-
-		expect( getCanvasMove() ).toBeNull();
 	} );
 
 	it( 'reads no move when no canvas was open to watch', () => {

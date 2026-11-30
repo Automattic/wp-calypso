@@ -65,10 +65,11 @@ Calypso and the Dashboard don't offer WebMCP tools yet, because they set neither
 
 What the code doesn't make obvious:
 
-- **Same ability, two sources**: the provider's ability wins over the registry's, because its path runs
-  the canvas guard. A listed server ability replaces any ability of that name.
+- **Same ability, two sources**: the provider's ability wins over the registry's, because only its calls
+  are marked as ones no chat made (`toolCallId: null`). A listed server ability replaces any ability of
+  that name.
 - **Canvas guard**: a chat call is checked against the page the chat last saw, and a WebMCP block edit
-  against the page open when it started.
+  against the page open when it started, except through a registry-only ability.
 - **Route settings don't apply**: the backend's route settings scope only the chat's tools.
 - **Block edits**: `wpcom/correct-block-edits` checks and fixes them first. If it returns an error or
   finds nothing to change, or the editor moved to another page meanwhile, nothing is applied. Sites that
