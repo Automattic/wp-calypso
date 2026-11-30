@@ -10,6 +10,7 @@ import userEvent from '@testing-library/user-event';
 import { speak } from '@wordpress/a11y';
 import nock from 'nock';
 import { vi } from 'vitest';
+import Snackbars from '../../../../../app/snackbars';
 import { render } from '../../../../../test-utils';
 import SiteBackupRestoreForm from '../form';
 import SiteBackupGranularRestoreForm from '../granular-form';
@@ -38,6 +39,7 @@ vi.mock( '@wordpress/data', () => ( {
 		createErrorNotice: mockCreateErrorNotice,
 	} ),
 	useRegistry: () => ( {} ),
+	useSelect: () => [],
 	combineReducers: vi.fn(),
 	createReduxStore: vi.fn(),
 	register: vi.fn(),
@@ -134,14 +136,17 @@ function mockBackups(
 
 const renderForm = () =>
 	render(
-		<SiteBackupRestoreForm
-			site={ site }
-			restoreLinkTo="/sites/$siteSlug/backups/$rewindId/restore"
-			siteId={ siteId }
-			rewindId={ rewindId }
-			restorePointDate="Oct 16"
-			onRestoreInitiate={ vi.fn() }
-		/>
+		<>
+			<SiteBackupRestoreForm
+				site={ site }
+				restoreLinkTo="/sites/$siteSlug/backups/$rewindId/restore"
+				siteId={ siteId }
+				rewindId={ rewindId }
+				restorePointDate="Oct 16"
+				onRestoreInitiate={ vi.fn() }
+			/>
+			<Snackbars />
+		</>
 	);
 
 const restoreButton = () => screen.getByRole( 'button', { name: 'Restore now' } );
@@ -561,13 +566,16 @@ test( 'keeps the generic message for other restore errors', async () => {
 
 const renderGranularForm = () =>
 	render(
-		<SiteBackupGranularRestoreForm
-			site={ site }
-			siteId={ siteId }
-			rewindId={ rewindId }
-			restorePointDate="Oct 16"
-			onRestoreInitiate={ vi.fn() }
-		/>
+		<>
+			<SiteBackupGranularRestoreForm
+				site={ site }
+				siteId={ siteId }
+				rewindId={ rewindId }
+				restorePointDate="Oct 16"
+				onRestoreInitiate={ vi.fn() }
+			/>
+			<Snackbars />
+		</>
 	);
 
 const granularRestoreButton = () => screen.getByRole( 'button', { name: 'Restore selected file' } );
