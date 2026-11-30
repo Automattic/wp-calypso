@@ -23,12 +23,12 @@ export const fastSpringWithDelay: Transition = {
 };
 
 // Container morphing spring
-export const morphSpring = {
+export const morphSpring: Transition = {
 	type: 'spring',
 	damping: 40,
 	stiffness: 500,
 	mass: 0.8,
-} satisfies Transition;
+};
 
 // Fade in/out animation
 export const fadeVariants: Variants = {
