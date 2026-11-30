@@ -452,6 +452,9 @@ const staticSiteImportPreview: FlowV2< typeof initialize > = {
 										} ) }`
 									: STEPS.UNIFIED_PLANS.slug
 							);
+						// The move goes on without the page, and plans is for the preview it's copying onto.
+						case 'continue':
+							return navigate( STEPS.UNIFIED_PLANS.slug );
 					}
 					// The preview's Overview shows how a move ended, and what can be done next.
 					return goToPreviewOverview();

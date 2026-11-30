@@ -2,6 +2,7 @@
  * @vitest-environment jsdom
  */
 import { act, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import nock from 'nock';
 import { MemoryRouter } from 'react-router';
 import { vi } from 'vitest';
@@ -66,27 +67,96 @@ describe( 'StaticSiteImportProgressStep', () => {
 		expect( screen.getByRole( 'heading', { name: 'Copying your site' } ) ).toBeVisible();
 		expect(
 			screen.getByText(
-				'We’re copying source.example.com into a private preview on WordPress.com. Your original site stays as it is.'
+				'We’re copying source.example.com into a private preview on WordPress.com. Your current site stays live and unchanged.'
 			)
 		).toBeVisible();
-		expect( screen.getByText( 'Getting your preview ready' ) ).toBeVisible();
+		expect( screen.getByText( 'Preparing your preview' ) ).toBeVisible();
 		expect( useStaticSiteImport ).toHaveBeenCalledWith( 456, 'abc123', { approve: false } );
 		expect( submit ).not.toHaveBeenCalled();
 	} );
 
-	it( 'keeps the colliding cards up in place of the page list and screenshot', () => {
+	it( 'fills the bar stage by stage, and says what each finished stage did', () => {
 		render( {
 			status: 'moving',
 			session: {
 				state: 'building',
-				preview_image_url: 'https://preview.example/shot.png',
-				progress: { pages: [ { path: '/', captured: true } ] },
+				preview_summary: [],
+				progress: {
+					phase: 'building',
+					pages_total: 12,
+					pages_captured: 12,
+					step_seconds: { inspecting: 14, capturing: 48 },
+					building: { stage: 'compile_pages', current: 6, total: 12 },
+				},
+			},
+		} as StaticSiteImport );
+
+		expect( screen.getByText( '12 pages found · 14s' ) ).toBeVisible();
+		expect( screen.getByText( '12 pages copied · 48s' ) ).toBeVisible();
+		expect( screen.getByText( 'Turning your pages into blocks · 6 of 12' ) ).toBeVisible();
+		expect( screen.getByRole( 'progressbar', { name: 'Copy progress' } ) ).toHaveAttribute(
+			'aria-valuenow',
+			'68'
+		);
+		const fills = Array.from(
+			document.querySelectorAll< HTMLElement >( '.static-site-import-stage-progress__fill' )
+		).map( ( fill ) => fill.style.inlineSize );
+		expect( fills ).toEqual( [ '100%', '100%', '50%', '0%' ] );
+	} );
+
+	it( 'submits to continue while the move runs', async () => {
+		const submit = render( { status: 'moving' } );
+
+		await userEvent.click( screen.getByRole( 'button', { name: 'Continue while we’re copying' } ) );
+
+		expect( submit ).toHaveBeenCalledWith( { action: 'continue' } );
+	} );
+
+	it( 'shows the stages and the window before the move has any progress', () => {
+		render( null );
+
+		expect( screen.getByText( 'Finding your pages' ) ).toBeVisible();
+		expect( screen.getByText( 'Preparing your preview' ) ).toBeVisible();
+		expect( screen.getByRole( 'progressbar', { name: 'Copy progress' } ) ).toBeVisible();
+		expect( document.querySelector( '.static-site-import-colliding-cards' ) ).toBeVisible();
+	} );
+
+	it( 'shows the colliding cards until a page is copied', () => {
+		render( {
+			status: 'moving',
+			session: {
+				state: 'capturing',
+				progress: { pages: [ { path: '/', captured: false } ] },
 			},
 		} as StaticSiteImport );
 
 		expect( document.querySelector( '.static-site-import-colliding-cards' ) ).toBeVisible();
 		expect(
 			document.querySelector( '.static-site-import-snapshot__pages' )
+		).not.toBeInTheDocument();
+	} );
+
+	it( 'lists the pages in place of the colliding cards once one is copied', () => {
+		render( {
+			status: 'moving',
+			session: {
+				state: 'building',
+				preview_image_url: 'https://preview.example/shot.png',
+				progress: {
+					pages: [
+						{ path: '/', captured: true },
+						{ path: '/about/', captured: false },
+					],
+				},
+			},
+		} as StaticSiteImport );
+
+		const pages = document.querySelectorAll( '.static-site-import-snapshot__pages li' );
+		expect( pages ).toHaveLength( 2 );
+		expect( pages[ 0 ] ).toHaveClass( 'is-captured' );
+		expect( pages[ 1 ] ).not.toHaveClass( 'is-captured' );
+		expect(
+			document.querySelector( '.static-site-import-colliding-cards' )
 		).not.toBeInTheDocument();
 		expect(
 			document.querySelector( '.static-site-import-snapshot__image' )

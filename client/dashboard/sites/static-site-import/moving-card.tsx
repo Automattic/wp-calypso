@@ -34,7 +34,7 @@ import './style.scss';
  * The checklist item the move is on, from what the server reports: the runner finds the source's
  * pages, copies them, builds the WordPress site from the copy, and wpcom then delivers it here.
  */
-function getCurrentStep( session?: StaticSiteImportSession ) {
+export function getCurrentStep( session?: StaticSiteImportSession ) {
 	const progress = session?.progress;
 	switch ( session?.state ) {
 		case 'capturing':
@@ -50,7 +50,7 @@ function getCurrentStep( session?: StaticSiteImportSession ) {
 	}
 }
 
-const formatCount = ( current: number, total: number ) =>
+export const formatCount = ( current: number, total: number ) =>
 	sprintf(
 		/* translators: %1$s: formatted number of pages done so far, %2$s: formatted number of pages in all. */
 		__( '%1$s of %2$s' ),
@@ -58,10 +58,10 @@ const formatCount = ( current: number, total: number ) =>
 		formatNumber( total )
 	);
 
-const getCopyCount = ( captured: number, total: number ) =>
+export const getCopyCount = ( captured: number, total: number ) =>
 	captured === 0 ? __( 'Working on the first page' ) : formatCount( captured, total );
 
-function formatDuration( seconds: number ) {
+export function formatDuration( seconds: number ) {
 	const whole = Math.max( 0, Math.floor( seconds ) );
 	if ( whole < 60 ) {
 		return sprintf(
@@ -91,7 +91,7 @@ function readablePath( path: string ) {
  * What the build is doing, from the importer's own step. Steps that work page by page also say how
  * many pages are done. Servers that don't report the step show no detail.
  */
-function getBuildDetail( progress?: StaticSiteImportProgress ) {
+export function getBuildDetail( progress?: StaticSiteImportProgress ) {
 	if ( progress?.phase === 'exporting' ) {
 		return __( 'Packaging your site' );
 	}
@@ -146,7 +146,7 @@ function getBuildDetail( progress?: StaticSiteImportProgress ) {
 }
 
 /** What capture is doing right now: the page it saved last, or the stage that ends it. */
-function getCopyActivity( progress?: StaticSiteImportProgress ) {
+export function getCopyActivity( progress?: StaticSiteImportProgress ) {
 	switch ( progress?.capture_stage ) {
 		case 'media':
 			return __( 'Saving your images' );
@@ -166,7 +166,7 @@ function getCopyActivity( progress?: StaticSiteImportProgress ) {
 			);
 }
 
-function getFindActivity( progress?: StaticSiteImportProgress ) {
+export function getFindActivity( progress?: StaticSiteImportProgress ) {
 	if ( progress?.finding_pages ) {
 		return __( 'Following the links between your pages' );
 	}
@@ -178,7 +178,7 @@ function getFindActivity( progress?: StaticSiteImportProgress ) {
  * done; delivery reports nothing, so it holds near the end until the site is ready.
  */
 /** What the restore onto the site is doing, in the reader's words. */
-function getDeliveryActivity( delivery?: StaticSiteImportDelivery ) {
+export function getDeliveryActivity( delivery?: StaticSiteImportDelivery ) {
 	switch ( delivery?.stage ) {
 		case 'preparing':
 			return __( 'Getting your site ready to move' );
@@ -204,7 +204,7 @@ function getDeliveryActivity( delivery?: StaticSiteImportDelivery ) {
 	}
 }
 
-function getOverallProgress( session?: StaticSiteImportSession ) {
+export function getOverallProgress( session?: StaticSiteImportSession ) {
 	const progress = session?.progress;
 	const fraction = ( current = 0, total = 0 ) => ( total > 0 ? Math.min( current / total, 1 ) : 0 );
 	switch ( getCurrentStep( session ) ) {
@@ -261,7 +261,7 @@ function getOverallProgress( session?: StaticSiteImportSession ) {
 }
 
 /** The current time in seconds, ticking once a second while `isRunning`. */
-function useNow( isRunning: boolean ) {
+export function useNow( isRunning: boolean ) {
 	const [ now, setNow ] = useState( () => Date.now() / 1000 );
 	useEffect( () => {
 		if ( ! isRunning ) {
@@ -275,14 +275,14 @@ function useNow( isRunning: boolean ) {
 }
 
 /** Never lets a value go back down, so a step the server reports out of order can't rewind the bar. */
-function useHighWater( value: number ) {
+export function useHighWater( value: number ) {
 	const highest = useRef( value );
 	highest.current = Math.max( highest.current, value );
 	return highest.current;
 }
 
 /** Each new line rolls up into view as the last rolls out, so it's clear the move is going on. */
-function RollingLine( { text, className }: { text: string; className?: string } ) {
+export function RollingLine( { text, className }: { text: string; className?: string } ) {
 	const [ shown, setShown ] = useState( text );
 	const [ leaving, setLeaving ] = useState< string | null >( null );
 
@@ -316,8 +316,9 @@ function RollingLine( { text, className }: { text: string; className?: string } 
 
 /**
  * A browser window onto the site being moved. Its address follows the page being copied. With the
- * source's address, two cards collide inside it; without, it lists the pages copied, then shows
- * capture's screenshot of the home page once there is one.
+ * source's address, two cards collide inside it, for the whole move or, with `listsPages`, until
+ * the first page is copied. Without the address, it lists the pages copied, then shows capture's
+ * screenshot of the home page once there is one.
  */
 function SiteSnapshot( {
 	sourceUrl,
@@ -325,9 +326,12 @@ function SiteSnapshot( {
 	destinationHost,
 	session,
 	step,
+	listsPages = false,
 }: {
-	/** The address the customer gave. Its screenshot rides two colliding cards for the whole move, in place of the page list. */
+	/** The address the customer gave. Its screenshot rides two colliding cards, in place of the page list. */
 	sourceUrl?: string;
+	/** Once a page is copied, the list of pages takes over from the colliding cards. */
+	listsPages?: boolean;
 	sourceHost: string;
 	/** Shown in the address bar once the copy is being built there, when given. */
 	destinationHost?: string;
@@ -379,7 +383,9 @@ function SiteSnapshot( {
 	if ( step === 1 && progress?.current_page && ! copied.includes( progress.current_page ) ) {
 		setCopied( [ progress.current_page, ...copied ] );
 	}
-	const isListShown = pages.length > 0 && ! sourceUrl;
+	const isListShown =
+		pages.length > 0 &&
+		( ! sourceUrl || ( listsPages && pages.some( ( page ) => page.captured ) ) );
 
 	return (
 		<figure
@@ -407,7 +413,7 @@ function SiteSnapshot( {
 					<span />
 					<span />
 				</div>
-				{ sourceUrl && <CollidingCardsPreview url={ sourceUrl } /> }
+				{ sourceUrl && ! isListShown && <CollidingCardsPreview url={ sourceUrl } /> }
 				{ isListShown && (
 					<ol
 						ref={ pagesRef }
@@ -602,13 +608,7 @@ function MoveFacts( { session, locale }: { session?: StaticSiteImportSession; lo
 	);
 }
 
-function MovingChecklist( {
-	session,
-	lastLabel = __( 'Moving it onto your site' ),
-}: {
-	session?: StaticSiteImportSession;
-	lastLabel?: string;
-} ) {
+function MovingChecklist( { session }: { session?: StaticSiteImportSession } ) {
 	const progress = session?.progress;
 	const current = getCurrentStep( session );
 	const delivery = progress?.delivery;
@@ -666,7 +666,7 @@ function MovingChecklist( {
 			seconds: undefined,
 		},
 		{
-			label: lastLabel,
+			label: __( 'Moving it onto your site' ),
 			activity: current === 3 ? getDeliveryActivity( delivery ) : '',
 			count:
 				current === 3 && delivery?.stage === 'process_files' && delivery.files?.total
@@ -745,25 +745,16 @@ function MoveProgressBar( { session }: { session?: StaticSiteImportSession } ) {
 	);
 }
 
-/** The move’s steps, for a page of its own while a preview is built. */
-export function StaticSiteImportPreviewSteps( { siteImport }: { siteImport: StaticSiteImport } ) {
-	return (
-		<MovingChecklist
-			session={ siteImport.session }
-			lastLabel={ __( 'Getting your preview ready' ) }
-		/>
-	);
-}
-
-/** A window onto the site as it's copied, then onto the copy as it's built. */
+/** A window onto the site as it's copied: two colliding cards, then the pages as they're copied. */
 export function StaticSiteImportPreviewWindow( {
 	siteImport,
 	search,
 }: {
-	siteImport: StaticSiteImport;
+	/** Absent until the move has started. */
+	siteImport?: StaticSiteImport | null;
 	search: StaticSiteImportSearch;
 } ) {
-	const session = siteImport.session;
+	const session = siteImport?.session;
 
 	return (
 		<div className="static-site-import-preview-window">
@@ -773,6 +764,7 @@ export function StaticSiteImportPreviewWindow( {
 				destinationHost={ getSourceHost( session?.site_url ) }
 				session={ session }
 				step={ getCurrentStep( session ) }
+				listsPages
 			/>
 		</div>
 	);

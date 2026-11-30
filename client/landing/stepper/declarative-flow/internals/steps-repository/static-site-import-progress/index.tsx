@@ -5,23 +5,18 @@ import { Step } from '@automattic/onboarding';
 import { useMutation } from '@tanstack/react-query';
 import { __experimentalVStack as VStack } from '@wordpress/components';
 import { useDispatch } from '@wordpress/data';
-import { createInterpolateElement } from '@wordpress/element';
 import { sprintf } from '@wordpress/i18n';
 import { useI18n } from '@wordpress/react-i18n';
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import DocumentHead from 'calypso/components/data/document-head';
-import {
-	StaticSiteImportPreviewSteps,
-	StaticSiteImportPreviewWindow,
-} from 'calypso/dashboard/sites/static-site-import/moving-card';
+import { StaticSiteImportPreviewWindow } from 'calypso/dashboard/sites/static-site-import/moving-card';
 import {
 	getSourceHost,
 	useStaticSiteImport,
 } from 'calypso/dashboard/sites/static-site-import/use-static-site-import';
 import { startWowFunnelSite } from 'calypso/landing/stepper/utils/wow-funnel-site';
 import { addSchemeIfMissing } from 'calypso/lib/url';
-import { useSelector } from 'calypso/state';
-import { getCurrentUserEmail } from 'calypso/state/current-user/selectors';
+import { StaticSiteImportStageProgress } from './stage-progress';
 import type { Step as StepType } from '../../types';
 
 import './style.scss';
@@ -39,6 +34,8 @@ export type StaticSiteImportProgressStartedImport = {
 export type StaticSiteImportProgressStepSubmits =
 	| StaticSiteImportProgressStartedImport
 	| { action: 'finished'; previewUrl?: string }
+	/** The customer goes on to plans while the move runs. */
+	| { action: 'continue' }
 	| { action: 'stopped' }
 	| { action: 'migrate' }
 	| { action: 'unavailable' }
@@ -71,7 +68,6 @@ const StaticSiteImportProgressStep: StepType< {
 } > = function StaticSiteImportProgressStep( { navigation, from, platform, startedImport } ) {
 	const { __ } = useI18n();
 	const { setShowHelpCenter } = useDispatch( HELP_CENTER_STORE );
-	const email = useSelector( getCurrentUserEmail );
 	const [ started, setStarted ] = useState( startedImport );
 	const { mutate: createSession, error: sessionError } = useMutation(
 		createStaticSiteImportSessionMutation()
@@ -210,35 +206,26 @@ const StaticSiteImportProgressStep: StepType< {
 									? sprintf(
 											/* translators: %s: the domain of the site being copied, e.g. example.com. */
 											__(
-												'We’re copying %s into a private preview on WordPress.com. Your original site stays as it is.'
+												'We’re copying %s into a private preview on WordPress.com. Your current site stays live and unchanged.'
 											),
 											sourceHost
 										)
 									: __(
-											'We’re copying your site into a private preview on WordPress.com. Your original site stays as it is.'
+											'We’re copying your site into a private preview on WordPress.com. Your current site stays live and unchanged.'
 										)
 							}
 						/>
-						{ siteImport && <StaticSiteImportPreviewSteps siteImport={ siteImport } /> }
-						<p className="static-site-import-progress-step__email">
-							{ email
-								? createInterpolateElement(
-										sprintf(
-											/* translators: %s: the email address the ready email goes to, e.g. name@example.com. */
-											__(
-												'You can close this page. We’ll email you at <strong>%s</strong> when it’s done.'
-											),
-											email
-										),
-										{ strong: <strong /> }
-									)
-								: __( 'You can close this page. We’ll email you when it’s done.' ) }
-						</p>
+						<StaticSiteImportStageProgress siteImport={ siteImport } />
+						<Step.PrimaryButton
+							className="static-site-import-progress-step__continue"
+							disabled={ ! started?.previewSiteSlug || isFinished }
+							onClick={ () => submit( { action: 'continue' } ) }
+						>
+							{ __( 'Continue while we’re copying' ) }
+						</Step.PrimaryButton>
 					</VStack>
 					<aside className="static-site-import-progress-step__panel">
-						{ siteImport && (
-							<StaticSiteImportPreviewWindow siteImport={ siteImport } search={ search } />
-						) }
+						<StaticSiteImportPreviewWindow siteImport={ siteImport } search={ search } />
 					</aside>
 				</div>
 			</Step.WideLayout>
