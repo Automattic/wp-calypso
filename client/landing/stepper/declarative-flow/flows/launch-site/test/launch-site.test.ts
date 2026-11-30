@@ -459,6 +459,26 @@ describe( 'launch-site flow', () => {
 			} );
 		} );
 
+		it( 'offers a preview site only paid plans when the link does not ask for it', () => {
+			mockSite = freeSite;
+			mockPending = { preview_sites: [ { blog_id: 1 } ] };
+
+			expect( launchSiteFlow.useStepsProps?.()[ STEPS.UNIFIED_PLANS.slug ] ).toMatchObject( {
+				deemphasizeFreePlan: false,
+				hideFreePlan: true,
+			} );
+		} );
+
+		it( 'keeps the free plan for a site that is not a preview', () => {
+			mockSite = freeSite;
+			mockPending = { preview_sites: [ { blog_id: 2 } ] };
+
+			const props = launchSiteFlow.useStepsProps?.()[ STEPS.UNIFIED_PLANS.slug ];
+
+			expect( props ).toMatchObject( { deemphasizeFreePlan: true } );
+			expect( props ).not.toHaveProperty( 'hideFreePlan' );
+		} );
+
 		it( 'lets a preview site skip the plans', () => {
 			mockSite = freeSite;
 			mockPending = {
