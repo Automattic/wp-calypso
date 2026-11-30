@@ -291,7 +291,12 @@ export function useLicenseActions( {
 		[ recordTracksEvent, createSuccessNotice, createErrorNotice ]
 	);
 
-	useEffect( () => () => removeNotice( DOWNLOAD_NOTICE_ID ), [ removeNotice ] );
+	useEffect(
+		() => () => {
+			removeNotice( DOWNLOAD_NOTICE_ID );
+		},
+		[ removeNotice ]
+	);
 
 	const onDownload = useCallback(
 		( license: JetpackLicense ) => {
