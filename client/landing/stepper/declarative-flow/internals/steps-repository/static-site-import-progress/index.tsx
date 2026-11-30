@@ -10,13 +10,13 @@ import { useI18n } from '@wordpress/react-i18n';
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import DocumentHead from 'calypso/components/data/document-head';
 import { StaticSiteImportPreviewWindow } from 'calypso/dashboard/sites/static-site-import/moving-card';
+import { StaticSiteImportStageProgress } from 'calypso/dashboard/sites/static-site-import/stage-progress';
 import {
 	getSourceHost,
 	useStaticSiteImport,
 } from 'calypso/dashboard/sites/static-site-import/use-static-site-import';
 import { startWowFunnelSite } from 'calypso/landing/stepper/utils/wow-funnel-site';
 import { addSchemeIfMissing } from 'calypso/lib/url';
-import { StaticSiteImportStageProgress } from './stage-progress';
 import type { Step as StepType } from '../../types';
 
 import './style.scss';
@@ -215,7 +215,7 @@ const StaticSiteImportProgressStep: StepType< {
 										)
 							}
 						/>
-						<StaticSiteImportStageProgress siteImport={ siteImport } />
+						<StaticSiteImportStageProgress siteImport={ siteImport } isPreview />
 						<Step.PrimaryButton
 							className="static-site-import-progress-step__continue"
 							disabled={ ! started?.previewSiteSlug || isFinished }

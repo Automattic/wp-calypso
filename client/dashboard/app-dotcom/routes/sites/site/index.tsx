@@ -11,9 +11,7 @@ import { wordpress } from '@wordpress/icons';
 import clsx from 'clsx';
 import { useRef } from 'react';
 import { useAnalytics } from '../../../../app/analytics';
-import { useAuth } from '../../../../app/auth';
 import { useAppContext } from '../../../../app/context';
-import { useIntlLocale } from '../../../../app/locale';
 import { PerformanceTrackerStop } from '../../../../app/performance-tracking';
 import Divider from '../../../../components/divider';
 import FlashMessage from '../../../../components/flash-message';
@@ -207,8 +205,6 @@ function SiteOverview( {
 	const siteRequiresTwoStep = useSiteRequiresTwoStep( site );
 	const showTwoStepRequiredNotice = supports.me && siteRequiresTwoStep;
 	const siteImport = useStaticSiteImport( site.ID, search.importSessionId );
-	const locale = useIntlLocale();
-	const { user } = useAuth();
 	useOpenPreviewWhenReady( siteImport );
 	const migrationCompletedNotice = isMigrationCompletedNoticeVisible && (
 		<MigrationCompletedNotice key={ site.ID } site={ site } />
@@ -284,8 +280,7 @@ function SiteOverview( {
 				<StaticSiteImportProgress
 					siteImport={ siteImport }
 					search={ search }
-					locale={ locale }
-					email={ user.email }
+					isPreview={ Boolean( site.plan?.is_free ) }
 				/>
 			) }
 			{ showImportFailed && <StaticSiteImportFailed site={ site } search={ search } /> }

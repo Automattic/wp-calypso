@@ -13,8 +13,8 @@ import { __, _n, sprintf } from '@wordpress/i18n';
 import { Icon, published } from '@wordpress/icons';
 import clsx from 'clsx';
 import { useRef } from 'react';
+import type { StaticSiteImport } from './use-static-site-import';
 import type { StaticSiteImportPreviewSummary, StaticSiteImportSession } from '@automattic/api-core';
-import type { StaticSiteImport } from 'calypso/dashboard/sites/static-site-import/use-static-site-import';
 
 import './stage-progress.scss';
 
@@ -33,12 +33,18 @@ function useBuildSeconds( session: StaticSiteImportSession | undefined, current:
 	return seconds.current;
 }
 
-/** The move's stages for signup: a bar that fills stage by stage, over what each stage did. */
+/** The move's stages: a bar that fills stage by stage, over what each stage did. */
 export function StaticSiteImportStageProgress( {
 	siteImport,
+	isPreview,
+	layout = 'rows',
 }: {
 	/** Absent until the move has started, when every stage is still to come. */
 	siteImport?: StaticSiteImport | null;
+	/** The copy goes onto a preview site, rather than the site the customer is moving to. */
+	isPreview: boolean;
+	/** Columns put each stage under its part of the bar, where there's room for them. */
+	layout?: 'rows' | 'columns';
 } ) {
 	const session = siteImport?.session;
 	const progress = session?.progress;
@@ -103,7 +109,7 @@ export function StaticSiteImportStageProgress( {
 			seconds: buildSeconds,
 		},
 		{
-			label: __( 'Preparing your preview' ),
+			label: isPreview ? __( 'Preparing your preview' ) : __( 'Moving it onto your site' ),
 			activity: getStaticSiteImportDeliveryActivity( progress?.delivery ) || __( 'Last checks' ),
 			done: __( 'Ready' ),
 			seconds: undefined,
@@ -111,7 +117,7 @@ export function StaticSiteImportStageProgress( {
 	];
 
 	return (
-		<div className="static-site-import-stage-progress">
+		<div className={ clsx( 'static-site-import-stage-progress', `is-${ layout }` ) }>
 			<div
 				className="static-site-import-stage-progress__bar"
 				role="progressbar"
