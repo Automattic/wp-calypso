@@ -19,6 +19,10 @@ export function useHelpCenter() {
 		( select ) => !! ( select( HELP_CENTER_STORE ) as HelpCenterSelect )?.isHelpCenterShown?.(),
 		[ isLoading ] // We need to re-evaluate this incase a component used the hook before the store was loaded.
 	);
+	const unreadCount = useSelect(
+		( select ) => ( select( HELP_CENTER_STORE ) as HelpCenterSelect )?.getUnreadCount?.() ?? 0,
+		[ isLoading ]
+	);
 
 	// Load `@automattic/data-stores` asynchronously to avoid including it in the main bundle and reduce initial load size.
 	async function ensureHelpCenterLoaded() {
@@ -119,6 +123,7 @@ export function useHelpCenter() {
 	return {
 		isLoading,
 		isShown,
+		unreadCount,
 		setShowHelpCenter,
 		setNavigateToRoute,
 		setSubject,
