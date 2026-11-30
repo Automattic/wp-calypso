@@ -1,5 +1,5 @@
 /**
- * @jest-environment jsdom
+ * @vitest-environment jsdom
  */
 
 import { getSiteSubscriptionsQueryKey } from '@automattic/api-queries';
@@ -8,13 +8,14 @@ import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import nock from 'nock';
 import { createStore } from 'redux';
+import { vi } from 'vitest';
 import { renderWithProvider } from 'calypso/test-helpers/testing-library';
 import { RecommendedBlogGroups } from '../index';
 import type { SiteSubscriptionItem } from '@automattic/api-core';
 import type { SiteSubscriptionsInfiniteData } from '@automattic/api-queries';
 import type { RecommendedBlog } from 'calypso/reader/onboarding-rsm/recommended-blogs';
 
-jest.mock( 'calypso/reader/onboarding-rsm/recommended-blogs/use-latest-post-date', () => ( {
+vi.mock( 'calypso/reader/onboarding-rsm/recommended-blogs/use-latest-post-date', () => ( {
 	useLatestPostDate: () => null,
 } ) );
 

@@ -1,5 +1,5 @@
 /**
- * @jest-environment jsdom
+ * @vitest-environment jsdom
  */
 
 import { getSiteSubscriptionsQueryKey, readTagsQuery } from '@automattic/api-queries';
@@ -7,6 +7,7 @@ import { QueryClient } from '@tanstack/react-query';
 import { screen, waitFor } from '@testing-library/react';
 import nock from 'nock';
 import { createStore } from 'redux';
+import { vi } from 'vitest';
 import { renderWithProvider } from 'calypso/test-helpers/testing-library';
 import { SearchRecommendedBlogs } from '../recommended-blogs';
 import type {
@@ -14,16 +15,18 @@ import type {
 	RecommendedBlogListKey,
 } from 'calypso/reader/onboarding-rsm/recommended-blogs';
 
-const mockLocale = jest.fn( () => 'en' );
+const mockLocale = vi.fn( () => 'en' );
 const mockLists: Partial< Record< RecommendedBlogListKey, RecommendedBlog[] > > = {};
 
-jest.mock( 'i18n-calypso', () => ( {
-	...jest.requireActual( 'i18n-calypso' ),
+vi.mock( 'i18n-calypso', async () => ( {
+	...( await vi.importActual< typeof import( 'i18n-calypso' ) >( 'i18n-calypso' ) ),
 	getLocaleSlug: () => mockLocale(),
 } ) );
 
-jest.mock( 'calypso/reader/onboarding-rsm/recommended-blogs', () => ( {
-	...jest.requireActual( 'calypso/reader/onboarding-rsm/recommended-blogs' ),
+vi.mock( 'calypso/reader/onboarding-rsm/recommended-blogs', async () => ( {
+	...( await vi.importActual< typeof import( 'calypso/reader/onboarding-rsm/recommended-blogs' ) >(
+		'calypso/reader/onboarding-rsm/recommended-blogs'
+	) ),
 	getRecommendedBlogs: ( key: RecommendedBlogListKey ) => mockLists[ key ] ?? [],
 } ) );
 
