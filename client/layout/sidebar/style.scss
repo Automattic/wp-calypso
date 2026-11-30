@@ -81,6 +81,20 @@
 	flex-shrink: 0;
 }
 
+// Takes the 20px box of a Dashicon, so labels stay aligned with items that still use Dashicons.
+.sidebar__menu-icon-svg {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	width: 20px;
+	height: 20px;
+
+	svg {
+		flex: none;
+		fill: currentColor;
+	}
+}
+
 // Checklist progress
 .sidebar__menu .myhome .sidebar__menu-link-text {
 	max-width: calc(100% - 80px);

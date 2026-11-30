@@ -1,6 +1,6 @@
 import { __ } from '@wordpress/i18n';
 import { repointBlockId, resolveClientId } from '../../utils/block-ids';
-import { getBlockingMove } from '../../utils/canvas-binding';
+import { createCanvasMoveReader, getBlockingMove } from '../../utils/canvas-binding';
 import {
 	captureCanvas,
 	describeCaptureShape,
@@ -189,7 +189,9 @@ async function applyEditsAction(
 		summary,
 		resolve,
 		onReplaced,
-	}: Resolver & { toolCallId?: string | null; summary?: string }
+		getOwnMove,
+	}: Resolver &
+		Pick< ApplyEditsOptions, 'getOwnMove' > & { toolCallId?: string | null; summary?: string }
 ): Promise< { result: ApplyBlockEditsResultData; insertedClientIds: string[] } > {
 	const hasBlockEdits = hasRequestedBlockEdits( edits );
 	const hasCustomCss = edits.customCSS !== undefined;
@@ -248,7 +250,8 @@ async function applyEditsAction(
 
 				// After a move the page on screen is another one, so it says nothing.
 				const blocksChanged =
-					written && ( !! getBlockingMove() || haveBlocksChanged( before, getPageBlocks() ) );
+					written &&
+					( !! getBlockingMove( getOwnMove ) || haveBlocksChanged( before, getPageBlocks() ) );
 
 				if ( blocksChanged ) {
 					recorder.markWritten( checkpointKeys.BLOCKS );
@@ -275,6 +278,7 @@ async function applyEditsAction(
 					beforeWrite,
 					onReplaced,
 					level,
+					getOwnMove,
 				} ) );
 
 				if ( customCss !== undefined ) {
@@ -361,6 +365,7 @@ export async function applyBlockEditsCallback(
 	const summary =
 		typeof input.summary === 'string' && input.summary.trim() ? input.summary.trim() : undefined;
 	const resolver = createResolver( input.reverseMap );
+	const getOwnMove = toolCallId === null ? createCanvasMoveReader() : undefined;
 
 	let edits: BlockEdits | undefined;
 	let result: ApplyBlockEditsResultData;
@@ -378,6 +383,7 @@ export async function applyBlockEditsCallback(
 		( { result, insertedClientIds } = await applyEditsAction( edits, {
 			toolCallId,
 			summary,
+			getOwnMove,
 			...resolver,
 		} ) );
 	} catch ( error ) {
@@ -422,7 +428,7 @@ export async function applyBlockEditsCallback(
 
 	const wholePage = edits?.customCSS !== undefined;
 	const fileParts =
-		! edits || getBlockingMove()
+		! edits || getBlockingMove( getOwnMove )
 			? null
 			: await captureCanvas( {
 					clientIds: [ ...changedClientIds, ...referenceClientIds ],

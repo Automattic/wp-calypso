@@ -58,17 +58,22 @@ describe( '<AssignLicenseModal>', () => {
 			'Provisioning error, store is not connected to WooCommerce.com account.',
 			'Store isn’t connected to WooCommerce.com',
 		],
-	] )( 'shows the %s error "%s" in the modal', async ( code, message, title ) => {
-		mockAgencyAndSites();
-		mockAssignError( code, message );
+	] )(
+		'shows the %s error "%s" in the modal, not in a snackbar',
+		async ( code, message, title ) => {
+			mockAgencyAndSites();
+			mockAssignError( code, message );
 
-		await assign();
+			await assign();
 
-		expect(
-			await screen.findByText( title, { ignore: '.a11y-speak-region, script, style' } )
-		).toBeVisible();
-		expect( document.getElementById( 'a11y-speak-assertive' ) ).toHaveTextContent( title );
-	} );
+			expect(
+				await screen.findByText( title, { ignore: '.a11y-speak-region, script, style' } )
+			).toBeVisible();
+			expect( document.getElementById( 'a11y-speak-assertive' ) ).toHaveTextContent( title );
+			// The snackbar would have been added before the modal shows the error.
+			expect( screen.queryByText( message ) ).not.toBeInTheDocument();
+		}
+	);
 
 	test( 'shows other errors in a snackbar', async () => {
 		mockAgencyAndSites();

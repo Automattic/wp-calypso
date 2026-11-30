@@ -24,6 +24,7 @@ import {
 	getBlockingMove,
 	isCurrentRequestBlocked,
 	type CanvasMove,
+	type CanvasMoveReader,
 } from './canvas-binding';
 import type { AbilityResult } from '../abilities/types';
 import type { ContextProvider, ToolProvider } from '../types';
@@ -100,14 +101,19 @@ function buildCanvasRefusal( move: CanvasMove ): AbilityResult {
 }
 
 /**
- * Throws, and refuses the rest of the turn, once the canvas has moved. For a
- * write that yields between its steps: the policy checks only as an ability starts.
+ * Throws once the canvas has moved. For a write that yields between its steps: the
+ * policy checks only as an ability starts.
+ * @param getOwnMove Reads the move for a call no chat made. Without it, a move also
+ *                   refuses the rest of the chat's turn.
  */
-export function assertCanvasUnmoved(): void {
-	const move = getBlockingMove();
+export function assertCanvasUnmoved( getOwnMove?: CanvasMoveReader ): void {
+	const move = getBlockingMove( getOwnMove );
 
 	if ( move ) {
-		blockCurrentRequest();
+		if ( ! getOwnMove ) {
+			blockCurrentRequest();
+		}
+
 		throw new Error(
 			`Stopped: the editor left ${ move.from } while the edits were being applied. The edits that had landed stay in place. Do not retry — tell the user what happened.`
 		);
@@ -178,7 +184,11 @@ function applyCanvasPolicy( name: string, args: unknown ): CanvasPolicy {
 		};
 	}
 
-	if ( CANVAS_BOUND_ABILITIES.has( normalizedName ) ) {
+	// The chat's page says nothing about a call no chat made. Of these abilities, WebMCP offers
+	// only `apply-block-edits`, which checks its own canvas.
+	const isChatCall = ( args as { toolCallId?: unknown } | undefined )?.toolCallId !== null;
+
+	if ( isChatCall && CANVAS_BOUND_ABILITIES.has( normalizedName ) ) {
 		const move = getBlockingMove();
 		if ( move ) {
 			blockCurrentRequest();

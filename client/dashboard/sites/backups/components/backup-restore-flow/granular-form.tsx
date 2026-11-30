@@ -2,12 +2,11 @@ import { getRefusedKnownThreats } from '@automattic/api-core';
 import { siteBackupGranularRestoreMutation } from '@automattic/api-queries';
 import { useMutation } from '@tanstack/react-query';
 import { Button, Panel, __experimentalVStack as VStack } from '@wordpress/components';
-import { useDispatch } from '@wordpress/data';
 import { createInterpolateElement } from '@wordpress/element';
 import { __, _n } from '@wordpress/i18n';
-import { store as noticesStore } from '@wordpress/notices';
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { useFileBrowserContext } from '../../../../../my-sites/backup/backup-contents-page/file-browser/file-browser-context';
+import { withSnackbar } from '../../../../app/snackbars/with-snackbar';
 import { ButtonStack } from '../../../../components/button-stack';
 import Notice from '../../../../components/notice';
 import { Text } from '../../../../components/text';
@@ -33,9 +32,15 @@ function SiteBackupGranularRestoreForm( {
 	onRestoreInitiate: ( restoreId: number, trackingProps?: RestoreTrackingProps ) => void;
 } ) {
 	const { mutate: restoreMutation, isPending: isRestoreMutationPending } = useMutation(
-		siteBackupGranularRestoreMutation( siteId )
+		withSnackbar( siteBackupGranularRestoreMutation( siteId ), {
+			error: ( error: Error & { error?: string } ) =>
+				error.error === 'threats_not_acknowledged'
+					? __(
+							'This backup is known to contain security threats. Acknowledge them to restore it.'
+						)
+					: __( 'Failed to initiate restore. Please try again.' ),
+		} )
 	);
-	const { createErrorNotice } = useDispatch( noticesStore );
 
 	const { fileBrowserState } = useFileBrowserContext();
 	const browserCheckList = fileBrowserState.getCheckList( Number( rewindId ) );
@@ -87,17 +92,7 @@ function SiteBackupGranularRestoreForm( {
 							knownThreats: getRefusedKnownThreats( error.data?.known_threats ),
 						} );
 						shouldFocusAcknowledgementRef.current = true;
-						createErrorNotice(
-							__(
-								'This backup is known to contain security threats. Acknowledge them to restore it.'
-							),
-							{ type: 'snackbar' }
-						);
-						return;
 					}
-					createErrorNotice( __( 'Failed to initiate restore. Please try again.' ), {
-						type: 'snackbar',
-					} );
 				},
 			}
 		);

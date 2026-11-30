@@ -13,7 +13,7 @@
  * });
  * // Renders: Updated <a href="/reader/blogs/123/posts/456">Hello World</a>
  */
-import { ExternalLink } from '@wordpress/components';
+import { Link as UILink } from '@wordpress/ui';
 import { createContext, Fragment, useContext, type MouseEvent, type ReactNode } from 'react';
 import isA8CForAgencies from '../../../lib/a8c-for-agencies/is-a8c-for-agencies';
 import isJetpackCloud from '../../../lib/jetpack/is-jetpack-cloud';
@@ -59,7 +59,8 @@ const Link: BlockRenderer = ( { content, children, onClick, meta } ) => {
 	}
 
 	return (
-		<ExternalLink
+		<UILink
+			openInNewTab
 			href={ getWpcomHref( url ) }
 			onClick={ onClick }
 			data-activity={ activity ?? meta.activity }
@@ -67,7 +68,7 @@ const Link: BlockRenderer = ( { content, children, onClick, meta } ) => {
 			data-intent={ intent ?? meta.intent }
 		>
 			{ children }
-		</ExternalLink>
+		</UILink>
 	);
 };
 
@@ -93,9 +94,9 @@ const Post: BlockRenderer = ( { content, children, onClick } ) => {
 		: `/reader/blogs/${ siteId }/posts/${ postId }`;
 
 	return (
-		<a href={ wpcomLink( href ) } onClick={ onClick }>
+		<UILink href={ wpcomLink( href ) } onClick={ onClick }>
 			{ children }
-		</a>
+		</UILink>
 	);
 };
 
@@ -111,12 +112,12 @@ const Comment: BlockRenderer = ( { content, children, onClick } ) => {
 	}
 
 	return (
-		<a
+		<UILink
 			href={ wpcomLink( `/reader/blogs/${ siteId }/posts/${ postId }#comment-${ commentId }` ) }
 			onClick={ onClick }
 		>
 			{ children }
-		</a>
+		</UILink>
 	);
 };
 
@@ -132,7 +133,7 @@ const Person: BlockRenderer = ( { content, children, onClick, meta } ) => {
 	}
 
 	return (
-		<a
+		<UILink
 			href={ wpcomLink( `/people/edit/${ siteId }/${ name }` ) }
 			onClick={ onClick }
 			data-activity={ activity ?? meta.activity }
@@ -140,7 +141,7 @@ const Person: BlockRenderer = ( { content, children, onClick, meta } ) => {
 			data-intent={ intent ?? meta.intent ?? 'edit' }
 		>
 			<strong>{ children }</strong>
-		</a>
+		</UILink>
 	);
 };
 
@@ -158,10 +159,10 @@ const Plugin: BlockRenderer = ( { content, children, onClick, meta } ) => {
 	const url = `/plugins/${ pluginSlug }/${ siteSlug }`;
 	const isBackport = isDashboardBackport();
 	const href = isBackport ? url : wpcomLink( url );
-	const Component = isBackport ? 'a' : ExternalLink;
 
 	return (
-		<Component
+		<UILink
+			openInNewTab={ ! isBackport }
 			href={ href }
 			onClick={ onClick }
 			data-activity={ activity ?? meta.activity }
@@ -169,7 +170,7 @@ const Plugin: BlockRenderer = ( { content, children, onClick, meta } ) => {
 			data-intent={ intent ?? meta.intent ?? 'view' }
 		>
 			{ children }
-		</Component>
+		</UILink>
 	);
 };
 
@@ -190,7 +191,7 @@ const Theme: BlockRenderer = ( { content, children, onClick, meta } ) => {
 		}
 
 		return (
-			<a
+			<UILink
 				href={ wpcomLink( `/theme/${ themeSlug }/${ siteSlug }` ) }
 				onClick={ onClick }
 				data-activity={ activity ?? meta.activity }
@@ -198,14 +199,14 @@ const Theme: BlockRenderer = ( { content, children, onClick, meta } ) => {
 				data-intent={ intent ?? meta.intent ?? 'view' }
 			>
 				{ children }
-			</a>
+			</UILink>
 		);
 	}
 
 	return (
-		<a
+		<UILink
 			href={ themeUri }
-			target="_blank"
+			openInNewTab
 			rel="noopener noreferrer"
 			onClick={ onClick }
 			data-activity={ activity ?? meta.activity }
@@ -213,7 +214,7 @@ const Theme: BlockRenderer = ( { content, children, onClick, meta } ) => {
 			data-intent={ intent ?? meta.intent ?? 'view' }
 		>
 			{ children }
-		</a>
+		</UILink>
 	);
 };
 
@@ -243,7 +244,7 @@ function BackupBlock( { content, children, onClick, meta }: Parameters< BlockRen
 	}
 
 	return (
-		<a
+		<UILink
 			href={ backupDetailsPath ?? getWpcomHref( href ) }
 			onClick={ onClick }
 			data-activity={ activity ?? meta.activity }
@@ -251,7 +252,7 @@ function BackupBlock( { content, children, onClick, meta }: Parameters< BlockRen
 			data-intent={ intent ?? meta.intent ?? 'view' }
 		>
 			{ children }
-		</a>
+		</UILink>
 	);
 }
 

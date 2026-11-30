@@ -16,11 +16,11 @@ import {
 import { __, _n, sprintf } from '@wordpress/i18n';
 import { Icon, info } from '@wordpress/icons';
 import { useState } from 'react';
+import { ButtonStack } from '../../../../components/button-stack';
+import ModalStickyFooter from '../../../components/modal-sticky-footer';
 import MigrationsAddSitesTable from './add-sites-table';
 import type { SiteItem } from '../hooks/use-fetch-all-managed-sites-for-commission';
 import type { RecordTracksEvent, TaggedSite } from '../types';
-
-import './style.scss';
 
 export default function MigrationsTagSitesModal( {
 	onClose,
@@ -137,7 +137,6 @@ export default function MigrationsTagSitesModal( {
 
 	return (
 		<Modal
-			className="migrations-tag-sites-modal"
 			title={ __( 'Tag the sites you moved to Automattic for commission.' ) }
 			onRequestClose={ handleOnClose }
 			size="large"
@@ -190,26 +189,28 @@ export default function MigrationsTagSitesModal( {
 					/>
 				) }
 			</VStack>
-			<HStack className="migrations-tag-sites-modal__footer" justify="flex-end" spacing={ 3 }>
-				<Button __next40pxDefaultSize variant="tertiary" onClick={ handleOnClose }>
-					{ __( 'Cancel' ) }
-				</Button>
-				<Button
-					__next40pxDefaultSize
-					variant="primary"
-					onClick={ handleAddSites }
-					disabled={ isPending || ! isValidHostingProvider || selectedSites.length === 0 }
-					isBusy={ isPending }
-				>
-					{ selectedSites.length > 0
-						? sprintf(
-								/* translators: %d: the number of sites selected */
-								_n( 'Add %d site', 'Add %d sites', selectedSites.length ),
-								selectedSites.length
-							)
-						: __( 'Add sites' ) }
-				</Button>
-			</HStack>
+			<ModalStickyFooter>
+				<ButtonStack justify="flex-end">
+					<Button __next40pxDefaultSize variant="tertiary" onClick={ handleOnClose }>
+						{ __( 'Cancel' ) }
+					</Button>
+					<Button
+						__next40pxDefaultSize
+						variant="primary"
+						onClick={ handleAddSites }
+						disabled={ isPending || ! isValidHostingProvider || selectedSites.length === 0 }
+						isBusy={ isPending }
+					>
+						{ selectedSites.length > 0
+							? sprintf(
+									/* translators: %d: the number of sites selected */
+									_n( 'Add %d site', 'Add %d sites', selectedSites.length ),
+									selectedSites.length
+								)
+							: __( 'Add sites' ) }
+					</Button>
+				</ButtonStack>
+			</ModalStickyFooter>
 		</Modal>
 	);
 }

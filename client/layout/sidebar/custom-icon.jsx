@@ -1,7 +1,10 @@
+import { Icon } from '@wordpress/icons';
 import React from 'react';
+import { DASHICON_ICONS } from './dashicon-icons';
 /**
  * SidebarCustomIcon -
  *   Handles Dashicons, SVGs, React components, or image URLs and passes on the supplied props.
+ *   Dashicons with an SVG replacement in `@wordpress/icons` are rendered as that SVG, like WordPress core does.
  *   Returns null if icon is not supplied or undefined.
  *   Adds className="sidebar__menu-icon" to the supplied className.
  *
@@ -33,6 +36,15 @@ const SidebarCustomIcon = ( { icon, ...rest } ) => {
 				{ ...rest }
 				style={ imgStyles }
 			/>
+		);
+	}
+
+	const svgIcon = DASHICON_ICONS.get( icon );
+	if ( svgIcon ) {
+		return (
+			<span className="sidebar__menu-icon sidebar__menu-icon-svg" aria-hidden { ...rest }>
+				<Icon icon={ svgIcon } size={ 24 } />
+			</span>
 		);
 	}
 
