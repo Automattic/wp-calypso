@@ -87,6 +87,7 @@ describe( 'receiveRestoreError', () => {
 			updateRewindRestoreProgress( siteId, timestamp, null, {
 				status: 'failed',
 				errorCode: 'threats_not_acknowledged',
+				rewindId: timestamp,
 			} )
 		);
 		expect( action.type ).toBe( NOTICE_CREATE );
@@ -124,6 +125,7 @@ describe( 'receiveRestoreError', () => {
 				status: 'failed',
 				errorCode: 'threats_not_acknowledged',
 				knownThreats,
+				rewindId: timestamp,
 			} )
 		);
 	} );

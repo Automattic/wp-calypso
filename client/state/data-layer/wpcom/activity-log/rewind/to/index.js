@@ -83,6 +83,8 @@ export const receiveRestoreError = ( { siteId, timestamp }, error ) => {
 				status: 'failed',
 				errorCode: 'threats_not_acknowledged',
 				knownThreats: error.data?.known_threats,
+				// REWIND_RESTORE clears the requested restore, so the error banner retries this one.
+				rewindId: timestamp,
 			} ),
 		];
 	}
