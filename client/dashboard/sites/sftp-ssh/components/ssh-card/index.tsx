@@ -155,14 +155,21 @@ export default function SshCard( {
 		...sshKeysQuery(),
 		enabled: sshEnabled,
 	} );
+	// Enabling shows its own notice once the keys have loaded.
+	const disabledNotice = ( { setting }: { setting: string } ) =>
+		setting === 'ssh'
+			? undefined
+			: __( 'SSH access has been successfully disabled for this site.' );
 	const toggleSshAccessMutation = useMutation(
 		! sshEnabled
 			? withSnackbar( siteSshAccessEnableMutation( siteId ), {
+					success: disabledNotice,
 					error: __(
 						'Sorry, we had a problem enabling SSH access for this site. Please refresh the page and try again.'
 					),
 				} )
 			: withSnackbar( siteSshAccessDisableMutation( siteId ), {
+					success: disabledNotice,
 					error: __(
 						'Sorry, we had a problem disabling SSH access for this site. Please refresh the page and try again.'
 					),
@@ -241,10 +248,6 @@ export default function SshCard( {
 						}
 					}
 					createSuccessNotice( __( 'SSH access has been successfully enabled for this site.' ), {
-						type: 'snackbar',
-					} );
-				} else {
-					createSuccessNotice( __( 'SSH access has been successfully disabled for this site.' ), {
 						type: 'snackbar',
 					} );
 				}
