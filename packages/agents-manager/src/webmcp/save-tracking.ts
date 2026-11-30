@@ -25,12 +25,11 @@ type EditedField = {
 	status: EditStatus;
 };
 
-// Lives for the page load, keyed by record and field: moving to another page in the site editor
-// can replace the adapter, but the edits stay unsaved.
+// Keyed by record and field. Lives for the page load, because unsaved edits outlive the adapter.
 const editedFields = new Map< string, EditedField >();
 let unsubscribe: ( () => void ) | undefined;
 
-// By name: Calypso bundles `@wordpress/core-data`, so importing its store would add 3 MB here.
+// By name: importing the store would bundle core-data (3 MB) into Calypso's chunk.
 const CORE_STORE = 'core';
 
 const selectCore = () => select( CORE_STORE ) as unknown as CoreSelectors;
@@ -70,16 +69,16 @@ function getNextStatus( { recordRef, field, valueBefore, status }: EditedField )
 	const edits = core.getEntityRecordNonTransientEdits( ...recordRef );
 
 	if ( field in edits ) {
-		// The tool's edit was undone, back to the value from before it.
+		// The value from before the tool is back, so its edit was undone.
 		return edits[ field ] === valueBefore ? 'discarded' : 'unsaved';
 	}
 
 	switch ( status ) {
 		case 'saving':
-			// A failed save keeps the edits, unless an autosave had already cleared them.
+			// A failed save has no edits left only if an autosave had cleared them.
 			return core.getLastEntitySaveError( ...recordRef ) ? 'autosaved' : 'saved';
 		case 'autosaved':
-			// Autosaving a draft clears its edits, but the user hasn't saved them yet.
+			// A draft's autosave clears the edits, but it isn't the user's save.
 			return 'autosaved';
 		default:
 			return 'discarded';
@@ -131,7 +130,7 @@ function trackEdits(
 	recordsBefore: ReturnType< typeof getUnsavedRecords >
 ): void {
 	for ( const [ recordId, { recordRef, edits } ] of getUnsavedRecords() ) {
-		// The saved values too: an autosaved edit can be put back to them.
+		// With the saved values, because an autosaved edit can be put back to them.
 		const valuesBefore = {
 			...selectCore().getRawEntityRecord( ...recordRef ),
 			...recordsBefore.get( recordId )?.edits,
@@ -157,15 +156,14 @@ function trackEdits(
 }
 
 /**
- * Runs a WebMCP tool's ability and tracks the fields it leaves unsaved, so a later save records one
- * event per record. Only WebMCP calls come through here, so the chat's edits don't count.
+ * Runs a WebMCP call, and records one event for each record it changed once the user saves it.
  */
 export async function runWithSaveTracking(
 	ability: Ability,
 	run: () => Promise< unknown >
 ): Promise< unknown > {
-	// The user can edit while a call is pending, and those edits aren't the tool's, so a call that
-	// only reads or fails isn't tracked. Neither is one on a page that doesn't load core-data.
+	// The user's own edits during a read-only call don't count, and a page without core-data has
+	// nothing to track.
 	if ( ability.meta?.annotations?.readonly === true || ! select( CORE_STORE ) ) {
 		return run();
 	}
