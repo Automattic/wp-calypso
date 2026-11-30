@@ -7,17 +7,3 @@
 .dashboard-marketplace-purchases__site-search {
 	padding: var( --wpds-dimension-padding-lg ) var( --wpds-dimension-padding-2xl );
 }
-
-// The buttons stay in view while the site list scrolls. The row reaches the modal's edges and
-// sticks over its own bottom padding, so no list content (or card border) shows around it.
-.dashboard-marketplace-purchases__assign-footer {
-	position: sticky;
-	inset-block-end: calc( -1 * var( --wpds-dimension-padding-2xl ) );
-	z-index: 1;
-	inline-size: calc( 100% + 2 * var( --wpds-dimension-padding-2xl ) );
-	margin-block-end: calc( -1 * var( --wpds-dimension-padding-2xl ) );
-	margin-inline: calc( -1 * var( --wpds-dimension-padding-2xl ) );
-	padding-block: var( --wpds-dimension-padding-lg ) var( --wpds-dimension-padding-2xl );
-	padding-inline: var( --wpds-dimension-padding-2xl );
-	background-color: var( --wpds-color-background-surface-neutral-strong );
-}

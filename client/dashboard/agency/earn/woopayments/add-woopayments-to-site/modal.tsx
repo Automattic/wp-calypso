@@ -1,5 +1,4 @@
 import {
-	__experimentalHStack as HStack,
 	__experimentalText as Text,
 	__experimentalVStack as VStack,
 	Button,
@@ -9,11 +8,11 @@ import { createInterpolateElement } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
 import { Link } from '@wordpress/ui';
 import { useState } from 'react';
+import { ButtonStack } from '../../../../components/button-stack';
 import RouterLink from '../../../../components/router-link';
+import ModalStickyFooter from '../../../components/modal-sticky-footer';
 import AddWooPaymentsToSiteTable, { type WooPaymentsSiteItem } from './add-site-table';
 import type { RecordTracksEvent } from '../types';
-
-import './style.scss';
 
 const A4A_SITES_LINK = '/sites';
 
@@ -52,7 +51,6 @@ export default function AddWooPaymentsToSiteModal( {
 
 	return (
 		<Modal
-			className="woopayments-add-site-modal"
 			title={ __( 'Which site would you like to add WooPayments to?' ) }
 			onRequestClose={ onClose }
 			size="large"
@@ -80,19 +78,21 @@ export default function AddWooPaymentsToSiteModal( {
 					recordTracksEvent={ recordTracksEvent }
 				/>
 			</VStack>
-			<HStack className="woopayments-add-site-modal__footer" justify="flex-end" spacing={ 3 }>
-				<Button __next40pxDefaultSize variant="tertiary" onClick={ onClose }>
-					{ __( 'Cancel' ) }
-				</Button>
-				<Button
-					__next40pxDefaultSize
-					variant="primary"
-					onClick={ handleAddSite }
-					disabled={ ! selectedSite }
-				>
-					{ __( 'Add WooPayments to selected site' ) }
-				</Button>
-			</HStack>
+			<ModalStickyFooter>
+				<ButtonStack justify="flex-end">
+					<Button __next40pxDefaultSize variant="tertiary" onClick={ onClose }>
+						{ __( 'Cancel' ) }
+					</Button>
+					<Button
+						__next40pxDefaultSize
+						variant="primary"
+						onClick={ handleAddSite }
+						disabled={ ! selectedSite }
+					>
+						{ __( 'Add WooPayments to selected site' ) }
+					</Button>
+				</ButtonStack>
+			</ModalStickyFooter>
 		</Modal>
 	);
 }

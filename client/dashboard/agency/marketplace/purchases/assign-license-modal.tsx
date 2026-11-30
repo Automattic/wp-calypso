@@ -27,6 +27,7 @@ import InlineSupportLink from '../../../components/inline-support-link';
 import Notice, { NoticeActionLinkButton } from '../../../components/notice';
 import RouterLink from '../../../components/router-link';
 import { formatDate, parseDateAsUTC } from '../../../utils/datetime';
+import ModalStickyFooter from '../../components/modal-sticky-footer';
 import { openWooDownload } from './woo-download/store';
 import type { AgencySite } from '@automattic/api-core';
 import type { Field, View } from '@wordpress/dataviews';
@@ -376,11 +377,7 @@ export default function AssignLicenseModal( {
 					</DataViewsCard>
 				</VStack>
 			</VStack>
-			<VStack
-				className="dashboard-marketplace-purchases__assign-footer"
-				alignment="stretch"
-				spacing={ 4 }
-			>
+			<ModalStickyFooter>
 				{ /* Search and paging can hide the selected row, so the footer names the site. */ }
 				<Text truncate>
 					{ selectedSite
@@ -410,7 +407,7 @@ export default function AssignLicenseModal( {
 						{ __( 'Assign to selected site' ) }
 					</Button>
 				</ButtonStack>
-			</VStack>
+			</ModalStickyFooter>
 		</VStack>
 	);
 }
