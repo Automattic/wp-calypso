@@ -225,16 +225,26 @@ export class PluginInstallButton extends Component {
 		);
 	}
 
+	getEmbedLabel() {
+		const { translate, selectedSite, canInstallPlugins, siteHasFullJetpack, siteIsWpcomAtomic } =
+			this.props;
+		const isSelfHostedJetpack = siteHasFullJetpack && ! siteIsWpcomAtomic;
+		// The bulk features request only covers Jetpack sites, so Simple sites rely on the plan.
+		const planAllowsInstall = selectedSite?.plan?.features?.active?.includes(
+			WPCOM_FEATURES_INSTALL_PLUGINS
+		);
+
+		// Sites that can't install right here still say "Install" as long as no upgrade is needed:
+		// the plugin page they land on finishes the install, including any Atomic transfer.
+		if ( canInstallPlugins || planAllowsInstall || isSelfHostedJetpack ) {
+			return translate( 'Install' );
+		}
+
+		return translate( 'Upgrade to install' );
+	}
+
 	renderButton() {
-		const {
-			translate,
-			isInstalling,
-			isEmbed,
-			disabled,
-			isJetpackCloud,
-			canInstallPlugins,
-			siteIsWpcomAtomic,
-		} = this.props;
+		const { translate, isInstalling, isEmbed, disabled, isJetpackCloud } = this.props;
 		const label = isInstalling ? translate( 'Installing…' ) : translate( 'Install' );
 
 		if ( isEmbed ) {
@@ -250,9 +260,7 @@ export class PluginInstallButton extends Component {
 									<Gridicon icon="plugins" size={ 18 } />
 								</>
 							) }
-							{ canInstallPlugins && siteIsWpcomAtomic
-								? translate( 'Install' )
-								: translate( 'Go to plugin page' ) }
+							{ this.getEmbedLabel() }
 						</Button>
 					) }
 				</span>
@@ -371,6 +379,7 @@ export default connect(
 			siteIsConnected: getSiteConnectionStatus( state, siteId ),
 			siteIsWpcomAtomic: isSiteWpcomAtomic( state, siteId ),
 			siteIsJetpackSite: isJetpackSite( state, siteId ),
+			siteHasFullJetpack: isJetpackSite( state, siteId, { considerStandaloneProducts: false } ),
 			canInstallPurchasedPlugins: siteHasFeature(
 				state,
 				siteId,

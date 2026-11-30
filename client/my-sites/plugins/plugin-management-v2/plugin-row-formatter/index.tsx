@@ -16,6 +16,9 @@ import {
 	getPluginOnSite,
 } from 'calypso/state/plugins/installed/selectors';
 import { isMarketplaceProduct } from 'calypso/state/products-list/selectors';
+import isSiteWpcomAtomic from 'calypso/state/selectors/is-site-wpcom-atomic';
+import getSitePlan from 'calypso/state/sites/selectors/get-site-plan';
+import isJetpackSite from 'calypso/state/sites/selectors/is-jetpack-site';
 import PluginActionStatus from '../plugin-action-status';
 import { getAllowedPluginActions } from '../utils/get-allowed-plugin-actions';
 import { getPluginActionStatuses } from '../utils/get-plugin-action-statuses';
@@ -107,6 +110,12 @@ export default function PluginRowFormatter( {
 	const siteCount = item?.sites && Object.keys( item.sites ).length;
 
 	const isFromMarketplace = useSelector( ( state ) => isMarketplaceProduct( state, item?.slug ) );
+	const sitePlan = useSelector( ( state ) => getSitePlan( state, selectedSite?.ID ?? null ) );
+	const isSelfHostedJetpack = useSelector(
+		( state ) =>
+			!! isJetpackSite( state, selectedSite?.ID, { considerStandaloneProducts: false } ) &&
+			! isSiteWpcomAtomic( state, selectedSite?.ID ?? null )
+	);
 	const allStatuses = useSelector( ( state ) => getPluginActionStatuses( state ) );
 
 	let currentSiteStatuses = allStatuses.filter(
@@ -253,6 +262,12 @@ export default function PluginRowFormatter( {
 					updatePlugin={ updatePlugin }
 				/>
 			);
+		case 'plan': {
+			const planName = isSelfHostedJetpack
+				? translate( 'Self-hosted' )
+				: sitePlan?.product_name_short;
+			return planName ? <span className="plugin-row-formatter__plan">{ planName }</span> : null;
+		}
 		case 'install':
 			return (
 				<div className="plugin-row-formatter__install-plugin">

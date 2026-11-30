@@ -3,12 +3,14 @@
  */
 // @ts-nocheck - TODO: Fix TypeScript issues
 import { WPCOM_FEATURES_INSTALL_PLUGINS } from '@automattic/calypso-products';
+import page from '@automattic/calypso-router';
 import userEvent from '@testing-library/user-event';
 import moment from 'moment';
 import React from 'react';
 import { vi } from 'vitest';
 import documentHead from 'calypso/state/document-head/reducer';
 import marketplace from 'calypso/state/marketplace/reducer';
+import { installPlugin } from 'calypso/state/plugins/installed/actions';
 import plugins from 'calypso/state/plugins/reducer';
 import productsList from 'calypso/state/products-list/reducer';
 import siteConnection from 'calypso/state/site-connection/reducer';
@@ -16,6 +18,12 @@ import { reducer as ui } from 'calypso/state/ui/reducer';
 import { renderWithProvider } from 'calypso/test-helpers/testing-library';
 import PluginRowFormatter from '../plugin-row-formatter';
 import { site, plugin, paidPlugin } from './utils/constants';
+
+vi.mock( '@automattic/calypso-router', () => ( { default: vi.fn() } ) );
+vi.mock( 'calypso/state/plugins/installed/actions', async ( importOriginal ) => ( {
+	...( await importOriginal() ),
+	installPlugin: vi.fn( () => ( { type: 'TEST_INSTALL_PLUGIN' } ) ),
+} ) );
 
 const initialReduxState = {
 	siteConnection: { items: { [ site.ID ]: true } },
@@ -171,6 +179,132 @@ describe( '<PluginRowFormatter>', () => {
 
 		const [ autoManagedSite ] = getAllByText( 'Install' );
 		expect( autoManagedSite ).toBeInTheDocument();
+	} );
+
+	describe( 'install button label', () => {
+		const renderInstallButton = ( siteOverrides, activeFeatures ) => {
+			props.columnKey = 'install';
+			const siteInState = { ...site, ...siteOverrides };
+			return render(
+				<PluginRowFormatter
+					{ ...props }
+					selectedSite={ { ...siteInState, canUpdateFiles: true } }
+				/>,
+				{
+					sites: {
+						items: { [ site.ID ]: siteInState },
+						features: { [ site.ID ]: { data: { active: activeFeatures } } },
+					},
+				}
+			);
+		};
+		const atomic = { jetpack: true, options: { ...site.options, is_wpcom_atomic: true } };
+		const simple = { jetpack: false, options: { ...site.options, is_wpcom_simple: true } };
+		const selfHostedJetpack = { jetpack: true };
+
+		beforeEach( () => {
+			page.mockClear();
+			installPlugin.mockClear();
+		} );
+
+		test.each( [
+			[
+				'Install',
+				'an Atomic site whose plan allows plugins',
+				atomic,
+				[ WPCOM_FEATURES_INSTALL_PLUGINS ],
+			],
+			[
+				'Install',
+				'a Simple site whose plan allows plugins',
+				simple,
+				[ WPCOM_FEATURES_INSTALL_PLUGINS ],
+			],
+			[ 'Install', 'a self-hosted Jetpack site', selfHostedJetpack, [] ],
+			[ 'Upgrade to install', 'an Atomic site whose plan does not allow plugins', atomic, [] ],
+			[ 'Upgrade to install', 'a Simple site whose plan does not allow plugins', simple, [] ],
+		] )( 'shows "%s" for %s', ( label, _description, siteOverrides, activeFeatures ) => {
+			const { getByRole } = renderInstallButton( siteOverrides, activeFeatures );
+
+			expect( getByRole( 'button', { name: label } ) ).toBeVisible();
+		} );
+
+		test( 'shows "Install" for a Simple site whose plan allows plugins before site features load', () => {
+			props.columnKey = 'install';
+			const simpleSite = {
+				...site,
+				...simple,
+				plan: { features: { active: [ WPCOM_FEATURES_INSTALL_PLUGINS ] } },
+			};
+			const { getByRole } = render(
+				<PluginRowFormatter
+					{ ...props }
+					selectedSite={ { ...simpleSite, canUpdateFiles: true } }
+				/>,
+				{ sites: { items: { [ site.ID ]: simpleSite }, features: {} } }
+			);
+
+			expect( getByRole( 'button', { name: 'Install' } ) ).toBeVisible();
+		} );
+
+		test( 'opens the plugin page instead of installing on a Simple site', async () => {
+			const { getByRole } = renderInstallButton( simple, [ WPCOM_FEATURES_INSTALL_PLUGINS ] );
+
+			await userEvent.click( getByRole( 'button', { name: 'Install' } ) );
+
+			expect( page ).toHaveBeenCalledWith( `/plugins/${ plugin.slug }/${ site.slug }` );
+			expect( installPlugin ).not.toHaveBeenCalled();
+		} );
+
+		test( 'installs in place on an Atomic site whose plan allows plugins', async () => {
+			const { getByRole } = renderInstallButton( atomic, [ WPCOM_FEATURES_INSTALL_PLUGINS ] );
+
+			await userEvent.click( getByRole( 'button', { name: 'Install' } ) );
+
+			expect( page ).not.toHaveBeenCalled();
+			expect( installPlugin ).toHaveBeenCalledWith(
+				site.ID,
+				expect.objectContaining( { slug: plugin.slug } )
+			);
+		} );
+	} );
+
+	describe( 'plan column', () => {
+		const renderPlan = ( siteInState ) => {
+			props.columnKey = 'plan';
+			return render( <PluginRowFormatter { ...props } selectedSite={ siteInState } />, {
+				sites: { items: { [ site.ID ]: siteInState }, features: {} },
+			} );
+		};
+
+		test( 'shows the plan name', () => {
+			const { getByText } = renderPlan( {
+				...site,
+				jetpack: false,
+				plan: { product_name_short: 'Business', expired: false },
+			} );
+
+			expect( getByText( 'Business' ) ).toBeVisible();
+		} );
+
+		test( 'shows "Free" when the plan has expired', () => {
+			const { getByText } = renderPlan( {
+				...site,
+				jetpack: false,
+				plan: { product_name_short: 'Business', expired: true },
+			} );
+
+			expect( getByText( 'Free' ) ).toBeVisible();
+		} );
+
+		test( 'shows "Self-hosted" for a self-hosted Jetpack site', () => {
+			const { getByText } = renderPlan( {
+				...site,
+				plan: { product_name_short: 'Free', expired: false },
+			} );
+
+			expect( getByText( 'Self-hosted' ) ).toBeVisible();
+		} );
 	} );
 
 	test( 'should render correctly and show disabled upgrade button', () => {
