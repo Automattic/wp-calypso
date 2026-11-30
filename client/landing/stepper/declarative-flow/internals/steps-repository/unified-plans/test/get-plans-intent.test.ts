@@ -1,5 +1,5 @@
 /**
- * @jest-environment jsdom
+ * @vitest-environment jsdom
  */
 import { ONBOARDING_FLOW, PLAN_UPGRADE_FLOW } from '@automattic/onboarding';
 import { getPlansIntent } from '../util/get-plans-intent';
@@ -7,10 +7,29 @@ import { getPlansIntent } from '../util/get-plans-intent';
 describe( 'getPlansIntent', () => {
 	afterEach( () => {
 		window.history.replaceState( {}, '', '/' );
+		window.localStorage.clear();
+	} );
+
+	it( 'uses the shared paid migration grid for site migration', () => {
+		expect( getPlansIntent( 'site-migration' ) ).toBe( 'plans-migration' );
 	} );
 
 	it( 'maps the ai-site-builder-onboarding flow to the four paid plans intent', () => {
 		expect( getPlansIntent( 'ai-site-builder-onboarding' ) ).toBe( 'plans-ai-assembler-paid-only' );
+	} );
+
+	// Without this, an import is offered Commerce, whose site is still moving to Atomic at hand-off.
+	it( 'offers an import the plans that can take one', () => {
+		window.history.replaceState( {}, '', '/?flow=import' );
+
+		expect( getPlansIntent( ONBOARDING_FLOW ) ).toBe( 'plans-import' );
+	} );
+
+	it( 'uses the fixed Playground plans intent', () => {
+		window.history.replaceState( {}, '', '/?playground=playground-id' );
+		window.localStorage.setItem( 'playground-plans-intent-playground-id', 'plans-blog-onboarding' );
+
+		expect( getPlansIntent( ONBOARDING_FLOW ) ).toBe( 'plans-playground' );
 	} );
 
 	describe( 'onboarding flow blueprint param (legacy behavior)', () => {

@@ -39,13 +39,15 @@ const EVENT_NAME_EXCEPTIONS = [
 	'wpcom_support_free_migration_request_click',
 	// Help Center Menu Panel
 	'wpcom_help_center_icon_interaction',
+	// Unified page view tracking.
+	'wpcom_unified_admin_page_view',
 ];
 
 let _superProps: any; // Added to all Tracks events.
 let _loadTracksResult = Promise.resolve(); // default value for non-BOM environments.
 
 if ( typeof document !== 'undefined' ) {
-	_loadTracksResult = loadScript( '//stats.wp.com/w.js?69' );
+	_loadTracksResult = loadScript( '//stats.wp.com/w.js?71' );
 }
 
 function createRandomId( randomBytesLength = 9 ): string {
@@ -72,10 +74,7 @@ function getUrlParameter( name: string ): string {
 	if ( typeof window === 'undefined' ) {
 		return '';
 	}
-	name = name.replace( /[[]/g, '\\[' ).replace( /[\]]/g, '\\]' );
-	const regex = new RegExp( '[\\?&]' + name + '=([^&#]*)' );
-	const results = regex.exec( window.location.search );
-	return results === null ? '' : decodeURIComponent( results[ 1 ].replace( /\+/g, ' ' ) );
+	return new URLSearchParams( window.location.search ).get( name ) ?? '';
 }
 
 function checkForBlockedTracks(): Promise< void > {
@@ -107,7 +106,10 @@ function checkForBlockedTracks(): Promise< void > {
 		debug( 'Loading /nostats.js', { _ut, _ui } );
 		return loadScript(
 			'/nostats.js?_ut=' + encodeURIComponent( _ut ) + '&_ui=' + encodeURIComponent( _ui )
-		);
+		).catch( () => {
+			// Blockers that stop w.js usually stop nostats.js too, and there's nothing left to fall back to.
+			debug( 'Failed to load /nostats.js' );
+		} );
 	} );
 }
 

@@ -1,24 +1,25 @@
 /**
- * @jest-environment jsdom
+ * @vitest-environment jsdom
  */
 import { act, renderHook } from '@testing-library/react';
+import { useDispatch } from 'react-redux';
+import { vi } from 'vitest';
+import { recordTracksEvent } from 'calypso/state/analytics/actions';
 import { useHandleClickLink } from '../use-handle-click-link';
-import { useRecordTracksEventWithUserIsDevAccount } from '../use-record-tracks-event-with-user-is-dev-account';
 
-jest.mock( '../use-record-tracks-event-with-user-is-dev-account', () => ( {
-	useRecordTracksEventWithUserIsDevAccount: jest.fn(),
+vi.mock( 'react-redux', () => ( {
+	useDispatch: vi.fn(),
+} ) );
+
+vi.mock( 'calypso/state/analytics/actions', () => ( {
+	recordTracksEvent: vi.fn(),
 } ) );
 
 describe( 'useHandleClickLink', () => {
-	let mockRecordTracksEventWithUserIsDevAccount;
-
 	const tracksHandle = 'calypso_me_developer_learn_more';
 
 	beforeAll( () => {
-		mockRecordTracksEventWithUserIsDevAccount = jest.fn();
-		useRecordTracksEventWithUserIsDevAccount.mockReturnValue(
-			mockRecordTracksEventWithUserIsDevAccount
-		);
+		useDispatch.mockReturnValue( vi.fn() );
 	} );
 
 	describe( 'ensure track events report correct property', () => {
@@ -29,7 +30,7 @@ describe( 'useHandleClickLink', () => {
 
 			act( () => result.current( event ) );
 
-			expect( mockRecordTracksEventWithUserIsDevAccount ).toHaveBeenCalledWith( tracksHandle, {
+			expect( recordTracksEvent ).toHaveBeenCalledWith( tracksHandle, {
 				feature: elementId,
 			} );
 		} );
@@ -41,7 +42,7 @@ describe( 'useHandleClickLink', () => {
 
 			act( () => result.current( event ) );
 
-			expect( mockRecordTracksEventWithUserIsDevAccount ).toHaveBeenCalledWith( tracksHandle, {
+			expect( recordTracksEvent ).toHaveBeenCalledWith( tracksHandle, {
 				feature: href,
 			} );
 		} );

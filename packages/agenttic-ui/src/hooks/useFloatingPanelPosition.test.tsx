@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
-import { animate, type PanInfo, useMotionValue } from 'framer-motion';
+import { animate, MotionGlobalConfig, type PanInfo, useMotionValue } from 'framer-motion';
 import { act, createElement } from 'react';
 import { createRoot } from 'react-dom/client';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 import { STYLE_CONSTANTS } from '../utils/constants';
 import {
 	useFloatingPanelPosition,
@@ -13,7 +13,7 @@ import type { ChatSize } from '../types';
 
 // Spy on animate while keeping the real implementation so the springs still run.
 vi.mock( 'framer-motion', async ( importOriginal ) => {
-	const actual = await importOriginal< typeof import('framer-motion') >();
+	const actual = await importOriginal< typeof import( 'framer-motion' ) >();
 	return { ...actual, animate: vi.fn( actual.animate ) };
 } );
 const animateSpy = vi.mocked( animate );
@@ -178,57 +178,67 @@ describe( 'useFloatingPanelPosition', () => {
 		expect( onFreeDragEnd ).toHaveBeenCalledWith( { x: 240, y: -120 } );
 	} );
 
-	it( 'does not start a move-drag from a resize-handle pointer-down', async () => {
-		harness = renderHook( {} );
-		await harness.render();
-		const result = harness.captured.current!;
-		const startSpy = vi.spyOn( result.dragControls, 'start' );
+	describe( 'handlePointerDown', () => {
+		// Renders the hook, and returns the panel the handler is bound to, a pointer-down that
+		// bubbles to it, and a spy on starting a move-drag.
+		async function setUpPointerDown() {
+			harness = renderHook( {} );
+			await harness.render();
+			const result = harness.captured.current!;
+			const startSpy = vi.spyOn( result.dragControls, 'start' );
+			const panel = document.createElement( 'div' );
 
-		const handle = document.createElement( 'div' );
-		handle.setAttribute( 'data-slot', 'resize-handle' );
-		result.handlePointerDown( {
-			target: handle,
-			nativeEvent: {},
-			preventDefault: () => {},
-		} as unknown as React.PointerEvent< HTMLDivElement > );
+			const pointerDown = ( target: Element ) =>
+				result.handlePointerDown( {
+					target,
+					currentTarget: panel,
+					nativeEvent: {},
+					preventDefault: () => {},
+				} as unknown as React.PointerEvent< HTMLDivElement > );
 
-		expect( startSpy ).not.toHaveBeenCalled();
-	} );
+			return { panel, pointerDown, startSpy };
+		}
 
-	it( 'does not start a move-drag when the target is from an iframe', async () => {
-		harness = renderHook( {} );
-		await harness.render();
-		const result = harness.captured.current!;
-		const startSpy = vi.spyOn( result.dragControls, 'start' );
+		it( 'starts a move-drag from the panel', async () => {
+			const { panel, pointerDown, startSpy } = await setUpPointerDown();
+			const content = panel.appendChild( document.createElement( 'div' ) );
 
-		// A different ownerDocument signals an iframe-hosted element.
-		const iframeTarget = {
-			ownerDocument: {},
-			closest: () => null,
-		};
-		result.handlePointerDown( {
-			target: iframeTarget,
-			nativeEvent: {},
-			preventDefault: () => {},
-		} as unknown as React.PointerEvent< HTMLDivElement > );
+			pointerDown( content );
 
-		expect( startSpy ).not.toHaveBeenCalled();
-	} );
+			expect( startSpy ).toHaveBeenCalledTimes( 1 );
+		} );
 
-	it( 'starts a move-drag for a plain body pointer-down', async () => {
-		harness = renderHook( {} );
-		await harness.render();
-		const result = harness.captured.current!;
-		const startSpy = vi.spyOn( result.dragControls, 'start' );
+		it( 'does not start a move-drag from a resize handle', async () => {
+			const { panel, pointerDown, startSpy } = await setUpPointerDown();
+			const handle = panel.appendChild( document.createElement( 'div' ) );
+			handle.setAttribute( 'data-slot', 'resize-handle' );
 
-		const body = document.createElement( 'div' );
-		result.handlePointerDown( {
-			target: body,
-			nativeEvent: {},
-			preventDefault: () => {},
-		} as unknown as React.PointerEvent< HTMLDivElement > );
+			pointerDown( handle );
 
-		expect( startSpy ).toHaveBeenCalledTimes( 1 );
+			expect( startSpy ).not.toHaveBeenCalled();
+		} );
+
+		it( 'does not start a move-drag from inside a chat dialog', async () => {
+			const { panel, pointerDown, startSpy } = await setUpPointerDown();
+			const dialog = panel.appendChild( document.createElement( 'div' ) );
+			dialog.setAttribute( 'data-slot', 'chat-dialog' );
+			const textarea = dialog.appendChild( document.createElement( 'textarea' ) );
+
+			pointerDown( textarea );
+
+			expect( startSpy ).not.toHaveBeenCalled();
+		} );
+
+		it.each( [
+			[ 'a portal on the page', () => document.createElement( 'div' ) ],
+			[ 'an iframe', () => document.implementation.createHTMLDocument().createElement( 'div' ) ],
+		] )( 'does not start a move-drag from outside the panel, such as %s', async ( _, create ) => {
+			const { pointerDown, startSpy } = await setUpPointerDown();
+
+			pointerDown( create() );
+
+			expect( startSpy ).not.toHaveBeenCalled();
+		} );
 	} );
 
 	describe( 'repositionForResize', () => {
@@ -490,8 +500,9 @@ describe( 'useFloatingPanelPosition', () => {
 
 			// Repeated grow keeps pinning the (new) right edge: 500 pre-grow width
 			// this time, Δ = 100, x = 300 - 100 = 200.
+			// `jump`, not `set`: `set` leaves the first spring running, and a later frame of it can overwrite x.
 			await act( async () => {
-				result.x.set( 300 );
+				result.x.jump( 300 );
 			} );
 			animateSpy.mockClear();
 			await act( async () => {
@@ -743,6 +754,13 @@ describe( 'useFloatingPanelPosition', () => {
 		} );
 
 		it( 'leaves the minimize animation running — it targets state, not the viewport', async () => {
+			// Freeze the frame clock so the minimize spring can't settle before the resize, which it
+			// did on busy CI agents, where its few hundred milliseconds could pass between two `act` calls.
+			MotionGlobalConfig.useManualTiming = true;
+			onTestFinished( () => {
+				MotionGlobalConfig.useManualTiming = false;
+			} );
+
 			harness = renderHook( { freeDrag: true, chatState: 'expanded' } );
 			await harness.render();
 			const result = harness.captured.current!;

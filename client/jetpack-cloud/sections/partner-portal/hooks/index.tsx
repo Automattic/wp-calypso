@@ -150,7 +150,7 @@ export function useProductDescription(
 							},
 							comment: '%(siteDomain)s is the target site/domain for the add-on.',
 						}
-				  )
+					)
 				: translate(
 						'Add %(phpMemory)s of PHP memory for each PHP worker/process on one Pressable site/domain.',
 						{
@@ -158,7 +158,7 @@ export function useProductDescription(
 								phpMemory,
 							},
 						}
-				  );
+					);
 		}
 
 		switch ( productSlug ) {
@@ -170,6 +170,17 @@ export function useProductDescription(
 					translate( 'All Security products' ),
 					translate( '1TB cloud storage' ),
 					translate( 'Full Jetpack suite' )
+				);
+				break;
+			case 'jetpack-pro':
+				description = translate(
+					'Includes every Jetpack tool, with VaultPress Backup 50GB and Stats for 50k views a month.'
+				);
+				features.push(
+					translate( 'Every Jetpack tool' ),
+					translate( 'VaultPress Backup 50GB' ),
+					translate( '30-day activity log' ),
+					translate( 'Stats with 50k views a month' )
 				);
 				break;
 			case 'jetpack-security-t1':

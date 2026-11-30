@@ -4,6 +4,8 @@ import { FormStatus, useFormStatus } from '@automattic/composite-checkout';
 import { isCopySiteFlow } from '@automattic/onboarding';
 import {
 	canItemBeRemovedFromCart,
+	MergedLineItem,
+	mergeIdenticalLineItems,
 	getCouponLineItemFromCart,
 	getCreditsLineItemFromCart,
 	groupBundleLineItems,
@@ -20,17 +22,16 @@ import {
 import styled from '@emotion/styled';
 import { getQueryArg } from '@wordpress/url';
 import { useState, useCallback, useMemo, useEffect, useRef } from 'react';
+import { recordTracksEvent } from 'calypso/lib/analytics/tracks';
 import { has100YearPlan, getDomainRegistrations } from 'calypso/lib/cart-values/cart-items';
 import { isWcMobileApp } from 'calypso/lib/mobile-app';
 import { useGetProductVariants } from 'calypso/my-sites/checkout/src/hooks/product-variants';
-import { useMobileCheckoutStickySummaryExperiment } from 'calypso/my-sites/checkout/src/hooks/use-mobile-checkout-sticky-summary-experiment';
 import {
 	isRenewalPricingTreatment,
 	useRenewalPricingExperiment,
 } from 'calypso/my-sites/plans-features-main/hooks/use-renewal-price-experiment';
 import { getSignupCompleteFlowName } from 'calypso/signup/storageUtils';
-import { useDispatch, useSelector } from 'calypso/state';
-import { recordTracksEvent } from 'calypso/state/analytics/actions';
+import { useSelector } from 'calypso/state';
 import {
 	getIsOnboardingAffiliateFlow,
 	getIsOnboardingUnifiedFlow,
@@ -48,7 +49,7 @@ import type {
 	RemoveCouponFromCart,
 	AddProductsToCart,
 } from '@automattic/shopping-cart';
-import type { GroupedCartLineItem } from '@automattic/wpcom-checkout';
+import type { MergedCartLineItem } from '@automattic/wpcom-checkout';
 import type { PropsWithChildren, RefObject } from 'react';
 
 const WPOrderReviewList = styled.ul`
@@ -102,7 +103,6 @@ export function WPOrderReviewLineItems( {
 	onRemoveProductClick?: ( label: string ) => void;
 	onRemoveProductCancel?: ( label: string ) => void;
 } ) {
-	const reduxDispatch = useDispatch();
 	const creditsLineItem = getCreditsLineItemFromCart( responseCart );
 	const couponLineItem = getCouponLineItemFromCart( responseCart );
 	const isOnboardingAffiliateFlow = useSelector( getIsOnboardingAffiliateFlow );
@@ -129,9 +129,11 @@ export function WPOrderReviewLineItems( {
 
 	// Bundle grouping is gated behind the `domain-bundling` feature flag. When off,
 	// every product renders on its own line exactly as before.
-	const groupedLineItems: GroupedCartLineItem[] = config.isEnabled( 'domain-bundling' )
+	const bundledLineItems = config.isEnabled( 'domain-bundling' )
 		? groupBundleLineItems( responseCart.products )
 		: responseCart.products.map( ( product ) => ( { type: 'product' as const, product } ) );
+	// Identical lines that ask to be merged show as one read-only line.
+	const groupedLineItems: MergedCartLineItem[] = mergeIdenticalLineItems( bundledLineItems );
 
 	// Match the single-item path: the WooCommerce mobile app webview hides the
 	// remove action, so a bundle must not surface one either.
@@ -168,20 +170,12 @@ export function WPOrderReviewLineItems( {
 				}
 			}
 
-			reduxDispatch(
-				recordTracksEvent( 'calypso_checkout_variant_dropdown_open', {
-					has_wpcom_plan_in_cart: hasWPCOMPlanInCart,
-				} )
-			);
+			recordTracksEvent( 'calypso_checkout_variant_dropdown_open', {
+				has_wpcom_plan_in_cart: hasWPCOMPlanInCart,
+			} );
 			setVariantOpenId( variantOpenId !== id ? id : null );
 		},
-		[
-			akQuantityOpenId,
-			hasWPCOMPlanInCart,
-			isAkismetProMultipleLicensesCart,
-			reduxDispatch,
-			variantOpenId,
-		]
+		[ akQuantityOpenId, hasWPCOMPlanInCart, isAkismetProMultipleLicensesCart, variantOpenId ]
 	);
 
 	const handleAkQuantityToggle = useCallback(
@@ -197,13 +191,11 @@ export function WPOrderReviewLineItems( {
 
 	const changeAkismetPro500CartQuantity = useCallback< OnChangeAkProQuantity >(
 		( uuid, productSlug, productId, prevQuantity, newQuantity ) => {
-			reduxDispatch(
-				recordTracksEvent( 'calypso_checkout_akismet_pro_quantity_change', {
-					product_slug: productSlug,
-					prev_quantity: prevQuantity,
-					new_quantity: newQuantity,
-				} )
-			);
+			recordTracksEvent( 'calypso_checkout_akismet_pro_quantity_change', {
+				product_slug: productSlug,
+				prev_quantity: prevQuantity,
+				new_quantity: newQuantity,
+			} );
 			replaceProductInCart( uuid, {
 				product_slug: productSlug,
 				product_id: productId,
@@ -212,7 +204,7 @@ export function WPOrderReviewLineItems( {
 				// Nothing needs to be done here. CartMessages will display the error to the user.
 			} );
 		},
-		[ replaceProductInCart, reduxDispatch ]
+		[ replaceProductInCart ]
 	);
 
 	return (
@@ -232,15 +224,41 @@ export function WPOrderReviewLineItems( {
 								}
 								removeProductFromCart={ removeProductFromCart }
 								onRemoveBundle={ ( groupId, memberCount ) => {
-									reduxDispatch(
-										recordTracksEvent( 'calypso_domain_bundle_removed_from_cart', {
-											domain_bundle_group_id: groupId,
-											domain_count: memberCount,
-										} )
-									);
+									recordTracksEvent( 'calypso_domain_bundle_removed_from_cart', {
+										domain_bundle_group_id: groupId,
+										domain_count: memberCount,
+									} );
 								} }
 							/>
 						</WPOrderReviewListItem>
+					);
+				}
+
+				if ( entry.type === 'merged' ) {
+					const [ firstProduct ] = entry.products;
+					return (
+						<LineItemWrapper
+							key={ `merged-${ entry.key }` }
+							product={ firstProduct }
+							mergedProducts={ entry.products }
+							isSummary={ isSummary }
+							removeProductFromCart={ removeProductFromCart }
+							onChangeSelection={ onChangeSelection }
+							createUserAndSiteBeforeTransaction={ createUserAndSiteBeforeTransaction }
+							responseCart={ responseCart }
+							isPwpoUser={ isPwpoUser }
+							hasPartnerCoupon={ hasPartnerCoupon }
+							isDisabled={ isDisabled }
+							initialVariantTerm={ undefined }
+							toggleVariantSelector={ handleVariantToggle }
+							variantOpenId={ variantOpenId }
+							isAkPro500Cart={ false }
+							setForceShowAkQuantityDropdown={ setForceShowAkQuantityDropdown }
+							onChangeAkProQuantity={ changeAkismetPro500CartQuantity }
+							toggleAkQuantityDropdown={ handleAkQuantityToggle }
+							akQuantityOpenId={ akQuantityOpenId }
+							isRenewalPricingExperiment={ false }
+						/>
 					);
 				}
 
@@ -338,8 +356,11 @@ function LineItemWrapper( {
 	toggleAkQuantityDropdown,
 	akQuantityOpenId,
 	isRenewalPricingExperiment,
+	mergedProducts,
 }: {
 	product: ResponseCartProduct;
+	/** Identical lines of this product, shown as this one line. */
+	mergedProducts?: ResponseCartProduct[];
 	isSummary?: boolean;
 	removeProductFromCart?: RemoveProductFromCart;
 	onChangeSelection?: OnChangeItemVariant;
@@ -364,11 +385,11 @@ function LineItemWrapper( {
 	const [ restorableProducts, setRestorableProducts ] = useRestorableProducts();
 	const isRenewal = isWpComProductRenewal( product );
 	const isWooMobile = isWcMobileApp();
-	const { isMobileCheckoutStickySummary } = useMobileCheckoutStickySummaryExperiment();
 	let isDeletable = canItemBeRemovedFromCart( product, responseCart ) && ! isWooMobile;
 	const has100YearPlanProduct = has100YearPlan( responseCart );
 	const signupFlowName = getSignupCompleteFlowName();
-	const shouldShowComparison = isWpComPlan( product.product_slug );
+	const shouldShowComparison =
+		isWpComPlan( product.product_slug ) && ! responseCart.is_gift_purchase;
 
 	if ( isCopySiteFlow( signupFlowName ) && ! product.is_domain_registration ) {
 		isDeletable = false;
@@ -472,6 +493,35 @@ function LineItemWrapper( {
 	const firstVariant = variants[ 0 ];
 	const compareToPrice = firstVariant?.priceBeforeDiscounts / firstVariant?.termIntervalInMonths;
 
+	if ( mergedProducts ) {
+		return (
+			<WPOrderReviewListItem>
+				<MergedLineItem products={ mergedProducts }>
+					{ finalShouldShowVariantSelector && (
+						<DropdownWrapper>
+							<div ref={ variantDropdownRef }>
+								<ItemVariationPicker
+									id={ product.uuid }
+									selectedItem={ product }
+									// The term applies to every line merged into this one.
+									onChangeItemVariant={ ( _uuid, productSlug, productId, volume ) =>
+										mergedProducts.forEach( ( merged ) =>
+											onChangeSelection?.( merged.uuid, productSlug, productId, volume )
+										)
+									}
+									isDisabled={ isDisabled }
+									variants={ variants }
+									toggle={ toggleVariantSelector }
+									isOpen={ isVariantDropdownOpen }
+								/>
+							</div>
+						</DropdownWrapper>
+					) }
+				</MergedLineItem>
+			</WPOrderReviewListItem>
+		);
+	}
+
 	return (
 		<WPOrderReviewListItem key={ product.uuid }>
 			<LineItem
@@ -493,7 +543,6 @@ function LineItemWrapper( {
 				shouldShowComparison={ shouldShowComparison }
 				compareToPrice={ compareToPrice }
 				isRenewalPricingExperiment={ isRenewalPricingExperiment }
-				isMobileCheckoutStickySummary={ isMobileCheckoutStickySummary }
 			>
 				<DropdownWrapper>
 					{ finalShouldShowVariantSelector && (

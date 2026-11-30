@@ -24,13 +24,7 @@ export interface JsonRpcError {
 }
 
 export type TaskState =
-	| 'submitted'
-	| 'working'
-	| 'running'
-	| 'input-required'
-	| 'completed'
-	| 'canceled'
-	| 'failed';
+	'submitted' | 'working' | 'running' | 'input-required' | 'completed' | 'canceled' | 'failed';
 
 /**
  * Content type for text parts
@@ -104,6 +98,20 @@ export interface ToolResultDataPart extends DataPart {
 export interface ContextDataPart extends DataPart {
 	data: {
 		clientContext: Record< string, unknown >;
+	};
+}
+
+/**
+ * An interactive UI surface, as A2UI's A2A binding sends it: a data part of A2UI messages, named by
+ * its MIME type. `postId` names the post a surface acts on.
+ */
+export interface A2uiDataPart {
+	type: 'data';
+	data: unknown[];
+	metadata: {
+		mimeType: 'application/a2ui+json';
+		postId?: number;
+		[ key: string ]: unknown;
 	};
 }
 
@@ -223,7 +231,8 @@ export type Part =
 	| ToolResultDataPart
 	| ContextDataPart
 	| AbilityDataPart
-	| ProgressDataPart;
+	| ProgressDataPart
+	| A2uiDataPart;
 
 export interface Message {
 	role: 'user' | 'agent';
@@ -250,6 +259,8 @@ export interface Artifact {
 }
 
 export interface Task {
+	/** Server-owned credit snapshot; opaque to the transport. */
+	ai_credits?: unknown;
 	id: string;
 	sessionId?: string;
 	status: TaskStatus;
@@ -328,12 +339,45 @@ export interface SendMessageParams {
 	imageUrls?: ( string | ImageData )[]; // Optional: array of image URLs or image objects with metadata
 }
 
+/**
+ * Delta message types emitted by the server in `message/delta` events.
+ */
+export interface ContentStreamDelta {
+	type?: 'delta';
+	deltaType: 'content';
+	content: string;
+}
+
+export interface ToolNameStreamDelta {
+	type?: 'delta';
+	deltaType: 'tool_name';
+	content: string;
+	toolCallId: string;
+	toolCallName?: string;
+	toolCallIndex?: number;
+}
+
+export interface ToolArgumentStreamDelta {
+	type?: 'delta';
+	deltaType: 'tool_argument';
+	content: string;
+	toolCallId: string;
+	toolCallName?: string;
+	toolCallIndex?: number;
+}
+
+export type ToolCallStreamDelta = ToolNameStreamDelta | ToolArgumentStreamDelta;
+
+export type StreamDelta = ContentStreamDelta | ToolNameStreamDelta | ToolArgumentStreamDelta;
+
 export interface TaskUpdate {
 	id: string;
 	sessionId?: string; // Session ID from server
 	status: TaskStatus;
 	final?: boolean;
 	artifact?: Artifact;
+	/** Credit status from the server's task result. Not persisted to messages. */
+	aiCredits?: unknown;
 	text: string; // Extracted text from status.message
 	agentMessage?: Message; // Optional separate agent message for when returnToAgent is false
 	progressMessage?: string; // Optional progress message extracted from progress parts
@@ -341,9 +385,11 @@ export interface TaskUpdate {
 	// Wire source: 'delta' (message/delta) or 'status' (TaskStatusUpdateEvent).
 	// Non-final text-bearing 'status' updates mark utterance boundaries.
 	kind?: 'delta' | 'status';
+	delta?: StreamDelta; // The wire delta, on 'delta' updates.
 }
 
 export interface Client {
+	/** Protocol errors retain aiCredits when the server supplies a terminal snapshot. */
 	sendMessage: ( params: SendMessageParams ) => Promise< TaskUpdate >;
 	sendMessageStream: ( params: SendMessageParams ) => AsyncIterable< TaskUpdate >;
 
@@ -375,6 +421,23 @@ export interface ToolExecutionResult {
 
 export interface ToolProvider {
 	getAvailableTools?: () => Promise< Tool[] >;
+	/**
+	 * Tools the client executes when the backend dispatches them in an
+	 * `input-required` handoff, WITHOUT advertising them to the agent as
+	 * callable. Use this for backend-driven handoffs the agent has no reason
+	 * to choose for itself (a confirmation step, for example). Tools listed
+	 * here are executed through `executeTool`, exactly like advertised tools;
+	 * they are ignored for `running`-state echoes, which only ever dispatch
+	 * advertised tools.
+	 *
+	 * This keeps the tool out of the agent's tool list — it is not an
+	 * authorization boundary. `input-required` is also how model-chosen calls
+	 * reach `executeTool`, so a call naming a dispatchable id still runs if
+	 * the backend relays one. Anything that must not run on the model's say-so
+	 * needs the backend to reject unadvertised tool names, or a confirmation
+	 * inside `executeTool` itself.
+	 */
+	getDispatchableTools?: () => Promise< Tool[] >;
 	executeTool?: (
 		toolId: string,
 		args: any,
@@ -402,4 +465,6 @@ export type ClientContext = Record< string, unknown >;
 
 export interface ContextProvider {
 	getClientContext: () => ClientContext;
+	/** Metadata the agent reads on every message, such as A2UI's `a2uiRendererCapabilities`. */
+	getMessageMetadata?: () => Record< string, unknown >;
 }

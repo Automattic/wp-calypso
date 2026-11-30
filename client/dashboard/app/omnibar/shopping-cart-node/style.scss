@@ -1,0 +1,40 @@
+.omnibar .omnibar__secondary .omnibar__menu.omnibar__cart {
+	@media ( max-width: 480px ) {
+		min-width: 52px;
+	}
+}
+
+.omnibar__cart-icon {
+	display: flex;
+	position: relative;
+
+	svg {
+		mask-image: radial-gradient( 16.67% 16.67% at 79.17% 22.92%, transparent 95%, #000 100% );
+	}
+
+	// The icon isn't mirrored in RTL, so the dot keeps to the right, over the mask's gap.
+	&::after {
+		content: '';
+		position: absolute;
+		inset-block-start: calc( 50% - 12.67px );
+		/*!rtl:ignore*/
+		left: calc( 50% + 5.33px ); // stylelint-disable-line property-disallowed-list
+		width: 8px;
+		height: 8px;
+		border-radius: 50%;
+		background-color: #adbaf3;
+
+		@media ( min-width: 782px ) {
+			inset-block-start: calc( 50% - 9.5px );
+			/*!rtl:ignore*/
+			left: calc( 50% + 4px ); // stylelint-disable-line property-disallowed-list
+			width: 6px;
+			height: 6px;
+		}
+	}
+}
+
+.omnibar__cart-popover .components-popover__content {
+	width: max-content;
+	max-width: calc( 100vw - 32px );
+}

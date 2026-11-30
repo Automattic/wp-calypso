@@ -13,6 +13,7 @@ import { addQueryArgs, getQueryArgs } from '@wordpress/url';
 import { useEffect } from 'react';
 import { dashboardLink } from 'calypso/dashboard/utils/link';
 import { hasPlanFeature } from 'calypso/dashboard/utils/site-features';
+import { resolveDomainConnectionSetupUrl } from 'calypso/dashboard/utils/url';
 import { SIGNUP_DOMAIN_ORIGIN } from 'calypso/lib/analytics/signup';
 import wpcom from 'calypso/lib/wp';
 import { siteHasPaidPlan } from 'calypso/signup/steps/site-picker/site-picker-submit';
@@ -33,7 +34,10 @@ import { useSiteData } from '../../../hooks/use-site-data';
 import { ONBOARD_STORE } from '../../../stores';
 import { stepsWithRequiredLogin } from '../../../utils/steps-with-required-login';
 import { STEPS } from '../../internals/steps';
-import { ProcessingResult } from '../../internals/steps-repository/processing-step/constants';
+import {
+	getProcessingErrorReason,
+	ProcessingResult,
+} from '../../internals/steps-repository/processing-step/constants';
 import { AssertConditionState, type FlowV2, type SubmitHandler } from '../../internals/types';
 
 function initialize() {
@@ -45,6 +49,7 @@ function initialize() {
 		STEPS.UNIFIED_PLANS,
 		STEPS.SITE_CREATION_STEP,
 		STEPS.PROCESSING,
+		STEPS.ERROR,
 	];
 
 	return stepsWithRequiredLogin( steps );
@@ -218,11 +223,13 @@ const domain: FlowV2< typeof initialize > = {
 					) {
 						const queryArgs = getQueryArgs( window.location.href );
 						const domainConnectionSetupUrl = queryArgs.domainConnectionSetupUrl as
-							| string
-							| undefined;
-						window.location.href = domainConnectionSetupUrl
-							? domainConnectionSetupUrl.replace( '%s', providedDependencies.domain )
-							: defaultRedirect;
+							string | undefined;
+						window.location.href =
+							resolveDomainConnectionSetupUrl(
+								domainConnectionSetupUrl,
+								providedDependencies.domain
+							) || defaultRedirect;
+						return;
 					}
 
 					if (
@@ -264,8 +271,7 @@ const domain: FlowV2< typeof initialize > = {
 						if ( isDomainMapping && ( mappingIsFree || hasPaidPlan ) ) {
 							const queryArgs = getQueryArgs( window.location.href );
 							const domainConnectionSetupUrl = queryArgs.domainConnectionSetupUrl as
-								| string
-								| undefined;
+								string | undefined;
 							const domain = providedDependencies.domainCartItem.meta;
 
 							// Use pending action for domain mapping
@@ -274,9 +280,9 @@ const domain: FlowV2< typeof initialize > = {
 								await wpcom.req.post( `/sites/${ site.ID }/add-domain-mapping`, { domain } );
 								/// Redirect to appropriate domains page
 								const redirectUrl =
-									domainConnectionSetupUrl && domain
-										? domainConnectionSetupUrl.replace( '%s', domain )
-										: defaultRedirect;
+									( domain &&
+										resolveDomainConnectionSetupUrl( domainConnectionSetupUrl, domain ) ) ||
+									defaultRedirect;
 								return {
 									redirectTo: redirectUrl,
 								};
@@ -478,8 +484,9 @@ const domain: FlowV2< typeof initialize > = {
 						// replace the location to delete processing step from history.
 						window.location.replace( destination );
 					} else {
-						// TODO: Handle errors
-						// navigate( 'error' );
+						return navigate( STEPS.ERROR.slug, {
+							errorReason: getProcessingErrorReason( providedDependencies.processingResult ),
+						} );
 					}
 					return;
 				}

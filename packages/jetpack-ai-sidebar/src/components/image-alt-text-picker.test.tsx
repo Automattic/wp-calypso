@@ -1,17 +1,13 @@
-/**
- * @jest-environment jsdom
- */
-
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
-import '@testing-library/jest-dom';
 import { render, screen, fireEvent } from '@testing-library/react';
 import React from 'react';
+import { vi } from 'vitest';
 import ImageAltTextPicker from './image-alt-text-picker';
 
-const mockUpdateBlockAttributes = jest.fn();
+const mockUpdateBlockAttributes = vi.fn();
 
-jest.mock( '@wordpress/data', () => ( {
+vi.mock( '@wordpress/data', () => ( {
 	useDispatch: ( store: string ) => {
 		if ( store === 'core/block-editor' ) {
 			return { updateBlockAttributes: mockUpdateBlockAttributes };
@@ -55,7 +51,7 @@ describe( 'ImageAltTextPicker', () => {
 	} );
 
 	it( 'applies alt text to every image in one click and confirms', () => {
-		const onResponseAction = jest.fn();
+		const onResponseAction = vi.fn();
 		render( <ImageAltTextPicker images={ images } onResponseAction={ onResponseAction } /> );
 		fireEvent.click( screen.getByRole( 'button', { name: 'Apply to all 2 images' } ) );
 
@@ -81,15 +77,15 @@ describe( 'ImageAltTextPicker', () => {
 	} );
 
 	it( 'calls onComplete after applying', () => {
-		const onComplete = jest.fn();
+		const onComplete = vi.fn();
 		render( <ImageAltTextPicker images={ images } onComplete={ onComplete } /> );
 		fireEvent.click( screen.getByRole( 'button', { name: 'Apply to all 2 images' } ) );
 		expect( onComplete ).toHaveBeenCalledTimes( 1 );
 	} );
 
 	it( 'reports a partial failure when a later image update throws', () => {
-		const onComplete = jest.fn();
-		const onResponseAction = jest.fn();
+		const onComplete = vi.fn();
+		const onResponseAction = vi.fn();
 		mockUpdateBlockAttributes
 			.mockImplementationOnce( () => undefined )
 			.mockImplementationOnce( () => {
@@ -128,6 +124,42 @@ describe( 'ImageAltTextPicker', () => {
 
 	it( 'renders nothing when there are no images', () => {
 		const { container } = render( <ImageAltTextPicker images={ [] } /> );
+		expect( container ).toBeEmptyDOMElement();
+	} );
+
+	it( 'filters invalid image suggestions before rendering and applying', () => {
+		const mixedImages = [
+			images[ 0 ],
+			null,
+			{},
+			{ clientId: '', alt: 'Missing a block id' },
+			{ clientId: 'block-c', alt: '   ' },
+		] as any;
+
+		render( <ImageAltTextPicker images={ mixedImages } /> );
+
+		expect( screen.getByText( 'A cat on a sofa' ) ).toBeInTheDocument();
+		expect( screen.queryByText( 'Missing a block id' ) ).not.toBeInTheDocument();
+		fireEvent.click( screen.getByRole( 'button', { name: 'Apply to 1 image' } ) );
+		expect( mockUpdateBlockAttributes ).toHaveBeenCalledTimes( 1 );
+		expect( mockUpdateBlockAttributes ).toHaveBeenCalledWith( 'block-a', {
+			alt: 'A cat on a sofa',
+		} );
+	} );
+
+	it( 'renders nothing when every image suggestion is invalid', () => {
+		const invalidImages = [ null, {}, { clientId: 'block-a', alt: '' } ] as any;
+		const { container } = render( <ImageAltTextPicker images={ invalidImages } /> );
+		expect( container ).toBeEmptyDOMElement();
+	} );
+
+	it.each( [
+		[ 'omitted', undefined ],
+		[ 'not an array', 'text' as any ],
+	] )( 'renders nothing when the options are %s, instead of throwing', ( _label, images ) => {
+		// History strips the picker options to save tokens, so a restored row can
+		// reach this component with nothing to show. Mirrors usePickerVariations.
+		const { container } = render( <ImageAltTextPicker images={ images } /> );
 		expect( container ).toBeEmptyDOMElement();
 	} );
 } );

@@ -1,9 +1,10 @@
 /**
- * @jest-environment jsdom
+ * @vitest-environment jsdom
  */
 import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import nock from 'nock';
+import { vi } from 'vitest';
 import { render } from '../../../test-utils';
 import { SelectSite } from '../select-site';
 import type { Site } from '@automattic/api-core';
@@ -20,8 +21,8 @@ const mockSites = [
 	{
 		ID: 2,
 		name: 'Online Store',
-		slug: 'casually-left-cherryblossom.commerce-garden.com',
-		URL: 'https://casually-left-cherryblossom.commerce-garden.com',
+		slug: 'mystore.wordpress.com',
+		URL: 'https://mystore.wordpress.com',
 		capabilities: { manage_options: true },
 		site_migration: { migration_status: '' },
 	},
@@ -45,7 +46,7 @@ describe( '<SelectSite>', () => {
 
 	test( 'filters sites by name', async () => {
 		const user = userEvent.setup();
-		render( <SelectSite onSiteSelect={ jest.fn() } /> );
+		render( <SelectSite onSiteSelect={ vi.fn() } /> );
 
 		await screen.findByText( 'My Blog' );
 
@@ -61,12 +62,12 @@ describe( '<SelectSite>', () => {
 
 	test( 'filters sites by URL', async () => {
 		const user = userEvent.setup();
-		render( <SelectSite onSiteSelect={ jest.fn() } /> );
+		render( <SelectSite onSiteSelect={ vi.fn() } /> );
 
 		await screen.findByText( 'My Blog' );
 
 		const searchInput = screen.getByRole( 'searchbox' );
-		await user.type( searchInput, 'casually-left-cherryblossom' );
+		await user.type( searchInput, 'mystore' );
 
 		await waitFor( () => {
 			expect( screen.getByText( 'Online Store' ) ).toBeVisible();

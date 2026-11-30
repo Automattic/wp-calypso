@@ -2,7 +2,6 @@ import CircularProgressBar from '@automattic/components/src/circular-progress-ba
 import { Link } from '@tanstack/react-router';
 import {
 	Button,
-	__experimentalDivider as Divider,
 	__experimentalVStack as VStack,
 	__experimentalHStack as HStack,
 	__experimentalHeading as Heading,
@@ -16,8 +15,10 @@ import { useAnalytics } from '../../app/analytics';
 import { Card, CardBody } from '../../components/card';
 import { isOnboardingUrl, isRelativeUrl } from '../../utils/url';
 import ComponentViewTracker from '../component-view-tracker';
+import Divider from '../divider';
 import { Text } from '../text';
-import { TextSkeleton } from '../text-skeleton';
+import { TextBlur } from '../text-blur';
+import { Truncate } from '../truncate';
 import type { ComponentProps, ReactElement, ReactNode } from 'react';
 import './style.scss';
 
@@ -55,6 +56,12 @@ export interface OverviewCardProps {
 	shouldUseRouterLink?: boolean;
 
 	bottom?: ReactNode;
+
+	/**
+	 * A control pinned to the card's bottom corner, outside its link, so it acts on its own and
+	 * leaves the card's height as it is.
+	 */
+	action?: ReactNode;
 	onClick?: () => void;
 }
 
@@ -73,26 +80,26 @@ export default function OverviewCard( {
 	upsellFeatureId,
 	shouldUseRouterLink = true,
 	bottom,
+	action,
 	onClick,
 }: OverviewCardProps ) {
 	const { recordTracksEvent } = useAnalytics();
 	const descriptionId = useId();
 
 	const renderHeading = () => {
-		if ( isLoading ) {
-			return <TextSkeleton length={ 10 } />;
+		if ( ! heading ) {
+			return <>&nbsp;</>;
 		}
-		if ( heading ) {
-			return heading;
+		// Headings are usually a single line, but the can carry arbitrarily long
+		// user data — site names, domains, email addresses. Clamp to one line.
+		if ( typeof heading === 'string' ) {
+			return (
+				<Truncate tooltip={ heading } numberOfLines={ 1 }>
+					{ heading }
+				</Truncate>
+			);
 		}
-		return <>&nbsp;</>;
-	};
-
-	const renderDescription = () => {
-		if ( isLoading ) {
-			return <TextSkeleton length={ 20 } />;
-		}
-		return description ?? null;
+		return heading;
 	};
 
 	// Stepper/onboarding flows are not considered relative links because they can't be loaded by TanStack Router.
@@ -164,7 +171,9 @@ export default function OverviewCard( {
 							variant={ disabled ? 'muted' : undefined }
 							weight={ 500 }
 						>
-							{ renderHeading() }
+							<TextBlur isBlurred={ !! isLoading } length={ 10 }>
+								{ renderHeading() }
+							</TextBlur>
 						</Heading>
 						<Text
 							id={ descriptionId }
@@ -173,7 +182,9 @@ export default function OverviewCard( {
 							lineHeight="16px"
 							size={ 12 }
 						>
-							{ renderDescription() }
+							<TextBlur isBlurred={ !! isLoading } length={ 20 }>
+								{ description }
+							</TextBlur>
 						</Text>
 					</VStack>
 				</HStack>
@@ -272,6 +283,7 @@ export default function OverviewCard( {
 				[ `dashboard-overview-card--${ intent }` ]: intent,
 				'dashboard-overview-card--disabled': isLoading || disabled,
 				'dashboard-overview-card--has-bottom': bottom,
+				'dashboard-overview-card--has-action': action,
 			} ) }
 		>
 			<CardBody>
@@ -291,6 +303,7 @@ export default function OverviewCard( {
 						/>
 					) ) }
 				{ renderContent() }
+				{ action && <div className="dashboard-overview-card__action">{ action }</div> }
 				{ bottom && (
 					<>
 						<Divider style={ { color: 'var(--dashboard-header__divider-color)' } } />

@@ -4,13 +4,21 @@
 // Otherwise, we'd add a fair amount to the bundle size when we don't really need
 // it for every single request.
 import config from '@automattic/calypso-config';
+import { isCalypsoLiveHostname } from '@automattic/calypso-url';
+import { makeLogstashTransport } from './logstash-transport';
 import type * as SentryApi from '@sentry/react';
 
 // Static sentry configuration. We add any dynamic values when initializing Sentry.
 const SENTRY_CONFIG: SentryApi.BrowserOptions = {
-	dsn: 'https://61275d63a504465ab315245f1a379dab@o248881.ingest.sentry.io/6313676',
+	// The SDK stays disabled without a DSN, but events only go to logstash through
+	// the transport, so this one deliberately points nowhere.
+	dsn: 'https://public@sentry.invalid/1',
 	// Determine the sample of errors collected where 1.0 is 100% of errors.
 	sampleRate: 1.0, // We're disabling it for 90% of requests, so we should track 100% of errors for the remaining 10% of requests.
+	// The logstash transport drops sessions and client reports, so don't collect them.
+	sendClientReports: false,
+	integrations: ( defaults ) =>
+		defaults.filter( ( integration ) => integration.name !== 'BrowserSession' ),
 	// Don't track errors on these URLs.
 	denyUrls: [
 		// Matches browser extension URLs, like "moz-extension://..." or "safari-web-extension://..."
@@ -18,14 +26,7 @@ const SENTRY_CONFIG: SentryApi.BrowserOptions = {
 	],
 };
 
-type SupportedMethods =
-	| 'addBreadcrumb'
-	| 'captureEvent'
-	| 'captureException'
-	| 'captureMessage'
-	| 'configureScope'
-	| 'withScope'
-	| 'setUser';
+type SupportedMethods = Exclude< keyof typeof import( './sentry-api' ), 'init' >;
 
 interface QueueDataMethod< Method extends SupportedMethods > {
 	f: Method;
@@ -51,7 +52,7 @@ type SentryState =
 	// Sentry will not be enabled
 	| { state: 'disabled'; params: SentryOptions }
 	// Fully loaded!
-	| { state: 'loaded'; params: SentryOptions; sentry: typeof import('@sentry/react') };
+	| { state: 'loaded'; params: SentryOptions; sentry: typeof import( './sentry-api' ) };
 let state: SentryState = { state: 'initial' };
 
 function dispatchSentryMethodCall< Method extends SupportedMethods >(
@@ -81,11 +82,11 @@ export function captureException( ...args: Parameters< typeof SentryApi.captureE
 export function captureMessage( ...args: Parameters< typeof SentryApi.captureMessage > ) {
 	dispatchSentryMethodCall( 'captureMessage', args );
 }
-export function configureScope( ...args: Parameters< typeof SentryApi.configureScope > ) {
-	dispatchSentryMethodCall( 'configureScope', args );
-}
 export function withScope( ...args: Parameters< typeof SentryApi.withScope > ) {
 	dispatchSentryMethodCall( 'withScope', args );
+}
+export function setTag( ...args: Parameters< typeof SentryApi.setTag > ) {
+	dispatchSentryMethodCall( 'setTag', args );
 }
 export function setUser( ...args: Parameters< typeof SentryApi.setUser > ) {
 	dispatchSentryMethodCall( 'setUser', args );
@@ -129,6 +130,11 @@ function shouldEnableSentry( sampleRate: number = 0.1 ): boolean {
 		return true;
 	}
 
+	// calypso.live runs unreleased PR builds, whose errors shouldn't be reported.
+	if ( isCalypsoLiveHostname( window.location.hostname ) ) {
+		return false;
+	}
+
 	// By default, only load for 10% of requests when Sentry is enabled in the environment:
 	return (
 		config.isEnabled( 'catch-js-errors' ) &&
@@ -137,7 +143,7 @@ function shouldEnableSentry( sampleRate: number = 0.1 ): boolean {
 }
 
 interface SentryOptions {
-	beforeSend?: ( e: SentryApi.Event ) => SentryApi.Event | null;
+	beforeSend?: ( e: SentryApi.ErrorEvent ) => SentryApi.ErrorEvent | null;
 	userId?: number;
 	sampleRate?: number;
 }
@@ -197,10 +203,10 @@ export async function initSentry( parameters?: SentryOptions ) {
 		window.addEventListener( 'unhandledrejection', rejectionHandler );
 
 		try {
-			const Sentry = await import( '@sentry/react' );
+			const Sentry = await import( './sentry-api' );
 			// We don't set a release outside of production builds because we don't
 			// really "release" anything other than new deploys from trunk builds.
-			// wpcalypso (calypso.live) runs on PRs, which doesn't really map to a
+			// calypso.live runs on PRs, which doesn't really map to a
 			// release we need to track. Horizon is just a different flavor of trunk,
 			// so it can be mapped to a trunk release.
 			const environment = config< string >( 'env_id' );
@@ -215,13 +221,14 @@ export async function initSentry( parameters?: SentryOptions ) {
 			// See configuration docs: https://docs.sentry.io/clients/javascript/config
 			Sentry.init( {
 				...SENTRY_CONFIG,
-				initialScope: {
-					user: { id: userId?.toString() },
-				},
+				// An empty initial user would hide one set later with setUser: Sentry keeps the two on
+				// different scopes, and a missing id still overrides when they're merged.
+				...( userId ? { initialScope: { user: { id: userId.toString() } } } : {} ),
 				environment,
 				release,
 				beforeBreadcrumb,
 				beforeSend,
+				transport: makeLogstashTransport,
 			} );
 			state = { state: 'loaded', params, sentry: Sentry };
 		} catch ( err ) {

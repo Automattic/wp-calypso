@@ -78,9 +78,6 @@ const mapDispatchToProps = {
 `recordPageView :: String -> String -> Object`<br />
 `recordPageView( url, title )`: Creates an action to record a page view in both Google Analytics _and_ in Tracks.
 
-`recordGooglePageView :: String -> String -> Object`<br />
-`recordGooglePageView( url, title )`: Creates an action to record a page view in Google Analytics.
-
 `loadTrackingTool :: String -> String -> Object`<br />
 `loadTrackingTool ( trackingTool )`: Creates an action to load a tracking tool that gets attached to the DOM on component mount. Pass tracking tool reference through to middleware and manage loading scripts there.
 
@@ -108,13 +105,6 @@ const recorder = withEnhancer( recordPageView, [ enhancer1, enhancer2, enhancer3
 - `email` - User signed up for a domain-only "site", with an email subscription
 - `site_main_product` is captured by default when tracking calls are handled by [`<PageViewTracker>`](https://github.com/Automattic/wp-calypso/blob/6ee89756f49d5e44551075aedfb2868e8fd144eb/client/lib/analytics/page-view-tracker/index.jsx#L117)
 - To include the `site_main_product` property in any other tracking calls, the respective analytics Redux action must be accompanied by [`enhanceWithSiteMainProduct`](https://github.com/Automattic/wp-calypso/blob/6ee89756f49d5e44551075aedfb2868e8fd144eb/client/my-sites/email/inbox/mailbox-selection-list/index.jsx#L226)
-
-#### enhanceWithUserIsDevAccount
-
-- Enhances any analytics Redux action
-- Adds the property `user_is_dev_account` (`0` or `1`) to specify whether the user has the `is_dev_account` ("I am a developer") setting enabled.
-- `user_is_dev_account` is captured by default when tracking calls are handled by [`<PageViewTracker>`]
-- To include the `user_is_dev_account` property in any other tracking calls, the respective analytics Redux action must be accompanied by `enhanceWithUserIsDevAccount`
 
 #### enhanceWithGlobalSiteViewEnabled
 

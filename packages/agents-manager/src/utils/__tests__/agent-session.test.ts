@@ -1,6 +1,4 @@
-/**
- * @jest-environment jsdom
- */
+import { vi } from 'vitest';
 import {
 	getActiveSessionId,
 	setSessionSiteKey,
@@ -9,6 +7,8 @@ import {
 	saveSessionId,
 	clearSessionId,
 	getOrCreateSessionId,
+	isUnsentSession,
+	markSessionSent,
 } from '../agent-session';
 import { setResolvedAgentId } from '../resolved-agent-id';
 
@@ -32,7 +32,7 @@ beforeEach( () => {
 } );
 
 afterEach( () => {
-	jest.restoreAllMocks();
+	vi.restoreAllMocks();
 } );
 
 describe( 'saveSessionId / getSessionId', () => {
@@ -67,13 +67,13 @@ describe( 'saveSessionId / getSessionId', () => {
 	} );
 
 	it( 'degrades gracefully when sessionStorage is unavailable', () => {
-		const consoleError = jest.spyOn( console, 'error' ).mockImplementation( () => {} );
+		const consoleError = vi.spyOn( console, 'error' ).mockImplementation( () => {} );
 		const throwBlocked = () => {
 			throw new Error( 'blocked' );
 		};
-		jest.spyOn( Storage.prototype, 'getItem' ).mockImplementation( throwBlocked );
-		jest.spyOn( Storage.prototype, 'setItem' ).mockImplementation( throwBlocked );
-		jest.spyOn( Storage.prototype, 'removeItem' ).mockImplementation( throwBlocked );
+		vi.spyOn( Storage.prototype, 'getItem' ).mockImplementation( throwBlocked );
+		vi.spyOn( Storage.prototype, 'setItem' ).mockImplementation( throwBlocked );
+		vi.spyOn( Storage.prototype, 'removeItem' ).mockImplementation( throwBlocked );
 
 		expect( getSessionId() ).toBe( '' );
 		expect( () => saveSessionId( 'session-abc' ) ).not.toThrow();
@@ -176,9 +176,9 @@ describe( 'getOrCreateSessionId', () => {
 
 	it( 'creates and persists a new UUID when no session exists', () => {
 		const mockUUID = 'crypto-uuid-5678';
-		jest
-			.spyOn( globalThis.crypto, 'randomUUID' )
-			.mockReturnValue( mockUUID as ReturnType< Crypto[ 'randomUUID' ] > );
+		vi.spyOn( globalThis.crypto, 'randomUUID' ).mockReturnValue(
+			mockUUID as ReturnType< Crypto[ 'randomUUID' ] >
+		);
 
 		expect( getOrCreateSessionId( 'reader-chat' ) ).toBe( mockUUID );
 		expect( getSessionId( 'reader-chat' ) ).toBe( mockUUID );
@@ -194,5 +194,28 @@ describe( 'getOrCreateSessionId', () => {
 		);
 
 		globalThis.crypto.randomUUID = savedRandomUUID;
+	} );
+} );
+
+describe( 'unsent sessions', () => {
+	beforeEach( () => {
+		ensureCryptoRandomUUID();
+	} );
+
+	it( 'marks a freshly minted session unsent until a turn is sent in it', () => {
+		const sessionId = getOrCreateSessionId( 'wp-orchestrator' );
+
+		expect( isUnsentSession( sessionId ) ).toBe( true );
+
+		markSessionSent( sessionId );
+
+		expect( isUnsentSession( sessionId ) ).toBe( false );
+	} );
+
+	it( 'never marks a session it did not mint', () => {
+		saveSessionId( 'server-session-id', 'wp-orchestrator' );
+
+		expect( getOrCreateSessionId( 'wp-orchestrator' ) ).toBe( 'server-session-id' );
+		expect( isUnsentSession( 'server-session-id' ) ).toBe( false );
 	} );
 } );

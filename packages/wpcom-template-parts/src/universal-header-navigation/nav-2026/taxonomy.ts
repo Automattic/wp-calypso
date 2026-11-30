@@ -34,6 +34,7 @@ export function getNav2026Menus( {
 	const buildGroup: Nav2026Group = {
 		title: __( 'Build', __i18n_text_domain__ ),
 		columnGroup: 'build-publish',
+		columnIndex: 0,
 		items: [
 			{
 				label: __( 'Website', __i18n_text_domain__ ),
@@ -55,6 +56,7 @@ export function getNav2026Menus( {
 	const publishGroup: Nav2026Group = {
 		title: __( 'Publish', __i18n_text_domain__ ),
 		columnGroup: 'build-publish',
+		columnIndex: 0,
 		items: [
 			{
 				label: __( 'Blog', __i18n_text_domain__ ),
@@ -79,6 +81,7 @@ export function getNav2026Menus( {
 				{
 					title: __( 'Hosting', __i18n_text_domain__ ),
 					columnGroup: 'hosting',
+					columnIndex: 1,
 					items: [
 						{
 							label: __( 'Managed hosting', __i18n_text_domain__ ),
@@ -98,8 +101,22 @@ export function getNav2026Menus( {
 					],
 				},
 				{
+					title: __( 'Enterprise hosting', __i18n_text_domain__ ),
+					columnGroup: 'hosting',
+					columnIndex: 1,
+					items: [
+						{
+							label: __( 'WordPress VIP', __i18n_text_domain__ ),
+							url: 'https://wpvip.com/',
+							isExternal: true,
+						},
+					],
+				},
+				{
 					title: __( 'Domains', __i18n_text_domain__ ),
 					columnGroup: 'domains',
+					columnIndex: 2,
+					isStackedColumn: true,
 					items: [
 						{
 							label: __( 'Find a domain', __i18n_text_domain__ ),
@@ -116,6 +133,8 @@ export function getNav2026Menus( {
 				{
 					title: __( 'Email', __i18n_text_domain__ ),
 					columnGroup: 'domains',
+					columnIndex: 2,
+					isStackedColumn: true,
 					items: [
 						{
 							label: __( 'Professional email', __i18n_text_domain__ ),
@@ -126,7 +145,9 @@ export function getNav2026Menus( {
 				},
 				{
 					title: __( 'Affiliates', __i18n_text_domain__ ),
-					columnGroup: 'affiliates-enterprise',
+					columnGroup: 'domains',
+					columnIndex: 2,
+					isStackedColumn: true,
 					items: [
 						{
 							label: __( 'Affiliate program', __i18n_text_domain__ ),
@@ -136,12 +157,31 @@ export function getNav2026Menus( {
 					],
 				},
 				{
-					title: __( 'Enterprise', __i18n_text_domain__ ),
-					columnGroup: 'affiliates-enterprise',
+					title: __( 'AI', __i18n_text_domain__ ),
+					badge: __( 'New', __i18n_text_domain__ ),
+					columnGroup: 'ai',
+					columnIndex: 3,
+					isStackedColumn: true,
 					items: [
 						{
-							label: __( 'Enterprise hosting', __i18n_text_domain__ ),
-							url: 'https://wpvip.com/',
+							label: __( 'AI tools', __i18n_text_domain__ ),
+							url: localizeUrl( '//wordpress.com/ai/' ),
+							target: '_self',
+						},
+						{
+							label: 'MCP',
+							url: localizeUrl( '//wordpress.com/ai/mcp/' ),
+							target: '_self',
+						},
+						{
+							label: __( 'WordPress Agent', __i18n_text_domain__ ),
+							url: localizeUrl( '//wordpress.com/ai/wordpress-agent/' ),
+							target: '_self',
+						},
+						{
+							label: __( 'WordPress Studio', __i18n_text_domain__ ),
+							url: localizeUrl( '//developer.wordpress.com/studio/' ),
+							target: '_self',
 							isExternal: true,
 						},
 					],
@@ -163,11 +203,6 @@ export function getNav2026Menus( {
 						{
 							label: __( 'Logo generator', __i18n_text_domain__ ),
 							url: localizeUrl( '//wordpress.com/logo-maker/' ),
-							target: '_self',
-						},
-						{
-							label: __( 'Speed test', __i18n_text_domain__ ),
-							url: localizeUrl( '//wordpress.com/speed-test/' ),
 							target: '_self',
 						},
 						{
@@ -207,12 +242,6 @@ export function getNav2026Menus( {
 							label: __( 'Docs', __i18n_text_domain__ ),
 							url: localizeUrl( '//developer.wordpress.com/docs/' ),
 						},
-						{
-							label: __( 'Studio', __i18n_text_domain__ ),
-							url: localizeUrl( '//developer.wordpress.com/studio/' ),
-							target: '_self',
-							isExternal: true,
-						},
 					],
 				},
 				{
@@ -227,16 +256,7 @@ export function getNav2026Menus( {
 							url: localizeUrl( '//wordpress.com/plugins', locale, isLoggedIn, true ),
 						},
 						{
-							label: __( 'Patterns', __i18n_text_domain__ ),
-							url: localizeUrl( '//wordpress.com/patterns', locale, isLoggedIn, true ),
-						},
-						{
-							label: __( 'AI features', __i18n_text_domain__ ),
-							url: localizeUrl( '//wordpress.com/ai/' ),
-							target: '_self',
-						},
-						{
-							label: __( 'View all', __i18n_text_domain__ ),
+							label: __( 'View all features', __i18n_text_domain__ ),
 							url: localizeUrl( '//wordpress.com/features/' ),
 							target: '_self',
 						},

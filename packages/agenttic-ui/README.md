@@ -8,6 +8,13 @@ React UI components for AI agent chat interfaces. A pure UI layer designed to wo
 npm install @automattic/agenttic-ui
 ```
 
+### WordPress script builds
+
+Markdown charts, and the `BarChart`, `LineChart` and `ChartBlock` components, load their code the first time one renders, from a file next to `index.js` in `dist/`, so a build that copies the package must ship the whole folder. Until it arrives they render nothing, on the server too, so a test that renders one must wait for it, and an error inside one shows the chart's error message rather than reaching your error boundary. A failed load retries once after half a second; that retry fetches again only where a bundler loads the chunk, since a browser's own `import()` keeps a failure until the page reloads. That code uses `@automattic/charts`, which imports `@wordpress/theme` and `@wordpress/ui`; a bundler still builds it, as a separate chunk. A build that loads `@wordpress/*` packages from WordPress, as `@wordpress/dependency-extraction-webpack-plugin` does by default, breaks on sites before WordPress 7.0 in two ways:
+
+- WordPress doesn't register `wp-theme` there, so it skips any script that depends on it. Bundle `@wordpress/theme` instead.
+- The site's `@wordpress/private-apis` throws when `@wordpress/theme` and `@wordpress/ui` opt in to private APIs. Point their `@wordpress/private-apis` imports at a bundled copy, as the Agents Manager's `webpack.config.js` in wp-calypso does.
+
 ## Key Features
 
 - Pure UI components with no agent communication logic
@@ -217,7 +224,10 @@ interface AgentUIProps {
 	// Core chat data
 	messages: Message[];
 	isProcessing: boolean;
+	isStreaming?: boolean; // Whether the latest reply is still streaming, when that differs from `isProcessing` (the default)
+	isReplying?: boolean; // Whether reply text is streaming in. When set, it drives the thinking indicator
 	error?: string | null;
+	errorNotice?: NoticeConfig; // An error shown in the message list, alongside or instead of `error`: a notice, or with `title` a message card whose link is `action.href`; its text is read out as written when it appears or changes (not by `EmbeddedAgentUI`)
 	onSubmit: ( message: string ) => void;
 	onStop?: () => void;
 
@@ -497,6 +507,7 @@ interface Message {
 	icon?: string;
 	actions?: MessageAction[];
 	disabled?: boolean;
+	startsTurn?: boolean; // Starts a turn though no user message shows before it, such as a reply to a click in a message
 }
 
 interface MessageAction {
@@ -508,6 +519,7 @@ interface MessageAction {
 	disabled?: boolean;
 	pressed?: boolean;
 	showLabel?: boolean;
+	visibility?: 'always' | 'latest-turn'; // `latest-turn`: inline on the latest turn; floats in a panel on hover for earlier turns, docking once pressed
 }
 
 interface Suggestion {
@@ -518,11 +530,19 @@ interface Suggestion {
 
 interface NoticeConfig {
 	icon?: React.ReactNode | null | false;
+	// As `errorNotice`, shows a message card with this title, `message` below it and `action.href` as its link.
+	title?: string;
 	message: string;
-	action?: {
-		label: string;
-		onClick: () => void;
-	};
+	action?:
+		| { label: string; onClick: () => void; href?: never }
+		| {
+				label: string;
+				href: string;
+				target?: React.HTMLAttributeAnchorTarget;
+				rel?: string;
+				// Runs before the link opens, for example to record the click.
+				onClick?: () => void;
+		  };
 	dismissible?: boolean;
 	onDismiss?: () => void;
 }
@@ -541,6 +561,10 @@ import '@automattic/agenttic-ui/index.css';
 ### CSS Scoping
 
 All styles are scoped to `.agenttic` class to prevent conflicts.
+
+Add `data-agenttic-isolated` to the wrapper of an embedded UI that styles itself, such as
+interactive UI, to skip the base reset and the message typography for its descendants.
+Element-specific Markdown styles still apply.
 
 ### Customization
 
@@ -578,22 +602,30 @@ import {
 
 ## Development
 
+This package lives in the wp-calypso monorepo but still carries its
+pre-migration build setup — vite-built, ESM-only, flat `dist/`, consumed from
+`dist/` even in-repo. See the Development section in
+[`packages/agenttic-client/README.md`](../agenttic-client/README.md) for the
+full context before restructuring anything.
+
 ```bash
-# Build the package
-pnpm build
-
-# Run in development mode
-pnpm dev
-
-# Run tests
-pnpm test
-
-# Type checking
-pnpm type-check
-
-# Start Storybook
-pnpm storybook
+# From the wp-calypso root
+yarn workspace @automattic/agenttic-ui run build       # downloads translations; needs network
+yarn workspace @automattic/agenttic-ui run test
+yarn workspace @automattic/agenttic-ui run type-check
+yarn workspace @automattic/agenttic-ui run storybook
 ```
+
+For live rebuilds while developing against an in-repo consumer, run
+`yarn workspace @automattic/agenttic-ui exec vite build --watch` — webpack
+watches the workspace `dist/` and rebuilds the consumer automatically.
+
+## Releasing
+
+Published to npm together with `@automattic/agenttic-client`, in lockstep. The
+release process — including the mandatory explicit build before
+`yarn npm publish` — is documented in the Releasing section of
+[`packages/agenttic-client/README.md`](../agenttic-client/README.md).
 
 ## Integration with agenttic-client
 

@@ -1,7 +1,11 @@
 import { Onboard } from '@automattic/data-stores';
+import { newsletterAdminUrl } from '@automattic/newsletter-urls';
 import { SITE_MIGRATION_FLOW } from '@automattic/onboarding';
 import { useSelect, useDispatch } from '@wordpress/data';
-import { useFlowState } from 'calypso/landing/stepper/declarative-flow/internals/state-manager/store';
+import {
+	useFlowState,
+	type AnyFlowInitialize,
+} from 'calypso/landing/stepper/declarative-flow/internals/state-manager/store';
 import { useQuery } from 'calypso/landing/stepper/hooks/use-query';
 import { ImporterMainPlatform } from 'calypso/lib/importer/types';
 import { addQueryArgs } from 'calypso/lib/route';
@@ -16,6 +20,7 @@ import { useIsPluginBundleEligible } from '../../../hooks/use-is-plugin-bundle-e
 import { useSiteData } from '../../../hooks/use-site-data';
 import { useCanUserManageOptions } from '../../../hooks/use-user-can-manage-options';
 import { ONBOARD_STORE, SITE_STORE, USER_STORE } from '../../../stores';
+import { isPlaygroundStoreRun } from '../../../utils/playground-woo-intent';
 import { shouldRedirectToSiteMigration } from '../../helpers';
 import { useRedirectDesignSetupOldSlug } from '../../helpers/use-redirect-design-setup-old-slug';
 import { useLaunchpadDecider } from '../../internals/hooks/use-launchpad-decider';
@@ -28,7 +33,7 @@ import {
 	type Flow,
 	type ProvidedDependencies,
 } from '../../internals/types';
-import type { OnboardSelect, SiteSelect, UserSelect } from '@automattic/data-stores';
+import type { OnboardSelect, UserSelect } from '@automattic/data-stores';
 
 const SiteIntent = Onboard.SiteIntent;
 
@@ -73,10 +78,6 @@ const siteSetupFlow: Flow = {
 			[]
 		);
 		const { getIntent } = useSelect( ( select ) => select( ONBOARD_STORE ) as OnboardSelect, [] );
-		const goals = useSelect(
-			( select ) => ( select( ONBOARD_STORE ) as OnboardSelect ).getGoals(),
-			[]
-		);
 		const selectedDesign = useSelect(
 			( select ) => ( select( ONBOARD_STORE ) as OnboardSelect ).getSelectedDesign(),
 			[]
@@ -102,7 +103,7 @@ const siteSetupFlow: Flow = {
 		const adminUrl = useSelector( ( state ) => getSiteAdminUrl( state, siteId ) );
 
 		const isAtomic = useSelect(
-			( select ) => site && ( select( SITE_STORE ) as SiteSelect ).isSiteAtomic( site.ID ),
+			( select ) => site && select( SITE_STORE ).isSiteAtomic( site.ID ),
 			[ site ]
 		);
 		const { setPendingAction, resetOnboardStoreWithSkipFlags } = useDispatch( ONBOARD_STORE );
@@ -134,6 +135,15 @@ const siteSetupFlow: Flow = {
 			return featuresForGoals.length > 0 ? featuresForGoals : undefined;
 		};
 
+		const cleanUpAfterFlow = () => {
+			// Clean-up the store so that if onboard for new site will be launched it will be launched with no preselected values
+			resetOnboardStoreWithSkipFlags( [ 'skipPendingAction', 'skipIntent' ] );
+
+			// After finishing the site setup flow, we can safely clean the signup destination cookie.
+			// This will prevent undesired redirects to the /site-setup from the Plans page after the onboarding flow is finished.
+			clearSignupDestinationCookie();
+		};
+
 		const exitFlow = ( to: string ) => {
 			setPendingAction( () => {
 				/**
@@ -141,7 +151,7 @@ const siteSetupFlow: Flow = {
 				 * The new Promise returned is never resolved or rejected.
 				 *
 				 * If we were to resolve the promise when all pending actions complete,
-				 * I found out this results in setIntentOnSite and setGoalsOnSite being called multiple times
+				 * I found out this results in the onboarding-customization request being sent multiple times
 				 * because the exitFlow itself is called more than once on actual flow exits.
 				 */
 				return new Promise( () => {
@@ -153,7 +163,6 @@ const siteSetupFlow: Flow = {
 
 					const settings = {
 						site_intent: siteIntent,
-						...( goals.length && { site_goals: goals } ),
 						launchpad_screen: undefined as string | undefined,
 					};
 
@@ -211,13 +220,7 @@ const siteSetupFlow: Flow = {
 			} );
 
 			navigate( 'processing' );
-
-			// Clean-up the store so that if onboard for new site will be launched it will be launched with no preselected values
-			resetOnboardStoreWithSkipFlags( [ 'skipPendingAction', 'skipIntent', 'skipGoals' ] );
-
-			// After finishing the site setup flow, we can safely clean the signup destination cookie.
-			// This will prevent undesired redirects to the /site-setup from the Plans page after the onboarding flow is finished.
-			clearSignupDestinationCookie();
+			cleanUpAfterFlow();
 		};
 
 		const { getPostFlowUrl, initializeLaunchpadState } = useLaunchpadDecider( {
@@ -226,7 +229,7 @@ const siteSetupFlow: Flow = {
 		} );
 
 		useRedirectDesignSetupOldSlug( currentStep, navigate );
-		const { get } = useFlowState();
+		const { get } = useFlowState< AnyFlowInitialize >();
 		const entryPoint = get( 'flow' )?.entryPoint;
 
 		function submit( providedDependencies: ProvidedDependencies = {} ) {
@@ -272,8 +275,17 @@ const siteSetupFlow: Flow = {
 					if ( shouldRedirectToSiteMigration( currentStep, platform, origin, entryPoint ) ) {
 						return window.location.assign(
 							addQueryArgs(
-								{ siteSlug, siteId, from, ref: entryPoint },
-								'/setup/site-migration/' + STEPS.SITE_MIGRATION_IMPORT_OR_MIGRATE.slug
+								{
+									siteSlug,
+									siteId,
+									from,
+									manualPlatform: 'wordpress',
+									ref: entryPoint || urlQueryParams.get( 'ref' ),
+									sessionId: urlQueryParams.get( 'sessionId' ),
+									source: urlQueryParams.get( 'source' ),
+									flags: urlQueryParams.get( 'flags' ),
+								},
+								`/setup/${ SITE_MIGRATION_FLOW }/${ STEPS.SITE_MIGRATION_IDENTIFY.slug }`
 							)
 						);
 					}
@@ -330,7 +342,14 @@ const siteSetupFlow: Flow = {
 				}
 
 				case 'importerPlayground': {
-					return navigate( `importerWordpress?${ urlQueryParams.toString() }` );
+					// The step waits for the import, so the site is ready here.
+					if ( isPlaygroundStoreRun( urlQueryParams ) ) {
+						// A store lands in wp-admin. Leaving without exitFlow keeps the Sell intent the
+						// Commerce site was created with. Replaced, so Back can't import the store again.
+						cleanUpAfterFlow();
+						return window.location.replace( adminUrl || `/home/${ siteId || siteSlug }` );
+					}
+					return exitFlow( `/home/${ siteId || siteSlug }` );
 				}
 
 				case 'trialAcknowledge': {
@@ -388,8 +407,8 @@ const siteSetupFlow: Flow = {
 					// Importers launched from the wp-admin Newsletter UI (e.g. the Substack
 					// importer in the Subscribers screen) should return there, not to the
 					// importer list.
-					if ( entryPoint === 'wp-admin-newsletter-ui' ) {
-						return window.location.assign( `${ adminUrl }admin.php?page=jetpack-newsletter` );
+					if ( entryPoint === 'wp-admin-newsletter-ui' && adminUrl ) {
+						return window.location.assign( newsletterAdminUrl( adminUrl, { tab: 'subscribers' } ) );
 					}
 
 					return navigate( addQueryArgs( { origin, siteSlug }, 'importList' ) );
@@ -455,7 +474,7 @@ const siteSetupFlow: Flow = {
 			[]
 		);
 		const fetchingSiteError = useSelect(
-			( select ) => ( select( SITE_STORE ) as SiteSelect ).getFetchingSiteError(),
+			( select ) => select( SITE_STORE ).getFetchingSiteError(),
 			[]
 		);
 		let result: AssertConditionResult = { state: AssertConditionState.SUCCESS };
@@ -503,7 +522,7 @@ const siteSetupFlow: Flow = {
 	},
 
 	useSideEffect() {
-		const { get, set } = useFlowState();
+		const { get, set } = useFlowState< AnyFlowInitialize >();
 		const urlQueryParams = useQuery();
 		const ref = urlQueryParams.get( 'ref' );
 

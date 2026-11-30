@@ -1,7 +1,9 @@
 import { isAutomatticianQuery } from '@automattic/api-queries';
+import config from '@automattic/calypso-config';
 import { BigSkyLogo, SummaryButton } from '@automattic/components';
+import { useHasEnTranslation } from '@automattic/i18n-utils';
 import { Step } from '@automattic/onboarding';
-import { useQuery as useReactQuery } from '@tanstack/react-query';
+import { useQuery as useDataQuery } from '@tanstack/react-query';
 import {
 	__experimentalVStack as VStack,
 	__experimentalHStack as HStack,
@@ -9,19 +11,34 @@ import {
 	Icon,
 	TextareaControl,
 } from '@wordpress/components';
-import { arrowUp, layout, brush } from '@wordpress/icons';
+import { arrowUp, comment, layout } from '@wordpress/icons';
 import i18n, { useTranslate } from 'i18n-calypso';
-import { FormEvent, useState } from 'react';
+import { FormEvent, useEffect, useRef, useState } from 'react';
 import { WOO_HOSTING_SOLUTIONS_REF } from 'calypso/landing/stepper/constants';
+import {
+	planBuildsStoreOnBuildWow,
+	planSupportsBuildWow,
+} from 'calypso/landing/stepper/utils/build-wow-plans';
+import { getSiteSetupDestination } from 'calypso/lib/ai-launchpad';
 import { recordTracksEvent } from 'calypso/lib/analytics/tracks';
+import { getSignupCompleteSlug } from 'calypso/signup/storageUtils';
+import { usePlanCartItem } from '../../../../hooks/use-plan-cart-item';
 import { useQuery } from '../../../../hooks/use-query';
+import { useSiteQuery } from '../../../../hooks/use-site';
 import { useSiteData } from '../../../../hooks/use-site-data';
 import { usePurchasePlanNotification } from '../../hooks/use-purchase-plan-notification';
+import { useAiToolExperiment } from './ai-tool-experiment';
 import type { Step as StepType } from '../../types';
+import type { BuildWowGraph } from 'calypso/landing/stepper/utils/build-wow';
+
 import './style.scss';
+
+const CHATGPT_LOGO_URL =
+	'https://s2.wp.com/wp-content/themes/a8c/jetpack-2026/assets/home/agents/chatgpt.svg';
 
 const SetupYourSiteAIStep: StepType = ( { navigation } ) => {
 	const { site, siteSlug, siteId } = useSiteData();
+	const { isLoading: isLoadingSite } = useSiteQuery();
 	const translate = useTranslate();
 	const ref = useQuery().get( 'ref' );
 
@@ -31,14 +48,79 @@ const SetupYourSiteAIStep: StepType = ( { navigation } ) => {
 	usePurchasePlanNotification( siteId, site?.plan?.product_slug );
 	const showPromptInput = ref === WOO_HOSTING_SOLUTIONS_REF;
 	const [ prompt, setPrompt ] = useState( '' );
-	// Automattician-only "Generate Theme" entry point that provisions a WP Cloud
-	// site up front and runs the build-wow AI theme generation flow.
-	const { data: isAutomattician } = useReactQuery( isAutomatticianQuery() );
+	// Prefer the cart item (what was just bought) over site.plan, which can be
+	// stale before the plan assignment syncs. The cart item persists across runs,
+	// so only trust it when the checkout it came from was for this site.
+	const planCartItem = usePlanCartItem();
+	const boughtPlanSlug =
+		getSignupCompleteSlug() === siteSlug ? planCartItem?.product_slug : undefined;
+	// The build-wow destination lives in the ai-site-builder-spec flow, which bounces
+	// to plain onboarding without the site-spec feature; the card falls back to the
+	// legacy builder there.
+	const planSlug = boughtPlanSlug ?? site?.plan?.product_slug;
+	const offerBuildWow =
+		config.isEnabled( 'site-spec' ) &&
+		( planSupportsBuildWow( planSlug ) || planBuildsStoreOnBuildWow( planSlug ) );
+	// Staging and development only, for Automatticians: a build on the blocks-first
+	// graph, to compare it with the DSL build the main card runs.
+	const canOfferBuildWowBlocksFirst =
+		offerBuildWow && config.isEnabled( 'site-spec/build-wow-blocks-first' );
+	const { data: isAutomattician = false } = useDataQuery( {
+		...isAutomatticianQuery(),
+		enabled: canOfferBuildWowBlocksFirst,
+	} );
+	const offerBuildWowBlocksFirst = canOfferBuildWowBlocksFirst && isAutomattician;
+
+	const isAiToolEligible =
+		config.isEnabled( 'onboarding/setup-your-site-ai-tool' ) && ! showPromptInput;
+	const { isLoading: isLoadingAiToolExperiment, isTreatment: isAiToolTreatment } =
+		useAiToolExperiment( isAiToolEligible );
+	const hasEnTranslation = useHasEnTranslation();
+	// Treatment sites with an active AI Launchpad only, held back until its description and the
+	// custom design card's new title are translated, so two cards never both read "Build with AI".
+	const offerAiTool =
+		isAiToolEligible &&
+		isAiToolTreatment &&
+		hasEnTranslation( 'Create a custom design' ) &&
+		hasEnTranslation( 'Connect ChatGPT or Claude and build your site by chatting.' ) &&
+		!! getSiteSetupDestination(
+			site?.options,
+			site?.options?.admin_url ?? `https://${ siteSlug }/wp-admin/`
+		);
+	const [ isAiToolLogoBroken, setIsAiToolLogoBroken ] = useState( false );
+
+	// One choice per visit: submitting navigates away, so the controls disable and
+	// later clicks are ignored. The ref covers clicks landing before the re-render.
+	const isSubmittingRef = useRef( false );
+	const [ isSubmitting, setIsSubmitting ] = useState( false );
+
+	// A submit leaves the page, so Back can restore it from bfcache with the
+	// controls still disabled; re-enable them on that restore.
+	useEffect( () => {
+		const onPageShow = ( event: PageTransitionEvent ) => {
+			if ( event.persisted ) {
+				isSubmittingRef.current = false;
+				setIsSubmitting( false );
+			}
+		};
+		window.addEventListener( 'pageshow', onPageShow );
+		return () => window.removeEventListener( 'pageshow', onPageShow );
+	}, [] );
+
+	const claimSubmit = () => {
+		if ( isSubmittingRef.current ) {
+			return false;
+		}
+		isSubmittingRef.current = true;
+		setIsSubmitting( true );
+		return true;
+	};
 
 	const submitBuildWithAI = ( trimmedPrompt?: string ) => {
 		recordTracksEvent( 'calypso_onboarding_setup_your_site_with_ai_selection', {
 			selection: 'build-with-ai',
 			has_prompt: Boolean( trimmedPrompt ),
+			...( ref ? { ref } : {} ),
 		} );
 
 		navigation.submit( {
@@ -49,18 +131,40 @@ const SetupYourSiteAIStep: StepType = ( { navigation } ) => {
 		} );
 	};
 
-	const handleBuildWithAIClick = () => {
-		submitBuildWithAI();
+	const submitGenerateTheme = ( graph: BuildWowGraph ) => {
+		recordTracksEvent( 'calypso_onboarding_setup_your_site_with_ai_selection', {
+			selection: 'generate-theme',
+			graph,
+			...( ref ? { ref } : {} ),
+		} );
+
+		navigation.submit( {
+			setupChoice: 'generate-theme',
+			siteSlug,
+			siteId,
+			graph,
+			...( planBuildsStoreOnBuildWow( planSlug ) ? { buildsStore: true } : {} ),
+		} );
 	};
 
+	// The Woo hosting-solutions prompt form always stays on the legacy builder:
+	// only that path runs the store spec interview (store type, address for tax
+	// and shipping) and a WooCommerce-aware build.
 	const handleBuildWithAISubmit = ( event: FormEvent ) => {
 		event.preventDefault();
+		if ( ! claimSubmit() ) {
+			return;
+		}
 		submitBuildWithAI( prompt.trim() );
 	};
 
 	const handleBlankSite = () => {
+		if ( ! claimSubmit() ) {
+			return;
+		}
 		recordTracksEvent( 'calypso_onboarding_setup_your_site_with_ai_selection', {
 			selection: 'blank-site',
+			...( ref ? { ref } : {} ),
 		} );
 
 		navigation.submit( {
@@ -69,16 +173,39 @@ const SetupYourSiteAIStep: StepType = ( { navigation } ) => {
 		} );
 	};
 
-	const handleGenerateTheme = () => {
+	const handleCustomDesignClick = () => {
+		if ( ! claimSubmit() ) {
+			return;
+		}
+
+		if ( offerBuildWow ) {
+			submitGenerateTheme( 'dsl' );
+			return;
+		}
+
+		submitBuildWithAI();
+	};
+
+	const handleAiToolClick = () => {
+		if ( ! claimSubmit() ) {
+			return;
+		}
 		recordTracksEvent( 'calypso_onboarding_setup_your_site_with_ai_selection', {
-			selection: 'generate-theme',
+			selection: 'ai-tool',
+			...( ref ? { ref } : {} ),
 		} );
 
 		navigation.submit( {
-			setupChoice: 'generate-theme',
+			setupChoice: 'ai-tool',
 			siteSlug,
-			siteId,
 		} );
+	};
+
+	const handleCustomDesignBlocksFirstClick = () => {
+		if ( ! claimSubmit() ) {
+			return;
+		}
+		submitGenerateTheme( 'blocks-first' );
 	};
 
 	const buildWithAIPromptCard = (
@@ -116,7 +243,7 @@ const SetupYourSiteAIStep: StepType = ( { navigation } ) => {
 						className="setup-your-site-ai-step__prompt-submit"
 						label={ translate( 'Build with AI' ) }
 						icon={ arrowUp }
-						disabled={ ! prompt.trim() }
+						disabled={ ! prompt.trim() || isSubmitting }
 						accessibleWhenDisabled
 					/>
 				</div>
@@ -124,44 +251,102 @@ const SetupYourSiteAIStep: StepType = ( { navigation } ) => {
 		</form>
 	);
 
-	const buildWithAISummary = (
+	const customDesignCard = (
 		<SummaryButton
-			title={ translate( 'Build with AI' ) }
+			title={ i18n.fixMe( {
+				text: 'Create a custom design',
+				newCopy: translate( 'Create a custom design' ),
+				oldCopy: translate( 'Build with AI' ),
+			} ) }
 			description={ i18n.fixMe( {
-				text: 'Describe your idea and let AI help you refine your site.',
-				newCopy: translate( 'Describe your idea and let AI help you refine your site.' ),
-				oldCopy: translate( 'Prompt, edit, and launch a site in just a few clicks.' ),
+				text: 'Describe your idea and the WordPress Agent builds it.',
+				newCopy: translate( 'Describe your idea and the WordPress Agent builds it.' ),
+				oldCopy: translate( 'Describe your idea and let AI help you refine your site.' ),
 			} ) }
 			decoration={ <BigSkyLogo.CentralLogo heartless /> }
-			onClick={ handleBuildWithAIClick }
+			onClick={ handleCustomDesignClick }
+			disabled={ isSubmitting }
 		/>
 	);
 
-	const stepContent = (
-		<VStack alignment="top" spacing={ 3 }>
-			{ showPromptInput ? buildWithAIPromptCard : buildWithAISummary }
-			<SummaryButton
-				title={ i18n.fixMe( {
-					text: 'Manual setup',
-					newCopy: translate( 'Manual setup' ),
-					oldCopy: translate( 'Start with a blank site' ),
-				} ) }
-				description={ translate(
-					'Get started instantly with a simple, ready-to-go WordPress site.'
-				) }
-				decoration={ <Icon icon={ layout } /> }
-				onClick={ handleBlankSite }
-			/>
-			{ isAutomattician && (
-				<SummaryButton
-					title="Generate Theme"
-					description="Automattician only: provision a WordPress.com Cloud site and generate a custom theme with AI."
-					decoration={ <Icon icon={ brush } /> }
-					onClick={ handleGenerateTheme }
-				/>
-			) }
-		</VStack>
+	const aiToolCard = offerAiTool && (
+		<SummaryButton
+			title={ translate( 'Build with AI' ) }
+			description={ translate( 'Connect ChatGPT or Claude and build your site by chatting.' ) }
+			decoration={
+				isAiToolLogoBroken ? (
+					<Icon icon={ comment } />
+				) : (
+					<img src={ CHATGPT_LOGO_URL } alt="" onError={ () => setIsAiToolLogoBroken( true ) } />
+				)
+			}
+			onClick={ handleAiToolClick }
+			disabled={ isSubmitting }
+		/>
 	);
+
+	const customDesignBlocksFirstCard = offerBuildWowBlocksFirst && (
+		<SummaryButton
+			title="Create a custom design (blocks-first)"
+			description="Automatticians only: build the site on the blocks-first graph."
+			decoration={ <BigSkyLogo.CentralLogo heartless /> }
+			onClick={ handleCustomDesignBlocksFirstClick }
+			disabled={ isSubmitting }
+		/>
+	);
+
+	const startWithTemplateCard = (
+		<SummaryButton
+			title={ i18n.fixMe( {
+				text: 'Start with a pre-made design',
+				newCopy: translate( 'Start with a pre-made design' ),
+				oldCopy: translate( 'Start with a template' ),
+			} ) }
+			description={ i18n.fixMe( {
+				text: "We'll install a ready-to-edit theme for you.",
+				newCopy: translate( "We'll install a ready-to-edit theme for you." ),
+				oldCopy: translate( 'Get a simple, ready-to-go site to make your own.' ),
+			} ) }
+			decoration={ <Icon icon={ layout } /> }
+			onClick={ handleBlankSite }
+			disabled={ isSubmitting }
+		/>
+	);
+
+	// The cards wait for the assignment, and in treatment for the site that decides the third
+	// card, so nobody picks one before the full set shows.
+	const stepContent =
+		isLoadingAiToolExperiment || ( isAiToolTreatment && isLoadingSite ) ? null : (
+			<VStack alignment="top" spacing={ 3 }>
+				{ showPromptInput ? (
+					<>
+						{ buildWithAIPromptCard }
+						{ startWithTemplateCard }
+					</>
+				) : (
+					<>
+						{ customDesignCard }
+						{ startWithTemplateCard }
+						{ aiToolCard }
+						{ customDesignBlocksFirstCard }
+					</>
+				) }
+			</VStack>
+		);
+
+	const areCardsShown = stepContent !== null;
+	const hasRecordedViewRef = useRef( false );
+	// Like Site Setup's own viewed event, this tells Data which group actually saw the card.
+	useEffect( () => {
+		if ( ! isAiToolEligible || ! areCardsShown || hasRecordedViewRef.current ) {
+			return;
+		}
+		hasRecordedViewRef.current = true;
+		recordTracksEvent( 'calypso_onboarding_setup_your_site_with_ai_view', {
+			ai_tool_shown: offerAiTool,
+			...( ref ? { ref } : {} ),
+		} );
+	}, [ isAiToolEligible, areCardsShown, offerAiTool, ref ] );
 
 	return (
 		<Step.CenteredColumnLayout
@@ -171,13 +356,15 @@ const SetupYourSiteAIStep: StepType = ( { navigation } ) => {
 			topBar={ <Step.TopBar /> }
 			heading={
 				<Step.Heading
-					text={ translate( 'Set up your site' ) }
+					text={ i18n.fixMe( {
+						text: 'Let’s design your site',
+						newCopy: translate( 'Let’s design your site' ),
+						oldCopy: translate( 'Set up your site' ),
+					} ) }
 					subText={ i18n.fixMe( {
-						text: "Whatever you're making, there's an easy way to get started.",
-						newCopy: translate( "Whatever you're making, there's an easy way to get started." ),
-						oldCopy: translate(
-							"No matter what you want to do, there's an easy way to get started."
-						),
+						text: 'Choose how to begin — you can change it anytime.',
+						newCopy: translate( 'Choose how to begin — you can change it anytime.' ),
+						oldCopy: translate( "Whatever you're making, there's an easy way to get started." ),
 					} ) }
 				/>
 			}

@@ -1,20 +1,29 @@
 import {
+	sitesQuery,
 	userPaymentMethodsQuery,
 	userPurchasesQuery,
-	allSitesQuery,
 	userTransferredPurchasesQuery,
 } from '@automattic/api-queries';
+import { formatNumber } from '@automattic/number-formatters';
 import { useQuery } from '@tanstack/react-query';
 import { useResizeObserver } from '@wordpress/compose';
 import { filterSortAndPaginate } from '@wordpress/dataviews';
-import { __ } from '@wordpress/i18n';
+import { createInterpolateElement } from '@wordpress/element';
+import { __, _n, sprintf } from '@wordpress/i18n';
 import { useEffect, useMemo, useState } from 'react';
 import { useAnalytics } from '../../app/analytics';
 import Breadcrumbs from '../../app/breadcrumbs';
+import { useAppContext } from '../../app/context';
+import { useConsumeSearchParams } from '../../app/hooks/use-consume-search-params';
 import { usePersistentView } from '../../app/hooks/use-persistent-view';
 import { PerformanceTrackerStop } from '../../app/performance-tracking';
-import { billingHistoryRoute, purchasesIndexRoute, purchasesRoute } from '../../app/router/me';
+import {
+	billingHistoryRoute,
+	monetizeSubscriptionsRoute,
+	purchasesRoute,
+} from '../../app/router/me';
 import { DataViews, DataViewsCard } from '../../components/dataviews';
+import Notice from '../../components/notice';
 import { PageHeader } from '../../components/page-header';
 import PageLayout from '../../components/page-layout';
 import RouterLinkButton from '../../components/router-link-button';
@@ -30,38 +39,32 @@ import {
 	usePurchasesListActions,
 } from './dataviews';
 import { PurchaseRemovedNotice } from './purchase-removed-notice';
+import { useOtherUsersSitePurchases } from './use-other-users-site-purchases';
 
 export default function PurchasesList() {
+	const { supports } = useAppContext();
+	// Hosts without a `me` section embed these screens already scoped to a site,
+	// so the site filter is theirs to set rather than the visitor's.
+	const supportsMe = Boolean( supports.me );
+	const supportsMonetizeSubscriptions = Boolean(
+		supports.me && supports.me.billing && supports.me.billing.monetizeSubscriptions
+	);
 	const isSplitCancelRemoveEnabled = useIsSplitCancelRemoveEnabled();
 	const currentSearchParams = purchasesRoute.useSearch();
-	const { removed, removedDomain, removedId } = purchasesIndexRoute.useSearch();
-	// Capture notice data on first render — useSearch() may lose the values
-	// after replaceState strips the URL params.
-	const [ removedNoticeData ] = useState( () =>
-		removed
-			? { productNoun: removed, atomicDomain: removedDomain, purchaseId: removedId ?? null }
-			: null
-	);
-	const [ showRemovedNotice, setShowRemovedNotice ] = useState( Boolean( removedNoticeData ) );
-
-	useEffect( () => {
-		if ( removed ) {
-			// Strip notice params from the URL without triggering a TanStack Router
-			// re-navigation — avoids a route loader re-run and layout shift.
-			const url = new URL( window.location.href );
-			url.searchParams.delete( 'removed' );
-			url.searchParams.delete( 'removedDomain' );
-			url.searchParams.delete( 'removedId' );
-			window.history.replaceState( window.history.state, '', url.toString() );
-		}
-	}, [ removed ] );
 
 	const { data: purchases = [], isLoading: isLoadingPurchases } = useQuery( userPurchasesQuery() );
+	const [ isRemovedNoticeHidden, setIsRemovedNoticeHidden ] = useState( false );
+	const removedNotice = useConsumeSearchParams( [ 'removed', 'removedDomain', 'removedId' ], {
+		when: ( params ) => Boolean( params.removed ),
+		// The removal may have rolled back already, before the page was ready to consume.
+		onConsume: ( { removedId } ) =>
+			setIsRemovedNoticeHidden( purchases.some( ( p ) => p.ID === Number( removedId ) ) ),
+	} );
+	const removedPurchaseId = removedNotice.removedId ? Number( removedNotice.removedId ) : null;
 	const { data: transferredPurchases = [], isLoading: isLoadingTransferredPurchases } = useQuery(
 		userTransferredPurchasesQuery()
 	);
-	const { data: sites = [], isLoading: isLoadingSites } = useQuery( allSitesQuery() );
-	const isLoading = isLoadingPurchases || isLoadingTransferredPurchases || isLoadingSites;
+	const { data: sites = [], isLoading: isLoadingSites } = useQuery( sitesQuery() );
 
 	// Dismiss the success notice when the background mutation rolls back —
 	// detected by the captured purchase reappearing in the userPurchasesQuery
@@ -69,20 +72,23 @@ export default function PurchasesList() {
 	// refetches synchronously inside the QueryCache notify callback, so this
 	// effect never observes transient success-path reappearances.
 	useEffect( () => {
-		if ( ! removedNoticeData?.purchaseId ) {
+		if ( ! removedPurchaseId ) {
 			return;
 		}
-		if ( purchases.some( ( p ) => p.ID === removedNoticeData.purchaseId ) ) {
-			setShowRemovedNotice( false );
+		if ( purchases.some( ( p ) => p.ID === removedPurchaseId ) ) {
+			setIsRemovedNoticeHidden( true );
 		}
-	}, [ purchases, removedNoticeData ] );
+	}, [ purchases, removedPurchaseId ] );
 
 	const [ defaultView, setDefaultView ] = useState( DEFAULT_VIEW );
 	const { view, updateView, resetView } = usePersistentView( {
 		slug: 'me-billing-purchases',
 		defaultView,
 		queryParams: currentSearchParams,
-		queryParamFilterFields: [ 'site' ],
+		queryParamFilterFields: supportsMe
+			? [ 'site', { field: 'renewalPayment', operator: 'is' } ]
+			: [ 'site' ],
+		lockQueryParamFilters: ! supportsMe,
 	} );
 
 	const ref = useResizeObserver( ( entries ) => {
@@ -98,6 +104,20 @@ export default function PurchasesList() {
 		}
 	} );
 
+	const siteFilterValue = view.filters?.find( ( filter ) => filter.field === 'site' )?.value;
+	const siteFilterIds = useMemo(
+		() => ( Array.isArray( siteFilterValue ) ? siteFilterValue.map( Number ) : [] ),
+		[ siteFilterValue ]
+	);
+	const { purchases: otherUsersPurchases, isLoading: isLoadingOtherUsersPurchases } =
+		useOtherUsersSitePurchases( { siteIds: siteFilterIds, sites } );
+
+	const isLoading =
+		isLoadingPurchases ||
+		isLoadingTransferredPurchases ||
+		isLoadingSites ||
+		isLoadingOtherUsersPurchases;
+
 	const { data: paymentMethods = [] } = useQuery( userPaymentMethodsQuery( {} ) );
 	const purchasesDataFields = getFields( {
 		sites,
@@ -105,11 +125,18 @@ export default function PurchasesList() {
 		transferredPurchases,
 		siteFilter: currentSearchParams.site,
 		visibleFields: view.fields,
+		canFilterBySite: supportsMe,
 	} );
 
+	// A transferred purchase can also be another user's purchase on a filtered site.
+	const extraOtherUsersPurchases = useMemo( () => {
+		const knownIds = new Set( transferredPurchases.map( ( purchase ) => purchase.ID ) );
+		return otherUsersPurchases.filter( ( purchase ) => ! knownIds.has( purchase.ID ) );
+	}, [ otherUsersPurchases, transferredPurchases ] );
+
 	const allSubscriptions = useMemo( () => {
-		return isLoading ? [] : [ ...purchases, ...transferredPurchases ];
-	}, [ isLoading, purchases, transferredPurchases ] );
+		return isLoading ? [] : [ ...purchases, ...transferredPurchases, ...extraOtherUsersPurchases ];
+	}, [ isLoading, purchases, transferredPurchases, extraOtherUsersPurchases ] );
 
 	const { data: filteredSubscriptions, paginationInfo } = useMemo( () => {
 		return filterSortAndPaginate( allSubscriptions, view, purchasesDataFields );
@@ -120,11 +147,7 @@ export default function PurchasesList() {
 	} );
 
 	const { recordTracksEvent } = useAnalytics();
-	const siteFilterValue = view.filters?.find( ( filter ) => filter.field === 'site' )?.value;
-	const activeSiteId =
-		Array.isArray( siteFilterValue ) && siteFilterValue.length === 1
-			? Number( siteFilterValue[ 0 ] )
-			: undefined;
+	const activeSiteId = siteFilterIds.length === 1 ? siteFilterIds[ 0 ] : undefined;
 
 	return (
 		<PageLayout
@@ -133,8 +156,20 @@ export default function PurchasesList() {
 				<PageHeader
 					prefix={ <Breadcrumbs length={ 2 } /> }
 					title={ __( 'Active upgrades' ) }
-					description={ __( 'View and manage your active plans and purchases.' ) }
+					description={
+						supportsMonetizeSubscriptions
+							? createInterpolateElement(
+									__(
+										'View and manage your active plans and purchases. Purchases from other WordPress.com sites are in <link>Memberships & donations</link>.'
+									),
+									{
+										link: <RouterLinkButton variant="link" to={ monetizeSubscriptionsRoute.to } />,
+									}
+								)
+							: __( 'View and manage your active plans and purchases.' )
+					}
 					actions={
+						supportsMe &&
 						activeSiteId !== undefined && (
 							<RouterLinkButton
 								variant="secondary"
@@ -153,12 +188,35 @@ export default function PurchasesList() {
 				/>
 			}
 		>
-			{ isSplitCancelRemoveEnabled && showRemovedNotice && (
+			{ isSplitCancelRemoveEnabled && removedNotice.removed && ! isRemovedNoticeHidden && (
 				<PurchaseRemovedNotice
-					productNoun={ removedNoticeData?.productNoun ?? '' }
-					atomicDomain={ removedNoticeData?.atomicDomain }
-					onClose={ () => setShowRemovedNotice( false ) }
+					productNoun={ removedNotice.removed ?? '' }
+					atomicDomain={ removedNotice.removedDomain }
+					onClose={ () => setIsRemovedNoticeHidden( true ) }
 				/>
+			) }
+			{ ! isLoading && extraOtherUsersPurchases.length > 0 && (
+				<Notice>
+					{ siteFilterIds.length === 1
+						? sprintf(
+								/* translators: %s is the number of subscriptions. */
+								_n(
+									'Includes %s subscription on this site purchased by another user.',
+									'Includes %s subscriptions on this site purchased by other users.',
+									extraOtherUsersPurchases.length
+								),
+								formatNumber( extraOtherUsersPurchases.length )
+							)
+						: sprintf(
+								/* translators: %s is the number of subscriptions. */
+								_n(
+									'Includes %s subscription on these sites purchased by another user.',
+									'Includes %s subscriptions on these sites purchased by other users.',
+									extraOtherUsersPurchases.length
+								),
+								formatNumber( extraOtherUsersPurchases.length )
+							) }
+				</Notice>
 			) }
 			<div ref={ ref }>
 				<DataViewsCard className="purchases-list__wrapper">

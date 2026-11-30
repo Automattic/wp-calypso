@@ -1,23 +1,19 @@
-/**
- * @jest-environment jsdom
- */
-
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
-import '@testing-library/jest-dom';
 import { render, screen, fireEvent } from '@testing-library/react';
 import React from 'react';
+import { vi } from 'vitest';
 import SeoDescriptionPicker from './seo-description-picker';
 
-const mockEditPost = jest.fn();
-const mockRevealSidebarField = jest.fn().mockResolvedValue( true );
+const mockEditPost = vi.fn();
+const mockRevealSidebarField = vi.fn().mockResolvedValue( true );
 let mockCurrentMeta: Record< string, string > | undefined;
 
-jest.mock( '../utils/reveal-sidebar-field', () => ( {
+vi.mock( '../utils/reveal-sidebar-field', () => ( {
 	revealSidebarField: ( ...args: unknown[] ) => mockRevealSidebarField( ...args ),
 } ) );
 
-jest.mock( '@wordpress/data', () => ( {
+vi.mock( '@wordpress/data', () => ( {
 	useDispatch: ( store: string ) => {
 		if ( store === 'core/editor' ) {
 			return { editPost: mockEditPost };
@@ -77,7 +73,7 @@ describe( 'SeoDescriptionPicker', () => {
 	} );
 
 	it( 'highlights the applied option and calls onComplete', () => {
-		const onComplete = jest.fn();
+		const onComplete = vi.fn();
 		render( <SeoDescriptionPicker descriptions={ descriptions } onComplete={ onComplete } /> );
 		const button = screen
 			.getByText( descriptions[ 1 ].description )
@@ -95,5 +91,26 @@ describe( 'SeoDescriptionPicker', () => {
 			.closest( 'button' ) as HTMLButtonElement;
 		expect( applied ).toHaveAttribute( 'aria-pressed', 'true' );
 		expect( screen.getByText( 'SEO description updated.' ) ).toBeInTheDocument();
+	} );
+
+	it.each( [
+		[ 'omitted', undefined ],
+		[ 'not an array', 'text' as any ],
+		[
+			'an array of invalid entries',
+			[ null, {}, { description: 7 }, { description: '  ' } ] as any,
+		],
+	] )( 'renders nothing when the options are %s, instead of throwing', ( _label, descriptions ) => {
+		// History strips the picker options to save tokens, and a malformed
+		// payload can carry unusable entries. Mirrors usePickerVariations.
+		const { container } = render( <SeoDescriptionPicker descriptions={ descriptions } /> );
+		expect( container ).toBeEmptyDOMElement();
+	} );
+
+	it( 'skips invalid entries and renders the valid options', () => {
+		const mixed = [ null, {}, { description: 7 }, { description: 'Valid description.' } ] as any;
+		render( <SeoDescriptionPicker descriptions={ mixed } /> );
+		expect( screen.getByText( 'Valid description.' ) ).toBeInTheDocument();
+		expect( screen.getAllByRole( 'button' ) ).toHaveLength( 1 );
 	} );
 } );

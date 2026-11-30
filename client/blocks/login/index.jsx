@@ -27,7 +27,6 @@ import { redirectToLogout } from 'calypso/state/current-user/actions';
 import { getCurrentUser, isUserLoggedIn } from 'calypso/state/current-user/selectors';
 import { wasManualRenewalImmediateLoginAttempted } from 'calypso/state/immediate-login/selectors';
 import { rebootAfterLogin } from 'calypso/state/login/actions';
-import { hideMagicLoginRequestForm } from 'calypso/state/login/magic-login/actions';
 import {
 	getAuthAccountType,
 	getRedirectToOriginal,
@@ -35,13 +34,12 @@ import {
 	getRequestNotice,
 	getRequestError,
 	getTwoFactorNotificationSent,
+	getTwoFactorSupportedAuthTypes,
 	isTwoFactorEnabled,
-	isTwoFactorAuthTypeSupported,
 	getSocialAccountIsLinking,
 	getSocialAccountLinkService,
 } from 'calypso/state/login/selectors';
 import { isPasswordlessAccount } from 'calypso/state/login/utils';
-import { logoutUser } from 'calypso/state/logout/actions';
 import { errorNotice as errorNoticeAction } from 'calypso/state/notices/actions';
 import { getCurrentOAuth2Client } from 'calypso/state/oauth2-clients/ui/selectors';
 import getCurrentQueryArguments from 'calypso/state/selectors/get-current-query-arguments';
@@ -58,6 +56,8 @@ import isWooJPCFlow from 'calypso/state/selectors/is-woo-jpc-flow';
 import ContinueAsUser from './continue-as-user';
 import ErrorNotice from './error-notice';
 import LoginForm from './login-form';
+import SignupExistingAccountNotice from './signup-existing-account-notice';
+import { getDefaultTwoFactorAuthType } from './two-factor-authentication/get-default-two-factor-auth-type';
 import { shouldUseMagicCode } from './utils/should-use-magic-code';
 
 import './style.scss';
@@ -85,6 +85,8 @@ class Login extends Component {
 		isUserAccountEmailUpdateRedirect: PropTypes.bool,
 		isFromAutomatticForAgenciesPlugin: PropTypes.bool,
 		isManualRenewalImmediateLoginAttempt: PropTypes.bool,
+		lostPasswordLink: PropTypes.node,
+		isSocialAboveForm: PropTypes.bool,
 		linkingSocialService: PropTypes.string,
 		oauth2Client: PropTypes.object,
 		rebootAfterLogin: PropTypes.func.isRequired,
@@ -96,7 +98,7 @@ class Login extends Component {
 		twoFactorAuthType: PropTypes.string,
 		twoFactorEnabled: PropTypes.bool,
 		twoFactorNotificationSent: PropTypes.string,
-		isSecurityKeySupported: PropTypes.bool,
+		twoFactorSupportedAuthTypes: PropTypes.arrayOf( PropTypes.string ),
 		userEmail: PropTypes.string,
 		onSocialConnectStart: PropTypes.func,
 		onTwoFactorRequested: PropTypes.func,
@@ -106,7 +108,6 @@ class Login extends Component {
 		action: PropTypes.string,
 		isGravPoweredClient: PropTypes.bool,
 		isGravPoweredLoginPage: PropTypes.bool,
-		isSignupExistingAccount: PropTypes.bool,
 		emailRequested: PropTypes.bool,
 		isSendingEmail: PropTypes.bool,
 		isWooJPC: PropTypes.bool,
@@ -247,7 +248,6 @@ class Login extends Component {
 			page(
 				login( {
 					isJetpack: this.props.isJetpack,
-					// If no notification is sent, the user is using the authenticator for 2FA by default
 					twoFactorAuthType: authType,
 					locale: this.props.locale,
 					// Pass oauth2 and redirectTo query params so that we can get the correct signup url for the user
@@ -259,7 +259,6 @@ class Login extends Component {
 			page(
 				login( {
 					isJetpack: this.props.isJetpack,
-					// If no notification is sent, the user is using the authenticator for 2FA by default
 					twoFactorAuthType: authType,
 					locale: this.props.locale,
 					from: this.props.currentQuery?.from,
@@ -278,17 +277,13 @@ class Login extends Component {
 
 	handleValidLogin = () => {
 		if ( this.props.twoFactorEnabled ) {
-			let defaultAuthType;
-			if (
-				this.state.isBrowserSupported &&
-				this.props.isSecurityKeySupported &&
-				this.props.twoFactorNotificationSent !== 'push'
-			) {
-				defaultAuthType = 'webauthn';
-			} else {
-				defaultAuthType = this.props.twoFactorNotificationSent.replace( 'none', 'authenticator' );
-			}
-			this.handleTwoFactorRequested( defaultAuthType );
+			this.handleTwoFactorRequested(
+				getDefaultTwoFactorAuthType( {
+					supportedAuthTypes: this.props.twoFactorSupportedAuthTypes,
+					notificationSent: this.props.twoFactorNotificationSent,
+					isWebAuthnSupportedByBrowser: this.state.isBrowserSupported,
+				} )
+			);
 		} else if ( this.props.isLinking ) {
 			this.handleSocialConnectStart();
 		} else {
@@ -362,23 +357,6 @@ class Login extends Component {
 		return getSignupUrl( currentQuery, currentRoute, oauth2Client, locale, pathname );
 	};
 
-	renderLoginFormSignupNotice() {
-		return (
-			<Notice status="is-transparent-info" showDismiss={ false }>
-				{ this.props.translate(
-					'This email address is already associated with an account. Please consider {{returnToSignup}}using another one{{/returnToSignup}} or log in.',
-					{
-						components: {
-							returnToSignup: (
-								<a href={ this.getSignupUrl() } onClick={ this.recordSignUpLinkClick } />
-							),
-						},
-					}
-				) }
-			</Notice>
-		);
-	}
-
 	renderNotice() {
 		const { requestNotice } = this.props;
 
@@ -393,12 +371,17 @@ class Login extends Component {
 		);
 	}
 
+	isTwoFactorStep() {
+		const { twoFactorAuthType, twoFactorEnabled } = this.props;
+
+		return Boolean( twoFactorEnabled && twoFactorAuthType );
+	}
+
 	renderContent() {
 		const {
 			domain,
 			isJetpack,
 			twoFactorAuthType,
-			twoFactorEnabled,
 			twoFactorNotificationSent,
 			socialConnect,
 			socialService,
@@ -408,6 +391,8 @@ class Login extends Component {
 			userEmail,
 			handleUsernameChange,
 			signupUrl,
+			lostPasswordLink,
+			isSocialAboveForm,
 			isWCCOM,
 			isBlazePro,
 			translate,
@@ -448,7 +433,7 @@ class Login extends Component {
 			);
 		}
 
-		if ( twoFactorEnabled && twoFactorAuthType ) {
+		if ( this.isTwoFactorStep() ) {
 			return (
 				<Fragment>
 					<AsyncLoad
@@ -530,6 +515,8 @@ class Login extends Component {
 				userEmail={ userEmail }
 				handleUsernameChange={ handleUsernameChange }
 				signupUrl={ signupUrl }
+				lostPasswordLink={ lostPasswordLink }
+				isSocialAboveForm={ isSocialAboveForm }
 				sendMagicLoginLink={ this.sendMagicLoginLink }
 				isFromAkismet={ this.props.isFromAkismet }
 				isFromPassport={ this.props.isFromPassport }
@@ -565,7 +552,6 @@ class Login extends Component {
 			isGravPoweredClient,
 			isGravPoweredLoginPage,
 			isManualRenewalImmediateLoginAttempt,
-			isSignupExistingAccount,
 			linkingSocialService,
 			socialConnect,
 			twoStepNonce,
@@ -598,10 +584,13 @@ class Login extends Component {
 					/>
 				) }
 
-				{ isSignupExistingAccount && this.renderLoginFormSignupNotice() }
+				{ /* Grav-powered clients render no OneLoginLayout, which is where every other
+				     client gets this. */ }
+				{ isGravPoweredClient && <SignupExistingAccountNotice /> }
 
-				{ /* For Woo, we render the ErrrorNotice component in login-form.jsx */ }
-				{ ! isWCCOM && <ErrorNotice locale={ locale } /> }
+				{ /* For Woo, we render the ErrrorNotice component in login-form.jsx, which the
+				     two-factor step doesn't render. */ }
+				{ ( ! isWCCOM || this.isTwoFactorStep() ) && <ErrorNotice locale={ locale } /> }
 
 				{ this.renderNotice() }
 
@@ -622,10 +611,10 @@ export default connect(
 		requestNotice: getRequestNotice( state ),
 		twoFactorEnabled: isTwoFactorEnabled( state ),
 		twoFactorNotificationSent: getTwoFactorNotificationSent( state ),
+		twoFactorSupportedAuthTypes: getTwoFactorSupportedAuthTypes( state ),
 		oauth2Client: getCurrentOAuth2Client( state ),
 		isLinking: getSocialAccountIsLinking( state ),
 		isManualRenewalImmediateLoginAttempt: wasManualRenewalImmediateLoginAttempted( state ),
-		isSecurityKeySupported: isTwoFactorAuthTypeSupported( state, 'webauthn' ),
 		linkingSocialService: getSocialAccountLinkService( state ),
 		partnerSlug: getPartnerSlugFromQuery( state ),
 		isFromAkismet: isAkismetRedirect(
@@ -647,10 +636,6 @@ export default connect(
 		currentRoute: getCurrentRoute( state ),
 		loginEmailAddress: getCurrentQueryArguments( state )?.email_address,
 		isBlazePro: isBlazeProOAuth2Client( getCurrentOAuth2Client( state ) ),
-		isSignupExistingAccount: !! (
-			getInitialQueryArguments( state )?.is_signup_existing_account ||
-			getCurrentQueryArguments( state )?.is_signup_existing_account
-		),
 		requestError: getRequestError( state ),
 		isSendingEmail: isFetchingMagicLoginEmail( state ),
 		emailRequested: isMagicLoginEmailRequested( state ),
@@ -659,9 +644,7 @@ export default connect(
 	} ),
 	{
 		rebootAfterLogin,
-		hideMagicLoginRequestForm,
 		sendEmailLogin,
-		logoutUser,
 		redirectToLogout,
 		errorNoticeAction,
 	},

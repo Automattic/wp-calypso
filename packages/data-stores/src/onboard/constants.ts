@@ -34,7 +34,6 @@ export enum SiteIntent {
 	DIFM = 'difm', // "Do It For Me"
 	WpAdmin = 'wpadmin',
 	Import = 'import', // deprecated
-	ReadyMadeTemplate = 'readymade-template',
 	AIAssembler = 'ai-assembler',
 	Newsletter = 'newsletter',
 	NewsletterGoal = 'intent-newsletter-goal',
@@ -42,5 +41,6 @@ export enum SiteIntent {
 	FreePostSetup = 'free-post-setup', // non-signup flow
 	SiteMigration = 'site-migration',
 	UpdateDesign = 'update-design', // non-signup flow
-	UpdateOptions = 'update-options', // non-signup flow
+	/** @deprecated The update-options flow has been removed. */
+	UpdateOptions = 'update-options',
 }

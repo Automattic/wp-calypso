@@ -1,12 +1,12 @@
 /**
- * @jest-environment jsdom
- *
  * Tests for Image Studio tracking functions
  */
 import { recordTracksEvent as recordTracksEventBase } from '@automattic/calypso-analytics';
 import { select } from '@wordpress/data';
+import { type Mock, vi } from 'vitest';
 import { ImageStudioEntryPoint } from '../store';
 import { ImageStudioMode } from '../types';
+import { contextProvider } from './client-context';
 import {
 	getImageStudioRequestErrorType,
 	trackImageStudioClosed,
@@ -24,15 +24,33 @@ import {
 	trackImageStudioGenericShareFailed,
 	trackImageStudioFeatureClipAddedToPost,
 	trackImageStudioFeatureClipPanelViewed,
+	trackImageStudioCreditsMeterOpened,
+	trackImageStudioUpgradeNoticeShown,
+	trackImageStudioUpgradeNoticeClick,
 } from './tracking';
 
 // Mock session
-jest.mock( '../utils/session', () => ( {
-	getSessionId: jest.fn( () => 'test-session-id' ),
+vi.mock( '../utils/session', () => ( {
+	getSessionId: vi.fn( () => 'test-session-id' ),
 } ) );
 
-const recordTracksEventMock = recordTracksEventBase as jest.Mock;
-const selectMock = select as jest.Mock;
+// The package root loads the whole chat; the credits helpers are all this file uses.
+vi.mock( '@automattic/agents-manager', () =>
+	vi.importActual( '@automattic/agents-manager/src/utils/credits' )
+);
+
+vi.mock( './client-context', () => ( { contextProvider: { getClientContext: vi.fn() } } ) );
+
+const recordTracksEventMock = recordTracksEventBase as Mock;
+const selectMock = select as Mock;
+const getClientContextMock = vi.mocked( contextProvider.getClientContext );
+/** The client context Image Studio's agent receives while its modal is open. */
+const IMAGE_STUDIO_CONTEXT = {
+	url: 'https://example.com/wp-admin/post.php',
+	pathname: '/wp-admin/post.php',
+	search: '',
+	environment: 'image-studio',
+} as const;
 
 describe( 'getImageStudioRequestErrorType', () => {
 	it( 'identifies the streamed free-credit exhaustion error as quota exceeded', () => {
@@ -57,9 +75,9 @@ describe( 'getImageStudioRequestErrorType', () => {
 
 describe( 'trackImageStudioOpened', () => {
 	beforeEach( () => {
-		jest.clearAllMocks();
+		vi.clearAllMocks();
 		selectMock.mockReturnValue( {
-			getEntryPoint: jest.fn( () => null ),
+			getEntryPoint: vi.fn( () => null ),
 		} );
 		// Set up window properties for screen/post_type
 		( window as any ).pagenow = 'post';
@@ -95,7 +113,7 @@ describe( 'trackImageStudioOpened', () => {
 	it( 'should use the passed entryPoint as placement when store has no value', () => {
 		// At open time the store has not been updated yet, so it returns null
 		selectMock.mockReturnValue( {
-			getEntryPoint: jest.fn( () => null ),
+			getEntryPoint: vi.fn( () => null ),
 		} );
 
 		trackImageStudioOpened( {
@@ -128,9 +146,9 @@ describe( 'trackImageStudioOpened', () => {
 
 describe( 'recordImageStudioEvent — tracking context properties', () => {
 	beforeEach( () => {
-		jest.clearAllMocks();
+		vi.clearAllMocks();
 		selectMock.mockReturnValue( {
-			getEntryPoint: jest.fn( () => null ),
+			getEntryPoint: vi.fn( () => null ),
 		} );
 		delete ( window as any ).imageStudioData;
 	} );
@@ -185,7 +203,7 @@ describe( 'recordImageStudioEvent — tracking context properties', () => {
 			expect.objectContaining( { site_type: 'atomic' } )
 		);
 
-		jest.clearAllMocks();
+		vi.clearAllMocks();
 		( window as any ).imageStudioData = { siteType: 'wpcom' };
 
 		trackImageStudioClosed( { mode: 'edit' } );
@@ -225,9 +243,9 @@ describe( 'recordImageStudioEvent — tracking context properties', () => {
 
 describe( 'recordImageStudioEvent — is_test property', () => {
 	beforeEach( () => {
-		jest.clearAllMocks();
+		vi.clearAllMocks();
 		selectMock.mockReturnValue( {
-			getEntryPoint: jest.fn( () => null ),
+			getEntryPoint: vi.fn( () => null ),
 		} );
 		delete ( window as any ).imageStudioData;
 		delete ( window as any ).pagenow;
@@ -283,9 +301,9 @@ describe( 'recordImageStudioEvent — is_test property', () => {
 
 describe( 'recordImageStudioEvent — unified AI property standards', () => {
 	beforeEach( () => {
-		jest.clearAllMocks();
+		vi.clearAllMocks();
 		selectMock.mockReturnValue( {
-			getEntryPoint: jest.fn( () => null ),
+			getEntryPoint: vi.fn( () => null ),
 		} );
 		delete ( window as any ).imageStudioData;
 	} );
@@ -345,9 +363,9 @@ describe( 'recordImageStudioEvent — unified AI property standards', () => {
 
 describe( 'reel share tracking helpers', () => {
 	beforeEach( () => {
-		jest.clearAllMocks();
+		vi.clearAllMocks();
 		selectMock.mockReturnValue( {
-			getEntryPoint: jest.fn( () => 'post_editor_feature_clip' ),
+			getEntryPoint: vi.fn( () => 'post_editor_feature_clip' ),
 		} );
 	} );
 
@@ -446,9 +464,9 @@ describe( 'reel share tracking helpers', () => {
 
 describe( 'generic share tracking helpers', () => {
 	beforeEach( () => {
-		jest.clearAllMocks();
+		vi.clearAllMocks();
 		selectMock.mockReturnValue( {
-			getEntryPoint: jest.fn( () => 'post_editor_feature_clip' ),
+			getEntryPoint: vi.fn( () => 'post_editor_feature_clip' ),
 		} );
 	} );
 
@@ -505,9 +523,9 @@ describe( 'generic share tracking helpers', () => {
 
 describe( 'feature clip tracking helpers', () => {
 	beforeEach( () => {
-		jest.clearAllMocks();
+		vi.clearAllMocks();
 		selectMock.mockReturnValue( {
-			getEntryPoint: jest.fn( () => 'post_editor_feature_clip' ),
+			getEntryPoint: vi.fn( () => 'post_editor_feature_clip' ),
 		} );
 	} );
 
@@ -531,7 +549,7 @@ describe( 'feature clip tracking helpers', () => {
 		// The panel mounts with the editor sidebar, before anything has opened
 		// Image Studio, so the store cannot supply the placement here.
 		selectMock.mockReturnValue( {
-			getEntryPoint: jest.fn( () => null ),
+			getEntryPoint: vi.fn( () => null ),
 		} );
 
 		trackImageStudioFeatureClipPanelViewed();
@@ -547,7 +565,7 @@ describe( 'feature clip tracking helpers', () => {
 		// in the store. The panel event still came from the panel, so its own
 		// placement has to win over the fallback.
 		selectMock.mockReturnValue( {
-			getEntryPoint: jest.fn( () => ImageStudioEntryPoint.EditorBlock ),
+			getEntryPoint: vi.fn( () => ImageStudioEntryPoint.EditorBlock ),
 		} );
 
 		trackImageStudioFeatureClipPanelViewed();
@@ -562,7 +580,7 @@ describe( 'feature clip tracking helpers', () => {
 		// Sharing straight from the panel never opens Image Studio, so the store
 		// has no entry point — the case that left these events unfilterable.
 		selectMock.mockReturnValue( {
-			getEntryPoint: jest.fn( () => null ),
+			getEntryPoint: vi.fn( () => null ),
 		} );
 
 		trackImageStudioGenericShareClicked( { surface: 'sidebar', method: 'web-share' } );
@@ -586,7 +604,7 @@ describe( 'feature clip tracking helpers', () => {
 		// the Feature Clip flow, so a placement passed by a call site must not be
 		// able to weaken it.
 		selectMock.mockReturnValue( {
-			getEntryPoint: jest.fn( () => null ),
+			getEntryPoint: vi.fn( () => null ),
 		} );
 
 		trackImageStudioGenericShareClicked( {
@@ -606,7 +624,7 @@ describe( 'feature clip tracking helpers', () => {
 		// says which entry point the flow came from. They are different properties
 		// and both have to survive.
 		selectMock.mockReturnValue( {
-			getEntryPoint: jest.fn( () => null ),
+			getEntryPoint: vi.fn( () => null ),
 		} );
 
 		trackImageStudioGenericShareClicked( { surface: 'modal', method: 'web-share' } );
@@ -618,5 +636,248 @@ describe( 'feature clip tracking helpers', () => {
 				placement: 'post_editor_feature_clip',
 			} )
 		);
+	} );
+} );
+
+describe( 'upgrade notice tracking', () => {
+	beforeEach( () => {
+		vi.clearAllMocks();
+		selectMock.mockReturnValue( {
+			getEntryPoint: vi.fn( () => null ),
+		} );
+		getClientContextMock.mockReturnValue( IMAGE_STUDIO_CONTEXT );
+	} );
+
+	const siteCredits = {
+		meter: 'site_credits',
+		state: 'low',
+		planTier: 'premium',
+		creditsLeft: 8500,
+		topUpCreditsLeft: 'none',
+		ctaType: 'upgrade',
+		ref: 'wp_ai_credits',
+	} as const;
+
+	const jetpackAiQuota = {
+		meter: 'jetpack_ai',
+		state: 'zero',
+		planTier: 'none',
+		creditsLeft: 'none',
+		topUpCreditsLeft: 'none',
+		ctaType: 'upgrade',
+		ref: 'none',
+	} as const;
+
+	it( 'records the trigger and credit details with the shown event, to join the Agent’s credits events', () => {
+		trackImageStudioUpgradeNoticeShown( {
+			mode: ImageStudioMode.Generate,
+			trigger: 'open',
+			...siteCredits,
+		} );
+
+		expect( recordTracksEventMock ).toHaveBeenCalledWith(
+			'jetpack_big_sky_image_studio_upgrade_notice_shown',
+			expect.objectContaining( {
+				mode: 'generate',
+				trigger: 'open',
+				meter: 'site_credits',
+				state: 'low',
+				plan_tier: 'premium',
+				credits_left: 8500,
+				cta_type: 'upgrade',
+				ref: 'wp_ai_credits',
+			} )
+		);
+	} );
+
+	it( 'records the Jetpack AI quota click and keeps the product-wide upgrade button event', () => {
+		trackImageStudioUpgradeNoticeClick( {
+			mode: ImageStudioMode.Edit,
+			trigger: 'error',
+			...jetpackAiQuota,
+		} );
+
+		expect( recordTracksEventMock ).toHaveBeenCalledWith(
+			'jetpack_big_sky_image_studio_upgrade_notice_click',
+			expect.objectContaining( {
+				mode: 'edit',
+				trigger: 'error',
+				meter: 'jetpack_ai',
+				state: 'zero',
+				plan_tier: 'none',
+				credits_left: 'none',
+				top_up_credits_left: 'none',
+				agent_environment: 'image-studio',
+				cta_type: 'upgrade',
+				ref: 'none',
+			} )
+		);
+		expect( recordTracksEventMock ).toHaveBeenCalledWith( 'jetpack_ai_upgrade_button', {
+			placement: 'image-studio-limit-notice',
+		} );
+	} );
+
+	it( 'records a popover click with the popover as its trigger', () => {
+		trackImageStudioUpgradeNoticeClick( {
+			mode: ImageStudioMode.Generate,
+			trigger: 'popover',
+			...siteCredits,
+			state: 'ok',
+		} );
+
+		expect( recordTracksEventMock ).toHaveBeenCalledWith(
+			'jetpack_big_sky_image_studio_upgrade_notice_click',
+			expect.objectContaining( { trigger: 'popover', state: 'ok' } )
+		);
+	} );
+
+	it( 'keeps site credits upgrades out of the Jetpack AI upgrade button funnel', () => {
+		trackImageStudioUpgradeNoticeClick( {
+			mode: ImageStudioMode.Edit,
+			trigger: 'refresh',
+			...siteCredits,
+		} );
+
+		expect( recordTracksEventMock ).toHaveBeenCalledWith(
+			'jetpack_big_sky_image_studio_upgrade_notice_click',
+			expect.objectContaining( { meter: 'site_credits', ref: 'wp_ai_credits' } )
+		);
+		expect( recordTracksEventMock ).not.toHaveBeenCalledWith(
+			'jetpack_ai_upgrade_button',
+			expect.anything()
+		);
+	} );
+} );
+
+describe( 'credits popover tracking', () => {
+	beforeEach( () => {
+		vi.clearAllMocks();
+		selectMock.mockReturnValue( {
+			getEntryPoint: vi.fn( () => null ),
+		} );
+		getClientContextMock.mockReturnValue( IMAGE_STUDIO_CONTEXT );
+	} );
+
+	it( 'records what opened the popover, with the balance details', () => {
+		trackImageStudioCreditsMeterOpened( {
+			mode: ImageStudioMode.Edit,
+			trigger: 'submit_blocked',
+			meter: 'site_credits',
+			state: 'zero',
+			planTier: 'business',
+			creditsLeft: 0,
+			topUpCreditsLeft: 0,
+		} );
+
+		expect( recordTracksEventMock ).toHaveBeenCalledWith(
+			'jetpack_big_sky_image_studio_credits_meter_opened',
+			expect.objectContaining( {
+				mode: 'edit',
+				trigger: 'submit_blocked',
+				meter: 'site_credits',
+				state: 'zero',
+				plan_tier: 'business',
+				credits_left: 0,
+				top_up_credits_left: 0,
+				agent_environment: 'image-studio',
+			} )
+		);
+	} );
+} );
+
+describe( 'credits event details', () => {
+	beforeEach( () => {
+		vi.clearAllMocks();
+		selectMock.mockReturnValue( {
+			getEntryPoint: vi.fn( () => null ),
+		} );
+		getClientContextMock.mockReturnValue( IMAGE_STUDIO_CONTEXT );
+	} );
+
+	const balance = {
+		meter: 'site_credits',
+		state: 'low',
+		planTier: 'business',
+		creditsLeft: 4000,
+	} as const;
+	const addCredits = { ctaType: 'top_up', ref: 'wp_ai_credits' } as const;
+
+	/** Records each of the three credits events with the given top-ups balance. */
+	const recordCreditsEvents = ( topUpCreditsLeft: number | 'none' ) => {
+		const details = { ...balance, topUpCreditsLeft };
+		trackImageStudioUpgradeNoticeShown( {
+			mode: ImageStudioMode.Generate,
+			trigger: 'open',
+			...details,
+			...addCredits,
+		} );
+		trackImageStudioUpgradeNoticeClick( {
+			mode: ImageStudioMode.Generate,
+			trigger: 'popover',
+			...details,
+			...addCredits,
+		} );
+		trackImageStudioCreditsMeterOpened( {
+			mode: ImageStudioMode.Generate,
+			trigger: 'click',
+			...details,
+		} );
+	};
+	const sent = ( property: string ) =>
+		recordTracksEventMock.mock.calls.map( ( [ name, properties ] ) => [
+			name,
+			properties[ property ],
+		] );
+
+	it.each( [ 3000, 0, 'none' ] as const )(
+		'sends the top-ups balance %o on each credits event',
+		( topUpCreditsLeft ) => {
+			recordCreditsEvents( topUpCreditsLeft );
+
+			expect( sent( 'top_up_credits_left' ) ).toEqual( [
+				[ 'jetpack_big_sky_image_studio_upgrade_notice_shown', topUpCreditsLeft ],
+				[ 'jetpack_big_sky_image_studio_upgrade_notice_click', topUpCreditsLeft ],
+				[ 'jetpack_big_sky_image_studio_credits_meter_opened', topUpCreditsLeft ],
+			] );
+		}
+	);
+
+	it( 'sends the client context’s environment unchanged on each credits event', () => {
+		getClientContextMock.mockReturnValue( {
+			...IMAGE_STUDIO_CONTEXT,
+			environment: 'video-studio',
+		} );
+		recordCreditsEvents( 'none' );
+
+		expect( sent( 'agent_environment' ) ).toEqual( [
+			[ 'jetpack_big_sky_image_studio_upgrade_notice_shown', 'video-studio' ],
+			[ 'jetpack_big_sky_image_studio_upgrade_notice_click', 'video-studio' ],
+			[ 'jetpack_big_sky_image_studio_credits_meter_opened', 'video-studio' ],
+		] );
+	} );
+
+	it.each( [
+		[
+			'has no environment',
+			() =>
+				( { ...IMAGE_STUDIO_CONTEXT, environment: undefined } ) as unknown as ReturnType<
+					typeof contextProvider.getClientContext
+				>,
+		],
+		[
+			'throws',
+			() => {
+				throw new Error( 'The block editor store is missing' );
+			},
+		],
+	] )( 'sends agent_environment as none when the client context %s', ( _case, context ) => {
+		getClientContextMock.mockImplementation( context );
+		recordCreditsEvents( 'none' );
+
+		expect( sent( 'agent_environment' ) ).toEqual( [
+			[ 'jetpack_big_sky_image_studio_upgrade_notice_shown', 'none' ],
+			[ 'jetpack_big_sky_image_studio_upgrade_notice_click', 'none' ],
+			[ 'jetpack_big_sky_image_studio_credits_meter_opened', 'none' ],
+		] );
 	} );
 } );

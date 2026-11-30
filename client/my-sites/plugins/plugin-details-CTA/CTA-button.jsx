@@ -160,12 +160,15 @@ export default function CTAButton( { plugin, hasEligibilityMessages, disabled } 
 			{ showEligibility && (
 				<Modal
 					className="plugin-details-cta__dialog-content"
-					title={ translate( 'One more step' ) }
+					title={
+						shouldUpgrade ? translate( 'Upgrade to install plugins' ) : translate( 'One more step' )
+					}
 					onRequestClose={ () => setShowEligibility( false ) }
 					size="medium"
 				>
 					<EligibilityWarnings
-						currentContext="plugin-details"
+						context="plugin-details"
+						inModal
 						atomicTransferAction="plugins"
 						isMarketplace={ isMarketplaceProduct }
 						standaloneProceed

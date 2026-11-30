@@ -759,8 +759,7 @@ export interface ResponseCartProductVariant {
 	price_before_discounts_integer: number;
 	introductory_offer_discount_integer: number;
 	introductory_offer_terms:
-		| Record< string, never >
-		| Pick< IntroductoryOfferTerms, 'interval_unit' | 'interval_count' >;
+		Record< string, never > | Pick< IntroductoryOfferTerms, 'interval_unit' | 'interval_count' >;
 	volume?: number;
 }
 
@@ -877,6 +876,11 @@ export type DomainBundleRole = 'primary' | 'companion';
 export interface ResponseCartProductExtra {
 	context?: string;
 	source?: string;
+	/**
+	 * The AI agent session that generated the checkout link. Recorded on the
+	 * purchase event so a sale joins exactly to the agent activity behind it.
+	 */
+	ai_session_id?: string;
 	premium?: boolean;
 	new_quantity?: number;
 	domain_to_bundle?: string;
@@ -933,6 +937,12 @@ export interface ResponseCartProductExtra {
 	is_art_promo?: boolean;
 
 	/**
+	 * True on a Business plan added from the free DIFM (Do it for me) offer.
+	 * Checkout uses it to show the DIFM offer next steps.
+	 */
+	difm_offer?: boolean;
+
+	/**
 	 * Set to 'renewal' if requesting a renewal.
 	 *
 	 * Often this does not need to be explicitly set because the shopping cart
@@ -948,16 +958,40 @@ export interface ResponseCartProductExtra {
 	isJetpackCheckout?: boolean;
 	isAkismetSitelessCheckout?: boolean;
 	isMarketplaceSitelessCheckout?: boolean;
+	isWpcomSitelessCheckout?: boolean;
+	/**
+	 * Marks a product as added by the Studio-branded `/checkout/studio` route. Always
+	 * comes with `isWpcomSitelessCheckout`.
+	 */
+	isStudioSitelessCheckout?: boolean;
 	isA4ASitelessCheckout?: boolean;
 	isA4ADevSiteCheckout?: boolean;
 	referral_id?: number;
 	agency_id?: number;
 
 	/**
+	 * Position of the line among identical A4A products, so the store keeps
+	 * one cart item per unit instead of merging them.
+	 */
+	cart_item_index?: number;
+
+	/**
+	 * Order in which the line was added, set by the cart endpoint on every line.
+	 */
+	add_sequence?: number;
+
+	/**
 	 * A4A Pressable PHP Memory add-on target domain.
 	 * Sent with checkout cart items so WPCOM can provision the add-on for the selected Pressable site.
 	 */
 	a4a_pressable_site_domain?: string;
+
+	/**
+	 * A4A Pressable Titan inbox add-on identity, set by the WordPress.com
+	 * backend when it prepares the cart. Checkout uses them for display only.
+	 */
+	titan_domain?: string;
+	titan_plan?: string;
 
 	/**
 	 * Marketplace properties
@@ -978,6 +1012,13 @@ export interface ResponseCartProductExtra {
 	 * This will hide product variant UI elements in checkout ( line item variant dropdown or variant upsells )
 	 */
 	hideProductVariants?: boolean;
+
+	/**
+	 * True when the cart holds one line per unit of a product (kept apart by
+	 * `cart_item_index`) and checkout should show identical lines as one, with
+	 * their count and the price of one.
+	 */
+	mergeIdenticalItems?: boolean;
 }
 
 export interface ResponseCartGiftDetails {
@@ -994,6 +1035,7 @@ export type SitelessCheckoutType =
 	| 'a4a'
 	| 'unified'
 	| 'wpcom'
+	| 'studio'
 	| undefined;
 
 /**
@@ -1028,6 +1070,11 @@ export interface RequestCartProductExtra extends ResponseCartProductExtra {
 	 * Marks a product as having been added by the siteless `/checkout/wpcom` route.
 	 */
 	isWpcomSitelessCheckout?: boolean;
+	/**
+	 * Marks a product as added by the Studio-branded `/checkout/studio` route. Always
+	 * comes with `isWpcomSitelessCheckout`.
+	 */
+	isStudioSitelessCheckout?: boolean;
 
 	isAkismetSitelessCheckout?: boolean;
 	isJetpackCheckout?: boolean;
@@ -1125,6 +1172,7 @@ export type DomainContactDetailsExtra = {
 	uk?: UkDomainContactExtraDetails | null;
 	fr?: FrDomainContactExtraDetails | null;
 	in?: InDomainContactExtraDetails | null;
+	es?: EsDomainContactExtraDetails | null;
 };
 
 export type CaDomainContactExtraDetails = {
@@ -1149,6 +1197,14 @@ export type FrDomainContactExtraDetails = {
 export type InDomainContactExtraDetails = {
 	nexusDeclaration?: boolean;
 	nexusConnectionType?: string;
+};
+
+export type EsDomainContactExtraDetails = {
+	registrantEntityType?: string;
+	registrantIdentificationNumber?: string;
+	adminIdentificationNumber?: string;
+	redEsAgreementAccepted?: boolean;
+	redEsAgreementVersion?: string;
 };
 
 export interface TermsOfServiceRecord {

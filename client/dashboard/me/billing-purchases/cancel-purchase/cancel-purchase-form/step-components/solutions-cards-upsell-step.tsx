@@ -1,5 +1,5 @@
 import { PersonalPlans, SubscriptionBillPeriod } from '@automattic/api-core';
-import { localizeUrl } from '@automattic/i18n-utils';
+import { englishLocales, localizeUrl } from '@automattic/i18n-utils';
 // eslint-disable-next-line no-restricted-imports -- Zendesk eligibility gate for speak-with-support intervention
 import { useCanConnectToZendeskMessaging } from '@automattic/zendesk-client';
 import {
@@ -14,6 +14,7 @@ import {
 	brush,
 	calendar,
 	comment,
+	commentAuthorAvatar,
 	commentContent,
 	globe,
 	people,
@@ -29,16 +30,20 @@ import { addQueryArgs } from '@wordpress/url';
 import * as React from 'react';
 import { useEffect } from 'react';
 import { useHelpCenter } from '../../../../../app/help-center';
+import { useLocaleSlug } from '../../../../../app/locale';
 import { ButtonStack } from '../../../../../components/button-stack';
 import DashboardSummaryButton from '../../../../../components/summary-button';
 import { SummaryButtonList } from '../../../../../components/summary-button-list';
 import { dashboardLink, wpcomLink } from '../../../../../utils/link';
+import { getPurchaseSettingsUrl, getPurchasesListUrl } from '../../../../../utils/site-url';
+import { getCancelFlowPlanChangeUrl } from '../../get-cancel-flow-plan-change-url';
 import { getSolutionsForReason, PRICE_MOTIVATED_REASONS } from '../../get-solutions-for-reason';
-import UpsellStep from './upsell-step';
+import { getFreeMonthOfferText, getFreeMonthOfferTitle } from './upsell-step';
 import type { PlanProduct, Purchase } from '@automattic/api-core';
 
 const BUILT_BY_URL = wpcomLink( '/website-design-service/?ref=wpcom-cancel-flow' );
-const RENEW_COUPON = 'DONTGO25';
+const BOOK_EXPERT_SESSION_URL = 'https://savvycal.com/CustomerExperience/WordPress-Onboarding';
+const RENEW_COUPON = 'CANRENEW25OFF';
 
 const CARD_ICONS: Record< string, IconType > = {
 	'change-plan': reusableBlock,
@@ -55,6 +60,8 @@ const CARD_ICONS: Record< string, IconType > = {
 	'use-migration-tools': shipping,
 	'use-domain-guide': globe,
 	'explore-domain-options': search,
+	'book-expert-session': commentAuthorAvatar,
+	'free-month-offer': calendar,
 };
 
 function getDecorationForCard( cardId: string ) {
@@ -81,12 +88,20 @@ const DOMAIN_GUIDE_URL = localizeUrl( wpcomLink( '/support/domains/' ) );
 function getCardHref(
 	cardId: string,
 	changePlanUrl: string,
+	changePlanCardUrl: string,
+	switchToMonthlyUrl: string,
 	renewNowUrl: string,
 	subscriptionsUrl: string | undefined,
 	siteSlug: string,
 	yearlyPlanUrl?: string
 ): string | undefined {
-	if ( cardId === 'change-plan' || cardId === 'upgrade-for-full-access' ) {
+	if ( cardId === 'change-plan' ) {
+		return changePlanCardUrl;
+	}
+	if ( cardId === 'switch-to-monthly' ) {
+		return switchToMonthlyUrl;
+	}
+	if ( cardId === 'upgrade-for-full-access' ) {
 		return changePlanUrl;
 	}
 	if ( cardId === 'renew-now-pay-less' ) {
@@ -100,6 +115,9 @@ function getCardHref(
 	}
 	if ( cardId === 'find-guides' ) {
 		return SUPPORT_GUIDES_URL;
+	}
+	if ( cardId === 'book-expert-session' ) {
+		return BOOK_EXPERT_SESSION_URL;
 	}
 	if ( cardId === 'make-site-faster' ) {
 		return SITE_SPEED_URL;
@@ -128,6 +146,7 @@ function getCardOnClick(
 		'built-by',
 		'change-plan',
 		'renew-now-pay-less',
+		'switch-to-monthly',
 		'switch-to-yearly',
 		'upgrade-for-full-access',
 		'get-theme-addon',
@@ -136,6 +155,7 @@ function getCardOnClick(
 		'use-migration-tools',
 		'use-domain-guide',
 		'explore-domain-options',
+		'book-expert-session',
 	];
 	if ( navCardIds.includes( cardId ) ) {
 		return ( e: React.MouseEvent ) => {
@@ -171,6 +191,8 @@ function getCardTitle( cardId: string ): string {
 			return __( 'Change your plan' );
 		case 'find-guides':
 			return __( 'Find easy step-by-step guides' );
+		case 'book-expert-session':
+			return __( 'Book a 1:1 session' );
 		case 'make-site-faster':
 			return __( 'Make your site faster' );
 		case 'use-migration-tools':
@@ -179,17 +201,20 @@ function getCardTitle( cardId: string ): string {
 			return __( 'Use our domain guide' );
 		case 'explore-domain-options':
 			return __( 'Explore more domain options' );
+		case 'free-month-offer':
+			return getFreeMonthOfferTitle();
 		default:
 			return '';
 	}
 }
 
-function getCardDescription( cardId: string ): string {
+function getCardDescription( cardId: string, planName: string ): string {
 	switch ( cardId ) {
 		case 'change-plan':
 			return __( 'You can change to a plan with the features and pricing that work for you.' );
 		case 'renew-now-pay-less':
-			return __( 'Get an exclusive 25%% discount automatically applied at checkout.' );
+			// eslint-disable-next-line @wordpress/i18n-translator-comments -- "% d" is a literal percent, not a sprintf placeholder.
+			return __( 'Get an exclusive 25% discount automatically applied at checkout.' );
 		case 'switch-to-monthly':
 			return __( 'Keep things flexible with monthly billing.' );
 		case 'switch-to-yearly':
@@ -206,6 +231,8 @@ function getCardDescription( cardId: string ): string {
 			return __( 'Unlock premium themes on another plan.' );
 		case 'find-guides':
 			return __( 'Browse our guides and get back on track quickly.' );
+		case 'book-expert-session':
+			return __( 'Get hands-on help from a WordPress.com expert.' );
 		case 'make-site-faster':
 			return __( 'Run our free speed test and get personalized recommendations.' );
 		case 'use-migration-tools':
@@ -214,6 +241,8 @@ function getCardDescription( cardId: string ): string {
 			return __( 'Follow our simple guide to get connected quickly.' );
 		case 'explore-domain-options':
 			return __( "Our search tool finds great alternatives you'll love." );
+		case 'free-month-offer':
+			return getFreeMonthOfferText( planName );
 		default:
 			return '';
 	}
@@ -222,40 +251,40 @@ function getCardDescription( cardId: string ): string {
 type SolutionsCardsUpsellStepProps = {
 	cancellationReason?: string;
 	cancellationInProgress?: boolean;
-	cancelBundledDomain?: boolean;
 	closeDialog?: () => void;
-	downgradePlan?: PlanProduct | null;
-	includedDomainPurchase?: Purchase;
 	intent?: string;
-	onClickDowngrade?: ( upsell: string ) => void;
+	onClickFreeMonthOffer?: () => void;
 	onDeclineUpsell?: () => void;
-	onSwitchToMonthly?: () => void;
+	plans?: PlanProduct[];
 	purchase: Purchase;
 	recordEvent?: ( name: string, properties?: Record< string, unknown > ) => void;
-	refundAmount?: number;
+	showFreeMonthOffer?: boolean;
 	yearlyPlanSlug?: string;
 };
 
 export default function SolutionsCardsUpsellStep( {
 	cancellationReason = '',
 	cancellationInProgress,
-	cancelBundledDomain,
 	closeDialog,
-	downgradePlan,
-	includedDomainPurchase,
 	intent,
-	onClickDowngrade,
+	onClickFreeMonthOffer,
 	onDeclineUpsell,
-	onSwitchToMonthly,
+	plans,
 	purchase,
 	recordEvent,
-	refundAmount,
+	showFreeMonthOffer,
 	yearlyPlanSlug,
 }: SolutionsCardsUpsellStepProps ) {
-	const [ showDowngradeStep, setShowDowngradeStep ] = React.useState( false );
-	const solutions = getSolutionsForReason( cancellationReason );
+	const reasonSolutions = getSolutionsForReason( cancellationReason );
+	const solutions =
+		showFreeMonthOffer && reasonSolutions
+			? [ { id: 'free-month-offer' }, ...reasonSolutions ]
+			: reasonSolutions;
+	const planName =
+		plans?.find( ( plan ) => purchase.product_slug === plan.product_slug )?.product_name ?? '';
 	const { setNewMessagingChat, setOpenOdieWithContext } = useHelpCenter();
 	const { data: canConnectToZendeskMessaging } = useCanConnectToZendeskMessaging();
+	const localeSlug = useLocaleSlug();
 
 	const showSwitchToMonthly = isAnnualOrLongerPlan( purchase );
 
@@ -265,6 +294,8 @@ export default function SolutionsCardsUpsellStep( {
 
 	const showSwitchToYearly = ! isAnnualOrLongerPlan( purchase ) && !! yearlyPlanSlug;
 
+	const isEnglish = englishLocales.includes( localeSlug );
+
 	const filteredSolutions = solutions?.filter( ( card ) => {
 		if ( card.id === 'switch-to-monthly' && ! showSwitchToMonthly ) {
 			return false;
@@ -273,6 +304,9 @@ export default function SolutionsCardsUpsellStep( {
 			return false;
 		}
 		if ( card.id === 'change-plan' && hideChangePlan ) {
+			return false;
+		}
+		if ( card.id === 'book-expert-session' && ! isEnglish ) {
 			return false;
 		}
 		return true;
@@ -292,27 +326,10 @@ export default function SolutionsCardsUpsellStep( {
 		return null;
 	}
 
-	if ( showDowngradeStep ) {
-		return (
-			<UpsellStep
-				upsell="downgrade-monthly"
-				cancellationReason={ cancellationReason }
-				cancellationInProgress={ cancellationInProgress }
-				cancelBundledDomain={ cancelBundledDomain }
-				currencyCode={ purchase.currency_code }
-				downgradePlan={ downgradePlan }
-				includedDomainPurchase={ includedDomainPurchase }
-				onClickDowngrade={ onClickDowngrade }
-				onDeclineUpsell={ () => setShowDowngradeStep( false ) }
-				plans={ [] }
-				purchase={ purchase }
-				refundAmount={ refundAmount }
-			/>
-		);
-	}
-
 	const changePlanUrl = wpcomLink( `/plans/${ purchase.site_slug }` );
-	const purchaseSettingsUrl = dashboardLink( '/me/billing/purchases/' + purchase.ID );
+	const changePlanCardUrl = getCancelFlowPlanChangeUrl( purchase, 'change-plan' );
+	const switchToMonthlyUrl = getCancelFlowPlanChangeUrl( purchase, 'switch-to-monthly' );
+	const purchaseSettingsUrl = getPurchaseSettingsUrl( purchase );
 	const renewNowUrl = addQueryArgs(
 		wpcomLink(
 			`/checkout/${ purchase.site_slug }/${ purchase.product_slug }?coupon=${ RENEW_COUPON }`
@@ -324,9 +341,9 @@ export default function SolutionsCardsUpsellStep( {
 	);
 	const yearlyPlanUrl = yearlyPlanSlug
 		? addQueryArgs( wpcomLink( `/checkout/${ purchase.site_slug }/${ yearlyPlanSlug }` ), {
-				redirect_to: dashboardLink( '/me/billing/purchases' ),
+				redirect_to: getPurchasesListUrl( purchase ),
 				cancel_to: purchaseSettingsUrl,
-		  } )
+			} )
 		: undefined;
 
 	const handleCardAction = ( solutionId: string ) => {
@@ -337,6 +354,8 @@ export default function SolutionsCardsUpsellStep( {
 
 		switch ( solutionId ) {
 			case 'change-plan':
+				window.location.href = changePlanCardUrl;
+				break;
 			case 'upgrade-for-full-access':
 				window.location.href = changePlanUrl;
 				break;
@@ -344,12 +363,7 @@ export default function SolutionsCardsUpsellStep( {
 				window.location.href = renewNowUrl;
 				break;
 			case 'switch-to-monthly':
-				( document.activeElement as HTMLElement )?.blur();
-				if ( onSwitchToMonthly ) {
-					onSwitchToMonthly();
-				} else {
-					setShowDowngradeStep( true );
-				}
+				window.location.href = switchToMonthlyUrl;
 				break;
 			case 'switch-to-yearly':
 				if ( yearlyPlanUrl ) {
@@ -384,6 +398,9 @@ export default function SolutionsCardsUpsellStep( {
 			case 'find-guides':
 				window.open( SUPPORT_GUIDES_URL, '_blank' );
 				break;
+			case 'book-expert-session':
+				window.open( BOOK_EXPERT_SESSION_URL, '_blank' );
+				break;
 			case 'make-site-faster':
 				window.open( SITE_SPEED_URL, '_blank' );
 				break;
@@ -395,6 +412,9 @@ export default function SolutionsCardsUpsellStep( {
 				break;
 			case 'explore-domain-options':
 				window.location.href = dashboardLink( `/sites/${ purchase.site_slug }/domains` );
+				break;
+			case 'free-month-offer':
+				onClickFreeMonthOffer?.();
 				break;
 			case 'ask-ai-assistant': {
 				const initialMessage =
@@ -427,23 +447,27 @@ export default function SolutionsCardsUpsellStep( {
 				{ filteredSolutions.map( ( card ) => {
 					const hasAction = Boolean(
 						card.id === 'speak-with-support' ||
-							card.id === 'ask-ai-assistant' ||
-							card.id === 'built-by' ||
-							card.id === 'change-plan' ||
-							card.id === 'renew-now-pay-less' ||
-							card.id === 'switch-to-monthly' ||
-							card.id === 'switch-to-yearly' ||
-							card.id === 'upgrade-for-full-access' ||
-							card.id === 'get-theme-addon' ||
-							card.id === 'find-guides' ||
-							card.id === 'make-site-faster' ||
-							card.id === 'use-migration-tools' ||
-							card.id === 'use-domain-guide' ||
-							card.id === 'explore-domain-options'
+						card.id === 'ask-ai-assistant' ||
+						card.id === 'built-by' ||
+						card.id === 'change-plan' ||
+						card.id === 'renew-now-pay-less' ||
+						card.id === 'switch-to-monthly' ||
+						card.id === 'switch-to-yearly' ||
+						card.id === 'upgrade-for-full-access' ||
+						card.id === 'get-theme-addon' ||
+						card.id === 'find-guides' ||
+						card.id === 'make-site-faster' ||
+						card.id === 'use-migration-tools' ||
+						card.id === 'use-domain-guide' ||
+						card.id === 'explore-domain-options' ||
+						card.id === 'book-expert-session' ||
+						card.id === 'free-month-offer'
 					);
 					const href = getCardHref(
 						card.id,
 						changePlanUrl,
+						changePlanCardUrl,
+						switchToMonthlyUrl,
 						renewNowUrl,
 						subscriptionsUrl,
 						purchase.site_slug,
@@ -457,7 +481,7 @@ export default function SolutionsCardsUpsellStep( {
 							key={ card.id }
 							className="cancel-purchase-form__solution-card"
 							title={ title }
-							description={ getCardDescription( card.id ) }
+							description={ getCardDescription( card.id, planName ) }
 							decoration={ getDecorationForCard( card.id ) }
 							href={ href }
 							onClick={ onClick }

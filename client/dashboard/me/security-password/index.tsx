@@ -3,19 +3,18 @@ import { userSettingsMutation } from '@automattic/api-queries';
 import { generatePassword } from '@automattic/generate-password';
 import { useMutation } from '@tanstack/react-query';
 import { __experimentalVStack as VStack, Button } from '@wordpress/components';
-import { useDispatch } from '@wordpress/data';
 import { DataForm, useFormValidity } from '@wordpress/dataviews';
 import { __ } from '@wordpress/i18n';
-import { store as noticesStore } from '@wordpress/notices';
 import { useState } from 'react';
 import { useAnalytics } from '../../app/analytics';
 import Breadcrumbs from '../../app/breadcrumbs';
-import useDebouncedState from '../../app/hooks/use-debounced-state';
+import { withSnackbar } from '../../app/snackbars/with-snackbar';
 import { ButtonStack } from '../../components/button-stack';
 import { Card, CardBody } from '../../components/card';
 import FlashMessage, { reloadWithFlashMessage } from '../../components/flash-message';
 import { PageHeader } from '../../components/page-header';
 import PageLayout from '../../components/page-layout';
+import useDebouncedState from '../../hooks/use-debounced-state';
 import type { Field, Form } from '@wordpress/dataviews';
 
 import './style.scss';
@@ -50,8 +49,9 @@ const form: Form = {
 export default function SecurityPassword() {
 	const { recordTracksEvent } = useAnalytics();
 
-	const mutation = useMutation( userSettingsMutation() );
-	const { createErrorNotice } = useDispatch( noticesStore );
+	const mutation = useMutation(
+		withSnackbar( userSettingsMutation(), { error: { source: 'server' } } )
+	);
 	const [ isReloading, setIsReloading ] = useState( false );
 
 	const [ formData, setFormData, debouncedFormData ] =
@@ -75,11 +75,6 @@ export default function SecurityPassword() {
 				onSuccess: () => {
 					setIsReloading( true );
 					reloadWithFlashMessage( 'password' );
-				},
-				onError: ( error: Error ) => {
-					createErrorNotice( error.message || __( 'Failed to save password.' ), {
-						type: 'snackbar',
-					} );
 				},
 			}
 		);

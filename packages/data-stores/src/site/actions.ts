@@ -308,6 +308,7 @@ export function createActions( clientCreds: WpcomClientCredentials ) {
 			blogname?: string;
 			blogdescription?: string;
 			launchpad_screen?: string;
+			wpcom_ai_launchpad_enabled?: boolean;
 			site_vertical_id?: string;
 			woocommerce_store_address?: string;
 			woocommerce_store_address_2?: string;
@@ -349,7 +350,7 @@ export function createActions( clientCreds: WpcomClientCredentials ) {
 		} catch ( e ) {}
 	}
 
-	function* setStaticHomepageOnSite( siteID: number, pageId: number ) {
+	function* setStaticHomepageOnSite( siteID: number | string, pageId: number ) {
 		try {
 			yield wpcomRequest( {
 				path: `/sites/${ encodeURIComponent( siteID ) }/homepage`,
@@ -379,7 +380,7 @@ export function createActions( clientCreds: WpcomClientCredentials ) {
 		yield saveSiteSettings( siteId, { blogdescription } );
 	}
 
-	function* installTheme( siteSlugOrId: string | string, themeSlug: string ) {
+	function* installTheme( siteSlugOrId: string | number, themeSlug: string ) {
 		yield wpcomRequest( {
 			path: `/sites/${ siteSlugOrId }/themes/${ themeSlug }/install`,
 			apiVersion: '1.1',
@@ -492,7 +493,7 @@ export function createActions( clientCreds: WpcomClientCredentials ) {
 	}
 
 	function* assembleSite(
-		siteSlug: string,
+		siteSlug: string | number,
 		stylesheet = '',
 		{
 			homeHtml,
@@ -551,9 +552,8 @@ export function createActions( clientCreds: WpcomClientCredentials ) {
 		message,
 	} );
 
-	const clearSiteSetupError = ( siteId: number ) => ( {
+	const clearSiteSetupError = () => ( {
 		type: 'CLEAR_SITE_SETUP_ERROR',
-		siteId,
 	} );
 
 	const atomicTransferStart = (

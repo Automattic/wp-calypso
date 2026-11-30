@@ -6,6 +6,11 @@ export const PARTNER_PROGRAM_GUIDE_URL =
 
 export const PROGRAM_INCENTIVES_URL = 'https://automattic.com/for-agencies/program-incentives/';
 
+// Inlined from client/a8c-for-agencies/components/a4a-pressable-offer/constants
+// so the dashboard has no dependency on the classic A4A app.
+export const PRESSABLE_INTRODUCTORY_OFFER_TERMS_URL =
+	'https://pressable.com/legal/2026-holiday-promotion-terms-and-conditions/';
+
 interface TierOverviewContent {
 	description: string;
 	hasPartnerManager: boolean;
@@ -26,7 +31,7 @@ export const TIER_OVERVIEW_CONTENT: Record< AgencyTierType, TierOverviewContent 
 	},
 	'pro-agency-partner': {
 		description: __(
-			'Free agency hosting, a dedicated Partner Manager, priority support, and co-marketing.'
+			'Qualified leads, a dedicated Partner Manager, priority support, and co-marketing.'
 		),
 		hasPartnerManager: true,
 	},

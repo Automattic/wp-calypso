@@ -32,7 +32,6 @@ import {
 	abandonPendingLoginLockWaits,
 	AddPeoplePage,
 	AdvertisingPage,
-	AppleLoginPage,
 	BlazeCampaignPage,
 	BlockWidgetEditorComponent,
 	CartCheckoutPage,
@@ -50,16 +49,11 @@ import {
 	envVariables,
 	getTestAccountByFeature,
 	GitHubLoginPage,
-	ImportContentFromAnotherPlatformOrFilePage,
 	ImportContentFromMediumPage,
 	ImportContentFromSquarespacePage,
 	ImportContentFromSubstackPage,
 	ImportContentFromWordPressPage,
 	ImportContentPage,
-	ImportContentWordPressQuestionPage,
-	ImportLetsFindYourSitePage,
-	ImportLetUsMigrateYourSitePage,
-	ImportPlansPage,
 	IncognitoPage,
 	JetpackTrafficPage,
 	LaunchCelebrationComponent,
@@ -67,17 +61,14 @@ import {
 	LOHPThemeSignupFlow,
 	MarketingPage,
 	MediaHelper,
-	MeSidebarComponent,
-	MyProfilePage,
 	NewSiteResponse,
-	NoticeComponent,
 	PeoplePage,
 	PostCheckoutSetupSitePage,
 	PreviewComponent,
-	PurchasesPage,
 	RestAPIClient,
 	Secrets,
 	SecretsManager,
+	setRunningSpecFile,
 	SidebarComponent,
 	SiteSelectComponent,
 	SignupPickPlanPage,
@@ -117,20 +108,23 @@ import { useBlackboxTestKeyForCollect } from './blackbox-test-key';
 import { snoozeAccountRecoveryInterstitial } from './dashboard-helpers';
 import { getAccount } from './get-account';
 
+// ID and feature class of the "Set up ChatGPT" sidebar campaign, live until 2026-11-24.
+const SIDEBAR_CAMPAIGN_JITM = 'wpcom_free_site_mcp_202610';
+
 export type CustomOptions = {
 	/**
 	 * Viewport name used to configure device-specific behavior in page objects.
 	 * Set per-project in playwright.config.ts. Valid values: 'desktop' | 'mobile'.
 	 */
 	viewportName: string;
+	sitePublicSiteCount: 1 | 2;
 };
 
 /**
  * Test accounts exposed as a fixture of the same name, logged in on first use.
  *
- * Two accounts are fixtures without belonging here: `accountGivenByEnvironment`, which
- * resolves at run time, and `accountSMS`, whose 2FA code costs a Mailosaur email only a
- * couple of specs need.
+ * One account is a fixture without belonging here: `accountGivenByEnvironment`, which
+ * resolves at run time.
  */
 export const fixtureAccounts = {
 	accountAtomic: 'atomicUser',
@@ -264,15 +258,12 @@ export const test = base.extend<
 		[ K in keyof typeof fixtureAccounts ]: TestAccount;
 	} & {
 		_abandonLoginLockWaits: void;
+		_runningSpecFile: void;
 		_throttleActionHandler: void;
 		/**
 		 * Test account selected based on the current environment variables.
 		 */
 		accountGivenByEnvironment: TestAccount;
-		/**
-		 * Test account used for SMS-based 2FA.
-		 */
-		accountSMS: TestAccount;
 		/**
 		 * Client for interacting with emails during tests.
 		 */
@@ -310,14 +301,6 @@ export const test = base.extend<
 		 */
 		componentDashboardSnackbar: DashboardSnackbarComponent;
 		/**
-		 * Component for the Me sidebar (profile/settings)
-		 */
-		componentMeSidebar: MeSidebarComponent;
-		/**
-		 * Component for displaying notices (e.g., success/error messages).
-		 */
-		componentNotice: NoticeComponent;
-		/**
 		 * Component for selecting items in various flows.
 		 */
 		componentSelectItems: SelectItemsComponent;
@@ -345,10 +328,6 @@ export const test = base.extend<
 		 * Page object representing the WordPress.com Advertising page.
 		 */
 		pageAdvertising: AdvertisingPage;
-		/**
-		 * Page object representing the Apple login page.
-		 */
-		pageAppleLogin: AppleLoginPage;
 		/**
 		 * Page object representing the Blaze campaign page.
 		 */
@@ -386,10 +365,6 @@ export const test = base.extend<
 		 */
 		pageImportContent: ImportContentPage;
 		/**
-		 * Page object representing the Import Plans page.
-		 */
-		pageImportPlans: ImportPlansPage;
-		/**
 		 * Page object representing the Import Content from Medium page.
 		 */
 		pageImportContentFromMedium: ImportContentFromMediumPage;
@@ -405,22 +380,6 @@ export const test = base.extend<
 		 * Page object representing the Import Content from WordPress page.
 		 */
 		pageImportContentFromWordPress: ImportContentFromWordPressPage;
-		/**
-		 * Page object representing the Import Content WordPress Question page.
-		 */
-		pageImportContentWordpressQuestion: ImportContentWordPressQuestionPage;
-		/**
-		 * Page object representing the Import Content from Another Platform or File page.
-		 */
-		pageImportContentFromAnotherPlatformOrFile: ImportContentFromAnotherPlatformOrFilePage;
-		/**
-		 * Page object representing the Let's Find Your Site page for importing content.
-		 */
-		pageImportLetsFindYourSite: ImportLetsFindYourSitePage;
-		/**
-		 * Page object representing the Let Us Migrate Your Site page for importing content.
-		 */
-		pageImportLetUsMigrateYourSite: ImportLetUsMigrateYourSitePage;
 		/**
 		 * Playwright `Page` representing an incognito browser context with no signed in state.
 		 */
@@ -438,10 +397,6 @@ export const test = base.extend<
 		 */
 		pageMarketing: MarketingPage;
 		/**
-		 * Page object representing the WordPress.com My Profile page.
-		 */
-		pageMyProfile: MyProfilePage;
-		/**
 		 * Page object representing the WordPress.com Add People page.
 		 */
 		pageAddPeople: AddPeoplePage;
@@ -458,13 +413,9 @@ export const test = base.extend<
 		 */
 		pagePlans: PlansPage;
 		/**
-		 * Page object representing the post-checkout "Set up your site" choice screen.
+		 * Page object representing the post-checkout "Let’s design your site" choice screen.
 		 */
 		pagePostCheckoutSetupSite: PostCheckoutSetupSitePage;
-		/**
-		 * Page object representing the WordPress.com purchases page.
-		 */
-		pagePurchases: PurchasesPage;
 		/**
 		 * Page object representing the Multi-site Dashboard Billing > Active upgrades screens.
 		 */
@@ -501,6 +452,7 @@ export const test = base.extend<
 	}
 >( {
 	viewportName: [ 'desktop', { option: true } ],
+	sitePublicSiteCount: [ 1, { option: true } ],
 	_abandonLoginLockWaits: [
 		async ( {}, use ) => {
 			await use();
@@ -509,6 +461,21 @@ export const test = base.extend<
 			// Any teardown running means the test body is over: a wait still pending belongs to
 			// no live test, so abandoning it here cannot fail one.
 			abandonPendingLoginLockWaits();
+		},
+		{ auto: true },
+	],
+	_runningSpecFile: [
+		async ( {}, use, testInfo ) => {
+			// Lets a mixed Atomic run resolve the test's variation from fixtures, which run
+			// outside the spec file: `accountGivenByEnvironment` has to pick that site's account.
+			// The title path starts with the spec file Playwright loaded; `testInfo.file` would
+			// name the shared helper that declares the test, as `block-smoke-testing.ts` does.
+			setRunningSpecFile( testInfo.titlePath[ 0 ] );
+			try {
+				await use();
+			} finally {
+				setRunningSpecFile( undefined );
+			}
 		},
 		{ auto: true },
 	],
@@ -547,7 +514,12 @@ export const test = base.extend<
 			},
 		] );
 
-		if ( testInfo.project.name === 'authentication' ) {
+		// Prefixes: mixed Atomic runs split `chrome` into `chrome-atomic-<variation>`.
+		if (
+			[ 'authentication', 'chrome', 'mobile' ].some( ( name ) =>
+				testInfo.project.name.startsWith( name )
+			)
+		) {
 			await useBlackboxTestKeyForCollect( page );
 		}
 
@@ -571,10 +543,6 @@ export const test = base.extend<
 		const testAccount = await getAccount( page, accountName );
 		await use( testAccount );
 	},
-	accountSMS: async ( { page }, use ) => {
-		const testAccount = await getAccount( page, 'smsUser' );
-		await use( testAccount );
-	},
 	clientEmail: async ( {}, use ) => {
 		const emailClient = new EmailClient();
 		await use( emailClient );
@@ -594,14 +562,6 @@ export const test = base.extend<
 	componentDashboardSnackbar: async ( { page }, use ) => {
 		const dashboardSnackbarComponent = new DashboardSnackbarComponent( page );
 		await use( dashboardSnackbarComponent );
-	},
-	componentMeSidebar: async ( { page }, use ) => {
-		const meSidebarComponent = new MeSidebarComponent( page );
-		await use( meSidebarComponent );
-	},
-	componentNotice: async ( { page }, use ) => {
-		const noticeComponent = new NoticeComponent( page );
-		await use( noticeComponent );
 	},
 	componentPreview: async ( { page }, use ) => {
 		const previewComponent = new PreviewComponent( page );
@@ -648,10 +608,6 @@ export const test = base.extend<
 		const advertisingPage = new AdvertisingPage( page );
 		await use( advertisingPage );
 	},
-	pageAppleLogin: async ( { page }, use ) => {
-		const appleLoginPage = new AppleLoginPage( page );
-		await use( appleLoginPage );
-	},
 	pageDashboard: async ( { page }, use ) => {
 		const dashboardPage = new DashboardPage( page );
 		await use( dashboardPage );
@@ -684,11 +640,6 @@ export const test = base.extend<
 		const importContentPage = new ImportContentPage( page );
 		await use( importContentPage );
 	},
-	pageImportContentFromAnotherPlatformOrFile: async ( { page }, use ) => {
-		const importContentFromAnotherPlatformOrFilePage =
-			new ImportContentFromAnotherPlatformOrFilePage( page );
-		await use( importContentFromAnotherPlatformOrFilePage );
-	},
 	pageImportContentFromMedium: async ( { page }, use ) => {
 		const importContentFromMediumPage = new ImportContentFromMediumPage( page );
 		await use( importContentFromMediumPage );
@@ -705,23 +656,8 @@ export const test = base.extend<
 		const importContentFromWordPressPage = new ImportContentFromWordPressPage( page );
 		await use( importContentFromWordPressPage );
 	},
-	pageImportLetsFindYourSite: async ( { page }, use ) => {
-		const letsFindYourSitePage = new ImportLetsFindYourSitePage( page );
-		await use( letsFindYourSitePage );
-	},
-	pageImportLetUsMigrateYourSite: async ( { page }, use ) => {
-		const importLetUsMigrateYourSitePage = new ImportLetUsMigrateYourSitePage( page );
-		await use( importLetUsMigrateYourSitePage );
-	},
-	pageImportPlans: async ( { page }, use ) => {
-		const importPlansPage = new ImportPlansPage( page );
-		await use( importPlansPage );
-	},
-	pageImportContentWordpressQuestion: async ( { page }, use ) => {
-		const importContentWordpressQuestionPage = new ImportContentWordPressQuestionPage( page );
-		await use( importContentWordpressQuestionPage );
-	},
-	pageIncognito: async ( { browser }, use ) => {
+	pageIncognito: async ( { browser, viewportName }, use ) => {
+		process.env.VIEWPORT_NAME = viewportName;
 		const incognitoPage = new IncognitoPage( browser );
 		await incognitoPage.spawn();
 		const flushThrottleWatchers = await watchForThrottle( incognitoPage.getPage().context() );
@@ -745,10 +681,6 @@ export const test = base.extend<
 		const myHomePage = new MyHomePage( page );
 		await use( myHomePage );
 	},
-	pageMyProfile: async ( { page }, use ) => {
-		const myProfilePage = new MyProfilePage( page );
-		await use( myProfilePage );
-	},
 	pageAddPeople: async ( { page }, use ) => {
 		const addPeoplePage = new AddPeoplePage( page );
 		await use( addPeoplePage );
@@ -764,10 +696,6 @@ export const test = base.extend<
 	pagePostCheckoutSetupSite: async ( { page }, use ) => {
 		const postCheckoutSetupSitePage = new PostCheckoutSetupSitePage( page );
 		await use( postCheckoutSetupSitePage );
-	},
-	pagePurchases: async ( { page }, use ) => {
-		const purchasesPage = new PurchasesPage( page );
-		await use( purchasesPage );
 	},
 	pageDashboardPurchases: async ( { page }, use ) => {
 		const dashboardPurchasesPage = new DashboardPurchasesPage( page );
@@ -793,7 +721,10 @@ export const test = base.extend<
 		const secrets = SecretsManager.secrets;
 		await use( secrets );
 	},
-	sitePublic: async ( { page, clientEmail, helperData, pageLogin, pageUserSignUp }, use ) => {
+	sitePublic: async (
+		{ page, clientEmail, helperData, pageLogin, pageUserSignUp, sitePublicSiteCount },
+		use
+	) => {
 		const testUser = helperData.getNewTestUser( { useMailosaur: true } );
 		const siteName = helperData.getBlogName();
 		await pageLogin.visit();
@@ -813,16 +744,36 @@ export const test = base.extend<
 				name: siteName,
 				title: siteName,
 			} );
+			// New free sites are the audience of a sidebar JITM campaign that outranks the
+			// "Upgrade" domain upsell specs open from the sidebar. Dismiss it before any page
+			// loads: the site caches the JITM served per path for its TTL, so a dismissal
+			// after the first fetch empties the slot instead of revealing the upsell.
+			await restAPIClient.dismissJITM(
+				site.blog_details.blogid,
+				SIDEBAR_CAMPAIGN_JITM,
+				SIDEBAR_CAMPAIGN_JITM
+			);
+			if ( sitePublicSiteCount === 2 ) {
+				const companionSiteName = helperData.getBlogName();
+				await restAPIClient.createSite( {
+					name: companionSiteName,
+					title: companionSiteName,
+				} );
+			}
 			const message = await clientEmail.getLastMatchingMessage( {
 				inboxId: testUser.inboxId,
 				sentTo: testUser.email,
-				subject: 'Activate',
+				subject: 'Confirm your email address',
 			} );
 			const links = await clientEmail.getLinksFromMessage( message );
 			const activationLink = links.find( ( link: string ) =>
 				link.includes( 'activate' )
 			) as string;
-			await page.goto( activationLink );
+			// Activation lands on My Home, which can move on to wp-admin after it loads. In the
+			// test's page, that late redirect would abort whatever the test opens first.
+			const activationPage = await page.context().newPage();
+			await activationPage.goto( activationLink );
+			await activationPage.close();
 			await apiWaitForEmailVerification( restAPIClient, testUser.email );
 			// Fresh accounts have no recovery method set up, so the dashboard's
 			// account-recovery interstitial would mount over every route and block
@@ -876,6 +827,7 @@ export const tags = {
 	AUTHENTICATION: '@authentication',
 	CALYPSO_PR: '@calypso-pr',
 	CALYPSO_RELEASE: '@calypso-release',
+	CONTENT_BLOCKER: '@content-blocker',
 	DASHBOARD_PR: '@dashboard-pr',
 	DESKTOP_ONLY: '@desktop-only',
 	EDITOR_TRACKING: '@editor-tracking',

@@ -30,6 +30,7 @@ import {
 	loadNewSubscriptionPage,
 } from './controller';
 import postCacheMiddleware from './data/post/middleware';
+import { fourForFour } from './four-for-four/controller';
 import { readerNotFound } from './lib/reader-router';
 import {
 	createList,
@@ -40,6 +41,7 @@ import {
 	listListing,
 } from './list/controller';
 import { onThisDay } from './on-this-day/controller';
+import { SHELVES_RETIRED_PATH } from './shelves-retired/constants';
 import { redirectMeToCurrentUser, userProfile } from './user-profile/controller';
 
 function forceTeamA8C( context: Context, next: () => void ): void {
@@ -49,14 +51,6 @@ function forceTeamA8C( context: Context, next: () => void ): void {
 
 export async function lazyLoadDependencies(): Promise< void > {
 	addMiddleware( postCacheMiddleware );
-
-	const isBrowser = typeof window === 'object';
-	if ( isBrowser && config.isEnabled( 'lasagna' ) ) {
-		const lasagnaMiddleware = await import(
-			/* webpackChunkName: "lasagnaMiddleware" */ 'calypso/state/lasagna/middleware.js'
-		);
-		addMiddleware( lasagnaMiddleware.default );
-	}
 }
 
 export default async function (): Promise< void > {
@@ -76,14 +70,19 @@ export default async function (): Promise< void > {
 	// On This Day
 	page( '/reader/on-this-day', redirectLoggedOut, sidebar, onThisDay, makeLayout, clientRender );
 
+	if ( config.isEnabled( 'reader/four-for-four' ) ) {
+		page(
+			'/reader/four-for-four',
+			redirectLoggedOutToSignup,
+			sidebar,
+			fourForFour,
+			makeLayout,
+			clientRender
+		);
+	}
+
 	page(
-		[
-			'/reader/new',
-			'/reader/new/reddit',
-			'/reader/new/youtube',
-			'/reader/new/tumblr',
-			'/reader/new/substack',
-		],
+		[ '/reader/new', '/reader/new/youtube', '/reader/new/tumblr', '/reader/new/substack' ],
 		redirectLoggedOutToSignup,
 		sidebar,
 		setSelectedSiteIdByOrigin,
@@ -145,14 +144,49 @@ export default async function (): Promise< void > {
 	page( '/reader/feeds/lookup/*', redirectLoggedOutToSignup, feedLookup );
 
 	// Lists
-	page( '/reader/list/:user/:list/edit/items', sidebar, editListItems, makeLayout, clientRender );
-	page( '/reader/list/:user/:list/edit', sidebar, editList, makeLayout, clientRender );
+	page(
+		'/reader/list/:user/:list/edit/items',
+		redirectLoggedOutToSignup,
+		sidebar,
+		editListItems,
+		makeLayout,
+		clientRender
+	);
+	page(
+		'/reader/list/:user/:list/edit',
+		redirectLoggedOutToSignup,
+		sidebar,
+		editList,
+		makeLayout,
+		clientRender
+	);
 
-	page( '/reader/list/new', sidebar, createList, makeLayout, clientRender );
+	page(
+		'/reader/list/new',
+		redirectLoggedOutToSignup,
+		sidebar,
+		createList,
+		makeLayout,
+		clientRender
+	);
 
-	page( '/reader/list/:user/:list/export', sidebar, exportList, makeLayout, clientRender );
+	page(
+		'/reader/list/:user/:list/export',
+		redirectLoggedOutToSignup,
+		sidebar,
+		exportList,
+		makeLayout,
+		clientRender
+	);
 
-	page( '/reader/list/:user/:list/delete', sidebar, deleteList, makeLayout, clientRender );
+	page(
+		'/reader/list/:user/:list/delete',
+		redirectLoggedOutToSignup,
+		sidebar,
+		deleteList,
+		makeLayout,
+		clientRender
+	);
 
 	page(
 		[ '/reader/list/:user/:list', '/reader/list/:user/:list/:view' ],
@@ -220,6 +254,7 @@ export default async function (): Promise< void > {
 
 	setupReaderRedirects();
 	setupSearchRedirects();
+	setupShelvesRedirects();
 
 	// Catch-all: render a 404 for unrecognized /reader/* and /read/* paths instead of
 	// hanging. `readerNotFound` yields to sibling reader sections (search,
@@ -244,6 +279,13 @@ function setupSearchRedirects(): void {
 	page( '/reader/search', redirectToDiscoverSearch );
 	page( `/${ anyLangParam }/reader/search`, redirectToDiscoverSearch );
 	page( '/recommendations', redirectToDiscoverSearch );
+}
+
+/**
+ * Shelves has been retired. Old shelf links land on the Reader, which explains why.
+ */
+function setupShelvesRedirects(): void {
+	page( [ '/reader/shelves', '/reader/shelves/*' ], () => page.redirect( SHELVES_RETIRED_PATH ) );
 }
 
 /**
@@ -286,6 +328,11 @@ function setupReaderRedirects(): void {
 		{
 			path: '/reader/feed',
 			getRedirect: () => '/reader',
+		},
+		// Reddit ended RSS. Old add-a-feed links land on the generic form.
+		{
+			path: '/reader/new/reddit',
+			getRedirect: () => '/reader/new',
 		},
 		// Feed stream
 		{

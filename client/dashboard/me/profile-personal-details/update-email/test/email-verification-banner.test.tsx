@@ -1,12 +1,12 @@
 /**
- * @jest-environment jsdom
+ * @vitest-environment jsdom
  */
 
 import '@testing-library/jest-dom';
 import { queryClient, userSettingsQuery } from '@automattic/api-queries';
 import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { dispatch } from '@wordpress/data';
+import { dispatch, select } from '@wordpress/data';
 import { store as noticesStore } from '@wordpress/notices';
 import nock from 'nock';
 import Snackbars from '../../../../app/snackbars';
@@ -26,13 +26,8 @@ const pendingSettings = {
 	new_user_email: 'pending@example.com',
 } as unknown as UserSettings;
 
-const originalLocation = window.location;
-
 const setSearch = ( search: string ) => {
-	Object.defineProperty( window, 'location', {
-		value: { ...originalLocation, search, pathname: '/test' },
-		writable: true,
-	} );
+	window.history.replaceState( null, '', `/me/account${ search }` );
 };
 
 const notificationSnackBar = () => {
@@ -43,13 +38,8 @@ const notificationSnackBar = () => {
 describe( '<EmailVerificationBanner>', () => {
 	// Both outlive a render, so one case's announcement would otherwise be found by the next:
 	// snackbars are their own notice type, and `@wordpress/a11y` keeps a live region on the body.
-	beforeEach( () => {
-		// Snackbar requires window.scrollTo to be defined
-		window.scrollTo = jest.fn();
-	} );
-
 	afterEach( () => {
-		Object.defineProperty( window, 'location', { value: originalLocation, writable: true } );
+		setSearch( '' );
 		// Snackbars are their own notice type, so the default clear leaves them behind for the
 		// next case to find.
 		dispatch( noticesStore ).removeAllNotices( 'snackbar' );
@@ -84,7 +74,7 @@ describe( '<EmailVerificationBanner>', () => {
 	test( 'confirms a pending resend that finishes after the banner has gone', async () => {
 		const user = userEvent.setup();
 
-		const { unmount } = render(
+		const { unmount, queryClient: client } = render(
 			<>
 				<EmailVerificationBanner userSettings={ pendingSettings } isEmailVerified />
 				<Snackbars />
@@ -109,7 +99,8 @@ describe( '<EmailVerificationBanner>', () => {
 		unmount();
 		deliverReply!();
 
-		render( <Snackbars /> );
+		// The app keeps one client for its whole life, so the request outlives the banner there.
+		render( <Snackbars />, { queryClient: client } );
 		await waitFor( () =>
 			expect( notificationSnackBar() ).toHaveTextContent( 'pending@example.com' )
 		);
@@ -133,7 +124,10 @@ describe( '<EmailVerificationBanner>', () => {
 		await user.click( screen.getByRole( 'button', { name: 'Resend email' } ) );
 
 		// Held for the server's figure, and reported as a refusal rather than a broken send.
-		expect( await screen.findByRole( 'button', { name: 'Resend email (25:00)' } ) ).toBeDisabled();
+		expect( await screen.findByRole( 'button', { name: 'Resend email (25:00)' } ) ).toHaveAttribute(
+			'aria-disabled',
+			'true'
+		);
 		expect( screen.queryByText( /Failed to resend/ ) ).not.toBeInTheDocument();
 	} );
 
@@ -153,7 +147,7 @@ describe( '<EmailVerificationBanner>', () => {
 
 		expect(
 			await screen.findByRole( 'button', { name: 'Resend email (4:00:00)' } )
-		).toBeDisabled();
+		).toHaveAttribute( 'aria-disabled', 'true' );
 	} );
 
 	test( 'a resend cannot put back settings saved while it was in flight', async () => {
@@ -192,7 +186,10 @@ describe( '<EmailVerificationBanner>', () => {
 
 		// The button taking up its wait is what tells us the response has been handled.
 		await waitFor( () =>
-			expect( screen.getByRole( 'button', { name: /Resend email \(/ } ) ).toBeDisabled()
+			expect( screen.getByRole( 'button', { name: /Resend email \(/ } ) ).toHaveAttribute(
+				'aria-disabled',
+				'true'
+			)
 		);
 		expect(
 			queryClient.getQueryData< UserSettings >( userSettingsQuery().queryKey )?.first_name
@@ -232,7 +229,10 @@ describe( '<EmailVerificationBanner>', () => {
 
 		// The other order matters just as much: a resend started here would re-save the address
 		// the cancellation is in the middle of clearing, putting the change straight back.
-		expect( screen.getByRole( 'button', { name: 'Resend email' } ) ).toBeDisabled();
+		expect( screen.getByRole( 'button', { name: 'Resend email' } ) ).toHaveAttribute(
+			'aria-disabled',
+			'true'
+		);
 		deliverCancel!();
 
 		await waitFor( () =>
@@ -267,7 +267,10 @@ describe( '<EmailVerificationBanner>', () => {
 		await waitFor( () => expect( notificationSnackBar() ).toHaveTextContent( 'Failed to resend' ) );
 		// And nothing is held back over an email that never went out.
 		await waitFor( () =>
-			expect( screen.getByRole( 'button', { name: 'Resend email' } ) ).toBeEnabled()
+			expect( screen.getByRole( 'button', { name: 'Resend email' } ) ).not.toHaveAttribute(
+				'aria-disabled',
+				'true'
+			)
 		);
 	} );
 
@@ -334,6 +337,8 @@ describe( '<EmailVerificationBanner>', () => {
 
 		expect( await screen.findByText( 'Email address updated' ) ).toBeVisible();
 		expect( screen.getByText( 'Update domain contacts' ) ).toBeVisible();
+		await waitFor( () => expect( window.location.search ).toBe( '' ) );
+		expect( screen.getByText( 'Email address updated' ) ).toBeVisible();
 	} );
 
 	// The reason is optional so this can ship before the server sends one; without the fallback a
@@ -351,6 +356,7 @@ describe( '<EmailVerificationBanner>', () => {
 		await waitFor( () =>
 			expect( notificationSnackBar() ).toHaveTextContent( 'invalid or has expired' )
 		);
+		await waitFor( () => expect( window.location.search ).toBe( '' ) );
 	} );
 
 	// Blaming the link would send the user back to Resend, which re-sends to the address that is
@@ -380,5 +386,25 @@ describe( '<EmailVerificationBanner>', () => {
 
 		expect( await screen.findByText( 'Email verified' ) ).toBeVisible();
 		expect( screen.queryByText( 'Update domain contacts' ) ).not.toBeInTheDocument();
+	} );
+
+	test( 'removes only its own params from the URL, once', async () => {
+		setSearch( '?verified=0&new_email_error=email_in_use&tab=email' );
+
+		render(
+			<>
+				<EmailVerificationBanner userSettings={ settings } isEmailVerified />
+				<Snackbars />
+			</>
+		);
+
+		await waitFor( () => expect( window.location.search ).toBe( '?tab=email' ) );
+		expect(
+			select( noticesStore )
+				.getNotices()
+				.map( ( { content } ) => content )
+		).toEqual( [
+			'That email address is already used by another WordPress.com account. Try a different address.',
+		] );
 	} );
 } );

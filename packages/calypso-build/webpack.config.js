@@ -57,10 +57,7 @@ function getWebpackConfig(
 	let babelConfig = path.join( process.cwd(), 'babel.config.js' );
 	let presets = [];
 	if ( ! fs.existsSync( babelConfig ) ) {
-		presets = [
-			require.resolve( '@automattic/calypso-babel-config/presets/default' ),
-			env.WP && require.resolve( '@automattic/calypso-babel-config/presets/wordpress-element' ),
-		].filter( Boolean );
+		presets = [ require.resolve( '@automattic/calypso-babel-config/presets/default' ) ];
 		babelConfig = undefined;
 	}
 
@@ -122,7 +119,9 @@ function getWebpackConfig(
 		resolve: {
 			extensions: [ '.json', '.js', '.mjs', '.jsx', '.ts', '.tsx' ],
 			mainFields: [ 'browser', 'calypso:src', 'module', 'main' ],
-			conditionNames: [ 'calypso:src', 'import', 'module', 'require' ],
+			// '...' keeps webpack's defaults; a hand-written list makes `import` take CommonJS builds.
+			// `import` lets `require()` share a package's ES module build.
+			conditionNames: [ 'calypso:src', '...', 'import' ],
 			modules: [ 'node_modules' ],
 		},
 		node: false,

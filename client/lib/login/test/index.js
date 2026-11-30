@@ -1,3 +1,4 @@
+import { vi } from 'vitest';
 import {
 	pathWithLeadingSlash,
 	getSignupUrl,
@@ -26,9 +27,9 @@ describe( 'pathWithLeadingSlash', () => {
 	} );
 } );
 
-jest.mock( '@automattic/calypso-config', () => ( {
+vi.mock( '@automattic/calypso-config', () => ( {
 	__esModule: true,
-	default: jest.fn( ( key ) => {
+	default: vi.fn( ( key ) => {
 		switch ( key ) {
 			case 'i18n_default_locale_slug':
 				return 'en';
@@ -272,5 +273,15 @@ describe( 'formatPluginNames', () => {
 	it( 'should handle French formatting for two plugin names', () => {
 		const result = formatPluginNames( 'jetpack-ai,woocommerce-payments', translate, 'fr' );
 		expect( result ).toBe( 'Jetpack et WooPayments' );
+	} );
+
+	it( 'should return an empty string for null input', () => {
+		expect( formatPluginNames( null, translate ) ).toBe( '' );
+	} );
+
+	it( 'should ignore names that only match Object.prototype keys', () => {
+		expect( formatPluginNames( 'constructor,woocommerce-payments', translate ) ).toBe(
+			'WooPayments'
+		);
 	} );
 } );

@@ -1,7 +1,7 @@
-import { SiteDetails } from '@automattic/data-stores/src/site';
+import { vi } from 'vitest';
 import { Task } from '../../types';
 
-export const defaultSiteDetails: SiteDetails = {
+export const defaultSiteDetails = {
 	ID: 211078228,
 	title: 'Test Newsletter',
 	name: 'testNewsletter',
@@ -322,6 +322,6 @@ export const MOCK_USE_QUERY_RESULT = {
 	isStale: false,
 	isSuccess: true,
 	status: 'success',
-	refetch: jest.fn(),
-	remove: jest.fn(),
+	refetch: vi.fn(),
+	remove: vi.fn(),
 };

@@ -1,18 +1,26 @@
-/**
- * @jest-environment jsdom
- */
-/* eslint-disable import/order -- `AgentsManager` must be imported after `jest.mock` */
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { vi } from 'vitest';
+import {
+	getSessionId,
+	saveSessionId,
+	setSessionSiteKey,
+	setSessionUserId,
+} from '../../utils/agent-session';
+import AgentsManager from '../agents-manager';
+import type { AgentsManagerProps } from '../agents-manager';
 
 const mockAgentManager = {
-	hasAgent: jest.fn( () => true ),
-	abortCurrentRequest: jest.fn(),
-	removeAgent: jest.fn(),
+	hasAgent: vi.fn( () => true ),
+	abortCurrentRequest: vi.fn(),
+	removeAgent: vi.fn(),
+	getAgentSessionId: vi.fn< ( ...args: [] ) => string | null >(),
 };
 let mockIsOpen = true;
 let mockHasAiChatEntry = false;
-const mockUseAbilitiesSetup = jest.fn();
-const mockCreateAgentConfig = jest.fn(
+let mockIsStoreReady = true;
+let mockAgentDockCatchAll = false;
+let mockAgentConfig = { agentId: 'wp-orchestrator' };
+const mockCreateAgentConfig = vi.fn(
 	async ( { sessionId, agentId }: { sessionId: string; agentId: string } ) => ( {
 		agentId,
 		sessionId,
@@ -20,51 +28,50 @@ const mockCreateAgentConfig = jest.fn(
 );
 
 // Packages that Jest can't resolve in this environment
-jest.mock( '@automattic/agenttic-client', () => ( { getAgentManager: () => mockAgentManager } ), {
-	virtual: true,
-} );
-jest.mock( '@automattic/data-stores', () => ( {} ), { virtual: true } );
+vi.mock( '@automattic/agenttic-client', () => ( { getAgentManager: () => mockAgentManager } ) );
+vi.mock( '@automattic/data-stores', () => ( {} ) );
 
 // Simulate `store` ready so the component renders
-jest.mock( '@wordpress/data', () => ( {
-	useSelect: () => ( { hasLoaded: true, isOpen: mockIsOpen } ),
+vi.mock( '@wordpress/data', () => ( {
+	useSelect: () => ( { hasLoaded: mockIsStoreReady, isOpen: mockIsOpen } ),
 } ) );
-jest.mock( '../../hooks/use-has-ai-chat-entry-button', () => ( {
+vi.mock( '../../hooks/use-has-ai-chat-entry-button', () => ( {
 	__esModule: true,
 	default: () => mockHasAiChatEntry,
 } ) );
-jest.mock( '@tanstack/react-query', () => ( {
-	QueryClient: jest.fn(),
+vi.mock( '@tanstack/react-query', () => ( {
+	QueryClient: vi.fn(),
 	QueryClientProvider: ( { children }: { children: React.ReactNode } ) => children,
 } ) );
 
-jest.mock( '../../stores', () => ( { AGENTS_MANAGER_STORE: 'agents-manager' } ) );
-jest.mock( '../../utils/create-agent-config', () => ( {
+vi.mock( '../../stores', () => ( { AGENTS_MANAGER_STORE: 'agents-manager' } ) );
+vi.mock( '../../utils/create-agent-config', () => ( {
 	createAgentConfig: ( options: { sessionId: string; agentId: string } ) =>
 		mockCreateAgentConfig( options ),
 } ) );
-jest.mock( '../../hooks/use-agent-config', () => ( {
-	useAgentConfig: () => ( { agentId: 'wp-orchestrator', isLoading: false } ),
+vi.mock( '../../hooks/use-agent-config', () => ( {
+	useAgentConfig: () => mockAgentConfig,
 } ) );
-jest.mock( '../../hooks/use-open-chat-url-param', () => ( {
+vi.mock( '../../hooks/use-open-chat-url-param', () => ( {
 	useOpenChatUrlParam: () => true,
 } ) );
-jest.mock( '../../utils/load-external-providers', () => ( {
+vi.mock( '../../utils/load-external-providers', () => ( {
 	loadExternalProviders: async () => ( {
 		providerIds: [],
-		useAbilitiesSetup: mockUseAbilitiesSetup,
 	} ),
 } ) );
-jest.mock( '../../hooks/use-empty-view-suggestions', () => ( {
+vi.mock( '../../hooks/use-empty-view-suggestions', () => ( {
 	useEmptyViewSuggestions: () => [],
 } ) );
-jest.mock( '../agent-dock', () => {
-	const { useAgentsManagerContext } = jest.requireActual( '../../contexts' );
-	const { useNavigate } = jest.requireActual( 'react-router-dom' );
+vi.mock( '../agent-dock', async () => {
+	const { useAgentsManagerContext } =
+		await vi.importActual< typeof import( '../../contexts' ) >( '../../contexts' );
+	const { Navigate, Route, Routes, useNavigate } =
+		await vi.importActual< typeof import( 'react-router-dom' ) >( 'react-router-dom' );
 	function MockAgentDock() {
 		const { agentConfig } = useAgentsManagerContext();
 		const navigate = useNavigate();
-		return (
+		const dock = (
 			<>
 				<div data-testid="published-session">{ agentConfig?.sessionId ?? '' }</div>
 				<button onClick={ () => navigate( '/history' ) }>go-history</button>
@@ -74,18 +81,20 @@ jest.mock( '../agent-dock', () => {
 				</button>
 			</>
 		);
+
+		if ( mockAgentDockCatchAll ) {
+			return (
+				<Routes>
+					<Route path="/chat" element={ dock } />
+					<Route path="*" element={ <Navigate to="/chat" replace /> } />
+				</Routes>
+			);
+		}
+
+		return dock;
 	}
 	return { __esModule: true, default: MockAgentDock };
 } );
-
-import AgentsManager from '../agents-manager';
-import {
-	getSessionId,
-	saveSessionId,
-	setSessionSiteKey,
-	setSessionUserId,
-} from '../../utils/agent-session';
-import type { AgentsManagerProps } from '../agents-manager';
 
 const user = ( ID: number ) => ( { ID } ) as AgentsManagerProps[ 'currentUser' ];
 
@@ -101,47 +110,21 @@ function manager( siteId: number ) {
 
 describe( 'AgentSetup', () => {
 	beforeEach( () => {
-		jest.clearAllMocks();
+		vi.clearAllMocks();
 		mockAgentManager.hasAgent.mockReturnValue( true );
+		// The live agent follows the tab's session unless a test says otherwise.
+		mockAgentManager.getAgentSessionId.mockImplementation( () => getSessionId() || null );
 		mockIsOpen = true;
 		mockHasAiChatEntry = false;
+		mockIsStoreReady = true;
+		mockAgentDockCatchAll = false;
+		mockAgentConfig = { agentId: 'wp-orchestrator' };
 		sessionStorage.clear();
 		document.body.className = '';
 		window.history.replaceState( {}, '', '/' );
 		delete ( globalThis as { agentsManagerData?: unknown } ).agentsManagerData;
-		Object.defineProperty( document, 'modelContext', { configurable: true, value: undefined } );
 		setSessionSiteKey( 'no-site' );
 		setSessionUserId( undefined );
-	} );
-
-	it( 'mounts provider ability setup for eligible WebMCP without opening chat', async () => {
-		mockIsOpen = false;
-		mockHasAiChatEntry = true;
-		document.body.className = 'site-editor-php';
-		( globalThis as { agentsManagerData?: unknown } ).agentsManagerData = {
-			isDevMode: true,
-		};
-		Object.defineProperty( document, 'modelContext', {
-			configurable: true,
-			value: { registerTool: jest.fn() },
-		} );
-
-		render( manager( 111 ) );
-
-		await waitFor( () => expect( mockUseAbilitiesSetup ).toHaveBeenCalled() );
-	} );
-
-	it( 'does not mount provider ability setup outside development mode', async () => {
-		document.body.className = 'site-editor-php';
-		Object.defineProperty( document, 'modelContext', {
-			configurable: true,
-			value: { registerTool: jest.fn() },
-		} );
-
-		render( manager( 111 ) );
-
-		await waitFor( () => expect( mockCreateAgentConfig ).toHaveBeenCalled() );
-		expect( mockUseAbilitiesSetup ).not.toHaveBeenCalled();
 	} );
 
 	it( 'does not re-initialize while the chat view stays shown', async () => {
@@ -156,6 +139,137 @@ describe( 'AgentSetup', () => {
 
 		await act( async () => {} );
 		expect( mockCreateAgentConfig ).toHaveBeenCalledTimes( 1 );
+	} );
+
+	it( 'prefers the URL session over the stored session', async () => {
+		mockAgentDockCatchAll = true;
+		document.body.className = 'site-editor-php';
+		saveSessionId( 'stored-session', undefined, '111' );
+		const onPopState = vi.fn();
+		window.addEventListener( 'popstate', onPopState );
+		window.history.replaceState(
+			{ canvas: 'edit' },
+			'',
+			'/?canvas=edit&wp-agent-chat=url-session'
+		);
+
+		render( manager( 111 ) );
+
+		await waitFor( () =>
+			expect( mockCreateAgentConfig ).toHaveBeenCalledWith(
+				expect.objectContaining( { sessionId: 'url-session' } )
+			)
+		);
+		expect( getSessionId( undefined, '111' ) ).toBe( 'url-session' );
+		expect( new URLSearchParams( window.location.search ).has( 'wp-agent-chat' ) ).toBe( false );
+		expect( window.location.search ).toBe( '?canvas=edit' );
+		expect( window.history.state ).toEqual( { canvas: 'edit' } );
+		expect( onPopState ).toHaveBeenCalledTimes( 1 );
+		window.removeEventListener( 'popstate', onPopState );
+	} );
+
+	it( 'does not emit popstate outside the Site Editor', async () => {
+		const onPopState = vi.fn();
+		window.addEventListener( 'popstate', onPopState );
+		window.history.replaceState( {}, '', '/?wp-agent-chat=url-session' );
+
+		render( manager( 111 ) );
+
+		await waitFor( () => expect( window.location.search ).toBe( '' ) );
+		expect( onPopState ).not.toHaveBeenCalled();
+		window.removeEventListener( 'popstate', onPopState );
+	} );
+
+	it( 'captures the initial session before the store is ready', async () => {
+		mockIsStoreReady = false;
+		mockAgentManager.hasAgent.mockReturnValue( false );
+		window.history.replaceState( {}, '', '/?wp-agent-chat=url-session' );
+
+		const { rerender } = render( manager( 111 ) );
+
+		await waitFor( () => expect( window.location.search ).toBe( '' ) );
+		expect( mockCreateAgentConfig ).not.toHaveBeenCalled();
+
+		window.history.replaceState( {}, '', '/?canvas=edit' );
+		mockIsStoreReady = true;
+		rerender( manager( 111 ) );
+
+		await waitFor( () =>
+			expect( mockCreateAgentConfig ).toHaveBeenCalledWith(
+				expect.objectContaining( {
+					agentId: 'wp-orchestrator',
+					sessionId: 'url-session',
+				} )
+			)
+		);
+		expect( getSessionId( 'wp-orchestrator', '111' ) ).toBe( 'url-session' );
+		expect( window.location.search ).toBe( '?canvas=edit' );
+		expect( mockCreateAgentConfig ).toHaveBeenCalledTimes( 1 );
+	} );
+
+	it( 'does not reuse the initial session for a later new chat', async () => {
+		window.history.replaceState( {}, '', '/?wp-agent-chat=url-session' );
+
+		render( manager( 111 ) );
+
+		await waitFor( () => expect( mockCreateAgentConfig ).toHaveBeenCalledTimes( 1 ) );
+		expect( getSessionId( undefined, '111' ) ).toBe( 'url-session' );
+
+		fireEvent.click( screen.getByText( 'go-new-chat' ) );
+
+		await waitFor( () => expect( getSessionId( undefined, '111' ) ).toBe( 'fake-uuid' ) );
+	} );
+
+	it( 'resumes a session handed off for this site', async () => {
+		window.history.replaceState( {}, '', '/?wp-agent-chat=url-session&wp-agent-site=111' );
+
+		render( manager( 111 ) );
+
+		await waitFor( () =>
+			expect( mockCreateAgentConfig ).toHaveBeenCalledWith(
+				expect.objectContaining( { sessionId: 'url-session' } )
+			)
+		);
+		expect( getSessionId( undefined, '111' ) ).toBe( 'url-session' );
+		expect( window.location.search ).toBe( '' );
+	} );
+
+	it( 'keeps a session handed off for another site until that site is reached', async () => {
+		window.history.replaceState( {}, '', '/?wp-agent-chat=url-session&wp-agent-site=222' );
+
+		const { rerender } = render( manager( 111 ) );
+
+		// Site 111 starts its own chat rather than the one handed off for 222.
+		await waitFor( () =>
+			expect( mockCreateAgentConfig ).toHaveBeenCalledWith(
+				expect.objectContaining( { sessionId: 'fake-uuid' } )
+			)
+		);
+		expect( getSessionId( undefined, '222' ) ).toBe( 'url-session' );
+		mockAgentManager.removeAgent.mockImplementation( () => {
+			mockAgentManager.hasAgent.mockReturnValue( false );
+		} );
+
+		rerender( manager( 222 ) );
+
+		await waitFor( () => expect( mockCreateAgentConfig ).toHaveBeenCalledTimes( 2 ) );
+		expect( mockCreateAgentConfig ).toHaveBeenLastCalledWith(
+			expect.objectContaining( { sessionId: 'url-session' } )
+		);
+	} );
+
+	it( 'ignores a handed-off session for a surface-bound agent', async () => {
+		mockAgentConfig = { agentId: 'custom-agent' };
+		window.history.replaceState( {}, '', '/?wp-agent-chat=url-session&wp-agent-site=111' );
+
+		render( manager( 111 ) );
+
+		await waitFor( () => expect( mockCreateAgentConfig ).toHaveBeenCalledTimes( 1 ) );
+		expect( mockCreateAgentConfig ).toHaveBeenCalledWith(
+			expect.objectContaining( { sessionId: '' } )
+		);
+		expect( getSessionId( 'custom-agent', '111' ) ).toBe( '' );
+		expect( window.location.search ).toBe( '' );
 	} );
 
 	it( 'aligns the config with the stored session when leaving the chat view', async () => {
@@ -206,13 +320,14 @@ describe( 'AgentSetup', () => {
 
 		await waitFor( () => expect( mockAgentManager.removeAgent ).toHaveBeenCalled() );
 		expect( mockAgentManager.abortCurrentRequest ).toHaveBeenCalled();
-		expect( getSessionId() ).toBe( '' );
+		// The orchestrator mints the new chat's session id up front.
+		await waitFor( () => expect( getSessionId() ).toBe( 'fake-uuid' ) );
 
-		// A fresh config must publish even though it matches the cleared session,
+		// A fresh config must publish even though it matches the new session,
 		// or `useAgentChat` never recreates the removed agent.
 		await waitFor( () => expect( mockCreateAgentConfig ).toHaveBeenCalledTimes( 2 ) );
 		expect( mockCreateAgentConfig ).toHaveBeenLastCalledWith(
-			expect.objectContaining( { sessionId: '' } )
+			expect.objectContaining( { sessionId: 'fake-uuid' } )
 		);
 	} );
 
@@ -285,20 +400,40 @@ describe( 'AgentSetup', () => {
 		expect( screen.getByTestId( 'published-session' ).textContent ).toBe( 'session-live' );
 	} );
 
-	it( 'loads a conversation selected from the history view', async () => {
+	it( 'stops the previous reply before loading a conversation selected from the history view', async () => {
 		render( manager( 111 ) );
 		await waitFor( () => expect( mockCreateAgentConfig ).toHaveBeenCalledTimes( 1 ) );
 
 		fireEvent.click( screen.getByText( 'go-history' ) );
 
-		// `AgentDock` saves the selected conversation before navigating back.
+		// `AgentDock` saves the selection first; the agent still runs the previous chat.
+		mockAgentManager.getAgentSessionId.mockReturnValue( 'session-previous' );
 		saveSessionId( 'session-selected' );
 		fireEvent.click( screen.getByText( 'go-chat' ) );
 
 		await waitFor( () => expect( mockCreateAgentConfig ).toHaveBeenCalledTimes( 2 ) );
+
 		expect( mockCreateAgentConfig ).toHaveBeenLastCalledWith(
 			expect.objectContaining( { sessionId: 'session-selected' } )
 		);
+		expect( mockAgentManager.abortCurrentRequest ).toHaveBeenCalled();
+		expect( mockAgentManager.removeAgent.mock.invocationCallOrder[ 0 ] ).toBeLessThan(
+			mockCreateAgentConfig.mock.invocationCallOrder[ 1 ]
+		);
+	} );
+
+	it( 'keeps the running reply when the same conversation is selected again', async () => {
+		render( manager( 111 ) );
+		await waitFor( () => expect( mockCreateAgentConfig ).toHaveBeenCalledTimes( 1 ) );
+
+		fireEvent.click( screen.getByText( 'go-history' ) );
+		saveSessionId( getSessionId() );
+		fireEvent.click( screen.getByText( 'go-chat' ) );
+
+		await act( async () => {} );
+
+		expect( mockAgentManager.abortCurrentRequest ).not.toHaveBeenCalled();
+		expect( mockAgentManager.removeAgent ).not.toHaveBeenCalled();
 	} );
 
 	it( 'ignores a superseded initialization that resolves after a site switch', async () => {

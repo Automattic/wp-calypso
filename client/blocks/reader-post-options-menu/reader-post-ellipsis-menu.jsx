@@ -8,8 +8,7 @@ import ConversationFollowButton from 'calypso/blocks/conversation-follow-button'
 import EllipsisMenu from 'calypso/components/ellipsis-menu';
 import PopoverMenuItem from 'calypso/components/popover-menu/item';
 import ReaderFollowConversationIcon from 'calypso/reader/components/icons/follow-conversation-icon';
-import { useIsSeenEnabled, withSeenPostsMutations } from 'calypso/reader/data/seen-posts';
-import ReaderFollowButton from 'calypso/reader/follow-button';
+import { useCanMarkSeen, withSeenPostsMutations } from 'calypso/reader/data/seen-posts';
 import { READER_POST_OPTIONS_MENU } from 'calypso/reader/follow-sources';
 import { isAutomatticTeamMember } from 'calypso/reader/lib/teams';
 import { isConversationFollowable } from 'calypso/reader/post/capabilities';
@@ -19,6 +18,7 @@ import * as PostUtils from 'calypso/state/posts/utils';
 import { recordReaderTracksEvent } from 'calypso/state/reader/analytics/actions';
 import { blockSite } from 'calypso/state/reader/site-blocks/actions';
 import ReaderPostOptionsMenuBlogStickers from './blog-stickers';
+import FollowButtonWithUndo from './follow-button-with-undo';
 
 const noop = () => {};
 
@@ -35,7 +35,7 @@ class ReaderPostEllipsisMenu extends Component {
 		showReportPost: PropTypes.bool,
 		showReportSite: PropTypes.bool,
 		teams: PropTypes.array,
-		isSeenEnabled: PropTypes.bool,
+		canMarkSeen: PropTypes.bool,
 	};
 
 	static defaultProps = {
@@ -218,7 +218,7 @@ class ReaderPostEllipsisMenu extends Component {
 	stopPropagation = ( event ) => event.stopPropagation();
 
 	render() {
-		const { post, site, teams, translate, isLoggedIn, followSource, isSeenEnabled } = this.props;
+		const { post, site, teams, translate, isLoggedIn, followSource, canMarkSeen } = this.props;
 
 		const { ID: postId, site_ID: siteId, feed_ID: feedId } = post;
 
@@ -249,11 +249,12 @@ class ReaderPostEllipsisMenu extends Component {
 				onClick={ this.stopPropagation }
 			>
 				{ this.props.showFollow && (
-					<ReaderFollowButton
+					<FollowButtonWithUndo
 						tagName={ PopoverMenuItem }
 						feedId={ feedId }
 						siteId={ siteId }
 						siteUrl={ post.feed_URL || post.site_URL }
+						siteName={ post.site_name }
 						followSource={ followSource }
 						iconSize={ 24 }
 						followingLabel={ translate( 'Subscribed' ) }
@@ -274,7 +275,7 @@ class ReaderPostEllipsisMenu extends Component {
 					/>
 				) }
 
-				{ isSeenEnabled && (
+				{ canMarkSeen && (
 					<PopoverMenuItem
 						onClick={ isSeen ? this.markAsUnSeen : this.markAsSeen }
 						icon={ isSeen ? unseen : seen }
@@ -286,12 +287,12 @@ class ReaderPostEllipsisMenu extends Component {
 									text: 'Mark as unread',
 									newCopy: translate( 'Mark as unread' ),
 									oldCopy: translate( 'Mark as unseen' ),
-							  } )
+								} )
 							: fixMe( {
 									text: 'Mark as read',
 									newCopy: translate( 'Mark as read' ),
 									oldCopy: translate( 'Mark as seen' ),
-							  } ) }
+								} ) }
 					</PopoverMenuItem>
 				) }
 
@@ -352,7 +353,7 @@ const ConnectedPostEllipsisMenu = connect(
 export default function PostEllipsisMenuContainer( props ) {
 	const { feed_ID: feedId, is_external: isExternal, site_ID: siteId } = props.post ?? {};
 	const blogId = isExternal ? null : siteId;
-	const isSeenEnabled = useIsSeenEnabled( { feedId, blogId, post: props.post } );
+	const canMarkSeen = useCanMarkSeen( { feedId, blogId, post: props.post } );
 
-	return <ConnectedPostEllipsisMenu { ...props } isSeenEnabled={ isSeenEnabled } />;
+	return <ConnectedPostEllipsisMenu { ...props } canMarkSeen={ canMarkSeen } />;
 }

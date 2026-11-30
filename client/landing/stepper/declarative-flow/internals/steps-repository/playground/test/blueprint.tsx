@@ -1,12 +1,14 @@
 /**
- * @jest-environment jsdom
+ * @vitest-environment jsdom
  */
 // @ts-nocheck - TODO: Fix TypeScript issues
+import { vi } from 'vitest';
 import {
 	getBlueprint,
 	getBlueprintArchiveIdentifier,
 	getBlueprintID,
 	getBlueprintLabelForTracking,
+	getBlueprintUrlHost,
 } from '../lib/blueprint';
 
 const DEFAULT_BLUEPRINT = {
@@ -73,7 +75,7 @@ function setLocationHref( href: string ) {
 
 describe( 'getBlueprint', () => {
 	beforeEach( () => {
-		jest.restoreAllMocks();
+		vi.restoreAllMocks();
 		setLocationHref( 'https://example.com/' );
 	} );
 
@@ -196,7 +198,7 @@ describe( 'getBlueprint', () => {
 				setLocationHref( 'https://example.com/?blueprint-url=https://example.com/blueprint.json' );
 
 				// Mock the fetch function with a proper arrayBuffer() response
-				jest.spyOn( global, 'fetch' ).mockResolvedValue( {
+				vi.spyOn( global, 'fetch' ).mockResolvedValue( {
 					ok: true,
 					status: 200,
 					statusText: 'OK',
@@ -218,14 +220,14 @@ describe( 'getBlueprint', () => {
 	);
 
 	afterEach( () => {
-		jest.restoreAllMocks();
+		vi.restoreAllMocks();
 		setLocationHref( 'https://example.com/' );
 	} );
 } );
 
 describe( 'getBlueprintID', () => {
 	beforeEach( () => {
-		jest.restoreAllMocks();
+		vi.restoreAllMocks();
 	} );
 
 	it( 'returns blueprint ID from direct blueprint parameter when it is a number', () => {
@@ -337,7 +339,7 @@ describe( 'getBlueprintArchiveIdentifier', () => {
 
 describe( 'getBlueprintLabelForTracking', () => {
 	beforeEach( () => {
-		jest.restoreAllMocks();
+		vi.restoreAllMocks();
 	} );
 
 	it( 'returns "unknown" for non-numeric predefined blueprint names like "woocommerce"', () => {
@@ -420,5 +422,24 @@ describe( 'getBlueprintLabelForTracking', () => {
 		params.set( 'blueprint', '55555' );
 		const label = getBlueprintLabelForTracking( params );
 		expect( label ).toBe( 'bpl-55555' );
+	} );
+} );
+
+describe( 'getBlueprintUrlHost', () => {
+	it( 'returns the host of the blueprint-url', () => {
+		const params = new URLSearchParams();
+		params.set(
+			'blueprint-url',
+			'https://woocommerce.com/wp-admin/admin-ajax.php?action=wccom_start_playground_blueprint'
+		);
+		expect( getBlueprintUrlHost( params ) ).toBe( 'woocommerce.com' );
+	} );
+
+	it( 'returns null without a blueprint-url', () => {
+		expect( getBlueprintUrlHost( new URLSearchParams( 'blueprint=woocommerce' ) ) ).toBeNull();
+	} );
+
+	it( 'returns null for a blueprint-url that is not a URL', () => {
+		expect( getBlueprintUrlHost( new URLSearchParams( 'blueprint-url=not-a-url' ) ) ).toBeNull();
 	} );
 } );

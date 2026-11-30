@@ -1,11 +1,12 @@
 /**
- * @jest-environment jsdom
+ * @vitest-environment jsdom
  */
 import { render, screen } from '@testing-library/react';
 import React from 'react';
+import { vi } from 'vitest';
 import { FreeDomainForAYearPromo } from '../free-domain-for-a-year-promo';
 
-jest.mock( '@automattic/domain-search', () => ( {
+vi.mock( '@automattic/domain-search', () => ( {
 	useDomainSuggestionContainer: () => ( {
 		containerRef: { current: null },
 		activeQuery: 'large',
@@ -43,6 +44,15 @@ describe( 'FreeDomainForAYearPromo', () => {
 
 			expect( screen.getByText( 'Custom title' ) ).toBeVisible();
 			expect( screen.getByText( /your first year's domain registration is on us/i ) ).toBeVisible();
+		} );
+	} );
+
+	describe( 'badge prop', () => {
+		it( 'renders the badge next to the title', () => {
+			render( <FreeDomainForAYearPromo title="Custom title" badge={ <span>New</span> } /> );
+
+			expect( screen.getByText( 'Custom title' ) ).toBeVisible();
+			expect( screen.getByText( 'New' ) ).toBeVisible();
 		} );
 	} );
 

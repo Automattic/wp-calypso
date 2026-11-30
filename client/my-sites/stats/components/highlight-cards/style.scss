@@ -44,12 +44,11 @@ $highlight-card-tooltip-font: Inter, $sans !default;
 
 .highlight-cards a.highlight-cards-heading-wrapper {
 	color: var(--color-text);
-	text-decoration: underline solid color-mix(in srgb, var(--color-link) 0%, transparent);
-	transition: color 100ms linear, text-decoration-color 100ms linear;
+	text-decoration: none;
+	transition: color 100ms linear;
 	&:focus,
 	&:hover {
 		color: var(--color-link);
-		text-decoration-color: var(--color-link);
 	}
 }
 
@@ -75,6 +74,7 @@ $highlight-card-tooltip-font: Inter, $sans !default;
 
 	svg {
 		fill: var(--studio-gray-30);
+		color: var(--studio-gray-30);
 	}
 }
 
@@ -288,6 +288,7 @@ $highlight-card-tooltip-font: Inter, $sans !default;
 
 				svg {
 					fill: var(--studio-gray-30);
+					color: var(--studio-gray-30);
 				}
 
 				&:not(:first-child) {
@@ -315,6 +316,7 @@ $highlight-card-tooltip-font: Inter, $sans !default;
 	}
 	.highlight-card-tooltip-icon {
 		fill: var(--studio-white);
+		color: var(--studio-white);
 		display: flex;
 		padding-right: 8px;
 	}

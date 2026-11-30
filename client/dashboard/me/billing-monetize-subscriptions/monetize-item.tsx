@@ -3,9 +3,9 @@ import { siteByIdQuery } from '@automattic/api-queries';
 import { useLocale } from '@automattic/i18n-utils';
 import { formatCurrency } from '@automattic/number-formatters';
 import { useQuery } from '@tanstack/react-query';
-import { ExternalLink } from '@wordpress/components';
 import { createInterpolateElement } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
+import { Link } from '@wordpress/ui';
 import { isToday } from 'date-fns';
 import SiteIcon from '../../components/site-icon';
 import { Text } from '../../components/text';
@@ -39,33 +39,34 @@ export const MonetizeSubscriptionTerms = ( {
 	}
 
 	// Show renewal or expiry for future dates
-	return (
-		<>
-			{ subscription.renew_interval === null
-				? // translators: %(date)s is the date the subscription expires. Format is LL (e.g. January 1, 2020).
-				  sprintf( __( 'Expires on %(date)s' ), {
-						date: formatDate( endDate, locale, {
-							dateStyle: 'long',
-						} ),
-				  } )
-				: // translators: %(amount)s is the renewal price, %(date)s is the date the subscription renews. Format is LL (e.g. January 1, 2020).
-				  sprintf( __( 'Renews at %(amount)s on %(date)s' ), {
-						amount: formatCurrency( Number( subscription.renewal_price ), subscription.currency ),
-						date: formatDate( endDate, locale, {
-							dateStyle: 'long',
-						} ),
-				  } ) }
-		</>
-	);
+	return subscription.renew_interval === null
+		? // translators: %(date)s is the date the subscription expires. Format is LL (e.g. January 1, 2020).
+			sprintf( __( 'Expires on %(date)s' ), {
+				date: formatDate( endDate, locale, {
+					dateStyle: 'long',
+				} ),
+			} )
+		: // translators: %(amount)s is the renewal price, %(date)s is the date the subscription renews. Format is LL (e.g. January 1, 2020).
+			sprintf( __( 'Renews at %(amount)s on %(date)s' ), {
+				amount: formatCurrency( Number( subscription.renewal_price ), subscription.currency ),
+				date: formatDate( endDate, locale, {
+					dateStyle: 'long',
+				} ),
+			} );
 };
 
 export const MonetizeSiteLink = ( { subscription }: { subscription: MonetizeSubscription } ) => {
 	const displayUrl = subscription.site_url.replace( /^https?:\/\//, '' );
 
 	return (
-		<ExternalLink href={ subscription.site_url } rel="noreferrer" title={ subscription.site_url }>
+		<Link
+			openInNewTab
+			href={ subscription.site_url }
+			rel="noreferrer"
+			title={ subscription.site_url }
+		>
 			{ displayUrl }
-		</ExternalLink>
+		</Link>
 	);
 };
 

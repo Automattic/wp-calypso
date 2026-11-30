@@ -1,6 +1,8 @@
 import { useCallback, useState } from '@wordpress/element';
 import { useOdieAssistantContext } from '../context';
-import { broadcastOdieMessage, useSendOdieMessage } from '../data';
+import { useSendOdieMessage } from '../data';
+import { useCreateZendeskConversation } from './use-create-zendesk-conversation';
+import { useIsWaitingForFirstMessage } from './use-is-pending-direct-chat';
 import { useSendZendeskMessage } from './use-send-zendesk-message';
 import type { Message } from '../types';
 
@@ -8,7 +10,9 @@ import type { Message } from '../types';
  * This is the gate that manages which message provider to use.
  */
 export const useSendChatMessage = () => {
-	const { addMessage, odieBroadcastClientId, chat } = useOdieAssistantContext();
+	const { addMessage, chat } = useOdieAssistantContext();
+	const isWaitingForFirstMessage = useIsWaitingForFirstMessage();
+	const createZendeskConversation = useCreateZendeskConversation();
 
 	const [ abortController, setAbortController ] = useState< AbortController >(
 		() => new AbortController()
@@ -20,11 +24,16 @@ export const useSendChatMessage = () => {
 		async ( message: Message ) => {
 			const controller = new AbortController();
 			setAbortController( controller );
+
+			// A chat with a person that waited for the first message starts with it.
+			// If it can't start, the chat keeps waiting, so the next message tries again.
+			if ( isWaitingForFirstMessage ) {
+				return createZendeskConversation( { createdFrom: 'direct_url', firstMessage: message } );
+			}
+
 			// Payload messages should not be immediately added to chats
 			if ( ! message.payload ) {
-				// Add the user message to the chat and broadcast it to the client.
 				addMessage( message );
-				broadcastOdieMessage( message, odieBroadcastClientId );
 			}
 
 			if ( chat.provider === 'zendesk' ) {
@@ -32,7 +41,14 @@ export const useSendChatMessage = () => {
 			}
 			return sendOdieMessage( message );
 		},
-		[ sendOdieMessage, sendZendeskMessage, addMessage, odieBroadcastClientId, chat?.provider ]
+		[
+			sendOdieMessage,
+			sendZendeskMessage,
+			addMessage,
+			chat?.provider,
+			isWaitingForFirstMessage,
+			createZendeskConversation,
+		]
 	);
 
 	return { sendMessage, abort: abortController.abort.bind( abortController ) };

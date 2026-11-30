@@ -1,36 +1,26 @@
 import {
-	addAddOnsToCart,
 	addPlanToCart,
 	addWithThemePlanToCart,
 	addWithPluginPlanToCart,
 	createAccount,
 	createSiteOrDomain,
 	createSiteWithCart,
-	addDomainToCart,
-	launchSiteApi,
 	isPlanFulfilled,
-	maybeAddStorageAddonToCart,
-	isDomainFulfilled,
-	maybeRemoveStepForUserlessCheckout,
+	isMailboxFulfilled,
 	createSiteAndAddDIFMToCart,
 	submitWebsiteContent,
 } from 'calypso/lib/signup/step-actions';
 import { generateSteps } from './steps-pure';
 
 export default generateSteps( {
-	addAddOnsToCart,
 	addPlanToCart,
 	addWithThemePlanToCart,
 	addWithPluginPlanToCart,
 	createAccount,
 	createSiteOrDomain,
 	createSiteWithCart,
-	addDomainToCart,
-	launchSiteApi,
 	isPlanFulfilled,
-	maybeAddStorageAddonToCart,
-	isDomainFulfilled,
-	maybeRemoveStepForUserlessCheckout,
+	isMailboxFulfilled,
 	createSiteAndAddDIFMToCart,
 	submitWebsiteContent,
 } );

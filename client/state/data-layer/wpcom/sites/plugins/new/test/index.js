@@ -1,3 +1,4 @@
+import { vi } from 'vitest';
 import { MAX_UPLOAD_ZIP_SIZE } from 'calypso/lib/automated-transfer/constants';
 import { INSTALL_PLUGIN } from 'calypso/lib/plugins/constants';
 import { PLUGIN_INSTALL_REQUEST_SUCCESS } from 'calypso/state/action-types';
@@ -31,6 +32,7 @@ describe( 'uploadPlugin', () => {
 		const action = uploadPlugin( { siteId, file: 'xyz' } );
 		expect( action ).toEqual(
 			expect.arrayContaining( [
+				recordTracksEvent( 'calypso_plugin_upload', { is_replace: false } ),
 				expect.objectContaining( {
 					formData: [ [ 'zip[]', 'xyz' ] ],
 					method: 'POST',
@@ -39,19 +41,36 @@ describe( 'uploadPlugin', () => {
 			] )
 		);
 	} );
+
+	test( 'should return an http request action for replacing an installed plugin', () => {
+		const action = uploadPlugin( { siteId, file: 'xyz', replaceSlug: pluginId } );
+		expect( action ).toEqual(
+			expect.arrayContaining( [
+				recordTracksEvent( 'calypso_plugin_upload', { is_replace: true } ),
+				expect.objectContaining( {
+					formData: [
+						[ 'zip[]', 'xyz' ],
+						[ 'slug', pluginId ],
+					],
+					method: 'POST',
+					path: `/sites/${ siteId }/plugins/replace`,
+				} ),
+			] )
+		);
+	} );
 } );
 
 describe( 'uploadComplete', () => {
-	const getState = jest.fn();
+	const getState = vi.fn();
 
 	test( 'should return a plugin upload complete action', () => {
-		const dispatch = jest.fn();
+		const dispatch = vi.fn();
 		uploadComplete( { siteId }, SUCCESS_RESPONSE )( dispatch, getState );
 		expect( dispatch ).toHaveBeenCalledWith( completePluginUpload( siteId, pluginId ) );
 	} );
 
 	test( 'should dispatch a receive installed plugin action', () => {
-		const dispatch = jest.fn();
+		const dispatch = vi.fn();
 
 		uploadComplete( { siteId }, SUCCESS_RESPONSE )( dispatch, getState );
 

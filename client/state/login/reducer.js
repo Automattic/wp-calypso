@@ -1,3 +1,4 @@
+import { removeLocaleFromPath } from '@automattic/i18n-utils';
 import { pick, isEmpty } from '@automattic/js-utils';
 import { withStorageKey } from '@automattic/state-utils';
 import { login } from 'calypso/lib/paths';
@@ -196,33 +197,6 @@ export const requestError = ( state = null, action ) => {
 	return state;
 };
 
-export const requestSuccess = ( state = null, action ) => {
-	switch ( action.type ) {
-		case LOGIN_AUTH_ACCOUNT_TYPE_REQUEST:
-			return null;
-		case LOGIN_AUTH_ACCOUNT_TYPE_REQUEST_FAILURE:
-			return false;
-		case LOGIN_AUTH_ACCOUNT_TYPE_REQUEST_SUCCESS:
-			return true;
-		case LOGIN_REQUEST:
-			return null;
-		case LOGIN_REQUEST_FAILURE:
-			return false;
-		case LOGIN_REQUEST_SUCCESS:
-			return true;
-		case SOCIAL_CONNECT_ACCOUNT_REQUEST:
-			return null;
-		case SOCIAL_CONNECT_ACCOUNT_REQUEST_SUCCESS:
-			return true;
-		case SOCIAL_DISCONNECT_ACCOUNT_REQUEST:
-			return null;
-		case SOCIAL_DISCONNECT_ACCOUNT_REQUEST_SUCCESS:
-			return true;
-	}
-
-	return state;
-};
-
 export const requestNotice = ( state = null, action ) => {
 	switch ( action.type ) {
 		case TWO_FACTOR_AUTHENTICATION_SEND_SMS_CODE_REQUEST: {
@@ -399,8 +373,21 @@ const userExistsErrorHandler = ( state, { error, authInfo } ) => {
 	return state;
 };
 
+// Both end in a full page load, so a pending social link cannot survive them.
+const socialAccountLinkAbandonPaths = [
+	login( { twoFactorAuthType: 'link' } ),
+	login( { twoFactorAuthType: 'link', isJetpack: true } ),
+	login( { action: 'lostpassword' } ),
+	login( { action: 'jetpack/lostpassword' } ),
+];
+
+const isAbandoningSocialAccountLinkPath = ( path ) =>
+	socialAccountLinkAbandonPaths.includes( removeLocaleFromPath( path ) );
+
 export const socialAccountLink = ( state = { isLinking: false }, action ) => {
 	switch ( action.type ) {
+		case ROUTE_SET:
+			return isAbandoningSocialAccountLinkPath( action.path ) ? { isLinking: false } : state;
 		case SOCIAL_CREATE_ACCOUNT_REQUEST_FAILURE:
 			return userExistsErrorHandler( state, action );
 		case SOCIAL_HANDOFF_CONNECT_ACCOUNT:
@@ -462,7 +449,6 @@ const combinedReducer = combineReducers( {
 	redirectTo,
 	requestError,
 	requestNotice,
-	requestSuccess,
 	socialAccount,
 	socialAccountLink,
 	twoFactorAuth,

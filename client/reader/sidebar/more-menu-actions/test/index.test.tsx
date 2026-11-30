@@ -1,25 +1,27 @@
 /**
- * @jest-environment jsdom
+ * @vitest-environment jsdom
  */
-import { isAutomatticianQuery } from '@automattic/api-queries';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { ComponentProps } from 'react';
+import { vi } from 'vitest';
 import MoreMenuActions from '../index';
 
-const mockMarkAllAsSeen = jest.fn();
-jest.mock( 'calypso/reader/data/seen-posts', () => ( {
+const mockMarkAllAsSeen = vi.fn();
+let mockSeenPostsUiEnabled = true;
+vi.mock( 'calypso/reader/data/seen-posts', () => ( {
 	useMarkAllAsSeenMutation: () => ( { mutate: mockMarkAllAsSeen } ),
+	useSeenPostsPreferenceEnabled: () => mockSeenPostsUiEnabled,
 } ) );
 
-const mockRecordReaderTracksEvent = jest.fn();
-jest.mock( 'calypso/state/reader/analytics/useRecordReaderTracksEvent', () => ( {
+const mockRecordReaderTracksEvent = vi.fn();
+vi.mock( 'calypso/state/reader/analytics/useRecordReaderTracksEvent', () => ( {
 	useRecordReaderTracksEvent: () => mockRecordReaderTracksEvent,
 } ) );
 
-const mockUnsubscribeWithUndo = jest.fn();
-jest.mock( 'calypso/reader/data/site-subscriptions/use-unsubscribe-with-undo', () => ( {
+const mockUnsubscribeWithUndo = vi.fn();
+vi.mock( 'calypso/reader/data/site-subscriptions/use-unsubscribe-with-undo', () => ( {
 	useUnsubscribeWithUndo: () => mockUnsubscribeWithUndo,
 } ) );
 
@@ -49,11 +51,6 @@ function renderMoreMenuActions( props = {} ) {
 		},
 	} );
 
-	queryClient.setQueryData( isAutomatticianQuery().queryKey, {
-		number: 1,
-		teams: [ { slug: 'a8c', title: 'Automattic' } ],
-	} );
-
 	return render(
 		<QueryClientProvider client={ queryClient }>
 			<MoreMenuActions { ...defaultProps } { ...props } />
@@ -67,7 +64,8 @@ async function openMoreActionsMenu( user: ReturnType< typeof userEvent.setup > )
 
 describe( 'MoreMenuActions', () => {
 	beforeEach( () => {
-		jest.clearAllMocks();
+		vi.clearAllMocks();
+		mockSeenPostsUiEnabled = true;
 	} );
 
 	test( 'renders the mark all as read action', async () => {
@@ -79,6 +77,17 @@ describe( 'MoreMenuActions', () => {
 		await openMoreActionsMenu( user );
 
 		expect( screen.getByRole( 'menuitem', { name: 'Mark all as read' } ) ).toBeEnabled();
+	} );
+
+	test( 'hides mark as read when seen posts UI is disabled', async () => {
+		const user = userEvent.setup();
+		mockSeenPostsUiEnabled = false;
+		renderMoreMenuActions( singleFeedProps );
+
+		await openMoreActionsMenu( user );
+
+		expect( screen.queryByRole( 'menuitem', { name: 'Mark as read' } ) ).not.toBeInTheDocument();
+		expect( screen.getByRole( 'menuitem', { name: 'Unsubscribe' } ) ).toBeEnabled();
 	} );
 
 	test( 'marks all posts as seen and records the tracks event', async () => {
@@ -180,7 +189,7 @@ describe( 'MoreMenuActions', () => {
 
 		test( 'unsubscribes the feed and notifies the host', async () => {
 			const user = userEvent.setup();
-			const onUnsubscribed = jest.fn();
+			const onUnsubscribed = vi.fn();
 			renderMoreMenuActions( { ...singleFeedProps, onUnsubscribed } );
 
 			await openMoreActionsMenu( user );

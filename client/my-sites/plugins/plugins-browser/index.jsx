@@ -18,7 +18,6 @@ import Categories from 'calypso/my-sites/plugins/categories';
 import { useCategories } from 'calypso/my-sites/plugins/categories/use-categories';
 import { MarketplaceFooter } from 'calypso/my-sites/plugins/education-footer';
 import { useIsMarketplaceRedesignEnabled } from 'calypso/my-sites/plugins/hooks/use-is-marketplace-redesign-enabled';
-import MarketplaceAIBanner from 'calypso/my-sites/plugins/marketplace-ai-experience/banner';
 import { DESCRIBE_CATEGORY_SLUG } from 'calypso/my-sites/plugins/marketplace-ai-experience/constants';
 import NoPermissionsError from 'calypso/my-sites/plugins/no-permissions-error';
 import useIsVisible from 'calypso/my-sites/plugins/plugins-browser/use-is-visible';
@@ -37,6 +36,7 @@ import {
 	getSelectedSite,
 	getSelectedSiteSlug,
 } from 'calypso/state/ui/selectors';
+import { getCategoryName, getCategoryTitle, isPaginatedCategory } from '../category-pagination';
 import PluginsCategoryResultsPage from '../plugins-category-results-page';
 import PluginsDiscoveryPage from '../plugins-discovery-page';
 import PluginsNavigationHeader from '../plugins-navigation-header';
@@ -74,7 +74,14 @@ const PageViewTrackerWrapper = ( { category, selectedSiteId, trackPageViews, isL
 	return null;
 };
 
-const PluginsBrowser = ( { trackPageViews = true, category, search } ) => {
+const PluginsBrowser = ( {
+	trackPageViews = true,
+	category,
+	search,
+	page = 1,
+	pathname,
+	lang,
+} ) => {
 	const {
 		isAboveElement,
 		targetRef: searchHeaderRef,
@@ -115,10 +122,10 @@ const PluginsBrowser = ( { trackPageViews = true, category, search } ) => {
 	const { __ } = useI18n();
 	const translate = useTranslate();
 	const categories = useCategories();
-	const fallbackCategoryName = category
-		? category.charAt( 0 ).toUpperCase() + category.slice( 1 )
-		: __( 'Plugins' );
-	const categoryName = categories[ category ]?.menu || fallbackCategoryName;
+	const categoryName = category ? getCategoryName( categories, category ) : __( 'Plugins' );
+	const isPaginated =
+		! isLoggedIn && !! pathname && ! search && isPaginatedCategory( category, lang );
+	const categoryPage = isPaginated ? page : 1;
 	const dashboardOptIn = useSelector( ( state ) => hasDashboardOptIn( state ) );
 	const shouldUseLoggedInView =
 		isEnabled( 'plugins/universal-header' ) && dashboardOptIn ? siteId : isLoggedIn;
@@ -139,11 +146,7 @@ const PluginsBrowser = ( { trackPageViews = true, category, search } ) => {
 			);
 		}
 
-		if (
-			category === DESCRIBE_CATEGORY_SLUG &&
-			isEnabled( 'plugins/plugin-compass' ) &&
-			isLoggedIn
-		) {
+		if ( category === DESCRIBE_CATEGORY_SLUG && isLoggedIn ) {
 			// Lazy-loaded so the agenttic-ui CSS import (and the rest of
 			// the AI bundle) stays out of the SSR build. Same pattern
 			// AgentsManagerLoader uses for the dock itself.
@@ -152,7 +155,14 @@ const PluginsBrowser = ( { trackPageViews = true, category, search } ) => {
 
 		if ( category ) {
 			return (
-				<PluginsCategoryResultsPage category={ category } sites={ sites } siteSlug={ siteSlug } />
+				<PluginsCategoryResultsPage
+					category={ category }
+					sites={ sites }
+					siteSlug={ siteSlug }
+					page={ categoryPage }
+					pathname={ pathname }
+					isPaginated={ isPaginated }
+				/>
 			);
 		}
 
@@ -193,8 +203,21 @@ const PluginsBrowser = ( { trackPageViews = true, category, search } ) => {
 			<DocumentHead
 				title={
 					category && ! search
-						? translate( '%(categoryName)s Plugins', { args: { categoryName } } )
+						? getCategoryTitle( translate, categoryName, categoryPage )
 						: translate( 'Plugins' )
+				}
+				meta={
+					! category && ! search
+						? [
+								{
+									name: 'description',
+									content: translate(
+										'Browse 50,000+ free and premium WordPress plugins — SEO, ecommerce, booking, security, and more. Available on Personal plans and up.'
+									),
+								},
+								{ property: 'og:site_name', content: 'WordPress.com' },
+							]
+						: undefined
 				}
 			/>
 
@@ -245,10 +268,10 @@ const PluginsBrowser = ( { trackPageViews = true, category, search } ) => {
 									isMarketplaceRedesignEnabled
 										? __(
 												'Add new features or connect your favorite tools with thousands of plugins — available on all paid WordPress.com plans.'
-										  )
+											)
 										: __(
 												'Add new functionality and integrations to your site with thousands of plugins.'
-										  )
+											)
 								}
 								searchTerms={ searchTerms }
 								renderTitleInH1={ ! category }
@@ -264,15 +287,6 @@ const PluginsBrowser = ( { trackPageViews = true, category, search } ) => {
 						</FullWidthSection>
 					</>
 				) }
-				{ selectedSite &&
-					isEnabled( 'plugins/plugin-compass' ) &&
-					category !== DESCRIBE_CATEGORY_SLUG &&
-					! category &&
-					! search && (
-						<div className="marketplace-ai-banner-wrap">
-							<MarketplaceAIBanner variant="hero" />
-						</div>
-					) }
 				<div className="plugins-browser__main-container">{ renderList() }</div>
 				{ ! category && ! search && (
 					<FullWidthSection

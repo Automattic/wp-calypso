@@ -21,7 +21,7 @@ import isPrivateSite from 'calypso/state/selectors/is-private-site';
 import isSiteAutomatedTransfer from 'calypso/state/selectors/is-site-automated-transfer';
 import isUnlaunchedSite from 'calypso/state/selectors/is-unlaunched-site';
 import siteHasFeature from 'calypso/state/selectors/site-has-feature';
-import { getSiteSlug, isJetpackSite } from 'calypso/state/sites/selectors';
+import { isJetpackSite } from 'calypso/state/sites/selectors';
 import { getSelectedSite, getSelectedSiteId } from 'calypso/state/ui/selectors';
 
 class SiteSettingsPerformance extends Component {
@@ -39,7 +39,6 @@ class SiteSettingsPerformance extends Component {
 			siteIsAtomic,
 			siteIsAtomicPrivate,
 			siteIsUnlaunched,
-			siteSlug,
 			submitForm,
 			translate,
 			trackEvent,
@@ -95,7 +94,7 @@ class SiteSettingsPerformance extends Component {
 						{ siteIsAtomicPrivate ? (
 							<EligibilityWarnings
 								isEligible
-								backUrl={ `/settings/performance/${ siteSlug }` }
+								context="performance"
 								eligibilityData={ {
 									eligibilityHolds: [ siteIsUnlaunched ? 'SITE_UNLAUNCHED' : 'SITE_NOT_PUBLIC' ],
 								} }
@@ -152,7 +151,6 @@ const connectComponent = connect( ( state ) => {
 		siteIsAtomic,
 		siteIsAtomicPrivate,
 		siteIsUnlaunched: isUnlaunchedSite( state, siteId ),
-		siteSlug: getSiteSlug( state, siteId ),
 	};
 } );
 

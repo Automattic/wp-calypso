@@ -1,35 +1,54 @@
 /**
- * @jest-environment jsdom
+ * @vitest-environment jsdom
  */
+import { type Mock, vi } from 'vitest';
+import wpcom from 'calypso/lib/wp';
 import {
+	getSiteAdminUrl,
+	getSiteEditorUrl,
 	waitForAtomicTransferComplete,
 	waitForBlueprintImportComplete,
 } from '../blueprint-archive-import';
 import {
 	clearWowFunnelSite,
 	getRememberedWowFunnelSite,
+	getWowFunnelArgs,
 	getWowFunnelConfig,
 	getWowFunnelDest,
+	getWowFunnelEntryQueryArgs,
+	getWowFunnelHandoffUrl,
 	getWowFunnelKey,
+	getWowFunnelSlug,
 	isKnownWowFunnel,
+	isSameWowFunnelRun,
+	isWowFunnelWaitTimeout,
+	waitForWowFunnelHandoff,
 	waitForWowFunnelReady,
 	wowFunnelSiteIsPaid,
 } from '../wow-funnel';
 
-jest.mock( 'calypso/lib/logstash', () => ( {
-	logToLogstash: jest.fn( () => Promise.resolve() ),
-} ) );
-
-jest.mock( '../blueprint-archive-import', () => ( {
+vi.mock( 'calypso/lib/wp', () => ( {
 	__esModule: true,
-	waitForAtomicTransferComplete: jest.fn( () => Promise.resolve() ),
-	waitForBlueprintImportComplete: jest.fn( () => Promise.resolve() ),
-	getSiteAdminUrl: jest.fn(),
-	getSiteEditorUrl: jest.fn(),
+	default: { req: { get: vi.fn() } },
 } ) );
 
-const mockTransferWait = waitForAtomicTransferComplete as jest.Mock;
-const mockImportWait = waitForBlueprintImportComplete as jest.Mock;
+vi.mock( 'calypso/lib/logstash', () => ( {
+	logToLogstash: vi.fn( () => Promise.resolve() ),
+} ) );
+
+vi.mock( '../blueprint-archive-import', () => ( {
+	__esModule: true,
+	waitForAtomicTransferComplete: vi.fn( () => Promise.resolve() ),
+	waitForBlueprintImportComplete: vi.fn( () => Promise.resolve() ),
+	getSiteAdminUrl: vi.fn(),
+	getSiteEditorUrl: vi.fn(),
+} ) );
+
+const mockTransferWait = waitForAtomicTransferComplete as Mock;
+const mockImportWait = waitForBlueprintImportComplete as Mock;
+const mockGetSiteAdminUrl = getSiteAdminUrl as Mock;
+const mockGetSiteEditorUrl = getSiteEditorUrl as Mock;
+const mockWpcomGet = wpcom.req.get as Mock;
 
 const never = () => new Promise< void >( () => {} );
 
@@ -58,6 +77,45 @@ describe( 'getWowFunnelKey', () => {
 		expect( getWowFunnelKey( 'blueprint', { a: '1', b: '2' } ) ).toBe(
 			getWowFunnelKey( 'blueprint', { b: '2', a: '1' } )
 		);
+	} );
+} );
+
+describe( 'isSameWowFunnelRun', () => {
+	const run = { funnelSlug: 'blueprint', funnelArgs: { blueprint_slug: 'coachava' } };
+
+	it( 'matches the run that built the site', () => {
+		expect( isSameWowFunnelRun( run, 'blueprint', { blueprint_slug: 'coachava' } ) ).toBe( true );
+	} );
+
+	it( 'does not match a different funnel', () => {
+		expect( isSameWowFunnelRun( run, 'default', {} ) ).toBe( false );
+	} );
+
+	it( 'does not match the same funnel building something else', () => {
+		expect( isSameWowFunnelRun( run, 'blueprint', { blueprint_slug: 'other' } ) ).toBe( false );
+	} );
+} );
+
+describe( 'getWowFunnelEntryQueryArgs', () => {
+	it( 'rebuilds the entry URL a run started from', () => {
+		expect( getWowFunnelEntryQueryArgs( 'blueprint', { blueprint_slug: 'coachava' } ) ).toEqual( {
+			wow_funnel: 'blueprint',
+			blueprint: 'coachava',
+		} );
+	} );
+
+	it( 'round-trips through the entry URL parsers', () => {
+		const params = new URLSearchParams(
+			getWowFunnelEntryQueryArgs( 'blueprint', { blueprint_slug: 'coachava' } )
+		);
+
+		expect(
+			isSameWowFunnelRun(
+				{ funnelSlug: 'blueprint', funnelArgs: { blueprint_slug: 'coachava' } },
+				getWowFunnelSlug( params ) ?? '',
+				getWowFunnelArgs( params )
+			)
+		).toBe( true );
 	} );
 } );
 
@@ -175,11 +233,145 @@ describe( 'getWowFunnelDest', () => {
 	} );
 } );
 
+describe( 'waitForWowFunnelHandoff', () => {
+	beforeEach( () => {
+		vi.clearAllMocks();
+	} );
+
+	it( 'returns as soon as the site says the customer can sign in', async () => {
+		mockWpcomGet.mockResolvedValue( { ready: true } );
+
+		await waitForWowFunnelHandoff( 'site.example.com', { initialDelayMs: 0 } );
+
+		expect( mockWpcomGet ).toHaveBeenCalledTimes( 1 );
+		expect( mockWpcomGet ).toHaveBeenCalledWith( {
+			path: '/sites/site.example.com/wow-funnel/handoff',
+			apiNamespace: 'wpcom/v2',
+		} );
+	} );
+
+	it( 'keeps asking until the token the customer needs exists', async () => {
+		mockWpcomGet
+			.mockResolvedValueOnce( { ready: false } )
+			.mockResolvedValueOnce( { ready: false } )
+			.mockResolvedValueOnce( { ready: true } );
+
+		await waitForWowFunnelHandoff( 'site.example.com', { initialDelayMs: 0, pollIntervalMs: 1 } );
+
+		expect( mockWpcomGet ).toHaveBeenCalledTimes( 3 );
+	} );
+
+	it( 'polls through a request that fails', async () => {
+		mockWpcomGet
+			.mockRejectedValueOnce( { error: 'http_request_failed', status: 504 } )
+			.mockResolvedValueOnce( { ready: true } );
+
+		await waitForWowFunnelHandoff( 'site.example.com', { initialDelayMs: 0, pollIntervalMs: 1 } );
+
+		expect( mockWpcomGet ).toHaveBeenCalledTimes( 2 );
+	} );
+
+	it( 'treats a server without the endpoint as ready, as before the wait existed', async () => {
+		mockWpcomGet.mockRejectedValue( { error: 'rest_no_route', status: 404 } );
+
+		await waitForWowFunnelHandoff( 'site.example.com', { initialDelayMs: 0 } );
+
+		expect( mockWpcomGet ).toHaveBeenCalledTimes( 1 );
+	} );
+
+	it( 'treats any 404 as a server that cannot answer, whatever its body says', async () => {
+		mockWpcomGet.mockRejectedValue( { error: 'unknown_blog', status: 404 } );
+
+		await waitForWowFunnelHandoff( 'site.example.com', { initialDelayMs: 0 } );
+
+		expect( mockWpcomGet ).toHaveBeenCalledTimes( 1 );
+	} );
+
+	it( 'reports running out of time as a timeout, not a failure', async () => {
+		mockWpcomGet.mockResolvedValue( { ready: false } );
+
+		const error = await waitForWowFunnelHandoff( 'site.example.com', {
+			initialDelayMs: 0,
+			pollIntervalMs: 1,
+			totalTimeoutSeconds: 0.02,
+		} ).catch( ( caught: unknown ) => caught );
+
+		expect( isWowFunnelWaitTimeout( error ) ).toBe( true );
+		expect( ( error as Error ).message ).toMatch( /taking longer than expected/i );
+	} );
+
+	it( 'stops asking once the caller has stopped waiting', async () => {
+		mockWpcomGet.mockResolvedValue( { ready: false } );
+		const abandon = new AbortController();
+
+		const pending = waitForWowFunnelHandoff( 'site.example.com', {
+			initialDelayMs: 0,
+			pollIntervalMs: 5,
+			signal: abandon.signal,
+		} ).catch( ( caught: unknown ) => caught );
+
+		await new Promise( ( resolve ) => setTimeout( resolve, 20 ) );
+		abandon.abort();
+		const error = await pending;
+		const callsWhenAbandoned = mockWpcomGet.mock.calls.length;
+
+		await new Promise( ( resolve ) => setTimeout( resolve, 30 ) );
+
+		expect( error ).toBeInstanceOf( Error );
+		expect( isWowFunnelWaitTimeout( error ) ).toBe( false );
+		expect( mockWpcomGet.mock.calls.length ).toBe( callsWhenAbandoned );
+	} );
+} );
+
 describe( 'waitForWowFunnelReady', () => {
 	beforeEach( () => {
-		jest.clearAllMocks();
+		vi.clearAllMocks();
 		mockTransferWait.mockImplementation( () => Promise.resolve() );
 		mockImportWait.mockImplementation( () => Promise.resolve() );
+		mockWpcomGet.mockResolvedValue( { ready: true } );
+	} );
+
+	it( 'waits for the hand-off after the build, for every funnel', async () => {
+		await waitForWowFunnelReady( { funnelSlug: 'default', siteIdentifier: 'site.example.com' } );
+		await waitForWowFunnelReady( { funnelSlug: 'blueprint', siteIdentifier: 'site.example.com' } );
+
+		expect( mockWpcomGet ).toHaveBeenCalledTimes( 2 );
+		expect( mockWpcomGet ).toHaveBeenCalledWith( {
+			path: '/sites/site.example.com/wow-funnel/handoff',
+			apiNamespace: 'wpcom/v2',
+		} );
+	} );
+
+	it( 'reports a hand-off that never becomes ready as a timeout, not a failure', async () => {
+		vi.useFakeTimers();
+		mockWpcomGet.mockResolvedValue( { ready: false } );
+
+		const pending = waitForWowFunnelReady( {
+			funnelSlug: 'default',
+			siteIdentifier: 'site.example.com',
+		} );
+		const caught = pending.catch( ( error: unknown ) => error );
+
+		await vi.advanceTimersByTimeAsync( 180 * 1000 );
+		const error = await caught;
+
+		expect( isWowFunnelWaitTimeout( error ) ).toBe( true );
+		expect( ( error as Error ).message ).toMatch( /taking longer than expected/i );
+
+		vi.useRealTimers();
+	} );
+
+	it( 'does not report a failed build as a timeout', async () => {
+		mockTransferWait.mockImplementation( () =>
+			Promise.reject( new Error( 'Atomic transfer failed with status: reverted' ) )
+		);
+
+		const error = await waitForWowFunnelReady( {
+			funnelSlug: 'default',
+			siteIdentifier: 'site.example.com',
+		} ).catch( ( caught: unknown ) => caught );
+
+		expect( isWowFunnelWaitTimeout( error ) ).toBe( false );
 	} );
 
 	it( 'waits only on the transfer for a transfer-readiness funnel', async () => {
@@ -207,7 +399,7 @@ describe( 'waitForWowFunnelReady', () => {
 	} );
 
 	it( 'throws a timeout once the funnel budget is spent, without hanging on the build', async () => {
-		jest.useFakeTimers();
+		vi.useFakeTimers();
 		// A build that never settles: only the timeout can end this wait.
 		mockTransferWait.mockImplementation( never );
 
@@ -215,17 +407,17 @@ describe( 'waitForWowFunnelReady', () => {
 			funnelSlug: 'default',
 			siteIdentifier: 'site.example.com',
 		} );
-		const assertion = expect( pending ).rejects.toThrow( /taking longer than expected/i );
-
 		// The default funnel's budget is 180s.
-		await jest.advanceTimersByTimeAsync( 180 * 1000 );
-		await assertion;
+		await Promise.all( [
+			expect( pending ).rejects.toThrow( /taking longer than expected/i ),
+			vi.advanceTimersByTimeAsync( 180 * 1000 ),
+		] );
 
-		jest.useRealTimers();
+		vi.useRealTimers();
 	} );
 
 	it( 'does not raise an unhandled rejection when the build fails after a timeout', async () => {
-		jest.useFakeTimers();
+		vi.useFakeTimers();
 		let failBuild: ( error: Error ) => void = () => {};
 		mockTransferWait.mockImplementation(
 			() => new Promise< void >( ( _resolve, reject ) => ( failBuild = reject ) )
@@ -235,16 +427,78 @@ describe( 'waitForWowFunnelReady', () => {
 			funnelSlug: 'default',
 			siteIdentifier: 'site.example.com',
 		} );
-		const assertion = expect( pending ).rejects.toThrow( /taking longer than expected/i );
-
-		await jest.advanceTimersByTimeAsync( 180 * 1000 );
-		await assertion;
+		await Promise.all( [
+			expect( pending ).rejects.toThrow( /taking longer than expected/i ),
+			vi.advanceTimersByTimeAsync( 180 * 1000 ),
+		] );
 
 		// The abandoned build settles late. It must be swallowed: the wait already reported a
 		// timeout, and an unhandled rejection here would surface as a spurious flow exception.
 		failBuild( new Error( 'Atomic transfer failed with status: error' ) );
 		await Promise.resolve();
 
-		jest.useRealTimers();
+		vi.useRealTimers();
+	} );
+} );
+
+describe( 'getWowFunnelHandoffUrl', () => {
+	beforeEach( () => {
+		vi.clearAllMocks();
+		mockGetSiteAdminUrl.mockResolvedValue( 'https://fetched.example.com/wp-admin/' );
+		mockGetSiteEditorUrl.mockReturnValue( 'https://example.com/editor' );
+	} );
+
+	/**
+	 * The funnel lands in Big Sky's easy mode, where a build-wow build lands too. Easy mode
+	 * only runs on the edit canvas, so the hand-off has to force it.
+	 */
+	it( 'hands the customer to the site editor in easy mode on the edit canvas', async () => {
+		const url = await getWowFunnelHandoffUrl( {
+			dest: 'editor',
+			siteIdentifier: 'site.example.com',
+			adminUrl: 'https://site.example.com/wp-admin/',
+		} );
+
+		expect( url ).toBe( 'https://example.com/editor' );
+		expect( mockGetSiteEditorUrl ).toHaveBeenCalledWith(
+			'https://site.example.com/wp-admin/',
+			expect.objectContaining( { canvasEdit: true, easyMode: true } )
+		);
+	} );
+
+	/**
+	 * Easy mode always edits a page, and the plugin substitutes the site's own front page for
+	 * the route — but only when the URL names no route. A `p` here (even `p=/`, the home
+	 * template) would stop that substitution.
+	 */
+	it( 'names no route, so the plugin can pick the front page itself', async () => {
+		await getWowFunnelHandoffUrl( {
+			dest: 'editor',
+			siteIdentifier: 'site.example.com',
+			adminUrl: 'https://site.example.com/wp-admin/',
+		} );
+
+		const options = mockGetSiteEditorUrl.mock.calls[ 0 ][ 1 ];
+		expect( options ).not.toHaveProperty( 'path' );
+	} );
+
+	it( 'uses the admin URL it is handed rather than fetching one', async () => {
+		await getWowFunnelHandoffUrl( {
+			dest: 'editor',
+			siteIdentifier: 'site.example.com',
+			adminUrl: 'https://site.example.com/wp-admin/',
+		} );
+
+		expect( mockGetSiteAdminUrl ).not.toHaveBeenCalled();
+	} );
+
+	it( 'fetches the admin URL when it is not handed one', async () => {
+		await getWowFunnelHandoffUrl( { dest: 'editor', siteIdentifier: 'site.example.com' } );
+
+		expect( mockGetSiteAdminUrl ).toHaveBeenCalledWith( 'site.example.com' );
+		expect( mockGetSiteEditorUrl ).toHaveBeenCalledWith(
+			'https://fetched.example.com/wp-admin/',
+			expect.objectContaining( { canvasEdit: true, easyMode: true } )
+		);
 	} );
 } );

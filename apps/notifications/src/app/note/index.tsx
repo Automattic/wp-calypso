@@ -1,5 +1,4 @@
 import {
-	__experimentalDivider as Divider,
 	__experimentalHStack as HStack,
 	__experimentalVStack as VStack,
 	__experimentalHeading as Heading,
@@ -8,18 +7,22 @@ import {
 	CardBody,
 } from '@wordpress/components';
 import { useViewportMatch } from '@wordpress/compose';
-import { __, isRTL } from '@wordpress/i18n';
+import { __, isRTL, sprintf } from '@wordpress/i18n';
 import { chevronLeft, chevronRight, arrowUp, arrowDown } from '@wordpress/icons';
 import clsx from 'clsx';
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { getActions } from '../../panel/helpers/notes';
 import actions from '../../panel/state/actions';
 import getAllNotes from '../../panel/state/selectors/get-all-notes';
-import getIsNoteApproved from '../../panel/state/selectors/get-is-note-approved';
+import getIsNotePendingApproval from '../../panel/state/selectors/get-is-note-pending-approval';
 import getIsNoteRead from '../../panel/state/selectors/get-is-note-read';
-import { NoteBody, ActionBlock } from '../templates/body';
+import { useAppContext } from '../context';
+import SimplifiedNote, { hasNoteContext } from '../note-simplified';
+import { getTemporaryNoteTitle, toSentenceCase } from '../note-simplified/labels';
+import { NoteBody, ActionBlock, ReplyFooter, SimplifiedActionBlock } from '../templates/body';
 import CloseButton from '../templates/close-button';
+import MarkUnreadButton from '../templates/mark-unread-button';
 import NoteSummary from '../templates/note-summary';
 import './style.scss';
 import type { NoteNavigation } from './hooks';
@@ -33,15 +36,14 @@ const hasBadge = ( body: NoteObject[ 'body' ] ) =>
 
 const getClasses = ( {
 	note,
-	isApproved,
+	isPendingApproval,
 	isRead,
 }: {
 	note: NoteObject;
-	isApproved: boolean;
+	isPendingApproval: boolean;
 	isRead: boolean;
 } ) => {
 	let hasCommentReply = false;
-	let hasUnapprovedComment = false;
 	if ( 'comment' === note.type ) {
 		const noteBody = note.body;
 		const noteActions = getActions( note );
@@ -49,11 +51,6 @@ const getClasses = ( {
 			/* Check if note has a reply to another comment */
 			if ( noteBody[ 1 ] && noteBody[ 1 ].nest_level && noteBody[ 1 ].nest_level > 0 ) {
 				hasCommentReply = true;
-			}
-
-			/* Check if note has unapproved comment */
-			if ( 'approve-comment' in noteActions && ! isApproved ) {
-				hasUnapprovedComment = true;
 			}
 		}
 	}
@@ -63,7 +60,7 @@ const getClasses = ( {
 		read: isRead,
 		unread: ! isRead,
 		wpnc__badge: hasBadge( note.body ),
-		'wpnc__comment-unapproved': hasUnapprovedComment,
+		'wpnc__comment-unapproved': isPendingApproval,
 	} );
 };
 
@@ -79,13 +76,30 @@ type NoteProps = {
 const Note = ( { isDismissible, noteId, setSelectedNoteId, noteNavigation }: NoteProps ) => {
 	const dispatch = useDispatch();
 	const isLargeScreen = useViewportMatch( 'large' );
-	const goBack = () => setSelectedNoteId( undefined );
+
+	// Spam and trash go back once their request lands, and by then another note may be open, in
+	// this Note or in a new one.
+	const shownNoteIdRef = useRef< string >( undefined );
+	useEffect( () => {
+		shownNoteIdRef.current = noteId;
+		return () => {
+			shownNoteIdRef.current = undefined;
+		};
+	}, [ noteId ] );
+	const goBack = () => {
+		if ( shownNoteIdRef.current === noteId ) {
+			setSelectedNoteId( undefined );
+		}
+	};
 
 	const notes = useSelector( ( state ) => ( getAllNotes( state ) || [] ) as NoteObject[] );
 	const note = notes.find( ( note ) => String( note.id ) === noteId );
 
-	const isApproved = useSelector( ( state ) => note && getIsNoteApproved( state, note ) );
+	const isPendingApproval = useSelector(
+		( state ) => !! note && getIsNotePendingApproval( state, note )
+	);
 	const isRead = useSelector( ( state ) => note && getIsNoteRead( state, note ) );
+	const { isViewSettingsEnabled: isSimplified, locale } = useAppContext();
 
 	useEffect( () => {
 		if ( note?.id ) {
@@ -96,6 +110,11 @@ const Note = ( { isDismissible, noteId, setSelectedNoteId, noteNavigation }: Not
 	if ( ! note ) {
 		return null;
 	}
+
+	const isSimplifiedNote = isSimplified && hasNoteContext( note );
+	const title = isSimplified
+		? toSentenceCase( isSimplifiedNote ? getTemporaryNoteTitle( note ) : note.title, locale )
+		: note.title;
 
 	return (
 		<>
@@ -110,19 +129,34 @@ const Note = ( { isDismissible, noteId, setSelectedNoteId, noteNavigation }: Not
 			>
 				<HStack>
 					<HStack justify="flex-start">
-						{ ! isLargeScreen && (
-							<Button
-								size="small"
-								icon={ isRTL() ? chevronRight : chevronLeft }
-								label={ __( 'Back' ) }
-								onClick={ goBack }
-							/>
-						) }
-						<Heading level={ 3 } size={ 15 } weight={ 500 }>
-							{ note.title }
+						<Heading
+							level={ 3 }
+							size={ 15 }
+							weight="var(--wpds-typography-font-weight-emphasis, 600)"
+						>
+							{ isLargeScreen ? (
+								title
+							) : (
+								// The title goes back too, so the target isn't just the arrow. Its
+								// name starts with the visible title, for voice control.
+								<Button
+									size="small"
+									className="wpnc__note-back"
+									icon={ isRTL() ? chevronRight : chevronLeft }
+									text={ title }
+									label={ sprintf(
+										/* translators: %s is the open notification's title, e.g. "New post". */
+										__( '%s, back to notifications' ),
+										title
+									) }
+									showTooltip={ false }
+									onClick={ goBack }
+								/>
+							) }
 						</Heading>
 					</HStack>
 					<HStack justify="flex-end" style={ { width: 'auto', flexShrink: 0 } }>
+						<MarkUnreadButton note={ note } goBack={ goBack } />
 						{ ! isLargeScreen && (
 							<>
 								<Button
@@ -148,15 +182,36 @@ const Note = ( { isDismissible, noteId, setSelectedNoteId, noteNavigation }: Not
 				</HStack>
 			</CardHeader>
 			<CardBody size="small" style={ { maxHeight: 'unset' } }>
-				<VStack justify="flex-start" spacing={ 4 }>
-					<NoteSummary note={ note } />
-					<Divider style={ { color: 'var( --color-border-subtle, #f0f0f0 )' } } />
-					<div className={ getClasses( { note, isApproved, isRead } ) }>
-						<NoteBody note={ note } />
-					</div>
+				<VStack justify="flex-start" spacing={ isSimplifiedNote ? 6 : 4 }>
+					{ isSimplifiedNote && <SimplifiedNote note={ note } /> }
+					{ ! isSimplifiedNote && !! note.header?.length && (
+						<>
+							<NoteSummary header={ note.header } url={ note.url } />
+							<hr
+								style={ {
+									border: 0,
+									borderBlockEnd: '1px solid var( --color-border-subtle, #f0f0f0 )',
+									blockSize: 0,
+									margin: 0,
+								} }
+							/>
+						</>
+					) }
+					{ ! isSimplifiedNote && (
+						<div className={ getClasses( { note, isPendingApproval, isRead } ) }>
+							<NoteBody note={ note } />
+						</div>
+					) }
 				</VStack>
 			</CardBody>
-			<ActionBlock note={ note } goBack={ goBack } />
+			{ isSimplifiedNote ? (
+				<>
+					<SimplifiedActionBlock note={ note } goBack={ goBack } />
+					<ReplyFooter note={ note } />
+				</>
+			) : (
+				<ActionBlock note={ note } goBack={ goBack } />
+			) }
 		</>
 	);
 };

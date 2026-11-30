@@ -68,7 +68,6 @@ const CheckoutStepGroupContext = createContext< CheckoutStepGroupStore >( {
 		stepIdMap: {},
 		stepCompleteCallbackMap: {},
 		stepSkipValidationOnSubmitMap: {},
-		suppressNextForwardScroll: false,
 		hasUserInteractedWithSteps: false,
 	},
 	actions: {
@@ -81,7 +80,6 @@ const CheckoutStepGroupContext = createContext< CheckoutStepGroupStore >( {
 		getStepCompleteCallback: noopPromise,
 		getStepNumberFromId: noop,
 		setTotalSteps: noop,
-		setSuppressNextForwardScroll: noop,
 		setHasUserInteractedWithSteps: noop,
 	},
 	subscription: new SubscriptionManager(),
@@ -106,7 +104,6 @@ function createCheckoutStepGroupState(): CheckoutStepGroupState {
 		stepIdMap: {},
 		stepCompleteCallbackMap: {},
 		stepSkipValidationOnSubmitMap: {},
-		suppressNextForwardScroll: false,
 		hasUserInteractedWithSteps: false,
 	};
 }
@@ -262,14 +259,6 @@ function createCheckoutStepGroupActions(
 		return true;
 	};
 
-	// Allows a consumer to opt the next forward step change out of the
-	// scroll-into-view behavior below (e.g. a step auto-completing on load
-	// rather than the shopper pressing "Continue"). Consumed once by the
-	// scroll effect the next time it runs.
-	const setSuppressNextForwardScroll = ( value: boolean ) => {
-		state.suppressNextForwardScroll = value;
-	};
-
 	// Records that the shopper has touched the step content at least once. Read
 	// synchronously at click time, so it deliberately does not notify subscribers.
 	const setHasUserInteractedWithSteps = ( value: boolean ) => {
@@ -286,7 +275,6 @@ function createCheckoutStepGroupActions(
 		setStepComplete,
 		completeAllSteps,
 		makeStepActive,
-		setSuppressNextForwardScroll,
 		setHasUserInteractedWithSteps,
 	};
 }
@@ -545,15 +533,11 @@ function CheckoutStepGroupWrapper( {
 			// view. This corrects the viewport position on mobile after the previous
 			// step's content collapses and causes the layout to shift.
 			if ( scrollToStepOnForwardNavigation && newStep > prevStep ) {
-				if ( store.state.suppressNextForwardScroll ) {
-					store.state.suppressNextForwardScroll = false;
-				} else {
-					const newStepId = Object.entries( store.state.stepIdMap ).find(
-						( [ , num ] ) => num === newStep
-					)?.[ 0 ];
-					if ( newStepId ) {
-						document.getElementById( newStepId )?.scrollIntoView?.( { block: 'start' } );
-					}
+				const newStepId = Object.entries( store.state.stepIdMap ).find(
+					( [ , num ] ) => num === newStep
+				)?.[ 0 ];
+				if ( newStepId ) {
+					document.getElementById( newStepId )?.scrollIntoView?.( { block: 'start' } );
 				}
 			}
 		}
@@ -809,6 +793,7 @@ export function CheckoutFormSubmit( {
 	submitButtonHeader,
 	submitButtonFooter,
 	disableSubmitButton,
+	disableContinueButton,
 	submitButton,
 	onPageLoadError,
 	continueToNextIncompleteStep,
@@ -817,6 +802,11 @@ export function CheckoutFormSubmit( {
 	submitButtonHeader?: ReactNode;
 	submitButtonFooter?: ReactNode;
 	disableSubmitButton?: boolean;
+	/**
+	 * Disables the "Continue" button shown by `continueToNextIncompleteStep`,
+	 * for when a step's content is not ready to be validated yet.
+	 */
+	disableContinueButton?: boolean;
 	submitButton?: ReactNode;
 	onPageLoadError?: CheckoutPageErrorCallback;
 	continueToNextIncompleteStep?: boolean;
@@ -831,6 +821,7 @@ export function CheckoutFormSubmit( {
 		stepSkipValidationOnSubmitMap,
 	} = state;
 	const { getStepCompleteCallback, setStepCompleteStatus, makeStepActive } = actions;
+	const { formStatus } = useFormStatus();
 	const isThereAnotherNumberedStep = activeStepNumber < totalSteps;
 	const areAllStepsComplete = Object.values( stepCompleteStatus ).every(
 		( isComplete ) => isComplete === true
@@ -946,11 +937,10 @@ export function CheckoutFormSubmit( {
 	// actually an incomplete step to go to. The latter guard matters for returning
 	// purchasers whose steps are all auto-completed while the active step is still
 	// an earlier step: there is nothing to continue to, so show the Pay button.
+	// `disableSubmitButton` only disables Pay. Continue validates the current
+	// step rather than paying, so it stays available while a later step exists.
 	const showContinueToNextIncompleteStep =
-		!! continueToNextIncompleteStep &&
-		! disableSubmitButton &&
-		isThereAnotherNumberedStep &&
-		!! nextIncompleteStepId;
+		!! continueToNextIncompleteStep && isThereAnotherNumberedStep && !! nextIncompleteStepId;
 
 	const goToNextIncompleteStep = async () => {
 		// Prefer the next incomplete step; otherwise just advance one step so the
@@ -1018,10 +1008,16 @@ export function CheckoutFormSubmit( {
 					className="checkout-steps__continue-button"
 					// Distinguish this from the per-step inline "Continue" buttons for
 					// assistive technology, which would otherwise announce "Continue" twice.
-					aria-label={ __( 'Continue to the next step' ) }
+					aria-label={
+						formStatus === FormStatus.VALIDATING
+							? __( 'Please wait…' )
+							: __( 'Continue to the next step' )
+					}
 					onClick={ goToNextIncompleteStep }
+					disabled={ disableContinueButton || formStatus !== FormStatus.READY }
+					isBusy={ formStatus === FormStatus.VALIDATING }
 				>
-					{ __( 'Continue' ) }
+					{ formStatus === FormStatus.VALIDATING ? __( 'Please wait…' ) : __( 'Continue' ) }
 				</Button>
 			) : (
 				submitButton || (
@@ -1044,7 +1040,7 @@ const StepWrapper = styled.div< HTMLAttributes< HTMLDivElement > >`
 	box-sizing: border-box;
 
 	@media ( ${ ( props ) => props.theme.breakpoints.tabletUp } ) {
-		padding: 50px 0 0 0;
+		padding: 32px 0 0 0;
 	}
 `;
 
@@ -1248,17 +1244,6 @@ export function useSetStepComplete(): SetStepComplete {
 export function useCompleteAllSteps(): CompleteAllSteps {
 	const store = useContext( CheckoutStepGroupContext );
 	return store.actions.completeAllSteps;
-}
-
-/**
- * Opts the next forward step change out of the scroll-into-view behavior
- * (see `scrollToStepOnForwardNavigation`). Intended for step changes caused
- * by something other than the shopper pressing "Continue" (e.g. a step
- * auto-completing on load), where jumping the viewport would be surprising.
- */
-export function useSuppressNextForwardScroll(): ( value: boolean ) => void {
-	const store = useContext( CheckoutStepGroupContext );
-	return store.actions.setSuppressNextForwardScroll;
 }
 
 export function useMakeStepActive(): MakeStepActive {

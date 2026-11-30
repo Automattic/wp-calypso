@@ -1,4 +1,16 @@
+import { isSupportSession } from '@automattic/calypso-support-session';
+import { vi } from 'vitest';
 import { shouldLoadSurvicate, SURVICATE_WORKSPACE_ID } from '../conditions';
+
+vi.mock( '@automattic/calypso-support-session', () => ( {
+	isSupportSession: vi.fn( () => false ),
+} ) );
+
+const mockIsSupportSession = vi.mocked( isSupportSession );
+
+beforeEach( () => {
+	mockIsSupportSession.mockReturnValue( false );
+} );
 
 describe( 'SURVICATE_WORKSPACE_ID', () => {
 	test( 'should be the expected workspace ID', () => {
@@ -28,5 +40,10 @@ describe( 'shouldLoadSurvicate', () => {
 
 	test( 'should return false for non-English on mobile', () => {
 		expect( shouldLoadSurvicate( { locale: 'fr', isMobile: true } ) ).toBe( false );
+	} );
+
+	test( 'should return false during a support session', () => {
+		mockIsSupportSession.mockReturnValue( true );
+		expect( shouldLoadSurvicate( { locale: 'en', isMobile: false } ) ).toBe( false );
 	} );
 } );

@@ -1,17 +1,14 @@
 /**
- * @jest-environment jsdom
+ * @vitest-environment jsdom
  */
 // @ts-nocheck - TODO: Fix TypeScript issues
-import { render, screen } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
-import { dispatch } from '@wordpress/data';
+import { render, screen, waitFor } from '@testing-library/react';
+import { useViewportMatch } from '@wordpress/compose';
 import nock from 'nock';
-import useCartKey from 'calypso/my-sites/checkout/use-cart-key';
+import { type Mock, vi } from 'vitest';
 import { isMarketplaceProduct } from 'calypso/state/products-list/selectors';
-import { getDomainsBySiteId, hasLoadedSiteDomains } from 'calypso/state/sites/domains/selectors';
 import { getPlansBySiteId } from 'calypso/state/sites/plans/selectors/get-plans-by-site';
-import { isJetpackSite } from 'calypso/state/sites/selectors';
-import { CHECKOUT_STORE } from '../lib/wpcom-store';
+import { resetCheckoutStores } from '../lib/checkout-stores';
 import {
 	domainProduct,
 	domainTransferProduct,
@@ -25,20 +22,23 @@ import {
 	mockCachedContactDetailsEndpoint,
 	mockGetPaymentMethodsEndpoint,
 	mockLogStashEndpoint,
+	mockPayPalConfigurationEndpoint,
+	mockGetSiteDomainsEndpoint,
 	mockGetSupportedCountriesEndpoint,
 	oneTimePurchase,
 } from './util';
 import { MockCheckout } from './util/mock-checkout';
+import { setupUserNoPointerEvents } from './util/setup-user';
 import type { CartKey, ResponseCart } from '@automattic/shopping-cart';
 
-jest.mock( 'calypso/state/sites/selectors' );
-jest.mock( 'calypso/state/sites/domains/selectors' );
-jest.mock( 'calypso/state/selectors/is-site-automated-transfer' );
-jest.mock( 'calypso/state/sites/plans/selectors/get-plans-by-site' );
-jest.mock( 'calypso/my-sites/checkout/use-cart-key' );
-jest.mock( 'calypso/lib/analytics/utils/refresh-country-code-cookie-gdpr' );
-jest.mock( 'calypso/state/products-list/selectors/is-marketplace-product' );
-jest.mock( 'calypso/lib/navigate' );
+vi.mock( 'calypso/state/sites/plans/selectors/get-plans-by-site' );
+vi.mock( 'calypso/lib/analytics/utils/refresh-country-code-cookie-gdpr' );
+vi.mock( 'calypso/state/products-list/selectors/is-marketplace-product' );
+vi.mock( 'calypso/lib/navigate' );
+vi.mock( '@wordpress/compose', async () => ( {
+	...( await vi.importActual< typeof import( '@wordpress/compose' ) >( '@wordpress/compose' ) ),
+	useViewportMatch: vi.fn(),
+} ) );
 
 describe( 'Checkout contact step', () => {
 	const mainCartKey = 'foo.com' as CartKey;
@@ -46,24 +46,24 @@ describe( 'Checkout contact step', () => {
 	const initialCart: ResponseCart = { ...getBasicCart(), cart_key: siteId };
 	const defaultPropsForMockCheckout = {
 		initialCart,
+		cartKey: mainCartKey,
 	};
 
 	getPlansBySiteId.mockImplementation( () => ( {
 		data: getActivePersonalPlanDataForType( 'yearly' ),
 	} ) );
-	hasLoadedSiteDomains.mockImplementation( () => true );
-	getDomainsBySiteId.mockImplementation( () => [] );
+	mockGetSiteDomainsEndpoint( [] );
 	isMarketplaceProduct.mockImplementation( () => false );
-	isJetpackSite.mockImplementation( () => false );
-	( useCartKey as jest.Mock ).mockImplementation( () => mainCartKey );
 	mockMatchMediaOnWindow();
 
 	beforeEach( () => {
-		dispatch( CHECKOUT_STORE ).reset();
+		( useViewportMatch as Mock ).mockReturnValue( false );
+		resetCheckoutStores();
 		nock.cleanAll();
 		mockGetVatInfoEndpoint( {} );
 		mockGetPaymentMethodsEndpoint( [] );
 		mockLogStashEndpoint();
+		mockPayPalConfigurationEndpoint();
 		mockGetSupportedCountriesEndpoint( countryList );
 		mockCachedContactDetailsEndpoint( {} );
 		mockGetVatInfoEndpoint( {} );
@@ -100,6 +100,20 @@ describe( 'Checkout contact step', () => {
 		).toBeInTheDocument();
 	} );
 
+	it( 'disables the sidebar Continue button until cached contact details have prefilled', async () => {
+		// The sidebar submit area, which renders this Continue, is only used at large viewports.
+		( useViewportMatch as Mock ).mockReturnValue( true );
+		render( <MockCheckout { ...defaultPropsForMockCheckout } /> );
+		expect( await screen.findByText( 'Retrieving contact details…' ) ).toBeInTheDocument();
+		expect( await screen.findByLabelText( 'Continue to the next step' ) ).toBeDisabled();
+		await waitFor( () => {
+			expect( screen.queryByText( 'Retrieving contact details…' ) ).not.toBeInTheDocument();
+		} );
+		await waitFor( () => {
+			expect( screen.getByLabelText( 'Continue to the next step' ) ).not.toBeDisabled();
+		} );
+	} );
+
 	it( 'renders the tax fields only when no domain is in the cart', async () => {
 		const cartChanges = { products: [ planWithoutDomain ] };
 		render( <MockCheckout { ...defaultPropsForMockCheckout } cartChanges={ cartChanges } /> );
@@ -124,6 +138,17 @@ describe( 'Checkout contact step', () => {
 		expect( screen.getByText( 'Email' ) ).toBeInTheDocument();
 	} );
 
+	it( 'renders a help link in the contact step title when a domain is in the cart', async () => {
+		const cartChanges = { products: [ planWithBundledDomain, domainProduct ] };
+		render( <MockCheckout { ...defaultPropsForMockCheckout } cartChanges={ cartChanges } /> );
+
+		expect( await screen.findByText( 'Enter your contact information' ) ).toBeInTheDocument();
+		expect( await screen.findByRole( 'link', { name: 'Learn more' } ) ).toHaveAttribute(
+			'href',
+			'https://wordpress.com/support/domains/private-domain-registration/'
+		);
+	} );
+
 	it( 'does not render country-specific domain fields when no country has been chosen and a domain is in the cart', async () => {
 		const cartChanges = { products: [ planWithBundledDomain, domainProduct ] };
 		render( <MockCheckout { ...defaultPropsForMockCheckout } cartChanges={ cartChanges } /> );
@@ -137,7 +162,7 @@ describe( 'Checkout contact step', () => {
 	} );
 
 	it( 'renders country-specific domain fields when a country has been chosen and a domain is in the cart', async () => {
-		const user = userEvent.setup();
+		const user = setupUserNoPointerEvents();
 		const cartChanges = { products: [ planWithBundledDomain, domainProduct ] };
 		render( <MockCheckout { ...defaultPropsForMockCheckout } cartChanges={ cartChanges } /> );
 		await user.selectOptions( await screen.findByLabelText( 'Country' ), 'US' );
@@ -151,7 +176,7 @@ describe( 'Checkout contact step', () => {
 	} );
 
 	it( 'renders domain fields with postal code when a country with postal code support has been chosen and a plan is in the cart', async () => {
-		const user = userEvent.setup();
+		const user = setupUserNoPointerEvents();
 		const cartChanges = { products: [ planWithoutDomain ] };
 		render( <MockCheckout { ...defaultPropsForMockCheckout } cartChanges={ cartChanges } /> );
 		await user.selectOptions( await screen.findByLabelText( 'Country' ), 'US' );
@@ -160,7 +185,7 @@ describe( 'Checkout contact step', () => {
 	} );
 
 	it( 'renders domain fields except postal code when a country without postal code support has been chosen and a plan is in the cart', async () => {
-		const user = userEvent.setup();
+		const user = setupUserNoPointerEvents();
 		const cartChanges = { products: [ planWithoutDomain ] };
 		render( <MockCheckout { ...defaultPropsForMockCheckout } cartChanges={ cartChanges } /> );
 		await user.selectOptions( await screen.findByLabelText( 'Country' ), 'CW' );
@@ -169,7 +194,7 @@ describe( 'Checkout contact step', () => {
 	} );
 
 	it( 'renders domain fields with postal code when a country with postal code support has been chosen and a domain is in the cart', async () => {
-		const user = userEvent.setup();
+		const user = setupUserNoPointerEvents();
 		const cartChanges = { products: [ planWithBundledDomain, domainProduct ] };
 		render( <MockCheckout { ...defaultPropsForMockCheckout } cartChanges={ cartChanges } /> );
 		await user.selectOptions( await screen.findByLabelText( 'Country' ), 'US' );
@@ -179,8 +204,21 @@ describe( 'Checkout contact step', () => {
 		expect( screen.getByText( 'ZIP code' ) ).toBeInTheDocument();
 	} );
 
+	it( 'autodetects the phone country from a dialing code typed into the phone field', async () => {
+		const user = setupUserNoPointerEvents();
+		const cartChanges = { products: [ planWithBundledDomain, domainProduct ] };
+		const { container } = render(
+			<MockCheckout { ...defaultPropsForMockCheckout } cartChanges={ cartChanges } />
+		);
+		await user.selectOptions( await screen.findByLabelText( 'Country' ), 'US' );
+		await user.type( screen.getByPlaceholderText( 'Phone' ), '+447911123456' );
+
+		expect( container.querySelector( '.phone-input__country-select' ) ).toHaveValue( 'GB' );
+		expect( screen.getByPlaceholderText( 'Phone' ) ).toHaveValue( '+44 7911 123456' );
+	} );
+
 	it( 'renders domain fields except postal code when a country without postal code support has been chosen and a domain is in the cart', async () => {
-		const user = userEvent.setup();
+		const user = setupUserNoPointerEvents();
 		const cartChanges = { products: [ planWithBundledDomain, domainProduct ] };
 		render( <MockCheckout { ...defaultPropsForMockCheckout } cartChanges={ cartChanges } /> );
 		await user.selectOptions( await screen.findByLabelText( 'Country' ), 'CW' );

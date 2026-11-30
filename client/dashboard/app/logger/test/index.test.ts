@@ -1,32 +1,44 @@
 /**
- * @jest-environment jsdom
+ * @vitest-environment jsdom
  */
 
 import { captureException } from '@automattic/calypso-sentry';
+import { type MockInstance, vi } from 'vitest';
 import { logToLogstash } from 'calypso/lib/logstash';
 import { maybeReloadForChunkError } from '../../chunk-load-recovery';
-import { handleOnCatch, initLogger } from '../index';
+import { getDomInterferenceReport } from '../dom-interference';
+import { handleOnCatch, handleUncaughtError, initLogger } from '../index';
 import type { AnyRouter } from '@tanstack/react-router';
 import type { ErrorInfo } from 'react';
 
-jest.mock( '@automattic/calypso-config', () => jest.fn( () => 'development' ) );
-jest.mock( '@automattic/calypso-sentry', () => ( {
-	captureException: jest.fn(),
+vi.mock( '@automattic/calypso-config', () => ( { default: vi.fn( () => 'development' ) } ) );
+vi.mock( '@automattic/calypso-sentry', () => ( {
+	captureException: vi.fn(),
 } ) );
-jest.mock( 'calypso/lib/logstash', () => ( {
-	logToLogstash: jest.fn(),
+vi.mock( 'calypso/lib/logstash', () => ( {
+	logToLogstash: vi.fn(),
 } ) );
-jest.mock( '../../chunk-load-recovery', () => ( {
-	maybeReloadForChunkError: jest.fn(),
+vi.mock( '../../chunk-load-recovery', () => ( {
+	maybeReloadForChunkError: vi.fn(),
+} ) );
+vi.mock( '../dom-interference', () => ( {
+	getDomInterferenceReport: vi.fn( () => ( {
+		tags: { dom_google_translate: 'true' },
+		context: { fontCount: 3 },
+	} ) ),
 } ) );
 
-const mockedLogToLogstash = jest.mocked( logToLogstash );
-const mockedCaptureException = jest.mocked( captureException );
-const mockedMaybeReloadForChunkError = jest.mocked( maybeReloadForChunkError );
+const mockedLogToLogstash = vi.mocked( logToLogstash );
+const mockedCaptureException = vi.mocked( captureException );
+const mockedMaybeReloadForChunkError = vi.mocked( maybeReloadForChunkError );
 
 beforeEach( () => {
-	jest.clearAllMocks();
+	vi.clearAllMocks();
 	mockedMaybeReloadForChunkError.mockReturnValue( false );
+	vi.mocked( getDomInterferenceReport ).mockReturnValue( {
+		tags: { dom_google_translate: 'true' },
+		context: { fontCount: 3 },
+	} );
 } );
 
 type ResolvedListener = ( event: { fromLocation?: { href: string } } ) => void;
@@ -59,7 +71,7 @@ const createErrorInfo = ( stack = 'at SomeComponent' ): ErrorInfo => ( {
 } );
 
 describe( 'handleOnCatch', () => {
-	it( 'does not log or capture benign inaccessible Jetpack error', () => {
+	test( 'does not log or capture benign inaccessible Jetpack error', () => {
 		const error = new Error( 'The Jetpack site is inaccessible or returned an error' );
 		error.name = 'ParseError';
 
@@ -76,7 +88,7 @@ describe( 'handleOnCatch', () => {
 		expect( mockedCaptureException ).not.toHaveBeenCalled();
 	} );
 
-	it( 'logs and captures a non-benign error', () => {
+	test( 'logs and captures a non-benign error with DOM fingerprint and component stack', () => {
 		const error = new Error( 'Boom' );
 		const errorInfo = createErrorInfo( 'at SitePage' );
 		const router = createRouter( { siteSlug: 'my-site', someId: '123' } );
@@ -108,21 +120,33 @@ describe( 'handleOnCatch', () => {
 					site_slug: 'my-site',
 					some_id: '123',
 				},
+				dom_google_translate: 'true',
+				dom_interference: { fontCount: 3 },
 			},
 		} );
 
 		expect( mockedCaptureException ).toHaveBeenCalledTimes( 1 );
 		expect( mockedCaptureException ).toHaveBeenCalledWith( error, {
-			tags: {
-				calypso_section: 'dashboard',
-				site_slug: 'my-site',
-				some_id: '123',
+			captureContext: {
+				tags: {
+					calypso_section: 'dashboard',
+					site_slug: 'my-site',
+					some_id: '123',
+					dom_google_translate: 'true',
+				},
+				contexts: {
+					'dom-interference': { fontCount: 3 },
+					react: { componentStack: 'at SitePage' },
+				},
+				extra: { previous_path: '/sites/my-site' },
+				// Splits the react-dom mega-issue by the failing component without
+				// touching `exception.values`.
+				fingerprint: [ '{{ default }}', 'SitePage' ],
 			},
-			extra: { previous_path: '/sites/my-site' },
 		} );
 	} );
 
-	it( 'reports no previous path when the error happens on a fresh page load', () => {
+	test( 'reports no previous path when the error happens on a fresh page load', () => {
 		const error = new Error( 'Boom' );
 		const router = createRouter( { siteSlug: 'my-site' } );
 
@@ -142,7 +166,7 @@ describe( 'handleOnCatch', () => {
 		);
 	} );
 
-	it( 'does not log or capture when a chunk load error triggers a reload', () => {
+	test( 'does not log or capture when a chunk load error triggers a reload', () => {
 		mockedMaybeReloadForChunkError.mockReturnValue( true );
 
 		const error = new Error( 'Loading chunk emails failed.' );
@@ -158,7 +182,7 @@ describe( 'handleOnCatch', () => {
 		expect( mockedCaptureException ).not.toHaveBeenCalled();
 	} );
 
-	it( 'logs but does not capture when dashboard_backport is true', () => {
+	test( 'logs but does not capture when dashboard_backport is true', () => {
 		const error = new Error( 'Backport-only error' );
 		const errorInfo = createErrorInfo();
 		const router = createRouter( { siteSlug: 'my-site' } );
@@ -171,5 +195,51 @@ describe( 'handleOnCatch', () => {
 
 		expect( mockedLogToLogstash ).toHaveBeenCalledTimes( 1 );
 		expect( mockedCaptureException ).not.toHaveBeenCalled();
+	} );
+} );
+
+describe( 'handleUncaughtError', () => {
+	let consoleError: MockInstance;
+
+	beforeEach( () => {
+		consoleError = vi.spyOn( console, 'error' ).mockImplementation( () => {} );
+	} );
+
+	afterEach( () => {
+		consoleError.mockRestore();
+	} );
+
+	test( 'reports an uncaught error with fingerprint and component stack, and still console.errors', () => {
+		const error = new Error( 'Uncaught boom' );
+
+		handleUncaughtError( error, { componentStack: 'at DomainUpsellCardContent' } );
+
+		expect( mockedLogToLogstash ).toHaveBeenCalledTimes( 1 );
+		expect( mockedCaptureException ).toHaveBeenCalledWith( error, {
+			captureContext: {
+				tags: {
+					calypso_section: 'dashboard',
+					dom_google_translate: 'true',
+				},
+				contexts: {
+					'dom-interference': { fontCount: 3 },
+					react: { componentStack: 'at DomainUpsellCardContent' },
+				},
+				fingerprint: [ '{{ default }}', 'DomainUpsellCardContent' ],
+			},
+			// Without this React's own `reportGlobalError` path is bypassed and
+			// Sentry would default the event to `handled: true`.
+			mechanism: { type: 'react.onUncaughtError', handled: false },
+		} );
+		expect( consoleError ).toHaveBeenCalledWith( error );
+	} );
+
+	test( 'normalizes a non-Error value before reporting', () => {
+		handleUncaughtError( 'just a string', {} );
+
+		expect( mockedCaptureException ).toHaveBeenCalledTimes( 1 );
+		const reported = mockedCaptureException.mock.calls[ 0 ][ 0 ] as Error;
+		expect( reported ).toBeInstanceOf( Error );
+		expect( reported.message ).toBe( 'just a string' );
 	} );
 } );

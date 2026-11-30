@@ -1,9 +1,10 @@
 /**
- * @jest-environment jsdom
+ * @vitest-environment jsdom
  */
 import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import nock from 'nock';
+import { vi } from 'vitest';
 import { render } from '../../../test-utils';
 import ContactForm from '../contact-form';
 import type { DomainContactDetails } from '@automattic/api-core';
@@ -27,7 +28,7 @@ const frIndividualContact: DomainContactDetails = {
 	extra: { fr: { registrantType: 'individual' } },
 };
 
-const alwaysValid = jest.fn( () =>
+const alwaysValid = vi.fn( () =>
 	Promise.resolve( { success: true } )
 ) as unknown as ContactFormProps[ 'validate' ];
 
@@ -36,7 +37,16 @@ describe( '<ContactForm>', () => {
 		nock( 'https://public-api.wordpress.com:443' )
 			.persist()
 			.get( ( uri ) => uri.startsWith( '/rest/v1.1/domains/supported-countries' ) )
-			.reply( 200, [ { code: 'FR', name: 'France' } ] )
+			.reply( 200, [
+				{ code: 'FR', name: 'France' },
+				{ code: 'CA', name: 'Canada' },
+				{ code: 'IE', name: 'Ireland' },
+			] )
+			.get( ( uri ) => uri.startsWith( '/rest/v1.1/domains/supported-states/CA' ) )
+			.reply( 200, [
+				{ code: 'AB', name: 'Alberta' },
+				{ code: 'BC', name: 'British Columbia' },
+			] )
 			.get( ( uri ) => uri.startsWith( '/rest/v1.1/domains/supported-states/' ) )
 			.reply( 200, [] )
 			.get( ( uri ) => uri.startsWith( '/rest/v1.1/meta/sms-country-codes/' ) )
@@ -49,6 +59,115 @@ describe( '<ContactForm>', () => {
 		nock.cleanAll();
 	} );
 
+	test( 'clears a state that does not belong to the selected country instead of substituting one', async () => {
+		render(
+			<ContactForm
+				initialData={ {
+					...frIndividualContact,
+					countryCode: 'CA',
+					city: 'Grande Prairie',
+					state: 'XX',
+					postalCode: 'T8V 7S1',
+					extra: {},
+				} }
+				domainNames={ [ 'example.com' ] }
+				isSubmitting={ false }
+				onSubmit={ vi.fn() }
+				validate={ alwaysValid }
+			/>
+		);
+
+		const provinceSelect = await screen.findByRole( 'combobox', { name: 'Select Province' } );
+		expect( await screen.findByRole( 'option', { name: 'Alberta' } ) ).toBeVisible();
+		expect( provinceSelect ).toHaveValue( '' );
+	} );
+
+	test( 'does not submit a stored state for a country whose form hides the state field', async () => {
+		const user = userEvent.setup();
+		const onSubmit = vi.fn();
+
+		render(
+			<ContactForm
+				initialData={ {
+					...frIndividualContact,
+					countryCode: 'IE',
+					phone: '+353.11234567',
+					city: 'Galway',
+					state: 'Galway',
+					postalCode: 'A65 F4E2',
+					extra: {},
+				} }
+				domainNames={ [ 'example.com' ] }
+				isSubmitting={ false }
+				onSubmit={ onSubmit }
+				validate={ alwaysValid }
+			/>
+		);
+
+		const save = await screen.findByRole( 'button', { name: 'Save' } );
+		await user.type( await screen.findByRole( 'textbox', { name: 'City' } ), 'x' );
+		await waitFor( () => expect( save ).toBeEnabled(), { timeout: 3000 } );
+		await user.click( save );
+
+		expect( onSubmit ).toHaveBeenCalledWith(
+			expect.objectContaining( { city: 'Galwayx', state: '' } )
+		);
+	} );
+
+	test( 'shows the legal owner notice below the organization field', async () => {
+		render(
+			<ContactForm
+				initialData={ frIndividualContact }
+				domainNames={ [ 'example.fr' ] }
+				isSubmitting={ false }
+				onSubmit={ vi.fn() }
+				validate={ alwaysValid }
+			/>
+		);
+
+		expect(
+			await screen.findByRole( 'textbox', { name: 'Organization (Optional)' } )
+		).toBeVisible();
+		expect(
+			screen.getByText(
+				/the listed organization will be considered the legal domain owner and that this information will be publicly visible/
+			)
+		).toBeVisible();
+	} );
+
+	test( 'shows the ICANN verification notice below the email field', async () => {
+		render(
+			<ContactForm
+				initialData={ frIndividualContact }
+				domainNames={ [ 'example.com' ] }
+				isSubmitting={ false }
+				onSubmit={ vi.fn() }
+				validate={ alwaysValid }
+			/>
+		);
+
+		expect( await screen.findByRole( 'textbox', { name: 'Email' } ) ).toBeVisible();
+		expect( screen.getByText( /sends a verification to this email address/ ) ).toBeVisible();
+		const icannLink = screen.getByRole( 'link', { name: /^ICANN/ } );
+		expect( icannLink ).toHaveAttribute( 'target', '_blank' );
+		expect( icannLink ).not.toHaveTextContent( '\u2197' );
+	} );
+
+	test( 'shows the section title above the form when given', async () => {
+		render(
+			<ContactForm
+				title="Contact details"
+				initialData={ frIndividualContact }
+				domainNames={ [ 'example.com' ] }
+				isSubmitting={ false }
+				onSubmit={ vi.fn() }
+				validate={ alwaysValid }
+			/>
+		);
+
+		expect( await screen.findByRole( 'heading', { name: 'Contact details' } ) ).toBeVisible();
+	} );
+
 	test( 'lifts the .fr individual organization error once the registrant becomes an organization', async () => {
 		const user = userEvent.setup();
 
@@ -57,7 +176,7 @@ describe( '<ContactForm>', () => {
 				initialData={ frIndividualContact }
 				domainNames={ [ 'example.fr' ] }
 				isSubmitting={ false }
-				onSubmit={ jest.fn() }
+				onSubmit={ vi.fn() }
 				validate={ alwaysValid }
 			/>
 		);
@@ -87,6 +206,83 @@ describe( '<ContactForm>', () => {
 				expect(
 					screen.queryByText( /An individual \.fr registrant cannot have an organization/ )
 				).not.toBeInTheDocument();
+				expect( save ).toBeEnabled();
+			},
+			{ timeout: 3000 }
+		);
+	} );
+
+	// Regression test for DOMENG-1172: the registry rejects address lines shorter
+	// than two characters, so the form must catch them before submission.
+	test( 'blocks saving when a required address line is a single character', async () => {
+		const user = userEvent.setup();
+
+		render(
+			<ContactForm
+				initialData={ frIndividualContact }
+				domainNames={ [ 'example.fr' ] }
+				isSubmitting={ false }
+				onSubmit={ vi.fn() }
+				validate={ alwaysValid }
+			/>
+		);
+
+		const save = await screen.findByRole( 'button', { name: 'Save' } );
+		const address1 = await screen.findByRole( 'textbox', { name: 'Address' } );
+
+		await user.clear( address1 );
+		await user.type( address1, 'a' );
+		// Blur the field so its validation message is revealed.
+		await user.tab();
+
+		expect( await screen.findByText( 'Value is too short.' ) ).toBeVisible();
+		await waitFor( () => expect( save ).toBeDisabled(), { timeout: 3000 } );
+
+		await user.type( address1, 'b' );
+
+		await waitFor(
+			() => {
+				expect( screen.queryByText( 'Value is too short.' ) ).not.toBeInTheDocument();
+				expect( save ).toBeEnabled();
+			},
+			{ timeout: 3000 }
+		);
+	} );
+
+	// The second address line is optional, so an empty value must stay valid while
+	// a single character is still rejected. Start from a non-empty line 2 so that
+	// clearing it is still an edit (Save is gated on the form being dirty).
+	test( 'keeps an empty second address line valid but rejects a single character', async () => {
+		const user = userEvent.setup();
+
+		render(
+			<ContactForm
+				initialData={ { ...frIndividualContact, address2: 'Second floor' } }
+				domainNames={ [ 'example.fr' ] }
+				isSubmitting={ false }
+				onSubmit={ vi.fn() }
+				validate={ alwaysValid }
+			/>
+		);
+
+		const save = await screen.findByRole( 'button', { name: 'Save' } );
+		const address2 = await screen.findByRole( 'textbox', { name: /Address line 2/ } );
+
+		await user.clear( address2 );
+		await user.type( address2, 'a' );
+		// Blur the field so its validation message is revealed.
+		await user.tab();
+
+		expect( await screen.findByText( 'Value is too short.' ) ).toBeVisible();
+		await waitFor( () => expect( save ).toBeDisabled(), { timeout: 3000 } );
+
+		// Clearing it back to empty is valid — the field is optional — so saving is
+		// unblocked even though line 2 is now blank.
+		await user.clear( address2 );
+
+		await waitFor(
+			() => {
+				expect( screen.queryByText( 'Value is too short.' ) ).not.toBeInTheDocument();
 				expect( save ).toBeEnabled();
 			},
 			{ timeout: 3000 }

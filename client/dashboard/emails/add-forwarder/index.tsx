@@ -25,6 +25,7 @@ import { useAnalytics } from '../../app/analytics';
 import Breadcrumbs from '../../app/breadcrumbs';
 import { useAppContext } from '../../app/context';
 import { emailsRoute } from '../../app/router/emails';
+import { withSnackbar } from '../../app/snackbars/with-snackbar';
 import { ButtonStack } from '../../components/button-stack';
 import { Card, CardBody } from '../../components/card';
 import Notice from '../../components/notice';
@@ -50,17 +51,16 @@ export interface FormData {
 
 function AddEmailForwarder() {
 	const { basePath } = useAppContext();
-	const { createSuccessNotice, createErrorNotice } = useDispatch( noticesStore );
+	const { createErrorNotice } = useDispatch( noticesStore );
 	const { recordTracksEvent } = useAnalytics();
 
 	const { mutate: addEmailForwarder, isPending: isAddingEmailForwarder } = useMutation(
-		addEmailForwarderMutation()
+		withSnackbar( addEmailForwarderMutation(), { success: __( 'Email forwarder added.' ) } )
 	);
 	const navigate = useNavigate();
 
-	const { data: allEmailAccounts, isLoading: isLoadingEmailAccounts } = useQuery(
-		userMailboxesQuery()
-	);
+	const { data: allEmailAccounts, isLoading: isLoadingEmailAccounts } =
+		useQuery( userMailboxesQuery() );
 
 	// The endpoint emits a forwarding account for every domain that can host forwarding, whether
 	// or not any forwarders exist on it yet, so this covers the first-forwarder case too.
@@ -151,6 +151,7 @@ function AddEmailForwarder() {
 				id: 'email_address',
 				layout: {
 					type: 'row' as const,
+					alignment: 'start' as const,
 				},
 			},
 			'forwardingAddresses',
@@ -169,8 +170,8 @@ function AddEmailForwarder() {
 		( forwards?.length ?? 0 ) + forwardingAddresses.length >
 		( maxForwards ?? DEFAULT_MAX_DOMAIN_FORWARDS );
 
-	const duplicateForwardAddresses = forwardingAddresses.filter(
-		( addr ) => forwardsByMailbox.get( mailbox )?.includes( addr )
+	const duplicateForwardAddresses = forwardingAddresses.filter( ( addr ) =>
+		forwardsByMailbox.get( mailbox )?.includes( addr )
 	);
 
 	const { isValid: isFormValid } = useFormValidity( formData, fields, form );
@@ -210,7 +211,6 @@ function AddEmailForwarder() {
 			{
 				onSuccess: () => {
 					recordTracksEvent( 'calypso_dashboard_emails_add_forwarder_save_success' );
-					createSuccessNotice( __( 'Email forwarder added.' ), { type: 'snackbar' } );
 					navigate( {
 						to: '/emails',
 					} );
@@ -221,6 +221,7 @@ function AddEmailForwarder() {
 						const message =
 							typeof resp.message === 'object' ? resp.message.error_message : resp.message;
 
+						// eslint-disable-next-line no-restricted-syntax -- It has `actions`, which `withSnackbar()` can't show.
 						createErrorNotice(
 							sprintf(
 								/* Translators: %(emailAddress)s is the email address the user was attempting to add a forwarder for, %(message)s is the error message returned by the API. */
@@ -238,6 +239,7 @@ function AddEmailForwarder() {
 							}
 						);
 					} else {
+						// eslint-disable-next-line no-restricted-syntax -- It has `actions`, which `withSnackbar()` can't show.
 						createErrorNotice(
 							sprintf(
 								/* Translators: %(emailAddress)s is the email address the user was attempting to add a forwarder for. */

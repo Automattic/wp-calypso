@@ -1,5 +1,6 @@
 // @ts-nocheck - TODO: Fix TypeScript issues
 import { getEmptyResponseCartProduct } from '@automattic/shopping-cart';
+import { type Mock, vi } from 'vitest';
 import { createEbanxTokenVgs } from '../lib/create-ebanx-token-vgs';
 import multiPartnerCardProcessor from '../lib/multi-partner-card-processor';
 import {
@@ -27,8 +28,12 @@ import type {
 	PaymentMethod,
 } from '@stripe/stripe-js';
 
-jest.mock( '../lib/create-ebanx-token-vgs', () => ( {
-	createEbanxTokenVgs: jest.fn(),
+vi.mock( '../lib/create-ebanx-token-vgs', () => ( {
+	createEbanxTokenVgs: vi.fn(),
+} ) );
+
+vi.mock( 'calypso/blocks/login/utils/get-blackbox-session-id', () => ( {
+	getBlackboxSessionId: vi.fn().mockResolvedValue( undefined ),
 } ) );
 
 async function createMockStripeToken( {
@@ -322,10 +327,12 @@ describe( 'multiPartnerCardProcessor', () => {
 				cardNumberElement: mockCardNumberElement,
 			};
 			const expected = { payload: { success: 'true' }, type: 'SUCCESS' };
+			const onSiteCreated = vi.fn();
 			await expect(
 				multiPartnerCardProcessor( submitData, {
 					...options,
 					createUserAndSiteBeforeTransaction: true,
+					onSiteCreated,
 					contactDetails: {
 						email,
 						countryCode,
@@ -334,6 +341,7 @@ describe( 'multiPartnerCardProcessor', () => {
 				} )
 			).resolves.toStrictEqual( expected );
 			expect( createAccountEndpoint ).toHaveBeenCalledWith( expectedCreateAccountRequest );
+			expect( onSiteCreated ).toHaveBeenCalledWith( 1234567 );
 			expect( transactionsEndpoint ).toHaveBeenCalledWith( {
 				...basicExpectedStripeRequest,
 				cart: {
@@ -358,10 +366,12 @@ describe( 'multiPartnerCardProcessor', () => {
 				cardNumberElement: mockCardNumberElement,
 			};
 			const expected = { payload: { success: 'true' }, type: 'SUCCESS' };
+			const onSiteCreated = vi.fn();
 			await expect(
 				multiPartnerCardProcessor( submitData, {
 					...options,
 					createUserAndSiteBeforeTransaction: true,
+					onSiteCreated,
 					contactDetails: {
 						email,
 						countryCode,
@@ -370,6 +380,7 @@ describe( 'multiPartnerCardProcessor', () => {
 				} )
 			).resolves.toStrictEqual( expected );
 			expect( createAccountEndpoint ).toHaveBeenCalledWith( expectedCreateAccountRequest );
+			expect( onSiteCreated ).not.toHaveBeenCalled();
 			expect( transactionsEndpoint ).toHaveBeenCalledWith( basicExpectedStripeRequest );
 		} );
 
@@ -567,7 +578,7 @@ describe( 'multiPartnerCardProcessor', () => {
 			phoneNumber: '1111111111',
 			document: 'ebanx-document-code',
 		};
-		( createEbanxTokenVgs as jest.Mock ).mockImplementation( createMockEbanxTokenVgs );
+		( createEbanxTokenVgs as Mock ).mockImplementation( createMockEbanxTokenVgs );
 
 		it( 'throws an error if there is no vgsTokens in the submitted data', async () => {
 			const submitData = {
@@ -693,6 +704,85 @@ describe( 'multiPartnerCardProcessor', () => {
 					products: [ domainProduct ],
 				},
 				domain_details: basicExpectedDomainDetails,
+			} );
+		} );
+
+		describe( 'with no user', () => {
+			const loggedOutOptions = {
+				...options,
+				createUserAndSiteBeforeTransaction: true,
+				contactDetails: {
+					email,
+					countryCode,
+					postalCode,
+				},
+			};
+			const submitData = {
+				paymentPartner: 'ebanx',
+				...ebanxCardTransactionRequest,
+			};
+
+			beforeEach( () => {
+				( createEbanxTokenVgs as Mock ).mockClear();
+			} );
+
+			it( 'creates an account once before tokenizing and sends the new site to the endpoint', async () => {
+				const transactionsEndpoint = mockTransactionsEndpoint( mockTransactionsSuccessResponse );
+				const createAccountEndpoint = mockCreateAccountEndpoint(
+					mockCreateAccountSiteCreatedResponse
+				);
+				const expected = { payload: { success: 'true' }, type: 'SUCCESS' };
+				await expect(
+					multiPartnerCardProcessor( submitData, loggedOutOptions )
+				).resolves.toStrictEqual( expected );
+				expect( createAccountEndpoint ).toHaveBeenCalledTimes( 1 );
+				expect( createAccountEndpoint ).toHaveBeenCalledWith( expectedCreateAccountRequest );
+				expect( createEbanxTokenVgs ).toHaveBeenCalledTimes( 1 );
+				expect( createAccountEndpoint.mock.invocationCallOrder[ 0 ] ).toBeLessThan(
+					( createEbanxTokenVgs as Mock ).mock.invocationCallOrder[ 0 ]
+				);
+				expect( transactionsEndpoint ).toHaveBeenCalledWith( {
+					...basicExpectedEbanxRequest,
+					cart: {
+						...basicExpectedStripeRequest.cart,
+						blog_id: 1234567,
+						cart_key: 1234567,
+						coupon: '',
+					},
+				} );
+			} );
+
+			it( 'returns an error response without tokenizing if account creation fails', async () => {
+				const transactionsEndpoint = mockTransactionsEndpoint( mockTransactionsSuccessResponse );
+				mockCreateAccountEndpoint( () => [
+					400,
+					{
+						error: 'test_error',
+						message: 'account error',
+					},
+				] );
+				const expected = { payload: 'account error', type: 'ERROR' };
+				await expect(
+					multiPartnerCardProcessor( submitData, loggedOutOptions )
+				).resolves.toStrictEqual( expected );
+				expect( createEbanxTokenVgs ).not.toHaveBeenCalled();
+				expect( transactionsEndpoint ).not.toHaveBeenCalled();
+			} );
+
+			it( 'returns an error response without sending the transaction if tokenization fails', async () => {
+				const transactionsEndpoint = mockTransactionsEndpoint( mockTransactionsSuccessResponse );
+				const createAccountEndpoint = mockCreateAccountEndpoint(
+					mockCreateAccountSiteCreatedResponse
+				);
+				( createEbanxTokenVgs as Mock ).mockRejectedValueOnce(
+					new Error( 'ebanx error: tokenization failed' )
+				);
+				const expected = { payload: 'ebanx error: tokenization failed', type: 'ERROR' };
+				await expect(
+					multiPartnerCardProcessor( submitData, loggedOutOptions )
+				).resolves.toStrictEqual( expected );
+				expect( createAccountEndpoint ).toHaveBeenCalledTimes( 1 );
+				expect( transactionsEndpoint ).not.toHaveBeenCalled();
 			} );
 		} );
 	} );

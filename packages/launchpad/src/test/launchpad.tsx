@@ -2,16 +2,16 @@ import { recordTracksEvent } from '@automattic/calypso-analytics';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import React, { ComponentProps } from 'react';
+import { vi } from 'vitest';
 import LaunchpadInternal from '../launchpad-internal';
-import '@testing-library/jest-dom';
 import type { Task } from '../types';
 
-jest.mock( '@automattic/calypso-analytics' );
+vi.mock( '@automattic/calypso-analytics' );
 
-jest.mock( '@automattic/data-stores', () => {
-	const { buildTask } = require( './lib/fixtures' );
+vi.mock( '../use-launchpad', async () => {
+	const { buildTask } = await import( './lib/fixtures' );
 	return {
-		useLaunchpad: jest.fn( () => {
+		useLaunchpad: vi.fn( () => {
 			return {
 				isFetchedAfterMount: true,
 				data: {
@@ -45,7 +45,7 @@ describe( 'LaunchpadInternal', () => {
 	it( 'records the checklist item click', async () => {
 		renderComponent();
 
-		jest.clearAllMocks();
+		vi.clearAllMocks();
 		await userEvent.click( screen.getByRole( 'button', { name: /Select to task 1/ } ) );
 
 		await waitFor( () => {

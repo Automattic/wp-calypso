@@ -81,6 +81,20 @@
 	flex-shrink: 0;
 }
 
+// Takes the 20px box of a Dashicon, so labels stay aligned with items that still use Dashicons.
+.sidebar__menu-icon-svg {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	width: 20px;
+	height: 20px;
+
+	svg {
+		flex: none;
+		fill: currentColor;
+	}
+}
+
 // Checklist progress
 .sidebar__menu .myhome .sidebar__menu-link-text {
 	max-width: calc(100% - 80px);
@@ -145,6 +159,7 @@
 
 		.sidebar__menu-icon {
 			fill: var(--color-sidebar-menu-hover-text);
+			color: var(--color-sidebar-menu-hover-text);
 		}
 
 		.a8c-count {
@@ -178,6 +193,7 @@
 
 		.sidebar__menu-icon {
 			fill: var(--color-sidebar-menu-selected-text);
+			color: var(--color-sidebar-menu-selected-text);
 		}
 
 		.a8c-count {
@@ -243,6 +259,7 @@
 			.sidebar__menu-icon,
 			.sidebar__expandable-arrow {
 				fill: var(--color-sidebar-menu-hover-text);
+				color: var(--color-sidebar-menu-hover-text);
 			}
 
 			.a8c-count {
@@ -272,6 +289,7 @@
 	.sidebar__expandable-arrow {
 		transition: transform 0.1s linear;
 		fill: var(--color-sidebar-gridicon-fill);
+		color: var(--color-sidebar-gridicon-fill);
 	}
 
 	&.is-toggle-open {

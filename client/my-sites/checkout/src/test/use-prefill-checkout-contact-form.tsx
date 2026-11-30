@@ -1,5 +1,5 @@
 /**
- * @jest-environment jsdom
+ * @vitest-environment jsdom
  */
 // @ts-nocheck - TODO: Fix TypeScript issues
 import { CheckoutProvider, CheckoutStep, CheckoutStepGroup } from '@automattic/composite-checkout';
@@ -11,12 +11,15 @@ import {
 } from '@automattic/shopping-cart';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render, screen, waitFor } from '@testing-library/react';
-import { dispatch, useSelect } from '@wordpress/data';
 import { useState } from 'react';
 import { Provider as ReduxProvider } from 'react-redux';
+import { type Mock, vi } from 'vitest';
 import { useExperiment } from 'calypso/lib/explat';
 import { usePrefillCheckoutContactForm } from 'calypso/my-sites/checkout/src/hooks/use-prefill-checkout-contact-form';
-import { CHECKOUT_STORE } from 'calypso/my-sites/checkout/src/lib/wpcom-store';
+import {
+	resetCheckoutStores,
+	useContactDetails,
+} from 'calypso/my-sites/checkout/src/lib/checkout-stores';
 import {
 	countryList,
 	createTestReduxStore,
@@ -25,8 +28,8 @@ import {
 	mockGetSupportedCountriesEndpoint,
 } from './util';
 
-jest.mock( 'calypso/lib/explat' );
-( useExperiment as jest.Mock ).mockImplementation( () => [ false, undefined ] );
+vi.mock( 'calypso/lib/explat' );
+( useExperiment as Mock ).mockImplementation( () => [ false, undefined ] );
 
 const initialCart = getEmptyResponseCart();
 const { getCart, setCart } = mockCartEndpoint( initialCart, 'USD', 'US' );
@@ -81,7 +84,7 @@ function MyTestContent() {
 	usePrefillCheckoutContactForm( {
 		setShouldShowContactDetailsValidationErrors: () => null,
 	} );
-	const contactInfo = useSelect( ( select ) => select( CHECKOUT_STORE ).getContactInfo(), [] );
+	const contactInfo = useContactDetails();
 	const [ localLocation, setLocation ] = useState( { countryCode: '', postalCode: '' } );
 	const onChangeCountry = ( evt ) => {
 		const newVal = evt.target.value;
@@ -124,8 +127,8 @@ function MyTestContent() {
 
 describe( 'usePrefillCheckoutContactForm', () => {
 	beforeEach( () => {
-		dispatch( CHECKOUT_STORE ).reset();
-		jest.clearAllMocks();
+		resetCheckoutStores();
+		vi.clearAllMocks();
 	} );
 
 	it( 'sends the postal code and country from the contact details endpoint to the checkout data store for country with postal code', async () => {

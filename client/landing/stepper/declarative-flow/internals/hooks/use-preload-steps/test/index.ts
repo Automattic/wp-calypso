@@ -1,32 +1,80 @@
 /**
- * @jest-environment jsdom
+ * @vitest-environment jsdom
  */
 import { SiteDetails } from '@automattic/data-stores';
-import { renderHook, act } from '@testing-library/react';
+import { renderHook, act, fireEvent, render, screen } from '@testing-library/react';
+import { createElement, lazy, Suspense, useState, type ChangeEvent } from 'react';
+import { type Mock, vi } from 'vitest';
 import { useSelector } from 'calypso/state';
 import { isUserLoggedIn } from 'calypso/state/current-user/selectors';
-import { usePreloadSteps } from '../../use-preload-steps';
+import { lazyCache, tryPreload, usePreloadSteps } from '../../use-preload-steps';
 import type { Flow, StepperStep } from '../../../types';
 
 // Mock dependencies
-jest.mock( 'calypso/state', () => ( {
-	useSelector: jest.fn(),
+vi.mock( 'calypso/state', () => ( {
+	useSelector: vi.fn(),
 } ) );
 
-jest.mock( 'calypso/state/current-user/selectors', () => ( {
-	isUserLoggedIn: jest.fn(),
+vi.mock( 'calypso/state/current-user/selectors', () => ( {
+	isUserLoggedIn: vi.fn(),
 } ) );
 
-jest.mock( 'debug', () => () => jest.fn() );
+vi.mock( 'debug', () => ( { default: () => vi.fn() } ) );
 
 const PRELOAD_DELAY_MS = 5000;
 
+describe( 'tryPreload', () => {
+	it( 'caches a component when the renderer has not cached it yet', async () => {
+		const Component = () => null;
+		const step = {
+			slug: 'error',
+			asyncComponent: async () => ( { default: Component } ),
+		} satisfies StepperStep;
+
+		await tryPreload( step );
+
+		expect( lazyCache.get( step.asyncComponent ) ).toBe( Component );
+	} );
+
+	it( 'preserves an edited address after preloading and rerendering', async () => {
+		const initialValue = 'https://wordpress.org/';
+		function Address() {
+			const [ value, setValue ] = useState( initialValue );
+			return createElement( 'input', {
+				'aria-label': 'Site address',
+				value,
+				onChange: ( event: ChangeEvent< HTMLInputElement > ) => setValue( event.target.value ),
+			} );
+		}
+		const step = {
+			slug: 'error',
+			asyncComponent: async () => ( { default: Address } ),
+		} satisfies StepperStep;
+		const preloading = tryPreload( step );
+		const LazyStep = lazy( step.asyncComponent );
+		lazyCache.set( step.asyncComponent, LazyStep );
+		const { rerender } = render(
+			createElement( Suspense, { fallback: null }, createElement( LazyStep ) )
+		);
+		await act( async () => {
+			await preloading;
+		} );
+
+		expect( screen.getByRole( 'textbox' ) ).toHaveValue( initialValue );
+		fireEvent.change( screen.getByRole( 'textbox' ), { target: { value: 'cotrim.dev' } } );
+		const CachedStep = lazyCache.get( step.asyncComponent ) as typeof LazyStep;
+		rerender( createElement( Suspense, { fallback: null }, createElement( CachedStep ) ) );
+
+		expect( screen.getByRole( 'textbox' ) ).toHaveValue( 'cotrim.dev' );
+	} );
+} );
+
 describe( 'usePreloadSteps', () => {
 	// Mock step components
-	const mockAsyncComponent1 = jest.fn().mockResolvedValue( { default: null } );
-	const mockAsyncComponent2 = jest.fn().mockResolvedValue( { default: null } );
-	const mockAsyncComponent3 = jest.fn().mockResolvedValue( { default: null } );
-	const mockUserAsyncComponent = jest.fn().mockResolvedValue( { default: null } );
+	const mockAsyncComponent1 = vi.fn().mockResolvedValue( { default: null } );
+	const mockAsyncComponent2 = vi.fn().mockResolvedValue( { default: null } );
+	const mockAsyncComponent3 = vi.fn().mockResolvedValue( { default: null } );
+	const mockUserAsyncComponent = vi.fn().mockResolvedValue( { default: null } );
 
 	// Mock flow steps
 	const mockFlowSteps = [
@@ -45,9 +93,9 @@ describe( 'usePreloadSteps', () => {
 	} as SiteDetails;
 
 	beforeEach( () => {
-		jest.clearAllMocks();
-		jest.useFakeTimers();
-		( useSelector as jest.Mock ).mockImplementation( ( selector ) => {
+		vi.clearAllMocks();
+		vi.useFakeTimers();
+		( useSelector as Mock ).mockImplementation( ( selector ) => {
 			if ( selector === isUserLoggedIn ) {
 				return false;
 			}
@@ -56,13 +104,13 @@ describe( 'usePreloadSteps', () => {
 	} );
 
 	afterEach( () => {
-		jest.useRealTimers();
+		vi.useRealTimers();
 	} );
 
 	it( 'should not preload anything if siteSlugOrId is provided but selectedSite is not', async () => {
 		renderHook( () => usePreloadSteps( 'site-slug', null, 'step1', mockFlowSteps, mockFlow ) );
 
-		await act( () => jest.advanceTimersByTime( PRELOAD_DELAY_MS ) );
+		await act( () => vi.advanceTimersByTime( PRELOAD_DELAY_MS ) );
 
 		expect( mockAsyncComponent1 ).not.toHaveBeenCalled();
 		expect( mockAsyncComponent2 ).not.toHaveBeenCalled();
@@ -74,7 +122,7 @@ describe( 'usePreloadSteps', () => {
 			usePreloadSteps( 'site-slug', mockSiteDetails, 'step1', mockFlowSteps, mockFlow )
 		);
 
-		jest.advanceTimersByTime( PRELOAD_DELAY_MS - 1 );
+		vi.advanceTimersByTime( PRELOAD_DELAY_MS - 1 );
 
 		expect( mockAsyncComponent2 ).not.toHaveBeenCalled();
 		expect( mockAsyncComponent3 ).not.toHaveBeenCalled();
@@ -85,7 +133,7 @@ describe( 'usePreloadSteps', () => {
 			usePreloadSteps( 'site-slug', mockSiteDetails, 'step1', mockFlowSteps, mockFlow )
 		);
 
-		await act( () => jest.advanceTimersByTime( PRELOAD_DELAY_MS ) );
+		await act( () => vi.advanceTimersByTime( PRELOAD_DELAY_MS ) );
 
 		expect( mockAsyncComponent2 ).toHaveBeenCalled();
 		expect( mockAsyncComponent3 ).toHaveBeenCalled();
@@ -96,13 +144,13 @@ describe( 'usePreloadSteps', () => {
 			usePreloadSteps( 'site-slug', mockSiteDetails, 'step1', mockFlowSteps, mockFlow )
 		);
 
-		await act( () => jest.advanceTimersByTime( PRELOAD_DELAY_MS ) );
+		await act( () => vi.advanceTimersByTime( PRELOAD_DELAY_MS ) );
 
 		expect( mockUserAsyncComponent ).toHaveBeenCalled();
 	} );
 
 	it( 'should not preload the user step if user is already logged in', async () => {
-		( useSelector as jest.Mock ).mockImplementation( ( selector ) => {
+		( useSelector as Mock ).mockImplementation( ( selector ) => {
 			if ( selector === isUserLoggedIn ) {
 				return true;
 			}
@@ -113,7 +161,7 @@ describe( 'usePreloadSteps', () => {
 			usePreloadSteps( 'site-slug', mockSiteDetails, 'step1', mockFlowSteps, mockFlow )
 		);
 
-		await act( () => jest.advanceTimersByTime( PRELOAD_DELAY_MS ) );
+		await act( () => vi.advanceTimersByTime( PRELOAD_DELAY_MS ) );
 
 		expect( mockUserAsyncComponent ).not.toHaveBeenCalled();
 	} );
@@ -123,7 +171,7 @@ describe( 'usePreloadSteps', () => {
 			usePreloadSteps( 'site-slug', mockSiteDetails, 'user', mockFlowSteps, mockFlow )
 		);
 
-		await act( () => jest.advanceTimersByTime( PRELOAD_DELAY_MS ) );
+		await act( () => vi.advanceTimersByTime( PRELOAD_DELAY_MS ) );
 
 		expect( mockAsyncComponent2 ).toHaveBeenCalled(); // First step requiring authentication
 		expect( mockAsyncComponent3 ).toHaveBeenCalled(); // Next step after that
@@ -134,7 +182,7 @@ describe( 'usePreloadSteps', () => {
 			usePreloadSteps( 'site-slug', mockSiteDetails, 'non-existent-step', mockFlowSteps, mockFlow )
 		);
 
-		await act( () => jest.advanceTimersByTime( PRELOAD_DELAY_MS ) );
+		await act( () => vi.advanceTimersByTime( PRELOAD_DELAY_MS ) );
 
 		expect( mockAsyncComponent1 ).not.toHaveBeenCalled();
 		expect( mockAsyncComponent2 ).not.toHaveBeenCalled();
@@ -146,7 +194,7 @@ describe( 'usePreloadSteps', () => {
 			usePreloadSteps( 'site-slug', mockSiteDetails, 'step3', mockFlowSteps, mockFlow )
 		);
 
-		await act( () => jest.advanceTimersByTime( PRELOAD_DELAY_MS ) );
+		await act( () => vi.advanceTimersByTime( PRELOAD_DELAY_MS ) );
 
 		// No error should be thrown
 		expect( mockAsyncComponent1 ).not.toHaveBeenCalled();
@@ -160,7 +208,7 @@ describe( 'usePreloadSteps', () => {
 		);
 
 		unmount();
-		await act( () => jest.advanceTimersByTime( PRELOAD_DELAY_MS ) );
+		await act( () => vi.advanceTimersByTime( PRELOAD_DELAY_MS ) );
 
 		expect( mockAsyncComponent2 ).not.toHaveBeenCalled();
 		expect( mockAsyncComponent3 ).not.toHaveBeenCalled();

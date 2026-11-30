@@ -28,10 +28,20 @@ import {
 	isUserEligibleForFreeHostingTrial,
 } from 'calypso/state/selectors/is-user-eligible-for-free-hosting-trial';
 import { getSitePlan } from 'calypso/state/sites/plans/selectors';
+import { getPlansBySiteId } from 'calypso/state/sites/plans/selectors/get-plans-by-site';
 import { isCurrentUserCurrentPlanOwner } from 'calypso/state/sites/plans/selectors/is-current-user-current-plan-owner';
 import isCurrentPlanPaid from 'calypso/state/sites/selectors/is-current-plan-paid';
 import { IAppState } from 'calypso/state/types';
-import useGenerateActionCallback from './use-generate-action-callback';
+import {
+	isInstantPlanChange,
+	isScheduledOnlyPlanChange,
+	isScheduledTermChangeEnabled,
+	isShorterTermPlanChange,
+	isTermChangeLimitedPlanChange,
+} from '../scheduled-term-change';
+import useGenerateActionCallback, {
+	type CheckoutAttribution,
+} from './use-generate-action-callback';
 import useRenewalPricingPostButtonText from './use-renewal-pricing-post-button-text';
 import type {
 	GridAction,
@@ -76,6 +86,7 @@ export default function useGenerateActionHook( {
 	enableCategorisedFeatures,
 	redirectTo,
 	pluginSlug,
+	checkoutAttribution,
 	isDelayedDowngradePending,
 	delayedDowngradeToProductSlug,
 	onRenewCurrentPlan,
@@ -92,6 +103,8 @@ export default function useGenerateActionHook( {
 	enableCategorisedFeatures?: boolean;
 	redirectTo?: string;
 	pluginSlug?: string;
+	/** Purchase attribution forwarded to the upgrade checkout. */
+	checkoutAttribution?: CheckoutAttribution;
 	/** True when a downgrade has been scheduled for the current plan's renewal. */
 	isDelayedDowngradePending?: boolean;
 	/** The product slug the scheduled downgrade will land on, if any. */
@@ -130,6 +143,7 @@ export default function useGenerateActionHook( {
 		coupon,
 		redirectTo,
 		pluginSlug,
+		checkoutAttribution,
 	} );
 
 	const useActionHook = ( {
@@ -152,6 +166,30 @@ export default function useGenerateActionHook( {
 						?.availableForDowngrade
 				: undefined
 		);
+		const getScheduledChangeSitePlans = ( state: IAppState ) =>
+			siteId && isScheduledTermChangeEnabled() ? getPlansBySiteId( state, siteId ).data : null;
+		const isScheduledOnlyTarget = useSelector( ( state: IAppState ) =>
+			isScheduledOnlyPlanChange(
+				getScheduledChangeSitePlans( state )?.find( ( p ) => p.productSlug === planSlug )
+			)
+		);
+		const isInstantPlanChangeTarget = useSelector( ( state: IAppState ) =>
+			isInstantPlanChange(
+				getScheduledChangeSitePlans( state )?.find( ( p ) => p.productSlug === planSlug )
+			)
+		);
+		const isTermChangeLimitedTarget = useSelector( ( state: IAppState ) =>
+			isTermChangeLimitedPlanChange(
+				getScheduledChangeSitePlans( state )?.find( ( p ) => p.productSlug === planSlug )
+			)
+		);
+		const isScheduledTermChange = useSelector( ( state: IAppState ) => {
+			const sitePlans = getScheduledChangeSitePlans( state );
+			return isShorterTermPlanChange(
+				sitePlans?.find( ( p ) => p.currentPlan ),
+				sitePlans?.find( ( p ) => p.productSlug === planSlug )
+			);
+		} );
 		// Get renewal pricing text - this will be used as postButtonText if available
 		const renewalPricingText = useRenewalPricingPostButtonText( {
 			planSlug,
@@ -230,6 +268,10 @@ export default function useGenerateActionHook( {
 			sitePlanSlug,
 			availableForPurchase,
 			availableForDowngrade,
+			isScheduledOnlyTarget,
+			isInstantPlanChangeTarget,
+			isTermChangeLimitedTarget,
+			isScheduledTermChange,
 			domainFromHomeUpsellFlow,
 			canUserManageCurrentPlan,
 			isPlanExpired,
@@ -364,7 +406,7 @@ function getSignupAction( {
 						components: {
 							span: <span className="plan-features-2023-grid__actions-signup-plan-text" />,
 						},
-				  } )
+					} )
 				: translate( 'Get %(plan)s ⋅ %(priceString)s', {
 						args: {
 							plan: planTitle ?? '',
@@ -372,7 +414,7 @@ function getSignupAction( {
 						},
 						comment:
 							'%(plan)s is the name of the plan and %(priceString)s is the full price including the currency. Eg: Get Premium ⋅ $10',
-				  } ),
+					} ),
 			undefined,
 			translate( 'Get %(plan)s plan %(priceString)s', {
 				args: {
@@ -434,6 +476,10 @@ function getLoggedInPlansAction( {
 	sitePlanSlug,
 	availableForPurchase,
 	availableForDowngrade,
+	isScheduledOnlyTarget,
+	isInstantPlanChangeTarget,
+	isTermChangeLimitedTarget,
+	isScheduledTermChange,
 	domainFromHomeUpsellFlow,
 	canUserManageCurrentPlan,
 	isPlanExpired,
@@ -457,6 +503,20 @@ function getLoggedInPlansAction( {
 	setIsLoading: ( value: boolean ) => void;
 	plansIntent?: PlansIntent | null;
 	availableForDowngrade?: boolean;
+	/** Whether the server only allows moving to this plan at the current plan's renewal. */
+	isScheduledOnlyTarget?: boolean;
+	/** Whether the server allows moving to this plan now, with a refund. */
+	isInstantPlanChangeTarget?: boolean;
+	/**
+	 * Whether only a Happiness Engineer may move to this plan, because the billing
+	 * term was already changed in the last 12 months.
+	 */
+	isTermChangeLimitedTarget?: boolean;
+	/**
+	 * Whether this plan bills on a shorter term than the current one, such as
+	 * monthly from annual.
+	 */
+	isScheduledTermChange?: boolean;
 	isDelayedDowngradePending?: boolean;
 	delayedDowngradeToProductSlug?: string | null;
 	onRenewCurrentPlan?: () => void;
@@ -555,22 +615,44 @@ function getLoggedInPlansAction( {
 		return createLoggedInPlansAction( translate( 'View plan' ), 'secondary' );
 	}
 
+	if ( isTermChangeLimitedTarget ) {
+		return createLoggedInPlansAction(
+			translate( 'Contact support', { context: 'verb' } ),
+			'secondary',
+			undefined,
+			canUserManageCurrentPlan ? undefined : 'disabled'
+		);
+	}
+
 	// Downgrade action if the plan is not available for purchase and is available for downgrade
 	if ( ! availableForPurchase ) {
 		if ( availableForDowngrade ) {
 			// When this is the plan a scheduled downgrade will land on, surface that it
 			// is already queued rather than offering to downgrade again.
-			const isDelayedDowngradeTarget =
-				isUpgradeFlow &&
-				isDelayedDowngradePending &&
-				delayedDowngradeToProductSlug &&
-				getPlanClass( planSlug ) === getPlanClass( delayedDowngradeToProductSlug as PlanSlug );
+			// Once terms can differ, only the exact product is the target: a scheduled
+			// Premium monthly must not also mark the Premium annual card.
+			const isDelayedDowngradeTarget = isScheduledTermChangeEnabled()
+				? isDelayedDowngradePending && planSlug === delayedDowngradeToProductSlug
+				: isUpgradeFlow &&
+					isDelayedDowngradePending &&
+					delayedDowngradeToProductSlug &&
+					getPlanClass( planSlug ) === getPlanClass( delayedDowngradeToProductSlug as PlanSlug );
 			if ( isDelayedDowngradeTarget ) {
 				return createLoggedInPlansAction(
-					translate( 'Downgrade at renewal' ),
+					isScheduledTermChange
+						? translate( 'Changing at renewal' )
+						: translate( 'Downgrade at renewal' ),
 					'secondary',
 					undefined,
 					'disabled'
+				);
+			}
+			if ( isScheduledTermChange && isScheduledOnlyTarget ) {
+				return createLoggedInPlansAction(
+					translate( 'Switch at renewal', { context: 'verb' } ),
+					'secondary',
+					undefined,
+					canUserManageCurrentPlan ? undefined : 'disabled'
 				);
 			}
 			return createLoggedInPlansAction(
@@ -598,6 +680,22 @@ function getLoggedInPlansAction( {
 		billingPeriod &&
 		currentPlanBillingPeriod > billingPeriod
 	) {
+		if ( isScheduledOnlyTarget ) {
+			return createLoggedInPlansAction(
+				translate( 'Switch at renewal', { context: 'verb' } ),
+				'secondary',
+				undefined,
+				canUserManageCurrentPlan ? undefined : 'disabled'
+			);
+		}
+		if ( isInstantPlanChangeTarget ) {
+			return createLoggedInPlansAction(
+				translate( 'Switch now', { context: 'verb' } ),
+				'secondary',
+				undefined,
+				canUserManageCurrentPlan ? undefined : 'disabled'
+			);
+		}
 		return createLoggedInPlansAction(
 			translate( 'Contact support', { context: 'verb' } ),
 			'secondary'
@@ -620,13 +718,13 @@ function getLoggedInPlansAction( {
 						components: {
 							span: <span className="plan-features-2023-grid__actions-signup-plan-text" />,
 						},
-				  } )
+					} )
 				: translate( 'Upgrade ⋅ %(priceString)s', {
 						context: 'verb',
 						args: { priceString: priceString ?? '' },
 						comment:
 							'%(priceString)s is the full price including the currency. Eg: Get Upgrade ⋅ $10',
-				  } ),
+					} ),
 			'primary',
 			translate( 'Upgrade to %(plan)s plan, %(priceString)s', {
 				context: 'verb',

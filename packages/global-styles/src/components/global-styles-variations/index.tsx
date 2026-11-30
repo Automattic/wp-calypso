@@ -1,6 +1,5 @@
 import { getPlan, PLAN_PERSONAL } from '@automattic/calypso-products';
 import { PremiumBadge } from '@automattic/components';
-import { useHasEnTranslation } from '@automattic/i18n-utils';
 import { useState } from '@wordpress/element';
 import { ENTER } from '@wordpress/keycodes';
 import clsx from 'clsx';
@@ -101,7 +100,6 @@ const GlobalStylesVariations = ( {
 	needsUpgrade = true,
 	onSelect,
 }: GlobalStylesVariationsProps ) => {
-	const hasEnTranslation = useHasEnTranslation();
 	const isRegisteredCoreBlocks = useRegisterCoreBlocks();
 	const upgradeToPlan = PLAN_PERSONAL;
 
@@ -109,7 +107,7 @@ const GlobalStylesVariations = ( {
 		? translate(
 				'Preview our style variations for free or pick your own fonts and colors with the %(planName)s plan later on.',
 				{ args: { planName: getPlan( upgradeToPlan )?.getTitle() ?? '' } }
-		  )
+			)
 		: translate( 'You can change your style at any time.' );
 
 	const baseGlobalStyles = useMemo(
@@ -153,7 +151,7 @@ const GlobalStylesVariations = ( {
 
 	return (
 		<GlobalStylesContext.Provider value={ { base: baseGlobalStyles } }>
-			<div className="global-styles-variations__container">
+			<div className="global-styles-variations__container global-styles-variations__container--stacked">
 				<div
 					className={ clsx( 'global-styles-variations__type', {
 						'combined-variations': ! splitDefaultVariation,
@@ -195,20 +193,12 @@ const GlobalStylesVariations = ( {
 						<div className="global-styles-variations__header">
 							<h2>
 								<span>
-									{ hasEnTranslation( 'Style Variations' )
-										? translate( 'Style Variation', 'Style Variations', {
-												count: nonDefaultStyles.length,
-										  } )
-										: translate( 'Premium Style', 'Premium Styles', {
-												count: nonDefaultStyles.length,
-										  } ) }
+									{ translate( 'Style Variation', 'Style Variations', {
+										count: nonDefaultStyles.length,
+									} ) }
 								</span>
 								{ needsUpgrade && (
-									<PremiumBadge
-										shouldHideTooltip
-										shouldCompactWithAnimation
-										labelText={ translate( 'Upgrade' ) }
-									/>
+									<PremiumBadge shouldHideTooltip labelText={ translate( 'Upgrade' ) } />
 								) }
 							</h2>
 							<p>{ nonDefaultStylesDescription }</p>

@@ -83,14 +83,14 @@ const NewStatsNotices = ( { siteId, isOdysseyStats, statsPurchaseSuccess }: Stat
 			!! isVipSite( state as object, siteId as number ) ||
 			!! getSiteOption( state, siteId, 'is_vip' )
 	);
+	const isWpcom = useSelector( ( state ) => !! isSiteWpcom( state, siteId ) );
+	const isP2 = useSelector( ( state ) => !! isSiteWPForTeams( state as object, siteId as number ) );
 	const isSiteJetpackNotAtomic = useSelector(
 		( state ) => !! isJetpackSite( state, siteId, { treatAtomicAsJetpackSite: false } )
 	);
 	const isSiteJetpack = useSelector(
 		( state ) => !! isJetpackSite( state, siteId, { treatAtomicAsJetpackSite: true } )
 	);
-	const isWpcom = useSelector( ( state ) => !! isSiteWpcom( state, siteId ) );
-	const isP2 = useSelector( ( state ) => !! isSiteWPForTeams( state as object, siteId as number ) );
 	const isOwnedByTeam51 = useSelector(
 		( state ) => getSelectedSite( state )?.site_owner === TEAM51_OWNER_ID
 	);
@@ -134,6 +134,8 @@ const NewStatsNotices = ( { siteId, isOdysseyStats, statsPurchaseSuccess }: Stat
 	const { data } = usePlanUsageQuery( siteId );
 	const { isNearLimit, isOverLimit } = getUsageLimitStatus( data );
 
+	const { isLoading, isError, data: serverNoticesVisibility } = useNoticesVisibilityQuery( siteId );
+
 	const noticeOptions = {
 		siteId,
 		isOdysseyStats,
@@ -156,13 +158,14 @@ const NewStatsNotices = ( { siteId, isOdysseyStats, statsPurchaseSuccess }: Stat
 		hasWpcomUpsell,
 	};
 
-	const { isLoading, isError, data: serverNoticesVisibility } = useNoticesVisibilityQuery( siteId );
-
 	// TODO: Integrate checking purchases and plans loaded state into `hasSiteProductJetpackStatsPaid`.
 	const hasLoadedPurchases = useSelector( hasLoadedSitePurchasesFromServer );
-	// Only check plans loaded state for supporting Stats on WPCOM.
+	// Nothing loads site plans in wp-admin, so waiting for them there holds every notice back
+	// forever. Asking `is_odyssey` rather than the `isOdysseyStats` prop, which is
+	// `is_running_in_jetpack_site` and false on a Simple site's wp-admin.
 	const hasLoadedPlans =
-		useSelector( ( state ) => hasLoadedSitePlansFromServer( state, siteId ) ) || isOdysseyStats;
+		useSelector( ( state ) => hasLoadedSitePlansFromServer( state, siteId ) ) ||
+		config.isEnabled( 'is_odyssey' );
 
 	if (
 		! hasLoadedPurchases ||

@@ -1,15 +1,18 @@
 import debugFactory from 'debug';
 import repliesCache from '../comment-replies-cache';
-import { logError } from '../helpers/log-error';
-import { recordTracksEvent } from '../helpers/stats';
+import { reportRequestError } from '../helpers/log-error';
+import { getTracksSurface, recordTracksEvent } from '../helpers/stats';
 import { store } from '../state';
 import actions from '../state/actions';
 import getAllNotes from '../state/selectors/get-all-notes';
 import getFilteredNoteIds from '../state/selectors/get-filtered-note-ids';
+import getStoredNotes from '../state/selectors/get-notes';
 import { getFilters } from '../templates/filters';
 import { fetchNote, listNotes, sendLastSeenTime, subscribeToNoteStream } from './wpcom';
 
 const debug = debugFactory( 'notifications:rest-client' );
+
+const NOTE_FIELDS = 'id,type,unread,body,subject,timestamp,meta,note_hash,variant';
 
 const settings = {
 	max_refresh_ms: 180000,
@@ -19,38 +22,48 @@ const settings = {
 	// window (NOTES_PER_PAGE); the list fetches as many pages as needed to fill
 	// the window, so the window never outruns the loaded notes.
 	increment_limit: 10,
-	max_limit: 500,
+	max_limit: 1000,
 };
 
-export function Client() {
-	this.noteList = [];
-	this.gettingNotes = false;
-	this.timeout = false;
-	this.isVisible = false;
-	this.isShowing = false;
-	this.lastSeenTime = 0;
-	// Latches once the server has no older notes left, so load-more stops paging.
-	this.allNotesLoaded = false;
-	// Active tab's server-side filter (e.g. `{ unread: 1 }`), or null for the
-	// unfiltered "all" list. When set, getFilteredNotes fetches matching notes.
-	this.filter = null;
-	// Active tab name; the cache key for its id list and load-more state.
-	this.filterName = 'all';
-	// Per-tab load-more exhaustion, keyed by tab name.
-	this.filteredHasMore = {};
-	this.gettingFilteredNotes = false;
-	this.retries = 0;
-	this.subscribeTry = 0;
-	this.subscribeTries = 3;
-	this.subscribing = false;
-	this.subscribed = false;
-	this.firstRender = true;
-	this.locale = null;
-	this.inbox = [];
+export class Client {
+	constructor( { includeNoteContext = false } = {} ) {
+		this.noteList = [];
+		this.gettingNotes = false;
+		this.timeout = false;
+		this.isVisible = false;
+		this.isShowing = false;
+		this.lastSeenTime = 0;
+		// Latches once the server has no older notes left, so load-more stops paging.
+		this.allNotesLoaded = false;
+		// Latches once the unfiltered list has loaded. Until then a failed load shows
+		// an error, and the client keeps polling even while subscribed to live updates.
+		this.listLoaded = false;
+		// Active tab's server-side filter (e.g. `{ unread: 1 }`), or null for the
+		// unfiltered "all" list. When set, getFilteredNotes fetches matching notes.
+		this.filter = null;
+		// Active tab name; the cache key for its id list and load-more state.
+		this.filterName = 'all';
+		// Per-tab load-more exhaustion, keyed by tab name.
+		this.filteredHasMore = {};
+		this.gettingFilteredNotes = false;
+		// Set when a refresh was asked for while a filtered fetch was in flight.
+		this.filteredRefreshPending = false;
+		this.loadMoreBackoff = {};
+		this.loadMoreTimer = null;
+		this.retries = 0;
+		this.subscribeTry = 0;
+		this.subscribeTries = 3;
+		this.subscribing = false;
+		this.subscribed = false;
+		this.firstRender = true;
+		this.locale = null;
+		this.includeNoteContext = includeNoteContext;
+		this.inbox = [];
 
-	window.addEventListener( 'storage', handleStorageEvent.bind( this ) );
+		window.addEventListener( 'storage', handleStorageEvent.bind( this ) );
 
-	this.main( this );
+		this.main( this );
+	}
 }
 
 function main() {
@@ -72,7 +85,7 @@ function main() {
 
 	// subscribers call main() when the subscription delivers a message
 	const notes = getAllNotes( store.getState() );
-	if ( notes.length && this.subscribed && ! this.inbox.length ) {
+	if ( notes.length && this.subscribed && this.listLoaded && ! this.inbox.length ) {
 		return debug( 'main: subscribed, no new messages; sleeping' );
 	}
 
@@ -84,15 +97,20 @@ function main() {
 		return debug( 'main: not visible. sleeping.' );
 	}
 
-	if ( this.inbox.length === 1 && this.inbox[ 0 ].action && this.inbox[ 0 ].action === 'push' ) {
-		const note_id = this.inbox[ 0 ].note_id;
-		debug( 'main: have one push message with note_id, calling getNote(%d)', note_id, this.inbox );
+	if ( this.inbox.length === 1 && this.inbox[ 0 ].action === 'push' ) {
+		const message = this.inbox[ 0 ];
+		debug(
+			'main: have one push message with note_id, calling getNote(%d)',
+			message.note_id,
+			this.inbox
+		);
 		this.inbox = [];
-		this.getNote( note_id );
+		this.getNote( message.note_id, message );
 	} else if ( this.inbox.length ) {
-		debug( 'main: have messages, calling getNotes', this.inbox );
+		const messages = this.inbox;
+		debug( 'main: have messages, calling getNotes', messages );
 		this.inbox = [];
-		this.getNotes();
+		this.getNotes( undefined, messages );
 	} else if ( ! notes.length ) {
 		debug( 'main: no notes in local cache, calling getNotes' );
 		this.getNotes();
@@ -110,7 +128,9 @@ function reschedule( refresh_ms ) {
 		clearTimeout( this.timeout );
 		this.timeout = false;
 	}
-	if ( this.subscribed ) {
+	// Live updates only announce new notes, so they can't bring back a list that
+	// never loaded: keep polling until it has.
+	if ( this.subscribed && this.listLoaded ) {
 		debug( 'reschedule', 'subscribed; not polling' );
 	} else {
 		debug( 'reschedule', 'refresh_ms =', refresh_ms );
@@ -139,11 +159,17 @@ function pinghubCallback( err, event ) {
 		this.subscribed = false;
 	} else if ( responseType === 'message' ) {
 		// WebSocket message: add to inbox, call main() to trigger API call
+		const receivedAt = Date.now();
+		const wasVisibleAtReceipt = this.isVisible;
 		let message = true;
 		try {
 			message = JSON.parse( event?.response?.data );
 		} catch ( e ) {}
-		this.inbox.push( message );
+		this.inbox.push(
+			message && typeof message === 'object' && ! Array.isArray( message )
+				? { ...message, receivedAt, wasVisibleAtReceipt }
+				: message
+		);
 		debug( 'pinghubCallback: received message', event.response, 'this.inbox =', this.inbox );
 		this.main();
 	} else {
@@ -157,24 +183,53 @@ function pinghubCallback( err, event ) {
 	this.reschedule();
 }
 
-function getNote( note_id ) {
+/**
+ * Fetches one note into the store.
+ * @param {number} note_id
+ * @param {Object} [livePushMessage] the push message that announced the note
+ * @returns {Promise<boolean|undefined>} whether the server returned the note, or undefined when
+ *   the request failed in a way that doesn't say, such as a network or server error
+ */
+function getNote( note_id, livePushMessage ) {
 	// initialize the list if it's empty
 	if ( this.noteList.length === 0 ) {
 		this.getNotes();
 	}
 
 	const parameters = {
-		fields: 'id,type,unread,body,subject,timestamp,meta,note_hash,variant',
+		fields: getNoteFields.call( this ),
 	};
+
+	const requestedAt = Date.now();
+	let resolveFound;
+	const found = new Promise( ( resolve ) => ( resolveFound = resolve ) );
 
 	fetchNote( note_id, parameters, ( error, data ) => {
 		if ( error ) {
-			logError( error, { request: 'getNote', note_id, status: error.status, code: error.error } );
+			reportRequestError( 'load-note', error, {
+				request: 'getNote',
+				note_id,
+				status: error.status,
+				code: error.error,
+			} );
+			const isClientError = error.status >= 400 && error.status < 500 && error.status !== 429;
+			resolveFound( isClientError ? false : undefined );
 			return;
 		}
-		store.dispatch( actions.notes.addNotes( data.notes ) );
-		ready.call( this );
+		// The server answers with no notes for one it no longer has, so stop asking.
+		if (
+			! data.notes.length &&
+			getStoredNotes( store.getState() ).noteReads[ note_id ] === false
+		) {
+			store.dispatch( actions.notes.resetLocalRead( note_id ) );
+		}
+		const previousNotes = getAllNotes( store.getState() );
+		store.dispatch( actions.notes.addNotes( data.notes, requestedAt ) );
+		ready.call( this, getLiveFollowCandidates( data.notes, [ livePushMessage ], previousNotes ) );
+		resolveFound( data.notes.length > 0 );
 	} );
+
+	return found;
 }
 
 /**
@@ -185,7 +240,7 @@ function getNote( note_id ) {
  * (UNIX epoch seconds) it pages older notes in additively for load-more and
  * never prunes, since an older slice isn't a superset of what's loaded.
  */
-function getNotes( before ) {
+function getNotes( before, livePushMessages = [] ) {
 	if ( this.gettingNotes ) {
 		return;
 	}
@@ -198,7 +253,7 @@ function getNotes( before ) {
 	const loaded = this.noteList.length || notes.length;
 
 	const parameters = {
-		fields: 'id,type,unread,body,subject,timestamp,meta,note_hash,variant',
+		fields: getNoteFields.call( this ),
 		// Older pages request what's left under the cap, plus one for the anchor an
 		// inclusive `before` echoes back (de-duped below); the no-`before` refresh
 		// requests a small fixed head window.
@@ -217,19 +272,25 @@ function getNotes( before ) {
 		store.dispatch( actions.ui.loadNotes() );
 	}
 
+	const requestedAt = Date.now();
+	const tracksSurface = getTracksSurface();
+
 	listNotes( parameters, ( error, data ) => {
 		this.gettingNotes = false;
 
 		if ( error ) {
-			logError( error, {
-				request: 'getNotes',
-				before: before ?? null,
-				retries: this.retries,
-				status: error.status,
-				code: error.error,
-			} );
-			// Load-more: clear the spinner, leave state untouched; scrolling retries.
+			if ( before ? ! this.loadMoreBackoff.all : this.retries === 0 ) {
+				reportRequestError( before ? 'load-more' : 'load', error, {
+					request: 'getNotes',
+					before: before ?? null,
+					retries: this.retries,
+					status: error.status,
+					code: error.error,
+				} );
+			}
+			// Load-more: clear the spinner, leave state untouched; retry after a backoff.
 			if ( before ) {
+				scheduleLoadMoreRetry.call( this, 'all' );
 				store.dispatch( actions.ui.loadedNotes() );
 				return;
 			}
@@ -246,10 +307,23 @@ function getNotes( before ) {
 			);
 			debug( 'getNotes error, using backoff_ms=%d', backoff_ms );
 			this.noteList = [];
+			if ( this.listLoaded ) {
+				store.dispatch( actions.ui.loadedNotes() );
+			} else {
+				store.dispatch( actions.ui.loadNotesFailed() );
+			}
 			this.reschedule( backoff_ms );
 			return;
 		}
 
+		const previousNotes = getAllNotes( store.getState() );
+		if ( ! before && ! this.listLoaded ) {
+			this.listLoaded = true;
+			// Stop the polling that retried the first load, now live updates can take over.
+			if ( this.subscribed ) {
+				this.reschedule();
+			}
+		}
 		store.dispatch( actions.ui.loadedNotes() );
 
 		// Short page (fewer than requested) means the server has nothing more.
@@ -294,7 +368,8 @@ function getNotes( before ) {
 			// `before` echoes back isn't double-counted.
 			const known = new Set( this.noteList.map( ( n ) => n.id ) );
 			this.noteList = this.noteList.concat( pageList.filter( ( n ) => ! known.has( n.id ) ) );
-			trackLoadMore( 'all', this.noteList.length, ! this.hasMoreNotes( 'all' ) );
+			delete this.loadMoreBackoff.all;
+			trackLoadMore( 'all', this.noteList.length, ! this.hasMoreNotes( 'all' ), tracksSurface );
 		} else {
 			// Merge the head over the window, keeping the older paged-in tail.
 			const headIds = new Set( pageList.map( ( n ) => n.id ) );
@@ -303,7 +378,7 @@ function getNotes( before ) {
 			this.noteList = pageList.concat( tail );
 		}
 
-		store.dispatch( actions.notes.addNotes( data.notes ) );
+		store.dispatch( actions.notes.addNotes( data.notes, requestedAt ) );
 		this.updateLastSeenTime( Number( data.last_seen_time ) );
 
 		if ( this.allNotesLoaded ) {
@@ -316,7 +391,7 @@ function getNotes( before ) {
 			cleanupLocalCache.call( this );
 		}
 		this.retries = 0;
-		ready.call( this );
+		ready.call( this, getLiveFollowCandidates( data.notes, livePushMessages, previousNotes ) );
 
 		// New notes arriving via polling/push land in the shared store but not in
 		// the active filter's id list. Refresh that list so a filtered view (e.g.
@@ -348,18 +423,25 @@ function getNotesList() {
 		debug( 'getNotesList callback:', error, data );
 		this.gettingNotes = false;
 		if ( error ) {
-			logError( error, {
-				request: 'getNotesList',
-				retries: this.retries,
-				status: error.status,
-				code: error.error,
-			} );
+			if ( this.retries === 0 ) {
+				reportRequestError( 'refresh', error, {
+					request: 'getNotesList',
+					retries: this.retries,
+					status: error.status,
+					code: error.error,
+				} );
+			}
 			this.retries = this.retries + 1;
 			const backoff_ms = Math.min(
 				settings.refresh_ms * ( this.retries + 1 ),
 				settings.max_refresh_ms
 			);
 			debug( 'getNotesList error, using backoff_ms=%d', backoff_ms );
+			// Notes from a filtered tab or a push can start this poll before the list
+			// ever loaded. Its failure then ends a "Try again" like getNotes' does.
+			if ( ! this.listLoaded ) {
+				store.dispatch( actions.ui.loadNotesFailed() );
+			}
 			return this.reschedule( backoff_ms );
 		}
 
@@ -433,6 +515,8 @@ function setFilter( filterName ) {
 	if ( this.filter && this.isVisible ) {
 		this.getFilteredNotes();
 	}
+
+	resumeLoadMoreRetry.call( this );
 }
 
 /**
@@ -456,7 +540,7 @@ function getFilteredNotes( before ) {
 	const filteredIds = getFilteredNoteIds( store.getState(), key ) ?? [];
 
 	const parameters = {
-		fields: 'id,type,unread,body,subject,timestamp,meta,note_hash,variant',
+		fields: getNoteFields.call( this ),
 		// No `before`: re-request a small fixed head window. With it: page an older
 		// slice, capped to what's left under max_limit plus one for the anchor an
 		// inclusive `before` echoes back (de-duped below).
@@ -478,29 +562,46 @@ function getFilteredNotes( before ) {
 		store.dispatch( actions.ui.loadNotes( { filter: key } ) );
 	}
 
+	const requestedAt = Date.now();
+	const tracksSurface = getTracksSurface();
+
 	listNotes( parameters, ( error, data ) => {
 		this.gettingFilteredNotes = false;
 
 		// A tab switch while this was in flight left the newly-active tab's own
 		// fetch skipped (this request held the lock); run it once we're done. Its
-		// cached list, if any, keeps showing meanwhile.
-		const activeTabNeedsFetch = this.filter && this.isVisible && this.filterName !== key;
+		// cached list, if any, keeps showing meanwhile. Same for a refresh that
+		// refreshFilteredNotes() asked for in the meantime.
+		const activeTabNeedsFetch =
+			this.filter && this.isVisible && ( this.filterName !== key || this.filteredRefreshPending );
+		// A refresh asked for while the page is hidden waits for setVisibility().
+		this.filteredRefreshPending = this.filteredRefreshPending && !! this.filter && ! this.isVisible;
 
 		if ( error ) {
-			logError( error, {
-				request: 'getFilteredNotes',
-				before: before ?? null,
-				status: error.status,
-				code: error.error,
-			} );
-			store.dispatch( actions.ui.loadedNotes( { filter: key } ) );
+			if ( ! before || ! this.loadMoreBackoff[ key ] ) {
+				reportRequestError( 'load-filter', error, {
+					request: 'getFilteredNotes',
+					before: before ?? null,
+					status: error.status,
+					code: error.error,
+				} );
+			}
+			if ( before ) {
+				scheduleLoadMoreRetry.call( this, key );
+			}
+			const isFirstLoad = ! before && getFilteredNoteIds( store.getState(), key ) === undefined;
+			if ( isFirstLoad ) {
+				store.dispatch( actions.ui.loadNotesFailed( { filter: key } ) );
+			} else {
+				store.dispatch( actions.ui.loadedNotes( { filter: key } ) );
+			}
 			if ( activeTabNeedsFetch ) {
 				this.getFilteredNotes();
 			}
 			return;
 		}
 
-		store.dispatch( actions.notes.addNotes( data.notes ) );
+		store.dispatch( actions.notes.addNotes( data.notes, requestedAt ) );
 
 		// Apply the response to the tab it was fetched for (`key`), never the tab
 		// that happens to be active now. A response that lands after a switch away
@@ -522,7 +623,8 @@ function getFilteredNotes( before ) {
 				data.notes.length >= parameters.number &&
 				appended.length < settings.max_limit;
 
-			trackLoadMore( key, appended.length, ! this.filteredHasMore[ key ] );
+			delete this.loadMoreBackoff[ key ];
+			trackLoadMore( key, appended.length, ! this.filteredHasMore[ key ], tracksSurface );
 		} else {
 			// Merge the head over the list, keeping the older paged-in tail. Drop
 			// within-head ids the server no longer returns (read/deleted elsewhere).
@@ -555,16 +657,80 @@ function getFilteredNotes( before ) {
 }
 
 /**
- * Reports new notification data if available
+ * Refresh the active filtered tab after a change made here.
  *
- * New notification data is available _if_ we
- * have a note with a timestamp newer than we
- * did the last time we called this function.
+ * Unlike getFilteredNotes(), a call made while a fetch is in flight is not
+ * dropped: the refresh runs once that fetch is done, so its result includes
+ * the change.
  */
-function ready() {
+function refreshFilteredNotes() {
+	if ( this.gettingFilteredNotes ) {
+		this.filteredRefreshPending = true;
+		return;
+	}
+	this.getFilteredNotes();
+}
+
+/**
+ * Matches live push messages to hydrated follow notes and suppresses identical cached snapshots.
+ */
+function getLiveFollowCandidates( notes, pushMessages = [], previousNotes = [] ) {
+	const previousNotesById = new Map( previousNotes.map( ( note ) => [ String( note.id ), note ] ) );
+	const pushesByNoteId = new Map();
+
+	pushMessages.forEach( ( message ) => {
+		if (
+			message?.action !== 'push' ||
+			typeof message.wasVisibleAtReceipt !== 'boolean' ||
+			! Number.isSafeInteger( message.receivedAt ) ||
+			( typeof message.note_id !== 'number' && typeof message.note_id !== 'string' ) ||
+			String( message.note_id ).length === 0
+		) {
+			return;
+		}
+
+		const key = String( message.note_id );
+		const previous = pushesByNoteId.get( key );
+		if ( ! previous || message.receivedAt < previous.receivedAt ) {
+			pushesByNoteId.set( key, message );
+		}
+	} );
+
+	return Array.from( pushesByNoteId.values() )
+		.sort( ( a, b ) => a.receivedAt - b.receivedAt )
+		.flatMap( ( message ) => {
+			const note = notes.find( ( item ) => String( item.id ) === String( message.note_id ) );
+			const targetSiteId = note?.type === 'follow' ? note.meta?.ids?.site : undefined;
+			if ( ! Number.isSafeInteger( targetSiteId ) || targetSiteId <= 0 ) {
+				return [];
+			}
+
+			const previousNote = previousNotesById.get( String( note.id ) );
+			if (
+				previousNote?.note_hash !== undefined &&
+				previousNote.note_hash !== null &&
+				note.note_hash !== undefined &&
+				note.note_hash !== null &&
+				previousNote.note_hash === note.note_hash
+			) {
+				return [];
+			}
+
+			return [
+				{
+					targetSiteId,
+					type: 'follow',
+					receivedAt: message.receivedAt,
+					wasVisibleAtReceipt: message.wasVisibleAtReceipt,
+				},
+			];
+		} );
+}
+
+function ready( subscriberNotifications = [] ) {
 	const notes = getAllNotes( store.getState() );
 
-	let newNotes = notes.filter(
+	const newNotes = notes.filter(
 		( note ) => Date.parse( note.timestamp ) / 1000 > this.lastSeenTime
 	);
 
@@ -572,11 +738,15 @@ function ready() {
 
 	if ( ! this.firstRender && this.lastSeenTime === 0 ) {
 		newNoteCount = 0;
-		newNotes = [];
 	}
 
 	const latestType = notes.slice( -1 )[ 0 ]?.type ?? null;
-	store.dispatch( { type: 'APP_RENDER_NOTES', newNoteCount, latestType } );
+	store.dispatch( {
+		type: 'APP_RENDER_NOTES',
+		newNoteCount,
+		latestType,
+		...( subscriberNotifications.length && { subscriberNotifications } ),
+	} );
 
 	this.firstRender = false;
 }
@@ -672,13 +842,19 @@ function updateLastSeenTime( proposedTime, fromStorage ) {
 	// Update the database only if an unseen note has become visible.
 	if ( fromNote ) {
 		debug( 'updateLastSeenTime 3', this.lastSeenTime );
-		sendLastSeenTime( this.lastSeenTime );
+		sendLastSeenTime( this.lastSeenTime ).catch( ( error ) => reportRequestError( 'seen', error ) );
 	}
 
 	return true;
 }
 
 function refreshNotes() {
+	if ( this.subscribed ) {
+		if ( this.inbox.length ) {
+			this.main();
+		}
+		return;
+	}
 	debug( 'Refreshing notes...' );
 
 	getNotesList.call( this );
@@ -706,11 +882,62 @@ function handleStorageEvent( event ) {
 	if ( 'note_read_status_' === event.key.substring( 0, 17 ) ) {
 		const noteId = parseInt( event.key.slice( 17 ), 10 );
 
-		return store.dispatch( actions.notes.readNote( noteId ) );
+		if ( event.newValue === '1' ) {
+			return store.dispatch( actions.notes.readNote( noteId ) );
+		}
+		if ( event.newValue === '0' ) {
+			return store.dispatch( actions.notes.unreadNote( noteId ) );
+		}
 	}
 }
 
+/**
+ * Hold load-more on a tab for a growing backoff after one of its pages failed, then retry it.
+ * @param key The tab the failed page was fetched for.
+ */
+function scheduleLoadMoreRetry( key ) {
+	const retries = ( this.loadMoreBackoff[ key ]?.retries ?? 0 ) + 1;
+	const backoff_ms = Math.min( settings.refresh_ms * retries, settings.max_refresh_ms );
+	this.loadMoreBackoff[ key ] = { retries, retryAt: Date.now() + backoff_ms };
+	resumeLoadMoreRetry.call( this );
+}
+
+/**
+ * Arm the retry timer for the active tab's failed page, if it has one, while notifications are showing and visible.
+ */
+function resumeLoadMoreRetry() {
+	clearTimeout( this.loadMoreTimer );
+	this.loadMoreTimer = null;
+
+	const backoff = this.loadMoreBackoff[ getLoadMoreKey.call( this ) ];
+	if ( ! backoff || ! this.isShowing || ! this.isVisible ) {
+		return;
+	}
+
+	const wait_ms = backoff.retryAt - Date.now();
+	if ( wait_ms > 0 ) {
+		this.loadMoreTimer = setTimeout( () => resumeLoadMoreRetry.call( this ), wait_ms );
+		return;
+	}
+	if ( this.gettingNotes || this.gettingFilteredNotes ) {
+		this.loadMoreTimer = setTimeout( () => resumeLoadMoreRetry.call( this ), 1000 );
+		return;
+	}
+	this.loadMore();
+}
+
+/**
+ * Return the tab name load-more pages for: the active filter's name, or `all` when unfiltered.
+ */
+function getLoadMoreKey() {
+	return this.filter ? this.filterName : 'all';
+}
+
 function loadMore() {
+	if ( Date.now() < ( this.loadMoreBackoff[ getLoadMoreKey.call( this ) ]?.retryAt ?? 0 ) ) {
+		return;
+	}
+
 	// Filtered tabs paginate their own window, advancing only while the server
 	// still has matching notes.
 	if ( this.filter ) {
@@ -730,7 +957,9 @@ function loadMore() {
 		return;
 	}
 
-	if ( this.gettingNotes || ! this.hasMoreNotes() ) {
+	// Older pages extend the list, so wait until it has loaded: a filtered fetch or
+	// a push can put notes in the store before then, but they aren't the list.
+	if ( this.gettingNotes || ! this.listLoaded || ! this.hasMoreNotes() ) {
 		return;
 	}
 
@@ -753,8 +982,9 @@ function loadMore() {
 
 // Depth telemetry, recorded once an older page has merged: how far down the tab
 // the reader got, and whether that exhausted the list.
-function trackLoadMore( filter, total, reachedEnd ) {
+function trackLoadMore( filter, total, reachedEnd, surface ) {
 	recordTracksEvent( 'calypso_notification_load_more', {
+		surface,
 		filter,
 		total,
 		reached_end: reachedEnd,
@@ -781,6 +1011,16 @@ function hasMoreNotes( filterName = this.filterName ) {
 	return ! this.allNotesLoaded && loaded < settings.max_limit;
 }
 
+// A note marked as unread here keeps that status until the server sends the
+// note again, which it does not do on its own while the live connection is up.
+function refreshLocalUnreads() {
+	const { allNotes, noteReads } = getStoredNotes( store.getState() );
+
+	Object.keys( noteReads )
+		.filter( ( noteId ) => noteReads[ noteId ] === false && allNotes[ noteId ] )
+		.forEach( ( noteId ) => this.getNote( noteId ) );
+}
+
 function setVisibility( { isShowing, isVisible } ) {
 	if ( this.isShowing === isShowing && this.isVisible === isVisible ) {
 		return;
@@ -799,10 +1039,48 @@ function setVisibility( { isShowing, isVisible } ) {
 		this.updateLastSeenTime( 0 );
 		this.main();
 	}
+
+	if ( isVisible && this.filteredRefreshPending ) {
+		this.filteredRefreshPending = false;
+		this.refreshFilteredNotes();
+	}
+
+	if ( isVisible && isShowing ) {
+		refreshLocalUnreads.call( this );
+	}
+
+	resumeLoadMoreRetry.call( this );
+}
+
+/**
+ * Loads a tab again, after its first load failed, when the person asks to.
+ *
+ * Sends at most one request: none while one for the tab is already in flight, whose
+ * answer then settles the tab. The tab shows its loading state until then.
+ * @param {string} [filterName] The tab whose "Try again" was pressed (see getFilters).
+ */
+function retryLoad( filterName = 'all' ) {
+	if ( ! getFilters()[ filterName ]?.query ) {
+		store.dispatch( actions.ui.loadNotes() );
+		this.getNotes();
+		return;
+	}
+
+	store.dispatch( actions.ui.loadNotes( { filter: filterName } ) );
+	// Another surface sharing this client, like the panel opened over the full
+	// page, may have made a different tab active since this one failed.
+	if ( filterName !== this.filterName ) {
+		this.setFilter( filterName );
+	}
+	this.getFilteredNotes();
 }
 
 function setLocale( locale ) {
 	this.locale = locale;
+}
+
+function getNoteFields() {
+	return this.includeNoteContext ? `${ NOTE_FIELDS },note_context` : NOTE_FIELDS;
 }
 
 Client.prototype.main = main;
@@ -811,12 +1089,14 @@ Client.prototype.getNote = getNote;
 Client.prototype.getNotes = getNotes;
 Client.prototype.getNotesList = getNotesList;
 Client.prototype.getFilteredNotes = getFilteredNotes;
+Client.prototype.refreshFilteredNotes = refreshFilteredNotes;
 Client.prototype.setFilter = setFilter;
 Client.prototype.updateLastSeenTime = updateLastSeenTime;
 Client.prototype.loadMore = loadMore;
 Client.prototype.hasMoreNotes = hasMoreNotes;
 Client.prototype.refreshNotes = refreshNotes;
 Client.prototype.setVisibility = setVisibility;
+Client.prototype.retryLoad = retryLoad;
 Client.prototype.setLocale = setLocale;
 
 export default Client;

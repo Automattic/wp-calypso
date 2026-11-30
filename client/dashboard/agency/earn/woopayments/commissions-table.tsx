@@ -1,15 +1,18 @@
+import { isWpError } from '@automattic/api-core';
 import {
 	__experimentalHStack as HStack,
 	__experimentalText as Text,
 	Modal,
 	Spinner,
 } from '@wordpress/components';
+import { useDispatch } from '@wordpress/data';
 import { DataViews as WPDataViews, filterSortAndPaginate } from '@wordpress/dataviews';
 import { __ } from '@wordpress/i18n';
 import { download, external } from '@wordpress/icons';
+import { store as noticesStore } from '@wordpress/notices';
 import { useCallback, useMemo, useState } from 'react';
 import { DataViews } from '../../../components/dataviews';
-import { TextSkeleton } from '../../../components/text-skeleton';
+import { TextBlur } from '../../../components/text-blur';
 import { getSiteData } from './lib/site-data';
 import {
 	SiteColumn,
@@ -29,6 +32,7 @@ interface CommissionsTableProps {
 	isLoadingWooPaymentsData: boolean;
 	recordTracksEvent: RecordTracksEvent;
 	onDownloadReport: ( siteId: number ) => Promise< void >;
+	onContinueSetup: ( siteId: number ) => void;
 }
 
 export default function CommissionsTable( {
@@ -37,8 +41,10 @@ export default function CommissionsTable( {
 	isLoadingWooPaymentsData,
 	recordTracksEvent,
 	onDownloadReport,
+	onContinueSetup,
 }: CommissionsTableProps ) {
 	const [ isGeneratingReport, setIsGeneratingReport ] = useState( false );
+	const { createInfoNotice, createErrorNotice } = useDispatch( noticesStore );
 
 	const [ view, setView ] = useState< View >( {
 		type: 'table',
@@ -72,14 +78,13 @@ export default function CommissionsTable( {
 				id: 'transactions',
 				label: __( 'Transactions' ),
 				getValue: () => '-',
-				render: ( { item } ) =>
-					isLoadingWooPaymentsData ? (
-						<TextSkeleton length={ 6 } />
-					) : (
+				render: ( { item } ) => (
+					<TextBlur isBlurred={ isLoadingWooPaymentsData } length={ 6 }>
 						<TransactionsColumn
 							transactions={ getSiteData( woopaymentsData, item.blogId ).transactions }
 						/>
-					),
+					</TextBlur>
+				),
 				enableHiding: false,
 				enableSorting: false,
 			},
@@ -87,12 +92,11 @@ export default function CommissionsTable( {
 				id: 'commissionsPaid',
 				label: __( 'Commissions paid' ),
 				getValue: () => '-',
-				render: ( { item } ) =>
-					isLoadingWooPaymentsData ? (
-						<TextSkeleton length={ 6 } />
-					) : (
+				render: ( { item } ) => (
+					<TextBlur isBlurred={ isLoadingWooPaymentsData } length={ 6 }>
 						<CommissionsPaidColumn payout={ getSiteData( woopaymentsData, item.blogId ).payout } />
-					),
+					</TextBlur>
+				),
 				enableHiding: false,
 				enableSorting: false,
 			},
@@ -100,14 +104,13 @@ export default function CommissionsTable( {
 				id: 'timeframeCommissions',
 				label: __( 'Timeframe commissions' ),
 				getValue: () => '-',
-				render: ( { item } ) =>
-					isLoadingWooPaymentsData ? (
-						<TextSkeleton length={ 6 } />
-					) : (
+				render: ( { item } ) => (
+					<TextBlur isBlurred={ isLoadingWooPaymentsData } length={ 6 }>
 						<TimeframeCommissionsColumn
 							estimatedPayout={ getSiteData( woopaymentsData, item.blogId ).estimatedPayout }
 						/>
-					),
+					</TextBlur>
+				),
 				enableHiding: false,
 				enableSorting: false,
 			},
@@ -120,6 +123,7 @@ export default function CommissionsTable( {
 						state={ item.state }
 						siteId={ item.blogId }
 						recordTracksEvent={ recordTracksEvent }
+						onContinueSetup={ onContinueSetup }
 					/>
 				),
 				enableHiding: false,
@@ -140,7 +144,7 @@ export default function CommissionsTable( {
 				enableSorting: false,
 			},
 		],
-		[ isLoadingWooPaymentsData, woopaymentsData, recordTracksEvent ]
+		[ isLoadingWooPaymentsData, woopaymentsData, recordTracksEvent, onContinueSetup ]
 	);
 
 	const { data, paginationInfo } = useMemo(
@@ -154,20 +158,42 @@ export default function CommissionsTable( {
 			try {
 				await onDownloadReport( selectedItems[ 0 ].blogId );
 				recordTracksEvent( 'calypso_a4a_woopayments_download_commissions_report' );
-			} catch {
+			} catch ( error ) {
 				recordTracksEvent( 'calypso_a4a_woopayments_download_commissions_report_error' );
+				// The report endpoint answers with this error when the site has no commissions yet.
+				if ( isWpError( error ) && ( error.error ?? error.code ) === 'no_commissions' ) {
+					createInfoNotice( __( 'This site has no commissions to report yet.' ), {
+						type: 'snackbar',
+					} );
+				} else {
+					createErrorNotice( __( 'Failed to download the commissions report.' ), {
+						type: 'snackbar',
+					} );
+				}
 			} finally {
 				setIsGeneratingReport( false );
 			}
 		},
-		[ onDownloadReport, recordTracksEvent ]
+		[ onDownloadReport, recordTracksEvent, createInfoNotice, createErrorNotice ]
 	);
 
 	const actions = useMemo(
 		() => [
 			{
+				id: 'continue-setup',
+				label: __( 'Continue setup' ),
+				callback( items: SitesWithWooPaymentsState[] ) {
+					recordTracksEvent( 'calypso_a4a_woopayments_setup_in_wp_admin' );
+					onContinueSetup( items[ 0 ].blogId );
+				},
+				isEligible( item: SitesWithWooPaymentsState ) {
+					return ! item.state;
+				},
+			},
+			{
 				id: 'visit-wp-admin',
 				label: __( 'Visit WP Admin' ),
+				isPrimary: true,
 				icon: external,
 				callback( items: SitesWithWooPaymentsState[] ) {
 					const isInstalled = items[ 0 ].state === 'active';
@@ -192,7 +218,7 @@ export default function CommissionsTable( {
 				},
 			},
 		],
-		[ recordTracksEvent, handleDownloadCommissionsReport ]
+		[ recordTracksEvent, onContinueSetup, handleDownloadCommissionsReport ]
 	);
 
 	return (

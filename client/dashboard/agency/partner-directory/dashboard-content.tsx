@@ -2,13 +2,13 @@ import { agencyPartnerDirectoryApplicationMutation } from '@automattic/api-queri
 import { useMutation } from '@tanstack/react-query';
 import {
 	Button,
-	ExternalLink,
 	__experimentalHStack as HStack,
 	__experimentalText as Text,
 	__experimentalVStack as VStack,
 } from '@wordpress/components';
 import { useViewportMatch } from '@wordpress/compose';
 import { sprintf, _n, __ } from '@wordpress/i18n';
+import { Link } from '@wordpress/ui';
 import { withSnackbar } from '../../app/snackbars/with-snackbar';
 import ActionList from '../../components/action-list';
 import { Card, CardBody } from '../../components/card';
@@ -23,6 +23,7 @@ import {
 	isApplicationCompleted,
 } from './lib';
 import LinkButton from './link-button';
+import NotApprovedNotice from './not-approved-notice';
 import StatusBadge from './status-badge';
 import type { DirectoryStatusBadge } from './lib';
 import type { Agency, AgencyPartnerDirectorySlug, AgencyProfile } from '@automattic/api-core';
@@ -48,7 +49,7 @@ interface DirectoryStatus {
 	badge: DirectoryStatusBadge;
 }
 
-interface Props {
+interface PartnerDirectoryDashboardContentProps {
 	agency: PartnerDirectoryDashboardAgency;
 	recordTracksEvent: ( eventName: string, properties?: Record< string, unknown > ) => void;
 	expertiseUrl: string;
@@ -61,6 +62,10 @@ interface Props {
 	 * buttons render plain anchors for the host app's own router to pick up.
 	 */
 	shouldUseRouterLink?: boolean;
+	/**
+	 * Set to false where the page header already introduces the program.
+	 */
+	showIntro?: boolean;
 }
 
 /*
@@ -79,7 +84,8 @@ export default function PartnerDirectoryDashboardContent( {
 	onPublishError,
 	openSupportGuide,
 	shouldUseRouterLink,
-}: Props ) {
+	showIntro = true,
+}: PartnerDirectoryDashboardContentProps ) {
 	const profile = agency.profile;
 	const application = profile?.partner_directory_application;
 	const isMobile = useViewportMatch( 'mobile', '<' );
@@ -104,9 +110,9 @@ export default function PartnerDirectoryDashboardContent( {
 	} ) );
 
 	const hasDirectoryApproval = hasApprovedDirectory( application );
-	// The "not approved" popover only auto-opens for a single, unambiguous rejection.
-	const showPopoverOnLoad =
-		directories.filter( ( { status } ) => status === 'rejected' ).length === 1;
+	const rejectedDirectories = directories
+		.filter( ( { status } ) => status === 'rejected' )
+		.map( ( { directory } ) => directory );
 
 	const onApplyNowClick = () => {
 		recordTracksEvent( 'calypso_a4a_partner_directory_dashboard_apply_now_click' );
@@ -156,7 +162,9 @@ export default function PartnerDirectoryDashboardContent( {
 				{ label }
 			</Button>
 		) : (
-			<ExternalLink href={ url }>{ label }</ExternalLink>
+			<Link openInNewTab href={ url }>
+				{ label }
+			</Link>
 		);
 
 	const learnMoreSection = (
@@ -175,7 +183,6 @@ export default function PartnerDirectoryDashboardContent( {
 				<HStack key={ directory } spacing={ 2 } justify="flex-start" as="span">
 					<StatusBadge
 						badge={ badge }
-						showPopoverOnLoad={ showPopoverOnLoad }
 						expertiseUrl={ expertiseUrl }
 						recordTracksEvent={ recordTracksEvent }
 						shouldUseRouterLink={ shouldUseRouterLink }
@@ -215,23 +222,21 @@ export default function PartnerDirectoryDashboardContent( {
 										description={
 											badge.key === 'approved' && brandMeta.isAvailable ? (
 												<VStack spacing={ 1 } alignment="flex-start" as="span">
-													<ExternalLink href={ brandMeta.url }>
+													<Link openInNewTab href={ brandMeta.url }>
 														{ sprintf(
 															/* translators: %s is the brand name, e.g. WordPress.com */
 															__( '%s Partner Directory' ),
 															DIRECTORY_NAMES[ directory ]
 														) }
-													</ExternalLink>
-													<ExternalLink href={ brandMeta.profileUrl }>
+													</Link>
+													<Link openInNewTab href={ brandMeta.profileUrl }>
 														{ __( 'Your agency’s profile' ) }
-													</ExternalLink>
+													</Link>
 												</VStack>
 											) : (
 												<VStack spacing={ 1 } alignment="flex-start" as="span">
-													{ /* No auto-open here: it would cover the congratulations screen. */ }
 													<StatusBadge
 														badge={ badge }
-														showPopoverOnLoad={ false }
 														expertiseUrl={ expertiseUrl }
 														recordTracksEvent={ recordTracksEvent }
 														shouldUseRouterLink={ shouldUseRouterLink }
@@ -258,6 +263,7 @@ export default function PartnerDirectoryDashboardContent( {
 						<>
 							<LinkButton
 								variant="secondary"
+								size="compact"
 								href={ expertiseUrl }
 								onClick={ onEditExpertiseClick }
 								shouldUseRouterLink={ shouldUseRouterLink }
@@ -266,6 +272,7 @@ export default function PartnerDirectoryDashboardContent( {
 							</LinkButton>
 							<LinkButton
 								variant="secondary"
+								size="compact"
 								href={ profileUrl }
 								onClick={ onEditProfileClick }
 								shouldUseRouterLink={ shouldUseRouterLink }
@@ -282,12 +289,20 @@ export default function PartnerDirectoryDashboardContent( {
 
 	return (
 		<VStack spacing={ 8 }>
-			<SectionHeader
-				title={ __( 'Boost your agency’s visibility across Automattic listings.' ) }
-				description={ __(
-					'List your agency in our Partner Directories. Showcase your skills, attract clients, and grow your business.'
-				) }
+			<NotApprovedNotice
+				rejectedDirectories={ rejectedDirectories }
+				expertiseUrl={ expertiseUrl }
+				recordTracksEvent={ recordTracksEvent }
+				shouldUseRouterLink={ shouldUseRouterLink }
 			/>
+			{ showIntro && (
+				<SectionHeader
+					title={ __( 'Boost your agency’s visibility across Automattic listings.' ) }
+					description={ __(
+						'List your agency in our Partner Directories. Showcase your skills, attract clients, and grow your business.'
+					) }
+				/>
+			) }
 			<VStack spacing={ 4 }>
 				<SectionHeader level={ 3 } title={ __( 'How do I start?' ) } />
 				<ActionList>
@@ -302,11 +317,12 @@ export default function PartnerDirectoryDashboardContent( {
 								? directoryStatusBadges
 								: __(
 										'Pick your agency’s specialties and choose your directories. We’ll review your application.'
-								  )
+									)
 						}
 						actions={
 							<LinkButton
 								variant={ applicationWasSubmitted ? 'secondary' : 'primary' }
+								size="compact"
 								href={ expertiseUrl }
 								onClick={ applicationWasSubmitted ? onEditExpertiseClick : onApplyNowClick }
 								shouldUseRouterLink={ shouldUseRouterLink }
@@ -315,8 +331,6 @@ export default function PartnerDirectoryDashboardContent( {
 							</LinkButton>
 						}
 					/>
-				</ActionList>
-				<ActionList>
 					<ActionList.ActionItem
 						layout={ itemLayout }
 						title={ __( 'Finish adding details to your public profile' ) }
@@ -330,6 +344,7 @@ export default function PartnerDirectoryDashboardContent( {
 										? 'primary'
 										: 'secondary'
 								}
+								size="compact"
 								href={ profileUrl }
 								onClick={ onFinishProfileClick }
 								disabled={ ! applicationWasSubmitted || ! hasDirectoryApproval }
@@ -339,17 +354,16 @@ export default function PartnerDirectoryDashboardContent( {
 							</LinkButton>
 						}
 					/>
-				</ActionList>
-				<ActionList>
 					<ActionList.ActionItem
 						layout={ itemLayout }
 						title={ __( 'New clients will find you' ) }
 						description={ __(
-							'Your agency will appear in the Partner Directories you select and get approved for, including WordPress.com, Woo.com, Pressable.com, and Jetpack.com.'
+							'Your agency will appear in the Partner Directories you select and get approved for, including WordPress.com, WooCommerce.com, Pressable.com, and Jetpack.com.'
 						) }
 						actions={
 							<Button
 								variant={ applicationWasSubmitted ? 'primary' : 'secondary' }
+								size="compact"
 								onClick={ onPublishProfileClick }
 								disabled={
 									! applicationWasSubmitted ||
@@ -359,7 +373,7 @@ export default function PartnerDirectoryDashboardContent( {
 								}
 								isBusy={ isPublishingProfile }
 							>
-								{ __( 'Done' ) }
+								{ __( 'Publish profile' ) }
 							</Button>
 						}
 					/>

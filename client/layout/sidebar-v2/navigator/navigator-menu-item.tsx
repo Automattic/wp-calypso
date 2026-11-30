@@ -1,4 +1,3 @@
-import { Badge } from '@automattic/ui';
 import {
 	__experimentalNavigatorButton as NavigatorButton,
 	__experimentalItem as Item,
@@ -6,6 +5,7 @@ import {
 	FlexBlock,
 } from '@wordpress/components';
 import { Icon, chevronRightSmall, external } from '@wordpress/icons';
+import { Badge } from '@wordpress/ui';
 import clsx from 'clsx';
 import { TranslateResult } from 'i18n-calypso';
 
@@ -55,14 +55,7 @@ export const SidebarNavigatorMenuItem = ( {
 				target={ isExternalLink && ! openInSameTab ? '_blank' : undefined }
 			>
 				<HStack justify="flex-start">
-					{ icon && (
-						<Icon
-							className="sidebar__menu-icon"
-							style={ { fill: 'currentcolor' } }
-							icon={ icon }
-							size={ ICON_SIZE }
-						/>
-					) }
+					{ icon && <Icon className="sidebar__menu-icon" icon={ icon } size={ ICON_SIZE } /> }
 					<FlexBlock>{ children }</FlexBlock>
 					{ withChevron && <Icon icon={ chevronRightSmall } size={ ICON_SIZE } /> }
 					{ isExternalLink && (
@@ -78,7 +71,7 @@ export const SidebarNavigatorMenuItem = ( {
 		<li>
 			<NavigatorButton as={ SidebarItem } path={ path }>
 				<div className="sidebar-menu-item__title-with-badge">
-					{ title } { badge && <Badge>{ badge }</Badge> }
+					{ title } { badge && <Badge intent="draft">{ badge }</Badge> }
 				</div>
 			</NavigatorButton>
 		</li>

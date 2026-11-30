@@ -193,6 +193,7 @@
 
 			svg {
 				fill: var(--color-primary-50);
+				color: var(--color-primary-50);
 				margin-inline-start: 4px;
 			}
 		}
@@ -225,6 +226,7 @@
 
 		svg {
 			fill: var(--color-text-white);
+			color: var(--color-text-white);
 		}
 
 		&.is-busy {
@@ -232,6 +234,7 @@
 
 			svg {
 				fill: var(--color-text);
+				color: var(--color-text);
 			}
 		}
 	}
@@ -241,9 +244,9 @@
 		height: 40px;
 	}
 
-	.components-form-toggle.is-checked .components-form-toggle__track {
-		background-color: var(--color-primary-50);
-		border-color: var(--color-primary-50);
+	.components-form-toggle.is-checked {
+		--wpds-color-background-interactive-brand-strong: var(--color-primary-50);
+		--wpds-color-stroke-interactive-brand: var(--color-primary-50);
 	}
 
 	.components-checkbox-control__input {
@@ -372,7 +375,6 @@
 .theme-a8c-for-agencies .layout.has-no-masterbar {
 	/* We are ignoring these lines because without the
 	// px value the calc function does not work as expected */
-	/* stylelint-disable-next-line length-zero-no-unit */
 	--masterbar-height: 0px;
 
 	.layout__content {
@@ -528,6 +530,7 @@ html {
 
 		.gridicon {
 			fill: var(--color-text-inverted);
+			color: var(--color-text-inverted);
 		}
 	}
 
@@ -536,6 +539,7 @@ html {
 
 		.gridicon {
 			fill: var(--color-error-50);
+			color: var(--color-error-50);
 		}
 	}
 }
@@ -759,6 +763,7 @@ html {
 
 		svg {
 			fill: var(--color-text-white);
+			color: var(--color-text-white);
 		}
 	}
 

@@ -1,18 +1,15 @@
 /**
- * @jest-environment jsdom
+ * @vitest-environment jsdom
  */
 
 import { formatCurrency } from '@automattic/number-formatters';
 // @ts-nocheck - TODO: Fix TypeScript issues
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { dispatch } from '@wordpress/data';
+import { type Mock, vi } from 'vitest';
 import { isMarketplaceProduct } from 'calypso/state/products-list/selectors';
-import { getDomainsBySiteId, hasLoadedSiteDomains } from 'calypso/state/sites/domains/selectors';
 import { getPlansBySiteId } from 'calypso/state/sites/plans/selectors/get-plans-by-site';
-import { isJetpackSite } from 'calypso/state/sites/selectors';
-import useCartKey from '../../use-cart-key';
-import { CHECKOUT_STORE } from '../lib/wpcom-store';
+import { resetCheckoutStores } from '../lib/checkout-stores';
 import {
 	domainProduct,
 	planWithoutDomain,
@@ -26,6 +23,8 @@ import {
 	getPlanSubtitleTextForInterval,
 	mockGetPaymentMethodsEndpoint,
 	mockLogStashEndpoint,
+	mockPayPalConfigurationEndpoint,
+	mockGetSiteDomainsEndpoint,
 	mockGetSupportedCountriesEndpoint,
 	mockGetVatInfoEndpoint,
 	mockMatchMediaOnWindow,
@@ -34,42 +33,35 @@ import {
 import { MockCheckout } from './util/mock-checkout';
 import type { ResponseCartProduct } from '@automattic/shopping-cart';
 
-jest.mock( 'calypso/lib/analytics/utils/refresh-country-code-cookie-gdpr' );
-jest.mock( 'calypso/my-sites/checkout/use-cart-key' );
-jest.mock( 'calypso/state/products-list/selectors' );
-jest.mock( 'calypso/state/selectors/get-intro-offer-price' );
-jest.mock( 'calypso/state/selectors/is-site-automated-transfer' );
-jest.mock( 'calypso/state/sites/domains/selectors' );
-jest.mock( 'calypso/state/sites/plans/selectors/get-plans-by-site' );
-jest.mock( 'calypso/state/sites/selectors' );
+vi.mock( 'calypso/lib/analytics/utils/refresh-country-code-cookie-gdpr' );
+vi.mock( 'calypso/state/products-list/selectors' );
+vi.mock( 'calypso/state/selectors/get-intro-offer-price' );
+vi.mock( 'calypso/state/sites/plans/selectors/get-plans-by-site' );
 
 // These tests seem to be particularly slow (it might be because of using
 // it.each; it's not clear but the timeout might apply to the whole loop
 // rather that each iteration?), so we need to increase the timeout for their
 // operation. The standard timeout (at the time of writing) is 5 seconds so
 // we are increasing this to 12 seconds.
-jest.setTimeout( 12000 );
+vi.setConfig( { testTimeout: 12000 } );
 
-/* eslint-disable jest/no-conditional-expect */
+/* eslint-disable vitest/no-conditional-expect */
 
 describe.skip( 'CheckoutMain with a variant picker', () => {
 	const initialCart = getBasicCart();
-	const mainCartKey = 123456;
 
 	beforeEach( () => {
-		dispatch( CHECKOUT_STORE ).reset();
-		jest.clearAllMocks();
-		( getPlansBySiteId as jest.Mock ).mockImplementation( () => ( {
+		resetCheckoutStores();
+		vi.clearAllMocks();
+		( getPlansBySiteId as Mock ).mockImplementation( () => ( {
 			data: getActivePersonalPlanDataForType( 'yearly' ),
 		} ) );
-		( hasLoadedSiteDomains as unknown as jest.Mock ).mockImplementation( () => true );
-		( getDomainsBySiteId as unknown as jest.Mock ).mockImplementation( () => [] );
-		( isMarketplaceProduct as unknown as jest.Mock ).mockImplementation( () => false );
-		( isJetpackSite as unknown as jest.Mock ).mockImplementation( () => false );
-		( useCartKey as unknown as jest.Mock ).mockImplementation( () => mainCartKey );
+		mockGetSiteDomainsEndpoint( [] );
+		( isMarketplaceProduct as unknown as Mock ).mockImplementation( () => false );
 
 		mockGetPaymentMethodsEndpoint( [] );
 		mockLogStashEndpoint();
+		mockPayPalConfigurationEndpoint();
 		mockGetSupportedCountriesEndpoint( countryList );
 		mockGetVatInfoEndpoint( {} );
 		mockMatchMediaOnWindow();
@@ -85,7 +77,7 @@ describe.skip( 'CheckoutMain with a variant picker', () => {
 	] )(
 		'renders the variant picker with a $expectedVariant variant when the cart contains a $cartPlan plan and the current plan is $activePlan',
 		async ( { activePlan, cartPlan, expectedVariant } ) => {
-			( getPlansBySiteId as jest.Mock ).mockImplementation( () => ( {
+			( getPlansBySiteId as Mock ).mockImplementation( () => ( {
 				data: getActivePersonalPlanDataForType( activePlan ),
 			} ) );
 			const user = userEvent.setup();
@@ -111,7 +103,7 @@ describe.skip( 'CheckoutMain with a variant picker', () => {
 	] )(
 		'renders the variant picker with a $expectedVariant variant when the cart initially contains $initialPlan and then is changed to $cartPlan',
 		async ( { initialPlan, cartPlan, expectedVariant } ) => {
-			( getPlansBySiteId as jest.Mock ).mockImplementation( () => ( {
+			( getPlansBySiteId as Mock ).mockImplementation( () => ( {
 				data: getActivePersonalPlanDataForType( 'none' ),
 			} ) );
 			const user = userEvent.setup();
@@ -149,7 +141,7 @@ describe.skip( 'CheckoutMain with a variant picker', () => {
 	] )(
 		'renders the variant picker without a $expectedVariant variant when the cart contains a $cartPlan plan and the current plan is $activePlan',
 		async ( { activePlan, cartPlan, expectedVariant } ) => {
-			( getPlansBySiteId as jest.Mock ).mockImplementation( () => ( {
+			( getPlansBySiteId as Mock ).mockImplementation( () => ( {
 				data: getActivePersonalPlanDataForType( activePlan ),
 			} ) );
 			const user = userEvent.setup();
@@ -218,7 +210,7 @@ describe.skip( 'CheckoutMain with a variant picker', () => {
 	it.each( [ { activePlan: 'none', cartPlan: 'yearly', expectedVariant: 'two-year' } ] )(
 		'renders the $expectedVariant variant with a discount percentage for a $cartPlan plan when the current plan is $activePlan',
 		async ( { activePlan, cartPlan, expectedVariant } ) => {
-			( getPlansBySiteId as jest.Mock ).mockImplementation( () => ( {
+			( getPlansBySiteId as Mock ).mockImplementation( () => ( {
 				data: getActivePersonalPlanDataForType( activePlan ),
 			} ) );
 			const user = userEvent.setup();
@@ -274,7 +266,7 @@ describe.skip( 'CheckoutMain with a variant picker', () => {
 	} );
 
 	it( 'does not render the variant picker when userAgent is Woo mobile', async () => {
-		( getPlansBySiteId as jest.Mock ).mockImplementation( () => ( {
+		( getPlansBySiteId as Mock ).mockImplementation( () => ( {
 			data: getActivePersonalPlanDataForType( 'none' ),
 		} ) );
 		const cartChanges = { products: [ getBusinessPlanForInterval( 'yearly' ) ] };

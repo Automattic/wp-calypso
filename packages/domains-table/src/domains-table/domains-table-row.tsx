@@ -36,7 +36,6 @@ export function DomainsTableRow( { domain }: DomainsTableRowProps ) {
 		isCompact,
 		currentlySelectedDomainName,
 		selectedFeature,
-		isHostingOverview,
 		hasConnectableSites,
 		sidebarMode,
 		onPointToWpcom,
@@ -95,13 +94,7 @@ export function DomainsTableRow( { domain }: DomainsTableRowProps ) {
 	const isAllDomainManagementEnabled = config.isEnabled( 'calypso/all-domain-management' );
 
 	const domainManagementLink = isManageableDomain
-		? getDomainManagementLink(
-				domain,
-				siteSlug,
-				isAllSitesView,
-				selectedFeature,
-				isHostingOverview
-		  )
+		? getDomainManagementLink( domain, siteSlug, isAllSitesView, selectedFeature )
 		: '';
 
 	const renderOwnerCell = () => {
@@ -154,7 +147,7 @@ export function DomainsTableRow( { domain }: DomainsTableRowProps ) {
 						__nextHasNoMarginBottom
 						checked={ isSelected }
 						onChange={ () => handleSelectDomain( domain ) }
-						/* translators: Label for a checkbox control that selects a domain name.*/
+						/* translators: %(domain)s is a domain name. Label for a checkbox control that selects a domain name.*/
 						aria-label={ sprintf( __( 'Tick box for %(domain)s', __i18n_text_domain__ ), {
 							domain: domain.domain,
 						} ) }
@@ -281,7 +274,6 @@ export function DomainsTableRow( { domain }: DomainsTableRowProps ) {
 									isSiteOnFreePlan={ site?.plan?.is_free ?? true }
 									isFlexSite={ site?.is_wpcom_flex ?? false }
 									isSimpleSite={ ! site?.is_wpcom_atomic }
-									isHostingOverview={ isHostingOverview }
 									context={ context }
 								/>
 							) }

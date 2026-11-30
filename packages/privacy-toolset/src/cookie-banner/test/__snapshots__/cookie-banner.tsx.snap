@@ -1,6 +1,6 @@
-// Jest Snapshot v1, https://goo.gl/fbAQLP
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
-exports[`CookieBanner renders in customized consent correctly (after customize button click) 1`] = `
+exports[`CookieBanner > renders in customized consent correctly (after customize button click) 1`] = `
 <div>
   <div
     class="cookie-banner"
@@ -20,6 +20,7 @@ exports[`CookieBanner renders in customized consent correctly (after customize b
           class="components-form-toggle is-checked is-disabled"
         >
           <input
+            aria-labelledby="cookie-banner__option-essential-label"
             checked=""
             class="components-form-toggle__input"
             data-testid="essential-bucket-toggle"
@@ -30,13 +31,48 @@ exports[`CookieBanner renders in customized consent correctly (after customize b
             class="components-form-toggle__track"
           />
           <span
+            class="components-form-toggle__labels"
+          >
+            <svg
+              aria-hidden="true"
+              class="components-form-toggle__label components-form-toggle__on-label"
+              focusable="false"
+              viewBox="0 0 8 8"
+              xmlns="http://www.w3.org/2000/svg"
+            >
+              <path
+                d="M4 1.5v5"
+                fill="none"
+                stroke="currentColor"
+                stroke-linecap="round"
+              />
+            </svg>
+            <svg
+              aria-hidden="true"
+              class="components-form-toggle__label components-form-toggle__off-label"
+              focusable="false"
+              viewBox="0 0 8 8"
+              xmlns="http://www.w3.org/2000/svg"
+            >
+              <circle
+                cx="4"
+                cy="4"
+                fill="none"
+                r="2.5"
+                stroke="currentColor"
+              />
+            </svg>
+          </span>
+          <span
             class="components-form-toggle__thumb"
           />
         </span>
         <div
           class="cookie-banner__option-description"
         >
-          <strong>
+          <strong
+            id="cookie-banner__option-essential-label"
+          >
             essential name
           </strong>
           <p>
@@ -51,6 +87,7 @@ exports[`CookieBanner renders in customized consent correctly (after customize b
           class="components-form-toggle is-checked"
         >
           <input
+            aria-labelledby="cookie-banner__option-analytics-label"
             checked=""
             class="components-form-toggle__input"
             data-testid="analytics-bucket-toggle"
@@ -60,13 +97,48 @@ exports[`CookieBanner renders in customized consent correctly (after customize b
             class="components-form-toggle__track"
           />
           <span
+            class="components-form-toggle__labels"
+          >
+            <svg
+              aria-hidden="true"
+              class="components-form-toggle__label components-form-toggle__on-label"
+              focusable="false"
+              viewBox="0 0 8 8"
+              xmlns="http://www.w3.org/2000/svg"
+            >
+              <path
+                d="M4 1.5v5"
+                fill="none"
+                stroke="currentColor"
+                stroke-linecap="round"
+              />
+            </svg>
+            <svg
+              aria-hidden="true"
+              class="components-form-toggle__label components-form-toggle__off-label"
+              focusable="false"
+              viewBox="0 0 8 8"
+              xmlns="http://www.w3.org/2000/svg"
+            >
+              <circle
+                cx="4"
+                cy="4"
+                fill="none"
+                r="2.5"
+                stroke="currentColor"
+              />
+            </svg>
+          </span>
+          <span
             class="components-form-toggle__thumb"
           />
         </span>
         <div
           class="cookie-banner__option-description"
         >
-          <strong>
+          <strong
+            id="cookie-banner__option-analytics-label"
+          >
             analytics name
           </strong>
           <p>
@@ -81,6 +153,7 @@ exports[`CookieBanner renders in customized consent correctly (after customize b
           class="components-form-toggle"
         >
           <input
+            aria-labelledby="cookie-banner__option-advertising-label"
             class="components-form-toggle__input"
             data-testid="advertising-bucket-toggle"
             type="checkbox"
@@ -89,13 +162,48 @@ exports[`CookieBanner renders in customized consent correctly (after customize b
             class="components-form-toggle__track"
           />
           <span
+            class="components-form-toggle__labels"
+          >
+            <svg
+              aria-hidden="true"
+              class="components-form-toggle__label components-form-toggle__on-label"
+              focusable="false"
+              viewBox="0 0 8 8"
+              xmlns="http://www.w3.org/2000/svg"
+            >
+              <path
+                d="M4 1.5v5"
+                fill="none"
+                stroke="currentColor"
+                stroke-linecap="round"
+              />
+            </svg>
+            <svg
+              aria-hidden="true"
+              class="components-form-toggle__label components-form-toggle__off-label"
+              focusable="false"
+              viewBox="0 0 8 8"
+              xmlns="http://www.w3.org/2000/svg"
+            >
+              <circle
+                cx="4"
+                cy="4"
+                fill="none"
+                r="2.5"
+                stroke="currentColor"
+              />
+            </svg>
+          </span>
+          <span
             class="components-form-toggle__thumb"
           />
         </span>
         <div
           class="cookie-banner__option-description"
         >
-          <strong>
+          <strong
+            id="cookie-banner__option-advertising-label"
+          >
             advertising name
           </strong>
           <p>
@@ -113,7 +221,7 @@ exports[`CookieBanner renders in customized consent correctly (after customize b
 </div>
 `;
 
-exports[`CookieBanner renders in simple consent correctly 1`] = `
+exports[`CookieBanner > renders in simple consent correctly 1`] = `
 <div>
   <div
     class="cookie-banner"

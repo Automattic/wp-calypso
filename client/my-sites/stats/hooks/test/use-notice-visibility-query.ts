@@ -1,4 +1,10 @@
-import { normalizeNoticesVisibility } from '../use-notice-visibility-query';
+import { QueryClient } from '@tanstack/react-query';
+import {
+	Notices,
+	normalizeNoticesVisibility,
+	noticesVisibilityQueryKey,
+	setNoticeHidden,
+} from '../use-notice-visibility-query';
 
 const serverSaysVisible = {
 	free_site_upgrade: true,
@@ -45,5 +51,31 @@ describe( 'normalizeNoticesVisibility', () => {
 				commercial_site_upgrade: true,
 			} ).free_site_upgrade
 		).toBe( false );
+	} );
+} );
+
+describe( 'setNoticeHidden', () => {
+	const read = ( client: QueryClient ) =>
+		client.getQueryData< Notices >( noticesVisibilityQueryKey( 1 ) );
+
+	it( 'hides only that notice', () => {
+		const client = new QueryClient();
+		client.setQueryData(
+			noticesVisibilityQueryKey( 1 ),
+			normalizeNoticesVisibility( { pricing_grid: true, tier_upgrade: true } )
+		);
+
+		setNoticeHidden( client, 1, 'pricing_grid' );
+
+		expect( read( client )?.pricing_grid ).toBe( false );
+		expect( read( client )?.tier_upgrade ).toBe( true );
+	} );
+
+	it( 'leaves a cache that was never fetched empty', () => {
+		const client = new QueryClient();
+
+		setNoticeHidden( client, 1, 'pricing_grid' );
+
+		expect( read( client ) ).toBeUndefined();
 	} );
 } );

@@ -2,6 +2,7 @@ import { useShoppingCart } from '@automattic/shopping-cart';
 import { Fragment } from 'react';
 import ManagedContactDetailsFormFields from 'calypso/components/domains/contact-details-form-fields/managed-contact-details-form-fields';
 import RegistrantExtraInfoCaForm from 'calypso/components/domains/registrant-extra-info/ca-form';
+import RegistrantExtraInfoEsForm from 'calypso/components/domains/registrant-extra-info/es-form';
 import RegistrantExtraInfoFrForm from 'calypso/components/domains/registrant-extra-info/fr-form';
 import RegistrantExtraInfoInForm from 'calypso/components/domains/registrant-extra-info/in-form';
 import RegistrantExtraInfoUkForm from 'calypso/components/domains/registrant-extra-info/uk-form';
@@ -11,7 +12,10 @@ import {
 	hasTransferProduct,
 } from 'calypso/lib/cart-values/cart-items';
 import { getTopLevelOfTld } from 'calypso/lib/domains';
-import useCartKey from 'calypso/my-sites/checkout/use-cart-key';
+import {
+	useCheckoutCartKey,
+	useCheckoutUser,
+} from 'calypso/my-sites/checkout/src/hooks/use-checkout-host';
 import { VatForm } from './vat-form';
 import type { DomainContactDetails as DomainContactDetailsData } from '@automattic/shopping-cart';
 import type { DomainContactDetailsErrors } from '@automattic/wpcom-checkout';
@@ -35,8 +39,9 @@ export default function DomainContactDetails( {
 	isLoggedOutCart: boolean;
 	emailOnly?: boolean;
 } ) {
-	const cartKey = useCartKey();
+	const cartKey = useCheckoutCartKey();
 	const { responseCart } = useShoppingCart( cartKey );
+	const user = useCheckoutUser();
 	const needsOnlyGoogleAppsDetails =
 		hasGoogleApps( responseCart ) &&
 		! hasDomainRegistration( responseCart ) &&
@@ -57,6 +62,8 @@ export default function DomainContactDetails( {
 				onContactDetailsChange={ updateDomainContactFields }
 				getIsFieldDisabled={ getIsFieldDisabled }
 				isLoggedOutCart={ isLoggedOutCart }
+				userEmail={ user?.email }
+				isUserEmailVerified={ user?.email_verified ?? false }
 				emailOnly={ emailOnly }
 			/>
 			{ tlds.includes( 'ca' ) && (
@@ -93,6 +100,19 @@ export default function DomainContactDetails( {
 				<RegistrantExtraInfoInForm
 					contactDetails={ contactDetails }
 					ccTldDetails={ contactDetails?.extra?.in ?? {} }
+					onContactDetailsChange={ updateDomainContactFields }
+					contactDetailsValidationErrors={
+						shouldShowContactDetailsValidationErrors ? contactDetailsErrors : {}
+					}
+				/>
+			) }
+			{ tlds.includes( 'es' ) && (
+				<RegistrantExtraInfoEsForm
+					contactDetails={ contactDetails }
+					ccTldDetails={ contactDetails?.extra?.es ?? {} }
+					domainNames={ domainNames.filter(
+						( domainName ) => getTopLevelOfTld( domainName ) === 'es'
+					) }
 					onContactDetailsChange={ updateDomainContactFields }
 					contactDetailsValidationErrors={
 						shouldShowContactDetailsValidationErrors ? contactDetailsErrors : {}

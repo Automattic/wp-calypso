@@ -1,10 +1,14 @@
 /**
- * @jest-environment jsdom
+ * @vitest-environment jsdom
  */
 
 import { renderToStaticMarkup } from 'react-dom/server';
+import { vi } from 'vitest';
 import Document from '../index';
+import { getBilmurUrl, isBilmurEnabled, isBilmurSpaEnabled } from '../utils/bilmur';
 import type { ComponentProps } from 'react';
+
+vi.mock( '../utils/bilmur' );
 
 type DocumentProps = ComponentProps< typeof Document >;
 
@@ -31,7 +35,6 @@ const baseProps: DocumentProps = {
 	},
 	env: 'development',
 	featuresHelper: false,
-	feedbackURL: '',
 	head: { title: 'Test', metas: [], links: [] },
 	i18nLocaleScript: '',
 	initialQueryState: null,
@@ -59,20 +62,6 @@ const baseProps: DocumentProps = {
 };
 
 describe( 'Document LoadingPlaceholder', () => {
-	it( 'hides the WordPress logo on CIAB dashboard', () => {
-		const html = renderToStaticMarkup(
-			<Document { ...baseProps } dashboard="ciab" sectionName="stepper" />
-		);
-
-		expect( html ).not.toContain( 'step-container-v2__top-bar-wordpress-logo-wrapper' );
-	} );
-
-	it( 'shows the WordPress logo on non-CIAB dashboard', () => {
-		const html = renderToStaticMarkup( <Document { ...baseProps } sectionName="stepper" /> );
-
-		expect( html ).toContain( 'step-container-v2__top-bar-wordpress-logo-wrapper' );
-	} );
-
 	it( 'hides the WordPress boot logo on the WooCommerce QR login auth-check route', () => {
 		const html = renderToStaticMarkup(
 			<Document
@@ -86,6 +75,20 @@ describe( 'Document LoadingPlaceholder', () => {
 
 		expect( html ).not.toContain( 'wpcom-site__logo' );
 		expect( html ).toContain( 'wpcom-loading__boot' );
+	} );
+
+	it( 'shows the Woo logo in the stepper loader on the Playground step with the WooCommerce intent', () => {
+		const html = renderToStaticMarkup( <Document { ...baseProps } isPlaygroundWoo /> );
+
+		expect( html ).toContain( 'woo-top-bar-logo' );
+		expect( html ).not.toContain( 'step-container-v2__top-bar-wordpress-logo' );
+	} );
+
+	it( 'shows the WordPress.com logo in the stepper loader on the Playground step without the WooCommerce intent', () => {
+		const html = renderToStaticMarkup( <Document { ...baseProps } isPlaygroundWoo={ false } /> );
+
+		expect( html ).not.toContain( 'woo-top-bar-logo' );
+		expect( html ).toContain( 'step-container-v2__top-bar-wordpress-logo' );
 	} );
 } );
 
@@ -108,7 +111,6 @@ describe( 'Document RTL CSS handling', () => {
 			<Document
 				{ ...baseProps }
 				badge="dev"
-				feedbackURL="https://github.com/Automattic/wp-calypso/issues/"
 				lang="ar"
 				entrypoint={ {
 					...baseProps.entrypoint,
@@ -131,7 +133,6 @@ describe( 'Document RTL CSS handling', () => {
 			<Document
 				{ ...baseProps }
 				badge="dev"
-				feedbackURL="https://github.com/Automattic/wp-calypso/issues/"
 				lang="ar"
 				entrypoint={ {
 					...baseProps.entrypoint,
@@ -150,15 +151,73 @@ describe( 'Document RTL CSS handling', () => {
 	it( 'renders the helper in LTR dev mode so it can appear after a runtime RTL switch', () => {
 		delete process.env.BUILD_RTL_CSS;
 
-		const html = renderToStaticMarkup(
-			<Document
-				{ ...baseProps }
-				badge="dev"
-				feedbackURL="https://github.com/Automattic/wp-calypso/issues/"
-			/>
-		);
+		const html = renderToStaticMarkup( <Document { ...baseProps } badge="dev" /> );
 
 		expect( html ).toContain( 'var RTL_CSS_ENABLED = false' );
 		expect( html ).toContain( 'RTLCSS off: set BUILD_RTL_CSS=true' );
+	} );
+} );
+
+describe( 'Document bilmur', () => {
+	const bilmurUrl = 'https://example.com/bilmur.min.js?w=1';
+
+	afterEach( () => {
+		vi.resetAllMocks();
+	} );
+
+	it( 'renders the configuration in an element of its own, apart from the script', () => {
+		vi.mocked( isBilmurEnabled ).mockReturnValue( true );
+		vi.mocked( getBilmurUrl ).mockReturnValue( bilmurUrl );
+
+		const html = renderToStaticMarkup( <Document { ...baseProps } sectionName="reader" /> );
+		const container = document.createElement( 'div' );
+		container.innerHTML = html;
+		const config = container.querySelector< HTMLElement >( '#bilmur' );
+		const script = container.querySelector< HTMLElement >( `script[src="${ bilmurUrl }"]` );
+
+		expect( container.querySelectorAll( '#bilmur' ) ).toHaveLength( 1 );
+		expect( config?.tagName ).toBe( 'META' );
+		expect( { ...config?.dataset } ).toEqual( {
+			provider: 'wordpress.com',
+			service: 'calypso',
+			customproperties: '{"route_name": "reader"}',
+			siteTz: 'Etc/UTC',
+		} );
+		expect( script?.hasAttribute( 'defer' ) ).toBe( true );
+		expect( { ...script?.dataset } ).toEqual( {} );
+	} );
+
+	it( 'renders neither when the bilmur script is disabled', () => {
+		vi.mocked( isBilmurEnabled ).mockReturnValue( false );
+
+		const html = renderToStaticMarkup( <Document { ...baseProps } sectionName="reader" /> );
+
+		expect( html ).not.toContain( 'bilmur' );
+	} );
+
+	function mockBilmurSpaEnabled() {
+		vi.mocked( isBilmurSpaEnabled ).mockImplementation(
+			( entrypointName ) => entrypointName === 'entry-main'
+		);
+	}
+
+	it( 'leaves the bilmur script off when the client loads bilmur-spa', () => {
+		vi.mocked( isBilmurEnabled ).mockReturnValue( true );
+		vi.mocked( getBilmurUrl ).mockReturnValue( bilmurUrl );
+		mockBilmurSpaEnabled();
+
+		const html = renderToStaticMarkup( <Document { ...baseProps } entrypointName="entry-main" /> );
+
+		expect( html ).toContain( 'id="bilmur"' );
+		expect( html ).not.toContain( bilmurUrl );
+	} );
+
+	it( 'renders the configuration for bilmur-spa where the bilmur script is disabled', () => {
+		vi.mocked( isBilmurEnabled ).mockReturnValue( false );
+		mockBilmurSpaEnabled();
+
+		const html = renderToStaticMarkup( <Document { ...baseProps } entrypointName="entry-main" /> );
+
+		expect( html ).toContain( 'id="bilmur"' );
 	} );
 } );

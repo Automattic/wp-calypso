@@ -1,32 +1,38 @@
 /**
- * @jest-environment jsdom
+ * @vitest-environment jsdom
  */
 import config from '@automattic/calypso-config';
 import { act, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import cookie from 'cookie';
+import { applyMiddleware, createStore } from 'redux';
+import { thunk } from 'redux-thunk';
+import { vi } from 'vitest';
+import MockBlackboxChallenge from 'calypso/blocks/login/blackbox-challenge';
 import LoginForm from 'calypso/blocks/login/login-form';
 import { getBlackboxSessionId } from 'calypso/blocks/login/utils/get-blackbox-session-id';
+import {
+	LOGIN_AUTH_ACCOUNT_TYPE_REQUESTING,
+	SOCIAL_LOGIN_REQUEST,
+	SOCIAL_LOGIN_REQUEST_FAILURE,
+} from 'calypso/state/action-types';
 import loginReducer from 'calypso/state/login/reducer';
+import initialReducer from 'calypso/state/reducer';
 import routeReducer from 'calypso/state/route/reducer';
 import { renderWithProvider } from 'calypso/test-helpers/testing-library';
 
-jest.mock( 'cookie', () => ( {
-	parse: jest.fn( () => ( { last_used_authentication_method: '' } ) ),
-	serialize: jest.fn(),
+vi.mock( 'cookie', () =>
+	( ( m ) => ( { ...m, default: m } ) )( {
+		parse: vi.fn( () => ( { last_used_authentication_method: '' } ) ),
+		serialize: vi.fn(),
+	} )
+);
+
+vi.mock( 'calypso/blocks/login/utils/get-blackbox-session-id', () => ( {
+	getBlackboxSessionId: vi.fn().mockResolvedValue( undefined ),
 } ) );
 
-jest.mock( 'calypso/blocks/login/utils/get-blackbox-session-id', () => ( {
-	getBlackboxSessionId: jest.fn().mockResolvedValue( undefined ),
-} ) );
-
-jest.mock( 'calypso/blocks/login/blackbox-challenge', () => {
-	const { useEffect } = require( 'react' );
-	return ( { onSubmitBlockedChange } ) => {
-		useEffect( () => onSubmitBlockedChange?.( false ), [ onSubmitBlockedChange ] );
-		return null;
-	};
-} );
+vi.mock( 'calypso/blocks/login/blackbox-challenge' );
 
 const render = ( el, options ) =>
 	renderWithProvider( el, { ...options, reducers: { login: loginReducer, route: routeReducer } } );
@@ -53,8 +59,8 @@ describe( 'LoginForm', () => {
 			initialState: { login: { socialAccountLink: { isLinking: true } } },
 		} );
 
-		const notice = screen.getByText( /We found a WordPress.com account with the email address/i );
-		expect( notice ).toBeInTheDocument();
+		const notice = screen.getByText( /already a WordPress.com account for/i );
+		expect( notice ).toBeVisible();
 	} );
 
 	test( 'displays notice when social account is linking and last used authentication method is set', async () => {
@@ -64,7 +70,7 @@ describe( 'LoginForm', () => {
 			initialState: { login: { socialAccountLink: { isLinking: true } } },
 		} );
 
-		const notice = screen.getByText( /We found a WordPress.com account with the email address/i );
+		const notice = screen.getByText( /already a WordPress.com account for/i );
 		expect( notice ).toBeInTheDocument();
 	} );
 
@@ -94,7 +100,7 @@ describe( 'LoginForm', () => {
 		const username = screen.getByLabelText( /username/i );
 		await userEvent.type( username, 'test@example.com' );
 
-		const notice = screen.queryByText( /We found a WordPress.com account with the email address/i );
+		const notice = screen.queryByText( /already a WordPress.com account for/i );
 		expect( notice ).not.toBeInTheDocument();
 	} );
 
@@ -164,7 +170,7 @@ describe( 'LoginForm', () => {
 		const password = screen.getByLabelText( /^password$/i );
 		expect( password ).toBeInTheDocument();
 
-		const btn = screen.getByRole( 'button', { name: /Log In/i } );
+		const btn = screen.getByRole( 'button', { name: /^Log in$/ } );
 		expect( btn ).toBeInTheDocument();
 	} );
 
@@ -190,6 +196,58 @@ describe( 'LoginForm', () => {
 		expect( passwordContainer ).toHaveClass( 'is-hidden' );
 	} );
 
+	test( 'puts the lost-password link on the password label row once the field is shown', async () => {
+		const { container } = render(
+			<LoginForm isSocialFirst lostPasswordLink={ <a href="/">Lost your password?</a> } />,
+			{ initialState: { login: { authAccountType: 'regular' } } }
+		);
+
+		const row = container.getElementsByClassName( 'login__form-password-label-row' )[ 0 ];
+		expect( row ).toContainElement( screen.getByText( 'Password' ) );
+		expect( row ).toContainElement( screen.getByRole( 'link', { name: 'Lost your password?' } ) );
+	} );
+
+	test( 'puts the lost-password link on the email label row when social is above the form', async () => {
+		const { container } = render(
+			<LoginForm
+				isSocialFirst
+				isSocialAboveForm
+				lostPasswordLink={ <a href="/">Lost your password?</a> }
+			/>
+		);
+
+		const row = container.getElementsByClassName( 'login__form-username-label-row' )[ 0 ];
+		expect( row ).toContainElement( screen.getByRole( 'link', { name: 'Lost your password?' } ) );
+		expect( container.getElementsByClassName( 'login__form-password-label-row' ) ).toHaveLength(
+			0
+		);
+	} );
+
+	test( 'does not render the lost-password link while the password field is hidden', async () => {
+		const { container } = render(
+			<LoginForm isSocialFirst lostPasswordLink={ <a href="/">Lost your password?</a> } />
+		);
+
+		expect( container.getElementsByClassName( 'login__form-password' )[ 0 ] ).toHaveClass(
+			'is-hidden'
+		);
+		expect( screen.queryByRole( 'link', { name: 'Lost your password?' } ) ).not.toBeInTheDocument();
+		expect( container.getElementsByClassName( 'login__form-password-label-row' ) ).toHaveLength(
+			0
+		);
+	} );
+
+	test( 'renders a plain password label when no lost-password link is passed', async () => {
+		const { container } = render( <LoginForm isSocialFirst />, {
+			initialState: { login: { authAccountType: 'regular' } },
+		} );
+
+		expect( screen.getByLabelText( /^password$/i ) ).toBeVisible();
+		expect( container.getElementsByClassName( 'login__form-password-label-row' ) ).toHaveLength(
+			0
+		);
+	} );
+
 	test( 'shows "Continue" button text for passwordless accounts', async () => {
 		render( <LoginForm isSocialFirst />, {
 			initialState: {
@@ -201,14 +259,14 @@ describe( 'LoginForm', () => {
 		expect( btn ).toBeInTheDocument();
 	} );
 
-	test( 'shows "Log In" button text for regular accounts', async () => {
+	test( 'shows "Log in" button text for regular accounts', async () => {
 		render( <LoginForm isSocialFirst />, {
 			initialState: {
 				login: { authAccountType: 'regular' },
 			},
 		} );
 
-		const btn = screen.getByRole( 'button', { name: /Log In/i } );
+		const btn = screen.getByRole( 'button', { name: /^Log in$/ } );
 		expect( btn ).toBeInTheDocument();
 	} );
 
@@ -253,13 +311,50 @@ describe( 'LoginForm', () => {
 		expect( screen.getByText( 'Your username' ) ).toBeInTheDocument();
 	} );
 
+	test( 'prefills the email from the OAuth2 redirect_to URL', async () => {
+		render( <LoginForm />, {
+			initialState: {
+				route: {
+					query: {
+						current: {
+							redirect_to:
+								'https://public-api.wordpress.com/oauth2/authorize/?client_id=1&email_address=test%2Btag%40example.com',
+						},
+						initial: {},
+					},
+				},
+			},
+		} );
+
+		expect( screen.getByLabelText( /username/i ) ).toHaveValue( 'test+tag@example.com' );
+	} );
+
+	test( 'prefers the top-level email_address over the one in redirect_to', async () => {
+		render( <LoginForm />, {
+			initialState: {
+				route: {
+					query: {
+						current: {
+							email_address: 'top@example.com',
+							redirect_to:
+								'https://public-api.wordpress.com/oauth2/authorize/?client_id=1&email_address=nested%40example.com',
+						},
+						initial: {},
+					},
+				},
+			},
+		} );
+
+		expect( screen.getByLabelText( /username/i ) ).toHaveValue( 'top@example.com' );
+	} );
+
 	describe( 'Blackbox integration', () => {
-		const mockFetch = jest.fn();
+		const mockFetch = vi.fn();
 
 		// authAccountType 'regular' puts the form in password view so submitting
 		// dispatches loginUser() directly (no account-type round-trip).
 		const renderRegularLoginForm = () =>
-			render( <LoginForm isSocialFirst onSuccess={ jest.fn() } redirectTo="" />, {
+			render( <LoginForm isSocialFirst onSuccess={ vi.fn() } redirectTo="" />, {
 				initialState: { login: { authAccountType: 'regular' } },
 			} );
 
@@ -275,18 +370,94 @@ describe( 'LoginForm', () => {
 			mockFetch.mockReset();
 			getBlackboxSessionId.mockReset();
 			getBlackboxSessionId.mockResolvedValue( undefined );
+			MockBlackboxChallenge.blocked = false;
 			delete window.Blackbox;
+		} );
+
+		test( 'waits for Blackbox when looking up an account', async () => {
+			let finish;
+			getBlackboxSessionId.mockImplementationOnce(
+				() => new Promise( ( resolve ) => ( finish = resolve ) )
+			);
+			render( <LoginForm isSocialFirst /> );
+			await userEvent.type( screen.getByLabelText( /username/i ), 'someone@example.com' );
+			await userEvent.click( screen.getByRole( 'button', { name: /continue$/i } ) );
+			expect( getBlackboxSessionId ).toHaveBeenCalledTimes( 1 );
+			expect( getBlackboxSessionId ).toHaveBeenCalledWith(
+				config( 'blackbox_api_key' ),
+				expect.any( AbortSignal ),
+				'login'
+			);
+			expect( screen.getByRole( 'button', { name: /continue$/i } ) ).toBeDisabled();
+			await act( async () => finish( null ) );
+			expect( screen.getByRole( 'button', { name: /continue$/i } ) ).toBeEnabled();
+		} );
+
+		test( 'protects the account lookup after a social login requires account linking', async () => {
+			const requests = [];
+			const captureRequests = () => ( next ) => ( action ) => {
+				if ( action.type === LOGIN_AUTH_ACCOUNT_TYPE_REQUESTING ) {
+					requests.push( action );
+				}
+				return next( action );
+			};
+			const store = createStore(
+				initialReducer
+					.addReducer( [ 'login' ], loginReducer )
+					.addReducer( [ 'route' ], routeReducer ),
+				applyMiddleware( thunk, captureRequests )
+			);
+			getBlackboxSessionId.mockResolvedValue( 'social-session' );
+			render( <LoginForm />, { store } );
+			act( () => store.dispatch( { type: SOCIAL_LOGIN_REQUEST } ) );
+			await act( async () => {
+				store.dispatch( {
+					type: SOCIAL_LOGIN_REQUEST_FAILURE,
+					error: { code: 'user_exists', email: 'someone@example.com' },
+					authInfo: { service: 'google' },
+				} );
+			} );
+			expect( getBlackboxSessionId ).toHaveBeenCalledTimes( 1 );
+			expect( getBlackboxSessionId ).toHaveBeenCalledWith(
+				config( 'blackbox_api_key' ),
+				expect.any( AbortSignal ),
+				'login'
+			);
+			expect( requests ).toEqual( [
+				expect.objectContaining( {
+					usernameOrEmail: 'someone@example.com',
+					blackboxSessionId: 'social-session',
+				} ),
+			] );
+		} );
+
+		test( 'does not collect for an account lookup when the login flag is off', async () => {
+			config.disable( 'blackbox-login' );
+			render( <LoginForm isSocialFirst /> );
+			await userEvent.type( screen.getByLabelText( /username/i ), 'someone@example.com' );
+			await userEvent.click( screen.getByRole( 'button', { name: /continue$/i } ) );
+			expect( getBlackboxSessionId ).not.toHaveBeenCalled();
+		} );
+
+		test( 'cancels an inactive form without sending a login request', async () => {
+			getBlackboxSessionId.mockResolvedValue( null );
+			renderRegularLoginForm();
+			await userEvent.click( screen.getByRole( 'button', { name: /Log In/i } ) );
+			await waitFor( () =>
+				expect( screen.getByRole( 'button', { name: /Log In/i } ) ).toBeEnabled()
+			);
+			expect( mockFetch ).not.toHaveBeenCalled();
 		} );
 
 		test( 'attaches blackbox_session_id to the login request when available', async () => {
 			getBlackboxSessionId.mockResolvedValue( 'ABCDEFGHIJKLMNOPQRSTuv' );
 			mockFetch.mockResolvedValueOnce( {
 				ok: true,
-				json: jest.fn().mockResolvedValue( { data: { two_step_notification_sent: 'app' } } ),
+				json: vi.fn().mockResolvedValue( { data: { two_step_notification_sent: 'app' } } ),
 			} );
 
 			renderRegularLoginForm();
-			await userEvent.click( screen.getByRole( 'button', { name: /Log In/i } ) );
+			await userEvent.click( screen.getByRole( 'button', { name: /^Log in$/ } ) );
 
 			await waitFor( () => expect( mockFetch ).toHaveBeenCalled() );
 
@@ -299,11 +470,11 @@ describe( 'LoginForm', () => {
 			getBlackboxSessionId.mockResolvedValue( 'ABCDEFGHIJKLMNOPQRSTuv' );
 			mockFetch.mockResolvedValueOnce( {
 				ok: true,
-				json: jest.fn().mockResolvedValue( { data: { two_step_notification_sent: 'app' } } ),
+				json: vi.fn().mockResolvedValue( { data: { two_step_notification_sent: 'app' } } ),
 			} );
 
 			renderRegularLoginForm();
-			await userEvent.click( screen.getByRole( 'button', { name: /Log In/i } ) );
+			await userEvent.click( screen.getByRole( 'button', { name: /^Log in$/ } ) );
 
 			await waitFor( () => expect( mockFetch ).toHaveBeenCalled() );
 
@@ -313,17 +484,32 @@ describe( 'LoginForm', () => {
 		} );
 
 		test( 'resets Blackbox when the login request fails', async () => {
-			window.Blackbox = { reset: jest.fn() };
+			window.Blackbox = { reset: vi.fn() };
 			mockFetch.mockResolvedValueOnce( {
 				ok: false,
 				status: 400,
-				text: jest.fn().mockResolvedValue( '' ),
+				text: vi.fn().mockResolvedValue( '' ),
 			} );
 
 			renderRegularLoginForm();
-			await userEvent.click( screen.getByRole( 'button', { name: /Log In/i } ) );
+			await userEvent.click( screen.getByRole( 'button', { name: /^Log in$/ } ) );
 
 			await waitFor( () => expect( window.Blackbox.reset ).toHaveBeenCalledTimes( 1 ) );
+		} );
+
+		test( 'sends no request when Enter submits while a challenge is blocking', async () => {
+			MockBlackboxChallenge.blocked = true;
+			getBlackboxSessionId.mockResolvedValue( 'ABCDEFGHIJKLMNOPQRSTuv' );
+
+			renderRegularLoginForm();
+
+			const form = document.querySelector( 'form[method="post"]' );
+			act( () => {
+				form.requestSubmit();
+			} );
+
+			await waitFor( () => expect( getBlackboxSessionId ).not.toHaveBeenCalled() );
+			expect( mockFetch ).not.toHaveBeenCalled();
 		} );
 
 		test( 'sends only one login request when the form is submitted twice', async () => {
@@ -331,7 +517,7 @@ describe( 'LoginForm', () => {
 			mockFetch.mockResolvedValue( {
 				ok: false,
 				status: 400,
-				text: jest.fn().mockResolvedValue( '' ),
+				text: vi.fn().mockResolvedValue( '' ),
 			} );
 
 			renderRegularLoginForm();

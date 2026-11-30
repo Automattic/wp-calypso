@@ -1,20 +1,62 @@
 import { activeAgencyQuery } from '@automattic/api-queries';
 import { useQuery } from '@tanstack/react-query';
-import { __experimentalDivider as Divider } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
 import { useAnalytics } from '../../app/analytics';
+import { hasAnyCapability } from '../../app/router/agency';
 import { Card, CardBody } from '../../components/card';
+import Divider from '../../components/divider';
 import { PageHeader } from '../../components/page-header';
 import PageLayout from '../../components/page-layout';
+import { NEW_REPORT_ACTION } from '../amplify/constants';
+import { useProspectReportsBenefit } from '../amplify/use-prospect-reports-benefit';
+import CertificationTierPageCard from '../certification/tier-page-card';
+import { PARTNER_DIRECTORY_ROUTE } from '../partner-directory/paths';
+import { useContactSupport } from '../support/use-contact-support';
+import DownloadBadges from './download-badges';
 import InfluencedRevenue from './influenced-revenue';
 import TierBenefits from './tier-benefits';
 import TierCards from './tier-cards';
 import { useScheduleCall } from './use-schedule-call';
+import type { TierBenefitLinks } from './types';
+
+const BENEFIT_LINKS: TierBenefitLinks = {
+	'manage-sites': '/sites',
+	'manage-purchases': '/purchases',
+	'make-client-referral': '/referrals',
+	'add-woopayments-to-store': '/woopayments',
+	'manage-profile': PARTNER_DIRECTORY_ROUTE,
+};
+
+const BENEFIT_LINKS_WITH_AMPLIFY: TierBenefitLinks = {
+	...BENEFIT_LINKS,
+	'generate-prospect-report': `/prospect-reports?action=${ NEW_REPORT_ACTION }`,
+};
+
+const BENEFIT_LINKS_WITH_AMPLIFY_REPORTS: TierBenefitLinks = {
+	...BENEFIT_LINKS_WITH_AMPLIFY,
+	'view-prospect-reports': '/prospect-reports',
+};
+
+function getBenefitLinks( hasProspectReports: boolean, hasReports: boolean ) {
+	if ( ! hasProspectReports ) {
+		return BENEFIT_LINKS;
+	}
+	return hasReports ? BENEFIT_LINKS_WITH_AMPLIFY_REPORTS : BENEFIT_LINKS_WITH_AMPLIFY;
+}
 
 export default function AgencyTiers() {
 	const { data: agency } = useQuery( activeAgencyQuery() );
 	const { recordTracksEvent } = useAnalytics();
+	const { openContactForm } = useContactSupport();
 	const { scheduleCall, isLoading: isSchedulingCall } = useScheduleCall( agency?.id );
+	const hasProspectReports = hasAnyCapability(
+		agency?.user?.capabilities ?? [],
+		'a4a_read_amplify'
+	);
+	const prospectReports = useProspectReportsBenefit( {
+		agencyId: agency?.id,
+		allowed: hasProspectReports,
+	} );
 
 	if ( ! agency ) {
 		return <PageLayout header={ <PageHeader title={ __( 'Tiers' ) } /> } />;
@@ -23,6 +65,7 @@ export default function AgencyTiers() {
 	const currentAgencyTierId = agency.tier?.id;
 	const tierStatus = agency.tier?.status;
 	const totalInfluencedRevenue = agency.influenced_revenue ?? 0;
+	const partnerDirectories = agency.partner_directory?.directories ?? [];
 
 	const handleScheduleCall = () => {
 		recordTracksEvent( 'calypso_a4a_agency_tier_benefits_schedule_call_click', {
@@ -48,20 +91,23 @@ export default function AgencyTiers() {
 				recordTracksEvent={ recordTracksEvent }
 			/>
 			<Divider style={ { color: 'var(--color-gray-100)' } } />
-			{ /*
-			 * TODO: Two benefit actions are not yet wired up for the dashboard:
-			 *  - "Download your badges" is dropped because `renderDownloadBadges` is not
-			 *    passed here (a8c supplies its own; a dashboard equivalent is still TBD).
-			 *  - Benefit action links in `constants.ts` point to A4A app routes
-			 *    (e.g. /reports, /referrals/dashboard, /woopayments,
-			 *    /partner-directory/dashboard) and the "#contact-support" placeholder,
-			 *    none of which resolve inside the dashboard yet.
-			 */ }
+			<CertificationTierPageCard recordTracksEvent={ recordTracksEvent } />
 			<TierBenefits
 				currentAgencyTierId={ currentAgencyTierId }
 				recordTracksEvent={ recordTracksEvent }
 				onScheduleCall={ handleScheduleCall }
 				isSchedulingCall={ isSchedulingCall }
+				onContactSupport={ () => openContactForm() }
+				links={ getBenefitLinks( hasProspectReports, prospectReports.hasReports ) }
+				prospectReports={ prospectReports }
+				renderDownloadBadges={ ( buttonProps ) => (
+					<DownloadBadges
+						directories={ partnerDirectories }
+						currentAgencyTierId={ currentAgencyTierId }
+						recordTracksEvent={ recordTracksEvent }
+						buttonProps={ buttonProps }
+					/>
+				) }
 			/>
 		</PageLayout>
 	);

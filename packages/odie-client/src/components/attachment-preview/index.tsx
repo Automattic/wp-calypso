@@ -1,6 +1,6 @@
 import { animations } from '@automattic/agenttic-ui';
 import { Button } from '@wordpress/components';
-import { cancelCircleFilled, Icon } from '@wordpress/icons';
+import { closeSmall, Icon } from '@wordpress/icons';
 import clsx from 'clsx';
 import { motion, Transition } from 'framer-motion';
 import './style.scss';
@@ -23,7 +23,13 @@ export const AttachmentPreview = ( {
 			transition={ { ...animations.fastSpring } as Transition }
 			className={ clsx( 'odie-attachment-preview', { 'is-attaching-file': isAttachingFile } ) }
 		>
-			<img src={ URL.createObjectURL( attachmentPreview ) } alt={ attachmentPreview.name } />
+			{ attachmentPreview.type.startsWith( 'image/' ) ? (
+				<img src={ URL.createObjectURL( attachmentPreview ) } alt={ attachmentPreview.name } />
+			) : (
+				<span className="odie-attachment-preview-icon" aria-hidden>
+					📎
+				</span>
+			) }
 			<div>
 				<p className="odie-attachment-preview-name">{ attachmentPreview.name }</p>
 				{ fileType && (
@@ -31,7 +37,7 @@ export const AttachmentPreview = ( {
 				) }
 			</div>
 			<Button className="odie-attachment-preview-cancel" onClick={ onCancel }>
-				<Icon icon={ cancelCircleFilled } />
+				<Icon icon={ closeSmall } size={ 16 } />
 			</Button>
 		</motion.div>
 	);

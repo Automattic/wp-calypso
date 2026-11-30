@@ -1,9 +1,13 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { SnackbarList } from '@wordpress/components';
 import { useSelect, useDispatch } from '@wordpress/data';
+import { __ } from '@wordpress/i18n';
 import { Icon, published, error } from '@wordpress/icons';
 import { store as noticesStore } from '@wordpress/notices';
 import { useEffect } from 'react';
+import { createPortal } from 'react-dom';
+import type { Snackbar } from './with-snackbar';
+import type { Mutation } from '@tanstack/react-query';
 import './style.scss';
 
 const statusIcon: Record< string, React.JSX.Element > = {
@@ -19,18 +23,39 @@ export default function Snackbars() {
 	// Displays snackbars which have been requested through the `meta` option of
 	// the `useMutation` hook.
 	useEffect( () => {
+		// `useMutation()` hands each render's options to a mutation in flight, so its `meta`
+		// can change before it settles. The message describes what the user did, so use the
+		// snackbar it had when `mutate()` was called.
+		const snackbarsAtStart = new WeakMap< Mutation, Snackbar< unknown, unknown, unknown > >();
+
 		return queryClient.getMutationCache().subscribe( ( event ) => {
 			const { type, mutation } = event;
-			if ( type === 'updated' ) {
+			if ( type === 'added' ) {
+				const snackbar = mutation.meta?.snackbar;
+				if ( snackbar ) {
+					snackbarsAtStart.set( mutation, snackbar );
+				}
+			} else if ( type === 'updated' ) {
+				const { variables } = mutation.state;
+				const snackbar = snackbarsAtStart.get( mutation ) ?? mutation.meta?.snackbar;
 				if ( event.action.type === 'success' ) {
-					const message = mutation.meta?.snackbar?.success;
+					const success = snackbar?.success;
+					const message =
+						typeof success === 'function' ? success( event.action.data, variables ) : success;
 					if ( message ) {
 						createSuccessNotice( message, { type: 'snackbar' } );
 					}
 				} else if ( event.action.type === 'error' ) {
-					const error = mutation.meta?.snackbar?.error;
-					const showServerError = typeof error === 'object' && error?.source === 'server';
-					const errorMessage = showServerError ? event.action.error.message : error;
+					const error = snackbar?.error;
+					let errorMessage;
+					if ( typeof error === 'function' ) {
+						errorMessage = error( event.action.error, variables );
+					} else if ( typeof error === 'object' && error?.source === 'server' ) {
+						errorMessage =
+							event.action.error.message || __( 'Something went wrong. Please try again.' );
+					} else {
+						errorMessage = error;
+					}
 
 					if ( errorMessage ) {
 						createErrorNotice( errorMessage, { type: 'snackbar' } );
@@ -50,18 +75,21 @@ export default function Snackbars() {
 			return {
 				...notice,
 				className: statusClassName,
-				icon:
-					'icon' in notice
-						? notice.icon
-						: icon && <Icon icon={ icon } style={ { fill: 'currentcolor' } } />,
+				icon: 'icon' in notice ? notice.icon : icon && <Icon icon={ icon } />,
 			};
 		} );
 
-	return (
-		<SnackbarList
-			notices={ snackbarNotices }
-			className="dashboard-snackbars"
-			onRemove={ removeNotice }
-		/>
+	// Portalled to <body> so it isn't inside the app root that `Modal` hides with
+	// `aria-hidden`. Modal skips `aria-live` elements; `off` because `Snackbar`
+	// announces itself via `speak()` and we don't want to hear it twice.
+	return createPortal(
+		<div aria-live="off">
+			<SnackbarList
+				notices={ snackbarNotices }
+				className="dashboard-snackbars"
+				onRemove={ removeNotice }
+			/>
+		</div>,
+		document.body
 	);
 }

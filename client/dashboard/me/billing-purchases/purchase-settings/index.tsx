@@ -14,6 +14,7 @@ import {
 	siteJetpackKeysQuery,
 	reinstallMarketplacePluginsQuery,
 	siteBySlugQuery,
+	productsQuery,
 } from '@automattic/api-queries';
 import config from '@automattic/calypso-config';
 import { domainManagementEdit, domainUseMyDomain } from '@automattic/domains-table/src/utils/paths';
@@ -21,9 +22,8 @@ import { useHasEnTranslation } from '@automattic/i18n-utils';
 import { formatCurrency } from '@automattic/number-formatters';
 import { INCOMING_DOMAIN_TRANSFER_STATUSES_IN_PROGRESS } from '@automattic/urls';
 import { useQuery, useMutation, useSuspenseQuery } from '@tanstack/react-query';
-import { Link, useNavigate } from '@tanstack/react-router';
+import { useNavigate } from '@tanstack/react-router';
 import {
-	__experimentalGrid as Grid,
 	__experimentalText as Text,
 	__experimentalHStack as HStack,
 	__experimentalVStack as VStack,
@@ -33,7 +33,6 @@ import {
 	Button,
 	ToggleControl,
 	Notice,
-	ExternalLink,
 	Icon,
 } from '@wordpress/components';
 import { useViewportMatch } from '@wordpress/compose';
@@ -49,9 +48,11 @@ import {
 	info,
 	check,
 } from '@wordpress/icons';
+import { Link } from '@wordpress/ui';
 import { useAnalytics } from '../../../app/analytics';
 import { useAuth } from '../../../app/auth';
 import Breadcrumbs from '../../../app/breadcrumbs';
+import { useAppContext } from '../../../app/context';
 import { useLocale } from '../../../app/locale';
 import { domainRoute } from '../../../app/router/domains';
 import { emailsRoute } from '../../../app/router/emails';
@@ -65,16 +66,19 @@ import { ActionList } from '../../../components/action-list';
 import { Card, CardBody } from '../../../components/card';
 import ClipboardInputControl from '../../../components/clipboard-input-control';
 import { useFormattedTime } from '../../../components/formatted-time';
+import Grid from '../../../components/grid';
 import InlineSupportLink from '../../../components/inline-support-link';
 import { MetadataList, MetadataItem } from '../../../components/metadata-list';
 import OverviewCard from '../../../components/overview-card';
 import { PageHeader } from '../../../components/page-header';
 import PageLayout from '../../../components/page-layout';
 import { getPlanExpiryUrgency, hasPlanExpiryNotice } from '../../../components/plan-expiry-notice';
+import RouterLink from '../../../components/router-link';
 import SiteIcon from '../../../components/site-icon';
-import SiteBandwidthStat from '../../../sites/overview-plan-card/site-bandwidth-stat';
-import SiteStorageStat from '../../../sites/overview-plan-card/site-storage-stat';
+import SiteBandwidthStat from '../../../sites/plan/components/plan-card/site-bandwidth-stat';
+import SiteStorageStat from '../../../sites/storage/components/site-storage-stat';
 import { formatDate } from '../../../utils/datetime';
+import { isJetpackCloud } from '../../../utils/jetpack';
 import { wpcomLink } from '../../../utils/link';
 import {
 	getBillPeriodLabel,
@@ -95,7 +99,6 @@ import {
 	isDotcomPlan,
 	getRenewalUrlFromPurchase,
 	isStorageUpgradeEligible,
-	isWpcomFlexSubscription,
 	isAkismetFreeProduct,
 	isExpiredAndInGracePeriod,
 	isExpiredWithNoAutoRenewAttemptsLeft,
@@ -106,6 +109,7 @@ import {
 	isWithinRefundWindowDowngradeEligible,
 	isCentennialPurchase,
 	hasAmountAvailableToRefund,
+	getDelayedDowngradeRenewalPriceText,
 } from '../../../utils/purchase';
 import {
 	getPlanChangeReturnUrls,
@@ -113,9 +117,8 @@ import {
 	getSitePurchaseStorageUpgradeUrl,
 	getUpgradedPurchaseRedirectUrl,
 } from '../../../utils/site-url';
-import BillingFlexUsageCard from '../../billing-flex-usage';
 import { useIsSplitCancelRemoveEnabled } from '../cancel-purchase/use-is-split-cancel-remove-enabled';
-import { BillingPurchaseInfoPopover } from '../dataviews';
+import { MovePurchaseActionItem } from '../move-purchase/move-purchase-action-item';
 import { PurchasePaymentMethod } from '../purchase-payment-method';
 import AkismetApiKeyCard from './akismet-api-key-card';
 import { classifyPurchaseForCopy } from './classify-purchase-for-copy';
@@ -123,6 +126,8 @@ import {
 	AddMailboxesActionItem,
 	EmailPlanMailboxCard,
 	EmailPlanPriceCard,
+	ManageEmailPlanActionItem,
+	isEmailPlanAtHighestTier,
 	isEmailPlanManagementEnabled,
 } from './email-plan';
 import { getCancelButtonCopy, getRemoveButtonCopy } from './get-cancel-remove-copy';
@@ -135,17 +140,33 @@ import type { Field } from '@wordpress/dataviews';
 import './style.scss';
 
 const SPACING = {
-	DEFAULT: 6,
-	SMALL: 4,
-};
+	DEFAULT: 'xl',
+	SMALL: 'lg',
+} as const;
 
 function renewPurchase( purchase: Purchase ): void {
 	window.location.href = getRenewalUrlFromPurchase( purchase );
 }
 
+/**
+ * Whether a product is on sale, `undefined` until known. Fetched only for Jetpack purchases.
+ */
+function useIsOnSale( purchase: Purchase ): ( ( productSlug: string ) => boolean ) | undefined {
+	const { data, isError, isFetching } = useQuery( {
+		...productsQuery(),
+		enabled: purchase.is_jetpack_plan_or_product,
+	} );
+	// Stale data, kept while refreshing or after a failed refresh, may predate the launch.
+	if ( ! data || isError || isFetching ) {
+		return undefined;
+	}
+	return ( productSlug ) => data[ productSlug ]?.available === true;
+}
+
 /** Where to send anything that isn't a WordPress.com plan to upgrade. */
 function getNonPlanUpgradeAction(
-	purchase: Purchase
+	purchase: Purchase,
+	isOnSale?: ( productSlug: string ) => boolean
 ): { href: string; title: string } | undefined {
 	if ( ! purchase.is_upgradable ) {
 		return undefined;
@@ -155,14 +176,23 @@ function getNonPlanUpgradeAction(
 	if ( isTitanMail( purchase ) && ! config.isEnabled( 'emails/titan-tiers' ) ) {
 		return undefined;
 	}
-	const href = getSitePurchaseUpgradeUrl( purchase, getUpgradedPurchaseRedirectUrl() );
+	// The highest email tier has nothing to upgrade to; "Manage your plan"
+	// takes over so the user can still reach the plan grid.
+	if ( isEmailPlanAtHighestTier( purchase ) ) {
+		return undefined;
+	}
+	const href = getSitePurchaseUpgradeUrl(
+		purchase,
+		getUpgradedPurchaseRedirectUrl( purchase ),
+		isOnSale
+	);
 	return href
 		? {
 				href,
 				// Jetpack plans are plans too, even though they route through here
 				// rather than the WordPress.com plan-change helper.
 				title: purchase.is_plan ? __( 'Upgrade plan' ) : __( 'Upgrade subscription' ),
-		  }
+			}
 		: undefined;
 }
 
@@ -209,18 +239,21 @@ function getUpgradeControlLabel(
  * Label and destination for the header CTA and quick-actions menu, which promote
  * upgrades only — offering downgrades is the body action's job.
  */
-function getHeaderUpgradeAction( purchase: Purchase ): { href: string; title: string } | undefined {
+function getHeaderUpgradeAction(
+	purchase: Purchase,
+	isOnSale?: ( productSlug: string ) => boolean
+): { href: string; title: string } | undefined {
 	// WordPress.com plans go through the shared helper. A plan that gets nothing
 	// back has no upgrade to offer, and the non-plan path rejects it too.
 	const planAction = getPlanChangeAction( purchase, {
-		...getPlanChangeReturnUrls(),
+		...getPlanChangeReturnUrls( purchase ),
 		upgradeOnly: true,
 	} );
 	if ( planAction ) {
 		return { href: planAction.href, title: planAction.title };
 	}
 
-	return getNonPlanUpgradeAction( purchase );
+	return getNonPlanUpgradeAction( purchase, isOnSale );
 }
 
 function isAutoRenewToggleDisabled( purchase: Purchase, user: User ): boolean {
@@ -238,6 +271,11 @@ function upgradePurchase( upgradeUrl: string ): void {
 }
 
 function ProductLink( { purchase }: { purchase: Purchase } ) {
+	// Jetpack Cloud has no domain or email management of its own.
+	if ( isJetpackCloud() ) {
+		return null;
+	}
+
 	if (
 		( purchase.is_domain || purchase.product_slug === OFFSITE_REDIRECT ) &&
 		purchase.site_slug &&
@@ -246,9 +284,9 @@ function ProductLink( { purchase }: { purchase: Purchase } ) {
 		const text = __( 'Domain settings' );
 		return (
 			<MetadataItem>
-				<Link to={ domainRoute.to } params={ { domainName: purchase.meta } }>
+				<RouterLink to={ domainRoute.to } params={ { domainName: purchase.meta } }>
 					{ text }
-				</Link>
+				</RouterLink>
 			</MetadataItem>
 		);
 	}
@@ -257,7 +295,7 @@ function ProductLink( { purchase }: { purchase: Purchase } ) {
 		const text = __( 'Email settings' );
 		return (
 			<MetadataItem>
-				<Link to={ emailsRoute.to }>{ text }</Link>
+				<RouterLink to={ emailsRoute.to }>{ text }</RouterLink>
 			</MetadataItem>
 		);
 	}
@@ -265,68 +303,143 @@ function ProductLink( { purchase }: { purchase: Purchase } ) {
 	return null;
 }
 
-function PurchaseActionMenu( { purchase }: { purchase: Purchase } ) {
+interface PurchaseHeaderAction {
+	label: string;
+	href: string;
+	recordClick: () => void;
+}
+
+/**
+ * The quick actions offered in the page header, most prominent first. Empty for
+ * anyone but the purchase's owner.
+ */
+function usePurchaseHeaderActions( purchase: Purchase ): PurchaseHeaderAction[] {
 	const hasEnTranslation = useHasEnTranslation();
 	const { user } = useAuth();
-	const isOwner = String( user.ID ) === String( purchase.user_id );
-	// The purchase list gates its renewal link on these same two conditions.
-	const canBeRenewed = purchase.can_explicit_renew && isOwner;
-	const upgradeAction = getHeaderUpgradeAction( purchase );
-	const storageUpgradeUrl = getSitePurchaseStorageUpgradeUrl( purchase );
 	const { recordTracksEvent } = useAnalytics();
-	const menuItems = [
-		upgradeAction && isOwner && (
-			<MenuItem
-				onClick={ () => {
-					recordTracksEvent( 'calypso_purchases_upgrade_plan', {
-						status: isExpiredOrRemoved( purchase ) ? 'expired' : 'active',
-						plan: purchase.product_name,
-					} );
-					upgradePurchase( upgradeAction.href );
-				} }
-			>
-				{ getUpgradeControlLabel( purchase, upgradeAction.title, hasEnTranslation ) }
-			</MenuItem>
-		),
-		isStorageUpgradeShown( purchase ) && storageUpgradeUrl && isOwner && (
-			<MenuItem
-				onClick={ () => {
-					recordTracksEvent( 'calypso_purchases_upgrade_storage', {
-						status: isExpiredOrRemoved( purchase ) ? 'expired' : 'active',
-						plan: purchase.product_name,
-					} );
-					upgradePurchase( storageUpgradeUrl );
-				} }
-			>
-				{ _x( 'Upgrade storage', 'Buy more storage space for the subscription.' ) }
-			</MenuItem>
-		),
-		canBeRenewed && (
-			<MenuItem
-				onClick={ () => {
-					recordTracksEvent( 'calypso_purchases_renew_now_click', {
-						product_slug: purchase.product_slug,
-						position: 'purchase-settings',
-					} );
-					renewPurchase( purchase );
-				} }
-			>
-				{ _x(
-					'Renew',
-					'Immediately pay for and receive another term of the subscription, extending the expiration date by another term.'
-				) }
-			</MenuItem>
-		),
-	].filter( Boolean );
+	const isOnSale = useIsOnSale( purchase );
 
-	if ( menuItems.length === 0 ) {
+	// The purchase list gates its renewal link on ownership too.
+	if ( String( user.ID ) !== String( purchase.user_id ) ) {
+		return [];
+	}
+
+	const actions: PurchaseHeaderAction[] = [];
+	const upgradeAction = getHeaderUpgradeAction( purchase, isOnSale );
+	const storageUpgradeUrl = getSitePurchaseStorageUpgradeUrl( purchase );
+
+	if ( upgradeAction ) {
+		actions.push( {
+			label: getUpgradeControlLabel( purchase, upgradeAction.title, hasEnTranslation ),
+			href: upgradeAction.href,
+			recordClick: () =>
+				recordTracksEvent( 'calypso_purchases_upgrade_plan', {
+					status: isExpiredOrRemoved( purchase ) ? 'expired' : 'active',
+					plan: purchase.product_name,
+				} ),
+		} );
+	}
+
+	if ( isStorageUpgradeShown( purchase ) && storageUpgradeUrl ) {
+		actions.push( {
+			label: _x( 'Upgrade storage', 'Buy more storage space for the subscription.' ),
+			href: storageUpgradeUrl,
+			recordClick: () =>
+				recordTracksEvent( 'calypso_purchases_upgrade_storage', {
+					status: isExpiredOrRemoved( purchase ) ? 'expired' : 'active',
+					plan: purchase.product_name,
+				} ),
+		} );
+	}
+
+	if ( purchase.can_explicit_renew ) {
+		actions.push( {
+			label: _x(
+				'Renew',
+				'Immediately pay for and receive another term of the subscription, extending the expiration date by another term.'
+			),
+			href: getRenewalUrlFromPurchase( purchase ),
+			recordClick: () =>
+				recordTracksEvent( 'calypso_purchases_renew_now_click', {
+					product_slug: purchase.product_slug,
+					position: 'purchase-settings',
+				} ),
+		} );
+	}
+
+	return actions;
+}
+
+function PurchaseActionMenu( { actions }: { actions: PurchaseHeaderAction[] } ) {
+	if ( actions.length === 0 ) {
 		return null;
 	}
 
 	return (
-		<DropdownMenu icon={ moreVertical } label={ __( 'Quick actions' ) }>
-			{ () => <MenuGroup>{ menuItems }</MenuGroup> }
+		<DropdownMenu
+			toggleProps={ { __next40pxDefaultSize: true } }
+			icon={ moreVertical }
+			label={ __( 'Quick actions' ) }
+		>
+			{ () => (
+				<MenuGroup>
+					{ actions.map( ( action ) => (
+						<MenuItem
+							key={ action.label }
+							onClick={ () => {
+								action.recordClick();
+								window.location.href = action.href;
+							} }
+						>
+							{ action.label }
+						</MenuItem>
+					) ) }
+				</MenuGroup>
+			) }
 		</DropdownMenu>
+	);
+}
+
+/**
+ * The header's quick actions. The most prominent one is a button and the rest go
+ * behind the overflow menu, so a purchase with a single action never hides it
+ * in a menu of one.
+ */
+export function PurchaseHeaderActions( {
+	purchase,
+	planExpiryNoticeShowing,
+}: {
+	purchase: Purchase;
+	planExpiryNoticeShowing: boolean;
+} ) {
+	const actions = usePurchaseHeaderActions( purchase );
+	// While the plan-expiry notice is up it owns the call to action, so nothing is
+	// promoted out of the menu to compete with it.
+	const promotedAction = planExpiryNoticeShowing ? undefined : actions[ 0 ];
+	// Email plans surface every action in the list below, so an overflow menu
+	// would only duplicate them.
+	const overflowActions = isEmailPlanManagementEnabled( purchase )
+		? []
+		: actions.filter( ( action ) => action !== promotedAction );
+
+	return (
+		<>
+			{ promotedAction && (
+				<Button
+					__next40pxDefaultSize
+					variant="primary"
+					href={ promotedAction.href }
+					onClick={ promotedAction.recordClick }
+				>
+					{ promotedAction.label }
+				</Button>
+			) }
+			{ overflowActions.length > 0 && (
+				<PageHeader.ActionMenu>
+					<PurchaseActionMenu actions={ overflowActions } />
+				</PageHeader.ActionMenu>
+			) }
+		</>
 	);
 }
 
@@ -416,7 +529,7 @@ export function CancelOrRemoveActionButton( { purchase }: { purchase: Purchase }
 	const expiryDateFormatted = purchase.expiry_date
 		? formatDate( new Date( purchase.expiry_date ), locale, {
 				dateStyle: 'long',
-		  } ).replace( / /g, '\u00A0' )
+			} ).replace( / /g, '\u00A0' )
 		: '';
 
 	const category = classifyPurchaseForCopy( purchase );
@@ -425,7 +538,7 @@ export function CancelOrRemoveActionButton( { purchase }: { purchase: Purchase }
 				category,
 				productName: purchase.product_name,
 				expiryDateFormatted,
-		  } )
+			} )
 		: null;
 	const removeCopy = showRemove
 		? getRemoveButtonCopy( { category, productName: purchase.product_name, hasRefund } )
@@ -531,6 +644,7 @@ export function ProductChangeActionItem( { purchase }: { purchase: Purchase } ) 
 	const hasEnTranslation = useHasEnTranslation();
 	const { user } = useAuth();
 	const { recordTracksEvent } = useAnalytics();
+	const isOnSale = useIsOnSale( purchase );
 
 	if ( String( user.ID ) !== String( purchase.user_id ) ) {
 		return null;
@@ -543,7 +657,7 @@ export function ProductChangeActionItem( { purchase }: { purchase: Purchase } ) 
 		} );
 
 	if ( isDotcomPlan( purchase ) ) {
-		const action = getPlanChangeAction( purchase, getPlanChangeReturnUrls() );
+		const action = getPlanChangeAction( purchase, getPlanChangeReturnUrls( purchase ) );
 		if ( ! action ) {
 			return null;
 		}
@@ -577,7 +691,7 @@ export function ProductChangeActionItem( { purchase }: { purchase: Purchase } ) 
 		);
 	}
 
-	const upgradeAction = getNonPlanUpgradeAction( purchase );
+	const upgradeAction = getNonPlanUpgradeAction( purchase, isOnSale );
 	if ( ! upgradeAction ) {
 		return null;
 	}
@@ -688,18 +802,16 @@ function ReinstallButton( { purchase }: { purchase: Purchase } ) {
 		<ActionList.ActionItem
 			title={ __( 'Reinstall plugins' ) }
 			actions={
-				<>
-					<Button
-						variant="secondary"
-						size="compact"
-						disabled={ isMutationPending }
-						onClick={ () => {
-							reinstallPlugins();
-						} }
-					>
-						{ __( 'Reinstall plugins' ) }
-					</Button>
-				</>
+				<Button
+					variant="secondary"
+					size="compact"
+					disabled={ isMutationPending }
+					onClick={ () => {
+						reinstallPlugins();
+					} }
+				>
+					{ __( 'Reinstall plugins' ) }
+				</Button>
 			}
 		/>
 	);
@@ -746,11 +858,15 @@ function PurchaseSettingsActions( { purchase }: { purchase: Purchase } ) {
 				<ReinstallButton purchase={ purchase } />
 				<JetpackCRMDownloadsButton purchase={ purchase } />
 				<ProductChangeActionItem purchase={ purchase } />
+				{ ! isExpiredOrRemoved( purchase ) && isEmailPlanAtHighestTier( purchase ) && (
+					<ManageEmailPlanActionItem purchase={ purchase } />
+				) }
 				<StorageUpgradeActionButton purchase={ purchase } />
 				{ ! isExpiredOrRemoved( purchase ) && isEmailPlanManagementEnabled( purchase ) && (
 					<AddMailboxesActionItem purchase={ purchase } />
 				) }
 				<RenewActionButton purchase={ purchase } />
+				<MovePurchaseActionItem purchase={ purchase } />
 				<CancelOrRemoveActionButton purchase={ purchase } />
 			</ActionList>
 		</VStack>
@@ -809,10 +925,12 @@ function WPComResourceMeters( {
 
 function getFields( {
 	isMutationPending,
+	pendingAutoRenew,
 	user,
 	purchase,
 }: {
 	isMutationPending?: boolean;
+	pendingAutoRenew?: boolean;
 	user: User;
 	purchase: Purchase;
 } ): Field< Purchase >[] {
@@ -837,18 +955,40 @@ function getFields( {
 				const locale = useLocale();
 				const navigate = useNavigate();
 				const { getValue } = field;
-				const helpText = ( () => {
+				const help = ( () => {
 					if (
 						purchase.is_auto_renew_enabled &&
-						Boolean( purchase.renew_date ) &&
+						purchase.renew_date &&
 						isRenewingBeforeExpiration( purchase )
 					) {
-						// translators: %(date)s is a formatted date string
-						return sprintf( __( 'You will be billed on %(date)s' ), {
-							date: formatDate( new Date( purchase.renew_date ?? '' ), locale, {
-								dateStyle: 'long',
-							} ),
+						const renewDate = formatDate( new Date( purchase.renew_date ), locale, {
+							dateStyle: 'long',
 						} );
+						const isRenewingEarly =
+							Boolean( purchase.expiry_date ) &&
+							! purchase.is_hundred_year_domain &&
+							purchase.renew_date !== purchase.expiry_date;
+						if ( ! isRenewingEarly ) {
+							// translators: %(date)s is a formatted date string
+							return sprintf( __( 'You will be billed on %(date)s' ), { date: renewDate } );
+						}
+						return createInterpolateElement(
+							/* translators: <renewDate/> and <expiryDate/> are formatted dates, e.g. "January 5, 2026". inlineSupportLink is a web link. */
+							__(
+								'You will be billed on <renewDate/>. Your subscription is paid through <expiryDate/>, but will be renewed prior to that date. <inlineSupportLink>Learn more</inlineSupportLink>'
+							),
+							{
+								renewDate: <span>{ renewDate }</span>,
+								expiryDate: (
+									<span>
+										{ formatDate( new Date( purchase.expiry_date ), locale, {
+											dateStyle: 'long',
+										} ) }
+									</span>
+								),
+								inlineSupportLink: <InlineSupportLink supportContext="autorenewal" />,
+							}
+						);
 					}
 					if ( ! purchase.is_auto_renew_enabled && purchase.expiry_date ) {
 						const date = formatDate( new Date( purchase.expiry_date ), locale, {
@@ -869,48 +1009,10 @@ function getFields( {
 					}
 					return undefined;
 				} )();
-				const help = ( () => {
-					if ( ! helpText ) {
-						return helpText;
-					}
-					if (
-						purchase.expiry_date &&
-						purchase.renew_date &&
-						! purchase.is_hundred_year_domain &&
-						purchase.is_auto_renew_enabled &&
-						purchase.renew_date !== purchase.expiry_date &&
-						( purchase.expiry_status === 'active' || purchase.expiry_status === 'auto-renewing' )
-					) {
-						return (
-							<HStack spacing={ 1 } expanded={ false }>
-								<span>{ helpText }</span>
-								<BillingPurchaseInfoPopover>
-									{ createInterpolateElement(
-										/* translators: <expireDate /> is a date and inlineSupportLink is a web link. */
-										__(
-											'Your subscription is paid through <expireDate></expireDate>, but will be renewed prior to that date. <inlineSupportLink>Learn more</inlineSupportLink>'
-										),
-										{
-											expireDate: (
-												<span>
-													{ formatDate( new Date( purchase.expiry_date ), locale, {
-														dateStyle: 'long',
-													} ) }
-												</span>
-											),
-											inlineSupportLink: <InlineSupportLink supportContext="autorenewal" />,
-										}
-									) }
-								</BillingPurchaseInfoPopover>
-							</HStack>
-						);
-					}
-					return helpText;
-				} )();
 				if (
 					! purchase.is_rechargeable &&
 					! purchase.is_iap_purchase &&
-					( purchase.is_auto_renew_enabled || isAutoRenewToggleDisabled( purchase, user ) )
+					isAutoRenewToggleDisabled( purchase, user )
 				) {
 					if ( String( user.ID ) !== String( purchase.user_id ) ) {
 						return null;
@@ -918,7 +1020,7 @@ function getFields( {
 					return (
 						<div className="purchase-settings__action-item-standalone">
 							<ActionList.ActionItem
-								title={ __( 'Enable auto-renew' ) }
+								title={ field.label }
 								description={ __( 'Auto-renew needs a payment method.' ) }
 								actions={
 									<Button
@@ -938,22 +1040,45 @@ function getFields( {
 						</div>
 					);
 				}
+				const showNoPaymentMethodNotice =
+					purchase.is_auto_renew_enabled &&
+					! purchase.is_rechargeable &&
+					! purchase.is_iap_purchase;
 				return (
-					<ToggleControl
-						__nextHasNoMarginBottom
-						className="purchase-settings__toggle-control"
-						label={
-							! purchase.is_auto_renew_enabled &&
-							isExpiredAndInGracePeriod( purchase ) &&
-							purchase.is_jetpack_plan_or_product
-								? __( 'Re-activate subscription' )
-								: field.label
-						}
-						checked={ getValue( { item: purchase } ) }
-						disabled={ isMutationPending || isAutoRenewToggleDisabled( purchase, user ) }
-						onChange={ ( value: boolean ) => onChange( { is_auto_renew_enabled: value } ) }
-						help={ help }
-					/>
+					<VStack spacing={ 3 }>
+						<ToggleControl
+							__nextHasNoMarginBottom
+							label={
+								! purchase.is_auto_renew_enabled &&
+								isExpiredAndInGracePeriod( purchase ) &&
+								purchase.is_jetpack_plan_or_product
+									? __( 'Re-activate subscription' )
+									: field.label
+							}
+							checked={ pendingAutoRenew ?? getValue( { item: purchase } ) }
+							disabled={ isMutationPending || isAutoRenewToggleDisabled( purchase, user ) }
+							onChange={ ( value: boolean ) => onChange( { is_auto_renew_enabled: value } ) }
+							help={ help }
+						/>
+						{ showNoPaymentMethodNotice && (
+							<HStack justify="space-between" alignment="center" spacing={ 3 }>
+								<span>{ __( 'Will not auto-renew because there is no payment method' ) }</span>
+								<Button
+									variant="secondary"
+									size="compact"
+									__next40pxDefaultSize
+									onClick={ () =>
+										navigate( {
+											to: changePaymentMethodRoute.fullPath,
+											params: { purchaseId: purchase.ID },
+										} )
+									}
+								>
+									{ __( 'Add payment method' ) }
+								</Button>
+							</HStack>
+						) }
+					</VStack>
 				);
 			},
 		},
@@ -985,23 +1110,40 @@ export function ManageSubscriptionCard( { purchase }: { purchase: Purchase } ) {
 		mutate: setAutoRenew,
 		error,
 		isPending: isMutationPending,
-	} = useMutation( userPurchaseSetAutoRenewQuery() );
+		variables: pendingAutoRenew,
+	} = useMutation(
+		withSnackbar( userPurchaseSetAutoRenewQuery(), {
+			success: ( _data, { autoRenew } ) =>
+				autoRenew ? __( 'Auto-renew has been enabled.' ) : __( 'Auto-renew has been disabled.' ),
+		} )
+	);
 	const { user } = useAuth();
 	const navigate = useNavigate();
 	const isSplitCancelRemoveEnabled = useIsSplitCancelRemoveEnabled();
 
-	// Auto-renew and the payment method are the partner's to manage rather than
-	// the customer's, so the whole card goes for a partner-managed subscription.
-	// The classic purchases page hides its equivalent block for the same reason.
-	if (
-		String( user.ID ) !== String( purchase.user_id ) ||
-		isIncludedWithPlan( purchase ) ||
-		purchase.is_partner_managed
-	) {
+	if ( String( user.ID ) !== String( purchase.user_id ) ) {
 		return null;
 	}
 
-	const fields = getFields( { isMutationPending, user, purchase } );
+	// Auto-renew and the payment method are the partner's to manage rather than
+	// the customer's, so the whole card goes for a partner-managed subscription.
+	// The classic purchases page hides its equivalent block for the same reason.
+	if ( purchase.is_partner_managed ) {
+		return null;
+	}
+
+	if ( isIncludedWithPlan( purchase ) || isOneTimePurchase( purchase ) ) {
+		return null;
+	}
+
+	// Only the toggle moves ahead of the refetch. The help text and payment method below it wait
+	// for the updated purchase, so the card doesn't show a state the server hasn't confirmed yet.
+	const fields = getFields( {
+		isMutationPending,
+		pendingAutoRenew: isMutationPending ? pendingAutoRenew?.autoRenew : undefined,
+		user,
+		purchase,
+	} );
 	if ( fields.length === 0 && ! error ) {
 		return null;
 	}
@@ -1022,7 +1164,10 @@ export function ManageSubscriptionCard( { purchase }: { purchase: Purchase } ) {
 								} );
 								return;
 							}
-							setAutoRenew( { purchaseId: purchase.ID, autoRenew: newData.is_auto_renew_enabled } );
+							setAutoRenew( {
+								purchaseId: purchase.ID,
+								autoRenew: newData.is_auto_renew_enabled,
+							} );
 						}
 					} }
 				/>
@@ -1038,6 +1183,7 @@ export function ManageSubscriptionCard( { purchase }: { purchase: Purchase } ) {
 }
 
 function PurchasePriceCard( { purchase }: { purchase: Purchase } ) {
+	const hasEnTranslation = useHasEnTranslation();
 	const isCentennial = isCentennialPurchase( purchase );
 	// Email plans are billed per mailbox; show the per-mailbox renewal price.
 	if ( isEmailPlanManagementEnabled( purchase ) && ! purchase.is_trial_plan ) {
@@ -1082,13 +1228,16 @@ function PurchasePriceCard( { purchase }: { purchase: Purchase } ) {
 	const isOffer = purchase.regular_price_integer !== purchase.price_integer;
 	const offerText = isOffer
 		? /* translators: %(regularPrice)s is a monetary amount that the customer will be charged after this offer ends */
-		  sprintf( __( 'After the offer ends, the subscription price will be %(regularPrice)s.' ), {
+			sprintf( __( 'After the offer ends, the subscription price will be %(regularPrice)s.' ), {
 				regularPrice: formatCurrency( purchase.regular_price_integer, purchase.currency_code, {
 					isSmallestUnit: true,
 					stripZeros: true,
 				} ),
-		  } )
+			} )
 		: '';
+	// The offer text describes the current plan, which won't renew if a downgrade is scheduled.
+	const renewalNote =
+		getDelayedDowngradeRenewalPriceText( purchase, hasEnTranslation ) ?? offerText;
 	return (
 		<OverviewCard
 			icon={ currencyDollar }
@@ -1097,7 +1246,7 @@ function PurchasePriceCard( { purchase }: { purchase: Purchase } ) {
 				isSmallestUnit: true,
 			} ) }
 			description={
-				getBillPeriodLabel( purchase ) + ' ' + __( 'Excludes taxes.' ) + ' ' + offerText
+				getBillPeriodLabel( purchase ) + ' ' + __( 'Excludes taxes.' ) + ' ' + renewalNote
 			}
 		/>
 	);
@@ -1109,9 +1258,9 @@ function DomainRegistrationAgreement( { purchase }: { purchase: Purchase } ) {
 	}
 	return (
 		<MetadataItem>
-			<ExternalLink rel="noreferrer" href={ purchase.domain_registration_agreement_url }>
+			<Link openInNewTab rel="noreferrer" href={ purchase.domain_registration_agreement_url }>
 				{ __( 'Domain Registration Agreement' ) }
-			</ExternalLink>
+			</Link>
 		</MetadataItem>
 	);
 }
@@ -1172,41 +1321,47 @@ function BBEPurchaseDescription( { purchase }: { purchase: Purchase } ) {
 	const extraPageCount = purchase.renewal_price_tier_usage_quantity - tier0.maximum_units;
 
 	const BBESupportLink = (
-		<a
+		<Link
 			href={ `mailto:services+express@wordpress.com?subject=${ encodeURIComponent(
 				`I have a question about my project: ${ purchase.site_slug }`
 			) }` }
 		>
 			{ __( 'Contact us' ) }
-		</a>
+		</Link>
 	);
 
 	return (
 		<div>
 			<div>
-				{ tier0.maximum_units === 1
-					? __( 'A professionally built single page website in 4 business days or less.' )
-					: sprintf(
-							// translators: numberOfIncludedPages is a number of pages
-							__(
-								'A professionally built %(numberOfIncludedPages)s-page website in 4 business days or less.'
+				{ /* Wrap in span; avoids a Google Translate DOM crash (react/react#11538) */ }
+				<span>
+					{ tier0.maximum_units === 1
+						? __( 'A professionally built single page website in 4 business days or less.' )
+						: sprintf(
+								// translators: numberOfIncludedPages is a number of pages
+								__(
+									'A professionally built %(numberOfIncludedPages)s-page website in 4 business days or less.'
+								),
+								{
+									numberOfIncludedPages: String( tier0.maximum_units ),
+								}
+							) }
+				</span>{ ' ' }
+				{ /* Wrap in span; avoids a Google Translate DOM crash (react/react#11538) */ }
+				<span>
+					{ extraPageCount > 0 &&
+						sprintf(
+							// translators: %(numberOfPages)d is a number of pages
+							_n(
+								'This purchase includes %(numberOfPages)d extra page.',
+								'This purchase includes %(numberOfPages)d extra pages.',
+								extraPageCount ?? 0
 							),
 							{
-								numberOfIncludedPages: String( tier0.maximum_units ),
+								numberOfPages: extraPageCount,
 							}
-					  ) }{ ' ' }
-				{ extraPageCount > 0 &&
-					sprintf(
-						// translators: %(numberOfPages)d is a number of pages
-						_n(
-							'This purchase includes %(numberOfPages)d extra page.',
-							'This purchase includes %(numberOfPages)d extra pages.',
-							extraPageCount ?? 0
-						),
-						{
-							numberOfPages: extraPageCount,
-						}
-					) }
+						) }
+				</span>
 			</div>
 			<div>
 				{ isSubmitted
@@ -1216,7 +1371,7 @@ function BBEPurchaseDescription( { purchase }: { purchase: Purchase } ) {
 							{
 								ContactUs: BBESupportLink,
 							}
-					  )
+						)
 					: createInterpolateElement(
 							// translators: ContactUs is a link to send an email to support and SubmitContent is a link to the signup flow for site creation
 							__(
@@ -1224,17 +1379,17 @@ function BBEPurchaseDescription( { purchase }: { purchase: Purchase } ) {
 							),
 							{
 								SubmitContent: (
-									<a
+									<Link
 										href={ wpcomLink(
 											`/start/site-content-collection/website-content?siteSlug=${ purchase.site_slug }`
 										) }
 									>
 										{ __( 'Submit content' ) }
-									</a>
+									</Link>
 								),
 								ContactUs: BBESupportLink,
 							}
-					  ) }
+						) }
 			</div>
 		</div>
 	);
@@ -1268,7 +1423,13 @@ function DomainTransferInfo( { purchase }: { purchase: Purchase } ) {
 						'There was an error when initiating your domain transfer. Please <a>see the details or retry</a>.'
 					),
 					{
-						a: <a href={ domainManagementEdit( purchase.site_slug, domain.domain, null ) } />,
+						a: (
+							<Link
+								href={ wpcomLink(
+									domainManagementEdit( purchase.site_slug, domain.domain, null )
+								) }
+							/>
+						),
 					}
 				) }
 			</Text>
@@ -1286,11 +1447,13 @@ function DomainTransferInfo( { purchase }: { purchase: Purchase } ) {
 					__( 'You need to <a>start the domain transfer</a> for your domain.' ),
 					{
 						a: (
-							<a
-								href={ domainUseMyDomain(
-									purchase.site_slug,
-									purchase.meta,
-									useMyDomainInputMode.startPendingTransfer
+							<Link
+								href={ wpcomLink(
+									domainUseMyDomain(
+										purchase.site_slug,
+										purchase.meta,
+										useMyDomainInputMode.startPendingTransfer
+									)
 								) }
 							/>
 						),
@@ -1305,12 +1468,13 @@ function DomainTransferInfo( { purchase }: { purchase: Purchase } ) {
 			<Text>
 				{ createInterpolateElement( __( 'Transfer failed. Learn the possible <ReasonsWhy />.' ), {
 					LearnMore: (
-						<ExternalLink
+						<Link
+							openInNewTab
 							href={ INCOMING_DOMAIN_TRANSFER_STATUSES_IN_PROGRESS }
 							rel="noopener noreferrer"
 						>
 							{ __( 'reasons why' ) }
-						</ExternalLink>
+						</Link>
 					),
 				} ) }
 			</Text>
@@ -1331,12 +1495,13 @@ function DomainTransferInfo( { purchase }: { purchase: Purchase } ) {
 							</strong>
 						),
 						LearnMore: (
-							<ExternalLink
+							<Link
+								openInNewTab
 								href={ INCOMING_DOMAIN_TRANSFER_STATUSES_IN_PROGRESS }
 								rel="noopener noreferrer"
 							>
 								{ __( 'Learn more' ) }
-							</ExternalLink>
+							</Link>
 						),
 					}
 				) }
@@ -1353,12 +1518,13 @@ function DomainTransferInfo( { purchase }: { purchase: Purchase } ) {
 					),
 					{
 						LearnMore: (
-							<ExternalLink
+							<Link
+								openInNewTab
 								href={ INCOMING_DOMAIN_TRANSFER_STATUSES_IN_PROGRESS }
 								rel="noopener noreferrer"
 							>
 								{ __( 'Learn more' ) }
-							</ExternalLink>
+							</Link>
 						),
 					}
 				) }
@@ -1378,12 +1544,13 @@ function DomainTransferInfo( { purchase }: { purchase: Purchase } ) {
 							</strong>
 						),
 						LearnMore: (
-							<ExternalLink
+							<Link
+								openInNewTab
 								href={ INCOMING_DOMAIN_TRANSFER_STATUSES_IN_PROGRESS }
 								rel="noopener noreferrer"
 							>
 								{ __( 'Learn more' ) }
-							</ExternalLink>
+							</Link>
 						),
 					}
 				) }
@@ -1446,10 +1613,10 @@ function PurchaseSecondSubtitle( {
 		const description = isTitanMail( purchase )
 			? __(
 					'Integrated email solution with powerful features. Manage your email and more on any device.'
-			  )
+				)
 			: __(
 					'Business email with Gmail. Includes other collaboration and productivity tools from Google.'
-			  );
+				);
 
 		if ( purchase.renewal_price_tier_usage_quantity ) {
 			return (
@@ -1498,6 +1665,8 @@ function PurchaseSubtitle( { purchase }: { purchase: Purchase } ) {
 
 export default function PurchaseSettings() {
 	const { user } = useAuth();
+	const hasEnTranslation = useHasEnTranslation();
+	const { supports } = useAppContext();
 	const params = purchaseSettingsRoute.useParams();
 	const purchaseId = params.purchaseId;
 	const { data: purchase } = useSuspenseQuery( purchaseQuery( parseInt( purchaseId ) ) );
@@ -1518,8 +1687,6 @@ export default function PurchaseSettings() {
 	const formattedRenewal = useFormattedTime( purchase.renew_date ?? '' );
 	const formattedParentExpiry = useFormattedTime( parentPurchase?.expiry_date ?? '' );
 	const formattedParentRenewal = useFormattedTime( parentPurchase?.renew_date ?? '' );
-	const hasEnTranslation = useHasEnTranslation();
-	const upgradeAction = getHeaderUpgradeAction( purchase );
 	// During the expiration grace period, we don't want to display the
 	// purchase.renew_date from the server even if there is an upcoming
 	// auto-renewal attempt (since we want to communicate the urgency of the
@@ -1530,9 +1697,9 @@ export default function PurchaseSettings() {
 	const parentWillRenew = parentPurchase
 		? Boolean(
 				parentPurchase.is_auto_renew_enabled &&
-					parentPurchase.renew_date &&
-					! isExpiring( parentPurchase )
-		  )
+				parentPurchase.renew_date &&
+				! isExpiring( parentPurchase )
+			)
 		: undefined;
 	const expiryDateTitle = ( () => {
 		if ( isIncluded && parentPurchase ) {
@@ -1545,7 +1712,12 @@ export default function PurchaseSettings() {
 			return __( 'Paid until' );
 		}
 		if ( displayRenewDate ) {
-			return __( 'Renews' );
+			return purchase.is_delayed_downgrade_pending && hasEnTranslation( 'Downgrades and renews' )
+				? __( 'Downgrades and renews' )
+				: __( 'Renews' );
+		}
+		if ( isOneTimePurchase( purchase ) ) {
+			return __( 'Renewal status' );
 		}
 		return __( 'Expires' );
 	} )();
@@ -1567,18 +1739,10 @@ export default function PurchaseSettings() {
 	const isSmallViewport = useViewportMatch( 'medium', '<' );
 	const columns = isSmallViewport ? 1 : 2;
 	const spacing = isSmallViewport ? SPACING.SMALL : SPACING.DEFAULT;
-	const isCurrentPurchaseOwner = String( user.ID ) === String( purchase.user_id );
-	const canHeaderUpgrade = Boolean( upgradeAction );
-	// While the plan-expiry notice is up, keep the header on the one thing that
-	// needs doing. The quick-actions menu still holds everything else.
-	const shouldShowHeaderUpgradeAction =
-		canHeaderUpgrade && isCurrentPurchaseOwner && ! planExpiryNoticeShowing;
-	const shouldShowHeaderActionMenu =
-		isCurrentPurchaseOwner && ( canHeaderUpgrade || purchase.can_explicit_renew );
-	const shouldShowHeaderActions =
-		site?.options?.admin_url &&
-		! isCentennial &&
-		( shouldShowHeaderUpgradeAction || shouldShowHeaderActionMenu );
+	const hasHeaderActions = usePurchaseHeaderActions( purchase ).length > 0;
+	const shouldShowHeaderActions = Boolean(
+		site?.options?.admin_url && ! isCentennial && hasHeaderActions
+	);
 
 	// Email plans order the overview cards as Renews, Renewal price, Mailbox, Site;
 	// every other purchase keeps Site, Owner, Renews, Price. Extract the two cards
@@ -1604,7 +1768,7 @@ export default function PurchaseSettings() {
 				title={ __( 'Site' ) }
 				heading={ site.name }
 				description={ purchase.site_slug }
-				link={ `/sites/${ purchase.site_slug }` }
+				link={ supports.sites ? `/sites/${ purchase.site_slug }` : undefined }
 			/>
 		) );
 	const ownerOrMailboxCard = isEmailPlan ? (
@@ -1636,20 +1800,10 @@ export default function PurchaseSettings() {
 						}
 						actions={
 							shouldShowHeaderActions && (
-								<HStack justify="space-between">
-									{ shouldShowHeaderUpgradeAction && upgradeAction && (
-										<Button __next40pxDefaultSize variant="primary" href={ upgradeAction.href }>
-											{ getUpgradeControlLabel( purchase, upgradeAction.title, hasEnTranslation ) }
-										</Button>
-									) }
-									{ /* Email plans surface every action in the list below, so the
-									     quick-actions menu would only duplicate them. */ }
-									{ shouldShowHeaderActionMenu && ! isEmailPlanManagementEnabled( purchase ) && (
-										<PageHeader.ActionMenu>
-											<PurchaseActionMenu purchase={ purchase } />
-										</PageHeader.ActionMenu>
-									) }
-								</HStack>
+								<PurchaseHeaderActions
+									purchase={ purchase }
+									planExpiryNoticeShowing={ planExpiryNoticeShowing }
+								/>
 							)
 						}
 						description={
@@ -1686,7 +1840,7 @@ export default function PurchaseSettings() {
 							<OverviewCard
 								icon={ calendar }
 								title={ expiryDateTitle }
-								intent={ expiryUrgency === 'info' ? undefined : expiryUrgency ?? undefined }
+								intent={ expiryUrgency === 'info' ? undefined : ( expiryUrgency ?? undefined ) }
 								heading={ ( () => {
 									if ( isIncluded && parentPurchase ) {
 										return parentWillRenew ? formattedParentRenewal : formattedParentExpiry;
@@ -1696,7 +1850,10 @@ export default function PurchaseSettings() {
 									if ( isExpiredAndInGracePeriod( purchase ) ) {
 										return formattedExpiry;
 									}
-									if ( isOneTimePurchase( purchase ) || isAkismetFreeProduct( purchase ) ) {
+									if ( isOneTimePurchase( purchase ) ) {
+										return __( 'One-time purchase' );
+									}
+									if ( isAkismetFreeProduct( purchase ) ) {
 										return __( 'Never expires' );
 									}
 									if ( displayRenewDate ) {
@@ -1721,14 +1878,14 @@ export default function PurchaseSettings() {
 									}
 									if ( isIncluded && purchase.attached_to_purchase_id ) {
 										return (
-											<Link
+											<RouterLink
 												to={ purchaseSettingsRoute.fullPath }
 												params={ { purchaseId: purchase.attached_to_purchase_id } }
 											>
 												{ parentPurchase && ! parentWillRenew
 													? __( 'Expires with plan' )
 													: __( 'Renews with plan' ) }
-											</Link>
+											</RouterLink>
 										);
 									}
 									if ( purchase.is_trial_plan || isAkismetFreeProduct( purchase ) ) {
@@ -1739,6 +1896,9 @@ export default function PurchaseSettings() {
 									}
 									if ( purchase.is_auto_renew_enabled ) {
 										return __( 'Will not auto-renew because there is no payment method' );
+									}
+									if ( isOneTimePurchase( purchase ) ) {
+										return __( 'Does not renew' );
 									}
 									return __( 'Auto-renew is disabled' );
 								} )() }
@@ -1754,14 +1914,11 @@ export default function PurchaseSettings() {
 						<AkismetApiKeyCard />
 					) }
 				</Grid>
-				{ ( ( site && ! isRemoved( purchase ) ) || ( features && features.length > 0 ) ) && (
-					<WPComResourceMeters purchase={ purchase } site={ site } features={ features } />
-				) }
-				{ isWpcomFlexSubscription( purchase ) && (
-					<BillingFlexUsageCard purchaseId={ purchase.ID } />
-				) }
 				{ ! purchase.is_trial_plan && ! isCentennial && ! isRemoved( purchase ) && (
 					<ManageSubscriptionCard purchase={ purchase } />
+				) }
+				{ ( ( site && ! isRemoved( purchase ) ) || ( features && features.length > 0 ) ) && (
+					<WPComResourceMeters purchase={ purchase } site={ site } features={ features } />
 				) }
 				<PurchaseSettingsActions purchase={ purchase } />
 			</VStack>

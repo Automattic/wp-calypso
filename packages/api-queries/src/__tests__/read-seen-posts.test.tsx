@@ -1,6 +1,7 @@
 import { QueryClient, QueryClientProvider, useMutation } from '@tanstack/react-query';
 import { act, renderHook } from '@testing-library/react';
 import nock from 'nock';
+import { vi } from 'vitest';
 import { patchSubscriptionSeenCount } from '../read-follows';
 import { patchListsSeenCount } from '../read-lists';
 import {
@@ -9,21 +10,22 @@ import {
 	markReaderPostsAsUnseenMutation,
 	markReaderWpcomPostsAsSeenMutation,
 	markReaderWpcomPostsAsUnseenMutation,
+	refetchSeenCounts,
 } from '../read-seen-posts';
 import type { ReactNode } from 'react';
 
-jest.mock( '../read-follows', () => ( {
-	patchSubscriptionSeenCount: jest.fn(),
+vi.mock( '../read-follows', () => ( {
+	patchSubscriptionSeenCount: vi.fn(),
 } ) );
 
-jest.mock( '../read-lists', () => ( {
-	patchListsSeenCount: jest.fn(),
+vi.mock( '../read-lists', () => ( {
+	patchListsSeenCount: vi.fn(),
 } ) );
 
 const BASE = 'https://public-api.wordpress.com';
 const SOURCE = 'reader-web';
-const patchSubscriptionSeenCountSpy = patchSubscriptionSeenCount as jest.Mock;
-const patchListsSeenCountSpy = patchListsSeenCount as jest.Mock;
+const patchSubscriptionSeenCountSpy = vi.mocked( patchSubscriptionSeenCount );
+const patchListsSeenCountSpy = vi.mocked( patchListsSeenCount );
 
 const makeWrapper = ( client: QueryClient ) =>
 	function Wrapper( { children }: { children: ReactNode } ) {
@@ -38,6 +40,29 @@ beforeEach( () => {
 } );
 
 afterEach( () => nock.cleanAll() );
+
+describe( 'refetchSeenCounts', () => {
+	const getQuery = ( client: QueryClient, updatedAt: number ) => {
+		client.setQueryData( [ 'x' ], 'data', { updatedAt } );
+		return client.getQueryCache().find( { queryKey: [ 'x' ] } )!;
+	};
+
+	it( 'returns false when counts are younger than the max age', () => {
+		const query = getQuery( newClient(), Date.now() - 1_000 );
+		expect( refetchSeenCounts( query ) ).toBe( false );
+	} );
+
+	it( "returns 'always' when counts are older than the max age", () => {
+		const query = getQuery( newClient(), Date.now() - 31_000 );
+		expect( refetchSeenCounts( query ) ).toBe( 'always' );
+	} );
+
+	it( "returns 'always' for fresh but invalidated counts", () => {
+		const query = getQuery( newClient(), Date.now() - 1_000 );
+		query.invalidate();
+		expect( refetchSeenCounts( query ) ).toBe( 'always' );
+	} );
+} );
 
 describe( 'markReaderPostsAsSeenMutation', () => {
 	it( 'posts to /seen-posts/seen/new and decrements the feed subscription unseen_count', async () => {

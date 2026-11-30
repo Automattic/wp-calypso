@@ -11,6 +11,7 @@ import QueryJetpackModules from 'calypso/components/data/query-jetpack-modules';
 import SectionNav from 'calypso/components/section-nav';
 import NavItem from 'calypso/components/section-nav/item';
 import NavTabs from 'calypso/components/section-nav/tabs';
+import canManageStatsSettings from 'calypso/my-sites/stats/pages/settings/can-manage-stats-settings';
 import { canCurrentUser } from 'calypso/state/selectors/can-current-user';
 import isGoogleMyBusinessLocationConnectedSelector from 'calypso/state/selectors/is-google-my-business-location-connected';
 import isJetpackModuleActive from 'calypso/state/selectors/is-jetpack-module-active';
@@ -18,11 +19,7 @@ import isSiteStore from 'calypso/state/selectors/is-site-store';
 import siteHasFeature from 'calypso/state/selectors/site-has-feature';
 import { getSiteOption, isSimpleSite } from 'calypso/state/sites/selectors';
 import getSiteAdminUrl from 'calypso/state/sites/selectors/get-site-admin-url';
-import {
-	updateModuleToggles,
-	requestModuleToggles,
-} from 'calypso/state/stats/module-toggles/actions';
-import { getModuleToggles } from 'calypso/state/stats/module-toggles/selectors';
+import { requestModuleToggles } from 'calypso/state/stats/module-toggles/actions';
 import { navItems as allNavItems, intervals as intervalConstants } from './constants';
 import Intervals from './intervals';
 
@@ -151,6 +148,7 @@ class StatsNavigation extends Component {
 			siteId,
 			isSubscriptionsModuleActive,
 			isSimple,
+			canManageSettings,
 		} = this.props;
 
 		switch ( item ) {
@@ -179,6 +177,9 @@ class StatsNavigation extends Component {
 					return false;
 				}
 				return config.isEnabled( 'stats/real-time-tab' );
+
+			case 'settings':
+				return canManageSettings;
 
 			default:
 				return true;
@@ -246,7 +247,7 @@ class StatsNavigation extends Component {
 }
 
 export default connect(
-	( state, { siteId, selectedItem } ) => {
+	( state, { siteId } ) => {
 		return {
 			isGoogleMyBusinessLocationConnected: isGoogleMyBusinessLocationConnectedSelector(
 				state,
@@ -259,10 +260,10 @@ export default connect(
 			hasVideoPress: siteHasFeature( state, siteId, 'videopress' ),
 			isSimple: isSimpleSite( state, siteId ),
 			isSubscriptionsModuleActive: isJetpackModuleActive( state, siteId, 'subscriptions', true ),
+			canManageSettings: canManageStatsSettings( state, siteId ),
 			siteId,
-			pageModuleToggles: getModuleToggles( state, siteId, [ selectedItem ] ),
 			adminUrl: getSiteAdminUrl( state, siteId ),
 		};
 	},
-	{ requestModuleToggles, updateModuleToggles }
+	{ requestModuleToggles }
 )( localize( StatsNavigation ) );

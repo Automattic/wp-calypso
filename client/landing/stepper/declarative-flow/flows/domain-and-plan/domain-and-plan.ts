@@ -1,18 +1,21 @@
-import {
-	OnboardActions,
-	OnboardSelect,
-	updateLaunchpadSettings,
-	useLaunchpad,
-} from '@automattic/data-stores';
+import { DotcomFeatures } from '@automattic/api-core';
+import { OnboardActions, OnboardSelect } from '@automattic/data-stores';
+import { updateLaunchpadSettings, useLaunchpad } from '@automattic/launchpad';
 import { addProductsToCart, DOMAIN_AND_PLAN_FLOW } from '@automattic/onboarding';
 import { useDispatch, useSelect } from '@wordpress/data';
 import { addQueryArgs, getQueryArgs } from '@wordpress/url';
 import { useEffect, useRef } from 'react';
+import { hasPlanFeature } from 'calypso/dashboard/utils/site-features';
+import { resolveDomainConnectionSetupUrl } from 'calypso/dashboard/utils/url';
+import { getSafeUrl } from 'calypso/lib/site-launch/destination';
+import wpcom from 'calypso/lib/wp';
+import { domainMappingSetup } from 'calypso/my-sites/domains/paths';
 import { SIGNUP_DOMAIN_ORIGIN } from '../../../../../lib/analytics/signup';
 import { useQuery } from '../../../hooks/use-query';
 import { useSite } from '../../../hooks/use-site';
 import { useSiteSlug } from '../../../hooks/use-site-slug';
 import { ONBOARD_STORE } from '../../../stores';
+import { getSingleMappingDomain } from '../../../utils/get-single-mapping-domain';
 import { STEPS } from '../../internals/steps';
 import { AssertConditionState, ProvidedDependencies } from '../../internals/types';
 import type { Flow } from '../../internals/types';
@@ -29,12 +32,18 @@ const domainUpsell: Flow = {
 	},
 
 	useStepNavigation( currentStep, navigate ) {
-		const backTo = useQuery().get( 'back_to' );
 		const flowName = this.name;
 		const siteSlug = useSiteSlug()!;
 		const site = useSite();
+		const backTo = getSafeUrl( useQuery().get( 'back_to' ), site?.URL );
 		const hasQualifyingPlan =
 			!! site?.plan && ! site.plan.is_free && site.plan.billing_period !== 'Monthly';
+		// Connecting a domain is bundled with every paid plan, so there is nothing left to buy.
+		const mappingIsIncludedInPlan =
+			( !! site?.plan && ! site.plan.is_free ) ||
+			( !! site && hasPlanFeature( site, DotcomFeatures.DOMAIN_MAPPING ) );
+
+		const domainConnectionSetupUrlTemplate = useQuery().get( 'domainConnectionSetupUrl' );
 		const { getDomainCartItems, getPlanCartItem } = useSelect(
 			( select ) => ( {
 				getDomainCartItems: ( select( ONBOARD_STORE ) as OnboardSelect ).getDomainCartItems,
@@ -52,13 +61,28 @@ const domainUpsell: Flow = {
 
 		const submittedDomains = useRef( false );
 
+		function getDomainConnectionSetupUrl( domain: string ) {
+			return (
+				resolveDomainConnectionSetupUrl( domainConnectionSetupUrlTemplate, domain ) ||
+				domainMappingSetup( siteSlug, domain, '', false, true )
+			);
+		}
+
+		function getPostCheckoutUrl( domainCartItems: MinimalRequestCartProduct[] ) {
+			// A connected domain still has to be pointed at the site once it is paid for, so
+			// finish on the setup instructions rather than wherever the user came from.
+			const domain = getSingleMappingDomain( domainCartItems );
+
+			return domain ? getDomainConnectionSetupUrl( domain ) : returnUrl;
+		}
+
 		async function addToCartAndRedirectToCheckout( { includePlan = true } = {} ) {
 			const planCartItem = getPlanCartItem();
-			const domainCartItems = getDomainCartItems();
+			const domainCartItems = getDomainCartItems() ?? [];
 
 			const cartItems = [
 				...( includePlan && planCartItem ? [ planCartItem ] : [] ),
-				...( domainCartItems && domainCartItems.length > 0 ? domainCartItems : [] ),
+				...domainCartItems,
 			];
 
 			if ( cartItems.length > 0 ) {
@@ -66,7 +90,9 @@ const domainUpsell: Flow = {
 			}
 
 			return window.location.assign(
-				`/checkout/${ siteSlug }?redirect_to=${ encodeURIComponent( returnUrl ) }`
+				`/checkout/${ siteSlug }?redirect_to=${ encodeURIComponent(
+					getPostCheckoutUrl( domainCartItems )
+				) }`
 			);
 		}
 
@@ -137,7 +163,55 @@ const domainUpsell: Flow = {
 						return navigate( destination as typeof currentStep );
 					}
 
+					// The step verified domain ownership and created the mapping itself, so all
+					// that is left is to walk the user through pointing the domain at the site.
+					if (
+						'ownershipVerificationCompleted' in providedDependencies &&
+						providedDependencies.domain
+					) {
+						submittedDomains.current = true;
+
+						// replace() rather than assign(): Back must not land on a submit step
+						// for a mapping that already exists.
+						return window.location.replace(
+							getDomainConnectionSetupUrl( providedDependencies.domain as string )
+						);
+					}
+
 					submittedDomains.current = true;
+
+					// The domain can only be connected once the user has bought a plan.
+					if ( 'skipToPlan' in providedDependencies ) {
+						return navigate( STEPS.PLANS.slug );
+					}
+
+					const domainCartItem = providedDependencies.domainCartItem as
+						MinimalRequestCartProduct | undefined;
+
+					if ( ! domainCartItem ) {
+						return navigate( STEPS.PLANS.slug );
+					}
+
+					setDomainCartItem( domainCartItem );
+					setDomainCartItems( [ domainCartItem ] );
+
+					const domain = getSingleMappingDomain( [ domainCartItem ] );
+
+					// Nothing to charge for: connect the domain right away and send the user to the
+					// setup instructions rather than through an empty checkout.
+					if ( site && domain && mappingIsIncludedInPlan ) {
+						try {
+							await wpcom.req.post( `/sites/${ site.ID }/add-domain-mapping`, { domain } );
+
+							// replace() rather than assign(): Back must not land on a submit step
+							// for a mapping that already exists.
+							return window.location.replace( getDomainConnectionSetupUrl( domain ) );
+						} catch {
+							// The plan already covers the connection, so let checkout retry it. Falling
+							// through to the plans step would ask a paying customer to buy a plan twice.
+							return addToCartAndRedirectToCheckout( { includePlan: false } );
+						}
+					}
 
 					if ( hasQualifyingPlan ) {
 						return addToCartAndRedirectToCheckout( { includePlan: false } );

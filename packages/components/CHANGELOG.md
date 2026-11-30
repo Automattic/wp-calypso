@@ -1,3 +1,41 @@
+## Unreleased
+
+- Add a dependency on `@automattic/api-core`, for the static site import progress components shared by the Dashboard and signup. The package's entry point doesn't export them.
+- Breaking: Require `@wordpress/base-styles` ^15.1.0, `@wordpress/components` ^45.0.0, `@wordpress/compose` ^9.2.0, `@wordpress/data` ^11.2.0, `@wordpress/date` 6.2.0, `@wordpress/element` ^10.2.0, `@wordpress/html-entities` 5.2.0, `@wordpress/i18n` ^7.2.0, `@wordpress/primitives` ^5.2.0, `@wordpress/private-apis` ^3.2.0, `@wordpress/react-i18n` ^5.2.0, `@wordpress/ui` ^0.27.0, `@wordpress/url` ^5.2.0 and `@wordpress/warning` 4.2.0.
+- `NoticeBanner`: show the stroke-drawn `caution` icon for a `level` it doesn't recognize, since `@wordpress/icons` 21 removes `cautionFilled`. Warnings keep the `info` icon.
+- `HorizontalBarList`: draw folder rows with the `folder` icon, the drawing `@wordpress/icons` 20 called `file`.
+- Require `@wordpress/icons` ^21.0.0, whose icons are drawn with strokes that take their color from `color` rather than `fill`, and which adds `folder`.
+- `SummaryButton`: set `color` alongside `fill` on the navigation and decoration icons, so icons drawn with `currentColor` (such as stroke-drawn `@wordpress/icons`) take the same grey, and the accent color on hover.
+- `FoldableCard`: set `color` alongside `fill` on the expand chevron, so its stroke-drawn icon keeps the dark grey, and the light grey when disabled.
+- `FlowQuestion`, `HorizontalBarList`, `ImageCarousel` and `NoticeBanner`: set `color` alongside `fill` on their icons, so stroke-drawn icons keep their hover, status and button colors.
+- `ImageCarousel`: show `caption` exactly as given, rather than stripping tags from it. `addImageCarousel` now reads Jetpack's caption HTML as text, so tags are dropped and entities such as `&#8217;` are decoded.
+
+## 5.0.0
+
+### Breaking Changes
+
+- `SummaryButton`: badge intents now come from `Badge` in `@wordpress/ui` rather than `@automattic/ui`, so the accepted values change from `default | info | success | warning | error` to `draft | informational | stable | low | medium | high | none` ([#111378](https://github.com/Automattic/wp-calypso/pull/111378)). The old and new sets are disjoint, so every existing value needs updating; `default` maps to `draft`, `info` to `informational`, `success` to `stable`, `warning` to `medium`, and `error` to `high`. Badge styling, markup, and status icons also change: the previous implementation rendered an icon per intent, and the new one does not.
+- `Count`: no longer accepts a `forwardRef` prop, so consumers relying on it lose the DOM ref. The default export is also no longer wrapped in `localize`, which injected an unused `translate`/`locale` pair ([#112469](https://github.com/Automattic/wp-calypso/pull/112469), [#112921](https://github.com/Automattic/wp-calypso/pull/112921)).
+- `Tabs`: a controlled `selectedTabId` change now moves focus. Previously the focused tab was preserved when the active tab was recomputed ([#112947](https://github.com/Automattic/wp-calypso/pull/112947)).
+- `Tooltip`: `context` is now typed. It accepts an element, a ref to one, or either wrapped in an object exposing `getDOMNode()`, matching what `Popover` has resolved since 3.0.5.
+- Drop the `react-router-dom` dependency. Nothing in this package imported it, and it imposed a Node >= 20 engine requirement on every consumer.
+
+### Other changes
+
+- Stop importing Calypso's z-index map from published stylesheets, so the package SCSS resolves outside the monorepo ([#114281](https://github.com/Automattic/wp-calypso/pull/114281)).
+- Add `ResurrectedWelcomeModal` ([#113008](https://github.com/Automattic/wp-calypso/pull/113008)).
+- `SummaryButton`: add `target` and `rel` props ([#113215](https://github.com/Automattic/wp-calypso/pull/113215)).
+- `CircularProgressBar`: add `ariaLabelledBy` and `ariaValueText` props ([#113338](https://github.com/Automattic/wp-calypso/pull/113338)).
+- `Tooltip`: convert to TypeScript, typing the existing props ([#112921](https://github.com/Automattic/wp-calypso/pull/112921)).
+- `Count`: convert to TypeScript and merge an incoming `className`; `count` is now optional and defaults to 0 ([#112921](https://github.com/Automattic/wp-calypso/pull/112921)).
+- Drop the unused `@automattic/ui` dependency ([#114250](https://github.com/Automattic/wp-calypso/pull/114250)).
+- Remove CSS rules that matched no markup ([#114294](https://github.com/Automattic/wp-calypso/pull/114294)).
+- Update `@wordpress/components` to ^37.0.0, `@wordpress/ui` to ^0.18.0, and `@wordpress/private-apis` to ^1.51.0.
+
+## 4.1.0
+
+- Declare missing dependencies for published packages ([#112684](https://github.com/Automattic/wp-calypso/pull/112684)).
+
 ## 4.0.0
 
 ### Breaking Changes

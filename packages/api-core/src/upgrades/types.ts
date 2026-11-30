@@ -6,6 +6,24 @@ export interface RefundOptions {
 	refund_currency_symbol: string;
 }
 
+export type DowngradeInfo =
+	| {
+			to_product_id: number;
+			can_change_now: true;
+			refund_amount: number;
+			/** The refund in the currency's smallest unit (eg: cents). */
+			refund_integer: number;
+			/** The refund's currency code (eg: USD). */
+			refund_currency: string;
+	  }
+	| {
+			to_product_id: number;
+			can_change_now: false;
+			refund_amount: null;
+			refund_integer: null;
+			refund_currency: null;
+	  };
+
 export interface RawPurchaseIntroductoryOffer {
 	cost_per_interval: number;
 	cost_per_interval_integer: number;
@@ -54,15 +72,6 @@ export interface PriceTierEntry {
 	 * The amount in the currency's smallest unit that this tier costs as a flat fee (for the entire tier).
 	 */
 	flat_fee?: number | null;
-}
-
-export interface PurchasePriceTier {
-	minimumUnits: number;
-	maximumUnits?: null | number;
-	minimumPrice: number;
-	maximumPrice: number;
-	minimumPriceDisplay: string;
-	maximumPriceDisplay?: string | null;
 }
 
 /**
@@ -238,6 +247,12 @@ export interface Purchase {
 	 * be an empty string.
 	 */
 	included_domain: string;
+
+	/**
+	 * If this subscription is for a plan with a bundled domain, the ID of that
+	 * domain's subscription. Otherwise null.
+	 */
+	included_domain_purchase_id: number | null;
 
 	included_domain_purchase_amount: number;
 	introductory_offer: RawPurchaseIntroductoryOffer | null;
@@ -605,6 +620,26 @@ export interface Purchase {
 	is_plan_term_downgradable: boolean;
 
 	/**
+	 * True if this subscription's plan can be downgraded instantly, right now,
+	 * rather than having the change scheduled for its next renewal.
+	 *
+	 * When this is true, `POST /wpcom/v2/upgrades/$purchase_id/cancel` with
+	 * `{ type: 'downgrade', to_product_id }` will be accepted and will provision
+	 * the lower plan immediately.
+	 *
+	 * This is not the same question as `is_refundable`, and must not be derived
+	 * from it. In particular it is true for a refundable receipt worth nothing
+	 * (a comped plan, a 100%-off coupon, or a purchase paid entirely with
+	 * credits) — the instant downgrade is still valid, it just issues no refund.
+	 * For whether any money would come back, check `total_refund_amount`.
+	 *
+	 * It is also true for a renewal that is still within its own refund window,
+	 * not only for an initial purchase, so it is unrelated to
+	 * `is_within_initial_refund_window`.
+	 */
+	is_instant_downgrade_available: boolean;
+
+	/**
 	 * True if deactivating this subscription will cause the site to be reverted
 	 * from an Atomic site to a Simple site. This is only true if the site is
 	 * currently on the Atomic architecture and removing this subscription would
@@ -646,6 +681,29 @@ export interface Purchase {
 	 * renewal, or null when no delayed downgrade is scheduled.
 	 */
 	delayed_downgrade_to_product_slug: string | null;
+
+	/**
+	 * What the next renewal will charge once the scheduled delayed downgrade
+	 * takes effect, in the smallest unit of `currency_code` and excluding
+	 * taxes. This is priced from the billing plan pinned when the downgrade was
+	 * scheduled, so it matches the pre-renewal email and the eventual charge
+	 * rather than `price_integer`, which is the current plan's renewal price.
+	 *
+	 * Null when no delayed downgrade is scheduled or the target price cannot
+	 * be resolved; undefined from backends that predate the field.
+	 */
+	delayed_downgrade_price_integer?: number | null;
+
+	/**
+	 * The billing period, in days, of the plan the scheduled delayed downgrade
+	 * moves to (see `bill_period_days`). A value shorter than
+	 * `bill_period_days` means the change also shortens the term, e.g. from
+	 * yearly to monthly.
+	 *
+	 * Null when no delayed downgrade is scheduled; undefined from backends that
+	 * predate the field.
+	 */
+	delayed_downgrade_bill_period_days?: SubscriptionBillPeriodValue | null;
 }
 
 export type RawPurchase = Purchase & {
@@ -740,4 +798,10 @@ export interface UpgradesCancelFeaturesResponse {
 	 * Array of features that would be lost if this subscription is cancelled
 	 */
 	features: CancellationFeature[];
+
+	/**
+	 * When `target_product_slug` is passed, whether the change moves from an
+	 * annual-or-longer term to a monthly one. Always false without a target.
+	 */
+	is_change_to_monthly?: boolean;
 }

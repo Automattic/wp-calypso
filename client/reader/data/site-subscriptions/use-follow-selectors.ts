@@ -1,7 +1,6 @@
 import {
 	getAliasedSiteSubscriptionFeedUrl,
 	getIsSubscribedFromData,
-	getSiteSubscriptionByBlogIdFromData,
 	getSiteSubscriptionByFeedIdFromData,
 	getSubscribedSitesFromData,
 	getOrganizationSiteSubscriptionsFromData,
@@ -31,16 +30,6 @@ export const useIsSubscribed = ( args: IsFollowingArgs ) => {
 	const { data } = useSiteSubscriptions();
 
 	return getIsSubscribedFromData( data, args );
-};
-
-export const useIsSubscribedStatus = ( args: IsFollowingArgs ) => {
-	const { data, isError, isLoading } = useSiteSubscriptions();
-
-	return {
-		isSubscribed: getIsSubscribedFromData( data, args ),
-		isError,
-		isLoading,
-	};
 };
 
 export const useAliasedSiteSubscriptionFeedUrl = ( feedUrl: string ) => {
@@ -85,16 +74,4 @@ export const useSubscribedFeedsInfo = () => {
 	const sites = useSubscribedSites();
 
 	return getFeedsInfo( sites );
-};
-
-export const useHasSiteSubscriptionOrganization = ( feedId?: FollowId, blogId?: FollowId ) => {
-	const { data } = useSiteSubscriptions();
-	const feedFollow = hasId( feedId )
-		? getSiteSubscriptionByFeedIdFromData( data, feedId )
-		: undefined;
-	const follow =
-		feedFollow ??
-		( hasId( blogId ) ? getSiteSubscriptionByBlogIdFromData( data, blogId ) : undefined );
-
-	return !! follow?.organization_id;
 };

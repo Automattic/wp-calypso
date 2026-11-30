@@ -1,23 +1,24 @@
 /**
- * @jest-environment jsdom
+ * @vitest-environment jsdom
  */
 
+import { vi } from 'vitest';
 import { navigate } from 'calypso/lib/navigate';
-import { leaveCheckout, isRelativeUrl } from '../lib/leave-checkout';
+import { leaveCheckout } from '../lib/leave-checkout';
 
 // Mock dependencies
-jest.mock( 'calypso/lib/analytics/tracks', () => ( {
-	recordTracksEvent: jest.fn(),
+vi.mock( 'calypso/lib/analytics/tracks', () => ( {
+	recordTracksEvent: vi.fn(),
 } ) );
 
-jest.mock( 'calypso/lib/navigate', () => ( {
-	navigate: jest.fn(),
+vi.mock( 'calypso/lib/navigate', () => ( {
+	navigate: vi.fn(),
 } ) );
 
 describe( 'leaveCheckout', () => {
 	beforeEach( () => {
 		// Reset all mocks before each test
-		jest.clearAllMocks();
+		vi.clearAllMocks();
 		// Setup window.location
 		Object.defineProperty( window, 'location', {
 			value: {
@@ -29,7 +30,7 @@ describe( 'leaveCheckout', () => {
 		} );
 		Object.defineProperty( window, 'history', {
 			value: {
-				back: jest.fn(),
+				back: vi.fn(),
 			},
 			writable: true,
 		} );
@@ -41,7 +42,7 @@ describe( 'leaveCheckout', () => {
 
 			leaveCheckout( { tracksEvent: 'checkout_cancel' } );
 
-			expect( window.location.href ).toBe( '/home' );
+			expect( window.location.href ).toBe( `${ window.location.origin }/home` );
 			expect( navigate ).not.toHaveBeenCalled();
 		} );
 
@@ -78,8 +79,82 @@ describe( 'leaveCheckout', () => {
 			leaveCheckout( { tracksEvent: 'checkout_cancel' } );
 
 			expect( window.location.href ).toBe(
-				`/checkout/studio-return?studioSiteId=${ studioSiteId }&studioReturnTo=publish-site`
+				`${ window.location.origin }/checkout/studio-return?studioSiteId=${ studioSiteId }&studioReturnTo=publish-site`
 			);
+		} );
+
+		it.each( [
+			'https://cloud.jetpack.com/purchases/subscriptions/example.com/123',
+			// Its dev server needn't share checkout's port: `start-jetpack-cloud-p` runs on 3001.
+			'http://jetpack.cloud.localhost:3001/purchases/subscriptions/example.com/123',
+		] )( 'should redirect to cancel_to when it is a Jetpack Cloud URL: %s', ( cancelTo ) => {
+			window.location.search = `?cancel_to=${ encodeURIComponent( cancelTo ) }`;
+
+			leaveCheckout( { tracksEvent: 'checkout_cancel' } );
+
+			expect( window.location.href ).toBe( cancelTo );
+			expect( navigate ).not.toHaveBeenCalled();
+		} );
+
+		it( 'should not redirect to cancel_to on a host that only starts with Jetpack Cloud', () => {
+			window.location.search = `?cancel_to=${ encodeURIComponent(
+				'https://cloud.jetpack.com.evil.com/purchases'
+			) }`;
+
+			leaveCheckout( {
+				siteSlug: 'test.wordpress.com',
+				tracksEvent: 'checkout_cancel',
+				userHasClearedCart: true,
+			} );
+
+			expect( navigate ).toHaveBeenCalledWith( '/plans/test.wordpress.com' );
+		} );
+
+		it.each( [ 'https://wordpress.studio/pricing', 'https://app.wordpress.studio/' ] )(
+			'should redirect to cancel_to when it is a Studio URL: %s',
+			( cancelTo ) => {
+				window.location.search = `?cancel_to=${ encodeURIComponent( cancelTo ) }`;
+
+				leaveCheckout( { tracksEvent: 'checkout_cancel' } );
+
+				expect( window.location.href ).toBe( cancelTo );
+				expect( navigate ).not.toHaveBeenCalled();
+			}
+		);
+
+		it( 'should not redirect to cancel_to on a host that only starts with a Studio host', () => {
+			const cancelTo = 'https://wordpress.studio.example.com/pricing';
+			window.location.search = `?cancel_to=${ encodeURIComponent( cancelTo ) }`;
+
+			leaveCheckout( { siteSlug: 'test.wordpress.com', tracksEvent: 'checkout_cancel' } );
+
+			expect( window.location.href ).not.toBe( cancelTo );
+			expect( navigate ).toHaveBeenCalledWith( '/plans/test.wordpress.com' );
+		} );
+
+		it.each( [
+			'https://my.wordpress.com@evil.example.com/',
+			'https://my.wordpress.com.evil.example.com/',
+		] )( 'should not redirect to cancel_to %s', ( cancelTo ) => {
+			window.location.search = `?cancel_to=${ encodeURIComponent( cancelTo ) }`;
+
+			leaveCheckout( {
+				siteSlug: 'test.wordpress.com',
+				tracksEvent: 'checkout_cancel',
+				userHasClearedCart: true,
+			} );
+
+			expect( window.location.href ).not.toBe( cancelTo );
+			expect( navigate ).toHaveBeenCalledWith( '/plans/test.wordpress.com' );
+		} );
+
+		it( 'should redirect to cancel_to when it is a dashboard URL', () => {
+			const cancelTo = 'https://my.wordpress.com/sites/example.com';
+			window.location.search = `?cancel_to=${ encodeURIComponent( cancelTo ) }`;
+
+			leaveCheckout( { tracksEvent: 'checkout_cancel' } );
+
+			expect( window.location.href ).toBe( cancelTo );
 		} );
 
 		it( 'should fall through to closeUrl when cancel_to is an invalid external URL', () => {
@@ -164,67 +239,6 @@ describe( 'leaveCheckout', () => {
 			} );
 
 			expect( navigate ).toHaveBeenCalledWith( previousPath );
-		} );
-	} );
-} );
-
-describe( 'isRelativeUrl', () => {
-	beforeEach( () => {
-		Object.defineProperty( window, 'location', {
-			value: {
-				href: 'https://wordpress.com/checkout',
-				origin: 'https://wordpress.com',
-			},
-			writable: true,
-		} );
-	} );
-
-	describe( 'relative paths', () => {
-		const testCases = [
-			'/home',
-			'/path/to/page',
-			'path',
-			'./path',
-			'../path',
-			'https://wordpress.com/path',
-			'wordpress.com/path',
-			'//wordpress.com/path',
-			'/\\wordpress.com/path',
-		];
-
-		testCases.forEach( ( path ) => {
-			it( `should return true for relative path: ${ path }`, () => {
-				expect( isRelativeUrl( path ) ).toBe( true );
-			} );
-		} );
-	} );
-
-	describe( 'absolute URLs', () => {
-		const testCases = [
-			'http://example.com',
-			'//example.com',
-			'https://example.com/path',
-			'/\\example.com',
-		];
-
-		testCases.forEach( ( url ) => {
-			it( `should return false for absolute URL: ${ url }`, () => {
-				expect( isRelativeUrl( url ) ).toBe( false );
-			} );
-		} );
-	} );
-
-	describe( 'invalid URLs', () => {
-		const testCases = [
-			'javascript:alert(1)',
-			'data:text/html,<script>alert(1)</script>',
-			'mailto:test@example.com',
-		];
-
-		testCases.forEach( ( url ) => {
-			it( `should return false for invalid URL: ${ url }`, () => {
-				expect( isRelativeUrl( url ) ).toBe( false );
-			} );
 		} );
 	} );
 } );

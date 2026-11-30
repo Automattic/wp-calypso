@@ -51,6 +51,7 @@ const StyledLi = styled.li`
 
 const GreenIcon = styled( Icon )`
 	fill: var( --studio-green-50 );
+	color: var( --studio-green-50 );
 `;
 
 const useRequiredPlan = ( shouldUpgrade: boolean ) => {
@@ -160,7 +161,7 @@ export const PlanUSPS: React.FC< Props > = ( {
 					cost: lowestPlanDisplayCost as string,
 					periodicity: monthlyLabel,
 				},
-		  } )
+			} )
 		: null;
 
 	let planText;

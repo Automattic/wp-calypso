@@ -1,7 +1,6 @@
 import page from '@automattic/calypso-router';
-import { Badge, Button } from '@automattic/components';
+import { Button } from '@automattic/components';
 import { Icon } from '@wordpress/icons';
-import clsx from 'clsx';
 import { useContext } from 'react';
 import {
 	A4A_MARKETPLACE_CHECKOUT_LINK,
@@ -19,6 +18,7 @@ import './style.scss';
 type Props = {
 	onCheckout: () => void;
 	onRemoveItem: ( item: ShoppingCartItem ) => void;
+	onSetItemQuantity?: ( item: ShoppingCartItem, quantity: number ) => void;
 	items: ShoppingCartItem[];
 	showCart: boolean;
 	setShowCart: ( state: boolean ) => void;
@@ -30,6 +30,7 @@ export const CART_URL_HASH_FRAGMENT = '#cart';
 export default function ShoppingCart( {
 	onCheckout,
 	onRemoveItem,
+	onSetItemQuantity,
 	items,
 	showCart,
 	setShowCart,
@@ -53,14 +54,9 @@ export default function ShoppingCart( {
 			<Button className="shopping-cart__button" onClick={ toggleCart } borderless>
 				<Icon className="shopping-cart__button-icon" icon={ <ShoppingCartIcon /> } />
 
-				<Badge
-					className={ clsx( 'shopping-cart__button-badge', {
-						'is-hidden': ! items.length,
-					} ) }
-					type="error"
-				>
-					{ items.length }
-				</Badge>
+				{ items.length > 0 && (
+					<span className="shopping-cart__button-badge">{ items.length }</span>
+				) }
 			</Button>
 
 			{ showCart && (
@@ -76,6 +72,7 @@ export default function ShoppingCart( {
 					items={ items }
 					onCheckout={ handleOnCheckout }
 					onRemoveItem={ onRemoveItem }
+					onSetItemQuantity={ onSetItemQuantity }
 				/>
 			) }
 		</div>

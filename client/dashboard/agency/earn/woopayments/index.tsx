@@ -1,20 +1,42 @@
 import { activeAgencyQuery } from '@automattic/api-queries';
 import { useQuery } from '@tanstack/react-query';
-import { __experimentalVStack as VStack } from '@wordpress/components';
+import { useRouter } from '@tanstack/react-router';
+import {
+	Button,
+	__experimentalHStack as HStack,
+	__experimentalVStack as VStack,
+} from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
-import { useMemo } from 'react';
+import { lazy, Suspense, useCallback, useMemo, useState } from 'react';
 import { useAnalytics } from '../../../app/analytics';
+import { useConsumeSearchParams } from '../../../app/hooks/use-consume-search-params';
 import { useLocale } from '../../../app/locale';
+import { earnWooPaymentsSetupRoute } from '../../../app/router/agency';
 import { DataViewsCard } from '../../../components/dataviews';
+import EmptyState from '../../../components/empty-state';
 import { PageHeader } from '../../../components/page-header';
 import PageLayout from '../../../components/page-layout';
-import MissingPaymentSettingsNotice from '../missing-payment-settings-notice';
+import { useIsApprovalGated } from '../../approval-gate';
+import { AgencyNotices } from '../../components/agency-notices';
+import MissingPaymentSettingsNotice, {
+	useMissingPaymentSettings,
+} from '../missing-payment-settings-notice';
 import AddWooPaymentsToSite from './add-woopayments-to-site';
 import CommissionsTable from './commissions-table';
 import ConsolidatedViews from './consolidated-views';
-import WooPaymentsDashboardEmptyState from './empty-state';
 import { useDownloadCommissionsReport } from './use-download-commissions-report';
 import useWooPaymentsDashboardData from './use-woopayments-dashboard-data';
+
+// Agencies with sites only need the landing content once they open “Learn more”.
+const WooPaymentsLanding = lazy(
+	() => import( /* webpackChunkName: "async-load-a4a-woopayments-landing" */ './landing' )
+);
+const WooPaymentsLearnMoreModal = lazy(
+	() =>
+		import(
+			/* webpackChunkName: "async-load-a4a-woopayments-learn-more-modal" */ './landing/learn-more-modal'
+		)
+);
 
 export default function EarnWooPayments() {
 	const { data: agency } = useQuery( activeAgencyQuery() );
@@ -28,13 +50,48 @@ export default function EarnWooPayments() {
 		isLoadingWooPaymentsData,
 		sitesWithPluginsStates,
 	} = useWooPaymentsDashboardData( agencyId );
+	const missingPaymentSettings = useMissingPaymentSettings( {
+		hasCommissionActivity: hasSites,
+		isLoadingActivity: isLoading,
+	} );
 	const { recordTracksEvent } = useAnalytics();
 	const locale = useLocale();
 	const { downloadCommissionsReport } = useDownloadCommissionsReport( agencyId );
+	const router = useRouter();
+	const isApprovalGated = useIsApprovalGated();
+	const [ isLearnMoreOpen, setIsLearnMoreOpen ] = useState( false );
+	const [ isAddSiteRequested, setIsAddSiteRequested ] = useState( false );
+	useConsumeSearchParams( [ 'add-woopayments-to-site' ], {
+		when: ( params ) => params[ 'add-woopayments-to-site' ] === 'true',
+		onConsume: () => setIsAddSiteRequested( true ),
+	} );
+	const handleAddSiteAutoOpen = useCallback( () => setIsAddSiteRequested( false ), [] );
+
+	const navigateToSiteSetup = useCallback(
+		( siteId: number ) =>
+			router.navigate( {
+				to: earnWooPaymentsSetupRoute.fullPath,
+				params: { siteId: String( siteId ) },
+			} ),
+		[ router ]
+	);
 
 	const excludedSiteIds = useMemo(
 		() => sitesWithPluginsStates.map( ( site ) => site.blogId ),
 		[ sitesWithPluginsStates ]
+	);
+
+	const addWooPaymentsToSite = (
+		<AddWooPaymentsToSite
+			agencyId={ agencyId }
+			excludedSiteIds={ excludedSiteIds }
+			recordTracksEvent={ recordTracksEvent }
+			onSelectSite={ navigateToSiteSetup }
+			shouldUseRouterLink
+			isApprovalGated={ isApprovalGated }
+			autoOpen={ isAddSiteRequested }
+			onAutoOpen={ handleAddSiteAutoOpen }
+		/>
 	);
 
 	const header = (
@@ -43,14 +100,20 @@ export default function EarnWooPayments() {
 			description={ __( 'Earn revenue share from WooPayments on your clients’ stores.' ) }
 			actions={
 				hasSites ? (
-					<AddWooPaymentsToSite
-						agencyId={ agencyId }
-						excludedSiteIds={ excludedSiteIds }
-						recordTracksEvent={ recordTracksEvent }
-						navigate={ ( url ) => {
-							window.location.href = url;
-						} }
-					/>
+					<HStack spacing={ 2 } alignment="center" expanded={ false }>
+						<Button
+							__next40pxDefaultSize
+							variant="tertiary"
+							className="dashboard-woopayments-learn-more-button"
+							onClick={ () => {
+								recordTracksEvent( 'calypso_a4a_woopayments_learn_more_click' );
+								setIsLearnMoreOpen( true );
+							} }
+						>
+							{ __( 'Learn more' ) }
+						</Button>
+						{ addWooPaymentsToSite }
+					</HStack>
 				) : undefined
 			}
 		/>
@@ -63,10 +126,31 @@ export default function EarnWooPayments() {
 	return (
 		<PageLayout
 			header={ header }
-			notices={ <MissingPaymentSettingsNotice hasCommissionActivity={ hasSites } /> }
+			notices={
+				<AgencyNotices
+					candidates={ [
+						{
+							id: 'missing-payment-settings',
+							...missingPaymentSettings,
+							notice: (
+								<MissingPaymentSettingsNotice
+									hasCommissionActivity={ hasSites }
+									commissionType="woopayments"
+								/>
+							),
+						},
+					] }
+				/>
+			}
 		>
 			{ showEmptyState ? (
-				<WooPaymentsDashboardEmptyState />
+				<div className="dashboard-woopayments-landing-view">
+					<EmptyState.Wrapper>
+						<Suspense fallback={ null }>
+							<WooPaymentsLanding cta={ addWooPaymentsToSite } />
+						</Suspense>
+					</EmptyState.Wrapper>
+				</div>
 			) : (
 				<VStack spacing={ 6 }>
 					<ConsolidatedViews
@@ -81,9 +165,15 @@ export default function EarnWooPayments() {
 							isLoadingWooPaymentsData={ isLoadingWooPaymentsData }
 							recordTracksEvent={ recordTracksEvent }
 							onDownloadReport={ downloadCommissionsReport }
+							onContinueSetup={ navigateToSiteSetup }
 						/>
 					</DataViewsCard>
 				</VStack>
+			) }
+			{ isLearnMoreOpen && (
+				<Suspense fallback={ null }>
+					<WooPaymentsLearnMoreModal onClose={ () => setIsLearnMoreOpen( false ) } />
+				</Suspense>
 			) }
 		</PageLayout>
 	);

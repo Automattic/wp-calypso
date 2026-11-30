@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query';
+import { QueryClient, useQuery } from '@tanstack/react-query';
 import wpcom from 'calypso/lib/wp';
 import getDefaultQueryParams from './default-query-params';
 
@@ -107,6 +107,29 @@ const queryNotices = async function ( siteId: number | null ): Promise< Notices 
 	return normalizeNoticesVisibility( payload );
 };
 
+// Calypso persists this cache for a week with no buster, so the key changes whenever the
+// cached shape does. `details` held per-notice records; `raw` has only ever held this flat map.
+export const noticesVisibilityQueryKey = ( siteId: number | null ) => [
+	'stats',
+	'notices-visibility',
+	'raw',
+	siteId,
+];
+
+/**
+ * Mark a notice hidden in the cache, ahead of the refetch the write triggers.
+ * A cache that was never filled is left alone; only a fetch may seed it.
+ */
+export const setNoticeHidden = (
+	queryClient: QueryClient,
+	siteId: number | null,
+	noticeId: NoticeIdType
+) =>
+	queryClient.setQueryData< Notices >(
+		noticesVisibilityQueryKey( siteId ),
+		( notices ) => notices && { ...notices, [ noticeId ]: false }
+	);
+
 const useNoticesVisibilityQueryRaw = function < T >(
 	siteId: number | null,
 	select?: ( payload: Notices ) => T,
@@ -114,7 +137,7 @@ const useNoticesVisibilityQueryRaw = function < T >(
 ) {
 	return useQuery( {
 		...getDefaultQueryParams(),
-		queryKey: [ 'stats', 'notices-visibility', 'raw', siteId ],
+		queryKey: noticesVisibilityQueryKey( siteId ),
 		queryFn: () => queryNotices( siteId ),
 		select,
 		enabled: enabled !== false,

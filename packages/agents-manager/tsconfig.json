@@ -6,12 +6,14 @@
 		"declarationDir": "dist/types",
 		"outDir": "dist/esm",
 		"rootDir": "src",
-		"types": [ "jest", "@testing-library/jest-dom" ]
+		"types": [ "vitest/globals", "@testing-library/jest-dom/vitest" ],
+		"moduleResolution": "bundler"
 	},
-	"include": [ "src", "src/*.json", "types" ],
+	"include": [ "src", "src/*.json" ],
 	"references": [
 		{ "path": "../agenttic-client" },
 		{ "path": "../agenttic-ui" },
+		{ "path": "../ai-ui-renderer" },
 		{ "path": "../viewport" },
 		{ "path": "../support-articles" }
 	]

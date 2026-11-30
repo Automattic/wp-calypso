@@ -1,27 +1,6 @@
 /**
- * @jest-environment jsdom
+ * @vitest-environment jsdom
  */
-
-// Mock module dependencies before importing the hook so the mocks are wired
-// up when the hook's module evaluates its imports.
-jest.mock( '../../../use-cart-key', () => ( {
-	__esModule: true,
-	default: jest.fn(),
-} ) );
-
-jest.mock( '../../hooks/use-valid-checkout-back-url', () => ( {
-	__esModule: true,
-	default: jest.fn(),
-} ) );
-
-jest.mock( '../../lib/leave-checkout', () => ( {
-	__esModule: true,
-	leaveCheckout: jest.fn(),
-} ) );
-
-jest.mock( 'calypso/state/analytics/actions', () => ( {
-	recordTracksEvent: () => ( { type: 'NOOP_RECORD_TRACKS_EVENT' } ),
-} ) );
 
 import {
 	createShoppingCartManagerClient,
@@ -32,7 +11,9 @@ import {
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { Provider } from 'react-redux';
 import { createStore } from 'redux';
-import useCartKey from '../../../use-cart-key';
+import { type Mock, vi } from 'vitest';
+import { recordTracksEvent } from 'calypso/lib/analytics/tracks';
+import { useCheckoutCartKey } from '../../hooks/use-checkout-host';
 import useValidCheckoutBackUrl from '../../hooks/use-valid-checkout-back-url';
 import { leaveCheckout } from '../../lib/leave-checkout';
 import { useCheckoutLeaveModal } from '../leave-checkout-modal';
@@ -45,6 +26,26 @@ import type {
 	SetCart,
 } from '@automattic/shopping-cart';
 import type { ReactNode } from 'react';
+
+vi.mock( '../../hooks/use-checkout-host', () => ( {
+	useCheckoutCartKey: vi.fn(),
+	useCheckoutSiteId: () => null,
+	useCheckoutUser: () => null,
+} ) );
+
+vi.mock( '../../hooks/use-valid-checkout-back-url', () => ( {
+	__esModule: true,
+	default: vi.fn(),
+} ) );
+
+vi.mock( '../../lib/leave-checkout', () => ( {
+	__esModule: true,
+	leaveCheckout: vi.fn(),
+} ) );
+
+vi.mock( 'calypso/lib/analytics/tracks', () => ( {
+	recordTracksEvent: vi.fn(),
+} ) );
 
 const NEW_SITE_CART_KEY: CartKey = 1234;
 const NEW_SITE_SLUG = 'mynewsite.wordpress.com';
@@ -75,7 +76,7 @@ function createFakeCartBackend( initialCarts: Partial< Record< CartKey, FakeCart
 		const cartKey = ( isNaN( Number( key ) ) ? key : Number( key ) ) as CartKey;
 		const overrides: Partial< ResponseCart > = Array.isArray( seed )
 			? { products: seed }
-			: seed ?? {};
+			: ( seed ?? {} );
 		carts.set( cartKey, {
 			...getEmptyResponseCart(),
 			cart_key: cartKey,
@@ -151,11 +152,11 @@ function buildWrapper( client: ReturnType< typeof createShoppingCartManagerClien
 
 describe( 'useCheckoutLeaveModal.clearCartAndLeave', () => {
 	beforeEach( () => {
-		( useCartKey as jest.Mock ).mockReset();
-		( useValidCheckoutBackUrl as jest.Mock ).mockReset();
-		( leaveCheckout as jest.Mock ).mockReset();
-		( useCartKey as jest.Mock ).mockReturnValue( NEW_SITE_CART_KEY );
-		( useValidCheckoutBackUrl as jest.Mock ).mockReturnValue(
+		( useCheckoutCartKey as Mock ).mockReset();
+		( useValidCheckoutBackUrl as Mock ).mockReset();
+		( leaveCheckout as Mock ).mockReset();
+		( useCheckoutCartKey as Mock ).mockReturnValue( NEW_SITE_CART_KEY );
+		( useValidCheckoutBackUrl as Mock ).mockReturnValue(
 			'/start/domain/domain-only?skippedCheckout=1'
 		);
 	} );
@@ -191,7 +192,7 @@ describe( 'useCheckoutLeaveModal.clearCartAndLeave', () => {
 		const Wrapper = buildWrapper( client );
 
 		let cartsWrittenAtLeaveTime: CartKey[] = [];
-		( leaveCheckout as jest.Mock ).mockImplementation( () => {
+		( leaveCheckout as Mock ).mockImplementation( () => {
 			cartsWrittenAtLeaveTime = [ ...setCallsByKey ];
 		} );
 
@@ -232,7 +233,7 @@ describe( 'useCheckoutLeaveModal.clearCartAndLeave', () => {
 		// A flow that provides `checkoutBackUrlDomains` (e.g. AI Site Builder
 		// onboarding) wants emptying the cart to return the user to the domain
 		// step rather than the default plan-step back URL.
-		( useValidCheckoutBackUrl as jest.Mock ).mockImplementation(
+		( useValidCheckoutBackUrl as Mock ).mockImplementation(
 			( _siteSlug: string, _siteId: number | undefined, queryArgName = 'checkoutBackUrl' ) =>
 				queryArgName === 'checkoutBackUrlDomains'
 					? 'https://mynewsite.wordpress.com/setup/ai-site-builder-onboarding/domains'
@@ -272,7 +273,7 @@ describe( 'useCheckoutLeaveModal.clearCartAndLeave', () => {
 		// When the user is checking out directly against `'no-site'` (no
 		// "New site" branch involved), the hook must not re-clear the same
 		// cart twice. Only one POST per distinct cart key should fire.
-		( useCartKey as jest.Mock ).mockReturnValue( 'no-site' );
+		( useCheckoutCartKey as Mock ).mockReturnValue( 'no-site' );
 
 		const { getCart, setCart, setCallsByKey } = createFakeCartBackend( {
 			'no-site': [ domainProduct ],
@@ -302,13 +303,119 @@ describe( 'useCheckoutLeaveModal.clearCartAndLeave', () => {
 	} );
 } );
 
+describe( 'useCheckoutLeaveModal Tracks events', () => {
+	beforeEach( () => {
+		( useCheckoutCartKey as Mock ).mockReset();
+		( useValidCheckoutBackUrl as Mock ).mockReset();
+		( leaveCheckout as Mock ).mockReset();
+		( recordTracksEvent as Mock ).mockReset();
+		( useCheckoutCartKey as Mock ).mockReturnValue( NEW_SITE_CART_KEY );
+		( useValidCheckoutBackUrl as Mock ).mockReturnValue( undefined );
+	} );
+
+	async function renderWithCart(
+		products: ResponseCartProduct[],
+		backend = createFakeCartBackend( { [ NEW_SITE_CART_KEY ]: products } )
+	) {
+		const client = createShoppingCartManagerClient( {
+			getCart: backend.getCart,
+			setCart: backend.setCart,
+		} );
+		const { result } = renderHook( () => useCheckoutLeaveModal( { siteUrl: NEW_SITE_SLUG } ), {
+			wrapper: buildWrapper( client ),
+		} );
+		await waitFor( () =>
+			expect( client.forCartKey( NEW_SITE_CART_KEY ).getState().isLoading ).toBe( false )
+		);
+		await waitFor( () =>
+			expect(
+				client.forCartKey( NEW_SITE_CART_KEY ).getState().responseCart.products
+			).toHaveLength( products.length )
+		);
+		return result;
+	}
+
+	it( 'records the modal being displayed', async () => {
+		const result = await renderWithCart( [ planProduct ] );
+
+		act( () => {
+			result.current.clickClose();
+		} );
+
+		expect( recordTracksEvent ).toHaveBeenCalledWith(
+			'calypso_masterbar_checkout_close_modal_displayed'
+		);
+	} );
+
+	it( 'records the modal being submitted without clearing the cart', async () => {
+		const result = await renderWithCart( [ planProduct ] );
+
+		act( () => {
+			result.current.clickClose();
+		} );
+		await act( async () => {
+			result.current.closeAndLeave();
+		} );
+
+		expect( recordTracksEvent ).toHaveBeenCalledWith(
+			'calypso_masterbar_checkout_close_modal_submitted',
+			{ user_has_cleared_cart: false }
+		);
+	} );
+
+	it( 'records the modal being submitted after clearing the cart', async () => {
+		const result = await renderWithCart( [ planProduct ] );
+
+		await act( async () => {
+			await result.current.clearCartAndLeave();
+		} );
+
+		expect( recordTracksEvent ).toHaveBeenCalledWith(
+			'calypso_masterbar_checkout_close_modal_submitted',
+			{ user_has_cleared_cart: true }
+		);
+	} );
+
+	it( 'records a failed cart-clear', async () => {
+		const backend = createFakeCartBackend( { [ NEW_SITE_CART_KEY ]: [ planProduct ] } );
+		const setCart: SetCart = async ( cartKey, newCart ) => {
+			if ( cartKey === 'no-user' ) {
+				throw new Error( 'clear failed' );
+			}
+			return backend.setCart( cartKey, newCart );
+		};
+		const result = await renderWithCart( [ planProduct ], { ...backend, setCart } );
+
+		await act( async () => {
+			await result.current.clearCartAndLeave();
+		} );
+
+		expect( recordTracksEvent ).toHaveBeenCalledWith(
+			'calypso_masterbar_checkout_close_modal_clear_failed',
+			{ error: expect.any( String ) }
+		);
+		expect( leaveCheckout ).toHaveBeenCalledTimes( 1 );
+	} );
+
+	it( 'records no modal events when leaving with an empty cart', async () => {
+		const result = await renderWithCart( [] );
+
+		await act( async () => {
+			result.current.clickClose();
+		} );
+
+		expect( leaveCheckout ).toHaveBeenCalledTimes( 1 );
+		expect( recordTracksEvent ).not.toHaveBeenCalled();
+	} );
+} );
+
 describe( 'useCheckoutLeaveModal.clickStepBack', () => {
 	beforeEach( () => {
-		( useCartKey as jest.Mock ).mockReset();
-		( useValidCheckoutBackUrl as jest.Mock ).mockReset();
-		( leaveCheckout as jest.Mock ).mockReset();
-		( useCartKey as jest.Mock ).mockReturnValue( NEW_SITE_CART_KEY );
-		( useValidCheckoutBackUrl as jest.Mock ).mockReturnValue(
+		( useCheckoutCartKey as Mock ).mockReset();
+		( useValidCheckoutBackUrl as Mock ).mockReset();
+		( leaveCheckout as Mock ).mockReset();
+		( useCheckoutCartKey as Mock ).mockReturnValue( NEW_SITE_CART_KEY );
+		( useValidCheckoutBackUrl as Mock ).mockReturnValue(
 			'https://mynewsite.wordpress.com/setup/onboarding/plans'
 		);
 	} );
@@ -440,16 +547,20 @@ describe( 'useCheckoutLeaveModal gift checkout', () => {
 	}
 
 	beforeEach( () => {
-		( useCartKey as jest.Mock ).mockReset();
-		( useValidCheckoutBackUrl as jest.Mock ).mockReset();
-		( leaveCheckout as jest.Mock ).mockReset();
-		( useCartKey as jest.Mock ).mockReturnValue( GIFT_CART_KEY );
-		( useValidCheckoutBackUrl as jest.Mock ).mockReturnValue( undefined );
+		( useCheckoutCartKey as Mock ).mockReset();
+		( useValidCheckoutBackUrl as Mock ).mockReset();
+		( leaveCheckout as Mock ).mockReset();
+		( useCheckoutCartKey as Mock ).mockReturnValue( GIFT_CART_KEY );
+		( useValidCheckoutBackUrl as Mock ).mockReturnValue( undefined );
+		// The hook reads the gift checkout route off the path, the way
+		// `getProductSlugFromContext` does.
+		window.history.replaceState( {}, '', '/checkout/personal-bundle/gift/123' );
 	} );
 
 	afterEach( () => {
 		// Remove the own property so the jsdom prototype getter is visible again.
 		delete ( document as { referrer?: string } ).referrer;
+		window.history.replaceState( {}, '', '/' );
 	} );
 
 	async function renderGiftHook( seed: Partial< ResponseCart > ) {
@@ -524,9 +635,7 @@ describe( 'useCheckoutLeaveModal gift checkout', () => {
 
 	it( 'lets an explicit checkoutBackUrl win over the gifted site', async () => {
 		setReferrer( 'https://giftedsite.wordpress.com/' );
-		( useValidCheckoutBackUrl as jest.Mock ).mockReturnValue(
-			'https://wordpress.com/plans/explicit'
-		);
+		( useValidCheckoutBackUrl as Mock ).mockReturnValue( 'https://wordpress.com/plans/explicit' );
 		const { result } = await renderGiftHook( {
 			gift_details: giftDetails,
 			is_gift_purchase: true,
@@ -632,5 +741,203 @@ describe( 'useCheckoutLeaveModal gift checkout', () => {
 				expect.objectContaining( { forceCheckoutBackUrl: 'https://giftedsite.wordpress.com/' } )
 			);
 		} );
+	} );
+
+	describe( 'when the gifted plan has not reached the server yet', () => {
+		/**
+		 * Reproduce the logged-out gift checkout: a 'no-user' cart never fetches,
+		 * so its initial cart resolves locally and empty, and the gifted plan only
+		 * exists on the cart once checkout has sent it to the server. `releaseCart`
+		 * completes that round-trip.
+		 */
+		async function renderGiftHookWithPendingProducts() {
+			let releaseCart: () => void = () => {};
+			let isCartSyncing = false;
+			const cartSync = new Promise< void >( ( resolve ) => {
+				releaseCart = resolve;
+			} );
+			const client = createShoppingCartManagerClient( {
+				getCart: async () => ( {
+					...getEmptyResponseCart(),
+					cart_key: GIFT_CART_KEY,
+					products: [],
+				} ),
+				setCart: async ( cartKey ) => {
+					isCartSyncing = true;
+					await cartSync;
+					return {
+						...getEmptyResponseCart(),
+						cart_key: cartKey,
+						products: [ planProduct ],
+						gift_details: giftDetails,
+						is_gift_purchase: true,
+					};
+				},
+			} );
+			const rendered = renderHook( () => useCheckoutLeaveModal( { siteUrl: '' } ), {
+				wrapper: buildWrapper( client ),
+			} );
+			await waitFor( () =>
+				expect( client.forCartKey( GIFT_CART_KEY ).getState().isLoading ).toBe( false )
+			);
+
+			// Checkout adds the products named by the URL; the hook lives in the
+			// masterbar, which shares the cart but never adds to it itself.
+			await act( async () => {
+				client
+					.forCartKey( GIFT_CART_KEY )
+					.actions.addProductsToCart( [
+						{ product_slug: planProduct.product_slug, product_id: planProduct.product_id },
+					] )
+					.catch( () => {} );
+			} );
+
+			await waitFor( () => expect( isCartSyncing ).toBe( true ) );
+
+			return {
+				...rendered,
+				releaseCart: async () => {
+					await act( async () => {
+						releaseCart();
+						await cartSync;
+					} );
+				},
+			};
+		}
+
+		it( 'keeps "Back" disabled until the cart comes back with the gift', async () => {
+			setReferrer( '' );
+			const { result, releaseCart } = await renderGiftHookWithPendingProducts();
+
+			expect( result.current.isLeaveDisabled ).toBe( true );
+
+			await releaseCart();
+			await waitFor( () => expect( result.current.isLeaveDisabled ).toBe( false ) );
+
+			await act( async () => {
+				result.current.closeAndLeave();
+			} );
+
+			expect( leaveCheckout ).toHaveBeenCalledWith(
+				expect.objectContaining( { forceCheckoutBackUrl: 'https://giftedsite.wordpress.com/' } )
+			);
+		} );
+	} );
+
+	it( 'keeps "Back" disabled when a settled cart holds a leftover item but no gift yet', async () => {
+		// A logged-in gifter's 'no-site' cart can still hold an item from an
+		// earlier signup. It settles non-empty and looks answerable, but the
+		// gifted site's URL has not arrived, so "Back" must keep waiting.
+		setReferrer( '' );
+		const { result } = await renderGiftHook( { products: [ domainProduct ] } );
+
+		expect( result.current.isLeaveDisabled ).toBe( true );
+	} );
+
+	it( 'enables "Back" when the cart fails to load so checkout is never a dead end', async () => {
+		setReferrer( '' );
+		const client = createShoppingCartManagerClient( {
+			getCart: async () => {
+				throw new Error( 'network down' );
+			},
+			setCart: async () => {
+				throw new Error( 'network down' );
+			},
+		} );
+		const { result } = renderHook( () => useCheckoutLeaveModal( { siteUrl: '' } ), {
+			wrapper: buildWrapper( client ),
+		} );
+
+		expect( result.current.isLeaveDisabled ).toBe( true );
+
+		await waitFor( () => expect( result.current.isLeaveDisabled ).toBe( false ) );
+	} );
+} );
+
+describe( 'useCheckoutLeaveModal isLeaveDisabled outside a gift checkout', () => {
+	const CART_KEY: CartKey = 'no-site';
+
+	beforeEach( () => {
+		( useCheckoutCartKey as Mock ).mockReset();
+		( useValidCheckoutBackUrl as Mock ).mockReset();
+		( useCheckoutCartKey as Mock ).mockReturnValue( CART_KEY );
+		( useValidCheckoutBackUrl as Mock ).mockReturnValue( undefined );
+		window.history.replaceState( {}, '', '/checkout/mysite.wordpress.com' );
+	} );
+
+	afterEach( () => {
+		window.history.replaceState( {}, '', '/' );
+	} );
+
+	/**
+	 * Render the hook against a cart seeded with `initialProducts` whose next
+	 * update is held open, so the window while an update is in flight can be
+	 * observed. `releaseUpdate` completes that round-trip.
+	 */
+	async function renderHookWithPendingUpdate( initialProducts: ResponseCartProduct[] ) {
+		let releaseUpdate: () => void = () => {};
+		const cartSync = new Promise< void >( ( resolve ) => {
+			releaseUpdate = resolve;
+		} );
+		const client = createShoppingCartManagerClient( {
+			getCart: async () => ( {
+				...getEmptyResponseCart(),
+				cart_key: CART_KEY,
+				products: initialProducts,
+			} ),
+			setCart: async ( cartKey, newCart: RequestCart ) => {
+				await cartSync;
+				return {
+					...getEmptyResponseCart(),
+					cart_key: cartKey,
+					products: newCart.products as ResponseCartProduct[],
+				};
+			},
+		} );
+		const rendered = renderHook( () => useCheckoutLeaveModal( { siteUrl: '' } ), {
+			wrapper: buildWrapper( client ),
+		} );
+		await waitFor( () =>
+			expect( client.forCartKey( CART_KEY ).getState().isLoading ).toBe( false )
+		);
+
+		await act( async () => {
+			client
+				.forCartKey( CART_KEY )
+				.actions.addProductsToCart( [
+					{ product_slug: planProduct.product_slug, product_id: planProduct.product_id },
+				] )
+				.catch( () => {} );
+		} );
+
+		return {
+			...rendered,
+			releaseUpdate: async () => {
+				await act( async () => {
+					releaseUpdate();
+					await cartSync;
+				} );
+			},
+		};
+	}
+
+	it( 'keeps "Back" disabled while an empty cart is still receiving the products from the URL', async () => {
+		const { result, releaseUpdate } = await renderHookWithPendingUpdate( [] );
+
+		expect( result.current.isLeaveDisabled ).toBe( true );
+
+		await releaseUpdate();
+		await waitFor( () => expect( result.current.isLeaveDisabled ).toBe( false ) );
+	} );
+
+	it( 'keeps "Back" enabled while a cart that already holds products is updating', async () => {
+		// Applying a coupon or recalculating tax leaves the cart pending, but it
+		// still answers the only question "Back" asks here: it holds something,
+		// so the save-cart prompt is correct either way.
+		const { result, releaseUpdate } = await renderHookWithPendingUpdate( [ planProduct ] );
+
+		expect( result.current.isLeaveDisabled ).toBe( false );
+
+		await releaseUpdate();
 	} );
 } );

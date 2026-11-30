@@ -84,11 +84,11 @@ export function useReadFoo( id: string | null | undefined, options?: ReadFooQuer
 }
 ```
 
-Callers then pass config explicitly — `useReadFoo( id, { enabled: ! isCreate, refetchOnMount: 'always' } )` — instead of `useReadFoo( isCreate ? null : id )`. See `useShelfBySlug` in `client/reader/data/shelves/index.ts`.
+Callers then pass config explicitly — `useReadFoo( id, { enabled: ! isCreate, refetchOnMount: 'always' } )` — instead of `useReadFoo( isCreate ? null : id )`.
 
 ### Mutation factories must accept the consumer's `QueryClient`
 
-Calypso boots its own `QueryClient` (see `client/state/query-client.ts`, with a per-user persistence key) and injects it via `<QueryClientProvider>` in `client/controller/index.web.js`. The Dashboard, in contrast, uses the singleton exported by `@automattic/api-queries` (`packages/api-queries/src/query-client.ts`).
+Calypso boots its own `QueryClient` (see `client/state/query-client.ts`, with a per-user persistence key) and injects it via `<QueryClientProvider>` in `client/controller/index.web.jsx`. The Dashboard, in contrast, uses the singleton exported by `@automattic/api-queries` (`packages/api-queries/src/query-client.ts`).
 
 Because of that, **mutation factories defined in `@automattic/api-queries` must not reference the singleton `queryClient`** when used from the Reader. If they do, `onSuccess` handlers invalidate cache on the Dashboard's client instead of Calypso's, the active sidebar/page never sees the invalidation, and the underlying endpoint is never refetched after a mutation.
 
@@ -131,11 +131,10 @@ patches React Query caches, walk this list:
   cross-pollute. Filter the walk by `connectionId` (or whichever slot
   scopes the cache key for your protocol). The same applies to
   `cancelQueries` — pass a `predicate` rather than the broad root key.
-- **Wrap `cancelQueries` in `try`/`catch` inside `onMutate`.** TanStack
-  docs flag it as best-effort; if it rejects (rare — route-change
-  teardown races), `onMutate` resolves to `undefined` and the actual
-  mutationFn never runs. The optimistic patch + mutationFn must still
-  fire if the cancel fails.
+- **Await `cancelQueries` in `onMutate` without a `try`/`catch`.** In
+  this repo's TanStack Query (5.83), `cancelQueries` ends in
+  `.catch( noop )` and can't reject, so a `try`/`catch` around it is
+  dead code.
 - **Add a `default:` arm to error-message switches.** TypeScript
   exhaustiveness keeps `MastodonError['kind']` / `AtmosphereError['kind']`
   switches complete today, but a future widening returns `undefined` →
@@ -154,7 +153,7 @@ patches React Query caches, walk this list:
   Otherwise it fires real HTTPS requests to wpcom and nock will
   complain about an unmocked request:
   ```ts
-  jest.mock( 'calypso/lib/logstash', () => ( { logToLogstash: jest.fn() } ) );
+  vi.mock( 'calypso/lib/logstash', () => ( { logToLogstash: vi.fn() } ) );
   ```
 - **Connection-scoped state, not global.** When connection identity
   matters for action-correctness (writing via a user's connected
@@ -163,7 +162,7 @@ patches React Query caches, walk this list:
 
 ### Stream keys
 
-Stream types are identified by unique keys. Examples of stream keys include `following`, `feed:{feedId}`, `site:{siteId}`, `tag:{tagSlug}`, `search:{json}`, `discover:*`, `conversations`, `conversations-a8c`, `p2`, `a8c`, `likes`, `recommendations_posts`, `recent`, `recent:{feedId}`, `list:{...}`, `user:{id}`, `tag_popular:{tag}`, `shelf:{shelfId}` (a Reader Shelf's posts feed, served by `/wpcom/v2/reader/shelves/{id}/posts`), `shelf_discover:{shelfId}` (a Reader Shelf's Discover feed — recommended on-topic posts the user doesn't follow, served by `/wpcom/v2/reader/shelves/{id}/discover`), and `custom_recs_*`. These keys index state in `state.reader.streams`.
+Stream types are identified by unique keys. Examples of stream keys include `following`, `feed:{feedId}`, `site:{siteId}`, `tag:{tagSlug}`, `search:{json}`, `discover:*`, `p2`, `a8c`, `likes`, `recommendations_posts`, `recent`, `recent:{feedId}`, `list:{...}`, `user:{id}`, `tag_popular:{tag}`, and `custom_recs_*`. These keys index state in `state.reader.streams`.
 
 ### Post keys
 
@@ -171,7 +170,7 @@ Posts are identified by objects with `{blogId, postId}` (blog posts) or `{feedId
 
 ### Post cards
 
-Post cards live in `client/blocks/reader-post-card/` with variants: `standard` (title, excerpt, image), `compact` (smaller layout for discovery), `photo` (image-focused), `gallery` (multiple images), and `conversation` (discussion thread).
+Post cards live in `client/blocks/reader-post-card/` with variants: `standard` (title, excerpt, image), `compact` (smaller layout for discovery), `photo` (image-focused), and `gallery` (multiple images).
 
 ### Page entrypoints
 
@@ -186,6 +185,7 @@ Post cards live in `client/blocks/reader-post-card/` with variants: `standard` (
 | `/reader/p2`                                      | `client/reader/p2/main.jsx`                                                    |
 | `/discover/search`                                | `client/reader/discover/search-controller.jsx`, `client/reader/search-stream/` |
 | `/reader/notifications`                           | `client/reader/notifications/`                                                 |
+| `/reader/four-for-four`                           | `client/reader/four-for-four/`                                                 |
 | `/reader/new`                                     | `client/reader/new-subscription/`                                              |
 | `/reader/subscriptions`                           | `client/reader/site-subscriptions-manager/`                                    |
 | `/reader/subscriptions/comments`                  | `client/reader/site-subscriptions-manager/comment-subscriptions-manager/`      |
@@ -271,7 +271,7 @@ contract.
 
 ### SSR file variants
 
-Some routes have both `.node.js` (server) and `.web.js` (client) file variants for isomorphic rendering. Examples: `discover/index.node.js` / `discover/index.web.js`, `tags/index.node.js` / `tags/index.web.js`. The `.node.js` variant renders placeholder components for SSR, while `.web.js` uses `AsyncLoad` and full interactivity. When adding new routes that need SSR support, both variants are required.
+Some routes have both `.node` (server) and `.web` (client) file variants for isomorphic rendering. Example: `discover/index.node.jsx` / `discover/index.web.jsx`. The `.node` variant renders placeholder components for SSR, while `.web` uses `AsyncLoad` and full interactivity. When adding new routes that need SSR support, both variants are required, along with a `package.json` shim mapping `main` to the node variant and `browser` to the web variant.
 
 ### Analytics
 

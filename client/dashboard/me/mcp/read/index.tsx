@@ -1,29 +1,41 @@
 import { userSettingsQuery, userSettingsMutation } from '@automattic/api-queries';
+import { useFuzzySearch } from '@automattic/search';
 import { useSuspenseQuery, useMutation } from '@tanstack/react-query';
+import { useLocation } from '@tanstack/react-router';
 import {
 	__experimentalVStack as VStack,
 	__experimentalHStack as HStack,
 	__experimentalText as Text,
 	Button,
 	ToggleControl,
+	SearchControl,
 } from '@wordpress/components';
 import { useViewportMatch } from '@wordpress/compose';
 import { __ } from '@wordpress/i18n';
 import { chevronDown, chevronUp } from '@wordpress/icons';
-import { Fragment, useRef, useState } from 'react';
-import { groupIntentKey, getOverridesToMatch } from '../../../../me/mcp/group-intents';
+import { Fragment, useDeferredValue, useEffect, useRef, useState } from 'react';
+import {
+	groupIntentKey,
+	getOrdinaryTools,
+	getOverridesToMatch,
+} from '../../../../me/mcp/group-intents';
 import { groupToolsByGroup, groupToolsBySubCategory } from '../../../../me/mcp/groups';
+import { getMcpBulkHelp, McpToolToggle } from '../../../../me/mcp/opt-in-controls';
 import { useMcpTracksAudienceProps } from '../../../../me/mcp/tracks';
 import { getGroupDescriptors, getAccountMcpAbilities } from '../../../../me/mcp/utils';
 import { useAnalytics } from '../../../app/analytics';
 import Breadcrumbs from '../../../app/breadcrumbs';
 import { withSnackbar } from '../../../app/snackbars/with-snackbar';
+import AnchorCopyButton from '../../../components/anchor-copy-button';
 import { Card, CardBody } from '../../../components/card';
 import ComponentViewTracker from '../../../components/component-view-tracker';
 import { PageHeader } from '../../../components/page-header';
 import PageLayout from '../../../components/page-layout';
 import { isWriteTool } from '../categories';
+import useAnchorScroll from '../use-anchor-scroll';
 import type { McpAbility, McpGroupDescriptor } from '@automattic/api-core';
+
+import '../toolbar.scss';
 
 const TOOL_CATEGORY = 'read' as const;
 
@@ -65,10 +77,56 @@ export default function McpRead() {
 	const allTools = ( Object.entries( mcpAbilities ) as Array< [ string, McpAbility ] > )
 		.filter( ( [ , tool ] ) => tool.visible !== false )
 		.filter( ( [ toolId, tool ] ) => ! isWriteTool( toolId, tool ) );
+	const ordinaryTools = getOrdinaryTools( allTools );
+
+	// Tool search: fuzzy-filters the tools on this page.
+	const locationHash = ( useLocation().hash ?? '' ).replace( /^#/, '' );
+	const [ search, setSearch ] = useState( '' );
+	const deferredSearch = useDeferredValue( search );
+	const query = deferredSearch.trim();
+
+	const searchableTools = allTools.map( ( [ toolId, tool ] ) => ( { toolId, tool } ) );
+	const filteredSearchable = useFuzzySearch( {
+		data: searchableTools,
+		keys: [ 'tool.title', 'tool.description' ],
+		query,
+	} );
+	const filteredTools = filteredSearchable.map(
+		( { toolId, tool } ) => [ toolId, tool ] as [ string, McpAbility ]
+	);
 
 	const groupDescriptors = getGroupDescriptors( userSettings || {} ) as McpGroupDescriptor[];
-	const groups = groupToolsByGroup( allTools, groupDescriptors ) as ToolGroup[];
-	const pageAllEnabled = allTools.length > 0 && allTools.every( ( [ , tool ] ) => tool.enabled );
+	const groups = groupToolsByGroup( filteredTools, groupDescriptors ) as ToolGroup[];
+	const pageAllEnabled =
+		ordinaryTools.length > 0 && ordinaryTools.every( ( [ , tool ] ) => tool.enabled );
+
+	const pageRef = useRef< HTMLDivElement >( null );
+	const toolbarRef = useRef< HTMLDivElement >( null );
+	const scrollToAnchor = useAnchorScroll( pageRef, toolbarRef );
+
+	// Open the group containing a tool anchor (or the group named by a group
+	// anchor), scrolling the target into view. Every other tool stays visible.
+	// Runs once per hash value, after the groups exist.
+	const handledHash = useRef( '' );
+	useEffect( () => {
+		if ( ! locationHash || groups.length === 0 || handledHash.current === locationHash ) {
+			return;
+		}
+		handledHash.current = locationHash;
+		groups.forEach( ( { group: descriptor, tools: groupTools } ) => {
+			const groupKey = descriptor?.name ?? '__other__';
+			if (
+				locationHash === groupKey ||
+				locationHash.startsWith( `${ groupKey }/` ) ||
+				groupTools.some( ( [ toolId ] ) => toolId === locationHash )
+			) {
+				openGroupsRef.current.add( groupKey );
+				setOpenGroups( new Set( openGroupsRef.current ) );
+				scrollToAnchor( locationHash );
+			}
+		} );
+		// eslint-disable-next-line react-hooks/exhaustive-deps
+	}, [ locationHash, groups ] );
 
 	const mutation = useMutation(
 		withSnackbar( userSettingsMutation(), {
@@ -98,9 +156,8 @@ export default function McpRead() {
 	};
 
 	const handlePageToggle = ( enabled: boolean ) => {
-		const overrides = getOverridesToMatch( allTools, enabled ) as
-			| Record< string, boolean >
-			| undefined;
+		const overrides = getOverridesToMatch( ordinaryTools, enabled ) as
+			Record< string, boolean > | undefined;
 		const groupIntents: Record< string, boolean > = { [ TOOL_CATEGORY ]: enabled };
 		if ( ! enabled ) {
 			groupDescriptors.forEach( ( group ) => {
@@ -132,8 +189,7 @@ export default function McpRead() {
 		enabled: boolean
 	) => {
 		const overrides = getOverridesToMatch( groupTools, enabled ) as
-			| Record< string, boolean >
-			| undefined;
+			Record< string, boolean > | undefined;
 		const groupIntents = groupName
 			? { [ groupIntentKey( TOOL_CATEGORY, groupName ) ]: enabled }
 			: undefined;
@@ -177,30 +233,55 @@ export default function McpRead() {
 				eventName="calypso_dashboard_mcp_read_view"
 				properties={ tracksAudienceProps }
 			/>
-			<VStack spacing={ 4 }>
-				<Card>
-					<CardBody>
-						<ToggleControl
-							__nextHasNoMarginBottom
-							checked={ pageAllEnabled }
-							disabled={ mutation.isPending || allTools.length === 0 }
-							label={ <Text weight="600">{ __( 'Enable all' ) }</Text> }
-							onChange={ handlePageToggle }
-						/>
-					</CardBody>
-				</Card>
+			<div className="mcp-tools-page" ref={ pageRef }>
+				<div className="mcp-tools-toolbar" ref={ toolbarRef }>
+					<Card>
+						<CardBody>
+							<ToggleControl
+								__nextHasNoMarginBottom
+								checked={ pageAllEnabled }
+								disabled={ mutation.isPending || ordinaryTools.length === 0 }
+								label={ <Text weight="600">{ __( 'Enable all' ) }</Text> }
+								help={ getMcpBulkHelp( allTools.length - ordinaryTools.length ) }
+								onChange={ handlePageToggle }
+							/>
+						</CardBody>
+					</Card>
+
+					<SearchControl
+						value={ search }
+						placeholder={ __( 'Search tools' ) }
+						onChange={ ( value: string ) => {
+							setSearch( value );
+						} }
+						__nextHasNoMarginBottom
+					/>
+				</div>
 
 				{ groups.length > 0 ? (
 					<VStack spacing={ 3 }>
 						{ groups.map( ( { group: descriptor, label, tools: groupTools }: ToolGroup ) => {
 							const groupKey = descriptor?.name ?? '__other__';
-							const allGroupEnabled = groupTools.every( ( [ , t ] ) => t.enabled );
-							const isOpen = openGroups.has( groupKey );
+							const ordinaryGroupTools = getOrdinaryTools( groupTools );
+							const isOpen = openGroups.has( groupKey ) || query.length > 0;
+							const groupHelp = getMcpBulkHelp( groupTools.length - ordinaryGroupTools.length );
+							const groupToggle = ordinaryGroupTools.length > 0 && (
+								<ToggleControl
+									__nextHasNoMarginBottom
+									checked={ ordinaryGroupTools.every( ( [ , tool ] ) => tool.enabled ) }
+									disabled={ mutation.isPending }
+									label={ __( 'Enable all' ) }
+									help={ groupHelp }
+									onChange={ ( checked ) =>
+										handleGroupEnableAll( descriptor?.name ?? null, ordinaryGroupTools, checked )
+									}
+								/>
+							);
 
 							return (
-								<Card key={ groupKey }>
+								<Card key={ groupKey } id={ groupKey } className="mcp-tools-anchor">
 									<CardBody>
-										{ isDesktop ? (
+										{ isDesktop && ! groupHelp ? (
 											<HStack justify="space-between" alignment="center" spacing={ 4 }>
 												<VStack spacing={ 1 } style={ { flex: 1, minWidth: 0 } }>
 													<Text truncate weight={ 600 } size={ 14 }>
@@ -212,15 +293,7 @@ export default function McpRead() {
 														</Text>
 													) }
 												</VStack>
-												<ToggleControl
-													__nextHasNoMarginBottom
-													checked={ allGroupEnabled }
-													disabled={ mutation.isPending }
-													label={ __( 'Enable all' ) }
-													onChange={ ( checked ) =>
-														handleGroupEnableAll( descriptor?.name ?? null, groupTools, checked )
-													}
-												/>
+												{ groupToggle }
 												<Button
 													icon={ isOpen ? chevronUp : chevronDown }
 													label={ isOpen ? __( 'Hide operations' ) : __( 'Show operations' ) }
@@ -248,15 +321,7 @@ export default function McpRead() {
 														onClick={ () => toggleGroupOpen( groupKey, descriptor?.name ?? null ) }
 													/>
 												</HStack>
-												<ToggleControl
-													__nextHasNoMarginBottom
-													checked={ allGroupEnabled }
-													disabled={ mutation.isPending }
-													label={ __( 'Enable all' ) }
-													onChange={ ( checked ) =>
-														handleGroupEnableAll( descriptor?.name ?? null, groupTools, checked )
-													}
-												/>
+												{ groupToggle }
 											</VStack>
 										) }
 									</CardBody>
@@ -278,17 +343,28 @@ export default function McpRead() {
 													<CardBody>
 														<VStack spacing={ 4 }>
 															{ subTools.map( ( [ toolId, tool ] ) => (
-																<ToggleControl
-																	key={ toolId }
-																	__nextHasNoMarginBottom
-																	checked={ tool.enabled }
-																	disabled={ mutation.isPending }
-																	label={ tool.title }
-																	help={ tool.description }
-																	onChange={ ( checked ) =>
-																		handleToolChange( toolId, checked, descriptor?.name ?? null )
-																	}
-																/>
+																<div key={ toolId } id={ toolId } className="mcp-tools-anchor">
+																	<HStack
+																		justify="space-between"
+																		alignment="flex-start"
+																		spacing={ 2 }
+																	>
+																		<div style={ { flex: 1, minWidth: 0 } }>
+																			<McpToolToggle
+																				tool={ tool }
+																				disabled={ mutation.isPending }
+																				onChange={ ( checked ) =>
+																					handleToolChange(
+																						toolId,
+																						checked,
+																						descriptor?.name ?? null
+																					)
+																				}
+																			/>
+																		</div>
+																		<AnchorCopyButton anchor={ toolId } />
+																	</HStack>
+																</div>
 															) ) }
 														</VStack>
 													</CardBody>
@@ -306,7 +382,7 @@ export default function McpRead() {
 						</CardBody>
 					</Card>
 				) }
-			</VStack>
+			</div>
 		</PageLayout>
 	);
 }

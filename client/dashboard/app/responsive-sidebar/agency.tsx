@@ -1,19 +1,28 @@
 import { agencyQuery, activeAgencyQuery } from '@automattic/api-queries';
-import { useSuspenseQuery } from '@tanstack/react-query';
+import { useQuery, useSuspenseQuery } from '@tanstack/react-query';
 import { __ } from '@wordpress/i18n';
-import { home, globe, layout, pages, tag, currencyDollar, people } from '@wordpress/icons';
+import { home, globe, people, tag, trendingUp, currencyDollar } from '@wordpress/icons';
+import { getFeatureName as getAmplifyFeatureName } from '../../agency/amplify/constants';
+import SidebarPromo from '../../agency/components/sidebar-promo';
+import { crossoverLinkProps } from '../../agency/crossover/store';
+import { canSwitchAgencyDashboard } from '../../agency/lib/dashboard-opt-in';
+import { isAgencyApproved } from '../../agency/marketplace/is-agency-approved';
 import { SidebarExpandableMenuItem, SidebarMenuItem } from '../../components/sidebar';
+import { useAnalytics } from '../analytics';
 import { useAppContext } from '../context';
 import {
 	agencyPartnerDirectoryRoute,
+	agencyAmplifyRoute,
 	agencySitesRoute,
 	agencyTeamRoute,
 	agencyTiersRoute,
+	devToolsRoute,
 	earnMigrationsRoute,
-	earnOverviewRoute,
 	earnPayoutSettingsRoute,
 	earnReferralsRoute,
+	earnSectionRoutes,
 	earnWooPaymentsRoute,
+	hasAnyCapability,
 	isMarketplaceSectionAvailable,
 	isRouteAllowedByCapabilities,
 	learnRoute,
@@ -36,59 +45,80 @@ export default function AgencySidebar() {
 	const capabilities = activeAgency?.user?.capabilities ?? [];
 	const canAccess = ( route: AnyRoute ) => isRouteAllowedByCapabilities( route, capabilities );
 
-	const canAccessTiers = !! supports.agency.tiers && canAccess( agencyTiersRoute );
-	const canAccessPartnerDirectory =
-		!! ( supports.agency.partnerDirectory && activeAgency?.partner_directory?.allowed ) &&
-		canAccess( agencyPartnerDirectoryRoute );
+	const canAccessSites = !! supports.agency.sites && canAccess( agencySitesRoute );
+	const canAccessPlugins =
+		!! supports.agency.plugins && hasAnyCapability( capabilities, 'a4a_read_managed_sites' );
+	const canAccessDevTools = !! supports.agency.devTools && canAccess( devToolsRoute );
+	const canAccessMigrations = !! supports.agency.earn && canAccess( earnMigrationsRoute );
+	const canAccessAmplify = !! supports.agency.amplify && canAccess( agencyAmplifyRoute );
 	const accessibleMarketplaceSections = marketplaceSections.filter( ( section ) =>
 		isMarketplaceSectionAvailable( section, agencySupports, capabilities )
 	);
-	const canAccessLearn = !! supports.agency.learn && canAccess( learnRoute );
-	const canAccessMcp =
-		!! ( supports.agency.mcp && activeAgency?.mcp?.allowed ) && canAccess( mcpRoute );
+	const canAccessLibrary = !! supports.agency.learn && canAccess( learnRoute );
+	const canAccessPartnerDirectory =
+		!! supports.agency.partnerDirectory && canAccess( agencyPartnerDirectoryRoute );
+	const canAccessTiers = !! supports.agency.tiers && canAccess( agencyTiersRoute );
+	const canAccessPayoutSettings =
+		canAccess( earnPayoutSettingsRoute ) && isAgencyApproved( activeAgency );
 	const canAccessEarn =
 		!! supports.agency.earn &&
-		[
-			earnOverviewRoute,
-			earnReferralsRoute,
-			earnWooPaymentsRoute,
-			earnMigrationsRoute,
-			earnPayoutSettingsRoute,
-		].some( canAccess );
+		( canAccessPayoutSettings ||
+			earnSectionRoutes.some(
+				( route ) => route !== earnPayoutSettingsRoute && canAccess( route )
+			) );
+	const canAccessTeam = !! supports.agency.team && canAccess( agencyTeamRoute );
+	const canAccessMcp = !! supports.agency.mcp && canAccess( mcpRoute );
+	const canAccessBilling =
+		!! supports.agency.billing && hasAnyCapability( capabilities, 'a4a_jetpack_licensing' );
+
+	const canAccessClients =
+		canAccessSites ||
+		canAccessPlugins ||
+		canAccessDevTools ||
+		canAccessMigrations ||
+		canAccessAmplify;
+	const canAccessGrow = canAccessLibrary || canAccessPartnerDirectory || canAccessTiers;
+	const canAccessDashboardOptIn = canSwitchAgencyDashboard( activeAgency );
+	const canAccessAgency =
+		canAccessTeam || canAccessMcp || canAccessBilling || canAccessDashboardOptIn;
 
 	return (
 		<>
 			<SidebarMenuItem icon={ home } to="/overview">
 				{ __( 'Home' ) }
 			</SidebarMenuItem>
-			{ supports.agency.sites && canAccess( agencySitesRoute ) && (
-				<SidebarMenuItem icon={ layout } to="/sites">
-					{ __( 'Sites' ) }
-				</SidebarMenuItem>
-			) }
-			{ supports.agency.team && canAccess( agencyTeamRoute ) && (
-				<SidebarMenuItem icon={ people } to="/team">
-					{ __( 'Team' ) }
-				</SidebarMenuItem>
-			) }
-			{ ( canAccessTiers || canAccessPartnerDirectory ) && (
+			{ canAccessClients && (
 				<SidebarExpandableMenuItem
-					label={ __( 'Agency' ) }
-					icon={ globe }
-					to={ canAccessTiers ? '/agency/tiers' : '/agency/partner-directory' }
+					label={ __( 'Clients' ) }
+					icon={ people }
+					to="/sites"
+					activePaths={ [ '/dev-tools', '/migrations', '/prospect-reports' ] }
 				>
-					{ canAccessTiers && (
-						<SidebarMenuItem to="/agency/tiers">{ __( 'Tiers' ) }</SidebarMenuItem>
-					) }
-					{ canAccessPartnerDirectory && (
-						<SidebarMenuItem to="/agency/partner-directory">
-							{ __( 'Partner Directories' ) }
+					{ canAccessSites && <SidebarMenuItem to="/sites">{ __( 'Sites' ) }</SidebarMenuItem> }
+					{ /* Plugins lives in the WP.com dashboard; the gate mirrors the classic app's. */ }
+					{ canAccessPlugins && (
+						<SidebarMenuItem { ...crossoverLinkProps( 'wpcom-plugins' ) }>
+							{ __( 'Plugins' ) }
 						</SidebarMenuItem>
+					) }
+					{ canAccessDevTools && (
+						<SidebarMenuItem to="/dev-tools">{ __( 'Dev tools' ) }</SidebarMenuItem>
+					) }
+					{ canAccessMigrations && (
+						<SidebarMenuItem to="/migrations">{ __( 'Migrations' ) }</SidebarMenuItem>
+					) }
+					{ canAccessAmplify && (
+						<SidebarMenuItem to="/prospect-reports">{ getAmplifyFeatureName() }</SidebarMenuItem>
 					) }
 				</SidebarExpandableMenuItem>
 			) }
 			{ accessibleMarketplaceSections.length > 0 && (
-				<SidebarExpandableMenuItem label={ __( 'Marketplace' ) } icon={ tag } to="/marketplace">
+				<SidebarExpandableMenuItem
+					label={ __( 'Marketplace' ) }
+					icon={ tag }
+					to="/marketplace"
+					activePaths={ accessibleMarketplaceSections.map( ( { route } ) => route.fullPath ) }
+				>
 					{ accessibleMarketplaceSections.map( ( { route, label } ) => (
 						<SidebarMenuItem key={ route.fullPath } to={ route.fullPath }>
 							{ label() }
@@ -96,39 +126,75 @@ export default function AgencySidebar() {
 					) ) }
 				</SidebarExpandableMenuItem>
 			) }
-			{ ( canAccessLearn || canAccessMcp ) && (
-				<SidebarExpandableMenuItem label={ __( 'Resources' ) } icon={ pages } to="/resources">
-					{ canAccessLearn && (
-						<SidebarMenuItem to="/resources/learn">{ __( 'Learn' ) }</SidebarMenuItem>
+			{ canAccessGrow && (
+				<SidebarExpandableMenuItem
+					label={ __( 'Grow' ) }
+					icon={ trendingUp }
+					to="/library"
+					activePaths={ [ '/partner-directory', '/tiers' ] }
+				>
+					{ canAccessLibrary && (
+						<SidebarMenuItem to="/library">{ __( 'Library' ) }</SidebarMenuItem>
 					) }
-					{ canAccessMcp && (
-						<SidebarMenuItem to="/resources/ai-mcp">{ __( 'AI and MCP' ) }</SidebarMenuItem>
+					{ canAccessPartnerDirectory && (
+						<SidebarMenuItem to="/partner-directory">
+							{ __( 'Partner Directories' ) }
+						</SidebarMenuItem>
+					) }
+					{ canAccessTiers && (
+						<SidebarMenuItem to="/tiers">{ __( 'Agency tier' ) }</SidebarMenuItem>
 					) }
 				</SidebarExpandableMenuItem>
 			) }
 			{ canAccessEarn && (
-				<SidebarExpandableMenuItem label={ __( 'Earn' ) } icon={ currencyDollar } to="/earn">
-					{ canAccess( earnOverviewRoute ) && (
-						<SidebarMenuItem to="/earn" activeOptions={ { exact: true } }>
-							{ __( 'Overview' ) }
-						</SidebarMenuItem>
-					) }
+				<SidebarExpandableMenuItem
+					label={ __( 'Earn' ) }
+					icon={ currencyDollar }
+					to="/referrals"
+					activePaths={ [ '/woopayments' ] }
+				>
 					{ canAccess( earnReferralsRoute ) && (
-						<SidebarMenuItem to="/earn/referrals">{ __( 'Referrals' ) }</SidebarMenuItem>
+						<SidebarMenuItem to="/referrals">{ __( 'Referrals' ) }</SidebarMenuItem>
 					) }
 					{ canAccess( earnWooPaymentsRoute ) && (
-						<SidebarMenuItem to="/earn/woopayments">{ __( 'WooPayments' ) }</SidebarMenuItem>
+						<SidebarMenuItem to="/woopayments">{ __( 'WooPayments' ) }</SidebarMenuItem>
 					) }
-					{ canAccess( earnMigrationsRoute ) && (
-						<SidebarMenuItem to="/earn/migrations">{ __( 'Migrations' ) }</SidebarMenuItem>
+					{ canAccessPayoutSettings && (
+						<SidebarMenuItem to="/payout-settings">{ __( 'Payout settings' ) }</SidebarMenuItem>
 					) }
-					{ canAccess( earnPayoutSettingsRoute ) && (
-						<SidebarMenuItem to="/earn/payout-settings">
-							{ __( 'Payout settings' ) }
+				</SidebarExpandableMenuItem>
+			) }
+			{ canAccessAgency && (
+				<SidebarExpandableMenuItem label={ __( 'Agency' ) } icon={ globe } to="/agency">
+					{ canAccessTeam && <SidebarMenuItem to="/agency/team">{ __( 'Team' ) }</SidebarMenuItem> }
+					{ canAccessMcp && (
+						<SidebarMenuItem to="/agency/ai">{ __( 'AI and MCP' ) }</SidebarMenuItem>
+					) }
+					{ /* Billing lives in the WP.com dashboard. */ }
+					{ canAccessBilling && (
+						<SidebarMenuItem { ...crossoverLinkProps( 'wpcom-billing' ) }>
+							{ __( 'Billing' ) }
 						</SidebarMenuItem>
+					) }
+					{ canAccessDashboardOptIn && (
+						<SidebarMenuItem to="/agency/dashboard">{ __( 'Classic dashboard' ) }</SidebarMenuItem>
 					) }
 				</SidebarExpandableMenuItem>
 			) }
 		</>
 	);
+}
+
+/**
+ * Sits outside the sidebar navigator so it stays put across screens. `Sidebar`
+ * renders it in every dashboard variant, hence the non-suspense query.
+ */
+export function AgencySidebarPromo() {
+	const { supports } = useAppContext();
+	const { recordTracksEvent } = useAnalytics();
+	const { data: agency } = useQuery( { ...agencyQuery(), enabled: !! supports.agency } );
+	if ( ! supports.agency || ! agency || agency.isClientUser ) {
+		return null;
+	}
+	return <SidebarPromo recordTracksEvent={ recordTracksEvent } />;
 }

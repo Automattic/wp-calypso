@@ -1,22 +1,17 @@
 /**
- * @jest-environment jsdom
+ * @vitest-environment jsdom
  */
 // @ts-nocheck - TODO: Fix TypeScript issues
 import page from '@automattic/calypso-router';
-import {
-	SUCCESS,
-	ERROR,
-	FAILURE,
-	UNKNOWN,
-	PROCESSING,
-} from 'calypso/state/order-transactions/constants';
+import { vi } from 'vitest';
 import {
 	addUrlToPendingPageRedirect,
 	redirectThroughPending,
 	getRedirectFromPendingPage,
 } from '../lib/pending-page';
+import { SUCCESS, ERROR, FAILURE, UNKNOWN, PROCESSING } from '../types/order-transaction';
 
-jest.mock( '@automattic/calypso-router' );
+vi.mock( '@automattic/calypso-router' );
 
 // This seems to be the default origin for jsdom + Jest.
 const currentWindowOrigin = 'https://example.com';
@@ -25,7 +20,7 @@ const encodedReceiptPlaceholder = encodeURIComponent( ':receiptId' );
 
 describe( 'addUrlToPendingPageRedirect', () => {
 	beforeAll( () => {
-		jest.spyOn( window, 'scrollTo' ).mockImplementation();
+		vi.spyOn( window, 'scrollTo' ).mockImplementation( () => {} );
 	} );
 
 	it( 'returns a relative URL when in relative mode', () => {
@@ -147,12 +142,22 @@ describe( 'addUrlToPendingPageRedirect', () => {
 			) }&receiptId=${ encodedReceiptPlaceholder }&isGravatarDomain=1`
 		);
 	} );
+	it( 'preserves signed Pressable SUCCESS bytes through pending and receipt completion', () => {
+		const successUrl =
+			'https://my.pressable.com/titan_email/checkout_return?agency_id=42&checkout_status=SUCCESS&signature=a%2Bb%2fc%3D';
+		const pendingUrl = addUrlToPendingPageRedirect( successUrl, { fromExternalCheckout: true } );
+		const redirectTo = new URL( pendingUrl ).searchParams.get( 'redirect_to' );
+		expect( redirectTo ).toBe( successUrl );
+		expect(
+			getRedirectFromPendingPage( { isLoadingOrder: false, receiptId: 12345, redirectTo } )
+		).toEqual( { url: successUrl } );
+	} );
 } );
 
 describe( 'redirectThroughPending', () => {
 	it( 'navigates to a relative URL when source is relative', () => {
-		const redirectSpy = jest.fn();
-		jest.mocked( page ).mockImplementation( redirectSpy );
+		const redirectSpy = vi.fn();
+		vi.mocked( page ).mockImplementation( redirectSpy );
 		const finalUrl = '/foo/bar/baz';
 		const siteSlug = 'example2.com';
 		const orderId = '12345';
@@ -230,6 +235,26 @@ describe( 'getRedirectFromPendingPage', () => {
 		).toEqual( { url: '/checkout/thank-you/example.com/12345#section' } );
 	} );
 
+	it( 'returns a Studio url with the receipt interpolated', () => {
+		expect(
+			getRedirectFromPendingPage( {
+				isLoadingOrder: false,
+				redirectTo: 'https://app.wordpress.studio/purchase-complete?receipt=:receiptId',
+				receiptId: 12345,
+			} )
+		).toEqual( { url: 'https://app.wordpress.studio/purchase-complete?receipt=12345' } );
+	} );
+
+	it( 'falls back to the thank-you page for a host that only starts with a Studio host', () => {
+		expect(
+			getRedirectFromPendingPage( {
+				isLoadingOrder: false,
+				redirectTo: 'https://wordpress.studio.example.com/?receipt=:receiptId',
+				receiptId: 12345,
+			} )
+		).toEqual( { url: '/checkout/thank-you/no-site/12345' } );
+	} );
+
 	it( 'returns a receipt interpolated relative url if there is also a receipt', () => {
 		const actual = getRedirectFromPendingPage( {
 			isLoadingOrder: false,
@@ -261,6 +286,16 @@ describe( 'getRedirectFromPendingPage', () => {
 		expect( actual ).toEqual( { url: 'https://wordpress.com/home' } );
 	} );
 
+	it( 'blocks a lookalike Pressable hostname after successful payment', () => {
+		expect(
+			getRedirectFromPendingPage( {
+				isLoadingOrder: false,
+				receiptId: 12345,
+				redirectTo: 'https://my.pressable.com.evil.test/titan_email/checkout_return',
+			} )
+		).toEqual( { url: '/checkout/thank-you/no-site/12345' } );
+	} );
+
 	it( 'returns a simple absolute url if it matches the siteSlug and there is also a receipt', () => {
 		const actual = getRedirectFromPendingPage( {
 			isLoadingOrder: false,
@@ -271,16 +306,38 @@ describe( 'getRedirectFromPendingPage', () => {
 		expect( actual ).toEqual( { url: 'https://example.com/home' } );
 	} );
 
-	it( 'returns a simple absolute url if it matches the `fromSiteSlug` and there is no `siteSlug` and there is also a receipt', () => {
+	it( 'returns a simple absolute url if it matches the `fromSiteSlug` and there is no `siteSlug` and the receipt has loaded', () => {
 		const actual = getRedirectFromPendingPage( {
 			isLoadingOrder: false,
 			redirectTo: 'https://example.com/wp-admin/pamin.php?page=jetpack&connect_url_redirect',
 			receiptId: 12345,
 			fromSiteSlug: 'example.com',
+			receipt: { id: 12345, items: [] },
 		} );
 		expect( actual ).toEqual( {
 			url: 'https://example.com/wp-admin/pamin.php?page=jetpack&connect_url_redirect',
 		} );
+	} );
+
+	it( 'returns a generic no-site url for an absolute url matching only the `fromSiteSlug` if the receipt has not loaded', () => {
+		const actual = getRedirectFromPendingPage( {
+			isLoadingOrder: false,
+			redirectTo: 'https://evil.example.com/',
+			receiptId: 1,
+			fromSiteSlug: 'evil.example.com',
+		} );
+		expect( actual ).toEqual( { url: '/checkout/thank-you/no-site/1' } );
+	} );
+
+	it( 'returns a simple absolute url if it matches the `fromSiteSlug` and the transaction succeeded', () => {
+		const actual = getRedirectFromPendingPage( {
+			isLoadingOrder: false,
+			orderId: 1234,
+			transaction: { processingStatus: SUCCESS, receiptId: 12345 },
+			redirectTo: 'https://example.com/wp-admin/admin.php?page=jetpack',
+			fromSiteSlug: 'example.com',
+		} );
+		expect( actual ).toEqual( { url: 'https://example.com/wp-admin/admin.php?page=jetpack' } );
 	} );
 
 	it( 'returns a receipt interpolated absolute url if it is allowed and there is also a receipt', () => {
@@ -292,10 +349,35 @@ describe( 'getRedirectFromPendingPage', () => {
 		expect( actual ).toEqual( { url: 'https://wordpress.com/home/12345' } );
 	} );
 
+	it( 'returns the agency dashboard url with the receipt interpolated if there is also a receipt', () => {
+		const actual = getRedirectFromPendingPage( {
+			isLoadingOrder: false,
+			redirectTo: 'https://agencies-beta.automattic.com/purchases?receipt_id=:receiptId',
+			receiptId: 12345,
+		} );
+		expect( actual ).toEqual( {
+			url: 'https://agencies-beta.automattic.com/purchases?receipt_id=12345',
+		} );
+	} );
+
 	it( 'returns a generic no-site url for an absolute url if it is not allowed and there is also a receipt', () => {
 		const actual = getRedirectFromPendingPage( {
 			isLoadingOrder: false,
 			redirectTo: 'https://example.com/home',
+			receiptId: 12345,
+		} );
+		expect( actual ).toEqual( { url: '/checkout/thank-you/no-site/12345' } );
+	} );
+
+	it.each( [
+		'//example.com/home',
+		'/\\example.com/home',
+		'/\t/example.com/home',
+		'\\/example.com',
+	] )( 'returns a generic no-site url for the scheme-relative url %o', ( redirectTo ) => {
+		const actual = getRedirectFromPendingPage( {
+			isLoadingOrder: false,
+			redirectTo,
 			receiptId: 12345,
 		} );
 		expect( actual ).toEqual( { url: '/checkout/thank-you/no-site/12345' } );
@@ -521,17 +603,6 @@ describe( 'getRedirectFromPendingPage', () => {
 			},
 		} );
 		expect( actual ).toEqual( { url: '/checkout/no-site', isError: true } );
-	} );
-
-	it( 'returns a checkout url if there was an HTTP error', () => {
-		const actual = getRedirectFromPendingPage( {
-			isLoadingOrder: false,
-			redirectTo: '/home',
-			siteSlug: 'example.com',
-			error: new Error( 'test error' ),
-			orderId: 1,
-		} );
-		expect( actual ).toEqual( { url: '/checkout/example.com', isError: true } );
 	} );
 
 	it( 'returns a checkout url if the transaction is unknown', () => {

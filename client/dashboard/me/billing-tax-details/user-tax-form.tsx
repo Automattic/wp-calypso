@@ -9,7 +9,6 @@ import { localizeUrl } from '@automattic/i18n-utils';
 import { useSuspenseQuery, useMutation } from '@tanstack/react-query';
 import {
 	Button,
-	ExternalLink,
 	__experimentalHStack as HStack,
 	__experimentalInputControl as InputControl,
 	__experimentalInputControlPrefixWrapper as InputControlPrefixWrapper,
@@ -22,6 +21,7 @@ import { DataForm, type DataFormControlProps, type Field } from '@wordpress/data
 import { createInterpolateElement } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
 import { store as noticesStore } from '@wordpress/notices';
+import { Link } from '@wordpress/ui';
 import { createContext, useContext, useState, useCallback, useMemo } from 'react';
 import { useAnalytics } from '../../app/analytics';
 import { useHelpCenter } from '../../app/help-center';
@@ -100,7 +100,8 @@ function VatIdControl( { data, field, onChange }: UserTaxFormControlProps ) {
 			),
 			{
 				contactSupportLink: (
-					<ExternalLink
+					<Link
+						openInNewTab
 						href={ SUPPORT_CONTACT_URL }
 						children={ null }
 						onClick={ () => {
@@ -183,6 +184,7 @@ export default function UserTaxForm() {
 			onSuccess() {
 				recordTracksEvent( 'calypso_dashboard_vat_details_validation_success' );
 				removeNotice( 'vat_info_notice' );
+				// eslint-disable-next-line no-restricted-syntax -- It uses a custom notice `id`.
 				createSuccessNotice(
 					sprintf(
 						/* translators: %s is the name of taxes in the country (eg: "VAT" or "GST"). */
@@ -203,9 +205,11 @@ export default function UserTaxForm() {
 				}
 				removeNotice( 'vat_info_notice' );
 				if ( error?.message?.length > 0 ) {
+					// eslint-disable-next-line no-restricted-syntax -- It uses a custom notice `id`.
 					createErrorNotice( error.message, { type: 'snackbar', id: 'vat_info_notice' } );
 					return;
 				}
+				// eslint-disable-next-line no-restricted-syntax -- It uses a custom notice `id`.
 				createErrorNotice(
 					sprintf(
 						/* translators: %s is the name of taxes in the country (eg: "VAT" or "GST"). */
@@ -224,6 +228,13 @@ export default function UserTaxForm() {
 	const isDisabled = query.isLoading || mutation.isPending;
 	const canUserEdit = userTaxDetails.can_user_edit ?? false;
 
+	const selectedCountry = localData.country
+		? countryList.find( ( country ) => country.code === localData.country )
+		: null;
+	const selectedCountryIsVatSupportedOrNoCountryIsSelected = selectedCountry
+		? selectedCountry.vat_supported
+		: true;
+
 	const fields: Field< UserTaxFormData >[] = [
 		{
 			Edit: VatSelectControl,
@@ -235,18 +246,21 @@ export default function UserTaxForm() {
 			Edit: VatIdControl,
 			id: 'id',
 			label: __( 'VAT ID' ),
+			isVisible: () => selectedCountryIsVatSupportedOrNoCountryIsSelected,
 		},
 		{
 			Edit: VatInputControl,
 			id: 'name',
 			label: __( 'Name' ),
 			type: 'text',
+			isVisible: () => selectedCountryIsVatSupportedOrNoCountryIsSelected,
 		},
 		{
 			Edit: VatInputControl,
 			id: 'address',
 			label: __( 'Address' ),
 			type: 'text',
+			isVisible: () => selectedCountryIsVatSupportedOrNoCountryIsSelected,
 		},
 	];
 
@@ -285,7 +299,6 @@ export default function UserTaxForm() {
 		/* translators: This is a generic name for taxes to use when we do not know the user's country. */
 		__( 'tax (VAT/GST/CT)' );
 	const fallbackTaxName = genericTaxName;
-
 	return (
 		<form onSubmit={ onSubmit }>
 			<VStack spacing={ 4 }>
@@ -296,32 +309,52 @@ export default function UserTaxForm() {
 						data={ formData }
 						fields={ fields }
 						form={ form }
-						onChange={ ( edits ) => {
-							setLocalData( ( current ) => ( { ...current, ...edits } ) );
-						} }
+						onChange={ ( edits ) => setLocalData( ( current ) => ( { ...current, ...edits } ) ) }
 					/>
-				</UserTaxFieldContext.Provider>
-
-				<Text variant="muted">
-					{ createInterpolateElement(
-						sprintf(
-							/* translators: This is a list of tax-related reasons a customer might need to contact support, %(taxName)s is the name of taxes in the country (eg: "VAT" or "GST") or a generic fallback string of tax names */
-							__(
-								'If you need to update existing %(taxName)s details, have been charged taxes as a business subject to reverse charges, or do not see your country listed in this form <contactSupportLink>contact our Happiness Engineers</contactSupportLink>. Include your %(taxName)s number and country code when you contact us.'
-							),
-							{ taxName: taxName ?? fallbackTaxName }
-						),
-						{
-							contactSupportLink: (
-								<a
-									href={ wpcomLink( '/help' ) }
-									title={ contactSupportLinkTitle }
-									onClick={ handleOpenCenterChat }
-								/>
-							),
-						}
+					{ ! selectedCountryIsVatSupportedOrNoCountryIsSelected && selectedCountry && (
+						<Text variant="muted">
+							{ createInterpolateElement(
+								/* translators: This tells the customer that they will need to contact support to add their tax details, <nameOfTax></nameOfTax> is the name of taxes in the country (eg: "VAT" or "GST") or a generic fallback string of tax names, <countryName></countryName> is the name of the country, contactSupportLink links to a document asking the customer to contact support. */
+								__(
+									'Unfortunately <nameOfTax></nameOfTax> details for <countryName></countryName> cannot be added via this form. Please <contactSupportLink>contact our Happiness Engineers</contactSupportLink>. Include your <nameOfTax></nameOfTax> number and country code when you contact us.'
+								),
+								{
+									nameOfTax: <span>{ taxName ?? fallbackTaxName }</span>,
+									countryName: <span>{ selectedCountry.name }</span>,
+									contactSupportLink: (
+										<Link
+											href={ wpcomLink( '/help' ) }
+											title={ contactSupportLinkTitle }
+											onClick={ handleOpenCenterChat }
+										/>
+									),
+								}
+							) }
+						</Text>
 					) }
-				</Text>
+				</UserTaxFieldContext.Provider>
+				{ selectedCountryIsVatSupportedOrNoCountryIsSelected && (
+					<Text variant="muted">
+						{ createInterpolateElement(
+							sprintf(
+								/* translators: This is a list of tax-related reasons a customer might need to contact support, %(taxName)s is the name of taxes in the country (eg: "VAT" or "GST") or a generic fallback string of tax names */
+								__(
+									'If you need to update existing %(taxName)s details, have been charged taxes as a business subject to reverse charges, or do not see your country listed in this form <contactSupportLink>contact our Happiness Engineers</contactSupportLink>. Include your %(taxName)s number and country code when you contact us.'
+								),
+								{ taxName: taxName ?? fallbackTaxName }
+							),
+							{
+								contactSupportLink: (
+									<Link
+										href={ wpcomLink( '/help' ) }
+										title={ contactSupportLinkTitle }
+										onClick={ handleOpenCenterChat }
+									/>
+								),
+							}
+						) }
+					</Text>
+				) }
 				<Text variant="muted">
 					{ createInterpolateElement(
 						__( 'For more information about taxes, <learnMoreLink>click here</learnMoreLink>.' ),

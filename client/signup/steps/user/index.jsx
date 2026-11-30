@@ -1,7 +1,7 @@
 import config from '@automattic/calypso-config';
 import page from '@automattic/calypso-router';
 import { omit, isEmpty } from '@automattic/js-utils';
-import { isHostingSignupFlow, isNewsletterFlow } from '@automattic/onboarding';
+import { isNewsletterFlow } from '@automattic/onboarding';
 import { Button } from '@wordpress/components';
 import clsx from 'clsx';
 import { localize, fixMe } from 'i18n-calypso';
@@ -54,7 +54,6 @@ import getIsWoo from 'calypso/state/selectors/get-is-woo';
 import getWccomFrom from 'calypso/state/selectors/get-wccom-from';
 import isWooJPCFlow from 'calypso/state/selectors/is-woo-jpc-flow';
 import { getIsOnboardingAffiliateFlow } from 'calypso/state/signup/flow/selectors';
-import { getSuggestedUsername } from 'calypso/state/signup/optional-dependencies/selectors';
 import { saveSignupStep, submitSignupStep } from 'calypso/state/signup/progress/actions';
 import './style.scss';
 
@@ -226,13 +225,6 @@ export class UserStep extends Component {
 					subHeaderText = translate( 'Already have a WordPress.com account? {{a}}Log in{{/a}}', {
 						components: { a: <a href={ loginUrl } rel="noopener noreferrer" /> },
 					} );
-				} else if ( isHostingSignupFlow( flowName ) ) {
-					subHeaderText = translate(
-						'The most reliable WordPress platform awaits you. Have an account? {{a}}Log in{{/a}}',
-						{
-							components: { a: <a href={ loginUrl } rel="noopener noreferrer" /> },
-						}
-					);
 				} else if ( isBlazeProOAuth2Client( oauth2Client ) ) {
 					subHeaderText = translate( 'First, create your WordPress.com account.' );
 				} else {
@@ -265,7 +257,7 @@ export class UserStep extends Component {
 		if ( isPartnerPortalOAuth2Client( oauth2Client ) ) {
 			if ( document.location.search?.includes( 'wpcloud' ) ) {
 				subHeaderText = translate(
-					'Create a {{a}}WordPress.com{{/a}} account using a shared team email address (e.g., wpcloud@yourdomain.com) to enable collaborative access for your team members.',
+					'Create a {{a}}WordPress.com{{/a}} account using a shared team email address (e.g., wpcloud@yourgroovydomain.com) to enable collaborative access for your team members.',
 					{
 						components: {
 							a: <a href="https://wordpress.com" />,
@@ -543,7 +535,7 @@ export class UserStep extends Component {
 		}
 
 		const params = new URLSearchParams( window.location.search );
-		if ( isNewsletterFlow( params.get( 'variationName' ) ) || isHostingSignupFlow( flowName ) ) {
+		if ( isNewsletterFlow( params.get( 'variationName' ) ) ) {
 			return translate( 'Let’s get you signed up.' );
 		}
 
@@ -558,7 +550,7 @@ export class UserStep extends Component {
 		const { translate } = this.props;
 
 		if ( this.userCreationPending() ) {
-			return translate( 'Creating Your Account…' );
+			return translate( 'Creating your account…' );
 		}
 
 		return translate( 'Create your account' );
@@ -594,7 +586,7 @@ export class UserStep extends Component {
 					save={ this.save }
 					submitForm={ this.submitForm }
 					submitButtonText={ this.submitButtonText() }
-					suggestedUsername={ this.props.suggestedUsername }
+					suggestedUsername=""
 					handleSocialResponse={ this.handleSocialResponse }
 					isPasswordless={ isPasswordless }
 					queryArgs={ this.props.initialContext?.query || {} }
@@ -699,6 +691,7 @@ export class UserStep extends Component {
 						isSectionSignup
 						loginUrl={ this.getLoginUrl() }
 						noThanksRedirectUrl={ noThanksRedirectUrl }
+						linkLogoToHome={ this.props.flowName === 'account' }
 					>
 						{ this.renderSignupForm() }
 					</OneLoginLayout>
@@ -722,7 +715,6 @@ const ConnectedUser = connect(
 
 		return {
 			oauth2Client: oauth2Client,
-			suggestedUsername: getSuggestedUsername( state ),
 			wccomFrom: getWccomFrom( state ),
 			isWoo,
 			isWooJPC: isWooJPCFlow( state ),

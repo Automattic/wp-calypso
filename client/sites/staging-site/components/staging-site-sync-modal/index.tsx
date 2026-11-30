@@ -27,10 +27,10 @@ import { chevronRight, chevronLeft } from '@wordpress/icons';
 import clsx from 'clsx';
 import QueryRewindState from 'calypso/components/data/query-rewind-state';
 import useGetDisplayDate from 'calypso/components/jetpack/daily-backup-status/use-get-display-date';
-import { EnvironmentType } from 'calypso/dashboard/components/environment';
 import InlineSupportLink from 'calypso/dashboard/components/inline-support-link';
 import { SectionHeader } from 'calypso/dashboard/components/section-header';
-import SiteEnvironmentBadge from 'calypso/dashboard/components/site-environment-badge';
+import { EnvironmentType } from 'calypso/dashboard/sites/staging-site/components/environment';
+import SiteEnvironmentBadge from 'calypso/dashboard/sites/staging-site/components/site-environment-badge';
 import FileBrowser from 'calypso/my-sites/backup/backup-contents-page/file-browser';
 import {
 	FileBrowserProvider,
@@ -73,7 +73,7 @@ const DirectionArrow = () => {
 			<Icon
 				icon={ isRTL() ? chevronLeft : chevronRight }
 				style={ {
-					fill: '#949494',
+					color: '#949494',
 				} }
 			/>
 		</div>
@@ -479,7 +479,7 @@ function SyncModal( {
 											'Selecting individual items to sync will be enabled automatically once your first backup is complete.<br/>Wait a few minutes or run a full sync in the meantime.'
 										),
 										{ br: <br /> }
-								  ) as unknown as string )
+									) as unknown as string )
 								: '' ) as string
 						}
 						placement="top-start"

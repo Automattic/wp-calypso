@@ -1,11 +1,13 @@
 import page from '@automattic/calypso-router';
 import { __ } from '@wordpress/i18n';
+import { addQueryArgs, getQueryArg, removeQueryArgs } from '@wordpress/url';
 import clsx from 'clsx';
-import { useCallback, useMemo } from 'react';
+import { useCallback, useMemo, useReducer } from 'react';
 import { LayoutWithGuidedTour as Layout } from 'calypso/a8c-for-agencies/components/layout/layout-with-guided-tour';
 import LayoutTop from 'calypso/a8c-for-agencies/components/layout/layout-with-payment-notification';
 import { PageBodyPlaceholder } from 'calypso/a8c-for-agencies/components/page-placeholder';
 import MobileSidebarNavigation from 'calypso/a8c-for-agencies/components/sidebar/mobile-sidebar-navigation';
+import { A4A_WOOPAYMENTS_SITE_SETUP_LINK } from 'calypso/a8c-for-agencies/components/sidebar-menu/lib/constants';
 import MissingPaymentSettingsNotice from 'calypso/a8c-for-agencies/sections/referrals/common/missing-payment-settings-notice';
 import AddWooPaymentsToSite from 'calypso/dashboard/agency/earn/woopayments/add-woopayments-to-site';
 import useWooPaymentsDashboardData from 'calypso/dashboard/agency/earn/woopayments/use-woopayments-dashboard-data';
@@ -21,6 +23,9 @@ import WooPaymentsDashboardContent from '../../dashboard-content';
 import WooPaymentsDashboardEmptyState from './empty-state';
 
 import './style.scss';
+
+// The overview links here with this param to open the site picker.
+const ADD_TO_SITE_PARAM = 'add-woopayments-to-site';
 
 const WooPaymentsDashboard = () => {
 	const title = __( 'WooPayments commissions' );
@@ -43,6 +48,23 @@ const WooPaymentsDashboard = () => {
 		},
 		[ dispatch ]
 	);
+
+	// Read on every render: a page.js navigation to this page with the param keeps this instance.
+	const isAddSiteRequested = getQueryArg( window.location.href, ADD_TO_SITE_PARAM ) === 'true';
+	// `replaceState` doesn't render, and the button takes another request only once it sees false.
+	const [ , rerender ] = useReducer( ( count: number ) => count + 1, 0 );
+	const removeAddSiteParam = useCallback( () => {
+		window.history.replaceState(
+			null,
+			'',
+			removeQueryArgs( window.location.pathname + window.location.search, ADD_TO_SITE_PARAM )
+		);
+		rerender();
+	}, [] );
+
+	const navigateToSiteSetup = useCallback( ( siteId: number ) => {
+		page.redirect( addQueryArgs( A4A_WOOPAYMENTS_SITE_SETUP_LINK, { site_id: siteId } ) );
+	}, [] );
 
 	const excludedSiteIds = useMemo(
 		() => sitesWithPluginsStates.map( ( site ) => site.blogId ),
@@ -98,7 +120,9 @@ const WooPaymentsDashboard = () => {
 									agencyId={ agencyId }
 									excludedSiteIds={ excludedSiteIds }
 									recordTracksEvent={ recordTracks }
-									navigate={ ( url ) => page.redirect( url ) }
+									onSelectSite={ navigateToSiteSetup }
+									autoOpen={ isAddSiteRequested }
+									onAutoOpen={ removeAddSiteParam }
 								/>
 							) }
 						</div>

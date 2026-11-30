@@ -1,4 +1,3 @@
-import { createSelector } from '@automattic/state-utils';
 import { PERIOD_ALL_TIME } from 'calypso/state/stats/emails/constants';
 import 'calypso/state/stats/init';
 
@@ -32,10 +31,10 @@ function getDataPath( siteId, postId, period, statType, date = null ) {
  */
 export function isRequestingEmailStats( state, siteId, postId, period, statType, date ) {
 	return state.stats.emails
-		? [ ...getDataPath( siteId, postId, period, statType, date ), 'requesting' ].reduce(
+		? ( [ ...getDataPath( siteId, postId, period, statType, date ), 'requesting' ].reduce(
 				( value, key ) => value?.[ key ],
 				state.stats.emails.requests
-		  ) ?? false
+			) ?? false )
 		: false;
 }
 
@@ -65,54 +64,6 @@ export function shouldShowLoadingIndicator( state, siteId, postId, period, statT
 }
 
 /**
- * Returns an array of emails objects by site ID.
- * @param   {Object} state  Global state tree
- * @param   {number} siteId Site ID
- * @returns {Array}         Site emails
- */
-export const getSiteEmails = createSelector(
-	( state, siteId ) => {
-		if ( ! siteId ) {
-			return null;
-		}
-
-		const manager = state.stats.emails ? state.stats.emails.queries[ siteId ] : null;
-		if ( ! manager ) {
-			return [];
-		}
-
-		return manager.getItems();
-	},
-	( state ) => ( state.stats.emails ? state.stats.emails.queries : [] )
-);
-
-/**
- * Returns a email object by site ID, email ID pair.
- * @param   {Object}  state  Global state tree
- * @param   {number}  siteId Site ID
- * @param   {string}  postId Email ID
- * @returns {?Object}        Email object
- */
-export const getSiteEmail = createSelector(
-	( state, siteId, postId ) => {
-		if ( ! siteId ) {
-			return null;
-		}
-
-		const manager =
-			state.stats.emails && state.stats.emails.queries
-				? state.stats.emails.queries[ siteId ]
-				: null;
-		if ( ! manager ) {
-			return null;
-		}
-
-		return manager.getItem( postId );
-	},
-	( state ) => ( state.stats.emails ? state.stats.emails.queries : [] )
-);
-
-/**
  * Returns the stat value for the specified site ID,
  * email ID and stat key
  * @param  {Object}  state    Global state tree
@@ -124,7 +75,7 @@ export const getSiteEmail = createSelector(
  */
 export function getEmailStat( state, siteId, postId, period, statType ) {
 	const stats = state.stats.emails
-		? state.stats.emails.items?.[ siteId ]?.[ postId ]?.[ period ]?.[ statType ] ?? null
+		? ( state.stats.emails.items?.[ siteId ]?.[ postId ]?.[ period ]?.[ statType ] ?? null )
 		: null;
 	return stats ? Object.keys( stats ).map( ( key ) => stats[ key ] ) : null;
 }
@@ -143,9 +94,9 @@ export function getEmailStat( state, siteId, postId, period, statType ) {
  */
 export function getEmailStatsNormalizedData( state, siteId, postId, period, statType, date, path ) {
 	return state.stats.emails.items
-		? [ ...getDataPath( siteId, postId, period, statType ), path ].reduce(
+		? ( [ ...getDataPath( siteId, postId, period, statType ), path ].reduce(
 				( value, key ) => value?.[ key ],
 				state.stats.emails.items
-		  ) ?? null
+			) ?? null )
 		: null;
 }

@@ -1,23 +1,17 @@
-/**
- * @jest-environment jsdom
- */
 import { recordTracksEvent } from '@automattic/calypso-analytics';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { renderHook, waitFor } from '@testing-library/react';
+import { act, renderHook, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import Smooch from 'smooch';
+import { type Mock, vi } from 'vitest';
 import { fetchMessagingAuth } from '../src/use-authenticate-zendesk-messaging';
 import { useGetZendeskConversations, useManagedZendeskChat } from '../src/use-managed-zendesk-chat';
 
-jest.mock(
-	'@automattic/agenttic-ui',
-	() => ( {
-		ThinkingMessage: () => null,
-		ThumbsDownIcon: () => null,
-		ThumbsUpIcon: () => null,
-	} ),
-	{ virtual: true }
-);
+vi.mock( '@automattic/agenttic-ui', () => ( {
+	ThinkingMessage: () => null,
+	ThumbsDownIcon: () => null,
+	ThumbsUpIcon: () => null,
+} ) );
 
 const mockConversation = {
 	id: 'conversation-1',
@@ -32,57 +26,58 @@ const mockConversation = {
 	metadata: {},
 };
 
-jest.mock( 'smooch', () => ( {
-	__esModule: true,
+vi.mock( 'smooch', () => ( {
 	default: {
-		render: jest.fn(),
-		init: jest.fn(),
-		createConversation: jest.fn(),
-		getConversationById: jest.fn(),
-		getConversations: jest.fn( () => [] ),
-		loadConversation: jest.fn(),
-		on: jest.fn(),
-		off: jest.fn(),
+		render: vi.fn(),
+		init: vi.fn(),
+		createConversation: vi.fn(),
+		getConversationById: vi.fn(),
+		getConversations: vi.fn( () => [] ),
+		loadConversation: vi.fn(),
+		on: vi.fn(),
+		off: vi.fn(),
+		startTyping: vi.fn(),
+		stopTyping: vi.fn(),
 	},
 } ) );
 
-jest.mock( '@automattic/calypso-analytics', () => ( {
-	...jest.requireActual( '@automattic/calypso-analytics' ),
-	recordTracksEvent: jest.fn(),
+vi.mock( '@automattic/calypso-analytics', async ( importOriginal ) => ( {
+	...( await importOriginal< typeof import( '@automattic/calypso-analytics' ) >() ),
+	recordTracksEvent: vi.fn(),
 } ) );
 
-jest.mock( '@wordpress/i18n', () => ( {
+vi.mock( '@wordpress/i18n', () => ( {
 	__: ( text: string ) => text,
 	isRTL: () => false,
 } ) );
 
-jest.mock( '../src/components/csat-form', () => ( {
+vi.mock( '../src/components/csat-form', () => ( {
 	CSATForm: () => null,
 } ) );
 
-jest.mock( '../src/use-authenticate-zendesk-messaging', () => ( {
+vi.mock( '../src/use-authenticate-zendesk-messaging', () => ( {
 	useAuthenticateZendeskMessaging: () => ( {
 		data: { jwt: 'jwt', externalId: 'external-id' },
 		isFetching: false,
 	} ),
-	fetchMessagingAuth: jest.fn(),
+	fetchMessagingAuth: vi.fn(),
 } ) );
 
-jest.mock( '../src/use-attach-file', () => ( {
+vi.mock( '../src/use-attach-file', () => ( {
 	useAttachFileToConversation: () => ( {
 		isPending: false,
-		mutateAsync: jest.fn(),
+		mutateAsync: vi.fn(),
 	} ),
 } ) );
 
-jest.mock( '../src/use-connection-status-notice', () => ( {
+vi.mock( '../src/use-connection-status-notice', () => ( {
 	useConnectionStatusNotice: () => undefined,
 } ) );
 
-jest.mock( '../src/util', () => ( {
+vi.mock( '../src/util', () => ( {
 	SUPPORTED_IMAGE_TYPES: [ 'image/jpeg', 'image/jpg', 'image/png', 'image/gif' ],
 	MAX_ATTACHMENTS: 5,
-	convertZendeskMessageToAgentticFormat: jest.fn( ( message ) => ( {
+	convertZendeskMessageToAgentticFormat: vi.fn( ( message ) => ( {
 		id: message.id,
 		role: message.role,
 		content: [],
@@ -96,22 +91,36 @@ jest.mock( '../src/util', () => ( {
 	isSupportedImageType: ( type: string ) =>
 		[ 'image/jpeg', 'image/jpg', 'image/png', 'image/gif' ].includes( type ),
 	isTestModeEnvironment: () => false,
-	playNotificationSound: jest.fn(),
+	playNotificationSound: vi.fn(),
 } ) );
 
 const smooch = Smooch as unknown as {
-	init: jest.Mock;
-	createConversation: jest.Mock;
-	getConversationById: jest.Mock;
-	loadConversation: jest.Mock;
+	init: Mock;
+	createConversation: Mock;
+	getConversationById: Mock;
+	loadConversation: Mock;
+	on: Mock;
+	off: Mock;
+	startTyping: Mock;
+	stopTyping: Mock;
 };
 
 type SmoochInitOptions = { delegate: { onInvalidAuth: () => Promise< string > } };
+
+/** The listener currently registered for `eventName`, i.e. the most recent registration. */
+function getSmoochListener( eventName: string ) {
+	const listener = smooch.on.mock.calls
+		.filter( ( [ registeredEvent ] ) => registeredEvent === eventName )
+		.at( -1 )?.[ 1 ];
+	expect( listener ).toBeDefined();
+	return listener as () => void;
+}
 
 function renderUseManagedZendeskChat( {
 	conversationId,
 	conversationTags = [],
 	conversationTicketFields,
+	siteId,
 	startedFromAiChatId,
 	startedFromChatSessionId,
 	startedFromMessageId,
@@ -122,6 +131,7 @@ function renderUseManagedZendeskChat( {
 		string | number,
 		string | number | boolean | null | undefined
 	>;
+	siteId?: number;
 	startedFromAiChatId?: number;
 	startedFromChatSessionId?: string;
 	startedFromMessageId?: string;
@@ -140,12 +150,18 @@ function renderUseManagedZendeskChat( {
 					startedFromAiChatId,
 					startedFromChatSessionId,
 					startedFromMessageId,
-			  },
+				},
 	};
 
 	return renderHook(
-		() => useManagedZendeskChat( { conversationTags, conversationTicketFields } ),
+		( { currentSiteId }: { currentSiteId?: number } ) =>
+			useManagedZendeskChat( {
+				conversationTags,
+				conversationTicketFields,
+				siteId: currentSiteId,
+			} ),
 		{
+			initialProps: { currentSiteId: siteId },
 			wrapper: ( { children } ) => (
 				<QueryClientProvider client={ queryClient }>
 					<MemoryRouter initialEntries={ [ initialEntry ] }>{ children }</MemoryRouter>
@@ -157,7 +173,7 @@ function renderUseManagedZendeskChat( {
 
 describe( 'useManagedZendeskChat', () => {
 	beforeEach( () => {
-		jest.clearAllMocks();
+		vi.clearAllMocks();
 		smooch.init.mockResolvedValue( undefined );
 		smooch.createConversation.mockResolvedValue( mockConversation );
 		smooch.getConversationById.mockResolvedValue( mockConversation );
@@ -246,6 +262,31 @@ describe( 'useManagedZendeskChat', () => {
 		expect( smooch.createConversation ).not.toHaveBeenCalled();
 	} );
 
+	it( 'signals typing on the loaded conversation', async () => {
+		const { result } = renderUseManagedZendeskChat( { conversationId: 'conversation-1' } );
+
+		await waitFor( () => expect( result.current.conversation?.id ).toBe( 'conversation-1' ) );
+
+		result.current.onTypingStatusChange( true );
+		result.current.onTypingStatusChange( false );
+
+		expect( smooch.startTyping ).toHaveBeenCalledWith( 'conversation-1' );
+		expect( smooch.stopTyping ).toHaveBeenCalledWith( 'conversation-1' );
+	} );
+
+	it( 'does not signal typing before the conversation exists', async () => {
+		smooch.createConversation.mockReturnValue( new Promise( () => {} ) );
+		const { result } = renderUseManagedZendeskChat( {} );
+
+		await waitFor( () => expect( smooch.createConversation ).toHaveBeenCalled() );
+
+		result.current.onTypingStatusChange( true );
+		result.current.onTypingStatusChange( false );
+
+		expect( smooch.startTyping ).not.toHaveBeenCalled();
+		expect( smooch.stopTyping ).not.toHaveBeenCalled();
+	} );
+
 	describe( 'site context on Smooch auth errors', () => {
 		// Smooch is a singleton, so the site must survive whichever hook installs the auth
 		// delegate and whichever one unmounts later.
@@ -261,7 +302,9 @@ describe( 'useManagedZendeskChat', () => {
 		}
 
 		async function triggerAuthError() {
-			( fetchMessagingAuth as jest.Mock ).mockResolvedValue( { jwt: 'refreshed-jwt' } );
+			vi.mocked( fetchMessagingAuth, { partial: true } ).mockResolvedValue( {
+				jwt: 'refreshed-jwt',
+			} );
 			const { delegate } = smooch.init.mock.calls[ 0 ][ 0 ] as SmoochInitOptions;
 			await delegate.onInvalidAuth();
 		}
@@ -354,6 +397,118 @@ describe( 'useManagedZendeskChat', () => {
 			expect( recordTracksEvent ).toHaveBeenCalledWith( 'calypso_smooch_messenger_auth_error', {
 				site_context_source: 'none',
 			} );
+		} );
+	} );
+
+	it( 'adds the support site to connection lifecycle events', async () => {
+		const { result } = renderUseManagedZendeskChat( {
+			conversationId: 'conversation-1',
+			siteId: 123,
+		} );
+
+		await waitFor( () => expect( result.current.conversation?.id ).toBe( 'conversation-1' ) );
+		const disconnectedListener = getSmoochListener( 'disconnected' );
+		const connectedListener = getSmoochListener( 'connected' );
+
+		await act( async () => {
+			disconnectedListener();
+			connectedListener();
+			await Promise.resolve();
+		} );
+
+		expect( recordTracksEvent ).toHaveBeenCalledWith( 'calypso_smooch_messenger_disconnected', {
+			blog_id: 123,
+			site_context_source: 'chat_site',
+		} );
+		expect( recordTracksEvent ).toHaveBeenCalledWith( 'calypso_smooch_messenger_connected', {
+			blog_id: 123,
+			site_context_source: 'chat_site',
+		} );
+	} );
+
+	it( 'marks lifecycle events as site-less when no support site is provided', async () => {
+		const { result } = renderUseManagedZendeskChat( { conversationId: 'conversation-1' } );
+
+		await waitFor( () => expect( result.current.conversation?.id ).toBe( 'conversation-1' ) );
+		const disconnectedListener = getSmoochListener( 'disconnected' );
+
+		act( () => disconnectedListener() );
+
+		expect( recordTracksEvent ).toHaveBeenCalledWith( 'calypso_smooch_messenger_disconnected', {
+			site_context_source: 'none',
+		} );
+	} );
+
+	it( 'does not re-register listeners when the connection status changes', async () => {
+		const { result } = renderUseManagedZendeskChat( {
+			conversationId: 'conversation-1',
+			siteId: 123,
+		} );
+
+		await waitFor( () => expect( result.current.conversation?.id ).toBe( 'conversation-1' ) );
+		const disconnectedListener = getSmoochListener( 'disconnected' );
+		const connectedListener = getSmoochListener( 'connected' );
+		const registrationCount = smooch.on.mock.calls.length;
+		const removalCount = smooch.off.mock.calls.length;
+
+		await act( async () => {
+			disconnectedListener();
+			await Promise.resolve();
+		} );
+
+		expect( getSmoochListener( 'disconnected' ) ).toBe( disconnectedListener );
+		expect( getSmoochListener( 'connected' ) ).toBe( connectedListener );
+		expect( smooch.on ).toHaveBeenCalledTimes( registrationCount );
+		expect( smooch.off ).toHaveBeenCalledTimes( removalCount );
+	} );
+
+	it( 'records a recovered connection after a disconnect', async () => {
+		const { result } = renderUseManagedZendeskChat( {
+			conversationId: 'conversation-1',
+			siteId: 123,
+		} );
+
+		await waitFor( () => expect( result.current.conversation?.id ).toBe( 'conversation-1' ) );
+		const connectedListener = getSmoochListener( 'connected' );
+
+		// A 'connected' event on page load, with no preceding disconnect, is not a recovery.
+		await act( async () => {
+			connectedListener();
+			await Promise.resolve();
+		} );
+		expect( recordTracksEvent ).not.toHaveBeenCalledWith(
+			'calypso_smooch_messenger_connected',
+			expect.anything()
+		);
+
+		await act( async () => {
+			getSmoochListener( 'disconnected' )();
+			connectedListener();
+			await Promise.resolve();
+		} );
+		expect( recordTracksEvent ).toHaveBeenCalledWith( 'calypso_smooch_messenger_connected', {
+			blog_id: 123,
+			site_context_source: 'chat_site',
+		} );
+	} );
+
+	it( 'uses the current support site after it changes', async () => {
+		const { result, rerender } = renderUseManagedZendeskChat( {
+			conversationId: 'conversation-1',
+			siteId: 123,
+		} );
+
+		await waitFor( () => expect( result.current.conversation?.id ).toBe( 'conversation-1' ) );
+		rerender( { currentSiteId: 456 } );
+
+		await act( async () => {
+			getSmoochListener( 'disconnected' )();
+			await Promise.resolve();
+		} );
+
+		expect( recordTracksEvent ).toHaveBeenCalledWith( 'calypso_smooch_messenger_disconnected', {
+			blog_id: 456,
+			site_context_source: 'chat_site',
 		} );
 	} );
 } );

@@ -11,6 +11,7 @@ export const metadataSchema = {
 	renewal_schedule: { type: 'string' },
 	type: { type: 'string' },
 	tier: { type: 'number' },
+	is_read_only: { type: 'boolean' },
 };
 
 /**
@@ -37,14 +38,5 @@ const productListSchema = {
 	},
 	additionalProperties: false,
 };
-
-/**
- * Map that maps custom field keys to corresponding keys in redux representation of a product
- * @type {Object}
- */
-export const metaKeyToSchemaKeyMap = Object.keys( metadataSchema ).reduce( ( prev, curr ) => {
-	prev[ metadataSchema[ curr ].metaKey ] = curr;
-	return prev;
-}, {} );
 
 export default productListSchema;

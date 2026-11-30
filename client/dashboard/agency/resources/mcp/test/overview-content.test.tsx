@@ -1,9 +1,10 @@
 /**
- * @jest-environment jsdom
+ * @vitest-environment jsdom
  */
 import '@testing-library/jest-dom';
 import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { vi } from 'vitest';
 import { render } from '../../../../test-utils';
 import McpOverview from '../overview-content';
 import type { McpAvailableAbility, McpSettings } from '@automattic/api-core';
@@ -22,7 +23,7 @@ function settings( enabled: boolean, abilities: McpAvailableAbility[] = [] ): Mc
 
 describe( '<McpOverview>', () => {
 	test( 'toggling MCP access saves the new value', async () => {
-		const onSave = jest.fn();
+		const onSave = vi.fn();
 		render( <McpOverview settings={ settings( false ) } onSave={ onSave } /> );
 
 		await userEvent.click( screen.getByRole( 'checkbox', { name: 'Enable MCP access' } ) );
@@ -38,7 +39,7 @@ describe( '<McpOverview>', () => {
 					ability( 'list-invoices', true ),
 					ability( 'get-billing-summary', false ),
 				] ) }
-				onSave={ jest.fn() }
+				onSave={ vi.fn() }
 			/>
 		);
 
@@ -49,7 +50,7 @@ describe( '<McpOverview>', () => {
 		render(
 			<McpOverview
 				settings={ settings( true, [ ability( 'get-site-health', true ) ] ) }
-				onSave={ jest.fn() }
+				onSave={ vi.fn() }
 			/>
 		);
 
@@ -60,7 +61,7 @@ describe( '<McpOverview>', () => {
 		render(
 			<McpOverview
 				settings={ settings( true, [ ability( 'get-site-health', false ) ] ) }
-				onSave={ jest.fn() }
+				onSave={ vi.fn() }
 			/>
 		);
 
@@ -71,24 +72,24 @@ describe( '<McpOverview>', () => {
 		render(
 			<McpOverview
 				settings={ settings( true, [ ability( 'get-site-health', true ) ] ) }
-				onSave={ jest.fn() }
+				onSave={ vi.fn() }
 			/>
 		);
 
 		expect( screen.getByRole( 'link', { name: /^Read\b/ } ) ).toHaveAttribute(
 			'href',
-			'/resources/ai-mcp/read'
+			'/agency/ai/read'
 		);
 		expect(
 			screen.getByRole( 'link', { name: /^Connect external AI assistant/ } )
-		).toHaveAttribute( 'href', '/resources/ai-mcp/connect' );
+		).toHaveAttribute( 'href', '/agency/ai/connect' );
 	} );
 
 	test( 'hides the tool and connection rows until MCP access is enabled', () => {
 		render(
 			<McpOverview
 				settings={ settings( false, [ ability( 'get-site-health', true ) ] ) }
-				onSave={ jest.fn() }
+				onSave={ vi.fn() }
 			/>
 		);
 
@@ -103,13 +104,13 @@ describe( '<McpOverview>', () => {
 		render(
 			<McpOverview
 				settings={ settings( true, [ ability( 'submit-feedback', true, false ) ] ) }
-				onSave={ jest.fn() }
+				onSave={ vi.fn() }
 			/>
 		);
 
 		expect( screen.getByRole( 'link', { name: /^Write\b/ } ) ).toHaveAttribute(
 			'href',
-			'/resources/ai-mcp/write'
+			'/agency/ai/write'
 		);
 	} );
 
@@ -121,7 +122,7 @@ describe( '<McpOverview>', () => {
 					ability( 'list-invoices', false ),
 					ability( 'submit-feedback', true, false ),
 				] ) }
-				onSave={ jest.fn() }
+				onSave={ vi.fn() }
 			/>
 		);
 
@@ -133,7 +134,7 @@ describe( '<McpOverview>', () => {
 		render(
 			<McpOverview
 				settings={ settings( true, [ ability( 'get-site-health', true ) ] ) }
-				onSave={ jest.fn() }
+				onSave={ vi.fn() }
 			/>
 		);
 
@@ -146,28 +147,28 @@ describe( '<McpOverview>', () => {
 		render(
 			<McpOverview
 				settings={ settings( true, [ ability( 'get-site-health', true ) ] ) }
-				onSave={ jest.fn() }
+				onSave={ vi.fn() }
 			/>
 		);
 
 		expect( screen.getByRole( 'link', { name: /^Starter prompts/ } ) ).toHaveAttribute(
 			'href',
-			'/resources/ai-mcp/prompts'
+			'/agency/ai/prompts'
 		);
 	} );
 
 	test( 'navigates via onNavigate instead of the href when provided', async () => {
-		const onNavigate = jest.fn();
+		const onNavigate = vi.fn();
 		render(
 			<McpOverview
 				settings={ settings( true, [ ability( 'get-site-health', true ) ] ) }
-				onSave={ jest.fn() }
+				onSave={ vi.fn() }
 				onNavigate={ onNavigate }
 			/>
 		);
 
 		await userEvent.click( screen.getByRole( 'link', { name: /^Read\b/ } ) );
 
-		expect( onNavigate ).toHaveBeenCalledWith( '/resources/ai-mcp/read' );
+		expect( onNavigate ).toHaveBeenCalledWith( '/agency/ai/read' );
 	} );
 } );

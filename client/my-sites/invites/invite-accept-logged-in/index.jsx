@@ -43,7 +43,7 @@ class InviteAcceptLoggedIn extends Component {
 	};
 
 	getButtonText = () => {
-		let text = '';
+		let text;
 		if ( 'follower' === this.props.invite.role ) {
 			text = this.state.submitting
 				? this.props.translate( 'Following…', { context: 'button' } )
@@ -79,11 +79,11 @@ class InviteAcceptLoggedIn extends Component {
 							? this.props.translate( 'Sign in as %(email)s', {
 									context: 'button',
 									args: { email: this.props.invite.sentTo },
-							  } )
+								} )
 							: this.props.translate( 'Register as %(email)s', {
 									context: 'button',
 									args: { email: this.props.invite.sentTo },
-							  } ) }
+								} ) }
 					</Button>
 				</div>
 			</Card>

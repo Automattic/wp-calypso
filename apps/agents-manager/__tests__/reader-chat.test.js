@@ -1,7 +1,7 @@
 /**
- * @jest-environment jsdom
+ * @vitest-environment jsdom
  *
- * Tests for the pure helper functions exported from reader-chat.js.
+ * Tests for the pure helper functions exported from reader-chat.jsx.
  *
  * The file is an entry point with heavy side-effecting top-level code
  * (DOM mounting, global mutation). We mock all heavy imports and the
@@ -9,43 +9,39 @@
  */
 
 // Mock the side-effecting imports before any module load.
-jest.mock( '../config', () => {}, { virtual: true } );
-jest.mock( '@automattic/agents-manager', () => ( { default: () => null } ), { virtual: true } );
-jest.mock(
-	'@automattic/agents-manager/src/auth/calypso-auth-provider',
-	() => ( {
-		createCalypsoAuthProvider: jest.fn( ( siteId ) => async () => ( {
-			'Content-Type': 'application/json',
-			Authorization: `Bearer test-token-${ siteId }`,
-		} ) ),
+import { vi } from 'vitest';
+vi.mock( '../config', () => ( {} ) );
+vi.mock( '@automattic/agents-manager', () => ( {
+	default: () => null,
+	AGENTS_MANAGER_STORE: 'automattic/agents-manager',
+} ) );
+vi.mock( '@automattic/agents-manager/src/auth/calypso-auth-provider', () => ( {
+	createCalypsoAuthProvider: vi.fn( ( siteId ) => async () => ( {
+		'Content-Type': 'application/json',
+		Authorization: `Bearer test-token-${ siteId }`,
+	} ) ),
+} ) );
+vi.mock( '@automattic/agenttic-ui', () => ( {
+	hasAgentticTranslations: vi.fn( ( locale ) =>
+		[ 'nl', 'fr', 'zh-cn', 'zh-tw' ].includes( locale )
+	),
+	loadAgentticTranslations: vi.fn(),
+} ) );
+vi.mock( '@tanstack/react-query', () => ( {
+	QueryClient: vi.fn( function () {
+		return {};
 	} ),
-	{ virtual: true }
-);
-jest.mock(
-	'@tanstack/react-query',
-	() => ( {
-		QueryClient: jest.fn( () => ( {} ) ),
-		QueryClientProvider: ( { children } ) => children,
-	} ),
-	{ virtual: true }
-);
-jest.mock(
-	'@wordpress/element',
-	() => {
-		const element = jest.requireActual( '@wordpress/element' );
-		return {
-			...element,
-			useState: jest.requireActual( 'react' ).useState,
-			useEffect: jest.requireActual( 'react' ).useEffect,
-		};
-	},
-	{ virtual: true }
-);
-jest.mock(
-	'react-dom/client',
-	() => ( { createRoot: jest.fn( () => ( { render: jest.fn() } ) ) } ),
-	{ virtual: true }
-);
+	QueryClientProvider: ( { children } ) => children,
+} ) );
+vi.mock( '@wordpress/element', async () => {
+	const element = await vi.importActual( '@wordpress/element' );
+	return {
+		...element,
+		useState: ( await vi.importActual( 'react' ) ).useState,
+		useEffect: ( await vi.importActual( 'react' ) ).useEffect,
+	};
+} );
+vi.mock( 'react-dom/client', () => ( { createRoot: vi.fn( () => ( { render: vi.fn() } ) ) } ) );
 
 // Provide a minimal JetpackReaderChatConfig so the module-level readerConfig
 // is safe to read (no currentPost by default — exercises the no-post branch).
@@ -56,13 +52,14 @@ beforeAll( () => {
 	globalThis.window.JetpackReaderChatConfig = {};
 	// Suppress the top-level DOM mount — the container lookup returns null so
 	// the `if ( container )` branch is skipped entirely.
-	getElementByIdSpy = jest.spyOn( document, 'getElementById' ).mockReturnValue( null );
+	getElementByIdSpy = vi.spyOn( document, 'getElementById' ).mockReturnValue( null );
 } );
 
 // Import after mocks are registered.
-const {
-	createCalypsoAuthProvider,
-} = require( '@automattic/agents-manager/src/auth/calypso-auth-provider' );
+const { createCalypsoAuthProvider } =
+	await import( '@automattic/agents-manager/src/auth/calypso-auth-provider' );
+const { loadAgentticTranslations } = await import( '@automattic/agenttic-ui' );
+const { resetLocaleData } = await import( '@wordpress/i18n' );
 const {
 	parseAgentSseResponse,
 	slugify,
@@ -77,7 +74,13 @@ const {
 	getSuggestionsFetchHeaders,
 	injectScopedReset,
 	watchFirstChatOpen,
-} = require( '../reader-chat' );
+	normalizeReaderLocale,
+	resolveReaderLocale,
+	getLanguageFileUrl,
+	loadReaderTranslations,
+	fetchAiSuggestions,
+	fetchFollowupSuggestions,
+} = await import( '../reader-chat' );
 
 // ---------------------------------------------------------------------------
 // injectScopedReset
@@ -127,7 +130,7 @@ describe( 'injectScopedReset', () => {
 			'.agents-manager-chat-header__menu-popover .components-dropdown-menu__menu-item[aria-disabled="true"]'
 		);
 		expect( css ).toContain( 'cursor: default !important;' );
-		expect( css ).toContain( 'opacity: 0.5 !important;' );
+		expect( css ).toContain( 'color: #949494 !important;' );
 	} );
 
 	it( 'does not inject duplicate reset styles', () => {
@@ -341,6 +344,34 @@ describe( 'getSuggestionsFetchHeaders', () => {
 	} );
 } );
 
+describe( 'suggestion prompts', () => {
+	const sentText = () =>
+		JSON.parse( fetch.mock.calls[ 0 ][ 1 ].body ).params.message.parts[ 0 ].text;
+
+	beforeEach( () => {
+		globalThis.fetch = vi.fn( async () => ( { ok: false } ) );
+	} );
+
+	afterEach( () => {
+		delete globalThis.fetch;
+	} );
+
+	it.each( [
+		[ 'the blog', null ],
+		[ 'a post', { url: 'https://example.com/hallo/', title: 'Hallo' } ],
+	] )( 'ask for the blog’s language on %s', async ( view, post ) => {
+		await fetchAiSuggestions( undefined, 'nl', post );
+
+		expect( sentText() ).toMatch( /blog's language, whose locale is "nl"\.$/ );
+	} );
+
+	it( 'ask for the reader’s language on follow-ups', async () => {
+		await fetchFollowupSuggestions( '¿Qué es esto?', 'Un blog.' );
+
+		expect( sentText() ).toMatch( /in the language the reader asked in\.$/ );
+	} );
+} );
+
 // ---------------------------------------------------------------------------
 // parseSuggestionsResponse
 // ---------------------------------------------------------------------------
@@ -532,7 +563,7 @@ describe( 'watchFirstChatOpen', () => {
 
 	it( 'fires immediately when the chat is already open', () => {
 		const store = makeStore( true );
-		const onFirstOpen = jest.fn();
+		const onFirstOpen = vi.fn();
 		watchFirstChatOpen( onFirstOpen, store.deps );
 		expect( onFirstOpen ).toHaveBeenCalledTimes( 1 );
 		expect( store.listenerCount ).toBe( 0 );
@@ -540,7 +571,7 @@ describe( 'watchFirstChatOpen', () => {
 
 	it( 'does not fire while the chat stays closed', () => {
 		const store = makeStore( false );
-		const onFirstOpen = jest.fn();
+		const onFirstOpen = vi.fn();
 		watchFirstChatOpen( onFirstOpen, store.deps );
 		store.setOpen( false );
 		expect( onFirstOpen ).not.toHaveBeenCalled();
@@ -548,7 +579,7 @@ describe( 'watchFirstChatOpen', () => {
 
 	it( 'fires once on the first open and unsubscribes', () => {
 		const store = makeStore( false );
-		const onFirstOpen = jest.fn();
+		const onFirstOpen = vi.fn();
 		watchFirstChatOpen( onFirstOpen, store.deps );
 
 		store.setOpen( true );
@@ -562,7 +593,7 @@ describe( 'watchFirstChatOpen', () => {
 	} );
 
 	it( 'survives a store that is not registered yet', () => {
-		const onFirstOpen = jest.fn();
+		const onFirstOpen = vi.fn();
 		const deps = {
 			select: () => ( {} ), // no getAgentsManagerState selector
 			subscribe: () => () => {},
@@ -572,7 +603,7 @@ describe( 'watchFirstChatOpen', () => {
 	} );
 
 	it( 'treats a select() that throws as chat-closed instead of crashing', () => {
-		const onFirstOpen = jest.fn();
+		const onFirstOpen = vi.fn();
 		const listeners = new Set();
 		const deps = {
 			select: () => {
@@ -589,8 +620,8 @@ describe( 'watchFirstChatOpen', () => {
 	} );
 
 	it( 'handles a subscribe implementation that fires synchronously during registration', () => {
-		const onFirstOpen = jest.fn();
-		const unsubscribeSpy = jest.fn();
+		const onFirstOpen = vi.fn();
+		const unsubscribeSpy = vi.fn();
 		let isOpen = false;
 		const deps = {
 			select: () => ( { getAgentsManagerState: () => ( { isOpen } ) } ),
@@ -603,5 +634,148 @@ describe( 'watchFirstChatOpen', () => {
 		watchFirstChatOpen( onFirstOpen, deps );
 		expect( onFirstOpen ).toHaveBeenCalledTimes( 1 );
 		expect( unsubscribeSpy ).toHaveBeenCalledTimes( 1 );
+	} );
+} );
+
+// ---------------------------------------------------------------------------
+// Locale and translations
+// ---------------------------------------------------------------------------
+
+describe( 'normalizeReaderLocale', () => {
+	it.each( [
+		[ 'nl-NL', 'nl' ],
+		[ 'nl_NL', 'nl' ],
+		[ 'pt-BR', 'pt-br' ],
+		[ 'pt_BR', 'pt-br' ],
+		[ 'zh-TW', 'zh-tw' ],
+		[ 'zh_HK', 'zh-hk' ],
+		[ 'fr-CA', 'fr-ca' ],
+		[ 'de-CH-informal', 'de-ch' ],
+		[ 'de_CH_informal', 'de-ch' ],
+		[ 'pt-PT', 'pt' ],
+		[ 'pt_PT_ao90', 'pt' ],
+		[ 'de', 'de' ],
+		[ '', 'en' ],
+		[ undefined, 'en' ],
+		[ '../evil', 'en' ],
+	] )( 'normalizes %j to %j', ( locale, expected ) => {
+		expect( normalizeReaderLocale( locale ) ).toBe( expected );
+	} );
+} );
+
+describe( 'resolveReaderLocale', () => {
+	const doc = ( lang ) => ( { documentElement: { lang } } );
+
+	it.each( [
+		[ 'the config locale over the page language', { locale: 'nl' }, doc( 'de-DE' ), 'nl' ],
+		[ 'the page language when the config has no locale', {}, doc( 'de-DE' ), 'de' ],
+		[ 'English when neither is set', {}, doc( '' ), 'en' ],
+	] )( 'uses %s', ( _, config, document, expected ) => {
+		expect( resolveReaderLocale( config, document ) ).toBe( expected );
+	} );
+} );
+
+describe( 'getLanguageFileUrl', () => {
+	it( 'points next to the bundle and keeps its cache-busting version', () => {
+		expect(
+			getLanguageFileUrl( 'nl', 'https://widgets.wp.com/agents-manager/reader-chat.min.js?ver=abc' )
+		).toBe( 'https://widgets.wp.com/agents-manager/languages/nl-v1.1.json?ver=abc' );
+	} );
+} );
+
+describe( 'loadReaderTranslations', () => {
+	const respondWith = ( response ) => {
+		globalThis.fetch = vi.fn( () => response );
+	};
+	const languageFile = ( data ) => Promise.resolve( { ok: true, json: async () => data } );
+
+	afterEach( () => {
+		resetLocaleData( {}, 'default' );
+		loadAgentticTranslations.mockClear();
+		vi.useRealTimers();
+		delete globalThis.fetch;
+	} );
+
+	it( 'loads nothing for English', async () => {
+		respondWith( languageFile( {} ) );
+		await loadReaderTranslations( 'en' );
+
+		expect( loadAgentticTranslations ).not.toHaveBeenCalled();
+		expect( fetch ).not.toHaveBeenCalled();
+	} );
+
+	it( 'translates the starter questions with the fetched language file', async () => {
+		respondWith( languageFile( { 'Explore recent posts': [ 'Recente berichten' ] } ) );
+		await loadReaderTranslations( 'nl' );
+
+		expect( fetch.mock.calls[ 0 ][ 0 ] ).toContain( '/languages/nl-v1.1.json' );
+		expect( loadAgentticTranslations ).toHaveBeenCalledWith( 'nl', { domain: 'a8c-agenttic' } );
+		expect( getFallbackSuggestions()[ 0 ] ).toMatchObject( {
+			id: 'recent',
+			label: 'Recente berichten',
+		} );
+	} );
+
+	it( 'leaves the page’s own wp.i18n untouched', async () => {
+		const pageI18n = { setLocaleData: vi.fn() };
+		window.wp = { i18n: pageI18n };
+		respondWith( languageFile( { Hello: [ 'Hallo' ] } ) );
+		await loadReaderTranslations( 'nl' );
+
+		expect( window.wp.i18n ).toBe( pageI18n );
+		expect( pageI18n.setLocaleData ).not.toHaveBeenCalled();
+		delete window.wp;
+	} );
+
+	it( 'uses Agenttic’s language translations for a regional locale', async () => {
+		respondWith( languageFile( {} ) );
+		await loadReaderTranslations( 'fr-ca' );
+
+		expect( fetch.mock.calls[ 0 ][ 0 ] ).toContain( '/languages/fr-ca-v1.1.json' );
+		expect( loadAgentticTranslations ).toHaveBeenCalledWith( 'fr', { domain: 'a8c-agenttic' } );
+	} );
+
+	it.each( [
+		[ 'zh-sg', 'zh-cn' ],
+		[ 'zh-hk', 'zh-tw' ],
+	] )( 'uses the Agenttic Chinese that shares a %s page’s script', async ( locale, agenttic ) => {
+		respondWith( languageFile( {} ) );
+		await loadReaderTranslations( locale );
+
+		expect( fetch.mock.calls[ 0 ][ 0 ] ).toContain( `/languages/${ locale }-v1.1.json` );
+		expect( loadAgentticTranslations ).toHaveBeenCalledWith( agenttic, { domain: 'a8c-agenttic' } );
+	} );
+
+	it( 'stays in English, without a warning, when the locale has no translations', async () => {
+		const warn = vi.spyOn( console, 'warn' ).mockImplementation( () => {} );
+		// A body on the error response, so skipping the status check would apply it.
+		respondWith(
+			Promise.resolve( {
+				ok: false,
+				json: async () => ( { 'Explore recent posts': [ 'Not for this locale' ] } ),
+			} )
+		);
+		await loadReaderTranslations( 'xx' );
+
+		expect( loadAgentticTranslations ).not.toHaveBeenCalled();
+		expect( getFallbackSuggestions()[ 0 ].label ).toBe( 'Explore recent posts' );
+		expect( warn ).not.toHaveBeenCalled();
+		warn.mockRestore();
+	} );
+
+	it( 'gives up on a slow language file and never applies it', async () => {
+		vi.useFakeTimers();
+		globalThis.fetch = vi.fn(
+			( url, { signal } ) =>
+				new Promise( ( resolve, reject ) => {
+					signal.addEventListener( 'abort', () => reject( new Error( 'aborted' ) ) );
+				} )
+		);
+		const loaded = loadReaderTranslations( 'nl' );
+		await vi.advanceTimersByTimeAsync( 3000 );
+		await loaded;
+
+		expect( fetch.mock.calls[ 0 ][ 1 ].signal.aborted ).toBe( true );
+		expect( getFallbackSuggestions()[ 0 ].label ).toBe( 'Explore recent posts' );
 	} );
 } );

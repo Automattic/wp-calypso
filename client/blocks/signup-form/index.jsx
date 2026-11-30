@@ -608,7 +608,7 @@ class SignupForm extends Component {
 			components: {
 				tosLink: (
 					<a
-						href={ localizeUrl( 'https://wordpress.com/tos/' ) }
+						href={ localizeUrl( 'https://automattic.com/tos/' ) }
 						onClick={ this.handleTosClick }
 						target="_blank"
 						rel="noopener noreferrer"
@@ -740,12 +740,12 @@ class SignupForm extends Component {
 					inputPlaceholder: this.props.translate( 'Enter your email address' ),
 					submitButtonLabel: this.props.translate( 'Continue' ),
 					submitButtonLoadingLabel: this.props.translate( 'Continue' ),
-			  }
+				}
 			: {
 					inputPlaceholder: null,
 					submitButtonLabel: this.props.translate( 'Continue' ),
 					submitButtonLoadingLabel: <Spinner />,
-			  };
+				};
 
 		return (
 			<div

@@ -17,19 +17,19 @@ import {
 	type ContactDetailsType,
 } from '@automattic/wpcom-checkout';
 import { useMemo } from 'react';
-import useCartKey from 'calypso/my-sites/checkout/use-cart-key';
 import { CheckoutSubmitButtonContent } from '../../components/checkout-submit-button-content';
+import { contactDetailsStore } from '../../lib/checkout-stores';
 import {
 	createCreditCardPaymentMethodStore,
 	createCreditCardMethod,
 } from '../../payment-methods/credit-card';
 import { createFreePaymentMethod } from '../../payment-methods/free-purchase';
-import { createPayPalMethod } from '../../payment-methods/paypal';
 import { createPayPal } from '../../payment-methods/paypal-js';
 import {
 	createPixPaymentMethod,
 	createPixAutomaticoPaymentMethod,
 } from '../../payment-methods/pix';
+import { createStripeWalletMethod } from '../../payment-methods/stripe-wallet';
 import { createWeChatMethod } from '../../payment-methods/wechat';
 import useCreateExistingCards from './use-create-existing-cards';
 import useCreateExistingPayPalPPCP from './use-create-existing-paypal-ppcp';
@@ -41,20 +41,6 @@ import type { ReactNode } from 'react';
 
 export { useCreateExistingCards };
 export { default as useCreateExistingPayPalPPCP } from './use-create-existing-paypal-ppcp';
-
-export function useCreatePayPalExpress( {
-	labelText,
-	shouldShowTaxFields,
-}: {
-	labelText?: string | null;
-	shouldShowTaxFields?: boolean;
-} ): PaymentMethod | null {
-	const paypalMethod = useMemo(
-		() => createPayPalMethod( { labelText, shouldShowTaxFields } ),
-		[ labelText, shouldShowTaxFields ]
-	);
-	return paypalMethod;
-}
 
 export function useCreatePayPalPPCP( {
 	hasExistingPayPalPPCPMethods,
@@ -109,7 +95,7 @@ export function useCreateCreditCard( {
 						submitButtonContent,
 						allowUseForAllSubscriptions,
 						hasExistingCardMethods,
-				  } )
+					} )
 				: null,
 		[
 			currency,
@@ -158,7 +144,7 @@ function useCreateAlipay( {
 			shouldLoad
 				? createAlipayMethod( {
 						submitButtonContent: <CheckoutSubmitButtonContent />,
-				  } )
+					} )
 				: null,
 		[ shouldLoad ]
 	);
@@ -177,7 +163,7 @@ function useCreateP24( {
 			shouldLoad
 				? createP24Method( {
 						submitButtonContent: <CheckoutSubmitButtonContent />,
-				  } )
+					} )
 				: null,
 		[ shouldLoad ]
 	);
@@ -196,7 +182,7 @@ function useCreateBancontact( {
 			shouldLoad
 				? createBancontactMethod( {
 						submitButtonContent: <CheckoutSubmitButtonContent />,
-				  } )
+					} )
 				: null,
 		[ shouldLoad ]
 	);
@@ -226,7 +212,7 @@ function useCreateIdeal( {
 			shouldLoad
 				? createIdealMethod( {
 						submitButtonContent: <CheckoutSubmitButtonContent />,
-				  } )
+					} )
 				: null,
 		[ shouldLoad ]
 	);
@@ -248,7 +234,7 @@ function useCreateBlik( {
 			shouldLoad
 				? createBlikMethod( {
 						submitButtonContent: <CheckoutSubmitButtonContent />,
-				  } )
+					} )
 				: null,
 		[ shouldLoad ]
 	);
@@ -267,7 +253,7 @@ function useCreateSofort( {
 			shouldLoad
 				? createSofortMethod( {
 						submitButtonContent: <CheckoutSubmitButtonContent />,
-				  } )
+					} )
 				: null,
 		[ shouldLoad ]
 	);
@@ -286,7 +272,7 @@ function useCreateEps( {
 			shouldLoad
 				? createEpsMethod( {
 						submitButtonContent: <CheckoutSubmitButtonContent />,
-				  } )
+					} )
 				: null,
 		[ shouldLoad ]
 	);
@@ -334,12 +320,7 @@ function useCreateGooglePay( {
 	stripe: Stripe | null;
 	cartKey: CartKey | undefined;
 } ): PaymentMethod | null {
-	const isStripeReady =
-		! isStripeLoading &&
-		! stripeLoadingError &&
-		stripe &&
-		stripeConfiguration &&
-		isEnabled( 'checkout/google-pay' );
+	const isStripeReady = ! isStripeLoading && ! stripeLoadingError && stripe && stripeConfiguration;
 
 	return useMemo( () => {
 		return isStripeReady && stripe && stripeConfiguration && cartKey
@@ -362,10 +343,38 @@ function useCreateStripeUpi( {
 			shouldLoad
 				? createStripeUpiMethod( {
 						submitButtonContent: <CheckoutSubmitButtonContent />,
-				  } )
+						contactDetails: contactDetailsStore,
+					} )
 				: null,
 		[ shouldLoad ]
 	);
+}
+
+function useCreateStripeWallet( {
+	isStripeLoading,
+	stripeLoadingError,
+	stripeConfiguration,
+	stripe,
+	responseCart,
+}: {
+	isStripeLoading: boolean;
+	stripeLoadingError: StripeLoadingError;
+	stripeConfiguration: StripeConfiguration | null;
+	stripe: Stripe | null;
+	responseCart: ReturnType< typeof useShoppingCart >[ 'responseCart' ];
+} ): PaymentMethod | null {
+	const isReady =
+		! isStripeLoading &&
+		! stripeLoadingError &&
+		stripe &&
+		stripeConfiguration &&
+		isEnabled( 'checkout/stripe-wallet' );
+
+	return useMemo( () => {
+		return isReady && stripe && stripeConfiguration
+			? createStripeWalletMethod( { stripe, stripeConfiguration, responseCart } )
+			: null;
+	}, [ isReady, stripe, stripeConfiguration, responseCart ] );
 }
 
 /**
@@ -382,6 +391,7 @@ function useCreateStripeUpi( {
  * dependent JS library is not loaded or if Apple Pay is not available).
  */
 export default function useCreatePaymentMethods( {
+	cartKey,
 	contactDetailsType,
 	currentTaxCountryCode,
 	isStripeLoading,
@@ -390,6 +400,7 @@ export default function useCreatePaymentMethods( {
 	stripe,
 	storedCards,
 }: {
+	cartKey: CartKey;
 	contactDetailsType: ContactDetailsType;
 	currentTaxCountryCode: string | undefined;
 	isStripeLoading: boolean;
@@ -398,7 +409,6 @@ export default function useCreatePaymentMethods( {
 	stripe: Stripe | null;
 	storedCards: StoredPaymentMethod[];
 } ): PaymentMethod[] {
-	const cartKey = useCartKey();
 	const { responseCart } = useShoppingCart( cartKey );
 	const { currency } = responseCart;
 
@@ -460,7 +470,6 @@ export default function useCreatePaymentMethods( {
 	const hasExistingPayPalPPCPMethods =
 		existingPayPalPPCPMethods && existingPayPalPPCPMethods.length > 0;
 
-	const paypalExpressMethod = useCreatePayPalExpress( {} );
 	const paypalPPCPMethod = useCreatePayPalPPCP( { hasExistingPayPalPPCPMethods } );
 
 	const shouldUseEbanx = responseCart.allowed_payment_methods.includes(
@@ -505,13 +514,20 @@ export default function useCreatePaymentMethods( {
 		stripeLoadingError,
 	} );
 
+	const stripeWalletMethod = useCreateStripeWallet( {
+		isStripeLoading,
+		stripeLoadingError,
+		stripeConfiguration,
+		stripe,
+		responseCart,
+	} );
+
 	// In Germany, PayPal is the preferred option, so we display it before
 	// credit cards. See https://wp.me/pxLjZ-9aA
 	const shouldPreferPayPal = currentTaxCountryCode?.toUpperCase() === 'DE';
-	const payPalMethods = [ paypalExpressMethod, paypalPPCPMethod ];
 	const cardAndPayPalMethods = shouldPreferPayPal
-		? [ ...payPalMethods, stripeMethod, freePaymentMethod ]
-		: [ stripeMethod, freePaymentMethod, ...payPalMethods ];
+		? [ paypalPPCPMethod, stripeMethod, freePaymentMethod ]
+		: [ stripeMethod, freePaymentMethod, paypalPPCPMethod ];
 
 	// The order of this array is the order that Payment Methods will be
 	// displayed in Checkout, although not all payment methods here will be
@@ -521,6 +537,7 @@ export default function useCreatePaymentMethods( {
 	return [
 		...existingCardMethods,
 		...existingPayPalPPCPMethods,
+		stripeWalletMethod,
 		applePayMethod,
 		googlePayMethod,
 		stripeUpiMethod,

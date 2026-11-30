@@ -1,23 +1,20 @@
-/**
- * @jest-environment jsdom
- */
 import { recordTracksEvent } from '@automattic/calypso-analytics';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { StrictMode } from 'react';
+import { vi } from 'vitest';
 import { useCanConnectToZendeskMessaging } from '../src/use-can-connect-to-zendesk-messaging';
 import type { ReactNode } from 'react';
 
-jest.mock( '@automattic/calypso-analytics', () => ( {
-	...jest.requireActual( '@automattic/calypso-analytics' ),
-	recordTracksEvent: jest.fn(),
+vi.mock( '@automattic/calypso-analytics', async ( importOriginal ) => ( {
+	...( await importOriginal< typeof import( '@automattic/calypso-analytics' ) >() ),
+	recordTracksEvent: vi.fn(),
 } ) );
 
 const REQUEST_EVENT = 'calypso_helpcenter_zendesk_config_request';
 const ERROR_EVENT = 'calypso_helpcenter_zendesk_config_error';
-const REPORTING_VERSION = 3;
-const fetchMock = jest.fn();
-const originalFetch = globalThis.fetch;
+const REPORTING_VERSION = 4;
+const fetchMock = vi.fn();
 
 function makeResponse( data: boolean ) {
 	return { json: () => Promise.resolve( data ) };
@@ -36,19 +33,19 @@ function makeWrapper( queryClient: QueryClient, strictMode = false ) {
 }
 
 function getEventCalls( eventName: string ) {
-	return ( recordTracksEvent as jest.Mock ).mock.calls.filter( ( [ name ] ) => name === eventName );
+	return vi.mocked( recordTracksEvent ).mock.calls.filter( ( [ name ] ) => name === eventName );
 }
 
 describe( 'useCanConnectToZendeskMessaging', () => {
 	beforeEach( () => {
-		jest.clearAllMocks();
+		vi.clearAllMocks();
 		fetchMock.mockReset();
 		fetchMock.mockResolvedValue( makeResponse( true ) );
-		globalThis.fetch = fetchMock as unknown as typeof fetch;
+		vi.stubGlobal( 'fetch', fetchMock );
 	} );
 
 	afterEach( () => {
-		globalThis.fetch = originalFetch;
+		vi.unstubAllGlobals();
 	} );
 
 	it( 'reports one event after a successful resolution', async () => {
@@ -67,6 +64,7 @@ describe( 'useCanConnectToZendeskMessaging', () => {
 			status_text: undefined,
 			failure_count: 0,
 			reporting_version: REPORTING_VERSION,
+			site_context_source: 'none',
 		} );
 	} );
 
@@ -102,7 +100,7 @@ describe( 'useCanConnectToZendeskMessaging', () => {
 		} );
 	} );
 
-	it( 'keeps the properties site-less for an invalid site id', async () => {
+	it( 'declares no site context for an invalid site id', async () => {
 		const queryClient = makeQueryClient();
 		const { result } = renderHook( () => useCanConnectToZendeskMessaging( true, 0 ), {
 			wrapper: makeWrapper( queryClient ),
@@ -115,6 +113,7 @@ describe( 'useCanConnectToZendeskMessaging', () => {
 			status_text: undefined,
 			failure_count: 0,
 			reporting_version: REPORTING_VERSION,
+			site_context_source: 'none',
 		} );
 	} );
 
@@ -137,6 +136,7 @@ describe( 'useCanConnectToZendeskMessaging', () => {
 			status_text: undefined,
 			failure_count: 0,
 			reporting_version: REPORTING_VERSION,
+			site_context_source: 'none',
 		} );
 	} );
 
@@ -220,6 +220,7 @@ describe( 'useCanConnectToZendeskMessaging', () => {
 			status_text: 'Zendesk unavailable',
 			failure_count: 4,
 			reporting_version: REPORTING_VERSION,
+			site_context_source: 'none',
 		} );
 	} );
 
@@ -242,6 +243,7 @@ describe( 'useCanConnectToZendeskMessaging', () => {
 			status_text: undefined,
 			failure_count: 2,
 			reporting_version: REPORTING_VERSION,
+			site_context_source: 'none',
 		} );
 	} );
 
@@ -295,6 +297,7 @@ describe( 'useCanConnectToZendeskMessaging', () => {
 			status_text: undefined,
 			failure_count: 2,
 			reporting_version: REPORTING_VERSION,
+			site_context_source: 'none',
 		} );
 	} );
 

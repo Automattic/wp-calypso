@@ -1,6 +1,6 @@
-import { ExternalLink } from '@wordpress/components';
 import { createInterpolateElement } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
+import { Link } from '@wordpress/ui';
 import { purchasesRoute } from '../../app/router/me';
 import RouterLinkButton from '../../components/router-link-button';
 import { getSubtitleForDisplay } from '../../utils/purchase';
@@ -19,7 +19,7 @@ export function PurchaseProduct( { purchase, site }: { purchase: Purchase; site?
 				site.name === site.slug
 					? __( 'View site' )
 					: // translators: %(siteName)s: the name of the site
-					  sprintf( __( 'View %(siteName)s' ), { siteName: site.name } );
+						sprintf( __( 'View %(siteName)s' ), { siteName: site.name } );
 			const linkText = site.name === site.slug ? __( 'View site' ) : site.slug;
 			return (
 				<div>
@@ -34,6 +34,7 @@ export function PurchaseProduct( { purchase, site }: { purchase: Purchase; site?
 						{
 							siteName: (
 								<RouterLinkButton
+									className="billing-purchases__site-name"
 									variant="link"
 									to={ purchasesRoute.fullPath }
 									search={ { site: site.ID } }
@@ -48,9 +49,15 @@ export function PurchaseProduct( { purchase, site }: { purchase: Purchase; site?
 								</RouterLinkButton>
 							),
 							siteDomain: (
-								<ExternalLink href={ 'https://' + site.slug } rel="noreferrer" title={ linkTitle }>
+								<Link
+									openInNewTab
+									className="billing-purchases__site-url"
+									href={ 'https://' + site.slug }
+									rel="noreferrer"
+									title={ linkTitle }
+								>
 									{ linkText }
-								</ExternalLink>
+								</Link>
 							),
 						}
 					) }
@@ -62,13 +69,13 @@ export function PurchaseProduct( { purchase, site }: { purchase: Purchase; site?
 			return (
 				<div>
 					{ createInterpolateElement(
-						// translators: %(purchaseType)s: the product name. The string also contains the URL of the site and a link to visit the site (e.g. "Premium plan for blockstore.com (view site)")
-						sprintf( __( '%(purchaseType)s for <siteDomain /> (<viewSite />)' ), {
-							purchaseType: productType,
-						} ),
+						// translators: <purchaseType />: the product name. The string also contains the URL of the site and a link to visit the site (e.g. "Premium plan for blockstore.com (view site)")
+						__( '<purchaseType /> for <siteDomain /> (<viewSite />)' ),
 						{
+							purchaseType: <span>{ productType }</span>,
 							siteDomain: (
 								<RouterLinkButton
+									className="billing-purchases__site-name"
 									variant="link"
 									to={ purchasesRoute.fullPath }
 									search={ { site: site.ID } }
@@ -83,13 +90,15 @@ export function PurchaseProduct( { purchase, site }: { purchase: Purchase; site?
 								</RouterLinkButton>
 							),
 							viewSite: (
-								<ExternalLink
+								<Link
+									openInNewTab
+									className="billing-purchases__site-url"
 									href={ 'https://' + site.slug }
 									rel="noreferrer"
 									title={ __( 'View site' ) }
 								>
 									{ __( 'View site' ) }
-								</ExternalLink>
+								</Link>
 							),
 						}
 					) }
@@ -102,16 +111,19 @@ export function PurchaseProduct( { purchase, site }: { purchase: Purchase; site?
 				site.name === site.slug
 					? __( 'View site' )
 					: // translators: %(siteName)s: the name of the site
-					  sprintf( __( 'View %(siteName)s' ), { siteName: site.name } );
+						sprintf( __( 'View %(siteName)s' ), { siteName: site.name } );
 			const linkText = site.name === site.slug ? __( 'View site' ) : site.slug;
 			return (
 				<div>
 					{ createInterpolateElement(
 						// translators: The string contains the name of the site, and the URL of the site e.g. for Block Store (blockstore.com)
-						__( 'for <siteName /> (<viewSite />)' ),
+						purchase.is_plan
+							? __( 'Site plan for <siteName /> (<viewSite />)' )
+							: __( 'for <siteName /> (<viewSite />)' ),
 						{
 							siteName: (
 								<RouterLinkButton
+									className="billing-purchases__site-name"
 									variant="link"
 									to={ purchasesRoute.fullPath }
 									search={ { site: site.ID } }
@@ -126,9 +138,15 @@ export function PurchaseProduct( { purchase, site }: { purchase: Purchase; site?
 								</RouterLinkButton>
 							),
 							viewSite: (
-								<ExternalLink href={ 'https://' + site.slug } rel="noreferrer" title={ linkTitle }>
+								<Link
+									openInNewTab
+									className="billing-purchases__site-url"
+									href={ 'https://' + site.slug }
+									rel="noreferrer"
+									title={ linkTitle }
+								>
 									{ linkText }
-								</ExternalLink>
+								</Link>
 							),
 						}
 					) }
@@ -151,13 +169,15 @@ export function PurchaseProduct( { purchase, site }: { purchase: Purchase; site?
 					),
 					{
 						viewSite: (
-							<ExternalLink
+							<Link
+								openInNewTab
+								className="billing-purchases__site-url"
 								href={ 'https://' + purchase.domain }
 								rel="noreferrer"
 								title={ __( 'View site' ) }
 							>
 								{ __( 'View site' ) }
-							</ExternalLink>
+							</Link>
 						),
 					}
 				) }

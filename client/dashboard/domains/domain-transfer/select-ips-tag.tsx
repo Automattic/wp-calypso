@@ -6,10 +6,10 @@ import {
 	Modal,
 	__experimentalVStack as VStack,
 	__experimentalText as Text,
-	ExternalLink,
 } from '@wordpress/components';
 import { createInterpolateElement } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
+import { Link } from '@wordpress/ui';
 import { useState } from 'react';
 import { ButtonStack } from '../../components/button-stack';
 import Notice from '../../components/notice';
@@ -147,13 +147,18 @@ export default function SelectIpsTag( { domain, isDomainLocked }: SelectIpsTagPr
 		return (
 			<Notice variant="success" title={ __( 'Transfer successful' ) }>
 				<Text>
-					{ registrarUrl
-						? __( 'Success! Please visit your new registrar to complete the transfer.' )
-						: __( 'Success! Contact your new registrar to complete the transfer.' ) }
+					{ /* Wrap in span; avoids a Google Translate DOM crash (react/react#11538) */ }
+					<span>
+						{ registrarUrl
+							? __( 'Success! Please visit your new registrar to complete the transfer.' )
+							: __( 'Success! Contact your new registrar to complete the transfer.' ) }
+					</span>
 					{ registrarUrl && (
 						<>
 							{ ' ' }
-							<ExternalLink href={ registrarUrl }>{ __( 'Open' ) }</ExternalLink>
+							<Link openInNewTab href={ registrarUrl }>
+								{ __( 'Open' ) }
+							</Link>
 						</>
 					) }
 				</Text>

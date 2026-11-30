@@ -1,10 +1,10 @@
 /**
- * @jest-environment jsdom
+ * @vitest-environment jsdom
  */
 import { PLAN_FREE, PLAN_PERSONAL } from '@automattic/calypso-products';
 import { screen, renderHook } from '@testing-library/react';
 import {
-	FREE_PLAN_FREE_DOMAIN_DIALOG,
+	FREE_PLAN_DOMAIN_MOVE_DIALOG,
 	FREE_PLAN_PAID_DOMAIN_DIALOG,
 	PAID_PLAN_PAID_DOMAIN_DIALOG,
 } from '..';
@@ -49,13 +49,11 @@ describe( 'PlanUpsellModal tests', () => {
 			);
 		} );
 
-		test( 'A free domain should show the FREE_PLAN_FREE_DOMAIN_DIALOG when custom domains are enabled for the Free plan', () => {
+		test( 'A free domain should NOT show any Dialog when custom domains are enabled for the Free plan', () => {
 			renderWithProvider(
 				<MockPlansFeaturesMain isCustomDomainAllowedOnFreePlan selectedPlan={ PLAN_FREE } />
 			);
-			expect( screen.getByTestId( 'modal-render' ) ).toHaveTextContent(
-				FREE_PLAN_FREE_DOMAIN_DIALOG
-			);
+			expect( screen.queryByText( /DIALOG/i ) ).toBeNull();
 		} );
 
 		test( 'A free domain on the onboarding flow should NOT show any Dialog', () => {
@@ -170,6 +168,46 @@ describe( 'PlanUpsellModal tests', () => {
 					flowName: 'domain',
 					paidDomainName: 'yourgroovydomain.com',
 					intent: null,
+				} )
+			);
+			expect( result.current( PLAN_FREE ) ).toBe( PAID_PLAN_PAID_DOMAIN_DIALOG );
+		} );
+
+		test( 'A registered domain move on the onboarding flow should show the FREE_PLAN_DOMAIN_MOVE_DIALOG', () => {
+			const { result } = renderHook( () =>
+				useModalResolutionCallback( {
+					isCustomDomainAllowedOnFreePlan: false,
+					flowName: 'onboarding',
+					paidDomainName: 'yourgroovydomain.com',
+					intent: null,
+					isDomainMove: true,
+				} )
+			);
+			expect( result.current( PLAN_FREE ) ).toBe( FREE_PLAN_DOMAIN_MOVE_DIALOG );
+		} );
+
+		test( 'A connected domain move on the onboarding flow should show the PAID_PLAN_PAID_DOMAIN_DIALOG', () => {
+			const { result } = renderHook( () =>
+				useModalResolutionCallback( {
+					isCustomDomainAllowedOnFreePlan: false,
+					flowName: 'onboarding',
+					paidDomainName: 'yourgroovydomain.com',
+					intent: null,
+					isDomainMove: true,
+					isConnectedDomainMove: true,
+				} )
+			);
+			expect( result.current( PLAN_FREE ) ).toBe( PAID_PLAN_PAID_DOMAIN_DIALOG );
+		} );
+
+		test( 'A paid domain that is not a move on the onboarding flow should show the PAID_PLAN_PAID_DOMAIN_DIALOG', () => {
+			const { result } = renderHook( () =>
+				useModalResolutionCallback( {
+					isCustomDomainAllowedOnFreePlan: false,
+					flowName: 'onboarding',
+					paidDomainName: 'yourgroovydomain.com',
+					intent: null,
+					isDomainMove: false,
 				} )
 			);
 			expect( result.current( PLAN_FREE ) ).toBe( PAID_PLAN_PAID_DOMAIN_DIALOG );

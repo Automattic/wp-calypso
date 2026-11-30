@@ -1,20 +1,25 @@
-/**
- * @jest-environment jsdom
- */
 import { fireEvent, render, screen } from '@testing-library/react';
+import { vi } from 'vitest';
 import VariationPicker from '../variation-picker';
 
 // Mock the `Variation` component
-jest.mock( '../variation-picker/variation', () => {
-	const MockVariation = ( { variation }: { variation: { title: string } } ) => (
-		<div data-testid="variation">{ variation?.title }</div>
+vi.mock( '../variation-picker/variation', () => {
+	const MockVariation = ( {
+		variation,
+		isDisabled,
+	}: {
+		variation: { title: string };
+		isDisabled?: boolean;
+	} ) => (
+		<div data-testid="variation" data-disabled={ isDisabled }>
+			{ variation?.title }
+		</div>
 	);
 	MockVariation.displayName = 'MockVariation';
-	return MockVariation;
+	return { default: MockVariation };
 } );
 
-jest.mock( '@wordpress/components', () => ( {
-	__experimentalGrid: ( { children }: { children: React.ReactNode } ) => <div>{ children }</div>,
+vi.mock( '@wordpress/components', () => ( {
 	__experimentalVStack: ( { children }: { children: React.ReactNode } ) => <div>{ children }</div>,
 	Button: ( { children, ...props }: { children: React.ReactNode } ) => (
 		<button { ...props }>{ children }</button>
@@ -22,13 +27,13 @@ jest.mock( '@wordpress/components', () => ( {
 	Tooltip: ( { children }: { children: React.ReactNode } ) => <div>{ children }</div>,
 } ) );
 
-jest.mock( '@wordpress/icons', () => ( {
+vi.mock( '@wordpress/icons', () => ( {
 	chevronLeft: 'chevron-left',
 	chevronRight: 'chevron-right',
 } ) );
 
 let mockWidth: number | null = null;
-jest.mock( '@wordpress/compose', () => ( {
+vi.mock( '@wordpress/compose', () => ( {
 	useResizeObserver:
 		( callback: ( entries: { contentRect: { width: number } }[] ) => void ) =>
 		( element: Element | null ) => {
@@ -39,7 +44,7 @@ jest.mock( '@wordpress/compose', () => ( {
 } ) );
 
 const defaultProps = {
-	onSelect: jest.fn(),
+	onSelect: vi.fn(),
 };
 
 const mockVariations = [
@@ -61,6 +66,16 @@ const visibleVariations = () =>
 describe( 'VariationPicker', () => {
 	beforeEach( () => {
 		mockWidth = null;
+	} );
+
+	it( 'disables every card when disabled', () => {
+		render(
+			<VariationPicker { ...defaultProps } variations={ mockVariations } type="color" disabled />
+		);
+
+		for ( const variation of screen.getAllByTestId( 'variation' ) ) {
+			expect( variation ).toHaveAttribute( 'data-disabled', 'true' );
+		}
 	} );
 
 	it( 'fits two rows per page with pagination at larger widths', () => {
@@ -187,7 +202,7 @@ describe( 'VariationPicker', () => {
 		expect( arrows ).not.toBeInTheDocument();
 	} );
 
-	it.each( [ 0, -1, NaN ] )( 'falls back to the default page size for maxToShow=%p', ( value ) => {
+	it.each( [ 0, -1, NaN ] )( 'falls back to the default page size for maxToShow=%o', ( value ) => {
 		render(
 			<VariationPicker
 				{ ...defaultProps }

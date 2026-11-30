@@ -1,27 +1,6 @@
 /**
- * @jest-environment jsdom
+ * @vitest-environment jsdom
  */
-/**
- * Default mock implementations
- */
-jest.mock( 'i18n-calypso', () => ( {
-	...jest.requireActual( 'i18n-calypso' ),
-} ) );
-jest.mock( 'react-redux', () => ( {
-	...jest.requireActual( 'react-redux' ),
-	useSelector: jest.fn( ( selector ) => selector() ),
-} ) );
-jest.mock( '../../grid-context', () => ( { usePlansGridContext: jest.fn() } ) );
-jest.mock( '@automattic/data-stores', () => ( {
-	Plans: {
-		...jest.requireActual( '@automattic/data-stores' ).Plans,
-		usePricingMetaForGridPlans: jest.fn(),
-	},
-	AddOns: {
-		useStorageAddOns: jest.fn(),
-	},
-} ) );
-
 import {
 	PLAN_ANNUAL_PERIOD,
 	PLAN_BIENNIAL_PERIOD,
@@ -37,16 +16,42 @@ import { Plans } from '@automattic/data-stores';
 import { formatCurrency } from '@automattic/number-formatters';
 import { render } from '@testing-library/react';
 import React from 'react';
+import { vi } from 'vitest';
 import { usePlansGridContext } from '../../grid-context';
 import BillingTimeframe from '../shared/billing-timeframe';
 
+/**
+ * Default mock implementations
+ */
+vi.mock( 'i18n-calypso', async () => ( {
+	...( await vi.importActual< typeof import( 'i18n-calypso' ) >( 'i18n-calypso' ) ),
+} ) );
+vi.mock( 'react-redux', async () => ( {
+	...( await vi.importActual< typeof import( 'react-redux' ) >( 'react-redux' ) ),
+	useSelector: vi.fn( ( selector ) => selector() ),
+} ) );
+vi.mock( '../../grid-context', () => ( { usePlansGridContext: vi.fn() } ) );
+vi.mock( '@automattic/data-stores', async () => ( {
+	Plans: {
+		...(
+			await vi.importActual< typeof import( '@automattic/data-stores' ) >(
+				'@automattic/data-stores'
+			)
+		).Plans,
+		usePricingMetaForGridPlans: vi.fn(),
+	},
+	AddOns: {
+		useStorageAddOns: vi.fn(),
+	},
+} ) );
+
 describe( 'BillingTimeframe', () => {
 	const defaultProps = {
-		billingTimeframe: 'per month, billed annually',
+		billingTimeframe: 'per month, billed yearly, excl. taxes',
 	};
 
 	beforeEach( () => {
-		jest.clearAllMocks();
+		vi.clearAllMocks();
 	} );
 
 	test( 'should show savings with yearly when plan is monthly', () => {
@@ -259,6 +264,39 @@ describe( 'BillingTimeframe', () => {
 		expect( container ).toHaveTextContent(
 			`per month, ${ originalPrice } billed every three years, excl. taxes`
 		);
+	} );
+
+	// Signup renders this branch. It silently lost its "excl. taxes" suffix in
+	// #103041 and nobody noticed for a year (MARTECH-3020), so pin the suffix.
+	describe( 'simplified billing description', () => {
+		test.each( [
+			[ PLAN_BUSINESS, PLAN_ANNUAL_PERIOD, 12 ],
+			[ PLAN_BUSINESS_2_YEARS, PLAN_BIENNIAL_PERIOD, 24 ],
+			[ PLAN_BUSINESS_3_YEARS, PLAN_TRIENNIAL_PERIOD, 36 ],
+		] )( 'should show months and excl. taxes for %s', ( planSlug, billingPeriod, months ) => {
+			usePlansGridContext.mockImplementation( () => ( {
+				showSimplifiedBillingDescription: true,
+				gridPlansIndex: {
+					[ planSlug ]: {
+						isMonthlyPlan: false,
+						pricing: {
+							currencyCode: 'USD',
+							originalPrice: { full: 120, monthly: 10 },
+							discountedPrice: { full: null, monthly: null },
+							billingPeriod,
+						},
+					},
+				},
+			} ) );
+
+			const { container } = render(
+				<BillingTimeframe { ...defaultProps } planSlug={ planSlug } />
+			);
+
+			expect( container ).toHaveTextContent(
+				`per month, billed every ${ months } months, excl. taxes`
+			);
+		} );
 	} );
 
 	test( 'show refund period period for annual plan', () => {

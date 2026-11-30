@@ -1,7 +1,4 @@
-import percentageFactory from 'percentage-regex';
-
-const percentageRegex = percentageFactory( { exact: true } );
-const isPercentage = ( val ) => percentageRegex.test( val );
+const isPercentage = ( val ) => /^(\d+(\.\d+)?|\.\d+) ?%$/i.test( val );
 
 const embedsConfig = {
 	default: {
@@ -47,7 +44,7 @@ const embedsConfig = {
 				height: height + 'px',
 			};
 		},
-		urlRegex: /\/\/embed.spotify.com/,
+		urlRegex: /\/\/embed\.spotify\.com/,
 	},
 	soundcloud: {
 		sizingFunction: function soundcloudEmbedSizingFunction( embed, availableWidth ) {

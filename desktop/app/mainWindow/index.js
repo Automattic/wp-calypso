@@ -4,7 +4,7 @@ const Config = require( '../lib/config' );
 const log = require( '../lib/logger' )( 'desktop:runapp' );
 const { isNonDesktopLoginUrl } = require( '../lib/login' );
 const platform = require( '../lib/platform' );
-const SessionManager = require( '../lib/session' );
+const SessionManager = require( '../lib/session' ).default;
 const Settings = require( '../lib/settings' );
 const settingConstants = require( '../lib/settings/constants' );
 const System = require( '../lib/system' );
@@ -105,6 +105,15 @@ function showAppWindow() {
 				height: newBounds.height - boundsPadding.height,
 			} );
 		}, 10 );
+	} );
+
+	// The window's own webContents renders the title bar, so Electron gives it the keyboard
+	// every time the window is activated. Hand it to the content view instead, otherwise the
+	// user cannot type anywhere until the app restarts. See DOTAPP-7.
+	mainWindow.on( 'focus', function () {
+		if ( ! mainView.webContents.isDestroyed() ) {
+			mainView.webContents.focus();
+		}
 	} );
 
 	SessionManager.init( mainWindow );

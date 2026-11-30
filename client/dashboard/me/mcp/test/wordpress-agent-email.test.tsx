@@ -1,13 +1,14 @@
-/** @jest-environment jsdom */
+/** @vitest-environment jsdom */
 import {
 	bigSkyPluginQuery,
 	queryClient,
 	sitePostByEmailSettingsQuery,
+	sitesQuery,
 } from '@automattic/api-queries';
 import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import nock from 'nock';
-import { APP_CONTEXT_DEFAULT_CONFIG } from '../../../app/context';
+import { vi } from 'vitest';
 import { render } from '../../../test-utils';
 import WordPressAgentEmail from '../wordpress-agent-email';
 import type { Site } from '@automattic/api-core';
@@ -41,13 +42,13 @@ const JETPACK_SITE = {
 	jetpack: true,
 	is_wpcom_atomic: false,
 } as Site;
-const sitesQuery = APP_CONTEXT_DEFAULT_CONFIG.queries.sitesQuery( {
+const visibleSitesQuery = sitesQuery( 'all', {
 	site_visibility: 'visible',
 	include_a8c_owned: false,
 } );
 
 function seedSite( site = SITE ) {
-	queryClient.setQueryData( sitesQuery.queryKey, [ site ] );
+	queryClient.setQueryData( visibleSitesQuery.queryKey, [ site ] );
 	queryClient.setQueryData( bigSkyPluginQuery( site.ID ).queryKey, {
 		blog_id: site.ID,
 		enabled: true,
@@ -75,7 +76,7 @@ beforeEach( () => {
 		mutations: { retry: false },
 	} );
 	Object.defineProperty( window.navigator, 'clipboard', {
-		value: { writeText: jest.fn().mockResolvedValue( undefined ) },
+		value: { writeText: vi.fn().mockResolvedValue( undefined ) },
 		configurable: true,
 	} );
 } );
@@ -88,15 +89,14 @@ describe( '<WordPressAgentEmail />', () => {
 
 		expect( screen.getByRole( 'heading', { name: 'Email' } ) ).toBeVisible();
 		expect( screen.getByRole( 'combobox', { name: 'Select site' } ) ).toHaveValue(
-			'email-agent.wordpress.com'
+			'Email Agent — email-agent.wordpress.com'
 		);
-		expect( screen.getByRole( 'heading', { name: 'Connected' } ) ).toBeVisible();
-		expect( screen.getByLabelText( 'AI agent email address' ) ).toHaveValue(
+		expect( screen.getByLabelText( 'Agent email' ) ).toHaveValue(
 			'agent+secret@post.wordpress.com'
 		);
 		expect(
 			screen.getByText( 'test@example.com', { selector: 'strong' } ).parentElement
-		).toHaveTextContent( 'Only responds to email from test@example.com.' );
+		).toHaveTextContent( 'Your agent only replies to test@example.com.' );
 
 		const addToContacts = screen.getByRole( 'link', { name: 'Add to contacts' } );
 		expect( addToContacts ).toHaveAttribute( 'download', 'email-agent.wordpress.com.vcf' );
@@ -125,10 +125,9 @@ describe( '<WordPressAgentEmail />', () => {
 		render( <WordPressAgentEmail />, { queryClient } );
 
 		expect(
-			screen.getByRole( 'heading', { name: 'Email isn’t available for this site' } )
-		).toBeVisible();
-		expect(
-			screen.getByText( 'Upgrade this site’s plan to enable a WordPress Agent email address.' )
+			screen.getByRole( 'heading', {
+				name: 'Agent email isn’t available on this site’s current plan.',
+			} )
 		).toBeVisible();
 		expect( screen.getByRole( 'link', { name: 'View plans' } ) ).toBeVisible();
 	} );
@@ -141,11 +140,13 @@ describe( '<WordPressAgentEmail />', () => {
 
 		const { recordTracksEvent } = render( <WordPressAgentEmail />, { queryClient } );
 
-		expect( screen.getByRole( 'heading', { name: 'Not connected on this site' } ) ).toBeVisible();
+		expect(
+			screen.getByRole( 'heading', { name: 'Turn on the email address for this site’s AI agent.' } )
+		).toBeVisible();
 		await userEvent.click( screen.getByRole( 'button', { name: 'Enable email' } ) );
 
 		await waitFor( () => expect( createRequest.isDone() ).toBe( true ) );
-		expect( await screen.findByLabelText( 'AI agent email address' ) ).toHaveValue(
+		expect( await screen.findByLabelText( 'Agent email' ) ).toHaveValue(
 			'agent+new-secret@post.wordpress.com'
 		);
 		expect( recordTracksEvent ).toHaveBeenCalledWith( 'calypso_wordpress_agent_email_enabled', {
@@ -165,7 +166,7 @@ describe( '<WordPressAgentEmail />', () => {
 		render( <WordPressAgentEmail />, { queryClient } );
 
 		await waitFor( () => expect( statusRequest.isDone() ).toBe( true ) );
-		expect( await screen.findByLabelText( 'AI agent email address' ) ).toHaveValue(
+		expect( await screen.findByLabelText( 'Agent email' ) ).toHaveValue(
 			'agent+atomic-secret@post.wordpress.com'
 		);
 	} );
@@ -182,7 +183,7 @@ describe( '<WordPressAgentEmail />', () => {
 		render( <WordPressAgentEmail />, { queryClient } );
 
 		await waitFor( () => expect( settingsRequest.isDone() ).toBe( true ) );
-		expect( await screen.findByLabelText( 'AI agent email address' ) ).toHaveValue(
+		expect( await screen.findByLabelText( 'Agent email' ) ).toHaveValue(
 			'agent+jetpack-secret@post.wordpress.com'
 		);
 	} );

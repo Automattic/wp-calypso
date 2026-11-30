@@ -1,9 +1,4 @@
-import {
-	DomainProductSlugs,
-	DotcomPlans,
-	WooHostedPlans,
-	getPlanNames,
-} from '@automattic/api-core';
+import { DomainProductSlugs, DotcomPlans, WooHostedPlans } from '@automattic/api-core';
 import {
 	purchaseQuery,
 	sitePurchasesQuery,
@@ -14,25 +9,28 @@ import {
 } from '@automattic/api-queries';
 import { useHasEnTranslation } from '@automattic/i18n-utils';
 import { useMutation, useQuery, useSuspenseQuery } from '@tanstack/react-query';
-import { Link, useRouter } from '@tanstack/react-router';
-import { Button } from '@wordpress/components';
-import { useDispatch } from '@wordpress/data';
+import { useRouter } from '@tanstack/react-router';
 import { createInterpolateElement } from '@wordpress/element';
 import { __, _n, sprintf } from '@wordpress/i18n';
-import { store as noticesStore } from '@wordpress/notices';
+import { Link } from '@wordpress/ui';
 import { differenceInCalendarDays } from 'date-fns';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { useAnalytics } from '../../../app/analytics';
 import { useAuth } from '../../../app/auth';
+import { useConsumeSearchParams } from '../../../app/hooks/use-consume-search-params';
 import { useLocale } from '../../../app/locale';
 import { changePaymentMethodRoute, purchaseSettingsRoute } from '../../../app/router/me';
-import Notice from '../../../components/notice';
+import { withSnackbar } from '../../../app/snackbars/with-snackbar';
+import Notice, {
+	NoticeActionButton,
+	RouterNoticeActionLinkButton,
+} from '../../../components/notice';
 import {
 	PlanExpiryNotice,
 	hasPlanExpiryNotice,
 	isEligibleForPlanExpiryNotice,
 } from '../../../components/plan-expiry-notice';
-import { formatDate } from '../../../utils/datetime';
+import RouterLink from '../../../components/router-link';
 import { wpcomLink } from '../../../utils/link';
 import {
 	isExpiredOrRemoved,
@@ -53,8 +51,8 @@ import {
 	getUpgradedPurchaseRedirectUrl,
 	getWpcomPlanChangeUrl,
 } from '../../../utils/site-url';
-import { useIsSplitCancelRemoveEnabled } from '../cancel-purchase/use-is-split-cancel-remove-enabled';
 import { CancellationOfferNotice } from './cancellation-offer-notice';
+import { getDelayedDowngradeNotice } from './get-delayed-downgrade-notice';
 import {
 	OtherRenewablePurchasesNotice,
 	shouldShowOtherRenewablePurchasesNotice,
@@ -65,50 +63,45 @@ import { PurchaseExpiringNotice, shouldShowExpiringNotice } from './purchase-exp
 import { RenewNoticeAction, shouldShowRenewNoticeAction } from './renew-notice-action';
 import type { Purchase } from '@automattic/api-core';
 
+// One-shot flags from the redirects that land here. They leave the URL on arrival, so a refresh or
+// Back doesn't show their notices again.
+const NOTICE_FLAGS = [
+	'upgraded',
+	'cancelled',
+	'downgraded',
+	'free_month',
+	'plan_changed',
+	'delayed_downgrade_scheduled',
+] as const;
+const NOTICE_PARAMS = [ ...NOTICE_FLAGS, 'intent' ] as const;
+
 export function PurchaseNotice( { purchase }: { purchase: Purchase } ) {
 	const { user } = useAuth();
 	const locale = useLocale();
 	const { recordTracksEvent } = useAnalytics();
-	const isSplitCancelRemoveEnabled = useIsSplitCancelRemoveEnabled();
+	const hasEnTranslation = useHasEnTranslation();
+	const { refunded } = purchaseSettingsRoute.useSearch();
+	const router = useRouter();
 	const {
-		refunded,
 		upgraded,
 		cancelled,
 		downgraded,
+		free_month,
 		plan_changed,
 		delayed_downgrade_scheduled,
 		intent,
-	} = purchaseSettingsRoute.useSearch();
-	const navigate = purchaseSettingsRoute.useNavigate();
-	const router = useRouter();
+	} = useConsumeSearchParams( NOTICE_PARAMS, {
+		when: ( params ) => NOTICE_FLAGS.some( ( flag ) => params[ flag ] === 'true' ),
+	} );
 	// Show the transient cancelled success notice once after a cancel redirects
 	// here. The URL search param is cleared immediately so that a refresh / back
 	// navigation falls through to the regular expiring notice.
-	const [ showCancelledNotice, setShowCancelledNotice ] = useState( Boolean( cancelled ) );
-	const [ cancelledIntent ] = useState( () => ( cancelled ? intent : undefined ) );
-	useEffect( () => {
-		if ( cancelled ) {
-			navigate( {
-				search: ( prev: Record< string, unknown > ) => {
-					const { cancelled: _cancelled, intent: _intent, ...rest } = prev;
-					return rest;
-				},
-				replace: true,
-			} );
-		}
-	}, [ cancelled, navigate ] );
-	const [ showDowngradedNotice, setShowDowngradedNotice ] = useState( Boolean( downgraded ) );
-	useEffect( () => {
-		if ( downgraded ) {
-			navigate( {
-				search: ( prev: Record< string, unknown > ) => {
-					const { downgraded: _downgraded, ...rest } = prev;
-					return rest;
-				},
-				replace: true,
-			} );
-		}
-	}, [ downgraded, navigate ] );
+	const [ showCancelledNotice, setShowCancelledNotice ] = useState( cancelled === 'true' );
+	const [ cancelledIntent ] = useState( () =>
+		cancelled === 'true' && intent === 'auto-renew' ? ( 'auto-renew' as const ) : undefined
+	);
+	const [ showDowngradedNotice, setShowDowngradedNotice ] = useState( downgraded === 'true' );
+	const [ showFreeMonthNotice, setShowFreeMonthNotice ] = useState( free_month === 'true' );
 	// Transient success notice shown after a change-plan checkout (upgrade or
 	// downgrade) redirects back here with `?plan_changed=true`. The param is
 	// stripped immediately so it doesn't survive a refresh or back navigation.
@@ -116,35 +109,15 @@ export function PurchaseNotice( { purchase }: { purchase: Purchase } ) {
 	// present: plan_changed=true comes from the redirect_to template and is a
 	// red herring in that flow — the delayed-downgrade notice is the right one.
 	const [ showPlanChangedNotice, setShowPlanChangedNotice ] = useState(
-		Boolean( plan_changed ) && ! delayed_downgrade_scheduled
+		plan_changed === 'true' && delayed_downgrade_scheduled !== 'true'
 	);
-	useEffect( () => {
-		if ( plan_changed ) {
-			navigate( {
-				search: ( prev: Record< string, unknown > ) => {
-					const { plan_changed: _plan_changed, ...rest } = prev;
-					return rest;
-				},
-				replace: true,
-			} );
-		}
-	}, [ plan_changed, navigate ] );
-	// Strip ?delayed_downgrade_scheduled from the URL on mount so refresh
-	// doesn't re-trigger anything; the persistent warning notice handles display.
-	useEffect( () => {
-		if ( delayed_downgrade_scheduled ) {
-			navigate( {
-				search: ( prev: Record< string, unknown > ) => {
-					const { delayed_downgrade_scheduled: _delayed_downgrade_scheduled, ...rest } = prev;
-					return rest;
-				},
-				replace: true,
-			} );
-		}
-	}, [ delayed_downgrade_scheduled, navigate ] );
-	const { createSuccessNotice, createErrorNotice } = useDispatch( noticesStore );
 	const { mutate: cancelDelayedDowngrade, isPending: isCancellingDelayedDowngrade } = useMutation(
-		setDelayedDowngradeMutation()
+		withSnackbar( setDelayedDowngradeMutation(), {
+			success: __( 'Your scheduled downgrade has been cancelled.' ),
+			error: __(
+				'There was a problem cancelling your scheduled downgrade. Please try again later or contact support.'
+			),
+		} )
 	);
 	const { data: purchaseAttachedTo } = useQuery( {
 		...purchaseQuery( purchase.attached_to_purchase_id ?? 0 ),
@@ -177,22 +150,12 @@ export function PurchaseNotice( { purchase }: { purchase: Purchase } ) {
 		/>
 	) : null;
 
-	const [ showUpgradedNotice, setShowUpgradedNotice ] = useState( () => Boolean( upgraded ) );
-
-	useEffect( () => {
-		if ( upgraded ) {
-			// Strip ?upgraded from the URL so the notice doesn't survive refresh.
-			navigate( {
-				search: { refunded },
-				replace: true,
-			} );
-		}
-	}, [ upgraded, refunded, navigate ] );
+	const [ showUpgradedNotice, setShowUpgradedNotice ] = useState( upgraded === 'true' );
 
 	// Transient cancelled success notice — suppresses every other notice until
 	// dismissed, refreshed, or navigated-away-and-back. Gated on the
 	// `?cancelled=true` search param set by the cancel redirect.
-	if ( isSplitCancelRemoveEnabled && showCancelledNotice ) {
+	if ( showCancelledNotice ) {
 		return (
 			<PurchaseCancelledNotice
 				purchase={ purchase }
@@ -210,6 +173,14 @@ export function PurchaseNotice( { purchase }: { purchase: Purchase } ) {
 		);
 	}
 
+	if ( showFreeMonthNotice ) {
+		return (
+			<Notice variant="success" onClose={ () => setShowFreeMonthNotice( false ) }>
+				{ __( 'Your free month is added to your account! Enjoy!' ) }
+			</Notice>
+		);
+	}
+
 	if ( showPlanChangedNotice ) {
 		return (
 			<Notice variant="success" onClose={ () => setShowPlanChangedNotice( false ) }>
@@ -222,81 +193,45 @@ export function PurchaseNotice( { purchase }: { purchase: Purchase } ) {
 		);
 	}
 
-	// Persistent warning notice when a delayed downgrade is pending. Left ungated
-	// by `plans/delayed-downgrade` so a scheduled downgrade (and its cancel
-	// button) always stays visible, even if the flag is turned off as a kill
-	// switch while a downgrade is pending.
-	if ( purchase.is_delayed_downgrade_pending ) {
-		const slug = purchase.delayed_downgrade_to_product_slug;
-		const planNames = getPlanNames() as Record< string, string | undefined >;
-		const targetPlanName = slug ? planNames[ slug ] ?? null : null;
-		// `renew_date` is the next auto-renewal attempt date, which for annual
-		// plans is up to 30 days before expiry. The downgrade takes effect on
-		// that renewal, so it's the accurate date to show the customer.
-		const renewalDate = purchase.renew_date
-			? formatDate( new Date( purchase.renew_date ), locale, { dateStyle: 'long' } )
-			: null;
-		const getDelayedDowngradeMessage = () => {
-			if ( targetPlanName && renewalDate ) {
-				return sprintf(
-					// translators: %1$s is the name of the plan, e.g. "Personal"; %2$s is a date, e.g. "January 1, 2026"
-					__( 'Your plan is scheduled to downgrade to %1$s at your next renewal on %2$s.' ),
-					targetPlanName,
-					renewalDate
-				);
-			}
-			if ( renewalDate ) {
-				return sprintf(
-					// translators: %s is a date, e.g. "January 1, 2026"
-					__( 'Your plan is scheduled to downgrade at your next renewal on %s.' ),
-					renewalDate
-				);
-			}
-			if ( targetPlanName ) {
-				return sprintf(
-					// translators: %s is the name of the plan, e.g. "Personal"
-					__( 'Your plan is scheduled to downgrade to %s at your next renewal.' ),
-					targetPlanName
-				);
-			}
-			return __( 'Your plan is scheduled to downgrade at your next renewal.' );
-		};
+	const delayedDowngradeNotice = getDelayedDowngradeNotice( purchase, locale, hasEnTranslation );
+	if ( delayedDowngradeNotice ) {
 		return (
 			<Notice
 				variant="warning"
 				actions={
-					<Button
-						variant="secondary"
-						size="compact"
-						onClick={ () => {
-							recordTracksEvent( 'calypso_purchases_cancel_delayed_downgrade_click', {
-								purchase_id: purchase.ID,
-							} );
-							cancelDelayedDowngrade(
-								{ purchaseId: purchase.ID, enabled: false },
-								{
-									onSuccess: () =>
-										createSuccessNotice( __( 'Your scheduled downgrade has been cancelled.' ), {
-											type: 'snackbar',
-										} ),
-									onError: () =>
-										createErrorNotice(
-											__(
-												'There was a problem cancelling your scheduled downgrade. Please try again later or contact support.'
-											),
-											{ type: 'snackbar' }
-										),
+					<>
+						{ delayedDowngradeNotice.isRetryingRenewal && (
+							<RouterNoticeActionLinkButton
+								variant="solid"
+								to={ changePaymentMethodRoute.fullPath }
+								params={ { purchaseId: purchase.ID } }
+								onClick={ () =>
+									recordTracksEvent(
+										'calypso_purchases_delayed_downgrade_update_payment_method_click',
+										{ purchase_id: purchase.ID }
+									)
 								}
-							);
-						} }
-						disabled={ isCancellingDelayedDowngrade }
-						isBusy={ isCancellingDelayedDowngrade }
-					>
-						{ __( 'Cancel downgrade' ) }
-					</Button>
+							>
+								{ __( 'Update payment method' ) }
+							</RouterNoticeActionLinkButton>
+						) }
+						<NoticeActionButton
+							variant="outline"
+							onClick={ () => {
+								recordTracksEvent( 'calypso_purchases_cancel_delayed_downgrade_click', {
+									purchase_id: purchase.ID,
+								} );
+								cancelDelayedDowngrade( { purchaseId: purchase.ID, enabled: false } );
+							} }
+							disabled={ isCancellingDelayedDowngrade }
+							loading={ isCancellingDelayedDowngrade }
+						>
+							{ __( 'Cancel downgrade' ) }
+						</NoticeActionButton>
+					</>
 				}
 			>
-				{ getDelayedDowngradeMessage() }
+				{ delayedDowngradeNotice.message }
 			</Notice>
 		);
 	}
@@ -353,7 +288,7 @@ export function PurchaseNotice( { purchase }: { purchase: Purchase } ) {
 						params: { purchaseId: purchase.ID },
 					} ).href
 				}
-				viewOtherPlansUrl={ getWpcomPlanChangeUrl( purchase, getPlanChangeReturnUrls() ) }
+				viewOtherPlansUrl={ getWpcomPlanChangeUrl( purchase, getPlanChangeReturnUrls( purchase ) ) }
 				locale={ locale }
 				surface="dashboard-purchase-settings"
 				recordTracksEvent={ recordTracksEvent }
@@ -379,13 +314,11 @@ export function PurchaseNotice( { purchase }: { purchase: Purchase } ) {
 
 	if ( shouldShowExpiredRenewNotice( purchase, purchaseAttachedTo ) ) {
 		return (
-			<>
-				<ExpiredRenewNotice
-					purchase={ purchase }
-					purchaseAttachedTo={ purchaseAttachedTo }
-					refunded={ refunded }
-				/>
-			</>
+			<ExpiredRenewNotice
+				purchase={ purchase }
+				purchaseAttachedTo={ purchaseAttachedTo }
+				refunded={ refunded }
+			/>
 		);
 	}
 
@@ -525,28 +458,31 @@ function ExpiredRenewNotice( {
 			'Your <managePurchase>%(purchaseName)s plan</managePurchase> (which includes your %(includedPurchaseName)s subscription) has expired and will be removed soon unless it is renewed.'
 		)
 			? // translators: purchaseName is the name of the plan, includedPurchaseName is the name of the subscription included in the plan
-			  __(
+				__(
 					'Your <managePurchase>%(purchaseName)s plan</managePurchase> (which includes your %(includedPurchaseName)s subscription) has expired and will be removed soon unless it is renewed.'
-			  )
+				)
 			: // translators: purchaseName is the name of the plan, includedPurchaseName is the name of the subscription included in the plan
-			  __(
+				__(
 					'Your <managePurchase>%(purchaseName)s plan</managePurchase> (which includes your %(includedPurchaseName)s subscription) has expired and is no longer in use.'
-			  );
+				);
 
 	return (
 		<Notice variant="error">
 			{ createInterpolateElement(
 				sprintf( messageText, {
 					purchaseName: currentPurchase.is_domain
-						? currentPurchase.meta ?? ''
+						? ( currentPurchase.meta ?? '' )
 						: currentPurchase.product_name,
 					includedPurchaseName: includedPurchase.is_domain
-						? includedPurchase.meta ?? ''
+						? ( includedPurchase.meta ?? '' )
 						: includedPurchase.product_name,
 				} ),
 				{
 					managePurchase: (
-						<Link to={ purchaseSettingsRoute.fullPath } params={ { purchaseId: purchase.ID } } />
+						<RouterLink
+							to={ purchaseSettingsRoute.fullPath }
+							params={ { purchaseId: purchase.ID } }
+						/>
 					),
 				}
 			) }
@@ -586,7 +522,7 @@ function InAppPurchaseNotice( { purchase }: { purchase: Purchase } ) {
 					'This product is an in-app purchase. You can manage it from within <managePurchase/>the app store</managePurchase>.'
 				),
 				{
-					managePurchase: <a href={ purchase.iap_purchase_management_link ?? undefined } />,
+					managePurchase: <Link href={ purchase.iap_purchase_management_link ?? undefined } />,
 				}
 			) }
 		</Notice>
@@ -606,7 +542,7 @@ function TrialNotice( { purchase }: { purchase: Purchase } ) {
 			} );
 
 			window.location.href =
-				getSitePurchaseUpgradeUrl( purchase, getUpgradedPurchaseRedirectUrl() ) ?? '';
+				getSitePurchaseUpgradeUrl( purchase, getUpgradedPurchaseRedirectUrl( purchase ) ) ?? '';
 			return;
 		}
 
@@ -631,7 +567,7 @@ function TrialNotice( { purchase }: { purchase: Purchase } ) {
 		purchase.product_slug === WooHostedPlans.WOO_HOSTED_FREE_TRIAL_PLAN_MONTHLY
 			? __( 'Commerce' )
 			: // translators: Business is a plan name
-			  __( 'Business' );
+				__( 'Business' );
 	const noticeText = daysToExpiry
 		? sprintf(
 				// translators: %expiry is the number of days remaining on the trial, %productType is the type of product (e.g. ecommerce)
@@ -644,7 +580,7 @@ function TrialNotice( { purchase }: { purchase: Purchase } ) {
 					expiry: String( daysToExpiry ),
 					productType: productType as string,
 				}
-		  )
+			)
 		: sprintf(
 				// translators: %productType is the type of product (e.g. ecommerce)
 				__(
@@ -653,7 +589,7 @@ function TrialNotice( { purchase }: { purchase: Purchase } ) {
 				{
 					productType,
 				}
-		  );
+			);
 
 	return (
 		<Notice
@@ -661,9 +597,9 @@ function TrialNotice( { purchase }: { purchase: Purchase } ) {
 				isCloseToExpiration( purchase ) && ! isRecentMonthlyPurchase( purchase ) ? 'error' : 'info'
 			}
 			actions={
-				<Button variant="primary" onClick={ onClickUpgrade }>
+				<NoticeActionButton variant="solid" onClick={ onClickUpgrade }>
 					{ __( 'Upgrade now' ) }
-				</Button>
+				</NoticeActionButton>
 			}
 		>
 			{ noticeText }
@@ -692,9 +628,9 @@ function shouldShowCardExpiringNotice( purchase: Purchase ): boolean {
 export function shouldShowCardExpiringWarning( purchase: Purchase ): boolean {
 	return Boolean(
 		! isIncludedWithPlan( purchase ) &&
-			purchase.payment_card_id &&
-			creditCardExpiresBeforeSubscription( purchase ) &&
-			isCloseToExpiration( purchase )
+		purchase.payment_card_id &&
+		creditCardExpiresBeforeSubscription( purchase ) &&
+		isCloseToExpiration( purchase )
 	);
 }
 
@@ -706,7 +642,9 @@ function CreditCardExpiringNotice( { purchase }: { purchase: Purchase } ) {
 	};
 
 	const linkComponent = {
-		link: <Link to={ changePaymentMethodRoute.fullPath } params={ { purchaseId: purchase.ID } } />,
+		link: (
+			<RouterLink to={ changePaymentMethodRoute.fullPath } params={ { purchaseId: purchase.ID } } />
+		),
 	};
 
 	const translatedMessage = creditCardHasAlreadyExpired( purchase )
@@ -716,14 +654,14 @@ function CreditCardExpiringNotice( { purchase }: { purchase: Purchase } ) {
 					'Your %(cardType)s ending in %(cardNumber)d expired %(cardExpiry)s – before the next renewal. Please <link>update your payment information</link>.'
 				),
 				cardDetails
-		  )
+			)
 		: sprintf(
 				// translators: cardType is a credit card brand, cardNumber is the last 4 digits of the credit card number, and cardExpiry is the card expiration date.
 				__(
 					'Your %(cardType)s ending in %(cardNumber)d expires %(cardExpiry)s – before the next renewal. Please <link>update your payment information</link>.'
 				),
 				cardDetails
-		  );
+			);
 
 	return (
 		<Notice variant={ shouldShowCardExpiringWarning( purchase ) ? 'error' : 'info' }>

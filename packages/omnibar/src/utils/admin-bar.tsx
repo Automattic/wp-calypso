@@ -1,4 +1,5 @@
 import { dispatch } from '@wordpress/data';
+import { Icon, comment, home, plus, search, update } from '@wordpress/icons';
 import type {
 	AdminBarNode,
 	OmnibarHrefResolver,
@@ -13,13 +14,21 @@ export function buildOmnibarNodesFromAdminBarNodes(
 	resolveHref?: OmnibarHrefResolver
 ): OmnibarNodes {
 	const omnibarNodes: OmnibarNodes = {};
-	const siteActionNodes: OmnibarNode[] = [];
+	const siteNodes: OmnibarNode[] = [];
+	const userNodes: OmnibarNode[] = [];
 
 	const nodeMap = new Map< string, OmnibarNode >();
 	for ( const node of adminBarNodes ) {
+		const builder = builders?.[ node.id ];
+		const built = builder?.( node );
+		if ( built === null ) {
+			continue;
+		}
+
 		const omnibarNode: OmnibarNode = {
 			id: node.id,
 			title: node.meta?.menu_title || node.title || '',
+			tooltip: node.meta?.title || undefined,
 			href: node.href && resolveHref ? resolveHref( node.href ) : node.href,
 			group: node.group,
 		};
@@ -29,10 +38,13 @@ export function buildOmnibarNodesFromAdminBarNodes(
 		}
 
 		switch ( node.id ) {
-			case 'wp-logo':
+			case 'wp-logo': {
+				const doc = new DOMParser().parseFromString( node.title || '', 'text/html' );
+				omnibarNode.title = undefined;
+				omnibarNode.label = doc.querySelector( '.screen-reader-text' )?.textContent?.trim();
 				omnibarNodes.home = omnibarNode;
-				omnibarNodes.home.title = undefined;
 				break;
+			}
 			case 'site-name': {
 				const doc = new DOMParser().parseFromString( node.title || '', 'text/html' );
 				const siteIcon = doc.querySelector( 'img' );
@@ -45,52 +57,40 @@ export function buildOmnibarNodesFromAdminBarNodes(
 						alt={ siteIcon?.getAttribute( 'alt' ) || '' }
 					/>
 				) : (
-					<span className="dashicons-before dashicons-admin-home" />
+					<Icon icon={ home } />
 				);
 				omnibarNodes.site = omnibarNode;
 				break;
 			}
 			case 'new-content': {
-				omnibarNode.icon = <span className="dashicons-before dashicons-plus" />;
+				omnibarNode.icon = <Icon icon={ plus } />;
 				omnibarNode.className = 'omnibar__new-content';
-				siteActionNodes.push( omnibarNode );
 				break;
 			}
 			case 'comments': {
 				const doc = new DOMParser().parseFromString( node.title || '', 'text/html' );
-				omnibarNode.title = undefined;
+				omnibarNode.title = doc.querySelector( '.pending-count' )?.textContent?.trim();
 				omnibarNode.label = doc.querySelector( '.screen-reader-text' )?.textContent?.trim();
-				omnibarNode.icon = <span className="dashicons-before dashicons-admin-comments" />;
-				omnibarNode.meta = {
-					subtitle: doc.querySelector( '.pending-count' )?.textContent?.trim(),
-				};
-				siteActionNodes.push( omnibarNode );
+				omnibarNode.icon = <Icon icon={ comment } />;
+				omnibarNode.className = 'omnibar__comments';
 				break;
 			}
 			case 'updates': {
 				const doc = new DOMParser().parseFromString( node.title || '', 'text/html' );
-				omnibarNode.title = undefined;
+				omnibarNode.title = doc.querySelector( '.ab-label' )?.textContent?.trim();
 				omnibarNode.label = doc.querySelector( '.screen-reader-text' )?.textContent?.trim();
-				omnibarNode.icon = <span className="dashicons-before dashicons-update" />;
+				omnibarNode.icon = <Icon icon={ update } />;
 				omnibarNode.className = 'omnibar__updates';
-				omnibarNode.meta = {
-					subtitle: doc.querySelector( '.ab-label' )?.textContent?.trim(),
-				};
-				siteActionNodes.push( omnibarNode );
 				break;
 			}
 			case 'command-palette': {
 				const doc = new DOMParser().parseFromString( node.title || '', 'text/html' );
-				omnibarNode.title = undefined;
+				omnibarNode.title = doc.querySelector( 'kbd' )?.textContent?.trim();
 				omnibarNode.label = doc.querySelector( '.screen-reader-text' )?.textContent?.trim();
-				omnibarNode.icon = <span className="dashicons-before dashicons-search" />;
-				omnibarNode.meta = {
-					subtitle: doc.querySelector( 'kbd' )?.textContent?.trim(),
-				};
+				omnibarNode.icon = <Icon icon={ search } className="omnibar__search-icon" />;
 				// The node points at `#` and relies on an inline onclick handler.
 				omnibarNode.href = undefined;
 				omnibarNode.onClick = () => ( dispatch( 'core/commands' ) as { open: () => void } ).open();
-				siteActionNodes.push( omnibarNode );
 				break;
 			}
 			case 'my-account': {
@@ -131,16 +131,25 @@ export function buildOmnibarNodesFromAdminBarNodes(
 			}
 		}
 
-		const builder = builders?.[ node.id ];
 		if ( builder ) {
-			Object.assign( omnibarNode, builder( node ) );
+			Object.assign( omnibarNode, built );
+		}
+
+		if ( ! node.parent && omnibarNode !== omnibarNodes.home && omnibarNode !== omnibarNodes.site ) {
+			siteNodes.push( omnibarNode );
+		} else if ( node.parent === 'top-secondary' && omnibarNode !== omnibarNodes.user ) {
+			userNodes.push( omnibarNode );
 		}
 
 		nodeMap.set( node.id, omnibarNode );
 	}
 
-	if ( siteActionNodes.length > 0 ) {
-		omnibarNodes.siteActions = siteActionNodes;
+	if ( siteNodes.length > 0 ) {
+		omnibarNodes.siteNodes = siteNodes;
+	}
+
+	if ( userNodes.length > 0 ) {
+		omnibarNodes.userNodes = userNodes;
 	}
 
 	for ( const node of adminBarNodes ) {
@@ -161,4 +170,15 @@ export function buildOmnibarNodesFromAdminBarNodes(
 	}
 
 	return omnibarNodes;
+}
+
+export function parseAdminBarNodeTitle( node: AdminBarNode ) {
+	const doc = new DOMParser().parseFromString( node.title || '', 'text/html' );
+	return {
+		text: doc.body.textContent?.trim() || undefined,
+		tooltip:
+			doc.querySelector( '[title]' )?.getAttribute( 'title' )?.trim() ||
+			node.meta?.title ||
+			undefined,
+	};
 }

@@ -1,6 +1,5 @@
 import { HostingFeatures } from '@automattic/api-core';
 import { siteBySlugQuery } from '@automattic/api-queries';
-import { isEnabled } from '@automattic/calypso-config';
 import { isSupportSession } from '@automattic/calypso-support-session';
 import { useQuery } from '@tanstack/react-query';
 import { __experimentalVStack as VStack } from '@wordpress/components';
@@ -41,7 +40,7 @@ import { hasSiteTrialEnded } from '../../utils/site-trial';
 import { getSiteTypeFeatureSupports } from '../../utils/site-type-feature-support';
 import { isSelfHostedJetpackConnected } from '../../utils/site-types';
 import { canSwitchEnvironment } from '../features';
-import SidebarEnvironmentSwitcher from '../site/sidebar-environment-switcher';
+import SidebarEnvironmentSwitcher from '../staging-site/components/sidebar-environment-switcher';
 import SiteSwitcherItem from './site-switcher-item';
 import type { Site } from '@automattic/api-core';
 import type { AnyRoute } from '@tanstack/react-router';
@@ -71,9 +70,8 @@ export default function SiteSidebar() {
 function SiteMenuSidebar( { site }: { site: Site } ) {
 	const siteSlug = site.slug;
 	const siteTypeSupports = getSiteTypeFeatureSupports( site );
-	const isApmEnabled = isEnabled( 'performance/apm' );
 
-	if ( isSiteMigrationInProgress( site ) ) {
+	if ( isSiteMigrationInProgress( site ) && ! isSupportSession() ) {
 		return null;
 	}
 
@@ -114,9 +112,6 @@ function SiteMenuSidebar( { site }: { site: Site } ) {
 						{ __( 'Domains' ) }
 					</SidebarMenuItem>
 				) }
-				{ siteTypeSupports.emails && (
-					<SidebarMenuItem to={ `/sites/${ siteSlug }/emails` }>{ __( 'Emails' ) }</SidebarMenuItem>
-				) }
 			</SidebarMenu>
 		);
 	}
@@ -146,26 +141,11 @@ function SiteMenuSidebar( { site }: { site: Site } ) {
 					{ __( 'Backups' ) }
 				</SidebarMenuItem>
 			) }
-			{ isAvailable( sitePerformanceRoute ) &&
-				siteTypeSupports.performance &&
-				( isApmEnabled ? (
-					<SidebarExpandableMenuItem
-						label={ __( 'Performance' ) }
-						icon={ chartBar }
-						to={ `/sites/${ siteSlug }/performance` }
-					>
-						<SidebarMenuItem to={ `/sites/${ siteSlug }/performance/frontend` }>
-							{ __( 'Frontend' ) }
-						</SidebarMenuItem>
-						<SidebarMenuItem to={ `/sites/${ siteSlug }/performance/backend` }>
-							{ __( 'Backend' ) }
-						</SidebarMenuItem>
-					</SidebarExpandableMenuItem>
-				) : (
-					<SidebarMenuItem icon={ chartBar } to={ `/sites/${ siteSlug }/performance` }>
-						{ __( 'Performance' ) }
-					</SidebarMenuItem>
-				) ) }
+			{ isAvailable( sitePerformanceRoute ) && siteTypeSupports.performance && (
+				<SidebarMenuItem icon={ chartBar } to={ `/sites/${ siteSlug }/performance` }>
+					{ __( 'Performance' ) }
+				</SidebarMenuItem>
+			) }
 			{ isAvailable( siteMonitoringRoute ) && siteTypeSupports.monitoring && (
 				<SidebarMenuItem icon={ pending } to={ `/sites/${ siteSlug }/monitoring` }>
 					{ __( 'Monitoring' ) }

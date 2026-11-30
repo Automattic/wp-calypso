@@ -1,23 +1,19 @@
-/**
- * @jest-environment jsdom
- */
-
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
-import '@testing-library/jest-dom';
 import { render, screen, fireEvent } from '@testing-library/react';
 import React from 'react';
+import { vi } from 'vitest';
 import SeoTitlePicker from './seo-title-picker';
 
-const mockEditPost = jest.fn();
-const mockRevealSidebarField = jest.fn().mockResolvedValue( true );
+const mockEditPost = vi.fn();
+const mockRevealSidebarField = vi.fn().mockResolvedValue( true );
 let mockCurrentMeta: Record< string, string > | undefined;
 
-jest.mock( '../utils/reveal-sidebar-field', () => ( {
+vi.mock( '../utils/reveal-sidebar-field', () => ( {
 	revealSidebarField: ( ...args: unknown[] ) => mockRevealSidebarField( ...args ),
 } ) );
 
-jest.mock( '@wordpress/data', () => ( {
+vi.mock( '@wordpress/data', () => ( {
 	useDispatch: ( store: string ) => {
 		if ( store === 'core/editor' ) {
 			return { editPost: mockEditPost };
@@ -71,7 +67,7 @@ describe( 'SeoTitlePicker', () => {
 	} );
 
 	it( 'highlights the applied option and calls onComplete', () => {
-		const onComplete = jest.fn();
+		const onComplete = vi.fn();
 		render( <SeoTitlePicker titles={ titles } onComplete={ onComplete } /> );
 		const button = screen.getByText( titles[ 1 ].title ).closest( 'button' ) as HTMLButtonElement;
 		fireEvent.click( button );
@@ -85,5 +81,23 @@ describe( 'SeoTitlePicker', () => {
 		const applied = screen.getByText( titles[ 0 ].title ).closest( 'button' ) as HTMLButtonElement;
 		expect( applied ).toHaveAttribute( 'aria-pressed', 'true' );
 		expect( screen.getByText( 'SEO title updated.' ) ).toBeInTheDocument();
+	} );
+
+	it.each( [
+		[ 'omitted', undefined ],
+		[ 'not an array', 'text' as any ],
+		[ 'an array of invalid entries', [ null, {}, { title: 7 }, { title: '  ' } ] as any ],
+	] )( 'renders nothing when the options are %s, instead of throwing', ( _label, titles ) => {
+		// History strips the picker options to save tokens, and a malformed
+		// payload can carry unusable entries. Mirrors usePickerVariations.
+		const { container } = render( <SeoTitlePicker titles={ titles } /> );
+		expect( container ).toBeEmptyDOMElement();
+	} );
+
+	it( 'skips invalid entries and renders the valid options', () => {
+		const mixed = [ null, {}, { title: 7 }, { title: 'Valid SEO Title' } ] as any;
+		render( <SeoTitlePicker titles={ mixed } /> );
+		expect( screen.getByText( 'Valid SEO Title' ) ).toBeInTheDocument();
+		expect( screen.getAllByRole( 'button' ) ).toHaveLength( 1 );
 	} );
 } );

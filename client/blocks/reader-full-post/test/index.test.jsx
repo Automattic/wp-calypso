@@ -1,36 +1,37 @@
 /**
- * @jest-environment jsdom
+ * @vitest-environment jsdom
  */
 import { render } from '@testing-library/react';
 import { Provider } from 'react-redux';
 import { createStore } from 'redux';
+import { vi } from 'vitest';
 import { usePostCommentsApiDisabled } from 'calypso/reader/data/comments';
 import { usePost } from 'calypso/reader/data/post';
 import { useStreamPostKeySelection } from 'calypso/reader/stream/use-stream-post-key-selection';
 import { FullPostView, mapStateToFullPostProps, withFullPostNavigation } from '../index';
 
-jest.mock( 'calypso/reader/data/comments', () => ( {
-	usePostCommentsApiDisabled: jest.fn(),
+vi.mock( 'calypso/reader/data/comments', () => ( {
+	usePostCommentsApiDisabled: vi.fn(),
 } ) );
 
-jest.mock( 'calypso/reader/data/post', () => ( {
-	usePost: jest.fn(),
+vi.mock( 'calypso/reader/data/post', () => ( {
+	usePost: vi.fn(),
 } ) );
 
-jest.mock( 'calypso/reader/stream/use-stream-post-key-selection', () => ( {
-	useStreamPostKeySelection: jest.fn(),
+vi.mock( 'calypso/reader/stream/use-stream-post-key-selection', () => ( {
+	useStreamPostKeySelection: vi.fn(),
 } ) );
 
 // The seen gate reads React Query caches these tests don't provide.
-jest.mock( 'calypso/reader/data/seen-posts', () => ( {
-	useIsSeenEnabled: jest.fn( () => false ),
+vi.mock( 'calypso/reader/data/seen-posts', () => ( {
+	useCanMarkSeen: vi.fn( () => false ),
 	withSeenPostsMutations: ( WrappedComponent ) => WrappedComponent,
 } ) );
 
-jest.mock( 'calypso/reader/stats', () => ( {
-	recordAction: jest.fn(),
-	recordGaEvent: jest.fn(),
-	recordTrackForPost: jest.fn(),
+vi.mock( 'calypso/reader/stats', () => ( {
+	recordAction: vi.fn(),
+	recordGaEvent: vi.fn(),
+	recordTrackForPost: vi.fn(),
 } ) );
 
 // Mock the entire FullPostView component to focus on the specific logic we're testing
@@ -130,7 +131,7 @@ describe( 'withFullPostNavigation', () => {
 	} );
 
 	it( 'resolves current, referral, previous, and next posts from Reader post queries', () => {
-		const WrappedComponent = jest.fn( () => <div data-testid="wrapped-full-post" /> );
+		const WrappedComponent = vi.fn( () => <div data-testid="wrapped-full-post" /> );
 		const FullPostNavigation = withFullPostNavigation( WrappedComponent );
 		const store = createStore( ( state = {} ) => state, {
 			readerUi: { currentStream: 'following' },
@@ -168,9 +169,59 @@ describe( 'withFullPostNavigation', () => {
 		);
 	} );
 
+	it( 'links a saved snapshot neighbor to the page it was saved from', () => {
+		const snapshotUrl = 'https://example.com/saved-page';
+		useStreamPostKeySelection.mockReturnValue( {
+			previousPostKey: { snapshotId: 'url-save-1', url: snapshotUrl },
+			nextPostKey: { blogId: 100, postId: 3 },
+		} );
+		const WrappedComponent = vi.fn( () => <div data-testid="wrapped-full-post" /> );
+		const FullPostNavigation = withFullPostNavigation( WrappedComponent );
+		const store = createStore( ( state = {} ) => state, {
+			readerUi: { currentStream: 'saved' },
+			ui: { language: { localeSlug: 'en' } },
+		} );
+
+		render(
+			<Provider store={ store }>
+				<FullPostNavigation blogId="100" postId="2" />
+			</Provider>
+		);
+
+		expect( WrappedComponent.mock.calls[ 0 ][ 0 ] ).toEqual(
+			expect.objectContaining( {
+				previousPostUrl: snapshotUrl,
+				nextPostUrl: '/reader/blogs/100/posts/3',
+			} )
+		);
+	} );
+
+	it( 'does not link a saved snapshot neighbor to a URL that is not http or https', () => {
+		useStreamPostKeySelection.mockReturnValue( {
+			previousPostKey: { snapshotId: 'url-save-1', url: 'javascript:alert(1)' },
+			nextPostKey: null,
+		} );
+		const WrappedComponent = vi.fn( () => <div data-testid="wrapped-full-post" /> );
+		const FullPostNavigation = withFullPostNavigation( WrappedComponent );
+		const store = createStore( ( state = {} ) => state, {
+			readerUi: { currentStream: 'saved' },
+			ui: { language: { localeSlug: 'en' } },
+		} );
+
+		render(
+			<Provider store={ store }>
+				<FullPostNavigation blogId="100" postId="2" />
+			</Provider>
+		);
+
+		expect( WrappedComponent.mock.calls[ 0 ][ 0 ] ).toEqual(
+			expect.objectContaining( { previousPostUrl: '#' } )
+		);
+	} );
+
 	it( 'passes the comments API disabled state from Reader comment queries', () => {
 		usePostCommentsApiDisabled.mockReturnValue( true );
-		const WrappedComponent = jest.fn( () => <div data-testid="wrapped-full-post" /> );
+		const WrappedComponent = vi.fn( () => <div data-testid="wrapped-full-post" /> );
 		const FullPostNavigation = withFullPostNavigation( WrappedComponent );
 		const store = createStore( ( state = {} ) => state, {
 			readerUi: { currentStream: 'following' },
@@ -196,7 +247,7 @@ describe( 'FullPostView Comments API Disabled Logic', () => {
 	describe( 'when comments API is disabled', () => {
 		it( 'should not render Comments component', () => {
 			const store = createMockStore();
-			const shouldShowComments = jest.fn( () => true );
+			const shouldShowComments = vi.fn( () => true );
 
 			const { queryByTestId } = render(
 				<Provider store={ store }>
@@ -209,7 +260,7 @@ describe( 'FullPostView Comments API Disabled Logic', () => {
 
 		it( 'should not render CommentButton', () => {
 			const store = createMockStore();
-			const shouldShowComments = jest.fn( () => true );
+			const shouldShowComments = vi.fn( () => true );
 
 			const { queryByTestId } = render(
 				<Provider store={ store }>
@@ -224,7 +275,7 @@ describe( 'FullPostView Comments API Disabled Logic', () => {
 	describe( 'when comments API is enabled', () => {
 		it( 'should render Comments component when shouldShowComments is true', () => {
 			const store = createMockStore();
-			const shouldShowComments = jest.fn( () => true );
+			const shouldShowComments = vi.fn( () => true );
 
 			const { queryByTestId } = render(
 				<Provider store={ store }>
@@ -240,7 +291,7 @@ describe( 'FullPostView Comments API Disabled Logic', () => {
 
 		it( 'should render CommentButton when API is enabled', () => {
 			const store = createMockStore();
-			const shouldShowComments = jest.fn( () => true );
+			const shouldShowComments = vi.fn( () => true );
 
 			const { queryByTestId } = render(
 				<Provider store={ store }>
@@ -258,10 +309,9 @@ describe( 'FullPostView Comments API Disabled Logic', () => {
 
 describe( 'FullPostView automatic mark-as-seen on view', () => {
 	const baseProps = {
-		isSeenEnabled: true,
+		canMarkSeen: true,
 		teams: [],
 		referralStream: '',
-		setViewingFullPostKey: jest.fn(),
 	};
 
 	const feedPost = {
@@ -281,11 +331,11 @@ describe( 'FullPostView automatic mark-as-seen on view', () => {
 	};
 
 	it( 'marks an unseen post as seen when the full post is viewed', () => {
-		const requestMarkAsSeen = jest.fn();
+		const requestMarkAsSeen = vi.fn();
 		const instance = new FullPostView( {
 			...baseProps,
 			requestMarkAsSeen,
-			requestMarkAsSeenBlog: jest.fn(),
+			requestMarkAsSeenBlog: vi.fn(),
 			post: { ...feedPost, is_seen: false },
 		} );
 
@@ -295,8 +345,8 @@ describe( 'FullPostView automatic mark-as-seen on view', () => {
 	} );
 
 	it( 'does not hit the seen endpoint when the post is already seen', () => {
-		const requestMarkAsSeen = jest.fn();
-		const requestMarkAsSeenBlog = jest.fn();
+		const requestMarkAsSeen = vi.fn();
+		const requestMarkAsSeenBlog = vi.fn();
 		const instance = new FullPostView( {
 			...baseProps,
 			requestMarkAsSeen,
@@ -311,11 +361,11 @@ describe( 'FullPostView automatic mark-as-seen on view', () => {
 	} );
 
 	it( 'does not hit the seen endpoint when seen is disabled for the feed', () => {
-		const requestMarkAsSeen = jest.fn();
-		const requestMarkAsSeenBlog = jest.fn();
+		const requestMarkAsSeen = vi.fn();
+		const requestMarkAsSeenBlog = vi.fn();
 		const instance = new FullPostView( {
 			...baseProps,
-			isSeenEnabled: false,
+			canMarkSeen: false,
 			requestMarkAsSeen,
 			requestMarkAsSeenBlog,
 			post: { ...feedPost, is_seen: false },
@@ -325,5 +375,173 @@ describe( 'FullPostView automatic mark-as-seen on view', () => {
 
 		expect( requestMarkAsSeen ).not.toHaveBeenCalled();
 		expect( requestMarkAsSeenBlog ).not.toHaveBeenCalled();
+	} );
+
+	it( 'marks the post once seen eligibility resolves after the post already loaded', () => {
+		const requestMarkAsSeen = vi.fn();
+		const pendingProps = {
+			...baseProps,
+			canMarkSeen: false,
+			requestMarkAsSeen,
+			requestMarkAsSeenBlog: vi.fn(),
+			post: { ...feedPost, is_seen: false },
+		};
+		const instance = new FullPostView( pendingProps );
+
+		runAttemptToSendPageView( instance );
+		expect( requestMarkAsSeen ).not.toHaveBeenCalled();
+
+		instance.props = { ...pendingProps, canMarkSeen: true };
+		instance.componentDidUpdate( pendingProps );
+
+		expect( requestMarkAsSeen ).toHaveBeenCalledTimes( 1 );
+	} );
+
+	it( 'marks a different post that happens to share the same post ID', () => {
+		const requestMarkAsSeen = vi.fn();
+		const first = {
+			...baseProps,
+			canMarkSeen: true,
+			requestMarkAsSeen,
+			requestMarkAsSeenBlog: vi.fn(),
+			post: { ...feedPost, is_seen: false, ID: 42, feed_item_ID: 10, global_ID: 'post-a' },
+			feed: { ID: 1 },
+		};
+		const instance = new FullPostView( first );
+
+		runAttemptToSendPageView( instance );
+		expect( requestMarkAsSeen ).toHaveBeenCalledTimes( 1 );
+
+		// Reuses ID 42: post IDs are only unique per site.
+		instance.props = {
+			...first,
+			post: { ...feedPost, is_seen: false, ID: 42, feed_item_ID: 20, global_ID: 'post-b' },
+			feed: { ID: 2 },
+		};
+		instance.componentDidUpdate( first );
+
+		expect( requestMarkAsSeen ).toHaveBeenCalledTimes( 2 );
+	} );
+
+	it( 'marks a second post when neither post carries a global_ID', () => {
+		const requestMarkAsSeen = vi.fn();
+		// Cached posts can reach us without a `global_ID`.
+		const first = {
+			...baseProps,
+			requestMarkAsSeen,
+			requestMarkAsSeenBlog: vi.fn(),
+			post: { ...feedPost, is_seen: false, feed_item_ID: 10, global_ID: undefined },
+			feed: { ID: 1 },
+		};
+		const instance = new FullPostView( first );
+
+		runAttemptToSendPageView( instance );
+		expect( requestMarkAsSeen ).toHaveBeenCalledTimes( 1 );
+
+		instance.props = {
+			...first,
+			post: { ...feedPost, is_seen: false, feed_item_ID: 20, global_ID: undefined },
+			feed: { ID: 2 },
+		};
+		instance.componentDidUpdate( first );
+
+		expect( requestMarkAsSeen ).toHaveBeenCalledTimes( 2 );
+	} );
+
+	it( 'does not re-mark a post the reader explicitly marked as unseen', () => {
+		const requestMarkAsSeen = vi.fn();
+		const enabledProps = {
+			...baseProps,
+			canMarkSeen: true,
+			requestMarkAsSeen,
+			requestMarkAsSeenBlog: vi.fn(),
+			post: { ...feedPost, is_seen: false },
+		};
+		const instance = new FullPostView( enabledProps );
+
+		runAttemptToSendPageView( instance );
+		expect( requestMarkAsSeen ).toHaveBeenCalledTimes( 1 );
+
+		// Flipping the gate off and on is what drives the retry path.
+		const regatingProps = { ...enabledProps, canMarkSeen: false };
+		instance.props = regatingProps;
+		instance.componentDidUpdate( enabledProps );
+
+		instance.props = { ...enabledProps, canMarkSeen: true };
+		instance.componentDidUpdate( regatingProps );
+
+		expect( requestMarkAsSeen ).toHaveBeenCalledTimes( 1 );
+	} );
+
+	it( 'does not re-mark while feed metadata hydrates for the same post', () => {
+		const requestMarkAsSeen = vi.fn();
+		const initialProps = {
+			...baseProps,
+			canMarkSeen: true,
+			requestMarkAsSeen,
+			requestMarkAsSeenBlog: vi.fn(),
+			post: { ...feedPost, is_seen: false, ID: 42 },
+			feed: { ID: 1 },
+		};
+		const instance = new FullPostView( initialProps );
+
+		runAttemptToSendPageView( instance );
+		expect( requestMarkAsSeen ).toHaveBeenCalledTimes( 1 );
+
+		instance.props = { ...initialProps, feed: { ID: 2 } };
+		instance.componentDidUpdate( initialProps );
+
+		expect( requestMarkAsSeen ).toHaveBeenCalledTimes( 1 );
+	} );
+} );
+
+describe( 'FullPostView subscribe notice', () => {
+	const createInstance = () => {
+		const successNotice = vi.fn();
+		const instance = new FullPostView( {
+			post: { ID: 1, site_ID: 100, site_name: 'Example Blog' },
+			successNotice,
+		} );
+		instance.setState = vi.fn();
+		return { instance, successNotice };
+	};
+
+	it( 'confirms a completed subscription', () => {
+		const { instance, successNotice } = createInstance();
+
+		instance.showFollowSuccessNotice( true, 'Example Blog' );
+
+		expect( successNotice ).toHaveBeenCalledWith(
+			'Success! You are now subscribed to "Example Blog".',
+			{ duration: 3000 }
+		);
+	} );
+
+	it( 'confirms a completed unsubscription', () => {
+		const { instance, successNotice } = createInstance();
+
+		instance.showFollowSuccessNotice( false, 'Example Blog' );
+
+		expect( successNotice ).toHaveBeenCalledWith(
+			'Success! You are now unsubscribed from "Example Blog".',
+			{ duration: 3000 }
+		);
+	} );
+
+	it( 'skips the notice when there is no site name to show', () => {
+		const { instance, successNotice } = createInstance();
+
+		instance.showFollowSuccessNotice( true, null );
+
+		expect( successNotice ).not.toHaveBeenCalled();
+	} );
+
+	it( 'opens the suggested follows dialog on click without confirming yet', () => {
+		const { instance, successNotice } = createInstance();
+
+		instance.openSuggestedFollowsModal( true );
+
+		expect( instance.setState ).toHaveBeenCalledWith( { isSuggestedFollowsModalOpen: true } );
+		expect( successNotice ).not.toHaveBeenCalled();
 	} );
 } );

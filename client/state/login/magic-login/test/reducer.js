@@ -2,7 +2,6 @@ import {
 	MAGIC_LOGIN_HIDE_REQUEST_FORM,
 	MAGIC_LOGIN_HIDE_REQUEST_NOTICE,
 	MAGIC_LOGIN_SHOW_CHECK_YOUR_EMAIL_PAGE,
-	MAGIC_LOGIN_SHOW_INTERSTITIAL_PAGE,
 	MAGIC_LOGIN_SHOW_LINK_EXPIRED,
 	MAGIC_LOGIN_REQUEST_LOGIN_EMAIL_ERROR,
 	MAGIC_LOGIN_REQUEST_LOGIN_EMAIL_FETCH,
@@ -12,16 +11,12 @@ import {
 	MAGIC_LOGIN_REQUEST_AUTH_SUCCESS,
 	MAGIC_LOGIN_RESET_REQUEST_FORM,
 } from 'calypso/state/action-types';
-import {
-	CHECK_YOUR_EMAIL_PAGE,
-	INTERSTITIAL_PAGE,
-	LINK_EXPIRED_PAGE,
-	REQUEST_FORM,
-} from '../constants';
+import { CHECK_YOUR_EMAIL_PAGE, LINK_EXPIRED_PAGE, REQUEST_FORM } from '../constants';
 import reducer, {
 	isFetchingAuth,
 	isFetchingEmail,
 	currentView,
+	isNewAccount,
 	requestAuthError,
 	requestAuthSuccess,
 	requestEmailError,
@@ -37,6 +32,7 @@ describe( 'reducer', () => {
 				'isFetchingEmail',
 				'requestAuthError',
 				'requestAuthSuccess',
+				'isNewAccount',
 				'requestEmailError',
 				'requestEmailSuccess',
 			] )
@@ -222,6 +218,36 @@ describe( 'reducer', () => {
 		} );
 	} );
 
+	describe( 'isNewAccount', () => {
+		test( 'should default to false', () => {
+			const state = isNewAccount( undefined, {} );
+			expect( state ).toBe( false );
+		} );
+
+		test( 'should be true when the send response is a new account', () => {
+			const state = isNewAccount( undefined, {
+				type: MAGIC_LOGIN_REQUEST_LOGIN_EMAIL_SUCCESS,
+				response: { new_user: true, public_token: 'token' },
+			} );
+			expect( state ).toBe( true );
+		} );
+
+		test( 'should be false when the send response is an existing account', () => {
+			const state = isNewAccount( true, {
+				type: MAGIC_LOGIN_REQUEST_LOGIN_EMAIL_SUCCESS,
+				response: { new_user: false },
+			} );
+			expect( state ).toBe( false );
+		} );
+
+		test( 'should be false on reset', () => {
+			const state = isNewAccount( true, {
+				type: MAGIC_LOGIN_RESET_REQUEST_FORM,
+			} );
+			expect( state ).toBe( false );
+		} );
+	} );
+
 	describe( 'currentView', () => {
 		test( 'should default to null', () => {
 			const state = currentView( undefined, {} );
@@ -233,13 +259,6 @@ describe( 'reducer', () => {
 				type: MAGIC_LOGIN_SHOW_CHECK_YOUR_EMAIL_PAGE,
 			} );
 			expect( state ).toEqual( CHECK_YOUR_EMAIL_PAGE );
-		} );
-
-		test( 'should be interstitial page on show interstitial', () => {
-			const state = currentView( undefined, {
-				type: MAGIC_LOGIN_SHOW_INTERSTITIAL_PAGE,
-			} );
-			expect( state ).toEqual( INTERSTITIAL_PAGE );
 		} );
 
 		test( 'should be null on hide request form', () => {

@@ -1,5 +1,6 @@
 import { useHasEnTranslation } from '@automattic/i18n-utils';
 import {
+	getTicketFieldMetadata,
 	useUpdateZendeskUserFields,
 	ZENDESK_CUSTOM_FIELD_AI_CHAT_ID,
 	ZENDESK_CUSTOM_FIELD_WEBSITE_URL,
@@ -18,6 +19,10 @@ import { useManageSupportInteraction } from '../data';
 import { useCurrentSupportInteraction } from '../data/use-current-support-interaction';
 import { getOpenLiveInteractions } from '../utils/get-open-live-interactions';
 import { useOpenInteractionStatusMap } from './use-open-interaction-status-map';
+import type { HumanSupportChatValues, Message } from '../types';
+
+// Zendesk routes and prioritizes the checkout support experiment's chats by this tag.
+const CHECKOUT_SUPPORT_TAG = 'wpcom_checkout_chat';
 
 export const useCreateZendeskConversation = () => {
 	const {
@@ -25,10 +30,12 @@ export const useCreateZendeskConversation = () => {
 		selectedSiteURL,
 		userFieldMessage,
 		userFieldFlowName,
+		zendeskConversationTags,
 		setChat,
 		chat,
 		trackEvent,
 		isChatLoaded,
+		checkoutSupportVariation,
 	} = useOdieAssistantContext();
 	const { data: currentSupportInteraction } = useCurrentSupportInteraction();
 	const { isPending: isSubmittingZendeskUserFields, mutateAsync: submitUserFields } =
@@ -41,7 +48,7 @@ export const useCreateZendeskConversation = () => {
 	const hasEnTranslation = useHasEnTranslation();
 
 	const getErrorMessage = ( error: unknown ) =>
-		error instanceof Error ? error.message : error?.toString?.() ?? 'Unknown error';
+		error instanceof Error ? error.message : ( error?.toString?.() ?? 'Unknown error' );
 
 	// The Smooch (Zendesk Web Messenger) SDK is initialized asynchronously elsewhere.
 	// When an escalation fires before init completes, `Smooch.createConversation` is
@@ -60,12 +67,20 @@ export const useCreateZendeskConversation = () => {
 		isFromError = false,
 		errorReason = '',
 		escalationOnSecondAttempt = false,
+		firstMessage,
+		siteUrl: requestedSiteUrl,
+		ticketFields = {},
+		tags = [],
 	}: {
 		createdFrom?: string;
 		isFromError?: boolean;
 		errorReason?: string;
 		escalationOnSecondAttempt?: boolean;
-	} ) => {
+		// The user's message that starts the conversation, when it waited for one.
+		firstMessage?: Message;
+	} & HumanSupportChatValues ) => {
+		const siteUrl = requestedSiteUrl || selectedSiteURL || window.location.href;
+
 		if (
 			isSubmittingZendeskUserFields ||
 			chat.conversationId ||
@@ -74,6 +89,12 @@ export const useCreateZendeskConversation = () => {
 		) {
 			return chat.conversationId || '';
 		}
+
+		// The first message shows in the chat until Zendesk's copy replaces it. Without a temporary id,
+		// rebuilding the chat drops it instead of keeping it next to that copy.
+		const firstMessages: Message[] = firstMessage
+			? [ { ...firstMessage, metadata: undefined } ]
+			: [];
 
 		// Compute from a fresh Smooch snapshot at call time: Smooch can mutate its
 		// conversation list outside React without triggering a re-render.
@@ -102,11 +123,11 @@ export const useCreateZendeskConversation = () => {
 			is_from_error: isFromError,
 			is_chat_loaded: isChatLoaded,
 			escalation_on_second_attempt: escalationOnSecondAttempt,
-			error_reason: isFromError ? errorReason ?? 'Unknown error' : '',
+			error_reason: isFromError ? ( errorReason ?? 'Unknown error' ) : '',
 		} );
 
 		// Store previous state to restore on error
-		const previousMessages = [ ...chat.messages ];
+		const previousMessages = [ ...chat.messages, ...firstMessages ];
 		const previousProvider = chat.provider;
 		const previousConversationId = chat.conversationId;
 
@@ -140,6 +161,7 @@ export const useCreateZendeskConversation = () => {
 
 		setChat( ( prevChat ) => ( {
 			...prevChat,
+			messages: [ ...prevChat.messages, ...firstMessages ],
 			status: 'transfer',
 		} ) );
 
@@ -148,7 +170,7 @@ export const useCreateZendeskConversation = () => {
 				messaging_initial_message: userFieldMessage || undefined,
 				messaging_site_id: selectedSiteId || null,
 				messaging_ai_chat_id: chatId || undefined,
-				messaging_url: selectedSiteURL || window.location.href,
+				messaging_url: siteUrl,
 				messaging_flow: userFieldFlowName || null,
 				messaging_source: window.location.href,
 			} );
@@ -157,7 +179,7 @@ export const useCreateZendeskConversation = () => {
 				messaging_initial_message: userFieldMessage || undefined,
 				messaging_site_id: selectedSiteId || null,
 				messaging_ai_chat_id: chatId || undefined,
-				messaging_url: selectedSiteURL || window.location.href,
+				messaging_url: siteUrl,
 				messaging_flow: userFieldFlowName || null,
 				messaging_source: window.location.href,
 			} );
@@ -168,8 +190,8 @@ export const useCreateZendeskConversation = () => {
 			return;
 		}
 
-		let conversation: ZendeskConversation | null = null;
-		let interaction = null;
+		let conversation: ZendeskConversation | null;
+		let interaction;
 
 		// The messaging user fields submitted above can take up to a minute to become
 		// visible to Zendesk's ticket-creation triggers, so tickets created within
@@ -177,13 +199,26 @@ export const useCreateZendeskConversation = () => {
 		// from. Ticket-field metadata travels atomically with the conversation, so
 		// duplicate the critical fields here. See DOTSUP-472.
 		const ticketFieldMetadata = {
-			[ `zen:ticket_field:${ ZENDESK_CUSTOM_FIELD_WEBSITE_URL }` ]:
-				selectedSiteURL || window.location.href,
+			[ `zen:ticket_field:${ ZENDESK_CUSTOM_FIELD_WEBSITE_URL }` ]: siteUrl,
 			[ `zen:ticket_field:${ ZENDESK_SOURCE_URL_TICKET_FIELD_ID }` ]: window.location.href,
 			...( chatId
 				? { [ `zen:ticket_field:${ ZENDESK_CUSTOM_FIELD_AI_CHAT_ID }` ]: String( chatId ) }
 				: {} ),
+			// What the host learned about this request, such as the product.
+			...getTicketFieldMetadata( ticketFields ),
 		};
+		// Chats in the checkout support experiment also get a tag for their variation, so Zendesk can
+		// tell the variations apart. A user sent back to an open chat gets no new conversation, so
+		// that chat keeps the tags it started with.
+		const conversationTags = [
+			...new Set( [
+				...( zendeskConversationTags ?? [] ),
+				...tags,
+				...( checkoutSupportVariation
+					? [ CHECKOUT_SUPPORT_TAG, `${ CHECKOUT_SUPPORT_TAG }_${ checkoutSupportVariation }` ]
+					: [] ),
+			] ),
+		];
 
 		const SMOOCH_READY_TIMEOUT_MS = 10000;
 		const SMOOCH_RETRY_INTERVAL_MS = 250;
@@ -195,10 +230,18 @@ export const useCreateZendeskConversation = () => {
 				conversation = await Smooch.createConversation( {
 					metadata: {
 						createdAt: Date.now(),
+						...( conversationTags.length ? { 'zen:ticket:tags': conversationTags.join() } : {} ),
 						...( activeInteractionId ? { supportInteractionId: activeInteractionId } : {} ),
 						...( chatId ? { odieChatId: chatId } : {} ),
 						...ticketFieldMetadata,
 					},
+					// Sent with the conversation, so its ticket starts with the user's question. Smooch
+					// fills in the rest of the message, which its types require.
+					...( firstMessage && {
+						messages: [ { type: 'text', text: firstMessage.content as string } ] as Parameters<
+							typeof Smooch.createConversation
+						>[ 0 ][ 'messages' ],
+					} ),
 				} );
 				break;
 			} catch ( error ) {
@@ -261,9 +304,12 @@ export const useCreateZendeskConversation = () => {
 				...prevChat,
 				conversationId: conversationId,
 				messages: [
-					...prevChat.messages,
-					...getOdieTransferMessages( currentSupportInteraction?.bot_slug, hasEnTranslation ),
+					...prevChat.messages.filter( ( message ) => ! firstMessages.includes( message ) ),
+					// Without an Odie chat, the user went straight to a human.
+					...getOdieTransferMessages( hasEnTranslation, ! prevChat.odieId ),
 					getZendeskChatStartedMetaMessage(),
+					// Where the chat rebuilt from Zendesk shows it, so it doesn't move.
+					...firstMessages,
 				],
 				provider: 'zendesk',
 				status: 'loaded',
@@ -274,7 +320,7 @@ export const useCreateZendeskConversation = () => {
 				support_interaction: activeInteractionId || null,
 				created_from: createdFrom,
 				messaging_site_id: selectedSiteId || null,
-				messaging_url: selectedSiteURL || null,
+				messaging_url: requestedSiteUrl || selectedSiteURL || null,
 				smooch_waited_ms: smoochWaitedMs,
 				smooch_attempts: smoochAttempts,
 			} );

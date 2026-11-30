@@ -1,7 +1,7 @@
 import { Meta, StoryObj } from '@storybook/react';
 import { __experimentalText as Text, Button, Icon } from '@wordpress/components';
 import { cog, layout, page, settings } from '@wordpress/icons';
-import upsellIllustration from '../../sites/hosting-feature-gated-with-callout/upsell-illustration.svg';
+import upsellIllustration from '../../sites/hosting-features/components/upsell-illustration/upsell-illustration.svg';
 import { Callout } from '../callout';
 import EmptyState from './index';
 
@@ -197,14 +197,12 @@ export const CompactWrapper: Story = {
 	),
 	args: {
 		children: (
-			<>
-				<EmptyState.Header>
-					<EmptyState.Title>Site blocked</EmptyState.Title>
-					<EmptyState.Description>
-						This site has been blocked and is no longer accessible.
-					</EmptyState.Description>
-				</EmptyState.Header>
-			</>
+			<EmptyState.Header>
+				<EmptyState.Title>Site blocked</EmptyState.Title>
+				<EmptyState.Description>
+					This site has been blocked and is no longer accessible.
+				</EmptyState.Description>
+			</EmptyState.Header>
 		),
 	},
 };
@@ -225,8 +223,8 @@ export const WithContainerAndCallout: Story = {
 					description={
 						<>
 							<Text variant="muted">
-								Get under the hood—control caching, choose your PHP version, control security, and
-								test out upcoming WordPress releases.
+								Get under the hood—choose your PHP version, control security, and test out upcoming
+								WordPress releases.
 							</Text>
 							<Text variant="muted">
 								Available on the WordPress.com Business and Commerce plans.

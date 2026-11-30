@@ -1,8 +1,15 @@
+import type { SmoochIntegrationKey } from '@automattic/zendesk-client';
+
 /**
  * Nested feature configuration for the help center.
  * Each key maps to a UI area; each value controls visibility or behavior.
  */
 export type HelpCenterFeatureConfig = {
+	/**
+	 * The chat's AI disclosure line, as one full sentence passed to `__()`. A product without one
+	 * gets the generic line.
+	 */
+	aiDisclosureLine?: ( __: ( text: string, domain?: string ) => string ) => string;
 	header: {
 		/** Show the ellipsis menu (New chat, Support history, Sound notifications). */
 		ellipsisMenu: boolean;
@@ -12,12 +19,16 @@ export type HelpCenterFeatureConfig = {
 		enabled: boolean;
 		/** Filter chat history to only show conversations matching the current bot slug. */
 		filterByBotSlug: boolean;
-		/** Override the flow name for the Odie provider. */
-		flowName: string | null;
 		/** Treat the user as having premium support (bypass eligibility checks). */
 		hasPremiumSupport: boolean;
 		/** Skip fetching support status. */
 		skipSupportStatus: boolean;
+		/** Key into `SMOOCH_INTEGRATION_ID_CUSTOM` selecting a dedicated Zendesk messaging integration. Null uses the default. */
+		zendeskIntegrationKey: SmoochIntegrationKey | null;
+		/** Tags written on the Zendesk conversation at escalation, for routing triggers. */
+		zendeskConversationTags: string[];
+		/** Asks questions and routes requests for a human with this product's table. Null starts a chat. */
+		humanSupportRouting: 'woo' | null;
 	};
 	home: {
 		/** Show the recent conversations section on the home screen. */
@@ -49,4 +60,4 @@ export type HelpCenterFeatureConfig = {
  * Product identifier for the help center.
  * Each product gets a preset feature configuration.
  */
-export type HelpCenterProduct = 'wpcom' | 'a4a' | 'commerce-garden';
+export type HelpCenterProduct = 'wpcom' | 'a4a' | 'woo';
