@@ -1,3 +1,4 @@
+import { useLocale } from '@automattic/i18n-utils';
 import {
 	__experimentalHStack as HStack,
 	__experimentalText as Text,
@@ -5,8 +6,8 @@ import {
 } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
 import { Badge } from '@wordpress/ui';
-import { useIntlLocale } from '../../../app/locale';
 import { formatDate } from '../../../utils/datetime';
+import { getIntlLocale } from '../../../utils/locale';
 import { OWNER_ROLE } from '../constants';
 import type { TeamMember, TeamMemberStatus } from '@automattic/api-core';
 import type { Field, Operator } from '@wordpress/dataviews';
@@ -76,11 +77,15 @@ function formatAddedDate( value: string | undefined, locale: string ): string | 
 	// Active members provide a Unix-seconds timestamp; invites provide an ISO date string.
 	const numeric = Number( value );
 	const date = Number.isNaN( numeric ) ? new Date( value ) : new Date( numeric * 1000 );
-	return Number.isNaN( date.getTime() ) ? null : formatDate( date, locale );
+	return Number.isNaN( date.getTime() )
+		? null
+		: formatDate( date, locale, { dateStyle: 'medium', timeZone: 'UTC' } );
 }
 
 export function useTeamFields(): Field< TeamMember >[] {
-	const locale = useIntlLocale();
+	// Not the dashboard's useIntlLocale(): it needs the dashboard's AuthProvider,
+	// and classic A4A renders the Team list too.
+	const locale = getIntlLocale( useLocale() );
 
 	return [
 		{
