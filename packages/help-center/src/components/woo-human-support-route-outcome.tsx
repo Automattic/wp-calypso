@@ -5,6 +5,11 @@ import { __, sprintf } from '@wordpress/i18n';
 const WOO_FORUMS_URL = 'https://wordpress.org/support/plugin/woocommerce/';
 const WOO_DOCS_URL = 'https://woocommerce.com/documentation/woocommerce/';
 export const WOO_CONTACT_URL = 'https://woocommerce.com/my-account/contact-support/';
+/**
+ * Signed out, the page's account form takes any email address. Signed in, it opens the support
+ * form, which replies to the account's address, one the merchant may have lost access to.
+ */
+const WOO_SIGNED_OUT_CONTACT_URL = 'https://woocommerce.com/contact-us/';
 
 /** Routes the Help Center answers itself, rather than handing the request to a person. */
 export type WooHumanSupportOutcome =
@@ -193,20 +198,23 @@ export function WooHumanSupportRouteOutcome( { outcome }: { outcome: WooHumanSup
 						{ __( 'Contact us by email', __i18n_text_domain__ ) }
 					</h3>
 					<p className="help-center-woo-routing-step__intro">
-						{ __(
-							"We'll help you with this by email. Send us a request with our contact form, from an email address you can reach.",
-							__i18n_text_domain__
+						{ createInterpolateElement(
+							__(
+								"We'll help you with this by email. Sign out first, then use <strong>Contact us</strong> under <strong>Help with my account</strong>, so you can give an email address you can reach.",
+								__i18n_text_domain__
+							),
+							{ strong: <strong /> }
 						) }
 					</p>
 					<div className="help-center-woo-routing-step__actions">
 						<Button
 							__next40pxDefaultSize
 							variant="primary"
-							href={ WOO_CONTACT_URL }
+							href={ WOO_SIGNED_OUT_CONTACT_URL }
 							target="_blank"
 							rel="noopener noreferrer"
 						>
-							{ __( 'Contact us', __i18n_text_domain__ ) }
+							{ __( 'Go to Contact us', __i18n_text_domain__ ) }
 						</Button>
 					</div>
 				</>

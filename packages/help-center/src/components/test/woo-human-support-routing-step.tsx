@@ -422,9 +422,10 @@ describe( 'WooHumanSupportRoutingStep', () => {
 
 		expect( screen.queryByLabelText( 'What do you need help with?' ) ).not.toBeInTheDocument();
 		expect( lastDecision() ).toMatchObject( { route: 'email-form', row_id: 1 } );
-		expect( screen.getByRole( 'link', { name: 'Contact us' } ) ).toHaveAttribute(
+		// Signed in, the support form replies to the account's address, which may be the lost one.
+		expect( screen.getByRole( 'link', { name: 'Go to Contact us' } ) ).toHaveAttribute(
 			'href',
-			'https://woocommerce.com/my-account/contact-support/'
+			'https://woocommerce.com/contact-us/'
 		);
 		expect( startChat ).not.toHaveBeenCalled();
 		expect( ticketRequests() ).toHaveLength( 0 );
