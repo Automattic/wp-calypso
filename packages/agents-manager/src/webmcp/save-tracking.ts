@@ -1,4 +1,3 @@
-import { store as coreStore } from '@wordpress/core-data';
 import { select, subscribe } from '@wordpress/data';
 import { reportsFailure } from '../utils/ability-completion-broadcast';
 import { recordAgentsManagerTracksEvent } from '../utils/tracks';
@@ -31,7 +30,10 @@ type EditedField = {
 const editedFields = new Map< string, EditedField >();
 let unsubscribe: ( () => void ) | undefined;
 
-const selectCore = () => select( coreStore ) as unknown as CoreSelectors;
+// By name: Calypso bundles `@wordpress/core-data`, so importing its store would add 3 MB here.
+const CORE_STORE = 'core';
+
+const selectCore = () => select( CORE_STORE ) as unknown as CoreSelectors;
 const getRecordId = ( recordRef: RecordRef ) => recordRef.join( ':' );
 
 function getUnsavedRecords() {
@@ -149,7 +151,7 @@ function trackEdits(
 				abilityName,
 				status: 'unsaved',
 			} );
-			unsubscribe ??= subscribe( updateEditedFields, coreStore );
+			unsubscribe ??= subscribe( updateEditedFields, CORE_STORE );
 		}
 	}
 }
@@ -163,8 +165,8 @@ export async function runWithSaveTracking(
 	run: () => Promise< unknown >
 ): Promise< unknown > {
 	// The user can edit while a call is pending, and those edits aren't the tool's, so a call that
-	// only reads or fails isn't tracked.
-	if ( ability.meta?.annotations?.readonly === true ) {
+	// only reads or fails isn't tracked. Neither is one on a page that doesn't load core-data.
+	if ( ability.meta?.annotations?.readonly === true || ! select( CORE_STORE ) ) {
 		return run();
 	}
 
