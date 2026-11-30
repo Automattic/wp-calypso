@@ -121,7 +121,9 @@ module.exports = {
 	resolve: {
 		extensions: [ '.json', '.js', '.mjs', '.jsx', '.ts', '.tsx' ],
 		mainFields: [ 'browser', 'calypso:src', 'module', 'main' ],
-		conditionNames: [ 'calypso:src', 'import', 'module', 'require' ],
+		// '...' keeps webpack's defaults; a hand-written list makes `import` take CommonJS builds.
+		// `import` lets `require()` share a package's ES module build.
+		conditionNames: [ 'calypso:src', '...', 'import' ],
 		alias: {
 			// Resolve fast-deep-equal/es6 to fast-deep-equal/es6/index.js.
 			'fast-deep-equal/es6': 'fast-deep-equal/es6/index.js',
