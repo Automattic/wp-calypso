@@ -65,6 +65,8 @@ describe( 'WPOrderReviewLineItems', () => {
 				user={ null }
 				sitelessCheckoutType={ undefined }
 				isGiftPurchase={ false }
+				getCheckoutUrl={ () => window.location.href }
+				pendingPageOrigin={ null }
 			>
 				<CheckoutProvider paymentMethods={ [] } paymentProcessors={ {} }>
 					<RestorableProductsProvider>

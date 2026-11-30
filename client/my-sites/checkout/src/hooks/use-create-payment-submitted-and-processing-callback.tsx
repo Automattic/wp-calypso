@@ -18,7 +18,6 @@ import { getCalypsoQueryClient } from 'calypso/state/query-client';
 import hasGravatarDomainQueryParam from 'calypso/state/selectors/has-gravatar-domain-query-param';
 import { requestSite } from 'calypso/state/sites/actions';
 import { fetchSiteFeatures } from 'calypso/state/sites/features/actions';
-import { isExternalA4ACheckout } from '../lib/is-external-a4a-checkout';
 import normalizeTransactionResponse from '../lib/normalize-transaction-response';
 import { absoluteRedirectThroughPending, redirectThroughPending } from '../lib/pending-page';
 import { recordCompletedPurchaseAnalytics } from '../lib/record-completed-purchase-analytics';
@@ -27,6 +26,7 @@ import {
 	isJetpackNotAtomicSite,
 	useCheckoutSite,
 } from './use-checkout-site';
+import type { CheckoutReturnUrls } from './use-checkout-host';
 import type {
 	PaymentEventCallback,
 	PaymentEventCallbackArguments,
@@ -60,7 +60,9 @@ export default function useCreatePaymentSubmittedAndProcessingCallback( {
 	connectAfterCheckout,
 	adminUrl: wpAdminUrl,
 	fromSiteSlug,
-}: {
+	getCheckoutUrl,
+	pendingPageOrigin,
+}: CheckoutReturnUrls & {
 	cartKey: CartKey;
 	siteId: number | null | undefined;
 	createUserAndSiteBeforeTransaction?: boolean;
@@ -208,7 +210,8 @@ export default function useCreatePaymentSubmittedAndProcessingCallback( {
 					siteSlug,
 					orderId: 'order_id' in transactionResult ? transactionResult.order_id : undefined,
 					receiptId: 'receipt_id' in transactionResult ? transactionResult.receipt_id : undefined,
-					fromExternalCheckout: isExternalA4ACheckout( sitelessCheckoutType ),
+					getCheckoutUrl,
+					pendingPageOrigin,
 				} );
 				return;
 			}
@@ -226,7 +229,8 @@ export default function useCreatePaymentSubmittedAndProcessingCallback( {
 					orderId: 'order_id' in transactionResult ? transactionResult.order_id : undefined,
 					receiptId: 'receipt_id' in transactionResult ? transactionResult.receipt_id : undefined,
 					fromSiteSlug,
-					fromExternalCheckout: isExternalA4ACheckout( sitelessCheckoutType ),
+					getCheckoutUrl,
+					pendingPageOrigin,
 				} );
 				return;
 			}
@@ -238,7 +242,8 @@ export default function useCreatePaymentSubmittedAndProcessingCallback( {
 				siteSlug,
 				orderId: 'order_id' in transactionResult ? transactionResult.order_id : undefined,
 				receiptId: 'receipt_id' in transactionResult ? transactionResult.receipt_id : undefined,
-				fromExternalCheckout: isExternalA4ACheckout( sitelessCheckoutType ),
+				getCheckoutUrl,
+				pendingPageOrigin,
 				isGravatarDomain,
 			} );
 		},
@@ -265,6 +270,8 @@ export default function useCreatePaymentSubmittedAndProcessingCallback( {
 			domains,
 			connectAfterCheckout,
 			fromSiteSlug,
+			getCheckoutUrl,
+			pendingPageOrigin,
 		]
 	);
 }

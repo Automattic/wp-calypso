@@ -1,3 +1,4 @@
+import type { CheckoutReturnUrls } from '../hooks/use-checkout-host';
 import type { GetThankYouUrl } from '../hooks/use-get-thank-you-url';
 import type { StripeConfiguration } from '@automattic/calypso-stripe';
 import type { ResponseCart } from '@automattic/shopping-cart';
@@ -5,7 +6,7 @@ import type { ManagedContactDetails } from '@automattic/wpcom-checkout';
 import type { Stripe } from '@stripe/stripe-js';
 import type { CalypsoDispatch } from 'calypso/state/types';
 
-export interface PaymentProcessorOptions {
+export interface PaymentProcessorOptions extends CheckoutReturnUrls {
 	includeDomainDetails: boolean;
 	includeGSuiteDetails: boolean;
 	isAkismetSitelessCheckout: boolean;

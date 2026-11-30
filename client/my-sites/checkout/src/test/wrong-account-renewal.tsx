@@ -48,6 +48,8 @@ function CheckoutWrapper( { children }: { children: React.ReactNode } ) {
 			user={ { ID: 12345, username: 'wrongaccount' } as User }
 			sitelessCheckoutType={ undefined }
 			isGiftPurchase={ false }
+			getCheckoutUrl={ () => window.location.href }
+			pendingPageOrigin={ null }
 		>
 			<CheckoutProvider paymentMethods={ [] } paymentProcessors={ {} }>
 				{ children }
