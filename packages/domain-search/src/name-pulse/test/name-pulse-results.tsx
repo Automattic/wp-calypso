@@ -59,6 +59,7 @@ const NamePulseTestSearch = ( {
 	showBundleSuggestions = false,
 	bundleForDomain = async ( fqdn ) => buildNamePulseBundle( fqdn ),
 	skippable = false,
+	skipSuggestionPlacement,
 	freeSuggestion = async ( freeSuggestionQuery ) =>
 		buildFreeSuggestion( { domain_name: `${ freeSuggestionQuery }.wordpress.com` } ),
 }: {
@@ -74,6 +75,7 @@ const NamePulseTestSearch = ( {
 	showBundleSuggestions?: boolean;
 	bundleForDomain?: ( fqdn: string ) => Promise< BundleSuggestion | null >;
 	skippable?: boolean;
+	skipSuggestionPlacement?: 'results' | 'top';
 	freeSuggestion?: ( freeSuggestionQuery: string ) => Promise< FreeDomainSuggestion >;
 } ) => {
 	const contextValue = useDomainSearchContextValue( {
@@ -86,6 +88,7 @@ const NamePulseTestSearch = ( {
 			allowsUsingOwnDomain: true,
 			showBundleSuggestions,
 			skippable,
+			skipSuggestionPlacement,
 		},
 	} );
 	const contextWithFreeSuggestion = {
@@ -704,6 +707,33 @@ describe( 'NamePulseResults', () => {
 
 		expect( onSkip ).toHaveBeenCalledWith(
 			expect.objectContaining( { domain_name: 'icecream.wordpress.com' } )
+		);
+	} );
+
+	it( 'puts the skip card above the BeforeResults slot when it is placed on top', async () => {
+		render(
+			<NamePulseTestSearch
+				query="icecream"
+				skippable
+				skipSuggestionPlacement="top"
+				slots={ { BeforeResults: () => <div>Before Results</div> } }
+			/>
+		);
+
+		const skipButton = await screen.findByRole( 'button', {
+			name: 'Skip purchase and continue with icecream.wordpress.com',
+		} );
+		const searchInput = document.querySelector( '.domain-search__search-bar' ) as HTMLElement;
+		const banner = screen.getByText( 'Before Results' );
+
+		expect(
+			searchInput.compareDocumentPosition( skipButton ) & Node.DOCUMENT_POSITION_FOLLOWING
+		).toBeTruthy();
+		expect(
+			skipButton.compareDocumentPosition( banner ) & Node.DOCUMENT_POSITION_FOLLOWING
+		).toBeTruthy();
+		expect( screen.getAllByRole( 'button', { name: /^Skip purchase and continue/ } ) ).toHaveLength(
+			1
 		);
 	} );
 
