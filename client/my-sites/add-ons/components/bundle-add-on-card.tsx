@@ -17,10 +17,8 @@ interface Props {
 
 const BundleAddOnCard = ( { addOnMeta, siteId, highlightFeatured }: Props ) => {
 	const purchaseStatus = useAddOnPurchaseStatus( { selectedSiteId: siteId, addOnMeta } );
-	const { state, install, error, hasTimedOut } = useBundlePluginInstall(
-		siteId,
-		addOnMeta.pluginSlug
-	);
+	const { state, install, error, hasTimedOut, hasTransferFailed, hasTransferTimedOut } =
+		useBundlePluginInstall( siteId, addOnMeta.pluginSlug );
 
 	const onInstall = () => {
 		recordTracksEvent( 'calypso_add_ons_bundle_install_click', {
@@ -34,6 +32,10 @@ const BundleAddOnCard = ( { addOnMeta, siteId, highlightFeatured }: Props ) => {
 		notice = error.message || __( 'The installation failed. Please try again.' );
 	} else if ( hasTimedOut ) {
 		notice = __( 'The installation is taking longer than expected. Check again in a few minutes.' );
+	} else if ( hasTransferFailed ) {
+		notice = __( 'We could not prepare your site for this extension. Please try again.' );
+	} else if ( hasTransferTimedOut ) {
+		notice = __( 'Your site is still being prepared. Check again in a few minutes.' );
 	}
 
 	return (

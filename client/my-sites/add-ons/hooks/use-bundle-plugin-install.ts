@@ -1,15 +1,24 @@
-import { useMutation } from '@tanstack/react-query';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useCallback, useEffect, useState } from 'react';
 import wpcomRequest from 'wpcom-proxy-request';
 import { useCorePluginsQuery } from 'calypso/data/plugins/use-core-plugins-query';
+import {
+	getSiteTransferStatusQueryKey,
+	useSiteTransferStatusQuery,
+} from 'calypso/landing/stepper/hooks/use-site-transfer-status-query';
+import { useDispatch } from 'calypso/state';
+import { transferStates } from 'calypso/state/automated-transfer/constants';
+import { requestSite } from 'calypso/state/sites/actions';
 import type { SiteId } from 'calypso/types';
 
 export const POLL_INTERVAL_MS = 5 * 1000;
 export const POLL_TIMEOUT_MS = 2 * 60 * 1000;
+export const TRANSFER_TIMEOUT_MS = 5 * 60 * 1000;
 
 interface InstallResponse {
-	status: 'installed' | 'in_progress';
+	status: 'installed' | 'in_progress' | 'transferring';
 	slug: string;
+	transfer_id?: number;
 }
 
 interface InstallError {
@@ -18,11 +27,19 @@ interface InstallError {
 
 export type BundlePluginInstallState = 'loading' | 'not-installed' | 'installing' | 'installed';
 
+const transferFailedStates: ReadonlyArray< string | null | undefined > = [
+	transferStates.ERROR,
+	transferStates.FAILURE,
+	transferStates.REVERTED,
+];
+
 /**
  * Installs one plugin of the plan's WooCommerce extensions bundle, and reads the plugin's
  * installed state from the site's plugins.
  */
 export function useBundlePluginInstall( siteId: SiteId, pluginSlug: string ) {
+	const dispatch = useDispatch();
+	const queryClient = useQueryClient();
 	const plugins = useCorePluginsQuery( siteId );
 	const { refetch } = plugins;
 	// Any status counts: a plugin the owner deactivated is still on the site, so the card must not
@@ -31,9 +48,14 @@ export function useBundlePluginInstall( siteId: SiteId, pluginSlug: string ) {
 		// The `plugin` field is `<directory>/<main file>`, and the directory is the slug.
 		( plugin ) => plugin.plugin.split( '/' )[ 0 ] === pluginSlug
 	);
+	const transfer = useSiteTransferStatusQuery( siteId );
 
 	const [ isPolling, setIsPolling ] = useState( false );
 	const [ hasTimedOut, setHasTimedOut ] = useState( false );
+	const [ transferWaitStartedAt, setTransferWaitStartedAt ] = useState< number | null >( null );
+	const [ hasTransferFailed, setHasTransferFailed ] = useState( false );
+	const [ hasTransferTimedOut, setHasTransferTimedOut ] = useState( false );
+	const isWaitingForTransfer = transferWaitStartedAt !== null;
 
 	const mutation = useMutation< InstallResponse, InstallError >( {
 		mutationFn: () =>
@@ -45,6 +67,14 @@ export function useBundlePluginInstall( siteId: SiteId, pluginSlug: string ) {
 		onSuccess: ( response ) => {
 			if ( response.status === 'in_progress' ) {
 				setIsPolling( true );
+			}
+			if ( response.status === 'transferring' ) {
+				setTransferWaitStartedAt( Date.now() );
+				// The cached status can be `none` from the page load, after the status query has
+				// stopped polling, so the query would not see the new transfer by itself.
+				queryClient.invalidateQueries( {
+					queryKey: getSiteTransferStatusQueryKey( siteId ),
+				} );
 			}
 		},
 		onSettled: () => {
@@ -77,17 +107,55 @@ export function useBundlePluginInstall( siteId: SiteId, pluginSlug: string ) {
 		}
 	}, [ isPolling, isPluginInstalled ] );
 
+	const transferStatus = transfer.data?.status;
+	const transferStatusReadAt = transfer.dataUpdatedAt;
+	useEffect( () => {
+		// A status read before the response belongs to an earlier transfer, or to none.
+		if ( transferWaitStartedAt === null || transferStatusReadAt <= transferWaitStartedAt ) {
+			return;
+		}
+
+		if ( transferStatus === transferStates.COMPLETED ) {
+			setTransferWaitStartedAt( null );
+			setIsPolling( true );
+			// The rest of Calypso reads the site from Redux, which still has the Simple site.
+			dispatch( requestSite( siteId ) );
+		} else if ( transferFailedStates.includes( transferStatus ) ) {
+			setTransferWaitStartedAt( null );
+			setHasTransferFailed( true );
+		}
+	}, [ transferWaitStartedAt, transferStatus, transferStatusReadAt, dispatch, siteId ] );
+
+	useEffect( () => {
+		if ( ! isWaitingForTransfer ) {
+			return;
+		}
+
+		const timeout = setTimeout( () => {
+			setTransferWaitStartedAt( null );
+			setHasTransferTimedOut( true );
+		}, TRANSFER_TIMEOUT_MS );
+
+		return () => clearTimeout( timeout );
+	}, [ isWaitingForTransfer ] );
+
 	const { mutate, reset } = mutation;
 	const install = useCallback( () => {
 		setHasTimedOut( false );
+		setHasTransferFailed( false );
+		setHasTransferTimedOut( false );
 		reset();
 		mutate();
 	}, [ mutate, reset ] );
 
+	// After its own transfer timed out, the card offers Install again, even if the status still
+	// reads as a transfer in progress.
+	const isSiteTransferring = !! transfer.data?.isTransferring && ! hasTransferTimedOut;
+
 	let state: BundlePluginInstallState = 'not-installed';
 	if ( isPluginInstalled || mutation.data?.status === 'installed' ) {
 		state = 'installed';
-	} else if ( mutation.isPending || isPolling ) {
+	} else if ( mutation.isPending || isPolling || isWaitingForTransfer || isSiteTransferring ) {
 		state = 'installing';
 	} else if ( plugins.isLoading ) {
 		state = 'loading';
@@ -98,5 +166,7 @@ export function useBundlePluginInstall( siteId: SiteId, pluginSlug: string ) {
 		install,
 		error: mutation.error,
 		hasTimedOut,
+		hasTransferFailed,
+		hasTransferTimedOut,
 	};
 }
