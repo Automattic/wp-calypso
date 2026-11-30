@@ -125,9 +125,7 @@ export default function PayoutCards( {
 
 	const handleHalfQuarter = isWooPayments && ! isFullQuarter;
 
-	const currentQuarterTitle = handleHalfQuarter
-		? __( 'Estimated current quarter earnings to date' )
-		: __( 'Estimated earnings in current quarter' );
+	const currentQuarterTitle = __( 'Estimated earnings in current quarter' );
 
 	return (
 		<>

@@ -75,6 +75,10 @@ export default function ConsolidatedViews( {
 		} );
 	};
 
+	const totalPayoutsTitle = isSingleClient
+		? __( 'All payouts for this client' )
+		: __( 'All time referral payouts' );
+
 	// Referrals supply each row's quantity and commission rate, so offering the
 	// download before they arrive would produce a CSV with rows missing.
 	const canDownloadCsv = ! isLoading && !! products && !! totalPayouts && totalPayouts > 0;
@@ -87,9 +91,7 @@ export default function ConsolidatedViews( {
 		>
 			<ConsolidatedStatCard
 				value={ formatCurrency( totalPayouts ?? 0, 'USD' ) }
-				footerText={
-					isSingleClient ? __( 'All payouts for this client' ) : __( 'All time referral payouts' )
-				}
+				footerText={ totalPayoutsTitle }
 				footerAction={
 					canDownloadCsv ? (
 						<Button variant="link" onClick={ handleDownloadCsv }>
@@ -97,7 +99,7 @@ export default function ConsolidatedViews( {
 						</Button>
 					) : undefined
 				}
-				popoverTitle={ __( 'Total payouts' ) }
+				popoverTitle={ totalPayoutsTitle }
 				popoverContent={
 					<VStack spacing={ 3 }>
 						<Text>{ __( 'The exact amount your agency has been paid out for referrals.' ) }</Text>

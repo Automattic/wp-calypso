@@ -12,8 +12,7 @@ const ESTIMATE_EXPLANATION = /active use for the current month/;
 const MINIMUM_PAYOUT_NOTE =
 	'If your commissions for a payout come to less than $50, we carry them over to the next payout until your total reaches $50.';
 const PREVIOUS_QUARTER_INFO = 'Learn more about Estimated earnings in previous quarter';
-const CURRENT_QUARTER_INFO =
-	/Learn more about Estimated (earnings in current quarter|current quarter earnings to date)/;
+const CURRENT_QUARTER_INFO = 'Learn more about Estimated earnings in current quarter';
 
 function renderPayoutCards( isWooPayments: boolean ) {
 	return render(
