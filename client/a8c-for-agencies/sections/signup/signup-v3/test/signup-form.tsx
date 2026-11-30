@@ -177,9 +177,7 @@ describe( 'SignupForm', () => {
 
 		await fillAboutYou( user );
 		await fillAgency( user );
-		await user.click(
-			await screen.findByRole( 'button', { name: 'Bypass and create new agency anyway' } )
-		);
+		await user.click( await screen.findByRole( 'button', { name: 'Create a new agency anyway' } ) );
 		await screen.findByRole( 'heading', { name: 'What are your goals?' } );
 		await user.click( screen.getByRole( 'button', { name: /I need more leads/ } ) );
 		await user.click( screen.getByRole( 'button', { name: 'Finish sign up' } ) );
@@ -226,11 +224,9 @@ describe( 'SignupForm', () => {
 		await fillAgency( user );
 
 		expect(
-			await screen.findByRole( 'dialog', {
-				name: 'It looks like your agency may already be part of Automattic for Agencies.',
-			} )
+			await screen.findByRole( 'dialog', { name: 'Your agency may already be here' } )
 		).toBeVisible();
-		await user.click( screen.getByRole( 'button', { name: 'Cancel' } ) );
+		await user.click( screen.getByRole( 'button', { name: 'Change my details' } ) );
 
 		await waitFor( () => expect( screen.queryByRole( 'dialog' ) ).not.toBeInTheDocument() );
 		expect(

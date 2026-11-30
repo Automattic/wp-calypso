@@ -9,7 +9,7 @@ import Form from 'calypso/a8c-for-agencies/components/form';
 import FormFooter from 'calypso/a8c-for-agencies/components/form/footer';
 import ChoiceCards from '../components/choice-cards';
 import type { ChoiceOption } from '../lib/options';
-import type { MutableRefObject } from 'react';
+import type { MutableRefObject, ReactNode } from 'react';
 
 export type ChoiceStepAnswer = {
 	value: string[];
@@ -26,6 +26,8 @@ type Props = {
 	ctaLabel: string;
 	// Small text shown above the buttons.
 	footerNote?: string;
+	// Shown above the footer note (the internal flags on the last step).
+	beforeFooter?: ReactNode;
 	// Selected options keep click order and show their rank.
 	ranked?: boolean;
 	// Blocks Continue until at least one option is selected.
@@ -47,6 +49,7 @@ export default function ChoiceStep( {
 	otherPlaceholder,
 	ctaLabel,
 	footerNote,
+	beforeFooter,
 	ranked,
 	required = false,
 	onContinue,
@@ -94,6 +97,8 @@ export default function ChoiceStep( {
 					{ translate( 'Select at least one goal to continue.' ) }
 				</p>
 			) }
+
+			{ beforeFooter }
 
 			{ footerNote && <p className="a4a-signup-v3-step-note">{ footerNote }</p> }
 
