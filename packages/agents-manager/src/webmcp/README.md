@@ -46,11 +46,11 @@ its whole snapshot, so it also removes later edits to the same part of the page,
 WebMCP agent's. WebMCP edits stay unsaved for review, and block edits land on the editor's own undo
 stack.
 
-`runWithEditSaveTracking()` (`edit-save-tracking.ts`) notes the fields each successful call leaves
-unsaved, and records one `calypso_agents_manager_webmcp_edits_saved` Tracks event for each record
-the user then saves. An autosave, a preview or a discarded edit doesn't count, and neither do the
-chat's edits, which don't come through the adapter. While WebMCP is dev-mode only, every event carries
-`is_test: true`.
+`runWithSaveTracking()` (`save-tracking.ts`) records a `calypso_agents_manager_webmcp_edits_saved`
+Tracks event for each record the user saves after a call changed it. Autosaves, previews, discarded
+edits and the chat's edits don't count. While WebMCP is dev-mode only, the event always has
+`is_test: true`. Annotate a tool that only reads as `readonly`, so the user's own edits during its
+call don't count.
 
 The allowlisted server abilities (`WEBMCP_SERVER_ABILITY_NAMES`) are fetched by
 `withServerAbilities()` (`server-ability-provider.ts`) from `/wp-abilities/v1/abilities`

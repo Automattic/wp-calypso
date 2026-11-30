@@ -5,8 +5,8 @@ import {
 	getWebMcpInputSchema,
 	isWebMcpServerAbilityName,
 } from './contracts';
-import { runWithEditSaveTracking } from './edit-save-tracking';
 import { isAbilityOnCurrentScreen } from './eligibility';
+import { runWithSaveTracking } from './save-tracking';
 import { adaptToolResult, prepareToolInput, rememberBlockClientIds } from './tool-calls';
 import type { ToolProvider } from '../extension-types';
 import type { ToolCallContext } from './tool-calls';
@@ -157,7 +157,7 @@ function createTool(
 			}
 
 			const preparedInput = prepareToolInput( ability.name, input ?? {}, toolCallContext );
-			const result = await runWithEditSaveTracking( ability, () =>
+			const result = await runWithSaveTracking( ability, () =>
 				toolProvider.executeAbility( ability.name, preparedInput )
 			);
 

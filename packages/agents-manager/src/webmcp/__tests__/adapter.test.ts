@@ -3,7 +3,7 @@ import { select } from '@wordpress/data';
 import { type Mock, vi } from 'vitest';
 import { createWebMcpAdapter, normalizeInputSchema, shouldExposeWebMcpAbility } from '../adapter';
 import { WEBMCP_SERVER_ABILITY_NAMES } from '../contracts';
-import { runWithEditSaveTracking } from '../edit-save-tracking';
+import { runWithSaveTracking } from '../save-tracking';
 import type { ToolProvider } from '../../extension-types';
 import type { WebMcpModelContext, WebMcpTool } from '../types';
 import type { Ability } from '@wordpress/abilities';
@@ -18,8 +18,8 @@ vi.mock( '@wordpress/data', async () => ( {
 	select: vi.fn(),
 } ) );
 
-vi.mock( '../edit-save-tracking', () => ( {
-	runWithEditSaveTracking: vi.fn( ( _ability, run: () => Promise< unknown > ) => run() ),
+vi.mock( '../save-tracking', () => ( {
+	runWithSaveTracking: vi.fn( ( _ability, run: () => Promise< unknown > ) => run() ),
 } ) );
 
 function openInEditor( postType: string, postId: number ) {
@@ -438,14 +438,14 @@ describe( 'WebMCP adapter', () => {
 		} );
 	} );
 
-	it( 'runs each call through the edit save tracking', async () => {
+	it( 'runs each call through the save tracking', async () => {
 		const ability = createAbility();
 		const harness = createHarness( [ ability ] );
 		await harness.adapter.sync();
 
 		await harness.tools.get( 'big_sky__apply_block_edits' )?.execute( {} );
 
-		expect( runWithEditSaveTracking ).toHaveBeenLastCalledWith( ability, expect.any( Function ) );
+		expect( runWithSaveTracking ).toHaveBeenLastCalledWith( ability, expect.any( Function ) );
 	} );
 
 	it( 'pairs the block-tree IDs with the edit bridge', async () => {

@@ -5,42 +5,43 @@ import { recordAgentsManagerTracksEvent } from '../utils/tracks';
 import type { DirtyEntityRecord } from '../abilities/save-changes/callback';
 import type { Ability } from '@wordpress/abilities';
 
-type RecordArgs = [ kind: string, name: string, key: DirtyEntityRecord[ 'key' ] ];
+type RecordRef = [ kind: string, name: string, key: DirtyEntityRecord[ 'key' ] ];
 
 type CoreSelectors = {
 	__experimentalGetDirtyEntityRecords: () => DirtyEntityRecord[];
-	getEntityRecordNonTransientEdits: ( ...args: RecordArgs ) => Record< string, unknown >;
-	getLastEntitySaveError: ( ...args: RecordArgs ) => unknown;
-	isAutosavingEntityRecord: ( ...args: RecordArgs ) => boolean;
-	isSavingEntityRecord: ( ...args: RecordArgs ) => boolean;
+	getEntityRecordNonTransientEdits: ( ...recordRef: RecordRef ) => Record< string, unknown >;
+	getLastEntitySaveError: ( ...recordRef: RecordRef ) => unknown;
+	isAutosavingEntityRecord: ( ...recordRef: RecordRef ) => boolean;
+	isSavingEntityRecord: ( ...recordRef: RecordRef ) => boolean;
 };
 
 type EditStatus = 'unsaved' | 'saving' | 'autosaved' | 'saved' | 'discarded';
 
-type EditedRecord = {
-	args: RecordArgs;
-	fields: Set< string >;
-	abilityNames: Set< string >;
+type EditedField = {
+	recordRef: RecordRef;
+	field: string;
+	abilityName: string;
 	status: EditStatus;
 };
 
-// Lives for the page load, keyed by record: moving to another page in the site editor replaces the
-// adapter, but the edits stay unsaved.
-const editedRecords = new Map< string, EditedRecord >();
+// Lives for the page load, keyed by record and field: moving to another page in the site editor
+// replaces the adapter, but the edits stay unsaved.
+const editedFields = new Map< string, EditedField >();
 let unsubscribe: ( () => void ) | undefined;
 
 const selectCore = () => select( coreStore ) as unknown as CoreSelectors;
+const getRecordId = ( recordRef: RecordRef ) => recordRef.join( ':' );
 
 function getUnsavedRecords() {
 	const core = selectCore();
 
 	return new Map(
 		core.__experimentalGetDirtyEntityRecords().map( ( { kind, name, key } ) => {
-			const args: RecordArgs = [ kind, name, key ];
+			const recordRef: RecordRef = [ kind, name, key ];
 
 			return [
-				args.join( ':' ),
-				{ args, edits: core.getEntityRecordNonTransientEdits( ...args ) },
+				getRecordId( recordRef ),
+				{ recordRef, edits: core.getEntityRecordNonTransientEdits( ...recordRef ) },
 			] as const;
 		} )
 	);
@@ -53,23 +54,23 @@ function isPreviewingPost(): boolean {
 	return editor?.isPreviewingPost?.() === true;
 }
 
-function getNextStatus( { args, fields, status }: EditedRecord ): EditStatus {
+function getNextStatus( { recordRef, field, status }: EditedField ): EditStatus {
 	const core = selectCore();
 
-	if ( core.isSavingEntityRecord( ...args ) ) {
-		return core.isAutosavingEntityRecord( ...args ) || isPreviewingPost() ? 'autosaved' : 'saving';
+	if ( core.isSavingEntityRecord( ...recordRef ) ) {
+		return core.isAutosavingEntityRecord( ...recordRef ) || isPreviewingPost()
+			? 'autosaved'
+			: 'saving';
 	}
 
-	const edits = core.getEntityRecordNonTransientEdits( ...args );
-
-	if ( [ ...fields ].some( ( field ) => field in edits ) ) {
+	if ( field in core.getEntityRecordNonTransientEdits( ...recordRef ) ) {
 		return 'unsaved';
 	}
 
 	switch ( status ) {
 		case 'saving':
 			// A failed save keeps the edits, unless an autosave had already cleared them.
-			return core.getLastEntitySaveError( ...args ) ? 'autosaved' : 'saved';
+			return core.getLastEntitySaveError( ...recordRef ) ? 'autosaved' : 'saved';
 		case 'autosaved':
 			// Autosaving a draft clears its edits, but the user hasn't saved them yet.
 			return 'autosaved';
@@ -78,54 +79,64 @@ function getNextStatus( { args, fields, status }: EditedRecord ): EditStatus {
 	}
 }
 
-function recordSave( { args: [ , name ], abilityNames }: EditedRecord ): void {
+function reportSavedEdits( savedFields: EditedField[] ): void {
+	const [ , recordType ] = savedFields[ 0 ].recordRef;
+	const abilityNames = new Set( savedFields.map( ( { abilityName } ) => abilityName ) );
+
 	recordAgentsManagerTracksEvent( 'calypso_agents_manager_webmcp_edits_saved', {
 		ability_names: [ ...abilityNames ].sort().join( ',' ),
-		record_type: name,
+		record_type: recordType,
 	} );
 }
 
-function updateEditedRecords(): void {
-	for ( const [ id, record ] of editedRecords ) {
-		const status = getNextStatus( record );
+function updateEditedFields(): void {
+	const savedFieldsByRecord = new Map< string, EditedField[] >();
+
+	for ( const [ id, editedField ] of editedFields ) {
+		const status = getNextStatus( editedField );
 
 		if ( status === 'saved' || status === 'discarded' ) {
-			editedRecords.delete( id );
+			editedFields.delete( id );
 		} else {
-			editedRecords.set( id, { ...record, status } );
+			editedFields.set( id, { ...editedField, status } );
 		}
 
 		if ( status === 'saved' ) {
-			recordSave( record );
+			const recordId = getRecordId( editedField.recordRef );
+
+			savedFieldsByRecord.set( recordId, [
+				...( savedFieldsByRecord.get( recordId ) ?? [] ),
+				editedField,
+			] );
 		}
 	}
 
-	if ( ! editedRecords.size ) {
+	if ( ! editedFields.size ) {
 		unsubscribe?.();
 		unsubscribe = undefined;
 	}
+
+	savedFieldsByRecord.forEach( reportSavedEdits );
 }
 
 function trackEdits(
 	abilityName: string,
 	recordsBefore: ReturnType< typeof getUnsavedRecords >
 ): void {
-	for ( const [ id, { args, edits } ] of getUnsavedRecords() ) {
-		const editsBefore = recordsBefore.get( id )?.edits;
+	for ( const [ recordId, { recordRef, edits } ] of getUnsavedRecords() ) {
+		const editsBefore = recordsBefore.get( recordId )?.edits;
 		const changedFields = Object.keys( edits ).filter(
 			( field ) => edits[ field ] !== editsBefore?.[ field ]
 		);
 
-		if ( changedFields.length ) {
-			const record = editedRecords.get( id );
-
-			editedRecords.set( id, {
-				args,
-				fields: new Set( [ ...( record?.fields ?? [] ), ...changedFields ] ),
-				abilityNames: new Set( [ ...( record?.abilityNames ?? [] ), abilityName ] ),
+		for ( const field of changedFields ) {
+			editedFields.set( `${ recordId }:${ field }`, {
+				recordRef,
+				field,
+				abilityName,
 				status: 'unsaved',
 			} );
-			unsubscribe ??= subscribe( updateEditedRecords, coreStore );
+			unsubscribe ??= subscribe( updateEditedFields, coreStore );
 		}
 	}
 }
@@ -134,7 +145,7 @@ function trackEdits(
  * Runs a WebMCP tool's ability, and records one event for each record it left unsaved once
  * the user saves it. Only WebMCP calls come through here, so the chat's edits don't count.
  */
-export async function runWithEditSaveTracking(
+export async function runWithSaveTracking(
 	ability: Ability,
 	run: () => Promise< unknown >
 ): Promise< unknown > {

@@ -3,23 +3,25 @@ import { store as coreStore } from '@wordpress/core-data';
 import { createReduxStore, dispatch, register } from '@wordpress/data';
 import { vi } from 'vitest';
 import { recordAgentsManagerTracksEvent } from '../../utils/tracks';
-import { runWithEditSaveTracking } from '../edit-save-tracking';
+import { runWithSaveTracking } from '../save-tracking';
 
 vi.mock( '@wordpress/api-fetch' );
 vi.mock( '../../utils/tracks', () => ( { recordAgentsManagerTracksEvent: vi.fn() } ) );
 
-type RecordArgs = [ kind: string, name: string, id: number ];
+type RecordRef = [ kind: string, name: string, id: number ];
 
 type CoreActions = {
 	addEntities: ( entities: object[] ) => void;
 	receiveEntityRecords: ( kind: string, name: string, record: object ) => void;
-	editEntityRecord: ( ...args: [ ...RecordArgs, object ] ) => void;
-	saveEditedEntityRecord: ( ...args: [ ...RecordArgs, object? ] ) => Promise< unknown >;
+	editEntityRecord: ( ...args: [ ...RecordRef, object ] ) => void;
+	saveEditedEntityRecord: ( ...args: [ ...RecordRef, object? ] ) => Promise< unknown >;
 	__experimentalSaveSpecifiedEntityEdits: (
-		...args: [ ...RecordArgs, string[] ]
+		...args: [ ...RecordRef, string[] ]
 	) => Promise< unknown >;
 	undo: () => void;
 };
+
+const EVENT_NAME = 'calypso_agents_manager_webmcp_edits_saved';
 
 const core = dispatch( coreStore ) as unknown as CoreActions;
 const isPreviewingPost = vi.fn( () => false );
@@ -43,7 +45,7 @@ const runTool = (
 	write: () => void,
 	{ name = 'big-sky/apply-block-edits', readonly = false, success = true } = {}
 ) =>
-	runWithEditSaveTracking(
+	runWithSaveTracking(
 		{ name, label: name, description: name, category: 'test', meta: { annotations: { readonly } } },
 		async () => {
 			write();
@@ -52,7 +54,7 @@ const runTool = (
 		}
 	);
 
-describe( 'runWithEditSaveTracking', () => {
+describe( 'runWithSaveTracking', () => {
 	beforeAll( () => {
 		register(
 			createReduxStore( 'core/editor', {
@@ -93,16 +95,15 @@ describe( 'runWithEditSaveTracking', () => {
 
 		await Promise.all( [ save(), save( 'site' ) ] );
 
-		const eventName = 'calypso_agents_manager_webmcp_edits_saved';
 		expect( vi.mocked( recordAgentsManagerTracksEvent ).mock.calls ).toEqual( [
 			[
-				eventName,
+				EVENT_NAME,
 				{
 					ability_names: 'big-sky/apply-block-edits,big-sky/edit-entity-record',
 					record_type: 'page',
 				},
 			],
-			[ eventName, { ability_names: 'big-sky/set-site-logo', record_type: 'site' } ],
+			[ EVENT_NAME, { ability_names: 'big-sky/set-site-logo', record_type: 'site' } ],
 		] );
 	} );
 
@@ -115,12 +116,23 @@ describe( 'runWithEditSaveTracking', () => {
 		expect( recordAgentsManagerTracksEvent ).toHaveBeenCalledOnce();
 	} );
 
-	it( "counts a tool's edit when the next tool's edit to the record was undone", async () => {
+	it( 'leaves out a tool whose edit to the record was undone', async () => {
 		await runTool( editBlocks );
-		await runTool( () => edit( { title: 'New' } ) );
+		await runTool( () => edit( { title: 'New' } ), { name: 'big-sky/edit-entity-record' } );
 		core.undo();
 
 		await save();
+
+		expect( vi.mocked( recordAgentsManagerTracksEvent ).mock.calls ).toEqual( [
+			[ EVENT_NAME, { ability_names: 'big-sky/apply-block-edits', record_type: 'page' } ],
+		] );
+	} );
+
+	it( 'counts the saved field when the rest of the edit is discarded', async () => {
+		await runTool( () => edit( { title: 'New', excerpt: 'New' } ) );
+
+		await core.__experimentalSaveSpecifiedEntityEdits( KIND, 'page', id, [ 'title' ] );
+		edit( { excerpt: undefined } );
 
 		expect( recordAgentsManagerTracksEvent ).toHaveBeenCalledOnce();
 	} );
@@ -197,11 +209,11 @@ describe( 'runWithEditSaveTracking', () => {
 				isPreviewingPost.mockReturnValue( false );
 			},
 		],
-	] )( 'waits for the save after %s', async ( _case, partialSave ) => {
+	] )( 'waits for the save after %s', async ( _case, earlierSave ) => {
 		edit( { excerpt: 'From the user' } );
 		await runTool( () => edit( { title: 'New' } ) );
 
-		await partialSave();
+		await earlierSave();
 		expect( recordAgentsManagerTracksEvent ).not.toHaveBeenCalled();
 
 		edit( { status: 'publish' } );
