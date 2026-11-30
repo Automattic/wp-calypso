@@ -30,6 +30,9 @@ server. Leave saving and publishing to the user: a tool that saves as a side eff
    reach only the chat.
 5. If a provider's ability takes checkpoints, pass its `toolCallId` to `withCheckpoint()` unchanged.
    It is `null` in a WebMCP call, so the edit stays out of the chat's undo.
+6. If the ability is in `CANVAS_BOUND_ABILITIES` (`utils/canvas-guard.ts`), check its writes with
+   `watchOpenCanvas()` when `toolCallId` is `null`, as `apply-block-edits` does: the guard skips its
+   check for such a call.
 
 A tool shows in the editors by default. To show it on other wp-admin screens, load Agents Manager
 there with Jetpack's `agents_manager_should_load` filter, and list the screen IDs (`window.pagenow` in
@@ -66,8 +69,7 @@ Calypso and the Dashboard don't offer WebMCP tools yet, because they set neither
 What the code doesn't make obvious:
 
 - **Same ability, two sources**: the provider's ability wins over the registry's, because only its calls
-  are marked as ones no chat made (`toolCallId: null`). A listed server ability replaces any ability of
-  that name.
+  get `toolCallId: null`. A listed server ability replaces any ability of that name.
 - **Canvas guard**: a chat call is checked against the page the chat last saw, and a WebMCP block edit
   against the page open when it started, except through a registry-only ability.
 - **Route settings don't apply**: the backend's route settings scope only the chat's tools.

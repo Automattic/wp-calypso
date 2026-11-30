@@ -102,11 +102,11 @@ function buildCanvasRefusal( move: CanvasMove ): AbilityResult {
 /**
  * Throws once the canvas has moved. For a write that yields between its steps: the
  * policy checks only as an ability starts.
- * @param getOwnMove Reads the move for a call no chat made. Without it, the chat's
- *                   binding is checked, and a move refuses the rest of the turn.
+ * @param getOwnMove Reads the move for a call no chat made. Without it, a move also
+ *                   refuses the rest of the chat's turn.
  */
 export function assertCanvasUnmoved( getOwnMove?: () => CanvasMove | null ): void {
-	const move = getOwnMove ? getOwnMove() : getBlockingMove();
+	const move = getBlockingMove( getOwnMove );
 
 	if ( move ) {
 		if ( ! getOwnMove ) {
@@ -183,8 +183,8 @@ function applyCanvasPolicy( name: string, args: unknown ): CanvasPolicy {
 		};
 	}
 
-	// A call no chat made has no chat page to have left. WebMCP offers only `apply-block-edits`
-	// of these abilities, and that one checks its own canvas.
+	// The chat's page says nothing about a call no chat made. Of these abilities, WebMCP offers
+	// only `apply-block-edits`, which checks its own canvas.
 	const isChatCall = ( args as { toolCallId?: unknown } | undefined )?.toolCallId !== null;
 
 	if ( isChatCall && CANVAS_BOUND_ABILITIES.has( normalizedName ) ) {

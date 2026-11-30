@@ -483,41 +483,24 @@ describe( 'applyBlockEditsCallback', () => {
 		expect( recorder.markWritten.mock.calls ).toEqual( written ? [ [ 'blocks' ] ] : [] );
 	} );
 
-	describe( 'for a call no chat made', () => {
-		const move = { from: 'Home', to: 'About' };
+	it( 'checks a call no chat made against its own canvas throughout', async () => {
+		const getOwnMove = () => null;
+		vi.mocked( watchOpenCanvas ).mockReturnValue( getOwnMove );
 
-		it( 'ignores where the chat was', async () => {
-			vi.mocked( getBlockingMove ).mockReturnValue( move );
+		await applyBlockEditsCallback( { ...input, toolCallId: null } );
 
-			await applyBlockEditsCallback( { ...input, toolCallId: null } );
-
-			expect( captureCanvas ).toHaveBeenCalled();
-			expect( haveBlocksChanged ).toHaveBeenCalled();
-		} );
-
-		it( 'checks its writes against its own canvas, and captures nothing once that is left', async () => {
-			const getOwnMove = () => move;
-			vi.mocked( watchOpenCanvas ).mockReturnValueOnce( getOwnMove );
-
-			await applyBlockEditsCallback( { ...input, toolCallId: null } );
-
-			expect( applyEdits ).toHaveBeenCalledWith(
-				expect.anything(),
-				expect.objectContaining( { getOwnMove } )
-			);
-			expect( captureCanvas ).not.toHaveBeenCalled();
-			expect( haveBlocksChanged ).not.toHaveBeenCalled();
-		} );
+		expect( applyEdits ).toHaveBeenCalledWith(
+			expect.anything(),
+			expect.objectContaining( { getOwnMove } )
+		);
+		expect( vi.mocked( getBlockingMove ).mock.calls ).toEqual( [ [ getOwnMove ], [ getOwnMove ] ] );
 	} );
 
 	// Big Sky's site build sends no id, unlike WebMCP's `null`.
 	it( 'checks a call with no id against the page the chat last saw', async () => {
-		vi.mocked( getBlockingMove ).mockReturnValue( { from: 'Home', to: 'About' } );
-
 		await applyBlockEditsCallback( { updates: [ update ] } );
 
-		expect( watchOpenCanvas ).not.toHaveBeenCalled();
-		expect( captureCanvas ).not.toHaveBeenCalled();
+		expect( vi.mocked( getBlockingMove ).mock.calls ).toEqual( [ [ undefined ], [ undefined ] ] );
 	} );
 
 	it( 'takes an input that is not an object as an empty request', async () => {

@@ -315,8 +315,7 @@ export function getCanvasMove(): CanvasMove | null {
 }
 
 /**
- * Watches the canvas open now, for a call no chat made: the binding names the page
- * the chat was last used on, which says nothing about the call.
+ * Watches the canvas open now, for a call no chat made, which the binding doesn't cover.
  * @returns Reads the move away from that canvas, or null while it is still open.
  */
 export function watchOpenCanvas(): () => CanvasMove | null {
@@ -351,8 +350,9 @@ export function isCurrentRequestBlocked(): boolean {
 
 /**
  * Whether a pending canvas write would land somewhere it was not meant to.
+ * @param getOwnMove Reads the move for a call no chat made, in place of the chat's.
  * @returns The move, or null when the write may proceed.
  */
-export function getBlockingMove(): CanvasMove | null {
-	return blockedMove ?? getCanvasMove();
+export function getBlockingMove( getOwnMove?: () => CanvasMove | null ): CanvasMove | null {
+	return getOwnMove ? getOwnMove() : ( blockedMove ?? getCanvasMove() );
 }

@@ -31,7 +31,7 @@ export interface ApplyEditsOptions {
 	onReplaced: ( requestedId: string, clientId: string ) => void;
 	/** The undo level every write lands in. */
 	level: UndoLevel;
-	/** Reads the canvas move for a call no chat made, which the chat's binding doesn't cover. */
+	/** Reads the canvas move for a call no chat made. */
 	getOwnMove?: () => CanvasMove | null;
 }
 

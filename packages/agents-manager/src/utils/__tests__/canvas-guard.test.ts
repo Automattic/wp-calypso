@@ -638,7 +638,9 @@ describe( 'assertCanvasUnmoved for a call no chat made', () => {
 		setOpenPost( CONTACT_PAGE );
 	} );
 
-	it( 'passes on the page the call started on, wherever the chat was', () => {
+	it( 'passes on the page the call started on, even while the chat is blocked', () => {
+		blockCurrentRequest();
+
 		expect( () => assertCanvasUnmoved( watchOpenCanvas() ) ).not.toThrow();
 	} );
 

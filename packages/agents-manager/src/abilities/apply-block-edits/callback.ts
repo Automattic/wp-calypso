@@ -251,8 +251,7 @@ async function applyEditsAction(
 				// After a move the page on screen is another one, so it says nothing.
 				const blocksChanged =
 					written &&
-					( !! ( getOwnMove ?? getBlockingMove )() ||
-						haveBlocksChanged( before, getPageBlocks() ) );
+					( !! getBlockingMove( getOwnMove ) || haveBlocksChanged( before, getPageBlocks() ) );
 
 				if ( blocksChanged ) {
 					recorder.markWritten( checkpointKeys.BLOCKS );
@@ -429,7 +428,7 @@ export async function applyBlockEditsCallback(
 
 	const wholePage = edits?.customCSS !== undefined;
 	const fileParts =
-		! edits || ( getOwnMove ?? getBlockingMove )()
+		! edits || getBlockingMove( getOwnMove )
 			? null
 			: await captureCanvas( {
 					clientIds: [ ...changedClientIds, ...referenceClientIds ],

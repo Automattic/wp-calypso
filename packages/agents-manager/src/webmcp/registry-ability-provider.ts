@@ -4,8 +4,8 @@ import type { ToolProvider } from '../extension-types';
 
 /**
  * Adds the `@wordpress/abilities` registry as a source, so a plugin that isn't a provider can
- * still expose a flagged ability. The provider wins a name clash: only its calls are marked as
- * ones no chat made (`withoutChatToolCalls()`).
+ * still expose a flagged ability. The provider wins a name clash: `withoutChatToolCalls()` marks
+ * only its calls.
  */
 export function withRegistryAbilities( toolProvider: ToolProvider ): ToolProvider {
 	return {
