@@ -38,7 +38,11 @@ jobs:
     timeout-minutes: 15
     permissions:
       contents: read
-      pull-requests: write
+      pull-requests: read
+    outputs:
+      skip_reason: ${{ steps.trusted_files.outputs.skip_reason || steps.context.outputs.skip_reason }}
+      head_sha: ${{ steps.context.outputs.head_sha }}
+      findings: ${{ steps.review_dashboard.outputs.structured_output || steps.review_a4a.outputs.structured_output || steps.review_general.outputs.structured_output }}
     steps:
       - name: Validate area input
         env:
@@ -102,11 +106,14 @@ jobs:
           REPO: ${{ github.repository }}
         run: |
           set -euo pipefail
-          FILES=$(gh pr diff "$PR_NUMBER" --repo "$REPO" --name-only)
-          if echo "$FILES" | grep -qiE '(^|/)(AGENTS|CLAUDE)\.md$'; then
+          CONTEXT_DIR="$RUNNER_TEMP/pr-review"
+          mkdir -p "$CONTEXT_DIR"
+          gh api --paginate "repos/$REPO/pulls/$PR_NUMBER/files?per_page=100" \
+            --jq '.[] | .filename, (.previous_filename // empty)' > "$CONTEXT_DIR/changed-files.txt"
+          if grep -qiE '(^|/)(AGENTS|CLAUDE)\.md$' "$CONTEXT_DIR/changed-files.txt"; then
             echo "skip=true" >> "$GITHUB_OUTPUT"
-            gh pr comment "$PR_NUMBER" --repo "$REPO" --body \
-              "AI review skipped: this PR modifies \`AGENTS.md\` or \`CLAUDE.md\` files, which the review bot reads as instructions. Edits to these files require human review."
+            echo "skip_reason=guidance" >> "$GITHUB_OUTPUT"
+            echo "::error::PR modifies review instructions. Human review is required."
             exit 1
           else
             echo "skip=false" >> "$GITHUB_OUTPUT"
@@ -114,6 +121,7 @@ jobs:
 
       # Read repository guidance from the default branch. Fetch the PR diff separately.
       - name: Checkout repository (default branch only, never PR code)
+        if: steps.trusted_files.outputs.skip == 'false'
         uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
         with:
           ref: ${{ github.event.repository.default_branch }}
@@ -121,6 +129,8 @@ jobs:
           persist-credentials: false
 
       - name: Fetch pull request context
+        id: context
+        if: steps.trusted_files.outputs.skip == 'false'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           PR_NUMBER: ${{ github.event.issue.number || github.event.pull_request.number }}
@@ -128,15 +138,21 @@ jobs:
         run: |
           set -euo pipefail
           CONTEXT_DIR="$RUNNER_TEMP/pr-review"
-          mkdir -p "$CONTEXT_DIR"
-          gh pr diff "$PR_NUMBER" --repo "$REPO" > "$CONTEXT_DIR/changes.diff"
-          gh pr view "$PR_NUMBER" --repo "$REPO" --json title,body,comments,reviews \
-            --jq '"# \(.title)\n\n\(.body)\n\n## Discussion and reviews", ((.comments[], .reviews[]) | "### \(.author.login)\n\n\(.body)\n")' \
+          PR=$(gh pr view "$PR_NUMBER" --repo "$REPO" --json title,body,comments,reviews,headRefOid)
+          HEAD_SHA=$(jq -er '.headRefOid | select(test("^[0-9a-f]{40}$"))' <<< "$PR")
+          if ! gh pr diff "$PR_NUMBER" --repo "$REPO" > "$CONTEXT_DIR/changes.diff"; then
+            cp "$CONTEXT_DIR/changed-files.txt" "$CONTEXT_DIR/changes.diff"
+            echo "::notice::AI review skipped because GitHub did not return a full diff."
+            echo "skip_reason=diff_unavailable" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          jq -r '"# \(.title)\n\n\(.body)\n\n## Discussion and reviews", ((.comments[], .reviews[]) | "### \(.author.login)\n\n\(.body)\n")' <<< "$PR" \
             > "$CONTEXT_DIR/pull-request.txt"
+          echo "head_sha=$HEAD_SHA" >> "$GITHUB_OUTPUT"
 
       - name: Run review (dashboard)
         id: review_dashboard
-        if: inputs.area == 'dashboard' && steps.trusted_files.outputs.skip == 'false'
+        if: inputs.area == 'dashboard' && steps.context.outputs.head_sha != ''
         uses: anthropics/claude-code-action@4411a9e9b0283becf4b924f7bce360fd7756c78c # v1.0.290
         with:
           anthropic_api_key: ${{ secrets.anthropic_api_key }}
@@ -169,7 +185,6 @@ jobs:
 
             ## Method
 
-            - Use `mcp__github_inline_comment__create_inline_comment` to post feedback directly on specific lines.
             - Provide fix suggestions in each comment.
             - Do NOT nitpick minor style issues unless they violate project guidelines.
             - Do NOT suggest to add new tests other than for top-level React components in a TanStack Router route.
@@ -201,14 +216,37 @@ jobs:
             --max-turns 100
             --permission-mode default
             --add-dir "${{ runner.temp }}/pr-review"
-            --tools "Read,Glob,Grep"
+            --tools "Read,Glob,Grep,StructuredOutput"
             --strict-mcp-config
-            --allowedTools "mcp__github_inline_comment__create_inline_comment"
             --disallowedTools "Read(**/.git/**)"
+            --append-system-prompt "Return findings in the comments array. Each comment must point to a line in a diff hunk.
+              Use the repository-relative path and file line number. Use RIGHT for added or context lines and LEFT for removed lines.
+              Return an empty array if there are no findings."
+            --json-schema '{
+              "type": "object",
+              "properties": {
+                "comments": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "path": {"type": "string"},
+                      "line": {"type": "integer"},
+                      "side": {"type": "string", "enum": ["LEFT", "RIGHT"]},
+                      "body": {"type": "string"}
+                    },
+                    "required": ["path", "line", "side", "body"],
+                    "additionalProperties": false
+                  }
+                }
+              },
+              "required": ["comments"],
+              "additionalProperties": false
+            }'
 
       - name: Run review (a4a)
         id: review_a4a
-        if: inputs.area == 'a4a' && steps.trusted_files.outputs.skip == 'false'
+        if: inputs.area == 'a4a' && steps.context.outputs.head_sha != ''
         uses: anthropics/claude-code-action@4411a9e9b0283becf4b924f7bce360fd7756c78c # v1.0.290
         with:
           anthropic_api_key: ${{ secrets.anthropic_api_key }}
@@ -240,7 +278,6 @@ jobs:
 
             ## Method
 
-            - Use `mcp__github_inline_comment__create_inline_comment` to post feedback directly on specific lines.
             - Provide fix suggestions in each comment.
             - Don't nitpick minor style issues unless they violate the documented guidelines.
             - Before suggesting alternative implementations, check if the PR description already addresses why that approach wasn't used.
@@ -270,7 +307,7 @@ jobs:
 
       - name: Run review (general)
         id: review_general
-        if: inputs.area == 'general' && steps.trusted_files.outputs.skip == 'false'
+        if: inputs.area == 'general' && steps.context.outputs.head_sha != ''
         uses: anthropics/claude-code-action@4411a9e9b0283becf4b924f7bce360fd7756c78c # v1.0.290
         with:
           anthropic_api_key: ${{ secrets.anthropic_api_key }}
@@ -456,3 +493,65 @@ jobs:
             echo "telemetry response body:"
             cat /tmp/telemetry_response || true
           fi
+
+  publish:
+    needs: review
+    if: |
+      !cancelled() && (
+        needs.review.outputs.skip_reason == 'guidance' ||
+        (needs.review.result == 'success' &&
+          (needs.review.outputs.skip_reason == 'diff_unavailable' || needs.review.outputs.findings != ''))
+      )
+    runs-on: ubuntu-latest
+    permissions:
+      pull-requests: write
+    steps:
+      - name: Publish review to GitHub
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PR_NUMBER: ${{ github.event.issue.number || github.event.pull_request.number }}
+          REPO: ${{ github.repository }}
+          SKIP_REASON: ${{ needs.review.outputs.skip_reason }}
+          REVIEWED_HEAD: ${{ needs.review.outputs.head_sha }}
+          FINDINGS: ${{ needs.review.outputs.findings }}
+        run: |
+          set -euo pipefail
+          case "$SKIP_REASON" in
+            guidance)
+              gh pr comment "$PR_NUMBER" --repo "$REPO" --body \
+                "AI review skipped: this PR modifies \`AGENTS.md\` or \`CLAUDE.md\`. Edits to these files require human review."
+              exit 0
+              ;;
+            diff_unavailable)
+              gh pr comment "$PR_NUMBER" --repo "$REPO" --body \
+                'AI review skipped because GitHub did not return a full diff. Please review the changed files manually.'
+              exit 0
+              ;;
+          esac
+
+          COMMENT_COUNT=$(jq -er '.comments | arrays | length' <<< "$FINDINGS")
+          if [ "$COMMENT_COUNT" = '0' ]; then
+            exit 0
+          fi
+
+          CURRENT_HEAD=$(gh pr view "$PR_NUMBER" --repo "$REPO" --json headRefOid --jq '.headRefOid')
+          if [ -z "$REVIEWED_HEAD" ] || [ "$REVIEWED_HEAD" != "$CURRENT_HEAD" ]; then
+            echo "::notice::AI review was not posted because the PR head changed."
+            exit 0
+          fi
+
+          COMMENTS=$(jq -ce --arg head "$REVIEWED_HEAD" \
+            'def redact:
+              gsub("(?:gh[pousr]_[A-Za-z0-9]{36}|github_pat_[A-Za-z0-9_]{11,221})\\b"; "[REDACTED_GITHUB_TOKEN]")
+              | gsub("sk-ant-[A-Za-z0-9_-]{20,}"; "[REDACTED_ANTHROPIC_KEY]")
+              | gsub("\\b(?:AKIA|ASIA)[A-Z0-9]{16}\\b"; "[REDACTED_AWS_KEY_ID]")
+              | gsub("xox[abpsr]-[A-Za-z0-9-]{10,}"; "[REDACTED_SLACK_TOKEN]")
+              | gsub("eyJ[A-Za-z0-9_-]{10,2000}\\.eyJ[A-Za-z0-9_-]{10,4000}\\.[A-Za-z0-9_-]{10,2000}\\b"; "[REDACTED_JWT]");
+            .comments[] | {commit_id: $head, path, line, side, body: (.body | redact)}' <<< "$FINDINGS")
+          PUBLISH_STATUS=0
+          while IFS= read -r comment; do
+            if ! gh api --method POST "repos/$REPO/pulls/$PR_NUMBER/comments" --input - --silent <<< "$comment"; then
+              PUBLISH_STATUS=1
+            fi
+          done <<< "$COMMENTS"
+          exit "$PUBLISH_STATUS"
