@@ -51,7 +51,7 @@ export default function AboutAgencyStep( {
 	const popularCountries = POPULAR_COUNTRIES.map( ( code ) =>
 		countryOptions.find( ( option ) => option.value === code )
 	).filter( ( option ): option is ( typeof countryOptions )[ number ] => !! option );
-	const { check, internalFlags, dialogs } = useDuplicateAgencyCheck( onContinue, signupContext );
+	const { check, dialogs } = useDuplicateAgencyCheck( onContinue, signupContext );
 	const { data, errors, update, onFieldChange, handleSubmit, formRef, isBusy } = useDetailsStep(
 		initialData,
 		REQUIRED_FIELDS,
@@ -188,8 +188,6 @@ export default function AboutAgencyStep( {
 						) }
 					</FormField>
 				</div>
-
-				{ internalFlags && <div className="a4a-signup-v3-full-row">{ internalFlags }</div> }
 
 				<FormFooter>
 					<div className="a4a-signup-v3-step-actions">

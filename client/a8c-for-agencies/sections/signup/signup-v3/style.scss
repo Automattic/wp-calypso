@@ -43,7 +43,8 @@ $a4a-font-base: 'https://s2.wp.com/wp-content/themes/a8c/the-one-theme/assets/fo
 	src: url( #{$a4a-font-base}/knockout/knockout-400-normal.woff2 ) format( 'woff2' );
 }
 
-.a4a-signup-v3 {
+.a4a-signup-v3,
+.a4a-signup-v3-modal {
 	// Palette from automattic.com/for-agencies.
 	--a4a-signup-black: #000;
 	--a4a-signup-white: #fff;
@@ -77,7 +78,9 @@ $a4a-font-base: 'https://s2.wp.com/wp-content/themes/a8c/the-one-theme/assets/fo
 	--a4a-signup-content-top: clamp( 88px, 13vh, 128px );
 	--a4a-signup-font-display:
 		'A4A Knockout', Bahnschrift, 'DIN Alternate', 'Franklin Gothic Medium', sans-serif;
+}
 
+.a4a-signup-v3 {
 	// Pin to the viewport so Calypso's layout padding and page background don't
 	// show around the signup.
 	position: fixed;
@@ -889,7 +892,9 @@ $a4a-font-base: 'https://s2.wp.com/wp-content/themes/a8c/the-one-theme/assets/fo
 
 // Pill buttons, as on the automattic.com/for-agencies landing page this
 // signup comes from. Stock @wordpress/components Buttons, reshaped only.
-.a4a-signup-v3 .components-button.is-primary {
+.a4a-signup-v3 .components-button.is-primary,
+.a4a-signup-v3-modal .components-button.is-primary,
+.a4a-signup-v3-modal .components-button.is-secondary {
 	border-radius: 9999px;
 	padding-inline: 24px;
 }
@@ -1117,19 +1122,93 @@ $a4a-font-base: 'https://s2.wp.com/wp-content/themes/a8c/the-one-theme/assets/fo
 	margin-top: 12px;
 }
 
-// Automattician-only options on the agency step and in the duplicate dialog,
-// as in signup-v2's contact form.
+// Automattician-only options on the goals step (components/internal-flags.tsx).
 .a4a-signup-v3-internal-flags {
 	display: flex;
 	flex-direction: column;
-	gap: 12px;
+	gap: 8px;
+	margin-block-start: 24px;
 	padding: 16px;
-	border: 1px solid var( --color-neutral-10 );
 	border-radius: 4px;
-	background-color: var( --color-neutral-0 );
+	background-color: var( --a4a-signup-gray-1 );
 }
 
-.a4a-signup-v3-internal-flags-reason {
-	color: var( --color-neutral-50 );
-	font-size: 0.75rem;
+.a4a-signup-v3 .a4a-signup-v3-internal-flags-reason {
+	margin: 0;
+	font-size: 0.8125rem;
+	color: var( --a4a-signup-gray-5 );
+}
+
+// The "agency may already exist" dialog. It renders outside the page (a
+// portal), so it gets the same tokens and type as the form.
+.a4a-signup-v3-modal {
+	font-family: var( --a4a-signup-font-sans );
+	color: var( --a4a-signup-black );
+	border-radius: 8px;
+
+	// Room for a two-line title: the stock header is a fixed-height bar.
+	// The header sits inside the padded content, so it only adds top space.
+	.components-modal__header {
+		position: static;
+		height: auto;
+		align-items: flex-start;
+		margin-block-end: 16px;
+		padding: 16px 0 0;
+	}
+
+	.components-modal__header-heading {
+		font-family: var( --a4a-signup-font-serif );
+		font-size: 1.75rem;
+		font-weight: 400;
+		line-height: 1.2;
+	}
+
+	.components-modal__content {
+		margin-block-start: 0;
+		padding: 16px 32px 32px;
+	}
+
+	.components-modal__header .components-button.has-icon {
+		margin-inline-end: -8px;
+	}
+
+	.a4a-signup-v3-modal-text {
+		margin: 0;
+		font-size: 0.9375rem;
+		line-height: 1.6;
+		color: var( --a4a-signup-gray-3 );
+
+		strong {
+			font-weight: 600;
+			color: var( --a4a-signup-black );
+		}
+	}
+
+	.a4a-signup-v3-modal-internal {
+		margin: 16px 0 0;
+		font-size: 0.8125rem;
+		line-height: 1.5;
+		color: var( --a4a-signup-gray-5 );
+
+		.components-button.is-link {
+			font-size: inherit;
+			color: var( --a4a-signup-accent-1 );
+		}
+	}
+
+	.a4a-signup-v3-modal-actions {
+		display: flex;
+		justify-content: flex-end;
+		gap: 8px;
+		margin-block-start: 32px;
+	}
+
+	.components-button.is-secondary:not( :disabled ) {
+		color: var( --a4a-signup-black );
+		box-shadow: inset 0 0 0 1px var( --a4a-signup-gray-2 );
+
+		&:hover {
+			box-shadow: inset 0 0 0 1px var( --a4a-signup-border );
+		}
+	}
 }

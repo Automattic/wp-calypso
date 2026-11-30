@@ -14,6 +14,7 @@ import { useDispatch } from 'calypso/state';
 import { recordTracksEvent } from 'calypso/state/analytics/actions';
 import useAcquisitionProps from '../hooks/use-acquisition-props';
 import useSubmitSignup from '../signup-v2/components/multi-step-form/hooks/use-submit-signup';
+import InternalFlagsPanel, { canSeeInternalFlags } from './components/internal-flags';
 import StepProgress from './components/step-progress';
 import useSignupContext from './hooks/use-signup-context';
 import { getChallengeOptions } from './lib/options';
@@ -48,6 +49,7 @@ export default function SignupForm() {
 	// Automattician-only choices from the agency step.
 	const internalFlags = useRef< InternalFlags >( {} );
 	const signupContext = useSignupContext();
+	const [ skipHubspot, setSkipHubspot ] = useState( true );
 	// The step on screen, for answers that arrive after an async check: going
 	// back from the step header while the agency step is still checking the
 	// URL must not jump ahead when the check ends.
@@ -133,10 +135,10 @@ export default function SignupForm() {
 		const answers = { ...data, challenges, challengesOther };
 		setData( answers );
 		setIsSubmitting( true );
-		const { skipHubspot, bypassDuplicateCheck } = internalFlags.current;
+		const { bypassDuplicateCheck } = internalFlags.current;
 		submitSignup( {
 			...toSignupPayload( answers, SOURCE_NAME ),
-			...( skipHubspot !== undefined ? { skip_hubspot: skipHubspot } : {} ),
+			...( canSeeInternalFlags( signupContext ) ? { skip_hubspot: skipHubspot } : {} ),
 			...( bypassDuplicateCheck ? { bypass_duplicate_check: true } : {} ),
 		} );
 	};
@@ -178,6 +180,13 @@ export default function SignupForm() {
 						initialOtherText={ data.challengesOther }
 						otherPlaceholder={ translate( 'What else can we help your agency with?' ) }
 						ctaLabel={ translate( 'Finish sign up' ) }
+						beforeFooter={
+							<InternalFlagsPanel
+								signupContext={ signupContext }
+								skipHubspot={ skipHubspot }
+								onSkipHubspotChange={ setSkipHubspot }
+							/>
+						}
 						footerNote={ translate(
 							'Next, we’ll link your WordPress.com account to your agency dashboard. If you don’t have an account, you can create one on the next screen.'
 						) }

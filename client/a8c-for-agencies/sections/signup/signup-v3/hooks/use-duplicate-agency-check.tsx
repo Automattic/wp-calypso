@@ -1,18 +1,10 @@
 /**
  * Before the agency step continues, checks whether an agency with the same URL
  * already exists, and if so asks the visitor to get an invite or contact
- * support. Automatticians and proxied visitors can bypass the check and choose
- * not to send the signup to HubSpot. Ported from signup-v2's contact form, with
+ * support. Automatticians and proxied visitors can bypass the check. Ported from signup-v2's contact form, with
  * the same Tracks events.
  */
-import {
-	Button,
-	CheckboxControl,
-	ExternalLink,
-	Modal,
-	__experimentalText as Text,
-	__experimentalVStack as VStack,
-} from '@wordpress/components';
+import { Button, ExternalLink, Modal } from '@wordpress/components';
 import { useTranslate } from 'i18n-calypso';
 import { useCallback, useMemo, useRef, useState } from 'react';
 import {
@@ -20,13 +12,13 @@ import {
 	isDeniedNonUniqueDomain,
 } from 'calypso/a8c-for-agencies/components/form/utils';
 import UserContactSupportModalForm from 'calypso/a8c-for-agencies/components/user-contact-support-modal-form';
-import { ButtonStack } from 'calypso/dashboard/components/button-stack';
 import { useDispatch } from 'calypso/state';
 import { recordTracksEvent } from 'calypso/state/analytics/actions';
+import { canSeeInternalFlags, useInternalFlagsReason } from '../components/internal-flags';
 import type { SignupContext } from './use-signup-context';
 import type { SignupData } from '../lib/signup-data';
 
-export type InternalFlags = { skipHubspot?: boolean; bypassDuplicateCheck?: boolean };
+export type InternalFlags = { bypassDuplicateCheck?: boolean };
 
 export default function useDuplicateAgencyCheck(
 	onContinue: ( data: SignupData, flags: InternalFlags ) => void,
@@ -35,23 +27,16 @@ export default function useDuplicateAgencyCheck(
 ) {
 	const translate = useTranslate();
 	const dispatch = useDispatch();
-	const showInternalFlags =
-		signupContext?.is_automattician === true || signupContext?.is_proxied === true;
+	const showInternalFlags = canSeeInternalFlags( signupContext );
+	const internalFlagsReason = useInternalFlagsReason( signupContext );
 	const nonUniqueDomains = useMemo(
 		() => new Set( signupContext?.non_unique_domains ?? [] ),
 		[ signupContext?.non_unique_domains ]
 	);
 
-	const [ skipHubspot, setSkipHubspot ] = useState( true );
 	const [ showDuplicateModal, setShowDuplicateModal ] = useState( false );
 	const [ showSupportForm, setShowSupportForm ] = useState( false );
 	const pending = useRef< SignupData | null >( null );
-
-	const flags = useCallback(
-		( extra: InternalFlags = {} ): InternalFlags =>
-			showInternalFlags ? { skipHubspot, ...extra } : extra,
-		[ showInternalFlags, skipHubspot ]
-	);
 
 	const check = useCallback(
 		async ( data: SignupData ) => {
@@ -64,18 +49,18 @@ export default function useDuplicateAgencyCheck(
 						agency_url: agencyUrl,
 					} )
 				);
-				onContinue( data, flags() );
+				onContinue( data, {} );
 				return;
 			}
 
 			try {
 				if ( ! ( await isAgencyUrlExists( agencyUrl ) ) ) {
-					onContinue( data, flags() );
+					onContinue( data, {} );
 					return;
 				}
 			} catch {
 				// If the check fails, let the signup continue.
-				onContinue( data, flags() );
+				onContinue( data, {} );
 				return;
 			}
 
@@ -87,7 +72,7 @@ export default function useDuplicateAgencyCheck(
 				} )
 			);
 		},
-		[ dispatch, flags, nonUniqueDomains, onContinue ]
+		[ dispatch, nonUniqueDomains, onContinue ]
 	);
 
 	const closeDuplicateModal = () => {
@@ -109,98 +94,53 @@ export default function useDuplicateAgencyCheck(
 		dispatch( recordTracksEvent( 'calypso_a4a_agency_signup_form_internal_flags_bypass_clicked' ) );
 		setShowDuplicateModal( false );
 		if ( pending.current ) {
-			onContinue( pending.current, flags( { bypassDuplicateCheck: true } ) );
+			onContinue( pending.current, { bypassDuplicateCheck: true } );
 		}
 	};
-
-	const toggleSkipHubspot = ( checked: boolean ) => {
-		setSkipHubspot( checked );
-		dispatch(
-			recordTracksEvent( 'calypso_a4a_agency_signup_form_internal_flags_skip_hubspot_toggled', {
-				checked,
-			} )
-		);
-	};
-
-	const internalFlagsReason = () => {
-		if ( signupContext?.is_proxied && signupContext?.is_automattician ) {
-			return translate(
-				"You're seeing these options because you're proxied AND logged into an A11n-owned WordPress.com account."
-			);
-		}
-		if ( signupContext?.is_proxied ) {
-			return translate( "You're seeing these options because you're proxied." );
-		}
-		return translate(
-			"You're seeing these options because you're logged into an A11n-owned WordPress.com account."
-		);
-	};
-
-	const internalFlagsFields = (
-		<>
-			<Text>
-				<strong>{ translate( 'Internal Flags' ) }</strong>
-			</Text>
-			<Text className="a4a-signup-v3-internal-flags-reason">
-				<em>{ internalFlagsReason() }</em>
-			</Text>
-			<CheckboxControl
-				__nextHasNoMarginBottom
-				label={ translate( "Don't send this signup to HubSpot" ) }
-				checked={ skipHubspot }
-				onChange={ toggleSkipHubspot }
-			/>
-		</>
-	);
-	const internalFlags = showInternalFlags ? (
-		<div className="a4a-signup-v3-internal-flags">{ internalFlagsFields }</div>
-	) : null;
 
 	const data = pending.current;
 	const dialogs = (
 		<>
-			{ showDuplicateModal && (
+			{ showDuplicateModal && data && (
 				<Modal
-					isDismissible
-					size="medium"
+					className="a4a-signup-v3-modal"
+					size="small"
 					onRequestClose={ closeDuplicateModal }
-					title={ translate(
-						'It looks like your agency may already be part of Automattic for Agencies.'
-					) }
+					title={ translate( 'Your agency may already be here' ) }
 				>
-					<VStack spacing={ 8 }>
-						<Text>
-							{ translate(
-								"To get access, ask your agency owner to {{link}}invite you as a team member{{/link}}. If you're not sure who that is or need help, contact support.",
-								{
-									components: {
-										link: (
-											<ExternalLink
-												href="https://agencieshelp.automattic.com/knowledge-base/invite-team-members/"
-												children={ null }
-											/>
-										),
-									},
-								}
-							) }
-						</Text>
-						{ showInternalFlags && (
-							<div className="a4a-signup-v3-internal-flags">
-								{ internalFlagsFields }
-								<Button variant="secondary" onClick={ bypass }>
-									{ translate( 'Bypass and create new agency anyway' ) }
-								</Button>
-							</div>
+					<p className="a4a-signup-v3-modal-text">
+						{ translate(
+							'We found an agency at {{strong}}%(domain)s{{/strong}}. Ask its owner to {{link}}invite you to the team{{/link}}. Not sure who that is? Our support team can help.',
+							{
+								args: { domain: data.agencyUrl.trim().replace( /^https?:\/\/(www\.)?/, '' ) },
+								components: {
+									strong: <strong />,
+									link: (
+										<ExternalLink
+											href="https://agencieshelp.automattic.com/knowledge-base/invite-team-members/"
+											children={ null }
+										/>
+									),
+								},
+							}
 						) }
-						<ButtonStack justify="flex-end">
-							<Button variant="secondary" onClick={ closeDuplicateModal }>
-								{ translate( 'Cancel' ) }
+					</p>
+					{ showInternalFlags && (
+						<p className="a4a-signup-v3-modal-internal">
+							{ internalFlagsReason }{ ' ' }
+							<Button variant="link" onClick={ bypass }>
+								{ translate( 'Create a new agency anyway' ) }
 							</Button>
-							<Button variant="primary" onClick={ contactSupport }>
-								{ translate( 'Contact support' ) }
-							</Button>
-						</ButtonStack>
-					</VStack>
+						</p>
+					) }
+					<div className="a4a-signup-v3-modal-actions">
+						<Button __next40pxDefaultSize variant="secondary" onClick={ closeDuplicateModal }>
+							{ translate( 'Change my details' ) }
+						</Button>
+						<Button __next40pxDefaultSize variant="primary" onClick={ contactSupport }>
+							{ translate( 'Contact support' ) }
+						</Button>
+					</div>
 				</Modal>
 			) }
 			{ showSupportForm && data && (
@@ -223,5 +163,5 @@ export default function useDuplicateAgencyCheck(
 		</>
 	);
 
-	return { check, internalFlags, dialogs };
+	return { check, dialogs };
 }
