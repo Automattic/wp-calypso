@@ -4,7 +4,7 @@
  * support. Automatticians and proxied visitors can bypass the check. Ported from signup-v2's contact form, with
  * the same Tracks events.
  */
-import { Button, Modal } from '@wordpress/components';
+import { Button, ExternalLink, Modal } from '@wordpress/components';
 import { useTranslate } from 'i18n-calypso';
 import { useCallback, useMemo, useRef, useState } from 'react';
 import {
@@ -109,16 +109,15 @@ export default function useDuplicateAgencyCheck(
 				>
 					<p className="a4a-signup-v3-modal-text">
 						{ translate(
-							'We found an agency that already signed up with {{code}}%(domain)s{{/code}}. Ask the agency owner to {{link}}invite you to the team →{{/link}}',
+							'We found an agency that already signed up with {{code}}%(domain)s{{/code}}. Ask the agency owner to {{link}}invite you to the team{{/link}}.',
 							{
 								args: { domain: data.agencyUrl.trim().replace( /^https?:\/\/(www\.)?/, '' ) },
 								components: {
 									code: <code />,
 									link: (
-										<a
+										<ExternalLink
 											href="https://agencieshelp.automattic.com/knowledge-base/invite-team-members/"
-											target="_blank"
-											rel="noopener noreferrer"
+											children={ null }
 										/>
 									),
 								},
@@ -126,7 +125,7 @@ export default function useDuplicateAgencyCheck(
 						) }
 					</p>
 					{ showInternalFlags && (
-						<InternalFlagsBox signupContext={ signupContext }>
+						<InternalFlagsBox signupContext={ signupContext } use="duplicate-check">
 							<Button variant="link" onClick={ bypass }>
 								{ translate( 'Create a new agency anyway' ) }
 							</Button>
