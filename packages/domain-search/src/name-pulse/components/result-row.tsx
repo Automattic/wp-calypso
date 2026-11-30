@@ -297,6 +297,8 @@ export const NamePulseResultRow = ( {
 						icon={ arrowRight }
 						label={ __( 'Continue' ) }
 						variant="primary"
+						isPressed
+						aria-pressed="mixed"
 						size="compact"
 						disabled={ isMutating }
 						accessibleWhenDisabled
