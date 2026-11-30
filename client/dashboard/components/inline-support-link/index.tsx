@@ -51,16 +51,12 @@ const InlineSupportLink = ( {
 		onClick: handleClick,
 	};
 
-	if ( supportDocData?.postId ) {
+	if ( opensInPanel ) {
 		return (
-			<a { ...linkProps } target="_blank" rel="noopener noreferrer">
+			<Link { ...linkProps } rel={ supportDocData.postId ? 'noopener noreferrer' : undefined }>
 				{ children }
-			</a>
+			</Link>
 		);
-	}
-
-	if ( forceOpenInHelpCenter ) {
-		return <a { ...linkProps }>{ children }</a>;
 	}
 
 	return (
