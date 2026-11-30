@@ -63,6 +63,12 @@
 			reviewers: [ 'team:@automattic/lego' ],
 		},
 		{
+			// Each A2UI package accepts only the same minor of the others, so separate PRs fail install.
+			groupName: 'A2UI packages',
+			matchPackageNames: [ '@a2ui/**' ],
+			reviewers: [ 'team:@automattic/agent' ],
+		},
+		{
 			groupName: 'webpack packages',
 			matchPackageNames: [
 				'html-loader',
