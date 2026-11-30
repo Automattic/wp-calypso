@@ -348,4 +348,25 @@ describe( 'BundleAddOnCard', () => {
 		expect( screen.getByRole( 'button', { name: 'Install' } ) ).toBeVisible();
 		expect( requestSite ).not.toHaveBeenCalled();
 	} );
+
+	// The status query stops polling with its last `active` data, so only this card's own
+	// timeout ends the spinner of a stuck transfer.
+	it( 'shows the transfer timeout notice for a transfer seen at page load', async () => {
+		vi.useFakeTimers();
+		transferStatus = 'active';
+		mockRequests( { pluginResponses: [ [ corePlugin( 'inactive' ) ] ] } );
+
+		const { container } = renderCard();
+		await elapse( 1000 );
+		expect( container.querySelector( '.spinner' ) ).toBeVisible();
+
+		await elapse( TRANSFER_TIMEOUT_MS );
+
+		expect( container.querySelector( '.components-notice' ) ).toHaveTextContent(
+			'Your site is still being prepared. Check again in a few minutes.'
+		);
+		expect( screen.getByRole( 'button', { name: 'Install' } ) ).toBeVisible();
+		expect( installRequests() ).toHaveLength( 0 );
+		expect( requestSite ).not.toHaveBeenCalled();
+	} );
 } );
