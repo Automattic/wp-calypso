@@ -45,6 +45,16 @@ describe( 'ConfidenceStep', () => {
 		expect( screen.queryByText( 'From' ) ).not.toBeInTheDocument();
 	} );
 
+	it( 'names the new site as it’s told to, without a link to change a known source', () => {
+		render( { platform: 'wix', destinationTitle: 'A new site with a custom domain' } );
+
+		expect( screen.getByText( 'A new site with a custom domain' ) ).toBeVisible();
+		expect( screen.queryByText( 'A new site' ) ).not.toBeInTheDocument();
+		expect(
+			screen.queryByRole( 'button', { name: 'Change the site to copy' } )
+		).not.toBeInTheDocument();
+	} );
+
 	it( 'shows the copy it’s given', () => {
 		render( {
 			title: 'Ready to copy',

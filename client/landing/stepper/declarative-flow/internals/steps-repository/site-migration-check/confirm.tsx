@@ -9,6 +9,7 @@ import {
 	SitePreviewPanel,
 	SiteWindow,
 } from 'calypso/landing/stepper/declarative-flow/internals/components/site-preview-panel';
+import ImporterLogo from 'calypso/my-sites/importer/importer-logo';
 
 import './confirm.scss';
 
@@ -59,6 +60,8 @@ export const SiteMigrationConfirm = ( {
 	includesLabel,
 	includes,
 	platformName,
+	platformIcon,
+	destinationTitle,
 }: {
 	topBar: ReactNode;
 	from: string;
@@ -84,6 +87,10 @@ export const SiteMigrationConfirm = ( {
 	includes?: TranslateResult[];
 	/** The platform the source is known to run on, such as Wix, named under its address. */
 	platformName?: string;
+	/** The importer icon of that platform, shown beside the source, with WordPress.com's beside the new site. */
+	platformIcon?: string;
+	/** Replaces the name of the new site, beside a known platform. */
+	destinationTitle?: TranslateResult;
 } ) => {
 	const translate = useTranslate();
 	const hasDestination = !! destinationSiteSlug || destinationFailed;
@@ -98,7 +105,8 @@ export const SiteMigrationConfirm = ( {
 	const hasNotice = isSameSite || showLoadError || showUnreachable || showNotWordPress;
 	const destinationAddress = destinationSiteSlug ?? '';
 	// A new site sits beside a short source. A picked destination, or a long source address, stacks.
-	const isSideBySide = ! hasDestination && hostname.length <= 26;
+	const hasLogos = !! knownPlatformName && !! platformIcon && ! hasDestination;
+	const isSideBySide = ! hasDestination && ! hasLogos && hostname.length <= 26;
 
 	let title = titleOverride ?? translate( 'We can copy your whole site' );
 	if ( isSameSite ) {
@@ -198,7 +206,16 @@ export const SiteMigrationConfirm = ( {
 								'site-migration-confirm__route--last': isSameSite || showLoadError,
 							} ) }
 						>
-							<div className="site-migration-confirm__site">
+							<div
+								className={ clsx( 'site-migration-confirm__site', {
+									'site-migration-confirm__site--with-logo': hasLogos,
+								} ) }
+							>
+								{ hasLogos && (
+									<span className="site-migration-confirm__logo">
+										<ImporterLogo icon={ platformIcon } />
+									</span>
+								) }
 								{ ! knownPlatformName && (
 									<span className="site-migration-confirm__label">
 										{ showNotWordPress && sourcePlatformName
@@ -241,11 +258,20 @@ export const SiteMigrationConfirm = ( {
 								) }
 							</div>
 							<Icon className="site-migration-confirm__arrow" icon={ arrowDown } size={ 24 } />
-							<div className="site-migration-confirm__site">
+							<div
+								className={ clsx( 'site-migration-confirm__site', {
+									'site-migration-confirm__site--with-logo': hasLogos,
+								} ) }
+							>
+								{ hasLogos && (
+									<span className="site-migration-confirm__logo">
+										<ImporterLogo icon="wordpress" />
+									</span>
+								) }
 								{ knownPlatformName && ! hasDestination ? (
 									<>
 										<span className="site-migration-confirm__address">
-											{ translate( 'A new site' ) }
+											{ destinationTitle ?? translate( 'A new site' ) }
 										</span>
 										<span className="site-migration-confirm__label">
 											{ translate( 'On WordPress.com' ) }
