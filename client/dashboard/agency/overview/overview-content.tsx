@@ -1,7 +1,6 @@
 import { __experimentalVStack as VStack } from '@wordpress/components';
-import { useResizeObserver, useViewportMatch } from '@wordpress/compose';
+import { useViewportMatch } from '@wordpress/compose';
 import { __ } from '@wordpress/i18n';
-import { useState } from 'react';
 import Grid from '../../components/grid';
 import { PendingTierCard, RejectedTierCard } from './application-status-cards';
 import { SingleEventCard } from './event-card';
@@ -21,9 +20,9 @@ import type { AgencyApprovalStatus, AgencyPartnerManager } from '@automattic/api
 // a8c-for-agencies/lib/permission.ts), so one capability locks both earning cards.
 const REFERRALS_CAPABILITY = 'a4a_read_referrals';
 
-// Below this the News column gets too narrow to read. Measured on the grid rather
-// than the viewport because the sidebar takes part of the window.
-const MIN_TWO_COLUMN_WIDTH = 700;
+// Two columns only when each gets at least this much room. Sized on the grid's own
+// width rather than the viewport, because the sidebar takes part of the window.
+const MIN_COLUMN_WIDTH = '338px';
 
 export interface AgencyOverviewLinks {
 	tiers: string;
@@ -93,12 +92,6 @@ export default function AgencyOverviewContent( {
 	getNewsCtaUrl,
 }: AgencyOverviewContentProps ) {
 	const isSmallViewport = useViewportMatch( 'medium', '<' );
-	const [ gridWidth, setGridWidth ] = useState< number >();
-	const gridRef = useResizeObserver( ( [ entry ] ) => {
-		setGridWidth( entry.contentRect.width );
-	} );
-	const isSingleColumn =
-		gridWidth === undefined ? isSmallViewport : gridWidth < MIN_TWO_COLUMN_WIDTH;
 	const spacing = isSmallViewport ? 4 : 6;
 	const isPending = approvalStatus === 'pending';
 	const isRejected = approvalStatus === 'rejected';
@@ -108,7 +101,10 @@ export default function AgencyOverviewContent( {
 	const lockedNote = isPending ? __( 'Unlocks when your account is approved' ) : undefined;
 
 	return (
-		<Grid ref={ gridRef } columns={ isSingleColumn ? 1 : 2 } gap={ isSmallViewport ? 'lg' : 'xl' }>
+		<Grid
+			templateColumns={ `repeat( auto-fit, minmax( min( 100%, ${ MIN_COLUMN_WIDTH } ), 1fr ) )` }
+			gap={ isSmallViewport ? 'lg' : 'xl' }
+		>
 			<VStack spacing={ spacing } justify="flex-start">
 				{ isRejected && (
 					<RejectedTierCard
