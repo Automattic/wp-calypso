@@ -63,6 +63,7 @@ const devSiteButton = () => screen.getByRole( 'button', { name: 'Create a develo
 describe( '<WpcomSection>', () => {
 	afterEach( () => {
 		nock.cleanAll();
+		sessionStorage.clear();
 	} );
 
 	test( 'shows when the selected sites are already in the cart', async () => {
@@ -79,7 +80,6 @@ describe( '<WpcomSection>', () => {
 		renderSection( { cartQuantity: 2, onAddToCart, onOpenCart } );
 		await userEvent.click( screen.getByRole( 'button', { name: 'Update cart' } ) );
 		expect( onAddToCart ).toHaveBeenCalledWith( plan, 4 );
-		sessionStorage.clear();
 	} );
 
 	test( 'configures the development site in place rather than leaving for the classic page', async () => {

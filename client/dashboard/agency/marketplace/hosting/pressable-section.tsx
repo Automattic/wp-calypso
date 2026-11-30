@@ -427,6 +427,10 @@ export default function PressableSection( {
 						disabled={ isCurrentPlan }
 						onClick={ () => {
 							if ( isInCart ) {
+								recordTracksEvent( 'calypso_a4a_marketplace_hosting_view_cart_click', {
+									host: 'pressable',
+									slug: selectedProduct.slug,
+								} );
 								onOpenCart();
 								return;
 							}

@@ -175,6 +175,7 @@ export default function WpcomSection( {
 	onAddToCart,
 	onOpenCart,
 }: WpcomSectionProps ) {
+	const { recordTracksEvent } = useAnalytics();
 	const [ persistedQuantity, setQuantity ] = useSessionState(
 		'wpcom-quantity',
 		1,
@@ -542,7 +543,16 @@ export default function WpcomSection( {
 							__next40pxDefaultSize
 							icon={ isInCart ? check : undefined }
 							disabled={ ! isOwnedSitesReady }
-							onClick={ () => ( isInCart ? onOpenCart() : onAddToCart( plan, quantity ) ) }
+							onClick={ () => {
+								if ( isInCart ) {
+									recordTracksEvent( 'calypso_a4a_marketplace_hosting_view_cart_click', {
+										host: 'wpcom',
+									} );
+									onOpenCart();
+									return;
+								}
+								onAddToCart( plan, quantity );
+							} }
 						>
 							{ getCtaLabel() }
 						</Button>
