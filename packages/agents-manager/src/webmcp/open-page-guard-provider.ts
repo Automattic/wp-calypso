@@ -20,7 +20,7 @@ const PAGE_EDIT_ABILITY_NAMES = new Set( [
 const PAGE_NOT_READ_ERROR =
 	'Nothing was changed, because the open page is not the one you last read. Read it with agents_manager__get_block_tree or agents_manager__get_editor_state before editing it.';
 
-// `undefined` until the first read. Lives for the page load, because opening another page in the
+// `undefined` when it isn't known. Lives for the page load, because opening another page in the
 // editor replaces the adapter.
 let lastReadCanvasKey: string | null | undefined;
 
@@ -41,7 +41,9 @@ export function withOpenPageGuard( toolProvider: ToolProvider ): ToolProvider {
 			const result = await toolProvider.executeAbility( name, input );
 
 			if ( PAGE_READ_ABILITY_NAMES.has( name ) && ! reportsFailure( result ) ) {
-				lastReadCanvasKey = canvasKey;
+				// The provider chain waits before it reads, so after a page change the result can be
+				// either page's.
+				lastReadCanvasKey = resolveCanvasKey() === canvasKey ? canvasKey : undefined;
 			}
 
 			return result;

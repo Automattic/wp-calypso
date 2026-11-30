@@ -85,15 +85,19 @@ describe( 'withOpenPageGuard', () => {
 		expect( await call( EDIT ) ).toEqual( refusal );
 	} );
 
-	it( 'counts the page open when the read started', async () => {
-		executeAbility.mockImplementationOnce( async () => {
-			openPage( 'page:2' );
+	it.each( [ 'page:1', 'page:2' ] )(
+		'refuses an edit of %s when the page changed during the read',
+		async ( key ) => {
+			await call( READ_TREE );
+			executeAbility.mockImplementationOnce( async () => {
+				openPage( 'page:2' );
 
-			return success;
-		} );
+				return success;
+			} );
+			await call( READ_TREE );
+			openPage( key );
 
-		await call( READ_TREE );
-
-		expect( await call( EDIT ) ).toEqual( refusal );
-	} );
+			expect( await call( EDIT ) ).toEqual( refusal );
+		}
+	);
 } );
