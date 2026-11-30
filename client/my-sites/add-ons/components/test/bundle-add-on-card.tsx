@@ -4,13 +4,27 @@ import userEvent from '@testing-library/user-event';
 import { type Mock, vi } from 'vitest';
 import wpcomRequest from 'wpcom-proxy-request';
 import { recordTracksEvent } from 'calypso/lib/analytics/tracks';
+import wpcom from 'calypso/lib/wp';
+import { requestSite } from 'calypso/state/sites/actions';
 import { renderWithProvider } from 'calypso/test-helpers/testing-library';
-import { POLL_INTERVAL_MS } from '../../hooks/use-bundle-plugin-install';
+import { POLL_INTERVAL_MS, TRANSFER_TIMEOUT_MS } from '../../hooks/use-bundle-plugin-install';
 import BundleAddOnCard from '../bundle-add-on-card';
 import type { PluginAddOnMeta } from '@automattic/data-stores';
 
 vi.mock( 'wpcom-proxy-request', () => ( { default: vi.fn() } ) );
 vi.mock( 'calypso/lib/analytics/tracks', () => ( { recordTracksEvent: vi.fn() } ) );
+// The transfer status query reads through `calypso/lib/wp`, not `wpcom-proxy-request`.
+vi.mock( 'calypso/lib/wp', () =>
+	( ( m ) => ( { ...m, default: m } ) )( {
+		req: {
+			get: vi.fn(),
+		},
+	} )
+);
+vi.mock( 'calypso/state/sites/actions', async () => ( {
+	...( await vi.importActual( 'calypso/state/sites/actions' ) ),
+	requestSite: vi.fn( ( siteId: number ) => ( { type: 'TEST_REQUEST_SITE', siteId } ) ),
+} ) );
 vi.mock( '@automattic/data-stores/src/add-ons', async () => ( {
 	...( await vi.importActual( '@automattic/data-stores/src/add-ons' ) ),
 	useAddOnPurchaseStatus: vi.fn( () => ( {
@@ -56,6 +70,32 @@ const mockRequests = ( {
 	} );
 };
 
+let transferStatus = 'none';
+
+/**
+ * Answers each transfer status request with the current value of `transferStatus`.
+ */
+const mockTransferStatus = () => {
+	( wpcom.req.get as Mock ).mockImplementation( () =>
+		Promise.resolve( { status: transferStatus } )
+	);
+};
+
+const transferringResponse = ( nextTransferStatus: string ) => () => {
+	transferStatus = nextTransferStatus;
+	return Promise.resolve( {
+		status: 'transferring',
+		slug: 'woocommerce-bookings',
+		transfer_id: 456,
+	} );
+};
+
+const elapse = async ( ms: number ) => {
+	await act( async () => {
+		await vi.advanceTimersByTimeAsync( ms );
+	} );
+};
+
 const installRequests = () =>
 	( wpcomRequest as Mock ).mock.calls.filter( ( [ params ] ) => params.method === 'POST' );
 
@@ -68,6 +108,8 @@ describe( 'BundleAddOnCard', () => {
 	beforeEach( () => {
 		vi.clearAllMocks();
 		sitePlugins = [];
+		transferStatus = 'none';
+		mockTransferStatus();
 	} );
 
 	afterEach( () => {
@@ -121,6 +163,7 @@ describe( 'BundleAddOnCard', () => {
 
 		expect( await screen.findByText( 'Installed' ) ).toBeVisible();
 		expect( screen.queryByRole( 'button', { name: 'Install' } ) ).not.toBeInTheDocument();
+		expect( requestSite ).not.toHaveBeenCalled();
 	} );
 
 	it( 'shows "Installed" after an `in_progress` response once a poll finds the plugin', async () => {
@@ -150,6 +193,7 @@ describe( 'BundleAddOnCard', () => {
 		} );
 
 		expect( await screen.findByText( 'Installed' ) ).toBeVisible();
+		expect( requestSite ).not.toHaveBeenCalled();
 	} );
 
 	it( 'shows the error message and the button again after a 403 response', async () => {
@@ -172,5 +216,136 @@ describe( 'BundleAddOnCard', () => {
 			)
 		);
 		expect( screen.getByRole( 'button', { name: 'Install' } ) ).toBeVisible();
+	} );
+
+	// The cached `completed` from the page load must not end the wait for the new transfer.
+	it( 'keeps the spinner after a `transferring` response while the transfer runs', async () => {
+		vi.useFakeTimers();
+		transferStatus = 'completed';
+		mockRequests( {
+			pluginResponses: [ [ corePlugin( 'inactive' ) ] ],
+			install: transferringResponse( 'pending' ),
+		} );
+
+		const user = userEvent.setup( { advanceTimers: vi.advanceTimersByTime } );
+		const { container } = renderCard();
+		await user.click( await screen.findByRole( 'button', { name: 'Install' } ) );
+
+		await waitFor( () =>
+			expect( screen.queryByRole( 'button', { name: 'Install' } ) ).not.toBeInTheDocument()
+		);
+		expect( container.querySelector( '.spinner' ) ).toBeVisible();
+
+		transferStatus = 'active';
+		await elapse( 10_000 );
+
+		expect( container.querySelector( '.spinner' ) ).toBeVisible();
+		expect( screen.queryByRole( 'button', { name: 'Install' } ) ).not.toBeInTheDocument();
+		expect( screen.queryByText( 'Installed' ) ).not.toBeInTheDocument();
+		expect( installRequests() ).toHaveLength( 1 );
+		expect( requestSite ).not.toHaveBeenCalled();
+	} );
+
+	it( 'polls the plugins when the transfer completes, and shows "Installed"', async () => {
+		vi.useFakeTimers();
+		mockRequests( {
+			pluginResponses: [ [ corePlugin( 'inactive' ) ] ],
+			install: transferringResponse( 'active' ),
+		} );
+
+		const user = userEvent.setup( { advanceTimers: vi.advanceTimersByTime } );
+		const { container } = renderCard();
+		await user.click( await screen.findByRole( 'button', { name: 'Install' } ) );
+
+		await waitFor( () =>
+			expect( screen.queryByRole( 'button', { name: 'Install' } ) ).not.toBeInTheDocument()
+		);
+		await elapse( 1000 );
+		expect( container.querySelector( '.spinner' ) ).toBeVisible();
+
+		transferStatus = 'completed';
+		mockRequests( { pluginResponses: [ [ corePlugin( 'active' ) ] ] } );
+		await elapse( 1000 );
+
+		// The plugin is active on the Atomic site, but only the plugin poll reads it.
+		expect( screen.queryByText( 'Installed' ) ).not.toBeInTheDocument();
+		expect( requestSite ).toHaveBeenCalledTimes( 1 );
+		expect( requestSite ).toHaveBeenCalledWith( SITE_ID );
+
+		await elapse( POLL_INTERVAL_MS );
+
+		expect( screen.getByText( 'Installed' ) ).toBeVisible();
+		expect( container.querySelector( '.spinner' ) ).not.toBeInTheDocument();
+		expect( requestSite ).toHaveBeenCalledTimes( 1 );
+	} );
+
+	it( 'shows the transfer failure notice and the button when the transfer fails', async () => {
+		vi.useFakeTimers();
+		mockRequests( {
+			pluginResponses: [ [] ],
+			install: transferringResponse( 'pending' ),
+		} );
+
+		const user = userEvent.setup( { advanceTimers: vi.advanceTimersByTime } );
+		const { container } = renderCard();
+		await user.click( await screen.findByRole( 'button', { name: 'Install' } ) );
+
+		await waitFor( () =>
+			expect( screen.queryByRole( 'button', { name: 'Install' } ) ).not.toBeInTheDocument()
+		);
+
+		transferStatus = 'error';
+		await elapse( 1000 );
+
+		expect( container.querySelector( '.components-notice' ) ).toHaveTextContent(
+			'We could not prepare your site for this extension. Please try again.'
+		);
+		expect( screen.getByRole( 'button', { name: 'Install' } ) ).toBeVisible();
+		expect( requestSite ).not.toHaveBeenCalled();
+	} );
+
+	// Both cards, and a reloaded page, have to show that a transfer runs, without a click.
+	it( 'shows the spinner while a transfer runs on the site, then the button', async () => {
+		vi.useFakeTimers();
+		transferStatus = 'active';
+		mockRequests( { pluginResponses: [ [ corePlugin( 'inactive' ) ] ] } );
+
+		const { container } = renderCard();
+		await elapse( 1000 );
+
+		expect( container.querySelector( '.spinner' ) ).toBeVisible();
+		expect( screen.queryByRole( 'button', { name: 'Install' } ) ).not.toBeInTheDocument();
+
+		transferStatus = 'completed';
+		await elapse( 1000 );
+
+		expect( screen.getByRole( 'button', { name: 'Install' } ) ).toBeVisible();
+		expect( container.querySelector( '.spinner' ) ).not.toBeInTheDocument();
+		expect( installRequests() ).toHaveLength( 0 );
+		expect( requestSite ).not.toHaveBeenCalled();
+	} );
+
+	it( 'shows the transfer timeout notice when the transfer takes too long', async () => {
+		vi.useFakeTimers();
+		mockRequests( {
+			pluginResponses: [ [] ],
+			install: transferringResponse( 'active' ),
+		} );
+
+		const user = userEvent.setup( { advanceTimers: vi.advanceTimersByTime } );
+		const { container } = renderCard();
+		await user.click( await screen.findByRole( 'button', { name: 'Install' } ) );
+
+		await waitFor( () =>
+			expect( screen.queryByRole( 'button', { name: 'Install' } ) ).not.toBeInTheDocument()
+		);
+
+		await elapse( TRANSFER_TIMEOUT_MS );
+
+		expect( container.querySelector( '.components-notice' ) ).toHaveTextContent(
+			'Your site is still being prepared. Check again in a few minutes.'
+		);
+		expect( screen.getByRole( 'button', { name: 'Install' } ) ).toBeVisible();
+		expect( requestSite ).not.toHaveBeenCalled();
 	} );
 } );
