@@ -1,5 +1,5 @@
 import { __ } from '@wordpress/i18n';
-import { motion } from 'framer-motion';
+import { motion } from 'motion/react';
 import { fastSpring } from '../animations';
 import { XIcon } from '../icons/XIcon';
 import { Button } from '../ui/button';
