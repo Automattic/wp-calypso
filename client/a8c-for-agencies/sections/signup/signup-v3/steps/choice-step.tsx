@@ -103,8 +103,9 @@ export default function ChoiceStep( {
 						__next40pxDefaultSize
 						variant="primary"
 						onClick={ handleContinue }
+						// Busy but never disabled, as in signup-v2: a failed submit only shows
+						// a notice, so clicking again has to retry.
 						isBusy={ isBusy }
-						disabled={ isBusy }
 					>
 						{ ctaLabel }
 					</Button>

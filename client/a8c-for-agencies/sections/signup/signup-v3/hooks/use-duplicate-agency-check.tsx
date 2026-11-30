@@ -23,17 +23,18 @@ import UserContactSupportModalForm from 'calypso/a8c-for-agencies/components/use
 import { ButtonStack } from 'calypso/dashboard/components/button-stack';
 import { useDispatch } from 'calypso/state';
 import { recordTracksEvent } from 'calypso/state/analytics/actions';
-import useSignupContext from './use-signup-context';
+import type { SignupContext } from './use-signup-context';
 import type { SignupData } from '../lib/signup-data';
 
 export type InternalFlags = { skipHubspot?: boolean; bypassDuplicateCheck?: boolean };
 
 export default function useDuplicateAgencyCheck(
-	onContinue: ( data: SignupData, flags: InternalFlags ) => void
+	onContinue: ( data: SignupData, flags: InternalFlags ) => void,
+	// Fetched when the signup opens, so it's ready by the agency step.
+	signupContext: SignupContext | null
 ) {
 	const translate = useTranslate();
 	const dispatch = useDispatch();
-	const signupContext = useSignupContext();
 	const showInternalFlags =
 		signupContext?.is_automattician === true || signupContext?.is_proxied === true;
 	const nonUniqueDomains = useMemo(

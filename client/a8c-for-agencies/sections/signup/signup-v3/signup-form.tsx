@@ -15,6 +15,7 @@ import { recordTracksEvent } from 'calypso/state/analytics/actions';
 import useAcquisitionProps from '../hooks/use-acquisition-props';
 import useSubmitSignup from '../signup-v2/components/multi-step-form/hooks/use-submit-signup';
 import StepProgress from './components/step-progress';
+import useSignupContext from './hooks/use-signup-context';
 import { getChallengeOptions } from './lib/options';
 import { EMPTY_SIGNUP_DATA, SignupData, toSignupPayload } from './lib/signup-data';
 import AboutAgencyStep from './steps/about-agency-step';
@@ -46,6 +47,12 @@ export default function SignupForm() {
 	const [ isSubmitting, setIsSubmitting ] = useState( false );
 	// Automattician-only choices from the agency step.
 	const internalFlags = useRef< InternalFlags >( {} );
+	const signupContext = useSignupContext();
+	// The step on screen, for answers that arrive after an async check: going
+	// back from the step header while the agency step is still checking the
+	// URL must not jump ahead when the check ends.
+	const stepRef = useRef( currentStep );
+	stepRef.current = currentStep;
 
 	useEffect( () => {
 		dispatch(
@@ -148,7 +155,11 @@ export default function SignupForm() {
 					<AboutAgencyStep
 						initialData={ data }
 						draftRef={ agencyDraft }
+						signupContext={ signupContext }
 						onContinue={ ( details, flags ) => {
+							if ( stepRef.current !== STEP_ABOUT_AGENCY ) {
+								return;
+							}
 							internalFlags.current = flags;
 							goTo( details, STEP_CHALLENGES );
 						} }
