@@ -46,6 +46,12 @@ its whole snapshot, so it also removes later edits to the same part of the page,
 WebMCP agent's. WebMCP edits stay unsaved for review, and block edits land on the editor's own undo
 stack.
 
+`runWithEditSaveTracking()` (`edit-save-tracking.ts`) notes the fields each successful call leaves
+unsaved, and records one `calypso_agents_manager_webmcp_edits_saved` Tracks event for each record
+the user then saves. An autosave, a preview or a discarded edit doesn't count, and neither do the
+chat's edits, which don't come through the adapter. While WebMCP is dev-mode only, every event carries
+`is_test: true`.
+
 The allowlisted server abilities (`WEBMCP_SERVER_ABILITY_NAMES`) are fetched by
 `withServerAbilities()` (`server-ability-provider.ts`) from `/wp-abilities/v1/abilities`
 (`webmcp=1`), replace any same-named ability, and run against
@@ -200,7 +206,10 @@ DevTools or call `document.modelContext` directly for this path.
 8. Ask the agent to set the site logo to an image from the media library. Confirm it calls
    `big_sky__set_site_logo` with that image's attachment ID, the Site Logo block previews it, and
    the site settings are not saved.
-9. Do not publish the page. Discard the test changes or remove any auto-draft the editor created.
+9. On a test draft, ask the agent to rename the page, then save the draft. Confirm the Network panel
+   shows one `calypso_agents_manager_webmcp_edits_saved` request. Rename it yourself and save again,
+   and confirm there is no second one.
+10. Do not publish the page. Discard the test changes or remove any auto-draft the editor created.
 
 ### From the console
 
