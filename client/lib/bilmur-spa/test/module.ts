@@ -39,12 +39,14 @@ describe( 'bilmur-spa module', () => {
 		document.head.innerHTML = '';
 	} );
 
-	it( 'imports the module with a weekly cache buster and initializes it', async () => {
+	it( 'imports the module with manual and weekly cache busters and initializes it', async () => {
 		vi.useFakeTimers().setSystemTime( 3 * ONE_WEEK + 1000 );
 
 		await lib.loadBilmurSpa( importModule );
 
-		expect( importModule ).toHaveBeenCalledWith( 'https://example.com/bilmur-spa.min.js?w=3' );
+		expect( importModule ).toHaveBeenCalledWith(
+			expect.stringMatching( /^https:\/\/example\.com\/bilmur-spa\.min\.js\?i=\d+&w=3$/ )
+		);
 		expect( module.init ).toHaveBeenCalledWith( { beaconOrigin: undefined } );
 	} );
 
@@ -54,7 +56,7 @@ describe( 'bilmur-spa module', () => {
 		await lib.loadBilmurSpa( importModule );
 
 		expect( importModule ).toHaveBeenCalledWith(
-			expect.stringContaining( `${ window.location.origin }/wp-content/js/bilmur-spa.min.js?w=` )
+			expect.stringContaining( `${ window.location.origin }/wp-content/js/bilmur-spa.min.js?i=` )
 		);
 	} );
 
