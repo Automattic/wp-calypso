@@ -66,7 +66,6 @@ interface PartnerDirectoryDetailsContentProps {
 	openSupportGuide?: ( url: string ) => void;
 	/** Where the Cancel button leads back to. No Cancel button renders without it. */
 	cancelUrl?: string;
-	shouldUseRouterLink?: boolean;
 }
 
 /*
@@ -92,7 +91,6 @@ export default function PartnerDirectoryDetailsContent( {
 	onSubmitError,
 	openSupportGuide,
 	cancelUrl,
-	shouldUseRouterLink,
 }: PartnerDirectoryDetailsContentProps ) {
 	const initialFormData = getDetailsFormData( agency.profile );
 	const hasProfile = initialFormData !== null;
@@ -515,7 +513,9 @@ export default function PartnerDirectoryDetailsContent( {
 						href={ cancelUrl }
 						variant="tertiary"
 						disabled={ isSubmitting }
-						shouldUseRouterLink={ shouldUseRouterLink }
+						onClick={ () =>
+							recordTracksEvent( 'calypso_a4a_partner_directory_details_cancel_click' )
+						}
 					>
 						{ __( 'Cancel' ) }
 					</LinkButton>

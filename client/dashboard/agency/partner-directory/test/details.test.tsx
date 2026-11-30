@@ -5,6 +5,7 @@ import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import nock from 'nock';
 import { vi } from 'vitest';
+import { NavigationBlockerRegistry } from '../../../app/navigation-blocker';
 import { navigationStore } from '../../../app/navigation-blocker/navigation-blocker-store';
 import { render } from '../../../test-utils';
 import AgencyPartnerDirectoryDetails from '../details';
@@ -159,14 +160,26 @@ describe( '<AgencyPartnerDirectoryDetails>', () => {
 			} )
 			.persist();
 		mockSave();
+		const confirm = vi.spyOn( window, 'confirm' );
 
-		const { router } = render( <AgencyPartnerDirectoryDetails /> );
+		const { router } = render(
+			<>
+				<AgencyPartnerDirectoryDetails />
+				<NavigationBlockerRegistry />
+			</>
+		);
 
-		await userEvent.click( await screen.findByRole( 'button', { name: 'Save public profile' } ) );
+		await userEvent.type(
+			await screen.findByRole( 'textbox', { name: 'Company bio' } ),
+			' And apps.'
+		);
+		await userEvent.click( screen.getByRole( 'button', { name: 'Save public profile' } ) );
 
 		await waitFor( () =>
 			expect( screen.queryByText( 'Details successfully added!' ) ).not.toBeInTheDocument()
 		);
 		await waitFor( () => expect( router.state.location.pathname ).toBe( PARTNER_DIRECTORY_ROUTE ) );
+		expect( confirm ).not.toHaveBeenCalled();
+		expect( navigationStore.getSnapshot().shouldBlock ).toBe( false );
 	} );
 } );

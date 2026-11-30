@@ -155,9 +155,16 @@ describe( '<AgencyPartnerDirectoryExpertise>', () => {
 			/>
 		);
 
+		await userEvent.type(
+			screen.getByRole( 'textbox', { name: 'Share customer feedback' } ),
+			'/new'
+		);
+		expect( navigationStore.getSnapshot().shouldBlock ).toBe( true );
+
 		await userEvent.click( screen.getByRole( 'button', { name: 'Update my expertise' } ) );
 
 		await waitFor( () => expect( onSubmitSuccess ).toHaveBeenCalled() );
 		expect( scope.isDone() ).toBe( true );
+		await waitFor( () => expect( navigationStore.getSnapshot().shouldBlock ).toBe( false ) );
 	} );
 } );
