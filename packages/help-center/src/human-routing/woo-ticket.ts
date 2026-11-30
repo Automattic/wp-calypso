@@ -19,6 +19,8 @@ export type WooTicketRequest = {
 	isSiteOffline?: boolean;
 	/** Lets a technical ticket through without a System Status Report, tagged `woo_ssr_unavailable`. */
 	isSsrUnavailable?: boolean;
+	/** The account ticket's topic, which WooCommerce.com shows as the ticket's Topic. */
+	accountHelpTopic?: string;
 	tags: string[];
 	aiChatId?: number;
 };
@@ -37,6 +39,9 @@ export const WOO_HELP_CENTER_TAG = 'woo_support_flow_help_center';
 
 /** Tells Zendesk a ticket is about a charge the merchant doesn't recognize (row 2). */
 const WOO_UNKNOWN_CHARGE_TAG = 'woo_unknown_charge';
+
+/** The support form's account topic for the same request, so the ticket reads the same. */
+const WOO_UNKNOWN_CHARGE_TOPIC = 'I need help with an unrecognized charge.';
 
 const HELP_CATEGORIES: Record< HumanSupportQuestionType, WooTicketHelpCategory > = {
 	'technical-support': 'broken',
@@ -200,6 +205,7 @@ export function getWooTicketPlan( {
 		...( helpCategory === 'broken' && {
 			productSlug: product?.slug ?? WOO_CORE_PRODUCT_SLUG,
 		} ),
+		...( flags.isUnknownCharge && { accountHelpTopic: WOO_UNKNOWN_CHARGE_TOPIC } ),
 		tags: [
 			WOO_HELP_CENTER_TAG,
 			...getWooEmergencyTags( flags ),

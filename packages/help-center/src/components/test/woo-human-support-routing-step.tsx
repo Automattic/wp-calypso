@@ -411,6 +411,7 @@ describe( 'WooHumanSupportRoutingStep', () => {
 		expect( ticketRequests() ).toHaveLength( 1 );
 		expect( ticketRequests()[ 0 ] ).toMatchObject( {
 			helpCategory: 'account',
+			accountHelpTopic: 'I need help with an unrecognized charge.',
 			tags: [ 'woo_support_flow_help_center', 'woo_unknown_charge' ],
 		} );
 		expect( startChat ).not.toHaveBeenCalled();
