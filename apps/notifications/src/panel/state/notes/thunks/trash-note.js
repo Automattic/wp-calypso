@@ -1,4 +1,4 @@
-import { reportError } from '../../../helpers/log-error';
+import { reportRequestError } from '../../../helpers/log-error';
 import { recordTracksEvent } from '../../../helpers/stats';
 import { wpcom } from '../../../rest-client/wpcom';
 import { trashNote as trashNoteAction } from '../actions';
@@ -12,9 +12,13 @@ const trashNote = ( note, immediately, restClient ) => async ( dispatch ) => {
 
 	if ( immediately ) {
 		try {
-			await wpcom().site( note.meta.ids.site ).comment( note.meta.ids.comment ).del();
+			// Not `del()`: deleting a comment that is already in spam or the trash deletes it for good.
+			await wpcom()
+				.site( note.meta.ids.site )
+				.comment( note.meta.ids.comment )
+				.update( { status: 'trash' } );
 		} catch ( error ) {
-			reportError( 'trash', error );
+			reportRequestError( 'trash', error );
 			throw error;
 		}
 	} else {

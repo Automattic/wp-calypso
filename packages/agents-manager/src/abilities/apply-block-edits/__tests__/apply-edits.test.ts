@@ -13,7 +13,7 @@ import {
 	resolveBlocksRoot,
 	updateBlockAttributes,
 } from '../../../utils/editor-blocks';
-import { applyEdits } from '../apply-edits';
+import { applyEdits, type ApplyEditsOptions } from '../apply-edits';
 import { syncCoverWithImage } from '../cover-image';
 import type { EditorBlock, UndoLevel } from '../../../utils/editor-blocks';
 import type { BlockEdits } from '../types';
@@ -97,10 +97,13 @@ const level: UndoLevel = {
 	hasWritten: () => writes.length > 0,
 };
 
-const run = ( edits: Partial< BlockEdits > ) => {
+const run = (
+	edits: Partial< BlockEdits >,
+	options: Pick< ApplyEditsOptions, 'getOwnMove' > = {}
+) => {
 	const applied = applyEdits(
 		{ inserts: [], updates: [], deletes: [], ...edits },
-		{ resolve, beforeWrite, onReplaced, level }
+		{ resolve, beforeWrite, onReplaced, level, ...options }
 	);
 
 	// Both handled at once, so a rejection reaches the test instead of the process.
@@ -755,6 +758,17 @@ it( 'checks the canvas once more after the last write', async () => {
 	await expect( run( { inserts: [ { block: { name: 'core/paragraph' } } ] } ) ).rejects.toThrow(
 		'moved'
 	);
+} );
+
+it( "checks every write of a call no chat made against that call's own canvas", async () => {
+	const getOwnMove = () => null;
+
+	await run( { inserts: [ { block: { name: 'core/paragraph' } } ] }, { getOwnMove } );
+
+	expect( vi.mocked( assertCanvasUnmoved ).mock.calls ).toEqual( [
+		[ getOwnMove ],
+		[ getOwnMove ],
+	] );
 } );
 
 it( 'writes inserts, then updates, then deletes, all through the undo level', async () => {

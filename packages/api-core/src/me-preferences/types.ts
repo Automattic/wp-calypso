@@ -50,6 +50,10 @@ export interface UserPreferences {
 	[ key: `hosting-dashboard-tours-${ string }` ]: string; // ISO date string when the user completed the tours
 	[ key: `hosting-dashboard-time-mismatch-warning-dismissed-${ number }` ]: string | undefined; // Timestamp when the user dismissed the notice
 	[ key: `hosting-dashboard-wp-beta-notice-dismissed-${ number }` ]: string | undefined; // ISO timestamp when the user dismissed the beta notice for a site
+	[ key: `hosting-dashboard-domain-dns-default-a-records-notice-dismissed-${ string }` ]:
+		string | undefined; // ISO timestamp when the user dismissed the default A records notice for a domain
+	[ key: `hosting-dashboard-domain-dns-default-cname-notice-dismissed-${ string }` ]:
+		string | undefined; // ISO timestamp when the user dismissed the default WWW CNAME record notice for a domain
 	'hosting-dashboard-welcome-notice-dismissed'?: string; // Timestamp when the user dismissed the notice
 	'hosting-dashboard-difm-offer-dismissed'?: string; // ISO timestamp when the user dismissed the free DIFM offer, on any site
 	'wordpress-labs-opt-in'?: WordPressLabsOptIn;
@@ -81,6 +85,8 @@ export interface UserPreferences {
 	/** The welcome tour section to pick back up at after leaving the tour to explore a page. */
 	'a4a-dashboard-onboarding-tour-section'?: string;
 	'a4a-overview-welcome-band-dismissed'?: boolean;
+	/** Set when the user closes the Spacefast banner on the Prospect reports page. */
+	'a4a-prospect-reports-spacefast-banner-dismissed'?: boolean;
 	/** The `updated_at` of the opt-in the user was last welcomed to the new dashboard for. */
 	'a4a-dashboard-welcome-notice-seen'?: string;
 	/** Resources marked as read in the A4A Library, shared with the classic A4A dashboard. */

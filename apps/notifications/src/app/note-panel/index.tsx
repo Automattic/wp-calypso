@@ -2,21 +2,25 @@ import {
 	__experimentalHStack as HStack,
 	__experimentalVStack as VStack,
 	__experimentalHeading as Heading,
+	Button,
+	CardFooter,
 	CardHeader,
 } from '@wordpress/components';
 import '@wordpress/components/build-style/style.css';
 import { __ } from '@wordpress/i18n';
 import { Tabs } from '@wordpress/ui';
-import { useEffect, useCallback, useRef } from 'react';
+import { useEffect, useCallback, useRef, type ReactNode } from 'react';
 import { useSelector } from 'react-redux';
-import { modifierKeyIsActive } from '../../panel/helpers/input';
+import { isTyping, modifierKeyIsActive } from '../../panel/helpers/input';
 import { recordTracksEvent } from '../../panel/helpers/stats';
 import getKeyboardShortcutsEnabled from '../../panel/state/selectors/get-keyboard-shortcuts-enabled';
 import { getFilters } from '../../panel/templates/filters';
+import { useAppContext, useOpenFullView } from '../context';
 import ErrorBoundary from '../error-boundary';
 import NoteList from '../note-list';
 import CloseButton from '../templates/close-button';
 import NotePanelActions from './actions';
+import MarkAllAsRead from './mark-all-read';
 import type { FilterName } from '../types';
 
 export const getNotificationTabs = () =>
@@ -27,7 +31,13 @@ export const getNotificationTabs = () =>
 
 type NotePanelProps = {
 	isDismissible?: boolean;
+	headingLevel?: 1 | 2 | 3;
+	actions?: ReactNode;
+	openNoteOnArrowKeys?: boolean;
+	/** Offers to mark every unread notification as read, on the tabs that list them all. */
+	showMarkAllAsRead?: boolean;
 	filterName: FilterName;
+	/** Shows another tab. The host also closes the open note, which may not be on the new tab. */
 	setFilterName: ( filterName: FilterName ) => void;
 	selectedNoteId: string | undefined;
 	setSelectedNoteId: ( noteId: string | undefined ) => void;
@@ -35,6 +45,10 @@ type NotePanelProps = {
 
 const NotePanel = ( {
 	isDismissible,
+	headingLevel = 3,
+	actions = <NotePanelActions />,
+	openNoteOnArrowKeys,
+	showMarkAllAsRead,
 	filterName,
 	setFilterName,
 	selectedNoteId,
@@ -42,8 +56,11 @@ const NotePanel = ( {
 }: NotePanelProps ) => {
 	const notificationTabs = getNotificationTabs();
 	const tabRefs = useRef< Record< string, HTMLButtonElement > >( {} );
-	const keyboardShortcutsAreEnabled = useSelector( getKeyboardShortcutsEnabled );
+	const { hasNavigationShortcuts } = useAppContext();
+	const keyboardShortcutsAreEnabled =
+		useSelector( getKeyboardShortcutsEnabled ) && hasNavigationShortcuts;
 	const selectedTabRef = useRef< string >( filterName );
+	const openFullView = useOpenFullView( { filterName, noteId: selectedNoteId } );
 
 	const handleSelect = useCallback(
 		( tabId: string | null | undefined, source: 'tab' | 'shortcut' ) => {
@@ -53,13 +70,9 @@ const NotePanel = ( {
 					recordTracksEvent( 'calypso_notification_tab_select', { tab: tabId, source } );
 				}
 				setFilterName( tabId as FilterName );
-				// Clear the selection — a note from the previous filter would
-				// otherwise stay rendered in the detail pane while the list
-				// switches to the new filter's notes.
-				setSelectedNoteId( undefined );
 			}
 		},
-		[ setFilterName, setSelectedNoteId ]
+		[ setFilterName ]
 	);
 
 	useEffect( () => {
@@ -72,7 +85,7 @@ const NotePanel = ( {
 			if ( ! keyboardShortcutsAreEnabled ) {
 				return;
 			}
-			if ( modifierKeyIsActive( event ) ) {
+			if ( modifierKeyIsActive( event ) || isTyping( event ) ) {
 				return;
 			}
 			if ( selectedNoteId ) {
@@ -119,7 +132,7 @@ const NotePanel = ( {
 					<HStack>
 						<HStack justify="flex-start">
 							<Heading
-								level={ 3 }
+								level={ headingLevel }
 								size={ 15 }
 								weight="var(--wpds-typography-font-weight-emphasis, 600)"
 							>
@@ -127,7 +140,7 @@ const NotePanel = ( {
 							</Heading>
 						</HStack>
 						<HStack justify="flex-end">
-							<NotePanelActions />
+							{ actions }
 							{ isDismissible && <CloseButton /> }
 						</HStack>
 					</HStack>
@@ -146,6 +159,9 @@ const NotePanel = ( {
 					</Tabs.List>
 				</VStack>
 			</CardHeader>
+			{ showMarkAllAsRead && ( filterName === 'all' || filterName === 'unread' ) && (
+				<MarkAllAsRead onFocusLost={ () => tabRefs.current[ filterName ]?.focus() } />
+			) }
 			{ notificationTabs.map( ( { name } ) => (
 				// The list inside is focusable, so the panel needn't be a tab stop of its own.
 				<Tabs.Panel key={ name } value={ name } className="wpnc-app__tab-panel" tabIndex={ -1 }>
@@ -165,11 +181,24 @@ const NotePanel = ( {
 								filterName={ filterName }
 								selectedNoteId={ selectedNoteId }
 								setSelectedNoteId={ setSelectedNoteId }
+								openNoteOnArrowKeys={ openNoteOnArrowKeys }
 							/>
 						</ErrorBoundary>
 					) }
 				</Tabs.Panel>
 			) ) }
+			{ openFullView && (
+				<CardFooter size="xSmall" justify="center">
+					<Button
+						className="wpnc-app__full-view"
+						variant="tertiary"
+						size="compact"
+						onClick={ openFullView }
+					>
+						{ __( 'Open full view' ) }
+					</Button>
+				</CardFooter>
+			) }
 		</Tabs.Root>
 	);
 };

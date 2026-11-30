@@ -8,7 +8,6 @@ import { useCallback } from 'react';
 import { hasEcommercePlan } from 'calypso/lib/cart-values/cart-items';
 import getThankYouPageUrl from 'calypso/my-sites/checkout/get-thank-you-page-url';
 import useSiteDomains from 'calypso/my-sites/checkout/src/hooks/use-site-domains';
-import useCartKey from 'calypso/my-sites/checkout/use-cart-key';
 import {
 	retrieveSignupDestination,
 	clearSignupDestinationCookie,
@@ -19,7 +18,6 @@ import { getCalypsoQueryClient } from 'calypso/state/query-client';
 import hasGravatarDomainQueryParam from 'calypso/state/selectors/has-gravatar-domain-query-param';
 import { requestSite } from 'calypso/state/sites/actions';
 import { fetchSiteFeatures } from 'calypso/state/sites/features/actions';
-import { getSelectedSiteId } from 'calypso/state/ui/selectors';
 import { isExternalA4ACheckout } from '../lib/is-external-a4a-checkout';
 import normalizeTransactionResponse from '../lib/normalize-transaction-response';
 import { absoluteRedirectThroughPending, redirectThroughPending } from '../lib/pending-page';
@@ -33,6 +31,7 @@ import type {
 	PaymentEventCallback,
 	PaymentEventCallbackArguments,
 } from '@automattic/composite-checkout';
+import type { CartKey } from '@automattic/shopping-cart';
 import type { SitelessCheckoutType } from '@automattic/wpcom-checkout';
 import type { PostCheckoutUrlArguments } from 'calypso/my-sites/checkout/get-thank-you-page-url';
 
@@ -46,6 +45,8 @@ const debug = debugFactory( 'calypso:composite-checkout:use-on-payment-complete'
  * `getThankYouUrl`.
  */
 export default function useCreatePaymentSubmittedAndProcessingCallback( {
+	cartKey,
+	siteId,
 	createUserAndSiteBeforeTransaction,
 	productAliasFromUrl,
 	redirectTo,
@@ -60,6 +61,8 @@ export default function useCreatePaymentSubmittedAndProcessingCallback( {
 	adminUrl: wpAdminUrl,
 	fromSiteSlug,
 }: {
+	cartKey: CartKey;
+	siteId: number | null | undefined;
 	createUserAndSiteBeforeTransaction?: boolean;
 	productAliasFromUrl?: string | undefined;
 	redirectTo?: string | undefined;
@@ -81,10 +84,8 @@ export default function useCreatePaymentSubmittedAndProcessingCallback( {
 	 */
 	fromSiteSlug?: string;
 } ): PaymentEventCallback {
-	const cartKey = useCartKey();
 	const { responseCart, reloadFromServer: reloadCart } = useShoppingCart( cartKey );
 	const reduxDispatch = useDispatch();
-	const siteId = useSelector( getSelectedSiteId );
 	const { data: site } = useCheckoutSite( siteId );
 	const adminUrl = site?.options?.admin_url || wpAdminUrl;
 	const isJetpackNotAtomic = isJetpackNotAtomicSite( site );
