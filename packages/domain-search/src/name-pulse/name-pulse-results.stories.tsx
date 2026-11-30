@@ -121,9 +121,12 @@ const useStoryCart = (): DomainSearchCart => {
 const StoryDomainSearch = ( {
 	query,
 	slots,
+	queryStatus,
 }: {
 	query: string;
 	slots?: DomainSearchProps[ 'slots' ];
+	/** Overrides the per-domain check of the typed domain. */
+	queryStatus?: DomainAvailabilityStatus;
 } ) => {
 	const cart = useStoryCart();
 	const [ currentQuery, setCurrentQuery ] = useState( query );
@@ -131,8 +134,12 @@ const StoryDomainSearch = ( {
 		cart,
 		query: currentQuery,
 		slots,
-		config: { showNamePulseSearch: true, showBundleSuggestions: true },
-		events: { onQueryChange: setCurrentQuery, onQueryClear: () => setCurrentQuery( '' ) },
+		config: { showNamePulseSearch: true, showBundleSuggestions: true, allowsUsingOwnDomain: true },
+		events: {
+			onQueryChange: setCurrentQuery,
+			onQueryClear: () => setCurrentQuery( '' ),
+			onExternalDomainClick: () => {},
+		},
 	} );
 
 	return (
@@ -168,6 +175,10 @@ const StoryDomainSearch = ( {
 					domainAvailability: async ( domainName ) => {
 						await delay( 900 );
 
+						if ( queryStatus && domainName === currentQuery ) {
+							return { ...toRealtimeAvailability( domainName ), status: queryStatus };
+						}
+
 						return toRealtimeAvailability( domainName );
 					},
 					bundleForDomain: async ( fqdn ) => {
@@ -202,6 +213,15 @@ export const FqdnWithoutOwnBundle = () => <StoryDomainSearch query="icecream.blo
 
 // No card for a taken name; the bundle moves under Top results.
 export const FqdnTaken = () => <StoryDomainSearch query="icecream.io" />;
+
+// Registered elsewhere: the notice offers to bring it over, by transfer or by connecting it.
+export const FqdnTransferrable = () => (
+	<StoryDomainSearch query="icecream.io" queryStatus={ DomainAvailabilityStatus.TRANSFERRABLE } />
+);
+
+export const FqdnConnectOnly = () => (
+	<StoryDomainSearch query="icecream.io" queryStatus={ DomainAvailabilityStatus.MAPPABLE } />
+);
 
 // `my.app` is promoted to the second top result.
 export const LabelEndsInTld = () => <StoryDomainSearch query="myapp" />;

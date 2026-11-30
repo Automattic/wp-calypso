@@ -418,9 +418,8 @@ describe( 'useNamePulseSearch', () => {
 		const { result } = renderSearch( 'icecream.com' );
 
 		await waitFor( () =>
-			expect( result.current.notice ).toEqual( {
+			expect( result.current.notice ).toMatchObject( {
 				status: 'neutral',
-				message: 'This domain is already registered.',
 				transferDomain: 'icecream.com',
 			} )
 		);

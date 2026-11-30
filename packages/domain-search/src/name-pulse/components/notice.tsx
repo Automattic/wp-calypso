@@ -1,4 +1,5 @@
 import { Button } from '@wordpress/components';
+import { createInterpolateElement } from '@wordpress/element';
 import { closeSmall } from '@wordpress/icons';
 import { useI18n } from '@wordpress/react-i18n';
 import { useState } from 'react';
@@ -30,10 +31,9 @@ export const NamePulseSearchNotice = ( {
 			<p className="name-pulse-notice__message">{ message }</p>
 			{ transferDomain && onTransferClick && (
 				<p className="name-pulse-notice__action">
-					{ __( 'Already yours?' ) }{ ' ' }
-					<Button variant="link" onClick={ () => onTransferClick( transferDomain ) }>
-						{ __( 'Transfer it here.' ) }
-					</Button>
+					{ createInterpolateElement( __( 'Already yours? <button>Bring it over</button>' ), {
+						button: <Button variant="link" onClick={ () => onTransferClick( transferDomain ) } />,
+					} ) }
 				</p>
 			) }
 			{ dismissible && (
