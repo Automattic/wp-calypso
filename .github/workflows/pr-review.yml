@@ -39,7 +39,6 @@ jobs:
     permissions:
       contents: read
       pull-requests: write
-      id-token: write # Required by claude-code-action for GitHub App token exchange.
     steps:
       - name: Validate area input
         env:
@@ -130,6 +129,7 @@ jobs:
         uses: anthropics/claude-code-action@4411a9e9b0283becf4b924f7bce360fd7756c78c # v1.0.290
         with:
           anthropic_api_key: ${{ secrets.anthropic_api_key }}
+          github_token: ${{ secrets.GITHUB_TOKEN }}
           display_report: true
           prompt: |
             # Code Review Instructions
@@ -201,6 +201,7 @@ jobs:
         uses: anthropics/claude-code-action@4411a9e9b0283becf4b924f7bce360fd7756c78c # v1.0.290
         with:
           anthropic_api_key: ${{ secrets.anthropic_api_key }}
+          github_token: ${{ secrets.GITHUB_TOKEN }}
           display_report: true
           prompt: |
             # Code Review Instructions (A4A)
@@ -270,6 +271,7 @@ jobs:
         uses: anthropics/claude-code-action@4411a9e9b0283becf4b924f7bce360fd7756c78c # v1.0.290
         with:
           anthropic_api_key: ${{ secrets.anthropic_api_key }}
+          github_token: ${{ secrets.GITHUB_TOKEN }}
           display_report: true
           prompt: |
             # Code Review Instructions (General)
