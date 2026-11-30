@@ -3,9 +3,10 @@ import {
 	__experimentalText as Text,
 	__experimentalVStack as VStack,
 } from '@wordpress/components';
-import { dateI18n } from '@wordpress/date';
 import { __ } from '@wordpress/i18n';
 import { Badge } from '@wordpress/ui';
+import { useIntlLocale } from '../../../app/locale';
+import { formatDate } from '../../../utils/datetime';
 import { OWNER_ROLE } from '../constants';
 import type { TeamMember, TeamMemberStatus } from '@automattic/api-core';
 import type { Field, Operator } from '@wordpress/dataviews';
@@ -68,17 +69,19 @@ const STATUS_ELEMENTS: { value: TeamMemberStatus; label: string }[] = [
 	{ value: 'expired', label: __( 'Invite expired' ) },
 ];
 
-function formatAddedDate( value?: string ): string | null {
+function formatAddedDate( value: string | undefined, locale: string ): string | null {
 	if ( ! value ) {
 		return null;
 	}
 	// Active members provide a Unix-seconds timestamp; invites provide an ISO date string.
 	const numeric = Number( value );
 	const date = Number.isNaN( numeric ) ? new Date( value ) : new Date( numeric * 1000 );
-	return Number.isNaN( date.getTime() ) ? null : dateI18n( 'M j, Y', date );
+	return Number.isNaN( date.getTime() ) ? null : formatDate( date, locale );
 }
 
 export function useTeamFields(): Field< TeamMember >[] {
+	const locale = useIntlLocale();
+
 	return [
 		{
 			id: 'name',
@@ -110,7 +113,7 @@ export function useTeamFields(): Field< TeamMember >[] {
 			enableSorting: false,
 			getValue: ( { item } ) => item.dateAdded ?? '',
 			render: ( { item } ) => {
-				const formatted = formatAddedDate( item.dateAdded );
+				const formatted = formatAddedDate( item.dateAdded, locale );
 				// Wrap in span; avoids a Google Translate DOM crash (react/react#11538)
 				return formatted ? <span>{ formatted }</span> : <span>—</span>;
 			},
