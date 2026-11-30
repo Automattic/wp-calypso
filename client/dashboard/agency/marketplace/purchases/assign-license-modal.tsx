@@ -26,13 +26,14 @@ import InlineSupportLink from '../../../components/inline-support-link';
 import Notice, { NoticeActionLinkButton } from '../../../components/notice';
 import RouterLink from '../../../components/router-link';
 import { formatDate, parseDateAsUTC } from '../../../utils/datetime';
+import ModalStickyFooter from '../../components/modal-sticky-footer';
 import { openWooDownload } from './woo-download/store';
 import type { AgencySite } from '@automattic/api-core';
 import type { Field, View } from '@wordpress/dataviews';
 
 import './style.scss';
 
-// Few enough rows that the modal fits on a laptop screen without scrolling.
+// The site list's `min-block-size` in style.scss holds a full page of this many rows.
 const SITES_PER_PAGE = 5;
 
 // Both guides explain that the agency owner must be a connected admin on the site.
@@ -385,25 +386,27 @@ export default function AssignLicenseModal( {
 					</DataViewsCard>
 				</VStack>
 			</VStack>
-			<ButtonStack justify="flex-end">
-				<Button
-					__next40pxDefaultSize
-					variant="tertiary"
-					onClick={ closeModal }
-					disabled={ assign.isPending }
-				>
-					{ __( 'Cancel' ) }
-				</Button>
-				<Button
-					__next40pxDefaultSize
-					variant="primary"
-					disabled={ ! selectedSite || assign.isPending }
-					isBusy={ assign.isPending }
-					onClick={ handleAssign }
-				>
-					{ __( 'Assign to selected site' ) }
-				</Button>
-			</ButtonStack>
+			<ModalStickyFooter>
+				<ButtonStack justify="flex-end">
+					<Button
+						__next40pxDefaultSize
+						variant="tertiary"
+						onClick={ closeModal }
+						disabled={ assign.isPending }
+					>
+						{ __( 'Cancel' ) }
+					</Button>
+					<Button
+						__next40pxDefaultSize
+						variant="primary"
+						disabled={ ! selectedSite || assign.isPending }
+						isBusy={ assign.isPending }
+						onClick={ handleAssign }
+					>
+						{ __( 'Assign to selected site' ) }
+					</Button>
+				</ButtonStack>
+			</ModalStickyFooter>
 		</VStack>
 	);
 }
