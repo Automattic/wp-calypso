@@ -11,7 +11,7 @@ import { Progress } from '@wordpress/ui';
 import { useState } from 'react';
 import InlineSupportLink from '../../components/inline-support-link';
 import { Text } from '../../components/text';
-import { ALL_TIERS, TARGET_INFLUENCED_REVENUE } from './constants';
+import { getAllTiers, TARGET_INFLUENCED_REVENUE } from './constants';
 import getCurrentAgencyTier from './get-current-agency-tier';
 import type { AgencyTierType, RecordTracksEvent, TierItem } from './types';
 
@@ -83,7 +83,7 @@ function InfluencedRevenueStrapline( {
 const formatAmount = ( value: number ) => formatCurrency( value, 'USD', { stripZeros: true } );
 
 function getNextTier( currentTier: TierItem ) {
-	return ALL_TIERS.find( ( tier ) => tier.level === currentTier.level + 1 );
+	return getAllTiers().find( ( tier ) => tier.level === currentTier.level + 1 );
 }
 
 function getProgress( currentTier: TierItem, total: number ) {

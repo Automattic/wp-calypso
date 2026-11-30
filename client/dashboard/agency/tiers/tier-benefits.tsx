@@ -15,7 +15,7 @@ import RouterLinkButton from '../../components/router-link-button';
 import { SectionHeader } from '../../components/section-header';
 import { getReportAllowance } from '../amplify/constants';
 import { getUsageStatus } from '../amplify/usage';
-import { ALL_TIERS } from './constants';
+import { getAllTiers } from './constants';
 import getCurrentAgencyTier from './get-current-agency-tier';
 import type {
 	AgencyTierType,
@@ -288,12 +288,13 @@ export default function TierBenefits( {
 	}
 
 	// Rearrange tiers: current first, then lower tiers, then higher tiers.
-	const lowerTiers = ALL_TIERS.filter( ( tier ) => tier.level < currentTier.level ).sort(
-		( a, b ) => b.level - a.level
-	);
-	const higherTiers = ALL_TIERS.filter( ( tier ) => tier.level > currentTier.level ).sort(
-		( a, b ) => a.level - b.level
-	);
+	const allTiers = getAllTiers();
+	const lowerTiers = allTiers
+		.filter( ( tier ) => tier.level < currentTier.level )
+		.sort( ( a, b ) => b.level - a.level );
+	const higherTiers = allTiers
+		.filter( ( tier ) => tier.level > currentTier.level )
+		.sort( ( a, b ) => a.level - b.level );
 	const allTiersToShow = [ currentTier, ...lowerTiers, ...higherTiers ];
 
 	return (
