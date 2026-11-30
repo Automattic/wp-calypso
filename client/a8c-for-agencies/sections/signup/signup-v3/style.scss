@@ -174,9 +174,13 @@ $a4a-font-base: 'https://s2.wp.com/wp-content/themes/a8c/the-one-theme/assets/fo
 	flex-direction: column;
 	flex: 1;
 	min-width: 0;
-	padding: 48px 16px;
+	padding: 24px 12px;
 	overflow-y: auto;
 	scrollbar-width: thin;
+
+	@include break-small {
+		padding: 40px 24px;
+	}
 
 	@include break-medium {
 		padding: 48px clamp( 24px, 4vw, 64px );
@@ -190,7 +194,7 @@ $a4a-font-base: 'https://s2.wp.com/wp-content/themes/a8c/the-one-theme/assets/fo
 	// progress bar and heading stay put when steps have different heights.
 	// The card's top padding is subtracted so the step progress still lines up
 	// with the sidebar headline.
-	--a4a-signup-card-padding: 48px;
+	--a4a-signup-card-padding: 20px;
 	// Centered in the blue panel, top to bottom, so short steps don't leave a
 	// gap below. Auto margins (not justify-content) keep tall steps scrollable;
 	// the panel's block padding keeps them off the edges.
@@ -208,17 +212,78 @@ $a4a-font-base: 'https://s2.wp.com/wp-content/themes/a8c/the-one-theme/assets/fo
 		overflow: hidden;
 	}
 
+	@include break-small {
+		--a4a-signup-card-padding: 32px;
+	}
+
+	@include break-medium {
+		--a4a-signup-card-padding: 48px;
+	}
+
+	// The intro sits above the card here, so it starts at the top.
+	@media ( max-width: #{ $break-xlarge - 1 } ) {
+		margin-block: 0;
+	}
+
 	@media ( prefers-reduced-motion: reduce ) {
 		transition: none;
 	}
 }
 
-.a4a-signup-v3-form-logo {
-	margin-block-end: 24px;
+// Below the sidebar's breakpoint, its content moves into the blue panel:
+// the intro above the form, the proof and quotes below it.
+.a4a-signup-v3-compact-head,
+.a4a-signup-v3-compact-after {
+	width: 100%;
+	max-width: 560px;
+	margin-inline: auto;
+	color: var( --a4a-signup-white );
+}
+
+.a4a-signup-v3-compact-head {
+	display: flex;
+	flex-direction: column;
+	align-items: flex-start;
+	gap: 12px;
+	padding: 0 4px 24px;
+
+	.a4a-signup-v3-logo {
+		margin-block-end: 20px;
+	}
+
+	.a4a-signup-v3-pitch-title {
+		font-size: 1.75rem;
+	}
+
+	.a4a-signup-v3-pitch-description {
+		font-size: 1rem;
+	}
 
 	@include break-xlarge {
 		display: none;
 	}
+}
+
+.a4a-signup-v3-compact-after {
+	display: flex;
+	flex-direction: column;
+	gap: 40px;
+	padding: 40px 4px 8px;
+	--a4a-signup-side-pad: 0px;
+
+	.a4a-signup-v3-testimonials {
+		position: static;
+		margin: 0;
+	}
+
+	@include break-xlarge {
+		display: none;
+	}
+}
+
+// Lines up with the card above, instead of reaching past the column's edge.
+.a4a-signup-v3 .a4a-signup-v3-compact-after .a4a-signup-v3-proof-hero {
+	margin: 0;
 }
 
 // Sidebar pitch.
@@ -331,7 +396,11 @@ $a4a-font-base: 'https://s2.wp.com/wp-content/themes/a8c/the-one-theme/assets/fo
 .a4a-signup-v3-progress {
 	display: flex;
 	align-items: center;
-	gap: 16px;
+	gap: 8px;
+
+	@include break-small {
+		gap: 16px;
+	}
 	// A header strip across the top of the card: the steps, then a hairline
 	// that runs edge to edge, then room before the step's heading.
 	margin: 0 calc( -1 * var( --a4a-signup-card-padding ) );
@@ -344,15 +413,20 @@ $a4a-font-base: 'https://s2.wp.com/wp-content/themes/a8c/the-one-theme/assets/fo
 .a4a-signup-v3-progress-step {
 	display: flex;
 	align-items: center;
-	gap: 16px;
+	gap: 8px;
+
+	@include break-small {
+		gap: 16px;
+	}
 	height: 24px;
 	font-size: 0.8125rem;
 	white-space: nowrap;
 	color: var( --a4a-signup-gray-5 );
 
 	// The arrow to the next step: a hairline with a small head, filling the room.
+	// Auto basis: the spare room is shared equally, so the arrows match.
 	&:not( :last-child ) {
-		flex: 1;
+		flex: 1 1 auto;
 
 		&::after {
 			content: '';
@@ -382,8 +456,9 @@ $a4a-font-base: 'https://s2.wp.com/wp-content/themes/a8c/the-one-theme/assets/fo
 		white-space: nowrap;
 	}
 
+	// Very narrow phones: only the current step keeps its name.
 	&:not( .is-current ) .a4a-signup-v3-progress-label {
-		@media ( max-width: 480px ) {
+		@media ( max-width: 359px ) {
 			display: none;
 		}
 	}
@@ -883,6 +958,12 @@ $a4a-font-base: 'https://s2.wp.com/wp-content/themes/a8c/the-one-theme/assets/fo
 	> * {
 		position: absolute;
 	}
+
+	// Without the sidebar, the pitch text sits in the blue panel, so the panel
+	// stays plain brand blue rather than running the pattern behind it.
+	@media ( max-width: #{ $break-xlarge - 1 } ) {
+		display: none;
+	}
 }
 
 .a4a-signup-v3-backdrop-art {
@@ -904,7 +985,9 @@ $a4a-font-base: 'https://s2.wp.com/wp-content/themes/a8c/the-one-theme/assets/fo
 }
 
 // The pitch on the blue column: every text is white.
-.a4a-signup-v3-layout .a4a-signup-v3-sidebar {
+.a4a-signup-v3-layout .a4a-signup-v3-sidebar,
+.a4a-signup-v3-layout .a4a-signup-v3-compact-head,
+.a4a-signup-v3-layout .a4a-signup-v3-compact-after {
 	.a4a-signup-v3-pitch-title,
 	.a4a-signup-v3-pitch-description,
 	.a4a-signup-v3-proof-label,

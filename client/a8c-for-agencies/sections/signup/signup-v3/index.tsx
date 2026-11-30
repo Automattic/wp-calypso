@@ -16,7 +16,7 @@ import SignupBackdrop from './components/signup-backdrop';
 import SignupTestimonials from './components/signup-testimonials';
 import useSuppressHelpCenter from './hooks/use-suppress-help-center';
 import SignupForm from './signup-form';
-import SignupPitch from './signup-pitch';
+import SignupPitch, { SignupPitchIntro, SignupPitchProof } from './signup-pitch';
 
 import './style.scss';
 
@@ -48,7 +48,23 @@ export default function AgencySignupV3() {
 				</aside>
 				<main className="a4a-signup-v3-main">
 					<SignupBackdrop />
-					<div className="a4a-signup-v3-main-scroll">{ ! isCheckingSession && <SignupForm /> }</div>
+					<div className="a4a-signup-v3-main-scroll">
+						{ /* Below the sidebar's breakpoint: the intro above the form, the proof below. */ }
+						<header className="a4a-signup-v3-compact-head">
+							<A4ALogo
+								fullA4AV2
+								size={ 24 }
+								colors={ { primary: 'currentColor', secondary: 'currentColor' } }
+								className="a4a-signup-v3-logo"
+							/>
+							<SignupPitchIntro />
+						</header>
+						{ ! isCheckingSession && <SignupForm /> }
+						<div className="a4a-signup-v3-compact-after">
+							<SignupPitchProof />
+							<SignupTestimonials />
+						</div>
+					</div>
 				</main>
 			</div>
 		</div>

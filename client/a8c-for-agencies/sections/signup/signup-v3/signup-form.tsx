@@ -9,7 +9,6 @@
  */
 import { useTranslate } from 'i18n-calypso';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import A4ALogo from 'calypso/a8c-for-agencies/components/a4a-logo';
 import { useDispatch } from 'calypso/state';
 import { recordTracksEvent } from 'calypso/state/analytics/actions';
 import useAcquisitionProps from '../hooks/use-acquisition-props';
@@ -205,7 +204,6 @@ export default function SignupForm() {
 	return (
 		<div ref={ cardRef } className="a4a-signup-v3-form">
 			<div ref={ bodyRef }>
-				<A4ALogo fullA4AV2 size={ 27 } className="a4a-signup-v3-logo a4a-signup-v3-form-logo" />
 				<StepProgress labels={ stepLabels } currentStep={ currentStep } onSelect={ goBackTo } />
 				{ renderStep() }
 			</div>
