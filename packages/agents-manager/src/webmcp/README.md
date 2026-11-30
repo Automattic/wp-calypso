@@ -63,14 +63,6 @@ Calypso and the Dashboard don't offer WebMCP tools yet, because they set neither
 
 ## How a call works
 
-- `eligibility.ts`: whether WebMCP is on, and which screens an ability belongs to.
-- `adapter.ts`: builds, registers and syncs the tools, and runs the calls.
-- `contracts.ts`: the input schemas and descriptions WebMCP changes, and the server allowlist.
-- `tool-calls.ts`: prepares a call's input and adapts its result.
-- `*-provider.ts`: wrap the tool provider to add registry and server abilities, correct block edits, and
-  mark calls as not from the chat.
-- `save-tracking.ts`: records when the user saves what a call changed.
-
 What the code doesn't make obvious:
 
 - **Same ability, two sources**: the provider's ability wins over the registry's, because its path runs
@@ -84,15 +76,12 @@ What the code doesn't make obvious:
 - **Undo**: WebMCP edits take no chat checkpoint, except through a registry-only ability. A chat Undo
   restores its whole snapshot, so it also removes later edits to the same part of the page, the user's
   or a WebMCP agent's. Block edits land on the editor's own undo stack.
-- **Annotations**: they follow the draft's `ToolAnnotations`, which has no `destructiveHint` or
-  `idempotentHint`. Every tool sets `untrustedContentHint`, because results carry site content and
-  other plugins' output.
-- **Cancelling**: a call is refused if its signal was already aborted, or if its ability is no longer
-  exposed. A running call can't be cancelled, because `ToolProvider.executeAbility()` has no signal.
-- **Save tracking**: one `calypso_agents_manager_webmcp_edits_saved` Tracks event is recorded each time a
-  record is saved with unsaved edits from successful calls. Autosaves and previews aren't such a save,
-  and discarded edits and the chat's edits don't count. While WebMCP is dev-mode only, the event always
-  has `is_test: true`.
+- **Annotations**: they follow the WebMCP draft, not MCP. Every tool sets `untrustedContentHint`.
+- **Cancelling**: an aborted call is refused before it runs, but a running one can't be cancelled,
+  because `ToolProvider.executeAbility()` has no signal.
+- **Save tracking**: a `calypso_agents_manager_webmcp_edits_saved` Tracks event is recorded for each
+  record the user saves after a successful call changed it. Autosaves, previews, discarded edits and
+  the chat's edits don't count. While WebMCP is dev-mode only, the event always has `is_test: true`.
 
 ## The tools
 
