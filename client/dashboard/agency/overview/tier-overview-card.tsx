@@ -11,7 +11,7 @@ import OverviewCard from '../../components/overview-card';
 import { Text } from '../../components/text';
 import getCurrentAgencyTier from '../tiers/get-current-agency-tier';
 import InfluencedRevenue from '../tiers/influenced-revenue';
-import { TIER_OVERVIEW_CONTENT } from './constants';
+import { getTierOverviewContent } from './constants';
 import type { AgencyTierType, RecordTracksEvent } from '../tiers/types';
 import type { AgencyPartnerManager } from '@automattic/api-core';
 import type { ReactNode } from 'react';
@@ -109,7 +109,7 @@ export default function TierOverviewCard( {
 		return null;
 	}
 
-	const content = TIER_OVERVIEW_CONTENT[ tier.id ];
+	const content = getTierOverviewContent()[ tier.id ];
 	const showAdvisorCall = tier.level === 0 && !! onScheduleCall;
 	const showPartnerManager = content.hasPartnerManager && !! onScheduleCall;
 
