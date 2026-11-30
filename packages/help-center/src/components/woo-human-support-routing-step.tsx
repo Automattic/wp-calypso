@@ -20,6 +20,7 @@ import {
 } from '../human-routing/woo-human-routing';
 import { getWooTicketPlan } from '../human-routing/woo-ticket';
 import {
+	WOO_CONTACT_URL,
 	WooHumanSupportRouteOutcome,
 	WooHumanSupportTicket,
 } from './woo-human-support-route-outcome';
@@ -103,8 +104,11 @@ export function WooHumanSupportRoutingStep( {
 	const products = wooHandoff?.supportedProducts ?? [];
 	const product = products.find( ( { slug } ) => slug === productSlug ) ?? null;
 
-	const showProduct = isProductAsked( question ) && products.length > 0;
-	const storeIsAsked = isStoreAsked( question, product );
+	// The support form takes only account requests until the merchant confirms their email address.
+	const needsVerifiedEmail =
+		wooHandoff?.isEmailVerified === false && !! question && question !== 'account';
+	const showProduct = ! needsVerifiedEmail && isProductAsked( question ) && products.length > 0;
+	const storeIsAsked = ! needsVerifiedEmail && isStoreAsked( question, product );
 	// With one connected store, use it without asking.
 	const onlyStore = stores.length === 1 ? stores[ 0 ] : null;
 	const showStorePicker = storeIsAsked && ! onlyStore && stores.length > 0;
@@ -128,6 +132,7 @@ export function WooHumanSupportRoutingStep( {
 	const canContinue =
 		! isPending &&
 		!! question &&
+		! needsVerifiedEmail &&
 		( ! showProduct || !! productSlug ) &&
 		( ! storeIsAsked || ! isStoreRequired( question ) || !! storeUrl );
 
@@ -318,6 +323,21 @@ export function WooHumanSupportRoutingStep( {
 							setProductSlug( null );
 						} }
 					/>
+					{ needsVerifiedEmail && (
+						<p className="help-center-woo-routing-step__message">
+							{ createInterpolateElement(
+								__(
+									"<strong>Please confirm your email address.</strong> We've sent you an email with a link. Didn't receive it? Check your spam folder, or resend it from the <a>support form</a>. Until then, we can only help with your WooCommerce.com account.",
+									__i18n_text_domain__
+								),
+								{
+									strong: <strong />,
+									// @ts-expect-error Children must be passed to External link. This is done by createInterpolateElement, but the types don't see that.
+									a: <ExternalLink href={ WOO_CONTACT_URL } />,
+								}
+							) }
+						</p>
+					) }
 					{ showProduct && (
 						<SelectControl
 							__next40pxDefaultSize

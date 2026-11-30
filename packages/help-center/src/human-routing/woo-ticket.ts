@@ -35,6 +35,9 @@ export type WooTicketPlan = {
 /** The Woo preset gives the Help Center's chats this Zendesk tag. Tickets don't get it, so it's added here. */
 export const WOO_HELP_CENTER_TAG = 'woo_support_flow_help_center';
 
+/** Tells Zendesk a ticket is about a charge the merchant doesn't recognize (row 2). */
+const WOO_UNKNOWN_CHARGE_TAG = 'woo_unknown_charge';
+
 const HELP_CATEGORIES: Record< HumanSupportQuestionType, WooTicketHelpCategory > = {
 	'technical-support': 'broken',
 	'pre-sales': 'before-buy',
@@ -197,7 +200,11 @@ export function getWooTicketPlan( {
 		...( helpCategory === 'broken' && {
 			productSlug: product?.slug ?? WOO_CORE_PRODUCT_SLUG,
 		} ),
-		tags: [ WOO_HELP_CENTER_TAG, ...getWooEmergencyTags( flags ) ],
+		tags: [
+			WOO_HELP_CENTER_TAG,
+			...getWooEmergencyTags( flags ),
+			...( flags.isUnknownCharge ? [ WOO_UNKNOWN_CHARGE_TAG ] : [] ),
+		],
 		...( chat.odieId && { aiChatId: chat.odieId } ),
 	};
 

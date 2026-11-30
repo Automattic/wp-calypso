@@ -45,6 +45,11 @@ export type WooHandoffData = {
 	supportedProducts: WooHandoffProduct[];
 	/** Marketplace vendors can ask vendor questions. */
 	isVendor: boolean;
+	/**
+	 * Until the merchant confirms their email address, the support form takes only account requests.
+	 * WooCommerce.com sends it from 26926-gh-Automattic/woocommerce.com on.
+	 */
+	isEmailVerified?: boolean;
 };
 
 export type WooHandoffAnswers = {

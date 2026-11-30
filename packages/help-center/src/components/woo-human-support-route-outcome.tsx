@@ -4,7 +4,7 @@ import { __, sprintf } from '@wordpress/i18n';
 
 const WOO_FORUMS_URL = 'https://wordpress.org/support/plugin/woocommerce/';
 const WOO_DOCS_URL = 'https://woocommerce.com/documentation/woocommerce/';
-const WOO_CONTACT_URL = 'https://woocommerce.com/my-account/contact-support/';
+export const WOO_CONTACT_URL = 'https://woocommerce.com/my-account/contact-support/';
 
 /** Routes the Help Center answers itself, rather than handing the request to a person. */
 export type WooHumanSupportOutcome =

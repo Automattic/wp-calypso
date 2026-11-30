@@ -143,6 +143,25 @@ describe( 'WooHumanSupportRoutingStep', () => {
 		expect( screen.queryByLabelText( 'Store' ) ).not.toBeInTheDocument();
 	} );
 
+	/** The support form takes only account requests until the merchant confirms their email address. */
+	it.each( [
+		[ 'technical-support', true ],
+		[ 'account', false ],
+	] as const )(
+		'with an unverified email, asks to confirm it before %s: %s',
+		async ( questionType, isBlocked ) => {
+			mockHandoff = loaded( merchant( { isEmailVerified: false } ) );
+			renderStep();
+
+			await userEvent.selectOptions( question(), questionType );
+
+			expect( screen.queryByText( 'Please confirm your email address.' ) !== null ).toBe(
+				isBlocked
+			);
+			expect( continueButton().getAttribute( 'aria-disabled' ) === 'true' ).toBe( isBlocked );
+		}
+	);
+
 	it( 'routes the request with the table and starts the chat', async () => {
 		renderStep();
 
@@ -364,8 +383,11 @@ describe( 'WooHumanSupportRoutingStep', () => {
 		} );
 	} );
 
-	/** The step decides on every render, so a second ticket would file the same charge twice. */
-	it( "files one ticket for the bot's unknown charge without asking anything", async () => {
+	/**
+	 * The step decides on every render, so a second ticket would file the same charge twice. Zendesk
+	 * tells these tickets apart by the tag.
+	 */
+	it( "files one tagged ticket for the bot's unknown charge without asking anything", async () => {
 		const unknownCharge = { ...request, flags: { ...request.flags, isUnknownCharge: true } };
 		const { rerender } = renderStep( unknownCharge );
 		rerender(
@@ -387,7 +409,10 @@ describe( 'WooHumanSupportRoutingStep', () => {
 			is_unknown_charge: true,
 		} );
 		expect( ticketRequests() ).toHaveLength( 1 );
-		expect( ticketRequests()[ 0 ] ).toMatchObject( { helpCategory: 'account' } );
+		expect( ticketRequests()[ 0 ] ).toMatchObject( {
+			helpCategory: 'account',
+			tags: [ 'woo_support_flow_help_center', 'woo_unknown_charge' ],
+		} );
 		expect( startChat ).not.toHaveBeenCalled();
 	} );
 
