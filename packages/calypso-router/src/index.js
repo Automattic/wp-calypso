@@ -187,15 +187,6 @@ function tokensToFunction( tokens ) {
 }
 
 /**
- * Escape a regular expression string.
- * @param {string} str
- * @returns {string}
- */
-function escapeString( str ) {
-	return str.replace( /([.+*?=^!:${}()[\]|/])/g, '\\$1' );
-}
-
-/**
  * Escape the capturing group by escaping special characters and meaning.
  * @param {string} group
  * @returns {string}
@@ -308,9 +299,9 @@ function tokensToRegExp( tokens, options ) {
 	// Iterate over the tokens and create our regexp string.
 	for ( const token of tokens ) {
 		if ( typeof token === 'string' ) {
-			route += escapeString( token );
+			route += escapeRegExp( token );
 		} else {
-			const prefix = escapeString( token.prefix );
+			const prefix = escapeRegExp( token.prefix );
 			let capture = token.pattern;
 
 			if ( token.repeat ) {
@@ -570,6 +561,10 @@ Page.prototype.stop = function () {
 
 Page.prototype.show = function ( path, state, dispatch, push ) {
 	const ctx = new Context( path, state, this );
+	if ( ! hasAllowedProtocol( ctx.canonicalPath, this._window ) ) {
+		ctx.handled = false;
+		return ctx;
+	}
 	const prev = this.prevContext;
 	this.prevContext = ctx;
 	this.current = ctx.path;
@@ -642,6 +637,10 @@ Page.prototype.redirect = function ( from, to ) {
 
 Page.prototype.replace = function ( path, state, init, dispatch ) {
 	const ctx = new Context( path, state, this );
+	if ( ! hasAllowedProtocol( ctx.canonicalPath, this._window ) ) {
+		ctx.handled = false;
+		return ctx;
+	}
 	const prev = this.prevContext;
 	this.prevContext = ctx;
 	this.current = ctx.path;
@@ -1034,6 +1033,26 @@ function unhandled( ctx ) {
 	this.stop();
 	ctx.handled = false;
 	isLocation && ( window.location.href = ctx.canonicalPath );
+}
+
+/**
+ * Whether `url` resolves to `http:`, `https:` or the page's own scheme (such as
+ * `file:` in hashbang mode). Guards against `javascript:` and other schemes that
+ * would run script when middleware or the unhandled fallback assigns them to `location`.
+ * @param {string} url
+ * @param {Object} window The router's window.
+ * @returns {boolean}
+ */
+function hasAllowedProtocol( url, window ) {
+	if ( ! isLocation || ! window?.location?.href ) {
+		return true;
+	}
+	try {
+		const { protocol } = new URL( url, window.location.href );
+		return protocol === 'http:' || protocol === 'https:' || protocol === window.location.protocol;
+	} catch {
+		return false;
+	}
 }
 
 /**

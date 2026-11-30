@@ -37,18 +37,24 @@ export default function AppleLogin( {
 		};
 
 		if ( ! windowObj.AppleID ) {
-			await loadScript( APPLE_CLIENT_URL );
+			await loadScript( APPLE_CLIENT_URL ).catch( () => {} );
 		}
 
-		const oauth2State = crypto.randomUUID();
-		windowObj.sessionStorage.setItem( 'siwa_state', oauth2State );
+		// Content blockers block Apple's script or serve an empty stand-in; the button then does nothing.
+		if ( ! windowObj.AppleID ) {
+			setShowLoading( false );
+			return null;
+		}
+
+		const nonce = crypto.randomUUID();
+		windowObj.sessionStorage.setItem( 'siwa_state', nonce );
 
 		windowObj.AppleID.auth.init( {
 			clientId: config( 'apple_oauth_client_id' ),
 			scope: 'name email',
 			redirectURI: wpcomLink( '/start/user' ),
 			state: JSON.stringify( {
-				oauth2State,
+				oauth2State: nonce,
 				originalUrlPath: dashboardLink( window?.location?.pathname ),
 			} ),
 		} );
@@ -93,7 +99,7 @@ export default function AppleLogin( {
 		e.preventDefault();
 		setShowLoading( true );
 		recordTracksEvent( 'calypso_dashboard_security_social_logins_apple_login_click' );
-		loadAppleClient().then( ( AppleID ) => AppleID.auth.signIn() );
+		loadAppleClient().then( ( AppleID ) => AppleID?.auth.signIn() );
 	};
 
 	return (

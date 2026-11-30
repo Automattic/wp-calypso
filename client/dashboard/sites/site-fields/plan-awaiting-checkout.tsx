@@ -1,7 +1,7 @@
 import { wowFunnelPendingQuery } from '@automattic/api-queries';
 import { useQuery } from '@tanstack/react-query';
-import { ExternalLink } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
+import { Link } from '@wordpress/ui';
 import { addQueryArgs } from '@wordpress/url';
 import { useAnalytics } from '../../app/analytics';
 import { Text } from '../../components/text';
@@ -78,11 +78,14 @@ export function useSiteAwaitingCheckout( site: Site ): WowFunnelPendingSite | un
  * buying a plan is what keeps it. Asked from the same lookup as useSiteAwaitingCheckout(), with
  * the same gate.
  * @param site The site to check.
- * @returns Whether the answer is still loading, and whether the site is a standing preview.
+ * @returns Whether the answer is still loading, whether the site is a standing preview, the
+ *          share link the server gives it once it is built, and when the server will delete it.
  */
 export function useSiteIsPreview( site: Site ): {
 	isLoading: boolean;
 	isPreview: boolean;
+	shareUrl?: string;
+	expiresAt?: Date;
 } {
 	const couldBePreview = couldBeUnpaidFunnelSite( site );
 
@@ -91,10 +94,15 @@ export function useSiteIsPreview( site: Site ): {
 		enabled: couldBePreview,
 	} );
 
+	const preview = couldBePreview
+		? data?.preview_sites?.find( ( { blog_id } ) => blog_id === site.ID )
+		: undefined;
+
 	return {
 		isLoading: couldBePreview && isLoading,
-		isPreview:
-			couldBePreview && !! data?.preview_sites?.some( ( preview ) => preview.blog_id === site.ID ),
+		isPreview: !! preview,
+		shareUrl: preview?.share_url || undefined,
+		expiresAt: preview && new Date( preview.expires_at * 1000 ),
 	};
 }
 
@@ -145,7 +153,8 @@ export function PlanPreview( { site }: { site: Site } ) {
 
 	return (
 		<Text>
-			<ExternalLink
+			<Link
+				openInNewTab
 				href={ getPreviewLaunchUrl( site ) }
 				onClick={ () =>
 					recordTracksEvent( 'calypso_dashboard_sites_plan_preview_click', {
@@ -154,7 +163,7 @@ export function PlanPreview( { site }: { site: Site } ) {
 				}
 			>
 				{ __( 'Choose a plan' ) }
-			</ExternalLink>
+			</Link>
 		</Text>
 	);
 }
@@ -164,7 +173,8 @@ export function PlanAwaitingCheckout( { pending }: { pending: WowFunnelPendingSi
 
 	return (
 		<Text>
-			<ExternalLink
+			<Link
+				openInNewTab
 				href={ getFinishSetupUrl( pending ) }
 				onClick={ () =>
 					recordTracksEvent( 'calypso_dashboard_sites_plan_finish_setup_click', {
@@ -174,7 +184,7 @@ export function PlanAwaitingCheckout( { pending }: { pending: WowFunnelPendingSi
 				}
 			>
 				{ __( 'Finish setup' ) }
-			</ExternalLink>
+			</Link>
 		</Text>
 	);
 }

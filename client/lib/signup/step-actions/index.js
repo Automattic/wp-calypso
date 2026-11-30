@@ -28,6 +28,10 @@ import {
 } from 'calypso/lib/cart-values/cart-items';
 import { getLocaleSlug } from 'calypso/lib/i18n-utils';
 import { logToLogstash } from 'calypso/lib/logstash';
+import {
+	forgetSavedEmailTrackingConsent,
+	getEmailTrackingConsentPayloadForSocialLogin,
+} from 'calypso/lib/signup/email-tracking-consent';
 import { fetchSitesAndUser } from 'calypso/lib/signup/step-actions/fetch-sites-and-user';
 import getToSAcceptancePayload from 'calypso/lib/tos-acceptance-tracking';
 import wpcom from 'calypso/lib/wp';
@@ -50,7 +54,6 @@ import {
 	getProductBillingSlugByThemeId,
 } from 'calypso/state/products-list/selectors';
 import { getSignupDependencyStore } from 'calypso/state/signup/dependency-store/selectors';
-import { getDesignType } from 'calypso/state/signup/steps/design-type/selectors';
 import { getWebsiteContent } from 'calypso/state/signup/steps/website-content/selectors';
 import { requestSite } from 'calypso/state/sites/actions';
 import { getSiteId } from 'calypso/state/sites/selectors';
@@ -155,7 +158,6 @@ export const getNewSiteParams = ( {
 	siteAccentColor,
 } ) => {
 	const signupDependencies = getSignupDependencyStore( state );
-	const designType = getDesignType( state ).trim();
 	const siteTitle = ( signupDependencies?.siteTitle || '' ).trim();
 	const selectedDesign = signupDependencies?.selectedDesign ?? false;
 
@@ -180,7 +182,6 @@ export const getNewSiteParams = ( {
 		blog_title: siteTitle,
 		public: launchAsComingSoon ? Visibility.PublicNotIndexed : Visibility.PublicIndexed,
 		options: {
-			designType: designType || undefined,
 			theme,
 			use_theme_annotation: signupDependencies?.useThemeHeadstart ?? false,
 			default_annotation_as_primary_fallback: shouldUseDefaultAnnotationAsFallback,
@@ -798,6 +799,7 @@ export function createAccount(
 		const bearerToken = {};
 		if ( response && response.bearer_token ) {
 			bearerToken.bearer_token = response.bearer_token;
+			forgetSavedEmailTrackingConsent();
 		} else {
 			// something odd happened...
 			// eslint-disable-next-line no-console
@@ -866,6 +868,7 @@ export function createAccount(
 				...userData,
 				tos: getToSAcceptancePayload(),
 				anon_id: getTracksAnonymousUserId(),
+				...getEmailTrackingConsentPayloadForSocialLogin(),
 			},
 			responseHandler( SIGNUP_TYPE_SOCIAL )
 		);

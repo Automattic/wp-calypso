@@ -24,7 +24,7 @@ import type { Ability } from '@wordpress/abilities';
  * @param result Whatever the ability answered.
  * @returns Whether it reported failure.
  */
-function reportsFailure( result: unknown ): boolean {
+export function reportsFailure( result: unknown ): boolean {
 	const answer = result as { success?: unknown; result?: { success?: unknown } } | undefined;
 
 	return false === ( answer?.result?.success ?? answer?.success );

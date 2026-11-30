@@ -1,6 +1,7 @@
 import '@automattic/agenttic-ui/index.css';
 import { useInput } from '@automattic/agenttic-ui';
 import { HelpCenterSelect } from '@automattic/data-stores';
+import { useHasEnTranslation } from '@automattic/i18n-utils';
 import { useConnectionStatusNotice } from '@automattic/zendesk-client';
 import { ExternalLink } from '@wordpress/components';
 import { useSelect } from '@wordpress/data';
@@ -18,6 +19,7 @@ import Smooch from 'smooch';
 import { HELP_CENTER_STORE } from '../../constants';
 import { useOdieAssistantContext } from '../../context';
 import { useSendChatMessage } from '../../hooks';
+import { useIsWaitingForFirstMessage } from '../../hooks/use-is-pending-direct-chat';
 import { AgentUIFooter } from '../chat-footer';
 import { EmailFallbackNotice } from '../email-fallback-notice';
 import { useMessageSizeErrorNotice } from '../notices';
@@ -28,19 +30,29 @@ const AiDisclosureLink = ( { children }: { children?: React.ReactNode } ) => (
 	<ExternalLink href="https://automattic.com/ai-guidelines">{ children }</ExternalLink>
 );
 
-const AiDisclosure = ( { id }: { id: string } ) => (
-	<div className="odie-ai-disclosure" id={ id }>
-		{ createInterpolateElement(
-			__(
-				'You’re chatting with an AI assistant. Responses may be inaccurate. <a>Learn more</a>',
-				__i18n_text_domain__
-			),
-			{
-				a: <AiDisclosureLink />,
-			}
-		) }
-	</div>
-);
+const AiDisclosure = ( { id }: { id: string } ) => {
+	const hasEnTranslation = useHasEnTranslation();
+
+	return (
+		<div className="odie-ai-disclosure" id={ id }>
+			{ createInterpolateElement(
+				hasEnTranslation(
+					'Responses may be inaccurate. <a>Learn more</a>',
+					undefined,
+					__i18n_text_domain__
+				)
+					? __( 'Responses may be inaccurate. <a>Learn more</a>', __i18n_text_domain__ )
+					: __(
+							'You’re chatting with an AI assistant. Responses may be inaccurate. <a>Learn more</a>',
+							__i18n_text_domain__
+						),
+				{
+					a: <AiDisclosureLink />,
+				}
+			) }
+		</div>
+	);
+};
 
 const getTextAreaPlaceholder = (
 	shouldDisableInputField: boolean,
@@ -54,7 +66,7 @@ const getTextAreaPlaceholder = (
 		: __( 'Ask anything…', __i18n_text_domain__ );
 };
 
-export const OdieSendMessageButton = () => {
+export const OdieSendMessageButton = ( { aiDisclosureId }: { aiDisclosureId?: string } = {} ) => {
 	const divContainerRef = useRef< HTMLDivElement >( null );
 	const {
 		trackEvent,
@@ -69,6 +81,7 @@ export const OdieSendMessageButton = () => {
 			! canConnectToZendesk ) ??
 		false;
 	const { sendMessage } = useSendChatMessage();
+	const isWaitingForFirstMessage = useIsWaitingForFirstMessage();
 	const [ searchParams ] = useSearchParams();
 	// Until a chat with a human has started, a message would go to the AI instead, so hold it.
 	const isStartingHumanChat =
@@ -136,6 +149,7 @@ export const OdieSendMessageButton = () => {
 		showAttachmentButton,
 		AttachmentDropZone,
 		badFormatNotice,
+		uploadErrorNotice,
 	} = useAttachmentHandler();
 
 	const hasAttachments = !! attachmentPreviews;
@@ -145,7 +159,8 @@ export const OdieSendMessageButton = () => {
 		setInputValue,
 		hasAttachments,
 		isChatBusy,
-		chat,
+		// The first message of a chat that waited for it goes to a person, so it counts as one to a person.
+		chat: isWaitingForFirstMessage ? { ...chat, provider: 'zendesk' } : chat,
 		sendAttachments,
 		textareaRef,
 		trackEvent,
@@ -158,7 +173,7 @@ export const OdieSendMessageButton = () => {
 	}, [ textareaRef ] );
 
 	// Prioritize connection status notice over message size notice
-	const notice = connectionNotice || messageSizeNotice || badFormatNotice;
+	const notice = connectionNotice || messageSizeNotice || badFormatNotice || uploadErrorNotice;
 
 	useEffect( () => {
 		function handleBlur() {
@@ -182,21 +197,21 @@ export const OdieSendMessageButton = () => {
 
 	const isEmailFallback = chat?.provider === 'zendesk' && forceEmailSupport;
 
-	const aiDisclosureId = useId();
-	const showAiDisclosure = ! isLiveChat && ! isEmailFallback;
+	// Set only while the AI disclosure line shows, so the note follows the same rule.
+	const showAiDisclosure = !! aiDisclosureId;
+
+	const aiNoteId = useId();
 
 	// ChatInput doesn't forward aria attributes to the textarea, so associate the
-	// disclosure through the ref to have screen readers announce it on focus.
+	// AI disclosure line and the note through the ref to have screen readers announce them on focus.
 	useEffect( () => {
 		const textarea = textareaRef.current;
-		if ( ! textarea ) {
+		if ( ! textarea || ! aiDisclosureId ) {
 			return;
 		}
-		if ( showAiDisclosure ) {
-			textarea.setAttribute( 'aria-describedby', aiDisclosureId );
-			return () => textarea.removeAttribute( 'aria-describedby' );
-		}
-	}, [ textareaRef, showAiDisclosure, aiDisclosureId ] );
+		textarea.setAttribute( 'aria-describedby', `${ aiDisclosureId } ${ aiNoteId }` );
+		return () => textarea.removeAttribute( 'aria-describedby' );
+	}, [ textareaRef, aiDisclosureId, aiNoteId ] );
 
 	// Handle key events including Enter submission and paste
 	const handleKeyDown = useCallback(
@@ -268,7 +283,7 @@ export const OdieSendMessageButton = () => {
 						actionOrder="before-submit"
 					/>
 				) }
-				{ showAiDisclosure && <AiDisclosure id={ aiDisclosureId } /> }
+				{ showAiDisclosure && <AiDisclosure id={ aiNoteId } /> }
 			</div>
 			<AttachmentDropZone />
 		</>

@@ -139,7 +139,7 @@ export const exampleFlow: FlowV2< typeof initialize > = {
 	 */
 	useStepNavigation( currentStepSlug, navigate ) {
 		// This hook should be enough to manage and persist all the state your flows needs.
-		const { get, set } = useFlowState();
+		const { get, set } = useFlowState< typeof initialize >();
 
 		// This function handles the submission event of every step in the flow.
 		const submit: SubmitHandler< typeof initialize > = async ( submittedStep ) => {
@@ -406,7 +406,8 @@ flows keep working unchanged:
   `useGridPlans`. Both are honored by the features grid only — the comparison grid renders neither
   field), plus the launch-page props `isLaunchPage` (launch-page CTAs — "Keep this plan" /
   "Select X"), `isCustomDomainAllowedOnFreePlan` (picking Free keeps a paid domain via a dialog)
-  and `deemphasizeFreePlan` (de-emphasizes the Free plan). All optional and default-safe. See
+  and `deemphasizeFreePlan` (de-emphasizes the Free plan), and `skippable` (a Skip button in the
+  top bar that submits `{ action: 'skip_plan' }` without a plan). All optional and default-safe. See
   [`steps-repository/unified-plans/index.tsx`](/client/landing/stepper/declarative-flow/internals/steps-repository/unified-plans/index.tsx).
 - The `__user` (`user`) step exposes `headerText`, `subHeaderText`, `hideLoginLink` (hides the
   "Log in" link: the V2 top bar's, the V2 in-form "Have an account? Log in" line that
@@ -456,8 +457,8 @@ There shouldn't be any state that is untyped in Stepper.
 ```ts
 const flow = {
 	useStepNavigation() {
-		const { set } = useFlowState();
-		// The `useFlowState` will infer the types of `plans` from the types of the steps whose slug is `plans`. It will use the `submits:` part of the step types.
+		const { set } = useFlowState< typeof initialize >();
+		// `useFlowState` infers the type of `plans` from the `submits:` type of the flow step whose slug is `plans`. Keys outside the flow steps hold `unknown`.
 		set( 'plans', data );
 	},
 };

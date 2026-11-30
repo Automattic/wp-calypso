@@ -5,6 +5,11 @@ import type { SmoochIntegrationKey } from '@automattic/zendesk-client';
  * Each key maps to a UI area; each value controls visibility or behavior.
  */
 export type HelpCenterFeatureConfig = {
+	/**
+	 * The chat's AI disclosure line, as one full sentence passed to `__()`. A product without one
+	 * gets the generic line.
+	 */
+	aiDisclosureLine?: ( __: ( text: string, domain?: string ) => string ) => string;
 	header: {
 		/** Show the ellipsis menu (New chat, Support history, Sound notifications). */
 		ellipsisMenu: boolean;
@@ -22,6 +27,8 @@ export type HelpCenterFeatureConfig = {
 		zendeskIntegrationKey: SmoochIntegrationKey | null;
 		/** Tags written on the Zendesk conversation at escalation, for routing triggers. */
 		zendeskConversationTags: string[];
+		/** Asks questions and routes requests for a human with this product's table. Null starts a chat. */
+		humanSupportRouting: 'woo' | null;
 	};
 	home: {
 		/** Show the recent conversations section on the home screen. */

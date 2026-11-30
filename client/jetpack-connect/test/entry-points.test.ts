@@ -12,6 +12,8 @@ describe( 'isStandardEntryPoint', () => {
 		[ 'delete_connection_owner_notice', true ],
 		[ 'a_b', true ],
 		[ 'jetpack2_stats_v2', true ],
+		[ 'my_jetpack_onboarding', true ],
+		[ 'my_jetpack_products_backup', true ],
 		[ `a_${ 'b'.repeat( 62 ) }`, true ],
 		[ `a_${ 'b'.repeat( 63 ) }`, false ],
 		[ 'jetpack-connector', false ],
@@ -19,6 +21,7 @@ describe( 'isStandardEntryPoint', () => {
 		[ 'jetpack-newsletter', false ],
 		[ 'my-jetpack', false ],
 		[ 'sso', false ],
+		[ 'wpcom-connector', false ],
 		[ 'woocommerce-core-profiler', false ],
 		[ 'jetpack-x_y', false ],
 		[ 'jetpack', false ],
@@ -31,7 +34,7 @@ describe( 'isStandardEntryPoint', () => {
 		[ '[unknown]', false ],
 		[ null, false ],
 		[ undefined, false ],
-	] )( '%p → %p', ( from, expected ) => {
+	] )( '%o → %o', ( from, expected ) => {
 		expect( isStandardEntryPoint( from ) ).toBe( expected );
 	} );
 } );
@@ -43,15 +46,18 @@ describe( 'isUnifiedFlow', () => {
 		[ 'sso', true ],
 		[ 'jetpack_premium_analytics_onboarding', true ],
 		[ 'delete_connection_owner_notice', true ],
+		[ 'my_jetpack_onboarding', true ],
+		[ 'my_jetpack_products_backup', true ],
 		[ 'jetpack-connector-v2', false ],
 		[ 'jetpack-onboarding-v2', false ],
 		[ 'jetpack-onboarding-wizard', false ],
 		[ 'my-jetpack-connection', false ],
 		[ 'jetpack-newsletter', false ],
 		[ 'my-jetpack', false ],
+		[ 'wpcom-connector', false ],
 		[ 'jetpack-x_y', false ],
 		[ null, false ],
-	] )( '%p → %p', ( from, expected ) => {
+	] )( '%o → %o', ( from, expected ) => {
 		expect( isUnifiedFlow( from ) ).toBe( expected );
 	} );
 } );
@@ -62,7 +68,7 @@ describe( 'isMigrationEntryPoint', () => {
 		[ 'wpcom_migration_dashboard', true ],
 		[ 'wpcom_migrationother', false ],
 		[ 'wpcom-migration', false ],
-	] )( '%p → %p', ( from, expected ) => {
+	] )( '%o → %o', ( from, expected ) => {
 		expect( isMigrationEntryPoint( from ) ).toBe( expected );
 	} );
 } );

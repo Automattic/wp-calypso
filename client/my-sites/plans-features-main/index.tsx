@@ -1,5 +1,6 @@
 import {
 	cancelAndRefundPurchaseMutation,
+	downgradeInfoQuery,
 	purchaseCancelFeaturesQuery,
 	purchaseQuery,
 	setDelayedDowngradeMutation,
@@ -65,6 +66,7 @@ import clsx from 'clsx';
 import { localize, useTranslate, type TranslateResult } from 'i18n-calypso';
 import { ReactNode } from 'react';
 import { useSelector, useDispatch as useReduxDispatch } from 'react-redux';
+import AsyncLoad from 'calypso/components/async-load';
 import QueryActivePromotions from 'calypso/components/data/query-active-promotions';
 import QueryProductsList from 'calypso/components/data/query-products-list';
 import QuerySitePlans from 'calypso/components/data/query-site-plans';
@@ -74,6 +76,10 @@ import { dashboardLink } from 'calypso/dashboard/utils/link';
 import { retargetViewPlans } from 'calypso/lib/analytics/ad-tracking';
 import { recordTracksEvent } from 'calypso/lib/analytics/tracks';
 import { planItem as getCartItemForPlan } from 'calypso/lib/cart-values/cart-items';
+import {
+	BLACK_FRIDAY_2026_COUPON,
+	isBlackFriday2026Active,
+} from 'calypso/lib/promotions/black-friday-2026';
 import scrollIntoViewport from 'calypso/lib/scroll-into-viewport';
 import { addQueryArgs } from 'calypso/lib/url';
 import { managePurchase } from 'calypso/me/purchases/paths';
@@ -131,6 +137,12 @@ import type {
 import type { MinimalRequestCartProduct } from '@automattic/shopping-cart';
 import type { IAppState } from 'calypso/state/types';
 import './style.scss';
+
+const loadBlackFriday2026Banner = () =>
+	import(
+		/* webpackChunkName: "async-load-calypso-blocks-black-friday-2026-banner" */ 'calypso/blocks/black-friday-2026-banner'
+	);
+
 const PlanComparisonHeader = styled.h1`
 	.plans .step-container .step-container__content &&,
 	&& {
@@ -393,19 +405,31 @@ const PlansFeaturesMain = ( {
 		downgradeMode = 'checkout';
 	}
 
-	// The product the user is downgrading to, and the refund specific to that
-	// downgrade target. `refund_options` carries the per-target refund amount,
-	// which differs from the purchase's full `refund_amount`.
+	// The product the user is downgrading to, and the refund for changing to it
+	// now, which differs from the purchase's full `refund_amount`.
 	const downgradeTargetProductId = pendingDowngradePlanSlug
 		? getPlan( pendingDowngradePlanSlug )?.getProductId()
 		: undefined;
-	const downgradeRefundAmount =
-		currentPurchase?.refund_options?.find(
-			( option ) => option.to_product_id === downgradeTargetProductId
-		)?.refund_amount ?? 0;
+	const { data: downgradeInfo, isLoading: isDowngradeInfoLoading } = useQuery( {
+		...downgradeInfoQuery( currentPlanPurchaseId ?? 0, downgradeTargetProductId ?? 0 ),
+		enabled: !! currentPlanPurchaseId && !! downgradeTargetProductId && downgradeMode === 'instant',
+		// The dialog stays open with its loader until the redirect after the change,
+		// when a refetch would quote a change that has already been made.
+		refetchOnWindowFocus: false,
+		staleTime: Infinity,
+	} );
+	// The plans list offers a change now without pricing it, so the quote can still
+	// refuse it, eg: when the new plan costs more than the refund. Such a change can
+	// only be scheduled for the renewal.
+	const isChangeNowRefused = downgradeMode === 'instant' && downgradeInfo?.can_change_now === false;
+	if ( isChangeNowRefused ) {
+		downgradeMode = 'delayed';
+	}
 	const downgradeRefundText =
-		currentPurchase && downgradeRefundAmount > 0
-			? formatCurrency( downgradeRefundAmount, currentPurchase.currency_code )
+		downgradeInfo?.can_change_now && downgradeInfo.refund_integer > 0
+			? formatCurrency( downgradeInfo.refund_integer, downgradeInfo.refund_currency, {
+					isSmallestUnit: true,
+				} )
 			: undefined;
 
 	// The date a delayed downgrade will take effect. `renew_date` is the next
@@ -1610,12 +1634,14 @@ const PlansFeaturesMain = ( {
 					purchaseId={ currentPlan?.purchaseId }
 					isInstantDowngrade={ downgradeMode === 'instant' }
 					isDelayedDowngrade={ downgradeMode === 'delayed' }
+					isChangeNowRefused={ isChangeNowRefused }
 					renewalDate={ downgradeRenewalDate }
 					isTermChange={ isPendingDowngradeTermChange }
 					renewalPriceText={
 						downgradeRenewalPriceText ? String( downgradeRenewalPriceText ) : undefined
 					}
 					refundText={ downgradeRefundText }
+					isRefundLoading={ isDowngradeInfoLoading }
 					isConfirming={ cancelAndRefundMutation.isPending || isDowngrading }
 					isRechargeable={ currentPurchase?.is_rechargeable ?? false }
 					changePaymentMethodUrl={
@@ -1817,6 +1843,10 @@ const PlansFeaturesMain = ( {
 					</>
 				) }
 			</div>
+			{ /* Only where the grid prices the sale coupon, so the bar never promises a discount it doesn't show. */ }
+			{ isPlansGridReady && isBlackFriday2026Active() && coupon === BLACK_FRIDAY_2026_COUPON && (
+				<AsyncLoad require={ loadBlackFriday2026Banner } placeholder={ null } />
+			) }
 			{ isPlansGridReady && renderSiblingWhenLoaded?.() }
 		</>
 	);

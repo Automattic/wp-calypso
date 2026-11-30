@@ -1,21 +1,22 @@
-import { parse } from '@wordpress/blocks';
 import { normalizeAbilityName } from '../abilities/ability-name';
-import { isRecord } from '../utils/is-record';
 import {
-	APPLY_BLOCK_EDITS_ABILITY_NAME,
 	GET_BLOCK_TREE_ABILITY_NAME,
-	SHOW_TEMPLATE_ABILITY_NAME,
-	WEBMCP_SERVER_ABILITY_NAMES,
 	getWebMcpDescription,
 	getWebMcpInputSchema,
-	isWebMcpMutatingServerAbilityName,
+	isWebMcpServerAbilityName,
 } from './contracts';
+import { isAbilityOnCurrentScreen } from './eligibility';
+import { runWithSaveTracking } from './save-tracking';
+import { adaptToolResult, prepareToolInput, rememberBlockClientIds } from './tool-calls';
 import type { ToolProvider } from '../extension-types';
+import type { ToolCallContext } from './tool-calls';
 import type { WebMcpAdapter, WebMcpModelContext, WebMcpTool } from './types';
 import type { Ability } from '@wordpress/abilities';
-import type { Block } from '@wordpress/blocks';
 
-export { createWebMcpToolProvider } from './server-ability-provider';
+export { withBlockEditCorrections } from './block-edit-correction-provider';
+export { withoutChatToolCalls } from './non-chat-call-provider';
+export { subscribeToRegistryAbilities, withRegistryAbilities } from './registry-ability-provider';
+export { withServerAbilities } from './server-ability-provider';
 
 type Registration = {
 	abortController: AbortController;
@@ -26,40 +27,74 @@ type Registration = {
 type CreateWebMcpAdapterOptions = {
 	toolProvider: ToolProvider;
 	modelContext: WebMcpModelContext;
-	shouldExposeAbility?: ( ability: Ability ) => boolean;
 };
 
-/**
- * Execution remains behind the merged provider's permission checks and canvas
- * guard.
- */
-export const WEBMCP_EDITOR_ABILITY_ALLOWLIST = new Set( [
-	APPLY_BLOCK_EDITS_ABILITY_NAME,
-	GET_BLOCK_TREE_ABILITY_NAME,
-	SHOW_TEMPLATE_ABILITY_NAME,
-] );
+function getFlagRefusalReason( ability: Ability ): string | undefined {
+	if ( ability.meta?.webmcp?.public !== true || isWebMcpServerAbilityName( ability.name ) ) {
+		return undefined;
+	}
 
-export const WEBMCP_SERVER_ABILITY_ALLOWLIST = new Set< string >( WEBMCP_SERVER_ABILITY_NAMES );
+	if ( ability.meta?.annotations?.serverRegistered === true ) {
+		return 'it is server-registered, and `meta.webmcp.public` exposes only client abilities';
+	}
+
+	if ( typeof ability.callback !== 'function' ) {
+		return 'it has no client callback';
+	}
+
+	return undefined;
+}
 
 export function shouldExposeWebMcpAbility( ability: Ability ): boolean {
 	const annotations = ability.meta?.annotations;
 
-	if ( WEBMCP_SERVER_ABILITY_ALLOWLIST.has( ability.name ) ) {
-		return (
-			annotations?.serverRegistered === true &&
-			( annotations.readonly === true || isWebMcpMutatingServerAbilityName( ability.name ) )
-		);
-	}
-
-	if ( ! WEBMCP_EDITOR_ABILITY_ALLOWLIST.has( ability.name ) ) {
+	if ( ! isAbilityOnCurrentScreen( ability ) ) {
 		return false;
 	}
 
-	if ( annotations?.serverRegistered === true ) {
-		return false;
+	if ( isWebMcpServerAbilityName( ability.name ) ) {
+		return annotations?.serverRegistered === true && annotations.readonly === true;
 	}
 
-	return annotations?.clientRegistered === true || typeof ability.callback === 'function';
+	return ability.meta?.webmcp?.public === true && ! getFlagRefusalReason( ability );
+}
+
+type ExposedAbilities = {
+	exposed: Map< string, Ability >;
+	collisions: Map< string, string[] >;
+};
+
+/**
+ * `normalizeAbilityName()` isn't one-to-one: `demo/read--panel` and `demo/read/panel` both become
+ * `demo__read__panel`. Abilities that share a tool name would replace each other, so none of them
+ * is exposed.
+ */
+function selectExposedAbilities( abilities: Ability[] ): ExposedAbilities {
+	const exposed = new Map(
+		abilities
+			.filter( shouldExposeWebMcpAbility )
+			.map( ( ability ) => [ ability.name, ability ] as const )
+	);
+	const abilityNamesByToolName = new Map< string, string[] >();
+
+	for ( const abilityName of exposed.keys() ) {
+		const toolName = normalizeAbilityName( abilityName );
+
+		abilityNamesByToolName.set( toolName, [
+			...( abilityNamesByToolName.get( toolName ) ?? [] ),
+			abilityName,
+		] );
+	}
+
+	const collisions = new Map(
+		[ ...abilityNamesByToolName ].filter( ( [ , abilityNames ] ) => abilityNames.length > 1 )
+	);
+
+	for ( const abilityName of [ ...collisions.values() ].flat() ) {
+		exposed.delete( abilityName );
+	}
+
+	return { exposed, collisions };
 }
 
 export function normalizeInputSchema( schema: unknown ): Record< string, unknown > {
@@ -68,6 +103,7 @@ export function normalizeInputSchema( schema: unknown ): Record< string, unknown
 	}
 
 	const normalized = schema as Record< string, unknown >;
+
 	if ( ! ( 'type' in normalized ) && ! ( 'anyOf' in normalized ) && ! ( 'oneOf' in normalized ) ) {
 		return { ...normalized, type: 'object' };
 	}
@@ -78,142 +114,58 @@ export function normalizeInputSchema( schema: unknown ): Record< string, unknown
 function createAbortError(): Error {
 	const error = new Error( 'WebMCP tool execution was aborted.' );
 	error.name = 'AbortError';
+
 	return error;
-}
-
-type ExecutionContext = {
-	knownBlockClientIds: Set< string >;
-};
-
-function rememberBlockClientIds( result: unknown, context: ExecutionContext ): void {
-	if (
-		! isRecord( result ) ||
-		! isRecord( result.result ) ||
-		! isRecord( result.result.details )
-	) {
-		return;
-	}
-
-	const visit = ( blocks: unknown ) => {
-		if ( ! Array.isArray( blocks ) ) {
-			return;
-		}
-
-		for ( const block of blocks ) {
-			if ( ! isRecord( block ) ) {
-				continue;
-			}
-
-			if ( typeof block.clientId === 'string' ) {
-				context.knownBlockClientIds.add( block.clientId );
-			}
-			visit( block.innerBlocks );
-		}
-	};
-
-	context.knownBlockClientIds.clear();
-	visit( result.result.details.blocks );
-}
-
-function prepareApplyBlockEditsInput(
-	input: Record< string, unknown >,
-	context: ExecutionContext
-): Record< string, unknown > {
-	const toBlockData = ( block: Block ): Record< string, unknown > => ( {
-		name: block.name,
-		attributes: block.attributes,
-		...( block.innerBlocks.length ? { innerBlocks: block.innerBlocks.map( toBlockData ) } : {} ),
-	} );
-	const inserts = Array.isArray( input.inserts )
-		? input.inserts.flatMap( ( insert ) => {
-				if ( ! isRecord( insert ) || typeof insert.blockMarkup !== 'string' ) {
-					return [ insert ];
-				}
-
-				const blocks = parse( insert.blockMarkup );
-				if ( blocks.length === 0 ) {
-					throw new Error( 'The supplied blockMarkup did not contain any Gutenberg blocks.' );
-				}
-
-				const { blockMarkup: _blockMarkup, block: _block, ...placement } = insert;
-				return blocks.map( ( block, offset ) => ( {
-					...placement,
-					...( typeof placement.index === 'number' ? { index: placement.index + offset } : {} ),
-					block: toBlockData( block ),
-				} ) );
-			} )
-		: undefined;
-	const reverseMap = Object.fromEntries(
-		Array.from( context.knownBlockClientIds, ( clientId ) => [ clientId, clientId ] )
-	);
-
-	return {
-		...( Array.isArray( input.updates ) ? { updates: input.updates } : {} ),
-		...( inserts ? { inserts } : {} ),
-		...( Array.isArray( input.deletes ) ? { deletes: input.deletes } : {} ),
-		...( typeof input.summary === 'string' ? { summary: input.summary } : {} ),
-		reverseMap,
-	};
-}
-
-function adaptResultForWebMcp( abilityName: string, value: unknown ): unknown {
-	if ( abilityName !== SHOW_TEMPLATE_ABILITY_NAME ) {
-		return value;
-	}
-
-	if ( typeof value === 'string' ) {
-		return value.replaceAll( 'big_sky__get_page_structure', 'agents_manager__get_block_tree' );
-	}
-
-	if ( Array.isArray( value ) ) {
-		return value.map( ( item ) => adaptResultForWebMcp( abilityName, item ) );
-	}
-
-	if ( isRecord( value ) ) {
-		return Object.fromEntries(
-			Object.entries( value ).map( ( [ key, item ] ) => [
-				key,
-				adaptResultForWebMcp( abilityName, item ),
-			] )
-		);
-	}
-
-	return value;
 }
 
 function createTool(
 	ability: Ability,
 	toolProvider: ToolProvider,
-	executionContext: ExecutionContext
+	toolCallContext: ToolCallContext
 ): WebMcpTool {
 	return {
 		name: normalizeAbilityName( ability.name ),
 		title: ability.label || ability.name,
 		description: getWebMcpDescription( ability ),
 		inputSchema: normalizeInputSchema( getWebMcpInputSchema( ability ) ),
+		// The WebMCP draft's `ToolAnnotations`, which has no MCP-style `destructiveHint` or
+		// `idempotentHint`.
 		annotations: {
 			readOnlyHint: ability.meta?.annotations?.readonly === true,
-			destructiveHint:
-				ability.name === APPLY_BLOCK_EDITS_ABILITY_NAME ||
-				ability.meta?.annotations?.destructive === true,
-			idempotentHint: ability.meta?.annotations?.idempotent === true,
+			// Results carry site content and other plugins' output, which Agents Manager can't
+			// vouch for.
+			untrustedContentHint: true,
+			consequentialHint:
+				ability.meta?.annotations?.destructive === true ||
+				ability.meta?.webmcp?.consequential === true,
+			debugging: ability.meta?.webmcp?.debugging === true,
 		},
 		execute: async ( input, options ) => {
+			// The ability can change before the next sync replaces this tool, e.g. an unflagged one
+			// registered under the same name, or one that now shares its tool name.
+			const { exposed } = selectExposedAbilities( await toolProvider.getAbilities() );
+
+			// Checked after the lookup, so a call cancelled while it was pending never edits.
 			if ( options?.signal?.aborted ) {
 				throw createAbortError();
 			}
 
-			const preparedInput =
-				ability.name === APPLY_BLOCK_EDITS_ABILITY_NAME
-					? prepareApplyBlockEditsInput( input ?? {}, executionContext )
-					: ( input ?? {} );
-			const result = await toolProvider.executeAbility( ability.name, preparedInput );
-
-			if ( ability.name === GET_BLOCK_TREE_ABILITY_NAME ) {
-				rememberBlockClientIds( result, executionContext );
+			if ( ! exposed.has( ability.name ) ) {
+				throw new Error(
+					`WebMCP tool is no longer available: ${ normalizeAbilityName( ability.name ) }`
+				);
 			}
 
-			return adaptResultForWebMcp( ability.name, result );
+			const preparedInput = prepareToolInput( ability.name, input ?? {}, toolCallContext );
+			const result = await runWithSaveTracking( ability, () =>
+				toolProvider.executeAbility( ability.name, preparedInput )
+			);
+
+			if ( ability.name === GET_BLOCK_TREE_ABILITY_NAME ) {
+				rememberBlockClientIds( result, toolCallContext );
+			}
+
+			return adaptToolResult( ability.name, result );
 		},
 	};
 }
@@ -231,11 +183,12 @@ function fingerprintTool( tool: WebMcpTool ): string {
 export function createWebMcpAdapter( {
 	toolProvider,
 	modelContext,
-	shouldExposeAbility = shouldExposeWebMcpAbility,
 }: CreateWebMcpAdapterOptions ): WebMcpAdapter {
 	const registrations = new Map< string, Registration >();
 	const pendingControllers = new Set< AbortController >();
-	const executionContext: ExecutionContext = { knownBlockClientIds: new Set() };
+	const toolCallContext: ToolCallContext = { knownBlockClientIds: new Set() };
+	const warnedAbilityNames = new Set< string >();
+	const warnedToolNames = new Set< string >();
 	let disposed = false;
 	let syncRequested = false;
 	let syncQueue = Promise.resolve();
@@ -252,17 +205,45 @@ export function createWebMcpAdapter( {
 		}
 	};
 
+	const warnAboutRefusedFlags = ( abilities: Ability[] ) => {
+		for ( const ability of abilities ) {
+			const reason = getFlagRefusalReason( ability );
+
+			if ( reason && ! warnedAbilityNames.has( ability.name ) ) {
+				warnedAbilityNames.add( ability.name );
+				// eslint-disable-next-line no-console
+				console.warn( `[AgentsManager] WebMCP doesn't expose ${ ability.name }: ${ reason }.` );
+			}
+		}
+	};
+
+	const warnAboutSharedToolNames = ( collisions: Map< string, string[] > ) => {
+		for ( const [ toolName, abilityNames ] of collisions ) {
+			if ( ! warnedToolNames.has( toolName ) ) {
+				warnedToolNames.add( toolName );
+				// eslint-disable-next-line no-console
+				console.warn(
+					`[AgentsManager] WebMCP doesn't expose ${ abilityNames.join(
+						', '
+					) }: they share the tool name ${ toolName }.`
+				);
+			}
+		}
+	};
+
 	const reconcile = async () => {
 		const abilities = await toolProvider.getAbilities();
+
 		if ( disposed ) {
 			return;
 		}
 
-		const eligible = new Map(
-			abilities
-				.filter( shouldExposeAbility )
-				.map( ( ability ) => [ ability.name, ability ] as const )
-		);
+		warnAboutRefusedFlags( abilities.filter( isAbilityOnCurrentScreen ) );
+
+		const { exposed: eligible, collisions } = selectExposedAbilities( abilities );
+		const registrationErrors: unknown[] = [];
+
+		warnAboutSharedToolNames( collisions );
 
 		for ( const [ abilityName, registration ] of registrations ) {
 			if ( ! eligible.has( abilityName ) ) {
@@ -272,9 +253,25 @@ export function createWebMcpAdapter( {
 		}
 
 		for ( const [ abilityName, ability ] of eligible ) {
-			const tool = createTool( ability, toolProvider, executionContext );
-			const fingerprint = fingerprintTool( tool );
+			const tool = createTool( ability, toolProvider, toolCallContext );
 			const current = registrations.get( abilityName );
+			let fingerprint: string;
+
+			try {
+				fingerprint = fingerprintTool( tool );
+			} catch {
+				// A schema that can't be serialized, such as a cyclic one, is that ability's defect.
+				registrationErrors.push(
+					new Error( `The WebMCP tool for ${ abilityName } cannot be serialized.` )
+				);
+
+				if ( current ) {
+					await unregister( current );
+					registrations.delete( abilityName );
+				}
+
+				continue;
+			}
 
 			if ( current?.fingerprint === fingerprint ) {
 				continue;
@@ -291,8 +288,10 @@ export function createWebMcpAdapter( {
 			try {
 				await modelContext.registerTool( tool, { signal: abortController.signal } );
 			} catch ( error ) {
+				// One rejected tool, such as a plugin's invalid schema, must not hide the others.
 				abortController.abort();
-				throw error;
+				registrationErrors.push( error );
+				continue;
 			} finally {
 				pendingControllers.delete( abortController );
 			}
@@ -308,6 +307,10 @@ export function createWebMcpAdapter( {
 				toolName: tool.name,
 			} );
 		}
+
+		if ( registrationErrors.length ) {
+			throw registrationErrors[ 0 ];
+		}
 	};
 
 	const sync = (): Promise< void > => {
@@ -316,6 +319,7 @@ export function createWebMcpAdapter( {
 		}
 
 		syncRequested = true;
+
 		const result = syncQueue.then( async () => {
 			while ( syncRequested && ! disposed ) {
 				syncRequested = false;
@@ -342,7 +346,7 @@ export function createWebMcpAdapter( {
 				void unregister( registration );
 			}
 			registrations.clear();
-			executionContext.knownBlockClientIds.clear();
+			toolCallContext.knownBlockClientIds.clear();
 		},
 	};
 }

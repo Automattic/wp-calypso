@@ -1,5 +1,5 @@
 /**
- * @jest-environment jsdom
+ * @vitest-environment jsdom
  */
 /* eslint-disable react/no-danger */
 import { render, waitFor } from '@testing-library/react';
@@ -13,6 +13,10 @@ vi.mock( '@automattic/load-script', () => ( {
 let EmbedContainer;
 let loadScript;
 let loadjQueryDependentScript;
+
+// Each test imports a fresh copy of the component, so load it once while the file is collected,
+// which has no timeout: its first load can outlast the hook's timeout on a busy CI agent.
+await import( '../' );
 
 beforeEach( async () => {
 	vi.resetModules();
@@ -63,7 +67,7 @@ describe( 'exact carriers from the HackerOne reports', () => {
 		expect( value ).toBeNull();
 		// Replay the runtime's builder on whatever is left.
 		const built = `${ String( value ).replace( /^(.*?)\/?(\?.*|#|$)/, '$1/' ) }embed/`;
-		expect( built.startsWith( 'javascript:' ) ).toBe( false );
+		expect( built ).not.toMatch( /^(javascript|data|vbscript):/i );
 	} );
 
 	// READ-753 / report 4032482

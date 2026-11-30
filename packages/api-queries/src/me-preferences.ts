@@ -4,6 +4,7 @@ import { queryClient } from './query-client';
 import type { UserPreferences } from '@automattic/api-core';
 
 const defaultValues: Required< UserPreferences > = {
+	'account-email-recovery-snoozed-until': 0,
 	recentSites: [],
 	'hosting-dashboard-color-scheme': 'light',
 	'hosting-dashboard-dark-mode-announcement-dismissed': '',
@@ -43,6 +44,7 @@ const defaultValues: Required< UserPreferences > = {
 	'a4a-agency-approval-notice-dismissed': false,
 	'a4a-dashboard-onboarding-tour-section': '',
 	'a4a-overview-welcome-band-dismissed': false,
+	'a4a-prospect-reports-spacefast-banner-dismissed': false,
 	'a4a-dashboard-welcome-notice-seen': '',
 	'a4a-library-read-resources': [],
 	'a4a-crossover-dismissed': [],
@@ -78,6 +80,7 @@ const staticPreferenceStatIds: Record< string, string > = {
 	'a4a-agency-approval-notice-dismissed': 'a4aappr',
 	'a4a-dashboard-onboarding-tour-section': 'a4adtour',
 	'a4a-overview-welcome-band-dismissed': 'a4awelc',
+	'a4a-prospect-reports-spacefast-banner-dismissed': 'a4aprsf',
 	'a4a-crossover-dismissed': 'a4across',
 	'a4a-dashboard-welcome-notice-seen': 'a4adwel',
 	'hosting-dashboard-difm-offer-dismissed': 'difmofr',
@@ -92,6 +95,8 @@ const dynamicPreferenceStatPrefixes: Record< string, string > = {
 	'hosting-dashboard-tours': 'tours',
 	'hosting-dashboard-time-mismatch-warning-dismissed': 'timewrn',
 	'hosting-dashboard-wp-beta-notice-dismissed': 'wpbeta',
+	'hosting-dashboard-domain-dns-default-a-records-notice-dismissed': 'dnsarec',
+	'hosting-dashboard-domain-dns-default-cname-notice-dismissed': 'dnscnam',
 	'cancel-purchase-survey-completed': 'cncsvy',
 	'cancellation-offer-accepted-notice-dismissed': 'cncofr',
 	'site-migration-completed-notice-dismissed': 'migdone',

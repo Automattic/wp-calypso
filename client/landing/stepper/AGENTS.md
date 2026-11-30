@@ -69,7 +69,7 @@ const myFlow: FlowV2< typeof initialize > = {
 	initialize,
 
 	useStepNavigation( _currentStep, navigate ) {
-		const { get, set } = useFlowState();
+		const { get, set } = useFlowState< typeof initialize >();
 		const { setPendingAction } = useDispatch( ONBOARD_STORE );
 		const createSite = useCreateSite();
 
@@ -231,6 +231,7 @@ step" → Worked example** section of [`README.md`](README.md); the tables below
 | `isLaunchPage`                                                                                                           | `boolean`                                       | Launch-page CTAs ("Keep this plan" / "Select X")                                           |
 | `isCustomDomainAllowedOnFreePlan`                                                                                        | `boolean`                                       | Picking Free keeps a paid domain via a dialog                                              |
 | `deemphasizeFreePlan`                                                                                                    | `boolean`                                       | De-emphasizes the Free plan                                                                |
+| `skippable`                                                                                                              | `boolean`                                       | Adds a Skip button that submits `{ action: 'skip_plan' }` without a plan                   |
 | `wrapperProps.hideBack`                                                                                                  | `boolean`                                       | Hides the back button                                                                      |
 | `wrapperProps.goBack`                                                                                                    | `() => void`                                    | Custom back button handler                                                                 |
 
@@ -362,10 +363,10 @@ function initialize() {
 
 ## State management
 
-Use `useFlowState()` inside `useStepNavigation`. Requires `__experimentalUseSessions: true`.
+Use `useFlowState< typeof initialize >()` inside `useStepNavigation`. Requires `__experimentalUseSessions: true`.
 
 ```ts
-const { get, set } = useFlowState();
+const { get, set } = useFlowState< typeof initialize >();
 set( 'domains', providedDependencies ); // persist submitted data by step slug
 const domains = get( 'domains' ); // retrieve it later
 ```
