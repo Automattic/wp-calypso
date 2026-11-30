@@ -1,9 +1,7 @@
 import { userNotificationsSettingsMutation } from '@automattic/api-queries';
 import { useMutation } from '@tanstack/react-query';
 import { __experimentalVStack as VStack, Button } from '@wordpress/components';
-import { useDispatch } from '@wordpress/data';
 import { __, sprintf } from '@wordpress/i18n';
-import { store as noticesStore } from '@wordpress/notices';
 import { useMemo, useState } from 'react';
 import { type SettingsOption, SettingsPanel } from '../../../../../components/settings-panel';
 import { useAnalytics } from '../../../../app/analytics';
@@ -16,15 +14,24 @@ export const WebSettings = ( { siteId }: { siteId: number } ) => {
 	const { data: blogSettings } = useSiteSettings( siteId );
 	const { mutate: updateSettings, isPending: isUpdating } = useMutation(
 		withSnackbar( userNotificationsSettingsMutation(), {
-			success: ( _data, { applyToAll } ) =>
-				applyToAll ? __( 'Settings saved successfully.' ) : undefined,
+			success: ( _data, { applyToAll, settingName } ) => {
+				if ( applyToAll ) {
+					return __( 'Settings saved successfully.' );
+				}
+				return settingName
+					? sprintf(
+							/* translators: %s is the name of the setting */
+							__( '"%s" settings saved.' ),
+							settingName
+						)
+					: undefined;
+			},
 			error: __( 'There was a problem saving your changes. Please, try again.' ),
 		} )
 	);
 	const [ isConfirmDialogOpen, setIsConfirmDialogOpen ] = useState( false );
 	const { recordTracksEvent } = useAnalytics();
 	const timelineSettings = useMemo( () => blogSettings?.timeline ?? null, [ blogSettings ] );
-	const { createSuccessNotice } = useDispatch( noticesStore );
 
 	const handleChange = ( updated: SettingsOption ) => {
 		updateSettings(
@@ -37,20 +44,10 @@ export const WebSettings = ( { siteId }: { siteId: number } ) => {
 						},
 					],
 				},
+				settingName: updated.label,
 			},
 			{
 				onSuccess: () => {
-					// eslint-disable-next-line no-restricted-syntax -- It names the setting from the change handler, and the mutation variables don't say which one changed.
-					createSuccessNotice(
-						sprintf(
-							/* translators: %s is the name of the setting */
-							__( '"%s" settings saved.' ),
-							updated.label
-						),
-						{
-							type: 'snackbar',
-						}
-					);
 					recordTracksEvent( 'calypso_dashboard_notifications_timeline_settings_updated', {
 						setting_name: updated.id,
 						setting_value: updated.value,

@@ -192,11 +192,11 @@ function CancelOrRemoveButton( {
 		if ( showCancel ) {
 			disableAutoRenew( null, {
 				onSuccess: () => {
-					// eslint-disable-next-line no-restricted-syntax -- The toggle runs the same mutation without a notice.
+					// eslint-disable-next-line no-restricted-syntax -- The same mutation's call sites need different notices: the auto-renew toggle shows none.
 					createSuccessNotice( __( 'Auto-renew has been disabled.' ), { type: 'snackbar' } );
 				},
 				onError: () => {
-					// eslint-disable-next-line no-restricted-syntax -- It has `actions`, which `withSnackbar()` can't show.
+					// eslint-disable-next-line no-restricted-syntax -- The same mutation's call sites need different notices: the auto-renew toggle has its own.
 					createErrorNotice( __( 'Failed to update your subscription.' ), {
 						actions: [
 							{
@@ -214,31 +214,6 @@ function CancelOrRemoveButton( {
 		stopSubscription( null, {
 			onSuccess: () => {
 				navigate( { to: monetizeSubscriptionsRoute.fullPath } );
-			},
-			onError: () => {
-				if ( isProduct ) {
-					// eslint-disable-next-line no-restricted-syntax -- It has `actions`, which `withSnackbar()` can't show.
-					createErrorNotice( __( 'There was a problem while removing your product.' ), {
-						actions: [
-							{
-								url: SUPPORT_CONTACT_URL,
-								label: __( 'Please contact support' ),
-							},
-						],
-						type: 'snackbar',
-					} );
-				} else {
-					// eslint-disable-next-line no-restricted-syntax -- It has `actions`, which `withSnackbar()` can't show.
-					createErrorNotice( __( 'There was a problem while stopping your subscription.' ), {
-						actions: [
-							{
-								url: SUPPORT_CONTACT_URL,
-								label: __( 'Please contact support' ),
-							},
-						],
-						type: 'snackbar',
-					} );
-				}
 			},
 		} );
 	};
@@ -261,9 +236,19 @@ export default function MonetizeSubscriptionDetails() {
 	const subscriptionId: string = params.subscriptionId ?? '';
 	const { data: subscription } = useQuery( monetizeSubscriptionQuery( subscriptionId ) );
 
+	const isRenewable = subscription?.is_renewable ?? false;
+	const isAutoRenewing = isRenewable && !! subscription?.renew_interval;
+	const isProduct = ! isRenewable;
+
 	const { mutate: stopSubscription, isPending: isStoppingSubscription } = useMutation(
 		withSnackbar( monetizeSubscriptionStop( subscriptionId ), {
 			success: __( 'This item has been removed.' ),
+			error: {
+				message: isProduct
+					? __( 'There was a problem while removing your product.' )
+					: __( 'There was a problem while stopping your subscription.' ),
+				actions: [ { url: SUPPORT_CONTACT_URL, label: __( 'Please contact support' ) } ],
+			},
 		} )
 	);
 
@@ -275,9 +260,6 @@ export default function MonetizeSubscriptionDetails() {
 		monetizeSubscriptionResumeAutoRenew( subscriptionId )
 	);
 
-	const isRenewable = subscription?.is_renewable ?? false;
-	const isAutoRenewing = isRenewable && !! subscription?.renew_interval;
-	const isProduct = ! isRenewable;
 	const isUpdating = isEnablingAutoRenew || isDisablingAutoRenew;
 	const formattedExpiry = useFormattedTime( subscription?.end_date ?? '' );
 	const formattedRenewal = useFormattedTime( subscription?.end_date ?? '' );

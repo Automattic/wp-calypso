@@ -15,8 +15,11 @@ import { disable, enable } from '@automattic/calypso-config';
 import { QueryClient } from '@tanstack/react-query';
 import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { dispatch } from '@wordpress/data';
+import { store as noticesStore } from '@wordpress/notices';
 import nock from 'nock';
 import { vi } from 'vitest';
+import Snackbars from '../../../../app/snackbars';
 import { render } from '../../../../test-utils';
 import CancelPurchase from '../index';
 import KeepSubscriptionButton from '../keep-subscription-button';
@@ -80,7 +83,8 @@ function mockHasExtended( status: number, body: object ) {
 function renderRemoveFlow( {
 	purchase: testPurchase = purchase,
 	seedHasExtended = true,
-}: { purchase?: Purchase; seedHasExtended?: boolean } = {} ) {
+	withSnackbars = false,
+}: { purchase?: Purchase; seedHasExtended?: boolean; withSnackbars?: boolean } = {} ) {
 	const queryClient = new QueryClient( {
 		defaultOptions: { queries: { retry: false, staleTime: Infinity } },
 	} );
@@ -99,7 +103,13 @@ function renderRemoveFlow( {
 	}
 	mockSiteRequests();
 
-	return render( <CancelPurchase />, { queryClient } );
+	return render(
+		<>
+			<CancelPurchase />
+			{ withSnackbars && <Snackbars /> }
+		</>,
+		{ queryClient }
+	);
 }
 
 // The offer is decided when the reason is chosen, so let the check finish first.
@@ -129,6 +139,10 @@ const optionsListName = 'Before canceling, you can consider these options:';
 describe( '<CancelPurchase />', () => {
 	beforeEach( () => {
 		window.history.replaceState( {}, '', '/?intent=remove' );
+	} );
+
+	afterEach( () => {
+		dispatch( noticesStore ).removeAllNotices( 'snackbar' );
 	} );
 
 	describe( 'with the cards flag on', () => {
@@ -163,6 +177,30 @@ describe( '<CancelPurchase />', () => {
 				expect.anything()
 			);
 		} );
+	} );
+
+	test( 'tells the customer when the survey can’t be sent', async () => {
+		nock( 'https://public-api.wordpress.com' )
+			.post( '/rest/v1.1/marketing/survey' )
+			.reply( 500, { error: 'unexpected', message: 'The survey could not be sent.' } );
+		const user = userEvent.setup();
+		renderRemoveFlow( { withSnackbars: true } );
+		await startSurvey( user );
+
+		await user.click( await screen.findByRole( 'radio', { name: 'Another reason…' } ) );
+		await user.type(
+			screen.getByRole( 'textbox', { name: 'Can you please specify?' } ),
+			'test reason'
+		);
+		await user.click( screen.getByRole( 'button', { name: 'Continue removal' } ) );
+		await user.click(
+			await screen.findByRole( 'radio', { name: "I'm staying here and using the free plan." } )
+		);
+		await user.click( screen.getByRole( 'button', { name: 'Complete removal' } ) );
+
+		const snackbar = await screen.findByRole( 'button', { name: 'Dismiss this notice' } );
+		expect( snackbar ).toHaveTextContent( 'The survey could not be sent.' );
+		expect( snackbar ).toHaveClass( 'is-error' );
 	} );
 
 	describe( 'domain removal', () => {

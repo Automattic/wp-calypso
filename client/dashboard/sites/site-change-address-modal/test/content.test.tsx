@@ -2,12 +2,13 @@
  * @vitest-environment jsdom
  */
 
-import { screen, waitFor } from '@testing-library/react';
+import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { dispatch, select } from '@wordpress/data';
 import { store as noticesStore } from '@wordpress/notices';
 import nock from 'nock';
 import { vi } from 'vitest';
+import Snackbars from '../../../app/snackbars';
 import { render } from '../../../test-utils';
 import SiteChangeAddressContent from '../content';
 import type { DomainSummary, Site } from '@automattic/api-core';
@@ -47,7 +48,12 @@ function renderContent() {
 		.query( true )
 		.reply( 200, { domains: [ domain ] } );
 
-	return render( <SiteChangeAddressContent site={ site } domain={ domain } onClose={ vi.fn() } /> );
+	return render(
+		<>
+			<SiteChangeAddressContent site={ site } domain={ domain } onClose={ vi.fn() } />
+			<Snackbars />
+		</>
+	);
 }
 
 async function submitAddress( value: string ) {
@@ -159,15 +165,45 @@ describe( '<SiteChangeAddressContent>', () => {
 
 		await submitAddress( 'newaddress' );
 
-		await waitFor( () => {
-			expect( select( noticesStore ).getNotices() ).toEqual( [
-				expect.objectContaining( {
-					content: 'An unexpected error occurred.',
-					status: 'error',
-				} ),
-			] );
+		const snackbar = await screen.findByRole( 'button', { name: 'Dismiss this notice' } );
+		expect( snackbar ).toHaveTextContent( 'An unexpected error occurred.' );
+		expect( snackbar ).toHaveClass( 'is-error' );
+		expect( screen.getByRole( 'button', { name: 'Next' } ) ).toBeEnabled();
+	} );
+
+	test( 'shows a link in the server’s message as a snackbar action', async () => {
+		mockValidate( 500, {
+			code: 'unexpected',
+			message: 'Please <a href="https://example.com/help">contact support</a> to continue.',
 		} );
-		expect( screen.queryByText( 'An unexpected error occurred.' ) ).not.toBeInTheDocument();
+		renderContent();
+
+		await submitAddress( 'newaddress' );
+
+		const snackbar = await screen.findByRole( 'button', { name: 'Dismiss this notice' } );
+		expect( snackbar ).toHaveTextContent( 'Please contact support to continue.' );
+		expect( within( snackbar ).getByRole( 'link', { name: 'contact support' } ) ).toHaveAttribute(
+			'href',
+			'https://example.com/help'
+		);
+	} );
+
+	test( 'shows a snackbar when the address change fails', async () => {
+		mockValidate( 200, { success: true } );
+		nock( 'https://public-api.wordpress.com' )
+			.get( `/wpcom/v2/sites/${ SITE_ID }/site-address-change/nonce` )
+			.reply( 200, '"nonce"' );
+		nock( 'https://public-api.wordpress.com' )
+			.post( `/wpcom/v2/sites/${ SITE_ID }/site-address-change` )
+			.reply( 500, { error: 'unexpected', message: 'The address could not be changed.' } );
+		renderContent();
+
+		const user = await submitAddress( 'newaddress' );
+		await user.click( await screen.findByRole( 'checkbox' ) );
+		await user.click( screen.getByRole( 'button', { name: 'Confirm' } ) );
+
+		const snackbar = await screen.findByRole( 'button', { name: 'Dismiss this notice' } );
+		expect( snackbar ).toHaveTextContent( 'The address could not be changed.' );
 	} );
 
 	test( 'moves to the confirm step once the address is valid', async () => {
