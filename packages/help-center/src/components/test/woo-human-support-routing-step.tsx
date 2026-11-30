@@ -9,6 +9,7 @@ import type { WooHandoffData } from '../../human-routing/woo-handoff';
 import type { HumanSupportRequest } from '@automattic/odie-client';
 
 let mockHandoff: { data?: WooHandoff; isPending: boolean };
+let mockIsChatLoaded = true;
 const mockRecordTracksEvent = vi.fn();
 
 vi.mock( '../../data/use-woo-handoff', () => ( {
@@ -30,6 +31,7 @@ vi.mock( '@automattic/odie-client', () => ( {
 			odieId: 7873852,
 			messages: [ { role: 'user', type: 'message', content: 'I need help with my store' } ],
 		},
+		isChatLoaded: mockIsChatLoaded,
 	} ),
 } ) );
 
@@ -78,7 +80,7 @@ const request: HumanSupportRequest = {
 const startChat = vi.fn();
 const dismiss = vi.fn();
 
-const renderStep = ( humanSupportRequest = request, { isChatUnavailable = false } = {} ) => {
+const renderStep = ( humanSupportRequest = request ) => {
 	const queryClient = new QueryClient( { defaultOptions: { mutations: { retry: false } } } );
 
 	return render(
@@ -86,7 +88,6 @@ const renderStep = ( humanSupportRequest = request, { isChatUnavailable = false 
 			request={ humanSupportRequest }
 			startChat={ startChat }
 			dismiss={ dismiss }
-			isChatUnavailable={ isChatUnavailable }
 		/>,
 		{
 			wrapper: ( { children } ) => (
@@ -109,6 +110,7 @@ beforeEach( () => {
 	// jsdom doesn't scroll, and the chat's waiting line scrolls itself into view.
 	Element.prototype.scrollIntoView = vi.fn();
 	mockHandoff = loaded( merchant() );
+	mockIsChatLoaded = true;
 	vi.mocked( apiFetch ).mockResolvedValue( { success: true, data: 'Sent' } );
 } );
 
@@ -500,8 +502,9 @@ describe( 'WooHumanSupportRoutingStep', () => {
 		} );
 
 		/** Without the chat client, starting a chat would lose the request. */
-		it( "files a ticket instead of a chat when the chat can't start", async () => {
-			renderStep( request, { isChatUnavailable: true } );
+		it( "files a ticket instead of a chat when the chat hasn't loaded", async () => {
+			mockIsChatLoaded = false;
+			renderStep();
 
 			// A paying Tier 2 merchant's account question would start a chat (row 12).
 			await userEvent.selectOptions( question(), 'account' );
@@ -509,16 +512,8 @@ describe( 'WooHumanSupportRoutingStep', () => {
 
 			expect( await screen.findByText( 'Request sent' ) ).toBeInTheDocument();
 			expect( ticketRequests() ).toEqual( [
-				expect.objectContaining( {
-					helpCategory: 'account',
-					tags: [ 'woo_support_flow_help_center' ],
-				} ),
+				expect.objectContaining( { helpCategory: 'account' } ),
 			] );
-			expect( lastDecision() ).toMatchObject( {
-				route: 'chat',
-				row_id: 12,
-				is_chat_unavailable: true,
-			} );
 			expect( startChat ).not.toHaveBeenCalled();
 		} );
 

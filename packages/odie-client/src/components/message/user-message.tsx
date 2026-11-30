@@ -109,16 +109,19 @@ export const UserMessage = ( {
 			return getConversationLimitReachedMessage().content;
 		}
 
-		// A routing step takes the request even when the chat can't start, so the message offers a
-		// person, as GetSupport does, rather than email or cookie settings.
+		// A routing step takes the request even when the chat can't start, so offer a person.
+		if ( humanSupportRouting && ! isErrorMessage ) {
+			return getOdieForwardToZendeskMessage( !! hasRecentOpenConversation );
+		}
+
 		return getDisplayMessage(
 			!! hasRecentOpenConversation,
 			isUserEligibleForPaidSupport,
-			canConnectToZendesk || !! humanSupportRouting,
-			forceEmailSupport && ! humanSupportRouting,
+			canConnectToZendesk,
+			forceEmailSupport,
 			isChatRestricted,
 			message?.context?.flags?.is_error_message,
-			isChatLoaded || !! humanSupportRouting
+			isChatLoaded
 		);
 	};
 

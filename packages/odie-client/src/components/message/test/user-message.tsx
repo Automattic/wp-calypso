@@ -120,24 +120,12 @@ describe( 'UserMessage with a routing step', () => {
 	} );
 
 	/** The button opens the routing step, so text about email or cookies would send users astray. */
-	it.each( [
-		{
-			reason: 'third-party cookies are blocked',
-			message: getOdieZendeskConnectionErrorMessage(),
-			context: { canConnectToZendesk: false, isChatLoaded: false },
-		},
-		{
-			reason: 'chat is email-only',
-			message: getOdieEmailFallbackMessage(),
-			context: { forceEmailSupport: true },
-		},
-		{
-			reason: "the chat client hasn't loaded",
-			message: getOdieZendeskConnectionErrorMessage(),
-			context: { isChatLoaded: false },
-		},
-	] )( 'offers a person when $reason', ( { message, context } ) => {
-		renderMessage( message, { ...context, humanSupportRouting: { Step: () => null } } );
+	it( 'offers a person when third-party cookies keep the chat from loading', () => {
+		renderMessage( getOdieZendeskConnectionErrorMessage(), {
+			canConnectToZendesk: false,
+			isChatLoaded: false,
+			humanSupportRouting: { Step: () => null },
+		} );
 
 		expect(
 			screen.getByText( 'Would you like to continue your conversation with a support agent?' )

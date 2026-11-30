@@ -100,15 +100,9 @@ vi.mock( '../zendesk-typing-indicator', () => ( { ZendeskTypingIndicator: () => 
 
 const mockSetPendingHumanSupportRequest = vi.fn();
 
-const RoutingStep = ( {
-	request,
-	startChat,
-	dismiss,
-	isChatUnavailable,
-}: HumanSupportRoutingStepProps ) => (
+const RoutingStep = ( { request, startChat, dismiss }: HumanSupportRoutingStepProps ) => (
 	<div>
 		<p>Routing { request.createdFrom }</p>
-		<p>{ isChatUnavailable ? 'Chat unavailable' : 'Chat available' }</p>
 		<button onClick={ () => startChat() }>Start chat</button>
 		<button onClick={ dismiss }>Dismiss</button>
 	</div>
@@ -370,26 +364,6 @@ describe( 'MessagesContainer routing step', () => {
 		expect( screen.getByText( 'Routing automatic_escalation' ) ).toBeInTheDocument();
 		expect( mockCreateZendeskConversation ).not.toHaveBeenCalled();
 	} );
-
-	/** A step that starts a chat the client can't start would lose the request. */
-	it.each( [
-		{ isChatLoaded: true, forceEmailSupport: false, shown: 'Chat available' },
-		{ isChatLoaded: false, forceEmailSupport: false, shown: 'Chat unavailable' },
-		{ isChatLoaded: true, forceEmailSupport: true, shown: 'Chat unavailable' },
-	] )(
-		'tells the step "$shown" with the chat loaded: $isChatLoaded, email-only: $forceEmailSupport',
-		( { isChatLoaded, forceEmailSupport, shown } ) => {
-			mockContext( {
-				isChatLoaded,
-				forceEmailSupport,
-				humanSupportRouting: { Step: RoutingStep },
-				pendingHumanSupportRequest: request,
-			} );
-			render( container() );
-
-			expect( screen.getByText( shown ) ).toBeInTheDocument();
-		}
-	);
 
 	it( "doesn't show it without a pending request", () => {
 		mockContext( { humanSupportRouting: { Step: RoutingStep } } );
