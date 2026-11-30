@@ -9,7 +9,7 @@ import { __, sprintf } from '@wordpress/i18n';
 import { closeSmall } from '@wordpress/icons';
 import { store as noticesStore } from '@wordpress/notices';
 import { Link } from '@wordpress/ui';
-import { useCallback, useLayoutEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import Breadcrumbs from '../../app/breadcrumbs';
 import { DataViewsCard } from '../../components/dataviews';
 import EmptyState from '../../components/empty-state';
@@ -69,6 +69,17 @@ export default function BlockedSites() {
 	const { data, isLoading, fetchNextPage, hasNextPage, isFetchingNextPage } = useInfiniteQuery(
 		blockedSitesInfiniteQuery( DEFAULT_PER_PAGE )
 	);
+
+	const [ renderedData, setRenderedData ] = useState( data );
+	const isRefetchedData =
+		!! data &&
+		!! renderedData &&
+		data !== renderedData &&
+		data.pages.length <= renderedData.pages.length;
+	useEffect( () => {
+		setRenderedData( data );
+	}, [ data ] );
+	const dataViewsView = isRefetchedData ? { ...view, infiniteScrollEnabled: false } : view;
 
 	const sites = ( data?.pages || [] ).flat();
 	const { data: filteredData, paginationInfo } = filterSortAndPaginate( sites, view, fields );
@@ -179,7 +190,7 @@ export default function BlockedSites() {
 					<DataViews< BlockedSite >
 						data={ filteredData }
 						fields={ fields }
-						view={ view }
+						view={ dataViewsView }
 						actions={ [
 							{
 								id: 'unblock',
