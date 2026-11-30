@@ -33,7 +33,6 @@ import type { Field, View } from '@wordpress/dataviews';
 
 import './style.scss';
 
-// Few enough rows that the modal fits on a laptop screen without scrolling.
 const SITES_PER_PAGE = 5;
 
 // Both guides explain that the agency owner must be a connected admin on the site.
@@ -376,25 +375,42 @@ export default function AssignLicenseModal( {
 					</DataViewsCard>
 				</VStack>
 			</VStack>
-			<ButtonStack justify="flex-end">
-				<Button
-					__next40pxDefaultSize
-					variant="tertiary"
-					onClick={ closeModal }
-					disabled={ assign.isPending }
-				>
-					{ __( 'Cancel' ) }
-				</Button>
-				<Button
-					__next40pxDefaultSize
-					variant="primary"
-					disabled={ ! selectedSite || assign.isPending }
-					isBusy={ assign.isPending }
-					onClick={ handleAssign }
-				>
-					{ __( 'Assign to selected site' ) }
-				</Button>
-			</ButtonStack>
+			<HStack
+				className="dashboard-marketplace-purchases__assign-footer"
+				justify="space-between"
+				spacing={ 4 }
+				wrap
+			>
+				{ /* Search and paging can hide the selected row, so the footer names the site. */ }
+				<Text className="dashboard-marketplace-purchases__assign-selection" truncate>
+					{ selectedSite
+						? sprintf(
+								/* translators: %s is the URL of the site the license will be assigned to. */
+								__( 'Selected: %s' ),
+								selectedSite.url
+							)
+						: '' }
+				</Text>
+				<ButtonStack justify="flex-end">
+					<Button
+						__next40pxDefaultSize
+						variant="tertiary"
+						onClick={ closeModal }
+						disabled={ assign.isPending }
+					>
+						{ __( 'Cancel' ) }
+					</Button>
+					<Button
+						__next40pxDefaultSize
+						variant="primary"
+						disabled={ ! selectedSite || assign.isPending }
+						isBusy={ assign.isPending }
+						onClick={ handleAssign }
+					>
+						{ __( 'Assign to selected site' ) }
+					</Button>
+				</ButtonStack>
+			</HStack>
 		</VStack>
 	);
 }
