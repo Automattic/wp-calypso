@@ -378,16 +378,6 @@ export default function AssignLicenseModal( {
 				</VStack>
 			</VStack>
 			<ModalStickyFooter>
-				{ /* Search and paging can hide the selected row, so the footer names the site. */ }
-				<Text truncate>
-					{ selectedSite
-						? sprintf(
-								/* translators: %s is the URL of the site the license will be assigned to. */
-								__( 'Selected: %s' ),
-								selectedSite.url
-							)
-						: '' }
-				</Text>
 				<ButtonStack justify="flex-end">
 					<Button
 						__next40pxDefaultSize
