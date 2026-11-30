@@ -6,7 +6,11 @@ import { a4aLink } from 'calypso/dashboard/utils/link';
 import * as controller from './controller';
 
 export default function () {
-	if ( isAllowedA4ADashboardHostname( window.location.hostname ) ) {
+	// Signup v3 (prototype, behind its flag) wins on every host; otherwise the new dashboard's
+	// host sends signup to the classic one.
+	if ( isEnabled( 'a4a-signup-v3' ) ) {
+		page( '/signup', controller.signupV3Context, makeLayout, clientRender );
+	} else if ( isAllowedA4ADashboardHostname( window.location.hostname ) ) {
 		page( '/signup', () => {
 			window.location.replace( a4aLink( `/signup${ window.location.search }` ) );
 		} );
