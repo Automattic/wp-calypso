@@ -1,8 +1,8 @@
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useIsMutating, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Button, Tooltip, __experimentalText as Text } from '@wordpress/components';
 import { useViewportMatch } from '@wordpress/compose';
 import { sprintf } from '@wordpress/i18n';
-import { caution, cart as cartIcon } from '@wordpress/icons';
+import { arrowRight, caution, cart as cartIcon } from '@wordpress/icons';
 import { useI18n } from '@wordpress/react-i18n';
 import { Badge } from '@wordpress/ui';
 import clsx from 'clsx';
@@ -124,7 +124,7 @@ export const NamePulseResultRow = ( {
 	variant = 'row',
 }: NamePulseResultRowProps ) => {
 	const { __ } = useI18n();
-	const { queries, events } = useDomainSearch();
+	const { queries, events, config } = useDomainSearch();
 	const resultSet = useNamePulseResultSet();
 	const queryClient = useQueryClient();
 	// Below wide desktop the row is too narrow to truncate without losing most of
@@ -191,6 +191,8 @@ export const NamePulseResultRow = ( {
 		confirmPolicyNotice,
 		closePolicyNotice,
 	} = useNamePulseCartToggle( row, position, getRendered, row.policy_notices );
+	const isMutating = !! useIsMutating();
+	const showContinue = inCart && !! config.showContinueCtaInCart;
 
 	// Reported once per result set, when the row has a verdict, taken names included.
 	useEffect( () => {
@@ -289,7 +291,19 @@ export const NamePulseResultRow = ( {
 						/>
 					</Tooltip>
 				) }
-				{ isAvailable && ! error && (
+				{ isAvailable && ! error && showContinue && (
+					<Button
+						className="name-pulse-row__cart"
+						icon={ arrowRight }
+						label={ __( 'Continue' ) }
+						variant="primary"
+						size="compact"
+						disabled={ isMutating }
+						accessibleWhenDisabled
+						onClick={ () => events.onContinue() }
+					/>
+				) }
+				{ isAvailable && ! error && ! showContinue && (
 					<Button
 						className="name-pulse-row__cart"
 						icon={ cartIcon }

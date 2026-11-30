@@ -57,6 +57,7 @@ const NamePulseTestSearch = ( {
 	},
 	events,
 	showBundleSuggestions = false,
+	showContinueCtaInCart = false,
 	bundleForDomain = async ( fqdn ) => buildNamePulseBundle( fqdn ),
 	skippable = false,
 	skipSuggestionPlacement,
@@ -73,6 +74,7 @@ const NamePulseTestSearch = ( {
 	domainAvailability?: ( domainName: string ) => Promise< DomainAvailability >;
 	events?: Partial< DomainSearchEvents >;
 	showBundleSuggestions?: boolean;
+	showContinueCtaInCart?: boolean;
 	bundleForDomain?: ( fqdn: string ) => Promise< BundleSuggestion | null >;
 	skippable?: boolean;
 	skipSuggestionPlacement?: 'results' | 'top';
@@ -89,6 +91,7 @@ const NamePulseTestSearch = ( {
 			showBundleSuggestions,
 			skippable,
 			skipSuggestionPlacement,
+			showContinueCtaInCart,
 		},
 	} );
 	const contextWithFreeSuggestion = {
@@ -1060,6 +1063,31 @@ describe( 'NamePulseResults', () => {
 		expect( card.queryByText( '".blog" is a common extension' ) ).not.toBeInTheDocument();
 		// The badge already says it, so the reason list does not repeat it.
 		expect( card.getAllByText( 'Exact match' ) ).toHaveLength( 1 );
+	} );
+
+	it( 'offers to continue from a row in the cart when the flow asks for it', async () => {
+		const user = userEvent.setup();
+		const onContinue = vi.fn();
+		const cart = buildCart( {
+			items: [ { uuid: 'uuid-net', domain: 'icecream', tld: 'net', price: '$24' } ],
+			hasItem: ( domainName: string ) => domainName === 'icecream.net',
+		} );
+
+		render(
+			<NamePulseTestSearch
+				query="icecream"
+				cart={ cart }
+				events={ { onContinue } }
+				showContinueCtaInCart
+			/>
+		);
+
+		const row = within( await findRow( 'icecream.net' ) );
+		await user.click( await row.findByRole( 'button', { name: 'Continue' } ) );
+
+		expect( onContinue ).toHaveBeenCalledTimes( 1 );
+		expect( row.queryByRole( 'button', { name: 'Remove from cart' } ) ).not.toBeInTheDocument();
+		expect( cart.onRemoveItem ).not.toHaveBeenCalled();
 	} );
 
 	it( 'adds the exact-match card to the cart through the real-time check, then offers to continue', async () => {
