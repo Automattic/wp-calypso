@@ -13,6 +13,23 @@ experiment, before login so signed-out visitors are assigned too.
 - `import_after_checkout` (B): shows what will be moved, then a plan and checkout before any
   import. See [Checkout first](#checkout-first).
 
+```mermaid
+flowchart LR
+  subgraph A["A: control"]
+    direction TB
+    A1["Signup or login"] --> A2["Identify source"] --> A3["Progress step (copies onto preview)"] --> A4["Plans"]
+    A4 -- "Pick a plan" --> A5["Checkout for the preview"] --> A6["Preview's Overview"]
+    A4 -- "Skip" --> A7["Preview's homepage (share link)"]
+  end
+  subgraph B["B: import_after_checkout"]
+    direction TB
+    B1["Identify source (signed out)"] --> B2["Confidence step"] --> B3["Plans"]
+    B3 -- "Pick a plan" --> B4["Unified checkout (creates account)"] --> B5["New site's Overview"]
+    B3 -- "Skip" --> B6["Signup or login"] --> B7["Processing (builds preview)"] --> B8["Preview's Overview"]
+  end
+  A ~~~ B
+```
+
 Outside production, `?variation=a` or `?variation=b` on any of the flow's URLs assigns the browser
 to that variation for a day, by storing the assignment where ExPlat keeps it.
 
