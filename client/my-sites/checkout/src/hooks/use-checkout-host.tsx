@@ -24,12 +24,33 @@ export interface CheckoutReturnUrls {
 	pendingPageOrigin: string | null;
 }
 
+/**
+ * What the flow that sent the buyer to checkout, like onboarding, tells it
+ * about the visit. Calypso flows pass most of this in the checkout URL's query.
+ */
+export interface CheckoutSignupFlow {
+	/** The name of the flow, like `onboarding`, or `null` if it didn't give one. */
+	name: string | null;
+	/** Whether checkout is part of signup, so the new site isn't ready to show yet. */
+	isSignup: boolean;
+	/** Which of the flow's steps checkout is, to show a step counter. */
+	steps: { current: number; total: number } | null;
+	/**
+	 * The affiliate onboarding flow the buyer came from, if any. The
+	 * affiliate's coupon is already applied, so checkout labels it as theirs
+	 * and hides the coupon field. `onboarding-affiliate`, which includes the
+	 * unified flow with `source=affiliate`, also turns off presales chat.
+	 */
+	affiliateFlow: 'onboarding-affiliate' | 'onboarding-unified' | null;
+}
+
 interface CheckoutHost extends CheckoutReturnUrls {
 	cartKey: CartKey;
 	siteId: number | null;
 	user: User | null;
 	sitelessCheckoutType: SitelessCheckoutType | null;
 	isGiftPurchase: boolean;
+	signupFlow: CheckoutSignupFlow | null;
 }
 
 const CheckoutHostContext = createContext< CheckoutHost | null >( null );
@@ -37,8 +58,9 @@ const CheckoutHostContext = createContext< CheckoutHost | null >( null );
 /**
  * Provides what the page hosting checkout knows and checkout needs: the key of
  * the cart, the site the purchase is for, the logged-in user, what kind of
- * checkout this is (its siteless type, and whether it's a gift), and the URLs
- * to send the buyer back to (see `CheckoutReturnUrls`).
+ * checkout this is (its siteless type, and whether it's a gift), the flow that
+ * sent the buyer (see `CheckoutSignupFlow`), and the URLs to send the buyer
+ * back to (see `CheckoutReturnUrls`).
  *
  * The host decides these; checkout does not work them out itself. Before,
  * checkout read them from Calypso's Redux store (the selected site and the
@@ -61,6 +83,7 @@ export function CheckoutHostProvider( {
 	isGiftPurchase,
 	getCheckoutUrl,
 	pendingPageOrigin,
+	signupFlow,
 	children,
 }: PropsWithChildren<
 	CheckoutReturnUrls & {
@@ -69,6 +92,7 @@ export function CheckoutHostProvider( {
 		user: User | null | undefined;
 		sitelessCheckoutType: SitelessCheckoutType | undefined;
 		isGiftPurchase: boolean | undefined;
+		signupFlow: CheckoutSignupFlow | null;
 	}
 > ) {
 	const value = useMemo(
@@ -80,6 +104,7 @@ export function CheckoutHostProvider( {
 			isGiftPurchase: isGiftPurchase ?? false,
 			getCheckoutUrl,
 			pendingPageOrigin,
+			signupFlow,
 		} ),
 		[
 			cartKey,
@@ -89,6 +114,7 @@ export function CheckoutHostProvider( {
 			isGiftPurchase,
 			getCheckoutUrl,
 			pendingPageOrigin,
+			signupFlow,
 		]
 	);
 	return <CheckoutHostContext.Provider value={ value }>{ children }</CheckoutHostContext.Provider>;
@@ -179,4 +205,15 @@ export function useCheckoutReturnUrls(): CheckoutReturnUrls {
 		() => ( { getCheckoutUrl, pendingPageOrigin } ),
 		[ getCheckoutUrl, pendingPageOrigin ]
 	);
+}
+
+/**
+ * Returns what the flow that sent the buyer to checkout told it, or `null` if
+ * no flow did (see `CheckoutSignupFlow`).
+ *
+ * Use this instead of reading the `flow`, `signup` or `steps_*` query
+ * arguments or the Redux signup flow in any code that checkout renders.
+ */
+export function useCheckoutSignupFlow(): CheckoutSignupFlow | null {
+	return useCheckoutHost().signupFlow;
 }

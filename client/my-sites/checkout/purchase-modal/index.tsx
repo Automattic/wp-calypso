@@ -25,6 +25,10 @@ import { getSiteId } from 'calypso/state/sites/selectors';
 import { setSelectedSiteId } from 'calypso/state/ui/actions';
 import { getSelectedSiteId, getSelectedSiteSlug } from 'calypso/state/ui/selectors';
 import { getCalypsoCheckoutUrl } from '../calypso-checkout-return-urls';
+import {
+	useCalypsoCheckoutSignupFlow,
+	useCalypsoIsGravatarDomain,
+} from '../calypso-checkout-signup-flow';
 import CheckoutQueryClientProvider from '../checkout-query-client-provider';
 import { CheckoutHostProvider } from '../src/hooks/use-checkout-host';
 import { isJetpackNotAtomicSite, useCheckoutSite } from '../src/hooks/use-checkout-site';
@@ -126,6 +130,8 @@ function PurchaseModalWrapper( props: PurchaseModalProps ) {
 	} = props;
 
 	const cartKey = useCartKey();
+	const signupFlow = useCalypsoCheckoutSignupFlow();
+	const isGravatarDomain = useCalypsoIsGravatarDomain();
 	const selectedSiteId = useSelector( getSelectedSiteId );
 	const user = useSelector( getCurrentUser );
 	const onPaymentSubmittedAndProcessing = useCreatePaymentSubmittedAndProcessingCallback( {
@@ -137,6 +143,7 @@ function PurchaseModalWrapper( props: PurchaseModalProps ) {
 		disabledThankYouPage,
 		getCheckoutUrl: getCalypsoCheckoutUrl,
 		pendingPageOrigin: null,
+		isGravatarDomain,
 	} );
 
 	const handlePaymentComplete = ( args: PaymentEventCallbackArguments ) => {
@@ -269,6 +276,7 @@ function PurchaseModalWrapper( props: PurchaseModalProps ) {
 			isGiftPurchase={ false }
 			getCheckoutUrl={ getCalypsoCheckoutUrl }
 			pendingPageOrigin={ null }
+			signupFlow={ signupFlow }
 		>
 			<CheckoutProvider
 				paymentMethods={ [] }

@@ -85,6 +85,7 @@ vi.mock( 'calypso/my-sites/checkout/src/hooks/use-checkout-host', () => ( {
 	useCheckoutCartKey: () => 'cart-key',
 	useCheckoutSiteId: () => mockSiteId,
 	useCheckoutSitelessType: () => mockSitelessCheckoutType,
+	useCheckoutSignupFlow: () => null,
 	useCheckoutUser: () => ( mockIsLoggedIn ? { ID: 1 } : null ),
 } ) );
 

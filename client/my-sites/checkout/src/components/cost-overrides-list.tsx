@@ -28,17 +28,14 @@ import {
 	LoadingCopy,
 } from '@automattic/wpcom-checkout';
 import styled from '@emotion/styled';
-import { getQueryArg } from '@wordpress/url';
 import { useTranslate } from 'i18n-calypso';
-import { useCheckoutCartKey } from 'calypso/my-sites/checkout/src/hooks/use-checkout-host';
+import {
+	useCheckoutCartKey,
+	useCheckoutSignupFlow,
+} from 'calypso/my-sites/checkout/src/hooks/use-checkout-host';
 import useEquivalentMonthlyTotals, {
 	getSimulatedCostBeforeDiscounts,
 } from 'calypso/my-sites/checkout/utils/use-equivalent-monthly-totals';
-import { useSelector } from 'calypso/state';
-import {
-	getIsOnboardingAffiliateFlow,
-	getIsOnboardingUnifiedFlow,
-} from 'calypso/state/signup/flow/selectors';
 import { getAffiliateCouponLabel } from '../../utils';
 import { CheckIcon } from './check-icon';
 import type { Theme } from '@automattic/composite-checkout';
@@ -570,11 +567,7 @@ export function CouponCostOverride( {
 	const { formStatus } = useFormStatus();
 	const isDisabled = formStatus !== FormStatus.READY;
 	const isCartUpdating = FormStatus.VALIDATING === formStatus;
-	const isOnboardingAffiliateFlow = useSelector( getIsOnboardingAffiliateFlow );
-	const isOnboardingUnifiedFlow = useSelector( getIsOnboardingUnifiedFlow );
-	const isBFref =
-		typeof window !== 'undefined' &&
-		getQueryArg( window.location.href, 'ref' ) === 'black-friday-2025-lp';
+	const affiliateFlow = useCheckoutSignupFlow()?.affiliateFlow;
 
 	if ( ! responseCart.coupon || ! responseCart.coupon_savings_total_integer ) {
 		return null;
@@ -585,10 +578,7 @@ export function CouponCostOverride( {
 		args: { couponCode: responseCart.coupon },
 	} );
 
-	const label =
-		isBFref || isOnboardingAffiliateFlow || isOnboardingUnifiedFlow
-			? getAffiliateCouponLabel()
-			: couponLabel;
+	const label = affiliateFlow ? getAffiliateCouponLabel() : couponLabel;
 	return (
 		<CostOverridesListStyle>
 			<WPCheckoutCheckIcon />

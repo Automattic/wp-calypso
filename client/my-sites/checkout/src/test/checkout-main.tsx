@@ -245,13 +245,24 @@ describe( 'CheckoutMain', () => {
 		window.history.replaceState(
 			null,
 			'',
-			'/checkout/foo.com?showDomainStep&showPurchaseSteps=true&steps_current=2&steps_total=2&redirect_to=/setup/transferring-hosted-site'
+			'/checkout/foo.com?showDomainStep&showPurchaseSteps=true&redirect_to=/setup/transferring-hosted-site'
 		);
 		const ViewportWidthProvider = useViewportMatch.__experimentalWidthProvider;
 		try {
 			render(
 				<ViewportWidthProvider value={ 1280 }>
-					<MockCheckout initialCart={ initialCart } setCart={ mockSetCartEndpoint } />
+					<MockCheckout
+						initialCart={ initialCart }
+						setCart={ mockSetCartEndpoint }
+						additionalProps={ {
+							signupFlow: {
+								name: null,
+								isSignup: false,
+								steps: { current: 2, total: 2 },
+								affiliateFlow: null,
+							},
+						} }
+					/>
 				</ViewportWidthProvider>
 			);
 			expect( await screen.findByText( 'Select a domain' ) ).toBeVisible();

@@ -50,6 +50,7 @@ function CheckoutWrapper( { children }: { children: React.ReactNode } ) {
 			isGiftPurchase={ false }
 			getCheckoutUrl={ () => window.location.href }
 			pendingPageOrigin={ null }
+			signupFlow={ null }
 		>
 			<CheckoutProvider paymentMethods={ [] } paymentProcessors={ {} }>
 				{ children }

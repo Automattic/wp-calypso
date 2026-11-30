@@ -20,23 +20,20 @@ import {
 	RemovedFromCartItem,
 } from '@automattic/wpcom-checkout';
 import styled from '@emotion/styled';
-import { getQueryArg } from '@wordpress/url';
 import { useState, useCallback, useMemo, useEffect, useRef } from 'react';
 import { recordTracksEvent } from 'calypso/lib/analytics/tracks';
 import { has100YearPlan, getDomainRegistrations } from 'calypso/lib/cart-values/cart-items';
 import { isWcMobileApp } from 'calypso/lib/mobile-app';
 import { useGetProductVariants } from 'calypso/my-sites/checkout/src/hooks/product-variants';
-import { useCheckoutSitelessType } from 'calypso/my-sites/checkout/src/hooks/use-checkout-host';
+import {
+	useCheckoutSignupFlow,
+	useCheckoutSitelessType,
+} from 'calypso/my-sites/checkout/src/hooks/use-checkout-host';
 import {
 	isRenewalPricingTreatment,
 	useRenewalPricingExperiment,
 } from 'calypso/my-sites/plans-features-main/hooks/use-renewal-price-experiment';
 import { getSignupCompleteFlowName } from 'calypso/signup/storageUtils';
-import { useSelector } from 'calypso/state';
-import {
-	getIsOnboardingAffiliateFlow,
-	getIsOnboardingUnifiedFlow,
-} from 'calypso/state/signup/flow/selectors';
 import { getAffiliateCouponLabel } from '../../utils';
 import { AkismetProQuantityDropDown } from './akismet-pro-quantity-dropdown';
 import { ItemVariationPicker } from './item-variation-picker';
@@ -106,19 +103,12 @@ export function WPOrderReviewLineItems( {
 } ) {
 	const creditsLineItem = getCreditsLineItemFromCart( responseCart );
 	const couponLineItem = getCouponLineItemFromCart( responseCart );
-	const isOnboardingAffiliateFlow = useSelector( getIsOnboardingAffiliateFlow );
-	const isOnboardingUnifiedFlow = useSelector( getIsOnboardingUnifiedFlow );
+	const affiliateFlow = useCheckoutSignupFlow()?.affiliateFlow;
 	const [ , renewalPricingVariation ] = useRenewalPricingExperiment();
-	const isBFref =
-		typeof window !== 'undefined' &&
-		getQueryArg( window.location.href, 'ref' ) === 'black-friday-2025-lp';
 	const [ restorableProducts ] = useRestorableProducts();
 
 	if ( couponLineItem ) {
-		couponLineItem.label =
-			isBFref || isOnboardingAffiliateFlow || isOnboardingUnifiedFlow
-				? getAffiliateCouponLabel()
-				: couponLineItem.label;
+		couponLineItem.label = affiliateFlow ? getAffiliateCouponLabel() : couponLineItem.label;
 	}
 	const { formStatus } = useFormStatus();
 	const isDisabled = formStatus !== FormStatus.READY;

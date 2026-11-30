@@ -22,6 +22,7 @@ import { addQueryArgs } from '@wordpress/url';
 import { useEffect, useRef } from 'react';
 import {
 	useCheckoutCartKey,
+	useCheckoutSignupFlow,
 	useCheckoutSiteId,
 	useCheckoutSitelessType,
 	useCheckoutUser,
@@ -67,6 +68,7 @@ export const useCheckoutHelpCenter = (): {
 } => {
 	const siteId = useCheckoutSiteId();
 	const sitelessCheckoutType = useCheckoutSitelessType();
+	const signupFlow = useCheckoutSignupFlow();
 	const { data: site } = useCheckoutSite( siteId );
 	const siteSlug = site?.slug ?? null;
 	const isLoggedIn = !! useCheckoutUser();
@@ -151,11 +153,11 @@ export const useCheckoutHelpCenter = (): {
 		// Unified onboarding help-adoption signal, tagged by step. Only in the
 		// onboarding-flow checkout and only when opening (matches the domains,
 		// use-my-domain and plans steps).
-		if ( isOpening ) {
-			const flow = new URLSearchParams( window.location.search ).get( 'flow' );
-			if ( flow === ONBOARDING_FLOW ) {
-				recordTracksEvent( 'calypso_onboarding_help_center_click', { flow, step: 'checkout' } );
-			}
+		if ( isOpening && signupFlow?.name === ONBOARDING_FLOW ) {
+			recordTracksEvent( 'calypso_onboarding_help_center_click', {
+				flow: signupFlow.name,
+				step: 'checkout',
+			} );
 		}
 
 		// When checkout support minimized it, bring it back as it was, like the Help Center's own
