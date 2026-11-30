@@ -9,6 +9,7 @@ import { vi } from 'vitest';
 import { render } from '../../../../test-utils';
 import { omnibarEvents } from '../../events';
 import { useNotificationsNodeBuilder } from '../index';
+import type { AdminBarNode } from '@automattic/omnibar';
 
 const notesNode = {
 	id: 'notes',
@@ -19,9 +20,16 @@ const notesNode = {
 	group: false,
 };
 
-function NotificationsNodeOmnibar() {
+const notesNodeWithMetaTitle = {
+	...notesNode,
+	title:
+		'<span id="wpnt-notes-unread-count" class="wpnt-loading wpn-read"></span><span class="noticon noticon-bell ab-icon"></span>',
+	meta: { title: 'Manage your notifications' },
+};
+
+function NotificationsNodeOmnibar( { adminBarNode = notesNode }: { adminBarNode?: AdminBarNode } ) {
 	const { nodeBuilder } = useNotificationsNodeBuilder( {} );
-	const { userNodes } = buildOmnibarNodesFromAdminBarNodes( [ notesNode ], {
+	const { userNodes } = buildOmnibarNodesFromAdminBarNodes( [ adminBarNode ], {
 		notes: nodeBuilder,
 	} );
 	return <Omnibar nodes={ { userNodes } } />;
@@ -36,6 +44,16 @@ describe( '<Omnibar> notifications node', () => {
 			name: 'Manage your notifications',
 		} );
 		expect( notificationsNode ).toBeVisible();
+	} );
+
+	test( 'uses `meta.title` as the name and tooltip when the title has no tooltip', async () => {
+		render( <NotificationsNodeOmnibar adminBarNode={ notesNodeWithMetaTitle } /> );
+
+		const toolbar = screen.getByRole( 'navigation', { name: 'Toolbar' } );
+		const node = await within( toolbar ).findByRole( 'button', {
+			name: 'Manage your notifications',
+		} );
+		expect( node ).toHaveAttribute( 'title', 'Manage your notifications' );
 	} );
 
 	test( 'asks the host app to toggle the notifications panel when clicking the node', async () => {

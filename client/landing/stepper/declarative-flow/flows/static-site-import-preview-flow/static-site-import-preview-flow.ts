@@ -196,6 +196,7 @@ const staticSiteImportPreview: FlowV2< typeof initialize > = {
 							platformName
 						)
 					: __( 'We’ll copy your site to WordPress.com.' ),
+				destinationTitle: __( 'A new site with a custom domain' ),
 				includesLabel: __( 'Why move to WordPress.com' ),
 				includes: [
 					__( 'Your site is yours, on the open web' ),
@@ -205,7 +206,6 @@ const staticSiteImportPreview: FlowV2< typeof initialize > = {
 			},
 			[ STEPS.STATIC_SITE_IMPORT_PROGRESS.slug ]: {
 				from,
-				platform,
 				// Going back to this step picks up the move it started, rather than copying the site again.
 				startedImport:
 					! isCheckoutFirstRun &&
@@ -452,6 +452,9 @@ const staticSiteImportPreview: FlowV2< typeof initialize > = {
 										} ) }`
 									: STEPS.UNIFIED_PLANS.slug
 							);
+						// The move goes on without the page, and plans is for the preview it's copying onto.
+						case 'continue':
+							return navigate( STEPS.UNIFIED_PLANS.slug );
 					}
 					// The preview's Overview shows how a move ended, and what can be done next.
 					return goToPreviewOverview();

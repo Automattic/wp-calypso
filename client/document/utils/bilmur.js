@@ -4,6 +4,10 @@ import config from '@automattic/calypso-config';
 // This list is needed while the feature is being tested and rolled out in stages.
 const SPA_ENTRYPOINTS = [ 'entry-main' ];
 
+// Manual cache-bust, to help with grabbing a new version before the weekly cycle.
+// Just increment this counter whenever a new version is needed.
+const manualCounter = 1;
+
 export function isBilmurEnabled() {
 	return config.isEnabled( 'bilmur-script' );
 }
@@ -19,7 +23,7 @@ export function getBilmurUrl() {
 	}
 
 	const oneWeek = 1000 * 60 * 60 * 24 * 7;
-	return `${ config( 'bilmur_url' ) }?w=${ Math.floor( Date.now() / oneWeek ) }`;
+	return `${ config( 'bilmur_url' ) }?i=${ manualCounter }&w=${ Math.floor( Date.now() / oneWeek ) }`;
 }
 
 /**

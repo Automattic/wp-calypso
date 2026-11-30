@@ -30,6 +30,10 @@ server. Leave saving and publishing to the user: a tool that saves as a side eff
    reach only the chat.
 5. If a provider's ability takes checkpoints, pass its `toolCallId` to `withCheckpoint()` unchanged.
    It is `null` in a WebMCP call, so the edit stays out of the chat's undo.
+6. If the ability is in `CANVAS_BOUND_ABILITIES` (`utils/canvas-guard.ts`), check its writes with
+   `createCanvasMoveReader()` when `toolCallId` is `null`, as `apply-block-edits` does: the guard skips
+   its check for such a call.
+7. If the ability reads or edits the open page, add it to the lists in `open-page-guard-provider.ts`.
 
 A tool shows in the editors by default. To show it on other wp-admin screens, load Agents Manager
 there with Jetpack's `agents_manager_should_load` filter, and list the screen IDs (`window.pagenow` in
@@ -65,14 +69,16 @@ Calypso and the Dashboard don't offer WebMCP tools yet, because they set neither
 
 What the code doesn't make obvious:
 
-- **Same ability, two sources**: the provider's ability wins over the registry's, because its path runs
-  the canvas guard. A listed server ability replaces any ability of that name.
-- **Canvas guard**: it compares the open page with the one the chat last saw. After a chat message, block
-  edits on another page are refused until the next chat message or a reload (known issue, TAGENT-2240).
+- **Same ability, two sources**: the provider's ability wins over the registry's, because only its calls
+  get `toolCallId: null`. A listed server ability replaces any ability of that name.
+- **Canvas guard**: a chat call is checked against the page the chat last saw, and a WebMCP block edit
+  against the page open when it started, except through a registry-only ability.
 - **Route settings don't apply**: the backend's route settings scope only the chat's tools.
 - **Block edits**: `wpcom/correct-block-edits` checks and fixes them first. If it returns an error or
   finds nothing to change, or the editor moved to another page meanwhile, nothing is applied. Sites that
   don't serve it, such as Atomic sites, apply the edits as sent.
+- **Open page guard**: an edit of the open page is refused unless that page is the last one the agent
+  read. A reload clears this. `get-block-tree` and `get-editor-state` count as reads.
 - **Undo**: WebMCP edits take no chat checkpoint, except through a registry-only ability. A chat Undo
   restores its whole snapshot, so it also removes later edits to the same part of the page, the user's
   or a WebMCP agent's. Block edits land on the editor's own undo stack.
@@ -140,8 +146,8 @@ is no other.
 3. Register one without a callback, and two that share a tool name, such as `webmcp-demo/a--b` and
    `webmcp-demo/a/b`. Confirm none appears, and one warning explains each case. A warning shows once per
    name until a reload.
-4. Read the block tree, open another page in the editor, and read it again. Confirm it returns the new
-   page's blocks.
+4. Read the block tree, open another page in the editor, then insert a block and rename the page. Confirm
+   both are refused, and work once you read the block tree again, which returns the new page's blocks.
 5. On another wp-admin screen where Agents Manager loads, such as Plugins on a WordPress.com site,
    register a flagged ability with that screen in `meta.webmcp.screens`. Confirm it appears and the ten
    editor tools don't. Register another without `screens`, and confirm it doesn't appear.

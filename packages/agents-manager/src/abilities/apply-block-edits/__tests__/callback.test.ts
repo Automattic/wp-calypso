@@ -1,6 +1,6 @@
 import { vi } from 'vitest';
 import { repointBlockId, resolveClientId } from '../../../utils/block-ids';
-import { getBlockingMove } from '../../../utils/canvas-binding';
+import { createCanvasMoveReader, getBlockingMove } from '../../../utils/canvas-binding';
 import {
 	captureCanvas,
 	describeMeasuredLayout,
@@ -36,7 +36,10 @@ vi.mock( '../../../utils/block-ids', () => ( {
 	repointBlockId: vi.fn(),
 	resolveClientId: vi.fn(),
 } ) );
-vi.mock( '../../../utils/canvas-binding', () => ( { getBlockingMove: vi.fn() } ) );
+vi.mock( '../../../utils/canvas-binding', () => ( {
+	createCanvasMoveReader: vi.fn(),
+	getBlockingMove: vi.fn(),
+} ) );
 // The capture and the canvas measurements are stubbed; the sentences describing
 // what came back are pure and stay real, so the assertions here exercise them.
 vi.mock( '../../../utils/canvas-capture', async () => ( {
@@ -112,6 +115,7 @@ beforeEach( () => {
 	vi.resetAllMocks();
 	vi.spyOn( console, 'error' ).mockImplementation( () => {} );
 	vi.mocked( isEditorPage ).mockReturnValue( true );
+	vi.mocked( createCanvasMoveReader ).mockReturnValue( () => null );
 	vi.mocked( resolveClientId ).mockImplementation( ( id ) => `resolved-${ id }` );
 	vi.mocked( getPageBlocks ).mockReturnValue( {
 		blocks: [ paragraph( 'Old' ) ],
@@ -477,6 +481,26 @@ describe( 'applyBlockEditsCallback', () => {
 		// The page on screen is another one, so only the writes decide.
 		expect( haveBlocksChanged ).not.toHaveBeenCalled();
 		expect( recorder.markWritten.mock.calls ).toEqual( written ? [ [ 'blocks' ] ] : [] );
+	} );
+
+	it( 'checks a call no chat made against its own canvas throughout', async () => {
+		const getOwnMove = () => null;
+		vi.mocked( createCanvasMoveReader ).mockReturnValue( getOwnMove );
+
+		await applyBlockEditsCallback( { ...input, toolCallId: null } );
+
+		expect( applyEdits ).toHaveBeenCalledWith(
+			expect.anything(),
+			expect.objectContaining( { getOwnMove } )
+		);
+		expect( vi.mocked( getBlockingMove ).mock.calls ).toEqual( [ [ getOwnMove ], [ getOwnMove ] ] );
+	} );
+
+	// Big Sky's site build sends no id, unlike WebMCP's `null`.
+	it( 'checks a call with no id against the page the chat last saw', async () => {
+		await applyBlockEditsCallback( { updates: [ update ] } );
+
+		expect( vi.mocked( getBlockingMove ).mock.calls ).toEqual( [ [ undefined ], [ undefined ] ] );
 	} );
 
 	it( 'takes an input that is not an object as an empty request', async () => {
