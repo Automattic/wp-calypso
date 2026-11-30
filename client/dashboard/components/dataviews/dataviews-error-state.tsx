@@ -1,5 +1,6 @@
 import { Button } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
+import { ButtonStack } from '../button-stack';
 import { DataViewsEmptyStateLayout } from './dataviews-empty-state-layout';
 
 interface DataViewsErrorStateProps {
@@ -21,16 +22,18 @@ export function DataViewsErrorState( {
 			description={ __( 'Something went wrong. Check your connection and try again.' ) }
 			isBorderless={ isBorderless }
 		>
-			<Button
-				__next40pxDefaultSize
-				variant="secondary"
-				isBusy={ isRetrying }
-				disabled={ isRetrying }
-				accessibleWhenDisabled
-				onClick={ onRetry }
-			>
-				{ __( 'Try again' ) }
-			</Button>
+			<ButtonStack justify="center" wrap>
+				<Button
+					__next40pxDefaultSize
+					variant="secondary"
+					isBusy={ isRetrying }
+					disabled={ isRetrying }
+					accessibleWhenDisabled
+					onClick={ onRetry }
+				>
+					{ __( 'Try again' ) }
+				</Button>
+			</ButtonStack>
 		</DataViewsEmptyStateLayout>
 	);
 }
