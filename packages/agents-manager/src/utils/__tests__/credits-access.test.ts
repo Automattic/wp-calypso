@@ -107,12 +107,12 @@ describe( 'getCreditsPurchaseOptions', () => {
 			).toEqual( { purchaseUrl: TOP_UP_URL, purchaseKind: 'top_up' } );
 		} );
 
-		it( 'points an admin who didn’t buy the plan to the plan owner to add more', () => {
+		it( 'points an admin who didn’t buy the plan to the plan owner, with add-more notices', () => {
 			expect(
 				getCreditsPurchaseOptions( TOP_UP, { canBuyCredits: true, canUpgrade: false } )
 			).toEqual( {
 				askToUpgrade: 'plan-owner-top-up',
-				purchaseHint: 'Ask the plan owner to add more.',
+				purchaseHint: PLAN_OWNER_HINT,
 			} );
 		} );
 

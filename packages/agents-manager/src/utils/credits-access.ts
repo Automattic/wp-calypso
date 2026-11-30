@@ -73,14 +73,8 @@ export function getCreditsPurchaseOptions(
 	if ( access?.canUpgrade !== false ) {
 		return {};
 	}
-	if ( planPurchaseLink.kind === 'top_up' ) {
-		return {
-			askToUpgrade: 'plan-owner-top-up',
-			purchaseHint: __( 'Ask the plan owner to add more.', __i18n_text_domain__ ),
-		};
-	}
 	return {
-		askToUpgrade: 'plan-owner',
+		askToUpgrade: planPurchaseLink.kind === 'top_up' ? 'plan-owner-top-up' : 'plan-owner',
 		purchaseHint: __(
 			'This plan was purchased by a different WordPress.com account. To manage this plan, log in to that account or contact the account owner.',
 			__i18n_text_domain__

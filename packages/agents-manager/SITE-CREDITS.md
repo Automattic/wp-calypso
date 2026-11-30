@@ -36,6 +36,8 @@ Only the plan buyer may upgrade or buy a credits pack, on every plan. So pass th
   - `plan-owner-top-up`, asked to add more, for an admin who didn't buy the plan on Business and Commerce.
 - When the response doesn't say, it gives nothing.
 
+On every plan, the meter, `/credits` and Image Studio's meter show an admin who didn't buy the plan the same `purchaseHint`: "This plan was purchased by a different WordPress.com account. To manage this plan, log in to that account or contact the account owner." Only the notices differ: "Ask the plan owner to upgrade." on Personal and Premium, "Ask the plan owner to add more." on Business and Commerce.
+
 ## Calls to action
 
 - `getCreditsPurchaseAction( options )` turns `getCreditsPurchaseOptions()`'s result into a button labelled Upgrade or Add credits that opens in a new tab. The chat notice's `action` and `CreditsMeter`'s `action` both take it; add an `onClick` to record the click.
