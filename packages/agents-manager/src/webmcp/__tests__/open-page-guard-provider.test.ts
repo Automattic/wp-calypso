@@ -1,0 +1,99 @@
+import { vi } from 'vitest';
+import { resolveCanvasKey } from '../../utils/canvas-binding';
+import type { ToolProvider } from '../../extension-types';
+
+vi.mock( '../../utils/canvas-binding', () => ( { resolveCanvasKey: vi.fn() } ) );
+
+const EDIT = 'big-sky/apply-block-edits';
+const RENAME = 'big-sky/edit-entity-record';
+const READ_TREE = 'agents-manager/get-block-tree';
+const READ_STATE = 'agents-manager/get-editor-state';
+
+const executeAbility = vi.fn();
+const toolProvider: ToolProvider = { getAbilities: vi.fn(), executeAbility };
+const success = { result: { success: true } };
+const refusal = {
+	result: expect.objectContaining( {
+		success: false,
+		error: expect.stringContaining( 'not the one you last read' ),
+	} ),
+	returnToAgent: true,
+};
+
+const openPage = ( key: string | null ) => vi.mocked( resolveCanvasKey ).mockReturnValue( key );
+
+describe( 'withOpenPageGuard', () => {
+	let withOpenPageGuard: typeof import( '../open-page-guard-provider' ).withOpenPageGuard;
+
+	// A new guard for each call, as opening another page replaces the adapter.
+	const call = ( name: string ) => withOpenPageGuard( toolProvider ).executeAbility( name, {} );
+
+	beforeEach( async () => {
+		vi.resetModules();
+		( { withOpenPageGuard } = await import( '../open-page-guard-provider' ) );
+		executeAbility.mockReset().mockResolvedValue( success );
+		openPage( 'page:1' );
+	} );
+
+	it.each( [
+		[ EDIT, READ_TREE ],
+		[ RENAME, READ_STATE ],
+	] )( 'refuses %s on another page after %s, until that page is read', async ( edit, read ) => {
+		await call( read );
+		openPage( 'page:2' );
+
+		expect( await call( edit ) ).toEqual( refusal );
+		expect( executeAbility ).not.toHaveBeenCalledWith( edit, {} );
+
+		await call( read );
+
+		expect( await call( edit ) ).toBe( success );
+	} );
+
+	it( 'runs an edit once the page last read is open again', async () => {
+		await call( READ_TREE );
+		openPage( 'page:2' );
+		await call( EDIT );
+		openPage( 'page:1' );
+
+		expect( await call( EDIT ) ).toBe( success );
+	} );
+
+	it.each( [ 'page:1', null ] )( 'refuses an edit before any read, with %s open', async ( key ) => {
+		openPage( key );
+
+		expect( await call( EDIT ) ).toEqual( refusal );
+	} );
+
+	it( 'runs a tool that does not edit the open page after a page change', async () => {
+		await call( READ_TREE );
+		openPage( 'page:2' );
+
+		expect( await call( 'big-sky/apply-update-theme' ) ).toBe( success );
+	} );
+
+	it.each( [
+		[ 'a read that failed', READ_TREE, { result: { success: false } } ],
+		[ 'a tool that reads no page', 'core/get-site-info', success ],
+	] )( 'keeps refusing after %s on the new page', async ( _, name, result ) => {
+		await call( READ_TREE );
+		openPage( 'page:2' );
+		executeAbility.mockResolvedValueOnce( result );
+
+		await call( name );
+
+		expect( await call( EDIT ) ).toEqual( refusal );
+	} );
+
+	it( 'counts the page open when the read started', async () => {
+		executeAbility.mockImplementationOnce( async () => {
+			openPage( 'page:2' );
+
+			return success;
+		} );
+
+		await call( READ_TREE );
+
+		expect( await call( EDIT ) ).toEqual( refusal );
+	} );
+} );
