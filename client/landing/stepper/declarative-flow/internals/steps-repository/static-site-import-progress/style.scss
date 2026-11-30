@@ -33,21 +33,9 @@
 	max-width: min( 640px, calc( ( 100vh - 160px ) * 4 / 3 ) );
 }
 
-// Every step keeps room for its activity line, so the markers stay evenly spaced.
-.static-site-import-progress-step .static-site-import-steps__item:not( :last-child ) {
-	min-height: 58px;
-}
-
-.static-site-import-progress-step__email {
-	margin: 0;
-	padding-block-start: 24px;
-	border-block-start: 1px solid var( --color-border-subtle );
-	color: var( --color-text-subtle );
-	font-size: 0.875rem;
-
-	strong {
-		color: var( --color-text );
-	}
+.static-site-import-progress-step__continue {
+	width: 100%;
+	justify-content: center;
 }
 
 // While the copy is built, a frosted curtain with a blue edge comes down over the site and reveals it.

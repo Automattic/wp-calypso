@@ -1,3 +1,15 @@
+import {
+	decodeStaticSiteImportPath,
+	formatStaticSiteImportCount,
+	formatStaticSiteImportDuration,
+	getStaticSiteImportBuildActivity,
+	getStaticSiteImportCopyActivity,
+	getStaticSiteImportCopyCount,
+	getStaticSiteImportDeliveryActivity,
+	getStaticSiteImportFindActivity,
+	getStaticSiteImportOverallProgress,
+	getStaticSiteImportStep,
+} from '@automattic/api-core';
 import { formatNumber } from '@automattic/number-formatters';
 import {
 	Spinner,
@@ -20,7 +32,6 @@ import { getSourceHost } from './use-static-site-import';
 import type { StaticSiteImport, StaticSiteImportSearch } from './use-static-site-import';
 import type {
 	StaticSiteImportBand,
-	StaticSiteImportDelivery,
 	StaticSiteImportCapability,
 	StaticSiteImportInspection,
 	StaticSiteImportPreviewSummary,
@@ -29,236 +40,6 @@ import type {
 } from '@automattic/api-core';
 
 import './style.scss';
-
-/**
- * The checklist item the move is on, from what the server reports: the runner finds the source's
- * pages, copies them, builds the WordPress site from the copy, and wpcom then delivers it here.
- */
-function getCurrentStep( session?: StaticSiteImportSession ) {
-	const progress = session?.progress;
-	switch ( session?.state ) {
-		case 'capturing':
-			return progress?.pages_total && ! progress.finding_pages ? 1 : 0;
-		case 'building':
-			return 2;
-		case 'preview_ready':
-		case 'queued':
-		case 'finished':
-			return 3;
-		default:
-			return 0;
-	}
-}
-
-const formatCount = ( current: number, total: number ) =>
-	sprintf(
-		/* translators: %1$s: formatted number of pages done so far, %2$s: formatted number of pages in all. */
-		__( '%1$s of %2$s' ),
-		formatNumber( current ),
-		formatNumber( total )
-	);
-
-const getCopyCount = ( captured: number, total: number ) =>
-	captured === 0 ? __( 'Working on the first page' ) : formatCount( captured, total );
-
-function formatDuration( seconds: number ) {
-	const whole = Math.max( 0, Math.floor( seconds ) );
-	if ( whole < 60 ) {
-		return sprintf(
-			/* translators: %s: a number of seconds, e.g. "42s". */
-			__( '%ss' ),
-			formatNumber( whole )
-		);
-	}
-	return sprintf(
-		/* translators: %1$s: minutes, %2$s: seconds with a leading zero, e.g. "3m 05s". */
-		__( '%1$sm %2$ss' ),
-		formatNumber( Math.floor( whole / 60 ) ),
-		String( whole % 60 ).padStart( 2, '0' )
-	);
-}
-
-/** A page path as the reader would type it, e.g. `/café/` rather than `/caf%C3%A9/`. */
-function readablePath( path: string ) {
-	try {
-		return decodeURIComponent( path );
-	} catch {
-		return path;
-	}
-}
-
-/**
- * What the build is doing, from the importer's own step. Steps that work page by page also say how
- * many pages are done. Servers that don't report the step show no detail.
- */
-function getBuildDetail( progress?: StaticSiteImportProgress ) {
-	if ( progress?.phase === 'exporting' ) {
-		return __( 'Packaging your site' );
-	}
-	const building = progress?.building;
-	if ( ! building ) {
-		return progress?.phase === 'building' ? __( 'Setting up WordPress' ) : '';
-	}
-	const hasCount = building.total > 0;
-	const isFirst = building.current === 0;
-	switch ( building.stage ) {
-		case 'freezing':
-		case 'prepare_shared':
-		case 'preparing_shared':
-			return __( 'Preparing your styles and layout' );
-		case 'prepare_pages':
-		case 'preparing_pages':
-			if ( ! hasCount ) {
-				return __( 'Preparing your pages' );
-			}
-			return isFirst
-				? __( 'Preparing your pages · Working on the first page' )
-				: sprintf(
-						/* translators: %s: progress such as "3 of 12". */
-						__( 'Preparing your pages · %s' ),
-						formatCount( building.current, building.total )
-					);
-		case 'compile_pages':
-		case 'compiling_pages':
-			if ( ! hasCount ) {
-				return __( 'Turning your pages into blocks' );
-			}
-			return isFirst
-				? __( 'Turning your pages into blocks · Working on the first block' )
-				: sprintf(
-						/* translators: %s: progress such as "3 of 12". */
-						__( 'Turning your pages into blocks · %s' ),
-						formatCount( building.current, building.total )
-					);
-		case 'compose':
-		case 'composed':
-		case 'canonical_plan':
-			return __( 'Putting your theme together' );
-		case 'prepare_lifecycle':
-		case 'dependencies_prepared':
-		case 'materialize':
-		case 'materialization_claimed':
-		case 'completed':
-			return __( 'Creating your pages and theme' );
-		default:
-			return '';
-	}
-}
-
-/** What capture is doing right now: the page it saved last, or the stage that ends it. */
-function getCopyActivity( progress?: StaticSiteImportProgress ) {
-	switch ( progress?.capture_stage ) {
-		case 'media':
-			return __( 'Saving your images' );
-		case 'finalizing':
-			return __( 'Saving your pages' );
-	}
-	const page = progress?.current_page;
-	if ( ! page ) {
-		return '';
-	}
-	return page === '/'
-		? __( 'Copied your home page' )
-		: sprintf(
-				/* translators: %s: the path of a page on the site being moved, e.g. /about-us/. */
-				__( 'Copied %s' ),
-				readablePath( page )
-			);
-}
-
-function getFindActivity( progress?: StaticSiteImportProgress ) {
-	if ( progress?.finding_pages ) {
-		return __( 'Following the links between your pages' );
-	}
-	return progress?.phase === 'inspecting' ? __( 'Looking at how your site is built' ) : '';
-}
-
-/**
- * How far the whole move is, out of 100. Copying and building are weighted by the pages they've
- * done; delivery reports nothing, so it holds near the end until the site is ready.
- */
-/** What the restore onto the site is doing, in the reader's words. */
-function getDeliveryActivity( delivery?: StaticSiteImportDelivery ) {
-	switch ( delivery?.stage ) {
-		case 'preparing':
-			return __( 'Getting your site ready to move' );
-		case 'convert_to_atomic':
-			return __( 'Setting up your site’s hosting' );
-		case 'download_archive':
-			return __( 'Sending your site to its new home' );
-		case 'unpack_file':
-			return __( 'Unpacking your site' );
-		case 'preprocess':
-			return __( 'Preparing your files' );
-		case 'process_files':
-			return __( 'Copying your files' );
-		case 'recreate_database':
-		case 'postprocess_database':
-			return __( 'Setting up your content' );
-		case 'verify_site_integrity':
-			return __( 'Checking everything works' );
-		case 'clean_up':
-			return __( 'Finishing up' );
-		default:
-			return '';
-	}
-}
-
-function getOverallProgress( session?: StaticSiteImportSession ) {
-	const progress = session?.progress;
-	const fraction = ( current = 0, total = 0 ) => ( total > 0 ? Math.min( current / total, 1 ) : 0 );
-	switch ( getCurrentStep( session ) ) {
-		case 0:
-			return progress?.finding_pages ? 6 : 2;
-		case 1:
-			if ( progress?.capture_stage === 'finalizing' ) {
-				return 46;
-			}
-			if ( progress?.capture_stage === 'media' ) {
-				return 43;
-			}
-			return 10 + 30 * fraction( progress?.pages_captured, progress?.pages_total );
-		case 2: {
-			if ( progress?.phase === 'exporting' ) {
-				return 86;
-			}
-			const building = progress?.building;
-			const pages = fraction( building?.current, building?.total );
-			switch ( building?.stage ) {
-				case undefined:
-					return 48;
-				case 'freezing':
-				case 'prepare_shared':
-				case 'preparing_shared':
-					return 52;
-				case 'prepare_pages':
-				case 'preparing_pages':
-					return 54 + 6 * pages;
-				case 'compile_pages':
-				case 'compiling_pages':
-					return 60 + 16 * pages;
-				case 'compose':
-				case 'composed':
-				case 'canonical_plan':
-					return 78;
-				default:
-					return 82;
-			}
-		}
-		default: {
-			const delivery = progress?.delivery;
-			if ( ! delivery?.total_steps ) {
-				return 88;
-			}
-			// Within copying files, the files themselves fill the step.
-			const files =
-				delivery.stage === 'process_files'
-					? fraction( delivery.files?.done, delivery.files?.total )
-					: 0;
-			return 88 + 11 * fraction( delivery.step - 1 + files, delivery.total_steps );
-		}
-	}
-}
 
 /** The current time in seconds, ticking once a second while `isRunning`. */
 function useNow( isRunning: boolean ) {
@@ -316,8 +97,9 @@ function RollingLine( { text, className }: { text: string; className?: string } 
 
 /**
  * A browser window onto the site being moved. Its address follows the page being copied. With the
- * source's address, two cards collide inside it; without, it lists the pages copied, then shows
- * capture's screenshot of the home page once there is one.
+ * source's address, two cards collide inside it, for the whole move or, with `listsPages`, until
+ * the first page is copied. Without the address, it lists the pages copied, then shows capture's
+ * screenshot of the home page once there is one.
  */
 function SiteSnapshot( {
 	sourceUrl,
@@ -325,9 +107,12 @@ function SiteSnapshot( {
 	destinationHost,
 	session,
 	step,
+	listsPages = false,
 }: {
-	/** The address the customer gave. Its screenshot rides two colliding cards for the whole move, in place of the page list. */
+	/** The address the customer gave. Its screenshot rides two colliding cards, in place of the page list. */
 	sourceUrl?: string;
+	/** Once a page is copied, the list of pages takes over from the colliding cards. */
+	listsPages?: boolean;
 	sourceHost: string;
 	/** Shown in the address bar once the copy is being built there, when given. */
 	destinationHost?: string;
@@ -345,7 +130,7 @@ function SiteSnapshot( {
 	}
 	const path =
 		step === 1 && progress?.current_page && ! progress.capture_stage
-			? readablePath( progress.current_page )
+			? decodeStaticSiteImportPath( progress.current_page )
 			: '/';
 	// The pages seen copied while watching, newest first, for servers that only name the latest one.
 	const [ copied, setCopied ] = useState< string[] >( [] );
@@ -379,7 +164,9 @@ function SiteSnapshot( {
 	if ( step === 1 && progress?.current_page && ! copied.includes( progress.current_page ) ) {
 		setCopied( [ progress.current_page, ...copied ] );
 	}
-	const isListShown = pages.length > 0 && ! sourceUrl;
+	const isListShown =
+		pages.length > 0 &&
+		( ! sourceUrl || ( listsPages && pages.some( ( page ) => page.captured ) ) );
 
 	return (
 		<figure
@@ -407,7 +194,7 @@ function SiteSnapshot( {
 					<span />
 					<span />
 				</div>
-				{ sourceUrl && <CollidingCardsPreview url={ sourceUrl } /> }
+				{ sourceUrl && ! isListShown && <CollidingCardsPreview url={ sourceUrl } /> }
 				{ isListShown && (
 					<ol
 						ref={ pagesRef }
@@ -417,7 +204,9 @@ function SiteSnapshot( {
 						{ pages.map( ( { path, captured } ) => (
 							<li key={ path } className={ clsx( { 'is-captured': captured } ) }>
 								<Icon icon={ check } size={ 20 } />
-								<span>{ path === '/' ? __( 'Home page' ) : readablePath( path ) }</span>
+								<span>
+									{ path === '/' ? __( 'Home page' ) : decodeStaticSiteImportPath( path ) }
+								</span>
 							</li>
 						) ) }
 					</ol>
@@ -602,15 +391,9 @@ function MoveFacts( { session, locale }: { session?: StaticSiteImportSession; lo
 	);
 }
 
-function MovingChecklist( {
-	session,
-	lastLabel = __( 'Moving it onto your site' ),
-}: {
-	session?: StaticSiteImportSession;
-	lastLabel?: string;
-} ) {
+function MovingChecklist( { session }: { session?: StaticSiteImportSession } ) {
 	const progress = session?.progress;
-	const current = getCurrentStep( session );
+	const current = getStaticSiteImportStep( session );
 	const delivery = progress?.delivery;
 	const startedAt =
 		current === 3
@@ -646,31 +429,32 @@ function MovingChecklist( {
 	const items = [
 		{
 			label: __( 'Finding your pages' ),
-			activity: pagesFoundDetail || ( current === 0 ? getFindActivity( progress ) : '' ),
+			activity:
+				pagesFoundDetail || ( current === 0 ? getStaticSiteImportFindActivity( progress ) : '' ),
 			count: '',
 			seconds: progress?.step_seconds?.inspecting,
 		},
 		{
 			label: __( 'Copying your pages' ),
-			activity: current === 1 ? getCopyActivity( progress ) : pagesCopiedDetail,
+			activity: current === 1 ? getStaticSiteImportCopyActivity( progress ) : pagesCopiedDetail,
 			count:
 				current === 1 && pagesTotal
-					? getCopyCount( progress?.pages_captured ?? 0, pagesTotal )
+					? getStaticSiteImportCopyCount( progress?.pages_captured ?? 0, pagesTotal )
 					: '',
 			seconds: progress?.step_seconds?.capturing,
 		},
 		{
 			label: __( 'Building your WordPress site' ),
-			activity: current === 2 ? getBuildDetail( progress ) : '',
+			activity: current === 2 ? getStaticSiteImportBuildActivity( progress ) : '',
 			count: '',
 			seconds: undefined,
 		},
 		{
-			label: lastLabel,
-			activity: current === 3 ? getDeliveryActivity( delivery ) : '',
+			label: __( 'Moving it onto your site' ),
+			activity: current === 3 ? getStaticSiteImportDeliveryActivity( delivery ) : '',
 			count:
 				current === 3 && delivery?.stage === 'process_files' && delivery.files?.total
-					? formatCount( delivery.files.done, delivery.files.total )
+					? formatStaticSiteImportCount( delivery.files.done, delivery.files.total )
 					: '',
 			seconds: undefined,
 		},
@@ -681,8 +465,9 @@ function MovingChecklist( {
 			{ items.map( ( item, index ) => {
 				const isDone = index < current;
 				const isCurrent = index === current;
-				const elapsed = isCurrent && startedAt ? formatDuration( now - startedAt ) : '';
-				const took = isDone && item.seconds ? formatDuration( item.seconds ) : '';
+				const elapsed =
+					isCurrent && startedAt ? formatStaticSiteImportDuration( now - startedAt ) : '';
+				const took = isDone && item.seconds ? formatStaticSiteImportDuration( item.seconds ) : '';
 				return (
 					<HStack
 						as="li"
@@ -731,7 +516,7 @@ function MovingChecklist( {
 }
 
 function MoveProgressBar( { session }: { session?: StaticSiteImportSession } ) {
-	const overall = useHighWater( getOverallProgress( session ) );
+	const overall = useHighWater( getStaticSiteImportOverallProgress( session ) );
 	return (
 		<Progress.Root
 			className="static-site-import-moving__progress"
@@ -745,25 +530,16 @@ function MoveProgressBar( { session }: { session?: StaticSiteImportSession } ) {
 	);
 }
 
-/** The move’s steps, for a page of its own while a preview is built. */
-export function StaticSiteImportPreviewSteps( { siteImport }: { siteImport: StaticSiteImport } ) {
-	return (
-		<MovingChecklist
-			session={ siteImport.session }
-			lastLabel={ __( 'Getting your preview ready' ) }
-		/>
-	);
-}
-
-/** A window onto the site as it's copied, then onto the copy as it's built. */
+/** A window onto the site as it's copied: two colliding cards, then the pages as they're copied. */
 export function StaticSiteImportPreviewWindow( {
 	siteImport,
 	search,
 }: {
-	siteImport: StaticSiteImport;
+	/** Absent until the move has started. */
+	siteImport?: StaticSiteImport | null;
 	search: StaticSiteImportSearch;
 } ) {
-	const session = siteImport.session;
+	const session = siteImport?.session;
 
 	return (
 		<div className="static-site-import-preview-window">
@@ -772,7 +548,8 @@ export function StaticSiteImportPreviewWindow( {
 				sourceHost={ getSourceHost( search.from ) }
 				destinationHost={ getSourceHost( session?.site_url ) }
 				session={ session }
-				step={ getCurrentStep( session ) }
+				step={ getStaticSiteImportStep( session ) }
+				listsPages
 			/>
 		</div>
 	);
@@ -794,7 +571,7 @@ export function StaticSiteImportProgress( {
 } ) {
 	const sourceHost = getSourceHost( search.from );
 	const session = siteImport.session;
-	const step = getCurrentStep( session );
+	const step = getStaticSiteImportStep( session );
 
 	return (
 		<Card>
