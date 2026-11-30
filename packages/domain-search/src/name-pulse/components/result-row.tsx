@@ -193,6 +193,13 @@ export const NamePulseResultRow = ( {
 	} = useNamePulseCartToggle( row, position, getRendered, row.policy_notices );
 	const isMutating = !! useIsMutating();
 	const showContinue = inCart && !! config.showContinueCtaInCart;
+	let cartButtonLabel: string = __( 'Add to cart' );
+
+	if ( showContinue ) {
+		cartButtonLabel = __( 'Continue' );
+	} else if ( inCart ) {
+		cartButtonLabel = __( 'Remove from cart' );
+	}
 
 	// Reported once per result set, when the row has a verdict, taken names included.
 	useEffect( () => {
@@ -291,31 +298,21 @@ export const NamePulseResultRow = ( {
 						/>
 					</Tooltip>
 				) }
-				{ isAvailable && ! error && showContinue && (
+				{ /* One button for adding and continuing, so it keeps focus when the
+				     result goes to the cart. */ }
+				{ isAvailable && ! error && (
 					<Button
 						className="name-pulse-row__cart"
-						icon={ arrowRight }
-						label={ __( 'Continue' ) }
-						variant="primary"
-						isPressed
-						aria-pressed="mixed"
-						size="compact"
-						disabled={ isMutating }
-						accessibleWhenDisabled
-						onClick={ () => events.onContinue() }
-					/>
-				) }
-				{ isAvailable && ! error && ! showContinue && (
-					<Button
-						className="name-pulse-row__cart"
-						icon={ cartIcon }
-						label={ inCart ? __( 'Remove from cart' ) : __( 'Add to cart' ) }
+						icon={ showContinue ? arrowRight : cartIcon }
+						label={ cartButtonLabel }
 						variant={ inCart ? 'primary' : undefined }
 						size="compact"
-						isBusy={ isPending }
-						disabled={ isPending }
-						aria-pressed={ inCart }
-						onClick={ toggleCart }
+						isPressed={ showContinue }
+						isBusy={ ! showContinue && isPending }
+						disabled={ showContinue ? isMutating : isPending }
+						accessibleWhenDisabled={ showContinue }
+						aria-pressed={ showContinue ? 'mixed' : inCart }
+						onClick={ showContinue ? () => events.onContinue() : toggleCart }
 					/>
 				) }
 			</span>

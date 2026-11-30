@@ -1090,6 +1090,45 @@ describe( 'NamePulseResults', () => {
 		expect( cart.onRemoveItem ).not.toHaveBeenCalled();
 	} );
 
+	it( 'keeps focus on the row button when it turns into Continue', async () => {
+		const user = userEvent.setup();
+		const onContinue = vi.fn();
+		const cart = buildCart();
+		const { rerender } = render(
+			<NamePulseTestSearch
+				query="icecream"
+				cart={ cart }
+				events={ { onContinue } }
+				showContinueCtaInCart
+			/>
+		);
+
+		const row = within( await findRow( 'icecream.net' ) );
+		await within( rowFor( 'icecream.net' ) ).findByText( '$24' );
+		const button = row.getByRole( 'button', { name: 'Add to cart' } );
+		button.focus();
+		await user.keyboard( '{Enter}' );
+		await waitFor( () => expect( cart.onAddItem ).toHaveBeenCalled() );
+
+		rerender(
+			<NamePulseTestSearch
+				query="icecream"
+				cart={ {
+					...cart,
+					items: [ { uuid: 'uuid-net', domain: 'icecream', tld: 'net', price: '$24' } ],
+					hasItem: ( domainName: string ) => domainName === 'icecream.net',
+				} }
+				events={ { onContinue } }
+				showContinueCtaInCart
+			/>
+		);
+
+		expect( await row.findByRole( 'button', { name: 'Continue' } ) ).toBe( button );
+		expect( button ).toHaveFocus();
+		await user.keyboard( '{Enter}' );
+		expect( onContinue ).toHaveBeenCalledTimes( 1 );
+	} );
+
 	it( 'adds the exact-match card to the cart through the real-time check, then offers to continue', async () => {
 		const user = userEvent.setup();
 		const onContinue = vi.fn();
