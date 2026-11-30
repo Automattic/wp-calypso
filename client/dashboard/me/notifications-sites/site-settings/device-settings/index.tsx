@@ -213,12 +213,7 @@ export const DevicesSettings = ( { siteId }: { siteId: number } ) => {
 					onChange={ handleChange }
 				/>
 				<HStack spacing={ 4 } alignment="start" justify="flex-start">
-					<Button
-						onClick={ askForConfirmation }
-						variant="primary"
-						isBusy={ isUpdating }
-						disabled={ isUpdating || ! hasDevices }
-					>
+					<Button onClick={ askForConfirmation } variant="primary" disabled={ ! hasDevices }>
 						{ __( 'Apply to all sites' ) }
 					</Button>
 				</HStack>
