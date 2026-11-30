@@ -5,6 +5,7 @@ import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import nock from 'nock';
 import { vi } from 'vitest';
+import { navigationStore } from '../../../app/navigation-blocker/navigation-blocker-store';
 import { render } from '../../../test-utils';
 import AgencyPartnerDirectoryDetails from '../details';
 import PartnerDirectoryDetailsContent from '../details/details-content';
@@ -105,6 +106,21 @@ describe( '<AgencyPartnerDirectoryDetails>', () => {
 		expect( screen.getByRole( 'textbox', { name: 'Company email' } ) ).toHaveValue(
 			'test@example.com'
 		);
+	} );
+
+	test( 'asks before leaving with unsaved changes', async () => {
+		mockAgency( makeProfile() );
+		mockCountryRegions();
+
+		render( <AgencyPartnerDirectoryDetails /> );
+
+		const bio = await screen.findByRole( 'textbox', { name: 'Company bio' } );
+		expect( screen.getByRole( 'link', { name: 'Cancel' } ) ).toBeVisible();
+		expect( navigationStore.getSnapshot().shouldBlock ).toBe( false );
+
+		await userEvent.type( bio, ' And apps.' );
+
+		expect( navigationStore.getSnapshot().shouldBlock ).toBe( true );
 	} );
 
 	test( 'saves the profile and reports the saved agency back', async () => {

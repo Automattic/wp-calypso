@@ -18,12 +18,15 @@ import {
 import { createInterpolateElement } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
 import { Link } from '@wordpress/ui';
+import fastDeepEqual from 'fast-deep-equal/es6';
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { NavigationBlocker } from '../../../app/navigation-blocker';
 import { withSnackbar } from '../../../app/snackbars/with-snackbar';
 import { ButtonStack } from '../../../components/button-stack';
 import { Card, CardBody } from '../../../components/card';
 import { SectionHeader } from '../../../components/section-header';
 import { Text } from '../../../components/text';
+import LinkButton from '../link-button';
 import {
 	BUDGET_LOWER_RANGES,
 	getAvailableIndustries,
@@ -61,6 +64,9 @@ interface PartnerDirectoryDetailsContentProps {
 	onSubmitSuccess?: ( agency: Agency ) => void;
 	onSubmitError?: ( failure: DetailsSubmitFailure ) => void;
 	openSupportGuide?: ( url: string ) => void;
+	/** Where the Cancel button leads back to. No Cancel button renders without it. */
+	cancelUrl?: string;
+	shouldUseRouterLink?: boolean;
 }
 
 /*
@@ -85,11 +91,14 @@ export default function PartnerDirectoryDetailsContent( {
 	onSubmitSuccess,
 	onSubmitError,
 	openSupportGuide,
+	cancelUrl,
+	shouldUseRouterLink,
 }: PartnerDirectoryDetailsContentProps ) {
 	const initialFormData = getDetailsFormData( agency.profile );
 	const hasProfile = initialFormData !== null;
 
 	const { formData, setFormFields } = useDetailsForm( { initialFormData } );
+	const [ savedFormData, setSavedFormData ] = useState( formData );
 	const { validate, validationError, updateValidationError } = useDetailsFormValidation();
 
 	// A locally picked logo is only uploaded when the form is saved.
@@ -120,6 +129,7 @@ export default function PartnerDirectoryDetailsContent( {
 		} )
 	);
 	const isSubmitting = isUploadingLogo || isSaving;
+	const isDirty = logoFile !== null || ! fastDeepEqual( formData, savedFormData );
 
 	const contentRef = useRef< HTMLDivElement >( null );
 
@@ -206,7 +216,10 @@ export default function PartnerDirectoryDetailsContent( {
 				profile_budget_budget_lower_range: formData.budgetLowerRange,
 			},
 			{
-				onSuccess: ( updatedAgency ) => onSubmitSuccess?.( updatedAgency ),
+				onSuccess: ( updatedAgency ) => {
+					setSavedFormData( { ...formData, logoUrl } );
+					onSubmitSuccess?.( updatedAgency );
+				},
 				onError: () => onSubmitError?.( 'save' ),
 			}
 		);
@@ -221,6 +234,7 @@ export default function PartnerDirectoryDetailsContent( {
 
 	return (
 		<VStack ref={ contentRef } spacing={ 8 }>
+			<NavigationBlocker shouldBlock={ isDirty && ! isSubmitting } />
 			<Card>
 				<CardBody>
 					<VStack spacing={ 4 }>
@@ -496,6 +510,16 @@ export default function PartnerDirectoryDetailsContent( {
 				>
 					{ __( 'Save public profile' ) }
 				</Button>
+				{ cancelUrl && (
+					<LinkButton
+						href={ cancelUrl }
+						variant="tertiary"
+						disabled={ isSubmitting }
+						shouldUseRouterLink={ shouldUseRouterLink }
+					>
+						{ __( 'Cancel' ) }
+					</LinkButton>
+				) }
 			</ButtonStack>
 		</VStack>
 	);
