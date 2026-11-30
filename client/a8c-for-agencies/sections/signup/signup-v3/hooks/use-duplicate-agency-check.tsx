@@ -4,7 +4,7 @@
  * support. Automatticians and proxied visitors can bypass the check. Ported from signup-v2's contact form, with
  * the same Tracks events.
  */
-import { Button, ExternalLink, Modal } from '@wordpress/components';
+import { Button, Modal } from '@wordpress/components';
 import { useTranslate } from 'i18n-calypso';
 import { useCallback, useMemo, useRef, useState } from 'react';
 import {
@@ -14,7 +14,7 @@ import {
 import UserContactSupportModalForm from 'calypso/a8c-for-agencies/components/user-contact-support-modal-form';
 import { useDispatch } from 'calypso/state';
 import { recordTracksEvent } from 'calypso/state/analytics/actions';
-import { canSeeInternalFlags, useInternalFlagsReason } from '../components/internal-flags';
+import { InternalFlagsBox, canSeeInternalFlags } from '../components/internal-flags';
 import type { SignupContext } from './use-signup-context';
 import type { SignupData } from '../lib/signup-data';
 
@@ -28,7 +28,6 @@ export default function useDuplicateAgencyCheck(
 	const translate = useTranslate();
 	const dispatch = useDispatch();
 	const showInternalFlags = canSeeInternalFlags( signupContext );
-	const internalFlagsReason = useInternalFlagsReason( signupContext );
 	const nonUniqueDomains = useMemo(
 		() => new Set( signupContext?.non_unique_domains ?? [] ),
 		[ signupContext?.non_unique_domains ]
@@ -110,15 +109,16 @@ export default function useDuplicateAgencyCheck(
 				>
 					<p className="a4a-signup-v3-modal-text">
 						{ translate(
-							'We found an agency at {{strong}}%(domain)s{{/strong}}. Ask its owner to {{link}}invite you to the team{{/link}}. Not sure who that is? Our support team can help.',
+							'We found an agency that already signed up with {{code}}%(domain)s{{/code}}. Ask the agency owner to {{link}}invite you to the team →{{/link}}',
 							{
 								args: { domain: data.agencyUrl.trim().replace( /^https?:\/\/(www\.)?/, '' ) },
 								components: {
-									strong: <strong />,
+									code: <code />,
 									link: (
-										<ExternalLink
+										<a
 											href="https://agencieshelp.automattic.com/knowledge-base/invite-team-members/"
-											children={ null }
+											target="_blank"
+											rel="noopener noreferrer"
 										/>
 									),
 								},
@@ -126,18 +126,17 @@ export default function useDuplicateAgencyCheck(
 						) }
 					</p>
 					{ showInternalFlags && (
-						<p className="a4a-signup-v3-modal-internal">
-							{ internalFlagsReason }{ ' ' }
+						<InternalFlagsBox signupContext={ signupContext }>
 							<Button variant="link" onClick={ bypass }>
 								{ translate( 'Create a new agency anyway' ) }
 							</Button>
-						</p>
+						</InternalFlagsBox>
 					) }
 					<div className="a4a-signup-v3-modal-actions">
 						<Button __next40pxDefaultSize variant="secondary" onClick={ closeDuplicateModal }>
-							{ translate( 'Change my details' ) }
+							{ translate( 'Go back' ) }
 						</Button>
-						<Button __next40pxDefaultSize variant="primary" onClick={ contactSupport }>
+						<Button __next40pxDefaultSize variant="secondary" onClick={ contactSupport }>
 							{ translate( 'Contact support' ) }
 						</Button>
 					</div>

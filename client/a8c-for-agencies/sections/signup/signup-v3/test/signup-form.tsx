@@ -226,7 +226,7 @@ describe( 'SignupForm', () => {
 		expect(
 			await screen.findByRole( 'dialog', { name: 'Your agency may already be here' } )
 		).toBeVisible();
-		await user.click( screen.getByRole( 'button', { name: 'Change my details' } ) );
+		await user.click( screen.getByRole( 'button', { name: 'Go back' } ) );
 
 		await waitFor( () => expect( screen.queryByRole( 'dialog' ) ).not.toBeInTheDocument() );
 		expect(

@@ -8,6 +8,7 @@ import { useTranslate } from 'i18n-calypso';
 import { useDispatch } from 'calypso/state';
 import { recordTracksEvent } from 'calypso/state/analytics/actions';
 import type { SignupContext } from '../hooks/use-signup-context';
+import type { ReactNode } from 'react';
 
 export function canSeeInternalFlags( context: SignupContext | null ) {
 	return context?.is_automattician === true || context?.is_proxied === true;
@@ -28,6 +29,23 @@ export function useInternalFlagsReason( context: SignupContext | null ) {
 	);
 }
 
+// The grey box internal options sit in, here and in the duplicate-agency dialog.
+export function InternalFlagsBox( {
+	signupContext,
+	children,
+}: {
+	signupContext: SignupContext | null;
+	children: ReactNode;
+} ) {
+	const reason = useInternalFlagsReason( signupContext );
+	return (
+		<div className="a4a-signup-v3-internal-flags">
+			<p className="a4a-signup-v3-internal-flags-reason">{ reason }</p>
+			{ children }
+		</div>
+	);
+}
+
 type Props = {
 	signupContext: SignupContext | null;
 	skipHubspot: boolean;
@@ -41,15 +59,12 @@ export default function InternalFlags( {
 }: Props ) {
 	const translate = useTranslate();
 	const dispatch = useDispatch();
-	const reason = useInternalFlagsReason( signupContext );
-
 	if ( ! canSeeInternalFlags( signupContext ) ) {
 		return null;
 	}
 
 	return (
-		<div className="a4a-signup-v3-internal-flags">
-			<p className="a4a-signup-v3-internal-flags-reason">{ reason }</p>
+		<InternalFlagsBox signupContext={ signupContext }>
 			<CheckboxControl
 				__nextHasNoMarginBottom
 				label={ translate( "Don't send this signup to HubSpot" ) }
@@ -64,6 +79,6 @@ export default function InternalFlags( {
 					);
 				} }
 			/>
-		</div>
+		</InternalFlagsBox>
 	);
 }
