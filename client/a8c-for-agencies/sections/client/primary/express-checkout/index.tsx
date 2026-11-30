@@ -2,6 +2,10 @@ import { fetchStripeConfiguration } from '@automattic/api-core';
 import { StripeHookProvider } from '@automattic/calypso-stripe';
 import { CheckoutErrorBoundary } from '@automattic/composite-checkout';
 import { useTranslate } from 'i18n-calypso';
+import {
+	getCalypsoCheckoutUrl,
+	getCalypsoPendingPageOrigin,
+} from 'calypso/my-sites/checkout/calypso-checkout-return-urls';
 import CalypsoShoppingCartProvider from 'calypso/my-sites/checkout/calypso-shopping-cart-provider';
 import CheckoutQueryClientProvider from 'calypso/my-sites/checkout/checkout-query-client-provider';
 import CheckoutMain from 'calypso/my-sites/checkout/src/components/checkout-main';
@@ -47,6 +51,8 @@ function ClientExpressCheckoutContent() {
 			cartKey={ cartKey }
 			user={ user }
 			sitelessCheckoutType="a4a"
+			getCheckoutUrl={ getCalypsoCheckoutUrl }
+			pendingPageOrigin={ getCalypsoPendingPageOrigin( 'a4a' ) }
 			redirectTo={ redirectTo }
 			customizedPreviousPath={ EXPRESS_CHECKOUT_REDIRECT_URL }
 			isLoggedOutCart={ ! userLoggedIn }

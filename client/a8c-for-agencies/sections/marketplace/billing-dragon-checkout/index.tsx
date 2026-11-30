@@ -8,6 +8,10 @@ import { useTranslate } from 'i18n-calypso';
 import { useEffect, useState } from 'react';
 import A4ALogo from 'calypso/a8c-for-agencies/components/a4a-logo';
 import { A4A_MARKETPLACE_LINK } from 'calypso/a8c-for-agencies/components/sidebar-menu/lib/constants';
+import {
+	getCalypsoCheckoutUrl,
+	getCalypsoPendingPageOrigin,
+} from 'calypso/my-sites/checkout/calypso-checkout-return-urls';
 import CalypsoShoppingCartProvider from 'calypso/my-sites/checkout/calypso-shopping-cart-provider';
 import CheckoutQueryClientProvider from 'calypso/my-sites/checkout/checkout-query-client-provider';
 import CartMessageCleanup from 'calypso/my-sites/checkout/src/components/cart-message-cleanup';
@@ -313,6 +317,8 @@ function BillingDragonCheckoutContent( {
 				cartKey={ cartKey }
 				user={ user }
 				sitelessCheckoutType="a4a"
+				getCheckoutUrl={ getCalypsoCheckoutUrl }
+				pendingPageOrigin={ getCalypsoPendingPageOrigin( 'a4a' ) }
 				redirectTo={
 					successUrl ??
 					getSuccessRedirectUrl(

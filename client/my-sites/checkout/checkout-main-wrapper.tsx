@@ -9,6 +9,7 @@ import Recaptcha from 'calypso/signup/recaptcha';
 import { useSelector } from 'calypso/state';
 import { getCurrentUser, getCurrentUserLocale } from 'calypso/state/current-user/selectors';
 import { getSelectedSiteId } from 'calypso/state/ui/selectors';
+import { getCalypsoCheckoutUrl, getCalypsoPendingPageOrigin } from './calypso-checkout-return-urls';
 import CalypsoShoppingCartProvider from './calypso-shopping-cart-provider';
 import CheckoutQueryClientProvider from './checkout-query-client-provider';
 import CheckoutMain from './src/components/checkout-main';
@@ -133,6 +134,8 @@ export default function CheckoutMainWrapper( {
 								plan={ plan }
 								isComingFromUpsell={ isComingFromUpsell }
 								sitelessCheckoutType={ sitelessCheckoutType }
+								getCheckoutUrl={ getCalypsoCheckoutUrl }
+								pendingPageOrigin={ getCalypsoPendingPageOrigin( sitelessCheckoutType ) }
 								isLoggedOutCart={ isLoggedOutCart }
 								isNoSiteCart={ isNoSiteCart }
 								isGiftPurchase={ isGiftPurchase }

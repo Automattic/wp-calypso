@@ -94,6 +94,8 @@ export function MockCheckout( {
 							user={ user }
 							siteId={ useUndefinedSiteId ? undefined : siteId }
 							siteSlug="foo.com"
+							getCheckoutUrl={ () => window.location.href }
+							pendingPageOrigin={ null }
 							{ ...additionalProps }
 						/>
 					</StripeHookProvider>

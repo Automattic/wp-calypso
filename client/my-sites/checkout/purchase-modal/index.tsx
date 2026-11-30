@@ -24,6 +24,7 @@ import { getCurrentUser } from 'calypso/state/current-user/selectors';
 import { getSiteId } from 'calypso/state/sites/selectors';
 import { setSelectedSiteId } from 'calypso/state/ui/actions';
 import { getSelectedSiteId, getSelectedSiteSlug } from 'calypso/state/ui/selectors';
+import { getCalypsoCheckoutUrl } from '../calypso-checkout-return-urls';
 import CheckoutQueryClientProvider from '../checkout-query-client-provider';
 import { CheckoutHostProvider } from '../src/hooks/use-checkout-host';
 import { isJetpackNotAtomicSite, useCheckoutSite } from '../src/hooks/use-checkout-site';
@@ -134,6 +135,8 @@ function PurchaseModalWrapper( props: PurchaseModalProps ) {
 		siteSlug: siteSlug,
 		isInModal: disabledThankYouPage,
 		disabledThankYouPage,
+		getCheckoutUrl: getCalypsoCheckoutUrl,
+		pendingPageOrigin: null,
 	} );
 
 	const handlePaymentComplete = ( args: PaymentEventCallbackArguments ) => {
@@ -180,6 +183,8 @@ function PurchaseModalWrapper( props: PurchaseModalProps ) {
 				countryCode: wrapValueInManagedValue( storedCard?.tax_location?.country_code ),
 				postalCode: wrapValueInManagedValue( storedCard?.tax_location?.postal_code ),
 			},
+			getCheckoutUrl: getCalypsoCheckoutUrl,
+			pendingPageOrigin: null,
 		} ),
 		[
 			storedCard,
@@ -262,6 +267,8 @@ function PurchaseModalWrapper( props: PurchaseModalProps ) {
 			user={ user }
 			sitelessCheckoutType={ undefined }
 			isGiftPurchase={ false }
+			getCheckoutUrl={ getCalypsoCheckoutUrl }
+			pendingPageOrigin={ null }
 		>
 			<CheckoutProvider
 				paymentMethods={ [] }

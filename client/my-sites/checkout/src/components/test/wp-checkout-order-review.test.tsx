@@ -37,6 +37,8 @@ function renderOrderReview(
 			user={ { ID: 1, email: 'buyer@example.com' } as User }
 			sitelessCheckoutType={ undefined }
 			isGiftPurchase={ false }
+			getCheckoutUrl={ () => window.location.href }
+			pendingPageOrigin={ null }
 		>
 			<CheckoutProvider paymentMethods={ [] } paymentProcessors={ {} }>
 				<WPCheckoutOrderReview

@@ -5,6 +5,10 @@ import { useTranslate } from 'i18n-calypso';
 import { useState } from 'react';
 import A4ALogo from 'calypso/a8c-for-agencies/components/a4a-logo';
 import PressableCheckoutBack from 'calypso/a8c-for-agencies/sections/marketplace/billing-dragon-checkout/pressable-checkout-back';
+import {
+	getCalypsoCheckoutUrl,
+	getCalypsoPendingPageOrigin,
+} from 'calypso/my-sites/checkout/calypso-checkout-return-urls';
 import CalypsoShoppingCartProvider from 'calypso/my-sites/checkout/calypso-shopping-cart-provider';
 import CheckoutQueryClientProvider from 'calypso/my-sites/checkout/checkout-query-client-provider';
 import CheckoutMain from 'calypso/my-sites/checkout/src/components/checkout-main';
@@ -100,6 +104,8 @@ function ClientCheckoutContent( { skipActiveCart }: { skipActiveCart: boolean } 
 				cartKey={ cartKey }
 				user={ user }
 				sitelessCheckoutType="a4a"
+				getCheckoutUrl={ getCalypsoCheckoutUrl }
+				pendingPageOrigin={ getCalypsoPendingPageOrigin( 'a4a' ) }
 				redirectTo={ successUrl ?? redirectTo }
 				customizedPreviousPath="/client/subscriptions"
 				onFormSubmittingChange={ cancelUrl ? setIsCheckoutFormSubmitting : undefined }

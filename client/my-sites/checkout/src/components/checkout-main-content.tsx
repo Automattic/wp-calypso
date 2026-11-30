@@ -79,6 +79,7 @@ import useVatDetails from 'calypso/me/purchases/vat-info/use-vat-details';
 import { CheckoutOrderBanner } from 'calypso/my-sites/checkout/src/components/checkout-order-banner';
 import {
 	useCheckoutCartKey,
+	useCheckoutReturnUrls,
 	useCheckoutSiteId,
 	useCheckoutSitelessType,
 } from 'calypso/my-sites/checkout/src/hooks/use-checkout-host';
@@ -489,6 +490,7 @@ export default function CheckoutMainContent( {
 	const isOnboardingFlowCheckout = searchParams.get( 'flow' ) === ONBOARDING_FLOW;
 	const showProgress = useShowOnboardingProgress( isOnboardingFlowCheckout );
 	const sitelessCheckoutType = useCheckoutSitelessType();
+	const { getCheckoutUrl } = useCheckoutReturnUrls();
 	const forceCheckoutBackUrlDomains = useValidCheckoutBackUrl( siteUrl ?? '', {
 		queryArgName: 'checkoutBackUrlDomains',
 		sitelessCheckoutType,
@@ -930,7 +932,8 @@ export default function CheckoutMainContent( {
 									applyDomainContactValidationResults,
 									clearDomainContactErrorMessages,
 									translate,
-									shouldDisplayValidationErrors
+									shouldDisplayValidationErrors,
+									getCheckoutUrl
 								);
 								if ( validationResponse ) {
 									// When the contact details change, update the VAT details on the server.

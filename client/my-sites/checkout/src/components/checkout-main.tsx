@@ -26,7 +26,7 @@ import hasGravatarDomainQueryParam from 'calypso/state/selectors/has-gravatar-do
 import useActOnceOnStrings from '../hooks/use-act-once-on-strings';
 import useAddProductsFromUrl from '../hooks/use-add-products-from-url';
 import useCheckoutFlowTrackKey from '../hooks/use-checkout-flow-track-key';
-import { CheckoutHostProvider } from '../hooks/use-checkout-host';
+import { CheckoutHostProvider, type CheckoutReturnUrls } from '../hooks/use-checkout-host';
 import { isJetpackNotAtomicSite, useCheckoutSite } from '../hooks/use-checkout-site';
 import useCountryList from '../hooks/use-country-list';
 import useCreatePaymentMethods from '../hooks/use-create-payment-methods';
@@ -54,7 +54,6 @@ import existingPayPalPPCPProcessor from '../lib/existing-paypal-ppcp-processor';
 import freePurchaseProcessor from '../lib/free-purchase-processor';
 import genericRedirectProcessor from '../lib/generic-redirect-processor';
 import { getSitelessCheckoutTypeFromCart } from '../lib/get-siteless-checkout-type-from-cart';
-import { isExternalA4ACheckout } from '../lib/is-external-a4a-checkout';
 import { isWpcomSitelessCheckoutType } from '../lib/is-wpcom-siteless-checkout-type';
 import multiPartnerCardProcessor from '../lib/multi-partner-card-processor';
 import { payPalJsProcessor } from '../lib/paypal-js-processor';
@@ -85,7 +84,7 @@ import type { TranslateResult } from 'i18n-calypso';
 const { colors } = colorStudio;
 const debug = debugFactory( 'calypso:checkout-main' );
 
-export interface CheckoutMainProps {
+export interface CheckoutMainProps extends CheckoutReturnUrls {
 	cartKey: CartKey;
 	siteSlug: string | undefined;
 	siteId: number | undefined;
@@ -149,6 +148,8 @@ export default function CheckoutMain( {
 	connectAfterCheckout,
 	fromSiteSlug,
 	adminUrl,
+	getCheckoutUrl,
+	pendingPageOrigin,
 }: CheckoutMainProps ) {
 	const translate = useTranslate();
 
@@ -559,6 +560,8 @@ export default function CheckoutMain( {
 			fromSiteSlug,
 			isJetpackNotAtomic,
 			isAkismetSitelessCheckout,
+			getCheckoutUrl,
+			pendingPageOrigin,
 		} ),
 		[
 			contactDetails,
@@ -576,6 +579,8 @@ export default function CheckoutMain( {
 			fromSiteSlug,
 			isJetpackNotAtomic,
 			isAkismetSitelessCheckout,
+			getCheckoutUrl,
+			pendingPageOrigin,
 		]
 	);
 
@@ -609,12 +614,7 @@ export default function CheckoutMain( {
 			eps: ( transactionData: unknown ) =>
 				genericRedirectProcessor( 'eps', transactionData, dataForProcessor ),
 			'stripe-upi': ( transactionData: unknown ) =>
-				upiProcessor(
-					transactionData,
-					dataForProcessor,
-					translate,
-					isExternalA4ACheckout( sitelessCheckoutType )
-				),
+				upiProcessor( transactionData, dataForProcessor, translate ),
 			'stripe-blik': ( transactionData: unknown ) =>
 				blikProcessor( transactionData, dataForProcessor, translate ),
 			'stripe-wallet': ( transactionData: unknown ) =>
@@ -628,7 +628,7 @@ export default function CheckoutMain( {
 			'paypal-js': ( transactionData: unknown ) =>
 				payPalJsProcessor( transactionData, dataForProcessor ),
 		} ),
-		[ dataForProcessor, sitelessCheckoutType, translate ]
+		[ dataForProcessor, translate ]
 	);
 
 	// Gravatar Theme
@@ -777,6 +777,8 @@ export default function CheckoutMain( {
 		connectAfterCheckout,
 		adminUrl,
 		fromSiteSlug,
+		getCheckoutUrl,
+		pendingPageOrigin,
 	} );
 
 	const handleStepChanged = useCallback( ( { stepNumber }: { stepNumber: number | null } ) => {
@@ -870,6 +872,8 @@ export default function CheckoutMain( {
 			user={ user }
 			sitelessCheckoutType={ sitelessCheckoutType }
 			isGiftPurchase={ isGiftPurchase }
+			getCheckoutUrl={ getCheckoutUrl }
+			pendingPageOrigin={ pendingPageOrigin }
 		>
 			<Step.StepContainerV2Provider value={ stepContainerV2Context }>
 				{ /* Waits for the cart when the path depends on it: a later path change records a second view. */ }

@@ -42,8 +42,10 @@ The sidebar/summary view is NOT a step — visibility is manually managed via
 ### Checkout State
 
 - **Host context** (`src/hooks/use-checkout-host.tsx`) — what the page hosting checkout
-  decides: the cart key (`useCheckoutCartKey()`), the site (`useCheckoutSiteId()`) and the
-  logged-in user (`useCheckoutUser()`). See [Decoupling from the host page](#decoupling-from-the-host-page-in-progress).
+  decides: the cart key (`useCheckoutCartKey()`), the site (`useCheckoutSiteId()`), the
+  logged-in user (`useCheckoutUser()`), the kind of checkout (`useCheckoutSitelessType()`,
+  `useIsGiftCheckout()`) and where to send the buyer back to (`useCheckoutReturnUrls()`;
+  processors get the same values in their options). See [Decoupling from the host page](#decoupling-from-the-host-page-in-progress).
 - **Redux** — legacy, being removed from core checkout: notices, route history, initial query
   arguments and `signup/flow` selectors. Don't add new uses.
 - **Checkout stores** (`checkout-stores.ts`) — module-level value stores (`value-store.ts`)
@@ -74,8 +76,10 @@ In core checkout:
   `PurchaseModal` and `CalypsoCheckoutHostProvider`.
 - **Don't read the URL.** Don't use `window.location` (path, query arguments, origin) or the
   route to decide what checkout shows or does. Prefer what the cart says (its products,
-  `gift_details`, a renewal's siteless type), then a host value. Parsing the route belongs in
-  the controller or `CalypsoCheckoutHostProvider`. Existing URL reads are being replaced.
+  `gift_details`, a renewal's siteless type), then a host value. For a URL to come back to
+  (a cancel URL, a login redirect) or the pending page, use `getCheckoutUrl()` and
+  `pendingPageOrigin` from the host. Parsing the route belongs in the controller or
+  `CalypsoCheckoutHostProvider`. Existing URL reads are being replaced.
 - **Don't add Redux.** No new `calypso/state` selectors, dispatches or `connect()`. Fetch data
   with `@automattic/api-queries`, and keep checkout state in checkout stores or React state.
   Notices, route history (`getPreviousRoute`, `getInitialQueryArguments`), `signup/flow`

@@ -3,7 +3,28 @@ import type { User } from '@automattic/api-core';
 import type { CartKey } from '@automattic/shopping-cart';
 import type { SitelessCheckoutType } from '@automattic/wpcom-checkout';
 
-interface CheckoutHost {
+/**
+ * Where checkout sends the buyer when they leave the page for a while, like to
+ * pay with a redirect payment method or to log in, and where they come back.
+ */
+export interface CheckoutReturnUrls {
+	/**
+	 * Returns the address of the page checkout is on, as it is now: where to
+	 * come back to when a payment is cancelled or after logging in. It's a
+	 * function because the address can change after checkout loads (Calypso
+	 * removes the products from it once they're in the cart).
+	 */
+	getCheckoutUrl: () => string;
+	/**
+	 * The origin of the WordPress.com page that waits for an order to finish
+	 * (`/checkout/thank-you/:site/pending/:orderId`), or `null` when the app
+	 * checkout runs in serves it at the checkout page's own origin. With `null`,
+	 * checkout can go there without reloading the page.
+	 */
+	pendingPageOrigin: string | null;
+}
+
+interface CheckoutHost extends CheckoutReturnUrls {
 	cartKey: CartKey;
 	siteId: number | null;
 	user: User | null;
@@ -15,8 +36,9 @@ const CheckoutHostContext = createContext< CheckoutHost | null >( null );
 
 /**
  * Provides what the page hosting checkout knows and checkout needs: the key of
- * the cart, the site the purchase is for, the logged-in user, and what kind of
- * checkout this is (its siteless type, and whether it's a gift).
+ * the cart, the site the purchase is for, the logged-in user, what kind of
+ * checkout this is (its siteless type, and whether it's a gift), and the URLs
+ * to send the buyer back to (see `CheckoutReturnUrls`).
  *
  * The host decides these; checkout does not work them out itself. Before,
  * checkout read them from Calypso's Redux store (the selected site and the
@@ -37,14 +59,18 @@ export function CheckoutHostProvider( {
 	user,
 	sitelessCheckoutType,
 	isGiftPurchase,
+	getCheckoutUrl,
+	pendingPageOrigin,
 	children,
-}: PropsWithChildren< {
-	cartKey: CartKey;
-	siteId: number | null | undefined;
-	user: User | null | undefined;
-	sitelessCheckoutType: SitelessCheckoutType | undefined;
-	isGiftPurchase: boolean | undefined;
-} > ) {
+}: PropsWithChildren<
+	CheckoutReturnUrls & {
+		cartKey: CartKey;
+		siteId: number | null | undefined;
+		user: User | null | undefined;
+		sitelessCheckoutType: SitelessCheckoutType | undefined;
+		isGiftPurchase: boolean | undefined;
+	}
+> ) {
 	const value = useMemo(
 		() => ( {
 			cartKey,
@@ -52,8 +78,18 @@ export function CheckoutHostProvider( {
 			user: user ?? null,
 			sitelessCheckoutType: sitelessCheckoutType ?? null,
 			isGiftPurchase: isGiftPurchase ?? false,
+			getCheckoutUrl,
+			pendingPageOrigin,
 		} ),
-		[ cartKey, siteId, user, sitelessCheckoutType, isGiftPurchase ]
+		[
+			cartKey,
+			siteId,
+			user,
+			sitelessCheckoutType,
+			isGiftPurchase,
+			getCheckoutUrl,
+			pendingPageOrigin,
+		]
 	);
 	return <CheckoutHostContext.Provider value={ value }>{ children }</CheckoutHostContext.Provider>;
 }
@@ -129,4 +165,18 @@ export function useCheckoutSitelessType(): SitelessCheckoutType | null {
  */
 export function useIsGiftCheckout(): boolean {
 	return useCheckoutHost().isGiftPurchase;
+}
+
+/**
+ * Returns where checkout sends the buyer back to, as decided by the page
+ * hosting checkout (see `CheckoutReturnUrls`).
+ *
+ * Use this instead of `window.location` in any code that checkout renders.
+ */
+export function useCheckoutReturnUrls(): CheckoutReturnUrls {
+	const { getCheckoutUrl, pendingPageOrigin } = useCheckoutHost();
+	return useMemo(
+		() => ( { getCheckoutUrl, pendingPageOrigin } ),
+		[ getCheckoutUrl, pendingPageOrigin ]
+	);
 }

@@ -135,6 +135,8 @@ function TestWrapper( {
 						user={ null }
 						sitelessCheckoutType={ undefined }
 						isGiftPurchase={ false }
+						getCheckoutUrl={ () => window.location.href }
+						pendingPageOrigin={ null }
 					>
 						<ThemeProvider theme={ checkoutTheme }>{ children }</ThemeProvider>
 					</CheckoutHostProvider>
