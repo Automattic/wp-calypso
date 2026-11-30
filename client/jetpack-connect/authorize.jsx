@@ -177,7 +177,7 @@ export class JetpackAuthorize extends Component {
 	UNSAFE_componentWillReceiveProps( nextProps ) {
 		const { retryAuth } = nextProps;
 		const { authorizeError, authorizeSuccess, siteReceived } = nextProps.authorizationData;
-		const { alreadyAuthorized, redirectAfterAuth, site } = nextProps.authQuery;
+		const { alreadyAuthorized, site } = nextProps.authQuery;
 
 		if ( this.isJetpackPartnerCoupon( nextProps ) && ( siteReceived || authorizeSuccess ) ) {
 			// The current implementation of the partner coupon URL is supposed to
