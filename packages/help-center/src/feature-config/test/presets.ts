@@ -24,9 +24,10 @@ describe( 'PRODUCT_PRESETS Woo human support routing', () => {
 		jsdom.reconfigure( { url: PAGE_URL } );
 	} );
 
-	/** Merchants on WooCommerce.com keep today's chat until launch; only staging tests the routing. */
+	/** Merchants on WooCommerce.com keep today's chat until launch; staging and local copies test it. */
 	it.each( [
 		{ host: 'staging.woocommerce.com', routing: 'woo' },
+		{ host: 'woocommerce.test', routing: 'woo' },
 		{ host: 'woocommerce.com', routing: null },
 	] )( 'sets routing to $routing on $host', async ( { host, routing } ) => {
 		jsdom.reconfigure( { url: `https://${ host }/my-account/` } );
