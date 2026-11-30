@@ -55,7 +55,7 @@ function MemberCell( { member }: { member: TeamMember } ) {
 				<span className="agency-team-member__avatar agency-team-member__avatar-placeholder" />
 			) }
 			<VStack spacing={ 0 }>
-				<span>{ member.displayName ?? member.email }</span>
+				<Text>{ member.displayName ?? member.email }</Text>
 				{ member.displayName && <Text variant="muted">{ member.email }</Text> }
 			</VStack>
 		</HStack>
