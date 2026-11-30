@@ -4,8 +4,8 @@ import {
 	siteActivityLogGroupCountsQuery,
 	siteBackupsKnownThreatsQuery,
 } from '@automattic/api-queries';
-import { useQuery } from '@tanstack/react-query';
-import { __experimentalHStack as HStack } from '@wordpress/components';
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
+import { __experimentalHStack as HStack, Spinner } from '@wordpress/components';
 import { View, Field, Filter } from '@wordpress/dataviews';
 import { __, sprintf } from '@wordpress/i18n';
 import fastDeepEqual from 'fast-deep-equal/es6';
@@ -92,8 +92,10 @@ function SiteActivityLogsDataViews( {
 		data: activityLogData,
 		isFetching: isFetchingData,
 		isLoading: isLoadingActivityLogQuery,
+		isPlaceholderData: isActivityLogPlaceholderData,
 	} = useQuery( {
 		...siteActivityLogQuery( site.ID, activityLogQueryParams ),
+		placeholderData: keepPreviousData,
 		select: ( data ) => {
 			// use the transformer to ensure the data is always in the expected format
 			return {
@@ -108,15 +110,22 @@ function SiteActivityLogsDataViews( {
 	 * we would lose the selected filters descriptions in the UI.
 	 * The downside of this is that the counts might not be 100% accurate when a search term is applied.
 	 */
-	const { data: groupCountsData, isFetching: isFetchingFilters } = useQuery(
-		siteActivityLogGroupCountsQuery( site.ID, {
+	const {
+		data: groupCountsData,
+		isFetching: isFetchingFilters,
+		isLoading: isLoadingGroupCountsQuery,
+		isPlaceholderData: isGroupCountsPlaceholderData,
+	} = useQuery( {
+		...siteActivityLogGroupCountsQuery( site.ID, {
 			after: afterIso,
 			before: beforeIso,
 			number: 1000,
 			...( notGroup?.length && { not_group: notGroup } ),
-		} )
-	);
+		} ),
+		placeholderData: keepPreviousData,
+	} );
 	const isFetching = isFetchingData || isFetchingFilters;
+	const isLoadingDataViews = isActivityLogPlaceholderData || isGroupCountsPlaceholderData;
 
 	const paginationInfo = {
 		totalItems: activityLogData?.totalItems ?? 0,
@@ -207,12 +216,20 @@ function SiteActivityLogsDataViews( {
 		/>
 	);
 
+	if ( isLoadingActivityLogQuery || isLoadingGroupCountsQuery ) {
+		return (
+			<div className="site-logs-loading">
+				<Spinner />
+			</div>
+		);
+	}
+
 	return (
 		<>
-			{ ! isLoadingActivityLogQuery && <PerformanceTrackerStop /> }
+			<PerformanceTrackerStop />
 			<DataViews< Activity >
 				data={ logData }
-				isLoading={ isFetching }
+				isLoading={ isLoadingDataViews }
 				paginationInfo={ paginationInfo }
 				fields={ fields as Field< Activity >[] }
 				view={ view }
