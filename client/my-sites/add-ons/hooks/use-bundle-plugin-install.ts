@@ -126,8 +126,16 @@ export function useBundlePluginInstall( siteId: SiteId, pluginSlug: string ) {
 		}
 	}, [ transferWaitStartedAt, transferStatus, transferStatusReadAt, dispatch, siteId ] );
 
+	// After its own transfer timed out, the card offers Install again, even if the status still
+	// reads as a transfer in progress.
+	const isSiteTransferring = !! transfer.data?.isTransferring && ! hasTransferTimedOut;
+
+	// A stuck transfer seen at page load would otherwise keep both cards spinning with no end.
+	// The two conditions overlap from the response to the end of the transfer, so the timer
+	// does not restart between them.
+	const isTimingTransfer = isWaitingForTransfer || isSiteTransferring;
 	useEffect( () => {
-		if ( ! isWaitingForTransfer ) {
+		if ( ! isTimingTransfer ) {
 			return;
 		}
 
@@ -137,7 +145,7 @@ export function useBundlePluginInstall( siteId: SiteId, pluginSlug: string ) {
 		}, TRANSFER_TIMEOUT_MS );
 
 		return () => clearTimeout( timeout );
-	}, [ isWaitingForTransfer ] );
+	}, [ isTimingTransfer ] );
 
 	const { mutate, reset } = mutation;
 	const install = useCallback( () => {
@@ -147,10 +155,6 @@ export function useBundlePluginInstall( siteId: SiteId, pluginSlug: string ) {
 		reset();
 		mutate();
 	}, [ mutate, reset ] );
-
-	// After its own transfer timed out, the card offers Install again, even if the status still
-	// reads as a transfer in progress.
-	const isSiteTransferring = !! transfer.data?.isTransferring && ! hasTransferTimedOut;
 
 	let state: BundlePluginInstallState = 'not-installed';
 	if ( isPluginInstalled || mutation.data?.status === 'installed' ) {
