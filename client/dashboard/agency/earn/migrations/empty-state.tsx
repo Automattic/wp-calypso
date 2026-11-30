@@ -73,6 +73,7 @@ export default function MigrationsCommissionsEmptyState( {
 										</ol>
 									</>
 								}
+								layout="stacked"
 								actions={
 									<Button
 										variant="primary"
