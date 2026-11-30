@@ -31,6 +31,7 @@ export default function CommentNote( { note }: { note: Note } ) {
 					<ThreadReply
 						commenter={ actor }
 						meta={ <NoteMeta note={ note } isComment /> }
+						url={ note.url }
 						status={ isPendingApproval && <PendingApproval /> }
 					>
 						<Body note={ note } hidePeople />
