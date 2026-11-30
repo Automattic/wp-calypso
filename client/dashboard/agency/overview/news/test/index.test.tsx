@@ -8,6 +8,7 @@ import nock from 'nock';
 import { vi } from 'vitest';
 import { render } from '../../../../test-utils';
 import NewsCard from '../index';
+import { COLLAPSED_ANNOUNCEMENTS_PREFERENCE } from '../use-collapsed-announcements';
 import type { AgencyAnnouncement } from '@automattic/api-core';
 
 const AGENCY_ID = 123;
@@ -41,6 +42,13 @@ function mockAnnouncements( items: AgencyAnnouncement[] ) {
 		.reply( 200, items );
 }
 
+function mockPreferences( calypso_preferences: Record< string, unknown > = {} ) {
+	return nock( 'https://public-api.wordpress.com' )
+		.get( '/rest/v1.1/me/preferences' )
+		.query( true )
+		.reply( 200, { calypso_preferences } );
+}
+
 describe( '<NewsCard>', () => {
 	test( 'opens the first item, with each paragraph of its description', async () => {
 		mockAnnouncements( [ event, announcement ] );
@@ -66,6 +74,35 @@ describe( '<NewsCard>', () => {
 		expect(
 			screen.queryByText( 'Choose annual billing for 6 months free.' )
 		).not.toBeInTheDocument();
+	} );
+
+	test( 'saves a closed item and keeps it closed on later visits', async () => {
+		const user = userEvent.setup();
+		let saved: unknown;
+		nock( 'https://public-api.wordpress.com' )
+			.post( '/rest/v1.1/me/preferences', ( body ) => {
+				saved = body.calypso_preferences?.[ COLLAPSED_ANNOUNCEMENTS_PREFERENCE ];
+				return true;
+			} )
+			.query( true )
+			.reply( 200, { calypso_preferences: { [ COLLAPSED_ANNOUNCEMENTS_PREFERENCE ]: [ '1' ] } } );
+		mockAnnouncements( [ event, announcement ] );
+		render( <NewsCard agencyId={ AGENCY_ID } /> );
+
+		const [ row ] = await screen.findAllByRole( 'button', { name: /Run an AI visibility\saudit/ } );
+		await user.click( row );
+
+		await waitFor( () => expect( saved ).toEqual( [ '1' ] ) );
+	} );
+
+	test( 'leaves a closed item closed', async () => {
+		const preferences = mockPreferences( { [ COLLAPSED_ANNOUNCEMENTS_PREFERENCE ]: [ '1' ] } );
+		mockAnnouncements( [ event, announcement ] );
+		render( <NewsCard agencyId={ AGENCY_ID } /> );
+
+		expect( await screen.findByText( 'Run an AI visibility audit' ) ).toBeVisible();
+		await waitFor( () => expect( preferences.isDone() ).toBe( true ) );
+		expect( screen.queryByText( 'Watch an audit run start to finish.' ) ).not.toBeInTheDocument();
 	} );
 
 	test( 'filters the list by type', async () => {
