@@ -68,4 +68,10 @@
 		flex: none;
 		fill: var( --color-success );
 	}
+
+	span {
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
 }

@@ -1,36 +1,24 @@
+import {
+	formatStaticSiteImportDuration,
+	getStaticSiteImportBuildActivity,
+	getStaticSiteImportCopyActivity,
+	getStaticSiteImportCopyCount,
+	getStaticSiteImportDeliveryActivity,
+	getStaticSiteImportFindActivity,
+	getStaticSiteImportStep,
+	getStaticSiteImportStepProgress,
+} from '@automattic/api-core';
 import { formatNumber } from '@automattic/number-formatters';
 import { __, _n, sprintf } from '@wordpress/i18n';
 import { Icon, published } from '@wordpress/icons';
 import clsx from 'clsx';
 import { useRef } from 'react';
-import {
-	RollingLine,
-	formatDuration,
-	getBuildDetail,
-	getCopyActivity,
-	getCopyCount,
-	getCurrentStep,
-	getDeliveryActivity,
-	getFindActivity,
-	getOverallProgress,
-	useHighWater,
-} from 'calypso/dashboard/sites/static-site-import/moving-card';
 import type { StaticSiteImportPreviewSummary, StaticSiteImportSession } from '@automattic/api-core';
 import type { StaticSiteImport } from 'calypso/dashboard/sites/static-site-import/use-static-site-import';
 
 import './stage-progress.scss';
 
-/** Where each stage starts on `getOverallProgress`'s scale of 100, and where the last one ends. */
-const STAGE_BOUNDS = [ 0, 10, 48, 88, 100 ];
-
-function getStageFraction( index: number, current: number, overall: number ) {
-	if ( index !== current ) {
-		return index < current ? 1 : 0;
-	}
-	const start = STAGE_BOUNDS[ index ];
-	const fraction = ( overall - start ) / ( STAGE_BOUNDS[ index + 1 ] - start );
-	return Math.min( Math.max( fraction, 0 ), 1 );
-}
+const STAGE_COUNT = 4;
 
 /** How long the build took, which the server doesn't report, when this page saw it start and end. */
 function useBuildSeconds( session: StaticSiteImportSession | undefined, current: number ) {
@@ -55,8 +43,16 @@ export function StaticSiteImportStageProgress( {
 	const session = siteImport?.session;
 	const progress = session?.progress;
 	const isFinished = siteImport?.status === 'finished';
-	const current = isFinished ? STAGE_BOUNDS.length - 1 : getCurrentStep( session );
-	const overall = useHighWater( isFinished ? 100 : getOverallProgress( session ) );
+	// How many stages are done, with the fraction of the one under way. It never goes back down, so
+	// a step the server reports out of order can't rewind the bar.
+	const position = useRef( 0 );
+	position.current = Math.max(
+		position.current,
+		isFinished
+			? STAGE_COUNT
+			: getStaticSiteImportStep( session ) + getStaticSiteImportStepProgress( session )
+	);
+	const current = isFinished ? STAGE_COUNT : getStaticSiteImportStep( session );
 	const buildSeconds = useBuildSeconds( session, current );
 
 	const summary = ( Array.isArray( session?.preview_summary ) ? {} : session?.preview_summary ) as
@@ -69,7 +65,7 @@ export function StaticSiteImportStageProgress( {
 	const stages = [
 		{
 			label: __( 'Finding your pages' ),
-			activity: getFindActivity( progress ),
+			activity: getStaticSiteImportFindActivity( progress ),
 			done: pagesFound
 				? sprintf(
 						/* translators: %s: formatted number of pages found on the site being copied. */
@@ -83,8 +79,8 @@ export function StaticSiteImportStageProgress( {
 			label: __( 'Copying your pages' ),
 			activity:
 				pagesTotal && ! progress?.capture_stage
-					? getCopyCount( progress?.pages_captured ?? 0, pagesTotal )
-					: getCopyActivity( progress ),
+					? getStaticSiteImportCopyCount( progress?.pages_captured ?? 0, pagesTotal )
+					: getStaticSiteImportCopyActivity( progress ),
 			done: pagesCopied
 				? sprintf(
 						/* translators: %s: formatted number of pages copied from the site being copied. */
@@ -96,7 +92,7 @@ export function StaticSiteImportStageProgress( {
 		},
 		{
 			label: __( 'Building your site' ),
-			activity: getBuildDetail( progress ),
+			activity: getStaticSiteImportBuildActivity( progress ),
 			done: pagesBuilt
 				? sprintf(
 						/* translators: %s: formatted number of pages built on the new site. */
@@ -108,7 +104,7 @@ export function StaticSiteImportStageProgress( {
 		},
 		{
 			label: __( 'Preparing your preview' ),
-			activity: getDeliveryActivity( progress?.delivery ) || __( 'Last checks' ),
+			activity: getStaticSiteImportDeliveryActivity( progress?.delivery ) || __( 'Last checks' ),
 			done: __( 'Ready' ),
 			seconds: undefined,
 		},
@@ -122,13 +118,15 @@ export function StaticSiteImportStageProgress( {
 				aria-label={ __( 'Copy progress' ) }
 				aria-valuemin={ 0 }
 				aria-valuemax={ 100 }
-				aria-valuenow={ Math.round( overall ) }
+				aria-valuenow={ Math.round( ( position.current / STAGE_COUNT ) * 100 ) }
 			>
 				{ stages.map( ( stage, index ) => (
 					<span key={ stage.label } className="static-site-import-stage-progress__segment">
 						<span
 							className="static-site-import-stage-progress__fill"
-							style={ { inlineSize: `${ getStageFraction( index, current, overall ) * 100 }%` } }
+							style={ {
+								inlineSize: `${ Math.min( Math.max( position.current - index, 0 ), 1 ) * 100 }%`,
+							} }
 						/>
 					</span>
 				) ) }
@@ -137,7 +135,7 @@ export function StaticSiteImportStageProgress( {
 				{ stages.map( ( stage, index ) => {
 					const isDone = index < current;
 					const isCurrent = index === current;
-					const took = stage.seconds ? formatDuration( stage.seconds ) : '';
+					const took = stage.seconds ? formatStaticSiteImportDuration( stage.seconds ) : '';
 					const done =
 						stage.done && took
 							? sprintf(
@@ -164,7 +162,7 @@ export function StaticSiteImportStageProgress( {
 										<span>{ done }</span>
 									</>
 								) }
-								{ isCurrent && <RollingLine text={ stage.activity } /> }
+								{ isCurrent && <span role="status">{ stage.activity }</span> }
 							</span>
 						</li>
 					);

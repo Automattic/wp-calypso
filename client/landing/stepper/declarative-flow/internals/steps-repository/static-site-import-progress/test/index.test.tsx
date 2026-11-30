@@ -96,7 +96,7 @@ describe( 'StaticSiteImportProgressStep', () => {
 		expect( screen.getByText( 'Turning your pages into blocks · 6 of 12' ) ).toBeVisible();
 		expect( screen.getByRole( 'progressbar', { name: 'Copy progress' } ) ).toHaveAttribute(
 			'aria-valuenow',
-			'68'
+			'63'
 		);
 		const fills = Array.from(
 			document.querySelectorAll< HTMLElement >( '.static-site-import-stage-progress__fill' )
