@@ -20,6 +20,7 @@ type EditStatus = 'unsaved' | 'saving' | 'autosaved' | 'saved' | 'discarded';
 type EditedField = {
 	recordRef: RecordRef;
 	field: string;
+	valueBefore: unknown;
 	abilityName: string;
 	status: EditStatus;
 };
@@ -54,7 +55,7 @@ function isPreviewingPost(): boolean {
 	return editor?.isPreviewingPost?.() === true;
 }
 
-function getNextStatus( { recordRef, field, status }: EditedField ): EditStatus {
+function getNextStatus( { recordRef, field, valueBefore, status }: EditedField ): EditStatus {
 	const core = selectCore();
 
 	if ( core.isSavingEntityRecord( ...recordRef ) ) {
@@ -63,8 +64,11 @@ function getNextStatus( { recordRef, field, status }: EditedField ): EditStatus 
 			: 'saving';
 	}
 
-	if ( field in core.getEntityRecordNonTransientEdits( ...recordRef ) ) {
-		return 'unsaved';
+	const edits = core.getEntityRecordNonTransientEdits( ...recordRef );
+
+	if ( field in edits ) {
+		// Undoing the tool's edit can bring back an unsaved edit the user made before it.
+		return edits[ field ] === valueBefore ? 'discarded' : 'unsaved';
 	}
 
 	switch ( status ) {
@@ -130,9 +134,13 @@ function trackEdits(
 		);
 
 		for ( const field of changedFields ) {
-			editedFields.set( `${ recordId }:${ field }`, {
+			const id = `${ recordId }:${ field }`;
+			const { valueBefore } = editedFields.get( id ) ?? { valueBefore: editsBefore?.[ field ] };
+
+			editedFields.set( id, {
 				recordRef,
 				field,
+				valueBefore,
 				abilityName,
 				status: 'unsaved',
 			} );

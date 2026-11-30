@@ -128,6 +128,16 @@ describe( 'runWithSaveTracking', () => {
 		] );
 	} );
 
+	it( "counts a tool's first edit when only its second was undone", async () => {
+		await runTool( editBlocks );
+		await runTool( editBlocks );
+		core.undo();
+
+		await save();
+
+		expect( recordAgentsManagerTracksEvent ).toHaveBeenCalledOnce();
+	} );
+
 	it( 'counts the saved field when the rest of the edit is discarded', async () => {
 		await runTool( () => edit( { title: 'New', excerpt: 'New' } ) );
 
@@ -164,6 +174,14 @@ describe( 'runWithSaveTracking', () => {
 		[
 			'a record whose WebMCP edit was undone',
 			async () => {
+				await runTool( editBlocks );
+				core.undo();
+			},
+		],
+		[
+			"a record whose WebMCP edit was undone back to the user's own",
+			async () => {
+				editBlocks();
 				await runTool( editBlocks );
 				core.undo();
 			},
