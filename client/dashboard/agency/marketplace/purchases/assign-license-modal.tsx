@@ -33,6 +33,7 @@ import type { Field, View } from '@wordpress/dataviews';
 
 import './style.scss';
 
+// The site list's `min-block-size` in style.scss holds a full page of this many rows.
 const SITES_PER_PAGE = 5;
 
 // Both guides explain that the agency owner must be a connected admin on the site.
@@ -375,14 +376,13 @@ export default function AssignLicenseModal( {
 					</DataViewsCard>
 				</VStack>
 			</VStack>
-			<HStack
+			<VStack
 				className="dashboard-marketplace-purchases__assign-footer"
-				justify="space-between"
+				alignment="stretch"
 				spacing={ 4 }
-				wrap
 			>
 				{ /* Search and paging can hide the selected row, so the footer names the site. */ }
-				<Text className="dashboard-marketplace-purchases__assign-selection" truncate>
+				<Text truncate>
 					{ selectedSite
 						? sprintf(
 								/* translators: %s is the URL of the site the license will be assigned to. */
@@ -410,7 +410,7 @@ export default function AssignLicenseModal( {
 						{ __( 'Assign to selected site' ) }
 					</Button>
 				</ButtonStack>
-			</HStack>
+			</VStack>
 		</VStack>
 	);
 }
