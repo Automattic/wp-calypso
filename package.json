@@ -313,7 +313,7 @@
 		"yargs": "^17.0.1"
 	},
 	"resolutions": {
-		"framer-motion@npm:^11.15.0": "^12.23.12",
+		"framer-motion": "^12.23.12",
 		"@storybook/addon-webpack5-compiler-babel/@babel/core": "^8.1.0",
 		"@tanstack/history": "1.162.5",
 		"@tanstack/react-router": "1.170.46",
