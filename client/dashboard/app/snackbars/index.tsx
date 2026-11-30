@@ -6,7 +6,7 @@ import { Icon, published, error } from '@wordpress/icons';
 import { store as noticesStore } from '@wordpress/notices';
 import { useEffect } from 'react';
 import { createPortal } from 'react-dom';
-import type { Snackbar } from './with-snackbar';
+import type { Snackbar, SnackbarMessage, SnackbarNotice } from './with-snackbar';
 import type { Mutation } from '@tanstack/react-query';
 import './style.scss';
 
@@ -28,6 +28,25 @@ export default function Snackbars() {
 		// snackbar it had when `mutate()` was called.
 		const snackbarsAtStart = new WeakMap< Mutation, Snackbar< unknown, unknown, unknown > >();
 
+		const show = ( result: SnackbarMessage | undefined, outcome: 'success' | 'error' ) => {
+			if ( ! result ) {
+				return;
+			}
+			const notice: SnackbarNotice = typeof result === 'string' ? { message: result } : result;
+			const { message, status = outcome, icon, ...options } = notice;
+			if ( ! message ) {
+				return;
+			}
+			const create = status === 'error' ? createErrorNotice : createSuccessNotice;
+			create( message, {
+				...options,
+				// @wordpress/notices types `icon` as `string | null`, but the runtime and the
+				// list below take a ReactNode.
+				...( icon ? { icon: icon as unknown as string } : {} ),
+				type: 'snackbar',
+			} );
+		};
+
 		return queryClient.getMutationCache().subscribe( ( event ) => {
 			const { type, mutation } = event;
 			if ( type === 'added' ) {
@@ -40,25 +59,21 @@ export default function Snackbars() {
 				const snackbar = snackbarsAtStart.get( mutation ) ?? mutation.meta?.snackbar;
 				if ( event.action.type === 'success' ) {
 					const success = snackbar?.success;
-					const message =
-						typeof success === 'function' ? success( event.action.data, variables ) : success;
-					if ( message ) {
-						createSuccessNotice( message, { type: 'snackbar' } );
-					}
+					show(
+						typeof success === 'function' ? success( event.action.data, variables ) : success,
+						'success'
+					);
 				} else if ( event.action.type === 'error' ) {
 					const error = snackbar?.error;
-					let errorMessage;
 					if ( typeof error === 'function' ) {
-						errorMessage = error( event.action.error, variables );
-					} else if ( typeof error === 'object' && error?.source === 'server' ) {
-						errorMessage =
-							event.action.error.message || __( 'Something went wrong. Please try again.' );
+						show( error( event.action.error, variables ), 'error' );
+					} else if ( typeof error === 'object' && 'source' in error ) {
+						show(
+							event.action.error.message || __( 'Something went wrong. Please try again.' ),
+							'error'
+						);
 					} else {
-						errorMessage = error;
-					}
-
-					if ( errorMessage ) {
-						createErrorNotice( errorMessage, { type: 'snackbar' } );
+						show( error, 'error' );
 					}
 				}
 			}
