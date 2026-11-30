@@ -71,10 +71,11 @@ describe( 'getCreditsPurchaseOptions', () => {
 			).toEqual( { purchaseUrl: UPGRADE_URL, purchaseKind: 'upgrade' } );
 		} );
 
-		it( 'points someone who can’t buy to a site admin', () => {
-			expect(
-				getCreditsPurchaseOptions( UPGRADE, { canBuyCredits: false, canUpgrade: false } )
-			).toEqual( SITE_ADMIN_HINT );
+		it.each( [
+			[ 'when the server says they can’t upgrade', { canBuyCredits: false, canUpgrade: false } ],
+			[ 'with no plan answer', { canBuyCredits: false } ],
+		] )( 'points someone who can’t buy to a site admin, %s', ( _case, access ) => {
+			expect( getCreditsPurchaseOptions( UPGRADE, access ) ).toEqual( SITE_ADMIN_HINT );
 		} );
 
 		it( 'points an admin who didn’t buy the plan to the plan owner', () => {
@@ -94,37 +95,29 @@ describe( 'getCreditsPurchaseOptions', () => {
 			[ 'no answer', undefined ],
 			[ 'no flags', {} ],
 			[ 'no plan answer to an admin', { canBuyCredits: true } ],
-			[ 'no plan answer to someone who can’t buy', { canBuyCredits: false } ],
 		] )( 'offers nothing when the server gives %s', ( _case, access ) => {
 			expect( getCreditsPurchaseOptions( UPGRADE, access ) ).toEqual( {} );
 		} );
 	} );
 
 	describe( 'on a plan that sells a credits pack', () => {
-		it.each( [
-			[ 'the plan buyer', { canBuyCredits: true, canUpgrade: true } ],
-			[ 'an admin who didn’t buy the plan', { canBuyCredits: true, canUpgrade: false } ],
-			[ 'an admin when the server can’t tell who bought the plan', { canBuyCredits: true } ],
-		] )( 'offers Add credits to %s', ( _who, access ) => {
-			expect( getCreditsPurchaseOptions( TOP_UP, access ) ).toEqual( {
-				purchaseUrl: TOP_UP_URL,
-				purchaseKind: 'top_up',
+		it( 'offers Add credits to the plan buyer', () => {
+			expect(
+				getCreditsPurchaseOptions( TOP_UP, { canBuyCredits: true, canUpgrade: true } )
+			).toEqual( { purchaseUrl: TOP_UP_URL, purchaseKind: 'top_up' } );
+		} );
+
+		it( 'points an admin who didn’t buy the plan to the plan owner to add more', () => {
+			expect(
+				getCreditsPurchaseOptions( TOP_UP, { canBuyCredits: true, canUpgrade: false } )
+			).toEqual( {
+				askToUpgrade: 'plan-owner-top-up',
+				purchaseHint: 'Ask the plan owner to add more.',
 			} );
 		} );
 
-		it.each( [
-			[ 'with no plan answer', { canBuyCredits: false } ],
-			[ 'even if the server says they can upgrade', { canBuyCredits: false, canUpgrade: true } ],
-		] )( 'points someone who can’t buy to a site admin, %s', ( _case, access ) => {
-			expect( getCreditsPurchaseOptions( TOP_UP, access ) ).toEqual( SITE_ADMIN_HINT );
-		} );
-
-		it.each( [
-			[ 'no answer', undefined ],
-			[ 'no flags', {} ],
-			[ 'only a plan answer', { canUpgrade: true } ],
-		] )( 'offers nothing when the server gives %s', ( _case, access ) => {
-			expect( getCreditsPurchaseOptions( TOP_UP, access ) ).toEqual( {} );
+		it( 'offers nothing when the server gives no plan answer to an admin', () => {
+			expect( getCreditsPurchaseOptions( TOP_UP, { canBuyCredits: true } ) ).toEqual( {} );
 		} );
 	} );
 
@@ -162,6 +155,7 @@ describe( 'getCreditsCtaType', () => {
 		[ 'upgrade', 'upgrade', 'site-admin' ],
 		[ 'contact_admin', undefined, 'site-admin' ],
 		[ 'contact_plan_owner', undefined, 'plan-owner' ],
+		[ 'contact_plan_owner', undefined, 'plan-owner-top-up' ],
 		[ 'none', undefined, undefined ],
 	] as const )( 'reports %s', ( ctaType, purchaseKind, askToUpgrade ) => {
 		expect( getCreditsCtaType( purchaseKind, askToUpgrade ) ).toBe( ctaType );
@@ -181,6 +175,11 @@ describe( 'getCreditsNoticeMessage', () => {
 			'plan-owner',
 			'You’ve used all your site credits. Ask the plan owner to upgrade.',
 		],
+		[
+			'an admin who didn’t buy a plan that sells credits packs',
+			'plan-owner-top-up',
+			'You’ve used all your site credits. Ask the plan owner to add more.',
+		],
 	] as const )( 'tells %s the credits are all used', ( _who, askToUpgrade, message ) => {
 		expect( getCreditsNoticeMessage( 'out', 0, askToUpgrade ) ).toBe( message );
 	} );
@@ -192,6 +191,11 @@ describe( 'getCreditsNoticeMessage', () => {
 			'an admin who didn’t buy the plan',
 			'plan-owner',
 			'6k credits left. Ask the plan owner to upgrade.',
+		],
+		[
+			'an admin who didn’t buy a plan that sells credits packs',
+			'plan-owner-top-up',
+			'6k credits left. Ask the plan owner to add more.',
 		],
 	] as const )( 'tells %s how many credits are left', ( _who, askToUpgrade, message ) => {
 		expect( getCreditsNoticeMessage( 'low', 6_000, askToUpgrade ) ).toBe( message );
@@ -214,6 +218,11 @@ describe( 'getCreditsNoticeMessage', () => {
 			'an admin who didn’t buy the plan',
 			'plan-owner',
 			'Now using top-ups: 25k left. Ask the plan owner to upgrade.',
+		],
+		[
+			'an admin who didn’t buy a plan that sells credits packs',
+			'plan-owner-top-up',
+			'Now using top-ups: 25k left. Ask the plan owner to add more.',
 		],
 	] as const )(
 		'tells %s top-ups are paying, and how many are left',

@@ -10,7 +10,7 @@ export interface CreditsAccess {
 }
 
 /** Who to ask, for people who can't buy what the plan offers themselves. */
-export type CreditsAskToUpgrade = 'site-admin' | 'plan-owner';
+export type CreditsAskToUpgrade = 'site-admin' | 'plan-owner' | 'plan-owner-top-up';
 
 /** The call to action a credits notice shows, as Tracks events report it. */
 export type CreditsCtaType = CreditsPurchaseKind | 'contact_admin' | 'contact_plan_owner' | 'none';
@@ -53,9 +53,9 @@ function getAskSiteAdminOptions(): CreditsPurchaseOptions {
 }
 
 /**
- * The plan's purchase link only when checkout would accept it. Any site admin can buy a
- * credits pack, but only the plan buyer can upgrade. Everyone else is told who can buy,
- * and nothing shows when the server can't say.
+ * The plan's purchase link only when checkout would accept it: only the plan buyer can
+ * upgrade or buy a credits pack. Everyone else is told who can buy, and nothing shows
+ * when the server can't say.
  */
 export function getCreditsPurchaseOptions(
 	planPurchaseLink: CreditsPurchaseLink | undefined,
@@ -64,21 +64,20 @@ export function getCreditsPurchaseOptions(
 	if ( ! planPurchaseLink ) {
 		return {};
 	}
-	const offer = { purchaseUrl: planPurchaseLink.url, purchaseKind: planPurchaseLink.kind };
-	if ( planPurchaseLink.kind === 'top_up' ) {
-		if ( access?.canBuyCredits === true ) {
-			return offer;
-		}
-		return access?.canBuyCredits === false ? getAskSiteAdminOptions() : {};
-	}
 	if ( access?.canUpgrade === true ) {
-		return offer;
+		return { purchaseUrl: planPurchaseLink.url, purchaseKind: planPurchaseLink.kind };
+	}
+	if ( access?.canBuyCredits === false ) {
+		return getAskSiteAdminOptions();
 	}
 	if ( access?.canUpgrade !== false ) {
 		return {};
 	}
-	if ( access.canBuyCredits === false ) {
-		return getAskSiteAdminOptions();
+	if ( planPurchaseLink.kind === 'top_up' ) {
+		return {
+			askToUpgrade: 'plan-owner-top-up',
+			purchaseHint: __( 'Ask the plan owner to add more.', __i18n_text_domain__ ),
+		};
 	}
 	return {
 		askToUpgrade: 'plan-owner',
@@ -119,7 +118,7 @@ export function getCreditsCtaType(
 	if ( askToUpgrade === 'site-admin' ) {
 		return 'contact_admin';
 	}
-	if ( askToUpgrade === 'plan-owner' ) {
+	if ( askToUpgrade === 'plan-owner' || askToUpgrade === 'plan-owner-top-up' ) {
 		return 'contact_plan_owner';
 	}
 
@@ -139,6 +138,12 @@ export function getCreditsNoticeMessage(
 				__i18n_text_domain__
 			);
 		}
+		if ( askToUpgrade === 'plan-owner-top-up' ) {
+			return __(
+				'You’ve used all your site credits. Ask the plan owner to add more.',
+				__i18n_text_domain__
+			);
+		}
 		if ( askToUpgrade === 'plan-owner' ) {
 			return __(
 				'You’ve used all your site credits. Ask the plan owner to upgrade.',
@@ -152,6 +157,13 @@ export function getCreditsNoticeMessage(
 			return sprintf(
 				/* translators: %s: top-up credits left in short form, e.g. "25k" */
 				__( 'Now using top-ups: %s left. Ask a site admin to add more.', __i18n_text_domain__ ),
+				formatCreditsShort( remaining )
+			);
+		}
+		if ( askToUpgrade === 'plan-owner-top-up' ) {
+			return sprintf(
+				/* translators: %s: top-up credits left in short form, e.g. "25k" */
+				__( 'Now using top-ups: %s left. Ask the plan owner to add more.', __i18n_text_domain__ ),
 				formatCreditsShort( remaining )
 			);
 		}
@@ -174,6 +186,18 @@ export function getCreditsNoticeMessage(
 			_n(
 				'%s credit left. Ask a site admin to add more.',
 				'%s credits left. Ask a site admin to add more.',
+				remaining,
+				__i18n_text_domain__
+			),
+			formatCreditsShort( remaining )
+		);
+	}
+	if ( askToUpgrade === 'plan-owner-top-up' ) {
+		return sprintf(
+			/* translators: %s: site credits left in short form, e.g. "800" or "8.5k" */
+			_n(
+				'%s credit left. Ask the plan owner to add more.',
+				'%s credits left. Ask the plan owner to add more.',
 				remaining,
 				__i18n_text_domain__
 			),

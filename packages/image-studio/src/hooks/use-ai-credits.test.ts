@@ -816,7 +816,7 @@ describe( 'useAiCredits', () => {
 					ok: true,
 					json: async () => ( {
 						ai_credits: planSnapshot( 30_000, { plan_tier: 'business' } ),
-						...SECOND_ADMIN,
+						...PLAN_BUYER,
 					} ),
 				} );
 			} );

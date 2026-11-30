@@ -496,15 +496,17 @@ describe( 'purchase access', () => {
 		expect( result.current.notice?.action?.href ).toBe( UPGRADE_URL );
 	} );
 
-	it( 'offers someone who can’t buy no guidance when the server can’t tell who bought the plan', async () => {
+	it( 'points someone who can’t buy to a site admin when the server can’t tell who bought the plan', async () => {
 		fetchMock.mockResolvedValueOnce(
 			response( { ...exhausted(), plan_tier: 'personal' }, false, null )
 		);
 		const { result } = renderCredits();
 		await flush();
 		expect( props( result.current ).action?.href ).toBeUndefined();
-		expect( purchaseHint( result.current ) ).toBeUndefined();
-		expect( result.current.notice?.message ).toBe( 'You’ve used all your site credits.' );
+		expect( purchaseHint( result.current ) ).toBe( 'Ask a site admin to add more.' );
+		expect( result.current.notice?.message ).toBe(
+			'You’ve used all your site credits. Ask a site admin to add more.'
+		);
 		expect( result.current.notice?.action ).toBeUndefined();
 	} );
 
@@ -2238,7 +2240,7 @@ describe( 'credits Tracks events', () => {
 	it.each( [ 'business', 'commerce' ] as const )(
 		'records the Add credits call to action on %s',
 		async ( plan_tier ) => {
-			fetchMock.mockResolvedValueOnce( response( { ...low(), plan_tier }, true, false ) );
+			fetchMock.mockResolvedValueOnce( response( { ...low(), plan_tier } ) );
 			renderCredits( freshScope() );
 			await flush();
 			expect( creditsEvents() ).toEqual( [

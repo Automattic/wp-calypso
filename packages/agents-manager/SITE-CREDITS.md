@@ -27,10 +27,13 @@ Add credits also carries a return address, as Jetpack AI's upgrade link does: th
 
 ## Who can buy
 
-Checkout refuses an upgrade from most people who didn't buy the plan, though any site admin can buy a credits pack. So pass the link through `getCreditsPurchaseOptions( link, access )`, with the `access` that `parseCreditsAccess()` reads from the `/ai/credits` response:
+Only the plan buyer may upgrade or buy a credits pack, on every plan. So pass the link through `getCreditsPurchaseOptions( link, access )`, with the `access` that `parseCreditsAccess()` reads from the `/ai/credits` response:
 
-- It keeps an Upgrade link only when the response says `can_upgrade: true`, and an Add credits link only when it says `can_buy_credits: true`.
-- For someone the response says can't buy, it gives `askToUpgrade`, naming who to ask (`site-admin` or `plan-owner`), and a `purchaseHint` for `CreditsMeter` to show instead of the button.
+- It keeps the Upgrade or Add credits link only when the response says `can_upgrade: true`.
+- For someone the response says can't buy, it gives `askToUpgrade`, naming who to ask, and a `purchaseHint` for `CreditsMeter` to show instead of the button:
+  - `site-admin` for someone who isn't a site admin (`can_buy_credits: false`).
+  - `plan-owner`, asked to upgrade, for an admin who didn't buy the plan on Personal and Premium.
+  - `plan-owner-top-up`, asked to add more, for an admin who didn't buy the plan on Business and Commerce.
 - When the response doesn't say, it gives nothing.
 
 ## Calls to action
@@ -52,7 +55,7 @@ In the dock, a reply the server refuses because the site has used all its credit
 
 ## The /credits command
 
-Typing exactly `/credits` (trimmed, lowercase) in the WordPress Agent's composer answers in the browser, through `useCreditsCommand()`: the text is never sent, so there is no model call, no credits spent and no usage added to the site. The thread shows the question as the user's own bubble, then a UI-only reply (`CreditsAnswer`): "Here’s where your site credits stand.", a Source / Remaining / Resets table of the monthly plan and the top-ups (hidden at 0) with a Total row (also when more is available than the plan holds and the top-ups are unknown), and a "Need more?" card with the purchases as links, or who to ask. Personal and Premium get Upgrade and Add credits, both only for the plan buyer (`can_upgrade`) who can also buy credits (`can_buy_credits`), as in the meter; Business and Commerce get Add credits only. Who to ask shows only when nothing can be bought. It is built from the balance `useCredits()` already holds as `creditsAnswer`, and shows it as of the ask. A click sends the usual `cta_clicked` event with `placement: 'none'` and its own `cta_type` (`upgrade` or `top_up`), counted against the balance the card showed even after a later read fails. The reply is announced to screen readers when it appears, not again when the chat remounts. Neither message is in the agent's client history, so neither is sent as history; the question carries `isUiOnly` so that a rebuilt thread keeps it, as it keeps the reply. A reload or a history load loses both, since the server has no record of either.
+Typing exactly `/credits` (trimmed, lowercase) in the WordPress Agent's composer answers in the browser, through `useCreditsCommand()`: the text is never sent, so there is no model call, no credits spent and no usage added to the site. The thread shows the question as the user's own bubble, then a UI-only reply (`CreditsAnswer`): "Here’s where your site credits stand.", a Source / Remaining / Resets table of the monthly plan and the top-ups (hidden at 0) with a Total row (also when more is available than the plan holds and the top-ups are unknown), and a "Need more?" card with the purchases as links, or who to ask. Only the plan buyer (`can_upgrade`), who is always an admin (`can_buy_credits`), gets them, as in the meter: Upgrade and Add credits on Personal and Premium, and Add credits only on Business and Commerce. Who to ask shows only when nothing can be bought. It is built from the balance `useCredits()` already holds as `creditsAnswer`, and shows it as of the ask. A click sends the usual `cta_clicked` event with `placement: 'none'` and its own `cta_type` (`upgrade` or `top_up`), counted against the balance the card showed even after a later read fails. The reply is announced to screen readers when it appears, not again when the chat remounts. Neither message is in the agent's client history, so neither is sent as history; the question carries `isUiOnly` so that a rebuilt thread keeps it, as it keeps the reply. A reload or a history load loses both, since the server has no record of either.
 
 The credits gate lets `/credits` through at a zero balance, since that is when it is most wanted.
 
