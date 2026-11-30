@@ -39,8 +39,17 @@ export const getRelatedPluginsQueryParams = (
 				},
 				{ size, apiVersion: '1.3' }
 			)
-			.then( ( { data }: { data: Array< ESRelatedPluginsResult > } ) =>
-				mapESDataToReatedPluginData( data )
+			.then(
+				( { data }: { data: Array< ESRelatedPluginsResult > } ) =>
+					mapESDataToReatedPluginData( data ),
+				( error: { statusCode?: number } ) => {
+					// The endpoint answers 404 when a plugin has no related plugins. Resolving
+					// to an empty list caches that answer instead of refetching it every time.
+					if ( error?.statusCode === 404 ) {
+						return [];
+					}
+					throw error;
+				}
 			);
 	};
 	return { queryKey, queryFn };

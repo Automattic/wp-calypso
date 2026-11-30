@@ -41,6 +41,7 @@ const PREFETCH_TIMEOUT = 2000;
 const PREFETCH_TIMEOUT_BOTS = 10000;
 const PREFETCH_TIMEOUT_ERROR = 'plugins prefetch timeout';
 const RELATED_PLUGINS_PREFETCH_TIMEOUT = 1000;
+const RELATED_PLUGINS_PREFETCH_TIMEOUT_BOTS = 3000;
 
 const formatCause = ( cause ) => {
 	if ( ! cause ) {
@@ -129,22 +130,28 @@ const prefetchPlugin = async ( queryClient, store, { locale, pluginSlug } ) => {
 /**
  * Prefetch the related plugins so their links are in the server-rendered HTML.
  *
- * The section is optional, so it waits at most `RELATED_PLUGINS_PREFETCH_TIMEOUT`
- * and never rejects: a slow or failing request must not hold up or disable the
- * render of the plugin itself. The size must match the one `RelatedPlugins`
- * requests for a logged-out visitor, because it is part of the query key.
+ * The section is optional, so the wait is capped and the promise never rejects:
+ * a slow or failing request must not hold up or disable the render of the plugin
+ * itself. Bots get a longer cap because the rendered markup is cached for an hour,
+ * and a render without the section would hide its links from crawlers until then.
+ * The size must match the one `RelatedPlugins` requests for a logged-out visitor,
+ * because it is part of the query key.
  * @param {Object} queryClient The react-query client to prefetch into
  * @param {string} pluginSlug The decoded plugin slug
+ * @param {boolean} isBot Whether the request comes from a bot
  * @returns {Promise<void>} Resolves once the data is cached or the wait is over
  */
-const prefetchRelatedPlugins = ( queryClient, pluginSlug ) => {
+const prefetchRelatedPlugins = ( queryClient, pluginSlug, isBot ) => {
 	const size = config.isEnabled( 'marketplace-redesign' )
 		? RELATED_PLUGINS_CAROUSEL_LIST_SIZE
 		: RELATED_PLUGINS_DEFAULT_LIST_SIZE;
 
 	let timeoutId;
 	const timeout = new Promise( ( resolve ) => {
-		timeoutId = setTimeout( resolve, RELATED_PLUGINS_PREFETCH_TIMEOUT );
+		timeoutId = setTimeout(
+			resolve,
+			isBot ? RELATED_PLUGINS_PREFETCH_TIMEOUT_BOTS : RELATED_PLUGINS_PREFETCH_TIMEOUT
+		);
 	} );
 
 	return Promise.race( [
@@ -422,7 +429,11 @@ export async function fetchPlugin( context, next ) {
 			},
 			{
 				name: 'related-plugins',
-				promise: prefetchRelatedPlugins( queryClient, pluginSlug ),
+				promise: prefetchRelatedPlugins(
+					queryClient,
+					pluginSlug,
+					!! context.res?.req?.useragent?.isBot
+				),
 			},
 		],
 		context
