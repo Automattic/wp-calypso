@@ -12,6 +12,7 @@ import {
 	CheckoutStep,
 	CheckoutStepGroup,
 	CheckoutStepBody,
+	createCheckoutStepGroupStore,
 	useFormStatus,
 	useIsStepActive,
 	useIsStepComplete,
@@ -32,6 +33,7 @@ import {
 	getContactDetailsType,
 	ContactDetailsType,
 	RestorableProductsProvider,
+	translateCheckoutPaymentMethodToWpcomPaymentMethod,
 } from '@automattic/wpcom-checkout';
 import { css, keyframes } from '@emotion/react';
 import { useViewportMatch } from '@wordpress/compose';
@@ -75,6 +77,7 @@ import { usePresalesChat } from 'calypso/lib/presales-chat';
 import { areVatDetailsSame } from 'calypso/me/purchases/vat-info/are-vat-details-same';
 import useVatDetails from 'calypso/me/purchases/vat-info/use-vat-details';
 import { CheckoutOrderBanner } from 'calypso/my-sites/checkout/src/components/checkout-order-banner';
+import useCheckoutCartKey from 'calypso/my-sites/checkout/src/hooks/use-checkout-cart-key';
 import useValidCheckoutBackUrl from 'calypso/my-sites/checkout/src/hooks/use-valid-checkout-back-url';
 import { leaveCheckout } from 'calypso/my-sites/checkout/src/lib/leave-checkout';
 import {
@@ -82,7 +85,6 @@ import {
 	useSubmitButtonSlot,
 } from 'calypso/my-sites/checkout/src/lib/submit-button-slot';
 import { prepareDomainContactValidationRequest } from 'calypso/my-sites/checkout/src/types/wpcom-store-state';
-import useCartKey from 'calypso/my-sites/checkout/use-cart-key';
 import SitePreview from 'calypso/my-sites/customer-home/cards/features/site-preview';
 import useOneDollarOfferTrack from 'calypso/my-sites/plans/hooks/use-onedollar-offer-track';
 import { useDispatch as useReduxDispatch, useSelector } from 'calypso/state';
@@ -110,7 +112,6 @@ import badge7Src from './assets/icons/badge-7.svg';
 import badgeGenericSrc from './assets/icons/badge-generic.svg';
 import badgeSecurity from './assets/icons/security.svg';
 import CheckoutNextSteps from './checkout-next-steps';
-import CheckoutPayLaterButton from './checkout-pay-later-button';
 import { CheckoutSidebarPlanUpsell } from './checkout-sidebar-plan-upsell';
 import DIFMOfferRequestNotice from './difm-offer-request-notice';
 import { EmptyCart, shouldShowEmptyCartPage } from './empty-cart';
@@ -241,7 +242,7 @@ const ContactFormTitle = () => {
 	const translate = useTranslate();
 	const isActive = useIsStepActive();
 	const isComplete = useIsStepComplete();
-	const cartKey = useCartKey();
+	const cartKey = useCheckoutCartKey();
 	const { responseCart } = useShoppingCart( cartKey );
 	const contactDetailsType = getContactDetailsType( responseCart );
 
@@ -316,7 +317,7 @@ function CheckoutSidebarNudge( {
 	addItemToCart: ( item: MinimalRequestCartProduct ) => void;
 	areThereDomainProductsInCart: boolean;
 } ) {
-	const cartKey = useCartKey();
+	const cartKey = useCheckoutCartKey();
 	const { responseCart } = useShoppingCart( cartKey );
 	const isWcMobile = isWcMobileApp();
 	const isDIFMInCart = hasDIFMProduct( responseCart );
@@ -451,7 +452,7 @@ export default function CheckoutMainContent( {
 	showSitePreview?: boolean;
 } ) {
 	const translate = useTranslate();
-	const cartKey = useCartKey();
+	const cartKey = useCheckoutCartKey();
 	const {
 		responseCart,
 		applyCoupon,
@@ -614,6 +615,10 @@ export default function CheckoutMainContent( {
 
 	const { transactionStatus } = useTransactionStatus();
 	const paymentMethod = usePaymentMethod();
+	// A ref so the contact step's async callback reads the current method, not a stale one.
+	const paymentMethodIdRef = useRef( paymentMethod?.id );
+	paymentMethodIdRef.current = paymentMethod?.id;
+	const [ stepGroupStore ] = useState( createCheckoutStepGroupStore );
 
 	const hasMarketplaceProduct =
 		useDoesCartHaveMarketplaceProductRequiringConfirmation( responseCart );
@@ -825,15 +830,10 @@ export default function CheckoutMainContent( {
 
 	// Control (and the non-portaled mobile fallback below) shows the money-back
 	// guarantee under the submit button.
-	const mobileSubmitButtonFooter = (
-		<>
-			<CheckoutPayLaterButton />
-			{ hasCartJetpackProductsOnly ? (
-				<JetpackCheckoutSeals />
-			) : (
-				<CheckoutMoneyBackGuarantee cart={ responseCart } />
-			) }
-		</>
+	const mobileSubmitButtonFooter = hasCartJetpackProductsOnly ? (
+		<JetpackCheckoutSeals />
+	) : (
+		<CheckoutMoneyBackGuarantee cart={ responseCart } />
 	);
 	// In the sticky bar the terms line rides above the CTA (header slot). The
 	// money-back guarantee is surfaced up in the payment step instead (see
@@ -872,6 +872,7 @@ export default function CheckoutMainContent( {
 					</WPCheckoutTitle>
 				) }
 				<CheckoutStepGroup
+					store={ stepGroupStore }
 					loadingHeader={ loadingHeader }
 					onStepChanged={ onStepChanged }
 					scrollToStepOnForwardNavigation={ ! isLargeViewport }
@@ -981,10 +982,29 @@ export default function CheckoutMainContent( {
 										prepareDomainContactValidationRequest( contactInfo )
 									);
 
+									// This callback also runs when the contact step isn't active: clicking
+									// Edit on a later step after every step is complete re-validates this
+									// one first. To avoid recording an extra "first step complete" event
+									// when the user didn't actually go back and touch the first step, we
+									// skip recording calypso_checkout_composite_first_step_complete unless
+									// the contact step is actually active. (It might make sense to do that
+									// for calypso_checkout_composite_step_complete too, but for backwards
+									// compatibility reasons we currently aren't.)
+									const isContactStepActive =
+										stepGroupStore.state.activeStepNumber ===
+										stepGroupStore.actions.getStepNumberFromId( 'contact-form' );
 									recordTracksEvent( 'calypso_checkout_composite_step_complete', {
 										step: 1,
 										step_name: 'contact-form',
 									} );
+									if ( isContactStepActive ) {
+										recordTracksEvent( 'calypso_checkout_composite_first_step_complete', {
+											payment_method:
+												translateCheckoutPaymentMethodToWpcomPaymentMethod(
+													paymentMethodIdRef.current ?? ''
+												) || '',
+										} );
+									}
 								}
 								return validationResponse;
 							} }
@@ -1591,7 +1611,7 @@ function CheckoutTermsAndCheckboxes( {
 	isSubmitted: boolean;
 	isLargeViewport: boolean;
 } ) {
-	const cartKey = useCartKey();
+	const cartKey = useCheckoutCartKey();
 	const { responseCart } = useShoppingCart( cartKey );
 	const has100YearPlan = cartHas100YearPlan( responseCart );
 	const hasMarketplaceProduct =
@@ -1671,7 +1691,7 @@ function useDoesCartHaveMarketplaceProductRequiringConfirmation(
 }
 
 const JetpackCheckoutSeals = () => {
-	const cartKey = useCartKey();
+	const cartKey = useCheckoutCartKey();
 	const { responseCart } = useShoppingCart( cartKey );
 	const translate = useTranslate();
 	const show7DayGuarantee = responseCart?.products?.every( isMonthlyProduct );

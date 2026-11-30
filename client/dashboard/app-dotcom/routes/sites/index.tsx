@@ -7,23 +7,29 @@ import { useState } from 'react';
 import { Experiment } from 'calypso/lib/explat';
 import AccountEmailBouncingNotice, {
 	useShouldShowAccountEmailBouncingNotice,
-} from '../../../app/account-email-bouncing-notice';
+} from '../../../account/components/account-email-bouncing-notice';
+import RecoveryEmailMatchesAccountEmailNotice, {
+	useShouldShowRecoveryEmailMatchesAccountEmailNotice,
+} from '../../../account/components/recovery-email-matches-account-email-notice';
+import SecurityKeyReregisterNotice, {
+	useShouldShowSecurityKeyReregisterNotice,
+} from '../../../account/components/security-key-reregister-notice';
 import { useAnalytics } from '../../../app/analytics';
 import { useAuth } from '../../../app/auth';
 import { useAppContext } from '../../../app/context';
 import { usePersistentView } from '../../../app/hooks/use-persistent-view';
-import RecoveryEmailMatchesAccountEmailNotice, {
-	useShouldShowRecoveryEmailMatchesAccountEmailNotice,
-} from '../../../app/recovery-email-matches-account-email-notice';
-import SecurityKeyReregisterNotice, {
-	useShouldShowSecurityKeyReregisterNotice,
-} from '../../../app/security-key-reregister-notice';
 import { DataViewsEmptyStateLayout } from '../../../components/dataviews';
 import { PageHeader } from '../../../components/page-header';
 import PageLayout from '../../../components/page-layout';
-import AddNewSite from '../../../sites/add-new-site';
 import { InviteAcceptedFlashMessage } from '../../../sites/components/invite-accepted-flash-message';
 import { SitesNoticeArbiter } from '../../../sites/components/notice-arbiter';
+import { useHasOnlyDeletedSites } from '../../../sites/deleted-sites';
+import AddNewSite from '../../../sites/site-list/components/add-new-site';
+import {
+	EmptyDeletedSitesStateContent,
+	EmptySitesStateContent,
+	EmptySitesSearchStateContent,
+} from '../../../sites/site-list/components/empty-sites-state';
 import {
 	SitesDataViews,
 	useActions,
@@ -31,14 +37,8 @@ import {
 	getDefaultView,
 	recordViewChanges,
 	sanitizeFields,
-} from '../../../sites/dataviews';
-import { useHasOnlyDeletedSites } from '../../../sites/deleted-sites';
-import {
-	EmptyDeletedSitesStateContent,
-	EmptySitesStateContent,
-	EmptySitesSearchStateContent,
-} from '../../../sites/empty-sites-state';
-import { useSiteListQuery } from '../../../sites/hooks/use-site-list-query';
+} from '../../../sites/site-list/dataviews';
+import { useSiteListQuery } from '../../../sites/site-list/hooks/use-site-list-query';
 import type { Site } from '@automattic/api-core';
 import type { View } from '@wordpress/dataviews';
 
@@ -54,7 +54,7 @@ function filterSortAndPaginateSites( sites: Site[], view: View, totalItems: numb
 	};
 }
 
-export default function Sites( { search }: { search: SitesSearch } ) {
+export default function Sites( { search = {} }: { search?: SitesSearch } ) {
 	const { recordTracksEvent } = useAnalytics();
 	const isRestoringAccount = !! search.restored;
 

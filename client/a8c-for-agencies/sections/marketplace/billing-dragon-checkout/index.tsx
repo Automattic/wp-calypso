@@ -86,6 +86,7 @@ function BillingDragonCheckoutContent( {
 		isLoading: areProductsPreparing,
 		error: productsError,
 	} = usePrepareProductsForCart( {
+		cartKey,
 		productAliasFromUrl: planSlug,
 		purchaseId: null,
 		siteSlug,
@@ -202,6 +203,8 @@ function BillingDragonCheckoutContent( {
 						isA4ASitelessCheckout: true,
 						agency_id: agency.id,
 						cart_item_index: cartItemIndex++,
+						// The checkout shows a product's licenses as one line.
+						mergeIdenticalItems: true,
 						...( product.site_domain ? { a4a_pressable_site_domain: product.site_domain } : {} ),
 					},
 				};
@@ -306,6 +309,7 @@ function BillingDragonCheckoutContent( {
 				</div>
 			) }
 			<CheckoutMain
+				cartKey={ cartKey }
 				sitelessCheckoutType="a4a"
 				redirectTo={
 					successUrl ??

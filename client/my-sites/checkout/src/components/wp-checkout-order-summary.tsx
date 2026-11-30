@@ -40,7 +40,7 @@ import { useTranslate } from 'i18n-calypso';
 import * as React from 'react';
 import { hasFreeCouponTransfersOnly } from 'calypso/lib/cart-values/cart-items';
 import { isWcMobileApp } from 'calypso/lib/mobile-app';
-import useCartKey from 'calypso/my-sites/checkout/use-cart-key';
+import useCheckoutCartKey from 'calypso/my-sites/checkout/src/hooks/use-checkout-cart-key';
 import useEquivalentMonthlyTotals, {
 	getSubtotalBeforeDiscounts,
 } from 'calypso/my-sites/checkout/utils/use-equivalent-monthly-totals';
@@ -51,7 +51,6 @@ import getPlanFeatures from '../lib/get-plan-features';
 import { useSubmitButtonSlot } from '../lib/submit-button-slot';
 import { CheckIcon } from './check-icon';
 import CheckoutPayButtonFooter from './checkout-pay-button-footer';
-import CheckoutPayLaterButton from './checkout-pay-later-button';
 import { CheckoutSummaryRefundWindows } from './checkout-summary-refund-windows';
 import { ProductsAndCostOverridesList } from './cost-overrides-list';
 import type { ResponseCart, ResponseCartProduct } from '@automattic/shopping-cart';
@@ -77,7 +76,7 @@ export function WPCheckoutOrderSummary( {
 	showFeaturesList?: boolean;
 } ) {
 	const { formStatus } = useFormStatus();
-	const cartKey = useCartKey();
+	const cartKey = useCheckoutCartKey();
 	const { responseCart } = useShoppingCart( cartKey );
 	const isCartUpdating = FormStatus.VALIDATING === formStatus;
 	return (
@@ -151,7 +150,7 @@ function TaxNotCalculatedLineItem() {
 }
 
 function CheckoutSummaryPriceList() {
-	const cartKey = useCartKey();
+	const cartKey = useCheckoutCartKey();
 	const { responseCart } = useShoppingCart( cartKey );
 	const creditsLineItem = getCreditsLineItemFromCart( responseCart );
 	const taxLineItems = getTaxBreakdownLineItemsFromCart( responseCart );
@@ -280,7 +279,6 @@ function CheckoutSummaryPriceList() {
 							ref={ setSlotEl }
 							className="wp-checkout-order-summary__pay-button-slot"
 						/>
-						<CheckoutPayLaterButton />
 						<CheckoutPayButtonFooter cart={ responseCart } />
 					</>
 				) }
@@ -350,7 +348,7 @@ export function CheckoutSummaryFeaturesList( props: {
 } ) {
 	const { siteId, nextDomainIsFree } = props;
 
-	const cartKey = useCartKey();
+	const cartKey = useCheckoutCartKey();
 	const { responseCart } = useShoppingCart( cartKey );
 	const hasDomainsInCart = responseCart.products.some(
 		( product ) => isDomainProduct( product ) || isDomainTransfer( product )
@@ -566,7 +564,7 @@ function CheckoutSummaryPlanFeatures( props: {
 	const { hasDomainsInCart, nextDomainIsFree } = props;
 
 	const translate = useTranslate();
-	const cartKey = useCartKey();
+	const cartKey = useCheckoutCartKey();
 	const { responseCart } = useShoppingCart( cartKey );
 	const planInCart = responseCart.products.find( ( product ) => isPlan( product ) );
 	const hasRenewalInCart = responseCart.products.some(

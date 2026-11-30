@@ -20,7 +20,7 @@ import {
 } from '@wordpress/data';
 import { addQueryArgs } from '@wordpress/url';
 import { useEffect, useRef } from 'react';
-import useCartKey from 'calypso/my-sites/checkout/use-cart-key';
+import useCheckoutCartKey from 'calypso/my-sites/checkout/src/hooks/use-checkout-cart-key';
 import { useSelector } from 'calypso/state';
 import { isUserLoggedIn } from 'calypso/state/current-user/selectors';
 import isAtomicSite from 'calypso/state/selectors/is-site-automated-transfer';
@@ -77,7 +77,7 @@ export const useCheckoutHelpCenter = (): {
 			!! siteId && ( ! isJetpackSite( state, siteId ) || !! isAtomicSite( state, siteId ) )
 	);
 
-	const cartKey = useCartKey();
+	const cartKey = useCheckoutCartKey();
 	const {
 		responseCart,
 		isLoading: isCartLoading,
@@ -215,10 +215,12 @@ export const useCheckoutHelpCenter = (): {
 			setNavigateToRoute( urlWithQueryArgs );
 		} else if ( checkoutSupportVariation === 'human_only' ) {
 			// The variation grants premium support, so users without a paid plan reach a human too.
+			// The chat starts with their first message, so just opening it makes no ticket.
 			setNavigateToRoute(
 				addQueryArgs( '/odie?provider=zendesk', {
 					siteUrl: siteSlug ?? undefined,
 					siteId: siteId ?? undefined,
+					'start-on-message': 1,
 				} )
 			);
 		} else {

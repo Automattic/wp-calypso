@@ -14,15 +14,18 @@ export interface Email {
 	forwardingTo?: string;
 	storageUsed?: number;
 	storageLimit?: number;
+	deletionRefusedMessage?: string;
 	status:
 		| 'active'
 		| 'pending'
 		| 'suspended'
+		| 'domain_not_connected'
 		| 'google_pending_tos_acceptance'
 		| 'unverified_forwards'
 		| 'no_subscription'
 		| 'unused_mailboxes'
 		| 'pending_deletion'
+		| 'deletion_refused'
 		| 'other_provider'
 		| 'unknown';
 }

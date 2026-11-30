@@ -287,7 +287,7 @@ describe( 'ActivityEvent', () => {
 
 		render( <ActivityEvent activity={ activity } /> );
 
-		const link = screen.getByRole( 'link', { name: 'External theme' } );
+		const link = screen.getByRole( 'link', { name: 'External theme (opens in a new tab)' } );
 		expect( link.getAttribute( 'href' ) ).toBe( 'https://example.com/theme' );
 		expect( link.getAttribute( 'target' ) ).toBe( '_blank' );
 		expect( link.getAttribute( 'rel' ) ).toBe( 'noopener noreferrer' );
