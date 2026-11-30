@@ -183,6 +183,48 @@ describe( 'WooHumanSupportRoutingStep', () => {
 		expect( startChat ).toHaveBeenCalled();
 	} );
 
+	/** While Woo has chat switched off for a closure, nobody should land in a chat no one answers. */
+	it.each( [
+		[
+			'a chat row',
+			{},
+			async () => {
+				await userEvent.selectOptions( question(), 'account' );
+			},
+		],
+		[
+			'an externally supported product without a support link',
+			{
+				supportedProducts: [
+					{
+						slug: 'stripe-tax',
+						name: 'Stripe Tax',
+						supportType: 'external' as const,
+						isRevShare: false,
+					},
+				],
+			},
+			async () => {
+				await userEvent.selectOptions( question(), 'technical-support' );
+				await userEvent.selectOptions( screen.getByLabelText( 'Product' ), 'stripe-tax' );
+			},
+		],
+	] )(
+		'files a ticket instead of a chat for %s when chat is off',
+		async ( _name, overrides, answer ) => {
+			mockHandoff = loaded( merchant( { ...overrides, isChatOff: true } ) );
+			renderStep();
+
+			await answer();
+			await userEvent.click( continueButton() );
+
+			expect( await screen.findByText( 'Request sent' ) ).toBeInTheDocument();
+			expect( ticketRequests() ).toHaveLength( 1 );
+			expect( startChat ).not.toHaveBeenCalled();
+			expect( lastDecision()?.is_chat_off ).toBe( true );
+		}
+	);
+
 	it( 'starts only one chat on a double click', async () => {
 		renderStep();
 
