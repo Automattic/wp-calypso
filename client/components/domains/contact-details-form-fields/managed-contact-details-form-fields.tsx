@@ -6,12 +6,13 @@ import {
 	CountryListItem,
 } from '@automattic/wpcom-checkout';
 import { useQuery } from '@tanstack/react-query';
-import { Notice } from '@wordpress/components';
+import { Button, Notice } from '@wordpress/components';
 import debugFactory from 'debug';
 import { localize, LocalizeProps } from 'i18n-calypso';
 import { Component } from 'react';
 import FormFieldset from 'calypso/components/forms/form-fieldset';
 import FormPhoneMediaInput from 'calypso/components/forms/form-phone-media-input';
+import FormSettingExplanation from 'calypso/components/forms/form-setting-explanation';
 import InlineSupportLink from 'calypso/components/inline-support-link';
 import { countries } from 'calypso/components/phone-input/data';
 import { findCountryFromNumber, toIcannFormat } from 'calypso/components/phone-input/phone-number';
@@ -69,6 +70,26 @@ export interface ManagedContactDetailsFormFieldsProps {
 	 */
 	userEmail?: string;
 	isUserEmailVerified?: boolean;
+	/**
+	 * Puts Organization behind a "Buying for a business?" link at the end of
+	 * the form, instead of first.
+	 */
+	isOrganizationBehindLink?: boolean;
+	/**
+	 * With the organization behind its link: more fields for a business (a tax
+	 * ID), set beside the organization when the link is opened.
+	 */
+	businessFields?: React.ReactNode;
+	/**
+	 * Open the business section even without an organization, e.g. for saved
+	 * VAT details, so the fields in it (and what they send) are there.
+	 */
+	isBusinessOpen?: boolean;
+	/**
+	 * One field per row after the names, in the order name, email, country,
+	 * address, phone, with a line under the phone saying why it's needed.
+	 */
+	isStackedLayout?: boolean;
 	children?: React.ReactNode;
 }
 
@@ -81,6 +102,7 @@ export interface ManagedContactDetailsFormFieldsConnectedProps {
 interface ManagedContactDetailsFormFieldsState {
 	phoneCountryCode: string | undefined;
 	hasEditedPhone: boolean;
+	isOrganizationOpen: boolean;
 }
 
 export class ManagedContactDetailsFormFields extends Component<
@@ -109,7 +131,23 @@ export class ManagedContactDetailsFormFields extends Component<
 		this.state = {
 			phoneCountryCode: this.props.countryCode || this.props.userCountryCode,
 			hasEditedPhone: false,
+			isOrganizationOpen: !! this.props.contactDetails.organization || !! this.props.isBusinessOpen,
 		};
+	}
+
+	componentDidUpdate(
+		previousProps: ManagedContactDetailsFormFieldsProps &
+			ManagedContactDetailsFormFieldsConnectedProps &
+			LocalizeProps
+	) {
+		// Prefilled details and saved VAT details can arrive after the form is
+		// built: open the business section for them then too.
+		const hasNewOrganization =
+			! previousProps.contactDetails.organization && !! this.props.contactDetails.organization;
+		const isNewlyBusiness = ! previousProps.isBusinessOpen && !! this.props.isBusinessOpen;
+		if ( ! this.state.isOrganizationOpen && ( hasNewOrganization || isNewlyBusiness ) ) {
+			this.setState( { isOrganizationOpen: true } );
+		}
 	}
 
 	getPhoneCountryCode(): string | undefined {
@@ -210,6 +248,13 @@ export class ManagedContactDetailsFormFields extends Component<
 			value,
 			name,
 			eventFormName,
+			// US ZIP codes are digits, so phones show the number pad for them.
+			inputMode:
+				this.props.isStackedLayout &&
+				name === 'postal-code' &&
+				this.props.contactDetails.countryCode === 'US'
+					? 'numeric'
+					: undefined,
 		};
 	};
 
@@ -255,6 +300,10 @@ export class ManagedContactDetailsFormFields extends Component<
 				value={ this.props.contactDetails.email }
 				name="email"
 				eventFormName={ this.props.eventFormName }
+				// The stacked layout (the checkout redesign only): phones show the email
+				// keyboard and browsers can fill it in. Validation is unchanged.
+				inputMode={ this.props.isStackedLayout ? 'email' : undefined }
+				autoComplete={ this.props.isStackedLayout ? 'email' : undefined }
 			/>
 		);
 	}
@@ -263,6 +312,49 @@ export class ManagedContactDetailsFormFields extends Component<
 		return (
 			<div className="contact-details-form-fields__contact-details">
 				{ this.createEmailField() }
+			</div>
+		);
+	}
+
+	renderPhoneField() {
+		return (
+			<FormPhoneMediaInput
+				label={ this.props.translate( 'Phone' ) }
+				name="phone"
+				enableStickyCountry={ false }
+				value={ {
+					phoneNumber: this.props.contactDetails.phone ?? '',
+					countryCode:
+						this.getPhoneCountryCode() ??
+						this.props.contactDetails.countryCode ??
+						this.props.countryCode ??
+						'',
+				} }
+				disabled={ this.props.getIsFieldDisabled( 'phone' ) }
+				errorMessage={ this.props.contactDetailsErrors.phone }
+				isError={ !! this.props.contactDetailsErrors.phone }
+				onChange={ this.handlePhoneChange }
+				countriesList={ this.props.countriesList ?? [] }
+				additionalClasses="contact-details-form-fields__field"
+			/>
+		);
+	}
+
+	renderCountryRow() {
+		return (
+			<div className="contact-details-form-fields__row">
+				<div className="contact-details-form-fields__country">
+					<CountrySelectMenu
+						countriesList={ this.props.countriesList ?? [] }
+						errorMessage={ this.props.contactDetailsErrors.countryCode }
+						isDisabled={ this.props.getIsFieldDisabled( 'country-code' ) }
+						isError={ !! this.props.contactDetailsErrors.countryCode }
+						onChange={ ( event ) => {
+							this.handleFieldChange( 'country-code', event.currentTarget.value );
+						} }
+						currentValue={ this.props.contactDetails.countryCode }
+					/>
+				</div>
 			</div>
 		);
 	}
@@ -276,41 +368,24 @@ export class ManagedContactDetailsFormFields extends Component<
 			<>
 				<div className="contact-details-form-fields__row">
 					{ this.createEmailField() }
-					<FormPhoneMediaInput
-						label={ this.props.translate( 'Phone' ) }
-						name="phone"
-						enableStickyCountry={ false }
-						value={ {
-							phoneNumber: this.props.contactDetails.phone ?? '',
-							countryCode:
-								this.getPhoneCountryCode() ??
-								this.props.contactDetails.countryCode ??
-								this.props.countryCode ??
-								'',
-						} }
-						disabled={ this.props.getIsFieldDisabled( 'phone' ) }
-						errorMessage={ this.props.contactDetailsErrors.phone }
-						isError={ !! this.props.contactDetailsErrors.phone }
-						onChange={ this.handlePhoneChange }
-						countriesList={ this.props.countriesList }
-						additionalClasses="contact-details-form-fields__field"
-					/>
+					{ this.renderPhoneField() }
 				</div>
 
-				<div className="contact-details-form-fields__row">
-					<div className="contact-details-form-fields__country">
-						<CountrySelectMenu
-							countriesList={ this.props.countriesList }
-							errorMessage={ this.props.contactDetailsErrors.countryCode }
-							isDisabled={ this.props.getIsFieldDisabled( 'country-code' ) }
-							isError={ !! this.props.contactDetailsErrors.countryCode }
-							onChange={ ( event ) => {
-								this.handleFieldChange( 'country-code', event.currentTarget.value );
-							} }
-							currentValue={ this.props.contactDetails.countryCode }
-						/>
-					</div>
-				</div>
+				{ this.renderCountryRow() }
+			</>
+		);
+	}
+
+	/** Email, country, then the address and phone, one per row. */
+	renderStackedContactDetails() {
+		if ( ! this.props.countriesList ) {
+			return null;
+		}
+
+		return (
+			<>
+				<div className="contact-details-form-fields__row">{ this.createEmailField() }</div>
+				{ this.renderCountryRow() }
 			</>
 		);
 	}
@@ -321,46 +396,17 @@ export class ManagedContactDetailsFormFields extends Component<
 			: false;
 
 	renderContactDetailsFields() {
-		const { translate, hasCountryStates } = this.props;
+		const { hasCountryStates } = this.props;
 		const countryCode = this.props.contactDetails.countryCode ?? '';
 		const arePostalCodesSupported = this.getCountryPostalCodeSupport( countryCode );
 
 		return (
 			<div className="contact-details-form-fields__contact-details">
-				<div className="contact-details-form-fields__row">
-					<Input
-						label={ this.props.translate( 'Organization' ) }
-						labelClass="contact-details-form-fields__label"
-						additionalClasses="contact-details-form-fields__field"
-						disabled={ this.props.getIsFieldDisabled( 'organization' ) }
-						isError={ !! this.props.contactDetailsErrors.organization }
-						errorMessage={ this.props.contactDetailsErrors.organization }
-						onChange={ this.handleFieldChangeEvent }
-						onBlur={ this.handleBlur( 'organization' ) }
-						value={ this.props.contactDetails.organization }
-						name="organization"
-						placeholder={ translate( 'Organization (optional)' ) }
-						description={
-							<Notice status="warning" isDismissible={ false }>
-								{ translate(
-									'By completing the organization field, you agree that the listed organization will be considered the legal domain owner and that this information will be publicly visible. You can choose to hide it using {{a}}privacy protection{{/a}}.',
-									{
-										components: {
-											a: (
-												<InlineSupportLink
-													supportContext="domain-registrations-and-privacy"
-													showIcon={ false }
-												/>
-											),
-										},
-									}
-								) }
-							</Notice>
-						}
-					/>
-				</div>
+				{ ! this.props.isOrganizationBehindLink && this.renderOrganizationField() }
 
-				{ this.renderContactDetailsEmailPhone() }
+				{ this.props.isStackedLayout
+					? this.renderStackedContactDetails()
+					: this.renderContactDetailsEmailPhone() }
 
 				{ countryCode && (
 					<RegionAddressFieldsets
@@ -371,7 +417,113 @@ export class ManagedContactDetailsFormFields extends Component<
 						contactDetailsErrors={ this.props.contactDetailsErrors }
 					/>
 				) }
+
+				{ this.props.isStackedLayout && this.props.countriesList && (
+					<div className="contact-details-form-fields__row">
+						<div className="contact-details-form-fields__phone">
+							{ this.renderPhoneField() }
+							<FormSettingExplanation>
+								{ this.props.translate(
+									"Domain registries require a phone number. It won't be shown publicly."
+								) }
+							</FormSettingExplanation>
+						</div>
+					</div>
+				) }
+
+				{ this.props.isOrganizationBehindLink && this.renderOrganizationLink() }
 			</div>
+		);
+	}
+
+	renderOrganizationLink() {
+		const { translate } = this.props;
+		const { isOrganizationOpen } = this.state;
+		return (
+			<>
+				<div className="contact-details-form-fields__row">
+					<Button
+						__next40pxDefaultSize
+						variant="link"
+						aria-expanded={ isOrganizationOpen }
+						onClick={ () => {
+							// Closing clears it, so an organization isn't sent while hidden.
+							if ( isOrganizationOpen ) {
+								this.handleFieldChange( 'organization', '' );
+							}
+							this.setState( { isOrganizationOpen: ! isOrganizationOpen } );
+						} }
+					>
+						{ isOrganizationOpen
+							? translate( 'Not buying for a business' )
+							: translate( 'Buying for a business?' ) }
+					</Button>
+				</div>
+				{ isOrganizationOpen && (
+					<div className="contact-details-form-fields__business">
+						<div className="contact-details-form-fields__row">
+							{ this.renderOrganizationInput( { hasNotice: false } ) }
+							{ this.props.businessFields }
+						</div>
+						{ this.renderOrganizationNotice() }
+					</div>
+				) }
+			</>
+		);
+	}
+
+	renderOrganizationField() {
+		return (
+			<div className="contact-details-form-fields__row">
+				{ this.renderOrganizationInput( { hasNotice: true } ) }
+			</div>
+		);
+	}
+
+	renderOrganizationNotice() {
+		const { translate } = this.props;
+		return (
+			<Notice status="warning" isDismissible={ false }>
+				{ translate(
+					'By completing the organization field, you agree that the listed organization will be considered the legal domain owner and that this information will be publicly visible. You can choose to hide it using {{a}}privacy protection{{/a}}.',
+					{
+						components: {
+							a: (
+								<InlineSupportLink
+									supportContext="domain-registrations-and-privacy"
+									showIcon={ false }
+								/>
+							),
+						},
+					}
+				) }
+			</Notice>
+		);
+	}
+
+	renderOrganizationInput( { hasNotice }: { hasNotice: boolean } ) {
+		const { translate } = this.props;
+		// The stacked layout (Variant 1) names it, with no placeholder.
+		const label = this.props.isStackedLayout
+			? translate( 'Organization name {{optional}}(optional){{/optional}}', {
+					components: { optional: <span className="contact-details-form-fields__optional" /> },
+				} )
+			: translate( 'Organization' );
+		return (
+			<Input
+				label={ label }
+				labelClass="contact-details-form-fields__label"
+				additionalClasses="contact-details-form-fields__field"
+				disabled={ this.props.getIsFieldDisabled( 'organization' ) }
+				isError={ !! this.props.contactDetailsErrors.organization }
+				errorMessage={ this.props.contactDetailsErrors.organization }
+				onChange={ this.handleFieldChangeEvent }
+				onBlur={ this.handleBlur( 'organization' ) }
+				value={ this.props.contactDetails.organization }
+				name="organization"
+				placeholder={ this.props.isStackedLayout ? '' : translate( 'Organization (optional)' ) }
+				description={ hasNotice ? this.renderOrganizationNotice() : undefined }
+			/>
 		);
 	}
 

@@ -1,0 +1,516 @@
+@import '@wordpress/base-styles/colors';
+@import '@wordpress/base-styles/variables';
+
+// Cart cards: CartCards and its cards. Colours and sizes follow the design's
+// Variant 1 cart cards; see the README for where they differ.
+
+.checkout-redesign-cart-cards {
+	display: flex;
+	flex-direction: column;
+	gap: 24px;
+	margin-block-end: 24px;
+}
+
+.checkout-redesign-cart-cards__card {
+	background: var( --studio-white );
+	border-radius: 8px;
+	box-shadow: 0 0 0 1px rgba( $black, 0.1 );
+	box-sizing: border-box;
+	color: var( --studio-gray-100 );
+	display: flex;
+	flex-direction: column;
+	gap: 16px;
+	padding: 16px;
+	width: 100%;
+}
+
+.checkout-redesign-cart-cards__tile {
+	align-items: center;
+	background: var( --studio-white );
+	border: 1px solid $gray-200;
+	border-radius: 4px;
+	box-sizing: border-box;
+	display: flex;
+	flex-shrink: 0;
+	height: 40px;
+	justify-content: center;
+	width: 40px;
+
+	svg {
+		fill: var( --studio-gray-100 );
+	}
+}
+
+.checkout-redesign-cart-cards__item {
+	display: flex;
+	flex-direction: column;
+
+	// Domain rows sit in Reveal boxes (to grow in and fold away), so the rule
+	// between them is drawn from box to box too.
+	& + &,
+	.checkout-redesign-reveal-box + .checkout-redesign-reveal-box > & {
+		border-block-start: 1px solid rgba( $black, 0.08 );
+		padding-block-start: 16px;
+	}
+}
+
+.checkout-redesign-cart-cards__item-head {
+	align-items: center;
+	display: flex;
+	gap: 12px;
+}
+
+.checkout-redesign-cart-cards__item-text {
+	display: flex;
+	flex: 1 0 0;
+	flex-direction: column;
+	gap: 2px;
+	min-width: 0;
+}
+
+.checkout-redesign-cart-cards__item-title {
+	align-items: baseline;
+	display: flex;
+	gap: 12px;
+	justify-content: space-between;
+	line-height: 20px;
+}
+
+.checkout-redesign-cart-cards__item-name {
+	flex: 1 0 0;
+	font-size: $font-size-large;
+	font-weight: 500;
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.checkout-redesign-cart-cards__item-price {
+	align-items: baseline;
+	display: flex;
+	font-size: $font-size-large;
+	font-weight: 500;
+	gap: 6px;
+	white-space: nowrap;
+}
+
+.checkout-redesign-cart-cards__was {
+	color: var( --studio-gray-30 );
+	font-size: $font-size-small;
+	font-weight: 400;
+	// Its own smaller line, so the 12px price doesn't grow the 20px row.
+	line-height: 16px;
+}
+
+.checkout-redesign-cart-cards__item-line {
+	align-items: baseline;
+	color: var( --studio-gray-50 );
+	display: flex;
+	font-size: $font-size-medium;
+	gap: 12px;
+	justify-content: space-between;
+	line-height: 20px;
+
+	strong {
+		color: var( --studio-gray-100 );
+		font-weight: 400;
+	}
+}
+
+.checkout-redesign-cart-cards__remove {
+	background: none;
+	border: 0;
+	color: var( --studio-gray-50 );
+	cursor: pointer;
+	flex-shrink: 0;
+	font-size: $font-size-medium;
+	line-height: 20px;
+	padding: 0;
+	text-decoration: underline;
+	text-underline-offset: from-font;
+
+	&:disabled {
+		cursor: default;
+		opacity: 0.6;
+	}
+}
+
+.checkout-redesign-cart-cards__item-choice {
+	align-items: center;
+	display: flex;
+	gap: 12px;
+	margin-block-start: 12px;
+}
+
+.checkout-redesign-cart-cards__select.form-select {
+	// The form's own select (FormSelect), so its edge matches the fields
+	// beside the summary; at the design's 130x32 and 13px.
+	background-position: right 8px center;
+	color: $gray-900;
+	font-size: $font-size-medium;
+	height: 32px;
+	line-height: 30px;
+	margin: 0;
+	padding: 0 32px 0 12px;
+	width: 130px;
+}
+
+.checkout-redesign-cart-cards__deal {
+	color: var( --studio-green-60 );
+	font-size: $font-size-medium;
+	line-height: 20px;
+}
+
+// The term list: every term as a row, the chosen one on grey.
+.checkout-redesign-cart-cards__terms {
+	border: 1px solid rgba( $black, 0.16 );
+	border-radius: 4px;
+	display: grid;
+	// Edge, radio, gap, term, gap, saving, space, price, edge: every row's
+	// savings and prices line up, after the longest term in any language.
+	grid-template-columns: 16px 16px 12px max-content 12px max-content 1fr max-content 16px;
+	overflow: clip;
+}
+
+.checkout-redesign-cart-cards__term {
+	align-items: center;
+	background: var( --studio-white );
+	box-sizing: border-box;
+	cursor: pointer;
+	display: grid;
+	font-size: $font-size-medium;
+	grid-column: 1 / -1;
+	grid-template-columns: subgrid;
+	line-height: 18px;
+	min-height: 40px;
+	padding-block: 8px;
+
+	// The rule sits inside each row's 40px, under it.
+	&:not( :last-child ) {
+		border-block-end: 1px solid rgba( $black, 0.08 );
+	}
+
+	&[data-selected] {
+		background: rgba( $black, 0.02 );
+	}
+
+	input[type='radio'] {
+		appearance: none;
+		grid-column: 2;
+		background: var( --studio-white );
+		border: 1px solid $gray-400;
+		border-radius: 50%;
+		height: 16px;
+		margin: 0;
+		width: 16px;
+
+		&:checked {
+			background: var( --studio-white );
+			border: 4px solid var( --studio-wordpress-blue-50 );
+		}
+
+		&:focus-visible {
+			outline: 2px solid var( --studio-wordpress-blue-50 );
+			outline-offset: 2px;
+		}
+	}
+}
+
+.checkout-redesign-cart-cards__term-label {
+	font-weight: 500;
+	grid-column: 4;
+	white-space: nowrap;
+}
+
+.checkout-redesign-cart-cards__term-saving {
+	display: flex;
+	grid-column: 6;
+	min-width: 60px;
+}
+
+.checkout-redesign-cart-cards__save-tag {
+	// The design's #CFEED3: green-5 lightened with white.
+	background: color-mix( in srgb, var( --studio-green-5 ) 68%, var( --studio-white ) );
+	border-radius: 4px;
+	color: var( --studio-green-70 );
+	font-size: $font-size-x-small;
+	font-weight: 500;
+	line-height: 18px;
+	padding: 0 5px;
+	white-space: nowrap;
+}
+
+.checkout-redesign-cart-cards__term-price {
+	font-weight: 500;
+	grid-column: 8;
+	justify-self: end;
+	white-space: nowrap;
+}
+
+// Today's two-year offer, inside the plan card.
+.checkout-redesign-cart-cards__nudge {
+	align-items: center;
+	background: var( --checkout-redesign-info-background );
+	border: 1px solid var( --checkout-redesign-info-border );
+	border-radius: 4px;
+	display: flex;
+	font-size: $font-size-medium;
+	gap: 12px;
+	line-height: 20px;
+	padding: 10px 16px;
+
+	// An outline tag.
+	svg {
+		color: var( --wp-admin-theme-color, var( --studio-wordpress-blue-50 ) );
+		flex-shrink: 0;
+	}
+
+	span {
+		flex: 1 0 0;
+		min-width: 0;
+	}
+
+	strong {
+		font-weight: 600;
+	}
+}
+
+.checkout-redesign-cart-cards__per-month {
+	white-space: nowrap;
+}
+
+.checkout-redesign-cart-cards__per {
+	color: $gray-700;
+	font-weight: 400;
+	margin-inline-start: 4px;
+}
+
+// "Search for another domain" at the foot of the domains card (DomainSearchRow),
+// on a lighter band under a rule when there are domains above it.
+.checkout-redesign-cart-cards__domain-search {
+	margin: 0 -16px -16px;
+	padding: 16px;
+
+	// The card's only row: "Add a domain" and its line over the field, the
+	// row filling the card (16px all round, 4 under the name).
+	&:first-child {
+		margin-block-start: -16px;
+	}
+
+	> .checkout-redesign-cart-cards__item-text {
+		gap: 4px;
+		margin-block-end: 12px;
+	}
+
+	* + & {
+		background: var( --checkout-redesign-page );
+		border-block-start: 1px solid rgba( $black, 0.08 );
+		border-radius: 0 0 8px 8px;
+		margin-block-start: 2px;
+	}
+
+	// The package's field and list, in the design's look.
+	.domain-search-inline__field {
+		border-color: var( --studio-gray-10 );
+		height: 40px;
+		padding: 0 12px;
+
+		// A 16px magnifier in ink.
+		> svg {
+			color: $gray-900;
+			height: 16px;
+			width: 16px;
+		}
+	}
+
+	.domain-search-inline__field input {
+		font-size: $font-size-medium;
+	}
+
+	// The list: an 8px card with a 16% edge, ink names and
+	// prices, the sale price in the discount green, slate notes.
+	.domain-search-inline__results {
+		border-radius: 8px;
+		box-shadow:
+			0 0 0 1px rgba( $black, 0.16 ),
+			0 6px 20px rgba( $black, 0.08 );
+	}
+
+	.domain-search-inline__row[data-active] {
+		background: rgba( $black, 0.02 );
+	}
+
+	.domain-search-inline__domain,
+	.domain-search-inline__amount span {
+		color: var( --studio-gray-100 );
+	}
+
+	.is-unavailable .domain-search-inline__domain {
+		color: $gray-700;
+	}
+
+	.domain-search-inline__amount [data-sale] {
+		color: var( --studio-green-60 );
+	}
+
+	.domain-search-inline__amount s {
+		color: var( --studio-gray-50 );
+		font-size: $font-size-medium;
+	}
+
+	.domain-search-inline__per {
+		color: var( --studio-gray-50 );
+	}
+}
+
+// Phones, Variant 1: the domain search as a field-shaped button that opens a
+// sheet from the bottom of the screen, its results listed in the sheet.
+.checkout-redesign-domain-sheet__open {
+	align-items: center;
+	background: var( --studio-white );
+	border: 1px solid var( --studio-gray-10 );
+	border-radius: $radius-small;
+	box-sizing: border-box;
+	color: $gray-700;
+	cursor: pointer;
+	display: flex;
+	font-size: 1rem;
+	gap: 8px;
+	height: 40px;
+	padding: 0 12px;
+	text-align: start;
+	width: 100%;
+
+	svg {
+		fill: currentColor;
+		flex-shrink: 0;
+	}
+}
+
+.checkout-redesign-domain-sheet {
+	background: none;
+	border: 0;
+	height: 100%;
+	inset: 0;
+	margin: 0;
+	max-height: none;
+	max-width: none;
+	padding: 0;
+	width: 100%;
+
+	&::backdrop {
+		animation: checkout-redesign-sheet-fade 200ms ease-out;
+		background: rgba( $black, 0.35 );
+	}
+
+	&[open] .checkout-redesign-domain-sheet__panel {
+		animation: checkout-redesign-sheet-up 280ms cubic-bezier( 0.2, 0.8, 0.2, 1 );
+	}
+}
+
+.checkout-redesign-domain-sheet__panel {
+	background: var( --studio-white );
+	border-radius: 8px 8px 0 0;
+	bottom: 0;
+	box-shadow: 0 -8px 32px rgba( $black, 0.12 );
+	box-sizing: border-box;
+	display: flex;
+	flex-direction: column;
+	height: 88%;
+	inset-inline: 0;
+	position: absolute;
+}
+
+.checkout-redesign-domain-sheet__handle {
+	align-self: center;
+	background: rgba( $black, 0.2 );
+	border-radius: 3px;
+	flex-shrink: 0;
+	height: 5px;
+	margin-block-start: 8px;
+	width: 36px;
+}
+
+.checkout-redesign-domain-sheet__header {
+	align-items: center;
+	display: flex;
+	flex-shrink: 0;
+	justify-content: space-between;
+	min-height: 52px;
+	padding: 0 4px 0 16px;
+
+	h2 {
+		color: $gray-900;
+		font-size: 1.25rem;
+		font-weight: 500;
+		line-height: 24px;
+		margin: 0;
+	}
+
+	button {
+		align-items: center;
+		background: none;
+		border: 0;
+		color: $gray-900;
+		cursor: pointer;
+		display: flex;
+		height: 44px;
+		justify-content: center;
+		padding: 0;
+		width: 44px;
+
+		svg {
+			fill: currentColor;
+		}
+	}
+}
+
+.checkout-redesign-domain-sheet__body {
+	display: flex;
+	flex: 1 1 auto;
+	flex-direction: column;
+	gap: 12px;
+	overflow-y: auto;
+	padding: 8px 16px 24px;
+
+	> p {
+		color: $gray-700;
+		font-size: $font-size-medium;
+		line-height: 20px;
+		margin: 0;
+	}
+
+	// The whole name shows in the sheet, so the endings can be compared.
+	.domain-search-inline__domain {
+		overflow-wrap: anywhere;
+		white-space: normal;
+	}
+
+	// In the sheet the results are listed under the field, not floated over the page.
+	.domain-search-inline__results {
+		box-shadow: 0 0 0 1px rgba( $black, 0.1 );
+		margin-block-start: 12px;
+		max-height: none;
+		position: static;
+	}
+}
+
+@keyframes checkout-redesign-sheet-up {
+	from {
+		transform: translateY( 100% );
+	}
+}
+
+@keyframes checkout-redesign-sheet-fade {
+	from {
+		opacity: 0;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.checkout-redesign-domain-sheet::backdrop,
+	.checkout-redesign-domain-sheet[open] .checkout-redesign-domain-sheet__panel {
+		animation: none;
+	}
+}

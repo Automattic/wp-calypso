@@ -32,6 +32,8 @@
 		"calypso/all-domain-management": true,
 		"calypso/domains-dataviews": true,
 		"catch-js-errors": false,
+		"checkout/redesign-2026": false,
+		"checkout/redesign-2026-qa": false,
 		"checkout/stripe-upi": true,
 		"cookie-banner": false,
 		"current-site/domain-warning": false,

@@ -1,10 +1,13 @@
 import { MaterialIcon } from '@automattic/components';
 import { FormStatus, useFormStatus } from '@automattic/composite-checkout';
+import { formatCurrency } from '@automattic/number-formatters';
 import { useShoppingCart } from '@automattic/shopping-cart';
 import { styled } from '@automattic/wpcom-checkout';
 import { sprintf } from '@wordpress/i18n';
 import { useI18n } from '@wordpress/react-i18n';
 import { useCheckoutCartKey } from 'calypso/my-sites/checkout/src/hooks/use-checkout-host';
+import { usePayFlash } from './checkout-redesign/flash';
+import { useCheckoutRedesignIdeas } from './checkout-redesign/ideas-context';
 
 const CreditCardPayButtonWrapper = styled.span`
 	display: inline-flex;
@@ -35,6 +38,8 @@ export function CheckoutSubmitButtonContent( { last4 }: { last4?: string } = {} 
 	const { responseCart } = useShoppingCart( cartKey );
 	const isPurchaseFree = responseCart.total_cost_integer === 0;
 	const { formStatus } = useFormStatus();
+	const { hasTotalOnPay } = useCheckoutRedesignIdeas();
+	const payFlash = usePayFlash( responseCart.total_cost_integer );
 
 	if ( formStatus === FormStatus.SUBMITTING ) {
 		return <span>{ __( 'Processing…' ) }</span>;
@@ -55,6 +60,21 @@ export function CheckoutSubmitButtonContent( { last4 }: { last4?: string } = {} 
 
 	if ( isPurchaseFree ) {
 		return <CreditCardPayButtonWrapper>{ __( 'Complete Checkout' ) }</CreditCardPayButtonWrapper>;
+	}
+
+	if ( hasTotalOnPay ) {
+		return (
+			<span>
+				{ payFlash }
+				{ sprintf(
+					/* translators: %s is the amount to pay, e.g. "$48.00" */
+					__( 'Pay %s now' ),
+					formatCurrency( responseCart.total_cost_integer, responseCart.currency, {
+						isSmallestUnit: true,
+					} )
+				) }
+			</span>
+		);
 	}
 
 	return (

@@ -716,7 +716,7 @@ interface ModalCopy {
 	description: string;
 }
 
-function returnModalCopyForProduct(
+export function returnModalCopyForProduct(
 	product: ResponseCartProduct,
 	translate: ReturnType< typeof useTranslate >,
 	hasBundledDomainInCart: boolean,
@@ -1325,7 +1325,7 @@ function getApproximateDifferenceInMonths( dateFrom: Date, dateTo: Date ): numbe
 	);
 }
 
-function LineItemExpiryDates( { product }: { product: ResponseCartProduct } ) {
+export function LineItemExpiryDates( { product }: { product: ResponseCartProduct } ) {
 	const locale = useLocale();
 	const translate = useTranslate();
 

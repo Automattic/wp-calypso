@@ -1,0 +1,261 @@
+import { Button, Notice, __experimentalVStack as VStack } from '@wordpress/components';
+import { wordpress } from '@wordpress/icons';
+import { useTranslate } from 'i18n-calypso';
+import { useLayoutEffect, useRef, useState } from 'react';
+import { useGetProductVariants } from 'calypso/my-sites/checkout/src/hooks/product-variants';
+import { termPickPendingStore } from 'calypso/my-sites/checkout/src/lib/checkout-stores';
+import { Reveal } from '../reveal';
+import { CartCard, ProductTile } from './item';
+import { formatPrice, getMonthlyPrice, getRenewalPrice, getSavingPercent } from './prices';
+import type { OnChangeItemVariant, WPCOMProductVariant } from '../../item-variation-picker';
+import type { ResponseCartProduct } from '@automattic/shopping-cart';
+import type { ReactNode } from 'react';
+
+/**
+ * A new plan: its name and price by the month, what it renews at, every term
+ * as a radio with its saving, and today's two-year offer under them.
+ */
+export function PlanCard( {
+	product,
+	hasDomainInCart,
+	onChangeSelection,
+	remove,
+	isDisabled,
+}: {
+	product: ResponseCartProduct;
+	hasDomainInCart: boolean;
+	onChangeSelection?: OnChangeItemVariant;
+	remove?: ReactNode;
+	isDisabled: boolean;
+} ) {
+	const translate = useTranslate();
+	const variants = useGetProductVariants( product );
+	const current = variants.find( ( variant ) => variant.productId === product.product_id );
+	const monthly = variants.find( ( variant ) => variant.termIntervalInMonths === 1 );
+	const yearly = variants.find( ( variant ) => variant.termIntervalInMonths === 12 );
+	const twoYears = variants.find( ( variant ) => variant.termIntervalInMonths === 24 );
+	const currency = product.currency;
+	const pick = ( variant: WPCOMProductVariant ) =>
+		onChangeSelection?.( product.uuid, variant.productSlug, variant.productId, variant.volume );
+
+	// The shopper's pick shows as chosen at once. Picked while the cart is
+	// still updating, it's sent when the update settles, so the last pick wins.
+	// (Sent before paint, so Pay doesn't show the in-between total as ready.)
+	const [ chosen, setChosen ] = useState< WPCOMProductVariant | null >( null );
+	const sentProductId = useRef< number | null >( null );
+	// Whether an update has run since the pick was sent: if it settles without
+	// the pick, the cart turned it down, and the card goes back to the cart's term.
+	const hasUpdatedSinceSend = useRef( false );
+	const choose = ( variant: WPCOMProductVariant ) => {
+		setChosen( variant );
+		if ( ! isDisabled ) {
+			sentProductId.current = variant.productId;
+			hasUpdatedSinceSend.current = false;
+			pick( variant );
+		}
+	};
+	useLayoutEffect( () => {
+		if ( isDisabled ) {
+			hasUpdatedSinceSend.current = true;
+			return;
+		}
+		if ( ! chosen ) {
+			return;
+		}
+		if ( chosen.productId === product.product_id ) {
+			setChosen( null );
+			sentProductId.current = null;
+		} else if ( chosen.productId !== sentProductId.current ) {
+			sentProductId.current = chosen.productId;
+			hasUpdatedSinceSend.current = false;
+			pick( chosen );
+		} else if ( hasUpdatedSinceSend.current ) {
+			setChosen( null );
+			sentProductId.current = null;
+		}
+		// eslint-disable-next-line react-hooks/exhaustive-deps -- `pick` changes every render.
+	}, [ isDisabled, chosen, product.product_id ] );
+	useLayoutEffect( () => {
+		termPickPendingStore.set( !! chosen && chosen.productId !== product.product_id );
+	}, [ chosen, product.product_id ] );
+	useLayoutEffect( () => () => termPickPendingStore.set( false ), [] );
+
+	const twoYearSaving = current && twoYears ? getSavingPercent( twoYears, current ) : 0;
+
+	return (
+		<CartCard>
+			<div className="checkout-redesign-cart-cards__item-head">
+				<ProductTile icon={ wordpress } />
+				<div className="checkout-redesign-cart-cards__item-text">
+					<div className="checkout-redesign-cart-cards__item-title">
+						<span className="checkout-redesign-cart-cards__item-name">
+							{ product.product_name }
+						</span>
+						{ current && (
+							<span className="checkout-redesign-cart-cards__item-price">
+								{ monthly && current.termIntervalInMonths !== 1 && (
+									<s className="checkout-redesign-cart-cards__was">
+										{ formatPrice( monthly.priceBeforeDiscounts, currency ) }
+									</s>
+								) }
+								<PerMonth price={ formatPrice( getMonthlyPrice( current ), currency ) } />
+							</span>
+						) }
+					</div>
+					<div className="checkout-redesign-cart-cards__item-line">
+						<span>{ current && <PlanRenewal variant={ current } currency={ currency } /> }</span>
+						{ remove }
+					</div>
+				</div>
+			</div>
+
+			{ variants.length > 1 && onChangeSelection && (
+				<div
+					className="checkout-redesign-cart-cards__terms"
+					role="radiogroup"
+					aria-label={ String( translate( 'Billing period' ) ) }
+				>
+					{ variants.map( ( variant ) => {
+						const saving = getSavingPercent( variant, variants[ 0 ] );
+						const isSelected = variant.productId === ( chosen ?? current )?.productId;
+						return (
+							<label
+								key={ variant.productSlug }
+								className="checkout-redesign-cart-cards__term"
+								data-selected={ isSelected || undefined }
+							>
+								<input
+									type="radio"
+									name={ `checkout-redesign-term-${ product.uuid }` }
+									checked={ isSelected }
+									// Focusable while the cart updates, so a keyboard user keeps
+									// their place; a pick in that moment waits for it (`choose`).
+									aria-disabled={ isDisabled || undefined }
+									onChange={ () => choose( variant ) }
+								/>
+								<span className="checkout-redesign-cart-cards__term-label">
+									<TermLabel months={ variant.termIntervalInMonths } />
+								</span>
+								<span className="checkout-redesign-cart-cards__term-saving">
+									{ saving > 0 && (
+										<span className="checkout-redesign-cart-cards__save-tag">
+											{ translate( 'Save %(percent)s%%', { args: { percent: saving } } ) }
+										</span>
+									) }
+								</span>
+								<span className="checkout-redesign-cart-cards__term-price">
+									<PerMonth price={ formatPrice( getMonthlyPrice( variant ), currency ) } />
+								</span>
+							</label>
+						);
+					} ) }
+				</div>
+			) }
+
+			<Reveal
+				show={ !! ( current?.termIntervalInMonths === 1 && hasDomainInCart && yearly ) }
+				gap={ 16 }
+			>
+				<Notice status="warning" isDismissible={ false }>
+					<VStack spacing={ 2 } alignment="flex-start">
+						<span>{ translate( 'Free domain for the first year with an annual plan.' ) }</span>
+						<Button
+							__next40pxDefaultSize
+							variant="link"
+							disabled={ isDisabled }
+							onClick={ () => yearly && pick( yearly ) }
+						>
+							{ translate( 'Switch to 1 year' ) }
+						</Button>
+					</VStack>
+				</Notice>
+			</Reveal>
+
+			<Reveal
+				show={ !! ( current?.termIntervalInMonths === 12 && twoYears && twoYearSaving > 0 ) }
+				gap={ 16 }
+			>
+				<div className="checkout-redesign-cart-cards__nudge">
+					<TagMark />
+					<span>
+						{ translate( '{{strong}}Save %(percent)s%% extra{{/strong}} by paying for two years', {
+							args: { percent: twoYearSaving },
+							components: { strong: <strong /> },
+						} ) }
+					</span>
+					<Button
+						__next40pxDefaultSize
+						variant="link"
+						disabled={ isDisabled }
+						onClick={ () => twoYears && pick( twoYears ) }
+						aria-label={ String( translate( 'Switch to a two-year plan' ) ) }
+					>
+						{ translate( 'Switch' ) }
+					</Button>
+				</div>
+			</Reveal>
+		</CartCard>
+	);
+}
+
+function PlanRenewal( { variant, currency }: { variant: WPCOMProductVariant; currency: string } ) {
+	const translate = useTranslate();
+	const price = <strong>{ formatPrice( getRenewalPrice( variant ), currency ) }</strong>;
+	if ( variant.termIntervalInMonths === 1 ) {
+		return <>{ translate( 'Renews at {{price/}}/month', { components: { price } } ) }</>;
+	}
+	if ( variant.termIntervalInMonths === 12 ) {
+		return <>{ translate( 'Renews at {{price/}}/year', { components: { price } } ) }</>;
+	}
+	return (
+		<>
+			{ translate( 'Renews at {{price/}} every %(years)d years', {
+				args: { years: variant.termIntervalInMonths / 12 },
+				components: { price },
+			} ) }
+		</>
+	);
+}
+
+/** "€4 /mo": the price dark, "/mo" lighter beside it. */
+function PerMonth( { price }: { price: string } ) {
+	const translate = useTranslate();
+	return (
+		<span className="checkout-redesign-cart-cards__per-month">
+			{ translate( '{{price/}}{{per}}/mo{{/per}}', {
+				components: {
+					price: <span>{ price }</span>,
+					per: <span className="checkout-redesign-cart-cards__per" />,
+				},
+				comment: 'A price per month, e.g. "$4 /mo"',
+			} ) }
+		</span>
+	);
+}
+
+/** A term as the design names it: "Monthly", "1 year", "2 years". */
+function TermLabel( { months }: { months: number } ) {
+	const translate = useTranslate();
+	if ( months === 1 ) {
+		return <>{ translate( 'Monthly' ) }</>;
+	}
+	const years = Math.round( months / 12 );
+	return (
+		<>{ translate( '%(years)d year', '%(years)d years', { count: years, args: { years } } ) }</>
+	);
+}
+
+/** An outline price tag: @wordpress/icons' tag is filled. */
+function TagMark() {
+	return (
+		<svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden>
+			<path
+				d="M8.6 2.5H13.5V7.4L7.4 13.5 2.5 8.6Z"
+				stroke="currentColor"
+				strokeWidth="1.4"
+				strokeLinejoin="round"
+			/>
+			<circle cx="10.75" cy="5.25" r="1" fill="currentColor" />
+		</svg>
+	);
+}

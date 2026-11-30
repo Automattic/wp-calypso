@@ -1,0 +1,281 @@
+import './style.scss';
+
+import {
+	is100Year,
+	isDomainProduct,
+	isDomainTransfer,
+	isGoogleWorkspace,
+	isTitanMail,
+	isWpComPlan,
+} from '@automattic/calypso-products';
+import { FormStatus, useFormStatus } from '@automattic/composite-checkout';
+import { useLocale } from '@automattic/i18n-utils';
+import { useShoppingCart } from '@automattic/shopping-cart';
+import {
+	LineItemExpiryDates,
+	canItemBeRemovedFromCart,
+	isWpComProductRenewal,
+	returnModalCopyForProduct,
+} from '@automattic/wpcom-checkout';
+import { archive, box, brush, envelope, globe, plugins, wordpress } from '@wordpress/icons';
+import { useTranslate } from 'i18n-calypso';
+import { recordTracksEvent } from 'calypso/lib/analytics/tracks';
+import {
+	useCheckoutCartKey,
+	useCheckoutUser,
+} from 'calypso/my-sites/checkout/src/hooks/use-checkout-host';
+import { NON_PRIMARY_DOMAINS_TO_FREE_USERS } from 'calypso/state/current-user/constants';
+import { DomainsCard } from './domains-card';
+import { CartCard, CartItem, RemoveLink } from './item';
+import { PlanCard } from './plan-card';
+import { formatPrice } from './prices';
+import { getRenewalUntil } from './renewal-line';
+import type { OnChangeItemVariant } from '../../item-variation-picker';
+import type { RemoveProductFromCart, ResponseCartProduct } from '@automattic/shopping-cart';
+import type { ReactNode } from 'react';
+
+/**
+ * The cart as cards, in one order: plans, then every domain in one card, then
+ * everything else. Each card uses the cart's own data and today's actions for
+ * changing a term or a registration length and for removing an item.
+ */
+export function CartCards( {
+	removeProductFromCart,
+	onChangeSelection,
+}: {
+	removeProductFromCart: RemoveProductFromCart;
+	onChangeSelection?: OnChangeItemVariant;
+} ) {
+	const translate = useTranslate();
+	const cartKey = useCheckoutCartKey();
+	const { responseCart } = useShoppingCart( cartKey );
+	const { formStatus } = useFormStatus();
+	const isDisabled = formStatus !== FormStatus.READY;
+	const { products } = responseCart;
+	// The search adds to the site's cart; siteless carts don't offer it.
+	const siteId = typeof cartKey === 'number' ? cartKey : undefined;
+
+	// A gift is bought outright for someone else: a one-time item, no term to pick.
+	const isNewPlan = ( product: ResponseCartProduct ) =>
+		isWpComPlan( product.product_slug ) &&
+		! isWpComProductRenewal( product ) &&
+		! product.is_gift_purchase &&
+		! is100Year( product );
+	const isDomain = ( product: ResponseCartProduct ) =>
+		isDomainProduct( product ) || isDomainTransfer( product );
+	const plans = products.filter( isNewPlan );
+	const domains = products.filter( ( product ) => ! isNewPlan( product ) && isDomain( product ) );
+	// The plan's own domain first, as the domain search's cart lists it.
+	domains.sort(
+		( a, b ) =>
+			Number( b.meta === responseCart.bundled_domain ) -
+			Number( a.meta === responseCart.bundled_domain )
+	);
+	const others = products.filter( ( product ) => ! isNewPlan( product ) && ! isDomain( product ) );
+	const freeDomain = domains.find(
+		( product ) => product.item_subtotal_integer === 0 && product.item_original_cost_integer > 0
+	);
+
+	// As today's line items, for the dialogs only today's checkout words.
+	const user = useCheckoutUser();
+	const isPwpoUser = !! user?.meta?.data?.flags?.active_flags?.includes(
+		NON_PRIMARY_DOMAINS_TO_FREE_USERS
+	);
+	const hasBundledDomainsInCart = products.some(
+		( product ) =>
+			( product.is_domain_registration || product.product_slug === 'domain_transfer' ) &&
+			product.is_bundled
+	);
+	const hasMarketplaceProductsInCart = products.some(
+		( product ) =>
+			product.extra.is_marketplace_product === true ||
+			product.product_slug.startsWith( 'wp_mp_theme' )
+	);
+
+	const getRemove = ( product: ResponseCartProduct ) => {
+		if ( ! canItemBeRemovedFromCart( product, responseCart ) ) {
+			return undefined;
+		}
+		const name = isDomain( product ) ? product.meta : product.product_name;
+		// Gifts and renewals keep today's dialogs: what removing them leaves
+		// behind (an expiry date kept, products that depend on the plan).
+		const todaysCopy =
+			product.is_gift_purchase || isWpComProductRenewal( product )
+				? returnModalCopyForProduct(
+						product,
+						translate,
+						hasBundledDomainsInCart,
+						hasMarketplaceProductsInCart,
+						false,
+						isPwpoUser
+					)
+				: undefined;
+		// A gift is all or nothing, as today: part of one could leave the
+		// site needing other purchases to work through the gift's period.
+		const uuidsToRemove = product.is_gift_purchase
+			? products.filter( ( item ) => item.is_gift_purchase ).map( ( item ) => item.uuid )
+			: [ product.uuid ];
+		let description: ReactNode = translate( 'You can add it again later.' );
+		if ( todaysCopy ) {
+			description = todaysCopy.description;
+		} else if ( isNewPlan( product ) && freeDomain ) {
+			description = translate(
+				'%(domain)s is free with the plan. Without it, the domain costs %(price)s a year.',
+				{
+					args: {
+						domain: freeDomain.meta,
+						price: formatPrice( freeDomain.item_original_cost_integer, freeDomain.currency ),
+					},
+				}
+			);
+		}
+		return (
+			<RemoveLink
+				name={ name }
+				title={ todaysCopy?.title }
+				description={ description }
+				disabled={ isDisabled }
+				onPress={ () =>
+					recordTracksEvent( 'calypso_checkout_composite_delete_product_press', {
+						product_name: product.product_slug,
+					} )
+				}
+				onCancel={ () => recordTracksEvent( 'calypso_checkout_composite_cancel_delete_product' ) }
+				onRemove={ () => {
+					recordTracksEvent( 'calypso_checkout_composite_delete_product', {
+						product_name: product.product_slug,
+					} );
+					Promise.all( uuidsToRemove.map( removeProductFromCart ) ).catch( () => {
+						// CartMessages shows the error.
+					} );
+				} }
+			/>
+		);
+	};
+
+	return (
+		<div className="checkout-redesign-cart-cards">
+			{ plans.map( ( product, index ) => (
+				<PlanCard
+					// Changing the term replaces the product (a new uuid); keeping the
+					// card mounted keeps focus on the term the shopper just picked.
+					// eslint-disable-next-line react/no-array-index-key
+					key={ `plan-${ index }` }
+					product={ product }
+					hasDomainInCart={ domains.length > 0 }
+					onChangeSelection={ onChangeSelection }
+					remove={ getRemove( product ) }
+					isDisabled={ isDisabled }
+				/>
+			) ) }
+			{ ( domains.length > 0 || ( plans.length > 0 && siteId ) ) && (
+				<DomainsCard
+					siteId={ siteId }
+					products={ domains }
+					onChangeSelection={ onChangeSelection }
+					getRemove={ getRemove }
+					isDisabled={ isDisabled }
+					planName={ plans[ 0 ]?.product_name }
+				/>
+			) }
+			{ others.length > 0 && (
+				<CartCard>
+					{ others.map( ( product ) => (
+						<OtherItem key={ product.uuid } product={ product } remove={ getRemove( product ) } />
+					) ) }
+				</CartCard>
+			) }
+		</div>
+	);
+}
+
+/** The tile's icon for any item: the plan's WordPress mark, a domain's globe, or what the item is. */
+export function getProductIcon( product: ResponseCartProduct ) {
+	if ( isWpComPlan( product.product_slug ) ) {
+		return wordpress;
+	}
+	if ( isDomainProduct( product ) ) {
+		return globe;
+	}
+	return getItemIcon( product );
+}
+
+function getItemIcon( product: ResponseCartProduct ) {
+	if ( isTitanMail( product ) || isGoogleWorkspace( product ) ) {
+		return envelope;
+	}
+	if ( product.product_slug.includes( 'theme' ) ) {
+		return brush;
+	}
+	if ( product.product_slug.includes( 'space' ) || product.product_slug.includes( 'storage' ) ) {
+		return archive;
+	}
+	if (
+		product.product_slug.includes( 'plugin' ) ||
+		product.product_slug.includes( 'marketplace' )
+	) {
+		return plugins;
+	}
+	return box;
+}
+
+/** Anything that isn't a new plan or a domain: email, add-ons, renewals, services. */
+function OtherItem( { product, remove }: { product: ResponseCartProduct; remove: ReactNode } ) {
+	const translate = useTranslate();
+	const locale = useLocale();
+	const currency = product.currency;
+	const price = product.item_subtotal_integer;
+	const regular = product.item_original_subtotal_integer;
+	const renewal = formatPrice( product.item_original_cost_integer, currency );
+	const months = product.months_per_bill_period;
+
+	// As designed: what a gift or a renewal buys, else what it renews at.
+	const line = ( () => {
+		if ( product.is_gift_purchase ) {
+			const years = Math.max( 1, Math.round( ( months ?? 12 ) / 12 ) );
+			return translate(
+				'Gift, one-time payment for %(years)d year',
+				'Gift, one-time payment for %(years)d years',
+				{ count: years, args: { years } }
+			);
+		}
+		if ( is100Year( product ) ) {
+			return translate( 'One-time payment for 100 years' );
+		}
+		if ( ! months || product.is_one_time_purchase ) {
+			return translate( 'One-time payment' );
+		}
+		const renewalUntil = getRenewalUntil( product, locale, translate );
+		if ( renewalUntil ) {
+			return (
+				<>
+					{ renewalUntil }
+					{ /* Today's check against renewing by mistake, far from expiry. */ }
+					<LineItemExpiryDates product={ product } />
+				</>
+			);
+		}
+		const amount = <strong>{ renewal }</strong>;
+		if ( months === 1 ) {
+			return translate( 'Renews at {{amount/}}/month', { components: { amount } } );
+		}
+		if ( months === 12 ) {
+			return translate( 'Renews at {{amount/}}/year', { components: { amount } } );
+		}
+		return translate( 'Renews at {{amount/}} every %(years)d years', {
+			args: { years: months / 12 },
+			components: { amount },
+		} );
+	} )();
+
+	return (
+		<CartItem
+			icon={ isWpComPlan( product.product_slug ) ? wordpress : getItemIcon( product ) }
+			name={ product.meta ? `${ product.product_name }: ${ product.meta }` : product.product_name }
+			was={ regular > price ? formatPrice( regular, currency ) : undefined }
+			price={ formatPrice( price, currency ) }
+			line={ line }
+			remove={ remove }
+		/>
+	);
+}

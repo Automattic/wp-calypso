@@ -7,6 +7,7 @@ import { recordTracksEvent } from 'calypso/lib/analytics/tracks';
 import { LeftColumn, RightColumn } from 'calypso/my-sites/checkout/src/components/ie-fallback';
 import Spinner from 'calypso/my-sites/checkout/src/components/spinner';
 import { logStashEvent } from 'calypso/my-sites/checkout/src/lib/analytics';
+import { useContactDetails } from 'calypso/my-sites/checkout/src/lib/checkout-stores';
 import AssignToAllPaymentMethods from './assign-to-all-payment-methods';
 import ContactFields from './contact-fields';
 import CreditCardCvvField from './credit-card-cvv-field';
@@ -38,14 +39,20 @@ export default function CreditCardFields( {
 	shouldUseEbanx,
 	shouldShowTaxFields,
 	allowUseForAllSubscriptions,
+	shouldHideCardholderName,
 }: {
 	store: CardStoreType;
 	shouldUseEbanx?: boolean;
 	shouldShowTaxFields?: boolean;
 	allowUseForAllSubscriptions?: boolean;
+	shouldHideCardholderName?: boolean;
 } ) {
 	const { __ } = useI18n();
 	const theme = useTheme();
+	const contactDetails = useContactDetails();
+	const hasContactName = Boolean(
+		contactDetails.firstName?.value?.trim() || contactDetails.lastName?.value?.trim()
+	);
 	const [ isStripeFullyLoaded, setIsStripeFullyLoaded ] = useState( false );
 	const [ vgsFormError, setVgsFormError ] = useState< string | null >( null );
 	const stripeLoadTimeoutRef = useRef< NodeJS.Timeout | null >( null );
@@ -238,18 +245,21 @@ export default function CreditCardFields( {
 
 			<CreditCardFieldsWrapper isLoaded={ isLoaded }>
 				<div className="credit-card-fields-inner-wrapper">
-					<CreditCardField
-						id="cardholder-name"
-						type="Text"
-						autoComplete="cc-name"
-						label={ __( 'Cardholder name' ) }
-						description={ __( "Enter your name as it's written on the card" ) }
-						value={ cardholderName?.value ?? '' }
-						onChange={ ( value ) => setFieldValue( 'cardholderName', value ) }
-						isError={ !! cardholderNameErrorMessage }
-						errorMessage={ cardholderNameErrorMessage }
-						disabled={ isDisabled }
-					/>
+					{ /* Hidden only while the contact details give the name; otherwise asked for. */ }
+					{ ( ! shouldHideCardholderName || ! hasContactName || cardholderNameErrorMessage ) && (
+						<CreditCardField
+							id="cardholder-name"
+							type="Text"
+							autoComplete="cc-name"
+							label={ __( 'Cardholder name' ) }
+							description={ __( "Enter your name as it's written on the card" ) }
+							value={ cardholderName?.value ?? '' }
+							onChange={ ( value ) => setFieldValue( 'cardholderName', value ) }
+							isError={ !! cardholderNameErrorMessage }
+							errorMessage={ cardholderNameErrorMessage }
+							disabled={ isDisabled }
+						/>
+					) }
 
 					<FieldRow>
 						<CreditCardNumberField

@@ -31,12 +31,14 @@ export default function CreditCardPayButton( {
 	store,
 	shouldUseEbanx,
 	submitButtonContent,
+	getCardholderName,
 }: {
 	disabled?: boolean;
 	onClick?: ProcessPayment;
 	store: CardStoreType;
 	shouldUseEbanx?: boolean;
 	submitButtonContent: ReactNode;
+	getCardholderName?: () => string;
 } ) {
 	const { __ } = useI18n();
 	const { stripeConfiguration, stripe } = useStripe();
@@ -83,6 +85,9 @@ export default function CreditCardPayButton( {
 		<Button
 			disabled={ disabled }
 			onClick={ async () => {
+				if ( getCardholderName && ! store.getState().fields.cardholderName?.value ) {
+					store.setFieldValue( 'cardholderName', getCardholderName() );
+				}
 				if ( ! isCreditCardFormValid( store, paymentPartner, __, setDisplayFieldsError ) ) {
 					return;
 				}
@@ -110,7 +115,7 @@ export default function CreditCardPayButton( {
 					}
 					onClick( {
 						stripe,
-						name: cardholderName?.value,
+						name: store.getState().fields.cardholderName?.value,
 						stripeConfiguration,
 						cardNumberElement,
 						paymentPartner,
