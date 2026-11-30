@@ -216,4 +216,17 @@ describe( 'index', () => {
 			} )
 		).toBe( '/marketplace/thank-you/example.wordpress.com?onboarding=&themes=example-theme' );
 	} );
+
+	test( 'with-theme sends a Personal theme signup without a cart to the design picker', () => {
+		const { destination } = flows.getFlow( 'with-theme', false );
+
+		expect(
+			destination( {
+				siteSlug: 'example.wordpress.com',
+				themeParameter: 'example-theme',
+				themeType: 'personal',
+				cartItems: null,
+			} )
+		).toBe( '/setup/site-setup/design-setup?siteSlug=example.wordpress.com' );
+	} );
 } );
