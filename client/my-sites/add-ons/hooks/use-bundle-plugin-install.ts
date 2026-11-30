@@ -27,6 +27,11 @@ interface InstallError {
 
 export type BundlePluginInstallState = 'loading' | 'not-installed' | 'installing' | 'installed';
 
+const transferCompletedStates: ReadonlyArray< string | null | undefined > = [
+	transferStates.COMPLETE,
+	transferStates.COMPLETED,
+];
+
 const transferFailedStates: ReadonlyArray< string | null | undefined > = [
 	transferStates.ERROR,
 	transferStates.FAILURE,
@@ -69,6 +74,7 @@ export function useBundlePluginInstall( siteId: SiteId, pluginSlug: string ) {
 				setIsPolling( true );
 			}
 			if ( response.status === 'transferring' ) {
+				setHasTransferTimedOut( false );
 				setTransferWaitStartedAt( Date.now() );
 				// The cached status can be `none` from the page load, after the status query has
 				// stopped polling, so the query would not see the new transfer by itself.
@@ -115,7 +121,7 @@ export function useBundlePluginInstall( siteId: SiteId, pluginSlug: string ) {
 			return;
 		}
 
-		if ( transferStatus === transferStates.COMPLETED ) {
+		if ( transferCompletedStates.includes( transferStatus ) ) {
 			setTransferWaitStartedAt( null );
 			setIsPolling( true );
 			// The rest of Calypso reads the site from Redux, which still has the Simple site.
@@ -151,7 +157,6 @@ export function useBundlePluginInstall( siteId: SiteId, pluginSlug: string ) {
 	const install = useCallback( () => {
 		setHasTimedOut( false );
 		setHasTransferFailed( false );
-		setHasTransferTimedOut( false );
 		reset();
 		mutate();
 	}, [ mutate, reset ] );
