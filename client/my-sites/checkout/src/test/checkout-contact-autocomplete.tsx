@@ -131,6 +131,13 @@ describe( 'Checkout contact step', () => {
 		);
 	};
 
+	// Autocomplete only starts once the cached contact details fill the form, so
+	// wait for that before waiting for autocomplete to finish.
+	const waitForCachedContactDetails = async () => {
+		await screen.findByLabelText( 'Postal code' );
+		await waitFor( () => expect( screen.getByLabelText( 'Postal code' ) ).toHaveValue( '10001' ) );
+	};
+
 	const getTracksCalls = ( eventName: string ) =>
 		( recordTracksEvent as Mock ).mock.calls.filter( ( [ event ] ) => event === eventName );
 
@@ -191,6 +198,7 @@ describe( 'Checkout contact step', () => {
 		} );
 		mockContactDetailsValidationEndpoint( 'tax', { success: true } );
 		renderCheckoutWithSavedCard();
+		await waitForCachedContactDetails();
 		await screen.findByTestId( 'payment-method-step--visible' );
 
 		expect( getTracksCalls( 'calypso_checkout_composite_first_step_complete' ) ).toEqual( [
@@ -213,6 +221,7 @@ describe( 'Checkout contact step', () => {
 		mockContactDetailsValidationEndpoint( 'tax', { success: true } );
 		mockContactDetailsValidationEndpoint( 'tax', { success: true } );
 		renderCheckoutWithSavedCard();
+		await waitForCachedContactDetails();
 		await screen.findByTestId( 'payment-method-step--visible' );
 
 		await user.click( await screen.findByLabelText( 'Edit the payment method' ) );
