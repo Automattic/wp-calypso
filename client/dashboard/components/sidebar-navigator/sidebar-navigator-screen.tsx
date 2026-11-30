@@ -10,7 +10,7 @@ import { useSidebarNavigator } from './context';
 const SLIDE_DISTANCE = 100;
 
 const transition = {
-	x: { duration: 0.3, ease: [ 0.33, 0, 0, 1 ] as number[] },
+	x: { duration: 0.3, ease: [ 0.33, 0, 0, 1 ] as const },
 	opacity: { duration: 0.15 },
 };
 
