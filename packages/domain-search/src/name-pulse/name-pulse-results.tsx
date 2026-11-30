@@ -12,6 +12,7 @@ import {
 import { NamePulseSearchNotice } from './components/notice';
 import { NamePulseResultsSection } from './components/results-section';
 import { NamePulseSearchInput } from './components/search-input';
+import { NamePulseSkipSuggestion } from './components/skip-suggestion';
 import { useNamePulseBundle } from './hooks/use-name-pulse-bundle';
 import { NamePulseResultSetContext } from './hooks/use-name-pulse-result-set';
 import { useNamePulseSearch } from './hooks/use-name-pulse-search';
@@ -25,7 +26,7 @@ export const NamePulseResults = () => {
 		query,
 		slots,
 		events,
-		config: { allowsUsingOwnDomain },
+		config: { allowsUsingOwnDomain, skippable },
 	} = useDomainSearch();
 	const search = useNamePulseSearch( query );
 	const {
@@ -46,6 +47,7 @@ export const NamePulseResults = () => {
 		isLoadingKeyword,
 		isLoadingCreative,
 		revealExact,
+		settledQuery,
 	} = search;
 	const resultSet = useNamePulseSearchTracking( search );
 	const { bundle, isLoading: isLoadingBundle } = useNamePulseBundle( bundleAnchors );
@@ -78,6 +80,7 @@ export const NamePulseResults = () => {
 					/>
 				) }
 				{ slots?.BeforeResults && <slots.BeforeResults /> }
+				{ skippable && <NamePulseSkipSuggestion query={ settledQuery } /> }
 				<VStack spacing={ 6 } key={ query }>
 					{ hasTldsError && (
 						<DomainSearchNotice status="error">

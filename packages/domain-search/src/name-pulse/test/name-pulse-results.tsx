@@ -16,12 +16,14 @@ import {
 	NAME_PULSE_TLDS_FIXTURE,
 	withNamePulseQueries,
 } from '../../test-helpers/factories/name-pulse';
+import { buildFreeSuggestion } from '../../test-helpers/factories/suggestions';
 import { queryClient } from '../../test-helpers/renderer';
 import { NAME_PULSE_INITIAL_CHECK_SINGLE_WORD, NAME_PULSE_PAGE_SIZE } from '../helpers';
 import type { DomainSearchCart, DomainSearchEvents, DomainSearchProps } from '../../page/types';
 import type {
 	BundleSuggestion,
 	DomainAvailability,
+	FreeDomainSuggestion,
 	NamePulseAvailabilityResponse,
 	NamePulseSuggestionsQuery,
 	NamePulseSuggestionsResponse,
@@ -56,6 +58,9 @@ const NamePulseTestSearch = ( {
 	events,
 	showBundleSuggestions = false,
 	bundleForDomain = async ( fqdn ) => buildNamePulseBundle( fqdn ),
+	skippable = false,
+	freeSuggestion = async ( freeSuggestionQuery ) =>
+		buildFreeSuggestion( { domain_name: `${ freeSuggestionQuery }.wordpress.com` } ),
 }: {
 	query: string;
 	slots?: DomainSearchProps[ 'slots' ];
@@ -68,19 +73,36 @@ const NamePulseTestSearch = ( {
 	events?: Partial< DomainSearchEvents >;
 	showBundleSuggestions?: boolean;
 	bundleForDomain?: ( fqdn: string ) => Promise< BundleSuggestion | null >;
+	skippable?: boolean;
+	freeSuggestion?: ( freeSuggestionQuery: string ) => Promise< FreeDomainSuggestion >;
 } ) => {
 	const contextValue = useDomainSearchContextValue( {
 		cart,
 		query,
 		events,
 		slots,
-		config: { showNamePulseSearch: true, allowsUsingOwnDomain: true, showBundleSuggestions },
+		config: {
+			showNamePulseSearch: true,
+			allowsUsingOwnDomain: true,
+			showBundleSuggestions,
+			skippable,
+		},
 	} );
+	const contextWithFreeSuggestion = {
+		...contextValue,
+		queries: {
+			...contextValue.queries,
+			freeSuggestion: ( freeSuggestionQuery: string ) => ( {
+				...contextValue.queries.freeSuggestion( freeSuggestionQuery ),
+				queryFn: () => freeSuggestion( freeSuggestionQuery ),
+			} ),
+		},
+	};
 
 	return (
 		<QueryClientProvider client={ queryClient }>
 			<DomainSearchContext.Provider
-				value={ withNamePulseQueries( contextValue, {
+				value={ withNamePulseQueries( contextWithFreeSuggestion, {
 					availability: async ( domainNames ) => {
 						availabilityRequests.push( domainNames );
 
@@ -642,6 +664,84 @@ describe( 'NamePulseResults', () => {
 		render( <NamePulseTestSearch query="icecream" /> );
 
 		expect( screen.queryByText( 'Before Results' ) ).not.toBeInTheDocument();
+	} );
+
+	it( 'has no skip card when the flow is not skippable', async () => {
+		render( <NamePulseTestSearch query="icecream" /> );
+
+		await findRow( 'icecream.com' );
+
+		expect( screen.queryByRole( 'button', { name: /^Skip purchase/ } ) ).not.toBeInTheDocument();
+	} );
+
+	it( 'offers to skip with the free subdomain, between the BeforeResults slot and the results', async () => {
+		const user = userEvent.setup();
+		const onSkip = vi.fn();
+
+		render(
+			<NamePulseTestSearch
+				query="icecream"
+				skippable
+				events={ { onSkip } }
+				slots={ { BeforeResults: () => <div>Before Results</div> } }
+			/>
+		);
+
+		const skipButton = await screen.findByRole( 'button', {
+			name: 'Skip purchase and continue with icecream.wordpress.com',
+		} );
+		const banner = screen.getByText( 'Before Results' );
+		const firstSection = screen.getByRole( 'heading', { name: 'Top results' } );
+
+		expect(
+			banner.compareDocumentPosition( skipButton ) & Node.DOCUMENT_POSITION_FOLLOWING
+		).toBeTruthy();
+		expect(
+			skipButton.compareDocumentPosition( firstSection ) & Node.DOCUMENT_POSITION_FOLLOWING
+		).toBeTruthy();
+
+		await user.click( skipButton );
+
+		expect( onSkip ).toHaveBeenCalledWith(
+			expect.objectContaining( { domain_name: 'icecream.wordpress.com' } )
+		);
+	} );
+
+	it( 'asks for the free subdomain of the settled query only, keeping the skip card while typing', async () => {
+		const freeSuggestionRequests: string[] = [];
+		const freeSuggestion = async ( freeSuggestionQuery: string ) => {
+			freeSuggestionRequests.push( freeSuggestionQuery );
+
+			return buildFreeSuggestion( { domain_name: `${ freeSuggestionQuery }.wordpress.com` } );
+		};
+
+		const { rerender } = render(
+			<NamePulseTestSearch query="icecream" skippable freeSuggestion={ freeSuggestion } />
+		);
+
+		await screen.findByRole( 'button', {
+			name: 'Skip purchase and continue with icecream.wordpress.com',
+		} );
+
+		rerender(
+			<NamePulseTestSearch query="icecreams" skippable freeSuggestion={ freeSuggestion } />
+		);
+		rerender(
+			<NamePulseTestSearch query="icecreamshop" skippable freeSuggestion={ freeSuggestion } />
+		);
+
+		expect(
+			screen.getByRole( 'button', {
+				name: 'Skip purchase and continue with icecream.wordpress.com',
+			} )
+		).toBeVisible();
+
+		expect(
+			await screen.findByRole( 'button', {
+				name: 'Skip purchase and continue with icecreamshop.wordpress.com',
+			} )
+		).toBeVisible();
+		expect( freeSuggestionRequests ).toEqual( [ 'icecream', 'icecreamshop' ] );
 	} );
 
 	it( 'runs the real-time check on add to cart: a taken verdict flips the row, an available one adds it', async () => {
