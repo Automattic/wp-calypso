@@ -7,7 +7,11 @@ import { recordTracksEvent } from 'calypso/lib/analytics/tracks';
 import wpcom from 'calypso/lib/wp';
 import { requestSite } from 'calypso/state/sites/actions';
 import { renderWithProvider } from 'calypso/test-helpers/testing-library';
-import { POLL_INTERVAL_MS, TRANSFER_TIMEOUT_MS } from '../../hooks/use-bundle-plugin-install';
+import {
+	POLL_INTERVAL_MS,
+	POLL_TIMEOUT_MS,
+	TRANSFER_TIMEOUT_MS,
+} from '../../hooks/use-bundle-plugin-install';
 import BundleAddOnCard from '../bundle-add-on-card';
 import type { PluginAddOnMeta } from '@automattic/data-stores';
 
@@ -276,7 +280,35 @@ describe( 'BundleAddOnCard', () => {
 
 		expect( screen.getByText( 'Installed' ) ).toBeVisible();
 		expect( container.querySelector( '.spinner' ) ).not.toBeInTheDocument();
+		expect( requestSite ).toHaveBeenCalledTimes( 2 );
+	} );
+
+	it( 'refreshes the site again when the plugin poll after a transfer times out', async () => {
+		vi.useFakeTimers();
+		mockRequests( {
+			pluginResponses: [ [ corePlugin( 'inactive' ) ] ],
+			install: transferringResponse( 'active' ),
+		} );
+
+		const user = userEvent.setup( { advanceTimers: vi.advanceTimersByTime } );
+		const { container } = renderCard();
+		await user.click( await screen.findByRole( 'button', { name: 'Install' } ) );
+
+		await waitFor( () =>
+			expect( screen.queryByRole( 'button', { name: 'Install' } ) ).not.toBeInTheDocument()
+		);
+		await elapse( 1000 );
+
+		transferStatus = 'completed';
+		await elapse( 1000 );
 		expect( requestSite ).toHaveBeenCalledTimes( 1 );
+
+		await elapse( POLL_TIMEOUT_MS );
+
+		expect( container.querySelector( '.components-notice' ) ).toHaveTextContent(
+			'The installation is taking longer than expected. Check again in a few minutes.'
+		);
+		expect( requestSite ).toHaveBeenCalledTimes( 2 );
 	} );
 
 	it( 'shows the transfer failure notice and the button when the transfer fails', async () => {

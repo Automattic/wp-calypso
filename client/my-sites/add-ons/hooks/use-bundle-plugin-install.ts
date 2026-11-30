@@ -56,6 +56,7 @@ export function useBundlePluginInstall( siteId: SiteId, pluginSlug: string ) {
 	const transfer = useSiteTransferStatusQuery( siteId );
 
 	const [ isPolling, setIsPolling ] = useState( false );
+	const [ isPollingAfterTransfer, setIsPollingAfterTransfer ] = useState( false );
 	const [ hasTimedOut, setHasTimedOut ] = useState( false );
 	const [ transferWaitStartedAt, setTransferWaitStartedAt ] = useState< number | null >( null );
 	const [ hasTransferFailed, setHasTransferFailed ] = useState( false );
@@ -113,6 +114,15 @@ export function useBundlePluginInstall( siteId: SiteId, pluginSlug: string ) {
 		}
 	}, [ isPolling, isPluginInstalled ] );
 
+	// A transfer reports `completed` once its last job is queued, so the read at that moment can
+	// still get the Simple site. The plugin poll ends after the site answers as Atomic, or times out.
+	useEffect( () => {
+		if ( isPollingAfterTransfer && ! isPolling ) {
+			setIsPollingAfterTransfer( false );
+			dispatch( requestSite( siteId ) );
+		}
+	}, [ isPollingAfterTransfer, isPolling, dispatch, siteId ] );
+
 	const transferStatus = transfer.data?.status;
 	const transferStatusReadAt = transfer.dataUpdatedAt;
 	useEffect( () => {
@@ -124,6 +134,7 @@ export function useBundlePluginInstall( siteId: SiteId, pluginSlug: string ) {
 		if ( transferCompletedStates.includes( transferStatus ) ) {
 			setTransferWaitStartedAt( null );
 			setIsPolling( true );
+			setIsPollingAfterTransfer( true );
 			// The rest of Calypso reads the site from Redux, which still has the Simple site.
 			dispatch( requestSite( siteId ) );
 		} else if ( transferFailedStates.includes( transferStatus ) ) {
