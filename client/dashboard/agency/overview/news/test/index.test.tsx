@@ -76,12 +76,12 @@ describe( '<NewsCard>', () => {
 		).not.toBeInTheDocument();
 	} );
 
-	test( 'saves a closed item and keeps it closed on later visits', async () => {
+	test( 'saves the item the user closes', async () => {
 		const user = userEvent.setup();
-		let saved: unknown;
-		nock( 'https://public-api.wordpress.com' )
+		mockPreferences();
+		const save = nock( 'https://public-api.wordpress.com' )
 			.post( '/rest/v1.1/me/preferences', ( body ) => {
-				saved = body.calypso_preferences?.[ COLLAPSED_ANNOUNCEMENTS_PREFERENCE ];
+				expect( body.calypso_preferences[ COLLAPSED_ANNOUNCEMENTS_PREFERENCE ] ).toEqual( [ '1' ] );
 				return true;
 			} )
 			.query( true )
@@ -89,19 +89,22 @@ describe( '<NewsCard>', () => {
 		mockAnnouncements( [ event, announcement ] );
 		render( <NewsCard agencyId={ AGENCY_ID } /> );
 
-		const [ row ] = await screen.findAllByRole( 'button', { name: /Run an AI visibility\saudit/ } );
+		expect( await screen.findByText( 'Watch an audit run start to finish.' ) ).toBeVisible();
+		const [ row ] = screen.getAllByRole( 'button', { name: /Run an AI visibility\saudit/ } );
 		await user.click( row );
 
-		await waitFor( () => expect( saved ).toEqual( [ '1' ] ) );
+		await waitFor( () => expect( save.isDone() ).toBe( true ) );
 	} );
 
 	test( 'leaves a closed item closed', async () => {
-		const preferences = mockPreferences( { [ COLLAPSED_ANNOUNCEMENTS_PREFERENCE ]: [ '1' ] } );
+		mockPreferences( { [ COLLAPSED_ANNOUNCEMENTS_PREFERENCE ]: [ '1' ] } );
 		mockAnnouncements( [ event, announcement ] );
-		render( <NewsCard agencyId={ AGENCY_ID } /> );
+		const { queryClient } = render( <NewsCard agencyId={ AGENCY_ID } /> );
 
 		expect( await screen.findByText( 'Run an AI visibility audit' ) ).toBeVisible();
-		await waitFor( () => expect( preferences.isDone() ).toBe( true ) );
+		await waitFor( () =>
+			expect( queryClient.getQueryState( [ 'me', 'preferences' ] )?.status ).toBe( 'success' )
+		);
 		expect( screen.queryByText( 'Watch an audit run start to finish.' ) ).not.toBeInTheDocument();
 	} );
 

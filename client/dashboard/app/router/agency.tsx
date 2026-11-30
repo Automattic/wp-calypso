@@ -215,10 +215,12 @@ export const agencyOverviewRoute = createRoute( {
 			return;
 		}
 		// Loaded up front so News and updates doesn't push the cards below it down when
-		// it arrives. It's optional, so a failure leaves the module hidden, not the page.
-		await queryClient
-			.ensureQueryData( agencyAnnouncementsQuery( agency.id ) )
-			.catch( () => undefined );
+		// it arrives, or when the preferences that say which item opens arrive. It's
+		// optional, so a failure leaves the module hidden, not the page.
+		await Promise.all( [
+			queryClient.ensureQueryData( agencyAnnouncementsQuery( agency.id ) ),
+			queryClient.ensureQueryData( rawUserPreferencesQuery() ),
+		] ).catch( () => undefined );
 	},
 } ).lazy( () =>
 	import( '../../agency/overview' ).then( ( d ) =>
