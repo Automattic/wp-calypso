@@ -71,7 +71,7 @@ function BackupCardSuccess( {
 	backupUrl: string;
 	lastBackup: SiteActivityLog;
 } ) {
-	const { data: siteSettings, isLoading } = useQuery( siteSettingsQuery( siteId ) );
+	const { data: siteSettings, isLoading, isError } = useQuery( siteSettingsQuery( siteId ) );
 	const timeSinceLastBackup = useTimeSince( lastBackup.published );
 	const formattedLastBackupTime = useFormattedTime(
 		lastBackup.published,
@@ -85,9 +85,11 @@ function BackupCardSuccess( {
 			{ ...CARD_PROPS }
 			heading={ timeSinceLastBackup }
 			description={
-				<TextBlur isBlurred={ isLoading } length={ 30 }>
-					{ formattedLastBackupTime }
-				</TextBlur>
+				isError ? undefined : (
+					<TextBlur isBlurred={ isLoading } length={ 30 }>
+						{ formattedLastBackupTime }
+					</TextBlur>
+				)
 			}
 			link={ backupUrl }
 			intent="success"
