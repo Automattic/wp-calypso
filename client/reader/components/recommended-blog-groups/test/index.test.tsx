@@ -1,9 +1,10 @@
 /**
- * @jest-environment jsdom
+ * @vitest-environment jsdom
  */
 
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { vi } from 'vitest';
 import { renderWithProvider } from 'calypso/test-helpers/testing-library';
 import { RecommendedBlogGroups } from '../index';
 import type {
@@ -12,18 +13,20 @@ import type {
 } from 'calypso/reader/onboarding-rsm/recommended-blogs';
 
 const mockSubscribedFeedIds = new Set< number >();
-const mockFollow = jest.fn();
-const mockUnfollow = jest.fn();
+const mockFollow = vi.fn();
+const mockUnfollow = vi.fn();
 
-jest.mock( 'calypso/reader/data/site-subscriptions', () => ( {
+vi.mock( 'calypso/reader/data/site-subscriptions', () => ( {
 	useIsSubscribed: ( { feedId }: { feedId: number } ) => mockSubscribedFeedIds.has( feedId ),
 	useFollowSite: () => ( { mutate: mockFollow, isPending: false } ),
 	useUnfollowSite: () => ( { mutate: mockUnfollow, isPending: false } ),
 } ) );
 
-const mockLatestPostDate = jest.fn< Date | null, [ { feed_ID?: number | null } ] >( () => null );
+const mockLatestPostDate = vi.fn< ( ...args: [ { feed_ID?: number | null } ] ) => Date | null >(
+	() => null
+);
 
-jest.mock( 'calypso/reader/onboarding-rsm/recommended-blogs/use-latest-post-date', () => ( {
+vi.mock( 'calypso/reader/onboarding-rsm/recommended-blogs/use-latest-post-date', () => ( {
 	useLatestPostDate: ( blog: { feed_ID?: number | null } ) => mockLatestPostDate( blog ),
 } ) );
 
@@ -63,8 +66,8 @@ describe( 'RecommendedBlogGroups in select mode', () => {
 	const renderSelect = (
 		props: Partial< React.ComponentProps< typeof RecommendedBlogGroups > > = {}
 	) => {
-		const onToggle = jest.fn();
-		const onBlogHidden = jest.fn();
+		const onToggle = vi.fn();
+		const onBlogHidden = vi.fn();
 		renderWithProvider(
 			<RecommendedBlogGroups
 				mode="select"

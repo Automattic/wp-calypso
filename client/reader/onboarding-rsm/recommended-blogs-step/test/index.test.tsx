@@ -1,10 +1,11 @@
 /**
- * @jest-environment jsdom
+ * @vitest-environment jsdom
  */
 
 import { recordTracksEvent } from '@automattic/calypso-analytics';
 import { act, fireEvent, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { vi } from 'vitest';
 import { renderWithProvider } from 'calypso/test-helpers/testing-library';
 import { RecommendedBlogsStep } from '../index';
 import type {
@@ -12,35 +13,35 @@ import type {
 	RecommendedBlogGroup,
 } from 'calypso/reader/onboarding-rsm/recommended-blogs';
 
-jest.mock( '@automattic/calypso-analytics', () => ( {
-	recordTracksEvent: jest.fn(),
+vi.mock( '@automattic/calypso-analytics', () => ( {
+	recordTracksEvent: vi.fn(),
 } ) );
 
-const mockFollowedTags = jest.fn();
+const mockFollowedTags = vi.fn();
 
-jest.mock( 'calypso/reader/data/tags', () => ( {
+vi.mock( 'calypso/reader/data/tags', () => ( {
 	useFollowedTags: () => mockFollowedTags(),
 } ) );
 
-const mockFollowSite = jest.fn();
+const mockFollowSite = vi.fn();
 
-jest.mock( 'calypso/reader/data/site-subscriptions', () => ( {
+vi.mock( 'calypso/reader/data/site-subscriptions', () => ( {
 	useIsSubscribed: () => false,
 	useFollowSite: () => ( { mutateAsync: mockFollowSite } ),
-	useUnfollowSite: () => ( { mutate: jest.fn(), isPending: false } ),
+	useUnfollowSite: () => ( { mutate: vi.fn(), isPending: false } ),
 } ) );
 
-jest.mock( 'calypso/reader/onboarding-rsm/recommended-blogs/use-latest-post-date', () => ( {
+vi.mock( 'calypso/reader/onboarding-rsm/recommended-blogs/use-latest-post-date', () => ( {
 	useLatestPostDate: () => null,
 } ) );
 
-const mockGroups = jest.fn< RecommendedBlogGroup[], [ readonly string[] ] >();
+const mockGroups = vi.fn< ( ...args: [ readonly string[] ] ) => RecommendedBlogGroup[] >();
 
-jest.mock( 'calypso/reader/onboarding-rsm/recommended-blogs/groups', () => ( {
+vi.mock( 'calypso/reader/onboarding-rsm/recommended-blogs/groups', () => ( {
 	getRecommendedBlogGroups: ( tags: readonly string[] ) => mockGroups( tags ),
 } ) );
 
-jest.mock( 'calypso/reader/onboarding-rsm/subscribe-modal/verificationNudge', () => ( {
+vi.mock( 'calypso/reader/onboarding-rsm/subscribe-modal/verificationNudge', () => ( {
 	__esModule: true,
 	default: () => <p>Verify your email to subscribe.</p>,
 } ) );
@@ -64,7 +65,7 @@ const getPill = ( name: string ) =>
 	screen.getByRole( 'button', { name: new RegExp( `^${ name }` ) } );
 
 const renderStep = ( promptVerification = false ) => {
-	const onFinish = jest.fn();
+	const onFinish = vi.fn();
 	const { unmount } = renderWithProvider(
 		<RecommendedBlogsStep onFinish={ onFinish } promptVerification={ promptVerification } />
 	);
@@ -72,7 +73,7 @@ const renderStep = ( promptVerification = false ) => {
 };
 
 beforeEach( () => {
-	jest.mocked( recordTracksEvent ).mockClear();
+	vi.mocked( recordTracksEvent ).mockClear();
 	mockFollowSite.mockReset();
 	mockFollowSite.mockResolvedValue( {} );
 	mockFollowedTags.mockReturnValue( {

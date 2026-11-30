@@ -1,5 +1,5 @@
 /**
- * @jest-environment jsdom
+ * @vitest-environment jsdom
  */
 
 import { getSiteSubscriptionsQueryKey } from '@automattic/api-queries';
@@ -7,6 +7,7 @@ import { QueryClient } from '@tanstack/react-query';
 import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import nock from 'nock';
+import { vi } from 'vitest';
 import { renderWithProvider } from 'calypso/test-helpers/testing-library';
 import { RecommendedBlogsStep } from '../index';
 import type { SiteSubscriptionsInfiniteData } from '@automattic/api-queries';
@@ -17,15 +18,15 @@ import type {
 
 const API = 'https://public-api.wordpress.com';
 
-jest.mock( '@automattic/calypso-analytics', () => ( {
-	recordTracksEvent: jest.fn(),
+vi.mock( '@automattic/calypso-analytics', () => ( {
+	recordTracksEvent: vi.fn(),
 } ) );
 
-jest.mock( 'calypso/reader/data/tags', () => ( {
+vi.mock( 'calypso/reader/data/tags', () => ( {
 	useFollowedTags: () => ( { data: [ { slug: 'food' } ], isLoading: false } ),
 } ) );
 
-jest.mock( 'calypso/reader/onboarding-rsm/recommended-blogs/use-latest-post-date', () => ( {
+vi.mock( 'calypso/reader/onboarding-rsm/recommended-blogs/use-latest-post-date', () => ( {
 	useLatestPostDate: () => null,
 } ) );
 
@@ -43,7 +44,7 @@ const mockGroups: RecommendedBlogGroup[] = [
 	{ key: 'food', title: 'Food', blogs: [ blog( 1, 'Pasta Daily' ), blog( 2, 'Bread Notes' ) ] },
 ];
 
-jest.mock( 'calypso/reader/onboarding-rsm/recommended-blogs/groups', () => ( {
+vi.mock( 'calypso/reader/onboarding-rsm/recommended-blogs/groups', () => ( {
 	getRecommendedBlogGroups: () => mockGroups,
 } ) );
 
@@ -86,7 +87,7 @@ describe( 'RecommendedBlogsStep batch follow', () => {
 					feed_ID: '2',
 				},
 			} );
-		const onFinish = jest.fn();
+		const onFinish = vi.fn();
 		const user = userEvent.setup();
 		renderWithProvider(
 			<RecommendedBlogsStep onFinish={ onFinish } promptVerification={ false } />,

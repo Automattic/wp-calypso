@@ -1,11 +1,12 @@
+import { vi } from 'vitest';
 import { getRecommendedBlogGroups } from '../groups';
 import { getRecommendedBlogListTitle, RECOMMENDED_BLOG_LIST_KEYS } from '../index';
 import type { RecommendedBlog, RecommendedBlogListKey } from '../index';
 
 const mockLists: Partial< Record< RecommendedBlogListKey, RecommendedBlog[] > > = {};
 
-jest.mock( '../index', () => ( {
-	...jest.requireActual( '../index' ),
+vi.mock( '../index', async () => ( {
+	...( await vi.importActual< typeof import( '../index' ) >( '../index' ) ),
 	getRecommendedBlogs: ( key: RecommendedBlogListKey ) => mockLists[ key ] ?? [],
 } ) );
 
