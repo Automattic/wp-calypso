@@ -124,7 +124,7 @@ export default function ConsolidatedViews( {
 			<ConsolidatedStatCard
 				value={ pendingOrders }
 				footerText={ __( 'Pending referral orders' ) }
-				popoverTitle={ __( 'Pending orders' ) }
+				popoverTitle={ __( 'Pending referral orders' ) }
 				popoverContent={
 					<VStack spacing={ 3 }>
 						<Text>{ __( 'These are the number of pending referrals (unpaid carts).' ) }</Text>
