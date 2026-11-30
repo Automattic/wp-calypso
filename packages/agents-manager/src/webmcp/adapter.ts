@@ -6,6 +6,7 @@ import {
 	isWebMcpServerAbilityName,
 } from './contracts';
 import { isAbilityOnCurrentScreen } from './eligibility';
+import { runWithSaveTracking } from './save-tracking';
 import { adaptToolResult, prepareToolInput, rememberBlockClientIds } from './tool-calls';
 import type { ToolProvider } from '../extension-types';
 import type { ToolCallContext } from './tool-calls';
@@ -156,7 +157,9 @@ function createTool(
 			}
 
 			const preparedInput = prepareToolInput( ability.name, input ?? {}, toolCallContext );
-			const result = await toolProvider.executeAbility( ability.name, preparedInput );
+			const result = await runWithSaveTracking( ability, () =>
+				toolProvider.executeAbility( ability.name, preparedInput )
+			);
 
 			if ( ability.name === GET_BLOCK_TREE_ABILITY_NAME ) {
 				rememberBlockClientIds( result, toolCallContext );
