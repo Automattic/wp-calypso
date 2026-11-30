@@ -9,9 +9,8 @@ on:
     types: [submitted]
 
 concurrency:
-  # Bot senders get a unique bucket per run so their inline-comment posts
-  # don't cancel an in-progress review. Human pings on the same PR share
-  # a bucket so a newer ping cancels an older one.
+  # Events from other bots can still start this workflow. Keep them from
+  # cancelling human reviews before the detect job checks the sender.
   group: ${{ github.event.sender.type == 'Bot' && format('pr-review-on-ping-bot-{0}-{1}', github.event.sender.login, github.run_id) || format('pr-review-on-ping-{0}', github.event.issue.number || github.event.pull_request.number) }}
   cancel-in-progress: true
 

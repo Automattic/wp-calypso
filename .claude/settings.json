@@ -7,7 +7,6 @@
 			"Read(**/*.pem)",
 			"Read(**/id_rsa)",
 			"Read(**/id_rsa.*)",
-			"Read(**/.git/**)",
 			"Read(config/secrets.json)",
 			"Read(config/*.local.json)",
 			"Read(desktop/resource/certificates/*)",
