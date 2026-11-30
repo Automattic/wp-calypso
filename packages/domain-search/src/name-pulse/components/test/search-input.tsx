@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
 import { type Mock, vi } from 'vitest';
@@ -110,5 +110,33 @@ describe( 'NamePulseSearchInput', () => {
 
 		expect( scrollTo ).toHaveBeenCalledWith( { top: 0 } );
 		scrollTo.mockRestore();
+	} );
+
+	it( 'types example searches hidden from assistive technology until the user types', async () => {
+		vi.useFakeTimers();
+		try {
+			const user = userEvent.setup( { advanceTimers: vi.advanceTimersByTime } );
+			const { container } = render(
+				<StatefulSearch onQueryChange={ vi.fn() } onQueryClear={ vi.fn() } />
+			);
+			const typedExample = () =>
+				container.querySelector( '.name-pulse-search-input__typed-example' );
+
+			act( () => vi.advanceTimersByTime( 400 ) );
+
+			expect( typedExample() ).toHaveAttribute( 'aria-hidden', 'true' );
+			expect( typedExample()?.textContent ).toBe( 'Search' );
+			expect( screen.getByRole( 'searchbox', { name: 'Search for a domain' } ) ).toHaveAttribute(
+				'placeholder',
+				'Search a domain or describe your idea'
+			);
+
+			await user.type( screen.getByRole( 'searchbox' ), 'x' );
+			act( () => vi.advanceTimersByTime( 5000 ) );
+
+			expect( typedExample() ).not.toBeInTheDocument();
+		} finally {
+			vi.useRealTimers();
+		}
 	} );
 } );
