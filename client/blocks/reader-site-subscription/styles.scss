@@ -214,6 +214,12 @@
 // Large screens
 @media screen and (min-width: $break-small) {
 	.site-subscription-page {
+		padding-block-start: 24px;
+
+		.site-subscriptions-manager & {
+			padding-block-start: 0;
+		}
+
 		&__back-button.components-button.has-icon.has-text {
 			box-shadow: none;
 		}
