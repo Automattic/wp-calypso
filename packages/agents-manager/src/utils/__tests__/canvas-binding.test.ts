@@ -46,28 +46,6 @@ describe( 'canvas binding', () => {
 		startNewUserRequest();
 	} );
 
-	it( 'reads no move while a navigation the agent started is on its way', () => {
-		setOpenPost( ABOUT_PAGE );
-
-		bindToNavigationTarget( 'page:34' );
-
-		expect( getCanvasMove() ).toBeNull();
-	} );
-
-	it.each( [
-		[ 'no move while its canvas stays open', ABOUT_PAGE, ABOUT_PAGE, null ],
-		[ 'the move to another canvas', ABOUT_PAGE, CONTACT_PAGE, { from: 'About', to: 'Contact' } ],
-		[ 'the move once its canvas is closed', ABOUT_PAGE, null, { from: 'About', to: null } ],
-		[ 'no move when it started with no canvas open', null, ABOUT_PAGE, null ],
-	] )( 'a canvas move reader reads %s', ( _, opened, live, move ) => {
-		setOpenPost( opened );
-		const getMove = createCanvasMoveReader();
-
-		setOpenPost( live );
-
-		expect( getMove() ).toEqual( move );
-	} );
-
 	it( 'treats the orchestrator as an agent that can write to the canvas', () => {
 		expect( isCanvasWritingAgent( 'wp-orchestrator' ) ).toBe( true );
 	} );
@@ -171,6 +149,28 @@ describe( 'canvas binding', () => {
 		setOpenPost( null );
 
 		expect( getCanvasMove() ).toBeNull();
+	} );
+
+	it( 'reports no move while a navigation the agent started is on its way', () => {
+		setOpenPost( ABOUT_PAGE );
+
+		bindToNavigationTarget( 'page:34' );
+
+		expect( getCanvasMove() ).toBeNull();
+	} );
+
+	it.each( [
+		[ 'no move while its canvas stays open', ABOUT_PAGE, ABOUT_PAGE, null ],
+		[ 'the move to another canvas', ABOUT_PAGE, CONTACT_PAGE, { from: 'About', to: 'Contact' } ],
+		[ 'the move once its canvas is closed', ABOUT_PAGE, null, { from: 'About', to: null } ],
+		[ 'no move when it started with no canvas open', null, ABOUT_PAGE, null ],
+	] )( 'a canvas move reader reads %s', ( _, opened, live, move ) => {
+		setOpenPost( opened );
+		const getMove = createCanvasMoveReader();
+
+		setOpenPost( live );
+
+		expect( getMove() ).toEqual( move );
 	} );
 
 	it( 'drops the binding when the agent moves the canvas itself', () => {
