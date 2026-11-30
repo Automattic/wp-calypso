@@ -54,6 +54,18 @@ describe( '<Omnibar> help center node', () => {
 		);
 	} );
 
+	test( 'uses `meta.title` as the name and tooltip when the title has no tooltip', async () => {
+		renderNode( {
+			...helpCenterNode,
+			title: '',
+			meta: { ...helpCenterNode.meta, title: 'Help Center' },
+		} );
+
+		const toolbar = screen.getByRole( 'navigation', { name: 'Toolbar' } );
+		const node = await within( toolbar ).findByRole( 'button', { name: 'Help Center' } );
+		expect( node ).toHaveAttribute( 'title', 'Help Center' );
+	} );
+
 	test( 'shows the menu title the backend sends', async () => {
 		renderNode( { ...helpCenterNode, meta: { ...helpCenterNode.meta, menu_title: 'Get Help' } } );
 
