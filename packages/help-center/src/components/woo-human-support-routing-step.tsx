@@ -179,6 +179,7 @@ export function WooHumanSupportRoutingStep( {
 				flags: request.flags,
 				chat,
 				hasMerchantData: !! wooHandoff,
+				isChatOff: isChatOff && route !== 'ticket' && route !== 'vendor-ticket',
 			} );
 			const vendorName = route === 'vendor-ticket' ? ( product?.name ?? null ) : null;
 
