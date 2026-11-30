@@ -26,7 +26,7 @@ export function usePlaygroundWebMcp( {
 
 		void ( async () => {
 			if ( ! document.modelContext?.registerTool ) {
-				await loadScript( 'https://s0.wp.com/wp-content/js/webmcp-origin-trial.js' );
+				await loadScript( 'https://s0.wp.com/wp-content/js/webmcp-origin-trial-v1.js' );
 			}
 			if ( ! document.modelContext?.registerTool ) {
 				return;
