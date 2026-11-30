@@ -176,6 +176,9 @@ export function parseAdminBarNodeTitle( node: AdminBarNode ) {
 	const doc = new DOMParser().parseFromString( node.title || '', 'text/html' );
 	return {
 		text: doc.body.textContent?.trim() || undefined,
-		tooltip: doc.querySelector( '[title]' )?.getAttribute( 'title' )?.trim() || undefined,
+		tooltip:
+			doc.querySelector( '[title]' )?.getAttribute( 'title' )?.trim() ||
+			node.meta?.title ||
+			undefined,
 	};
 }
