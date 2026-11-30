@@ -11,6 +11,7 @@ type CoreSelectors = {
 	__experimentalGetDirtyEntityRecords: () => DirtyEntityRecord[];
 	getEntityRecordNonTransientEdits: ( ...recordRef: RecordRef ) => Record< string, unknown >;
 	getLastEntitySaveError: ( ...recordRef: RecordRef ) => unknown;
+	getRawEntityRecord: ( ...recordRef: RecordRef ) => Record< string, unknown >;
 	isAutosavingEntityRecord: ( ...recordRef: RecordRef ) => boolean;
 	isSavingEntityRecord: ( ...recordRef: RecordRef ) => boolean;
 };
@@ -26,7 +27,7 @@ type EditedField = {
 };
 
 // Lives for the page load, keyed by record and field: moving to another page in the site editor
-// replaces the adapter, but the edits stay unsaved.
+// can replace the adapter, but the edits stay unsaved.
 const editedFields = new Map< string, EditedField >();
 let unsubscribe: ( () => void ) | undefined;
 
@@ -67,7 +68,7 @@ function getNextStatus( { recordRef, field, valueBefore, status }: EditedField )
 	const edits = core.getEntityRecordNonTransientEdits( ...recordRef );
 
 	if ( field in edits ) {
-		// Undoing the tool's edit can bring back an unsaved edit the user made before it.
+		// The tool's edit was undone, back to the value from before it.
 		return edits[ field ] === valueBefore ? 'discarded' : 'unsaved';
 	}
 
@@ -128,14 +129,18 @@ function trackEdits(
 	recordsBefore: ReturnType< typeof getUnsavedRecords >
 ): void {
 	for ( const [ recordId, { recordRef, edits } ] of getUnsavedRecords() ) {
-		const editsBefore = recordsBefore.get( recordId )?.edits;
+		// The saved values too: an autosaved edit can be put back to them.
+		const valuesBefore = {
+			...selectCore().getRawEntityRecord( ...recordRef ),
+			...recordsBefore.get( recordId )?.edits,
+		};
 		const changedFields = Object.keys( edits ).filter(
-			( field ) => edits[ field ] !== editsBefore?.[ field ]
+			( field ) => edits[ field ] !== valuesBefore[ field ]
 		);
 
 		for ( const field of changedFields ) {
 			const id = `${ recordId }:${ field }`;
-			const { valueBefore } = editedFields.get( id ) ?? { valueBefore: editsBefore?.[ field ] };
+			const { valueBefore } = editedFields.get( id ) ?? { valueBefore: valuesBefore[ field ] };
 
 			editedFields.set( id, {
 				recordRef,
@@ -150,8 +155,8 @@ function trackEdits(
 }
 
 /**
- * Runs a WebMCP tool's ability, and records one event for each record it left unsaved once
- * the user saves it. Only WebMCP calls come through here, so the chat's edits don't count.
+ * Runs a WebMCP tool's ability and tracks the fields it leaves unsaved, so a later save records one
+ * event per record. Only WebMCP calls come through here, so the chat's edits don't count.
  */
 export async function runWithSaveTracking(
 	ability: Ability,

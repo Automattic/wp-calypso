@@ -179,6 +179,14 @@ describe( 'runWithSaveTracking', () => {
 			},
 		],
 		[
+			'a draft whose autosaved WebMCP edit was put back',
+			async () => {
+				await runTool( () => edit( { title: 'New' } ) );
+				await autosave();
+				edit( { title: 'Old' } );
+			},
+		],
+		[
 			"a record whose WebMCP edit was undone back to the user's own",
 			async () => {
 				editBlocks();
