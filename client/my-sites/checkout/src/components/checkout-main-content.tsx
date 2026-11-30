@@ -80,6 +80,7 @@ import { CheckoutOrderBanner } from 'calypso/my-sites/checkout/src/components/ch
 import {
 	useCheckoutCartKey,
 	useCheckoutSiteId,
+	useCheckoutSitelessType,
 } from 'calypso/my-sites/checkout/src/hooks/use-checkout-host';
 import useValidCheckoutBackUrl from 'calypso/my-sites/checkout/src/hooks/use-valid-checkout-back-url';
 import { leaveCheckout } from 'calypso/my-sites/checkout/src/lib/leave-checkout';
@@ -487,11 +488,11 @@ export default function CheckoutMainContent( {
 	const searchParams = new URLSearchParams( window.location.search );
 	const isOnboardingFlowCheckout = searchParams.get( 'flow' ) === ONBOARDING_FLOW;
 	const showProgress = useShowOnboardingProgress( isOnboardingFlowCheckout );
-	const forceCheckoutBackUrlDomains = useValidCheckoutBackUrl(
-		siteUrl ?? '',
-		undefined,
-		'checkoutBackUrlDomains'
-	);
+	const sitelessCheckoutType = useCheckoutSitelessType();
+	const forceCheckoutBackUrlDomains = useValidCheckoutBackUrl( siteUrl ?? '', {
+		queryArgName: 'checkoutBackUrlDomains',
+		sitelessCheckoutType,
+	} );
 	const isDIFMInCart = hasDIFMProduct( responseCart );
 	const isSignupCheckout = searchParams.get( 'signup' ) === '1';
 	// The flow that redirected to checkout may pass a step indicator via the
@@ -605,7 +606,7 @@ export default function CheckoutMainContent( {
 		? String( translate( 'Updating cart…' ) )
 		: String( translate( 'Please wait…' ) );
 
-	const forceCheckoutBackUrl = useValidCheckoutBackUrl( siteUrl, siteId );
+	const forceCheckoutBackUrl = useValidCheckoutBackUrl( siteUrl, { siteId, sitelessCheckoutType } );
 	const previousPath = useSelector( getPreviousRoute );
 	const goToPreviousPage = () =>
 		leaveCheckout( {

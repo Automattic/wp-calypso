@@ -41,10 +41,14 @@ const CheckoutMasterbar = ( {
 	isJetpackNotAtomic,
 	siteSlug,
 	isLeavingAllowed,
+	shouldClearCartWhenLeaving,
 	loadHelpCenterIcon,
 	isGravatarDomain,
 }: Props ) => {
-	const leaveModalProps = useCheckoutLeaveModal( { siteUrl: siteSlug ?? '' } );
+	const leaveModalProps = useCheckoutLeaveModal( {
+		siteUrl: siteSlug ?? '',
+		shouldClearCartWhenLeaving,
+	} );
 	const { helpCenterButtonCopy, helpCenterButtonLink, toggleHelpCenter } = useCheckoutHelpCenter();
 	const isMobileViewport = useViewportMatch( 'small', '<' );
 	const resolvedRenewalData = useValueStore( resolvedRenewalDataStore );

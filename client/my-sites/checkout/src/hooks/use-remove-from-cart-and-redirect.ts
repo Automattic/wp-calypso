@@ -5,11 +5,13 @@ import { useSelector } from 'calypso/state';
 import getPreviousRoute from 'calypso/state/selectors/get-previous-route';
 import useValidCheckoutBackUrl from './use-valid-checkout-back-url';
 import type { CartKey, RemoveProductFromCart, ResponseCart } from '@automattic/shopping-cart';
+import type { SitelessCheckoutType } from '@automattic/wpcom-checkout';
 
 export default function useRemoveFromCartAndRedirect(
 	cartKey: CartKey,
 	siteSlug: string | undefined,
 	createUserAndSiteBeforeTransaction: boolean,
+	sitelessCheckoutType: SitelessCheckoutType | undefined,
 	customizedPreviousPath?: string
 ): {
 	isRemovingProductFromCart: boolean;
@@ -19,7 +21,7 @@ export default function useRemoveFromCartAndRedirect(
 	const { removeProductFromCart } = useShoppingCart( cartKey );
 
 	// In some cases, the cloud.jetpack.com/pricing page sends a `checkoutBackUrl` url query param to checkout.
-	const forceCheckoutBackUrl = useValidCheckoutBackUrl( siteSlug );
+	const forceCheckoutBackUrl = useValidCheckoutBackUrl( siteSlug, { sitelessCheckoutType } );
 
 	const redirectDueToEmptyCart = useCallback( () => {
 		leaveCheckout( {

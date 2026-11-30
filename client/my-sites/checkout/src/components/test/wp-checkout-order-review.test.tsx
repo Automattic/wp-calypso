@@ -35,6 +35,8 @@ function renderOrderReview(
 			cartKey="no-site"
 			siteId={ selectedSiteId }
 			user={ { ID: 1, email: 'buyer@example.com' } as User }
+			sitelessCheckoutType={ undefined }
+			isGiftPurchase={ false }
 		>
 			<CheckoutProvider paymentMethods={ [] } paymentProcessors={ {} }>
 				<WPCheckoutOrderReview

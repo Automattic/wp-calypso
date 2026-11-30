@@ -4,26 +4,37 @@ import { useTranslate } from 'i18n-calypso';
 import { useState } from 'react';
 import { useSelector } from 'react-redux';
 import { recordTracksEvent } from 'calypso/lib/analytics/tracks';
-import { useCheckoutCartKey } from 'calypso/my-sites/checkout/src/hooks/use-checkout-host';
+import {
+	useCheckoutCartKey,
+	useCheckoutSitelessType,
+	useIsGiftCheckout,
+} from 'calypso/my-sites/checkout/src/hooks/use-checkout-host';
 import getPreviousRoute from '../../../../state/selectors/get-previous-route';
 import useValidCheckoutBackUrl from '../hooks/use-valid-checkout-back-url';
 import { getGiftCheckoutBackUrl } from '../lib/get-gift-checkout-back-url';
 import { leaveCheckout } from '../lib/leave-checkout';
 
-export const useCheckoutLeaveModal = ( { siteUrl }: { siteUrl: string } ) => {
+export const useCheckoutLeaveModal = ( {
+	siteUrl,
+	shouldClearCartWhenLeaving = true,
+}: {
+	siteUrl: string;
+	/** Whether leaving offers to empty the cart when it holds anything. */
+	shouldClearCartWhenLeaving?: boolean;
+} ) => {
 	const [ isModalVisible, setIsModalVisible ] = useState( false );
 	const [ stepBackUrl, setStepBackUrl ] = useState< string | undefined >( undefined );
-	const forceCheckoutBackUrl = useValidCheckoutBackUrl( siteUrl );
+	const sitelessCheckoutType = useCheckoutSitelessType();
+	const forceCheckoutBackUrl = useValidCheckoutBackUrl( siteUrl, { sitelessCheckoutType } );
 	// When a flow supplies a dedicated "back to domains" URL, emptying the cart
 	// sends the user there rather than to the plan-step back URL — the plan they
 	// were choosing no longer exists, so the domain step is the right restart
 	// point. An explicit step-back URL still wins so the user's chosen step is
 	// honored.
-	const forceCheckoutBackUrlDomains = useValidCheckoutBackUrl(
-		siteUrl,
-		undefined,
-		'checkoutBackUrlDomains'
-	);
+	const forceCheckoutBackUrlDomains = useValidCheckoutBackUrl( siteUrl, {
+		queryArgName: 'checkoutBackUrlDomains',
+		sitelessCheckoutType,
+	} );
 	const cartKey = useCheckoutCartKey();
 	const {
 		responseCart,
@@ -36,7 +47,7 @@ export const useCheckoutLeaveModal = ( { siteUrl }: { siteUrl: string } ) => {
 		giftDetails: responseCart.gift_details,
 		referrer: document.referrer,
 	} );
-	const isGiftCheckout = window.location.pathname.includes( '/gift/' );
+	const isGiftCheckout = useIsGiftCheckout();
 	const isAwaitingGiftDetails = isGiftCheckout && ! responseCart.gift_details;
 	// Used to lazily clear the siteless 'no-site'/'no-user' carts used by
 	// signup steps before a site exists. /start/domain/domain-only adds the
@@ -71,10 +82,6 @@ export const useCheckoutLeaveModal = ( { siteUrl }: { siteUrl: string } ) => {
 			userHasClearedCart: userHasClearedCart,
 		} );
 	};
-
-	const shouldClearCartWhenLeaving = ! window.location.pathname.startsWith(
-		'/checkout/failed-purchases'
-	);
 
 	const confirmOrLeave = ( backUrl?: string ) => {
 		// A plain close must use the default back URL, not a step-back URL left

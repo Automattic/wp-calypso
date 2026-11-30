@@ -46,6 +46,8 @@ function CheckoutWrapper( { children }: { children: React.ReactNode } ) {
 			cartKey="no-site"
 			siteId={ null }
 			user={ { ID: 12345, username: 'wrongaccount' } as User }
+			sitelessCheckoutType={ undefined }
+			isGiftPurchase={ false }
 		>
 			<CheckoutProvider paymentMethods={ [] } paymentProcessors={ {} }>
 				{ children }

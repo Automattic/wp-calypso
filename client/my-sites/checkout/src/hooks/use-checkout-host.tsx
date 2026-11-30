@@ -1,23 +1,28 @@
 import { createContext, useContext, useMemo, type PropsWithChildren } from 'react';
 import type { User } from '@automattic/api-core';
 import type { CartKey } from '@automattic/shopping-cart';
+import type { SitelessCheckoutType } from '@automattic/wpcom-checkout';
 
 interface CheckoutHost {
 	cartKey: CartKey;
 	siteId: number | null;
 	user: User | null;
+	sitelessCheckoutType: SitelessCheckoutType | null;
+	isGiftPurchase: boolean;
 }
 
 const CheckoutHostContext = createContext< CheckoutHost | null >( null );
 
 /**
  * Provides what the page hosting checkout knows and checkout needs: the key of
- * the cart, the site the purchase is for, and the logged-in user.
+ * the cart, the site the purchase is for, the logged-in user, and what kind of
+ * checkout this is (its siteless type, and whether it's a gift).
  *
  * The host decides these; checkout does not work them out itself. Before,
  * checkout read them from Calypso's Redux store (the selected site and the
- * current user) and from `window.location` (through `useCartKey()`), which tied
- * it to the Calypso page it was on. That breaks when checkout is rendered
+ * current user) and from `window.location` (through `useCartKey()` and checks
+ * of the path, like `/checkout/akismet/` or `/gift/`), which tied it to the
+ * Calypso page it was on. That breaks when checkout is rendered
  * somewhere else, like a modal on another page or a client without Calypso's
  * Redux store: hosts like `PurchaseModal` have had to dispatch
  * `setSelectedSiteId` just so checkout would see the right site and cart.
@@ -30,15 +35,25 @@ export function CheckoutHostProvider( {
 	cartKey,
 	siteId,
 	user,
+	sitelessCheckoutType,
+	isGiftPurchase,
 	children,
 }: PropsWithChildren< {
 	cartKey: CartKey;
 	siteId: number | null | undefined;
 	user: User | null | undefined;
+	sitelessCheckoutType: SitelessCheckoutType | undefined;
+	isGiftPurchase: boolean | undefined;
 } > ) {
 	const value = useMemo(
-		() => ( { cartKey, siteId: siteId || null, user: user ?? null } ),
-		[ cartKey, siteId, user ]
+		() => ( {
+			cartKey,
+			siteId: siteId || null,
+			user: user ?? null,
+			sitelessCheckoutType: sitelessCheckoutType ?? null,
+			isGiftPurchase: isGiftPurchase ?? false,
+		} ),
+		[ cartKey, siteId, user, sitelessCheckoutType, isGiftPurchase ]
 	);
 	return <CheckoutHostContext.Provider value={ value }>{ children }</CheckoutHostContext.Provider>;
 }
@@ -87,4 +102,31 @@ export function useCheckoutSiteId(): number | null {
  */
 export function useCheckoutUser(): User | null {
 	return useCheckoutHost().user;
+}
+
+/**
+ * Returns the siteless checkout type the host gave checkout, like `'akismet'`
+ * or `'a4a'`, or `null` for a checkout that isn't siteless.
+ *
+ * This is the type the host started checkout with. A renewal by subscription
+ * ID starts with none, even when its product turns out to be, for example,
+ * Akismet.
+ *
+ * Use this instead of checking the path, like `/checkout/akismet/`, in any code
+ * that checkout renders.
+ */
+export function useCheckoutSitelessType(): SitelessCheckoutType | null {
+	return useCheckoutHost().sitelessCheckoutType;
+}
+
+/**
+ * Returns whether this checkout is someone buying a gift for another user's
+ * site.
+ *
+ * Use this instead of checking the path for `/gift/` in any code that checkout
+ * renders. It's known before the cart loads, unlike the cart's
+ * `is_gift_purchase`.
+ */
+export function useIsGiftCheckout(): boolean {
+	return useCheckoutHost().isGiftPurchase;
 }

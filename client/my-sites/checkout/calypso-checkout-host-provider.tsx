@@ -3,19 +3,52 @@ import { getCurrentUser } from 'calypso/state/current-user/selectors';
 import { getSelectedSiteId } from 'calypso/state/ui/selectors';
 import { CheckoutHostProvider } from './src/hooks/use-checkout-host';
 import useCartKey from './use-cart-key';
+import type { SitelessCheckoutType } from '@automattic/wpcom-checkout';
 import type { PropsWithChildren } from 'react';
 
+const SITELESS_CHECKOUT_PATH_PREFIXES: [ string, SitelessCheckoutType ][] = [
+	[ '/checkout/jetpack/', 'jetpack' ],
+	[ '/checkout/akismet/', 'akismet' ],
+	[ '/checkout/marketplace/', 'marketplace' ],
+	[ '/checkout/passport/', 'marketplace' ],
+	[ '/checkout/unified/', 'unified' ],
+	[ '/checkout/wpcom/', 'wpcom' ],
+	[ '/checkout/studio/', 'studio' ],
+	[ '/checkout/agency/', 'a4a' ],
+];
+
 /**
- * Renders `CheckoutHostProvider` with the cart, site and user of the current
- * Calypso page, for Calypso pages that render checkout components outside
- * `CheckoutMain`.
+ * Returns the siteless checkout type that the checkout route for a path starts
+ * checkout with (see `index.js`).
+ *
+ * The generic `/checkout/:product` route can also start a logged-out Jetpack
+ * or domain-only checkout, which the path alone doesn't show, so those come
+ * back `undefined`.
+ */
+function getSitelessCheckoutTypeFromPath( pathname: string ): SitelessCheckoutType | undefined {
+	return SITELESS_CHECKOUT_PATH_PREFIXES.find( ( [ prefix ] ) =>
+		pathname.startsWith( prefix )
+	)?.[ 1 ];
+}
+
+/**
+ * Renders `CheckoutHostProvider` with the cart, site, user and kind of checkout
+ * of the current Calypso page, for Calypso pages that render checkout
+ * components outside `CheckoutMain`.
  */
 export default function CalypsoCheckoutHostProvider( { children }: PropsWithChildren ) {
 	const cartKey = useCartKey();
 	const siteId = useSelector( getSelectedSiteId );
 	const user = useSelector( getCurrentUser );
+	const { pathname } = window.location;
 	return (
-		<CheckoutHostProvider cartKey={ cartKey } siteId={ siteId } user={ user }>
+		<CheckoutHostProvider
+			cartKey={ cartKey }
+			siteId={ siteId }
+			user={ user }
+			sitelessCheckoutType={ getSitelessCheckoutTypeFromPath( pathname ) }
+			isGiftPurchase={ pathname.startsWith( '/checkout/' ) && pathname.includes( '/gift/' ) }
+		>
 			{ children }
 		</CheckoutHostProvider>
 	);

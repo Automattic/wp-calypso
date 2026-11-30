@@ -18,6 +18,7 @@ let mockStoredVariation: string | undefined;
 let mockIsLoggedIn = true;
 let mockSectionName = 'checkout';
 let mockSiteId: number | null = 123;
+let mockSitelessCheckoutType: string | null = null;
 let mockIsJetpackSite = false;
 let mockIsAtomicSite = false;
 let mockCartProducts: { product_slug: string; is_renewal?: boolean }[] = [];
@@ -83,6 +84,7 @@ vi.mock( '@wordpress/data', () => ( {
 vi.mock( 'calypso/my-sites/checkout/src/hooks/use-checkout-host', () => ( {
 	useCheckoutCartKey: () => 'cart-key',
 	useCheckoutSiteId: () => mockSiteId,
+	useCheckoutSitelessType: () => mockSitelessCheckoutType,
 	useCheckoutUser: () => ( mockIsLoggedIn ? { ID: 1 } : null ),
 } ) );
 
@@ -147,6 +149,7 @@ describe( 'useCheckoutHelpCenter – checkout support experiment', () => {
 		mockIsLoggedIn = true;
 		mockSectionName = 'checkout';
 		mockSiteId = 123;
+		mockSitelessCheckoutType = null;
 		mockIsJetpackSite = false;
 		mockIsAtomicSite = false;
 		mockCartProducts = [ { product_slug: 'personal-bundle' } ];
@@ -247,6 +250,7 @@ describe( 'useCheckoutHelpCenter – checkout support experiment', () => {
 
 	it( 'sends agencies to their contact form, outside the experiment, even for a WordPress.com plan', async () => {
 		window.history.replaceState( null, '', '/checkout/agency/purchase' );
+		mockSitelessCheckoutType = 'a4a';
 
 		await openHelpCenter();
 

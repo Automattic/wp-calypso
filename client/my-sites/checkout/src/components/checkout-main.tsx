@@ -426,6 +426,7 @@ export default function CheckoutMain( {
 			cartKey,
 			updatedSiteSlug,
 			createUserAndSiteBeforeTransaction,
+			sitelessCheckoutType,
 			customizedPreviousPath
 		);
 
@@ -863,7 +864,13 @@ export default function CheckoutMain( {
 	);
 
 	return (
-		<CheckoutHostProvider cartKey={ cartKey } siteId={ siteId } user={ user }>
+		<CheckoutHostProvider
+			cartKey={ cartKey }
+			siteId={ siteId }
+			user={ user }
+			sitelessCheckoutType={ sitelessCheckoutType }
+			isGiftPurchase={ isGiftPurchase }
+		>
 			<Step.StepContainerV2Provider value={ stepContainerV2Context }>
 				{ /* Waits for the cart when the path depends on it: a later path change records a second view. */ }
 				{ ( ! isRenewalBySubscriptionId || ! isInitialCartLoading ) && (

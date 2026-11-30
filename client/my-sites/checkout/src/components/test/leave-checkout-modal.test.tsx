@@ -13,7 +13,7 @@ import { Provider } from 'react-redux';
 import { createStore } from 'redux';
 import { type Mock, vi } from 'vitest';
 import { recordTracksEvent } from 'calypso/lib/analytics/tracks';
-import { useCheckoutCartKey } from '../../hooks/use-checkout-host';
+import { useCheckoutCartKey, useIsGiftCheckout } from '../../hooks/use-checkout-host';
 import useValidCheckoutBackUrl from '../../hooks/use-valid-checkout-back-url';
 import { leaveCheckout } from '../../lib/leave-checkout';
 import { useCheckoutLeaveModal } from '../leave-checkout-modal';
@@ -30,7 +30,9 @@ import type { ReactNode } from 'react';
 vi.mock( '../../hooks/use-checkout-host', () => ( {
 	useCheckoutCartKey: vi.fn(),
 	useCheckoutSiteId: () => null,
+	useCheckoutSitelessType: () => null,
 	useCheckoutUser: () => null,
+	useIsGiftCheckout: vi.fn( () => false ),
 } ) );
 
 vi.mock( '../../hooks/use-valid-checkout-back-url', () => ( {
@@ -234,7 +236,7 @@ describe( 'useCheckoutLeaveModal.clearCartAndLeave', () => {
 		// onboarding) wants emptying the cart to return the user to the domain
 		// step rather than the default plan-step back URL.
 		( useValidCheckoutBackUrl as Mock ).mockImplementation(
-			( _siteSlug: string, _siteId: number | undefined, queryArgName = 'checkoutBackUrl' ) =>
+			( _siteSlug: string, { queryArgName = 'checkoutBackUrl' }: { queryArgName?: string } ) =>
 				queryArgName === 'checkoutBackUrlDomains'
 					? 'https://mynewsite.wordpress.com/setup/ai-site-builder-onboarding/domains'
 					: 'https://mynewsite.wordpress.com/setup/ai-site-builder-onboarding/plans'
@@ -552,15 +554,13 @@ describe( 'useCheckoutLeaveModal gift checkout', () => {
 		( leaveCheckout as Mock ).mockReset();
 		( useCheckoutCartKey as Mock ).mockReturnValue( GIFT_CART_KEY );
 		( useValidCheckoutBackUrl as Mock ).mockReturnValue( undefined );
-		// The hook reads the gift checkout route off the path, the way
-		// `getProductSlugFromContext` does.
-		window.history.replaceState( {}, '', '/checkout/personal-bundle/gift/123' );
+		( useIsGiftCheckout as Mock ).mockReturnValue( true );
 	} );
 
 	afterEach( () => {
 		// Remove the own property so the jsdom prototype getter is visible again.
 		delete ( document as { referrer?: string } ).referrer;
-		window.history.replaceState( {}, '', '/' );
+		( useIsGiftCheckout as Mock ).mockReturnValue( false );
 	} );
 
 	async function renderGiftHook( seed: Partial< ResponseCart > ) {
