@@ -34,7 +34,8 @@ server. Leave saving and publishing to the user: a tool that saves as a side eff
 A tool shows in the editors by default. To show it on other wp-admin screens, load Agents Manager
 there with Jetpack's `agents_manager_should_load` filter, and list the screen IDs (`window.pagenow` in
 the browser console) in `meta.webmcp.screens`, for example `[ 'woocommerce_page_wc-orders' ]`. The
-list replaces the default, so add `post`, `page` and `site-editor` to keep the tool in the editors.
+list replaces the default, so to keep the tool in the editors, add their IDs too: `site-editor`,
+`post`, `page` and any custom post type.
 
 To expose a server ability instead, add its name to `WEBMCP_SERVER_ABILITY_NAMES` (`contracts.ts`). It
 must be read-only and listed at the site's `/wp-abilities/v1/abilities`. It runs over GET with its
