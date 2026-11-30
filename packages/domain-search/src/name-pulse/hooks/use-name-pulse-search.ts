@@ -12,6 +12,7 @@ import {
 	getNamePulseExactMatch,
 	getNamePulseExactTarget,
 	getNamePulseNotice,
+	getNamePulseSelectedTlds,
 	getResultsLayout,
 	getTopResults,
 	NAME_PULSE_INITIAL_CHECK_MULTI_WORD,
@@ -73,13 +74,14 @@ const useNamePulseSuggestions = ( {
 	show: boolean;
 	source: Extract< NamePulseSource, 'keyword' | 'ai' >;
 } ) => {
-	const { queries, filter } = useDomainSearch();
+	const { queries, filter, config } = useDomainSearch();
+	const selectedTlds = getNamePulseSelectedTlds( filter.tlds, config.allowedTlds );
 	const useAi = source === 'ai';
 	const active = show && isSettled;
 	// Sorted so the same endings in any order share a cache entry.
 	const requestTlds = useMemo(
-		() => ( useAi || filter.tlds.length === 0 ? [] : [ ...filter.tlds ].sort() ),
-		[ useAi, filter.tlds ]
+		() => ( useAi || selectedTlds.length === 0 ? [] : [ ...selectedTlds ].sort() ),
+		[ useAi, selectedTlds ]
 	);
 	const { data, isPending, isError } = useQuery( {
 		...queries.namePulseSuggestions( {
@@ -97,8 +99,8 @@ const useNamePulseSuggestions = ( {
 
 		const results = toSuggestionResults( data?.suggestions, source );
 
-		return useAi ? filterNamePulseSuggestions( results, filter.tlds ) : results;
-	}, [ active, data, source, useAi, filter.tlds ] );
+		return useAi ? filterNamePulseSuggestions( results, selectedTlds ) : results;
+	}, [ active, data, source, useAi, selectedTlds ] );
 	const names = useMemo( () => rows.map( ( row ) => row.domain_name ), [ rows ] );
 	const verdicts = useNamePulseVerdicts( names, false );
 	const results = useMemo(
@@ -116,7 +118,8 @@ const useNamePulseSuggestions = ( {
  * verdict. Until the TLD list arrives no rows are generated.
  */
 export const useNamePulseSearch = ( query: string ) => {
-	const { queries, filter } = useDomainSearch();
+	const { queries, filter, config } = useDomainSearch();
+	const selectedTlds = getNamePulseSelectedTlds( filter.tlds, config.allowedTlds );
 	const [ settledQuery, setSettledQuery ] = useState( query );
 	const isSettled = query === settledQuery;
 
@@ -160,10 +163,10 @@ export const useNamePulseSearch = ( query: string ) => {
 	const typedTld = layout.fqdn?.tld;
 	const gridTlds = useMemo(
 		() =>
-			tlds && filter.tlds.length > 0
-				? tlds.filter( ( tld ) => filter.tlds.includes( tld ) || tld === typedTld )
+			tlds && selectedTlds.length > 0
+				? tlds.filter( ( tld ) => selectedTlds.includes( tld ) || tld === typedTld )
 				: tlds,
-		[ tlds, filter.tlds, typedTld ]
+		[ tlds, selectedTlds, typedTld ]
 	);
 	const isLoadingTlds = isPendingTlds && showExactGrid;
 
@@ -199,8 +202,8 @@ export const useNamePulseSearch = ( query: string ) => {
 	// The bulk check is zone-file based: it says a domain is taken, not why.
 	// Both wait for the query to settle, so half-typed input is not checked or flagged.
 	const exactTarget = useMemo(
-		() => getNamePulseExactTarget( layout, filter.tlds ),
-		[ layout, filter.tlds ]
+		() => getNamePulseExactTarget( layout, selectedTlds ),
+		[ layout, selectedTlds ]
 	);
 	const exactDomain = isSettled ? ( exactTarget?.fullDomain ?? '' ) : '';
 	const { data: exactDomainAvailability, isError: isExactDomainError } = useQuery( {

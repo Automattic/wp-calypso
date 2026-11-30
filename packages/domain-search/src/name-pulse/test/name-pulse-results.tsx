@@ -60,6 +60,7 @@ const NamePulseTestSearch = ( {
 	bundleForDomain = async ( fqdn ) => buildNamePulseBundle( fqdn ),
 	skippable = false,
 	skipSuggestionPlacement,
+	allowedTlds,
 	freeSuggestion = async ( freeSuggestionQuery ) =>
 		buildFreeSuggestion( { domain_name: `${ freeSuggestionQuery }.wordpress.com` } ),
 }: {
@@ -76,6 +77,7 @@ const NamePulseTestSearch = ( {
 	bundleForDomain?: ( fqdn: string ) => Promise< BundleSuggestion | null >;
 	skippable?: boolean;
 	skipSuggestionPlacement?: 'results' | 'top';
+	allowedTlds?: string[];
 	freeSuggestion?: ( freeSuggestionQuery: string ) => Promise< FreeDomainSuggestion >;
 } ) => {
 	const contextValue = useDomainSearchContextValue( {
@@ -89,6 +91,7 @@ const NamePulseTestSearch = ( {
 			showBundleSuggestions,
 			skippable,
 			skipSuggestionPlacement,
+			allowedTlds,
 		},
 	} );
 	const contextWithFreeSuggestion = {
@@ -936,6 +939,47 @@ describe( 'NamePulseResults', () => {
 			expect(
 				screen.getByRole( 'button', { name: 'Filter, no filters applied' } )
 			).toBeInTheDocument();
+		},
+		SLOW_TEST_TIMEOUT
+	);
+
+	it(
+		'shows only the endings the page allows, and offers only those in the filter',
+		async () => {
+			const user = userEvent.setup();
+			const requests: NamePulseSuggestionsQuery[] = [];
+
+			render(
+				<NamePulseTestSearch
+					query="ice cream"
+					allowedTlds={ [ 'blog', 'org' ] }
+					showBundleSuggestions
+					suggestions={ async ( params ) => {
+						requests.push( params );
+
+						return {
+							suggestions: NAME_PULSE_SUGGESTIONS_FIXTURE.filter( ( { domain_name } ) =>
+								params.tlds?.some( ( tld ) => domain_name.endsWith( `.${ tld }` ) )
+							),
+							errors: [],
+						};
+					} }
+				/>
+			);
+
+			await waitFor( () =>
+				expect( domainsIn( 'top' ) ).toEqual( [ 'icecream.blog', 'icecream.org' ] )
+			);
+			expect( document.querySelector( '[data-section="exact"]' ) ).toBeNull();
+			await waitFor( () => expect( domainsIn( 'suggestions' ) ).toEqual( [ 'scoops.blog' ] ) );
+			expect( requests.map( ( params ) => params.tlds ) ).toEqual( [ [ 'blog', 'org' ] ] );
+			// The .com bundle would add a .net, which the page does not allow.
+			expect( document.querySelector( '.name-pulse-bundle-card' ) ).toBeNull();
+
+			await user.click( screen.getByRole( 'button', { name: 'Filter, no filters applied' } ) );
+			expect(
+				( await screen.findAllByRole( 'option' ) ).map( ( option ) => option.textContent )
+			).toEqual( [ '.blog', '.org' ] );
 		},
 		SLOW_TEST_TIMEOUT
 	);
