@@ -63,7 +63,11 @@ $a4a-font-base: 'https://s2.wp.com/wp-content/themes/a8c/the-one-theme/assets/fo
 	// The pitch column: brand blue, with a faint edge against the pattern.
 	--a4a-signup-side: #0240e4;
 	// A4A paints primary buttons with these; keep them in the brand blue.
+	// The A4A theme points the design-system button tokens (hover, the busy
+	// stripes) at --color-primary, so that has to be brand blue too.
+	--color-primary: #0240e4;
 	--color-primary-50: #0240e4;
+	--color-primary-60: #0236c9;
 	--color-primary-70: #022ca6;
 	--color-accent: #0240e4;
 	--color-accent-60: #022ca6;
