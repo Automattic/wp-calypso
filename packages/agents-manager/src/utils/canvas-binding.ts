@@ -165,6 +165,22 @@ function readOpenCanvas(): BoundCanvas | null {
 	};
 }
 
+function getMoveFrom( canvas: BoundCanvas ): CanvasMove | null {
+	const live = readOpenCanvas();
+
+	if ( live?.key === canvas.key ) {
+		return null;
+	}
+
+	return {
+		from: canvas.label ?? canvas.key,
+		// No live canvas is a move to nowhere, not a reason to wait: see the note
+		// at the top of this module on why a bound request can never be looking at
+		// a canvas that is merely still mounting.
+		to: live ? ( live.label ?? live.key ) : null,
+	};
+}
+
 /**
  * Promote a destination binding to an ordinary one once the editor arrives.
  *
@@ -289,25 +305,24 @@ export function getCanvasMove(): CanvasMove | null {
 		return null;
 	}
 
-	const live = readOpenCanvas();
-
-	if ( live?.key === bound.key ) {
-		return null;
-	}
-
 	// Sent somewhere and not there yet: the mismatch is the navigation in flight,
 	// not the user leaving. Settling above means this only covers the trip.
 	if ( bound.pending ) {
 		return null;
 	}
 
-	return {
-		from: bound.label ?? bound.key,
-		// No live canvas is a move to nowhere, not a reason to wait: see the note
-		// at the top of this module on why a bound request can never be looking at
-		// a canvas that is merely still mounting.
-		to: live ? ( live.label ?? live.key ) : null,
-	};
+	return getMoveFrom( bound );
+}
+
+/**
+ * Watches the canvas open now, for a call no chat made: the binding names the page
+ * the chat was last used on, which says nothing about the call.
+ * @returns Reads the move away from that canvas, or null while it is still open.
+ */
+export function watchOpenCanvas(): () => CanvasMove | null {
+	const opened = readOpenCanvas();
+
+	return () => ( opened ? getMoveFrom( opened ) : null );
 }
 
 /**

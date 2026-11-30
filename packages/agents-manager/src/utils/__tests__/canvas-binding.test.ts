@@ -11,6 +11,7 @@ import {
 	isCanvasWritingAgent,
 	resolveCanvasKey,
 	startNewUserRequest,
+	watchOpenCanvas,
 } from '../canvas-binding';
 
 vi.mock( '@wordpress/data', () => ( { select: vi.fn() } ) );
@@ -40,6 +41,40 @@ describe( 'canvas binding', () => {
 	beforeEach( () => {
 		mockSelect.mockReset();
 		startNewUserRequest();
+	} );
+
+	it.each( [
+		[ 'stays open', { id: 12, type: 'page', title: 'About' }, null ],
+		[
+			'is left for another page',
+			{ id: 34, type: 'page', title: 'Contact' },
+			{ from: 'About', to: 'Contact' },
+		],
+		[ 'is closed', null, { from: 'About', to: null } ],
+	] )( 'reads the move when the watched canvas %s', ( _, next, move ) => {
+		setOpenPost( { id: 12, type: 'page', title: 'About' } );
+		const getMove = watchOpenCanvas();
+
+		setOpenPost( next );
+
+		expect( getMove() ).toEqual( move );
+	} );
+
+	it( 'reads no move while a navigation the agent started is on its way', () => {
+		setOpenPost( { id: 12, type: 'page', title: 'About' } );
+
+		bindToNavigationTarget( 'page:34' );
+
+		expect( getCanvasMove() ).toBeNull();
+	} );
+
+	it( 'reads no move when no canvas was open to watch', () => {
+		setOpenPost( null );
+		const getMove = watchOpenCanvas();
+
+		setOpenPost( { id: 12, type: 'page', title: 'About' } );
+
+		expect( getMove() ).toBeNull();
 	} );
 
 	it( 'treats the orchestrator as an agent that can write to the canvas', () => {

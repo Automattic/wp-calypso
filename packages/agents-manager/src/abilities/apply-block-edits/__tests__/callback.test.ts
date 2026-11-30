@@ -1,6 +1,6 @@
 import { vi } from 'vitest';
 import { repointBlockId, resolveClientId } from '../../../utils/block-ids';
-import { getBlockingMove } from '../../../utils/canvas-binding';
+import { getBlockingMove, watchOpenCanvas } from '../../../utils/canvas-binding';
 import {
 	captureCanvas,
 	describeMeasuredLayout,
@@ -36,7 +36,10 @@ vi.mock( '../../../utils/block-ids', () => ( {
 	repointBlockId: vi.fn(),
 	resolveClientId: vi.fn(),
 } ) );
-vi.mock( '../../../utils/canvas-binding', () => ( { getBlockingMove: vi.fn() } ) );
+vi.mock( '../../../utils/canvas-binding', () => ( {
+	getBlockingMove: vi.fn(),
+	watchOpenCanvas: vi.fn(),
+} ) );
 // The capture and the canvas measurements are stubbed; the sentences describing
 // what came back are pure and stay real, so the assertions here exercise them.
 vi.mock( '../../../utils/canvas-capture', async () => ( {
@@ -112,6 +115,7 @@ beforeEach( () => {
 	vi.resetAllMocks();
 	vi.spyOn( console, 'error' ).mockImplementation( () => {} );
 	vi.mocked( isEditorPage ).mockReturnValue( true );
+	vi.mocked( watchOpenCanvas ).mockReturnValue( () => null );
 	vi.mocked( resolveClientId ).mockImplementation( ( id ) => `resolved-${ id }` );
 	vi.mocked( getPageBlocks ).mockReturnValue( {
 		blocks: [ paragraph( 'Old' ) ],
@@ -477,6 +481,33 @@ describe( 'applyBlockEditsCallback', () => {
 		// The page on screen is another one, so only the writes decide.
 		expect( haveBlocksChanged ).not.toHaveBeenCalled();
 		expect( recorder.markWritten.mock.calls ).toEqual( written ? [ [ 'blocks' ] ] : [] );
+	} );
+
+	describe( 'for a call no chat made', () => {
+		const ownMove = { from: 'Home', to: 'About' };
+
+		it( 'ignores where the chat was', async () => {
+			vi.mocked( getBlockingMove ).mockReturnValue( ownMove );
+
+			await applyBlockEditsCallback( { ...input, toolCallId: null } );
+
+			expect( captureCanvas ).toHaveBeenCalled();
+			expect( haveBlocksChanged ).toHaveBeenCalled();
+		} );
+
+		it( 'stops on its own canvas move', async () => {
+			const getOwnMove = () => ownMove;
+			vi.mocked( watchOpenCanvas ).mockReturnValueOnce( getOwnMove );
+
+			await applyBlockEditsCallback( { ...input, toolCallId: null } );
+
+			expect( applyEdits ).toHaveBeenCalledWith(
+				expect.anything(),
+				expect.objectContaining( { getOwnMove } )
+			);
+			expect( captureCanvas ).not.toHaveBeenCalled();
+			expect( haveBlocksChanged ).not.toHaveBeenCalled();
+		} );
 	} );
 
 	it( 'takes an input that is not an object as an empty request', async () => {

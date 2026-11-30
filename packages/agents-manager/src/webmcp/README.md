@@ -67,8 +67,8 @@ What the code doesn't make obvious:
 
 - **Same ability, two sources**: the provider's ability wins over the registry's, because its path runs
   the canvas guard. A listed server ability replaces any ability of that name.
-- **Canvas guard**: it compares the open page with the one the chat last saw. After a chat message, block
-  edits on another page are refused until the next chat message or a reload (known issue, TAGENT-2240).
+- **Canvas guard**: a chat call is checked against the page the chat last saw, and a WebMCP block edit
+  against the page open when it started.
 - **Route settings don't apply**: the backend's route settings scope only the chat's tools.
 - **Block edits**: `wpcom/correct-block-edits` checks and fixes them first. If it returns an error or
   finds nothing to change, or the editor moved to another page meanwhile, nothing is applied. Sites that

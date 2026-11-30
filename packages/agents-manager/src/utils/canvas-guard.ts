@@ -100,14 +100,19 @@ function buildCanvasRefusal( move: CanvasMove ): AbilityResult {
 }
 
 /**
- * Throws, and refuses the rest of the turn, once the canvas has moved. For a
- * write that yields between its steps: the policy checks only as an ability starts.
+ * Throws once the canvas has moved. For a write that yields between its steps: the
+ * policy checks only as an ability starts.
+ * @param getOwnMove Reads the move for a call no chat made. Without it, the chat's
+ *                   binding is checked, and a move refuses the rest of the turn.
  */
-export function assertCanvasUnmoved(): void {
-	const move = getBlockingMove();
+export function assertCanvasUnmoved( getOwnMove?: () => CanvasMove | null ): void {
+	const move = getOwnMove ? getOwnMove() : getBlockingMove();
 
 	if ( move ) {
-		blockCurrentRequest();
+		if ( ! getOwnMove ) {
+			blockCurrentRequest();
+		}
+
 		throw new Error(
 			`Stopped: the editor left ${ move.from } while the edits were being applied. The edits that had landed stay in place. Do not retry — tell the user what happened.`
 		);
@@ -178,7 +183,10 @@ function applyCanvasPolicy( name: string, args: unknown ): CanvasPolicy {
 		};
 	}
 
-	if ( CANVAS_BOUND_ABILITIES.has( normalizedName ) ) {
+	// A call no chat made has no chat page to have left, and checks its own canvas.
+	const isChatCall = ( args as { toolCallId?: unknown } | undefined )?.toolCallId !== null;
+
+	if ( isChatCall && CANVAS_BOUND_ABILITIES.has( normalizedName ) ) {
 		const move = getBlockingMove();
 		if ( move ) {
 			blockCurrentRequest();
