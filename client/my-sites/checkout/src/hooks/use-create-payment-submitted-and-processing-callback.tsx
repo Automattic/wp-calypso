@@ -12,10 +12,9 @@ import {
 	retrieveSignupDestination,
 	clearSignupDestinationCookie,
 } from 'calypso/signup/storageUtils';
-import { useSelector, useDispatch } from 'calypso/state';
+import { useDispatch } from 'calypso/state';
 import { clearPurchases } from 'calypso/state/purchases/actions';
 import { getCalypsoQueryClient } from 'calypso/state/query-client';
-import hasGravatarDomainQueryParam from 'calypso/state/selectors/has-gravatar-domain-query-param';
 import { requestSite } from 'calypso/state/sites/actions';
 import { fetchSiteFeatures } from 'calypso/state/sites/features/actions';
 import normalizeTransactionResponse from '../lib/normalize-transaction-response';
@@ -62,7 +61,10 @@ export default function useCreatePaymentSubmittedAndProcessingCallback( {
 	fromSiteSlug,
 	getCheckoutUrl,
 	pendingPageOrigin,
+	isGravatarDomain,
 }: CheckoutReturnUrls & {
+	/** Whether checkout shows Gravatar's branding, for a Gravatar domain purchase. */
+	isGravatarDomain: boolean;
 	cartKey: CartKey;
 	siteId: number | null | undefined;
 	createUserAndSiteBeforeTransaction?: boolean;
@@ -91,7 +93,6 @@ export default function useCreatePaymentSubmittedAndProcessingCallback( {
 	const { data: site } = useCheckoutSite( siteId );
 	const adminUrl = site?.options?.admin_url || wpAdminUrl;
 	const isJetpackNotAtomic = isJetpackNotAtomicSite( site );
-	const isGravatarDomain = useSelector( hasGravatarDomainQueryParam );
 	const adminPageRedirect = getJetpackCheckoutRedirectUrl( site );
 
 	const domains = useSiteDomains( siteId ?? undefined );

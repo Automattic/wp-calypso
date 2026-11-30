@@ -12,6 +12,10 @@ import {
 	getCalypsoCheckoutUrl,
 	getCalypsoPendingPageOrigin,
 } from 'calypso/my-sites/checkout/calypso-checkout-return-urls';
+import {
+	useCalypsoCheckoutSignupFlow,
+	useCalypsoIsGravatarDomain,
+} from 'calypso/my-sites/checkout/calypso-checkout-signup-flow';
 import CalypsoShoppingCartProvider from 'calypso/my-sites/checkout/calypso-shopping-cart-provider';
 import CheckoutQueryClientProvider from 'calypso/my-sites/checkout/checkout-query-client-provider';
 import CartMessageCleanup from 'calypso/my-sites/checkout/src/components/cart-message-cleanup';
@@ -55,6 +59,8 @@ function BillingDragonCheckoutContent( {
 } ) {
 	const translate = useTranslate();
 	const [ isFilled, setIsFilled ] = useState( false );
+	const signupFlow = useCalypsoCheckoutSignupFlow();
+	const isGravatarDomain = useCalypsoIsGravatarDomain();
 	const [ fillError, setFillError ] = useState< string | null >( null );
 	const [ isCheckoutFormSubmitting, setIsCheckoutFormSubmitting ] = useState( false );
 
@@ -319,6 +325,8 @@ function BillingDragonCheckoutContent( {
 				sitelessCheckoutType="a4a"
 				getCheckoutUrl={ getCalypsoCheckoutUrl }
 				pendingPageOrigin={ getCalypsoPendingPageOrigin( 'a4a' ) }
+				signupFlow={ signupFlow }
+				isGravatarDomain={ isGravatarDomain }
 				redirectTo={
 					successUrl ??
 					getSuccessRedirectUrl(

@@ -6,6 +6,10 @@ import {
 	getCalypsoCheckoutUrl,
 	getCalypsoPendingPageOrigin,
 } from 'calypso/my-sites/checkout/calypso-checkout-return-urls';
+import {
+	useCalypsoCheckoutSignupFlow,
+	useCalypsoIsGravatarDomain,
+} from 'calypso/my-sites/checkout/calypso-checkout-signup-flow';
 import CalypsoShoppingCartProvider from 'calypso/my-sites/checkout/calypso-shopping-cart-provider';
 import CheckoutQueryClientProvider from 'calypso/my-sites/checkout/checkout-query-client-provider';
 import CheckoutMain from 'calypso/my-sites/checkout/src/components/checkout-main';
@@ -25,6 +29,8 @@ const EXPRESS_CHECKOUT_REDIRECT_URL = 'https://agencies.automattic.com/client/su
 
 function ClientExpressCheckoutContent() {
 	const cartKey = useCartKey();
+	const signupFlow = useCalypsoCheckoutSignupFlow();
+	const isGravatarDomain = useCalypsoIsGravatarDomain();
 	const user = useSelector( getCurrentUser );
 	const translate = useTranslate();
 	const userLoggedIn = useSelector( isUserLoggedIn );
@@ -53,6 +59,8 @@ function ClientExpressCheckoutContent() {
 			sitelessCheckoutType="a4a"
 			getCheckoutUrl={ getCalypsoCheckoutUrl }
 			pendingPageOrigin={ getCalypsoPendingPageOrigin( 'a4a' ) }
+			signupFlow={ signupFlow }
+			isGravatarDomain={ isGravatarDomain }
 			redirectTo={ redirectTo }
 			customizedPreviousPath={ EXPRESS_CHECKOUT_REDIRECT_URL }
 			isLoggedOutCart={ ! userLoggedIn }

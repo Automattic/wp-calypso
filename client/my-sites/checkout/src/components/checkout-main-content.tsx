@@ -80,6 +80,7 @@ import { CheckoutOrderBanner } from 'calypso/my-sites/checkout/src/components/ch
 import {
 	useCheckoutCartKey,
 	useCheckoutReturnUrls,
+	useCheckoutSignupFlow,
 	useCheckoutSiteId,
 	useCheckoutSitelessType,
 } from 'calypso/my-sites/checkout/src/hooks/use-checkout-host';
@@ -95,7 +96,6 @@ import useOneDollarOfferTrack from 'calypso/my-sites/plans/hooks/use-onedollar-o
 import { useDispatch as useReduxDispatch, useSelector } from 'calypso/state';
 import { errorNotice, removeNotice } from 'calypso/state/notices/actions';
 import getPreviousRoute from 'calypso/state/selectors/get-previous-route';
-import { getIsOnboardingAffiliateFlow } from 'calypso/state/signup/flow/selectors';
 import { useUpdateCachedContactDetails } from '../hooks/use-cached-contact-details';
 import { useCheckoutHelpCenter } from '../hooks/use-checkout-help-center';
 import { siteHasPaidPlan, useCheckoutSite } from '../hooks/use-checkout-site';
@@ -486,8 +486,8 @@ export default function CheckoutMainContent( {
 		[ submitButtonSlotEl ]
 	);
 
-	const searchParams = new URLSearchParams( window.location.search );
-	const isOnboardingFlowCheckout = searchParams.get( 'flow' ) === ONBOARDING_FLOW;
+	const signupFlow = useCheckoutSignupFlow();
+	const isOnboardingFlowCheckout = signupFlow?.name === ONBOARDING_FLOW;
 	const showProgress = useShowOnboardingProgress( isOnboardingFlowCheckout );
 	const sitelessCheckoutType = useCheckoutSitelessType();
 	const { getCheckoutUrl } = useCheckoutReturnUrls();
@@ -496,27 +496,18 @@ export default function CheckoutMainContent( {
 		sitelessCheckoutType,
 	} );
 	const isDIFMInCart = hasDIFMProduct( responseCart );
-	const isSignupCheckout = searchParams.get( 'signup' ) === '1';
-	// The flow that redirected to checkout may pass a step indicator via the
-	// `steps_current` / `steps_total` query params. Checkout has no per-flow
-	// knowledge — any flow can opt in by including the params. Mobile-only.
+	const isSignupCheckout = signupFlow?.isSignup ?? false;
+	// The flow that sent the buyer to checkout may say which of its steps this is.
+	// Checkout has no per-flow knowledge: any flow can opt in. Mobile-only.
 	const isMobileViewport = useViewportMatch( 'small', '<' );
-	const stepsCurrent = Number( searchParams.get( 'steps_current' ) );
-	const stepsTotal = Number( searchParams.get( 'steps_total' ) );
-	const hasStepCount =
-		Number.isInteger( stepsCurrent ) &&
-		stepsCurrent > 0 &&
-		Number.isInteger( stepsTotal ) &&
-		stepsTotal > 0 &&
-		stepsCurrent <= stepsTotal;
-	const stepCounter =
-		isMobileViewport && hasStepCount ? { current: stepsCurrent, total: stepsTotal } : null;
+	const flowSteps = signupFlow?.steps ?? null;
+	const stepCounter = isMobileViewport ? flowSteps : null;
 	// The flow reports how many steps its visit had. Onboarding sends one fewer when the plan
 	// arrived preselected, so the grid was never among them.
 	const shouldHidePlansStep =
 		( isOnboardingFlowCheckout || showProgress ) &&
-		hasStepCount &&
-		stepsTotal < ONBOARDING_STEPPER_TOTAL;
+		!! flowSteps &&
+		flowSteps.total < ONBOARDING_STEPPER_TOTAL;
 	const selectedSiteId = useCheckoutSiteId();
 	const wpcomDomain = useSiteDomains( selectedSiteId ?? undefined ).find(
 		( { isWPCOMDomain, isWpcomStagingDomain } ) => isWPCOMDomain || isWpcomStagingDomain
@@ -531,7 +522,7 @@ export default function CheckoutMainContent( {
 
 	const presalesChatKey = getPresalesChatKey( responseCart );
 	const isPresalesChatEnabled =
-		! useSelector( getIsOnboardingAffiliateFlow ) &&
+		signupFlow?.affiliateFlow !== 'onboarding-affiliate' &&
 		responseCart?.products?.length > 0 &&
 		presalesChatKey !== 'wpcom';
 	usePresalesChat( presalesChatKey, isPresalesChatEnabled );

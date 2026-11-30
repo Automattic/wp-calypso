@@ -10,6 +10,10 @@ import { useSelector } from 'calypso/state';
 import { getCurrentUser, getCurrentUserLocale } from 'calypso/state/current-user/selectors';
 import { getSelectedSiteId } from 'calypso/state/ui/selectors';
 import { getCalypsoCheckoutUrl, getCalypsoPendingPageOrigin } from './calypso-checkout-return-urls';
+import {
+	useCalypsoCheckoutSignupFlow,
+	useCalypsoIsGravatarDomain,
+} from './calypso-checkout-signup-flow';
 import CalypsoShoppingCartProvider from './calypso-shopping-cart-provider';
 import CheckoutQueryClientProvider from './checkout-query-client-provider';
 import CheckoutMain from './src/components/checkout-main';
@@ -75,6 +79,8 @@ export default function CheckoutMainWrapper( {
 	const locale = useSelector( getCurrentUserLocale );
 	const selectedSiteId = useSelector( getSelectedSiteId ) ?? undefined;
 	const cartKey = useCartKey();
+	const signupFlow = useCalypsoCheckoutSignupFlow();
+	const isGravatarDomain = useCalypsoIsGravatarDomain();
 	const user = useSelector( getCurrentUser );
 
 	useEffect( () => {
@@ -136,6 +142,8 @@ export default function CheckoutMainWrapper( {
 								sitelessCheckoutType={ sitelessCheckoutType }
 								getCheckoutUrl={ getCalypsoCheckoutUrl }
 								pendingPageOrigin={ getCalypsoPendingPageOrigin( sitelessCheckoutType ) }
+								signupFlow={ signupFlow }
+								isGravatarDomain={ isGravatarDomain }
 								isLoggedOutCart={ isLoggedOutCart }
 								isNoSiteCart={ isNoSiteCart }
 								isGiftPurchase={ isGiftPurchase }

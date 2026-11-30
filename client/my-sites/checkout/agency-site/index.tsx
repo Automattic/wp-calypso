@@ -13,6 +13,10 @@ import {
 	getCalypsoCheckoutUrl,
 	getCalypsoPendingPageOrigin,
 } from '../calypso-checkout-return-urls';
+import {
+	useCalypsoCheckoutSignupFlow,
+	useCalypsoIsGravatarDomain,
+} from '../calypso-checkout-signup-flow';
 import CheckoutMain from '../src/components/checkout-main';
 import useSitePlanCart from './use-site-plan-cart';
 
@@ -30,6 +34,8 @@ interface Props {
  */
 function AgencySiteCheckoutContent( { siteId, siteSlug, productSlug }: Props ) {
 	const cartKey = useCartKey();
+	const signupFlow = useCalypsoCheckoutSignupFlow();
+	const isGravatarDomain = useCalypsoIsGravatarDomain();
 	const user = useSelector( getCurrentUser );
 	const translate = useTranslate();
 	const { term, redirectTo, cancelTo } = useMemo(
@@ -54,6 +60,8 @@ function AgencySiteCheckoutContent( { siteId, siteSlug, productSlug }: Props ) {
 			sitelessCheckoutType="a4a"
 			getCheckoutUrl={ getCalypsoCheckoutUrl }
 			pendingPageOrigin={ getCalypsoPendingPageOrigin( 'a4a' ) }
+			signupFlow={ signupFlow }
+			isGravatarDomain={ isGravatarDomain }
 			redirectTo={ redirectTo }
 			customizedPreviousPath={ cancelTo }
 			siteSlug={ siteSlug }

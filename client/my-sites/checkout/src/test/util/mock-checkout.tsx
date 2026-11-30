@@ -96,6 +96,8 @@ export function MockCheckout( {
 							siteSlug="foo.com"
 							getCheckoutUrl={ () => window.location.href }
 							pendingPageOrigin={ null }
+							signupFlow={ null }
+							isGravatarDomain={ false }
 							{ ...additionalProps }
 						/>
 					</StripeHookProvider>

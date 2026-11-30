@@ -56,6 +56,7 @@ function TestWrapper( { paymentMethods, paymentProcessors = undefined } ) {
 					isGiftPurchase={ false }
 					getCheckoutUrl={ () => window.location.href }
 					pendingPageOrigin={ null }
+					signupFlow={ null }
 				>
 					<CheckoutProvider
 						paymentMethods={ paymentMethods }

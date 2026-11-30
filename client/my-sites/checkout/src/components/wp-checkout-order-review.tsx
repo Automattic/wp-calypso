@@ -15,15 +15,11 @@ import { hasP2PlusPlan } from 'calypso/lib/cart-values/cart-items';
 import { withoutHttp } from 'calypso/lib/url';
 import {
 	useCheckoutCartKey,
+	useCheckoutSignupFlow,
 	useCheckoutSiteId,
 	useCheckoutUser,
 } from 'calypso/my-sites/checkout/src/hooks/use-checkout-host';
-import { useSelector } from 'calypso/state';
 import { NON_PRIMARY_DOMAINS_TO_FREE_USERS } from 'calypso/state/current-user/constants';
-import {
-	getIsOnboardingAffiliateFlow,
-	getIsOnboardingUnifiedFlow,
-} from 'calypso/state/signup/flow/selectors';
 import { useCheckoutSite } from '../hooks/use-checkout-site';
 import Coupon from './coupon';
 import { WPOrderReviewLineItems, WPOrderReviewSection } from './wp-order-review-line-items';
@@ -230,8 +226,7 @@ export function CouponFieldArea( {
 	const { formStatus } = useFormStatus();
 	const translate = useTranslate();
 	const { setCouponFieldValue } = couponFieldStateProps;
-	const isOnboardingAffiliateFlow = useSelector( getIsOnboardingAffiliateFlow );
-	const isOnboardingUnifiedFlow = useSelector( getIsOnboardingUnifiedFlow );
+	const affiliateFlow = useCheckoutSignupFlow()?.affiliateFlow;
 
 	useEffect( () => {
 		if ( couponStatus === 'applied' ) {
@@ -240,12 +235,7 @@ export function CouponFieldArea( {
 		}
 	}, [ couponStatus, setCouponFieldValue ] );
 
-	if (
-		isPurchaseFree ||
-		couponStatus === 'applied' ||
-		isOnboardingAffiliateFlow ||
-		isOnboardingUnifiedFlow
-	) {
+	if ( isPurchaseFree || couponStatus === 'applied' || affiliateFlow ) {
 		return null;
 	}
 

@@ -20,13 +20,16 @@ import { recordAddEvent } from 'calypso/lib/analytics/cart';
 import PageViewTracker from 'calypso/lib/analytics/page-view-tracker';
 import { recordTracksEvent } from 'calypso/lib/analytics/tracks';
 import useSiteDomains from 'calypso/my-sites/checkout/src/hooks/use-site-domains';
-import { useSelector, useDispatch } from 'calypso/state';
+import { useDispatch } from 'calypso/state';
 import { errorNotice, infoNotice } from 'calypso/state/notices/actions';
-import hasGravatarDomainQueryParam from 'calypso/state/selectors/has-gravatar-domain-query-param';
 import useActOnceOnStrings from '../hooks/use-act-once-on-strings';
 import useAddProductsFromUrl from '../hooks/use-add-products-from-url';
 import useCheckoutFlowTrackKey from '../hooks/use-checkout-flow-track-key';
-import { CheckoutHostProvider, type CheckoutReturnUrls } from '../hooks/use-checkout-host';
+import {
+	CheckoutHostProvider,
+	type CheckoutReturnUrls,
+	type CheckoutSignupFlow,
+} from '../hooks/use-checkout-host';
 import { isJetpackNotAtomicSite, useCheckoutSite } from '../hooks/use-checkout-site';
 import useCountryList from '../hooks/use-country-list';
 import useCreatePaymentMethods from '../hooks/use-create-payment-methods';
@@ -120,6 +123,10 @@ export interface CheckoutMainProps extends CheckoutReturnUrls {
 	 */
 	fromSiteSlug?: string;
 	adminUrl?: string;
+	/** What the flow that sent the buyer to checkout told it, if any. */
+	signupFlow: CheckoutSignupFlow | null;
+	/** Whether checkout shows Gravatar's branding, for a Gravatar domain purchase. */
+	isGravatarDomain: boolean;
 }
 
 export default function CheckoutMain( {
@@ -150,6 +157,8 @@ export default function CheckoutMain( {
 	adminUrl,
 	getCheckoutUrl,
 	pendingPageOrigin,
+	signupFlow,
+	isGravatarDomain,
 }: CheckoutMainProps ) {
 	const translate = useTranslate();
 
@@ -160,7 +169,6 @@ export default function CheckoutMain( {
 
 	const { data: site, isLoading: isSiteLoading } = useCheckoutSite( siteId );
 	const isJetpackNotAtomic = isJetpackNotAtomicSite( site ) || sitelessCheckoutType === 'jetpack';
-	const isGravatarDomain = useSelector( hasGravatarDomainQueryParam );
 
 	/**
 	 * The definition of what makes "siteless checkout" varies considerably.
@@ -779,6 +787,7 @@ export default function CheckoutMain( {
 		fromSiteSlug,
 		getCheckoutUrl,
 		pendingPageOrigin,
+		isGravatarDomain,
 	} );
 
 	const handleStepChanged = useCallback( ( { stepNumber }: { stepNumber: number | null } ) => {
@@ -874,6 +883,7 @@ export default function CheckoutMain( {
 			isGiftPurchase={ isGiftPurchase }
 			getCheckoutUrl={ getCheckoutUrl }
 			pendingPageOrigin={ pendingPageOrigin }
+			signupFlow={ signupFlow }
 		>
 			<Step.StepContainerV2Provider value={ stepContainerV2Context }>
 				{ /* Waits for the cart when the path depends on it: a later path change records a second view. */ }

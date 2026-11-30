@@ -44,10 +44,11 @@ The sidebar/summary view is NOT a step — visibility is manually managed via
 - **Host context** (`src/hooks/use-checkout-host.tsx`) — what the page hosting checkout
   decides: the cart key (`useCheckoutCartKey()`), the site (`useCheckoutSiteId()`), the
   logged-in user (`useCheckoutUser()`), the kind of checkout (`useCheckoutSitelessType()`,
-  `useIsGiftCheckout()`) and where to send the buyer back to (`useCheckoutReturnUrls()`;
-  processors get the same values in their options). See [Decoupling from the host page](#decoupling-from-the-host-page-in-progress).
+  `useIsGiftCheckout()`), what the flow that sent the buyer said (`useCheckoutSignupFlow()`)
+  and where to send the buyer back to (`useCheckoutReturnUrls()`; processors get the same
+  values in their options). See [Decoupling from the host page](#decoupling-from-the-host-page-in-progress).
 - **Redux** — legacy, being removed from core checkout: notices, route history, initial query
-  arguments and `signup/flow` selectors. Don't add new uses.
+  arguments. Don't add new uses.
 - **Checkout stores** (`checkout-stores.ts`) — module-level value stores (`value-store.ts`)
   for checkout-specific form state: contact details (including touched fields and domain
   validation errors; read with `useContactDetails()`, changed with `contactDetailsActions`),
@@ -82,9 +83,9 @@ In core checkout:
   `CalypsoCheckoutHostProvider`. Existing URL reads are being replaced.
 - **Don't add Redux.** No new `calypso/state` selectors, dispatches or `connect()`. Fetch data
   with `@automattic/api-queries`, and keep checkout state in checkout stores or React state.
-  Notices, route history (`getPreviousRoute`, `getInitialQueryArguments`), `signup/flow`
-  selectors, `jetpack-pro-redirect-modal` and `reduxDispatch` in processors are still Redux;
-  don't add new uses while they're replaced.
+  Notices, route history (`getPreviousRoute`, `getInitialQueryArguments`),
+  `jetpack-pro-redirect-modal` and `reduxDispatch` in processors are still Redux; don't add
+  new uses while they're replaced.
 - **Don't import other Calypso sections.** No new imports from `landing/stepper`, `signup`,
   `customer-home`, `plans-features-main`, `me/purchases`, `my-sites/email` or
   `calypso/dashboard`. Anything checkout needs from them should move into checkout or a
