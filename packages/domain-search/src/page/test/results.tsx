@@ -1859,7 +1859,7 @@ describe( 'ResultsPage', () => {
 			expect( screen.queryByRole( 'button', { name: 'Get bundle' } ) ).not.toBeInTheDocument();
 		} );
 
-		it( 'shows a placeholder in the right slot while the bundle request is in flight', async () => {
+		it( 'holds the featured row while the bundle request is in flight', async () => {
 			mockGetSuggestionsQuery( { params: { query: 'flowers' }, suggestions: flowersSuggestions } );
 			mockGetBundleSuggestionQuery( {
 				params: { query: 'flowers' },
@@ -1874,16 +1874,17 @@ describe( 'ResultsPage', () => {
 			);
 
 			// Suggestions have landed; the bundle has not.
-			expect( await screen.findByTitle( 'flowers.com' ) ).toHaveTextContent( 'Recommended' );
-			expect( screen.getAllByLabelText( 'Loading featured domain suggestion' ) ).toHaveLength( 1 );
-			expect( screen.queryByText( 'Best alternative' ) ).not.toBeInTheDocument();
+			expect( await screen.findByTitle( 'flowers.org' ) ).toBeInTheDocument();
+			expect( screen.getAllByLabelText( 'Loading featured domain suggestion' ) ).toHaveLength( 2 );
+			expect( screen.queryByTitle( 'flowers.com' ) ).not.toBeInTheDocument();
 			expect( screen.queryByTitle( 'flowers.net' ) ).not.toBeInTheDocument();
 
-			// The bundle lands: the placeholder becomes the card.
+			// The bundle lands: the row shows Recommended and the card.
 			expect( await findBundleCta() ).toBeInTheDocument();
 			expect(
 				screen.queryByLabelText( 'Loading featured domain suggestion' )
 			).not.toBeInTheDocument();
+			expect( screen.getByTitle( 'flowers.com' ) ).toHaveTextContent( 'Recommended' );
 			expect( screen.queryByText( 'Best alternative' ) ).not.toBeInTheDocument();
 		} );
 
@@ -1930,7 +1931,7 @@ describe( 'ResultsPage', () => {
 			).toBeNull();
 		} );
 
-		it( 'renders the bundle card when the primary is the best-alternative suggestion and moves it to the top of the regular list', async () => {
+		it( 'moves the bundle primary into the Recommended slot and the former Recommended to the top of the regular list', async () => {
 			mockGetSuggestionsQuery( {
 				params: { query: 'flowers' },
 				suggestions: [
@@ -1951,7 +1952,7 @@ describe( 'ResultsPage', () => {
 			);
 
 			expect( await findBundleCta() ).toBeInTheDocument();
-			expect( screen.getByTitle( 'flowers.blog' ) ).toHaveTextContent( 'Recommended' );
+			expect( screen.getByTitle( 'flowers.com' ) ).toHaveTextContent( 'Recommended' );
 			expect( screen.queryByText( 'Best alternative' ) ).not.toBeInTheDocument();
 
 			// flowers.org is regular-only, so its role="list" ancestor is the regular list.
@@ -1959,8 +1960,37 @@ describe( 'ResultsPage', () => {
 			const regularTitles = Array.from(
 				regularList?.querySelectorAll( '[role="listitem"][title]' ) ?? []
 			).map( ( element ) => element.getAttribute( 'title' ) );
-			expect( regularTitles[ 0 ] ).toBe( 'flowers.com' );
-			expect( regularTitles ).toContain( 'flowers.org' );
+			expect( regularTitles ).toEqual( [ 'flowers.blog', 'flowers.org' ] );
+		} );
+
+		it( 'moves a bundle primary from the regular list into the Recommended slot', async () => {
+			mockGetSuggestionsQuery( { params: { query: 'flowers' }, suggestions: flowersSuggestions } );
+			mockGetBundleSuggestionQuery( {
+				params: { query: 'flowers' },
+				bundleSuggestion: {
+					...flowersBundle,
+					domains: [
+						{ ...flowersBundle.domains[ 0 ], domain: 'flowers.org' },
+						{ ...flowersBundle.domains[ 1 ], domain: 'flowers.net' },
+					],
+				},
+			} );
+
+			render(
+				<TestDomainSearch config={ { showBundleSuggestions: true } } query="flowers">
+					<ResultsPage />
+				</TestDomainSearch>
+			);
+
+			expect( await findBundleCta() ).toBeInTheDocument();
+			expect( screen.getByTitle( 'flowers.org' ) ).toHaveTextContent( 'Recommended' );
+			expect( screen.queryByText( 'Best alternative' ) ).not.toBeInTheDocument();
+
+			const regularList = screen.getByTitle( 'flowers.net' ).closest( '[role="list"]' );
+			const regularTitles = Array.from(
+				regularList?.querySelectorAll( '[role="listitem"][title]' ) ?? []
+			).map( ( element ) => element.getAttribute( 'title' ) );
+			expect( regularTitles ).toEqual( [ 'flowers.com', 'flowers.net' ] );
 		} );
 
 		it( 'does not offer an inline row for the displaced primary that the card already shows', async () => {
@@ -2054,7 +2084,7 @@ describe( 'ResultsPage', () => {
 			expect( screen.queryByRole( 'button', { name: 'Get bundle' } ) ).not.toBeInTheDocument();
 		} );
 
-		it( 'shows a placeholder in the right slot, then best-alternative when no bundle arrives', async () => {
+		it( 'holds the featured row, then shows best-alternative when no bundle arrives', async () => {
 			mockTakenTulipsDotCom();
 			mockGetBundleSuggestionQuery( {
 				params: { query: 'tulips.com' },
@@ -2068,11 +2098,12 @@ describe( 'ResultsPage', () => {
 				</TestDomainSearch>
 			);
 
-			expect( await screen.findByTitle( 'gettulips.com' ) ).toHaveTextContent( 'Recommended' );
-			expect( screen.getAllByLabelText( 'Loading featured domain suggestion' ) ).toHaveLength( 1 );
-			expect( screen.queryByText( 'Best alternative' ) ).not.toBeInTheDocument();
+			expect( await screen.findByTitle( 'tulips.org' ) ).toBeInTheDocument();
+			expect( screen.getAllByLabelText( 'Loading featured domain suggestion' ) ).toHaveLength( 2 );
+			expect( screen.queryByTitle( 'gettulips.com' ) ).not.toBeInTheDocument();
 
 			expect( await screen.findByTitle( 'tulips.net' ) ).toHaveTextContent( 'Best alternative' );
+			expect( screen.getByTitle( 'gettulips.com' ) ).toHaveTextContent( 'Recommended' );
 			expect(
 				screen.queryByLabelText( 'Loading featured domain suggestion' )
 			).not.toBeInTheDocument();

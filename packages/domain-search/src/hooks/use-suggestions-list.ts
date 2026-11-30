@@ -1,7 +1,12 @@
 import { type DomainAvailability } from '@automattic/api-core';
 import { DefinedUseQueryResult, useQueries, useQuery, UseQueryResult } from '@tanstack/react-query';
 import { useMemo } from 'react';
-import { isFqdnQuery, isWpcomSubdomainQuery, stripWpcomSubdomainSuffix } from '../helpers';
+import {
+	getBundlePrimaryDomain,
+	isFqdnQuery,
+	isWpcomSubdomainQuery,
+	stripWpcomSubdomainSuffix,
+} from '../helpers';
 import { addAvailabilityAsSuggestion } from '../helpers/add-availability-as-suggestion';
 import { isFqdnShownAsSuggestion } from '../helpers/is-fqdn-shown-as-suggestion';
 import { isSupportedPremiumDomain } from '../helpers/is-supported-premium-domain';
@@ -94,28 +99,43 @@ export const useSuggestionsList = () => {
 				? addAvailabilityAsSuggestion( suggestions, fqdnAvailability )
 				: suggestions;
 
+		const shownSuggestions = suggestionsWithFqdn
+			.filter( ( { domain_name: suggestion, is_premium } ) => {
+				if ( suggestion !== query ) {
+					return ! is_premium || availablePremiumDomains.includes( suggestion );
+				}
+
+				if ( ! fqdnAvailability ) {
+					return false;
+				}
+
+				return isFqdnShownAsSuggestion( fqdnAvailability, config.includeOwnedDomainInSuggestions );
+			} )
+			.map( ( suggestion ) => suggestion.domain_name );
+
+		// The bundle card sits beside the Recommended card, so the suggestion the
+		// bundle was built for moves to the top and becomes Recommended.
+		const bundlePrimaryFqdn =
+			bundleSuggestion && bundleSuggestion.domains.length > 0
+				? getBundlePrimaryDomain( bundleSuggestion ).domain.toLowerCase()
+				: undefined;
+		const bundlePrimary = shownSuggestions.find(
+			( suggestion ) => suggestion.toLowerCase() === bundlePrimaryFqdn
+		);
+
 		return partitionSuggestions( {
-			suggestions: suggestionsWithFqdn
-				.filter( ( { domain_name: suggestion, is_premium } ) => {
-					if ( suggestion !== query ) {
-						return ! is_premium || availablePremiumDomains.includes( suggestion );
-					}
-
-					if ( ! fqdnAvailability ) {
-						return false;
-					}
-
-					return isFqdnShownAsSuggestion(
-						fqdnAvailability,
-						config.includeOwnedDomainInSuggestions
-					);
-				} )
-				.map( ( suggestion ) => suggestion.domain_name ),
+			suggestions: bundlePrimary
+				? [
+						bundlePrimary,
+						...shownSuggestions.filter( ( suggestion ) => suggestion !== bundlePrimary ),
+					]
+				: shownSuggestions,
 			query,
 			deemphasizedTlds: config.deemphasizedTlds,
 		} );
 	}, [
 		suggestions,
+		bundleSuggestion,
 		query,
 		config.deemphasizedTlds,
 		availablePremiumDomains,
