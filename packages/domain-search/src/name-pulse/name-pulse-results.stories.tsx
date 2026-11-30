@@ -200,6 +200,8 @@ export const Fqdn = () => <StoryDomainSearch query="icecream.com" />;
 // `.blog` anchors no bundle, so the first top result that does (`.com`) stands in.
 export const FqdnWithoutOwnBundle = () => <StoryDomainSearch query="icecream.blog" />;
 
+export const FqdnPremium = () => <StoryDomainSearch query="icecream.co" />;
+
 // No card for a taken name; the bundle moves under Top results.
 export const FqdnTaken = () => <StoryDomainSearch query="icecream.io" />;
 

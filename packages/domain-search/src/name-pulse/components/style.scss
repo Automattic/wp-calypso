@@ -480,3 +480,7 @@ html:has( .name-pulse-search-input ) {
 		}
 	}
 }
+
+.name-pulse-premium-badge__popup {
+	max-width: min( var( --wpds-dimension-surface-width-sm, 320px ), var( --available-width, 100vw ) );
+}

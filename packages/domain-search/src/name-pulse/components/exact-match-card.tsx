@@ -37,6 +37,7 @@ import {
 	useNamePulseResultSet,
 } from '../hooks/use-name-pulse-result-set';
 import { NamePulsePolicyNoticeDialog } from './policy-notice-dialog';
+import { NamePulsePremiumBadge } from './premium-badge';
 
 /**
  * Laid out like the bundle card it sits beside, from the classic suggestion
@@ -161,7 +162,7 @@ export const NamePulseExactMatchCard = ( {
 						</HStack>
 						<Badge>{ __( "It's available!" ) }</Badge>
 						{ availability.status === DomainAvailabilityStatus.AVAILABLE_PREMIUM && (
-							<Badge intent="informational">{ __( 'Premium' ) }</Badge>
+							<NamePulsePremiumBadge />
 						) }
 					</HStack>
 
