@@ -1,6 +1,7 @@
-/** @jest-environment jsdom */
+/** @vitest-environment jsdom */
 import { act, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { type Mock, vi } from 'vitest';
 import wpcomRequest from 'wpcom-proxy-request';
 import { recordTracksEvent } from 'calypso/lib/analytics/tracks';
 import { renderWithProvider } from 'calypso/test-helpers/testing-library';
@@ -8,11 +9,11 @@ import { POLL_INTERVAL_MS } from '../../hooks/use-bundle-plugin-install';
 import BundleAddOnCard from '../bundle-add-on-card';
 import type { PluginAddOnMeta } from '@automattic/data-stores';
 
-jest.mock( 'wpcom-proxy-request', () => jest.fn() );
-jest.mock( 'calypso/lib/analytics/tracks', () => ( { recordTracksEvent: jest.fn() } ) );
-jest.mock( '@automattic/data-stores/src/add-ons', () => ( {
-	...jest.requireActual( '@automattic/data-stores/src/add-ons' ),
-	useAddOnPurchaseStatus: jest.fn( () => ( {
+vi.mock( 'wpcom-proxy-request', () => ( { default: vi.fn() } ) );
+vi.mock( 'calypso/lib/analytics/tracks', () => ( { recordTracksEvent: vi.fn() } ) );
+vi.mock( '@automattic/data-stores/src/add-ons', async () => ( {
+	...( await vi.importActual( '@automattic/data-stores/src/add-ons' ) ),
+	useAddOnPurchaseStatus: vi.fn( () => ( {
 		available: false,
 		reason: 'included',
 		text: 'Included in your plan',
@@ -46,7 +47,7 @@ const mockRequests = ( {
 	pluginResponses: unknown[][];
 	install?: () => Promise< unknown >;
 } ) => {
-	( wpcomRequest as jest.Mock ).mockImplementation( ( params: { method?: string } ) => {
+	( wpcomRequest as Mock ).mockImplementation( ( params: { method?: string } ) => {
 		if ( params.method === 'POST' ) {
 			return install();
 		}
@@ -56,7 +57,7 @@ const mockRequests = ( {
 };
 
 const installRequests = () =>
-	( wpcomRequest as jest.Mock ).mock.calls.filter( ( [ params ] ) => params.method === 'POST' );
+	( wpcomRequest as Mock ).mock.calls.filter( ( [ params ] ) => params.method === 'POST' );
 
 const renderCard = () =>
 	renderWithProvider(
@@ -65,11 +66,11 @@ const renderCard = () =>
 
 describe( 'BundleAddOnCard', () => {
 	beforeEach( () => {
-		jest.clearAllMocks();
+		vi.clearAllMocks();
 	} );
 
 	afterEach( () => {
-		jest.useRealTimers();
+		vi.useRealTimers();
 	} );
 
 	it( 'shows the plan inclusion and no price or "Buy add-on" button', async () => {
@@ -111,7 +112,7 @@ describe( 'BundleAddOnCard', () => {
 	} );
 
 	it( 'keeps the spinner after an `in_progress` response until the plugin is active', async () => {
-		jest.useFakeTimers();
+		vi.useFakeTimers();
 		mockRequests( {
 			// The first load, the refetch when the install request ends, then the first poll.
 			pluginResponses: [
@@ -122,7 +123,7 @@ describe( 'BundleAddOnCard', () => {
 			install: () => Promise.resolve( { status: 'in_progress', slug: 'woocommerce-bookings' } ),
 		} );
 
-		const user = userEvent.setup( { advanceTimers: jest.advanceTimersByTime } );
+		const user = userEvent.setup( { advanceTimers: vi.advanceTimersByTime } );
 		const { container } = renderCard();
 		await user.click( await screen.findByRole( 'button', { name: 'Install' } ) );
 
@@ -135,7 +136,7 @@ describe( 'BundleAddOnCard', () => {
 		expect( screen.queryByText( 'Installed' ) ).not.toBeInTheDocument();
 
 		act( () => {
-			jest.advanceTimersByTime( POLL_INTERVAL_MS );
+			vi.advanceTimersByTime( POLL_INTERVAL_MS );
 		} );
 
 		expect( await screen.findByText( 'Installed' ) ).toBeVisible();
