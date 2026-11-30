@@ -39,12 +39,6 @@ body:has( .omnibar ) {
 		top: 0;
 		inset-inline-end: 0;
 		background: var( --omnibar-background );
-
-		.omnibar__menu {
-			@media ( min-width: 782px ) {
-				padding-inline: 8px;
-			}
-		}
 	}
 
 	.omnibar__menu {
