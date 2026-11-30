@@ -345,6 +345,11 @@ export type HumanSupportRoutingStepProps = {
 	startChat: ( values?: HumanSupportChatValues ) => void;
 	/** Drops the request, for example after sending the user somewhere else. */
 	dismiss: () => void;
+	/**
+	 * `startChat` can't start a chat: the chat client hasn't loaded, for example with third-party
+	 * cookies blocked, or chat is email-only. The step should send the request somewhere else.
+	 */
+	isChatUnavailable?: boolean;
 };
 
 /**

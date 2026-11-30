@@ -6,6 +6,11 @@ import { useOdieAssistantContext } from '../../../context';
 import { GetSupport } from '../get-support';
 
 const mockCreateZendeskConversation = vi.fn();
+// Without a routing step, asking for a human starts the chat.
+const mockRequestHumanSupport = vi.fn(
+	( { flags, ...request }: { flags: unknown; createdFrom: string } ) =>
+		mockCreateZendeskConversation( request )
+);
 const mockNavigate = vi.fn();
 
 let mockHasReachedLimit = false;
@@ -44,11 +49,7 @@ vi.mock( '../../../data', () => ( {
 
 vi.mock( '../../../hooks', () => ( {
 	useCreateZendeskConversation: () => mockCreateZendeskConversation,
-	// Without a routing step, asking for a human starts the chat.
-	useRequestHumanSupport:
-		() =>
-		( { flags, ...request }: { flags: unknown; createdFrom: string } ) =>
-			mockCreateZendeskConversation( request ),
+	useRequestHumanSupport: () => mockRequestHumanSupport,
 } ) );
 
 vi.mock( '../../../hooks/use-open-interaction-status-map', () => ( {
@@ -61,22 +62,27 @@ vi.mock( '../../../hooks/use-open-interaction-status-map', () => ( {
 const setContext = ( {
 	isChatLoaded,
 	forceEmailSupport = false,
+	canConnectToZendesk = true,
 	provider = 'odie',
 	pendingHumanSupportRequest = null,
+	humanSupportRouting = null,
 }: {
 	isChatLoaded: boolean;
 	forceEmailSupport?: boolean;
+	canConnectToZendesk?: boolean;
 	provider?: string;
 	pendingHumanSupportRequest?: { createdFrom: string } | null;
+	humanSupportRouting?: { Step: () => null } | null;
 } ) => {
 	( useOdieAssistantContext as Mock ).mockReturnValue( {
 		chat: { provider, status: 'loaded' },
 		isUserEligibleForPaidSupport: true,
-		canConnectToZendesk: true,
+		canConnectToZendesk,
 		trackEvent: vi.fn(),
 		isChatLoaded,
 		forceEmailSupport,
 		pendingHumanSupportRequest,
+		humanSupportRouting,
 	} );
 };
 
@@ -156,6 +162,31 @@ describe( 'GetSupport', () => {
 		expect( screen.getByText( 'Send an email' ) ).toBeInTheDocument();
 		expect( screen.queryByText( 'No, connect me with someone new' ) ).not.toBeInTheDocument();
 	} );
+
+	/** The email form would skip the routing step, which can send the request to a ticket. */
+	it.each( [
+		{ reason: "the chat can't load", isChatLoaded: false, forceEmailSupport: false },
+		{ reason: 'chat is email-only', isChatLoaded: true, forceEmailSupport: true },
+	] )(
+		'gives the request to the routing step when $reason',
+		async ( { isChatLoaded, forceEmailSupport } ) => {
+			mockSupportInteraction = null;
+			setContext( {
+				isChatLoaded,
+				forceEmailSupport,
+				canConnectToZendesk: isChatLoaded,
+				humanSupportRouting: { Step: () => null },
+			} );
+
+			render( <GetSupport /> );
+			await userEvent.click( screen.getByRole( 'button', { name: 'Get support' } ) );
+
+			expect( screen.queryByText( 'Send an email' ) ).not.toBeInTheDocument();
+			expect( mockRequestHumanSupport ).toHaveBeenCalledWith(
+				expect.objectContaining( { createdFrom: 'chat_support_button' } )
+			);
+		}
+	);
 
 	// Every combination of the inputs that decide which buttons render, pinning the invariant
 	// the escalation path relies on: the Zendesk button is never offered before the Smooch SDK

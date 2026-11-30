@@ -78,7 +78,7 @@ const request: HumanSupportRequest = {
 const startChat = vi.fn();
 const dismiss = vi.fn();
 
-const renderStep = ( humanSupportRequest = request ) => {
+const renderStep = ( humanSupportRequest = request, { isChatUnavailable = false } = {} ) => {
 	const queryClient = new QueryClient( { defaultOptions: { mutations: { retry: false } } } );
 
 	return render(
@@ -86,6 +86,7 @@ const renderStep = ( humanSupportRequest = request ) => {
 			request={ humanSupportRequest }
 			startChat={ startChat }
 			dismiss={ dismiss }
+			isChatUnavailable={ isChatUnavailable }
 		/>,
 		{
 			wrapper: ( { children } ) => (
@@ -495,6 +496,29 @@ describe( 'WooHumanSupportRoutingStep', () => {
 				'calypso_helpcenter_human_support_ticket_created',
 				{ row_id: 13, help_category: 'start-scale-store', ssr_refreshed: null }
 			);
+			expect( startChat ).not.toHaveBeenCalled();
+		} );
+
+		/** Without the chat client, starting a chat would lose the request. */
+		it( "files a ticket instead of a chat when the chat can't start", async () => {
+			renderStep( request, { isChatUnavailable: true } );
+
+			// A paying Tier 2 merchant's account question would start a chat (row 12).
+			await userEvent.selectOptions( question(), 'account' );
+			await userEvent.click( continueButton() );
+
+			expect( await screen.findByText( 'Request sent' ) ).toBeInTheDocument();
+			expect( ticketRequests() ).toEqual( [
+				expect.objectContaining( {
+					helpCategory: 'account',
+					tags: [ 'woo_support_flow_help_center' ],
+				} ),
+			] );
+			expect( lastDecision() ).toMatchObject( {
+				route: 'chat',
+				row_id: 12,
+				is_chat_unavailable: true,
+			} );
 			expect( startChat ).not.toHaveBeenCalled();
 		} );
 

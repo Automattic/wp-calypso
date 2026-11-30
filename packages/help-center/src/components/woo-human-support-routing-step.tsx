@@ -53,6 +53,7 @@ export function WooHumanSupportRoutingStep( {
 	request,
 	startChat,
 	dismiss,
+	isChatUnavailable = false,
 }: HumanSupportRoutingStepProps ) {
 	const { data: handoff, isPending } = useWooHandoff();
 	const wooHandoff = handoff?.merchant ?? null;
@@ -159,6 +160,7 @@ export function WooHumanSupportRoutingStep( {
 			has_merchant_data: !! wooHandoff,
 			is_emergency: request.flags.isEmergency,
 			is_unknown_charge: request.flags.isUnknownCharge,
+			is_chat_unavailable: isChatUnavailable,
 			created_from: request.createdFrom,
 		} );
 
@@ -177,7 +179,9 @@ export function WooHumanSupportRoutingStep( {
 			return;
 		}
 
-		if ( route === 'ticket' || route === 'vendor-ticket' ) {
+		// When the chat can't start, anything that would start one files a ticket instead, so the
+		// request still reaches the Woo queue.
+		if ( route === 'ticket' || route === 'vendor-ticket' || isChatUnavailable ) {
 			const plan = getWooTicketPlan( {
 				question: answers.question,
 				product: showProduct ? product : null,

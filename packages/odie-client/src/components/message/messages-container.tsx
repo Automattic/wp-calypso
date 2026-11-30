@@ -307,6 +307,7 @@ export const MessagesContainer = ( { currentUser }: ChatMessagesProps ) => {
 						request={ pendingHumanSupportRequest }
 						startChat={ startRoutedChat }
 						dismiss={ () => setPendingHumanSupportRequest( null ) }
+						isChatUnavailable={ ! isChatLoaded || !! forceEmailSupport }
 					/>
 				) }
 				{ chat.provider.startsWith( 'zendesk' ) && (
