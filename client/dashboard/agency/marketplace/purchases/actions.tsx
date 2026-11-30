@@ -5,7 +5,7 @@ import { useNavigate } from '@tanstack/react-router';
 import { useDispatch } from '@wordpress/data';
 import { __, sprintf } from '@wordpress/i18n';
 import { store as noticesStore } from '@wordpress/notices';
-import { useCallback, useMemo } from 'react';
+import { useCallback, useEffect, useMemo } from 'react';
 import { useAnalytics } from '../../../app/analytics';
 import { withSnackbar } from '../../../app/snackbars/with-snackbar';
 import { wpcomLink } from '../../../utils/link';
@@ -291,13 +291,15 @@ export function useLicenseActions( {
 		[ recordTracksEvent, createSuccessNotice, createErrorNotice ]
 	);
 
+	useEffect( () => () => removeNotice( DOWNLOAD_NOTICE_ID ), [ removeNotice ] );
+
 	const onDownload = useCallback(
 		( license: JetpackLicense ) => {
 			recordTracksEvent( 'calypso_a4a_license_details_download' );
 			createInfoNotice( __( 'Preparing your download…' ), {
 				id: DOWNLOAD_NOTICE_ID,
 				type: 'snackbar',
-				isDismissible: false,
+				explicitDismiss: true,
 			} );
 			fetchDownloadUrl( license.license_key, {
 				onSuccess: ( { download_url } ) => window.location.assign( download_url ),
