@@ -23,6 +23,7 @@ import { useEffect, useRef } from 'react';
 import {
 	useCheckoutCartKey,
 	useCheckoutSiteId,
+	useCheckoutSitelessType,
 	useCheckoutUser,
 } from 'calypso/my-sites/checkout/src/hooks/use-checkout-host';
 import { useCheckoutSite } from 'calypso/my-sites/checkout/src/hooks/use-checkout-site';
@@ -32,11 +33,6 @@ import { AGENCY_CHECKOUT_PATH } from '../../agency-checkout/lib/agency-checkout-
 import { loadCheckoutSupportAssignment } from '../lib/checkout-support-routing';
 
 const HELP_CENTER_STORE = HelpCenter.register();
-
-// Agencies buy WordPress.com plans too, sometimes for a WordPress.com site, but have support of
-// their own.
-const isAgencyCheckoutPath = ( pathname: string ) =>
-	pathname === '/checkout/agency' || pathname.startsWith( '/checkout/agency/' );
 
 // Renewals and domain-only purchases have no site selected, so only the cart shows they're
 // WordPress.com purchases.
@@ -70,6 +66,7 @@ export const useCheckoutHelpCenter = (): {
 	helpCenterButtonLink: string;
 } => {
 	const siteId = useCheckoutSiteId();
+	const sitelessCheckoutType = useCheckoutSitelessType();
 	const { data: site } = useCheckoutSite( siteId );
 	const siteSlug = site?.slug ?? null;
 	const isLoggedIn = !! useCheckoutUser();
@@ -99,7 +96,9 @@ export const useCheckoutHelpCenter = (): {
 	// to WordPress.com support. Both checks read the cart, so nobody joins until it's ready: a
 	// renewal's cart is empty until its product is added.
 	const isWordPressComCheckout =
-		! isAgencyCheckoutPath( window.location.pathname ) &&
+		// Agencies buy WordPress.com plans too, sometimes for a WordPress.com site, but have support
+		// of their own.
+		sitelessCheckoutType !== 'a4a' &&
 		( isWordPressComSite || ( ! siteId && isWordPressComCart( responseCart.products ) ) );
 	const canJoinCheckoutSupportExperiment =
 		config.isEnabled( 'checkout/support-routing' ) &&

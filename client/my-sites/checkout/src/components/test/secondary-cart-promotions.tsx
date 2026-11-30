@@ -129,7 +129,13 @@ function TestWrapper( {
 		<ReduxProvider store={ reduxStore }>
 			<QueryClientProvider client={ queryClient }>
 				<ShoppingCartProvider managerClient={ managerClient }>
-					<CheckoutHostProvider cartKey={ 123 } siteId={ selectedSiteId } user={ null }>
+					<CheckoutHostProvider
+						cartKey={ 123 }
+						siteId={ selectedSiteId }
+						user={ null }
+						sitelessCheckoutType={ undefined }
+						isGiftPurchase={ false }
+					>
 						<ThemeProvider theme={ checkoutTheme }>{ children }</ThemeProvider>
 					</CheckoutHostProvider>
 				</ShoppingCartProvider>

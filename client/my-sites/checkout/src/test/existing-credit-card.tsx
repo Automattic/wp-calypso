@@ -48,7 +48,13 @@ function TestWrapper( { paymentMethods, paymentProcessors = undefined } ) {
 	return (
 		<ReduxProvider store={ store }>
 			<QueryClientProvider client={ queryClient }>
-				<CheckoutHostProvider cartKey="no-site" siteId={ null } user={ null }>
+				<CheckoutHostProvider
+					cartKey="no-site"
+					siteId={ null }
+					user={ null }
+					sitelessCheckoutType={ undefined }
+					isGiftPurchase={ false }
+				>
 					<CheckoutProvider
 						paymentMethods={ paymentMethods }
 						selectFirstAvailablePaymentMethod

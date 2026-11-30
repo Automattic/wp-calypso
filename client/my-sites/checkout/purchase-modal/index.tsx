@@ -256,7 +256,13 @@ function PurchaseModalWrapper( props: PurchaseModalProps ) {
 	}, [ productToAdd.product_slug ] );
 
 	return (
-		<CheckoutHostProvider cartKey={ cartKey } siteId={ selectedSiteId } user={ user }>
+		<CheckoutHostProvider
+			cartKey={ cartKey }
+			siteId={ selectedSiteId }
+			user={ user }
+			sitelessCheckoutType={ undefined }
+			isGiftPurchase={ false }
+		>
 			<CheckoutProvider
 				paymentMethods={ [] }
 				onPaymentComplete={ handlePaymentComplete }
