@@ -12,11 +12,16 @@ type ImportModule = ( url: string ) => Promise< BilmurSpa >;
 
 const ONE_WEEK = 1000 * 60 * 60 * 24 * 7;
 
+// Manual cache-bust, to help with grabbing a new version before the weekly cycle.
+// Just increment this counter whenever a new version is needed.
+const MANUAL_COUNTER = 1;
+
 let bilmur: BilmurSpa | undefined;
 
 // Normalize module URL to work with `import()`.
 function getModuleUrl() {
 	const url = new URL( config< string >( 'bilmur_spa_url' ), document.baseURI );
+	url.searchParams.set( 'i', String( MANUAL_COUNTER ) );
 	url.searchParams.set( 'w', String( Math.floor( Date.now() / ONE_WEEK ) ) );
 	return url.href;
 }

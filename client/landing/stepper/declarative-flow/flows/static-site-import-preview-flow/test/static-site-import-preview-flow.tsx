@@ -413,6 +413,13 @@ describe( 'Static site import preview flow', () => {
 				expect( window.location.replace ).not.toHaveBeenCalled();
 			} );
 
+			it( 'offers plans while the move runs', () => {
+				const destination = submitProgress( { action: 'continue' } );
+
+				expect( destination ).toMatchDestination( { step: STEPS.UNIFIED_PLANS } );
+				expect( window.location.replace ).not.toHaveBeenCalled();
+			} );
+
 			it( 'checks out the plan for the preview, then opens its Overview', () => {
 				identify();
 				runNavigation( { from: STEPS.UNIFIED_PLANS, dependencies: PLAN } );

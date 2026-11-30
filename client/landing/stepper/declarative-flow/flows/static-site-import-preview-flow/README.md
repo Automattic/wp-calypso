@@ -69,10 +69,16 @@ lands. The started session and preview are kept in the flow state under the step
 source they copy. Going back to the step for the same source picks up that move (`startedImport`)
 instead of starting another.
 
-The step tracks the move with the dashboard’s own progress steps, site window and hook
-(`StaticSiteImportPreviewSteps`, `StaticSiteImportPreviewWindow` and `useStaticSiteImport` in
-`client/dashboard/sites/static-site-import`), laid out for signup. When the move finishes, the
-flow offers plans, and checkout buys the plan for the preview, which then opens its Overview.
+The step tracks the move with the dashboard’s own site window and hook
+(`StaticSiteImportPreviewWindow` and `useStaticSiteImport` in
+`client/dashboard/sites/static-site-import`), beside its own stages
+(`StaticSiteImportStageProgress`): a bar with a segment per stage, each filling as its stage goes,
+over what each finished stage did. Both show as soon as the step opens, before the session
+exists. The window shows two colliding cards until the first page is copied, then the list of
+pages, with a check on each copied one. When the move finishes, or the customer selects **Continue while
+we’re copying**, the flow offers plans, and checkout buys the plan for the preview, which then
+opens its Overview. Skipping plans before the move finishes opens the preview’s Overview, which
+shows the move.
 
 ## Failures
 
@@ -102,15 +108,19 @@ For the preview-first variation (A), add `?variation=a` to the first URL:
    **Copying your site**.
 3. Go back in the browser. Confirm the flow returns to **Copying your site** for the same move,
    and no other preview site is created.
-4. Wait for the move to finish. Confirm the flow opens `/setup/static-site-import-preview/plans`,
-   without Free.
+4. Confirm each segment of the bar fills as its stage goes, and each finished stage says what it
+   did. Confirm the window shows two colliding cards until the first page is copied, then lists
+   the pages. Wait for the move to finish. Confirm the flow opens
+   `/setup/static-site-import-preview/plans`, without Free.
 5. Pick a plan. Confirm checkout is for the preview site, and completing it opens the preview’s
    Overview.
 6. Repeat, selecting **Skip** on plans. Confirm it opens the preview’s homepage through its share
    link, past Coming Soon.
-7. Open `/setup/static-site-import-preview?from=<a Squarespace URL>` while logged in. Confirm it
+7. Repeat, selecting **Continue while we’re copying** during the move. Confirm it opens plans, and
+   **Skip** there opens the preview’s Overview with the move under way.
+8. Open `/setup/static-site-import-preview?from=<a Squarespace URL>` while logged in. Confirm it
    skips the address step and shows the move’s progress the same way.
-8. Enter a WordPress site’s URL. Confirm the flow continues to `/setup/site-migration`.
+9. Enter a WordPress site’s URL. Confirm the flow continues to `/setup/site-migration`.
 
 For the checkout-first variation (B), add `?variation=b` to the first URL:
 
