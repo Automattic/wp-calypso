@@ -77,6 +77,12 @@
 
 	.site-migration-confirm__address {
 		align-self: end;
+
+		// Without a platform to name under it, the address sits level with the logo.
+		&:last-child {
+			grid-row: 1 / span 2;
+			align-self: center;
+		}
 	}
 
 	.site-migration-confirm__label {
@@ -120,6 +126,20 @@
 			padding: 6px;
 			background-color: var( --color-wordpress-com );
 		}
+	}
+}
+
+.site-migration-confirm__logo--generic {
+	box-sizing: border-box;
+	width: 40px;
+	height: 40px;
+	align-items: center;
+	justify-content: center;
+	background-color: var( --color-neutral-70 );
+	color: var( --color-text-inverted );
+
+	svg {
+		fill: currentColor;
 	}
 }
 

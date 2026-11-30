@@ -22,7 +22,7 @@ const ConfidenceStep: StepType< {
 		includesLabel?: string;
 		/** Replaces the checklist of what comes across. */
 		includes?: string[];
-		/** Replaces the name of the new site, when the platform is known. */
+		/** Replaces the name of the new site. */
 		destinationTitle?: string;
 	};
 	submits: { action: 'continue' };
@@ -52,7 +52,6 @@ const ConfidenceStep: StepType< {
 			from={ from }
 			hostname={ hostname || from }
 			isSameSite={ false }
-			onChangeSource={ importer ? undefined : navigation.goBack }
 			onContinue={ () => navigation.submit?.( { action: 'continue' } ) }
 			title={ title }
 			subTitle={ subTitle }
@@ -60,6 +59,7 @@ const ConfidenceStep: StepType< {
 			includes={ includes }
 			platformName={ importer?.title }
 			platformIcon={ importer?.icon }
+			showLogos
 			destinationTitle={ destinationTitle }
 		/>
 	);
