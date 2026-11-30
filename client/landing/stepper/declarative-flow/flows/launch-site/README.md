@@ -35,7 +35,7 @@ The plans step does look the site up in the user's preview sites (`/wow-funnel/p
 - `hide_free_plan` – `1` offers only paid plans.
 - `checkout_source` – Passed on to checkout as its `source`, which it records on the purchase.
 - `dashboard` – Passed on to checkout when it is `a4a` or `dotcom`.
-- `new` – Pre-fills the domain search.
+- `new` – Pre-fills the domain search. Without it, the search starts from the site's title, or from its address when it has none. Coming back to the step, such as on Back from the plans, keeps the user's last search.
 
 ## After launch
 
