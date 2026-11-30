@@ -1,6 +1,6 @@
 import { __ } from '@wordpress/i18n';
 import { repointBlockId, resolveClientId } from '../../utils/block-ids';
-import { getBlockingMove, watchOpenCanvas } from '../../utils/canvas-binding';
+import { createCanvasMoveReader, getBlockingMove } from '../../utils/canvas-binding';
 import {
 	captureCanvas,
 	describeCaptureShape,
@@ -365,7 +365,7 @@ export async function applyBlockEditsCallback(
 	const summary =
 		typeof input.summary === 'string' && input.summary.trim() ? input.summary.trim() : undefined;
 	const resolver = createResolver( input.reverseMap );
-	const getOwnMove = toolCallId === null ? watchOpenCanvas() : undefined;
+	const getOwnMove = toolCallId === null ? createCanvasMoveReader() : undefined;
 
 	let edits: BlockEdits | undefined;
 	let result: ApplyBlockEditsResultData;

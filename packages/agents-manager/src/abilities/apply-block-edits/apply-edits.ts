@@ -20,7 +20,7 @@ import { createBlockRecursively, mergeAttributes, mergeBlocksRecursively } from 
 import { getReorderOperations, getUnmappedParentReorder } from './reorder';
 import type { ReorderOperation } from './reorder';
 import type { BlockData, BlockEdits, BlockInsert, BlockUpdate, ResolveClientId } from './types';
-import type { CanvasMove } from '../../utils/canvas-binding';
+import type { CanvasMoveReader } from '../../utils/canvas-binding';
 import type { EditorBlock, UndoLevel, WrittenList } from '../../utils/editor-blocks';
 
 export interface ApplyEditsOptions {
@@ -32,7 +32,7 @@ export interface ApplyEditsOptions {
 	/** The undo level every write lands in. */
 	level: UndoLevel;
 	/** Reads the canvas move for a call no chat made. */
-	getOwnMove?: () => CanvasMove | null;
+	getOwnMove?: CanvasMoveReader;
 }
 
 interface ApplyEditsResult {

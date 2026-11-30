@@ -6,12 +6,12 @@ import {
 	blockCurrentRequest,
 	buildCanvasKey,
 	clearCanvasBinding,
+	createCanvasMoveReader,
 	getBlockingMove,
 	getCanvasMove,
 	isCanvasWritingAgent,
 	resolveCanvasKey,
 	startNewUserRequest,
-	watchOpenCanvas,
 } from '../canvas-binding';
 
 vi.mock( '@wordpress/data', () => ( { select: vi.fn() } ) );
@@ -37,6 +37,9 @@ function setOpenPost( post: { id?: number | string; type?: string; title?: strin
 	} );
 }
 
+const ABOUT_PAGE = { id: 12, type: 'page', title: 'About' };
+const CONTACT_PAGE = { id: 34, type: 'page', title: 'Contact' };
+
 describe( 'canvas binding', () => {
 	beforeEach( () => {
 		mockSelect.mockReset();
@@ -44,7 +47,7 @@ describe( 'canvas binding', () => {
 	} );
 
 	it( 'reads no move while a navigation the agent started is on its way', () => {
-		setOpenPost( { id: 12, type: 'page', title: 'About' } );
+		setOpenPost( ABOUT_PAGE );
 
 		bindToNavigationTarget( 'page:34' );
 
@@ -52,29 +55,17 @@ describe( 'canvas binding', () => {
 	} );
 
 	it.each( [
-		[ 'stays open', { id: 12, type: 'page', title: 'About' }, null ],
-		[
-			'is left for another page',
-			{ id: 34, type: 'page', title: 'Contact' },
-			{ from: 'About', to: 'Contact' },
-		],
-		[ 'is closed', null, { from: 'About', to: null } ],
-	] )( 'reads the move when the watched canvas %s', ( _, next, move ) => {
-		setOpenPost( { id: 12, type: 'page', title: 'About' } );
-		const getMove = watchOpenCanvas();
+		[ 'no move while its canvas stays open', ABOUT_PAGE, ABOUT_PAGE, null ],
+		[ 'the move to another canvas', ABOUT_PAGE, CONTACT_PAGE, { from: 'About', to: 'Contact' } ],
+		[ 'the move once its canvas is closed', ABOUT_PAGE, null, { from: 'About', to: null } ],
+		[ 'no move when it started with no canvas open', null, ABOUT_PAGE, null ],
+	] )( 'a canvas move reader reads %s', ( _, opened, live, move ) => {
+		setOpenPost( opened );
+		const getMove = createCanvasMoveReader();
 
-		setOpenPost( next );
+		setOpenPost( live );
 
 		expect( getMove() ).toEqual( move );
-	} );
-
-	it( 'reads no move when no canvas was open to watch', () => {
-		setOpenPost( null );
-		const getMove = watchOpenCanvas();
-
-		setOpenPost( { id: 12, type: 'page', title: 'About' } );
-
-		expect( getMove() ).toBeNull();
 	} );
 
 	it( 'treats the orchestrator as an agent that can write to the canvas', () => {

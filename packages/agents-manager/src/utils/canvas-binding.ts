@@ -75,6 +75,9 @@ type BoundCanvas = { key: string; label: string | null; pending: boolean };
  */
 export type CanvasMove = { from: string; to: string | null };
 
+/** Reads the move away from one canvas, or null while it is still open. */
+export type CanvasMoveReader = () => CanvasMove | null;
+
 type EditorSelectStore =
 	| {
 			getCurrentPostId?: () => number | string | undefined;
@@ -315,10 +318,10 @@ export function getCanvasMove(): CanvasMove | null {
 }
 
 /**
- * Watches the canvas open now, for a call no chat made, which the binding doesn't cover.
- * @returns Reads the move away from that canvas, or null while it is still open.
+ * Creates the reader for a call no chat made, which the binding doesn't cover.
+ * @returns A reader that starts from the canvas open now.
  */
-export function watchOpenCanvas(): () => CanvasMove | null {
+export function createCanvasMoveReader(): CanvasMoveReader {
 	const opened = readOpenCanvas();
 
 	return () => ( opened ? getMoveFrom( opened ) : null );
@@ -353,6 +356,6 @@ export function isCurrentRequestBlocked(): boolean {
  * @param getOwnMove Reads the move for a call no chat made, in place of the chat's.
  * @returns The move, or null when the write may proceed.
  */
-export function getBlockingMove( getOwnMove?: () => CanvasMove | null ): CanvasMove | null {
+export function getBlockingMove( getOwnMove?: CanvasMoveReader ): CanvasMove | null {
 	return getOwnMove ? getOwnMove() : ( blockedMove ?? getCanvasMove() );
 }

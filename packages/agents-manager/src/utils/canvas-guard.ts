@@ -24,6 +24,7 @@ import {
 	getBlockingMove,
 	isCurrentRequestBlocked,
 	type CanvasMove,
+	type CanvasMoveReader,
 } from './canvas-binding';
 import type { AbilityResult } from '../abilities/types';
 import type { ContextProvider, ToolProvider } from '../types';
@@ -105,7 +106,7 @@ function buildCanvasRefusal( move: CanvasMove ): AbilityResult {
  * @param getOwnMove Reads the move for a call no chat made. Without it, a move also
  *                   refuses the rest of the chat's turn.
  */
-export function assertCanvasUnmoved( getOwnMove?: () => CanvasMove | null ): void {
+export function assertCanvasUnmoved( getOwnMove?: CanvasMoveReader ): void {
 	const move = getBlockingMove( getOwnMove );
 
 	if ( move ) {

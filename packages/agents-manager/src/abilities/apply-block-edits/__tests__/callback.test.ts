@@ -1,6 +1,6 @@
 import { vi } from 'vitest';
 import { repointBlockId, resolveClientId } from '../../../utils/block-ids';
-import { getBlockingMove, watchOpenCanvas } from '../../../utils/canvas-binding';
+import { createCanvasMoveReader, getBlockingMove } from '../../../utils/canvas-binding';
 import {
 	captureCanvas,
 	describeMeasuredLayout,
@@ -37,8 +37,8 @@ vi.mock( '../../../utils/block-ids', () => ( {
 	resolveClientId: vi.fn(),
 } ) );
 vi.mock( '../../../utils/canvas-binding', () => ( {
+	createCanvasMoveReader: vi.fn(),
 	getBlockingMove: vi.fn(),
-	watchOpenCanvas: vi.fn(),
 } ) );
 // The capture and the canvas measurements are stubbed; the sentences describing
 // what came back are pure and stay real, so the assertions here exercise them.
@@ -115,7 +115,7 @@ beforeEach( () => {
 	vi.resetAllMocks();
 	vi.spyOn( console, 'error' ).mockImplementation( () => {} );
 	vi.mocked( isEditorPage ).mockReturnValue( true );
-	vi.mocked( watchOpenCanvas ).mockReturnValue( () => null );
+	vi.mocked( createCanvasMoveReader ).mockReturnValue( () => null );
 	vi.mocked( resolveClientId ).mockImplementation( ( id ) => `resolved-${ id }` );
 	vi.mocked( getPageBlocks ).mockReturnValue( {
 		blocks: [ paragraph( 'Old' ) ],
@@ -485,7 +485,7 @@ describe( 'applyBlockEditsCallback', () => {
 
 	it( 'checks a call no chat made against its own canvas throughout', async () => {
 		const getOwnMove = () => null;
-		vi.mocked( watchOpenCanvas ).mockReturnValue( getOwnMove );
+		vi.mocked( createCanvasMoveReader ).mockReturnValue( getOwnMove );
 
 		await applyBlockEditsCallback( { ...input, toolCallId: null } );
 
