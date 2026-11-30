@@ -8,6 +8,7 @@ import {
 	__experimentalVStack as VStack,
 } from '@wordpress/components';
 import { __, _n, sprintf } from '@wordpress/i18n';
+import { check } from '@wordpress/icons';
 import { Badge } from '@wordpress/ui';
 import clsx from 'clsx';
 import { useCallback, useState } from 'react';
@@ -21,6 +22,7 @@ import { DomainUpsellIllustraction } from '../../../sites/domains/components/dom
 import { formatDate } from '../../../utils/datetime';
 import { ApprovalGate, useIsApprovalGated } from '../../approval-gate';
 import { useRecordViewOnce } from '../../lib/use-record-view-once';
+import { getCartActionLabel } from '../products/lib/product-copy';
 import { getWpcomTieredPrice, getWpcomTierPrices } from '../products/lib/product-pricing';
 import { MAX_CART_ITEM_QUANTITY } from '../products/use-shopping-cart';
 import { DevSiteConfigurationModal } from '../purchases/site-configuration-modal';
@@ -48,7 +50,10 @@ interface WpcomSectionProps {
 	isOwnedSitesReady: boolean;
 	isAgencyApproved: boolean;
 	availableDevSites?: number;
+	/** How many sites of this plan the cart holds, if any. */
+	cartQuantity?: number;
 	onAddToCart: ( plan: AgencyProduct, quantity: number ) => void;
+	onOpenCart: () => void;
 }
 
 // The next cheaper tier above the current total, if any.
@@ -166,7 +171,9 @@ export default function WpcomSection( {
 	isOwnedSitesReady,
 	isAgencyApproved,
 	availableDevSites,
+	cartQuantity,
 	onAddToCart,
+	onOpenCart,
 }: WpcomSectionProps ) {
 	const [ persistedQuantity, setQuantity ] = useSessionState(
 		'wpcom-quantity',
@@ -241,13 +248,23 @@ export default function WpcomSection( {
 					quantity
 				);
 
-	const ctaLabel = isReferralMode
-		? __( 'Add to referral' )
-		: sprintf(
-				/* translators: %d is the number of WordPress.com sites. */
-				_n( 'Add %d site to cart', 'Add %d sites to cart', quantity ),
-				quantity
-			);
+	const isInCart = cartQuantity === quantity;
+	const getCtaLabel = () => {
+		if ( isInCart ) {
+			return getCartActionLabel( isReferralMode, true, true );
+		}
+		if ( isReferralMode ) {
+			return __( 'Add to referral' );
+		}
+		if ( cartQuantity ) {
+			return __( 'Update cart' );
+		}
+		return sprintf(
+			/* translators: %d is the number of WordPress.com sites. */
+			_n( 'Add %d site to cart', 'Add %d sites to cart', quantity ),
+			quantity
+		);
+	};
 
 	const getQuantityHeading = () => {
 		if ( isReferralMode ) {
@@ -521,12 +538,13 @@ export default function WpcomSection( {
 					}
 					action={
 						<Button
-							variant="primary"
+							variant={ isInCart ? 'secondary' : 'primary' }
 							__next40pxDefaultSize
+							icon={ isInCart ? check : undefined }
 							disabled={ ! isOwnedSitesReady }
-							onClick={ () => onAddToCart( plan, quantity ) }
+							onClick={ () => ( isInCart ? onOpenCart() : onAddToCart( plan, quantity ) ) }
 						>
-							{ ctaLabel }
+							{ getCtaLabel() }
 						</Button>
 					}
 					assurance={
