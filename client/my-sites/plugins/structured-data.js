@@ -13,6 +13,7 @@ const getOrganization = () => ( {
 	url: WPCOM_URL,
 	name: 'WordPress.com',
 	foundingDate: '2005-08-01',
+	slogan: 'Build a website, build a movement.',
 	logo: {
 		'@type': 'ImageObject',
 		'@id': LOGO_ID,
@@ -22,6 +23,29 @@ const getOrganization = () => ( {
 		caption: 'WordPress.com',
 	},
 	image: { '@id': LOGO_ID },
+	address: {
+		'@type': 'PostalAddress',
+		streetAddress: '60 29th Street #343',
+		addressLocality: 'San Francisco',
+		addressRegion: 'CA',
+		postalCode: '94110',
+		addressCountry: 'US',
+	},
+	founder: {
+		'@type': 'Person',
+		'@id': `${ WPCOM_URL }schema.org/author/5#person`,
+		name: 'Matt Mullenweg',
+		description:
+			'In 2002 I started contributing to Open Source software, and life has just gotten better from there. Co-founder of WordPress, founder Automattic.',
+		image: {
+			'@type': 'ImageObject',
+			'@id': `${ WPCOM_URL }schema.org/author/5#personimage`,
+			url: 'https://secure.gravatar.com/avatar/33252cd1f33526af53580fcb1736172f06e6716f32afdd1be19ec3096d15dea5?s=96&d=retro&r=g',
+			width: 96,
+			height: 96,
+			caption: 'Matt Mullenweg',
+		},
+	},
 	sameAs: [
 		'https://x.com/wordpressdotcom',
 		'https://www.facebook.com/WordPresscom',
