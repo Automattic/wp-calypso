@@ -29,7 +29,7 @@ const TITLE = () => __( 'Edge rules' );
 const DESCRIPTION = () =>
 	__( 'Redirect, block, cache and change requests at the edge, before they reach your site.' );
 
-function EdgeRulesList( { site, logsUrl }: { site: Site; logsUrl?: string } ) {
+function EdgeRulesList( { site }: { site: Site } ) {
 	const { data, isLoading, error } = useQuery( siteEdgeRulesQuery( site.ID ) );
 	const rules = data?.rules ?? [];
 	const quota = data?.quota?.site;
@@ -114,13 +114,12 @@ function EdgeRulesList( { site, logsUrl }: { site: Site; logsUrl?: string } ) {
 			<EdgeRulesTroubleshooting
 				siteId={ site.ID }
 				hasRules={ ! data || rules.some( ( rule ) => rule.editable ) }
-				logsUrl={ logsUrl }
 			/>
 		</PageLayout>
 	);
 }
 
-export default function EdgeRules( { siteSlug, logsUrl }: { siteSlug: string; logsUrl?: string } ) {
+export default function EdgeRules( { siteSlug }: { siteSlug: string } ) {
 	const { data: site } = useSuspenseQuery( siteBySlugQuery( siteSlug ) );
 
 	return (
@@ -136,7 +135,7 @@ export default function EdgeRules( { siteSlug, logsUrl }: { siteSlug: string; lo
 				'Redirect old links, keep bots and countries out, let trusted services in and fine-tune caching, before requests reach your site.'
 			) }
 		>
-			<EdgeRulesList site={ site } logsUrl={ logsUrl } />
+			<EdgeRulesList site={ site } />
 		</HostingFeatureGatedWithCallout>
 	);
 }

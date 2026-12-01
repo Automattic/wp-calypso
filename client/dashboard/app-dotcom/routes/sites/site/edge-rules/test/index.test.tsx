@@ -304,23 +304,6 @@ describe( '<EdgeRules>', () => {
 		);
 	} );
 
-	test( 'links to the site logs from the Troubleshooting section when given a logs URL', async () => {
-		mockSite();
-		mockRules( rulesResponse );
-
-		render(
-			<EdgeRules siteSlug={ site.slug } logsUrl="/sites/test-site.wordpress.com/logs/server" />,
-			{
-				queryClient,
-			}
-		);
-
-		expect( await screen.findByRole( 'link', { name: 'site logs' } ) ).toHaveAttribute(
-			'href',
-			'/sites/test-site.wordpress.com/logs/server'
-		);
-	} );
-
 	test( 'renders the upsell when the site does not have the plan feature', async () => {
 		mockSite( {
 			...site,

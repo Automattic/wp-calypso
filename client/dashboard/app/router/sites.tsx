@@ -355,7 +355,7 @@ export const siteEdgeRulesRoute = createRoute( {
 		createLazyRoute( 'site-edge-rules' )( {
 			component: function SiteEdgeRules() {
 				const { siteSlug } = siteRoute.useParams();
-				return <d.default siteSlug={ siteSlug } logsUrl={ `/sites/${ siteSlug }/logs/server` } />;
+				return <d.default siteSlug={ siteSlug } />;
 			},
 		} )
 	)

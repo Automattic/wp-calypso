@@ -66,13 +66,13 @@ export default function RuleItem( { siteId, rule }: { siteId: number; rule: Edge
 
 	const enableMutation = useMutation(
 		withSnackbar( siteEdgeRuleEnableMutation( siteId ), {
-			success: __( 'Rule enabled. It can take a few minutes to go live.' ),
+			success: __( 'Rule enabled.' ),
 			error: { source: 'server' },
 		} )
 	);
 	const disableMutation = useMutation(
 		withSnackbar( siteEdgeRuleDisableMutation( siteId ), {
-			success: __( 'Rule disabled. It can take a few minutes to stop.' ),
+			success: __( 'Rule disabled.' ),
 			error: { source: 'server' },
 		} )
 	);
@@ -226,7 +226,7 @@ export default function RuleItem( { siteId, rule }: { siteId: number; rule: Edge
 			>
 				{ sprintf(
 					/* translators: %s: what the rule does, e.g. "Skip the edge cache where the path is /wp-login.php" */
-					__( 'Delete this rule? “%s” will stop applying in a few minutes.' ),
+					__( 'Delete this rule? “%s” will stop applying to your site.' ),
 					sentence
 				) }
 			</ConfirmModal>
