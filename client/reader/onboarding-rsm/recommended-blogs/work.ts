@@ -1,4 +1,3 @@
-import { __ } from '@wordpress/i18n';
 import type { RecommendedBlog } from './types';
 
 export const getWorkBlogs = (): RecommendedBlog[] => [
@@ -10,9 +9,8 @@ export const getWorkBlogs = (): RecommendedBlog[] => [
 		feed_URL: 'https://www.askamanager.org/feed',
 		icon_URL:
 			'https://www.askamanager.org/wp-content/uploads/2017/11/Alison_EDIT2_V08A8451-Edit-2_20170609_11-234x300.jpg',
-		description: __(
-			'Workplace advice on difficult bosses, coworkers, hiring, and everyday office dilemmas.'
-		),
+		description:
+			'Workplace advice on difficult bosses, coworkers, hiring, and everyday office dilemmas.',
 	},
 	{
 		feed_ID: 25599614,
@@ -22,9 +20,7 @@ export const getWorkBlogs = (): RecommendedBlog[] => [
 		feed_URL: 'https://randsinrepose.com/feed/',
 		icon_URL:
 			'https://randsinrepose.com/wp-content/uploads/2025/08/cropped-rands-favicon-1-180x180.png',
-		description: __(
-			'Engineering management, leadership, and the human side of working in technology.'
-		),
+		description: 'Engineering management, leadership, and the human side of working in technology.',
 	},
 	{
 		feed_ID: 174904924,
@@ -34,9 +30,8 @@ export const getWorkBlogs = (): RecommendedBlog[] => [
 		feed_URL: 'https://calnewport.com/feed/',
 		icon_URL:
 			'https://calnewport.com/wp-content/uploads/2022/10/cropped-cal-newport-favicon-512x512-1-180x180.png',
-		description: __(
-			'Practical reflections on deep work, digital habits, and a meaningful working life.'
-		),
+		description:
+			'Practical reflections on deep work, digital habits, and a meaningful working life.',
 	},
 	{
 		feed_ID: 56752376,
@@ -46,9 +41,7 @@ export const getWorkBlogs = (): RecommendedBlog[] => [
 		feed_URL: 'https://workplaceinsight.net/feed/',
 		icon_URL:
 			'https://workplaceinsight.net/wp-content/uploads/2021/02/cropped-in_social-media_Logo-scaled-1-250x250.jpg',
-		description: __(
-			'News and research on office design, workplace culture, and how people work.'
-		),
+		description: 'News and research on office design, workplace culture, and how people work.',
 	},
 	{
 		feed_ID: 159755392,
@@ -58,9 +51,8 @@ export const getWorkBlogs = (): RecommendedBlog[] => [
 		feed_URL: 'https://newsletter.pragmaticengineer.com/feed',
 		icon_URL:
 			'https://substackcdn.com/image/fetch/$s_!iIpB!,f_auto,q_auto:good,fl_progressive:steep/https%3A%2F%2Fsubstack-post-media.s3.amazonaws.com%2Fpublic%2Fimages%2F47d77fcc-2914-46a1-8d39-3a6e8758e0ad%2Fapple-touch-icon-180x180.png',
-		description: __(
-			'Inside engineering teams, software careers, and the changing technology workplace.'
-		),
+		description:
+			'Inside engineering teams, software careers, and the changing technology workplace.',
 	},
 	{
 		feed_ID: 23418521,
@@ -69,9 +61,8 @@ export const getWorkBlogs = (): RecommendedBlog[] => [
 		site_URL: 'https://gretchenrubin.com/',
 		feed_URL: 'https://gretchenrubin.com/feed/',
 		icon_URL: 'https://gretchenrubin.com/wp-content/uploads/2022/07/FavIcon-512x512-1-300x300.png',
-		description: __(
-			'Ideas and experiments for building habits and finding more happiness in everyday life.'
-		),
+		description:
+			'Ideas and experiments for building habits and finding more happiness in everyday life.',
 	},
 	{
 		feed_ID: 6664746,
@@ -80,9 +71,7 @@ export const getWorkBlogs = (): RecommendedBlog[] => [
 		site_URL: 'https://sloanreview.mit.edu/',
 		feed_URL: 'https://sloanreview.mit.edu/feed/',
 		icon_URL: 'https://sloanreview.mit.edu/apple-icon-180x180.png',
-		description: __(
-			'Management research and practical ideas for leading teams and organizations.'
-		),
+		description: 'Management research and practical ideas for leading teams and organizations.',
 	},
 	{
 		feed_ID: 83448543,
@@ -91,9 +80,8 @@ export const getWorkBlogs = (): RecommendedBlog[] => [
 		site_URL: 'https://seths.blog/',
 		feed_URL: 'http://seths.blog/feed',
 		icon_URL: 'https://seths.blog/wp-content/themes/godin/img/favicons/apple-touch-icon.png',
-		description: __(
-			'Daily essays on marketing, leadership, creativity, and doing meaningful business.'
-		),
+		description:
+			'Daily essays on marketing, leadership, creativity, and doing meaningful business.',
 	},
 	{
 		feed_ID: 102181945,
@@ -103,9 +91,8 @@ export const getWorkBlogs = (): RecommendedBlog[] => [
 		feed_URL: 'http://tim.blog/feed',
 		icon_URL:
 			'https://i0.wp.com/tim.blog/wp-content/uploads/2025/05/favicon.png?fit=180%2C180&quality=80&ssl=1',
-		description: __(
-			'Founder interviews, work experiments, and ideas for building a creative business.'
-		),
+		description:
+			'Founder interviews, work experiments, and ideas for building a creative business.',
 	},
 	{
 		feed_ID: 139311453,
@@ -115,9 +102,7 @@ export const getWorkBlogs = (): RecommendedBlog[] => [
 		feed_URL: 'https://steveblank.com/feed/',
 		icon_URL:
 			'https://i0.wp.com/steveblank.com/wp-content/uploads/2009/02/steve_blank-istanbul-300x284.jpg?resize=300%2C273&ssl=1',
-		description: __(
-			'Startup strategy, customer development, and lessons from building businesses.'
-		),
+		description: 'Startup strategy, customer development, and lessons from building businesses.',
 	},
 	{
 		feed_ID: 178929684,
@@ -127,9 +112,8 @@ export const getWorkBlogs = (): RecommendedBlog[] => [
 		feed_URL: 'https://www.kellblog.com/rss/',
 		icon_URL:
 			'https://storage.ghost.io/c/c2/73/c273c431-3cb6-4d51-a332-a1ac8e611c29/content/images/size/w256h256/2026/04/dk-bio-pic-2-1.png',
-		description: __(
-			'SaaS strategy, business leadership, marketing, and lessons from company-building.'
-		),
+		description:
+			'SaaS strategy, business leadership, marketing, and lessons from company-building.',
 	},
 	{
 		feed_ID: 359631,
@@ -139,6 +123,6 @@ export const getWorkBlogs = (): RecommendedBlog[] => [
 		feed_URL: 'https://davidcummings.org/feed/',
 		icon_URL:
 			'https://i0.wp.com/davidcummings.org/wp-content/uploads/2026/05/david-cummings-headshot.jpg?resize=180%2C180&ssl=1',
-		description: __( 'Reflections on entrepreneurship, company culture, and building startups.' ),
+		description: 'Reflections on entrepreneurship, company culture, and building startups.',
 	},
 ];

@@ -7,6 +7,7 @@ export type RecommendedBlog = {
 	site_URL: string;
 	feed_URL: string;
 	icon_URL: string;
+	// English only, and not translated: only English locales see these blogs.
 	description: string;
 };
 

@@ -1,4 +1,3 @@
-import { __ } from '@wordpress/i18n';
 import type { RecommendedBlog } from './types';
 
 export const getArtBlogs = (): RecommendedBlog[] => [
@@ -9,9 +8,8 @@ export const getArtBlogs = (): RecommendedBlog[] => [
 		site_URL: 'https://www.thisiscolossal.com/',
 		feed_URL: 'https://www.thisiscolossal.com/feed/',
 		icon_URL: 'https://www.thisiscolossal.com/wp-content/uploads/2024/08/icon-crow.png',
-		description: __(
-			'Contemporary art discoveries, unusual materials, and creative projects from around the world.'
-		),
+		description:
+			'Contemporary art discoveries, unusual materials, and creative projects from around the world.',
 	},
 	{
 		feed_ID: 55747131,
@@ -21,9 +19,7 @@ export const getArtBlogs = (): RecommendedBlog[] => [
 		feed_URL: 'https://hyperallergic.com/feed/',
 		icon_URL:
 			'https://storage.ghost.io/c/51/f8/51f871d8-b6be-4a73-b958-0ca4fff0110a/content/images/size/w256h256/2025/11/Hyperallergic---favicon---360x360.png',
-		description: __(
-			'Art news, criticism, and perspectives on museums, artists, and visual culture.'
-		),
+		description: 'Art news, criticism, and perspectives on museums, artists, and visual culture.',
 	},
 	{
 		feed_ID: 179759886,
@@ -33,9 +29,8 @@ export const getArtBlogs = (): RecommendedBlog[] => [
 		feed_URL: 'https://www.artnews.com/feed/',
 		icon_URL:
 			'https://www.artnews.com/wp-content/themes/vip/pmc-artnews-2019/assets/app/icons/apple-touch-icon.png',
-		description: __(
-			'Reporting on artists, exhibitions, institutions, and the international art world.'
-		),
+		description:
+			'Reporting on artists, exhibitions, institutions, and the international art world.',
 	},
 	{
 		feed_ID: 183302292,
@@ -44,9 +39,8 @@ export const getArtBlogs = (): RecommendedBlog[] => [
 		site_URL: 'https://www.artforum.com/',
 		feed_URL: 'https://www.artforum.com/feed/',
 		icon_URL: 'https://www.artforum.com/wp-content/uploads/2023/09/cropped-AF-Favicon-3.png?w=180',
-		description: __(
-			'Contemporary art criticism, exhibition coverage, and conversations about visual culture.'
-		),
+		description:
+			'Contemporary art criticism, exhibition coverage, and conversations about visual culture.',
 	},
 	{
 		feed_ID: 6375340,
@@ -56,9 +50,7 @@ export const getArtBlogs = (): RecommendedBlog[] => [
 		feed_URL: 'https://hifructose.com/feed/',
 		icon_URL:
 			'https://hifructose.com/wp-content/uploads/2023/10/hi-fructose-logo-fancy-300x300.png',
-		description: __(
-			'New contemporary art, artist profiles, and imaginative work across visual media.'
-		),
+		description: 'New contemporary art, artist profiles, and imaginative work across visual media.',
 	},
 	{
 		feed_ID: 183302295,
@@ -67,9 +59,8 @@ export const getArtBlogs = (): RecommendedBlog[] => [
 		site_URL: 'https://www.contemporaryartdaily.com/',
 		feed_URL: 'https://www.contemporaryartdaily.com/feed/',
 		icon_URL: 'https://www.contemporaryartdaily.com/logo1.png',
-		description: __(
-			'Daily documentation of current contemporary art exhibitions and the work on view.'
-		),
+		description:
+			'Daily documentation of current contemporary art exhibitions and the work on view.',
 	},
 	{
 		feed_ID: 8923591,
@@ -78,9 +69,8 @@ export const getArtBlogs = (): RecommendedBlog[] => [
 		site_URL: 'https://www.booooooom.com/',
 		feed_URL: 'https://www.booooooom.com/feed/',
 		icon_URL: 'https://www.booooooom.com/apple-touch-icon-144x144.png',
-		description: __(
-			'Emerging artists, illustration, photography, and creative projects from an international community.'
-		),
+		description:
+			'Emerging artists, illustration, photography, and creative projects from an international community.',
 	},
 	{
 		feed_ID: 37348272,
@@ -89,9 +79,8 @@ export const getArtBlogs = (): RecommendedBlog[] => [
 		site_URL: 'https://www.creativeboom.com/',
 		feed_URL: 'https://www.creativeboom.com/feed/',
 		icon_URL: 'https://www.creativeboom.com/img/apple-touch-icon.png',
-		description: __(
-			'Art and design inspiration, independent creative voices, and stories about making work.'
-		),
+		description:
+			'Art and design inspiration, independent creative voices, and stories about making work.',
 	},
 	{
 		feed_ID: 57537976,
@@ -100,9 +89,7 @@ export const getArtBlogs = (): RecommendedBlog[] => [
 		site_URL: 'https://mymodernmet.com/',
 		feed_URL: 'https://mymodernmet.com/feed/',
 		icon_URL: 'https://mymodernmet.com/assets/img/favicon/apple-icon-180x180.png',
-		description: __(
-			'Art, design, and photography stories celebrating creativity and unusual ideas.'
-		),
+		description: 'Art, design, and photography stories celebrating creativity and unusual ideas.',
 	},
 	{
 		feed_ID: 27085709,
@@ -111,9 +98,8 @@ export const getArtBlogs = (): RecommendedBlog[] => [
 		site_URL: 'https://news.artnet.com/',
 		feed_URL: 'https://news.artnet.com/feed/',
 		icon_URL: 'https://news.artnet.com/app/themes/artnet-news/assets/img/favicon.ico',
-		description: __(
-			'Art-world reporting, artist stories, and news from galleries, museums, and the market.'
-		),
+		description:
+			'Art-world reporting, artist stories, and news from galleries, museums, and the market.',
 	},
 	{
 		feed_ID: 4410914,
@@ -122,9 +108,8 @@ export const getArtBlogs = (): RecommendedBlog[] => [
 		site_URL: 'https://www.itsnicethat.com/',
 		feed_URL: 'https://feeds2.feedburner.com/itsnicethat/SlXC',
 		icon_URL: 'https://www.itsnicethat.com/apple-touch-icon.png',
-		description: __(
-			'Creative projects and visual culture spanning art, illustration, design, and photography.'
-		),
+		description:
+			'Creative projects and visual culture spanning art, illustration, design, and photography.',
 	},
 	{
 		feed_ID: 107868904,
@@ -134,8 +119,7 @@ export const getArtBlogs = (): RecommendedBlog[] => [
 		feed_URL: 'https://streetartutopia.com/feed/',
 		icon_URL:
 			'https://i0.wp.com/streetartutopia.com/wp-content/uploads/2021/07/cropped-street-art-utopia.jpg?fit=180%2C180&ssl=1',
-		description: __(
-			'Street art and mural discoveries from artists and neighborhoods around the world.'
-		),
+		description:
+			'Street art and mural discoveries from artists and neighborhoods around the world.',
 	},
 ];

@@ -1,4 +1,3 @@
-import { __ } from '@wordpress/i18n';
 import type { RecommendedBlog } from './types';
 
 export const getFoodBlogs = (): RecommendedBlog[] => [
@@ -10,9 +9,7 @@ export const getFoodBlogs = (): RecommendedBlog[] => [
 		feed_URL: 'https://smittenkitchen.com/feed/',
 		icon_URL:
 			'https://i0.wp.com/smittenkitchen.com/wp-content/uploads//2017/09/cropped-smitten-kitchen-logo_no_text.jpg?fit=180%2C180&quality=89&ssl=1',
-		description: __(
-			'Approachable home cooking, reliable recipes, and notes from a small kitchen.'
-		),
+		description: 'Approachable home cooking, reliable recipes, and notes from a small kitchen.',
 	},
 	{
 		feed_ID: 71719178,
@@ -22,7 +19,7 @@ export const getFoodBlogs = (): RecommendedBlog[] => [
 		feed_URL: 'https://www.budgetbytes.com/feed/',
 		icon_URL:
 			'https://www.budgetbytes.com/wp-content/uploads/2022/05/cropped-cropped-favicon-180x180.png',
-		description: __( 'Practical recipes and meal ideas for making good food on a budget.' ),
+		description: 'Practical recipes and meal ideas for making good food on a budget.',
 	},
 	{
 		feed_ID: 12224862,
@@ -32,9 +29,7 @@ export const getFoodBlogs = (): RecommendedBlog[] => [
 		feed_URL: 'https://thewoksoflife.com/feed/',
 		icon_URL:
 			'https://thewoksoflife.com/wp-content/uploads/2022/06/cropped-TWOL-favicon-4-180x180.png',
-		description: __(
-			'A family shares Chinese home cooking, kitchen techniques, and food traditions.'
-		),
+		description: 'A family shares Chinese home cooking, kitchen techniques, and food traditions.',
 	},
 	{
 		feed_ID: 4837153,
@@ -43,9 +38,7 @@ export const getFoodBlogs = (): RecommendedBlog[] => [
 		site_URL: 'https://www.loveandlemons.com/',
 		feed_URL: 'https://www.loveandlemons.com/feed/',
 		icon_URL: 'https://www.loveandlemons.com/apple-icon-180x180.png',
-		description: __(
-			'Fresh vegetarian recipes that put seasonal produce at the center of the plate.'
-		),
+		description: 'Fresh vegetarian recipes that put seasonal produce at the center of the plate.',
 	},
 	{
 		feed_ID: 66626173,
@@ -54,9 +47,7 @@ export const getFoodBlogs = (): RecommendedBlog[] => [
 		site_URL: 'https://minimalistbaker.com/',
 		feed_URL: 'https://minimalistbaker.com/feed/',
 		icon_URL: 'https://minimalistbaker.com/wp-content/uploads/2022/11/cropped-favicon-180x180.png',
-		description: __(
-			'Simple recipes with short ingredient lists and approachable cooking methods.'
-		),
+		description: 'Simple recipes with short ingredient lists and approachable cooking methods.',
 	},
 	{
 		feed_ID: 83079217,
@@ -66,9 +57,8 @@ export const getFoodBlogs = (): RecommendedBlog[] => [
 		feed_URL: 'https://www.101cookbooks.com/feed/',
 		icon_URL:
 			'https://www.101cookbooks.com/wp-content/uploads/2018/05/cropped-101fav-1-180x180.png',
-		description: __(
-			'Vegetarian recipes, whole-food ingredients, and inspiration from a well-used cookbook collection.'
-		),
+		description:
+			'Vegetarian recipes, whole-food ingredients, and inspiration from a well-used cookbook collection.',
 	},
 	{
 		feed_ID: 23251974,
@@ -77,7 +67,7 @@ export const getFoodBlogs = (): RecommendedBlog[] => [
 		site_URL: 'https://www.davidlebovitz.com/',
 		feed_URL: 'https://www.davidlebovitz.com/feed/',
 		icon_URL: 'https://www.davidlebovitz.com/wp-content/uploads/fbrfg/apple-touch-icon.png?v=2022',
-		description: __( 'Recipes, baking, and stories about eating and drinking in Paris.' ),
+		description: 'Recipes, baking, and stories about eating and drinking in Paris.',
 	},
 	{
 		feed_ID: 91129892,
@@ -87,9 +77,7 @@ export const getFoodBlogs = (): RecommendedBlog[] => [
 		feed_URL: 'https://www.justonecookbook.com/feed/',
 		icon_URL:
 			'https://cdn.justonecookbook.com/spai/q_glossy+ret_img+to_auto/www.justonecookbook.com/apple-touch-icon.png?v=2025b',
-		description: __(
-			'Japanese home cooking explained with clear recipes and step-by-step guidance.'
-		),
+		description: 'Japanese home cooking explained with clear recipes and step-by-step guidance.',
 	},
 	{
 		feed_ID: 46279251,
@@ -99,7 +87,7 @@ export const getFoodBlogs = (): RecommendedBlog[] => [
 		feed_URL: 'https://www.recipetineats.com/feed/',
 		icon_URL:
 			'https://www.recipetineats.com/tachyon/2018/12/cropped-favicon%402x.png?fit=180%2C180',
-		description: __( 'Flavorful recipes and detailed tips for everyday home cooking.' ),
+		description: 'Flavorful recipes and detailed tips for everyday home cooking.',
 	},
 	{
 		feed_ID: 9951864,
@@ -108,7 +96,7 @@ export const getFoodBlogs = (): RecommendedBlog[] => [
 		site_URL: 'https://pinchofyum.com/',
 		feed_URL: 'https://pinchofyum.com/feed',
 		icon_URL: 'https://pinchofyum.com/tachyon/cropped-Pinch-of-Yum-Favicon-512.png?fit=180%2C180',
-		description: __( 'Everyday recipes, colorful meals, and ideas for making dinner feel doable.' ),
+		description: 'Everyday recipes, colorful meals, and ideas for making dinner feel doable.',
 	},
 	{
 		feed_ID: 46020446,
@@ -118,9 +106,8 @@ export const getFoodBlogs = (): RecommendedBlog[] => [
 		feed_URL: 'https://sallysbakingaddiction.com/feed/',
 		icon_URL:
 			'https://sallysbakingaddiction.com/wp-content/uploads/2026/01/cropped-favicon-2-180x180.png',
-		description: __(
-			'Tested baking recipes, clear tutorials, and techniques for confident home baking.'
-		),
+		description:
+			'Tested baking recipes, clear tutorials, and techniques for confident home baking.',
 	},
 	{
 		feed_ID: 2479627,
@@ -129,6 +116,6 @@ export const getFoodBlogs = (): RecommendedBlog[] => [
 		site_URL: 'https://joythebaker.com/',
 		feed_URL: 'https://joythebaker.com/feed/',
 		icon_URL: 'https://joythebaker.com/wp-content/uploads/2023/04/cropped-Favicon-2022-180x180.png',
-		description: __( 'Baking recipes, sweet treats, and personal stories from the kitchen.' ),
+		description: 'Baking recipes, sweet treats, and personal stories from the kitchen.',
 	},
 ];
