@@ -485,7 +485,8 @@ const getPluginsPageStructuredData = ( context, url ) => {
 		breadcrumbs,
 	};
 
-	const category = getCategoryForPluginsBrowser( context );
+	// Not `getCategoryForPluginsBrowser`: `/plugins/booking` is a plugin page, not a category.
+	const { category } = context.params;
 	if ( category ) {
 		const name = getCategoryTitle(
 			translate,
