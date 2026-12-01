@@ -111,13 +111,6 @@
 			groupName: 'unit test packages',
 			prPriority: 2,
 		},
-		{
-			// nock 15 rewrites request interception, so its majors need their own migration.
-			matchPackageNames: [ 'nock' ],
-			matchUpdateTypes: [ 'major' ],
-			groupName: 'nock',
-			dependencyDashboardApproval: true,
-		},
 		{ extends: [ 'monorepo:babel' ], prPriority: 1 },
 		{ extends: [ 'monorepo:lodash' ], prPriority: 1 },
 		{

@@ -48,7 +48,10 @@ afterAll( async () => {
 	nock.restore();
 } );
 
-afterEach( () => {
+afterEach( async () => {
+	// nock matches a request a macrotask after it starts, so one a test leaves in flight would
+	// otherwise take a mock the next test sets up.
+	await new Promise( ( resolve ) => setTimeout( resolve, 0 ) );
 	nock.cleanAll();
 	vi.clearAllMocks();
 } );

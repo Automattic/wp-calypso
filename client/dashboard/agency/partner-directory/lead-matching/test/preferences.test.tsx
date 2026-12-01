@@ -92,8 +92,8 @@ describe( '<AgencyPartnerDirectoryLeadMatchingPreferences>', () => {
 			.put( '/wpcom/v2/agency/123/lead-matching' )
 			.query( true )
 			.twice()
-			.reply( 200, ( _uri, body ) => {
-				savedProfile = body as AgencyLeadMatchingProfile;
+			.reply( 200, async ( request: Request ) => {
+				savedProfile = ( await request.json() ) as AgencyLeadMatchingProfile;
 				return { agency_id: 123, lead_matching_profile: savedProfile };
 			} );
 
@@ -232,9 +232,12 @@ describe( '<AgencyPartnerDirectoryLeadMatchingPreferences>', () => {
 				return true;
 			} )
 			.query( true )
-			.reply( 200, ( _uri, body ) => ( {
+			.reply( 200, async ( request: Request ) => ( {
 				agency_id: 123,
-				lead_matching_profile: { ...( body as AgencyLeadMatchingProfile ), contact: {} },
+				lead_matching_profile: {
+					...( ( await request.json() ) as AgencyLeadMatchingProfile ),
+					contact: {},
+				},
 				ignored_contact_fields: [ 'phone', 'booking_link' ],
 			} ) );
 		nock( API )

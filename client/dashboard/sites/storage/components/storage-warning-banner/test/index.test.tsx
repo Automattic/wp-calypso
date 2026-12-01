@@ -39,7 +39,9 @@ function mockTestEndpoints( options: TestOptions ) {
 		.query( true )
 		.reply( 200, { calypso_preferences: preferences } )
 		.post( '/rest/v1.1/me/preferences' )
-		.reply( 200, ( _uri, body ) => body );
+		// Keeps the save pending long enough for the test to see the banner hidden.
+		.delay( 100 )
+		.reply( 200, ( request: Request ) => request.json() );
 
 	return { mediaStorage, scope };
 }

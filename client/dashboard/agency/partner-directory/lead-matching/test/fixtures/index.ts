@@ -97,9 +97,9 @@ export function mockLeadMatchingSave(
 			return true;
 		} )
 		.query( true )
-		.reply( 200, ( _uri, body ) => ( {
+		.reply( 200, async ( request: Request ) => ( {
 			agency_id: 123,
-			lead_matching_profile: body,
+			lead_matching_profile: await request.json(),
 			sync: { status: 'synced' },
 		} ) );
 }
@@ -111,10 +111,11 @@ export function mockProfileSave( onBody: ( body: Record< string, unknown > ) => 
 			return true;
 		} )
 		.query( true )
-		.reply( 200, ( _uri, body ) => ( {
+		.reply( 200, async ( request: Request ) => ( {
 			id: 123,
 			profile: makeAgencyProfile(
-				( body as { profile_listing_is_available: boolean } ).profile_listing_is_available
+				( ( await request.json() ) as { profile_listing_is_available: boolean } )
+					.profile_listing_is_available
 			),
 		} ) );
 }

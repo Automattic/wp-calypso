@@ -43,26 +43,27 @@ function mockUpdateColorScheme(
 	options: { status?: number; delay?: number } = {}
 ) {
 	const { status = 200, delay = 0 } = options;
-	const scope = nock( API_BASE ).post( PREFERENCES_PATH, ( body ) => {
+	const scope = nock( API_BASE ).post( PREFERENCES_PATH );
+
+	if ( delay ) {
+		scope.delay( delay );
+	}
+
+	return scope.reply( async ( request: Request ) => {
+		const body = await request.json();
 		mockUpdatePreference( body );
 		expect( body ).toMatchObject( {
 			calypso_preferences: {
 				[ PREFERENCE_KEY ]: scheme,
 			},
 		} );
-		return true;
+		return [
+			status,
+			status >= 400
+				? { error: 'could_not_save_preferences' }
+				: { calypso_preferences: { [ PREFERENCE_KEY ]: scheme } },
+		];
 	} );
-
-	if ( delay ) {
-		scope.delay( delay );
-	}
-
-	return scope.reply(
-		status,
-		status >= 400
-			? { error: 'could_not_save_preferences' }
-			: { calypso_preferences: { [ PREFERENCE_KEY ]: scheme } }
-	);
 }
 
 function CurrentScheme() {
@@ -267,7 +268,8 @@ test( 'optimistically applies a user-initiated color scheme change', async () =>
 test( 'rolls back an optimistic color scheme change when saving fails', async () => {
 	const user = userEvent.setup();
 	mockGetPreferences( { [ PREFERENCE_KEY ]: 'light' } );
-	mockUpdateColorScheme( 'dark', { status: 500 } );
+	// The delay keeps the save pending long enough to see the optimistic change.
+	mockUpdateColorScheme( 'dark', { status: 500, delay: 100 } );
 
 	renderColorSchemeProvider();
 

@@ -381,9 +381,10 @@ describe( 'Checkout contact step', () => {
 					messages,
 				},
 				( body ) => {
+					// nock also runs this for requests to other paths, whose bodies have no contact details.
 					if (
-						body.contact_information.postal_code === validContactDetails.postal_code &&
-						body.contact_information.country_code === validContactDetails.country_code
+						body.contact_information?.postal_code === validContactDetails.postal_code &&
+						body.contact_information?.country_code === validContactDetails.country_code
 					) {
 						if ( name === 'domain' ) {
 							return (

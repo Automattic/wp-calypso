@@ -173,7 +173,7 @@ describe( 'DomainDns', () => {
 				} );
 				return true;
 			} )
-			.reply( 200, ( _uri, body ) => body );
+			.reply( 200, ( request: Request ) => request.json() );
 		const user = userEvent.setup();
 
 		// The dismissal is saved optimistically into the app's query client.

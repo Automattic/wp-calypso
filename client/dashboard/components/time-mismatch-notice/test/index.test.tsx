@@ -165,6 +165,7 @@ describe( 'TimeMismatchNotice', () => {
 
 		nock( 'https://public-api.wordpress.com:443' )
 			.post( '/rest/v1.1/me/preferences' )
+			.delay( 100 )
 			.reply( 200, { calypso_preferences: {} } );
 
 		render(
