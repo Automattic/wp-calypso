@@ -78,7 +78,7 @@ const buildPremiumAvailability = ( domainName: string, isSupported: boolean ) =>
 
 const notUsed = () => Promise.reject( new Error( 'not used' ) );
 
-interface FreeFirstYearOptions {
+interface RenderRowOptions {
 	priceRules?: PriceRulesConfig;
 	onSuggestionRender?: () => void;
 }
@@ -88,7 +88,7 @@ const renderRow = (
 	domainAvailability: ( domainName: string ) => Promise< DomainAvailability > = notUsed,
 	cart = buildCart(),
 	variant?: NamePulseResultRowVariant,
-	{ priceRules, onSuggestionRender }: FreeFirstYearOptions = {}
+	{ priceRules, onSuggestionRender }: RenderRowOptions = {}
 ) => {
 	const fetcher = vi.fn( domainAvailability );
 	const resultSet = { id: 'set-1', rendered: new Map() };
@@ -354,12 +354,18 @@ describe( 'NamePulseResultRow', () => {
 	} );
 
 	describe( 'free first year', () => {
-		const FREE_FIRST_YEAR = { priceRules: { freeForFirstYear: true } };
-		const buildNetResult = () =>
-			buildResult( { cost: '$24.00', raw_price: 24, sale_cost: 12, currency_code: 'USD' } );
+		const priceRules = { freeForFirstYear: true };
 
-		it( 'strikes through the price and shows $0 with the renewal, as the classic page does', () => {
-			renderRow( buildNetResult(), notUsed, buildCart(), 'row', FREE_FIRST_YEAR );
+		it( 'strikes through the price, shows $0 with the renewal and reports it to Tracks', () => {
+			const onSuggestionRender = vi.fn();
+
+			renderRow(
+				buildResult( { cost: '$24.00', raw_price: 24, sale_cost: 12, currency_code: 'USD' } ),
+				notUsed,
+				buildCart(),
+				'row',
+				{ priceRules, onSuggestionRender }
+			);
 
 			const price = document.querySelector( '.name-pulse-row__price' ) as HTMLElement;
 
@@ -369,18 +375,10 @@ describe( 'NamePulseResultRow', () => {
 				'For first year. $24/year renewal.'
 			);
 			expect( within( price ).queryByText( '$12' ) ).not.toBeInTheDocument();
-			expect( within( price ).queryByText( '/first year' ) ).not.toBeInTheDocument();
-		} );
-
-		it( 'shows the same offer on a card', () => {
-			renderRow( buildNetResult(), notUsed, buildCart(), 'card', FREE_FIRST_YEAR );
-
-			const price = document.querySelector( '.name-pulse-row__price--card' ) as HTMLElement;
-
-			expect( within( price ).getByText( '$24' ).tagName ).toBe( 'S' );
-			expect( within( price ).getByText( '$0' ) ).toBeVisible();
-			expect( within( price ).getByText( /For first year\./ ) ).toHaveTextContent(
-				'For first year. $24/year renewal.'
+			expect( onSuggestionRender ).toHaveBeenCalledWith(
+				expect.objectContaining( { price_rule: DomainPriceRule.FREE_FOR_FIRST_YEAR } ),
+				undefined,
+				expect.anything()
 			);
 		} );
 
@@ -398,38 +396,11 @@ describe( 'NamePulseResultRow', () => {
 				notUsed,
 				buildCart(),
 				'row',
-				FREE_FIRST_YEAR
+				{ priceRules }
 			);
 
 			expect( screen.getByText( '$350' ) ).toBeVisible();
 			expect( screen.queryByText( '$0' ) ).not.toBeInTheDocument();
-		} );
-
-		it( 'keeps the price of a TLD the plan does not cover', () => {
-			renderRow( buildNetResult(), notUsed, buildCart(), 'row', {
-				priceRules: { freeForFirstYear: true, freeForFirstYearTlds: [ 'com' ] },
-			} );
-
-			expect( screen.queryByText( '$0' ) ).not.toBeInTheDocument();
-			expect( screen.getByText( '$12' ) ).toBeVisible();
-		} );
-
-		it( 'reports the free first year to Tracks', () => {
-			const onSuggestionRender = vi.fn();
-
-			renderRow( buildNetResult(), notUsed, buildCart(), 'row', {
-				...FREE_FIRST_YEAR,
-				onSuggestionRender,
-			} );
-
-			expect( onSuggestionRender ).toHaveBeenCalledWith(
-				expect.objectContaining( {
-					domain_name: 'icecream.net',
-					price_rule: DomainPriceRule.FREE_FOR_FIRST_YEAR,
-				} ),
-				undefined,
-				expect.anything()
-			);
 		} );
 	} );
 

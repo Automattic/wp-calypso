@@ -68,7 +68,6 @@ const Price = ( {
 	const isSale = !! salePrice;
 	let renewal: ReactNode = null;
 
-	// Matches the classic page, which gives the free first year its own copy.
 	if ( isFreeForFirstYear ) {
 		renewal = createInterpolateElement(
 			sprintf(
@@ -84,14 +83,6 @@ const Price = ( {
 			__( '%(price)s/year renewal' ),
 			{ price: yearlyPrice }
 		);
-	}
-
-	let period: string = __( '/year' );
-
-	if ( isFreeForFirstYear ) {
-		period = '';
-	} else if ( isSale ) {
-		period = __( '/first year' );
 	}
 
 	// A card has room for the whole offer on one line: the regular price struck
@@ -111,9 +102,9 @@ const Price = ( {
 				>
 					{ salePrice ?? yearlyPrice }
 				</Text>
-				{ period && (
+				{ ! isFreeForFirstYear && (
 					<Text size={ 11 } lineHeight="20px">
-						{ period }
+						{ isSale ? __( '/first year' ) : __( '/year' ) }
 					</Text>
 				) }
 				{ renewal && (
@@ -139,9 +130,9 @@ const Price = ( {
 				>
 					{ salePrice ?? yearlyPrice }
 				</Text>
-				{ period && (
+				{ ! isFreeForFirstYear && (
 					<Text size={ 12 } variant="muted">
-						{ period }
+						{ isSale ? __( '/first year' ) : __( '/year' ) }
 					</Text>
 				) }
 			</span>
