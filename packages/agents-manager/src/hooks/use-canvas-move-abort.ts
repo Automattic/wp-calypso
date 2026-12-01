@@ -28,8 +28,8 @@ interface UseCanvasMoveAbortOptions {
  * once the model got there, leaving the user to watch a request run against a
  * page they already left.
  *
- * Tells the agent too. Otherwise its history ends with a request nobody
- * answered, and it carries that out along with the next one, on the wrong page.
+ * Tells the agent too, or it could carry out the stopped request along with the
+ * next one, on the wrong page.
  *
  * Reads the editor store, not a host event: AM runs in the editor's realm, so
  * `useSelect` is enough. It lands a tick after a synchronous listener would, so
@@ -42,7 +42,7 @@ export function useCanvasMoveAbort( {
 }: UseCanvasMoveAbortOptions ) {
 	const { agentConfig } = useAgentsManagerContext();
 	const agentId = agentConfig?.agentId;
-	const stopRef = useRef< { message: Message; lastMessageId?: string } | null >( null );
+	const untoldStopRef = useRef< { message: Message; lastMessageId?: string } | null >( null );
 
 	// Only a trigger for the effect below. Needs the post type as well as the id:
 	// a page and a template can share an id, and a move between them must not
@@ -93,7 +93,7 @@ export function useCanvasMoveAbort( {
 			showIcon: true,
 		} );
 
-		stopRef.current = {
+		untoldStopRef.current = {
 			message: {
 				role: 'agent',
 				kind: 'message',
@@ -107,16 +107,16 @@ export function useCanvasMoveAbort( {
 		};
 	}, [ agentId, canvasKey, isProcessing, abortCurrentRequest, addMessage ] );
 
-	// Once the turn has ended: a tool that was still running writes the history
-	// after the abort, and would drop the message.
+	// Tells the agent once the turn has ended: a tool that still runs writes the
+	// history after the abort, and would drop the message.
 	useEffect( () => {
-		const stop = stopRef.current;
+		const stop = untoldStopRef.current;
 
 		if ( isProcessing || ! stop || ! agentId ) {
 			return;
 		}
 
-		stopRef.current = null;
+		untoldStopRef.current = null;
 
 		const agentManager = getAgentManager();
 		const history = agentManager.hasAgent( agentId )
