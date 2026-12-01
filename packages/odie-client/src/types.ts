@@ -136,6 +136,8 @@ export type Context = {
 	section_name?: string;
 	session_id?: string;
 	site_id: number | null;
+	// Replies the bot suggests. Not validated: use `getSuggestedReplies`.
+	suggestions?: unknown;
 	sources?: Source[];
 	classification_results?: ClassificationResults;
 	question_tags?: ClassificationResults;
