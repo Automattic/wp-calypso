@@ -43,6 +43,8 @@ export type OdieAssistantContextInterface = {
 	launcherContext?: string;
 	// The product's AI disclosure line, already translated.
 	aiDisclosureLine?: string;
+	// Whether chats can use the streaming agent endpoint.
+	isAgentEnabled?: boolean;
 	// Set while the Help Center is open from checkout as part of the checkout support experiment.
 	checkoutSupportVariation?: CheckoutSupportVariation;
 	setExperimentVariationName: ( variationName: string | null | undefined ) => void;
@@ -81,6 +83,7 @@ export type OdieAssistantProviderProps = {
 	/** The Calypso section the Help Center is open on, like `checkout`. */
 	sectionName?: string;
 	aiDisclosureLine?: string;
+	isAgentEnabled?: boolean;
 	children?: ReactNode;
 	setChatStatus?: ( status: ChatStatus ) => void;
 } & PropsWithChildren;
@@ -189,6 +192,8 @@ export type Message = {
 	liked?: boolean | null;
 	rating_value?: number;
 	role: MessageRole;
+	/** Set on a reply that is still arriving. */
+	isStreaming?: boolean;
 	type: MessageType;
 	directEscalationSupport?: boolean;
 	created_at?: string;
@@ -205,16 +210,19 @@ export type Message = {
 export type ChatStatus = 'loading' | 'loaded' | 'sending' | 'dislike' | 'transfer' | 'closed';
 
 export type ReturnedChat = {
-	chat_id: number;
+	/** Null when the reply arrived but the chat's ID couldn't be looked up. */
+	chat_id: number | null;
 	session_id: string;
 	messages: Message[];
-	wpcom_user_id: number;
+	wpcom_user_id?: number;
 	experiment_name: string | undefined | null;
 };
 
 export type OdieChat = {
 	messages: Message[];
 	odieId?: number | null;
+	/** What the agent endpoint continues a chat by. */
+	sessionId?: string | null;
 	wpcomUserId?: number | null;
 };
 

@@ -18,7 +18,8 @@ export const fetchOdieChat = async ( {
 	sessionId,
 }: {
 	botSlug: string;
-	chatId: number | null;
+	/** The chat ID or, for logged-in users, the session ID. */
+	chatId: number | string | null;
 	version?: string | null;
 	sessionId?: string | null;
 } ): Promise< OdieChat > => {
@@ -53,7 +54,8 @@ export const fetchOdieChat = async ( {
 			...message,
 			internal_message_id: generateUUID(),
 		} ) ),
-		odieId: Number( data.chat_id ) || chatId,
+		odieId: Number( data.chat_id ) || Number( chatId ) || null,
+		sessionId: data.session_id,
 		wpcomUserId: data.wpcom_user_id,
 	};
 };

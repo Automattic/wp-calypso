@@ -39,6 +39,7 @@ export const MessageContent = ( {
 
 	const isMessageWithEscalationOption =
 		message.role === 'bot' &&
+		! message.isStreaming &&
 		! (
 			message.context?.flags?.hide_disclaimer_content ||
 			message.context?.question_tags?.inquiry_type === 'user-is-greeting'

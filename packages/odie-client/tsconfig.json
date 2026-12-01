@@ -9,6 +9,7 @@
 	"include": [ "src", "src/*.json", "src/types/index.d.ts", "types" ],
 	"exclude": [ "**/__tests__/*" ],
 	"references": [
+		{ "path": "../agenttic-client" },
 		{ "path": "../agenttic-ui" },
 		{ "path": "../components" },
 		{ "path": "../zendesk-client" }
