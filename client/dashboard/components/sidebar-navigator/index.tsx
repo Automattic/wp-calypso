@@ -1,12 +1,12 @@
 import { useRouterState } from '@tanstack/react-router';
-import { useMergeRefs, usePrevious } from '@wordpress/compose';
+import { usePrevious } from '@wordpress/compose';
 import clsx from 'clsx';
-import { Children, forwardRef, isValidElement, useMemo, useRef } from 'react';
+import { Children, isValidElement, useMemo, useRef } from 'react';
 import { SidebarNavigatorContext } from './context';
 import SidebarNavigatorScreen from './sidebar-navigator-screen';
 import { useScrollEdges } from './use-scroll-edges';
 import type { SidebarNavigatorScreenProps } from './sidebar-navigator-screen';
-import type { ForwardedRef, ReactElement } from 'react';
+import type { ReactElement } from 'react';
 
 interface SidebarNavigatorProps {
 	children: React.ReactNode;
@@ -59,10 +59,7 @@ function findParentPath( routeId: string | undefined, screenPaths: string[] ): s
  * so whatever sits below it in the sidebar (such as a promo) stays in view.
  * Its edges fade out where there is more to scroll to.
  */
-function UnforwardedSidebarNavigator(
-	{ children }: SidebarNavigatorProps,
-	ref: ForwardedRef< HTMLDivElement >
-) {
+function SidebarNavigatorBase( { children }: SidebarNavigatorProps ) {
 	const allMatches = useRouterState( { select: ( s ) => s.matches } );
 
 	// Ignore unresolved matches so a not-found route falls back to the primary
@@ -92,12 +89,11 @@ function UnforwardedSidebarNavigator(
 	const scrollRef = useRef< HTMLDivElement >( null );
 	const contentRef = useRef< HTMLDivElement >( null );
 	const { canScrollUp, canScrollDown } = useScrollEdges( scrollRef, contentRef );
-	const mergedRef = useMergeRefs( [ ref, scrollRef ] );
 
 	return (
 		<SidebarNavigatorContext.Provider value={ contextValue }>
 			<div
-				ref={ mergedRef }
+				ref={ scrollRef }
 				className={ clsx( 'dashboard-sidebar-navigator', {
 					'can-scroll-up': canScrollUp,
 					'can-scroll-down': canScrollDown,
@@ -111,7 +107,7 @@ function UnforwardedSidebarNavigator(
 	);
 }
 
-const SidebarNavigator = Object.assign( forwardRef( UnforwardedSidebarNavigator ), {
+const SidebarNavigator = Object.assign( SidebarNavigatorBase, {
 	Screen: SidebarNavigatorScreen,
 } );
 
