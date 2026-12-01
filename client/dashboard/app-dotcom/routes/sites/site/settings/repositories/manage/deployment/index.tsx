@@ -8,6 +8,7 @@ import { useNavigate, useParams } from '@tanstack/react-router';
 import { __, sprintf } from '@wordpress/i18n';
 import { useAnalytics } from '../../../../../../../../app/analytics';
 import Breadcrumbs from '../../../../../../../../app/breadcrumbs';
+import { withSnackbar } from '../../../../../../../../app/snackbars/with-snackbar';
 import { Card, CardBody } from '../../../../../../../../components/card';
 import { PageHeader } from '../../../../../../../../components/page-header';
 import PageLayout from '../../../../../../../../components/page-layout';
@@ -34,23 +35,36 @@ export default function ConfigureRepository() {
 	};
 
 	const updateMutationOptions = updateCodeDeploymentMutation( site.ID, deploymentId ?? 0 );
-	const updateMutation = useMutation( {
-		...updateMutationOptions,
-		onSuccess: ( data, variables, context ) => {
-			updateMutationOptions.onSuccess?.( data, variables, context );
-			recordTracksEvent( 'calypso_hosting_github_update_deployment_success', {
-				deployment_type: getDeploymentTypeFromPath( data.target_dir ),
-				is_automated: data.is_automated,
-				workflow_path: data.workflow_path,
-			} );
-		},
-		onError: ( error, variables, context ) => {
-			updateMutationOptions.onError?.( error, variables, context );
-			recordTracksEvent( 'calypso_hosting_github_update_deployment_failure', {
-				reason: getDeploymentErrorReason( error ),
-			} );
-		},
-	} );
+	const updateMutation = useMutation(
+		withSnackbar(
+			{
+				...updateMutationOptions,
+				onSuccess: ( data, variables, context ) => {
+					updateMutationOptions.onSuccess?.( data, variables, context );
+					recordTracksEvent( 'calypso_hosting_github_update_deployment_success', {
+						deployment_type: getDeploymentTypeFromPath( data.target_dir ),
+						is_automated: data.is_automated,
+						workflow_path: data.workflow_path,
+					} );
+				},
+				onError: ( error, variables, context ) => {
+					updateMutationOptions.onError?.( error, variables, context );
+					recordTracksEvent( 'calypso_hosting_github_update_deployment_failure', {
+						reason: getDeploymentErrorReason( error ),
+					} );
+				},
+			},
+			{
+				success: __( 'Repository settings updated successfully.' ),
+				error: ( error ) =>
+					sprintf(
+						// translators: %(reason)s: why updating the repository failed.
+						__( 'Failed to update repository: %(reason)s' ),
+						{ reason: error.message }
+					),
+			}
+		)
+	);
 
 	const initialValues = {
 		selectedInstallationId: existingDeployment.installation_id,
@@ -88,14 +102,6 @@ export default function ConfigureRepository() {
 						mutation={ updateMutation }
 						initialValues={ initialValues }
 						submitText={ __( 'Update Connection' ) }
-						successMessage={ __( 'Repository settings updated successfully.' ) }
-						errorMessage={ ( reason ) =>
-							sprintf(
-								// translators: %(reason)s: why updating the repository failed.
-								__( 'Failed to update repository: %(reason)s' ),
-								{ reason }
-							)
-						}
 					/>
 				</CardBody>
 			</Card>

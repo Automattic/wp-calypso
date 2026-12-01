@@ -8,6 +8,7 @@ import { useNavigate, useParams } from '@tanstack/react-router';
 import { __, sprintf } from '@wordpress/i18n';
 import { useAnalytics } from '../../../../../../../app/analytics';
 import Breadcrumbs from '../../../../../../../app/breadcrumbs';
+import { withSnackbar } from '../../../../../../../app/snackbars/with-snackbar';
 import { Card, CardBody } from '../../../../../../../components/card';
 import { PageHeader } from '../../../../../../../components/page-header';
 import PageLayout from '../../../../../../../components/page-layout';
@@ -30,23 +31,36 @@ export default function ConnectRepository() {
 	};
 
 	const createMutationOptions = createCodeDeploymentMutation( site.ID );
-	const createMutation = useMutation( {
-		...createMutationOptions,
-		onSuccess: ( data, variables, context ) => {
-			createMutationOptions.onSuccess?.( data, variables, context );
-			recordTracksEvent( 'calypso_hosting_github_create_deployment_success', {
-				deployment_type: getDeploymentTypeFromPath( data.target_dir ),
-				is_automated: data.is_automated,
-				workflow_path: data.workflow_path,
-			} );
-		},
-		onError: ( error, variables, context ) => {
-			createMutationOptions.onError?.( error, variables, context );
-			recordTracksEvent( 'calypso_hosting_github_create_deployment_failure', {
-				reason: getDeploymentErrorReason( error ),
-			} );
-		},
-	} );
+	const createMutation = useMutation(
+		withSnackbar(
+			{
+				...createMutationOptions,
+				onSuccess: ( data, variables, context ) => {
+					createMutationOptions.onSuccess?.( data, variables, context );
+					recordTracksEvent( 'calypso_hosting_github_create_deployment_success', {
+						deployment_type: getDeploymentTypeFromPath( data.target_dir ),
+						is_automated: data.is_automated,
+						workflow_path: data.workflow_path,
+					} );
+				},
+				onError: ( error, variables, context ) => {
+					createMutationOptions.onError?.( error, variables, context );
+					recordTracksEvent( 'calypso_hosting_github_create_deployment_failure', {
+						reason: getDeploymentErrorReason( error ),
+					} );
+				},
+			},
+			{
+				success: __( 'Repository connected successfully.' ),
+				error: ( error ) =>
+					sprintf(
+						// translators: %(reason)s: why connecting the repository failed.
+						__( 'Failed to connect repository: %(reason)s' ),
+						{ reason: error.message }
+					),
+			}
+		)
+	);
 
 	const initialValues: ConnectRepositoryFormData = {
 		selectedInstallationId: installations[ 0 ]?.external_id || '',
@@ -80,14 +94,6 @@ export default function ConnectRepository() {
 						mutation={ createMutation }
 						initialValues={ initialValues }
 						submitText={ __( 'Connect Repository' ) }
-						successMessage={ __( 'Repository connected successfully.' ) }
-						errorMessage={ ( reason ) =>
-							sprintf(
-								// translators: %(reason)s: why connecting the repository failed.
-								__( 'Failed to connect repository: %(reason)s' ),
-								{ reason }
-							)
-						}
 					/>
 				</CardBody>
 			</Card>
