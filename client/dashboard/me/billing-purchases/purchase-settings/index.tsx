@@ -1561,42 +1561,9 @@ function DomainTransferInfo( { purchase }: { purchase: Purchase } ) {
 	return null;
 }
 
-function PurchaseSecondSubtitle( {
-	purchase,
-	site,
-	features,
-}: {
-	purchase: Purchase;
-	site?: Site;
-	features: CancellationFeature[] | null;
-} ) {
+function PurchaseSecondSubtitle( { purchase }: { purchase: Purchase } ) {
 	if ( purchase.is_domain ) {
-		if ( site?.options?.is_domain_only ) {
-			return null;
-		}
-
-		if ( isCentennialPurchase( purchase ) ) {
-			return null;
-		}
-
-		if ( features && features.length > 0 ) {
-			return null;
-		}
-
-		return (
-			<Text variant="muted">
-				{ createInterpolateElement(
-					// translators: SiteUrl is the URL of the site and Domain is the domain name of the site.
-					__(
-						"When used with a paid plan, your custom domain can replace your site's free address, <SiteUrl />, with <Domain />, making it easier to remember and easier to share."
-					),
-					{
-						SiteUrl: <strong>{ purchase.domain }</strong>,
-						Domain: <strong>{ purchase.meta }</strong>,
-					}
-				) }
-			</Text>
-		);
+		return null;
 	}
 
 	if ( purchase.product_slug === DomainProductSlugs.TRANSFER_IN ) {
@@ -1815,7 +1782,7 @@ export default function PurchaseSettings() {
 						}
 					/>
 
-					<PurchaseSecondSubtitle purchase={ purchase } site={ site } features={ features } />
+					<PurchaseSecondSubtitle purchase={ purchase } />
 
 					{ purchase.product_slug === DomainProductSlugs.TRANSFER_IN && (
 						<DomainTransferInfo purchase={ purchase } />
