@@ -1,11 +1,13 @@
 import { type Site } from '@automattic/api-core';
 import { siteApmEnabledMutation, siteBySlugQuery } from '@automattic/api-queries';
 import { useMutation, useSuspenseQuery } from '@tanstack/react-query';
+import { __experimentalHStack as HStack } from '@wordpress/components';
 import { createInterpolateElement } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
 import Breadcrumbs from '../../../../../../app/breadcrumbs';
 import { withSnackbar } from '../../../../../../app/snackbars/with-snackbar';
 import InlineSupportLink from '../../../../../../components/inline-support-link';
+import { InternalOnlyBadge } from '../../../../../../components/internal-only-badge';
 import Notice, { NoticeActionButton } from '../../../../../../components/notice';
 import { PageHeader } from '../../../../../../components/page-header';
 import PageLayout from '../../../../../../components/page-layout';
@@ -69,7 +71,12 @@ export default function ApmSettings( { siteSlug }: { siteSlug: string } ) {
 			header={
 				<PageHeader
 					prefix={ <Breadcrumbs length={ 2 } /> }
-					title={ __( 'Application Performance Monitoring' ) }
+					title={
+						<HStack as="span" spacing={ 2 } justify="flex-start" expanded={ false }>
+							<span>{ __( 'Application Performance Monitoring' ) }</span>
+							<InternalOnlyBadge />
+						</HStack>
+					}
 					description={ createInterpolateElement(
 						__(
 							'Get request-level tracing, top slow endpoints, and plugin bottleneck detection for your site. <learnMoreLink />'

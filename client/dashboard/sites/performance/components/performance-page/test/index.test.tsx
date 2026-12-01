@@ -38,11 +38,29 @@ describe( '<PerformancePage>', () => {
 
 		expect( await screen.findByRole( 'tab', { name: 'Page speed' } ) ).toBeVisible();
 		expect( screen.getByRole( 'heading', { name: 'Performance', level: 1 } ) ).toBeVisible();
-		expect( screen.getByRole( 'tab', { name: 'Server response' } ) ).toHaveAttribute(
+		expect( screen.getByRole( 'tab', { name: /^Server response/ } ) ).toHaveAttribute(
 			'aria-selected',
 			'true'
 		);
 		expect( screen.getByText( 'Server response content' ) ).toBeVisible();
+	} );
+
+	test( 'marks the Server response tab as only visible to Automatticians', async () => {
+		mockedIsEnabled.mockReturnValue( true );
+		mockIsAutomattician( true );
+
+		render(
+			<PerformancePage siteSlug="test-site.wordpress.com" tab="frontend">
+				<div>Page speed content</div>
+			</PerformancePage>
+		);
+
+		expect(
+			await screen.findByRole( 'tab', {
+				name: 'Server response (only visible to Automatticians)',
+			} )
+		).toBeVisible();
+		expect( screen.getByText( 'A8C' ) ).toBeVisible();
 	} );
 
 	test( 'hides the tabs when APM is disabled, without asking who the user is', async () => {
@@ -73,6 +91,6 @@ describe( '<PerformancePage>', () => {
 
 		expect( await screen.findByText( 'Page speed content' ) ).toBeVisible();
 		await waitFor( () => expect( teams.isDone() ).toBe( true ) );
-		expect( screen.queryByRole( 'tab', { name: 'Server response' } ) ).not.toBeInTheDocument();
+		expect( screen.queryByRole( 'tab', { name: /^Server response/ } ) ).not.toBeInTheDocument();
 	} );
 } );

@@ -1,7 +1,8 @@
 import { useRouter } from '@tanstack/react-router';
-import { privateApis } from '@wordpress/components';
+import { __experimentalHStack as HStack, privateApis } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
 import { __dangerousOptInToUnstableAPIsOnlyForCoreModules } from '@wordpress/private-apis';
+import { InternalOnlyBadge } from '../../../../components/internal-only-badge';
 import { PageHeader } from '../../../../components/page-header';
 import PageLayout from '../../../../components/page-layout';
 import { useCanViewApm } from '../../../apm/utils/backend-access';
@@ -63,7 +64,12 @@ export default function PerformancePage( {
 			<Tabs selectedTabId={ tab } onSelect={ handleSelect }>
 				<Tabs.TabList>
 					<Tabs.Tab tabId="frontend">{ __( 'Page speed' ) }</Tabs.Tab>
-					<Tabs.Tab tabId="backend">{ __( 'Server response' ) }</Tabs.Tab>
+					<Tabs.Tab tabId="backend">
+						<HStack as="span" spacing={ 2 } expanded={ false }>
+							<span>{ __( 'Server response' ) }</span>
+							<InternalOnlyBadge />
+						</HStack>
+					</Tabs.Tab>
 				</Tabs.TabList>
 				<Tabs.TabPanel tabId={ tab }>{ children }</Tabs.TabPanel>
 			</Tabs>
