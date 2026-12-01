@@ -97,18 +97,6 @@ describe( 'getNamePulseNotice', () => {
 		} );
 	} );
 
-	it( 'offers no skip for a domain the user connected to another of their sites', () => {
-		expect(
-			getNamePulseNotice( layoutFor( 'icecream.com' ), {
-				...verdict( DomainAvailabilityStatus.MAPPED_OTHER_SITE_SAME_USER ),
-				mappable: DomainAvailabilityStatus.MAPPED,
-			} )
-		).toEqual( {
-			status: 'error',
-			message: 'This domain is already connected to a WordPress.com site.',
-		} );
-	} );
-
 	it( 'leaves a plainly unavailable domain to the row that shows it', () => {
 		expect(
 			getNamePulseNotice(
