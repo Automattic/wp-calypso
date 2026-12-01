@@ -1,13 +1,16 @@
 import { vi } from 'vitest';
 import { resolveCanvasKey } from '../../utils/canvas-binding';
+import { isLoadingWholePage } from '../../utils/load-whole-page';
 import type { ToolProvider } from '../../extension-types';
 
 vi.mock( '../../utils/canvas-binding', () => ( { resolveCanvasKey: vi.fn() } ) );
+vi.mock( '../../utils/load-whole-page', () => ( { isLoadingWholePage: vi.fn() } ) );
 
 const EDIT = 'big-sky/apply-block-edits';
 const RENAME = 'big-sky/edit-entity-record';
 const READ_TREE = 'agents-manager/get-block-tree';
 const READ_STATE = 'agents-manager/get-editor-state';
+const OPEN_PAGE = 'agents-manager/open-page';
 
 const executeAbility = vi.fn();
 const toolProvider: ToolProvider = { getAbilities: vi.fn(), executeAbility };
@@ -25,13 +28,14 @@ const openPage = ( key: string | null ) => vi.mocked( resolveCanvasKey ).mockRet
 describe( 'withOpenPageGuard', () => {
 	let withOpenPageGuard: typeof import( '../open-page-guard-provider' ).withOpenPageGuard;
 
-	// A new guard for each call, as opening another page replaces the adapter.
+	// A new guard for each call, as a replaced adapter makes one.
 	const call = ( name: string ) => withOpenPageGuard( toolProvider ).executeAbility( name, {} );
 
 	beforeEach( async () => {
 		vi.resetModules();
 		( { withOpenPageGuard } = await import( '../open-page-guard-provider' ) );
 		executeAbility.mockReset().mockResolvedValue( success );
+		vi.mocked( isLoadingWholePage ).mockReturnValue( false );
 		openPage( 'page:1' );
 	} );
 
@@ -57,6 +61,22 @@ describe( 'withOpenPageGuard', () => {
 		openPage( 'page:1' );
 
 		expect( await call( EDIT ) ).toBe( success );
+	} );
+
+	it.each( [ EDIT, READ_TREE, 'big-sky/set-site-logo' ] )(
+		'refuses %s while another page loads',
+		async ( name ) => {
+			await call( READ_TREE );
+			vi.mocked( isLoadingWholePage ).mockReturnValue( true );
+
+			expect( ( await call( name ) ).result.error ).toContain( 'reloading to open another page' );
+		}
+	);
+
+	it( 'can open a page while another one loads', async () => {
+		vi.mocked( isLoadingWholePage ).mockReturnValue( true );
+
+		expect( await call( OPEN_PAGE ) ).toBe( success );
 	} );
 
 	it.each( [ 'page:1', null ] )( 'refuses an edit before any read, with %s open', async ( key ) => {

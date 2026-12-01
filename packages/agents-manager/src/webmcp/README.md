@@ -20,7 +20,7 @@ server. Leave saving and publishing to the user: a tool that saves as a side eff
 2. Set `meta.webmcp.public: true`.
 3. Set what applies:
    - `meta.annotations.readonly: true` if it only reads. Otherwise, edits the user makes during its
-     call count as the tool's in the save tracking.
+     call count as the tool's in the save tracking, except for `agents-manager/open-page`.
    - `meta.annotations.destructive: true` or `meta.webmcp.consequential: true` if its action is
      significant or can't be undone, such as refunding an order, so the browser agent can ask the
      user to confirm it.
@@ -62,8 +62,7 @@ Calypso and the Dashboard don't offer WebMCP tools yet, because they set neither
   `Failed to synchronize WebMCP tools` warning shows the first error of each sync.
 - **Server ability**: one the site doesn't list, or that isn't read-only, is hidden without a warning.
   If the list can't be fetched, a warning says so, and the next sync tries again.
-- **Not synced yet**: tools sync when the `@wordpress/abilities` registry, the loaded providers or the
-  open page change.
+- **Not synced yet**: tools sync when the `@wordpress/abilities` registry or the loaded providers change.
 
 ## How a call works
 
@@ -78,7 +77,10 @@ What the code doesn't make obvious:
   finds nothing to change, or the editor moved to another page meanwhile, nothing is applied. Sites that
   don't serve it, such as Atomic sites, apply the edits as sent.
 - **Open page guard**: an edit of the open page is refused unless that page is the last one the agent
-  read. A reload clears this. `get-block-tree` and `get-editor-state` count as reads.
+  read. A reload clears this. `get-block-tree` and `get-editor-state` count as reads. While another
+  page loads, every tool but `open-page` is refused.
+- **Running chat request**: in the site editor, `open-page` stops it, as the user opening a page does. With
+  the chat closed, its next block edit is refused.
 - **Undo**: WebMCP edits take no chat checkpoint, except through a registry-only ability. A chat Undo
   restores its whole snapshot, so it also removes later edits to the same part of the page, the user's
   or a WebMCP agent's. Block edits land on the editor's own undo stack.
@@ -96,6 +98,9 @@ No tool saves content: a change stays unsaved until the user saves it, or the ed
 - `agents-manager/get-block-tree`: reads the live block tree, with the client IDs that block edits
   target. Read it right before each edit, so the targets match the editor.
 - `agents-manager/get-editor-state`: reads what is open, its saved status, and which records are unsaved.
+- `agents-manager/open-page`: opens a page by its ID. Outside the site editor that reloads the editor, so
+  it's refused while there are unsaved changes, and dropped if one is made before the reload. The check
+  doesn't see classic meta box fields.
 - `big-sky/apply-block-edits`: changes the blocks on the canvas. Inserts also take serialized block
   markup.
 - `big-sky/show-template`: turns on Show template mode, for when the tree lacks the header or footer. The
@@ -121,7 +126,7 @@ Automattic proxy. Don't use the chat before the steps, and discard the changes a
 On a published test post with a paragraph and a buttons block, ask the agent, rather than calling
 `document.modelContext` yourself, to:
 
-1. List the page's tools. Confirm it finds the ten above.
+1. List the page's tools. Confirm it finds the eleven above.
 2. Read the block tree, showing the template first if a template part is missing.
 3. Change a block, and add a section as block markup. Confirm both appear on the canvas, in order.
    Delete the only button in the buttons block, and confirm the whole buttons block goes, as the server
@@ -131,6 +136,8 @@ On a published test post with a paragraph and a buttons block, ask the agent, ra
 5. Say what is unsaved. Confirm it names the post and its status, and lists the post as unsaved.
 6. Change the site's background color, and set the site logo from an attachment ID you give it, where a
    Site Logo block shows it. Confirm both preview and stay unsaved.
+7. Open a page by an ID you give it. Confirm it's refused and names the unsaved records. In the site
+   editor, with the chat closed, confirm it opens, and that edits on both pages wait unsaved.
 
 Then reload to discard everything, ask the agent to rename the post, and save it yourself. Confirm the
 Network panel shows one `webmcp_edits_saved` event. Rename it yourself and save again, and confirm there
@@ -138,7 +145,7 @@ is no other.
 
 ### From the console
 
-1. Run `await document.modelContext.getTools()`. Confirm the ten tools are there, each with
+1. Run `await document.modelContext.getTools()`. Confirm the eleven tools are there, each with
    `untrustedContentHint: true` and `consequentialHint: false`.
 2. Register a flagged ability, for example with `wp.data.dispatch( 'core/abilities' ).registerAbility()`
    and `meta: { webmcp: { public: true } }` (register its category first). Confirm the tool appears
@@ -149,7 +156,7 @@ is no other.
 4. Read the block tree, open another page in the editor, then insert a block and rename the page. Confirm
    both are refused, and work once you read the block tree again, which returns the new page's blocks.
 5. On another wp-admin screen where Agents Manager loads, such as Plugins on a WordPress.com site,
-   register a flagged ability with that screen in `meta.webmcp.screens`. Confirm it appears and the ten
+   register a flagged ability with that screen in `meta.webmcp.screens`. Confirm it appears and the eleven
    editor tools don't. Register another without `screens`, and confirm it doesn't appear.
 6. Confirm in the Network panel that no call makes an Agenttic, orchestrator or model request.
 7. Reload with `isDevMode: false` in the inline data, for example with a DevTools local override or off
