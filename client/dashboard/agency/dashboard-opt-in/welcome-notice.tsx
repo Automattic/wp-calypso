@@ -88,7 +88,7 @@ export default function WelcomeNotice() {
 	const markSeen = () => saveSeen( agency?.dashboard_opt_in?.updated_at ?? '' );
 	const isOwner = agency?.user?.role === OWNER_ROLE;
 	const isMoved = agency?.dashboard_opt_in?.source === 'rollout';
-	let description = __(
+	let description: string = __(
 		'We’ve redesigned the portal so it’s easier to find what you need and act on it. Your clients, sites, Marketplace, referrals, and earnings are now grouped in one place, and each site’s details page has everything about that site. It feels familiar across Automattic’s products and suggests next steps based on where your agency is, to help you reach the next tier.'
 	);
 	if ( ! isMoved ) {
