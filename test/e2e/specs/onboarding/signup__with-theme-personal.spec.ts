@@ -117,10 +117,19 @@ test.describe(
 				await cartCheckoutPage.purchase( { timeout: 90 * 1000 } );
 			} );
 
-			await test.step( 'Installs theme in Marketplace thank you page', async () => {
+			await test.step( 'Activates theme in Marketplace thank you page', async () => {
+				const activate = page.getByRole( 'button', { name: 'Activate this design' } );
+				const customize = page.getByText( 'Customize this design' );
+
+				// Site creation can already have set the theme, so the page may open on Customize.
+				await activate.or( customize ).first().waitFor( { timeout: 30 * 1000 } );
+				if ( await activate.isVisible() ) {
+					await activate.click();
+				}
+
 				// Marketplace theme install can lag after purchase; bound it at 30s
 				// so a stuck install fails here instead of consuming the whole test.
-				await page.getByText( 'Customize this design' ).waitFor( { timeout: 30 * 1000 } );
+				await customize.waitFor( { timeout: 30 * 1000 } );
 			} );
 
 			await test.step( 'Checks the active theme', async () => {
