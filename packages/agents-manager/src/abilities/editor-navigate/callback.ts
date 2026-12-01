@@ -1,6 +1,7 @@
 import { store as coreStore } from '@wordpress/core-data';
 import { dispatch, resolveSelect, select } from '@wordpress/data';
 import { __, sprintf } from '@wordpress/i18n';
+import { findPostContentClientId, getBlocks } from '../../utils/editor-blocks';
 import { getEditorHistory, type EditorHistory } from '../../utils/editor-history';
 import { isEditorPage } from '../../utils/is-editor-page';
 import { loadWholePage } from '../../utils/load-whole-page';
@@ -50,7 +51,6 @@ interface CoreActions {
 	invalidateResolution?: ( selector: string, args: unknown[] ) => void;
 }
 interface BlockEditorSelectors {
-	getBlocksByName?: ( name: string ) => string[];
 	getBlockEditingMode?: ( clientId: string ) => string | undefined;
 }
 interface BlockEditorActions {
@@ -60,6 +60,9 @@ interface BlockEditorActions {
 interface EditorSelectors {
 	getCurrentPostId?: () => unknown;
 	getCurrentPostType?: () => unknown;
+	getCurrentTemplateId?: () => string | undefined;
+	getEditedPostContent?: () => string;
+	getRenderingMode?: () => string;
 }
 interface CommandsActions {
 	close?: () => void;
@@ -82,6 +85,12 @@ export interface EditorNavigateInput {
 	summary?: string;
 }
 
+interface PostContent {
+	/** The block the page's blocks are in: the root, `''`, while the template is hidden. */
+	clientId: string | undefined;
+	templateId: string | undefined;
+}
+
 export interface EditorNavigateIO {
 	/** Saves every dirty entity, so nothing is lost when the route changes. */
 	saveEverything: () => Promise< void >;
@@ -91,15 +100,15 @@ export interface EditorNavigateIO {
 	waitForPage: ( pageId: number ) => Promise< boolean >;
 	/** Closes the command palette, which stays open over the destination. */
 	closeCommandPalette: () => void;
-	/** The post-content block currently in the tree, if any. */
-	getPostContentClientId: () => string | undefined;
+	/** Where the open page's blocks are, and its template. */
+	getPostContent: () => PostContent;
 	/** The page the editor holds now, for telling a page switch from a re-open. */
 	getLoadedPageId: () => number | undefined;
 	/**
-	 * Re-enables editing on the destination's post-content block, waiting for
-	 * it to replace `departingClientId` — the tree lags the route change.
+	 * Re-enables editing on the destination's post-content block, once the tree
+	 * holds it in place of `departing` — the tree lags the route change.
 	 */
-	restorePostContentEditing: ( departingClientId: string | undefined ) => Promise< void >;
+	restorePostContentEditing: ( departing: PostContent ) => Promise< void >;
 	/** Refreshes the destination's menus; returns how many were refreshed. */
 	refreshNavigationBlocks: () => Promise< number >;
 	/** Full-page fallback when the site editor's router is out of reach. */
@@ -176,7 +185,7 @@ export async function editorNavigate(
 	// Read after the save: a page switch during it would leave these naming a
 	// page the editor has already left. The restore compares them with the
 	// destination, so stale values skip it and the page stays uneditable.
-	const departingPostContent = io.getPostContentClientId();
+	const departingPostContent = io.getPostContent();
 	const departingPageId = io.getLoadedPageId();
 	// Once the route has changed, a failure must say so: a caller holding a
 	// canvas binding for the destination keeps it, or the arrival reads as a
@@ -223,8 +232,7 @@ export async function editorNavigate(
 		}
 
 		// Switching pages leaves post-content editing disabled. Re-opening the
-		// same page switches nothing, so waiting for a replacement block would
-		// only burn the timeout.
+		// same page switches nothing, so there is nothing to restore.
 		if ( departingPageId !== pageId ) {
 			await io.restorePostContentEditing( departingPostContent );
 		}
@@ -341,38 +349,53 @@ async function refreshNavigationBlocks(): Promise< number > {
 	return refreshed;
 }
 
-const getPostContentClientId = (): string | undefined =>
-	( blockEditorSelect().getBlocksByName?.( 'core/post-content' ) ?? [] )[ 0 ];
+function getPostContent(): PostContent {
+	const editor = editorSelect();
+	const isTemplateHidden = editor?.getRenderingMode?.() === 'post-only';
+
+	return {
+		clientId: findPostContentClientId() ?? ( isTemplateHidden ? '' : undefined ),
+		templateId: editor?.getCurrentTemplateId?.(),
+	};
+}
+
+/** Whether `clientId` holds the page's blocks, or the page has none. */
+const hasPageBlocks = ( clientId: string ) =>
+	getBlocks( clientId ).length > 0 || ! editorSelect()?.getEditedPostContent?.().trim();
 
 /**
  * Re-enables editing on the destination's post-content block, which switching
  * pages leaves disabled.
  */
-async function restorePostContentEditing( departingClientId: string | undefined ): Promise< void > {
-	// Both conditions arrive late: the block must be the destination's, not the
-	// page being left (the tree lags the entity), and core must already have
-	// restricted it, or its effect would run afterwards and undo this.
-	//
-	// A timeout is not an error — there is either no post-content block or one
-	// core never restricted, and nothing to restore either way.
+async function restorePostContentEditing( departing: PostContent ): Promise< void > {
+	// A timeout is not an error: the page opened, and a block still there is
+	// restored below.
 	await waitForStore(
-		'core/block-editor',
+		[ 'core/block-editor', 'core/editor' ],
 		() => {
-			const clientId = getPostContentClientId();
-			return (
-				!! clientId &&
-				clientId !== departingClientId &&
-				blockEditorSelect().getBlockEditingMode?.( clientId ) !== 'default'
-			);
+			const { clientId, templateId } = getPostContent();
+
+			if ( clientId === undefined ) {
+				return false;
+			}
+
+			// Pages that share a template can keep the block. Core takes the old page's
+			// blocks out before it changes the page ID, but the new page's can be late.
+			if ( clientId === departing.clientId ) {
+				return !! templateId && templateId === departing.templateId && hasPageBlocks( clientId );
+			}
+
+			// Core must have restricted a new block, or its effect would undo this.
+			return !! clientId && blockEditorSelect().getBlockEditingMode?.( clientId ) !== 'default';
 		},
 		EDITOR_LOAD_TIMEOUT_MS
 	);
 
-	const postContentClientId = getPostContentClientId();
+	const { clientId } = getPostContent();
 
-	// An absent clientId would default to '', putting the editor root — core's
-	// tree, not ours — into default mode.
-	if ( ! postContentClientId ) {
+	// The editor root, which an absent clientId would default to, is core's tree,
+	// not ours to put into default mode.
+	if ( ! clientId ) {
 		return;
 	}
 
@@ -381,7 +404,7 @@ async function restorePostContentEditing( departingClientId: string | undefined 
 	// This is UI state, not an edit: core marks the same change non-persistent
 	// so it stays out of the destination's undo history.
 	blockEditor.__unstableMarkNextChangeAsNotPersistent?.();
-	blockEditor.setBlockEditingMode?.( postContentClientId, 'default' );
+	blockEditor.setBlockEditingMode?.( clientId, 'default' );
 }
 
 const createIO = (): EditorNavigateIO => ( {
@@ -389,7 +412,7 @@ const createIO = (): EditorNavigateIO => ( {
 	getHistory: getEditorHistory,
 	waitForPage,
 	closeCommandPalette: () => commandsDispatch()?.close?.(),
-	getPostContentClientId,
+	getPostContent,
 	getLoadedPageId,
 	restorePostContentEditing,
 	refreshNavigationBlocks,
