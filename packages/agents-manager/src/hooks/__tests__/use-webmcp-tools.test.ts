@@ -254,7 +254,7 @@ describe( 'useWebMcpTools', () => {
 		};
 		const { rerender, unmount } = renderHook(
 			( { scope } ) => useWebMcpTools( { providers: { toolProvider }, scope } ),
-			{ initialProps: { scope: 'page-1' } }
+			{ initialProps: { scope: 'site-1' } }
 		);
 		onTestFinished( unmount );
 		await waitFor( () => expect( registerTool ).toHaveBeenCalledTimes( 2 ) );
@@ -264,7 +264,7 @@ describe( 'useWebMcpTools', () => {
 		onTestFinished( () => {
 			vi.mocked( resolveCanvasKey ).mockReturnValue( 'page:1' );
 		} );
-		rerender( { scope: 'page-2' } );
+		rerender( { scope: 'site-2' } );
 		await waitFor( () => expect( registerTool ).toHaveBeenCalledTimes( 4 ) );
 
 		expect( await tools.get( 'big_sky__apply_block_edits' )?.execute( {} ) ).toEqual(

@@ -3,6 +3,7 @@ import { dispatch, resolveSelect, select } from '@wordpress/data';
 import { __, sprintf } from '@wordpress/i18n';
 import { getEditorHistory, type EditorHistory } from '../../utils/editor-history';
 import { isEditorPage } from '../../utils/is-editor-page';
+import { loadWholePage } from '../../utils/load-whole-page';
 import { getRenderedMenuIds } from '../../utils/navigation-menu';
 import { waitForStore } from '../../utils/wait-for-store';
 import { errorResult, successResult } from '../ability-result';
@@ -21,9 +22,6 @@ const EDITOR_LOAD_TIMEOUT_MS = 5000;
 
 // The destination's blocks arrive with its render, not with its post entity.
 const NAVIGATION_REFS_TIMEOUT_MS = 1500;
-
-// Lets this turn's stream close before the page unloads.
-const UNLOAD_DELAY_MS = 1000;
 
 // `select`/`dispatch`/`resolveSelect` by store name are untyped, so each
 // store's shape is declared once here and every cast lives in one accessor.
@@ -113,7 +111,7 @@ export interface EditorNavigateIO {
  * to the domain root. Falls back to the usual location off an admin screen,
  * which `isEditorPage()` already rules out.
  */
-const adminUrl = ( file: string ) => {
+export const adminUrl = ( file: string ) => {
 	const [ adminRoot = '/wp-admin' ] = window.location.pathname.match( /^.*\/wp-admin(?=\/)/ ) ?? [];
 
 	return `${ adminRoot }/${ file }`;
@@ -158,7 +156,7 @@ export async function editorNavigate(
 	].join( '&' );
 
 	// Read before the save: that awaits a round trip per dirty entity, and an
-	// unmounting chat would take the history with it.
+	// unmounting dock would take the history with it.
 	const history = io.getHistory();
 
 	// Its own step: a failed save cancels the navigation, and saying "I could
@@ -295,7 +293,7 @@ async function saveEverything(): Promise< void > {
  * match could accept a template or a menu as the destination page — the same
  * invariant `utils/canvas-binding.ts` keys its canvases on.
  */
-const getLoadedPageId = (): number | undefined => {
+export const getLoadedPageId = (): number | undefined => {
 	const editor = editorSelect();
 
 	return editor?.getCurrentPostType?.() === 'page'
@@ -395,17 +393,7 @@ const createIO = (): EditorNavigateIO => ( {
 	getLoadedPageId,
 	restorePostContentEditing,
 	refreshNavigationBlocks,
-	navigateWholePage: ( destination ) => {
-		// After the turn's stream closes, so the result is delivered
-		// before the page unloads.
-		const startedAt = window.location.href;
-		setTimeout( () => {
-			// The user moved on during the delay; leave them there.
-			if ( window.location.href === startedAt ) {
-				window.location.href = destination;
-			}
-		}, UNLOAD_DELAY_MS );
-	},
+	navigateWholePage: loadWholePage,
 } );
 
 /**
@@ -429,7 +417,10 @@ export async function editorNavigateCallback(
 /**
  * Leaves for an editor path without saving first, for a caller whose write
  * must not publish the user's pending work — `edit-entity-record` moving off
- * a record it is about to delete.
+ * a record it is about to delete, and `open-page`.
  */
-export const navigateEditorWithoutSaving = ( path: string ): Promise< AbilityResult > =>
-	editorNavigate( { ...createIO(), saveEverything: async () => {} }, { path } );
+export const navigateEditorWithoutSaving = (
+	path: string,
+	summary?: string
+): Promise< AbilityResult > =>
+	editorNavigate( { ...createIO(), saveEverything: async () => {} }, { path, summary } );

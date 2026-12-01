@@ -597,6 +597,7 @@ export class UserStep extends Component {
 					horizontal
 					shouldDisplayUserExistsError={ ! isWoo && ! isBlazeProOAuth2Client( oauth2Client ) }
 					isSocialFirst={ this.props.isSocialFirst }
+					askEmailTrackingConsent={ ! oauth2Client }
 					labelText={ this.props.translate( 'Your email' ) }
 					disableTosText={ ! isGravatarOAuth2Client( oauth2Client ) }
 					allowedSocialServices={ allowedSocialServices }

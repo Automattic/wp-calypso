@@ -47,7 +47,8 @@ const CANVAS_BOUND_ABILITIES = new Set(
 
 // Abilities whose whole job is to move the canvas, so the move they cause must not
 // read as a violation. Where the destination is knowable the binding follows them
-// to it; otherwise it is dropped. See `resolveNavigationTarget`.
+// to it; otherwise it is dropped. See `bindToEditorPath()`. `open-page` is not one:
+// only WebMCP calls it, and a chat request must not follow it to the new page.
 const CANVAS_MOVING_ABILITIES = new Set(
 	[ 'big-sky/editor-navigate', 'wp-admin/navigate' ].map( normalizeAbilityName )
 );
