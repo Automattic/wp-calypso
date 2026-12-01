@@ -14341,7 +14341,7 @@ __metadata:
     he: "npm:^1.2.0"
     hls.js: "npm:^1.6.16"
     html-loader: "npm:^5.1.0"
-    http-proxy-middleware: "npm:^4.2.1"
+    http-proxy-middleware: "npm:^4.2.2"
     i18n-calypso: "workspace:^"
     ignore-loader: "npm:^0.1.2"
     is-my-json-valid: "npm:^2.20.6"
@@ -19485,16 +19485,16 @@ __metadata:
   languageName: node
   linkType: hard
 
-"http-proxy-middleware@npm:^4.2.1":
-  version: 4.2.1
-  resolution: "http-proxy-middleware@npm:4.2.1"
+"http-proxy-middleware@npm:^4.2.2":
+  version: 4.2.2
+  resolution: "http-proxy-middleware@npm:4.2.2"
   dependencies:
     debug: "npm:^4.4.3"
-    httpxy: "npm:^0.5.4"
+    httpxy: "npm:^0.5.6"
     is-glob: "npm:^4.0.3"
     is-plain-obj: "npm:^4.1.0"
     micromatch: "npm:^4.0.8"
-  checksum: 10c0/7cc306ebccd050fc38140861f40360caed79b08cf250219050326177594da1593cffee128346b36a569c8ab9f0579678fd0bda15af818567991814070c158c9a
+  checksum: 10c0/184863919445103caa6e5202570d780350ebb17c7f3a9b9adf1d3fe11a319bb51ce61ecbb6ccafb67927e4af635ca4f8161f44eb4592462455ca60376302b1c1
   languageName: node
   linkType: hard
 
@@ -19528,7 +19528,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"httpxy@npm:^0.5.4":
+"httpxy@npm:^0.5.6":
   version: 0.5.6
   resolution: "httpxy@npm:0.5.6"
   checksum: 10c0/595c5d9a65718e85d4e9852051beefd51dd9468f782d7e27c1db92d0d581b7b6abdd92765ee6e4a52c37804708cb52331110ff9a836afaf0d4039d953925f3ca
@@ -30244,7 +30244,7 @@ __metadata:
     fsevents: "npm:^2.3.3"
     gettext-parser: "npm:^4.0.3"
     globals: "npm:^14.0.0"
-    http-proxy-middleware: "npm:^4.2.1"
+    http-proxy-middleware: "npm:^4.2.2"
     husky: "npm:^7.0.4"
     i18n-calypso: "workspace:^"
     jsdom: "npm:^20.0.3"

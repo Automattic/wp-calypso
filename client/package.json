@@ -172,7 +172,7 @@
 		"hash.js": "^1.1.7",
 		"he": "^1.2.0",
 		"hls.js": "^1.6.16",
-		"http-proxy-middleware": "^4.2.1",
+		"http-proxy-middleware": "^4.2.2",
 		"i18n-calypso": "workspace:^",
 		"is-my-json-valid": "^2.20.6",
 		"jsdom": "^20.0.3",
