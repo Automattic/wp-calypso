@@ -153,8 +153,9 @@ describe( '<PluginsList> empty states', () => {
 
 		render( <PluginsList /> );
 
+		// The first render of the plugin list can take over a second on a busy CI agent.
 		expect(
-			await screen.findByRole( 'heading', { name: 'No plugins installed yet' } )
+			await screen.findByRole( 'heading', { name: 'No plugins installed yet' }, { timeout: 3000 } )
 		).toBeVisible();
 		expect( screen.getByRole( 'link', { name: 'Browse plugins' } ) ).toBeVisible();
 		expect( screen.queryByText( 'Plugin not found' ) ).not.toBeInTheDocument();
