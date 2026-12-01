@@ -34,6 +34,7 @@ import {
 	siteAdminBarQuery,
 	siteAdminMenuQuery,
 	siteCrontabsQuery,
+	siteEdgeRulesQuery,
 	sitePreviewLinksQuery,
 	sitePrimaryDataCenterQuery,
 	sitePurchasesQuery,
@@ -328,6 +329,34 @@ export const siteOverviewRoute = createRoute( {
 					search={ siteOverviewRoute.useSearch() }
 				/>
 			),
+		} )
+	)
+);
+
+export const siteEdgeRulesRoute = createRoute( {
+	staticData: { requiresSiteTypeSupport: 'edgeRules' },
+	head: () => ( {
+		meta: [
+			{
+				title: __( 'Edge rules' ),
+			},
+		],
+	} ),
+	getParentRoute: () => siteRoute,
+	path: 'edge-rules',
+	loader: async ( { params: { siteSlug } } ) => {
+		const site = await queryClient.ensureQueryData( siteBySlugQuery( siteSlug ) );
+		if ( hasHostingFeature( site, HostingFeatures.EDGE_RULES ) ) {
+			queryClient.prefetchQuery( siteEdgeRulesQuery( site.ID ) );
+		}
+	},
+} ).lazy( () =>
+	import( '../../app-dotcom/routes/sites/site/edge-rules' ).then( ( d ) =>
+		createLazyRoute( 'site-edge-rules' )( {
+			component: function SiteEdgeRules() {
+				const { siteSlug } = siteRoute.useParams();
+				return <d.default siteSlug={ siteSlug } logsUrl={ `/sites/${ siteSlug }/logs/server` } />;
+			},
 		} )
 	)
 );
@@ -1971,6 +2000,7 @@ export const createSitesRoutes = ( config: AppConfig ) => {
 		siteMigrationOverviewRoute,
 		siteMigrationAssistedIntroRoute,
 		siteMigrationShareAccessRoute,
+		...( isEnabled( 'hosting/edge-rules' ) ? [ siteEdgeRulesRoute ] : [] ),
 		siteDeploymentsRoute.addChildren( [ siteDeploymentsListRoute ] ),
 		sitePerformanceRoute.addChildren( [
 			sitePerformanceIndexRoute,
