@@ -122,7 +122,10 @@ test.describe(
 				const customize = page.getByText( 'Customize this design' );
 
 				// Site creation can already have set the theme, so the page may open on Customize.
-				await activate.or( customize ).first().waitFor( { timeout: 30 * 1000 } );
+				await activate
+					.or( customize )
+					.first()
+					.waitFor( { timeout: 30 * 1000 } );
 				if ( await activate.isVisible() ) {
 					await activate.click();
 				}
