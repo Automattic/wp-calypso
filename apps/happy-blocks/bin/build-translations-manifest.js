@@ -2,13 +2,12 @@
 
 const fs = require( 'fs' );
 const path = require( 'path' );
-const glob = require( 'glob' );
 
 const PROJECT_DIR = path.resolve( __dirname, '..' );
 const ROOT_DIR = path.resolve( PROJECT_DIR, '..', '..' );
-const CHUNKS_MAP_PATHS = glob.sync(
-	path.resolve( PROJECT_DIR, 'block-library/*/build/', 'chunks-map.json' )
-);
+const CHUNKS_MAP_PATHS = fs
+	.globSync( path.resolve( PROJECT_DIR, 'block-library/*/build/', 'chunks-map.json' ) )
+	.sort();
 const CALYPSO_STRINGS_PATH = path.resolve( PROJECT_DIR, 'dist', 'calypso-strings.pot' );
 const OUTPUT_PATH = path.resolve( PROJECT_DIR, 'translations-manifest.json' );
 
