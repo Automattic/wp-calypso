@@ -44,7 +44,7 @@ const INTRO_VIDEO_URL =
 	'https://automattic.wordpress.com/wp-content/uploads/2026/11/automattic-agencies-msd-intro-01.mp4';
 
 /**
- * The first visit after the agency switches, on whichever agency page they land on first,
+ * The first visit after the agency moves to the new dashboard, on whichever agency page they land on first,
  * since links from the classic dashboard forward to the matching page.
  */
 export function useWelcomeNoticeEligibility() {
@@ -88,6 +88,18 @@ export default function WelcomeNotice() {
 	const markSeen = () => saveSeen( agency?.dashboard_opt_in?.updated_at ?? '' );
 	const isOwner = agency?.user?.role === OWNER_ROLE;
 	const isMoved = agency?.dashboard_opt_in?.source === 'rollout';
+	let description = __(
+		'We’ve redesigned the portal so it’s easier to find what you need and act on it. Your clients, sites, Marketplace, referrals, and earnings are now grouped in one place, and each site’s details page has everything about that site. It feels familiar across Automattic’s products and suggests next steps based on where your agency is, to help you reach the next tier.'
+	);
+	if ( ! isMoved ) {
+		description = isOwner
+			? __(
+					'You’re getting an early look at the new dashboard before it comes to every agency in December. All the benefits of the program are now grouped to help you focus on clients, growing your business, and earning opportunities. To switch back, open Agency in the sidebar and choose Classic dashboard.'
+				)
+			: __(
+					'Your agency owner turned on an early look at the new dashboard, which comes to every agency in December. All the benefits of the program are now grouped to help you focus on clients, growing your business, and earning opportunities. Your agency owner can switch back to the classic dashboard at any time.'
+				);
+	}
 
 	const hasRecordedView = useRef( false );
 	useEffect( () => {
@@ -181,18 +193,7 @@ export default function WelcomeNotice() {
 								size={ isProminent ? 13 : undefined }
 								lineHeight="20px"
 							>
-								{ isMoved &&
-									__(
-										'We’ve redesigned the portal so it’s easier to find what you need and act on it. Your clients, sites, Marketplace, referrals, and earnings are now grouped in one place, and each site’s details page has everything about that site. It feels familiar across Automattic’s products, and suggests next steps based on where your agency is, to help you reach the next tier.'
-									) }
-								{ ! isMoved &&
-									( isOwner
-										? __(
-												'You’re getting an early look at the new dashboard before it comes to every agency in December. All the benefits of the program are now grouped to help you focus on clients, growing your business, and earning opportunities. To switch back, open Agency in the sidebar and choose Classic dashboard.'
-											)
-										: __(
-												'Your agency owner turned on an early look at the new dashboard, which comes to every agency in December. All the benefits of the program are now grouped to help you focus on clients, growing your business, and earning opportunities. Your agency owner can switch back to the classic dashboard at any time.'
-											) ) }
+								{ description }
 							</Text>
 						</VStack>
 						<VStack className="a4a-dashboard-welcome-notice-chapters" spacing={ 2 }>
