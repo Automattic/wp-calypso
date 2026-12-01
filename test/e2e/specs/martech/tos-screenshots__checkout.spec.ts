@@ -42,7 +42,8 @@ test.describe(
 				for ( const locale of DataHelper.getMag16Locales() ) {
 					await test.step( `Screenshot checkout page for ${ locale }`, async () => {
 						await restAPIClient.setMySettings( { language: locale } );
-						// wordpress.com's edge closes an HTTP/2 connection after 1,000 requests,
+						// wordpress.com's edge closes an HTTP/2 connection after 1,000 requests
+						// (`curl --http2` over one connection opens a new one at the 1,001st),
 						// and crossing that while checkout loads fails its chunk requests. A
 						// context per locale opens new connections, each well under the cap.
 						const context = await browser.newContext( {
