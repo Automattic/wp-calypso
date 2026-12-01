@@ -11,7 +11,6 @@ import {
 	getSitewideExpiryStage,
 	pickSitewideExpiryPurchase,
 } from '../plan-expiry-notice';
-import { isAtomicRevivalCopyTranslated } from './atomic-revival-notice';
 import {
 	findPlanExpiryNoticeDismissMetaKey,
 	getPurchaseExpiryCutoff,
@@ -191,13 +190,7 @@ export function resolveRevivalStep(
 	if ( hasLayoutFailed ) {
 		return 'generic';
 	}
-	if ( getAtomicRevivalStep( layout ) !== candidateStep ) {
-		return null;
-	}
-	if ( isAtomicRevivalCopyTranslated( candidateStep ) ) {
-		return candidateStep;
-	}
-	return candidateStep === 'renew-plan' ? 'generic' : null;
+	return getAtomicRevivalStep( layout ) === candidateStep ? candidateStep : null;
 }
 
 /**
