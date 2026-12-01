@@ -336,18 +336,25 @@ describe( 'useSiteExpiryNotice: the server’s revival step', () => {
 		expect( queryClient.getQueryState( TRANSFER_KEY )?.dataUpdatedAt ?? 0 ).toBe( 0 );
 	} );
 
-	test( 'a step shows from the option alone, with no other request', async () => {
+	test( 'a step shows from the option and the dismissal meta, with no transfer probe', async () => {
 		const unmatched: string[] = [];
 		const onNoMatch = ( request: { path: string } ) => unmatched.push( request.path );
 		nock.emitter.on( 'no match', onNoMatch );
 		nock( 'https://public-api.wordpress.com' )
 			.get( '/rest/v1.2/upgrades' )
 			.query( true )
-			.reply( 200, [] );
+			.reply( 200, [] )
+			.get( `/wp/v2/sites/${ SITE_ID }/users/me` )
+			.query( true )
+			.reply( 200, { id: 1, name: 'me', slug: 'me', meta: { [ DISMISS_KEY ]: 0 } } );
 
 		const { result, queryClient } = renderNotice( { atomicRevivalStep: 'renew-plan' } );
 		await waitFor( () =>
-			expect( result.current ).toEqual( { kind: 'revival', step: 'renew-plan' } )
+			expect( result.current ).toEqual( {
+				kind: 'revival',
+				step: 'renew-plan',
+				dismissMetaKey: DISMISS_KEY,
+			} )
 		);
 		nock.emitter.removeListener( 'no match', onNoMatch );
 		expect( queryClient.getQueryState( TRANSFER_KEY ) ).toMatchObject( {
@@ -355,5 +362,12 @@ describe( 'useSiteExpiryNotice: the server’s revival step', () => {
 			dataUpdatedAt: 0,
 		} );
 		expect( unmatched ).toEqual( [] );
+	} );
+
+	test( 'any dismissal stamp on the site’s key hides the step', async () => {
+		mockApi( { purchases: [], meta: { [ DISMISS_KEY ]: 1 } } );
+		const { result, waitForSettled } = renderNotice( { atomicRevivalStep: 'activate-hosting' } );
+		await waitForSettled( CURRENT_USER_KEY );
+		expect( result.current ).toBeNull();
 	} );
 } );

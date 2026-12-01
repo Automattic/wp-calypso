@@ -65,6 +65,8 @@ export interface SiteExpiryRevertedState {
 export interface SiteExpiryRevivalState {
 	kind: 'revival';
 	step: AtomicRevivalStep;
+	/** The per-site meta key a dismissal writes to, when the site exposes it. */
+	dismissMetaKey?: string;
 }
 
 export type SiteExpiryNoticeState =
@@ -177,12 +179,14 @@ export function useSiteExpiryNotice(
 	const revertedAt = mayBeReverted ? parseRevertedAt( latestTransfer ) : null;
 	const isInRevertWindow =
 		revertedAt !== null && -getCalendarDaysUntil( new Date( revertedAt ) ) < REVERT_NOTICE_DAYS;
+	// A plan with a notice of its own outranks the step.
+	const revivalStep = hasPurchases && ! stage ? atomicRevivalStep : null;
 
 	// `dataUpdatedAt` rather than `isFetchedAfterMount`: the loader has usually
 	// fetched the meta already, and a cache the loader filled is a fetch too.
 	const { data: currentUser, dataUpdatedAt: currentUserUpdatedAt } = useQuery( {
 		...siteCurrentUserQuery( siteId ),
-		enabled: isInRevertWindow || isDismissibleGrace,
+		enabled: isInRevertWindow || isDismissibleGrace || !! revivalStep,
 	} );
 
 	// A dismissal made on another surface only arrives with this fetch, so a
@@ -219,8 +223,9 @@ export function useSiteExpiryNotice(
 			: state;
 	}
 
-	if ( hasPurchases && atomicRevivalStep ) {
-		return { kind: 'revival', step: atomicRevivalStep };
+	// Any stamp hides every step: the reference time of 0 lets no dismissal expire.
+	if ( revivalStep ) {
+		return unlessDismissed( { kind: 'revival', step: revivalStep }, 0 );
 	}
 
 	if ( ! mayBeReverted || isTransferPending || ! isInRevertWindow ) {

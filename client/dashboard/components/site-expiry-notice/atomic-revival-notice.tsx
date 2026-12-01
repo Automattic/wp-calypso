@@ -1,21 +1,14 @@
-import {
-	siteHomeLayoutSkipMutation,
-	siteQueryFilter,
-	sitesQueryKey,
-} from '@automattic/api-queries';
 import { localizeUrl } from '@automattic/i18n-utils';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { createInterpolateElement } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
 import { Link } from '@wordpress/ui';
 import { useEffect, useMemo } from 'react';
 import Notice, { NoticeActionButton, NoticeActionLinkButton } from '../notice';
 import { getExpiryStateName, getSiteRevertedNotice } from '../plan-expiry-notice';
-import { ATOMIC_REVIVAL_VIEWS } from './get-atomic-revival-step';
+import { useExpiryNoticeDismissal } from './use-expiry-notice-dismissal';
 import type { PlanExpiryEventStage } from '../plan-expiry-notice';
 import type { AtomicRevivalStep } from './get-atomic-revival-step';
 import type { SiteExpiryRevivalState } from './use-site-expiry-notice';
-import type { FetchPaginatedSitesResponse, Site } from '@automattic/api-core';
 import type { ReactElement } from 'react';
 
 const ATOMIC_REVIVAL_SUPPORT_URL =
@@ -61,71 +54,6 @@ function getStepContent( step: AtomicRevivalStep, supportLink: ReactElement ) {
 	}
 }
 
-/**
- * Skips the step's My Home view. The cached site reads no step from the click
- * on, as the server will once the skip lands, so the notice goes away at once
- * and stays away on every page. It comes back if the skip fails.
- */
-function useAtomicRevivalDismissal(
-	siteId: number,
-	step: AtomicRevivalStep,
-	recordTracksEvent: AtomicRevivalNoticeProps[ 'recordTracksEvent' ]
-) {
-	const queryClient = useQueryClient();
-	const withoutStep = ( site: Site ) =>
-		site.ID === siteId && site.options
-			? { ...site, options: { ...site.options, atomic_revival_step: null } }
-			: site;
-	// A site fetch still in flight may carry the step back, so it is cancelled first.
-	const clearCachedStep = async () => {
-		await Promise.all( [
-			queryClient.cancelQueries( siteQueryFilter( siteId ) ),
-			queryClient.cancelQueries( { queryKey: sitesQueryKey } ),
-		] );
-		queryClient.setQueriesData< Site >( siteQueryFilter( siteId ), ( site ) =>
-			site ? withoutStep( site ) : site
-		);
-		queryClient.setQueriesData< Site[] | FetchPaginatedSitesResponse >(
-			{ queryKey: sitesQueryKey },
-			( data ) => {
-				if ( Array.isArray( data ) ) {
-					return data.map( withoutStep );
-				}
-				return data?.sites ? { ...data, sites: data.sites.map( withoutStep ) } : data;
-			}
-		);
-	};
-	const { mutate: skip } = useMutation( {
-		...siteHomeLayoutSkipMutation( siteId ),
-		onMutate: async () => {
-			const previous = [
-				...queryClient.getQueriesData( siteQueryFilter( siteId ) ),
-				...queryClient.getQueriesData( { queryKey: sitesQueryKey } ),
-			];
-			await clearCachedStep();
-			return { previous };
-		},
-		onSuccess: clearCachedStep,
-		onError: ( _error, _view, context ) => {
-			context?.previous.forEach( ( [ queryKey, data ] ) =>
-				queryClient.setQueryData( queryKey, data )
-			);
-		},
-	} );
-
-	return ( eventProperties: Record< string, unknown > ) => {
-		recordTracksEvent( 'calypso_purchases_plan_expiry_notice_dismiss', eventProperties );
-		skip( ATOMIC_REVIVAL_VIEWS[ step ], {
-			onError: ( error ) => {
-				recordTracksEvent( 'calypso_purchases_plan_expiry_notice_dismiss_failed', {
-					...eventProperties,
-					error_message: error instanceof Error ? error.message : String( error ),
-				} );
-			},
-		} );
-	};
-}
-
 export interface AtomicRevivalNoticeProps {
 	siteId: number;
 	state: SiteExpiryRevivalState;
@@ -141,7 +69,11 @@ export interface AtomicRevivalNoticeProps {
 	onContactSupport?: ( message: string ) => void;
 }
 
-/** The post-grace notice for a site coming back from the automatic revert, worded for its step. */
+/**
+ * The post-grace notice for a site coming back from the automatic revert,
+ * worded for its step. Dismissible through the meta key wp-admin's banner
+ * shares; one dismissal hides every step.
+ */
 export function AtomicRevivalNotice( {
 	siteId,
 	state,
@@ -153,8 +85,12 @@ export function AtomicRevivalNotice( {
 	restoreBackupUrl,
 	onContactSupport,
 }: AtomicRevivalNoticeProps ) {
-	const { step } = state;
-	const dismiss = useAtomicRevivalDismissal( siteId, step, recordTracksEvent );
+	const { step, dismissMetaKey } = state;
+	const { isDismissed, dismiss } = useExpiryNoticeDismissal(
+		siteId,
+		dismissMetaKey,
+		recordTracksEvent
+	);
 
 	const extraEventPropertiesKey = JSON.stringify( extraEventProperties ?? {} );
 	const stage: PlanExpiryEventStage = 'post-grace';
@@ -216,11 +152,15 @@ export function AtomicRevivalNotice( {
 		</NoticeActionButton>
 	);
 
+	if ( isDismissed ) {
+		return null;
+	}
+
 	return (
 		<Notice
 			variant="error"
 			title={ content.title }
-			onClose={ () => dismiss( eventProperties ) }
+			onClose={ dismiss && ( () => dismiss( eventProperties ) ) }
 			actions={
 				( primary || secondary ) && (
 					<>

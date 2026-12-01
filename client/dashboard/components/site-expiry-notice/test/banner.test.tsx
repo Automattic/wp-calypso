@@ -3,7 +3,6 @@
  */
 
 import { DotcomPlans } from '@automattic/api-core';
-import { siteBySlugQuery } from '@automattic/api-queries';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render as testingLibraryRender, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -20,7 +19,7 @@ import {
 } from '../../plan-expiry-notice/test/fixtures';
 import { SiteExpiryNoticeBanner } from '../banner';
 import type { SiteExpiryNoticeState, SiteExpiryPurchaseState } from '../use-site-expiry-notice';
-import type { Purchase, Site } from '@automattic/api-core';
+import type { Purchase } from '@automattic/api-core';
 import type { ComponentProps } from 'react';
 
 const DISMISS_KEY = 'wp_wpcom_plan_expiry_notice_dismiss';
@@ -43,7 +42,7 @@ function renderBanner(
 ) {
 	const recordTracksEvent = vi.fn();
 	const onContactSupport = vi.fn();
-	const { queryClient } = render(
+	render(
 		<SiteExpiryNoticeBanner
 			siteId={ SITE_ID }
 			state={ state }
@@ -54,7 +53,7 @@ function renderBanner(
 			{ ...extra }
 		/>
 	);
-	return { recordTracksEvent, onContactSupport, queryClient };
+	return { recordTracksEvent, onContactSupport };
 }
 
 beforeEach( () => MockDate.set( NOW ) );
@@ -217,15 +216,13 @@ test( 'without a dismiss key the reverted notice has no close button', () => {
 	expect( screen.queryByRole( 'button', { name: 'Dismiss' } ) ).not.toBeInTheDocument();
 } );
 
-test( 'the restore-backup step leads with the restore, offers support, and dismisses through My Home', async () => {
-	const skip = nock( 'https://public-api.wordpress.com' )
-		.post( `/wpcom/v2/sites/${ SITE_ID }/home/layout/skip`, {
-			view: 'VIEW_REACTIVATE_RESTORE_BACKUP',
-		} )
+test( 'the restore-backup step leads with the restore, offers support, and dismisses through the meta', async () => {
+	const scope = nock( 'https://public-api.wordpress.com' )
+		.post( `/wp/v2/sites/${ SITE_ID }/users/me`, { meta: { [ DISMISS_KEY ]: 1 } } )
 		.query( true )
-		.reply( 200, {} );
+		.reply( 200, { id: 1, name: 'me', slug: 'me', meta: { [ DISMISS_KEY ]: 1 } } );
 	const { recordTracksEvent, onContactSupport } = renderBanner(
-		{ kind: 'revival', step: 'restore-backup' },
+		{ kind: 'revival', step: 'restore-backup', dismissMetaKey: DISMISS_KEY },
 		{ restoreBackupUrl: '/sites/example.com/backups' }
 	);
 
@@ -248,26 +245,10 @@ test( 'the restore-backup step leads with the restore, offers support, and dismi
 	);
 
 	await userEvent.click( screen.getByRole( 'button', { name: 'Dismiss' } ) );
-	await waitFor( () => expect( skip.isDone() ).toBe( true ) );
-} );
-
-test( 'dismissing a step clears it from the cached site at once, and restores it if the skip fails', async () => {
-	nock( 'https://public-api.wordpress.com' )
-		.post( `/wpcom/v2/sites/${ SITE_ID }/home/layout/skip` )
-		.query( true )
-		.delay( 100 )
-		.reply( 500, { message: 'nope' } );
-	const { queryClient } = renderBanner( { kind: 'revival', step: 'renew-plan' } );
-	const siteKey = siteBySlugQuery( 'example.com' ).queryKey;
-	queryClient.setQueryData( siteKey, {
-		ID: SITE_ID,
-		slug: 'example.com',
-		options: { atomic_revival_step: 'renew-plan' },
-	} as Site );
-	const cachedStep = () =>
-		queryClient.getQueryData< Site >( siteKey )?.options?.atomic_revival_step;
-
-	await userEvent.click( screen.getByRole( 'button', { name: 'Dismiss' } ) );
-	expect( cachedStep() ).toBeNull();
-	await waitFor( () => expect( cachedStep() ).toBe( 'renew-plan' ) );
+	expect( screen.queryByText( 'Restore a backup' ) ).not.toBeInTheDocument();
+	await waitFor( () => expect( scope.isDone() ).toBe( true ) );
+	expect( recordTracksEvent ).toHaveBeenCalledWith(
+		'calypso_purchases_plan_expiry_notice_dismiss',
+		expect.objectContaining( { revival_step: 'restore-backup' } )
+	);
 } );
