@@ -23,6 +23,7 @@ import OpenLink from './action-link';
 import Page from './action-page';
 import Promote from './action-promote';
 import Spam from './action-spam';
+import { isHttpUrl, openStatsExternalUrl } from './open-stats-external-url';
 
 const debug = debugFactory( 'calypso:stats:list-item' );
 
@@ -109,9 +110,11 @@ class StatsListItem extends Component {
 				gaEvent = [ 'Clicked', moduleName, 'Summary Link' ].join( ' ' );
 				page( this.props.data.page );
 			} else if ( this.props.data.link && ! this.props.children && ! this.getSiteIdForFollow() ) {
-				gaEvent = [ 'Clicked', moduleName, 'External Link' ].join( ' ' );
+				if ( isHttpUrl( this.props.data.link ) ) {
+					gaEvent = [ 'Clicked', moduleName, 'External Link' ].join( ' ' );
 
-				window.open( this.props.data.link );
+					openStatsExternalUrl( this.props.data.link );
+				}
 			} else if ( ! this.props.children ) {
 				gaEvent = 'Clicked on ' + moduleName;
 			}
