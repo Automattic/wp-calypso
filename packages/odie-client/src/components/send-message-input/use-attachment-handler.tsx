@@ -14,6 +14,7 @@ import { useOdieAssistantContext } from '../../context';
 import { uploadAgentFiles } from '../../data/odie-agent';
 import { useCanUseAgent } from '../../hooks/use-can-use-agent';
 import { useIsWaitingForFirstMessage } from '../../hooks/use-is-pending-direct-chat';
+import { useLoggedOutSession } from '../../hooks/use-logged-out-session';
 import { AttachmentPreviews } from '../attachment-preview';
 
 const NOTICE_BAD_FORMAT = {
@@ -118,10 +119,13 @@ export const useAttachmentHandler = () => {
 		areAgentFilesEnabled,
 	} = useOdieAssistantContext();
 	const canUseAgent = useCanUseAgent();
+	const { isLoggedOutSession } = useLoggedOutSession();
 	const isWaitingForFirstMessage = useIsWaitingForFirstMessage();
 	const canAttachToAgent =
 		!! areAgentFilesEnabled &&
 		canUseAgent &&
+		// Uploads take a user, and a logged-out chat must not be tied to one.
+		! isLoggedOutSession &&
 		chat.provider === 'odie' &&
 		! isWaitingForFirstMessage;
 	const isUploadingToAgentRef = useRef( false );

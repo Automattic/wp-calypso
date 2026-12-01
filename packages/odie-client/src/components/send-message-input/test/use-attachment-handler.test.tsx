@@ -60,6 +60,12 @@ vi.mock( '../../../hooks/use-can-use-agent', () => ( {
 	useCanUseAgent: () => mockCanUseAgent,
 } ) );
 
+let mockIsLoggedOutSession = false;
+
+vi.mock( '../../../hooks/use-logged-out-session', () => ( {
+	useLoggedOutSession: () => ( { isLoggedOutSession: mockIsLoggedOutSession } ),
+} ) );
+
 vi.mock( '../../../hooks/use-is-pending-direct-chat', () => ( {
 	useIsWaitingForFirstMessage: () => false,
 } ) );
@@ -75,6 +81,7 @@ vi.mock( '../../attachment-preview', () => ( {
 beforeEach( () => {
 	vi.clearAllMocks();
 	mockCanUseAgent = false;
+	mockIsLoggedOutSession = false;
 	Object.defineProperty( crypto, 'randomUUID', {
 		configurable: true,
 		value: vi.fn( () => 'temporary-id' ),
@@ -373,6 +380,16 @@ describe( 'useAttachmentHandler – files for the AI', () => {
 			expect( !! result.current.showAttachmentButton ).toBe( isShown );
 		}
 	);
+
+	it( 'does not show the button in a logged-out chat', () => {
+		mockCanUseAgent = true;
+		mockIsLoggedOutSession = true;
+		mockAiChat();
+
+		const { result } = renderHook( () => useAttachmentHandler() );
+
+		expect( !! result.current.showAttachmentButton ).toBe( false );
+	} );
 
 	it( 'rejects a file the AI cannot read', async () => {
 		mockCanUseAgent = true;
