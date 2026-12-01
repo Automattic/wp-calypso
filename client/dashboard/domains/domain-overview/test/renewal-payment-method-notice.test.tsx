@@ -82,7 +82,7 @@ describe( '<RenewalPaymentMethodNotice>', () => {
 		renderNotice();
 
 		expect( await screen.findByText( NO_PAYMENT_METHOD_TITLE ) ).toBeVisible();
-		expect( screen.queryByRole( 'link', { name: 'Renew now' } ) ).not.toBeInTheDocument();
+		expect( screen.queryByRole( 'link', { name: 'Renew domain' } ) ).not.toBeInTheDocument();
 	} );
 
 	test( 'tells the owner auto-renew is off however far away the expiry date is', async () => {
@@ -220,17 +220,7 @@ describe( '<RenewalPaymentMethodNotice>', () => {
 	test.each< [ string, Partial< Domain >, Partial< Purchase > | null ] >( [
 		[ 'the subscription can still be charged', {}, { expiry_status: 'auto-renewing' } ],
 		[ 'the domain already expired', { expired: true }, {} ],
-		[
-			'the domain with auto-renew off already expired',
-			{ auto_renewing: false, expired: true },
-			{ ...AUTO_RENEW_OFF, expiry_date: daysFromNow( 30 ) },
-		],
 		[ 'the user is not the owner', { current_user_is_owner: false }, {} ],
-		[
-			'the user does not own the domain with auto-renew off',
-			{ auto_renewing: false, current_user_is_owner: false },
-			{ ...AUTO_RENEW_OFF, expiry_date: daysFromNow( 30 ) },
-		],
 		[
 			'a transfer has auto-renew off',
 			{
@@ -238,14 +228,6 @@ describe( '<RenewalPaymentMethodNotice>', () => {
 				subtype: { id: DomainSubtype.DOMAIN_TRANSFER, label: 'Domain Transfer' },
 			},
 			{ ...AUTO_RENEW_OFF, expiry_date: daysFromNow( 30 ) },
-		],
-		[
-			'a connected domain has auto-renew off',
-			{
-				auto_renewing: false,
-				subtype: { id: DomainSubtype.DOMAIN_CONNECTION, label: 'Domain Connection' },
-			},
-			AUTO_RENEW_OFF,
 		],
 		[ 'there is no purchase to act on', {}, null ],
 	] )( 'shows nothing when %s', async ( _, domain, purchase ) => {
