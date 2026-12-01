@@ -841,8 +841,8 @@ const assertDefaultContext = ( { url, entry } ) => {
 	describe( 'with environment dashboard-production', () => {
 		let customApp;
 
-		beforeAll( () => {
-			customApp = buildApp( 'dashboard-production' );
+		beforeAll( async () => {
+			customApp = await buildApp( 'dashboard-production' );
 		} );
 
 		beforeEach( () => {
