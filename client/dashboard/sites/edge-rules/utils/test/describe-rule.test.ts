@@ -70,7 +70,7 @@ describe( 'describeRule', () => {
 				action: 'skip_challenge',
 				ips: [ '1.1.1.1', '2.2.2.2', '3.3.3.3', '4.4.4.4', '5.5.5.5', '6.6.6.6' ],
 			} )
-		).toBe( 'Let 1.1.1.1, 2.2.2.2, 3.3.3.3, 4.4.4.4 and 2 more skip challenges' );
+		).toBe( 'Let 1.1.1.1, 2.2.2.2, 3.3.3.3, 4.4.4.4, and 2 more skip challenges' );
 	} );
 
 	test( 'describes headers, ignored query parameters and crawler rules', () => {
@@ -113,7 +113,7 @@ describe( 'describeRule', () => {
 					{ field: 'geo.country', op: 'in', values: [ 'A', 'B', 'C', 'D', 'E', 'F' ] },
 				],
 			} )
-		).toBe( 'Block requests where the country is A, B, C, D or 2 more' );
+		).toBe( 'Block requests where the country is A, B, C, D, or 2 more' );
 	} );
 
 	test( 'falls back to the rule name for unknown rule types', () => {

@@ -27,25 +27,16 @@ function asStrings( value: unknown ): string[] {
 }
 
 function formatList( items: string[], locale: string, type: 'conjunction' | 'disjunction' ) {
+	let listed = items;
 	if ( items.length > MAX_LISTED_VALUES ) {
-		const listed = items.slice( 0, MAX_LISTED_VALUES - 1 );
-		const more = items.length - listed.length;
-		const shown = listed.join( ', ' );
-		return type === 'disjunction'
-			? sprintf(
-					/* translators: %1$s: comma-separated list of values, %2$d: number of values not listed */
-					_n( '%1$s or %2$d more', '%1$s or %2$d more', more ),
-					shown,
-					more
-				)
-			: sprintf(
-					/* translators: %1$s: comma-separated list of values, %2$d: number of values not listed */
-					_n( '%1$s and %2$d more', '%1$s and %2$d more', more ),
-					shown,
-					more
-				);
+		const more = items.length - ( MAX_LISTED_VALUES - 1 );
+		listed = [
+			...items.slice( 0, MAX_LISTED_VALUES - 1 ),
+			/* translators: %d: number of values not listed */
+			sprintf( _n( '%d more', '%d more', more ), more ),
+		];
 	}
-	return new Intl.ListFormat( getIntlLocale( locale ), { style: 'long', type } ).format( items );
+	return new Intl.ListFormat( getIntlLocale( locale ), { style: 'long', type } ).format( listed );
 }
 
 function describeField( field: string, key?: string ): string {
