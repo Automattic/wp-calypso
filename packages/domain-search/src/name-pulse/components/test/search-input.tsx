@@ -5,6 +5,13 @@ import { type Mock, vi } from 'vitest';
 import { TestDomainSearch } from '../../../test-helpers/renderer';
 import { NamePulseSearchInput } from '../search-input';
 
+const hasEnTranslation = vi.hoisted( () => vi.fn( () => true ) );
+
+vi.mock( '@automattic/i18n-utils', async ( importOriginal ) => ( {
+	...( await importOriginal< typeof import( '@automattic/i18n-utils' ) >() ),
+	useHasEnTranslation: () => hasEnTranslation,
+} ) );
+
 const StatefulSearch = ( {
 	onQueryChange,
 	onQueryClear,
@@ -137,6 +144,20 @@ describe( 'NamePulseSearchInput', () => {
 			expect( typedExample() ).not.toBeInTheDocument();
 		} finally {
 			vi.useRealTimers();
+		}
+	} );
+
+	it( 'keeps the Search… placeholder and types no examples until they are translated', () => {
+		hasEnTranslation.mockReturnValue( false );
+		try {
+			const { input } = renderInput();
+
+			expect( input ).toHaveAttribute( 'placeholder', 'Search…' );
+			expect(
+				document.querySelector( '.name-pulse-search-input__typed-example' )
+			).not.toBeInTheDocument();
+		} finally {
+			hasEnTranslation.mockReturnValue( true );
 		}
 	} );
 } );
