@@ -102,11 +102,10 @@ function DomainRow( {
 
 	const isInCart = ( variant: ( typeof variants )[ number ] ) =>
 		variant.productId === product.product_id && ( variant.volume ?? 1 ) === ( product.volume ?? 1 );
-	// What the menu can say about each length. The cart confirms two prices:
-	// a sale on the length in the cart, and, when the plan's domain is the only
-	// one that could take the free year, what each length costs today. Every
-	// other length comes from the cart's variants at its regular price, and says
-	// so, as a sale on one length may not apply to another.
+	// Each length with its price. When the plan's domain is the only one that
+	// could take the free year, that's what it costs today; otherwise it's the
+	// cart's own price for the length. A sale the cart confirms on the length in
+	// the cart says so.
 	const isPricedToday = isPlanDomain && ! isFreeYearUnsettled;
 	const lengthOption = ( variant: ( typeof variants )[ number ] ) => {
 		const length = variant.variantLabel.noun;
@@ -117,14 +116,9 @@ function DomainRow( {
 					'A domain registration length in a menu at its sale price, e.g. "1 year, €2.10 on sale"',
 			} );
 		}
-		if ( ! isPricedToday ) {
-			return translate( '%(length)s, %(price)s regular price', {
-				args: { length, price: formatPrice( variant.priceInteger, currency ) },
-				comment:
-					'A domain registration length in a menu at its regular price, e.g. "2 years, €42 regular price"',
-			} );
-		}
-		const due = getDomainLengthDueToday( variant, variants, true );
+		const due = isPricedToday
+			? getDomainLengthDueToday( variant, variants, true )
+			: variant.priceInteger;
 		return due === 0
 			? translate( '%(length)s, free', {
 					args: { length },
@@ -144,12 +138,7 @@ function DomainRow( {
 	} else if ( deal === 'free-first-year' ) {
 		note = (
 			<>
-				{ price > 0
-					? translate( 'First year free, %(price)s due today', {
-							args: { price: formatPrice( price, currency ) },
-							comment: 'A domain registered for more than a year, with its first year free',
-						} )
-					: translate( 'Free for the first year' ) }
+				{ translate( 'Free for the first year' ) }
 				{ planName && (
 					<InfoTip label={ String( translate( 'Why is this free?' ) ) }>
 						{ translate( 'This domain is free for the first year with the %(plan)s plan.', {
@@ -195,7 +184,6 @@ function DomainRow( {
 			line={ line }
 			remove={ remove }
 			note={ note }
-			hint={ isFreeYearUnsettled && translate( 'Prices shown before your free-year discount.' ) }
 			select={
 				! isGiftOrRenewal &&
 				! product.extra?.hideProductVariants &&

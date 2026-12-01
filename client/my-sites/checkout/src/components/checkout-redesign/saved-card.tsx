@@ -26,7 +26,7 @@ const BRAND_NAMES: Record< string, string > = {
 const LOGO_BRANDS: Record< string, string > = { american_express: 'amex' };
 
 /**
- * A saved card's tile: the brand's mark, "Visa ending in 4242",
+ * A saved card's tile: "Visa ending in 4242" with the brand's mark after it,
  * the name on it and when it expires, then where it's billed. Read from the
  * stored cards checkout has already loaded; anything else keeps its label.
  */
@@ -62,14 +62,16 @@ export function SavedCardContent( { method }: { method: PaymentMethod } ): React
 
 	return (
 		<span className="checkout-redesign-saved-card">
-			<span className="checkout-redesign-saved-card__mark">
-				<PaymentLogo brand={ LOGO_BRANDS[ brandKey ] ?? brandKey } isSummary />
-			</span>
 			<span className="checkout-redesign-saved-card__text">
-				<span className="checkout-redesign-saved-card__title">
-					{ translate( '%(brand)s ending in %(last4)s', {
-						args: { brand: brandName, last4: card.card_last_4 },
-					} ) }
+				<span className="checkout-redesign-saved-card__title-row">
+					<span className="checkout-redesign-saved-card__title">
+						{ translate( '%(brand)s ending in %(last4)s', {
+							args: { brand: brandName, last4: card.card_last_4 },
+						} ) }
+					</span>
+					<span className="checkout-redesign-saved-card__mark">
+						<PaymentLogo brand={ LOGO_BRANDS[ brandKey ] ?? brandKey } isSummary />
+					</span>
 				</span>
 				<span>
 					{ translate( '%(name)s, expires %(date)s', {

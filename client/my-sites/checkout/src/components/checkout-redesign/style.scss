@@ -11,7 +11,11 @@ $checkout-redesign-ease: cubic-bezier( 0.4, 0, 0.2, 1 );
 .checkout-wrapper.checkout-redesign {
 	// The page and pane from the palette (the design's #fcfcfc and #f7f7f7 are
 	// a step off).
-	--checkout-redesign-page: color-mix( in srgb, var( --studio-gray-0 ) 40%, var( --studio-white ) );
+	// The design's #fcfcfc page.
+	--checkout-redesign-page: var(
+		--wpds-color-background-surface-neutral,
+		var( --color-main-background )
+	);
 	--checkout-redesign-pane: var( --studio-gray-0 );
 
 	color: $gray-900;
@@ -91,12 +95,12 @@ $checkout-redesign-ease: cubic-bezier( 0.4, 0, 0.2, 1 );
 
 	// The form sits on the page's own colour does; checkout's
 	// steps and Pay area are white boxes otherwise.
-	&:is(.is-faster-to-pay, .is-price-clarity) .checkout__step-wrapper,
-	&:is(.is-faster-to-pay, .is-price-clarity) .checkout-steps__submit-button-wrapper {
+	&:is( .is-faster-to-pay, .is-price-clarity ) .checkout__step-wrapper,
+	&:is( .is-faster-to-pay, .is-price-clarity ) .checkout-steps__submit-button-wrapper {
 		background: transparent;
 	}
 
-	&:is(.is-faster-to-pay, .is-price-clarity) .checkout-pay-button-footer {
+	&:is( .is-faster-to-pay, .is-price-clarity ) .checkout-pay-button-footer {
 		gap: 24px;
 		margin-block-start: 24px;
 
@@ -107,8 +111,8 @@ $checkout-redesign-ease: cubic-bezier( 0.4, 0, 0.2, 1 );
 	}
 
 	// Variant 1 lines everything up on the form's left edge.
-	&:is(.is-faster-to-pay, .is-price-clarity) .checkout-steps__submit-button-wrapper,
-	&:is(.is-faster-to-pay, .is-price-clarity) .checkout__coupon-area {
+	&:is( .is-faster-to-pay, .is-price-clarity ) .checkout-steps__submit-button-wrapper,
+	&:is( .is-faster-to-pay, .is-price-clarity ) .checkout__coupon-area {
 		padding-inline-start: 0;
 	}
 
@@ -219,7 +223,7 @@ $checkout-redesign-ease: cubic-bezier( 0.4, 0, 0.2, 1 );
 
 	// Both variants mark required fields with an asterisk, and
 	// drop the reminder under Email.
-	&:is(.is-faster-to-pay, .is-price-clarity) {
+	&:is( .is-faster-to-pay, .is-price-clarity ) {
 		// Variant 1's page is the design's off-white, under the grey pane.
 		background: var( --checkout-redesign-page );
 
@@ -463,8 +467,8 @@ $checkout-redesign-ease: cubic-bezier( 0.4, 0, 0.2, 1 );
 	gap: 16px;
 }
 
-// A saved card: the brand's mark, then "Visa ending in 4242" in
-// ink and the name, expiry and billing place in slate.
+// A saved card: "Visa ending in 4242" in ink with the brand's mark
+// after it, then the name, expiry and billing place in slate.
 .checkout-redesign-saved-card {
 	align-items: flex-start;
 	display: flex;
@@ -473,15 +477,21 @@ $checkout-redesign-ease: cubic-bezier( 0.4, 0, 0.2, 1 );
 	width: 100%;
 }
 
+// "Visa ending in 4242" with the brand's mark after it, on one line when they fit.
+.checkout-redesign-saved-card__title-row {
+	align-items: center;
+	display: flex;
+	flex-wrap: wrap;
+	gap: 4px 12px;
+}
+
 .checkout-redesign-saved-card__mark {
-	// Centred on the first line of text (less the logo's own 2px offset).
 	align-items: center;
 	display: flex;
 	flex-shrink: 0;
 	height: 20px;
-	margin-block-start: -2px;
-	justify-content: center;
-	width: 40px;
+	// The logo sits 2px low in its own box: centred on the title line.
+	transform: translateY( -2px );
 
 	> *,
 	.payment-logos {
@@ -515,10 +525,6 @@ $checkout-redesign-ease: cubic-bezier( 0.4, 0, 0.2, 1 );
 .checkout-redesign-saved-card__title {
 	color: $gray-900;
 	font-weight: 500;
-}
-
-.checkout-redesign-saved-card__billing {
-	margin-block-start: 4px;
 }
 
 // "Edit" on the billing line, laid over the tile's corner from beside it.
@@ -869,8 +875,13 @@ $checkout-redesign-ease: cubic-bezier( 0.4, 0, 0.2, 1 );
 	flex-shrink: 0;
 	// A flex item won't shrink below its content without this.
 	min-height: 0;
-	overflow: clip;
-	overflow-clip-margin: 4px;
+
+	// Clipped only while it grows open or folds shut, so an (i) tip inside
+	// can reach past it the rest of the time.
+	&[data-animating] {
+		overflow: clip;
+		overflow-clip-margin: 4px;
+	}
 
 	// Opening: grows from nothing to its own height, whatever that turns out to be.
 	&[data-animate-open] {
@@ -993,7 +1004,7 @@ $checkout-redesign-ease: cubic-bezier( 0.4, 0, 0.2, 1 );
 		pointer-events: none;
 		position: absolute;
 		text-align: start;
-		transform: translateY( 4px );
+		transform: translate( var( --checkout-redesign-tip-shift, 0px ), 4px );
 		transition:
 			opacity 120ms ease-out,
 			transform 120ms ease-out,
@@ -1007,7 +1018,7 @@ $checkout-redesign-ease: cubic-bezier( 0.4, 0, 0.2, 1 );
 	button:hover + [role='tooltip'],
 	button:focus-visible + [role='tooltip'] {
 		opacity: 1;
-		transform: translateY( 0 );
+		transform: translate( var( --checkout-redesign-tip-shift, 0px ), 0 );
 		visibility: visible;
 	}
 }
@@ -1038,6 +1049,15 @@ $checkout-redesign-ease: cubic-bezier( 0.4, 0, 0.2, 1 );
 	.checkout-wrapper.checkout-redesign .checkout-redesign-cart-cards__select.form-select,
 	.checkout-wrapper.checkout-redesign .domain-search-inline__field input[type='text'] {
 		font-size: 1rem;
+	}
+
+	// Phones: a length or term menu spans the card, with its notes under it.
+	.checkout-wrapper.checkout-redesign .checkout-redesign-cart-cards__item-choice {
+		.checkout-redesign-cart-cards__select.form-select {
+			flex: 1 1 100%;
+			max-width: none;
+			width: 100%;
+		}
 	}
 
 	// 32px between the folded summary and the form phone layout.
@@ -1281,7 +1301,7 @@ $checkout-redesign-ease: cubic-bezier( 0.4, 0, 0.2, 1 );
 	margin: 8px 0 0;
 }
 
-@media (prefers-reduced-motion: reduce) {
+@media ( prefers-reduced-motion: reduce ) {
 	.checkout-redesign-coupon__field,
 	.checkout-redesign-coupon__apply {
 		transition: none;
@@ -1291,7 +1311,7 @@ $checkout-redesign-ease: cubic-bezier( 0.4, 0, 0.2, 1 );
 // Phones: the small underlined links get a 44px tall hit area, 8px wider on
 // each side, without changing how they look (tap areas).
 @media (max-width: #{ $break-large - 1 }) {
-	.checkout-wrapper.checkout-redesign:is(.is-faster-to-pay, .is-price-clarity) {
+	.checkout-wrapper.checkout-redesign:is( .is-faster-to-pay, .is-price-clarity ) {
 		.checkout-redesign-cart-cards__remove,
 		.checkout-redesign-cart-cards__nudge .components-button.is-link,
 		.checkout-redesign-cart-cards__card .components-notice .components-button.is-link,
@@ -1393,7 +1413,7 @@ $checkout-redesign-ease: cubic-bezier( 0.4, 0, 0.2, 1 );
 	}
 }
 
-@media (prefers-reduced-motion: reduce) {
+@media ( prefers-reduced-motion: reduce ) {
 	.checkout-redesign-pinned-totals > button {
 		transition: none;
 	}
@@ -1487,8 +1507,13 @@ $checkout-redesign-ease: cubic-bezier( 0.4, 0, 0.2, 1 );
 			margin-block-start: 24px;
 		}
 
+		// 32px from the cards to Contact information, as between the steps.
+		.checkout-redesign-phone-cards .checkout-redesign-cart-cards {
+			margin-block-end: 0;
+		}
+
 		.checkout-main-content {
-			margin-block-start: 24px;
+			margin-block-start: 32px;
 		}
 
 		// 16px sides and 24px between sections phone layout.
@@ -1838,7 +1863,7 @@ body.is-checkout-redesign .masterbar.masterbar--is-checkout {
 	.checkout-redesign-has-moved .checkout-step.is-active {
 		animation: checkout-redesign-step-in 240ms $checkout-redesign-ease;
 
-		@media (prefers-reduced-motion: reduce) {
+		@media ( prefers-reduced-motion: reduce ) {
 			animation: none;
 		}
 	}
@@ -2212,7 +2237,7 @@ body.is-checkout-redesign .masterbar.masterbar--is-checkout {
 		animation: checkout-redesign-tick-in 200ms $checkout-redesign-ease;
 	}
 
-	@media (prefers-reduced-motion: reduce) {
+	@media ( prefers-reduced-motion: reduce ) {
 		&.is-out,
 		&.is-in {
 			animation: none;
@@ -2225,4 +2250,40 @@ body.is-checkout-redesign .masterbar.masterbar--is-checkout {
 	from {
 		opacity: 0;
 	}
+}
+
+// The phone field's country picker, as the design's: 16px in from the edge,
+// the flag and a small grey chevron, and no rule before the number.
+.checkout-wrapper.checkout-redesign .phone-input {
+	.phone-input__select-container {
+		width: 68px;
+	}
+
+	.phone-input__select-inner-container {
+		border-inline-end: 0;
+	}
+
+	.phone-input__flag-container {
+		align-items: center;
+		gap: 4px;
+		justify-content: flex-start;
+		padding: 0 0 0 16px;
+	}
+
+	.phone-input__flag-selector-icon {
+		color: var( --studio-gray-30 );
+		margin: 0;
+	}
+
+	.form-text-input.phone-input__number-input {
+		padding-inline-start: 72px;
+	}
+}
+
+// PayPal's own button sits inline in its wrapper (PayPal insists), which
+// leaves a line's descender below it; in a flex wrapper it's exactly the
+// 48px Pay is.
+.checkout-wrapper.checkout-redesign .checkout-submit-button div:has( > .paypal-buttons ) {
+	display: flex;
+	flex-direction: column;
 }

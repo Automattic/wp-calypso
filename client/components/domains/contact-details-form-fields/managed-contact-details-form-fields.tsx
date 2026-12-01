@@ -289,7 +289,10 @@ export class ManagedContactDetailsFormFields extends Component<
 		return (
 			<Input
 				label={ this.props.translate( 'Email' ) }
-				description={ this.maybeDisplayEmailVerificationNotice() }
+				// The redesign's stacked form drops this reminder, as its design does.
+				description={
+					this.props.isStackedLayout ? undefined : this.maybeDisplayEmailVerificationNotice()
+				}
 				labelClass="contact-details-form-fields__label"
 				additionalClasses="contact-details-form-fields__field"
 				disabled={ this.props.getIsFieldDisabled( 'email' ) }

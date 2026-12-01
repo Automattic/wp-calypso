@@ -1,6 +1,6 @@
 import { useShoppingCart } from '@automattic/shopping-cart';
 import { useViewportMatch } from '@wordpress/compose';
-import { Icon, closeSmall, search } from '@wordpress/icons';
+import { Icon, closeSmall } from '@wordpress/icons';
 import { useTranslate } from 'i18n-calypso';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { WPCOMDomainSearchInline } from 'calypso/components/domains/wpcom-domain-search';
@@ -162,7 +162,15 @@ function DomainSearchSheet( {
 				className="checkout-redesign-domain-sheet__open"
 				onClick={ () => setIsOpen( true ) }
 			>
-				<Icon icon={ search } size={ 20 } />
+				<svg width={ 16 } height={ 16 } viewBox="0 0 16 16" fill="none" aria-hidden>
+					<circle cx="7" cy="7" r="4.75" stroke="currentColor" strokeWidth="1.5" />
+					<path
+						d="M10.5 10.5L14 14"
+						stroke="currentColor"
+						strokeWidth="1.5"
+						strokeLinecap="round"
+					/>
+				</svg>
 				<span className="checkout-redesign-domain-sheet__placeholder">{ placeholder }</span>
 			</button>
 			{ /* The backdrop is the dialog's own ::backdrop; a press outside the sheet closes it. */ }

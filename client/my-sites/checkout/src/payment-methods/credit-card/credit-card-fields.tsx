@@ -4,6 +4,7 @@ import styled from '@emotion/styled';
 import { useI18n } from '@wordpress/react-i18n';
 import { Fragment, useState, useEffect, useRef } from 'react';
 import { recordTracksEvent } from 'calypso/lib/analytics/tracks';
+import { useCheckoutRedesignIdeas } from 'calypso/my-sites/checkout/src/components/checkout-redesign/ideas-context';
 import { LeftColumn, RightColumn } from 'calypso/my-sites/checkout/src/components/ie-fallback';
 import Spinner from 'calypso/my-sites/checkout/src/components/spinner';
 import { logStashEvent } from 'calypso/my-sites/checkout/src/lib/analytics';
@@ -121,14 +122,19 @@ export default function CreditCardFields( {
 	const { formStatus } = useFormStatus();
 	const isDisabled = formStatus !== FormStatus.READY;
 
+	// The redesign's text is antialiased, as the page around Stripe's fields is,
+	// so their text and placeholders read at the same 400 weight as its inputs.
+	const { hasCartCards: isRedesign } = useCheckoutRedesignIdeas();
 	const stripeElementStyle = {
 		base: {
 			fontSize: '14px',
 			color: theme.colors.textColor,
 			fontFamily: theme.fonts.body,
 			fontWeight: theme.weights.normal,
+			...( isRedesign && { fontSmoothing: 'antialiased' } ),
 			'::placeholder': {
 				color: theme.colors.placeHolderTextColor,
+				...( isRedesign && { fontWeight: theme.weights.normal } ),
 			},
 			':disabled': {
 				color: theme.colors.textColorDisabled,

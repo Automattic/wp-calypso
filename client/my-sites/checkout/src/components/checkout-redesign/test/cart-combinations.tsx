@@ -389,7 +389,6 @@ describe( 'Cart cards when the plan’s free year moves to another domain', () =
 			.map( ( option ) => option.textContent );
 	const priceOf = ( item: HTMLElement ) =>
 		item.querySelector( '.checkout-redesign-cart-cards__item-price' )?.textContent;
-	const hint = 'Prices shown before your free-year discount.';
 
 	beforeEach( () => {
 		productVariants.list = lengthsAt( 1300 );
@@ -443,13 +442,12 @@ describe( 'Cart cards when the plan’s free year moves to another domain', () =
 			'Two years, $13',
 			'Hundred years, $2,000',
 		] );
-		expect( screen.queryByText( hint ) ).not.toBeInTheDocument();
 	} );
 
 	// Recorded from the cart, with a $13 domain and a $21 one on a first-year
 	// sale: two years of the second makes it the dearest, so the free year moves
 	// to it and the first domain is charged in full.
-	it( 'prices lengths before the free year, then says where it went', async () => {
+	it( 'prices lengths at the cart’s own prices when the free year could move, then shows where it went', async () => {
 		renderCards(
 			[
 				plan( 'first-example.com' ),
@@ -460,20 +458,18 @@ describe( 'Cart cards when the plan’s free year moves to another domain', () =
 			vi.fn()
 		);
 		expect( optionNames( await menuFor( 'first-example.com' ) ) ).toEqual( [
-			'One year, $13 regular price',
-			'Two years, $26 regular price',
-			'Hundred years, $2,000 regular price',
+			'One year, $13',
+			'Two years, $26',
+			'Hundred years, $2,000',
 		] );
 		// The cart prices the sale for the length in the cart only.
 		expect( optionNames( await menuFor( 'second-example.blog' ) ) ).toEqual( [
 			'One year, $2.10 on sale',
-			'Two years, $42 regular price',
-			'Hundred years, $2,000 regular price',
+			'Two years, $42',
+			'Hundred years, $2,000',
 		] );
 		let first = await itemOf( 'first-example.com' );
 		let second = await itemOf( 'second-example.blog' );
-		expect( within( first ).getByText( hint ) ).toBeVisible();
-		expect( within( second ).getByText( hint ) ).toBeVisible();
 		expect( within( first ).getByText( 'Free for the first year' ) ).toBeVisible();
 		expect( priceOf( first ) ).toBe( '$13$0' );
 		expect( within( second ).getByText( 'On sale for the first year' ) ).toBeVisible();
@@ -490,16 +486,14 @@ describe( 'Cart cards when the plan’s free year moves to another domain', () =
 		);
 		first = await itemOf( 'first-example.com' );
 		second = await itemOf( 'second-example.blog' );
-		expect( within( second ).getByText( 'First year free, $21 due today' ) ).toBeVisible();
+		expect( within( second ).getByText( 'Free for the first year' ) ).toBeVisible();
 		expect( priceOf( second ) ).toBe( '$42$21' );
 		expect( priceOf( first ) ).toBe( '$13' );
-		expect(
-			within( first ).queryByText( /Free for the first year|First year free/ )
-		).not.toBeInTheDocument();
+		expect( within( first ).queryByText( 'Free for the first year' ) ).not.toBeInTheDocument();
 		expect( optionNames( await menuFor( 'second-example.blog' ) ) ).toEqual( [
-			'One year, $21 regular price',
-			'Two years, $42 regular price',
-			'Hundred years, $2,000 regular price',
+			'One year, $21',
+			'Two years, $42',
+			'Hundred years, $2,000',
 		] );
 	} );
 } );

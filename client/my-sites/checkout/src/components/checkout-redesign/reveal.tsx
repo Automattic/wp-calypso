@@ -9,6 +9,18 @@ const prefersReducedMotion = () =>
 	window.matchMedia?.( '(prefers-reduced-motion: reduce)' ).matches;
 
 /**
+ * Clips the box while it grows or folds (see style.scss), and no longer, so
+ * a tip inside can reach past it once it has settled.
+ */
+function markAnimating( element: HTMLElement | null, duration: number ) {
+	if ( ! element || prefersReducedMotion() ) {
+		return;
+	}
+	element.dataset.animating = '';
+	window.setTimeout( () => delete element.dataset.animating, duration + 50 );
+}
+
+/**
  * Something that appears and disappears in the flow Reveal: it
  * grows open and fades in, then folds shut and fades out, instead of popping.
  * While it closes it keeps showing what it last showed. `gap` is the parent's
@@ -47,9 +59,13 @@ export function Reveal( {
 		const element = ref.current;
 		if ( isFirstRender.current ) {
 			isFirstRender.current = false;
+			if ( element?.hasAttribute( 'data-animate-open' ) ) {
+				markAnimating( element, DURATION );
+			}
 			return;
 		}
 		if ( show ) {
+			markAnimating( element, DURATION );
 			// Reopened while folding shut: grow back from where it is, over the
 			// time the fold had taken, instead of jumping to full height.
 			const fold = closing.current;
@@ -76,6 +92,7 @@ export function Reveal( {
 			return;
 		}
 		// Closing: fold from its height now to nothing, then leave the page.
+		element.dataset.animating = '';
 		const animation = element.animate(
 			[
 				{ height: `${ element.offsetHeight }px`, opacity: 1, marginTop: '0px' },

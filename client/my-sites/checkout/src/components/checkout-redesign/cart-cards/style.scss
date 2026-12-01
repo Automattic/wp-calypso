@@ -169,19 +169,6 @@
 	line-height: 20px;
 }
 
-// Beside a menu: its note, then how to read its prices.
-.checkout-redesign-cart-cards__choice-notes {
-	display: flex;
-	flex-direction: column;
-	min-width: 0;
-}
-
-.checkout-redesign-cart-cards__hint {
-	color: var( --studio-gray-50 );
-	font-size: $font-size-medium;
-	line-height: 20px;
-}
-
 // The term list: every term as a row, the chosen one on grey.
 .checkout-redesign-cart-cards__terms {
 	border: 1px solid rgba( $black, 0.16 );
@@ -402,8 +389,10 @@
 	text-align: start;
 	width: 100%;
 
+	// The magnifier is drawn in strokes, in grey, as the desktop field's.
 	svg {
-		fill: currentColor;
+		color: var( --studio-gray-50 );
+		fill: none;
 		flex-shrink: 0;
 	}
 }
@@ -536,7 +525,7 @@
 	}
 }
 
-@media (prefers-reduced-motion: reduce) {
+@media ( prefers-reduced-motion: reduce ) {
 	.checkout-redesign-domain-sheet::backdrop,
 	.checkout-redesign-domain-sheet[open] .checkout-redesign-domain-sheet__panel {
 		animation: none;
