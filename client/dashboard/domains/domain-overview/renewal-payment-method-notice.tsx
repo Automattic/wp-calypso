@@ -21,13 +21,15 @@ type RenewalProblem =
 	| 'no-payment-method'
 	| 'auto-renew-off'
 	| 'auto-renew-off-no-payment-method'
-	| 'expiring-soon';
+	| 'expiring-soon'
+	| 'past-expiry';
 
 /**
  * Why the domain will lapse unless its owner acts: auto-renew is on but the
  * subscription cannot be charged (no payment method, or a card that has
  * already expired), or auto-renew is off. With auto-renew off, a domain close
- * to its expiry date that can be renewed now is `expiring-soon`. Otherwise,
+ * to its expiry date that can be renewed now is `expiring-soon`, or
+ * `past-expiry` once its purchase has passed that date. Otherwise,
  * auto-renew can only be turned back on once the subscription has a payment
  * method that can be charged, so one without it is
  * `auto-renew-off-no-payment-method`.
@@ -59,7 +61,11 @@ function getRenewalProblem( domain: Domain, purchase?: Purchase ): RenewalProble
 	// The purchase can pass its expiry date before the domain is flagged as expired.
 	const isPastExpiry = !! purchase.expiry_date && new Date( purchase.expiry_date ) < new Date();
 
-	if ( canRenewNow && ( isCloseToExpiration( purchase ) || isPastExpiry ) ) {
+	if ( canRenewNow && isPastExpiry ) {
+		return 'past-expiry';
+	}
+
+	if ( canRenewNow && isCloseToExpiration( purchase ) ) {
 		return 'expiring-soon';
 	}
 
@@ -97,6 +103,8 @@ export default function RenewalPaymentMethodNotice( {
 				return __( 'Auto-renew is off' );
 			case 'expiring-soon':
 				return __( 'This domain expires soon' );
+			case 'past-expiry':
+				return __( 'This domain has expired' );
 		}
 	};
 
@@ -121,6 +129,16 @@ export default function RenewalPaymentMethodNotice( {
 						{ date }
 					)
 				: __( 'This domain has no payment method, so it won’t renew automatically.' );
+		}
+
+		if ( problem === 'past-expiry' ) {
+			return sprintf(
+				// translators: %(date)s is the date the domain expired.
+				__(
+					'Auto-renew is off, so this domain didn’t renew automatically. It expired on %(date)s.'
+				),
+				{ date: formatDate( new Date( purchase.expiry_date ), locale, { dateStyle: 'long' } ) }
+			);
 		}
 
 		if ( problem === 'expiring-soon' ) {
@@ -174,7 +192,7 @@ export default function RenewalPaymentMethodNotice( {
 	};
 
 	const getAction = () => {
-		if ( problem === 'expiring-soon' ) {
+		if ( problem === 'expiring-soon' || problem === 'past-expiry' ) {
 			return (
 				<NoticeActionLinkButton href={ getRenewalUrlFromPurchase( purchase ) } variant="solid">
 					{ __( 'Renew domain' ) }
@@ -207,7 +225,7 @@ export default function RenewalPaymentMethodNotice( {
 
 	return (
 		<Notice
-			variant={ problem === 'expiring-soon' ? 'error' : 'warning' }
+			variant={ problem === 'expiring-soon' || problem === 'past-expiry' ? 'error' : 'warning' }
 			title={ getTitle() }
 			actions={ getAction() }
 		>

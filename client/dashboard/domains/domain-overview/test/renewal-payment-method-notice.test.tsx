@@ -10,6 +10,7 @@ const NO_PAYMENT_METHOD_TITLE = 'Add a payment method';
 const EXPIRED_CARD_TITLE = 'Your payment method has expired';
 const AUTO_RENEW_OFF_TITLE = 'Auto-renew is off';
 const EXPIRING_SOON_TITLE = 'This domain expires soon';
+const PAST_EXPIRY_TITLE = 'This domain has expired';
 
 const daysFromNow = ( days: number ) =>
 	new Date( Date.now() + days * 24 * 60 * 60 * 1000 ).toISOString();
@@ -171,14 +172,17 @@ describe( '<RenewalPaymentMethodNotice>', () => {
 		expect( screen.getByRole( 'link', { name: 'Renew domain' } ) ).toBeVisible();
 	} );
 
-	test( 'offers to renew once the purchase is past its expiry date', async () => {
+	test( 'says the domain has expired once the purchase is past its expiry date', async () => {
 		renderNotice(
-			{ auto_renewing: false },
-			{ ...AUTO_RENEW_OFF, expiry_status: 'expired', expiry_date: daysFromNow( -1 ) }
+			{ auto_renewing: false, expiry: '2020-06-15T12:00:00+00:00' },
+			{ ...AUTO_RENEW_OFF, expiry_status: 'expired', expiry_date: '2020-06-15T12:00:00+00:00' }
 		);
 
-		expect( await screen.findByText( EXPIRING_SOON_TITLE ) ).toBeVisible();
+		expect( await screen.findByText( PAST_EXPIRY_TITLE ) ).toBeVisible();
+		expect( screen.getByText( /It expired on June 15, 2020/ ) ).toBeVisible();
 		expect( screen.getByRole( 'link', { name: 'Renew domain' } ) ).toBeVisible();
+		expect( screen.queryByText( EXPIRING_SOON_TITLE ) ).not.toBeInTheDocument();
+		expect( screen.queryByText( /It expires on/ ) ).not.toBeInTheDocument();
 	} );
 
 	test( 'reads auto-renew from the purchase when the domain reports it as off', async () => {
@@ -251,5 +255,6 @@ describe( '<RenewalPaymentMethodNotice>', () => {
 		expect( screen.queryByText( EXPIRED_CARD_TITLE ) ).not.toBeInTheDocument();
 		expect( screen.queryByText( AUTO_RENEW_OFF_TITLE ) ).not.toBeInTheDocument();
 		expect( screen.queryByText( EXPIRING_SOON_TITLE ) ).not.toBeInTheDocument();
+		expect( screen.queryByText( PAST_EXPIRY_TITLE ) ).not.toBeInTheDocument();
 	} );
 } );
