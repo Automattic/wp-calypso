@@ -31,6 +31,7 @@ import { useLoggedOutSession } from '../../hooks/use-logged-out-session';
 import { useOpenInteractionStatusMap } from '../../hooks/use-open-interaction-status-map';
 import { getOpenLiveInteractions } from '../../utils/get-open-live-interactions';
 import { NO_HUMAN_SUPPORT_FLAGS } from '../../utils/human-support-flags';
+import { withoutStreamingMessage } from '../../utils/streaming-message';
 import { getOdieIdFromInteraction } from '../../utils/support-interaction-utils';
 import { JumpToRecent } from './jump-to-recent';
 import { MessagesClusterizer } from './messages-cluster/messages-cluster';
@@ -258,7 +259,8 @@ export const MessagesContainer = ( { currentUser }: ChatMessagesProps ) => {
 				aria-atomic="false"
 				aria-relevant="additions"
 			>
-				{ chat.messages.map( ( message, index ) => (
+				{ /* A partial reply would be read out in pieces, so wait for the whole one. */ }
+				{ withoutStreamingMessage( chat.messages ).map( ( message, index ) => (
 					<div key={ getMessageUniqueIdentifier( message, `chat-message-${ index }` ) }>
 						{ [ 'bot', 'business' ].includes( message.role ) && message.content }
 					</div>
@@ -293,7 +295,9 @@ export const MessagesContainer = ( { currentUser }: ChatMessagesProps ) => {
 				) }
 				<JumpToRecent containerReference={ messagesContainerRef } />
 
-				{ chat.provider === 'odie' && chat.status === 'sending' && <ThinkingPlaceholder /> }
+				{ chat.provider === 'odie' &&
+					chat.status === 'sending' &&
+					! chat.messages.at( -1 )?.isStreaming && <ThinkingPlaceholder /> }
 				{ chat.provider === 'odie' && ( chat.status === 'transfer' || isWaitingForChatClient ) && (
 					<ThinkingPlaceholder
 						content={

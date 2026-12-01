@@ -64,6 +64,21 @@ vi.mock( '../../utils/is-agents-manager-available', () => ( {
 	getIsAgentsManagerAvailable: () => false,
 } ) );
 
+const mockGetAgentToken = vi.fn();
+const mockSendAgentMessage = vi.fn();
+const mockCanLoadAgentClient = vi.fn();
+let mockCanUseAgent = false;
+
+vi.mock( '../odie-agent', () => ( {
+	canLoadAgentClient: () => mockCanLoadAgentClient(),
+	getAgentToken: ( userId: number ) => mockGetAgentToken( userId ),
+	sendAgentMessage: ( params: unknown ) => mockSendAgentMessage( params ),
+} ) );
+
+vi.mock( '../../hooks/use-can-use-agent', () => ( {
+	useCanUseAgent: () => mockCanUseAgent,
+} ) );
+
 let mockCurrentSupportInteraction: SupportInteraction | undefined;
 
 vi.mock( '../use-current-support-interaction', () => ( {
@@ -361,5 +376,92 @@ describe( 'useSendOdieMessage – the cached chat', () => {
 		} );
 
 		await waitFor( () => expect( getChatRequests() ).toHaveLength( 2 ) );
+	} );
+} );
+
+describe( 'useSendOdieMessage – the agent endpoint', () => {
+	const applyChatUpdates = () =>
+		mockSetChat.mock.calls
+			.map( ( [ update ] ) => update )
+			.filter( ( update ) => typeof update === 'function' )
+			.reduce( ( chat, update ) => update( chat ), {
+				messages: [],
+				provider: 'odie',
+				status: 'sending',
+			} );
+
+	beforeEach( () => {
+		vi.clearAllMocks();
+		mockCanUseAgent = true;
+		mockGetAgentToken.mockResolvedValue( 'token' );
+		mockCanLoadAgentClient.mockResolvedValue( true );
+		mockContext();
+	} );
+
+	afterEach( () => {
+		mockCanUseAgent = false;
+	} );
+
+	const send = ( message: Message = userMessage ) => {
+		const queryClient = new QueryClient();
+		const { result } = renderHook( () => useSendOdieMessage( new AbortController().signal ), {
+			wrapper: ( { children }: { children: ReactNode } ) => (
+				<QueryClientProvider client={ queryClient }>{ children }</QueryClientProvider>
+			),
+		} );
+		return act( async () => {
+			await result.current.mutateAsync( message ).catch( () => {} );
+		} );
+	};
+
+	it( 'replaces the partial reply with the finished one', async () => {
+		mockSendAgentMessage.mockImplementation( async ( { onText } ) => {
+			onText( 'Yes, Pay' );
+			return {
+				chat_id: 5,
+				session_id: 'session-1',
+				messages: [ { message_id: 1, content: 'Yes, PayPal works.', context: {} } ],
+			};
+		} );
+
+		await send();
+
+		expect( wpcomRequest ).not.toHaveBeenCalled();
+		expect( applyChatUpdates() ).toMatchObject( {
+			odieId: 5,
+			sessionId: 'session-1',
+			status: 'loaded',
+			messages: [ { message_id: 1, content: 'Yes, PayPal works.' } ],
+		} );
+	} );
+
+	it( 'drops the partial reply and does not send again when the stream breaks', async () => {
+		mockSendAgentMessage.mockImplementation( async ( { onText } ) => {
+			onText( 'Yes, Pay' );
+			throw new Error( 'network error' );
+		} );
+
+		await send();
+
+		expect( wpcomRequest ).not.toHaveBeenCalled();
+		const { messages } = applyChatUpdates();
+		expect( messages ).toHaveLength( 1 );
+		expect( messages[ 0 ].context.flags.is_error_message ).toBe( true );
+	} );
+
+	it.each( [
+		[ 'there is no token', () => mockGetAgentToken.mockResolvedValue( null ) ],
+		[ 'the client cannot load', () => mockCanLoadAgentClient.mockResolvedValue( false ) ],
+	] )( 'uses the old endpoint when %s', async ( _name, mockFailure ) => {
+		mockFailure();
+		( wpcomRequest as Mock ).mockResolvedValue( {
+			chat_id: 5,
+			messages: [ { message_id: 1, content: 'Yes, PayPal works.' } ],
+		} );
+
+		await send();
+
+		expect( mockSendAgentMessage ).not.toHaveBeenCalled();
+		expect( wpcomRequest ).toHaveBeenCalledTimes( 1 );
 	} );
 } );
