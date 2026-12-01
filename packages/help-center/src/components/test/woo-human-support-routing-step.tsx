@@ -9,6 +9,7 @@ import type { WooHandoffData } from '../../human-routing/woo-handoff';
 import type { HumanSupportRequest } from '@automattic/odie-client';
 
 let mockHandoff: { data?: WooHandoff; isPending: boolean };
+let mockIsChatLoaded = true;
 const mockRecordTracksEvent = vi.fn();
 
 vi.mock( '../../data/use-woo-handoff', () => ( {
@@ -30,6 +31,7 @@ vi.mock( '@automattic/odie-client', () => ( {
 			odieId: 7873852,
 			messages: [ { role: 'user', type: 'message', content: 'I need help with my store' } ],
 		},
+		isChatLoaded: mockIsChatLoaded,
 	} ),
 } ) );
 
@@ -108,6 +110,7 @@ beforeEach( () => {
 	// jsdom doesn't scroll, and the chat's waiting line scrolls itself into view.
 	Element.prototype.scrollIntoView = vi.fn();
 	mockHandoff = loaded( merchant() );
+	mockIsChatLoaded = true;
 	vi.mocked( apiFetch ).mockResolvedValue( { success: true, data: 'Sent' } );
 } );
 
@@ -495,6 +498,22 @@ describe( 'WooHumanSupportRoutingStep', () => {
 				'calypso_helpcenter_human_support_ticket_created',
 				{ row_id: 13, help_category: 'start-scale-store', ssr_refreshed: null }
 			);
+			expect( startChat ).not.toHaveBeenCalled();
+		} );
+
+		/** Without the chat client, starting a chat would lose the request. */
+		it( "files a ticket instead of a chat when the chat hasn't loaded", async () => {
+			mockIsChatLoaded = false;
+			renderStep();
+
+			// A paying Tier 2 merchant's account question would start a chat (row 12).
+			await userEvent.selectOptions( question(), 'account' );
+			await userEvent.click( continueButton() );
+
+			expect( await screen.findByText( 'Request sent' ) ).toBeInTheDocument();
+			expect( ticketRequests() ).toEqual( [
+				expect.objectContaining( { helpCategory: 'account' } ),
+			] );
 			expect( startChat ).not.toHaveBeenCalled();
 		} );
 

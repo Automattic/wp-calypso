@@ -57,7 +57,7 @@ export function WooHumanSupportRoutingStep( {
 	const { data: handoff, isPending } = useWooHandoff();
 	const wooHandoff = handoff?.merchant ?? null;
 	const recordTracksEvent = useHelpCenterTracksEvent();
-	const { chat } = useOdieAssistantContext();
+	const { chat, isChatLoaded } = useOdieAssistantContext();
 	const [ ticket, setTicket ] = useState< {
 		plan: WooTicketPlan;
 		rowId: number;
@@ -177,7 +177,8 @@ export function WooHumanSupportRoutingStep( {
 			return;
 		}
 
-		if ( route === 'ticket' || route === 'vendor-ticket' ) {
+		// Without the chat, for example with third-party cookies blocked, a chat becomes a ticket.
+		if ( route === 'ticket' || route === 'vendor-ticket' || ! isChatLoaded ) {
 			const plan = getWooTicketPlan( {
 				question: answers.question,
 				product: showProduct ? product : null,
