@@ -82,11 +82,11 @@ function InfluencedRevenueStrapline( {
 
 const formatAmount = ( value: number ) => formatCurrency( value, 'USD', { stripZeros: true } );
 
-function getNextTier( currentTier: TierItem ) {
+export function getNextTier( currentTier: TierItem ) {
 	return ALL_TIERS.find( ( tier ) => tier.level === currentTier.level + 1 );
 }
 
-function getProgress( currentTier: TierItem, total: number ) {
+export function getInfluencedRevenueProgress( currentTier: TierItem, total: number ) {
 	const nextTier = getNextTier( currentTier );
 
 	if ( ! nextTier ) {
@@ -156,7 +156,10 @@ export default function InfluencedRevenue( {
 		return null;
 	}
 
-	const { headline, caption, label, value } = getProgress( currentTier, totalInfluencedRevenue );
+	const { headline, caption, label, value } = getInfluencedRevenueProgress(
+		currentTier,
+		totalInfluencedRevenue
+	);
 
 	return (
 		<VStack spacing={ 2 }>

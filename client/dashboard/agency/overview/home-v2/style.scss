@@ -1,0 +1,69 @@
+// The bar wraps on narrow screens: badge and caption first, the progress bar on its own line.
+.a4a-home-tier-bar__progress {
+	flex: 1 1 160px;
+	min-width: 120px;
+}
+
+.a4a-home-tier-bar__caption {
+	flex: 0 1 auto;
+}
+
+.a4a-home-tier-bar__row > a,
+.a4a-home-tier-bar__end {
+	margin-inline-start: auto;
+}
+
+.a4a-home-action-icon {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	flex-shrink: 0;
+	width: 48px;
+	height: 48px;
+	border-radius: 4px;
+	background: var(--color-gray-100);
+	color: var(--color-gray-700);
+}
+
+.a4a-home-action-button {
+	flex-shrink: 0;
+}
+
+// Inline rows only: keeps long descriptions off the button.
+.a4a-home-action-button--inline {
+	padding-inline-start: 16px;
+}
+
+// Previews are context, not steps: a dashed edge and no fill set them apart from cards you act on.
+.a4a-home-preview-card.components-card {
+	box-shadow: none;
+	border: 1px dashed var(--color-gray-200, #dcdcde);
+	background: transparent;
+}
+
+// Tiles in a row share a height, with their buttons on one line at the bottom.
+.a4a-home-news-tile {
+	height: 100%;
+}
+
+.a4a-home-news-tile__body {
+	height: 100%;
+}
+
+.a4a-home-news-tile__ctas {
+	margin-top: auto;
+}
+
+// Phones and tablets: badge and target on the first line, the bar on its own line below.
+@media (max-width: 960px) {
+	.a4a-home-tier-bar__progress {
+		order: 1;
+		flex-basis: 100%;
+	}
+
+	.a4a-home-tier-bar__row > a,
+	.a4a-home-tier-bar__end {
+		order: 2;
+		margin-inline-start: 0;
+	}
+}

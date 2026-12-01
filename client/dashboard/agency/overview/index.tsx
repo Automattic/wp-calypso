@@ -1,7 +1,10 @@
 import { activeAgencyQuery, agencyLeadMatchingQuery } from '@automattic/api-queries';
+import { isEnabled } from '@automattic/calypso-config';
 import { useQuery } from '@tanstack/react-query';
+import { Button } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
 import { useAnalytics } from '../../app/analytics';
+import { useAuth } from '../../app/auth';
 import { useLocale } from '../../app/locale';
 import FlashMessage from '../../components/flash-message';
 import { PageHeader } from '../../components/page-header';
@@ -27,15 +30,19 @@ import { useContactSupport } from '../support/use-contact-support';
 import { isProPartnerOrHigher, isVipProPartnerOrHigher } from '../tiers/get-current-agency-tier';
 import { useScheduleCall } from '../tiers/use-schedule-call';
 import { PROGRAM_INCENTIVES_URL } from './constants';
+import HomeV2 from './home-v2';
 import { getAnsweredMatchingProfileCount } from './matching-profile-visibility';
 import AgencyOverviewContent from './overview-content';
 import AgencyOverviewHeader from './overview-header';
+import type { AgencyOverviewLinks } from './overview-content';
 
 export default function AgencyOverview() {
 	const { data: agency } = useQuery( activeAgencyQuery() );
 	const { recordTracksEvent } = useAnalytics();
 	const { openContactForm } = useContactSupport();
 	const locale = useLocale();
+	const { user } = useAuth();
+	const isHomeV2 = isEnabled( 'a4a-home-v2' );
 	const agencyId = agency?.id ?? 0;
 	const approvalStatus = agency?.approval_status;
 	const isPending = approvalStatus === 'pending';
@@ -72,6 +79,53 @@ export default function AgencyOverview() {
 		return <PageLayout header={ <PageHeader title={ __( 'Overview' ) } /> } />;
 	}
 
+	const showMatchingProfileCard =
+		canAccessLeadMatching &&
+		agency.profile?.listing_details?.is_available === true &&
+		answeredRequiredFieldCount !== undefined &&
+		answeredRequiredFieldCount < REQUIRED_LEAD_MATCHING_FIELDS.length;
+	const showContactOptionsAnnouncement =
+		canAccessLeadMatching &&
+		answeredRequiredFieldCount === REQUIRED_LEAD_MATCHING_FIELDS.length &&
+		( ! contact?.phone?.trim() || ! contact?.booking_link?.trim() );
+	const links: AgencyOverviewLinks = {
+		tiers: '/tiers',
+		sites: '/sites',
+		referrals: '/referrals',
+		woopayments: '/woopayments',
+		marketplace: '/marketplace',
+		partnerDirectory: PARTNER_DIRECTORY_ROUTE,
+		leadMatching: PARTNER_DIRECTORY_LEAD_MATCHING_PREFERENCES_ROUTE,
+		contactSupport: () => openContactForm(),
+		helpful: [
+			{
+				id: 'contact-support',
+				label: __( 'Contact sales & support' ),
+				onClick: () => openContactForm(),
+			},
+			...( isVipProPartnerOrHigher( agency.tier?.id )
+				? [
+						{
+							id: 'refer-enterprise-hosting',
+							label: __( 'Refer your client to VIP hosting' ),
+							href: getMarketplaceReferHostingRoute( 'enterprise' ),
+						},
+					]
+				: [] ),
+			{
+				id: 'relaunch-welcome-tour',
+				label: __( 'Take the full tour' ),
+				onClick: openTour,
+			},
+			{
+				id: 'program-incentives',
+				label: __( 'Program incentive details' ),
+				href: PROGRAM_INCENTIVES_URL,
+				isExternal: true,
+			},
+		],
+	};
+
 	return (
 		<PageLayout
 			header={
@@ -80,6 +134,13 @@ export default function AgencyOverview() {
 					url={ agency.url }
 					createdAt={ agency.created_at }
 					locale={ locale }
+					actions={
+						isHomeV2 && (
+							<Button variant="secondary" size="compact" onClick={ () => openContactForm() }>
+								{ __( 'Contact us' ) }
+							</Button>
+						)
+					}
 				/>
 			}
 			notices={
@@ -110,81 +171,68 @@ export default function AgencyOverview() {
 				type="error"
 				message={ __( 'You don’t have permission to view the requested page.' ) }
 			/>
-			{ isWelcomeBandVisible && (
-				<WelcomeBand
-					isPending={ isPending }
-					referralsHref="/referrals"
-					wooPaymentsHref="/woopayments"
+			{ isHomeV2 ? (
+				<HomeV2
+					agencyId={ agencyId }
+					tierId={ agency.tier?.id }
+					influencedRevenue={ agency.influenced_revenue ?? 0 }
+					approvalStatus={ approvalStatus }
+					capabilities={ agency.user?.capabilities }
+					hasPartnerDirectoryListing={ hasPartnerDirectoryListing }
+					showMatchingProfileCard={ showMatchingProfileCard }
+					showContactOptionsAnnouncement={ showContactOptionsAnnouncement }
+					matchingProfileAnswered={ answeredRequiredFieldCount }
+					links={ {
+						...links,
+						library: '/library',
+						vipHosting: isVipProPartnerOrHigher( agency.tier?.id )
+							? getMarketplaceReferHostingRoute( 'enterprise' )
+							: undefined,
+					} }
+					showGreeting={ isWelcomeBandVisible }
+					firstName={ user?.display_name?.split( ' ' )[ 0 ] }
+					hasCommissionActivity={ hasActivity }
+					isLoadingActivity={ isLoadingActivity }
 					onScheduleCall={ scheduleCall }
 					isSchedulingCall={ isSchedulingCall }
 					onTakeTour={ openTour }
+					partnerManager={ agency.partner_manager }
 					recordTracksEvent={ recordTracksEvent }
 				/>
+			) : (
+				<>
+					{ isWelcomeBandVisible && (
+						<WelcomeBand
+							isPending={ isPending }
+							referralsHref="/referrals"
+							wooPaymentsHref="/woopayments"
+							onScheduleCall={ scheduleCall }
+							isSchedulingCall={ isSchedulingCall }
+							onTakeTour={ openTour }
+							recordTracksEvent={ recordTracksEvent }
+						/>
+					) }
+					<AgencyOverviewContent
+						agencyId={ agencyId }
+						tierId={ agency.tier?.id }
+						influencedRevenue={ agency.influenced_revenue ?? 0 }
+						approvalStatus={ approvalStatus }
+						capabilities={ agency.user?.capabilities }
+						hasPartnerDirectoryListing={ hasPartnerDirectoryListing }
+						showMatchingProfileCard={ showMatchingProfileCard }
+						showContactOptionsAnnouncement={ showContactOptionsAnnouncement }
+						matchingProfileAnswered={ answeredRequiredFieldCount }
+						links={ links }
+						onScheduleCall={ scheduleCall }
+						isSchedulingCall={ isSchedulingCall }
+						onRelaunchTour={ openTour }
+						tourLabel={ __( 'Take the full tour' ) }
+						hidesPendingCard={ isWelcomeBandVisible || isWelcomeBandLoading }
+						partnerManager={ agency.partner_manager }
+						recordTracksEvent={ recordTracksEvent }
+					/>
+				</>
 			) }
-			<AgencyOverviewContent
-				agencyId={ agencyId }
-				tierId={ agency.tier?.id }
-				influencedRevenue={ agency.influenced_revenue ?? 0 }
-				approvalStatus={ approvalStatus }
-				capabilities={ agency.user?.capabilities }
-				hasPartnerDirectoryListing={ hasPartnerDirectoryListing }
-				showMatchingProfileCard={
-					canAccessLeadMatching &&
-					agency.profile?.listing_details?.is_available === true &&
-					answeredRequiredFieldCount !== undefined &&
-					answeredRequiredFieldCount < REQUIRED_LEAD_MATCHING_FIELDS.length
-				}
-				showContactOptionsAnnouncement={
-					canAccessLeadMatching &&
-					answeredRequiredFieldCount === REQUIRED_LEAD_MATCHING_FIELDS.length &&
-					( ! contact?.phone?.trim() || ! contact?.booking_link?.trim() )
-				}
-				matchingProfileAnswered={ answeredRequiredFieldCount }
-				links={ {
-					tiers: '/tiers',
-					sites: '/sites',
-					referrals: '/referrals',
-					woopayments: '/woopayments',
-					marketplace: '/marketplace',
-					partnerDirectory: PARTNER_DIRECTORY_ROUTE,
-					leadMatching: PARTNER_DIRECTORY_LEAD_MATCHING_PREFERENCES_ROUTE,
-					contactSupport: () => openContactForm(),
-					helpful: [
-						{
-							id: 'contact-support',
-							label: __( 'Contact sales & support' ),
-							onClick: () => openContactForm(),
-						},
-						...( isVipProPartnerOrHigher( agency.tier?.id )
-							? [
-									{
-										id: 'refer-enterprise-hosting',
-										label: __( 'Refer your client to VIP hosting' ),
-										href: getMarketplaceReferHostingRoute( 'enterprise' ),
-									},
-								]
-							: [] ),
-						{
-							id: 'relaunch-welcome-tour',
-							label: __( 'Take the full tour' ),
-							onClick: openTour,
-						},
-						{
-							id: 'program-incentives',
-							label: __( 'Program incentive details' ),
-							href: PROGRAM_INCENTIVES_URL,
-							isExternal: true,
-						},
-					],
-				} }
-				onScheduleCall={ scheduleCall }
-				isSchedulingCall={ isSchedulingCall }
-				onRelaunchTour={ openTour }
-				tourLabel={ __( 'Take the full tour' ) }
-				hidesPendingCard={ isWelcomeBandVisible || isWelcomeBandLoading }
-				partnerManager={ agency.partner_manager }
-				recordTracksEvent={ recordTracksEvent }
-			/>
 		</PageLayout>
 	);
 }

@@ -49,10 +49,12 @@ export default function AgencyOverviewHeader( {
 	url,
 	createdAt,
 	locale,
-}: AgencyOverviewHeaderInfoProps & { name?: string } ) {
+	actions,
+}: AgencyOverviewHeaderInfoProps & { name?: string; actions?: React.ReactNode } ) {
 	return (
 		<PageHeader
 			title={ name && decodeEntities( name ) }
+			actions={ actions }
 			description={
 				<AgencyOverviewHeaderInfo url={ url } createdAt={ createdAt } locale={ locale } />
 			}
