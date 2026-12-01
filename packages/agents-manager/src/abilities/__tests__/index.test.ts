@@ -1,48 +1,51 @@
-/**
- * @jest-environment jsdom
- */
-jest.mock( '@wordpress/abilities', () => ( {
-	getAbility: jest.fn(),
-	registerAbility: jest.fn(),
-	registerAbilityCategory: jest.fn(),
-	unregisterAbility: jest.fn(),
-} ) );
-jest.mock( '@wordpress/data', () => ( { select: () => undefined, dispatch: () => undefined } ) );
-jest.mock( '@wordpress/core-data', () => ( { store: 'core' } ) );
-jest.mock( '@automattic/agenttic-client', () => ( { getAgentManager: jest.fn() } ), {
-	virtual: true,
-} );
+import { type Mock, vi } from 'vitest';
+import { executeAbilityFromList } from '../execute-ability';
 
-const mockShowComponentCallback = jest.fn();
-jest.mock( '../show-component', () => ( {
+vi.mock( '@wordpress/abilities', () => ( {
+	registerAbility: vi.fn(),
+	registerAbilityCategory: vi.fn(),
+} ) );
+vi.mock( '@wordpress/data', () => ( {
+	select: () => undefined,
+	dispatch: () => undefined,
+	resolveSelect: () => undefined,
+} ) );
+// Reached through the checkpoint engine's navigation domain, and it registers
+// a store on import — which the mocked `@wordpress/data` above cannot serve.
+vi.mock( '@wordpress/blocks', () => ( {
+	createBlock: vi.fn(),
+	parse: vi.fn( () => [] ),
+	serialize: vi.fn( () => '' ),
+} ) );
+vi.mock( '@wordpress/core-data', () => ( { store: 'core' } ) );
+vi.mock( '@automattic/agenttic-client', () => ( { getAgentManager: vi.fn() } ) );
+
+const mockShowComponentCallback = vi.fn();
+vi.mock( '../show-component', () => ( {
 	showComponentAbility: { name: 'big-sky/show-component', callback: mockShowComponentCallback },
 } ) );
 
-const mockShowTemplateCallback = jest.fn();
-jest.mock( '../show-template', () => ( {
+const mockShowTemplateCallback = vi.fn();
+vi.mock( '../show-template', () => ( {
 	showTemplateAbility: { name: 'big-sky/show-template', callback: mockShowTemplateCallback },
 } ) );
 
-import { executeAbilityFromList } from '../execute-ability';
-
 // Registration runs once per module instance, so each test loads fresh
-// modules (and the matching mock instances) to start clean.
+// modules to start clean.
 async function load() {
-	jest.resetModules();
-	const abilities = jest.requireMock( '@wordpress/abilities' );
+	vi.resetModules();
+	const abilities = vi.mocked( await import( '@wordpress/abilities' ) );
 	const facade = await import( '..' );
 	const editorAbilities = await import( '../editor-abilities' );
 	return { ...facade, editorAbilities, ...abilities } as typeof facade & {
 		editorAbilities: typeof editorAbilities;
-		getAbility: jest.Mock;
-		registerAbility: jest.Mock;
-		registerAbilityCategory: jest.Mock;
-		unregisterAbility: jest.Mock;
+		registerAbility: Mock;
+		registerAbilityCategory: Mock;
 	};
 }
 
 // The editor count reads the real editor list, so it stays correct as
-// abilities migrate in; the all-surface names are mirrored by hand (the
+// abilities are added; the all-surface names are mirrored by hand (the
 // facade does not export its list).
 // Compared by name: `load()` resets modules, so instances never match.
 const ALL_SURFACE_ABILITY_NAMES = [ 'wp-admin/navigate' ];
@@ -54,7 +57,7 @@ async function ownedAbilityNames( provider: {
 }
 
 async function editorAbilityCount() {
-	return ( await import( '../editor-abilities' ) ).getEditorAbilities().length;
+	return ( await import( '../editor-abilities' ) ).EDITOR_ABILITIES.length;
 }
 
 async function ownedAbilityCount() {
@@ -67,14 +70,13 @@ function setEditorPage( isEditor: boolean ) {
 }
 
 beforeEach( () => {
-	jest.clearAllMocks();
+	vi.clearAllMocks();
 	document.body.className = '';
-	window.history.replaceState( {}, '', '/' );
 } );
 
 describe( 'abilities facade', () => {
 	it( 'owns only the all-surface abilities off the editor', async () => {
-		const error = jest.spyOn( console, 'error' ).mockImplementation( () => {} );
+		const error = vi.spyOn( console, 'error' ).mockImplementation( () => {} );
 		const { registerAmAbilities, amToolProvider, getAmCheckpointContext, registerAbility } =
 			await load();
 
@@ -89,6 +91,12 @@ describe( 'abilities facade', () => {
 			'Agents Manager does not own the ability: big_sky__show_component'
 		);
 		expect( error ).toHaveBeenCalled();
+	} );
+
+	it( 'offers no editor suggestions off the editor', async () => {
+		const { loadAmEditorSuggestions } = await load();
+
+		await expect( loadAmEditorSuggestions() ).resolves.toBeNull();
 	} );
 
 	it( 'registers the abilities when the chat mounts', async () => {
@@ -115,7 +123,7 @@ describe( 'abilities facade', () => {
 		);
 	} );
 
-	it( 'stays closed on a custom-post-type editor screen', async () => {
+	it( 'stays closed on a custom-post-type classic editor', async () => {
 		document.body.classList.add( 'post-php', 'post-type-product' );
 		const { amToolProvider } = await load();
 
@@ -146,40 +154,19 @@ describe( 'abilities facade', () => {
 		);
 	} );
 
-	it( 'hands only the migrated editor abilities back with `?am_abilities=0`', async () => {
-		setEditorPage( true );
-		window.history.replaceState( {}, '', '/?am_abilities=0' );
-		const { registerAmAbilities, amToolProvider, registerAbility, editorAbilities } = await load();
-		const amOnlyNames = editorAbilities.getEditorAbilities().map( ( { name } ) => name );
-
-		await registerAmAbilities();
-
-		// Registration runs fire-and-forget with the load — let it settle.
-		await new Promise( ( resolve ) => setTimeout( resolve, 0 ) );
-
-		// A migrated ability is handed back; one with no provider copy stays on.
-		expect( amOnlyNames ).not.toContain( 'big-sky/show-component' );
-		expect( amOnlyNames ).toContain( 'big-sky/show-template' );
-		await expect( ownedAbilityNames( amToolProvider ) ).resolves.toEqual( [
-			...ALL_SURFACE_ABILITY_NAMES,
-			...amOnlyNames,
-		] );
-		expect( registerAbility.mock.calls.map( ( [ { name } ] ) => name ) ).toEqual( amOnlyNames );
-	} );
-
 	it( 'retries the load after a failed chunk fetch', async () => {
-		const error = jest.spyOn( console, 'error' ).mockImplementation( () => {} );
+		const error = vi.spyOn( console, 'error' ).mockImplementation( () => {} );
 		setEditorPage( true );
-		jest.resetModules();
+		vi.resetModules();
 		let attempt = 0;
-		jest.doMock( '../editor-abilities', () => {
+		vi.doMock( '../editor-abilities', () => {
 			attempt++;
 			if ( attempt === 1 ) {
 				throw new Error( 'Chunk failed.' );
 			}
 			return {
-				getEditorAbilities: () => [ { name: 'big-sky/show-component' } ],
-				registerEditorAbilities: jest.fn().mockResolvedValue( undefined ),
+				EDITOR_ABILITIES: [ { name: 'big-sky/show-component' } ],
+				registerEditorAbilities: vi.fn().mockResolvedValue( undefined ),
 				getAvailableCheckpoints: () => [],
 			};
 		} );
@@ -195,27 +182,49 @@ describe( 'abilities facade', () => {
 			);
 			expect( error ).toHaveBeenCalled();
 		} finally {
-			jest.dontMock( '../editor-abilities' );
+			vi.doUnmock( '../editor-abilities' );
 		}
 	} );
 
-	it( 'never loads the editor abilities just to read the checkpoint context', async () => {
+	it( 'never loads the editor abilities just to read the checkpoint or the page context', async () => {
 		setEditorPage( true );
-		const { getAmCheckpointContext, registerAbility } = await load();
+		const {
+			getAmAgentBlockId,
+			getAmCheckpointActions,
+			getAmCheckpointContext,
+			getAmEditorContentContext,
+			getAmEditorPostContext,
+			getAmPageContentMarkup,
+			getAmPageStructure,
+			registerAbility,
+		} = await load();
 
 		expect( getAmCheckpointContext() ).toEqual( [] );
+		expect( getAmCheckpointActions() ).toBeNull();
+		expect( getAmPageContentMarkup() ).toBe( '' );
+		expect( getAmPageStructure() ).toBeNull();
+		expect( getAmEditorPostContext() ).toEqual( {} );
+		expect( getAmEditorContentContext() ).toEqual( {} );
+		expect( getAmAgentBlockId( 'uuid-hero' ) ).toBe( 'uuid-hero' );
 		// A load would resolve and register in a later task — let it settle.
 		await new Promise( ( resolve ) => setTimeout( resolve, 0 ) );
 		expect( registerAbility ).not.toHaveBeenCalled();
 	} );
 
+	// Hosts call it across bundles, with whatever they hold.
+	it.each( [ undefined, '' ] )( 'gives a host no block id for %o', async ( clientId ) => {
+		const { getAmAgentBlockId } = await load();
+
+		expect( getAmAgentBlockId( clientId as never ) ).toBe( '' );
+	} );
+
 	it( 'logs registration failures instead of throwing', async () => {
-		const error = jest.spyOn( console, 'error' ).mockImplementation( () => {} );
+		const error = vi.spyOn( console, 'error' ).mockImplementation( () => {} );
 		setEditorPage( true );
-		jest.resetModules();
-		jest.doMock( '../editor-abilities', () => ( {
-			getEditorAbilities: () => [],
-			registerEditorAbilities: jest.fn().mockRejectedValue( new Error( 'Registration exploded.' ) ),
+		vi.resetModules();
+		vi.doMock( '../editor-abilities', () => ( {
+			EDITOR_ABILITIES: [],
+			registerEditorAbilities: vi.fn().mockRejectedValue( new Error( 'Registration exploded.' ) ),
 			getAvailableCheckpoints: () => [],
 		} ) );
 
@@ -230,37 +239,40 @@ describe( 'abilities facade', () => {
 				expect.any( Error )
 			);
 		} finally {
-			jest.dontMock( '../editor-abilities' );
+			vi.doUnmock( '../editor-abilities' );
 		}
 	} );
 
-	it( 'degrades to the all-surface abilities when the chunk fails to load', async () => {
-		const error = jest.spyOn( console, 'error' ).mockImplementation( () => {} );
+	it( 'degrades to the all-surface abilities and no suggestions when the chunk fails to load', async () => {
+		const error = vi.spyOn( console, 'error' ).mockImplementation( () => {} );
 		setEditorPage( true );
-		jest.resetModules();
-		jest.doMock( '../editor-abilities', () => {
+		vi.resetModules();
+		vi.doMock( '../editor-abilities', () => {
 			throw new Error( 'Chunk failed.' );
 		} );
 
 		try {
-			const { registerAmAbilities, amToolProvider } = await import( '..' );
+			const { registerAmAbilities, amToolProvider, loadAmEditorSuggestions } = await import( '..' );
 
 			await expect( registerAmAbilities() ).resolves.toBeUndefined();
 			await expect( ownedAbilityNames( amToolProvider ) ).resolves.toEqual(
 				ALL_SURFACE_ABILITY_NAMES
 			);
+			await expect( loadAmEditorSuggestions() ).resolves.toBeNull();
+			// Vitest wraps the factory's error in one from outside the test's VM context, which
+			// `expect.any( Error )` doesn't recognize.
 			expect( error ).toHaveBeenCalledWith(
 				'[AgentsManager] Failed to load the editor abilities:',
-				expect.any( Error )
+				expect.objectContaining( { message: expect.any( String ) } )
 			);
 		} finally {
-			jest.dontMock( '../editor-abilities' );
+			vi.doUnmock( '../editor-abilities' );
 		}
 	} );
 } );
 
 describe( 'executeAbilityFromList', () => {
-	const stubAbility = ( callback: jest.Mock ) => ( {
+	const stubAbility = ( callback: Mock ) => ( {
 		name: 'big-sky/show-component',
 		label: 'Show component',
 		description: 'Stub ability',
@@ -269,7 +281,7 @@ describe( 'executeAbilityFromList', () => {
 	} );
 
 	it( 'executes an ability by its normalized name', async () => {
-		const callback = jest.fn().mockResolvedValue( { result: { success: true } } );
+		const callback = vi.fn().mockResolvedValue( { result: { success: true } } );
 
 		await expect(
 			executeAbilityFromList( [ stubAbility( callback ) ], 'big_sky__show_component', {} )
@@ -278,8 +290,8 @@ describe( 'executeAbilityFromList', () => {
 	} );
 
 	it( 'logs and rethrows when an ability fails', async () => {
-		const error = jest.spyOn( console, 'error' ).mockImplementation( () => {} );
-		const callback = jest.fn().mockRejectedValue( new Error( 'Callback exploded.' ) );
+		const error = vi.spyOn( console, 'error' ).mockImplementation( () => {} );
+		const callback = vi.fn().mockRejectedValue( new Error( 'Callback exploded.' ) );
 
 		await expect(
 			executeAbilityFromList( [ stubAbility( callback ) ], 'big_sky__show_component', {} )
@@ -291,7 +303,7 @@ describe( 'executeAbilityFromList', () => {
 	} );
 
 	it( 'logs and rethrows for an unknown ability', async () => {
-		const error = jest.spyOn( console, 'error' ).mockImplementation( () => {} );
+		const error = vi.spyOn( console, 'error' ).mockImplementation( () => {} );
 
 		await expect( executeAbilityFromList( [], 'big-sky/unknown', {} ) ).rejects.toThrow(
 			'Agents Manager does not own the ability: big-sky/unknown'
@@ -302,8 +314,7 @@ describe( 'executeAbilityFromList', () => {
 
 describe( 'registerEditorAbilities', () => {
 	it( 'registers the category, then the abilities, exactly once', async () => {
-		const { editorAbilities, registerAbility, registerAbilityCategory, unregisterAbility } =
-			await load();
+		const { editorAbilities, registerAbility, registerAbilityCategory } = await load();
 
 		await editorAbilities.registerEditorAbilities();
 		await editorAbilities.registerEditorAbilities();
@@ -311,9 +322,15 @@ describe( 'registerEditorAbilities', () => {
 		expect( registerAbilityCategory ).toHaveBeenCalledTimes( 1 );
 		expect( registerAbilityCategory ).toHaveBeenCalledWith( 'big-sky', expect.any( Object ) );
 
-		expect( registerAbility ).toHaveBeenCalledTimes( editorAbilities.getEditorAbilities().length );
+		expect( registerAbility ).toHaveBeenCalledTimes( editorAbilities.EDITOR_ABILITIES.length );
+		expect( registerAbility ).toHaveBeenCalledWith(
+			expect.objectContaining( { name: 'big-sky/apply-block-edits' } )
+		);
 		expect( registerAbility ).toHaveBeenCalledWith(
 			expect.objectContaining( { name: 'big-sky/apply-update-theme' } )
+		);
+		expect( registerAbility ).toHaveBeenCalledWith(
+			expect.objectContaining( { name: 'big-sky/capture-canvas' } )
 		);
 		expect( registerAbility ).toHaveBeenCalledWith(
 			expect.objectContaining( { name: 'agents-manager/get-block-tree' } )
@@ -333,37 +350,16 @@ describe( 'registerEditorAbilities', () => {
 		expect( registerAbilityCategory.mock.invocationCallOrder[ 0 ] ).toBeLessThan(
 			registerAbility.mock.invocationCallOrder[ 0 ]
 		);
-		expect( unregisterAbility ).not.toHaveBeenCalled();
 	} );
 
-	it( 'replaces a provider copy when the name is already registered', async () => {
-		const { editorAbilities, getAbility, registerAbility, unregisterAbility } = await load();
-		// The first registration is the one made to collide.
-		const { name } = editorAbilities.getEditorAbilities()[ 0 ];
-		registerAbility.mockRejectedValueOnce(
-			new Error( `Ability "${ name }" is already registered` )
-		);
-		getAbility.mockReturnValue( { name } );
-
-		await editorAbilities.registerEditorAbilities();
-
-		expect( unregisterAbility ).toHaveBeenCalledWith( name );
-		// One extra call: the collision is retried after unregistering.
-		expect( registerAbility ).toHaveBeenCalledTimes(
-			editorAbilities.getEditorAbilities().length + 1
-		);
-	} );
-
-	it( 'does not unregister when the failure is not a collision', async () => {
-		const warn = jest.spyOn( console, 'warn' ).mockImplementation( () => {} );
-		const { editorAbilities, getAbility, registerAbility, unregisterAbility } = await load();
+	it( 'warns and registers the rest when one registration fails', async () => {
+		const warn = vi.spyOn( console, 'warn' ).mockImplementation( () => {} );
+		const { editorAbilities, registerAbility } = await load();
 		registerAbility.mockRejectedValueOnce( new Error( 'Invalid ability definition' ) );
-		getAbility.mockReturnValue( undefined );
 
 		await editorAbilities.registerEditorAbilities();
 
-		expect( unregisterAbility ).not.toHaveBeenCalled();
-		expect( registerAbility ).toHaveBeenCalledTimes( editorAbilities.getEditorAbilities().length );
+		expect( registerAbility ).toHaveBeenCalledTimes( editorAbilities.EDITOR_ABILITIES.length );
 		expect( warn ).toHaveBeenCalled();
 		warn.mockRestore();
 	} );

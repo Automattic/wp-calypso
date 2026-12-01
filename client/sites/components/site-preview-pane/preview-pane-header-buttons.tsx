@@ -7,7 +7,7 @@ import { useI18n } from '@wordpress/react-i18n';
 import { useRef, useEffect, useMemo } from 'react';
 import { useSelector } from 'react-redux';
 import { GuidedTourStep } from 'calypso/components/guided-tour/step';
-import SyncDropdown from 'calypso/dashboard/sites/staging-site-sync-dropdown';
+import SyncDropdown from 'calypso/dashboard/sites/staging-site/components/staging-site-sync-dropdown';
 import { isAtomicTransferredSite } from 'calypso/dashboard/utils/site-atomic-transfers';
 import { useCheckSyncStatus } from 'calypso/sites/staging-site/hooks/use-site-sync-status';
 import { useStagingSite } from 'calypso/sites/staging-site/hooks/use-staging-site';
@@ -85,22 +85,22 @@ const PreviewPaneHeaderButtons = ( { focusRef, itemData }: Props ) => {
 	// Use staging readiness logic like the environment switcher
 	const supportsStaging = siteWithStagingIds
 		? isStagingSite ||
-		  isAtomicTransferredSite( {
+			isAtomicTransferredSite( {
 				is_wpcom_atomic: siteWithStagingIds.is_wpcom_atomic,
 				capabilities: siteWithStagingIds.capabilities,
-		  } )
+			} )
 		: false;
 
 	const shouldShowSyncDropdown = Boolean(
 		supportsStaging &&
-			! isStagingSiteInTransition &&
-			! isStagingSiteDeletionInProgress &&
-			hasStagingSiteJetpackConnection
+		! isStagingSiteInTransition &&
+		! isStagingSiteDeletionInProgress &&
+		hasStagingSiteJetpackConnection
 	);
 
 	const productionSiteId = isStagingSite
-		? site?.options?.wpcom_production_blog_id ?? 0
-		: itemData.blogId ?? 0;
+		? ( site?.options?.wpcom_production_blog_id ?? 0 )
+		: ( itemData.blogId ?? 0 );
 
 	const { resetSyncStatus, isSyncInProgress, status } = useCheckSyncStatus( productionSiteId );
 

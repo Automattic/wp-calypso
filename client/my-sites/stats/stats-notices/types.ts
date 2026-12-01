@@ -10,7 +10,6 @@ export interface StatsNoticeProps {
 	onNoticeViewed?: () => void;
 	onNoticeDismissed?: () => void;
 	isWpcom?: boolean;
-	isAtomic?: boolean;
 	isVip?: boolean;
 	isP2?: boolean;
 	isOwnedByTeam51?: boolean;
@@ -26,10 +25,6 @@ export interface StatsNoticeProps {
 	isOverLimit?: boolean;
 	isNearLimit?: boolean;
 	hasWpcomUpsell?: boolean;
-	canManageOptions?: boolean;
-	hasCommercialStats?: boolean;
-	isPremiumAnalyticsEnabled?: boolean;
-	premiumAnalyticsDashboardUrl?: string | null;
 }
 
 export interface NoticeBodyProps {

@@ -1,41 +1,27 @@
-/**
- * @jest-environment jsdom
- */
-/* eslint-disable import/order -- jest.mock calls must precede imports */
-const mockResumeChat = jest.fn();
+import { renderHook } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { type Mock, vi } from 'vitest';
+import { recordAgentsManagerTracksEvent } from '../../utils/tracks';
+import useAdminBarIntegration from '../use-admin-bar-integration';
+import { useAiChatEntryState } from '../use-ai-chat-entry-state';
 
-jest.mock( '../../stores', () => ( { AGENTS_MANAGER_STORE: 'automattic/agents-manager' } ) );
-jest.mock( '@wordpress/data', () => ( { useSelect: jest.fn( () => false ) } ) );
-jest.mock( 'react-router-dom', () => ( {
-	useLocation: () => ( { pathname: '/chat' } ),
-	useNavigate: () => jest.fn(),
-} ) );
-jest.mock( '../../contexts', () => ( {
+const mockResumeChat = vi.fn();
+
+vi.mock( '../../contexts', () => ( {
 	useAgentsManagerContext: () => ( { resumeChat: mockResumeChat, sectionName: 'wp-admin' } ),
 } ) );
-jest.mock( '../../utils/tracks', () => ( { recordAgentsManagerTracksEvent: jest.fn() } ) );
-jest.mock( '@automattic/calypso-analytics', () => ( {
-	getValidBlogId: () => null,
-	recordTracksEvent: jest.fn(),
-	withSiteContext: ( props: object ) => props,
-} ) );
-jest.mock( '../use-ai-chat-entry-state', () => ( { useAiChatEntryState: jest.fn() } ) );
-jest.mock( '../use-has-ai-chat-entry-button', () => ( {
+vi.mock( '../../utils/tracks', () => ( { recordAgentsManagerTracksEvent: vi.fn() } ) );
+vi.mock( '../use-ai-chat-entry-state', () => ( { useAiChatEntryState: vi.fn() } ) );
+vi.mock( '../use-has-ai-chat-entry-button', () => ( {
 	__esModule: true,
 	default: () => true,
 	ADMIN_BAR_AI_CHAT_BUTTON_ID: 'wp-admin-bar-agents-manager-ai-chat',
 } ) );
 
-import { renderHook } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
-import { recordAgentsManagerTracksEvent } from '../../utils/tracks';
-import useAdminBarIntegration from '../use-admin-bar-integration';
-import { useAiChatEntryState } from '../use-ai-chat-entry-state';
+const mockUseAiChatEntryState = useAiChatEntryState as Mock;
 
-const mockUseAiChatEntryState = useAiChatEntryState as jest.Mock;
-
-const openChat = jest.fn();
-const closeChat = jest.fn();
+const openChat = vi.fn();
+const closeChat = vi.fn();
 
 // The PHP-rendered AI chat button: the row holds the icon and the label.
 const aiChatButton = document.createElement( 'li' );
@@ -51,13 +37,35 @@ const renderWithChatVisible = ( isChatVisible: boolean ) => {
 
 describe( 'useAdminBarIntegration', () => {
 	beforeEach( () => {
-		jest.clearAllMocks();
+		vi.clearAllMocks();
 		aiChatButton.className = '';
 		label.className = 'agents-manager-ai-chat-label';
 		document.body.append( aiChatButton );
 	} );
 
-	afterEach( () => aiChatButton.remove() );
+	afterEach( () => {
+		aiChatButton.remove();
+		delete window.__agentsManagerConfig;
+	} );
+
+	it( 'hides the host-disabled toggle without wiring a click listener and restores it on unmount', () => {
+		window.__agentsManagerConfig = { chatPresentation: { showEntryPoints: false } };
+		const { unmount } = renderWithChatVisible( true );
+		expect( aiChatButton.hidden ).toBe( true );
+		aiChatButton.click();
+		expect( closeChat ).not.toHaveBeenCalled();
+		expect( openChat ).not.toHaveBeenCalled();
+		unmount();
+		expect( aiChatButton.hidden ).toBe( false );
+	} );
+
+	it( 'does not close a non-dismissible chat from a visible toggle', () => {
+		window.__agentsManagerConfig = { chatPresentation: { dismissible: false } };
+		renderWithChatVisible( true );
+		aiChatButton.click();
+		expect( closeChat ).not.toHaveBeenCalled();
+		expect( openChat ).toHaveBeenCalled();
+	} );
 
 	it( 'leaves a page-painted label alone while the chat stays hidden', () => {
 		renderWithChatVisible( false );

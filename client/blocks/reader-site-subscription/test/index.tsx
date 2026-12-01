@@ -1,5 +1,5 @@
 /**
- * @jest-environment jsdom
+ * @vitest-environment jsdom
  */
 import { Reader } from '@automattic/data-stores';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -7,6 +7,7 @@ import { act, render, screen } from '@testing-library/react';
 import React from 'react';
 import { Provider } from 'react-redux';
 import configureStore from 'redux-mock-store';
+import { vi } from 'vitest';
 import {
 	SubscriptionManagerContextProvider,
 	SubscriptionsPortal,
@@ -38,7 +39,7 @@ const mockSiteSubscriptionContext = (
 		},
 		isLoading: false,
 		error: null,
-		navigate: jest.fn(),
+		navigate: vi.fn(),
 	};
 };
 
@@ -90,7 +91,11 @@ describe( 'ReaderSiteSubscription', () => {
 		expect( screen.getByText( /100 subscribers/i ) ).toBeInTheDocument();
 		expect( screen.getByText( date ) ).toBeInTheDocument();
 		expect( screen.getByAltText( 'Test Site' ) ).toBeInTheDocument();
-		expect( screen.getByRole( 'link', { name: 'example.com' } ) ).toBeInTheDocument();
+		const siteLink = screen.getByRole( 'link', { name: /example\.com/ } );
+		expect( siteLink ).toHaveAttribute( 'href', 'https://example.com' );
+		expect( siteLink ).toHaveAttribute( 'rel', 'noopener noreferrer' );
+		expect( siteLink ).toHaveAttribute( 'target', '_blank' );
+		expect( screen.getByRole( 'img', { name: '(opens in a new tab)' } ) ).toBeInTheDocument();
 		expect( screen.getByRole( 'button', { name: 'Unsubscribe' } ) ).toBeEnabled();
 	} );
 

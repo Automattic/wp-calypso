@@ -1,19 +1,26 @@
 /**
- * @jest-environment jsdom
+ * @vitest-environment jsdom
  */
 import { act, screen } from '@testing-library/react';
 import deepFreeze from 'deep-freeze';
 import { createRef } from 'react';
+import { vi } from 'vitest';
 import loginReducer from 'calypso/state/login/reducer';
 import siteConnectionReducer from 'calypso/state/site-connection/reducer';
 import uiReducer from 'calypso/state/ui/reducer';
 import { renderWithProvider } from 'calypso/test-helpers/testing-library';
 import { JetpackSignup } from '../signup.jsx';
 
-jest.mock( 'calypso/components/data/document-head', () => () => 'DocumentHead' );
-jest.mock( 'calypso/components/social-buttons/google', () => () => 'GoogleSocialButton' );
-jest.mock( 'calypso/components/social-buttons/apple', () => () => 'AppleLoginButton' );
-jest.mock( 'calypso/components/social-buttons/github', () => () => 'GitHubLoginButton' );
+vi.mock( 'calypso/components/data/document-head', () => ( { default: () => 'DocumentHead' } ) );
+vi.mock( 'calypso/components/social-buttons/google', () => ( {
+	default: () => 'GoogleSocialButton',
+} ) );
+vi.mock( 'calypso/components/social-buttons/apple', () => ( {
+	default: () => 'AppleLoginButton',
+} ) );
+vi.mock( 'calypso/components/social-buttons/github', () => ( {
+	default: () => 'GitHubLoginButton',
+} ) );
 
 const render = ( el, options ) =>
 	renderWithProvider( el, {
@@ -63,6 +70,30 @@ const DEFAULT_PROPS = deepFreeze( {
 } );
 
 describe( 'JetpackSignup', () => {
+	test( 'uses migration copy and dynamic branding on mixed-plugin signup', () => {
+		const { container } = render(
+			<JetpackSignup
+				{ ...DEFAULT_PROPS }
+				authQuery={ {
+					...DEFAULT_PROPS.authQuery,
+					from: 'wpcom_migration',
+					plugins: [ 'wpcom-migration', 'jetpack' ],
+					connectorPlugins: [ 'wpcom-migration', 'jetpack' ],
+				} }
+			/>
+		);
+		expect( screen.getByRole( 'heading', { name: 'Create your account' } ) ).toBeVisible();
+		expect(
+			screen.getByText(
+				"You'll use it to migrate your site to WordPress.com and connect its other active plugins."
+			)
+		).toBeVisible();
+		expect( container.querySelector( '.connect-screen-brand-header__logo-image' ) ).toHaveAttribute(
+			'src',
+			'jetpack-connect.svg'
+		);
+	} );
+
 	let originalScrollTo;
 
 	beforeAll( () => {
@@ -104,6 +135,7 @@ describe( 'JetpackSignup', () => {
 					...DEFAULT_PROPS.authQuery,
 					from: 'jetpack-connector',
 					plugins: [ 'jetpack', 'woocommerce' ],
+					connectorPlugins: [ 'jetpack', 'woocommerce' ],
 				} }
 			/>
 		);
@@ -112,8 +144,8 @@ describe( 'JetpackSignup', () => {
 	} );
 
 	// Unified-flow signup surface contract:
-	//  - The existing-account escape hatch renders for both unified flows
-	//    (jetpack-connector and jetpack-onboarding).
+	//  - The existing-account escape hatch renders for every unified flow
+	//    (`isUnifiedFlow()`).
 	//  - The features section is intentionally NOT rendered on signup —
 	//    it lives on the authorize surface only. The signup page already
 	//    carries the brand context via BrandHeader, so duplicating the
@@ -126,6 +158,7 @@ describe( 'JetpackSignup', () => {
 					...DEFAULT_PROPS.authQuery,
 					from: 'jetpack-connector',
 					plugins: [ 'woocommerce', 'jetpack' ],
+					connectorPlugins: [ 'woocommerce', 'jetpack' ],
 				} }
 			/>
 		);
@@ -149,6 +182,44 @@ describe( 'JetpackSignup', () => {
 		expect( container.querySelector( '.connect-screen-features-section' ) ).not.toBeInTheDocument();
 	} );
 
+	test.each( [
+		'jetpack-onboarding',
+		'jetpack_premium_analytics_onboarding',
+		'delete_connection_owner_notice',
+	] )( 'from=%s renders the connector header and the existing-account link', ( from ) => {
+		const { container } = render(
+			<JetpackSignup
+				{ ...DEFAULT_PROPS }
+				authQuery={ {
+					...DEFAULT_PROPS.authQuery,
+					from,
+					plugins: [ 'jetpack' ],
+					connectorPlugins: [ 'jetpack' ],
+				} }
+			/>
+		);
+
+		expect(
+			container.querySelector( '.jetpack-connect__authorize-form-wrapper--connector' )
+		).toBeInTheDocument();
+		expect( container.querySelector( '.connect-screen-brand-header' ) ).toBeInTheDocument();
+		expect( screen.getByText( /Already have a WordPress.com account\?/ ) ).toBeInTheDocument();
+	} );
+
+	test.each( [ 'jetpack-onboarding-wizard', 'my-jetpack', 'jetpack-newsletter', 'jetpack-x_y' ] )(
+		'from=%s keeps the legacy signup header',
+		( from ) => {
+			const { container } = render(
+				<JetpackSignup { ...DEFAULT_PROPS } authQuery={ { ...DEFAULT_PROPS.authQuery, from } } />
+			);
+
+			expect(
+				container.querySelector( '.jetpack-connect__authorize-form-wrapper--connector' )
+			).not.toBeInTheDocument();
+			expect( container.querySelector( '.connect-screen-brand-header' ) ).not.toBeInTheDocument();
+		}
+	);
+
 	test( 'non-unified flow renders neither the existing-account link nor the features section', () => {
 		const { container } = render(
 			<JetpackSignup
@@ -157,6 +228,7 @@ describe( 'JetpackSignup', () => {
 					...DEFAULT_PROPS.authQuery,
 					from: 'banner-44-slide-1-dashboard',
 					plugins: [ 'woocommerce' ],
+					connectorPlugins: [ 'woocommerce' ],
 				} }
 			/>
 		);
@@ -168,7 +240,7 @@ describe( 'JetpackSignup', () => {
 	} );
 
 	test( 'handleSubmitSignup forwards from and plugins from authQuery into the signup extra bag', async () => {
-		const createAccount = jest.fn().mockResolvedValue( {} );
+		const createAccount = vi.fn().mockResolvedValue( {} );
 		const signupRef = createRef();
 
 		render(
@@ -180,6 +252,7 @@ describe( 'JetpackSignup', () => {
 					...DEFAULT_PROPS.authQuery,
 					from: 'jetpack-connector',
 					plugins: [ 'woocommerce', 'jetpack' ],
+					connectorPlugins: [ 'woocommerce', 'jetpack' ],
 				} }
 			/>
 		);
@@ -198,95 +271,20 @@ describe( 'JetpackSignup', () => {
 		);
 	} );
 
-	describe( 'isFromJetpackConnector', () => {
-		const isFromJetpackConnector = new JetpackSignup().isFromJetpackConnector;
-
-		test( 'is from jetpack connector', () => {
-			const props = {
-				authQuery: {
-					from: 'jetpack-connector',
-				},
-			};
-
-			expect( isFromJetpackConnector( props ) ).toBe( true );
-		} );
-
-		test( 'does not match jetpack-connector prefix variants', () => {
-			const props = {
-				authQuery: {
-					from: 'jetpack-connector-v2',
-				},
-			};
-
-			expect( isFromJetpackConnector( props ) ).toBe( false );
-		} );
-
-		test( 'is not from jetpack connector', () => {
-			const props = {
-				authQuery: {
-					from: 'jetpack-onboarding',
-				},
-			};
-
-			expect( isFromJetpackConnector( props ) ).toBe( false );
-		} );
-	} );
-
-	describe( 'isFromJetpackOnboarding', () => {
-		const isFromJetpackOnboarding = new JetpackSignup().isFromJetpackOnboarding;
-
-		test( 'is from jetpack onboarding', () => {
-			const props = {
-				authQuery: {
-					from: 'jetpack-onboarding',
-				},
-			};
-
-			expect( isFromJetpackOnboarding( props ) ).toBe( true );
-		} );
-
-		test( 'is not from jetpack onboarding', () => {
-			const props = {
-				authQuery: {
-					from: 'jetpack-connector',
-				},
-			};
-
-			expect( isFromJetpackOnboarding( props ) ).toBe( false );
-		} );
-	} );
-
 	describe( 'isUnifiedConnectionFlow', () => {
 		const instance = new JetpackSignup();
 
-		test( 'returns true for jetpack-onboarding', () => {
-			const props = {
-				authQuery: {
-					from: 'jetpack-onboarding',
-				},
-			};
-
-			expect( instance.isUnifiedConnectionFlow( props ) ).toBe( true );
-		} );
-
-		test( 'returns true for jetpack-connector', () => {
-			const props = {
-				authQuery: {
-					from: 'jetpack-connector',
-				},
-			};
-
-			expect( instance.isUnifiedConnectionFlow( props ) ).toBe( true );
-		} );
-
-		test( 'returns false for other flows', () => {
-			const props = {
-				authQuery: {
-					from: 'woocommerce-onboarding',
-				},
-			};
-
-			expect( instance.isUnifiedConnectionFlow( props ) ).toBe( false );
+		test.each( [
+			[ 'jetpack-onboarding', true ],
+			[ 'jetpack-connector', true ],
+			[ 'jetpack_premium_analytics_onboarding', true ],
+			[ 'jetpack-onboarding-wizard', false ],
+			[ 'woocommerce-onboarding', false ],
+			[ 'my-jetpack', false ],
+			[ 'jetpack-newsletter', false ],
+			[ 'jetpack-x_y', false ],
+		] )( 'from=%s → %s', ( from, expected ) => {
+			expect( instance.isUnifiedConnectionFlow( { authQuery: { from } } ) ).toBe( expected );
 		} );
 	} );
 } );

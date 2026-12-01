@@ -1,47 +1,85 @@
 /**
- * @jest-environment jsdom
+ * @vitest-environment jsdom
  */
-import { createSite } from '@automattic/onboarding';
+import { transferDomainToSite } from '@automattic/api-core';
+import { Site } from '@automattic/data-stores';
+import { addProductsToCart, createSite } from '@automattic/onboarding';
 import { render, waitFor } from '@testing-library/react';
+import { type Mock, vi } from 'vitest';
+import { recordTracksEvent } from 'calypso/lib/analytics/tracks';
 import { useFlowState } from '../../../state-manager/store';
 import CreateSite from '../index';
 
 // The action the step hands to the processing step, captured as it is set.
 let pendingAction: ( () => Promise< unknown > ) | undefined;
 let flowStateStore: Record< string, unknown >;
+const mockReadFlowState = () => flowStateStore;
+let mockBlueprint: string | null = null;
+let mockSiteUrl = 'my-site.wordpress.com';
+let mockQueryParams = new URLSearchParams( '' );
+let mockIsSimplifiedOnboarding = false;
+let mockDomainCartItems: Record< string, unknown >[] = [];
+let mockPlanCartItem: Record< string, unknown > | null = null;
 
-jest.mock( '@automattic/calypso-products', () => ( { isEcommerce: () => false } ) );
+const registeredMove = {
+	product_slug: 'domain_move_internal',
+	meta: 'owned-domain.com',
+	extra: { move_source_site_id: 555 },
+};
 
-jest.mock( '@automattic/data-stores', () => ( {
+// The step passes createSite's aiLaunchpadEnabled parameter last (see its call in ../index.tsx).
+const getAiLaunchpadEnabledArg = () => ( createSite as Mock ).mock.calls[ 0 ].at( -1 );
+const getSignupRefArg = () => ( createSite as Mock ).mock.calls[ 0 ].at( -3 );
+
+vi.mock( '@automattic/calypso-products', () => ( {
+	isEcommerce: () => false,
+	isDomainMoveInternal: ( { product_slug }: { product_slug: string } ) =>
+		product_slug === 'domain_move_internal',
+} ) );
+
+vi.mock( '@automattic/api-core', () => ( { transferDomainToSite: vi.fn() } ) );
+
+vi.mock( '@automattic/data-stores', () => ( {
 	Site: { Visibility: { PublicIndexed: 1, PublicNotIndexed: 0 } },
 	Onboard: { SiteIntent: { Sell: 'sell', Build: 'build' } },
 } ) );
 
-jest.mock( '@automattic/onboarding', () => ( {
+vi.mock( '@automattic/onboarding', () => ( {
 	AI_SITE_BUILDER_FLOW: 'ai-site-builder',
+	SITE_MIGRATION_FLOW: 'site-migration',
+	STUDENT_FLOW: 'student',
+	DIRECT_TO_CART_FLOW: 'direct-to-cart',
 	EDUCATION_FLOW: 'education',
 	ENTREPRENEUR_FLOW: 'entrepreneur',
+	NEWSLETTER_FLOW: 'newsletter',
+	ONBOARDING_FLOW: 'onboarding',
+	STATIC_SITE_IMPORT_FLOW: 'static-site-import',
+	WRITE_NEW_SITE_FLOW: 'write-new-site',
+	WRITE_ON_FLOW: 'write-on',
 	StepContainer: () => null,
 	Step: { Loading: () => null },
-	addProductsToCart: jest.fn(),
-	createSite: jest.fn( async () => ( {
+	addProductsToCart: vi.fn(),
+	createSite: vi.fn( async () => ( {
 		siteId: 111,
 		siteSlug: 'brand-new.wordpress.com',
 		domainItem: undefined,
 	} ) ),
-	setThemeOnSite: jest.fn(),
+	setThemeOnSite: vi.fn(),
 	isAIBuilderOnboardingFlow: () => false,
 	isCopySiteFlow: () => false,
 	isEntrepreneurFlow: () => false,
 	isNewHostedSiteCreationFlow: () => false,
 	isNewsletterFlow: () => false,
-	isReadymadeFlow: () => false,
 	isWriteOnFlow: () => false,
 	isOnboardingFlow: ( flow: string ) => flow === 'onboarding',
 	isNewSiteMigrationFlow: () => false,
 } ) );
 
-jest.mock( '@wordpress/data', () => ( {
+vi.mock( '@tanstack/react-query', () => ( {
+	useQueryClient: () => ( { getQueryData: mockReadFlowState } ),
+} ) );
+
+vi.mock( '@wordpress/data', () => ( {
 	useDispatch: () => ( {
 		setPendingAction: ( action: () => Promise< unknown > ) => {
 			pendingAction = action;
@@ -50,72 +88,73 @@ jest.mock( '@wordpress/data', () => ( {
 	useSelect: () => ( {
 		domainItem: undefined,
 		domainCartItem: undefined,
-		domainCartItems: [],
-		planCartItem: null,
+		domainCartItems: mockDomainCartItems,
+		planCartItem: mockPlanCartItem,
 		productCartItems: [],
 		selectedSiteTitle: 'My site',
-		siteUrl: 'my-site.wordpress.com',
+		siteUrl: mockSiteUrl,
 		progress: 0,
 		partnerBundle: null,
 		gardenName: null,
 		gardenPartnerName: null,
+		blueprint: mockBlueprint,
 	} ),
 } ) );
 
-jest.mock( '@wordpress/react-i18n', () => ( { useI18n: () => ( { __: ( s: string ) => s } ) } ) );
+vi.mock( '@wordpress/react-i18n', () =>
+	( ( m ) => ( { ...m, default: m } ) )( { useI18n: () => ( { __: ( s: string ) => s } ) } )
+);
 
-jest.mock( 'calypso/components/data/document-head', () => () => null );
-jest.mock( 'calypso/components/loading', () => () => null );
-jest.mock( 'calypso/data/ecommerce/use-add-ecommerce-trial-mutation', () => () => ( {
-	mutateAsync: jest.fn(),
+vi.mock( 'calypso/components/data/document-head', () => ( { default: () => null } ) );
+vi.mock( 'calypso/components/loading', () => ( { default: () => null } ) );
+vi.mock( 'calypso/data/ecommerce/use-add-ecommerce-trial-mutation', () => ( {
+	default: () => ( {
+		mutateAsync: vi.fn(),
+	} ),
 } ) );
-jest.mock( 'calypso/landing/stepper/hooks/use-query', () => ( {
-	useQuery: () => new URLSearchParams( '' ),
+vi.mock( 'calypso/landing/stepper/hooks/use-query', () => ( {
+	useQuery: () => mockQueryParams,
 } ) );
-jest.mock( 'calypso/landing/stepper/stores', () => ( { ONBOARD_STORE: 'ONBOARD_STORE' } ) );
-jest.mock( 'calypso/landing/stepper/utils/wow-funnel', () => ( {
+vi.mock( 'calypso/landing/stepper/stores', () => ( { ONBOARD_STORE: 'ONBOARD_STORE' } ) );
+vi.mock( 'calypso/landing/stepper/utils/wow-funnel', () => ( {
 	getWowFunnelArgs: () => ( {} ),
 	getWowFunnelFromWfm: () => false,
 	getWowFunnelSlug: () => '',
-	logWowFunnelEvent: jest.fn(),
+	logWowFunnelEvent: vi.fn(),
 	wowFunnelSiteIsPaid: () => false,
 } ) );
-jest.mock( 'calypso/landing/stepper/utils/wow-funnel-site', () => ( {
-	startWowFunnelSite: jest.fn(),
+vi.mock( 'calypso/landing/stepper/utils/wow-funnel-site', () => ( {
+	startWowFunnelSite: vi.fn(),
 } ) );
-jest.mock( 'calypso/lib/ai-launchpad', () => ( {
-	resolveLaunchpadPersonalizationVariation: jest.fn( async () => 'control' ),
-} ) );
-jest.mock( 'calypso/lib/analytics/tracks', () => ( { recordTracksEvent: jest.fn() } ) );
-jest.mock( 'calypso/lib/wp', () => ( { req: { get: jest.fn(), post: jest.fn() } } ) );
-jest.mock( 'calypso/signup/storageUtils', () => ( {
+vi.mock( 'calypso/lib/analytics/tracks', () => ( { recordTracksEvent: vi.fn() } ) );
+vi.mock( 'calypso/lib/wp', () =>
+	( ( m ) => ( { ...m, default: m } ) )( { req: { get: vi.fn(), post: vi.fn() } } )
+);
+vi.mock( 'calypso/signup/storageUtils', () => ( {
 	retrieveSignupDestination: () => null,
 	getSignupCompleteFlowName: () => null,
 	wasSignupCheckoutPageUnloaded: () => false,
 	getSignupCompleteSlug: () => null,
 } ) );
-jest.mock( 'calypso/state', () => ( { useSelector: () => undefined } ) );
-jest.mock( 'calypso/state/imports/url-analyzer/selectors', () => ( { getUrlData: jest.fn() } ) );
-jest.mock( '../../../../../hooks/use-simplified-onboarding', () => ( {
-	useSimplifiedOnboarding: () => [ false, false ],
+vi.mock( 'calypso/state', () => ( { useSelector: () => undefined } ) );
+vi.mock( 'calypso/state/imports/url-analyzer/selectors', () => ( { getUrlData: vi.fn() } ) );
+vi.mock( '../../../../../hooks/use-simplified-onboarding', () => ( {
+	useSimplifiedOnboarding: () => [ false, mockIsSimplifiedOnboarding ],
 } ) );
-jest.mock( '../../../../helpers/should-use-step-container-v2', () => ( {
+vi.mock( '../../../../helpers/should-use-step-container-v2', () => ( {
 	shouldUseStepContainerV2: () => true,
 } ) );
-jest.mock( '../../../state-manager/store', () => ( { useFlowState: jest.fn() } ) );
-jest.mock( '../../playground/lib/constants', () => ( {
-	SESSION_KEY_FROM_PLAYGROUND_PUBLISH: 'from-playground-publish',
-} ) );
-jest.mock( '../early-provisioning', () => ( {
+vi.mock( '../../../state-manager/store', () => ( { useFlowState: vi.fn() } ) );
+vi.mock( '../early-provisioning', () => ( {
 	EARLY_PROVISION_TARGET_WPCOM_ATOMIC: 'wpcom-atomic',
 	getEarlyCreatedSiteId: () => null,
-	pollForAtomicProvisioning: jest.fn(),
+	pollForAtomicProvisioning: vi.fn(),
 } ) );
 
 // Mounts the step and hands back the action it registered, which is what the processing step runs.
-const runStep = async () => {
+const runStep = async ( { flow = 'onboarding' }: { flow?: string } = {} ) => {
 	const StepComponent = CreateSite as unknown as React.ComponentType< Record< string, unknown > >;
-	render( <StepComponent navigation={ { submit: jest.fn() } } flow="onboarding" /> );
+	render( <StepComponent navigation={ { submit: vi.fn() } } flow={ flow } /> );
 
 	await waitFor( () => expect( pendingAction ).toBeDefined() );
 
@@ -126,9 +165,17 @@ describe( 'create-site', () => {
 	beforeEach( () => {
 		pendingAction = undefined;
 		flowStateStore = {};
-		jest.clearAllMocks();
-		( useFlowState as jest.Mock ).mockImplementation( () => ( {
+		mockBlueprint = null;
+		mockSiteUrl = 'my-site.wordpress.com';
+		mockQueryParams = new URLSearchParams( '' );
+		mockIsSimplifiedOnboarding = false;
+		mockDomainCartItems = [];
+		mockPlanCartItem = null;
+		vi.clearAllMocks();
+		( useFlowState as Mock ).mockImplementation( () => ( {
 			get: ( key: string ) => flowStateStore[ key ],
+			sessionId: 'migration-session',
+			queryKey: [ 'stepper-state-item', 'site-migration', 'migration-session', 'v1' ],
 			set: ( key: string, value: unknown ) => {
 				flowStateStore[ key ] = value;
 			},
@@ -162,6 +209,24 @@ describe( 'create-site', () => {
 		expect( result ).toMatchObject( { siteId: 222, siteSlug: 'already-made.wordpress.com' } );
 	} );
 
+	it( 'reuses an unnamed migration site', async () => {
+		mockSiteUrl = '';
+		( useFlowState as Mock ).mockImplementation( () => ( {
+			get: () => undefined,
+			sessionId: 'migration-session',
+			queryKey: [ 'migration-session' ],
+			set: ( key: string, value: unknown ) => {
+				flowStateStore = { [ key ]: value };
+			},
+		} ) );
+		await runStep( { flow: 'site-migration' } );
+		const handoff = { from: 'https://source.example.com' };
+		flowStateStore.migrationHandoff = handoff;
+		await pendingAction!();
+		expect( createSite ).toHaveBeenCalledTimes( 1 );
+		expect( flowStateStore.migrationHandoff ).toEqual( handoff );
+	} );
+
 	// Nothing scopes the record to one run — the onboarding flow doesn't declare
 	// `__experimentalUseSessions`, so its state is keyed on the flow alone and outlives the signup
 	// that wrote it. A later signup asking for a different site has to create one.
@@ -184,7 +249,7 @@ describe( 'create-site', () => {
 	// action again whenever it mounts again, so this is the double-POST seen in production.
 	it( 'asks /sites/new once when a second run starts while the first is still creating', async () => {
 		let finishFirstCreate: ( site: unknown ) => void = () => {};
-		( createSite as jest.Mock ).mockImplementationOnce(
+		( createSite as Mock ).mockImplementationOnce(
 			() =>
 				new Promise( ( resolve ) => {
 					finishFirstCreate = resolve;
@@ -192,7 +257,7 @@ describe( 'create-site', () => {
 		);
 
 		const StepComponent = CreateSite as unknown as React.ComponentType< Record< string, unknown > >;
-		render( <StepComponent navigation={ { submit: jest.fn() } } flow="onboarding" /> );
+		render( <StepComponent navigation={ { submit: vi.fn() } } flow="onboarding" /> );
 		await waitFor( () => expect( pendingAction ).toBeDefined() );
 
 		const firstRun = pendingAction!();
@@ -220,10 +285,10 @@ describe( 'create-site', () => {
 	// every later run for the same name — Back from the error step, or another mount of the
 	// processing step — joins the old rejection instead of asking again.
 	it( 'asks /sites/new again after a failed creation instead of joining the stale rejection', async () => {
-		( createSite as jest.Mock ).mockRejectedValueOnce( new Error( 'boom' ) );
+		( createSite as Mock ).mockRejectedValueOnce( new Error( 'boom' ) );
 
 		const StepComponent = CreateSite as unknown as React.ComponentType< Record< string, unknown > >;
-		render( <StepComponent navigation={ { submit: jest.fn() } } flow="onboarding" /> );
+		render( <StepComponent navigation={ { submit: vi.fn() } } flow="onboarding" /> );
 		await waitFor( () => expect( pendingAction ).toBeDefined() );
 
 		await expect( pendingAction!() ).rejects.toThrow( 'boom' );
@@ -235,9 +300,148 @@ describe( 'create-site', () => {
 		expect( createSite ).toHaveBeenCalledTimes( 2 );
 	} );
 
+	// A move on the Free plan costs nothing, so the step moves the domain without a checkout.
+	it( 'moves a registered domain to the new site on the Free plan, without checkout', async () => {
+		mockDomainCartItems = [ registeredMove ];
+
+		await expect( runStep() ).resolves.toMatchObject( { goToCheckout: false } );
+
+		expect( transferDomainToSite ).toHaveBeenCalledWith( 'owned-domain.com', 555, 111 );
+		expect( addProductsToCart ).not.toHaveBeenCalled();
+	} );
+
+	it( 'leaves a domain move in the cart when a plan is in the cart', async () => {
+		mockDomainCartItems = [ registeredMove ];
+		mockPlanCartItem = { product_slug: 'personal-bundle' };
+
+		await expect( runStep() ).resolves.toMatchObject( { goToCheckout: true } );
+
+		expect( transferDomainToSite ).not.toHaveBeenCalled();
+		expect( addProductsToCart ).toHaveBeenCalledWith( 'brand-new.wordpress.com', 'onboarding', [
+			mockPlanCartItem,
+			registeredMove,
+		] );
+	} );
+
+	// The site works without the domain, so a failed move must not stop the signup.
+	it( 'finishes the signup and records the failure when the move fails', async () => {
+		mockDomainCartItems = [ registeredMove ];
+		( transferDomainToSite as Mock ).mockRejectedValueOnce( { error: 'dispute_flag' } );
+
+		await expect( runStep() ).resolves.toMatchObject( { siteCreated: true } );
+
+		expect( recordTracksEvent ).toHaveBeenCalledWith(
+			'calypso_signup_free_plan_domain_move_failed',
+			{ flow: 'onboarding', error: 'dispute_flag' }
+		);
+	} );
+
+	it( 'does not call the move without the site the domain is on now', async () => {
+		mockDomainCartItems = [ { ...registeredMove, extra: {} } ];
+
+		await expect( runStep() ).resolves.toMatchObject( { siteCreated: true } );
+
+		expect( transferDomainToSite ).not.toHaveBeenCalled();
+		expect( recordTracksEvent ).toHaveBeenCalledWith(
+			'calypso_signup_free_plan_domain_move_failed',
+			{ flow: 'onboarding', error: 'missing_move_source' }
+		);
+	} );
+
 	it( 'rejects with "Failed to create site" when /sites/new returns nothing', async () => {
-		( createSite as jest.Mock ).mockResolvedValueOnce( undefined );
+		( createSite as Mock ).mockResolvedValueOnce( undefined );
 
 		await expect( runStep() ).rejects.toThrow( 'Failed to create site' );
+	} );
+
+	// Without this, a reblog's site waits behind Coming Soon while its owner publishes the reblog.
+	it( 'creates a public site for an onboarding reblog run', async () => {
+		mockQueryParams = new URLSearchParams( 'blog_post=https://example.blog/a-post/' );
+		await runStep();
+		await waitFor( () => expect( createSite ).toHaveBeenCalled() );
+		expect( ( createSite as Mock ).mock.calls[ 0 ][ 2 ] ).toBe( Site.Visibility.PublicIndexed );
+	} );
+
+	// Without this, imported posts land next to the theme's demo content and a "build" checklist.
+	it( 'creates an empty site with no intent or AI Launchpad for an import', async () => {
+		mockQueryParams = new URLSearchParams( 'flow=import' );
+		mockIsSimplifiedOnboarding = true;
+		await runStep();
+		await waitFor( () => expect( createSite ).toHaveBeenCalled() );
+
+		const args = ( createSite as Mock ).mock.calls[ 0 ];
+		expect( args[ 5 ] ).toBe( false ); // useThemeHeadstart
+		expect( args[ 10 ] ).toBe( '' ); // siteIntent
+		expect( getAiLaunchpadEnabledArg() ).toBe( false );
+	} );
+
+	describe( 'AI Launchpad enablement', () => {
+		it( 'enables the AI Launchpad for onboarding sites', async () => {
+			await runStep();
+			await waitFor( () => expect( createSite ).toHaveBeenCalled() );
+			expect( getAiLaunchpadEnabledArg() ).toBe( true );
+		} );
+
+		it.each( [ 'newsletter', 'student' ] )(
+			'enables it for the %s flow, which creates a fresh site',
+			async ( flow ) => {
+				await runStep( { flow } );
+				await waitFor( () => expect( createSite ).toHaveBeenCalled() );
+				expect( getAiLaunchpadEnabledArg() ).toBe( true );
+			}
+		);
+
+		it( 'does not enable it for flows outside the rollout', async () => {
+			await runStep( { flow: 'hundred-year-plan' } );
+			await waitFor( () => expect( createSite ).toHaveBeenCalled() );
+			expect( getAiLaunchpadEnabledArg() ).toBe( false );
+		} );
+
+		it( 'does not enable it for blueprint runs', async () => {
+			mockBlueprint = 'some-blueprint';
+			await runStep();
+			await waitFor( () => expect( createSite ).toHaveBeenCalled() );
+			expect( getAiLaunchpadEnabledArg() ).toBe( false );
+		} );
+
+		it( 'does not enable it for a playground run', async () => {
+			mockQueryParams = new URLSearchParams( 'playground=some-playground' );
+			await runStep();
+			await waitFor( () => expect( createSite ).toHaveBeenCalled() );
+			expect( getAiLaunchpadEnabledArg() ).toBe( false );
+		} );
+
+		it( 'does not enable it for a reblog run', async () => {
+			mockQueryParams = new URLSearchParams( 'blog_post=https://example.blog/a-post/' );
+			await runStep();
+			await waitFor( () => expect( createSite ).toHaveBeenCalled() );
+			expect( getAiLaunchpadEnabledArg() ).toBe( false );
+		} );
+
+		it( 'does not enable it for a WooCommerce Playground store', async () => {
+			mockQueryParams = new URLSearchParams( 'playground=some-playground&intent=woocommerce' );
+			await runStep();
+			await waitFor( () => expect( createSite ).toHaveBeenCalled() );
+			expect( getAiLaunchpadEnabledArg() ).toBe( false );
+		} );
+	} );
+
+	describe( 'Playground store signup ref', () => {
+		it( 'marks a site created for a WooCommerce Playground store', async () => {
+			mockQueryParams = new URLSearchParams( 'playground=some-playground&intent=woocommerce' );
+			await runStep();
+			await waitFor( () => expect( createSite ).toHaveBeenCalled() );
+			expect( getSignupRefArg() ).toBe( 'playground-publish' );
+		} );
+
+		it.each( [ '', 'playground=some-playground', 'intent=woocommerce' ] )(
+			'leaves any other site unmarked (%s)',
+			async ( search ) => {
+				mockQueryParams = new URLSearchParams( search );
+				await runStep();
+				await waitFor( () => expect( createSite ).toHaveBeenCalled() );
+				expect( getSignupRefArg() ).toBeUndefined();
+			}
+		);
 	} );
 } );

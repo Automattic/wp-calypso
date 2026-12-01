@@ -30,8 +30,7 @@ function isInRolloutCohort( userId: number | undefined ): boolean {
 }
 
 type HostingDashboardEnrollment =
-	| { enrolled: true; reason: 'opt-in' | 'forced' }
-	| { enrolled: false };
+	{ enrolled: true; reason: 'opt-in' | 'forced' } | { enrolled: false };
 
 /**
  * Is a user's default experience is the hosting dashboard, and why.
@@ -54,27 +53,6 @@ export function getHostingDashboardEnrollment(
 	}
 
 	return { enrolled: false };
-}
-
-/**
- * Whether the user-facing opt-in toggle should be shown. Hidden for the
- * rollout cohort (the choice no longer exists) and for escape-hatched
- * users (their enrollment changes only via support tooling).
- */
-export function isOptInToggleVisible(
-	preference: HostingDashboardOptIn | undefined,
-	userId: number | undefined
-): boolean {
-	// Ensures the toggle is visible in development for easier testing/dev.
-	if ( config.isEnabled( 'dashboard/force-opt-in-visibility' ) ) {
-		return true;
-	}
-
-	if ( isInRolloutCohort( userId ) || preference?.value === 'forced-opt-out' ) {
-		return false;
-	}
-
-	return true;
 }
 
 /**

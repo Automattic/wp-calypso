@@ -1,6 +1,7 @@
-import { Button, ExternalLink } from '@wordpress/components';
+import { Button } from '@wordpress/components';
 import { createInterpolateElement } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
+import { Link } from '@wordpress/ui';
 import { useCallback } from 'react';
 import EmptyState from '../../../components/empty-state';
 import type { RecordTracksEvent } from './types';
@@ -15,7 +16,7 @@ export default function MigrationsCommissionsEmptyState( {
 	canTagSitesForCommission: boolean;
 } ) {
 	const onTagMySelfMigratedSitesClick = useCallback( () => {
-		recordTracksEvent( 'calypso_a8c_migrations_commissions_tag_my_self_migrated_sites_click' );
+		recordTracksEvent( 'calypso_a4a_migrations_commissions_tag_my_self_migrated_sites_click' );
 		onTagSitesClick();
 	}, [ recordTracksEvent, onTagSitesClick ] );
 
@@ -54,12 +55,13 @@ export default function MigrationsCommissionsEmptyState( {
 													),
 													{
 														a: (
-															<ExternalLink
+															<Link
+																openInNewTab
 																children={ null }
 																href={ a4aPluginUrl }
 																onClick={ () => {
 																	recordTracksEvent(
-																		'calypso_a8c_migrations_commissions_a4a_plugin_link_click'
+																		'calypso_a4a_migrations_commissions_a4a_plugin_link_click'
 																	);
 																} }
 															/>
@@ -71,8 +73,13 @@ export default function MigrationsCommissionsEmptyState( {
 										</ol>
 									</>
 								}
+								layout="stacked"
 								actions={
-									<Button variant="primary" onClick={ onTagMySelfMigratedSitesClick }>
+									<Button
+										variant="primary"
+										size="compact"
+										onClick={ onTagMySelfMigratedSitesClick }
+									>
 										{ __( 'Tag my self-migrated sites' ) }
 									</Button>
 								}

@@ -8,7 +8,7 @@ import {
 	Popover,
 } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
-import { Icon, info } from '@wordpress/icons';
+import { info } from '@wordpress/icons';
 import { Badge } from '@wordpress/ui';
 import { memo, useState, ComponentProps } from 'react';
 import { urlToSlug } from '../../../utils/url';
@@ -177,13 +177,13 @@ export const CommissionEligibilityColumn = ( {
 				statusType: 'stable' as const,
 				showInfoIcon: false,
 				ineligibleReason: undefined,
-		  }
+			}
 		: {
 				statusText: __( 'Not eligible' ),
 				statusType: 'high' as const,
 				showInfoIcon: true,
 				ineligibleReason: ineligibleSite?.ineligible_reason,
-		  };
+			};
 
 	const reasonInfo = getIneligibleReasonInfo( statusProps.ineligibleReason ?? '' );
 
@@ -208,11 +208,13 @@ export const CommissionEligibilityColumn = ( {
 				<>
 					<Button
 						ref={ setInfoIconAnchor }
+						size="small"
+						icon={ info }
+						iconSize={ 16 }
+						__next40pxDefaultSize
 						aria-label={ __( 'More information about commission eligibility' ) }
 						onClick={ () => setShowPopover( ( visible ) => ! visible ) }
-					>
-						<Icon icon={ info } size={ 16 } />
-					</Button>
+					/>
 					{ showPopover && (
 						<Popover
 							anchor={ infoIconAnchor }

@@ -6,7 +6,6 @@ import { ExternalLink } from '@wordpress/components';
 import { addQueryArgs } from '@wordpress/url';
 import { translate } from 'i18n-calypso';
 import { ADD_TIER_PLAN_HASH } from 'calypso/my-sites/earn/memberships/constants';
-import { getSiteIdOrSlug } from '../../task-helper';
 import { recordGlobalStylesGattingPlanSelectedResetStylesEvent } from '../../tracking';
 import { TaskAction, TaskContext } from '../../types';
 
@@ -20,7 +19,9 @@ const getPlanTaskSubtitle = (
 		return task.subtitle;
 	}
 
-	const removeCustomStyles = translate( 'Or, {{a}}remove your premium styles{{/a}}.', {
+	const removeCustomStyles = translate( 'Or, {{a}}reset your site styles{{/a}}.', {
+		comment:
+			'Links to the support doc that explains how to reset site styles. Site styles are the sitewide changes made in the Styles panel (Global Styles). Visitors only see them on a paid plan.',
 		components: {
 			a: (
 				<ExternalLink
@@ -77,7 +78,7 @@ const getPlanCompletedTask: TaskAction = ( task, flow, context ) => {
 	return {
 		...task,
 		calypso_path: addQueryArgs( `/setup/${ flow }/plans`, {
-			...getSiteIdOrSlug( flow, site, siteSlug ),
+			siteSlug,
 		} ),
 		badge_text: task.completed ? translatedPlanName : task.badge_text,
 		subtitle: getPlanTaskSubtitle( task, flow, context, displayGlobalStylesWarning ),

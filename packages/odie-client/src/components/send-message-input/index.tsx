@@ -1,6 +1,7 @@
 import '@automattic/agenttic-ui/index.css';
 import { useInput } from '@automattic/agenttic-ui';
 import { HelpCenterSelect } from '@automattic/data-stores';
+import { useHasEnTranslation } from '@automattic/i18n-utils';
 import { useConnectionStatusNotice } from '@automattic/zendesk-client';
 import { ExternalLink } from '@wordpress/components';
 import { useSelect } from '@wordpress/data';
@@ -18,6 +19,7 @@ import Smooch from 'smooch';
 import { HELP_CENTER_STORE } from '../../constants';
 import { useOdieAssistantContext } from '../../context';
 import { useSendChatMessage } from '../../hooks';
+import { useIsWaitingForFirstMessage } from '../../hooks/use-is-pending-direct-chat';
 import { AgentUIFooter } from '../chat-footer';
 import { EmailFallbackNotice } from '../email-fallback-notice';
 import { useMessageSizeErrorNotice } from '../notices';
@@ -28,19 +30,29 @@ const AiDisclosureLink = ( { children }: { children?: React.ReactNode } ) => (
 	<ExternalLink href="https://automattic.com/ai-guidelines">{ children }</ExternalLink>
 );
 
-const AiDisclosure = ( { id }: { id: string } ) => (
-	<div className="odie-ai-disclosure" id={ id }>
-		{ createInterpolateElement(
-			__(
-				'You’re chatting with an AI assistant. Responses may be inaccurate. <a>Learn more</a>',
-				__i18n_text_domain__
-			),
-			{
-				a: <AiDisclosureLink />,
-			}
-		) }
-	</div>
-);
+const AiDisclosure = ( { id }: { id: string } ) => {
+	const hasEnTranslation = useHasEnTranslation();
+
+	return (
+		<div className="odie-ai-disclosure" id={ id }>
+			{ createInterpolateElement(
+				hasEnTranslation(
+					'Responses may be inaccurate. <a>Learn more</a>',
+					undefined,
+					__i18n_text_domain__
+				)
+					? __( 'Responses may be inaccurate. <a>Learn more</a>', __i18n_text_domain__ )
+					: __(
+							'You’re chatting with an AI assistant. Responses may be inaccurate. <a>Learn more</a>',
+							__i18n_text_domain__
+						),
+				{
+					a: <AiDisclosureLink />,
+				}
+			) }
+		</div>
+	);
+};
 
 const getTextAreaPlaceholder = (
 	shouldDisableInputField: boolean,
@@ -54,24 +66,45 @@ const getTextAreaPlaceholder = (
 		: __( 'Ask anything…', __i18n_text_domain__ );
 };
 
-export const OdieSendMessageButton = () => {
+export const OdieSendMessageButton = ( { aiDisclosureId }: { aiDisclosureId?: string } = {} ) => {
 	const divContainerRef = useRef< HTMLDivElement >( null );
-	const { trackEvent, chat, canConnectToZendesk, forceEmailSupport, isChatRestricted } =
-		useOdieAssistantContext();
+	const {
+		trackEvent,
+		chat,
+		canConnectToZendesk,
+		forceEmailSupport,
+		isChatRestricted,
+		isUserEligibleForPaidSupport,
+	} = useOdieAssistantContext();
 	const cantTransferToZendesk =
 		( chat.messages?.[ chat.messages.length - 1 ]?.context?.flags?.forward_to_human_support &&
 			! canConnectToZendesk ) ??
 		false;
 	const { sendMessage } = useSendChatMessage();
-	const isChatBusy = chat.status === 'loading' || chat.status === 'sending';
+	const isWaitingForFirstMessage = useIsWaitingForFirstMessage();
+	const [ searchParams ] = useSearchParams();
+	// Until a chat with a human has started, a message would go to the AI instead, so hold it.
+	const isStartingHumanChat =
+		chat.status === 'transfer' ||
+		( searchParams.get( 'provider' ) === 'zendesk' &&
+			chat.provider !== 'zendesk' &&
+			isUserEligibleForPaidSupport &&
+			! forceEmailSupport );
+	const isChatBusy = chat.status === 'loading' || chat.status === 'sending' || isStartingHumanChat;
 	const isInitialLoading = chat.status === 'loading';
 	const isLiveChat = chat.provider?.startsWith( 'zendesk' );
-	const [ searchParams ] = useSearchParams();
 	const queryFromParam = searchParams.get( 'query' ) || '';
-	const chatIdFromParam = searchParams.get( 'chatId' );
-	const queryForNewChat = chatIdFromParam ? '' : queryFromParam;
+	// The query only starts a new conversation. It stays in the persisted route after the chat
+	// gets an interaction (and after an escalation), so it must not be applied to that chat again.
+	const isExistingChat = !! (
+		searchParams.get( 'chatId' ) ||
+		searchParams.get( 'id' ) ||
+		searchParams.get( 'odieInteractionId' )
+	);
+	const queryForNewChat = isExistingChat ? '' : queryFromParam;
 	const [ initialQuery, setInitialQuery ] = useState( queryForNewChat );
 	const [ inputValue, setInputValue ] = useState( initialQuery );
+	const handledInitialQueryRef = useRef< string | null >( null );
 	const messageSizeNotice = useMessageSizeErrorNotice( inputValue.trim().length );
 
 	const connectionStatus = useSelect( ( select ) => {
@@ -82,12 +115,12 @@ export const OdieSendMessageButton = () => {
 	const connectionNotice = useConnectionStatusNotice( connectionStatus, isLiveChat );
 
 	useEffect( () => {
-		// Only process query param for new conversations (no chatId)
+		// Only process query param for new conversations
 		// This prevents refilling the input when navigating back to an existing chat
-		if ( ! chatIdFromParam ) {
+		if ( ! isExistingChat ) {
 			setInitialQuery( queryFromParam );
 		}
-	}, [ queryFromParam, chatIdFromParam ] );
+	}, [ queryFromParam, isExistingChat ] );
 
 	// I'm only using adjustHeight from agenttic-ui
 	const { textareaRef } = useInput( {
@@ -116,6 +149,7 @@ export const OdieSendMessageButton = () => {
 		showAttachmentButton,
 		AttachmentDropZone,
 		badFormatNotice,
+		uploadErrorNotice,
 	} = useAttachmentHandler();
 
 	const hasAttachments = !! attachmentPreviews;
@@ -125,7 +159,8 @@ export const OdieSendMessageButton = () => {
 		setInputValue,
 		hasAttachments,
 		isChatBusy,
-		chat,
+		// The first message of a chat that waited for it goes to a person, so it counts as one to a person.
+		chat: isWaitingForFirstMessage ? { ...chat, provider: 'zendesk' } : chat,
 		sendAttachments,
 		textareaRef,
 		trackEvent,
@@ -138,7 +173,7 @@ export const OdieSendMessageButton = () => {
 	}, [ textareaRef ] );
 
 	// Prioritize connection status notice over message size notice
-	const notice = connectionNotice || messageSizeNotice || badFormatNotice;
+	const notice = connectionNotice || messageSizeNotice || badFormatNotice || uploadErrorNotice;
 
 	useEffect( () => {
 		function handleBlur() {
@@ -162,21 +197,21 @@ export const OdieSendMessageButton = () => {
 
 	const isEmailFallback = chat?.provider === 'zendesk' && forceEmailSupport;
 
-	const aiDisclosureId = useId();
-	const showAiDisclosure = ! isLiveChat && ! isEmailFallback;
+	// Set only while the AI disclosure line shows, so the note follows the same rule.
+	const showAiDisclosure = !! aiDisclosureId;
+
+	const aiNoteId = useId();
 
 	// ChatInput doesn't forward aria attributes to the textarea, so associate the
-	// disclosure through the ref to have screen readers announce it on focus.
+	// AI disclosure line and the note through the ref to have screen readers announce them on focus.
 	useEffect( () => {
 		const textarea = textareaRef.current;
-		if ( ! textarea ) {
+		if ( ! textarea || ! aiDisclosureId ) {
 			return;
 		}
-		if ( showAiDisclosure ) {
-			textarea.setAttribute( 'aria-describedby', aiDisclosureId );
-			return () => textarea.removeAttribute( 'aria-describedby' );
-		}
-	}, [ textareaRef, showAiDisclosure, aiDisclosureId ] );
+		textarea.setAttribute( 'aria-describedby', `${ aiDisclosureId } ${ aiNoteId }` );
+		return () => textarea.removeAttribute( 'aria-describedby' );
+	}, [ textareaRef, aiDisclosureId, aiNoteId ] );
 
 	// Handle key events including Enter submission and paste
 	const handleKeyDown = useCallback(
@@ -200,12 +235,22 @@ export const OdieSendMessageButton = () => {
 	const isProcessing = ( isChatBusy || isAttachingFile || cantTransferToZendesk ) && ! isDisabled;
 
 	useEffect( () => {
-		if ( initialQuery && ! isProcessing && chat.status !== 'loading' ) {
-			setInputValue( initialQuery );
-			setInitialQuery( '' );
-			if ( chat.messages.length === 0 ) {
-				sendMessageHandler();
-			}
+		if (
+			! initialQuery ||
+			handledInitialQueryRef.current === initialQuery ||
+			isProcessing ||
+			chat.status === 'loading'
+		) {
+			return;
+		}
+		// Tracked in a ref because `setInitialQuery( '' )` can land too late: with React 18 (wp-admin),
+		// sending re-renders synchronously first, so this effect ran again with the same query and sent
+		// it on every render until React bailed out, leaving dozens of retrying copies behind.
+		handledInitialQueryRef.current = initialQuery;
+		setInputValue( initialQuery );
+		setInitialQuery( '' );
+		if ( chat.messages.length === 0 ) {
+			sendMessageHandler();
 		}
 	}, [
 		initialQuery,
@@ -238,7 +283,7 @@ export const OdieSendMessageButton = () => {
 						actionOrder="before-submit"
 					/>
 				) }
-				{ showAiDisclosure && <AiDisclosure id={ aiDisclosureId } /> }
+				{ showAiDisclosure && <AiDisclosure id={ aiNoteId } /> }
 			</div>
 			<AttachmentDropZone />
 		</>

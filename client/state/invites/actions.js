@@ -14,7 +14,6 @@ import {
 	INVITES_VALIDATE_TOKEN,
 	INVITES_VALIDATE_TOKEN_SUCCESS,
 	INVITES_VALIDATE_TOKEN_FAILURE,
-	INVITE_ACCEPTED,
 	INVITES_SEND,
 	INVITES_SEND_ERROR,
 	INVITES_SEND_FAILURE,
@@ -106,7 +105,7 @@ const deleteInvitesFailureNotice = ( siteId, inviteIds ) => ( dispatch, getState
 				invitee.length > 20
 					? translate( 'An error occurred while deleting the invite for %s….', {
 							args: invitee.slice( 0, 20 ),
-					  } )
+						} )
 					: translate( 'An error occurred while deleting the invite for %s.', { args: invitee } )
 			)
 		);
@@ -169,10 +168,6 @@ export function deleteInvites( siteId, inviteIds ) {
 			dispatch( deleteInvitesFailureNotice( siteId, inviteIds ) );
 		}
 	};
-}
-
-function inviteAccepted( invite ) {
-	return { type: INVITE_ACCEPTED, invite };
 }
 
 export function createAccount( userData, invite ) {
@@ -286,7 +281,6 @@ export function acceptInvite( invite, emailVerificationSecret ) {
 				inviter_blog_id: invite.site.ID,
 			} );
 
-			dispatch( inviteAccepted( invite ) );
 			return data;
 		} catch ( error ) {
 			if ( error.message ) {
@@ -355,6 +349,8 @@ export function sendInvites( siteId, invitees, role, message, isExternal ) {
 		} catch ( e ) {
 			dispatch( {
 				type: INVITES_SEND_FAILURE,
+				statusCode: e?.statusCode,
+				message: e?.message,
 			} );
 			recordTracksEvent( 'calypso_invite_send_failed' );
 		}

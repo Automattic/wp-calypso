@@ -1,9 +1,9 @@
 /* eslint-disable import/order */
-import '@testing-library/jest-dom';
-import { render, screen, waitFor } from '@testing-library/react';
+import { type MockedFunction, vi } from 'vitest';
+import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 // Mock dependencies - MUST be before imports that use them
-jest.mock( '@automattic/agenttic-ui', () => ( {
+vi.mock( '@automattic/agenttic-ui', () => ( {
 	cn: ( ...args: any[] ) => {
 		return args
 			.map( ( arg ) => {
@@ -22,12 +22,12 @@ jest.mock( '@automattic/agenttic-ui', () => ( {
 	},
 } ) );
 
-jest.mock( '@wordpress/data', () => ( {
-	useDispatch: jest.fn(),
-	useSelect: jest.fn(),
+vi.mock( '@wordpress/data', () => ( {
+	useDispatch: vi.fn(),
+	useSelect: vi.fn(),
 } ) );
 
-jest.mock( '@wordpress/components', () => ( {
+vi.mock( '@wordpress/components', () => ( {
 	Button: ( {
 		children,
 		text,
@@ -38,16 +38,25 @@ jest.mock( '@wordpress/components', () => ( {
 		isPressed,
 		showTooltip,
 		accessibleWhenDisabled,
+		disabled,
 		...props
 	}: any ) => (
-		<button { ...props } aria-label={ label } aria-pressed={ isPressed }>
+		// Mirrors @wordpress/components: accessibleWhenDisabled keeps the button
+		// focusable and clickable, marking it only with aria-disabled.
+		<button
+			{ ...props }
+			aria-label={ label }
+			aria-pressed={ isPressed }
+			disabled={ accessibleWhenDisabled ? undefined : disabled }
+			aria-disabled={ accessibleWhenDisabled && disabled ? true : undefined }
+		>
 			{ children || text }
 		</button>
 	),
 	Icon: ( { icon }: any ) => <span>{ icon }</span>,
 } ) );
 
-jest.mock( '@wordpress/i18n', () => ( {
+vi.mock( '@wordpress/i18n', () => ( {
 	__: ( text: string ) => text,
 	sprintf: ( format: string, ...args: any[] ) => {
 		let result = format;
@@ -58,19 +67,19 @@ jest.mock( '@wordpress/i18n', () => ( {
 	},
 } ) );
 
-jest.mock( '@wordpress/compose', () => ( {
-	useKeyboardShortcut: jest.fn(),
+vi.mock( '@wordpress/compose', () => ( {
+	useKeyboardShortcut: vi.fn(),
 } ) );
 
-jest.mock( '@wordpress/keycodes', () => ( {
-	isAppleOS: jest.fn( () => true ),
+vi.mock( '@wordpress/keycodes', () => ( {
+	isAppleOS: vi.fn( () => true ),
 } ) );
 
-jest.mock( '../../utils/tracking', () => ( {
-	trackImageStudioToolClick: jest.fn(),
+vi.mock( '../../utils/tracking', () => ( {
+	trackImageStudioToolClick: vi.fn(),
 } ) );
 
-jest.mock( '../../store', () => ( {
+vi.mock( '../../store', () => ( {
 	store: 'image-studio',
 	ImageStudioEntryPoint: {
 		MediaLibrary: 'media_library',
@@ -90,17 +99,17 @@ import { ImageStudioMode, ToolbarOption } from '../../types';
 import { trackImageStudioToolClick } from '../../utils/tracking';
 import { Header } from './index';
 
-const mockUseDispatch = useDispatch as jest.MockedFunction< typeof useDispatch >;
-const mockUseSelect = useSelect as jest.MockedFunction< typeof useSelect >;
-const mockTrackImageStudioToolClick = trackImageStudioToolClick as jest.MockedFunction<
+const mockUseDispatch = useDispatch as MockedFunction< typeof useDispatch >;
+const mockUseSelect = useSelect as MockedFunction< typeof useSelect >;
+const mockTrackImageStudioToolClick = trackImageStudioToolClick as MockedFunction<
 	typeof trackImageStudioToolClick
 >;
 
 describe( 'Header', () => {
 	const defaultProps = {
 		mode: ImageStudioMode.Edit,
-		onClose: jest.fn(),
-		setActiveToolbarOption: jest.fn(),
+		onClose: vi.fn(),
+		setActiveToolbarOption: vi.fn(),
 		activeToolbarOption: null,
 		config: {
 			imageData: {
@@ -109,15 +118,13 @@ describe( 'Header', () => {
 		},
 	};
 
-	const mockSetAnnotationMode = jest.fn();
-	const mockAddNotice = jest.fn();
+	const mockSetAnnotationMode = vi.fn();
 
 	beforeEach( () => {
-		jest.clearAllMocks();
+		vi.clearAllMocks();
 
 		mockUseDispatch.mockReturnValue( {
 			setAnnotationMode: mockSetAnnotationMode,
-			addNotice: mockAddNotice,
 		} as any );
 
 		mockUseSelect.mockImplementation( ( selector: any ) => {
@@ -126,6 +133,7 @@ describe( 'Header', () => {
 				getHasUpdatedMetadata: () => false,
 				getIsAnnotationMode: () => false,
 				getDraftIds: () => [],
+				getHasUnsavedChanges: () => false,
 				getEntryPoint: () => ImageStudioEntryPoint.MediaLibrary,
 			} ) );
 			return result;
@@ -207,6 +215,7 @@ describe( 'Header', () => {
 						getHasUpdatedMetadata: () => false,
 						getIsAnnotationMode: () => false,
 						getDraftIds: () => [],
+						getHasUnsavedChanges: () => false,
 						getEntryPoint: () => ImageStudioEntryPoint.PostEditorFeatureClip,
 					} ) );
 					return result;
@@ -250,6 +259,7 @@ describe( 'Header', () => {
 					getHasUpdatedMetadata: () => false,
 					getIsAnnotationMode: () => false,
 					getDraftIds: () => [],
+					getHasUnsavedChanges: () => false,
 					getEntryPoint: () => ImageStudioEntryPoint.EditorBlock,
 				} ) );
 				return result;
@@ -269,6 +279,7 @@ describe( 'Header', () => {
 					getHasUpdatedMetadata: () => false,
 					getIsAnnotationMode: () => false,
 					getDraftIds: () => [],
+					getHasUnsavedChanges: () => false,
 					getEntryPoint: () => ImageStudioEntryPoint.JetpackAIFeaturedImage,
 				} ) );
 				return result;
@@ -300,7 +311,7 @@ describe( 'Header', () => {
 		} );
 
 		it( 'calls onSave when save button is clicked', async () => {
-			const onSave = jest.fn();
+			const onSave = vi.fn();
 			const user = userEvent.setup();
 
 			render( <Header { ...defaultProps } mode={ ImageStudioMode.Edit } onSave={ onSave } /> );
@@ -313,7 +324,7 @@ describe( 'Header', () => {
 
 	describe( 'Toolbar Interactions', () => {
 		it( 'toggles Annotate toolbar option when Select button is clicked', async () => {
-			const setActiveToolbarOption = jest.fn();
+			const setActiveToolbarOption = vi.fn();
 			const user = userEvent.setup();
 
 			render(
@@ -332,7 +343,7 @@ describe( 'Header', () => {
 		} );
 
 		it( 'deactivates Annotate when clicked again', async () => {
-			const setActiveToolbarOption = jest.fn();
+			const setActiveToolbarOption = vi.fn();
 			const user = userEvent.setup();
 
 			render(
@@ -351,7 +362,7 @@ describe( 'Header', () => {
 		} );
 
 		it( 'toggles AltText toolbar option when Image Info button is clicked', async () => {
-			const setActiveToolbarOption = jest.fn();
+			const setActiveToolbarOption = vi.fn();
 			const user = userEvent.setup();
 
 			render(
@@ -370,7 +381,7 @@ describe( 'Header', () => {
 		} );
 
 		it( 'tracks close event when AltText is toggled off', async () => {
-			const setActiveToolbarOption = jest.fn();
+			const setActiveToolbarOption = vi.fn();
 			const user = userEvent.setup();
 
 			render(
@@ -394,6 +405,7 @@ describe( 'Header', () => {
 					getHasUpdatedMetadata: () => false,
 					getIsAnnotationMode: () => false,
 					getDraftIds: () => [],
+					getHasUnsavedChanges: () => false,
 					getEntryPoint: () => ImageStudioEntryPoint.MediaLibrary,
 				} ) );
 				return result;
@@ -427,6 +439,7 @@ describe( 'Header', () => {
 					getHasUpdatedMetadata: () => false,
 					getIsAnnotationMode: () => true,
 					getDraftIds: () => [],
+					getHasUnsavedChanges: () => false,
 					getEntryPoint: () => ImageStudioEntryPoint.MediaLibrary,
 				} ) );
 				return result;
@@ -446,7 +459,7 @@ describe( 'Header', () => {
 		} );
 
 		it( 'calls onAnnotationUndo when undo button is clicked', async () => {
-			const onAnnotationUndo = jest.fn();
+			const onAnnotationUndo = vi.fn();
 			const user = userEvent.setup();
 
 			mockUseSelect.mockImplementation( ( selector: any ) => {
@@ -455,6 +468,7 @@ describe( 'Header', () => {
 					getHasUpdatedMetadata: () => false,
 					getIsAnnotationMode: () => true,
 					getDraftIds: () => [],
+					getHasUnsavedChanges: () => false,
 					getEntryPoint: () => ImageStudioEntryPoint.MediaLibrary,
 				} ) );
 				return result;
@@ -481,6 +495,7 @@ describe( 'Header', () => {
 					getHasUpdatedMetadata: () => false,
 					getIsAnnotationMode: () => true,
 					getDraftIds: () => [],
+					getHasUnsavedChanges: () => false,
 					getEntryPoint: () => ImageStudioEntryPoint.MediaLibrary,
 				} ) );
 				return result;
@@ -494,7 +509,7 @@ describe( 'Header', () => {
 		} );
 
 		it( 'calls onAnnotationRedo when redo button is clicked', async () => {
-			const onAnnotationRedo = jest.fn();
+			const onAnnotationRedo = vi.fn();
 			const user = userEvent.setup();
 
 			mockUseSelect.mockImplementation( ( selector: any ) => {
@@ -503,6 +518,7 @@ describe( 'Header', () => {
 					getHasUpdatedMetadata: () => false,
 					getIsAnnotationMode: () => true,
 					getDraftIds: () => [],
+					getHasUnsavedChanges: () => false,
 					getEntryPoint: () => ImageStudioEntryPoint.MediaLibrary,
 				} ) );
 				return result;
@@ -529,6 +545,7 @@ describe( 'Header', () => {
 					getHasUpdatedMetadata: () => false,
 					getIsAnnotationMode: () => true,
 					getDraftIds: () => [],
+					getHasUnsavedChanges: () => false,
 					getEntryPoint: () => ImageStudioEntryPoint.MediaLibrary,
 				} ) );
 				return result;
@@ -554,7 +571,7 @@ describe( 'Header', () => {
 		} );
 
 		it( 'calls onNavigatePrevious when previous button is clicked', async () => {
-			const onNavigatePrevious = jest.fn();
+			const onNavigatePrevious = vi.fn();
 			const user = userEvent.setup();
 
 			render(
@@ -572,7 +589,7 @@ describe( 'Header', () => {
 		} );
 
 		it( 'calls onNavigateNext when next button is clicked', async () => {
-			const onNavigateNext = jest.fn();
+			const onNavigateNext = vi.fn();
 			const user = userEvent.setup();
 
 			render(
@@ -625,6 +642,7 @@ describe( 'Header', () => {
 					getHasUpdatedMetadata: () => false,
 					getIsAnnotationMode: () => false,
 					getDraftIds: () => [ '123' ],
+					getHasUnsavedChanges: () => false,
 					getEntryPoint: () => ImageStudioEntryPoint.MediaLibrary,
 				} ) );
 				return result;
@@ -646,6 +664,7 @@ describe( 'Header', () => {
 					getHasUpdatedMetadata: () => true,
 					getIsAnnotationMode: () => false,
 					getDraftIds: () => [],
+					getHasUnsavedChanges: () => false,
 					getEntryPoint: () => ImageStudioEntryPoint.MediaLibrary,
 				} ) );
 				return result;
@@ -667,6 +686,7 @@ describe( 'Header', () => {
 					getHasUpdatedMetadata: () => false,
 					getIsAnnotationMode: () => false,
 					getDraftIds: () => [],
+					getHasUnsavedChanges: () => false,
 					getEntryPoint: () => ImageStudioEntryPoint.MediaLibrary,
 				} ) );
 				return result;
@@ -689,31 +709,35 @@ describe( 'Header', () => {
 					...defaultProps.config,
 					attachmentId: 123,
 				},
-				onClassicMediaEditorNavigation: jest.fn(),
+				onClassicMediaEditorNavigation: vi.fn(),
 			};
 
 			render( <Header { ...propsWithAttachmentId } mode={ ImageStudioMode.Edit } /> );
 
 			expect(
-				screen.getByLabelText( 'Edit this image in the WordPress Media Library' )
+				screen.getByLabelText(
+					'Edit this image in the WordPress Media Library (opens in a new tab)'
+				)
 			).toBeInTheDocument();
 		} );
 
 		it( 'does not render Media Library button without attachment ID', () => {
 			const propsWithoutAttachmentId = {
 				...defaultProps,
-				onClassicMediaEditorNavigation: jest.fn(),
+				onClassicMediaEditorNavigation: vi.fn(),
 			};
 
 			render( <Header { ...propsWithoutAttachmentId } mode={ ImageStudioMode.Edit } /> );
 
 			expect(
-				screen.queryByLabelText( 'Edit this image in the WordPress Media Library' )
+				screen.queryByLabelText(
+					'Edit this image in the WordPress Media Library (opens in a new tab)'
+				)
 			).not.toBeInTheDocument();
 		} );
 
 		it( 'calls onClassicMediaEditorNavigation when Media Library button is clicked', async () => {
-			const onClassicMediaEditorNavigation = jest.fn().mockResolvedValue( undefined );
+			const onClassicMediaEditorNavigation = vi.fn().mockResolvedValue( undefined );
 			const user = userEvent.setup();
 
 			const propsWithAttachmentId = {
@@ -727,7 +751,11 @@ describe( 'Header', () => {
 
 			render( <Header { ...propsWithAttachmentId } mode={ ImageStudioMode.Edit } /> );
 
-			await user.click( screen.getByLabelText( 'Edit this image in the WordPress Media Library' ) );
+			await user.click(
+				screen.getByLabelText(
+					'Edit this image in the WordPress Media Library (opens in a new tab)'
+				)
+			);
 
 			expect( onClassicMediaEditorNavigation ).toHaveBeenCalledWith(
 				'post.php?post=123&action=edit'
@@ -735,36 +763,82 @@ describe( 'Header', () => {
 			expect( mockTrackImageStudioToolClick ).toHaveBeenCalledWith( 'media_library' );
 		} );
 
-		it( 'shows error notice when navigation fails', async () => {
-			const error = new Error( 'Navigation failed' );
-			const onClassicMediaEditorNavigation = jest.fn().mockRejectedValue( error );
-			const user = userEvent.setup();
-
-			const propsWithAttachmentId = {
-				...defaultProps,
-				config: {
-					...defaultProps.config,
-					attachmentId: 123,
-				},
-				onClassicMediaEditorNavigation,
-			};
-
-			render( <Header { ...propsWithAttachmentId } mode={ ImageStudioMode.Edit } /> );
-
-			await user.click( screen.getByLabelText( 'Edit this image in the WordPress Media Library' ) );
-
-			await waitFor( () => {
-				expect( mockAddNotice ).toHaveBeenCalledWith(
-					'Failed to save changes. Please try again or use the Save button.',
-					'error'
-				);
+		const mockStore = ( overrides: Record< string, unknown > ) => {
+			mockUseSelect.mockImplementation( ( selector: any ) => {
+				const result = selector( () => ( {
+					getImageStudioAiProcessing: () => false,
+					getHasUpdatedMetadata: () => false,
+					getIsAnnotationMode: () => false,
+					getDraftIds: () => [],
+					getHasUnsavedChanges: () => false,
+					getEntryPoint: () => ImageStudioEntryPoint.MediaLibrary,
+					...overrides,
+				} ) );
+				return result;
 			} );
+		};
+
+		const propsWithAttachment = {
+			...defaultProps,
+			config: {
+				...defaultProps.config,
+				attachmentId: 123,
+			},
+			onClassicMediaEditorNavigation: vi.fn(),
+		};
+
+		const disabledLabel = 'Save or discard your changes to edit in the WordPress Media Library';
+
+		it( 'disables Media Library button while there are unsaved changes', () => {
+			mockStore( { getHasUnsavedChanges: () => true } );
+
+			render( <Header { ...propsWithAttachment } mode={ ImageStudioMode.Edit } /> );
+
+			expect( screen.getByLabelText( disabledLabel ) ).toHaveAttribute( 'aria-disabled', 'true' );
+		} );
+
+		it( 'keeps Media Library button enabled when drafts exist but the current image is saved', () => {
+			mockStore( { getDraftIds: () => [ '123' ], getHasUnsavedChanges: () => false } );
+
+			render( <Header { ...propsWithAttachment } mode={ ImageStudioMode.Edit } /> );
+
+			expect(
+				screen.getByLabelText(
+					'Edit this image in the WordPress Media Library (opens in a new tab)'
+				)
+			).not.toHaveAttribute( 'aria-disabled' );
+		} );
+
+		it( 'disables Media Library button while saving', () => {
+			render( <Header { ...propsWithAttachment } mode={ ImageStudioMode.Edit } isSaving /> );
+
+			expect( screen.getByLabelText( disabledLabel ) ).toHaveAttribute( 'aria-disabled', 'true' );
+		} );
+
+		it( 'disables Media Library button while AI is processing', () => {
+			mockStore( { getImageStudioAiProcessing: () => true } );
+
+			render( <Header { ...propsWithAttachment } mode={ ImageStudioMode.Edit } /> );
+
+			expect( screen.getByLabelText( disabledLabel ) ).toHaveAttribute( 'aria-disabled', 'true' );
+		} );
+
+		it( 'does not navigate when the disabled Media Library button is activated', async () => {
+			const user = userEvent.setup();
+			mockStore( { getHasUnsavedChanges: () => true } );
+
+			render( <Header { ...propsWithAttachment } mode={ ImageStudioMode.Edit } /> );
+
+			await user.click( screen.getByLabelText( disabledLabel ) );
+
+			expect( propsWithAttachment.onClassicMediaEditorNavigation ).not.toHaveBeenCalled();
+			expect( mockTrackImageStudioToolClick ).not.toHaveBeenCalledWith( 'media_library' );
 		} );
 	} );
 
 	describe( 'Close Button', () => {
 		it( 'calls onClose when close button is clicked', async () => {
-			const onClose = jest.fn();
+			const onClose = vi.fn();
 			const user = userEvent.setup();
 
 			render( <Header { ...defaultProps } onClose={ onClose } /> );
@@ -789,6 +863,7 @@ describe( 'Header', () => {
 					getHasUpdatedMetadata: () => true,
 					getIsAnnotationMode: () => false,
 					getDraftIds: () => [],
+					getHasUnsavedChanges: () => false,
 					getEntryPoint: () => ImageStudioEntryPoint.MediaLibrary,
 				} ) );
 				return result;

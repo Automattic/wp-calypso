@@ -32,23 +32,36 @@ export interface VisitCounter {
 	lastUpdated: number | null; // Result of Date.now(), or null before the first visit
 }
 
+export interface A4AFeedbackEntry {
+	lastSubmittedAt?: number;
+	lastSkippedAt?: number;
+}
+
 export interface UserPreferences {
+	'account-email-recovery-snoozed-until'?: number;
 	recentSites?: number[];
 	'hosting-dashboard-color-scheme'?: 'light' | 'dark' | 'system';
 	'hosting-dashboard-opt-in'?: HostingDashboardOptIn;
 	'hosting-dashboard-dark-mode-announcement-dismissed'?: string; // Timestamp when the user dismissed the notice
 	[ key: `hosting-dashboard-dataviews-view-${ string }` ]: View | undefined;
+	[ key: `hosting-dashboard-dataviews-layout-chosen-${ string }` ]: boolean | undefined; // Whether the user picked a layout, kept even when it matches the default
 	[ key: `hosting-dashboard-visit-count-${ string }` ]: VisitCounter | undefined;
 	[ key: `hosting-dashboard-overview-storage-notice-dismissed-${ number }` ]: string | undefined; // Timestamp when the user dismissed the notice
 	[ key: `hosting-dashboard-tours-${ string }` ]: string; // ISO date string when the user completed the tours
 	[ key: `hosting-dashboard-time-mismatch-warning-dismissed-${ number }` ]: string | undefined; // Timestamp when the user dismissed the notice
 	[ key: `hosting-dashboard-wp-beta-notice-dismissed-${ number }` ]: string | undefined; // ISO timestamp when the user dismissed the beta notice for a site
+	[ key: `hosting-dashboard-domain-dns-default-a-records-notice-dismissed-${ string }` ]:
+		string | undefined; // ISO timestamp when the user dismissed the default A records notice for a domain
+	[ key: `hosting-dashboard-domain-dns-default-cname-notice-dismissed-${ string }` ]:
+		string | undefined; // ISO timestamp when the user dismissed the default WWW CNAME record notice for a domain
 	'hosting-dashboard-welcome-notice-dismissed'?: string; // Timestamp when the user dismissed the notice
+	'hosting-dashboard-difm-offer-dismissed'?: string; // ISO timestamp when the user dismissed the free DIFM offer, on any site
 	'wordpress-labs-opt-in'?: WordPressLabsOptIn;
 	'wordpress-labs-excluded-sites'?: number[]; // Site IDs excluded from an otherwise-opted-in account
 	'account-recovery-interstitial-snoozed-until'?: number; // Unix timestamp (seconds) until which the account-recovery interstitial is snoozed; 0/unset means "never snoozed"
 	'account-recovery-interstitial-dismiss-count'?: number; // How many times the user has dismissed the account-recovery interstitial; capped so we stop nudging after a few dismissals
 	'reader-landing-page'?: ReaderLandingPage;
+	'reader-seen-posts'?: boolean;
 	'sites-landing-page'?: SitesLandingPage;
 	'logged-in-homepage'?: LoggedInHomepagePreference;
 	[ key: `cancel-purchase-survey-completed-${ string | number }` ]: string | undefined;
@@ -60,6 +73,26 @@ export interface UserPreferences {
 	'reader-profile-hidden-sites'?: number[];
 	two_step_security_key_reregister_required?: boolean;
 	'a4a-dashboard-pd-not-approved-popover'?: boolean;
-	'a4a-marketplace-referral-guide-seen'?: boolean;
+	'a4a-marketplace-referral-band-folded'?: boolean;
+	'a4a-referrals-bank-details-success-notice-seen'?: boolean;
 	'a4a-marketplace-term-pricing'?: 'monthly' | 'yearly';
+	/** Shared with the classic A4A dashboard: a milestone answered there is not asked again here. */
+	'a4a-feedback'?: Record< string, A4AFeedbackEntry >;
+	'notifications-subscriber-alerts-enabled'?: boolean;
+	/** Timestamp of the Pressable usage-limit notification the user dismissed. */
+	'pressable-limit-notification-dismissed'?: number;
+	'a4a-agency-approval-notice-dismissed'?: boolean;
+	/** The welcome tour section to pick back up at after leaving the tour to explore a page. */
+	'a4a-dashboard-onboarding-tour-section'?: string;
+	'a4a-overview-welcome-band-dismissed'?: boolean;
+	/** Set when the user closes the Spacefast banner on the Prospect reports page. */
+	'a4a-prospect-reports-spacefast-banner-dismissed'?: boolean;
+	/** The `updated_at` of the opt-in the user was last welcomed to the new dashboard for. */
+	'a4a-dashboard-welcome-notice-seen'?: string;
+	/** Resources marked as read in the A4A Library, shared with the classic A4A dashboard. */
+	'a4a-library-read-resources'?: number[];
+	/** The `completed_at` of the migration whose completed notice the user dismissed for a site. */
+	[ key: `site-migration-completed-notice-dismissed-${ number }` ]: number | undefined;
+	/** The places outside the agency dashboard the agency asked not to be warned about again. */
+	'a4a-crossover-dismissed'?: string[];
 }

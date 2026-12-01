@@ -6,7 +6,6 @@ import type {
 	ProfilerData,
 	DomainTransferNames,
 	DomainTransferAuthCodes,
-	ReadymadeTemplate,
 } from './types';
 import type { FeatureId } from '../shared-types';
 import type { GlobalStyles } from '../site';
@@ -145,22 +144,6 @@ const selectedGlobalStyles: Reducer< GlobalStyles | undefined, OnboardAction > =
 	switch ( action.type ) {
 		case 'SET_SELECTED_GLOBAL_STYLES':
 			return action.selectedGlobalStyles;
-
-		case 'RESET_ONBOARD_STORE':
-			return undefined;
-
-		default:
-			return state;
-	}
-};
-
-const readymadeTemplate: Reducer< ReadymadeTemplate | undefined, OnboardAction > = (
-	state = undefined, // Initial state is set to undefined
-	action
-) => {
-	switch ( action.type ) {
-		case 'SET_READYMADE_TEMPLATE':
-			return action.readymadeTemplate;
 
 		case 'RESET_ONBOARD_STORE':
 			return undefined;
@@ -395,6 +378,16 @@ const transferStartedAt: Reducer< number | null, OnboardAction > = ( state = nul
 	return state;
 };
 
+const transferTimedOut: Reducer< boolean, OnboardAction > = ( state = false, action ) => {
+	if ( action.type === 'SET_TRANSFER_TIMED_OUT' ) {
+		return action.transferTimedOut;
+	}
+	if ( action.type === 'RESET_ONBOARD_STORE' ) {
+		return false;
+	}
+	return state;
+};
+
 const goals: Reducer< SiteGoal[], OnboardAction > = ( state = [], action ) => {
 	if ( action.type === 'SET_GOALS' ) {
 		return [ ...action.goals ];
@@ -405,10 +398,6 @@ const goals: Reducer< SiteGoal[], OnboardAction > = ( state = [], action ) => {
 	if ( action.type === 'CLEAR_DIFM_GOAL' ) {
 		return state.filter( ( goal ) => goal !== SiteGoal.DIFM );
 	}
-	if ( action.type === 'RESET_ONBOARD_STORE' && action?.skipFlags?.includes( 'skipGoals' ) ) {
-		return state;
-	}
-
 	if ( [ 'RESET_GOALS', 'RESET_ONBOARD_STORE' ].includes( action.type ) ) {
 		return [];
 	}
@@ -696,13 +685,13 @@ const reducer = combineReducers( {
 	progressTitle,
 	transferStatus,
 	transferStartedAt,
+	transferTimedOut,
 	goals,
 	hideFreePlan,
 	hidePlansFeatureComparison,
 	siteDescription,
 	siteLogo,
 	siteAccentColor,
-	readymadeTemplate,
 	ecommerceFlowRecurType,
 	couponCode,
 	storageAddonSlug,

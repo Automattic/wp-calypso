@@ -1,6 +1,7 @@
 import { queryClient } from '@automattic/api-queries';
 import pagejs from '@automattic/calypso-router';
 import {
+	type GroupableSiteLaunchStatuses,
 	type SiteExcerptData,
 	SitesSortKey,
 	useFilterDeletedSites,
@@ -8,7 +9,6 @@ import {
 	useSitesListGrouping,
 	useSitesListSorting,
 } from '@automattic/sites';
-import { GroupableSiteLaunchStatuses } from '@automattic/sites/src/use-sites-list-grouping';
 import { DESKTOP_BREAKPOINT, WIDE_BREAKPOINT } from '@automattic/viewport';
 import { useBreakpoint } from '@automattic/viewport-react';
 import { QueryClientProvider } from '@tanstack/react-query';
@@ -20,7 +20,7 @@ import DocumentHead from 'calypso/components/data/document-head';
 import GuidedTour from 'calypso/components/guided-tour';
 import { GuidedTourContextProvider } from 'calypso/components/guided-tour/data/guided-tour-context';
 import { useCurrentRoute } from 'calypso/components/route';
-import { DEFAULT_PER_PAGE } from 'calypso/dashboard/sites/dataviews';
+import { DEFAULT_PER_PAGE } from 'calypso/dashboard/sites/site-list/dataviews';
 import { useSiteExcerptsQuery } from 'calypso/data/sites/use-site-excerpts-query';
 import Layout from 'calypso/layout/hosting-dashboard';
 import LayoutColumn from 'calypso/layout/hosting-dashboard/column';
@@ -208,7 +208,7 @@ const SitesDashboard = ( {
 							value: siteStatusGroups.find( ( item ) => item.slug === status )?.value || 1,
 						},
 					],
-			  }
+				}
 			: {} ),
 		...( selectedSite
 			? {
@@ -218,7 +218,7 @@ const SitesDashboard = ( {
 					mediaField: 'icon.ico',
 					showMedia: true,
 					descriptionField: 'URL',
-			  }
+				}
 			: {
 					type: 'table',
 					titleField: 'name',
@@ -245,7 +245,7 @@ const SitesDashboard = ( {
 							},
 						},
 					},
-			  } ),
+				} ),
 	};
 	const [ dataViewsState, setDataViewsState ] = useState< View >( defaultDataViewsState );
 
@@ -297,7 +297,7 @@ const SitesDashboard = ( {
 	}, [ dataViewsState.filters, siteStatusGroups ] );
 
 	// Filter sites list by status group.
-	const { currentStatusGroup, statuses } = useSitesListGrouping( allSites, {
+	const { currentStatusGroup } = useSitesListGrouping( allSites, {
 		status: statusSlug || 'all',
 		showHidden: true,
 	} );
@@ -333,7 +333,7 @@ const SitesDashboard = ( {
 			? filteredSites.slice(
 					( dataViewsState.page - 1 ) * dataViewsState.perPage,
 					dataViewsState.page * dataViewsState.perPage
-			  )
+				)
 			: filteredSites;
 
 	const onboardingTours = useOnboardingTours();
@@ -483,7 +483,7 @@ const SitesDashboard = ( {
 					</LayoutTop>
 
 					<DocumentHead title={ dashboardTitle } />
-					<SitesDashboardBannersManager sitesStatuses={ statuses } />
+					<SitesDashboardBannersManager />
 
 					{ renderDataViews() }
 				</LayoutColumn>

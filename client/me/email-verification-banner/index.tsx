@@ -3,12 +3,12 @@ import React, { useCallback, useState } from 'react';
 import Banner from 'calypso/components/banner';
 import EmailVerificationDialog from 'calypso/components/email-verification/email-verification-dialog';
 import useGetEmailToVerify from 'calypso/components/email-verification/hooks/use-get-email-to-verify';
+import { useResendCooldown } from 'calypso/dashboard/account/hooks/use-resend-cooldown';
 import {
 	formatCooldown,
 	resendAcceptedRetryAfter,
 	resendThrottleRetryAfter,
 } from 'calypso/dashboard/utils/email-verification-resend';
-import { useResendCooldown } from 'calypso/dashboard/utils/use-resend-cooldown';
 import { useSendEmailVerification } from 'calypso/landing/stepper/hooks/use-send-email-verification';
 import { emailFormEventEmitter } from 'calypso/me/account/account-email-field';
 import { useDispatch, useSelector } from 'calypso/state';
@@ -52,7 +52,7 @@ const EmailVerificationBanner: React.FC< {
 						? customDescription
 						: translate(
 								'Verifying your email helps you secure your WordPress.com account and enables key features, like changing your username.'
-						  )
+							)
 				}
 				callToAction={ translate( 'Verify email' ) }
 				onClick={ () => {
@@ -160,7 +160,7 @@ const EmailVerificationBannerV2: React.FC< Props > = ( { setIsBusy } ) => {
 		? translate( 'Resend email (%(countdown)s)', {
 				args: { countdown: formatCooldown( secondsUntilResend ) },
 				comment: 'countdown to when the verification email can be resent, e.g. 4:59',
-		  } )
+			} )
 		: translate( 'Resend email' );
 
 	return (

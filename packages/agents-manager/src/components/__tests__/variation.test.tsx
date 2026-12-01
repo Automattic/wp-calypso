@@ -1,18 +1,16 @@
-/**
- * @jest-environment jsdom
- */
 import { fireEvent, render, screen } from '@testing-library/react';
+import { vi } from 'vitest';
 import Variation from '../variation-picker/variation';
 
 // Mock StylesPreview
-jest.mock( '../styles-preview', () => {
+vi.mock( '../styles-preview', () => {
 	const MockStylesPreview = () => <div data-testid="mock-styles-preview" />;
 	MockStylesPreview.displayName = 'MockStylesPreview';
-	return MockStylesPreview;
+	return { default: MockStylesPreview };
 } );
 
 const defaultProps = {
-	onSelect: jest.fn(),
+	onSelect: vi.fn(),
 };
 
 const mockVariation = {
@@ -23,7 +21,7 @@ const mockVariation = {
 
 describe( 'Variation', () => {
 	beforeEach( () => {
-		jest.clearAllMocks();
+		vi.clearAllMocks();
 	} );
 
 	it( 'renders the variation with aria-label', () => {
@@ -32,7 +30,7 @@ describe( 'Variation', () => {
 	} );
 
 	it( 'calls onSelect when clicked', () => {
-		const onSelect = jest.fn();
+		const onSelect = vi.fn();
 		render(
 			<Variation
 				{ ...defaultProps }
@@ -49,7 +47,7 @@ describe( 'Variation', () => {
 		[ 'Enter', 'Enter' ],
 		[ 'Space', ' ' ],
 	] )( 'selects the variation on %s', ( _name, key ) => {
-		const onSelect = jest.fn();
+		const onSelect = vi.fn();
 		render(
 			<Variation
 				{ ...defaultProps }
@@ -60,6 +58,21 @@ describe( 'Variation', () => {
 		);
 		fireEvent.keyDown( screen.getByRole( 'button' ), { key } );
 		expect( onSelect ).toHaveBeenCalledWith( mockVariation );
+	} );
+
+	it( 'ignores clicks and keys while disabled, and says so', () => {
+		const onSelect = vi.fn();
+		render(
+			<Variation variation={ mockVariation } type="color" isDisabled onSelect={ onSelect } />
+		);
+
+		const variation = screen.getByRole( 'button' );
+		fireEvent.click( variation );
+		fireEvent.keyDown( variation, { key: 'Enter' } );
+
+		expect( onSelect ).not.toHaveBeenCalled();
+		expect( variation ).toHaveAttribute( 'aria-disabled', 'true' );
+		expect( variation ).toHaveAttribute( 'tabindex', '-1' );
 	} );
 
 	it( 'applies active class when isActive is true', () => {

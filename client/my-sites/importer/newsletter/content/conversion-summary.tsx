@@ -1,7 +1,18 @@
 import { localizeUrl } from '@automattic/i18n-utils';
 import { createInterpolateElement } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
-import { video, verse, page, file, Icon, audio, gallery, post, code, help } from '@wordpress/icons';
+import {
+	video,
+	verse,
+	page,
+	folder,
+	Icon,
+	audio,
+	gallery,
+	post,
+	code,
+	help,
+} from '@wordpress/icons';
 import InlineSupportLink from 'calypso/components/inline-support-link';
 import { useResetMutation } from 'calypso/data/paid-newsletter/use-reset-mutation';
 import ImporterActionButton from 'calypso/my-sites/importer/importer-action-buttons/action-button';
@@ -54,14 +65,14 @@ const UnsupportedFilesMessage = ( {
 						'You had an image file type that we do not support. You will need to convert any <strong>%s</strong> files to a different format and upload them.'
 					),
 					fileEntries[ 0 ][ 0 ]
-			  )
+				)
 			: sprintf(
 					/* translators: %s is a comma separated list of file types */
 					__(
 						'You had some image file types that we do not support. You will need to convert any %s files to a different format and upload them.'
 					),
 					fileEntries.map( ( [ ext ] ) => '<strong>' + ext + '</strong>' ).join( ', ' )
-			  ) ) + ' ';
+				) ) + ' ';
 
 	return (
 		<div className="conversion-summary__unsupported-files">
@@ -247,17 +258,17 @@ const ConversionSummary = ( {
 					{ ( hasIssues
 						? __(
 								'We have converted your content to WordPress. Most of your content was processed successfully, with some items noted below.'
-						  )
+							)
 						: __(
 								'We have successfully converted your content to WordPress. Next we will begin uploading it to your site.'
-						  ) ) + ' ' }
+							) ) + ' ' }
 					{ __( "Here's an overview of what will be added to your site." ) }
 				</p>
 				<div className="success-stats summary__content-stats">
 					{ posts > 0 && <SummaryStat count={ posts } label={ __( 'Posts' ) } icon={ verse } /> }
 					{ pages > 0 && <SummaryStat count={ pages } label={ __( 'Pages' ) } icon={ page } /> }
 					{ attachments > 0 && (
-						<SummaryStat count={ attachments } label={ __( 'Media items' ) } icon={ file } />
+						<SummaryStat count={ attachments } label={ __( 'Media items' ) } icon={ folder } />
 					) }
 				</div>
 			</div>

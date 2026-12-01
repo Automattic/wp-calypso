@@ -57,6 +57,13 @@ export class ImportContentFromSubstackPage {
 	}
 
 	/**
+	 * Waits for the conversion summary that follows the asynchronous upload processing.
+	 */
+	async waitForConversionSummary(): Promise< void > {
+		await this.importFileContentPage.waitForUploadProcessed( this.conversionSummaryHeading );
+	}
+
+	/**
 	 * Gets the heading for the Author mapping section.
 	 */
 	get authorMappingHeading() {

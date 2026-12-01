@@ -1,18 +1,129 @@
-// @wordpress/components 37.0.0 moved Button and other emphasised labels from the legacy
-// medium weight onto `--wpds-typography-font-weight-emphasis`, which @wordpress/theme sets
-// to 600. Hold the previous 499 so button text keeps its existing weight. Remove this to
-// adopt the heavier design-system weight.
-//
-// Calypso applies the same override in
-// calypso/assets/stylesheets/_wp-components-overrides.scss, which the dashboard entries
-// don't load.
-:root {
-	--wpds-typography-font-weight-emphasis: 499;
-}
-
 // 37.0.0 offsets the button focus ring by its own width, leaving a gap. Keep the ring
 // against the edge as before. The panel body toggle sets its own inset ring, so leave
 // it be. Remove to adopt the detached design-system ring.
 .components-button:focus:not( :active ):not( .components-panel__body-toggle ) {
 	outline-offset: 0;
+}
+
+// `@wordpress/components` 45 reads WPDS tokens where it read the accent variables;
+// these map them back so sections with their own accent keep it. Remove once those sections set their accent through the theme provider.
+// Checkboxes, toggles and radios fill with this token before the components accent, and
+// `@wordpress/theme` pins it to the default blue, so they'd ignore the dark theme's accent.
+.components-checkbox-control__input,
+.components-form-toggle,
+.components-radio-control__input,
+.dataviews-selection-checkbox,
+.dataviews-view-table__checkbox-column [role="checkbox"],
+.dataviews-bulk-actions [role="checkbox"] {
+	--wpds-color-background-interactive-brand-strong: var(--wp-components-color-accent, var(--wp-admin-theme-color, #3858e9));
+	// A checked toggle's thumb ring.
+	--wpds-color-stroke-interactive-brand: var(--wp-components-color-accent, var(--wp-admin-theme-color, #3858e9));
+}
+
+// Buttons read these tokens where components 44 read the accent variables, which the dark
+// theme and sections set on a button or its ancestors. Mapping them on the button keeps those
+// accents; disabled buttons keep upstream's colors.
+:where(.components-button) {
+	--wpds-color-background-interactive-brand-strong: var(--wp-components-color-accent, var(--wp-admin-theme-color, #3858e9));
+	--wpds-color-background-interactive-brand-strong-active: var(--wp-components-color-accent-darker-10, var(--wp-admin-theme-color-darker-10, #2145e6));
+	--wpds-color-background-interactive-brand-weak-active: color-mix(in srgb, var(--wp-components-color-accent, var(--wp-admin-theme-color, #3858e9)) 4%, transparent);
+	--wpds-color-foreground-interactive-brand-strong-active: var(--wp-components-color-accent-inverted, var(--wpds-color-foreground-interactive-brand-strong, #fff));
+	--wpds-color-foreground-interactive-brand: var(--wp-components-color-accent, var(--wp-admin-theme-color, #3858e9));
+	--wpds-color-foreground-interactive-brand-active: var(--wp-components-color-accent-darker-20, var(--wp-admin-theme-color-darker-20, #183ad6));
+	--wpds-color-stroke-interactive-brand: var(--wp-components-color-accent, var(--wp-admin-theme-color, #3858e9));
+	--wpds-color-stroke-interactive-brand-active: var(--wp-components-color-accent-darker-20, var(--wp-admin-theme-color-darker-20, #183ad6));
+}
+
+// Focused menu items and suggestions fill with this pinned token too. Menu items and results
+// are buttons, so name them: the button mapping above beats a value inherited from the popover.
+.components-dropdown__content,
+.components-dropdown__content .components-button[role^="menuitem"],
+.components-autocomplete__results,
+.components-autocomplete__results .components-button,
+.components-form-token-field__suggestions-list {
+	--wpds-color-background-interactive-brand-strong-active: color-mix(in oklch, var(--wp-components-color-accent, var(--wp-admin-theme-color, #3858e9)) 93%, #000);
+	--wpds-color-foreground-interactive-brand-strong-active: var(--wp-components-color-foreground-inverted, #fff);
+}
+
+.components-menu-item__button:is(:focus, [aria-selected="true"]):not(:disabled, [aria-disabled="true"]) .components-text {
+	color: inherit;
+}
+
+// `@wordpress/components` pins destructive buttons to a hardcoded red and disabled primary
+// buttons to a hardcoded label color; drop these blocks once Button uses WPDS tokens.
+.components-button.is-destructive {
+	--wp-components-color-accent: var(--wpds-color-foreground-interactive-error);
+	--wp-components-color-accent-darker-10: var(--wpds-color-foreground-interactive-error-active);
+	--wp-components-color-accent-darker-20: var(--wpds-color-foreground-interactive-error-active);
+
+	&.is-primary {
+		--wp-components-color-accent: var(--wpds-color-background-interactive-error-strong);
+		--wp-components-color-accent-darker-10: var(--wpds-color-background-interactive-error-strong-active);
+		--wp-components-color-accent-darker-20: var(--wpds-color-background-interactive-error-strong-active);
+		--wp-components-color-accent-inverted: var(--wpds-color-foreground-interactive-error-strong);
+	}
+}
+
+.components-button.is-primary:is(:disabled, [aria-disabled="true"]):not(.is-busy) {
+	color: var(--wpds-color-foreground-interactive-brand-strong-disabled);
+	background: var(--wpds-color-background-interactive-brand-strong-disabled);
+
+	&.is-destructive {
+		color: var(--wpds-color-foreground-interactive-error-strong-disabled);
+		background: var(--wpds-color-background-interactive-error-strong-disabled);
+	}
+}
+
+.components-button.is-destructive:not(.is-primary):not(.is-secondary):not(.is-tertiary):not(.is-link):not(:disabled, [aria-disabled="true"]) {
+	color: var(--wpds-color-foreground-interactive-error);
+
+	&:hover {
+		color: var(--wpds-color-foreground-interactive-error-active);
+	}
+}
+
+// `@wordpress/components` hardcodes the menu group separator; drop once it uses WPDS tokens.
+.components-dropdown__content .components-menu-group + .components-menu-group {
+	border-top-color: var(--wpds-color-stroke-surface-neutral);
+}
+
+// `@wordpress/components` Panel and ItemGroup hardcode light borders and surfaces;
+// drop each block once the component uses WPDS tokens.
+.components-panel {
+	background: var(--wpds-color-background-surface-neutral-strong);
+	border-color: var(--wpds-color-stroke-surface-neutral);
+}
+
+.components-panel__body {
+	border-top-color: var(--wpds-color-stroke-surface-neutral);
+	border-bottom-color: var(--wpds-color-stroke-surface-neutral);
+}
+
+.components-panel__header {
+	border-bottom-color: var(--wpds-color-stroke-surface-neutral);
+}
+
+.components-panel__body-toggle.components-button,
+.components-panel__body-toggle.components-button .components-panel__arrow {
+	color: var(--wpds-color-foreground-content-neutral);
+}
+
+.components-panel__body > .components-panel__body-title:hover {
+	background: var(--wpds-color-background-interactive-neutral-weak-active);
+}
+
+:root .components-item-group[class*="__is-bordered"] {
+	border-color: var(--wpds-color-stroke-surface-neutral);
+}
+
+:root .components-item-group[class*="__is-separated"] > * > * {
+	border-block-end-color: var(--wpds-color-stroke-surface-neutral);
+}
+
+:root .components-item-group[class*="__is-separated"] > :last-of-type > * {
+	border-block-end-color: transparent;
+}
+
+.components-item-group [role="listitem"] svg {
+	fill: currentColor;
 }

@@ -1,8 +1,8 @@
+import { fetchTransactionOrder } from '@automattic/api-core';
 import { makeErrorResponse, makeSuccessResponse } from '@automattic/composite-checkout';
 import { createElement } from 'react';
 import { flushSync } from 'react-dom';
 import { Root, createRoot } from 'react-dom/client';
-import { RawOrder, fetchPurchaseOrder } from '../hooks/use-purchase-order';
 import { recordTransactionBeginAnalytics } from '../lib/analytics';
 import getDomainDetails from '../lib/get-domain-details';
 import getPostalCode from '../lib/get-postal-code';
@@ -11,6 +11,7 @@ import { addUrlToPendingPageRedirect } from './pending-page';
 import submitWpcomTransaction from './submit-wpcom-transaction';
 import { UpiConfirmation } from './upi-confirmation';
 import type { PaymentProcessorOptions } from '../types/payment-processors';
+import type { TransactionOrder } from '@automattic/api-core';
 import type { PaymentProcessorResponse } from '@automattic/composite-checkout';
 import type {
 	WPCOMTransactionEndpointResponse,
@@ -60,8 +61,7 @@ type StripeUpiTransactionRequest = {
 export default async function upiProcessor(
 	submitData: unknown,
 	options: PaymentProcessorOptions,
-	translate: LocalizeProps[ 'translate' ],
-	fromExternalCheckout?: boolean
+	translate: LocalizeProps[ 'translate' ]
 ): Promise< PaymentProcessorResponse > {
 	if ( ! isValidTransactionData( submitData ) ) {
 		throw new Error( 'Required purchase data is missing' );
@@ -73,26 +73,24 @@ export default async function upiProcessor(
 		siteId,
 		includeDomainDetails,
 		includeGSuiteDetails,
-		reduxDispatch,
 		responseCart,
 		contactDetails,
 		fromSiteSlug,
+		getCheckoutUrl,
+		pendingPageOrigin,
 	} = options;
 	const paymentMethodId = 'stripe-upi';
 
-	reduxDispatch( recordTransactionBeginAnalytics( { paymentMethodId } ) );
+	recordTransactionBeginAnalytics( { paymentMethodId } );
 
-	const {
-		origin = 'https://wordpress.com',
-		pathname = '/',
-		search = '',
-	} = typeof window !== 'undefined' ? window.location : {};
+	const { origin, pathname, search } = new URL( getCheckoutUrl() );
 	const thankYouUrl = getThankYouUrl() || 'https://wordpress.com';
 	const successUrl = addUrlToPendingPageRedirect( thankYouUrl, {
 		siteSlug,
 		fromSiteSlug,
-		fromExternalCheckout,
 		urlType: 'absolute',
+		getCheckoutUrl,
+		pendingPageOrigin,
 	} );
 	const cancelUrl = `${ origin }${ pathname }${ search }`;
 
@@ -270,8 +268,8 @@ async function pollForOrderStatus(
 	orderId: number,
 	pollInterval: number,
 	genericErrorMessage: string
-): Promise< RawOrder > {
-	const orderData = await fetchPurchaseOrder( orderId );
+): Promise< TransactionOrder > {
+	const orderData = await fetchTransactionOrder( orderId );
 	if ( ! orderData ) {
 		// eslint-disable-next-line no-console
 		console.error( 'Order was not found.' );

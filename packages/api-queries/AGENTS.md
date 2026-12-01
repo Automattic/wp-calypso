@@ -1,6 +1,6 @@
 # API Queries
 
-See `README.md` for the package overview and the general guidelines on adding queries and mutations. This file covers one thing those don't: the `meta.statId` every mutation must carry.
+See `README.md` for the package overview and the general guidelines on adding queries and mutations.
 
 ## Commands
 
@@ -14,6 +14,21 @@ yarn typecheck-packages
 # Lint
 yarn eslint packages/api-queries/src/<file>
 ```
+
+## Reuse existing query caches
+
+Reuse the existing query and mutation factories for a resource. When a component needs only part of a query's response, use `select` on the existing query. Use distinct keys for distinct cached results, such as lists with different server-side filters. When separate queries contain overlapping data, make sure mutations update or invalidate the affected entries.
+
+For example, use `userPreferenceQuery( key )` and `userPreferenceMutation( key )` for individual preferences. The query selects one value from the full preferences cache at `rawUserPreferencesQuery().queryKey`, and the mutation updates that same cache. A separate query key for the same preference can go stale unless the mutation also updates or invalidates it.
+
+## Adding a query: `meta.persist`
+
+Queries are persisted to `localStorage` by default. Set `meta: { persist: false }` in the query factory when the response carries sensitive data, for example:
+
+- the user's email, real name or phone number
+- other people's contact details
+- card or billing details
+- secrets such as API keys or 2FA seeds
 
 ## Adding a mutation: `meta.statId`
 

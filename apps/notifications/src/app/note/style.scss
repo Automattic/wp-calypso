@@ -4,11 +4,14 @@
 @import '@wordpress/base-styles/mixins';
 @import './reset.scss';
 
-.wpnc__note .wpnc__body .wpnc__body-content {
+.wpnc__note .wpnc__body .wpnc__body-content,
+.wpnc-simplified__parent-text {
 	padding: 0;
 	margin: 0;
 	line-height: 20px;
-	text-wrap: balance;
+	// Balancing evens out line lengths by breaking early, which leaves paragraphs
+	// ragged; it is kept for headings only.
+	text-wrap: pretty;
 	// Break long unbroken strings (e.g. URLs) so they wrap instead of
 	// overflowing horizontally, which is especially visible on mobile.
 	overflow-wrap: break-word;
@@ -29,22 +32,32 @@
 		text-align: justify;
 	}
 
-	.wpnc__h1 {
-		font-size: $font-size-2x-large;
-		font-weight: 850; /* stylelint-disable-line scales/font-weights */
-		line-height: 1.4;
+	// Headings sit beside 13px text in a narrow panel, so they mark sections rather
+	// than title a page: close to body size, with room above to separate them.
+	:is(h1, h2, h3, h4, h5, h6, .wpnc__h1, .wpnc__h2, .wpnc__h3) {
+		margin: $grid-unit-10 0 $grid-unit-05;
+		font-size: $font-size-large;
+		font-weight: var(--wpds-typography-font-weight-emphasis, 600);
+		line-height: 24px;
+		text-wrap: balance;
+
+		&:first-child {
+			margin-block-start: 0;
+		}
 	}
 
-	.wpnc__h2 {
-		font-size: 26px;
-		font-weight: 750; /* stylelint-disable-line scales/font-weights */
-		line-height: 1.4;
+	:is(h3, h4, h5, h6, .wpnc__h3) {
+		font-size: $font-size-large;
+		line-height: 20px;
 	}
 
-	.wpnc__h3 {
-		font-size: 18px;
-		font-weight: 700;
-		line-height: 1.4;
+	[style*="font-size"]:not(h1, h2, h3, h4, h5, h6, [style*="-font-size"]) {
+		font-size: inherit !important;
+	}
+
+	// Matches the dashboard's emphasis, which is lighter than the browser's bold.
+	:is(strong, b) {
+		font-weight: 600;
 	}
 
 	.uppercase {
@@ -86,7 +99,14 @@
 		display: block;
 		max-width: 100%;
 		height: auto;
-		margin: auto;
+		margin: 0 auto $grid-unit-10;
+		border-radius: $radius-small;
+	}
+
+	// Emojis arrive as images wrapped in an inline span and must stay on the text line.
+	.wpnc__span > .wpnc__image {
+		margin-bottom: 0;
+		border-radius: 0;
 	}
 
 	.wpnc__badge {
@@ -134,6 +154,11 @@
 			color: var(--wp-components-color-accent-inverted, #fff);
 			background: var(--wp-components-color-accent-darker-10, var(--wp-admin-theme-color-darker-10, #2145e6));
 		}
+
+		&:focus-visible {
+			outline: var(--wp-admin-border-width-focus, 2px) solid var(--wp-admin-theme-color);
+			outline-offset: 2px;
+		}
 	}
 
 	.wpnc__hr-separator {
@@ -142,14 +167,14 @@
 	}
 
 	// Links
-	a,
-	a:visited {
+	a:not(.wpnc__button),
+	a:not(.wpnc__button):visited {
 		color: var(--wp-admin-theme-color);
 	}
 
-	a:hover,
-	a:focus,
-	a:active {
+	a:not(.wpnc__button):hover,
+	a:not(.wpnc__button):focus,
+	a:not(.wpnc__button):active {
 		color: var(--wp-admin-theme-color);
 	}
 
@@ -167,6 +192,10 @@
 		max-width: 128px;
 	}
 
+	p:not(:last-child) {
+		margin-bottom: $grid-unit-20;
+	}
+
 	blockquote {
 		padding: 0 $grid-unit-20;
 		margin: 0 0 $grid-unit-20 0;
@@ -180,7 +209,15 @@
 	ul,
 	ol {
 		margin-left: 1.5em;
+		// Paragraph spacing comes from blank lines in the note's text, and a list's
+		// closing tag can share its line with what follows, so the list carries its own.
+		margin-bottom: $grid-unit-20;
 		list-style-position: inside;
+
+		// Where a blank line does follow, it would double the gap.
+		+ br {
+			display: none;
+		}
 	}
 
 	ul {
@@ -199,6 +236,16 @@
 
 	li {
 		margin: auto;
+	}
+
+	// Posts often carry empty paragraphs, which would otherwise add stray gaps.
+	p:empty {
+		display: none;
+	}
+
+	// Only between items, so the list's own top and bottom spacing is unchanged.
+	li + li {
+		margin-top: $grid-unit-05;
 	}
 
 	// Monospaced, boxed styling for inline code and code blocks.
@@ -302,6 +349,76 @@
 	a {
 		text-decoration: none;
 	}
+
+	a:focus-visible {
+		outline: 2px solid var(--wp-admin-theme-color);
+	}
+}
+
+// A person in a list of likes or subscribers: their name over their site and
+// Subscribe. The body's reset pins every element to its parent's font size, which
+// outranks the size the Text component would set.
+.wpnc__body-content .wpnc__user-name {
+	font-size: 14px;
+	font-weight: 600;
+	line-height: 20px;
+}
+
+// Two lines tall even without a site, so every row in the list is the same height.
+.wpnc__body-content .wpnc__user-text {
+	min-height: 40px;
+}
+
+.wpnc__body-content .wpnc__user-meta {
+	// The token isn't remapped for the dark theme, so keep its gray there.
+	--wpnc-user-meta-color: var(--wpds-color-foreground-content-neutral-weak, #707070);
+	color: var(--wpnc-user-meta-color);
+	font-size: $default-font-size;
+	line-height: 20px;
+
+	@include ui-mixins.when-dark-theme {
+		--wpnc-user-meta-color: var(--wp-components-color-gray-700, #{$gray-700});
+	}
+
+	* {
+		line-height: inherit;
+	}
+
+	.wpnc__user-description-separator {
+		color: inherit;
+	}
+
+	a:hover .wpnc__user-site {
+		text-decoration: underline;
+	}
+}
+
+// A quiet text action beside a person's site, rather than a button that competes
+// with the names in the list.
+.wpnc__follow-link {
+	display: inline-flex;
+	flex-shrink: 0;
+	align-items: center;
+	// A 24px tap target that takes no more room than its 20px line.
+	margin-block: -2px;
+	padding: 2px 0;
+	border: 0;
+	background: none;
+	color: var(--wp-admin-theme-color);
+	font: inherit;
+	cursor: pointer;
+
+	&:hover {
+		text-decoration: underline;
+	}
+
+	&:focus-visible {
+		outline: 2px solid var(--wp-admin-theme-color);
+	}
+
+	svg {
+		fill: currentColor;
+	}
 }
 
 /**
@@ -321,24 +438,25 @@
  */
 .wpnc__note.wpnc__like .wpnc__body .wpnc__body-content,
 .wpnc__note.wpnc__comment_like .wpnc__body .wpnc__body-content,
-.wpnc__note.wpnc__follow .wpnc__body .wpnc__body-content {
+.wpnc__note.wpnc__follow .wpnc__body .wpnc__body-content,
+.wpnc__note.wpnc__reblog .wpnc__body .wpnc__body-content,
+.wpnc__note.wpnc__blogger_follow_reco .wpnc__body .wpnc__body-content {
 	.wpnc__user {
-		padding: 12px 0;
-		border-bottom: 1px solid var( --wpnc-divider__color, #{$gray-100} );
+		padding-block: 8px;
 
 		&:first-child {
-			padding-top: 0;
-			margin-top: -4px;
+			padding-block-start: 0;
 		}
 	}
 
 	.wpnc__paragraph {
-		padding: 16px 0 0;
+		padding-block: 8px 0;
 	}
 }
 
-// Outweigh WP Button's `.components-button.has-text` rule.
-.wpnc__action-link.components-button.has-text {
+// Outweigh WP Button's `.components-button.has-text` rule. Minimal (tertiary)
+// actions keep the compact Button's height and single line.
+.wpnc__action-link.components-button.has-text:not(.is-tertiary) {
 	// Keep every action on a single row. Buttons sit at their natural width when
 	// they fit, but may shrink and let their label wrap onto a new line when the
 	// row runs out of width — instead of wrapping a whole button below.
@@ -349,6 +467,85 @@
 	flex-wrap: wrap;
 	justify-content: center;
 	white-space: normal;
+}
+
+.wpnc__action-link.components-button.is-tertiary.has-text {
+	gap: 2px;
+	padding-inline-start: 0;
+	font-size: $font-size-medium;
+	font-weight: 500;
+	color: var(--wpnc-action__color, #{$gray-700});
+
+	&:hover:not(:disabled) {
+		background: none;
+		color: var(--wpnc-action__color-hover, #{$gray-900});
+	}
+
+	&.active-action,
+	&.active-action:hover:not(:disabled) {
+		color: var(--wp-admin-theme-color);
+	}
+}
+
+.wpnc__actions-menu-dropdown {
+	flex-shrink: 0;
+
+	// The same weight and gray as Like beside it, with a light border. Hover darkens
+	// the text and border rather than filling the button.
+	.wpnc__actions-menu-toggle {
+		--wp-ui-button-foreground-color: var(--wpnc-action__color, #{$gray-700});
+		--wp-ui-button-foreground-color-active: var(--wpnc-action__color-hover, #{$gray-900});
+		--wp-ui-button-border-color: var(--wp-components-color-gray-300, #{$gray-300});
+		--wp-ui-button-border-color-active: var(--wp-components-color-gray-400, #{$gray-400});
+		--wp-ui-button-background-color-active: transparent;
+		border-radius: var(--wpds-border-radius-md, 4px);
+		font-weight: 500;
+
+		@media not (prefers-reduced-motion) {
+			transition:
+				color var(--wpds-motion-duration-md, 200ms) var(--wpds-motion-easing-balanced, ease),
+				border-color var(--wpds-motion-duration-md, 200ms) var(--wpds-motion-easing-balanced, ease);
+		}
+
+		// The Button rings any focus but a press, so a click flashes the ring between
+		// mouseup and the menu taking focus. Keep it for the keyboard.
+		&:focus:not(:focus-visible) {
+			outline: none;
+		}
+	}
+}
+
+.wpnc__mark-unread.components-button {
+	position: relative;
+	color: var(--wp-components-color-gray-600, #{$gray-600});
+
+	// The unread dot where `bellUnread` drew it, 5px right of and above the icon's center, with
+	// a ring in the background color to separate it from the bell.
+	&::after {
+		content: "";
+		position: absolute;
+		inset: 0;
+		width: 5px;
+		height: 5px;
+		margin: auto;
+		border-radius: 50%;
+		background: currentColor;
+		box-shadow: 0 0 0 1.5px var(--wp-components-color-background, #{$white});
+		// Physical, since the bell isn't mirrored; the RTL build doesn't flip `translate`.
+		translate: 5px -5px;
+		pointer-events: none;
+
+		// Forced colors would drop the dot's background and ring; draw them in system colors.
+		@media (forced-colors: active) {
+			forced-color-adjust: none;
+			background: ButtonText;
+			box-shadow: 0 0 0 1.5px Canvas;
+		}
+	}
+}
+
+.wpnc__actions-menu .components-menu-group + .components-menu-group {
+	border-top-color: var( --wpnc-divider__color, #{$gray-100} );
 }
 
 /**
@@ -367,35 +564,122 @@
 	}
 }
 
+// The WPDS warning surface has no dark counterpart. Tint the dark surface the
+// way the Dashboard's own warning notices do.
+@mixin dark-warning-surface {
+	@include ui-mixins.when-dark-theme {
+		background-color: color-mix(
+			in srgb,
+			var(--dashboard__background-color-warning, #d47608) 8%,
+			var(--dashboard-surface__background-color, #2a2a2a)
+		);
+	}
+}
+
+// The warning reads as one rule running down the strip and on into the comment.
+// The body stack's gap would break the rule in two, so it moves inside the
+// comment as padding: the rule runs unbroken, the text keeps its distance.
+.wpnc-app .wpnc__note .wpnc__body .wpnc__pending-approval-section {
+	margin: 0 0 (-$grid-unit-10);
+	box-shadow: none;
+	border-inline-start: 3px solid var(--wpds-color-stroke-surface-warning, #e1bc7c);
+}
+
+.wpnc-app .wpnc__note.wpnc__comment-unapproved {
+	.wpnc__body .wpnc__body-content {
+		padding-block-start: $grid-unit-10;
+		box-shadow: inset 3px 0 0 var(--wpds-color-stroke-surface-warning, #e1bc7c);
+	}
+}
+
+// Scoped to the app root to outrank the legacy panel's `.wpnc__main div` reset.
+.wpnc-app .wpnc__pending-approval-strip {
+	padding: 12px;
+	background-color: var(--wpds-color-background-surface-warning, #fde6be);
+	font-size: 12px;
+	color: var(--color-text);
+
+	@include dark-warning-surface;
+
+	.wpnc__pending-approval-strip-text,
+	.wpnc__pending-approval-strip-link {
+		font-weight: 500;
+		color: var(--wpds-color-foreground-content-warning, #2e1900);
+
+		// The WPDS warning foreground is near-black, unreadable on the dark
+		// surface; use the lighter warning foreground instead.
+		@include ui-mixins.when-dark-theme {
+			color: var(--dashboard__foreground-color-warning, #f5c15c);
+		}
+	}
+
+	.wpnc__pending-approval-strip-link {
+		white-space: nowrap;
+	}
+}
+
 // Dark mode: the detail-pane literals above (quote bars/text, dividers) ship
 // light-mode values that don't adapt. Point their tokens at dashboard colors —
 // readable muted quote text (passes AA on the overlay panel), a neutral quote
 // bar, and the gray-400 divider used across the dark overlays (Help Center).
 .wpnc-app {
+	// The note list's row line, so the detail's dividers match it.
+	--wpnc-divider__color: color-mix(in srgb, var(--wpds-color-foreground-content-neutral, #1e1e1e) 8%, transparent);
+
+	.components-card__header,
+	.components-card__footer,
+	.components-card__divider {
+		border-color: var( --wpnc-divider__color, #{$gray-100} );
+	}
+
 	@include ui-mixins.when-dark-theme {
 		--wpnc-quote__border-color: var( --wp-components-color-gray-600, #758095 );
 		--wpnc-quote__text-color: var( --wp-components-color-gray-700, #9aa2b1 );
-		--wpnc-divider__color: var( --wp-components-color-gray-400, #424855 );
+		--wpnc-divider__color: var( --wpds-color-stroke-surface-neutral, #424855 );
+		--wpnc-action__color: var( --wp-components-color-gray-700, #9aa2b1 );
+		--wpnc-action__color-hover: var( --dashboard__text-color, #f0f0f1 );
+		// The dark theme maps the neutral tokens but not a disabled solid button's,
+		// which would stay light; map them onto its grays for the reply send button.
+		--wpds-color-background-interactive-neutral-strong-disabled: var( --wp-components-color-gray-200, #3a3a3a );
+		--wpds-color-foreground-interactive-neutral-strong-disabled: var( --wp-components-color-gray-600, #8a8a8a );
 
 		// Code blocks: a subtly raised surface against the dark panel, with a
 		// neutral border and light text that keeps AA contrast.
-		--wpnc-code__background-color: var( --wp-components-color-gray-800, #2c3338 );
-		--wpnc-code__border-color: var( --wp-components-color-gray-600, #758095 );
-		--wpnc-code__text-color: var( --wp-components-color-gray-100, #f0f0f1 );
+		--wpnc-code__background-color: var( --wpds-color-background-surface-neutral-weak, #2c3338 );
+		--wpnc-code__border-color: var( --wpds-color-stroke-surface-neutral, #758095 );
+		--wpnc-code__text-color: var( --wpds-color-foreground-content-neutral, #f0f0f1 );
 
-		// Two frame-level dividers miss the dashboard's border handling:
-		//   - the action-block CardFooter (above Like/Reply) — the dark card
-		//     mixin themes card header/divider but not the footer, so its
-		//     border falls back to a near-invisible rgba(0,0,0,0.1).
-		//   - the list/detail pane separator — $wpnc-pane-border.
-		// Route both to the same gray-400 divider as the rest of the panel.
-		.components-card__footer {
-			border-top-color: var( --wpnc-divider__color );
-		}
-
+		// The list/detail pane separator ($wpnc-pane-border) misses the dashboard's
+		// border handling. Route it to the same gray-400 divider as the rest of the panel.
 		.wpnc-app__list-pane,
 		.wpnc-app__detail-pane {
 			border-color: var( --wpnc-divider__color );
 		}
 	}
+}
+
+// Below the two-pane width the title is also the Back button, in the heading's type. Its arrow's
+// box starts on the padding edge (past the 1px button border), and as a block it keeps the
+// heading at 24px, centred on the icons at the other end. A long title wraps and the button
+// grows with it, as the heading did, breaking a word too long for the line. Four classes, to outweigh Button's own size and padding
+// rules whichever stylesheet loads last.
+.components-card__header .wpnc__note-back.components-button.has-text {
+	display: flex;
+	height: auto;
+	min-height: var(--wpds-dimension-size-sm, 24px);
+	margin-inline-start: -1px;
+	padding-block: 0;
+	padding-inline-start: 0;
+	font: inherit;
+	text-align: start;
+	overflow-wrap: anywhere;
+
+	svg {
+		margin-block: -1px;
+	}
+}
+
+// Lighter than Button's hover and pressed rules, so those still show.
+.wpnc__note-back.components-button {
+	color: inherit;
 }

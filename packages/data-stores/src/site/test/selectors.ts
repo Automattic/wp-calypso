@@ -1,13 +1,9 @@
-/*
- * These tests shouldn't require the jsdom environment,
- * but we're waiting for this PR to merge:
- * https://github.com/WordPress/gutenberg/pull/20486
- *
- * @jest-environment jsdom
+/**
+ * @vitest-environment jsdom
  */
-
 import { dispatch, select, subscribe } from '@wordpress/data';
-import { AtomicSoftwareStatus, AtomicSoftwareStatusError, register } from '..';
+import { type Mock, vi } from 'vitest';
+import { AtomicSoftwareStatus, AtomicSoftwareStatusError, register, STORE_KEY } from '..';
 import wpcomRequest from '../../wpcom-request';
 import {
 	getAtomicSoftwareStatus,
@@ -20,10 +16,10 @@ import {
 import { SiteDetails } from '../types';
 import type { State } from '../reducer';
 
-jest.mock( '../../wpcom-request', () => ( {
+vi.mock( '../../wpcom-request', () => ( {
 	__esModule: true,
-	default: jest.fn(),
-	canAccessWpcomApis: jest.fn( () => true ),
+	default: vi.fn(),
+	canAccessWpcomApis: vi.fn( () => true ),
 } ) );
 
 let store: ReturnType< typeof register >;
@@ -33,11 +29,24 @@ beforeAll( () => {
 } );
 
 beforeEach( () => {
-	( wpcomRequest as jest.Mock ).mockReset();
+	( wpcomRequest as Mock ).mockReset();
 	dispatch( store ).reset();
 } );
 
 describe( 'getBundledPluginSlug', () => {
+	it( 'reuses the registered descriptor and persists the bundled plugin selection', () => {
+		const siteSlug = 'test.wordpress.com';
+		const pluginSlug = 'woocommerce';
+
+		expect( register( { client_id: '', client_secret: '' } ) ).toBe( store );
+		expect( store.name ).toBe( STORE_KEY );
+		dispatch( store ).setBundledPluginSlug( siteSlug, pluginSlug );
+		expect( select( store ).getBundledPluginSlug( siteSlug ) ).toBe( pluginSlug );
+		expect(
+			JSON.parse( localStorage.getItem( 'WPCOM_7_DAYS_PERSISTENCE' ) ?? '{}' )[ STORE_KEY ]
+		).toEqual( { bundledPluginSlug: { [ siteSlug ]: pluginSlug } } );
+	} );
+
 	it( 'retrieves the bundled plugin slug from the store', () => {
 		const siteSlug = 'test.wordpress.com';
 		const pluginSlug = 'woocommerce';
@@ -79,7 +88,7 @@ describe( 'getSite', () => {
 			URL: 'http://mytestsite12345.wordpress.com',
 		};
 
-		( wpcomRequest as jest.Mock ).mockResolvedValue( apiResponse );
+		( wpcomRequest as Mock ).mockResolvedValue( apiResponse );
 
 		const listenForStateUpdate = () => {
 			return new Promise( ( resolve ) => {
@@ -119,7 +128,7 @@ describe( 'getSite', () => {
 			URL: 'http://mytestsite12345.wordpress.com',
 		};
 
-		( wpcomRequest as jest.Mock ).mockResolvedValue( apiResponse );
+		( wpcomRequest as Mock ).mockResolvedValue( apiResponse );
 
 		const listenForStateUpdate = () => {
 			return new Promise( ( resolve ) => {
@@ -152,7 +161,7 @@ describe( 'getSite', () => {
 			},
 		};
 
-		( wpcomRequest as jest.Mock ).mockResolvedValue( apiResponse );
+		( wpcomRequest as Mock ).mockResolvedValue( apiResponse );
 
 		const listenForStateUpdate = () => {
 			return new Promise( ( resolve ) => {
@@ -181,7 +190,7 @@ describe( 'getSite', () => {
 			message: 'Unknown blog',
 		};
 
-		( wpcomRequest as jest.Mock ).mockRejectedValue( apiResponse );
+		( wpcomRequest as Mock ).mockRejectedValue( apiResponse );
 
 		const listenForStateUpdate = () => {
 			// The subscribe function in wordpress/data stores only updates when state changes,
@@ -226,7 +235,7 @@ describe( 'requiresUpgrade', () => {
 				},
 			},
 		};
-		( wpcomRequest as jest.Mock ).mockResolvedValue( apiResponse );
+		( wpcomRequest as Mock ).mockResolvedValue( apiResponse );
 
 		// First call returns undefined
 		expect( select( store ).getSite( 'plan' ) ).toEqual( undefined );
@@ -264,7 +273,7 @@ describe( 'requiresUpgrade', () => {
 				},
 			},
 		};
-		( wpcomRequest as jest.Mock ).mockResolvedValue( apiResponse );
+		( wpcomRequest as Mock ).mockResolvedValue( apiResponse );
 
 		// First call returns undefined
 		expect( select( store ).getSite( 'plan' ) ).toEqual( undefined );
@@ -425,7 +434,7 @@ describe( 'siteHasFeature', () => {
 			},
 		};
 
-		( wpcomRequest as jest.Mock ).mockResolvedValue( apiResponse );
+		( wpcomRequest as Mock ).mockResolvedValue( apiResponse );
 
 		const listenForStateUpdate = () => {
 			return new Promise( ( resolve ) => {

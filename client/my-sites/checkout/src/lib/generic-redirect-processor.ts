@@ -27,10 +27,11 @@ export default async function genericRedirectProcessor(
 		siteSlug,
 		includeDomainDetails,
 		includeGSuiteDetails,
-		reduxDispatch,
 		responseCart,
 		contactDetails,
 		fromSiteSlug,
+		getCheckoutUrl,
+		pendingPageOrigin,
 	} = transactionOptions;
 	if ( ! isValidTransactionData( submitData ) ) {
 		throw new Error( 'Required purchase data is missing' );
@@ -40,20 +41,18 @@ export default async function genericRedirectProcessor(
 	// until a webhook is received that confirms the payment, at which point the
 	// pending page will redirect to the thank-you page as returned by
 	// getThankYouUrl.
-	const {
-		origin = 'https://wordpress.com',
-		pathname = '/',
-		search = '',
-	} = typeof window !== 'undefined' ? window.location : {};
+	const { origin, pathname, search } = new URL( getCheckoutUrl() );
 	const thankYouUrl = getThankYouUrl() || 'https://wordpress.com';
 	const successUrl = addUrlToPendingPageRedirect( thankYouUrl, {
 		siteSlug,
 		fromSiteSlug,
 		urlType: 'absolute',
+		getCheckoutUrl,
+		pendingPageOrigin,
 	} );
 	const cancelUrl = `${ origin }${ pathname }${ search }`;
 
-	reduxDispatch( recordTransactionBeginAnalytics( { paymentMethodId } ) );
+	recordTransactionBeginAnalytics( { paymentMethodId } );
 
 	const formattedTransactionData = prepareRedirectTransaction(
 		paymentMethodId,

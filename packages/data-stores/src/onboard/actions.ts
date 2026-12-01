@@ -4,7 +4,7 @@ import { __ } from '@wordpress/i18n';
 import { STORE_KEY as SITE_STORE } from '../site';
 import { Visibility, GlobalStyles } from '../site/types';
 import { SiteGoal, STORE_KEY } from './constants';
-import { ProfilerData, ReadymadeTemplate } from './types';
+import { ProfilerData } from './types';
 import type { DomainTransferData, State } from '.';
 import type { FeatureId } from '../shared-types';
 import type { DomainSuggestion } from '@automattic/api-core';
@@ -34,7 +34,6 @@ export const setSiteUrl = ( siteUrl: string ) => ( {
 } );
 
 export function* createSenseiSite( {
-	username = '',
 	languageSlug = '',
 	visibility = Visibility.PublicNotIndexed,
 } ) {
@@ -43,7 +42,7 @@ export function* createSenseiSite( {
 		'getState'
 	);
 
-	const siteUrl = domain?.domain_name || siteTitle || username;
+	const siteUrl = domain?.domain_name || siteTitle;
 	const lang_id = ( getLanguage( languageSlug ) as Language )?.value;
 	const blogTitle = siteTitle.trim() === '' ? __( 'Site Title' ) : siteTitle;
 
@@ -162,11 +161,6 @@ export const setSelectedGlobalStyles = ( selectedGlobalStyles: GlobalStyles | un
 	selectedGlobalStyles,
 } );
 
-export const setSelectedReadymadeTemplate = ( readymadeTemplate: ReadymadeTemplate ) => ( {
-	type: 'SET_READYMADE_TEMPLATE' as const,
-	readymadeTemplate,
-} );
-
 export const setSelectedSite = ( selectedSite: number | undefined ) => ( {
 	type: 'SET_SELECTED_SITE' as const,
 	selectedSite,
@@ -254,6 +248,11 @@ export const setTransferStatus = ( transferStatus: string | null ) => ( {
 export const setTransferStartedAt = ( transferStartedAt: number | null ) => ( {
 	type: 'SET_TRANSFER_STARTED_AT' as const,
 	transferStartedAt,
+} );
+
+export const setTransferTimedOut = ( transferTimedOut: boolean ) => ( {
+	type: 'SET_TRANSFER_TIMED_OUT' as const,
+	transferTimedOut,
 } );
 
 export const setGoals = ( goals: SiteGoal[] ) => ( {
@@ -413,7 +412,6 @@ export type OnboardAction = ReturnType<
 	| typeof setSelectedStyleVariation
 	| typeof setSelectedGlobalStyles
 	| typeof setSelectedSite
-	| typeof setSelectedReadymadeTemplate
 	| typeof setShowSignupDialog
 	| typeof setSiteTitle
 	| typeof startOnboarding
@@ -425,6 +423,7 @@ export type OnboardAction = ReturnType<
 	| typeof setProgressTitle
 	| typeof setTransferStatus
 	| typeof setTransferStartedAt
+	| typeof setTransferTimedOut
 	| typeof setGoals
 	| typeof clearImportGoal
 	| typeof clearDIFMGoal

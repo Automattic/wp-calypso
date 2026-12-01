@@ -1,13 +1,14 @@
 /**
- * @jest-environment jsdom
+ * @vitest-environment jsdom
  */
 
+import { type MockedFunction, vi } from 'vitest';
 import isJetpackCloud from 'calypso/lib/jetpack/is-jetpack-cloud';
 import { getUpsellCheckoutQueryArgs, getUpsellReturnUrl } from '../upsell-return-url';
 
-jest.mock( 'calypso/lib/jetpack/is-jetpack-cloud', () => jest.fn() );
+vi.mock( 'calypso/lib/jetpack/is-jetpack-cloud', () => ( { default: vi.fn() } ) );
 
-const mockedIsJetpackCloud = isJetpackCloud as jest.MockedFunction< typeof isJetpackCloud >;
+const mockedIsJetpackCloud = isJetpackCloud as MockedFunction< typeof isJetpackCloud >;
 
 describe( 'getUpsellReturnUrl', () => {
 	beforeEach( () => {
@@ -44,13 +45,14 @@ describe( 'getUpsellReturnUrl', () => {
 		} );
 	} );
 
-	// `leaveCheckout` ignores an absolute `cancel_to`, so sending one would only
-	// look like the cancel destination was honoured.
-	it( 'omits the cancel destination in Jetpack Cloud', () => {
+	// `leaveCheckout` ignores an absolute `cancel_to`; without `checkoutBackUrl`,
+	// leaving checkout strands the user on WordPress.com instead of Cloud.
+	it( 'sends the cancel destination as checkoutBackUrl in Jetpack Cloud', () => {
 		mockedIsJetpackCloud.mockReturnValue( true );
 
 		expect( getUpsellCheckoutQueryArgs() ).toEqual( {
 			redirect_to: 'https://example.com/earn/payments/example.wordpress.com',
+			checkoutBackUrl: 'https://example.com/earn/payments/example.wordpress.com',
 		} );
 	} );
 } );

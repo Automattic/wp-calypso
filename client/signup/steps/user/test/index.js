@@ -1,19 +1,20 @@
 /**
- * @jest-environment jsdom
+ * @vitest-environment jsdom
  */
 
 import { createElement } from 'react';
+import { vi } from 'vitest';
 import { renderWithProvider } from 'calypso/test-helpers/testing-library';
 import { UserStep as User } from '../';
 
 const noop = () => {};
 const translate = ( string ) => string;
 
-jest.mock( 'calypso/blocks/signup-form', () => require( 'calypso/components/empty-component' ) );
-jest.mock( 'calypso/signup/step-wrapper', () => require( 'calypso/components/empty-component' ) );
-jest.mock( 'calypso/signup/utils', () => ( {
+vi.mock( 'calypso/blocks/signup-form', () => import( 'calypso/components/empty-component' ) );
+vi.mock( 'calypso/signup/step-wrapper', () => import( 'calypso/components/empty-component' ) );
+vi.mock( 'calypso/signup/utils', () => ( {
 	getFlowSteps: ( flow ) => {
-		let flowSteps = null;
+		let flowSteps;
 
 		if ( 'userAsFirstStepInFlow' === flow ) {
 			flowSteps = [ 'user' ];
@@ -113,6 +114,28 @@ describe( '#signupStep User', () => {
 			expect( getSubHeaderEl( container ) ).toHaveTextContent(
 				'By continuing with any of the options below'
 			);
+		} );
+	} );
+	describe( 'top bar logo', () => {
+		const renderUserStep = ( flowName ) =>
+			renderWithProvider( createElement( User, { flowName, saveSignupStep: noop, translate } ), {
+				initialPath: '/start/account',
+			} );
+
+		test( 'links the logo to the homepage in the account flow', () => {
+			const { getByRole } = renderUserStep( 'account' );
+
+			expect( getByRole( 'link', { name: 'WordPress.com home' } ) ).toHaveAttribute(
+				'href',
+				'https://wordpress.com/'
+			);
+		} );
+
+		test( 'does not link the logo in other flows', () => {
+			const { getByRole, queryByRole } = renderUserStep( 'someOtherFlow' );
+
+			expect( getByRole( 'link', { name: 'Log in' } ) ).toBeVisible();
+			expect( queryByRole( 'link', { name: 'WordPress.com home' } ) ).not.toBeInTheDocument();
 		} );
 	} );
 } );

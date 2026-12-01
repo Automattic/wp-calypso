@@ -1,3 +1,5 @@
+import { requiresOptIn } from './group-intents';
+
 /**
  * Get account-level MCP abilities from user settings
  * This is for the /me/mcp route which manages account-level settings
@@ -105,6 +107,107 @@ export function getSiteMcpAbilities( userSettings, siteId ) {
 }
 
 /**
+ * Get the remote-ability allowlist (AI-1329) for a specific site
+ * @param {Object} userSettings - The user settings object
+ * @param {string|number} siteId - The site ID
+ * @returns {Record<string, boolean>} Remote-group map ("{read|write|destructive}:{namespace}" -> true)
+ */
+export function getSiteRemoteGroups( userSettings, siteId ) {
+	const mcpSites = userSettings?.mcp_abilities?.sites || [];
+	const siteEntry = mcpSites.find( ( site ) => site.blog_id === parseInt( siteId ) );
+	return siteEntry?.remote_groups || {};
+}
+
+/**
+ * The allowlist group key of a remote ability: "{read|write|destructive}:{namespace}".
+ * Mirrors SettingsHelper::remote_group_key() — destructive wins over readonly, only a
+ * strict readonly counts as Read, and the namespace is lowercased — so the UI groups
+ * abilities exactly the way the server enforces them.
+ * @param {string} name - Ability name, e.g. "jetpack-boost/get-modules"
+ * @param {Object} [annotations] - Published annotations (readonly, destructive)
+ * @returns {string} Group key
+ */
+export function getRemoteAbilityGroupKey( name, annotations = {} ) {
+	const namespace = String( name ).split( '/' )[ 0 ].toLowerCase();
+	if ( annotations?.destructive === true ) {
+		return `destructive:${ namespace }`;
+	}
+	if ( annotations?.readonly === true ) {
+		return `read:${ namespace }`;
+	}
+	return `write:${ namespace }`;
+}
+
+/**
+ * The access-level page an ability belongs on: everything that isn't a strict
+ * read is treated as a write (destructive included) for display purposes.
+ * @param {string} name - Ability name
+ * @param {Object} [annotations] - Published annotations
+ * @returns {'read'|'write'} Access-level category
+ */
+export function getRemoteAbilityCategory( name, annotations = {} ) {
+	return getRemoteAbilityGroupKey( name, annotations ).startsWith( 'read:' ) ? 'read' : 'write';
+}
+
+/**
+ * The ability-level allowlist key of a remote ability: "{group}/{ability}"
+ * (e.g. "write:akismet/check-comment"). Wins over the group key in server-side
+ * resolution, so one ability can be allowed or denied inside its group.
+ * @param {string} name - Ability name
+ * @param {Object} [annotations] - Published annotations
+ * @returns {string} Ability-level key
+ */
+export function getRemoteAbilityKey( name, annotations = {} ) {
+	const namespace = String( name ).split( '/' )[ 0 ];
+	return `${ getRemoteAbilityGroupKey( name, annotations ) }${ String( name ).slice(
+		namespace.length
+	) }`.toLowerCase();
+}
+
+export function isRemoteAbilityOptIn( name, remoteOptIn = [] ) {
+	// The settings client ships before the server returns this field.
+	return name === 'jetpack-stats/get-subscribers' || remoteOptIn.includes( name );
+}
+
+/**
+ * Whether a remote ability is enabled in a saved allowlist: the ability-level
+ * key when present, otherwise the group key, otherwise the default.
+ * @param {Object} savedGroups - Saved remote-group map
+ * @param {string} name - Ability name
+ * @param {Object} [annotations] - Published annotations
+ * @param {boolean} [defaultEnabled] - State when nothing is saved for the ability or its group
+ * @param {string[]} [remoteOptIn] - Published abilities requiring individual opt-in
+ * @returns {boolean}
+ */
+export function isRemoteAbilityEnabled(
+	savedGroups,
+	name,
+	annotations = {},
+	defaultEnabled = false,
+	remoteOptIn = []
+) {
+	const individual = savedGroups[ getRemoteAbilityKey( name, annotations ) ];
+	if ( isRemoteAbilityOptIn( name, remoteOptIn ) ) {
+		return individual === true;
+	}
+	return (
+		individual ?? savedGroups[ getRemoteAbilityGroupKey( name, annotations ) ] ?? defaultEnabled
+	);
+}
+
+/**
+ * Whether a saved allowlist key (group or ability level) is enabled, falling
+ * back to the default when nothing is saved for it.
+ * @param {Object} savedGroups - Saved remote-group map
+ * @param {string} key - Allowlist key
+ * @param {boolean} [defaultEnabled] - State when the key isn't saved
+ * @returns {boolean}
+ */
+export function isRemoteKeyEnabled( savedGroups, key, defaultEnabled = false ) {
+	return savedGroups[ key ] ?? defaultEnabled;
+}
+
+/**
  * Merge account-level MCP abilities with site-level overrides
  * @param {Record<string, Object>} accountAbilities - Account-level abilities from getAccountMcpAbilities
  * @param {Record<string, boolean>} siteAbilities - Site-level overrides from getSiteMcpAbilities
@@ -120,6 +223,21 @@ export function mergeSiteMcpAbilities( accountAbilities, siteAbilities ) {
 			},
 		] )
 	);
+}
+
+/**
+ * An opt-in tool with no site overrides is enabled only if site access is on and
+ * it was enabled at account level.
+ * @param {import('@automattic/api-core').McpAbility} tool
+ * @param {boolean} hasSiteAbilityOverrides
+ * @param {boolean} defaultEnabled
+ * @returns {boolean}
+ */
+export function isSiteMcpToolEnabled( tool, hasSiteAbilityOverrides, defaultEnabled ) {
+	if ( hasSiteAbilityOverrides ) {
+		return tool.enabled;
+	}
+	return defaultEnabled && ( ! requiresOptIn( tool ) || tool.enabled );
 }
 
 /**

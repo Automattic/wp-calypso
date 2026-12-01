@@ -1,9 +1,9 @@
+import { fetchTransactionOrder } from '@automattic/api-core';
 import { makeErrorResponse, makeSuccessResponse } from '@automattic/composite-checkout';
 import { isValidBrazilianTaxId } from '@automattic/wpcom-checkout';
 import { createElement } from 'react';
 import { flushSync } from 'react-dom';
 import { Root, createRoot } from 'react-dom/client';
-import { RawOrder, fetchPurchaseOrder } from '../hooks/use-purchase-order';
 import { recordTransactionBeginAnalytics } from '../lib/analytics';
 import getDomainDetails from '../lib/get-domain-details';
 import getPostalCode from '../lib/get-postal-code';
@@ -15,6 +15,7 @@ import {
 	createTransactionEndpointRequestPayload,
 } from './translate-cart';
 import type { PaymentProcessorOptions } from '../types/payment-processors';
+import type { TransactionOrder } from '@automattic/api-core';
 import type { PaymentProcessorResponse } from '@automattic/composite-checkout';
 import type {
 	WPCOMTransactionEndpointResponse,
@@ -48,13 +49,14 @@ export async function pixAutomaticoProcessor(
 		siteId,
 		includeDomainDetails,
 		includeGSuiteDetails,
-		reduxDispatch,
 		responseCart,
 		contactDetails,
+		getCheckoutUrl,
+		pendingPageOrigin,
 	} = options;
 	const paymentMethodId = 'pix_automatico';
 
-	reduxDispatch( recordTransactionBeginAnalytics( { paymentMethodId } ) );
+	recordTransactionBeginAnalytics( { paymentMethodId } );
 
 	if ( ! isValidBrazilianTaxId( submitData.document ) ) {
 		return makeErrorResponse(
@@ -66,14 +68,14 @@ export async function pixAutomaticoProcessor(
 		);
 	}
 
-	const baseURL = new URL(
-		typeof window !== 'undefined' ? window.location.href : 'https://wordpress.com'
-	);
+	const baseURL = new URL( getCheckoutUrl() );
 
 	const thankYouUrl = getThankYouUrl() || 'https://wordpress.com';
 	const successUrl = addUrlToPendingPageRedirect( thankYouUrl, {
 		siteSlug,
 		urlType: 'absolute',
+		getCheckoutUrl,
+		pendingPageOrigin,
 	} );
 
 	// Clear all query params from the base URL:
@@ -193,8 +195,8 @@ async function pollForOrderStatus(
 	orderId: number,
 	pollInterval: number,
 	genericErrorMessage: string
-): Promise< RawOrder > {
-	const orderData = await fetchPurchaseOrder( orderId );
+): Promise< TransactionOrder > {
+	const orderData = await fetchTransactionOrder( orderId );
 	if ( ! orderData ) {
 		// eslint-disable-next-line no-console
 		console.error( 'Order was not found.' );

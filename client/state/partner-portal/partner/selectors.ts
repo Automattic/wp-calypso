@@ -1,10 +1,5 @@
 import { getCurrentUser } from 'calypso/state/current-user/selectors';
-import type {
-	APIError,
-	Partner,
-	PartnerKey,
-	PartnerPortalStore,
-} from 'calypso/state/partner-portal/types';
+import type { Partner, PartnerKey, PartnerPortalStore } from 'calypso/state/partner-portal/types';
 // Required for modular state.
 import 'calypso/state/partner-portal/init';
 import type { IAppState } from 'calypso/state/types';
@@ -47,10 +42,6 @@ export function getCurrentPartner( state: PartnerPortalStore ): Partner | null {
 	return state.partnerPortal?.partner.current || null;
 }
 
-export function getPartnerRequestError( state: PartnerPortalStore ): APIError | null {
-	return state.partnerPortal.partner.error;
-}
-
 export function hasJetpackPartnerAccess( state: PartnerPortalStore ): boolean {
 	const currentUser = getCurrentUser( state );
 	return currentUser?.has_jetpack_partner_access ?? false;
@@ -73,6 +64,11 @@ export function showAgencyDashboard( state: PartnerPortalStore ): boolean {
 export function hasValidPaymentMethod( state: PartnerPortalStore ): boolean {
 	const partner = getCurrentPartner( state );
 	return partner?.has_valid_payment_method || false;
+}
+
+export function isJetpackManageStoreClosed( state: PartnerPortalStore ): boolean {
+	const partner = getCurrentPartner( state );
+	return partner?.jetpack_manage_store_closed ?? false;
 }
 
 export function doesPartnerRequireAPaymentMethod( state: PartnerPortalStore ): boolean {

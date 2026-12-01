@@ -1,33 +1,27 @@
+import { countryListQuery } from '@automattic/api-queries';
 import { camelCase } from '@automattic/js-utils';
 import {
 	tryToGuessPostalCodeFormat,
 	getCountryPostalCodeSupport,
-	getCountryTaxRequirements,
 	CountryListItem,
 } from '@automattic/wpcom-checkout';
+import { useQuery } from '@tanstack/react-query';
 import { Notice } from '@wordpress/components';
 import debugFactory from 'debug';
 import { localize, LocalizeProps } from 'i18n-calypso';
 import { Component } from 'react';
-import { connect } from 'react-redux';
-import QueryDomainCountries from 'calypso/components/data/query-countries/domains';
 import FormFieldset from 'calypso/components/forms/form-fieldset';
 import FormPhoneMediaInput from 'calypso/components/forms/form-phone-media-input';
 import InlineSupportLink from 'calypso/components/inline-support-link';
 import { countries } from 'calypso/components/phone-input/data';
-import { toIcannFormat } from 'calypso/components/phone-input/phone-number';
+import { findCountryFromNumber, toIcannFormat } from 'calypso/components/phone-input/phone-number';
 import CountrySelectMenu from 'calypso/my-sites/checkout/src/components/country-select-menu';
 import {
 	prepareDomainContactDetails,
 	convertDomainContactDetailsToManagedContactDetails,
 } from 'calypso/my-sites/checkout/src/types/wpcom-store-state';
-import { Input, HiddenInput } from 'calypso/my-sites/domains/components/form';
-import { getCountryStates } from 'calypso/state/country-states/selectors';
-import {
-	getCurrentUserEmail,
-	isCurrentUserEmailVerified,
-} from 'calypso/state/current-user/selectors';
-import getCountries from 'calypso/state/selectors/get-countries';
+import { Input } from 'calypso/my-sites/domains/components/form';
+import useCountryStates from 'calypso/my-sites/domains/components/form/use-country-states';
 import {
 	CONTACT_DETAILS_FORM_FIELDS,
 	CHECKOUT_EU_ADDRESS_FORMAT_COUNTRY_CODES,
@@ -40,7 +34,6 @@ import type {
 	DomainContactDetailsExtra,
 } from '@automattic/shopping-cart';
 import type { DomainContactDetailsErrors, ManagedContactDetails } from '@automattic/wpcom-checkout';
-import type { IAppState } from 'calypso/state/types';
 import './style.scss';
 
 const debug = debugFactory( 'calypso:managed-contact-details-form-fields' );
@@ -51,11 +44,7 @@ export interface FieldProps {
 	disabled: boolean;
 	isError: boolean;
 	errorMessage:
-		| React.ReactElement
-		| string
-		| number
-		| DomainContactDetailsErrors[ 'extra' ]
-		| undefined;
+		React.ReactElement | string | number | DomainContactDetailsErrors[ 'extra' ] | undefined;
 	onChange: ( event: React.ChangeEvent< HTMLInputElement > ) => void;
 	onBlur: () => void;
 	value: string | DomainContactDetailsExtra | undefined;
@@ -74,6 +63,12 @@ export interface ManagedContactDetailsFormFieldsProps {
 	needsAlternateEmailForGSuite?: boolean;
 	emailOnly?: boolean;
 	isLoggedOutCart?: boolean;
+	/**
+	 * The signed-in user's email address and whether it is verified. When the contact
+	 * email differs from it or it is unverified, the form reminds the user to confirm it.
+	 */
+	userEmail?: string;
+	isUserEmailVerified?: boolean;
 	children?: React.ReactNode;
 }
 
@@ -81,12 +76,11 @@ export interface ManagedContactDetailsFormFieldsConnectedProps {
 	countryCode: string | undefined;
 	hasCountryStates: boolean;
 	countriesList: CountryListItem[] | null;
-	needsEmailVerification: boolean;
-	userEmail: string;
 }
 
 interface ManagedContactDetailsFormFieldsState {
 	phoneCountryCode: string | undefined;
+	hasEditedPhone: boolean;
 }
 
 export class ManagedContactDetailsFormFields extends Component<
@@ -114,14 +108,26 @@ export class ManagedContactDetailsFormFields extends Component<
 		super( props );
 		this.state = {
 			phoneCountryCode: this.props.countryCode || this.props.userCountryCode,
+			hasEditedPhone: false,
 		};
+	}
+
+	getPhoneCountryCode(): string | undefined {
+		const { phone } = this.props.contactDetails;
+		if ( ! this.state.hasEditedPhone && phone?.startsWith( '+' ) ) {
+			const country = findCountryFromNumber( phone, this.state.phoneCountryCode );
+			if ( country ) {
+				return country.isoCode;
+			}
+		}
+		return this.state.phoneCountryCode;
 	}
 
 	updateParentState = ( newData: DomainContactDetailsData ) => {
 		this.props.onContactDetailsChange(
 			formatDataForParent( {
 				data: newData,
-				phoneCountryCode: this.state.phoneCountryCode,
+				phoneCountryCode: this.getPhoneCountryCode(),
 				countryCode: this.props.countryCode,
 				hasCountryStates: this.props.hasCountryStates,
 			} )
@@ -161,11 +167,8 @@ export class ManagedContactDetailsFormFields extends Component<
 		phoneNumber: string;
 		countryCode: string;
 	} ): void => {
-		let phoneCountryCode = this.state.phoneCountryCode;
-
 		if ( countries[ countryCode as keyof typeof countries ] ) {
-			phoneCountryCode = countryCode;
-			this.setState( { phoneCountryCode }, () => {
+			this.setState( { phoneCountryCode: countryCode, hasEditedPhone: true }, () => {
 				// We have to wait for the phoneCountryCode to be updated because it is
 				// used by updateParentState.
 				const updatedParentState: DomainContactDetailsData = {
@@ -177,6 +180,7 @@ export class ManagedContactDetailsFormFields extends Component<
 			return;
 		}
 
+		this.setState( { hasEditedPhone: true } );
 		const updatedParentState: DomainContactDetailsData = {
 			...this.props.contactDetails,
 			phone: phoneNumber,
@@ -210,28 +214,26 @@ export class ManagedContactDetailsFormFields extends Component<
 	};
 
 	handleBlur = ( name: string ) => () => {
-		CONTACT_DETAILS_FORM_FIELDS.forEach( ( fieldName ) => {
-			if ( fieldName === 'postalCode' ) {
-				debug( 'reformatting postal code', this.props.contactDetails.postalCode );
-				const formattedPostalCode = tryToGuessPostalCodeFormat(
-					this.props.contactDetails.postalCode?.toUpperCase() ?? '',
-					this.props.contactDetails.countryCode
-				);
-				this.handleFieldChange( 'postal-code', formattedPostalCode );
-			}
-		} );
-
-		// Strip leading and trailing whitespace
-		const updatedValue =
-			this.props.contactDetails[ camelCase( name ) as keyof DomainContactDetailsData ];
+		const fieldName = camelCase( name ) as keyof DomainContactDetailsData;
+		const updatedValue = this.props.contactDetails[ fieldName ];
 		const sanitizedValue = typeof updatedValue === 'string' ? updatedValue.trim() : '';
-		this.handleFieldChange( name, sanitizedValue );
+		const updatedContactDetails = {
+			...this.props.contactDetails,
+			[ fieldName ]: sanitizedValue,
+		};
+
+		debug( 'reformatting postal code', updatedContactDetails.postalCode );
+		updatedContactDetails.postalCode = tryToGuessPostalCodeFormat(
+			updatedContactDetails.postalCode?.toUpperCase() ?? '',
+			updatedContactDetails.countryCode
+		);
+		this.updateParentState( updatedContactDetails );
 	};
 
 	maybeDisplayEmailVerificationNotice = () => {
 		if (
 			this.props.contactDetails.email !== this.props.userEmail ||
-			this.props.needsEmailVerification ||
+			! this.props.isUserEmailVerified ||
 			this.props.isLoggedOutCart
 		) {
 			return this.props.translate( 'Remember to confirm your email address' );
@@ -281,7 +283,7 @@ export class ManagedContactDetailsFormFields extends Component<
 						value={ {
 							phoneNumber: this.props.contactDetails.phone ?? '',
 							countryCode:
-								this.state.phoneCountryCode ??
+								this.getPhoneCountryCode() ??
 								this.props.contactDetails.countryCode ??
 								this.props.countryCode ??
 								'',
@@ -319,36 +321,14 @@ export class ManagedContactDetailsFormFields extends Component<
 			: false;
 
 	renderContactDetailsFields() {
-		const { translate, hasCountryStates, countriesList } = this.props;
+		const { translate, hasCountryStates } = this.props;
 		const countryCode = this.props.contactDetails.countryCode ?? '';
 		const arePostalCodesSupported = this.getCountryPostalCodeSupport( countryCode );
-		const taxRequirements =
-			countriesList?.length && countryCode
-				? getCountryTaxRequirements( countriesList, countryCode )
-				: {};
-		const isOrganizationFieldRequired =
-			taxRequirements.organization ||
-			[
-				'CCO',
-				'GOV',
-				'EDU',
-				'ASS',
-				'HOP',
-				'PRT',
-				'TDM',
-				'TRD',
-				'PLT',
-				'LAM',
-				'TRS',
-				'INB',
-				'OMK',
-				'MAJ',
-			].includes( this.props.contactDetails.extra?.ca?.legalType ?? '' );
 
 		return (
 			<div className="contact-details-form-fields__contact-details">
 				<div className="contact-details-form-fields__row">
-					<HiddenInput
+					<Input
 						label={ this.props.translate( 'Organization' ) }
 						labelClass="contact-details-form-fields__label"
 						additionalClasses="contact-details-form-fields__field"
@@ -359,8 +339,6 @@ export class ManagedContactDetailsFormFields extends Component<
 						onBlur={ this.handleBlur( 'organization' ) }
 						value={ this.props.contactDetails.organization }
 						name="organization"
-						text={ translate( '+ Add organization name' ) }
-						toggled={ this.props.contactDetails.organization || isOrganizationFieldRequired }
 						placeholder={ translate( 'Organization (optional)' ) }
 						description={
 							<Notice status="warning" isDismissible={ false }>
@@ -501,27 +479,28 @@ export class ManagedContactDetailsFormFields extends Component<
 			<FormFieldset className="contact-details-form-fields">
 				{ emailOnly && this.renderContactDetailsEmail() }
 				{ ! emailOnly && this.renderFullForm() }
-				<QueryDomainCountries />
 			</FormFieldset>
 		);
 	}
 }
 
-export default connect( ( state: IAppState, props: ManagedContactDetailsFormFieldsProps ) => {
-	const contactDetails = props.contactDetails;
-	const countryCode = contactDetails.countryCode;
+const LocalizedManagedContactDetailsFormFields = localize( ManagedContactDetailsFormFields );
 
-	const hasCountryStates = contactDetails?.countryCode
-		? !! getCountryStates( state, contactDetails.countryCode )?.length
-		: false;
-	return {
-		countryCode,
-		countriesList: getCountries( state, 'domains' ),
-		hasCountryStates,
-		userEmail: getCurrentUserEmail( state ),
-		needsEmailVerification: ! isCurrentUserEmailVerified( state ),
-	};
-} )( localize( ManagedContactDetailsFormFields ) );
+export default function ManagedContactDetailsFormFieldsWithCountries(
+	props: ManagedContactDetailsFormFieldsProps
+) {
+	const countryCode = props.contactDetails.countryCode;
+	const { data: countriesList = null } = useQuery( countryListQuery() );
+	const hasCountryStates = !! useCountryStates( countryCode )?.length;
+	return (
+		<LocalizedManagedContactDetailsFormFields
+			{ ...props }
+			countryCode={ countryCode }
+			countriesList={ countriesList }
+			hasCountryStates={ hasCountryStates }
+		/>
+	);
+}
 
 function formatDataForParent( {
 	data,

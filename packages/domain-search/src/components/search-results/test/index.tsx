@@ -1,5 +1,6 @@
 import { render, screen, waitForElementToBeRemoved } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { vi } from 'vitest';
 import { SearchResults } from '..';
 import { buildSuggestion } from '../../../test-helpers/factories/suggestions';
 import { mockGetSuggestionsQuery } from '../../../test-helpers/queries/suggestions';
@@ -28,27 +29,32 @@ describe( 'SearchResults', () => {
 
 		expect( await screen.findByTitle( 'test-regular.com' ) ).toBeInTheDocument();
 		expect( await screen.findByTitle( 'test-regular.net' ) ).toBeInTheDocument();
-		expect( screen.queryByText( 'Name Pulse search' ) ).not.toBeInTheDocument();
 	} );
 
-	it( 'renders only the Name Pulse search row when enabled', async () => {
-		const suggestions = Array.from( { length: 11 }, ( _, i ) => `test-${ i }.com` );
+	it( 'keeps rendering the other results if one of them throws', async () => {
+		// React logs the error caught by the boundary.
+		const consoleError = vi.spyOn( console, 'error' ).mockImplementation( () => {} );
+		const onSuggestionNotFound = vi.fn();
 
 		mockGetSuggestionsQuery( {
 			params: { query: 'test' },
-			suggestions: suggestions.map( ( domain_name ) => buildSuggestion( { domain_name } ) ),
+			suggestions: [ buildSuggestion( { domain_name: 'test-regular.com' } ) ],
 		} );
 
 		render(
-			<TestDomainSearchWithSuggestions query="test" config={ { showNamePulseSearch: true } }>
-				<SearchResults suggestions={ suggestions } getInlineBundle={ () => undefined } />
+			<TestDomainSearchWithSuggestions query="test" events={ { onSuggestionNotFound } }>
+				<SearchResults
+					suggestions={ [ 'test-missing.com', 'test-regular.com' ] }
+					getInlineBundle={ () => undefined }
+				/>
 			</TestDomainSearchWithSuggestions>
 		);
 
-		expect( await screen.findByText( 'Name Pulse search' ) ).toBeInTheDocument();
-		expect( screen.getAllByRole( 'listitem' ) ).toHaveLength( 1 );
-		expect( screen.queryByTitle( 'test-0.com' ) ).not.toBeInTheDocument();
-		expect( screen.queryByRole( 'button', { name: 'Show more results' } ) ).not.toBeInTheDocument();
+		expect( await screen.findByTitle( 'test-regular.com' ) ).toBeInTheDocument();
+		expect( screen.queryByTitle( 'test-missing.com' ) ).not.toBeInTheDocument();
+		expect( onSuggestionNotFound ).toHaveBeenCalledWith( 'test-missing.com' );
+
+		consoleError.mockRestore();
 	} );
 
 	it( 'renders nothing if there are no suggestions and no active filters', async () => {
@@ -70,7 +76,7 @@ describe( 'SearchResults', () => {
 
 	it( 'allows resetting filters if there are no suggestions but the exact match filter is active', async () => {
 		const user = userEvent.setup();
-		const onFilterReset = jest.fn();
+		const onFilterReset = vi.fn();
 
 		mockGetSuggestionsQuery( {
 			params: { query: 'test-no-suggestions' },
@@ -111,7 +117,8 @@ describe( 'SearchResults', () => {
 
 	it( 'allows resetting filters if there are no suggestions but the TLD filter is active', async () => {
 		const user = userEvent.setup();
-		const onFilterReset = jest.fn();
+		const onFilterReset = vi.fn();
+		const onSearchStart = vi.fn();
 
 		mockGetSuggestionsQuery( {
 			params: { query: 'test-no-suggestions' },
@@ -124,7 +131,10 @@ describe( 'SearchResults', () => {
 		} );
 
 		render(
-			<TestDomainSearchWithSuggestions query="test-no-suggestions" events={ { onFilterReset } }>
+			<TestDomainSearchWithSuggestions
+				query="test-no-suggestions"
+				events={ { onFilterReset, onSearchStart } }
+			>
 				<Filter />
 				<SearchResults suggestions={ [] } getInlineBundle={ () => undefined } />
 			</TestDomainSearchWithSuggestions>
@@ -148,5 +158,6 @@ describe( 'SearchResults', () => {
 
 		await user.click( disableFiltersButton );
 		expect( onFilterReset ).toHaveBeenCalled();
+		expect( onSearchStart ).toHaveBeenLastCalledWith( 'test-no-suggestions', 'filter_reset' );
 	} );
 } );

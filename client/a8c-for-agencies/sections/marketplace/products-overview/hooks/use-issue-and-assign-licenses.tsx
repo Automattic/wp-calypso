@@ -176,9 +176,13 @@ function useIssueAndAssignLicenses(
 			// then, redirect to somewhere more appropriate
 			const selectedSiteId = selectedSite?.ID;
 			if ( ! selectedSiteId ) {
-				const wpcomPlan = issuedLicenses.find(
-					( license ) => license.slug?.startsWith( 'wpcom-hosting' )
+				// Other products bought alongside a WordPress.com plan need assigning too,
+				// and only the licenses list shows them all, so only a WordPress.com-only
+				// purchase goes to "Needs setup".
+				const isWPCOMPlanOnly = issuedLicenses.every( ( license ) =>
+					license.slug?.startsWith( 'wpcom-hosting' )
 				);
+				const wpcomPlan = isWPCOMPlanOnly ? issuedLicenses[ 0 ] : undefined;
 				const hasPurchaseWPCOMPlan = !! wpcomPlan;
 
 				if ( ! hasPurchaseWPCOMPlan ) {
@@ -190,7 +194,7 @@ function useIssueAndAssignLicenses(
 					hasPurchaseWPCOMPlan
 						? addQueryArgs( A4A_SITES_LINK_NEEDS_SETUP, {
 								wpcom_creator_purchased: wpcomPlan.slug,
-						  } )
+							} )
 						: A4A_LICENSES_LINK
 				);
 				return;
@@ -223,7 +227,7 @@ function useIssueAndAssignLicenses(
 											em: <em />,
 										},
 									}
-							  )
+								)
 							: translate( 'Your license has been successfully issued and assigned to your site.' );
 					dispatch( successNotice( message, { displayOnNextPage: true } ) );
 				}

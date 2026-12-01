@@ -27,8 +27,9 @@ body:has( .omnibar:not( .is-support-session ) ) {
 	--omnibar-secondary-group-background: var( --color-masterbar-submenu-group-background );
 }
 
-.omnibar:not( .is-support-session ) .omnibar__notifications-unread-dot {
-	fill: var( --color-masterbar-unread-dot-background );
+.omnibar:not( .is-support-session ) .omnibar__notifications-icon--unread::after,
+.omnibar:not( .is-support-session ) .omnibar__help-icon--unread::after {
+	background-color: var( --color-masterbar-unread-dot-background );
 }
 
 .omnibar__popover a:visited {

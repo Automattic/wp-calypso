@@ -1,13 +1,18 @@
+import { TitanMailSlugs } from '@automattic/api-core';
 import { createRequestCartProduct } from '@automattic/shopping-cart';
 import { decodeProductFromUrl, isValueTruthy } from '@automattic/wpcom-checkout';
 import debugFactory from 'debug';
 import { useTranslate } from 'i18n-calypso';
 import { useEffect, useMemo, useReducer } from 'react';
 import { getCartProductByBillingIntentId } from 'calypso/data/marketplace/use-marketplace-billing-intents';
-import useCartKey from '../../use-cart-key';
 import getCartFromLocalStorage from '../lib/get-cart-from-local-storage';
+import { isWpcomSitelessCheckoutType } from '../lib/is-wpcom-siteless-checkout-type';
 import useStripProductsFromUrl from './use-strip-products-from-url';
-import type { RequestCartProduct, RequestCartProductExtra } from '@automattic/shopping-cart';
+import type {
+	CartKey,
+	RequestCartProduct,
+	RequestCartProductExtra,
+} from '@automattic/shopping-cart';
 import type { SitelessCheckoutType } from '@automattic/wpcom-checkout';
 
 const debug = debugFactory( 'calypso:use-prepare-products-for-cart' );
@@ -38,10 +43,9 @@ const initialPreparedProductsState: PreparedProductsForCart = {
  * it produces.
  */
 export default function usePrepareProductsForCart( {
+	cartKey,
 	productAliasFromUrl,
 	purchaseId: originalPurchaseId,
-	usesJetpackProducts,
-	isPrivate,
 	siteSlug,
 	sitelessCheckoutType,
 	isLoggedOutCart,
@@ -49,13 +53,12 @@ export default function usePrepareProductsForCart( {
 	jetpackSiteSlug,
 	jetpackPurchaseToken,
 	source,
+	aiSessionId,
 	isGiftPurchase,
-	hostingIntent,
 }: {
+	cartKey: CartKey;
 	productAliasFromUrl: string | null | undefined;
 	purchaseId: string | number | null | undefined;
-	usesJetpackProducts: boolean;
-	isPrivate: boolean;
 	siteSlug: string | undefined;
 	sitelessCheckoutType: SitelessCheckoutType;
 	isLoggedOutCart?: boolean;
@@ -63,8 +66,8 @@ export default function usePrepareProductsForCart( {
 	jetpackSiteSlug?: string;
 	jetpackPurchaseToken?: string;
 	source?: string;
+	aiSessionId?: string;
 	isGiftPurchase?: boolean;
-	hostingIntent?: string | undefined;
 } ): PreparedProductsForCart {
 	const [ state, dispatch ] = useReducer( preparedProductsReducer, initialPreparedProductsState );
 
@@ -110,14 +113,12 @@ export default function usePrepareProductsForCart( {
 	useAddProductFromSlug( {
 		productAliasFromUrl,
 		dispatch,
-		usesJetpackProducts,
-		isPrivate,
 		addHandler,
 		sitelessCheckoutType,
 		jetpackSiteSlug,
 		jetpackPurchaseToken,
 		source,
-		hostingIntent,
+		aiSessionId,
 	} );
 	useAddProductFromBillingIntent( {
 		intentId: productAliasFromUrl,
@@ -125,6 +126,7 @@ export default function usePrepareProductsForCart( {
 		addHandler,
 	} );
 	useAddRenewalItems( {
+		cartKey,
 		originalPurchaseId,
 		sitelessCheckoutType, // Akismet products can renew independently of a site
 		productAlias: productAliasFromUrl,
@@ -148,15 +150,15 @@ export default function usePrepareProductsForCart( {
 	// recreate the cart from the URL again.
 	const doNotStripProducts = Boolean(
 		! areProductsRetrievedFromUrl ||
-			addHandler === 'doNotAdd' ||
-			addHandler === 'addRenewalBySubscriptionId' ||
-			sitelessCheckoutType === 'jetpack' ||
-			sitelessCheckoutType === 'akismet' ||
-			sitelessCheckoutType === 'marketplace' ||
-			sitelessCheckoutType === 'a4a' ||
-			sitelessCheckoutType === 'unified' ||
-			sitelessCheckoutType === 'wpcom' ||
-			isGiftPurchase
+		addHandler === 'doNotAdd' ||
+		addHandler === 'addRenewalBySubscriptionId' ||
+		sitelessCheckoutType === 'jetpack' ||
+		sitelessCheckoutType === 'akismet' ||
+		sitelessCheckoutType === 'marketplace' ||
+		sitelessCheckoutType === 'a4a' ||
+		sitelessCheckoutType === 'unified' ||
+		isWpcomSitelessCheckoutType( sitelessCheckoutType ) ||
+		isGiftPurchase
 	);
 	useStripProductsFromUrl( siteSlug, doNotStripProducts );
 
@@ -242,7 +244,7 @@ function chooseAddHandler( {
 		sitelessCheckoutType === 'jetpack' ||
 		sitelessCheckoutType === 'akismet' ||
 		sitelessCheckoutType === 'unified' ||
-		sitelessCheckoutType === 'wpcom'
+		isWpcomSitelessCheckoutType( sitelessCheckoutType )
 	) {
 		return 'addProductFromSlug';
 	}
@@ -391,6 +393,7 @@ function useAddProductsFromLocalStorage( {
 }
 
 function useAddRenewalItems( {
+	cartKey,
 	originalPurchaseId,
 	sitelessCheckoutType,
 	productAlias,
@@ -398,6 +401,7 @@ function useAddRenewalItems( {
 	addHandler,
 	isGiftPurchase,
 }: {
+	cartKey: CartKey;
 	originalPurchaseId: string | number | null | undefined;
 	sitelessCheckoutType: SitelessCheckoutType;
 	productAlias: string | null | undefined;
@@ -406,7 +410,6 @@ function useAddRenewalItems( {
 	isGiftPurchase?: boolean;
 } ) {
 	const translate = useTranslate();
-	const cartKey = useCartKey();
 
 	useEffect( () => {
 		if ( addHandler !== 'addRenewalItems' ) {
@@ -528,25 +531,21 @@ function useAddRenewalBySubscriptionId( {
 function useAddProductFromSlug( {
 	productAliasFromUrl,
 	dispatch,
-	usesJetpackProducts,
-	isPrivate,
 	addHandler,
 	sitelessCheckoutType,
 	jetpackSiteSlug,
 	jetpackPurchaseToken,
 	source,
-	hostingIntent,
+	aiSessionId,
 }: {
 	productAliasFromUrl: string | undefined | null;
 	dispatch: ( action: PreparedProductsAction ) => void;
-	usesJetpackProducts: boolean;
-	isPrivate: boolean;
 	addHandler: AddHandler;
 	sitelessCheckoutType: SitelessCheckoutType;
 	jetpackSiteSlug?: string;
 	jetpackPurchaseToken?: string;
 	source?: string;
-	hostingIntent?: string | undefined;
+	aiSessionId?: string;
 } ) {
 	const translate = useTranslate();
 
@@ -572,20 +571,7 @@ function useAddProductFromSlug( {
 			return;
 		}
 
-		const cartProducts = validProducts.map( ( product ) =>
-			// Transform the product data into a RequestCartProduct
-			createItemToAddToCart( {
-				productSlug: product.productSlug,
-				productAlias: product.productAlias,
-				sitelessCheckoutType,
-				jetpackSiteSlug,
-				jetpackPurchaseToken,
-				source,
-				hostingIntent,
-			} )
-		);
-
-		if ( cartProducts.length < 1 ) {
+		if ( validProducts.length < 1 || validProducts.some( ( product ) => ! product.productSlug ) ) {
 			debug(
 				'there is a request to add a one or more products but creating them failed',
 				productAliasFromUrl
@@ -603,25 +589,32 @@ function useAddProductFromSlug( {
 			} );
 			return;
 		}
-		debug(
-			'preparing products that were requested in url',
-			{ productAliasFromUrl, usesJetpackProducts },
-			cartProducts
+
+		const cartProducts = validProducts.map( ( product ) =>
+			// Transform the product data into a RequestCartProduct
+			createItemToAddToCart( {
+				productSlug: product.productSlug,
+				productAlias: product.productAlias,
+				sitelessCheckoutType,
+				jetpackSiteSlug,
+				jetpackPurchaseToken,
+				source,
+				aiSessionId,
+			} )
 		);
+		debug( 'preparing products that were requested in url', productAliasFromUrl, cartProducts );
 		dispatch( { type: 'PRODUCTS_ADD', products: cartProducts } );
 	}, [
 		addHandler,
 		translate,
-		isPrivate,
-		usesJetpackProducts,
 		productAliasFromUrl,
 		validProducts,
 		sitelessCheckoutType,
 		dispatch,
 		jetpackSiteSlug,
 		jetpackPurchaseToken,
-		hostingIntent,
 		source,
+		aiSessionId,
 	] );
 }
 
@@ -726,6 +719,20 @@ function createRenewalItemToAddToCart( {
 	};
 }
 
+const TITAN_MAIL_PRODUCT_SLUGS: string[] = Object.values( TitanMailSlugs );
+
+/**
+ * On a first purchase WordPress.com orders exactly `new_quantity` Titan mailboxes
+ * and Titan rejects 0. For an existing account WordPress.com recalculates it.
+ */
+function getTitanNewQuantity( quantity: number | null ): number {
+	if ( quantity && quantity >= 1 ) {
+		return quantity;
+	}
+
+	return 1;
+}
+
 function createItemToAddToCart( {
 	productSlug,
 	productAlias,
@@ -733,7 +740,7 @@ function createItemToAddToCart( {
 	jetpackSiteSlug,
 	jetpackPurchaseToken,
 	source,
-	hostingIntent,
+	aiSessionId,
 }: {
 	productSlug: string;
 	productAlias: string;
@@ -741,7 +748,7 @@ function createItemToAddToCart( {
 	jetpackSiteSlug?: string;
 	jetpackPurchaseToken?: string;
 	source?: string;
-	hostingIntent?: string | undefined;
+	aiSessionId?: string;
 } ): RequestCartProduct {
 	// Allow setting meta (theme name or domain name) from products in the URL by
 	// using a colon between the product slug and the meta.
@@ -768,14 +775,18 @@ function createItemToAddToCart( {
 			sitelessCheckoutType,
 			isDomainOnlySitelessCheckout: sitelessCheckoutType === 'domainonly',
 			isUnifiedSitelessCheckout: sitelessCheckoutType === 'unified',
-			isWpcomSitelessCheckout: sitelessCheckoutType === 'wpcom',
+			isWpcomSitelessCheckout: isWpcomSitelessCheckoutType( sitelessCheckoutType ),
+			isStudioSitelessCheckout: sitelessCheckoutType === 'studio',
 			isAkismetSitelessCheckout: sitelessCheckoutType === 'akismet',
 			isJetpackCheckout: sitelessCheckoutType === 'jetpack',
 			jetpackSiteSlug,
 			jetpackPurchaseToken,
 			context: 'calypstore',
 			source: source ?? undefined,
-			hosting_intent: hostingIntent,
+			ai_session_id: aiSessionId || undefined,
+			...( TITAN_MAIL_PRODUCT_SLUGS.includes( productSlug )
+				? { new_quantity: getTitanNewQuantity( quantity ) }
+				: {} ),
 		},
 		...( cartMeta ? { meta: cartMeta } : {} ),
 	} );

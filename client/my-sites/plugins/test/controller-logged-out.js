@@ -1,8 +1,15 @@
 /**
- * @jest-environment jsdom
+ * @vitest-environment jsdom
  */
+import { vi } from 'vitest';
 import { getWPCOMPluginQueryParams } from 'calypso/data/marketplace/use-wpcom-plugins-query';
-import { fetchPlugin, setBrowsePluginsNoindex } from '../controller-logged-out';
+import { fetchPluginInformation } from 'calypso/lib/wporg';
+import { fetchPlugin, fetchPlugins, setBrowsePluginsNoindex } from '../controller-logged-out';
+
+vi.mock( 'calypso/lib/wporg', () => ( {
+	fetchPluginInformation: vi.fn(),
+	fetchPluginsList: vi.fn(),
+} ) );
 
 function makeContext( category, { isServerSide = true, loggedIn = false, meta = [] } = {} ) {
 	const dispatched = [];
@@ -29,7 +36,7 @@ const robotsMeta = ( context ) =>
 
 describe( 'setBrowsePluginsNoindex', () => {
 	test( 'adds noindex robots meta for an uncurated tag fallthrough term', () => {
-		const next = jest.fn();
+		const next = vi.fn();
 		const context = makeContext( 'email-money-transfer' );
 
 		setBrowsePluginsNoindex( context, next );
@@ -39,7 +46,7 @@ describe( 'setBrowsePluginsNoindex', () => {
 	} );
 
 	test( 'does NOT add noindex for a curated ALLOWED_CATEGORIES term', () => {
-		const next = jest.fn();
+		const next = vi.fn();
 		const context = makeContext( 'seo' );
 
 		setBrowsePluginsNoindex( context, next );
@@ -50,17 +57,17 @@ describe( 'setBrowsePluginsNoindex', () => {
 
 	test( 'matches curated categories case-insensitively (e.g. jobBoards via jobboards)', () => {
 		const upper = makeContext( 'SEO' );
-		setBrowsePluginsNoindex( upper, jest.fn() );
+		setBrowsePluginsNoindex( upper, vi.fn() );
 		expect( upper.dispatched ).toHaveLength( 0 );
 
 		// `jobBoards` is camelCase in the allowlist but lowercased in URLs.
 		const camel = makeContext( 'jobboards' );
-		setBrowsePluginsNoindex( camel, jest.fn() );
+		setBrowsePluginsNoindex( camel, vi.fn() );
 		expect( camel.dispatched ).toHaveLength( 0 );
 	} );
 
 	test( 'does nothing on client-side (non-SSR) requests', () => {
-		const next = jest.fn();
+		const next = vi.fn();
 		const context = makeContext( 'email-money-transfer', { isServerSide: false } );
 
 		setBrowsePluginsNoindex( context, next );
@@ -70,7 +77,7 @@ describe( 'setBrowsePluginsNoindex', () => {
 	} );
 
 	test( 'does nothing for logged-in users', () => {
-		const next = jest.fn();
+		const next = vi.fn();
 		const context = makeContext( 'email-money-transfer', { loggedIn: true } );
 
 		setBrowsePluginsNoindex( context, next );
@@ -80,7 +87,7 @@ describe( 'setBrowsePluginsNoindex', () => {
 	} );
 
 	test( 'preserves existing non-robots meta and replaces any prior robots meta', () => {
-		const next = jest.fn();
+		const next = vi.fn();
 		const context = makeContext( 'email-money-transfer', {
 			meta: [
 				{ name: 'description', content: 'Plugins' },
@@ -130,7 +137,7 @@ function makePluginContext( { cachedProduct, isMarketplaceProduct = true } = {} 
 					product_type: 'marketplace_plugin',
 					billing_product_slug: PLUGIN_SLUG,
 				},
-		  }
+			}
 		: {};
 
 	return {
@@ -147,16 +154,16 @@ function makePluginContext( { cachedProduct, isMarketplaceProduct = true } = {} 
 			dispatch: () => {},
 		},
 		res: {
-			redirect: jest.fn(),
-			status: jest.fn(),
-			req: { logger: { error: jest.fn() }, useragent: { isBot: false } },
+			redirect: vi.fn(),
+			status: vi.fn(),
+			req: { logger: { error: vi.fn() }, useragent: { isBot: false } },
 		},
 	};
 }
 
 describe( 'fetchPlugin', () => {
 	test( 'redirects a retired marketplace product to /plugins', async () => {
-		const next = jest.fn();
+		const next = vi.fn();
 		const context = makePluginContext( {
 			cachedProduct: { slug: PLUGIN_SLUG, is_retired: true },
 		} );
@@ -168,7 +175,7 @@ describe( 'fetchPlugin', () => {
 	} );
 
 	test( 'keeps the locale in the redirect for a localized request', async () => {
-		const next = jest.fn();
+		const next = vi.fn();
 		const context = makePluginContext( {
 			isMarketplaceProduct: true,
 			cachedProduct: { slug: PLUGIN_SLUG, is_retired: true },
@@ -184,7 +191,7 @@ describe( 'fetchPlugin', () => {
 	} );
 
 	test( 'renders normally when is_retired is false', async () => {
-		const next = jest.fn();
+		const next = vi.fn();
 		const context = makePluginContext( {
 			cachedProduct: { slug: PLUGIN_SLUG, is_retired: false },
 		} );
@@ -196,7 +203,7 @@ describe( 'fetchPlugin', () => {
 	} );
 
 	test( 'renders normally when the API omits is_retired', async () => {
-		const next = jest.fn();
+		const next = vi.fn();
 		const context = makePluginContext( { cachedProduct: { slug: PLUGIN_SLUG } } );
 
 		await fetchPlugin( context, next );
@@ -206,12 +213,116 @@ describe( 'fetchPlugin', () => {
 	} );
 
 	test( 'renders normally for a WordPress.org plugin with no cached product', async () => {
-		const next = jest.fn();
+		const next = vi.fn();
 		const context = makePluginContext( { isMarketplaceProduct: false } );
 
 		await fetchPlugin( context, next );
 
 		expect( context.res.redirect ).not.toHaveBeenCalled();
 		expect( next ).toHaveBeenCalledTimes( 1 );
+	} );
+
+	test( 'logs the failing URL when the WordPress.org plugin fetch fails', async () => {
+		const failure = new TypeError( 'fetch failed' );
+		failure.cause = new Error( 'connect ETIMEDOUT 192.0.66.66:443' );
+		// The fetch layer attaches the URL it was requesting.
+		failure.url = 'https://api.wordpress.org/plugins/info/1.2/?action=plugin_information';
+		fetchPluginInformation.mockRejectedValueOnce( failure );
+
+		const context = makePluginContext( { isMarketplaceProduct: false } );
+		// Run thunks and track wporg receives like the real redux store would.
+		const { store } = context;
+		const wporgItems = {};
+		store.getState = () => ( {
+			productsList: { items: {} },
+			plugins: { wporg: { items: wporgItems, fetchingItems: {} } },
+			currentUser: { id: null },
+		} );
+		store.dispatch = ( action ) => {
+			if ( typeof action === 'function' ) {
+				return action( store.dispatch, store.getState );
+			}
+			if ( action.type === 'PLUGINS_WPORG_PLUGIN_RECEIVE' ) {
+				wporgItems[ action.pluginSlug ] = action.error ? { error: action.error } : action.data;
+			}
+			return action;
+		};
+
+		const next = vi.fn();
+		await fetchPlugin( context, next );
+
+		expect( next ).toHaveBeenCalledWith( 'route' );
+		const logCall = context.res.req.logger.error.mock.calls[ 0 ][ 0 ];
+		expect( logCall.message ).toBe( 'fetch failed' );
+		expect( logCall.extra.prefetchUrl ).toBe( failure.url );
+		expect( logCall.extra.prefetchCause ).toBe( 'Error: connect ETIMEDOUT 192.0.66.66:443' );
+	} );
+} );
+
+describe( 'fetchPlugins prefetch error logging', () => {
+	const neverSettles = () => new Promise( () => {} );
+
+	function makeBrowserContext( fetchQuery ) {
+		return {
+			isServerSide: true,
+			path: '/plugins',
+			lang: 'en',
+			params: {},
+			queryClient: {
+				fetchQuery,
+				prefetchQuery: neverSettles,
+				prefetchInfiniteQuery: neverSettles,
+				getQueryData: () => undefined,
+			},
+			store: { getState: () => ( {} ), dispatch: () => {} },
+			res: {
+				status: vi.fn(),
+				req: { logger: { error: vi.fn() }, useragent: { isBot: false } },
+			},
+		};
+	}
+
+	test( 'logs the failing prefetch URL and its undici cause', async () => {
+		const failure = new TypeError( 'fetch failed' );
+		failure.cause = new Error( 'connect ETIMEDOUT 192.0.66.2:443' );
+		// The fetch layer attaches the URL it was requesting.
+		failure.url = 'https://public-api.wordpress.com/rest/v1.1/products';
+		const context = makeBrowserContext( () => Promise.reject( failure ) );
+
+		await fetchPlugins( context, vi.fn() );
+
+		expect( context.serverSideRender ).toBe( false );
+		const logCall = context.res.req.logger.error.mock.calls[ 0 ][ 0 ];
+		expect( logCall.feature ).toBe( 'calypso_ssr' );
+		expect( logCall.message ).toBe( 'fetch failed' );
+		expect( logCall.extra.prefetchUrl ).toBe(
+			'https://public-api.wordpress.com/rest/v1.1/products'
+		);
+		expect( logCall.extra.prefetchCause ).toBe( 'Error: connect ETIMEDOUT 192.0.66.2:443' );
+		// The prefetches that never settled are reported as still pending.
+		expect( logCall.extra.pendingPrefetches ).toEqual(
+			expect.arrayContaining( [ 'paid-plugins', 'popular-plugins', 'featured-plugins' ] )
+		);
+		expect( logCall.extra.pendingPrefetches ).not.toContain( 'products-list' );
+	} );
+
+	test( 'logs the still-pending prefetches when the timebox fires', async () => {
+		vi.useFakeTimers();
+		const context = makeBrowserContext( neverSettles );
+
+		const promise = fetchPlugins( context, vi.fn() );
+		await vi.advanceTimersByTimeAsync( 2000 );
+		await promise;
+
+		const logCall = context.res.req.logger.error.mock.calls[ 0 ][ 0 ];
+		expect( logCall.message ).toBe( 'plugins prefetch timeout' );
+		expect( logCall.extra.prefetchUrl ).toBeUndefined();
+		expect( logCall.extra.pendingPrefetches ).toEqual( [
+			'products-list',
+			'paid-plugins',
+			'popular-plugins',
+			'featured-plugins',
+		] );
+		vi.useRealTimers();
 	} );
 } );

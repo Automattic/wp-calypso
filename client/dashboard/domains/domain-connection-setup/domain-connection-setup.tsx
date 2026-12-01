@@ -10,11 +10,11 @@ import {
 	__experimentalHStack as HStack,
 	Button,
 	Icon,
-	ExternalLink,
 } from '@wordpress/components';
 import { createInterpolateElement } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
 import { globe } from '@wordpress/icons';
+import { Link } from '@wordpress/ui';
 import { useState } from 'react';
 import { Card, CardBody } from '../../components/card';
 import ConnectionModeCard from './connection-mode-card';
@@ -73,7 +73,7 @@ export default function DomainConnectionSetup( {
 						// translators: %s is the registrar name
 						__( '1. Login to %s' ),
 						registrar
-				  )
+					)
 				: __( '1. Login to your domain name provider' ),
 			label: __( 'I have opened the DNS settings' ),
 			content: (
@@ -85,7 +85,10 @@ export default function DomainConnectionSetup( {
 						{
 							registrar:
 								! isReseller && registrar_url ? (
-									<ExternalLink href={ registrar_url }> { registrar } </ExternalLink>
+									<Link openInNewTab href={ registrar_url }>
+										{ ' ' }
+										{ registrar }{ ' ' }
+									</Link>
 								) : (
 									<>{ registrar || __( 'your domain name provider' ) }</>
 								),
@@ -97,11 +100,11 @@ export default function DomainConnectionSetup( {
 		},
 		{
 			title: __( '2. Back up DNS records' ),
-			label: __( 'I have downloaded the DNS records' ),
+			label: __( 'I have a copy of my DNS records' ),
 			content: (
 				<Text>
 					{ __(
-						'It’s rare, but things can go sideways. Download your DNS records as a fallback, just in case.'
+						'It’s rare, but things can go sideways. Keep a record of your DNS entries, either by taking a screenshot or copying the text into a document.'
 					) }
 				</Text>
 			),

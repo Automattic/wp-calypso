@@ -1,10 +1,10 @@
 import { formatCurrency } from '@automattic/number-formatters';
-import { Link } from '@tanstack/react-router';
 import { createInterpolateElement } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
 import { useLocale } from '../../../app/locale';
 import { changePaymentMethodRoute } from '../../../app/router/me';
 import ConfirmModal from '../../../components/confirm-modal';
+import RouterLink from '../../../components/router-link';
 import { formatDate } from '../../../utils/datetime';
 import { getTitanTierName } from '../../utils/titan-tiers';
 import type { TitanDowngradeMode } from '../../hooks/use-titan-downgrade';
@@ -70,13 +70,13 @@ export function TitanDowngradeModal( {
 						currentPlanName,
 						targetPlanName,
 						refundText
-				  )
+					)
 				: sprintf(
 						/* translators: %1$s is the current email plan name, %2$s the plan being switched to. */
 						__( 'Your plan will change from %1$s to %2$s right away.' ),
 						currentPlanName,
 						targetPlanName
-				  );
+					);
 		}
 
 		return renewalDate
@@ -88,7 +88,7 @@ export function TitanDowngradeModal( {
 					currentPlanName,
 					targetPlanName,
 					renewalDate
-			  )
+				)
 			: sprintf(
 					/* translators: %1$s is the current email plan name, %2$s the plan being switched to. */
 					__(
@@ -96,7 +96,7 @@ export function TitanDowngradeModal( {
 					),
 					currentPlanName,
 					targetPlanName
-			  );
+				);
 	} )();
 
 	// The delayed flow bills the new plan at renewal, so the server refuses it
@@ -110,9 +110,9 @@ export function TitanDowngradeModal( {
 						'Your new plan is charged at your next renewal, so a payment method is required. <link>Add a payment method</link> to schedule this change.'
 					),
 					{
-						link: <Link to={ changePaymentMethodRoute.fullPath } params={ { purchaseId } } />,
+						link: <RouterLink to={ changePaymentMethodRoute.fullPath } params={ { purchaseId } } />,
 					}
-			  )
+				)
 			: null;
 
 	const confirmLabel =
@@ -121,7 +121,7 @@ export function TitanDowngradeModal( {
 					/* translators: %s is a refunded amount, e.g. "$18". */
 					__( 'Change plan and refund %s' ),
 					refundText
-			  )
+				)
 			: __( 'Change plan' );
 
 	return (

@@ -1,7 +1,7 @@
 import config from '@automattic/calypso-config';
 import page from '@automattic/calypso-router';
 import { omit, isEmpty } from '@automattic/js-utils';
-import { isHostingSignupFlow, isNewsletterFlow } from '@automattic/onboarding';
+import { isNewsletterFlow } from '@automattic/onboarding';
 import { Button } from '@wordpress/components';
 import clsx from 'clsx';
 import { localize, fixMe } from 'i18n-calypso';
@@ -28,6 +28,7 @@ import { getPartnerAllowedSocialServices } from 'calypso/lib/partner-branding';
 import { login } from 'calypso/lib/paths';
 import LoginContextProvider, { useLoginContext } from 'calypso/login/login-context';
 import OneLoginLayout from 'calypso/login/wp-login/components/one-login-layout';
+import { getMobileAppClientName } from 'calypso/login/wp-login/hooks/get-header-text';
 import getHeadingSubText from 'calypso/login/wp-login/hooks/get-heading-subtext';
 import getNoThanksRedirectUrl from 'calypso/login/wp-login/hooks/get-no-thanks-redirect';
 import flows from 'calypso/signup/config/flows';
@@ -48,11 +49,11 @@ import { getCurrentOAuth2Client } from 'calypso/state/oauth2-clients/ui/selector
 import getCurrentQueryArguments from 'calypso/state/selectors/get-current-query-arguments';
 import getIsAkismet from 'calypso/state/selectors/get-is-akismet';
 import getIsBlazePro from 'calypso/state/selectors/get-is-blaze-pro';
+import getIsJetpackApp from 'calypso/state/selectors/get-is-jetpack-app';
 import getIsWoo from 'calypso/state/selectors/get-is-woo';
 import getWccomFrom from 'calypso/state/selectors/get-wccom-from';
 import isWooJPCFlow from 'calypso/state/selectors/is-woo-jpc-flow';
 import { getIsOnboardingAffiliateFlow } from 'calypso/state/signup/flow/selectors';
-import { getSuggestedUsername } from 'calypso/state/signup/optional-dependencies/selectors';
 import { saveSignupStep, submitSignupStep } from 'calypso/state/signup/progress/actions';
 import './style.scss';
 
@@ -224,13 +225,6 @@ export class UserStep extends Component {
 					subHeaderText = translate( 'Already have a WordPress.com account? {{a}}Log in{{/a}}', {
 						components: { a: <a href={ loginUrl } rel="noopener noreferrer" /> },
 					} );
-				} else if ( isHostingSignupFlow( flowName ) ) {
-					subHeaderText = translate(
-						'The most reliable WordPress platform awaits you. Have an account? {{a}}Log in{{/a}}',
-						{
-							components: { a: <a href={ loginUrl } rel="noopener noreferrer" /> },
-						}
-					);
 				} else if ( isBlazeProOAuth2Client( oauth2Client ) ) {
 					subHeaderText = translate( 'First, create your WordPress.com account.' );
 				} else {
@@ -263,7 +257,7 @@ export class UserStep extends Component {
 		if ( isPartnerPortalOAuth2Client( oauth2Client ) ) {
 			if ( document.location.search?.includes( 'wpcloud' ) ) {
 				subHeaderText = translate(
-					'Create a {{a}}WordPress.com{{/a}} account using a shared team email address (e.g., wpcloud@yourdomain.com) to enable collaborative access for your team members.',
+					'Create a {{a}}WordPress.com{{/a}} account using a shared team email address (e.g., wpcloud@yourgroovydomain.com) to enable collaborative access for your team members.',
 					{
 						components: {
 							a: <a href="https://wordpress.com" />,
@@ -438,7 +432,14 @@ export class UserStep extends Component {
 			isJetpackCloud,
 			isStudioApp,
 			isBlazePro,
+			isJetpackApp,
 		} = this.props;
+
+		const mobileAppClientName = getMobileAppClientName( {
+			oauth2Client,
+			isJetpackApp,
+			translate,
+		} );
 
 		/**
 		 * BEGIN: Unified create account
@@ -453,12 +454,15 @@ export class UserStep extends Component {
 					isA4A ||
 					isBlazePro ||
 					isJetpackCloud ||
-					isStudioApp ) ) ||
+					isStudioApp ||
+					mobileAppClientName ) ) ||
 			isAkismet
 		) {
 			let clientName = oauth2Client?.name;
 
-			if ( isAkismet ) {
+			if ( mobileAppClientName ) {
+				clientName = mobileAppClientName;
+			} else if ( isAkismet ) {
 				clientName = 'Akismet';
 			} else if ( isA4A ) {
 				clientName = 'Automattic for Agencies';
@@ -474,7 +478,15 @@ export class UserStep extends Component {
 				text: 'Sign up for {{span}}%(client)s{{/span}} with WordPress.com',
 				newCopy: translate( 'Sign up for {{span}}%(client)s{{/span}} with WordPress.com', {
 					args: { client: clientName },
-					components: { span: <span className="wp-login__one-login-header-client-name" /> },
+					components: {
+						span: (
+							<span
+								className={ clsx( 'wp-login__one-login-header-client-name', {
+									'is-exact-case': !! mobileAppClientName,
+								} ) }
+							/>
+						),
+					},
 				} ),
 				oldCopy: translate( 'Create your account' ),
 			} );
@@ -523,7 +535,7 @@ export class UserStep extends Component {
 		}
 
 		const params = new URLSearchParams( window.location.search );
-		if ( isNewsletterFlow( params.get( 'variationName' ) ) || isHostingSignupFlow( flowName ) ) {
+		if ( isNewsletterFlow( params.get( 'variationName' ) ) ) {
 			return translate( 'Let’s get you signed up.' );
 		}
 
@@ -574,7 +586,7 @@ export class UserStep extends Component {
 					save={ this.save }
 					submitForm={ this.submitForm }
 					submitButtonText={ this.submitButtonText() }
-					suggestedUsername={ this.props.suggestedUsername }
+					suggestedUsername=""
 					handleSocialResponse={ this.handleSocialResponse }
 					isPasswordless={ isPasswordless }
 					queryArgs={ this.props.initialContext?.query || {} }
@@ -585,6 +597,7 @@ export class UserStep extends Component {
 					horizontal
 					shouldDisplayUserExistsError={ ! isWoo && ! isBlazeProOAuth2Client( oauth2Client ) }
 					isSocialFirst={ this.props.isSocialFirst }
+					askEmailTrackingConsent={ ! oauth2Client }
 					labelText={ this.props.translate( 'Your email' ) }
 					disableTosText={ ! isGravatarOAuth2Client( oauth2Client ) }
 					allowedSocialServices={ allowedSocialServices }
@@ -679,6 +692,7 @@ export class UserStep extends Component {
 						isSectionSignup
 						loginUrl={ this.getLoginUrl() }
 						noThanksRedirectUrl={ noThanksRedirectUrl }
+						linkLogoToHome={ this.props.flowName === 'account' }
 					>
 						{ this.renderSignupForm() }
 					</OneLoginLayout>
@@ -702,7 +716,6 @@ const ConnectedUser = connect(
 
 		return {
 			oauth2Client: oauth2Client,
-			suggestedUsername: getSuggestedUsername( state ),
 			wccomFrom: getWccomFrom( state ),
 			isWoo,
 			isWooJPC: isWooJPCFlow( state ),
@@ -716,6 +729,7 @@ const ConnectedUser = connect(
 			isVIPClient,
 			isJetpackCloud,
 			isStudioApp,
+			isJetpackApp: getIsJetpackApp( state ),
 		};
 	},
 	{

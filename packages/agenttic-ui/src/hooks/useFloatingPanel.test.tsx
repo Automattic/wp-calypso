@@ -7,8 +7,8 @@ import type { ChatSize } from '../types';
 
 // Spy on animate while keeping the real implementation so the springs still run
 // (matches the resize + position hook suites).
-vi.mock( 'framer-motion', async ( importOriginal ) => {
-	const actual = await importOriginal< typeof import('framer-motion') >();
+vi.mock( 'motion/react', async ( importOriginal ) => {
+	const actual = await importOriginal< typeof import( 'motion/react' ) >();
 	return { ...actual, animate: vi.fn( actual.animate ) };
 } );
 
@@ -276,7 +276,7 @@ describe( 'useFloatingPanel', () => {
 		};
 
 		// Inert springs so the motion values only move when set explicitly.
-		const { animate } = await import( 'framer-motion' );
+		const { animate } = await import( 'motion/react' );
 		const animateMock = animate as ReturnType< typeof vi.fn >;
 		animateMock.mockImplementation( () => ( { stop: () => {} } ) );
 

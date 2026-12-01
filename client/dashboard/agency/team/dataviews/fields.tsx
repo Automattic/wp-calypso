@@ -47,7 +47,6 @@ function StatusBadge( { status }: { status: TeamMemberStatus } ) {
 }
 
 function MemberCell( { member }: { member: TeamMember } ) {
-	const name = member.displayName ?? __( 'Team member' );
 	return (
 		<HStack spacing={ 3 } justify="flex-start">
 			{ member.avatar ? (
@@ -56,8 +55,8 @@ function MemberCell( { member }: { member: TeamMember } ) {
 				<span className="agency-team-member__avatar agency-team-member__avatar-placeholder" />
 			) }
 			<VStack spacing={ 0 }>
-				<span>{ name }</span>
-				<Text variant="muted">{ member.email }</Text>
+				<Text>{ member.displayName ?? member.email }</Text>
+				{ member.displayName && <Text variant="muted">{ member.email }</Text> }
 			</VStack>
 		</HStack>
 	);
@@ -94,7 +93,7 @@ export function useTeamFields(): Field< TeamMember >[] {
 			id: 'role',
 			label: __( 'Role' ),
 			enableSorting: false,
-			getValue: ( { item } ) => ( item.status === 'active' ? getRoleLabel( item.role ) : '' ),
+			getValue: ( { item } ) => getRoleLabel( item.role ),
 		},
 		{
 			id: 'status',

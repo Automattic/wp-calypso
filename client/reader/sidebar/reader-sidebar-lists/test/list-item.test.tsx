@@ -1,35 +1,29 @@
 /**
- * @jest-environment jsdom
+ * @vitest-environment jsdom
  */
 import { ReadList } from '@automattic/api-core';
 import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { type Mock, vi } from 'vitest';
 import { getListStreamKey } from 'calypso/reader/list/controller';
 import { renderWithProvider } from 'calypso/test-helpers/testing-library';
 import ReaderSidebarListsListItem from '../list-item';
 
-jest.mock( 'calypso/reader/stats', () => ( {
-	recordAction: jest.fn(),
-	recordGaEvent: jest.fn(),
+vi.mock( 'calypso/reader/stats', () => ( {
+	recordAction: vi.fn(),
+	recordGaEvent: vi.fn(),
 } ) );
 
-const mockMarkAllAsSeen = jest.fn();
-jest.mock( 'calypso/reader/data/seen-posts', () => ( {
+const mockMarkAllAsSeen = vi.fn();
+let mockSeenPostsUiEnabled = true;
+vi.mock( 'calypso/reader/data/seen-posts', () => ( {
 	useMarkAllAsSeenMutation: () => ( { mutate: mockMarkAllAsSeen } ),
+	useSeenPostsPreferenceEnabled: () => mockSeenPostsUiEnabled,
 } ) );
 
-const mockRecordReaderTracksEvent = jest.fn();
-jest.mock( 'calypso/state/reader/analytics/useRecordReaderTracksEvent', () => ( {
+const mockRecordReaderTracksEvent = vi.fn();
+vi.mock( 'calypso/state/reader/analytics/useRecordReaderTracksEvent', () => ( {
 	useRecordReaderTracksEvent: () => mockRecordReaderTracksEvent,
-} ) );
-
-jest.mock( '@automattic/api-queries', () => ( {
-	...jest.requireActual( '@automattic/api-queries' ),
-	isAutomatticianQuery: () => ( {
-		queryKey: [ 'is-automattician' ],
-		queryFn: () => true,
-		initialData: true,
-	} ),
 } ) );
 
 const list: ReadList = {
@@ -44,12 +38,13 @@ const list: ReadList = {
 };
 
 describe( 'ReaderSidebarListsListItem', () => {
-	let scrollIntoView: jest.Mock;
+	let scrollIntoView: Mock;
 
 	beforeEach( () => {
-		jest.clearAllMocks();
+		vi.clearAllMocks();
+		mockSeenPostsUiEnabled = true;
 		// jsdom does not implement scrollIntoView.
-		scrollIntoView = jest.fn();
+		scrollIntoView = vi.fn();
 		window.HTMLElement.prototype.scrollIntoView = scrollIntoView;
 	} );
 
@@ -126,6 +121,23 @@ describe( 'ReaderSidebarListsListItem', () => {
 			);
 
 			expect( container.querySelector( '.a8c-count' ) ).toHaveTextContent( '5' );
+		} );
+
+		it( 'hides the unseen count when seen posts UI is disabled', () => {
+			mockSeenPostsUiEnabled = false;
+			const listWithUnseen: ReadList = {
+				...list,
+				feeds: [
+					{ feed_id: 1, unseen_count: 2 },
+					{ feed_id: 2, unseen_count: 3 },
+				],
+			};
+
+			const { container } = renderWithProvider(
+				<ReaderSidebarListsListItem list={ listWithUnseen } path="/reader" />
+			);
+
+			expect( container.querySelector( '.a8c-count' ) ).toBeNull();
 		} );
 	} );
 

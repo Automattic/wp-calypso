@@ -1,7 +1,7 @@
 import { __ } from '@wordpress/i18n';
 import { BIG_SKY_ABILITY_CATEGORY } from '../constants';
 import { applyUpdateThemeCallback } from './callback';
-import type { Ability } from '../types';
+import type { Ability } from '@wordpress/abilities';
 
 // A CSS value, or one per side (`{ top, right, bottom, left }`).
 const spacingValueSchema = {
@@ -29,10 +29,8 @@ export const applyUpdateThemeAbility: Ability = {
 	name: 'big-sky/apply-update-theme',
 	label: __( 'Update Theme', __i18n_text_domain__ ),
 	category: BIG_SKY_ABILITY_CATEGORY,
-	description: __(
-		'Update WordPress theme settings and styles using theme.json format',
-		__i18n_text_domain__
-	),
+	description:
+		"Merges theme.json settings and styles into the site's global styles, for example the color palette, font families, or styles for elements and blocks. The change previews in the editor and remains unsaved and reviewable.",
 	input_schema: {
 		type: 'object',
 		properties: {
@@ -197,4 +195,7 @@ export const applyUpdateThemeAbility: Ability = {
 		required: [ 'result', 'returnToAgent' ],
 	},
 	callback: applyUpdateThemeCallback,
+	meta: {
+		webmcp: { public: true },
+	},
 };

@@ -1,11 +1,11 @@
-import { AnimatePresence, motion } from 'framer-motion';
+import { AnimatePresence, motion } from 'motion/react';
 import React, { useEffect, useId, useMemo } from 'react';
 import { useAgentUIContext } from '../../context/AgentUIContext.tsx';
 import { cn } from '../../utils/classNames';
 import { fastSpringWithDelay } from '../animations';
 import { Button } from '../ui/button';
+import { Tooltip } from '../ui/tooltip';
 import { SuggestionDropdown } from './SuggestionDropdown';
-import { SuggestionTooltip } from './SuggestionTooltip';
 import styles from './Suggestions.module.css';
 import type { Suggestion } from '../../types';
 
@@ -153,12 +153,9 @@ export const Suggestions: React.FC< SuggestionsProps > = ( {
 								} }
 							>
 								{ reasonId ? (
-									<SuggestionTooltip
-										label={ suggestion.disabledReason as string }
-										descriptionId={ reasonId }
-									>
+									<Tooltip label={ suggestion.disabledReason as string } descriptionId={ reasonId }>
 										{ chip }
-									</SuggestionTooltip>
+									</Tooltip>
 								) : (
 									chip
 								) }

@@ -3,6 +3,7 @@ import { localize } from 'i18n-calypso';
 import PropTypes from 'prop-types';
 import { Component } from 'react';
 import AutoDirection from 'calypso/components/auto-direction';
+import { sanitizeCommentHtml } from './sanitize-comment-html';
 
 import './post-comment-content.scss';
 
@@ -11,16 +12,21 @@ class PostCommentContent extends Component {
 		content: PropTypes.string.isRequired,
 		isPlaceholder: PropTypes.bool,
 		className: PropTypes.string,
-		setWithDimensionsRef: PropTypes.func,
 	};
 
-	static defaultProps = {
-		setWithDimensionsRef: () => {},
-	};
+	// Cached so markup is only sanitized again when it changes, and embeds don't reload on every render.
+	getInnerHtml( content ) {
+		if ( this.innerHtmlContent !== content ) {
+			this.innerHtmlContent = content;
+			this.innerHtml = { __html: sanitizeCommentHtml( content ) };
+		}
+		return this.innerHtml;
+	}
 
 	render() {
 		// Don't trust comment content unless it was provided by the API
-		if ( this.props.isPlaceholder ) {
+		const isBlockMarkup = this.props.content.includes( '<!-- wp:' );
+		if ( this.props.isPlaceholder && ! isBlockMarkup ) {
 			return (
 				<div className={ clsx( 'comments__comment-content', this.props.className ) }>
 					{ this.props.content.split( '\n' ).map( ( item, key ) => {
@@ -40,8 +46,7 @@ class PostCommentContent extends Component {
 				<div className={ clsx( 'comments__comment-content-wrapper', this.props.className ) }>
 					<div
 						className="comments__comment-content"
-						ref={ this.props.setWithDimensionsRef }
-						dangerouslySetInnerHTML={ { __html: this.props.content } }
+						dangerouslySetInnerHTML={ this.getInnerHtml( this.props.content ) }
 					/>
 				</div>
 			</AutoDirection>

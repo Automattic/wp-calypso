@@ -1,4 +1,3 @@
-import { Link } from '@tanstack/react-router';
 import {
 	__experimentalHStack as HStack,
 	__experimentalText as Text,
@@ -7,9 +6,15 @@ import {
 import { __, _n, sprintf } from '@wordpress/i18n';
 import { setUpMailboxRoute } from '../../app/router/emails';
 import { Notice } from '../../components/notice';
+import RouterLink from '../../components/router-link';
+
+export interface DomainWithUnusedMailboxes {
+	domain: string;
+	unusedCount: number;
+}
 
 interface UnusedMailboxNoticeProps {
-	domains: string[];
+	domains: DomainWithUnusedMailboxes[];
 }
 
 const UnusedMailboxNotice = ( { domains }: UnusedMailboxNoticeProps ) => {
@@ -17,7 +22,7 @@ const UnusedMailboxNotice = ( { domains }: UnusedMailboxNoticeProps ) => {
 		return null;
 	}
 
-	const count = domains.length;
+	const count = domains.reduce( ( total, { unusedCount } ) => total + unusedCount, 0 );
 	const title = sprintf(
 		/* translators: %d is the number of free mailboxes */
 		_n(
@@ -35,15 +40,15 @@ const UnusedMailboxNotice = ( { domains }: UnusedMailboxNoticeProps ) => {
 					{ __( 'Create your mailbox now and start using your custom email address.' ) }
 				</Text>
 				<VStack spacing={ 2 }>
-					{ domains.map( ( domain ) => (
+					{ domains.map( ( { domain } ) => (
 						<HStack key={ domain }>
-							<Link to={ setUpMailboxRoute.to } params={ { domain } }>
+							<RouterLink to={ setUpMailboxRoute.to } params={ { domain } }>
 								{ sprintf(
 									// translators: %s is a domain name
 									__( 'Set up mailbox for %s' ),
 									domain
 								) }
-							</Link>
+							</RouterLink>
 						</HStack>
 					) ) }
 				</VStack>

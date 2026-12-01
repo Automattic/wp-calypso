@@ -1,10 +1,18 @@
 import { getIntervalTypeForTerm, getPlan, isFreePlan } from '@automattic/calypso-products';
 import { OnboardSelect } from '@automattic/data-stores';
-import { DOMAIN_FLOW, ONBOARDING_FLOW, Step, useStepPersistedState } from '@automattic/onboarding';
+import {
+	DOMAIN_FLOW,
+	ONBOARDING_FLOW,
+	isNewSiteMigrationFlow,
+	Step,
+	useStepPersistedState,
+} from '@automattic/onboarding';
 import { useSelect, useDispatch as useWPDispatch } from '@wordpress/data';
+import { type TranslateResult } from 'i18n-calypso';
 import { useState, useEffect } from 'react';
 import { useQueryTheme } from 'calypso/components/data/query-theme';
 import Loading from 'calypso/components/loading';
+import { useBlueprintSuggestedPlans } from 'calypso/landing/stepper/hooks/use-blueprint-suggested-plans';
 import { useQuery } from 'calypso/landing/stepper/hooks/use-query';
 import { useSite } from 'calypso/landing/stepper/hooks/use-site';
 import { useSiteSlug } from 'calypso/landing/stepper/hooks/use-site-slug';
@@ -18,6 +26,7 @@ import { getTheme, getThemeType } from 'calypso/state/themes/selectors';
 import { shouldUseStepContainerV2 } from '../../../helpers/should-use-step-container-v2';
 import UnifiedPlansStep from './unified-plans-step';
 import {
+	getBlueprintPlanHideProps,
 	getIntervalType,
 	getPlansIntent,
 	getVisualSplitPlansIntent,
@@ -27,12 +36,13 @@ import type { Step as StepType } from '../../types';
 import type { PlanSlug } from '@automattic/calypso-products';
 import type { PlansIntent } from '@automattic/plans-grid-next';
 import type { MinimalRequestCartProduct } from '@automattic/shopping-cart';
-import type { TranslateResult } from 'i18n-calypso';
 import './style.scss';
 
 type ProvidedDependencies = {
 	stepName: 'plans';
 	cartItems: MinimalRequestCartProduct[] | null;
+	/** Set when the customer skipped the step, offered by `skippable`, without picking a plan. */
+	action?: 'skip_plan';
 };
 
 const PlansStepAdaptor: StepType< {
@@ -54,6 +64,12 @@ const PlansStepAdaptor: StepType< {
 		highlightLabelOverrides?: { [ K in PlanSlug ]?: TranslateResult };
 		titleBadgeOverrides?: { [ K in PlanSlug ]?: TranslateResult };
 		taglineOverrides?: { [ K in PlanSlug ]?: TranslateResult };
+		isLaunchPage?: boolean;
+		isCustomDomainAllowedOnFreePlan?: boolean;
+		deemphasizeFreePlan?: boolean;
+		/** Offers a Skip button, which submits `{ action: 'skip_plan' }` without a plan. */
+		skippable?: boolean;
+		intent?: PlansIntent;
 		wrapperProps?: {
 			hideBack?: boolean;
 			goBack?: () => void;
@@ -80,9 +96,18 @@ const PlansStepAdaptor: StepType< {
 		highlightLabelOverrides,
 		titleBadgeOverrides,
 		taglineOverrides,
+		isLaunchPage,
+		isCustomDomainAllowedOnFreePlan,
+		deemphasizeFreePlan,
+		skippable,
+		intent: intentOverride,
 	} = props;
 	const [ stepState, setStepState ] = useStepPersistedState< ProvidedDependencies >( 'plans-step' );
-	const siteSlug = useSiteSlug();
+	const query = useQuery();
+	const isMigrationFlow = isNewSiteMigrationFlow( props.flow );
+	const hasMigrationDestination = !! ( query.get( 'siteId' ) || query.get( 'siteSlug' ) );
+	const resolvedSiteSlug = useSiteSlug();
+	const siteSlug = isMigrationFlow && ! hasMigrationDestination ? null : resolvedSiteSlug;
 
 	const { siteTitle, domainItem, domainItems, selectedDesign, hideFreePlan } = useSelect(
 		( select: ( key: string ) => OnboardSelect ) => {
@@ -135,8 +160,19 @@ const PlansStepAdaptor: StepType< {
 	const postSignUpSiteSlugParam = getSignupCompleteSlug();
 	const postSignUpSiteIdParam = getSignupCompleteSiteID();
 
-	const site = useSite( postSignUpSiteSlugParam || postSignUpSiteIdParam );
+	const resolvedSite = useSite(
+		isMigrationFlow ? undefined : postSignUpSiteSlugParam || postSignUpSiteIdParam
+	);
+	const site = isMigrationFlow && ! hasMigrationDestination ? null : resolvedSite;
 	const customerType = useQuery().get( 'customerType' ) ?? undefined;
+
+	// A blueprint import narrows the grid to the plans the blueprint suggests
+	// (the library's "Blueprint Plans" box). The identifier rides along in the
+	// query from the `blueprint` step through login to here.
+	const blueprintIdentifier = useQuery().get( 'blueprint' );
+	const { suggestedPlans: blueprintSuggestedPlans, isLoading: isLoadingBlueprintPlans } =
+		useBlueprintSuggestedPlans( blueprintIdentifier );
+	const blueprintHideProps = getBlueprintPlanHideProps( blueprintSuggestedPlans );
 	const [ planInterval, setPlanInterval ] = useState< string | undefined >( defaultInterval );
 
 	useQueryTheme( 'wpcom', selectedDesign?.slug );
@@ -177,7 +213,7 @@ const PlansStepAdaptor: StepType< {
 
 	// The downgrade flow only lets users move between paid plans, so hide the free
 	// and enterprise plans (not valid downgrade targets) and default the billing
-	// term selector to the currently active plan's term.
+	// term selector to the URL's term, or the currently active plan's term.
 	const isDowngradeFlow = defaultPlansIntent === 'plans-upgrade-or-downgrade';
 
 	const themeHideProps: {
@@ -194,21 +230,34 @@ const PlansStepAdaptor: StepType< {
 
 	useEffect( () => {
 		if ( isDowngradeFlow && planInterval === undefined && currentPlanIntervalType ) {
-			setPlanInterval( currentPlanIntervalType );
+			setPlanInterval( getIntervalType( undefined, currentPlanIntervalType ) );
 		}
 	}, [ isDowngradeFlow, planInterval, currentPlanIntervalType ] );
 
-	if ( isLoadingSelectedTheme ) {
+	// Hold the grid until the blueprint's suggestions are known, so it never
+	// flashes plans the blueprint is about to hide.
+	if ( isLoadingSelectedTheme || isLoadingBlueprintPlans ) {
 		return isUsingStepContainerV2 ? <Step.Loading /> : <Loading />;
 	}
 
 	return (
 		<UnifiedPlansStep
-			hideFreePlan={ hideFreePlanOverride || hideFreePlan || isDowngradeFlow }
+			hideFreePlan={
+				hideFreePlanOverride || hideFreePlan || isDowngradeFlow || blueprintHideProps.hideFreePlan
+			}
 			hideEnterprisePlan={ hideEnterprisePlanOverride || isDowngradeFlow }
-			hidePersonalPlan={ hidePersonalPlanOverride || themeHideProps.hidePersonalPlan }
-			hidePremiumPlan={ hidePremiumPlanOverride || themeHideProps.hidePremiumPlan }
-			hideEcommercePlan={ hideEcommercePlanOverride }
+			hidePersonalPlan={
+				hidePersonalPlanOverride ||
+				themeHideProps.hidePersonalPlan ||
+				blueprintHideProps.hidePersonalPlan
+			}
+			hidePremiumPlan={
+				hidePremiumPlanOverride ||
+				themeHideProps.hidePremiumPlan ||
+				blueprintHideProps.hidePremiumPlan
+			}
+			hideBusinessPlan={ blueprintHideProps.hideBusinessPlan }
+			hideEcommercePlan={ hideEcommercePlanOverride || blueprintHideProps.hideEcommercePlan }
 			hidePlanTypeSelector={ hidePlanTypeSelectorOverride }
 			headerText={ headerText }
 			subHeaderText={ subHeaderText }
@@ -241,7 +290,7 @@ const PlansStepAdaptor: StepType< {
 			signupDependencies={ signupDependencies }
 			stepName="plans"
 			flowName={ props.flow }
-			intent={ plansIntent ?? undefined }
+			intent={ intentOverride ?? plansIntent ?? undefined }
 			onIntentChange={ handleIntentChange }
 			onPlanIntervalUpdate={ onPlanIntervalUpdate }
 			intervalType={ planInterval }
@@ -257,6 +306,19 @@ const PlansStepAdaptor: StepType< {
 			isInSignup={ isInSignup }
 			isStepperUpgradeFlow={ isStepperUpgradeFlow }
 			selectedFeature={ selectedFeature }
+			isLaunchPage={ isLaunchPage }
+			isCustomDomainAllowedOnFreePlan={ isCustomDomainAllowedOnFreePlan }
+			deemphasizeFreePlan={ deemphasizeFreePlan }
+			onSkip={
+				skippable
+					? () =>
+							props.navigation.submit?.( {
+								stepName: 'plans',
+								cartItems: null,
+								action: 'skip_plan',
+							} )
+					: undefined
+			}
 		/>
 	);
 };

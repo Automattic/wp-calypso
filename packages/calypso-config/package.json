@@ -1,6 +1,6 @@
 {
 	"name": "@automattic/calypso-config",
-	"version": "1.0.0-alpha.0",
+	"version": "1.0.0-alpha.1",
 	"description": "The Calypso configuration API.",
 	"homepage": "https://github.com/Automattic/wp-calypso",
 	"license": "GPL-2.0-or-later",
@@ -39,14 +39,17 @@
 		"watch": "tsc --build ./tsconfig.json --watch"
 	},
 	"dependencies": {
+		"@automattic/calypso-url": "workspace:^",
 		"@automattic/create-calypso-config": "workspace:^",
 		"@types/cookie": "^0.6.0",
-		"@types/node": "^24.12.2",
+		"@types/node": "^24.19.4",
 		"cookie": "^0.7.2",
 		"tslib": "^2.8.1"
 	},
 	"devDependencies": {
 		"@automattic/calypso-typescript-config": "workspace:^",
-		"typescript": "^6.0.3"
+		"typescript": "^6.0.3",
+		"vite": "^8.3.8",
+		"vitest": "^5.1.2"
 	}
 }

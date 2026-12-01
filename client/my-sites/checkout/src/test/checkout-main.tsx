@@ -1,22 +1,26 @@
 /**
- * @jest-environment jsdom
+ * @vitest-environment jsdom
  */
 // @ts-nocheck - TODO: Fix TypeScript issues
 import { GOOGLE_WORKSPACE_BUSINESS_STARTER_YEARLY } from '@automattic/calypso-products';
+import { useFormStatus } from '@automattic/composite-checkout';
 import { ResponseCart } from '@automattic/shopping-cart';
 import { render, screen, within, waitFor, act } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { dispatch } from '@wordpress/data';
+import { useViewportMatch } from '@wordpress/compose';
 import React from 'react';
+import { type Mock, vi } from 'vitest';
+import * as Tracks from 'calypso/lib/analytics/tracks';
 import { navigate } from 'calypso/lib/navigate';
-import useCartKey from 'calypso/my-sites/checkout/use-cart-key';
 import { errorNotice } from 'calypso/state/notices/actions';
 import { isMarketplaceProduct } from 'calypso/state/products-list/selectors';
-import isAtomicSite from 'calypso/state/selectors/is-site-automated-transfer';
-import { getDomainsBySiteId, hasLoadedSiteDomains } from 'calypso/state/sites/domains/selectors';
 import { getPlansBySiteId } from 'calypso/state/sites/plans/selectors/get-plans-by-site';
-import { isCommerceGardenSite, isJetpackSite } from 'calypso/state/sites/selectors';
-import { CHECKOUT_STORE } from '../lib/wpcom-store';
+import * as PrePurchaseNotices from '../components/prepurchase-notices';
+import {
+	contactDetailsActions,
+	resolvedRenewalDataStore,
+	resetCheckoutStores,
+} from '../lib/checkout-stores';
 import {
 	domainProduct,
 	planWithoutDomain,
@@ -27,32 +31,31 @@ import {
 	mockMatchMediaOnWindow,
 	mockGetPaymentMethodsEndpoint,
 	mockGetVatInfoEndpoint,
+	mockGetSiteDomainsEndpoint,
 	mockGetSupportedCountriesEndpoint,
 	mockLogStashEndpoint,
+	mockPayPalConfigurationEndpoint,
 } from './util';
 import { MockCheckout } from './util/mock-checkout';
 import type { SitelessCheckoutType } from '@automattic/wpcom-checkout';
 
-jest.mock( 'calypso/state/sites/selectors' );
-jest.mock( 'calypso/state/sites/domains/selectors' );
-jest.mock( 'calypso/state/selectors/is-site-automated-transfer' );
-jest.mock( 'calypso/state/sites/plans/selectors/get-plans-by-site' );
-jest.mock( 'calypso/my-sites/checkout/use-cart-key' );
-jest.mock( 'calypso/lib/analytics/utils/refresh-country-code-cookie-gdpr' );
-jest.mock( 'calypso/state/products-list/selectors/is-marketplace-product' );
-jest.mock( 'calypso/lib/navigate' );
-jest.mock( 'calypso/state/notices/actions' );
-jest.mock( 'calypso/blocks/login/blackbox-challenge', () => {
-	const { useEffect } = jest.requireActual( 'react' );
-	return ( { onSubmitBlockedChange } ) => {
-		useEffect( () => onSubmitBlockedChange?.( false ), [ onSubmitBlockedChange ] );
-		return null;
+vi.mock( 'calypso/state/sites/plans/selectors/get-plans-by-site' );
+vi.mock( 'calypso/lib/analytics/utils/refresh-country-code-cookie-gdpr' );
+vi.mock( 'calypso/state/products-list/selectors/is-marketplace-product' );
+vi.mock( 'calypso/lib/navigate' );
+vi.mock( 'calypso/state/notices/actions' );
+vi.mock( 'calypso/blocks/login/blackbox-challenge', async () => {
+	const { useEffect } = await vi.importActual< typeof import( 'react' ) >( 'react' );
+	return {
+		default: function MockBlackboxChallenge( { onSubmitBlockedChange } ) {
+			useEffect( () => onSubmitBlockedChange?.( false ), [ onSubmitBlockedChange ] );
+			return null;
+		},
 	};
 } );
 
 describe( 'CheckoutMain', () => {
 	const initialCart = getBasicCart();
-	const mainCartKey = 123456;
 
 	const mockSetCartEndpoint = mockSetCartEndpointWith( {
 		currency: initialCart.currency,
@@ -60,26 +63,23 @@ describe( 'CheckoutMain', () => {
 	} );
 
 	beforeEach( () => {
-		dispatch( CHECKOUT_STORE ).reset();
-		jest.clearAllMocks();
-		( getPlansBySiteId as jest.Mock ).mockImplementation( () => ( {
+		resetCheckoutStores();
+		vi.clearAllMocks();
+		( getPlansBySiteId as Mock ).mockImplementation( () => ( {
 			data: getActivePersonalPlanDataForType( 'yearly' ),
 		} ) );
-		( errorNotice as jest.Mock ).mockImplementation( ( value ) => {
+		( errorNotice as Mock ).mockImplementation( ( value ) => {
 			return {
 				type: 'errorNotice',
 				value,
 			};
 		} );
-		( hasLoadedSiteDomains as jest.Mock ).mockImplementation( () => true );
-		( getDomainsBySiteId as jest.Mock ).mockImplementation( () => [] );
-		( isMarketplaceProduct as jest.Mock ).mockImplementation( () => false );
-		( isJetpackSite as jest.Mock ).mockImplementation( () => false );
-		( isCommerceGardenSite as jest.Mock ).mockImplementation( () => false );
-		( useCartKey as jest.Mock ).mockImplementation( () => mainCartKey );
+		mockGetSiteDomainsEndpoint( [] );
+		( isMarketplaceProduct as Mock ).mockImplementation( () => false );
 
 		mockGetPaymentMethodsEndpoint( [] );
 		mockLogStashEndpoint();
+		mockPayPalConfigurationEndpoint();
 		mockGetVatInfoEndpoint( {} );
 		mockGetSupportedCountriesEndpoint( countryList );
 		mockMatchMediaOnWindow();
@@ -98,6 +98,37 @@ describe( 'CheckoutMain', () => {
 					expect( priceEl ).toHaveTextContent( '/month' );
 				} );
 		} );
+	} );
+
+	it( 'reports form submission during payment preparation and readiness afterwards', async () => {
+		function FormControls() {
+			const { setFormSubmitting, setFormReady } = useFormStatus();
+			return (
+				<>
+					<button onClick={ setFormSubmitting }>Submit test form</button>
+					<button onClick={ setFormReady }>Reset test form</button>
+				</>
+			);
+		}
+		const notices = vi.spyOn( PrePurchaseNotices, 'default' ).mockImplementation( FormControls );
+		const onFormSubmittingChange = vi.fn();
+		const user = userEvent.setup();
+		try {
+			render(
+				<MockCheckout
+					initialCart={ initialCart }
+					setCart={ mockSetCartEndpoint }
+					additionalProps={ { onFormSubmittingChange } }
+				/>
+			);
+			await user.click( await screen.findByRole( 'button', { name: 'Submit test form' } ) );
+			await waitFor( () => expect( onFormSubmittingChange ).toHaveBeenLastCalledWith( true ) );
+
+			await user.click( screen.getByRole( 'button', { name: 'Reset test form' } ) );
+			await waitFor( () => expect( onFormSubmittingChange ).toHaveBeenLastCalledWith( false ) );
+		} finally {
+			notices.mockRestore();
+		}
 	} );
 
 	it( 'renders the line items with prices when logged-out', async () => {
@@ -180,6 +211,66 @@ describe( 'CheckoutMain', () => {
 		render( <MockCheckout initialCart={ initialCart } setCart={ mockSetCartEndpoint } /> );
 		expect( await screen.findByText( 'Purchase Details' ) ).toBeInTheDocument();
 		expect( navigate ).not.toHaveBeenCalled();
+	} );
+
+	it( 'records a Tracks event each time the checkout summary is toggled', async () => {
+		const recordTracksEvent = vi.spyOn( Tracks, 'recordTracksEvent' );
+		const toggleEvents = () =>
+			recordTracksEvent.mock.calls.filter(
+				( [ eventName ] ) => eventName === 'calypso_checkout_summary_toggle'
+			);
+		const user = userEvent.setup();
+		try {
+			render( <MockCheckout initialCart={ initialCart } setCart={ mockSetCartEndpoint } /> );
+			const summaryButton = await screen.findByRole( 'button', { name: /Purchase Details/ } );
+			expect( toggleEvents() ).toEqual( [] );
+
+			await user.click( summaryButton );
+			expect( toggleEvents() ).toEqual( [
+				[ 'calypso_checkout_summary_toggle', { is_open: true } ],
+			] );
+
+			await user.click( summaryButton );
+			expect( toggleEvents() ).toEqual( [
+				[ 'calypso_checkout_summary_toggle', { is_open: true } ],
+				[ 'calypso_checkout_summary_toggle', { is_open: false } ],
+			] );
+		} finally {
+			recordTracksEvent.mockRestore();
+		}
+	} );
+
+	it( 'omits the plan step for opted-in Commerce checkout', async () => {
+		const originalUrl = window.location.href;
+		window.history.replaceState(
+			null,
+			'',
+			'/checkout/foo.com?showDomainStep&showPurchaseSteps=true&redirect_to=/setup/transferring-hosted-site'
+		);
+		const ViewportWidthProvider = useViewportMatch.__experimentalWidthProvider;
+		try {
+			render(
+				<ViewportWidthProvider value={ 1280 }>
+					<MockCheckout
+						initialCart={ initialCart }
+						setCart={ mockSetCartEndpoint }
+						additionalProps={ {
+							signupFlow: {
+								name: null,
+								isSignup: false,
+								steps: { current: 2, total: 2 },
+								affiliateFlow: null,
+							},
+						} }
+					/>
+				</ViewportWidthProvider>
+			);
+			expect( await screen.findByText( 'Select a domain' ) ).toBeVisible();
+			expect( screen.getByText( 'Complete payment' ) ).toBeVisible();
+			expect( screen.queryByText( 'Select a plan' ) ).not.toBeInTheDocument();
+		} finally {
+			window.history.replaceState( null, '', originalUrl );
+		}
 	} );
 
 	it( 'removes a product from the cart after clicking to remove it', async () => {
@@ -357,14 +448,42 @@ describe( 'CheckoutMain', () => {
 		} );
 	} );
 
-	it( 'adds the product to the cart when the url has a jetpack product', async () => {
-		( isJetpackSite as jest.Mock ).mockImplementation( () => true );
-		( isAtomicSite as jest.Mock ).mockImplementation( () => false );
+	it.each( [ undefined, 'jetpack' ] )(
+		'shows an error for an empty product slug in %s checkout without updating the cart',
+		async ( sitelessCheckoutType ) => {
+			const setCart = vi.fn( mockSetCartEndpoint );
+			render(
+				<MockCheckout
+					initialCart={ initialCart }
+					setCart={ setCart }
+					cartChanges={ { products: [] } }
+					additionalProps={ { productAliasFromUrl: ':product', sitelessCheckoutType } }
+				/>
+			);
 
+			await waitFor( () => {
+				expect( errorNotice ).toHaveBeenCalledWith(
+					[
+						expect.objectContaining( {
+							props: expect.objectContaining( {
+								children:
+									"I tried and failed to create products matching the identifier ':product'",
+							} ),
+						} ),
+					],
+					{ id: 'checkout-cart-error' }
+				);
+			} );
+			expect( setCart ).not.toHaveBeenCalled();
+		}
+	);
+
+	it( 'adds the product to the cart when the url has a jetpack product', async () => {
 		const cartChanges = { products: [] };
 		const additionalProps = { productAliasFromUrl: 'jetpack_scan' };
 		render(
 			<MockCheckout
+				site={ { jetpack: true } }
 				initialCart={ initialCart }
 				setCart={ mockSetCartEndpoint }
 				cartChanges={ cartChanges }
@@ -383,13 +502,11 @@ describe( 'CheckoutMain', () => {
 	} );
 
 	it( 'adds two products to the cart when the url has two jetpack products', async () => {
-		( isJetpackSite as jest.Mock ).mockImplementation( () => true );
-		( isAtomicSite as jest.Mock ).mockImplementation( () => false );
-
 		const cartChanges = { products: [] };
 		const additionalProps = { productAliasFromUrl: 'jetpack_scan,jetpack_backup_daily' };
 		render(
 			<MockCheckout
+				site={ { jetpack: true } }
 				initialCart={ initialCart }
 				setCart={ mockSetCartEndpoint }
 				cartChanges={ cartChanges }
@@ -753,9 +870,9 @@ describe( 'CheckoutMain', () => {
 			isGiftPurchase: true,
 		};
 
-		( useCartKey as jest.Mock ).mockImplementation( () => 'no-site' );
 		render(
 			<MockCheckout
+				cartKey="no-site"
 				cartChanges={ cartChanges }
 				additionalProps={ additionalProps }
 				initialCart={ initialCart }
@@ -774,6 +891,79 @@ describe( 'CheckoutMain', () => {
 		expect( ( await screen.findAllByText( 'Gift' ) ).length ).toBeGreaterThan( 0 );
 		expect( errorNotice ).not.toHaveBeenCalled();
 	} );
+
+	it.each( [
+		[ [ 'isAkismetSitelessCheckout' ], 'akismet_siteless_checkout', 'akismet' ],
+		[ [ 'isMarketplaceSitelessCheckout' ], 'marketplace_siteless_checkout', 'marketplace' ],
+		[ [ 'isWpcomSitelessCheckout' ], 'wpcom_siteless_checkout', 'wpcom' ],
+		// The server sends both flags on a Studio product.
+		[
+			[ 'isWpcomSitelessCheckout', 'isStudioSitelessCheckout' ],
+			'wpcom_siteless_checkout',
+			'studio',
+		],
+	] )(
+		'takes the siteless type of a renewal by subscription ID from the cart flags %s',
+		async ( cartFlags, expectedCheckoutFlow, expectedSitelessCheckoutType ) => {
+			const recordTracksEvent = vi.spyOn( Tracks, 'recordTracksEvent' );
+			// The server flags a renewal of a purchase on a holding site; the URL has no product.
+			const setCartWithHoldingSiteRenewal: typeof mockSetCartEndpoint = ( cartKey, requestCart ) =>
+				mockSetCartEndpoint( cartKey, {
+					...requestCart,
+					products: requestCart.products.map( ( product ) =>
+						product.extra.purchaseType === 'renewal'
+							? {
+									...product,
+									product_slug: 'personal-bundle',
+									extra: {
+										...product.extra,
+										...Object.fromEntries( cartFlags.map( ( flag ) => [ flag, true ] ) ),
+									},
+								}
+							: product
+					),
+				} );
+			try {
+				const { unmount } = render(
+					<MockCheckout
+						cartKey="no-site"
+						cartChanges={ { products: [] } }
+						additionalProps={ {
+							purchaseId: '12345',
+							productAliasFromUrl: undefined,
+							siteId: 0,
+							siteSlug: 'no-site',
+							sitelessCheckoutType: undefined,
+						} }
+						initialCart={ initialCart }
+						setCart={ setCartWithHoldingSiteRenewal }
+					/>
+				);
+
+				expect(
+					await screen.findByText( /WordPress.com Personal/, {
+						ignore: '.cost-overrides-list-product__title',
+					} )
+				).toBeInTheDocument();
+				await waitFor( () => {
+					expect( recordTracksEvent ).toHaveBeenCalledWith(
+						'calypso_checkout_page_view',
+						expect.objectContaining( { checkout_flow: expectedCheckoutFlow } )
+					);
+				} );
+				// The checkout header brands itself from this.
+				expect( resolvedRenewalDataStore.get() ).toEqual( {
+					sitelessCheckoutType: expectedSitelessCheckoutType,
+				} );
+
+				// A later checkout must not take this renewal's brand.
+				unmount();
+				expect( resolvedRenewalDataStore.get() ).toBeNull();
+			} finally {
+				recordTracksEvent.mockRestore();
+			}
+		}
+	);
 
 	it( 'adds the coupon to the cart when the url has a coupon code', async () => {
 		const cartChanges = { products: [ planWithoutDomain ] };
@@ -809,14 +999,6 @@ describe( 'CheckoutMain', () => {
 		} );
 	} );
 
-	it( 'displays loading while cart key is undefined (eg: when cart store has pending updates)', async () => {
-		( useCartKey as jest.Mock ).mockImplementation( () => undefined );
-		await act( async () => {
-			render( <MockCheckout initialCart={ initialCart } setCart={ mockSetCartEndpoint } /> );
-		} );
-		expect( screen.getByText( 'Loading checkout' ) ).toBeInTheDocument();
-	} );
-
 	it( 'Disables email field in A4A express checkout', async () => {
 		const cartChanges = {
 			products: [
@@ -828,7 +1010,7 @@ describe( 'CheckoutMain', () => {
 		};
 
 		// For A4A, we supply email during pre-load.
-		dispatch( CHECKOUT_STORE ).updateEmail( 'test@example.com' );
+		contactDetailsActions.updateEmail( 'test@example.com' );
 
 		render(
 			<MockCheckout

@@ -4,13 +4,14 @@ import { localizeUrl } from '@automattic/i18n-utils';
 import { formatCurrency } from '@automattic/number-formatters';
 import { createInterpolateElement } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
+import { Link } from '@wordpress/ui';
 import { useMemo } from 'react';
 import AkismetLogo from '../../../../../components/akismet-logo';
 import InlineSupportLink from '../../../../../components/inline-support-link';
 import type { Purchase, CancellationOffer } from '@automattic/api-core';
 import type { FC } from 'react';
 
-interface Props {
+interface JetpackCancellationOfferStepProps {
 	purchase: Purchase;
 	offer: Pick<
 		CancellationOffer,
@@ -21,7 +22,7 @@ interface Props {
 	isAkismet?: boolean;
 }
 
-const JetpackCancellationOfferStep: FC< Props > = ( props ) => {
+const JetpackCancellationOfferStep: FC< JetpackCancellationOfferStepProps > = ( props ) => {
 	const { offer, purchase, percentDiscount, isAkismet } = props;
 	const { offerHeadline, renewalCopy } = useMemo( () => {
 		const periods = offer.discounted_periods;
@@ -187,9 +188,9 @@ const JetpackCancellationOfferStep: FC< Props > = ( props ) => {
 					),
 					{
 						tosLink: (
-							<a
-								href={ localizeUrl( 'https://wordpress.com/tos/' ) }
-								target="_blank"
+							<Link
+								openInNewTab
+								href={ localizeUrl( 'https://automattic.com/tos/' ) }
 								rel="noopener noreferrer"
 							/>
 						),

@@ -1,5 +1,6 @@
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { vi } from 'vitest';
 import { mockGetSuggestionsQuery } from '../../../test-helpers/queries/suggestions';
 import { mockGetAvailableTldsQuery } from '../../../test-helpers/queries/tlds';
 import { TestDomainSearch, TestDomainSearchWithSuggestions } from '../../../test-helpers/renderer';
@@ -24,10 +25,11 @@ describe( 'SearchBar#Filter', () => {
 			tlds: [ 'com', 'net', 'org' ],
 		} );
 
-		const onFilterApplied = jest.fn();
+		const onFilterApplied = vi.fn();
+		const onSearchStart = vi.fn();
 
 		render(
-			<TestDomainSearchWithSuggestions query="test" events={ { onFilterApplied } }>
+			<TestDomainSearchWithSuggestions query="test" events={ { onFilterApplied, onSearchStart } }>
 				<Filter />
 			</TestDomainSearchWithSuggestions>
 		);
@@ -52,6 +54,7 @@ describe( 'SearchBar#Filter', () => {
 			tlds: [ 'com' ],
 			exactSldMatchesOnly: false,
 		} );
+		expect( onSearchStart ).toHaveBeenCalledWith( 'test', 'filter_apply' );
 	} );
 
 	it( 'allows the user to filter by exact match only', async () => {
@@ -72,7 +75,7 @@ describe( 'SearchBar#Filter', () => {
 			tlds: [ 'com', 'net', 'org' ],
 		} );
 
-		const onFilterApplied = jest.fn();
+		const onFilterApplied = vi.fn();
 
 		render(
 			<TestDomainSearchWithSuggestions query="test" events={ { onFilterApplied } }>
@@ -123,10 +126,11 @@ describe( 'SearchBar#Filter', () => {
 			tlds: [ 'com', 'net', 'org' ],
 		} );
 
-		const onFilterReset = jest.fn();
+		const onFilterReset = vi.fn();
+		const onSearchStart = vi.fn();
 
 		render(
-			<TestDomainSearch query="test" events={ { onFilterReset } }>
+			<TestDomainSearch query="test" events={ { onFilterReset, onSearchStart } }>
 				<Filter />
 			</TestDomainSearch>
 		);
@@ -170,6 +174,7 @@ describe( 'SearchBar#Filter', () => {
 			},
 			[ 'tlds', 'exactSldMatchesOnly' ]
 		);
+		expect( onSearchStart ).toHaveBeenLastCalledWith( 'test', 'filter_reset' );
 	} );
 
 	it( 'does not render if there are no available TLDs', async () => {
@@ -261,7 +266,7 @@ describe( 'SearchBar#Filter', () => {
 				tlds: [ 'com', 'net', 'org' ],
 			} );
 
-			const onFilterApplied = jest.fn();
+			const onFilterApplied = vi.fn();
 
 			render(
 				<TestDomainSearchWithSuggestions

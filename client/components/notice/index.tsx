@@ -22,12 +22,7 @@ const GRIDICONS_WITH_DROP = [
 ] as const;
 
 export type NoticeStatus =
-	| 'is-error'
-	| 'is-info'
-	| 'is-success'
-	| 'is-warning'
-	| 'is-plain'
-	| 'is-transparent-info';
+	'is-error' | 'is-info' | 'is-success' | 'is-warning' | 'is-plain' | 'is-transparent-info';
 
 interface NoticeProps {
 	className?: string;
@@ -107,7 +102,7 @@ export default function Notice( {
 	} );
 
 	let iconNeedsDrop = false;
-	let renderedIcon: ReactNode = null;
+	let renderedIcon: ReactNode;
 
 	if ( icon && isValidElement( icon ) ) {
 		renderedIcon = icon;

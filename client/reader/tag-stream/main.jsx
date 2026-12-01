@@ -10,40 +10,18 @@ import { useFollowedTags, useTagBySlug } from 'calypso/reader/data/tags';
 import { recordAction, recordGaEvent } from 'calypso/reader/stats';
 import Stream from 'calypso/reader/stream';
 import ReaderTagSidebar from 'calypso/reader/stream/reader-tag-sidebar';
+import { recoverTagTitle } from 'calypso/reader/tags/utils';
 import { errorNotice } from 'calypso/state/notices/actions';
 import { recordReaderTracksEvent } from 'calypso/state/reader/analytics/actions';
 import EmptyContent from './empty';
 import TagStreamHeader from './header';
 import './style.scss';
 
-// Matches emoji and keycap sequences (# / * / 0-9 + optional U+FE0F + U+20E3).
-const EMOJI_TITLE_PATTERN =
-	/\p{Emoji_Presentation}|\p{Extended_Pictographic}|[#*0-9]\uFE0F?\u20E3/u;
-
 class TagStream extends Component {
 	static propTypes = {
 		encodedTagSlug: PropTypes.string,
 		decodedTagSlug: PropTypes.string,
 	};
-
-	state = {
-		emojiText: null,
-	};
-
-	_isMounted = false;
-
-	componentDidMount() {
-		this._isMounted = true;
-		import( /* webpackChunkName: "async-load-emoji-text" */ 'emoji-text' ).then( ( emojiText ) => {
-			if ( this._isMounted ) {
-				this.setState( { emojiText: emojiText.default } );
-			}
-		} );
-	}
-
-	componentWillUnmount() {
-		this._isMounted = false;
-	}
 
 	isSubscribed = () => {
 		const tag = this.props.tags?.find( ( t ) => t.slug === this.props.encodedTagSlug );
@@ -73,27 +51,16 @@ class TagStream extends Component {
 		const emptyContent = () => <EmptyContent decodedTagSlug={ this.props.decodedTagSlug } />;
 		const tag = this.props.tags?.find( ( t ) => t.slug === this.props.encodedTagSlug );
 		const titleText =
-			tag?.title ||
+			( tag?.title && recoverTagTitle( tag.slug, tag.title ) ) ||
 			this.props.initialTitle ||
 			titleCase( this.props.decodedTagSlug.replace( /-/g, ' ' ) );
-
-		let encodedTagSlug = this.props.encodedTagSlug;
-
-		// If the tag contains emoji, convert to text equivalent
-		const isEmojiTitle =
-			!! this.props.decodedTagSlug && EMOJI_TITLE_PATTERN.test( this.props.decodedTagSlug );
-		if ( this.state.emojiText && isEmojiTitle ) {
-			encodedTagSlug = this.state.emojiText.convert( this.props.decodedTagSlug, {
-				delimiter: '',
-			} );
-		}
 
 		if ( this.props.isNotFound ) {
 			return (
 				<ReaderMain className="tag-stream__main">
 					<TagStreamHeader
 						title={ titleText }
-						encodedTagSlug={ encodedTagSlug }
+						decodedTagSlug={ this.props.decodedTagSlug }
 						// Should not be necessary because the user shouldn't have been able to
 						// subscribe to a missing tag, but still give them a route to unfollow
 						// if that's somehow the case.
@@ -110,7 +77,7 @@ class TagStream extends Component {
 			<TagStreamHeader
 				title={ titleText }
 				description={ this.props.description }
-				encodedTagSlug={ encodedTagSlug }
+				decodedTagSlug={ this.props.decodedTagSlug }
 				showFollow={ !! ( tag && tag.id ) }
 				following={ this.isSubscribed() }
 				onFollowToggle={ this.toggleFollowing }
@@ -160,7 +127,7 @@ function withReaderTags( Inner ) {
 			? {
 					...currentTag,
 					isFollowing: followedTags?.some( ( t ) => t.slug === currentTag.slug ) ?? false,
-			  }
+				}
 			: null;
 
 		const tags = [ annotatedCurrent, ...( followedTags ?? [] ) ].filter( Boolean );

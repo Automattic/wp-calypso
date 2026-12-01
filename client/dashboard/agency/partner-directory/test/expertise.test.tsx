@@ -1,9 +1,11 @@
 /**
- * @jest-environment jsdom
+ * @vitest-environment jsdom
  */
 import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import nock from 'nock';
+import { vi } from 'vitest';
+import { navigationStore } from '../../../app/navigation-blocker/navigation-blocker-store';
 import { render } from '../../../test-utils';
 import AgencyPartnerDirectoryExpertise from '../expertise';
 import PartnerDirectoryExpertiseContent from '../expertise/expertise-content';
@@ -76,7 +78,7 @@ function mockAgency( application: AgencyPartnerDirectoryApplication | null = nul
 beforeAll( () => {
 	// jsdom doesn't implement scrollIntoView, which the form calls when
 	// validation fails on the fields above the fold.
-	window.HTMLElement.prototype.scrollIntoView = jest.fn();
+	window.HTMLElement.prototype.scrollIntoView = vi.fn();
 } );
 
 beforeEach( () => {
@@ -92,6 +94,19 @@ describe( '<AgencyPartnerDirectoryExpertise>', () => {
 		expect( await screen.findByRole( 'button', { name: 'Submit my application' } ) ).toBeVisible();
 		expect( screen.getByRole( 'checkbox', { name: 'WordPress.com' } ) ).not.toBeChecked();
 		expect( screen.getByRole( 'link', { name: 'Cancel' } ) ).toBeVisible();
+	} );
+
+	test( 'asks before leaving with unsaved changes', async () => {
+		mockAgency( makeApplication() );
+
+		render( <AgencyPartnerDirectoryExpertise /> );
+
+		const feedbackUrl = await screen.findByRole( 'textbox', { name: 'Share customer feedback' } );
+		expect( navigationStore.getSnapshot().shouldBlock ).toBe( false );
+
+		await userEvent.type( feedbackUrl, '/new' );
+
+		expect( navigationStore.getSnapshot().shouldBlock ).toBe( true );
 	} );
 
 	test( 'shows validation errors when submitting an empty form', async () => {
@@ -129,20 +144,27 @@ describe( '<AgencyPartnerDirectoryExpertise>', () => {
 			.put( '/wpcom/v2/agency/123/profile/application' )
 			.reply( 200, updatedAgency );
 
-		const onSubmitSuccess = jest.fn();
+		const onSubmitSuccess = vi.fn();
 
 		render(
 			<PartnerDirectoryExpertiseContent
 				agency={ { id: 123, profile: makeProfile( application ) } }
-				recordTracksEvent={ jest.fn() }
-				dashboardUrl="/agency/partner-directory"
+				recordTracksEvent={ vi.fn() }
+				dashboardUrl="/partner-directory"
 				onSubmitSuccess={ onSubmitSuccess }
 			/>
 		);
+
+		await userEvent.type(
+			screen.getByRole( 'textbox', { name: 'Share customer feedback' } ),
+			'/new'
+		);
+		expect( navigationStore.getSnapshot().shouldBlock ).toBe( true );
 
 		await userEvent.click( screen.getByRole( 'button', { name: 'Update my expertise' } ) );
 
 		await waitFor( () => expect( onSubmitSuccess ).toHaveBeenCalled() );
 		expect( scope.isDone() ).toBe( true );
+		await waitFor( () => expect( navigationStore.getSnapshot().shouldBlock ).toBe( false ) );
 	} );
 } );

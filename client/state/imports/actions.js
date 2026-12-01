@@ -17,12 +17,10 @@ import {
 	IMPORTS_UPLOAD_START,
 } from 'calypso/state/action-types';
 import { fromApi, toApi } from './api';
-import { appStates } from './constants';
+import { appStates, ID_GENERATOR_PREFIX } from './constants';
 import { isImporterLocked } from './selectors';
 
 import 'calypso/state/imports/init';
-
-const ID_GENERATOR_PREFIX = 'local-generated-id-';
 
 /*
  * The following `order` functions prepare objects that can be
@@ -39,10 +37,6 @@ const createCancelOrder = ( siteId, importerId ) =>
 // Creates a request to expire an importer session
 const createExpiryOrder = ( siteId, importerId ) =>
 	toApi( { importerId, importerState: appStates.EXPIRE_PENDING, site: { ID: siteId } } );
-
-// Creates a request to clear all import sessions
-const createClearOrder = ( siteId, importerId ) =>
-	toApi( { importerId, importerState: appStates.IMPORT_CLEAR, site: { ID: siteId } } );
 
 // Creates a request object to start performing the actual import
 const createImportOrder = ( importerStatus ) =>
@@ -157,21 +151,6 @@ export const resetImport = ( siteId, importerId ) => async ( dispatch ) => {
 	dispatch( receiveImporterStatus( data ) );
 };
 
-export const clearImport = ( siteId, importerId ) => async ( dispatch ) => {
-	// We are done with this import session, so lock it away
-	dispatch( lockImport( importerId ) );
-
-	const resetImportAction = {
-		type: IMPORTS_IMPORT_RESET,
-		importerId,
-		siteId,
-	};
-	dispatch( resetImportAction );
-
-	const data = await updateImporter( siteId, createClearOrder( siteId, importerId ) );
-	dispatch( receiveImporterStatus( data ) );
-};
-
 export const startMappingAuthors = ( importerId ) => ( dispatch ) => {
 	dispatch( lockImport( importerId ) );
 
@@ -254,6 +233,8 @@ export const startUpload =
 					type: IMPORTS_UPLOAD_FAILED,
 					importerId,
 					error: error.message,
+					errorCode: error.error,
+					file,
 				};
 
 				dispatch( failUploadAction );

@@ -1,9 +1,18 @@
-import { isEcommerce } from '@automattic/calypso-products';
+import { transferDomainToSite } from '@automattic/api-core';
+import { isDomainMoveInternal, isEcommerce } from '@automattic/calypso-products';
 import { Site, Onboard } from '@automattic/data-stores';
 import {
 	AI_SITE_BUILDER_FLOW,
+	DIRECT_TO_CART_FLOW,
 	EDUCATION_FLOW,
 	ENTREPRENEUR_FLOW,
+	NEWSLETTER_FLOW,
+	ONBOARDING_FLOW,
+	WRITE_NEW_SITE_FLOW,
+	WRITE_ON_FLOW,
+	STATIC_SITE_IMPORT_FLOW,
+	SITE_MIGRATION_FLOW,
+	STUDENT_FLOW,
 	StepContainer,
 	addProductsToCart,
 	createSite,
@@ -12,13 +21,13 @@ import {
 	isEntrepreneurFlow,
 	isNewHostedSiteCreationFlow,
 	isNewsletterFlow,
-	isReadymadeFlow,
 	isWriteOnFlow,
 	isOnboardingFlow,
 	Step,
 	isNewSiteMigrationFlow,
 	setThemeOnSite,
 } from '@automattic/onboarding';
+import { useQueryClient } from '@tanstack/react-query';
 import { useDispatch, useSelect } from '@wordpress/data';
 import { useI18n } from '@wordpress/react-i18n';
 import { useEffect } from 'react';
@@ -27,6 +36,7 @@ import Loading from 'calypso/components/loading';
 import useAddEcommerceTrialMutation from 'calypso/data/ecommerce/use-add-ecommerce-trial-mutation';
 import { useQuery } from 'calypso/landing/stepper/hooks/use-query';
 import { ONBOARD_STORE } from 'calypso/landing/stepper/stores';
+import { isPlaygroundStoreRun } from 'calypso/landing/stepper/utils/playground-woo-intent';
 import {
 	getWowFunnelArgs,
 	getWowFunnelFromWfm,
@@ -35,7 +45,6 @@ import {
 	wowFunnelSiteIsPaid,
 } from 'calypso/landing/stepper/utils/wow-funnel';
 import { startWowFunnelSite } from 'calypso/landing/stepper/utils/wow-funnel-site';
-import { resolveLaunchpadPersonalizationVariation } from 'calypso/lib/ai-launchpad';
 import { recordTracksEvent } from 'calypso/lib/analytics/tracks';
 import wpcom from 'calypso/lib/wp';
 import {
@@ -43,26 +52,39 @@ import {
 	getSignupCompleteFlowName,
 	wasSignupCheckoutPageUnloaded,
 	getSignupCompleteSlug,
+	getSignupCompleteSiteID,
 } from 'calypso/signup/storageUtils';
 import { useSelector } from 'calypso/state';
-import { getCurrentUserName } from 'calypso/state/current-user/selectors';
 import { getUrlData } from 'calypso/state/imports/url-analyzer/selectors';
 import { useSimplifiedOnboarding } from '../../../../hooks/use-simplified-onboarding';
 import { shouldUseStepContainerV2 } from '../../../helpers/should-use-step-container-v2';
-import { useFlowState } from '../../state-manager/store';
-import { SESSION_KEY_FROM_PLAYGROUND_PUBLISH } from '../playground/lib/constants';
+import { useFlowState, type AnyFlowInitialize } from '../../state-manager/store';
 import {
 	EARLY_PROVISION_TARGET_WPCOM_ATOMIC,
 	getEarlyCreatedSiteId,
 	pollForAtomicProvisioning,
 } from './early-provisioning';
+import type { FlowStateManifest } from '../../state-manager/stepper-state-manifest';
 import type { Step as StepType } from '../../types';
 import type { OnboardSelect } from '@automattic/data-stores';
+import type { MinimalRequestCartProduct } from '@automattic/shopping-cart';
 import './styles.scss';
 
 const DEFAULT_SITE_MIGRATION_THEME = 'pub/zoologist';
 const DEFAULT_ENTREPRENEUR_FLOW = 'pub/twentytwentytwo';
 const DEFAULT_NEWSLETTER_THEME = 'pub/lettre';
+
+// Flows whose new sites get the wp-admin AI Launchpad (Site Setup). The rest of the flows that
+// use this step bring in an existing site or have a setup of their own.
+const AI_LAUNCHPAD_FLOWS = [
+	ONBOARDING_FLOW,
+	NEWSLETTER_FLOW,
+	EDUCATION_FLOW,
+	STUDENT_FLOW,
+	DIRECT_TO_CART_FLOW,
+	WRITE_ON_FLOW,
+	WRITE_NEW_SITE_FLOW,
+];
 
 function hasSourceSlug( data: unknown ): data is { sourceSlug: string } {
 	if ( data && ( data as { sourceSlug: string } ).sourceSlug ) {
@@ -135,6 +157,40 @@ function runOnce< T >( requestedName: string, run: () => Promise< T > ): Promise
 	return result;
 }
 
+// The domain search records the site a moved domain is on now. The move call needs it.
+function getMoveSourceSiteId( item: MinimalRequestCartProduct ): number | undefined {
+	const extra = item.extra;
+	return extra && 'move_source_site_id' in extra && typeof extra.move_source_site_id === 'number'
+		? extra.move_source_site_id
+		: undefined;
+}
+
+/**
+ * Moves registered domains to the new site directly. A move on the Free plan costs nothing, so a
+ * checkout only adds a step. A failed move does not stop the signup: the site works without the
+ * domain, and the user can move it later from domain management.
+ */
+async function moveDomainsToSite(
+	domainMoves: MinimalRequestCartProduct[],
+	siteId: number,
+	flow: string
+) {
+	for ( const domainMove of domainMoves ) {
+		const sourceSiteId = getMoveSourceSiteId( domainMove );
+		try {
+			if ( ! domainMove.meta || ! sourceSiteId ) {
+				throw new Error( 'missing_move_source' );
+			}
+			await transferDomainToSite( domainMove.meta, sourceSiteId, siteId );
+		} catch ( error ) {
+			recordTracksEvent( 'calypso_signup_free_plan_domain_move_failed', {
+				flow,
+				error: ( error as { error?: string } )?.error ?? ( error as Error )?.message,
+			} );
+		}
+	}
+}
+
 const CreateSite: StepType = function CreateSite( { navigation, flow, data } ) {
 	const { submit } = navigation;
 	const { __ } = useI18n();
@@ -153,6 +209,7 @@ const CreateSite: StepType = function CreateSite( { navigation, flow, data } ) {
 		partnerBundle,
 		gardenName,
 		gardenPartnerName,
+		blueprint,
 	} = useSelect(
 		( select: ( arg: string ) => OnboardSelect ) => ( {
 			domainItem: select( ONBOARD_STORE ).getSelectedDomain(),
@@ -166,6 +223,7 @@ const CreateSite: StepType = function CreateSite( { navigation, flow, data } ) {
 			partnerBundle: select( ONBOARD_STORE ).getPartnerBundle(),
 			gardenName: select( ONBOARD_STORE ).getGardenName(),
 			gardenPartnerName: select( ONBOARD_STORE ).getGardenPartnerName(),
+			blueprint: select( ONBOARD_STORE ).getBlueprint(),
 		} ),
 		[]
 	);
@@ -178,11 +236,18 @@ const CreateSite: StepType = function CreateSite( { navigation, flow, data } ) {
 	if ( domainCartItem ) {
 		mergedDomainCartItems.push( domainCartItem );
 	}
-
-	const username = useSelector( getCurrentUserName );
+	// On the Free plan a registered domain moves without checkout. It stays out of the cart.
+	const freePlanDomainMoves = planCartItem
+		? []
+		: mergedDomainCartItems.filter( isDomainMoveInternal );
+	const cartDomainItems = mergedDomainCartItems.filter(
+		( item ) => ! freePlanDomainMoves.includes( item )
+	);
 
 	const { setPendingAction } = useDispatch( ONBOARD_STORE );
-	const flowState = useFlowState();
+	const flowState = useFlowState< AnyFlowInitialize >();
+	const queryClient = useQueryClient();
+	const urlQueryParams = useQuery();
 
 	// when it's empty, the default WordPress theme will be used.
 	let theme = '';
@@ -198,17 +263,18 @@ const CreateSite: StepType = function CreateSite( { navigation, flow, data } ) {
 	let siteVisibility = Site.Visibility.PublicIndexed;
 	const wooFlows = [ ENTREPRENEUR_FLOW ];
 
-	// These flows default to "Coming Soon"
+	// These flows default to "Coming Soon"; a reblog run's site starts public, as the reblogging flow's did.
 	if (
-		isOnboardingFlow( flow ) ||
+		( isOnboardingFlow( flow ) && ! urlQueryParams.get( 'blog_post' ) ) ||
 		isCopySiteFlow( flow ) ||
 		isWriteOnFlow( flow ) ||
 		isNewHostedSiteCreationFlow( flow ) ||
-		isReadymadeFlow( flow ) ||
 		wooFlows.includes( flow || '' ) ||
 		flow === AI_SITE_BUILDER_FLOW ||
 		isAIBuilderOnboardingFlow( flow ) ||
-		flow === EDUCATION_FLOW
+		flow === EDUCATION_FLOW ||
+		flow === STUDENT_FLOW ||
+		flow === STATIC_SITE_IMPORT_FLOW
 	) {
 		siteVisibility = Site.Visibility.PublicNotIndexed;
 	}
@@ -220,10 +286,11 @@ const CreateSite: StepType = function CreateSite( { navigation, flow, data } ) {
 	const isManageSiteFlow = Boolean(
 		wasSignupCheckoutPageUnloaded() && signupDestinationCookieExists && isReEnteringFlow
 	);
-	const urlQueryParams = useQuery();
 	const platform = urlQueryParams.get( 'platform' ) || '';
+	// An import's site receives content from elsewhere, so it starts empty and without an intent.
+	const isImport = urlQueryParams.get( 'flow' ) === 'import';
 	const useThemeHeadstart =
-		! isNewHostedSiteCreationFlow( flow ) && ! isNewSiteMigrationFlow( flow );
+		! isNewHostedSiteCreationFlow( flow ) && ! isNewSiteMigrationFlow( flow ) && ! isImport;
 	const shouldGoToCheckout = Boolean( planCartItem );
 	const [ , isSimplifiedOnboarding ] = useSimplifiedOnboarding();
 
@@ -238,10 +305,15 @@ const CreateSite: StepType = function CreateSite( { navigation, flow, data } ) {
 			const manageFlowCartItems = [
 				...( planCartItem ? [ planCartItem ] : [] ),
 				...( productCartItems ?? [] ),
-				...mergedDomainCartItems,
+				...cartDomainItems,
 			];
 			if ( manageFlowCartItems.length > 0 && slug ) {
 				await addProductsToCart( slug, flow, manageFlowCartItems );
+			}
+
+			const signupCompleteSiteId = getSignupCompleteSiteID();
+			if ( freePlanDomainMoves.length > 0 && signupCompleteSiteId ) {
+				await moveDomainsToSite( freePlanDomainMoves, Number( signupCompleteSiteId ), flow );
 			}
 
 			return {
@@ -334,22 +406,21 @@ const CreateSite: StepType = function CreateSite( { navigation, flow, data } ) {
 			// launchpad. Setting it at creation (rather than post-checkout) is what
 			// makes it stick: the Atomic transfer restores the creation-time intent.
 			siteIntent = Onboard.SiteIntent.Sell;
-		} else if ( isSimplifiedOnboarding ) {
+		} else if ( isSimplifiedOnboarding && ! isImport ) {
 			// For the simplified onboarding flow, we'll use the build intent since user can't choose the intent.
 			siteIntent = Onboard.SiteIntent.Build;
 		}
 
 		const sourceSlug = hasSourceSlug( data ) ? data.sourceSlug : undefined;
-		const isPlaygroundPublish =
-			sessionStorage.getItem( SESSION_KEY_FROM_PLAYGROUND_PUBLISH ) === '1';
-
-		// Assignment point for the launchpad-personalization experiment. Resolving the
-		// variation before creation lets ai_launchpad sites start with the AI Launchpad
-		// enabled, so every post-checkout path (direct, chooser, Big Sky return)
-		// converges on it regardless of which URLs the user actually visits.
-		const launchpadPersonalizationVariation = isOnboardingFlow( flow )
-			? await resolveLaunchpadPersonalizationVariation( urlQueryParams.get( 'diy-launchpad' ) )
-			: 'control';
+		// Playground, blueprint and import runs bring in an existing site, so they keep the regular
+		// landing. A reblog's site is launched at creation, so the launchpad's launch task could
+		// never complete.
+		const aiLaunchpadEnabled =
+			AI_LAUNCHPAD_FLOWS.includes( flow ) &&
+			! urlQueryParams.get( 'playground' ) &&
+			! urlQueryParams.get( 'blog_post' ) &&
+			! isImport &&
+			! blueprint;
 
 		// A run creates one site. Arriving here again — Back onto a step that advances by itself, a
 		// reload, a second tab landing on the flow — has to adopt the site this run already made
@@ -361,12 +432,17 @@ const CreateSite: StepType = function CreateSite( { navigation, flow, data } ) {
 		// Matched on the name being asked for, which is what `createSite` derives the blog name
 		// from. Nothing scopes this record to a single run, so a later signup must be able to tell
 		// that the site on file is not the one it is asking for — and an unnamed request, which
-		// /sites/new answers with a name of its own choosing, matches nothing.
+		// /sites/new answers with a name of its own choosing, matches nothing outside a migration session.
 		const requestedName = siteUrl || domainItem?.domain_name || '';
 		return runOnce( requestedName, async () => {
-			const recordedSite = flowState.get( 'createdSite' );
+			const canReuseUnnamedSite = flow === SITE_MIGRATION_FLOW && !! flowState.sessionId;
+			const recordedSite = canReuseUnnamedSite
+				? queryClient.getQueryData< FlowStateManifest >( flowState.queryKey )?.createdSite
+				: flowState.get( 'createdSite' );
 			const siteFromThisRun =
-				requestedName && recordedSite?.requestedName === requestedName ? recordedSite : undefined;
+				( requestedName || canReuseUnnamedSite ) && recordedSite?.requestedName === requestedName
+					? recordedSite
+					: undefined;
 
 			const site = siteFromThisRun
 				? { siteId: siteFromThisRun.siteId, siteSlug: siteFromThisRun.siteSlug }
@@ -380,7 +456,6 @@ const CreateSite: StepType = function CreateSite( { navigation, flow, data } ) {
 						// Ideally should remove this and update code downstream to handle this.
 						'#113AF5',
 						useThemeHeadstart,
-						username,
 						partnerBundle,
 						siteUrl,
 						domainItem,
@@ -390,10 +465,10 @@ const CreateSite: StepType = function CreateSite( { navigation, flow, data } ) {
 						gardenName,
 						gardenPartnerName,
 						urlQueryParams.get( 'spec_id' ),
-						isPlaygroundPublish ? 'playground-publish' : undefined,
+						isPlaygroundStoreRun( urlQueryParams ) ? 'playground-publish' : undefined,
 						undefined, // provisionTarget
-						launchpadPersonalizationVariation === 'ai_launchpad'
-				  );
+						aiLaunchpadEnabled
+					);
 
 			if ( ! site ) {
 				throw new Error( 'Failed to create site' );
@@ -403,11 +478,13 @@ const CreateSite: StepType = function CreateSite( { navigation, flow, data } ) {
 			// Atomic and garden polls run for minutes, and leaving during one is how someone comes back
 			// here with a site already made. The slug can still be the pre-transfer one, so the adopting
 			// run re-polls on the ID and settles it again.
-			flowState.set( 'createdSite', {
-				siteId: site.siteId,
-				siteSlug: site.siteSlug,
-				requestedName,
-			} );
+			if ( ! canReuseUnnamedSite || ! siteFromThisRun ) {
+				flowState.set( 'createdSite', {
+					siteId: site.siteId,
+					siteSlug: site.siteSlug,
+					requestedName,
+				} );
+			}
 
 			if ( earlyProvisionTarget === EARLY_PROVISION_TARGET_WPCOM_ATOMIC ) {
 				const atomicSite = await pollForAtomicProvisioning( site.siteId );
@@ -417,12 +494,14 @@ const CreateSite: StepType = function CreateSite( { navigation, flow, data } ) {
 			const additionalCartItems = [
 				...( planCartItem ? [ planCartItem ] : [] ),
 				...( productCartItems ?? [] ),
-				...mergedDomainCartItems,
+				...cartDomainItems,
 			];
 
 			if ( additionalCartItems.length > 0 ) {
 				await addProductsToCart( site.siteSlug, flow, additionalCartItems );
 			}
+
+			await moveDomainsToSite( freePlanDomainMoves, site.siteId, flow );
 
 			// Poll for garden provisioning status if this is a garden site
 			if ( gardenName ) {

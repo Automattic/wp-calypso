@@ -66,14 +66,21 @@ export const MessageContent = ( {
 		<div className={ messageClasses }>
 			{ header && <div className="message-header business">{ header }</div> }
 			{ message.type === 'error' && <MarkdownOrChildren messageContent={ message.content } /> }
-			{ ( [ 'message', 'image', 'image-placeholder', 'file', 'text' ].includes( message.type ) ||
+			{ ( [ 'message', 'image', 'image-placeholder', 'file', 'file-placeholder', 'text' ].includes(
+				message.type
+			) ||
 				! message.type ) && (
 				<UserMessage
 					message={ markdownMessageContent }
 					isMessageWithEscalationOption={ isMessageWithEscalationOption }
 				/>
 			) }
-			{ message.type === 'introduction' && <IntroductionMessage content={ message.content } /> }
+			{ message.type === 'introduction' && (
+				<IntroductionMessage
+					content={ message.content }
+					isFromAi={ message.context?.flags?.show_ai_avatar !== false }
+				/>
+			) }
 			{ displayCSAT && isFeedbackMessage && message.feedbackOptions && (
 				<FeedbackForm chatFeedbackOptions={ message?.feedbackOptions } />
 			) }

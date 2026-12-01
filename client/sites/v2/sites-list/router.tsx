@@ -17,9 +17,9 @@ const sitesRoute = createRoute( {
 	...appRouterSites.sitesRoute.options,
 	getParentRoute: () => rootRoute,
 } ).lazy( () =>
-	import( 'calypso/dashboard/sites' ).then( ( d ) =>
+	import( 'calypso/dashboard/app-dotcom/routes/sites' ).then( ( d ) =>
 		createLazyRoute( 'sites' )( {
-			component: d.default,
+			component: () => <d.default search={ sitesRoute.useSearch() } />,
 		} )
 	)
 );
@@ -82,7 +82,7 @@ export const getRouter = ( config: AppConfig ) => {
 	const router = createRouter( {
 		...getRouterOptions( config ),
 		routeTree,
-		defaultOnCatch: ( error: Error, errorInfo: ErrorInfo ) => {
+		defaultOnCatch: ( error: unknown, errorInfo: ErrorInfo ) => {
 			handleOnCatch( error, errorInfo, router, {
 				severity: calypsoConfig( 'env_id' ) === 'production' ? 'error' : 'debug',
 				dashboard_backport: true,

@@ -1,8 +1,8 @@
 import { userPreferenceQuery, userPreferenceMutation } from '@automattic/api-queries';
 import { useSuspenseQuery, useMutation } from '@tanstack/react-query';
-import { ExternalLink } from '@wordpress/components';
 import { createInterpolateElement } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
+import { Link } from '@wordpress/ui';
 import { useAnalytics } from '../../app/analytics';
 import Notice from '../notice';
 
@@ -63,13 +63,14 @@ export const TimeMismatchNotice = ( {
 	}
 
 	const reason = createInterpolateElement(
-		/** Translators: settingsLink is a link to the site general options page. */
+		/** Translators: settingsLink is a link to the site general options page. The link ends with an external link icon, so the sentence has no trailing full stop. */
 		__(
-			"This page uses your site's time zone, which differs from yours. <settingsLink>You can update it if needed</settingsLink>."
+			'This page uses your site’s time zone, which differs from yours. <settingsLink>You can update it if needed</settingsLink>'
 		),
 		{
 			settingsLink: (
-				<ExternalLink
+				<Link
+					openInNewTab
 					href={ settingsUrl || '#' }
 					onClick={ () =>
 						recordTracksEvent( 'calypso_dashboard_time_mismatch_banner_settings_link_click', {

@@ -8,6 +8,8 @@ import {
 } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { createContext, useState, useContext } from 'react';
+import { vi } from 'vitest';
+import '@testing-library/jest-dom/vitest';
 import {
 	CheckoutProvider,
 	CheckoutStep,
@@ -49,6 +51,65 @@ const createMockMethod = createMockMethodFactory();
 
 describe( 'Checkout', () => {
 	describe( 'using the default steps', function () {
+		describe( 'when the list of available payment methods changes', function () {
+			const mockMethod = createMockMethod();
+			const mockMethod2 = createMockMethod( {
+				submitButton: <MockSubmitButton content="Second method" />,
+				activeContent: <div data-testid="second-method-form" />,
+			} );
+			const lateMethod = { ...createMockMethod(), isInitiallyDisabled: true };
+			const { items } = createMockItems();
+
+			const MyCheckout = () => (
+				<CheckoutProvider
+					paymentMethods={ [ mockMethod, mockMethod2, lateMethod ] }
+					paymentProcessors={ getMockPaymentProcessors() }
+					selectFirstAvailablePaymentMethod
+				>
+					<DefaultCheckoutSteps items={ items } />
+					<TogglePaymentMethodBlock mockMethod={ lateMethod } />
+				</CheckoutProvider>
+			);
+
+			it( 'resets to the initial selection when a method becomes available and the user has not chosen one', async () => {
+				const { getAllByText, getByText, findByLabelText } = render( <MyCheckout /> );
+				const user = userEvent.setup();
+				await user.click( getAllByText( 'Continue' )[ 0 ] );
+				expect( await findByLabelText( mockMethod.inactiveContent ) ).toBeChecked();
+				await user.click( getByText( 'Enable Payment Method' ) );
+				expect( await findByLabelText( mockMethod.inactiveContent ) ).toBeChecked();
+				expect( getAllByText( lateMethod.inactiveContent )[ 0 ] ).toBeVisible();
+			} );
+
+			it( 'keeps the payment method the user chose when another method becomes available', async () => {
+				const { getAllByText, getByText, findByLabelText, getByTestId } = render( <MyCheckout /> );
+				const user = userEvent.setup();
+				await user.click( getAllByText( 'Continue' )[ 0 ] );
+				await user.click( await findByLabelText( mockMethod2.inactiveContent ) );
+				expect( await findByLabelText( mockMethod2.inactiveContent ) ).toBeChecked();
+				expect( getByTestId( 'second-method-form' ) ).toBeVisible();
+
+				await user.click( getByText( 'Enable Payment Method' ) );
+
+				expect( getAllByText( lateMethod.inactiveContent )[ 0 ] ).toBeVisible();
+				expect( await findByLabelText( mockMethod2.inactiveContent ) ).toBeChecked();
+				expect( getByTestId( 'second-method-form' ) ).toBeVisible();
+			} );
+
+			it( 'resets to the initial selection when the method the user chose becomes unavailable', async () => {
+				const { getAllByText, getByText, findByLabelText } = render( <MyCheckout /> );
+				const user = userEvent.setup();
+				await user.click( getAllByText( 'Continue' )[ 0 ] );
+				await user.click( getByText( 'Enable Payment Method' ) );
+				await user.click( await findByLabelText( lateMethod.inactiveContent ) );
+				expect( await findByLabelText( lateMethod.inactiveContent ) ).toBeChecked();
+
+				await user.click( getByText( 'Disable Payment Method' ) );
+
+				expect( await findByLabelText( mockMethod.inactiveContent ) ).toBeChecked();
+			} );
+		} );
+
 		describe( 'using other defaults', function () {
 			let MyCheckout;
 			const mockMethod = createMockMethod();
@@ -239,7 +300,6 @@ describe( 'Checkout', () => {
 		let MyCheckout;
 		const mockMethod = createMockMethod();
 		const steps = createMockStepObjects();
-		let validateForm;
 
 		beforeEach( () => {
 			MyCheckout = ( props ) => {
@@ -257,7 +317,7 @@ describe( 'Checkout', () => {
 							<CheckoutStepGroup>
 								{ stepObjectsWithoutStepNumber.map( createStepFromStepObject ) }
 								{ stepObjectsWithStepNumber.map( createStepFromStepObject ) }
-								<CheckoutFormSubmit validateForm={ validateForm } />
+								<CheckoutFormSubmit />
 							</CheckoutStepGroup>
 						</CheckoutProvider>
 					</myContext.Provider>
@@ -800,7 +860,7 @@ describe( 'Checkout', () => {
 			// This test verifies that when a step is marked complete but is still active
 			// (e.g., user went back to edit it), attempting to proceed past it will
 			// revalidate the step instead of skipping validation.
-			const firstStepCallback = jest.fn();
+			const firstStepCallback = vi.fn();
 			firstStepCallback.mockResolvedValue( true );
 
 			const { getAllByText, getByText } = render(
@@ -875,6 +935,7 @@ describe( 'Checkout', () => {
 								<CheckoutFormSubmit
 									continueToNextIncompleteStep
 									disableSubmitButton={ props.disableSubmitButton }
+									disableContinueButton={ props.disableContinueButton }
 								/>
 							) : (
 								<CheckoutFormSubmit />
@@ -896,16 +957,16 @@ describe( 'Checkout', () => {
 		const byTagName = ( tagName ) => ( el ) => el.tagName === tagName;
 		const positionElements = ( positions ) => {
 			const original = window.HTMLElement.prototype.getBoundingClientRect;
-			jest
-				.spyOn( window.HTMLElement.prototype, 'getBoundingClientRect' )
-				.mockImplementation( function () {
+			vi.spyOn( window.HTMLElement.prototype, 'getBoundingClientRect' ).mockImplementation(
+				function () {
 					const position = positions.find( ( [ matches ] ) => matches( this ) );
 					if ( ! position ) {
 						return original.call( this );
 					}
 					const top = position[ 1 ];
 					return { top, bottom: top + 400, left: 0, right: 400, width: 400, height: 400 };
-				} );
+				}
+			);
 		};
 		const putStepAt = ( stepId, top ) => positionElements( [ [ byId( stepId ), top ] ] );
 
@@ -913,11 +974,11 @@ describe( 'Checkout', () => {
 		// falls back to the rect alone without it. Tests that need to simulate the
 		// sticky summary covering an on-screen step provide it.
 		const putElementOverEverything = ( element ) => {
-			document.elementFromPoint = jest.fn( () => element );
+			document.elementFromPoint = vi.fn( () => element );
 		};
 
 		afterEach( () => {
-			jest.restoreAllMocks();
+			vi.restoreAllMocks();
 			delete ( document as unknown as { elementFromPoint?: unknown } ).elementFromPoint;
 		} );
 
@@ -951,8 +1012,46 @@ describe( 'Checkout', () => {
 			expect( queryByTextInNode( submitArea, 'Pay Please' ) ).not.toBeInTheDocument();
 		} );
 
+		it( 'disables Continue when disableContinueButton is set', async () => {
+			const isCompleteCallback = vi.fn( () => true );
+			const activeStep = { ...steps[ 3 ], isCompleteCallback };
+			const { container } = render(
+				<ContinueCheckout
+					withProp
+					disableContinueButton
+					steps={ [ steps[ 0 ], activeStep, steps[ 1 ] ] }
+				/>
+			);
+			const submitArea = getSubmitArea( container );
+			const continueButton = getByTextInNode( submitArea, 'Continue' );
+			expect( continueButton ).toBeDisabled();
+			const user = userEvent.setup();
+			await user.click( continueButton );
+			expect( isCompleteCallback ).not.toHaveBeenCalled();
+		} );
+
+		it( 'disables Continue while the step it validates is still resolving', async () => {
+			const isCompleteCallback = vi.fn( () => new Promise< boolean >( () => {} ) );
+			const pendingActiveStep = { ...steps[ 3 ], isCompleteCallback };
+			const { container } = render(
+				<ContinueCheckout withProp steps={ [ steps[ 0 ], pendingActiveStep, steps[ 1 ] ] } />
+			);
+			const submitArea = getSubmitArea( container );
+			const continueButton = getByTextInNode( submitArea, 'Continue' );
+			const user = userEvent.setup();
+			await user.click( continueButton );
+
+			await waitFor( () => {
+				expect( continueButton ).toBeDisabled();
+			} );
+			expect( continueButton ).toHaveTextContent( 'Please wait…' );
+			expect( continueButton ).toHaveClass( 'is-busy' );
+			await user.click( continueButton );
+			expect( isCompleteCallback ).toHaveBeenCalledTimes( 1 );
+		} );
+
 		it( 'smooth-scrolls to the next incomplete step when Continue is clicked', async () => {
-			const scrollIntoView = jest.fn();
+			const scrollIntoView = vi.fn();
 			window.HTMLElement.prototype.scrollIntoView = scrollIntoView;
 			const { container } = render(
 				<ContinueCheckout withProp steps={ [ steps[ 0 ], steps[ 1 ], steps[ 3 ] ] } />
@@ -972,9 +1071,9 @@ describe( 'Checkout', () => {
 		} );
 
 		it( 'tries to complete the active step and stays on it when it fails to validate', async () => {
-			const scrollIntoView = jest.fn();
+			const scrollIntoView = vi.fn();
 			window.HTMLElement.prototype.scrollIntoView = scrollIntoView;
-			const isCompleteCallback = jest.fn( () => false );
+			const isCompleteCallback = vi.fn( () => false );
 			// The active (first numbered) step is invalid; a later step follows it so the
 			// summary shows "Continue" rather than the Pay button.
 			const invalidActiveStep = { ...steps[ 3 ], isCompleteCallback };
@@ -999,9 +1098,9 @@ describe( 'Checkout', () => {
 		} );
 
 		it( 'only scrolls the active step into view when it is entirely off-screen', async () => {
-			const scrollIntoView = jest.fn();
+			const scrollIntoView = vi.fn();
 			window.HTMLElement.prototype.scrollIntoView = scrollIntoView;
-			const isCompleteCallback = jest.fn( () => false );
+			const isCompleteCallback = vi.fn( () => false );
 			const invalidActiveStep = { ...steps[ 3 ], isCompleteCallback };
 			putStepAt( 'custom-incomplete-step', window.innerHeight + 100 );
 			const { container } = render(
@@ -1022,9 +1121,9 @@ describe( 'Checkout', () => {
 		} );
 
 		it( 'only scrolls the active step into view when something is covering it', async () => {
-			const scrollIntoView = jest.fn();
+			const scrollIntoView = vi.fn();
 			window.HTMLElement.prototype.scrollIntoView = scrollIntoView;
-			const isCompleteCallback = jest.fn( () => false );
+			const isCompleteCallback = vi.fn( () => false );
 			const invalidActiveStep = { ...steps[ 3 ], isCompleteCallback };
 			// On-screen by its rect, but taller than the viewport, which is the normal
 			// case for a checkout step on a phone.
@@ -1047,9 +1146,9 @@ describe( 'Checkout', () => {
 		} );
 
 		it( 'only scrolls the active step into view when its first field is off-screen', async () => {
-			const scrollIntoView = jest.fn();
+			const scrollIntoView = vi.fn();
 			window.HTMLElement.prototype.scrollIntoView = scrollIntoView;
-			const isCompleteCallback = jest.fn( () => false );
+			const isCompleteCallback = vi.fn( () => false );
 			const stepWithAField = {
 				...steps[ 3 ],
 				isCompleteCallback,
@@ -1077,9 +1176,9 @@ describe( 'Checkout', () => {
 		} );
 
 		it( 'validates the active step with an off-screen first field once the shopper has touched the steps', async () => {
-			const scrollIntoView = jest.fn();
+			const scrollIntoView = vi.fn();
 			window.HTMLElement.prototype.scrollIntoView = scrollIntoView;
-			const isCompleteCallback = jest.fn( () => false );
+			const isCompleteCallback = vi.fn( () => false );
 			const stepWithAField = {
 				...steps[ 3 ],
 				isCompleteCallback,
@@ -1105,9 +1204,9 @@ describe( 'Checkout', () => {
 		} );
 
 		it( 'validates the active step when its first field is on-screen', async () => {
-			const scrollIntoView = jest.fn();
+			const scrollIntoView = vi.fn();
 			window.HTMLElement.prototype.scrollIntoView = scrollIntoView;
-			const isCompleteCallback = jest.fn( () => false );
+			const isCompleteCallback = vi.fn( () => false );
 			const stepWithAField = {
 				...steps[ 3 ],
 				isCompleteCallback,
@@ -1130,9 +1229,9 @@ describe( 'Checkout', () => {
 		} );
 
 		it( 'validates the active step when it is on-screen and nothing is covering it', async () => {
-			const scrollIntoView = jest.fn();
+			const scrollIntoView = vi.fn();
 			window.HTMLElement.prototype.scrollIntoView = scrollIntoView;
-			const isCompleteCallback = jest.fn( () => false );
+			const isCompleteCallback = vi.fn( () => false );
 			const invalidActiveStep = { ...steps[ 3 ], isCompleteCallback };
 			putStepAt( 'custom-incomplete-step', 100 );
 			const { container } = render(
@@ -1305,9 +1404,9 @@ describe( 'Checkout', () => {
 		} );
 
 		it( 'does not call the payment processor function if the validateForm callback is falsy', async () => {
-			const validateForm = jest.fn();
+			const validateForm = vi.fn();
 			validateForm.mockResolvedValue( false );
-			const processor = jest.fn().mockResolvedValue( makeErrorResponse( 'good' ) );
+			const processor = vi.fn().mockResolvedValue( makeErrorResponse( 'good' ) );
 			render(
 				<MyCheckout
 					steps={ [ steps[ 0 ] ] }
@@ -1324,9 +1423,9 @@ describe( 'Checkout', () => {
 		} );
 
 		it( 'calls the payment processor function if the validateForm callback is truthy', async () => {
-			const validateForm = jest.fn();
+			const validateForm = vi.fn();
 			validateForm.mockResolvedValue( true );
-			const processor = jest.fn().mockResolvedValue( makeErrorResponse( 'good' ) );
+			const processor = vi.fn().mockResolvedValue( makeErrorResponse( 'good' ) );
 			render(
 				<MyCheckout
 					steps={ [ steps[ 0 ] ] }
@@ -1343,7 +1442,7 @@ describe( 'Checkout', () => {
 		} );
 
 		it( 'calls the payment processor function if the validateForm callback undefined', async () => {
-			const processor = jest.fn().mockResolvedValue( makeErrorResponse( 'good' ) );
+			const processor = vi.fn().mockResolvedValue( makeErrorResponse( 'good' ) );
 			render( <MyCheckout steps={ [ steps[ 0 ] ] } paymentProcessor={ processor } /> );
 			const submitButton = screen.getByText( 'Pay Please' );
 
@@ -1354,9 +1453,9 @@ describe( 'Checkout', () => {
 		} );
 
 		it( 'skips validation for a step with skipValidationOnSubmit set to true', async () => {
-			const stepCallback = jest.fn();
+			const stepCallback = vi.fn();
 			stepCallback.mockResolvedValue( false ); // Step validation would fail
-			const processor = jest.fn().mockResolvedValue( makeErrorResponse( 'good' ) );
+			const processor = vi.fn().mockResolvedValue( makeErrorResponse( 'good' ) );
 
 			render(
 				<MyCheckout
@@ -1389,9 +1488,9 @@ describe( 'Checkout', () => {
 		} );
 
 		it( 'validates a step without skipValidationOnSubmit and blocks submission if invalid', async () => {
-			const stepCallback = jest.fn();
+			const stepCallback = vi.fn();
 			stepCallback.mockResolvedValue( false ); // Step validation fails
-			const processor = jest.fn().mockResolvedValue( makeErrorResponse( 'good' ) );
+			const processor = vi.fn().mockResolvedValue( makeErrorResponse( 'good' ) );
 
 			render(
 				<MyCheckout

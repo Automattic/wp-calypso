@@ -10,12 +10,13 @@ import searchSites from 'calypso/components/search-sites';
 import { FLOW_TYPES } from 'calypso/jetpack-connect/flow-types';
 import { urlToSlug } from 'calypso/lib/url';
 import { recordTracksEvent } from 'calypso/state/analytics/actions';
-import { checkUrl, dismissUrl } from 'calypso/state/jetpack-connect/actions';
+import { checkUrl } from 'calypso/state/jetpack-connect/actions';
 import { getConnectingSite, getJetpackSiteByUrl } from 'calypso/state/jetpack-connect/selectors';
 import getSites from 'calypso/state/selectors/get-sites';
-import { isRequestingSites } from 'calypso/state/sites/selectors';
+import { getSiteByUrl } from 'calypso/state/sites/selectors';
 import { ALREADY_CONNECTED } from '../../jetpack-connect/connection-notice-types';
 import { IS_DOT_COM_GET_SEARCH } from '../../jetpack-connect/constants';
+import ExistingSearchNotice from '../../jetpack-connect/existing-search-notice';
 import HelpButton from '../../jetpack-connect/help-button';
 import jetpackConnection from '../../jetpack-connect/jetpack-connection';
 import MainHeader from '../../jetpack-connect/main-header';
@@ -37,13 +38,13 @@ export class SearchPurchase extends Component {
 				shownUrl: this.props.url,
 				waitingForSites: false,
 				candidateSites: this.props.searchSites( this.props.url ),
-		  }
+			}
 		: {
 				currentUrl: '',
 				shownUrl: '',
 				waitingForSites: false,
 				candidateSites: [],
-		  };
+			};
 
 	getCandidateSites( url ) {
 		this.props.searchSites( url );
@@ -153,6 +154,11 @@ export class SearchPurchase extends Component {
 		return (
 			<Card className="purchase-product__site-url-input-container">
 				{ this.props.renderNotices() }
+				<ExistingSearchNotice
+					site={ this.props.getSiteByUrl( this.state.currentUrl ) }
+					siteUrl={ this.state.currentUrl }
+					product={ product }
+				/>
 
 				<SiteUrlInput
 					url={ this.state.shownUrl }
@@ -200,18 +206,17 @@ const connectComponent = connect(
 		return {
 			// eslint-disable-next-line wpcalypso/redux-no-bound-selectors
 			getJetpackSiteByUrl: ( url ) => getJetpackSiteByUrl( state, url ),
+			// eslint-disable-next-line wpcalypso/redux-no-bound-selectors
+			getSiteByUrl: ( url ) => getSiteByUrl( state, url ),
 			isMobileAppFlow,
-			isRequestingSites: isRequestingSites( state ),
 			jetpackConnectSite,
 			mobileAppRedirect,
 			skipRemoteInstall,
-			siteHomeUrl: siteData.urlAfterRedirects || jetpackConnectSite.url,
 			sites,
 		};
 	},
 	{
 		checkUrl,
-		dismissUrl,
 		recordTracksEvent,
 	}
 );

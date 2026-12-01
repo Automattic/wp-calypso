@@ -139,7 +139,7 @@ export const exampleFlow: FlowV2< typeof initialize > = {
 	 */
 	useStepNavigation( currentStepSlug, navigate ) {
 		// This hook should be enough to manage and persist all the state your flows needs.
-		const { get, set } = useFlowState();
+		const { get, set } = useFlowState< typeof initialize >();
 
 		// This function handles the submission event of every step in the flow.
 		const submit: SubmitHandler< typeof initialize > = async ( submittedStep ) => {
@@ -404,13 +404,17 @@ flows keep working unchanged:
   `titleBadge`, the pill next to the plan title, resolved in `useTitleBadges`; the second overrides
   a plan's `tagline`, the line under the title, winning over the computed and experiment copy in
   `useGridPlans`. Both are honored by the features grid only — the comparison grid renders neither
-  field). All optional and default-safe. See
+  field), plus the launch-page props `isLaunchPage` (launch-page CTAs — "Keep this plan" /
+  "Select X"), `isCustomDomainAllowedOnFreePlan` (picking Free keeps a paid domain via a dialog)
+  and `deemphasizeFreePlan` (de-emphasizes the Free plan), and `skippable` (a Skip button in the
+  top bar that submits `{ action: 'skip_plan' }` without a plan). All optional and default-safe. See
   [`steps-repository/unified-plans/index.tsx`](/client/landing/stepper/declarative-flow/internals/steps-repository/unified-plans/index.tsx).
 - The `__user` (`user`) step exposes `headerText`, `subHeaderText`, `hideLoginLink` (hides the
-  top-level "Log in" link in the V2 top bar / V1 footer — note the email-first account-step
-  variant keeps its own in-form "Have an account? Log in" link, and existing users can still sign
-  in via the social / email buttons regardless) and `allowedSocialServices` (restricts
-  which social sign-in providers are offered). This step is special: it is **auto-injected** by
+  "Log in" link: the V2 top bar's, the V2 in-form "Have an account? Log in" line that
+  partner-branded onboarding signups show at 960px and up,
+  and the V1 footer's. The email-first account-step variant keeps its own in-form
+  link, and existing users can still sign in via the social / email buttons regardless) and
+  `allowedSocialServices` (restricts which social sign-in providers are offered). This step is special: it is **auto-injected** by
   `injectUserStepInSteps()` when a flow marks a step `requiresLoggedInUser`, so it is not in the
   flow's `initialize()` array. Its props are therefore passed under the reserved `user` key of
   `useStepsProps()` — the return type is widened with
@@ -426,8 +430,15 @@ flows keep working unchanged:
   override applies to both the V2 `Step.Loading` and V1 `StepContainer` render paths; the tailored (`TailoredFlowPreCheckoutScreen`,
   newsletter / update-design) and hundred-year processing screens short-circuit earlier and keep
   their own dedicated copy, so they are intentionally out of scope. The pre-existing `title` /
-  `subtitle` props still override the single visible frame and win over the carousel. See
+  `subtitle` props still override the single visible frame and win over the carousel.
+  `skipSignupComplete` stops the step recording `calypso_signup_complete` when its pending action
+  succeeds, for a run whose completion was already recorded elsewhere (e.g. the legacy
+  `site-selected` signup flow handing its purchase to onboarding's post-checkout steps). See
   [`steps-repository/processing-step/index.tsx`](/client/landing/stepper/declarative-flow/internals/steps-repository/processing-step/index.tsx).
+- The `post-checkout-onboarding` (`post-checkout`) step exposes `enableAiLaunchpad`, which turns
+  on the AI Launchpad (Site Setup) for a site created by checkout, once any Atomic transfer is
+  done. Optional, off by default. See
+  [`steps-repository/post-checkout/post-checkout-onboarding.tsx`](/client/landing/stepper/declarative-flow/internals/steps-repository/post-checkout/post-checkout-onboarding.tsx).
 
 #### Renaming steps
 
@@ -446,8 +457,8 @@ There shouldn't be any state that is untyped in Stepper.
 ```ts
 const flow = {
 	useStepNavigation() {
-		const { set } = useFlowState();
-		// The `useFlowState` will infer the types of `plans` from the types of the steps whose slug is `plans`. It will use the `submits:` part of the step types.
+		const { set } = useFlowState< typeof initialize >();
+		// `useFlowState` infers the type of `plans` from the `submits:` type of the flow step whose slug is `plans`. Keys outside the flow steps hold `unknown`.
 		set( 'plans', data );
 	},
 };

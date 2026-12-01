@@ -33,8 +33,9 @@ interface Props {
 	isBlazePro?: boolean;
 	isFromAkismet?: boolean;
 	isFromPassport?: boolean;
+	isFromStudioCheckout?: boolean;
 	isFromAutomatticForAgenciesPlugin?: boolean;
-	isFromJetpackConnector?: boolean;
+	isUnifiedConnectionFlow?: boolean;
 	connectorPlugins?: string[];
 	partnerConfig?: PartnerConfig | null;
 	isGravPoweredClient?: boolean;
@@ -111,8 +112,9 @@ export function getHeaderText( {
 	isBlazePro,
 	isFromAkismet,
 	isFromPassport,
+	isFromStudioCheckout,
 	isFromAutomatticForAgenciesPlugin,
-	isFromJetpackConnector,
+	isUnifiedConnectionFlow,
 	connectorPlugins,
 	partnerConfig,
 	isGravPoweredClient,
@@ -137,7 +139,7 @@ export function getHeaderText( {
 	let headerText = translate( 'Log in to your account' );
 
 	if ( isSocialFirst ) {
-		if ( isFromJetpackConnector ) {
+		if ( isUnifiedConnectionFlow ) {
 			// In the unified connection flow the site is already registered by
 			// the time the user lands on the login page, so the H1 stays
 			// neutral. The plugin set is forwarded so the resolver can pick
@@ -161,6 +163,8 @@ export function getHeaderText( {
 				clientName = 'Akismet';
 			} else if ( isFromPassport ) {
 				clientName = 'Passport';
+			} else if ( isFromStudioCheckout ) {
+				clientName = 'WordPress Studio';
 			} else if ( mobileAppClientName ) {
 				clientName = mobileAppClientName;
 			} else if ( isBlazeProOAuth2Client( oauth2Client ) ) {
@@ -209,7 +213,7 @@ export function getHeaderText( {
 							},
 						} ),
 						oldCopy: translate( 'Log in to WordPress.com' ),
-				  } ) as TranslateResult )
+					} ) as TranslateResult )
 				: translate( 'Log in to WordPress.com' );
 		}
 	}

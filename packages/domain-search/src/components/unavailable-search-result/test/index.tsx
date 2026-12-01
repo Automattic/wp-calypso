@@ -1,6 +1,7 @@
 import { DomainAvailabilityStatus } from '@automattic/api-core';
 import { render, screen, waitFor, waitForElementToBeRemoved } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { vi } from 'vitest';
 import { UnavailableSearchResult } from '..';
 import { buildAvailability } from '../../../test-helpers/factories/availability';
 import { buildSuggestion } from '../../../test-helpers/factories/suggestions';
@@ -157,7 +158,7 @@ describe( 'UnavailableSearchResult', () => {
 
 	describe( 'bring it over cta', () => {
 		it( 'calls onExternalDomainClick if config.allowsUsingOwnDomain is true', async () => {
-			const onExternalDomainClick = jest.fn();
+			const onExternalDomainClick = vi.fn();
 			const user = userEvent.setup();
 
 			mockGetSuggestionsQuery( {
@@ -243,6 +244,39 @@ describe( 'UnavailableSearchResult', () => {
 		expect( await screen.findByText( /is already registered./ ) ).toHaveTextContent(
 			'test.com is already registered.'
 		);
+	} );
+
+	it( 'renders nothing when the queried subdomain root domain is mapped to another account', async () => {
+		mockGetSuggestionsQuery( {
+			params: { query: 'cms.example.com' },
+			suggestions: [ buildSuggestion( { domain_name: 'cms.example.com' } ) ],
+		} );
+
+		const availabilityQuery = mockGetAvailabilityQuery( {
+			params: { domainName: 'cms.example.com' },
+			availability: buildAvailability( {
+				domain_name: 'cms.example.com',
+				tld: 'com',
+				status: DomainAvailabilityStatus.MAPPED,
+				root_domain_owned_by_other_user: true,
+			} ),
+		} );
+
+		const { container } = render(
+			<TestDomainSearchWithSuggestions
+				query="cms.example.com"
+				config={ { allowsUsingOwnDomain: true } }
+			>
+				<UnavailableSearchResult />
+			</TestDomainSearchWithSuggestions>
+		);
+
+		await waitFor( () => expect( availabilityQuery.isDone() ).toBe( true ) );
+
+		await waitFor( () => expect( container ).toBeEmptyDOMElement() );
+
+		expect( screen.queryByText( 'Bring it over' ) ).not.toBeInTheDocument();
+		expect( screen.queryByText( /is already registered./ ) ).not.toBeInTheDocument();
 	} );
 
 	describe( 'no unavailable search result message', () => {

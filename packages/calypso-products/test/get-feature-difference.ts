@@ -1,5 +1,5 @@
+import { vi } from 'vitest';
 import {
-	FEATURE_DEV_TOOLS,
 	FEATURE_PRIORITY_24_7_SUPPORT,
 	FEATURE_UPLOAD_PLUGINS,
 	getFeatureDifference,
@@ -16,7 +16,6 @@ import {
 	FEATURE_WOOCOMMERCE_HOSTING,
 	PLAN_FREE,
 	FEATURE_AD_FREE_EXPERIENCE,
-	WPCOM_FEATURES_PREMIUM_THEMES_LIMITED,
 	FEATURE_FAST_SUPPORT_FROM_EXPERTS,
 	FEATURE_STATS_BASIC_20250206,
 	FEATURE_CUSTOM_DOMAIN,
@@ -27,6 +26,8 @@ import {
 	FEATURE_CUSTOM_MARKETING_AUTOMATION,
 	getPlan,
 	FEATURE_SUPPORT_FROM_EXPERTS,
+	FEATURE_SITE_STAGING_SITES,
+	FEATURE_COMMISSION_FEE_WOO_FEATURES,
 } from '../src';
 
 describe( 'getFeatureDifference function related tests', () => {
@@ -36,7 +37,7 @@ describe( 'getFeatureDifference function related tests', () => {
 		).toEqual( [
 			FEATURE_CUSTOM_DOMAIN,
 			FEATURE_AD_FREE_EXPERIENCE,
-			WPCOM_FEATURES_PREMIUM_THEMES_LIMITED,
+			WPCOM_FEATURES_PREMIUM_THEMES_UNLIMITED,
 			FEATURE_SUPPORT_FROM_EXPERTS,
 			FEATURE_STATS_BASIC_20250206,
 			FEATURE_UPLOAD_PLUGINS,
@@ -48,7 +49,6 @@ describe( 'getFeatureDifference function related tests', () => {
 		expect(
 			getFeatureDifference( PLAN_PERSONAL, PLAN_PREMIUM, 'get2023PricingGridSignupWpcomFeatures' )
 		).toEqual( [
-			WPCOM_FEATURES_PREMIUM_THEMES_UNLIMITED,
 			FEATURE_FAST_SUPPORT_FROM_EXPERTS,
 			FEATURE_CONNECT_ANALYTICS,
 			FEATURE_UPLOAD_VIDEO,
@@ -59,7 +59,7 @@ describe( 'getFeatureDifference function related tests', () => {
 	it( 'get2023PricingGridSignupWpcomFeatures bundle selector: Premium --> Business difference', () => {
 		expect(
 			getFeatureDifference( PLAN_PREMIUM, PLAN_BUSINESS, 'get2023PricingGridSignupWpcomFeatures' )
-		).toEqual( [ FEATURE_PRIORITY_24_7_SUPPORT, FEATURE_DEV_TOOLS ] );
+		).toEqual( [ FEATURE_PRIORITY_24_7_SUPPORT, FEATURE_SITE_STAGING_SITES ] );
 	} );
 
 	it( 'get2023PricingGridSignupWpcomFeatures bundle selector extractor: Business --> Woo difference', () => {
@@ -94,9 +94,10 @@ describe( 'getFeatureDifference function related tests', () => {
 
 	it( 'Handles case when feature bundle selector returns a function instead of array', () => {
 		const mockPlan = getPlan( PLAN_BUSINESS );
-		jest
-			.spyOn( mockPlan as any, 'getCheckoutFeatures' )
-			.mockImplementation( () => [ FEATURE_PRIORITY_24_7_SUPPORT, FEATURE_UPLOAD_PLUGINS ] );
+		vi.spyOn( mockPlan as any, 'getCheckoutFeatures' ).mockImplementation( () => [
+			FEATURE_PRIORITY_24_7_SUPPORT,
+			FEATURE_UPLOAD_PLUGINS,
+		] );
 
 		expect( getFeatureDifference( PLAN_PREMIUM, PLAN_BUSINESS, 'getCheckoutFeatures' ) ).toEqual( [
 			FEATURE_PRIORITY_24_7_SUPPORT,
@@ -116,5 +117,35 @@ describe( 'getFeatureDifference function related tests', () => {
 		planPersonalFeatures.forEach( ( f ) => {
 			expect( difference ).not.toContain( f );
 		} );
+	} );
+
+	it( 'shows WooCommerce payment features as a check mark on every paid plan in the comparison grid', () => {
+		[ PLAN_PERSONAL, PLAN_PREMIUM ].forEach( ( planSlug ) => {
+			const plan = getPlan( planSlug );
+			expect( plan?.get2023PlanComparisonFeatureOverride?.() ).toContain(
+				FEATURE_COMMISSION_FEE_WOO_FEATURES
+			);
+			expect( plan?.get2023PlanComparisonFeatureOverrideForExperiment?.() ).toContain(
+				FEATURE_COMMISSION_FEE_WOO_FEATURES
+			);
+		} );
+
+		[ PLAN_BUSINESS, PLAN_ECOMMERCE ].forEach( ( planSlug ) => {
+			const plan = getPlan( planSlug );
+			expect( plan?.getPlanComparisonFeatureLabels?.() ).not.toHaveProperty(
+				FEATURE_COMMISSION_FEE_WOO_FEATURES
+			);
+			expect(
+				plan?.getPlanComparisonFeatureLabels?.( { isExperimentVariant: true } )
+			).not.toHaveProperty( FEATURE_COMMISSION_FEE_WOO_FEATURES );
+		} );
+
+		const freePlan = getPlan( PLAN_FREE );
+		expect( freePlan?.get2023PlanComparisonFeatureOverride?.() ?? [] ).not.toContain(
+			FEATURE_COMMISSION_FEE_WOO_FEATURES
+		);
+		expect( freePlan?.get2023PlanComparisonFeatureOverrideForExperiment?.() ?? [] ).not.toContain(
+			FEATURE_COMMISSION_FEE_WOO_FEATURES
+		);
 	} );
 } );

@@ -9,23 +9,36 @@ import {
 import page from '@automattic/calypso-router';
 import { AddOns, Plans } from '@automattic/data-stores';
 import { HELP_CENTER_STORE } from '@automattic/help-center/src/stores';
-import { WOO_HOSTED_PLANS_FLOW } from '@automattic/onboarding';
+import { useIsEnglishLocale } from '@automattic/i18n-utils';
 import { useCanConnectToZendeskMessaging } from '@automattic/zendesk-client';
 import { useDispatch } from '@wordpress/data';
 import { useCallback } from '@wordpress/element';
+import { hasTranslation } from '@wordpress/i18n';
+import { useTranslate } from 'i18n-calypso';
 import { getPlanCartItem } from 'calypso/lib/cart-values/cart-items';
 import { addQueryArgs } from 'calypso/lib/url';
 import { cancelPurchase } from 'calypso/me/purchases/paths';
 import { useFreeTrialPlanSlugs } from 'calypso/my-sites/plans-features-main/hooks/use-free-trial-plan-slugs';
 import { useSelector } from 'calypso/state';
 import { isCurrentUserCurrentPlanOwner } from 'calypso/state/sites/plans/selectors';
+import { getPlansBySiteId } from 'calypso/state/sites/plans/selectors/get-plans-by-site';
 import { getSiteSlug, getSiteUrl, isCurrentPlanPaid } from 'calypso/state/sites/selectors';
 import { IAppState } from 'calypso/state/types';
+import { getSitePlanNameWithTerm, isTermChangeLimitedPlanChange } from '../scheduled-term-change';
 import useCurrentPlanManageHref from './use-current-plan-manage-href';
-import { useIsIndiaA4A } from './use-is-india-a4a';
 import { useNonOwnerHandler } from './use-non-owner-handler';
 import type { PlansIntent, UseActionCallback } from '@automattic/plans-grid-next';
 import type { MinimalRequestCartProduct } from '@automattic/shopping-cart';
+
+/**
+ * Purchase attribution that arrived on the plans page URL (`source`,
+ * `ai_session_id`). Checkout reads both from its own URL, so the plans page
+ * forwards them to the checkout it opens.
+ */
+export interface CheckoutAttribution {
+	source?: string;
+	aiSessionId?: string;
+}
 
 function useUpgradeHandler( {
 	siteSlug,
@@ -33,13 +46,17 @@ function useUpgradeHandler( {
 	cartHandler,
 	redirectTo,
 	pluginSlug,
+	checkoutAttribution,
 }: {
 	siteSlug?: string | null;
 	coupon?: string;
 	cartHandler?: ( cartItems?: MinimalRequestCartProduct[] | null ) => void;
 	redirectTo?: string;
 	pluginSlug?: string;
+	checkoutAttribution?: CheckoutAttribution;
 } ) {
+	const { source, aiSessionId } = checkoutAttribution ?? {};
+
 	const processCartItems = useCallback(
 		( cartItems?: MinimalRequestCartProduct[] | null ) => {
 			const cartItemForPlan = getPlanCartItem( cartItems );
@@ -73,14 +90,19 @@ function useUpgradeHandler( {
 			}
 
 			const checkoutUrlWithArgs = addQueryArgs(
-				{ ...( coupon && { coupon } ), ...( redirectTo && { redirect_to: redirectTo } ) },
+				{
+					...( coupon && { coupon } ),
+					...( redirectTo && { redirect_to: redirectTo } ),
+					...( source && { source } ),
+					...( aiSessionId && { ai_session_id: aiSessionId } ),
+				},
 				checkoutUrl
 			);
 
 			page( checkoutUrlWithArgs );
 			return;
 		},
-		[ siteSlug, coupon, cartHandler, redirectTo, pluginSlug ]
+		[ siteSlug, coupon, cartHandler, redirectTo, pluginSlug, source, aiSessionId ]
 	);
 
 	return useCallback(
@@ -130,7 +152,7 @@ function useDowngradeHandler( {
 	const { data: canConnectToZendeskMessaging } = useCanConnectToZendeskMessaging();
 
 	return useCallback(
-		( planSlug: PlanSlug ) => {
+		( planSlug: PlanSlug, initialMessage = 'User wants to downgrade plan.' ) => {
 			// A downgrade to the free plan is essentially cancelling the current plan.
 			if ( isFreePlan( planSlug ) ) {
 				page( cancelPurchase( siteSlug, currentPlan?.purchaseId ) );
@@ -139,7 +161,7 @@ function useDowngradeHandler( {
 
 			if ( canConnectToZendeskMessaging ) {
 				setNewMessagingChat( {
-					initialMessage: 'User wants to downgrade plan.',
+					initialMessage,
 					siteUrl,
 				} );
 			} else {
@@ -169,6 +191,7 @@ function useGenerateActionCallback( {
 	coupon,
 	redirectTo,
 	pluginSlug,
+	checkoutAttribution,
 }: {
 	currentPlan: Plans.SitePlan | undefined;
 	eligibleForFreeHostingTrial: boolean;
@@ -181,6 +204,7 @@ function useGenerateActionCallback( {
 	coupon?: string;
 	redirectTo?: string;
 	pluginSlug?: string;
+	checkoutAttribution?: CheckoutAttribution;
 } ): UseActionCallback {
 	const siteSlug = useSelector( ( state: IAppState ) => getSiteSlug( state, siteId ) );
 	const siteUrl = useSelector( ( state: IAppState ) => siteId && getSiteUrl( state, siteId ) );
@@ -200,6 +224,7 @@ function useGenerateActionCallback( {
 		cartHandler,
 		redirectTo,
 		pluginSlug,
+		checkoutAttribution,
 	} );
 	const handleDowngradeClick = useDowngradeHandler( {
 		siteSlug,
@@ -207,12 +232,43 @@ function useGenerateActionCallback( {
 		currentPlan,
 	} );
 	const handleNonOwnerClick = useNonOwnerHandler( { siteId, currentPlan } );
-	const isIndiaA4A = useIsIndiaA4A();
+	const translate = useTranslate();
+	const isEnglishLocale = useIsEnglishLocale();
+	const sitePlans = useSelector( ( state: IAppState ) =>
+		siteId ? getPlansBySiteId( state, siteId ).data : null
+	);
 
 	return ( { planSlug, cartItemForPlan, selectedStorageAddOn, availableForPurchase } ) =>
 		async () => {
 			const planConstantObj = applyTestFiltersToPlansList( planSlug, undefined );
 			const freeTrialPlanSlug = freeTrialPlanSlugs?.[ planConstantObj.type ];
+
+			// Only a Happiness Engineer may change the billing term again within 12
+			// months, so open a support chat instead of the downgrade modals.
+			const targetSitePlan = sitePlans?.find( ( p ) => p.productSlug === planSlug );
+			if ( targetSitePlan && isTermChangeLimitedPlanChange( targetSitePlan ) ) {
+				recordTracksEvent( 'calypso_plan_features_term_change_support_click', {
+					current_plan: sitePlanSlug,
+					changing_to: planSlug,
+				} );
+				const plan = getSitePlanNameWithTerm( targetSitePlan, translate );
+				handleDowngradeClick(
+					planSlug,
+					String(
+						isEnglishLocale || hasTranslation( 'I would like to change my plan to %(plan)s.' )
+							? translate( 'I would like to change my plan to %(plan)s.', {
+									args: { plan },
+									comment:
+										'%(plan)s is a plan name with its billing term, e.g. "WordPress.com Premium (monthly)"',
+								} )
+							: translate( 'I would like to downgrade my plan to %s.', {
+									args: [ plan ],
+									comment: '%s is the plan name, e.g. "Starter"',
+								} )
+					)
+				);
+				return;
+			}
 
 			const earlyReturn = await showModalAndExit?.( planSlug );
 			if ( earlyReturn ) {
@@ -221,16 +277,6 @@ function useGenerateActionCallback( {
 
 			/* 1. Send user to VIP if it's an enterprise plan */
 			if ( isWpcomEnterpriseGridPlan( planSlug ) ) {
-				// India A4A test: the Enterprise card is re-skinned as Automattic for Agencies.
-				if ( isIndiaA4A ) {
-					recordTracksEvent( 'calypso_plan_step_a4a_india_click', { flow: flowName } );
-					window.open(
-						'https://automattic.com/for-agencies/?ref=wordpressdotcomindiapricing',
-						'_blank'
-					);
-					return;
-				}
-
 				recordTracksEvent( 'calypso_plan_step_enterprise_click', { flow: flowName } );
 				const vipLandingPageURL = 'https://wpvip.com/wordpress-vip-agile-content-platform';
 				window.open(
@@ -263,7 +309,7 @@ function useGenerateActionCallback( {
 			if (
 				sitePlanSlug &&
 				( ! flowName ||
-					flowName === WOO_HOSTED_PLANS_FLOW ||
+					intent === 'plans-woo-hosted' ||
 					intent === 'plans-upgrade-or-downgrade' ) &&
 				intent !== 'plans-p2' &&
 				! availableForPurchase

@@ -1,4 +1,5 @@
 import config from '@automattic/calypso-config';
+import { vi } from 'vitest';
 import {
 	FEATURE_200GB_STORAGE,
 	FEATURE_50GB_STORAGE,
@@ -46,6 +47,9 @@ import {
 	PLAN_JETPACK_PERSONAL_MONTHLY,
 	PLAN_JETPACK_PREMIUM,
 	PLAN_JETPACK_PREMIUM_MONTHLY,
+	PLAN_JETPACK_PRO_BI_YEARLY,
+	PLAN_JETPACK_PRO_MONTHLY,
+	PLAN_JETPACK_PRO_YEARLY,
 	PLAN_JETPACK_SECURITY_DAILY,
 	PLAN_JETPACK_SECURITY_DAILY_MONTHLY,
 	PLAN_JETPACK_SECURITY_REALTIME,
@@ -144,11 +148,11 @@ import {
 	isWooExpressPlusPlan,
 } from '../src/index';
 
-jest.mock( '@automattic/calypso-config', () => {
+vi.mock( '@automattic/calypso-config', () => {
 	const mock = () => '';
-	mock.isEnabled = jest.fn( () => true );
+	mock.isEnabled = vi.fn( () => true );
 
-	return mock;
+	return { default: mock, isEnabled: mock.isEnabled };
 } );
 
 describe( 'isFreePlan', () => {
@@ -820,6 +824,7 @@ describe( 'getYearlyPlanByMonthly', () => {
 		expect( getYearlyPlanByMonthly( PLAN_JETPACK_GROWTH_MONTHLY ) ).toEqual(
 			PLAN_JETPACK_GROWTH_YEARLY
 		);
+		expect( getYearlyPlanByMonthly( PLAN_JETPACK_PRO_MONTHLY ) ).toEqual( PLAN_JETPACK_PRO_YEARLY );
 		expect( getYearlyPlanByMonthly( 'unknown_plan' ) ).toEqual( '' );
 	} );
 } );
@@ -1124,7 +1129,7 @@ describe( 'findPlansKeys', () => {
 	} );
 
 	afterEach( () => {
-		jest.resetAllMocks();
+		vi.resetAllMocks();
 	} );
 
 	test( 'all matching plans keys - by term', () => {
@@ -1137,6 +1142,7 @@ describe( 'findPlansKeys', () => {
 			PLAN_JETPACK_COMPLETE_BI_YEARLY,
 			PLAN_JETPACK_SECURITY_T1_BI_YEARLY,
 			PLAN_JETPACK_GROWTH_BI_YEARLY,
+			PLAN_JETPACK_PRO_BI_YEARLY,
 			PLAN_WPCOM_PRO_2_YEARS,
 		] );
 		expect( findPlansKeys( { term: TERM_TRIENNIALLY } ) ).toEqual( [
@@ -1160,6 +1166,7 @@ describe( 'findPlansKeys', () => {
 				PLAN_JETPACK_GROWTH_YEARLY,
 				PLAN_JETPACK_PERSONAL,
 				PLAN_JETPACK_PREMIUM,
+				PLAN_JETPACK_PRO_YEARLY,
 				PLAN_JETPACK_SECURITY_DAILY,
 				PLAN_JETPACK_SECURITY_REALTIME,
 				PLAN_JETPACK_SECURITY_T0_YEARLY,
@@ -1193,6 +1200,7 @@ describe( 'findPlansKeys', () => {
 			PLAN_JETPACK_GROWTH_MONTHLY,
 			PLAN_JETPACK_PERSONAL_MONTHLY,
 			PLAN_JETPACK_PREMIUM_MONTHLY,
+			PLAN_JETPACK_PRO_MONTHLY,
 			PLAN_JETPACK_SECURITY_DAILY_MONTHLY,
 			PLAN_JETPACK_SECURITY_REALTIME_MONTHLY,
 			PLAN_JETPACK_SECURITY_T0_MONTHLY,
@@ -1333,6 +1341,9 @@ describe( 'findPlansKeys', () => {
 			PLAN_JETPACK_GROWTH_MONTHLY,
 			PLAN_JETPACK_GROWTH_YEARLY,
 			PLAN_JETPACK_GROWTH_BI_YEARLY,
+			PLAN_JETPACK_PRO_MONTHLY,
+			PLAN_JETPACK_PRO_YEARLY,
+			PLAN_JETPACK_PRO_BI_YEARLY,
 			PLAN_JETPACK_GOLDEN_TOKEN,
 		] );
 		expect( findPlansKeys( { group: GROUP_P2 } ) ).toEqual( [ PLAN_P2_PLUS, PLAN_P2_FREE ] );

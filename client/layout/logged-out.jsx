@@ -1,6 +1,6 @@
 import config, { isEnabled } from '@automattic/calypso-config';
 import { Step } from '@automattic/onboarding';
-import { getFooterColorway, UniversalNavbarFooter } from '@automattic/wpcom-template-parts';
+import { getFooterColorway } from '@automattic/wpcom-template-parts';
 import clsx from 'clsx';
 import { localize } from 'i18n-calypso';
 import PropTypes from 'prop-types';
@@ -12,8 +12,8 @@ import AsyncLoad from 'calypso/components/async-load';
 import AsyncHelpCenterFab from 'calypso/components/help-center-fab/async';
 import { withCurrentRoute } from 'calypso/components/route';
 import SympathyDevWarning from 'calypso/components/sympathy-dev-warning';
-import { getDashboardFromHostname } from 'calypso/dashboard/app/routing';
-import { getDashboardStepperLogo } from 'calypso/dashboard/app/stepper-logo';
+import { isUnifiedFlow } from 'calypso/jetpack-connect/entry-points';
+import { GlobalFooter } from 'calypso/layout/global-footer';
 import MasterbarLoggedOut from 'calypso/layout/masterbar/logged-out';
 import OauthClientMasterbar from 'calypso/layout/masterbar/oauth-client';
 import { Nav2026UniversalHeader } from 'calypso/layout/nav-2026-universal-header';
@@ -54,6 +54,7 @@ import { masterbarIsVisible } from 'calypso/state/ui/selectors';
 import BodySectionCssClass from './body-section-css-class';
 import { refreshColorScheme, getColorSchemeFromCurrentQuery } from './color-scheme';
 import HelpCenterLoader from './help-center-loader';
+import { PublicMarketplaceFooter } from './public-marketplace-footer';
 
 import './style.scss';
 
@@ -83,7 +84,6 @@ const HELP_CENTER_FAB_SECTIONS = [
 	'checkout',
 	'mailing-lists',
 	'patterns',
-	'performance-profiler',
 	'plugins',
 	'reader',
 	'site-profiler',
@@ -131,16 +131,14 @@ const LayoutLoggedOut = ( {
 	const loggedInAction = useSelector( getLastActionRequiresLogin );
 	const { partnerConfig } = usePartnerBranding();
 
-	const dashboard =
-		typeof window !== 'undefined' && getDashboardFromHostname( window.location.hostname );
 	const stepContainerV2Context = useMemo( () => {
 		return {
 			flowName: '',
 			stepName: '',
 			recordTracksEvent,
-			logo: getDashboardStepperLogo( dashboard ),
+			logo: null,
 		};
-	}, [ dashboard ] );
+	}, [] );
 
 	const isCheckout = sectionName === 'checkout';
 	const isCheckoutPending = sectionName === 'checkout-pending';
@@ -223,7 +221,7 @@ const LayoutLoggedOut = ( {
 		'is-theme-showcase-modern': isThemeShowcaseModern,
 	};
 
-	let masterbar = null;
+	let masterbar;
 
 	// TODO: figure out how refreshColorScheme is used in the rest of the app, and remove this.
 	useEffect( () => {
@@ -250,7 +248,6 @@ const LayoutLoggedOut = ( {
 	} else if (
 		[
 			'patterns',
-			'performance-profiler',
 			'plugins',
 			'reader',
 			'site-profiler',
@@ -326,8 +323,13 @@ const LayoutLoggedOut = ( {
 					<AsyncLoad require={ loadA8cForAgenciesStyle } placeholder={ null } />
 				) }
 				<div id="content" className="layout__content">
-					<AsyncLoad require={ loadGlobalNotices } placeholder={ null } id="notices" />
-					<div id="primary" className="layout__primary">
+					<AsyncLoad
+						require={ loadGlobalNotices }
+						placeholder={ null }
+						loadFailureFallback={ null }
+						id="notices"
+					/>
+					<div id="primary" className="layout__primary" data-bilmur-route-region="">
 						{ primary }
 					</div>
 					<div id="secondary" className="layout__secondary">
@@ -338,22 +340,24 @@ const LayoutLoggedOut = ( {
 					<CookieBannerContainerSSR serverShow={ showGdprBanner } />
 				) }
 
+				<PublicMarketplaceFooter
+					sectionName={ sectionName }
+					currentRoute={ currentRoute }
+					isLoggedIn={ isLoggedIn }
+					hasSidebar={ Boolean( secondary ) }
+					hasSelectedSite={ false }
+				/>
+
 				{ [ 'plugins' ].includes( sectionName ) && (
 					<>
-						<UniversalNavbarFooter
-							currentRoute={ currentRoute }
-							isLoggedIn={ isLoggedIn }
-							colorway={ footerColorway }
-						/>
-
 						{ config.isEnabled( 'layout/support-article-dialog' ) && (
 							<AsyncLoad require={ loadSupportArticleDialog } placeholder={ null } />
 						) }
 					</>
 				) }
 
-				{ [ 'patterns', 'reader', 'theme', 'themes' ].includes( sectionName ) && (
-					<UniversalNavbarFooter
+				{ [ 'patterns', 'reader' ].includes( sectionName ) && (
+					<GlobalFooter
 						currentRoute={ currentRoute }
 						isLoggedIn={ isLoggedIn }
 						colorway={ footerColorway }
@@ -445,7 +449,7 @@ export default withCurrentRoute(
 			);
 			const isJetpackConnectorLogin =
 				isJetpackLogin &&
-				( redirectFromParam === 'jetpack-connector' || currentQuery?.from === 'jetpack-connector' );
+				( isUnifiedFlow( redirectFromParam ) || isUnifiedFlow( currentQuery?.from ) );
 
 			return {
 				isAkismet,

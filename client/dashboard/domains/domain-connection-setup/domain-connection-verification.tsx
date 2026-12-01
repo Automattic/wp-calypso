@@ -1,6 +1,5 @@
 import { Domain, DomainConnectionSetupMode } from '@automattic/api-core';
 import {
-	ExternalLink,
 	Icon,
 	Button,
 	__experimentalText as Text,
@@ -10,14 +9,13 @@ import {
 import { createInterpolateElement } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
 import { layout, swatch, atSymbol, published } from '@wordpress/icons';
-import { Badge } from '@wordpress/ui';
+import { Badge, Link } from '@wordpress/ui';
 import { useAppContext } from '../../app/context';
 import { siteDomainsRoute, siteOverviewRoute } from '../../app/router/sites';
 import { Card, CardBody } from '../../components/card';
 import InlineSupportLink from '../../components/inline-support-link';
 import Notice from '../../components/notice';
 import RouterLinkSummaryButton from '../../components/router-link-summary-button';
-import DnsPropagationProgressBar from './components/dns-propagation-progress-bar';
 import DnsRecordsTable from './components/dns-records-table';
 import DomainPropagationStatus from './components/domain-propagation-status';
 import { isMappingVerificationSuccess } from './utils';
@@ -80,11 +78,6 @@ export default function DomainConnectionVerification( {
 						</Badge>
 					</HStack>
 
-					<DnsPropagationProgressBar
-						domainMappingStatus={ domainMappingStatus }
-						domainConnectionSetupInfo={ domainConnectionSetupInfo }
-					/>
-
 					{ status === 'verifying' && (
 						<Notice variant="info">
 							{ hasCloudflareIpAddresses
@@ -96,56 +89,54 @@ export default function DomainConnectionVerification( {
 											domainName: <>{ domainName }</>,
 											appName: <>{ appName }</>,
 											cloudflare: (
-												<ExternalLink href="https://www.cloudflare.com/">Cloudflare</ExternalLink>
+												<Link openInNewTab href="https://www.cloudflare.com/">
+													Cloudflare
+												</Link>
 											),
 										}
-								  )
+									)
 								: __(
 										'We’re checking your DNS records. Most updates happen quickly, but some providers cache old settings for up to 72 hours.'
-								  ) }
+									) }
 						</Notice>
 					) }
 
-					<VStack spacing={ 4 }>
-						{ ! hasCloudflareIpAddresses && (
-							<Text size="medium" weight={ 500 }>
-								{ domainMappingStatus.mode === DomainConnectionSetupMode.SUGGESTED
-									? __( 'Name server verification' )
-									: __( 'DNS record verification' ) }
-							</Text>
-						) }
+					{ ( ! hasCloudflareIpAddresses || domainMappingStatus.resolves_to_wpcom ) && (
+						<VStack spacing={ 4 }>
+							{ ! hasCloudflareIpAddresses && (
+								<Text size="medium" weight={ 500 }>
+									{ domainMappingStatus.mode === DomainConnectionSetupMode.SUGGESTED
+										? __( 'Name server verification' )
+										: __( 'DNS record verification' ) }
+								</Text>
+							) }
 
-						{ ! hasCloudflareIpAddresses && (
-							<DnsRecordsTable
-								domainName={ domainName }
-								domainConnectionStatus={ domainMappingStatus }
-								domainConnectionSetupInfo={ domainConnectionSetupInfo }
-							/>
-						) }
-						{ hasCloudflareIpAddresses && domainMappingStatus.resolves_to_wpcom && (
-							<Notice variant="info">
-								{ createInterpolateElement(
-									__(
-										'<domainName/> appears to be set up with Cloudflare and it resolves to <appName/>.'
-									),
-									{
-										domainName: <>{ domainName }</>,
-										appName: <>{ appName }</>,
-									}
-								) }
-							</Notice>
-						) }
-					</VStack>
+							{ ! hasCloudflareIpAddresses && (
+								<DnsRecordsTable
+									domainName={ domainName }
+									domainConnectionStatus={ domainMappingStatus }
+									domainConnectionSetupInfo={ domainConnectionSetupInfo }
+								/>
+							) }
+							{ hasCloudflareIpAddresses && domainMappingStatus.resolves_to_wpcom && (
+								<Notice variant="info">
+									{ createInterpolateElement(
+										__(
+											'<domainName/> appears to be set up with Cloudflare and it resolves to <appName/>.'
+										),
+										{
+											domainName: <>{ domainName }</>,
+											appName: <>{ appName }</>,
+										}
+									) }
+								</Notice>
+							) }
+						</VStack>
+					) }
 
 					<DomainPropagationStatus domainName={ domainName } />
 
 					<VStack spacing={ 4 }>
-						{ status === 'verifying' && (
-							<Text size="medium" weight={ 500 }>
-								{ __( 'While you wait' ) }
-							</Text>
-						) }
-
 						{ connectedAndCanBeSetAsPrimary && (
 							<>
 								<Text size="medium" weight={ 500 }>
@@ -177,7 +168,7 @@ export default function DomainConnectionVerification( {
 						<Text size="medium" weight={ 500 }>
 							{ __( 'Need help?' ) }
 						</Text>
-						<VStack spacing={ 2 }>
+						<VStack className="dashboard-domain-connection-verification__help-links" spacing={ 2 }>
 							<HStack>
 								<Button
 									variant="link"

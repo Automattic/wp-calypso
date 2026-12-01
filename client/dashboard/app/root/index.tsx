@@ -2,6 +2,7 @@ import { isEnabled } from '@automattic/calypso-config';
 import { WordPressLogo } from '@automattic/components/src/logos/wordpress-logo';
 import { useQueryClient, useIsFetching, useIsMutating } from '@tanstack/react-query';
 import { CatchNotFound, Outlet, useRouterState, useRouter } from '@tanstack/react-router';
+import clsx from 'clsx';
 import {
 	Suspense,
 	lazy,
@@ -16,22 +17,23 @@ import { PageViewTracker } from '../../components/page-view-tracker';
 import { isDashboardBackport } from '../../utils/is-dashboard-backport';
 import NotFound from '../404';
 import AccountRecoveryInterstitial from '../account-recovery-interstitial';
+import AgentsManagerLoader from '../agents-manager/agents-manager-loader';
 import { bumpStat } from '../analytics';
-import { CheckoutSuccessFlashMessage } from '../checkout-success-flash-message';
+import { CheckoutSuccessFlashMessage } from '../checkout-success-flash/checkout-success-flash-message';
+import { RenewalSuccessFlashMessage } from '../checkout-success-flash/renewal-success-flash-message';
 import CommandPalette from '../command-palette';
 import { useAppContext } from '../context';
-import { useTrackVisitedAreas } from '../hooks/use-visit-counter';
-import OmnibarAgentsManager from '../interim-omnibar/omnibar-agents-manager';
-import OmnibarHelpCenter from '../interim-omnibar/omnibar-help-center';
+import DefaultHelpCenter from '../help-center/help-center';
 import MutationErrorTracker from '../mutation-error-tracker';
 import { NavigationBlockerRegistry } from '../navigation-blocker';
 import Notifications from '../notifications';
+import { getInboxLocation, type NotificationsPanelView } from '../notifications/panel-view';
 import { useOmnibarEvent } from '../omnibar/events';
-import OmnibarSiteSwitcher from '../omnibar/omnibar-site-switcher';
 import { useSyncOmnibarSite } from '../omnibar/site';
 import ResponsiveSidebar from '../responsive-sidebar';
 import { ResurrectedWelcomeModalGate } from '../resurrected-welcome-modal';
 import Snackbars from '../snackbars';
+import { useTrackVisitedAreas } from '../survicate/use-visit-counter';
 import './style.scss';
 
 const WebpackBuildMonitor = lazy(
@@ -55,7 +57,8 @@ function Root() {
 	const isAccountRecoveryInterstitialEnabled = isEnabled(
 		'dashboard/account-recovery-interstitial'
 	);
-	const { name, supports, LoadingLogo = WordPressLogo } = useAppContext();
+	const { name, supports, components, LoadingLogo = WordPressLogo } = useAppContext();
+	const HelpCenter = components.helpCenter ?? DefaultHelpCenter;
 	const isResurrectedWelcomeModalEnabled =
 		supports.resurrectedWelcomeModal && ! isDashboardBackport() && ! isE2ETest();
 	const isFetching = useIsFetching();
@@ -81,28 +84,6 @@ function Root() {
 	useSyncOmnibarSite();
 	useTrackVisitedAreas();
 	useOmnibarEvent( 'mobileMenu', () => setIsSidebarOpen( ( v ) => ! v ) );
-	useOmnibarEvent( 'linkClick', ( { href, event } ) => {
-		const url = new URL( href, window.location.origin );
-
-		if ( url.origin !== window.location.origin ) {
-			return;
-		}
-
-		const path = url.pathname + url.search + url.hash;
-		const parsedLocation = router.parseLocation( undefined, {
-			pathname: url.pathname,
-			search: url.search,
-			hash: url.hash,
-			href: path,
-			state: { __TSR_index: 0 },
-		} );
-		const { foundRoute } = router.getMatchedRoutes( parsedLocation );
-
-		if ( foundRoute ) {
-			event.preventDefault();
-			router.navigate( { to: path } );
-		}
-	} );
 
 	const loadingQueryRequestedFullPageLoader = useSyncExternalStore(
 		( onStoreChange ) => queryCache.subscribe( onStoreChange ),
@@ -114,10 +95,12 @@ function Root() {
 		}
 	);
 
-	const { routeMeta, isNavigating, isInitialLoad } = useRouterState( {
+	const { routeMeta, isNavigating, isInitialLoad, pathname, isFullscreen } = useRouterState( {
 		select: ( state ) => ( {
 			routeMeta: state.matches.map( ( match ) => match.meta! ).filter( Boolean ),
 			isNavigating: state.status === 'pending',
+			pathname: state.location.pathname,
+			isFullscreen: state.matches.some( ( match ) => match.staticData?.isFullscreen ),
 
 			// A little trick after investigation router state: it will initially be
 			// empty, but remain set after subsequent navigations.
@@ -125,6 +108,14 @@ function Root() {
 			isInitialLoad: ! state.resolvedLocation,
 		} ),
 	} );
+
+	const isNotificationsInboxShown = useRouterState( {
+		select: ( state ) => state.matches.some( ( match ) => match.routeId === '/notifications' ),
+	} );
+	const openNotificationsInbox = useCallback(
+		( view: NotificationsPanelView ) => router.navigate( getInboxLocation( view ) ),
+		[ router ]
+	);
 
 	const [ navigationTime, setNavigationTime ] = useState< 'none' | 'slow' | 'veryslow' >( 'none' );
 	const isSlowNavigation = isNavigating && navigationTime === 'slow';
@@ -136,7 +127,9 @@ function Root() {
 		if ( isNavigating ) {
 			slowTimeout = setTimeout( () => setNavigationTime( 'slow' ), SLOW_THRESHOLD_MS );
 			verySlowTimeout = setTimeout( () => {
-				const leafRouteId = router.state.pendingMatches?.at( -1 )?.routeId;
+				const leafRouteId = router
+					.getMatchedRoutes( router.state.location.pathname )[ 0 ]
+					.at( -1 )?.id;
 				if ( leafRouteId ) {
 					bumpStat(
 						'hd-very-slow-nav',
@@ -175,7 +168,9 @@ function Root() {
 
 		return (
 			<div className="dashboard-root__body">
-				<ResponsiveSidebar isOpen={ isSidebarOpen } onClose={ closeSidebar } />
+				{ ! isFullscreen && (
+					<ResponsiveSidebar isOpen={ isSidebarOpen } onClose={ closeSidebar } />
+				) }
 				<div className="dashboard-root__content">
 					<main>
 						<CatchNotFound fallback={ NotFound }>
@@ -192,7 +187,7 @@ function Root() {
 	}, [ name, title ] );
 
 	return (
-		<div className="dashboard-root__layout">
+		<div className={ clsx( 'dashboard-root__layout', { 'is-fullscreen': isFullscreen } ) }>
 			{ ( isFetching > 0 || isMutating > 0 || isSlowNavigation ) && (
 				<LoadingLine
 					variant={
@@ -204,12 +199,20 @@ function Root() {
 			{ ( isInitialLoad || isVerySlowNavigation ) && <LoadingLogo className="wpcom-site__logo" /> }
 			{ renderBody() }
 			{ supports.commandPalette && <CommandPalette /> }
-			{ supports.notifications && <Notifications anchor /> }
-			{ supports.help && <OmnibarHelpCenter /> }
-			{ supports.help && <OmnibarAgentsManager /> }
-			<OmnibarSiteSwitcher />
+			{ supports.notifications && (
+				<Notifications
+					anchor
+					isInboxShown={ isNotificationsInboxShown }
+					onOpenInbox={
+						isEnabled( 'dashboard/notifications-inbox' ) ? openNotificationsInbox : undefined
+					}
+				/>
+			) }
+			{ supports.help && <HelpCenter /> }
+			<AgentsManagerLoader pathname={ pathname } />
 			<Snackbars />
 			<CheckoutSuccessFlashMessage />
+			<RenewalSuccessFlashMessage />
 			{ isResurrectedWelcomeModalEnabled && (
 				<ResurrectedWelcomeModalGate onEligibilityResolved={ handleResurrectedModalEligibility } />
 			) }

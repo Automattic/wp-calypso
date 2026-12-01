@@ -22,7 +22,7 @@ function applyPostCssConfig( rules, config ) {
 								config,
 							},
 						},
-				  }
+					}
 				: loader
 		),
 	} ) );
@@ -69,6 +69,13 @@ function getIndividualConfig( options = {} ) {
 						filename: 'images/[name].[contenthash:8][ext]',
 					},
 				},
+				{
+					// @wordpress/ui and @wordpress/theme (bundled, via @automattic/charts) opt in to
+					// private APIs under names WordPress before 7.0 rejects with a throw. They only
+					// unlock each other, so they share a bundled private-apis; the rest use core's.
+					test: /node_modules\/@wordpress\/(ui|theme)\/build-module\/lock-unlock\.mjs$/,
+					use: path.join( __dirname, 'bundle-private-apis-loader.js' ),
+				},
 			],
 		},
 		resolve: {
@@ -77,7 +84,6 @@ function getIndividualConfig( options = {} ) {
 				...( webpackConfig.resolve?.alias || {} ),
 				// Share one Smooch instance with the Help Center bundle when both load
 				// together (e.g. the Site Editor). See smooch-shim.js.
-				// TODO: Remove once Agents Manager takes over the Help Center.
 				smooch$: path.join( __dirname, '../../build-tools/webpack/smooch-shim.js' ),
 			},
 		},
@@ -116,12 +122,9 @@ function getIndividualConfig( options = {} ) {
 					if ( request === '@wordpress/abilities' ) {
 						return null;
 					}
-					// Bundle @wordpress/ui: neither WordPress core nor the Gutenberg
-					// plugin registers a wp-ui script handle yet, and WP_Scripts
-					// silently skips scripts with unregistered dependencies, so
-					// externalizing it prevents the bundle from loading on
-					// self-hosted sites.
-					if ( request === '@wordpress/ui' ) {
+					// Bundled for the same reason: @automattic/charts imports it, and not every
+					// site that loads these bundles registers `wp-theme`.
+					if ( request === '@wordpress/theme' ) {
 						return null;
 					}
 					// No branch for @wordpress/router or @wordpress/private-apis —
@@ -129,19 +132,6 @@ function getIndividualConfig( options = {} ) {
 					// keeps module-scope state the editor already owns (the router's
 					// history, `unlock()`'s WeakMap); a bundled second copy forks it
 					// and silently breaks `editor-navigate`.
-
-					// The plugin maps `react`/`react-dom` but not this deep import,
-					// so it would get bundled — a second react-dom copy (v19) that
-					// crashes against the page's external React. WordPress's
-					// `ReactDOM` global has included `createRoot` since WP 6.2.
-					if ( request === 'react-dom/client' ) {
-						return 'ReactDOM';
-					}
-				},
-				requestToHandle( request ) {
-					if ( request === 'react-dom/client' ) {
-						return 'react-dom';
-					}
 				},
 			} ),
 			new ReadableJsAssetsWebpackPlugin(),
@@ -173,7 +163,7 @@ function getReaderConfig( options = {} ) {
 	return {
 		...webpackConfig,
 		mode: isDevelopment ? 'development' : 'production',
-		entry: { 'reader-chat': path.join( __dirname, 'reader-chat.js' ) },
+		entry: { 'reader-chat': path.join( __dirname, 'reader-chat.jsx' ) },
 		output: {
 			...webpackConfig.output,
 			path: outputPath,
@@ -199,15 +189,14 @@ function getReaderConfig( options = {} ) {
 			...webpackConfig.resolve,
 			alias: {
 				...( webpackConfig.resolve?.alias || {} ),
-				// Share one Smooch instance across bundles (see smooch-shim.js).
-				// TODO: Remove once Agents Manager takes over the Help Center.
-				smooch$: path.join( __dirname, '../../build-tools/webpack/smooch-shim.js' ),
 				// Keep libvips' inlined WASM out of the frontend bundle. See
 				// reader-chat-vips-stub.js.
 				'@wordpress/vips/worker$': path.join( __dirname, 'reader-chat-vips-stub.js' ),
+				// Keep the Zendesk client and Smooch out of the frontend bundle. See
+				// reader-chat-zendesk-client-stub.js.
+				'@automattic/zendesk-client$': path.join( __dirname, 'reader-chat-zendesk-client-stub.js' ),
 				'../agent-history': path.join( __dirname, 'reader-chat-route-stub.js' ),
 				'../support-guide': path.join( __dirname, 'reader-chat-route-stub.js' ),
-				'../support-guides': path.join( __dirname, 'reader-chat-route-stub.js' ),
 				'../zendesk-chat': path.join( __dirname, 'reader-chat-route-stub.js' ),
 			},
 		},
@@ -225,6 +214,11 @@ function getReaderConfig( options = {} ) {
 			new webpack.DefinePlugin( {
 				__i18n_text_domain__: JSON.stringify( 'default' ),
 				'process.env.NODE_DEBUG': JSON.stringify( process.env.NODE_DEBUG || false ),
+			} ),
+			// Paths from the repo root, so the app's own files match their references in the POT.
+			new GenerateChunksMapPlugin( {
+				output: path.resolve( './dist/chunks-map-reader-chat.json' ),
+				base_dir: path.join( __dirname, '../..' ),
 			} ),
 			new ReadableJsAssetsWebpackPlugin(),
 			// Emit the cache-busting manifest without externalizing any dependencies.
@@ -268,8 +262,6 @@ function getWebpackConfig( env = { source: '' }, argv = {} ) {
 		getIndividualConfig( { env, argv, name: 'image-studio' } ),
 		getIndividualConfig( { env, argv, name: 'jetpack-ai-sidebar' } ),
 		getIndividualConfig( { env, argv, name: 'agents-manager-gutenberg-disconnected' } ),
-		getIndividualConfig( { env, argv, name: 'agents-manager-wp-admin-disconnected' } ),
-		getIndividualConfig( { env, argv, name: 'agents-manager-ciab' } ),
 		getIndividualConfig( { env, argv, name: 'agents-manager-wooai' } ),
 		getReaderConfig( { env, argv } ),
 	];

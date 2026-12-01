@@ -13,7 +13,7 @@ import { IntervalLength } from 'calypso/my-sites/marketplace/components/billing-
 import { useSelector } from 'calypso/state';
 import { eligibilityHolds, type EligibilityHold } from 'calypso/state/automated-transfer/constants';
 import { getBillingInterval } from 'calypso/state/marketplace/billing-interval/selectors';
-import { isAtomicSiteWithoutBusinessPlan } from './utils';
+import { isAtomicSiteWithoutBusinessPlan, shouldUpsellPersonalPlan } from './utils';
 import type { EligibilityContext } from './index';
 
 const displayableHolds = [
@@ -52,10 +52,8 @@ function getHoldMessages( {
 	isMarketplace?: boolean;
 	hasEnTranslation: ( arg: string ) => boolean;
 } ): HoldMessages {
-	// Plugin upload is available on the Personal plan and up, so upsell the
-	// lowest eligible plan for that context instead of Business.
 	const upsellPersonalPlan =
-		context === 'plugins-upload' ||
+		shouldUpsellPersonalPlan( context, isMarketplace ) ||
 		( isMarketplace && isEnabled( 'marketplace-personal-premium' ) );
 
 	return {
@@ -78,10 +76,10 @@ function getHoldMessages( {
 					)
 						? translate(
 								"You'll also get to install custom plugins, have more storage, and access priority 24/7 support."
-						  )
+							)
 						: translate(
 								"You'll also get to install custom plugins, have more storage, and access live support."
-						  );
+							);
 				}
 
 				if ( upsellPersonalPlan ) {
@@ -98,10 +96,10 @@ function getHoldMessages( {
 					)
 						? translate(
 								"You'll also get to install custom themes, have more storage, and access fast support."
-						  )
+							)
 						: translate(
 								"You'll also get to install custom themes, have more storage, and access email support."
-						  );
+							);
 				}
 
 				return hasEnTranslation(
@@ -109,10 +107,10 @@ function getHoldMessages( {
 				)
 					? translate(
 							"You'll also get to install custom themes, have more storage, and access priority 24/7 support."
-					  )
+						)
 					: translate(
 							"You'll also get to install custom themes, have more storage, and access live support."
-					  );
+						);
 			} )(),
 			supportUrl: null,
 		},
@@ -318,14 +316,28 @@ export const HoldList = ( { context, holds, isMarketplace, isPlaceholder, transl
 		isMarketplace,
 		hasEnTranslation,
 	} );
+	const showsPaidPlanNote =
+		! isPlaceholder && context === 'plugin-details' && holds.includes( 'NO_BUSINESS_PLAN' );
+	const listedHolds = showsPaidPlanNote
+		? holds.filter( ( hold ) => hold !== 'NO_BUSINESS_PLAN' )
+		: holds;
 
 	return (
 		<div className="eligibility-warnings__hold-list" data-testid="HoldList-Card">
-			<CardHeading>
-				<span className="eligibility-warnings__hold-heading">
-					{ getCardHeading( context, translate ) }
-				</span>
-			</CardHeading>
+			{ showsPaidPlanNote && (
+				<p className="eligibility-warnings__paid-plan-note">
+					{ translate(
+						'You can install plugins on any paid plan. You’ll choose your plan in the next step.'
+					) }
+				</p>
+			) }
+			{ ( isPlaceholder || listedHolds.some( isDisplayableHoldType ) ) && (
+				<CardHeading>
+					<span className="eligibility-warnings__hold-heading">
+						{ getCardHeading( context, translate ) }
+					</span>
+				</CardHeading>
+			) }
 			{ isPlaceholder && (
 				<div>
 					<div className="eligibility-warnings__hold">
@@ -339,7 +351,7 @@ export const HoldList = ( { context, holds, isMarketplace, isPlaceholder, transl
 				</div>
 			) }
 			{ ! isPlaceholder &&
-				holds.map( ( hold ) =>
+				listedHolds.map( ( hold ) =>
 					! isDisplayableHoldType( hold ) ? null : (
 						<div className="eligibility-warnings__hold" key={ hold }>
 							<div className="eligibility-warnings__message">

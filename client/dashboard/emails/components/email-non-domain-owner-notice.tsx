@@ -1,18 +1,19 @@
 import { Domain } from '@automattic/api-core';
 import config from '@automattic/calypso-config';
-import { ExternalLink, Notice } from '@wordpress/components';
+import { Notice } from '@wordpress/components';
 import { createInterpolateElement } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
+import { Link } from '@wordpress/ui';
 import { addQueryArgs } from '@wordpress/url';
 import { wpcomLink } from '../../utils/link';
 
 const SUPPORT_CONTACT_URL = wpcomLink( '/support/contact' );
 
-type EmailNonDomainOwnerMessageProps = {
+type EmailNonDomainOwnerNoticeProps = {
 	domain?: Domain;
 };
 
-export const EmailNonDomainOwnerNotice = ( props: EmailNonDomainOwnerMessageProps ) => {
+export const EmailNonDomainOwnerNotice = ( props: EmailNonDomainOwnerNoticeProps ) => {
 	const { domain } = props;
 
 	const ownerUserName = domain?.owner;
@@ -29,10 +30,10 @@ export const EmailNonDomainOwnerNotice = ( props: EmailNonDomainOwnerMessageProp
 
 	const selectedDomainName = domain?.domain ?? '';
 	const elements = {
-		contactSupportLink: <ExternalLink href={ SUPPORT_CONTACT_URL } children={ null } />,
-		loginLink: <ExternalLink href={ loginUrl } children={ null } />,
+		contactSupportLink: <Link openInNewTab href={ SUPPORT_CONTACT_URL } children={ null } />,
+		loginLink: <Link openInNewTab href={ loginUrl } children={ null } />,
 		reachOutLink: isPrivacyAvailable ? (
-			<a href={ contactOwnerUrl } rel="noopener noreferrer" target="_blank" />
+			<Link openInNewTab href={ contactOwnerUrl } rel="noopener noreferrer" children={ null } />
 		) : (
 			<></>
 		),

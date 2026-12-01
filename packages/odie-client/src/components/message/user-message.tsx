@@ -102,7 +102,9 @@ export const UserMessage = ( {
 			return '';
 		}
 
-		if ( hasReachedLimit ) {
+		// Only when GetSupport offers the open conversations: when support is email-only or the
+		// chat client hasn't loaded, it offers email, and without paid support, the forums.
+		if ( hasReachedLimit && isUserEligibleForPaidSupport && ! forceEmailSupport && isChatLoaded ) {
 			return getConversationLimitReachedMessage().content;
 		}
 
@@ -131,6 +133,12 @@ export const UserMessage = ( {
 				<>
 					{ showGetSupport && (
 						<GetSupport
+							onShow={ ( destinations ) => {
+								trackEvent( 'chat_get_support_shown', {
+									location: 'user-message',
+									destinations: destinations.join( ',' ),
+								} );
+							} }
 							onClickAdditionalEvent={ ( destination, props ) => {
 								trackEvent( 'chat_get_support', {
 									location: 'user-message',

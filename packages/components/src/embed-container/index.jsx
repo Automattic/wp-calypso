@@ -1,10 +1,11 @@
 import { loadScript, loadjQueryDependentScript } from '@automattic/load-script';
 import clsx from 'clsx';
 import debugFactory from 'debug';
-import { createRef, PureComponent } from 'react';
+import { createRef, PureComponent, useLayoutEffect, useRef } from 'react';
 import { createRoot } from 'react-dom/client';
 import DotPager from '../dot-pager';
 import { addImageCarousel } from '../image-carousel';
+import { sanitizeEmbedData, sanitizeSlideshowGalleries } from './sanitize-embed-data';
 
 const noop = () => {};
 const debug = debugFactory( 'calypso:components:embed-container' );
@@ -180,6 +181,8 @@ function embedTumblr( domNode ) {
 }
 
 function triggerJQueryLoadEvent() {
+	sanitizeSlideshowGalleries( document );
+
 	// force JetpackSlideshow to initialize, in case navigation hasn't caused ready event on document
 	window.jQuery( 'body' ).trigger( 'post-load' );
 }
@@ -197,14 +200,13 @@ function createSlideshow() {
 function embedSlideshow( domNode ) {
 	debug( 'processing slideshow for', domNode );
 
-	let slideshowCSSPresent = document.head.querySelector( `link[href="${ SLIDESHOW_URLS.CSS }"]` );
+	const slideshowCSSPresent = document.head.querySelector( `link[href="${ SLIDESHOW_URLS.CSS }"]` );
 	// set global variable required by JetpackSlideshow
 	window.jetpackSlideshowSettings = {
 		spinner: SLIDESHOW_URLS.SPINNER,
 	};
 
 	if ( ! slideshowCSSPresent ) {
-		slideshowCSSPresent = true;
 		loadCSS( SLIDESHOW_URLS.CSS );
 	}
 
@@ -230,6 +232,26 @@ function embedSlideshow( domNode ) {
 	}
 }
 
+/**
+ * A carousel slide holding copies of the original slide's nodes.
+ *
+ * The nodes are moved in as they are rather than as markup: serializing a slide and parsing it
+ * again turns the text inside a raw-text element such as `xmp` or `noembed` into live elements.
+ * @param {Object} props - Component props.
+ * @param {string} props.className - Class names for the slide.
+ * @param {Node[]} props.nodes - Detached copies of the original slide's child nodes.
+ * @returns {import('react').ReactElement} The slide.
+ */
+function CarouselSlide( { className, nodes } ) {
+	const slideRef = useRef();
+
+	useLayoutEffect( () => {
+		slideRef.current.replaceChildren( ...nodes );
+	}, [ nodes ] );
+
+	return <div ref={ slideRef } className={ className } />;
+}
+
 function embedCarousel( domNode ) {
 	debug( 'processing carousel for ', domNode );
 
@@ -242,16 +264,13 @@ function embedCarousel( domNode ) {
 		if ( carouselItems && carouselItems.length ) {
 			createRoot( domNode ).render(
 				<DotPager>
-					{ carouselItems.map( ( item, index ) => {
-						return (
-							<div
-								key={ index }
-								className={ clsx( 'carousel-slide', item?.className ) }
-								// eslint-disable-next-line react/no-danger
-								dangerouslySetInnerHTML={ { __html: item?.innerHTML } }
-							/>
-						);
-					} ) }
+					{ carouselItems.map( ( item, index ) => (
+						<CarouselSlide
+							key={ index }
+							className={ clsx( 'carousel-slide', item?.className ) }
+							nodes={ Array.from( item.childNodes, ( node ) => node.cloneNode( true ) ) }
+						/>
+					) ) }
 				</DotPager>
 			);
 		}
@@ -325,6 +344,7 @@ function embedGallery( domNode ) {
 
 /**
  * A component that notices when the content has embeds that require outside JS. Load the outside JS and process the embeds
+ * @augments {PureComponent<any>}
  */
 export default class EmbedContainer extends PureComponent {
 	startMarkerRef = createRef();
@@ -346,7 +366,12 @@ export default class EmbedContainer extends PureComponent {
 	};
 
 	processEmbeds = () => {
-		this.getContentNodes().forEach( processEmbeds );
+		const contentNodes = this.getContentNodes();
+
+		// Every root has to be clean before the first provider script runs, because those scripts
+		// rescan the whole document rather than the node we handed them.
+		contentNodes.forEach( sanitizeEmbedData );
+		contentNodes.forEach( processEmbeds );
 	};
 
 	componentDidMount() {

@@ -1,34 +1,28 @@
 /**
- * @jest-environment jsdom
+ * @vitest-environment jsdom
  */
 import { ReadList } from '@automattic/api-core';
 import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { vi } from 'vitest';
 import { renderWithProvider } from 'calypso/test-helpers/testing-library';
 import ReaderSidebarLists from '../index';
 
-jest.mock( 'calypso/reader/stats', () => ( {
-	recordAction: jest.fn(),
-	recordGaEvent: jest.fn(),
+vi.mock( 'calypso/reader/stats', () => ( {
+	recordAction: vi.fn(),
+	recordGaEvent: vi.fn(),
 } ) );
 
-const mockMarkAllAsSeen = jest.fn();
-jest.mock( 'calypso/reader/data/seen-posts', () => ( {
+const mockMarkAllAsSeen = vi.fn();
+let mockSeenPostsUiEnabled = true;
+vi.mock( 'calypso/reader/data/seen-posts', () => ( {
 	useMarkAllAsSeenMutation: () => ( { mutate: mockMarkAllAsSeen } ),
+	useSeenPostsPreferenceEnabled: () => mockSeenPostsUiEnabled,
 } ) );
 
-const mockRecordReaderTracksEvent = jest.fn();
-jest.mock( 'calypso/state/reader/analytics/useRecordReaderTracksEvent', () => ( {
+const mockRecordReaderTracksEvent = vi.fn();
+vi.mock( 'calypso/state/reader/analytics/useRecordReaderTracksEvent', () => ( {
 	useRecordReaderTracksEvent: () => mockRecordReaderTracksEvent,
-} ) );
-
-jest.mock( '@automattic/api-queries', () => ( {
-	...jest.requireActual( '@automattic/api-queries' ),
-	isAutomatticianQuery: () => ( {
-		queryKey: [ 'is-automattician' ],
-		queryFn: () => true,
-		initialData: true,
-	} ),
 } ) );
 
 function makeList(
@@ -69,6 +63,10 @@ function getHeaderCount( container: HTMLElement ): HTMLElement | null {
 const RECOMMENDED_BLOGS_LINK = "View list 'Recommended Blogs'";
 
 describe( 'ReaderSidebarLists', () => {
+	beforeEach( () => {
+		mockSeenPostsUiEnabled = true;
+	} );
+
 	describe( 'recommended blogs placeholder', () => {
 		it( 'hides an empty Recommended Blogs list when it is the only list', () => {
 			renderWithProvider(
@@ -145,11 +143,27 @@ describe( 'ReaderSidebarLists', () => {
 
 			expect( getHeaderCount( container ) ).toHaveTextContent( '9' );
 		} );
+
+		it( 'hides the header count when seen posts UI is disabled', () => {
+			mockSeenPostsUiEnabled = false;
+			const lists = [
+				makeList( 1, [
+					{ feed_id: 10, unseen_count: 2 },
+					{ feed_id: 11, unseen_count: 3 },
+				] ),
+			];
+
+			const { container } = renderWithProvider(
+				<ReaderSidebarLists lists={ lists } path="/reader" isOpen />
+			);
+
+			expect( getHeaderCount( container ) ).toBeNull();
+		} );
 	} );
 
 	describe( 'mark all as read', () => {
 		beforeEach( () => {
-			jest.clearAllMocks();
+			vi.clearAllMocks();
 		} );
 		it( 'marks every feed across all lists as read from the header action', async () => {
 			const user = userEvent.setup();

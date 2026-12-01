@@ -12,15 +12,12 @@ import getFilteredLoading from '../../panel/state/selectors/get-filtered-loading
 import getFilteredNoteIds from '../../panel/state/selectors/get-filtered-note-ids';
 import getHiddenNoteIds from '../../panel/state/selectors/get-hidden-note-ids';
 import getIsLoading from '../../panel/state/selectors/get-is-loading';
-import { getIsNoteRead } from '../../panel/state/selectors/get-is-note-read';
-import getNotes from '../../panel/state/selectors/get-notes';
+import hasLoadFailed from '../../panel/state/selectors/has-load-failed';
 import { getFilters } from '../../panel/templates/filters';
 import { useAppContext } from '../context';
-import { getFields } from './dataviews';
-import {
-	useNoteListFocusToLastSelectedNote,
-	useNoteListNavigationKeyboardShortcuts,
-} from './hooks';
+import { getFields, SelectedNoteIdContext } from './dataviews';
+import { useNoteListFocusOnNoteClose, useNoteListNavigationKeyboardShortcuts } from './hooks';
+import LoadError from './load-error';
 import type { FilterName, Note } from '../types';
 import type { View } from '@wordpress/dataviews';
 
@@ -35,32 +32,62 @@ const DEFAULT_LAYOUTS = {
 // note is highlighted via our own `is-active` marker), so this never changes.
 const NO_SELECTION: string[] = [];
 
-// DataViews 14 only loads more in response to scroll events, so the rendered
-// window (`perPage` rows) must be tall enough to overflow the panel and produce
-// a scrollbar. The REST client may fetch smaller network pages
-// (`increment_limit`); the effect below loads as many as needed to fill this
-// window, so it never outruns the loaded notes.
+// DataViews 14 only loads more in response to scroll events, so the list must
+// hold enough notes to overflow the panel and produce a scrollbar. The REST
+// client may fetch smaller network pages (`increment_limit`); the effect below
+// keeps loading until each scroll request has added this many notes.
 const NOTES_PER_PAGE = 20;
 
 type NoteListProps = {
 	filterName: FilterName;
 	selectedNoteId: string | undefined;
 	setSelectedNoteId: ( noteId: string | undefined ) => void;
+	openNoteOnArrowKeys?: boolean;
 };
 
-const NoteList = ( { filterName, selectedNoteId, setSelectedNoteId }: NoteListProps ) => {
+const ARROW_KEYS = [ 'ArrowUp', 'ArrowDown' ];
+
+/**
+ * Returns the tab's notes with the open note kept at its chronological position.
+ *
+ * Opening a note marks it read, so it would otherwise leave Unread while still open beside the list.
+ */
+function keepSelectedNote(
+	notes: Note[],
+	allNotes: Note[],
+	selectedNoteId: string | undefined
+): Note[] {
+	const isSelected = ( note: Note ) => String( note.id ) === selectedNoteId;
+	const selectedIndex = allNotes.findIndex( isSelected );
+	if ( selectedIndex < 0 || notes.some( isSelected ) ) {
+		return notes;
+	}
+
+	const olderNoteIds = new Set( allNotes.slice( selectedIndex + 1 ).map( ( note ) => note.id ) );
+	const firstOlderIndex = notes.findIndex( ( note ) => olderNoteIds.has( note.id ) );
+	const insertAt = firstOlderIndex < 0 ? notes.length : firstOlderIndex;
+
+	return [ ...notes.slice( 0, insertAt ), allNotes[ selectedIndex ], ...notes.slice( insertAt ) ];
+}
+
+const NoteList = ( {
+	filterName,
+	selectedNoteId,
+	setSelectedNoteId,
+	openNoteOnArrowKeys = false,
+}: NoteListProps ) => {
 	const filter = getFilters()[ filterName ];
 	const isAllTab = filterName === 'all';
 	const allNotes = useSelector( ( state ) => getAllNotes( state ) || [] ) as Note[];
 	// This tab's cached id list, keyed by tab name, or undefined until its first
 	// fetch. A tab never reads the previous tab's list.
 	const cachedNoteIds = useSelector( ( state ) => getFilteredNoteIds( state, filterName ) ) as
-		| number[]
-		| undefined;
+		number[] | undefined;
 	const hiddenNoteIds = useSelector( ( state ) => getHiddenNoteIds( state ) );
 	const isLoading = useSelector( ( state ) => getIsLoading( state ) );
 	const filteredLoading = useSelector( ( state ) => getFilteredLoading( state ) );
-	const { client } = useAppContext();
+	const loadFailed = useSelector( ( state ) => hasLoadFailed( state, filterName ) );
+	const { client, isViewSettingsEnabled } = useAppContext();
 
 	// Everything the render needs that depends on which tab is active, derived in
 	// one place so the All-vs-filtered split lives here and nowhere else.
@@ -88,11 +115,13 @@ const NoteList = ( { filterName, selectedNoteId, setSelectedNoteId }: NoteListPr
 		// done, a filtered tab once its cached list exists (even empty).
 		const hasInitiallyLoaded = isAllTab ? ! loading : cachedNoteIds !== undefined;
 
-		return { notes, isLoading: loading, hasInitiallyLoaded };
-	}, [ isAllTab, allNotes, cachedNoteIds, isLoading, filteredLoading, filterName ] );
+		return { notes, isLoading: loading, hasInitiallyLoaded, hasLoadFailed: loadFailed };
+	}, [ isAllTab, allNotes, cachedNoteIds, isLoading, filteredLoading, filterName, loadFailed ] );
+
+	const notes = keepSelectedNote( tab.notes, allNotes, selectedNoteId );
 
 	// Filter out hidden notes, i.e. notes that have been just marked as spam or moved to the trash.
-	const visibleNotes = tab.notes.filter( ( note ) => hiddenNoteIds[ note.id ] !== true );
+	const visibleNotes = notes.filter( ( note ) => hiddenNoteIds[ note.id ] !== true );
 
 	// DataViews binds its infinite-scroll listener once, on mount, and only after it
 	// first renders as not-loading (with its scroll container present). So mount it
@@ -109,8 +138,32 @@ const NoteList = ( { filterName, selectedNoteId, setSelectedNoteId }: NoteListPr
 		client?.setFilter( filterName );
 	}, [ client, filterName ] );
 
+	const isModifierClickRef = useRef( false );
+	const isArrowKeyNavigationRef = useRef( false );
+
+	const openFocusedNote = ( event: React.FocusEvent< HTMLDivElement > ) => {
+		if ( ! openNoteOnArrowKeys || ! isArrowKeyNavigationRef.current ) {
+			return;
+		}
+		isArrowKeyNavigationRef.current = false;
+		const noteId = event.target.id.match( /-(\d+)-item-wrapper$/ )?.[ 1 ];
+		if ( noteId && noteId !== selectedNoteId ) {
+			setSelectedNoteId( noteId );
+		}
+	};
+
 	const onChangeSelection = ( selection: string[] ) => {
 		const noteId = selection[ 0 ];
+
+		if ( isModifierClickRef.current ) {
+			isModifierClickRef.current = false;
+			const note = visibleNotes.find( ( { id } ) => id.toString() === noteId );
+			if ( note ) {
+				window.open( note.url, '_blank', 'noopener,noreferrer' );
+			}
+			return;
+		}
+
 		// Toggle off when selecting the same note.
 		setSelectedNoteId( noteId !== selectedNoteId ? noteId : undefined );
 	};
@@ -129,44 +182,30 @@ const NoteList = ( { filterName, selectedNoteId, setSelectedNoteId }: NoteListPr
 		groupBy: { field: 'timeGroup', direction: 'asc', showLabel: false },
 	} );
 
-	const view = { ...initialView, perPage: NOTES_PER_PAGE };
-	const startPosition = view.startPosition ?? 1;
+	const [ targetNoteCount, setTargetNoteCount ] = useState( NOTES_PER_PAGE );
+
+	const view = {
+		...initialView,
+		startPosition: 1,
+		perPage: visibleNotes.length || NOTES_PER_PAGE,
+	};
 
 	// Field identities must stay stable or DataViews remounts every cell per re-render.
-	const fields = useMemo( () => getFields(), [] );
+	const layoutStyle = isViewSettingsEnabled ? 'simplified' : 'detailed';
+	const fields = useMemo( () => getFields( layoutStyle ), [ layoutStyle ] );
 
-	const { data: filteredData, paginationInfo } = filterSortAndPaginate(
-		visibleNotes,
-		view,
-		fields
-	);
-
-	// DataViews shows the unread dot from `note.read`, which an in-app read leaves
-	// stale. Swap in the effective read state, and tag the open note so its row
-	// can render the active highlight. Reuse the note object when neither changed
-	// so only the affected rows re-render.
-	const notesState = useSelector( getNotes );
-	const data = filteredData.map( ( note ) => {
-		const isRead = getIsNoteRead( notesState, note );
-		const isActive = note.id.toString() === selectedNoteId;
-		if ( !! note.read === isRead && ! isActive ) {
-			return note;
-		}
-		return { ...note, read: isRead ? 1 : 0, isActive };
-	} );
+	const { data, paginationInfo } = filterSortAndPaginate( visibleNotes, view, fields );
 
 	// `filterSortAndPaginate` reports `totalItems` as the count of notes loaded
-	// so far. DataViews advances its infinite-scroll window only while
-	// `totalItems` stays ahead of the window, so reporting the loaded count
-	// alone stalls scrolling after the first page: the window catches up, no
-	// `onChangeView` fires, and `loadMore()` is never called again. Report an
-	// optimistic total while the REST client still has notes left to fetch so
-	// DataViews keeps advancing the window and driving `loadMore()`.
+	// so far. DataViews asks for more (advancing `startPosition`) only while
+	// `totalItems` exceeds its rendered rows, every loaded note here, by at least
+	// two. So while the REST client still has notes left to fetch, report two
+	// extra: DataViews then asks for the first unloaded note.
 	// Pass the rendered tab: the client's own `filterName` lags a render behind
 	// a switch, which would answer for the previous tab and stall scroll.
 	const hasMoreNotes = client?.hasMoreNotes( filterName ) ?? false;
 	const effectivePaginationInfo = hasMoreNotes
-		? { ...paginationInfo, totalItems: paginationInfo.totalItems + NOTES_PER_PAGE }
+		? { ...paginationInfo, totalItems: paginationInfo.totalItems + 2 }
 		: paginationInfo;
 
 	const infiniteScrollHandler = useCallback( () => {
@@ -175,17 +214,17 @@ const NoteList = ( { filterName, selectedNoteId, setSelectedNoteId }: NoteListPr
 		}
 	}, [ client, isLoading ] );
 
-	// Fetch pages until the window is filled (a network page can be smaller), so a
+	// Fetch pages until `targetNoteCount` is loaded (a network page can be smaller), so a
 	// short list still overflows the panel and gets a scrollbar to drive more.
 	// Depend on `cachedNoteIds` by reference, not length: a same-length refresh must
 	// still re-run this to retry a `loadMore` the client's in-flight lock had
 	// blocked — else a switch back to a short cached tab strands it with no scrollbar.
 	useEffect( () => {
-		if ( startPosition + NOTES_PER_PAGE > visibleNotes.length && ! isLoading && hasMoreNotes ) {
+		if ( targetNoteCount >= visibleNotes.length && ! isLoading && hasMoreNotes ) {
 			infiniteScrollHandler();
 		}
 	}, [
-		startPosition,
+		targetNoteCount,
 		visibleNotes.length,
 		cachedNoteIds,
 		isLoading,
@@ -193,14 +232,43 @@ const NoteList = ( { filterName, selectedNoteId, setSelectedNoteId }: NoteListPr
 		infiniteScrollHandler,
 	] );
 
-	// DataViews drives infinite scroll by advancing `startPosition`; the effect
-	// above reacts to that and loads more as the window nears the loaded notes.
-	const handleChangeView = useCallback( ( nextView: View ) => setView( nextView ), [] );
+	// DataViews asks for more by advancing `startPosition`; raise the count the effect
+	// above loads towards.
+	const handleChangeView = useCallback( ( nextView: View ) => {
+		const requestedStartPosition = nextView.startPosition ?? 1;
+		if ( requestedStartPosition > 1 ) {
+			setTargetNoteCount( requestedStartPosition - 1 + NOTES_PER_PAGE );
+		}
+		setView( nextView );
+	}, [] );
 
 	const noteListRef = useRef< HTMLObjectElement >( null );
 
-	useNoteListFocusToLastSelectedNote( { noteListRef, notes: tab.notes } );
-	useNoteListNavigationKeyboardShortcuts( { noteListRef, visibleNotes } );
+	useNoteListFocusOnNoteClose( { noteListRef, notes, selectedNoteId } );
+	useNoteListNavigationKeyboardShortcuts( {
+		noteListRef,
+		visibleNotes,
+		selectedNoteId,
+		setSelectedNoteId,
+	} );
+
+	// "Try again" goes away once the tab loads, which would drop its focus.
+	const retryHadFocusRef = useRef( false );
+	useEffect( () => {
+		if ( ! retryHadFocusRef.current || tab.hasLoadFailed ) {
+			return;
+		}
+		retryHadFocusRef.current = false;
+		const { activeElement, body } = document;
+		if ( activeElement && activeElement !== body ) {
+			return;
+		}
+		const list = noteListRef.current;
+		const target =
+			list?.querySelector< HTMLElement >( '.dataviews-view-list__item' ) ??
+			list?.closest< HTMLElement >( '[role="tabpanel"]' );
+		target?.focus();
+	}, [ tab.hasLoadFailed ] );
 
 	// Spinner instead of an empty message while the view may still be filling: more
 	// notes to page, this tab's fetch in flight, or a tab never fetched yet (no
@@ -212,65 +280,97 @@ const NoteList = ( { filterName, selectedNoteId, setSelectedNoteId }: NoteListPr
 	// is the only path that renders its built-in load-more spinner — so we render
 	// our own at the foot of the list, while a fetch is in flight. An empty list
 	// uses the `empty` slot above instead.
-	const showLoadMore = hasMoreNotes && data.length > 0 && tab.isLoading;
+	const showLoadMore = hasMoreNotes && visibleNotes.length > 0 && tab.isLoading;
 
 	// Full-panel spinner until this tab's first load settles; after that DataViews
-	// is mounted and in-flight loading shows in the `empty` slot or the foot.
-	if ( ! hasInitiallyLoadedRef.current ) {
+	// is mounted and in-flight loading shows in the `empty` slot or the foot. If the
+	// first load failed, an error with "Try again" takes the spinner's place, even
+	// over notes other tabs have loaded, since those aren't this tab's list.
+	if ( tab.hasLoadFailed || ! hasInitiallyLoadedRef.current ) {
 		return (
 			<div ref={ noteListRef } className="wpnc__note-list">
-				<VStack alignment="center" style={ { padding: '40px 0' } }>
-					<Spinner />
-				</VStack>
+				{ tab.hasLoadFailed ? (
+					<LoadError
+						isRetrying={ tab.isLoading }
+						onRetry={ () => {
+							retryHadFocusRef.current = true;
+							client?.retryLoad( filterName );
+						} }
+					/>
+				) : (
+					<VStack alignment="center" style={ { padding: '40px 0' } }>
+						<Spinner />
+					</VStack>
+				) }
 			</div>
 		);
 	}
 
 	return (
-		<div ref={ noteListRef } className="wpnc__note-list">
-			<DataViews< Note >
-				data={ data }
-				fields={ fields }
-				view={ view }
-				// We drive all loading UI ourselves (full-panel spinner before mount,
-				// the `empty` slot and our load-more spinner after), and never want
-				// DataViews to hide the cached rows it just mounted with.
-				isLoading={ false }
-				defaultLayouts={ DEFAULT_LAYOUTS }
-				paginationInfo={ effectivePaginationInfo }
-				empty={
-					// Spinner while still filling; the real message once settled.
-					showEmptyLoader ? (
-						<VStack alignment="center" style={ { padding: '40px 0' } }>
+		<div
+			ref={ noteListRef }
+			className="wpnc__note-list"
+			onClickCapture={ ( event ) => {
+				isModifierClickRef.current = event.metaKey || event.ctrlKey || event.shiftKey;
+			} }
+			onKeyDownCapture={ ( event ) => {
+				isArrowKeyNavigationRef.current = ARROW_KEYS.includes( event.key );
+			} }
+			// An arrow key that cannot move focus, like Up on the first row, must not
+			// make a later focus open a note.
+			onKeyUpCapture={ () => {
+				isArrowKeyNavigationRef.current = false;
+			} }
+			onPointerDownCapture={ () => {
+				isArrowKeyNavigationRef.current = false;
+			} }
+			onFocus={ openFocusedNote }
+		>
+			<SelectedNoteIdContext.Provider value={ selectedNoteId }>
+				<DataViews< Note >
+					data={ data }
+					fields={ fields }
+					view={ view }
+					// We drive all loading UI ourselves (full-panel spinner before mount,
+					// the `empty` slot and our load-more spinner after), and never want
+					// DataViews to hide the cached rows it just mounted with.
+					isLoading={ false }
+					defaultLayouts={ DEFAULT_LAYOUTS }
+					paginationInfo={ effectivePaginationInfo }
+					empty={
+						// Spinner while still filling; the real message once settled.
+						showEmptyLoader ? (
+							<VStack alignment="center" style={ { padding: '40px 0' } }>
+								<Spinner />
+							</VStack>
+						) : (
+							<VStack alignment="center">
+								<Text size={ 15 } weight={ 500 }>
+									{ filter.emptyMessage }
+								</Text>
+								<ExternalLink href={ filter.emptyLink }>{ filter.emptyLinkMessage }</ExternalLink>
+							</VStack>
+						)
+					}
+					getItemId={ ( item ) => item.id.toString() }
+					// Keep selection empty so DataViews applies none of its own selected-row
+					// styling; the open note is highlighted via our `is-active` marker
+					// instead. `onChangeSelection` is still the list layout's only row-click
+					// hook, so it stays — it's what opens the note.
+					selection={ NO_SELECTION }
+					onChangeView={ handleChangeView }
+					onChangeSelection={ onChangeSelection }
+				>
+					<DataViews.Layout />
+					{ showLoadMore && (
+						// DataViews suppresses its own load-more spinner when notes are
+						// grouped, so this stands in for it, pinned below the list rows.
+						<VStack alignment="center" style={ { flexShrink: 0, padding: '12px 0' } }>
 							<Spinner />
 						</VStack>
-					) : (
-						<VStack alignment="center">
-							<Text size={ 15 } weight={ 500 }>
-								{ filter.emptyMessage }
-							</Text>
-							<ExternalLink href={ filter.emptyLink }>{ filter.emptyLinkMessage }</ExternalLink>
-						</VStack>
-					)
-				}
-				getItemId={ ( item ) => item.id.toString() }
-				// Keep selection empty so DataViews applies none of its own selected-row
-				// styling; the open note is highlighted via our `is-active` marker
-				// instead. `onChangeSelection` is still the list layout's only row-click
-				// hook, so it stays — it's what opens the note.
-				selection={ NO_SELECTION }
-				onChangeView={ handleChangeView }
-				onChangeSelection={ onChangeSelection }
-			>
-				<DataViews.Layout />
-				{ showLoadMore && (
-					// DataViews suppresses its own load-more spinner when notes are
-					// grouped, so this stands in for it, pinned below the list rows.
-					<VStack alignment="center" style={ { flexShrink: 0, padding: '12px 0' } }>
-						<Spinner />
-					</VStack>
-				) }
-			</DataViews>
+					) }
+				</DataViews>
+			</SelectedNoteIdContext.Provider>
 		</div>
 	);
 };

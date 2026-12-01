@@ -275,7 +275,7 @@ export const usePlanTypesWithIntent = ( {
 			planTypes = [ TYPE_FREE, TYPE_PERSONAL, TYPE_PREMIUM, TYPE_BUSINESS, TYPE_ECOMMERCE ];
 			break;
 		case 'plans-playground':
-			planTypes = [ TYPE_PERSONAL, TYPE_PREMIUM, TYPE_BUSINESS, TYPE_ECOMMERCE ];
+			planTypes = [ TYPE_FREE, TYPE_PERSONAL, TYPE_PREMIUM, TYPE_BUSINESS, TYPE_ECOMMERCE ];
 			break;
 		case 'plans-playground-premium':
 			// This plan intent is currently not utilized but will be soon
@@ -332,7 +332,6 @@ const useGridPlans: UseGridPlansType = ( {
 	taglineOverrides,
 	isDomainOnlySite,
 	reflectStorageSelectionInPlanPrices,
-	useFocusedNewCopyTaglines,
 	usePlansGridRedesignNewDescription,
 	showBillingDescriptionForIncreasedRenewalPrice,
 } ) => {
@@ -418,7 +417,7 @@ const useGridPlans: UseGridPlansType = ( {
 		const availableForPurchase = !! ( isInSignup || plansAvailabilityForPurchase?.[ planSlug ] );
 		const isCurrentPlan = sitePlanSlug ? isSamePlan( sitePlanSlug, planSlug ) : false;
 
-		let tagline: TranslateResult = '';
+		let tagline: TranslateResult;
 		let hasIntentSpecificTagline = false;
 		if ( 'plans-newsletter' === intent ) {
 			tagline = planConstantObj.getNewsletterTagLine?.() ?? '';
@@ -453,12 +452,13 @@ const useGridPlans: UseGridPlansType = ( {
 		}
 
 		/*
-		 * The focused copy is written for the standard WordPress.com plans, so it only replaces a
-		 * tagline that is not already specific to this surface: an intent that supplies its own
-		 * (newsletter, blog onboarding, Woo hosting solutions), or a plan outside the wpcom group
-		 * that overrides getPlanTagline -- P2 Free, which is TYPE_FREE but GROUP_P2, is the live case.
+		 * The focused and redesign copy are written for the standard WordPress.com plans, so they
+		 * only replace a tagline that is not already specific to this surface: an intent that
+		 * supplies its own (newsletter, blog onboarding, Woo hosting solutions), or a plan outside
+		 * the wpcom group that overrides getPlanTagline -- P2 Free, which is TYPE_FREE but
+		 * GROUP_P2, is the live case.
 		 */
-		if ( useFocusedNewCopyTaglines && ! hasIntentSpecificTagline && isWpComPlan( planSlug ) ) {
+		if ( ! hasIntentSpecificTagline && isWpComPlan( planSlug ) ) {
 			const existingTagline = tagline;
 			if ( isFreePlan( planSlug ) ) {
 				tagline =
@@ -499,7 +499,11 @@ const useGridPlans: UseGridPlansType = ( {
 			}
 		}
 
-		if ( usePlansGridRedesignNewDescription ) {
+		if (
+			usePlansGridRedesignNewDescription &&
+			! hasIntentSpecificTagline &&
+			isWpComPlan( planSlug )
+		) {
 			const existingTagline = tagline;
 			if ( isFreePlan( planSlug ) ) {
 				tagline =
@@ -527,7 +531,7 @@ const useGridPlans: UseGridPlansType = ( {
 					)
 						? translate(
 								'For businesses and developers who need powerful tools and priority support.'
-						  )
+							)
 						: existingTagline;
 			} else if ( isEcommercePlan( planSlug ) ) {
 				tagline =
@@ -553,7 +557,7 @@ const useGridPlans: UseGridPlansType = ( {
 		// server-provided product name; fall back to its fixed path slug.
 		const productNameShort = isWpcomEnterpriseGridPlan( planSlug )
 			? 'enterprise'
-			: planObject?.productNameShort ?? null;
+			: ( planObject?.productNameShort ?? null );
 
 		// cartItemForPlan done in line here as it's a small piece of logic to pass another selector for
 		const cartItemForPlan =
@@ -561,7 +565,7 @@ const useGridPlans: UseGridPlansType = ( {
 				? null
 				: {
 						product_slug: planSlug,
-				  };
+					};
 
 		const isVisible = isGridPlanVisible( {
 			gridPlanSlug: planSlug,

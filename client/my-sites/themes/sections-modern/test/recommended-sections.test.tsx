@@ -1,10 +1,16 @@
 /**
- * @jest-environment jsdom
+ * @vitest-environment jsdom
  */
 import { render, screen } from '@testing-library/react';
+import { vi } from 'vitest';
 import RecommendedSections from '../recommended-sections';
+import type { ReactNode } from 'react';
 
-jest.mock( '../theme-section', () => {
+vi.mock( 'calypso/my-sites/site-redesign/design-your-own-card', () => ( {
+	DesignYourOwnCard: () => <a href="/site-redesign/example">Design Your Own</a>,
+} ) );
+
+vi.mock( '../theme-section', () => {
 	return {
 		__esModule: true,
 		default: ( {
@@ -12,11 +18,13 @@ jest.mock( '../theme-section', () => {
 			seeAllUrl,
 			variant,
 			sectionSlug,
+			leadingCard,
 		}: {
 			title: string;
 			seeAllUrl: string;
 			variant?: string;
 			sectionSlug: string;
+			leadingCard?: ReactNode;
 		} ) => (
 			<div
 				data-testid={ `theme-section-${ sectionSlug }` }
@@ -24,19 +32,20 @@ jest.mock( '../theme-section', () => {
 				data-see-all-url={ seeAllUrl }
 			>
 				{ title }
+				{ leadingCard }
 			</div>
 		),
 	};
 } );
 
-jest.mock( '../../banners-modern/ai-builder-banner', () => {
+vi.mock( '../../banners-modern/ai-builder-banner', () => {
 	return {
 		__esModule: true,
 		default: () => <div data-testid="ai-builder-banner">AI Builder Banner</div>,
 	};
 } );
 
-jest.mock( '../../banners-modern/difm-banner', () => {
+vi.mock( '../../banners-modern/difm-banner', () => {
 	return {
 		__esModule: true,
 		default: () => <div data-testid="difm-banner">DIFM Banner</div>,
@@ -44,12 +53,19 @@ jest.mock( '../../banners-modern/difm-banner', () => {
 } );
 
 const defaultProps = {
-	getActionLabel: jest.fn(),
-	getOptions: jest.fn(),
-	getScreenshotUrl: jest.fn(),
+	getActionLabel: vi.fn(),
+	getOptions: vi.fn(),
+	getScreenshotUrl: vi.fn(),
 };
 
 describe( 'RecommendedSections', () => {
+	test( 'offers redesign only in the first section', () => {
+		render( <RecommendedSections { ...defaultProps } /> );
+		expect( screen.getByTestId( 'theme-section-favorites' ) ).toContainElement(
+			screen.getByRole( 'link', { name: 'Design Your Own' } )
+		);
+	} );
+
 	test( 'renders all three sections', () => {
 		render( <RecommendedSections { ...defaultProps } /> );
 		expect( screen.getByTestId( 'theme-section-favorites' ) ).toBeVisible();

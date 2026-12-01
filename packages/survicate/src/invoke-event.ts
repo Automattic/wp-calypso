@@ -1,3 +1,4 @@
+import { isSupportSession } from '@automattic/calypso-support-session';
 import { select, subscribe } from '@wordpress/data';
 import { closeSurvicateSurvey } from './close-survey';
 import debug from './debug';
@@ -52,12 +53,16 @@ export function observeHelpCenter( onOpen: () => void, onClose: () => void ): ()
 
 /**
  * Why surveys should currently be suppressed, or `null` if they shouldn't.
- * The Help Center (store-based check — more reliable than DOM for a
- * non-`aria-modal` panel) takes precedence over a generic modal, so `modal`
- * is reported only when it is the sole reason — which is exactly what measures
- * the incremental effect of the modal rule.
+ * Checked most- to least-specific: a support session lasts the whole page
+ * lifetime, and the Help Center (store-based check — more reliable than DOM
+ * for a non-`aria-modal` panel) takes precedence over a generic modal, so
+ * `modal` is reported only when it is the sole reason — which is exactly what
+ * measures the incremental effect of the modal rule.
  */
 export function getSuppressionReason(): SuppressionReason | null {
+	if ( isSupportSession() ) {
+		return 'support_session';
+	}
 	if ( isHelpCenterOpen() ) {
 		return 'help_center';
 	}
@@ -68,8 +73,9 @@ export function getSuppressionReason(): SuppressionReason | null {
 }
 
 /**
- * Whether surveys should currently be suppressed: the Help Center is open
- * or some other modal dialog is on screen.
+ * Whether surveys should currently be suppressed: a Happiness Engineer is in a
+ * support session, the Help Center is open, or some other modal dialog is on
+ * screen.
  */
 export function shouldSuppressSurvey(): boolean {
 	return getSuppressionReason() !== null;
@@ -80,14 +86,16 @@ export function shouldSuppressSurvey(): boolean {
  * If the SDK is already loaded, fires immediately. Otherwise waits for the
  * `SurvicateReady` window event before invoking.
  *
- * Events are suppressed while the Help Center or another modal is open.
- *
+ * Events are suppressed during a support session, and while the Help Center
+ * or another modal is open.
+ * @param eventName The Survicate event to invoke.
+ * @param onInvoked Called once the event has actually been handed to the SDK, whether now or at `SurvicateReady`.
  * @returns A cleanup function that removes the event listener.
  */
-export function invokeSurvicateEvent( eventName: string ): () => void {
+export function invokeSurvicateEvent( eventName: string, onInvoked?: () => void ): () => void {
 	const suppressionReason = getSuppressionReason();
 	if ( suppressionReason ) {
-		debug( 'Survicate event "%s" suppressed (Help Center or a modal is open)', eventName );
+		debug( 'Survicate event "%s" suppressed (reason: %s)', eventName, suppressionReason );
 		recordSurveySuppressed( suppressionReason, 'invoke_event', { event_name: eventName } );
 		closeSurvicateSurvey();
 		return () => {};
@@ -95,6 +103,7 @@ export function invokeSurvicateEvent( eventName: string ): () => void {
 
 	if ( typeof window._sva !== 'undefined' && window._sva.invokeEvent ) {
 		window._sva.invokeEvent( eventName );
+		onInvoked?.();
 		return () => {};
 	}
 
@@ -107,6 +116,7 @@ export function invokeSurvicateEvent( eventName: string ): () => void {
 		}
 		if ( typeof window._sva !== 'undefined' && window._sva.invokeEvent ) {
 			window._sva.invokeEvent( eventName );
+			onInvoked?.();
 		}
 	};
 

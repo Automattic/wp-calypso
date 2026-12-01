@@ -1,19 +1,19 @@
 import { Card, ConfettiAnimation } from '@automattic/components';
 import { SiteDetails } from '@automattic/data-stores';
-import { ProgressBar, ExternalLink, Notice } from '@wordpress/components';
+import { ExternalLink, Notice } from '@wordpress/components';
 import { useReducedMotion } from '@wordpress/compose';
 import { __, sprintf } from '@wordpress/i18n';
 import { useI18n } from '@wordpress/react-i18n';
+import { Progress } from '@wordpress/ui';
 import { fixMe, translate } from 'i18n-calypso';
-import { Dispatch, SetStateAction, useCallback, useEffect, useState } from 'react';
+import { Dispatch, SetStateAction, useCallback, useEffect, useId, useState } from 'react';
 import pauseSubstackBillingImg from 'calypso/assets/images/importer/pause-substack-billing.webp';
 import { Steps, StepStatus } from 'calypso/data/paid-newsletter/use-paid-newsletter-query';
-import { useSelector } from 'calypso/state';
 import {
-	getSiteAdminUrl,
-	isJetpackMinimumVersion,
-	isJetpackSite,
-} from 'calypso/state/sites/selectors';
+	getNewsletterPageUrl,
+	getSubscribersUrl,
+} from 'calypso/lib/subscribers/get-subscribers-url';
+import { useSelector } from 'calypso/state';
 import ImporterActionButton from '../../importer-action-buttons/action-button';
 import ImporterActionButtonContainer from '../../importer-action-buttons/container';
 import { getImporterStatus, normalizeFromSite } from '../utils';
@@ -61,24 +61,18 @@ export default function Summary( {
 }: SummaryProps ) {
 	const { __ } = useI18n();
 	const prefersReducedMotion = useReducedMotion();
-	const adminPhpUrl =
-		useSelector( ( state ) => getSiteAdminUrl( state, selectedSite.ID, 'admin.php' ) ) ??
-		`${ selectedSite.URL }/wp-admin/admin.php`;
-	// The Newsletter page's Subscribers tab shipped in Jetpack 16.1. Below that,
-	// `page=jetpack-newsletter` renders the legacy settings app and ignores `p`, so those sites
-	// keep the Jetpack Cloud subscriber list. Simple sites always have it.
-	const hasNewsletterSubscribersTab = useSelector(
-		( state ) =>
-			! isJetpackSite( state, selectedSite.ID ) ||
-			!! isJetpackMinimumVersion( state, selectedSite.ID, '16.1' )
+	const descriptionId = useId();
+	// The Newsletter page reads its route from `p`. Overview is the default once that tab
+	// exists, so both Settings and Subscribers have to be asked for explicitly.
+	const newsletterSettingsUrl = useSelector( ( state ) =>
+		getNewsletterPageUrl( state, selectedSite.ID, {
+			tab: 'settings',
+			fallbackSiteUrl: selectedSite.URL,
+		} )
 	);
-	const newsletterUrl = `${ adminPhpUrl }?page=jetpack-newsletter`;
-	// The Newsletter page is a router that reads its route from `p`, and it opens on Subscribers,
-	// so settings has to be asked for as an encoded route rather than a plain query arg.
-	const newsletterSettingsUrl = `${ newsletterUrl }&p=${ encodeURIComponent( '/?tab=settings' ) }`;
-	const subscribersUrl = hasNewsletterSubscribersTab
-		? newsletterUrl
-		: `https://cloud.jetpack.com/subscribers/${ selectedSite.slug }`;
+	const subscribersUrl = useSelector( ( state ) =>
+		getSubscribersUrl( state, selectedSite.ID, { fallbackSiteUrl: selectedSite.URL } )
+	);
 	const [ isImportCompleted, setIsImportCompleted ] = useState( false );
 	const [ importStepsResults, setImportStepsResults ] = useState< Steps | null >();
 	const importerStatus = getImporterStatus( steps );
@@ -128,7 +122,7 @@ export default function Summary( {
 				<h2>{ __( 'Almost there…' ) }</h2>
 				<div className="summary__content">
 					<p>
-						<strong>
+						<strong id={ descriptionId }>
 							{ getSummaryDescription( steps?.content?.status, steps.subscribers.status ) }
 						</strong>
 						<br />
@@ -140,7 +134,15 @@ export default function Summary( {
 					) }
 				</p>
 				<p>
-					<ProgressBar className="is-larger-progress-bar" />
+					<Progress.Root
+						className="is-larger-progress-bar"
+						aria-labelledby={ descriptionId }
+						value={ null }
+					>
+						<Progress.Track>
+							<Progress.Indicator />
+						</Progress.Track>
+					</Progress.Root>
 				</p>
 			</Card>
 		);

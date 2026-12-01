@@ -10,7 +10,7 @@ import {
 	TextareaControl,
 	__experimentalVStack as VStack,
 } from '@wordpress/components';
-import { customLink, Icon, send, cautionFilled as warning } from '@wordpress/icons';
+import { customLink, Icon, send, caution as warning } from '@wordpress/icons';
 import { addQueryArgs } from '@wordpress/url';
 import clsx from 'clsx';
 import emailValidator from 'email-validator';
@@ -136,7 +136,10 @@ function RequestClientPayment( { checkoutItems, termPricing }: Props ) {
 		[ checkoutItems ]
 	);
 
-	const productIds = checkoutItems.map( ( item ) => item.product_id ).join( ',' );
+	// The referral takes one id per license, so a line's count repeats its id.
+	const productIds = checkoutItems
+		.flatMap( ( item ) => Array< number >( item.quantity ).fill( item.product_id ) )
+		.join( ',' );
 
 	const licenses = useMemo(
 		() =>
@@ -315,11 +318,11 @@ function RequestClientPayment( { checkoutItems, termPricing }: Props ) {
 										[ NEW_REFERRAL_ORDER_EMAIL_QUERY_PARAM_KEY ]: email,
 										[ NEW_REFERRAL_ORDER_CHECKOUT_URL_QUERY_PARAM_KEY ]: referral.checkout_url,
 										[ NEW_REFERRAL_ORDER_FLOW_TYPE_QUERY_PARAM_KEY ]: flowType,
-								  } )
+									} )
 								: addQueryArgs( A4A_FEEDBACK_LINK, {
 										args: { email },
 										type: FeedbackType.ReferralCompleted,
-								  } )
+									} )
 						);
 						setEmail( '' );
 						setMessage( '' );
@@ -341,7 +344,7 @@ function RequestClientPayment( { checkoutItems, termPricing }: Props ) {
 													),
 												},
 											}
-									  )
+										)
 									: error.message
 							)
 						);

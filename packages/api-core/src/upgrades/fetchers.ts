@@ -1,5 +1,5 @@
 import { wpcom } from '../wpcom-fetcher';
-import type { Purchase, RawPurchase, UpgradesCancelFeaturesResponse } from './types';
+import type { DowngradeInfo, Purchase, RawPurchase, UpgradesCancelFeaturesResponse } from './types';
 
 /**
  * Some data from the purchases endpoints are currently numeric strings but we
@@ -57,10 +57,30 @@ export async function fetchPurchase( purchaseId: number ): Promise< Purchase > {
 }
 
 export async function hasExtendedPurchase( purchaseId: number ): Promise< boolean > {
-	return await wpcom.req.get( {
+	const response = await wpcom.req.get( {
 		path: `/upgrades/${ purchaseId }/has-extended`,
 		apiNamespace: 'wpcom/v2',
 	} );
+	return response.has_extended;
+}
+
+/**
+ * Fetches the refund for changing a purchase to another product now, through
+ * the cancel endpoint's downgrade. Rejects for a change that can't be made now.
+ *
+ * GET /wpcom/v2/upgrades/{purchaseId}/downgrade-info
+ */
+export async function fetchDowngradeInfo(
+	purchaseId: number,
+	toProductId: number
+): Promise< DowngradeInfo > {
+	return await wpcom.req.get(
+		{
+			path: `/upgrades/${ purchaseId }/downgrade-info`,
+			apiNamespace: 'wpcom/v2',
+		},
+		{ to_product_id: toProductId }
+	);
 }
 
 /**

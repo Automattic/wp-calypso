@@ -1,11 +1,12 @@
 import { DomainSubtype, Domain } from '@automattic/api-core';
-import { Link } from '@tanstack/react-router';
+import { useHasEnTranslation } from '@automattic/i18n-utils';
 import { createInterpolateElement } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
 import { domainNameServersRoute } from '../../app/router/domains';
 import { siteDomainsRoute } from '../../app/router/sites';
 import InlineSupportLink from '../../components/inline-support-link';
 import { Notice } from '../../components/notice';
+import RouterLink from '../../components/router-link';
 
 interface DomainForwardingNoticeProps {
 	domainName: string;
@@ -16,6 +17,8 @@ export const DomainForwardingNotice = ( {
 	domainName,
 	domainData,
 }: DomainForwardingNoticeProps ) => {
+	const hasEnTranslation = useHasEnTranslation();
+
 	if ( ! domainData?.has_wpcom_nameservers ) {
 		if ( domainData.subtype.id === DomainSubtype.DOMAIN_CONNECTION ) {
 			return (
@@ -38,7 +41,7 @@ export const DomainForwardingNotice = ( {
 						'This means that the Domain Forwarding records you’re editing won’t be in effect until you switch to use WordPress.com name servers. <link>You can update your name servers here</link>'
 					),
 					{
-						link: <Link to={ domainNameServersRoute.fullPath } params={ { domainName } } />,
+						link: <RouterLink to={ domainNameServersRoute.fullPath } params={ { domainName } } />,
 					}
 				) }
 			</Notice>
@@ -46,19 +49,36 @@ export const DomainForwardingNotice = ( {
 	} else if ( domainData?.primary_domain && ! domainData?.is_domain_only_site ) {
 		return (
 			<Notice variant="info">
-				{ createInterpolateElement(
-					__(
-						'This domain is your site’s main address. You can forward subdomains or <link>set a new primary site address</link> to forward the root domain.'
-					),
-					{
-						link: (
-							<Link
-								to={ siteDomainsRoute.fullPath }
-								params={ { siteSlug: domainData?.site_slug } }
-							/>
-						),
-					}
-				) }
+				{ hasEnTranslation(
+					'<domainName/> is your site’s main address, so only a subdomain can be forwarded. <link>Set a new primary site address</link> to forward the whole name.'
+				)
+					? createInterpolateElement(
+							__(
+								'<domainName/> is your site’s main address, so only a subdomain can be forwarded. <link>Set a new primary site address</link> to forward the whole name.'
+							),
+							{
+								domainName: <>{ domainName }</>,
+								link: (
+									<RouterLink
+										to={ siteDomainsRoute.fullPath }
+										params={ { siteSlug: domainData?.site_slug } }
+									/>
+								),
+							}
+						)
+					: createInterpolateElement(
+							__(
+								'This domain is your site’s main address. You can forward subdomains or <link>set a new primary site address</link> to forward the root domain.'
+							),
+							{
+								link: (
+									<RouterLink
+										to={ siteDomainsRoute.fullPath }
+										params={ { siteSlug: domainData?.site_slug } }
+									/>
+								),
+							}
+						) }
 			</Notice>
 		);
 	}

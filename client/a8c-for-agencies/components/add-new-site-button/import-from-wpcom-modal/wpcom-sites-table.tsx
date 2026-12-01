@@ -20,6 +20,7 @@ import WPCOMSitesTableContent from './table-content';
 
 export type SiteItem = {
 	id: number;
+	name: string;
 	site: string;
 	date: string;
 	type: string;
@@ -86,9 +87,10 @@ export default function WPCOMSitesTable( {
 				site
 					? {
 							id: site.ID,
+							name: site.name ?? '',
 							site: urlToSlug( site.URL ),
 							date: site.options?.created_at || '',
-					  }
+						}
 					: undefined
 			)
 			.filter( Boolean ) as SiteItem[];
@@ -127,7 +129,8 @@ export default function WPCOMSitesTable( {
 									/>
 								</div>
 							),
-							getValue: () => '-' as string,
+							getValue: ( { item }: { item: SiteItem } ) => item.site,
+							enableGlobalSearch: true,
 							render: ( { item }: { item: SiteItem } ) => (
 								<div className="wpcom-sites-table__site-mobile">
 									<CheckboxControl
@@ -146,7 +149,15 @@ export default function WPCOMSitesTable( {
 							enableHiding: false,
 							enableSorting: false,
 						},
-				  ]
+						{
+							id: 'name',
+							label: translate( 'Name' ),
+							getValue: ( { item }: { item: SiteItem } ) => item.name,
+							enableGlobalSearch: true,
+							enableHiding: false,
+							enableSorting: false,
+						},
+					]
 				: [
 						{
 							id: 'site',
@@ -160,7 +171,8 @@ export default function WPCOMSitesTable( {
 									/>
 								</div>
 							),
-							getValue: () => '-' as string,
+							getValue: ( { item }: { item: SiteItem } ) => item.site,
+							enableGlobalSearch: true,
 							render: ( { item }: { item: SiteItem } ) => (
 								<CheckboxControl
 									className="view-details-button"
@@ -191,7 +203,15 @@ export default function WPCOMSitesTable( {
 							enableHiding: false,
 							enableSorting: false,
 						},
-				  ],
+						{
+							id: 'name',
+							label: translate( 'Name' ),
+							getValue: ( { item }: { item: SiteItem } ) => item.name,
+							enableGlobalSearch: true,
+							enableHiding: false,
+							enableSorting: false,
+						},
+					],
 		[ isDesktop, items.length, onSelectAllSites, onSelectSite, selectedSites, translate ]
 	);
 

@@ -7,6 +7,7 @@ import {
 	type Domain,
 } from '@automattic/api-core';
 import { bulkDomainsActionMutation, domainWhoisValidateMutation } from '@automattic/api-queries';
+import { formatNumber } from '@automattic/number-formatters';
 import { useMutation } from '@tanstack/react-query';
 import { useRouter } from '@tanstack/react-router';
 import { useDispatch } from '@wordpress/data';
@@ -15,6 +16,7 @@ import { store as noticesStore } from '@wordpress/notices';
 import { useMemo } from 'react';
 import Breadcrumbs from '../../app/breadcrumbs';
 import { domainsContactInfoRoute, domainsIndexRoute } from '../../app/router/domains';
+import { withSnackbar } from '../../app/snackbars/with-snackbar';
 import {
 	isCaDomain,
 	mapWhoisExtraToCaContactExtra,
@@ -73,7 +75,7 @@ const getFieldMapping = ( field: string ) => {
 };
 
 export default function DomainsContactInfo() {
-	const { createSuccessNotice, createErrorNotice } = useDispatch( noticesStore );
+	const { createErrorNotice } = useDispatch( noticesStore );
 	const router = useRouter();
 
 	const { selectedDomains } = domainsContactInfoRoute.useLoaderDeps() as {
@@ -167,7 +169,10 @@ export default function DomainsContactInfo() {
 	} = useMutation( domainWhoisValidateMutation( selectedDomains ) );
 
 	const { mutate: bulkDomainsAction, isPending: isUpdatePending } = useMutation(
-		bulkDomainsActionMutation()
+		withSnackbar( bulkDomainsActionMutation(), {
+			success: __( 'Contact details saved.' ),
+			error: { source: 'server' },
+		} )
 	);
 
 	const handleSubmit = ( originalData: DomainContactDetails ) => {
@@ -185,23 +190,19 @@ export default function DomainsContactInfo() {
 						},
 						{
 							onSuccess: () => {
-								createSuccessNotice( __( 'Contact details saved.' ), { type: 'snackbar' } );
 								router.navigate( { to: domainsIndexRoute.fullPath } );
-							},
-							onError: ( error: Error ) => {
-								createErrorNotice( error.message, {
-									type: 'snackbar',
-								} );
 							},
 						}
 					);
 				} else {
+					// eslint-disable-next-line no-restricted-syntax -- It reports a failure that the response returns on success.
 					createErrorNotice( data.messages_simple.join( ' ' ), {
 						type: 'snackbar',
 					} );
 				}
 			},
 			onError: ( error: Error ) => {
+				// eslint-disable-next-line no-restricted-syntax -- The same mutation validates the form, where errors show on the fields.
 				createErrorNotice( error.message, {
 					type: 'snackbar',
 				} );
@@ -210,10 +211,10 @@ export default function DomainsContactInfo() {
 	};
 
 	const editingMessage =
-		/* translators: %(domainCount)d: the number of domains */
+		/* translators: %(domainCount)s: the formatted number of domains */
 		_n(
-			'Editing contact details for %(domainCount)d domain:',
-			'Editing contact details for %(domainCount)d domains:',
+			'Editing contact details for %(domainCount)s domain:',
+			'Editing contact details for %(domainCount)s domains:',
 			selectedDomains.length
 		);
 
@@ -234,7 +235,9 @@ export default function DomainsContactInfo() {
 				beforeForm={
 					<Notice
 						variant="warning"
-						title={ sprintf( editingMessage, { domainCount: selectedDomains.length } ) }
+						title={ sprintf( editingMessage, {
+							domainCount: formatNumber( selectedDomains.length ),
+						} ) }
 					>
 						<ul style={ { paddingLeft: 0 } }>
 							{ selectedDomains.map( ( domain ) => (

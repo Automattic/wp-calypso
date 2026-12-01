@@ -17,7 +17,7 @@ client/my-sites/checkout/
 │   ├── payment-methods/               # One UI component per processor
 │   ├── hooks/use-create-payment-methods/  # Generates PaymentMethod[] from cart + server config
 │   └── lib/
-│       ├── wpcom-store.ts               # @wordpress/data store (not Redux — checkout-specific state)
+│       ├── checkout-stores.ts           # Checkout form state (contact details, VAT, reCAPTCHA id)
 │       ├── leave-checkout.ts            # navigate() trap — see pitfall #6
 │       └── *-processor.ts              # One per payment method (13 files)
 ├── get-thank-you-page-url/          # 800+ lines, exhaustive tests — see pitfall #5
@@ -41,11 +41,61 @@ The sidebar/summary view is NOT a step — visibility is manually managed via
 
 ### Checkout State
 
-- **Redux** — global state (site, user, notices)
-- **`@wordpress/data` store** (`wpcom-store.ts`) — checkout-specific: contact details, VAT,
-  domain validation results, form touched fields
+- **Host context** (`src/hooks/use-checkout-host.tsx`) — what the page hosting checkout
+  decides: the cart key (`useCheckoutCartKey()`), the site (`useCheckoutSiteId()`), the
+  logged-in user (`useCheckoutUser()`), the kind of checkout (`useCheckoutSitelessType()`,
+  `useIsGiftCheckout()`), what the flow that sent the buyer said (`useCheckoutSignupFlow()`)
+  and where to send the buyer back to (`useCheckoutReturnUrls()`; processors get the same
+  values in their options). See [Decoupling from the host page](#decoupling-from-the-host-page-in-progress).
+- **Redux** — legacy, being removed from core checkout: notices, route history, initial query
+  arguments. Don't add new uses.
+- **Checkout stores** (`checkout-stores.ts`) — module-level value stores (`value-store.ts`)
+  for checkout-specific form state: contact details (including touched fields and domain
+  validation errors; read with `useContactDetails()`, changed with `contactDetailsActions`),
+  the VAT details in the form, and the reCAPTCHA client id. Tests call
+  `resetCheckoutStores()` in `beforeEach`. Don't use `@wordpress/data` for new state.
 - **`useFormStatus()`** from `composite-checkout` — LOADING, READY, SUBMITTING
 - **`useTransactionStatus()`** — NOT_STARTED, PENDING, COMPLETE, REDIRECTING, ERROR
+
+### Decoupling from the host page (in progress)
+
+Checkout is being made movable, so that it can render in a modal on another page or inside
+the Dashboard, which can't import `calypso/*` (SHILL-2838). It's being done in slices, so
+the old and new patterns both exist for now. New code must follow the new ones and must not
+add coupling that a later slice would have to undo.
+
+"Core checkout" means what `CheckoutMain` renders: `src/` and the components it pulls in.
+The route controller (`controller.jsx`, `index.js`), the checkout masterbar, the thank-you
+and pending pages and the stepper are hosts or neighbours of checkout, not core checkout.
+
+In core checkout:
+
+- **Get host facts from the host.** Use the hooks from `CheckoutHostProvider`, not
+  `useCartKey()`, `getSelectedSite*`, `getCurrentUser` or `isUserLoggedIn`. If checkout needs
+  something new from its host, add it to `CheckoutHostProvider` and have every host provide it:
+  `CheckoutMain` props (filled in by the controller and the other pages that render it),
+  `PurchaseModal` and `CalypsoCheckoutHostProvider`.
+- **Don't read the URL.** Don't use `window.location` (path, query arguments, origin) or the
+  route to decide what checkout shows or does. Prefer what the cart says (its products,
+  `gift_details`, a renewal's siteless type), then a host value. For a URL to come back to
+  (a cancel URL, a login redirect) or the pending page, use `getCheckoutUrl()` and
+  `pendingPageOrigin` from the host. Parsing the route belongs in the controller or
+  `CalypsoCheckoutHostProvider`. Existing URL reads are being replaced.
+- **Don't add Redux.** No new `calypso/state` selectors, dispatches or `connect()`. Fetch data
+  with `@automattic/api-queries`, and keep checkout state in checkout stores or React state.
+  Notices, route history (`getPreviousRoute`, `getInitialQueryArguments`),
+  `jetpack-pro-redirect-modal` and `reduxDispatch` in processors are still Redux; don't add
+  new uses while they're replaced.
+- **Don't import other Calypso sections.** No new imports from `landing/stepper`, `signup`,
+  `customer-home`, `plans-features-main`, `me/purchases`, `my-sites/email` or
+  `calypso/dashboard`. Anything checkout needs from them should move into checkout or a
+  package. Don't add new uses of `@automattic/calypso-products` either (see
+  `packages/calypso-products/AGENTS.md`): read product data from the cart or the API.
+- **Don't navigate the window from new code.** Leaving checkout and going on after a purchase
+  will become the host's job. Send new exits through `leaveCheckout()` and the existing
+  post-purchase callback instead of setting `window.location` or calling `page()`.
+- **Don't assume a full page.** Checkout may end up in a modal: don't add new `100vh` sizing,
+  `.is-section-checkout` rules or dependencies on the layout or masterbar.
 
 ### Payment Processing
 

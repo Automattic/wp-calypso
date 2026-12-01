@@ -12,14 +12,10 @@ const EMPTY_RESULT = [] as Array< UTMMetricItem >;
  */
 export function getMetrics( state: AppState, siteId: number, postId?: number ) {
 	const metrics = postId
-		? state?.stats?.utmMetrics?.data?.[ siteId ]?.metricsByPost?.[ postId ] ?? EMPTY_RESULT
-		: state?.stats?.utmMetrics?.data?.[ siteId ]?.metrics ?? EMPTY_RESULT;
+		? ( state?.stats?.utmMetrics?.data?.[ siteId ]?.metricsByPost?.[ postId ] ?? EMPTY_RESULT )
+		: ( state?.stats?.utmMetrics?.data?.[ siteId ]?.metrics ?? EMPTY_RESULT );
 
 	return metrics;
-}
-
-export function getTopPosts( state: AppState, siteId: number ) {
-	return state?.stats?.utmMetrics?.data?.[ siteId ]?.topPosts ?? {};
 }
 
 /**

@@ -1,12 +1,13 @@
 import { Visibility } from '@automattic/data-stores';
+import { type Mock, vi } from 'vitest';
 import wpcom from 'calypso/lib/wp'; // eslint-disable-line no-restricted-imports
 import { createSite, getNewSiteParams } from '..';
-import { HOSTING_LP_FLOW } from '../../utils/flows';
+import { HOSTING_LP_FLOW, ONBOARDING_FLOW } from '../../utils/flows';
 import wpcomRequest from '../../wpcom-request';
 
-jest.mock( 'calypso/lib/wp', () => ( { req: { post: jest.fn() } } ), { virtual: true } );
-jest.mock( '../../wpcom-request', () => jest.fn() );
-jest.mock( '@automattic/calypso-config', () => {
+vi.mock( 'calypso/lib/wp', () => ( { default: { req: { post: vi.fn() } } } ) );
+vi.mock( '../../wpcom-request', () => ( { default: vi.fn() } ) );
+vi.mock( '@automattic/calypso-config', () => {
 	const config = ( key: string ) => `config:${ key }`;
 	config.isEnabled = () => false;
 	return { __esModule: true, default: config, isEnabled: config.isEnabled };
@@ -17,10 +18,10 @@ jest.mock( '@automattic/calypso-config', () => {
 // login cookie instead, which any login, logout or second signup in the browser invalidates. So
 // site creation must go through the shared client, as the other site-creation paths do.
 describe( 'createSite', () => {
-	afterEach( () => jest.clearAllMocks() );
+	afterEach( () => vi.clearAllMocks() );
 
 	test( 'posts /sites/new through the shared wpcom client, not the bare proxy', async () => {
-		( wpcom.req.post as jest.Mock ).mockResolvedValue( {
+		( wpcom.req.post as Mock ).mockResolvedValue( {
 			success: true,
 			blog_details: { url: 'https://example.wordpress.com', blogid: 123 },
 		} );
@@ -32,7 +33,6 @@ describe( 'createSite', () => {
 			'Example',
 			'#113AF5',
 			false,
-			'exampleuser',
 			null,
 			'example'
 		);
@@ -64,7 +64,6 @@ describe( 'getNewSiteParams', () => {
 			siteAccentColor: '#deface',
 			useThemeHeadstart: false,
 			siteVisibility: Visibility.Private,
-			username: 'testuser',
 			...partialParams,
 			partnerBundle: partialParams.partnerBundle ?? null,
 		} satisfies Parameters< typeof getNewSiteParams >[ 0 ];
@@ -137,40 +136,25 @@ describe( 'getNewSiteParams', () => {
 		);
 	} );
 
-	test( 'blog_name hint falls back to the username when no site URL or title is present', () => {
-		expect(
-			getNewSiteParams(
-				testParams( {
-					flowToCheck: HOSTING_LP_FLOW,
-					siteUrl: undefined,
-					siteTitle: '',
-					username: 'janedoe',
+	test.each( [ 'test-flow', ONBOARDING_FLOW, HOSTING_LP_FLOW, 'copy-site', 'do-it-for-me' ] )(
+		'%s flow sends an empty blog_name when no site URL or title is present',
+		( flowToCheck ) => {
+			expect(
+				getNewSiteParams(
+					testParams( {
+						flowToCheck,
+						siteUrl: undefined,
+						siteTitle: '',
+					} )
+				)
+			).toEqual(
+				expect.objectContaining( {
+					blog_name: '',
+					find_available_url: true,
 				} )
-			)
-		).toEqual(
-			expect.objectContaining( {
-				blog_name: '',
-				find_available_url: true,
-			} )
-		);
-	} );
-
-	test( 'Hosting flow does not fall back to username when site title and URL are missing', () => {
-		expect(
-			getNewSiteParams(
-				testParams( {
-					siteUrl: undefined,
-					siteTitle: '',
-					username: 'janedoe',
-				} )
-			)
-		).toEqual(
-			expect.objectContaining( {
-				blog_name: 'janedoe',
-				find_available_url: true,
-			} )
-		);
-	} );
+			);
+		}
+	);
 
 	test( 'blog_name hint uses the site URL when present', () => {
 		expect(
@@ -178,7 +162,6 @@ describe( 'getNewSiteParams', () => {
 				testParams( {
 					siteUrl: 'testing123.wordpress.com',
 					siteTitle: 'Testing Inc.',
-					username: 'janedoe',
 				} )
 			)
 		).toEqual(
@@ -195,7 +178,6 @@ describe( 'getNewSiteParams', () => {
 				testParams( {
 					siteUrl: 'example.com',
 					siteTitle: 'Testing Inc.',
-					username: 'janedoe',
 				} )
 			)
 		).toEqual(
@@ -212,7 +194,6 @@ describe( 'getNewSiteParams', () => {
 				testParams( {
 					siteUrl: 'mysite.tech.blog',
 					siteTitle: 'Testing Inc.',
-					username: 'janedoe',
 				} )
 			)
 		).toEqual(

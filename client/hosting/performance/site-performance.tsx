@@ -12,12 +12,12 @@ import NavigationHeader from 'calypso/components/navigation-header';
 import PreLaunchSiteModal from 'calypso/components/pre-launch-site-modal';
 import {
 	DeviceTabProvider,
+	TabType,
 	useDeviceTab,
 } from 'calypso/hosting/performance/contexts/device-tab-context';
 import isA8CForAgencies from 'calypso/lib/a8c-for-agencies/is-a8c-for-agencies';
 import { recordTracksEvent } from 'calypso/lib/analytics/tracks';
 import { useSiteLaunchGatingVariant } from 'calypso/lib/use-site-launch-gating-variant';
-import { TabType } from 'calypso/performance-profiler/components/header';
 import { profilerVersion } from 'calypso/performance-profiler/utils/profiler-version';
 import { trackReportCompletedEvent } from 'calypso/performance-profiler/utils/track-report-events';
 import { useDispatch, useSelector } from 'calypso/state';
@@ -207,13 +207,13 @@ const SitePerformanceContent = ( { path }: { path?: string } ) => {
 		} );
 
 		// Gating: 'semi_gated_site_launch' is the shipped default, routing to
-		// `/start/launch-site` via the pre-launch bridge. Other branches are
+		// `/setup/launch-site` via the pre-launch bridge. Other branches are
 		// scaffolding for future experiments; see useSiteLaunchGatingVariant().
 		switch ( experimentVariant ) {
 			case 'semi_gated_site_launch':
 			case null:
 			default: {
-				const url = addQueryArgs( '/start/launch-site', {
+				const url = addQueryArgs( '/setup/launch-site', {
 					siteSlug: site?.slug,
 					back_to: window.location.pathname,
 				} );
@@ -251,7 +251,7 @@ const SitePerformanceContent = ( { path }: { path?: string } ) => {
 					value: '-2',
 					disabled: true,
 				},
-		  ]
+			]
 		: pageOptions;
 
 	const pageSelector = (
@@ -329,7 +329,7 @@ const SitePerformanceContent = ( { path }: { path?: string } ) => {
 							/>
 						),
 					},
-			  } )
+				} )
 			: translate(
 					'Optimize your site for lightning-fast performance. {{link}}Learn more.{{/link}}',
 					{
@@ -337,7 +337,7 @@ const SitePerformanceContent = ( { path }: { path?: string } ) => {
 							link: <InlineSupportLink { ...getSupportLinkProps() } />,
 						},
 					}
-			  );
+				);
 
 	if ( ! isSiteAtomic && ! isSiteFlex ) {
 		return null;

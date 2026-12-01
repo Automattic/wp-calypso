@@ -7,6 +7,7 @@ import {
 } from '@tanstack/react-query';
 import { act, renderHook, waitFor } from '@testing-library/react';
 import nock from 'nock';
+import { vi } from 'vitest';
 import {
 	followSiteMutation,
 	siteSubscriptionsQuery,
@@ -16,6 +17,7 @@ import {
 	getSiteSubscriptionsCountFromData,
 	getSiteSubscriptionsFromData,
 	getSiteSubscriptionsQueryKey,
+	getHasAllSiteSubscriptionsFromData,
 	getIsSubscribedFromData,
 	getSiteSubscriptionFromData,
 	getOrganizationSiteSubscriptionsFromData,
@@ -417,6 +419,44 @@ describe( 'follow selectors and cache helpers', () => {
 	} );
 } );
 
+describe( 'getHasAllSiteSubscriptionsFromData', () => {
+	// Pages as the API returns them: `number` is the rows on that page.
+	const makePages = ( rowsPerPage: number[], totalCount: number | null ) => ( {
+		pages: rowsPerPage.map( ( rows, index ) => ( {
+			subscriptions: Array.from( { length: rows }, () => makeFollow() ),
+			totalCount,
+			page: index + 1,
+			number: rows,
+		} ) ),
+		pageParams: rowsPerPage.map( ( _, index ) => index + 1 ),
+	} );
+
+	it( 'is false with nothing cached', () => {
+		expect( getHasAllSiteSubscriptionsFromData( undefined ) ).toBe( false );
+	} );
+
+	it( 'is true once the requested rows cover the total, even if pages came back short', () => {
+		expect(
+			getHasAllSiteSubscriptionsFromData( makePages( [ 8, 0, 0, 2, 2, 23, 0, 0, 0 ], 814 ) )
+		).toBe( true );
+	} );
+
+	it( 'is false while pages are still to come', () => {
+		expect( getHasAllSiteSubscriptionsFromData( makePages( [ 100, 100 ], 814 ) ) ).toBe( false );
+	} );
+
+	it( 'is false past the 2,000-row cap', () => {
+		expect( getHasAllSiteSubscriptionsFromData( makePages( Array( 20 ).fill( 100 ), 2500 ) ) ).toBe(
+			false
+		);
+	} );
+
+	it( 'without a total, is true only after an empty last page', () => {
+		expect( getHasAllSiteSubscriptionsFromData( makePages( [ 100 ], null ) ) ).toBe( false );
+		expect( getHasAllSiteSubscriptionsFromData( makePages( [ 100, 0 ], null ) ) ).toBe( true );
+	} );
+} );
+
 describe( 'patchSubscriptionSeenCount', () => {
 	it( 'does not patch when the subscriptions query has no cached data', () => {
 		const client = newClient();
@@ -541,7 +581,7 @@ describe( 'follow mutations', () => {
 			.post( '/rest/v1.1/read/following/mine/delete', { sub_id: 1234 } )
 			.reply( 200, { subscribed: false } );
 		const client = newClient();
-		const invalidateQueries = jest.spyOn( client, 'invalidateQueries' );
+		const invalidateQueries = vi.spyOn( client, 'invalidateQueries' );
 		client.setQueryData( getSiteSubscriptionsQueryKey(), makeData( [ makeFollow() ] ) );
 
 		const { result } = renderHook( () => useMutation( unfollowSiteMutation( client ) ), {
@@ -576,7 +616,7 @@ describe( 'follow mutations', () => {
 				} ),
 			] )
 		);
-		const invalidateQueries = jest.spyOn( client, 'invalidateQueries' );
+		const invalidateQueries = vi.spyOn( client, 'invalidateQueries' );
 
 		const { result } = renderHook( () => useMutation( unfollowSiteMutation( client ) ), {
 			wrapper: makeWrapper( client ),

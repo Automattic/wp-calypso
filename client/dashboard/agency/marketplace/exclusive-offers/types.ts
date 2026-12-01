@@ -4,12 +4,14 @@ export type PartnerOffer = {
 	id: string;
 	type?: string;
 	offerType: string;
+	badge?: string;
 	product?: string;
 	productType?: string;
 	logo: ReactNode;
 	title: string;
 	description: string;
 	termsUrl?: string;
+	tracksEventName?: string;
 	cta: {
 		label: string;
 		url: string;
@@ -27,3 +29,12 @@ export type RecordTracksEvent = (
 	eventName: string,
 	properties?: Record< string, unknown >
 ) => void;
+
+export interface PartnerOfferLinks {
+	hostingWpcom: string;
+	hostingPressable: string;
+	referPressablePremium: string;
+	referEnterprise: string;
+	products: string;
+	woopayments: string;
+}

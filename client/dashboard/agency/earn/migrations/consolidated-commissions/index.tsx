@@ -1,12 +1,9 @@
 import { formatCurrency } from '@automattic/number-formatters';
-import {
-	__experimentalGrid as Grid,
-	__experimentalText as Text,
-	__experimentalVStack as VStack,
-	ExternalLink,
-} from '@wordpress/components';
+import { __experimentalText as Text, __experimentalVStack as VStack } from '@wordpress/components';
 import { __, sprintf } from '@wordpress/i18n';
+import { Link } from '@wordpress/ui';
 import ConsolidatedStatCard from '../../../../components/consolidated-stat-card';
+import Grid from '../../../../components/grid';
 import type { TaggedSite } from '../types';
 
 const PROGRAM_INCENTIVES_URL = 'https://automattic.com/for-agencies/program-incentives/#migrations';
@@ -36,7 +33,7 @@ export default function MigrationsConsolidatedCommissions( { items }: { items: T
 		<Grid
 			className="consolidated-commissions"
 			templateColumns="repeat(auto-fit, minmax(240px, 1fr))"
-			gap={ 4 }
+			gap="lg"
 		>
 			<ConsolidatedStatCard
 				value={ formatCurrency( migrationCommissions, 'USD' ) }
@@ -54,7 +51,9 @@ export default function MigrationsConsolidatedCommissions( { items }: { items: T
 							) }
 						</Text>
 						<Text>
-							<ExternalLink href={ PROGRAM_INCENTIVES_URL }>{ __( 'Learn more' ) }</ExternalLink>
+							<Link openInNewTab href={ PROGRAM_INCENTIVES_URL }>
+								{ __( 'Learn more' ) }
+							</Link>
 						</Text>
 					</VStack>
 				}

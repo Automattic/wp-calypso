@@ -6,12 +6,7 @@ import { connect } from 'react-redux';
 import DropZone from 'calypso/components/drop-zone';
 import { UploadingPane as UploadingPaneBase } from 'calypso/my-sites/importer/uploading-pane';
 import { upload } from 'calypso/signup/icons';
-import {
-	startMappingAuthors,
-	startUpload,
-	startImporting,
-	failPreUpload,
-} from 'calypso/state/imports/actions';
+import { startMappingAuthors, startUpload, failPreUpload } from 'calypso/state/imports/actions';
 import { appStates } from 'calypso/state/imports/constants';
 import {
 	getUploadFilename,
@@ -34,7 +29,7 @@ export class UploadingPane extends UploadingPaneBase {
 				importerState === appStates.UPLOADING && uploadPercent < 99
 					? this.props.translate( 'Uploading %(filename)s\u2026', {
 							args: { filename: truncate( filename, { length: 40 } ) },
-					  } )
+						} )
 					: this.props.translate( 'Processing uploaded file\u2026' );
 
 			// Override ProgressBar color and force 'compact'
@@ -101,5 +96,5 @@ export default connect(
 		filename: getUploadFilename( state ),
 		percentComplete: getUploadPercentComplete( state ),
 	} ),
-	{ startMappingAuthors, startUpload, failPreUpload, startImporting }
+	{ startMappingAuthors, startUpload, failPreUpload }
 )( localize( UploadingPane ) );

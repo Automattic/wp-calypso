@@ -9,12 +9,12 @@ import PreferencesAppearance from '../preferences-appearance';
 import PreferencesBlockedSites from '../preferences-blocked-sites';
 import PreferencesDefaultsSummary from '../preferences-defaults/summary';
 import PreferencesLanguage from '../preferences-language';
-import PreferencesNewHostingDashboard from '../preferences-new-hosting-dashboard';
 import PreferencesPrivacy from '../preferences-privacy';
+import PreferencesReader from '../preferences-reader';
 import PreferencesWordPressLabs from '../preferences-wordpress-labs';
 
 export default function Preferences() {
-	const { optIn, supports } = useAppContext();
+	const { supports } = useAppContext();
 
 	return (
 		<PageLayout
@@ -27,13 +27,13 @@ export default function Preferences() {
 			}
 		>
 			<SummaryButtonList>
-				{ optIn ? <PreferencesNewHostingDashboard /> : null }
 				{ isEnabled( 'wordpress-labs' ) ? <PreferencesWordPressLabs /> : null }
 				<PreferencesAppearance />
 				{ isEnabled( 'mcp-settings' ) ? <PreferencesAiMcp /> : null }
 				<PreferencesLanguage />
 				<PreferencesDefaultsSummary />
 				<PreferencesPrivacy />
+				{ supports.reader ? <PreferencesReader /> : null }
 				{ supports.reader ? <PreferencesBlockedSites /> : null }
 			</SummaryButtonList>
 		</PageLayout>

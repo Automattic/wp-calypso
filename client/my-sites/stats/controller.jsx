@@ -46,8 +46,8 @@ function getNumPeriodAgo( momentSiteZone, date, period ) {
 	let numPeriodAgo;
 
 	switch ( period ) {
+		// The Hours tab's arrows move a day at a time, like the Days tab.
 		case 'hour':
-			numPeriodAgo = durationAgo.asHours();
 		case 'day':
 			numPeriodAgo = durationAgo.asDays();
 			break;
@@ -626,3 +626,4 @@ export { default as insights } from './pages/insights/controller';
 export { default as realtime } from './pages/realtime/controller';
 export { default as subscribers } from './pages/subscribers/controller';
 export { default as purchase } from './pages/purchase/controller';
+export { default as settings } from './pages/settings/controller';

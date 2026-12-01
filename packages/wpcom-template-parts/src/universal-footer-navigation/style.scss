@@ -877,12 +877,12 @@
 }
 
 .wpcom-global-nav-footer--2026 {
-	/* Studio palette: gray-100 #101517, gray-50 #646970, gray-20 #a7aaad,
+	/* Studio palette: gray-100 #101517, gray-50 #646970, gray-10 #c3c4c7,
 	   blue-50 #3858e9, blue-70 #1d35b4. */
 	--lp-footer-primary-color-rgb: 16, 21, 23;
 	--lp-footer-secondary-color: #646970;
 	--lp-footer-secondary-color-rgb: 100, 105, 112;
-	--lp-footer-control-border-color: #a7aaad;
+	--lp-footer-control-border-color: #c3c4c7;
 	--lp-footer-focus-color: #3858e9;
 	--lp-footer-automattic-hover-color: #1d35b4;
 
@@ -908,6 +908,11 @@
 		}
 	}
 
+	/* Older iOS Safari ignores `list-style: none` on accordion headers. */
+	summary::-webkit-details-marker {
+		display: none;
+	}
+
 	/* From L the accordion headers are plain headings and do not transition. */
 	@media ( min-width: 1152px ) {
 		> .lp-footer-section .lp-footer-stack > summary {
@@ -921,6 +926,8 @@
 	}
 
 	.lp-footer-logo {
+		width: 190px;
+		height: 25.6px;
 		fill: #3858e9;
 	}
 
@@ -934,12 +941,16 @@
 		color: var( --lp-footer-secondary-color );
 	}
 
-	/* No arrow on external links. */
-	.lp-link-chevron-external.lp-link-chevron-external::after {
-		content: none;
+
+	.lp-footer-stack {
+		margin: 0;
 	}
 
-	/* Mobile: start-aligned rows and a 46px accordion pitch (26 line + 9 padding + 11 gap). */
+	.lp-footer-stack__summary {
+		padding: 0;
+	}
+
+	/* Mobile accordion: 26px lines, 22px around headings, 10px between links. */
 	@media ( max-width: 1151px ) {
 		.lp-flex--justify-center {
 			justify-content: flex-start;
@@ -950,7 +961,16 @@
 		}
 
 		.lp-grid--type-footer.lp-grid--gutter-y-4 {
-			grid-row-gap: 11px;
+			grid-row-gap: 22px;
+		}
+
+		.lp-footer-stack__content {
+			padding-top: 22px;
+			padding-bottom: 0;
+		}
+
+		.lp-footer-stack__content li + li {
+			margin-top: 10px;
 		}
 	}
 
@@ -981,7 +1001,7 @@
 		}
 	}
 
-	/* Figma type ramp: headers 18/26 medium (16/26 semibold from L), links 14/28, 1% tracking. */
+	/* Figma type ramp: headers 18/26 medium (16/26 semibold from L), links 16/26 (14/28 from L), 1% tracking. */
 	.lp-footer-stack__summary__content.lp-bold.lp-bold {
 		font-weight: 500;
 		font-size: 18px;
@@ -996,9 +1016,14 @@
 
 	.lp-footer-stack__content__item {
 		padding: 0;
-		font-size: 14px;
-		line-height: 28px;
+		font-size: 16px;
+		line-height: 26px;
 		letter-spacing: 0.01em;
+
+		@media ( min-width: 1152px ) {
+			font-size: 14px;
+			line-height: 28px;
+		}
 	}
 
 	.lp-language-picker__chevron {
@@ -1032,43 +1057,26 @@
 		padding-top: 60px;
 
 		@media ( min-width: 1152px ) {
-			padding-top: var( --lp-pad-7 );
+			padding-top: 84px;
 		}
 	}
 
-	/* Logo, columns and bottom bar stack with 60px gaps on mobile and 64px on
-	   desktop (minus the 6px summary padding above the heading). */
+	/* Match the final logo-to-navigation spacing. */
 	.lp-padding-bottom-5.lp-padding-bottom-5 {
-		padding-bottom: 60px;
+		padding-bottom: 54px;
 
 		@media ( min-width: 1152px ) {
-			padding-bottom: 58px;
+			padding-bottom: 64px;
 		}
 	}
 
-	.lp-grid.lp-padding-top-7.lp-padding-top-7 {
-		padding-top: 60px;
-
-		@media ( min-width: 1152px ) {
-			padding-top: 64px;
-		}
-	}
-
-	/* Badges and social sit above the language control on mobile: picker column last. */
-	.lp-grid__order-1\@L.lp-pb-36.lp-pb-36 {
-		order: 1;
-		padding: 36px 0 0;
-
-		@media ( min-width: 1152px ) {
-			padding-top: 0;
-		}
-	}
 
 	.lp-language-picker__icon {
 		display: none;
 	}
 
 	a:focus-visible,
+	button:focus-visible,
 	summary:focus-visible,
 	select:focus-visible {
 		outline: 2px solid var( --lp-footer-focus-color );
@@ -1079,7 +1087,7 @@
 		--lp-mobile-badge-color: #101517;
 		--lp-mobile-badge-background: #fff;
 		--lp-mobile-badge-background-clip: unset;
-		--lp-mobile-badge-border-color-rgb: 167, 170, 173;
+		--lp-mobile-badge-border-color-rgb: 195, 196, 199;
 		--lp-mobile-badge-border-opacity: 1;
 	}
 
@@ -1089,6 +1097,10 @@
 	}
 
 	.lp-icon--custom-automattic-footer {
+		width: 150px;
+		height: auto;
+		margin: 0;
+		transform: translateY(-1px);
 		transition: color 0.15s ease-out;
 	}
 
@@ -1128,12 +1140,12 @@
 		background-color: #fff;
 	}
 
-	/* Dark colourway: white / gray-20 / gray-50 / blue-20 #adbaf3. */
+	/* Dark colourway: white / gray-20 / gray-40 / blue-20 #adbaf3. */
 	&.wpcom-global-nav-footer--dark {
 		--lp-footer-primary-color-rgb: 255, 255, 255;
 		--lp-footer-secondary-color: #a7aaad;
 		--lp-footer-secondary-color-rgb: 167, 170, 173;
-		--lp-footer-control-border-color: #646970;
+		--lp-footer-control-border-color: #787c82;
 		--lp-footer-focus-color: #adbaf3;
 		--lp-footer-automattic-hover-color: #adbaf3;
 
@@ -1148,7 +1160,8 @@
 		.lp-mobile-badge {
 			--lp-mobile-badge-color: #fff;
 			--lp-mobile-badge-background: #101517;
-			--lp-mobile-badge-border-color-rgb: 100, 105, 112;
+			--lp-mobile-badge-border-color-rgb: 120, 124, 130;
+			--lp-mobile-badge-border-opacity: 1;
 		}
 
 		.lp-language-picker__content option {
@@ -1156,4 +1169,353 @@
 			background-color: #101517;
 		}
 	}
+	.lp-footer-bottom {
+		display: grid;
+		grid-template-columns: minmax( 0, 1fr );
+		gap: 0;
+		padding: 60px 0 28px;
+		color: var(--lp-footer-secondary-color);
+		font-size: 12px;
+		line-height: 26px;
+		letter-spacing: 0.01em;
+
+		/* Leaves the tagline clear of the fixed help button at the end of the page. */
+		@media ( max-width: 599px ) {
+			padding-bottom: 76px;
+		}
+	}
+
+	.lp-footer-bottom__language {
+		margin-bottom: 40px;
+	}
+
+	.lp-footer-bottom .lp-language-picker {
+		margin-inline-start: 0;
+	}
+
+	.lp-footer-bottom__downloads {
+		display: flex;
+		flex-direction: column;
+		gap: 24px;
+		margin-bottom: 40px;
+	}
+
+	.lp-footer-app-download {
+		display: none;
+		align-items: center;
+		gap: 8px;
+		padding: 6px 14px 6px 6px;
+		min-height: 48px;
+		box-sizing: border-box;
+		border: 1px solid var(--lp-footer-control-border-color);
+		/* stylelint-disable-next-line scales/radii -- Matches the footer design. */
+		border-radius: 5px;
+		color: rgb(var(--lp-footer-primary-color-rgb));
+		font-size: 13px;
+		font-weight: 500;
+		line-height: 26px;
+		letter-spacing: 0.03em;
+		text-decoration: none;
+	}
+
+	.lp-footer-app-download img {
+		width: 34px;
+		height: 34px;
+	}
+
+	/* Equal columns so the social row can line up with the App Store button. */
+	.lp-footer-apps {
+		display: grid;
+		grid-template-columns: repeat( 2, minmax( 0, 1fr ) );
+		gap: 16px;
+		width: 100%;
+	}
+
+	.lp-footer-apps .lp-mobile-badge__link {
+		display: block;
+		/* stylelint-disable-next-line scales/radii -- Matches the footer design. */
+		border-radius: 6px;
+	}
+
+	/* The content is centred; thin side padding keeps Google Play inside its column at 320. */
+	.lp-footer-apps .lp-mobile-badge__content {
+		padding: 11px 2px;
+		gap: 10px;
+		min-height: 48px;
+		box-sizing: border-box;
+
+		@media ( max-width: 343px ) {
+			gap: 8px;
+		}
+	}
+
+	.lp-footer-apps .lp-mobile-badge__content__icon {
+		flex: none;
+		top: 0;
+		width: 20px;
+		height: 22px;
+	}
+
+	.lp-footer-apps .lp-mobile-badge--type-apple-app-store .lp-mobile-badge__content__icon {
+		top: -1px;
+		width: 18px;
+		height: 23px;
+	}
+
+	.lp-footer-apps .lp-mobile-badge__content__label {
+		padding: 0;
+	}
+
+	.lp-footer-apps .lp-mobile-badge__line--is-top {
+		display: none;
+	}
+
+	.lp-footer-apps .lp-mobile-badge__line--is-bottom {
+		left: 0;
+		font-size: 16px;
+		line-height: 26px;
+		font-weight: 500;
+	}
+
+	.lp-footer-bottom .lp-footer-social-media {
+		display: flex;
+		gap: 14px;
+
+		/* Spans the App Store button on phones. */
+		@media ( max-width: 599px ) {
+			justify-content: space-between;
+			gap: 0;
+			width: calc( ( 100% - 16px ) / 2 );
+		}
+	}
+
+	/* Fills the circle, border included: the glyph sits in Figma's frame. */
+	.lp-footer-bottom .lp-footer-social-media .lp-icon {
+		flex: none;
+		width: 32px;
+		height: 32px;
+	}
+
+	/* Four 32px circles leave under 4px gaps here. */
+	@media ( max-width: 343px ) {
+		.lp-footer-bottom .lp-footer-social-media a,
+		.lp-footer-bottom .lp-footer-social-media .lp-icon {
+			width: 28px;
+			height: 28px;
+		}
+	}
+
+	.lp-footer-legal {
+		display: flex;
+		flex-direction: column;
+		gap: 8px;
+		margin-bottom: 40px;
+		/* Host themes style bare lists (e.g. `:root :where(ul)`), so out-specify them. */
+		font-size: 14px !important;
+		line-height: 26px !important;
+	}
+
+	.lp-footer-legal a,
+	.lp-footer-legal button {
+		padding: 0;
+		border: 0;
+		background: none;
+		font: inherit;
+		letter-spacing: inherit;
+		text-align: start;
+		cursor: pointer;
+		color: var(--lp-footer-secondary-color);
+		text-decoration: none;
+
+		&:hover,
+		&:focus-visible {
+			text-decoration: underline;
+			opacity: 1;
+		}
+	}
+
+	.lp-footer-bottom [hidden] {
+		display: none !important;
+	}
+
+	.lp-footer-bottom__copyright {
+		margin-bottom: 7px;
+	}
+
+	.lp-footer-bottom__branding {
+		display: flex;
+		align-items: center;
+		min-height: 32px;
+	}
+
+	.lp-footer-bottom__branding .lp-flex--inline {
+		align-items: center;
+		gap: 10px;
+		--lp-color: var(--lp-footer-secondary-color-rgb);
+		text-transform: uppercase;
+		letter-spacing: 0.04em;
+
+		/* Long translations wrap rather than scroll the page at this size. */
+		@media ( max-width: 1151px ) {
+			flex-wrap: wrap;
+			row-gap: 0;
+			column-gap: 11px;
+			font-size: 15px;
+			font-weight: 500;
+			color: #787c82;
+
+			/* Half a pixel down, so the larger caps centre on the wordmark. */
+			.lp-icon--custom-automattic-footer {
+				margin-top: 1px;
+			}
+		}
+	}
+
+	@media ( max-width: 1151px ) {
+		&.wpcom-global-nav-footer--dark .lp-footer-bottom__branding .lp-flex--inline {
+			font-weight: 400;
+		}
+	}
+
+	@media (min-width: 1152px) {
+		.lp-footer-stack__content {
+			padding-top: 12px;
+		}
+
+		.lp-footer-bottom {
+			grid-template-columns: minmax(0, 1fr) auto;
+			gap: 20px 24px;
+			padding-top: 58px;
+			padding-bottom: 34px;
+		}
+
+		.lp-footer-bottom__language {
+			grid-column: 1 / -1;
+			margin-bottom: 0;
+		}
+
+		.lp-footer-bottom__downloads {
+			grid-column: 1;
+			grid-row: 2;
+			flex-direction: row;
+			align-items: center;
+			gap: 20px;
+			margin-bottom: 0;
+		}
+
+		.lp-footer-apps {
+			display: none;
+		}
+
+		.lp-footer-app-download {
+			display: inline-flex;
+		}
+
+		.lp-footer-bottom .lp-footer-social-media {
+			gap: 10px;
+		}
+
+		.lp-footer-bottom .lp-footer-social-media a {
+			width: 26px;
+			height: 26px;
+		}
+
+		.lp-footer-bottom .lp-footer-social-media .lp-icon {
+			width: 26px;
+			height: 26px;
+		}
+
+		.lp-footer-legal {
+			grid-column: 1;
+			grid-row: 3;
+			flex-direction: row;
+			flex-wrap: wrap;
+			gap: 4px 16px;
+			margin-bottom: 0;
+			font-size: 12px !important;
+		}
+
+		.lp-footer-bottom__copyright {
+			grid-column: 2;
+			grid-row: 2;
+			align-self: center;
+			text-align: end;
+			margin-bottom: 0;
+		}
+
+		.lp-footer-bottom__branding {
+			min-height: 26px;
+			justify-content: flex-end;
+			grid-column: 2;
+			grid-row: 3;
+			text-align: end;
+		}
+	}
+	.lp-footer-bottom__language[hidden] {
+		display: none;
+	}
+
+	@media ( min-width: 1152px ) {
+		.lp-wrapper--layout-wide\@L.lp-wrapper--layout-wide\@L {
+			max-width: 1224px;
+		}
+
+		/* Columns hug their content with 150px gaps; the gap tracks shrink evenly when space runs out. */
+		.lp-grid--type-footer.lp-grid--gutter-y-4 {
+			grid-template-columns: repeat( 5, max-content minmax( 0, 150px ) ) max-content;
+			grid-column-gap: 0;
+			justify-content: start;
+
+			@for $i from 1 through 6 {
+				> :nth-child( #{$i} ) {
+					grid-column: #{$i * 2 - 1};
+				}
+			}
+		}
+
+		/* Links stay shown and sized even if a stack is still closed, e.g. mid-resize from mobile. */
+		.lp-footer-stack::details-content {
+			content-visibility: visible;
+		}
+
+		.lp-footer-bottom--without-language {
+			.lp-footer-bottom__downloads,
+			.lp-footer-bottom__copyright {
+				grid-row: 1;
+			}
+
+			.lp-footer-legal,
+			.lp-footer-bottom__branding {
+				grid-row: 2;
+			}
+		}
+	}
+	.lp-footer-social-media a {
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		width: 32px;
+		height: 32px;
+		box-sizing: border-box;
+		border: 1px solid var( --lp-footer-control-border-color );
+		border-radius: 50%;
+	}
+
+	/* External-link arrow per the design: a 12px regular-weight ↗ beside the 14px label,
+	   not the vendored bold, scaled glyph. */
+	:is( .lp-link-chevron-external.lp-link-chevron-external )::after,
+	:is( .lp-link-chevron-external.lp-link-chevron-external:hover )::after,
+	:is( .lp-link-chevron-external.lp-link-chevron-external:active )::after,
+	:is( a:hover .lp-link-chevron-external.lp-link-chevron-external )::after,
+	:is( a:active .lp-link-chevron-external.lp-link-chevron-external )::after {
+		font-size: 12px;
+		font-weight: 400;
+		line-height: 1; // Keeps arrow rows the same height as the others.
+		position: relative;
+		margin-right: 0;
+		top: -2px;
+		left: 2px;
+		transform: none;
+	}
+
 }

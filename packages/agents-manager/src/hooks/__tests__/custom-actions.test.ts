@@ -1,26 +1,32 @@
-/**
- * @jest-environment jsdom
- */
 import { renderHook } from '@testing-library/react';
+import { type MockedFunction, vi } from 'vitest';
+import { takeActionOrigin } from '../../utils/action-origin';
+import { getExternalContextEntries } from '../../utils/external-context';
 import { clearSiteEditorActions, getSiteEditorActions } from '../../utils/site-editor-context';
-import { recordBigSkyTracksEvent } from '../../utils/tracks';
+import { recordAgentsManagerTracksEvent, recordBigSkyTracksEvent } from '../../utils/tracks';
 import { useRegisterCustomActions, useSetupCustomActions } from '../custom-actions';
 
-jest.mock( '../../utils/tracks', () => ( {
-	BIG_SKY_EVENT_PREFIX: jest.requireActual( '../../utils/tracks' ).BIG_SKY_EVENT_PREFIX,
-	recordBigSkyTracksEvent: jest.fn(),
+vi.mock( '../../utils/tracks', async () => ( {
+	BIG_SKY_EVENT_PREFIX: (
+		await vi.importActual< typeof import( '../../utils/tracks' ) >( '../../utils/tracks' )
+	).BIG_SKY_EVENT_PREFIX,
+	recordAgentsManagerTracksEvent: vi.fn(),
+	recordBigSkyTracksEvent: vi.fn(),
 } ) );
 
-const mockRecordBigSkyTracksEvent = recordBigSkyTracksEvent as jest.MockedFunction<
+const mockRecordBigSkyTracksEvent = recordBigSkyTracksEvent as MockedFunction<
 	typeof recordBigSkyTracksEvent
 >;
+const mockRecordAgentsManagerTracksEvent = recordAgentsManagerTracksEvent as MockedFunction<
+	typeof recordAgentsManagerTracksEvent
+>;
 
-const mockSetIsOpen = jest.fn();
-const mockSetIsDocked = jest.fn();
-const mockSetIsMinimized = jest.fn();
+const mockSetIsOpen = vi.fn();
+const mockSetIsDocked = vi.fn();
+const mockSetIsMinimized = vi.fn();
 let mockContext = {
-	getTabSessionId: jest.fn( () => 'session-123' ),
-	resumeChat: jest.fn(),
+	getTabSessionId: vi.fn( () => 'session-123' ),
+	resumeChat: vi.fn(),
 	agentConfig: { agentId: 'reader-chat' },
 };
 let mockSelectState: {
@@ -36,53 +42,54 @@ let mockSelectState: {
 	isDocked: false,
 	floatingPosition: '',
 };
-let mockLocation = { pathname: '/chat' };
 
-jest.mock( '@wordpress/data', () => ( {
-	useSelect: jest.fn( () => mockSelectState ),
-	useDispatch: jest.fn( () => ( {
+vi.mock( '@wordpress/data', () => ( {
+	useSelect: vi.fn( () => mockSelectState ),
+	useDispatch: vi.fn( () => ( {
 		setIsOpen: mockSetIsOpen,
 		setIsDocked: mockSetIsDocked,
 		setIsMinimized: mockSetIsMinimized,
 	} ) ),
 } ) );
 
-jest.mock( 'react-router-dom', () => ( {
-	useNavigate: jest.fn( () => jest.fn() ),
-	useLocation: jest.fn( () => mockLocation ),
+vi.mock( 'react-router-dom', () => ( {
+	useNavigate: vi.fn( () => vi.fn() ),
 } ) );
 
-jest.mock( '../../contexts', () => ( {
-	useAgentsManagerContext: jest.fn( () => mockContext ),
+vi.mock( '../../contexts', () => ( {
+	useAgentsManagerContext: vi.fn( () => mockContext ),
 } ) );
 
-jest.mock( '../../stores', () => ( {
+vi.mock( '../../stores', () => ( {
 	AGENTS_MANAGER_STORE: 'agents-manager-store',
 } ) );
 
 const baseProps = {
-	dock: jest.fn(),
-	undock: jest.fn(),
-	openSidebar: jest.fn(),
-	closeSidebar: jest.fn(),
+	dock: vi.fn(),
+	undock: vi.fn(),
+	openSidebar: vi.fn(),
+	closeSidebar: vi.fn(),
 	canDock: true,
-	setIsCompactMode: jest.fn(),
-	setIsChatEnabled: jest.fn(),
-	setDesktopMediaQuery: jest.fn(),
+	setIsCompactMode: vi.fn(),
+	setIsChatEnabled: vi.fn(),
+	setDesktopMediaQuery: vi.fn(),
 };
 
 describe( 'useSetupCustomActions', () => {
 	beforeEach( () => {
-		jest.clearAllMocks();
+		vi.clearAllMocks();
+		delete window.__agentsManagerConfig;
 		delete window.__agentsManagerActions;
 		clearSiteEditorActions();
+		takeActionOrigin( 'open' );
+		takeActionOrigin( 'close' );
+		takeActionOrigin( 'send' );
 		mockContext = {
-			getTabSessionId: jest.fn( () => 'session-123' ),
-			resumeChat: jest.fn(),
+			getTabSessionId: vi.fn( () => 'session-123' ),
+			resumeChat: vi.fn(),
 			agentConfig: { agentId: 'reader-chat' },
 		};
 		mockSelectState = { hasLoaded: true, isOpen: false, isDocked: false, floatingPosition: '' };
-		mockLocation = { pathname: '/chat' };
 	} );
 
 	it( 'sets `isReady` on the global after mount', () => {
@@ -92,7 +99,7 @@ describe( 'useSetupCustomActions', () => {
 	} );
 
 	it( 'dispatches `agents-manager-ready` event after mount', () => {
-		const listener = jest.fn();
+		const listener = vi.fn();
 		window.addEventListener( 'agents-manager-ready', listener );
 
 		renderHook( () => useSetupCustomActions( baseProps ) );
@@ -103,7 +110,7 @@ describe( 'useSetupCustomActions', () => {
 	} );
 
 	it( 'fires `agents-manager-ready` only once across re-renders', () => {
-		const listener = jest.fn();
+		const listener = vi.fn();
 		window.addEventListener( 'agents-manager-ready', listener );
 
 		const { rerender } = renderHook( () => useSetupCustomActions( baseProps ) );
@@ -160,6 +167,27 @@ describe( 'useSetupCustomActions', () => {
 		expect( mockRecordBigSkyTracksEvent ).not.toHaveBeenCalled();
 	} );
 
+	it( 'reports a non-dismissible chat as open even with a closed saved preference', async () => {
+		window.__agentsManagerConfig = { chatPresentation: { dismissible: false } };
+		renderHook( () => useSetupCustomActions( baseProps ) );
+		expect( ( await window.__agentsManagerActions?.getChatState() )?.isOpen ).toBe( true );
+		expect( window.__agentsManagerActions?.isChatVisible() ).toBe( true );
+		delete window.__agentsManagerConfig;
+	} );
+
+	it.each( [ true, false ] )(
+		'ignores host close requests when not dismissible (docked: %s)',
+		( isDocked ) => {
+			window.__agentsManagerConfig = { chatPresentation: { dismissible: false } };
+			mockSelectState = { hasLoaded: true, isOpen: true, isDocked, floatingPosition: '' };
+			renderHook( () => useSetupCustomActions( { ...baseProps, canDock: isDocked } ) );
+			window.__agentsManagerActions?.setChatOpen( false );
+			expect( mockSetIsOpen ).not.toHaveBeenCalled();
+			expect( baseProps.closeSidebar ).not.toHaveBeenCalled();
+			delete window.__agentsManagerConfig;
+		}
+	);
+
 	it( 'opens Reader Chat without persisting shared Agents Manager state', () => {
 		renderHook( () => useSetupCustomActions( { ...baseProps, canDock: false } ) );
 
@@ -170,8 +198,8 @@ describe( 'useSetupCustomActions', () => {
 
 	it( 'opens regular agents while preserving shared Agents Manager state persistence', () => {
 		mockContext = {
-			getTabSessionId: jest.fn( () => 'session-123' ),
-			resumeChat: jest.fn(),
+			getTabSessionId: vi.fn( () => 'session-123' ),
+			resumeChat: vi.fn(),
 			agentConfig: { agentId: 'wp-orchestrator' },
 		};
 		renderHook( () => useSetupCustomActions( { ...baseProps, canDock: false } ) );
@@ -179,6 +207,65 @@ describe( 'useSetupCustomActions', () => {
 		window.__agentsManagerActions?.setChatOpen?.( true );
 
 		expect( mockSetIsOpen ).toHaveBeenCalledWith( true, true );
+	} );
+
+	it( 'marks an open asked for through the bridge as host-triggered', () => {
+		renderHook( () => useSetupCustomActions( { ...baseProps, canDock: false } ) );
+
+		window.__agentsManagerActions?.setChatOpen?.( true );
+
+		expect( takeActionOrigin( 'open' ) ).toBe( 'host' );
+	} );
+
+	it( 'does not mark an open that changes nothing', () => {
+		mockSelectState = { ...mockSelectState, isOpen: true };
+		renderHook( () => useSetupCustomActions( { ...baseProps, canDock: false } ) );
+
+		window.__agentsManagerActions?.setChatOpen?.( true );
+
+		expect( takeActionOrigin( 'open' ) ).toBe( 'user' );
+	} );
+
+	it( 'records a context hand-off from a host', () => {
+		renderHook( () => useSetupCustomActions( baseProps ) );
+
+		window.__agentsManagerActions?.setContextEntry?.( {
+			id: 'woocommerce-ai/intelligence',
+			type: 'intelligence-tool',
+			source: 'WooCommerce AI',
+			delivery: 'conversation',
+		} );
+
+		expect( getExternalContextEntries().map( ( entry ) => entry.id ) ).toEqual( [
+			'woocommerce-ai/intelligence',
+		] );
+		expect( mockRecordAgentsManagerTracksEvent ).toHaveBeenCalledWith(
+			'calypso_agents_manager_context_published',
+			{ source: 'woocommerce_ai', type: 'intelligence_tool', delivery: 'conversation' }
+		);
+	} );
+
+	it( 'normalises a missing delivery to Tracks form', () => {
+		renderHook( () => useSetupCustomActions( baseProps ) );
+
+		window.__agentsManagerActions?.setContextEntry?.( {
+			id: 'woocommerce-ai/page',
+			source: 'WooCommerce AI',
+			type: 'external-context',
+		} );
+
+		expect( mockRecordAgentsManagerTracksEvent ).toHaveBeenCalledWith(
+			'calypso_agents_manager_context_published',
+			{ source: 'woocommerce_ai', type: 'external_context', delivery: 'next_message' }
+		);
+	} );
+
+	it( 'records nothing for a context entry without an id', () => {
+		renderHook( () => useSetupCustomActions( baseProps ) );
+
+		window.__agentsManagerActions?.setContextEntry?.( { id: '' } );
+
+		expect( mockRecordAgentsManagerTracksEvent ).not.toHaveBeenCalled();
 	} );
 
 	it( 'expands a minimized chat with a single save: un-minimize, no redundant open', () => {
@@ -196,6 +283,7 @@ describe( 'useSetupCustomActions', () => {
 		expect( mockSetIsMinimized ).toHaveBeenCalledWith( false );
 		// Open is unchanged, so no second (racing) save.
 		expect( mockSetIsOpen ).not.toHaveBeenCalled();
+		expect( takeActionOrigin( 'open' ) ).toBe( 'host' );
 	} );
 
 	it( 'opens a closed chat without a redundant minimized save', () => {
@@ -215,6 +303,20 @@ describe( 'useSetupCustomActions', () => {
 		window.__agentsManagerActions?.setChatOpen?.( false );
 
 		expect( mockSetIsMinimized ).not.toHaveBeenCalled();
+	} );
+
+	it( 'marks a close a host asked for, but not one that changes nothing', () => {
+		mockSelectState = { hasLoaded: true, isOpen: true, isDocked: false, floatingPosition: '' };
+		renderHook( () => useSetupCustomActions( { ...baseProps, canDock: false } ) );
+
+		window.__agentsManagerActions?.setChatOpen?.( false );
+		expect( takeActionOrigin( 'close' ) ).toBe( 'host' );
+
+		mockSelectState = { ...mockSelectState, isOpen: false };
+		renderHook( () => useSetupCustomActions( { ...baseProps, canDock: false } ) );
+
+		window.__agentsManagerActions?.setChatOpen?.( false );
+		expect( takeActionOrigin( 'close' ) ).toBe( 'user' );
 	} );
 
 	it( 'removes its actions from the global on unmount', () => {
@@ -253,21 +355,20 @@ describe( 'useSetupCustomActions', () => {
 		} );
 	} );
 
-	it( 'resolves a pending `getChatState` once the store finishes loading', async () => {
+	it( 'resolves every pending `getChatState` once the store finishes loading', async () => {
 		mockSelectState = { hasLoaded: false, isOpen: true, isDocked: false, floatingPosition: 'br' };
 		const { rerender } = renderHook( () => useSetupCustomActions( baseProps ) );
 
-		// Called before the store loads: the promise must stay pending.
-		const pending = window.__agentsManagerActions!.getChatState();
+		// Called before the store loads: the promises must stay pending.
+		const first = window.__agentsManagerActions!.getChatState();
+		const second = window.__agentsManagerActions!.getChatState();
 
 		mockSelectState = { hasLoaded: true, isOpen: true, isDocked: false, floatingPosition: 'br' };
 		rerender();
 
-		await expect( pending ).resolves.toEqual( {
-			isOpen: true,
-			isDocked: false,
-			floatingPosition: 'br',
-		} );
+		const expected = { isOpen: true, isDocked: false, floatingPosition: 'br' };
+		await expect( first ).resolves.toEqual( expected );
+		await expect( second ).resolves.toEqual( expected );
 	} );
 
 	it( 'exposes a site editor action recorder on the actions API', () => {
@@ -300,11 +401,18 @@ describe( 'useSetupCustomActions', () => {
 		expect( window.__agentsManagerActions?.isChatVisible?.() ).toBe( false );
 	} );
 
-	it( 'reports the current route via `getCurrentRoute`', () => {
-		mockLocation = { pathname: '/history' };
+	it( 'exposes the tab id the chat events carry via `getTabId`', () => {
 		renderHook( () => useSetupCustomActions( baseProps ) );
 
-		expect( window.__agentsManagerActions?.getCurrentRoute?.() ).toBe( '/history' );
+		expect( window.__agentsManagerActions?.getTabId?.() ).toBe( 'fake-uuid' );
+	} );
+
+	it( 'exposes the current turn the chat events carry via `getTurnId`', () => {
+		sessionStorage.setItem( 'agents-manager-turn-id', 'turn-1' );
+		renderHook( () => useSetupCustomActions( baseProps ) );
+
+		expect( window.__agentsManagerActions?.getTurnId?.() ).toBe( 'turn-1' );
+		sessionStorage.removeItem( 'agents-manager-turn-id' );
 	} );
 } );
 
@@ -314,7 +422,7 @@ describe( 'useRegisterCustomActions', () => {
 	} );
 
 	it( 'publishes actions onto the global after mount', () => {
-		const setChatInput = jest.fn();
+		const setChatInput = vi.fn();
 
 		renderHook( () => useRegisterCustomActions( { setChatInput } ) );
 
@@ -323,7 +431,7 @@ describe( 'useRegisterCustomActions', () => {
 	} );
 
 	it( 'removes its keys from the global on unmount', () => {
-		const setChatInput = jest.fn();
+		const setChatInput = vi.fn();
 		const { unmount } = renderHook( () => useRegisterCustomActions( { setChatInput } ) );
 
 		expect( window.__agentsManagerActions?.setChatInput ).toBe( setChatInput );
@@ -334,7 +442,7 @@ describe( 'useRegisterCustomActions', () => {
 	} );
 
 	it( 'preserves pre-existing keys (merge, not replace)', () => {
-		const setChatInput = jest.fn();
+		const setChatInput = vi.fn();
 		window.__agentsManagerActions = { isCompactMode: true } as AgentsManagerActions;
 
 		renderHook( () => useRegisterCustomActions( { setChatInput } ) );
@@ -344,8 +452,8 @@ describe( 'useRegisterCustomActions', () => {
 	} );
 
 	it( 'leaves a key alone on cleanup if another caller has overwritten it', () => {
-		const firstFn = jest.fn();
-		const secondFn = jest.fn();
+		const firstFn = vi.fn();
+		const secondFn = vi.fn();
 
 		const { unmount } = renderHook( () => useRegisterCustomActions( { setChatInput: firstFn } ) );
 
@@ -359,8 +467,8 @@ describe( 'useRegisterCustomActions', () => {
 	} );
 
 	it( 'updates the global when an action reference changes', () => {
-		const first = jest.fn();
-		const second = jest.fn();
+		const first = vi.fn();
+		const second = vi.fn();
 
 		const { rerender } = renderHook(
 			( { fn }: { fn: ( value: string ) => void } ) =>
@@ -376,8 +484,8 @@ describe( 'useRegisterCustomActions', () => {
 	} );
 
 	it( 'adapts when the set of registered keys changes between renders', () => {
-		const setChatInput = jest.fn();
-		const submitChatMessage = jest.fn( async () => undefined );
+		const setChatInput = vi.fn();
+		const submitChatMessage = vi.fn( async () => undefined );
 
 		const { rerender } = renderHook< void, { actions: Partial< AgentsManagerActions > } >(
 			( { actions } ) => useRegisterCustomActions( actions ),

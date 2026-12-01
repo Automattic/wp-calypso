@@ -1,18 +1,22 @@
 /**
- * @jest-environment jsdom
+ * @vitest-environment jsdom
  */
 
 import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import deepFreeze from 'deep-freeze';
+import { translate } from 'i18n-calypso';
+import { vi } from 'vitest';
 import documentHeadReducer from 'calypso/state/document-head/reducer';
+import * as isUserConnectedActions from 'calypso/state/jetpack-connect/actions/is-user-connected';
 import purchasesReducer from 'calypso/state/purchases/reducer';
 import siteConnectionReducer from 'calypso/state/site-connection/reducer';
 import uiReducer from 'calypso/state/ui/reducer';
 import { renderWithProvider } from '../../../client/test-helpers/testing-library';
 import { JetpackAuthorize } from '../authorize';
-import { JPC_PATH_PLANS } from '../constants';
+import { JPC_A4A_PATH, JPC_PATH_PLANS } from '../constants';
 import { OFFER_RESET_FLOW_TYPES } from '../flow-types';
+import { isCalypsoStartedConnection } from '../persistence-utils';
 
 const noop = () => {};
 const CLIENT_ID = 98765;
@@ -53,6 +57,7 @@ const DEFAULT_PROPS = deepFreeze( {
 	hasExpiredSecretError: false,
 	hasXmlrpcError: false,
 	isAlreadyOnSitesList: false,
+	isCheckingUserConnection: false,
 	isFetchingAuthorizationSite: false,
 	isFetchingSites: false,
 	recordTracksEvent: noop,
@@ -71,8 +76,8 @@ const DEFAULT_PROPS = deepFreeze( {
 
 const APPROVE_SSO_CLIENT_ID = 99821;
 
-jest.mock( '../persistence-utils', () => ( {
-	...jest.requireActual( '../persistence-utils' ),
+vi.mock( '../persistence-utils', async () => ( {
+	...( await vi.importActual( '../persistence-utils' ) ),
 	isSsoApproved: ( clientId ) => clientId === APPROVE_SSO_CLIENT_ID,
 } ) );
 
@@ -90,7 +95,7 @@ function renderWithRedux( ui ) {
 let windowOpenSpy;
 
 beforeEach( () => {
-	windowOpenSpy = jest.spyOn( global.window, 'open' ).mockImplementation( jest.fn() );
+	windowOpenSpy = vi.spyOn( global.window, 'open' ).mockImplementation( vi.fn() );
 } );
 
 afterEach( () => {
@@ -98,10 +103,76 @@ afterEach( () => {
 } );
 
 describe( 'JetpackAuthorize', () => {
+	describe( 'unified migration connection', () => {
+		const authQuery = {
+			...DEFAULT_PROPS.authQuery,
+			from: 'wpcom_migration_dashboard',
+			plugins: [ 'wpcom-migration', 'jetpack' ],
+			connectorPlugins: [ 'wpcom-migration', 'jetpack' ],
+		};
+		test( 'passes migration context to branding, copy, and cards', () => {
+			const { container } = renderWithRedux(
+				<JetpackAuthorize { ...DEFAULT_PROPS } authQuery={ authQuery } />
+			);
+			expect(
+				container.querySelector( '.connect-screen-brand-header__logo-image' )
+			).toHaveAttribute( 'src', 'jetpack-connect.svg' );
+			expect( screen.getByText( /connecting your account lets you migrate/ ) ).toBeVisible();
+			expect( screen.getByRole( 'article', { name: 'WordPress.com migration' } ) ).toBeVisible();
+		} );
+		test( 'passes migration context to secondary-admin copy', () => {
+			renderWithRedux(
+				<JetpackAuthorize
+					{ ...DEFAULT_PROPS }
+					authQuery={ { ...authQuery, hasConnectedOwner: true } }
+				/>
+			);
+			expect( screen.getByText( /Connect your account to help migrate this site/ ) ).toBeVisible();
+		} );
+	} );
+
 	test( 'renders as expected', () => {
 		const { container } = renderWithRedux( <JetpackAuthorize { ...DEFAULT_PROPS } /> );
 
 		expect( container ).toMatchSnapshot();
+	} );
+
+	test( 'names WooPayments in the Woo header when the core profiler sends it inside a plugin list', () => {
+		renderWithRedux(
+			<JetpackAuthorize
+				{ ...DEFAULT_PROPS }
+				authQuery={ {
+					...DEFAULT_PROPS.authQuery,
+					from: 'woocommerce-core-profiler',
+					plugin_name: 'jetpack,woocommerce-payments',
+				} }
+				translate={ translate }
+			/>
+		);
+
+		expect(
+			screen.getByText( /features and functionality in WooPayments, you’ll first need/ )
+		).toBeInTheDocument();
+	} );
+
+	test( 'falls back to generic copy in the Woo header when no plugin name is known', () => {
+		renderWithRedux(
+			<JetpackAuthorize
+				{ ...DEFAULT_PROPS }
+				authQuery={ {
+					...DEFAULT_PROPS.authQuery,
+					from: 'woocommerce-core-profiler',
+					plugin_name: 'jetpack',
+				} }
+				translate={ translate }
+			/>
+		);
+
+		expect(
+			screen.getByText(
+				/features and functionality of the extensions you’ve chosen, you’ll first need/
+			)
+		).toBeInTheDocument();
 	} );
 
 	test( 'should render with the connector branding when from=jetpack-connector', () => {
@@ -112,6 +183,7 @@ describe( 'JetpackAuthorize', () => {
 					...DEFAULT_PROPS.authQuery,
 					from: 'jetpack-connector',
 					plugins: [ 'jetpack', 'woocommerce' ],
+					connectorPlugins: [ 'jetpack', 'woocommerce' ],
 				} }
 			/>
 		);
@@ -170,6 +242,7 @@ describe( 'JetpackAuthorize', () => {
 					...DEFAULT_PROPS.authQuery,
 					from: 'jetpack-connector',
 					plugins: [ 'automattic-for-agencies-client', 'woocommerce' ],
+					connectorPlugins: [ 'automattic-for-agencies-client', 'woocommerce' ],
 				} }
 			/>
 		);
@@ -199,6 +272,7 @@ describe( 'JetpackAuthorize', () => {
 					...DEFAULT_PROPS.authQuery,
 					from: 'jetpack-connector',
 					plugins: [ 'automattic-for-agencies-client', 'woocommerce', 'jetpack' ],
+					connectorPlugins: [ 'automattic-for-agencies-client', 'woocommerce', 'jetpack' ],
 				} }
 			/>
 		);
@@ -230,6 +304,7 @@ describe( 'JetpackAuthorize', () => {
 					...DEFAULT_PROPS.authQuery,
 					from: 'jetpack-connector',
 					plugins: [ 'jetpack-boost' ],
+					connectorPlugins: [ 'jetpack-boost' ],
 				} }
 			/>
 		);
@@ -240,36 +315,143 @@ describe( 'JetpackAuthorize', () => {
 		expect( screen.getByRole( 'article', { name: 'Jetpack Boost' } ) ).toBeInTheDocument();
 	} );
 
-	describe( 'secondary connection branches', () => {
-		test( 'admin secondary connection shows secondary cards and Connect account button, no blocking notice', () => {
+	describe( 'unified connection screen', () => {
+		test.each( [
+			'jetpack-connector',
+			'jetpack-onboarding',
+			'jetpack_premium_analytics_onboarding',
+			'delete_connection_owner_notice',
+		] )( 'from=%s shows the unified connection screen', ( from ) => {
+			const { container } = renderWithRedux(
+				<JetpackAuthorize
+					{ ...DEFAULT_PROPS }
+					authQuery={ {
+						...DEFAULT_PROPS.authQuery,
+						from,
+						plugins: [ 'jetpack' ],
+						connectorPlugins: [ 'jetpack' ],
+					} }
+				/>
+			);
+
+			expect(
+				container.querySelector( '.jetpack-connect__authorize-form-wrapper--connector' )
+			).toBeInTheDocument();
+			expect( screen.getByRole( 'heading', { level: 1 } ) ).toHaveTextContent(
+				'Connect your account'
+			);
+			expect( screen.getByRole( 'article', { name: 'Jetpack' } ) ).toBeInTheDocument();
+			expect( screen.getByText( 'Connect account' ) ).toBeInTheDocument();
+		} );
+
+		test.each( [ 'jetpack-onboarding-wizard', 'jetpack-newsletter', 'jetpack-x_y' ] )(
+			'from=%s keeps the legacy authorize card',
+			( from ) => {
+				const { container } = renderWithRedux(
+					<JetpackAuthorize
+						{ ...DEFAULT_PROPS }
+						authQuery={ {
+							...DEFAULT_PROPS.authQuery,
+							from,
+							plugins: [ 'jetpack' ],
+							connectorPlugins: [ 'jetpack' ],
+						} }
+					/>
+				);
+
+				expect(
+					container.querySelector( '.jetpack-connect__authorize-form-wrapper--connector' )
+				).not.toBeInTheDocument();
+				expect( container.querySelector( '.jetpack-connect__logged-in-card' ) ).toBeInTheDocument();
+				expect( screen.queryByRole( 'article' ) ).not.toBeInTheDocument();
+			}
+		);
+
+		// Only the Connectors card gets the newer account wording; see disclaimer.jsx.
+		test.each( [
+			[ 'jetpack-connector', 'By connecting your account' ],
+			[ 'jetpack-onboarding', 'By connecting your site' ],
+			[ 'jetpack_premium_analytics_onboarding', 'By connecting your site' ],
+		] )( 'from=%s shows the consent text "%s"', ( from, consent ) => {
 			renderWithRedux(
 				<JetpackAuthorize
 					{ ...DEFAULT_PROPS }
 					authQuery={ {
 						...DEFAULT_PROPS.authQuery,
-						from: 'jetpack-connector',
-						hasConnectedOwner: true,
+						from,
 						plugins: [ 'jetpack' ],
-						scope: 'administrator:fooBarBaz',
+						connectorPlugins: [ 'jetpack' ],
 					} }
 				/>
 			);
 
-			// Secondary admin card renders with its single management-voice bullet.
-			// The "/track every change/" substring is unique to the card bullet —
-			// the secondary subtitle also mentions "activity log", so a looser
-			// regex would match two elements.
-			expect( screen.getByRole( 'article', { name: 'Jetpack' } ) ).toBeInTheDocument();
-			expect( screen.getByText( /track every change/ ) ).toBeInTheDocument();
-
-			// The blocking "already connected by other user" notice is NOT shown.
-			expect(
-				screen.queryByText( /already connected to a different WordPress.com user/ )
-			).not.toBeInTheDocument();
-
-			// The Connect account button is present.
-			expect( screen.getByText( 'Connect account' ) ).toBeInTheDocument();
+			expect( screen.getByText( new RegExp( consent ) ) ).toBeVisible();
 		} );
+
+		test( 'from=my-jetpack keeps the static permissions screen', () => {
+			const { container } = renderWithRedux(
+				<JetpackAuthorize
+					{ ...DEFAULT_PROPS }
+					authQuery={ {
+						...DEFAULT_PROPS.authQuery,
+						from: 'my-jetpack',
+						plugins: [ 'jetpack' ],
+						connectorPlugins: [ 'jetpack' ],
+					} }
+				/>
+			);
+
+			expect(
+				container.querySelector( '.jetpack-connect__authorize-form-wrapper--connector' )
+			).not.toBeInTheDocument();
+			expect( screen.getByRole( 'heading', { level: 1 } ) ).toHaveTextContent(
+				/Now let.s connect your account/
+			);
+			expect(
+				screen.getByText( 'This connection on an.example.site allows Jetpack to:' )
+			).toBeInTheDocument();
+			expect( screen.queryByRole( 'article' ) ).not.toBeInTheDocument();
+		} );
+	} );
+
+	describe( 'secondary connection branches', () => {
+		test.each( [
+			'jetpack-connector',
+			'jetpack-onboarding',
+			'jetpack_premium_analytics_onboarding',
+		] )(
+			'admin secondary connection from=%s shows secondary cards and Connect account button, no blocking notice',
+			( from ) => {
+				renderWithRedux(
+					<JetpackAuthorize
+						{ ...DEFAULT_PROPS }
+						authQuery={ {
+							...DEFAULT_PROPS.authQuery,
+							from,
+							hasConnectedOwner: true,
+							plugins: [ 'jetpack' ],
+							connectorPlugins: [ 'jetpack' ],
+							scope: 'administrator:fooBarBaz',
+						} }
+					/>
+				);
+
+				// Secondary admin card renders with its single management-voice bullet.
+				// The "/track every change/" substring is unique to the card bullet —
+				// the secondary subtitle also mentions "activity log", so a looser
+				// regex would match two elements.
+				expect( screen.getByRole( 'article', { name: 'Jetpack' } ) ).toBeInTheDocument();
+				expect( screen.getByText( /track every change/ ) ).toBeInTheDocument();
+
+				// The blocking "already connected by other user" notice is NOT shown.
+				expect(
+					screen.queryByText( /already connected to a different WordPress.com user/ )
+				).not.toBeInTheDocument();
+
+				// The Connect account button is present.
+				expect( screen.getByText( 'Connect account' ) ).toBeInTheDocument();
+			}
+		);
 
 		test( 'non-admin secondary connection shows no feature cards and uses simple subtitle', () => {
 			renderWithRedux(
@@ -280,6 +462,7 @@ describe( 'JetpackAuthorize', () => {
 						from: 'jetpack-connector',
 						hasConnectedOwner: true,
 						plugins: [ 'jetpack' ],
+						connectorPlugins: [ 'jetpack' ],
 						scope: 'editor:fooBarBaz',
 					} }
 				/>
@@ -306,6 +489,7 @@ describe( 'JetpackAuthorize', () => {
 						from: 'my-jetpack',
 						hasConnectedOwner: true,
 						plugins: [ 'jetpack' ],
+						connectorPlugins: [ 'jetpack' ],
 					} }
 				/>
 			);
@@ -327,6 +511,7 @@ describe( 'JetpackAuthorize', () => {
 						from: 'my-jetpack',
 						alreadyAuthorized: true,
 						plugins: [ 'jetpack' ],
+						connectorPlugins: [ 'jetpack' ],
 					} }
 				/>
 			);
@@ -414,7 +599,7 @@ describe( 'JetpackAuthorize', () => {
 		let authorizeMock;
 
 		beforeEach( () => {
-			authorizeMock = jest.fn();
+			authorizeMock = vi.fn();
 		} );
 
 		test( 'should authorize if isSso', () => {
@@ -538,34 +723,14 @@ describe( 'JetpackAuthorize', () => {
 	describe( 'isFromJetpackOnboardingFlow', () => {
 		const isFromJetpackOnboarding = new JetpackAuthorize().isFromJetpackOnboarding;
 
-		test( 'is from jetpack onboarding', () => {
-			const props = {
-				authQuery: {
-					from: 'jetpack-onboarding',
-				},
-			};
-
-			expect( isFromJetpackOnboarding( props ) ).toBe( true );
-		} );
-
-		test( 'does not match jetpack-onboarding prefix variants', () => {
-			const props = {
-				authQuery: {
-					from: 'jetpack-onboarding-v2',
-				},
-			};
-
-			expect( isFromJetpackOnboarding( props ) ).toBe( false );
-		} );
-
-		test( 'is not from jetpack onboarding', () => {
-			const props = {
-				authQuery: {
-					from: 'not-jetpack-onboarding',
-				},
-			};
-
-			expect( isFromJetpackOnboarding( props ) ).toBe( false );
+		test.each( [
+			[ 'jetpack-onboarding', true ],
+			[ 'jetpack-onboarding-v2', false ],
+			[ 'jetpack-onboarding-wizard', false ],
+			[ 'not-jetpack-onboarding', false ],
+			[ 'my-jetpack', false ],
+		] )( 'from=%s → %s', ( from, expected ) => {
+			expect( isFromJetpackOnboarding( { authQuery: { from } } ) ).toBe( expected );
 		} );
 	} );
 
@@ -606,34 +771,18 @@ describe( 'JetpackAuthorize', () => {
 	describe( 'isUnifiedConnectionFlow', () => {
 		const instance = new JetpackAuthorize();
 
-		test( 'returns true for jetpack-onboarding', () => {
-			const props = {
-				authQuery: {
-					from: 'jetpack-onboarding',
-				},
-			};
-
-			expect( instance.isUnifiedConnectionFlow( props ) ).toBe( true );
-		} );
-
-		test( 'returns true for jetpack-connector', () => {
-			const props = {
-				authQuery: {
-					from: 'jetpack-connector',
-				},
-			};
-
-			expect( instance.isUnifiedConnectionFlow( props ) ).toBe( true );
-		} );
-
-		test( 'returns false for other flows', () => {
-			const props = {
-				authQuery: {
-					from: 'woocommerce-onboarding',
-				},
-			};
-
-			expect( instance.isUnifiedConnectionFlow( props ) ).toBe( false );
+		test.each( [
+			[ 'jetpack-onboarding', true ],
+			[ 'jetpack-connector', true ],
+			[ 'jetpack_premium_analytics_onboarding', true ],
+			[ 'delete_connection_owner_notice', true ],
+			[ 'jetpack-onboarding-wizard', false ],
+			[ 'woocommerce-onboarding', false ],
+			[ 'my-jetpack', false ],
+			[ 'jetpack-newsletter', false ],
+			[ 'jetpack-x_y', false ],
+		] )( 'from=%s → %s', ( from, expected ) => {
+			expect( instance.isUnifiedConnectionFlow( { authQuery: { from } } ) ).toBe( expected );
 		} );
 	} );
 
@@ -682,6 +831,46 @@ describe( 'JetpackAuthorize', () => {
 			};
 
 			expect( isFromJetpackBoost( props ) ).toBe( false );
+		} );
+	} );
+
+	describe( 'user connection check', () => {
+		test( 'should not offer "Return to your site" for a listed site until the check confirms the connection', () => {
+			renderWithRedux(
+				<JetpackAuthorize { ...DEFAULT_PROPS } isAlreadyOnSitesList isCheckingUserConnection />
+			);
+
+			expect( screen.getByText( 'Preparing authorization' ) ).toBeVisible();
+			expect( screen.queryByText( 'Return to your site' ) ).not.toBeInTheDocument();
+			expect( screen.queryByText( 'Approve' ) ).not.toBeInTheDocument();
+		} );
+
+		test( 'should offer "Return to your site" once the check confirms the connection', () => {
+			renderWithRedux( <JetpackAuthorize { ...DEFAULT_PROPS } isAlreadyOnSitesList /> );
+
+			expect( screen.getByText( 'Return to your site' ) ).toBeVisible();
+		} );
+
+		test( 'should check the user connection again when the authorize step restarts', () => {
+			const isUserConnectedSpy = vi
+				.spyOn( isUserConnectedActions, 'isUserConnected' )
+				.mockReturnValue( { type: 'TEST_IS_USER_CONNECTED' } );
+
+			const { rerender } = renderWithRedux( <JetpackAuthorize { ...DEFAULT_PROPS } /> );
+			expect( isUserConnectedSpy ).toHaveBeenCalledTimes( 1 );
+
+			rerender(
+				<JetpackAuthorize
+					{ ...DEFAULT_PROPS }
+					authorizationData={ {
+						...DEFAULT_PROPS.authorizationData,
+						timestamp: DEFAULT_PROPS.authorizationData.timestamp + 1,
+					} }
+				/>
+			);
+			expect( isUserConnectedSpy ).toHaveBeenCalledTimes( 2 );
+
+			isUserConnectedSpy.mockRestore();
 		} );
 	} );
 
@@ -799,6 +988,91 @@ describe( 'JetpackAuthorize', () => {
 		} );
 	} );
 
+	describe( 'redirect after approving', () => {
+		const { redirectAfterAuth } = DEFAULT_PROPS.authQuery;
+		const plansPage = `${ JPC_PATH_PLANS }/${ SITE_SLUG }?redirect_to=${ encodeURIComponent(
+			redirectAfterAuth
+		) }`;
+		let originalWindowLocation;
+
+		beforeEach( () => {
+			originalWindowLocation = global.window.location;
+			delete global.window.location;
+			global.window.location = {
+				href: 'http://wwww.example.com',
+				origin: 'http://www.example.com',
+			};
+		} );
+
+		afterEach( () => {
+			global.window.location = originalWindowLocation;
+		} );
+
+		const approve = async ( props ) => {
+			renderWithRedux(
+				<JetpackAuthorize
+					{ ...DEFAULT_PROPS }
+					isAlreadyOnSitesList
+					isFetchingSites
+					{ ...props }
+					authQuery={ { ...DEFAULT_PROPS.authQuery, alreadyAuthorized: true, ...props.authQuery } }
+				/>
+			);
+
+			await userEvent.click( screen.getByRole( 'button', { name: 'Return to your site' } ) );
+		};
+
+		test.each( [
+			[ 'jetpack_premium_analytics_onboarding', redirectAfterAuth ],
+			[ 'delete_connection_owner_notice', redirectAfterAuth ],
+			[ 'wpcom_migration', redirectAfterAuth ],
+			[ 'wpcom_migration_dashboard', redirectAfterAuth ],
+			[ 'wpcom-migration', `/setup/site-migration?ref=jetpack-connect&from=${ SITE_SLUG }` ],
+			[ 'wpcom-migration-plugin', `/setup/site-migration?ref=jetpack-connect&from=${ SITE_SLUG }` ],
+			[ 'jetpack-connector', `${ redirectAfterAuth }&from=jetpack-connector` ],
+			[ 'jetpack-onboarding', `${ redirectAfterAuth }&from=jetpack-onboarding` ],
+			[ 'jetpack-onboarding-wizard', plansPage ],
+			[ 'my-jetpack', plansPage ],
+			[ 'jetpack-newsletter', plansPage ],
+			[ 'jetpack-x_y', plansPage ],
+		] )( 'from=%s goes to %s', async ( from, expected ) => {
+			await approve( { authQuery: { from } } );
+
+			expect( windowOpenSpy ).toHaveBeenCalledWith( expected, expect.any( String ) );
+		} );
+
+		test( 'a standard entry-point name skips the stored-plan checkout', async () => {
+			await approve( {
+				authQuery: { from: 'jetpack_premium_analytics_onboarding' },
+				selectedPlanSlug: OFFER_RESET_FLOW_TYPES[ 0 ],
+			} );
+
+			expect( windowOpenSpy ).toHaveBeenCalledWith( redirectAfterAuth, expect.any( String ) );
+		} );
+
+		test( 'a standard entry-point name without a return URL falls back to the plans page', async () => {
+			await approve( {
+				authQuery: { from: 'jetpack_premium_analytics_onboarding', redirectAfterAuth: null },
+			} );
+
+			expect( windowOpenSpy ).toHaveBeenCalledWith(
+				`${ JPC_PATH_PLANS }/${ SITE_SLUG }`,
+				expect.any( String )
+			);
+		} );
+
+		test( 'a standard entry-point name does not pre-empt the A4A source redirect', async () => {
+			global.window.location.search = '?source=a8c-for-agencies';
+
+			await approve( { authQuery: { from: 'jetpack_premium_analytics_onboarding' } } );
+
+			expect( windowOpenSpy ).toHaveBeenCalledWith(
+				`${ JPC_A4A_PATH }?site_connected=${ SITE_SLUG }`,
+				expect.any( String )
+			);
+		} );
+	} );
+
 	describe( 'handleSignIn', () => {
 		let originalWindowLocation;
 
@@ -817,7 +1091,7 @@ describe( 'JetpackAuthorize', () => {
 
 		test( 'should redirect to url that returns from props.logoutUser', async () => {
 			const redirectTo = 'http://www.example.com/redirect';
-			const logoutUser = jest.fn().mockResolvedValue( {
+			const logoutUser = vi.fn().mockResolvedValue( {
 				redirect_to: redirectTo,
 			} );
 			renderWithRedux(
@@ -876,6 +1150,144 @@ describe( 'JetpackAuthorize', () => {
 			expect( global.window.location.href ).toBe(
 				'https://example.com/log-in/jetpack?redirect_to=http%3A%2F%2Fwwww.example.com&from=woocommerce-core-profiler'
 			);
+		} );
+	} );
+
+	describe( 'Tracks', () => {
+		const authQuery = {
+			...DEFAULT_PROPS.authQuery,
+			from: 'my_jetpack_header',
+			plugins: [ 'jetpack', 'woocommerce' ],
+		};
+
+		test( "the screen views carry the site's plugins", () => {
+			const recordTracksEvent = vi.fn();
+			renderWithRedux(
+				<JetpackAuthorize
+					{ ...DEFAULT_PROPS }
+					authQuery={ authQuery }
+					recordTracksEvent={ recordTracksEvent }
+				/>
+			);
+
+			for ( const event of [ 'calypso_jpc_authorize_form_view', 'calypso_jpc_auth_view' ] ) {
+				expect( recordTracksEvent ).toHaveBeenCalledWith(
+					event,
+					expect.objectContaining( { from: 'my_jetpack_header', plugins: 'jetpack,woocommerce' } )
+				);
+			}
+		} );
+
+		test( 'the approve click carries from, site and plugins', async () => {
+			const recordTracksEvent = vi.fn();
+			renderWithRedux(
+				<JetpackAuthorize
+					{ ...DEFAULT_PROPS }
+					authQuery={ authQuery }
+					recordTracksEvent={ recordTracksEvent }
+				/>
+			);
+
+			await userEvent.click( screen.getByRole( 'button', { name: 'Connect account' } ) );
+
+			expect( recordTracksEvent ).toHaveBeenCalledWith(
+				'calypso_jpc_approve_click',
+				expect.objectContaining( {
+					from: 'my_jetpack_header',
+					site: CLIENT_ID,
+					plugins: 'jetpack,woocommerce',
+				} )
+			);
+		} );
+
+		test( 'leaves plugins out when the site sent none', async () => {
+			const recordTracksEvent = vi.fn();
+			renderWithRedux(
+				<JetpackAuthorize
+					{ ...DEFAULT_PROPS }
+					authQuery={ { ...authQuery, plugins: [] } }
+					recordTracksEvent={ recordTracksEvent }
+				/>
+			);
+
+			await userEvent.click( screen.getByRole( 'button', { name: 'Connect account' } ) );
+
+			const approve = recordTracksEvent.mock.calls.find(
+				( [ event ] ) => event === 'calypso_jpc_approve_click'
+			);
+			expect( approve[ 1 ].plugins ).toBeUndefined();
+		} );
+	} );
+
+	describe( 'XML-RPC error', () => {
+		test.each( [
+			[ 'goes to', `http://${ SITE_SLUG }/wp-admin/admin.php`, 1 ],
+			[ 'ignores', `javascript://${ SITE_SLUG }/%0aalert(1)`, 0 ],
+		] )( '"Try again" %s the site\'s redirect_uri %s', async ( _, redirectUri, opens ) => {
+			renderWithRedux(
+				<JetpackAuthorize
+					{ ...DEFAULT_PROPS }
+					authorizationData={ {
+						...DEFAULT_PROPS.authorizationData,
+						authorizeError: { message: 'transport error' },
+						authorizationCode: 'code',
+					} }
+					authQuery={ { ...DEFAULT_PROPS.authQuery, redirectUri } }
+					hasXmlrpcError
+				/>
+			);
+
+			await userEvent.click( screen.getByRole( 'button', { name: 'Try again' } ) );
+
+			expect( windowOpenSpy ).toHaveBeenCalledTimes( opens );
+		} );
+	} );
+
+	describe( 'expired secret', () => {
+		afterEach( () => {
+			document.cookie = 'jetpack_connect_session_url=; max-age=0; path=/';
+			window.history.replaceState( null, '', '/' );
+		} );
+
+		test( '"Try again" re-issues the secret on the site, keeping from, skip_pricing and the return URL', async () => {
+			window.history.replaceState( null, '', '/?skip_pricing=1' );
+			const redirectAfterAuth = `http://${ SITE_SLUG }/wp-admin/admin.php?page=my-jetpack&step=onboarding`;
+			renderWithRedux(
+				<JetpackAuthorize
+					{ ...DEFAULT_PROPS }
+					authorizationData={ {
+						...DEFAULT_PROPS.authorizationData,
+						authorizeError: { message: 'expired_secret' },
+					} }
+					authQuery={ {
+						...DEFAULT_PROPS.authQuery,
+						from: 'my_jetpack_onboarding',
+						redirectAfterAuth,
+					} }
+					hasExpiredSecretError
+					site={ null }
+				/>
+			);
+
+			await userEvent.click( screen.getByRole( 'button', { name: 'Try again' } ) );
+
+			expect( windowOpenSpy ).toHaveBeenCalledTimes( 1 );
+			const url = new URL( windowOpenSpy.mock.calls[ 0 ][ 0 ] );
+			expect( url.origin + url.pathname ).toBe( `http://${ SITE_SLUG }/wp-admin/admin.php` );
+			expect( url.searchParams.get( 'connect_url_redirect' ) ).toBe( 'true' );
+			expect( url.searchParams.get( 'from' ) ).toBe( 'my_jetpack_onboarding' );
+			expect( url.searchParams.get( 'redirect_after_auth' ) ).toBe( redirectAfterAuth );
+			expect( url.searchParams.get( 'skip_pricing' ) ).toBe( '1' );
+			expect( isCalypsoStartedConnection( `http://${ SITE_SLUG }` ) ).toBe( true );
+		} );
+
+		test( 'authorizes on its own when the site sends the user back', () => {
+			const authorize = vi.fn();
+			renderWithRedux(
+				<JetpackAuthorize { ...DEFAULT_PROPS } authorize={ authorize } calypsoStartedConnection />
+			);
+
+			expect( authorize ).toHaveBeenCalledTimes( 1 );
 		} );
 	} );
 } );

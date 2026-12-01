@@ -1,6 +1,7 @@
 import { omit } from '@automattic/js-utils';
 import { formatNumber } from '@automattic/number-formatters';
-import { ProgressBar, Notice } from '@wordpress/components';
+import { Notice } from '@wordpress/components';
+import { Progress } from '@wordpress/ui';
 import { localize } from 'i18n-calypso';
 import PropTypes from 'prop-types';
 import { PureComponent } from 'react';
@@ -9,6 +10,7 @@ import { navigate } from 'calypso/lib/navigate';
 import ImporterActionButton from 'calypso/my-sites/importer/importer-action-buttons/action-button';
 import ImporterCloseButton from 'calypso/my-sites/importer/importer-action-buttons/close-button';
 import ImporterActionButtonContainer from 'calypso/my-sites/importer/importer-action-buttons/container';
+import { getImportTargetAuthor } from 'calypso/my-sites/importer/importing-pane';
 import { recordTracksEvent } from 'calypso/state/analytics/actions';
 import { mapAuthor, resetImport, startImporting } from 'calypso/state/imports/actions';
 import { appStates } from 'calypso/state/imports/constants';
@@ -163,7 +165,11 @@ export class ImportingPane extends PureComponent {
 	};
 
 	handleOnMap = ( source, target ) =>
-		this.props.mapAuthor( this.props.importerStatus.importerId, source, target );
+		this.props.mapAuthor(
+			this.props.importerStatus.importerId,
+			source,
+			getImportTargetAuthor( this.props.site, target )
+		);
 
 	onClickSubstackDone = ( action ) => {
 		this.props.recordTracksEvent( 'calypso_importer_main_done_clicked', {
@@ -301,10 +307,21 @@ export class ImportingPane extends PureComponent {
 				) }
 				{ ( this.isImporting() || this.isProcessing() ) && (
 					<>
-						<h2>{ this.props.translate( 'Import your content to WordPress.com' ) }</h2>
+						{ /* Only one import pane renders per page, so a fixed id stays unique. */ }
+						<h2 id="importer-import-progress-title">
+							{ this.props.translate( 'Import your content to WordPress.com' ) }
+						</h2>
 						<p>{ this.props.translate( 'Please, wait while we import your content…' ) }</p>
 						<div className="importer__import-progress">
-							<ProgressBar className="importer__import-progress-bar" value={ percentComplete } />
+							<Progress.Root
+								className="importer__import-progress-bar"
+								aria-labelledby="importer-import-progress-title"
+								value={ percentComplete }
+							>
+								<Progress.Track>
+									<Progress.Indicator />
+								</Progress.Track>
+							</Progress.Root>
 							{ blockingMessage && <p>{ blockingMessage }</p> }
 						</div>
 					</>

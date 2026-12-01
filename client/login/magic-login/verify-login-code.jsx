@@ -1,18 +1,30 @@
+import page from '@automattic/calypso-router';
 import { Button } from '@wordpress/components';
 import clsx from 'clsx';
 import { localize } from 'i18n-calypso';
 import PropTypes from 'prop-types';
 import { useState, useEffect, useRef, createRef } from 'react';
 import { connect } from 'react-redux';
+import { getDefaultTwoFactorAuthType } from 'calypso/blocks/login/two-factor-authentication/get-default-two-factor-auth-type';
+import { useBlackboxProtection } from 'calypso/blocks/login/use-blackbox-protection';
 import FormTextInput from 'calypso/components/forms/form-text-input';
 import LoggedOutForm from 'calypso/components/logged-out-form';
+import { keepRedirectInBrowser } from 'calypso/lib/login/keep-redirect-in-browser';
 import { navigate } from 'calypso/lib/navigate';
+import { login } from 'calypso/lib/paths';
+import { isWebAuthnSupported } from 'calypso/lib/webauthn';
 import OneLoginFooter from 'calypso/login/wp-login/components/one-login-footer';
 import { useDispatch } from 'calypso/state';
 import { recordTracksEvent } from 'calypso/state/analytics/actions';
 import { rebootAfterLogin } from 'calypso/state/login/actions';
 import { fetchMagicLoginAuthenticate } from 'calypso/state/login/magic-login/actions';
-import { getRedirectToOriginal } from 'calypso/state/login/selectors';
+import {
+	getRedirectToOriginal,
+	getRedirectToSanitized,
+	getTwoFactorNotificationSent,
+	getTwoFactorSupportedAuthTypes,
+	isTwoFactorEnabled,
+} from 'calypso/state/login/selectors';
 import getMagicLoginAuthSuccessData from 'calypso/state/selectors/get-magic-login-auth-success-data';
 import getMagicLoginRequestAuthError from 'calypso/state/selectors/get-magic-login-request-auth-error';
 import getMagicLoginRequestedAuthSuccessfully from 'calypso/state/selectors/get-magic-login-requested-auth-successfully';
@@ -30,13 +42,27 @@ const VerifyLoginCode = ( {
 	authSuccessData,
 	fetchMagicLoginAuthenticate: authenticate,
 	redirectTo,
+	redirectToSanitized,
+	twoFactorEnabled,
+	twoFactorNotificationSent,
+	twoFactorSupportedAuthTypes,
 	translate,
+	locale,
 	onResendEmail,
+	isNewAccount,
 } ) => {
+	const { challenge, getSessionId, isSubmitBlocked } = useBlackboxProtection( {
+		feature: 'blackbox-signup',
+		flow: 'signup',
+		suspended: ! isNewAccount,
+		resetOnError: authError,
+	} );
 	// Create an array of 6 empty strings for our verification code
 	const [ codeCharacters, setCodeCharacters ] = useState( Array( CODE_LENGTH ).fill( '' ) );
 	const [ isRedirecting, setIsRedirecting ] = useState( false );
 	const [ showError, setShowError ] = useState( false );
+	const [ isCollectingSession, setIsCollectingSession ] = useState( false );
+	const isCollectingSessionRef = useRef( false );
 	const dispatch = useDispatch();
 	const { setHeaders } = useLoginContext();
 
@@ -44,19 +70,46 @@ const VerifyLoginCode = ( {
 	const inputRefs = useRef( Array.from( { length: CODE_LENGTH }, () => createRef() ) );
 
 	useEffect( () => {
-		if ( isAuthenticated && authSuccessData ) {
+		// A login without a valid redirect URL comes back with no `authSuccessData`.
+		if ( isAuthenticated ) {
 			setIsRedirecting( true );
 
-			const redirectUrl = authSuccessData.redirect_to;
+			// The code only proves the email address; a two-step account still needs its second factor.
+			if ( twoFactorEnabled ) {
+				page(
+					login( {
+						isJetpack: true,
+						locale,
+						twoFactorAuthType: getDefaultTwoFactorAuthType( {
+							supportedAuthTypes: twoFactorSupportedAuthTypes,
+							notificationSent: twoFactorNotificationSent,
+							isWebAuthnSupportedByBrowser: isWebAuthnSupported(),
+						} ),
+						redirectTo: redirectToSanitized ?? undefined,
+					} )
+				);
+				return;
+			}
+
+			const redirectUrl = authSuccessData?.redirect_to;
 
 			if ( redirectUrl ) {
-				navigate( redirectUrl );
+				navigate( keepRedirectInBrowser( redirectUrl ) );
 			} else {
 				// Fall back to rebootAfterLogin which handles the default redirect to '/' and other edge cases
-				rebootAfterLogin( { magic_login: 1 } );
+				dispatch( rebootAfterLogin( { magic_login: 1 } ) );
 			}
 		}
-	}, [ isAuthenticated, authSuccessData ] );
+	}, [
+		dispatch,
+		isAuthenticated,
+		authSuccessData,
+		locale,
+		redirectToSanitized,
+		twoFactorEnabled,
+		twoFactorNotificationSent,
+		twoFactorSupportedAuthTypes,
+	] );
 
 	useEffect( () => {
 		setHeaders( {
@@ -163,8 +216,12 @@ const VerifyLoginCode = ( {
 		inputRefs.current[ nextIndex ].current.focus();
 	};
 
-	const onSubmit = ( event ) => {
+	const onSubmit = async ( event ) => {
 		event.preventDefault();
+
+		if ( isSubmitBlocked || isCollectingSessionRef.current ) {
+			return;
+		}
 
 		const verificationCode = getVerificationCode();
 		if ( ! verificationCode || verificationCode.length !== CODE_LENGTH || ! publicToken ) {
@@ -180,8 +237,23 @@ const VerifyLoginCode = ( {
 
 		// Format: publicToken:code
 		const loginToken = `${ publicToken }:${ btoa( verificationCode ) }`;
-
-		authenticate( loginToken, redirectTo, null, true );
+		const shouldCollect = !! isNewAccount;
+		if ( shouldCollect ) {
+			isCollectingSessionRef.current = true;
+			setIsCollectingSession( true );
+		}
+		try {
+			const blackboxSessionId = await getSessionId();
+			if ( blackboxSessionId === null ) {
+				return;
+			}
+			authenticate( loginToken, redirectTo, null, true, blackboxSessionId );
+		} finally {
+			if ( shouldCollect ) {
+				isCollectingSessionRef.current = false;
+				setIsCollectingSession( false );
+			}
+		}
 	};
 
 	const handleResendEmail = () => {
@@ -196,8 +268,14 @@ const VerifyLoginCode = ( {
 		onResendEmail();
 	};
 
-	const isDisabled = isValidating || isRedirecting;
-	const submitEnabled = getVerificationCode().length === CODE_LENGTH && ! isDisabled && ! showError;
+	const isSubmittingCode = isCollectingSession || isValidating || isRedirecting;
+	// A challenge raised by this submit's collect holds the request, so stop spinning while it is up.
+	const isButtonBusy = isSubmittingCode && ! isSubmitBlocked;
+	const canSubmit =
+		getVerificationCode().length === CODE_LENGTH &&
+		! isSubmittingCode &&
+		! showError &&
+		! isSubmitBlocked;
 
 	return (
 		<>
@@ -216,7 +294,7 @@ const VerifyLoginCode = ( {
 									ref={ inputRefs.current[ index ] }
 									autoCapitalize="off"
 									className="magic-login__verify-code-character-field"
-									disabled={ isDisabled }
+									disabled={ isSubmittingCode }
 									maxLength={ 1 }
 									value={ codeCharacters[ index ] }
 									onChange={ ( event ) => onCodeCharacterChange( index, event.target.value ) }
@@ -238,15 +316,17 @@ const VerifyLoginCode = ( {
 							</div>
 						) }
 
+						{ challenge }
+
 						<div className="magic-login__form-action">
 							<Button
 								variant="primary"
-								disabled={ ! submitEnabled && ! isDisabled }
-								isBusy={ isDisabled }
+								disabled={ ! canSubmit }
+								isBusy={ isButtonBusy }
 								type="submit"
 								__next40pxDefaultSize
 							>
-								{ isDisabled ? translate( 'Verifying code…' ) : translate( 'Verify code' ) }
+								{ isButtonBusy ? translate( 'Verifying code…' ) : translate( 'Verify code' ) }
 							</Button>
 						</div>
 					</LoggedOutForm>
@@ -264,7 +344,7 @@ const VerifyLoginCode = ( {
 										className="one-login__footer-link"
 										variant="link"
 										onClick={ handleResendEmail }
-										disabled={ isRedirecting }
+										disabled={ isRedirecting || isCollectingSession }
 									/>
 								),
 								link: <a className="one-login__footer-link" href="/log-in/jetpack" />,
@@ -286,7 +366,12 @@ VerifyLoginCode.propTypes = {
 	authSuccessData: PropTypes.object,
 	fetchMagicLoginAuthenticate: PropTypes.func.isRequired,
 	redirectTo: PropTypes.string,
+	redirectToSanitized: PropTypes.string,
+	twoFactorEnabled: PropTypes.bool,
+	twoFactorNotificationSent: PropTypes.string,
+	twoFactorSupportedAuthTypes: PropTypes.arrayOf( PropTypes.string ),
 	onResendEmail: PropTypes.func,
+	isNewAccount: PropTypes.bool,
 };
 
 const mapState = ( state ) => ( {
@@ -294,6 +379,10 @@ const mapState = ( state ) => ( {
 	isAuthenticated: getMagicLoginRequestedAuthSuccessfully( state ),
 	authError: getMagicLoginRequestAuthError( state ),
 	redirectTo: getRedirectToOriginal( state ),
+	redirectToSanitized: getRedirectToSanitized( state ),
+	twoFactorEnabled: isTwoFactorEnabled( state ),
+	twoFactorNotificationSent: getTwoFactorNotificationSent( state ),
+	twoFactorSupportedAuthTypes: getTwoFactorSupportedAuthTypes( state ),
 	authSuccessData: getMagicLoginAuthSuccessData( state ),
 } );
 

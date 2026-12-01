@@ -1,13 +1,13 @@
 import fs from 'fs';
-import { mockProcessStdout } from 'jest-mock-process';
 import mockFs from 'mock-fs';
+import { vi } from 'vitest';
 
 let mockStdout;
 let getLogger;
 
-beforeEach( () => {
-	( { getLogger } = require( '../index' ) );
-	mockStdout = mockProcessStdout();
+beforeEach( async () => {
+	( { getLogger } = await import( '../index' ) );
+	mockStdout = vi.spyOn( process.stdout, 'write' ).mockImplementation( () => true );
 	mockFs( {
 		'/tmp': {
 			'calypso.log': '',
@@ -16,7 +16,7 @@ beforeEach( () => {
 } );
 
 afterEach( () => {
-	jest.resetModules();
+	vi.resetModules();
 	mockStdout.mockRestore();
 	delete process.env.CALYPSO_LOGFILE;
 	mockFs.restore();

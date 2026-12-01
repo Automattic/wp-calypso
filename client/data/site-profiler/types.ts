@@ -1,5 +1,4 @@
 import type { PerformanceMetricAudit } from '@automattic/api-core';
-import type { UrlData } from 'calypso/blocks/import/types';
 
 export interface DNS {
 	host: string;
@@ -67,14 +66,6 @@ export interface HostingProvider {
 	homepage_url?: string;
 }
 
-export interface HostingProviderUrlDetails {
-	name: string;
-	is_a8c: boolean;
-	is_unknown: boolean;
-	hosting_provider?: HostingProvider;
-	url_data?: UrlData;
-}
-
 export interface DomainAnalyzerQueryResponse {
 	domain: string;
 	whois: WhoIs;
@@ -110,10 +101,6 @@ export interface UrlBasicMetricsQueryResponse {
 	};
 	advanced: Record< string, string >;
 	token: string;
-}
-
-export interface LeadMutationResponse {
-	success: boolean;
 }
 
 export interface UrlSecurityMetricsQueryResponse {
@@ -160,7 +147,6 @@ export type PerformanceReport = {
 	screenshots?: ScreenShotsTimeLine[];
 	history: PerformanceMetricsHistory;
 	timestamp?: string;
-	share_link: string | '';
 } & BasicMetrics;
 
 export type ScreenshotNode = {

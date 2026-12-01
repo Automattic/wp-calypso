@@ -1,19 +1,25 @@
-/**
- * @jest-environment jsdom
- */
 import { select } from '@wordpress/data';
+import { type Mock, type MockedFunction, vi } from 'vitest';
 import {
 	bindToOpenCanvas,
+	blockCurrentRequest,
+	createCanvasMoveReader,
 	getBlockingMove,
 	getCanvasMove,
+	isCurrentRequestBlocked,
 	startNewUserRequest,
 } from '../canvas-binding';
-import { withCanvasBinding, withCanvasGuard } from '../canvas-guard';
+import {
+	assertCanvasUnmoved,
+	bindToEditorPath,
+	withCanvasBinding,
+	withCanvasGuard,
+} from '../canvas-guard';
 import type { ClientContextType, ToolProvider } from '../../types';
 
-jest.mock( '@wordpress/data', () => ( { select: jest.fn() } ) );
+vi.mock( '@wordpress/data', () => ( { select: vi.fn() } ) );
 
-const mockSelect = select as jest.MockedFunction< typeof select >;
+const mockSelect = select as MockedFunction< typeof select >;
 
 /**
  * Point the mocked `core/editor` store at a given post.
@@ -33,9 +39,9 @@ function setOpenPost( post: { id?: number | string; type?: string; title?: strin
 	} );
 }
 
-function createToolProvider( executeAbility = jest.fn() ): ToolProvider {
+function createToolProvider( executeAbility = vi.fn() ): ToolProvider {
 	return {
-		getAbilities: jest.fn( () => Promise.resolve( [] ) ),
+		getAbilities: vi.fn( () => Promise.resolve( [] ) ),
 		executeAbility,
 	} as unknown as ToolProvider;
 }
@@ -64,7 +70,7 @@ describe( 'withCanvasGuard', () => {
 		bindToOpenCanvas();
 		setOpenPost( CONTACT_PAGE );
 
-		const executeAbility = jest.fn();
+		const executeAbility = vi.fn();
 		const guarded = withCanvasGuard( createToolProvider( executeAbility ) );
 
 		const result = await guarded!.executeAbility( 'big_sky__apply_block_edits', {} );
@@ -80,6 +86,27 @@ describe( 'withCanvasGuard', () => {
 		expect( result.result.message ).toContain( 'Contact' );
 	} );
 
+	it.each( [
+		[ 'unblocked', false ],
+		[ 'blocked', true ],
+	] )( 'runs a canvas write no chat made, and leaves the chat %s', async ( _, blocked ) => {
+		setOpenPost( ABOUT_PAGE );
+		bindToOpenCanvas();
+		setOpenPost( CONTACT_PAGE );
+
+		if ( blocked ) {
+			blockCurrentRequest();
+		}
+
+		const executeAbility = vi.fn();
+		const guarded = withCanvasGuard( createToolProvider( executeAbility ) );
+
+		await guarded!.executeAbility( 'big-sky/apply-block-edits', { toolCallId: null } );
+
+		expect( executeAbility ).toHaveBeenCalledTimes( 1 );
+		expect( isCurrentRequestBlocked() ).toBe( blocked );
+	} );
+
 	it( 'matches the registered ability name as well as the agent-normalized one', async () => {
 		// The agent invokes `big-sky/stream-page-design` as
 		// `big_sky__stream_page_design`; matching only one form leaves the guard
@@ -88,7 +115,7 @@ describe( 'withCanvasGuard', () => {
 		bindToOpenCanvas();
 		setOpenPost( CONTACT_PAGE );
 
-		const executeAbility = jest.fn();
+		const executeAbility = vi.fn();
 		const guarded = withCanvasGuard( createToolProvider( executeAbility ) );
 
 		await guarded!.executeAbility( 'big-sky/stream-page-design', {} );
@@ -103,7 +130,7 @@ describe( 'withCanvasGuard', () => {
 		bindToOpenCanvas();
 		setOpenPost( null );
 
-		const executeAbility = jest.fn();
+		const executeAbility = vi.fn();
 		const guarded = withCanvasGuard( createToolProvider( executeAbility ) );
 
 		const result = await guarded!.executeAbility( 'big_sky__stream_page_design', {} );
@@ -122,7 +149,7 @@ describe( 'withCanvasGuard', () => {
 		setOpenPost( ABOUT_PAGE );
 		bindToOpenCanvas();
 
-		const executeAbility = jest.fn().mockResolvedValue( { ok: true } );
+		const executeAbility = vi.fn().mockResolvedValue( { ok: true } );
 		const guarded = withCanvasGuard( createToolProvider( executeAbility ) );
 
 		await guarded!.executeAbility( 'big_sky__editor_navigate', {} );
@@ -137,7 +164,7 @@ describe( 'withCanvasGuard', () => {
 		bindToOpenCanvas();
 		setOpenPost( CONTACT_PAGE );
 
-		const executeAbility = jest.fn();
+		const executeAbility = vi.fn();
 		const guarded = withCanvasGuard( createToolProvider( executeAbility ) );
 
 		await guarded!.executeAbility( 'big_sky__restore_checkpoint', {} );
@@ -150,7 +177,7 @@ describe( 'withCanvasGuard', () => {
 		bindToOpenCanvas();
 		setOpenPost( CONTACT_PAGE );
 
-		const executeAbility = jest.fn();
+		const executeAbility = vi.fn();
 		const guarded = withCanvasGuard( createToolProvider( executeAbility ) );
 
 		await guarded!.executeAbility( 'big_sky__apply_block_edits', {} );
@@ -167,7 +194,7 @@ describe( 'withCanvasGuard', () => {
 		setOpenPost( ABOUT_PAGE );
 		bindToOpenCanvas();
 
-		const executeAbility = jest.fn().mockResolvedValue( { ok: true } );
+		const executeAbility = vi.fn().mockResolvedValue( { ok: true } );
 		const guarded = withCanvasGuard( createToolProvider( executeAbility ) );
 
 		await expect(
@@ -185,7 +212,7 @@ describe( 'withCanvasGuard', () => {
 		bindToOpenCanvas();
 		setOpenPost( CONTACT_PAGE );
 
-		const executeAbility = jest.fn().mockResolvedValue( { ok: true } );
+		const executeAbility = vi.fn().mockResolvedValue( { ok: true } );
 		const guarded = withCanvasGuard( createToolProvider( executeAbility ) );
 
 		await guarded!.executeAbility( 'big_sky__edit_entity_record', {} );
@@ -197,7 +224,7 @@ describe( 'withCanvasGuard', () => {
 		setOpenPost( ABOUT_PAGE );
 		bindToOpenCanvas();
 
-		const executeAbility = jest.fn().mockImplementation( async () => {
+		const executeAbility = vi.fn().mockImplementation( async () => {
 			setOpenPost( CONTACT_PAGE );
 			return { ok: true };
 		} );
@@ -211,15 +238,14 @@ describe( 'withCanvasGuard', () => {
 
 	it( 'holds the destination while the navigation is still in flight', async () => {
 		// The gap a bare `clearCanvasBinding()` leaves. agenttic-client re-requests
-		// client context when it sends a tool result, so the navigate result rebinds
-		// before the editor has opened the page — and a page the server only just
-		// created is never in the store yet, so the editor still reports the old one.
-		// Binding to the destination up front is what stops that rebind latching the
-		// page the user is leaving and aborting the agent's own navigation.
+		// client context with every tool result, so the navigate result rebinds
+		// before the editor has opened the page — and a just-created page is not in
+		// the store yet, so the editor still reports the old one. Binding to the
+		// destination up front stops that rebind latching the page being left.
 		setOpenPost( ABOUT_PAGE );
 		bindToOpenCanvas();
 
-		const executeAbility = jest.fn().mockResolvedValue( { ok: true } );
+		const executeAbility = vi.fn().mockResolvedValue( { ok: true } );
 		const guarded = withCanvasGuard( createToolProvider( executeAbility ) );
 
 		// `add-page` created page 34 server-side and asked the client to open it.
@@ -240,7 +266,7 @@ describe( 'withCanvasGuard', () => {
 		setOpenPost( ABOUT_PAGE );
 		bindToOpenCanvas();
 
-		const executeAbility = jest.fn().mockResolvedValue( { ok: true } );
+		const executeAbility = vi.fn().mockResolvedValue( { ok: true } );
 		const guarded = withCanvasGuard( createToolProvider( executeAbility ) );
 
 		await guarded!.executeAbility( 'big_sky__editor_navigate', { path: '/page/34' } );
@@ -260,7 +286,7 @@ describe( 'withCanvasGuard', () => {
 		setOpenPost( ABOUT_PAGE );
 		bindToOpenCanvas();
 
-		const executeAbility = jest
+		const executeAbility = vi
 			.fn()
 			.mockResolvedValue( { result: { success: false, message: 'Could not open that page.' } } );
 		const guarded = withCanvasGuard( createToolProvider( executeAbility ) );
@@ -273,11 +299,28 @@ describe( 'withCanvasGuard', () => {
 		expect( getCanvasMove() ).toEqual( { from: 'About', to: 'Contact' } );
 	} );
 
+	it( 'keeps the destination bound when a navigation failed after moving', async () => {
+		// The load timeout fires after the route has changed. Put back, the old
+		// binding would read the late arrival as the user leaving.
+		setOpenPost( ABOUT_PAGE );
+		bindToOpenCanvas();
+
+		const executeAbility = vi.fn().mockResolvedValue( {
+			result: { success: false, details: { path: '/page/34', navigated: true } },
+		} );
+		const guarded = withCanvasGuard( createToolProvider( executeAbility ) );
+
+		await guarded!.executeAbility( 'big_sky__editor_navigate', { path: '/page/34' } );
+		setOpenPost( CONTACT_PAGE );
+
+		expect( getCanvasMove() ).toBeNull();
+	} );
+
 	it( 'puts the binding back when a navigation throws', async () => {
 		setOpenPost( ABOUT_PAGE );
 		bindToOpenCanvas();
 
-		const executeAbility = jest.fn().mockRejectedValue( new Error( 'Network error' ) );
+		const executeAbility = vi.fn().mockRejectedValue( new Error( 'Network error' ) );
 		const guarded = withCanvasGuard( createToolProvider( executeAbility ) );
 
 		// The failure still reaches the caller: the guard restores the binding, it
@@ -297,7 +340,7 @@ describe( 'withCanvasGuard', () => {
 		setOpenPost( ABOUT_PAGE );
 		bindToOpenCanvas();
 
-		const executeAbility = jest.fn().mockResolvedValue( { result: { success: false } } );
+		const executeAbility = vi.fn().mockResolvedValue( { result: { success: false } } );
 		const guarded = withCanvasGuard( createToolProvider( executeAbility ) );
 
 		await guarded!.executeAbility( 'big_sky__editor_navigate', { path: '/page/34' } );
@@ -314,7 +357,7 @@ describe( 'withCanvasGuard', () => {
 		setOpenPost( ABOUT_PAGE );
 		bindToOpenCanvas();
 
-		const executeAbility = jest.fn().mockImplementation( async () => {
+		const executeAbility = vi.fn().mockImplementation( async () => {
 			setOpenPost( CONTACT_PAGE );
 			return { result: { success: false } };
 		} );
@@ -332,7 +375,7 @@ describe( 'withCanvasGuard', () => {
 		setOpenPost( ABOUT_PAGE );
 		bindToOpenCanvas();
 
-		const executeAbility = jest.fn().mockResolvedValue( { result: { success: false } } );
+		const executeAbility = vi.fn().mockResolvedValue( { result: { success: false } } );
 		const guarded = withCanvasGuard( createToolProvider( executeAbility ) );
 
 		await guarded!.executeAbility( 'wp_admin__navigate', { path: '/wp-admin/plugins.php' } );
@@ -348,7 +391,7 @@ describe( 'withCanvasGuard', () => {
 		setOpenPost( ABOUT_PAGE );
 		bindToOpenCanvas();
 
-		const executeAbility = jest.fn().mockResolvedValue( { ok: true } );
+		const executeAbility = vi.fn().mockResolvedValue( { ok: true } );
 		const guarded = withCanvasGuard( createToolProvider( executeAbility ) );
 
 		await guarded!.executeAbility( 'wp_admin__navigate', { path: '/wp-admin/plugins.php' } );
@@ -362,12 +405,79 @@ describe( 'withCanvasGuard', () => {
 	} );
 } );
 
-// The path production actually takes. agenttic-client resolves an ability from
-// `getAbilities()` and calls `ability.callback` directly whenever it has one,
-// falling back to `executeAbility` only when it does not — and every Big Sky
-// ability is registered with a callback. A guard installed on `executeAbility`
-// alone never runs against them, which is invisible to any test that calls
-// `executeAbility` itself.
+describe.each( [ 'executeAbility', 'callback' ] as const )( 'save guard through %s', ( path ) => {
+	const save = vi.fn().mockResolvedValue( { result: { success: true }, returnToAgent: true } );
+	const provider = {
+		getAbilities: async () => [ { name: 'big-sky/save-changes', callback: save } ],
+		executeAbility: save,
+	} as unknown as ToolProvider;
+
+	async function invokeSave() {
+		const guarded = withCanvasGuard( provider )!;
+		if ( path === 'executeAbility' ) {
+			return guarded.executeAbility( 'big_sky__save_changes', {} );
+		}
+		const [ ability ] = await guarded.getAbilities();
+		return ability.callback!( {} as never );
+	}
+
+	beforeEach( () => {
+		mockSelect.mockReset();
+		save.mockClear();
+		startNewUserRequest();
+		setOpenPost( ABOUT_PAGE );
+		bindToOpenCanvas();
+	} );
+
+	it( 'allows saves after a canvas move that has not stopped the request', async () => {
+		setOpenPost( CONTACT_PAGE );
+
+		const result = await invokeSave();
+
+		expect( save ).toHaveBeenCalledTimes( 1 );
+		expect( result.result.success ).toBe( true );
+	} );
+
+	it( 'refuses saves after an edit was refused, even after the continuation rebinds', async () => {
+		setOpenPost( CONTACT_PAGE );
+		const edit = vi.fn();
+		await withCanvasGuard( createToolProvider( edit ) )!.executeAbility(
+			'big-sky/apply-block-edits',
+			{}
+		);
+		bindToOpenCanvas();
+
+		const result = await invokeSave();
+
+		expect( edit ).not.toHaveBeenCalled();
+		expect( save ).not.toHaveBeenCalled();
+		expect( result ).toMatchObject( {
+			result: { success: false, error: 'editor_request_blocked' },
+			returnToAgent: true,
+		} );
+		expect( result.result.message ).toContain( 'No changes were saved' );
+		expect( result.result.message ).toContain( 'Do not retry' );
+	} );
+
+	it( 'allows a new explicit save request after the previous request was stopped', async () => {
+		setOpenPost( CONTACT_PAGE );
+		blockCurrentRequest();
+
+		expect( ( await invokeSave() ).result.success ).toBe( false );
+		expect( save ).not.toHaveBeenCalled();
+
+		startNewUserRequest();
+		bindToOpenCanvas();
+
+		expect( ( await invokeSave() ).result.success ).toBe( true );
+		expect( save ).toHaveBeenCalledTimes( 1 );
+	} );
+} );
+
+// The path production actually takes: agenttic-client calls `ability.callback`
+// when it has one, and every Big Sky ability has one. A guard on
+// `executeAbility` alone never runs against them, which a test calling
+// `executeAbility` itself cannot see.
 describe( 'withCanvasGuard, dispatched through ability callbacks', () => {
 	/**
 	 * Fetch a guarded ability the way agenttic-client does, then invoke it.
@@ -383,15 +493,15 @@ describe( 'withCanvasGuard, dispatched through ability callbacks', () => {
 		return ability!.callback!( input as never );
 	}
 
-	function createCallbackProvider( callback: jest.Mock ): ToolProvider {
+	function createCallbackProvider( callback: Mock ): ToolProvider {
 		return {
-			getAbilities: jest.fn( () =>
+			getAbilities: vi.fn( () =>
 				Promise.resolve( [
 					{ name: 'big-sky/editor-navigate', callback },
 					{ name: 'big-sky/stream-page-design', callback },
 				] )
 			),
-			executeAbility: jest.fn(),
+			executeAbility: vi.fn(),
 		} as unknown as ToolProvider;
 	}
 
@@ -407,7 +517,7 @@ describe( 'withCanvasGuard, dispatched through ability callbacks', () => {
 		setOpenPost( ABOUT_PAGE );
 		bindToOpenCanvas();
 
-		const callback = jest.fn().mockResolvedValue( { result: { success: true }, ok: true } );
+		const callback = vi.fn().mockResolvedValue( { result: { success: true }, ok: true } );
 		const guarded = withCanvasGuard( createCallbackProvider( callback ) );
 
 		await callAbility( guarded!, 'big-sky/editor-navigate', { path: '/page/34' } );
@@ -427,7 +537,7 @@ describe( 'withCanvasGuard, dispatched through ability callbacks', () => {
 		bindToOpenCanvas();
 		setOpenPost( CONTACT_PAGE );
 
-		const callback = jest.fn();
+		const callback = vi.fn();
 		const guarded = withCanvasGuard( createCallbackProvider( callback ) );
 
 		const result = await callAbility( guarded!, 'big-sky/stream-page-design', {} );
@@ -452,7 +562,7 @@ describe( 'withCanvasGuard, dispatched through ability callbacks', () => {
 			result: { success: false, message: 'Could not open that page.' },
 			returnToAgent: true,
 		};
-		const callback = jest.fn().mockResolvedValue( failure );
+		const callback = vi.fn().mockResolvedValue( failure );
 		const guarded = withCanvasGuard( createCallbackProvider( callback ) );
 
 		const navigation = await callAbility( guarded!, 'big-sky/editor-navigate', {
@@ -476,13 +586,91 @@ describe( 'withCanvasGuard, dispatched through ability callbacks', () => {
 		// Nothing to wrap, and wrapping it would invent a callback that makes
 		// agenttic-client stop falling back to `executeAbility` for it.
 		const provider = {
-			getAbilities: jest.fn( () => Promise.resolve( [ { name: 'big-sky/editor-navigate' } ] ) ),
-			executeAbility: jest.fn(),
+			getAbilities: vi.fn( () => Promise.resolve( [ { name: 'big-sky/editor-navigate' } ] ) ),
+			executeAbility: vi.fn(),
 		} as unknown as ToolProvider;
 
 		const abilities = await withCanvasGuard( provider )!.getAbilities();
 
 		expect( abilities[ 0 ].callback ).toBeUndefined();
+	} );
+} );
+
+describe( 'assertCanvasUnmoved', () => {
+	beforeEach( () => {
+		mockSelect.mockReset();
+		startNewUserRequest();
+		setOpenPost( ABOUT_PAGE );
+		bindToOpenCanvas();
+	} );
+
+	it( 'passes while the canvas has not moved', () => {
+		expect( () => assertCanvasUnmoved() ).not.toThrow();
+		expect( getBlockingMove() ).toBeNull();
+	} );
+
+	it( 'throws once it has, and blocks the rest of the request', () => {
+		setOpenPost( CONTACT_PAGE );
+
+		expect( () => assertCanvasUnmoved() ).toThrow( 'the editor left About' );
+
+		setOpenPost( ABOUT_PAGE );
+
+		expect( getBlockingMove() ).toEqual( { from: 'About', to: 'Contact' } );
+	} );
+} );
+
+describe( 'assertCanvasUnmoved for a call no chat made', () => {
+	beforeEach( () => {
+		mockSelect.mockReset();
+		startNewUserRequest();
+		setOpenPost( ABOUT_PAGE );
+		bindToOpenCanvas();
+		setOpenPost( CONTACT_PAGE );
+	} );
+
+	it( 'passes on the page the call started on, even while the chat is blocked', () => {
+		blockCurrentRequest();
+
+		expect( () => assertCanvasUnmoved( createCanvasMoveReader() ) ).not.toThrow();
+	} );
+
+	it( 'throws once that page is left, and leaves the chat unblocked', () => {
+		const getOwnMove = createCanvasMoveReader();
+		setOpenPost( { id: 56, type: 'page', title: 'Shop' } );
+
+		expect( () => assertCanvasUnmoved( getOwnMove ) ).toThrow( 'the editor left Contact' );
+		expect( isCurrentRequestBlocked() ).toBe( false );
+	} );
+} );
+
+describe( 'bindToEditorPath', () => {
+	beforeEach( () => {
+		mockSelect.mockReset();
+		startNewUserRequest();
+	} );
+
+	it.each( [
+		{ path: '/page/34', to: 'a page', lands: CONTACT_PAGE },
+		{ path: 'all-pages', to: 'the pages list', lands: null },
+	] )( 'lets a navigation to $to run without reading as a move', ( { path, lands } ) => {
+		setOpenPost( ABOUT_PAGE );
+		bindToOpenCanvas();
+
+		bindToEditorPath( path );
+		setOpenPost( lands );
+
+		expect( getCanvasMove() ).toBeNull();
+	} );
+
+	it( 'puts the binding back when the navigation never happens', () => {
+		setOpenPost( ABOUT_PAGE );
+		bindToOpenCanvas();
+
+		bindToEditorPath( '/page/34' )();
+		setOpenPost( CONTACT_PAGE );
+
+		expect( getCanvasMove() ).toEqual( { from: 'About', to: 'Contact' } );
 	} );
 } );
 
@@ -494,7 +682,7 @@ describe( 'withCanvasBinding', () => {
 
 	it( 'binds to the open canvas on every outgoing message', () => {
 		setOpenPost( ABOUT_PAGE );
-		const getClientContext = jest.fn().mockReturnValue( createClientContext() );
+		const getClientContext = vi.fn().mockReturnValue( createClientContext() );
 
 		const wrapped = withCanvasBinding( { getClientContext } );
 		wrapped!.getClientContext();

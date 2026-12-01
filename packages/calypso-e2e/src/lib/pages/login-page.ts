@@ -1,5 +1,6 @@
 import { Locator, Page, Response } from 'playwright';
 import { getCalypsoURL } from '../../data-helper';
+import { gotoWithRetry } from '../transient-server-error';
 
 const selectors = {
 	continue: 'button:text("Continue"),a:text("Continue")',
@@ -24,6 +25,9 @@ export class LoginPage {
 	/**
 	 * Opens the login page.
 	 *
+	 * A transient upstream error (502/503/504) is retried with backoff; once the
+	 * retries run out this throws rather than return the error page.
+	 *
 	 * @param {{path: string}: string } param1 Key/value pair of the path to be appended to /log-in. E.g. /log-in/new.
 	 * Example: {@link https://wordpress.com/log-in}
 	 */
@@ -38,7 +42,8 @@ export class LoginPage {
 				status: 200,
 			} );
 		} );
-		return await this.page.goto( getCalypsoURL( targetUrl ) );
+
+		return gotoWithRetry( this.page, getCalypsoURL( targetUrl ) );
 	}
 
 	/**
@@ -173,10 +178,13 @@ export class LoginPage {
 	}
 
 	/**
-	 * Clicks the "Create an account" link.
+	 * Clicks the visible link through to signup, "Create an account" or "Sign up". Login views
+	 * show it below the buttons at 960px and up, and in the top bar below that.
 	 */
 	async clickCreateNewAccount(): Promise< Locator > {
-		const locator = this.page.getByRole( 'link', { name: 'Create an account' } );
+		const locator = this.page
+			.getByRole( 'link', { name: /^(Create an account|Sign up)$/ } )
+			.first();
 		await locator.waitFor();
 		await locator.click();
 
@@ -197,7 +205,8 @@ export class LoginPage {
 	 * Clicks the "Lost your password?" link.
 	 */
 	async clickRetrievePassword(): Promise< Locator > {
-		const locator = await this.page.locator( ':text-is("Lost your password?")' );
+		// Two copies exist on the main login view, one hidden per viewport width.
+		const locator = this.page.locator( ':text-is("Lost your password?"):visible' );
 		await locator.click();
 
 		return locator;

@@ -8,11 +8,12 @@ import {
 import { createInterpolateElement } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
 import { error, published } from '@wordpress/icons';
+import { Link } from '@wordpress/ui';
 import { ButtonStack } from '../../components/button-stack';
 import { Card, CardBody } from '../../components/card';
 import { Text } from '../../components/text';
+import NewTabLabel from '../components/new-tab-label';
 import { PARTNER_PROGRAM_GUIDE_URL } from './constants';
-import NewTabLabel from './new-tab-label';
 import type { RecordTracksEvent } from '../tiers/types';
 import type { ReactNode } from 'react';
 
@@ -51,22 +52,24 @@ function ApplicationStatusCard( {
 
 export function PendingTierCard( {
 	onRelaunchTour,
+	tourLabel = __( 'Relaunch welcome tour' ),
 	recordTracksEvent,
 }: {
 	onRelaunchTour?: () => void;
+	tourLabel?: string;
 	recordTracksEvent?: RecordTracksEvent;
 } ) {
 	return (
 		<ApplicationStatusCard
 			decoration={
-				<Icon icon={ published } size={ 24 } style={ { fill: 'var(--wp-admin-theme-color)' } } />
+				<Icon icon={ published } size={ 24 } style={ { color: 'var(--wp-admin-theme-color)' } } />
 			}
 			label={ __( 'Welcome' ) }
 			heading={ __( 'We’re reviewing your account' ) }
 		>
 			<Text variant="muted" lineHeight="20px">
 				{ __(
-					'While we review, you can’t make purchases yet, but feel free to explore the tools and set up your agency profile. Most are activated within one business day.'
+					'While we review, you can’t make purchases yet, but feel free to explore the tools and set up your agency profile. Most are approved within one business day.'
 				) }
 			</Text>
 			<ButtonStack justify="flex-start" style={ { paddingTop: '8px' } }>
@@ -91,7 +94,7 @@ export function PendingTierCard( {
 							onRelaunchTour();
 						} }
 					>
-						{ __( 'Relaunch welcome tour' ) }
+						{ tourLabel }
 					</Button>
 				) }
 			</ButtonStack>
@@ -99,7 +102,16 @@ export function PendingTierCard( {
 	);
 }
 
-export function RejectedTierCard( { contactSupportHref }: { contactSupportHref: string } ) {
+export function RejectedTierCard( {
+	contactSupport,
+	recordTracksEvent,
+}: {
+	contactSupport: string | ( () => void );
+	recordTracksEvent?: RecordTracksEvent;
+} ) {
+	const onContactSupportClick = () =>
+		recordTracksEvent?.( 'calypso_a4a_overview_contact_support_click' );
+
 	return (
 		<ApplicationStatusCard
 			decoration={
@@ -117,7 +129,20 @@ export function RejectedTierCard( { contactSupportHref }: { contactSupportHref: 
 					__(
 						'Please <a>contact support</a> to discuss this further if you think this was done in error.'
 					),
-					{ a: <a href={ contactSupportHref } /> }
+					{
+						a:
+							typeof contactSupport === 'function' ? (
+								<Button
+									variant="link"
+									onClick={ () => {
+										onContactSupportClick();
+										contactSupport();
+									} }
+								/>
+							) : (
+								<Link href={ contactSupport } onClick={ onContactSupportClick } />
+							),
+					}
 				) }
 			</Text>
 		</ApplicationStatusCard>

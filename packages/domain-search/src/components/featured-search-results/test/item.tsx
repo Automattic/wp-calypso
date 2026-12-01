@@ -4,6 +4,7 @@ import { localizeUrl } from '@automattic/i18n-utils';
 import { HTTPS_SSL } from '@automattic/urls';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { vi } from 'vitest';
 import { VALID_MATCH_REASONS } from '../../../helpers/parse-match-reasons';
 import { DomainPriceRule } from '../../../hooks/use-suggestion';
 import { buildAvailability } from '../../../test-helpers/factories/availability';
@@ -635,6 +636,31 @@ describe( 'FeaturedSearchResultsItem', () => {
 			expect( cta ).toHaveTextContent( 'Add to cart' );
 		} );
 
+		it( 'renders the select cta as primary and with text when the select cta is enabled', async () => {
+			mockGetSuggestionsQuery( {
+				params: { query: 'test-select.com' },
+				suggestions: [ buildSuggestion( { domain_name: 'test-select.com' } ) ],
+			} );
+
+			render(
+				<TestDomainSearchWithSuggestions query="test-select.com" config={ { showSelectCta: true } }>
+					<FeaturedSearchResultsItem
+						reason="recommended"
+						domainName="test-select.com"
+						isSingleFeaturedSuggestion={ false }
+					/>
+				</TestDomainSearchWithSuggestions>
+			);
+
+			await waitFor( () => screen.getByTitle( 'test-select.com' ) );
+
+			const cta = screen.getByRole( 'button', { name: 'Select' } );
+
+			expect( cta ).toHaveClass( 'is-primary' );
+			expect( cta ).toHaveTextContent( 'Select' );
+			expect( screen.queryByRole( 'button', { name: 'Add to cart' } ) ).not.toBeInTheDocument();
+		} );
+
 		it( 'renders continue cta with text', async () => {
 			mockGetSuggestionsQuery( {
 				params: { query: 'test-continue.com' },
@@ -733,7 +759,7 @@ describe( 'FeaturedSearchResultsItem', () => {
 			suggestions: [ suggestion ],
 		} );
 
-		const onSuggestionRender = jest.fn();
+		const onSuggestionRender = vi.fn();
 
 		render(
 			<TestDomainSearchWithSuggestions

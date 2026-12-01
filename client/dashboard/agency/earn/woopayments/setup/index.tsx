@@ -7,6 +7,7 @@ import { PageHeader } from '../../../../components/page-header';
 import PageLayout from '../../../../components/page-layout';
 import { TextSkeleton } from '../../../../components/text-skeleton';
 import { getSiteDisplayUrl } from '../../../../utils/site-url';
+import { ApprovalGate, useIsApprovalGated } from '../../../approval-gate';
 import { useWooPaymentsSiteSetup } from '../hooks/use-woopayments-site-setup';
 import SetupSteps from './setup-steps';
 
@@ -22,12 +23,19 @@ export default function EarnWooPaymentsSetup() {
 
 	const [ error, setError ] = useState( false );
 	const [ isInstalled, setIsInstalled ] = useState( false );
+	const isApprovalGated = useIsApprovalGated();
+	const [ isGateOpen, setIsGateOpen ] = useState( false );
 
 	const onInstallClick = async () => {
+		if ( isApprovalGated ) {
+			setIsGateOpen( true );
+			return;
+		}
+
 		recordTracksEvent( 'calypso_a4a_woopayments_site_setup_install_plugin_click', {
 			status: isInstalled ? 'installed' : 'not_installed',
-			woocommerceStatus,
-			woocommercePaymentsStatus,
+			woocommerce_status: woocommerceStatus,
+			woocommerce_payments_status: woocommercePaymentsStatus,
 		} );
 
 		if ( isInstalled || isWooPaymentsActive ) {
@@ -79,6 +87,7 @@ export default function EarnWooPaymentsSetup() {
 				/>
 			}
 		>
+			{ isGateOpen && <ApprovalGate kind="woopayments" onClose={ () => setIsGateOpen( false ) } /> }
 			<SetupSteps
 				wpAdminInstallUrl={ `${ site.URL }/wp-admin/plugin-install.php?s=woopayments&tab=search&type=term` }
 				isWooPaymentsActive={ isWooPaymentsActive }
@@ -91,7 +100,7 @@ export default function EarnWooPaymentsSetup() {
 				}
 				onViewCommissionsClick={ () => {
 					recordTracksEvent( 'calypso_a4a_woopayments_site_setup_view_commissions_click' );
-					navigate( { to: '/earn/woopayments' } );
+					navigate( { to: '/woopayments' } );
 				} }
 			/>
 		</PageLayout>

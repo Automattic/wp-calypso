@@ -1,15 +1,18 @@
+import { createUser } from '@automattic/api-core';
 import config from '@automattic/calypso-config';
 import i18n from 'i18n-calypso';
+import { getBlackboxApiKey } from 'calypso/blocks/login/utils/blackbox-sdk';
 import { getBlackboxSessionId } from 'calypso/blocks/login/utils/get-blackbox-session-id';
 import { recordGoogleRecaptchaAction } from 'calypso/lib/analytics/recaptcha';
 import { getLocaleSlug } from 'calypso/lib/i18n-utils';
 import getToSAcceptancePayload from 'calypso/lib/tos-acceptance-tracking';
 import wp from 'calypso/lib/wp';
 import { stringifyBody } from 'calypso/state/login/utils';
+import type { NewUserResponse } from '@automattic/api-core';
 
 function isBlackboxUserlessCheckoutEnabled() {
 	return (
-		!! config( 'blackbox_api_key' ) &&
+		!! getBlackboxApiKey() &&
 		config.isEnabled( 'blackbox' ) &&
 		config.isEnabled( 'blackbox-userless-checkout' )
 	);
@@ -23,23 +26,7 @@ function resetBlackbox() {
 	}
 }
 
-interface CreateAccountResponse {
-	success: boolean;
-	bearer_token?: string;
-	username?: string;
-	blog_details?: {
-		blogid?: string;
-	};
-}
-
-function isCreateAccountResponse( response: unknown ): response is CreateAccountResponse {
-	if ( ! response ) {
-		return false;
-	}
-	return true;
-}
-
-async function createAccountCallback( response: CreateAccountResponse ): Promise< void > {
+async function createAccountCallback( response: NewUserResponse ): Promise< void > {
 	if ( ! response.bearer_token ) {
 		return;
 	}
@@ -71,8 +58,8 @@ export async function createAccount( {
 	email: string | undefined;
 	siteId: number | undefined;
 	recaptchaClientId: number | undefined;
-} ): Promise< CreateAccountResponse > {
-	let newSiteParams = null;
+} ): Promise< NewUserResponse > {
+	let newSiteParams;
 	try {
 		newSiteParams = JSON.parse( window.localStorage.getItem( 'siteParams' ) || '{}' );
 	} catch ( err ) {
@@ -98,12 +85,21 @@ export async function createAccount( {
 	}
 
 	const blogName = newSiteParams?.blog_name;
-	const blackboxSessionId = isBlackboxUserlessCheckoutEnabled()
-		? await getBlackboxSessionId()
-		: undefined;
+	const blackboxApiKey = getBlackboxApiKey();
+	const blackboxSessionId =
+		blackboxApiKey && isBlackboxUserlessCheckoutEnabled()
+			? await getBlackboxSessionId( blackboxApiKey, undefined, 'signup' )
+			: undefined;
+
+	if ( blackboxSessionId === null ) {
+		throw new DOMException(
+			String( i18n.translate( 'Checkout is no longer active. Please try again.' ) ),
+			'AbortError'
+		);
+	}
 
 	try {
-		const response = await wp.req.post( '/users/new', {
+		const response = await createUser( {
 			email,
 			'g-recaptcha-error': recaptchaError,
 			'g-recaptcha-response': recaptchaToken || undefined,
@@ -117,10 +113,12 @@ export async function createAccount( {
 			client_id: config( 'wpcom_signup_id' ),
 			client_secret: config( 'wpcom_signup_key' ),
 			tos: getToSAcceptancePayload(),
-			...( blackboxSessionId && { blackbox_session_id: blackboxSessionId } ),
+			...( blackboxSessionId && {
+				blackbox_session_id: blackboxSessionId,
+			} ),
 		} );
 
-		if ( ! isCreateAccountResponse( response ) || ! response.success ) {
+		if ( ! response?.success ) {
 			throw new Error( 'Failed to create account' );
 		}
 
@@ -133,7 +131,7 @@ export async function createAccount( {
 		const errorMessage = ( error as Error )?.message
 			? getErrorMessage( error as Error )
 			: ( error as string );
-		throw new Error( errorMessage );
+		throw new Error( errorMessage, { cause: error } );
 	}
 }
 
