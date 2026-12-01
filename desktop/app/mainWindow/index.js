@@ -8,6 +8,7 @@ const SessionManager = require( '../lib/session' ).default;
 const Settings = require( '../lib/settings' );
 const settingConstants = require( '../lib/settings/constants' );
 const System = require( '../lib/system' );
+const { isTrustedUrl } = require( '../lib/trusted-url' );
 
 /**
  * Module variables
@@ -23,7 +24,7 @@ function getInitialUrl() {
 	}
 
 	const lastLocation = Settings.getSetting( settingConstants.LAST_LOCATION );
-	if ( ! lastLocation || ! lastLocation.startsWith( 'http' ) ) {
+	if ( ! lastLocation || ! isTrustedUrl( lastLocation ) ) {
 		return appUrl;
 	}
 
