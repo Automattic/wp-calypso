@@ -367,6 +367,7 @@ vi.mock( '@automattic/agenttic-client', () => ( {
 } ) );
 vi.mock( '@wordpress/components', () => ( {
 	Button: 'button',
+	VisuallyHidden: 'div',
 } ) );
 vi.mock( '@wordpress/data', async () => {
 	const { useEffect, useReducer, useRef } =
@@ -5090,6 +5091,25 @@ describe( 'OrchestratorChat', () => {
 			rerender( chat() );
 
 			expect( noticeProp() ).toBe( replyNotice );
+		} );
+
+		it( 'announces the confirmation only while the composer shows it', () => {
+			const announcement = () => screen.getByRole( 'status' ).textContent;
+			mockTopUpConfirmationNotice.mockReturnValue( { message: '100,000 credits added' } );
+			mockCreditsNotice.mockReturnValue( { message: '6k credits left.' } );
+			const { rerender } = render( chat( { isOpen: false } ) );
+
+			expect( announcement() ).toBe( '' );
+
+			rerender( chat() );
+			expect( announcement() ).toBe( '' );
+
+			mockCreditsNotice.mockReturnValue( undefined );
+			rerender( chat( { isOpen: false } ) );
+			expect( announcement() ).toBe( '' );
+
+			rerender( chat() );
+			expect( announcement() ).toBe( '100,000 credits added' );
 		} );
 
 		it( 'does not wait while a turn runs in this tab', () => {

@@ -258,6 +258,11 @@ export function useCredits( {
 		undefined
 	);
 
+	// The last readable purchased total: a snapshot can be valid while its purchases are unreadable.
+	const lastTopUpsPurchased = useRef< { scope: typeof scope; purchased?: number } | undefined >(
+		undefined
+	);
+
 	// Who may buy, from the balance read. Terminal updates don't carry it.
 	const [ upgradeAccess, setUpgradeAccess ] = useState< { scope: typeof scope } & CreditsAccess >();
 	const upgradeAccessRef = useRef( upgradeAccess );
@@ -361,19 +366,19 @@ export function useCredits( {
 
 	const acceptSnapshot = useCallback(
 		( snapshot: CreditSnapshot, isFromTurn: boolean ) => {
-			const previous = lastKnownSnapshot.current;
-			const previouslyPurchased = previous?.snapshot.top_up_credits_purchased;
-			const purchased = snapshot.top_up_credits_purchased;
+			const previous = lastTopUpsPurchased.current;
+			const previouslyPurchased = previous?.scope === scope ? previous.purchased : undefined;
+			const purchased = snapshot.top_up_credits_purchased ?? previouslyPurchased;
 
 			if (
-				previous?.scope === scope &&
-				typeof previouslyPurchased === 'number' &&
-				typeof purchased === 'number' &&
+				previouslyPurchased !== undefined &&
+				purchased !== undefined &&
 				purchased > previouslyPurchased
 			) {
 				setTopUpConfirmation( { scope, amount: purchased - previouslyPurchased } );
 			}
 
+			lastTopUpsPurchased.current = { scope, purchased };
 			lastKnownSnapshot.current = { scope, snapshot };
 			setReadOutcome( undefined );
 			setBalance( { scope, snapshot, isFromTurn } );

@@ -946,6 +946,22 @@ describe( 'the top-up confirmation', () => {
 		expect( result.current.topUpConfirmationNotice?.message ).toBe( confirmation );
 	} );
 
+	it( 'confirms a purchase that follows a balance with unreadable purchases', async () => {
+		fetchMock.mockResolvedValueOnce( response( noPurchase() ) );
+		const { result } = renderCredits();
+		await flush();
+
+		await receive( {
+			...noPurchase(),
+			top_up_credits_purchased: null,
+			top_up_credits_remaining: null,
+		} );
+		expect( result.current.topUpConfirmationNotice ).toBeUndefined();
+
+		await receive( withTopUps( 0, 100000 ) );
+		expect( result.current.topUpConfirmationNotice?.message ).toBe( confirmation );
+	} );
+
 	it( 'offers Continue on the confirmation after a refusal and clears the composer when it expires', async () => {
 		const onTryAgain = vi.fn();
 		chatMessages = [

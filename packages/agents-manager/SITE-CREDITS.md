@@ -42,7 +42,7 @@ Checkout refuses an upgrade from most people who didn't buy the plan, though any
 
 - `isCreditsOnTopUps( status )` says a paid site's plan credits are used up while top-ups remain. Plan credits are spent first, so the combined balance is then the top-ups left, even when the snapshot's top-up fields were unreadable.
 - Image Studio uses `getCreditsTopUpsNotice( remaining, askToUpgrade, action, onDismiss )` to show “Now using top-ups: 25k left.” when plan credits run out and the combined balance is healthy.
-- The Agent composer confirms a top-up for five seconds when a balance update reports more purchased credits than the previous update for the same visit. It shows the amount added without a purchase link. The composer shows its low-credit warning when the combined balance is below the usual threshold, even during the confirmation. The meter and popover still show the top-up balance.
+- The Agent composer confirms a top-up for five seconds when a balance update reports more purchased credits than the last update for the same visit that could read them. It shows the amount added without a purchase link, and announces it to screen readers once, when the composer shows it. The composer shows its low-credit warning when the combined balance is below the usual threshold, even during the confirmation. The meter and popover still show the top-up balance.
 
 ## Refusals
 
