@@ -49,9 +49,11 @@ const INTRO_VIDEO_URL =
  */
 export function useWelcomeNoticeEligibility() {
 	const { data: agency } = useQuery( activeAgencyQuery() );
-	// Agencies moved here for good, like new sign-ups, can't switch back, so the notice's way back doesn't apply.
+	// New sign-ups start here, so there's nothing new to welcome them to.
 	const isOptedIn =
-		isOnNewAgencyDashboard( agency ) && agency?.dashboard_opt_in?.value !== 'forced-opt-in';
+		isOnNewAgencyDashboard( agency ) &&
+		( agency?.dashboard_opt_in?.value !== 'forced-opt-in' ||
+			agency?.dashboard_opt_in?.source === 'rollout' );
 	const { data: seenAt, isFetched } = useQuery( {
 		...userPreferenceQuery( SEEN_PREFERENCE ),
 		enabled: isOptedIn,
@@ -85,6 +87,7 @@ export default function WelcomeNotice() {
 	const { mutate: saveSeen } = useMutation( userPreferenceOptimisticMutation( SEEN_PREFERENCE ) );
 	const markSeen = () => saveSeen( agency?.dashboard_opt_in?.updated_at ?? '' );
 	const isOwner = agency?.user?.role === OWNER_ROLE;
+	const isMoved = agency?.dashboard_opt_in?.source === 'rollout';
 
 	const hasRecordedView = useRef( false );
 	useEffect( () => {
@@ -169,20 +172,27 @@ export default function WelcomeNotice() {
 								weight={ 500 }
 								lineHeight="28px"
 							>
-								{ __( 'Welcome to the new Automattic for Agencies experience' ) }
+								{ isMoved
+									? __( 'Welcome to your new agency portal' )
+									: __( 'Welcome to the new Automattic for Agencies experience' ) }
 							</Heading>
 							<Text
 								variant={ isProminent ? undefined : 'muted' }
 								size={ isProminent ? 13 : undefined }
 								lineHeight="20px"
 							>
-								{ isOwner
-									? __(
-											'You’re getting an early look at the new dashboard before it comes to every agency in December. All the benefits of the program are now grouped to help you focus on clients, growing your business, and earning opportunities. To switch back, open Agency in the sidebar and choose Classic dashboard.'
-										)
-									: __(
-											'Your agency owner turned on an early look at the new dashboard, which comes to every agency in December. All the benefits of the program are now grouped to help you focus on clients, growing your business, and earning opportunities. Your agency owner can switch back to the classic dashboard at any time.'
-										) }
+								{ isMoved &&
+									__(
+										'We’ve redesigned the portal so it’s easier to find what you need and act on it. Your clients, sites, Marketplace, referrals, and earnings are now grouped in one place, and each site’s details page has everything about that site. It feels familiar across Automattic’s products, and suggests next steps based on where your agency is, to help you reach the next tier.'
+									) }
+								{ ! isMoved &&
+									( isOwner
+										? __(
+												'You’re getting an early look at the new dashboard before it comes to every agency in December. All the benefits of the program are now grouped to help you focus on clients, growing your business, and earning opportunities. To switch back, open Agency in the sidebar and choose Classic dashboard.'
+											)
+										: __(
+												'Your agency owner turned on an early look at the new dashboard, which comes to every agency in December. All the benefits of the program are now grouped to help you focus on clients, growing your business, and earning opportunities. Your agency owner can switch back to the classic dashboard at any time.'
+											) ) }
 							</Text>
 						</VStack>
 						<VStack className="a4a-dashboard-welcome-notice-chapters" spacing={ 2 }>
