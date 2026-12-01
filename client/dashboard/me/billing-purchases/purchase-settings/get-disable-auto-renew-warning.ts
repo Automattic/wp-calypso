@@ -12,6 +12,9 @@ import type { Purchase } from '@automattic/api-core';
  *
  * A scheduled downgrade is carried out by the next auto-renewal, so turning
  * auto-renew off cancels it on the server without saying so.
+ *
+ * Until the warning is translated, returns null so the toggle works as before
+ * rather than showing it in English.
  */
 export function getDisableAutoRenewWarning(
 	purchase: Purchase,
@@ -26,7 +29,11 @@ export function getDisableAutoRenewWarning(
 	const isTermChange = isScheduledTermChange( purchase );
 
 	const cancelSentence = ( () => {
-		if ( isTermChange && targetName ) {
+		if (
+			isTermChange &&
+			targetName &&
+			hasEnTranslation( 'Turning off auto-renew will cancel your scheduled change to %s.' )
+		) {
 			return sprintf(
 				// translators: %s is the name of the plan with its billing term, e.g. "Premium (monthly)"
 				__( 'Turning off auto-renew will cancel your scheduled change to %s.' ),
@@ -34,19 +41,33 @@ export function getDisableAutoRenewWarning(
 			);
 		}
 		if ( isTermChange ) {
-			return __( 'Turning off auto-renew will cancel your scheduled plan change.' );
+			return hasEnTranslation( 'Turning off auto-renew will cancel your scheduled plan change.' )
+				? __( 'Turning off auto-renew will cancel your scheduled plan change.' )
+				: null;
 		}
-		if ( targetName ) {
+		if (
+			targetName &&
+			hasEnTranslation( 'Turning off auto-renew will cancel your scheduled downgrade to %s.' )
+		) {
 			return sprintf(
 				// translators: %s is the name of the plan, e.g. "Personal"
 				__( 'Turning off auto-renew will cancel your scheduled downgrade to %s.' ),
 				targetName
 			);
 		}
-		return __( 'Turning off auto-renew will cancel your scheduled downgrade.' );
+		return hasEnTranslation( 'Turning off auto-renew will cancel your scheduled downgrade.' )
+			? __( 'Turning off auto-renew will cancel your scheduled downgrade.' )
+			: null;
 	} )();
 
-	if ( ! purchase.expiry_date ) {
+	if ( ! cancelSentence ) {
+		return null;
+	}
+
+	if (
+		! purchase.expiry_date ||
+		! hasEnTranslation( 'Your current plan will expire on %s instead.' )
+	) {
 		return cancelSentence;
 	}
 

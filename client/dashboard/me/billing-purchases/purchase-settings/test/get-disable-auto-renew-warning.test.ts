@@ -74,4 +74,16 @@ describe( 'getDisableAutoRenewWarning', () => {
 			getDisableAutoRenewWarning( makePurchase( { expiry_date: '' } ), 'en', translated )
 		).toBe( 'Turning off auto-renew will cancel your scheduled downgrade to Personal.' );
 	} );
+
+	test( 'returns null until the warning is translated', () => {
+		expect( getDisableAutoRenewWarning( makePurchase(), 'fr', () => false ) ).toBeNull();
+	} );
+
+	test( 'leaves out the expiry sentence until it is translated', () => {
+		const translatedExceptExpiry = ( single: string ) =>
+			single !== 'Your current plan will expire on %s instead.';
+		expect( getDisableAutoRenewWarning( makePurchase(), 'en', translatedExceptExpiry ) ).toBe(
+			'Turning off auto-renew will cancel your scheduled downgrade to Personal.'
+		);
+	} );
 } );

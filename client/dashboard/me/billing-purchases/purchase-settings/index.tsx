@@ -1202,9 +1202,11 @@ export function ManageSubscriptionCard( { purchase }: { purchase: Purchase } ) {
 				{ disableAutoRenewWarning && (
 					<ConfirmModal
 						isOpen={ isDisableAutoRenewWarningOpen }
-						__experimentalHideHeader={ false }
+						__experimentalHideHeader={ ! hasEnTranslation( 'Turn off auto-renew?' ) }
 						title={ __( 'Turn off auto-renew?' ) }
-						cancelButtonText={ __( 'Keep auto-renew' ) }
+						cancelButtonText={
+							hasEnTranslation( 'Keep auto-renew' ) ? __( 'Keep auto-renew' ) : undefined
+						}
 						confirmButtonProps={ {
 							label: __( 'Turn off auto-renew' ),
 							isDestructive: true,
