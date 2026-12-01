@@ -3,6 +3,7 @@ import { act, renderHook, waitFor } from '@testing-library/react';
 import { type Mock, vi } from 'vitest';
 import wpcomRequest from 'wpcom-proxy-request';
 import { useOdieAssistantContext } from '../../context';
+import { requestLoggedOutWpcomOdie } from '../request-logged-out-wpcom-odie';
 import { useOdieChat } from '../use-odie-chat';
 import { useSendOdieMessage } from '../use-send-odie-message';
 import type { Message, SupportInteraction } from '../../types';
@@ -68,9 +69,11 @@ vi.mock( '../../utils/is-agents-manager-available', () => ( {
 
 const mockGetAgentToken = vi.fn();
 const mockSendAgentMessage = vi.fn();
+const mockCanLoadAgentClient = vi.fn();
 let mockCanUseAgent = false;
 
 vi.mock( '../odie-agent', () => ( {
+	canLoadAgentClient: () => mockCanLoadAgentClient(),
 	getAgentToken: ( userId: number ) => mockGetAgentToken( userId ),
 	sendAgentMessage: ( params: unknown ) => mockSendAgentMessage( params ),
 } ) );
@@ -394,6 +397,7 @@ describe( 'useSendOdieMessage – the agent endpoint', () => {
 		vi.clearAllMocks();
 		mockCanUseAgent = true;
 		mockGetAgentToken.mockResolvedValue( 'token' );
+		mockCanLoadAgentClient.mockResolvedValue( true );
 		mockContext();
 	} );
 
@@ -465,8 +469,26 @@ describe( 'useSendOdieMessage – the agent endpoint', () => {
 		);
 	} );
 
-	it( 'uses the old endpoint when there is no token', async () => {
-		mockGetAgentToken.mockResolvedValue( null );
+	it( 'sends a logged-out chat to the old endpoint when the client cannot load', async () => {
+		mockIsLoggedOutSession = true;
+		mockCanLoadAgentClient.mockResolvedValue( false );
+		( requestLoggedOutWpcomOdie as Mock ).mockResolvedValue( {
+			chat_id: 5,
+			session_id: 'session-1',
+			messages: [ { message_id: 1, content: 'Yes, PayPal works.' } ],
+		} );
+
+		await send();
+
+		expect( mockSendAgentMessage ).not.toHaveBeenCalled();
+		expect( requestLoggedOutWpcomOdie ).toHaveBeenCalledTimes( 1 );
+	} );
+
+	it.each( [
+		[ 'there is no token', () => mockGetAgentToken.mockResolvedValue( null ) ],
+		[ 'the client cannot load', () => mockCanLoadAgentClient.mockResolvedValue( false ) ],
+	] )( 'uses the old endpoint when %s', async ( _name, mockFailure ) => {
+		mockFailure();
 		( wpcomRequest as Mock ).mockResolvedValue( {
 			chat_id: 5,
 			messages: [ { message_id: 1, content: 'Yes, PayPal works.' } ],
