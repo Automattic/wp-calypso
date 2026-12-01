@@ -10,12 +10,10 @@ import { useDispatch } from '@wordpress/data';
 import { __ } from '@wordpress/i18n';
 import { store as noticesStore } from '@wordpress/notices';
 import { Badge } from '@wordpress/ui';
-import { useState } from 'react';
 import { useAnalytics } from '../../../../app/analytics';
 import { securityTwoStepAuthBackupCodesRoute } from '../../../../app/router/me';
 import { ActionList } from '../../../../components/action-list';
 import { Card, CardBody } from '../../../../components/card';
-import ConfirmModal from '../../../../components/confirm-modal';
 import { SectionHeader } from '../../../../components/section-header';
 import VerifyCodeForm from '../../common/verify-code-form';
 
@@ -24,7 +22,6 @@ export default function BackupCodes() {
 	const { recordTracksEvent } = useAnalytics();
 	const { data: userSettings } = useSuspenseQuery( userSettingsQuery() );
 	const isBackupCodesPrinted = userSettings.two_step_backup_codes_printed;
-	const [ showGenerateDialog, setShowGenerateDialog ] = useState( false );
 
 	const { createErrorNotice, createSuccessNotice } = useDispatch( noticesStore );
 
@@ -40,7 +37,7 @@ export default function BackupCodes() {
 				recordTracksEvent(
 					'calypso_dashboard_security_two_step_auth_actions_generate_backup_codes_click'
 				);
-				setShowGenerateDialog( true );
+				router.navigate( { to: securityTwoStepAuthBackupCodesRoute.fullPath } );
 			} }
 		>
 			{ __( 'Generate new codes' ) }
@@ -96,18 +93,6 @@ export default function BackupCodes() {
 					</CardBody>
 				</Card>
 			) }
-			<ConfirmModal
-				__experimentalHideHeader={ false }
-				title={ __( 'Generate new backup codes' ) }
-				isOpen={ showGenerateDialog }
-				onCancel={ () => setShowGenerateDialog( false ) }
-				onConfirm={ () => router.navigate( { to: securityTwoStepAuthBackupCodesRoute.fullPath } ) }
-				confirmButtonProps={ { label: __( 'Continue' ) } }
-			>
-				{ __(
-					'When you generate new backup codes, you must print or download the new codes. Your previous codes will no longer work.'
-				) }
-			</ConfirmModal>
 		</>
 	);
 }

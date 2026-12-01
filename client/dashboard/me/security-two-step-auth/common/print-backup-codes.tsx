@@ -25,9 +25,15 @@ import VerifyCodeForm from './verify-code-form';
 export default function PrintBackupCodes( {
 	username,
 	hideVerifyBackupCodesHeader = false,
+	generateOnMount,
 }: {
 	username?: string;
 	hideVerifyBackupCodesHeader?: boolean;
+	/**
+	 * Generating codes invalidates the user's previous set, so only generate on mount
+	 * right after the user turned on two-step authentication. Otherwise they confirm first.
+	 */
+	generateOnMount: boolean;
 } ) {
 	const { recordTracksEvent } = useAnalytics();
 
@@ -37,6 +43,7 @@ export default function PrintBackupCodes( {
 		mutate: generateBackupCodes,
 		data: backupCodes,
 		isError: isGenerateError,
+		isPending: isGenerating,
 	} = useMutation( generateTwoStepAuthBackupCodesMutation() );
 
 	const isLoading = ! backupCodes;
@@ -46,8 +53,10 @@ export default function PrintBackupCodes( {
 	const [ verifyBackupCodes, setVerifyBackupCodes ] = useState( false );
 
 	useEffect( () => {
-		generateBackupCodes();
-	}, [ generateBackupCodes ] );
+		if ( generateOnMount ) {
+			generateBackupCodes();
+		}
+	}, [ generateOnMount, generateBackupCodes ] );
 
 	const getBackupCodeHTML = ( codes: string[] ) => {
 		let html = '<html><head><title>';
@@ -150,6 +159,20 @@ export default function PrintBackupCodes( {
 		return <VerifyBackupCodes hideHeader={ hideVerifyBackupCodesHeader } />;
 	}
 
+	if ( ! generateOnMount && ! backupCodes && ! isGenerateError ) {
+		return (
+			<GenerateBackupCodes
+				isGenerating={ isGenerating }
+				onGenerate={ () => {
+					recordTracksEvent(
+						'calypso_dashboard_security_two_step_auth_print_backup_codes_generate_click'
+					);
+					generateBackupCodes();
+				} }
+			/>
+		);
+	}
+
 	return (
 		<Card>
 			<CardBody>
@@ -241,6 +264,41 @@ export default function PrintBackupCodes( {
 							</ButtonStack>
 						</>
 					) }
+				</VStack>
+			</CardBody>
+		</Card>
+	);
+}
+
+function GenerateBackupCodes( {
+	isGenerating,
+	onGenerate,
+}: {
+	isGenerating: boolean;
+	onGenerate: () => void;
+} ) {
+	return (
+		<Card>
+			<CardBody>
+				<VStack spacing={ 4 }>
+					<SectionHeader title={ __( 'Generate new backup codes' ) } level={ 3 } />
+					<Notice variant="warning">
+						{ __(
+							'When you generate new backup codes, you must print or download the new codes. Your previous codes will no longer work.'
+						) }
+					</Notice>
+					<ButtonStack justify="flex-start">
+						<Button
+							__next40pxDefaultSize
+							variant="primary"
+							onClick={ onGenerate }
+							isBusy={ isGenerating }
+							disabled={ isGenerating }
+							accessibleWhenDisabled
+						>
+							{ __( 'Generate new codes' ) }
+						</Button>
+					</ButtonStack>
 				</VStack>
 			</CardBody>
 		</Card>
