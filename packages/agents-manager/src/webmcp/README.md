@@ -1,228 +1,156 @@
 # Experimental WebMCP tools
 
-Agents Manager can expose abilities to browser agents through the draft WebMCP API. The browser
-agent supplies the model and all reasoning, so a tool call doesn't create an Agenttic agent, open
-Agents Manager chat, or call the WordPress.com AI orchestrator.
+Agents Manager exposes abilities to browser agents through the draft WebMCP API. The browser agent
+supplies the model, so a tool call never reaches the Agents Manager chat or the WordPress.com AI
+orchestrator.
 
-This is a staff-testing proof of concept, not a production-supported integration. It is off by
-default, and turns on only when the Agents Manager inline data reports `isDevMode: true`, in a
-browser that implements `document.modelContext.registerTool` (or the older
-`navigator.modelContext`), on any screen where Agents Manager loads. Each tool shows only on its own
-screens (see below).
-
-## Execution and exposure
-
-A client ability becomes a WebMCP tool when it sets `meta.webmcp.public: true`. It can come from
-the merged `ToolProvider` of `loadExternalProviders()` or from the `@wordpress/abilities` registry
-(`registry-ability-provider.ts`), so a plugin that isn't a provider can add a tool too, even on a
-site with no agent provider. On a name clash, the provider's ability wins and runs through the
-merged provider, which applies the provider precedence and the canvas guard. Registry-only abilities
-run through the registry's `executeAbility()`.
-
-Tool names replace `/` with `__` and `-` with `_`, so two abilities can share one, such as
-`demo/read--panel` and `demo/read/panel`. None of the abilities that share a tool name is exposed,
-and one `[AgentsManager]` console warning names them.
-
-An ability lists its screens as wp-admin screen IDs in `meta.webmcp.screens`, matched against
-`window.pagenow` (`isAbilityOnCurrentScreen()` in `eligibility.ts`). Without the list, it belongs to
-the block and site editors: a post, page, custom-post-type block editor or site editor screen,
-detected by `isEditorPage()`. The allowlisted server abilities list none, so they stay in the
-editors. Outside wp-admin there is no `pagenow`, so a listed ability never shows there.
-
-`adapter.ts` builds, registers and syncs the tools. `tool-calls.ts` prepares each call's input
-(`prepareToolInput()`), remembers the block-tree IDs (`rememberBlockClientIds()`) and adapts the
-result (`adaptToolResult()`).
-
-`withBlockEditCorrections()` (`block-edit-correction-provider.ts`) sends each block edit, with the
-live block tree, to the server's `wpcom/correct-block-edits` before applying it, so it gets the
-checks and fixes the chat's block edits get. It applies the corrected edits, or returns the server's
-`unchanged` result or error without applying anything. It also refuses the edits if the editor moved
-to another page meanwhile. Sites that don't serve the ability, such as Atomic sites, apply the edits
-as sent.
-
-Provider calls carry `toolCallId: null` (`withoutChatToolCalls()` in `non-chat-call-provider.ts`),
-so a WebMCP edit takes no undo checkpoint and never adds to the chat's. A chat Undo still restores
-its whole snapshot, so it also removes later edits to the same part of the page, the user's or a
-WebMCP agent's. WebMCP edits stay unsaved for review, and block edits land on the editor's own undo
-stack.
-
-The allowlisted server abilities (`WEBMCP_SERVER_ABILITY_NAMES`) are fetched by
-`withServerAbilities()` (`server-ability-provider.ts`) from `/wp-abilities/v1/abilities`
-(`webmcp=1`), replace any same-named ability, and run against
-`/wp-abilities/v1/abilities/{name}/run` over GET.
-
-Client abilities must set the flag and carry a client callback. Server abilities must be in the
-server allowlist, marked server-registered (which `withServerAbilities()` sets on what it fetches),
-and annotated read-only. The flag doesn't expose a server-registered ability, and the server
-allowlist doesn't expose a client one. A flagged ability off the server allowlist that isn't exposed
-logs one `[AgentsManager]` console warning that says why.
-
-WebMCP calls use the original slash-based ability name. The backend route settings don't apply
-here: they scope only the agent's own tools.
-
-A tool's description is its ability's own `description`, the text the Agents Manager agent also
-reads when its route allows the ability. A client ability's `meta.instructions` stay with the chat.
-
-A tool's annotations follow the WebMCP draft's `ToolAnnotations`. `readOnlyHint` comes from the
-ability's `readonly` annotation. Every tool sets `untrustedContentHint`, because results carry site
-content and other plugins' output, which Agents Manager can't vouch for. A tool sets
-`consequentialHint` when its ability is annotated `destructive` or sets
-`meta.webmcp.consequential: true`. No tool listed below does: their changes stay unsaved for review.
-A tool sets `debugging` when its ability sets `meta.webmcp.debugging: true`. The draft has no
-MCP-style `destructiveHint` or `idempotentHint`, so the `idempotent` annotation isn't sent.
-
-Eligibility is checked once the providers load and whenever the scope or the loaded providers
-change; such a change, or unmounting, aborts all registrations. While eligible, the adapter syncs
-the tools whenever the `@wordpress/abilities` registry changes, which covers abilities registered
-there by later React effects. Anything else, such as an ability only a provider lists, a server
-ability fetch that failed or a tool the browser rejected, is picked up on the next registry or
-scope change.
-
-A tool the browser rejects, or one whose schema can't be serialized, doesn't stop the others from
-registering. A call to a tool whose ability was removed or is no longer exposed, or whose signal
-was aborted, is refused before it runs. An in-flight provider execution cannot be cancelled,
-because `ToolProvider.executeAbility()` has no signal.
-
-The exposed tools are:
-
-- `agents-manager/get-block-tree`: an Agents Manager-owned, client-only ability that reads the live
-  Gutenberg tree. It returns real client IDs, block names, serializable attributes, nesting, the
-  current selection, and a block count. WebMCP remembers these IDs for the matching
-  edit call. It is annotated as read-only and idempotent.
-
-- `agents-manager/get-editor-state`: an Agents Manager-owned, client-only ability that reads the
-  post, page or template the editor has open, if any, with its saved status, and every record with
-  unsaved changes, so the agent can tell the user what to review and save. It is annotated as
-  read-only and idempotent.
-
-- `big-sky/apply-block-edits`: an Agents Manager-owned, client-only ability that deterministically
-  changes the current block-editor canvas. It does not save or publish the edit, so the result
-  remains visible and reviewable. Its WebMCP contract supplies item-level schemas for updates,
-  insertions, and deletions, accepts serialized Gutenberg block markup written by the agent as an
-  insertion, strips internal-only arguments, and injects an identity mapping for IDs from the most
-  recent block-tree read, which the callback resolves ahead of its own short ids. Read the block
-  tree right before each edit, so its targets match the editor and the mapping is fresh.
-
-- `big-sky/show-template`: an Agents Manager-owned, client-only ability that turns on the editor's
-  Show template mode. Use it when the block-tree result does not contain the requested header or
-  footer, then read the tree again before editing. Repeated calls are safe, and it does not save or
-  publish content. WebMCP translates the ability's Big Sky-specific next-step reference
-  to `agents_manager__get_block_tree`.
-
-- `big-sky/apply-update-theme`: an Agents Manager-owned, client-only ability that merges theme.json
-  `settings` and `styles` into the site's global styles record. The change previews in the editor
-  and stays unsaved.
-
-- `big-sky/edit-entity-record`: an Agents Manager-owned ability that, through WebMCP, only changes
-  the title or excerpt of the post or page open in the editor. The full ability also creates,
-  deletes and saves records across the site, so the WebMCP contract replaces its schema with
-  `title` and `excerpt` alone, and WebMCP targets the open post itself, refusing anything else.
-  The edit stays unsaved. Renaming a page also relabels the navigation menu items that point to it,
-  as it does in chat.
-
-- `big-sky/set-site-logo`: an Agents Manager-owned, client-only ability that points the site logo
-  at an image in the media library, by attachment ID. The agent finds or uploads the image with
-  the WordPress.com MCP media tools first. The change previews wherever the page has a Site Logo
-  block and stays unsaved.
-
-- `wpcom/get-block-schemas`, `wpcom/get-content-guidelines`, and `core/get-site-info`:
-  read-only server abilities that `withServerAbilities()` fetches from the current site's Abilities
-  REST API. Their existing input schemas, permission checks, and authenticated site-specific
-  execution path are preserved. Their WebMCP descriptions also include each ability's
-  server-provided instructions when present.
+This is a staff-testing proof of concept. It turns on only when the Agents Manager inline data
+reports `isDevMode: true`, in a browser that implements `document.modelContext.registerTool` (or the
+older `navigator.modelContext`).
 
 ## Adding a tool
 
-Expose a tool here only if it needs the open page: it reads or changes the live page state, such as
-the editor's, or its result feeds an edit on the canvas. General site and account operations, such
-as listing posts or reading stats, belong in the WordPress.com MCP server, and a second copy here
-only makes the agent choose between two names for the same call. Keep saving and publishing a user
-action: a tool that saves as a side effect, such as `big-sky/editor-navigate`, does not belong here.
+Add a tool only if it needs the open page: it reads or changes the live page state, or its result
+feeds an edit on the canvas. General site and account operations belong in the WordPress.com MCP
+server. Leave saving and publishing to the user: a tool that saves as a side effect, such as
+`big-sky/editor-navigate`, does not belong here.
 
-To add another tool, verify its complete implementation, permissions, annotations, and execution
-path. Set `meta.webmcp.public: true` on a client ability with a callback, or add a REST-backed tool
-to `WEBMCP_SERVER_ABILITY_NAMES` (`contracts.ts`). If the tool's action is significant or can't be
-undone, such as sending a message or refunding an order, also set `meta.webmcp.consequential: true`,
-so a browser agent can ask the user to confirm it first. If the tool is for debugging or developer
-tooling rather than for end users, set `meta.webmcp.debugging: true`.
+1. Register a client ability with a callback, in the `@wordpress/abilities` registry or through an
+   Agents Manager provider. Report a failure by throwing or returning `success: false`.
+2. Set `meta.webmcp.public: true`.
+3. Set what applies:
+   - `meta.annotations.readonly: true` if it only reads. Otherwise, edits the user makes during its
+     call count as the tool's in the save tracking.
+   - `meta.annotations.destructive: true` or `meta.webmcp.consequential: true` if its action is
+     significant or can't be undone, such as refunding an order, so the browser agent can ask the
+     user to confirm it.
+   - `meta.webmcp.debugging: true` if it is for developers rather than end users.
+4. Write a `description` that works for both the chat's agent and browser agents. Name another tool
+   only if every agent that reads the description has it. A client ability's `meta.instructions`
+   reach only the chat.
+5. If a provider's ability takes checkpoints, pass its `toolCallId` to `withCheckpoint()` unchanged.
+   It is `null` in a WebMCP call, so the edit stays out of the chat's undo.
+6. If the ability is in `CANVAS_BOUND_ABILITIES` (`utils/canvas-guard.ts`), check its writes with
+   `createCanvasMoveReader()` when `toolCallId` is `null`, as `apply-block-edits` does: the guard skips
+   its check for such a call.
+7. If the ability reads or edits the open page, add it to the lists in `open-page-guard-provider.ts`.
 
-For a tool on another wp-admin screen, load Agents Manager there with Jetpack's
-`agents_manager_should_load` filter, and list the screen's ID in `meta.webmcp.screens`, for example
-`[ 'woocommerce_page_wc-orders' ]`. Get the ID from `window.pagenow` in the browser console on that
-screen, or from `get_current_screen()->id` in PHP. Without the list, the tool stays in the editors,
-and that screen hides it without a warning.
+A tool shows in the editors by default. To show it on other wp-admin screens, load Agents Manager
+there with Jetpack's `agents_manager_should_load` filter, and list the screen IDs (`window.pagenow` in
+the browser console) in `meta.webmcp.screens`, for example `[ 'woocommerce_page_wc-orders' ]`. The
+list replaces the default, so to keep the tool in the editors, add their IDs too: `site-editor`,
+`post`, `page` and any custom post type.
+
+To expose a server ability instead, add its name to `WEBMCP_SERVER_ABILITY_NAMES` (`contracts.ts`). It
+must be read-only and listed at the site's `/wp-abilities/v1/abilities`. It runs over GET with its
+input in the query string, so keep the input small. Its `meta.instructions` are added to its
+description.
 
 Calypso and the Dashboard don't offer WebMCP tools yet, because they set neither `isDevMode` nor
 `pagenow`. To add them, give `isWebMcpExperimentEnabled()` a dev-mode source there, and let
-`isAbilityOnCurrentScreen()` match `screens` against the app's own screen ID, prefixed so it can't
-clash with a wp-admin one (for example `calypso:plugins`). Tools keep the same `meta.webmcp.screens`
-field.
+`isAbilityOnCurrentScreen()` match `screens` against the app's own prefixed screen ID, such as
+`calypso:plugins`.
 
-Write the ability's `description` for both agents: name another tool only if both have it, or if
-only browser agents read the description, as with `big-sky/apply-block-edits`.
+### When a tool doesn't show up
+
+- **Wrong screen**: a tool is hidden, without a warning, on a screen it doesn't belong to.
+- **Refused flag**: a flagged ability that has no client callback, or is registered on the server, logs
+  an `[AgentsManager]` console warning that says why.
+- **Shared name**: tool names replace `/` with `__` and `-` with `_`. Abilities that end up with the
+  same tool name are all hidden, and a warning names them.
+- **Invalid schema**: a schema the browser rejects, or that can't be serialized, hides only that tool. A
+  `Failed to synchronize WebMCP tools` warning shows the first error of each sync.
+- **Server ability**: one the site doesn't list, or that isn't read-only, is hidden without a warning.
+  If the list can't be fetched, a warning says so, and the next sync tries again.
+- **Not synced yet**: tools sync when the `@wordpress/abilities` registry, the loaded providers or the
+  open page change.
+
+## How a call works
+
+What the code doesn't make obvious:
+
+- **Same ability, two sources**: the provider's ability wins over the registry's, because only its calls
+  get `toolCallId: null`. A listed server ability replaces any ability of that name.
+- **Canvas guard**: a chat call is checked against the page the chat last saw, and a WebMCP block edit
+  against the page open when it started, except through a registry-only ability.
+- **Route settings don't apply**: the backend's route settings scope only the chat's tools.
+- **Block edits**: `wpcom/correct-block-edits` checks and fixes them first. If it returns an error or
+  finds nothing to change, or the editor moved to another page meanwhile, nothing is applied. Sites that
+  don't serve it, such as Atomic sites, apply the edits as sent.
+- **Open page guard**: an edit of the open page is refused unless that page is the last one the agent
+  read. A reload clears this. `get-block-tree` and `get-editor-state` count as reads.
+- **Undo**: WebMCP edits take no chat checkpoint, except through a registry-only ability. A chat Undo
+  restores its whole snapshot, so it also removes later edits to the same part of the page, the user's
+  or a WebMCP agent's. Block edits land on the editor's own undo stack.
+- **Annotations**: they follow the WebMCP draft, not MCP. Every tool sets `untrustedContentHint`.
+- **Cancelling**: an aborted call is refused before it runs, but a running one can't be cancelled,
+  because `ToolProvider.executeAbility()` has no signal.
+- **Save tracking**: a `calypso_agents_manager_webmcp_edits_saved` Tracks event is recorded for each
+  record the user saves after a successful call changed it. Autosaves, previews, discarded edits and
+  the chat's edits don't count. While WebMCP is dev-mode only, the event always has `is_test: true`.
+
+## The tools
+
+No tool saves content: a change stays unsaved until the user saves it, or the editor autosaves the draft.
+
+- `agents-manager/get-block-tree`: reads the live block tree, with the client IDs that block edits
+  target. Read it right before each edit, so the targets match the editor.
+- `agents-manager/get-editor-state`: reads what is open, its saved status, and which records are unsaved.
+- `big-sky/apply-block-edits`: changes the blocks on the canvas. Inserts also take serialized block
+  markup.
+- `big-sky/show-template`: turns on Show template mode, for when the tree lacks the header or footer. The
+  mode is stored as a user preference at once.
+- `big-sky/apply-update-theme`: merges theme.json `settings` and `styles` into the global styles.
+- `big-sky/edit-entity-record`: through WebMCP, only changes the title or excerpt of the open post or
+  page, because the full ability also creates, deletes and saves records across the site. Renaming a
+  page also relabels its menu items, unsaved too.
+- `big-sky/set-site-logo`: sets the site logo from a media library attachment ID, which the agent gets
+  from the WordPress.com MCP media tools.
+- `wpcom/get-block-schemas`, `wpcom/get-content-guidelines` and `core/get-site-info`: read-only server
+  abilities.
 
 ## Testing
 
-### Setup
-
-1. Sandbox `widgets.wp.com` and run `yarn dev --sync` from `apps/agents-manager`.
-2. Use a browser with WebMCP, such as Chrome with `chrome://flags/#enable-webmcp-testing` on or an
-   agent's built-in browser that supports it, and sign in to a test WordPress.com account there.
-3. Open a post, page, or site editor where the inline Agents Manager data has `isDevMode: true`,
-   for example on the Automattic proxy.
+Sandbox `widgets.wp.com` and run `yarn dev --sync` from `apps/agents-manager`. Use Chrome with
+`chrome://flags/#enable-webmcp-testing` on, or an agent's browser that supports WebMCP. On a Simple test
+site, open the editor where the inline Agents Manager data has `isDevMode: true`, for example on the
+Automattic proxy. Don't use the chat before the steps, and discard the changes afterwards.
 
 ### With a browser agent
 
-Use any agent that can call the page's WebMCP tools, such as the Codex built-in browser. Don't use
-DevTools or call `document.modelContext` directly for this path.
+On a published test post with a paragraph and a buttons block, ask the agent, rather than calling
+`document.modelContext` yourself, to:
 
-1. Ask the agent which tools the page offers. Confirm it finds all ten:
-   `agents_manager__get_block_tree`, `agents_manager__get_editor_state`, `big_sky__show_template`,
-   `big_sky__apply_block_edits`, `big_sky__apply_update_theme`, `big_sky__edit_entity_record`, and
-   `big_sky__set_site_logo`, plus `wpcom__get_block_schemas`, `wpcom__get_content_guidelines`, and
-   `core__get_site_info`.
-2. Ask the agent to read the block tree. If a requested template part is absent, confirm it calls
-   `big_sky__show_template`, then reads the tree again.
-3. Ask the agent to change a block, or insert a small test block on an empty page. Confirm it uses a
-   client ID from the latest tree, and that the expected block and attributes are on the canvas.
-   Ask it to delete the only button in a buttons block, and confirm the whole buttons block goes, as
-   `wpcom/correct-block-edits` corrects it.
-4. Ask the agent to add a section, such as a heading and a paragraph, as block markup. Confirm it
-   passes the markup to `big_sky__apply_block_edits` as `inserts[0].blockMarkup` and that the blocks
-   appear on the canvas in order.
-5. Ask the agent to rename the open post or page with `big_sky__edit_entity_record`. Confirm the
-   title changes in the editor and the post is not saved. Ask it to rename a different page, or to
-   delete or publish one, and confirm the tool refuses.
-6. Ask the agent what is unsaved. Confirm it calls `agents_manager__get_editor_state`, names the
-   open post or page and its status, and lists the renamed post as unsaved.
-7. Ask the agent to change the site's background color with `big_sky__apply_update_theme`. Confirm
-   the canvas previews the new color and the global styles are not saved.
-8. Ask the agent to set the site logo to an image from the media library. Confirm it calls
-   `big_sky__set_site_logo` with that image's attachment ID, the Site Logo block previews it, and
-   the site settings are not saved.
-9. Do not publish the page. Discard the test changes or remove any auto-draft the editor created.
+1. List the page's tools. Confirm it finds the ten above.
+2. Read the block tree, showing the template first if a template part is missing.
+3. Change a block, and add a section as block markup. Confirm both appear on the canvas, in order.
+   Delete the only button in the buttons block, and confirm the whole buttons block goes, as the server
+   corrects it.
+4. Rename the post. Confirm the title changes and nothing is saved. Ask for a rename of another post, or
+   to publish or delete one, and confirm the page's tools refuse it.
+5. Say what is unsaved. Confirm it names the post and its status, and lists the post as unsaved.
+6. Change the site's background color, and set the site logo from an attachment ID you give it, where a
+   Site Logo block shows it. Confirm both preview and stay unsaved.
+
+Then reload to discard everything, ask the agent to rename the post, and save it yourself. Confirm the
+Network panel shows one `webmcp_edits_saved` event. Rename it yourself and save again, and confirm there
+is no other.
 
 ### From the console
 
-1. Without opening Agents Manager chat, enumerate the page's tools through
-   `document.modelContext.getTools()`.
-2. Confirm the same ten tools are present, that the three server tools expose input schemas, and
-   that each tool's `annotations` have `untrustedContentHint: true` and `consequentialHint: false`.
-3. Call `agents_manager__get_block_tree`, choose a returned client ID, then call
-   `big_sky__apply_block_edits` with that ID and a small reversible edit. Confirm the canvas changes
-   without publishing the page.
-4. Register a flagged ability with a callback, for example with
-   `wp.data.dispatch( 'core/abilities' ).registerAbility()` and `meta: { webmcp: { public: true } }`
-   (its category must be registered first). Confirm it appears as a tool without a reload, and
-   disappears when it is unregistered. Register one without a callback, and confirm it stays
-   absent and logs one `[AgentsManager]` warning that says why.
-5. Register two flagged abilities whose names share a tool name, such as `webmcp-demo/a--b` and
-   `webmcp-demo/a/b`. Confirm neither appears and one `[AgentsManager]` warning names both.
-6. Confirm the Network panel shows no Agenttic/orchestrator/model request.
-7. Navigate to another editor/site and confirm the tool now targets only the current canvas.
-8. On a wp-admin screen outside the editors where Agents Manager loads, such as Plugins on a
-   WordPress.com site, repeat step 4 with that screen's ID added to `meta.webmcp`, such as
-   `screens: [ 'plugins' ]`. Confirm it appears as a tool and that the ten editor tools don't.
-   Repeat it without `screens`, and with another screen's ID, and confirm the tool stays absent
-   without a warning.
-9. Force `isDevMode: false` in the inline data and reload; confirm the tools are absent.
+1. Run `await document.modelContext.getTools()`. Confirm the ten tools are there, each with
+   `untrustedContentHint: true` and `consequentialHint: false`.
+2. Register a flagged ability, for example with `wp.data.dispatch( 'core/abilities' ).registerAbility()`
+   and `meta: { webmcp: { public: true } }` (register its category first). Confirm the tool appears
+   without a reload, and disappears when you unregister the ability.
+3. Register one without a callback, and two that share a tool name, such as `webmcp-demo/a--b` and
+   `webmcp-demo/a/b`. Confirm none appears, and one warning explains each case. A warning shows once per
+   name until a reload.
+4. Read the block tree, open another page in the editor, then insert a block and rename the page. Confirm
+   both are refused, and work once you read the block tree again, which returns the new page's blocks.
+5. On another wp-admin screen where Agents Manager loads, such as Plugins on a WordPress.com site,
+   register a flagged ability with that screen in `meta.webmcp.screens`. Confirm it appears and the ten
+   editor tools don't. Register another without `screens`, and confirm it doesn't appear.
+6. Confirm in the Network panel that no call makes an Agenttic, orchestrator or model request.
+7. Reload with `isDevMode: false` in the inline data, for example with a DevTools local override or off
+   the proxy. Confirm there are no tools.

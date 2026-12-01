@@ -6,28 +6,28 @@ import {
 	siteByIdQuery,
 } from '@automattic/api-queries';
 import { useSuspenseQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Link, useNavigate } from '@tanstack/react-router';
+import { useNavigate } from '@tanstack/react-router';
 import {
 	__experimentalVStack as VStack,
 	__experimentalText as Text,
 	Button,
 	TextControl,
 } from '@wordpress/components';
-import { useDispatch } from '@wordpress/data';
 import { createInterpolateElement } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
-import { store as noticesStore } from '@wordpress/notices';
-import { Link as UILink } from '@wordpress/ui';
+import { Link } from '@wordpress/ui';
 import { useState } from 'react';
 import { domainTransferSetupRoute } from '../../app/router/domains';
 import { purchaseSettingsRoute } from '../../app/router/me';
 import { siteDomainsRoute } from '../../app/router/sites';
+import { withSnackbar } from '../../app/snackbars/with-snackbar';
 import { ButtonStack } from '../../components/button-stack';
 import { Card, CardBody, CardDivider } from '../../components/card';
 import InlineSupportLink from '../../components/inline-support-link';
 import Notice from '../../components/notice';
 import { PageHeader } from '../../components/page-header';
 import PageLayout from '../../components/page-layout';
+import RouterLink from '../../components/router-link';
 import { shouldShowRemoveAction } from '../domain-overview/actions.utils';
 import DomainRegistrarBanner from './domain-registrar-banner';
 import SetupStep from './setup-step';
@@ -35,7 +35,6 @@ import SetupStep from './setup-step';
 export default function DomainTransferSetup() {
 	const { domainName } = domainTransferSetupRoute.useParams();
 	const navigate = useNavigate();
-	const { createSuccessNotice } = useDispatch( noticesStore );
 	const queryClient = useQueryClient();
 
 	const { data: domain } = useSuspenseQuery( domainQuery( domainName ) );
@@ -58,7 +57,13 @@ export default function DomainTransferSetup() {
 	const [ error, setError ] = useState< string | null >( null );
 
 	const { mutate: startTransfer, isPending } = useMutation(
-		startDomainInboundTransferMutation( domainName, domain.blog_id )
+		withSnackbar( startDomainInboundTransferMutation( domainName, domain.blog_id ), {
+			success: sprintf(
+				// translators: %s is a domain name
+				__( 'Domain transfer for %s has started successfully.' ),
+				domainName
+			),
+		} )
 	);
 
 	const buttonIsDisabled = isPending || ! firstStepCompleted || authorizationCode.length === 0;
@@ -86,10 +91,10 @@ export default function DomainTransferSetup() {
 						{
 							registrar:
 								! isReseller && registrar_url ? (
-									<UILink openInNewTab href={ registrar_url }>
+									<Link openInNewTab href={ registrar_url }>
 										{ ' ' }
 										{ registrar }{ ' ' }
-									</UILink>
+									</Link>
 								) : (
 									<>{ registrar || __( 'your domain name provider' ) }</>
 								),
@@ -154,14 +159,6 @@ export default function DomainTransferSetup() {
 		startTransfer( authorizationCode, {
 			onSuccess: () => {
 				queryClient.invalidateQueries( domainQuery( domainName ) );
-				createSuccessNotice(
-					sprintf(
-						// translators: %s is a domain name
-						__( 'Domain transfer for %s has started successfully.' ),
-						domainName
-					),
-					{ type: 'snackbar' }
-				);
 				if ( site?.slug ) {
 					navigate( {
 						to: siteDomainsRoute.fullPath,
@@ -268,12 +265,12 @@ export default function DomainTransferSetup() {
 									{ __( 'Contact support' ) }
 								</InlineSupportLink>
 								{ purchase && shouldShowRemoveAction( domain, purchase ) && (
-									<Link
+									<RouterLink
 										to={ purchaseSettingsRoute.fullPath }
 										params={ { purchaseId: purchase.ID } }
 									>
 										{ __( 'Cancel transfer' ) }
-									</Link>
+									</RouterLink>
 								) }
 							</VStack>
 						</VStack>

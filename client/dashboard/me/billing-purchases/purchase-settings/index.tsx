@@ -22,7 +22,7 @@ import { useHasEnTranslation } from '@automattic/i18n-utils';
 import { formatCurrency } from '@automattic/number-formatters';
 import { INCOMING_DOMAIN_TRANSFER_STATUSES_IN_PROGRESS } from '@automattic/urls';
 import { useQuery, useMutation, useSuspenseQuery } from '@tanstack/react-query';
-import { Link, useNavigate } from '@tanstack/react-router';
+import { useNavigate } from '@tanstack/react-router';
 import {
 	__experimentalText as Text,
 	__experimentalHStack as HStack,
@@ -36,7 +36,6 @@ import {
 	Icon,
 } from '@wordpress/components';
 import { useViewportMatch } from '@wordpress/compose';
-import { useDispatch } from '@wordpress/data';
 import { DataForm } from '@wordpress/dataviews';
 import { createInterpolateElement } from '@wordpress/element';
 import { __, _n, _x, sprintf } from '@wordpress/i18n';
@@ -49,8 +48,7 @@ import {
 	info,
 	check,
 } from '@wordpress/icons';
-import { store as noticesStore } from '@wordpress/notices';
-import { Link as UILink } from '@wordpress/ui';
+import { Link } from '@wordpress/ui';
 import { useAnalytics } from '../../../app/analytics';
 import { useAuth } from '../../../app/auth';
 import Breadcrumbs from '../../../app/breadcrumbs';
@@ -75,6 +73,7 @@ import OverviewCard from '../../../components/overview-card';
 import { PageHeader } from '../../../components/page-header';
 import PageLayout from '../../../components/page-layout';
 import { getPlanExpiryUrgency, hasPlanExpiryNotice } from '../../../components/plan-expiry-notice';
+import RouterLink from '../../../components/router-link';
 import SiteIcon from '../../../components/site-icon';
 import SiteBandwidthStat from '../../../sites/plan/components/plan-card/site-bandwidth-stat';
 import SiteStorageStat from '../../../sites/storage/components/site-storage-stat';
@@ -285,9 +284,9 @@ function ProductLink( { purchase }: { purchase: Purchase } ) {
 		const text = __( 'Domain settings' );
 		return (
 			<MetadataItem>
-				<Link to={ domainRoute.to } params={ { domainName: purchase.meta } }>
+				<RouterLink to={ domainRoute.to } params={ { domainName: purchase.meta } }>
 					{ text }
-				</Link>
+				</RouterLink>
 			</MetadataItem>
 		);
 	}
@@ -296,7 +295,7 @@ function ProductLink( { purchase }: { purchase: Purchase } ) {
 		const text = __( 'Email settings' );
 		return (
 			<MetadataItem>
-				<Link to={ emailsRoute.to }>{ text }</Link>
+				<RouterLink to={ emailsRoute.to }>{ text }</RouterLink>
 			</MetadataItem>
 		);
 	}
@@ -1112,8 +1111,12 @@ export function ManageSubscriptionCard( { purchase }: { purchase: Purchase } ) {
 		error,
 		isPending: isMutationPending,
 		variables: pendingAutoRenew,
-	} = useMutation( userPurchaseSetAutoRenewQuery() );
-	const { createSuccessNotice } = useDispatch( noticesStore );
+	} = useMutation(
+		withSnackbar( userPurchaseSetAutoRenewQuery(), {
+			success: ( _data, { autoRenew } ) =>
+				autoRenew ? __( 'Auto-renew has been enabled.' ) : __( 'Auto-renew has been disabled.' ),
+		} )
+	);
 	const { user } = useAuth();
 	const navigate = useNavigate();
 	const isSplitCancelRemoveEnabled = useIsSplitCancelRemoveEnabled();
@@ -1161,18 +1164,10 @@ export function ManageSubscriptionCard( { purchase }: { purchase: Purchase } ) {
 								} );
 								return;
 							}
-							setAutoRenew(
-								{ purchaseId: purchase.ID, autoRenew: newData.is_auto_renew_enabled },
-								{
-									onSuccess: ( _data, { autoRenew } ) =>
-										createSuccessNotice(
-											autoRenew
-												? __( 'Auto-renew has been enabled.' )
-												: __( 'Auto-renew has been disabled.' ),
-											{ type: 'snackbar' }
-										),
-								}
-							);
+							setAutoRenew( {
+								purchaseId: purchase.ID,
+								autoRenew: newData.is_auto_renew_enabled,
+							} );
 						}
 					} }
 				/>
@@ -1263,9 +1258,9 @@ function DomainRegistrationAgreement( { purchase }: { purchase: Purchase } ) {
 	}
 	return (
 		<MetadataItem>
-			<UILink openInNewTab rel="noreferrer" href={ purchase.domain_registration_agreement_url }>
+			<Link openInNewTab rel="noreferrer" href={ purchase.domain_registration_agreement_url }>
 				{ __( 'Domain Registration Agreement' ) }
-			</UILink>
+			</Link>
 		</MetadataItem>
 	);
 }
@@ -1326,13 +1321,13 @@ function BBEPurchaseDescription( { purchase }: { purchase: Purchase } ) {
 	const extraPageCount = purchase.renewal_price_tier_usage_quantity - tier0.maximum_units;
 
 	const BBESupportLink = (
-		<a
+		<Link
 			href={ `mailto:services+express@wordpress.com?subject=${ encodeURIComponent(
 				`I have a question about my project: ${ purchase.site_slug }`
 			) }` }
 		>
 			{ __( 'Contact us' ) }
-		</a>
+		</Link>
 	);
 
 	return (
@@ -1384,13 +1379,13 @@ function BBEPurchaseDescription( { purchase }: { purchase: Purchase } ) {
 							),
 							{
 								SubmitContent: (
-									<a
+									<Link
 										href={ wpcomLink(
 											`/start/site-content-collection/website-content?siteSlug=${ purchase.site_slug }`
 										) }
 									>
 										{ __( 'Submit content' ) }
-									</a>
+									</Link>
 								),
 								ContactUs: BBESupportLink,
 							}
@@ -1429,7 +1424,7 @@ function DomainTransferInfo( { purchase }: { purchase: Purchase } ) {
 					),
 					{
 						a: (
-							<a
+							<Link
 								href={ wpcomLink(
 									domainManagementEdit( purchase.site_slug, domain.domain, null )
 								) }
@@ -1452,7 +1447,7 @@ function DomainTransferInfo( { purchase }: { purchase: Purchase } ) {
 					__( 'You need to <a>start the domain transfer</a> for your domain.' ),
 					{
 						a: (
-							<a
+							<Link
 								href={ wpcomLink(
 									domainUseMyDomain(
 										purchase.site_slug,
@@ -1473,13 +1468,13 @@ function DomainTransferInfo( { purchase }: { purchase: Purchase } ) {
 			<Text>
 				{ createInterpolateElement( __( 'Transfer failed. Learn the possible <ReasonsWhy />.' ), {
 					LearnMore: (
-						<UILink
+						<Link
 							openInNewTab
 							href={ INCOMING_DOMAIN_TRANSFER_STATUSES_IN_PROGRESS }
 							rel="noopener noreferrer"
 						>
 							{ __( 'reasons why' ) }
-						</UILink>
+						</Link>
 					),
 				} ) }
 			</Text>
@@ -1500,13 +1495,13 @@ function DomainTransferInfo( { purchase }: { purchase: Purchase } ) {
 							</strong>
 						),
 						LearnMore: (
-							<UILink
+							<Link
 								openInNewTab
 								href={ INCOMING_DOMAIN_TRANSFER_STATUSES_IN_PROGRESS }
 								rel="noopener noreferrer"
 							>
 								{ __( 'Learn more' ) }
-							</UILink>
+							</Link>
 						),
 					}
 				) }
@@ -1523,13 +1518,13 @@ function DomainTransferInfo( { purchase }: { purchase: Purchase } ) {
 					),
 					{
 						LearnMore: (
-							<UILink
+							<Link
 								openInNewTab
 								href={ INCOMING_DOMAIN_TRANSFER_STATUSES_IN_PROGRESS }
 								rel="noopener noreferrer"
 							>
 								{ __( 'Learn more' ) }
-							</UILink>
+							</Link>
 						),
 					}
 				) }
@@ -1549,13 +1544,13 @@ function DomainTransferInfo( { purchase }: { purchase: Purchase } ) {
 							</strong>
 						),
 						LearnMore: (
-							<UILink
+							<Link
 								openInNewTab
 								href={ INCOMING_DOMAIN_TRANSFER_STATUSES_IN_PROGRESS }
 								rel="noopener noreferrer"
 							>
 								{ __( 'Learn more' ) }
-							</UILink>
+							</Link>
 						),
 					}
 				) }
@@ -1883,14 +1878,14 @@ export default function PurchaseSettings() {
 									}
 									if ( isIncluded && purchase.attached_to_purchase_id ) {
 										return (
-											<Link
+											<RouterLink
 												to={ purchaseSettingsRoute.fullPath }
 												params={ { purchaseId: purchase.attached_to_purchase_id } }
 											>
 												{ parentPurchase && ! parentWillRenew
 													? __( 'Expires with plan' )
 													: __( 'Renews with plan' ) }
-											</Link>
+											</RouterLink>
 										);
 									}
 									if ( purchase.is_trial_plan || isAkismetFreeProduct( purchase ) ) {

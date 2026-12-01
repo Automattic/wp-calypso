@@ -63,6 +63,12 @@
 			reviewers: [ 'team:@automattic/lego' ],
 		},
 		{
+			// Each A2UI package accepts only the same minor of the others, so separate PRs fail install.
+			groupName: 'A2UI packages',
+			matchPackageNames: [ '@a2ui/**' ],
+			reviewers: [ 'team:@automattic/agent' ],
+		},
+		{
 			groupName: 'webpack packages',
 			matchPackageNames: [
 				'html-loader',
@@ -104,6 +110,13 @@
 			extends: [ 'packages:unitTest' ],
 			groupName: 'unit test packages',
 			prPriority: 2,
+		},
+		{
+			// nock 15 rewrites request interception, so its majors need their own migration.
+			matchPackageNames: [ 'nock' ],
+			matchUpdateTypes: [ 'major' ],
+			groupName: 'nock',
+			dependencyDashboardApproval: true,
 		},
 		{ extends: [ 'monorepo:babel' ], prPriority: 1 },
 		{ extends: [ 'monorepo:lodash' ], prPriority: 1 },

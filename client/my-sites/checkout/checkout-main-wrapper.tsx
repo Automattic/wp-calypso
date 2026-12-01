@@ -7,8 +7,13 @@ import { useEffect } from 'react';
 import { logToLogstash } from 'calypso/lib/logstash';
 import Recaptcha from 'calypso/signup/recaptcha';
 import { useSelector } from 'calypso/state';
-import { getCurrentUserLocale } from 'calypso/state/current-user/selectors';
+import { getCurrentUser, getCurrentUserLocale } from 'calypso/state/current-user/selectors';
 import { getSelectedSiteId } from 'calypso/state/ui/selectors';
+import { getCalypsoCheckoutUrl, getCalypsoPendingPageOrigin } from './calypso-checkout-return-urls';
+import {
+	useCalypsoCheckoutSignupFlow,
+	useCalypsoIsGravatarDomain,
+} from './calypso-checkout-signup-flow';
 import CalypsoShoppingCartProvider from './calypso-shopping-cart-provider';
 import CheckoutQueryClientProvider from './checkout-query-client-provider';
 import CheckoutMain from './src/components/checkout-main';
@@ -74,6 +79,9 @@ export default function CheckoutMainWrapper( {
 	const locale = useSelector( getCurrentUserLocale );
 	const selectedSiteId = useSelector( getSelectedSiteId ) ?? undefined;
 	const cartKey = useCartKey();
+	const signupFlow = useCalypsoCheckoutSignupFlow();
+	const isGravatarDomain = useCalypsoIsGravatarDomain();
+	const user = useSelector( getCurrentUser );
 
 	useEffect( () => {
 		window.scrollTo( 0, 0 );
@@ -119,6 +127,7 @@ export default function CheckoutMainWrapper( {
 						>
 							<CheckoutMain
 								cartKey={ cartKey }
+								user={ user }
 								siteSlug={ siteSlug }
 								siteId={ selectedSiteId }
 								productAliasFromUrl={ productAliasFromUrl }
@@ -131,6 +140,10 @@ export default function CheckoutMainWrapper( {
 								plan={ plan }
 								isComingFromUpsell={ isComingFromUpsell }
 								sitelessCheckoutType={ sitelessCheckoutType }
+								getCheckoutUrl={ getCalypsoCheckoutUrl }
+								pendingPageOrigin={ getCalypsoPendingPageOrigin( sitelessCheckoutType ) }
+								signupFlow={ signupFlow }
+								isGravatarDomain={ isGravatarDomain }
 								isLoggedOutCart={ isLoggedOutCart }
 								isNoSiteCart={ isNoSiteCart }
 								isGiftPurchase={ isGiftPurchase }

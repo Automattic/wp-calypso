@@ -11,6 +11,7 @@ import { getSiteId } from 'calypso/state/sites/selectors';
 import useValidCheckoutBackUrl from '../hooks/use-valid-checkout-back-url';
 import { createTestSite } from './util';
 import type { Site } from '@automattic/api-core';
+import type { SitelessCheckoutType } from '@automattic/wpcom-checkout';
 import type { ReactNode } from 'react';
 
 vi.mock( 'calypso/state', () => ( {
@@ -30,7 +31,10 @@ function renderWithSite( site: Partial< Site > ) {
 	const wrapper = ( { children }: { children: ReactNode } ) => (
 		<QueryClientProvider client={ queryClient }>{ children }</QueryClientProvider>
 	);
-	return renderHook( () => useValidCheckoutBackUrl( siteSlug ), { wrapper } );
+	return renderHook(
+		() => useValidCheckoutBackUrl( siteSlug, { sitelessCheckoutType: undefined } ),
+		{ wrapper }
+	);
 }
 
 describe( 'useValidCheckoutBackUrl', () => {
@@ -52,15 +56,30 @@ describe( 'useValidCheckoutBackUrl', () => {
 
 		expect( result.current ).toBeUndefined();
 	} );
+
+	it( 'returns the Akismet pricing page for the Akismet siteless checkout', () => {
+		( getSiteId as Mock ).mockReturnValue( null );
+		const wrapper = ( { children }: { children: ReactNode } ) => (
+			<QueryClientProvider client={ new QueryClient() }>{ children }</QueryClientProvider>
+		);
+		const { result } = renderHook(
+			() => useValidCheckoutBackUrl( undefined, { sitelessCheckoutType: 'akismet' } ),
+			{ wrapper }
+		);
+
+		expect( result.current ).toBe( 'https://akismet.com/pricing' );
+	} );
 } );
 
 describe( 'useValidCheckoutBackUrl on the Studio checkout', () => {
-	function renderSiteless() {
+	function renderSiteless( sitelessCheckoutType: SitelessCheckoutType = 'studio' ) {
 		const queryClient = new QueryClient();
 		const wrapper = ( { children }: { children: ReactNode } ) => (
 			<QueryClientProvider client={ queryClient }>{ children }</QueryClientProvider>
 		);
-		return renderHook( () => useValidCheckoutBackUrl( undefined ), { wrapper } );
+		return renderHook( () => useValidCheckoutBackUrl( undefined, { sitelessCheckoutType } ), {
+			wrapper,
+		} );
 	}
 
 	beforeEach( () => {
@@ -122,7 +141,7 @@ describe( 'useValidCheckoutBackUrl on the Studio checkout', () => {
 	it( 'gives the WordPress.com siteless checkout no default', () => {
 		window.history.pushState( {}, '', '/checkout/wpcom/studio-cloud-monthly' );
 
-		expect( renderSiteless().result.current ).toBeUndefined();
+		expect( renderSiteless( 'wpcom' ).result.current ).toBeUndefined();
 	} );
 
 	it( 'accepts a checkoutBackUrl on a Studio host', () => {
