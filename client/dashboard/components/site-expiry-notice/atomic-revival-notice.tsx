@@ -1,17 +1,21 @@
-import { siteHomeLayoutSkipMutation, siteQueryFilter } from '@automattic/api-queries';
+import {
+	siteHomeLayoutSkipMutation,
+	siteQueryFilter,
+	sitesQueryKey,
+} from '@automattic/api-queries';
 import { localizeUrl } from '@automattic/i18n-utils';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { createInterpolateElement } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
 import { Link } from '@wordpress/ui';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo } from 'react';
 import Notice, { NoticeActionButton, NoticeActionLinkButton } from '../notice';
 import { getExpiryStateName, getSiteRevertedNotice } from '../plan-expiry-notice';
 import { ATOMIC_REVIVAL_VIEWS } from './get-atomic-revival-step';
 import type { PlanExpiryEventStage } from '../plan-expiry-notice';
 import type { AtomicRevivalStep } from './get-atomic-revival-step';
 import type { SiteExpiryRevivalState } from './use-site-expiry-notice';
-import type { Site } from '@automattic/api-core';
+import type { FetchPaginatedSitesResponse, Site } from '@automattic/api-core';
 import type { ReactElement } from 'react';
 
 const ATOMIC_REVIVAL_SUPPORT_URL =
@@ -58,32 +62,61 @@ function getStepContent( step: AtomicRevivalStep, supportLink: ReactElement ) {
 }
 
 /**
- * Hides the notice at once and skips the step's My Home view. Once the skip
- * lands the cached site reads no step, as the server now does, so the notice
- * stays away on every page. It comes back if the skip fails.
+ * Skips the step's My Home view. The cached site reads no step from the click
+ * on, as the server will once the skip lands, so the notice goes away at once
+ * and stays away on every page. It comes back if the skip fails.
  */
 function useAtomicRevivalDismissal(
 	siteId: number,
 	step: AtomicRevivalStep,
 	recordTracksEvent: AtomicRevivalNoticeProps[ 'recordTracksEvent' ]
 ) {
-	const [ isDismissed, setIsDismissed ] = useState( false );
 	const queryClient = useQueryClient();
-	const { mutate: skip } = useMutation( siteHomeLayoutSkipMutation( siteId ) );
+	const withoutStep = ( site: Site ) =>
+		site.ID === siteId && site.options
+			? { ...site, options: { ...site.options, atomic_revival_step: null } }
+			: site;
+	// A site fetch still in flight may carry the step back, so it is cancelled first.
+	const clearCachedStep = async () => {
+		await Promise.all( [
+			queryClient.cancelQueries( siteQueryFilter( siteId ) ),
+			queryClient.cancelQueries( { queryKey: sitesQueryKey } ),
+		] );
+		queryClient.setQueriesData< Site >( siteQueryFilter( siteId ), ( site ) =>
+			site ? withoutStep( site ) : site
+		);
+		queryClient.setQueriesData< Site[] | FetchPaginatedSitesResponse >(
+			{ queryKey: sitesQueryKey },
+			( data ) => {
+				if ( Array.isArray( data ) ) {
+					return data.map( withoutStep );
+				}
+				return data?.sites ? { ...data, sites: data.sites.map( withoutStep ) } : data;
+			}
+		);
+	};
+	const { mutate: skip } = useMutation( {
+		...siteHomeLayoutSkipMutation( siteId ),
+		onMutate: async () => {
+			const previous = [
+				...queryClient.getQueriesData( siteQueryFilter( siteId ) ),
+				...queryClient.getQueriesData( { queryKey: sitesQueryKey } ),
+			];
+			await clearCachedStep();
+			return { previous };
+		},
+		onSuccess: clearCachedStep,
+		onError: ( _error, _view, context ) => {
+			context?.previous.forEach( ( [ queryKey, data ] ) =>
+				queryClient.setQueryData( queryKey, data )
+			);
+		},
+	} );
 
-	const dismiss = ( eventProperties: Record< string, unknown > ) => {
-		setIsDismissed( true );
+	return ( eventProperties: Record< string, unknown > ) => {
 		recordTracksEvent( 'calypso_purchases_plan_expiry_notice_dismiss', eventProperties );
 		skip( ATOMIC_REVIVAL_VIEWS[ step ], {
-			onSuccess: () => {
-				queryClient.setQueriesData< Site >( siteQueryFilter( siteId ), ( site ) =>
-					site?.options
-						? { ...site, options: { ...site.options, atomic_revival_step: null } }
-						: site
-				);
-			},
 			onError: ( error ) => {
-				setIsDismissed( false );
 				recordTracksEvent( 'calypso_purchases_plan_expiry_notice_dismiss_failed', {
 					...eventProperties,
 					error_message: error instanceof Error ? error.message : String( error ),
@@ -91,8 +124,6 @@ function useAtomicRevivalDismissal(
 			},
 		} );
 	};
-
-	return { isDismissed, dismiss };
 }
 
 export interface AtomicRevivalNoticeProps {
@@ -123,7 +154,7 @@ export function AtomicRevivalNotice( {
 	onContactSupport,
 }: AtomicRevivalNoticeProps ) {
 	const { step } = state;
-	const { isDismissed, dismiss } = useAtomicRevivalDismissal( siteId, step, recordTracksEvent );
+	const dismiss = useAtomicRevivalDismissal( siteId, step, recordTracksEvent );
 
 	const extraEventPropertiesKey = JSON.stringify( extraEventProperties ?? {} );
 	const stage: PlanExpiryEventStage = 'post-grace';
@@ -149,10 +180,6 @@ export function AtomicRevivalNotice( {
 			action,
 			cta,
 		} );
-
-	if ( isDismissed ) {
-		return null;
-	}
 
 	const content = getStepContent(
 		step,

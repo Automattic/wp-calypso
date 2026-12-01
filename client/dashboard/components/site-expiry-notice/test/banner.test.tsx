@@ -3,6 +3,7 @@
  */
 
 import { DotcomPlans } from '@automattic/api-core';
+import { siteBySlugQuery } from '@automattic/api-queries';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render as testingLibraryRender, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -19,7 +20,7 @@ import {
 } from '../../plan-expiry-notice/test/fixtures';
 import { SiteExpiryNoticeBanner } from '../banner';
 import type { SiteExpiryNoticeState, SiteExpiryPurchaseState } from '../use-site-expiry-notice';
-import type { Purchase } from '@automattic/api-core';
+import type { Purchase, Site } from '@automattic/api-core';
 import type { ComponentProps } from 'react';
 
 const DISMISS_KEY = 'wp_wpcom_plan_expiry_notice_dismiss';
@@ -42,7 +43,7 @@ function renderBanner(
 ) {
 	const recordTracksEvent = vi.fn();
 	const onContactSupport = vi.fn();
-	render(
+	const { queryClient } = render(
 		<SiteExpiryNoticeBanner
 			siteId={ SITE_ID }
 			state={ state }
@@ -53,7 +54,7 @@ function renderBanner(
 			{ ...extra }
 		/>
 	);
-	return { recordTracksEvent, onContactSupport };
+	return { recordTracksEvent, onContactSupport, queryClient };
 }
 
 beforeEach( () => MockDate.set( NOW ) );
@@ -247,6 +248,26 @@ test( 'the restore-backup step leads with the restore, offers support, and dismi
 	);
 
 	await userEvent.click( screen.getByRole( 'button', { name: 'Dismiss' } ) );
-	expect( screen.queryByRole( 'link', { name: 'Restore a backup' } ) ).not.toBeInTheDocument();
 	await waitFor( () => expect( skip.isDone() ).toBe( true ) );
+} );
+
+test( 'dismissing a step clears it from the cached site at once, and restores it if the skip fails', async () => {
+	nock( 'https://public-api.wordpress.com' )
+		.post( `/wpcom/v2/sites/${ SITE_ID }/home/layout/skip` )
+		.query( true )
+		.delay( 100 )
+		.reply( 500, { message: 'nope' } );
+	const { queryClient } = renderBanner( { kind: 'revival', step: 'renew-plan' } );
+	const siteKey = siteBySlugQuery( 'example.com' ).queryKey;
+	queryClient.setQueryData( siteKey, {
+		ID: SITE_ID,
+		slug: 'example.com',
+		options: { atomic_revival_step: 'renew-plan' },
+	} as Site );
+	const cachedStep = () =>
+		queryClient.getQueryData< Site >( siteKey )?.options?.atomic_revival_step;
+
+	await userEvent.click( screen.getByRole( 'button', { name: 'Dismiss' } ) );
+	expect( cachedStep() ).toBeNull();
+	await waitFor( () => expect( cachedStep() ).toBe( 'renew-plan' ) );
 } );
