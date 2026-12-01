@@ -177,6 +177,7 @@ const CancelPurchaseDomainOptions = ( {
 				purchase_id: purchase?.ID,
 				ownership_id: purchase?.ownership_id,
 				blog_id: purchase?.blog_id,
+				is_refundable: purchase?.is_refundable,
 				domain_name: includedDomainPurchase.meta,
 				checked: checked,
 			} );
