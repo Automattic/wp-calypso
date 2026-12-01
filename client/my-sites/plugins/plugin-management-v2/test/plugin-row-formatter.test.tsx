@@ -8,6 +8,7 @@ import userEvent from '@testing-library/user-event';
 import moment from 'moment';
 import React from 'react';
 import { vi } from 'vitest';
+import isA8CForAgencies from 'calypso/lib/a8c-for-agencies/is-a8c-for-agencies';
 import documentHead from 'calypso/state/document-head/reducer';
 import marketplace from 'calypso/state/marketplace/reducer';
 import { installPlugin } from 'calypso/state/plugins/installed/actions';
@@ -20,6 +21,9 @@ import PluginRowFormatter from '../plugin-row-formatter';
 import { site, plugin, paidPlugin } from './utils/constants';
 
 vi.mock( '@automattic/calypso-router', () => ( { default: vi.fn() } ) );
+vi.mock( 'calypso/lib/a8c-for-agencies/is-a8c-for-agencies', () => ( {
+	default: vi.fn( () => false ),
+} ) );
 vi.mock( 'calypso/state/plugins/installed/actions', async ( importOriginal ) => ( {
 	...( await importOriginal() ),
 	installPlugin: vi.fn( () => ( { type: 'TEST_INSTALL_PLUGIN' } ) ),
@@ -201,10 +205,23 @@ describe( '<PluginRowFormatter>', () => {
 		const atomic = { jetpack: true, options: { ...site.options, is_wpcom_atomic: true } };
 		const simple = { jetpack: false, options: { ...site.options, is_wpcom_simple: true } };
 		const selfHostedJetpack = { jetpack: true };
+		const standaloneJetpackProduct = {
+			jetpack: false,
+			options: { ...site.options, jetpack_connection_active_plugins: [ 'jetpack-backup' ] },
+		};
+		const simpleWithPluginsPlan = {
+			...simple,
+			plan: { expired: false, features: { active: [ WPCOM_FEATURES_INSTALL_PLUGINS ] } },
+		};
+		const simpleWithExpiredPluginsPlan = {
+			...simple,
+			plan: { expired: true, features: { active: [ WPCOM_FEATURES_INSTALL_PLUGINS ] } },
+		};
 
 		beforeEach( () => {
 			page.mockClear();
 			installPlugin.mockClear();
+			isA8CForAgencies.mockReturnValue( false );
 		} );
 
 		test.each( [
@@ -214,41 +231,25 @@ describe( '<PluginRowFormatter>', () => {
 				atomic,
 				[ WPCOM_FEATURES_INSTALL_PLUGINS ],
 			],
-			[
-				'Install',
-				'a Simple site whose plan allows plugins',
-				simple,
-				[ WPCOM_FEATURES_INSTALL_PLUGINS ],
-			],
+			[ 'Install', 'a Simple site whose plan allows plugins', simpleWithPluginsPlan, [] ],
 			[ 'Install', 'a self-hosted Jetpack site', selfHostedJetpack, [] ],
+			[ 'Install', 'a site with only a standalone Jetpack product', standaloneJetpackProduct, [] ],
 			[ 'Upgrade to install', 'an Atomic site whose plan does not allow plugins', atomic, [] ],
 			[ 'Upgrade to install', 'a Simple site whose plan does not allow plugins', simple, [] ],
+			[
+				'Upgrade to install',
+				'a Simple site whose plan with plugins has expired',
+				simpleWithExpiredPluginsPlan,
+				[],
+			],
 		] )( 'shows "%s" for %s', ( label, _description, siteOverrides, activeFeatures ) => {
 			const { getByRole } = renderInstallButton( siteOverrides, activeFeatures );
 
 			expect( getByRole( 'button', { name: label } ) ).toBeVisible();
 		} );
 
-		test( 'shows "Install" for a Simple site whose plan allows plugins before site features load', () => {
-			props.columnKey = 'install';
-			const simpleSite = {
-				...site,
-				...simple,
-				plan: { features: { active: [ WPCOM_FEATURES_INSTALL_PLUGINS ] } },
-			};
-			const { getByRole } = render(
-				<PluginRowFormatter
-					{ ...props }
-					selectedSite={ { ...simpleSite, canUpdateFiles: true } }
-				/>,
-				{ sites: { items: { [ site.ID ]: simpleSite }, features: {} } }
-			);
-
-			expect( getByRole( 'button', { name: 'Install' } ) ).toBeVisible();
-		} );
-
 		test( 'opens the plugin page instead of installing on a Simple site', async () => {
-			const { getByRole } = renderInstallButton( simple, [ WPCOM_FEATURES_INSTALL_PLUGINS ] );
+			const { getByRole } = renderInstallButton( simpleWithPluginsPlan, [] );
 
 			await userEvent.click( getByRole( 'button', { name: 'Install' } ) );
 
@@ -266,6 +267,28 @@ describe( '<PluginRowFormatter>', () => {
 				site.ID,
 				expect.objectContaining( { slug: plugin.slug } )
 			);
+		} );
+
+		test( "links to the site's wp-admin plugin installer in A8C for Agencies", () => {
+			isA8CForAgencies.mockReturnValue( true );
+			const { getByRole } = renderInstallButton(
+				{ ...selfHostedJetpack, options: { admin_url: 'https://example.com/wp-admin/' } },
+				[]
+			);
+
+			expect( getByRole( 'link', { name: 'Install' } ) ).toHaveAttribute(
+				'href',
+				`https://example.com/wp-admin/plugin-install.php?tab=plugin-information&plugin=${ plugin.slug }`
+			);
+		} );
+
+		test( 'still installs in place on an Atomic site in A8C for Agencies', async () => {
+			isA8CForAgencies.mockReturnValue( true );
+			const { getByRole } = renderInstallButton( atomic, [ WPCOM_FEATURES_INSTALL_PLUGINS ] );
+
+			await userEvent.click( getByRole( 'button', { name: 'Install' } ) );
+
+			expect( installPlugin ).toHaveBeenCalled();
 		} );
 	} );
 

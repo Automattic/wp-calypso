@@ -14,6 +14,8 @@ import PropTypes from 'prop-types';
 import { Component, useRef } from 'react';
 import { connect } from 'react-redux';
 import InfoPopover from 'calypso/components/info-popover';
+import isA8CForAgencies from 'calypso/lib/a8c-for-agencies/is-a8c-for-agencies';
+import isJetpackCloudApp from 'calypso/lib/jetpack/is-jetpack-cloud';
 import {
 	marketplacePlanToAdd,
 	getProductSlugByPeriodVariation,
@@ -28,6 +30,7 @@ import { getProductsList } from 'calypso/state/products-list/selectors';
 import getSiteConnectionStatus from 'calypso/state/selectors/get-site-connection-status';
 import isSiteWpcomAtomic from 'calypso/state/selectors/is-site-wpcom-atomic';
 import siteHasFeature from 'calypso/state/selectors/site-has-feature';
+import getSiteAdminUrl from 'calypso/state/sites/selectors/get-site-admin-url';
 import isJetpackSite from 'calypso/state/sites/selectors/is-jetpack-site';
 import { isCompatiblePlugin } from '../plugin-compatibility';
 import { getPeriodVariationValue } from '../plugin-price';
@@ -226,13 +229,13 @@ export class PluginInstallButton extends Component {
 	}
 
 	getEmbedLabel() {
-		const { translate, selectedSite, canInstallPlugins, siteHasFullJetpack, siteIsWpcomAtomic } =
+		const { translate, selectedSite, canInstallPlugins, siteIsJetpackSite, siteIsWpcomAtomic } =
 			this.props;
-		const isSelfHostedJetpack = siteHasFullJetpack && ! siteIsWpcomAtomic;
+		const isSelfHostedJetpack = siteIsJetpackSite && ! siteIsWpcomAtomic;
 		// The bulk features request only covers Jetpack sites, so Simple sites rely on the plan.
-		const planAllowsInstall = selectedSite?.plan?.features?.active?.includes(
-			WPCOM_FEATURES_INSTALL_PLUGINS
-		);
+		const planAllowsInstall =
+			! selectedSite?.plan?.expired &&
+			selectedSite?.plan?.features?.active?.includes( WPCOM_FEATURES_INSTALL_PLUGINS );
 
 		// Sites that can't install right here still say "Install" as long as no upgrade is needed:
 		// the plugin page they land on finishes the install, including any Atomic transfer.
@@ -244,16 +247,30 @@ export class PluginInstallButton extends Component {
 	}
 
 	renderButton() {
-		const { translate, isInstalling, isEmbed, disabled, isJetpackCloud } = this.props;
+		const {
+			translate,
+			isInstalling,
+			isEmbed,
+			disabled,
+			isJetpackCloud,
+			canInstallPlugins,
+			siteIsWpcomAtomic,
+			wpAdminPluginInstallUrl,
+		} = this.props;
 		const label = isInstalling ? translate( 'Installing…' ) : translate( 'Install' );
 
 		if ( isEmbed ) {
+			const linkProps =
+				wpAdminPluginInstallUrl && ! ( canInstallPlugins && siteIsWpcomAtomic )
+					? { href: wpAdminPluginInstallUrl, target: '_blank' }
+					: { onClick: this.installAction };
+
 			return (
 				<span className="plugin-install-button__install embed">
 					{ isInstalling ? (
 						<span className="plugin-install-button__installing">{ label }</span>
 					) : (
-						<Button compact onClick={ this.installAction } disabled={ disabled }>
+						<Button compact { ...linkProps } disabled={ disabled }>
 							{ ! isJetpackCloud && (
 								<>
 									<Gridicon key="plus-icon" icon="plus-small" size={ 18 } />
@@ -370,7 +387,7 @@ PluginInstallButton.propTypes = {
 };
 
 export default connect(
-	( state, { selectedSite } ) => {
+	( state, { selectedSite, plugin } ) => {
 		const siteId = selectedSite && selectedSite.ID;
 
 		return {
@@ -379,7 +396,15 @@ export default connect(
 			siteIsConnected: getSiteConnectionStatus( state, siteId ),
 			siteIsWpcomAtomic: isSiteWpcomAtomic( state, siteId ),
 			siteIsJetpackSite: isJetpackSite( state, siteId ),
-			siteHasFullJetpack: isJetpackSite( state, siteId, { considerStandaloneProducts: false } ),
+			// Jetpack Cloud and A8C for Agencies have no single-site plugin page, so they link to wp-admin.
+			wpAdminPluginInstallUrl:
+				isJetpackCloudApp() || isA8CForAgencies()
+					? getSiteAdminUrl(
+							state,
+							siteId,
+							`plugin-install.php?tab=plugin-information&plugin=${ plugin.slug }`
+						)
+					: null,
 			canInstallPurchasedPlugins: siteHasFeature(
 				state,
 				siteId,

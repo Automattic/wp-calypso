@@ -113,7 +113,7 @@ export default function PluginRowFormatter( {
 	const sitePlan = useSelector( ( state ) => getSitePlan( state, selectedSite?.ID ?? null ) );
 	const isSelfHostedJetpack = useSelector(
 		( state ) =>
-			!! isJetpackSite( state, selectedSite?.ID, { considerStandaloneProducts: false } ) &&
+			!! isJetpackSite( state, selectedSite?.ID ) &&
 			! isSiteWpcomAtomic( state, selectedSite?.ID ?? null )
 	);
 	const allStatuses = useSelector( ( state ) => getPluginActionStatuses( state ) );
