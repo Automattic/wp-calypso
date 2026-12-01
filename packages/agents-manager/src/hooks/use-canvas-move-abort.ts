@@ -1,5 +1,10 @@
+import {
+	getAgentManager,
+	type Message,
+	type UseAgentChatReturn,
+} from '@automattic/agenttic-client';
 import { useSelect } from '@wordpress/data';
-import { useEffect } from '@wordpress/element';
+import { useEffect, useRef } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
 import { useAgentsManagerContext } from '../contexts';
 import {
@@ -10,7 +15,6 @@ import {
 } from '../utils/canvas-binding';
 import { generateUUID } from '../utils/generate-uuid';
 import { recordAgentsManagerTracksEvent } from '../utils/tracks';
-import type { UseAgentChatReturn } from '@automattic/agenttic-client';
 
 interface UseCanvasMoveAbortOptions {
 	isProcessing: boolean;
@@ -24,6 +28,9 @@ interface UseCanvasMoveAbortOptions {
  * once the model got there, leaving the user to watch a request run against a
  * page they already left.
  *
+ * Tells the agent too. Otherwise its history ends with a request nobody
+ * answered, and it carries that out along with the next one, on the wrong page.
+ *
  * Reads the editor store, not a host event: AM runs in the editor's realm, so
  * `useSelect` is enough. It lands a tick after a synchronous listener would, so
  * `blockCurrentRequest()` is required: the guard is what stops the write.
@@ -35,6 +42,7 @@ export function useCanvasMoveAbort( {
 }: UseCanvasMoveAbortOptions ) {
 	const { agentConfig } = useAgentsManagerContext();
 	const agentId = agentConfig?.agentId;
+	const stopRef = useRef< { message: Message; lastMessageId?: string } | null >( null );
 
 	// Only a trigger for the effect below. Needs the post type as well as the id:
 	// a page and a template can share an id, and a move between them must not
@@ -63,24 +71,61 @@ export function useCanvasMoveAbort( {
 			agent_id: agentId,
 		} );
 
-		// Say why, or the reply stops mid-sentence and reads as a failure. Its id
-		// is not in the agent's client history, so `filterUiOnlyMessages` keeps it
-		// on screen and it is never sent to the server as history.
+		const messageId = `canvas-move-abort-${ generateUUID() }`;
+		const timestamp = Date.now();
+		const content = [
+			{
+				type: 'text' as const,
+				text: __(
+					'You navigated away from that page, so I stopped the request before it changed the wrong one. Open the page you want and ask again.',
+					__i18n_text_domain__
+				),
+			},
+		];
+
+		// Say why, or the reply stops mid-sentence and reads as a failure.
 		addMessage( {
-			id: `canvas-move-abort-${ generateUUID() }`,
+			id: messageId,
 			role: 'agent',
-			content: [
-				{
-					type: 'text',
-					text: __(
-						'You navigated away from that page, so I stopped the request before it changed the wrong one. Open the page you want and ask again.',
-						__i18n_text_domain__
-					),
-				},
-			],
-			timestamp: Date.now(),
+			content,
+			timestamp,
 			archived: false,
 			showIcon: true,
 		} );
+
+		stopRef.current = {
+			message: {
+				role: 'agent',
+				kind: 'message',
+				parts: content,
+				messageId,
+				metadata: { timestamp },
+			},
+			lastMessageId: getAgentManager()
+				.getConversationHistory( agentId as string )
+				.at( -1 )?.messageId,
+		};
 	}, [ agentId, canvasKey, isProcessing, abortCurrentRequest, addMessage ] );
+
+	// Once the turn has ended: a tool that was still running writes the history
+	// after the abort, and would drop the message.
+	useEffect( () => {
+		const stop = stopRef.current;
+
+		if ( isProcessing || ! stop || ! agentId ) {
+			return;
+		}
+
+		stopRef.current = null;
+
+		const agentManager = getAgentManager();
+		const history = agentManager.hasAgent( agentId )
+			? agentManager.getConversationHistory( agentId )
+			: [];
+
+		// Gone once the chat switches session, or a stopped regeneration restores its history.
+		if ( history.some( ( { messageId } ) => messageId === stop.lastMessageId ) ) {
+			agentManager.replaceMessages( agentId, [ ...history, stop.message ] );
+		}
+	}, [ agentId, isProcessing ] );
 }
