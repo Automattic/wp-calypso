@@ -458,4 +458,15 @@ describe( 'useSendOdieMessage – the agent endpoint', () => {
 		expect( mockSendAgentMessage ).not.toHaveBeenCalled();
 		expect( wpcomRequest ).toHaveBeenCalledTimes( 1 );
 	} );
+
+	it( 'never sends a message without its files', async () => {
+		mockGetAgentToken.mockResolvedValue( null );
+
+		await send( {
+			...userMessage,
+			context: { site_id: null, file_parts: [ { name: 'a.txt', uri: 'a/a.txt' } ] },
+		} );
+
+		expect( wpcomRequest ).not.toHaveBeenCalled();
+	} );
 } );

@@ -1,8 +1,8 @@
 import { createClient, createTextMessage } from '@automattic/agenttic-client';
 import wpcomRequest, { canAccessWpcomApis } from 'wpcom-proxy-request';
 import { fetchOdieChat } from './use-odie-chat';
-import type { Chat, Context, ReturnedChat } from '../types';
-import type { Message as AgentMessage, TaskUpdate } from '@automattic/agenttic-client';
+import type { AgentFile, Chat, Context, ReturnedChat } from '../types';
+import type { FilePart, Message as AgentMessage, TaskUpdate } from '@automattic/agenttic-client';
 
 const API_URL = 'https://public-api.wordpress.com/wpcom/v2';
 // Each update renders the whole chat, so show the text at most this often.
@@ -81,6 +81,7 @@ type SendAgentMessageParams = {
 	token: string;
 	botSlug: string;
 	text: string;
+	files?: AgentFile[];
 	odieId?: number | null;
 	sessionId?: string | null;
 	version?: string | null;
@@ -98,6 +99,7 @@ export const sendAgentMessage = async ( {
 	token,
 	botSlug,
 	text,
+	files = [],
 	odieId,
 	sessionId,
 	version,
@@ -119,6 +121,7 @@ export const sendAgentMessage = async ( {
 	} );
 
 	const message = createTextMessage( text );
+	message.parts.push( ...files.map( ( file ): FilePart => ( { type: 'file', file } ) ) );
 
 	let reply: TaskUpdate | undefined;
 	let replySessionId = sessionId;
@@ -187,4 +190,37 @@ export const sendAgentMessage = async ( {
 			},
 		],
 	};
+};
+
+/**
+ * Upload files for one message. They share one upload token.
+ */
+export const uploadAgentFiles = async ( files: File[] ): Promise< AgentFile[] > => {
+	const { token, collection_id: collectionId } = await wpcomRequest< {
+		token: string;
+		collection_id: string;
+	} >( {
+		method: 'POST',
+		path: '/ai/chat-attachments/upload-token',
+		apiNamespace: 'wpcom/v2',
+		body: {},
+	} );
+
+	return Promise.all(
+		files.map( async ( file ) => {
+			const body = new FormData();
+			body.append( 'file', file );
+			const response = await fetch( `${ API_URL }/ai/asset/upload`, {
+				method: 'POST',
+				headers: { Authorization: `Bearer ${ token }` },
+				credentials: 'omit',
+				body,
+			} );
+			if ( ! response.ok ) {
+				throw new Error( `File upload failed: ${ response.status }` );
+			}
+			const { filename } = ( await response.json() ) as { filename: string };
+			return { name: file.name, mimeType: file.type, uri: `${ collectionId }/${ filename }` };
+		} )
+	);
 };

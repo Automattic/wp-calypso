@@ -49,6 +49,21 @@ vi.mock( '../../../context', () => ( {
 	useOdieAssistantContext: vi.fn(),
 } ) );
 
+const mockUploadAgentFiles = vi.fn();
+let mockCanUseAgent = false;
+
+vi.mock( '../../../data/odie-agent', () => ( {
+	uploadAgentFiles: ( files: File[] ) => mockUploadAgentFiles( files ),
+} ) );
+
+vi.mock( '../../../hooks/use-can-use-agent', () => ( {
+	useCanUseAgent: () => mockCanUseAgent,
+} ) );
+
+vi.mock( '../../../hooks/use-is-pending-direct-chat', () => ( {
+	useIsWaitingForFirstMessage: () => false,
+} ) );
+
 vi.mock( '../../../constants', () => ( {
 	HELP_CENTER_STORE: 'help-center',
 } ) );
@@ -59,6 +74,7 @@ vi.mock( '../../attachment-preview', () => ( {
 
 beforeEach( () => {
 	vi.clearAllMocks();
+	mockCanUseAgent = false;
 	Object.defineProperty( crypto, 'randomUUID', {
 		configurable: true,
 		value: vi.fn( () => 'temporary-id' ),
@@ -328,5 +344,100 @@ describe( 'useAttachmentHandler – messaging integration', () => {
 				expect.objectContaining( { file, integrationKey: 'woo' } )
 			);
 		} );
+	} );
+} );
+
+describe( 'useAttachmentHandler – files for the AI', () => {
+	const file = new File( [ 'status' ], 'status.txt', { type: 'text/plain' } );
+
+	const mockAiChat = ( areAgentFilesEnabled = true ) =>
+		( useOdieAssistantContext as Mock ).mockReturnValue( {
+			trackEvent: mockTrackEvent,
+			addMessage: mockAddMessage,
+			areAgentFilesEnabled,
+			chat: { conversationId: null, provider: 'odie' },
+		} );
+
+	it.each( [
+		{ areFilesEnabled: true, canUseAgent: true, isShown: true },
+		{ areFilesEnabled: false, canUseAgent: true, isShown: false },
+		{ areFilesEnabled: true, canUseAgent: false, isShown: false },
+	] )(
+		'shows the button: $isShown, with files enabled: $areFilesEnabled and the agent available: $canUseAgent',
+		( { areFilesEnabled, canUseAgent, isShown } ) => {
+			mockCanUseAgent = canUseAgent;
+			mockAiChat( areFilesEnabled );
+
+			const { result } = renderHook( () => useAttachmentHandler() );
+
+			expect( !! result.current.showAttachmentButton ).toBe( isShown );
+		}
+	);
+
+	it( 'rejects a file the AI cannot read', async () => {
+		mockCanUseAgent = true;
+		mockAiChat();
+		const { result } = renderHook( () => useAttachmentHandler() );
+
+		await act( async () =>
+			result.current.handleFileUpload( [
+				new File( [ 'pdf' ], 'invoice.pdf', { type: 'application/pdf' } ),
+			] )
+		);
+
+		expect( result.current.attachmentPreviews ).toBeNull();
+		expect( result.current.badFormatNotice ).toBeDefined();
+	} );
+
+	it( 'adds nothing to more files than the AI accepts, kept from a chat with a person', async () => {
+		const makeFiles = ( prefix: string ) =>
+			[ 1, 2, 3, 4, 5 ].map(
+				( index ) => new File( [ '' ], `${ prefix }${ index }.txt`, { type: 'text/plain' } )
+			);
+		const { result, rerender } = renderHook( () => useAttachmentHandler() );
+		await act( async () => result.current.handleFileUpload( makeFiles( 'old' ) ) );
+		mockCanUseAgent = true;
+		mockAiChat();
+		rerender();
+
+		await act( async () => result.current.handleFileUpload( makeFiles( 'new' ) ) );
+
+		expect( getPreviewFiles( result.current.attachmentPreviews ) ).toHaveLength( 5 );
+	} );
+
+	it( 'keeps the files and shows a notice when the upload fails', async () => {
+		mockCanUseAgent = true;
+		mockAiChat();
+		mockUploadAgentFiles.mockRejectedValueOnce( new Error( '403' ) );
+		const { result } = renderHook( () => useAttachmentHandler() );
+		await act( async () => result.current.handleFileUpload( [ file ] ) );
+
+		let uploaded;
+		await act( async () => {
+			uploaded = await result.current.uploadFilesToAgent();
+		} );
+
+		expect( uploaded ).toBeNull();
+		expect( getPreviewFiles( result.current.attachmentPreviews ) ).toEqual( [ file ] );
+		expect( result.current.uploadErrorNotice ).toBeDefined();
+	} );
+
+	it( 'uploads once when the message is submitted twice', async () => {
+		mockCanUseAgent = true;
+		mockAiChat();
+		mockUploadAgentFiles.mockResolvedValue( [ { name: 'status.txt', uri: 'a/status.txt' } ] );
+		const { result } = renderHook( () => useAttachmentHandler() );
+		await act( async () => result.current.handleFileUpload( [ file ] ) );
+
+		let uploads;
+		await act( async () => {
+			uploads = await Promise.all( [
+				result.current.uploadFilesToAgent(),
+				result.current.uploadFilesToAgent(),
+			] );
+		} );
+
+		expect( uploads ).toEqual( [ [ { name: 'status.txt', uri: 'a/status.txt' } ], null ] );
+		expect( mockUploadAgentFiles ).toHaveBeenCalledTimes( 1 );
 	} );
 } );

@@ -45,6 +45,8 @@ export type OdieAssistantContextInterface = {
 	aiDisclosureLine?: string;
 	// Whether chats can use the streaming agent endpoint.
 	isAgentEnabled?: boolean;
+	// Whether files can be sent to the AI.
+	areAgentFilesEnabled?: boolean;
 	// Set while the Help Center is open from checkout as part of the checkout support experiment.
 	checkoutSupportVariation?: CheckoutSupportVariation;
 	setExperimentVariationName: ( variationName: string | null | undefined ) => void;
@@ -84,6 +86,7 @@ export type OdieAssistantProviderProps = {
 	sectionName?: string;
 	aiDisclosureLine?: string;
 	isAgentEnabled?: boolean;
+	areAgentFilesEnabled?: boolean;
 	children?: ReactNode;
 	setChatStatus?: ( status: ChatStatus ) => void;
 } & PropsWithChildren;
@@ -131,11 +134,19 @@ type ClassificationResults = {
 	inquiry_type?: InquiryType;
 };
 
+/** A file sent to the AI, as a reference to the uploaded file. */
+export type AgentFile = {
+	name: string;
+	mimeType?: string;
+	uri: string;
+};
+
 export type Context = {
 	nudge_id?: string | undefined;
 	section_name?: string;
 	session_id?: string;
 	site_id: number | null;
+	file_parts?: AgentFile[];
 	sources?: Source[];
 	classification_results?: ClassificationResults;
 	question_tags?: ClassificationResults;
