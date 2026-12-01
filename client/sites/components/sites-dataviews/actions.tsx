@@ -136,7 +136,7 @@ export const isActionEligible = (
 	}
 };
 
-// The actions should align with client/dashboard/sites/dataviews/actions.tsx.
+// The actions should align with client/dashboard/sites/site-list/dataviews/actions.tsx.
 export function useActions( {
 	viewType,
 }: {

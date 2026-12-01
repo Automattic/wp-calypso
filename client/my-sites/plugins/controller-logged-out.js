@@ -2,6 +2,11 @@ import config from '@automattic/calypso-config';
 import { DEFAULT_PAGE_SIZE } from 'calypso/data/marketplace/constants';
 import { getESPluginsInfiniteQueryParams } from 'calypso/data/marketplace/use-es-query';
 import {
+	getRelatedPluginsQueryParams,
+	RELATED_PLUGINS_CAROUSEL_LIST_SIZE,
+	RELATED_PLUGINS_DEFAULT_LIST_SIZE,
+} from 'calypso/data/marketplace/use-get-related-plugins';
+import {
 	getWPCOMFeaturedPluginsQueryParams,
 	getWPCOMPluginsQueryParams,
 	getWPCOMPluginQueryParams,
@@ -35,6 +40,8 @@ import { getCategoryForPluginsBrowser } from './controller';
 const PREFETCH_TIMEOUT = 2000;
 const PREFETCH_TIMEOUT_BOTS = 10000;
 const PREFETCH_TIMEOUT_ERROR = 'plugins prefetch timeout';
+const RELATED_PLUGINS_PREFETCH_TIMEOUT = 1000;
+const RELATED_PLUGINS_PREFETCH_TIMEOUT_BOTS = 3000;
 
 const formatCause = ( cause ) => {
 	if ( ! cause ) {
@@ -118,6 +125,32 @@ const prefetchPlugin = async ( queryClient, store, { locale, pluginSlug } ) => {
 	}
 
 	return data;
+};
+
+/**
+ * Prefetch related plugins for the SSR HTML. Never rejects, so it can't block the render.
+ * Bots wait longer because the markup is cached for an hour.
+ * The size must match what `RelatedPlugins` requests, as it's part of the query key.
+ */
+const prefetchRelatedPlugins = ( queryClient, pluginSlug, isBot ) => {
+	const size = config.isEnabled( 'marketplace-redesign' )
+		? RELATED_PLUGINS_CAROUSEL_LIST_SIZE
+		: RELATED_PLUGINS_DEFAULT_LIST_SIZE;
+
+	let timeoutId;
+	const timeout = new Promise( ( resolve ) => {
+		timeoutId = setTimeout(
+			resolve,
+			isBot ? RELATED_PLUGINS_PREFETCH_TIMEOUT_BOTS : RELATED_PLUGINS_PREFETCH_TIMEOUT
+		);
+	} );
+
+	return Promise.race( [
+		prefetchPluginsData( queryClient, getRelatedPluginsQueryParams( pluginSlug, size ) ),
+		timeout,
+	] )
+		.catch( () => {} )
+		.finally( () => clearTimeout( timeoutId ) );
 };
 
 /**
@@ -383,6 +416,14 @@ export async function fetchPlugin( context, next ) {
 				name: `plugin:${ pluginSlug }`,
 				promise: prefetchProductList( queryClient, store ).then( () =>
 					prefetchPlugin( queryClient, store, options )
+				),
+			},
+			{
+				name: 'related-plugins',
+				promise: prefetchRelatedPlugins(
+					queryClient,
+					pluginSlug,
+					!! context.res?.req?.useragent?.isBot
 				),
 			},
 		],

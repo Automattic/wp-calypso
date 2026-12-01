@@ -5,11 +5,20 @@ import { useTranslate } from 'i18n-calypso';
 import { useState } from 'react';
 import A4ALogo from 'calypso/a8c-for-agencies/components/a4a-logo';
 import PressableCheckoutBack from 'calypso/a8c-for-agencies/sections/marketplace/billing-dragon-checkout/pressable-checkout-back';
+import {
+	getCalypsoCheckoutUrl,
+	getCalypsoPendingPageOrigin,
+} from 'calypso/my-sites/checkout/calypso-checkout-return-urls';
+import {
+	useCalypsoCheckoutSignupFlow,
+	useCalypsoIsGravatarDomain,
+} from 'calypso/my-sites/checkout/calypso-checkout-signup-flow';
 import CalypsoShoppingCartProvider from 'calypso/my-sites/checkout/calypso-shopping-cart-provider';
 import CheckoutQueryClientProvider from 'calypso/my-sites/checkout/checkout-query-client-provider';
 import CheckoutMain from 'calypso/my-sites/checkout/src/components/checkout-main';
+import useCartKey from 'calypso/my-sites/checkout/use-cart-key';
 import { useSelector } from 'calypso/state';
-import { getCurrentUserLocale } from 'calypso/state/current-user/selectors';
+import { getCurrentUser, getCurrentUserLocale } from 'calypso/state/current-user/selectors';
 import ClientCheckoutV2Error from '../../checkout-v2-error';
 import ClientCheckoutV2Placeholder from '../../checkout-v2-placeholder';
 import useClientCheckout from '../../hooks/use-client-checkout';
@@ -21,6 +30,10 @@ import './style.scss';
  * Client Checkout Component using the WordPress.com checkout
  */
 function ClientCheckoutContent( { skipActiveCart }: { skipActiveCart: boolean } ) {
+	const cartKey = useCartKey();
+	const signupFlow = useCalypsoCheckoutSignupFlow();
+	const isGravatarDomain = useCalypsoIsGravatarDomain();
+	const user = useSelector( getCurrentUser );
 	const translate = useTranslate();
 	const [ isCheckoutFormSubmitting, setIsCheckoutFormSubmitting ] = useState( false );
 
@@ -94,7 +107,13 @@ function ClientCheckoutContent( { skipActiveCart }: { skipActiveCart: boolean } 
 				</div>
 			</div>
 			<CheckoutMain
+				cartKey={ cartKey }
+				user={ user }
 				sitelessCheckoutType="a4a"
+				getCheckoutUrl={ getCalypsoCheckoutUrl }
+				pendingPageOrigin={ getCalypsoPendingPageOrigin( 'a4a' ) }
+				signupFlow={ signupFlow }
+				isGravatarDomain={ isGravatarDomain }
 				redirectTo={ successUrl ?? redirectTo }
 				customizedPreviousPath="/client/subscriptions"
 				onFormSubmittingChange={ cancelUrl ? setIsCheckoutFormSubmitting : undefined }

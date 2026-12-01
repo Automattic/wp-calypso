@@ -1,7 +1,7 @@
 import { loadScript, loadjQueryDependentScript } from '@automattic/load-script';
 import clsx from 'clsx';
 import debugFactory from 'debug';
-import { createRef, PureComponent } from 'react';
+import { createRef, PureComponent, useLayoutEffect, useRef } from 'react';
 import { createRoot } from 'react-dom/client';
 import DotPager from '../dot-pager';
 import { addImageCarousel } from '../image-carousel';
@@ -232,6 +232,26 @@ function embedSlideshow( domNode ) {
 	}
 }
 
+/**
+ * A carousel slide holding copies of the original slide's nodes.
+ *
+ * The nodes are moved in as they are rather than as markup: serializing a slide and parsing it
+ * again turns the text inside a raw-text element such as `xmp` or `noembed` into live elements.
+ * @param {Object} props - Component props.
+ * @param {string} props.className - Class names for the slide.
+ * @param {Node[]} props.nodes - Detached copies of the original slide's child nodes.
+ * @returns {import('react').ReactElement} The slide.
+ */
+function CarouselSlide( { className, nodes } ) {
+	const slideRef = useRef();
+
+	useLayoutEffect( () => {
+		slideRef.current.replaceChildren( ...nodes );
+	}, [ nodes ] );
+
+	return <div ref={ slideRef } className={ className } />;
+}
+
 function embedCarousel( domNode ) {
 	debug( 'processing carousel for ', domNode );
 
@@ -244,16 +264,13 @@ function embedCarousel( domNode ) {
 		if ( carouselItems && carouselItems.length ) {
 			createRoot( domNode ).render(
 				<DotPager>
-					{ carouselItems.map( ( item, index ) => {
-						return (
-							<div
-								key={ index }
-								className={ clsx( 'carousel-slide', item?.className ) }
-								// eslint-disable-next-line react/no-danger
-								dangerouslySetInnerHTML={ { __html: item?.innerHTML } }
-							/>
-						);
-					} ) }
+					{ carouselItems.map( ( item, index ) => (
+						<CarouselSlide
+							key={ index }
+							className={ clsx( 'carousel-slide', item?.className ) }
+							nodes={ Array.from( item.childNodes, ( node ) => node.cloneNode( true ) ) }
+						/>
+					) ) }
 				</DotPager>
 			);
 		}

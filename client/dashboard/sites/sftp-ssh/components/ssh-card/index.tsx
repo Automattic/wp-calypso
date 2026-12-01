@@ -14,7 +14,6 @@ import {
 	__experimentalText as Text,
 	BaseControl,
 	Button,
-	ExternalLink,
 	SelectControl,
 	ToggleControl,
 } from '@wordpress/components';
@@ -24,12 +23,13 @@ import { createInterpolateElement } from '@wordpress/element';
 import { sprintf, __ } from '@wordpress/i18n';
 import { trash } from '@wordpress/icons';
 import { store as noticesStore } from '@wordpress/notices';
-import { Badge } from '@wordpress/ui';
+import { Badge, Link } from '@wordpress/ui';
 import { useMemo, useState } from 'react';
 import { useAuth } from '../../../../app/auth';
 import { useAppContext } from '../../../../app/context';
 import { useIntlLocale } from '../../../../app/locale';
 import { securitySshKeyRoute } from '../../../../app/router/me';
+import { withSnackbar } from '../../../../app/snackbars/with-snackbar';
 import { ButtonStack } from '../../../../components/button-stack';
 import { Card, CardBody } from '../../../../components/card';
 import ClipboardInputControl from '../../../../components/clipboard-input-control';
@@ -155,12 +155,41 @@ export default function SshCard( {
 		...sshKeysQuery(),
 		enabled: sshEnabled,
 	} );
+	// Enabling shows its own notice once the keys have loaded.
+	const disabledNotice = ( { setting }: { setting: string } ) =>
+		setting === 'ssh'
+			? undefined
+			: __( 'SSH access has been successfully disabled for this site.' );
 	const toggleSshAccessMutation = useMutation(
-		! sshEnabled ? siteSshAccessEnableMutation( siteId ) : siteSshAccessDisableMutation( siteId )
+		! sshEnabled
+			? withSnackbar( siteSshAccessEnableMutation( siteId ), {
+					success: disabledNotice,
+					error: __(
+						'Sorry, we had a problem enabling SSH access for this site. Please refresh the page and try again.'
+					),
+				} )
+			: withSnackbar( siteSshAccessDisableMutation( siteId ), {
+					success: disabledNotice,
+					error: __(
+						'Sorry, we had a problem disabling SSH access for this site. Please refresh the page and try again.'
+					),
+				} )
 	);
-	const attachSshKeyMutation = useMutation( siteSshKeysAttachMutation( siteId ) );
-	const detachSshKeyMutation = useMutation( siteSshKeysDetachMutation( siteId ) );
-	const { createSuccessNotice, createErrorNotice } = useDispatch( noticesStore );
+	const attachSshKeyMutation = useMutation(
+		withSnackbar( siteSshKeysAttachMutation( siteId ), {
+			error: __(
+				'Sorry, we had a problem attaching SSH key to this site. Please refresh the page and try again.'
+			),
+		} )
+	);
+	const detachSshKeyMutation = useMutation(
+		withSnackbar( siteSshKeysDetachMutation( siteId ), {
+			error: __(
+				'Sorry, we had a problem detaching SSH key from this site. Please refresh the page and try again.'
+			),
+		} )
+	);
+	const { createSuccessNotice } = useDispatch( noticesStore );
 	const userLocale = useIntlLocale();
 	const hasUserSshKeys = userSshKeys && userSshKeys.length > 0;
 	// Take opportunity while showing the sshEnabled loading state to also fetch the user SSH keys.
@@ -218,60 +247,21 @@ export default function SshCard( {
 							return;
 						}
 					}
+					// eslint-disable-next-line no-restricted-syntax -- It waits for the SSH keys to load, and is skipped when the user is sent to reauthorize.
 					createSuccessNotice( __( 'SSH access has been successfully enabled for this site.' ), {
 						type: 'snackbar',
 					} );
-				} else {
-					createSuccessNotice( __( 'SSH access has been successfully disabled for this site.' ), {
-						type: 'snackbar',
-					} );
 				}
-			},
-			onError: () => {
-				createErrorNotice(
-					sshEnabled
-						? __(
-								'Sorry, we had a problem disabling SSH access for this site. Please refresh the page and try again.'
-							)
-						: __(
-								'Sorry, we had a problem enabling SSH access for this site. Please refresh the page and try again.'
-							),
-					{
-						type: 'snackbar',
-					}
-				);
 			},
 		} );
 	};
 
 	const handleAttachSshKey = () => {
-		attachSshKeyMutation.mutate( selectedSshKey, {
-			onError: () => {
-				createErrorNotice(
-					__(
-						'Sorry, we had a problem attaching SSH key to this site. Please refresh the page and try again.'
-					),
-					{
-						type: 'snackbar',
-					}
-				);
-			},
-		} );
+		attachSshKeyMutation.mutate( selectedSshKey );
 	};
 
 	const handleDetachSshKey = ( siteSshKey: SiteSshKey ) => {
-		detachSshKeyMutation.mutate( siteSshKey, {
-			onError: () => {
-				createErrorNotice(
-					__(
-						'Sorry, we had a problem detaching SSH key from this site. Please refresh the page and try again.'
-					),
-					{
-						type: 'snackbar',
-					}
-				);
-			},
-		} );
+		detachSshKeyMutation.mutate( siteSshKey );
 	};
 
 	const SshKeysControl = < Item, >( { field }: DataFormControlProps< Item > ) => (
@@ -382,7 +372,7 @@ export default function SshCard( {
 								'SSH lets you access your site’s backend via a terminal, so you can manage files and use <wpCliLink>WP-CLI</wpCliLink> for quick changes and troubleshooting. <learnMoreLink/>'
 							),
 							{
-								wpCliLink: <ExternalLink href="https://wp-cli.org/" children={ null } />,
+								wpCliLink: <Link openInNewTab href="https://wp-cli.org/" children={ null } />,
 								learnMoreLink: <InlineSupportLink supportContext="hosting-connect-to-ssh" />,
 							}
 						) }

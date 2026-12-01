@@ -1,6 +1,7 @@
 /**
  * @vitest-environment jsdom
  */
+import { useStaticSiteImport } from '@automattic/api-queries';
 import { renderHook, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import nock from 'nock';
@@ -12,10 +13,10 @@ import {
 	StaticSiteImportNotice,
 	StaticSiteImportProgress,
 	useOpenPreviewWhenReady,
-	useStaticSiteImport,
 } from '../index';
-import type { StaticSiteImport as StaticSiteImportState } from '../index';
+import type { StaticSiteImportSearch } from '../index';
 import type { Site, StaticSiteImportSession } from '@automattic/api-core';
+import type { StaticSiteImport as StaticSiteImportState } from '@automattic/api-queries';
 
 const site = {
 	ID: 42,
@@ -50,7 +51,9 @@ function StaticSiteImport() {
 	}
 	// Mirrors the site Overview: a failed move (unless refused) replaces the progress card.
 	if ( siteImport.status === 'moving' ) {
-		return <StaticSiteImportProgress siteImport={ siteImport } search={ search } locale="en" />;
+		return (
+			<StaticSiteImportProgress siteImport={ siteImport } search={ search } isPreview={ false } />
+		);
 	}
 	if ( siteImport.status === 'failed' && ! siteImport.isRefused ) {
 		return <StaticSiteImportFailed site={ site } search={ search } />;
@@ -77,7 +80,7 @@ describe( 'StaticSiteImportCard', () => {
 
 		render( <StaticSiteImport /> );
 
-		expect( screen.getByRole( 'heading', { name: 'We’re moving your site' } ) ).toBeVisible();
+		expect( screen.getByRole( 'heading', { name: 'Copying your site' } ) ).toBeVisible();
 		await waitFor( () => expect( approve.isDone() ).toBe( true ) );
 	} );
 
@@ -93,7 +96,7 @@ describe( 'StaticSiteImportCard', () => {
 		render( <StaticSiteImport /> );
 
 		await waitFor( () => expect( sessionRequest.isDone() ).toBe( true ) );
-		expect( screen.getByRole( 'heading', { name: 'We’re moving your site' } ) ).toBeVisible();
+		expect( screen.getByRole( 'heading', { name: 'Copying your site' } ) ).toBeVisible();
 		expect( approve.isDone() ).toBe( false );
 	} );
 
@@ -135,15 +138,25 @@ describe( 'StaticSiteImportCard', () => {
 		render( <StaticSiteImport /> );
 
 		await waitFor( () => expect( approve.isDone() ).toBe( true ) );
-		expect( screen.getByRole( 'heading', { name: 'We’re moving your site' } ) ).toBeVisible();
+		expect( screen.getByRole( 'heading', { name: 'Copying your site' } ) ).toBeVisible();
 	} );
 
-	const currentStepOf = ( state: string, extra = {} ) => {
+	const currentStepOf = (
+		state: string,
+		extra = {},
+		moveSearch: StaticSiteImportSearch = search
+	) => {
 		const siteImport = {
 			status: 'moving',
 			session: session( state, extra ) as StaticSiteImportSession,
 		} as StaticSiteImportState;
-		render( <StaticSiteImportProgress siteImport={ siteImport } search={ search } locale="en" /> );
+		render(
+			<StaticSiteImportProgress
+				siteImport={ siteImport }
+				search={ moveSearch }
+				isPreview={ false }
+			/>
+		);
 		const current = screen
 			.getAllByRole( 'listitem' )
 			.filter( ( item ) => item.getAttribute( 'aria-current' ) === 'step' );
@@ -164,8 +177,8 @@ describe( 'StaticSiteImportCard', () => {
 			{ progress: { phase: 'capturing', pages_captured: 3, pages_total: 12 } },
 			'Copying your pages',
 		],
-		[ 'building', { progress: { phase: 'building' } }, 'Building your WordPress site' ],
-		[ 'building', { progress: { phase: 'exporting' } }, 'Building your WordPress site' ],
+		[ 'building', { progress: { phase: 'building' } }, 'Building your site' ],
+		[ 'building', { progress: { phase: 'exporting' } }, 'Building your site' ],
 		[ 'preview_ready', {}, 'Moving it onto your site' ],
 		[ 'queued', {}, 'Moving it onto your site' ],
 	] )( 'shows a %s session on the step the server reports', ( state, extra, currentStep ) => {
@@ -230,31 +243,7 @@ describe( 'StaticSiteImportCard', () => {
 			currentStepOf( 'building', {
 				progress: { phase: 'building', building: { stage: 'something_new', current: 1, total: 2 } },
 			} )
-		).toHaveTextContent( /^Building your WordPress site$/ );
-	} );
-
-	test( 'says how many pages were found so far while the capture is still finding them', () => {
-		const current = currentStepOf( 'capturing', {
-			progress: { phase: 'capturing', finding_pages: true, source: { pages_found: 9 } },
-		} );
-
-		expect( current ).toHaveTextContent( 'Finding your pages' );
-		expect( current ).toHaveTextContent( '9 pages found so far' );
-	} );
-
-	test( 'drops “so far” once the capture settles on its total', () => {
-		currentStepOf( 'capturing', {
-			progress: {
-				phase: 'capturing',
-				pages_captured: 0,
-				pages_total: 12,
-				source: { pages_found: 9 },
-			},
-		} );
-
-		const found = screen.getAllByRole( 'listitem' )[ 0 ];
-		expect( found ).toHaveTextContent( '12 pages found' );
-		expect( found ).not.toHaveTextContent( 'so far' );
+		).toHaveTextContent( /^Building your site$/ );
 	} );
 
 	test( 'shows no page count it can’t back once the server stops reporting progress', () => {
@@ -270,7 +259,11 @@ describe( 'StaticSiteImportCard', () => {
 			return (
 				<>
 					<button onClick={ () => setState( 'building' ) }>Move on</button>
-					<StaticSiteImportProgress siteImport={ siteImport } search={ search } locale="en" />
+					<StaticSiteImportProgress
+						siteImport={ siteImport }
+						search={ search }
+						isPreview={ false }
+					/>
 				</>
 			);
 		}
@@ -282,9 +275,7 @@ describe( 'StaticSiteImportCard', () => {
 	} );
 
 	test.each( [
-		[ { current_page: '/about-us/' }, 'Copied /about-us/' ],
-		[ { current_page: '/caf%C3%A9/' }, 'Copied /café/' ],
-		[ { current_page: '/' }, 'Copied your home page' ],
+		[ { current_page: '/about-us/' }, '4 of 12' ],
 		[ { current_page: '/contact/', capture_stage: 'media' }, 'Saving your images' ],
 		[ { capture_stage: 'finalizing' }, 'Saving your pages' ],
 	] )( 'says what the copy is doing: %o', ( progress, activity ) => {
@@ -295,24 +286,41 @@ describe( 'StaticSiteImportCard', () => {
 		expect( within( current ).getByRole( 'status' ) ).toHaveTextContent( activity );
 	} );
 
+	test( 'follows the page being copied in the window’s address bar', () => {
+		currentStepOf( 'capturing', {
+			progress: { pages_captured: 4, pages_total: 12, current_page: '/caf%C3%A9/' },
+		} );
+
+		expect( document.querySelector( '.static-site-import-snapshot__address' ) ).toHaveTextContent(
+			'busybearscleaning.com/café/'
+		);
+	} );
+
+	// Without the source's address there are no cards to collide, so the snapshot lists the pages.
+	const searchWithoutSource = { ...search, from: undefined };
+
 	// The page list is decoration beside the checklist, hidden from assistive technology.
 	const pageList = () =>
 		document.querySelector< HTMLElement >( '.static-site-import-snapshot__pages' ) as HTMLElement;
 
 	test( 'lists every page found and ticks only the copied ones', () => {
-		currentStepOf( 'capturing', {
-			progress: {
-				phase: 'capturing',
-				pages_captured: 1,
-				pages_total: 3,
-				current_page: '/about/',
-				pages: [
-					{ path: '/', captured: false },
-					{ path: '/about/', captured: true },
-					{ path: '/caf%C3%A9/', captured: false },
-				],
+		currentStepOf(
+			'capturing',
+			{
+				progress: {
+					phase: 'capturing',
+					pages_captured: 1,
+					pages_total: 3,
+					current_page: '/about/',
+					pages: [
+						{ path: '/', captured: false },
+						{ path: '/about/', captured: true },
+						{ path: '/caf%C3%A9/', captured: false },
+					],
+				},
 			},
-		} );
+			searchWithoutSource
+		);
 
 		const list = within( pageList() );
 		const rows = [ 'Home page', '/about/', '/café/' ].map( ( name ) =>
@@ -333,29 +341,44 @@ describe( 'StaticSiteImportCard', () => {
 		expect( screen.getAllByRole( 'listitem' )[ 1 ] ).toHaveTextContent( '12 pages copied' );
 	} );
 
-	test( 'keeps the collage up, not the page list, until the first page is copied', () => {
-		currentStepOf( 'capturing', {
-			progress: {
-				phase: 'capturing',
-				pages_captured: 0,
-				pages_total: 2,
-				pages: [
-					{ path: '/', captured: false },
-					{ path: '/about/', captured: false },
-				],
-			},
-		} );
+	test( 'keeps the colliding cards up until a page is copied, then lists the pages', () => {
+		const siteImportWith = ( captured: boolean ) =>
+			( {
+				status: 'moving',
+				session: session( 'capturing', {
+					progress: { pages_total: 2, pages: [ { path: '/', captured } ] },
+					preview_image_url: 'https://example.com/preview.png',
+				} ),
+			} ) as StaticSiteImportState;
+		const props = { search, isPreview: false };
+		const { rerender } = render(
+			<StaticSiteImportProgress { ...props } siteImport={ siteImportWith( false ) } />
+		);
+		const cards = () => document.querySelector( '.static-site-import-colliding-cards' );
 
-		expect( document.querySelector( '.static-site-import-snapshot__collage' ) ).toBeInTheDocument();
-		expect(
-			document.querySelector( '.static-site-import-snapshot__pages' )
-		).not.toBeInTheDocument();
+		expect( cards() ).toBeInTheDocument();
+		expect( pageList() ).not.toBeInTheDocument();
+
+		rerender( <StaticSiteImportProgress { ...props } siteImport={ siteImportWith( true ) } /> );
+
+		expect( cards() ).not.toBeInTheDocument();
+		expect( within( pageList() ).getByText( 'Home page' ) ).toBeVisible();
+		expect( screen.queryByRole( 'img' ) ).not.toBeInTheDocument();
 	} );
 
 	test( 'lists the pages copied while watching when the server lists none', () => {
-		currentStepOf( 'capturing', {
-			progress: { phase: 'capturing', pages_captured: 1, pages_total: 3, current_page: '/about/' },
-		} );
+		currentStepOf(
+			'capturing',
+			{
+				progress: {
+					phase: 'capturing',
+					pages_captured: 1,
+					pages_total: 3,
+					current_page: '/about/',
+				},
+			},
+			searchWithoutSource
+		);
 
 		const list = within( pageList() );
 		expect( list.getByText( '/about/' ).closest( 'li' ) ).toHaveClass( 'is-captured' );
@@ -370,14 +393,6 @@ describe( 'StaticSiteImportCard', () => {
 		const [ found, copied ] = screen.getAllByRole( 'listitem' );
 		expect( found ).toHaveTextContent( '12s' );
 		expect( copied ).toHaveTextContent( '2m 10s' );
-	} );
-
-	test( 'keeps time on the step the move is on', () => {
-		const current = currentStepOf( 'building', {
-			progress: { phase: 'building', phase_started_at: Math.floor( Date.now() / 1000 ) - 65 },
-		} );
-
-		expect( current ).toHaveTextContent( /1m 0[56]s/ );
 	} );
 
 	test( 'shows what the restore onto the site is doing', () => {
@@ -396,8 +411,6 @@ describe( 'StaticSiteImportCard', () => {
 
 		expect( current ).toHaveTextContent( 'Moving it onto your site' );
 		expect( current ).toHaveTextContent( 'Copying your files' );
-		expect( current ).toHaveTextContent( '1,204 of 3,800' );
-		expect( current ).toHaveTextContent( /1m 0[56]s/ );
 	} );
 
 	test.each( [
@@ -414,109 +427,53 @@ describe( 'StaticSiteImportCard', () => {
 		expect( current ).toHaveTextContent( activity );
 	} );
 
-	test( 'fills the bar with the pages copied so far', () => {
-		currentStepOf( 'capturing', {
-			progress: { phase: 'capturing', pages_captured: 6, pages_total: 12 },
+	test( 'fills each stage’s part of the bar as that stage goes', () => {
+		currentStepOf( 'building', {
+			progress: {
+				phase: 'building',
+				pages_total: 12,
+				building: { stage: 'compile_pages', current: 6, total: 12 },
+			},
 		} );
 
-		expect( screen.getByRole( 'progressbar', { name: 'Move progress' } ) ).toHaveAttribute(
+		expect( screen.getByRole( 'progressbar', { name: 'Copy progress' } ) ).toHaveAttribute(
 			'aria-valuenow',
-			'25'
+			'63'
 		);
+		const fills = Array.from(
+			document.querySelectorAll< HTMLElement >( '.static-site-import-stage-progress__fill' )
+		).map( ( fill ) => fill.style.inlineSize );
+		expect( fills ).toEqual( [ '100%', '100%', '50%', '0%' ] );
 	} );
 
-	test( 'shows what the move has copied and built', () => {
-		currentStepOf( 'queued', {
-			progress: { pages_total: 12, captured: { files: 214, bytes: 3 * 1024 * 1024 } },
-			preview_summary: { blocks: 412 },
-		} );
-
-		for ( const [ term, value ] of [
-			[ 'Pages', '12' ],
-			[ 'Files saved', '214' ],
-			[ 'Copied', '3 MB' ],
-			[ 'Blocks built', '412' ],
-		] ) {
-			expect( screen.getByText( term ) ).toBeVisible();
-			expect( screen.getByText( value ) ).toBeVisible();
-		}
-	} );
-
-	test( 'names what inspection found on the old site', () => {
-		currentStepOf( 'capturing', {
-			assessment: { measured: true, capabilities: { forms: 2, commerce: 1, booking: 0 } },
-		} );
-
-		expect( screen.getByText( 'Forms' ) ).toBeVisible();
-		expect( screen.getByText( 'Store' ) ).toBeVisible();
-		expect( screen.queryByText( 'Bookings' ) ).not.toBeInTheDocument();
-	} );
-
-	test( 'names the address the ready email goes to', () => {
+	test.each( [
+		[ true, 'Preparing your preview' ],
+		[ false, 'Moving it onto your site' ],
+	] )( 'names the last stage for where the copy goes (preview: %s)', ( isPreview, label ) => {
 		const siteImport = {
 			status: 'moving',
-			session: session( 'capturing' ) as StaticSiteImportSession,
+			session: session( 'queued' ) as StaticSiteImportSession,
 		} as StaticSiteImportState;
 		render(
 			<StaticSiteImportProgress
 				siteImport={ siteImport }
 				search={ search }
-				locale="en"
-				email="owner@example.com"
+				isPreview={ isPreview }
 			/>
 		);
 
-		expect( screen.getByText( /We’ll email you at/ ) ).toHaveTextContent(
-			'You can close this page. We’ll email you at owner@example.com when it’s done.'
-		);
-		expect( screen.getByText( 'owner@example.com' ).tagName ).toBe( 'STRONG' );
-	} );
-
-	test( 'shows what inspection learned before capture has a total', () => {
-		currentStepOf( 'capturing', {
-			progress: { phase: 'inspecting' },
-			assessment: {
-				measured: true,
-				routes: 27,
-				observed_band: 'moderate',
-				factors: [ { code: 'images', value: 6 } ],
-			},
-			connectable_domain: 'busybears.co',
-		} );
-
-		for ( const [ term, value ] of [
-			[ 'Pages', '27' ],
-			[ 'Images seen', '6' ],
-			[ 'Complexity', 'Moderate' ],
-			[ 'Your domain', 'busybears.co' ],
-		] ) {
-			expect( screen.getByText( term ) ).toBeVisible();
-			expect( screen.getByText( value ) ).toBeVisible();
-		}
-	} );
-
-	test( 'shows what the build’s checks found', () => {
-		currentStepOf( 'queued', {
-			preview_summary: {
-				pages: 6,
-				content_loss: 0,
-				images_missing_source: 2,
-				unresolved_internal_links: 0,
-			},
-		} );
-
-		expect( screen.getByText( 'Pages built' ) ).toBeVisible();
-		expect( screen.getByText( 'Checked after the build' ) ).toBeVisible();
-		expect( screen.getByText( 'No content lost' ) ).toBeVisible();
-		expect( screen.getByText( '2 images are missing' ) ).toBeVisible();
-		expect( screen.getByText( 'No broken links' ) ).toBeVisible();
+		expect( screen.getAllByRole( 'listitem' )[ 3 ] ).toHaveTextContent( label );
 	} );
 
 	test( 'shows the old site’s home page once capture has a picture of it', () => {
-		currentStepOf( 'building', { preview_image_url: 'https://example.com/preview.png' } );
+		currentStepOf(
+			'building',
+			{ preview_image_url: 'https://example.com/preview.png' },
+			searchWithoutSource
+		);
 
 		expect(
-			screen.getByRole( 'img', { name: 'The home page of busybearscleaning.com' } )
+			screen.getByRole( 'img', { name: 'The home page of your current site' } )
 		).toHaveAttribute( 'src', 'https://example.com/preview.png' );
 	} );
 

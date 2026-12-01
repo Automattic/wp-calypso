@@ -1,14 +1,32 @@
 .omnibar .omnibar__menu .omnibar__help-icon {
 	display: flex;
+}
+
+.omnibar__help-icon--unread {
+	position: relative;
 
 	svg {
-		width: 30px;
-		height: 30px;
+		mask-image: radial-gradient( 16.67% 16.67% at 72.92% 22.92%, transparent 95%, #000 100% );
+	}
+
+	// The icon isn't mirrored in RTL, so the dot keeps to the right, over the mask's gap.
+	&::after {
+		content: '';
+		position: absolute;
+		inset-block-start: calc( 50% - 12.67px );
+		/*!rtl:ignore*/
+		left: calc( 50% + 3.33px ); // stylelint-disable-line property-disallowed-list
+		width: 8px;
+		height: 8px;
+		border-radius: 50%;
+		background-color: #adbaf3;
 
 		@media ( min-width: 782px ) {
-			width: 22px;
-			height: 22px;
-			margin-inline: 3px;
+			inset-block-start: calc( 50% - 9.5px );
+			/*!rtl:ignore*/
+			left: calc( 50% + 2.5px ); // stylelint-disable-line property-disallowed-list
+			width: 6px;
+			height: 6px;
 		}
 	}
 }

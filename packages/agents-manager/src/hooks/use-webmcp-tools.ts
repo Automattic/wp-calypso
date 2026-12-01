@@ -42,6 +42,7 @@ export default function useWebMcpTools( {
 					createWebMcpAdapter,
 					subscribeToRegistryAbilities,
 					withBlockEditCorrections,
+					withOpenPageGuard,
 					withRegistryAbilities,
 					withServerAbilities,
 					withoutChatToolCalls,
@@ -51,9 +52,11 @@ export default function useWebMcpTools( {
 					}
 
 					adapter = createWebMcpAdapter( {
-						toolProvider: withServerAbilities(
-							withBlockEditCorrections(
-								withRegistryAbilities( withoutChatToolCalls( toolProvider ) )
+						toolProvider: withOpenPageGuard(
+							withServerAbilities(
+								withBlockEditCorrections(
+									withRegistryAbilities( withoutChatToolCalls( toolProvider ) )
+								)
 							)
 						),
 						modelContext,

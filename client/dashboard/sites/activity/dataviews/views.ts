@@ -13,7 +13,7 @@ export const DEFAULT_VIEW: View = {
 		styles: {
 			published: { maxWidth: '300px', minWidth: '175px' },
 			published_utc: { maxWidth: '200px', minWidth: '175px' },
-			actor: { maxWidth: '150px', minWidth: '75px' },
+			actor: { maxWidth: '300px', minWidth: '200px' },
 			event: { minWidth: '500px' },
 		},
 	},

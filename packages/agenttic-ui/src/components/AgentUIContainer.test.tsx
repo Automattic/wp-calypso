@@ -9,7 +9,7 @@ import { Suggestions } from './chat/Suggestions';
 import { AgentUIMessages } from './composable/AgentUIMessages';
 import { AgentUISuggestions } from './composable/AgentUISuggestions';
 import type { ChatState, Message, Suggestion } from '../types';
-import type { MotionValue } from 'framer-motion';
+import type { MotionValue } from 'motion/react';
 
 // Capture every animate() call so we can assert what the minimize effect drives
 // the `y` motion value toward. Framer's spring physics run on rAF and cannot be
@@ -21,8 +21,8 @@ const { animateMock, dragStartSpy } = vi.hoisted( () => ( {
 	animateMock: vi.fn( () => ( { stop: () => {} } ) ),
 	dragStartSpy: vi.fn(),
 } ) );
-vi.mock( 'framer-motion', async () => {
-	const actual = await vi.importActual< typeof import( 'framer-motion' ) >( 'framer-motion' );
+vi.mock( 'motion/react', async () => {
+	const actual = await vi.importActual< typeof import( 'motion/react' ) >( 'motion/react' );
 	return {
 		...actual,
 		animate: animateMock,

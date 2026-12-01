@@ -31,7 +31,7 @@ export default defineConfig( {
 				'@wordpress/i18n',
 				'class-variance-authority',
 				'clsx',
-				'framer-motion',
+				'motion/react',
 				'react-markdown',
 				'react-textarea-autosize',
 				'remark-gfm',

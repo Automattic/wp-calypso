@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter, useLocation } from 'react-router-dom';
 import { type Mock, vi } from 'vitest';
 import { markActionOrigin, takeActionOrigin } from '../../utils/action-origin';
@@ -88,6 +88,11 @@ vi.mock( '../agent-dock/style.scss', () => ( {} ) );
 vi.mock( '../editor-ai-chat-button', () => ( {
 	__esModule: true,
 	default: () => null,
+} ) );
+const mockEditorHistoryBridge = vi.fn( () => null );
+vi.mock( '../editor-history-bridge', () => ( {
+	__esModule: true,
+	default: mockEditorHistoryBridge,
 } ) );
 vi.mock( '../orchestrator-chat', () => ( {
 	__esModule: true,
@@ -205,6 +210,7 @@ describe( 'AgentDock', () => {
 	beforeEach( () => {
 		delete window.__agentsManagerConfig;
 		vi.clearAllMocks();
+		window.history.replaceState( {}, '', '/wp-admin/index.php' );
 		setLoadedProviderIds( undefined );
 		takeActionOrigin( 'open' );
 		takeActionOrigin( 'send' );
@@ -233,6 +239,27 @@ describe( 'AgentDock', () => {
 		renderAgentDock();
 
 		expect( screen.queryByTestId( 'orchestrator-chat' ) ).toBeNull();
+	} );
+
+	it( 'mounts the editor history bridge in the site editor, with the chat closed too', async () => {
+		useWpAdminAgent();
+		mockHasAdminBar = true;
+		mockAgentsManagerState = { isOpen: false, isDocked: false };
+		window.history.replaceState( {}, '', '/wp-admin/site-editor.php' );
+
+		renderAgentDock();
+
+		await waitFor( () => expect( mockEditorHistoryBridge ).toHaveBeenCalled() );
+	} );
+
+	it( 'does not mount the editor history bridge outside the site editor', async () => {
+		useWpAdminAgent();
+
+		renderAgentDock();
+
+		// The lazy chunk resolves in a microtask — flush before asserting absence.
+		await act( () => Promise.resolve() );
+		expect( mockEditorHistoryBridge ).not.toHaveBeenCalled();
 	} );
 
 	it( 'shows the chat when open with the WP admin bar trigger present', () => {

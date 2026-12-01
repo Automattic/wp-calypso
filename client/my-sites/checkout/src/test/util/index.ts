@@ -58,6 +58,10 @@ export const processorOptions = {
 	siteId: undefined,
 	contactDetails: undefined,
 	stripe: undefined,
+	// Some processor tests run without a DOM.
+	getCheckoutUrl: () =>
+		typeof window !== 'undefined' ? window.location.href : 'https://wordpress.com/',
+	pendingPageOrigin: null,
 };
 
 export const cachedContactDetails: PossiblyCompleteDomainContactDetails = {
@@ -1241,9 +1245,8 @@ export function createTestReduxStore() {
 				},
 			},
 			purchases: {},
-			countries: { payments: countryList, domains: countryList },
+			countries: { payments: countryList },
 			domains: { management: domainManagementReducer( state?.domains?.management ?? {}, action ) },
-			countryStates: { items: stateList },
 		};
 	};
 	return createStore( rootReducer, applyMiddleware( thunk ) );
