@@ -7,6 +7,7 @@ import {
 	EDIT_ENTITY_RECORD_ABILITY_NAME,
 	GET_BLOCK_TREE_ABILITY_NAME,
 	GET_EDITOR_STATE_ABILITY_NAME,
+	OPEN_PAGE_ABILITY_NAME,
 } from './contracts';
 import type { ToolProvider } from '../extension-types';
 
@@ -20,23 +21,44 @@ const PAGE_EDIT_ABILITY_NAMES = new Set( [
 ] );
 const PAGE_NOT_READ_ERROR =
 	'Nothing was changed, because the open page is not the one you last read. Read it with agents_manager__get_block_tree or agents_manager__get_editor_state before editing it.';
-const PAGE_LOADING_ERROR =
-	'Nothing was done, because the editor is reloading to open another page. Call again once it is open. If it stays on this page, ask the user to reload it.';
+const PAGE_OPENING_ERROR =
+	'Nothing was done, because the editor is opening another page. Call again once it is open. If it stays on this page, ask the user to reload it.';
+const CALL_RUNNING_ERROR =
+	'The editor stayed put, because another call is still running. Call again once it ends.';
 
-// `undefined` when it isn't known. Lives for the page load, so a replaced adapter keeps it.
+// These live for the page load, so a replaced adapter keeps them. The key is `undefined` when it
+// isn't known.
 let lastReadCanvasKey: string | null | undefined;
+let runningCalls = 0;
+let isOpeningPage = false;
+
+async function trackCall( name: string, run: () => Promise< unknown > ): Promise< unknown > {
+	runningCalls++;
+	isOpeningPage = name === OPEN_PAGE_ABILITY_NAME;
+
+	try {
+		return await run();
+	} finally {
+		runningCalls--;
+		isOpeningPage = false;
+	}
+}
 
 /**
- * Refuses an edit of the open page unless it's the page the agent last read, and any call while
- * another page loads. Wraps the other providers, so the block tree they read for themselves
- * doesn't count as the agent's read.
+ * Refuses an edit of the open page unless it's the page the agent last read, and keeps `open-page`
+ * from overlapping another call, whose edit would land on the wrong page or be lost. Wraps the
+ * other providers, so the block tree they read for themselves doesn't count as the agent's read.
  */
 export function withOpenPageGuard( toolProvider: ToolProvider ): ToolProvider {
 	return {
 		getAbilities: () => toolProvider.getAbilities(),
 		executeAbility: async ( name, input ) => {
-			if ( isLoadingWholePage() ) {
-				return errorResult( PAGE_LOADING_ERROR );
+			if ( isOpeningPage || isLoadingWholePage() ) {
+				return errorResult( PAGE_OPENING_ERROR );
+			}
+
+			if ( name === OPEN_PAGE_ABILITY_NAME && runningCalls ) {
+				return errorResult( CALL_RUNNING_ERROR );
 			}
 
 			const canvasKey = resolveCanvasKey();
@@ -45,7 +67,7 @@ export function withOpenPageGuard( toolProvider: ToolProvider ): ToolProvider {
 				return errorResult( PAGE_NOT_READ_ERROR );
 			}
 
-			const result = await toolProvider.executeAbility( name, input );
+			const result = await trackCall( name, () => toolProvider.executeAbility( name, input ) );
 
 			if ( PAGE_READ_ABILITY_NAMES.has( name ) && ! reportsFailure( result ) ) {
 				// The provider chain waits before it reads, so after a page change the result can be

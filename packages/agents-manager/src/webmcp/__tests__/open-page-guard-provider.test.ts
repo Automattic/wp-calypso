@@ -10,6 +10,7 @@ const EDIT = 'big-sky/apply-block-edits';
 const RENAME = 'big-sky/edit-entity-record';
 const READ_TREE = 'agents-manager/get-block-tree';
 const READ_STATE = 'agents-manager/get-editor-state';
+const OPEN_PAGE = 'agents-manager/open-page';
 
 const executeAbility = vi.fn();
 const toolProvider: ToolProvider = { getAbilities: vi.fn(), executeAbility };
@@ -62,16 +63,50 @@ describe( 'withOpenPageGuard', () => {
 		expect( await call( EDIT ) ).toBe( success );
 	} );
 
-	it.each( [ EDIT, READ_TREE, 'agents-manager/open-page' ] )(
-		'refuses %s while another page loads',
-		async ( name ) => {
+	describe.each( [ EDIT, READ_TREE, OPEN_PAGE ] )( '%s', ( name ) => {
+		it( 'is refused while another page loads', async () => {
 			vi.mocked( isLoadingWholePage ).mockReturnValue( true );
 
 			const { result } = await call( name );
 
-			expect( result.error ).toContain( 'reloading to open another page' );
-		}
-	);
+			expect( result.error ).toContain( 'opening another page' );
+		} );
+
+		it( 'is refused while open-page runs', async () => {
+			executeAbility.mockReturnValueOnce( new Promise( () => {} ) );
+			call( OPEN_PAGE );
+
+			const { result } = await call( name );
+
+			expect( result.error ).toContain( 'opening another page' );
+		} );
+	} );
+
+	it( 'refuses open-page until a running call ends, even by throwing', async () => {
+		const { promise, reject } = Promise.withResolvers();
+		executeAbility.mockReturnValueOnce( promise );
+		const running = call( READ_TREE );
+
+		expect( ( await call( OPEN_PAGE ) ).result.error ).toContain( 'still running' );
+
+		reject( new Error( 'Failed' ) );
+		await expect( running ).rejects.toThrow( 'Failed' );
+
+		expect( await call( OPEN_PAGE ) ).toBe( success );
+	} );
+
+	it( 'lets other calls overlap', async () => {
+		executeAbility.mockReturnValueOnce( new Promise( () => {} ) );
+		call( READ_TREE );
+
+		expect( await call( READ_STATE ) ).toBe( success );
+	} );
+
+	it( 'runs other calls once open-page ends', async () => {
+		await call( OPEN_PAGE );
+
+		expect( await call( READ_TREE ) ).toBe( success );
+	} );
 
 	it.each( [ 'page:1', null ] )( 'refuses an edit before any read, with %s open', async ( key ) => {
 		openPage( key );

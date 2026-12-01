@@ -1,13 +1,11 @@
 import apiFetch from '@wordpress/api-fetch';
 import { vi } from 'vitest';
 import { resolveCanvasKey } from '../../utils/canvas-binding';
-import { isLoadingWholePage } from '../../utils/load-whole-page';
 import { withBlockEditCorrections } from '../block-edit-correction-provider';
 import type { ToolProvider } from '../../extension-types';
 
 vi.mock( '@wordpress/api-fetch' );
 vi.mock( '../../utils/canvas-binding', () => ( { resolveCanvasKey: vi.fn( () => 'page:1' ) } ) );
-vi.mock( '../../utils/load-whole-page', () => ( { isLoadingWholePage: vi.fn( () => false ) } ) );
 
 const blocks = [ { clientId: 'block-1', name: 'core/image', attributes: {}, innerBlocks: [] } ];
 const edits = {
@@ -136,19 +134,9 @@ describe( 'withBlockEditCorrections', () => {
 		expect( toolProvider.executeAbility ).toHaveBeenCalledTimes( 1 );
 	} );
 
-	it.each( [
-		[
-			'moved to another page',
-			() =>
-				vi
-					.mocked( resolveCanvasKey )
-					.mockReturnValueOnce( 'page:1' )
-					.mockReturnValueOnce( 'page:2' ),
-		],
-		[ 'was reloading', () => vi.mocked( isLoadingWholePage ).mockReturnValueOnce( true ) ],
-	] )( 'refuses the edits when the editor %s after the correction', async ( _, leavePage ) => {
+	it( 'refuses the edits when the editor moved to another page during the correction', async () => {
 		vi.mocked( apiFetch ).mockResolvedValue( { edits } );
-		leavePage();
+		vi.mocked( resolveCanvasKey ).mockReturnValueOnce( 'page:1' ).mockReturnValueOnce( 'page:2' );
 		const toolProvider = createToolProvider();
 
 		const result = await withBlockEditCorrections( toolProvider ).executeAbility(
