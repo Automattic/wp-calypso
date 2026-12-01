@@ -1,6 +1,7 @@
 import { DomainAvailabilityStatus, type DomainAvailability } from '@automattic/api-core';
 import { createElement, createInterpolateElement } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
+import { isConnectedToOtherAccount } from '../../helpers/is-connected-to-other-account';
 import type { NamePulseResultsLayout } from './get-results-layout';
 import type { ReactNode } from 'react';
 
@@ -42,13 +43,6 @@ const CONNECTED_TO_WPCOM = [
 	DomainAvailabilityStatus.MAPPED_OTHER_SITE_SAME_USER_REGISTRABLE,
 ];
 
-// Matches the classic search notice: the user's own connected domains get a move or
-// "already own" message instead of a skip.
-const isConnectedByOtherAccount = ( verdict: NamePulseAvailabilityVerdict ) =>
-	verdict.status === DomainAvailabilityStatus.REGISTERED ||
-	( verdict.status === DomainAvailabilityStatus.MAPPED &&
-		verdict.mappable === DomainAvailabilityStatus.MAPPED );
-
 const UNSUPPORTED_ENDING = [
 	DomainAvailabilityStatus.INVALID_TLD,
 	DomainAvailabilityStatus.TLD_NOT_SUPPORTED,
@@ -73,7 +67,7 @@ function fromAvailability( verdict: NamePulseAvailabilityVerdict ): NamePulseNot
 		return {
 			status: 'error',
 			message: __( 'This domain is already connected to a WordPress.com site.' ),
-			...( isConnectedByOtherAccount( verdict ) && {
+			...( isConnectedToOtherAccount( verdict ) && {
 				skip: { domainName: verdict.domain_name, availabilityStatus: verdict.status },
 			} ),
 		};
