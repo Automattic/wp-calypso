@@ -624,10 +624,12 @@ export function useCredits( {
 	const planPurchaseLink = status ? getLiveCreditsPurchaseLink( status, siteId, site ) : undefined;
 	const access = upgradeAccess?.scope === scope ? upgradeAccess : undefined;
 
-	const { purchaseUrl, purchaseKind, askToUpgrade, purchaseHint } = getCreditsPurchaseOptions(
-		planPurchaseLink,
-		access
-	);
+	const { purchaseUrl, purchaseKind, topUpUrl, askToUpgrade, purchaseHint } =
+		getCreditsPurchaseOptions(
+			planPurchaseLink,
+			status ? getLiveCreditsTopUpLink( siteId, site ) : undefined,
+			access
+		);
 
 	const ctaType = getCreditsCtaType( purchaseKind, askToUpgrade );
 
@@ -718,6 +720,21 @@ export function useCredits( {
 		return action && { ...action, onClick: () => recordPurchaseClick() };
 	}, [ purchaseUrl, purchaseKind, recordPurchaseClick ] );
 
+	const recordTopUpClick = useCallback(
+		( shown?: LiveCredits ) =>
+			recordCreditsEvent(
+				'calypso_agents_manager_credits_cta_clicked',
+				{ cta_type: 'top_up', ref: CREDITS_UPGRADE_SOURCE, placement: 'none' },
+				shown
+			),
+		[ recordCreditsEvent ]
+	);
+
+	const addCreditsAction = useMemo< CreditsAnswerAction | undefined >( () => {
+		const action = getCreditsPurchaseAction( { purchaseUrl: topUpUrl, purchaseKind: 'top_up' } );
+		return action && { ...action, kind: 'top_up', onClick: () => recordTopUpClick() };
+	}, [ topUpUrl, recordTopUpClick ] );
+
 	const trailingActions = useMemo< TrailingActions | undefined >( () => {
 		if ( ! status ) {
 			return undefined;
@@ -730,6 +747,7 @@ export function useCredits( {
 				onToggle={ toggleMeter }
 				onAction={ siteId ? undefined : handleAction }
 				action={ purchaseAction }
+				secondaryAction={ addCreditsAction }
 				purchaseHint={ purchaseHint }
 				onShowCredits={ canShowCredits ? showCredits : undefined }
 			/>
@@ -741,6 +759,7 @@ export function useCredits( {
 		handleAction,
 		siteId,
 		purchaseAction,
+		addCreditsAction,
 		purchaseHint,
 		canShowCredits,
 		showCredits,
@@ -790,7 +809,12 @@ export function useCredits( {
 		if ( siteId && status?.plan === 'paid' ) {
 			// A dismissed low notice must not hide the exhausted state.
 			if ( isExhausted ) {
-				return getCreditsOutNotice( status.remaining, askToUpgrade, purchaseAction );
+				return getCreditsOutNotice(
+					status.remaining,
+					askToUpgrade,
+					purchaseAction,
+					addCreditsAction
+				);
 			}
 
 			if ( isRefusedForCredits ) {
@@ -802,6 +826,7 @@ export function useCredits( {
 					icon: false,
 					message: getCreditsNoticeMessage( 'low', status.remaining, askToUpgrade ),
 					action: purchaseAction,
+					secondaryAction: addCreditsAction,
 					dismissible: true,
 					onDismiss: dismissLowNotice,
 				};
@@ -840,6 +865,7 @@ export function useCredits( {
 		status,
 		siteId,
 		purchaseAction,
+		addCreditsAction,
 		askToUpgrade,
 		isExhausted,
 		isRefusedForCredits,
@@ -867,6 +893,7 @@ export function useCredits( {
 			status.remaining,
 			askToUpgrade,
 			purchaseAction,
+			addCreditsAction,
 			dismissTopUpsNotice
 		);
 	}, [
@@ -877,6 +904,7 @@ export function useCredits( {
 		isTopUpsNoticeDismissed,
 		askToUpgrade,
 		purchaseAction,
+		addCreditsAction,
 		dismissTopUpsNotice,
 	] );
 
@@ -1004,39 +1032,6 @@ export function useCredits( {
 		setIsPopoverOpen,
 		recordCreditsEvent,
 	] );
-
-	const recordTopUpClick = useCallback(
-		( shown?: LiveCredits ) =>
-			recordCreditsEvent(
-				'calypso_agents_manager_credits_cta_clicked',
-				{ cta_type: 'top_up', ref: CREDITS_UPGRADE_SOURCE, placement: 'none' },
-				shown
-			),
-		[ recordCreditsEvent ]
-	);
-
-	// Personal and Premium upgrade first, though a credits pack is cheaper than a plan. Whoever
-	// can't upgrade gets no credits pack either, as in the meter.
-	const addCreditsAction = useMemo< CreditsAnswerAction | undefined >( () => {
-		if (
-			planPurchaseLink?.kind !== 'upgrade' ||
-			access?.canUpgrade !== true ||
-			access.canBuyCredits !== true
-		) {
-			return undefined;
-		}
-
-		const link = getLiveCreditsTopUpLink( siteId, site );
-		const action =
-			link && getCreditsPurchaseAction( { purchaseUrl: link.url, purchaseKind: 'top_up' } );
-		return (
-			action && {
-				...action,
-				kind: 'top_up' as const,
-				onClick: () => recordTopUpClick(),
-			}
-		);
-	}, [ planPurchaseLink, access, siteId, site, recordTopUpClick ] );
 
 	// Live balances only: a mock or an unknown balance has nothing true to say.
 	const creditsAnswer = useMemo< CreditsAnswerContent | undefined >( () => {

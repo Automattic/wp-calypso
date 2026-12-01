@@ -7,6 +7,7 @@ import {
 	getCreditsPurchaseOptions,
 	getCreditsTopUpsNotice,
 	getTopUpCreditsLeft,
+	getTopUpPurchaseLink,
 	isCreditsLow,
 	isCreditsOnTopUps,
 	parseCreditsAccess,
@@ -32,6 +33,7 @@ import type { ImageStudioMode } from '../types';
 import type {
 	CreditsAccess,
 	CreditsPurchaseAction,
+	CreditsPurchaseKind,
 	CreditsPurchaseOptions,
 	CreditsStatus,
 } from '@automattic/agents-manager';
@@ -88,13 +90,18 @@ function getSiteCreditsBlogId(): number | null {
 	return getImageStudioSiteType() === 'jetpack' ? null : getImageStudioBlogId();
 }
 
-/** The link carries the session the click event sends as `ai_session_id`. */
-function getSitePurchaseLink( status: PaidCreditsStatus, blogId: number ) {
-	return getCreditsPurchaseLink(
-		status,
-		blogId,
-		getImageStudioSiteType() === 'simple',
-		getSessionId()
+/** The links carry the session the click event sends as `ai_session_id`. */
+function getSitePurchaseOptions(
+	status: PaidCreditsStatus,
+	blogId: number,
+	access: CreditsAccess | undefined
+) {
+	const isSimpleSite = getImageStudioSiteType() === 'simple';
+	const sessionId = getSessionId();
+	return getCreditsPurchaseOptions(
+		getCreditsPurchaseLink( status, blogId, isSimpleSite, sessionId ),
+		getTopUpPurchaseLink( blogId, isSimpleSite, sessionId ),
+		access
 	);
 }
 
@@ -142,6 +149,8 @@ export interface AiCreditsState {
 		status: CreditsStatus;
 		/** Upgrade or Add credits, by the site's plan. Its click joins the notice's events. */
 		action?: CreditsPurchaseAction;
+		/** Add credits, after Upgrade. */
+		secondaryAction?: CreditsPurchaseAction;
 		/** Shown instead of that button to people who can't buy it. */
 		purchaseHint?: string;
 		isOpen: boolean;
@@ -207,10 +216,7 @@ export function useAiCredits( {
 			if ( blogId === null ) {
 				return;
 			}
-			const purchaseOptions = getCreditsPurchaseOptions(
-				getSitePurchaseLink( next, blogId ),
-				accessRef.current
-			);
+			const purchaseOptions = getSitePurchaseOptions( next, blogId, accessRef.current );
 			trackImageStudioUpgradeNoticeShown( {
 				mode,
 				trigger,
@@ -360,29 +366,33 @@ export function useAiCredits( {
 	} );
 
 	const level = status ? getSiteCreditsLevel( status ) : null;
-	const { purchaseUrl, purchaseKind, askToUpgrade, purchaseHint } = getCreditsPurchaseOptions(
-		status && blogId !== null ? getSitePurchaseLink( status, blogId ) : undefined,
-		access
-	);
+	const { purchaseUrl, purchaseKind, topUpUrl, askToUpgrade, purchaseHint } =
+		status && blogId !== null ? getSitePurchaseOptions( status, blogId, access ) : {};
 	const purchaseAction = useMemo(
 		() => getCreditsPurchaseAction( { purchaseUrl, purchaseKind } ),
 		[ purchaseUrl, purchaseKind ]
+	);
+	const topUpAction = useMemo(
+		() => getCreditsPurchaseAction( { purchaseUrl: topUpUrl, purchaseKind: 'top_up' } ),
+		[ topUpUrl ]
 	);
 	const isNoticeHidden = level === 'low' && isLowNoticeDismissed;
 
 	// One handler for the notice and the credits popover; `trigger` says which showed the
 	// link. A popover click can report `state: ok`, since the popover opens on a healthy balance.
-	const trackUpgradeClick = useEvent( ( trigger: UpgradeLinkTrigger ) => {
-		// Callers pass it only with a link; this narrows the types.
-		if ( ! status || ! purchaseKind ) {
-			return;
+	const trackUpgradeClick = useEvent(
+		( trigger: UpgradeLinkTrigger, kind: CreditsPurchaseKind | undefined = purchaseKind ) => {
+			// Callers pass it only with a link; this narrows the types.
+			if ( ! status || ! kind ) {
+				return;
+			}
+			trackImageStudioUpgradeNoticeClick( {
+				mode,
+				trigger,
+				...getNoticeCredits( status, level, { purchaseKind: kind } ),
+			} );
 		}
-		trackImageStudioUpgradeNoticeClick( {
-			mode,
-			trigger,
-			...getNoticeCredits( status, level, { purchaseKind } ),
-		} );
-	} );
+	);
 
 	// The notices' button. A click records what brought the balance to its current level.
 	const noticeAction = useMemo(
@@ -393,16 +403,28 @@ export function useAiCredits( {
 			},
 		[ purchaseAction, trackUpgradeClick ]
 	);
+	const noticeTopUpAction = useMemo(
+		() =>
+			topUpAction && {
+				...topUpAction,
+				onClick: () => trackUpgradeClick( shown.current.trigger, 'top_up' ),
+			},
+		[ topUpAction, trackUpgradeClick ]
+	);
 
 	// Only without a level, so a low balance keeps its own notice and no notice event fires.
 	const topUpsNotice = useMemo( () => {
 		if ( ! status || level || isTopUpsNoticeDismissed || ! isCreditsOnTopUps( status ) ) {
 			return undefined;
 		}
-		return getCreditsTopUpsNotice( status.remaining, askToUpgrade, noticeAction, () =>
-			setIsTopUpsNoticeDismissed( true )
+		return getCreditsTopUpsNotice(
+			status.remaining,
+			askToUpgrade,
+			noticeAction,
+			noticeTopUpAction,
+			() => setIsTopUpsNoticeDismissed( true )
 		);
-	}, [ status, level, isTopUpsNoticeDismissed, askToUpgrade, noticeAction ] );
+	}, [ status, level, isTopUpsNoticeDismissed, askToUpgrade, noticeAction, noticeTopUpAction ] );
 
 	const beforeSubmit = useEvent( () => {
 		if ( ! status || level !== 'out' ) {
@@ -436,6 +458,10 @@ export function useAiCredits( {
 							...purchaseAction,
 							onClick: () => trackUpgradeClick( 'popover' ),
 						},
+						secondaryAction: topUpAction && {
+							...topUpAction,
+							onClick: () => trackUpgradeClick( 'popover', 'top_up' ),
+						},
 						purchaseHint,
 						isOpen: isMeterOpen,
 						onToggle: toggleMeter,
@@ -449,6 +475,7 @@ export function useAiCredits( {
 							dismissible: level === 'low',
 							onDismiss: () => setIsLowNoticeDismissed( true ),
 							action: noticeAction,
+							secondaryAction: noticeTopUpAction,
 						}
 					: topUpsNotice,
 		} ),
@@ -456,10 +483,12 @@ export function useAiCredits( {
 			status,
 			level,
 			purchaseAction,
+			topUpAction,
 			askToUpgrade,
 			purchaseHint,
 			isNoticeHidden,
 			noticeAction,
+			noticeTopUpAction,
 			topUpsNotice,
 			isMeterOpen,
 			isLoading,

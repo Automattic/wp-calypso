@@ -18,6 +18,7 @@ export function AgentUINotice( { className }: AgentUINoticeProps = {} ) {
 			icon={ notice.icon }
 			message={ notice.message }
 			action={ notice.action }
+			secondaryAction={ notice.secondaryAction }
 			dismissible={ notice.dismissible }
 			onDismiss={ notice.onDismiss }
 			className={ className }
