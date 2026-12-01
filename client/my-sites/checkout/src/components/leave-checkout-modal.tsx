@@ -1,7 +1,7 @@
 import { useShoppingCart, useShoppingCartManagerClient } from '@automattic/shopping-cart';
 import { Button, Modal, __experimentalHStack as HStack } from '@wordpress/components';
 import { useTranslate } from 'i18n-calypso';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { recordTracksEvent } from 'calypso/lib/analytics/tracks';
 import {
 	useCheckoutCartKey,
@@ -17,7 +17,8 @@ export const useCheckoutLeaveModal = ( {
 	shouldClearCartWhenLeaving?: boolean;
 } = {} ) => {
 	const [ isModalVisible, setIsModalVisible ] = useState( false );
-	const [ step, setStep ] = useState< CheckoutLeaveRequest[ 'step' ] >( undefined );
+	// A ref, not state, so that leaving right away sees the step just picked.
+	const stepRef = useRef< CheckoutLeaveRequest[ 'step' ] >( undefined );
 	const onLeave = useCheckoutLeave();
 	const cartKey = useCheckoutCartKey();
 	const {
@@ -44,7 +45,6 @@ export const useCheckoutLeaveModal = ( {
 	const closeAndLeave = ( options?: {
 		userHasClearedCart?: boolean;
 		closedWithoutConfirmation?: boolean;
-		step?: CheckoutLeaveRequest[ 'step' ];
 	} ) => {
 		const userHasClearedCart = options?.userHasClearedCart ?? false;
 		if ( ! options?.closedWithoutConfirmation ) {
@@ -54,7 +54,7 @@ export const useCheckoutLeaveModal = ( {
 		}
 		recordTracksEvent( 'calypso_masterbar_close_clicked' );
 		onLeave( {
-			step: options && 'step' in options ? options.step : step,
+			step: stepRef.current,
 			hasClearedCart: userHasClearedCart,
 		} );
 	};
@@ -62,13 +62,13 @@ export const useCheckoutLeaveModal = ( {
 	const confirmOrLeave = ( stepToLeaveTo?: CheckoutLeaveRequest[ 'step' ] ) => {
 		// A plain close must not go to a step left over from an earlier
 		// `clickStepBack` whose modal was dismissed.
-		setStep( stepToLeaveTo );
+		stepRef.current = stepToLeaveTo;
 		if ( shouldClearCartWhenLeaving && responseCart.products.length > 0 ) {
 			recordTracksEvent( 'calypso_masterbar_checkout_close_modal_displayed' );
 			setIsModalVisible( true );
 			return;
 		}
-		closeAndLeave( { closedWithoutConfirmation: true, step: stepToLeaveTo } );
+		closeAndLeave( { closedWithoutConfirmation: true } );
 	};
 
 	const clickClose = () => {

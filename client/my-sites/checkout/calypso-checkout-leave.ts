@@ -119,12 +119,6 @@ export const leaveCheckout = ( {
 				window.localStorage.removeItem( 'shoppingCart' );
 				window.localStorage.removeItem( 'siteParams' );
 			} catch ( err ) {}
-
-			// We use window.location instead of page.redirect() so that if the user already has an account and site at
-			// this point, then window.location will reload with the cookies applied and takes to the /plans page.
-			// (page.redirect() will take to the log in page instead).
-			window.location.href = closeUrl;
-			return;
 		}
 
 		if ( searchParams.has( 'history_back' ) ) {
@@ -149,6 +143,14 @@ export const leaveCheckout = ( {
 		console.error( 'Error getting query string in close button' );
 	}
 
+	if ( createUserAndSiteBeforeTransaction ) {
+		// We use window.location instead of page.redirect() so that if the user already has an account and site at
+		// this point, then window.location will reload with the cookies applied and takes to the /plans page.
+		// (page.redirect() will take to the log in page instead).
+		window.location.href = closeUrl;
+		return;
+	}
+
 	navigate( closeUrl );
 };
 
@@ -170,7 +172,7 @@ export function useCalypsoCheckoutLeave( {
 	previousPath: previousPathFromHost,
 }: {
 	cartKey: CartKey;
-	/** From `getCheckoutSiteSlug()`. */
+	/** The site checkout is for, which leaving can return to. */
 	siteSlug: string | undefined;
 	siteId?: number;
 	sitelessCheckoutType: SitelessCheckoutType | undefined;
@@ -185,15 +187,17 @@ export function useCalypsoCheckoutLeave( {
 		sitelessCheckoutType,
 	} );
 	const { responseCart } = useShoppingCart( cartKey );
-	const giftDetails = responseCart.gift_details;
+	const giftBackUrl = getGiftCheckoutBackUrl( {
+		giftDetails: responseCart.gift_details,
+		referrer: document.referrer,
+	} );
 	// A logged-out siteless checkout keeps signup's cart in local storage until
 	// its account and site are created. Forget it only once the buyer empties
-	// the cart; a plain close still honours `cancel_to` and `history_back`.
+	// the cart.
 	const isLoggedOutSitelessCheckout = Boolean( sitelessCheckoutType ) && cartKey === 'no-user';
 
 	return useCallback(
 		( { step, hasClearedCart }: CheckoutLeaveRequest ) => {
-			const giftBackUrl = getGiftCheckoutBackUrl( { giftDetails, referrer: document.referrer } );
 			leaveCheckout( {
 				siteSlug,
 				forceCheckoutBackUrl: getBackUrl( {
@@ -212,7 +216,7 @@ export function useCalypsoCheckoutLeave( {
 			siteSlug,
 			checkoutBackUrl,
 			checkoutBackUrlDomains,
-			giftDetails,
+			giftBackUrl,
 			previousPathFromHost,
 			previousRoute,
 			isLoggedOutSitelessCheckout,

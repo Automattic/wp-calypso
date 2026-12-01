@@ -7,7 +7,7 @@ import { useCalypsoCheckoutSignupFlow } from './calypso-checkout-signup-flow';
 import { CheckoutHostProvider } from './src/hooks/use-checkout-host';
 import useCartKey from './use-cart-key';
 import type { SitelessCheckoutType } from '@automattic/wpcom-checkout';
-import type { PropsWithChildren } from 'react';
+import type { ComponentProps, PropsWithChildren } from 'react';
 
 const SITELESS_CHECKOUT_PATH_PREFIXES: [ string, SitelessCheckoutType ][] = [
 	[ '/checkout/jetpack/', 'jetpack' ],
@@ -39,11 +39,17 @@ function getSitelessCheckoutTypeFromPath( pathname: string ): SitelessCheckoutTy
  * of the current Calypso page, for Calypso pages that render checkout
  * components outside `CheckoutMain`. Render it inside the shopping cart
  * provider.
+ *
+ * Leaving checkout does nothing unless `canLeave` is set, since building the
+ * Calypso `onLeave` loads the cart and the site.
  */
 export default function CalypsoCheckoutHostProvider( {
+	canLeave = false,
 	siteSlug,
 	children,
 }: PropsWithChildren< {
+	/** Whether the page lets the buyer leave checkout, like the checkout masterbar. */
+	canLeave?: boolean;
 	/** The site leaving checkout returns to, if the page has one. */
 	siteSlug?: string;
 } > ) {
@@ -53,24 +59,47 @@ export default function CalypsoCheckoutHostProvider( {
 	const user = useSelector( getCurrentUser );
 	const { pathname } = window.location;
 	const sitelessCheckoutType = getSitelessCheckoutTypeFromPath( pathname );
-	const onLeave = useCalypsoCheckoutLeave( {
+	const hostProps: HostProps = {
 		cartKey,
-		siteSlug,
-		siteId: siteId ?? undefined,
+		siteId,
+		user,
 		sitelessCheckoutType,
+		isGiftPurchase: pathname.startsWith( '/checkout/' ) && pathname.includes( '/gift/' ),
+		getCheckoutUrl: getCalypsoCheckoutUrl,
+		pendingPageOrigin: getCalypsoPendingPageOrigin( sitelessCheckoutType ),
+		signupFlow,
+	};
+	if ( canLeave ) {
+		return (
+			<HostProviderWithCalypsoLeave { ...hostProps } siteSlug={ siteSlug }>
+				{ children }
+			</HostProviderWithCalypsoLeave>
+		);
+	}
+	return (
+		<CheckoutHostProvider { ...hostProps } onLeave={ noop }>
+			{ children }
+		</CheckoutHostProvider>
+	);
+}
+
+type HostProps = Omit< ComponentProps< typeof CheckoutHostProvider >, 'onLeave' | 'children' >;
+
+function noop() {}
+
+function HostProviderWithCalypsoLeave( {
+	siteSlug,
+	children,
+	...hostProps
+}: PropsWithChildren< HostProps & { siteSlug?: string } > ) {
+	const onLeave = useCalypsoCheckoutLeave( {
+		cartKey: hostProps.cartKey,
+		siteSlug,
+		siteId: hostProps.siteId ?? undefined,
+		sitelessCheckoutType: hostProps.sitelessCheckoutType,
 	} );
 	return (
-		<CheckoutHostProvider
-			cartKey={ cartKey }
-			siteId={ siteId }
-			user={ user }
-			sitelessCheckoutType={ sitelessCheckoutType }
-			isGiftPurchase={ pathname.startsWith( '/checkout/' ) && pathname.includes( '/gift/' ) }
-			getCheckoutUrl={ getCalypsoCheckoutUrl }
-			pendingPageOrigin={ getCalypsoPendingPageOrigin( sitelessCheckoutType ) }
-			signupFlow={ signupFlow }
-			onLeave={ onLeave }
-		>
+		<CheckoutHostProvider { ...hostProps } onLeave={ onLeave }>
 			{ children }
 		</CheckoutHostProvider>
 	);

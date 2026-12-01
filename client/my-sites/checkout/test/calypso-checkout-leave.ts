@@ -171,6 +171,39 @@ describe( 'leaveCheckout', () => {
 		} );
 	} );
 
+	describe( 'forgetting a logged-out signup cart', () => {
+		beforeEach( () => {
+			window.localStorage.setItem( 'shoppingCart', '{}' );
+			window.localStorage.setItem( 'siteParams', '{}' );
+		} );
+
+		afterEach( () => {
+			window.localStorage.clear();
+		} );
+
+		it( "clears signup's cart and reloads the close URL", () => {
+			leaveCheckout( { createUserAndSiteBeforeTransaction: true, userHasClearedCart: true } );
+			expect( window.localStorage.getItem( 'shoppingCart' ) ).toBeNull();
+			expect( window.localStorage.getItem( 'siteParams' ) ).toBeNull();
+			expect( window.location.href ).toBe( '/start' );
+			expect( navigate ).not.toHaveBeenCalled();
+		} );
+
+		it( 'still honours cancel_to', () => {
+			window.location.search = '?cancel_to=/home';
+			leaveCheckout( { createUserAndSiteBeforeTransaction: true, userHasClearedCart: true } );
+			expect( window.localStorage.getItem( 'shoppingCart' ) ).toBeNull();
+			expect( window.location.href ).toBe( `${ window.location.origin }/home` );
+		} );
+
+		it( 'still honours history_back', () => {
+			window.location.search = '?history_back=1';
+			leaveCheckout( { createUserAndSiteBeforeTransaction: true, userHasClearedCart: true } );
+			expect( window.localStorage.getItem( 'siteParams' ) ).toBeNull();
+			expect( window.history.back ).toHaveBeenCalled();
+		} );
+	} );
+
 	describe( 'getCloseURL handling', () => {
 		it( 'returns to plans page when previous path is empty', () => {
 			const siteSlug = 'mywpsite.wordpress.com';

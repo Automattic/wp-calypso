@@ -218,7 +218,7 @@ const CheckoutMasterbar = ( {
 export default function CheckoutMasterbarWrapper( props: Props ) {
 	return (
 		<CalypsoShoppingCartProvider>
-			<CalypsoCheckoutHostProvider siteSlug={ props.siteSlug }>
+			<CalypsoCheckoutHostProvider canLeave siteSlug={ props.siteSlug }>
 				<ThemeProvider theme={ checkoutTheme }>
 					<CheckoutMasterbar { ...props } />
 				</ThemeProvider>
