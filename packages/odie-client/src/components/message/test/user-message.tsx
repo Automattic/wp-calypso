@@ -6,6 +6,7 @@ import {
 	getOdieZendeskConnectionErrorMessage,
 } from '../../../constants';
 import { useOdieAssistantContext } from '../../../context';
+import { MarkdownOrChildren } from '../mardown-or-children';
 import { UserMessage } from '../user-message';
 import type { Message } from '../../../types';
 
@@ -58,11 +59,6 @@ vi.mock( '../../../hooks/use-open-interaction-status-map', () => ( {
 	} ),
 } ) );
 
-vi.mock( '../mardown-or-children', () => ( {
-	MarkdownOrChildren: ( { messageContent }: { messageContent: string } ) => (
-		<p>{ messageContent }</p>
-	),
-} ) );
 vi.mock( '../bot-message-actions', () => ( { default: () => null } ) );
 vi.mock( '../sources', () => ( { default: () => null } ) );
 
@@ -144,5 +140,40 @@ describe( 'UserMessage when the user has reached the open conversation limit', (
 
 		expect( screen.queryByText( LIMIT_TEXT ) ).not.toBeInTheDocument();
 		expect( screen.getByRole( 'button', { name: 'Ask in our forums' } ) ).toBeVisible();
+	} );
+} );
+
+describe( 'Images in messages', () => {
+	const IMAGE_URL = 'https://example.org/a.png';
+
+	it( 'shows an image written in a bot reply as a label with its alt text', () => {
+		renderMessage( { content: `Here: ![x](${ IMAGE_URL })`, role: 'bot', type: 'message' } );
+
+		expect( screen.getByText( '[Image: x]' ) ).toBeVisible();
+		expect( screen.queryByRole( 'img' ) ).not.toBeInTheDocument();
+	} );
+
+	it( 'shows an image attachment inside a link to it', () => {
+		renderMessage( {
+			content: `[![Image](${ IMAGE_URL })](${ IMAGE_URL })`,
+			role: 'business',
+			type: 'image',
+		} );
+
+		const image = screen.getByRole( 'img', { name: 'Image' } );
+		expect( image ).toHaveAttribute( 'src', IMAGE_URL );
+		expect( image.closest( 'a' ) ).toHaveAttribute( 'href', IMAGE_URL );
+	} );
+
+	it( 'keeps images blocked when a caller passes its own image component', () => {
+		render(
+			<MarkdownOrChildren
+				messageContent={ `![x](${ IMAGE_URL })` }
+				components={ { img: ( { src, alt } ) => <img src={ src } alt={ alt } /> } }
+			/>
+		);
+
+		expect( screen.getByText( '[Image: x]' ) ).toBeVisible();
+		expect( screen.queryByRole( 'img' ) ).not.toBeInTheDocument();
 	} );
 } );
