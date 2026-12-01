@@ -1,4 +1,5 @@
 import { createClient, createTextMessage } from '@automattic/agenttic-client';
+import apiFetch from '@wordpress/api-fetch';
 import wpcomRequest, { canAccessWpcomApis } from 'wpcom-proxy-request';
 import { fetchOdieChat } from './use-odie-chat';
 import type { Chat, Context, ReturnedChat } from '../types';
@@ -13,8 +14,9 @@ const TOKEN_LIFETIME_MS = 25 * 60 * 1000;
 const tokens = new Map< number, { token: string; expires: number } >();
 
 /**
- * Get the token the agent endpoint authenticates with. It names the user only: the site goes in the
- * message context, because a token for a site the user isn't a member of is refused.
+ * Get the token the agent endpoint authenticates with. A token from WordPress.com names the user
+ * only: the site goes in the message context, because a token for a site the user isn't a member of
+ * is refused. A token from Jetpack also names its site, which the user is on.
  */
 export const getAgentToken = async ( userId: number ): Promise< string | null > => {
 	const cached = tokens.get( userId );
@@ -23,12 +25,18 @@ export const getAgentToken = async ( userId: number ): Promise< string | null > 
 	}
 
 	try {
-		const { token } = await wpcomRequest< { token?: string } >( {
-			method: 'POST',
-			path: '/ai/jwt',
-			apiNamespace: 'wpcom/v2',
-			body: {},
-		} );
+		// Jetpack only gives a token to connected users who can edit posts. Others use `/odie/chat`.
+		const { token } = canAccessWpcomApis()
+			? await wpcomRequest< { token?: string } >( {
+					method: 'POST',
+					path: '/ai/jwt',
+					apiNamespace: 'wpcom/v2',
+					body: {},
+				} )
+			: await apiFetch< { token?: string } >( {
+					method: 'POST',
+					path: '/jetpack/v4/jetpack-ai-jwt',
+				} );
 		if ( ! token ) {
 			return null;
 		}
@@ -43,25 +51,28 @@ export const clearAgentTokens = () => tokens.clear();
 
 /**
  * Whether a chat can go through the agent endpoint. The others stay on `/odie/chat`:
- * - sites without direct access to the WordPress.com API, which go through the Help Center proxy;
+ * - logged-out chats on sites without direct access to the WordPress.com API, which go through the
+ *   Help Center proxy;
  * - chats linked to an external chat, which the agent endpoint has no equivalent for;
  * - existing chats without a known session, which the agent endpoint would replace with a new chat.
  */
 export const canUseAgent = ( {
 	isEnabled,
+	isLoggedOutSession,
 	botSlug,
 	odieId,
 	chat,
 	hasExternalChat,
 }: {
 	isEnabled: boolean;
+	isLoggedOutSession: boolean;
 	botSlug: string;
 	odieId: string | null | undefined;
 	chat: Pick< Chat, 'odieId' | 'sessionId' >;
 	hasExternalChat: boolean;
 } ) =>
 	isEnabled &&
-	canAccessWpcomApis() &&
+	( canAccessWpcomApis() || ! isLoggedOutSession ) &&
 	! hasExternalChat &&
 	botSlug.includes( '-workflow-' ) &&
 	( ! odieId || ( String( chat.odieId ) === String( odieId ) && !! chat.sessionId ) );
@@ -161,11 +172,12 @@ export const sendAgentMessage = async ( {
 	}
 
 	// Support interactions are keyed by the chat ID. Servers that don't return it yet need a lookup,
-	// which takes a user. The reply already arrived, so show it even when the lookup fails. The next
+	// which takes a user and direct access to the WordPress.com API, because the Help Center proxy
+	// only takes chat IDs. The reply already arrived, so show it even when the lookup fails. The next
 	// message tries again.
 	const chatId =
 		replyChatId ??
-		( token && replySessionId
+		( token && replySessionId && canAccessWpcomApis()
 			? await fetchOdieChat( { botSlug, chatId: replySessionId, version } ).then(
 					( chat ) => chat.odieId ?? null,
 					() => null
