@@ -4,19 +4,24 @@ import {
 	STATIC_SITE_IMPORT_FLOW,
 	STATIC_SITE_IMPORT_PREVIEW_FLOW,
 } from '@automattic/onboarding';
+import { useShoppingCart } from '@automattic/shopping-cart';
 import { addQueryArgs, getQueryArg } from '@wordpress/url';
 import debugFactory from 'debug';
-import { dashboardOrigins } from 'calypso/dashboard/utils/link';
-import { getUrlOnOrigins } from 'calypso/dashboard/utils/url';
-import { recordTracksEvent } from 'calypso/lib/analytics/tracks';
+import { useCallback } from 'react';
 import { navigate } from 'calypso/lib/navigate';
-import { STUDIO_WEB_ORIGINS } from 'calypso/lib/studio/checkout-urls';
 import {
 	clearSignupDestinationCookie,
 	getSignupCompleteFlowName,
 	retrieveSignupDestination,
 } from 'calypso/signup/storageUtils';
-import { sendMessageToOpener } from './popup';
+import { useSelector } from 'calypso/state';
+import getPreviousRoute from 'calypso/state/selectors/get-previous-route';
+import { getGiftCheckoutBackUrl } from './get-gift-checkout-back-url';
+import { sendMessageToOpener } from './src/lib/popup';
+import useValidCheckoutBackUrl, { getAllowedCancelToUrl } from './use-valid-checkout-back-url';
+import type { CheckoutLeaveRequest } from './src/hooks/use-checkout-host';
+import type { CartKey } from '@automattic/shopping-cart';
+import type { SitelessCheckoutType } from '@automattic/wpcom-checkout';
 
 const debug = debugFactory( 'calypso:leave-checkout' );
 
@@ -51,18 +56,15 @@ export const leaveCheckout = ( {
 	siteSlug,
 	forceCheckoutBackUrl,
 	previousPath,
-	tracksEvent,
 	createUserAndSiteBeforeTransaction,
 	userHasClearedCart = false,
 }: {
 	siteSlug?: string;
 	forceCheckoutBackUrl?: string;
 	previousPath?: string;
-	tracksEvent: string;
 	createUserAndSiteBeforeTransaction?: boolean;
 	userHasClearedCart?: boolean;
 } ): void => {
-	recordTracksEvent( tracksEvent );
 	debug( 'leaving checkout with args', {
 		siteSlug,
 		forceCheckoutBackUrl,
@@ -151,30 +153,99 @@ export const leaveCheckout = ( {
 };
 
 /**
- * Returns the absolute `cancel_to` URL when checkout may send the buyer there.
+ * Returns the `onLeave` a Calypso host gives checkout: it sends the buyer to the
+ * onboarding step they picked, to the back URL in the checkout URL's query
+ * (`checkoutBackUrl`, or `checkoutBackUrlDomains` once they've emptied the
+ * cart), to the gifted site, or wherever `leaveCheckout()` picks from the
+ * query and the route history.
+ *
+ * Call it inside the shopping cart and query client providers that checkout
+ * uses: it reads the cart's gift details and the site.
  */
-export function getAllowedCancelToUrl( cancelTo: string ): string | undefined {
-	return getUrlOnOrigins(
-		cancelTo,
+export function useCalypsoCheckoutLeave( {
+	cartKey,
+	siteSlug,
+	siteId,
+	sitelessCheckoutType,
+	previousPath: previousPathFromHost,
+}: {
+	cartKey: CartKey;
+	/** From `getCheckoutSiteSlug()`. */
+	siteSlug: string | undefined;
+	siteId?: number;
+	sitelessCheckoutType: SitelessCheckoutType | undefined;
+	/** Where to go instead of the previous route, like an A4A page. */
+	previousPath?: string;
+} ): ( request: CheckoutLeaveRequest ) => void {
+	const previousRoute = useSelector( getPreviousRoute );
+	const checkoutBackUrl = useValidCheckoutBackUrl( siteSlug, { siteId, sitelessCheckoutType } );
+	const checkoutBackUrlDomains = useValidCheckoutBackUrl( siteSlug, {
+		siteId,
+		queryArgName: 'checkoutBackUrlDomains',
+		sitelessCheckoutType,
+	} );
+	const { responseCart } = useShoppingCart( cartKey );
+	const giftDetails = responseCart.gift_details;
+	// A logged-out siteless checkout keeps signup's cart in local storage until
+	// its account and site are created. Forget it only once the buyer empties
+	// the cart; a plain close still honours `cancel_to` and `history_back`.
+	const isLoggedOutSitelessCheckout = Boolean( sitelessCheckoutType ) && cartKey === 'no-user';
+
+	return useCallback(
+		( { step, hasClearedCart }: CheckoutLeaveRequest ) => {
+			const giftBackUrl = getGiftCheckoutBackUrl( { giftDetails, referrer: document.referrer } );
+			leaveCheckout( {
+				siteSlug,
+				forceCheckoutBackUrl: getBackUrl( {
+					step,
+					hasClearedCart,
+					checkoutBackUrl,
+					checkoutBackUrlDomains,
+					giftBackUrl,
+				} ),
+				previousPath: previousPathFromHost || previousRoute,
+				createUserAndSiteBeforeTransaction: isLoggedOutSitelessCheckout && hasClearedCart,
+				userHasClearedCart: hasClearedCart,
+			} );
+		},
 		[
-			window.location.origin,
-			...dashboardOrigins(),
-			...jetpackCloudOrigins( cancelTo ),
-			...STUDIO_WEB_ORIGINS,
-		],
-		window.location.href
+			siteSlug,
+			checkoutBackUrl,
+			checkoutBackUrlDomains,
+			giftDetails,
+			previousPathFromHost,
+			previousRoute,
+			isLoggedOutSitelessCheckout,
+		]
 	);
 }
 
 /**
- * Jetpack Cloud sends its purchases pages here for renewals and upgrades, and
- * `cancel_to` points back at them. The local host takes any port, since its dev
- * server needn't share this one's (`start-jetpack-cloud-p` runs on 3001).
+ * Picks the back URL to leave checkout by. A step the buyer picked wins when
+ * the flow gave a URL for it. When a flow supplies a dedicated "back to
+ * domains" URL, emptying the cart goes there rather than to the plan-step back
+ * URL: the plan they were choosing no longer exists, so the domain step is the
+ * right restart point.
  */
-function jetpackCloudOrigins( url: string ) {
-	let port = '';
-	try {
-		port = new URL( url ).port;
-	} catch {}
-	return [ 'https://cloud.jetpack.com', `http://jetpack.cloud.localhost${ port && `:${ port }` }` ];
+export function getBackUrl( {
+	step,
+	hasClearedCart,
+	checkoutBackUrl,
+	checkoutBackUrlDomains,
+	giftBackUrl,
+}: CheckoutLeaveRequest & {
+	checkoutBackUrl: string | undefined;
+	checkoutBackUrlDomains: string | undefined;
+	giftBackUrl: string | undefined;
+} ): string | undefined {
+	if ( step === 'domains' && checkoutBackUrlDomains ) {
+		return checkoutBackUrlDomains;
+	}
+	if ( step === 'plans' && checkoutBackUrl ) {
+		return checkoutBackUrl;
+	}
+	if ( hasClearedCart && checkoutBackUrlDomains ) {
+		return checkoutBackUrlDomains;
+	}
+	return checkoutBackUrl ?? giftBackUrl;
 }

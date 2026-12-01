@@ -1,6 +1,7 @@
 import { useSelector } from 'calypso/state';
 import { getCurrentUser } from 'calypso/state/current-user/selectors';
 import { getSelectedSiteId } from 'calypso/state/ui/selectors';
+import { useCalypsoCheckoutLeave } from './calypso-checkout-leave';
 import { getCalypsoCheckoutUrl, getCalypsoPendingPageOrigin } from './calypso-checkout-return-urls';
 import { useCalypsoCheckoutSignupFlow } from './calypso-checkout-signup-flow';
 import { CheckoutHostProvider } from './src/hooks/use-checkout-host';
@@ -36,15 +37,28 @@ function getSitelessCheckoutTypeFromPath( pathname: string ): SitelessCheckoutTy
 /**
  * Renders `CheckoutHostProvider` with the cart, site, user and kind of checkout
  * of the current Calypso page, for Calypso pages that render checkout
- * components outside `CheckoutMain`.
+ * components outside `CheckoutMain`. Render it inside the shopping cart
+ * provider.
  */
-export default function CalypsoCheckoutHostProvider( { children }: PropsWithChildren ) {
+export default function CalypsoCheckoutHostProvider( {
+	siteSlug,
+	children,
+}: PropsWithChildren< {
+	/** The site leaving checkout returns to, if the page has one. */
+	siteSlug?: string;
+} > ) {
 	const cartKey = useCartKey();
 	const signupFlow = useCalypsoCheckoutSignupFlow();
 	const siteId = useSelector( getSelectedSiteId );
 	const user = useSelector( getCurrentUser );
 	const { pathname } = window.location;
 	const sitelessCheckoutType = getSitelessCheckoutTypeFromPath( pathname );
+	const onLeave = useCalypsoCheckoutLeave( {
+		cartKey,
+		siteSlug,
+		siteId: siteId ?? undefined,
+		sitelessCheckoutType,
+	} );
 	return (
 		<CheckoutHostProvider
 			cartKey={ cartKey }
@@ -55,6 +69,7 @@ export default function CalypsoCheckoutHostProvider( { children }: PropsWithChil
 			getCheckoutUrl={ getCalypsoCheckoutUrl }
 			pendingPageOrigin={ getCalypsoPendingPageOrigin( sitelessCheckoutType ) }
 			signupFlow={ signupFlow }
+			onLeave={ onLeave }
 		>
 			{ children }
 		</CheckoutHostProvider>

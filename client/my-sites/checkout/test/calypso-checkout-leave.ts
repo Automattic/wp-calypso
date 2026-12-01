@@ -4,12 +4,7 @@
 
 import { vi } from 'vitest';
 import { navigate } from 'calypso/lib/navigate';
-import { leaveCheckout } from '../lib/leave-checkout';
-
-// Mock dependencies
-vi.mock( 'calypso/lib/analytics/tracks', () => ( {
-	recordTracksEvent: vi.fn(),
-} ) );
+import { getBackUrl, leaveCheckout } from '../calypso-checkout-leave';
 
 vi.mock( 'calypso/lib/navigate', () => ( {
 	navigate: vi.fn(),
@@ -40,7 +35,7 @@ describe( 'leaveCheckout', () => {
 		it( 'should redirect to cancel_to path when it is a relative URL', () => {
 			window.location.search = '?cancel_to=/home';
 
-			leaveCheckout( { tracksEvent: 'checkout_cancel' } );
+			leaveCheckout( {} );
 
 			expect( window.location.href ).toBe( `${ window.location.origin }/home` );
 			expect( navigate ).not.toHaveBeenCalled();
@@ -49,7 +44,7 @@ describe( 'leaveCheckout', () => {
 		it( 'should not navigate to cancel_to path when it is an absolute URL', () => {
 			window.location.search = '?cancel_to=https://example.com';
 
-			leaveCheckout( { tracksEvent: 'checkout_cancel' } );
+			leaveCheckout( {} );
 
 			expect( navigate ).not.toHaveBeenCalledWith( 'https://example.com' );
 		} );
@@ -57,7 +52,7 @@ describe( 'leaveCheckout', () => {
 		it( 'should not navigate to cancel_to path when it is a protocol-relative URL', () => {
 			window.location.search = '?cancel_to=//example.com';
 
-			leaveCheckout( { tracksEvent: 'checkout_cancel' } );
+			leaveCheckout( {} );
 
 			expect( navigate ).not.toHaveBeenCalledWith( '//example.com' );
 		} );
@@ -65,7 +60,7 @@ describe( 'leaveCheckout', () => {
 		it( 'should not navigate to cancel_to path when it is trying to bypass relative path check', () => {
 			window.location.search = '?cancel_to=/\\example.com';
 
-			leaveCheckout( { tracksEvent: 'checkout_cancel' } );
+			leaveCheckout( {} );
 
 			expect( navigate ).not.toHaveBeenCalledWith( '/\\example.com' );
 		} );
@@ -76,7 +71,7 @@ describe( 'leaveCheckout', () => {
 				`/checkout/studio-return?studioSiteId=${ studioSiteId }&studioReturnTo=publish-site`
 			) }`;
 
-			leaveCheckout( { tracksEvent: 'checkout_cancel' } );
+			leaveCheckout( {} );
 
 			expect( window.location.href ).toBe(
 				`${ window.location.origin }/checkout/studio-return?studioSiteId=${ studioSiteId }&studioReturnTo=publish-site`
@@ -90,7 +85,7 @@ describe( 'leaveCheckout', () => {
 		] )( 'should redirect to cancel_to when it is a Jetpack Cloud URL: %s', ( cancelTo ) => {
 			window.location.search = `?cancel_to=${ encodeURIComponent( cancelTo ) }`;
 
-			leaveCheckout( { tracksEvent: 'checkout_cancel' } );
+			leaveCheckout( {} );
 
 			expect( window.location.href ).toBe( cancelTo );
 			expect( navigate ).not.toHaveBeenCalled();
@@ -103,7 +98,6 @@ describe( 'leaveCheckout', () => {
 
 			leaveCheckout( {
 				siteSlug: 'test.wordpress.com',
-				tracksEvent: 'checkout_cancel',
 				userHasClearedCart: true,
 			} );
 
@@ -115,7 +109,7 @@ describe( 'leaveCheckout', () => {
 			( cancelTo ) => {
 				window.location.search = `?cancel_to=${ encodeURIComponent( cancelTo ) }`;
 
-				leaveCheckout( { tracksEvent: 'checkout_cancel' } );
+				leaveCheckout( {} );
 
 				expect( window.location.href ).toBe( cancelTo );
 				expect( navigate ).not.toHaveBeenCalled();
@@ -126,7 +120,7 @@ describe( 'leaveCheckout', () => {
 			const cancelTo = 'https://wordpress.studio.example.com/pricing';
 			window.location.search = `?cancel_to=${ encodeURIComponent( cancelTo ) }`;
 
-			leaveCheckout( { siteSlug: 'test.wordpress.com', tracksEvent: 'checkout_cancel' } );
+			leaveCheckout( { siteSlug: 'test.wordpress.com' } );
 
 			expect( window.location.href ).not.toBe( cancelTo );
 			expect( navigate ).toHaveBeenCalledWith( '/plans/test.wordpress.com' );
@@ -140,7 +134,6 @@ describe( 'leaveCheckout', () => {
 
 			leaveCheckout( {
 				siteSlug: 'test.wordpress.com',
-				tracksEvent: 'checkout_cancel',
 				userHasClearedCart: true,
 			} );
 
@@ -152,7 +145,7 @@ describe( 'leaveCheckout', () => {
 			const cancelTo = 'https://my.wordpress.com/sites/example.com';
 			window.location.search = `?cancel_to=${ encodeURIComponent( cancelTo ) }`;
 
-			leaveCheckout( { tracksEvent: 'checkout_cancel' } );
+			leaveCheckout( {} );
 
 			expect( window.location.href ).toBe( cancelTo );
 		} );
@@ -162,7 +155,6 @@ describe( 'leaveCheckout', () => {
 
 			leaveCheckout( {
 				siteSlug: 'test.wordpress.com',
-				tracksEvent: 'checkout_cancel',
 				userHasClearedCart: true,
 			} );
 
@@ -174,7 +166,7 @@ describe( 'leaveCheckout', () => {
 	describe( 'history_back parameter handling', () => {
 		it( 'should use history back to return to previous page when the flag is present', () => {
 			window.location.search = '?history_back=1';
-			leaveCheckout( { tracksEvent: 'checkout_cancel' } );
+			leaveCheckout( {} );
 			expect( window.history.back ).toHaveBeenCalled();
 		} );
 	} );
@@ -185,7 +177,6 @@ describe( 'leaveCheckout', () => {
 
 			leaveCheckout( {
 				siteSlug: siteSlug,
-				tracksEvent: 'checkout_cancel',
 				userHasClearedCart: true,
 			} );
 
@@ -194,7 +185,6 @@ describe( 'leaveCheckout', () => {
 
 		it( 'returns to /start if missing site slug', () => {
 			leaveCheckout( {
-				tracksEvent: 'checkout_cancel',
 				userHasClearedCart: true,
 			} );
 
@@ -206,7 +196,6 @@ describe( 'leaveCheckout', () => {
 
 			leaveCheckout( {
 				siteSlug: siteSlug,
-				tracksEvent: 'checkout_cancel',
 				previousPath: '/domains/add/my-search-domain/email/mywpsite.wordpress.com?',
 				userHasClearedCart: true,
 			} );
@@ -218,7 +207,6 @@ describe( 'leaveCheckout', () => {
 			const previousPath = '/previous-path';
 
 			leaveCheckout( {
-				tracksEvent: 'checkout_cancel',
 				previousPath: previousPath,
 				userHasClearedCart: false,
 			} );
@@ -233,12 +221,75 @@ describe( 'leaveCheckout', () => {
 
 			leaveCheckout( {
 				siteSlug: siteSlug,
-				tracksEvent: 'checkout_cancel',
 				previousPath: previousPath,
 				userHasClearedCart: false,
 			} );
 
 			expect( navigate ).toHaveBeenCalledWith( previousPath );
 		} );
+	} );
+} );
+
+describe( 'getBackUrl', () => {
+	const urls = {
+		checkoutBackUrl: 'https://example.wordpress.com/setup/onboarding/plans',
+		checkoutBackUrlDomains: 'https://example.wordpress.com/setup/onboarding/domains',
+		giftBackUrl: 'https://giftedsite.wordpress.com/',
+	};
+
+	it( 'goes to the step the buyer picked', () => {
+		expect( getBackUrl( { ...urls, step: 'domains', hasClearedCart: false } ) ).toBe(
+			urls.checkoutBackUrlDomains
+		);
+		expect( getBackUrl( { ...urls, step: 'plans', hasClearedCart: true } ) ).toBe(
+			urls.checkoutBackUrl
+		);
+	} );
+
+	it( 'falls back to closing when the flow gave no URL for the step', () => {
+		expect(
+			getBackUrl( {
+				...urls,
+				checkoutBackUrlDomains: undefined,
+				step: 'domains',
+				hasClearedCart: false,
+			} )
+		).toBe( urls.checkoutBackUrl );
+	} );
+
+	it( 'goes to the domains step after the buyer empties the cart', () => {
+		expect( getBackUrl( { ...urls, hasClearedCart: true } ) ).toBe( urls.checkoutBackUrlDomains );
+	} );
+
+	it( 'goes to the back URL after emptying the cart when there is no domains URL', () => {
+		expect(
+			getBackUrl( { ...urls, checkoutBackUrlDomains: undefined, hasClearedCart: true } )
+		).toBe( urls.checkoutBackUrl );
+	} );
+
+	it( 'prefers the back URL to the gifted site', () => {
+		expect( getBackUrl( { ...urls, hasClearedCart: false } ) ).toBe( urls.checkoutBackUrl );
+	} );
+
+	it( 'goes to the gifted site when the flow gave no back URL', () => {
+		expect(
+			getBackUrl( {
+				giftBackUrl: urls.giftBackUrl,
+				checkoutBackUrl: undefined,
+				checkoutBackUrlDomains: undefined,
+				hasClearedCart: true,
+			} )
+		).toBe( urls.giftBackUrl );
+	} );
+
+	it( 'returns nothing when there is nowhere to go back to', () => {
+		expect(
+			getBackUrl( {
+				checkoutBackUrl: undefined,
+				checkoutBackUrlDomains: undefined,
+				giftBackUrl: undefined,
+				hasClearedCart: false,
+			} )
+		).toBeUndefined();
 	} );
 } );

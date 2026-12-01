@@ -2,39 +2,23 @@ import { useShoppingCart, useShoppingCartManagerClient } from '@automattic/shopp
 import { Button, Modal, __experimentalHStack as HStack } from '@wordpress/components';
 import { useTranslate } from 'i18n-calypso';
 import { useState } from 'react';
-import { useSelector } from 'react-redux';
 import { recordTracksEvent } from 'calypso/lib/analytics/tracks';
 import {
 	useCheckoutCartKey,
-	useCheckoutSitelessType,
+	useCheckoutLeave,
 	useIsGiftCheckout,
+	type CheckoutLeaveRequest,
 } from 'calypso/my-sites/checkout/src/hooks/use-checkout-host';
-import getPreviousRoute from '../../../../state/selectors/get-previous-route';
-import useValidCheckoutBackUrl from '../hooks/use-valid-checkout-back-url';
-import { getGiftCheckoutBackUrl } from '../lib/get-gift-checkout-back-url';
-import { leaveCheckout } from '../lib/leave-checkout';
 
 export const useCheckoutLeaveModal = ( {
-	siteUrl,
 	shouldClearCartWhenLeaving = true,
 }: {
-	siteUrl: string;
 	/** Whether leaving offers to empty the cart when it holds anything. */
 	shouldClearCartWhenLeaving?: boolean;
-} ) => {
+} = {} ) => {
 	const [ isModalVisible, setIsModalVisible ] = useState( false );
-	const [ stepBackUrl, setStepBackUrl ] = useState< string | undefined >( undefined );
-	const sitelessCheckoutType = useCheckoutSitelessType();
-	const forceCheckoutBackUrl = useValidCheckoutBackUrl( siteUrl, { sitelessCheckoutType } );
-	// When a flow supplies a dedicated "back to domains" URL, emptying the cart
-	// sends the user there rather than to the plan-step back URL — the plan they
-	// were choosing no longer exists, so the domain step is the right restart
-	// point. An explicit step-back URL still wins so the user's chosen step is
-	// honored.
-	const forceCheckoutBackUrlDomains = useValidCheckoutBackUrl( siteUrl, {
-		queryArgName: 'checkoutBackUrlDomains',
-		sitelessCheckoutType,
-	} );
+	const [ step, setStep ] = useState< CheckoutLeaveRequest[ 'step' ] >( undefined );
+	const onLeave = useCheckoutLeave();
 	const cartKey = useCheckoutCartKey();
 	const {
 		responseCart,
@@ -43,10 +27,6 @@ export const useCheckoutLeaveModal = ( {
 		loadingError: cartLoadingError,
 	} = useShoppingCart( cartKey );
 	const hasCartFailed = Boolean( cartLoadingError );
-	const giftBackUrl = getGiftCheckoutBackUrl( {
-		giftDetails: responseCart.gift_details,
-		referrer: document.referrer,
-	} );
 	const isGiftCheckout = useIsGiftCheckout();
 	const isAwaitingGiftDetails = isGiftCheckout && ! responseCart.gift_details;
 	// Used to lazily clear the siteless 'no-site'/'no-user' carts used by
@@ -60,12 +40,11 @@ export const useCheckoutLeaveModal = ( {
 	// `useShoppingCart()` to avoid eagerly fetching both siteless carts on
 	// every checkout page load.
 	const cartManagerClient = useShoppingCartManagerClient();
-	const previousPath = useSelector( getPreviousRoute );
 
 	const closeAndLeave = ( options?: {
 		userHasClearedCart?: boolean;
 		closedWithoutConfirmation?: boolean;
-		forceBackUrl?: string;
+		step?: CheckoutLeaveRequest[ 'step' ];
 	} ) => {
 		const userHasClearedCart = options?.userHasClearedCart ?? false;
 		if ( ! options?.closedWithoutConfirmation ) {
@@ -73,41 +52,38 @@ export const useCheckoutLeaveModal = ( {
 				user_has_cleared_cart: userHasClearedCart,
 			} );
 		}
-		leaveCheckout( {
-			siteSlug: siteUrl,
-			forceCheckoutBackUrl:
-				options?.forceBackUrl ?? stepBackUrl ?? forceCheckoutBackUrl ?? giftBackUrl,
-			previousPath,
-			tracksEvent: 'calypso_masterbar_close_clicked',
-			userHasClearedCart: userHasClearedCart,
+		recordTracksEvent( 'calypso_masterbar_close_clicked' );
+		onLeave( {
+			step: options && 'step' in options ? options.step : step,
+			hasClearedCart: userHasClearedCart,
 		} );
 	};
 
-	const confirmOrLeave = ( backUrl?: string ) => {
-		// A plain close must use the default back URL, not a step-back URL left
-		// over from an earlier `clickStepBack` whose modal was dismissed.
-		setStepBackUrl( backUrl );
+	const confirmOrLeave = ( stepToLeaveTo?: CheckoutLeaveRequest[ 'step' ] ) => {
+		// A plain close must not go to a step left over from an earlier
+		// `clickStepBack` whose modal was dismissed.
+		setStep( stepToLeaveTo );
 		if ( shouldClearCartWhenLeaving && responseCart.products.length > 0 ) {
 			recordTracksEvent( 'calypso_masterbar_checkout_close_modal_displayed' );
 			setIsModalVisible( true );
 			return;
 		}
-		closeAndLeave( { closedWithoutConfirmation: true, forceBackUrl: backUrl } );
+		closeAndLeave( { closedWithoutConfirmation: true, step: stepToLeaveTo } );
 	};
 
 	const clickClose = () => {
 		confirmOrLeave();
 	};
 
-	const clickStepBack = ( destinationUrl: string ) => {
-		confirmOrLeave( destinationUrl );
+	const clickStepBack = ( stepToLeaveTo: 'domains' | 'plans' ) => {
+		confirmOrLeave( stepToLeaveTo );
 	};
 
 	const clearCartAndLeave = async () => {
 		// `replaceProductsInCart` debounces the POST via setTimeout and resolves
-		// only after the server confirms. `closeAndLeave` triggers a hard
-		// navigation (`window.location.href = ...`) which cancels any in-flight
-		// or queued requests, so we have to await every cart-clear before
+		// only after the server confirms. The host's `onLeave` may do a hard
+		// navigation (Calypso sets `window.location.href`) which cancels any
+		// in-flight or queued requests, so we have to await every cart-clear before
 		// leaving — otherwise the items stay on the server and reappear when
 		// the user lands back on the signup step.
 		const clearPromises: Promise< unknown >[] = [ replaceProductsInCart( [] ) ];
@@ -130,10 +106,7 @@ export const useCheckoutLeaveModal = ( {
 				error: err instanceof Error ? err.message : String( err ),
 			} );
 		}
-		closeAndLeave( {
-			userHasClearedCart: true,
-			forceBackUrl: stepBackUrl ?? forceCheckoutBackUrlDomains,
-		} );
+		closeAndLeave( { userHasClearedCart: true } );
 	};
 
 	return {
@@ -148,14 +121,15 @@ export const useCheckoutLeaveModal = ( {
 		// that already holds products answers regardless, so later updates — a
 		// coupon, a tax recalculation — leave the control alone.
 		//
-		// "Where does a gift go?" is answered by `gift_details`, so gift checkouts
+		// "Where does a gift go?" is answered by `gift_details`, which the host
+		// reads to send the buyer back to the gifted site, so gift checkouts
 		// wait on that datum rather than on the cart settling: a 'no-user' cart
 		// never fetches and settles locally empty while the gifted plan is still
 		// in flight, and a 'no-site' cart may settle holding a leftover item from
 		// an earlier signup. Both look answerable before they are.
 		//
 		// A failed cart answers neither, but waiting on it would trap the user, so
-		// let them leave — without `gift_details` a gift falls back to `cancel_to`.
+		// let them leave — without `gift_details`, the host has to go elsewhere.
 		// The escape is not permanent: a later reload clears the error.
 		isLeaveDisabled:
 			! hasCartFailed &&
