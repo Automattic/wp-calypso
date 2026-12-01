@@ -4,7 +4,11 @@ import { NewSiteSuccessResponse, Site } from '@automattic/data-stores';
 import { SiteGoal } from '@automattic/data-stores/src/onboard';
 import { getTld, isFreeSubdomainQuery } from '@automattic/domain-search';
 import { guessTimezone, getLanguage } from '@automattic/i18n-utils';
-import { CartActionConnectionError, CartActionResponseError } from '@automattic/shopping-cart';
+import {
+	CartActionConnectionError,
+	CartActionResponseError,
+	convertRawResponseCartToResponseCart,
+} from '@automattic/shopping-cart';
 import debugFactory from 'debug';
 import { getLocaleSlug } from 'i18n-calypso';
 import wpcom from 'calypso/lib/wp'; // eslint-disable-line no-restricted-imports
@@ -398,6 +402,10 @@ const CART_FETCH_TIME_LIMIT_MS = 10000;
 // The fetch does not go through the cart manager. A manager reload that never answers leaves the
 // manager waiting for its cart, and the manager queues every later action while it waits. The
 // manager is shared, so the next add from the same page would never run.
+//
+// The raw cart can hold pseudo-products such as account credits. The manager removes them before it
+// stores a cart, so the fetch removes them the same way. Otherwise a replace that succeeded would
+// look like it left another item in the cart.
 function fetchServerCartWithTimeLimit( cartKey: CartKey ): Promise< ResponseCart > {
 	let timeoutId: ReturnType< typeof setTimeout > | undefined;
 	const timeLimit = new Promise< never >( ( _resolve, reject ) => {
@@ -407,9 +415,9 @@ function fetchServerCartWithTimeLimit( cartKey: CartKey ): Promise< ResponseCart
 		);
 	} );
 
-	return Promise.race( [ wpcomGetCart( cartKey ), timeLimit ] ).finally( () =>
-		clearTimeout( timeoutId )
-	);
+	return Promise.race( [ wpcomGetCart( cartKey ), timeLimit ] )
+		.then( convertRawResponseCartToResponseCart )
+		.finally( () => clearTimeout( timeoutId ) );
 }
 
 // A response error can be about another item in the cart, such as a stale invalid product. The

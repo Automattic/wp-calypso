@@ -375,6 +375,30 @@ describe( 'cart helpers', () => {
 				replaceProductsInCart( 'example.wordpress.com', cartItems, { throwOnError: true } )
 			).rejects.toBe( connectionError );
 		} );
+
+		// The server cart lists account credits as a product. The manager never shows it as a cart
+		// item, so it must not count as an item that the replace left behind.
+		test( 'replaceProductsInCart resolves when the server cart also lists account credits', async () => {
+			carts( {
+				server: [ ...requestedProducts, { product_slug: 'wordpress-com-credits', meta: '' } ],
+				manager: [],
+			} );
+
+			await expect(
+				replaceProductsInCart( 'example.wordpress.com', cartItems, { throwOnError: true } )
+			).resolves.toBeUndefined();
+		} );
+
+		test( 'replaceProductsInCart rejects when the server cart also holds a product that was not requested', async () => {
+			carts( {
+				server: [ ...requestedProducts, { product_slug: 'value_bundle', meta: '' } ],
+				manager: [],
+			} );
+
+			await expect(
+				replaceProductsInCart( 'example.wordpress.com', cartItems, { throwOnError: true } )
+			).rejects.toBe( connectionError );
+		} );
 	} );
 } );
 
