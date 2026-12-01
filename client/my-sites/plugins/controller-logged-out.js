@@ -128,18 +128,9 @@ const prefetchPlugin = async ( queryClient, store, { locale, pluginSlug } ) => {
 };
 
 /**
- * Prefetch the related plugins so their links are in the server-rendered HTML.
- *
- * The section is optional, so the wait is capped and the promise never rejects:
- * a slow or failing request must not hold up or disable the render of the plugin
- * itself. Bots get a longer cap because the rendered markup is cached for an hour,
- * and a render without the section would hide its links from crawlers until then.
- * The size must match the one `RelatedPlugins` requests for a logged-out visitor,
- * because it is part of the query key.
- * @param {Object} queryClient The react-query client to prefetch into
- * @param {string} pluginSlug The decoded plugin slug
- * @param {boolean} isBot Whether the request comes from a bot
- * @returns {Promise<void>} Resolves once the data is cached or the wait is over
+ * Prefetch related plugins for the SSR HTML. Never rejects, so it can't block the render.
+ * Bots wait longer because the markup is cached for an hour.
+ * The size must match what `RelatedPlugins` requests, as it's part of the query key.
  */
 const prefetchRelatedPlugins = ( queryClient, pluginSlug, isBot ) => {
 	const size = config.isEnabled( 'marketplace-redesign' )
