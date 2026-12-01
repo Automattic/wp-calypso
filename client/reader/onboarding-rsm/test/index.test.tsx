@@ -9,7 +9,10 @@ import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import React from 'react';
 import { type Mock, vi } from 'vitest';
-import { useSiteSubscriptions } from 'calypso/reader/data/site-subscriptions';
+import {
+	getCachedFollowedNonSelfSitesCount,
+	useSiteSubscriptions,
+} from 'calypso/reader/data/site-subscriptions';
 import { useFollowedTags } from 'calypso/reader/data/tags';
 import { useNonSelfSubscriptionsCount } from 'calypso/reader/following/hooks/use-non-self-subscriptions-count';
 import {
@@ -59,10 +62,11 @@ vi.mock( '@automattic/launchpad', () => ( {
 // dedicated "Close modal" button so tests can simulate the X / escape /
 // outside-click dismiss path that the real <Modal> wires up.
 vi.mock( '@wordpress/components', async () => {
-	const { Button } =
+	const { Button, Spinner } =
 		await vi.importActual< typeof import( '@wordpress/components' ) >( '@wordpress/components' );
 	return {
 		Button,
+		Spinner,
 		Modal: ( {
 			children,
 			headerActions,
@@ -123,6 +127,14 @@ vi.mock( 'calypso/reader/onboarding-rsm/interests-modal', () => ( {
 	),
 } ) );
 
+vi.mock( 'calypso/reader/onboarding-rsm/recommended-blogs-step', () => ( {
+	RecommendedBlogsStep: ( { onFinish }: { onFinish: () => void } ) => (
+		<div data-testid="recommended-blogs-step-content">
+			<button onClick={ onFinish }>Finish</button>
+		</div>
+	),
+} ) );
+
 vi.mock( 'calypso/reader/onboarding-rsm/subscribe-modal', () => ( {
 	__esModule: true,
 	default: ( { onFinish }: { onFinish: () => void } ) => (
@@ -130,6 +142,13 @@ vi.mock( 'calypso/reader/onboarding-rsm/subscribe-modal', () => ( {
 			<button onClick={ onFinish }>Finish</button>
 		</div>
 	),
+} ) );
+
+const mockGetLocaleSlug = vi.fn( () => 'en' );
+
+vi.mock( 'i18n-calypso', async () => ( {
+	...( await vi.importActual< typeof import( 'i18n-calypso' ) >( 'i18n-calypso' ) ),
+	getLocaleSlug: () => mockGetLocaleSlug(),
 } ) );
 
 // ── Redux / selectors ─────────────────────────────────────────────────────────
@@ -174,6 +193,7 @@ vi.mock( 'calypso/reader/data/tags', () => ( {
 
 vi.mock( 'calypso/reader/data/site-subscriptions', () => ( {
 	useSiteSubscriptions: vi.fn( () => ( { subscriptions: [] } ) ),
+	getCachedFollowedNonSelfSitesCount: vi.fn( () => 0 ),
 } ) );
 
 vi.mock( 'calypso/reader/following/hooks/use-non-self-subscriptions-count', () => ( {
@@ -207,6 +227,7 @@ vi.mock( '@automattic/calypso-config', () => {
 
 beforeEach( () => {
 	mockRefreshFollowingStreams.mockClear();
+	mockGetLocaleSlug.mockReturnValue( 'en' );
 	vi.mocked( flushOnboardingWelcomeDigest ).mockClear();
 	vi.mocked( savePreference ).mockClear();
 	vi.mocked( recordTracksEvent ).mockClear();
@@ -216,6 +237,7 @@ beforeEach( () => {
 
 	( useFollowedTags as Mock ).mockImplementation( () => ( { data: [], isPending: false } ) );
 	( useSiteSubscriptions as Mock ).mockReturnValue( { subscriptions: [] } );
+	vi.mocked( getCachedFollowedNonSelfSitesCount ).mockReturnValue( 0 );
 	( useNonSelfSubscriptionsCount as Mock ).mockImplementation( () => ( {
 		isLoading: false,
 		nonSelfSubscriptionsCount: 0,
@@ -258,12 +280,42 @@ describe( 'ReaderOnboardingRsm – back button navigation', () => {
 		await screen.findByTestId( 'interests-modal-content' );
 		await user.click( screen.getByRole( 'button', { name: 'Continue' } ) );
 
-		expect( await screen.findByTestId( 'subscribe-modal-content' ) ).toBeVisible();
+		expect( await screen.findByTestId( 'recommended-blogs-step-content' ) ).toBeVisible();
 		expect( screen.getByRole( 'button', { name: 'Back' } ) ).toBeVisible();
 
 		await user.click( screen.getByRole( 'button', { name: 'Back' } ) );
 
 		expect( await screen.findByTestId( 'interests-modal-content' ) ).toBeVisible();
+	} );
+} );
+
+describe( 'ReaderOnboardingRsm – discover step by locale', () => {
+	const openDiscoverStep = async ( user: ReturnType< typeof userEvent.setup > ) => {
+		await screen.findByTestId( 'welcome-modal-content' );
+		await user.click( screen.getByRole( 'button', { name: 'Pick your topics' } ) );
+		await screen.findByTestId( 'interests-modal-content' );
+		await user.click( screen.getByRole( 'button', { name: 'Continue' } ) );
+	};
+
+	it( 'shows the recommended blogs step in English', async () => {
+		const user = userEvent.setup();
+		renderWithProvider( <ReaderOnboardingRsm /> );
+
+		await openDiscoverStep( user );
+
+		expect( await screen.findByTestId( 'recommended-blogs-step-content' ) ).toBeVisible();
+		expect( screen.queryByTestId( 'subscribe-modal-content' ) ).not.toBeInTheDocument();
+	} );
+
+	it( 'keeps the earlier discover step in other languages', async () => {
+		mockGetLocaleSlug.mockReturnValue( 'de' );
+		const user = userEvent.setup();
+		renderWithProvider( <ReaderOnboardingRsm /> );
+
+		await openDiscoverStep( user );
+
+		expect( await screen.findByTestId( 'subscribe-modal-content' ) ).toBeVisible();
+		expect( screen.queryByTestId( 'recommended-blogs-step-content' ) ).not.toBeInTheDocument();
 	} );
 } );
 
@@ -291,7 +343,7 @@ describe( 'ReaderOnboardingRsm – stream refresh on step close', () => {
 		await user.click( screen.getByRole( 'button', { name: 'Pick your topics' } ) );
 		await screen.findByTestId( 'interests-modal-content' );
 		await user.click( screen.getByRole( 'button', { name: 'Continue' } ) );
-		await screen.findByTestId( 'subscribe-modal-content' );
+		await screen.findByTestId( 'recommended-blogs-step-content' );
 
 		mockRefreshFollowingStreams.mockClear();
 
@@ -334,7 +386,7 @@ describe( 'ReaderOnboardingRsm – stream refresh on step close', () => {
 		await user.click( screen.getByRole( 'button', { name: 'Pick your topics' } ) );
 		await screen.findByTestId( 'interests-modal-content' );
 		await user.click( screen.getByRole( 'button', { name: 'Continue' } ) );
-		await screen.findByTestId( 'subscribe-modal-content' );
+		await screen.findByTestId( 'recommended-blogs-step-content' );
 
 		mockRefreshFollowingStreams.mockClear();
 
@@ -409,7 +461,7 @@ describe( 'ReaderOnboardingRsm – step close vs navigation analytics', () => {
 		await user.click( screen.getByRole( 'button', { name: 'Pick your topics' } ) );
 		await screen.findByTestId( 'interests-modal-content' );
 		await user.click( screen.getByRole( 'button', { name: 'Continue' } ) );
-		await screen.findByTestId( 'subscribe-modal-content' );
+		await screen.findByTestId( 'recommended-blogs-step-content' );
 
 		vi.mocked( recordTracksEvent ).mockClear();
 		await user.click( screen.getByRole( 'button', { name: 'Back' } ) );
@@ -428,7 +480,7 @@ describe( 'ReaderOnboardingRsm – step close vs navigation analytics', () => {
 		await user.click( screen.getByRole( 'button', { name: 'Pick your topics' } ) );
 		await screen.findByTestId( 'interests-modal-content' );
 		await user.click( screen.getByRole( 'button', { name: 'Continue' } ) );
-		await screen.findByTestId( 'subscribe-modal-content' );
+		await screen.findByTestId( 'recommended-blogs-step-content' );
 
 		vi.mocked( recordTracksEvent ).mockClear();
 		await user.click( screen.getByRole( 'button', { name: 'Finish' } ) );
@@ -474,7 +526,7 @@ describe( 'ReaderOnboardingRsm – step close vs navigation analytics', () => {
 		await user.click( screen.getByRole( 'button', { name: 'Pick your topics' } ) );
 		await screen.findByTestId( 'interests-modal-content' );
 		await user.click( screen.getByRole( 'button', { name: 'Continue' } ) );
-		await screen.findByTestId( 'subscribe-modal-content' );
+		await screen.findByTestId( 'recommended-blogs-step-content' );
 
 		vi.mocked( recordTracksEvent ).mockClear();
 		await user.click( screen.getByRole( 'button', { name: 'Close modal' } ) );
@@ -493,7 +545,7 @@ describe( 'ReaderOnboardingRsm – welcome digest flush', () => {
 		await user.click( screen.getByRole( 'button', { name: 'Pick your topics' } ) );
 		await screen.findByTestId( 'interests-modal-content' );
 		await user.click( screen.getByRole( 'button', { name: 'Continue' } ) );
-		await screen.findByTestId( 'subscribe-modal-content' );
+		await screen.findByTestId( 'recommended-blogs-step-content' );
 	};
 
 	it( 'calls flushOnboardingWelcomeDigest when the user clicks Finish on the discover step', async () => {
@@ -546,7 +598,7 @@ describe( 'ReaderOnboardingRsm – welcome digest flush', () => {
 		await user.click( screen.getByRole( 'button', { name: 'Pick your topics' } ) );
 		await screen.findByTestId( 'interests-modal-content' );
 		await user.click( screen.getByRole( 'button', { name: 'Continue' } ) );
-		await screen.findByTestId( 'subscribe-modal-content' );
+		await screen.findByTestId( 'recommended-blogs-step-content' );
 		await user.click( screen.getByRole( 'button', { name: 'Back' } ) );
 		await screen.findByTestId( 'interests-modal-content' );
 		await user.click( screen.getByRole( 'button', { name: 'Back' } ) );
@@ -562,7 +614,7 @@ describe( 'ReaderOnboardingRsm – onboarding completion', () => {
 		await user.click( screen.getByRole( 'button', { name: 'Pick your topics' } ) );
 		await screen.findByTestId( 'interests-modal-content' );
 		await user.click( screen.getByRole( 'button', { name: 'Continue' } ) );
-		await screen.findByTestId( 'subscribe-modal-content' );
+		await screen.findByTestId( 'recommended-blogs-step-content' );
 	};
 
 	it( 'saves the completion preference and records completed when Finish is clicked', async () => {
@@ -601,19 +653,9 @@ describe( 'ReaderOnboardingRsm – onboarding completion', () => {
 			data: [ { slug: 'tech' }, { slug: 'food' } ],
 			isPending: false,
 		} ) );
-		// Mix of active non-self, stale (unfollowed), and self-owned to verify
-		// the filter — only the two active non-self entries should be counted.
-		// `nonSelfSubscriptionsCount` defaults to 0 here (per beforeEach), so
-		// the reported count comes from the follows query, not the
-		// `nonSelfSubscriptionsCount` baseline.
-		( useSiteSubscriptions as Mock ).mockReturnValue( {
-			subscriptions: [
-				{ is_following: true, is_owner: false },
-				{ is_following: true, is_owner: false },
-				{ is_following: false, is_owner: false },
-				{ is_following: true, is_owner: true },
-			],
-		} );
+		// Read from the cache when the event fires, so it includes follows the
+		// last render hasn't seen yet. `nonSelfSubscriptionsCount` is 0 here.
+		vi.mocked( getCachedFollowedNonSelfSitesCount ).mockReturnValue( 2 );
 
 		const user = userEvent.setup();
 		renderWithProvider( <ReaderOnboardingRsm /> );
@@ -639,7 +681,7 @@ describe( 'ReaderOnboardingRsm – onboarding completion', () => {
 			isLoading: false,
 			nonSelfSubscriptionsCount: 5,
 		} ) );
-		// Follows query intentionally empty — default mock returns [].
+		// The cached follows are still empty: the default mock returns 0.
 
 		const user = userEvent.setup();
 		renderWithProvider( <ReaderOnboardingRsm /> );
@@ -933,7 +975,7 @@ describe( 'ReaderOnboardingRsm - forceShow snapshot', () => {
 		await user.click( screen.getByRole( 'button', { name: 'Pick your topics' } ) );
 		await screen.findByTestId( 'interests-modal-content' );
 		await user.click( screen.getByRole( 'button', { name: 'Continue' } ) );
-		await screen.findByTestId( 'subscribe-modal-content' );
+		await screen.findByTestId( 'recommended-blogs-step-content' );
 
 		( getPreference as Mock ).mockImplementation( ( _state: unknown, key: string ) =>
 			key === READER_ONBOARDING_PREFERENCE_KEY ? true : null
@@ -946,7 +988,7 @@ describe( 'ReaderOnboardingRsm - forceShow snapshot', () => {
 		await waitFor( () => {
 			expect( onRender ).toHaveBeenLastCalledWith( false );
 		} );
-		expect( screen.queryByTestId( 'subscribe-modal-content' ) ).not.toBeInTheDocument();
+		expect( screen.queryByTestId( 'recommended-blogs-step-content' ) ).not.toBeInTheDocument();
 	} );
 
 	afterEach( () => {
@@ -979,7 +1021,7 @@ describe( 'ReaderOnboardingRsm – interests-step "has followed" state lifted to
 
 		// Advance to discover and then Back to interests; the modal remounts.
 		await user.click( screen.getByRole( 'button', { name: 'Continue' } ) );
-		await screen.findByTestId( 'subscribe-modal-content' );
+		await screen.findByTestId( 'recommended-blogs-step-content' );
 		await user.click( screen.getByRole( 'button', { name: 'Back' } ) );
 
 		// Fresh `InterestsModal` instance, but the parent still reports
