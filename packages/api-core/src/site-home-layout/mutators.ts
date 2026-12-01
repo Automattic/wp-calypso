@@ -1,13 +1,10 @@
 import { wpcom } from '../wpcom-fetcher';
-import type { HomeLayoutSkipParams } from './types';
 
-export async function skipHomeLayoutView(
-	siteId: number,
-	params: HomeLayoutSkipParams
-): Promise< unknown > {
+/** Skips a My Home view, e.g. `VIEW_REACTIVATE_EXPIRED_PLAN`, on every surface that reads the layout. */
+export async function skipHomeLayoutView( siteId: number, view: string ): Promise< void > {
 	return wpcom.req.post( {
 		path: `/sites/${ siteId }/home/layout/skip`,
 		apiNamespace: 'wpcom/v2',
-		body: params,
+		body: { view },
 	} );
 }

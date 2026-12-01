@@ -16,9 +16,8 @@ const ignore = () => undefined;
 /**
  * Settle what the sitewide expiry notice needs before a site page paints, so it
  * can outrank the page's own notices. A Simple site with no plan may be past
- * its revert, so its latest transfer is fetched, unless the site's own
- * `atomic_revival_step` already settles it (a step to show, or none at all).
- * In grace or inside the revert
+ * its revert, so its latest transfer is fetched, unless its
+ * `atomic_revival_step` already settles it. In grace or inside the revert
  * window the dismissal stamp is fetched too, so a dismissal made in wp-admin is
  * honoured. Nothing here may block the page: failures are swallowed and
  * retries are off, and `useSiteExpiryNotice` renders nothing for an errored query. Purchases are

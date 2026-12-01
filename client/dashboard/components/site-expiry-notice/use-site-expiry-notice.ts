@@ -41,7 +41,7 @@ export interface SiteExpiryNoticeOptions {
 	/** An Atomic site still has its plan or is about to be reverted; only a Simple site can be past the revert. */
 	isAtomic: boolean;
 
-	/** The revival step the server puts the site on (`getAtomicRevivalStep`): null for none, undefined before the backend sends it. */
+	/** From `getAtomicRevivalStep`: null for none, undefined before the backend sends it. */
 	atomicRevivalStep?: AtomicRevivalStep | null;
 	locale: string;
 }
@@ -73,8 +73,7 @@ export type SiteExpiryNoticeState =
 
 /**
  * Everything but the early warning outranks the page's own notices. A revival
- * step does so only on the site's landing page: it has no end date, and the
- * site is usable while it waits.
+ * step does so only on the landing page: it has no deadline.
  */
 export function isUrgentState( state: SiteExpiryNoticeState, isDashboardScreen: boolean ): boolean {
 	if ( state.kind === 'revival' ) {
@@ -83,11 +82,7 @@ export function isUrgentState( state: SiteExpiryNoticeState, isDashboardScreen: 
 	return state.kind === 'reverted' || state.stage !== 'early-warning';
 }
 
-/**
- * The server's revival step, once its copy reads in the viewer's language.
- * Until then the site gets what it got before the step existed: the generic
- * reverted notice in place of `renew-plan`, and nothing for the later steps.
- */
+/** The step to show; an untranslated one falls back to the generic reverted notice, or nothing. */
 export function getShownAtomicRevivalStep(
 	step: AtomicRevivalStep | null | undefined
 ): AtomicRevivalStep | null {
@@ -172,14 +167,11 @@ export function useSiteExpiryNotice(
 	// As in wp-admin: an Atomic site in grace still has plugins and themes to lose.
 	const isDismissibleGrace = stage === 'grace' && ! isAtomic;
 
-	// The server has already applied every rule to the revival step; only a
-	// plan notice outranks it.
 	const revivalStep = getShownAtomicRevivalStep( atomicRevivalStep );
 
-	// Only a Simple site with no plan can be past the revert. The generic
-	// notice is for a backend that does not send the step yet, or a step whose
-	// copy is not translated: once the server answers "no step" (say, after a
-	// dismissal) it shows nothing, so the probe is not needed either.
+	// Only a Simple site with no plan can be past the revert. Once the server
+	// answers "no step" (say, after a dismissal) the generic notice is not
+	// shown either, so the probe is skipped.
 	const mayBeReverted =
 		hasPurchases && ! purchase && ! isAtomic && atomicRevivalStep !== null && ! revivalStep;
 

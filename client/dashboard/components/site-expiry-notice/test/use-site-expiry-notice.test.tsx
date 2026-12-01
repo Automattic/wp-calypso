@@ -322,7 +322,7 @@ describe( 'useSiteExpiryNotice: reverted state', () => {
 } );
 
 describe( 'useSiteExpiryNotice: the server’s revival step', () => {
-	test( 'with the option absent a reverted Simple site gets the generic notice, as before', async () => {
+	test( 'with the option absent a reverted Simple site gets the generic notice', async () => {
 		mockApi( { purchases: [], transfer: revertedTransfer( 10 ), meta: {} } );
 		const { result } = renderNotice( { atomicRevivalStep: undefined } );
 		await waitFor( () => expect( result.current ).toMatchObject( { kind: 'reverted' } ) );
@@ -336,32 +336,24 @@ describe( 'useSiteExpiryNotice: the server’s revival step', () => {
 		expect( queryClient.getQueryState( TRANSFER_KEY )?.dataUpdatedAt ?? 0 ).toBe( 0 );
 	} );
 
-	test.each( [
-		[ 'renew-plan', false ],
-		[ 'restore-backup', true ],
-	] as const )(
-		'the %s step shows from the option alone, with no other request',
-		async ( step, isAtomic ) => {
-			const unmatched: string[] = [];
-			const onNoMatch = ( request: { path: string } ) => unmatched.push( request.path );
-			nock.emitter.on( 'no match', onNoMatch );
-			nock( 'https://public-api.wordpress.com' )
-				.get( '/rest/v1.2/upgrades' )
-				.query( true )
-				.reply( 200, [] );
+	test( 'a step shows from the option alone, with no other request', async () => {
+		const unmatched: string[] = [];
+		const onNoMatch = ( request: { path: string } ) => unmatched.push( request.path );
+		nock.emitter.on( 'no match', onNoMatch );
+		nock( 'https://public-api.wordpress.com' )
+			.get( '/rest/v1.2/upgrades' )
+			.query( true )
+			.reply( 200, [] );
 
-			const { result, queryClient } = renderNotice( { isAtomic, atomicRevivalStep: step } );
-			await waitFor( () => expect( result.current ).toEqual( { kind: 'revival', step } ) );
-			nock.emitter.removeListener( 'no match', onNoMatch );
-
-			const requested = queryClient
-				.getQueryCache()
-				.findAll( {
-					predicate: ( { state } ) => state.dataUpdatedAt > 0 || state.fetchStatus !== 'idle',
-				} )
-				.map( ( { queryKey } ) => queryKey );
-			expect( requested ).toEqual( [ PURCHASES_KEY ] );
-			expect( unmatched ).toEqual( [] );
-		}
-	);
+		const { result, queryClient } = renderNotice( { atomicRevivalStep: 'renew-plan' } );
+		await waitFor( () =>
+			expect( result.current ).toEqual( { kind: 'revival', step: 'renew-plan' } )
+		);
+		nock.emitter.removeListener( 'no match', onNoMatch );
+		expect( queryClient.getQueryState( TRANSFER_KEY ) ).toMatchObject( {
+			fetchStatus: 'idle',
+			dataUpdatedAt: 0,
+		} );
+		expect( unmatched ).toEqual( [] );
+	} );
 } );

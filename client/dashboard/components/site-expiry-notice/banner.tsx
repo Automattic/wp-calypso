@@ -13,9 +13,7 @@ export interface SiteExpiryNoticeBannerProps {
 	eventProperties?: Record< string, unknown >;
 	renewReturnUrl?: string;
 	viewOtherPlansUrl?: string;
-	/** Where the `activate-hosting` revival step sends the reader. */
 	activateHostingUrl?: string;
-	/** Where the `restore-backup` revival step sends the reader. */
 	restoreBackupUrl?: string;
 	onContactSupport?: ( message: string ) => void;
 }

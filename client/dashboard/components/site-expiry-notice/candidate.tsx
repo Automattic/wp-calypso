@@ -20,7 +20,7 @@ const SITE_ROUTE_ID = '/sites/$siteSlug';
 
 export interface SiteExpiryNoticeCandidate {
 	node: ReactNode;
-	/** Outranks the page's own notices: a week or less to go, already lapsed, or a revival step on the site's landing page. */
+	/** Outranks the page's own notices: a week or less to go, already lapsed, or a revival step on the overview. */
 	isUrgent: boolean;
 }
 
