@@ -135,11 +135,7 @@ const StoryDomainSearch = ( {
 		query: currentQuery,
 		slots,
 		config: { showNamePulseSearch: true, showBundleSuggestions: true, allowsUsingOwnDomain: true },
-		events: {
-			onQueryChange: setCurrentQuery,
-			onQueryClear: () => setCurrentQuery( '' ),
-			onExternalDomainClick: () => {},
-		},
+		events: { onQueryChange: setCurrentQuery, onQueryClear: () => setCurrentQuery( '' ) },
 	} );
 
 	return (
@@ -214,11 +210,7 @@ export const FqdnWithoutOwnBundle = () => <StoryDomainSearch query="icecream.blo
 // No card for a taken name; the bundle moves under Top results.
 export const FqdnTaken = () => <StoryDomainSearch query="icecream.io" />;
 
-// Registered elsewhere: the notice offers to bring it over, by transfer or by connecting it.
-export const FqdnTransferrable = () => (
-	<StoryDomainSearch query="icecream.io" queryStatus={ DomainAvailabilityStatus.TRANSFERRABLE } />
-);
-
+// Registered elsewhere and can only be connected; a transferrable domain shows the same notice.
 export const FqdnConnectOnly = () => (
 	<StoryDomainSearch query="icecream.io" queryStatus={ DomainAvailabilityStatus.MAPPABLE } />
 );

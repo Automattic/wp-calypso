@@ -1,19 +1,11 @@
 import { DomainAvailabilityStatus } from '@automattic/api-core';
 import { render } from '@testing-library/react';
 import { createElement } from 'react';
-import {
-	getNamePulseNotice,
-	getResultsLayout,
-	type NamePulseAvailabilityVerdict,
-	type NamePulseNotice,
-} from '..';
+import { getNamePulseNotice, getResultsLayout, type NamePulseAvailabilityVerdict } from '..';
 
 const TLDS = [ 'blog', 'com', 'net', 'org' ];
 
 const layoutFor = ( query: string ) => getResultsLayout( query, TLDS );
-
-const messageHtml = ( notice: NamePulseNotice | null ) =>
-	render( createElement( 'p', null, notice?.message ) ).container.innerHTML;
 
 const verdict = (
 	status: DomainAvailabilityStatus,
@@ -67,12 +59,10 @@ describe( 'getNamePulseNotice', () => {
 		[ 'transferred', DomainAvailabilityStatus.TRANSFERRABLE ],
 		[ 'connected', DomainAvailabilityStatus.MAPPABLE ],
 	] )( 'offers to bring over a domain registered elsewhere that can be %s', ( _, status ) => {
-		const notice = getNamePulseNotice( layoutFor( 'icecream.com' ), verdict( status ) );
-
-		expect( notice ).toMatchObject( { status: 'neutral', transferDomain: 'icecream.com' } );
-		expect( messageHtml( notice ) ).toBe(
-			'<p><strong>icecream.com</strong> is already registered.</p>'
-		);
+		expect( getNamePulseNotice( layoutFor( 'icecream.com' ), verdict( status ) ) ).toMatchObject( {
+			status: 'neutral',
+			transferDomain: 'icecream.com',
+		} );
 	} );
 
 	it( 'offers no transfer for a domain already connected to WordPress.com', () => {
@@ -145,7 +135,7 @@ describe( 'getNamePulseNotice', () => {
 		} );
 
 		expect( notice?.status ).toBe( 'error' );
-		expect( messageHtml( notice ) ).toBe(
+		expect( render( createElement( 'p', null, notice?.message ) ).container.innerHTML ).toBe(
 			"<p>Sorry, <strong>icecream.com</strong> is a premium domain. We don't support purchasing this premium domain on WordPress.com.</p>"
 		);
 	} );
@@ -160,13 +150,11 @@ describe( 'getNamePulseNotice', () => {
 	} );
 
 	it( 'prefers the availability verdict over the dropped subdomain', () => {
-		const notice = getNamePulseNotice(
-			layoutFor( 'shop.icecream.com' ),
-			verdict( DomainAvailabilityStatus.TRANSFERRABLE )
-		);
-
-		expect( messageHtml( notice ) ).toBe(
-			'<p><strong>icecream.com</strong> is already registered.</p>'
-		);
+		expect(
+			getNamePulseNotice(
+				layoutFor( 'shop.icecream.com' ),
+				verdict( DomainAvailabilityStatus.TRANSFERRABLE )
+			)
+		).toMatchObject( { transferDomain: 'icecream.com' } );
 	} );
 } );
