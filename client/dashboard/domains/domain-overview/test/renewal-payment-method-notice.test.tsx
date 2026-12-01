@@ -110,7 +110,7 @@ describe( '<RenewalPaymentMethodNotice>', () => {
 	} );
 
 	test.each< [ string, Partial< Domain >, Partial< Purchase > ] >( [
-		[ 'the purchase cannot be renewed right now', {}, { can_explicit_renew: false } ],
+		[ 'the purchase cannot be renewed', {}, { can_explicit_renew: false, is_renewable: false } ],
 		[ 'the TLD is in maintenance', { tld_maintenance_end_time: 1900000000 }, {} ],
 	] )(
 		'only offers auto-renew for a domain close to expiring when %s',
@@ -125,6 +125,19 @@ describe( '<RenewalPaymentMethodNotice>', () => {
 			expect( screen.queryByRole( 'link', { name: 'Renew domain' } ) ).not.toBeInTheDocument();
 		}
 	);
+
+	test.each< [ string, Partial< Purchase > ] >( [
+		[ 'can_explicit_renew', { can_explicit_renew: true, is_renewable: false } ],
+		[ 'is_renewable', { can_explicit_renew: false, is_renewable: true } ],
+	] )( 'offers to renew when only %s is set, like the header button', async ( _, purchase ) => {
+		renderNotice(
+			{ auto_renewing: false },
+			{ ...AUTO_RENEW_OFF, expiry_date: daysFromNow( 30 ), ...purchase }
+		);
+
+		expect( await screen.findByText( EXPIRING_SOON_TITLE ) ).toBeVisible();
+		expect( screen.getByRole( 'link', { name: 'Renew domain' } ) ).toBeVisible();
+	} );
 
 	test( 'offers to renew once the purchase is past its expiry date', async () => {
 		renderNotice(

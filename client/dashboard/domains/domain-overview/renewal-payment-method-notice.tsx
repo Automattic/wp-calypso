@@ -45,7 +45,9 @@ function getRenewalProblem( domain: Domain, purchase?: Purchase ): RenewalProble
 		return null;
 	}
 
-	const canRenewNow = purchase.can_explicit_renew && ! isTldInMaintenance( domain );
+	// Matches the condition for the "Renew now" button in the page header.
+	const canRenewNow =
+		( purchase.can_explicit_renew || purchase.is_renewable ) && ! isTldInMaintenance( domain );
 	// The purchase can pass its expiry date before the domain is flagged as expired.
 	const isPastExpiry = !! purchase.expiry_date && new Date( purchase.expiry_date ) < new Date();
 
