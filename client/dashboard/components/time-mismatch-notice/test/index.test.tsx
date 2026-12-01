@@ -165,10 +165,7 @@ describe( 'TimeMismatchNotice', () => {
 		const offsetHours = getOffsetHours();
 		mockPreferences();
 
-		let release!: () => void;
-		const released = new Promise< void >( ( resolve ) => {
-			release = resolve;
-		} );
+		const { promise: released, resolve: release } = Promise.withResolvers< void >();
 		nock( 'https://public-api.wordpress.com:443' )
 			.post( '/rest/v1.1/me/preferences' )
 			.reply( async () => {

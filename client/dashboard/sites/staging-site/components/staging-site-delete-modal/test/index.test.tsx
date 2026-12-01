@@ -147,10 +147,7 @@ describe( 'StagingSiteDeleteModal', () => {
 	describe( 'Loading State', () => {
 		test( 'disables buttons when mutation is pending', async () => {
 			const user = userEvent.setup();
-			let release!: () => void;
-			const released = new Promise< void >( ( resolve ) => {
-				release = resolve;
-			} );
+			const { promise: released, resolve: release } = Promise.withResolvers< void >();
 			mockStagingSiteDelete( 200, {}, released );
 			mockProductionSite();
 			render( <StagingSiteDeleteModal site={ mockStagingSite } onClose={ vi.fn() } /> );

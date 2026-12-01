@@ -1569,14 +1569,10 @@ describe( 'reader-atmosphere hooks', () => {
 				seedTimeline( client, [ { items: [ target, otherPost ], cursor: null } ], [ undefined ] );
 
 				// Both likes stay pending until the test has seen their optimistic state.
-				let releaseFailure!: () => void;
-				const failureReleased = new Promise< void >( ( resolve ) => {
-					releaseFailure = resolve;
-				} );
-				let releaseSuccess!: () => void;
-				const successReleased = new Promise< void >( ( resolve ) => {
-					releaseSuccess = resolve;
-				} );
+				const { promise: failureReleased, resolve: releaseFailure } =
+					Promise.withResolvers< void >();
+				const { promise: successReleased, resolve: releaseSuccess } =
+					Promise.withResolvers< void >();
 				nock( BASE )
 					.post( `/wpcom/v2/reader/atmosphere/connections/${ CONNECTION_ID }/likes`, {
 						post_uri: TARGET_URI,

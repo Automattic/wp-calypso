@@ -96,10 +96,7 @@ test( 'banner can not be dismissed when storage is exceeded', async () => {
 
 test( 'banner can be dismissed when storage is over 80%', async () => {
 	const user = userEvent.setup();
-	let release!: () => void;
-	const released = new Promise< void >( ( resolve ) => {
-		release = resolve;
-	} );
+	const { promise: released, resolve: release } = Promise.withResolvers< void >();
 	mockTestEndpoints( {
 		storage_used_bytes: 850,
 		max_storage_bytes: 1000,

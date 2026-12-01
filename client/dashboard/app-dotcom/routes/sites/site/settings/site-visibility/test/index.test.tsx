@@ -87,12 +87,9 @@ function mockSettings( settings: SiteSettings ) {
 
 // The save stays pending until the test calls `release`, so it can check the disabled button.
 function mockSettingsSaved( settings: SiteSettings ) {
-	let release!: () => void;
-	const released = new Promise< void >( ( resolve ) => {
-		release = resolve;
-	} );
+	const { promise: released, resolve: release } = Promise.withResolvers< void >();
 	const scope = nock( 'https://public-api.wordpress.com' )
-		.post( `/rest/v1.4/sites/${ site.ID }/settings`, settings )
+		.post( `/rest/v1.4/sites/${ site.ID }/settings`, { ...settings } )
 		.reply( async () => {
 			await released;
 			return [ 200 ];
