@@ -1,4 +1,3 @@
-import { createClient, createTextMessage } from '@automattic/agenttic-client';
 import apiFetch from '@wordpress/api-fetch';
 import wpcomRequest, { canAccessWpcomApis } from 'wpcom-proxy-request';
 import { fetchOdieChat } from './use-odie-chat';
@@ -9,6 +8,19 @@ const API_URL = 'https://public-api.wordpress.com/wpcom/v2';
 // Each update renders the whole chat, so show the text at most this often.
 const TEXT_UPDATE_INTERVAL_MS = 100;
 const TOKEN_LIFETIME_MS = 25 * 60 * 1000;
+
+// Loaded on demand, because only chats that use the agent endpoint need it.
+const loadAgentClient = () =>
+	import( /* webpackChunkName: "odie-agent-client" */ '@automattic/agenttic-client' );
+
+/**
+ * Load the client before a message is sent, while the message can still go to `/odie/chat` instead.
+ */
+export const canLoadAgentClient = () =>
+	loadAgentClient().then(
+		() => true,
+		() => false
+	);
 
 // Kept in memory only: hosts persist their React Query cache, and a token must not be stored.
 const tokens = new Map< number, { token: string; expires: number } >();
@@ -112,6 +124,7 @@ export const sendAgentMessage = async ( {
 	signal,
 	onText,
 }: SendAgentMessageParams ): Promise< ReturnedChat > => {
+	const { createClient, createTextMessage } = await loadAgentClient();
 	const client = createClient( {
 		agentId: botSlug,
 		agentUrl: `${ API_URL }/ai/agent`,

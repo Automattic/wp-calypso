@@ -31,7 +31,7 @@ import { getBotSlug } from '../utils/get-bot-slug';
 import { getOpenLiveInteractions } from '../utils/get-open-live-interactions';
 import { getIsAgentsManagerAvailable } from '../utils/is-agents-manager-available';
 import { withStreamingMessage, withoutStreamingMessage } from '../utils/streaming-message';
-import { getAgentToken, sendAgentMessage } from './odie-agent';
+import { canLoadAgentClient, getAgentToken, sendAgentMessage } from './odie-agent';
 import { requestLoggedOutWpcomOdie } from './request-logged-out-wpcom-odie';
 import { useCurrentSupportInteraction } from './use-current-support-interaction';
 import { useManageSupportInteraction } from '.';
@@ -288,7 +288,10 @@ export const useSendOdieMessage = ( signal: AbortSignal ) => {
 			// Only fall back to `/odie/chat` before anything is sent: after that, the agent may have
 			// stored the message and acted on it, so sending it again could repeat both.
 			// A logged-out chat stays anonymous, even when a logged-in user continues it.
-			if ( token || ( isAgentAvailable && isLoggedOutSession ) ) {
+			if (
+				( token || ( isAgentAvailable && isLoggedOutSession ) ) &&
+				( await canLoadAgentClient() )
+			) {
 				const streamingMessageId = generateUUID();
 				return sendAgentMessage( {
 					token,
