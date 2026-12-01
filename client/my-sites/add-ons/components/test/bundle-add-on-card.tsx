@@ -278,9 +278,11 @@ describe( 'BundleAddOnCard', () => {
 
 		await elapse( POLL_INTERVAL_MS );
 
-		expect( screen.getByText( 'Installed' ) ).toBeVisible();
+		// The poll can land at the last moment of `elapse()`, and React Query delivers its result
+		// on a zero-delay timer, so wait for the render.
+		expect( await screen.findByText( 'Installed' ) ).toBeVisible();
 		expect( container.querySelector( '.spinner' ) ).not.toBeInTheDocument();
-		expect( requestSite ).toHaveBeenCalledTimes( 2 );
+		await waitFor( () => expect( requestSite ).toHaveBeenCalledTimes( 2 ) );
 	} );
 
 	it( 'refreshes the site again when the plugin poll after a transfer times out', async () => {
