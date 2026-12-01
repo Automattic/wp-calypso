@@ -356,7 +356,11 @@ export default function PressableSection( {
 			if ( isInCart ) {
 				return getCartActionLabel( isReferralMode, true, true );
 			}
-			if ( ! isReferralMode && ! isCurrentPlan && hasOtherPlanInCart ) {
+			if ( hasOtherPlanInCart && isReferralMode ) {
+				/* translators: %s is the name of the plan. */
+				return sprintf( __( 'Update referral to %s' ), planName );
+			}
+			if ( hasOtherPlanInCart && ! isCurrentPlan ) {
 				/* translators: %s is the name of the plan. */
 				return sprintf( __( 'Update cart to %s' ), planName );
 			}
