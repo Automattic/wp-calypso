@@ -20,6 +20,7 @@ import { useInitialIsInStepContainerV2FlowContext } from 'calypso/layout/utils';
 import { recordAddEvent } from 'calypso/lib/analytics/cart';
 import PageViewTracker from 'calypso/lib/analytics/page-view-tracker';
 import { recordTracksEvent } from 'calypso/lib/analytics/tracks';
+import { isWcMobileApp } from 'calypso/lib/mobile-app';
 import useSiteDomains from 'calypso/my-sites/checkout/src/hooks/use-site-domains';
 import { useDispatch } from 'calypso/state';
 import { errorNotice, infoNotice } from 'calypso/state/notices/actions';
@@ -492,10 +493,14 @@ export default function CheckoutMain( {
 				isJetpackNotAtomic,
 				isGravatarDomain,
 				isStepContainerV2,
+				isWooMobileApp: isWcMobileApp(),
+				signupFlowName: signupFlow?.name,
 				includeGiftsAndRenewals: !! checkoutRedesignPreview?.includeGiftsAndRenewals,
 			} ),
 	} );
 	const checkoutRedesignVariant = checkoutRedesign.variant;
+	// A failed payment belongs to this visit: opening checkout again starts clean.
+	useEffect( () => () => paymentErrorStore.set( null ), [] );
 
 	const currentTaxCountryCode = responseCart.tax.location.country_code;
 

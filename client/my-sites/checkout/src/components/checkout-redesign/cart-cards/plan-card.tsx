@@ -1,3 +1,4 @@
+import { hasUpgradeCredit, UpgradeCreditInformation } from '@automattic/wpcom-checkout';
 import { Button, Notice, __experimentalVStack as VStack } from '@wordpress/components';
 import { wordpress } from '@wordpress/icons';
 import { useTranslate } from 'i18n-calypso';
@@ -106,6 +107,12 @@ export function PlanCard( {
 						<span>{ current && <PlanRenewal variant={ current } currency={ currency } /> }</span>
 						{ remove }
 					</div>
+					{ /* An upgrade's credit from the current plan, as today's line items say it. */ }
+					{ hasUpgradeCredit( product ) && (
+						<span className="checkout-redesign-cart-cards__deal">
+							<UpgradeCreditInformation product={ product } />
+						</span>
+					) }
 				</div>
 			</div>
 
@@ -153,7 +160,14 @@ export function PlanCard( {
 			) }
 
 			<Reveal
-				show={ !! ( current?.termIntervalInMonths === 1 && hasDomainInCart && yearly ) }
+				show={
+					!! (
+						onChangeSelection &&
+						current?.termIntervalInMonths === 1 &&
+						hasDomainInCart &&
+						yearly
+					)
+				}
 				gap={ 16 }
 			>
 				<Notice status="warning" isDismissible={ false }>
@@ -172,7 +186,14 @@ export function PlanCard( {
 			</Reveal>
 
 			<Reveal
-				show={ !! ( current?.termIntervalInMonths === 12 && twoYears && twoYearSaving > 0 ) }
+				show={
+					!! (
+						onChangeSelection &&
+						current?.termIntervalInMonths === 12 &&
+						twoYears &&
+						twoYearSaving > 0
+					)
+				}
 				gap={ 16 }
 			>
 				<div className="checkout-redesign-cart-cards__nudge">

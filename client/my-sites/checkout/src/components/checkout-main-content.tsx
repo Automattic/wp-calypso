@@ -244,8 +244,13 @@ function ConditionalContactDetailsMessage( {
 		return (
 			<ContactDetailsFormDescription className="checkout-redesign-contact-note">
 				{ translate(
-					'Needed to register your domain. Privacy protection keeps it out of the public record.'
-				) }
+					'Needed to register your domain. Privacy protection, included for eligible domains, keeps it out of the public record.'
+				) }{ ' ' }
+				<InlineSupportLink
+					supportContext="domain-contact-information-requirements"
+					showText={ false }
+					linkTitle={ translate( 'Learn more' ) }
+				/>
 			</ContactDetailsFormDescription>
 		);
 	}

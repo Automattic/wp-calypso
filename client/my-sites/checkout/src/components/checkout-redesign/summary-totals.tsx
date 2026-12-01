@@ -72,16 +72,30 @@ export function SummaryTotals( { isCompact = false }: { isCompact?: boolean } ) 
 		return translate( 'Sale: %(productName)s', { args: { productName: product.product_name } } );
 	};
 	const savingParts = [
-		...responseCart.products.map( ( product ) => ( {
-			label: getDealLabel( product ),
-			amount:
+		...responseCart.products.flatMap( ( product ) => {
+			const amount =
 				Math.max(
 					product.item_subtotal_integer,
 					getSimulatedCostBeforeDiscounts( product, monthlyPrices )
 				) -
 				product.item_subtotal_integer -
-				( product.coupon_savings_integer ?? 0 ),
-		} ) ),
+				( product.coupon_savings_integer ?? 0 );
+			// An upgrade's credit from the current plan is its own saving, not the term's.
+			const upgradeCredit = Math.min(
+				amount,
+				( product.cost_overrides ?? [] )
+					.filter( ( override ) => override.override_code === 'recent-plan-proration' )
+					.reduce(
+						( total, override ) =>
+							total + override.old_subtotal_integer - override.new_subtotal_integer,
+						0
+					)
+			);
+			return [
+				{ label: getDealLabel( product ), amount: amount - upgradeCredit },
+				{ label: translate( 'Upgrade credit' ), amount: upgradeCredit },
+			];
+		} ),
 		{
 			label: responseCart.coupon
 				? translate( 'Coupon: %(code)s', { args: { code: responseCart.coupon } } )

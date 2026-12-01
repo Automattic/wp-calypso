@@ -7,14 +7,16 @@ import {
 	createShoppingCartManagerClient,
 	getEmptyResponseCart,
 } from '@automattic/shopping-cart';
-import { screen, within } from '@testing-library/react';
+import { cleanup, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { vi } from 'vitest';
 import { renderWithProvider } from 'calypso/test-helpers/testing-library';
 import {
+	domainProduct,
 	domainTransferProduct,
 	gSuiteProduct,
 	oneTimePurchase,
+	planWithBundledDomain,
 	planWithoutDomain,
 	professionalEmailAnnual,
 	siteId,
@@ -47,13 +49,15 @@ function renderCards(
 	removeProductFromCart = vi.fn< ( uuid: string ) => Promise< ResponseCart > >( async () =>
 		getEmptyResponseCart()
 	),
-	onChangeSelection?: OnChangeItemVariant
+	onChangeSelection?: OnChangeItemVariant,
+	cartChanges: Partial< ResponseCart > = {}
 ) {
 	const cart: ResponseCart = {
 		...getEmptyResponseCart(),
 		cart_key: siteId,
 		currency: 'USD',
 		products: products.map( ( product ) => ( { ...product, currency: 'USD' } ) ),
+		...cartChanges,
 	};
 	const managerClient = createShoppingCartManagerClient( {
 		getCart: async () => cart,
@@ -169,6 +173,48 @@ describe( 'Cart cards for carts the test account can’t make', () => {
 		productVariants.list = [];
 	} );
 
+	it( 'names an upgrade’s credit from the current plan, as today’s line items do', async () => {
+		renderCards( [
+			{
+				...planWithoutDomain,
+				item_original_subtotal_integer: 14400,
+				item_subtotal_integer: 10000,
+				cost_overrides: [
+					{
+						human_readable_reason: 'Proration',
+						override_code: 'recent-plan-proration',
+						old_subtotal_integer: 14400,
+						new_subtotal_integer: 10000,
+						does_override_original_cost: false,
+						percentage: 0,
+						first_unit_only: false,
+					},
+				],
+			},
+		] );
+		expect(
+			await screen.findByText( 'Upgrade Credit: $44 applied in first year only' )
+		).toBeVisible();
+	} );
+
+	it( 'says how much extra space it buys, as today’s line items do', async () => {
+		renderCards( [
+			{
+				...oneTimePurchase,
+				product_name: 'Space Upgrade',
+				product_slug: 'wordpress_com_1gb_space_addon_yearly',
+				is_one_time_purchase: false,
+				quantity: 50,
+				current_quantity: 0,
+				item_original_subtotal_integer: 5000,
+				item_subtotal_integer: 5000,
+			},
+		] );
+		const item = await itemOf( 'Space Upgrade' );
+		expect( within( item ).getByText( /50 GB extra space/ ) ).toBeVisible();
+		expect( within( item ).getByText( /Total extra space after purchase: 50 GB/ ) ).toBeVisible();
+	} );
+
 	it( 'says how many mailboxes an email renewal covers', async () => {
 		renderCards( [
 			{
@@ -261,6 +307,19 @@ describe( 'Cart cards for carts the test account can’t make', () => {
 		expect( new Set( removed ).size ).toBe( 2 );
 	} );
 
+	it( 'says a premium domain is premium, as today’s line items do', async () => {
+		renderCards( [
+			{
+				...domainProduct,
+				meta: 'premium-example.com',
+				item_original_cost_integer: 50000,
+				extra: { premium: true },
+			},
+		] );
+		const item = await itemOf( 'premium-example.com' );
+		expect( within( item ).getByText( /Premium domain, renews at/ ) ).toBeVisible();
+	} );
+
 	it( 'shows a gift domain as a gift: no renewal price, no length to pick', async () => {
 		renderCards( [
 			{
@@ -275,5 +334,146 @@ describe( 'Cart cards for carts the test account can’t make', () => {
 		expect( within( item ).getByText( 'Gift' ) ).toBeVisible();
 		expect( within( item ).queryByText( /Renews at/ ) ).not.toBeInTheDocument();
 		expect( within( item ).queryByRole( 'combobox' ) ).not.toBeInTheDocument();
+	} );
+} );
+
+describe( 'Cart cards when the plan’s free year moves to another domain', () => {
+	const length = ( noun: string, volume: number, priceInteger: number ) =>
+		( {
+			variantLabel: { noun, adjective: noun },
+			productSlug: 'domain_reg',
+			productId: domainProduct.product_id,
+			volume,
+			priceInteger,
+			priceBeforeDiscounts: priceInteger,
+			termIntervalInMonths: 12 * volume,
+			termIntervalInDays: 0,
+			productBillingTermInMonths: 12 * volume,
+			currency: 'USD',
+		} ) as WPCOMProductVariant;
+	const domain = (
+		meta: string,
+		volume: number,
+		subtotal: number,
+		original: number,
+		isBundled: boolean
+	): ResponseCartProduct => ( {
+		...domainProduct,
+		uuid: meta,
+		meta,
+		volume,
+		is_bundled: isBundled,
+		item_subtotal_integer: subtotal,
+		item_original_subtotal_integer: original,
+		item_original_cost_integer: 1300,
+	} );
+	const plan = ( domainToBundle: string ) => ( {
+		...planWithBundledDomain,
+		extra: { ...planWithBundledDomain.extra, domain_to_bundle: domainToBundle },
+	} );
+	const menuFor = ( meta: string ) =>
+		screen.findByRole( 'combobox', { name: `Registration length for ${ meta }` } );
+	const optionNames = ( menu: HTMLElement ) =>
+		within( menu )
+			.getAllByRole( 'option' )
+			.map( ( option ) => option.textContent );
+
+	beforeEach( () => {
+		productVariants.list = [
+			length( 'One year', 1, 1300 ),
+			length( 'Two years', 2, 2600 ),
+			length( 'Hundred years', 100, 200000 ),
+		];
+	} );
+	afterEach( () => {
+		productVariants.list = [];
+	} );
+
+	it( 'offers no term or length with a partner coupon, as today’s line items', async () => {
+		renderCards(
+			[ plan( 'first-example.com' ), domain( 'first-example.com', 1, 0, 1300, true ) ],
+			undefined,
+			vi.fn(),
+			{ coupon: 'IONOS_EXAMPLE' }
+		);
+		await itemOf( 'first-example.com' );
+		expect( screen.queryByRole( 'radiogroup' ) ).not.toBeInTheDocument();
+		expect( screen.queryByRole( 'combobox' ) ).not.toBeInTheDocument();
+	} );
+
+	it( 'offers no term or length on items that hide them, as today’s line items', async () => {
+		renderCards(
+			[
+				{
+					...plan( 'first-example.com' ),
+					extra: { domain_to_bundle: 'first-example.com', hideProductVariants: true },
+				},
+				{
+					...domain( 'first-example.com', 1, 0, 1300, true ),
+					extra: { hideProductVariants: true },
+				},
+			],
+			undefined,
+			vi.fn()
+		);
+		await itemOf( 'first-example.com' );
+		expect( screen.queryByRole( 'radiogroup' ) ).not.toBeInTheDocument();
+		expect( screen.queryByRole( 'combobox' ) ).not.toBeInTheDocument();
+	} );
+
+	// Recorded from the cart: picking two years for the second domain moves the
+	// plan's free year to it, and the first domain is charged in full.
+	it( 'follows the cart’s free year from one domain to the other', async () => {
+		renderCards(
+			[
+				plan( 'first-example.com' ),
+				domain( 'first-example.com', 1, 0, 1300, true ),
+				domain( 'second-example.com', 1, 1300, 1300, false ),
+			],
+			undefined,
+			vi.fn()
+		);
+		expect( optionNames( await menuFor( 'first-example.com' ) ) ).toEqual( [
+			'One year, free',
+			'Two years, $13',
+			'Hundred years, $2,000',
+		] );
+		expect( optionNames( await menuFor( 'second-example.com' ) ) ).toEqual( [
+			'One year, $13',
+			'Two years, $26',
+			'Hundred years, $2,000',
+		] );
+		expect(
+			within( await itemOf( 'second-example.com' ) ).queryByText( 'Free for the first year' )
+		).not.toBeInTheDocument();
+
+		cleanup();
+		renderCards(
+			[
+				plan( 'second-example.com' ),
+				domain( 'first-example.com', 1, 1300, 1300, false ),
+				domain( 'second-example.com', 2, 1300, 2600, true ),
+			],
+			undefined,
+			vi.fn()
+		);
+		const second = await itemOf( 'second-example.com' );
+		expect( within( second ).getByText( 'Free for the first year' ) ).toBeVisible();
+		const priceOf = ( item: HTMLElement ) =>
+			item.querySelector( '.checkout-redesign-cart-cards__item-price' )?.textContent;
+		expect( priceOf( second ) ).toBe( '$26$13' );
+		expect( optionNames( await menuFor( 'second-example.com' ) ) ).toEqual( [
+			'One year, free',
+			'Two years, $13',
+			'Hundred years, $2,000',
+		] );
+		const first = await itemOf( 'first-example.com' );
+		expect( priceOf( first ) ).toBe( '$13' );
+		expect( within( first ).queryByText( 'Free for the first year' ) ).not.toBeInTheDocument();
+		expect( optionNames( await menuFor( 'first-example.com' ) ) ).toEqual( [
+			'One year, $13',
+			'Two years, $26',
+			'Hundred years, $2,000',
+		] );
 	} );
 } );

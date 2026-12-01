@@ -84,8 +84,11 @@ export function toCheckoutRedesignVariant(
 
 /**
  * The redesign covers WordPress.com checkout in the classic layout only. Other
- * brands, gifts, renewals and the onboarding (StepContainerV2) layout keep
- * today's checkout.
+ * brands, gifts, renewals, the onboarding (StepContainerV2) layout, the
+ * WooCommerce app (which hides removing and changing items), the copy-site and
+ * onboarding-pm flows, and carts whose
+ * items today's checkout shows together (a domain bundle, merged identical
+ * items) keep today's checkout.
  */
 export function isEligibleForCheckoutRedesign( {
 	responseCart,
@@ -93,6 +96,8 @@ export function isEligibleForCheckoutRedesign( {
 	isJetpackNotAtomic,
 	isGravatarDomain,
 	isStepContainerV2,
+	isWooMobileApp = false,
+	signupFlowName,
 	includeGiftsAndRenewals = false,
 }: {
 	responseCart: ResponseCart;
@@ -100,13 +105,32 @@ export function isEligibleForCheckoutRedesign( {
 	isJetpackNotAtomic: boolean;
 	isGravatarDomain: boolean;
 	isStepContainerV2: boolean;
+	isWooMobileApp?: boolean;
+	/** The flow that sent the shopper, from the host. */
+	signupFlowName?: string | null;
 	/** QA previews only (`canPreviewGiftsAndRenewals`): lifts just the gift and renewal rule. */
 	includeGiftsAndRenewals?: boolean;
 } ): boolean {
-	if ( isStepContainerV2 || isJetpackNotAtomic || isGravatarDomain ) {
+	if ( isStepContainerV2 || isJetpackNotAtomic || isGravatarDomain || isWooMobileApp ) {
+		return false;
+	}
+	// Flows whose rules today's line items carry: copying a site keeps its
+	// plan in the cart, and onboarding-pm offers no monthly plan with a domain.
+	if ( signupFlowName === 'copy-site' || signupFlowName === 'onboarding-pm' ) {
 		return false;
 	}
 	if ( sitelessCheckoutType && sitelessCheckoutType !== 'domainonly' ) {
+		return false;
+	}
+	// As `groupBundleLineItems` and `mergeIdenticalLineItems` group them.
+	const bundleIds = responseCart.products.map(
+		( product ) => product.extra?.domain_bundle_group_id
+	);
+	const hasBundle = bundleIds.some( ( id, index ) => !! id && bundleIds.indexOf( id ) !== index );
+	const mergeable = responseCart.products.filter(
+		( product ) => product.extra?.mergeIdenticalItems
+	);
+	if ( hasBundle || mergeable.length > 1 ) {
 		return false;
 	}
 	if ( includeGiftsAndRenewals ) {

@@ -137,8 +137,9 @@ export function RemoveLink( {
 }
 
 /**
- * A domain or an address that may not fit its line: it breaks after a dot
- * ("coolbeans70spike" / ".com") before it breaks anywhere else.
+ * A domain or an address that may not fit its line: it breaks before a dot
+ * ("mail" / ".example.com") before it breaks anywhere else, but keeps the last
+ * part with its name, so ".com" never sits on a line of its own.
  */
 export function BreakAtDots( { text }: { text: string } ) {
 	const parts = text.split( '.' );
@@ -146,7 +147,7 @@ export function BreakAtDots( { text }: { text: string } ) {
 		<>
 			{ parts.map( ( part, index ) => (
 				<Fragment key={ index }>
-					{ index > 0 && <wbr /> }
+					{ index > 0 && index < parts.length - 1 && <wbr /> }
 					{ index > 0 ? `.${ part }` : part }
 				</Fragment>
 			) ) }

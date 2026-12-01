@@ -1,16 +1,16 @@
 import { useTranslate } from 'i18n-calypso';
-import { getRefundWindowSummary } from '../refund-policies';
+import { getRefundWindowCopy } from '../refund-policies';
 import type { ResponseCart } from '@automattic/shopping-cart';
 
 /**
- * "14-day money back guarantee" under Pay, as the design words it: the days from
- * the cart's shortest refund window, with a shield and tick (a guarantee,
- * where two arrows read as "renews").
+ * "14-day money back guarantee" under Pay, worded as today's checkout words it
+ * (naming the plan when the window is the plan's), with a shield and tick (a
+ * guarantee, where two arrows read as "renews").
  */
 export function MoneyBackLine( { cart }: { cart: ResponseCart } ) {
 	const translate = useTranslate();
-	const summary = getRefundWindowSummary( cart );
-	if ( ! summary ) {
+	const copy = getRefundWindowCopy( cart, translate );
+	if ( ! copy ) {
 		return null;
 	}
 	return (
@@ -30,11 +30,7 @@ export function MoneyBackLine( { cart }: { cart: ResponseCart } ) {
 					strokeLinejoin="round"
 				/>
 			</svg>
-			{ translate( '%(days)d-day money back guarantee', '%(days)d-day money back guarantee', {
-				count: summary.days,
-				args: { days: summary.days },
-				comment: 'The number of days until the shortest refund window in the cart expires.',
-			} ) }
+			{ copy }
 		</p>
 	);
 }

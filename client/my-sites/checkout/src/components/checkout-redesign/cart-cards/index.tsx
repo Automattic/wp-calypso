@@ -14,9 +14,11 @@ import { useShoppingCart } from '@automattic/shopping-cart';
 import {
 	EmailMeta,
 	LineItemExpiryDates,
+	LineItemSublabelAndPrice,
 	canItemBeRemovedFromCart,
 	getPartnerCoupon,
 	getItemIntroductoryOfferDisplay,
+	hasQuantityBreakdown,
 	isWpComProductRenewal,
 	returnModalCopyForProduct,
 } from '@automattic/wpcom-checkout';
@@ -58,9 +60,11 @@ export function CartCards( {
 	const isDisabled = formStatus !== FormStatus.READY;
 	const { products } = responseCart;
 	// As today's line items: no term to pick with a partner coupon or in a
-	// 100-Year plan's cart.
+	// 100-Year plan's cart, or on an item that hides its terms.
 	const canChangeTerms =
 		! getPartnerCoupon( { coupon: responseCart.coupon } ) && ! products.some( is100Year );
+	const termChangeFor = ( product: ResponseCartProduct ) =>
+		canChangeTerms && ! product.extra?.hideProductVariants ? onChangeSelection : undefined;
 	// The search adds to the site's cart; siteless carts don't offer it.
 	const siteId = typeof cartKey === 'number' ? cartKey : undefined;
 
@@ -172,7 +176,7 @@ export function CartCards( {
 					key={ `plan-${ index }` }
 					product={ product }
 					hasDomainInCart={ domains.length > 0 }
-					onChangeSelection={ onChangeSelection }
+					onChangeSelection={ termChangeFor( product ) }
 					remove={ getRemove( product ) }
 					isDisabled={ isDisabled }
 				/>
@@ -181,7 +185,7 @@ export function CartCards( {
 				<DomainsCard
 					siteId={ siteId }
 					products={ domains }
-					onChangeSelection={ onChangeSelection }
+					onChangeSelection={ canChangeTerms ? onChangeSelection : undefined }
 					getRemove={ getRemove }
 					isDisabled={ isDisabled }
 					planName={ plans[ 0 ]?.product_name }
@@ -354,6 +358,14 @@ function OtherItem( {
 			}
 		>
 			{ isEmail && <EmailMeta product={ product } isRenewal={ !! product.is_renewal } /> }
+			{ /* What the quantity buys (extra storage, members, pages), as today's line items say it. */ }
+			{ hasQuantityBreakdown( product ) && (
+				<div className="checkout-redesign-cart-cards__item-line">
+					<span>
+						<LineItemSublabelAndPrice product={ product } />
+					</span>
+				</div>
+			) }
 		</CartItem>
 	);
 }

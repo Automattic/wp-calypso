@@ -90,9 +90,43 @@ describe( 'isEligibleForCheckoutRedesign', () => {
 		expect( isEligibleForCheckoutRedesign( { ...eligibleArgs, isGravatarDomain: true } ) ).toBe(
 			false
 		);
+		expect( isEligibleForCheckoutRedesign( { ...eligibleArgs, isWooMobileApp: true } ) ).toBe(
+			false
+		);
+		expect(
+			isEligibleForCheckoutRedesign( { ...eligibleArgs, signupFlowName: 'copy-site' } )
+		).toBe( false );
+		expect(
+			isEligibleForCheckoutRedesign( { ...eligibleArgs, signupFlowName: 'onboarding-pm' } )
+		).toBe( false );
 		expect(
 			isEligibleForCheckoutRedesign( { ...eligibleArgs, sitelessCheckoutType: 'akismet' } )
 		).toBe( false );
+	} );
+
+	it( 'leaves carts that today’s checkout shows as one line on control', () => {
+		const member = ( meta: string ) => ( {
+			...getEmptyResponseCartProduct(),
+			meta,
+			uuid: meta,
+			product_slug: 'domain_reg',
+			extra: { domain_bundle_group_id: 'bundle-1' },
+		} );
+		expect(
+			isEligibleForCheckoutRedesign( {
+				...eligibleArgs,
+				responseCart: {
+					...getEmptyResponseCart(),
+					products: [ member( 'example.com' ), member( 'example.net' ) ],
+				},
+			} )
+		).toBe( false );
+		expect(
+			isEligibleForCheckoutRedesign( {
+				...eligibleArgs,
+				responseCart: { ...getEmptyResponseCart(), products: [ member( 'example.com' ) ] },
+			} )
+		).toBe( true );
 	} );
 
 	it( 'leaves gifts and renewals on control', () => {

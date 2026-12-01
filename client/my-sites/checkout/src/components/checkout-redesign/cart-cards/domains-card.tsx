@@ -134,11 +134,15 @@ function DomainRow( {
 	} else if ( product.is_gift_purchase ) {
 		line = translate( 'Gift' );
 	} else if ( isDomainTransfer( product ) ) {
-		line = translate( 'Transfer to WordPress.com' );
+		line = product.extra?.premium
+			? translate( 'Premium domain, transfer to WordPress.com' )
+			: translate( 'Transfer to WordPress.com' );
 	} else if ( renewal > 0 ) {
-		line = translate( 'Renews at {{price/}}/year', {
-			components: { price: <strong>{ formatPrice( renewal, currency ) }</strong> },
-		} );
+		const components = { price: <strong>{ formatPrice( renewal, currency ) }</strong> };
+		// Premium as today's line items say it: it explains the price.
+		line = product.extra?.premium
+			? translate( 'Premium domain, renews at {{price/}}/year', { components } )
+			: translate( 'Renews at {{price/}}/year', { components } );
 	}
 
 	return (
@@ -152,6 +156,7 @@ function DomainRow( {
 			note={ note }
 			select={
 				! isGiftOrRenewal &&
+				! product.extra?.hideProductVariants &&
 				variants.length > 1 &&
 				onChangeSelection && (
 					<TermSelect
