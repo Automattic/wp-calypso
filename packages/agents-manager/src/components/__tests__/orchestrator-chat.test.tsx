@@ -495,7 +495,7 @@ const mockTakeRefusalCode = vi.fn( (): string | undefined => undefined );
 const mockCreditsNotice = vi.fn( (): unknown => undefined );
 let mockCreditsCommand: unknown;
 const mockRefusalNotice = vi.fn( (): unknown => undefined );
-const mockTopUpsNotice = vi.fn( (): unknown => undefined );
+const mockTopUpConfirmationNotice = vi.fn( (): unknown => undefined );
 let mockCreditsOnTryAgain: ( ( message: string ) => void ) | undefined;
 let mockCreditsOnShowCredits: ( () => void ) | undefined;
 const mockCreditsOnTaskUpdate = vi.fn();
@@ -534,7 +534,7 @@ vi.mock( '../../hooks/use-credits', () => ( {
 			notice: mockCreditsNotice(),
 			creditsCommand: mockCreditsCommand,
 			refusalNotice: mockRefusalNotice(),
-			topUpsNotice: mockTopUpsNotice(),
+			topUpConfirmationNotice: mockTopUpConfirmationNotice(),
 		};
 	},
 } ) );
@@ -836,7 +836,7 @@ describe( 'OrchestratorChat', () => {
 		mockCreditsNotice.mockReturnValue( undefined );
 		mockCreditsCommand = undefined;
 		mockRefusalNotice.mockReturnValue( undefined );
-		mockTopUpsNotice.mockReturnValue( undefined );
+		mockTopUpConfirmationNotice.mockReturnValue( undefined );
 		mockUseImageUpload.mockReturnValue( createImageUpload() );
 		mockIsReaderChatAgent.mockReturnValue( false );
 		mockAgentConfig = { agentId: 'wp-orchestrator' };
@@ -5068,13 +5068,13 @@ describe( 'OrchestratorChat', () => {
 			expect( mockConversationConfig?.waitForReply ).toBe( true );
 		} );
 
-		it( 'shows the top-ups notice only once neither the credits notice nor a reply notice applies', () => {
+		it( 'shows the confirmation over the reply notice and below the credits warning', () => {
 			const creditsNotice = { message: '6k credits left.', dismissible: true };
 			const replyNotice = { message: 'Waiting for the reply…' };
-			const topUpsNotice = { message: 'Now using top-ups: 25k left.', dismissible: true };
+			const topUpConfirmationNotice = { message: '100,000 credits added' };
 			const noticeProp = () =>
 				( mockAgentChat.mock.calls.at( -1 )![ 0 ] as { notice?: unknown } ).notice;
-			mockTopUpsNotice.mockReturnValue( topUpsNotice );
+			mockTopUpConfirmationNotice.mockReturnValue( topUpConfirmationNotice );
 			mockCreditsNotice.mockReturnValue( creditsNotice );
 			mockUseConversation.mockReturnValue( { isLoading: false, notice: replyNotice } );
 			const { rerender } = render( chat() );
@@ -5084,12 +5084,12 @@ describe( 'OrchestratorChat', () => {
 			mockCreditsNotice.mockReturnValue( undefined );
 			rerender( chat() );
 
-			expect( noticeProp() ).toBe( replyNotice );
+			expect( noticeProp() ).toBe( topUpConfirmationNotice );
 
-			mockUseConversation.mockReturnValue( { isLoading: false } );
+			mockTopUpConfirmationNotice.mockReturnValue( undefined );
 			rerender( chat() );
 
-			expect( noticeProp() ).toBe( topUpsNotice );
+			expect( noticeProp() ).toBe( replyNotice );
 		} );
 
 		it( 'does not wait while a turn runs in this tab', () => {

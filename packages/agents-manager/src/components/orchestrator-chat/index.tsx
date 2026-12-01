@@ -619,7 +619,7 @@ export default function OrchestratorChat( {
 			isCompactMode={ isCompactMode }
 			groupWritingSuggestions={ isPageOrSiteEditorSurface }
 			imageUpload={ imageUpload }
-			notice={ credits.notice ?? replyNotice ?? credits.topUpsNotice }
+			notice={ credits.notice ?? credits.topUpConfirmationNotice ?? replyNotice }
 			trailingActions={ credits.trailingActions }
 			beforeSubmit={ isReaderChat ? credits.beforeSubmit : creditsCommand.beforeSubmit }
 			isChatInputDisabled={ isChatInputDisabled }
