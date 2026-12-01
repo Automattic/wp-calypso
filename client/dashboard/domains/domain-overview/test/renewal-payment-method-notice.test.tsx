@@ -39,7 +39,11 @@ const purchaseFixture = ( customProps: Partial< Purchase > = {} ): Purchase =>
 		...customProps,
 	} ) as Purchase;
 
-const AUTO_RENEW_OFF = { is_auto_renew_enabled: false, is_rechargeable: true };
+const AUTO_RENEW_OFF = {
+	is_auto_renew_enabled: false,
+	is_rechargeable: true,
+	can_reenable_auto_renewal: true,
+};
 
 const renderNotice = (
 	domain: Partial< Domain > = {},
@@ -125,6 +129,17 @@ describe( '<RenewalPaymentMethodNotice>', () => {
 		expect( await screen.findByText( AUTO_RENEW_OFF_TITLE ) ).toBeVisible();
 		expect( screen.getByRole( 'link', { name: 'Turn on auto-renew' } ) ).toBeVisible();
 		expect( screen.queryByRole( 'link', { name: 'Add payment method' } ) ).not.toBeInTheDocument();
+	} );
+
+	test( 'offers no action when auto-renew is off and cannot be turned back on', async () => {
+		renderNotice(
+			{ auto_renewing: false },
+			{ ...AUTO_RENEW_OFF, is_iap_purchase: true, can_reenable_auto_renewal: false }
+		);
+
+		expect( await screen.findByText( AUTO_RENEW_OFF_TITLE ) ).toBeVisible();
+		expect( screen.getByText( /It expires on June 15, 2030/ ) ).toBeVisible();
+		expect( screen.queryByRole( 'link' ) ).not.toBeInTheDocument();
 	} );
 
 	test( 'offers to renew a domain with auto-renew off that is close to expiring', async () => {

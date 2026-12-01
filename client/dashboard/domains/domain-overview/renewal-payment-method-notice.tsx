@@ -201,6 +201,11 @@ export default function RenewalPaymentMethodNotice( {
 		}
 
 		if ( problem === 'auto-renew-off' ) {
+			// The purchase settings disable the auto-renew toggle on the same condition.
+			if ( ! purchase.can_reenable_auto_renewal ) {
+				return undefined;
+			}
+
 			return (
 				<RouterNoticeActionLinkButton
 					to={ purchaseSettingsRoute.fullPath }
