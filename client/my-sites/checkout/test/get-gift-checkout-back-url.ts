@@ -1,4 +1,4 @@
-import { getGiftCheckoutBackUrl } from '../lib/get-gift-checkout-back-url';
+import { getGiftCheckoutBackUrl } from '../get-gift-checkout-back-url';
 
 const giftDetails = {
 	receiver_blog_id: 123,

@@ -206,6 +206,7 @@ function TestWrapper( {
 						getCheckoutUrl={ () => window.location.href }
 						pendingPageOrigin={ null }
 						signupFlow={ null }
+						onLeave={ () => {} }
 					>
 						<ThemeProvider theme={ checkoutTheme }>{ children }</ThemeProvider>
 					</CheckoutHostProvider>

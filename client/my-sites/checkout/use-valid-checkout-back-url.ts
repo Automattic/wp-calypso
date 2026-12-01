@@ -2,13 +2,18 @@ import config from '@automattic/calypso-config';
 import { isAllowedRedirectUrl } from '@automattic/calypso-url';
 import { getLanguageSlugs } from '@automattic/i18n-utils';
 import { useMemo } from 'react';
-import { STUDIO_DEFAULT_BACK_URL, STUDIO_WEB_HOSTS } from 'calypso/lib/studio/checkout-urls';
+import { dashboardOrigins } from 'calypso/dashboard/utils/link';
+import { getUrlOnOrigins } from 'calypso/dashboard/utils/url';
+import {
+	STUDIO_DEFAULT_BACK_URL,
+	STUDIO_WEB_HOSTS,
+	STUDIO_WEB_ORIGINS,
+} from 'calypso/lib/studio/checkout-urls';
 import { getStudioCheckoutParams } from 'calypso/my-sites/checkout/studio-return/round-trip';
 import { useSelector } from 'calypso/state';
 import getInitialQueryArguments from 'calypso/state/selectors/get-initial-query-arguments';
 import { getSiteId } from 'calypso/state/sites/selectors';
-import { getAllowedCancelToUrl } from '../lib/leave-checkout';
-import { isJetpackNotAtomicSite, useCheckoutSite } from './use-checkout-site';
+import { isJetpackNotAtomicSite, useCheckoutSite } from './src/hooks/use-checkout-site';
 import type { SitelessCheckoutType } from '@automattic/wpcom-checkout';
 
 const getAllowedHosts = ( siteSlug?: string ): string[] => {
@@ -39,7 +44,6 @@ const useValidCheckoutBackUrl = (
 	}: {
 		siteId?: number;
 		queryArgName?: string;
-		/** From `useCheckoutSitelessType()`, or the host's own value outside `CheckoutHostProvider`. */
 		sitelessCheckoutType: SitelessCheckoutType | null | undefined;
 	}
 ): string | undefined => {
@@ -91,3 +95,32 @@ const useValidCheckoutBackUrl = (
 };
 
 export default useValidCheckoutBackUrl;
+
+/**
+ * Returns the absolute `cancel_to` URL when checkout may send the buyer there.
+ */
+export function getAllowedCancelToUrl( cancelTo: string ): string | undefined {
+	return getUrlOnOrigins(
+		cancelTo,
+		[
+			window.location.origin,
+			...dashboardOrigins(),
+			...jetpackCloudOrigins( cancelTo ),
+			...STUDIO_WEB_ORIGINS,
+		],
+		window.location.href
+	);
+}
+
+/**
+ * Jetpack Cloud sends its purchases pages here for renewals and upgrades, and
+ * `cancel_to` points back at them. The local host takes any port, since its dev
+ * server needn't share this one's (`start-jetpack-cloud-p` runs on 3001).
+ */
+function jetpackCloudOrigins( url: string ) {
+	let port = '';
+	try {
+		port = new URL( url ).port;
+	} catch {}
+	return [ 'https://cloud.jetpack.com', `http://jetpack.cloud.localhost${ port && `:${ port }` }` ];
+}
