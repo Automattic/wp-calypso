@@ -61,6 +61,11 @@ vi.mock( '../../../hooks/use-can-use-agent', () => ( {
 } ) );
 
 let mockIsLoggedOutSession = false;
+let mockCanAccessWpcomApis = true;
+
+vi.mock( 'wpcom-proxy-request', () => ( {
+	canAccessWpcomApis: () => mockCanAccessWpcomApis,
+} ) );
 
 vi.mock( '../../../hooks/use-logged-out-session', () => ( {
 	useLoggedOutSession: () => ( { isLoggedOutSession: mockIsLoggedOutSession } ),
@@ -82,6 +87,7 @@ beforeEach( () => {
 	vi.clearAllMocks();
 	mockCanUseAgent = false;
 	mockIsLoggedOutSession = false;
+	mockCanAccessWpcomApis = true;
 	Object.defineProperty( crypto, 'randomUUID', {
 		configurable: true,
 		value: vi.fn( () => 'temporary-id' ),
@@ -380,6 +386,16 @@ describe( 'useAttachmentHandler – files for the AI', () => {
 			expect( !! result.current.showAttachmentButton ).toBe( isShown );
 		}
 	);
+
+	it( 'does not show the button on a site that uses the Help Center proxy', () => {
+		mockCanUseAgent = true;
+		mockCanAccessWpcomApis = false;
+		mockAiChat();
+
+		const { result } = renderHook( () => useAttachmentHandler() );
+
+		expect( !! result.current.showAttachmentButton ).toBe( false );
+	} );
 
 	it( 'does not show the button in a logged-out chat', () => {
 		mockCanUseAgent = true;

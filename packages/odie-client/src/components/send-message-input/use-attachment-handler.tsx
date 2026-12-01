@@ -9,6 +9,7 @@ import { useSelect } from '@wordpress/data';
 import { useCallback, useRef, useState } from '@wordpress/element';
 import { __, _n } from '@wordpress/i18n';
 import { error, image, Icon } from '@wordpress/icons';
+import { canAccessWpcomApis } from 'wpcom-proxy-request';
 import { HELP_CENTER_STORE } from '../../constants';
 import { useOdieAssistantContext } from '../../context';
 import { uploadAgentFiles } from '../../data/odie-agent';
@@ -124,6 +125,8 @@ export const useAttachmentHandler = () => {
 	const canAttachToAgent =
 		!! areAgentFilesEnabled &&
 		canUseAgent &&
+		// The upload token comes from the WordPress.com API, which the Help Center proxy doesn't cover.
+		canAccessWpcomApis() &&
 		// Uploads take a user, and a logged-out chat must not be tied to one.
 		! isLoggedOutSession &&
 		chat.provider === 'odie' &&
