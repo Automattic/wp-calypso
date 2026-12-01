@@ -464,10 +464,11 @@ describe( 'Cart cards when the plan’s free year moves to another domain', () =
 			'Two years, $26',
 			'Hundred years, $2,000',
 		] );
+		// The cart prices the sale for the length in the cart only.
 		expect( optionNames( await menuFor( 'second-example.blog' ) ) ).toEqual( [
-			'One year, $21',
-			'Two years, $42',
-			'Hundred years, $2,000',
+			'One year, $2.10 on sale',
+			'Two years, $42 regular price',
+			'Hundred years, $2,000 regular price',
 		] );
 		let first = await itemOf( 'first-example.com' );
 		let second = await itemOf( 'second-example.blog' );
