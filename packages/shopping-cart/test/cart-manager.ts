@@ -360,64 +360,115 @@ describe( 'ShoppingCartManager', () => {
 		const getProductSlugs = ( manager: ShoppingCartManager ) =>
 			manager.getState().responseCart.products.map( ( product ) => product.product_slug );
 
-		it( 'fetches the cart again before applying an action, and keeps the server cart', async () => {
-			const mockGetCart = vi
-				.fn()
-				.mockRejectedValueOnce( new Error( 'fetch failed' ) )
-				.mockImplementation( getCartWithPlanTwo );
-			const cartManagerClient = createShoppingCartManagerClient( {
-				getCart: mockGetCart,
-				setCart,
+		describe( 'when fetching', () => {
+			// The first fetch and both of its retries.
+			const failedFetchAttempts = 3;
+
+			const getCartFailingTimes = ( failures: number, then = getCart ) => {
+				const mockGetCart = vi.fn();
+				for ( let i = 0; i < failures; i++ ) {
+					mockGetCart.mockRejectedValueOnce( new Error( 'fetch failed' ) );
+				}
+				return mockGetCart.mockImplementation( then );
+			};
+
+			// Runs the timers for the deferred state checks and fetch retries, then
+			// returns what the promise settled with, whether a result or an error.
+			const settle = async ( promise: Promise< unknown > ) => {
+				const settled = promise.catch( ( error ) => error );
+				await vi.runAllTimersAsync();
+				return settled;
+			};
+
+			beforeEach( () => {
+				vi.useFakeTimers();
 			} );
-			const manager = cartManagerClient.forCartKey( mainCartKey );
-			await expect( manager.fetchInitialCart() ).rejects.toThrow( 'fetch failed' );
 
-			await manager.actions.addProductsToCart( [ planOne ] );
-
-			expect( mockGetCart ).toHaveBeenCalledTimes( 2 );
-			expect( getProductSlugs( manager ) ).toEqual( [
-				planTwo.product_slug,
-				planOne.product_slug,
-			] );
-		} );
-
-		it( 'drops actions queued during a failed fetch and still applies later actions', async () => {
-			const mockGetCart = vi
-				.fn()
-				.mockRejectedValueOnce( new Error( 'fetch failed' ) )
-				.mockImplementation( getCart );
-			const cartManagerClient = createShoppingCartManagerClient( {
-				getCart: mockGetCart,
-				setCart,
+			afterEach( () => {
+				vi.useRealTimers();
 			} );
-			const manager = cartManagerClient.forCartKey( mainCartKey );
-			const queuedAction = manager.actions.addProductsToCart( [ planOne ] );
-			await expect( manager.fetchInitialCart() ).rejects.toThrow( 'fetch failed' );
-			await expect( queuedAction ).rejects.toThrow( 'fetch failed' );
 
-			await manager.actions.addProductsToCart( [ planTwo ] );
+			it( 'retries a failed fetch and then applies actions queued meanwhile', async () => {
+				const mockGetCart = getCartFailingTimes( failedFetchAttempts - 1 );
+				const cartManagerClient = createShoppingCartManagerClient( {
+					getCart: mockGetCart,
+					setCart,
+				} );
+				const manager = cartManagerClient.forCartKey( mainCartKey );
+				const queuedAction = manager.actions.addProductsToCart( [ planOne ] );
+				manager.fetchInitialCart();
 
-			expect( getProductSlugs( manager ) ).toEqual( [ planTwo.product_slug ] );
-			expect( manager.getState().isPendingUpdate ).toBe( false );
-		} );
-
-		it( 'does not apply actions queued during a failed fetch when reloading', async () => {
-			const mockGetCart = vi
-				.fn()
-				.mockRejectedValueOnce( new Error( 'fetch failed' ) )
-				.mockImplementation( getCart );
-			const cartManagerClient = createShoppingCartManagerClient( {
-				getCart: mockGetCart,
-				setCart,
+				expect( await settle( queuedAction ) ).not.toBeInstanceOf( Error );
+				expect( mockGetCart ).toHaveBeenCalledTimes( failedFetchAttempts );
+				expect( getProductSlugs( manager ) ).toEqual( [ planOne.product_slug ] );
 			} );
-			const manager = cartManagerClient.forCartKey( mainCartKey );
-			const queuedAction = manager.actions.addProductsToCart( [ planOne ] );
-			await expect( manager.fetchInitialCart() ).rejects.toThrow( 'fetch failed' );
-			await expect( queuedAction ).rejects.toThrow( 'fetch failed' );
 
-			await manager.actions.reloadFromServer();
+			it( 'reports an error once the retries are used up', async () => {
+				const mockGetCart = getCartFailingTimes( failedFetchAttempts );
+				const cartManagerClient = createShoppingCartManagerClient( {
+					getCart: mockGetCart,
+					setCart,
+				} );
+				const manager = cartManagerClient.forCartKey( mainCartKey );
 
-			expect( getProductSlugs( manager ) ).toEqual( [] );
+				expect( await settle( manager.fetchInitialCart() ) ).toHaveProperty(
+					'message',
+					'fetch failed'
+				);
+				expect( mockGetCart ).toHaveBeenCalledTimes( failedFetchAttempts );
+				expect( manager.getState().loadingErrorType ).toBe( 'GET_SERVER_CART_ERROR' );
+			} );
+
+			it( 'fetches the cart again before applying an action, and keeps the server cart', async () => {
+				const mockGetCart = getCartFailingTimes( failedFetchAttempts, getCartWithPlanTwo );
+				const cartManagerClient = createShoppingCartManagerClient( {
+					getCart: mockGetCart,
+					setCart,
+				} );
+				const manager = cartManagerClient.forCartKey( mainCartKey );
+				await settle( manager.fetchInitialCart() );
+
+				expect(
+					await settle( manager.actions.addProductsToCart( [ planOne ] ) )
+				).not.toBeInstanceOf( Error );
+				expect( mockGetCart ).toHaveBeenCalledTimes( failedFetchAttempts + 1 );
+				expect( getProductSlugs( manager ) ).toEqual( [
+					planTwo.product_slug,
+					planOne.product_slug,
+				] );
+			} );
+
+			it( 'drops actions queued during a failed fetch and still applies later actions', async () => {
+				const cartManagerClient = createShoppingCartManagerClient( {
+					getCart: getCartFailingTimes( failedFetchAttempts ),
+					setCart,
+				} );
+				const manager = cartManagerClient.forCartKey( mainCartKey );
+				const queuedAction = manager.actions.addProductsToCart( [ planOne ] );
+				manager.fetchInitialCart().catch( () => undefined );
+				expect( await settle( queuedAction ) ).toHaveProperty( 'message', 'fetch failed' );
+
+				await settle( manager.actions.addProductsToCart( [ planTwo ] ) );
+
+				expect( getProductSlugs( manager ) ).toEqual( [ planTwo.product_slug ] );
+				expect( manager.getState().isPendingUpdate ).toBe( false );
+			} );
+
+			it( 'does not apply actions queued during a failed fetch when reloading', async () => {
+				const cartManagerClient = createShoppingCartManagerClient( {
+					getCart: getCartFailingTimes( failedFetchAttempts ),
+					setCart,
+				} );
+				const manager = cartManagerClient.forCartKey( mainCartKey );
+				const queuedAction = manager.actions.addProductsToCart( [ planOne ] );
+				manager.fetchInitialCart().catch( () => undefined );
+				expect( await settle( queuedAction ) ).toHaveProperty( 'message', 'fetch failed' );
+
+				await settle( manager.actions.reloadFromServer() );
+
+				expect( getProductSlugs( manager ) ).toEqual( [] );
+				expect( manager.getState().isPendingUpdate ).toBe( false );
+			} );
 		} );
 
 		it( 'drops actions queued during a failed update and still applies later actions', async () => {
