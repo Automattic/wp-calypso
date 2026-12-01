@@ -24,6 +24,7 @@ import {
 } from '@automattic/wpcom-checkout';
 import { archive, box, brush, envelope, globe, plugins, wordpress } from '@wordpress/icons';
 import { useTranslate } from 'i18n-calypso';
+import { useRef } from 'react';
 import { recordTracksEvent } from 'calypso/lib/analytics/tracks';
 import { useGetProductVariants } from 'calypso/my-sites/checkout/src/hooks/product-variants';
 import {
@@ -78,11 +79,16 @@ export function CartCards( {
 		isDomainProduct( product ) || isDomainTransfer( product );
 	const plans = products.filter( isNewPlan );
 	const domains = products.filter( ( product ) => ! isNewPlan( product ) && isDomain( product ) );
-	// The plan's own domain first, as the domain search's cart lists it.
+	// The plan's own domain first, as the domain search's cart lists it. The
+	// free year can move to another domain when a length changes; the rows
+	// keep the order they first had, so the one just changed stays in place.
+	const firstPlanDomain = useRef< string | undefined >( undefined );
+	if ( firstPlanDomain.current === undefined && responseCart.bundled_domain ) {
+		firstPlanDomain.current = responseCart.bundled_domain;
+	}
 	domains.sort(
 		( a, b ) =>
-			Number( b.meta === responseCart.bundled_domain ) -
-			Number( a.meta === responseCart.bundled_domain )
+			Number( b.meta === firstPlanDomain.current ) - Number( a.meta === firstPlanDomain.current )
 	);
 	const others = products.filter( ( product ) => ! isNewPlan( product ) && ! isDomain( product ) );
 	const freeDomain = domains.find(

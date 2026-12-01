@@ -22,8 +22,8 @@ export function CartCard( { children }: { children: ReactNode } ) {
 /**
  * One item: name and price on the first line, one line about it under them
  * (what it renews at, or that it's paid once) with Remove on its right, then
- * any choice (a dropdown) and a note beside it. Without a choice, the note and
- * anything else about the item go under its name.
+ * any choice (a dropdown) with a note and a hint about its prices beside it.
+ * Without a choice, the note and anything else about the item go under its name.
  */
 export function CartItem( {
 	icon,
@@ -34,6 +34,7 @@ export function CartItem( {
 	remove,
 	select,
 	note,
+	hint,
 	children,
 }: {
 	icon: ReactElement;
@@ -44,6 +45,8 @@ export function CartItem( {
 	remove?: ReactNode;
 	select?: ReactNode;
 	note?: ReactNode;
+	/** Beside the choice: how to read the prices in it. */
+	hint?: ReactNode;
 	children?: ReactNode;
 } ) {
 	return (
@@ -73,7 +76,13 @@ export function CartItem( {
 			{ select && (
 				<div className="checkout-redesign-cart-cards__item-choice">
 					{ select }
-					{ note && <span className="checkout-redesign-cart-cards__deal">{ note }</span> }
+					{ ( note || hint ) && (
+						// Says where the free year went once the cart has updated.
+						<span className="checkout-redesign-cart-cards__choice-notes" aria-live="polite">
+							{ note && <span className="checkout-redesign-cart-cards__deal">{ note }</span> }
+							{ hint && <span className="checkout-redesign-cart-cards__hint">{ hint }</span> }
+						</span>
+					) }
 				</div>
 			) }
 		</div>

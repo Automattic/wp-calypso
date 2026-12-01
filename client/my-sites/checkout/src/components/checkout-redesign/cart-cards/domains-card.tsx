@@ -38,6 +38,15 @@ export function DomainsCard( {
 	isDisabled: boolean;
 } ) {
 	const rows = useRowsWithLeaving( products, ( product ) => product.meta );
+	// With more than one domain the plan's free year could go to, the cart
+	// decides after a change which one gets it (the dearest, sales included),
+	// so a length can only be priced before the free year.
+	const canTakeFreeYear = ( product: ResponseCartProduct ) =>
+		!! planDomain &&
+		( !! product.is_domain_registration || isDomainTransfer( product ) ) &&
+		! product.is_renewal &&
+		! product.is_gift_purchase;
+	const isFreeYearUnsettled = products.filter( canTakeFreeYear ).length > 1;
 
 	return (
 		<CartCard>
@@ -51,6 +60,7 @@ export function DomainsCard( {
 						isDisabled={ isDisabled || isLeaving }
 						planName={ planName }
 						isPlanDomain={ !! planDomain && planDomain === product.meta }
+						isFreeYearUnsettled={ isFreeYearUnsettled && canTakeFreeYear( product ) }
 					/>
 				</Reveal>
 			) ) }
@@ -66,8 +76,11 @@ function DomainRow( {
 	isDisabled,
 	planName,
 	isPlanDomain,
+	isFreeYearUnsettled,
 }: {
 	isPlanDomain: boolean;
+	/** The plan's free year could end up on this domain or another one. */
+	isFreeYearUnsettled: boolean;
 	product: ResponseCartProduct;
 	onChangeSelection?: OnChangeItemVariant;
 	remove: ReactNode;
@@ -81,7 +94,7 @@ function DomainRow( {
 	const regular = product.item_original_subtotal_integer;
 	const renewal = product.item_original_cost_integer;
 	const lengthOption = ( variant: ( typeof variants )[ number ] ) => {
-		const due = getDomainLengthDueToday( variant, variants, isPlanDomain );
+		const due = getDomainLengthDueToday( variant, variants, isPlanDomain && ! isFreeYearUnsettled );
 		return due === 0
 			? translate( '%(length)s, free', {
 					args: { length: variant.variantLabel.noun },
@@ -108,7 +121,12 @@ function DomainRow( {
 	} else if ( deal === 'free-first-year' ) {
 		note = (
 			<>
-				{ translate( 'Free for the first year' ) }
+				{ price > 0
+					? translate( 'First year free, %(price)s due today', {
+							args: { price: formatPrice( price, currency ) },
+							comment: 'A domain registered for more than a year, with its first year free',
+						} )
+					: translate( 'Free for the first year' ) }
 				{ planName && (
 					<InfoTip label={ String( translate( 'Why is this free?' ) ) }>
 						{ translate( 'This domain is free for the first year with the %(plan)s plan.', {
@@ -154,6 +172,7 @@ function DomainRow( {
 			line={ line }
 			remove={ remove }
 			note={ note }
+			hint={ isFreeYearUnsettled && translate( 'Prices shown before your free-year discount.' ) }
 			select={
 				! isGiftOrRenewal &&
 				! product.extra?.hideProductVariants &&
