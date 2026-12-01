@@ -10,18 +10,15 @@ $checkout-redesign-ease: cubic-bezier( 0.4, 0, 0.2, 1 );
 
 .checkout-wrapper.checkout-redesign {
 	// The page and pane from the palette (the design's #fcfcfc and #f7f7f7 are
-	// a step off). The two info colours have no palette match and are kept as
-	// the design has them, named and in one place, pending a decision.
+	// a step off).
 	--checkout-redesign-page: color-mix( in srgb, var( --studio-gray-0 ) 40%, var( --studio-white ) );
 	--checkout-redesign-pane: var( --studio-gray-0 );
-	--checkout-redesign-info-background: #f3f9ff;
-	--checkout-redesign-info-border: #adc6e2;
 
 	color: $gray-900;
 
 	// Page title: WPCheckoutTitle (checkout-main-content.tsx).
 	.checkout__main-title {
-		color: $gray-900;
+		color: var( --studio-gray-100 );
 		font-size: 2rem;
 		font-weight: 400;
 		line-height: 40px;
@@ -68,7 +65,6 @@ $checkout-redesign-ease: cubic-bezier( 0.4, 0, 0.2, 1 );
 		// The title 44px under the header and 24px over the first section; the
 		// summary level with that section.
 		&.is-faster-to-pay .checkout__main-title {
-			color: var( --studio-gray-100 );
 			margin-block: 20px -8px;
 		}
 
@@ -1568,8 +1564,6 @@ $checkout-redesign-ease: cubic-bezier( 0.4, 0, 0.2, 1 );
 
 .checkout-redesign-receipt__line {
 	color: var( --studio-gray-50 );
-	// The design's renewal line takes 15px between the name and the next row.
-	line-height: 15px;
 
 	strong {
 		color: var( --studio-gray-100 );
@@ -1824,7 +1818,6 @@ body.is-checkout-redesign .masterbar.masterbar--is-checkout {
 		}
 
 		.checkout__main-title {
-			color: var( --studio-gray-100 );
 			margin-block: 24px 0;
 		}
 	}
@@ -2002,11 +1995,6 @@ body.is-checkout-redesign .masterbar.masterbar--is-checkout {
 		}
 	}
 
-	// The design's summary keeps the renewal line at 16px (the phone receipt's is 15).
-	.checkout-redesign-receipt__line {
-		line-height: 16px;
-	}
-
 	// One 20px line: the smaller struck price on the shared baseline would
 	// otherwise add half a pixel, as the design notes.
 	.checkout-redesign-receipt__head {
@@ -2117,6 +2105,10 @@ body.is-checkout-redesign .masterbar.masterbar--is-checkout {
 			margin-inline: auto;
 			max-width: 600px;
 		}
+
+		.checkout-redesign-cart-cards {
+			gap: 16px;
+		}
 	}
 }
 
@@ -2137,7 +2129,6 @@ body.is-checkout-redesign .masterbar.masterbar--is-checkout {
 		}
 
 		.checkout__main-title {
-			color: var( --studio-gray-100 );
 			margin: 0;
 			padding: 0;
 		}

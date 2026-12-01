@@ -12,8 +12,10 @@ import { FormStatus, useFormStatus } from '@automattic/composite-checkout';
 import { useLocale } from '@automattic/i18n-utils';
 import { useShoppingCart } from '@automattic/shopping-cart';
 import {
+	EmailMeta,
 	LineItemExpiryDates,
 	canItemBeRemovedFromCart,
+	getItemIntroductoryOfferDisplay,
 	isWpComProductRenewal,
 	returnModalCopyForProduct,
 } from '@automattic/wpcom-checkout';
@@ -26,7 +28,7 @@ import {
 } from 'calypso/my-sites/checkout/src/hooks/use-checkout-host';
 import { NON_PRIMARY_DOMAINS_TO_FREE_USERS } from 'calypso/state/current-user/constants';
 import { DomainsCard } from './domains-card';
-import { CartCard, CartItem, RemoveLink } from './item';
+import { BreakAtDots, CartCard, CartItem, RemoveLink } from './item';
 import { PlanCard } from './plan-card';
 import { formatPrice } from './prices';
 import { getRenewalUntil } from './renewal-line';
@@ -176,6 +178,9 @@ export function CartCards( {
 					getRemove={ getRemove }
 					isDisabled={ isDisabled }
 					planName={ plans[ 0 ]?.product_name }
+					planDomain={
+						plans.find( ( plan ) => plan.extra?.domain_to_bundle )?.extra.domain_to_bundle
+					}
 				/>
 			) }
 			{ others.length > 0 && (
@@ -268,14 +273,28 @@ function OtherItem( { product, remove }: { product: ResponseCartProduct; remove:
 		} );
 	} )();
 
+	// Email as today's line items show it: its offer, and its mailboxes (the
+	// addresses being set up, or how many a renewal covers).
+	const isEmail = isTitanMail( product ) || isGoogleWorkspace( product );
+	const offer = isEmail ? getItemIntroductoryOfferDisplay( translate, product ) : null;
+
 	return (
 		<CartItem
 			icon={ isWpComPlan( product.product_slug ) ? wordpress : getItemIcon( product ) }
-			name={ product.meta ? `${ product.product_name }: ${ product.meta }` : product.product_name }
+			name={
+				product.meta ? (
+					<BreakAtDots text={ `${ product.product_name }: ${ product.meta }` } />
+				) : (
+					product.product_name
+				)
+			}
 			was={ regular > price ? formatPrice( regular, currency ) : undefined }
 			price={ formatPrice( price, currency ) }
 			line={ line }
 			remove={ remove }
-		/>
+			note={ offer?.text }
+		>
+			{ isEmail && <EmailMeta product={ product } isRenewal={ !! product.is_renewal } /> }
+		</CartItem>
 	);
 }

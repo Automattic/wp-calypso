@@ -50,3 +50,20 @@ export function getSavingPercent( variant: WPCOMProductVariant, compareTo?: WPCO
 export function getRenewalPrice( variant: WPCOMProductVariant ) {
 	return variant.priceBeforeDiscounts;
 }
+
+/**
+ * What a domain registration length costs today, as the cart prices it: the
+ * length's price, less one year's when it's the plan's domain. The plan's free
+ * year doesn't apply to a 100-year registration, which has its own price.
+ */
+export function getDomainLengthDueToday(
+	variant: WPCOMProductVariant,
+	variants: WPCOMProductVariant[],
+	isPlanDomain: boolean
+) {
+	const oneYear = variants.find( ( option ) => option.termIntervalInMonths === 12 );
+	if ( ! isPlanDomain || ! oneYear || variant.termIntervalInMonths > 120 ) {
+		return variant.priceInteger;
+	}
+	return Math.max( 0, variant.priceInteger - oneYear.priceInteger );
+}

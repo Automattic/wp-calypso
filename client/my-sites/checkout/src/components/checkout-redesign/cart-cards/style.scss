@@ -81,9 +81,7 @@
 	font-size: $font-size-large;
 	font-weight: 500;
 	min-width: 0;
-	overflow: hidden;
-	text-overflow: ellipsis;
-	white-space: nowrap;
+	overflow-wrap: anywhere;
 }
 
 .checkout-redesign-cart-cards__item-price {
@@ -139,21 +137,30 @@
 .checkout-redesign-cart-cards__item-choice {
 	align-items: center;
 	display: flex;
-	gap: 12px;
+	flex-wrap: wrap;
+	gap: 8px 12px;
 	margin-block-start: 12px;
+
+	// The note goes under the menu when both don't fit.
+	.checkout-redesign-cart-cards__select {
+		flex: none;
+	}
 }
 
 .checkout-redesign-cart-cards__select.form-select {
 	// The form's own select (FormSelect), so its edge matches the fields
-	// beside the summary; at the design's 130x32 and 13px.
+	// beside the summary; at the design's 130x32 and 13px, and wide enough for
+	// its longest length and price.
 	background-position: right 8px center;
 	color: $gray-900;
 	font-size: $font-size-medium;
 	height: 32px;
 	line-height: 30px;
 	margin: 0;
+	max-width: 100%;
+	min-width: 130px;
 	padding: 0 32px 0 12px;
-	width: 130px;
+	width: auto;
 }
 
 .checkout-redesign-cart-cards__deal {
@@ -251,8 +258,8 @@
 // Today's two-year offer, inside the plan card.
 .checkout-redesign-cart-cards__nudge {
 	align-items: center;
-	background: var( --checkout-redesign-info-background );
-	border: 1px solid var( --checkout-redesign-info-border );
+	background: var( --wpds-color-background-surface-info-weak );
+	border: 1px solid var( --wpds-color-stroke-surface-info );
 	border-radius: 4px;
 	display: flex;
 	font-size: $font-size-medium;
@@ -386,6 +393,14 @@
 		fill: currentColor;
 		flex-shrink: 0;
 	}
+}
+
+// One line, as a field's placeholder is.
+.checkout-redesign-domain-sheet__placeholder {
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
 }
 
 .checkout-redesign-domain-sheet {

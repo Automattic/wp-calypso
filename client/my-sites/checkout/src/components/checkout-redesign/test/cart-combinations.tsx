@@ -105,6 +105,40 @@ describe( 'Cart cards for carts the test account can’t make', () => {
 		expect( within( item ).getByText( /Renews at/ ) ).toBeVisible();
 	} );
 
+	it( 'lists the mailboxes being set up, as today’s line items do', async () => {
+		renderCards( [
+			{
+				...professionalEmailAnnual,
+				extra: {
+					...professionalEmailAnnual.extra,
+					email_users: [
+						{ email: 'hello@example.com', name: 'Hello' },
+						{ email: 'shop@example.com', name: 'Shop' },
+					],
+				},
+			},
+		] );
+		const item = await itemOf( /Professional Email/ );
+		expect( within( item ).getByText( 'hello@example.com' ) ).toBeVisible();
+		expect( within( item ).getByText( 'shop@example.com' ) ).toBeVisible();
+		expect( within( item ).queryByRole( 'combobox' ) ).not.toBeInTheDocument();
+	} );
+
+	it( 'says how many mailboxes an email renewal covers', async () => {
+		renderCards( [
+			{
+				...professionalEmailAnnual,
+				is_renewal: true,
+				current_quantity: 3,
+				extra: { ...professionalEmailAnnual.extra, purchaseType: 'renewal' },
+			},
+		] );
+		const item = await itemOf( /Professional Email/ );
+		expect(
+			within( item ).getByText( `3 mailboxes for ${ professionalEmailAnnual.meta }` )
+		).toBeVisible();
+	} );
+
 	it( 'shows the 100-Year plan as one payment for 100 years, with no term to choose', async () => {
 		renderCards( [
 			{

@@ -1,7 +1,7 @@
 import { CheckoutModal } from '@automattic/composite-checkout';
 import { Icon } from '@wordpress/components';
 import { useTranslate } from 'i18n-calypso';
-import { useState } from 'react';
+import { Fragment, useState } from 'react';
 import { createPortal } from 'react-dom';
 import type { ReactElement, ReactNode } from 'react';
 
@@ -22,7 +22,8 @@ export function CartCard( { children }: { children: ReactNode } ) {
 /**
  * One item: name and price on the first line, one line about it under them
  * (what it renews at, or that it's paid once) with Remove on its right, then
- * any choice (a dropdown) and a note beside it.
+ * any choice (a dropdown) and a note beside it. Without a choice, the note and
+ * anything else about the item go under its name.
  */
 export function CartItem( {
 	icon,
@@ -63,6 +64,10 @@ export function CartItem( {
 							{ remove }
 						</div>
 					) }
+					{ ! select && note && (
+						<span className="checkout-redesign-cart-cards__deal">{ note }</span>
+					) }
+					{ children }
 				</div>
 			</div>
 			{ select && (
@@ -71,8 +76,6 @@ export function CartItem( {
 					{ note && <span className="checkout-redesign-cart-cards__deal">{ note }</span> }
 				</div>
 			) }
-			{ ! select && note && <span className="checkout-redesign-cart-cards__deal">{ note }</span> }
-			{ children }
 		</div>
 	);
 }
@@ -129,6 +132,24 @@ export function RemoveLink( {
 				/>,
 				document.body
 			) }
+		</>
+	);
+}
+
+/**
+ * A domain or an address that may not fit its line: it breaks after a dot
+ * ("coolbeans70spike" / ".com") before it breaks anywhere else.
+ */
+export function BreakAtDots( { text }: { text: string } ) {
+	const parts = text.split( '.' );
+	return (
+		<>
+			{ parts.map( ( part, index ) => (
+				<Fragment key={ index }>
+					{ index > 0 && <wbr /> }
+					{ index > 0 ? `.${ part }` : part }
+				</Fragment>
+			) ) }
 		</>
 	);
 }

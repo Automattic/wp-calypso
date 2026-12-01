@@ -10,8 +10,8 @@ import { Reveal } from '../reveal';
 import { useRowsWithLeaving } from '../rows-with-leaving';
 import { getDomainDeal } from './domain-deal';
 import { DomainSearchRow } from './domain-search-row';
-import { CartCard, CartItem } from './item';
-import { formatPrice } from './prices';
+import { BreakAtDots, CartCard, CartItem } from './item';
+import { formatPrice, getDomainLengthDueToday } from './prices';
 import { getRenewalUntil } from './renewal-line';
 import type { OnChangeItemVariant } from '../../item-variation-picker';
 import type { ResponseCartProduct } from '@automattic/shopping-cart';
@@ -24,9 +24,12 @@ export function DomainsCard( {
 	getRemove,
 	isDisabled,
 	planName,
+	planDomain,
 	siteId,
 }: {
 	planName?: string;
+	/** The domain the cart's plan makes free for its first year, at any length but 100 years. */
+	planDomain?: string;
 	/** The site the cart is for, when there is one: the search adds to its cart. */
 	siteId?: number;
 	products: ResponseCartProduct[];
@@ -47,6 +50,7 @@ export function DomainsCard( {
 						remove={ getRemove( product ) }
 						isDisabled={ isDisabled || isLeaving }
 						planName={ planName }
+						isPlanDomain={ !! planDomain && planDomain === product.meta }
 					/>
 				</Reveal>
 			) ) }
@@ -61,7 +65,9 @@ function DomainRow( {
 	remove,
 	isDisabled,
 	planName,
+	isPlanDomain,
 }: {
+	isPlanDomain: boolean;
 	product: ResponseCartProduct;
 	onChangeSelection?: OnChangeItemVariant;
 	remove: ReactNode;
@@ -75,6 +81,19 @@ function DomainRow( {
 	const regular = product.item_original_subtotal_integer;
 	const renewal = product.item_original_cost_integer;
 	const variantKey = ( productId: number, volume?: number ) => `${ productId }:${ volume ?? 1 }`;
+	const lengthOption = ( variant: ( typeof variants )[ number ] ) => {
+		const due = getDomainLengthDueToday( variant, variants, isPlanDomain );
+		return due === 0
+			? translate( '%(length)s, free', {
+					args: { length: variant.variantLabel.noun },
+					comment: 'A domain registration length in a menu, free today, e.g. "1 year, free"',
+				} )
+			: translate( '%(length)s, %(price)s', {
+					args: { length: variant.variantLabel.noun, price: formatPrice( due, currency ) },
+					comment:
+						'A domain registration length in a menu and what it costs today, e.g. "2 years, €13"',
+				} );
+	};
 
 	const locale = useLocale();
 	// A gift or a renewal is bought as it is: no deal, no length to pick, and
@@ -126,7 +145,7 @@ function DomainRow( {
 	return (
 		<CartItem
 			icon={ globe }
-			name={ product.meta }
+			name={ <BreakAtDots text={ product.meta } /> }
 			was={ regular > price ? formatPrice( regular, currency ) : undefined }
 			price={ formatPrice( price, currency ) }
 			line={ line }
@@ -163,7 +182,7 @@ function DomainRow( {
 								key={ variantKey( variant.productId, variant.volume ) }
 								value={ variantKey( variant.productId, variant.volume ) }
 							>
-								{ variant.variantLabel.noun }
+								{ lengthOption( variant ) }
 							</option>
 						) ) }
 					</FormSelect>

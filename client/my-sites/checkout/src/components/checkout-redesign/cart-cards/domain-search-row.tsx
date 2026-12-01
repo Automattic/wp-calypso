@@ -162,8 +162,8 @@ function DomainSearchSheet( {
 				className="checkout-redesign-domain-sheet__open"
 				onClick={ () => setIsOpen( true ) }
 			>
-				<Icon icon={ search } size={ 16 } />
-				{ placeholder }
+				<Icon icon={ search } size={ 20 } />
+				<span className="checkout-redesign-domain-sheet__placeholder">{ placeholder }</span>
 			</button>
 			{ /* The backdrop is the dialog's own ::backdrop; a press outside the sheet closes it. */ }
 			{ /* eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-noninteractive-element-interactions */ }

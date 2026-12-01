@@ -403,7 +403,13 @@ function WPCouponLineItem( {
 	);
 }
 
-function EmailMeta( { product, isRenewal }: { product: ResponseCartProduct; isRenewal: boolean } ) {
+export function EmailMeta( {
+	product,
+	isRenewal,
+}: {
+	product: ResponseCartProduct;
+	isRenewal: boolean;
+} ) {
 	const translate = useTranslate();
 
 	if ( isRenewal ) {
