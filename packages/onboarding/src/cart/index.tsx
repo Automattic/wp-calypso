@@ -305,14 +305,51 @@ function prepareItemForAddingToCart( item: MinimalRequestCartProduct, lastKnownF
 
 type CartHelperOptions = { throwOnError?: boolean; cartKey?: CartKey };
 
+const CART_PROBE_ATTEMPTS = 3;
+const CART_PROBE_TIME_LIMIT_MS = 1000;
+
+// Right after site creation, the cart endpoint sometimes never answers, while the same request sent
+// again answers at once. The slug lookup retries for this reason, but the cart manager's own first
+// request has no time limit. So before the manager uses a known cart key, this sends the same
+// request with the retries of the slug lookup. An error is also an answer.
+async function doesCartAnswer( cartKey: CartKey ): Promise< boolean > {
+	for ( let attempt = 1; attempt <= CART_PROBE_ATTEMPTS; attempt++ ) {
+		let timeoutId: ReturnType< typeof setTimeout > | undefined;
+		const timeLimit = new Promise< 'timeout' >( ( resolve ) => {
+			timeoutId = setTimeout( () => resolve( 'timeout' ), CART_PROBE_TIME_LIMIT_MS );
+		} );
+		const result = await Promise.race( [
+			Promise.resolve()
+				.then( () => wpcomGetCart( cartKey ) )
+				.then(
+					() => 'answer' as const,
+					() => 'answer' as const
+				),
+			timeLimit,
+		] );
+		clearTimeout( timeoutId );
+		if ( result === 'answer' ) {
+			return true;
+		}
+		debug( `cart probe attempt ${ attempt } timed out` );
+	}
+	return false;
+}
+
 // The lookup of a cart key from a site slug can time out and return `no-site`, which sends the
 // items to the cart of no site. A caller that knows the site ID passes it to skip the lookup.
+// When the cart of that key does not answer, the helper falls back to the lookup.
 async function getCartKey(
 	cartManagerClient: ShoppingCartManagerClient,
 	siteSlug: string,
 	cartKey: CartKey | undefined
 ): Promise< CartKey > {
-	if ( typeof cartKey === 'number' && Number.isInteger( cartKey ) && cartKey > 0 ) {
+	if (
+		typeof cartKey === 'number' &&
+		Number.isInteger( cartKey ) &&
+		cartKey > 0 &&
+		( await doesCartAnswer( cartKey ) )
+	) {
 		return cartKey;
 	}
 	return cartManagerClient.getCartKeyForSiteSlug( siteSlug );

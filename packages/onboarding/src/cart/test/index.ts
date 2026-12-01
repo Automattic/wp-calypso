@@ -177,6 +177,47 @@ describe( 'cart helpers', () => {
 		expect( mockForCartKey ).toHaveBeenCalledWith( 456 );
 	} );
 
+	// Right after site creation the cart endpoint can hang, and the cart manager's request has no
+	// time limit. A hung request must not stop the flow.
+	describe( 'when the cart of the cart key does not answer', () => {
+		beforeEach( () => vi.useFakeTimers() );
+
+		afterEach( () => {
+			vi.useRealTimers();
+			mockGetServerCart.mockReset();
+		} );
+
+		test( 'addProductsToCart uses the cart key when a later attempt answers', async () => {
+			mockGetServerCart
+				.mockReturnValueOnce( new Promise( () => {} ) )
+				.mockResolvedValue( { products: [] } );
+
+			const result = addProductsToCart( 'example.wordpress.com', 'domain', cartItems, {
+				cartKey: 456,
+			} );
+			await vi.advanceTimersByTimeAsync( 1000 );
+			await result;
+
+			expect( mockGetServerCart ).toHaveBeenCalledTimes( 2 );
+			expect( mockGetCartKeyForSiteSlug ).not.toHaveBeenCalled();
+			expect( mockForCartKey ).toHaveBeenCalledWith( 456 );
+		} );
+
+		test( 'addProductsToCart looks up the site slug when no attempt answers', async () => {
+			mockGetServerCart.mockReturnValue( new Promise( () => {} ) );
+
+			const result = addProductsToCart( 'example.wordpress.com', 'domain', cartItems, {
+				cartKey: 456,
+			} );
+			await vi.advanceTimersByTimeAsync( 3000 );
+			await result;
+
+			expect( mockGetServerCart ).toHaveBeenCalledTimes( 3 );
+			expect( mockGetCartKeyForSiteSlug ).toHaveBeenCalledWith( 'example.wordpress.com' );
+			expect( mockForCartKey ).toHaveBeenCalledWith( 123 );
+		} );
+	} );
+
 	test( 'addProductsToCart looks up the site slug when it receives no cart key', async () => {
 		await addProductsToCart( 'example.wordpress.com', 'domain', cartItems );
 
