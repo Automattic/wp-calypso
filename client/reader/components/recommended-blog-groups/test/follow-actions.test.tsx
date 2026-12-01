@@ -80,13 +80,16 @@ afterEach( () => nock.cleanAll() );
 
 describe( 'Recommended blog follow actions', () => {
 	it( 'locks every duplicate until a single follow settles and shares the followed state', async () => {
+		const response = Promise.withResolvers< void >();
 		const request = nock( API )
 			.post( '/rest/v1.1/read/following/mine/new', {
 				url: blog( 1 ).feed_URL,
 				source: 'reader-search',
 			} )
-			.delay( 100 )
-			.reply( 200, followResponse( 1 ) );
+			.reply( 200, async () => {
+				await response.promise;
+				return followResponse( 1 );
+			} );
 		renderGroups();
 		const user = userEvent.setup();
 		await user.click( pills( 1 )[ 0 ] );
@@ -95,6 +98,7 @@ describe( 'Recommended blog follow actions', () => {
 			expect( pill ).toHaveAttribute( 'aria-disabled', 'true' );
 		}
 		await user.click( pills( 1 )[ 1 ] );
+		response.resolve();
 		await waitFor( () => expect( pills( 1 )[ 0 ] ).not.toHaveAttribute( 'aria-busy' ) );
 		expect( request.isDone() ).toBe( true );
 		for ( const pill of pills( 1 ) ) {
@@ -121,10 +125,11 @@ describe( 'Recommended blog follow actions', () => {
 
 	it( 'preserves a different successful follow after a delayed failure, then permits retry', async () => {
 		const order: number[] = [];
+		const response = Promise.withResolvers< void >();
 		const failure = nock( API )
 			.post( '/rest/v1.1/read/following/mine/new', ( body ) => body.url === blog( 1 ).feed_URL )
-			.delay( 100 )
-			.reply( () => {
+			.reply( async () => {
+				await response.promise;
 				order.push( 1 );
 				return [ 500, { error: 'follow_failed' } ];
 			} );
@@ -138,6 +143,10 @@ describe( 'Recommended blog follow actions', () => {
 		const user = userEvent.setup();
 		await user.click( pills( 1 )[ 0 ] );
 		await user.click( pills( 2 )[ 0 ] );
+		expect( result.subscriptions() ).not.toContainEqual(
+			expect.objectContaining( { feed_URL: blog( 2 ).feed_URL } )
+		);
+		response.resolve();
 		await waitFor( () => expect( pills( 2 )[ 0 ] ).not.toHaveAttribute( 'aria-busy' ) );
 		expect( failure.isDone() && success.isDone() ).toBe( true );
 		expect( order ).toEqual( [ 1, 2 ] );
@@ -168,10 +177,11 @@ describe( 'Recommended blog follow actions', () => {
 
 	it( 'preserves a follow made after remounting when an earlier one fails', async () => {
 		const order: number[] = [];
+		const response = Promise.withResolvers< void >();
 		nock( API )
 			.post( '/rest/v1.1/read/following/mine/new', ( body ) => body.url === blog( 1 ).feed_URL )
-			.delay( 300 )
-			.reply( () => {
+			.reply( async () => {
+				await response.promise;
 				order.push( 1 );
 				return [ 500, { error: 'follow_failed' } ];
 			} );
@@ -186,13 +196,17 @@ describe( 'Recommended blog follow actions', () => {
 		await user.click( pills( 1 )[ 0 ] );
 		result.remount();
 		await user.click( pills( 2 )[ 0 ] );
+		expect( result.subscriptions() ).not.toContainEqual(
+			expect.objectContaining( { feed_URL: blog( 2 ).feed_URL } )
+		);
+		response.resolve();
 		await waitFor( () =>
 			expect( result.actions ).toContainEqual(
 				expect.objectContaining( { type: 'NOTICE_CREATE' } )
 			)
 		);
 		await waitFor( () => expect( pills( 2 )[ 0 ] ).not.toHaveAttribute( 'aria-busy' ) );
-		expect( order ).toHaveLength( 2 );
+		expect( order ).toEqual( [ 1, 2 ] );
 		expect( result.subscriptions() ).toEqual( [
 			expect.objectContaining( { feed_ID: 2, is_following: true } ),
 		] );
@@ -200,10 +214,13 @@ describe( 'Recommended blog follow actions', () => {
 	} );
 
 	it( 'keeps running and queued blogs busy after remounting, until each one settles', async () => {
+		const response = Promise.withResolvers< void >();
 		const running = nock( API )
 			.post( '/rest/v1.1/read/following/mine/new', ( body ) => body.url === blog( 1 ).feed_URL )
-			.delay( 300 )
-			.reply( 200, followResponse( 1 ) );
+			.reply( 200, async () => {
+				await response.promise;
+				return followResponse( 1 );
+			} );
 		const queued = nock( API )
 			.post( '/rest/v1.1/read/following/mine/new', ( body ) => body.url === blog( 2 ).feed_URL )
 			.reply( 200, followResponse( 2 ) );
@@ -219,6 +236,7 @@ describe( 'Recommended blog follow actions', () => {
 			expect( pill ).toHaveAttribute( 'aria-busy', 'true' );
 		}
 		await user.click( pills( 1 )[ 0 ] );
+		response.resolve();
 		await waitFor( () => expect( pills( 2 )[ 0 ] ).not.toHaveAttribute( 'aria-busy' ) );
 		for ( const pill of [ ...pills( 1 ), ...pills( 2 ) ] ) {
 			expect( pill ).not.toHaveAttribute( 'aria-busy' );
