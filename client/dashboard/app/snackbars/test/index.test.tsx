@@ -59,6 +59,7 @@ describe( 'Snackbars', () => {
 		type: string;
 		status?: string;
 		content?: string;
+		icon: null;
 	} >;
 
 	beforeEach( () => {
@@ -68,6 +69,7 @@ describe( 'Snackbars', () => {
 				type: 'snackbar',
 				status: 'success',
 				content: 'Existing notice',
+				icon: null,
 			},
 		];
 
@@ -102,12 +104,14 @@ describe( 'Snackbars', () => {
 				type: 'snackbar',
 				status: 'success',
 				content: 'Existing notice',
+				icon: null,
 			},
 			{
 				id: 'error-snackbar',
 				type: 'snackbar',
 				status: 'error',
 				content: 'Failed notice',
+				icon: null,
 			},
 		];
 
