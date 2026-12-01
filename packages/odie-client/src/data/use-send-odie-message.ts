@@ -411,7 +411,6 @@ export const useSendOdieMessage = ( signal: AbortSignal ) => {
 				internal_message_id,
 				content: returnedChat.messages[ 0 ].content,
 				role: 'bot',
-				simulateTyping: returnedChat.messages[ 0 ].simulateTyping,
 				type: 'message',
 				context: returnedChat.messages[ 0 ].context,
 			};

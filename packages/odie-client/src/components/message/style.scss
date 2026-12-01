@@ -354,34 +354,6 @@ $blueberry-color: #3858e9;
 	flex-direction: column;
 }
 
-.odie-fullscreen {
-	position: fixed;
-	top: 0;
-	left: 0;
-	right: 0;
-	bottom: 0;
-	z-index: 999999;
-	display: flex;
-	justify-content: center;
-	align-items: center;
-	background-color: rgba( 0, 0, 0, 0.1 );
-
-	.odie-fullscreen-backdrop {
-		width: 75vw;
-		height: 85vh;
-		overflow: scroll;
-
-		.odie-chatbox-message {
-			box-shadow: 0 0 0 1px var( --color-border-subtle );
-			width: auto;
-			height: auto;
-			margin: auto;
-			font-size: $font-body;
-			padding-top: 0;
-		}
-	}
-}
-
 .odie-sources {
 	display: flex;
 	align-items: center;
