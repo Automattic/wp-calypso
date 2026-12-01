@@ -1,0 +1,1319 @@
+/**
+ * Styles for signup-v3, following the automattic.com/for-agencies visual
+ * language: Source Serif 4 headings, Knockout stats, Inter body, black text,
+ * blue accents and pill buttons.
+ *
+ * Spacing follows an 8px scale. There is one light design and no dark mode.
+ * This file owns every layout style for the page and doesn't load signup-v2's
+ * stylesheets.
+ *
+ * Layout (≥ 1080px): a split screen sized to fit one laptop viewport. The
+ * sidebar holds the logo, pitch and testimonials. The main column holds the
+ * form, vertically centered. Below 1080px the sidebar hides and the form
+ * column shows the logo.
+ */
+
+/* Values match automattic.com/for-agencies rather than the Calypso scales. */
+/* stylelint-disable scales/font-weights, scales/font-sizes, scales/radii */
+
+@import '@wordpress/base-styles/breakpoints';
+@import '@wordpress/base-styles/mixins';
+
+$a4a-font-base: 'https://s2.wp.com/wp-content/themes/a8c/the-one-theme/assets/fonts';
+
+@font-face {
+	font-family: 'A4A Inter';
+	font-weight: 100 900;
+	font-display: swap;
+	src: url( #{$a4a-font-base}/inter/InterVariable-latin.woff2 ) format( 'woff2' );
+}
+
+@font-face {
+	font-family: 'A4A Source Serif 4';
+	font-weight: 200 900;
+	font-display: swap;
+	src: url( #{$a4a-font-base}/source-serif-4/source-serif-4-variable-normal.woff2 )
+		format( 'woff2' );
+}
+
+@font-face {
+	font-family: 'A4A Knockout';
+	font-weight: 400;
+	font-display: swap;
+	src: url( #{$a4a-font-base}/knockout/knockout-400-normal.woff2 ) format( 'woff2' );
+}
+
+.a4a-signup-v3,
+.a4a-signup-v3-modal {
+	// Palette from automattic.com/for-agencies.
+	--a4a-signup-black: #000;
+	--a4a-signup-white: #fff;
+	--a4a-signup-gray-1: #f6f7f7;
+	--a4a-signup-gray-2: #dcdcde;
+	--a4a-signup-gray-3: #50575e;
+	--a4a-signup-gray-5: #646970;
+	--a4a-signup-border: #a7aaad;
+	--a4a-signup-accent-1: #0240e4;
+	--a4a-signup-accent-2: #0387ff;
+	--a4a-signup-accent-3: #72b3ff;
+	--a4a-signup-accent-4: #d6e9ff;
+	--a4a-signup-selected: #f3f8ff;
+	--a4a-signup-gray-light: #f7f8f8;
+	--a4a-signup-panel: #0240e4; // Brand blue (accent-1).
+	// The pitch column: brand blue, with a faint edge against the pattern.
+	--a4a-signup-side: #0240e4;
+	// A4A paints primary buttons with these; keep them in the brand blue.
+	// The A4A theme points the design-system button tokens (hover, the busy
+	// stripes) at --color-primary, so that has to be brand blue too.
+	--color-primary: #0240e4;
+	--color-primary-50: #0240e4;
+	--color-primary-60: #0236c9;
+	--color-primary-70: #022ca6;
+	--color-accent: #0240e4;
+	--color-accent-60: #022ca6;
+	--wp-admin-theme-color: #0240e4;
+	--wp-admin-theme-color-darker-10: #0236c9;
+	--wp-admin-theme-color-darker-20: #022ca6;
+	--wp-components-color-accent: #0240e4;
+	--a4a-signup-font-sans: 'A4A Inter', Inter, -apple-system, system-ui, sans-serif;
+	--a4a-signup-font-serif: 'A4A Source Serif 4', 'Source Serif 4', Georgia, serif;
+	// Shared top offset for the sidebar pitch and the form, so the step progress
+	// lines up with the top of the pitch headline.
+	--a4a-signup-content-top: clamp( 88px, 13vh, 128px );
+	--a4a-signup-font-display:
+		'A4A Knockout', Bahnschrift, 'DIN Alternate', 'Franklin Gothic Medium', sans-serif;
+}
+
+.a4a-signup-v3 {
+	// Pin to the viewport so Calypso's layout padding and page background don't
+	// show around the signup.
+	position: fixed;
+	inset: 0;
+	z-index: 10;
+	overflow: hidden;
+	background-color: var( --a4a-signup-panel );
+	color: var( --a4a-signup-black );
+	font-family: var( --a4a-signup-font-sans );
+	// Keeps native controls (selects, scrollbars) light even when the OS is dark.
+	color-scheme: light;
+
+	* {
+		box-sizing: border-box;
+	}
+
+	h1,
+	h2,
+	p,
+	blockquote,
+	figure {
+		margin: 0;
+	}
+
+	a {
+		color: var( --a4a-signup-accent-1 );
+	}
+}
+
+// The real A4A logo (A4ALogo fullA4AV2).
+.a4a-signup-v3-logo {
+	display: block;
+	flex: none;
+	width: auto;
+	height: 27px;
+}
+
+// Layout.
+.a4a-signup-v3-layout {
+	display: flex;
+	width: 100%;
+	height: 100%;
+}
+
+.a4a-signup-v3-sidebar {
+	display: none;
+
+	@include break-xlarge {
+		position: relative;
+		display: flex;
+		flex-direction: column;
+		// The pitch centers in the space above the testimonials, which are pinned
+		// to the bottom of the window (see .a4a-signup-v3-testimonials).
+		// "safe" falls back to the top on short windows.
+		--a4a-signup-side-pad: clamp( 24px, 2.5vw, 40px );
+		--a4a-signup-quote-room: 280px;
+		justify-content: safe center;
+		gap: clamp( 28px, 5vh, 48px );
+		width: 36%;
+		// Narrow enough that the $6M label and the benefits wrap to two lines.
+		max-width: 440px;
+		height: 100%;
+		padding: 96px var( --a4a-signup-side-pad ) var( --a4a-signup-quote-room );
+		container-type: inline-size;
+		overflow-y: auto;
+		background-color: var( --a4a-signup-side );
+		border-inline-end: 1px solid rgba( 255, 255, 255, 0.24 );
+		color: #fff;
+	}
+}
+
+// Main column: an inset panel with the pattern behind a scroller.
+.a4a-signup-v3-main {
+	position: relative;
+	display: flex;
+	flex: 1;
+	min-width: 0;
+	overflow: hidden;
+	background-color: var( --a4a-signup-panel );
+	isolation: isolate;
+}
+
+.a4a-signup-v3-main-scroll {
+	position: relative;
+	z-index: 1;
+	display: flex;
+	flex-direction: column;
+	flex: 1;
+	min-width: 0;
+	padding: 24px 12px;
+	overflow-y: auto;
+	scrollbar-width: thin;
+
+	@include break-small {
+		padding: 40px 24px;
+	}
+
+	@include break-medium {
+		padding: 48px clamp( 24px, 4vw, 64px );
+	}
+}
+
+.a4a-signup-v3-form {
+	width: 100%;
+	max-width: 560px;
+	// Anchored to a fixed top offset (rather than vertically centered) so the
+	// progress bar and heading stay put when steps have different heights.
+	// The card's top padding is subtracted so the step progress still lines up
+	// with the sidebar headline.
+	--a4a-signup-card-padding: 20px;
+	// Centered in the blue panel, top to bottom, so short steps don't leave a
+	// gap below. Auto margins (not justify-content) keep tall steps scrollable;
+	// the panel's block padding keeps them off the edges.
+	margin: auto;
+	// Less at the top: the numbered steps sit in a header strip.
+	padding: 16px var( --a4a-signup-card-padding ) var( --a4a-signup-card-padding );
+	background-color: var( --a4a-signup-white );
+	border-radius: 12px;
+	box-shadow: 0 24px 64px rgba( 0, 10, 60, 0.35 );
+	box-sizing: border-box;
+	// Height is set in signup-form.tsx, so step changes animate.
+	transition: height 0.45s cubic-bezier( 0.65, 0, 0.35, 1 );
+
+	&.is-resizing {
+		overflow: hidden;
+	}
+
+	@include break-small {
+		--a4a-signup-card-padding: 32px;
+	}
+
+	@include break-medium {
+		--a4a-signup-card-padding: 48px;
+	}
+
+	// The intro sits above the card here, so it starts at the top.
+	@media ( max-width: #{ $break-xlarge - 1 } ) {
+		margin-block: 0;
+	}
+
+	@media ( prefers-reduced-motion: reduce ) {
+		transition: none;
+	}
+}
+
+// Below the sidebar's breakpoint, its content moves into the blue panel:
+// the intro above the form, the proof and quotes below it.
+.a4a-signup-v3-compact-head,
+.a4a-signup-v3-compact-after {
+	width: 100%;
+	max-width: 560px;
+	margin-inline: auto;
+	color: var( --a4a-signup-white );
+}
+
+.a4a-signup-v3-compact-head {
+	display: flex;
+	flex-direction: column;
+	align-items: flex-start;
+	gap: 12px;
+	padding: 0 4px 24px;
+
+	.a4a-signup-v3-logo {
+		margin-block-end: 20px;
+	}
+
+	.a4a-signup-v3-pitch-title {
+		font-size: 1.75rem;
+	}
+
+	.a4a-signup-v3-pitch-description {
+		font-size: 1rem;
+	}
+
+	@include break-xlarge {
+		display: none;
+	}
+}
+
+.a4a-signup-v3-compact-after {
+	display: flex;
+	flex-direction: column;
+	gap: 40px;
+	padding: 40px 4px 8px;
+	--a4a-signup-side-pad: 0px;
+
+	.a4a-signup-v3-testimonials {
+		position: static;
+		margin: 0;
+	}
+
+	@include break-xlarge {
+		display: none;
+	}
+}
+
+// Lines up with the card above, instead of reaching past the column's edge.
+.a4a-signup-v3 .a4a-signup-v3-compact-after .a4a-signup-v3-proof-hero {
+	margin: 0;
+}
+
+// Sidebar pitch.
+.a4a-signup-v3-pitch {
+	display: flex;
+	flex-direction: column;
+	gap: clamp( 16px, 2.5vh, 24px );
+	max-width: 720px;
+}
+
+// The sidebar logo sits above the shared content line.
+.a4a-signup-v3-sidebar > .a4a-signup-v3-logo {
+	position: absolute;
+	inset-block-start: clamp( 24px, 4vh, 40px );
+	inset-inline-start: clamp( 24px, 2.5vw, 40px );
+}
+
+.a4a-signup-v3-pitch-title {
+	font-family: var( --a4a-signup-font-serif );
+	font-weight: 400;
+	font-size: clamp( 1.875rem, 2.4vw, 2.5rem );
+	line-height: 1.1;
+	letter-spacing: -0.015em;
+}
+
+.a4a-signup-v3-nowrap {
+	white-space: nowrap;
+}
+
+.a4a-signup-v3-pitch-description {
+	font-size: 1.0625rem;
+	line-height: 1.55;
+	color: var( --a4a-signup-gray-3 );
+	max-width: 640px;
+}
+
+.a4a-signup-v3-proof {
+	display: flex;
+	flex-direction: column;
+	gap: 20px;
+	margin: 8px 0 0;
+}
+
+// The headline number in a card that reaches a little past the column's
+// left edge, number on the left and what it means on the right.
+.a4a-signup-v3 .a4a-signup-v3-proof-hero {
+	display: flex;
+	align-items: center;
+	gap: 20px;
+	// Reaches 16px past the column's left edge. The number sits 8px in from
+	// that edge; the icons below are indented to the same line.
+	margin: 0 0 0 -16px;
+	padding: 20px 24px;
+	border-radius: 12px;
+	background-color: var( --a4a-signup-gray-light );
+}
+
+.a4a-signup-v3-proof-value {
+	flex: none;
+	font-family: var( --a4a-signup-font-display );
+	font-size: clamp( 3.5rem, 5vw, 4.5rem );
+	line-height: 0.85;
+	text-transform: uppercase;
+	color: var( --a4a-signup-accent-1 );
+}
+
+.a4a-signup-v3-proof-label {
+	font-size: 1rem;
+	line-height: 1.4;
+	color: var( --a4a-signup-gray-3 );
+	text-wrap: balance;
+}
+
+// Benefits indented to line up with the number above. The icon sits inline
+// with the sentence, so a second line runs back under it.
+.a4a-signup-v3-perks {
+	display: flex;
+	flex-direction: column;
+	gap: 12px;
+	margin: 0;
+	padding: 0 0 0 8px;
+	list-style: none;
+
+	// Icon on the column's left edge, text in its own column beside it.
+	li {
+		display: grid;
+		grid-template-columns: 20px 1fr;
+		column-gap: 12px;
+		align-items: start;
+		font-size: 0.9375rem;
+		line-height: 1.5;
+		color: var( --a4a-signup-gray-3 );
+	}
+
+	svg {
+		// Centers the 20px icon on the first 22.5px line.
+		margin-block-start: 1px;
+		fill: var( --a4a-signup-accent-1 );
+	}
+
+	strong {
+		font-weight: 600;
+		color: var( --a4a-signup-black );
+		white-space: nowrap;
+	}
+}
+
+// Step progress: "1. About you → 2. Your agency → 3. Your goals", with an
+// arrow stretching between each step and the next.
+.a4a-signup-v3-progress {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+
+	@include break-small {
+		gap: 16px;
+	}
+	// A header strip across the top of the card: the steps, then a hairline
+	// that runs edge to edge, then room before the step's heading.
+	margin: 0 calc( -1 * var( --a4a-signup-card-padding ) );
+	// Same side padding as the card, so the steps line up with the form.
+	padding: 0 var( --a4a-signup-card-padding ) 16px;
+	border-block-end: 1px solid var( --a4a-signup-gray-2 );
+	list-style: none;
+}
+
+.a4a-signup-v3-progress-step {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+
+	@include break-small {
+		gap: 16px;
+	}
+	height: 24px;
+	font-size: 0.8125rem;
+	white-space: nowrap;
+	color: var( --a4a-signup-gray-5 );
+
+	// The arrow to the next step: a hairline with a small head, filling the room.
+	// Auto basis: the spare room is shared equally, so the arrows match.
+	&:not( :last-child ) {
+		flex: 1 1 auto;
+
+		&::after {
+			content: '';
+			flex: 1;
+			min-width: 16px;
+			height: 9px;
+			background:
+				url( data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20width=%226%22%20height=%229%22%20viewBox=%220%200%206%209%22%3E%3Cpath%20d=%22M1%20.5l4%204-4%204%22%20fill=%22none%22%20stroke=%22%23a7aaad%22/%3E%3C/svg%3E )
+					right center / 6px 9px no-repeat,
+				linear-gradient( var( --a4a-signup-border ), var( --a4a-signup-border ) ) left center /
+					calc( 100% - 1px ) 1px no-repeat;
+		}
+	}
+
+	&.is-current,
+	&.is-done {
+		color: var( --a4a-signup-black );
+	}
+
+	&.is-current {
+		font-weight: 600;
+	}
+
+	> span,
+	> button {
+		flex-shrink: 0;
+		white-space: nowrap;
+	}
+
+	// Very narrow phones: only the current step keeps its name.
+	&:not( .is-current ) .a4a-signup-v3-progress-label {
+		@media ( max-width: 359px ) {
+			display: none;
+		}
+	}
+
+	// Earlier steps go back to that step.
+	button {
+		margin: 0;
+		padding: 0;
+		border: 0;
+		background: none;
+		font: inherit;
+		color: inherit;
+		cursor: pointer;
+
+		&:hover {
+			text-decoration: underline;
+		}
+
+		&:focus-visible {
+			outline: 2px solid var( --a4a-signup-accent-1 );
+			outline-offset: 4px;
+			border-radius: 4px;
+		}
+	}
+}
+
+// Form steps (built on the shared A4A Form components).
+.a4a-signup-v3 .a4a-signup-v3-step.a4a-form {
+	max-width: none;
+	margin: 32px 0 0;
+	gap: 16px;
+
+	@include break-xlarge {
+		margin-block-start: 24px;
+	}
+
+	.a4a-form__heading {
+		display: flex;
+		flex-direction: column;
+		gap: 8px;
+	}
+
+	.a4a-form__heading-title {
+		font-family: var( --a4a-signup-font-serif );
+		font-weight: 400;
+		font-size: 2.25rem;
+		line-height: 1.15;
+		letter-spacing: -0.01em;
+		color: var( --a4a-signup-black );
+
+		@include break-xlarge {
+			font-size: 1.875rem;
+		}
+	}
+
+	.a4a-form__heading-description {
+		font-family: var( --a4a-signup-font-sans );
+		font-size: 1.0625rem;
+		line-height: 1.5;
+		color: var( --a4a-signup-gray-3 );
+
+		@include break-xlarge {
+			font-size: 0.9375rem;
+		}
+	}
+
+	.a4a-form__section-field {
+		gap: 8px;
+	}
+
+	.a4a-form__section-field-label,
+	.a4a-form__section-field-required,
+	.form-phone-input label {
+		font-family: var( --a4a-signup-font-sans );
+		font-size: 0.875rem;
+		font-weight: 500;
+		color: var( --a4a-signup-black );
+	}
+
+	.form-fieldset {
+		margin: 0;
+	}
+
+	// Text inputs and selects.
+	input[type='text'].form-text-input,
+	input[type='email'].form-text-input,
+	input[type='tel'].form-text-input,
+	input[type='url'].form-text-input,
+	.form-select {
+		width: 100%;
+		min-height: 40px;
+		font-family: var( --a4a-signup-font-sans );
+		font-size: 0.875rem;
+		color: var( --a4a-signup-black );
+		background-color: var( --a4a-signup-white );
+		border: 1px solid var( --a4a-signup-border );
+		border-radius: 4px;
+
+		&::placeholder {
+			color: var( --a4a-signup-gray-5 );
+		}
+
+		&:focus {
+			border-color: var( --a4a-signup-accent-1 );
+			box-shadow: 0 0 0 1px var( --a4a-signup-accent-1 );
+			outline: none;
+		}
+	}
+}
+
+.a4a-signup-v3-step-actions {
+	display: flex;
+	align-items: center;
+	gap: 16px;
+}
+
+// Step 1: two-column field grid so all agency details fit in one view.
+.a4a-signup-v3 .a4a-signup-v3-details.a4a-form {
+	gap: 24px 16px; // Fewer fields per step, so more breathing room.
+
+	@include break-small {
+		display: grid;
+		grid-template-columns: 1fr 1fr;
+	}
+
+	> .a4a-form__heading,
+	> .a4a-signup-v3-section-title,
+	> :has( #email ),
+	> .a4a-signup-v3-phone,
+	> .a4a-signup-v3-full-row,
+	> .a4a-form__footer {
+		grid-column: 1 / -1;
+	}
+
+	// Lighter fields: softer labels and hairline borders.
+	.a4a-form__section-field {
+		gap: 8px;
+	}
+
+	.a4a-form__section-field-label,
+	.form-phone-input label {
+		font-size: 0.8125rem;
+		font-weight: 500;
+		color: var( --a4a-signup-gray-3 );
+	}
+
+	input[type='text'].form-text-input,
+	input[type='email'].form-text-input,
+	input[type='tel'].form-text-input,
+	.form-textarea,
+	.form-select {
+		border-color: var( --a4a-signup-gray-2 );
+
+		&:hover {
+			border-color: var( --a4a-signup-border );
+		}
+	}
+
+	input[type='text'].form-text-input:focus,
+	input[type='email'].form-text-input:focus,
+	input[type='tel'].form-text-input:focus,
+	.form-textarea:focus,
+	.form-select:focus {
+		border-color: var( --a4a-signup-accent-1 );
+	}
+}
+
+// Continue button and agreement copy share one row.
+.a4a-signup-v3 .a4a-signup-v3-details-footer {
+	display: flex;
+	align-items: center;
+	gap: 24px;
+	margin-block-start: 8px;
+
+	.a4a-signup-v3-tos {
+		max-width: 300px;
+	}
+}
+
+.a4a-signup-v3-phone .form-phone-input {
+	display: flex;
+	flex-direction: column;
+	gap: 16px;
+
+	@include break-small {
+		flex-direction: row;
+		gap: 16px;
+
+		.form-phone-input__country,
+		.form-phone-input__phone-number {
+			flex: 1;
+		}
+	}
+}
+
+.a4a-signup-v3-tos,
+.a4a-signup-v3 .a4a-signup-v3-step-note {
+	font-size: 0.8125rem;
+	line-height: 1.5;
+	color: var( --a4a-signup-gray-3 );
+}
+
+// Multi-select list (the goals step): one bordered group with hairlines
+// between rows, like a standard settings list. Ranked lists show the pick
+// order in the marker.
+.a4a-choice-cards {
+	display: grid;
+	gap: 0;
+	overflow: hidden;
+	border: 1px solid var( --a4a-signup-gray-2 );
+	border-radius: 8px;
+}
+
+.a4a-choice-card-group {
+	position: relative;
+	background-color: var( --a4a-signup-white );
+
+	+ .a4a-choice-card-group {
+		border-block-start: 1px solid var( --a4a-signup-gray-2 );
+	}
+}
+
+.a4a-choice-card {
+	display: flex;
+	align-items: flex-start;
+	gap: 12px;
+	width: 100%;
+	margin: 0;
+	padding: 14px 16px;
+	font: inherit;
+	text-align: start;
+	color: var( --a4a-signup-black );
+	background-color: var( --a4a-signup-white );
+	border: 0;
+	cursor: pointer;
+	transition: background-color 0.15s ease;
+
+	&:hover {
+		background-color: var( --a4a-signup-gray-light );
+	}
+
+	&:focus-visible {
+		position: relative;
+		outline: 2px solid var( --a4a-signup-accent-1 );
+		outline-offset: -2px;
+	}
+
+	&.is-selected {
+		background-color: var( --a4a-signup-selected );
+	}
+}
+
+// A standard 20px control, lined up with the first line of the label.
+.a4a-choice-card-check {
+	display: flex;
+	flex-shrink: 0;
+	align-items: center;
+	justify-content: center;
+	width: 20px;
+	height: 20px;
+	margin-block-start: 0;
+	border: 1.5px solid var( --a4a-signup-border );
+	border-radius: 4px;
+	background-color: var( --a4a-signup-white );
+	transition:
+		background-color 0.15s ease,
+		border-color 0.15s ease;
+
+	svg {
+		fill: var( --a4a-signup-white );
+	}
+}
+
+.a4a-signup-v3 .a4a-signup-v3-step-error {
+	margin: 0;
+	font-size: 0.8125rem;
+	font-style: normal;
+	color: var( --color-error );
+}
+
+// Ranked lists are multi-select, so the marker stays a checkbox (square),
+// showing the pick order in place of a tick.
+.a4a-choice-card-check.is-ranked {
+	font-size: 0.6875rem;
+	font-weight: 600;
+	line-height: 1;
+	color: var( --a4a-signup-white );
+}
+
+.a4a-choice-card.is-selected .a4a-choice-card-check {
+	border-color: var( --a4a-signup-accent-1 );
+	background-color: var( --a4a-signup-accent-1 );
+}
+
+.a4a-choice-card-text {
+	display: flex;
+	flex-direction: column;
+	gap: 2px;
+}
+
+.a4a-choice-card-label {
+	font-size: 0.9375rem;
+	font-weight: 500;
+	line-height: 20px;
+}
+
+.a4a-choice-card-description {
+	font-size: 0.8125rem;
+	line-height: 1.45;
+	color: var( --a4a-signup-gray-3 );
+}
+
+// "Other" opens a text field inside its row.
+.a4a-signup-v3 .a4a-choice-card-other {
+	padding: 0 16px 14px 48px;
+	background-color: var( --a4a-signup-selected );
+
+	textarea.components-textarea-control__input {
+		width: 100%;
+		padding: 8px 12px;
+		font-family: var( --a4a-signup-font-sans );
+		font-size: 0.875rem;
+		color: var( --a4a-signup-black );
+		background-color: var( --a4a-signup-white );
+		border: 1px solid var( --a4a-signup-gray-2 );
+		border-radius: 4px;
+		box-shadow: none;
+		resize: vertical;
+
+		&::placeholder {
+			color: var( --a4a-signup-gray-5 );
+		}
+
+		&:focus {
+			border-color: var( --a4a-signup-accent-1 );
+			box-shadow: 0 0 0 1px var( --a4a-signup-accent-1 );
+			outline: none;
+		}
+	}
+}
+
+// Testimonials: a speech bubble whose bottom-left corner runs into the photo.
+// Slides travel the full width of the column: the current one leaves past
+// one edge as the next comes in from the other.
+.a4a-signup-v3-testimonials {
+	display: flex;
+	flex-direction: column;
+	gap: 16px;
+	// Pinned to the bottom of the window and spanning the whole column, so a
+	// longer or shorter quote only moves the top of its own bubble, and slides
+	// travel from the window's left edge to the blue panel.
+	position: absolute;
+	inset-inline: 0;
+	inset-block-end: 32px;
+
+	// Short windows: back in the flow under the pitch.
+	@media ( max-height: 760px ) {
+		position: static;
+		margin-inline: calc( -1 * var( --a4a-signup-side-pad ) );
+	}
+}
+
+// Short windows give the quote no reserved room.
+@media ( max-height: 760px ) {
+	.a4a-signup-v3-sidebar {
+		--a4a-signup-quote-room: 40px;
+	}
+}
+
+.a4a-signup-v3-testimonials-track {
+	position: relative;
+	// Clip sideways only, so a taller outgoing quote isn't cut at the top.
+	overflow-x: clip;
+}
+
+// Only the current quote is in the flow, so the track is its height. The
+// others sit on the same bottom line, off to either side.
+.a4a-signup-v3-testimonials-slide {
+	position: absolute;
+	inset-inline: 0;
+	inset-block-end: 0;
+	padding-inline: var( --a4a-signup-side-pad );
+	display: flex;
+	flex-direction: column;
+	// Waiting slides sit off to the right, ready to come in.
+	visibility: hidden;
+	transform: translateX( 100% );
+
+	&.is-leaving {
+		transform: translateX( -100% );
+		transition:
+			transform 0.6s cubic-bezier( 0.65, 0, 0.35, 1 ),
+			visibility 0s linear 0.6s;
+	}
+
+	&.is-current {
+		position: relative;
+		visibility: visible;
+		transform: none;
+		transition:
+			transform 0.6s cubic-bezier( 0.65, 0, 0.35, 1 ),
+			visibility 0s;
+	}
+
+	@media ( prefers-reduced-motion: reduce ) {
+		transform: none !important;
+		transition: visibility 0s !important;
+	}
+}
+
+.a4a-signup-v3 .a4a-signup-v3-testimonials-bubble {
+	// Plain quote, no bubble. Reset Calypso's global blockquote styles.
+	margin: 0;
+	padding: 0;
+	background: none;
+	border: 0;
+	font-style: normal;
+	font-family: var( --a4a-signup-font-serif );
+	font-size: 1rem;
+	line-height: 1.5;
+	color: var( --a4a-signup-black );
+
+	// Calypso styles every <p>; the quote keeps the blockquote's type.
+	p {
+		margin: 0;
+		font: inherit;
+		color: inherit;
+
+		&::before {
+			content: '“';
+		}
+
+		&::after {
+			content: '”';
+		}
+	}
+}
+
+// The photo overlaps the bubble's bottom-left corner; the name sits beside it,
+// just under the bubble.
+.a4a-signup-v3-testimonials-person {
+	// Photo, then name over title, centered on the photo.
+	display: grid;
+	grid-template-columns: 40px 1fr;
+	column-gap: 12px;
+	align-items: center;
+	margin-block-start: 16px;
+	font-size: 0.8125rem;
+	line-height: 18px;
+	color: var( --a4a-signup-gray-5 );
+
+	> :last-child {
+		display: flex;
+		flex-direction: column;
+	}
+
+	strong {
+		font-weight: 600;
+		color: var( --a4a-signup-black );
+	}
+}
+
+// An inner hairline keeps light photos from melting into the page.
+.a4a-signup-v3-testimonials-avatar {
+	position: relative;
+	flex: none;
+	width: 40px;
+	height: 40px;
+	border-radius: 50%;
+	overflow: hidden;
+
+	img {
+		display: block;
+		width: 100%;
+		height: 100%;
+		object-fit: cover;
+	}
+
+	&::after {
+		content: '';
+		position: absolute;
+		inset: 0;
+		border-radius: inherit;
+		box-shadow: inset 0 0 0 1px rgba( 0, 0, 0, 0.12 );
+	}
+}
+
+// Backdrop behind the form: one A4A pattern filling the panel
+// (signup-backdrop.tsx).
+.a4a-signup-v3-backdrop {
+	position: absolute;
+	inset: 0;
+	z-index: 0;
+	overflow: hidden;
+	pointer-events: none;
+
+	> * {
+		position: absolute;
+	}
+
+	// Without the sidebar, the pitch text sits in the blue panel, so the panel
+	// stays plain brand blue rather than running the pattern behind it.
+	@media ( max-width: #{ $break-xlarge - 1 } ) {
+		display: none;
+	}
+}
+
+.a4a-signup-v3-backdrop-art {
+	position: absolute;
+	inset: 0;
+	display: block;
+	width: 100%;
+	height: 100%;
+	object-fit: cover;
+}
+
+// Pill buttons, as on the automattic.com/for-agencies landing page this
+// signup comes from. Stock @wordpress/components Buttons, reshaped only.
+.a4a-signup-v3 .components-button.is-primary,
+.a4a-signup-v3-modal .components-button.is-primary,
+.a4a-signup-v3-modal .components-button.is-secondary {
+	border-radius: 9999px;
+	padding-inline: 24px;
+}
+
+// The pitch on the blue column: every text is white.
+.a4a-signup-v3-layout .a4a-signup-v3-sidebar,
+.a4a-signup-v3-layout .a4a-signup-v3-compact-head,
+.a4a-signup-v3-layout .a4a-signup-v3-compact-after {
+	.a4a-signup-v3-pitch-title,
+	.a4a-signup-v3-pitch-description,
+	.a4a-signup-v3-proof-label,
+	.a4a-signup-v3-proof-value,
+	.a4a-signup-v3-perks li,
+	.a4a-signup-v3-perks strong,
+	.a4a-signup-v3-testimonials-bubble,
+	.a4a-signup-v3-testimonials-person,
+	.a4a-signup-v3-testimonials-person strong {
+		color: inherit;
+	}
+
+	.a4a-signup-v3-perks svg {
+		fill: currentColor;
+	}
+
+	.a4a-signup-v3-proof-hero {
+		background-color: transparent;
+		border: 1px solid rgba( 255, 255, 255, 0.32 );
+	}
+}
+
+// Logo, found from the business URL, inside the agency name field
+// (components/agency-logo-field.tsx). It pops in; the field makes room for it.
+.a4a-signup-v3-name-input {
+	position: relative;
+
+	input.form-text-input {
+		transition: none;
+	}
+}
+
+.a4a-signup-v3-logo-badge {
+	position: absolute;
+	top: 50%;
+	left: 8px;
+	z-index: 1;
+	transform: translateY( -50% );
+}
+
+.a4a-signup-v3-logo-button {
+	display: grid;
+	place-items: center;
+	width: 28px;
+	height: 28px;
+	margin: 0;
+	padding: 0;
+	overflow: hidden;
+	border: 1px solid var( --a4a-signup-gray-2 );
+	border-radius: 6px;
+	background: #fff;
+	color: var( --a4a-signup-gray-5 );
+	cursor: pointer;
+
+	&.is-looking {
+		animation: a4a-signup-logo-looking 0.8s ease-in-out infinite alternate;
+	}
+
+	&.is-empty {
+		border-style: dashed;
+		border-color: var( --a4a-signup-border );
+		background: var( --a4a-signup-gray-1 );
+
+		svg {
+			fill: currentColor;
+		}
+	}
+
+	&:hover,
+	&:focus-visible {
+		border-color: var( --a4a-signup-accent-1 );
+		color: var( --a4a-signup-accent-1 );
+	}
+
+	&:focus-visible {
+		outline: 2px solid var( --a4a-signup-accent-1 );
+		outline-offset: 2px;
+	}
+
+	// A found or uploaded logo pops in.
+	img {
+		width: 100%;
+		height: 100%;
+		object-fit: contain;
+		animation: a4a-signup-logo-pop 0.4s cubic-bezier( 0.34, 1.56, 0.64, 1 ) both;
+
+		@media ( prefers-reduced-motion: reduce ) {
+			animation: none;
+		}
+	}
+}
+
+@keyframes a4a-signup-logo-looking {
+	to {
+		background-color: var( --a4a-signup-gray-2 );
+	}
+}
+
+@keyframes a4a-signup-logo-pop {
+	from {
+		opacity: 0;
+		transform: scale( 0.4 );
+	}
+}
+
+// A little x on the logo's top-right corner removes it (shown on hover, and
+// always on touch screens).
+.a4a-signup-v3-logo-remove {
+	position: absolute;
+	top: -6px;
+	right: -6px;
+	display: grid;
+	place-items: center;
+	width: 16px;
+	height: 16px;
+	margin: 0;
+	padding: 0;
+	border: 0;
+	border-radius: 50%;
+	background: var( --a4a-signup-black );
+	color: #fff;
+	cursor: pointer;
+	opacity: 0;
+	transition: opacity 0.15s ease;
+
+	svg {
+		fill: currentColor;
+	}
+
+	.a4a-signup-v3-logo-badge:hover &,
+	.a4a-signup-v3-logo-badge:focus-within &,
+	&:focus-visible {
+		opacity: 1;
+	}
+
+	// Touch screens have no hover, so the x is always there.
+	@media ( hover: none ) {
+		opacity: 1;
+	}
+
+	&:focus-visible {
+		outline: 2px solid var( --a4a-signup-accent-1 );
+		outline-offset: 1px;
+	}
+}
+
+// Room for the logo, specific enough to beat the shared input padding.
+.a4a-signup-v3
+	.a4a-signup-v3-step
+	.a4a-signup-v3-name-input:has( .a4a-signup-v3-logo-badge )
+	input[type='text'].form-text-input {
+	padding-inline-start: 44px;
+}
+
+// Small dark tooltip (the logo's, in agency-logo-field.tsx).
+.a4a-signup-v3-tip {
+	position: absolute;
+	z-index: 2;
+	bottom: calc( 100% + 10px );
+	left: -4px;
+	padding: 6px 10px;
+	border-radius: 6px;
+	background: var( --a4a-signup-black );
+	color: #fff;
+	font-size: 0.75rem;
+	line-height: 1.4;
+	opacity: 0;
+	transform: translateY( 4px );
+	transition:
+		opacity 0.2s ease,
+		transform 0.2s ease;
+	pointer-events: none;
+
+	&::after {
+		content: '';
+		position: absolute;
+		top: 100%;
+		left: 14px;
+		border: 5px solid transparent;
+		border-top-color: var( --a4a-signup-black );
+	}
+}
+
+// The logo's: shows on its own for a few seconds after the lookup, then on
+// hover or focus.
+.a4a-signup-v3-logo-tip {
+	white-space: nowrap;
+
+	.is-tip-open &,
+	.a4a-signup-v3-logo-badge:hover &,
+	.a4a-signup-v3-logo-badge:focus-within & {
+		opacity: 1;
+		transform: none;
+	}
+}
+
+// Services, as a two-column checklist.
+.a4a-signup-v3-checklist {
+	display: grid;
+	grid-template-columns: repeat( auto-fill, minmax( 200px, 1fr ) );
+	gap: 12px 24px;
+	margin: 4px 0 0;
+	padding: 0;
+	list-style: none;
+
+	.components-checkbox-control__label {
+		font-size: 0.875rem;
+	}
+}
+
+// One line tall, grows as you type (components/auto-grow-textarea.tsx).
+.a4a-signup-v3 .a4a-signup-v3-autogrow.form-textarea {
+	min-height: 0;
+	overflow: hidden;
+	resize: none;
+}
+
+.a4a-signup-v3-services-other {
+	margin-top: 12px;
+}
+
+// Automattician-only options on the goals step (components/internal-flags.tsx).
+.a4a-signup-v3-internal-flags {
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+	margin-block-start: 24px;
+	padding: 16px;
+	border-radius: 4px;
+	background-color: var( --a4a-signup-gray-1 );
+}
+
+.a4a-signup-v3 .a4a-signup-v3-internal-flags-reason,
+.a4a-signup-v3-modal .a4a-signup-v3-internal-flags-reason {
+	margin: 0;
+	line-height: 1.5;
+	font-size: 0.8125rem;
+	color: var( --a4a-signup-gray-5 );
+}
+
+// The "agency may already exist" dialog. It renders outside the page (a
+// portal), so it gets the same tokens and type as the form.
+.a4a-signup-v3-modal {
+	font-family: var( --a4a-signup-font-sans );
+	color: var( --a4a-signup-black );
+	border-radius: 8px;
+
+	// Room for a two-line title: the stock header is a fixed-height bar.
+	// The header sits inside the padded content, so it only adds top space.
+	.components-modal__header {
+		position: static;
+		height: auto;
+		align-items: flex-start;
+		margin-block-end: 16px;
+		padding: 16px 0 0;
+	}
+
+	.components-modal__header-heading {
+		font-family: var( --a4a-signup-font-serif );
+		font-size: 1.75rem;
+		font-weight: 400;
+		line-height: 1.2;
+	}
+
+	.components-modal__content {
+		margin-block-start: 0;
+		padding: 16px 32px 32px;
+	}
+
+	.components-modal__header .components-button.has-icon {
+		margin-inline-end: -8px;
+	}
+
+	.a4a-signup-v3-modal-text {
+		margin: 0;
+		font-size: 0.9375rem;
+		line-height: 1.6;
+		color: var( --a4a-signup-gray-3 );
+
+		code {
+			padding: 2px 6px;
+			border-radius: 4px;
+			background-color: var( --a4a-signup-gray-1 );
+			font-size: 0.875em;
+			color: var( --a4a-signup-black );
+		}
+
+		a {
+			color: var( --a4a-signup-accent-1 );
+		}
+	}
+
+	.a4a-signup-v3-internal-flags {
+		align-items: flex-start;
+	}
+
+	.a4a-signup-v3-internal-flags .components-button.is-link {
+		font-size: 0.875rem;
+		color: var( --a4a-signup-accent-1 );
+	}
+
+	// Two equal buttons across the full width.
+	.a4a-signup-v3-modal-actions {
+		display: grid;
+		grid-template-columns: 1fr 1fr;
+		gap: 8px;
+		margin-block-start: 32px;
+
+		.components-button {
+			justify-content: center;
+		}
+	}
+
+	// The A4A theme paints secondary borders with --color-primary (teal, and
+	// !important), so point that variable at a quiet grey here.
+	.components-button.is-secondary:not( :disabled ) {
+		--color-primary: var( --a4a-signup-gray-2 );
+		color: var( --a4a-signup-black );
+		box-shadow: none;
+
+		&:hover {
+			--color-primary: var( --a4a-signup-border );
+		}
+
+		&:focus-visible {
+			box-shadow: 0 0 0 2px var( --a4a-signup-accent-1 );
+		}
+	}
+}
