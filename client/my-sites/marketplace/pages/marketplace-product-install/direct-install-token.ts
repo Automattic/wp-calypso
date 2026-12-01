@@ -23,15 +23,20 @@ function isStoredToken( entry: unknown ): entry is StoredToken {
 	);
 }
 
+function parseStoredTokens( raw: string | null ): unknown {
+	if ( ! raw ) {
+		return null;
+	}
+	try {
+		return JSON.parse( raw );
+	} catch {
+		return null;
+	}
+}
+
 // Throws when storage is unavailable; callers decide how to fail.
 function readTokens(): StoredToken[] {
-	const raw = window.sessionStorage.getItem( STORAGE_KEY );
-	let parsed: unknown = null;
-	try {
-		parsed = raw ? JSON.parse( raw ) : null;
-	} catch {
-		parsed = null;
-	}
+	const parsed = parseStoredTokens( window.sessionStorage.getItem( STORAGE_KEY ) );
 	if ( ! Array.isArray( parsed ) ) {
 		return [];
 	}
