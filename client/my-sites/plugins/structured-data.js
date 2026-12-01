@@ -164,5 +164,5 @@ export const getPluginsHomeBreadcrumbs = ( translate ) => [
 
 export const getPluginsBrowserDescription = ( translate ) =>
 	translate(
-		'Browse 50,000+ free and premium WordPress plugins — SEO, ecommerce, booking, security, and more. Available on Personal plans and up.'
+		'Browse 60,000+ free and premium WordPress plugins — SEO, ecommerce, booking, security, and more. Available on Personal plans and up.'
 	);
