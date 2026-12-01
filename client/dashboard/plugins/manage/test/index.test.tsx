@@ -153,7 +153,7 @@ describe( '<PluginsList> empty states', () => {
 
 		render( <PluginsList /> );
 
-		// The first render of the plugin list can take over a second on a busy CI agent.
+		// The first render of the plugin list for a site can take over a second on a busy CI agent.
 		expect(
 			await screen.findByRole( 'heading', { name: 'No plugins installed yet' }, { timeout: 3000 } )
 		).toBeVisible();
