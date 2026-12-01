@@ -52,7 +52,6 @@ export const NamePulseResults = () => {
 	} = search;
 	const resultSet = useNamePulseSearchTracking( search );
 	const { bundle, isLoading: isLoadingBundle } = useNamePulseBundle( bundleAnchors );
-	// As on the classic results page, a search for a full domain offers no skip card.
 	const skipSuggestion = skippable && ! isFqdnQuery( settledQuery ) && (
 		<NamePulseSkipSuggestion query={ settledQuery } />
 	);
