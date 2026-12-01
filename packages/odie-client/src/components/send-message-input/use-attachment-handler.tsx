@@ -6,11 +6,16 @@ import {
 } from '@automattic/zendesk-client';
 import { DropZone } from '@wordpress/components';
 import { useSelect } from '@wordpress/data';
-import { useCallback, useState } from '@wordpress/element';
+import { useCallback, useRef, useState } from '@wordpress/element';
 import { __, _n } from '@wordpress/i18n';
 import { error, image, Icon } from '@wordpress/icons';
+import { canAccessWpcomApis } from 'wpcom-proxy-request';
 import { HELP_CENTER_STORE } from '../../constants';
 import { useOdieAssistantContext } from '../../context';
+import { uploadAgentFiles } from '../../data/odie-agent';
+import { useCanUseAgent } from '../../hooks/use-can-use-agent';
+import { useIsWaitingForFirstMessage } from '../../hooks/use-is-pending-direct-chat';
+import { useLoggedOutSession } from '../../hooks/use-logged-out-session';
 import { AttachmentPreviews } from '../attachment-preview';
 
 const NOTICE_BAD_FORMAT = {
@@ -60,6 +65,17 @@ const SUPPORTED_ATTACHMENT_EXTENSIONS = [
 ];
 const MAX_ATTACHMENTS = 5;
 
+// What the agent endpoint accepts for one message.
+const AGENT_MIME_TYPES = [ 'image/png', 'image/jpeg', 'image/gif', 'text/plain', 'text/csv' ];
+const MAX_AGENT_FILES = 4;
+
+const AGENT_NOTICE_BAD_FORMAT = {
+	icon: <Icon size={ 24 } icon={ error } />,
+	message: __( 'Only images, .txt, or .csv files are supported.', __i18n_text_domain__ ),
+	dismissible: true,
+	onDismiss: () => {},
+};
+
 function isSupportedAttachment( file: File ) {
 	const lowerCaseName = file.name.toLowerCase();
 	return (
@@ -101,9 +117,26 @@ export const useAttachmentHandler = () => {
 		isUserEligibleForPaidSupport,
 		hasOpenZendeskChat,
 		zendeskIntegrationKey,
+		areAgentFilesEnabled,
 	} = useOdieAssistantContext();
+	const canUseAgent = useCanUseAgent();
+	const { isLoggedOutSession } = useLoggedOutSession();
+	const isWaitingForFirstMessage = useIsWaitingForFirstMessage();
+	const canAttachToAgent =
+		!! areAgentFilesEnabled &&
+		canUseAgent &&
+		// The upload token comes from the WordPress.com API, which the Help Center proxy doesn't cover.
+		canAccessWpcomApis() &&
+		// Uploads take a user, and a logged-out chat must not be tied to one.
+		! isLoggedOutSession &&
+		chat.provider === 'odie' &&
+		! isWaitingForFirstMessage;
+	const isUploadingToAgentRef = useRef( false );
+	const [ isUploadingToAgent, setIsUploadingToAgent ] = useState( false );
 	const [ attachmentPreviewFiles, setAttachmentPreviewFiles ] = useState< File[] >( [] );
-	const [ badFormatNotice, setBadFormatNotice ] = useState< typeof NOTICE_BAD_FORMAT >();
+	const [ badFormatNotice, setBadFormatNotice ] = useState<
+		typeof NOTICE_BAD_FORMAT | typeof AGENT_NOTICE_BAD_FORMAT
+	>();
 	const [ uploadErrorNotice, setUploadErrorNotice ] =
 		useState< ReturnType< typeof getUploadFailedNotice > >();
 
@@ -123,17 +156,24 @@ export const useAttachmentHandler = () => {
 
 	const inferredClientId = chat.clientId ? chat.clientId : zendeskClientId;
 
-	const { isPending: isAttachingFile, mutateAsync: attachFileToConversation } =
+	const { isPending: isAttachingToConversation, mutateAsync: attachFileToConversation } =
 		useAttachFileToConversation();
 
 	const handleFileUpload = useCallback(
 		async ( files: File[] ) => {
 			setBadFormatNotice( undefined );
-			const limitedFiles = files.slice( 0, MAX_ATTACHMENTS );
 			const newAttachmentPreviewFiles = [ ...attachmentPreviewFiles ];
+			const limitedFiles = files.slice(
+				0,
+				canAttachToAgent
+					? Math.max( 0, MAX_AGENT_FILES - newAttachmentPreviewFiles.length )
+					: MAX_ATTACHMENTS
+			);
 			let anyUnsupportedFormats = false;
 			for ( const file of limitedFiles ) {
-				if ( isSupportedAttachment( file ) ) {
+				if (
+					canAttachToAgent ? AGENT_MIME_TYPES.includes( file.type ) : isSupportedAttachment( file )
+				) {
 					// Avoid duplicates.
 					if ( ! newAttachmentPreviewFiles.some( ( f ) => f.name === file.name ) ) {
 						newAttachmentPreviewFiles.push( file );
@@ -145,13 +185,13 @@ export const useAttachmentHandler = () => {
 			setAttachmentPreviewFiles( newAttachmentPreviewFiles );
 			if ( anyUnsupportedFormats ) {
 				setBadFormatNotice( {
-					...NOTICE_BAD_FORMAT,
+					...( canAttachToAgent ? AGENT_NOTICE_BAD_FORMAT : NOTICE_BAD_FORMAT ),
 					onDismiss: () => setBadFormatNotice( undefined ),
 				} );
 			}
 		},
 
-		[ setAttachmentPreviewFiles, attachmentPreviewFiles, setBadFormatNotice ]
+		[ setAttachmentPreviewFiles, attachmentPreviewFiles, setBadFormatNotice, canAttachToAgent ]
 	);
 
 	const sendAttachments = useCallback( async () => {
@@ -209,19 +249,54 @@ export const useAttachmentHandler = () => {
 		setUploadErrorNotice,
 	] );
 
+	/**
+	 * Upload the files for a message to the AI.
+	 * @returns The uploaded files, or null if the message must wait: the upload failed, which keeps
+	 * the files for the user to try again, or another one is running.
+	 */
+	const uploadFilesToAgent = useCallback( async () => {
+		if ( isUploadingToAgentRef.current ) {
+			return null;
+		}
+		if ( ! canAttachToAgent || ! attachmentPreviewFiles.length ) {
+			return [];
+		}
+
+		// A ref, because the state updates too late to stop a second Enter press.
+		isUploadingToAgentRef.current = true;
+		setIsUploadingToAgent( true );
+		setUploadErrorNotice( undefined );
+		try {
+			const uploadedFiles = await uploadAgentFiles( attachmentPreviewFiles );
+			setAttachmentPreviewFiles( [] );
+			return uploadedFiles;
+		} catch {
+			setUploadErrorNotice(
+				getUploadFailedNotice( attachmentPreviewFiles.length, () =>
+					setUploadErrorNotice( undefined )
+				)
+			);
+			return null;
+		} finally {
+			isUploadingToAgentRef.current = false;
+			setIsUploadingToAgent( false );
+		}
+	}, [ attachmentPreviewFiles, canAttachToAgent ] );
+
 	const onFilesDrop = ( files: File[] ) => {
 		if ( files.length > 0 ) {
 			handleFileUpload( files );
 		}
 	};
 
-	const showAttachmentButton = chat.conversationId && inferredClientId;
+	const isAttachingFile = isAttachingToConversation || isUploadingToAgent;
+	const showAttachmentButton = canAttachToAgent || ( chat.conversationId && inferredClientId );
 	const isLiveChat = chat.provider?.startsWith( 'zendesk' );
 
 	// Handle paste events for images
 	const handleImagePaste = useCallback(
 		( e: React.KeyboardEvent< HTMLTextAreaElement > ) => {
-			// Disable image pasting for AI
+			// Files can't be sent in this chat
 			if ( ! showAttachmentButton ) {
 				return;
 			}
@@ -260,7 +335,11 @@ export const useAttachmentHandler = () => {
 		return (
 			<DropZone
 				onFilesDrop={ onFilesDrop }
-				label={ __( 'Share this file with our Happiness Engineers', __i18n_text_domain__ ) }
+				label={
+					canAttachToAgent
+						? __( 'Attach file', __i18n_text_domain__ )
+						: __( 'Share this file with our Happiness Engineers', __i18n_text_domain__ )
+				}
 			/>
 		);
 	};
@@ -272,9 +351,11 @@ export const useAttachmentHandler = () => {
 			const input = document.createElement( 'input' );
 			input.type = 'file';
 			input.multiple = true;
-			input.accept = SUPPORTED_ATTACHMENT_MIME_TYPES.concat( SUPPORTED_ATTACHMENT_EXTENSIONS ).join(
-				', '
-			);
+			input.accept = (
+				canAttachToAgent
+					? AGENT_MIME_TYPES
+					: SUPPORTED_ATTACHMENT_MIME_TYPES.concat( SUPPORTED_ATTACHMENT_EXTENSIONS )
+			).join( ', ' );
 			// iOS Safari never fires `change` on a file input that isn't in the document.
 			input.style.display = 'none';
 			document.body.appendChild( input );
@@ -298,6 +379,7 @@ export const useAttachmentHandler = () => {
 	return {
 		handleFileUpload,
 		sendAttachments,
+		uploadFilesToAgent,
 		attachmentPreviews: attachmentPreviewFiles.length ? (
 			<AttachmentPreviews
 				attachmentPreviews={ attachmentPreviewFiles }

@@ -354,6 +354,15 @@ $blueberry-color: #3858e9;
 	flex-direction: column;
 }
 
+// More specific than the message's own list styles.
+.odie-chatbox-message ul.odie-chatbox-message__files {
+	margin: 4px 0 0;
+	padding: 0;
+	list-style: none;
+	font-size: $font-body-small;
+	overflow-wrap: anywhere;
+}
+
 .odie-sources {
 	display: flex;
 	align-items: center;

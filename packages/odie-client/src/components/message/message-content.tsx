@@ -52,7 +52,7 @@ export const MessageContent = ( {
 			text: message.content,
 			role: message.role,
 		} as ZendeskMessage;
-		return zendeskMessageConverter( zendeskMessage );
+		return { ...zendeskMessageConverter( zendeskMessage ), context: message.context } as Message;
 	};
 
 	const shouldParseMessage = () => {
