@@ -79,16 +79,21 @@ afterEach( () => {
 describe( 'sendAgentMessage', () => {
 	it( 'streams the text, then resolves to what /odie/chat returns', async () => {
 		const encoder = new TextEncoder();
-		const body = new ReadableStream( {
-			async start( controller ) {
-				for ( const event of [ delta( 'Hello' ), delta( ' there' ), completed ] ) {
-					controller.enqueue( encoder.encode( `data: ${ JSON.stringify( event ) }\n\n` ) );
-					await new Promise( ( resolve ) => setTimeout( resolve, 150 ) );
-				}
-				controller.close();
-			},
-		} );
-		vi.stubGlobal( 'fetch', vi.fn().mockResolvedValue( new Response( body ) ) );
+		// The stream starts with the request, so loading the client first doesn't use up its delays.
+		const createStream = () =>
+			new ReadableStream( {
+				async start( controller ) {
+					for ( const event of [ delta( 'Hello' ), delta( ' there' ), completed ] ) {
+						controller.enqueue( encoder.encode( `data: ${ JSON.stringify( event ) }\n\n` ) );
+						await new Promise( ( resolve ) => setTimeout( resolve, 150 ) );
+					}
+					controller.close();
+				},
+			} );
+		vi.stubGlobal(
+			'fetch',
+			vi.fn( async () => new Response( createStream() ) )
+		);
 		const onText = vi.fn();
 
 		const chat = await send( { onText } );
