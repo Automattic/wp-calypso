@@ -6,9 +6,10 @@ import { getSiteSubscriptionsQueryKey, readTagsQuery } from '@automattic/api-que
 import { QueryClient } from '@tanstack/react-query';
 import { screen, waitFor } from '@testing-library/react';
 import nock from 'nock';
-import { createStore } from 'redux';
 import { vi } from 'vitest';
+import AsyncLoad from 'calypso/components/async-load';
 import { renderWithProvider } from 'calypso/test-helpers/testing-library';
+import FollowedInterestRecommendations from '../followed-interest-recommendations';
 import { SearchRecommendedBlogs } from '../recommended-blogs';
 import type {
 	RecommendedBlog,
@@ -22,6 +23,13 @@ vi.mock( 'i18n-calypso', async () => ( {
 	...( await vi.importActual< typeof import( 'i18n-calypso' ) >( 'i18n-calypso' ) ),
 	getLocaleSlug: () => mockLocale(),
 } ) );
+
+vi.mock( 'calypso/components/async-load', async () => {
+	const { default: ActualAsyncLoad } = await vi.importActual<
+		typeof import( 'calypso/components/async-load' )
+	>( 'calypso/components/async-load' );
+	return { default: vi.fn( ActualAsyncLoad ) };
+} );
 
 vi.mock( 'calypso/reader/onboarding-rsm/recommended-blogs', async () => ( {
 	...( await vi.importActual< typeof import( 'calypso/reader/onboarding-rsm/recommended-blogs' ) >(
@@ -40,10 +48,10 @@ const blog = ( id: number ): RecommendedBlog => ( {
 	description: `About blog ${ id }`,
 } );
 
-function renderRecommendations( {
-	loggedIn = true,
-	tags,
-}: { loggedIn?: boolean; tags?: string[] } = {} ) {
+function renderRecommendations(
+	ui: React.ReactElement,
+	{ loggedIn = true, tags }: { loggedIn?: boolean; tags?: string[] } = {}
+) {
 	const queryClient = new QueryClient( { defaultOptions: { queries: { retry: false } } } );
 	queryClient.setQueryData( getSiteSubscriptionsQueryKey(), {
 		pageParams: [ 1 ],
@@ -54,18 +62,16 @@ function renderRecommendations( {
 			tags: tags.map( ( slug, index ) => ( { ID: index, slug, title: slug } ) ),
 		} );
 	}
-	const store = createStore( () => ( { currentUser: { id: loggedIn ? 1 : null } } ) );
-	return {
+	renderWithProvider( ui, {
 		queryClient,
-		...renderWithProvider( <SearchRecommendedBlogs />, { queryClient, store } ),
-	};
+		initialState: { currentUser: { id: loggedIn ? 1 : null } },
+	} );
+	return { queryClient };
 }
 
 beforeEach( () => {
 	mockLocale.mockReturnValue( 'en' );
-	for ( const key of Object.keys( mockLists ) ) {
-		delete mockLists[ key as RecommendedBlogListKey ];
-	}
+	vi.mocked( AsyncLoad ).mockClear();
 	mockLists.food = [ blog( 1 ) ];
 	mockLists.music = [ blog( 2 ) ];
 	mockLists[ 'most-subscribed' ] = [ blog( 3 ) ];
@@ -73,9 +79,11 @@ beforeEach( () => {
 
 afterEach( () => nock.cleanAll() );
 
-describe( 'SearchRecommendedBlogs', () => {
+describe( 'FollowedInterestRecommendations', () => {
 	it( 'shows only supported followed interests in onboarding order', () => {
-		renderRecommendations( { tags: [ 'music', 'knitting', 'food' ] } );
+		renderRecommendations( <FollowedInterestRecommendations />, {
+			tags: [ 'music', 'knitting', 'food' ],
+		} );
 
 		expect( screen.getAllByRole( 'heading' ).map( ( heading ) => heading.textContent ) ).toEqual( [
 			'Blogs to follow',
@@ -89,7 +97,7 @@ describe( 'SearchRecommendedBlogs', () => {
 	it.each( [ { tags: [] }, { tags: [ 'knitting' ] } ] )(
 		'uses Most subscribed when supported interests are absent: $tags',
 		( { tags } ) => {
-			renderRecommendations( { tags } );
+			renderRecommendations( <FollowedInterestRecommendations />, { tags } );
 			expect( screen.getByRole( 'heading', { name: 'Most subscribed' } ) ).toBeVisible();
 		}
 	);
@@ -100,7 +108,7 @@ describe( 'SearchRecommendedBlogs', () => {
 			.query( true )
 			.delay( 60 )
 			.reply( 200, { tags: [ { ID: 1, slug: 'food', title: 'Food' } ] } );
-		renderRecommendations();
+		renderRecommendations( <FollowedInterestRecommendations /> );
 		expect( screen.queryByRole( 'heading', { name: 'Blogs to follow' } ) ).not.toBeInTheDocument();
 		expect( await screen.findByRole( 'heading', { name: 'Food' } ) ).toBeVisible();
 		expect( request.isDone() ).toBe( true );
@@ -112,7 +120,7 @@ describe( 'SearchRecommendedBlogs', () => {
 			.get( '/rest/v1.2/read/tags' )
 			.query( true )
 			.reply( 500, { error: 'tags_failed' } );
-		const { queryClient } = renderRecommendations();
+		const { queryClient } = renderRecommendations( <FollowedInterestRecommendations /> );
 		await waitFor( () =>
 			expect( queryClient.getQueryState( readTagsQuery().queryKey )?.status ).toBe( 'error' )
 		);
@@ -121,25 +129,32 @@ describe( 'SearchRecommendedBlogs', () => {
 
 	it( 'renders no section when no approved list applies', () => {
 		delete mockLists[ 'most-subscribed' ];
-		renderRecommendations( { tags: [] } );
+		renderRecommendations( <FollowedInterestRecommendations />, { tags: [] } );
 		expect( screen.queryByRole( 'heading', { name: 'Blogs to follow' } ) ).not.toBeInTheDocument();
+	} );
+} );
+
+describe( 'SearchRecommendedBlogs', () => {
+	it( 'loads the recommendations for signed-in readers in English', async () => {
+		renderRecommendations( <SearchRecommendedBlogs />, { tags: [ 'food' ] } );
+		expect( await screen.findByRole( 'heading', { name: 'Food' } ) ).toBeVisible();
 	} );
 
 	it.each( [ 'fr', 'es' ] )(
-		'does not request interests in a non-English locale: %s',
+		'does not load the recommendations in a non-English locale: %s',
 		( locale ) => {
 			mockLocale.mockReturnValue( locale );
-			const { queryClient } = renderRecommendations();
+			const { queryClient } = renderRecommendations( <SearchRecommendedBlogs /> );
+			expect( AsyncLoad ).not.toHaveBeenCalled();
 			expect( queryClient.getQueryState( readTagsQuery().queryKey ) ).toBeUndefined();
-			expect(
-				screen.queryByRole( 'heading', { name: 'Blogs to follow' } )
-			).not.toBeInTheDocument();
 		}
 	);
 
-	it( 'does not request personal interests when signed out', () => {
-		const { queryClient } = renderRecommendations( { loggedIn: false } );
+	it( 'does not load the recommendations when signed out', () => {
+		const { queryClient } = renderRecommendations( <SearchRecommendedBlogs />, {
+			loggedIn: false,
+		} );
+		expect( AsyncLoad ).not.toHaveBeenCalled();
 		expect( queryClient.getQueryState( readTagsQuery().queryKey ) ).toBeUndefined();
-		expect( screen.queryByRole( 'heading', { name: 'Blogs to follow' } ) ).not.toBeInTheDocument();
 	} );
 } );

@@ -6,7 +6,7 @@ import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { useLocalizedMoment } from 'calypso/components/localized-moment';
 import { useIsSubscribed } from 'calypso/reader/data/site-subscriptions';
 import { useLatestPostDate } from 'calypso/reader/onboarding-rsm/recommended-blogs/use-latest-post-date';
-import { useRecommendedBlogFollowActions } from './use-follow-actions';
+import { useRecommendedBlogFollow } from './use-recommended-blog-follow';
 import type {
 	RecommendedBlog,
 	RecommendedBlogGroup,
@@ -28,14 +28,10 @@ type FollowModeProps = {
 	followSource?: string;
 };
 
-type GroupProps = {
+type RecommendedBlogGroupsProps = {
 	groups: RecommendedBlogGroup[];
 	headingLevel?: 2 | 3;
-};
-
-type RecommendedBlogGroupsProps = GroupProps & ( SelectModeProps | FollowModeProps );
-type FollowActions = ReturnType< typeof useRecommendedBlogFollowActions >;
-type BlogGroupsProps = GroupProps & ( SelectModeProps | ( FollowModeProps & FollowActions ) );
+} & ( SelectModeProps | FollowModeProps );
 
 const getDomain = ( url: string ) => {
 	try {
@@ -291,23 +287,22 @@ function SelectablePill( {
 
 function FollowablePill( {
 	blog,
-	isBusy,
-	onToggleFollow,
+	followSource,
 	onIconError,
 }: {
 	blog: RecommendedBlog;
-	isBusy: boolean;
-	onToggleFollow: FollowActions[ 'onToggleFollow' ];
+	followSource?: string;
 	onIconError: () => void;
 } ) {
 	const isFollowing = useIsSubscribed( { feedId: blog.feed_ID, feedUrl: blog.feed_URL } );
+	const { isBusy, toggleFollow } = useRecommendedBlogFollow( blog, followSource );
 
 	return (
 		<BlogPill
 			blog={ blog }
 			isSelected={ isFollowing }
 			isBusy={ isBusy }
-			onClick={ () => onToggleFollow( blog, isFollowing ) }
+			onClick={ () => toggleFollow( isFollowing ) }
 			onIconError={ onIconError }
 		/>
 	);
@@ -321,7 +316,7 @@ function FollowablePill( {
  * In `select` mode the parent owns the selection (e.g. to follow in a batch);
  * in `follow` mode each pill follows or unfollows straight away.
  */
-function BlogGroups( props: BlogGroupsProps ) {
+export function RecommendedBlogGroups( props: RecommendedBlogGroupsProps ) {
 	const { groups, headingLevel = 3 } = props;
 	const [ brokenIcons, setBrokenIcons ] = useState< ReadonlySet< number > >( () => new Set() );
 	const Heading = headingLevel === 2 ? 'h2' : 'h3';
@@ -364,8 +359,7 @@ function BlogGroups( props: BlogGroupsProps ) {
 									<FollowablePill
 										key={ blog.feed_ID }
 										blog={ blog }
-										isBusy={ props.pendingFeedIds.has( blog.feed_ID ) }
-										onToggleFollow={ props.onToggleFollow }
+										followSource={ props.followSource }
 										onIconError={ () => hideBlog( blog ) }
 									/>
 								)
@@ -375,18 +369,5 @@ function BlogGroups( props: BlogGroupsProps ) {
 				);
 			} ) }
 		</div>
-	);
-}
-
-function FollowableBlogGroups( props: GroupProps & FollowModeProps ) {
-	const actions = useRecommendedBlogFollowActions( props.followSource );
-	return <BlogGroups { ...props } { ...actions } />;
-}
-
-export function RecommendedBlogGroups( props: RecommendedBlogGroupsProps ) {
-	return props.mode === 'follow' ? (
-		<FollowableBlogGroups { ...props } />
-	) : (
-		<BlogGroups { ...props } />
 	);
 }

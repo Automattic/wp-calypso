@@ -7,9 +7,7 @@ import { vi } from 'vitest';
 import { renderWithProvider } from 'calypso/test-helpers/testing-library';
 import SearchStream from '../index';
 
-vi.mock( '@automattic/calypso-router', () =>
-	( ( m ) => ( { ...m, default: m } ) )( { replace: vi.fn() } )
-);
+vi.mock( '@automattic/calypso-router', () => ( { default: { replace: vi.fn() } } ) );
 vi.mock( 'calypso/components/data/document-head', () => ( { default: () => null } ) );
 vi.mock( 'calypso/lib/with-dimensions', () => ( {
 	default: ( Component: React.ComponentType ) => Component,
