@@ -389,6 +389,7 @@ const RecurringPaymentsPlanAddEditModal = ( {
 						onBlur={ () => setFocusedName( true ) }
 					/>
 					<FormSettingExplanation>
+						{ /* FormSettingExplanation doesn't accept an id prop, so wrap the text for aria-describedby. */ }
 						<span id={ nameHelpId }>
 							{ nameHelp ??
 								translate( "Let your audience know what they'll get when they subscribe." ) }
