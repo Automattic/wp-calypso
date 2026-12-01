@@ -561,6 +561,7 @@ describe( 'useCheckoutLeaveModal gift checkout', () => {
 		// Remove the own property so the jsdom prototype getter is visible again.
 		delete ( document as { referrer?: string } ).referrer;
 		( useIsGiftCheckout as Mock ).mockReturnValue( false );
+		vi.useRealTimers();
 	} );
 
 	async function renderGiftHook( seed: Partial< ResponseCart > ) {
@@ -836,6 +837,8 @@ describe( 'useCheckoutLeaveModal gift checkout', () => {
 
 	it( 'enables "Back" when the cart fails to load so checkout is never a dead end', async () => {
 		setReferrer( '' );
+		// The cart retries a failed fetch after a delay before reporting the error.
+		vi.useFakeTimers();
 		const client = createShoppingCartManagerClient( {
 			getCart: async () => {
 				throw new Error( 'network down' );
@@ -850,7 +853,9 @@ describe( 'useCheckoutLeaveModal gift checkout', () => {
 
 		expect( result.current.isLeaveDisabled ).toBe( true );
 
-		await waitFor( () => expect( result.current.isLeaveDisabled ).toBe( false ) );
+		await act( () => vi.runAllTimersAsync() );
+
+		expect( result.current.isLeaveDisabled ).toBe( false );
 	} );
 } );
 
