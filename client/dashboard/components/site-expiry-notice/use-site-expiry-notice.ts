@@ -3,7 +3,6 @@ import { siteCurrentUserQuery, sitePurchasesQuery } from '@automattic/api-querie
 import { queryOptions, useQuery } from '@tanstack/react-query';
 import { getCalendarDaysUntil } from '../../utils/datetime';
 import { getPlanExpiryNotice, pickSitewideExpiryPurchase } from '../plan-expiry-notice';
-import { isAtomicRevivalCopyTranslated } from './atomic-revival-notice';
 import {
 	findPlanExpiryNoticeDismissMetaKey,
 	getPurchaseExpiryCutoff,
@@ -80,13 +79,6 @@ export function isUrgentState( state: SiteExpiryNoticeState, isDashboardScreen: 
 		return isDashboardScreen;
 	}
 	return state.kind === 'reverted' || state.stage !== 'early-warning';
-}
-
-/** The step to show; an untranslated one falls back to the generic reverted notice, or nothing. */
-export function getShownAtomicRevivalStep(
-	step: AtomicRevivalStep | null | undefined
-): AtomicRevivalStep | null {
-	return step && isAtomicRevivalCopyTranslated( step ) ? step : null;
 }
 
 /**
@@ -167,13 +159,9 @@ export function useSiteExpiryNotice(
 	// As in wp-admin: an Atomic site in grace still has plugins and themes to lose.
 	const isDismissibleGrace = stage === 'grace' && ! isAtomic;
 
-	const revivalStep = getShownAtomicRevivalStep( atomicRevivalStep );
-
-	// Only a Simple site with no plan can be past the revert. Once the server
-	// answers "no step" (say, after a dismissal) the generic notice is not
-	// shown either, so the probe is skipped.
-	const mayBeReverted =
-		hasPurchases && ! purchase && ! isAtomic && atomicRevivalStep !== null && ! revivalStep;
+	// Only a Simple site with no plan can be past the revert. The generic notice
+	// is for servers that don't send the step yet, so only then is it probed for.
+	const mayBeReverted = hasPurchases && ! purchase && ! isAtomic && atomicRevivalStep === undefined;
 
 	const { data: latestTransfer, isPending: isTransferPending } = useQuery( {
 		...siteExpiryTransferQuery( siteId ),
@@ -231,8 +219,8 @@ export function useSiteExpiryNotice(
 			: state;
 	}
 
-	if ( hasPurchases && revivalStep ) {
-		return { kind: 'revival', step: revivalStep };
+	if ( hasPurchases && atomicRevivalStep ) {
+		return { kind: 'revival', step: atomicRevivalStep };
 	}
 
 	if ( ! mayBeReverted || isTransferPending || ! isInRevertWindow ) {

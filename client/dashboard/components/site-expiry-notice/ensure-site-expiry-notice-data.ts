@@ -5,7 +5,6 @@ import { getAtomicRevivalStep } from './get-atomic-revival-step';
 import {
 	PURCHASES_STALE_TIME,
 	REVERT_NOTICE_DAYS,
-	getShownAtomicRevivalStep,
 	parseRevertedAt,
 	siteExpiryTransferQuery,
 } from './use-site-expiry-notice';
@@ -51,7 +50,7 @@ export async function ensureSiteExpiryNoticeData(
 		return;
 	}
 	const revivalStep = getAtomicRevivalStep( site );
-	if ( revivalStep === null || getShownAtomicRevivalStep( revivalStep ) ) {
+	if ( revivalStep !== undefined ) {
 		return;
 	}
 

@@ -1,5 +1,5 @@
 import { siteHomeLayoutSkipMutation, siteQueryFilter } from '@automattic/api-queries';
-import { localizeUrl, translationExists } from '@automattic/i18n-utils';
+import { localizeUrl } from '@automattic/i18n-utils';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { createInterpolateElement } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
@@ -16,26 +16,6 @@ import type { ReactElement } from 'react';
 
 const ATOMIC_REVIVAL_SUPPORT_URL =
 	'https://wordpress.com/support/restore-your-site-after-the-plan-expires/';
-
-/** Each step's title and body source strings, to tell whether they are translated yet. */
-const COPY_SOURCES: Record< AtomicRevivalStep, [ string, string ] > = {
-	'renew-plan': [
-		'Renew your plan',
-		'Your plan expired and your site reverted to the Free plan. <supportLink>Follow these steps to continue using your previous features</supportLink>, beginning with purchasing an eligible plan. No further action is needed if you wish to continue with the Free plan.',
-	],
-	'activate-hosting': [
-		'Activate hosting features',
-		'When your plan previously expired, your site lost access to hosting features, including plugins. <supportLink>Follow these steps to continue using your previous features</supportLink>, by re-activating hosting configuration. No further action is needed if you do not need hosting features.',
-	],
-	'restore-backup': [
-		'Restore a backup',
-		'When your plan previously expired, your site reverted. <supportLink>Follow these steps to restore a backup</supportLink>, restoring your site to how it looked before the plan expired. No further action is needed if you do not need to restore from a backup.',
-	],
-};
-
-export function isAtomicRevivalCopyTranslated( step: AtomicRevivalStep ): boolean {
-	return COPY_SOURCES[ step ].every( ( source ) => translationExists( source ) );
-}
 
 function getStepContent( step: AtomicRevivalStep, supportLink: ReactElement ) {
 	switch ( step ) {
