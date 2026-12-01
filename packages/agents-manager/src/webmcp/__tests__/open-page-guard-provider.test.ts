@@ -10,7 +10,6 @@ const EDIT = 'big-sky/apply-block-edits';
 const RENAME = 'big-sky/edit-entity-record';
 const READ_TREE = 'agents-manager/get-block-tree';
 const READ_STATE = 'agents-manager/get-editor-state';
-const OPEN_PAGE = 'agents-manager/open-page';
 
 const executeAbility = vi.fn();
 const toolProvider: ToolProvider = { getAbilities: vi.fn(), executeAbility };
@@ -63,21 +62,16 @@ describe( 'withOpenPageGuard', () => {
 		expect( await call( EDIT ) ).toBe( success );
 	} );
 
-	it.each( [ EDIT, READ_TREE, 'big-sky/set-site-logo' ] )(
+	it.each( [ EDIT, READ_TREE, 'agents-manager/open-page' ] )(
 		'refuses %s while another page loads',
 		async ( name ) => {
-			await call( READ_TREE );
 			vi.mocked( isLoadingWholePage ).mockReturnValue( true );
 
-			expect( ( await call( name ) ).result.error ).toContain( 'reloading to open another page' );
+			const { result } = await call( name );
+
+			expect( result.error ).toContain( 'reloading to open another page' );
 		}
 	);
-
-	it( 'can open a page while another one loads', async () => {
-		vi.mocked( isLoadingWholePage ).mockReturnValue( true );
-
-		expect( await call( OPEN_PAGE ) ).toBe( success );
-	} );
 
 	it.each( [ 'page:1', null ] )( 'refuses an edit before any read, with %s open', async ( key ) => {
 		openPage( key );

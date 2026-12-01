@@ -4,6 +4,7 @@ import { errorResult } from '../abilities/ability-result';
 import { resolveCanvasKey } from '../utils/canvas-binding';
 import { deepClone } from '../utils/deep-clone';
 import { isRecord } from '../utils/is-record';
+import { isLoadingWholePage } from '../utils/load-whole-page';
 import { APPLY_BLOCK_EDITS_ABILITY_NAME, GET_BLOCK_TREE_ABILITY_NAME } from './contracts';
 import { getBlockTreeBlocks } from './tool-calls';
 import type { AbilityResult } from '../abilities/types';
@@ -65,7 +66,7 @@ export function withBlockEditCorrections( toolProvider: ToolProvider ): ToolProv
 			}
 
 			// The correction round trip leaves time to switch pages, and no chat binds the canvas here.
-			if ( resolveCanvasKey() !== canvasKey ) {
+			if ( resolveCanvasKey() !== canvasKey || isLoadingWholePage() ) {
 				return errorResult( CANVAS_MOVED_ERROR );
 			}
 

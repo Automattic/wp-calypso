@@ -7,7 +7,6 @@ import {
 	EDIT_ENTITY_RECORD_ABILITY_NAME,
 	GET_BLOCK_TREE_ABILITY_NAME,
 	GET_EDITOR_STATE_ABILITY_NAME,
-	OPEN_PAGE_ABILITY_NAME,
 } from './contracts';
 import type { ToolProvider } from '../extension-types';
 
@@ -22,7 +21,7 @@ const PAGE_EDIT_ABILITY_NAMES = new Set( [
 const PAGE_NOT_READ_ERROR =
 	'Nothing was changed, because the open page is not the one you last read. Read it with agents_manager__get_block_tree or agents_manager__get_editor_state before editing it.';
 const PAGE_LOADING_ERROR =
-	'Nothing was done, because the editor is reloading to open another page. Call again once it is open. If it stays on this page, call agents_manager__open_page again.';
+	'Nothing was done, because the editor is reloading to open another page. Call again once it is open. If it stays on this page, ask the user to reload it.';
 
 // `undefined` when it isn't known. Lives for the page load, so a replaced adapter keeps it.
 let lastReadCanvasKey: string | null | undefined;
@@ -36,7 +35,7 @@ export function withOpenPageGuard( toolProvider: ToolProvider ): ToolProvider {
 	return {
 		getAbilities: () => toolProvider.getAbilities(),
 		executeAbility: async ( name, input ) => {
-			if ( isLoadingWholePage() && name !== OPEN_PAGE_ABILITY_NAME ) {
+			if ( isLoadingWholePage() ) {
 				return errorResult( PAGE_LOADING_ERROR );
 			}
 

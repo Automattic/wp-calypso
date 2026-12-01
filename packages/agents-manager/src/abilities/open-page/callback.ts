@@ -21,8 +21,8 @@ function getUnsavedTitles(): string[] {
 }
 
 /**
- * Opens a page and keeps every unsaved change. Without a router it takes a page load, which would
- * lose them and ask the user to confirm leaving, so it's refused while there are any.
+ * Opens a page and keeps every unsaved change. Without a router that takes a page load, which would
+ * lose them, so it's refused while there are any.
  */
 export async function openPageCallback( {
 	pageId,
@@ -38,8 +38,7 @@ export async function openPageCallback( {
 	}
 
 	try {
-		// From the server, because core-data keeps answering with what it fetched first. The editor
-		// shows only an error for a page that isn't there.
+		// Not from core-data, which keeps answering with what it fetched first.
 		const { status } = await apiFetch< { status: string } >( {
 			path: `/wp/v2/pages/${ pageId }?context=edit&_fields=status`,
 		} );
@@ -76,5 +75,5 @@ export async function openPageCallback( {
 		() => ! getUnsavedTitles().length
 	);
 
-	return successResult( 'Opening the page…', { fullPageLoad: true } );
+	return successResult( 'Opening the page…' );
 }

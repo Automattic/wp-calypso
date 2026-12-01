@@ -77,10 +77,10 @@ What the code doesn't make obvious:
   finds nothing to change, or the editor moved to another page meanwhile, nothing is applied. Sites that
   don't serve it, such as Atomic sites, apply the edits as sent.
 - **Open page guard**: an edit of the open page is refused unless that page is the last one the agent
-  read. A reload clears this. `get-block-tree` and `get-editor-state` count as reads. While another
-  page loads, every tool but `open-page` is refused.
-- **Running chat request**: in the site editor, `open-page` stops it, as the user opening a page does. With
-  the chat closed, its next block edit is refused.
+  read. A reload clears this. `get-block-tree` and `get-editor-state` count as reads. While the editor
+  reloads to open another page, every tool is refused.
+- **Running chat request**: opening a page in the site editor stops it or, with the chat closed, refuses its
+  next block edit.
 - **Undo**: WebMCP edits take no chat checkpoint, except through a registry-only ability. A chat Undo
   restores its whole snapshot, so it also removes later edits to the same part of the page, the user's
   or a WebMCP agent's. Block edits land on the editor's own undo stack.

@@ -2,7 +2,7 @@ import { dispatch, select, subscribe } from '@wordpress/data';
 import { type Mock, type Mocked, vi } from 'vitest';
 import { getEditorHistory } from '../../../utils/editor-history';
 import { isEditorPage } from '../../../utils/is-editor-page';
-import { editorNavigate, editorNavigateCallback } from '../callback';
+import { editorNavigate, editorNavigateCallback, navigateEditorWithoutSaving } from '../callback';
 import type { EditorNavigateIO } from '../callback';
 
 vi.mock( '@wordpress/data', () => ( {
@@ -414,5 +414,22 @@ describe( 'editorNavigateCallback', () => {
 		expect( closeCommandPalette ).toHaveBeenCalled();
 		expect( setBlockEditingMode ).toHaveBeenCalledWith( 'arriving-block', 'default' );
 		expect( result.result.success ).toBe( true );
+	} );
+} );
+
+describe( 'navigateEditorWithoutSaving', () => {
+	it( 'moves without saving the unsaved changes, and answers with the summary', async () => {
+		const saveEditedEntityRecord = vi.fn();
+		( getEditorHistory as Mock ).mockReturnValue( { navigate } );
+		( select as Mock ).mockReturnValue( {
+			__experimentalGetDirtyEntityRecords: () => [ { kind: 'postType', name: 'page', key: 456 } ],
+		} );
+		( dispatch as Mock ).mockReturnValue( { saveEditedEntityRecord } );
+
+		const { result } = await navigateEditorWithoutSaving( 'all-pages', 'Opened the pages list.' );
+
+		expect( navigate ).toHaveBeenCalledWith( '/page' );
+		expect( saveEditedEntityRecord ).not.toHaveBeenCalled();
+		expect( result ).toMatchObject( { success: true, message: 'Opened the pages list.' } );
 	} );
 } );
