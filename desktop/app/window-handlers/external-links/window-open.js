@@ -22,8 +22,7 @@ function resolveWindowOpen( url, targetURL ) {
 	}
 
 	// Links like Post Preview in the editor open a blank window, so use the hovered link instead.
-	// Chromium turns links it blocks (e.g. `file:`) into `about:blank#blocked`, which must not
-	// fall back to the hovered link.
+	// Any page can open a blank window after a hover, so the hovered link gets the same check.
 	const urlToLoad = url === 'about:blank' || url === '' ? targetURL : url;
 
 	return isWebURL( urlToLoad ) ? { action: 'deny', urlToLoad } : { action: 'deny' };
