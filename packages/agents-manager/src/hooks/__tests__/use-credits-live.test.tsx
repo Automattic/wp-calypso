@@ -926,10 +926,6 @@ describe( 'the top-up confirmation', () => {
 		await receive( withTopUps( 0, 3750 ) );
 		expect( result.current.notice ).toBeUndefined();
 		await receive( withTopUps( 0, 3749 ) );
-		expect( result.current.notice ).toBeUndefined();
-		await receive( withTopUps( 3750, 0 ) );
-		expect( result.current.notice ).toBeUndefined();
-		await receive( withTopUps( 3749, 0 ) );
 		expect( result.current.notice?.message ).toBe( `${ localNumber( 3.7 ) }k credits left.` );
 		act( () => result.current.notice?.onDismiss?.() );
 		expect( result.current.notice ).toBeUndefined();
@@ -2279,6 +2275,7 @@ describe( 'credits Tracks events', () => {
 			creditsEvents().map( ( [ name, eventProps ] ) => [ name, eventProps?.top_up_credits_left ] );
 
 		it.each( [
+			[ 'the packs left', withPacks( lowOnBusiness(), 300 ), 300 ],
 			[ '0 for used-up packs', withPacks( lowOnBusiness(), 0 ), 0 ],
 			[ 'none without packs', lowOnBusiness(), 'none' ],
 			[
@@ -2304,16 +2301,6 @@ describe( 'credits Tracks events', () => {
 				[ 'calypso_agents_manager_credits_notice_dismissed', topUpCreditsLeft ],
 				[ 'calypso_agents_manager_credits_meter_opened', topUpCreditsLeft ],
 			] );
-		} );
-
-		it( 'records the top-ups balance on the meter event without recording a low notice', async () => {
-			fetchMock.mockResolvedValueOnce( response( withPacks( lowOnBusiness(), 300 ) ) );
-			const { result } = renderCredits( freshScope() );
-			await flush();
-			expect( result.current.notice ).toBeUndefined();
-			act( () => props( result.current ).onToggle( true ) );
-
-			expect( topUpsLeft() ).toEqual( [ [ 'calypso_agents_manager_credits_meter_opened', 300 ] ] );
 		} );
 
 		it( 'sends 0 when the popover opens at zero after the plan and the packs run out', async () => {

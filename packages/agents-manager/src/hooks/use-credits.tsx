@@ -641,10 +641,7 @@ export function useCredits( {
 	}, [ enabled, siteId, snapshot, isMockEnabled, seed, percent ] );
 
 	const isExhausted = status ? isCreditsExhausted( status ) : false;
-	const hasTopUpCredits =
-		snapshot && ( snapshot.credits_available ?? 0 ) > snapshot.credits_remaining;
-	const showLowNotice =
-		status && isCreditsLow( status ) && ! hasTopUpCredits && ! isLowNoticeDismissed;
+	const showLowNotice = status && isCreditsLow( status ) && ! isLowNoticeDismissed;
 
 	// Only an earlier render knows a zero was shown while hidden, so it's state, marked while rendering.
 	if ( ! isOpen && isExhausted && balance?.scope === scope && ! balance.isUnconfirmed ) {
