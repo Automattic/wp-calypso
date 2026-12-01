@@ -23,6 +23,7 @@ export const useCanUseAgent = () => {
 
 	return canUseAgent( {
 		isEnabled: isAgentEnabled,
+		isLoggedOutSession,
 		botSlug: getBotSlug(
 			interaction,
 			newInteractionsBotSlug,

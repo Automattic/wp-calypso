@@ -1,11 +1,16 @@
+import apiFetch from '@wordpress/api-fetch';
 import { type Mock, vi } from 'vitest';
 import wpcomRequest from 'wpcom-proxy-request';
 import { canUseAgent, clearAgentTokens, getAgentToken, sendAgentMessage } from '../odie-agent';
 import { fetchOdieChat } from '../use-odie-chat';
 
+let mockCanAccessWpcomApis = true;
+
+vi.mock( '@wordpress/api-fetch', () => ( { default: vi.fn() } ) );
+
 vi.mock( 'wpcom-proxy-request', () => ( {
 	default: vi.fn(),
-	canAccessWpcomApis: () => true,
+	canAccessWpcomApis: () => mockCanAccessWpcomApis,
 } ) );
 
 vi.mock( '../use-odie-chat', () => ( { fetchOdieChat: vi.fn() } ) );
@@ -62,6 +67,7 @@ const send = ( overrides = {} ) =>
 
 beforeEach( () => {
 	vi.clearAllMocks();
+	mockCanAccessWpcomApis = true;
 	clearAgentTokens();
 	( fetchOdieChat as Mock ).mockResolvedValue( { odieId: 5 } );
 } );
@@ -187,6 +193,14 @@ describe( 'sendAgentMessage', () => {
 		expect( fetchOdieChat ).not.toHaveBeenCalled();
 	} );
 
+	it( 'does not look the chat ID up through the Help Center proxy', async () => {
+		mockCanAccessWpcomApis = false;
+		mockStream( completed );
+
+		expect( await send() ).toMatchObject( { chat_id: null } );
+		expect( fetchOdieChat ).not.toHaveBeenCalled();
+	} );
+
 	it( 'keeps the reply when the chat ID lookup fails', async () => {
 		mockStream( completed );
 		( fetchOdieChat as Mock ).mockRejectedValue( new Error( '500' ) );
@@ -226,6 +240,25 @@ describe( 'getAgentToken', () => {
 		expect( await getAgentToken( 2 ) ).toBe( 'two' );
 	} );
 
+	it( 'asks Jetpack for the token without direct access to the WordPress.com API', async () => {
+		mockCanAccessWpcomApis = false;
+		( apiFetch as unknown as Mock ).mockResolvedValue( { token: 'jetpack' } );
+
+		expect( await getAgentToken( 1 ) ).toBe( 'jetpack' );
+		expect( apiFetch ).toHaveBeenCalledWith( {
+			method: 'POST',
+			path: '/jetpack/v4/jetpack-ai-jwt',
+		} );
+		expect( wpcomRequest ).not.toHaveBeenCalled();
+	} );
+
+	it( 'resolves to null when Jetpack refuses the token', async () => {
+		mockCanAccessWpcomApis = false;
+		( apiFetch as unknown as Mock ).mockRejectedValue( { code: 'rest_forbidden' } );
+
+		expect( await getAgentToken( 1 ) ).toBeNull();
+	} );
+
 	it( 'resolves to null when the request fails', async () => {
 		( wpcomRequest as unknown as Mock ).mockRejectedValue( new Error( '403' ) );
 
@@ -236,6 +269,7 @@ describe( 'getAgentToken', () => {
 describe( 'canUseAgent', () => {
 	const newChat = {
 		isEnabled: true,
+		isLoggedOutSession: false,
 		botSlug: 'wpcom-workflow-support_chat',
 		odieId: null,
 		chat: { odieId: null },
@@ -252,5 +286,14 @@ describe( 'canUseAgent', () => {
 		[ "another chat's session", { odieId: '5', chat: { odieId: 4, sessionId: 's' } }, false ],
 	] )( 'with %s', ( _name, overrides, expected ) => {
 		expect( canUseAgent( { ...newChat, ...overrides } ) ).toBe( expected );
+	} );
+
+	it.each( [
+		[ 'a logged-in chat', false, true ],
+		[ 'a logged-out chat', true, false ],
+	] )( 'with %s through the Help Center proxy', ( _name, isLoggedOutSession, expected ) => {
+		mockCanAccessWpcomApis = false;
+
+		expect( canUseAgent( { ...newChat, isLoggedOutSession } ) ).toBe( expected );
 	} );
 } );
