@@ -69,6 +69,20 @@ export function createDirectInstallToken(): string {
 }
 
 /**
+ * Returns true only if the token was created in this tab and not consumed yet. Leaves it stored.
+ */
+export function hasDirectInstallToken( token: unknown ): boolean {
+	if ( typeof token !== 'string' || token === '' ) {
+		return false;
+	}
+	try {
+		return readTokens().some( ( entry ) => entry.token === token );
+	} catch {
+		return false;
+	}
+}
+
+/**
  * Returns true only if the token was created in this tab and not consumed yet, and removes it.
  */
 export function consumeDirectInstallToken( token: unknown ): boolean {
