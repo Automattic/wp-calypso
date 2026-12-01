@@ -373,8 +373,9 @@ async function restorePostContentEditing( departing: PostContent ): Promise< voi
 	// page being left (the tree lags the entity), and core must already have
 	// restricted it, or its effect would run afterwards and undo this.
 	//
-	// Pages that share a template keep the block, which core restricted before.
-	// Only the page's blocks in it still arrive late.
+	// Pages that share a template can keep the block, which core restricted before.
+	// The page being left can't leave its blocks in it, because core replaces them
+	// before it changes the page ID, but the destination's can still be missing.
 	//
 	// A timeout is not an error: the page opened, and a block still there is
 	// restored below.
