@@ -14,7 +14,9 @@
 	box-sizing: border-box;
 	color: var( --dashboard-menu-item__color );
 	background-color: var( --dashboard-header__background-color );
-	overflow: hidden;
+	// Only scrolls when the navigator hits its minimum height.
+	overflow-x: hidden;
+	overflow-y: auto;
 }
 
 // Desktop: pin to viewport. On mobile, the parent .dashboard-responsive-sidebar

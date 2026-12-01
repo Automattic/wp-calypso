@@ -9,7 +9,9 @@
 
 	position: relative;
 	flex: 1 1 auto;
-	min-height: 0;
+	// Shrinks to scroll, but keeps a few rows: below that the whole sidebar
+	// scrolls instead (short windows, landscape phones).
+	min-height: $grid-unit-80 * 2;
 	overflow-x: hidden;
 	overflow-y: auto;
 	overscroll-behavior: contain;
