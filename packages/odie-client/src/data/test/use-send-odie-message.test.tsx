@@ -66,9 +66,11 @@ vi.mock( '../../utils/is-agents-manager-available', () => ( {
 
 const mockGetAgentToken = vi.fn();
 const mockSendAgentMessage = vi.fn();
+const mockCanLoadAgentClient = vi.fn();
 let mockCanUseAgent = false;
 
 vi.mock( '../odie-agent', () => ( {
+	canLoadAgentClient: () => mockCanLoadAgentClient(),
 	getAgentToken: ( userId: number ) => mockGetAgentToken( userId ),
 	sendAgentMessage: ( params: unknown ) => mockSendAgentMessage( params ),
 } ) );
@@ -392,6 +394,7 @@ describe( 'useSendOdieMessage – the agent endpoint', () => {
 		vi.clearAllMocks();
 		mockCanUseAgent = true;
 		mockGetAgentToken.mockResolvedValue( 'token' );
+		mockCanLoadAgentClient.mockResolvedValue( true );
 		mockContext();
 	} );
 
@@ -446,8 +449,11 @@ describe( 'useSendOdieMessage – the agent endpoint', () => {
 		expect( messages[ 0 ].context.flags.is_error_message ).toBe( true );
 	} );
 
-	it( 'uses the old endpoint when there is no token', async () => {
-		mockGetAgentToken.mockResolvedValue( null );
+	it.each( [
+		[ 'there is no token', () => mockGetAgentToken.mockResolvedValue( null ) ],
+		[ 'the client cannot load', () => mockCanLoadAgentClient.mockResolvedValue( false ) ],
+	] )( 'uses the old endpoint when %s', async ( _name, mockFailure ) => {
+		mockFailure();
 		( wpcomRequest as Mock ).mockResolvedValue( {
 			chat_id: 5,
 			messages: [ { message_id: 1, content: 'Yes, PayPal works.' } ],
