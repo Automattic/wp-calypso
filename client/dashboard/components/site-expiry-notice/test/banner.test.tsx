@@ -215,3 +215,38 @@ test( 'without a dismiss key the reverted notice has no close button', () => {
 	renderBanner( { kind: 'reverted', revertedAt: REVERTED_AT } );
 	expect( screen.queryByRole( 'button', { name: 'Dismiss' } ) ).not.toBeInTheDocument();
 } );
+
+test( 'the restore-backup step leads with the restore, offers support, and dismisses through My Home', async () => {
+	const skip = nock( 'https://public-api.wordpress.com' )
+		.post( `/wpcom/v2/sites/${ SITE_ID }/home/layout/skip`, {
+			view: 'VIEW_REACTIVATE_RESTORE_BACKUP',
+		} )
+		.query( true )
+		.reply( 200, {} );
+	const { recordTracksEvent, onContactSupport } = renderBanner(
+		{ kind: 'revival', step: 'restore-backup' },
+		{ restoreBackupUrl: '/sites/example.com/backups' }
+	);
+
+	expect( recordTracksEvent ).toHaveBeenCalledWith(
+		'calypso_purchases_plan_expiry_notice_impression',
+		{ surface: 'test', stage: 'post-grace', state: 'expired', revival_step: 'restore-backup' }
+	);
+
+	const restoreLink = screen.getByRole( 'link', { name: 'Restore a backup' } );
+	expect( restoreLink ).toHaveAttribute( 'href', '/sites/example.com/backups' );
+	await userEvent.click( restoreLink );
+	expect( recordTracksEvent ).toHaveBeenCalledWith(
+		'calypso_purchases_plan_expiry_notice_click',
+		expect.objectContaining( { action: 'restore-backup', cta: 'primary' } )
+	);
+
+	await userEvent.click( screen.getByRole( 'button', { name: 'Contact support' } ) );
+	expect( onContactSupport ).toHaveBeenCalledWith(
+		'My site was reverted after my plan expired, and I need help restoring it from a backup.'
+	);
+
+	await userEvent.click( screen.getByRole( 'button', { name: 'Dismiss' } ) );
+	expect( screen.queryByRole( 'link', { name: 'Restore a backup' } ) ).not.toBeInTheDocument();
+	await waitFor( () => expect( skip.isDone() ).toBe( true ) );
+} );

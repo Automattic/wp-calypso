@@ -3,12 +3,14 @@ import { siteCurrentUserQuery, sitePurchasesQuery } from '@automattic/api-querie
 import { queryOptions, useQuery } from '@tanstack/react-query';
 import { getCalendarDaysUntil } from '../../utils/datetime';
 import { getPlanExpiryNotice, pickSitewideExpiryPurchase } from '../plan-expiry-notice';
+import { isAtomicRevivalCopyTranslated } from './atomic-revival-notice';
 import {
 	findPlanExpiryNoticeDismissMetaKey,
 	getPurchaseExpiryCutoff,
 	isPlanExpiryNoticeDismissed,
 } from './dismissal';
 import type { PlanExpiryNoticeStage } from '../plan-expiry-notice';
+import type { AtomicRevivalStep } from './get-atomic-revival-step';
 import type { AtomicTransfer, Purchase } from '@automattic/api-core';
 
 /**
@@ -38,6 +40,9 @@ export interface SiteExpiryNoticeOptions {
 
 	/** An Atomic site still has its plan or is about to be reverted; only a Simple site can be past the revert. */
 	isAtomic: boolean;
+
+	/** The revival step the server puts the site on (`getAtomicRevivalStep`): null for none, undefined before the backend sends it. */
+	atomicRevivalStep?: AtomicRevivalStep | null;
 	locale: string;
 }
 
@@ -58,11 +63,35 @@ export interface SiteExpiryRevertedState {
 	dismissMetaKey?: string;
 }
 
-export type SiteExpiryNoticeState = SiteExpiryPurchaseState | SiteExpiryRevertedState;
+export interface SiteExpiryRevivalState {
+	kind: 'revival';
+	step: AtomicRevivalStep;
+}
 
-/** Everything but the early warning outranks the page's own notices. */
-export function isUrgentState( state: SiteExpiryNoticeState ): boolean {
+export type SiteExpiryNoticeState =
+	SiteExpiryPurchaseState | SiteExpiryRevertedState | SiteExpiryRevivalState;
+
+/**
+ * Everything but the early warning outranks the page's own notices. A revival
+ * step does so only on the site's landing page: it has no end date, and the
+ * site is usable while it waits.
+ */
+export function isUrgentState( state: SiteExpiryNoticeState, isDashboardScreen: boolean ): boolean {
+	if ( state.kind === 'revival' ) {
+		return isDashboardScreen;
+	}
 	return state.kind === 'reverted' || state.stage !== 'early-warning';
+}
+
+/**
+ * The server's revival step, once its copy reads in the viewer's language.
+ * Until then the site gets what it got before the step existed: the generic
+ * reverted notice in place of `renew-plan`, and nothing for the later steps.
+ */
+export function getShownAtomicRevivalStep(
+	step: AtomicRevivalStep | null | undefined
+): AtomicRevivalStep | null {
+	return step && isAtomicRevivalCopyTranslated( step ) ? step : null;
 }
 
 /**
@@ -123,7 +152,7 @@ export function siteExpiryTransferQuery( siteId: number ) {
  */
 export function useSiteExpiryNotice(
 	siteId: number,
-	{ isDashboardScreen, currentUserId, isAtomic, locale }: SiteExpiryNoticeOptions
+	{ isDashboardScreen, currentUserId, isAtomic, atomicRevivalStep, locale }: SiteExpiryNoticeOptions
 ): SiteExpiryNoticeState | null {
 	// Hosts may render before a site is selected; `0` must never hit the API.
 	const { data: purchases, isSuccess: hasPurchases } = useQuery( {
@@ -143,8 +172,16 @@ export function useSiteExpiryNotice(
 	// As in wp-admin: an Atomic site in grace still has plugins and themes to lose.
 	const isDismissibleGrace = stage === 'grace' && ! isAtomic;
 
-	// Only a Simple site with no plan can be past the revert.
-	const mayBeReverted = hasPurchases && ! purchase && ! isAtomic;
+	// The server has already applied every rule to the revival step; only a
+	// plan notice outranks it.
+	const revivalStep = getShownAtomicRevivalStep( atomicRevivalStep );
+
+	// Only a Simple site with no plan can be past the revert. The generic
+	// notice is for a backend that does not send the step yet, or a step whose
+	// copy is not translated: once the server answers "no step" (say, after a
+	// dismissal) it shows nothing, so the probe is not needed either.
+	const mayBeReverted =
+		hasPurchases && ! purchase && ! isAtomic && atomicRevivalStep !== null && ! revivalStep;
 
 	const { data: latestTransfer, isPending: isTransferPending } = useQuery( {
 		...siteExpiryTransferQuery( siteId ),
@@ -187,8 +224,8 @@ export function useSiteExpiryNotice(
 		return { ...state, dismissMetaKey };
 	}
 
-	if ( purchase ) {
-		if ( ! stage || ( stage === 'early-warning' && ! isDashboardScreen ) ) {
+	if ( purchase && stage ) {
+		if ( stage === 'early-warning' && ! isDashboardScreen ) {
 			return null;
 		}
 		const state: SiteExpiryPurchaseState = {
@@ -200,6 +237,10 @@ export function useSiteExpiryNotice(
 		return isDismissibleGrace
 			? unlessDismissed( state, getPurchaseExpiryCutoff( purchase.expiry_date ) )
 			: state;
+	}
+
+	if ( hasPurchases && revivalStep ) {
+		return { kind: 'revival', step: revivalStep };
 	}
 
 	if ( ! mayBeReverted || isTransferPending || ! isInRevertWindow ) {
