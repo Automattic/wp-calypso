@@ -100,27 +100,31 @@ function DomainRow( {
 	const renewalUntil = getRenewalUntil( product, locale, translate );
 	const deal = isGiftOrRenewal ? undefined : getDomainDeal( product );
 
-	// The cart prices a sale for the length in the cart only; its other
-	// lengths come at their regular prices. So on a domain on sale, the length
-	// in the cart shows the cart's sale price and the others say they're regular.
 	const isInCart = ( variant: ( typeof variants )[ number ] ) =>
 		variant.productId === product.product_id && ( variant.volume ?? 1 ) === ( product.volume ?? 1 );
+	// What the menu can say about each length. The cart confirms two prices:
+	// a sale on the length in the cart, and, when the plan's domain is the only
+	// one that could take the free year, what each length costs today. Every
+	// other length comes from the cart's variants at its regular price, and says
+	// so, as a sale on one length may not apply to another.
+	const isPricedToday = isPlanDomain && ! isFreeYearUnsettled;
 	const lengthOption = ( variant: ( typeof variants )[ number ] ) => {
 		const length = variant.variantLabel.noun;
-		if ( deal === 'sale' ) {
-			return isInCart( variant )
-				? translate( '%(length)s, %(price)s on sale', {
-						args: { length, price: formatPrice( price, currency ) },
-						comment:
-							'A domain registration length in a menu at its sale price, e.g. "1 year, €2.10 on sale"',
-					} )
-				: translate( '%(length)s, %(price)s regular price', {
-						args: { length, price: formatPrice( variant.priceInteger, currency ) },
-						comment:
-							'A domain registration length in a menu at its regular price, e.g. "2 years, €42 regular price"',
-					} );
+		if ( deal === 'sale' && isInCart( variant ) ) {
+			return translate( '%(length)s, %(price)s on sale', {
+				args: { length, price: formatPrice( price, currency ) },
+				comment:
+					'A domain registration length in a menu at its sale price, e.g. "1 year, €2.10 on sale"',
+			} );
 		}
-		const due = getDomainLengthDueToday( variant, variants, isPlanDomain && ! isFreeYearUnsettled );
+		if ( ! isPricedToday ) {
+			return translate( '%(length)s, %(price)s regular price', {
+				args: { length, price: formatPrice( variant.priceInteger, currency ) },
+				comment:
+					'A domain registration length in a menu at its regular price, e.g. "2 years, €42 regular price"',
+			} );
+		}
+		const due = getDomainLengthDueToday( variant, variants, true );
 		return due === 0
 			? translate( '%(length)s, free', {
 					args: { length },

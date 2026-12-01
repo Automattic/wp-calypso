@@ -460,9 +460,9 @@ describe( 'Cart cards when the plan’s free year moves to another domain', () =
 			vi.fn()
 		);
 		expect( optionNames( await menuFor( 'first-example.com' ) ) ).toEqual( [
-			'One year, $13',
-			'Two years, $26',
-			'Hundred years, $2,000',
+			'One year, $13 regular price',
+			'Two years, $26 regular price',
+			'Hundred years, $2,000 regular price',
 		] );
 		// The cart prices the sale for the length in the cart only.
 		expect( optionNames( await menuFor( 'second-example.blog' ) ) ).toEqual( [
@@ -497,9 +497,9 @@ describe( 'Cart cards when the plan’s free year moves to another domain', () =
 			within( first ).queryByText( /Free for the first year|First year free/ )
 		).not.toBeInTheDocument();
 		expect( optionNames( await menuFor( 'second-example.blog' ) ) ).toEqual( [
-			'One year, $21',
-			'Two years, $42',
-			'Hundred years, $2,000',
+			'One year, $21 regular price',
+			'Two years, $42 regular price',
+			'Hundred years, $2,000 regular price',
 		] );
 	} );
 } );
