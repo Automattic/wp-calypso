@@ -2,7 +2,7 @@ import { DomainAvailabilityStatus } from '@automattic/api-core';
 import { useQuery } from '@tanstack/react-query';
 import { useDebounce } from '@wordpress/compose';
 import { __, sprintf } from '@wordpress/i18n';
-import { Icon, closeSmall, search } from '@wordpress/icons';
+import { Icon, closeSmall } from '@wordpress/icons';
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { SuggestionErrorBoundary } from '../components/suggestion-error-boundary';
 import { isFqdnQuery } from '../helpers';
@@ -100,7 +100,22 @@ function InlineSearch( { label, placeholder }: { label: string; placeholder?: st
 	return (
 		<div className="domain-search-inline" ref={ rootRef }>
 			<div className="domain-search-inline__field">
-				<Icon icon={ search } size={ 20 } />
+				<svg
+					width={ 16 }
+					height={ 16 }
+					viewBox="0 0 16 16"
+					fill="none"
+					aria-hidden
+					className="domain-search-inline__search-icon"
+				>
+					<circle cx="7" cy="7" r="4.75" stroke="currentColor" strokeWidth="1.5" />
+					<path
+						d="M10.5 10.5L14 14"
+						stroke="currentColor"
+						strokeWidth="1.5"
+						strokeLinecap="round"
+					/>
+				</svg>
 				<input
 					ref={ inputRef }
 					type="text"

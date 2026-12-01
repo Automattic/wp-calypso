@@ -27,6 +27,16 @@
 		flex-shrink: 0;
 	}
 
+	// The magnifier is drawn in strokes, in grey until the field has focus.
+	.domain-search-inline__search-icon {
+		color: var( --studio-gray-50 );
+		fill: none;
+	}
+
+	&:focus-within .domain-search-inline__search-icon {
+		color: inherit;
+	}
+
 	// Typed as the field's input, so it outranks a host page's text-input rules.
 	input[type='text'],
 	input[type='text']:focus {
