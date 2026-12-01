@@ -1,10 +1,15 @@
+import { DotcomFeatures } from '@automattic/api-core';
 import { siteBySlugQuery } from '@automattic/api-queries';
 import { useQuery } from '@tanstack/react-query';
 import { useRouterState } from '@tanstack/react-router';
+import { addQueryArgs } from '@wordpress/url';
 import { useAnalytics } from '../../app/analytics';
 import { useAuth } from '../../app/auth';
 import { useHelpCenter } from '../../app/help-center';
 import { useLocale } from '../../app/locale';
+import { redirectToDashboardLink, wpcomLink } from '../../utils/link';
+import { getBackupUrl } from '../../utils/site-backup';
+import { hasPlanFeature } from '../../utils/site-features';
 import { getSitePlanUpgradeUrl } from '../../utils/site-url';
 import { SiteExpiryNoticeBanner } from './banner';
 import { isUrgentState, useSiteExpiryNotice } from './use-site-expiry-notice';
@@ -16,7 +21,7 @@ const SITE_ROUTE_ID = '/sites/$siteSlug';
 
 export interface SiteExpiryNoticeCandidate {
 	node: ReactNode;
-	/** Outranks the page's own notices: a week or less to go, or already lapsed. */
+	/** Outranks the page's own notices: a week or less to go, already lapsed, or a revival step on the site's landing page. */
 	isUrgent: boolean;
 }
 
@@ -45,10 +50,12 @@ export function useSiteExpiryNoticeCandidate(): SiteExpiryNoticeCandidate | null
 	const { user } = useAuth();
 	const locale = useLocale();
 	const { recordTracksEvent } = useAnalytics();
+	const isDashboardScreen = page === 'overview';
 	const state = useSiteExpiryNotice( site?.ID ?? 0, {
-		isDashboardScreen: page === 'overview',
+		isDashboardScreen,
 		currentUserId: user.ID,
 		isAtomic: !! site?.is_wpcom_atomic,
+		hasAtomicFeature: !! site && hasPlanFeature( site, DotcomFeatures.ATOMIC ),
 		locale,
 	} );
 
@@ -57,7 +64,7 @@ export function useSiteExpiryNoticeCandidate(): SiteExpiryNoticeCandidate | null
 	}
 
 	return {
-		isUrgent: isUrgentState( state ),
+		isUrgent: isUrgentState( state, isDashboardScreen ),
 		node: (
 			<CandidateBanner
 				siteId={ site.ID }
@@ -67,6 +74,10 @@ export function useSiteExpiryNoticeCandidate(): SiteExpiryNoticeCandidate | null
 				eventProperties={ { page } }
 				recordTracksEvent={ recordTracksEvent }
 				viewOtherPlansUrl={ getSitePlanUpgradeUrl( site ) }
+				activateHostingUrl={ addQueryArgs( wpcomLink( `/hosting-features/${ site.slug }` ), {
+					redirect_to: redirectToDashboardLink(),
+				} ) }
+				restoreBackupUrl={ getBackupUrl( site ) }
 			/>
 		),
 	};

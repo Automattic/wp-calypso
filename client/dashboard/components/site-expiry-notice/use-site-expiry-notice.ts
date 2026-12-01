@@ -1,15 +1,26 @@
-import { fetchLatestAtomicTransfer, isWpError } from '@automattic/api-core';
-import { siteCurrentUserQuery, sitePurchasesQuery } from '@automattic/api-queries';
+import { fetchAtomicTransfers, fetchLatestAtomicTransfer, isWpError } from '@automattic/api-core';
+import {
+	siteCurrentUserQuery,
+	siteHomeLayoutQuery,
+	sitePurchasesQuery,
+} from '@automattic/api-queries';
 import { queryOptions, useQuery } from '@tanstack/react-query';
 import { getCalendarDaysUntil } from '../../utils/datetime';
-import { getPlanExpiryNotice, pickSitewideExpiryPurchase } from '../plan-expiry-notice';
+import {
+	getPlanExpiryNotice,
+	getSitewideExpiryStage,
+	pickSitewideExpiryPurchase,
+} from '../plan-expiry-notice';
+import { isAtomicRevivalCopyTranslated } from './atomic-revival-notice';
 import {
 	findPlanExpiryNoticeDismissMetaKey,
 	getPurchaseExpiryCutoff,
 	isPlanExpiryNoticeDismissed,
 } from './dismissal';
+import { getAtomicRevivalStep } from './get-atomic-revival-step';
 import type { PlanExpiryNoticeStage } from '../plan-expiry-notice';
-import type { AtomicTransfer, Purchase } from '@automattic/api-core';
+import type { AtomicRevivalStep } from './get-atomic-revival-step';
+import type { AtomicTransfer, HomeLayout, Purchase } from '@automattic/api-core';
 
 /**
  * How long after the automatic revert support can still restore the site;
@@ -36,8 +47,11 @@ export interface SiteExpiryNoticeOptions {
 	/** Tells the plan's owner from any other administrator. */
 	currentUserId: number;
 
-	/** An Atomic site still has its plan or is about to be reverted; only a Simple site can be past the revert. */
+	/** An Atomic site still has its plan, is about to be reverted, or has come back from a revert; only a Simple site can be past the revert. */
 	isAtomic: boolean;
+
+	/** The site's plan can host Atomic: a Simple site on one may be back from the revert, ready to activate hosting again. */
+	hasAtomicFeature?: boolean;
 	locale: string;
 }
 
@@ -58,10 +72,27 @@ export interface SiteExpiryRevertedState {
 	dismissMetaKey?: string;
 }
 
-export type SiteExpiryNoticeState = SiteExpiryPurchaseState | SiteExpiryRevertedState;
+export interface SiteExpiryRevivalState {
+	kind: 'revival';
+	step: AtomicRevivalStep;
+	/** The automatic revert, in milliseconds; unknown for `restore-backup`, whose revert is an earlier transfer than the latest. */
+	revertedAt?: number;
+	/** My Home's view the step comes from; dismissing the notice skips it. */
+	viewName?: string;
+}
 
-/** Everything but the early warning outranks the page's own notices. */
-export function isUrgentState( state: SiteExpiryNoticeState ): boolean {
+export type SiteExpiryNoticeState =
+	SiteExpiryPurchaseState | SiteExpiryRevertedState | SiteExpiryRevivalState;
+
+/**
+ * Everything but the early warning outranks the page's own notices. A revival
+ * step does so only on the site's landing page: it has no end date, and the
+ * site is usable while it waits.
+ */
+export function isUrgentState( state: SiteExpiryNoticeState, isDashboardScreen: boolean ): boolean {
+	if ( state.kind === 'revival' ) {
+		return isDashboardScreen;
+	}
 	return state.kind === 'reverted' || state.stage !== 'early-warning';
 }
 
@@ -97,21 +128,94 @@ function isClientError( error: unknown ): boolean {
 export function siteExpiryTransferQuery( siteId: number ) {
 	return queryOptions( {
 		queryKey: [ 'site', siteId, 'expiry-notice', 'transfer' ],
-		queryFn: async () => {
-			try {
-				return await fetchLatestAtomicTransfer( siteId );
-			} catch ( error ) {
-				if ( isClientError( error ) ) {
-					return null;
-				}
-				throw error;
-			}
-		},
+		queryFn: () => fetchOrNullOnClientError( () => fetchLatestAtomicTransfer( siteId ) ),
 		staleTime: TRANSFER_CACHE_TIME,
 		// Kept explicit rather than relying on the shared client's retry
 		// defaults, so this query's retry behaviour doesn't drift with them.
 		retry: ( failureCount: number, error: unknown ) => ! isClientError( error ) && failureCount < 3,
 	} );
+}
+
+/**
+ * Every transfer an Atomic site has had, cached for a day like the latest:
+ * one that was reverted before the site moved back may have a backup to
+ * restore. An answer the viewer may not see (a 4xx) is `null`.
+ */
+export function siteExpiryTransfersQuery( siteId: number ) {
+	return queryOptions( {
+		queryKey: [ 'site', siteId, 'expiry-notice', 'transfers' ],
+		queryFn: () => fetchOrNullOnClientError( () => fetchAtomicTransfers( siteId ) ),
+		staleTime: TRANSFER_CACHE_TIME,
+		retry: ( failureCount: number, error: unknown ) => ! isClientError( error ) && failureCount < 3,
+	} );
+}
+
+async function fetchOrNullOnClientError< T >( fetch: () => Promise< T > ): Promise< T | null > {
+	try {
+		return await fetch();
+	} catch ( error ) {
+		if ( isClientError( error ) ) {
+			return null;
+		}
+		throw error;
+	}
+}
+
+/**
+ * The revival step the site's own data points to, which My Home's layout
+ * must confirm before it shows: a Simple site past the automatic revert
+ * renews its plan, or activates hosting once it has a plan that can host
+ * Atomic; an Atomic site with a reverted transfer behind it restores a backup.
+ * Only a candidate's layout is asked for, since the server builds all of My
+ * Home to answer.
+ */
+export function getRevivalCandidateStep( {
+	isAtomic,
+	hasAtomicFeature,
+	revertedAt,
+	transfers,
+}: {
+	isAtomic: boolean;
+	hasAtomicFeature: boolean;
+	revertedAt: number | null;
+	transfers: AtomicTransfer[] | null | undefined;
+} ): AtomicRevivalStep | null {
+	if ( isAtomic ) {
+		const hasRevertedTransfer =
+			Array.isArray( transfers ) && transfers.some( ( { status } ) => status === 'reverted' );
+		return hasRevertedTransfer ? 'restore-backup' : null;
+	}
+	if ( revertedAt === null ) {
+		return null;
+	}
+	return hasAtomicFeature ? 'activate-hosting' : 'renew-plan';
+}
+
+/**
+ * What My Home's layout makes of a candidate: its step, `'generic'` for the
+ * generic reverted notice, or null for nothing. The generic notice stands in
+ * only when the layout could not answer, or for `renew-plan` copy not yet
+ * translated. A layout without the step means the reader dismissed the flow
+ * (here or on My Home) or My Home has something more pressing; the generic
+ * notice would say the same thing again, and would pop into the slot a
+ * dismissal just emptied.
+ */
+export function resolveRevivalStep(
+	candidateStep: AtomicRevivalStep,
+	layout: HomeLayout | undefined,
+	hasLayoutFailed: boolean
+): AtomicRevivalStep | 'generic' | null {
+	if ( hasLayoutFailed ) {
+		return 'generic';
+	}
+	// A cached layout from an earlier step is stale; the loader refetches it.
+	if ( getAtomicRevivalStep( layout ) !== candidateStep ) {
+		return null;
+	}
+	if ( isAtomicRevivalCopyTranslated( candidateStep ) ) {
+		return candidateStep;
+	}
+	return candidateStep === 'renew-plan' ? 'generic' : null;
 }
 
 /**
@@ -123,7 +227,13 @@ export function siteExpiryTransferQuery( siteId: number ) {
  */
 export function useSiteExpiryNotice(
 	siteId: number,
-	{ isDashboardScreen, currentUserId, isAtomic, locale }: SiteExpiryNoticeOptions
+	{
+		isDashboardScreen,
+		currentUserId,
+		isAtomic,
+		hasAtomicFeature = false,
+		locale,
+	}: SiteExpiryNoticeOptions
 ): SiteExpiryNoticeState | null {
 	// Hosts may render before a site is selected; `0` must never hit the API.
 	const { data: purchases, isSuccess: hasPurchases } = useQuery( {
@@ -143,8 +253,13 @@ export function useSiteExpiryNotice(
 	// As in wp-admin: an Atomic site in grace still has plugins and themes to lose.
 	const isDismissibleGrace = stage === 'grace' && ! isAtomic;
 
-	// Only a Simple site with no plan can be past the revert.
-	const mayBeReverted = hasPurchases && ! purchase && ! isAtomic;
+	// A plan notice outranks everything below. Past its window (the loader's
+	// test too, so the two agree), a Simple site with no plan, or with one that
+	// can host Atomic again, may be past the revert, and an Atomic site may have
+	// come back from one.
+	const isPastPlanNotice = hasPurchases && ! ( purchase && getSitewideExpiryStage( purchase ) );
+	const mayBeReverted = isPastPlanNotice && ! isAtomic && ( ! purchase || hasAtomicFeature );
+	const mayBeRevived = isPastPlanNotice && isAtomic;
 
 	const { data: latestTransfer, isPending: isTransferPending } = useQuery( {
 		...siteExpiryTransferQuery( siteId ),
@@ -157,15 +272,39 @@ export function useSiteExpiryNotice(
 		// reload, which is preferred to a late pop-in.
 		retryOnMount: false,
 	} );
+	const { data: transfers, isPending: isTransfersPending } = useQuery( {
+		...siteExpiryTransfersQuery( siteId ),
+		enabled: mayBeRevived,
+		retryOnMount: false,
+	} );
 	const revertedAt = mayBeReverted ? parseRevertedAt( latestTransfer ) : null;
+
+	const candidateStep =
+		mayBeReverted || mayBeRevived
+			? getRevivalCandidateStep( { isAtomic, hasAtomicFeature, revertedAt, transfers } )
+			: null;
+	const { data: layout, status: layoutStatus } = useQuery( {
+		...siteHomeLayoutQuery( siteId ),
+		enabled: candidateStep !== null,
+		retryOnMount: false,
+	} );
+	const revival =
+		candidateStep && layoutStatus !== 'pending'
+			? resolveRevivalStep( candidateStep, layout, layoutStatus === 'error' )
+			: null;
+
+	// The generic notice keeps its 30-day window and its wp-admin dismissal.
 	const isInRevertWindow =
-		revertedAt !== null && -getCalendarDaysUntil( new Date( revertedAt ) ) < REVERT_NOTICE_DAYS;
+		! purchase &&
+		revertedAt !== null &&
+		-getCalendarDaysUntil( new Date( revertedAt ) ) < REVERT_NOTICE_DAYS;
+	const showsRevertedNotice = isInRevertWindow && revival === 'generic';
 
 	// `dataUpdatedAt` rather than `isFetchedAfterMount`: the loader has usually
 	// fetched the meta already, and a cache the loader filled is a fetch too.
 	const { data: currentUser, dataUpdatedAt: currentUserUpdatedAt } = useQuery( {
 		...siteCurrentUserQuery( siteId ),
-		enabled: isInRevertWindow || isDismissibleGrace,
+		enabled: showsRevertedNotice || isDismissibleGrace,
 	} );
 
 	// A dismissal made on another surface only arrives with this fetch, so a
@@ -187,8 +326,8 @@ export function useSiteExpiryNotice(
 		return { ...state, dismissMetaKey };
 	}
 
-	if ( purchase ) {
-		if ( ! stage || ( stage === 'early-warning' && ! isDashboardScreen ) ) {
+	if ( purchase && stage ) {
+		if ( stage === 'early-warning' && ! isDashboardScreen ) {
 			return null;
 		}
 		const state: SiteExpiryPurchaseState = {
@@ -202,7 +341,24 @@ export function useSiteExpiryNotice(
 			: state;
 	}
 
-	if ( ! mayBeReverted || isTransferPending || ! isInRevertWindow ) {
+	if (
+		( mayBeReverted && isTransferPending ) ||
+		( mayBeRevived && isTransfersPending ) ||
+		( candidateStep && layoutStatus === 'pending' )
+	) {
+		return null;
+	}
+
+	if ( revival && revival !== 'generic' ) {
+		return {
+			kind: 'revival',
+			step: revival,
+			...( revertedAt === null ? {} : { revertedAt } ),
+			...( layout?.view_name ? { viewName: layout.view_name } : {} ),
+		};
+	}
+
+	if ( ! showsRevertedNotice || revertedAt === null ) {
 		return null;
 	}
 

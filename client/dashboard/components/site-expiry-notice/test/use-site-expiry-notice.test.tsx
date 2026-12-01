@@ -320,3 +320,36 @@ describe( 'useSiteExpiryNotice: reverted state', () => {
 		expect( ( result.current as { dismissMetaKey?: string } ).dismissMetaKey ).toBeUndefined();
 	} );
 } );
+
+describe( 'useSiteExpiryNotice: revival steps', () => {
+	const LAYOUT_KEY = [ 'site', SITE_ID, 'home-layout' ];
+
+	test.each( [
+		[ 'a never-transferred Free Simple site', [], TRANSFER_KEY, true ],
+		[
+			'a paid Simple site whose plan cannot host Atomic',
+			[ makePurchase() ],
+			PURCHASES_KEY,
+			false,
+		],
+	] )(
+		'My Home’s layout is not asked for on %s',
+		async ( _, purchases, settledKey, probesTransfer ) => {
+			mockApi( { purchases } );
+			const layout = nock( 'https://public-api.wordpress.com' )
+				.get( `/wpcom/v2/sites/${ SITE_ID }/home/layout` )
+				.query( true )
+				.reply( 200, { primary: [ 'home-task-reactivate-expired-plan' ] } );
+
+			const { result, queryClient, waitForSettled } = renderNotice( { hasAtomicFeature: false } );
+			await waitForSettled( settledKey );
+
+			expect( result.current ).toBeNull();
+			expect( queryClient.getQueryState( LAYOUT_KEY )?.dataUpdatedAt ?? 0 ).toBe( 0 );
+			expect( layout.isDone() ).toBe( false );
+			expect( ( queryClient.getQueryState( TRANSFER_KEY )?.dataUpdatedAt ?? 0 ) > 0 ).toBe(
+				probesTransfer
+			);
+		}
+	);
+} );

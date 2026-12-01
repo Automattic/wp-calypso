@@ -1,4 +1,5 @@
 import { PlanExpiryNotice } from '../plan-expiry-notice';
+import { AtomicRevivalNotice } from './atomic-revival-notice';
 import { SiteRevertedNotice } from './site-reverted-notice';
 import { useExpiryNoticeDismissal } from './use-expiry-notice-dismissal';
 import type { SiteExpiryNoticeState, SiteExpiryPurchaseState } from './use-site-expiry-notice';
@@ -12,6 +13,10 @@ export interface SiteExpiryNoticeBannerProps {
 	eventProperties?: Record< string, unknown >;
 	renewReturnUrl?: string;
 	viewOtherPlansUrl?: string;
+	/** Where the `activate-hosting` revival step sends the reader. */
+	activateHostingUrl?: string;
+	/** Where the `restore-backup` revival step sends the reader. */
+	restoreBackupUrl?: string;
 	onContactSupport?: ( message: string ) => void;
 }
 
@@ -28,8 +33,26 @@ export function SiteExpiryNoticeBanner( {
 	eventProperties,
 	renewReturnUrl,
 	viewOtherPlansUrl,
+	activateHostingUrl,
+	restoreBackupUrl,
 	onContactSupport,
 }: SiteExpiryNoticeBannerProps ) {
+	if ( state.kind === 'revival' ) {
+		return (
+			<AtomicRevivalNotice
+				siteId={ siteId }
+				state={ state }
+				surface={ surface }
+				recordTracksEvent={ recordTracksEvent }
+				eventProperties={ eventProperties }
+				renewPlanUrl={ viewOtherPlansUrl }
+				activateHostingUrl={ activateHostingUrl }
+				restoreBackupUrl={ restoreBackupUrl }
+				onContactSupport={ onContactSupport }
+			/>
+		);
+	}
+
 	if ( state.kind === 'reverted' ) {
 		return (
 			<SiteRevertedNotice
@@ -62,7 +85,10 @@ function SitePlanExpiryNotice( {
 	state,
 	recordTracksEvent,
 	...props
-}: Omit< SiteExpiryNoticeBannerProps, 'state' | 'onContactSupport' > & {
+}: Omit<
+	SiteExpiryNoticeBannerProps,
+	'state' | 'onContactSupport' | 'activateHostingUrl' | 'restoreBackupUrl'
+> & {
 	state: SiteExpiryPurchaseState;
 } ) {
 	const { isDismissed, dismiss } = useExpiryNoticeDismissal(
