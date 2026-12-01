@@ -183,6 +183,9 @@ describe( '<CancelPurchase />', () => {
 		nock( 'https://public-api.wordpress.com' )
 			.post( '/rest/v1.1/marketing/survey' )
 			.reply( 500, { error: 'unexpected', message: 'The survey could not be sent.' } );
+		const removal = nock( 'https://public-api.wordpress.com' )
+			.post( `/wpcom/v2/upgrades/${ purchase.ID }/delete` )
+			.reply( 200, { success: true } );
 		const user = userEvent.setup();
 		renderRemoveFlow( { withSnackbars: true } );
 		await startSurvey( user );
@@ -201,6 +204,9 @@ describe( '<CancelPurchase />', () => {
 		const snackbar = await screen.findByRole( 'button', { name: 'Dismiss this notice' } );
 		expect( snackbar ).toHaveTextContent( 'The survey could not be sent.' );
 		expect( snackbar ).toHaveClass( 'is-error' );
+
+		// The removal goes on after a delay and navigates, so let it finish before the next test.
+		await waitFor( () => expect( removal.isDone() ).toBe( true ), { timeout: 5000 } );
 	} );
 
 	describe( 'domain removal', () => {
