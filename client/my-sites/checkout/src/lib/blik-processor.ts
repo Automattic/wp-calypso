@@ -41,21 +41,21 @@ export default async function blikProcessor(
 		responseCart,
 		contactDetails,
 		fromSiteSlug,
+		getCheckoutUrl,
+		pendingPageOrigin,
 	} = options;
 	const paymentMethodId = 'stripe-blik';
 
 	recordTransactionBeginAnalytics( { paymentMethodId } );
 
-	const {
-		origin = 'https://wordpress.com',
-		pathname = '/',
-		search = '',
-	} = typeof window !== 'undefined' ? window.location : {};
+	const { origin, pathname, search } = new URL( getCheckoutUrl() );
 	const thankYouUrl = getThankYouUrl() || 'https://wordpress.com';
 	const successUrl = addUrlToPendingPageRedirect( thankYouUrl, {
 		siteSlug,
 		fromSiteSlug,
 		urlType: 'absolute',
+		getCheckoutUrl,
+		pendingPageOrigin,
 	} );
 	const cancelUrl = `${ origin }${ pathname }${ search }`;
 

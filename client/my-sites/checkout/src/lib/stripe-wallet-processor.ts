@@ -41,6 +41,8 @@ export default async function stripeWalletProcessor(
 		includeDomainDetails,
 		includeGSuiteDetails,
 		reduxDispatch,
+		getCheckoutUrl,
+		pendingPageOrigin,
 	} = transactionOptions;
 
 	if ( ! stripe ) {
@@ -58,6 +60,8 @@ export default async function stripeWalletProcessor(
 		siteSlug,
 		fromSiteSlug,
 		urlType: 'absolute',
+		getCheckoutUrl,
+		pendingPageOrigin,
 	} );
 
 	const formattedTransactionData = createTransactionEndpointRequestPayload( {
@@ -84,7 +88,7 @@ export default async function stripeWalletProcessor(
 	debug( 'sending stripe-wallet transaction', formattedTransactionData );
 
 	let clientSecret: string;
-	let orderId: number | '' = '';
+	let orderId: number | '';
 
 	try {
 		const response = await submitWpcomTransaction( formattedTransactionData, transactionOptions );

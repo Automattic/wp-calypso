@@ -1,9 +1,12 @@
 /**
- * @jest-environment jsdom
+ * @vitest-environment jsdom
  */
 import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import nock from 'nock';
+import { vi } from 'vitest';
+import { NavigationBlockerRegistry } from '../../../app/navigation-blocker';
+import { navigationStore } from '../../../app/navigation-blocker/navigation-blocker-store';
 import { render } from '../../../test-utils';
 import AgencyPartnerDirectoryDetails from '../details';
 import PartnerDirectoryDetailsContent from '../details/details-content';
@@ -68,7 +71,7 @@ function mockSave() {
 beforeAll( () => {
 	// jsdom doesn't implement scrollIntoView, which the form calls when
 	// validation fails on the fields above the fold.
-	window.HTMLElement.prototype.scrollIntoView = jest.fn();
+	window.HTMLElement.prototype.scrollIntoView = vi.fn();
 } );
 
 beforeEach( () => {
@@ -106,17 +109,32 @@ describe( '<AgencyPartnerDirectoryDetails>', () => {
 		);
 	} );
 
+	test( 'asks before leaving with unsaved changes', async () => {
+		mockAgency( makeProfile() );
+		mockCountryRegions();
+
+		render( <AgencyPartnerDirectoryDetails /> );
+
+		const bio = await screen.findByRole( 'textbox', { name: 'Company bio' } );
+		expect( screen.getByRole( 'link', { name: 'Cancel' } ) ).toBeVisible();
+		expect( navigationStore.getSnapshot().shouldBlock ).toBe( false );
+
+		await userEvent.type( bio, ' And apps.' );
+
+		expect( navigationStore.getSnapshot().shouldBlock ).toBe( true );
+	} );
+
 	test( 'saves the profile and reports the saved agency back', async () => {
 		mockCountryRegions();
 		const updatedAgency = { id: 123, name: 'Test Agency', profile: makeProfile() };
 		const scope = nock( API ).put( '/wpcom/v2/agency/123/profile' ).reply( 200, updatedAgency );
 
-		const onSubmitSuccess = jest.fn();
+		const onSubmitSuccess = vi.fn();
 
 		render(
 			<PartnerDirectoryDetailsContent
 				agency={ { id: 123, profile: makeProfile() } }
-				recordTracksEvent={ jest.fn() }
+				recordTracksEvent={ vi.fn() }
 				onSubmitSuccess={ onSubmitSuccess }
 			/>
 		);
@@ -142,14 +160,26 @@ describe( '<AgencyPartnerDirectoryDetails>', () => {
 			} )
 			.persist();
 		mockSave();
+		const confirm = vi.spyOn( window, 'confirm' );
 
-		const { router } = render( <AgencyPartnerDirectoryDetails /> );
+		const { router } = render(
+			<>
+				<AgencyPartnerDirectoryDetails />
+				<NavigationBlockerRegistry />
+			</>
+		);
 
-		await userEvent.click( await screen.findByRole( 'button', { name: 'Save public profile' } ) );
+		await userEvent.type(
+			await screen.findByRole( 'textbox', { name: 'Company bio' } ),
+			' And apps.'
+		);
+		await userEvent.click( screen.getByRole( 'button', { name: 'Save public profile' } ) );
 
 		await waitFor( () =>
 			expect( screen.queryByText( 'Details successfully added!' ) ).not.toBeInTheDocument()
 		);
 		await waitFor( () => expect( router.state.location.pathname ).toBe( PARTNER_DIRECTORY_ROUTE ) );
+		expect( confirm ).not.toHaveBeenCalled();
+		expect( navigationStore.getSnapshot().shouldBlock ).toBe( false );
 	} );
 } );

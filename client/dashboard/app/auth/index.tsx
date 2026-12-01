@@ -1,7 +1,7 @@
 import { fetchUser, isWpError, logoutUser, User } from '@automattic/api-core';
 import { clearQueryClient, disablePersistQueryClient } from '@automattic/api-queries';
 import config from '@automattic/calypso-config';
-import { setUser } from '@automattic/calypso-sentry';
+import { captureException, setUser } from '@automattic/calypso-sentry';
 import { isSupportUserSession } from '@automattic/calypso-support-session';
 import { magnificentNonEnLocales } from '@automattic/i18n-utils';
 import {
@@ -16,7 +16,9 @@ import {
 import { createContext, useContext, useMemo, useEffect, useRef, useCallback } from 'react';
 import { wpcomLink } from '../../utils/link';
 import { bumpStat } from '../analytics';
+import { navigationStore } from '../navigation-blocker/navigation-blocker-store';
 import { OAUTH_CALLBACK_PATH } from './oauth-callback';
+import { getSavedToken, markOAuthFlow } from './token-storage';
 import type { WPError } from '@automattic/api-core';
 
 export const AUTH_QUERY_KEY = [ 'auth', 'user' ];
@@ -54,12 +56,8 @@ interface AuthBounceRecord {
 function trackAuthBounceLoop() {
 	try {
 		const now = Date.now();
-		const storedRecord: unknown = JSON.parse(
-			window.sessionStorage.getItem( AUTH_BOUNCE_COUNT_KEY ) ?? 'null'
-		);
-		const previousRecord = isAuthBounceRecord( storedRecord ) ? storedRecord : null;
-		const withinWindow = previousRecord !== null && now - previousRecord.at < AUTH_LOOP_WINDOW_MS;
-		const count = withinWindow ? previousRecord.count + 1 : 1;
+		const previousRecord = readRecentAuthBounce( now );
+		const count = previousRecord ? previousRecord.count + 1 : 1;
 
 		window.sessionStorage.setItem(
 			AUTH_BOUNCE_COUNT_KEY,
@@ -72,6 +70,22 @@ function trackAuthBounceLoop() {
 		}
 	} catch {
 		// sessionStorage can be unavailable in private contexts or JSON.parse may fail.
+	}
+}
+
+function readRecentAuthBounce( now: number ): AuthBounceRecord | null {
+	const storedRecord: unknown = JSON.parse(
+		window.sessionStorage.getItem( AUTH_BOUNCE_COUNT_KEY ) ?? 'null'
+	);
+	const record = isAuthBounceRecord( storedRecord ) ? storedRecord : null;
+	return record !== null && now - record.at < AUTH_LOOP_WINDOW_MS ? record : null;
+}
+
+function hasRecentAuthBounce(): boolean {
+	try {
+		return readRecentAuthBounce( Date.now() ) !== null;
+	} catch {
+		return false;
 	}
 }
 
@@ -152,6 +166,56 @@ function getOAuthAuthorizeUrl( {
 	} ).toString();
 
 	return authUri.toString();
+}
+
+function redirectToOAuth() {
+	const state = crypto.randomUUID();
+	sessionStorage.setItem( 'wpcom_oauth_state', state );
+	markOAuthFlow();
+
+	window.location.replace(
+		getOAuthAuthorizeUrl( {
+			state,
+			next: window.location.pathname + window.location.search,
+		} )
+	);
+}
+
+/**
+ * The token an OAuth dashboard sends with every request. Must run before the support session
+ * replaces localStorage, which would hide a saved token.
+ */
+export function getOAuthToken(): string | undefined {
+	return config.isEnabled( 'oauth' ) ? getSavedToken() : undefined;
+}
+
+/**
+ * Sends an OAuth dashboard to get a token. Returns true when it redirects.
+ *
+ * A support session can load the user without a token, so a failed user request can't be the
+ * only thing that starts the OAuth flow: endpoints that only accept OAuth requests would then
+ * refuse a session that otherwise looks signed in.
+ */
+export function requestOAuthToken(): boolean {
+	if ( ! config.isEnabled( 'oauth' ) ) {
+		return false;
+	}
+
+	// A recent bounce means the last trip through OAuth came back without a token, so another one would loop.
+	if ( hasRecentAuthBounce() ) {
+		return false;
+	}
+
+	try {
+		redirectToOAuth();
+	} catch {
+		// Storage can be unavailable; the user fetch below reports the problem instead.
+		return false;
+	}
+
+	trackAuthBounceLoop();
+	bumpStat( 'dashboard-auth', 'bounce:no-token' );
+	return true;
 }
 
 interface AuthContextType {
@@ -250,15 +314,7 @@ export function AuthProvider( { children }: { children: React.ReactNode } ) {
 		trackAuthBounceLoop();
 
 		if ( config.isEnabled( 'oauth' ) ) {
-			const state = crypto.randomUUID();
-			sessionStorage.setItem( 'wpcom_oauth_state', state );
-
-			window.location.replace(
-				getOAuthAuthorizeUrl( {
-					state,
-					next: window.location.pathname + window.location.search,
-				} )
-			);
+			redirectToOAuth();
 			return;
 		}
 
@@ -348,6 +404,7 @@ async function endSession( user: User ): Promise< string > {
 	if ( config.isEnabled( 'oauth' ) && ! configLogoutUrl ) {
 		const state = crypto.randomUUID();
 		sessionStorage.setItem( 'wpcom_oauth_state', state );
+		markOAuthFlow();
 
 		return getOAuthAuthorizeUrl( { state, isLogout: true } );
 	}
@@ -373,19 +430,69 @@ async function endWpcomSession( logoutUrl: string ): Promise< string > {
 	}
 }
 
+const SESSION_CLEANUP_TIMEOUT_MS = 3000;
+
+/**
+ * Leaves the dashboard once the session is over, dropping what this browser stored for
+ * the user. The dashboard cannot render without a session, so this is a full page load.
+ *
+ * It never rejects and always navigates: someone whose session has already ended must
+ * not be left on a page they cannot use because the cleanup failed or stalled.
+ *
+ * `leave` defaults to a plain page load. Pass one to navigate another way, e.g. past
+ * the router's blockers.
+ */
+export async function redirectAfterSessionEnd(
+	destination: string,
+	leave: ( href: string ) => void = ( href ) => {
+		window.location.href = href;
+	}
+): Promise< void > {
+	let timeout: ReturnType< typeof setTimeout > | undefined;
+	await Promise.race( [
+		clearLocalSession(),
+		new Promise( ( resolve ) => {
+			timeout = setTimeout( resolve, SESSION_CLEANUP_TIMEOUT_MS );
+		} ),
+	] );
+	clearTimeout( timeout );
+
+	leave( destination );
+}
+
+// Each step runs on its own, so one failing doesn't skip the rest: leaving matters more
+// than what is left behind.
+async function clearLocalSession(): Promise< void > {
+	try {
+		disablePersistQueryClient();
+	} catch ( error ) {
+		captureException( error );
+	}
+
+	try {
+		clearQueryClient();
+	} catch ( error ) {
+		captureException( error );
+	}
+
+	try {
+		// Dynamically import Calypso v1 cleanup code because it includes a number
+		// of dependencies we don't want included in the Hosting Dashboard bundle.
+		const { disablePersistence, clearStore } = await import( 'calypso/lib/user/store' );
+		disablePersistence();
+		await clearStore();
+	} catch ( error ) {
+		captureException( error );
+	}
+}
+
 export async function logout( user: User ): Promise< void > {
-	const destination = await endSession( user );
+	if ( ! navigationStore.confirmLeave() ) {
+		return;
+	}
+	navigationStore.clear();
 
-	disablePersistQueryClient();
-	clearQueryClient();
-
-	// Dynamically import Calypso v1 cleanup code because it includes a number
-	// of dependencies we don't want included in the Hosting Dashboard bundle.
-	const { disablePersistence, clearStore } = await import( 'calypso/lib/user/store' );
-	disablePersistence();
-	clearStore();
-
-	window.location.href = destination;
+	await redirectAfterSessionEnd( await endSession( user ) );
 }
 
 /**

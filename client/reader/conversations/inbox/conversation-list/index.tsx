@@ -12,6 +12,7 @@ import { useTranslate } from 'i18n-calypso';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useInView } from 'react-intersection-observer';
 import { useLocalizedMoment } from 'calypso/components/localized-moment';
+import { usePrefetchPostComments } from 'calypso/reader/data/comments';
 import { KeyboardShortcuts } from '../keyboard-shortcuts';
 import { ConversationListItem, type InboxItem, type OpenSource } from './list-item';
 import { ConversationListPlaceholder } from './placeholder';
@@ -32,6 +33,7 @@ interface Props {
 	onLoadMore?: () => void;
 	tab: InboxTab;
 	onTabChange: ( tab: InboxTab ) => void;
+	onTabHover?: ( tab: InboxTab ) => void;
 	search: string;
 	onSearchChange: ( search: string ) => void;
 	density: Density;
@@ -62,6 +64,7 @@ export function ConversationList( {
 	onLoadMore,
 	tab,
 	onTabChange,
+	onTabHover,
 	search,
 	onSearchChange,
 	density,
@@ -87,6 +90,18 @@ export function ConversationList( {
 			onLoadMore?.();
 		}
 	}, [ isEndInView, hasMore, isLoadingMore, isLoadMoreError, onLoadMore ] );
+
+	// j/k never hovers a row, so warm the neighbors of the open conversation instead.
+	const prefetchPostComments = usePrefetchPostComments();
+	useEffect( () => {
+		const index = items.findIndex( ( item ) => item.key === selectedKey );
+		if ( index === -1 ) {
+			return;
+		}
+		[ items[ index - 1 ], items[ index + 1 ] ].forEach(
+			( item ) => item && prefetchPostComments( { siteId: item.siteId, postId: item.postId } )
+		);
+	}, [ items, selectedKey, prefetchPostComments ] );
 
 	const listRef = useRef< HTMLDivElement >( null );
 	const refocusRef = useRef( false );
@@ -169,7 +184,12 @@ export function ConversationList( {
 				</Heading>
 				<KeyboardShortcuts isOpen={ isShortcutsOpen } onToggle={ onShortcutsToggle } />
 			</HStack>
-			<ConversationListTabs tab={ tab } unreadCount={ unreadCount } onChange={ onTabChange }>
+			<ConversationListTabs
+				tab={ tab }
+				unreadCount={ unreadCount }
+				onChange={ onTabChange }
+				onHover={ onTabHover }
+			>
 				<ConversationListToolbar
 					search={ search }
 					onSearchChange={ onSearchChange }

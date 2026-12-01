@@ -1,21 +1,24 @@
 /**
- * @jest-environment jsdom
+ * @vitest-environment jsdom
  */
 import { checkoutTheme } from '@automattic/composite-checkout';
 import { useShoppingCart } from '@automattic/shopping-cart';
 import { ThemeProvider } from '@emotion/react';
 import { render, screen } from '@testing-library/react';
-import { useMobileCheckoutStickySummaryExperiment } from '../../../hooks/use-mobile-checkout-sticky-summary-experiment';
+import { type Mock, vi } from 'vitest';
 import { ItemVariantRadioPrice } from '../variant-radio-price';
 import type { WPCOMProductVariant } from '../types';
 
-jest.mock( '@automattic/shopping-cart', () => ( {
-	...jest.requireActual( '@automattic/shopping-cart' ),
-	useShoppingCart: jest.fn(),
+vi.mock( '@automattic/shopping-cart', async () => ( {
+	...( await vi.importActual< typeof import( '@automattic/shopping-cart' ) >(
+		'@automattic/shopping-cart'
+	) ),
+	useShoppingCart: vi.fn(),
 } ) );
-jest.mock( 'calypso/my-sites/checkout/use-cart-key', () => () => 'no-site' );
-jest.mock( '../../../hooks/use-mobile-checkout-sticky-summary-experiment', () => ( {
-	useMobileCheckoutStickySummaryExperiment: jest.fn(),
+vi.mock( 'calypso/my-sites/checkout/src/hooks/use-checkout-host', () => ( {
+	useCheckoutCartKey: () => 'no-site',
+	useCheckoutSiteId: () => null,
+	useCheckoutUser: () => null,
 } ) );
 
 const yearly: WPCOMProductVariant = {
@@ -53,14 +56,10 @@ function renderPrice() {
 
 describe( 'ItemVariantRadioPrice', () => {
 	beforeEach( () => {
-		( useShoppingCart as jest.Mock ).mockReturnValue( { couponStatus: 'idle' } );
+		( useShoppingCart as Mock ).mockReturnValue( { couponStatus: 'idle' } );
 	} );
 
 	it( 'shows the per-month price with a space before /mo and the discount badge after it', () => {
-		( useMobileCheckoutStickySummaryExperiment as jest.Mock ).mockReturnValue( {
-			isMobileCheckoutStickySummary: false,
-		} );
-
 		renderPrice();
 
 		const price = screen.getByText( '$10 /mo' );
@@ -69,21 +68,6 @@ describe( 'ItemVariantRadioPrice', () => {
 		expect( badge ).toBeVisible();
 		expect(
 			price.compareDocumentPosition( badge ) & Node.DOCUMENT_POSITION_FOLLOWING
-		).toBeTruthy();
-	} );
-
-	it( 'in the sticky-summary arm splits /mo into its own span and puts the badge before the price', () => {
-		( useMobileCheckoutStickySummaryExperiment as jest.Mock ).mockReturnValue( {
-			isMobileCheckoutStickySummary: true,
-		} );
-
-		renderPrice();
-
-		const price = screen.getByText( '$10' );
-		const badge = screen.getByText( /^Save \d+%$/ );
-		expect( screen.getByText( '/mo' ) ).toBeVisible();
-		expect(
-			badge.compareDocumentPosition( price ) & Node.DOCUMENT_POSITION_FOLLOWING
 		).toBeTruthy();
 	} );
 } );

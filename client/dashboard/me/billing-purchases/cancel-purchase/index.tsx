@@ -40,6 +40,7 @@ import { useAnalytics } from '../../../app/analytics';
 import Breadcrumbs from '../../../app/breadcrumbs';
 import { useLocale } from '../../../app/locale';
 import { cancelPurchaseRoute, purchaseSettingsRoute, purchasesRoute } from '../../../app/router/me';
+import { withSnackbar } from '../../../app/snackbars/with-snackbar';
 import { Card, CardBody } from '../../../components/card';
 import { PageHeader } from '../../../components/page-header';
 import PageLayout from '../../../components/page-layout';
@@ -84,7 +85,7 @@ import enrichedSurveyData from './enriched-survey-data';
 import { getAllSurveySteps } from './get-all-survey-steps';
 import { getDowngradePlanForPurchase } from './get-downgrade-plan-for-purchase';
 import { getOfferDiscountBasedOnPurchasePrice } from './get-offer-discount-based-on-purchase-price';
-import { getSolutionsForReason, getSolutionsReason } from './get-solutions-for-reason';
+import { getSolutionsForReason } from './get-solutions-for-reason';
 import { getUpsellType } from './get-upsell-type';
 import initialSurveyState from './initial-survey-state';
 import MarketPlaceSubscriptionsDialog from './marketplace-subscriptions-dialog';
@@ -93,6 +94,7 @@ import RefundEligibilityNotice from './refund-eligibility-notice';
 import TimeRemainingNotice from './time-remaining-notice';
 import { useCancelMutationOnConfirm } from './use-cancel-mutation-on-confirm';
 import { useCancelOptionsExperiment } from './use-cancel-options-experiment';
+import { useDomainReturnLocation } from './use-domain-return-location';
 import { useIsSplitCancelRemoveEnabled } from './use-is-split-cancel-remove-enabled';
 import { usePostRemovalNavigation } from './use-post-removal-navigation';
 import type { CancelPurchaseState } from './types';
@@ -211,7 +213,7 @@ export default function CancelPurchase() {
 
 function CancelPurchaseInner() {
 	const queryClient = useQueryClient();
-	const { createSuccessNotice, removeNotice, createErrorNotice } = useDispatch( noticesStore );
+	const { removeNotice, createErrorNotice } = useDispatch( noticesStore );
 	const { recordTracksEvent } = useAnalytics();
 	const locale = useLocale();
 	const [ state, setState ] = useState< CancelPurchaseState >( {
@@ -317,7 +319,9 @@ function CancelPurchaseInner() {
 	const userHasCompletedCancelSurveyForPurchase = Boolean( userPreferenceForSurveyComplete );
 
 	// Mutations (continued)
-	const extendWithFreeMonthMutation = useMutation( extendPurchaseWithFreeMonthMutation() );
+	const extendWithFreeMonthMutation = useMutation(
+		withSnackbar( extendPurchaseWithFreeMonthMutation(), { error: { source: 'server' } } )
+	);
 	const surveyCompletedMutator = useMutation(
 		userPreferenceMutation( getCancelPurchaseSurveyCompletedPreferenceKey( purchase.ID ) )
 	);
@@ -337,7 +341,13 @@ function CancelPurchaseInner() {
 	const isAkismet = purchase ? isAkismetProduct( purchase ) : false;
 
 	const navigate = useNavigate();
+	const domainReturnLocation = useDomainReturnLocation( purchase );
 	const redirectBack = useCallback( () => {
+		if ( domainReturnLocation ) {
+			navigate( domainReturnLocation );
+			return;
+		}
+
 		if (
 			purchase &&
 			( ! purchase.can_disable_auto_renew ||
@@ -348,7 +358,7 @@ function CancelPurchaseInner() {
 		}
 
 		navigate( { to: purchasesRoute.to } );
-	}, [ purchase, navigate ] );
+	}, [ purchase, domainReturnLocation, navigate ] );
 
 	const { navigateAfterRemoval, invalidateSiteAfterRemoval } = usePostRemovalNavigation( purchase );
 
@@ -467,7 +477,6 @@ function CancelPurchaseInner() {
 			showDomainOptionsStep: false,
 			siteId: undefined,
 			solution: '',
-			solutionsReason: '',
 			surveyShown: surveyShownInitial,
 			surveyStep: firstStep,
 			upsell: '',
@@ -597,7 +606,6 @@ function CancelPurchaseInner() {
 			...state,
 			questionOneRadio: value,
 			questionOneText: '',
-			solutionsReason: '',
 			upsell: '',
 		} ) );
 	};
@@ -609,15 +617,15 @@ function CancelPurchaseInner() {
 			extendWithFreeMonthMutation.mutate( purchase.ID, {
 				onSuccess: ( response ) => {
 					if ( response.status === 'completed' ) {
-						// refreshSitePlans( purchase.blog_id );
-						// clearPurchases();
-						createSuccessNotice( response.message, { type: 'snackbar' } );
-						navigate( { to: purchasesRoute.to } );
+						navigate( {
+							to: purchaseSettingsRoute.fullPath,
+							params: { purchaseId: purchase.ID },
+							search: { free_month: true },
+						} );
 					}
 					setState( ( state ) => ( { ...state, isLoading: false } ) );
 				},
-				onError: ( error ) => {
-					createErrorNotice( ( error as Error ).message, { type: 'snackbar' } );
+				onError: () => {
 					setState( ( state ) => ( { ...state, isLoading: false, isSubmitting: false } ) );
 				},
 			} );
@@ -655,6 +663,7 @@ function CancelPurchaseInner() {
 				},
 				{
 					onError: ( error: Error ) => {
+						// eslint-disable-next-line no-restricted-syntax -- The same mutation also runs through `mutateAsync()`, whose caller shows its own notice.
 						createErrorNotice( ( error as Error ).message, { type: 'snackbar' } );
 					},
 				}
@@ -666,6 +675,7 @@ function CancelPurchaseInner() {
 				{
 					onError: () => {
 						const purchaseName = marketplaceSubscription.product_name;
+						// eslint-disable-next-line no-restricted-syntax -- The purchase name comes from the loop, not the mutation variables.
 						createErrorNotice(
 							sprintf(
 								/* translators: %(purchaseName)s is the name of the product that was purchased. */
@@ -857,15 +867,13 @@ function CancelPurchaseInner() {
 			canOfferFreeMonth:
 				!! freeMonthOfferClick && hasBeenExtended === false && ! purchase.is_refundable,
 		} );
-		const solutionsReason = getSolutionsReason( value, detailsValue, state.questionOneRadio );
 		const hasSolutionsCards =
-			showCancelOptionsCards && ( getSolutionsForReason( solutionsReason )?.length ?? 0 ) > 0;
+			showCancelOptionsCards && ( getSolutionsForReason( value )?.length ?? 0 ) > 0;
 
 		setState( ( state ) => ( {
 			...state,
 			questionOneText: value,
 			questionOneDetails: detailsValue || questionOneDetails,
-			solutionsReason,
 			upsell: upsellType || ( hasSolutionsCards ? 'solutions-cards' : '' ),
 		} ) );
 	};
@@ -925,6 +933,7 @@ function CancelPurchaseInner() {
 					isSubmitting: false,
 				} ) );
 				removeNotice( 'submit_marketing_survey_notice' );
+				// eslint-disable-next-line no-restricted-syntax -- It uses a custom notice `id`.
 				createErrorNotice( error.message, {
 					type: 'snackbar',
 					id: 'submit_marketing_survey_notice',
@@ -961,6 +970,7 @@ function CancelPurchaseInner() {
 						);
 					},
 					onError: ( error: Error ) => {
+						// eslint-disable-next-line no-restricted-syntax -- The same mutation also runs through `mutateAsync()`, whose caller shows its own notice.
 						createErrorNotice( ( error as Error ).message, { type: 'snackbar' } );
 					},
 				}
@@ -980,6 +990,7 @@ function CancelPurchaseInner() {
 				},
 				onError: () => {
 					const purchaseName = ( purchase.is_domain ? purchase.meta : purchase.product_name ) ?? '';
+					// eslint-disable-next-line no-restricted-syntax -- The purchase name comes from the handler, not the mutation variables.
 					createErrorNotice(
 						sprintf(
 							/* translators: %(purchaseName)s is the name of the product that was purchased. */
@@ -1124,6 +1135,7 @@ function CancelPurchaseInner() {
 				},
 				onError: () => {
 					const purchaseName = ( purchase.is_domain ? purchase.meta : purchase.product_name ) ?? '';
+					// eslint-disable-next-line no-restricted-syntax -- The purchase name comes from the handler, not the mutation variables.
 					createErrorNotice(
 						sprintf(
 							/* translators: %(purchaseName)s is the name of the product that was purchased. */
@@ -1452,7 +1464,7 @@ function CancelPurchaseInner() {
 	const isSolutionsStep =
 		state.surveyStep === UPSELL_STEP &&
 		showCancelOptionsCards &&
-		( getSolutionsForReason( state.solutionsReason ?? '' )?.length ?? 0 ) > 0;
+		( getSolutionsForReason( state.questionOneText ?? '' )?.length ?? 0 ) > 0;
 	// Under the split cancel/remove experiment the pre-survey confirmation screen
 	// gates the survey on `confirmationPassed`. Flag-off keeps the legacy
 	// `surveyShown` gate.
@@ -1509,7 +1521,6 @@ function CancelPurchaseInner() {
 			refundAmount={ getDowngradeRefundAmount( purchase, downgradePlan?.product_id ) }
 			siteSlug={ siteSlug }
 			solution={ state.solution }
-			solutionsReason={ state.solutionsReason }
 			surveyStep={ state.surveyStep }
 			allSteps={ allSteps }
 			upsell={ state.upsell }

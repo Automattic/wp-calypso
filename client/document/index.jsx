@@ -33,7 +33,7 @@ import { isGravPoweredOAuth2Client, isWooOAuth2Client } from 'calypso/lib/oauth2
 import { getCachedRuntimeStyles } from 'calypso/server/render/runtime-styles';
 import { jsonStringifyForHtml } from 'calypso/server/sanitize';
 import { initialClientsData, gravatarClientData } from 'calypso/state/oauth2-clients/reducer';
-import { isBilmurEnabled, getBilmurUrl } from './utils/bilmur';
+import { isBilmurEnabled, getBilmurUrl, isBilmurSpaEnabled } from './utils/bilmur';
 import { chunkCssLinks } from './utils/chunk';
 
 class Document extends Component {
@@ -50,6 +50,7 @@ class Document extends Component {
 			commitChecksum,
 			commitSha,
 			entrypoint,
+			entrypointName,
 			env,
 			featuresHelper,
 			feedbackURL,
@@ -81,6 +82,7 @@ class Document extends Component {
 			useTranslationChunks,
 			showStepContainerV2Loader,
 			isPlaygroundWoo,
+			useViteDevServer,
 		} = this.props;
 
 		const theme = config( 'theme' );
@@ -123,6 +125,8 @@ class Document extends Component {
 			( params && params.hasOwnProperty( 'lang' )
 				? `var localeFromRoute = ${ jsonStringifyForHtml( params.lang ?? '' ) };\n`
 				: '' );
+
+		const hasBilmurSpa = isBilmurSpaEnabled( entrypointName );
 
 		const isDashboardSection =
 			sectionName === DOTCOM_DASHBOARD_SECTION_DEFINITION.name ||
@@ -201,6 +205,18 @@ class Document extends Component {
 					{ head.metas.map( ( props, index ) => (
 						<meta { ...props } key={ index } />
 					) ) }
+					{ /* `bilmur` and `bilmur-spa` look their configuration up by this `id`. */ }
+					{ ( hasBilmurSpa || isBilmurEnabled() ) && (
+						<meta
+							id="bilmur"
+							property="bilmur:data"
+							content=""
+							data-provider="wordpress.com"
+							data-service="calypso"
+							data-customproperties={ `{"route_name": "${ sectionName }"}` }
+							data-site-tz="Etc/UTC"
+						/>
+					) }
 					{ head.links.map( ( props, index ) => (
 						<link { ...props } key={ index } />
 					) ) }
@@ -292,7 +308,7 @@ class Document extends Component {
 					 * this lets us have the performance benefit in prod, without breaking HMR in dev
 					 * since the manifest needs to be updated on each save
 					 */ }
-					{ env === 'development' && (
+					{ env === 'development' && ! useViteDevServer && (
 						<script nonce={ inlineScriptNonce } src={ `/calypso/${ target }/runtime.js` } />
 					) }
 					{ env !== 'development' &&
@@ -306,17 +322,12 @@ class Document extends Component {
 							/>
 						) ) }
 
-					{ isBilmurEnabled() && (
-						<script
-							nonce={ inlineScriptNonce }
-							defer
-							id="bilmur"
-							src={ getBilmurUrl() }
-							data-provider="wordpress.com"
-							data-service="calypso"
-							data-customproperties={ `{"route_name": "${ sectionName }"}` }
-							data-site-tz="Etc/UTC"
-						/>
+					{
+						// If `bilmur-spa` is enabled, it handles hard navigation data
+						// reporting itself, and we shouldn't load `bilmur`.
+					 }
+					{ ! hasBilmurSpa && isBilmurEnabled() && (
+						<script nonce={ inlineScriptNonce } defer src={ getBilmurUrl() } />
 					) }
 
 					{ entrypoint?.language?.manifest && (
@@ -327,8 +338,19 @@ class Document extends Component {
 						<script key={ translationChunk } nonce={ inlineScriptNonce } src={ translationChunk } />
 					) ) }
 
+					{ useViteDevServer && (
+						<script nonce={ inlineScriptNonce } type="module" src="/@vite/client" />
+					) }
+					{ useViteDevServer && (
+						<script nonce={ inlineScriptNonce } type="module" src="/@calypso/react-preamble.js" />
+					) }
 					{ entrypoint.js.map( ( asset ) => (
-						<script key={ asset } nonce={ inlineScriptNonce } src={ asset } />
+						<script
+							key={ asset }
+							nonce={ inlineScriptNonce }
+							type={ useViteDevServer ? 'module' : undefined }
+							src={ asset }
+						/>
 					) ) }
 					<script
 						nonce={ inlineScriptNonce }

@@ -5,12 +5,14 @@
 import OdieAssistantProvider, { OdieAssistant } from '@automattic/odie-client';
 import { useCanConnectToZendeskMessaging } from '@automattic/zendesk-client';
 import { useEffect } from '@wordpress/element';
+import { useI18n } from '@wordpress/react-i18n';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useFeatureConfig, useHelpCenterContext } from '../contexts/HelpCenterContext';
 import { useSupportStatus } from '../data/use-support-status';
 import { useChatStatus, useShouldUseWapuu } from '../hooks';
 import { useHasOpenZendeskChat } from '../hooks/use-has-open-zendesk-chat';
 import { useHelpCenterTracksEvent } from '../hooks/use-help-center-tracks-event';
+import { WOO_HUMAN_SUPPORT_ROUTING } from './woo-human-support-routing-step';
 import type { JSX } from 'react';
 import './help-center-chat.scss';
 
@@ -41,6 +43,7 @@ export function HelpCenterChat( {
 		launcherContext,
 	} = useHelpCenterContext();
 	const featureConfig = useFeatureConfig();
+	const { __ } = useI18n();
 	const { search } = useLocation();
 	const { data } = useSupportStatus( ! featureConfig.chat.skipSupportStatus );
 	const params = new URLSearchParams( search );
@@ -90,6 +93,9 @@ export function HelpCenterChat( {
 			userFieldFlowName={ userFieldFlowName ?? params.get( 'userFieldFlowName' ) }
 			zendeskConversationTags={ featureConfig.chat.zendeskConversationTags }
 			zendeskIntegrationKey={ featureConfig.chat.zendeskIntegrationKey }
+			humanSupportRouting={
+				featureConfig.chat.humanSupportRouting === 'woo' ? WOO_HUMAN_SUPPORT_ROUTING : null
+			}
 			externalChatProvider={ externalChatProvider }
 			externalChatId={ externalChatId }
 			isUserEligibleForPaidSupport={ isUserEligibleForPaidSupport }
@@ -97,6 +103,7 @@ export function HelpCenterChat( {
 			forceEmailSupport={ Boolean( forceEmailSupport ) }
 			isChatRestricted={ Boolean( isChatRestricted ) }
 			launcherContext={ launcherContext }
+			aiDisclosureLine={ featureConfig.aiDisclosureLine?.( __ ) }
 		>
 			<div className="help-center__container-chat">
 				<OdieAssistant />

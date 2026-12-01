@@ -1,10 +1,8 @@
-/**
- * @jest-environment jsdom
- */
 import { DomainAvailabilityStatus } from '@automattic/api-core';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { vi } from 'vitest';
 import { NamePulseResults } from '..';
 import { DomainSearchContext, useDomainSearchContextValue } from '../../page/context';
 import { buildAvailability } from '../../test-helpers/factories/availability';
@@ -18,12 +16,14 @@ import {
 	NAME_PULSE_TLDS_FIXTURE,
 	withNamePulseQueries,
 } from '../../test-helpers/factories/name-pulse';
+import { buildFreeSuggestion } from '../../test-helpers/factories/suggestions';
 import { queryClient } from '../../test-helpers/renderer';
 import { NAME_PULSE_INITIAL_CHECK_SINGLE_WORD, NAME_PULSE_PAGE_SIZE } from '../helpers';
 import type { DomainSearchCart, DomainSearchEvents, DomainSearchProps } from '../../page/types';
 import type {
 	BundleSuggestion,
 	DomainAvailability,
+	FreeDomainSuggestion,
 	NamePulseAvailabilityResponse,
 	NamePulseSuggestionsQuery,
 	NamePulseSuggestionsResponse,
@@ -58,6 +58,10 @@ const NamePulseTestSearch = ( {
 	events,
 	showBundleSuggestions = false,
 	bundleForDomain = async ( fqdn ) => buildNamePulseBundle( fqdn ),
+	skippable = false,
+	skipSuggestionPlacement,
+	freeSuggestion = async ( freeSuggestionQuery ) =>
+		buildFreeSuggestion( { domain_name: `${ freeSuggestionQuery }.wordpress.com` } ),
 }: {
 	query: string;
 	slots?: DomainSearchProps[ 'slots' ];
@@ -70,19 +74,38 @@ const NamePulseTestSearch = ( {
 	events?: Partial< DomainSearchEvents >;
 	showBundleSuggestions?: boolean;
 	bundleForDomain?: ( fqdn: string ) => Promise< BundleSuggestion | null >;
+	skippable?: boolean;
+	skipSuggestionPlacement?: 'results' | 'top';
+	freeSuggestion?: ( freeSuggestionQuery: string ) => Promise< FreeDomainSuggestion >;
 } ) => {
 	const contextValue = useDomainSearchContextValue( {
 		cart,
 		query,
 		events,
 		slots,
-		config: { showNamePulseSearch: true, allowsUsingOwnDomain: true, showBundleSuggestions },
+		config: {
+			showNamePulseSearch: true,
+			allowsUsingOwnDomain: true,
+			showBundleSuggestions,
+			skippable,
+			skipSuggestionPlacement,
+		},
 	} );
+	const contextWithFreeSuggestion = {
+		...contextValue,
+		queries: {
+			...contextValue.queries,
+			freeSuggestion: ( freeSuggestionQuery: string ) => ( {
+				...contextValue.queries.freeSuggestion( freeSuggestionQuery ),
+				queryFn: () => freeSuggestion( freeSuggestionQuery ),
+			} ),
+		},
+	};
 
 	return (
 		<QueryClientProvider client={ queryClient }>
 			<DomainSearchContext.Provider
-				value={ withNamePulseQueries( contextValue, {
+				value={ withNamePulseQueries( contextWithFreeSuggestion, {
 					availability: async ( domainNames ) => {
 						availabilityRequests.push( domainNames );
 
@@ -145,9 +168,9 @@ const domainsIn = ( id: string ) =>
 	);
 
 // Each test renders the full results page and drives it through several userEvent
-// interactions. On busy CI agents the slowest ones run close to Jest's 5s default
+// interactions. On busy CI agents the slowest ones run close to the 5s default
 // and sometimes cross it, so give them more headroom.
-jest.setTimeout( 12000 );
+vi.setConfig( { testTimeout: 12000 } );
 
 // The slowest tests in the suite, well above the others on CI, need more still.
 const SLOW_TEST_TIMEOUT = 20000;
@@ -229,7 +252,7 @@ describe( 'NamePulseResults', () => {
 	it( 'shows a notice with retry when the TLD list fails to load', async () => {
 		const user = userEvent.setup();
 		const availabilityRequests: string[][] = [];
-		const tldsResponse = jest
+		const tldsResponse = vi
 			.fn()
 			.mockRejectedValueOnce( new Error( 'tlds failed' ) )
 			.mockResolvedValue( NAME_PULSE_TLDS_FIXTURE );
@@ -499,7 +522,7 @@ describe( 'NamePulseResults', () => {
 
 	it( 'offers a transfer for a typed domain registered elsewhere, keeping its row in the grid', async () => {
 		const user = userEvent.setup();
-		const onExternalDomainClick = jest.fn();
+		const onExternalDomainClick = vi.fn();
 
 		render(
 			<NamePulseTestSearch
@@ -644,6 +667,111 @@ describe( 'NamePulseResults', () => {
 		render( <NamePulseTestSearch query="icecream" /> );
 
 		expect( screen.queryByText( 'Before Results' ) ).not.toBeInTheDocument();
+	} );
+
+	it( 'has no skip card when the flow is not skippable', async () => {
+		render( <NamePulseTestSearch query="icecream" /> );
+
+		await findRow( 'icecream.com' );
+
+		expect( screen.queryByRole( 'button', { name: /^Skip purchase/ } ) ).not.toBeInTheDocument();
+	} );
+
+	it( 'offers to skip with the free subdomain, between the BeforeResults slot and the results', async () => {
+		const user = userEvent.setup();
+		const onSkip = vi.fn();
+
+		render(
+			<NamePulseTestSearch
+				query="icecream"
+				skippable
+				events={ { onSkip } }
+				slots={ { BeforeResults: () => <div>Before Results</div> } }
+			/>
+		);
+
+		const skipButton = await screen.findByRole( 'button', {
+			name: 'Skip purchase and continue with icecream.wordpress.com',
+		} );
+		const banner = screen.getByText( 'Before Results' );
+		const firstSection = screen.getByRole( 'heading', { name: 'Top results' } );
+
+		expect(
+			banner.compareDocumentPosition( skipButton ) & Node.DOCUMENT_POSITION_FOLLOWING
+		).toBeTruthy();
+		expect(
+			skipButton.compareDocumentPosition( firstSection ) & Node.DOCUMENT_POSITION_FOLLOWING
+		).toBeTruthy();
+
+		await user.click( skipButton );
+
+		expect( onSkip ).toHaveBeenCalledWith(
+			expect.objectContaining( { domain_name: 'icecream.wordpress.com' } )
+		);
+	} );
+
+	it( 'puts the skip card above the BeforeResults slot when it is placed on top', async () => {
+		render(
+			<NamePulseTestSearch
+				query="icecream"
+				skippable
+				skipSuggestionPlacement="top"
+				slots={ { BeforeResults: () => <div>Before Results</div> } }
+			/>
+		);
+
+		const skipButton = await screen.findByRole( 'button', {
+			name: 'Skip purchase and continue with icecream.wordpress.com',
+		} );
+		const searchInput = document.querySelector( '.domain-search__search-bar' ) as HTMLElement;
+		const banner = screen.getByText( 'Before Results' );
+
+		expect(
+			searchInput.compareDocumentPosition( skipButton ) & Node.DOCUMENT_POSITION_FOLLOWING
+		).toBeTruthy();
+		expect(
+			skipButton.compareDocumentPosition( banner ) & Node.DOCUMENT_POSITION_FOLLOWING
+		).toBeTruthy();
+		expect( screen.getAllByRole( 'button', { name: /^Skip purchase and continue/ } ) ).toHaveLength(
+			1
+		);
+	} );
+
+	it( 'asks for the free subdomain of the settled query only, keeping the skip card while typing', async () => {
+		const freeSuggestionRequests: string[] = [];
+		const freeSuggestion = async ( freeSuggestionQuery: string ) => {
+			freeSuggestionRequests.push( freeSuggestionQuery );
+
+			return buildFreeSuggestion( { domain_name: `${ freeSuggestionQuery }.wordpress.com` } );
+		};
+
+		const { rerender } = render(
+			<NamePulseTestSearch query="icecream" skippable freeSuggestion={ freeSuggestion } />
+		);
+
+		await screen.findByRole( 'button', {
+			name: 'Skip purchase and continue with icecream.wordpress.com',
+		} );
+
+		rerender(
+			<NamePulseTestSearch query="icecreams" skippable freeSuggestion={ freeSuggestion } />
+		);
+		rerender(
+			<NamePulseTestSearch query="icecreamshop" skippable freeSuggestion={ freeSuggestion } />
+		);
+
+		expect(
+			screen.getByRole( 'button', {
+				name: 'Skip purchase and continue with icecream.wordpress.com',
+			} )
+		).toBeVisible();
+
+		expect(
+			await screen.findByRole( 'button', {
+				name: 'Skip purchase and continue with icecreamshop.wordpress.com',
+			} )
+		).toBeVisible();
+		expect( freeSuggestionRequests ).toEqual( [ 'icecream', 'icecreamshop' ] );
 	} );
 
 	it( 'runs the real-time check on add to cart: a taken verdict flips the row, an available one adds it', async () => {
@@ -936,10 +1064,10 @@ describe( 'NamePulseResults', () => {
 
 	it( 'adds the exact-match card to the cart through the real-time check, then offers to continue', async () => {
 		const user = userEvent.setup();
-		const onContinue = jest.fn();
+		const onContinue = vi.fn();
 		const items: string[] = [];
 		const cart = buildCart( {
-			onAddItem: jest.fn( async ( suggestion ) => {
+			onAddItem: vi.fn( async ( suggestion ) => {
 				items.push( suggestion.domain_name );
 			} ),
 			hasItem: ( domainName ) => items.includes( domainName ),
@@ -1006,7 +1134,7 @@ describe( 'NamePulseResults', () => {
 
 	describe( 'bundle card', () => {
 		it( 'is not requested when bundle suggestions are off', async () => {
-			const bundleForDomain = jest.fn( async () => null );
+			const bundleForDomain = vi.fn( async () => null );
 
 			render( <NamePulseTestSearch query="icecream.com" bundleForDomain={ bundleForDomain } /> );
 
@@ -1018,8 +1146,8 @@ describe( 'NamePulseResults', () => {
 		} );
 
 		it( 'sits beside the exact-match card of a typed .com, anchored on it', async () => {
-			const onBundleShown = jest.fn();
-			const bundleForDomain = jest.fn( async ( fqdn: string ) => buildNamePulseBundle( fqdn ) );
+			const onBundleShown = vi.fn();
+			const bundleForDomain = vi.fn( async ( fqdn: string ) => buildNamePulseBundle( fqdn ) );
 
 			render(
 				<NamePulseTestSearch
@@ -1064,7 +1192,7 @@ describe( 'NamePulseResults', () => {
 		} );
 
 		it( 'falls back to the first top result with a bundle when the typed ending has none', async () => {
-			const bundleForDomain = jest.fn( async ( fqdn: string ) => buildNamePulseBundle( fqdn ) );
+			const bundleForDomain = vi.fn( async ( fqdn: string ) => buildNamePulseBundle( fqdn ) );
 
 			render(
 				<NamePulseTestSearch
@@ -1115,7 +1243,7 @@ describe( 'NamePulseResults', () => {
 		} );
 
 		it( 'renders nothing when no anchor has a bundle', async () => {
-			const bundleForDomain = jest.fn( async () => null );
+			const bundleForDomain = vi.fn( async () => null );
 
 			render(
 				<NamePulseTestSearch
@@ -1166,9 +1294,9 @@ describe( 'NamePulseResults', () => {
 
 		it( 'adds every member to the cart in one go, and explains a bundle that is gone', async () => {
 			const user = userEvent.setup();
-			const onBundleAddToCart = jest.fn();
+			const onBundleAddToCart = vi.fn();
 			const cart = buildCart( {
-				onAddBundle: jest
+				onAddBundle: vi
 					.fn()
 					.mockRejectedValueOnce(
 						Object.assign( new Error(), { code: 'domain_bundle_unavailable' } )
@@ -1206,16 +1334,16 @@ describe( 'NamePulseResults', () => {
 
 	describe( 'Tracks', () => {
 		const buildEvents = () => ( {
-			onNamePulseSearch: jest.fn(),
-			onNamePulseTracksEvent: jest.fn(),
-			onSuggestionsReceive: jest.fn(),
-			onSuggestionRender: jest.fn(),
-			onSuggestionInteract: jest.fn(),
-			onAddDomainToCart: jest.fn(),
-			onQueryAvailabilityCheck: jest.fn(),
-			onShowMoreResults: jest.fn(),
-			onTrademarkClaimsNoticeShown: jest.fn(),
-			onTrademarkClaimsNoticeClosed: jest.fn(),
+			onNamePulseSearch: vi.fn(),
+			onNamePulseTracksEvent: vi.fn(),
+			onSuggestionsReceive: vi.fn(),
+			onSuggestionRender: vi.fn(),
+			onSuggestionInteract: vi.fn(),
+			onAddDomainToCart: vi.fn(),
+			onQueryAvailabilityCheck: vi.fn(),
+			onShowMoreResults: vi.fn(),
+			onTrademarkClaimsNoticeShown: vi.fn(),
+			onTrademarkClaimsNoticeClosed: vi.fn(),
 		} );
 
 		const namePulseEvent = ( events: ReturnType< typeof buildEvents >, name: string ) =>
@@ -1443,7 +1571,7 @@ describe( 'NamePulseResults', () => {
 			const user = userEvent.setup();
 			const events = buildEvents();
 			let id = 0;
-			jest.spyOn( crypto, 'randomUUID' ).mockImplementation( () => `id-${ ++id }` as never );
+			vi.spyOn( crypto, 'randomUUID' ).mockImplementation( () => `id-${ ++id }` as never );
 
 			render( <NamePulseTestSearch query="ice cream" events={ events } /> );
 

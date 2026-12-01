@@ -2,9 +2,7 @@ import { archiveAmplifyReportMutation, retryAmplifyReportMutation } from '@autom
 import { useIsMutating, useMutation } from '@tanstack/react-query';
 import {
 	Button,
-	ExternalLink,
 	Modal,
-	VisuallyHidden,
 	__experimentalHStack as HStack,
 	__experimentalVStack as VStack,
 } from '@wordpress/components';
@@ -13,7 +11,7 @@ import { filterSortAndPaginate } from '@wordpress/dataviews';
 import { __, sprintf } from '@wordpress/i18n';
 import { box as archiveBoxIcon } from '@wordpress/icons';
 import { store as noticesStore } from '@wordpress/notices';
-import { Badge } from '@wordpress/ui';
+import { Badge, Link } from '@wordpress/ui';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useAnalytics } from '../../app/analytics';
 import { useIntlLocale } from '../../app/locale';
@@ -24,7 +22,7 @@ import { Text } from '../../components/text';
 import SiteScreenshot from '../components/site-screenshot';
 import { useDownloadReportPdf } from './use-download-report-pdf';
 import type { AmplifyReport } from '@automattic/api-core';
-import type { Field, SupportedLayouts, View } from '@wordpress/dataviews';
+import type { Action, Field, SupportedLayouts, View } from '@wordpress/dataviews';
 
 import './reports.scss';
 
@@ -105,12 +103,6 @@ function Score( { score, isEmpty = false }: { score: number | null; isEmpty?: bo
 	);
 }
 
-/** The failure reason without the error code the API puts in front of it. */
-function getFailureMessage( reason: string | null ) {
-	const message = reason?.replace( /^[a-z0-9]+(?:_[a-z0-9]+)+(?::\s*|$)/, '' ).trim();
-	return message || __( 'The report didn’t finish.' );
-}
-
 function titleFor( report: AmplifyReport ) {
 	return report.site_title || displayUrl( report.url );
 }
@@ -188,7 +180,7 @@ export default function AmplifyReportsList( {
 } ) {
 	const { recordTracksEvent } = useAnalytics();
 	const locale = useIntlLocale();
-	const { createSuccessNotice, createErrorNotice } = useDispatch( noticesStore );
+	const { createErrorNotice } = useDispatch( noticesStore );
 	const [ view, setView ] = useState< View >( DEFAULT_VIEW );
 	const [ reportToArchive, setReportToArchive ] = useState< AmplifyReport | null >( null );
 	const reportsRef = useRef< HTMLDivElement >( null );
@@ -207,7 +199,15 @@ export default function AmplifyReportsList( {
 		mutate: retryReport,
 		isPending: isRetryPending,
 		variables: retryVariables,
-	} = useMutation( retryAmplifyReportMutation( agencyId ) );
+	} = useMutation(
+		withSnackbar( retryAmplifyReportMutation( agencyId ), {
+			success: __( 'Report restarted. Retries don’t count toward your allowance.' ),
+			error: ( error ) =>
+				( error as { code?: string } )?.code === 'amplify_report_retry_limit_reached'
+					? __( 'This report was already retried. Start a new report instead.' )
+					: __( 'Failed to restart the report.' ),
+		} )
+	);
 	const retryingId = isRetryPending ? retryVariables : null;
 	const { downloadReportPdf, downloadingId } = useDownloadReportPdf( agencyId );
 	const onDownload = useCallback(
@@ -230,22 +230,9 @@ export default function AmplifyReportsList( {
 				report_id: item.id,
 				mode: item.mode,
 			} );
-			retryReport( item.id, {
-				onSuccess: () =>
-					createSuccessNotice(
-						__( 'Report restarted. Retries don’t count toward your allowance.' ),
-						{ type: 'snackbar' }
-					),
-				onError: ( error ) =>
-					createErrorNotice(
-						( error as { code?: string } )?.code === 'amplify_report_retry_limit_reached'
-							? __( 'This report was already retried. Start a new report instead.' )
-							: __( 'Failed to restart the report.' ),
-						{ type: 'snackbar' }
-					),
-			} );
+			retryReport( item.id );
 		},
-		[ createErrorNotice, createSuccessNotice, recordTracksEvent, retryReport ]
+		[ recordTracksEvent, retryReport ]
 	);
 
 	const fields = useMemo< Field< AmplifyReport >[] >(
@@ -279,12 +266,14 @@ export default function AmplifyReportsList( {
 				getValue: ( { item } ) => displayUrl( item.url ),
 				render: ( { item } ) => (
 					<VStack spacing={ 0 }>
-						<ExternalLink className="dataviews-url-field" href={ item.url }>
+						<Link openInNewTab className="dataviews-url-field" href={ item.url }>
 							{ displayUrl( item.url ) }
-						</ExternalLink>
+						</Link>
 						{ item.status === 'failed' && (
 							<Text intent="error" size={ 12 }>
-								{ getFailureMessage( item.failure_reason ) }
+								{ __(
+									'We couldn’t finish this report. If the site loads, retry it. If the URL is wrong, archive it and start a new report.'
+								) }
 							</Text>
 						) }
 					</VStack>
@@ -300,7 +289,8 @@ export default function AmplifyReportsList( {
 					label,
 				} ) ),
 				filterBy: { operators: [ 'isAny' ] },
-				render: ( { item } ) => <Text>{ getStatusLabels()[ item.status ] }</Text>,
+				// The actions column shows the status, so this field is only a filter.
+				enableHiding: false,
 			},
 			{
 				id: 'mode',
@@ -312,6 +302,8 @@ export default function AmplifyReportsList( {
 					{ value: 'ai', label: __( 'AI agents' ) },
 				],
 				filterBy: { operators: [ 'isAny' ] },
+				// The score columns show the report type, so this field is only a filter.
+				enableHiding: false,
 			},
 			{
 				id: 'humanScore',
@@ -362,8 +354,7 @@ export default function AmplifyReportsList( {
 			},
 			{
 				id: 'actions',
-				label: __( 'Actions' ),
-				header: <VisuallyHidden>{ __( 'Actions' ) }</VisuallyHidden>,
+				label: __( 'Status' ),
 				render: ( { item } ) => (
 					<HStack spacing={ 2 } justify="flex-end" expanded={ false }>
 						{ item.status === 'completed' && (
@@ -405,25 +396,6 @@ export default function AmplifyReportsList( {
 						{ ( item.status === 'pending' || item.status === 'in_progress' ) && (
 							<Text variant="muted">{ getStatusLabels()[ item.status ] }</Text>
 						) }
-						<Button
-							__next40pxDefaultSize
-							size="compact"
-							icon={ archiveBoxIcon }
-							label={ __( 'Archive report' ) }
-							aria-label={ sprintf(
-								/* translators: %s: name or address of the site the report is for */
-								__( 'Archive report for %s' ),
-								titleFor( item )
-							) }
-							showTooltip
-							onClick={ () => {
-								recordTracksEvent( 'calypso_a4a_amplify_report_archive_click', {
-									report_id: item.id,
-									mode: item.mode,
-								} );
-								setReportToArchive( item );
-							} }
-						/>
 					</HStack>
 				),
 				enableSorting: false,
@@ -431,7 +403,25 @@ export default function AmplifyReportsList( {
 				filterBy: false,
 			},
 		],
-		[ downloadingId, locale, onDownload, onRetry, recordTracksEvent, retryingId ]
+		[ downloadingId, locale, onDownload, onRetry, retryingId ]
+	);
+
+	const actions = useMemo< Action< AmplifyReport >[] >(
+		() => [
+			{
+				id: 'archive',
+				label: __( 'Archive' ),
+				icon: archiveBoxIcon,
+				callback: ( [ item ] ) => {
+					recordTracksEvent( 'calypso_a4a_amplify_report_archive_click', {
+						report_id: item.id,
+						mode: item.mode,
+					} );
+					setReportToArchive( item );
+				},
+			},
+		],
+		[ recordTracksEvent ]
 	);
 
 	const { data: visibleReports, paginationInfo } = filterSortAndPaginate( reports, view, fields );
@@ -443,6 +433,7 @@ export default function AmplifyReportsList( {
 				<DataViews< AmplifyReport >
 					data={ visibleReports }
 					fields={ fields }
+					actions={ actions }
 					view={ view }
 					onChangeView={ setView }
 					isLoading={ isLoading }

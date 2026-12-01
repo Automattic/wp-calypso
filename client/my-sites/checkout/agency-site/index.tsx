@@ -1,11 +1,22 @@
 import { useTranslate } from 'i18n-calypso';
 import { useMemo } from 'react';
 import EmptyContent from 'calypso/components/empty-content';
+import useCartKey from 'calypso/my-sites/checkout/use-cart-key';
+import { useSelector } from 'calypso/state';
+import { getCurrentUser } from 'calypso/state/current-user/selectors';
 import {
 	getAgencySiteCheckoutExitUrl,
 	getAgencySiteCheckoutParams,
 } from '../agency-checkout/lib/agency-checkout-params';
 import { AgencyCheckoutPlaceholder, AgencyCheckoutShell } from '../agency-checkout/shell';
+import {
+	getCalypsoCheckoutUrl,
+	getCalypsoPendingPageOrigin,
+} from '../calypso-checkout-return-urls';
+import {
+	useCalypsoCheckoutSignupFlow,
+	useCalypsoIsGravatarDomain,
+} from '../calypso-checkout-signup-flow';
 import CheckoutMain from '../src/components/checkout-main';
 import useSitePlanCart from './use-site-plan-cart';
 
@@ -22,6 +33,10 @@ interface Props {
  * after payment and the page the Back link leads to from the query string.
  */
 function AgencySiteCheckoutContent( { siteId, siteSlug, productSlug }: Props ) {
+	const cartKey = useCartKey();
+	const signupFlow = useCalypsoCheckoutSignupFlow();
+	const isGravatarDomain = useCalypsoIsGravatarDomain();
+	const user = useSelector( getCurrentUser );
 	const translate = useTranslate();
 	const { term, redirectTo, cancelTo } = useMemo(
 		() => getAgencySiteCheckoutParams( window.location.search, siteSlug ),
@@ -40,7 +55,13 @@ function AgencySiteCheckoutContent( { siteId, siteSlug, productSlug }: Props ) {
 
 	return (
 		<CheckoutMain
+			cartKey={ cartKey }
+			user={ user }
 			sitelessCheckoutType="a4a"
+			getCheckoutUrl={ getCalypsoCheckoutUrl }
+			pendingPageOrigin={ getCalypsoPendingPageOrigin( 'a4a' ) }
+			signupFlow={ signupFlow }
+			isGravatarDomain={ isGravatarDomain }
 			redirectTo={ redirectTo }
 			customizedPreviousPath={ cancelTo }
 			siteSlug={ siteSlug }

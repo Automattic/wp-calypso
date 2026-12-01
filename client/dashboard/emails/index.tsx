@@ -14,6 +14,7 @@ import { DataViews, DataViewsCard, DataViewsEmptyStateLayout } from '../componen
 import InlineSupportLink from '../components/inline-support-link';
 import { PageHeader } from '../components/page-header';
 import PageLayout from '../components/page-layout';
+import DkimMissingNotice from './components/dkim-missing-notice';
 import UnusedMailboxNotice from './components/unused-mailbox-notice';
 import { DEFAULT_VIEW, getFields, useActions } from './dataviews';
 import EmptyDomainsState from './empty-domains-state';
@@ -21,7 +22,9 @@ import {
 	EmptyMailboxesStateContent,
 	EmptyMailboxesSearchStateContent,
 } from './empty-mailboxes-state';
+import { useDkimRecordChecks } from './hooks/use-dkim-record-checks';
 import { mapMailboxToEmail } from './mappers/mailbox-to-email-mapper';
+import { hasTitanAccount } from './utils/has-titan-account';
 import type { DomainWithUnusedMailboxes } from './components/unused-mailbox-notice';
 import type { Email } from './types';
 
@@ -77,6 +80,8 @@ function Emails() {
 			} ) );
 	}, [ domainsWithEmails, allEmailAccounts ] );
 
+	const dkimRecordChecks = useDkimRecordChecks( hasTitanAccount( allEmailAccounts ) );
+
 	const [ selection, setSelection ] = useState< Email[] >( [] );
 
 	const searchParams = emailsRoute.useSearch();
@@ -90,7 +95,12 @@ function Emails() {
 
 	const actions = useActions();
 
-	const emailFields = getFields( domainsWithEmails, domainNameFilter );
+	const mailboxDomainNames = useMemo(
+		() => [ ...new Set( emails.map( ( email ) => email.domainName ) ) ],
+		[ emails ]
+	);
+
+	const emailFields = getFields( mailboxDomainNames, domainNameFilter );
 
 	const { data: filteredData, paginationInfo } = useMemo( () => {
 		return filterSortAndPaginate( emails, view, emailFields );
@@ -100,7 +110,7 @@ function Emails() {
 	const hasNoEmails = emails.length === 0;
 
 	const renderContent = () => {
-		if ( hasNoDomains ) {
+		if ( hasNoDomains && hasNoEmails ) {
 			return (
 				<>
 					<EmptyDomainsState />
@@ -129,7 +139,7 @@ function Emails() {
 		}
 
 		return (
-			<DataViewsCard>
+			<DataViewsCard className="emails__dataviews">
 				<PerformanceTrackerStop />
 				<DataViews
 					data={ filteredData }
@@ -188,7 +198,12 @@ function Emails() {
 				/>
 			}
 		>
-			<UnusedMailboxNotice domains={ domainsWithUnusedMailboxes } />
+			{ /* One notice at a time: free mailboxes come first. */ }
+			{ domainsWithUnusedMailboxes.length ? (
+				<UnusedMailboxNotice domains={ domainsWithUnusedMailboxes } />
+			) : (
+				<DkimMissingNotice { ...dkimRecordChecks } />
+			) }
 			{ renderContent() }
 		</PageLayout>
 	);

@@ -1,8 +1,6 @@
-/**
- * @jest-environment jsdom
- */
 import { recordTracksEvent } from '@automattic/calypso-analytics';
 import { act, renderHook } from '@testing-library/react';
+import { vi } from 'vitest';
 import { ORCHESTRATOR_AGENT_URL } from '../../constants';
 import { creditSnapshot } from '../../utils/__tests__/fixtures/credit-snapshot';
 import { localNumber } from '../../utils/__tests__/fixtures/local-number';
@@ -13,7 +11,7 @@ import {
 	setSessionSiteKey,
 	setSessionUserId,
 } from '../../utils/agent-session';
-import { CREDITS_LOW_BALANCE, getCreditsLabel } from '../../utils/credits';
+import { getCreditsLabel } from '../../utils/credits';
 import { setResolvedAgentId } from '../../utils/resolved-agent-id';
 import { recordAgentsManagerTracksEvent } from '../../utils/tracks';
 import { useCredits, useCreditsVisit } from '../use-credits';
@@ -33,10 +31,13 @@ let onTaskUpdate: ( update: TaskUpdate ) => void;
 let mockVisit: Pick< AgentsManagerContextType, 'agentConfig' | 'siteKey' | 'site' > & {
 	currentUser?: { ID: number };
 };
-jest.mock( '../../contexts', () => ( { useAgentsManagerContext: () => mockVisit } ) );
-jest.mock( '@wordpress/element', () => jest.requireActual( 'react' ) );
-jest.mock( 'i18n-calypso', () => ( { getBrowserSafeLocale: () => 'en' } ) );
-jest.mock( '@wordpress/i18n', () => ( {
+vi.mock( '../../contexts', () => ( { useAgentsManagerContext: () => mockVisit } ) );
+vi.mock(
+	'@wordpress/element',
+	async () => await vi.importActual< typeof import( 'react' ) >( 'react' )
+);
+vi.mock( 'i18n-calypso', () => ( { getBrowserSafeLocale: () => 'en' } ) );
+vi.mock( '@wordpress/i18n', () => ( {
 	__: ( text: string ) => text,
 	_n: ( single: string, plural: string, count: number ) => ( count === 1 ? single : plural ),
 	sprintf: ( format: string, ...values: unknown[] ) => {
@@ -46,11 +47,11 @@ jest.mock( '@wordpress/i18n', () => ( {
 			.replace( /%%/g, '%' );
 	},
 } ) );
-jest.mock( '../../components/credits-meter', () => () => null );
-jest.mock( '../../utils/tracks', () => ( { recordAgentsManagerTracksEvent: jest.fn() } ) );
-jest.mock( '@automattic/calypso-analytics', () => ( { recordTracksEvent: jest.fn() } ) );
+vi.mock( '../../components/credits-meter', () => ( { default: () => null } ) );
+vi.mock( '../../utils/tracks', { spy: true } );
+vi.mock( '@automattic/calypso-analytics', () => ( { recordTracksEvent: vi.fn() } ) );
 
-const authProvider = jest.fn();
+const authProvider = vi.fn();
 const agentConfig: AgentConfig = {
 	authenticationScope: { siteId: 123, userId: 1 },
 	agentId: 'wp-orchestrator',
@@ -136,7 +137,7 @@ const refuse = ( aiCredits: unknown, code = 'ai_credit_allowance_exhausted' ) =>
 	);
 const low = ( plan_tier: CreditsPlanTier = 'personal' ) =>
 	creditSnapshot( { credits_remaining: 5, credits_used: 2495, plan_tier } );
-const fetchMock = jest.fn();
+const fetchMock = vi.fn();
 // `null` leaves a field out, as an older server does; the server itself sends
 // `can_upgrade: null` when it can't tell who bought the plan.
 const response = (
@@ -163,8 +164,8 @@ function deferred< T >() {
 }
 
 beforeEach( () => {
-	jest.useFakeTimers();
-	jest.setSystemTime( new Date( '2026-09-21T12:00:00Z' ) );
+	vi.useFakeTimers();
+	vi.setSystemTime( new Date( '2026-09-21T12:00:00Z' ) );
 	chatIsProcessing = false;
 	chatMessages = [ { id: 'm' } ];
 	window.history.replaceState( {}, '', '/' );
@@ -172,10 +173,10 @@ beforeEach( () => {
 	authProvider.mockReset().mockResolvedValue( { Authorization: 'Bearer site-jwt' } );
 	Object.defineProperty( document, 'visibilityState', { configurable: true, value: 'visible' } );
 	globalThis.fetch = fetchMock;
-	jest.mocked( recordAgentsManagerTracksEvent ).mockClear();
+	vi.mocked( recordAgentsManagerTracksEvent ).mockClear();
 } );
 afterEach( () => {
-	jest.useRealTimers();
+	vi.useRealTimers();
 } );
 
 const UPGRADE_URL = 'https://wordpress.com/plans/example.wordpress.com?source=wp_ai_credits';
@@ -278,7 +279,6 @@ describe( 'session', () => {
 		setResolvedAgentId( undefined );
 		setSessionSiteKey( NO_SITE );
 		setSessionUserId( undefined );
-		jest.mocked( recordAgentsManagerTracksEvent ).mockReset();
 	} );
 
 	it.each( LINKS )(
@@ -303,12 +303,7 @@ describe( 'session', () => {
 	);
 
 	it( 'sends the click event the session its link carries', async () => {
-		const tracks =
-			jest.requireActual< typeof import( '../../utils/tracks' ) >( '../../utils/tracks' );
-		jest
-			.mocked( recordAgentsManagerTracksEvent )
-			.mockImplementation( tracks.recordAgentsManagerTracksEvent );
-		jest.mocked( recordTracksEvent ).mockClear();
+		vi.mocked( recordTracksEvent ).mockClear();
 		saveSessionId( 'session-a' );
 		fetchMock.mockResolvedValueOnce( response( { ...exhausted(), plan_tier: 'business' } ) );
 		const { result } = renderCredits();
@@ -317,7 +312,7 @@ describe( 'session', () => {
 		act( () => result.current.notice?.action?.onClick?.() );
 		act( () => props( result.current ).action?.onClick?.() );
 
-		const clicks = jest
+		const clicks = vi
 			.mocked( recordTracksEvent )
 			.mock.calls.filter( ( [ name ] ) => name === 'calypso_agents_manager_credits_cta_clicked' );
 		expect( clicks.map( ( [ , eventProps ] ) => eventProps?.ai_session_id ) ).toEqual( [
@@ -349,14 +344,14 @@ describe( 'session', () => {
 	} );
 } );
 it.each( [ undefined, null, 'unsupported' ] )(
-	'keeps the balance without a purchase link or fabricated guidance for tier %p',
+	'keeps the balance without a purchase link or fabricated guidance for tier %o',
 	async ( plan_tier ) => {
 		const { result } = renderCredits();
-		await receive( { ...creditSnapshot(), plan_tier } );
-		expect( props( result.current ).status.remaining ).toBe( 2450 );
+		await receive( { ...low(), plan_tier } );
+		expect( props( result.current ).status.remaining ).toBe( 5 );
 		expect( props( result.current ).action?.href ).toBeUndefined();
 		expect( props( result.current ).onAction ).toBeUndefined();
-		expect( result.current.notice?.message ).toBe( `${ localNumber( 2.4 ) }k credits left.` );
+		expect( result.current.notice?.message ).toBe( `${ localNumber( 5 ) } credits left.` );
 		expect( result.current.notice?.action ).toBeUndefined();
 	}
 );
@@ -370,7 +365,7 @@ describe( 'purchase access', () => {
 
 	it( 'offers the popover’s credits button for a live balance, and closes the popover on click', async () => {
 		fetchMock.mockResolvedValueOnce( response( exhausted() ) );
-		const onShowCredits = jest.fn();
+		const onShowCredits = vi.fn();
 		const { result } = renderCredits( { onShowCredits } );
 		await flush();
 		act( () => props( result.current ).onShowCredits!() );
@@ -573,7 +568,7 @@ describe( 'purchase access', () => {
 			{
 				agentConfig: {
 					...agentConfig,
-					authProvider: jest.fn().mockResolvedValue( { Authorization: 'Bearer other' } ),
+					authProvider: vi.fn().mockResolvedValue( { Authorization: 'Bearer other' } ),
 				},
 			},
 		],
@@ -658,7 +653,7 @@ it( 'waits for matching site data and follows a domain change for the same site'
 	);
 } );
 it.each( [ '', '.', '..', ' ' ] )(
-	'omits the destination for an invalid site slug %p',
+	'omits the destination for an invalid site slug %o',
 	async ( domain ) => {
 		const { result } = renderCredits( { site: { ...site, domain } } );
 		await receive( creditSnapshot( { plan_tier: 'personal' } ) );
@@ -689,8 +684,8 @@ it( 'never uses a previous site destination during a site switch', async () => {
 		'https://wordpress.com/plans/second.wordpress.com?source=wp_ai_credits'
 	);
 } );
-it.each( [ { userId: 2 }, { agentConfig: { ...agentConfig, authProvider: jest.fn() } } ] )(
-	'drops the upgrade action when the authenticated visit changes: %p',
+it.each( [ { userId: 2 }, { agentConfig: { ...agentConfig, authProvider: vi.fn() } } ] )(
+	'drops the upgrade action when the authenticated visit changes: %o',
 	async ( next ) => {
 		fetchMock.mockResolvedValueOnce( response( creditSnapshot() ) );
 		const view = renderCredits();
@@ -738,9 +733,8 @@ it( 'refreshes an upgraded balance on return focus and switches Upgrade to Add c
 
 it.each( [
 	[ 15000, 15000, undefined, undefined ],
-	[ 10001, 40000, undefined, undefined ],
-	[ 10000, 40000, undefined, undefined ],
-	[ 9999, 40000, `${ localNumber( 9.9 ) }k credits left.`, true ],
+	[ 2500, 10000, undefined, undefined ],
+	[ 2499, 10000, `${ localNumber( 2.4 ) }k credits left.`, true ],
 	[ 8500, 40000, `${ localNumber( 8.5 ) }k credits left.`, true ],
 	[ 800, 40000, `${ localNumber( 800 ) } credits left.`, true ],
 	[ 1, 40000, `${ localNumber( 1 ) } credit left.`, true ],
@@ -777,13 +771,13 @@ it( 'shows the credits notice by amount through depletion and replenishment', as
 			credits_used: 100000 - remaining,
 			exhausted: remaining === 0,
 		} );
-	fetchMock.mockResolvedValueOnce( response( balance( 25000 ) ) );
+	fetchMock.mockResolvedValueOnce( response( balance( 30000 ) ) );
 	const { result } = renderCredits();
 	await flush();
 	expect( result.current.notice ).toBeUndefined();
 	for ( const [ remaining, message ] of [
-		[ 10000, undefined ],
-		[ 9999, `${ localNumber( 9.9 ) }k credits left.` ],
+		[ 25000, undefined ],
+		[ 24999, `${ localNumber( 24.9 ) }k credits left.` ],
 		[ 800, `${ localNumber( 800 ) } credits left.` ],
 		[ 0, 'You’ve used all your site credits.' ],
 	] as const ) {
@@ -945,13 +939,13 @@ describe( 'the top-ups notice', () => {
 		expect( result.current.topUpsNotice?.message ).toBe( topUpsMessage( 67 ) );
 	} );
 
-	it( 'gives way to the low notice under 10,000, and shows neither once that one is closed', async () => {
+	it( 'gives way to the low notice under a quarter of the allowance, and shows neither once that one is closed', async () => {
 		fetchMock.mockResolvedValueOnce( response( withTopUps( 0, 25000 ) ) );
 		const { result } = renderCredits();
 		await flush();
 		expect( result.current.topUpsNotice?.message ).toBe( topUpsMessage( 25 ) );
-		await receive( withTopUps( 0, 9999 ) );
-		expect( result.current.notice?.message ).toBe( `${ localNumber( 9.9 ) }k credits left.` );
+		await receive( withTopUps( 0, 3749 ) );
+		expect( result.current.notice?.message ).toBe( `${ localNumber( 3.7 ) }k credits left.` );
 		expect( result.current.topUpsNotice ).toBeUndefined();
 		act( () => result.current.notice?.onDismiss?.() );
 		expect( result.current.notice ).toBeUndefined();
@@ -1028,7 +1022,7 @@ describe( 'the top-ups notice', () => {
 } );
 
 it.each( [ undefined, 'unsupported' ] )(
-	'shows the exhausted notice without a purchase link for tier %p',
+	'shows the exhausted notice without a purchase link for tier %o',
 	async ( plan_tier ) => {
 		const { result } = renderCredits();
 		await receive( { ...exhausted(), plan_tier } );
@@ -1156,11 +1150,11 @@ describe( 'while the host says the page isn’t in dev mode', () => {
 			window.dispatchEvent( new Event( 'focus' ) );
 		} );
 		act( () => expect( result.current.beforeSubmit() ).toBe( false ) );
-		await act( async () => jest.advanceTimersByTime( 1000 ) );
+		await act( async () => vi.advanceTimersByTime( 1000 ) );
 		expect( result.current.trailingActions ).toBeUndefined();
 		expect( result.current.beforeSubmit() ).toBe( true );
 		await receive( exhausted() );
-		jest.setSystemTime( new Date( '2026-10-01T00:00:00Z' ) );
+		vi.setSystemTime( new Date( '2026-10-01T00:00:00Z' ) );
 		// Timers can be throttled in a hidden tab; the submit gate also checks expiry.
 		act( () => expect( result.current.beforeSubmit() ).toBe( true ) );
 		expect( fetchMock ).not.toHaveBeenCalled();
@@ -1368,7 +1362,7 @@ it.each( [
 	creditSnapshot( { blog_id: 456 } ),
 	creditSnapshot( { credits_remaining: -1 } ),
 	creditSnapshot( { resets_at: '2026-09-01T00:00:00Z' } ),
-] )( 'rejects an invalid balance read %p', async ( snapshot ) => {
+] )( 'rejects an invalid balance read %o', async ( snapshot ) => {
 	fetchMock.mockResolvedValueOnce( response( snapshot ) );
 	const { result } = renderCredits();
 	await flush();
@@ -1418,7 +1412,7 @@ it( 'does not refetch a hidden tab or use an absent auth provider', async () => 
 	expect( fetchMock ).toHaveBeenCalledTimes( 1 );
 } );
 it.each( [ { siteKey: '456' }, { userId: 2 }, { enabled: false } ] )(
-	'ignores a previous read after changing scope %p',
+	'ignores a previous read after changing scope %o',
 	async ( next ) => {
 		const read = deferred< ReturnType< typeof response > >();
 		fetchMock.mockReturnValueOnce( read.promise );
@@ -1601,7 +1595,7 @@ it.each( [ false, true ] )(
 	}
 );
 it.each( [ null, undefined, false, { broken: true }, creditSnapshot( { blog_id: 456 } ) ] )(
-	'invalidates prior balance on unreadable, absent, invalid or wrong-site status %p',
+	'invalidates prior balance on unreadable, absent, invalid or wrong-site status %o',
 	async ( snapshot ) => {
 		const { result } = renderCredits();
 		await receive( exhausted() );
@@ -1625,7 +1619,7 @@ it.each( [
 	{ siteKey: 'no-site' },
 	{ agentConfig: { ...agentConfig, agentId: 'reader-chat' } },
 	{ agentConfig: { ...agentConfig, agentUrl: 'https://legacy.example/agent' } },
-] )( 'ignores live metadata on unsupported surfaces %p', async ( options ) => {
+] )( 'ignores live metadata on unsupported surfaces %o', async ( options ) => {
 	const { result } = renderCredits( options );
 	await receive( creditSnapshot() );
 	expect( result.current.trailingActions ).toBeUndefined();
@@ -1748,13 +1742,13 @@ it( 'confirms, on reopening, a zero last shown before minimising', async () => {
 	expect( view.result.current.notice ).toBeDefined();
 
 	view.rerender( { ...defaultOptions, isOpen: false } );
-	fetchMock.mockResolvedValueOnce( response( creditSnapshot() ) );
+	fetchMock.mockResolvedValueOnce( response( low() ) );
 	view.rerender( defaultOptions );
 	expect( view.result.current.trailingActions ).toBeUndefined();
 	expect( view.result.current.notice ).toBeUndefined();
 
 	await flush();
-	expect( props( view.result.current ).status.remaining ).toBe( 2450 );
+	expect( props( view.result.current ).status.remaining ).toBe( 5 );
 	expect( view.result.current.notice?.dismissible ).toBe( true );
 } );
 it( 'confirms a second zero that arrived while minimised before drawing it again', async () => {
@@ -1824,12 +1818,12 @@ it( 'expires the old balance and reads the next period without sending a prompt'
 	await flush();
 	act( () => expect( result.current.beforeSubmit() ).toBe( false ) );
 	fetchMock.mockResolvedValueOnce( response( creditSnapshot() ) );
-	await act( async () => jest.advanceTimersByTime( 1000 ) );
+	await act( async () => vi.advanceTimersByTime( 1000 ) );
 	expect( props( result.current ).status.remaining ).toBe( 2450 );
 	expect( result.current.beforeSubmit() ).toBe( true );
 	expect( fetchMock ).toHaveBeenCalledTimes( 2 );
 	await receive( exhausted() );
-	jest.setSystemTime( new Date( '2026-10-01T00:00:00Z' ) );
+	vi.setSystemTime( new Date( '2026-10-01T00:00:00Z' ) );
 	// Timers can be throttled in a hidden tab; the submit gate also checks expiry.
 	act( () => expect( result.current.beforeSubmit() ).toBe( true ) );
 	expect( result.current.trailingActions ).toBeUndefined();
@@ -1864,7 +1858,7 @@ it.each( [
 it.each( [
 	{ siteKey: '456', userId: 1, siteId: 456 },
 	{ siteKey: '123', userId: 2, siteId: 123 },
-] )( 'waits for configuration authentication to match the selected scope %p', async ( next ) => {
+] )( 'waits for configuration authentication to match the selected scope %o', async ( next ) => {
 	const oldAuth = deferred< Record< string, string > >();
 	authProvider.mockReturnValueOnce( oldAuth.promise );
 	const view = renderCredits();
@@ -1876,7 +1870,7 @@ it.each( [
 	await flush();
 	expect( authProvider ).toHaveBeenCalledTimes( 1 );
 	expect( fetchMock ).not.toHaveBeenCalled();
-	const newAuth = jest.fn().mockResolvedValue( { Authorization: 'Bearer new-scope' } );
+	const newAuth = vi.fn().mockResolvedValue( { Authorization: 'Bearer new-scope' } );
 	fetchMock.mockResolvedValueOnce( response( creditSnapshot( { blog_id: next.siteId } ) ) );
 	view.rerender( {
 		...nextOptions,
@@ -1906,7 +1900,7 @@ it( 'does not reuse B authentication when returning to A before configuration is
 	const bConfig = {
 		...agentConfig,
 		authenticationScope: { siteId: 456, userId: 1 },
-		authProvider: jest.fn().mockResolvedValue( { Authorization: 'Bearer B' } ),
+		authProvider: vi.fn().mockResolvedValue( { Authorization: 'Bearer B' } ),
 	};
 	view.rerender( { ...defaultOptions, siteKey: '456', agentConfig: bConfig } );
 	await flush();
@@ -1918,7 +1912,7 @@ it( 'does not reuse B authentication when returning to A before configuration is
 		...defaultOptions,
 		agentConfig: {
 			...agentConfig,
-			authProvider: jest.fn().mockResolvedValue( { Authorization: 'Bearer new-A' } ),
+			authProvider: vi.fn().mockResolvedValue( { Authorization: 'Bearer new-A' } ),
 		},
 	} );
 	await flush();
@@ -1934,7 +1928,7 @@ it.each( [
 	{ siteKey: '456', userId: 1, agentId: 'wp-orchestrator' },
 	{ siteKey: '123', userId: 2, agentId: 'wp-orchestrator' },
 	{ siteKey: '123', userId: 1, agentId: 'other-agent' },
-] )( 'keeps an open popover and its callbacks within their visit %p', async ( next ) => {
+] )( 'keeps an open popover and its callbacks within their visit %o', async ( next ) => {
 	const view = renderCredits();
 	await receive( creditSnapshot() );
 	const oldToggle = props( view.result.current ).onToggle;
@@ -1968,7 +1962,7 @@ it( 'rejects callbacks and pending reads from the previous initialized conversat
 		agentConfig: {
 			...agentConfig,
 			sessionId: 'new-conversation',
-			authProvider: jest.fn().mockResolvedValue( { Authorization: 'Bearer new-agent' } ),
+			authProvider: vi.fn().mockResolvedValue( { Authorization: 'Bearer new-agent' } ),
 		},
 	} );
 	await flush();
@@ -2004,14 +1998,14 @@ describe( 'credits Tracks events', () => {
 		};
 	};
 	const creditsEvents = () =>
-		jest
+		vi
 			.mocked( recordAgentsManagerTracksEvent )
 			.mock.calls.filter( ( [ eventName ] ) => eventName.includes( '_credits_' ) );
 	const healthy = () =>
 		creditSnapshot( {
-			credits_limit: CREDITS_LOW_BALANCE * 2,
-			credits_remaining: CREDITS_LOW_BALANCE,
-			credits_used: CREDITS_LOW_BALANCE,
+			credits_limit: 20000,
+			credits_remaining: 10000,
+			credits_used: 10000,
 			plan_tier: 'business',
 		} );
 	const base = {
@@ -2062,7 +2056,7 @@ describe( 'credits Tracks events', () => {
 		second.rerender( {
 			...defaultOptions,
 			...scope,
-			agentConfig: { ...scope.agentConfig, authProvider: jest.fn( authProvider ) },
+			agentConfig: { ...scope.agentConfig, authProvider: vi.fn( authProvider ) },
 		} );
 		await flush();
 		expect( second.result.current.notice ).toBeDefined();
@@ -2227,7 +2221,7 @@ describe( 'credits Tracks events', () => {
 		[ true, false, 'admin', 'contact_plan_owner', 'none' ],
 		[ null, null, 'none', 'none', 'none' ],
 	] as const )(
-		'records who may buy (%p, %p) as %s with the %s call to action the notice shows, and ref %s',
+		'records who may buy (%o, %o) as %s with the %s call to action the notice shows, and ref %s',
 		async ( canBuyCredits, canUpgrade, userRole, ctaType, ref ) => {
 			fetchMock.mockResolvedValueOnce( response( low(), canBuyCredits, canUpgrade ) );
 			renderCredits( freshScope() );
@@ -2300,7 +2294,7 @@ describe( 'credits Tracks events', () => {
 			creditsEvents().map( ( [ name, eventProps ] ) => [ name, eventProps?.top_up_credits_left ] );
 
 		it.each( [
-			[ 'the packs left', withPacks( lowOnBusiness(), 3000 ), 3000 ],
+			[ 'the packs left', withPacks( lowOnBusiness(), 300 ), 300 ],
 			[ '0 for used-up packs', withPacks( lowOnBusiness(), 0 ), 0 ],
 			[ 'none without packs', lowOnBusiness(), 'none' ],
 			[
@@ -2383,12 +2377,12 @@ describe( 'credits Tracks events', () => {
 			const { result } = renderCredits( freshScope() );
 			await flush();
 			expect( result.current.topUpsNotice ).toBeDefined();
-			await receive( withTopUps( 0, 6000 ) );
-			expect( result.current.notice?.message ).toBe( `${ localNumber( 6 ) }k credits left.` );
+			await receive( withTopUps( 0, 3000 ) );
+			expect( result.current.notice?.message ).toBe( `${ localNumber( 3 ) }k credits left.` );
 			expect( creditsEvents() ).toEqual( [
 				[
 					'calypso_agents_manager_credits_notice_shown',
-					expect.objectContaining( { state: 'low', top_up_credits_left: 6000 } ),
+					expect.objectContaining( { state: 'low', top_up_credits_left: 3000 } ),
 				],
 			] );
 		} );
@@ -2449,7 +2443,7 @@ describe( 'credits Tracks events', () => {
 				{
 					...base,
 					state: 'ok',
-					credits_left: CREDITS_LOW_BALANCE,
+					credits_left: 10000,
 					plan_tier: 'business',
 					trigger: 'click',
 				},
@@ -2564,7 +2558,7 @@ describe( 'credits Tracks events', () => {
 			await flush();
 			expect( isPopoverOpen() ).toBe( false );
 			expect( view.result.current.notice ).toBeUndefined();
-			expect( props( view.result.current ).status.remaining ).toBe( CREDITS_LOW_BALANCE );
+			expect( props( view.result.current ).status.remaining ).toBe( 10000 );
 			expect( opened() ).toEqual( [] );
 		} );
 
@@ -2614,7 +2608,7 @@ describe( 'credits Tracks events', () => {
 				if ( cause === 'a reply without a balance' ) {
 					await receive( undefined );
 				} else {
-					act( () => jest.advanceTimersByTime( 10 * 24 * 60 * 60 * 1000 ) );
+					act( () => vi.advanceTimersByTime( 10 * 24 * 60 * 60 * 1000 ) );
 				}
 				expect( view.result.current.trailingActions ).toBeUndefined();
 				showChat( true );
@@ -2780,7 +2774,7 @@ describe( 'credits Tracks events', () => {
 						{
 							...base,
 							state: 'ok',
-							credits_left: CREDITS_LOW_BALANCE,
+							credits_left: 10000,
 							plan_tier,
 							cta_type: ctaType,
 							ref: 'wp_ai_credits',
@@ -3182,7 +3176,7 @@ describe( 'refusal code', () => {
 			} );
 
 			it( 'offers Continue, which resends the refused question', async () => {
-				const onTryAgain = jest.fn();
+				const onTryAgain = vi.fn();
 				chatMessages = question( { type: 'text', text: 'Make it shorter' } );
 				fetchMock.mockResolvedValueOnce( response( low( 'business' ) ) );
 				const { result } = renderCredits( { onTryAgain } );
@@ -3198,7 +3192,7 @@ describe( 'refusal code', () => {
 			it( 'offers no Continue for a question with images, which is asked again by hand', async () => {
 				chatMessages = question( { type: 'text', text: 'Match this' }, { type: 'component' } );
 				fetchMock.mockResolvedValueOnce( response( low( 'business' ) ) );
-				const { result } = renderCredits( { onTryAgain: jest.fn() } );
+				const { result } = renderCredits( { onTryAgain: vi.fn() } );
 				await flush();
 				await refuse( { ...exhausted( true ), plan_tier: 'business' } );
 				await topUp();
@@ -3220,11 +3214,11 @@ describe( 'refusal code', () => {
 
 			it( 'drops the card when the next turn starts, and the composer shows the balance', async () => {
 				const view = await openThenRefuse( 'business' );
-				await topUp();
+				await read( response( low( 'business' ) ) );
 				chatIsProcessing = true;
 				view.rerender( defaultOptions );
 				expect( view.result.current.refusalNotice ).toBeUndefined();
-				expect( view.result.current.notice?.message ).toBe( '2.4k credits left.' );
+				expect( view.result.current.notice?.message ).toBe( '5 credits left.' );
 			} );
 
 			it( 'offers the card again for the next refusal', async () => {
@@ -3317,7 +3311,7 @@ describe( 'refusal code', () => {
 				} );
 				const reset = deferred< unknown >();
 				fetchMock.mockReturnValueOnce( reset.promise );
-				await act( async () => jest.advanceTimersByTime( 1000 ) );
+				await act( async () => vi.advanceTimersByTime( 1000 ) );
 				expect( result.current.trailingActions ).toBeUndefined();
 				expect( result.current.refusalNotice?.title ).toBe( 'Your message wasn’t sent' );
 				reset.resolve( response( creditSnapshot( { plan_tier: 'business' } ) ) );
@@ -3418,7 +3412,7 @@ describe( 'credits answer', () => {
 			] );
 			expect( actions?.[ 0 ] ).toMatchObject( { href: props( result.current ).action?.href } );
 
-			jest.mocked( recordAgentsManagerTracksEvent ).mockClear();
+			vi.mocked( recordAgentsManagerTracksEvent ).mockClear();
 			act( () => actions?.[ 0 ].onClick?.() );
 			act( () => actions?.[ 1 ].onClick?.() );
 			expect( recordAgentsManagerTracksEvent ).toHaveBeenNthCalledWith(
@@ -3595,7 +3589,7 @@ describe( 'credits answer', () => {
 			await flush();
 			expect( result.current.creditsCommand?.state ).toBe( 'stale' );
 
-			jest.mocked( recordAgentsManagerTracksEvent ).mockClear();
+			vi.mocked( recordAgentsManagerTracksEvent ).mockClear();
 			act( () => actions[ 0 ].onClick?.() );
 			act( () => actions[ 1 ].onClick?.() );
 			expect( recordAgentsManagerTracksEvent ).toHaveBeenNthCalledWith(

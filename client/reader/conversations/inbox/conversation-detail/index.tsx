@@ -45,7 +45,7 @@ import { recordReaderTracksEvent } from 'calypso/state/reader/analytics/actions'
 import { followConversation, muteConversation } from 'calypso/state/reader/conversations/actions';
 import { CONVERSATION_FOLLOW_STATUS } from 'calypso/state/reader/conversations/follow-status';
 import { getReaderConversationFollowStatus } from 'calypso/state/reader/conversations/selectors';
-import { ConversationContentPlaceholder } from './placeholder';
+import { ConversationCommentsPlaceholder, ConversationContentPlaceholder } from './placeholder';
 import type {
 	ReadConversationPostAuthor,
 	ReadConversationPostDiscussion,
@@ -64,7 +64,7 @@ interface Props {
 	onBack?: () => void;
 	onPrevious?: () => void;
 	onNext?: () => void;
-	/** Starts the thread at this comment instead of the latest one. */
+	/** Starts the thread at this comment instead of the oldest unread or latest one. */
 	startingCommentId?: number;
 	highlightedCommentIds?: number[];
 }
@@ -110,23 +110,23 @@ export function ConversationDetail( {
 	const moment = useLocalizedMoment();
 	const dispatch = useDispatch();
 	const listDetails = conversation?.postDetails;
-	const { data: fetchedPost, isLoading } = usePost(
-		listDetails ? null : { blogId: siteId, postId }
-	);
+	const { data: fetchedPost, isLoading, isFetching } = usePost( { blogId: siteId, postId } );
 	const isPostError = !! fetchedPost?.is_error;
 	const details =
 		listDetails ?? ( fetchedPost && ! isPostError ? getPostDetails( fetchedPost ) : undefined );
 	const postUrl = conversation?.url;
 	const post = useMemo(
 		() =>
-			fetchedPost ??
-			( listDetails && {
-				ID: postId,
-				site_ID: siteId,
-				URL: postUrl,
-				discussion: listDetails.discussion,
-			} ),
-		[ fetchedPost, listDetails, postId, siteId, postUrl ]
+			listDetails && ( ! fetchedPost || isPostError || isFetching )
+				? {
+						ID: postId,
+						site_ID: siteId,
+						URL: postUrl,
+						discussion: listDetails.discussion,
+						sharing_enabled: false,
+					}
+				: fetchedPost,
+		[ fetchedPost, isPostError, isFetching, listDetails, postId, siteId, postUrl ]
 	);
 	const currentUserId = useSelector( getCurrentUserId );
 	const showWelcome = useSelector(
@@ -143,8 +143,11 @@ export function ConversationDetail( {
 		: !! conversation?.isFollowing;
 	const isMuted = followStatus === CONVERSATION_FOLLOW_STATUS.muting;
 	const anchorKey = `${ getConversationKey( siteId, postId ) }-${ startingCommentId ?? '' }`;
-	const anchorId = startingCommentId ?? conversation?.latestCommentId;
-	// Keeps the thread anchored when a list refresh brings in a newer latest comment.
+	const oldestUnreadId = highlightedCommentIds?.length
+		? Math.min( ...highlightedCommentIds )
+		: undefined;
+	const anchorId = startingCommentId ?? oldestUnreadId ?? conversation?.latestCommentId;
+	// Keeps the thread anchored when a list refresh brings in a newer latest or unread comment.
 	const [ startingComment, setStartingComment ] = useState( { key: anchorKey, id: anchorId } );
 	if ( startingComment.key !== anchorKey || ( ! startingComment.id && anchorId ) ) {
 		setStartingComment( { key: anchorKey, id: anchorId } );
@@ -285,7 +288,7 @@ export function ConversationDetail( {
 						</Notice>
 					) }
 					{ isLoading && ! post && <ConversationContentPlaceholder /> }
-					{ isPostError && (
+					{ isPostError && ! listDetails && (
 						<Text as="p" color="var(--color-text-subtle)">
 							{ translate( 'This post can’t be loaded.' ) }{ ' ' }
 							{ conversation?.url && (
@@ -407,12 +410,14 @@ export function ConversationDetail( {
 
 							<Comments
 								key={ startingComment.key }
+								loadingPlaceholder={ <ConversationCommentsPlaceholder /> }
 								useBlockEditor
 								showNestingReplyArrow
 								post={ post }
 								initialSize={ commentCount || 10 }
 								pageSize={ 25 }
 								startingCommentId={ startingComment.id }
+								latestCommentId={ conversation?.latestCommentId }
 								commentCount={ commentCount }
 								maxDepth={ 1 }
 								commentsFilterDisplay={ COMMENTS_FILTER_ALL }

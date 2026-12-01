@@ -1,6 +1,8 @@
 /**
- * @jest-environment jsdom
+ * @vitest-environment jsdom
  */
+import { vi } from 'vitest';
+import { addTracksSurface } from '../../helpers/stats';
 import { store, init as initState } from '../../state';
 import actions from '../../state/actions';
 import { addListeners, removeListeners } from '../../state/create-listener-middleware';
@@ -8,6 +10,8 @@ import getAllNotes from '../../state/selectors/get-all-notes';
 import getFilteredLoading from '../../state/selectors/get-filtered-loading';
 import getFilteredNoteIds from '../../state/selectors/get-filtered-note-ids';
 import getIsLoading from '../../state/selectors/get-is-loading';
+import getIsNoteRead from '../../state/selectors/get-is-note-read';
+import hasLoadFailed from '../../state/selectors/has-load-failed';
 import Client from '../index';
 import { init } from '../wpcom';
 
@@ -56,7 +60,7 @@ describe( 'RestClient', () => {
 	let pinghubCallback;
 
 	beforeEach( () => {
-		jest.useFakeTimers();
+		vi.useFakeTimers();
 
 		// The redux store is a shared singleton; re-init it so each test starts empty,
 		// including the per-tab cached filtered id lists.
@@ -67,7 +71,7 @@ describe( 'RestClient', () => {
 		init( {
 			req: {
 				get: ( path, query, callback ) => getCalls.push( { path, query, callback } ),
-				post: () => {},
+				post: () => Promise.resolve(),
 			},
 			pinghub: {
 				connect: ( _path, callback ) => {
@@ -83,8 +87,8 @@ describe( 'RestClient', () => {
 	} );
 
 	afterEach( () => {
-		jest.clearAllTimers();
-		jest.useRealTimers();
+		vi.clearAllTimers();
+		vi.useRealTimers();
 	} );
 
 	// Seed the first window via the polling path and return its callback's notes.
@@ -116,6 +120,56 @@ describe( 'RestClient', () => {
 			expect( ids ).toContain( 100 ); // first window kept
 			expect( ids ).toContain( 91 ); // first window kept
 			expect( ids ).toContain( 71 ); // older page added
+		} );
+
+		it( 'retries a failed page after a backoff instead of re-requesting it straight away', () => {
+			seedFirstWindow();
+			client.subscribed = true;
+			client.isShowing = true;
+
+			client.loadMore();
+			getCalls[ 0 ].callback( { status: 500, error: 'server_error' } );
+			getCalls.length = 0;
+
+			client.loadMore();
+			vi.advanceTimersByTime( 29000 );
+			expect( getCalls ).toHaveLength( 0 );
+
+			vi.advanceTimersByTime( 1000 );
+			expect( getCalls ).toHaveLength( 1 );
+			expect( getCalls[ 0 ].query ).toHaveProperty( 'before' );
+		} );
+
+		it( 'does not retry a failed page while notifications are closed, and retries once reopened', () => {
+			init( {
+				req: {
+					get: ( path, query, callback ) => getCalls.push( { path, query, callback } ),
+					post: () => Promise.resolve(),
+				},
+				pinghub: { connect: () => {} },
+			} );
+			seedFirstWindow();
+			client.subscribed = true;
+			client.isShowing = true;
+
+			client.loadMore();
+			getCalls[ 0 ].callback( { status: 500, error: 'server_error' } );
+			client.setVisibility( { isShowing: false, isVisible: true } );
+			getCalls.length = 0;
+
+			vi.advanceTimersByTime( 600000 );
+			expect( getCalls.filter( ( call ) => call.query.before ) ).toHaveLength( 0 );
+
+			client.setVisibility( { isShowing: true, isVisible: true } );
+			getCalls
+				.filter( ( call ) => ! call.query.before )
+				.forEach( ( call ) =>
+					call.callback( null, {
+						notes: fullPage( 10, 100 ).map( ( { id, note_hash } ) => ( { id, note_hash } ) ),
+					} )
+				);
+			vi.advanceTimersByTime( 1000 );
+			expect( getCalls.filter( ( call ) => call.query.before ) ).toHaveLength( 1 );
 		} );
 
 		it( 'does not send before on the initial window fetch', () => {
@@ -159,6 +213,7 @@ describe( 'RestClient', () => {
 			// the anchor back, so the page is sized to the slot plus one for that anchor
 			// (number=2). ids (MAX_LIMIT)..2, oldest is id 2.
 			store.dispatch( actions.notes.addNotes( fullPage( MAX_LIMIT - 1, MAX_LIMIT ) ) );
+			client.listLoaded = true;
 
 			client.loadMore();
 			expect( getCalls ).toHaveLength( 1 );
@@ -179,6 +234,7 @@ describe( 'RestClient', () => {
 			// just the anchor. The no-new guard must latch instead of refetching.
 			// ids (MAX_LIMIT)..2, oldest is id 2.
 			store.dispatch( actions.notes.addNotes( fullPage( MAX_LIMIT - 1, MAX_LIMIT ) ) );
+			client.listLoaded = true;
 
 			client.loadMore();
 			expect( getCalls ).toHaveLength( 1 );
@@ -331,6 +387,19 @@ describe( 'RestClient', () => {
 			getCalls[ 0 ].callback( null, { notes: fullPage( 10, 100 ), last_seen_time: 0 } ); // all known
 
 			expect( trackedEvents() ).toEqual( [ { filter: 'all', total: 10, reached_end: true } ] );
+		} );
+
+		it( 'names the surface shown when the load-more started, even if it has closed since', () => {
+			seedFirstWindow();
+			const removePanel = addTracksSurface( 'dashboard_panel' );
+
+			client.loadMore();
+			removePanel();
+			getCalls[ 0 ].callback( null, { notes: fullPage( 10, 91 ), last_seen_time: 0 } );
+
+			expect( trackedEvents() ).toEqual( [
+				{ surface: 'dashboard_panel', filter: 'all', total: 19, reached_end: false },
+			] );
 		} );
 
 		it( 'records nothing for the initial window or a poll refresh', () => {
@@ -737,6 +806,87 @@ describe( 'RestClient', () => {
 		} );
 	} );
 
+	describe( 'refreshing the filtered tab after a change made here', () => {
+		const unreadCalls = () => getCalls.filter( ( call ) => call.query.unread );
+
+		it( 'fetches straight away when no filtered fetch is in flight', () => {
+			client.setFilter( 'unread' );
+			getCalls[ 0 ].callback( null, { notes: [ makeNote( 900 ) ], last_seen_time: 0 } );
+			getCalls.length = 0;
+
+			client.refreshFilteredNotes();
+
+			expect( unreadCalls() ).toHaveLength( 1 );
+		} );
+
+		it( 'runs once the fetch in flight is done instead of being dropped', () => {
+			client.setFilter( 'unread' );
+			const inFlight = getCalls[ 0 ];
+			getCalls.length = 0;
+
+			client.refreshFilteredNotes();
+			client.refreshFilteredNotes();
+			expect( unreadCalls() ).toHaveLength( 0 );
+
+			inFlight.callback( null, { notes: [ makeNote( 900 ) ], last_seen_time: 0 } );
+			expect( unreadCalls() ).toHaveLength( 1 );
+
+			// The refresh's own answer does not ask for another one.
+			unreadCalls()[ 0 ].callback( null, {
+				notes: [ makeNote( 901 ), makeNote( 900 ) ],
+				last_seen_time: 0,
+			} );
+			expect( unreadCalls() ).toHaveLength( 1 );
+			expect( getFilteredNoteIds( store.getState(), UNREAD_KEY ) ).toEqual( [ 901, 900 ] );
+		} );
+
+		it( 'runs after a fetch in flight fails', () => {
+			client.setFilter( 'unread' );
+			const inFlight = getCalls[ 0 ];
+			getCalls.length = 0;
+
+			client.refreshFilteredNotes();
+			inFlight.callback( { status: 500 } );
+
+			expect( unreadCalls() ).toHaveLength( 1 );
+		} );
+
+		it( 'is dropped when the tab is no longer filtered', () => {
+			client.setFilter( 'unread' );
+			const inFlight = getCalls[ 0 ];
+			getCalls.length = 0;
+
+			client.refreshFilteredNotes();
+			client.setFilter( 'all' );
+			inFlight.callback( null, { notes: [ makeNote( 900 ) ], last_seen_time: 0 } );
+			expect( unreadCalls() ).toHaveLength( 0 );
+
+			// Coming back fetches once, with no refresh left over.
+			client.setFilter( 'unread' );
+			unreadCalls()[ 0 ].callback( null, { notes: [ makeNote( 900 ) ], last_seen_time: 0 } );
+			expect( unreadCalls() ).toHaveLength( 1 );
+		} );
+
+		it( 'waits for the page to be visible again when it was hidden in the meantime', () => {
+			client.subscribed = true;
+			client.setFilter( 'unread' );
+			const inFlight = getCalls[ 0 ];
+			getCalls.length = 0;
+
+			client.refreshFilteredNotes();
+			client.setVisibility( { isShowing: true, isVisible: false } );
+			inFlight.callback( null, { notes: [ makeNote( 900 ) ], last_seen_time: 0 } );
+			expect( unreadCalls() ).toHaveLength( 0 );
+
+			client.setVisibility( { isShowing: true, isVisible: true } );
+			expect( unreadCalls() ).toHaveLength( 1 );
+
+			// The refresh's own answer does not ask for another one.
+			unreadCalls()[ 0 ].callback( null, { notes: [ makeNote( 900 ) ], last_seen_time: 0 } );
+			expect( unreadCalls() ).toHaveLength( 1 );
+		} );
+	} );
+
 	describe( 'loading state', () => {
 		// Regression: with the fixed head window, paging older notes must still flip
 		// the loading state on, so the UI shows its load-more indicator.
@@ -820,6 +970,229 @@ describe( 'RestClient', () => {
 		} );
 	} );
 
+	describe( 'a first load that fails', () => {
+		const SERVER_ERROR = { status: 504 };
+
+		it( 'shows an error on the All tab instead of loading forever', () => {
+			client.getNotes();
+			expect( getIsLoading( store.getState() ) ).toBe( true );
+
+			getCalls[ 0 ].callback( SERVER_ERROR );
+
+			expect( getIsLoading( store.getState() ) ).toBe( false );
+			expect( hasLoadFailed( store.getState(), 'all' ) ).toBe( true );
+			expect( hasLoadFailed( store.getState(), UNREAD_KEY ) ).toBe( false );
+		} );
+
+		it( 'keeps the notes and ends the loading state when a refresh fails after the list loaded', () => {
+			// A short list, so each refresh shows the loading state.
+			client.getNotes();
+			getCalls[ 0 ].callback( null, { notes: fullPage( 3, 100 ), last_seen_time: 0 } );
+			getCalls.length = 0;
+
+			client.getNotes();
+			expect( getIsLoading( store.getState() ) ).toBe( true );
+			getCalls[ 0 ].callback( SERVER_ERROR );
+
+			expect( getIsLoading( store.getState() ) ).toBe( false );
+			expect( hasLoadFailed( store.getState(), 'all' ) ).toBe( false );
+			expect( getAllNotes( store.getState() ) ).toHaveLength( 3 );
+		} );
+
+		it( 'keeps the error up while the timer retries, and clears it once a retry succeeds', () => {
+			client.getNotes();
+			getCalls[ 0 ].callback( SERVER_ERROR );
+			getCalls.length = 0;
+
+			// The first failure backs off for 60 s.
+			vi.advanceTimersByTime( 60000 );
+			expect( getCalls ).toHaveLength( 1 );
+			expect( hasLoadFailed( store.getState(), 'all' ) ).toBe( true );
+
+			getCalls[ 0 ].callback( null, { notes: fullPage( 10, 100 ), last_seen_time: 0 } );
+			expect( hasLoadFailed( store.getState(), 'all' ) ).toBe( false );
+			expect( getIsLoading( store.getState() ) ).toBe( false );
+		} );
+
+		it( 'sends one request when the person tries again, and none while it is in flight', () => {
+			client.getNotes();
+			getCalls[ 0 ].callback( SERVER_ERROR );
+			getCalls.length = 0;
+
+			client.retryLoad();
+			expect( getCalls ).toHaveLength( 1 );
+			expect( getCalls[ 0 ].query ).not.toHaveProperty( 'before' );
+			expect( getIsLoading( store.getState() ) ).toBe( true );
+			expect( hasLoadFailed( store.getState(), 'all' ) ).toBe( true );
+
+			client.retryLoad();
+			expect( getCalls ).toHaveLength( 1 );
+
+			getCalls[ 0 ].callback( SERVER_ERROR );
+			expect( getIsLoading( store.getState() ) ).toBe( false );
+			expect( hasLoadFailed( store.getState(), 'all' ) ).toBe( true );
+		} );
+
+		it( 'ends a retry that a poll answers, when other tabs put notes in the store', () => {
+			client.getNotes();
+			getCalls[ 0 ].callback( SERVER_ERROR );
+			getCalls.length = 0;
+			// The Comments tab loaded, so the timer polls the id list rather than the list.
+			store.dispatch( actions.notes.addNotes( fullPage( 10, 100 ) ) );
+			client.getNotesList();
+
+			client.retryLoad();
+			// The poll holds the lock, so trying again waits for its answer.
+			expect( getCalls ).toHaveLength( 1 );
+			expect( getIsLoading( store.getState() ) ).toBe( true );
+
+			getCalls[ 0 ].callback( SERVER_ERROR );
+			expect( getIsLoading( store.getState() ) ).toBe( false );
+			expect( hasLoadFailed( store.getState(), 'all' ) ).toBe( true );
+		} );
+
+		it( 'does not page older notes before the list has loaded', () => {
+			client.getNotes();
+			getCalls[ 0 ].callback( SERVER_ERROR );
+			getCalls.length = 0;
+			// The Comments tab loaded, but those notes aren't the list.
+			store.dispatch( actions.notes.addNotes( fullPage( 10, 100 ) ) );
+
+			client.loadMore();
+
+			expect( getCalls ).toHaveLength( 0 );
+		} );
+
+		it( 'keeps retrying on the timer while live updates are connected, until the list loads', () => {
+			pinghubCallback( null, { response: { type: 'open' } } );
+			client.getNotes();
+			getCalls[ 0 ].callback( SERVER_ERROR );
+			getCalls.length = 0;
+
+			vi.advanceTimersByTime( 60000 );
+			expect( getCalls ).toHaveLength( 1 );
+
+			getCalls[ 0 ].callback( null, { notes: fullPage( 10, 100 ), last_seen_time: 0 } );
+			getCalls.length = 0;
+
+			// Loaded: live updates take over from the timer.
+			vi.advanceTimersByTime( 180000 );
+			expect( getCalls ).toHaveLength( 0 );
+		} );
+
+		it( 'shows an error on a filtered tab whose first fetch fails, and not on the All tab', () => {
+			seedFirstWindow();
+			client.setFilter( 'unread' );
+
+			getCalls[ 0 ].callback( SERVER_ERROR );
+
+			expect( hasLoadFailed( store.getState(), UNREAD_KEY ) ).toBe( true );
+			expect( hasLoadFailed( store.getState(), 'all' ) ).toBe( false );
+			expect( getFilteredLoading( store.getState() ) ).toBe( null );
+		} );
+
+		it( 'keeps a filtered tab’s notes when a refresh of it fails', () => {
+			client.setFilter( 'unread' );
+			getCalls[ 0 ].callback( null, { notes: fullPage( 3, 50 ), last_seen_time: 0 } );
+			getCalls.length = 0;
+
+			client.getFilteredNotes();
+			getCalls[ 0 ].callback( SERVER_ERROR );
+
+			expect( hasLoadFailed( store.getState(), UNREAD_KEY ) ).toBe( false );
+			expect( getFilteredNoteIds( store.getState(), UNREAD_KEY ) ).toHaveLength( 3 );
+		} );
+
+		it( 'fetches the failed filtered tab once when the person tries again', () => {
+			client.setFilter( 'unread' );
+			getCalls[ 0 ].callback( SERVER_ERROR );
+			getCalls.length = 0;
+
+			client.retryLoad( UNREAD_KEY );
+			expect( getCalls ).toHaveLength( 1 );
+			expect( getCalls[ 0 ].query ).toMatchObject( { unread: 1 } );
+			expect( getFilteredLoading( store.getState() ) ).toBe( UNREAD_KEY );
+
+			getCalls[ 0 ].callback( null, { notes: fullPage( 3, 50 ), last_seen_time: 0 } );
+			expect( hasLoadFailed( store.getState(), UNREAD_KEY ) ).toBe( false );
+			expect( getFilteredNoteIds( store.getState(), UNREAD_KEY ) ).toHaveLength( 3 );
+		} );
+		it( 'tries again on the tab that was pressed, after another surface made All active', () => {
+			seedFirstWindow();
+			client.setFilter( 'unread' );
+			getCalls[ 0 ].callback( SERVER_ERROR );
+			getCalls.length = 0;
+			// The panel opened over the full page, on the All tab.
+			client.setFilter( 'all' );
+
+			client.retryLoad( UNREAD_KEY );
+
+			expect( getCalls ).toHaveLength( 1 );
+			expect( getCalls[ 0 ].query ).toMatchObject( { unread: 1 } );
+			expect( getFilteredLoading( store.getState() ) ).toBe( UNREAD_KEY );
+			getCalls[ 0 ].callback( null, { notes: fullPage( 3, 50 ), last_seen_time: 0 } );
+			expect( hasLoadFailed( store.getState(), UNREAD_KEY ) ).toBe( false );
+		} );
+
+		it( 'tries again on the All tab while a filtered tab is active', () => {
+			client.getNotes();
+			getCalls[ 0 ].callback( SERVER_ERROR );
+			getCalls.length = 0;
+			client.setFilter( 'unread' );
+			getCalls[ 0 ].callback( null, { notes: fullPage( 3, 50 ), last_seen_time: 0 } );
+			getCalls.length = 0;
+
+			client.retryLoad( 'all' );
+
+			expect( getCalls ).toHaveLength( 1 );
+			expect( getCalls[ 0 ].query ).not.toHaveProperty( 'unread' );
+			getCalls[ 0 ].callback( null, { notes: fullPage( 10, 100 ), last_seen_time: 0 } );
+			expect( hasLoadFailed( store.getState(), 'all' ) ).toBe( false );
+		} );
+
+		it( 'keeps a filtered tab’s error when the All list loads', () => {
+			seedFirstWindow();
+			client.setFilter( 'unread' );
+			getCalls[ 0 ].callback( SERVER_ERROR );
+			getCalls.length = 0;
+
+			client.getNotes();
+			getCalls[ 0 ].callback( null, { notes: fullPage( 10, 100 ), last_seen_time: 0 } );
+
+			expect( hasLoadFailed( store.getState(), UNREAD_KEY ) ).toBe( true );
+		} );
+
+		it( 'keeps retrying with live updates connected when other tabs put notes in the store', () => {
+			pinghubCallback( null, { response: { type: 'open' } } );
+			client.getNotes();
+			getCalls[ 0 ].callback( SERVER_ERROR );
+			getCalls.length = 0;
+			// The Comments tab loaded, but those notes aren't the list.
+			store.dispatch( actions.notes.addNotes( fullPage( 10, 100 ) ) );
+
+			vi.advanceTimersByTime( 60000 );
+			expect( getCalls ).toHaveLength( 1 );
+
+			getCalls[ 0 ].callback( SERVER_ERROR );
+			getCalls.length = 0;
+			vi.advanceTimersByTime( 180000 );
+			expect( getCalls.length ).toBeGreaterThan( 0 );
+		} );
+
+		it( 'stops polling once the first load succeeds after live updates connected', () => {
+			client.getNotes();
+			// Live updates connect while the first load is in flight.
+			pinghubCallback( null, { response: { type: 'open' } } );
+			// An empty inbox, so a stray timer would fetch the list again.
+			getCalls[ 0 ].callback( null, { notes: [], last_seen_time: 0 } );
+			getCalls.length = 0;
+
+			vi.advanceTimersByTime( 180000 );
+
+			expect( getCalls ).toHaveLength( 0 );
+		} );
+	} );
+
 	describe( 'live follow pushes', () => {
 		const seedFollowNote = () => {
 			client.getNotes();
@@ -838,7 +1211,7 @@ describe( 'RestClient', () => {
 
 		const receiveMessagesTogether = ( ...messages ) => {
 			const main = client.main;
-			client.main = jest.fn();
+			client.main = vi.fn();
 			messages.forEach( receiveMessage );
 			client.main = main;
 		};
@@ -850,7 +1223,7 @@ describe( 'RestClient', () => {
 			const subscriberActionListener = listenForRenderNotes();
 			const receivedAt = Date.now();
 			receivePush( 99001 );
-			jest.setSystemTime( receivedAt + 1000 );
+			vi.setSystemTime( receivedAt + 1000 );
 
 			client.main();
 			expect( getCalls ).toHaveLength( 1 );
@@ -920,9 +1293,9 @@ describe( 'RestClient', () => {
 			const subscriberActionListener = listenForRenderNotes();
 			const firstReceivedAt = Date.now();
 			const main = client.main;
-			client.main = jest.fn();
+			client.main = vi.fn();
 			receivePush( 99001 );
-			jest.setSystemTime( firstReceivedAt + 1000 );
+			vi.setSystemTime( firstReceivedAt + 1000 );
 			receivePush( 99001 );
 			client.main = main;
 
@@ -959,7 +1332,7 @@ describe( 'RestClient', () => {
 			const firstReceivedAt = Date.now();
 			receivePush( 99001 );
 			client.main();
-			jest.setSystemTime( firstReceivedAt + 1000 );
+			vi.setSystemTime( firstReceivedAt + 1000 );
 			const secondReceivedAt = Date.now();
 			receivePush( 99001 );
 			client.main();
@@ -1088,6 +1461,183 @@ describe( 'RestClient', () => {
 				'subscriberNotifications'
 			);
 			subscriberActionListener.stop();
+		} );
+	} );
+
+	describe( 'read status changed in another tab', () => {
+		const note = { ...makeNote( 100 ), read: 1 };
+		const isRead = () => getIsNoteRead( store.getState(), note );
+		const receiveStorageEvent = ( newValue ) =>
+			window.dispatchEvent(
+				new StorageEvent( 'storage', { key: `note_read_status_${ note.id }`, newValue } )
+			);
+
+		beforeEach( () => {
+			store.dispatch( actions.notes.addNotes( [ note ] ) );
+		} );
+
+		it( 'marks the note as unread when the other tab stores it as unread', () => {
+			receiveStorageEvent( '0' );
+
+			expect( isRead() ).toBe( false );
+		} );
+
+		it( 'marks the note as read when the other tab stores it as read', () => {
+			receiveStorageEvent( '0' );
+			receiveStorageEvent( '1' );
+
+			expect( isRead() ).toBe( true );
+		} );
+
+		it( 'keeps the note unread when the other tab clears its stored status', () => {
+			receiveStorageEvent( '0' );
+			receiveStorageEvent( null );
+
+			expect( isRead() ).toBe( false );
+		} );
+	} );
+
+	describe( 'fetching one note', () => {
+		const answerNote = ( ...args ) =>
+			getCalls.find( ( call ) => call.path.path === '/notifications/100' ).callback( ...args );
+
+		beforeEach( () => {
+			seedFirstWindow();
+		} );
+
+		it( 'says the note was found when the server returns it', async () => {
+			const found = client.getNote( 100 );
+			answerNote( null, { notes: [ makeNote( 100 ) ] } );
+
+			await expect( found ).resolves.toBe( true );
+		} );
+
+		it( 'says the note was not found when the server no longer has it', async () => {
+			const found = client.getNote( 100 );
+			answerNote( null, { notes: [] } );
+
+			await expect( found ).resolves.toBe( false );
+		} );
+
+		it( 'says the note was not found when the server refuses it', async () => {
+			const found = client.getNote( 100 );
+			answerNote( { status: 404, error: 'not_found' } );
+
+			await expect( found ).resolves.toBe( false );
+		} );
+
+		it( 'does not say either way when the request fails for another reason', async () => {
+			const serverError = client.getNote( 100 );
+			answerNote( { status: 502 } );
+			getCalls.length = 0;
+			const networkError = client.getNote( 100 );
+			answerNote( new Error( 'offline' ) );
+
+			await expect( serverError ).resolves.toBeUndefined();
+			await expect( networkError ).resolves.toBeUndefined();
+		} );
+	} );
+
+	describe( 'notes marked as unread here, when the panel opens', () => {
+		const NOTE_ID = 100;
+		const noteCalls = () =>
+			getCalls.filter( ( call ) => call.path.path === `/notifications/${ NOTE_ID }` );
+		const isRead = () =>
+			getIsNoteRead(
+				store.getState(),
+				getAllNotes( store.getState() ).find( ( note ) => note.id === NOTE_ID )
+			);
+		const openPanel = () => client.setVisibility( { isShowing: true, isVisible: true } );
+
+		beforeEach( () => {
+			seedFirstWindow();
+			// A live connection: nothing is fetched unless the client asks.
+			client.subscribed = true;
+		} );
+
+		it( 'asks the server for them again', () => {
+			store.dispatch( actions.notes.unreadNote( NOTE_ID ) );
+
+			openPanel();
+
+			expect( noteCalls() ).toHaveLength( 1 );
+		} );
+
+		it( 'shows what the server has once the hold is over', () => {
+			store.dispatch( actions.notes.unreadNote( NOTE_ID ) );
+			expect( isRead() ).toBe( false );
+			vi.advanceTimersByTime( 10001 );
+
+			openPanel();
+			noteCalls()[ 0 ].callback( null, { notes: [ { ...makeNote( NOTE_ID ), read: 1 } ] } );
+
+			expect( isRead() ).toBe( true );
+
+			// The override is gone, so the next time the panel opens nothing is asked.
+			client.setVisibility( { isShowing: false, isVisible: true } );
+			getCalls.length = 0;
+			openPanel();
+			expect( noteCalls() ).toHaveLength( 0 );
+		} );
+
+		it( 'keeps the note unread when the answer was asked for before the hold was over', () => {
+			store.dispatch( actions.notes.unreadNote( NOTE_ID ) );
+
+			openPanel();
+			vi.advanceTimersByTime( 10001 );
+			noteCalls()[ 0 ].callback( null, { notes: [ { ...makeNote( NOTE_ID ), read: 1 } ] } );
+
+			expect( isRead() ).toBe( false );
+		} );
+
+		it( 'asks for nothing once the note is no longer in the list', () => {
+			store.dispatch( actions.notes.unreadNote( NOTE_ID ) );
+			store.dispatch( actions.notes.removeNotes( [ NOTE_ID ] ) );
+
+			openPanel();
+
+			expect( noteCalls() ).toHaveLength( 0 );
+		} );
+
+		it( 'stops asking for a note the server no longer has', () => {
+			store.dispatch( actions.notes.unreadNote( NOTE_ID ) );
+
+			openPanel();
+			noteCalls()[ 0 ].callback( null, { notes: [] } );
+
+			client.setVisibility( { isShowing: false, isVisible: true } );
+			getCalls.length = 0;
+			openPanel();
+			expect( noteCalls() ).toHaveLength( 0 );
+		} );
+
+		it( 'asks again after a request that failed', () => {
+			store.dispatch( actions.notes.unreadNote( NOTE_ID ) );
+
+			openPanel();
+			noteCalls()[ 0 ].callback( { status: 500 } );
+
+			client.setVisibility( { isShowing: false, isVisible: true } );
+			getCalls.length = 0;
+			openPanel();
+			expect( noteCalls() ).toHaveLength( 1 );
+		} );
+
+		it( 'asks for nothing when no note is marked as unread here', () => {
+			store.dispatch( actions.notes.readNote( NOTE_ID ) );
+
+			openPanel();
+
+			expect( noteCalls() ).toHaveLength( 0 );
+		} );
+
+		it( 'asks for nothing while the page is hidden', () => {
+			store.dispatch( actions.notes.unreadNote( NOTE_ID ) );
+			client.isVisible = false;
+
+			client.setVisibility( { isShowing: true, isVisible: false } );
+
+			expect( noteCalls() ).toHaveLength( 0 );
 		} );
 	} );
 } );

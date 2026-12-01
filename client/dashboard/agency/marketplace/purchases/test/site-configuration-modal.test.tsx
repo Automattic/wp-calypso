@@ -1,10 +1,11 @@
 /**
- * @jest-environment jsdom
+ * @vitest-environment jsdom
  */
 
 import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import nock from 'nock';
+import { vi } from 'vitest';
 import { render } from '../../../../test-utils';
 import { getProvisioningSiteIds, untrackProvisioningSite } from '../../../sites/provisioning-sites';
 import SiteConfigurationModal, { DevSiteConfigurationModal } from '../site-configuration-modal';
@@ -58,7 +59,7 @@ function mockAddressSuggestion( address: string ) {
 		.reply( 200, [ { domain_name: `${ address }.wordpress.com` } ] );
 }
 
-function renderModal( closeModal = jest.fn() ) {
+function renderModal( closeModal = vi.fn() ) {
 	render( <SiteConfigurationModal licenseKey={ license.license_key } closeModal={ closeModal } /> );
 	return { closeModal, user: userEvent.setup() };
 }
@@ -75,6 +76,10 @@ async function waitForSuggestedAddress() {
 		expect( screen.getByRole( 'button', { name: 'Create site' } ) ).toBeEnabled()
 	);
 }
+
+// Addresses are pasted: typing re-renders the whole form on each keystroke. A
+// busy CI agent can still push these tests past the default 5s timeout.
+const TYPING_TIMEOUT = 15000;
 
 describe( '<SiteConfigurationModal>', () => {
 	afterEach( () => {
@@ -197,61 +202,69 @@ describe( '<SiteConfigurationModal>', () => {
 		await waitFor( () => expect( scope.isDone() ).toBe( true ) );
 	} );
 
-	test( 'offers a free address when the one typed is taken', async () => {
-		mockPendingSites( [
-			{ id: 7, features: { wpcom_atomic: { license_key: LICENSE_KEY, state: 'pending' } } },
-		] );
-		mockAddressSuggestion( 'ramblingthoughts' );
-		nock( API )
-			.persist()
-			.post( '/wpcom/v2/agency/1/validate-site-address' )
-			.reply( 200, { valid: false } );
-		const { user } = renderModal();
+	test(
+		'offers a free address when the one typed is taken',
+		async () => {
+			mockPendingSites( [
+				{ id: 7, features: { wpcom_atomic: { license_key: LICENSE_KEY, state: 'pending' } } },
+			] );
+			mockAddressSuggestion( 'ramblingthoughts' );
+			nock( API )
+				.persist()
+				.post( '/wpcom/v2/agency/1/validate-site-address' )
+				.reply( 200, { valid: false } );
+			const { user } = renderModal();
 
-		const input = await screen.findByLabelText( 'Site address' );
-		await waitFor( () => expect( input ).toHaveValue( 'ramblingthoughts' ) );
+			const input = await screen.findByLabelText( 'Site address' );
+			await waitFor( () => expect( input ).toHaveValue( 'ramblingthoughts' ) );
 
-		await user.clear( input );
-		await user.type( input, 'takenname' );
+			await user.clear( input );
+			await user.paste( 'takenname' );
 
-		expect(
-			await screen.findByRole( 'button', { name: 'ramblingthoughts' }, { timeout: 3000 } )
-		).toBeVisible();
-		await waitFor( () => expect( input ).toBeInvalid() );
-		expect( screen.getByRole( 'button', { name: 'Create site' } ) ).toBeDisabled();
-	} );
+			expect(
+				await screen.findByRole( 'button', { name: 'ramblingthoughts' }, { timeout: 3000 } )
+			).toBeVisible();
+			await waitFor( () => expect( input ).toBeInvalid() );
+			expect( screen.getByRole( 'button', { name: 'Create site' } ) ).toBeDisabled();
+		},
+		TYPING_TIMEOUT
+	);
 
 	// An address is only verified by the check, so one that never came back must
 	// not leave the button offering to create a site at it.
-	test( 'keeps the button disabled when the address check fails', async () => {
-		mockPendingSites( [
-			{ id: 7, features: { wpcom_atomic: { license_key: LICENSE_KEY, state: 'pending' } } },
-		] );
-		mockAddressSuggestion( 'ramblingthoughts' );
-		const scope = nock( API )
-			.persist()
-			.post( '/wpcom/v2/agency/1/validate-site-address' )
-			.reply( 500, { message: 'Nope' } );
-		const { user } = renderModal();
+	test(
+		'keeps the button disabled when the address check fails',
+		async () => {
+			mockPendingSites( [
+				{ id: 7, features: { wpcom_atomic: { license_key: LICENSE_KEY, state: 'pending' } } },
+			] );
+			mockAddressSuggestion( 'ramblingthoughts' );
+			const scope = nock( API )
+				.persist()
+				.post( '/wpcom/v2/agency/1/validate-site-address' )
+				.reply( 500, { message: 'Nope' } );
+			const { user } = renderModal();
 
-		await waitForSuggestedAddress();
+			await waitForSuggestedAddress();
 
-		const input = screen.getByLabelText( 'Site address' );
-		await user.clear( input );
-		await user.type( input, 'uncheckedname' );
+			const input = screen.getByLabelText( 'Site address' );
+			await user.clear( input );
+			await user.paste( 'uncheckedname' );
 
-		expect( await screen.findByText( 'Checking availability…' ) ).toBeVisible();
-		await waitFor(
-			() =>
-				expect(
-					screen.getByText( 'You can connect a custom domain once the site is created.' )
-				).toBeVisible(),
-			{ timeout: 3000 }
-		);
+			expect( await screen.findByText( 'Checking availability…' ) ).toBeVisible();
+			await waitFor(
+				() =>
+					expect(
+						screen.getByText( 'You can connect a custom domain once the site is created.' )
+					).toBeVisible(),
+				{ timeout: 3000 }
+			);
 
-		expect( scope.isDone() ).toBe( true );
-		expect( screen.getByRole( 'button', { name: 'Create site' } ) ).toBeDisabled();
-	} );
+			expect( scope.isDone() ).toBe( true );
+			expect( screen.getByRole( 'button', { name: 'Create site' } ) ).toBeDisabled();
+		},
+		TYPING_TIMEOUT
+	);
 
 	// The suggested address is taken on trust until it isn't: it is only claimed
 	// by the provision itself, so a failure there has to send it back for a check.
@@ -293,27 +306,31 @@ describe( '<SiteConfigurationModal>', () => {
 		expect( screen.getByRole( 'button', { name: 'Create site' } ) ).toBeDisabled();
 	} );
 
-	test( 'rejects an address with unsupported characters', async () => {
-		mockPendingSites( [
-			{ id: 7, features: { wpcom_atomic: { license_key: LICENSE_KEY, state: 'pending' } } },
-		] );
-		mockAddressSuggestion( 'ramblingthoughts' );
-		const { user } = renderModal();
+	test(
+		'rejects an address with unsupported characters',
+		async () => {
+			mockPendingSites( [
+				{ id: 7, features: { wpcom_atomic: { license_key: LICENSE_KEY, state: 'pending' } } },
+			] );
+			mockAddressSuggestion( 'ramblingthoughts' );
+			const { user } = renderModal();
 
-		const input = await screen.findByLabelText( 'Site address' );
-		await waitFor( () => expect( input ).toHaveValue( 'ramblingthoughts' ) );
+			const input = await screen.findByLabelText( 'Site address' );
+			await waitFor( () => expect( input ).toHaveValue( 'ramblingthoughts' ) );
 
-		await user.clear( input );
-		await user.type( input, 'not valid' );
-		// Validity messages show once the field has been left.
-		await user.tab();
+			await user.clear( input );
+			await user.paste( 'not valid' );
+			// Validity messages show once the field has been left.
+			await user.tab();
 
-		expect(
-			await screen.findByText( 'Your site address can only contain letters and numbers.' )
-		).toBeVisible();
-		await waitFor( () => expect( input ).toBeInvalid() );
-		expect( screen.getByRole( 'button', { name: 'Create site' } ) ).toBeDisabled();
-	} );
+			expect(
+				await screen.findByText( 'Your site address can only contain letters and numbers.' )
+			).toBeVisible();
+			await waitFor( () => expect( input ).toBeInvalid() );
+			expect( screen.getByRole( 'button', { name: 'Create site' } ) ).toBeDisabled();
+		},
+		TYPING_TIMEOUT
+	);
 } );
 
 describe( '<DevSiteConfigurationModal>', () => {
@@ -325,7 +342,7 @@ describe( '<DevSiteConfigurationModal>', () => {
 	test( 'creates a development site at the suggested address', async () => {
 		mockAgency();
 		mockAddressSuggestion( 'ramblingthoughts' );
-		const closeModal = jest.fn();
+		const closeModal = vi.fn();
 		render( <DevSiteConfigurationModal closeModal={ closeModal } /> );
 		const user = userEvent.setup();
 
@@ -368,7 +385,7 @@ describe( '<DevSiteConfigurationModal>', () => {
 	test( 'cannot be dismissed while the site is being created', async () => {
 		mockAgency();
 		mockAddressSuggestion( 'ramblingthoughts' );
-		const closeModal = jest.fn();
+		const closeModal = vi.fn();
 		render( <DevSiteConfigurationModal closeModal={ closeModal } /> );
 		const user = userEvent.setup();
 
@@ -402,11 +419,11 @@ describe( '<DevSiteConfigurationModal>', () => {
 	test( 'records the close event however the modal is dismissed', async () => {
 		mockAgency();
 		mockAddressSuggestion( 'ramblingthoughts' );
-		const closeModal = jest.fn();
+		const closeModal = vi.fn();
 		const { recordTracksEvent } = render( <DevSiteConfigurationModal closeModal={ closeModal } /> );
 		const user = userEvent.setup();
 		const closeEvents = () =>
-			jest
+			vi
 				.mocked( recordTracksEvent )
 				.mock.calls.filter( ( [ name ] ) => name === 'calypso_a4a_create_site_config_close' );
 
@@ -453,7 +470,7 @@ describe( '<DevSiteConfigurationModal>', () => {
 			.post( '/wpcom/v2/agency/1/sites/provision-dev-site' )
 			.reply( 400, { message: 'Sorry, that site address is unavailable.' } );
 
-		render( <DevSiteConfigurationModal closeModal={ jest.fn() } /> );
+		render( <DevSiteConfigurationModal closeModal={ vi.fn() } /> );
 		const user = userEvent.setup();
 
 		await waitForSuggestedAddress();

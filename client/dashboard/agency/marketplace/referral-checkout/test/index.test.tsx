@@ -1,9 +1,10 @@
 /**
- * @jest-environment jsdom
+ * @vitest-environment jsdom
  */
 import { act, renderHook, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import nock from 'nock';
+import { vi } from 'vitest';
 import { render } from '../../../../test-utils';
 import { useShoppingCart } from '../../products/use-shopping-cart';
 import ReferralCheckout from '../index';
@@ -13,7 +14,7 @@ const AGENCY_ID = 123;
 const DEV_SITE_ID = 55;
 
 let mockSearch: { referral_blog_id?: number } = {};
-jest.mock( '../../../../app/router/agency', () => ( {
+vi.mock( '../../../../app/router/agency', () => ( {
 	marketplaceReferralCheckoutRoute: { useSearch: () => mockSearch },
 } ) );
 
@@ -204,6 +205,34 @@ describe( '<ReferralCheckout>', () => {
 			new_referral_order_checkout_url: 'https://wordpress.com/checkout/agency/referral?x=1',
 			flow_type: 'send',
 		} );
+	} );
+
+	test( 'refers one license per count of a cart line', async () => {
+		const { result } = renderHook( () => useShoppingCart( 'referral' ) );
+		act( () => result.current.replaceItems( [ { slug: 'jetpack-backup-t1', quantity: 3 } ] ) );
+		mockApi();
+		let body: Record< string, unknown > | undefined;
+		nock( API )
+			.post( `/wpcom/v2/agency/${ AGENCY_ID }/referrals`, ( requestBody ) => {
+				body = requestBody;
+				return true;
+			} )
+			.reply( 200, {
+				id: 9,
+				client: { id: 1, email: 'client@example.com' },
+				products: [],
+				status: 'pending',
+				checkout_url: 'https://wordpress.com/checkout/agency/referral?x=1',
+			} );
+		const user = userEvent.setup();
+		render( <ReferralCheckout /> );
+		await screen.findByText( /^3 licenses at .+ each$/ );
+
+		await user.type( screen.getByLabelText( 'Client’s email address' ), 'client@example.com' );
+		await user.click( screen.getByRole( 'button', { name: 'Send to client' } ) );
+
+		await waitFor( () => expect( body ).toBeDefined() );
+		expect( body ).toMatchObject( { product_ids: '2113,2113,2113' } );
 	} );
 
 	test( 'refers the plan of a development site with its license, leaving the cart alone', async () => {
