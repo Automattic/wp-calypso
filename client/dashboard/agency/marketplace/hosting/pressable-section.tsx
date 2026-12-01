@@ -346,9 +346,19 @@ export default function PressableSection( {
 		const isCurrentPlan = ! isReferralMode && existingPlan?.slug === selectedProduct.slug;
 		const isUpgrade = ! isReferralMode && !! existingPlan && ! isCurrentPlan;
 		const isInCart = ! isCurrentPlan && !! getCartQuantity( selectedProduct );
+		const hasOtherPlanInCart = products.some(
+			( product ) =>
+				product.slug !== selectedProduct.slug &&
+				product.family_slug === selectedProduct.family_slug &&
+				!! getCartQuantity( product )
+		);
 		const getCtaLabel = () => {
 			if ( isInCart ) {
 				return getCartActionLabel( isReferralMode, true, true );
+			}
+			if ( ! isReferralMode && ! isCurrentPlan && hasOtherPlanInCart ) {
+				/* translators: %s is the name of the plan. */
+				return sprintf( __( 'Update cart to %s' ), planName );
 			}
 			if ( isReferralMode ) {
 				/* translators: %s is the name of the plan. */

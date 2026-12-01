@@ -258,7 +258,11 @@ export default function WpcomSection( {
 			return __( 'Add to referral' );
 		}
 		if ( cartQuantity ) {
-			return __( 'Update cart' );
+			return sprintf(
+				/* translators: %d is the number of WordPress.com sites. */
+				_n( 'Update cart to %d site', 'Update cart to %d sites', quantity ),
+				quantity
+			);
 		}
 		return sprintf(
 			/* translators: %d is the number of WordPress.com sites. */

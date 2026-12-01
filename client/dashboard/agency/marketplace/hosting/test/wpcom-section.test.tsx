@@ -78,7 +78,7 @@ describe( '<WpcomSection>', () => {
 		unmount();
 
 		renderSection( { cartQuantity: 2, onAddToCart, onOpenCart } );
-		await userEvent.click( screen.getByRole( 'button', { name: 'Update cart' } ) );
+		await userEvent.click( screen.getByRole( 'button', { name: 'Update cart to 4 sites' } ) );
 		expect( onAddToCart ).toHaveBeenCalledWith( plan, 4 );
 	} );
 
