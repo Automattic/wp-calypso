@@ -1,6 +1,7 @@
 /**
  * @vitest-environment jsdom
  */
+import { queryClient } from '@automattic/api-queries';
 import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { dispatch } from '@wordpress/data';
@@ -45,7 +46,7 @@ describe( '<BlockedSites>', () => {
 	test( 'removes a site from the list once it is unblocked', async () => {
 		const otherSite = { ID: 8, name: 'Dog Blog', URL: 'https://dog.example.com' };
 		mockBlockedSites( [ blockedSite, otherSite ] );
-		render( <BlockedSites /> );
+		render( <BlockedSites />, { queryClient } );
 		expect( await screen.findByText( 'Cat Blog' ) ).toBeVisible();
 
 		mockBlockedSites( [ otherSite ] );
