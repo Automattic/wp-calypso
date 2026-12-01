@@ -14,8 +14,10 @@ import { createInterpolateElement } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
 import { check, closeSmall, globe } from '@wordpress/icons';
 import { store as noticesStore } from '@wordpress/notices';
+import { Link } from '@wordpress/ui';
 import { useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
+import { withSnackbar } from '../../app/snackbars/with-snackbar';
 import { ButtonStack } from '../../components/button-stack';
 import SuffixInputControl from '../../components/input-control/suffix-input-control';
 import Notice, { NoticeActionLinkButton } from '../../components/notice';
@@ -100,7 +102,7 @@ const CustomDomainSuggestion = ( { site }: { site: Site } ) => {
 								'Before changing site address, consider <link>adding a custom domain</link> instead?'
 							),
 					{
-						link: <a href={ addSiteDomainUrl } />,
+						link: <Link href={ addSiteDomainUrl } />,
 					}
 				) }
 			</Text>
@@ -204,6 +206,7 @@ const NewSiteAddressForm = ( {
 						return;
 					}
 
+					// eslint-disable-next-line no-restricted-syntax -- It has `actions`, which `withSnackbar()` can't show.
 					createErrorNotice( text || __( 'Failed to validate site address.' ), {
 						type: 'snackbar',
 						actions: link ? [ link ] : undefined,
@@ -272,10 +275,17 @@ const ConfirmNewSiteAddressForm = ( {
 	onBack: () => void;
 } ) => {
 	const router = useRouter();
-	const { createSuccessNotice, createErrorNotice } = useDispatch( noticesStore );
-	const mutation = useMutation( changeSiteAddressChangeMutation() );
-
+	const { createErrorNotice } = useDispatch( noticesStore );
 	const newSiteAddress = `${ newSubdomain }${ DOMAIN_SUFFIX }`;
+	const mutation = useMutation(
+		withSnackbar( changeSiteAddressChangeMutation(), {
+			success: sprintf(
+				/* translators: %s: site name */
+				__( 'The site address has been changed to %s successfully.' ),
+				newSiteAddress
+			),
+		} )
+	);
 
 	const [ formData, setFormData ] = useState( {
 		accept_undone: false,
@@ -319,18 +329,10 @@ const ConfirmNewSiteAddressForm = ( {
 					} );
 
 					onSubmit();
-
-					createSuccessNotice(
-						sprintf(
-							/* translators: %s: site name */
-							__( 'The site address has been changed to %s successfully.' ),
-							newSiteAddress
-						),
-						{ type: 'snackbar' }
-					);
 				},
 				onError: ( error: Error ) => {
 					const { text, link } = parseHtmlMessage( error.message ?? '' );
+					// eslint-disable-next-line no-restricted-syntax -- It has `actions`, which `withSnackbar()` can't show.
 					createErrorNotice( text || __( 'Failed to change site address.' ), {
 						type: 'snackbar',
 						actions: link ? [ link ] : undefined,

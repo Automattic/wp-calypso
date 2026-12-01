@@ -9,11 +9,10 @@ import {
 } from '@automattic/api-queries';
 import { useHasEnTranslation } from '@automattic/i18n-utils';
 import { useMutation, useQuery, useSuspenseQuery } from '@tanstack/react-query';
-import { Link, useRouter } from '@tanstack/react-router';
-import { useDispatch } from '@wordpress/data';
+import { useRouter } from '@tanstack/react-router';
 import { createInterpolateElement } from '@wordpress/element';
 import { __, _n, sprintf } from '@wordpress/i18n';
-import { store as noticesStore } from '@wordpress/notices';
+import { Link } from '@wordpress/ui';
 import { differenceInCalendarDays } from 'date-fns';
 import { useState } from 'react';
 import { useAnalytics } from '../../../app/analytics';
@@ -21,6 +20,7 @@ import { useAuth } from '../../../app/auth';
 import { useConsumeSearchParams } from '../../../app/hooks/use-consume-search-params';
 import { useLocale } from '../../../app/locale';
 import { changePaymentMethodRoute, purchaseSettingsRoute } from '../../../app/router/me';
+import { withSnackbar } from '../../../app/snackbars/with-snackbar';
 import Notice, {
 	NoticeActionButton,
 	RouterNoticeActionLinkButton,
@@ -30,6 +30,7 @@ import {
 	hasPlanExpiryNotice,
 	isEligibleForPlanExpiryNotice,
 } from '../../../components/plan-expiry-notice';
+import RouterLink from '../../../components/router-link';
 import { wpcomLink } from '../../../utils/link';
 import {
 	isExpiredOrRemoved,
@@ -110,9 +111,13 @@ export function PurchaseNotice( { purchase }: { purchase: Purchase } ) {
 	const [ showPlanChangedNotice, setShowPlanChangedNotice ] = useState(
 		plan_changed === 'true' && delayed_downgrade_scheduled !== 'true'
 	);
-	const { createSuccessNotice, createErrorNotice } = useDispatch( noticesStore );
 	const { mutate: cancelDelayedDowngrade, isPending: isCancellingDelayedDowngrade } = useMutation(
-		setDelayedDowngradeMutation()
+		withSnackbar( setDelayedDowngradeMutation(), {
+			success: __( 'Your scheduled downgrade has been cancelled.' ),
+			error: __(
+				'There was a problem cancelling your scheduled downgrade. Please try again later or contact support.'
+			),
+		} )
 	);
 	const { data: purchaseAttachedTo } = useQuery( {
 		...purchaseQuery( purchase.attached_to_purchase_id ?? 0 ),
@@ -216,22 +221,7 @@ export function PurchaseNotice( { purchase }: { purchase: Purchase } ) {
 								recordTracksEvent( 'calypso_purchases_cancel_delayed_downgrade_click', {
 									purchase_id: purchase.ID,
 								} );
-								cancelDelayedDowngrade(
-									{ purchaseId: purchase.ID, enabled: false },
-									{
-										onSuccess: () =>
-											createSuccessNotice( __( 'Your scheduled downgrade has been cancelled.' ), {
-												type: 'snackbar',
-											} ),
-										onError: () =>
-											createErrorNotice(
-												__(
-													'There was a problem cancelling your scheduled downgrade. Please try again later or contact support.'
-												),
-												{ type: 'snackbar' }
-											),
-									}
-								);
+								cancelDelayedDowngrade( { purchaseId: purchase.ID, enabled: false } );
 							} }
 							disabled={ isCancellingDelayedDowngrade }
 							loading={ isCancellingDelayedDowngrade }
@@ -489,7 +479,10 @@ function ExpiredRenewNotice( {
 				} ),
 				{
 					managePurchase: (
-						<Link to={ purchaseSettingsRoute.fullPath } params={ { purchaseId: purchase.ID } } />
+						<RouterLink
+							to={ purchaseSettingsRoute.fullPath }
+							params={ { purchaseId: purchase.ID } }
+						/>
 					),
 				}
 			) }
@@ -529,7 +522,7 @@ function InAppPurchaseNotice( { purchase }: { purchase: Purchase } ) {
 					'This product is an in-app purchase. You can manage it from within <managePurchase/>the app store</managePurchase>.'
 				),
 				{
-					managePurchase: <a href={ purchase.iap_purchase_management_link ?? undefined } />,
+					managePurchase: <Link href={ purchase.iap_purchase_management_link ?? undefined } />,
 				}
 			) }
 		</Notice>
@@ -649,7 +642,9 @@ function CreditCardExpiringNotice( { purchase }: { purchase: Purchase } ) {
 	};
 
 	const linkComponent = {
-		link: <Link to={ changePaymentMethodRoute.fullPath } params={ { purchaseId: purchase.ID } } />,
+		link: (
+			<RouterLink to={ changePaymentMethodRoute.fullPath } params={ { purchaseId: purchase.ID } } />
+		),
 	};
 
 	const translatedMessage = creditCardHasAlreadyExpired( purchase )

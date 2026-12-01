@@ -3,9 +3,9 @@ import { useTranslate } from 'i18n-calypso';
 import { useEffect } from 'react';
 import { recordTracksEvent } from 'calypso/lib/analytics/tracks';
 import { login } from 'calypso/lib/paths';
-import { useSelector, useDispatch } from 'calypso/state';
+import { useDispatch } from 'calypso/state';
 import { redirectToLogout } from 'calypso/state/current-user/actions';
-import { getCurrentUser } from 'calypso/state/current-user/selectors';
+import { useCheckoutReturnUrls, useCheckoutUser } from '../hooks/use-checkout-host';
 
 export function WrongAccountRenewal() {
 	const reduxDispatch = useDispatch();
@@ -31,7 +31,7 @@ function WrongAccountRenewalTitle() {
 
 function WrongAccountRenewalExplanation() {
 	const translate = useTranslate();
-	const username = useSelector( getCurrentUser )?.username;
+	const username = useCheckoutUser()?.username;
 
 	if ( ! username ) {
 		return (
@@ -63,6 +63,7 @@ function WrongAccountRenewalExplanation() {
 export function LogInToCorrectAccountButton() {
 	const translate = useTranslate();
 	const reduxDispatch = useDispatch();
+	const { getCheckoutUrl } = useCheckoutReturnUrls();
 
 	return (
 		<Button
@@ -70,7 +71,7 @@ export function LogInToCorrectAccountButton() {
 			fullWidth
 			onClick={ () => {
 				recordTracksEvent( 'calypso_checkout_wrong_account_renewal_login_click' );
-				reduxDispatch( redirectToLogout( login( { redirectTo: window.location.href } ) ) );
+				reduxDispatch( redirectToLogout( login( { redirectTo: getCheckoutUrl() } ) ) );
 			} }
 		>
 			{ translate( 'Log in to the right account' ) }

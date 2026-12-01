@@ -4,8 +4,8 @@
 import { HostingFeatures } from '@automattic/api-core';
 import { screen } from '@testing-library/react';
 import nock from 'nock';
+import BackupCard from '..';
 import { render } from '../../../../../test-utils';
-import BackupCard from '../index';
 import type { Site, SiteActivityLog } from '@automattic/api-core';
 
 const site = {
@@ -30,6 +30,13 @@ function mockBackups( {
 		.get( `/wpcom/v2/sites/${ site.ID }/activity` )
 		.query( ( query ) => ! query[ 'name[]' ]?.includes( 'rewind__backup_error' ) )
 		.reply( 200, { current: { orderedItems: lastSuccessful } } );
+}
+
+function mockSiteTimezone( timezone_string: string ) {
+	nock( 'https://public-api.wordpress.com' )
+		.get( `/rest/v1.4/sites/${ site.ID }/settings` )
+		.query( true )
+		.reply( 200, { settings: { timezone_string, gmt_offset: 0 } } );
 }
 
 const failedBackup = {
@@ -60,6 +67,17 @@ describe( '<BackupCard>', () => {
 		render( <BackupCard site={ site } /> );
 
 		expect( await screen.findByRole( 'heading', { name: '2h ago' } ) ).toBeVisible();
+	} );
+
+	test( 'shows the time of the last backup in the site time zone', async () => {
+		mockSiteTimezone( 'Asia/Kathmandu' );
+		mockBackups( {
+			latest: [ { name: 'rewind__backup_complete_full', published: '2026-01-15T09:00:00Z' } ],
+		} );
+
+		render( <BackupCard site={ site } /> );
+
+		expect( await screen.findByText( 'January 15, 2026 at 2:45 PM' ) ).toBeVisible();
 	} );
 
 	test( 'shows a failed backup with the time of the last successful one', async () => {

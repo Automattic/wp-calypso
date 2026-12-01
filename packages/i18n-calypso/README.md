@@ -282,10 +282,10 @@ When the wrapped component is rendered, the render behavior of the original comp
 
 ```jsx
 // index.jsx
-import { render } from 'react-dom';
+import { createRoot } from 'react-dom/client';
 import Greeting from './greeting';
 
-render( <Greeting className="greeting" />, document.body );
+createRoot( document.body ).render( <Greeting className="greeting" /> );
 ```
 
 ## React Hook
@@ -408,7 +408,7 @@ Note that when generating the jed file, all possible strings need to be taken in
 
 ## Extracting Translatable Strings From JavaScript Sources
 
-There is a companion [i18n-calypso-cli](https://npmjs.com/package/i18n-calypso-cli) package that provides a tool to extract `translate()`-d strings from your JavaScript code and generate a POT or PHP translation file.
+To extract `translate()`-d strings from your JavaScript code into a POT file, use [@automattic/wp-babel-makepot](https://github.com/Automattic/wp-babel-makepot).
 
 ## Number Formatters (including currencies, percentages, etc.)
 

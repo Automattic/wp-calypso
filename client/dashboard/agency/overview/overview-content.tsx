@@ -20,6 +20,10 @@ import type { AgencyApprovalStatus, AgencyPartnerManager } from '@automattic/api
 // a8c-for-agencies/lib/permission.ts), so one capability locks both earning cards.
 const REFERRALS_CAPABILITY = 'a4a_read_referrals';
 
+// Two columns only when each gets at least this much room. Sized on the grid's own
+// width rather than the viewport, because the sidebar takes part of the window.
+const MIN_COLUMN_WIDTH = '338px';
+
 export interface AgencyOverviewLinks {
 	tiers: string;
 	sites: string;
@@ -97,7 +101,10 @@ export default function AgencyOverviewContent( {
 	const lockedNote = isPending ? __( 'Unlocks when your account is approved' ) : undefined;
 
 	return (
-		<Grid columns={ isSmallViewport ? 1 : 2 } gap={ isSmallViewport ? 'lg' : 'xl' }>
+		<Grid
+			templateColumns={ `repeat( auto-fit, minmax( min( 100%, ${ MIN_COLUMN_WIDTH } ), 1fr ) )` }
+			gap={ isSmallViewport ? 'lg' : 'xl' }
+		>
 			<VStack spacing={ spacing } justify="flex-start">
 				{ isRejected && (
 					<RejectedTierCard

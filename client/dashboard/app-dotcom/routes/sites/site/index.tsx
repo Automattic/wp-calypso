@@ -1,4 +1,4 @@
-import { siteBySlugQuery } from '@automattic/api-queries';
+import { siteBySlugQuery, useStaticSiteImport } from '@automattic/api-queries';
 import { useSuspenseQuery } from '@tanstack/react-query';
 import {
 	__experimentalHStack as HStack,
@@ -11,9 +11,7 @@ import { wordpress } from '@wordpress/icons';
 import clsx from 'clsx';
 import { useRef } from 'react';
 import { useAnalytics } from '../../../../app/analytics';
-import { useAuth } from '../../../../app/auth';
 import { useAppContext } from '../../../../app/context';
-import { useIntlLocale } from '../../../../app/locale';
 import { PerformanceTrackerStop } from '../../../../app/performance-tracking';
 import Divider from '../../../../components/divider';
 import FlashMessage from '../../../../components/flash-message';
@@ -25,6 +23,7 @@ import LatestActivityCard from '../../../../sites/activity/components/latest-act
 import BackupCard from '../../../../sites/backups/components/backup-card';
 import AgencySiteShareCard from '../../../../sites/components/agency-site-share-card';
 import { EmailBlockNotice, getEmailBlock } from '../../../../sites/components/email-block-notice';
+import { InaccessibleJetpackNotice } from '../../../../sites/components/inaccessible-jetpack-notice';
 import { SitesNoticeArbiter } from '../../../../sites/components/notice-arbiter';
 import SiteActionMenu from '../../../../sites/components/site-action-menu';
 import SiteOverviewFields from '../../../../sites/components/site-overview-fields';
@@ -44,18 +43,16 @@ import {
 import PerformanceCard from '../../../../sites/performance/components/performance-card';
 import PlanCard from '../../../../sites/plan/components/plan-card';
 import ScanCard from '../../../../sites/scan/components/scan-card';
-import { InaccessibleJetpackNotice } from '../../../../sites/site/notices';
-import StagingSiteSyncDropdown from '../../../../sites/staging-site-sync-dropdown';
+import StagingSiteSyncDropdown from '../../../../sites/staging-site/components/staging-site-sync-dropdown';
 import {
 	StagingSiteSyncNotice,
 	useStagingSiteSyncForNotice,
-} from '../../../../sites/staging-site-sync-notice';
+} from '../../../../sites/staging-site/components/staging-site-sync-notice';
 import {
 	StaticSiteImportFailed,
 	StaticSiteImportNotice,
 	StaticSiteImportProgress,
 	useOpenPreviewWhenReady,
-	useStaticSiteImport,
 } from '../../../../sites/static-site-import';
 import {
 	StorageWarningBanner,
@@ -207,8 +204,6 @@ function SiteOverview( {
 	const siteRequiresTwoStep = useSiteRequiresTwoStep( site );
 	const showTwoStepRequiredNotice = supports.me && siteRequiresTwoStep;
 	const siteImport = useStaticSiteImport( site.ID, search.importSessionId );
-	const locale = useIntlLocale();
-	const { user } = useAuth();
 	useOpenPreviewWhenReady( siteImport );
 	const migrationCompletedNotice = isMigrationCompletedNoticeVisible && (
 		<MigrationCompletedNotice key={ site.ID } site={ site } />
@@ -284,8 +279,7 @@ function SiteOverview( {
 				<StaticSiteImportProgress
 					siteImport={ siteImport }
 					search={ search }
-					locale={ locale }
-					email={ user.email }
+					isPreview={ Boolean( site.plan?.is_free ) }
 				/>
 			) }
 			{ showImportFailed && <StaticSiteImportFailed site={ site } search={ search } /> }

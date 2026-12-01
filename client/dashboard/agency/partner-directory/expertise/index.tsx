@@ -30,7 +30,7 @@ export default function AgencyPartnerDirectoryExpertise() {
 					agency={ agency }
 					recordTracksEvent={ recordTracksEvent }
 					dashboardUrl={ PARTNER_DIRECTORY_ROUTE }
-					onSubmitSuccess={ () => navigate( { to: PARTNER_DIRECTORY_ROUTE } ) }
+					onSubmitSuccess={ () => navigate( { to: PARTNER_DIRECTORY_ROUTE, ignoreBlocker: true } ) }
 				/>
 			) }
 		</PageLayout>

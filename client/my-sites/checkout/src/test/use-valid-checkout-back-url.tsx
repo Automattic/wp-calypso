@@ -1,22 +1,24 @@
 /**
- * @jest-environment jsdom
+ * @vitest-environment jsdom
  */
 import { siteByIdQuery } from '@automattic/api-queries';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { renderHook } from '@testing-library/react';
+import { type Mock, vi } from 'vitest';
 import { useSelector } from 'calypso/state';
 import getInitialQueryArguments from 'calypso/state/selectors/get-initial-query-arguments';
 import { getSiteId } from 'calypso/state/sites/selectors';
 import useValidCheckoutBackUrl from '../hooks/use-valid-checkout-back-url';
 import { createTestSite } from './util';
 import type { Site } from '@automattic/api-core';
+import type { SitelessCheckoutType } from '@automattic/wpcom-checkout';
 import type { ReactNode } from 'react';
 
-jest.mock( 'calypso/state', () => ( {
-	useSelector: jest.fn(),
+vi.mock( 'calypso/state', () => ( {
+	useSelector: vi.fn(),
 } ) );
-jest.mock( 'calypso/state/selectors/get-initial-query-arguments' );
-jest.mock( 'calypso/state/sites/selectors' );
+vi.mock( 'calypso/state/selectors/get-initial-query-arguments' );
+vi.mock( 'calypso/state/sites/selectors' );
 
 const siteSlug = 'example-site.com';
 const siteId = 654;
@@ -29,15 +31,18 @@ function renderWithSite( site: Partial< Site > ) {
 	const wrapper = ( { children }: { children: ReactNode } ) => (
 		<QueryClientProvider client={ queryClient }>{ children }</QueryClientProvider>
 	);
-	return renderHook( () => useValidCheckoutBackUrl( siteSlug ), { wrapper } );
+	return renderHook(
+		() => useValidCheckoutBackUrl( siteSlug, { sitelessCheckoutType: undefined } ),
+		{ wrapper }
+	);
 }
 
 describe( 'useValidCheckoutBackUrl', () => {
 	beforeEach( () => {
-		jest.clearAllMocks();
-		( useSelector as jest.Mock ).mockImplementation( ( selector ) => selector( {} ) );
-		( getInitialQueryArguments as jest.Mock ).mockReturnValue( { checkoutBackUrl: undefined } );
-		( getSiteId as jest.Mock ).mockReturnValue( siteId );
+		vi.clearAllMocks();
+		( useSelector as Mock ).mockImplementation( ( selector ) => selector( {} ) );
+		( getInitialQueryArguments as Mock ).mockReturnValue( { checkoutBackUrl: undefined } );
+		( getSiteId as Mock ).mockReturnValue( siteId );
 	} );
 
 	it( 'returns a jetpack pricing back url for jetpack sites', () => {
@@ -51,22 +56,37 @@ describe( 'useValidCheckoutBackUrl', () => {
 
 		expect( result.current ).toBeUndefined();
 	} );
+
+	it( 'returns the Akismet pricing page for the Akismet siteless checkout', () => {
+		( getSiteId as Mock ).mockReturnValue( null );
+		const wrapper = ( { children }: { children: ReactNode } ) => (
+			<QueryClientProvider client={ new QueryClient() }>{ children }</QueryClientProvider>
+		);
+		const { result } = renderHook(
+			() => useValidCheckoutBackUrl( undefined, { sitelessCheckoutType: 'akismet' } ),
+			{ wrapper }
+		);
+
+		expect( result.current ).toBe( 'https://akismet.com/pricing' );
+	} );
 } );
 
 describe( 'useValidCheckoutBackUrl on the Studio checkout', () => {
-	function renderSiteless() {
+	function renderSiteless( sitelessCheckoutType: SitelessCheckoutType = 'studio' ) {
 		const queryClient = new QueryClient();
 		const wrapper = ( { children }: { children: ReactNode } ) => (
 			<QueryClientProvider client={ queryClient }>{ children }</QueryClientProvider>
 		);
-		return renderHook( () => useValidCheckoutBackUrl( undefined ), { wrapper } );
+		return renderHook( () => useValidCheckoutBackUrl( undefined, { sitelessCheckoutType } ), {
+			wrapper,
+		} );
 	}
 
 	beforeEach( () => {
-		jest.clearAllMocks();
-		( useSelector as jest.Mock ).mockImplementation( ( selector ) => selector( {} ) );
-		( getInitialQueryArguments as jest.Mock ).mockReturnValue( {} );
-		( getSiteId as jest.Mock ).mockReturnValue( null );
+		vi.clearAllMocks();
+		( useSelector as Mock ).mockImplementation( ( selector ) => selector( {} ) );
+		( getInitialQueryArguments as Mock ).mockReturnValue( {} );
+		( getSiteId as Mock ).mockReturnValue( null );
 	} );
 
 	afterEach( () => {
@@ -121,12 +141,12 @@ describe( 'useValidCheckoutBackUrl on the Studio checkout', () => {
 	it( 'gives the WordPress.com siteless checkout no default', () => {
 		window.history.pushState( {}, '', '/checkout/wpcom/studio-cloud-monthly' );
 
-		expect( renderSiteless().result.current ).toBeUndefined();
+		expect( renderSiteless( 'wpcom' ).result.current ).toBeUndefined();
 	} );
 
 	it( 'accepts a checkoutBackUrl on a Studio host', () => {
 		window.history.pushState( {}, '', '/checkout/studio/studio-cloud-monthly' );
-		( getInitialQueryArguments as jest.Mock ).mockReturnValue( {
+		( getInitialQueryArguments as Mock ).mockReturnValue( {
 			checkoutBackUrl: 'https://wordpress.studio/pricing',
 		} );
 

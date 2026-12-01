@@ -32,6 +32,7 @@ import { isEditorPage } from '../../utils/is-editor-page';
 import { isReaderChatAgent } from '../../utils/is-reader-chat-agent';
 import { isWooAiProvider } from '../../utils/is-woo-ai-provider';
 import lazyComponent from '../../utils/lazy-component';
+import { isSiteEditorContext } from '../../utils/site-editor-context';
 import { recordAgentsManagerTracksEvent, recordBigSkyTracksEvent } from '../../utils/tracks';
 import AgentHistory from '../agent-history';
 import { type Options as ChatHeaderOptions } from '../chat-header';
@@ -58,6 +59,12 @@ import './style.scss';
 // design streaming meanwhile still has to be painted and committed.
 const PageDesignRenderer = lazyComponent(
 	() => import( /* webpackChunkName: "am-page-design-renderer" */ '../page-design-renderer' )
+);
+
+// Opts into the router's private API, so it loads only on the one surface that
+// uses it. Mounted here because WebMCP navigates with the chat closed too.
+const EditorHistoryBridge = lazyComponent(
+	() => import( /* webpackChunkName: "am-editor-history-bridge" */ '../editor-history-bridge' )
 );
 
 interface Props {
@@ -466,6 +473,7 @@ export default function AgentDock( {
 		<>
 			<EditorAiChatButton onClose={ handleClose } onOpenChat={ openChat } />
 			{ isEditorPage() && <PageDesignRenderer /> }
+			{ isSiteEditorContext() && <EditorHistoryBridge /> }
 			{ isChatVisible &&
 				createAgentPortal(
 					// NOTE: Use route state to pass data that needs to be accessed throughout the app.

@@ -1,3 +1,4 @@
+import { getStaticSiteImportHost } from '@automattic/api-core';
 import { sitePurchasesQuery, staticSiteImportHandoffMutation } from '@automattic/api-queries';
 import { useLocale } from '@automattic/i18n-utils';
 import { useMutation, useQuery } from '@tanstack/react-query';
@@ -21,11 +22,11 @@ import { getAddSiteDomainUrl } from '../../utils/domain-url';
 import { redirectToDashboardLink, wpcomLink } from '../../utils/link';
 import { withJetpackSso } from '../../utils/site-sso';
 import { getPreviewPlansUrl } from '../site-fields/plan-awaiting-checkout';
-import { getSourceHost } from './use-static-site-import';
-import type { StaticSiteImport, StaticSiteImportSearch } from './use-static-site-import';
+import type { StaticSiteImportSearch } from './types';
 import type { Site } from '@automattic/api-core';
+import type { StaticSiteImport } from '@automattic/api-queries';
 
-export * from './use-static-site-import';
+export type { StaticSiteImportSearch } from './types';
 export { StaticSiteImportProgress } from './moving-card';
 
 /**
@@ -85,7 +86,7 @@ export function StaticSiteImportFailed( {
 	search: StaticSiteImportSearch;
 } ) {
 	const { handoff, requestHandoff, canRequestHandoff } = useMoveHandoff( site, search );
-	const sourceHost = getSourceHost( search.from );
+	const sourceHost = getStaticSiteImportHost( search.from );
 	const { data: planPurchase } = useQuery( {
 		...sitePurchasesQuery( site.ID ),
 		select: ( purchases ) => purchases.find( ( purchase ) => purchase.is_plan ),
@@ -173,6 +174,36 @@ export function useOpenPreviewWhenReady( siteImport: StaticSiteImport | null ) {
 	}, [ status, previewUrl ] );
 }
 
+/**
+ * What the ready notice says about the moved site: live, or kept hidden until its owner launches it.
+ * @param sourceHost The domain of the site that was moved, or empty when the move named none.
+ * @param isHidden   Whether the site is Coming Soon or private.
+ */
+function getReadyMessage( sourceHost: string, isHidden: boolean ) {
+	if ( isHidden ) {
+		return sourceHost
+			? sprintf(
+					/* translators: %s: the domain of the site that was moved, e.g. example.com. */
+					__( '%s is copied and running on WordPress.com. It stays private until you launch it.' ),
+					sourceHost
+				)
+			: __(
+					'Your site is copied and running on WordPress.com. It stays private until you launch it.'
+				);
+	}
+	return sourceHost
+		? sprintf(
+				/* translators: %s: the domain of the site that was moved, e.g. example.com. */
+				__(
+					'%s is copied and live on WordPress.com. Its visitors see your old site until you connect your domain.'
+				),
+				sourceHost
+			)
+		: __(
+				'Your site is copied and live on WordPress.com. Visitors see your old site until you connect your domain.'
+			);
+}
+
 /** Tops the regular overview once the move has finished or failed. */
 export function StaticSiteImportNotice( {
 	site,
@@ -188,7 +219,7 @@ export function StaticSiteImportNotice( {
 	const [ isDismissed, setIsDismissed ] = useState( false );
 	const { from, platform } = search;
 	const { handoff, requestHandoff, canRequestHandoff } = useMoveHandoff( site, search );
-	const sourceHost = getSourceHost( from );
+	const sourceHost = getStaticSiteImportHost( from );
 	// What the move found that may need our team, already in the reader's language.
 	const reviewNote = siteImport.session?.review_note;
 	const isReady = siteImport.status === 'finished';
@@ -218,8 +249,10 @@ export function StaticSiteImportNotice( {
 			action,
 		} );
 
-	// A moved site stays Coming Soon, which lets in visitors logged in to the site itself. The owner
-	// isn't until they first visit WP Admin, so open the site through SSO to log them in on the way.
+	// A bought site is launched as its move finishes. One kept hidden lets in only visitors logged
+	// in to the site itself, which the owner isn't until they first visit WP Admin, so it opens
+	// through SSO to log them in on the way.
+	const isHidden = site.is_coming_soon || site.is_private;
 	const previewUrl =
 		site.is_coming_soon && site.is_wpcom_atomic ? withJetpackSso( site.URL ) : site.URL;
 
@@ -360,7 +393,7 @@ export function StaticSiteImportNotice( {
 								rel="noopener noreferrer"
 								onClick={ () => recordClick( 'preview_site' ) }
 							>
-								{ __( 'Preview site' ) }
+								{ __( 'View site' ) }
 							</NoticeActionLinkButton>
 							{ canRequestHandoff && (
 								<NoticeActionButton
@@ -379,19 +412,7 @@ export function StaticSiteImportNotice( {
 					}
 				>
 					<VStack spacing={ 2 }>
-						<span>
-							{ sourceHost
-								? sprintf(
-										/* translators: %s: the domain of the site that was moved, e.g. example.com. */
-										__(
-											'%s is copied and running on WordPress.com. It stays private until you launch it.'
-										),
-										sourceHost
-									)
-								: __(
-										'Your site is copied and running on WordPress.com. It stays private until you launch it.'
-									) }
-						</span>
+						<span>{ getReadyMessage( sourceHost, isHidden ) }</span>
 						{ reviewNote && <span>{ reviewNote }</span> }
 						{ handoff.isError && <span>{ getHandoffErrorMessage( handoff.error ) }</span> }
 						{ handoff.isSuccess && (

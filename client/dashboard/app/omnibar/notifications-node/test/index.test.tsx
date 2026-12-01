@@ -13,10 +13,13 @@ import { useNotificationsNodeBuilder } from '../index';
 const notesNode = {
 	id: 'notes',
 	title:
-		'<span title="Manage your notifications"><span id="wpnt-notes-unread-count" class="wpnt-loading wpn-read"></span><span class="noticon noticon-bell ab-icon"></span></span>',
+		'<span id="wpnt-notes-unread-count" class="wpnt-loading wpn-read"></span><span class="noticon noticon-bell ab-icon"></span>',
 	parent: 'top-secondary',
 	href: 'https://wordpress.com/reader/notifications',
 	group: false,
+	meta: {
+		title: 'Manage your notifications',
+	},
 };
 
 function NotificationsNodeOmnibar() {

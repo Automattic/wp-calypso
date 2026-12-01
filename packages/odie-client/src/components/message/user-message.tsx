@@ -133,6 +133,12 @@ export const UserMessage = ( {
 				<>
 					{ showGetSupport && (
 						<GetSupport
+							onShow={ ( destinations ) => {
+								trackEvent( 'chat_get_support_shown', {
+									location: 'user-message',
+									destinations: destinations.join( ',' ),
+								} );
+							} }
 							onClickAdditionalEvent={ ( destination, props ) => {
 								trackEvent( 'chat_get_support', {
 									location: 'user-message',
@@ -147,12 +153,14 @@ export const UserMessage = ( {
 							{ ! interactionHasZendeskEvent( currentSupportInteraction ) && (
 								<BotMessageActions message={ message } />
 							) }
-							<div className="chat-feedback-wrapper">
-								<Sources
-									message={ message }
-									isMessageShowingDisclaimer={ isMessageShowingDisclaimer }
-								/>
-							</div>
+							{ !! message.context?.sources?.length && (
+								<div className="chat-feedback-wrapper">
+									<Sources
+										message={ message }
+										isMessageShowingDisclaimer={ isMessageShowingDisclaimer }
+									/>
+								</div>
+							) }
 						</>
 					) }
 				</>

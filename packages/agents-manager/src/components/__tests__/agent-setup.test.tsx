@@ -1,6 +1,3 @@
-/**
- * @jest-environment jsdom
- */
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { vi } from 'vitest';
 import {
@@ -54,6 +51,11 @@ vi.mock( '../../utils/create-agent-config', () => ( {
 } ) );
 vi.mock( '../../hooks/use-agent-config', () => ( {
 	useAgentConfig: () => mockAgentConfig,
+} ) );
+const mockUseWebMcpTools = vi.fn();
+vi.mock( '../../hooks/use-webmcp-tools', () => ( {
+	__esModule: true,
+	default: ( options: { scope: string } ) => mockUseWebMcpTools( options ),
 } ) );
 vi.mock( '../../hooks/use-open-chat-url-param', () => ( {
 	useOpenChatUrlParam: () => true,
@@ -142,6 +144,18 @@ describe( 'AgentSetup', () => {
 
 		await act( async () => {} );
 		expect( mockCreateAgentConfig ).toHaveBeenCalledTimes( 1 );
+	} );
+
+	it( 'keeps the WebMCP tools when the editor opens another page', async () => {
+		window.history.replaceState( {}, '', '/wp-admin/site-editor.php?p=%2Fpage%2F1' );
+		const { rerender } = render( manager( 111 ) );
+		await waitFor( () => expect( mockCreateAgentConfig ).toHaveBeenCalledTimes( 1 ) );
+
+		window.history.replaceState( {}, '', '/wp-admin/site-editor.php?p=%2Fpage%2F2' );
+		rerender( manager( 111 ) );
+
+		const scopes = mockUseWebMcpTools.mock.calls.map( ( [ { scope } ] ) => scope );
+		expect( new Set( scopes ).size ).toBe( 1 );
 	} );
 
 	it( 'prefers the URL session over the stored session', async () => {

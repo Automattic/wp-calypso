@@ -14,6 +14,13 @@ const snackbarMetaRestriction = {
 		'Setting `meta.snackbar` by hand drops the mutation’s `meta.statId`. Use `withSnackbar()` from app/snackbars/with-snackbar instead.',
 };
 
+const handWrittenNoticeRestriction = {
+	selector:
+		'Property[key.name=/^on(Success|Error)$/] CallExpression:matches([callee.name=/^create(Success|Error)Notice$/], [callee.property.name=/^create(Success|Error)Notice$/])',
+	message:
+		'Show mutation notices with `withSnackbar()` from app/snackbars/with-snackbar: callbacks passed to `mutate()` stop running if the component unmounts first. If `withSnackbar()` can’t express this notice (e.g. it has `actions` or a custom `id`), disable this rule for the line and say why.',
+};
+
 export default defineConfig( [
 	...parent,
 	{
@@ -85,6 +92,7 @@ export default defineConfig( [
 								'!@automattic/components/src/logos',
 								'!@automattic/components/src/resurrected-welcome-modal',
 								'!@automattic/components/src/experience-control',
+								'!@automattic/components/src/static-site-import-progress',
 								'!@automattic/domain-search',
 								'!@automattic/domains-table',
 								'!@automattic/domains-table/src/utils/*',
@@ -224,7 +232,7 @@ export default defineConfig( [
 				},
 			],
 			'@tanstack/query/exhaustive-deps': 'error',
-			'no-restricted-syntax': [ 'error', snackbarMetaRestriction ],
+			'no-restricted-syntax': [ 'error', snackbarMetaRestriction, handWrittenNoticeRestriction ],
 		},
 	},
 	{
@@ -287,7 +295,13 @@ export default defineConfig( [
 			'agency/marketplace/products/test/cart-menu.test.tsx',
 			'agency/marketplace/referral-checkout/test/index.test.tsx',
 			'agency/sites/site/test/overview.test.tsx',
-			'app/test/unified-page-view.test.tsx',
+			'app-dotcom/routes/sites/site/backups/test/index.test.tsx',
+			'app-dotcom/routes/sites/site/domains/test/index.test.tsx',
+			'app-dotcom/routes/sites/site/performance/test/layout.test.tsx',
+			'app-dotcom/routes/sites/site/plans/test/index.test.tsx',
+			'app-dotcom/routes/sites/site/settings/repositories/connect/test/index.test.tsx',
+			'app-dotcom/routes/sites/site/settings/repositories/manage/deployment/test/index.test.tsx',
+			'app/test/layout.test.tsx',
 			'domains/dns/test/add.test.tsx',
 			'domains/domain-diagnostics/test/index.test.tsx',
 			'domains/domain-dns/test/index.test.tsx',
@@ -306,15 +320,9 @@ export default defineConfig( [
 			'me/billing-purchases/purchase-settings/test/purchase-notice.test.tsx',
 			'me/billing-purchases/test/purchase-removed-notice.test.tsx',
 			'me/notifications-emails/subscription-settings/test/index.test.tsx',
-			'sites/backups/test/index.test.tsx',
-			'sites/domains/test/index.test.tsx',
-			'sites/logs-activity/dataviews/test/index.test.tsx',
-			'sites/migration-overview/test/started-difm-content-info.test.tsx',
-			'sites/performance/test/index.test.tsx',
-			'sites/settings-repositories/test/configure-repository.test.tsx',
-			'sites/settings-repositories/test/connect-repository.test.tsx',
-			'sites/site-plans/test/index.test.tsx',
-			'sites/staging-site-delete-modal/test/index.test.tsx',
+			'sites/activity/components/activity-logs-dataviews/test/index.test.tsx',
+			'sites/migration/components/started-difm-content-info/test/index.test.tsx',
+			'sites/staging-site/components/staging-site-delete-modal/test/index.test.tsx',
 		],
 		rules: {
 			'dashboard-tests/no-router-mocks': 'off',

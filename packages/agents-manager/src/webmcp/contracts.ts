@@ -1,6 +1,8 @@
 import type { Ability } from '@wordpress/abilities';
 
 export const GET_BLOCK_TREE_ABILITY_NAME = 'agents-manager/get-block-tree';
+export const GET_EDITOR_STATE_ABILITY_NAME = 'agents-manager/get-editor-state';
+export const OPEN_PAGE_ABILITY_NAME = 'agents-manager/open-page';
 export const APPLY_BLOCK_EDITS_ABILITY_NAME = 'big-sky/apply-block-edits';
 export const SHOW_TEMPLATE_ABILITY_NAME = 'big-sky/show-template';
 export const EDIT_ENTITY_RECORD_ABILITY_NAME = 'big-sky/edit-entity-record';
@@ -100,7 +102,7 @@ export const APPLY_BLOCK_EDITS_WEBMCP_INPUT_SCHEMA: Record< string, unknown > = 
 export const EDIT_ENTITY_RECORD_WEBMCP_INPUT_SCHEMA: Record< string, unknown > = {
 	type: 'object',
 	description:
-		'Through this tool, only the title or excerpt of the post or page open in the editor can change. Creating, deleting or editing any other record is refused.',
+		'Through this tool, only the title or excerpt of the post or page open in the editor can change. Creating, deleting or editing any other record is refused. Read the open page with agents_manager__get_block_tree or agents_manager__get_editor_state first.',
 	properties: {
 		title: {
 			type: 'string',
