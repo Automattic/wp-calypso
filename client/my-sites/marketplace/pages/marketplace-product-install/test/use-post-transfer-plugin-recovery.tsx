@@ -5,7 +5,11 @@ import { act, renderHook } from '@testing-library/react';
 import { vi } from 'vitest';
 import { usePostTransferPluginRecovery } from '../use-post-transfer-plugin-recovery';
 
-const mockDispatch = vi.fn();
+// Whether the site's plugin list request gets an answer; it fails until Jetpack has synced.
+let mockListReachable = true;
+const mockDispatch = vi.fn( ( action: { type?: string } ) =>
+	action?.type === 'FETCH_SITE_PLUGINS' ? Promise.resolve( mockListReachable ) : action
+);
 vi.mock( 'calypso/state', () => ( {
 	useDispatch: () => mockDispatch,
 } ) );
@@ -66,6 +70,7 @@ describe( 'usePostTransferPluginRecovery', () => {
 	beforeEach( () => {
 		vi.useFakeTimers();
 		vi.clearAllMocks();
+		mockListReachable = true;
 		mockIntervalCallback = null;
 		mockIntervalDelay = null;
 	} );
@@ -176,19 +181,26 @@ describe( 'usePostTransferPluginRecovery', () => {
 	// A transfer can report complete without ever installing the plugin it was asked for. Give its
 	// install job a while to land, then do it from here rather than leaving the wait to time out.
 	describe( 'when the transfer dropped the plugin', () => {
-		const pollUntil = ( ms: number ) => {
+		// Each poll lists the plugins; settle so the list's answer lands before the next poll.
+		const pollUntil = async ( ms: number ) => {
 			for ( let elapsed = 0; elapsed < ms; elapsed += 3000 ) {
 				elapse( 3000 );
 				tick();
+				await settle();
 			}
 		};
+		const renderListed = async ( props?: Partial< Props > ) => {
+			const result = render( props );
+			await settle();
+			return result;
+		};
 
-		it( 'installs the plugin once it has stayed absent from a usable site for 30s', async () => {
-			render( { installedPlugin: null } );
-			pollUntil( 27000 );
+		it( 'installs the plugin once a usable site has listed it absent for 30s', async () => {
+			await renderListed( { installedPlugin: null } );
+			await pollUntil( 30000 );
 			expect( installPlugin ).not.toHaveBeenCalled();
 
-			pollUntil( 3000 );
+			await pollUntil( 3000 );
 			expect( installPlugin ).toHaveBeenCalledTimes( 1 );
 			expect( installPlugin ).toHaveBeenCalledWith( 1, { slug: 'sensei-pro' } );
 			expect( recordTracksEvent ).toHaveBeenCalledWith(
@@ -196,47 +208,45 @@ describe( 'usePostTransferPluginRecovery', () => {
 				{ site_id: 1, plugin_slug: 'sensei-pro' }
 			);
 			expect( activatePlugin ).not.toHaveBeenCalled();
-
-			await settle();
 			expect( fetchSitePlugins ).toHaveBeenLastCalledWith( 1 );
 		} );
 
-		it( 'installs at most once', () => {
-			render( { installedPlugin: null } );
-			pollUntil( 120000 );
+		it( 'installs at most once', async () => {
+			await renderListed( { installedPlugin: null } );
+			await pollUntil( 120000 );
 			expect( installPlugin ).toHaveBeenCalledTimes( 1 );
 		} );
 
-		it( 'counts the absence only while the site is usable', () => {
-			const { rerender } = render( { installedPlugin: null, canActivate: false } );
-			pollUntil( 60000 );
-			expect( installPlugin ).not.toHaveBeenCalled();
-
+		it( 'counts the absence only once the site is usable', async () => {
+			const { rerender } = await renderListed( { installedPlugin: null, canActivate: false } );
+			await pollUntil( 60000 );
 			rerender( { ...defaults, installedPlugin: null } );
-			pollUntil( 27000 );
+			await settle();
+
+			await pollUntil( 27000 );
 			expect( installPlugin ).not.toHaveBeenCalled();
-			pollUntil( 3000 );
+			await pollUntil( 3000 );
 			expect( installPlugin ).toHaveBeenCalledTimes( 1 );
 		} );
 
-		it( 'stands down when the plugin shows up on its own', () => {
-			const { rerender } = render( { installedPlugin: null } );
-			pollUntil( 15000 );
+		it( 'stands down when the plugin shows up on its own', async () => {
+			const { rerender } = await renderListed( { installedPlugin: null } );
+			await pollUntil( 15000 );
 			rerender( defaults );
-			pollUntil( 60000 );
+			await pollUntil( 60000 );
 			expect( installPlugin ).not.toHaveBeenCalled();
 			expect( activatePlugin ).toHaveBeenCalled();
 		} );
 
-		it( 'does nothing without a slug to install from (a zip upload)', () => {
-			render( { installedPlugin: null, reinstallSlug: null } );
-			pollUntil( 60000 );
-			expect( installPlugin ).not.toHaveBeenCalled();
-		} );
-
-		it( 'does not install when it does not own the plugin', () => {
-			render( { installedPlugin: null, ownsActivation: false } );
-			pollUntil( 60000 );
+		it.each( [
+			{ name: 'it has no slug to install from (a zip upload)', props: { reinstallSlug: null } },
+			{ name: 'it does not own activation', props: { ownsActivation: false } },
+			// Otherwise a slow Jetpack sync reads as a dropped plugin, and the failed install ends the wait.
+			{ name: "the site's plugin list can't be fetched yet", props: {}, listReachable: false },
+		] )( 'does not install when $name', async ( { props, listReachable = true } ) => {
+			mockListReachable = listReachable;
+			await renderListed( { installedPlugin: null, ...props } );
+			await pollUntil( 60000 );
 			expect( installPlugin ).not.toHaveBeenCalled();
 		} );
 	} );

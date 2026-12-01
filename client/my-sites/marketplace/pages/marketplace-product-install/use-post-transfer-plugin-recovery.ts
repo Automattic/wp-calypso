@@ -44,8 +44,20 @@ export function usePostTransferPluginRecovery( {
 	const retryAfterRef = useRef( 0 );
 	const absentSinceRef = useRef( 0 );
 	const reinstalledRef = useRef( false );
+	const listedRef = useRef( false );
 	const pluginId = installedPlugin?.id;
 	const pluginSlug = installedPlugin?.slug;
+
+	// Until Jetpack has synced on the new host the list request fails and the store keeps the list it
+	// had, which reads the same as a list without the plugin. Only a list that arrived can show the
+	// plugin is missing.
+	const listPlugins = useCallback( () => {
+		Promise.resolve( dispatch( fetchSitePlugins( siteId ) ) ).then( ( listed ) => {
+			if ( listed ) {
+				listedRef.current = true;
+			}
+		} );
+	}, [ siteId, dispatch ] );
 
 	const activateIfReady = useCallback( () => {
 		// Gate activation on: the transfer being usable (capability gap); this hook owning activation
@@ -71,16 +83,22 @@ export function usePostTransferPluginRecovery( {
 			inFlightRef.current = false;
 			// Refresh right away so the now-active plugin is observed immediately, rather than waiting
 			// for the next poll — the caller's redirect is gated on that active state.
-			dispatch( fetchSitePlugins( siteId ) );
+			listPlugins();
 		} );
-	}, [ canActivate, ownsActivation, pluginId, pluginSlug, siteId, dispatch ] );
+	}, [ canActivate, ownsActivation, pluginId, pluginSlug, siteId, dispatch, listPlugins ] );
 
 	const reinstallIfMissing = useCallback( () => {
 		if ( pluginId ) {
 			absentSinceRef.current = 0;
 			return;
 		}
-		if ( ! canActivate || ! ownsActivation || ! reinstallSlug || reinstalledRef.current ) {
+		if (
+			! canActivate ||
+			! ownsActivation ||
+			! reinstallSlug ||
+			reinstalledRef.current ||
+			! listedRef.current
+		) {
 			return;
 		}
 		if ( ! absentSinceRef.current ) {
@@ -102,15 +120,15 @@ export function usePostTransferPluginRecovery( {
 			.catch( () => {} )
 			.finally( () => {
 				inFlightRef.current = false;
-				dispatch( fetchSitePlugins( siteId ) );
+				listPlugins();
 			} );
-	}, [ canActivate, ownsActivation, pluginId, reinstallSlug, siteId, dispatch ] );
+	}, [ canActivate, ownsActivation, pluginId, reinstallSlug, siteId, dispatch, listPlugins ] );
 
 	useEffect( () => {
 		if ( enabled ) {
-			dispatch( fetchSitePlugins( siteId ) );
+			listPlugins();
 		}
-	}, [ enabled, siteId, dispatch ] );
+	}, [ enabled, listPlugins ] );
 
 	useEffect( () => {
 		if ( enabled ) {
@@ -121,7 +139,7 @@ export function usePostTransferPluginRecovery( {
 
 	useInterval(
 		() => {
-			dispatch( fetchSitePlugins( siteId ) );
+			listPlugins();
 			activateIfReady();
 			reinstallIfMissing();
 		},

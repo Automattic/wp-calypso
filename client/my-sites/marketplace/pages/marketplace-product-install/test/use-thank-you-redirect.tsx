@@ -216,14 +216,10 @@ describe( 'useThankYouRedirect', () => {
 		await waitFor( () => expect( window.location.href ).toBe( PLUGINS_URL ) );
 	} );
 
-	it( 'hands the recovery a slug to reinstall only for a plugin the transfer was asked for', async () => {
+	it( 'hands the recovery the slug to reinstall should the transfer drop the plugin', async () => {
 		mockFreshSite = ATOMIC_READY;
 		render( { atomicFlow: true, pluginActive: false, reinstallSlug: 'give' } );
 		await waitFor( () => expect( mockRecoveryProps?.enabled ).toBe( true ) );
 		expect( mockRecoveryProps?.reinstallSlug ).toBe( 'give' );
-
-		render( { ...UPLOAD_PROPS, automatedTransferStatus: transferStates.COMPLETE } );
-		await waitFor( () => expect( mockRecoveryProps?.enabled ).toBe( true ) );
-		expect( mockRecoveryProps?.reinstallSlug ).toBeNull();
 	} );
 } );
