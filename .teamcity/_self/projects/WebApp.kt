@@ -3,6 +3,7 @@ package _self.projects
 import Settings
 import _self.bashNodeScript
 import _self.lib.utils.allBranchesExceptMergeQueue
+import _self.lib.utils.cancelSupersededBuilds
 import _self.lib.utils.excludeMergeQueueBranches
 import _self.lib.utils.mergeTrunk
 import _self.CalypsoE2ETestsBuildTemplate
@@ -133,6 +134,8 @@ object BuildDockerImage : BuildType({
 	}
 
 	steps {
+		cancelSupersededBuilds()
+
 		script {
 			name = "Webhook Start"
 			conditions {
@@ -442,6 +445,8 @@ object RunAllUnitTests : BuildType({
 	}
 
 	steps {
+		cancelSupersededBuilds()
+
 		bashNodeScript {
 			name = "Prepare environment"
 			scriptContent = """
