@@ -78,7 +78,7 @@ const request: HumanSupportRequest = {
 const startChat = vi.fn();
 const dismiss = vi.fn();
 
-const renderStep = ( humanSupportRequest = request ) => {
+const renderStep = ( humanSupportRequest = request, container?: HTMLElement ) => {
 	const queryClient = new QueryClient( { defaultOptions: { mutations: { retry: false } } } );
 
 	return render(
@@ -88,6 +88,7 @@ const renderStep = ( humanSupportRequest = request ) => {
 			dismiss={ dismiss }
 		/>,
 		{
+			container,
 			wrapper: ( { children } ) => (
 				<QueryClientProvider client={ queryClient }>{ children }</QueryClientProvider>
 			),
@@ -189,20 +190,26 @@ describe( 'WooHumanSupportRoutingStep', () => {
 		expect( startChat ).toHaveBeenCalledTimes( 1 );
 	} );
 
-	it( 'keeps Continue in view when questions are added', async () => {
-		// jsdom doesn't scroll.
-		const scrollIntoView = vi.fn();
-		Element.prototype.scrollIntoView = scrollIntoView;
-		try {
-			renderStep();
-			scrollIntoView.mockClear();
+	/**
+	 * The step grows below the chat's view. Scrolling only until Continue showed left the step's
+	 * bottom and the chat's end hidden, and the email notice didn't scroll at all.
+	 */
+	it.each( [
+		[ 'questions are added', true ],
+		[ 'the email notice appears', false ],
+	] )( 'scrolls the chat to its end when %s', async ( _when, isEmailVerified ) => {
+		mockHandoff = loaded( merchant( { isEmailVerified } ) );
+		// jsdom doesn't lay out or scroll.
+		const chat = document.body.appendChild( document.createElement( 'div' ) );
+		chat.style.overflowY = 'auto';
+		Object.defineProperty( chat, 'scrollHeight', { value: 900 } );
+		chat.scrollTo = vi.fn();
+		renderStep( request, chat );
+		vi.mocked( chat.scrollTo ).mockClear();
 
-			await userEvent.selectOptions( question(), 'technical-support' );
+		await userEvent.selectOptions( question(), 'technical-support' );
 
-			expect( scrollIntoView.mock.contexts ).toContain( continueButton().parentElement );
-		} finally {
-			delete ( Element.prototype as Partial< Element > ).scrollIntoView;
-		}
+		expect( chat.scrollTo ).toHaveBeenCalledWith( { top: 900, behavior: 'smooth' } );
 	} );
 
 	it( 'asks for the product and store for technical support', async () => {

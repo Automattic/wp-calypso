@@ -45,6 +45,18 @@ const getQuestionOptions = ( isVendor: boolean ) => [
 ];
 
 /**
+ * Scrolls the chat to its end. The step is the chat's last item, and scrolling the step, or its
+ * buttons, into view stopped at their edge, which left the step's bottom and the chat's end hidden.
+ */
+function scrollChatToEnd( step: HTMLElement | null ) {
+	let chat = step?.parentElement ?? null;
+	while ( chat && ! /auto|scroll/.test( getComputedStyle( chat ).overflowY ) ) {
+		chat = chat.parentElement;
+	}
+	chat?.scrollTo?.( { top: chat.scrollHeight, behavior: 'smooth' } );
+}
+
+/**
  * Asks a WooCommerce.com merchant what they need before a request for a human goes anywhere,
  * then picks the route with the who-gets-a-human table (WOOPUBR-2400). When the bot's flags
  * already decide the route (account recovery, an unknown charge), it asks nothing.
@@ -89,17 +101,11 @@ export function WooHumanSupportRoutingStep( {
 	const [ otherStoreUrl, setOtherStoreUrl ] = useState( '' );
 	const [ outcome, setOutcome ] = useState< WooHumanSupportOutcome | null >( null );
 	const stepRef = useRef< HTMLDivElement >( null );
-	const actionsRef = useRef< HTMLDivElement >( null );
 	// A second click before the step closes would start a second chat.
 	const hasContinuedRef = useRef( false );
 	// No answer would change these routes, so the questions are skipped.
 	const flagsDecision = getWooHumanSupportRouteFromFlags( request.flags );
 	const isSupportBlocked = !! handoff?.isSupportBlocked;
-
-	// The chat only scrolls for new messages, so bring the questions, and then the outcome, into view.
-	useEffect( () => {
-		stepRef.current?.scrollIntoView?.( { behavior: 'smooth', block: 'nearest' } );
-	}, [ outcome, ticket, sendStatus ] );
 
 	const stores = wooHandoff?.connectedStores ?? [];
 	const products = wooHandoff?.supportedProducts ?? [];
@@ -116,10 +122,20 @@ export function WooHumanSupportRoutingStep( {
 	const showOtherStore =
 		storeIsAsked && ! onlyStore && ( stores.length === 0 || storeChoice === ANOTHER_SITE );
 
-	// The questions, and new ones, push Continue down, out of the chat's view, so bring it back.
+	// The chat only scrolls for new messages, while the step grows as the merchant's details load and
+	// questions or the email notice appear, then turns into a card. Keep the chat at its end.
 	useEffect( () => {
-		actionsRef.current?.scrollIntoView?.( { behavior: 'smooth', block: 'nearest' } );
-	}, [ isPending, showProduct, showStorePicker, showOtherStore ] );
+		scrollChatToEnd( stepRef.current );
+	}, [
+		outcome,
+		ticket,
+		sendStatus,
+		isPending,
+		showProduct,
+		showStorePicker,
+		showOtherStore,
+		needsVerifiedEmail,
+	] );
 
 	let storeUrl: string | null = null;
 	if ( onlyStore && storeIsAsked ) {
@@ -391,7 +407,7 @@ export function WooHumanSupportRoutingStep( {
 					) }
 				</>
 			) }
-			<div className="help-center-woo-routing-step__actions" ref={ actionsRef }>
+			<div className="help-center-woo-routing-step__actions">
 				<Button __next40pxDefaultSize variant="tertiary" onClick={ dismiss }>
 					{ __( 'Cancel', __i18n_text_domain__ ) }
 				</Button>
