@@ -27,11 +27,11 @@
 	);
 
 	&.can-scroll-up {
-		--dashboard-sidebar-navigator-fade-top: #{$grid-unit-60};
+		--dashboard-sidebar-navigator-fade-top: #{$grid-unit-30};
 	}
 
 	&.can-scroll-down {
-		--dashboard-sidebar-navigator-fade-bottom: #{$grid-unit-60};
+		--dashboard-sidebar-navigator-fade-bottom: #{$grid-unit-30};
 	}
 }
 
