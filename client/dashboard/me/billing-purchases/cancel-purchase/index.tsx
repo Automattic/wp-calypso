@@ -374,9 +374,17 @@ function CancelPurchaseInner() {
 				purchase_id: purchase.ID,
 				ownership_id: purchase.ownership_id,
 				blog_id: purchase.blog_id,
+				is_refundable: purchase.is_refundable,
 			} );
 		}
-	}, [ productSlug, purchase.ID, purchase.ownership_id, purchase.blog_id, recordTracksEvent ] );
+	}, [
+		productSlug,
+		purchase.ID,
+		purchase.ownership_id,
+		purchase.blog_id,
+		purchase.is_refundable,
+		recordTracksEvent,
+	] );
 	const cancelPurchaseSurveyCompleted = () => {
 		surveyCompletedMutator.mutate( 'true' );
 	};
