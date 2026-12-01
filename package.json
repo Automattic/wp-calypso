@@ -342,6 +342,7 @@
 		"tar@npm:^7.5.4": "7.5.23",
 		"undici@npm:^6.25.0": "6.29.1",
 		"uuid@npm:^8.3.2": "11.1.1",
+		"webpack-dev-middleware@npm:^6.1.2": "7.4.6",
 		"@wordpress/a11y": "5.2.0",
 		"@wordpress/api-fetch": "8.2.0",
 		"@wordpress/autop": "5.2.0",
