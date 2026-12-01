@@ -3,6 +3,7 @@ import { act, renderHook, waitFor } from '@testing-library/react';
 import { type Mock, vi } from 'vitest';
 import wpcomRequest from 'wpcom-proxy-request';
 import { useOdieAssistantContext } from '../../context';
+import { requestLoggedOutWpcomOdie } from '../request-logged-out-wpcom-odie';
 import { useOdieChat } from '../use-odie-chat';
 import { useSendOdieMessage } from '../use-send-odie-message';
 import type { Message, SupportInteraction } from '../../types';
@@ -43,8 +44,10 @@ vi.mock( '../../hooks', () => ( {
 	useRequestHumanSupport: () => mockRequestHumanSupport,
 } ) );
 
+let mockIsLoggedOutSession = false;
+
 vi.mock( '../../hooks/use-logged-out-session', () => ( {
-	useLoggedOutSession: () => ( { isLoggedOutSession: false } ),
+	useLoggedOutSession: () => ( { isLoggedOutSession: mockIsLoggedOutSession } ),
 } ) );
 
 vi.mock( '../../hooks/use-open-interaction-status-map', () => ( {
@@ -399,6 +402,7 @@ describe( 'useSendOdieMessage – the agent endpoint', () => {
 	} );
 
 	afterEach( () => {
+		mockIsLoggedOutSession = false;
 		mockCanUseAgent = false;
 	} );
 
@@ -447,6 +451,37 @@ describe( 'useSendOdieMessage – the agent endpoint', () => {
 		const { messages } = applyChatUpdates();
 		expect( messages ).toHaveLength( 1 );
 		expect( messages[ 0 ].context.flags.is_error_message ).toBe( true );
+	} );
+
+	it( 'keeps a logged-out chat anonymous when a logged-in user continues it', async () => {
+		mockIsLoggedOutSession = true;
+		mockSendAgentMessage.mockResolvedValue( {
+			chat_id: 5,
+			session_id: 'session-1',
+			messages: [ { message_id: 1, content: 'Yes, PayPal works.', context: {} } ],
+		} );
+
+		await send();
+
+		expect( mockGetAgentToken ).not.toHaveBeenCalled();
+		expect( mockSendAgentMessage ).toHaveBeenCalledWith(
+			expect.objectContaining( { token: null, botSlug: 'wpcom-workflow-chat_loggedout' } )
+		);
+	} );
+
+	it( 'sends a logged-out chat to the old endpoint when the client cannot load', async () => {
+		mockIsLoggedOutSession = true;
+		mockCanLoadAgentClient.mockResolvedValue( false );
+		( requestLoggedOutWpcomOdie as Mock ).mockResolvedValue( {
+			chat_id: 5,
+			session_id: 'session-1',
+			messages: [ { message_id: 1, content: 'Yes, PayPal works.' } ],
+		} );
+
+		await send();
+
+		expect( mockSendAgentMessage ).not.toHaveBeenCalled();
+		expect( requestLoggedOutWpcomOdie ).toHaveBeenCalledTimes( 1 );
 	} );
 
 	it.each( [
