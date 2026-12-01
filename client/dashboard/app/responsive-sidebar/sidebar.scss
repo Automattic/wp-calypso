@@ -26,6 +26,12 @@
 	bottom: 0;
 }
 
+// Mobile: fill the fixed drawer, so the navigator scrolls inside it and the
+// promo below stays in view, as on desktop.
+.dashboard-responsive-sidebar > .dashboard-responsive-sidebar__sidebar {
+	height: 100%;
+}
+
 // Without a logo, the first menu item lines up with the page title row
 // instead; the 2px offsets the menu's focus-ring padding.
 .dashboard-responsive-sidebar__sidebar:not( :has( > .dashboard-responsive-sidebar__logo ) ) {

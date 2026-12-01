@@ -1,9 +1,36 @@
 @import '@wordpress/base-styles/variables';
 
+// Fills the sidebar's leftover height and scrolls on its own, so anything
+// below it in the sidebar (a promo) stays in view. Horizontal overflow stays
+// hidden for the screens' slide-in animation.
 .dashboard-sidebar-navigator {
+	--dashboard-sidebar-navigator-fade-top: 0px;
+	--dashboard-sidebar-navigator-fade-bottom: 0px;
+
 	position: relative;
-	overflow: hidden;
-	flex-shrink: 0;
+	flex: 1 1 auto;
+	min-height: 0;
+	overflow-x: hidden;
+	overflow-y: auto;
+	overscroll-behavior: contain;
+
+	// Fades the edge where there's more to scroll to: it softens the cut-off
+	// and says there's more to see. A mask, so it works on any sidebar color.
+	mask-image: linear-gradient(
+		to bottom,
+		transparent,
+		#000 var( --dashboard-sidebar-navigator-fade-top ),
+		#000 calc( 100% - var( --dashboard-sidebar-navigator-fade-bottom ) ),
+		transparent
+	);
+
+	&.can-scroll-up {
+		--dashboard-sidebar-navigator-fade-top: #{$grid-unit-60};
+	}
+
+	&.can-scroll-down {
+		--dashboard-sidebar-navigator-fade-bottom: #{$grid-unit-60};
+	}
 }
 
 .dashboard-sidebar-navigator__screen {

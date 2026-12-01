@@ -1,8 +1,10 @@
 import { useRouterState } from '@tanstack/react-router';
-import { usePrevious } from '@wordpress/compose';
-import { Children, forwardRef, isValidElement, useMemo } from 'react';
+import { useMergeRefs, usePrevious } from '@wordpress/compose';
+import clsx from 'clsx';
+import { Children, forwardRef, isValidElement, useMemo, useRef } from 'react';
 import { SidebarNavigatorContext } from './context';
 import SidebarNavigatorScreen from './sidebar-navigator-screen';
+import { useScrollEdges } from './use-scroll-edges';
 import type { SidebarNavigatorScreenProps } from './sidebar-navigator-screen';
 import type { ForwardedRef, ReactElement } from 'react';
 
@@ -52,6 +54,10 @@ function findParentPath( routeId: string | undefined, screenPaths: string[] ): s
  *   </SidebarNavigator.Screen>
  * </SidebarNavigator>
  * ```
+ *
+ * The navigator takes the sidebar's leftover height and scrolls on its own,
+ * so whatever sits below it in the sidebar (such as a promo) stays in view.
+ * Its edges fade out where there is more to scroll to.
  */
 function UnforwardedSidebarNavigator(
 	{ children }: SidebarNavigatorProps,
@@ -83,10 +89,23 @@ function UnforwardedSidebarNavigator(
 
 	const contextValue = useMemo( () => ( { activePath, isBack } ), [ activePath, isBack ] );
 
+	const scrollRef = useRef< HTMLDivElement >( null );
+	const contentRef = useRef< HTMLDivElement >( null );
+	const { canScrollUp, canScrollDown } = useScrollEdges( scrollRef, contentRef );
+	const mergedRef = useMergeRefs( [ ref, scrollRef ] );
+
 	return (
 		<SidebarNavigatorContext.Provider value={ contextValue }>
-			<div ref={ ref } className="dashboard-sidebar-navigator">
-				{ children }
+			<div
+				ref={ mergedRef }
+				className={ clsx( 'dashboard-sidebar-navigator', {
+					'can-scroll-up': canScrollUp,
+					'can-scroll-down': canScrollDown,
+				} ) }
+			>
+				<div ref={ contentRef } className="dashboard-sidebar-navigator__content">
+					{ children }
+				</div>
 			</div>
 		</SidebarNavigatorContext.Provider>
 	);
