@@ -28,14 +28,35 @@ const ongoingConversationPrompt: Message = {
 	internal_message_id: 'existing-conversation-message',
 };
 
+const promptWaits: MockContext = {
+	chat: { messages: [ userMessage, ongoingConversationPrompt ], status: 'loaded' },
+};
+const routingStepWaits: MockContext = {
+	chat: { messages: [ userMessage, botReply ], status: 'loaded' },
+	humanSupportRouting: {} as HumanSupportRouting,
+	pendingHumanSupportRequest: {} as HumanSupportRequest,
+};
+
+/** A chat with an earlier message, the latest message and, after them, room for a routing step. */
 function renderInChat( context: MockContext ) {
 	const chat = document.createElement( 'div' );
+	const elements = {
+		earlierMessage: Object.assign( document.createElement( 'div' ), {
+			className: 'odie-chatbox-message',
+		} ),
+		latestMessage: Object.assign( document.createElement( 'div' ), {
+			className: 'odie-chatbox-message',
+			// jsdom doesn't scroll.
+			scrollIntoView: vi.fn(),
+		} ),
+		routingStep: document.createElement( 'div' ),
+	};
+	chat.append( elements.earlierMessage, elements.latestMessage, elements.routingStep );
 	Object.defineProperty( chat, 'scrollHeight', { value: 900 } );
-	// jsdom doesn't scroll.
 	chat.scrollTo = vi.fn();
 	mockContext = context;
 	const { rerender } = renderHook( () => useAutoScroll( { current: chat }, true ) );
-	return { chat, rerender };
+	return { chat, elements, rerender };
 }
 
 describe( 'useAutoScroll', () => {
@@ -54,62 +75,53 @@ describe( 'useAutoScroll', () => {
 
 	/**
 	 * Regressions DOTSUP-604 and WOOPUBR-2432: the prompt's buttons, and the routing step's questions
-	 * and cards, appear after the chat has scrolled, and stayed below its view.
+	 * and cards, appear after the chat has scrolled, and stayed below its view. Copying an earlier
+	 * message while one waited jumped to the chat's end.
 	 */
-	it.each< [ string, MockContext, unknown[] ] >( [
+	it.each< [ string, MockContext, 'earlierMessage' | 'latestMessage' | 'routingStep', unknown[] ] >(
 		[
-			'under the ongoing-conversation prompt',
-			{ chat: { messages: [ userMessage, ongoingConversationPrompt ], status: 'loaded' } },
-			[ [ { top: 900, behavior: 'smooth' } ] ],
-		],
-		[
-			'under a routing step',
-			{
-				chat: { messages: [ userMessage, botReply ], status: 'loaded' },
-				humanSupportRouting: {} as HumanSupportRouting,
-				pendingHumanSupportRequest: {} as HumanSupportRequest,
-			},
-			[ [ { top: 900, behavior: 'smooth' } ] ],
-		],
-		[
-			'not under a bot reply, which is read from its start',
-			{ chat: { messages: [ userMessage, botReply ], status: 'loaded' } },
-			[],
-		],
-	] )(
-		'follows the chat to its end as it grows, %s',
-		async ( _where, context, expectedScrolls ) => {
-			const { chat } = renderInChat( context );
+			[
+				'when the ongoing-conversation prompt grows',
+				promptWaits,
+				'latestMessage',
+				[ [ { top: 900, behavior: 'smooth' } ] ],
+			],
+			[
+				'when a routing step grows',
+				routingStepWaits,
+				'routingStep',
+				[ [ { top: 900, behavior: 'smooth' } ] ],
+			],
+			[ 'not when an earlier message changes', promptWaits, 'earlierMessage', [] ],
+			[
+				'not when a bot reply grows, as it is read from its start',
+				{ chat: { messages: [ userMessage, botReply ], status: 'loaded' } },
+				'latestMessage',
+				[],
+			],
+		]
+	)( 'follows the chat to its end %s', async ( _when, context, changed, expectedScrolls ) => {
+		const { chat, elements } = renderInChat( context );
 
-			chat.append( document.createElement( 'button' ) );
-			await act( async () => {} );
+		elements[ changed ].append( document.createElement( 'button' ) );
+		await act( async () => {} );
 
-			expect( vi.mocked( chat.scrollTo ).mock.calls ).toEqual( expectedScrolls );
-		}
-	);
+		expect( vi.mocked( chat.scrollTo ).mock.calls ).toEqual( expectedScrolls );
+	} );
 
 	/**
 	 * Regression WOOPUBR-2432: a bot reply that arrived with the routing step scrolled to its own start,
 	 * which pushed the step below the chat's view.
 	 */
 	it( "doesn't scroll to the latest message while a routing step waits", () => {
-		const { chat, rerender } = renderInChat( {
+		const { elements, rerender } = renderInChat( {
 			chat: { messages: [ userMessage ], status: 'sending' },
 		} );
-		const botReplyElement = Object.assign( document.createElement( 'div' ), {
-			className: 'odie-chatbox-message',
-			scrollIntoView: vi.fn(),
-		} );
-		chat.append( botReplyElement );
 
-		mockContext = {
-			chat: { messages: [ userMessage, botReply ], status: 'loaded' },
-			humanSupportRouting: {} as HumanSupportRouting,
-			pendingHumanSupportRequest: {} as HumanSupportRequest,
-		};
+		mockContext = routingStepWaits;
 		rerender();
 		act( () => vi.runAllTimers() );
 
-		expect( botReplyElement.scrollIntoView ).not.toHaveBeenCalled();
+		expect( elements.latestMessage.scrollIntoView ).not.toHaveBeenCalled();
 	} );
 } );
