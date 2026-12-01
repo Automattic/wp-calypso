@@ -2,7 +2,11 @@
  * @vitest-environment jsdom
  */
 import { vi } from 'vitest';
-import { consumeDirectInstallToken, createDirectInstallToken } from '../direct-install-token';
+import {
+	consumeDirectInstallToken,
+	createDirectInstallToken,
+	hasDirectInstallToken,
+} from '../direct-install-token';
 
 const TWO_HOURS_MS = 2 * 60 * 60 * 1000;
 
@@ -21,6 +25,16 @@ describe( 'direct install tokens', () => {
 		expect( token ).not.toBe( '' );
 		expect( consumeDirectInstallToken( token ) ).toBe( true );
 		expect( consumeDirectInstallToken( token ) ).toBe( false );
+	} );
+
+	it( 'checks a token without consuming it', () => {
+		const token = createDirectInstallToken();
+
+		expect( hasDirectInstallToken( token ) ).toBe( true );
+		expect( hasDirectInstallToken( token ) ).toBe( true );
+		expect( consumeDirectInstallToken( token ) ).toBe( true );
+		expect( hasDirectInstallToken( token ) ).toBe( false );
+		expect( hasDirectInstallToken( 'not-a-token' ) ).toBe( false );
 	} );
 
 	it( 'keeps every token a producer creates until each one is consumed', () => {

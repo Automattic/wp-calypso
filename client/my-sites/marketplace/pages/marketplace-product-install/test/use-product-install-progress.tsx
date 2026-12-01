@@ -284,6 +284,41 @@ describe( 'useProductInstall progression', () => {
 		await waitFor( () => expect( initiatePluginTransfer ).toHaveBeenCalledTimes( 1 ) );
 	} );
 
+	it( 'installs nothing when the page is revisited with a token it already used', async () => {
+		const authorization = directInstallAuthorization();
+
+		const first = renderProgress( { pluginSlug: 'give' }, { ...authorization, ...jetpackSite } );
+		expect( installPlugin ).toHaveBeenCalledTimes( 1 );
+		first.unmount();
+		installPlugin.mockClear();
+
+		renderProgress( { pluginSlug: 'give' }, { ...authorization, ...jetpackSite } );
+		await advance( INSTALL_DEADLINE_MS + 10000 );
+
+		expect( installPlugin ).not.toHaveBeenCalled();
+	} );
+
+	it( 'keeps the token when the page reloads before the install starts', async () => {
+		const authorization = directInstallAuthorization();
+		const state = {
+			...authorization,
+			...simpleAtomicEligibleSite,
+			plugins: { wporg: { items: wporgItems } },
+		};
+		mockFetchLatestAtomicTransfer.mockReturnValue( new Promise( () => undefined ) );
+
+		const first = renderProgress( { pluginSlug: 'give' }, state );
+		expect( initiatePluginTransfer ).not.toHaveBeenCalled();
+		first.unmount();
+
+		mockFetchLatestAtomicTransfer.mockRejectedValue(
+			Object.assign( new Error( '404' ), { status: 404 } )
+		);
+		renderProgress( { pluginSlug: 'give' }, state );
+
+		await waitFor( () => expect( initiatePluginTransfer ).toHaveBeenCalledTimes( 1 ) );
+	} );
+
 	// A crafted link must not install, transfer or activate anything on its own.
 	it.each( [
 		[ 'the old trusted flag', '1' ],

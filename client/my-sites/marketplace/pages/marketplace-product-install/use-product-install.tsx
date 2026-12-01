@@ -53,7 +53,7 @@ import {
 	getSelectedSiteId,
 	getSelectedSiteSlug,
 } from 'calypso/state/ui/selectors';
-import { consumeDirectInstallToken } from './direct-install-token';
+import { consumeDirectInstallToken, hasDirectInstallToken } from './direct-install-token';
 import { chooseInstallStrategy } from './install-strategy';
 import { getReinstallSlug } from './reinstall-slug';
 import { useDelayedCondition } from './use-delayed-condition';
@@ -187,8 +187,9 @@ export function useProductInstall( {
 	// Before that redirect, Calypso stores a single-use token in this tab and puts it in the URL as
 	// directInstall. A token that is in storage authorizes the install; a link someone else built
 	// has no stored token, so it gets the same no-direct-access handling as a plain visit.
-	// Consuming deletes the token, so a re-render must reuse the verdict rather than consume again,
-	// or it would revoke the authorization in the middle of the install.
+	// The token is only checked here and is consumed when the install flow starts, so a reload while
+	// the page still waits for its data keeps the authorization. The verdict is cached per token
+	// value, so consuming it does not revoke the authorization in the middle of the install.
 	const directInstallParam = useSelector( getCurrentQueryArguments )?.directInstall;
 	const directInstallVerdictRef = useRef< { token: unknown; allowed: boolean } | null >( null );
 	if (
@@ -197,7 +198,7 @@ export function useProductInstall( {
 	) {
 		directInstallVerdictRef.current = {
 			token: directInstallParam,
-			allowed: consumeDirectInstallToken( directInstallParam ),
+			allowed: hasDirectInstallToken( directInstallParam ),
 		};
 	}
 	const directInstallFromRedirect = directInstallVerdictRef.current.allowed;
@@ -528,6 +529,7 @@ export function useProductInstall( {
 
 		if ( shouldRecoverTransfer ) {
 			installFlowInitiatedRef.current = true;
+			consumeDirectInstallToken( directInstallParam );
 			setAtomicFlow( true );
 			if ( ! durableTransferFailed ) {
 				setCurrentStep( durableTransferCompleted ? 2 : 1 );
@@ -582,6 +584,7 @@ export function useProductInstall( {
 		}
 
 		installFlowInitiatedRef.current = true;
+		consumeDirectInstallToken( directInstallParam );
 
 		if ( installStrategy === 'in-place' ) {
 			if ( wpOrgTheme ) {
@@ -606,6 +609,7 @@ export function useProductInstall( {
 	}, [
 		marketplaceInstallationInProgress,
 		directInstallationAllowed,
+		directInstallParam,
 		isPluginUploadFlow,
 		siteId,
 		wporgPlugin,
