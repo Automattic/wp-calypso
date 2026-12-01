@@ -21,3 +21,15 @@ export function getAtomicRevivalStep(
 	const step = site.options.atomic_revival_step;
 	return step && ATOMIC_REVIVAL_STEPS.includes( step ) ? step : null;
 }
+
+/**
+ * Whether a dismissal counts only from after the site's revert, as wp-admin
+ * and the generic reverted notice judge it: these steps are on the reverted
+ * Simple site. Restore-backup reads the Atomic site's own key, where any stamp
+ * counts.
+ */
+export function isDismissalDatedFromRevert(
+	step: AtomicRevivalStep | null | undefined
+): step is 'renew-plan' | 'activate-hosting' {
+	return step === 'renew-plan' || step === 'activate-hosting';
+}

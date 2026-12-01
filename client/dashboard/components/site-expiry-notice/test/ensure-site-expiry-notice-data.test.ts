@@ -1,3 +1,7 @@
+/**
+ * @vitest-environment jsdom
+ */
+
 import { queryClient } from '@automattic/api-queries';
 import MockDate from 'mockdate';
 import nock from 'nock';
@@ -11,11 +15,16 @@ import {
 } from '../../plan-expiry-notice/test/fixtures';
 import { ensureSiteExpiryNoticeData } from '../ensure-site-expiry-notice-data';
 import { PURCHASES_STALE_TIME } from '../use-site-expiry-notice';
+import type { SiteOptions } from '@automattic/api-core';
 
 const api = () => nock( 'https://public-api.wordpress.com' );
 const upgrades = ( purchases: unknown[] ) =>
 	api().get( '/rest/v1.2/upgrades' ).query( true ).reply( 200, purchases );
 const site = ( is_wpcom_atomic = false ) => ( { ID: SITE_ID, is_wpcom_atomic } );
+const siteWithStep = ( atomic_revival_step: SiteOptions[ 'atomic_revival_step' ] ) => ( {
+	...site(),
+	options: { atomic_revival_step } as SiteOptions,
+} );
 
 const PURCHASES_KEY = [ 'upgrades', 'site', SITE_ID ];
 const CURRENT_USER_KEY = [ 'site', SITE_ID, 'users', 'current' ];
@@ -51,6 +60,33 @@ test.each( [
 		expect( meta.isDone() ).toBe( fetchesMeta );
 	}
 );
+
+test( 'a step on a Simple site settles the transfer and the dismissal meta', async () => {
+	upgrades( [] )
+		.get( `/wpcom/v2/sites/${ SITE_ID }/atomic/transfers/latest` )
+		.query( true )
+		.reply( 200, revertedTransfer( 10 ) )
+		.get( `/wp/v2/sites/${ SITE_ID }/users/me` )
+		.query( true )
+		.reply( 200, { id: 1, name: 'me', slug: 'me', meta: {} } );
+
+	await ensureSiteExpiryNoticeData( siteWithStep( 'renew-plan' ) );
+
+	expect( queryClient.getQueryData( TRANSFER_KEY ) ).toBeDefined();
+	expect( queryClient.getQueryData( CURRENT_USER_KEY ) ).toBeDefined();
+} );
+
+test( 'a null step makes no transfer request', async () => {
+	upgrades( [] );
+	const transfer = api()
+		.get( `/wpcom/v2/sites/${ SITE_ID }/atomic/transfers/latest` )
+		.query( true )
+		.reply( 200, revertedTransfer( 10 ) );
+
+	await ensureSiteExpiryNoticeData( siteWithStep( null ) );
+
+	expect( transfer.isDone() ).toBe( false );
+} );
 
 test( 'refetches purchases the hook would consider stale', async () => {
 	// A persisted copy from an earlier visit may predate the plan's lapse; the

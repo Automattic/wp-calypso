@@ -110,7 +110,7 @@ export function AtomicRevivalNotice( {
 		recordTracksEvent( 'calypso_purchases_plan_expiry_notice_impression', eventProperties );
 	}, [ recordTracksEvent, eventProperties ] );
 
-	const recordClick = ( action: string, cta: 'primary' | 'secondary' | 'link' ) =>
+	const recordClick = ( action: string, cta: 'primary' | 'support' | 'link' ) =>
 		recordTracksEvent( 'calypso_purchases_plan_expiry_notice_click', {
 			...eventProperties,
 			action,
@@ -144,7 +144,7 @@ export function AtomicRevivalNotice( {
 		<NoticeActionButton
 			variant="outline"
 			onClick={ () => {
-				recordClick( 'contact-support', 'secondary' );
+				recordClick( 'contact-support', 'support' );
 				onContactSupport( content.supportMessage );
 			} }
 		>

@@ -74,7 +74,7 @@ export function useSiteExpiryNoticeCandidate(): SiteExpiryNoticeCandidate | null
 				recordTracksEvent={ recordTracksEvent }
 				viewOtherPlansUrl={ getSitePlanUpgradeUrl( site ) }
 				activateHostingUrl={ addQueryArgs( wpcomLink( `/hosting-features/${ site.slug }` ), {
-					redirect_to: redirectToDashboardLink(),
+					redirect_to: redirectToDashboardLink( { supportBackport: true } ),
 				} ) }
 				restoreBackupUrl={ getBackupUrl( site ) }
 			/>

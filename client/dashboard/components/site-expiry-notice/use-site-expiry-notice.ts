@@ -8,6 +8,7 @@ import {
 	getPurchaseExpiryCutoff,
 	isPlanExpiryNoticeDismissed,
 } from './dismissal';
+import { isDismissalDatedFromRevert } from './get-atomic-revival-step';
 import type { PlanExpiryNoticeStage } from '../plan-expiry-notice';
 import type { AtomicRevivalStep } from './get-atomic-revival-step';
 import type { AtomicTransfer, Purchase } from '@automattic/api-core';
@@ -164,10 +165,13 @@ export function useSiteExpiryNotice(
 	// Only a Simple site with no plan can be past the revert. The generic notice
 	// is for servers that don't send the step yet, so only then is it probed for.
 	const mayBeReverted = hasPurchases && ! purchase && ! isAtomic && atomicRevivalStep === undefined;
+	// A plan with a notice of its own outranks the step.
+	const revivalStep = hasPurchases && ! stage ? atomicRevivalStep : null;
+	const needsRevertedAt = mayBeReverted || isDismissalDatedFromRevert( revivalStep );
 
 	const { data: latestTransfer, isPending: isTransferPending } = useQuery( {
 		...siteExpiryTransferQuery( siteId ),
-		enabled: mayBeReverted,
+		enabled: needsRevertedAt,
 		// The 404 for a site that was never transferred is a cached answer, not
 		// a failure: the loader stored it, and refetching it on mount would make
 		// the first render pending and the notice pop in a round trip late. This
@@ -176,11 +180,9 @@ export function useSiteExpiryNotice(
 		// reload, which is preferred to a late pop-in.
 		retryOnMount: false,
 	} );
-	const revertedAt = mayBeReverted ? parseRevertedAt( latestTransfer ) : null;
+	const revertedAt = needsRevertedAt ? parseRevertedAt( latestTransfer ) : null;
 	const isInRevertWindow =
 		revertedAt !== null && -getCalendarDaysUntil( new Date( revertedAt ) ) < REVERT_NOTICE_DAYS;
-	// A plan with a notice of its own outranks the step.
-	const revivalStep = hasPurchases && ! stage ? atomicRevivalStep : null;
 
 	// `dataUpdatedAt` rather than `isFetchedAfterMount`: the loader has usually
 	// fetched the meta already, and a cache the loader filled is a fetch too.
@@ -223,9 +225,12 @@ export function useSiteExpiryNotice(
 			: state;
 	}
 
-	// Any stamp hides every step: the reference time of 0 lets no dismissal expire.
 	if ( revivalStep ) {
-		return unlessDismissed( { kind: 'revival', step: revivalStep }, 0 );
+		if ( isDismissalDatedFromRevert( revivalStep ) && isTransferPending ) {
+			return null;
+		}
+		// Without a revert time to date it from, any stamp counts.
+		return unlessDismissed( { kind: 'revival', step: revivalStep }, revertedAt ?? 0 );
 	}
 
 	if ( ! mayBeReverted || isTransferPending || ! isInRevertWindow ) {

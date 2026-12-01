@@ -322,12 +322,6 @@ describe( 'useSiteExpiryNotice: reverted state', () => {
 } );
 
 describe( 'useSiteExpiryNotice: the server’s revival step', () => {
-	test( 'with the option absent a reverted Simple site gets the generic notice', async () => {
-		mockApi( { purchases: [], transfer: revertedTransfer( 10 ), meta: {} } );
-		const { result } = renderNotice( { atomicRevivalStep: undefined } );
-		await waitFor( () => expect( result.current ).toMatchObject( { kind: 'reverted' } ) );
-	} );
-
 	test( 'with the option null a reverted Simple site gets no notice, and no probe', async () => {
 		mockApi( { purchases: [], transfer: revertedTransfer( 10 ), meta: {} } );
 		const { result, queryClient, waitForSettled } = renderNotice( { atomicRevivalStep: null } );
@@ -336,7 +330,7 @@ describe( 'useSiteExpiryNotice: the server’s revival step', () => {
 		expect( queryClient.getQueryState( TRANSFER_KEY )?.dataUpdatedAt ?? 0 ).toBe( 0 );
 	} );
 
-	test( 'a step shows from the option and the dismissal meta, with no transfer probe', async () => {
+	test( 'restore-backup shows from the option and the dismissal meta, with no transfer probe', async () => {
 		const unmatched: string[] = [];
 		const onNoMatch = ( request: { path: string } ) => unmatched.push( request.path );
 		nock.emitter.on( 'no match', onNoMatch );
@@ -348,11 +342,14 @@ describe( 'useSiteExpiryNotice: the server’s revival step', () => {
 			.query( true )
 			.reply( 200, { id: 1, name: 'me', slug: 'me', meta: { [ DISMISS_KEY ]: 0 } } );
 
-		const { result, queryClient } = renderNotice( { atomicRevivalStep: 'renew-plan' } );
+		const { result, queryClient } = renderNotice( {
+			isAtomic: true,
+			atomicRevivalStep: 'restore-backup',
+		} );
 		await waitFor( () =>
 			expect( result.current ).toEqual( {
 				kind: 'revival',
-				step: 'renew-plan',
+				step: 'restore-backup',
 				dismissMetaKey: DISMISS_KEY,
 			} )
 		);
@@ -364,10 +361,39 @@ describe( 'useSiteExpiryNotice: the server’s revival step', () => {
 		expect( unmatched ).toEqual( [] );
 	} );
 
-	test( 'any dismissal stamp on the site’s key hides the step', async () => {
-		mockApi( { purchases: [], meta: { [ DISMISS_KEY ]: 1 } } );
-		const { result, waitForSettled } = renderNotice( { atomicRevivalStep: 'activate-hosting' } );
+	test( 'a purchase-backed notice outranks the step, with neither the transfer nor the meta asked for', async () => {
+		mockApi( {
+			purchases: [ makePurchase( { expiry_date: expiryInDays( 3 ) } ) ],
+			transfer: revertedTransfer( 10 ),
+			meta: { [ DISMISS_KEY ]: 0 },
+		} );
+		const { result, queryClient } = renderNotice( { atomicRevivalStep: 'renew-plan' } );
+		await waitFor( () =>
+			expect( result.current ).toMatchObject( { kind: 'purchase', stage: 'final-window' } )
+		);
+		for ( const key of [ TRANSFER_KEY, CURRENT_USER_KEY ] ) {
+			expect( queryClient.getQueryState( key )?.dataUpdatedAt ?? 0 ).toBe( 0 );
+		}
+	} );
+
+	test.each( [
+		[ 'older than the revert does not hide', -3600, true ],
+		[ 'newer than the revert hides', 3600, false ],
+	] )( 'a stamp %s renew-plan', async ( _, offsetSeconds, isShown ) => {
+		const transfer = revertedTransfer( 10 );
+		const revertedAtSeconds = Math.floor( revertedAtMs( transfer ) / 1000 );
+		mockApi( {
+			purchases: [],
+			transfer,
+			meta: { [ DISMISS_KEY ]: revertedAtSeconds + offsetSeconds },
+		} );
+		const { result, waitForSettled } = renderNotice( { atomicRevivalStep: 'renew-plan' } );
+		await waitForSettled( TRANSFER_KEY );
 		await waitForSettled( CURRENT_USER_KEY );
-		expect( result.current ).toBeNull();
+		await waitFor( () =>
+			expect( result.current ).toEqual(
+				isShown ? { kind: 'revival', step: 'renew-plan', dismissMetaKey: DISMISS_KEY } : null
+			)
+		);
 	} );
 } );
