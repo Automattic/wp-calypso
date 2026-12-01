@@ -105,7 +105,6 @@ export default function MonitoringResponseTypesCard( {
 				/>
 				<HStack alignment="center">
 					<PieChart
-						chartId="response-types-chart"
 						thickness={ 0.3 }
 						gapScale={ 0.02 }
 						size={ 300 }
