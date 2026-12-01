@@ -20,6 +20,7 @@ import { withLocale } from 'calypso/landing/stepper/declarative-flow/helpers/wit
 import { getPlanCartItem } from 'calypso/lib/cart-values/cart-items';
 import { getQueryArgs } from 'calypso/lib/query-args';
 import { addQueryArgs, pathToUrl } from 'calypso/lib/url';
+import { createDirectInstallToken } from 'calypso/my-sites/marketplace/pages/marketplace-product-install/direct-install-token';
 import { generateFlows } from 'calypso/signup/config/flows-pure';
 import stepConfig from './steps';
 
@@ -223,10 +224,11 @@ function getWithPluginDestination( { siteSlug, pluginParameter, pluginBillingPer
 		return `/marketplace/thank-you/${ siteSlug }?plugins=${ pluginParameter }`;
 	}
 
-	// Otherwise send to the installation page. Mark the redirect as trusted (directInstall) so the
-	// page initiates the transfer/install itself — the in-memory purchase-flow handoff it normally
-	// relies on doesn't survive this redirect out of signup.
-	return `/marketplace/plugin/${ pluginParameter }/install/${ siteSlug }?directInstall=1`;
+	// Otherwise send to the installation page. The in-memory purchase-flow handoff it normally relies
+	// on doesn't survive this redirect out of signup, so pass a single-use token (directInstall) that
+	// this tab stored. The page consumes it and starts the transfer/install itself.
+	const token = createDirectInstallToken();
+	return `/marketplace/plugin/${ pluginParameter }/install/${ siteSlug }?directInstall=${ token }`;
 }
 
 function getEditorDestination( dependencies ) {

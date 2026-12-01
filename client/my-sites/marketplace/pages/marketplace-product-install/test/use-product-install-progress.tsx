@@ -16,6 +16,7 @@ import { THEMES_REQUEST_SUCCESS } from 'calypso/state/themes/action-types';
 import themesReducer from 'calypso/state/themes/reducer';
 import uiReducer from 'calypso/state/ui/reducer';
 import { renderHookWithProvider } from 'calypso/test-helpers/testing-library';
+import { createDirectInstallToken } from '../direct-install-token';
 import { INSTALL_DEADLINE_MS } from '../use-install-deadline';
 import { useProductInstall } from '../use-product-install';
 
@@ -147,9 +148,10 @@ const marketplaceHandoff = {
 	},
 };
 
-const directInstallAuthorization = {
-	route: { query: { current: { directInstall: '1' } } },
-};
+// A redirect Calypso produced in this tab: the token is in storage, so the page may install.
+const directInstallAuthorization = () => ( {
+	route: { query: { current: { directInstall: createDirectInstallToken() } } },
+} );
 
 const jetpackSite = {
 	ui: { selectedSiteId: SITE_ID },
@@ -251,6 +253,78 @@ describe( 'useProductInstall progression', () => {
 		expect( activatePlugin ).toHaveBeenCalledTimes( 1 );
 		expect( activatePlugin ).toHaveBeenCalledWith( SITE_ID, { slug: 'give', id: 'give/give' } );
 		expect( result.current.currentStep ).toBe( 2 );
+	} );
+
+	it( 'installs in place when the redirect carries a stored direct-install token', async () => {
+		const { result } = renderProgress(
+			{ pluginSlug: 'give' },
+			{ ...directInstallAuthorization(), ...jetpackSite }
+		);
+
+		expect( installPlugin ).toHaveBeenCalledTimes( 1 );
+		expect( installPlugin ).toHaveBeenCalledWith(
+			SITE_ID,
+			expect.objectContaining( { slug: 'give' } ),
+			false
+		);
+		expect( result.current.currentStep ).toBe( 1 );
+	} );
+
+	it( 'starts an Atomic transfer when the redirect carries a stored direct-install token', async () => {
+		renderProgress(
+			{ pluginSlug: 'give' },
+			{
+				...directInstallAuthorization(),
+				...simpleAtomicEligibleSite,
+				plugins: { wporg: { items: wporgItems } },
+			}
+		);
+
+		await advance( 2000 );
+		await waitFor( () => expect( initiatePluginTransfer ).toHaveBeenCalledTimes( 1 ) );
+	} );
+
+	// A crafted link must not install, transfer or activate anything on its own.
+	it.each( [
+		[ 'the old trusted flag', '1' ],
+		[ 'a token this tab never stored', 'b1946ac9-2dd8-4e1b-9c2e-5d0f6c3f1a7e' ],
+	] )( 'installs nothing when directInstall is %s', async ( _label, directInstall ) => {
+		const directInstallWithoutToken = { route: { query: { current: { directInstall } } } };
+
+		for ( const site of [ jetpackSite, simpleAtomicEligibleSite ] ) {
+			const { unmount } = renderProgress(
+				{ pluginSlug: 'give' },
+				{ ...directInstallWithoutToken, ...site, plugins: { wporg: { items: wporgItems } } }
+			);
+			await advance( INSTALL_DEADLINE_MS + 10000 );
+			unmount();
+		}
+
+		for ( const site of [ jetpackSite, simpleAtomicEligibleSite ] ) {
+			const { result, store, unmount } = renderProgress(
+				{ themeSlug: THEME_SLUG },
+				{ ...directInstallWithoutToken, ...site }
+			);
+			await act( async () => {
+				store.dispatch( {
+					type: THEMES_REQUEST_SUCCESS,
+					siteId: 'wporg',
+					query: {},
+					themes: [ { id: THEME_SLUG, name: 'Twenty Twenty-Four' } ],
+					found: 1,
+				} );
+			} );
+			await advance( INSTALL_DEADLINE_MS + 10000 );
+			// The page falls back to the same handling as a visit without directInstall.
+			expect( result.current.error ).toEqual( { type: 'theme-direct-install' } );
+			unmount();
+		}
+
+		expect( installPlugin ).not.toHaveBeenCalled();
+		expect( activatePlugin ).not.toHaveBeenCalled();
+		expect( initiatePluginTransfer ).not.toHaveBeenCalled();
+		expect( initiateAtomicTransfer ).not.toHaveBeenCalled();
+		expect( installAndActivateTheme ).not.toHaveBeenCalled();
 	} );
 
 	it( 'installs in place despite an unrelated non-settled transfer record', async () => {
@@ -356,7 +430,7 @@ describe( 'useProductInstall progression', () => {
 		const firstRender = renderProgress(
 			{ pluginSlug: 'give' },
 			{
-				...directInstallAuthorization,
+				...directInstallAuthorization(),
 				...simpleAtomicEligibleSite,
 				plugins: { wporg: { items: wporgItems } },
 			}
@@ -368,7 +442,7 @@ describe( 'useProductInstall progression', () => {
 		const { result } = renderProgress(
 			{ pluginSlug: 'give' },
 			{
-				...directInstallAuthorization,
+				...directInstallAuthorization(),
 				...simpleAtomicEligibleSite,
 				plugins: { wporg: { items: wporgItems } },
 			}
@@ -435,7 +509,7 @@ describe( 'useProductInstall progression', () => {
 		const { result } = renderProgress(
 			{ pluginSlug: 'give' },
 			{
-				...directInstallAuthorization,
+				...directInstallAuthorization(),
 				...simpleAtomicEligibleSite,
 				plugins: { wporg: { items: wporgItems } },
 			}
@@ -457,7 +531,7 @@ describe( 'useProductInstall progression', () => {
 		const { result, store } = renderProgress(
 			{ pluginSlug: 'give' },
 			{
-				...directInstallAuthorization,
+				...directInstallAuthorization(),
 				...simpleAtomicEligibleSite,
 				plugins: { wporg: { items: wporgItems } },
 			}
@@ -484,7 +558,7 @@ describe( 'useProductInstall progression', () => {
 			{
 				reducers,
 				initialState: {
-					...directInstallAuthorization,
+					...directInstallAuthorization(),
 					...simpleAtomicEligibleSite,
 					plugins: { wporg: { items: wporgItems } },
 				},
@@ -522,7 +596,7 @@ describe( 'useProductInstall progression', () => {
 			{
 				reducers,
 				initialState: {
-					...directInstallAuthorization,
+					...directInstallAuthorization(),
 					...simpleAtomicEligibleSite,
 					plugins: { wporg: { items: wporgItems } },
 				},
@@ -579,7 +653,7 @@ describe( 'useProductInstall progression', () => {
 		const { result } = renderProgress(
 			{ pluginSlug: 'give' },
 			{
-				...directInstallAuthorization,
+				...directInstallAuthorization(),
 				...simpleAtomicEligibleSite,
 				plugins: { wporg: { items: wporgItems } },
 			}
@@ -596,7 +670,7 @@ describe( 'useProductInstall progression', () => {
 		const { result } = renderProgress(
 			{ pluginSlug: 'give' },
 			{
-				...directInstallAuthorization,
+				...directInstallAuthorization(),
 				...simpleAtomicEligibleSite,
 				plugins: { wporg: { items: wporgItems } },
 			}
@@ -729,7 +803,7 @@ describe( 'useProductInstall progression', () => {
 		const { result } = renderProgress(
 			{ pluginSlug: 'give' },
 			{
-				...directInstallAuthorization,
+				...directInstallAuthorization(),
 				...simpleAtomicEligibleSite,
 				plugins: { wporg: { items: wporgItems } },
 			}
@@ -795,7 +869,7 @@ describe( 'useProductInstall progression', () => {
 		renderProgress(
 			{ pluginSlug: 'give' },
 			{
-				...directInstallAuthorization,
+				...directInstallAuthorization(),
 				...simpleAtomicEligibleSite,
 				plugins: { wporg: { items: wporgItems } },
 			}

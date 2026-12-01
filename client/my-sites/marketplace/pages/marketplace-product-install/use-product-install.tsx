@@ -53,6 +53,7 @@ import {
 	getSelectedSiteId,
 	getSelectedSiteSlug,
 } from 'calypso/state/ui/selectors';
+import { consumeDirectInstallToken } from './direct-install-token';
 import { chooseInstallStrategy } from './install-strategy';
 import { getReinstallSlug } from './reinstall-slug';
 import { useDelayedCondition } from './use-delayed-condition';
@@ -182,11 +183,25 @@ export function useProductInstall( {
 	const installFlowInitiatedRef = useRef( false );
 	const [ atomicFlow, setAtomicFlow ] = useState( false );
 	const [ userDirectInstallationAllowed, setUserDirectInstallationAllowed ] = useState( false );
-	// The signup flow reaches this page via a full-page redirect that drops the in-memory handoff
-	// state. A trusted redirect (directInstall) authorizes the install directly, rather than
-	// waiting on handoff state that will never arrive.
-	const directInstallFromSignup = useSelector( getCurrentQueryArguments )?.directInstall != null;
-	const directInstallationAllowed = userDirectInstallationAllowed || directInstallFromSignup;
+	// Some flows reach this page via a full-page redirect that drops the in-memory handoff state.
+	// Before that redirect, Calypso stores a single-use token in this tab and puts it in the URL as
+	// directInstall. A token that is in storage authorizes the install; a link someone else built
+	// has no stored token, so it gets the same no-direct-access handling as a plain visit.
+	// Consuming deletes the token, so a re-render must reuse the verdict rather than consume again,
+	// or it would revoke the authorization in the middle of the install.
+	const directInstallParam = useSelector( getCurrentQueryArguments )?.directInstall;
+	const directInstallVerdictRef = useRef< { token: unknown; allowed: boolean } | null >( null );
+	if (
+		! directInstallVerdictRef.current ||
+		directInstallVerdictRef.current.token !== directInstallParam
+	) {
+		directInstallVerdictRef.current = {
+			token: directInstallParam,
+			allowed: consumeDirectInstallToken( directInstallParam ),
+		};
+	}
+	const directInstallFromRedirect = directInstallVerdictRef.current.allowed;
+	const directInstallationAllowed = userDirectInstallationAllowed || directInstallFromRedirect;
 	const translate = useTranslate();
 	const dispatch = useDispatch();
 	const selectedSiteSlug = useSelector( getSelectedSiteSlug );
