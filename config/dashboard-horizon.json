@@ -43,7 +43,7 @@
 		"notifications/subscriber-alerts-default-on": true,
 		"notifications/view-settings": true,
 		"onboarding/interval-dropdown": true,
-		"performance/apm": false,
+		"performance/apm": true,
 		"performance/test-url-override": true,
 		"plans/migration-trial": true,
 		"plans/scheduled-term-change": true,
