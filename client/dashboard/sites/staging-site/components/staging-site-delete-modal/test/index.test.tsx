@@ -67,16 +67,14 @@ function mockProductionSite() {
 		} );
 }
 
-function mockStagingSiteDelete( status = 200, body: object = {} ) {
-	return (
-		nock( 'https://public-api.wordpress.com:443' )
-			.delete( '/wpcom/v2/sites/1/staging-site/2' )
-			// Keeps the deletion pending long enough for the tests to see the disabled buttons.
-			.reply( async () => {
-				await new Promise( ( resolve ) => setTimeout( resolve, 100 ) );
-				return [ status, body ];
-			} )
-	);
+// The deletion replies once `until` resolves, so a test can check the pending state first.
+function mockStagingSiteDelete( status = 200, body: object = {}, until?: Promise< void > ) {
+	return nock( 'https://public-api.wordpress.com:443' )
+		.delete( '/wpcom/v2/sites/1/staging-site/2' )
+		.reply( async () => {
+			await until;
+			return [ status, body ];
+		} );
 }
 
 function mockSyncState( status: string ) {
@@ -149,7 +147,11 @@ describe( 'StagingSiteDeleteModal', () => {
 	describe( 'Loading State', () => {
 		test( 'disables buttons when mutation is pending', async () => {
 			const user = userEvent.setup();
-			mockStagingSiteDelete();
+			let release!: () => void;
+			const released = new Promise< void >( ( resolve ) => {
+				release = resolve;
+			} );
+			mockStagingSiteDelete( 200, {}, released );
 			mockProductionSite();
 			render( <StagingSiteDeleteModal site={ mockStagingSite } onClose={ vi.fn() } /> );
 			await waitFor( () => expect( getButton( 'Delete staging site' ) ).toBeEnabled() );
@@ -158,6 +160,7 @@ describe( 'StagingSiteDeleteModal', () => {
 
 			expect( getButton( 'Cancel' ) ).toBeDisabled();
 			expect( getButton( 'Delete staging site' ) ).toBeDisabled();
+			release();
 		} );
 	} );
 

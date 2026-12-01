@@ -1299,7 +1299,8 @@ export function mockGetSiteDomainsEndpoint( response: unknown[] ) {
 }
 
 // nock runs body matchers for requests to other paths too, so record the body when replying.
-// A test can still reject a body by making `endpoint` return false, as nock does for no match.
+// A test can still reject a body by making `endpoint` return false, as nock does for no match:
+// checkout-contact-autocomplete's signup validation spy does.
 function replyRecordingBody(
 	endpoint: ( body: unknown ) => unknown,
 	endpointResponse: () => unknown

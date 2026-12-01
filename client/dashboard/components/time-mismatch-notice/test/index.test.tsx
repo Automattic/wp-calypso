@@ -165,11 +165,14 @@ describe( 'TimeMismatchNotice', () => {
 		const offsetHours = getOffsetHours();
 		mockPreferences();
 
+		let release!: () => void;
+		const released = new Promise< void >( ( resolve ) => {
+			release = resolve;
+		} );
 		nock( 'https://public-api.wordpress.com:443' )
 			.post( '/rest/v1.1/me/preferences' )
-			// Keeps the dismissal pending long enough for the test to see the notice hidden.
 			.reply( async () => {
-				await new Promise( ( resolve ) => setTimeout( resolve, 100 ) );
+				await released;
 				return [ 200, { calypso_preferences: {} } ];
 			} );
 
@@ -184,5 +187,6 @@ describe( 'TimeMismatchNotice', () => {
 		// Click dismiss to start the mutation — notice hides immediately (isPending)
 		await user.click( await screen.findByRole( 'button', { name: /dismiss/i } ) );
 		expect( screen.queryByRole( 'button', { name: /dismiss/i } ) ).toBeNull();
+		release();
 	} );
 } );

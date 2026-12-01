@@ -85,16 +85,19 @@ function mockSettings( settings: SiteSettings ) {
 		.reply( 200, { settings } );
 }
 
+// The save stays pending until the test calls `release`, so it can check the disabled button.
 function mockSettingsSaved( settings: SiteSettings ) {
-	return (
-		nock( 'https://public-api.wordpress.com' )
-			.post( `/rest/v1.4/sites/${ site.ID }/settings`, settings )
-			// Keeps the save pending long enough for the tests to see the disabled button.
-			.reply( async () => {
-				await new Promise( ( resolve ) => setTimeout( resolve, 100 ) );
-				return [ 200 ];
-			} )
-	);
+	let release!: () => void;
+	const released = new Promise< void >( ( resolve ) => {
+		release = resolve;
+	} );
+	const scope = nock( 'https://public-api.wordpress.com' )
+		.post( `/rest/v1.4/sites/${ site.ID }/settings`, settings )
+		.reply( async () => {
+			await released;
+			return [ 200 ];
+		} );
+	return { scope, release };
 }
 
 describe( '<SiteVisibilitySettings>', () => {
@@ -215,7 +218,7 @@ describe( '<SiteVisibilitySettings>', () => {
 				wpcom_public_coming_soon: 0,
 				wpcom_data_sharing_opt_out: true,
 			} );
-			const scope = mockSettingsSaved( {
+			const { scope, release } = mockSettingsSaved( {
 				blog_public: -1,
 				wpcom_data_sharing_opt_out: false,
 				wpcom_public_coming_soon: 0,
@@ -234,6 +237,7 @@ describe( '<SiteVisibilitySettings>', () => {
 			await user.click( saveButton );
 
 			expect( saveButton ).toBeDisabled();
+			release();
 
 			await waitFor( () => {
 				expect( scope.isDone() ).toBe( true );
@@ -250,7 +254,7 @@ describe( '<SiteVisibilitySettings>', () => {
 				wpcom_public_coming_soon: 0,
 				wpcom_data_sharing_opt_out: true,
 			} );
-			const scope = mockSettingsSaved( {
+			const { scope, release } = mockSettingsSaved( {
 				blog_public: 0,
 				wpcom_data_sharing_opt_out: false,
 				wpcom_public_coming_soon: 1,
@@ -270,6 +274,7 @@ describe( '<SiteVisibilitySettings>', () => {
 			await user.click( saveButton );
 
 			expect( saveButton ).toBeDisabled();
+			release();
 
 			await waitFor( () => {
 				expect( scope.isDone() ).toBe( true );
@@ -286,7 +291,7 @@ describe( '<SiteVisibilitySettings>', () => {
 				wpcom_public_coming_soon: 1,
 				wpcom_data_sharing_opt_out: false,
 			} );
-			const scope = mockSettingsSaved( {
+			const { scope, release } = mockSettingsSaved( {
 				blog_public: 1,
 				wpcom_data_sharing_opt_out: false,
 				wpcom_public_coming_soon: 0,
@@ -315,6 +320,7 @@ describe( '<SiteVisibilitySettings>', () => {
 			await user.click( saveButton );
 
 			expect( saveButton ).toBeDisabled();
+			release();
 
 			await waitFor( () => {
 				expect( scope.isDone() ).toBe( true );
@@ -331,7 +337,7 @@ describe( '<SiteVisibilitySettings>', () => {
 				wpcom_public_coming_soon: 0,
 				wpcom_data_sharing_opt_out: false,
 			} );
-			const scope = mockSettingsSaved( {
+			const { scope, release } = mockSettingsSaved( {
 				blog_public: 0,
 				wpcom_data_sharing_opt_out: true,
 				wpcom_public_coming_soon: 0,
@@ -361,6 +367,7 @@ describe( '<SiteVisibilitySettings>', () => {
 			await user.click( saveButton );
 
 			expect( saveButton ).toBeDisabled();
+			release();
 
 			await waitFor( () => {
 				expect( scope.isDone() ).toBe( true );
@@ -377,7 +384,7 @@ describe( '<SiteVisibilitySettings>', () => {
 				wpcom_public_coming_soon: 0,
 				wpcom_data_sharing_opt_out: true,
 			} );
-			const scope = mockSettingsSaved( {
+			const { scope, release } = mockSettingsSaved( {
 				blog_public: 1,
 				wpcom_data_sharing_opt_out: true,
 				wpcom_public_coming_soon: 0,
@@ -405,6 +412,7 @@ describe( '<SiteVisibilitySettings>', () => {
 			await user.click( saveButton );
 
 			expect( saveButton ).toBeDisabled();
+			release();
 
 			await waitFor( () => {
 				expect( scope.isDone() ).toBe( true );
@@ -577,7 +585,7 @@ describe( '<SiteVisibilitySettings>', () => {
 				wpcom_public_coming_soon: 0,
 				wpcom_data_sharing_opt_out: false,
 			} );
-			const scope = mockSettingsSaved( {
+			const { scope, release } = mockSettingsSaved( {
 				blog_public: 1,
 				wpcom_data_sharing_opt_out: false,
 				wpcom_public_coming_soon: 0,
@@ -598,6 +606,7 @@ describe( '<SiteVisibilitySettings>', () => {
 			await user.click( saveButton );
 
 			expect( saveButton ).toBeDisabled();
+			release();
 
 			await waitFor( () => {
 				expect( scope.isDone() ).toBe( true );

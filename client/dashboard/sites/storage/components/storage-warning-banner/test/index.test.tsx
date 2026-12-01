@@ -11,6 +11,8 @@ interface TestOptions {
 	storage_used_bytes: number;
 	max_storage_bytes: number;
 	isDismissed?: boolean | string;
+	// The dismissal save replies once this resolves.
+	saveReleased?: Promise< void >;
 }
 
 const siteId = 123;
@@ -18,7 +20,7 @@ const siteId = 123;
 // Only mocks site and settings fields that are necessary for the tests.
 // Feel free to add more fields as they are needed.
 function mockTestEndpoints( options: TestOptions ) {
-	const { storage_used_bytes, max_storage_bytes, isDismissed = false } = options;
+	const { storage_used_bytes, max_storage_bytes, isDismissed = false, saveReleased } = options;
 
 	const mediaStorage = {
 		storage_used_bytes,
@@ -39,9 +41,8 @@ function mockTestEndpoints( options: TestOptions ) {
 		.query( true )
 		.reply( 200, { calypso_preferences: preferences } )
 		.post( '/rest/v1.1/me/preferences' )
-		// Keeps the save pending long enough for the test to see the banner hidden.
 		.reply( 200, async ( request: Request ) => {
-			await new Promise( ( resolve ) => setTimeout( resolve, 100 ) );
+			await saveReleased;
 			return request.json();
 		} );
 
@@ -95,10 +96,15 @@ test( 'banner can not be dismissed when storage is exceeded', async () => {
 
 test( 'banner can be dismissed when storage is over 80%', async () => {
 	const user = userEvent.setup();
+	let release!: () => void;
+	const released = new Promise< void >( ( resolve ) => {
+		release = resolve;
+	} );
 	mockTestEndpoints( {
 		storage_used_bytes: 850,
 		max_storage_bytes: 1000,
 		isDismissed: false,
+		saveReleased: released,
 	} );
 
 	renderTestBanner();
@@ -112,4 +118,5 @@ test( 'banner can be dismissed when storage is over 80%', async () => {
 	await waitFor( () =>
 		expect( screen.queryByText( 'Your site is low on storage' ) ).not.toBeInTheDocument()
 	);
+	release();
 } );
