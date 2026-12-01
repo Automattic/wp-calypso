@@ -49,6 +49,7 @@ import {
 	check,
 } from '@wordpress/icons';
 import { Link } from '@wordpress/ui';
+import { useState } from 'react';
 import { useAnalytics } from '../../../app/analytics';
 import { useAuth } from '../../../app/auth';
 import Breadcrumbs from '../../../app/breadcrumbs';
@@ -65,6 +66,7 @@ import { withSnackbar } from '../../../app/snackbars/with-snackbar';
 import { ActionList } from '../../../components/action-list';
 import { Card, CardBody } from '../../../components/card';
 import ClipboardInputControl from '../../../components/clipboard-input-control';
+import ConfirmModal from '../../../components/confirm-modal';
 import { useFormattedTime } from '../../../components/formatted-time';
 import Grid from '../../../components/grid';
 import InlineSupportLink from '../../../components/inline-support-link';
@@ -131,6 +133,7 @@ import {
 	isEmailPlanManagementEnabled,
 } from './email-plan';
 import { getCancelButtonCopy, getRemoveButtonCopy } from './get-cancel-remove-copy';
+import { getDisableAutoRenewWarning } from './get-disable-auto-renew-warning';
 import { getPlanChangeAction } from './get-plan-change-action';
 import JetpackLicenseKeyCard from './jetpack-license-key-card';
 import { PurchaseNotice } from './purchase-notice';
@@ -1106,6 +1109,10 @@ const form = {
 };
 
 export function ManageSubscriptionCard( { purchase }: { purchase: Purchase } ) {
+	const locale = useLocale();
+	const hasEnTranslation = useHasEnTranslation();
+	const disableAutoRenewWarning = getDisableAutoRenewWarning( purchase, locale, hasEnTranslation );
+	const [ isDisableAutoRenewWarningOpen, setIsDisableAutoRenewWarningOpen ] = useState( false );
 	const {
 		mutate: setAutoRenew,
 		error,
@@ -1113,13 +1120,37 @@ export function ManageSubscriptionCard( { purchase }: { purchase: Purchase } ) {
 		variables: pendingAutoRenew,
 	} = useMutation(
 		withSnackbar( userPurchaseSetAutoRenewQuery(), {
-			success: ( _data, { autoRenew } ) =>
-				autoRenew ? __( 'Auto-renew has been enabled.' ) : __( 'Auto-renew has been disabled.' ),
+			success: ( _data, { autoRenew } ) => {
+				if ( autoRenew ) {
+					return __( 'Auto-renew has been enabled.' );
+				}
+				if (
+					disableAutoRenewWarning &&
+					hasEnTranslation(
+						'Auto-renew has been disabled and your scheduled plan change was cancelled.'
+					)
+				) {
+					return __( 'Auto-renew has been disabled and your scheduled plan change was cancelled.' );
+				}
+				return __( 'Auto-renew has been disabled.' );
+			},
 		} )
 	);
 	const { user } = useAuth();
 	const navigate = useNavigate();
 	const isSplitCancelRemoveEnabled = useIsSplitCancelRemoveEnabled();
+
+	const disableAutoRenew = () => {
+		if ( isSplitCancelRemoveEnabled ) {
+			navigate( {
+				to: cancelPurchaseRoute.fullPath,
+				params: { purchaseId: purchase.ID },
+				search: { intent: 'auto-renew' as const },
+			} );
+			return;
+		}
+		setAutoRenew( { purchaseId: purchase.ID, autoRenew: false } );
+	};
 
 	if ( String( user.ID ) !== String( purchase.user_id ) ) {
 		return null;
@@ -1155,22 +1186,40 @@ export function ManageSubscriptionCard( { purchase }: { purchase: Purchase } ) {
 					fields={ fields }
 					form={ form }
 					onChange={ ( newData ) => {
-						if ( newData.is_auto_renew_enabled !== purchase.is_auto_renew_enabled ) {
-							if ( ! newData.is_auto_renew_enabled && isSplitCancelRemoveEnabled ) {
-								navigate( {
-									to: cancelPurchaseRoute.fullPath,
-									params: { purchaseId: purchase.ID },
-									search: { intent: 'auto-renew' as const },
-								} );
-								return;
-							}
-							setAutoRenew( {
-								purchaseId: purchase.ID,
-								autoRenew: newData.is_auto_renew_enabled,
-							} );
+						if ( newData.is_auto_renew_enabled === purchase.is_auto_renew_enabled ) {
+							return;
+						}
+						if ( newData.is_auto_renew_enabled ) {
+							setAutoRenew( { purchaseId: purchase.ID, autoRenew: true } );
+						} else if ( disableAutoRenewWarning ) {
+							setIsDisableAutoRenewWarningOpen( true );
+						} else {
+							disableAutoRenew();
 						}
 					} }
 				/>
+
+				{ disableAutoRenewWarning && (
+					<ConfirmModal
+						isOpen={ isDisableAutoRenewWarningOpen }
+						__experimentalHideHeader={ ! hasEnTranslation( 'Turn off auto-renew?' ) }
+						title={ __( 'Turn off auto-renew?' ) }
+						cancelButtonText={
+							hasEnTranslation( 'Keep auto-renew' ) ? __( 'Keep auto-renew' ) : undefined
+						}
+						confirmButtonProps={ {
+							label: __( 'Turn off auto-renew' ),
+							isDestructive: true,
+						} }
+						onCancel={ () => setIsDisableAutoRenewWarningOpen( false ) }
+						onConfirm={ () => {
+							setIsDisableAutoRenewWarningOpen( false );
+							disableAutoRenew();
+						} }
+					>
+						{ disableAutoRenewWarning }
+					</ConfirmModal>
+				) }
 
 				{ error && (
 					<Notice status="error" isDismissible={ false }>
