@@ -14,6 +14,11 @@ export const WOO_CORE_PRODUCT_SLUG = 'wc-core';
 export type WooHandoffStore = {
 	url: string;
 	domain: string;
+	/**
+	 * The store's connection ID on WooCommerce.com, which `get-ssr` and a `connected-site` ticket
+	 * take. WooCommerce.com sends it from 26926-gh-Automattic/woocommerce.com on.
+	 */
+	id?: number;
 };
 
 export type WooHandoffProduct = {
@@ -40,6 +45,11 @@ export type WooHandoffData = {
 	supportedProducts: WooHandoffProduct[];
 	/** Marketplace vendors can ask vendor questions. */
 	isVendor: boolean;
+	/**
+	 * Until the merchant confirms their email address, the support form takes only account requests.
+	 * WooCommerce.com sends it from 26926-gh-Automattic/woocommerce.com on.
+	 */
+	isEmailVerified?: boolean;
 };
 
 export type WooHandoffAnswers = {
@@ -107,7 +117,7 @@ export const normalizeStoreUrl = ( url: string ) =>
  * Zendesk's High priority trigger looks for `woo_emergency`. The type tag is for filtering and
  * reporting (WOOPUBR-2398).
  */
-function getWooEmergencyTags( { isEmergency, emergencyType }: HumanRoutingFlags ): string[] {
+export function getWooEmergencyTags( { isEmergency, emergencyType }: HumanRoutingFlags ): string[] {
 	if ( ! isEmergency ) {
 		return [];
 	}
