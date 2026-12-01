@@ -1,6 +1,6 @@
 import '../../build-tools/vite/test-setup/setup-globals';
 import nock from 'nock';
-import { afterAll, beforeEach, vi } from 'vitest';
+import { afterAll, beforeAll, beforeEach, vi } from 'vitest';
 
 // jsdom's `crypto` lacks `randomUUID`, which Node's `crypto` provided outside the vm pools.
 if ( globalThis.crypto && typeof globalThis.crypto.randomUUID !== 'function' ) {
@@ -12,9 +12,18 @@ if ( globalThis.crypto && typeof globalThis.crypto.randomUUID !== 'function' ) {
 	} );
 }
 
-if ( ! nock.isActive() ) {
+// nock patches `http` and `fetch` on import. Vitest runs no `beforeAll` or `afterAll` in a file
+// whose tests are all skipped, so activate nock in `beforeAll`, or that file's nock stays in `http`.
+// By then the test file has loaded, and if it mocked `fetch` itself, it keeps its mock.
+nock.restore();
+const unpatchedFetch = globalThis.fetch;
+beforeAll( () => {
+	const fetch = globalThis.fetch;
 	nock.activate();
-}
+	if ( fetch !== unpatchedFetch ) {
+		globalThis.fetch = fetch;
+	}
+} );
 
 // nock matches a request a macrotask after it starts, so one the previous test left in flight
 // would otherwise take a mock this test sets up. Captured, so fake timers can't stall it.
