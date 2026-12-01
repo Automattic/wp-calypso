@@ -1,7 +1,8 @@
 /**
  * @vitest-environment jsdom
  */
-import { act, render, waitFor } from '@testing-library/react';
+import { act, render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { type Mock, vi } from 'vitest';
 import {
 	applyBlueprintSpec,
@@ -12,6 +13,7 @@ import {
 	waitForAtomicTransferComplete,
 	waitForBlueprintImportComplete,
 } from 'calypso/landing/stepper/utils/blueprint-archive-import';
+import { rememberSiteSpecRun } from 'calypso/landing/stepper/utils/site-spec-run';
 import { logToLogstash } from 'calypso/lib/logstash';
 import { useSiteSpec } from 'calypso/lib/site-spec';
 import { getBlueprintSiteSpecConfig, getBuildWowSiteSpecConfig } from 'calypso/lib/site-spec/utils';
@@ -56,7 +58,28 @@ vi.mock( 'calypso/landing/stepper/hooks/use-design-candidates-enabled', () => ( 
 } ) );
 
 vi.mock( '@automattic/onboarding', () => ( {
-	Step: { Loading: () => null },
+	Step: {
+		Loading: () => null,
+		TopBar: () => null,
+		Heading: ( { text, subText }: { text: string; subText: string } ) => (
+			<>
+				<h1>{ text }</h1>
+				<p>{ subText }</p>
+			</>
+		),
+		CenteredColumnLayout: ( {
+			heading,
+			children,
+		}: {
+			heading: React.ReactNode;
+			children: React.ReactNode;
+		} ) => (
+			<>
+				{ heading }
+				{ children }
+			</>
+		),
+	},
 } ) );
 
 vi.mock( 'i18n-calypso', () =>
@@ -162,6 +185,8 @@ describe( 'SiteSpec early provisioning step', () => {
 	beforeEach( () => {
 		vi.clearAllMocks();
 		window.sessionStorage.clear();
+		// The site a flow handed over in this tab, as every entry but an opened link is.
+		rememberSiteSpecRun( { siteSlug: 'example.wordpress.com', siteId: 123 } );
 		mockFlags = new Set( STREAMING_ONLY );
 		mockIsAutomattician = false;
 		mockIsAutomatticianLoading = false;
@@ -628,6 +653,8 @@ describe( 'SiteSpec blueprint archive import', () => {
 
 	beforeEach( () => {
 		vi.clearAllMocks();
+		window.sessionStorage.clear();
+		rememberSiteSpecRun( { siteSlug: 'example.wordpress.com', siteId: 123 } );
 		mockQueryParams = new URLSearchParams(
 			'blueprint_archive_import=1&blueprint_slug=961&siteSlug=example.wordpress.com&wow_funnel=blueprint'
 		);
@@ -940,5 +967,137 @@ describe( 'SiteSpec blueprint archive import', () => {
 
 			expect( startBlueprintArchiveImport ).not.toHaveBeenCalled();
 		} );
+	} );
+} );
+
+describe( 'SiteSpec run confirmation', () => {
+	const mockUseSiteSpec = useSiteSpec as Mock;
+	const wpcomPostMock = wpcom.req.post as Mock;
+	const navigation = { submit: vi.fn() };
+
+	const renderSiteSpec = () =>
+		render(
+			<SiteSpec navigation={ navigation } stepName="site-spec" flow="ai-site-builder-spec" />
+		);
+
+	const confirm = () => userEvent.click( screen.getByRole( 'button', { name: 'Start building' } ) );
+
+	beforeEach( () => {
+		vi.clearAllMocks();
+		window.sessionStorage.clear();
+		wpcomPostMock.mockResolvedValue( { blog_id: 123 } );
+	} );
+
+	it( 'asks before a build-wow run on a site no flow handed over, and names the site', async () => {
+		mockQueryParams = new URLSearchParams( 'build_wow=1&siteSlug=example.wordpress.com' );
+
+		await act( async () => {
+			renderSiteSpec();
+		} );
+
+		expect(
+			screen.getByText( 'This will change the content and design of example.wordpress.com.' )
+		).toBeVisible();
+		expect( wpcomPostMock ).not.toHaveBeenCalled();
+		expect( mockUseSiteSpec ).not.toHaveBeenCalled();
+	} );
+
+	it( 'starts the build-wow run once the customer confirms', async () => {
+		mockQueryParams = new URLSearchParams( 'build_wow=1&siteSlug=example.wordpress.com' );
+		renderSiteSpec();
+
+		await confirm();
+
+		await waitFor( () =>
+			expect( wpcomPostMock ).toHaveBeenCalledWith(
+				{ path: '/sites/example.wordpress.com/big-sky/build-wow', apiNamespace: 'wpcom/v2' },
+				{}
+			)
+		);
+		expect( mockUseSiteSpec ).toHaveBeenCalled();
+	} );
+
+	it( 'does not ask again after a confirm, so the widget can navigate to its build URL', async () => {
+		mockQueryParams = new URLSearchParams( 'build_wow=1&siteSlug=example.wordpress.com' );
+		const { unmount } = renderSiteSpec();
+		await confirm();
+		unmount();
+		vi.clearAllMocks();
+		wpcomPostMock.mockResolvedValue( { blog_id: 123 } );
+
+		await act( async () => {
+			renderSiteSpec();
+		} );
+
+		expect( screen.queryByRole( 'button', { name: 'Start building' } ) ).not.toBeInTheDocument();
+		expect( wpcomPostMock ).toHaveBeenCalledTimes( 1 );
+	} );
+
+	it( 'does not confirm a spec carried in the URL before the customer confirms', async () => {
+		mockQueryParams = new URLSearchParams(
+			'build_wow=1&siteSlug=example.wordpress.com&spec_id=spec-42'
+		);
+
+		await act( async () => {
+			renderSiteSpec();
+		} );
+
+		expect( wpcomPostMock ).not.toHaveBeenCalled();
+		expect( navigation.submit ).not.toHaveBeenCalled();
+	} );
+
+	it( 'asks when only another site was handed over', async () => {
+		rememberSiteSpecRun( { siteSlug: 'mine.wordpress.com', siteId: 123 } );
+		mockQueryParams = new URLSearchParams(
+			'build_wow=1&siteSlug=example.wordpress.com&siteId=123'
+		);
+
+		await act( async () => {
+			renderSiteSpec();
+		} );
+
+		expect( screen.getByRole( 'button', { name: 'Start building' } ) ).toBeVisible();
+		expect( wpcomPostMock ).not.toHaveBeenCalled();
+	} );
+
+	it.each( [
+		[
+			'Simple import',
+			'blueprint_simple_import=1&blueprint_slug=zoom',
+			startBlueprintSimpleImport,
+		],
+		[
+			'archive import',
+			'blueprint_archive_import=1&blueprint_slug=961',
+			startBlueprintArchiveImport,
+		],
+	] )( 'asks before a blueprint %s, then starts it', async ( _name, query, startImport ) => {
+		mockQueryParams = new URLSearchParams( `${ query }&siteSlug=example.wordpress.com&siteId=123` );
+
+		await act( async () => {
+			renderSiteSpec();
+		} );
+
+		expect( startImport ).not.toHaveBeenCalled();
+		expect( lookupBlueprintArchive ).not.toHaveBeenCalled();
+		expect( mockUseSiteSpec ).not.toHaveBeenCalled();
+
+		await confirm();
+
+		await waitFor( () => expect( startImport ).toHaveBeenCalled() );
+	} );
+
+	it( 'does not ask on a funnel run, which starts nothing here', async () => {
+		mockQueryParams = new URLSearchParams(
+			'blueprint_archive_import=1&blueprint_slug=961&siteSlug=example.wordpress.com&wow_funnel=blueprint'
+		);
+
+		await act( async () => {
+			renderSiteSpec();
+		} );
+
+		expect( screen.queryByRole( 'button', { name: 'Start building' } ) ).not.toBeInTheDocument();
+		expect( mockUseSiteSpec ).toHaveBeenCalled();
+		expect( startBlueprintArchiveImport ).not.toHaveBeenCalled();
 	} );
 } );

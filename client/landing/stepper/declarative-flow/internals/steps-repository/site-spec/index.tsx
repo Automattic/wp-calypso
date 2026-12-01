@@ -36,6 +36,10 @@ import {
 	requestBuildWowSite,
 } from 'calypso/landing/stepper/utils/build-wow';
 import {
+	isSiteSpecRunRemembered,
+	rememberSiteSpecRun,
+} from 'calypso/landing/stepper/utils/site-spec-run';
+import {
 	getWowFunnelDest,
 	getWowFunnelHandoffUrl,
 	getWowFunnelSlug,
@@ -53,6 +57,7 @@ import {
 } from 'calypso/lib/site-spec/utils';
 import wpcom from 'calypso/lib/wp';
 import { buildEarlyProvisionDestination } from './early-provisioning';
+import StartConfirmation from './start-confirmation';
 import type { Step as StepType } from '../../types';
 import './style.scss';
 
@@ -187,6 +192,24 @@ const SiteSpec: StepType = function SiteSpec( { navigation } ) {
 		siteSlug: queryParams.get( 'siteSlug' ),
 		siteId: queryParams.get( 'siteId' ),
 	} );
+	// The site this page starts work on as soon as it loads, with nothing but the URL to say
+	// so: the build-wow transfer (and build, with a spec), or the blueprint import. Only a site
+	// one of Calypso's flows handed over in this tab is started unasked. Any other visit, such
+	// as an opened link, is asked first.
+	const startsBlueprintImport =
+		shouldImportBlueprint &&
+		! isWowFunnelRun &&
+		!! blueprintArchiveSlug &&
+		!! blueprintArchiveSiteIdentifier;
+	let autoStartSiteIdentifier: string | null = null;
+	if ( activeFlow === 'build-wow' ) {
+		autoStartSiteIdentifier = buildWowSiteIdentifier;
+	} else if ( startsBlueprintImport ) {
+		autoStartSiteIdentifier = blueprintArchiveSiteIdentifier;
+	}
+	const [ isRunConfirmed, setIsRunConfirmed ] = useState(
+		() => ! autoStartSiteIdentifier || isSiteSpecRunRemembered( autoStartSiteIdentifier )
+	);
 	const messageCountRef = useRef( 0 );
 	const isSubmittingRef = useRef( false );
 	const blueprintImportStartedRef = useRef( false );
@@ -439,6 +462,7 @@ const SiteSpec: StepType = function SiteSpec( { navigation } ) {
 	const hasStartedBuildWowTransferRef = useRef( false );
 	useEffect( () => {
 		if (
+			! isRunConfirmed ||
 			activeFlow !== 'build-wow' ||
 			buildWowSpecId ||
 			! buildWowSiteIdentifier ||
@@ -460,9 +484,13 @@ const SiteSpec: StepType = function SiteSpec( { navigation } ) {
 					error: error instanceof Error ? error.message : String( error ),
 				} );
 			} );
-	}, [ activeFlow, buildWowSpecId, buildWowSiteIdentifier ] );
+	}, [ isRunConfirmed, activeFlow, buildWowSpecId, buildWowSiteIdentifier ] );
 
 	useEffect( () => {
+		if ( ! isRunConfirmed ) {
+			return;
+		}
+
 		if (
 			activeFlow === 'build-wow' &&
 			buildWowSpecId &&
@@ -478,6 +506,7 @@ const SiteSpec: StepType = function SiteSpec( { navigation } ) {
 			handleEarlyProvisionSpecConfirm( { spec_id: atomicProvisionSpecId } );
 		}
 	}, [
+		isRunConfirmed,
 		activeFlow,
 		buildWowSpecId,
 		buildWowSiteIdentifier,
@@ -648,6 +677,7 @@ const SiteSpec: StepType = function SiteSpec( { navigation } ) {
 	// all this page needs to do.
 	useEffect( () => {
 		if (
+			! isRunConfirmed ||
 			! shouldImportBlueprint ||
 			isWowFunnelRun ||
 			! blueprintArchiveSlug ||
@@ -750,6 +780,7 @@ const SiteSpec: StepType = function SiteSpec( { navigation } ) {
 				} );
 			} );
 	}, [
+		isRunConfirmed,
 		shouldImportBlueprint,
 		isWowFunnelRun,
 		isSimpleImport,
@@ -759,8 +790,28 @@ const SiteSpec: StepType = function SiteSpec( { navigation } ) {
 		setPendingAction,
 	] );
 
+	const isAwaitingRunConfirmation = ! isRunConfirmed && !! autoStartSiteIdentifier;
+	useEffect( () => {
+		if ( ! isAwaitingRunConfirmation ) {
+			return;
+		}
+		const log = activeFlow === 'build-wow' ? logBuildWowEvent : logBlueprintArchiveEvent;
+		log( 'start_confirmation_shown', { site_identifier: autoStartSiteIdentifier } );
+	}, [ isAwaitingRunConfirmation, activeFlow, autoStartSiteIdentifier ] );
+
+	// Remembered, so a reload, or the widget's own navigation to its build URL, is not asked again.
+	const confirmRun = () => {
+		const siteSlug = queryParams.get( 'siteSlug' );
+		rememberSiteSpecRun( siteSlug ? { siteSlug } : { siteId: queryParams.get( 'siteId' ) } );
+		setIsRunConfirmed( true );
+	};
+
 	let siteSpecStep = <SiteSpecContainer />;
-	if ( activeFlow === 'build-wow' && ( buildWowSpecId || isBuildWowMissingSite ) ) {
+	if ( isAwaitingRunConfirmation && autoStartSiteIdentifier ) {
+		siteSpecStep = (
+			<StartConfirmation siteIdentifier={ autoStartSiteIdentifier } onConfirm={ confirmRun } />
+		);
+	} else if ( activeFlow === 'build-wow' && ( buildWowSpecId || isBuildWowMissingSite ) ) {
 		// A spec carried from entry is confirmed on arrival and leaves this page on its own,
 		// so the interview widget would only flash (and open a fresh spec session) before
 		// the redirect.

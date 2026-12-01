@@ -74,6 +74,7 @@ import {
 	getPreselectedStorageAddOn,
 	shouldSkipPlansStep,
 } from '../../../utils/preselected-plan';
+import { rememberSiteSpecRun } from '../../../utils/site-spec-run';
 import { stepsWithRequiredLogin } from '../../../utils/steps-with-required-login';
 import {
 	clearWowFunnelSite,
@@ -609,6 +610,10 @@ const onboarding: FlowV2< typeof initialize > = {
 				// applies the spec and hands over to the site's own editor. The blueprint step
 				// already verified the blueprint exists for a Simple build.
 				if ( blueprintSimpleSlug ) {
+					rememberSiteSpecRun( {
+						siteSlug: providedDependencies.siteSlug as string,
+						siteId: providedDependencies.siteId as number,
+					} );
 					return getBlueprintArchiveSiteSpecUrl( {
 						siteSlug: providedDependencies.siteSlug as string,
 						siteId: providedDependencies.siteId as number,
@@ -625,6 +630,10 @@ const onboarding: FlowV2< typeof initialize > = {
 				// redirects to the Site Editor. The blueprint step already verified the
 				// archive exists (and stripped build_dest when it does not).
 				if ( blueprintArchiveSlug ) {
+					rememberSiteSpecRun( {
+						siteSlug: providedDependencies.siteSlug as string,
+						siteId: providedDependencies.siteId as number,
+					} );
 					return getBlueprintArchiveSiteSpecUrl( {
 						siteSlug: providedDependencies.siteSlug as string,
 						siteId: providedDependencies.siteId as number,
@@ -889,6 +898,7 @@ const onboarding: FlowV2< typeof initialize > = {
 							// the build-wow start answers with it.
 							const specSiteId = siteId && String( siteId ) !== '0' ? siteId : buildWowBlogId;
 
+							rememberSiteSpecRun( { siteSlug, siteId: specSiteId } );
 							window.location.assign(
 								getBuildWowSiteSpecUrl( {
 									siteSlug,

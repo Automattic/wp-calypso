@@ -6,6 +6,7 @@ import { resolveSelect, useDispatch, useSelect } from '@wordpress/data';
 import { type Mock, vi } from 'vitest';
 import wpcom from 'calypso/lib/wp';
 import { persistSignupDestination } from 'calypso/signup/storageUtils';
+import { isSiteSpecRunRemembered } from '../../../../utils/site-spec-run';
 import { STEPS } from '../../../internals/steps';
 import { ProcessingResult } from '../../../internals/steps-repository/processing-step/constants';
 import aiSiteBuilderOnboarding from '../ai-site-builder-onboarding';
@@ -221,6 +222,8 @@ describe( 'ai-site-builder-onboarding flow', () => {
 					graph: 'dsl',
 				} );
 				expect( persistSignupDestination ).toHaveBeenCalledWith( getRedirectTo() );
+				// The site-spec step starts its work unasked only for a site handed over in this tab.
+				expect( isSiteSpecRunRemembered( 'example.wordpress.com' ) ).toBe( true );
 
 				const checkoutBackUrl = new URL( getCheckoutParams().get( 'checkoutBackUrl' ) as string );
 				expect( checkoutBackUrl.searchParams.get( 'ref' ) ).toBe( 'new-site-popover' );

@@ -25,6 +25,7 @@ import { useQuery } from '../../../hooks/use-query';
 import { ONBOARD_STORE, SITE_STORE } from '../../../stores';
 import { getBuildWowSiteSpecUrl } from '../../../utils/build-wow';
 import { planSupportsBuildWow } from '../../../utils/build-wow-plans';
+import { rememberSiteSpecRun } from '../../../utils/site-spec-run';
 import { stepsWithRequiredLogin } from '../../../utils/steps-with-required-login';
 import { STEPS } from '../../internals/steps';
 import {
@@ -272,6 +273,10 @@ const aiSiteBuilderOnboarding: FlowV2< typeof initialize > = {
 					const ref = query.get( 'ref' );
 					const specId = query.get( 'spec_id' );
 					window.sessionStorage.removeItem( 'stored_ai_prompt' );
+
+					if ( useBuildWow ) {
+						rememberSiteSpecRun( { siteSlug, siteId } );
+					}
 
 					const destination = useBuildWow
 						? getBuildWowDestination( { siteSlug, siteId, ref, source, prompt, specId } )
