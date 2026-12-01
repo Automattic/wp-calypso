@@ -152,7 +152,8 @@ function RelatedPluginCard( { plugin }: { plugin: RelatedPlugin } ): JSX.Element
 		return url;
 	}, [ plugin.slug, selectedSite ] );
 
-	const mainCategory = getFirstCategoryFromTags( plugin.categories );
+	// A plugin without categories would otherwise throw and blank the whole server render.
+	const mainCategory = getFirstCategoryFromTags( plugin.categories ?? [] );
 
 	return (
 		<a className="related-plugins-item" href={ pluginLink }>
