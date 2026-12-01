@@ -327,7 +327,7 @@ describe( 'create-site', () => {
 
 	// The cart helper ignores a cart key that is not a number and looks up the slug again.
 	it( 'passes the cart key as a number when /sites/new sends the blog ID as a string', async () => {
-		( createSite as jest.Mock ).mockResolvedValueOnce( {
+		( createSite as Mock ).mockResolvedValueOnce( {
 			siteId: '111',
 			siteSlug: 'brand-new.wordpress.com',
 			domainItem: undefined,
