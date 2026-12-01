@@ -93,7 +93,6 @@ export default function MonitoringRequestMethodsCard( {
 			className="dashboard-monitoring-card--row-layout"
 		>
 			<Legend
-				chartId="request-methods-chart"
 				shape="circle"
 				items={ mapDataForLegend( data ) }
 				className="dashboard-monitoring-card--legend"

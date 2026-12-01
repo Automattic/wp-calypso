@@ -99,7 +99,6 @@ export default function MonitoringResponseTypesCard( {
 		>
 			<VStack justify="space-between" expanded>
 				<Legend
-					chartId="response-types-chart"
 					shape="circle"
 					items={ mapDataForLegend( data ) }
 					className="dashboard-monitoring-card--legend"
