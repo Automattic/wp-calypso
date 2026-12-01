@@ -90,7 +90,7 @@ export default function Snackbars() {
 			return {
 				...notice,
 				className: statusClassName,
-				icon: 'icon' in notice ? notice.icon : icon && <Icon icon={ icon } />,
+				icon: notice.icon ?? ( icon && <Icon icon={ icon } /> ),
 			};
 		} );
 
