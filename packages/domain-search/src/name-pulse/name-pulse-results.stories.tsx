@@ -155,16 +155,12 @@ const StoryDomainSearch = ( {
 					suggestions: async ( { use_ai, tlds } ) => {
 						await delay( use_ai ? 2400 : 1200 );
 
-						if ( use_ai ) {
-							return { suggestions: NAME_PULSE_AI_SUGGESTIONS_FIXTURE, errors: [] };
-						}
-
 						return {
-							suggestions: tlds
-								? NAME_PULSE_SUGGESTIONS_FIXTURE.filter( ( { domain_name } ) =>
-										tlds.includes( getTld( domain_name ) )
-									)
-								: NAME_PULSE_SUGGESTIONS_FIXTURE,
+							suggestions: use_ai
+								? NAME_PULSE_AI_SUGGESTIONS_FIXTURE
+								: NAME_PULSE_SUGGESTIONS_FIXTURE.filter(
+										( { domain_name } ) => ! tlds || tlds.includes( getTld( domain_name ) )
+									),
 							errors: [],
 						};
 					},
@@ -218,7 +214,7 @@ export const MultiWord = () => <StoryDomainSearch query="ice cream" />;
 
 export const AiMode = () => <StoryDomainSearch query="a blog about ice cream" />;
 
-// As with `?tld=blog` in the URL.
+// As with `?tld=blog`.
 export const AllowedTlds = () => <StoryDomainSearch query="icecream" allowedTlds={ [ 'blog' ] } />;
 
 // Truncated on desktop, wrapped onto a second line below it.

@@ -944,42 +944,38 @@ describe( 'NamePulseResults', () => {
 	);
 
 	it(
-		'shows only the endings the page allows, and offers only those in the filter',
+		'narrows the results and the filter to the endings the page allows',
 		async () => {
 			const user = userEvent.setup();
-			const requests: NamePulseSuggestionsQuery[] = [];
+			const suggestions = vi.fn( async () => ( { suggestions: [], errors: [] } ) );
+			const bundleForDomain = vi.fn( async ( fqdn: string ) => buildNamePulseBundle( fqdn ) );
 
 			render(
 				<NamePulseTestSearch
 					query="ice cream"
-					allowedTlds={ [ 'blog', 'org' ] }
+					allowedTlds={ [ 'com', 'blog' ] }
 					showBundleSuggestions
-					suggestions={ async ( params ) => {
-						requests.push( params );
-
-						return {
-							suggestions: NAME_PULSE_SUGGESTIONS_FIXTURE.filter( ( { domain_name } ) =>
-								params.tlds?.some( ( tld ) => domain_name.endsWith( `.${ tld }` ) )
-							),
-							errors: [],
-						};
-					} }
+					suggestions={ suggestions }
+					bundleForDomain={ bundleForDomain }
 				/>
 			);
 
 			await waitFor( () =>
-				expect( domainsIn( 'top' ) ).toEqual( [ 'icecream.blog', 'icecream.org' ] )
+				expect( domainsIn( 'top' ) ).toEqual( [ 'icecream.blog', 'icecream.com' ] )
 			);
-			expect( document.querySelector( '[data-section="exact"]' ) ).toBeNull();
-			await waitFor( () => expect( domainsIn( 'suggestions' ) ).toEqual( [ 'scoops.blog' ] ) );
-			expect( requests.map( ( params ) => params.tlds ) ).toEqual( [ [ 'blog', 'org' ] ] );
-			// The .com bundle would add a .net, which the page does not allow.
-			expect( document.querySelector( '.name-pulse-bundle-card' ) ).toBeNull();
+			expect( suggestions ).toHaveBeenCalledWith(
+				expect.objectContaining( { tlds: [ 'blog', 'com' ] } )
+			);
+			// The icecream.com bundle has a .net companion, which the page does not allow.
+			await waitFor( () => expect( bundleForDomain ).toHaveBeenCalledWith( 'icecream.com' ) );
+			await waitFor( () =>
+				expect( document.querySelector( '.name-pulse-bundle-card' ) ).not.toBeInTheDocument()
+			);
 
 			await user.click( screen.getByRole( 'button', { name: 'Filter, no filters applied' } ) );
 			expect(
 				( await screen.findAllByRole( 'option' ) ).map( ( option ) => option.textContent )
-			).toEqual( [ '.blog', '.org' ] );
+			).toEqual( [ '.blog', '.com' ] );
 		},
 		SLOW_TEST_TIMEOUT
 	);

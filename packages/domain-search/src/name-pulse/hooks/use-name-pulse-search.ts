@@ -12,7 +12,6 @@ import {
 	getNamePulseExactMatch,
 	getNamePulseExactTarget,
 	getNamePulseNotice,
-	getNamePulseSelectedTlds,
 	getResultsLayout,
 	getTopResults,
 	NAME_PULSE_INITIAL_CHECK_MULTI_WORD,
@@ -68,14 +67,15 @@ const useNamePulseSuggestions = ( {
 	isSettled,
 	show,
 	source,
+	selectedTlds,
 }: {
 	suggestionsQuery: string;
 	isSettled: boolean;
 	show: boolean;
 	source: Extract< NamePulseSource, 'keyword' | 'ai' >;
+	selectedTlds: readonly string[];
 } ) => {
-	const { queries, filter, config } = useDomainSearch();
-	const selectedTlds = getNamePulseSelectedTlds( filter.tlds, config.allowedTlds );
+	const { queries } = useDomainSearch();
 	const useAi = source === 'ai';
 	const active = show && isSettled;
 	// Sorted so the same endings in any order share a cache entry.
@@ -119,7 +119,9 @@ const useNamePulseSuggestions = ( {
  */
 export const useNamePulseSearch = ( query: string ) => {
 	const { queries, filter, config } = useDomainSearch();
-	const selectedTlds = getNamePulseSelectedTlds( filter.tlds, config.allowedTlds );
+	// The endings picked in the filter, or else the ones the page allows (`?tld=`).
+	const selectedTlds =
+		filter.tlds.length > 0 || ! config.allowedTlds ? filter.tlds : config.allowedTlds;
 	const [ settledQuery, setSettledQuery ] = useState( query );
 	const isSettled = query === settledQuery;
 
@@ -243,6 +245,7 @@ export const useNamePulseSearch = ( query: string ) => {
 		isSettled,
 		show: layout.suggestions.show,
 		source: 'keyword',
+		selectedTlds,
 	} );
 	const {
 		results: rawCreativeResults,
@@ -253,6 +256,7 @@ export const useNamePulseSearch = ( query: string ) => {
 		isSettled,
 		show: layout.creative.show,
 		source: 'ai',
+		selectedTlds,
 	} );
 
 	const isLoadingTop = isAiMode ? isLoadingKeyword || isLoadingCreative : isLoadingTlds;
