@@ -14,22 +14,23 @@ export const ATOMIC_REVIVAL_CARDS: Record< AtomicRevivalStep, string > = {
 	'restore-backup': 'home-task-reactivate-restore-backup',
 };
 
-const STEPS = Object.keys( ATOMIC_REVIVAL_CARDS ) as AtomicRevivalStep[];
+/** My Home's view for each step. */
+const ATOMIC_REVIVAL_VIEWS: Record< string, AtomicRevivalStep > = {
+	VIEW_REACTIVATE_EXPIRED_PLAN: 'renew-plan',
+	VIEW_REACTIVATE_ATOMIC_TRANSFER: 'activate-hosting',
+	VIEW_REACTIVATE_RESTORE_BACKUP: 'restore-backup',
+};
 
 /**
- * The revival step My Home's layout puts first, or null when it shows none.
- * The server decides: it knows the revert was the automatic one, which step
- * the site has reached, and whether the reader has dismissed the flow.
+ * The revival step of My Home's layout, or null when it shows none. The
+ * server decides: it knows the revert was the automatic one, which step the
+ * site has reached, and whether the reader has dismissed the flow.
+ *
+ * Read from the view rather than its cards: the two-column layout moves the
+ * view's card out of `primary` into `secondary`.
  */
 export function getAtomicRevivalStep(
 	layout: HomeLayout | null | undefined
 ): AtomicRevivalStep | null {
-	const primary = Array.isArray( layout?.primary ) ? layout.primary : [];
-	for ( const card of primary ) {
-		const step = STEPS.find( ( candidate ) => ATOMIC_REVIVAL_CARDS[ candidate ] === card );
-		if ( step ) {
-			return step;
-		}
-	}
-	return null;
+	return ATOMIC_REVIVAL_VIEWS[ layout?.view_name ?? '' ] ?? null;
 }

@@ -2,17 +2,16 @@ import { getAtomicRevivalStep } from '../get-atomic-revival-step';
 
 describe( 'getAtomicRevivalStep', () => {
 	test.each( [
-		[ 'home-task-reactivate-expired-plan', 'renew-plan' ],
-		[ 'home-task-reactivate-atomic-transfer', 'activate-hosting' ],
-		[ 'home-task-reactivate-restore-backup', 'restore-backup' ],
-	] )( 'My Home’s %s card is the %s step', ( card, step ) => {
-		expect( getAtomicRevivalStep( { view_name: 'VIEW', primary: [ card ] } ) ).toBe( step );
+		[ 'VIEW_REACTIVATE_EXPIRED_PLAN', 'renew-plan' ],
+		[ 'VIEW_REACTIVATE_ATOMIC_TRANSFER', 'activate-hosting' ],
+		[ 'VIEW_REACTIVATE_RESTORE_BACKUP', 'restore-backup' ],
+	] )( 'My Home’s %s view is the %s step', ( view_name, step ) => {
+		expect( getAtomicRevivalStep( { view_name, primary: [] } ) ).toBe( step );
 	} );
 
 	test.each( [
-		[ 'an unrelated card', { primary: [ 'home-task-site-setup-checklist' ] } ],
-		[ 'no primary cards', { primary: [] } ],
-		[ 'a layout without primary', {} ],
+		[ 'an unrelated view', { view_name: 'VIEW_SITE_SETUP', primary: [] } ],
+		[ 'a layout without a view', { primary: [ 'home-task-reactivate-expired-plan' ] } ],
 		[ 'no layout', undefined ],
 	] )( '%s is no step', ( _, layout ) => {
 		expect( getAtomicRevivalStep( layout ) ).toBeNull();
