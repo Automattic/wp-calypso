@@ -1,12 +1,12 @@
 /**
  * @vitest-environment jsdom
  */
+import { useStaticSiteImport } from '@automattic/api-queries';
 import { act, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import nock from 'nock';
 import { MemoryRouter } from 'react-router';
 import { vi } from 'vitest';
-import { useStaticSiteImport } from 'calypso/dashboard/sites/static-site-import/use-static-site-import';
 import { startWowFunnelSite } from 'calypso/landing/stepper/utils/wow-funnel-site';
 import documentHeadReducer from 'calypso/state/document-head/reducer';
 import uiReducer from 'calypso/state/ui/reducer';
@@ -14,12 +14,12 @@ import { renderWithProvider } from 'calypso/test-helpers/testing-library';
 import StaticSiteImportProgressStep from '..';
 import { mockStepProps } from '../../test/helpers';
 import type { StaticSiteImportProgressStartedImport } from '..';
-import type { StaticSiteImport } from 'calypso/dashboard/sites/static-site-import/use-static-site-import';
+import type { StaticSiteImport } from '@automattic/api-queries';
 
-vi.mock( 'calypso/dashboard/sites/static-site-import/use-static-site-import', async () => ( {
-	...( await vi.importActual<
-		typeof import( 'calypso/dashboard/sites/static-site-import/use-static-site-import' )
-	>( 'calypso/dashboard/sites/static-site-import/use-static-site-import' ) ),
+vi.mock( '@automattic/api-queries', async () => ( {
+	...( await vi.importActual< typeof import( '@automattic/api-queries' ) >(
+		'@automattic/api-queries'
+	) ),
 	useStaticSiteImport: vi.fn(),
 } ) );
 

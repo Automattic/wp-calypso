@@ -227,13 +227,12 @@ describe( 'Static site import preview flow', () => {
 		it( 'moves the identified source', () => {
 			identify();
 
-			expect( renderProgressProps( '/progress' ) ).toEqual( SOURCE );
+			expect( renderProgressProps( '/progress' ) ).toEqual( { from: SOURCE.from } );
 		} );
 
 		it( 'moves the source on the URL', () => {
 			expect( renderProgressProps( '/progress?from=url.example.com' ) ).toEqual( {
 				from: 'url.example.com',
-				platform: 'unknown',
 			} );
 		} );
 
@@ -243,7 +242,7 @@ describe( 'Static site import preview flow', () => {
 			flowState[ STEPS.STATIC_SITE_IMPORT_PROGRESS.slug ] = started;
 
 			expect( renderProgressProps( '/progress' ) ).toEqual( {
-				...SOURCE,
+				from: SOURCE.from,
 				startedImport: started,
 			} );
 		} );

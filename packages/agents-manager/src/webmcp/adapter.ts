@@ -15,6 +15,7 @@ import type { Ability } from '@wordpress/abilities';
 
 export { withBlockEditCorrections } from './block-edit-correction-provider';
 export { withoutChatToolCalls } from './non-chat-call-provider';
+export { withOpenPageGuard } from './open-page-guard-provider';
 export { subscribeToRegistryAbilities, withRegistryAbilities } from './registry-ability-provider';
 export { withServerAbilities } from './server-ability-provider';
 

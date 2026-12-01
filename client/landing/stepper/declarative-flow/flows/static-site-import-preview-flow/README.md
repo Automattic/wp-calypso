@@ -13,6 +13,23 @@ experiment, before login so signed-out visitors are assigned too.
 - `import_after_checkout` (B): shows what will be moved, then a plan and checkout before any
   import. See [Checkout first](#checkout-first).
 
+```mermaid
+flowchart LR
+  subgraph A["A: control"]
+    direction TB
+    A1["Signup or login"] --> A2["Identify source"] --> A3["Progress step (copies onto preview)"] --> A4["Plans"]
+    A4 -- "Pick a plan" --> A5["Checkout for the preview"] --> A6["Preview's Overview"]
+    A4 -- "Skip" --> A7["Preview's homepage (share link)"]
+  end
+  subgraph B["B: import_after_checkout"]
+    direction TB
+    B1["Identify source (signed out)"] --> B2["Confidence step"] --> B3["Plans"]
+    B3 -- "Pick a plan" --> B4["Unified checkout (creates account)"] --> B5["New site's Overview"]
+    B3 -- "Skip" --> B6["Signup or login"] --> B7["Processing (builds preview)"] --> B8["Preview's Overview"]
+  end
+  A ~~~ B
+```
+
 Outside production, `?variation=a` or `?variation=b` on any of the flow's URLs assigns the browser
 to that variation for a day, by storing the assignment where ExPlat keeps it.
 
@@ -69,13 +86,13 @@ lands. The started session and preview are kept in the flow state under the step
 source they copy. Going back to the step for the same source picks up that move (`startedImport`)
 instead of starting another.
 
-The step tracks the move with the dashboard’s own site window and hook
-(`StaticSiteImportPreviewWindow` and `useStaticSiteImport` in
-`client/dashboard/sites/static-site-import`), beside its own stages
-(`StaticSiteImportStageProgress`): a bar with a segment per stage, each filling as its stage goes,
-over what each finished stage did. Both show as soon as the step opens, before the session
-exists. The window shows two colliding cards until the first page is copied, then the list of
-pages, with a check on each copied one. When the move finishes, or the customer selects **Continue while
+The step tracks the move with the same parts as the site’s Overview: the hook
+(`useStaticSiteImport`) from `@automattic/api-queries`, and the site window
+(`StaticSiteImportPreviewWindow`) and the stages (`StaticSiteImportStageProgress`) from
+`@automattic/components/src/static-site-import-progress`. The stages are a bar with a segment per
+stage, each filling as its stage goes, over what each finished stage did. The stages and the window
+show as soon as the step opens, before the session exists. The window shows two colliding cards
+until the first page is copied, then the list of pages, with a check on each copied one. When the move finishes, or the customer selects **Continue while
 we’re copying**, the flow offers plans, and checkout buys the plan for the preview, which then
 opens its Overview. Skipping plans before the move finishes opens the preview’s Overview, which
 shows the move.
@@ -131,8 +148,8 @@ For the checkout-first variation (B), add `?variation=b` to the first URL:
 3. Select **Continue**. Confirm it opens `/setup/static-site-import-preview/plans`, without Free.
 4. Pick a plan. Confirm an import session is created, and unified checkout includes account
    creation.
-5. Complete checkout in a test account. Confirm it opens the new site’s Overview with **We’re
-   moving your site**.
+5. Complete checkout in a test account. Confirm it opens the new site’s Overview with **Copying
+   your site**.
 6. Repeat, leaving checkout instead. Confirm it returns to plans.
 7. Repeat, selecting **Skip** on plans. Confirm it asks for signup, then opens the preview’s
    Overview with the move under way.

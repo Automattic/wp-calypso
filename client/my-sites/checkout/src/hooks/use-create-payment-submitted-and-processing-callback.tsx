@@ -12,14 +12,11 @@ import {
 	retrieveSignupDestination,
 	clearSignupDestinationCookie,
 } from 'calypso/signup/storageUtils';
-import { useSelector, useDispatch } from 'calypso/state';
+import { useDispatch } from 'calypso/state';
 import { clearPurchases } from 'calypso/state/purchases/actions';
 import { getCalypsoQueryClient } from 'calypso/state/query-client';
-import hasGravatarDomainQueryParam from 'calypso/state/selectors/has-gravatar-domain-query-param';
 import { requestSite } from 'calypso/state/sites/actions';
 import { fetchSiteFeatures } from 'calypso/state/sites/features/actions';
-import { getSelectedSiteId } from 'calypso/state/ui/selectors';
-import { isExternalA4ACheckout } from '../lib/is-external-a4a-checkout';
 import normalizeTransactionResponse from '../lib/normalize-transaction-response';
 import { absoluteRedirectThroughPending, redirectThroughPending } from '../lib/pending-page';
 import { recordCompletedPurchaseAnalytics } from '../lib/record-completed-purchase-analytics';
@@ -28,6 +25,7 @@ import {
 	isJetpackNotAtomicSite,
 	useCheckoutSite,
 } from './use-checkout-site';
+import type { CheckoutReturnUrls } from './use-checkout-host';
 import type {
 	PaymentEventCallback,
 	PaymentEventCallbackArguments,
@@ -47,6 +45,7 @@ const debug = debugFactory( 'calypso:composite-checkout:use-on-payment-complete'
  */
 export default function useCreatePaymentSubmittedAndProcessingCallback( {
 	cartKey,
+	siteId,
 	createUserAndSiteBeforeTransaction,
 	productAliasFromUrl,
 	redirectTo,
@@ -60,8 +59,14 @@ export default function useCreatePaymentSubmittedAndProcessingCallback( {
 	connectAfterCheckout,
 	adminUrl: wpAdminUrl,
 	fromSiteSlug,
-}: {
+	getCheckoutUrl,
+	pendingPageOrigin,
+	isGravatarDomain,
+}: CheckoutReturnUrls & {
+	/** Whether checkout shows Gravatar's branding, for a Gravatar domain purchase. */
+	isGravatarDomain: boolean;
 	cartKey: CartKey;
+	siteId: number | null | undefined;
 	createUserAndSiteBeforeTransaction?: boolean;
 	productAliasFromUrl?: string | undefined;
 	redirectTo?: string | undefined;
@@ -85,11 +90,9 @@ export default function useCreatePaymentSubmittedAndProcessingCallback( {
 } ): PaymentEventCallback {
 	const { responseCart, reloadFromServer: reloadCart } = useShoppingCart( cartKey );
 	const reduxDispatch = useDispatch();
-	const siteId = useSelector( getSelectedSiteId );
 	const { data: site } = useCheckoutSite( siteId );
 	const adminUrl = site?.options?.admin_url || wpAdminUrl;
 	const isJetpackNotAtomic = isJetpackNotAtomicSite( site );
-	const isGravatarDomain = useSelector( hasGravatarDomainQueryParam );
 	const adminPageRedirect = getJetpackCheckoutRedirectUrl( site );
 
 	const domains = useSiteDomains( siteId ?? undefined );
@@ -208,7 +211,8 @@ export default function useCreatePaymentSubmittedAndProcessingCallback( {
 					siteSlug,
 					orderId: 'order_id' in transactionResult ? transactionResult.order_id : undefined,
 					receiptId: 'receipt_id' in transactionResult ? transactionResult.receipt_id : undefined,
-					fromExternalCheckout: isExternalA4ACheckout( sitelessCheckoutType ),
+					getCheckoutUrl,
+					pendingPageOrigin,
 				} );
 				return;
 			}
@@ -226,7 +230,8 @@ export default function useCreatePaymentSubmittedAndProcessingCallback( {
 					orderId: 'order_id' in transactionResult ? transactionResult.order_id : undefined,
 					receiptId: 'receipt_id' in transactionResult ? transactionResult.receipt_id : undefined,
 					fromSiteSlug,
-					fromExternalCheckout: isExternalA4ACheckout( sitelessCheckoutType ),
+					getCheckoutUrl,
+					pendingPageOrigin,
 				} );
 				return;
 			}
@@ -238,7 +243,8 @@ export default function useCreatePaymentSubmittedAndProcessingCallback( {
 				siteSlug,
 				orderId: 'order_id' in transactionResult ? transactionResult.order_id : undefined,
 				receiptId: 'receipt_id' in transactionResult ? transactionResult.receipt_id : undefined,
-				fromExternalCheckout: isExternalA4ACheckout( sitelessCheckoutType ),
+				getCheckoutUrl,
+				pendingPageOrigin,
 				isGravatarDomain,
 			} );
 		},
@@ -265,6 +271,8 @@ export default function useCreatePaymentSubmittedAndProcessingCallback( {
 			domains,
 			connectAfterCheckout,
 			fromSiteSlug,
+			getCheckoutUrl,
+			pendingPageOrigin,
 		]
 	);
 }

@@ -1,4 +1,4 @@
-import { isExternalA4ACheckout } from '../lib/is-external-a4a-checkout';
+import { isExternalA4ACheckout } from '../calypso-checkout-return-urls';
 
 describe( 'isExternalA4ACheckout', () => {
 	it( 'keeps the pending page on the agency dashboard, which serves the checkout itself', () => {
