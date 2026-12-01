@@ -419,6 +419,62 @@ describe( 'ShoppingCartManager', () => {
 				expect( manager.getState().loadingErrorType ).toBe( 'GET_SERVER_CART_ERROR' );
 			} );
 
+			it( 'retries a fetch that never responds', async () => {
+				const mockGetCart = vi
+					.fn()
+					.mockImplementationOnce( () => new Promise( () => undefined ) )
+					.mockImplementation( getCart );
+				const cartManagerClient = createShoppingCartManagerClient( {
+					getCart: mockGetCart,
+					setCart,
+				} );
+				const manager = cartManagerClient.forCartKey( mainCartKey );
+				const queuedAction = manager.actions.addProductsToCart( [ planOne ] );
+				manager.fetchInitialCart();
+
+				expect( await settle( queuedAction ) ).not.toBeInstanceOf( Error );
+				expect( mockGetCart ).toHaveBeenCalledTimes( 2 );
+				expect( getProductSlugs( manager ) ).toEqual( [ planOne.product_slug ] );
+			} );
+
+			it( 'reports an error when no fetch responds', async () => {
+				const mockGetCart = vi.fn().mockImplementation( () => new Promise( () => undefined ) );
+				const cartManagerClient = createShoppingCartManagerClient( {
+					getCart: mockGetCart,
+					setCart,
+				} );
+				const manager = cartManagerClient.forCartKey( mainCartKey );
+
+				expect( await settle( manager.fetchInitialCart() ) ).toHaveProperty(
+					'message',
+					'request timed out'
+				);
+				expect( mockGetCart ).toHaveBeenCalledTimes( failedFetchAttempts );
+				expect( manager.getState().loadingErrorType ).toBe( 'GET_SERVER_CART_ERROR' );
+			} );
+
+			it( 'ignores a late response to a fetch that timed out', async () => {
+				let respondLate: ( cart: ResponseCart ) => void = () => undefined;
+				const mockGetCart = vi
+					.fn()
+					.mockImplementationOnce(
+						() => new Promise< ResponseCart >( ( resolve ) => ( respondLate = resolve ) )
+					)
+					.mockImplementation( getCart );
+				const cartManagerClient = createShoppingCartManagerClient( {
+					getCart: mockGetCart,
+					setCart,
+				} );
+				const manager = cartManagerClient.forCartKey( mainCartKey );
+				await settle( manager.fetchInitialCart() );
+
+				respondLate( await getCartWithPlanTwo( mainCartKey ) );
+				await vi.runAllTimersAsync();
+
+				expect( mockGetCart ).toHaveBeenCalledTimes( 2 );
+				expect( getProductSlugs( manager ) ).toEqual( [] );
+			} );
+
 			it( 'fetches the cart again before applying an action, and keeps the server cart', async () => {
 				const mockGetCart = getCartFailingTimes( failedFetchAttempts, getCartWithPlanTwo );
 				const cartManagerClient = createShoppingCartManagerClient( {
