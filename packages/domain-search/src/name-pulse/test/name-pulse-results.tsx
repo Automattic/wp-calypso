@@ -555,6 +555,62 @@ describe( 'NamePulseResults', () => {
 		expect( onExternalDomainClick ).toHaveBeenCalledWith( 'icecream.net' );
 	} );
 
+	describe( 'a typed domain another account connected to WordPress.com', () => {
+		const connectedDomainAvailability = async ( domainName: string ) =>
+			buildAvailability( {
+				domain_name: domainName,
+				status: DomainAvailabilityStatus.MAPPED,
+				mappable: DomainAvailabilityStatus.MAPPED,
+				tld: 'net',
+			} );
+
+		it( 'offers to skip the domain in a skippable flow', async () => {
+			const user = userEvent.setup();
+			const onSearchNoticeSkipClick = vi.fn();
+			const onSkip = vi.fn();
+
+			render(
+				<NamePulseTestSearch
+					query="icecream.net"
+					skippable
+					events={ { onSearchNoticeSkipClick, onSkip } }
+					domainAvailability={ connectedDomainAvailability }
+				/>
+			);
+
+			expect( await findNotice() ).toHaveTextContent(
+				'This domain is already connected to a WordPress.com site. You can skip the domain for now and keep building.'
+			);
+
+			await user.click(
+				within( await findNotice() ).getByRole( 'button', { name: 'skip the domain for now' } )
+			);
+
+			expect( onSearchNoticeSkipClick ).toHaveBeenCalledWith(
+				'icecream.net',
+				DomainAvailabilityStatus.MAPPED
+			);
+			expect( onSkip ).toHaveBeenCalledWith();
+		} );
+
+		it( 'offers no skip when the flow is not skippable', async () => {
+			render(
+				<NamePulseTestSearch
+					query="icecream.net"
+					events={ { onSearchNoticeSkipClick: vi.fn() } }
+					domainAvailability={ connectedDomainAvailability }
+				/>
+			);
+
+			const notice = await findNotice();
+
+			expect( notice ).toHaveTextContent(
+				'This domain is already connected to a WordPress.com site.'
+			);
+			expect( within( notice ).queryByRole( 'button' ) ).not.toBeInTheDocument();
+		} );
+	} );
+
 	it( 'keeps a typed domain that is taken out of Top results, leaving it in the grid', async () => {
 		render(
 			<NamePulseTestSearch

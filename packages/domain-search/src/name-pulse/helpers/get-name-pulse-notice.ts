@@ -7,13 +7,16 @@ import type { ReactNode } from 'react';
 export type NamePulseAvailabilityVerdict = Pick<
 	DomainAvailability,
 	'status' | 'domain_name' | 'tld' | 'is_supported_premium_domain'
->;
+> &
+	Partial< Pick< DomainAvailability, 'mappable' > >;
 
 export interface NamePulseNotice {
 	status: 'warning' | 'neutral' | 'error';
 	message: ReactNode;
 	/** Set when the domain is registered elsewhere and could be brought over. */
 	transferDomain?: string;
+	/** Set when the domain is connected by another account, so the user can skip it in skippable flows. */
+	skip?: { domainName: string; availabilityStatus: DomainAvailabilityStatus };
 	/** Only the notices about how the query was read. */
 	dismissible?: true;
 }
@@ -39,6 +42,13 @@ const CONNECTED_TO_WPCOM = [
 	DomainAvailabilityStatus.MAPPED_OTHER_SITE_SAME_USER_REGISTRABLE,
 ];
 
+// Matches the classic search notice: the user's own connected domains get a move or
+// "already own" message instead of a skip.
+const isConnectedByOtherAccount = ( verdict: NamePulseAvailabilityVerdict ) =>
+	verdict.status === DomainAvailabilityStatus.REGISTERED ||
+	( verdict.status === DomainAvailabilityStatus.MAPPED &&
+		verdict.mappable === DomainAvailabilityStatus.MAPPED );
+
 const UNSUPPORTED_ENDING = [
 	DomainAvailabilityStatus.INVALID_TLD,
 	DomainAvailabilityStatus.TLD_NOT_SUPPORTED,
@@ -63,6 +73,9 @@ function fromAvailability( verdict: NamePulseAvailabilityVerdict ): NamePulseNot
 		return {
 			status: 'error',
 			message: __( 'This domain is already connected to a WordPress.com site.' ),
+			...( isConnectedByOtherAccount( verdict ) && {
+				skip: { domainName: verdict.domain_name, availabilityStatus: verdict.status },
+			} ),
 		};
 	}
 
