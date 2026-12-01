@@ -203,6 +203,24 @@ describe( 'cart helpers', () => {
 			expect( mockForCartKey ).toHaveBeenCalledWith( 456 );
 		} );
 
+		test( 'addProductsToCart uses the cart key when an attempt answers after its time limit', async () => {
+			mockGetServerCart
+				.mockReturnValueOnce(
+					new Promise( ( resolve ) => setTimeout( () => resolve( { products: [] } ), 1350 ) )
+				)
+				.mockReturnValue( new Promise( () => {} ) );
+
+			const result = addProductsToCart( 'example.wordpress.com', 'domain', cartItems, {
+				cartKey: 456,
+			} );
+			await vi.advanceTimersByTimeAsync( 1350 );
+			await result;
+
+			expect( mockGetServerCart ).toHaveBeenCalledTimes( 2 );
+			expect( mockGetCartKeyForSiteSlug ).not.toHaveBeenCalled();
+			expect( mockForCartKey ).toHaveBeenCalledWith( 456 );
+		} );
+
 		test( 'addProductsToCart looks up the site slug when no attempt answers', async () => {
 			mockGetServerCart.mockReturnValue( new Promise( () => {} ) );
 

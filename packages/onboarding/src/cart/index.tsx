@@ -312,21 +312,25 @@ const CART_PROBE_TIME_LIMIT_MS = 1000;
 // again answers at once. The slug lookup retries for this reason, but the cart manager's own first
 // request has no time limit. So before the manager uses a known cart key, this sends the same
 // request with the retries of the slug lookup. An error is also an answer.
+//
+// A slow cart can answer after the limit of its attempt. Each attempt waits on every request sent so
+// far, so a late answer still counts and does not send the helper to the slug lookup.
 async function doesCartAnswer( cartKey: CartKey ): Promise< boolean > {
+	const requests: Promise< 'answer' >[] = [];
 	for ( let attempt = 1; attempt <= CART_PROBE_ATTEMPTS; attempt++ ) {
-		let timeoutId: ReturnType< typeof setTimeout > | undefined;
-		const timeLimit = new Promise< 'timeout' >( ( resolve ) => {
-			timeoutId = setTimeout( () => resolve( 'timeout' ), CART_PROBE_TIME_LIMIT_MS );
-		} );
-		const result = await Promise.race( [
+		requests.push(
 			Promise.resolve()
 				.then( () => wpcomGetCart( cartKey ) )
 				.then(
 					() => 'answer' as const,
 					() => 'answer' as const
-				),
-			timeLimit,
-		] );
+				)
+		);
+		let timeoutId: ReturnType< typeof setTimeout > | undefined;
+		const timeLimit = new Promise< 'timeout' >( ( resolve ) => {
+			timeoutId = setTimeout( () => resolve( 'timeout' ), CART_PROBE_TIME_LIMIT_MS );
+		} );
+		const result = await Promise.race( [ ...requests, timeLimit ] );
 		clearTimeout( timeoutId );
 		if ( result === 'answer' ) {
 			return true;
