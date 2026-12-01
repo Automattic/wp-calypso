@@ -1,4 +1,31 @@
-import { getCheckoutSource, parseErrorUrl } from './parse-error-url';
+import { getCheckoutSource, isTrustedUrl, parseErrorUrl } from './parse-error-url';
+
+describe( 'isTrustedUrl', () => {
+	it.each( [
+		'https://wordpress.com/plans/example.com',
+		'https://jetpack.com/redirect/?source=x',
+		'http://wordpress.com/plans/',
+		// A self-hosted site may have no HTTPS.
+		'http://localhost/wp-admin/admin.php?page=my-jetpack',
+	] )( 'trusts %s', ( url ) => {
+		expect( isTrustedUrl( url ) ).toBe( true );
+	} );
+
+	it.each( [
+		'javascript:alert(1)',
+		'javascript://wordpress.com/%0Aalert(1)',
+		'ftp://wordpress.com/',
+		'https://evil.example/',
+		'https://wordpress.com.evil.example/',
+		'https://wordpress.com@evil.example/',
+		'https://evil.example\\@wordpress.com/',
+		'//wordpress.com/plans/',
+		'not a url',
+		'',
+	] )( 'rejects %j', ( url ) => {
+		expect( isTrustedUrl( url ) ).toBe( false );
+	} );
+} );
 
 describe( 'getCheckoutSource', () => {
 	it( 'reads the source from a plans link', () => {
