@@ -29,8 +29,8 @@ const QUIET_PERIOD_MS = 20 * 60 * 1000;
  * (those on the Call an HE bot) and append the bot messages that are new.
  *
  * This fetches the chat directly instead of adding `refetchInterval` to `useOdieChat`:
- * `useGetCombinedChat` copies the query result into the chat only while the status is `loading`,
- * so a background refetch alone shows nothing.
+ * `useGetCombinedChat` copies the query result into the chat only on a load or when a refresh is
+ * asked for, so a background refetch alone shows nothing.
  */
 export const usePollForDelayedReplies = () => {
 	const { chat, setChat, isMinimized, version } = useOdieAssistantContext();

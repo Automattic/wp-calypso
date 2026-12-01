@@ -36,7 +36,7 @@ vi.mock( 'react-router-dom', () => ( {
 	useNavigate: () => vi.fn(),
 } ) );
 
-jest.mock( '../../data/use-current-support-interaction', () => ( {
+vi.mock( '../../data/use-current-support-interaction', () => ( {
 	useCurrentSupportInteraction: () => ( { data: mockSupportInteraction } ),
 } ) );
 

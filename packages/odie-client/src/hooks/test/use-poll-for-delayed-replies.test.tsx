@@ -1,7 +1,5 @@
-/**
- * @jest-environment jsdom
- */
 import { act, renderHook } from '@testing-library/react';
+import { vi } from 'vitest';
 import { ODIE_CALL_AN_HE_BOT_SLUG, ODIE_NEW_INTERACTIONS_BOT_SLUG } from '../../constants';
 import { usePollForDelayedReplies } from '../use-poll-for-delayed-replies';
 import type { Chat, Message, OdieChat } from '../../types';
@@ -17,22 +15,22 @@ let mockChat: Chat;
 let mockIsMinimized = false;
 let mockBotSlug: string = ODIE_CALL_AN_HE_BOT_SLUG;
 let mockInteractionStatus = 'open';
-const mockSetChat = jest.fn();
-const mockFetchOdieChat = jest.fn< Promise< OdieChat >, [ unknown ] >();
+const mockSetChat = vi.fn();
+const mockFetchOdieChat = vi.fn< ( ...args: [ unknown ] ) => Promise< OdieChat > >();
 
 // `constants` imports these; the mocks keep their build output out of the test.
-jest.mock( '@automattic/zendesk-client', () => ( {
+vi.mock( '@automattic/zendesk-client', () => ( {
 	isTestModeEnvironment: () => false,
 	isCsatTriggerMessage: ( message: { metadata?: { type?: string } } ) =>
 		message?.metadata?.type === 'csat',
 	isZendeskSurveyMessage: () => false,
 } ) );
 
-jest.mock( '@automattic/data-stores', () => ( {
+vi.mock( '@automattic/data-stores', () => ( {
 	HelpCenter: { PLANS_PRESALES_LAUNCHER_CONTEXT: 'plans-presales' },
 } ) );
 
-jest.mock( '../../context', () => ( {
+vi.mock( '../../context', () => ( {
 	useOdieAssistantContext: () => ( {
 		chat: mockChat,
 		setChat: mockSetChat,
@@ -41,13 +39,13 @@ jest.mock( '../../context', () => ( {
 	} ),
 } ) );
 
-jest.mock( '../../data/use-current-support-interaction', () => ( {
+vi.mock( '../../data/use-current-support-interaction', () => ( {
 	useCurrentSupportInteraction: () => ( {
 		data: { bot_slug: mockBotSlug, status: mockInteractionStatus },
 	} ),
 } ) );
 
-jest.mock( '../../data/use-odie-chat', () => ( {
+vi.mock( '../../data/use-odie-chat', () => ( {
 	fetchOdieChat: ( ...args: [ unknown ] ) => mockFetchOdieChat( ...args ),
 } ) );
 
@@ -80,15 +78,15 @@ const setVisibility = ( state: DocumentVisibilityState ) =>
 // One poll tick, with the fetch and the state update that follow it settled.
 const tick = ( ms = POLL_INTERVAL_MS ) =>
 	act( async () => {
-		await jest.advanceTimersByTimeAsync( ms );
+		await vi.advanceTimersByTimeAsync( ms );
 	} );
 
 // The updater the hook handed to setChat, applied to `prev`.
 const applyLastUpdater = ( prev: Chat ): Chat => mockSetChat.mock.calls.at( -1 )?.[ 0 ]( prev );
 
 beforeEach( () => {
-	jest.useFakeTimers();
-	jest.clearAllMocks();
+	vi.useFakeTimers();
+	vi.clearAllMocks();
 	mockChat = makeChat();
 	mockIsMinimized = false;
 	mockBotSlug = ODIE_CALL_AN_HE_BOT_SLUG;
@@ -98,7 +96,7 @@ beforeEach( () => {
 } );
 
 afterEach( () => {
-	jest.useRealTimers();
+	vi.useRealTimers();
 } );
 
 describe( 'usePollForDelayedReplies', () => {
