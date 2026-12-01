@@ -1,16 +1,19 @@
 import { useIsMutating, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Button, Tooltip, __experimentalText as Text } from '@wordpress/components';
 import { useViewportMatch } from '@wordpress/compose';
+import { createInterpolateElement } from '@wordpress/element';
 import { sprintf } from '@wordpress/i18n';
 import { arrowRight, caution, cart as cartIcon } from '@wordpress/icons';
 import { useI18n } from '@wordpress/react-i18n';
 import { Badge } from '@wordpress/ui';
 import clsx from 'clsx';
-import { useEffect, useMemo } from 'react';
+import { useEffect, useMemo, type ReactNode } from 'react';
+import { DomainPriceRule } from '../../hooks/use-suggestion';
 import { useDomainSearch } from '../../page/context';
 import { DomainSearchTrademarkClaimsModal } from '../../ui';
 import {
 	formatNamePulsePrice,
+	getNamePulsePriceRule,
 	getNamePulseSalePrice,
 	NamePulseDomainStatus,
 	toNamePulseRealtimeVerdict,
@@ -41,9 +44,11 @@ interface NamePulseResultRowProps {
 const Price = ( {
 	result,
 	variant,
+	priceRule,
 }: {
 	result: NamePulseDomainResult;
 	variant: NamePulseResultRowVariant;
+	priceRule: DomainPriceRule;
 } ) => {
 	const { __ } = useI18n();
 	const { cost, raw_price: rawPrice, currency_code: currencyCode } = result;
@@ -56,15 +61,38 @@ const Price = ( {
 		return null;
 	}
 
-	const salePrice = getNamePulseSalePrice( result );
+	const isFreeForFirstYear = priceRule === DomainPriceRule.FREE_FOR_FIRST_YEAR && !! currencyCode;
+	const salePrice = isFreeForFirstYear
+		? formatNamePulsePrice( 0, currencyCode )
+		: getNamePulseSalePrice( result );
 	const isSale = !! salePrice;
-	const renewal =
-		isSale &&
-		sprintf(
+	let renewal: ReactNode = null;
+
+	// Matches the classic page, which gives the free first year its own copy.
+	if ( isFreeForFirstYear ) {
+		renewal = createInterpolateElement(
+			sprintf(
+				// translators: %(price)s is the price of the domain.
+				__( 'For first year. <span>%(price)s/year renewal.</span>' ),
+				{ price: yearlyPrice }
+			),
+			{ span: <span className="name-pulse-row__renewal-price" /> }
+		);
+	} else if ( isSale ) {
+		renewal = sprintf(
 			// translators: %(price)s is the domain renewal price.
 			__( '%(price)s/year renewal' ),
 			{ price: yearlyPrice }
 		);
+	}
+
+	let period: string = __( '/year' );
+
+	if ( isFreeForFirstYear ) {
+		period = '';
+	} else if ( isSale ) {
+		period = __( '/first year' );
+	}
 
 	// A card has room for the whole offer on one line: the regular price struck
 	// through, the sale price, and the renewal price after it.
@@ -83,9 +111,11 @@ const Price = ( {
 				>
 					{ salePrice ?? yearlyPrice }
 				</Text>
-				<Text size={ 11 } lineHeight="20px">
-					{ isSale ? __( '/first year' ) : __( '/year' ) }
-				</Text>
+				{ period && (
+					<Text size={ 11 } lineHeight="20px">
+						{ period }
+					</Text>
+				) }
 				{ renewal && (
 					<Text size={ 11 } lineHeight="20px" variant="muted">
 						{ renewal }
@@ -98,15 +128,22 @@ const Price = ( {
 	return (
 		<span className={ clsx( 'name-pulse-row__price', isSale && 'name-pulse-row__price--sale' ) }>
 			<span className="name-pulse-row__price-line">
+				{ isFreeForFirstYear && (
+					<Text as="s" variant="muted" className="name-pulse-row__regular-price">
+						{ yearlyPrice }
+					</Text>
+				) }
 				<Text
 					weight={ 600 }
 					color={ isSale ? 'var( --domain-search-promotional-price-color )' : undefined }
 				>
 					{ salePrice ?? yearlyPrice }
 				</Text>
-				<Text size={ 12 } variant="muted">
-					{ isSale ? __( '/first year' ) : __( '/year' ) }
-				</Text>
+				{ period && (
+					<Text size={ 12 } variant="muted">
+						{ period }
+					</Text>
+				) }
 			</span>
 			{ renewal && (
 				<Text size={ 12 } variant="muted">
@@ -165,6 +202,7 @@ export const NamePulseResultRow = ( {
 
 	const row = realtimeVerdict ? { ...result, ...realtimeVerdict } : result;
 	const { status, is_premium: isPremium } = row;
+	const priceRule = getNamePulsePriceRule( row, config.priceRules );
 
 	const isWaiting = status === NamePulseDomainStatus.WAITING;
 	const isUnknown = status === NamePulseDomainStatus.UNKNOWN;
@@ -211,7 +249,7 @@ export const NamePulseResultRow = ( {
 
 		const report = recordNamePulseRender( { ...resultSet, id }, renderKey, group, position );
 		events.onSuggestionRender(
-			toNamePulseTracksSuggestion( row, position ),
+			toNamePulseTracksSuggestion( row, position, priceRule ),
 			undefined,
 			getNamePulseRenderTracksProps( row, report )
 		);
@@ -282,7 +320,9 @@ export const NamePulseResultRow = ( {
 						aria-label={ __( 'Checking price…' ) }
 					/>
 				) }
-				{ isAvailable && ! isPremiumPriceMissing && <Price result={ row } variant={ variant } /> }
+				{ isAvailable && ! isPremiumPriceMissing && (
+					<Price result={ row } variant={ variant } priceRule={ priceRule } />
+				) }
 				{ error && (
 					<Tooltip delay={ 0 } text={ error.message } placement="top">
 						<Button

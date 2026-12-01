@@ -4,6 +4,7 @@ import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useViewportMatch } from '@wordpress/compose';
 import { vi } from 'vitest';
+import { DomainPriceRule } from '../../../hooks/use-suggestion';
 import { DomainSearchContext, useDomainSearchContextValue } from '../../../page/context';
 import { buildAvailability } from '../../../test-helpers/factories/availability';
 import { buildCart } from '../../../test-helpers/factories/cart';
@@ -12,6 +13,7 @@ import { queryClient } from '../../../test-helpers/renderer';
 import { NamePulseDomainStatus, type NamePulseDomainResult } from '../../helpers';
 import { NamePulseResultSetContext } from '../../hooks/use-name-pulse-result-set';
 import { NamePulseResultRow, type NamePulseResultRowVariant } from '../result-row';
+import type { PriceRulesConfig } from '../../../hooks/use-suggestion';
 import type { DomainAvailability } from '@automattic/api-core';
 
 vi.mock( '@wordpress/compose', async () => ( {
@@ -76,18 +78,29 @@ const buildPremiumAvailability = ( domainName: string, isSupported: boolean ) =>
 
 const notUsed = () => Promise.reject( new Error( 'not used' ) );
 
+interface FreeFirstYearOptions {
+	priceRules?: PriceRulesConfig;
+	onSuggestionRender?: () => void;
+}
+
 const renderRow = (
 	result: NamePulseDomainResult,
 	domainAvailability: ( domainName: string ) => Promise< DomainAvailability > = notUsed,
 	cart = buildCart(),
-	variant?: NamePulseResultRowVariant
+	variant?: NamePulseResultRowVariant,
+	{ priceRules, onSuggestionRender }: FreeFirstYearOptions = {}
 ) => {
 	const fetcher = vi.fn( domainAvailability );
+	const resultSet = { id: 'set-1', rendered: new Map() };
 
 	const Wrapper = () => {
 		const contextValue = useDomainSearchContextValue( {
 			cart,
-			config: { showNamePulseSearch: true },
+			events: onSuggestionRender ? { onSuggestionRender } : undefined,
+			config: {
+				showNamePulseSearch: true,
+				...( priceRules ? { priceRules } : {} ),
+			},
 		} );
 
 		return (
@@ -100,7 +113,14 @@ const renderRow = (
 						domainAvailability: fetcher,
 					} ) }
 				>
-					<NamePulseResultRow result={ result } group="exact" position={ 0 } variant={ variant } />
+					<NamePulseResultSetContext.Provider value={ resultSet }>
+						<NamePulseResultRow
+							result={ result }
+							group="exact"
+							position={ 0 }
+							variant={ variant }
+						/>
+					</NamePulseResultSetContext.Provider>
 				</DomainSearchContext.Provider>
 			</QueryClientProvider>
 		);
@@ -330,6 +350,86 @@ describe( 'NamePulseResultRow', () => {
 
 			expect( document.querySelector( '.name-pulse-row--card' ) ).not.toBeInTheDocument();
 			expect( document.querySelector( '.name-pulse-row__price--card' ) ).not.toBeInTheDocument();
+		} );
+	} );
+
+	describe( 'free first year', () => {
+		const FREE_FIRST_YEAR = { priceRules: { freeForFirstYear: true } };
+		const buildNetResult = () =>
+			buildResult( { cost: '$24.00', raw_price: 24, sale_cost: 12, currency_code: 'USD' } );
+
+		it( 'strikes through the price and shows $0 with the renewal, as the classic page does', () => {
+			renderRow( buildNetResult(), notUsed, buildCart(), 'row', FREE_FIRST_YEAR );
+
+			const price = document.querySelector( '.name-pulse-row__price' ) as HTMLElement;
+
+			expect( within( price ).getByText( '$24' ).tagName ).toBe( 'S' );
+			expect( within( price ).getByText( '$0' ) ).toBeVisible();
+			expect( within( price ).getByText( /For first year\./ ) ).toHaveTextContent(
+				'For first year. $24/year renewal.'
+			);
+			expect( within( price ).queryByText( '$12' ) ).not.toBeInTheDocument();
+			expect( within( price ).queryByText( '/first year' ) ).not.toBeInTheDocument();
+		} );
+
+		it( 'shows the same offer on a card', () => {
+			renderRow( buildNetResult(), notUsed, buildCart(), 'card', FREE_FIRST_YEAR );
+
+			const price = document.querySelector( '.name-pulse-row__price--card' ) as HTMLElement;
+
+			expect( within( price ).getByText( '$24' ).tagName ).toBe( 'S' );
+			expect( within( price ).getByText( '$0' ) ).toBeVisible();
+			expect( within( price ).getByText( /For first year\./ ) ).toHaveTextContent(
+				'For first year. $24/year renewal.'
+			);
+		} );
+
+		it( 'keeps the price of a premium name', () => {
+			renderRow(
+				buildResult( {
+					domain_name: 'icecream.co',
+					suffix: 'co',
+					source: 'keyword',
+					cost: '$350.00',
+					raw_price: 350,
+					currency_code: 'USD',
+					is_premium: true,
+				} ),
+				notUsed,
+				buildCart(),
+				'row',
+				FREE_FIRST_YEAR
+			);
+
+			expect( screen.getByText( '$350' ) ).toBeVisible();
+			expect( screen.queryByText( '$0' ) ).not.toBeInTheDocument();
+		} );
+
+		it( 'keeps the price of a TLD the plan does not cover', () => {
+			renderRow( buildNetResult(), notUsed, buildCart(), 'row', {
+				priceRules: { freeForFirstYear: true, freeForFirstYearTlds: [ 'com' ] },
+			} );
+
+			expect( screen.queryByText( '$0' ) ).not.toBeInTheDocument();
+			expect( screen.getByText( '$12' ) ).toBeVisible();
+		} );
+
+		it( 'reports the free first year to Tracks', () => {
+			const onSuggestionRender = vi.fn();
+
+			renderRow( buildNetResult(), notUsed, buildCart(), 'row', {
+				...FREE_FIRST_YEAR,
+				onSuggestionRender,
+			} );
+
+			expect( onSuggestionRender ).toHaveBeenCalledWith(
+				expect.objectContaining( {
+					domain_name: 'icecream.net',
+					price_rule: DomainPriceRule.FREE_FOR_FIRST_YEAR,
+				} ),
+				undefined,
+				expect.anything()
+			);
 		} );
 	} );
 

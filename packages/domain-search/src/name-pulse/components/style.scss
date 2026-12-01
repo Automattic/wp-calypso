@@ -201,6 +201,14 @@ html:has( .name-pulse-search-input ) {
 		gap: 0.125rem;
 	}
 
+	&__regular-price {
+		margin-inline-end: 0.25rem;
+	}
+
+	&__renewal-price {
+		white-space: nowrap;
+	}
+
 	&__cart.components-button {
 		color: $gray-900;
 		border: 1px solid var( --domain-search-border-color );

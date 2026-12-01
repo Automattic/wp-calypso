@@ -1,4 +1,9 @@
 import { formatCurrency } from '@automattic/number-formatters';
+import {
+	DomainPriceRule,
+	getPriceRuleForSuggestion,
+	type PriceRulesConfig,
+} from '../../hooks/use-suggestion';
 import type { NamePulseDomainResult } from './types';
 
 export type NamePulsePricing = Pick<
@@ -28,3 +33,22 @@ export const getNamePulseSalePrice = ( {
 	typeof saleCost === 'number' && currencyCode
 		? formatNamePulsePrice( saleCost, currencyCode )
 		: undefined;
+
+/**
+ * Applies the classic page's free first year rule. The other classic rules belong
+ * to flows that do not show Name Pulse, so every other name is priced as usual.
+ */
+export const getNamePulsePriceRule = (
+	result: Pick< NamePulseDomainResult, 'domain_name' | 'is_premium' >,
+	priceRules: PriceRulesConfig
+) =>
+	getPriceRuleForSuggestion( {
+		suggestion: {
+			domain_name: result.domain_name,
+			...( result.is_premium ? { is_premium: true as const } : {} ),
+			product_slug: 'domain_registration',
+		},
+		priceRules,
+	} ) === DomainPriceRule.FREE_FOR_FIRST_YEAR
+		? DomainPriceRule.FREE_FOR_FIRST_YEAR
+		: DomainPriceRule.PRICE;
