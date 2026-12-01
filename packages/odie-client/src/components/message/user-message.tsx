@@ -19,7 +19,6 @@ import {
 	isStaleOdieChat,
 } from '../../utils';
 import BotMessageActions from './bot-message-actions';
-import CustomALink from './custom-a-link';
 import { GetSupport } from './get-support';
 import { MarkdownOrChildren } from './mardown-or-children';
 import Sources from './sources';
@@ -124,9 +123,7 @@ export const UserMessage = ( {
 			<div className="odie-chatbox-message__content">
 				<MarkdownOrChildren
 					messageContent={ messageContent() }
-					components={ {
-						a: ( props: React.ComponentProps< 'a' > ) => <CustomALink { ...props } />,
-					} }
+					isStreaming={ message.isStreaming }
 				/>
 			</div>
 			{ isMessageWithEscalationOption && (
