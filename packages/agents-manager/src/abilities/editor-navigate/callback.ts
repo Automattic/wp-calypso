@@ -86,7 +86,7 @@ export interface EditorNavigateInput {
 }
 
 interface PostContent {
-	/** The block that holds the page's content: the root, `''`, while the template is hidden. */
+	/** The block the page's blocks are in: the root, `''`, while the template is hidden. */
 	clientId: string | undefined;
 	templateId: string | undefined;
 }
@@ -100,14 +100,13 @@ export interface EditorNavigateIO {
 	waitForPage: ( pageId: number ) => Promise< boolean >;
 	/** Closes the command palette, which stays open over the destination. */
 	closeCommandPalette: () => void;
-	/** Where the open page's content is, and the template it's in. */
+	/** Where the open page's blocks are, and its template. */
 	getPostContent: () => PostContent;
 	/** The page the editor holds now, for telling a page switch from a re-open. */
 	getLoadedPageId: () => number | undefined;
 	/**
-	 * Re-enables editing on the destination's post-content block, waiting for
-	 * its content to replace what `departing` holds — the tree lags the route
-	 * change.
+	 * Re-enables editing on the destination's post-content block, once the tree
+	 * holds it in place of `departing` — the tree lags the route change.
 	 */
 	restorePostContentEditing: ( departing: PostContent ) => Promise< void >;
 	/** Refreshes the destination's menus; returns how many were refreshed. */
@@ -369,14 +368,6 @@ const hasPageBlocks = ( clientId: string ) =>
  * pages leaves disabled.
  */
 async function restorePostContentEditing( departing: PostContent ): Promise< void > {
-	// Both conditions arrive late: the block must be the destination's, not the
-	// page being left (the tree lags the entity), and core must already have
-	// restricted it, or its effect would run afterwards and undo this.
-	//
-	// Pages that share a template can keep the block, which core restricted before.
-	// The page being left can't leave its blocks in it, because core replaces them
-	// before it changes the page ID, but the destination's can still be missing.
-	//
 	// A timeout is not an error: the page opened, and a block still there is
 	// restored below.
 	await waitForStore(
@@ -388,9 +379,14 @@ async function restorePostContentEditing( departing: PostContent ): Promise< voi
 				return false;
 			}
 
-			return clientId === departing.clientId
-				? !! templateId && templateId === departing.templateId && hasPageBlocks( clientId )
-				: !! clientId && blockEditorSelect().getBlockEditingMode?.( clientId ) !== 'default';
+			// Pages that share a template can keep the block. Core takes the old page's
+			// blocks out before it changes the page ID, but the new page's can be late.
+			if ( clientId === departing.clientId ) {
+				return !! templateId && templateId === departing.templateId && hasPageBlocks( clientId );
+			}
+
+			// Core must have restricted a new block, or its effect would undo this.
+			return !! clientId && blockEditorSelect().getBlockEditingMode?.( clientId ) !== 'default';
 		},
 		EDITOR_LOAD_TIMEOUT_MS
 	);
