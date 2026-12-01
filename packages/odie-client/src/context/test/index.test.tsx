@@ -185,12 +185,16 @@ describe( 'OdieAssistantProvider – bot for new chats', () => {
 		return <span data-testid="slug">{ newInteractionsBotSlug }</span>;
 	};
 
-	const renderFor = ( currentUser: { display_name: string; ID?: number; email?: string } ) =>
+	const renderFor = (
+		currentUser: { display_name: string; ID?: number; email?: string },
+		sectionName?: string
+	) =>
 		render(
 			<OdieAssistantProvider
 				newInteractionsBotSlug="wpcom-workflow-support_chat"
 				newLoggedOutInteractionsBotSlug="wpcom-workflow-chat_loggedout"
 				currentUser={ currentUser }
+				sectionName={ sectionName }
 			>
 				<SlugReader />
 			</OdieAssistantProvider>
@@ -210,6 +214,24 @@ describe( 'OdieAssistantProvider – bot for new chats', () => {
 
 	it( 'sends an Automattician to the Call an HE bot', () => {
 		renderFor( { display_name: 'Me', ID: 21, email: 'someone@automattic.com' } );
+
+		expect( slugInUse() ).toBe( 'wpcom-workflow-support_chat_call_an_he' );
+	} );
+
+	it( 'keeps a sampled user on the normal bot on checkout', () => {
+		renderFor( { display_name: 'Me', ID: 20 }, 'checkout' );
+
+		expect( slugInUse() ).toBe( 'wpcom-workflow-support_chat' );
+	} );
+
+	it( 'keeps an Automattician on the normal bot on checkout', () => {
+		renderFor( { display_name: 'Me', ID: 21, email: 'someone@automattic.com' }, 'checkout' );
+
+		expect( slugInUse() ).toBe( 'wpcom-workflow-support_chat' );
+	} );
+
+	it( 'sends a sampled user to the Call an HE bot on any other section', () => {
+		renderFor( { display_name: 'Me', ID: 20 }, 'home' );
 
 		expect( slugInUse() ).toBe( 'wpcom-workflow-support_chat_call_an_he' );
 	} );

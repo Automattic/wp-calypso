@@ -92,6 +92,7 @@ export const OdieAssistantProvider: React.FC< OdieAssistantProviderProps > = ( {
 	forceEmailSupport = false,
 	isChatRestricted = false,
 	launcherContext,
+	sectionName,
 	aiDisclosureLine,
 	children,
 } ) => {
@@ -104,8 +105,11 @@ export const OdieAssistantProvider: React.FC< OdieAssistantProviderProps > = ( {
 					? ( store.getOdieBotNameSlug() as OdieAllowedBots )
 					: newInteractionsBotSlug;
 
+				// Chats started on checkout stay on the normal bot, for every user.
 				const replacedBotSlug =
-					isCallAnHESampledUser( currentUser ) && odieBotNameSlug === ODIE_NEW_INTERACTIONS_BOT_SLUG
+					isCallAnHESampledUser( currentUser ) &&
+					sectionName !== 'checkout' &&
+					odieBotNameSlug === ODIE_NEW_INTERACTIONS_BOT_SLUG
 						? ODIE_CALL_AN_HE_BOT_SLUG
 						: odieBotNameSlug;
 
@@ -116,7 +120,7 @@ export const OdieAssistantProvider: React.FC< OdieAssistantProviderProps > = ( {
 					checkoutSupportVariation: store.getCheckoutSupportVariation(),
 				};
 			},
-			[ newInteractionsBotSlug, currentUser ]
+			[ newInteractionsBotSlug, currentUser, sectionName ]
 		);
 
 	const navigate = useNavigate();
