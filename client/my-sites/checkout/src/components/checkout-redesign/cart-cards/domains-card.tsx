@@ -3,7 +3,6 @@ import { useLocale } from '@automattic/i18n-utils';
 import { LineItemExpiryDates } from '@automattic/wpcom-checkout';
 import { globe } from '@wordpress/icons';
 import { useTranslate } from 'i18n-calypso';
-import FormSelect from 'calypso/components/forms/form-select';
 import { useGetProductVariants } from 'calypso/my-sites/checkout/src/hooks/product-variants';
 import { InfoTip } from '../info-tip';
 import { Reveal } from '../reveal';
@@ -13,9 +12,10 @@ import { DomainSearchRow } from './domain-search-row';
 import { BreakAtDots, CartCard, CartItem } from './item';
 import { formatPrice, getDomainLengthDueToday } from './prices';
 import { getRenewalUntil } from './renewal-line';
+import { TermSelect } from './term-select';
 import type { OnChangeItemVariant } from '../../item-variation-picker';
 import type { ResponseCartProduct } from '@automattic/shopping-cart';
-import type { ChangeEvent, ReactNode } from 'react';
+import type { ReactNode } from 'react';
 
 /** Every domain in the cart as a row in one card. */
 export function DomainsCard( {
@@ -80,7 +80,6 @@ function DomainRow( {
 	const price = product.item_subtotal_integer;
 	const regular = product.item_original_subtotal_integer;
 	const renewal = product.item_original_cost_integer;
-	const variantKey = ( productId: number, volume?: number ) => `${ productId }:${ volume ?? 1 }`;
 	const lengthOption = ( variant: ( typeof variants )[ number ] ) => {
 		const due = getDomainLengthDueToday( variant, variants, isPlanDomain );
 		return due === 0
@@ -155,37 +154,16 @@ function DomainRow( {
 				! isGiftOrRenewal &&
 				variants.length > 1 &&
 				onChangeSelection && (
-					<FormSelect
-						className="checkout-redesign-cart-cards__select"
-						aria-label={ String(
+					<TermSelect
+						product={ product }
+						variants={ variants }
+						label={ String(
 							translate( 'Registration length for %(domain)s', { args: { domain: product.meta } } )
 						) }
-						disabled={ isDisabled }
-						value={ variantKey( product.product_id, product.volume ) }
-						onChange={ ( event: ChangeEvent< HTMLSelectElement > ) => {
-							const variant = variants.find(
-								( option ) =>
-									variantKey( option.productId, option.volume ) === event.currentTarget.value
-							);
-							if ( variant ) {
-								onChangeSelection(
-									product.uuid,
-									variant.productSlug,
-									variant.productId,
-									variant.volume
-								);
-							}
-						} }
-					>
-						{ variants.map( ( variant ) => (
-							<option
-								key={ variantKey( variant.productId, variant.volume ) }
-								value={ variantKey( variant.productId, variant.volume ) }
-							>
-								{ lengthOption( variant ) }
-							</option>
-						) ) }
-					</FormSelect>
+						optionLabel={ lengthOption }
+						onChangeSelection={ onChangeSelection }
+						isDisabled={ isDisabled }
+					/>
 				)
 			}
 		/>

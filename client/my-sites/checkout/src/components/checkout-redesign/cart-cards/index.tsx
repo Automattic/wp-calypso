@@ -15,6 +15,7 @@ import {
 	EmailMeta,
 	LineItemExpiryDates,
 	canItemBeRemovedFromCart,
+	getPartnerCoupon,
 	getItemIntroductoryOfferDisplay,
 	isWpComProductRenewal,
 	returnModalCopyForProduct,
@@ -22,6 +23,7 @@ import {
 import { archive, box, brush, envelope, globe, plugins, wordpress } from '@wordpress/icons';
 import { useTranslate } from 'i18n-calypso';
 import { recordTracksEvent } from 'calypso/lib/analytics/tracks';
+import { useGetProductVariants } from 'calypso/my-sites/checkout/src/hooks/product-variants';
 import {
 	useCheckoutCartKey,
 	useCheckoutUser,
@@ -32,6 +34,7 @@ import { BreakAtDots, CartCard, CartItem, RemoveLink } from './item';
 import { PlanCard } from './plan-card';
 import { formatPrice } from './prices';
 import { getRenewalUntil } from './renewal-line';
+import { TermSelect } from './term-select';
 import type { OnChangeItemVariant } from '../../item-variation-picker';
 import type { RemoveProductFromCart, ResponseCartProduct } from '@automattic/shopping-cart';
 import type { ReactNode } from 'react';
@@ -54,6 +57,10 @@ export function CartCards( {
 	const { formStatus } = useFormStatus();
 	const isDisabled = formStatus !== FormStatus.READY;
 	const { products } = responseCart;
+	// As today's line items: no term to pick with a partner coupon or in a
+	// 100-Year plan's cart.
+	const canChangeTerms =
+		! getPartnerCoupon( { coupon: responseCart.coupon } ) && ! products.some( is100Year );
 	// The search adds to the site's cart; siteless carts don't offer it.
 	const siteId = typeof cartKey === 'number' ? cartKey : undefined;
 
@@ -185,8 +192,17 @@ export function CartCards( {
 			) }
 			{ others.length > 0 && (
 				<CartCard>
-					{ others.map( ( product ) => (
-						<OtherItem key={ product.uuid } product={ product } remove={ getRemove( product ) } />
+					{ others.map( ( product, index ) => (
+						<OtherItem
+							// Changing the term replaces the product (a new uuid); keeping the
+							// item mounted keeps focus on its menu.
+							// eslint-disable-next-line react/no-array-index-key
+							key={ `other-${ index }` }
+							product={ product }
+							remove={ getRemove( product ) }
+							onChangeSelection={ canChangeTerms ? onChangeSelection : undefined }
+							isDisabled={ isDisabled }
+						/>
 					) ) }
 				</CartCard>
 			) }
@@ -225,8 +241,27 @@ function getItemIcon( product: ResponseCartProduct ) {
 }
 
 /** Anything that isn't a new plan or a domain: email, add-ons, renewals, services. */
-function OtherItem( { product, remove }: { product: ResponseCartProduct; remove: ReactNode } ) {
+function OtherItem( {
+	product,
+	remove,
+	onChangeSelection,
+	isDisabled,
+}: {
+	product: ResponseCartProduct;
+	remove: ReactNode;
+	onChangeSelection?: OnChangeItemVariant;
+	isDisabled: boolean;
+} ) {
 	const translate = useTranslate();
+	const variants = useGetProductVariants( product );
+	// Today's term picker: on anything with another term, but not on a
+	// renewal or a gift, or when the item hides its terms.
+	const canPickTerm =
+		!! onChangeSelection &&
+		variants.length > 1 &&
+		! product.is_renewal &&
+		! product.is_gift_purchase &&
+		! product.extra?.hideProductVariants;
 	const locale = useLocale();
 	const currency = product.currency;
 	const price = product.item_subtotal_integer;
@@ -293,6 +328,30 @@ function OtherItem( { product, remove }: { product: ResponseCartProduct; remove:
 			line={ line }
 			remove={ remove }
 			note={ offer?.text }
+			select={
+				canPickTerm && (
+					<TermSelect
+						product={ product }
+						variants={ variants }
+						label={ String(
+							translate( 'Billing term for %(product)s', {
+								args: { product: product.product_name },
+							} )
+						) }
+						optionLabel={ ( variant ) =>
+							translate( '%(length)s, %(price)s', {
+								args: {
+									length: variant.variantLabel.noun,
+									price: formatPrice( variant.priceInteger, currency ),
+								},
+								comment: 'A billing term in a menu and its price, e.g. "One year, €76"',
+							} )
+						}
+						onChangeSelection={ onChangeSelection }
+						isDisabled={ isDisabled }
+					/>
+				)
+			}
 		>
 			{ isEmail && <EmailMeta product={ product } isRenewal={ !! product.is_renewal } /> }
 		</CartItem>

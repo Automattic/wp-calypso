@@ -20,6 +20,7 @@ import {
 	siteId,
 } from '../../../test/util';
 import { CartCards } from '../cart-cards';
+import type { OnChangeItemVariant, WPCOMProductVariant } from '../../item-variation-picker';
 import type { ResponseCart, ResponseCartProduct } from '@automattic/shopping-cart';
 
 vi.mock( 'calypso/my-sites/checkout/src/hooks/use-checkout-host', async ( importOriginal ) => ( {
@@ -29,8 +30,9 @@ vi.mock( 'calypso/my-sites/checkout/src/hooks/use-checkout-host', async ( import
 	useCheckoutCartKey: () => 13579,
 	useCheckoutUser: () => null,
 } ) );
+const productVariants = vi.hoisted( () => ( { list: [] as unknown[] } ) );
 vi.mock( 'calypso/my-sites/checkout/src/hooks/product-variants', () => ( {
-	useGetProductVariants: () => [],
+	useGetProductVariants: () => productVariants.list,
 } ) );
 vi.mock( '../cart-cards/domain-search-row', () => ( {
 	DomainSearchRow: () => null,
@@ -44,7 +46,8 @@ function renderCards(
 	products: ResponseCartProduct[],
 	removeProductFromCart = vi.fn< ( uuid: string ) => Promise< ResponseCart > >( async () =>
 		getEmptyResponseCart()
-	)
+	),
+	onChangeSelection?: OnChangeItemVariant
 ) {
 	const cart: ResponseCart = {
 		...getEmptyResponseCart(),
@@ -59,7 +62,10 @@ function renderCards(
 	renderWithProvider(
 		<ShoppingCartProvider managerClient={ managerClient }>
 			<CheckoutProvider paymentMethods={ [] } paymentProcessors={ {} }>
-				<CartCards removeProductFromCart={ removeProductFromCart } />
+				<CartCards
+					removeProductFromCart={ removeProductFromCart }
+					onChangeSelection={ onChangeSelection }
+				/>
 			</CheckoutProvider>
 		</ShoppingCartProvider>
 	);
@@ -122,6 +128,45 @@ describe( 'Cart cards for carts the test account can’t make', () => {
 		expect( within( item ).getByText( 'hello@example.com' ) ).toBeVisible();
 		expect( within( item ).getByText( 'shop@example.com' ) ).toBeVisible();
 		expect( within( item ).queryByRole( 'combobox' ) ).not.toBeInTheDocument();
+	} );
+
+	it( 'offers email’s other terms with their prices, as today’s term picker does', async () => {
+		const term = ( noun: string, productSlug: string, productId: number, priceInteger: number ) =>
+			( {
+				variantLabel: { noun, adjective: noun },
+				productSlug,
+				productId,
+				priceInteger,
+				priceBeforeDiscounts: priceInteger,
+				termIntervalInMonths: productSlug.endsWith( 'monthly' ) ? 1 : 12,
+				termIntervalInDays: 0,
+				productBillingTermInMonths: productSlug.endsWith( 'monthly' ) ? 1 : 12,
+				currency: 'USD',
+			} ) as WPCOMProductVariant;
+		productVariants.list = [
+			term( 'One month', 'wp_titan_mail_monthly', 401, 700 ),
+			term(
+				'One year',
+				professionalEmailAnnual.product_slug,
+				professionalEmailAnnual.product_id,
+				7000
+			),
+		];
+		const onChangeSelection = vi.fn();
+		renderCards( [ professionalEmailAnnual ], undefined, onChangeSelection );
+		const menu = await screen.findByRole( 'combobox', {
+			name: /Billing term for Professional Email/,
+		} );
+		expect( within( menu ).getByRole( 'option', { name: 'One month, $7' } ) ).toBeInTheDocument();
+		expect( within( menu ).getByRole( 'option', { name: 'One year, $70' } ) ).toBeInTheDocument();
+		await userEvent.selectOptions( menu, 'One month, $7' );
+		expect( onChangeSelection ).toHaveBeenCalledWith(
+			expect.any( String ),
+			'wp_titan_mail_monthly',
+			401,
+			undefined
+		);
+		productVariants.list = [];
 	} );
 
 	it( 'says how many mailboxes an email renewal covers', async () => {
