@@ -61,4 +61,24 @@ describe( 'StatsListItem row click', () => {
 		expect( screen.getByText( 'example.com' ) ).toBeVisible();
 		expect( screen.queryByRole( 'link', { name: 'example.com' } ) ).not.toBeInTheDocument();
 	} );
+
+	const renderRowWithLinkAction = ( href ) =>
+		render(
+			<StatsListItem
+				moduleName="referrers"
+				data={ { label: 'example.com', value: 1, actions: [ { type: 'link', data: href } ] } }
+			/>
+		);
+
+	it( 'shows the actions menu for an http(s) link action', () => {
+		renderRowWithLinkAction( 'https://example.com/' );
+
+		expect( screen.getByRole( 'button', { name: 'Show Actions' } ) ).toBeVisible();
+	} );
+
+	it( 'shows no actions menu when the only action links to another scheme', () => {
+		renderRowWithLinkAction( 'data:text/html,x' );
+
+		expect( screen.queryByRole( 'button', { name: 'Show Actions' } ) ).not.toBeInTheDocument();
+	} );
 } );
