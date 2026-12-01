@@ -38,7 +38,7 @@ const purchaseFixture = ( customProps: Partial< Purchase > = {} ): Purchase =>
 		...customProps,
 	} ) as Purchase;
 
-const AUTO_RENEW_OFF = { is_auto_renew_enabled: false };
+const AUTO_RENEW_OFF = { is_auto_renew_enabled: false, is_rechargeable: true };
 
 const renderNotice = (
 	domain: Partial< Domain > = {},
@@ -92,6 +92,38 @@ describe( '<RenewalPaymentMethodNotice>', () => {
 		expect( screen.getByRole( 'link', { name: 'Turn on auto-renew' } ) ).toBeVisible();
 		expect( screen.queryByText( EXPIRING_SOON_TITLE ) ).not.toBeInTheDocument();
 		expect( screen.queryByRole( 'link', { name: 'Renew domain' } ) ).not.toBeInTheDocument();
+	} );
+
+	test( 'asks for a payment method when auto-renew is off and the subscription has none', async () => {
+		renderNotice(
+			{ auto_renewing: false },
+			{ ...AUTO_RENEW_OFF, is_rechargeable: false, expiry_date: daysFromNow( 365 ) }
+		);
+
+		expect( await screen.findByText( AUTO_RENEW_OFF_TITLE ) ).toBeVisible();
+		expect(
+			screen.getByText(
+				/This domain has no payment method, so it won’t renew automatically\. It expires on June 15, 2030/
+			)
+		).toBeVisible();
+		expect( screen.getByRole( 'link', { name: 'Add payment method' } ) ).toBeVisible();
+		expect( screen.queryByRole( 'link', { name: 'Turn on auto-renew' } ) ).not.toBeInTheDocument();
+	} );
+
+	test( 'does not ask an in-app purchase for a payment method', async () => {
+		renderNotice(
+			{ auto_renewing: false },
+			{
+				...AUTO_RENEW_OFF,
+				is_rechargeable: false,
+				is_iap_purchase: true,
+				expiry_date: daysFromNow( 365 ),
+			}
+		);
+
+		expect( await screen.findByText( AUTO_RENEW_OFF_TITLE ) ).toBeVisible();
+		expect( screen.getByRole( 'link', { name: 'Turn on auto-renew' } ) ).toBeVisible();
+		expect( screen.queryByRole( 'link', { name: 'Add payment method' } ) ).not.toBeInTheDocument();
 	} );
 
 	test( 'offers to renew a domain with auto-renew off that is close to expiring', async () => {

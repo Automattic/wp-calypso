@@ -16,13 +16,21 @@ import {
 } from '../../utils/purchase';
 import type { Domain, Purchase } from '@automattic/api-core';
 
-type RenewalProblem = 'expired-card' | 'no-payment-method' | 'auto-renew-off' | 'expiring-soon';
+type RenewalProblem =
+	| 'expired-card'
+	| 'no-payment-method'
+	| 'auto-renew-off'
+	| 'auto-renew-off-no-payment-method'
+	| 'expiring-soon';
 
 /**
  * Why the domain will lapse unless its owner acts: auto-renew is on but the
  * subscription cannot be charged (no payment method, or a card that has
  * already expired), or auto-renew is off. With auto-renew off, a domain close
- * to its expiry date that can be renewed now is `expiring-soon`.
+ * to its expiry date that can be renewed now is `expiring-soon`. Otherwise,
+ * auto-renew can only be turned back on once the subscription has a payment
+ * method that can be charged, so one without it is
+ * `auto-renew-off-no-payment-method`.
  *
  * Whether auto-renew is on comes from the purchase: `domain.auto_renewing` is
  * also false for domains that aren't registrations, and once the next renewal
@@ -51,8 +59,12 @@ function getRenewalProblem( domain: Domain, purchase?: Purchase ): RenewalProble
 	// The purchase can pass its expiry date before the domain is flagged as expired.
 	const isPastExpiry = !! purchase.expiry_date && new Date( purchase.expiry_date ) < new Date();
 
-	return canRenewNow && ( isCloseToExpiration( purchase ) || isPastExpiry )
-		? 'expiring-soon'
+	if ( canRenewNow && ( isCloseToExpiration( purchase ) || isPastExpiry ) ) {
+		return 'expiring-soon';
+	}
+
+	return ! purchase.is_rechargeable && ! purchase.is_iap_purchase
+		? 'auto-renew-off-no-payment-method'
 		: 'auto-renew-off';
 }
 
@@ -81,6 +93,7 @@ export default function RenewalPaymentMethodNotice( {
 			case 'no-payment-method':
 				return __( 'Add a payment method' );
 			case 'auto-renew-off':
+			case 'auto-renew-off-no-payment-method':
 				return __( 'Auto-renew is off' );
 			case 'expiring-soon':
 				return __( 'This domain expires soon' );
@@ -96,6 +109,18 @@ export default function RenewalPaymentMethodNotice( {
 						{ date }
 					)
 				: __( 'This domain won’t renew automatically.' );
+		}
+
+		if ( problem === 'auto-renew-off-no-payment-method' ) {
+			return date
+				? sprintf(
+						// translators: %(date)s is the date the domain expires.
+						__(
+							'This domain has no payment method, so it won’t renew automatically. It expires on %(date)s.'
+						),
+						{ date }
+					)
+				: __( 'This domain has no payment method, so it won’t renew automatically.' );
 		}
 
 		if ( problem === 'expiring-soon' ) {
