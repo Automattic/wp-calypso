@@ -105,6 +105,8 @@ const lastDecision = () =>
 
 beforeEach( () => {
 	vi.clearAllMocks();
+	// jsdom doesn't scroll, and the chat's waiting line scrolls itself into view.
+	Element.prototype.scrollIntoView = vi.fn();
 	mockHandoff = loaded( merchant() );
 	vi.mocked( apiFetch ).mockResolvedValue( { success: true, data: 'Sent' } );
 } );

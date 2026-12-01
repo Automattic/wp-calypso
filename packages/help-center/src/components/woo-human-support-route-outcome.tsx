@@ -1,4 +1,4 @@
-import { Button, ExternalLink, Spinner } from '@wordpress/components';
+import { Button, ExternalLink } from '@wordpress/components';
 import { createInterpolateElement } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
 
@@ -115,14 +115,8 @@ export function WooHumanSupportTicket( {
 		);
 	}
 
-	return (
-		<>
-			<p className="help-center-woo-routing-step__message">
-				{ __( 'Sending your request…', __i18n_text_domain__ ) }
-			</p>
-			<Spinner className="help-center-woo-routing-step__spinner" />
-		</>
-	);
+	// While the ticket sends, the step shows the chat's own waiting line instead of this card.
+	return null;
 }
 
 /**

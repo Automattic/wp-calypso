@@ -1,4 +1,5 @@
 import { useOdieAssistantContext } from '@automattic/odie-client';
+import { ThinkingPlaceholder } from '@automattic/odie-client/src/components/message/thinking-placeholder';
 import { useMutation } from '@tanstack/react-query';
 import { Button, ExternalLink, SelectControl, Spinner, TextControl } from '@wordpress/components';
 import { createInterpolateElement } from '@wordpress/element';
@@ -261,6 +262,13 @@ export function WooHumanSupportRoutingStep( {
 			status = 'failed';
 		}
 
+		// The chat's own waiting line, as when it requests a chat, rather than a card with a spinner.
+		if ( status === 'sending' ) {
+			return (
+				<ThinkingPlaceholder content={ __( 'Sending your request…', __i18n_text_domain__ ) } />
+			);
+		}
+
 		return (
 			<div className="help-center-woo-routing-step" ref={ stepRef }>
 				<WooHumanSupportTicket
@@ -286,11 +294,13 @@ export function WooHumanSupportRoutingStep( {
 		);
 	}
 
+	// The bot's flags pick the route without a question: wait on the merchant's details with the
+	// chat's own line, which the chat repeats if the route turns out to be a chat.
 	if ( flagsDecision ) {
 		return (
-			<div className="help-center-woo-routing-step" ref={ stepRef }>
-				<Spinner className="help-center-woo-routing-step__spinner" />
-			</div>
+			<ThinkingPlaceholder
+				content={ __( 'Requesting human support', __i18n_text_domain__ ) + '…' }
+			/>
 		);
 	}
 
