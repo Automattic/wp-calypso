@@ -142,6 +142,7 @@ import {
 	useStepScreens,
 	WalletDetailsFirst,
 	Reveal,
+	useCartCountryFromForm,
 } from './checkout-redesign';
 import { CheckoutSidebarPlanUpsell } from './checkout-sidebar-plan-upsell';
 import DIFMOfferRequestNotice from './difm-offer-request-notice';
@@ -743,6 +744,7 @@ export default function CheckoutMainContent( {
 	const isPhoneSummaryCard = redesignIdeas.hasPhoneSummaryCard && ! isLargeViewport;
 	const isTermPickPending = useValueStore( termPickPendingStore );
 	const isContactStepCompleting = useValueStore( contactStepCompletingStore );
+	useCartCountryFromForm( redesignIdeas.isOnePage );
 	// One page (Variant 1): wallets wait for the details first. Elsewhere Pay is as it is.
 	const wrapPay = ( submit: ReactNode ) =>
 		redesignIdeas.isOnePage ? (

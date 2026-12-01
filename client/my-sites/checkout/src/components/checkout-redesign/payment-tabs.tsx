@@ -8,7 +8,9 @@ import {
 	usePaymentMethodId,
 } from '@automattic/composite-checkout';
 import { translateCheckoutPaymentMethodToTracksPaymentMethod } from '@automattic/wpcom-checkout';
+import clsx from 'clsx';
 import { useTranslate } from 'i18n-calypso';
+import { useEffect, useRef, useState } from 'react';
 import { recordTracksEvent } from 'calypso/lib/analytics/tracks';
 import { logStashEvent } from '../../lib/analytics';
 import { Reveal } from './reveal';
@@ -18,6 +20,68 @@ import type { CheckoutPaymentMethodSlug } from '@automattic/wpcom-checkout';
 import type { ReactNode } from 'react';
 
 const isSavedMethod = ( method: PaymentMethod ) => method.id.startsWith( 'existing' );
+
+/**
+ * Offered whatever the shopper's country. These stay first and still; the
+ * methods a country adds (Bancontact, iDEAL, BLIK) join after them, so a
+ * change of country never moves the ways most people pay.
+ */
+const EVERYWHERE = [
+	'card',
+	'apple-pay',
+	'google-pay',
+	'stripe-wallet',
+	'paypal-js',
+	'paypal-express',
+];
+const LEAVE_MS = 250;
+
+/**
+ * The methods in that order, plus any the cart just dropped, kept a moment
+ * longer so they can fade out instead of vanishing. Methods that arrive after
+ * the first render are marked so they can fade in.
+ */
+function useMethodsInPlace( methods: PaymentMethod[] ) {
+	const ordered = [
+		...methods.filter( ( method ) => EVERYWHERE.includes( method.id ) ),
+		...methods.filter( ( method ) => ! EVERYWHERE.includes( method.id ) ),
+	];
+	const firstIds = useRef< Set< string > | null >( null );
+	if ( firstIds.current === null && ordered.length ) {
+		firstIds.current = new Set( ordered.map( ( method ) => method.id ) );
+	}
+	const [ leaving, setLeaving ] = useState< PaymentMethod[] >( [] );
+	const last = useRef( ordered );
+	const ids = ordered.map( ( method ) => method.id ).join( ',' );
+	useEffect( () => {
+		const gone = last.current.filter(
+			( method ) => ! ordered.some( ( current ) => current.id === method.id )
+		);
+		last.current = ordered;
+		if ( ! gone.length ) {
+			return;
+		}
+		setLeaving( gone );
+		const timer = window.setTimeout( () => setLeaving( [] ), LEAVE_MS );
+		return () => window.clearTimeout( timer );
+		// eslint-disable-next-line react-hooks/exhaustive-deps -- `ids` stands for `ordered`.
+	}, [ ids ] );
+	return [
+		...ordered.map( ( method ) => ( {
+			method,
+			// Only a country's own methods grow in: the ones offered everywhere
+			// (PayPal, the wallets) load a moment late anyway, in their place.
+			isNew:
+				! EVERYWHERE.includes( method.id ) &&
+				firstIds.current !== null &&
+				! firstIds.current.has( method.id ),
+			isLeaving: false,
+		} ) ),
+		...leaving
+			.filter( ( method ) => ! ordered.some( ( current ) => current.id === method.id ) )
+			.map( ( method ) => ( { method, isNew: false, isLeaving: true } ) ),
+	];
+}
 
 function CardMark() {
 	return (
@@ -69,7 +133,7 @@ export function PaymentTabs( {
 
 	const methods = allMethods.filter( ( method ) => availableIds.includes( method.id ) );
 	const saved = methods.filter( isSavedMethod );
-	const tiles = methods.filter( ( method ) => ! isSavedMethod( method ) );
+	const tiles = useMethodsInPlace( methods.filter( ( method ) => ! isSavedMethod( method ) ) );
 	const selected = methods.find( ( method ) => method.id === selectedId );
 	const cardMethod = methods.find( ( method ) => method.id === 'card' );
 
@@ -138,38 +202,41 @@ export function PaymentTabs( {
 			>
 				{ savedTiles }
 				<div className="checkout-redesign-payment-list">
-					{ tiles.map( ( method ) => {
-						const isSelected = method.id === selectedId;
+					{ tiles.map( ( { method, isNew, isLeaving } ) => {
+						const isSelected = method.id === selectedId && ! isLeaving;
 						return (
-							<div
-								key={ method.id }
-								className="checkout-redesign-payment-list__row"
-								data-selected={ isSelected || undefined }
-							>
-								<label className="checkout-redesign-payment-list__option">
-									<input
-										type="radio"
-										name="checkout-redesign-payment-method"
-										checked={ isSelected }
-										disabled={ isDisabled }
-										aria-label={ method.getAriaLabel( ( text: string ) => text ) }
-										onChange={ () => pick( method.id ) }
-									/>
-									<span className="checkout-redesign-payment-list__name">{ nameOf( method ) }</span>
-								</label>
-								{ method.id === 'card' && cardMethod?.activeContent && (
-									<Reveal show={ isSelected }>
-										<div className="checkout-redesign-payment-list__fields is-card">
-											{ guard( cardMethod, cardMethod.activeContent ) }
+							<Reveal key={ method.id } show={ ! isLeaving } appear={ isNew }>
+								<div
+									className="checkout-redesign-payment-list__row"
+									data-selected={ isSelected || undefined }
+								>
+									<label className="checkout-redesign-payment-list__option">
+										<input
+											type="radio"
+											name="checkout-redesign-payment-method"
+											checked={ isSelected }
+											disabled={ isDisabled || isLeaving }
+											aria-label={ method.getAriaLabel( ( text: string ) => text ) }
+											onChange={ () => pick( method.id ) }
+										/>
+										<span className="checkout-redesign-payment-list__name">
+											{ nameOf( method ) }
+										</span>
+									</label>
+									{ method.id === 'card' && cardMethod?.activeContent && (
+										<Reveal show={ isSelected }>
+											<div className="checkout-redesign-payment-list__fields is-card">
+												{ guard( cardMethod, cardMethod.activeContent ) }
+											</div>
+										</Reveal>
+									) }
+									{ method.id !== 'card' && isSelected && method.activeContent && (
+										<div className="checkout-redesign-payment-list__fields">
+											{ guard( method, method.activeContent ) }
 										</div>
-									</Reveal>
-								) }
-								{ method.id !== 'card' && isSelected && method.activeContent && (
-									<div className="checkout-redesign-payment-list__fields">
-										{ guard( method, method.activeContent ) }
-									</div>
-								) }
-							</div>
+									) }
+								</div>
+							</Reveal>
 						);
 					} ) }
 				</div>
@@ -189,15 +256,19 @@ export function PaymentTabs( {
 				{ /* "New card" beside a saved card, even when it's the only other way to pay. */ }
 				{ ( tiles.length > 1 || saved.length > 0 ) && (
 					<div className="checkout-redesign-payment-tabs__tiles">
-						{ tiles.map( ( method ) => (
+						{ tiles.map( ( { method, isNew, isLeaving } ) => (
 							<button
 								key={ method.id }
 								type="button"
 								role="radio"
-								aria-checked={ method.id === selectedId }
+								aria-checked={ method.id === selectedId && ! isLeaving }
 								aria-label={ method.getAriaLabel( ( text: string ) => text ) }
-								disabled={ isDisabled }
-								className="checkout-redesign-payment-tabs__tile"
+								aria-hidden={ isLeaving || undefined }
+								disabled={ isDisabled || isLeaving }
+								className={ clsx( 'checkout-redesign-payment-tabs__tile', {
+									'is-arriving': isNew,
+									'is-leaving': isLeaving,
+								} ) }
 								onClick={ () => pick( method.id ) }
 							>
 								{ tileContent( method ) }

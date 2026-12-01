@@ -77,7 +77,7 @@ export interface ManagedContactDetailsFormFieldsProps {
 	isOrganizationBehindLink?: boolean;
 	/**
 	 * With the organization behind its link: more fields for a business (a tax
-	 * ID), set beside the organization when the link is opened.
+	 * ID), under the organization and its notice when the link is opened.
 	 */
 	businessFields?: React.ReactNode;
 	/**
@@ -466,9 +466,13 @@ export class ManagedContactDetailsFormFields extends Component<
 					<div className="contact-details-form-fields__business">
 						<div className="contact-details-form-fields__row">
 							{ this.renderOrganizationInput( { hasNotice: false } ) }
-							{ this.props.businessFields }
 						</div>
 						{ this.renderOrganizationNotice() }
+						{ this.props.businessFields && (
+							<div className="contact-details-form-fields__business-tax">
+								{ this.props.businessFields }
+							</div>
+						) }
 					</div>
 				) }
 			</>

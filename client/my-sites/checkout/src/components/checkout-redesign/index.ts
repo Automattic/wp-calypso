@@ -27,4 +27,5 @@ export type {
 	CheckoutRedesignVariant,
 } from './variant';
 export { WalletDetailsFirst } from './wallet-details-first';
+export { useCartCountryFromForm } from './use-cart-country-from-form';
 export { Reveal } from './reveal';
