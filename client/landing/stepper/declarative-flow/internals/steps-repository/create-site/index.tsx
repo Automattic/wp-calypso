@@ -307,13 +307,13 @@ const CreateSite: StepType = function CreateSite( { navigation, flow, data } ) {
 				...( productCartItems ?? [] ),
 				...cartDomainItems,
 			];
-			const signupCompleteSiteId = getSignupCompleteSiteID();
+			// Only some flows store the site ID, so the stored ID can belong to an earlier signup in
+			// this tab. The slug always belongs to this signup, so the cart key comes from the slug.
 			if ( manageFlowCartItems.length > 0 && slug ) {
-				await addProductsToCart( slug, flow, manageFlowCartItems, {
-					cartKey: Number( signupCompleteSiteId ),
-				} );
+				await addProductsToCart( slug, flow, manageFlowCartItems );
 			}
 
+			const signupCompleteSiteId = getSignupCompleteSiteID();
 			if ( freePlanDomainMoves.length > 0 && signupCompleteSiteId ) {
 				await moveDomainsToSite( freePlanDomainMoves, Number( signupCompleteSiteId ), flow );
 			}
