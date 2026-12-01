@@ -26,11 +26,16 @@ vi.mock( '@automattic/components', () => ( {
 		onClick?: () => void;
 		href?: string;
 		disabled?: boolean;
-	} ) => (
-		<button onClick={ onClick } data-href={ href } disabled={ disabled }>
-			{ children }
-		</button>
-	),
+	} ) =>
+		href ? (
+			<a href={ href } onClick={ onClick }>
+				{ children }
+			</a>
+		) : (
+			<button onClick={ onClick } disabled={ disabled }>
+				{ children }
+			</button>
+		),
 } ) );
 vi.mock( '@automattic/design-picker', () => ( {
 	DesignPreviewImage: () => null,
@@ -118,7 +123,7 @@ describe( 'ThankYouThemeSection', () => {
 		mockState.isActive = true;
 		render( <ThankYouThemeSection theme={ theme } isOnboardingFlow /> );
 
-		await userEvent.click( screen.getByRole( 'button', { name: 'Customize this design' } ) );
+		await userEvent.click( screen.getByRole( 'link', { name: 'Customize this design' } ) );
 
 		expect( activate ).not.toHaveBeenCalled();
 		expect( mockDispatch ).not.toHaveBeenCalled();
