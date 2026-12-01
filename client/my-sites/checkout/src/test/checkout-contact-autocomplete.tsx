@@ -131,10 +131,9 @@ describe( 'Checkout contact step', () => {
 		);
 	};
 
-	// Autocomplete only starts once the cached contact details fill the form, so
-	// wait for that before waiting for autocomplete to finish.
+	// Each Testing Library wait times out after 1 s, too short for loading the
+	// cached contact details and autocompleting together, so wait for each in turn.
 	const waitForCachedContactDetails = async () => {
-		await screen.findByLabelText( 'Postal code' );
 		await waitFor( () => expect( screen.getByLabelText( 'Postal code' ) ).toHaveValue( '10001' ) );
 	};
 
