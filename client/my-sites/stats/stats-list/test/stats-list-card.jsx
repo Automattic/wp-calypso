@@ -53,6 +53,21 @@ describe( 'StatsListCard row click', () => {
 		expect( gaRecordEvent ).not.toHaveBeenCalled();
 	} );
 
+	it( 'shows the actions menu for a row with an http(s) link', () => {
+		renderRow( { link: 'https://example.com/' } );
+
+		expect( screen.getByRole( 'button', { name: 'Show Actions' } ) ).toBeVisible();
+	} );
+
+	it( 'shows no actions menu for a row whose only link has another scheme', () => {
+		renderRow( {
+			link: 'data:text/html,x',
+			actions: [ { type: 'link', data: 'data:text/html,x' } ],
+		} );
+
+		expect( screen.queryByRole( 'button', { name: 'Show Actions' } ) ).not.toBeInTheDocument();
+	} );
+
 	it( 'routes an in-app page path through the router', async () => {
 		renderRow( { page: '/stats/post/1/example.com' } );
 

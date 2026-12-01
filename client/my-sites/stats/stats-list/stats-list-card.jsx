@@ -111,7 +111,7 @@ const StatsListCard = ( {
 				inStatsListCard
 				onMobileMenuClick={ ( event ) => toggleMobileMenu( event, isVisible, key ) }
 			>
-				{ item?.link && (
+				{ isHttpUrl( item?.link ) && (
 					<OpenLink href={ item.link } key={ `link-${ key }` } moduleName={ moduleType } />
 				) }
 			</StatsListActions>
@@ -188,7 +188,8 @@ const StatsListCard = ( {
 				<HorizontalBarList>
 					{ data?.map( ( item, index ) => {
 						const leftSideItem = generateLeftItem( item );
-						const isInteractive = item?.link || item?.page || item?.children;
+						const isInteractive =
+							isHttpUrl( item?.link ) || isHttpUrl( item?.page ) || item?.children;
 						const key = item?.id ?? index; // not every item has an id
 
 						return (

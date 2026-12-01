@@ -182,9 +182,11 @@ class StatsListItem extends Component {
 						);
 						break;
 					case 'link':
-						actionItem = (
-							<OpenLink href={ action.data } key={ action.type } moduleName={ moduleName } />
-						);
+						if ( isHttpUrl( action.data ) ) {
+							actionItem = (
+								<OpenLink href={ action.data } key={ action.type } moduleName={ moduleName } />
+							);
+						}
 						break;
 				}
 
@@ -356,7 +358,7 @@ class StatsListItem extends Component {
 		const groupClassOptions = {
 			'module-content-list-item': true,
 			disabled: this.state.disabled,
-			'module-content-list-item-link': this.props.children || data.link || data.page,
+			'module-content-list-item-link': this.props.children || isHttpUrl( data.link ) || data.page,
 			'module-content-list-item-toggle': this.props.children,
 			'is-expanded': this.state.active,
 		};
