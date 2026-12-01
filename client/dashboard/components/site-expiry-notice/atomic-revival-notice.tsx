@@ -8,16 +8,15 @@ import { useEffect, useMemo, useState } from 'react';
 import { getCalendarDaysUntil } from '../../utils/datetime';
 import Notice, { NoticeActionButton, NoticeActionLinkButton } from '../notice';
 import { getExpiryStateName, getSiteRevertedNotice } from '../plan-expiry-notice';
-import { ATOMIC_REVIVAL_CARDS } from './get-atomic-revival-step';
+import { ATOMIC_REVIVAL_VIEWS } from './get-atomic-revival-step';
 import type { PlanExpiryEventStage } from '../plan-expiry-notice';
 import type { AtomicRevivalStep } from './get-atomic-revival-step';
 import type { SiteExpiryRevivalState } from './use-site-expiry-notice';
 import type { ReactElement } from 'react';
 
-export const ATOMIC_REVIVAL_SUPPORT_URL =
+const ATOMIC_REVIVAL_SUPPORT_URL =
 	'https://wordpress.com/support/restore-your-site-after-the-plan-expires/';
 
-/** The source text of each step's title and body, to tell whether they are translated yet. */
 const COPY_SOURCES: Record< AtomicRevivalStep, [ string, string ] > = {
 	'renew-plan': [
 		'Renew your plan',
@@ -33,12 +32,6 @@ const COPY_SOURCES: Record< AtomicRevivalStep, [ string, string ] > = {
 	],
 };
 
-/**
- * Whether the step's copy reads in the viewer's language. Until it does,
- * `useSiteExpiryNotice` shows the generic reverted notice in place of
- * `renew-plan`, and nothing in place of the later steps, which had no notice
- * before.
- */
 export function isAtomicRevivalCopyTranslated( step: AtomicRevivalStep ): boolean {
 	return COPY_SOURCES[ step ].every( ( source ) => translationExists( source ) );
 }
@@ -86,14 +79,10 @@ function getStepContent( step: AtomicRevivalStep, supportLink: ReactElement ) {
 	}
 }
 
-/**
- * Hides the notice at once and skips My Home's view for the step, which
- * hides all three steps on both surfaces for good. The notice comes back if
- * the skip fails.
- */
+/** Skipping the step's view on My Home hides every step on both surfaces for good. */
 function useAtomicRevivalDismissal(
 	siteId: number,
-	{ step, viewName }: SiteExpiryRevivalState,
+	step: AtomicRevivalStep,
 	recordTracksEvent: AtomicRevivalNoticeProps[ 'recordTracksEvent' ]
 ) {
 	const [ isDismissed, setIsDismissed ] = useState( false );
@@ -102,7 +91,7 @@ function useAtomicRevivalDismissal(
 	const dismiss = ( eventProperties: Record< string, unknown > ) => {
 		setIsDismissed( true );
 		recordTracksEvent( 'calypso_purchases_plan_expiry_notice_dismiss', eventProperties );
-		skip( viewName ? { view: viewName } : { card: ATOMIC_REVIVAL_CARDS[ step ] }, {
+		skip( ATOMIC_REVIVAL_VIEWS[ step ], {
 			onError: ( error ) => {
 				setIsDismissed( false );
 				recordTracksEvent( 'calypso_purchases_plan_expiry_notice_dismiss_failed', {
@@ -121,23 +110,13 @@ export interface AtomicRevivalNoticeProps {
 	state: SiteExpiryRevivalState;
 	surface: string;
 	recordTracksEvent: ( eventName: string, properties?: Record< string, unknown > ) => void;
-	/** Extra properties for every event this notice records. */
 	eventProperties?: Record< string, unknown >;
-	/** Where to renew the plan; without it the `renew-plan` step offers no renewal. */
 	renewPlanUrl?: string;
-	/** Where to activate hosting features; without it the `activate-hosting` step offers no activation. */
 	activateHostingUrl?: string;
-	/** Where to restore a backup; without it the `restore-backup` step offers no restore. */
 	restoreBackupUrl?: string;
-	/** Opens the host's Help Center with a prefilled message. Without it the action is not offered. */
 	onContactSupport?: ( message: string ) => void;
 }
 
-/**
- * The post-grace notice for a site coming back from the automatic revert,
- * worded for the step My Home's layout has it on. Self-service first, with
- * support as the way out.
- */
 export function AtomicRevivalNotice( {
 	siteId,
 	state,
@@ -150,7 +129,7 @@ export function AtomicRevivalNotice( {
 	onContactSupport,
 }: AtomicRevivalNoticeProps ) {
 	const { step, revertedAt } = state;
-	const { isDismissed, dismiss } = useAtomicRevivalDismissal( siteId, state, recordTracksEvent );
+	const { isDismissed, dismiss } = useAtomicRevivalDismissal( siteId, step, recordTracksEvent );
 
 	const daysRemaining =
 		revertedAt === undefined ? undefined : getCalendarDaysUntil( new Date( revertedAt ) );

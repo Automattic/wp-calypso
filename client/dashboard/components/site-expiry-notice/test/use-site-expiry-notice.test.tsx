@@ -339,7 +339,7 @@ describe( 'useSiteExpiryNotice: revival steps', () => {
 			const layout = nock( 'https://public-api.wordpress.com' )
 				.get( `/wpcom/v2/sites/${ SITE_ID }/home/layout` )
 				.query( true )
-				.reply( 200, { view_name: 'VIEW_REACTIVATE_EXPIRED_PLAN', primary: [] } );
+				.reply( 200, { view_name: 'VIEW_REACTIVATE_EXPIRED_PLAN' } );
 
 			const { result, queryClient, waitForSettled } = renderNotice( { hasAtomicFeature: false } );
 			await waitForSettled( settledKey );

@@ -4,7 +4,6 @@ export type {
 	SiteExpiryNoticeState,
 	SiteExpiryPurchaseState,
 	SiteExpiryRevertedState,
-	SiteExpiryRevivalState,
 } from './use-site-expiry-notice';
 export { findPlanExpiryNoticeDismissMetaKey, isPlanExpiryNoticeDismissed } from './dismissal';
 export { ensureSiteExpiryNoticeData } from './ensure-site-expiry-notice-data';

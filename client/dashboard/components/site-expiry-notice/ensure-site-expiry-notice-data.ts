@@ -26,12 +26,12 @@ const ignore = () => undefined;
 /**
  * Settle what the sitewide expiry notice needs before a site page paints, so it
  * can outrank the page's own notices. Past any plan notice, a Simple site with
- * no plan, or with one that can host Atomic, may be past its revert, so its
- * latest transfer is fetched; an Atomic site may have come back from one, so
- * its transfers are. Only a site they make a revival candidate has My Home's
- * layout fetched. In grace, or where the generic reverted notice is to show,
- * the dismissal stamp is fetched too, so a dismissal made in wp-admin is
- * honoured. Nothing here may block the page: failures are swallowed and
+ * no plan, or one that can host Atomic, may be past its revert, so its latest
+ * transfer is fetched; an Atomic site may be back from one, so its transfers
+ * are. Only a revival candidate has My Home's layout fetched. In grace, or
+ * where the generic reverted notice is to show, the dismissal stamp is
+ * fetched too, so a dismissal made in wp-admin is honoured. Nothing here may
+ * block the page: failures are swallowed and
  * retries are off, and `useSiteExpiryNotice` renders nothing for an errored query. Purchases are
  * refetched only when the hook would find them stale too (`PURCHASES_STALE_TIME`),
  * so a persisted copy from an earlier visit cannot settle the stage; the
@@ -42,7 +42,6 @@ export async function ensureSiteExpiryNoticeData(
 	site: Pick< Site, 'ID' | 'is_wpcom_atomic' > & Partial< Pick< Site, 'plan' > >
 ): Promise< void > {
 	const siteId = site.ID;
-	const isAtomic = site.is_wpcom_atomic;
 	const hasAtomicFeature = hasPlanFeature( site, DotcomFeatures.ATOMIC );
 	const fetchDismissal = () =>
 		queryClient.fetchQuery( { ...siteCurrentUserQuery( siteId ), retry: false } ).catch( ignore );
@@ -60,18 +59,17 @@ export async function ensureSiteExpiryNoticeData(
 	const purchase = pickSitewideExpiryPurchase( purchases );
 	const stage = purchase ? getSitewideExpiryStage( purchase ) : null;
 	if ( stage ) {
-		if ( stage === 'grace' && ! isAtomic ) {
+		if ( stage === 'grace' && ! site.is_wpcom_atomic ) {
 			await fetchDismissal();
 		}
 		return;
 	}
 
-	if ( isAtomic ) {
+	if ( site.is_wpcom_atomic ) {
 		const transfers = await queryClient
 			.fetchQuery( { ...siteExpiryTransfersQuery( siteId ), retry: false } )
 			.catch( ignore );
 		const candidateStep = getRevivalCandidateStep( {
-			isAtomic,
 			hasAtomicFeature,
 			revertedAt: null,
 			transfers,
@@ -90,12 +88,7 @@ export async function ensureSiteExpiryNoticeData(
 		.fetchQuery( { ...siteExpiryTransferQuery( siteId ), retry: false } )
 		.catch( ignore );
 	const revertedAt = parseRevertedAt( transfer );
-	const candidateStep = getRevivalCandidateStep( {
-		isAtomic,
-		hasAtomicFeature,
-		revertedAt,
-		transfers: null,
-	} );
+	const candidateStep = getRevivalCandidateStep( { hasAtomicFeature, revertedAt } );
 	if ( revertedAt === null || ! candidateStep ) {
 		return;
 	}
@@ -114,9 +107,9 @@ export async function ensureSiteExpiryNoticeData(
 }
 
 /**
- * My Home's layout for a revival candidate, or undefined when it failed. A
- * cached copy on a different revival step is from before the site moved on,
- * so it is fetched again rather than holding the notice back for a day.
+ * Undefined when the fetch failed. A cached layout on another revival step
+ * predates the site moving on, so it is refetched rather than holding the
+ * notice back for a day.
  */
 async function fetchLayout( siteId: number, candidateStep: AtomicRevivalStep ) {
 	const query = siteHomeLayoutQuery( siteId );

@@ -222,9 +222,9 @@ test( 'the restore-backup step leads with the restore, offers support, and dismi
 			view: 'VIEW_REACTIVATE_RESTORE_BACKUP',
 		} )
 		.query( true )
-		.reply( 200, { view_name: 'VIEW_POST_LAUNCH', primary: [] } );
+		.reply( 200, { view_name: 'VIEW_POST_LAUNCH' } );
 	const { recordTracksEvent, onContactSupport } = renderBanner(
-		{ kind: 'revival', step: 'restore-backup', viewName: 'VIEW_REACTIVATE_RESTORE_BACKUP' },
+		{ kind: 'revival', step: 'restore-backup' },
 		{ restoreBackupUrl: '/sites/example.com/backups' }
 	);
 

@@ -50,7 +50,7 @@ export interface SiteExpiryNoticeOptions {
 	/** An Atomic site still has its plan, is about to be reverted, or has come back from a revert; only a Simple site can be past the revert. */
 	isAtomic: boolean;
 
-	/** The site's plan can host Atomic: a Simple site on one may be back from the revert, ready to activate hosting again. */
+	/** A reverted Simple site whose plan can host Atomic is ready to activate hosting again. */
 	hasAtomicFeature?: boolean;
 	locale: string;
 }
@@ -75,10 +75,8 @@ export interface SiteExpiryRevertedState {
 export interface SiteExpiryRevivalState {
 	kind: 'revival';
 	step: AtomicRevivalStep;
-	/** The automatic revert, in milliseconds; unknown for `restore-backup`, whose revert is an earlier transfer than the latest. */
+	/** Unknown for `restore-backup`: its revert is an earlier transfer than the latest. */
 	revertedAt?: number;
-	/** My Home's view the step comes from; dismissing the notice skips it. */
-	viewName?: string;
 }
 
 export type SiteExpiryNoticeState =
@@ -136,11 +134,7 @@ export function siteExpiryTransferQuery( siteId: number ) {
 	} );
 }
 
-/**
- * Every transfer an Atomic site has had, cached for a day like the latest:
- * one that was reverted before the site moved back may have a backup to
- * restore. An answer the viewer may not see (a 4xx) is `null`.
- */
+/** An Atomic site's earlier reverted transfer may have a backup to restore. */
 export function siteExpiryTransfersQuery( siteId: number ) {
 	return queryOptions( {
 		queryKey: [ 'site', siteId, 'expiry-notice', 'transfers' ],
@@ -162,28 +156,21 @@ async function fetchOrNullOnClientError< T >( fetch: () => Promise< T > ): Promi
 }
 
 /**
- * The revival step the site's own data points to, which My Home's layout
- * must confirm before it shows: a Simple site past the automatic revert
- * renews its plan, or activates hosting once it has a plan that can host
- * Atomic; an Atomic site with a reverted transfer behind it restores a backup.
- * Only a candidate's layout is asked for, since the server builds all of My
+ * The step the site's own data points to. My Home's layout must confirm it,
+ * and only a candidate's layout is asked for: the server builds all of My
  * Home to answer.
  */
 export function getRevivalCandidateStep( {
-	isAtomic,
 	hasAtomicFeature,
 	revertedAt,
 	transfers,
 }: {
-	isAtomic: boolean;
 	hasAtomicFeature: boolean;
 	revertedAt: number | null;
-	transfers: AtomicTransfer[] | null | undefined;
+	transfers?: AtomicTransfer[] | null;
 } ): AtomicRevivalStep | null {
-	if ( isAtomic ) {
-		const hasRevertedTransfer =
-			Array.isArray( transfers ) && transfers.some( ( { status } ) => status === 'reverted' );
-		return hasRevertedTransfer ? 'restore-backup' : null;
+	if ( Array.isArray( transfers ) && transfers.some( ( { status } ) => status === 'reverted' ) ) {
+		return 'restore-backup';
 	}
 	if ( revertedAt === null ) {
 		return null;
@@ -192,13 +179,9 @@ export function getRevivalCandidateStep( {
 }
 
 /**
- * What My Home's layout makes of a candidate: its step, `'generic'` for the
- * generic reverted notice, or null for nothing. The generic notice stands in
- * only when the layout could not answer, or for `renew-plan` copy not yet
- * translated. A layout without the step means the reader dismissed the flow
- * (here or on My Home) or My Home has something more pressing; the generic
- * notice would say the same thing again, and would pop into the slot a
- * dismissal just emptied.
+ * The step to show, `'generic'` for the generic reverted notice, or null.
+ * A layout without the step means the reader dismissed the flow or My Home
+ * has something more pressing, so the generic notice does not stand in.
  */
 export function resolveRevivalStep(
 	candidateStep: AtomicRevivalStep,
@@ -208,7 +191,6 @@ export function resolveRevivalStep(
 	if ( hasLayoutFailed ) {
 		return 'generic';
 	}
-	// A cached layout from an earlier step is stale; the loader refetches it.
 	if ( getAtomicRevivalStep( layout ) !== candidateStep ) {
 		return null;
 	}
@@ -253,15 +235,12 @@ export function useSiteExpiryNotice(
 	// As in wp-admin: an Atomic site in grace still has plugins and themes to lose.
 	const isDismissibleGrace = stage === 'grace' && ! isAtomic;
 
-	// A plan notice outranks everything below. Past its window (the loader's
-	// test too, so the two agree), a Simple site with no plan, or with one that
-	// can host Atomic again, may be past the revert, and an Atomic site may have
-	// come back from one.
+	// `getSitewideExpiryStage` rather than `stage`: the loader's test, so the two agree.
 	const isPastPlanNotice = hasPurchases && ! ( purchase && getSitewideExpiryStage( purchase ) );
 	const mayBeReverted = isPastPlanNotice && ! isAtomic && ( ! purchase || hasAtomicFeature );
 	const mayBeRevived = isPastPlanNotice && isAtomic;
 
-	const { data: latestTransfer, isPending: isTransferPending } = useQuery( {
+	const { data: latestTransfer } = useQuery( {
 		...siteExpiryTransferQuery( siteId ),
 		enabled: mayBeReverted,
 		// The 404 for a site that was never transferred is a cached answer, not
@@ -272,17 +251,18 @@ export function useSiteExpiryNotice(
 		// reload, which is preferred to a late pop-in.
 		retryOnMount: false,
 	} );
-	const { data: transfers, isPending: isTransfersPending } = useQuery( {
+	const { data: transfers } = useQuery( {
 		...siteExpiryTransfersQuery( siteId ),
 		enabled: mayBeRevived,
 		retryOnMount: false,
 	} );
 	const revertedAt = mayBeReverted ? parseRevertedAt( latestTransfer ) : null;
 
-	const candidateStep =
-		mayBeReverted || mayBeRevived
-			? getRevivalCandidateStep( { isAtomic, hasAtomicFeature, revertedAt, transfers } )
-			: null;
+	const candidateStep = getRevivalCandidateStep( {
+		hasAtomicFeature,
+		revertedAt,
+		transfers: mayBeRevived ? transfers : null,
+	} );
 	const { data: layout, status: layoutStatus } = useQuery( {
 		...siteHomeLayoutQuery( siteId ),
 		enabled: candidateStep !== null,
@@ -293,7 +273,6 @@ export function useSiteExpiryNotice(
 			? resolveRevivalStep( candidateStep, layout, layoutStatus === 'error' )
 			: null;
 
-	// The generic notice keeps its 30-day window and its wp-admin dismissal.
 	const isInRevertWindow =
 		! purchase &&
 		revertedAt !== null &&
@@ -341,24 +320,15 @@ export function useSiteExpiryNotice(
 			: state;
 	}
 
-	if (
-		( mayBeReverted && isTransferPending ) ||
-		( mayBeRevived && isTransfersPending ) ||
-		( candidateStep && layoutStatus === 'pending' )
-	) {
-		return null;
-	}
-
 	if ( revival && revival !== 'generic' ) {
 		return {
 			kind: 'revival',
 			step: revival,
 			...( revertedAt === null ? {} : { revertedAt } ),
-			...( layout?.view_name ? { viewName: layout.view_name } : {} ),
 		};
 	}
 
-	if ( ! showsRevertedNotice || revertedAt === null ) {
+	if ( ! showsRevertedNotice ) {
 		return null;
 	}
 

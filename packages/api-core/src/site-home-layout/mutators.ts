@@ -1,13 +1,11 @@
 import { wpcom } from '../wpcom-fetcher';
-import type { HomeLayout, HomeLayoutSkipParams } from './types';
+import type { HomeLayout } from './types';
 
-export async function skipHomeLayoutView(
-	siteId: number,
-	params: HomeLayoutSkipParams
-): Promise< HomeLayout > {
+/** Skips a view for good; the answer is the layout's next view. */
+export async function skipHomeLayoutView( siteId: number, view: string ): Promise< HomeLayout > {
 	return wpcom.req.post( {
 		path: `/sites/${ siteId }/home/layout/skip`,
 		apiNamespace: 'wpcom/v2',
-		body: params,
+		body: { view },
 	} );
 }
