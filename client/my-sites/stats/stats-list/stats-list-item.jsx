@@ -268,7 +268,7 @@ class StatsListItem extends Component {
 				labelText = labelItem.shortLabel;
 			}
 
-			if ( data.link ) {
+			if ( isHttpUrl( data.link ) ) {
 				const href = data.link;
 				let onClickHandler = this.preventDefaultOnClick;
 				const siteId = this.getSiteIdForFollow();

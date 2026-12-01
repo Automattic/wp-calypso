@@ -45,4 +45,20 @@ describe( 'StatsListItem row click', () => {
 
 		expect( openSpy ).not.toHaveBeenCalled();
 	} );
+
+	it( 'renders the label as a link for an http(s) link', () => {
+		renderRow( 'https://example.com/' );
+
+		expect( screen.getByRole( 'link', { name: 'example.com' } ) ).toHaveAttribute(
+			'href',
+			'https://example.com/'
+		);
+	} );
+
+	it( 'renders the label without a link for a link with another scheme', () => {
+		renderRow( 'data:text/html,x' );
+
+		expect( screen.getByText( 'example.com' ) ).toBeVisible();
+		expect( screen.queryByRole( 'link', { name: 'example.com' } ) ).not.toBeInTheDocument();
+	} );
 } );
