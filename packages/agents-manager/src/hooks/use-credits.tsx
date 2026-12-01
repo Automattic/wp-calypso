@@ -78,6 +78,9 @@ interface MockCreditsSeed {
 const MOCK_COST_PER_MESSAGE = 5;
 const TOP_UP_CONFIRMATION_DURATION = 5000;
 
+/** A 5xx or a network error is read again after each of these, so a metered site doesn't look unmetered. */
+const RETRY_DELAYS_MS = [ 2000, 5000, 15000 ];
+
 /**
  * Isolated demo source for contexts without live site credits: `?am_credits=55&am_plan=free`
  * seeds the balance. Read once when the chat mounts, so the editor's router
@@ -205,7 +208,9 @@ export type CreditsCommandReply =
  * ends while it shows, confirms it, since credits bought in another tab would
  * otherwise greet the user as a stale zero.
  * Pages the host says aren't metered don't ask; a balance a turn reports still
- * shows.
+ * shows. A 5xx or a network error keeps the balance shown, except a zero still
+ * awaiting confirmation, which it drops, and is read again a few times; a 404
+ * means the site has no AI credits.
  */
 export function useCredits( {
 	creditsVisit,
@@ -234,6 +239,9 @@ export function useCredits( {
 	// visits, so it's only compared within one.
 	const validTerminalRevision = useRef( 0 );
 	const balanceRequest = useRef< AbortController | undefined >( undefined );
+	const retry = useRef< { attempt: number; timer?: ReturnType< typeof setTimeout > } >( {
+		attempt: 0,
+	} );
 
 	const [ balance, setBalance ] = useState< {
 		scope: typeof scope;
@@ -245,6 +253,8 @@ export function useCredits( {
 		 */
 		isUnconfirmed?: boolean;
 	} >();
+	const balanceRef = useRef( balance );
+	balanceRef.current = balance;
 
 	// How the last balance read ended when it left no balance: no credits on the site, or a failure.
 	const [ readOutcome, setReadOutcome ] = useState< {
@@ -456,6 +466,7 @@ export function useCredits( {
 			return;
 		}
 
+		clearTimeout( retry.current.timer );
 		const { authProvider } = scope;
 		const controller = new AbortController();
 		balanceRequest.current = controller;
@@ -467,6 +478,26 @@ export function useCredits( {
 			validTerminalRevision.current === revision &&
 			! processingRef.current;
 
+		const retryLater = () => {
+			setReadOutcome( { scope, outcome: 'failed' } );
+
+			// A zero from while hidden may be stale, so the server, not the meter, enforces the limit.
+			if ( balanceRef.current?.scope === scope && balanceRef.current.isUnconfirmed ) {
+				invalidateBalance();
+			} else {
+				setBalance( ( current ) =>
+					current?.scope === scope ? { ...current, isFromTurn: false } : current
+				);
+			}
+
+			const delay = RETRY_DELAYS_MS[ retry.current.attempt++ ];
+
+			if ( delay !== undefined ) {
+				retry.current.timer = setTimeout( () => void refreshBalance(), delay );
+			}
+		};
+		let response: Response | undefined;
+
 		try {
 			const headers = await authProvider();
 
@@ -474,7 +505,7 @@ export function useCredits( {
 				return;
 			}
 
-			const response = await fetch(
+			response = await fetch(
 				`${ API_BASE_URL }/wpcom/v2/sites/${ scope.siteId }/ai/credits?_locale=${ encodeURIComponent(
 					locale
 				) }`,
@@ -486,6 +517,13 @@ export function useCredits( {
 			if ( ! isCurrent() ) {
 				return;
 			}
+
+			if ( response.status >= 500 ) {
+				retryLater();
+				return;
+			}
+
+			retry.current.attempt = 0;
 
 			// A failed read keeps the last answer; checkout still enforces it.
 			if ( data ) {
@@ -503,10 +541,20 @@ export function useCredits( {
 				invalidateBalance();
 			}
 		} catch {
-			if ( isCurrent() ) {
-				setReadOutcome( { scope, outcome: 'failed' } );
-				invalidateBalance();
+			if ( ! isCurrent() ) {
+				return;
 			}
+
+			const isNetworkFailure = ! response;
+
+			if ( isNetworkFailure ) {
+				retryLater();
+				return;
+			}
+
+			retry.current.attempt = 0;
+			setReadOutcome( { scope, outcome: 'failed' } );
+			invalidateBalance();
 		} finally {
 			if ( balanceRequest.current === controller ) {
 				balanceRequest.current = undefined;
@@ -526,6 +574,7 @@ export function useCredits( {
 			return;
 		}
 
+		const pendingRetry = retry.current;
 		void refreshBalance();
 		const onFocus = () => {
 			if ( document.visibilityState !== 'hidden' ) {
@@ -539,6 +588,8 @@ export function useCredits( {
 		return () => {
 			balanceRequest.current?.abort();
 			balanceRequest.current = undefined;
+			clearTimeout( pendingRetry.timer );
+			pendingRetry.attempt = 0;
 			window.removeEventListener( 'focus', onFocus );
 			window.removeEventListener( 'online', onFocus );
 			document.removeEventListener( 'visibilitychange', onFocus );
@@ -1002,8 +1053,8 @@ export function useCredits( {
 		? ( liveRefusalNotice ?? heldRefusalNotice )
 		: undefined;
 
-	// A turn's balance doesn't say who may buy. A read that finishes sets who may buy or drops the
-	// balance, so it ends the wait; a cancelled read changes neither.
+	// A turn's balance doesn't say who may buy. A read that finishes sets who may buy, drops the
+	// balance or fails, so it ends the wait; a cancelled read changes none of them.
 	const isAwaitingAccess =
 		balance?.scope === scope && balance.isFromTurn && ! access && canReadBalance( scope );
 

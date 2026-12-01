@@ -64,12 +64,12 @@ The credits gate lets `/credits` through at a zero balance, since that is when i
 Every state of the balance read gets a local reply, so `/credits` never goes to the model on a site that has credits to read:
 
 - **Balance known:** the card and purchases above.
-- **A read failed after a balance was known:** the last known balance, with "I couldn’t refresh your credits just now. This is the last balance I have." and no purchases.
+- **A read failed after a balance was known:** a 5xx or a network error keeps the meter's balance, so the reply is the one above, and the read is tried again after 2, 5 and 15 seconds. A zero that arrived while the chat was hidden isn't kept, since credits may have been bought elsewhere, so Send goes through and the server enforces the limit. Once the balance is gone, as then or after an invalid answer, the reply gives the last known balance, with "I couldn’t refresh your credits just now. This is the last balance I have." and no purchases.
 - **Still loading:** "I’m still loading your site credits. Try again in a moment."
-- **A read failed with no balance known (5xx, network, an invalid answer):** "I couldn’t check your site credits right now. Try again in a moment." This never says the site has no credits.
+- **A read failed with no balance known (5xx, network, an invalid answer):** "I couldn’t check your site credits right now. Try again in a moment." This never says the site has no credits, and a 5xx or a network error is tried again as above, so the meter shows once a retry reads the balance.
 - **No AI credits (the read answers 404 or has no credits data, or the host sets `isMetered: false`):** "This site has no AI credits, so there’s no balance to show." No numbers, no upgrade.
 
-Only when credits are off (Reader chat), the balance is a mock, or the read can't run (a host not in dev mode, no site) is the command not handled; it then goes out as any other message.
+Only when credits are off (Reader chat), the balance is a mock, or the read can't run (no site, or no auth provider for it) is the command not handled; it then goes out as any other message.
 
 Only the composer handles it: the host bridge and Retry send the text as it is. Like any message, it waits while a turn runs, and images attached to the draft stay attached.
 
