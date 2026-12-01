@@ -42,6 +42,15 @@ function jsSlashEncoder( charStr ) {
  * @param {any} value The variable to be serialized
  * @returns {string} JSON serialized string
  */
+/**
+ * Like `jsonStringifyForHtml`, but stays valid JSON for `application/ld+json`.
+ * @param {any} value The JSON-LD document
+ * @returns {string} JSON serialized string
+ */
+exports.jsonLdStringifyForHtml = function ( value ) {
+	return JSON.stringify( value ).replace( /</g, '\\u003C' );
+};
+
 exports.jsonStringifyForHtml = function ( value ) {
 	const jsonInHtmlFilter = /[^\x22,\-.0-9:A-Z[\x5C\]_a-z{}]/g;
 	const cdataClose = /\]\](?:>|\\x3E|\\u003E)/gi;

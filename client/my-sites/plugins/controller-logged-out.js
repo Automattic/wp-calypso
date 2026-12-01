@@ -19,7 +19,7 @@ import {
 	setDocumentHeadMeta,
 	setDocumentHeadTitle,
 } from 'calypso/state/document-head/actions';
-import { getDocumentHeadMeta } from 'calypso/state/document-head/selectors';
+import { getDocumentHeadLink, getDocumentHeadMeta } from 'calypso/state/document-head/selectors';
 import { fetchPluginData as wporgFetchPluginData } from 'calypso/state/plugins/wporg/actions';
 import { getPlugin as getWporgPluginSelector } from 'calypso/state/plugins/wporg/selectors';
 import { receiveProductsList } from 'calypso/state/products-list/actions';
@@ -36,6 +36,12 @@ import {
 } from './category-pagination';
 import { UNLISTED_PLUGINS, WPBEGINNER_PLUGINS } from './constants';
 import { getCategoryForPluginsBrowser } from './controller';
+import {
+	buildPluginsStructuredData,
+	getPluginIconImage,
+	getPluginsBrowserDescription,
+	getPluginsHomeBreadcrumbs,
+} from './structured-data';
 
 const PREFETCH_TIMEOUT = 2000;
 const PREFETCH_TIMEOUT_BOTS = 10000;
@@ -444,6 +450,78 @@ export async function fetchPlugin( context, next ) {
 		// magnificent one, so a `lang` param here is safe to keep in the path.
 		const { lang } = context.params;
 		return context.res.redirect( 302, lang ? `/${ lang }/plugins` : '/plugins' );
+	}
+
+	next();
+}
+
+const getPluginsPageStructuredData = ( context, url ) => {
+	const translate = context.i18n.translate.bind( context.i18n );
+	const breadcrumbs = getPluginsHomeBreadcrumbs( translate );
+	const page = {
+		url,
+		language: context.i18n.getLocaleSlug(),
+		pageType: 'CollectionPage',
+		breadcrumbs,
+	};
+
+	const category = getCategoryForPluginsBrowser( context );
+	if ( category ) {
+		const name = getCategoryTitle(
+			translate,
+			getCategoryName( getCategories(), category ),
+			getRequestedCategoryPage( context ) ?? 1
+		);
+		return { ...page, name, breadcrumbs: [ ...breadcrumbs, { name, url } ] };
+	}
+
+	// Not decoded, to match the `fetchPlugin` cache keys.
+	const pluginSlug = context.params.plugin;
+	if ( pluginSlug ) {
+		const plugin =
+			getPrefetchedMarketplaceProduct( context.queryClient, pluginSlug ) ??
+			getWporgPluginSelector( context.store.getState(), pluginSlug );
+		if ( ! plugin?.name ) {
+			return null;
+		}
+
+		return {
+			...page,
+			pageType: 'WebPage',
+			// Same as the PluginDetails title.
+			name: translate( '%(pluginName)s Plugin', {
+				args: { pluginName: plugin.name },
+				textOnly: true,
+				context: 'Page title: Plugin detail',
+			} ),
+			breadcrumbs: [ ...breadcrumbs, { name: plugin.name, url } ],
+			image: getPluginIconImage( plugin.icon ),
+		};
+	}
+
+	return {
+		...page,
+		name: translate( 'Plugins' ),
+		description: getPluginsBrowserDescription( translate ),
+	};
+};
+
+/**
+ * Not built in a component, since the markup can come from the cache but the head can't.
+ * Must run after `setEnglishCanonicalUrl`.
+ */
+export function setStructuredData( context, next ) {
+	if ( ! context.isServerSide || context.query?.s ) {
+		return next();
+	}
+
+	const canonical = getDocumentHeadLink( context.store.getState() ).find(
+		( { rel } ) => rel === 'canonical'
+	);
+	const page = canonical && getPluginsPageStructuredData( context, canonical.href );
+
+	if ( page ) {
+		context.structuredData = buildPluginsStructuredData( page );
 	}
 
 	next();
