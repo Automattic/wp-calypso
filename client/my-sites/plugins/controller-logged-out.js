@@ -1,4 +1,6 @@
 import config from '@automattic/calypso-config';
+import { createElement, Fragment } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
 import { DEFAULT_PAGE_SIZE } from 'calypso/data/marketplace/constants';
 import { getESPluginsInfiniteQueryParams } from 'calypso/data/marketplace/use-es-query';
 import {
@@ -11,6 +13,7 @@ import {
 	getWPCOMPluginsQueryParams,
 	getWPCOMPluginQueryParams,
 } from 'calypso/data/marketplace/use-wpcom-plugins-query';
+import { decodeEntities } from 'calypso/lib/formatting';
 import { getSiteFragment } from 'calypso/lib/route';
 import wpcom from 'calypso/lib/wp';
 import { isUserLoggedIn } from 'calypso/state/current-user/selectors';
@@ -36,6 +39,7 @@ import {
 } from './category-pagination';
 import { UNLISTED_PLUGINS, WPBEGINNER_PLUGINS } from './constants';
 import { getCategoryForPluginsBrowser } from './controller';
+import { getPluginsFaqItems } from './plugins-faq';
 import {
 	buildPluginsStructuredData,
 	getPluginIconImage,
@@ -455,6 +459,22 @@ export async function fetchPlugin( context, next ) {
 	next();
 }
 
+// Some answers are React elements with links and line breaks.
+const toPlainText = ( node ) =>
+	decodeEntities(
+		renderToStaticMarkup( createElement( Fragment, null, node ) )
+			.replace( /<br\s*\/?>/gi, ' ' )
+			.replace( /<[^>]+>/g, '' )
+			.replace( /\s+/g, ' ' )
+			.trim()
+	);
+
+const getPluginsFaq = ( translate ) =>
+	getPluginsFaqItems( translate ).map( ( { question, answer } ) => ( {
+		question: toPlainText( question ),
+		answer: toPlainText( answer ),
+	} ) );
+
 const getPluginsPageStructuredData = ( context, url ) => {
 	const translate = context.i18n.translate.bind( context.i18n );
 	const breadcrumbs = getPluginsHomeBreadcrumbs( translate );
@@ -503,6 +523,7 @@ const getPluginsPageStructuredData = ( context, url ) => {
 		...page,
 		name: translate( 'Plugins' ),
 		description: getPluginsBrowserDescription( translate ),
+		faq: config.isEnabled( 'marketplace-redesign' ) ? getPluginsFaq( translate ) : undefined,
 	};
 };
 

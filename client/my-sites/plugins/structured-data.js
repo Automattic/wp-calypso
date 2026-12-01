@@ -80,6 +80,7 @@ const getWebSite = () => ( {
  * @param {'CollectionPage'|'WebPage'} options.pageType
  * @param {Array<{name: string, url: string}>} options.breadcrumbs
  * @param {{url: string, width?: number, height?: number}} [options.image]
+ * @param {Array<{question: string, answer: string}>} [options.faq] Plain text
  * @returns {Object} JSON-LD document
  */
 export function buildPluginsStructuredData( {
@@ -90,6 +91,7 @@ export function buildPluginsStructuredData( {
 	pageType,
 	breadcrumbs,
 	image,
+	faq,
 } ) {
 	const breadcrumbId = `${ url }#breadcrumbs`;
 	const primaryImage = image && {
@@ -132,6 +134,19 @@ export function buildPluginsStructuredData( {
 			breadcrumbList,
 			...( primaryImage ? [ primaryImage ] : [] ),
 			webPage,
+			...( faq?.length
+				? [
+						{
+							'@type': 'FAQPage',
+							'@id': `${ url }#faqpage`,
+							mainEntity: faq.map( ( { question, answer } ) => ( {
+								'@type': 'Question',
+								name: question,
+								acceptedAnswer: { '@type': 'Answer', text: answer },
+							} ) ),
+						},
+					]
+				: [] ),
 		],
 	};
 }
