@@ -34,37 +34,35 @@ export default function ConfigureRepository() {
 		navigate( { to: `/sites/${ siteSlug }/settings/repositories` } );
 	};
 
-	const updateMutationOptions = updateCodeDeploymentMutation( site.ID, deploymentId ?? 0 );
-	const updateMutation = useMutation(
-		withSnackbar(
-			{
-				...updateMutationOptions,
-				onSuccess: ( data, variables, context ) => {
-					updateMutationOptions.onSuccess?.( data, variables, context );
-					recordTracksEvent( 'calypso_hosting_github_update_deployment_success', {
-						deployment_type: getDeploymentTypeFromPath( data.target_dir ),
-						is_automated: data.is_automated,
-						workflow_path: data.workflow_path,
-					} );
-				},
-				onError: ( error, variables, context ) => {
-					updateMutationOptions.onError?.( error, variables, context );
-					recordTracksEvent( 'calypso_hosting_github_update_deployment_failure', {
-						reason: getDeploymentErrorReason( error ),
-					} );
-				},
-			},
-			{
-				success: __( 'Repository settings updated successfully.' ),
-				error: ( error ) =>
-					sprintf(
-						// translators: %(reason)s: why updating the repository failed.
-						__( 'Failed to update repository: %(reason)s' ),
-						{ reason: error.message }
-					),
-			}
-		)
+	const updateMutationOptions = withSnackbar(
+		updateCodeDeploymentMutation( site.ID, deploymentId ?? 0 ),
+		{
+			success: __( 'Repository settings updated successfully.' ),
+			error: ( error ) =>
+				sprintf(
+					// translators: %(reason)s: why updating the repository failed.
+					__( 'Failed to update repository: %(reason)s' ),
+					{ reason: error.message }
+				),
+		}
 	);
+	const updateMutation = useMutation( {
+		...updateMutationOptions,
+		onSuccess: ( data, variables, context ) => {
+			updateMutationOptions.onSuccess?.( data, variables, context );
+			recordTracksEvent( 'calypso_hosting_github_update_deployment_success', {
+				deployment_type: getDeploymentTypeFromPath( data.target_dir ),
+				is_automated: data.is_automated,
+				workflow_path: data.workflow_path,
+			} );
+		},
+		onError: ( error, variables, context ) => {
+			updateMutationOptions.onError?.( error, variables, context );
+			recordTracksEvent( 'calypso_hosting_github_update_deployment_failure', {
+				reason: getDeploymentErrorReason( error ),
+			} );
+		},
+	} );
 
 	const initialValues = {
 		selectedInstallationId: existingDeployment.installation_id,

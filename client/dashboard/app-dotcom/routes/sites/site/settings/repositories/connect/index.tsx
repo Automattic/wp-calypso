@@ -30,37 +30,32 @@ export default function ConnectRepository() {
 		navigate( { to: `/sites/${ siteSlug }/settings/repositories` } );
 	};
 
-	const createMutationOptions = createCodeDeploymentMutation( site.ID );
-	const createMutation = useMutation(
-		withSnackbar(
-			{
-				...createMutationOptions,
-				onSuccess: ( data, variables, context ) => {
-					createMutationOptions.onSuccess?.( data, variables, context );
-					recordTracksEvent( 'calypso_hosting_github_create_deployment_success', {
-						deployment_type: getDeploymentTypeFromPath( data.target_dir ),
-						is_automated: data.is_automated,
-						workflow_path: data.workflow_path,
-					} );
-				},
-				onError: ( error, variables, context ) => {
-					createMutationOptions.onError?.( error, variables, context );
-					recordTracksEvent( 'calypso_hosting_github_create_deployment_failure', {
-						reason: getDeploymentErrorReason( error ),
-					} );
-				},
-			},
-			{
-				success: __( 'Repository connected successfully.' ),
-				error: ( error ) =>
-					sprintf(
-						// translators: %(reason)s: why connecting the repository failed.
-						__( 'Failed to connect repository: %(reason)s' ),
-						{ reason: error.message }
-					),
-			}
-		)
-	);
+	const createMutationOptions = withSnackbar( createCodeDeploymentMutation( site.ID ), {
+		success: __( 'Repository connected successfully.' ),
+		error: ( error ) =>
+			sprintf(
+				// translators: %(reason)s: why connecting the repository failed.
+				__( 'Failed to connect repository: %(reason)s' ),
+				{ reason: error.message }
+			),
+	} );
+	const createMutation = useMutation( {
+		...createMutationOptions,
+		onSuccess: ( data, variables, context ) => {
+			createMutationOptions.onSuccess?.( data, variables, context );
+			recordTracksEvent( 'calypso_hosting_github_create_deployment_success', {
+				deployment_type: getDeploymentTypeFromPath( data.target_dir ),
+				is_automated: data.is_automated,
+				workflow_path: data.workflow_path,
+			} );
+		},
+		onError: ( error, variables, context ) => {
+			createMutationOptions.onError?.( error, variables, context );
+			recordTracksEvent( 'calypso_hosting_github_create_deployment_failure', {
+				reason: getDeploymentErrorReason( error ),
+			} );
+		},
+	} );
 
 	const initialValues: ConnectRepositoryFormData = {
 		selectedInstallationId: installations[ 0 ]?.external_id || '',
