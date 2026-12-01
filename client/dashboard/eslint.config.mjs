@@ -18,7 +18,7 @@ const handWrittenNoticeRestriction = {
 	selector:
 		'Property[key.name=/^on(Success|Error)$/] CallExpression:matches([callee.name=/^create(Success|Error)Notice$/], [callee.property.name=/^create(Success|Error)Notice$/])',
 	message:
-		'Show mutation notices with `withSnackbar()` from app/snackbars/with-snackbar: callbacks passed to `mutate()` stop running if the component unmounts first. It takes `actions`, an `id`, an `icon` and an error `status`, and builds messages from the response, error and variables. Disable this rule for the line only when the same mutation’s call sites need different notices, a `mutateAsync()` caller shows its own, the messages come from the component’s callers, or the notice waits for something after the mutation settles, and say which. See "Mutations" in client/dashboard/AGENTS.md.',
+		'Show mutation notices with `withSnackbar()` from app/snackbars/with-snackbar: callbacks passed to `mutate()` stop running if the component unmounts first. It takes `actions`, an `id`, an `icon` and an error `status`, and builds messages from the response, error and variables. When call sites need different notices, build them from the variables or give each its own `useMutation( withSnackbar( … ) )`. Disable this rule for the line only when a `mutateAsync()` caller of the same mutation shows its own notice, or the notice waits for something after the mutation settles, and say which. See "Mutations" in client/dashboard/AGENTS.md.',
 };
 
 export default defineConfig( [

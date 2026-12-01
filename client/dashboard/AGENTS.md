@@ -21,11 +21,11 @@ This is the new hosting dashboard for WordPress.com.
 
 Show a mutation's snackbars with `withSnackbar()` from `app/snackbars/with-snackbar`. Its doc comment covers messages built from the result, notices with `actions`, an `id`, an `icon` or an error `status`, and which error option to pick, and lint rules flag the alternatives. When a message needs a value the variables don't carry, add an optional field the request ignores to the factory's variables, like `settingName` in `userNotificationsSettingsMutation()`.
 
+When a mutation's call sites need different notices, build the message from the variables, or give each call site its own `useMutation( withSnackbar( factory(), … ) )`, like `disclosePrivacyMutation` and `redactPrivacyMutation` in `domains/domain-contact-details`. When a component's callers pass in the mutation, they wrap it with `withSnackbar()` themselves.
+
 Write a notice by hand in `onSuccess` or `onError` only when `withSnackbar()` can't decide it, and say which of these applies in the `eslint-disable-next-line no-restricted-syntax` comment:
 
-- The same mutation's call sites need different notices.
 - The mutation also runs through `mutateAsync()`, whose caller shows its own notice or none.
-- The mutation and its messages come from the component's callers.
 - The notice waits for something after the mutation settles, like a list refresh.
 
 Put component-specific `onSuccess` and `onError` handling on the `mutate()` call by default, e.g. if the component proceeds to another step after the mutation is complete. Set it on `useMutation()` only when it must run even if the component unmounts first, and then call the factory's own callback too, as the README example shows. See [Adding mutations](../../packages/api-queries/README.md#adding-mutations) for why.
