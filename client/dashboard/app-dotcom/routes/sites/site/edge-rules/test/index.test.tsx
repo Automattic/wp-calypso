@@ -186,26 +186,6 @@ describe( '<EdgeRules>', () => {
 		expect( await screen.findByText( 'Your site has no edge rules yet.' ) ).toBeVisible();
 	} );
 
-	test( 'checks a rule against the live edge', async () => {
-		const user = userEvent.setup();
-		mockSite();
-		mockRules( { ...rulesResponse, rules: [ redirectRule ] } );
-
-		render( <EdgeRules siteSlug={ site.slug } />, { queryClient } );
-		await screen.findByText( 'Activating…' );
-
-		const check = api()
-			.get( `/wpcom/v2/sites/${ site.ID }/hosting/edge-rules/13` )
-			.query( { verify: 'bypass' } )
-			.reply( 200, { ...redirectRule, edge_state: 'live' } );
-		mockRules( { ...rulesResponse, rules: [ { ...redirectRule, edge_state: 'live' } ] } );
-
-		await user.click( screen.getByRole( 'button', { name: 'Check it works' } ) );
-
-		await waitFor( () => expect( check.isDone() ).toBe( true ) );
-		expect( await screen.findByText( 'Active' ) ).toBeVisible();
-	} );
-
 	test( 'suspends all rules after confirmation', async () => {
 		const user = userEvent.setup();
 		mockSite();

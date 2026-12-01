@@ -11,10 +11,10 @@ export type EdgeRuleDesiredState = 'enabled' | 'disabled';
 export type EdgeRuleEdgeState = 'pending' | 'live' | 'disabled' | 'invalid';
 
 /**
- * How the API resolves `edge_state`: `cached` reads it through WP Cloud's cache, `bypass`
- * always reads it live from the edge, `skip` leaves it out.
+ * How the API resolves `edge_state`: `cached` reads it through WP Cloud's cache, `skip`
+ * leaves it out.
  */
-export type EdgeRuleVerify = 'cached' | 'bypass' | 'skip';
+export type EdgeRuleVerify = 'cached' | 'skip';
 
 /**
  * A rule's `atomic_edge_rule_id` or `rule_name`.

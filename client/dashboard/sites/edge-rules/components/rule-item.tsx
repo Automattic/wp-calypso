@@ -2,23 +2,18 @@ import {
 	siteEdgeRuleDeleteMutation,
 	siteEdgeRuleDisableMutation,
 	siteEdgeRuleEnableMutation,
-	siteEdgeRuleQuery,
-	siteEdgeRulesQuery,
 } from '@automattic/api-queries';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useMutation } from '@tanstack/react-query';
 import {
-	Button,
 	DropdownMenu,
 	MenuGroup,
 	MenuItem,
 	__experimentalHStack as HStack,
 	__experimentalVStack as VStack,
 } from '@wordpress/components';
-import { useInstanceId, useViewportMatch } from '@wordpress/compose';
-import { useDispatch } from '@wordpress/data';
+import { useViewportMatch } from '@wordpress/compose';
 import { __, sprintf } from '@wordpress/i18n';
 import { moreVertical } from '@wordpress/icons';
-import { store as noticesStore } from '@wordpress/notices';
 import { useState } from 'react';
 import { useLocale } from '../../../app/locale';
 import { withSnackbar } from '../../../app/snackbars/with-snackbar';
@@ -40,29 +35,10 @@ function getScopeLabel( rule: EdgeRule ) {
 	}
 }
 
-function getCheckMessage( rule: EdgeRule ) {
-	switch ( rule.edge_state ) {
-		case 'live':
-			return __( 'The rule is live at the edge.' );
-		case 'pending':
-			return __( 'The rule is still being applied. Check again in a few minutes.' );
-		case 'disabled':
-			return __( 'The rule is paused, so it isn’t running at the edge.' );
-		case 'invalid':
-			return __( 'The edge rejected this rule, so it isn’t running. Disable or delete it.' );
-		default:
-			return __( 'We couldn’t read the rule’s status at the edge. Try again in a few minutes.' );
-	}
-}
-
 export default function RuleItem( { siteId, rule }: { siteId: number; rule: EdgeRule } ) {
 	const locale = useLocale();
-	const queryClient = useQueryClient();
-	const { createSuccessNotice, createErrorNotice } = useDispatch( noticesStore );
 	const [ isConfirmingDelete, setIsConfirmingDelete ] = useState( false );
-	const [ isChecking, setIsChecking ] = useState( false );
 	const isDesktop = useViewportMatch( 'medium' );
-	const sentenceId = useInstanceId( RuleItem, 'edge-rule-sentence' );
 
 	const enableMutation = useMutation(
 		withSnackbar( siteEdgeRuleEnableMutation( siteId ), {
@@ -87,30 +63,6 @@ export default function RuleItem( { siteId, rule }: { siteId: number; rule: Edge
 	const isEnabled = rule.desired_state === 'enabled';
 	const isBusy = enableMutation.isPending || disableMutation.isPending || deleteMutation.isPending;
 
-	const handleCheck = async () => {
-		setIsChecking( true );
-		try {
-			const checked = await queryClient.fetchQuery( {
-				...siteEdgeRuleQuery( siteId, rule.atomic_edge_rule_id, 'bypass' ),
-				staleTime: 0,
-			} );
-			queryClient.invalidateQueries( siteEdgeRulesQuery( siteId ) );
-			const notify =
-				checked.edge_state === 'live' ||
-				checked.edge_state === 'pending' ||
-				checked.edge_state === 'disabled'
-					? createSuccessNotice
-					: createErrorNotice;
-			notify( getCheckMessage( checked ), { type: 'snackbar' } );
-		} catch {
-			createErrorNotice( __( 'We couldn’t check the rule. Try again in a few minutes.' ), {
-				type: 'snackbar',
-			} );
-		} finally {
-			setIsChecking( false );
-		}
-	};
-
 	const meta = [
 		getRuleTypeLabel( rule.rule_key ),
 		getScopeLabel( rule ),
@@ -127,9 +79,7 @@ export default function RuleItem( { siteId, rule }: { siteId: number; rule: Edge
 	return (
 		<Layout alignment="topLeft" justify="space-between" spacing={ 4 }>
 			<VStack spacing={ 1 }>
-				<Text weight={ 500 } id={ sentenceId }>
-					{ sentence }
-				</Text>
+				<Text weight={ 500 }>{ sentence }</Text>
 				<Text variant="muted" size={ 12 }>
 					{ meta.join( ' · ' ) }
 				</Text>
@@ -150,17 +100,6 @@ export default function RuleItem( { siteId, rule }: { siteId: number; rule: Edge
 				style={ { flexShrink: 0 } }
 			>
 				<RuleStatusBadge rule={ rule } />
-				<Button
-					variant="tertiary"
-					size="compact"
-					isBusy={ isChecking }
-					disabled={ isChecking }
-					accessibleWhenDisabled
-					aria-describedby={ sentenceId }
-					onClick={ handleCheck }
-				>
-					{ __( 'Check it works' ) }
-				</Button>
 				{ rule.editable && (
 					<DropdownMenu
 						icon={ moreVertical }
