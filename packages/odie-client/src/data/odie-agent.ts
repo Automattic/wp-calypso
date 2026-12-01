@@ -127,6 +127,8 @@ export const sendAgentMessage = async ( {
 		contextProvider: {
 			getClientContext: () => ( {
 				...context,
+				// Other clients use the same bots, so this tells their chats apart in analytics.
+				surface: 'help-center',
 				...( version && { constructorArguments: { version } } ),
 			} ),
 		},

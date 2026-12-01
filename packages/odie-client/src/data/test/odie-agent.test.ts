@@ -158,6 +158,7 @@ describe( 'sendAgentMessage', () => {
 				data: {
 					clientContext: {
 						selectedSiteId: 1,
+						surface: 'help-center',
 						constructorArguments: { version: '7.1.50' },
 					},
 				},
