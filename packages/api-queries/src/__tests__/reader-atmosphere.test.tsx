@@ -1573,15 +1573,23 @@ describe( 'reader-atmosphere hooks', () => {
 						post_uri: TARGET_URI,
 						post_cid: TARGET_CID,
 					} )
-					.delay( 100 )
-					.reply( 502, { error: 'atmosphere_upstream_unavailable' } );
+					// `.delay()` holds back only the body, so the 502 would settle the request at once.
+					.reply( async () => {
+						await new Promise( ( resolve ) => setTimeout( resolve, 100 ) );
+						return [ 502, { error: 'atmosphere_upstream_unavailable' } ];
+					} );
 				nock( BASE )
 					.post( `/wpcom/v2/reader/atmosphere/connections/${ CONNECTION_ID }/likes`, {
 						post_uri: OTHER_URI,
 						post_cid: 'cid-other',
 					} )
-					.reply( 200, {
-						like: { uri: otherLikeUri, cid: 'cid-like-other', rkey: '3kotherlike' },
+					// Stays pending until the test has seen both optimistic likes.
+					.reply( async () => {
+						await new Promise( ( resolve ) => setTimeout( resolve, 50 ) );
+						return [
+							200,
+							{ like: { uri: otherLikeUri, cid: 'cid-like-other', rkey: '3kotherlike' } },
+						];
 					} );
 
 				const { result } = renderHook(

@@ -48,10 +48,12 @@ afterAll( async () => {
 	nock.restore();
 } );
 
+// Captured, so a test that leaves fake timers on can't stall the wait below.
+const realSetTimeout = globalThis.setTimeout;
 afterEach( async () => {
 	// nock matches a request a macrotask after it starts, so one a test leaves in flight would
 	// otherwise take a mock the next test sets up.
-	await new Promise( ( resolve ) => setTimeout( resolve, 0 ) );
+	await new Promise( ( resolve ) => realSetTimeout( resolve, 0 ) );
 	nock.cleanAll();
 	vi.clearAllMocks();
 } );

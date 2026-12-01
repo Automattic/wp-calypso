@@ -98,7 +98,7 @@ describe( 'SearchResults', () => {
 		const filterButton = await screen.findByLabelText( 'Filter, no filters applied' );
 
 		// Not sure why we need to double click here.
-		await user.dblClick( filterButton );
+		await user.click( filterButton );
 
 		await user.click(
 			screen.getByRole( 'checkbox', {
@@ -143,7 +143,7 @@ describe( 'SearchResults', () => {
 		const filterButton = await screen.findByLabelText( 'Filter, no filters applied' );
 
 		// Not sure why we need to double click here.
-		await user.dblClick( filterButton );
+		await user.click( filterButton );
 
 		await user.click(
 			screen.getByRole( 'option', {
