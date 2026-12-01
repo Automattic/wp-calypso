@@ -27,8 +27,11 @@ export const useAutoScroll = (
 			clearTimeout( debounceTimeoutIdRef.current );
 		}
 
-		const isLastMessageFromOdie =
-			chat?.messages?.length > 0 && chat?.messages[ chat?.messages?.length - 1 ].role === 'bot';
+		const latestMessage = chat.messages[ messageCount - 1 ];
+		const isLastMessageFromOdie = latestMessage?.role === 'bot';
+		// This prompt's buttons must stay in view, so scroll to its end instead.
+		const isExistingConversationPrompt =
+			latestMessage?.internal_message_id === 'existing-conversation-message';
 		const hasOdieReplied =
 			lastChatStatus.current === 'sending' && chat.status === 'loaded' && isLastMessageFromOdie;
 		lastChatStatus.current = chat.status;
@@ -38,6 +41,12 @@ export const useAutoScroll = (
 			requestAnimationFrame( () => {
 				const messages = messagesContainerRef.current?.querySelectorAll( '.odie-chatbox-message' );
 				let lastMessage = messages?.length ? messages[ messages.length - 1 ] : null;
+
+				if ( isExistingConversationPrompt ) {
+					lastMessage?.scrollIntoView( { behavior: 'instant', block: 'end', inline: 'nearest' } );
+					setIsScrolling( false );
+					return;
+				}
 
 				if ( hasOdieReplied ) {
 					// After odie reply we scroll the user message since bot replies can be long
