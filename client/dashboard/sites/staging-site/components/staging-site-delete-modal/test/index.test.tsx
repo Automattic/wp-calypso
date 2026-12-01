@@ -72,8 +72,10 @@ function mockStagingSiteDelete( status = 200, body: object = {} ) {
 		nock( 'https://public-api.wordpress.com:443' )
 			.delete( '/wpcom/v2/sites/1/staging-site/2' )
 			// Keeps the deletion pending long enough for the tests to see the disabled buttons.
-			.delay( 100 )
-			.reply( status, body )
+			.reply( async () => {
+				await new Promise( ( resolve ) => setTimeout( resolve, 100 ) );
+				return [ status, body ];
+			} )
 	);
 }
 

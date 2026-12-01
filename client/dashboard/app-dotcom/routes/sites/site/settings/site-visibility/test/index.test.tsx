@@ -88,13 +88,12 @@ function mockSettings( settings: SiteSettings ) {
 function mockSettingsSaved( settings: SiteSettings ) {
 	return (
 		nock( 'https://public-api.wordpress.com' )
-			.post( `/rest/v1.4/sites/${ site.ID }/settings`, ( body ) => {
-				expect( body ).toEqual( settings );
-				return true;
-			} )
+			.post( `/rest/v1.4/sites/${ site.ID }/settings`, settings )
 			// Keeps the save pending long enough for the tests to see the disabled button.
-			.delay( 100 )
-			.reply( 200 )
+			.reply( async () => {
+				await new Promise( ( resolve ) => setTimeout( resolve, 100 ) );
+				return [ 200 ];
+			} )
 	);
 }
 

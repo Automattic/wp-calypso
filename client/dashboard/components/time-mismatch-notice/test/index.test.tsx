@@ -165,8 +165,11 @@ describe( 'TimeMismatchNotice', () => {
 
 		nock( 'https://public-api.wordpress.com:443' )
 			.post( '/rest/v1.1/me/preferences' )
-			.delay( 100 )
-			.reply( 200, { calypso_preferences: {} } );
+			// Keeps the dismissal pending long enough for the test to see the notice hidden.
+			.reply( async () => {
+				await new Promise( ( resolve ) => setTimeout( resolve, 100 ) );
+				return [ 200, { calypso_preferences: {} } ];
+			} );
 
 		render(
 			<TimeMismatchNotice

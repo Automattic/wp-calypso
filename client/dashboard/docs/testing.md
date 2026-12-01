@@ -136,10 +136,7 @@ nock( 'https://public-api.wordpress.com' )
 
 ```tsx
 const scope = nock( 'https://public-api.wordpress.com' )
-	.post( '/rest/v1.1/me/preferences', ( body ) => {
-		// optionally inspect the request body
-		return true;
-	} )
+	.post( '/rest/v1.1/me/preferences' )
 	.reply( 200, { calypso_preferences: {} } );
 
 // …trigger the mutation…
