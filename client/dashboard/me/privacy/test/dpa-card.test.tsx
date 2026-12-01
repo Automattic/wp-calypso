@@ -2,9 +2,10 @@
  * @vitest-environment jsdom
  */
 
-import { screen } from '@testing-library/react';
+import { render as renderPlain, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { dispatch } from '@wordpress/data';
+import { Icon, envelope } from '@wordpress/icons';
 import { store as noticesStore } from '@wordpress/notices';
 import nock from 'nock';
 import Snackbars from '../../../app/snackbars';
@@ -33,7 +34,9 @@ describe( '<DpaCard>', () => {
 
 		const snackbar = await screen.findByRole( 'button', { name: 'Dismiss this notice' } );
 		expect( snackbar ).toHaveTextContent( 'We’ve sent you our DPA via email.' );
-		expect( snackbar.querySelector( '.components-snackbar__icon svg' ) ).toBeInTheDocument();
+		expect( snackbar.querySelector( '.components-snackbar__icon' )?.innerHTML ).toBe(
+			renderPlain( <Icon icon={ envelope } /> ).container.innerHTML
+		);
 	} );
 
 	test( 'shows the server’s message when the user asks too often', async () => {
