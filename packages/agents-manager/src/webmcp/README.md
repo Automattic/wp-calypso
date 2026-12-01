@@ -79,8 +79,8 @@ What the code doesn't make obvious:
 - **Open page guard**: an edit of the open page is refused unless that page is the last one the agent
   read. A reload clears this. `get-block-tree` and `get-editor-state` count as reads. `open-page` and
   another call never overlap: the later one is refused.
-- **Running chat request**: opening a page in the site editor stops it or, with the chat closed, refuses its
-  next block edit.
+- **Running chat request**: opening a page in the site editor stops it, as the user opening one does. With
+  the chat closed, it keeps running.
 - **Undo**: WebMCP edits take no chat checkpoint, except through a registry-only ability. A chat Undo
   restores its whole snapshot, so it also removes later edits to the same part of the page, the user's
   or a WebMCP agent's. Block edits land on the editor's own undo stack.
