@@ -68,16 +68,16 @@ const Price = ( {
 	const isSale = !! salePrice;
 	let renewal: ReactNode = null;
 
-	if ( isFreeForFirstYear ) {
+	if ( isFreeForFirstYear && result.renew_cost ) {
 		renewal = createInterpolateElement(
 			sprintf(
 				// translators: %(price)s is the price of the domain.
 				__( 'For first year. <span>%(price)s/year renewal.</span>' ),
-				{ price: yearlyPrice }
+				{ price: result.renew_cost }
 			),
 			{ span: <span className="name-pulse-row__renewal-price" /> }
 		);
-	} else if ( isSale ) {
+	} else if ( isSale && ! isFreeForFirstYear ) {
 		renewal = sprintf(
 			// translators: %(price)s is the domain renewal price.
 			__( '%(price)s/year renewal' ),

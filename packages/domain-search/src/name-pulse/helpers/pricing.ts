@@ -8,13 +8,20 @@ import type { NamePulseDomainResult } from './types';
 
 export type NamePulsePricing = Pick<
 	NamePulseDomainResult,
-	'cost' | 'raw_price' | 'sale_cost' | 'currency_code' | 'is_premium' | 'policy_notices'
+	| 'cost'
+	| 'raw_price'
+	| 'sale_cost'
+	| 'renew_cost'
+	| 'currency_code'
+	| 'is_premium'
+	| 'policy_notices'
 >;
 
 export const pickPricing = ( entry: NamePulsePricing ): NamePulsePricing => ( {
 	cost: entry.cost,
 	raw_price: entry.raw_price,
 	sale_cost: entry.sale_cost,
+	renew_cost: entry.renew_cost,
 	currency_code: entry.currency_code,
 	is_premium: !! entry.is_premium,
 	policy_notices: entry.policy_notices,

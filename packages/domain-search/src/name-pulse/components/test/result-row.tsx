@@ -356,11 +356,17 @@ describe( 'NamePulseResultRow', () => {
 	describe( 'free first year', () => {
 		const priceRules = { freeForFirstYear: true };
 
-		it( 'strikes through the price, shows $0 with the renewal and reports it to Tracks', () => {
+		it( 'strikes through the price, shows $0 with the renewal price and reports it to Tracks', () => {
 			const onSuggestionRender = vi.fn();
 
 			renderRow(
-				buildResult( { cost: '$24.00', raw_price: 24, sale_cost: 12, currency_code: 'USD' } ),
+				buildResult( {
+					cost: '$24.00',
+					raw_price: 24,
+					sale_cost: 12,
+					renew_cost: '$30',
+					currency_code: 'USD',
+				} ),
 				notUsed,
 				buildCart(),
 				'row',
@@ -372,7 +378,7 @@ describe( 'NamePulseResultRow', () => {
 			expect( within( price ).getByText( '$24' ).tagName ).toBe( 'S' );
 			expect( within( price ).getByText( '$0' ) ).toBeVisible();
 			expect( within( price ).getByText( /For first year\./ ) ).toHaveTextContent(
-				'For first year. $24/year renewal.'
+				'For first year. $30/year renewal.'
 			);
 			expect( within( price ).queryByText( '$12' ) ).not.toBeInTheDocument();
 			expect( onSuggestionRender ).toHaveBeenCalledWith(
