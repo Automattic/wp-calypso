@@ -2,6 +2,7 @@ import debugFactory from 'debug';
 import {
 	convertResponseCartToRequestCart,
 	convertRawResponseCartToResponseCart,
+	withTimeout,
 } from './cart-functions';
 import { cartKeysThatDoNotAllowFetch } from './cart-keys';
 import { getEmptyResponseCart } from './empty-carts';
@@ -26,6 +27,11 @@ const getEmptyCart = () => Promise.resolve( emptyCart );
 // before the failure is reported.
 const fetchRetryDelaysMs = [ 1000, 3000 ];
 
+// The cart endpoint occasionally never responds, while sending the same
+// request again succeeds, so an attempt that takes longer than this is
+// abandoned and retried. A late response to it is ignored.
+const fetchTimeoutMs = 5000;
+
 const wait = ( ms: number ) => new Promise( ( resolve ) => setTimeout( resolve, ms ) );
 
 export function createCartSyncManager(
@@ -45,7 +51,7 @@ export function createCartSyncManager(
 	const getServerCartWithRetries = (
 		retryDelaysMs: number[] = fetchRetryDelaysMs
 	): Promise< ResponseCart > =>
-		getServerCart().catch( ( error ) => {
+		withTimeout( getServerCart(), fetchTimeoutMs ).catch( ( error ) => {
 			const [ delayMs, ...remainingDelaysMs ] = retryDelaysMs;
 			if ( delayMs === undefined ) {
 				throw error;
