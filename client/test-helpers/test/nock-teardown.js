@@ -1,7 +1,6 @@
 /**
- * A request a test leaves in flight must be refused by nock, not passed through to the
- * network when the test setup's interceptor preset disposes the interceptors in `afterAll`. A leaked
- * socket outlives the file and can fail whichever suite the worker runs next, e.g. with
+ * A request a test leaves in flight must be refused by nock, not passed through to the network.
+ * A leaked socket outlives the file and can fail whichever suite the worker runs next, e.g. with
  * `read EINVAL`.
  */
 const dns = require( 'node:dns' );
@@ -23,7 +22,7 @@ beforeAll( () => {
 	};
 } );
 
-// Runs after the interceptors are disposed: the preset registers its `afterAll` first.
+// Runs once the test has ended, giving its request time to be refused or to reach the network.
 afterAll( async () => {
 	await new Promise( ( resolve ) => setTimeout( resolve, DISPATCH_WAIT_MS ) );
 	dns.lookup = originalLookup;

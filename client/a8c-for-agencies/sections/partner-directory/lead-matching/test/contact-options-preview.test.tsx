@@ -129,21 +129,18 @@ test( 'keeps contact fields the server skipped in the draft after a partial save
 	profile.contact = { phone: '+442012345678 ext 12', booking_link: 'https://book.example.com' };
 	profile.geography_and_language.supported_languages = [ 'en' ];
 	const queryClient = new QueryClient();
+	let partialBody: AgencyLeadMatchingProfile | undefined;
 	const partialScope = nock( API )
-		.put( '/wpcom/v2/agency/123/lead-matching', ( body ) => {
-			expect( body.contact ).toEqual( { phone: '+44abc1234', booking_link: 'https://not a URL' } );
-			expect( body.geography_and_language.supported_languages ).toEqual( [ 'en' ] );
-			return true;
-		} )
+		.put( '/wpcom/v2/agency/123/lead-matching' )
 		.query( true )
-		.reply( 200, async ( request: Request ) => ( {
-			agency_id: 123,
-			lead_matching_profile: {
-				...( ( await request.json() ) as AgencyLeadMatchingProfile ),
-				contact: {},
-			},
-			ignored_contact_fields: [ 'phone', 'booking_link' ],
-		} ) );
+		.reply( 200, async ( request: Request ) => {
+			partialBody = ( await request.json() ) as AgencyLeadMatchingProfile;
+			return {
+				agency_id: 123,
+				lead_matching_profile: { ...partialBody, contact: {} },
+				ignored_contact_fields: [ 'phone', 'booking_link' ],
+			};
+		} );
 	const scope = nock( API )
 		.put( '/wpcom/v2/agency/123/lead-matching' )
 		.query( true )
@@ -162,6 +159,11 @@ test( 'keeps contact fields the server skipped in the draft after a partial save
 		await screen.findByText( /Preferences saved, but.*Phone number, Booking link/ )
 	).toBeVisible();
 	expect( partialScope.isDone() ).toBe( true );
+	expect( partialBody?.contact ).toEqual( {
+		phone: '+44abc1234',
+		booking_link: 'https://not a URL',
+	} );
+	expect( partialBody?.geography_and_language.supported_languages ).toEqual( [ 'en' ] );
 	expect( phone ).toHaveValue( '+44abc1234' );
 	expect( booking ).toHaveValue( 'https://not a URL' );
 	expect( screen.queryByText( 'Saved', { exact: true } ) ).not.toBeInTheDocument();

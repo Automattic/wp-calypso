@@ -221,25 +221,18 @@ describe( '<AgencyPartnerDirectoryLeadMatchingPreferences>', () => {
 		};
 		mockLeadMatching( profile );
 		mockSmsCountryCodes();
+		let partialBody: AgencyLeadMatchingProfile | undefined;
 		const partialScope = nock( API )
-			.put( '/wpcom/v2/agency/123/lead-matching', ( body ) => {
-				expect( body.contact ).toEqual( {
-					phone: '+44abc1234',
-					booking_link: 'https://not a URL',
-				} );
-				expect( body.service_and_budget.max_service_level ).toBe( 'premium' );
-				expect( body.geography_and_language ).toEqual( profile.geography_and_language );
-				return true;
-			} )
+			.put( '/wpcom/v2/agency/123/lead-matching' )
 			.query( true )
-			.reply( 200, async ( request: Request ) => ( {
-				agency_id: 123,
-				lead_matching_profile: {
-					...( ( await request.json() ) as AgencyLeadMatchingProfile ),
-					contact: {},
-				},
-				ignored_contact_fields: [ 'phone', 'booking_link' ],
-			} ) );
+			.reply( 200, async ( request: Request ) => {
+				partialBody = ( await request.json() ) as AgencyLeadMatchingProfile;
+				return {
+					agency_id: 123,
+					lead_matching_profile: { ...partialBody, contact: {} },
+					ignored_contact_fields: [ 'phone', 'booking_link' ],
+				};
+			} );
 		nock( API )
 			.put( '/wpcom/v2/agency/123/lead-matching' )
 			.query( true )
@@ -268,6 +261,12 @@ describe( '<AgencyPartnerDirectoryLeadMatchingPreferences>', () => {
 			)
 		);
 		expect( partialScope.isDone() ).toBe( true );
+		expect( partialBody?.contact ).toEqual( {
+			phone: '+44abc1234',
+			booking_link: 'https://not a URL',
+		} );
+		expect( partialBody?.service_and_budget.max_service_level ).toBe( 'premium' );
+		expect( partialBody?.geography_and_language ).toEqual( profile.geography_and_language );
 		expect( booking ).toHaveAttribute( 'aria-invalid', 'true' );
 		expect( phone ).toHaveValue( '+44abc1234' );
 		expect( booking ).toHaveValue( 'https://not a URL' );
