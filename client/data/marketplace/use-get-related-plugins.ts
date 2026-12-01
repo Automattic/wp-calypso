@@ -29,7 +29,7 @@ export const RELATED_PLUGINS_CAROUSEL_LIST_SIZE = 18;
 export const getRelatedPluginsQueryParams = (
 	pluginSlug: string,
 	size: number
-): { queryKey: QueryKey; queryFn: QueryFunction; gcTime: number } => {
+): { queryKey: QueryKey; queryFn: QueryFunction } => {
 	const queryKey: QueryKey = [ 'related-plugins', pluginSlug, size ];
 	const queryFn = () => {
 		return wpcom.req
@@ -43,8 +43,7 @@ export const getRelatedPluginsQueryParams = (
 				mapESDataToReatedPluginData( data )
 			);
 	};
-	// The SSR query cache is shared and unbounded, so drop each slug's entry once it's stale.
-	return { queryKey, queryFn, gcTime: BASE_STALE_TIME };
+	return { queryKey, queryFn };
 };
 
 export const useGetRelatedPlugins = (
