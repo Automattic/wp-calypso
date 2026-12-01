@@ -43,22 +43,18 @@ export const clearAgentTokens = () => tokens.clear();
 
 /**
  * Whether a chat can go through the agent endpoint. The others stay on `/odie/chat`:
- * - logged-out chats, since the agent endpoint doesn't return the chat ID, and looking it up by
- *   session needs a user;
  * - sites without direct access to the WordPress.com API, which go through the Help Center proxy;
  * - chats linked to an external chat, which the agent endpoint has no equivalent for;
  * - existing chats without a known session, which the agent endpoint would replace with a new chat.
  */
 export const canUseAgent = ( {
 	isEnabled,
-	isLoggedOutSession,
 	botSlug,
 	odieId,
 	chat,
 	hasExternalChat,
 }: {
 	isEnabled: boolean;
-	isLoggedOutSession: boolean;
 	botSlug: string;
 	odieId: string | null | undefined;
 	chat: Pick< Chat, 'odieId' | 'sessionId' >;
@@ -66,7 +62,6 @@ export const canUseAgent = ( {
 } ) =>
 	isEnabled &&
 	canAccessWpcomApis() &&
-	! isLoggedOutSession &&
 	! hasExternalChat &&
 	botSlug.includes( '-workflow-' ) &&
 	( ! odieId || ( String( chat.odieId ) === String( odieId ) && !! chat.sessionId ) );
@@ -78,7 +73,8 @@ const getMessageContext = ( message: AgentMessage | undefined ): Context =>
 	);
 
 type SendAgentMessageParams = {
-	token: string;
+	/** Null for a logged-out chat, which must not be tied to a user. */
+	token: string | null;
 	botSlug: string;
 	text: string;
 	odieId?: number | null;
@@ -108,7 +104,8 @@ export const sendAgentMessage = async ( {
 	const client = createClient( {
 		agentId: botSlug,
 		agentUrl: `${ API_URL }/ai/agent`,
-		authProvider: async () => ( { Authorization: `Bearer ${ token }` } ),
+		...( token && { authProvider: async () => ( { Authorization: `Bearer ${ token }` } ) } ),
+		credentials: 'omit',
 		contextProvider: {
 			getClientContext: () => ( {
 				...context,
@@ -122,6 +119,7 @@ export const sendAgentMessage = async ( {
 
 	let reply: TaskUpdate | undefined;
 	let replySessionId = sessionId;
+	let replyChatId = odieId;
 	let latestText = '';
 	let textTimer: ReturnType< typeof setTimeout > | undefined;
 
@@ -134,6 +132,7 @@ export const sendAgentMessage = async ( {
 			abortSignal: signal,
 		} ) ) {
 			replySessionId = update.sessionId ?? replySessionId;
+			replyChatId = update.chatId ?? replyChatId;
 			if ( update.final ) {
 				reply = update;
 			} else if ( update.kind === 'delta' && update.text ) {
@@ -161,11 +160,12 @@ export const sendAgentMessage = async ( {
 		onText( reply.text );
 	}
 
-	// The agent endpoint doesn't return the chat ID, which support interactions are keyed by. The
-	// reply already arrived, so show it even when the lookup fails. The next message tries again.
+	// Support interactions are keyed by the chat ID. Servers that don't return it yet need a lookup,
+	// which takes a user. The reply already arrived, so show it even when the lookup fails. The next
+	// message tries again.
 	const chatId =
-		odieId ??
-		( replySessionId
+		replyChatId ??
+		( token && replySessionId
 			? await fetchOdieChat( { botSlug, chatId: replySessionId, version } ).then(
 					( chat ) => chat.odieId ?? null,
 					() => null

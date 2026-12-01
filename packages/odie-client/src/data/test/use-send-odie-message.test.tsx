@@ -43,8 +43,10 @@ vi.mock( '../../hooks', () => ( {
 	useRequestHumanSupport: () => mockRequestHumanSupport,
 } ) );
 
+let mockIsLoggedOutSession = false;
+
 vi.mock( '../../hooks/use-logged-out-session', () => ( {
-	useLoggedOutSession: () => ( { isLoggedOutSession: false } ),
+	useLoggedOutSession: () => ( { isLoggedOutSession: mockIsLoggedOutSession } ),
 } ) );
 
 vi.mock( '../../hooks/use-open-interaction-status-map', () => ( {
@@ -396,6 +398,7 @@ describe( 'useSendOdieMessage – the agent endpoint', () => {
 	} );
 
 	afterEach( () => {
+		mockIsLoggedOutSession = false;
 		mockCanUseAgent = false;
 	} );
 
@@ -444,6 +447,22 @@ describe( 'useSendOdieMessage – the agent endpoint', () => {
 		const { messages } = applyChatUpdates();
 		expect( messages ).toHaveLength( 1 );
 		expect( messages[ 0 ].context.flags.is_error_message ).toBe( true );
+	} );
+
+	it( 'keeps a logged-out chat anonymous when a logged-in user continues it', async () => {
+		mockIsLoggedOutSession = true;
+		mockSendAgentMessage.mockResolvedValue( {
+			chat_id: 5,
+			session_id: 'session-1',
+			messages: [ { message_id: 1, content: 'Yes, PayPal works.', context: {} } ],
+		} );
+
+		await send();
+
+		expect( mockGetAgentToken ).not.toHaveBeenCalled();
+		expect( mockSendAgentMessage ).toHaveBeenCalledWith(
+			expect.objectContaining( { token: null, botSlug: 'wpcom-workflow-chat_loggedout' } )
+		);
 	} );
 
 	it( 'uses the old endpoint when there is no token', async () => {

@@ -270,6 +270,7 @@ export async function* parseSSEStream(
 				const update: TaskUpdate = {
 					id: taskId ?? currentTaskId ?? '',
 					sessionId: event.result.sessionId,
+					...( event.result.chatId !== undefined && { chatId: event.result.chatId } ),
 					status: event.result.status,
 					final: isFinalTaskUpdate( event.result ),
 					...( event.result.ai_credits !== undefined && {
@@ -299,6 +300,7 @@ export async function* parseSSEStream(
 					const update: TaskUpdate = {
 						id: taskId ?? currentTaskId ?? '',
 						sessionId: event.result.sessionId,
+						...( event.result.chatId !== undefined && { chatId: event.result.chatId } ),
 						status: event.result.status,
 						final: isFinalTaskUpdate( event.result ),
 						...( event.result.ai_credits !== undefined && {
