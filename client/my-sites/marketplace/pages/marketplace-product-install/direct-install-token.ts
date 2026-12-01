@@ -62,7 +62,8 @@ export function createDirectInstallToken(): string {
 	try {
 		writeTokens( [ ...readTokens(), { token, createdAt: Date.now() } ] );
 	} catch {
-		// Without storage the token can never be consumed, so the page asks for a click instead.
+		// Without storage the token can never be consumed, so the page handles the visit as if it had
+		// no directInstall.
 	}
 	return token;
 }
