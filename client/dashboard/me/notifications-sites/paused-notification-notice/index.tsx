@@ -1,7 +1,8 @@
 import { userSettingsQuery } from '@automattic/api-queries';
 import { useQuery } from '@tanstack/react-query';
 import { __ } from '@wordpress/i18n';
-import Notice, { RouterNoticeActionLink } from '../../../components/notice';
+import Notice from '../../../components/notice';
+import { RouterNoticeActionLink } from '../../../components/notice/router-actions';
 
 export const PausedNotificationNotice = () => {
 	const { data: settings } = useQuery( userSettingsQuery() );

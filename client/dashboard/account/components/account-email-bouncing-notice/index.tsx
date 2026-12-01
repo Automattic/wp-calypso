@@ -2,7 +2,8 @@ import { __, sprintf } from '@wordpress/i18n';
 import { useAnalytics } from '../../../app/analytics';
 import { useAuth } from '../../../app/auth';
 import ComponentViewTracker from '../../../components/component-view-tracker';
-import { Notice, RouterNoticeActionLinkButton } from '../../../components/notice';
+import { Notice } from '../../../components/notice';
+import { RouterNoticeActionLinkButton } from '../../../components/notice/router-actions';
 
 /**
  * Whether the bouncing-account-email notice is eligible to show. Read at the call site so the

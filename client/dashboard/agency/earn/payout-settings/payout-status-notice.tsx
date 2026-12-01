@@ -2,11 +2,8 @@ import { tipaltiPayeeQuery } from '@automattic/api-queries';
 import { useQuery } from '@tanstack/react-query';
 import { __ } from '@wordpress/i18n';
 import { useAnalytics } from '../../../app/analytics';
-import {
-	Notice,
-	NoticeActionButton,
-	RouterNoticeActionLinkButton,
-} from '../../../components/notice';
+import { Notice, NoticeActionButton } from '../../../components/notice';
+import { RouterNoticeActionLinkButton } from '../../../components/notice/router-actions';
 import { useBackHereSearch } from '../../components/fullscreen-page';
 import { useContactSupport } from '../../support/use-contact-support';
 import { getAccountStatus } from './get-account-status';

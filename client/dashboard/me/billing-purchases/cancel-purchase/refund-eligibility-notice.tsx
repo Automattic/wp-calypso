@@ -1,5 +1,6 @@
 import { cancelPurchaseRoute } from '../../../app/router/me';
-import Notice, { RouterNoticeActionLink } from '../../../components/notice';
+import Notice from '../../../components/notice';
+import { RouterNoticeActionLink } from '../../../components/notice/router-actions';
 import { hasAmountAvailableToRefund } from '../../../utils/purchase';
 import { getRefundEligibilityPromoCopy, getRefundNoticeCopy } from './get-confirmation-copy';
 import RefundAmountString from './refund-amount-string';

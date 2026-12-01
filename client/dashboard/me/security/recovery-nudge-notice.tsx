@@ -2,7 +2,8 @@ import { __ } from '@wordpress/i18n';
 import { useState } from 'react';
 import { useAnalytics } from '../../app/analytics';
 import { useConsumeSearchParams } from '../../app/hooks/use-consume-search-params';
-import Notice, { RouterNoticeActionLink } from '../../components/notice';
+import Notice from '../../components/notice';
+import { RouterNoticeActionLink } from '../../components/notice/router-actions';
 
 export default function RecoveryNudgeNotice() {
 	const { recordTracksEvent } = useAnalytics();

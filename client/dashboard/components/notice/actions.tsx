@@ -1,4 +1,3 @@
-import { createLink } from '@tanstack/react-router';
 import { ButtonLink, Notice as UINotice } from '@wordpress/ui';
 import { forwardRef, type ComponentProps } from 'react';
 
@@ -22,13 +21,3 @@ export const NoticeActionLinkButton = forwardRef<
 >( function NoticeActionLinkButton( props, ref ) {
 	return <ButtonLink ref={ ref } { ...props } size="compact" tone="neutral" />;
 } );
-
-/**
- * `NoticeActionLink` for router destinations (`to`, `params`, …).
- */
-export const RouterNoticeActionLink = createLink( NoticeActionLink );
-
-/**
- * `NoticeActionLinkButton` for router destinations (`to`, `params`, …).
- */
-export const RouterNoticeActionLinkButton = createLink( NoticeActionLinkButton );

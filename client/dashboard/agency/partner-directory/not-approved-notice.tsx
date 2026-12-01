@@ -6,11 +6,8 @@ import {
 import { formatNumber } from '@automattic/number-formatters';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { _n, __, sprintf } from '@wordpress/i18n';
-import {
-	Notice,
-	NoticeActionLinkButton,
-	RouterNoticeActionLinkButton,
-} from '../../components/notice';
+import { Notice, NoticeActionLinkButton } from '../../components/notice';
+import { RouterNoticeActionLinkButton } from '../../components/notice/router-actions';
 import { DIRECTORY_NAMES } from './lib';
 import type { AgencyPartnerDirectorySlug, UserPreferences } from '@automattic/api-core';
 

@@ -2,11 +2,8 @@ import { userPreferenceMutation, userPreferenceQuery } from '@automattic/api-que
 import { isSupportSession } from '@automattic/calypso-support-session';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { __, sprintf } from '@wordpress/i18n';
-import Notice, {
-	NoticeActionButton,
-	NoticeActionLinkButton,
-	RouterNoticeActionLinkButton,
-} from '../../components/notice';
+import Notice, { NoticeActionButton, NoticeActionLinkButton } from '../../components/notice';
+import { RouterNoticeActionLinkButton } from '../../components/notice/router-actions';
 import {
 	getAccountEmailRecoverySnoozeUntil,
 	hasSameDomainRecoveryEmail,

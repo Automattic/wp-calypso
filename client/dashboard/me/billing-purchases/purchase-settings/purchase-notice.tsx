@@ -21,10 +21,8 @@ import { useConsumeSearchParams } from '../../../app/hooks/use-consume-search-pa
 import { useLocale } from '../../../app/locale';
 import { changePaymentMethodRoute, purchaseSettingsRoute } from '../../../app/router/me';
 import { withSnackbar } from '../../../app/snackbars/with-snackbar';
-import Notice, {
-	NoticeActionButton,
-	RouterNoticeActionLinkButton,
-} from '../../../components/notice';
+import Notice, { NoticeActionButton } from '../../../components/notice';
+import { RouterNoticeActionLinkButton } from '../../../components/notice/router-actions';
 import {
 	PlanExpiryNotice,
 	hasPlanExpiryNotice,

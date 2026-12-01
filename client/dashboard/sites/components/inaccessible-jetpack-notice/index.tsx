@@ -2,7 +2,8 @@ import { JETPACK_SUPPORT_CONNECTION_ISSUES } from '@automattic/urls';
 import { __ } from '@wordpress/i18n';
 import { useEffect } from 'react';
 import { logToLogstash } from 'calypso/lib/logstash';
-import { Notice, NoticeActionLink, RouterNoticeActionLink } from '../../../components/notice';
+import { Notice, NoticeActionLink } from '../../../components/notice';
+import { RouterNoticeActionLink } from '../../../components/notice/router-actions';
 import { siteTypeSupportsFeature } from '../../../utils/site-type-feature-support';
 import type { Site } from '@automattic/api-core';
 

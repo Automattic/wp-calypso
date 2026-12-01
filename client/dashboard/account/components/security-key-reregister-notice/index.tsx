@@ -2,7 +2,8 @@ import { userPreferenceQuery } from '@automattic/api-queries';
 import { useSuspenseQuery } from '@tanstack/react-query';
 import { __ } from '@wordpress/i18n';
 import ComponentViewTracker from '../../../components/component-view-tracker';
-import { Notice, RouterNoticeActionLinkButton } from '../../../components/notice';
+import { Notice } from '../../../components/notice';
+import { RouterNoticeActionLinkButton } from '../../../components/notice/router-actions';
 
 /**
  * Whether the security key re-register notice is eligible to show. Read at the

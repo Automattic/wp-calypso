@@ -2,7 +2,8 @@ import { userPreferenceMutation, userPreferenceQuery } from '@automattic/api-que
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { __ } from '@wordpress/i18n';
 import { useAnalytics } from '../../app/analytics';
-import { Notice, RouterNoticeActionLinkButton } from '../../components/notice';
+import { Notice } from '../../components/notice';
+import { RouterNoticeActionLinkButton } from '../../components/notice/router-actions';
 import { getMarketplaceHostingSectionRoute } from '../marketplace/paths';
 import type { Agency } from '@automattic/api-core';
 

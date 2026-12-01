@@ -4,10 +4,8 @@ import { createInterpolateElement } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
 import { useState } from 'react';
 import { purchaseSettingsRoute, changePaymentMethodRoute } from '../../../app/router/me';
-import Notice, {
-	NoticeActionButton,
-	RouterNoticeActionLinkButton,
-} from '../../../components/notice';
+import Notice, { NoticeActionButton } from '../../../components/notice';
+import { RouterNoticeActionLinkButton } from '../../../components/notice/router-actions';
 import RouterLink from '../../../components/router-link';
 import { getRelativeDayString, isWithinNext } from '../../../utils/datetime';
 import {

@@ -1,7 +1,8 @@
 import { activeAgencyQuery, tipaltiPayeeQuery } from '@automattic/api-queries';
 import { useQuery } from '@tanstack/react-query';
 import { __ } from '@wordpress/i18n';
-import { Notice, RouterNoticeActionLinkButton } from '../../components/notice';
+import { Notice } from '../../components/notice';
+import { RouterNoticeActionLinkButton } from '../../components/notice/router-actions';
 import { useBackHereSearch } from '../components/fullscreen-page';
 import { isAgencyApproved } from '../marketplace/is-agency-approved';
 

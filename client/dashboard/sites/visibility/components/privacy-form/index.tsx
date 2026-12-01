@@ -13,10 +13,8 @@ import { withSnackbar } from '../../../../app/snackbars/with-snackbar';
 import { ButtonStack } from '../../../../components/button-stack';
 import { Card, CardBody } from '../../../../components/card';
 import InlineSupportLink from '../../../../components/inline-support-link';
-import Notice, {
-	NoticeActionLinkButton,
-	RouterNoticeActionLinkButton,
-} from '../../../../components/notice';
+import Notice, { NoticeActionLinkButton } from '../../../../components/notice';
+import { RouterNoticeActionLinkButton } from '../../../../components/notice/router-actions';
 import { getAddSiteDomainUrl } from '../../../../utils/domain-url';
 import { isDashboardBackport } from '../../../../utils/is-dashboard-backport';
 import { ShareSiteForm } from '../share-site-form';

@@ -9,10 +9,8 @@ import { Link } from '@wordpress/ui';
 import { MARKETPLACE_REFERRAL_CHECKOUT_ROUTE } from '../../../../agency/marketplace/paths';
 import { getSiteLaunchCheckoutUrl } from '../../../../agency/marketplace/products/lib/checkout-url';
 import { useAppContext } from '../../../../app/context';
-import Notice, {
-	NoticeActionLinkButton,
-	RouterNoticeActionLinkButton,
-} from '../../../../components/notice';
+import Notice, { NoticeActionLinkButton } from '../../../../components/notice';
+import { RouterNoticeActionLinkButton } from '../../../../components/notice/router-actions';
 import { a4aLink } from '../../../../utils/link';
 import AgencyDevelopmentSiteLaunchModal from '../../../site-launch/components/agency-development-site-launch-modal';
 import { SiteLaunchButton } from '../../../site-launch/components/site-launch-button';

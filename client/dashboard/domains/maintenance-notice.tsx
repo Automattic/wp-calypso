@@ -5,7 +5,8 @@ import { __, sprintf } from '@wordpress/i18n';
 import { formatDistanceToNowStrict } from 'date-fns';
 import UnknownError from '../app/500';
 import { domainRoute } from '../app/router/domains';
-import Notice, { RouterNoticeActionLink } from '../components/notice';
+import Notice from '../components/notice';
+import { RouterNoticeActionLink } from '../components/notice/router-actions';
 import { isTldInMaintenance } from '../utils/domain';
 
 export const TLDMaintenanceNotice = ( { showGoBackLink = true }: { showGoBackLink?: boolean } ) => {
