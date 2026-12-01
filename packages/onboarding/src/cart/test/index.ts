@@ -133,11 +133,14 @@ describe( 'cart helpers', () => {
 		expect( mockCartActions.replaceProductsInCart ).toHaveBeenCalled();
 	} );
 
-	// A cart manager whose first cart fetch failed keeps the add in its queue and never syncs again.
-	// The retry runs on the same page, so it must not reuse that manager.
+	// The cart manager retries a failed cart fetch twice before it rejects the add. The flow's retry
+	// runs on the same page and must still settle.
 	test( 'addProductsToCart settles on a retry after the first cart fetch failed', async () => {
+		vi.useFakeTimers();
 		const getCart = vi
 			.fn()
+			.mockRejectedValueOnce( new Error( 'Network failure.' ) )
+			.mockRejectedValueOnce( new Error( 'Network failure.' ) )
 			.mockRejectedValueOnce( new Error( 'Network failure.' ) )
 			.mockResolvedValue( { products: [] } );
 		const setCart = vi.fn().mockResolvedValue( {
@@ -150,14 +153,20 @@ describe( 'cart helpers', () => {
 		mockGetServerCart.mockRejectedValue( new Error( 'Network failure.' ) );
 
 		try {
-			await expect(
-				addProductsToCart( 'example.wordpress.com', 'domain', cartItems, { throwOnError: true } )
-			).rejects.toBeInstanceOf( CartActionConnectionError );
-			await expect(
-				addProductsToCart( 'example.wordpress.com', 'domain', cartItems, { throwOnError: true } )
-			).resolves.toBeUndefined();
+			const firstAdd = addProductsToCart( 'example.wordpress.com', 'domain', cartItems, {
+				throwOnError: true,
+			} ).catch( ( error ) => error );
+			await vi.runAllTimersAsync();
+			expect( await firstAdd ).toBeInstanceOf( CartActionConnectionError );
+
+			const retry = addProductsToCart( 'example.wordpress.com', 'domain', cartItems, {
+				throwOnError: true,
+			} );
+			await vi.runAllTimersAsync();
+			await expect( retry ).resolves.toBeUndefined();
 			expect( setCart ).toHaveBeenCalledTimes( 1 );
 		} finally {
+			vi.useRealTimers();
 			mockGetServerCart.mockReset();
 		}
 	} );
