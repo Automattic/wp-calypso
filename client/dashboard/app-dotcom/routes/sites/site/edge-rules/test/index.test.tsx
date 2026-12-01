@@ -256,15 +256,16 @@ describe( '<EdgeRules>', () => {
 		mockSite();
 		mockRules( {
 			...rulesResponse,
-			rules: [ { ...cacheRule, desired_state: 'disabled', edge_state: 'invalid' } ],
+			rules: [ { ...cacheRule, edge_state: 'invalid' } ],
 		} );
 
 		render( <EdgeRules siteSlug={ site.slug } />, { queryClient } );
 		expect( await screen.findByText( 'Invalid' ) ).toBeVisible();
 
 		await user.click( screen.getByRole( 'button', { name: /^Actions for/ } ) );
+		expect( await screen.findByRole( 'menuitem', { name: 'Disable' } ) ).toBeInTheDocument();
+		expect( screen.getByRole( 'menuitem', { name: 'Delete' } ) ).toBeInTheDocument();
 		expect( screen.queryByRole( 'menuitem', { name: 'Enable' } ) ).not.toBeInTheDocument();
-		expect( screen.getByRole( 'menuitem', { name: 'Delete' } ) ).toBeVisible();
 	} );
 
 	test( 'shows rules the site doesn’t own without a menu', async () => {
