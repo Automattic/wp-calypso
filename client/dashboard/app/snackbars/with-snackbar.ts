@@ -8,6 +8,11 @@ import type { ReactNode } from 'react';
 export interface SnackbarNotice {
 	message: string;
 	/**
+	 * Keeps `{ source: 'server', … }` from type-checking as a notice: the server
+	 * form takes no other fields.
+	 */
+	source?: never;
+	/**
 	 * Defaults to the outcome. Set `'error'` from `success` when the response
 	 * reports a failure, like a 200 that lists what didn't save.
 	 */
@@ -17,7 +22,9 @@ export interface SnackbarNotice {
 	 */
 	actions?: Array< { label: string; url?: string; onClick?: () => void } >;
 	/**
-	 * Replaces any notice with the same id, instead of stacking a new one.
+	 * Replaces any notice with the same id, instead of stacking a new one. The
+	 * replacement keeps the snackbar on screen, so it also keeps the old one's
+	 * dismiss timer.
 	 */
 	id?: string;
 	/**

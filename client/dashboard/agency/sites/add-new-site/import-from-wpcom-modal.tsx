@@ -217,7 +217,7 @@ export default function ImportFromWPCOMModal( { onClose }: ImportFromWPCOMModalP
 	};
 
 	// Closing mid-import drops the mutation's callbacks with it, so the list
-	// would never refresh and nobody would hear how it went.
+	// would never refresh.
 	const isImporting = importSites.isPending;
 
 	return (
