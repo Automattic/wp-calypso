@@ -1,5 +1,9 @@
 import { Visibility } from '@automattic/data-stores';
-import { CartActionConnectionError, CartActionResponseError } from '@automattic/shopping-cart';
+import {
+	CartActionConnectionError,
+	CartActionResponseError,
+	createShoppingCartManagerClient,
+} from '@automattic/shopping-cart';
 import { type Mock, vi } from 'vitest';
 import wpcom from 'calypso/lib/wp'; // eslint-disable-line no-restricted-imports
 import { addProductsToCart, createSite, getNewSiteParams, replaceProductsInCart } from '..';
@@ -12,15 +16,13 @@ const mockCartActions = vi.hoisted( () => ( {
 } ) );
 const mockGetCartState = vi.hoisted( () => vi.fn() );
 const mockGetServerCart = vi.hoisted( () => vi.fn() );
+const mockCreateCartManagerClient = vi.hoisted( () => vi.fn() );
 
 vi.mock( 'calypso/lib/wp', () => ( { default: { req: { post: vi.fn() } } } ) );
 vi.mock( '../../wpcom-request', () => ( { default: vi.fn() } ) );
 vi.mock( '../create-cart-manager-client', () => ( {
 	wpcomGetCart: mockGetServerCart,
-	default: {
-		getCartKeyForSiteSlug: vi.fn( async () => 123 ),
-		forCartKey: () => ( { actions: mockCartActions, getState: mockGetCartState } ),
-	},
+	createCartManagerClient: mockCreateCartManagerClient,
 } ) );
 vi.mock( '@automattic/calypso-config', () => {
 	const config = ( key: string ) => `config:${ key }`;
@@ -77,6 +79,10 @@ describe( 'cart helpers', () => {
 	} );
 
 	beforeEach( () => {
+		mockCreateCartManagerClient.mockImplementation( () => ( {
+			getCartKeyForSiteSlug: async () => 123,
+			forCartKey: () => ( { actions: mockCartActions, getState: mockGetCartState } ),
+		} ) );
 		mockCartActions.addProductsToCart.mockRejectedValue( cartError );
 		mockCartActions.replaceProductsInCart.mockRejectedValue( cartError );
 	} );
@@ -121,6 +127,35 @@ describe( 'cart helpers', () => {
 			replaceProductsInCart( 'example.wordpress.com', cartItems )
 		).resolves.toBeUndefined();
 		expect( mockCartActions.replaceProductsInCart ).toHaveBeenCalled();
+	} );
+
+	// A cart manager whose first cart fetch failed keeps the add in its queue and never syncs again.
+	// The retry runs on the same page, so it must not reuse that manager.
+	test( 'addProductsToCart settles on a retry after the first cart fetch failed', async () => {
+		const getCart = vi
+			.fn()
+			.mockRejectedValueOnce( new Error( 'Network failure.' ) )
+			.mockResolvedValue( { products: [] } );
+		const setCart = vi.fn().mockResolvedValue( {
+			products: [ { product_slug: 'personal-bundle', meta: '' } ],
+		} );
+		mockCreateCartManagerClient.mockImplementation( () => ( {
+			...createShoppingCartManagerClient( { getCart, setCart } ),
+			getCartKeyForSiteSlug: async () => 123,
+		} ) );
+		mockGetServerCart.mockRejectedValue( new Error( 'Network failure.' ) );
+
+		try {
+			await expect(
+				addProductsToCart( 'example.wordpress.com', 'domain', cartItems, { throwOnError: true } )
+			).rejects.toBeInstanceOf( CartActionConnectionError );
+			await expect(
+				addProductsToCart( 'example.wordpress.com', 'domain', cartItems, { throwOnError: true } )
+			).resolves.toBeUndefined();
+			expect( setCart ).toHaveBeenCalledTimes( 1 );
+		} finally {
+			mockGetServerCart.mockReset();
+		}
 	} );
 
 	describe( 'with a cart response error', () => {

@@ -19,7 +19,7 @@ import {
 	AI_SITE_BUILDER_FLOW,
 } from '../';
 import wpcomRequest from '../wpcom-request';
-import cartManagerClient, { wpcomGetCart } from './create-cart-manager-client';
+import { createCartManagerClient, wpcomGetCart } from './create-cart-manager-client';
 import type { DomainSuggestion } from '@automattic/api-core';
 import type {
 	CartKey,
@@ -27,6 +27,7 @@ import type {
 	ResponseCart,
 	ResponseCartMessage,
 	ResponseCartProduct,
+	ShoppingCartManagerClient,
 } from '@automattic/shopping-cart';
 
 const debug = debugFactory( 'calypso:signup:step-actions' );
@@ -326,7 +327,10 @@ type CartCheck = {
 	errorMessages: ResponseCartMessage[];
 };
 
-function getCartFromManager( cartKey: CartKey ): ResponseCart | undefined {
+function getCartFromManager(
+	cartManagerClient: ShoppingCartManagerClient,
+	cartKey: CartKey
+): ResponseCart | undefined {
 	try {
 		return cartManagerClient.forCartKey( cartKey ).getState().responseCart;
 	} catch {
@@ -431,6 +435,7 @@ function fetchServerCartWithTimeLimit( cartKey: CartKey ): Promise< ResponseCart
 // Returns the error to throw, or undefined when the flow can continue.
 async function getCartErrorToThrow(
 	error: unknown,
+	cartManagerClient: ShoppingCartManagerClient,
 	cartKey: CartKey,
 	requestedItems: MinimalRequestCartProduct[],
 	{ isReplace }: { isReplace: boolean }
@@ -444,7 +449,7 @@ async function getCartErrorToThrow(
 			return error;
 		}
 	} else if ( error instanceof CartActionResponseError ) {
-		responseCart = getCartFromManager( cartKey );
+		responseCart = getCartFromManager( cartManagerClient, cartKey );
 	} else {
 		return error;
 	}
@@ -475,6 +480,7 @@ export async function replaceProductsInCart(
 	cartItems: MinimalRequestCartProduct[],
 	options: CartHelperOptions = {}
 ) {
+	const cartManagerClient = createCartManagerClient();
 	const cartKey = await cartManagerClient.getCartKeyForSiteSlug( siteSlug );
 
 	try {
@@ -486,9 +492,13 @@ export async function replaceProductsInCart(
 	} catch ( error ) {
 		debug( 'product replace request had an error', error );
 		if ( options.throwOnError ) {
-			const errorToThrow = await getCartErrorToThrow( error, cartKey, cartItems, {
-				isReplace: true,
-			} );
+			const errorToThrow = await getCartErrorToThrow(
+				error,
+				cartManagerClient,
+				cartKey,
+				cartItems,
+				{ isReplace: true }
+			);
 			if ( errorToThrow ) {
 				throw errorToThrow;
 			}
@@ -509,6 +519,7 @@ export async function addProductsToCart(
 		);
 
 		debug( 'adding products to cart', cartItems );
+		const cartManagerClient = createCartManagerClient();
 		const cartKey = await cartManagerClient.getCartKeyForSiteSlug( siteSlug );
 
 		try {
@@ -520,9 +531,13 @@ export async function addProductsToCart(
 		} catch ( error ) {
 			debug( 'product add request had an error', error );
 			if ( options.throwOnError ) {
-				const errorToThrow = await getCartErrorToThrow( error, cartKey, cartItemsToAdd, {
-					isReplace: false,
-				} );
+				const errorToThrow = await getCartErrorToThrow(
+					error,
+					cartManagerClient,
+					cartKey,
+					cartItemsToAdd,
+					{ isReplace: false }
+				);
 				if ( errorToThrow ) {
 					throw errorToThrow;
 				}
