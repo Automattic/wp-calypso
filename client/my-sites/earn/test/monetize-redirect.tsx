@@ -1,0 +1,116 @@
+/**
+ * @vitest-environment jsdom
+ */
+
+import { act, screen } from '@testing-library/react';
+import { vi } from 'vitest';
+import adminMenuReducer from 'calypso/state/admin-menu/reducer';
+import uiReducer from 'calypso/state/ui/reducer';
+import { renderWithProvider } from 'calypso/test-helpers/testing-library';
+import MonetizeRedirect from '../monetize-redirect';
+
+vi.mock( 'calypso/components/data/query-site-admin-menu', () => ( { default: () => null } ) );
+
+const ADMIN = 'https://example.com/wp-admin/';
+const MONETIZE = ADMIN + 'admin.php?page=jetpack-monetize';
+
+const menuLinking = ( url: string ) => [
+	{ slug: 'jetpack', url: ADMIN + 'admin.php?page=my-jetpack', children: [ { url } ] },
+];
+
+interface Site {
+	jetpack: boolean;
+	activeModules?: string[];
+	menu?: object[];
+}
+
+const render = ( { jetpack, activeModules = [], menu }: Site, section?: string, hash = '' ) => {
+	window.location.hash = hash;
+	return renderWithProvider(
+		<MonetizeRedirect section={ section } fallback={ <p>Earn page</p> } />,
+		{
+			initialState: {
+				sites: {
+					items: {
+						1: {
+							ID: 1,
+							URL: 'https://example.com',
+							jetpack,
+							options: { admin_url: ADMIN, active_modules: activeModules },
+						},
+					},
+				},
+				ui: { selectedSiteId: 1 },
+				adminMenu: { menus: menu ? { 1: menu } : {}, groupsBySite: {}, requesting: false },
+			},
+			reducers: {
+				ui: uiReducer,
+				adminMenu: adminMenuReducer,
+				// Module state the module check reads first; these sites report theirs in `active_modules`.
+				jetpack: ( state = { modules: { items: {} } } ) => state,
+			},
+		}
+	);
+};
+
+describe( 'MonetizeRedirect', () => {
+	const originalLocation = window.location;
+	const replace = vi.fn();
+
+	beforeEach( () => {
+		replace.mockClear();
+		Object.defineProperty( window, 'location', {
+			writable: true,
+			value: { ...originalLocation, hash: '', replace },
+		} );
+	} );
+
+	afterEach( () => {
+		Object.defineProperty( window, 'location', { writable: true, value: originalLocation } );
+		vi.useRealTimers();
+	} );
+
+	it.each( [
+		[ 'Simple, menu links Monetize', { jetpack: false, menu: menuLinking( MONETIZE ) }, MONETIZE ],
+		[
+			'Simple, menu still links Earn',
+			{ jetpack: false, menu: menuLinking( 'https://wordpress.com/earn/example.com' ) },
+			null,
+		],
+		[ 'Jetpack, module on', { jetpack: true, activeModules: [ 'monetize' ] }, MONETIZE ],
+		[ 'Jetpack, module off', { jetpack: true, activeModules: [ 'wordads' ] }, null ],
+	] )( '%s', ( _, site, destination ) => {
+		render( site );
+
+		expect( replace.mock.calls ).toEqual( destination ? [ [ destination ] ] : [] );
+		expect( Boolean( screen.queryByText( 'Earn page' ) ) ).toBe( destination === null );
+	} );
+
+	it.each( [
+		[ undefined, '', MONETIZE ],
+		[
+			'payments',
+			'#add-new-payment-plan',
+			MONETIZE + '&p=%2F%3Ftab%3Dpayments#add-new-payment-plan',
+		],
+		[ 'paid-subscriptions', '', MONETIZE + '&p=%2F%3Ftab%3Dsubscribers' ],
+		[ 'ads-earnings', '', MONETIZE + '&p=%2F%3Ftab%3Dads' ],
+		[ 'ads-settings', '', MONETIZE + '&p=%2F%3Ftab%3Dsettings' ],
+		[ 'refer-a-friend', '', MONETIZE ],
+	] )( 'sends the %s section to its tab', ( section, hash, destination ) => {
+		render( { jetpack: true, activeModules: [ 'monetize' ] }, section, hash );
+
+		expect( replace ).toHaveBeenCalledWith( destination );
+	} );
+
+	it( 'shows the Earn page when a Simple site never gets its menu', () => {
+		vi.useFakeTimers();
+		render( { jetpack: false } );
+		expect( screen.queryByText( 'Earn page' ) ).not.toBeInTheDocument();
+
+		act( () => vi.advanceTimersByTime( 5000 ) );
+
+		expect( screen.getByText( 'Earn page' ) ).toBeInTheDocument();
+		expect( replace ).not.toHaveBeenCalled();
+	} );
+} );

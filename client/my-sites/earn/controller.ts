@@ -2,6 +2,7 @@ import page, { type Callback } from '@automattic/calypso-router';
 import { createElement } from 'react';
 import isJetpackCloud from 'calypso/lib/jetpack/is-jetpack-cloud';
 import Main from './main';
+import MonetizeRedirect from './monetize-redirect';
 
 const earnPath = ! isJetpackCloud() ? '/earn' : '/monetize';
 
@@ -27,6 +28,14 @@ export const layout: Callback = ( context, next ) => {
 		section: context.params.section,
 		path: context.path,
 		query: context.query,
+	} );
+	next();
+};
+
+export const redirectToMonetize: Callback = ( context, next ) => {
+	context.primary = createElement( MonetizeRedirect, {
+		section: context.params.section,
+		fallback: context.primary,
 	} );
 	next();
 };
