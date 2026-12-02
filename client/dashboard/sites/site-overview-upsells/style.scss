@@ -1,0 +1,55 @@
+@import '@wordpress/base-styles/breakpoints';
+@import '@wordpress/base-styles/mixins';
+@import '@wordpress/base-styles/variables';
+
+.site-overview-upsells__check {
+	flex-shrink: 0;
+	color: var( --dashboard__foreground-color-success );
+}
+
+// Takes the rest of the row beside the button.
+.site-overview-upsells__price {
+	flex: 1 1 0;
+	min-inline-size: 0;
+}
+
+// The summary is a link like the other cards' tops; the button sits outside it, below.
+.site-overview-upsells__domain-summary {
+	padding-block-end: 0;
+
+	@include break-medium {
+		padding-block-end: 0;
+	}
+}
+
+.site-overview-upsells__domain-action {
+	padding: $grid-unit-20;
+
+	@include break-medium {
+		padding: $grid-unit-20 $grid-unit-30 $grid-unit-30;
+	}
+}
+
+// Matches the divider OverviewCard draws above its bottom section.
+.site-overview-upsells__divider {
+	color: var( --dashboard-header__divider-color );
+}
+
+// Fills the card below the divider, so the card stays as tall as the cards beside it. The drawing
+// sits as far from the illustration's left as from its top, so cropping both by the same amount
+// keeps the space beside and above the browser equal, and brings its address bar into view.
+.site-overview-upsells__domain-illustration {
+	flex: 1 1 0;
+	min-block-size: 0;
+	overflow: hidden;
+	border-end-start-radius: $radius-large;
+	border-end-end-radius: $radius-large;
+
+	svg {
+		display: block;
+		inline-size: calc( 100% + #{$grid-unit-20} );
+		block-size: auto;
+		margin-block-start: -$grid-unit-20;
+		margin-inline-start: -$grid-unit-20;
+	}
+}

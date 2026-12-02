@@ -2,13 +2,31 @@
  * @vitest-environment jsdom
  */
 
+import { DomainSubtype, DotcomPlans } from '@automattic/api-core';
 import { screen, waitFor } from '@testing-library/react';
 import nock from 'nock';
+import { vi } from 'vitest';
+import { useExperiment } from 'calypso/lib/explat';
 import SiteOverview from '..';
 import { APP_CONTEXT_DEFAULT_CONFIG } from '../../../../../app/context';
 import { render } from '../../../../../test-utils';
 import type { AppConfig } from '../../../../../app/context';
 import type { Site, User } from '@automattic/api-core';
+
+vi.mock( 'calypso/lib/explat', () => ( {
+	useExperiment: vi.fn(),
+} ) );
+
+const mockUseExperiment = vi.mocked( useExperiment );
+
+function assignVariation( variationName: string ) {
+	mockUseExperiment.mockImplementation( ( experimentName ) => [
+		false,
+		experimentName === 'calypso_site_overview_free_upsells_202601_v1'
+			? { experimentName, variationName, retrievedTimestamp: Date.now(), ttl: 60 }
+			: null,
+	] );
+}
 
 const site = {
 	ID: 1,
@@ -52,6 +70,9 @@ async function waitForPlanName( planName: string ) {
 
 describe( '<SiteOverview>', () => {
 	beforeEach( () => {
+		mockUseExperiment.mockReset();
+		mockUseExperiment.mockReturnValue( [ false, null ] );
+
 		nock( 'https://public-api.wordpress.com' )
 			.persist()
 			.get( '/rest/v1.1/me/preferences' )
@@ -313,6 +334,209 @@ describe( '<SiteOverview>', () => {
 			expect( await getCard( 'Performance' ) ).toHaveTextContent( 'Connection issue' );
 			expect( await getCard( 'Visibility' ) ).toHaveTextContent( 'Connection issue' );
 			expect( await getCard( 'Plan' ) ).toBeVisible();
+		} );
+	} );
+
+	describe( 'free-site upsells experiment', () => {
+		const freeSite = {
+			...site,
+			plan: {
+				product_slug: DotcomPlans.FREE_PLAN,
+				product_name_short: 'Free',
+				is_free: true,
+			},
+		} as unknown as Site;
+
+		// Replaces the suite's one-off plans reply, which has no Personal plan to price.
+		function mockExperimentApis( {
+			domains = [],
+			hasPersonal = true,
+		}: { domains?: object[]; hasPersonal?: boolean } = {} ) {
+			nock.cleanAll();
+			nock( 'https://public-api.wordpress.com' )
+				.persist()
+				.get( '/rest/v1.1/me/preferences' )
+				.query( true )
+				.reply( 200, { calypso_preferences: {} } );
+			nock( 'https://public-api.wordpress.com' )
+				.get( '/rest/v1.2/all-domains' )
+				.query( true )
+				.reply( 200, { domains } );
+			nock( 'https://public-api.wordpress.com' )
+				.persist()
+				.get( `/rest/v1.4/sites/${ site.ID }/plans` )
+				.query( true )
+				.reply( 200, {
+					plans: {
+						1: {
+							product_slug: DotcomPlans.FREE_PLAN,
+							current_plan: true,
+							original_price: { amount: 0 },
+							cost_overrides: [],
+						},
+						...( hasPersonal && {
+							1009: {
+								product_slug: DotcomPlans.PERSONAL,
+								raw_price_integer: 4800,
+								currency_code: 'USD',
+								original_price: { amount: 48 },
+								cost_overrides: [],
+							},
+						} ),
+					},
+				} );
+		}
+
+		beforeEach( () => {
+			mockExperimentApis();
+		} );
+
+		test( 'shows today’s cards in control', async () => {
+			assignVariation( 'control' );
+			mockSite( freeSite );
+
+			render( <SiteOverview siteSlug={ site.slug } /> );
+
+			expect( await getCard( 'The perfect domain awaits' ) ).toBeVisible();
+			expect( screen.getByRole( 'link', { name: /WP Admin/ } ) ).toHaveClass( 'is-primary' );
+			expect( screen.queryByRole( 'link', { name: 'Upgrade' } ) ).not.toBeInTheDocument();
+			expect( screen.queryByText( 'Personal adds' ) ).not.toBeInTheDocument();
+		} );
+
+		test( 'shows no cards or header buttons while the assignment loads', async () => {
+			mockUseExperiment.mockReturnValue( [ true, null ] );
+			mockSite( freeSite );
+
+			render( <SiteOverview siteSlug={ site.slug } /> );
+			await screen.findByRole( 'heading', { name: 'Test Site' } );
+
+			expect( screen.queryAllByRole( 'article' ) ).toHaveLength( 0 );
+			expect( screen.queryByRole( 'link', { name: /WP Admin/ } ) ).not.toBeInTheDocument();
+		} );
+
+		test( 'shows the Domain card next to the Plan card in domain_card', async () => {
+			assignVariation( 'domain_card' );
+			mockSite( freeSite );
+
+			render( <SiteOverview siteSlug={ site.slug } /> );
+
+			const domainCard = await getCard( 'Claim your free domain' );
+			expect( domainCard ).toHaveTextContent( 'Free for one year with an annual plan.' );
+			expect( await getCard( 'Back up your site' ) ).toBeVisible();
+			expect( await getCard( 'Scan for security threats' ) ).toBeVisible();
+			expect( screen.queryByText( 'The perfect domain awaits' ) ).not.toBeInTheDocument();
+		} );
+
+		test( 'shows the site’s own domain in domain_card when it already has one', async () => {
+			assignVariation( 'domain_card' );
+			mockExperimentApis( {
+				domains: [
+					{
+						domain: 'example.com',
+						blog_id: site.ID,
+						subtype: { id: DomainSubtype.DOMAIN_REGISTRATION, label: 'Domain Registration' },
+					},
+				],
+			} );
+			mockSite( freeSite );
+
+			render( <SiteOverview siteSlug={ site.slug } /> );
+
+			const domainCard = await getCard( 'example.com' );
+			expect( domainCard ).toHaveTextContent( 'Manage your domains.' );
+			expect( screen.queryByText( 'Claim your free domain' ) ).not.toBeInTheDocument();
+		} );
+
+		test( 'shows three activity entries in domain_card', async () => {
+			assignVariation( 'domain_card' );
+			mockSite( freeSite );
+			nock( 'https://public-api.wordpress.com' )
+				.get( `/wpcom/v2/sites/${ site.ID }/activity` )
+				.query( true )
+				.reply( 200, {
+					totalItems: 5,
+					current: {
+						orderedItems: [ 1, 2, 3, 4, 5 ].map( ( n ) => ( {
+							activity_id: `activity-${ n }`,
+							summary: 'Post published',
+							content: { text: `Entry ${ n }` },
+							published: '2026-12-01T10:00:00+00:00',
+							actor: { name: 'Test User' },
+							gridicon: 'posts',
+						} ) ),
+					},
+				} );
+
+			render( <SiteOverview siteSlug={ site.slug } /> );
+
+			expect( await screen.findByText( 'Entry 3' ) ).toBeVisible();
+			expect( screen.queryByText( 'Entry 4' ) ).not.toBeInTheDocument();
+		} );
+
+		test( 'sells Personal in the Plan card in plan_card', async () => {
+			assignVariation( 'plan_card' );
+			mockSite( freeSite );
+
+			render( <SiteOverview siteSlug={ site.slug } /> );
+
+			const planCard = await getCard( 'Personal adds' );
+			expect( planCard ).toHaveTextContent( 'Free forever' );
+			expect( planCard ).toHaveTextContent( 'No ads on your site' );
+			expect( await screen.findByText( '$4/mo, billed yearly' ) ).toBeVisible();
+			expect( screen.getByRole( 'link', { name: 'Get Personal' } ) ).toHaveAttribute(
+				'href',
+				expect.stringContaining( `/checkout/${ site.slug }/${ DotcomPlans.PERSONAL }` )
+			);
+		} );
+
+		test( 'leaves out the price in plan_card when Personal can’t be priced', async () => {
+			assignVariation( 'plan_card' );
+			mockExperimentApis( { hasPersonal: false } );
+			mockSite( freeSite );
+
+			render( <SiteOverview siteSlug={ site.slug } /> );
+
+			const planCard = await getCard( 'Personal adds' );
+			await waitFor( () =>
+				expect( planCard.querySelector( '.site-overview-upsells__price' ) ).toHaveTextContent(
+					/^$/
+				)
+			);
+			expect( screen.queryByText( /billed yearly/ ) ).not.toBeInTheDocument();
+			expect( screen.getByRole( 'link', { name: 'Get Personal' } ) ).toBeVisible();
+		} );
+
+		test.each( [
+			[ 'domain_card', 'site-overview-domain-card' ],
+			[ 'plan_card', 'site-overview-plan-card-personal' ],
+			[ 'upgrade_button', 'site-overview-header-upgrade' ],
+		] )( 'records the variation on the %s upsell impression', async ( variation, upsellId ) => {
+			assignVariation( variation );
+			mockSite( freeSite );
+
+			const { recordTracksEvent } = render( <SiteOverview siteSlug={ site.slug } /> );
+
+			await waitFor( () =>
+				expect( recordTracksEvent ).toHaveBeenCalledWith(
+					'calypso_dashboard_upsell_impression',
+					expect.objectContaining( { upsell_id: upsellId, variation } )
+				)
+			);
+		} );
+
+		test( 'makes Upgrade the main button in upgrade_button', async () => {
+			assignVariation( 'upgrade_button' );
+			mockSite( freeSite );
+
+			render( <SiteOverview siteSlug={ site.slug } /> );
+
+			const upgrade = await screen.findByRole( 'link', { name: 'Upgrade' } );
+			expect( upgrade ).toHaveClass( 'is-primary' );
+			expect( upgrade ).toHaveAttribute(
+				'href',
+				expect.stringContaining( 'ref=site-overview-header-upgrade' )
+			);
+			expect( screen.getByRole( 'link', { name: /WP Admin/ } ) ).toHaveClass( 'is-secondary' );
 		} );
 	} );
 } );

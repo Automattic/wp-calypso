@@ -4,6 +4,8 @@
 
 import { screen, waitFor } from '@testing-library/react';
 import nock from 'nock';
+import { vi } from 'vitest';
+import { loadExperimentAssignment } from 'calypso/lib/explat';
 import { mockPreferences, renderRoute } from '../../../test-utils/render-route';
 import '../critical-error';
 import '../site-building-in-progress';
@@ -13,6 +15,19 @@ import '../layout';
 import '../error';
 import '../trial-ended';
 import type { Site, User } from '@automattic/api-core';
+
+vi.mock( 'calypso/lib/explat', async ( importOriginal ) => ( {
+	...( await importOriginal< typeof import( 'calypso/lib/explat' ) >() ),
+	loadExperimentAssignment: vi.fn( async ( experimentName: string ) => ( {
+		experimentName,
+		variationName: null,
+		retrievedTimestamp: Date.now(),
+		ttl: 60,
+	} ) ),
+} ) );
+
+const mockLoadExperimentAssignment = vi.mocked( loadExperimentAssignment );
+const UPSELLS_EXPERIMENT = 'calypso_site_overview_free_upsells_202601_v1';
 
 const user = { ID: 1, site_count: 1 } as User;
 
@@ -211,6 +226,48 @@ describe( '/sites/$siteSlug', () => {
 
 			expect( await screen.findByText( 'Administrators only' ) ).toBeVisible();
 			expect( transferRequest.isDone() ).toBe( false );
+		} );
+	} );
+
+	describe( 'free-site upsells experiment', () => {
+		beforeEach( () => {
+			mockLoadExperimentAssignment.mockClear();
+		} );
+
+		test( 'loads a Free site’s assignment before showing the overview', async () => {
+			mockSite( site );
+
+			await renderRoute( `/sites/${ site.slug }`, { user } );
+
+			expect( await screen.findByRole( 'heading', { name: 'Test Site' } ) ).toBeVisible();
+			expect( mockLoadExperimentAssignment ).toHaveBeenCalledWith( UPSELLS_EXPERIMENT );
+		} );
+
+		test( 'doesn’t load an assignment for a paid site', async () => {
+			mockSite( {
+				...site,
+				plan: { ...site.plan, product_slug: 'personal-bundle', is_free: false },
+			} as unknown as Site );
+
+			await renderRoute( `/sites/${ site.slug }`, { user } );
+
+			expect( await screen.findByRole( 'heading', { name: 'Test Site' } ) ).toBeVisible();
+			expect( mockLoadExperimentAssignment ).not.toHaveBeenCalledWith( UPSELLS_EXPERIMENT );
+		} );
+
+		test( 'doesn’t load an assignment when only preloading the overview', async () => {
+			mockSite( site );
+			const { router } = await renderRoute( `/sites/${ site.slug }`, { user } );
+			await screen.findByRole( 'heading', { name: 'Test Site' } );
+			mockLoadExperimentAssignment.mockClear();
+
+			await router.preloadRoute( {
+				to: '/sites/$siteSlug',
+				params: { siteSlug: site.slug },
+				search: { importSessionId: 'preload-check' },
+			} );
+
+			expect( mockLoadExperimentAssignment ).not.toHaveBeenCalledWith( UPSELLS_EXPERIMENT );
 		} );
 	} );
 } );

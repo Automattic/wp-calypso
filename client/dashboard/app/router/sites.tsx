@@ -80,6 +80,7 @@ import {
 } from '../../utils/site-features';
 import { isInJetpackCriticalErrorState } from '../../utils/site-jetpack-critical-error';
 import { getSiteDisplayName } from '../../utils/site-name';
+import { isEligibleForSiteOverviewUpsells } from '../../utils/site-overview-upsells';
 import { SitePermissionError } from '../../utils/site-permissions';
 import {
 	getSiteMigrationState,
@@ -305,6 +306,16 @@ export const siteOverviewRoute = createRoute( {
 
 		await Promise.all( [
 			queryClient.ensureQueryData( rawUserPreferencesQuery() ),
+
+			// The experiment decides which cards the page shows, so settle it before the first paint.
+			// A preload (hovering a link) would count the user as exposed without a visit.
+			! preload &&
+				isEligibleForSiteOverviewUpsells( site ) &&
+				import( '../../sites/site-overview-upsells/load-site-overview-upsells' )
+					.then( ( { loadSiteOverviewUpsells } ) => loadSiteOverviewUpsells( site ) )
+					.catch( () => {
+						// The overview loads the assignment itself and shows no cards until it arrives.
+					} ),
 
 			// Ensure storage specifically is loaded because the warning notice can cause a layout shift
 			queryClient.ensureQueryData( siteMediaStorageQuery( site.ID ) ).catch( () => {

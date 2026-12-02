@@ -32,6 +32,21 @@
 		}
 	}
 
+	// Latest activity spans two of the primary grid's three columns, and the tiles beside it take
+	// the third, as tall together as the activity card.
+	&.is-large.has-tile-column {
+		align-items: stretch;
+
+		// One column of the primary grid, whose gap is also $grid-unit-30.
+		> .site-overview-cards__side {
+			flex: 0 0 calc( ( 100% - #{2 * $grid-unit-30} ) / 3 );
+
+			> * {
+				flex: 1 1 0;
+			}
+		}
+	}
+
 	&:not( .is-large ) {
 		> * {
 			&:empty {
