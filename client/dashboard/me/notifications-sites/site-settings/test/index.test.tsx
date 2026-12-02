@@ -48,14 +48,15 @@ function mockSettingsAndDevices() {
 }
 
 function mockPendingSave() {
-	let release = () => {};
+	const { promise: released, resolve: release } = Promise.withResolvers< void >();
 	nock( 'https://public-api.wordpress.com' )
 		.post( '/rest/v1.1/me/notifications/settings' )
 		.query( ( query ) => ! query.applyToAll )
-		.reply( ( _uri, _body, callback ) => {
-			release = () => callback( null, [ 200, settings ] );
+		.reply( async () => {
+			await released;
+			return [ 200, settings ];
 		} );
-	return () => release();
+	return release;
 }
 
 describe( '<SiteSettings>', () => {
