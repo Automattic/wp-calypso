@@ -123,8 +123,14 @@ describe( 'actions', () => {
 				] );
 				const notices = actions.reduce( reduceNotices, {} );
 				const nextPageNotices = reduceNotices( notices, { type: ROUTE_SET } );
-				const expectedNotice = expect.objectContaining( { status: noticeStatus, text: message } );
+				const sitesListNotices = reduceNotices( nextPageNotices, { type: ROUTE_SET } );
+				const expectedNotice = expect.objectContaining( {
+					status: noticeStatus,
+					text: message,
+					duration: 5000,
+				} );
 				expect( Object.values( nextPageNotices ) ).toEqual( success ? [ expectedNotice ] : [] );
+				expect( Object.values( sitesListNotices ) ).toEqual( success ? [ expectedNotice ] : [] );
 				expect( actions.filter( ( action ) => action.type === ANALYTICS_EVENT_RECORD ) ).toEqual( [
 					expect.objectContaining( {
 						meta: {
