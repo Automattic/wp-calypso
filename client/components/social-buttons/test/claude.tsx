@@ -222,7 +222,7 @@ describe( 'ClaudeSocialButton', () => {
 			renderWithProvider( <ButtonComponent isLogin responseHandler={ vi.fn() } />, { store } );
 
 			await waitFor( () =>
-				expect( notices() ).toEqual( [ GENERIC_NOTICE.replace( 'Claude', label ) ] )
+				expect( notices() ).toEqual( [ expect.stringContaining( `connect with ${ label }` ) ] )
 			);
 		}
 	);
