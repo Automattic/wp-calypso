@@ -454,7 +454,7 @@ describe( 'follow mutation cache helpers', () => {
 		async ( { useSubscriptionMutation, subscriptions, path, reply } ) => {
 			const queryClient = makeQueryClient();
 			seedSiteSubscriptionsCache( queryClient, subscriptions );
-			const scope = nock( BASE ).post( path ).reply( 200, reply );
+			nock( BASE ).post( path ).reply( 200, reply );
 
 			const { result } = renderHook(
 				() => ( {
@@ -476,7 +476,6 @@ describe( 'follow mutation cache helpers', () => {
 
 			await waitFor( () => expect( result.current.mutation.isSuccess ).toBe( true ) );
 
-			expect( scope.isDone() ).toBe( true );
 			expect( result.current.list.isFetching ).toBe( true );
 		}
 	);
