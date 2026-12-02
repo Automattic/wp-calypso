@@ -38,6 +38,15 @@ function jsSlashEncoder( charStr ) {
 }
 
 /**
+ * Like `jsonStringifyForHtml`, but stays valid JSON for `application/ld+json`.
+ * @param {any} value The JSON-LD document
+ * @returns {string} JSON serialized string
+ */
+exports.jsonLdStringifyForHtml = function ( value ) {
+	return JSON.stringify( value ).replace( /</g, '\\u003C' );
+};
+
+/**
  * Create JSON serialized string suitable for inclusion in HTML
  * @param {any} value The variable to be serialized
  * @returns {string} JSON serialized string
