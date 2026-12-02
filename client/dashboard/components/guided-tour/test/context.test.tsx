@@ -46,12 +46,10 @@ function mockSucceedingPreferencesWrite() {
 	nock( 'https://public-api.wordpress.com' )
 		.persist()
 		.post( '/rest/v1.1/me/preferences' )
-		.reply( ( _uri, body ) => {
+		.reply( async ( request: Request ) => {
 			counter.count += 1;
-			return [
-				200,
-				{ calypso_preferences: ( body as { calypso_preferences: unknown } ).calypso_preferences },
-			];
+			const body = ( await request.json() ) as { calypso_preferences: unknown };
+			return [ 200, { calypso_preferences: body.calypso_preferences } ];
 		} );
 	return counter;
 }

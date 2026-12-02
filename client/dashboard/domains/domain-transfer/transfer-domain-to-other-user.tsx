@@ -11,18 +11,17 @@ import {
 	__experimentalText as Text,
 	__experimentalVStack as VStack,
 	Button,
-	ExternalLink,
 	Modal,
 } from '@wordpress/components';
-import { useDispatch } from '@wordpress/data';
 import { DataForm } from '@wordpress/dataviews';
 import { createInterpolateElement } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
-import { store as noticesStore } from '@wordpress/notices';
+import { Link } from '@wordpress/ui';
 import { useMemo, useState } from 'react';
 import { useAuth } from '../../app/auth';
 import Breadcrumbs from '../../app/breadcrumbs';
 import { domainRoute, domainsIndexRoute } from '../../app/router/domains';
+import { withSnackbar } from '../../app/snackbars/with-snackbar';
 import { ButtonStack } from '../../components/button-stack';
 import { Card, CardBody } from '../../components/card';
 import InlineSupportLink from '../../components/inline-support-link';
@@ -77,9 +76,6 @@ export default function TransferDomainToOtherUser() {
 		siteUsersWpcomQuery( domain.blog_id, 'administrator' )
 	);
 	const { user: currentUser } = useAuth();
-	const { mutate: domainTransferToOtherUser, isPending: isDomainTransferringToOtherUser } =
-		useMutation( domainTransferToUserMutation( domainName, domain.blog_id ) );
-	const { createSuccessNotice, createErrorNotice } = useDispatch( noticesStore );
 	const [ formData, setFormData ] = useState( {
 		user: '',
 	} );
@@ -102,6 +98,24 @@ export default function TransferDomainToOtherUser() {
 			( user ) => getWpcomUserId( user ) === parseInt( formData.user, 10 )
 		);
 	}, [ availableUsers, formData.user ] );
+	const { mutate: domainTransferToOtherUser, isPending: isDomainTransferringToOtherUser } =
+		useMutation(
+			withSnackbar( domainTransferToUserMutation( domainName, domain.blog_id ), {
+				success: sprintf(
+					/* Translators: %(selectedDomainName)s is the domain name, %(selectedUserDisplay)s is the selected user display */
+					__( '%(selectedDomainName)s has been transferred to %(selectedUserDisplay)s' ),
+					{
+						selectedDomainName: domainName,
+						selectedUserDisplay: selectedUser ? getUserDisplayName( selectedUser ) : '',
+					}
+				),
+				error: sprintf(
+					/* Translators: %(selectedDomainName)s is the domain name */
+					__( 'Failed to transfer %(selectedDomainName)s, please try again or contact support.' ),
+					{ selectedDomainName: domainName }
+				),
+			} )
+		);
 
 	const isMapping = domain.subtype.id === DomainSubtype.DOMAIN_CONNECTION;
 
@@ -113,27 +127,10 @@ export default function TransferDomainToOtherUser() {
 	const onConfirm = () => {
 		domainTransferToOtherUser( formData.user, {
 			onSuccess: () => {
-				createSuccessNotice(
-					sprintf(
-						/* Translators: %(selectedDomainName)s is the domain name, %(selectedUserDisplay)s is the selected user display */
-						__( '%(selectedDomainName)s has been transferred to %(selectedUserDisplay)s' ),
-						{
-							selectedDomainName: domainName,
-							selectedUserDisplay: selectedUser ? getUserDisplayName( selectedUser ) : '',
-						}
-					)
-				);
 				setIsDialogOpen( false );
 				router.navigate( { to: domainsIndexRoute.fullPath, params: { domainName } } );
 			},
 			onError: () => {
-				createErrorNotice(
-					sprintf(
-						/* Translators: %(selectedDomainName)s is the domain name */
-						__( 'Failed to transfer %(selectedDomainName)s, please try again or contact support.' ),
-						{ selectedDomainName: domainName }
-					)
-				);
 				setIsDialogOpen( false );
 			},
 		} );
@@ -148,7 +145,8 @@ export default function TransferDomainToOtherUser() {
 					),
 					{
 						domainRegistrationAgreement: (
-							<ExternalLink
+							<Link
+								openInNewTab
 								href="https://wordpress.com/automattic-domain-name-registration-agreement/"
 								children={ null }
 							/>
@@ -178,7 +176,7 @@ export default function TransferDomainToOtherUser() {
 							'You can transfer this domain to any administrator on this site. If the user you want to transfer is not currently an administrator, please <link>add them to the site first</link>.'
 						),
 						{
-							link: <a href={ wpcomLink( `/people/new/${ domain.site_slug }` ) } />,
+							link: <Link href={ wpcomLink( `/people/new/${ domain.site_slug }` ) } />,
 						}
 					) }
 				</Text>
@@ -202,7 +200,7 @@ export default function TransferDomainToOtherUser() {
 							'You can transfer this domain connection to any administrator on this site. If the user you want to transfer is not currently an administrator, please <link>add them to the site first</link>.'
 						),
 						{
-							link: <a href={ wpcomLink( `/people/new/${ domain.site_slug }` ) } />,
+							link: <Link href={ wpcomLink( `/people/new/${ domain.site_slug }` ) } />,
 						}
 					) }
 				</Text>

@@ -290,6 +290,17 @@ const getOdieIntroMessage = (
 			);
 };
 
+// The bold "Howdy" line that opens a greeting.
+const getHowdyHeading = ( displayName: string ): string =>
+	`**${ sprintf(
+		/* translators: %(name)s: the user's display name */
+		__( 'Howdy %(name)s', __i18n_text_domain__ ),
+		{
+			/* translators: fallback used when the user's display name isn't available */
+			name: displayName || __( 'there', __i18n_text_domain__ ),
+		}
+	).trim() } 👋**`;
+
 export const getOdieInitialMessage = (
 	displayName: string,
 	hasEnTranslation?: ( single: string, context?: string, domain?: string ) => boolean,
@@ -298,18 +309,31 @@ export const getOdieInitialMessage = (
 	const introMessage = getOdieIntroMessage( launcherContext, hasEnTranslation );
 
 	return {
-		content: `**${ sprintf(
-			/* translators: %(name)s: the user's display name */
-			__( 'Howdy %(name)s', __i18n_text_domain__ ),
-			{
-				/* translators: fallback used when the user's display name isn't available */
-				name: displayName || __( 'there', __i18n_text_domain__ ),
-			}
-		).trim() } 👋** \n\n ${ introMessage }`,
+		content: `${ getHowdyHeading( displayName ) } \n\n ${ introMessage }`,
 		role: 'bot',
 		type: 'introduction',
 	};
 };
+
+/**
+ * Greets the user and says what happens next while a chat that goes straight to a person waits for
+ * their first message. The chat shows it but doesn't keep it, so it's never sent or saved.
+ */
+export const getDirectChatWaitingMessage = ( displayName: string ): Message => ( {
+	content: `${ getHowdyHeading( displayName ) } \n\n ${ __(
+		"Send your question and a Happiness Engineer will reply as soon as they're available, here or by email.",
+		__i18n_text_domain__
+	) }`,
+	role: 'bot',
+	type: 'introduction',
+	context: {
+		flags: {
+			// A person answers this chat, not the AI.
+			show_ai_avatar: false,
+		},
+		site_id: null,
+	},
+} );
 
 export const getErrorMessageUnknownError = (): Message => {
 	return {
@@ -413,10 +437,17 @@ export const ODIE_DEFAULT_BOT_SLUG_LEGACY = 'wpcom-support-chat';
  * New interactions will target this bot slug and store it in the interaction object. All future events of those interactions will use this bot slug.
  */
 export const ODIE_NEW_INTERACTIONS_BOT_SLUG = 'wpcom-workflow-support_chat';
+
+/**
+ * Help Center bot for the Call an HE pilot. Sampled users start new chats on it, see isCallAnHESampledUser.
+ */
+export const ODIE_CALL_AN_HE_BOT_SLUG = 'wpcom-workflow-support_chat_call_an_he';
+
 export { ODIE_NEW_LOGGED_OUT_INTERACTIONS_BOT_SLUG } from './presales-constants';
 
 export const ODIE_ALLOWED_BOTS = [
 	ODIE_DEFAULT_BOT_SLUG_LEGACY,
 	ODIE_NEW_INTERACTIONS_BOT_SLUG,
 	'automattic-chat-support_a4a',
+	ODIE_CALL_AN_HE_BOT_SLUG,
 ];

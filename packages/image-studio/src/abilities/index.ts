@@ -5,3 +5,4 @@
  */
 
 export { registerUpdateCanvasImageAbility } from './update-canvas-image';
+export { registerNavigateRevisionAbility } from './navigate-revision';

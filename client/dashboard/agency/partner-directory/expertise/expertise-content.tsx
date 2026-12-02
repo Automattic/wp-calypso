@@ -10,7 +10,9 @@ import {
 } from '@wordpress/components';
 import { sprintf, __ } from '@wordpress/i18n';
 import { Badge } from '@wordpress/ui';
-import { useRef } from 'react';
+import fastDeepEqual from 'fast-deep-equal/es6';
+import { useRef, useState } from 'react';
+import { NavigationBlocker } from '../../../app/navigation-blocker';
 import { withSnackbar } from '../../../app/snackbars/with-snackbar';
 import { ButtonStack } from '../../../components/button-stack';
 import { Card, CardBody } from '../../../components/card';
@@ -73,6 +75,8 @@ export default function PartnerDirectoryExpertiseContent( {
 		getDirectoryClientSamples,
 		setDirectoryClientSamples,
 	} = useExpertiseForm( { initialFormData } );
+	const [ savedFormData, setSavedFormData ] = useState( formData );
+	const isDirty = ! fastDeepEqual( formData, savedFormData );
 	const { validate, validationError, updateValidationError } = useExpertiseFormValidation();
 	const approvedBadge = getDirectoryStatusBadge( 'approved' );
 
@@ -116,7 +120,10 @@ export default function PartnerDirectoryExpertiseContent( {
 				is_published: formData.isPublished,
 			},
 			{
-				onSuccess: ( updatedAgency ) => onSubmitSuccess?.( updatedAgency ),
+				onSuccess: ( updatedAgency ) => {
+					setSavedFormData( formData );
+					onSubmitSuccess?.( updatedAgency );
+				},
 				onError: () => onSubmitError?.(),
 			}
 		);
@@ -126,6 +133,7 @@ export default function PartnerDirectoryExpertiseContent( {
 
 	return (
 		<VStack ref={ contentRef } spacing={ 8 }>
+			<NavigationBlocker shouldBlock={ isDirty && ! isSubmitting } />
 			<Card>
 				<CardBody>
 					<VStack spacing={ 4 }>

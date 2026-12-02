@@ -3,6 +3,7 @@ import { select } from '@wordpress/data';
 import { type Mock, vi } from 'vitest';
 import { createWebMcpAdapter, normalizeInputSchema, shouldExposeWebMcpAbility } from '../adapter';
 import { WEBMCP_SERVER_ABILITY_NAMES } from '../contracts';
+import { runWithSaveTracking } from '../save-tracking';
 import type { ToolProvider } from '../../extension-types';
 import type { WebMcpModelContext, WebMcpTool } from '../types';
 import type { Ability } from '@wordpress/abilities';
@@ -15,6 +16,10 @@ vi.mock( '@wordpress/blocks', async () => ( {
 vi.mock( '@wordpress/data', async () => ( {
 	...( await vi.importActual< typeof import( '@wordpress/data' ) >( '@wordpress/data' ) ),
 	select: vi.fn(),
+} ) );
+
+vi.mock( '../save-tracking', () => ( {
+	runWithSaveTracking: vi.fn( ( _ability, run: () => Promise< unknown > ) => run() ),
 } ) );
 
 function openInEditor( postType: string, postId: number ) {
@@ -307,7 +312,7 @@ describe( 'WebMCP adapter', () => {
 		expect( tool ).toMatchObject( {
 			description: expect.stringContaining( 'Instructions for wpcom/get-block-schemas' ),
 			inputSchema: ability.input_schema,
-			annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true },
+			annotations: { readOnlyHint: true, untrustedContentHint: true, consequentialHint: false },
 		} );
 
 		await tool?.execute( { fields: 'summary' } );
@@ -334,7 +339,7 @@ describe( 'WebMCP adapter', () => {
 		const tool = harness.tools.get( 'big_sky__show_template' );
 		expect( tool ).toMatchObject( {
 			inputSchema: { type: 'object', properties: {}, additionalProperties: false },
-			annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true },
+			annotations: { readOnlyHint: false, untrustedContentHint: true, consequentialHint: false },
 		} );
 
 		await expect( tool?.execute( {} ) ).resolves.toEqual( {
@@ -376,7 +381,7 @@ describe( 'WebMCP adapter', () => {
 				},
 				additionalProperties: false,
 			},
-			annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: false },
+			annotations: { readOnlyHint: false, untrustedContentHint: true, consequentialHint: false },
 		} );
 
 		const input = {
@@ -396,6 +401,51 @@ describe( 'WebMCP adapter', () => {
 				reverseMap: {},
 			}
 		);
+	} );
+
+	it( 'sends only the hints the WebMCP draft defines', async () => {
+		const harness = createHarness( [ createBlockTreeAbility() ] );
+		await harness.adapter.sync();
+
+		expect( harness.tools.get( 'agents_manager__get_block_tree' )?.annotations ).toEqual( {
+			readOnlyHint: true,
+			untrustedContentHint: true,
+			consequentialHint: false,
+			debugging: false,
+		} );
+	} );
+
+	it.each< [ string, Ability[ 'meta' ] ] >( [
+		[ 'is annotated as destructive', { ...flaggedMeta, annotations: { destructive: true } } ],
+		[ 'sets `meta.webmcp.consequential`', { webmcp: { public: true, consequential: true } } ],
+	] )( 'marks the tool of an ability that %s as consequential', async ( _case, meta ) => {
+		const harness = createHarness( [ createAbility( { meta } ) ] );
+		await harness.adapter.sync();
+
+		expect( harness.tools.get( 'big_sky__apply_block_edits' )?.annotations ).toMatchObject( {
+			consequentialHint: true,
+		} );
+	} );
+
+	it( 'marks the tool of an ability that sets `meta.webmcp.debugging` as a debugging tool', async () => {
+		const harness = createHarness( [
+			createAbility( { meta: { webmcp: { public: true, debugging: true } } } ),
+		] );
+		await harness.adapter.sync();
+
+		expect( harness.tools.get( 'big_sky__apply_block_edits' )?.annotations ).toMatchObject( {
+			debugging: true,
+		} );
+	} );
+
+	it( 'runs each call through the save tracking', async () => {
+		const ability = createAbility();
+		const harness = createHarness( [ ability ] );
+		await harness.adapter.sync();
+
+		await harness.tools.get( 'big_sky__apply_block_edits' )?.execute( {} );
+
+		expect( runWithSaveTracking ).toHaveBeenLastCalledWith( ability, expect.any( Function ) );
 	} );
 
 	it( 'pairs the block-tree IDs with the edit bridge', async () => {
@@ -426,7 +476,7 @@ describe( 'WebMCP adapter', () => {
 
 		const readTool = harness.tools.get( 'agents_manager__get_block_tree' );
 		expect( readTool ).toMatchObject( {
-			annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true },
+			annotations: { readOnlyHint: true, untrustedContentHint: true, consequentialHint: false },
 		} );
 
 		await readTool?.execute( {} );
@@ -693,6 +743,15 @@ describe( 'WebMCP adapter', () => {
 			[ createAbility( { meta: { annotations: { clientRegistered: true } } } ) ],
 		],
 		[
+			'joined by an ability with the same tool name',
+			'demo__read__panel',
+			createAbility( { name: 'demo/read--panel' } ),
+			[
+				createAbility( { name: 'demo/read--panel' } ),
+				createAbility( { name: 'demo/read/panel' } ),
+			],
+		],
+		[
 			'no longer read-only on the server',
 			'wpcom__get_block_schemas',
 			createServerAbility( 'wpcom/get-block-schemas' ),
@@ -792,5 +851,68 @@ describe( 'WebMCP adapter', () => {
 			'agents_manager__get_block_tree',
 			'big_sky__apply_block_edits',
 		] );
+	} );
+
+	it( 'registers the other tools when one cannot be serialized', async () => {
+		const cyclicSchema: Record< string, unknown > = { type: 'object' };
+		cyclicSchema.properties = { self: cyclicSchema };
+		const harness = createHarness( [
+			createAbility( { name: 'demo/cyclic', input_schema: cyclicSchema } ),
+			createBlockTreeAbility(),
+		] );
+
+		await expect( harness.adapter.sync() ).rejects.toThrow( 'demo/cyclic cannot be serialized' );
+
+		expect( [ ...harness.tools.keys() ] ).toEqual( [ 'agents_manager__get_block_tree' ] );
+	} );
+
+	it( 'removes a tool whose ability can no longer be serialized', async () => {
+		const harness = createHarness( [ createAbility( { name: 'demo/panel' } ) ] );
+		await harness.adapter.sync();
+		const signal = harness.signals.get( 'demo__panel' );
+		const cyclicSchema: Record< string, unknown > = { type: 'object' };
+		cyclicSchema.properties = { self: cyclicSchema };
+		harness.setAbilities( [ createAbility( { name: 'demo/panel', input_schema: cyclicSchema } ) ] );
+
+		await expect( harness.adapter.sync() ).rejects.toThrow( 'cannot be serialized' );
+
+		expect( signal?.aborted ).toBe( true );
+	} );
+
+	it( 'exposes none of the abilities that share a tool name, and warns once', async () => {
+		// eslint-disable-next-line no-console
+		const warn = vi.spyOn( console, 'warn' ).mockImplementation( () => {} );
+		const harness = createHarness( [
+			createAbility( { name: 'demo/read--panel' } ),
+			createAbility( { name: 'demo/read/panel' } ),
+			createBlockTreeAbility(),
+		] );
+
+		await harness.adapter.sync();
+		await harness.adapter.sync();
+
+		expect( [ ...harness.tools.keys() ] ).toEqual( [ 'agents_manager__get_block_tree' ] );
+		expect( warn ).toHaveBeenCalledTimes( 1 );
+		expect( warn ).toHaveBeenCalledWith(
+			expect.stringContaining(
+				"WebMCP doesn't expose demo/read--panel, demo/read/panel: they share the tool name demo__read__panel"
+			)
+		);
+	} );
+
+	it( 'removes a tool once another ability shares its tool name', async () => {
+		vi.spyOn( console, 'warn' ).mockImplementation( () => {} );
+		const harness = createHarness( [ createAbility( { name: 'demo/read--panel' } ) ] );
+		await harness.adapter.sync();
+		const signal = harness.signals.get( 'demo__read__panel' );
+		harness.setAbilities( [
+			createAbility( { name: 'demo/read--panel' } ),
+			createAbility( { name: 'demo/read/panel' } ),
+		] );
+
+		await harness.adapter.sync();
+
+		expect( signal?.aborted ).toBe( true );
+		expect( harness.modelContext.registerTool ).toHaveBeenCalledTimes( 1 );
 	} );
 } );

@@ -15,6 +15,7 @@ import {
 	AGENCY_CHECKOUT_PATH,
 	getAllowedA4ADashboardUrl,
 } from 'calypso/my-sites/checkout/agency-checkout/lib/agency-checkout-params';
+import CalypsoCheckoutHostProvider from 'calypso/my-sites/checkout/calypso-checkout-host-provider';
 import CalypsoShoppingCartProvider from 'calypso/my-sites/checkout/calypso-shopping-cart-provider';
 import {
 	LeaveCheckoutModal,
@@ -40,10 +41,11 @@ const CheckoutMasterbar = ( {
 	isJetpackNotAtomic,
 	siteSlug,
 	isLeavingAllowed,
+	shouldClearCartWhenLeaving,
 	loadHelpCenterIcon,
 	isGravatarDomain,
 }: Props ) => {
-	const leaveModalProps = useCheckoutLeaveModal( { siteUrl: siteSlug ?? '' } );
+	const leaveModalProps = useCheckoutLeaveModal( { shouldClearCartWhenLeaving } );
 	const { helpCenterButtonCopy, helpCenterButtonLink, toggleHelpCenter } = useCheckoutHelpCenter();
 	const isMobileViewport = useViewportMatch( 'small', '<' );
 	const resolvedRenewalData = useValueStore( resolvedRenewalDataStore );
@@ -216,9 +218,11 @@ const CheckoutMasterbar = ( {
 export default function CheckoutMasterbarWrapper( props: Props ) {
 	return (
 		<CalypsoShoppingCartProvider>
-			<ThemeProvider theme={ checkoutTheme }>
-				<CheckoutMasterbar { ...props } />
-			</ThemeProvider>
+			<CalypsoCheckoutHostProvider canLeave siteSlug={ props.siteSlug }>
+				<ThemeProvider theme={ checkoutTheme }>
+					<CheckoutMasterbar { ...props } />
+				</ThemeProvider>
+			</CalypsoCheckoutHostProvider>
 		</CalypsoShoppingCartProvider>
 	);
 }

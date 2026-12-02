@@ -20,21 +20,20 @@ import {
 } from '@wordpress/data';
 import { addQueryArgs } from '@wordpress/url';
 import { useEffect, useRef } from 'react';
-import useCartKey from 'calypso/my-sites/checkout/use-cart-key';
+import {
+	useCheckoutCartKey,
+	useCheckoutSignupFlow,
+	useCheckoutSiteId,
+	useCheckoutSitelessType,
+	useCheckoutUser,
+} from 'calypso/my-sites/checkout/src/hooks/use-checkout-host';
+import { useCheckoutSite } from 'calypso/my-sites/checkout/src/hooks/use-checkout-site';
 import { useSelector } from 'calypso/state';
-import { isUserLoggedIn } from 'calypso/state/current-user/selectors';
-import isAtomicSite from 'calypso/state/selectors/is-site-automated-transfer';
-import { isJetpackSite } from 'calypso/state/sites/selectors';
-import { getSectionName, getSelectedSiteId, getSelectedSiteSlug } from 'calypso/state/ui/selectors';
+import { getSectionName } from 'calypso/state/ui/selectors';
 import { AGENCY_CHECKOUT_PATH } from '../../agency-checkout/lib/agency-checkout-params';
 import { loadCheckoutSupportAssignment } from '../lib/checkout-support-routing';
 
 const HELP_CENTER_STORE = HelpCenter.register();
-
-// Agencies buy WordPress.com plans too, sometimes for a WordPress.com site, but have support of
-// their own.
-const isAgencyCheckoutPath = ( pathname: string ) =>
-	pathname === '/checkout/agency' || pathname.startsWith( '/checkout/agency/' );
 
 // Renewals and domain-only purchases have no site selected, so only the cart shows they're
 // WordPress.com purchases.
@@ -67,17 +66,17 @@ export const useCheckoutHelpCenter = (): {
 	helpCenterButtonCopy?: string;
 	helpCenterButtonLink: string;
 } => {
-	const siteId = useSelector( getSelectedSiteId );
-	const siteSlug = useSelector( getSelectedSiteSlug );
-	const isLoggedIn = useSelector( isUserLoggedIn );
+	const siteId = useCheckoutSiteId();
+	const sitelessCheckoutType = useCheckoutSitelessType();
+	const signupFlow = useCheckoutSignupFlow();
+	const { data: site } = useCheckoutSite( siteId );
+	const siteSlug = site?.slug ?? null;
+	const isLoggedIn = !! useCheckoutUser();
 	const sectionName = useSelector( getSectionName );
 	// Atomic sites are Jetpack sites too, but hosted on WordPress.com.
-	const isWordPressComSite = useSelector(
-		( state ) =>
-			!! siteId && ( ! isJetpackSite( state, siteId ) || !! isAtomicSite( state, siteId ) )
-	);
+	const isWordPressComSite = !! siteId && ( ! site?.jetpack || !! site?.is_wpcom_atomic );
 
-	const cartKey = useCartKey();
+	const cartKey = useCheckoutCartKey();
 	const {
 		responseCart,
 		isLoading: isCartLoading,
@@ -99,7 +98,9 @@ export const useCheckoutHelpCenter = (): {
 	// to WordPress.com support. Both checks read the cart, so nobody joins until it's ready: a
 	// renewal's cart is empty until its product is added.
 	const isWordPressComCheckout =
-		! isAgencyCheckoutPath( window.location.pathname ) &&
+		// Agencies buy WordPress.com plans too, sometimes for a WordPress.com site, but have support
+		// of their own.
+		sitelessCheckoutType !== 'a4a' &&
 		( isWordPressComSite || ( ! siteId && isWordPressComCart( responseCart.products ) ) );
 	const canJoinCheckoutSupportExperiment =
 		config.isEnabled( 'checkout/support-routing' ) &&
@@ -152,11 +153,11 @@ export const useCheckoutHelpCenter = (): {
 		// Unified onboarding help-adoption signal, tagged by step. Only in the
 		// onboarding-flow checkout and only when opening (matches the domains,
 		// use-my-domain and plans steps).
-		if ( isOpening ) {
-			const flow = new URLSearchParams( window.location.search ).get( 'flow' );
-			if ( flow === ONBOARDING_FLOW ) {
-				recordTracksEvent( 'calypso_onboarding_help_center_click', { flow, step: 'checkout' } );
-			}
+		if ( isOpening && signupFlow?.name === ONBOARDING_FLOW ) {
+			recordTracksEvent( 'calypso_onboarding_help_center_click', {
+				flow: signupFlow.name,
+				step: 'checkout',
+			} );
 		}
 
 		// When checkout support minimized it, bring it back as it was, like the Help Center's own

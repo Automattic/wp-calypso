@@ -837,9 +837,52 @@ const assertDefaultContext = ( { url, entry } ) => {
 			} );
 		} );
 	} );
+
+	describe( 'with environment dashboard-production', () => {
+		let customApp;
+
+		beforeAll( async () => {
+			customApp = await buildApp( 'dashboard-production' );
+		} );
+
+		beforeEach( () => {
+			customApp.withServerRender( '' );
+			customApp.withMockFilesystem();
+			customApp.withEvergreenBrowser();
+		} );
+
+		afterEach( () => {
+			customApp.reset();
+		} );
+
+		describe( 'Route /signup', () => {
+			it( 'redirects the A4A dashboard to the classic signup, keeping the raw query', async () => {
+				const { response } = await customApp.run( {
+					request: {
+						url: '/signup?q=black+friday&a=1&a=2',
+						hostname: 'agencies-beta.automattic.com',
+					},
+				} );
+				expect( response.redirect ).toHaveBeenCalledWith(
+					302,
+					'https://agencies.automattic.com/signup?q=black+friday&a=1&a=2'
+				);
+			} );
+
+			it( 'does not redirect other dashboards', async () => {
+				const { response } = await customApp.run( {
+					request: { url: '/signup', hostname: 'my.wordpress.com' },
+				} );
+				expect( response.redirect ).not.toHaveBeenCalledWith(
+					302,
+					expect.stringContaining( 'agencies.automattic.com' )
+				);
+			} );
+		} );
+	} );
 };
 
-const assertSection = ( { url, entry, sectionName, sectionGroup } ) => {
+const assertSection = ( { url, entry, sectionName, sectionGroup, meta } ) => {
 	let app;
 
 	beforeAll( async () => {
@@ -897,6 +940,24 @@ const assertSection = ( { url, entry, sectionName, sectionGroup } ) => {
 		expect( response.statusCode ).toBe( 200 );
 		expect( response.send ).toHaveBeenCalledWith( 'output' );
 	} );
+
+	if ( meta ) {
+		it( 'appends the section meta tags to the store ones', async () => {
+			const existingMeta = { property: 'og:site_name', content: 'WordPress.com' };
+			const theStore = {
+				dispatch: vi.fn(),
+				getState: vi.fn( () => ( { documentHead: { meta: [ existingMeta ] } } ) ),
+			};
+			app.withReduxStore( theStore );
+
+			await app.run();
+
+			expect( theStore.dispatch ).toHaveBeenCalledWith( {
+				type: 'DOCUMENT_HEAD_META_SET',
+				meta: [ existingMeta, ...meta ],
+			} );
+		} );
+	}
 
 	describe( 'for authenticated users', () => {
 		let theStore;
@@ -1372,6 +1433,7 @@ describe( 'main app', () => {
 			url: '/sites',
 			sectionName: 'sites-dashboard',
 			sectionGroup: 'sites-dashboard',
+			meta: [ { name: 'robots', content: 'noindex' } ],
 		} );
 	} );
 
