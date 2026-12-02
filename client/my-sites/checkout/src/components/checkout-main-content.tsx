@@ -499,7 +499,7 @@ export default function CheckoutMainContent( {
 		flowSteps.total < ONBOARDING_STEPPER_TOTAL;
 	const selectedSiteId = useCheckoutSiteId();
 	const wpcomDomain = useSiteDomains( selectedSiteId ?? undefined ).find(
-		( { isWPCOMDomain, isWpcomStagingDomain } ) => isWPCOMDomain || isWpcomStagingDomain
+		( domain ) => domain.wpcom_domain || domain.is_wpcom_staging_domain
 	);
 
 	// Only show the site preview for WPCOM domains that have a site connected to the site id
@@ -638,7 +638,9 @@ export default function CheckoutMainContent( {
 	const isStepContainerV2 = useInitialIsInStepContainerV2FlowContext();
 	const isLargeViewport = useViewportMatch( 'large', '>=' );
 
-	const { helpCenterButtonCopy, helpCenterButtonLink, toggleHelpCenter } = useCheckoutHelpCenter();
+	const { helpCenterButtonCopy, helpCenterButtonLink, toggleHelpCenter } = useCheckoutHelpCenter( {
+		isCheckout: true,
+	} );
 
 	const {
 		touchContactFields,

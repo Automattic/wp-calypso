@@ -1,7 +1,9 @@
 import { useSelector } from 'calypso/state';
 import { getCurrentUser } from 'calypso/state/current-user/selectors';
 import { getSelectedSiteId } from 'calypso/state/ui/selectors';
+import { AGENCY_CHECKOUT_PATH } from './agency-checkout/lib/agency-checkout-params';
 import { useCalypsoCheckoutLeave } from './calypso-checkout-leave';
+import { useCalypsoCheckoutLogOut } from './calypso-checkout-log-out';
 import { getCalypsoCheckoutUrl, getCalypsoPendingPageOrigin } from './calypso-checkout-return-urls';
 import { useCalypsoCheckoutSignupFlow } from './calypso-checkout-signup-flow';
 import { CheckoutHostProvider } from './src/hooks/use-checkout-host';
@@ -57,6 +59,7 @@ export default function CalypsoCheckoutHostProvider( {
 	const signupFlow = useCalypsoCheckoutSignupFlow();
 	const siteId = useSelector( getSelectedSiteId );
 	const user = useSelector( getCurrentUser );
+	const logOut = useCalypsoCheckoutLogOut();
 	const { pathname } = window.location;
 	const sitelessCheckoutType = getSitelessCheckoutTypeFromPath( pathname );
 	const hostProps: HostProps = {
@@ -65,9 +68,11 @@ export default function CalypsoCheckoutHostProvider( {
 		user,
 		sitelessCheckoutType,
 		isGiftPurchase: pathname.startsWith( '/checkout/' ) && pathname.includes( '/gift/' ),
+		isAgencyPurchase: pathname.startsWith( AGENCY_CHECKOUT_PATH ),
 		getCheckoutUrl: getCalypsoCheckoutUrl,
 		pendingPageOrigin: getCalypsoPendingPageOrigin( sitelessCheckoutType ),
 		signupFlow,
+		logOut,
 	};
 	if ( canLeave ) {
 		return (
