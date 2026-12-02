@@ -104,7 +104,8 @@ No tool saves content: a change stays unsaved until the user saves it, or the ed
   it's refused while there are unsaved changes, and dropped if one is made before the reload. The check
   doesn't see classic meta box fields.
 - `big-sky/apply-block-edits`: changes the blocks on the canvas. Inserts also take serialized block
-  markup.
+  markup. An insert into a saved menu that shows no items, such as an empty one, is refused: it would
+  miss the menu, so `big-sky/edit-entity-record` sets those items.
 - `big-sky/show-template`: turns on Show template mode, for when the tree lacks the header or footer. The
   mode is stored as a user preference at once.
 - `big-sky/apply-update-theme`: merges theme.json `settings` and `styles` into the global styles.
