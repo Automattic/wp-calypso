@@ -64,6 +64,7 @@ import {
 } from '../../agency/amplify/constants';
 import { isReferralCheckoutUrl } from '../../agency/earn/referrals/lib/referral-checkout-url';
 import {
+	canOpenAgencyDashboardPage,
 	canSwitchAgencyDashboard,
 	needsPreviousAgencyDashboard,
 } from '../../agency/lib/dashboard-opt-in';
@@ -977,10 +978,13 @@ export const agencyTeamRoute = createRoute( {
 	)
 );
 
-// `/agency/dashboard` – which dashboard the agency uses; only the owner can change it
+// `/agency/dashboard` – which dashboard the agency uses; only the owner can change it. Agencies
+// that can't switch see only the feedback form here.
 export const agencyDashboardOptInRoute = createRoute( {
-	head: () => ( {
-		meta: [ { title: __( 'Classic dashboard' ) } ],
+	head: ( { loaderData }: { loaderData?: { canSwitch: boolean } } ) => ( {
+		meta: [
+			{ title: loaderData?.canSwitch === false ? __( 'Feedback' ) : __( 'Classic dashboard' ) },
+		],
 	} ),
 	getParentRoute: () => agencyRoute,
 	path: 'agency/dashboard',
@@ -990,10 +994,13 @@ export const agencyDashboardOptInRoute = createRoute( {
 		}
 
 		const agency = await queryClient.ensureQueryData( activeAgencyQuery() );
-		if ( ! canSwitchAgencyDashboard( agency ) ) {
+		if ( ! canOpenAgencyDashboardPage( agency ) ) {
 			throw redirectAsNotAllowed( { to: '/overview' } );
 		}
 	},
+	loader: async () => ( {
+		canSwitch: canSwitchAgencyDashboard( await queryClient.ensureQueryData( activeAgencyQuery() ) ),
+	} ),
 } ).lazy( () =>
 	import( '../../agency/dashboard-opt-in' ).then( ( d ) =>
 		createLazyRoute( 'agency-dashboard-opt-in' )( {
