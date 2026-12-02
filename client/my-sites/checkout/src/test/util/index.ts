@@ -51,7 +51,6 @@ export const processorOptions = {
 	includeGSuiteDetails: false,
 	createUserAndSiteBeforeTransaction: false,
 	stripeConfiguration,
-	reduxDispatch: () => null,
 	responseCart: getEmptyResponseCart(),
 	getThankYouUrl: () => '/thank-you',
 	siteSlug: undefined,
