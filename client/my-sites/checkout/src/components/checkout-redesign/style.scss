@@ -682,10 +682,11 @@ $checkout-redesign-ease: cubic-bezier( 0.4, 0, 0.2, 1 );
 	}
 }
 
-// A redirect method's own form (wpcom-checkout's iDEAL, Bancontact, EPS, P24,
-// Sofort, BLIK) brings the padding and divider line it has in today's list.
-// Here its fields sit straight under the tiles, aligned with their edges,
-// and look like the card's.
+// Every method's form on the panel, drawn as the card's is: 14px ink labels
+// 8px above 40px white fields, fields 16px apart, at the panel's edges.
+// Each form brings its own wrapper from today's list: the redirect methods'
+// (iDEAL, Bancontact, EPS, P24, Sofort, BLIK, UPI) pad and rule a line, and
+// Ebanx's card form (`vgs-credit-card-form-fields`) pads its sides.
 .checkout-redesign-payment-tabs__fields:not( .is-card ),
 .checkout-redesign-payment-list__fields:not( .is-card ) {
 	> div {
@@ -695,21 +696,58 @@ $checkout-redesign-ease: cubic-bezier( 0.4, 0, 0.2, 1 );
 			display: none;
 		}
 	}
+}
 
-	input[type='text'] {
-		background: var( --studio-white );
+.checkout-redesign-payment-tabs__fields,
+.checkout-redesign-payment-list__fields {
+	.vgs-credit-card-form-fields > div {
+		padding: 0;
+	}
+
+	// Ebanx's cardholder name, with its hint, 16px above the card number.
+	.vgs-credit-card-form-fields .credit-card-fields-inner-wrapper > :first-child {
+		margin-block-end: 16px;
+	}
+
+	label:not( :has( input[type='checkbox'] ) ),
+	.form-label {
+		color: $gray-900;
+		font-size: $font-size-medium;
+		font-weight: 500;
+		line-height: 20px;
+		margin: 0 0 8px;
+	}
+
+	input:is( [type='text'], [type='email'], [type='tel'] ),
+	select,
+	[class*='vgs-collect-iframe'] {
+		background-color: var( --studio-white );
 		border-color: var( --studio-gray-10 );
 		border-radius: $radius-small;
+		box-sizing: border-box;
+		font-size: $font-size-medium;
 		height: 40px;
 	}
 
-	label {
-		color: $gray-900;
+	// Ebanx's Brazil fields: the same 16px between fields, each full width.
+	.checkout__checkout-field {
+		margin: 0 0 16px;
+		width: 100%;
+	}
+
+	// "+ Add Address Line 2", 16px above the next field.
+	.checkout__country-payment-fields .form__hidden-input {
+		margin-block-end: 16px;
+	}
+
+	.checkout__country-payment-fields > :last-child {
+		margin-block-end: 0;
 	}
 }
 
-// The card fields on their own panel, set apart as the secure part of the page.
-.checkout-redesign-payment-tabs__fields.is-card {
+// Every method's fields on their own panel, set apart as the secure part of
+// the page: the card's, and any other method's (iDEAL's name, BLIK's code).
+.checkout-redesign-payment-tabs__fields {
 	// As designed: a 1% black tint with a 6% black edge, over the page.
 	background: rgba( $black, 0.01 );
 	border: 1px solid rgba( $black, 0.06 );
@@ -1199,9 +1237,16 @@ $checkout-redesign-ease: cubic-bezier( 0.4, 0, 0.2, 1 );
 
 	// EPS's mark carries a small "Online-Überweisung" line under it, so it's
 	// drawn as tall as the card mark for its letters to match the others.
-	img[src$='eps.svg'] {
+	img[src$='eps.svg'],
+	&.stripe-upi__logo svg {
 		height: 24px;
 	}
+}
+
+// Pix's mark is a 24px square by itself; a touch smaller, it sits with the
+// other marks' weight.
+.checkout-redesign-payment-tabs__tiles .pix__logo {
+	width: 20px;
 }
 
 // "14-day money back guarantee" under Pay: MoneyBackLine.

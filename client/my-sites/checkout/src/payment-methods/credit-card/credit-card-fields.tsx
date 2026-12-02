@@ -20,6 +20,13 @@ import { useCreditCardStoreState } from './store';
 import { VgsCreditCardFields } from './vgs-credit-card-fields';
 import type { CardStoreType, StripeFieldChangeInput } from './types';
 
+// In the checkout redesign, Ebanx's card fields (set inline, and inside VGS's
+// frames) match the other fields: ink labels and 14px text.
+const REDESIGN_VGS_STYLES = {
+	label: { color: '#1e1e1e' },
+	input: { fontSize: '14px', padding: '0 12px' },
+};
+
 const CreditCardFormFields = styled.div`
 	position: relative;
 `;
@@ -217,6 +224,7 @@ export default function CreditCardFields( {
 							} }
 							onVgsFormError={ setVgsFormError }
 							formSubmitAttempted={ formSubmitAttempted }
+							styles={ isRedesign ? REDESIGN_VGS_STYLES : undefined }
 						/>
 
 						{ shouldShowContactFields && (

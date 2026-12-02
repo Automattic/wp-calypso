@@ -58,14 +58,23 @@ function useMethodsInPlace( methods: PaymentMethod[] ) {
 			( method ) => ! ordered.some( ( current ) => current.id === method.id )
 		);
 		last.current = ordered;
-		if ( ! gone.length ) {
-			return;
+		if ( gone.length ) {
+			setLeaving( ( current ) => [
+				...current.filter( ( method ) => ! gone.some( ( left ) => left.id === method.id ) ),
+				...gone,
+			] );
 		}
-		setLeaving( gone );
-		const timer = window.setTimeout( () => setLeaving( [] ), LEAVE_MS );
-		return () => window.clearTimeout( timer );
 		// eslint-disable-next-line react-hooks/exhaustive-deps -- `ids` stands for `ordered`.
 	}, [ ids ] );
+	// Whatever is leaving goes once it has faded, however often the list
+	// changed meanwhile (the wallets settle just after a country change).
+	useEffect( () => {
+		if ( ! leaving.length ) {
+			return;
+		}
+		const timer = window.setTimeout( () => setLeaving( [] ), LEAVE_MS );
+		return () => window.clearTimeout( timer );
+	}, [ leaving ] );
 	return [
 		...ordered.map( ( method ) => ( {
 			method,
