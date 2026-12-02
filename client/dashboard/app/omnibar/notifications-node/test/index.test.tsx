@@ -9,27 +9,22 @@ import { vi } from 'vitest';
 import { render } from '../../../../test-utils';
 import { omnibarEvents } from '../../events';
 import { useNotificationsNodeBuilder } from '../index';
-import type { AdminBarNode } from '@automattic/omnibar';
 
 const notesNode = {
 	id: 'notes',
 	title:
-		'<span title="Manage your notifications"><span id="wpnt-notes-unread-count" class="wpnt-loading wpn-read"></span><span class="noticon noticon-bell ab-icon"></span></span>',
+		'<span id="wpnt-notes-unread-count" class="wpnt-loading wpn-read"></span><span class="noticon noticon-bell ab-icon"></span>',
 	parent: 'top-secondary',
 	href: 'https://wordpress.com/reader/notifications',
 	group: false,
+	meta: {
+		title: 'Manage your notifications',
+	},
 };
 
-const notesNodeWithMetaTitle = {
-	...notesNode,
-	title:
-		'<span id="wpnt-notes-unread-count" class="wpnt-loading wpn-read"></span><span class="noticon noticon-bell ab-icon"></span>',
-	meta: { title: 'Manage your notifications' },
-};
-
-function NotificationsNodeOmnibar( { adminBarNode = notesNode }: { adminBarNode?: AdminBarNode } ) {
+function NotificationsNodeOmnibar() {
 	const { nodeBuilder } = useNotificationsNodeBuilder( {} );
-	const { userNodes } = buildOmnibarNodesFromAdminBarNodes( [ adminBarNode ], {
+	const { userNodes } = buildOmnibarNodesFromAdminBarNodes( [ notesNode ], {
 		notes: nodeBuilder,
 	} );
 	return <Omnibar nodes={ { userNodes } } />;
@@ -44,16 +39,6 @@ describe( '<Omnibar> notifications node', () => {
 			name: 'Manage your notifications',
 		} );
 		expect( notificationsNode ).toBeVisible();
-	} );
-
-	test( 'uses `meta.title` as the name and tooltip when the title has no tooltip', async () => {
-		render( <NotificationsNodeOmnibar adminBarNode={ notesNodeWithMetaTitle } /> );
-
-		const toolbar = screen.getByRole( 'navigation', { name: 'Toolbar' } );
-		const node = await within( toolbar ).findByRole( 'button', {
-			name: 'Manage your notifications',
-		} );
-		expect( node ).toHaveAttribute( 'title', 'Manage your notifications' );
 	} );
 
 	test( 'asks the host app to toggle the notifications panel when clicking the node', async () => {

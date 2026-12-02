@@ -119,6 +119,25 @@ describe( 'CreditsMeter', () => {
 		}
 	);
 
+	it( 'shows Add credits as a secondary link after Upgrade', () => {
+		const addCredits = { ...upgrade, label: 'Add credits', href: 'https://example.com/top-up' };
+		render(
+			<CreditsMeter
+				status={ paid }
+				isOpen
+				onToggle={ () => {} }
+				action={ upgrade }
+				secondaryAction={ addCredits }
+			/>
+		);
+		const [ first, second ] = screen.getAllByRole( 'link' );
+		expect( first ).toHaveTextContent( 'Upgrade' );
+		expect( first ).toHaveClass( 'is-primary' );
+		expect( second ).toHaveTextContent( 'Add credits' );
+		expect( second ).toHaveAttribute( 'href', addCredits.href );
+		expect( second ).toHaveClass( 'is-secondary' );
+	} );
+
 	it( 'runs the action’s click handler without stopping the link from opening', () => {
 		const onClick = vi.fn();
 		render(
@@ -373,13 +392,8 @@ describe( 'CreditsMeter', () => {
 		expect( screen.getByRole( 'link', { name: 'Upgrade' } ) ).toHaveClass( 'is-primary' );
 	} );
 
-	it.each( [
-		[ 'someone who can’t buy', 'Ask a site admin to add more.' ],
-		[
-			'an admin who didn’t buy the plan',
-			'This plan was purchased by a different WordPress.com account. To manage this plan, log in to that account or contact the account owner.',
-		],
-	] )( 'shows the purchase hint instead of a CTA to %s', ( _who, purchaseHint ) => {
+	it( 'shows the purchase hint instead of a CTA to someone who can’t buy', () => {
+		const purchaseHint = 'Ask a site admin to add more.';
 		render(
 			<CreditsMeter
 				status={ livePaid( 0 ) }

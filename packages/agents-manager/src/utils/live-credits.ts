@@ -249,7 +249,7 @@ function getAiSessionQuery( aiSessionId?: string ): { ai_session_id?: string } {
 }
 
 /** The checkout for one credits pack, which any site can buy whatever its plan. */
-function getTopUpPurchaseLink(
+export function getTopUpPurchaseLink(
 	site: string | number,
 	isSimpleSite: boolean,
 	aiSessionId?: string

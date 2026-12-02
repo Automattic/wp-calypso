@@ -66,11 +66,11 @@
 		"@wordpress/url": "^5.2.0",
 		"clsx": "^2.1.1",
 		"dompurify": "3.4.17",
-		"framer-motion": "^12.23.12",
+		"motion": "^12.23.12",
 		"react-intersection-observer": "^9.4.3",
 		"react-markdown": "^10.1.0",
 		"react-redux": "^9.3.1",
-		"react-router-dom": "7.18.4",
+		"react-router-dom": "7.18.5",
 		"smooch": "^5.7.20",
 		"tslib": "^2.8.1",
 		"wpcom-proxy-request": "^7.0.5"
@@ -82,7 +82,7 @@
 	"devDependencies": {
 		"@automattic/calypso-typescript-config": "workspace:^",
 		"@testing-library/dom": "^10.4.2",
-		"@testing-library/jest-dom": "^7.0.1",
+		"@testing-library/jest-dom": "^8.0.0",
 		"@testing-library/react": "^16.3.3",
 		"@testing-library/user-event": "^14.6.13",
 		"@types/react": "^18.3.31",

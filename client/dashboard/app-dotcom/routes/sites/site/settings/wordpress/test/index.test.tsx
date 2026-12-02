@@ -87,10 +87,7 @@ function mockApi( {
 
 function mockWordPressVersionSaved( expectedVersion: string ) {
 	return nock( 'https://public-api.wordpress.com' )
-		.post( `/wpcom/v2/sites/${ site.ID }/hosting/wp-version`, ( body ) => {
-			expect( body ).toMatchObject( { version: expectedVersion } );
-			return true;
-		} )
+		.post( `/wpcom/v2/sites/${ site.ID }/hosting/wp-version`, { version: expectedVersion } )
 		.reply( 200 );
 }
 
@@ -159,10 +156,7 @@ describe( '<WordPressSettings>', () => {
 				.post( `/wpcom/v2/sites/${ site.ID }/hosting/wp-version` )
 				.reply( 200 );
 			const optOutScope = nock( 'https://public-api.wordpress.com' )
-				.post( `/wpcom/v2/sites/${ site.ID }/hosting/wp-version/prerelease`, ( body ) => {
-					expect( body ).toEqual( { opted_out: true } );
-					return true;
-				} )
+				.post( `/wpcom/v2/sites/${ site.ID }/hosting/wp-version/prerelease`, { opted_out: true } )
 				.reply( 200, { opted_out: true, auto_enrollable: true } );
 
 			await renderSettings();

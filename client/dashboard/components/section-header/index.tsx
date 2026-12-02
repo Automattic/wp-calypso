@@ -51,6 +51,7 @@ export const SectionHeader = ( {
 
 					{ !! actions && (
 						<ButtonStack
+							wrap
 							justify="flex-start"
 							expanded={ false }
 							alignment="flex-start"

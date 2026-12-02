@@ -1,23 +1,88 @@
 import { createContext, useContext, useMemo, type PropsWithChildren } from 'react';
 import type { User } from '@automattic/api-core';
 import type { CartKey } from '@automattic/shopping-cart';
+import type { SitelessCheckoutType } from '@automattic/wpcom-checkout';
 
-interface CheckoutHost {
+/**
+ * Where checkout sends the buyer when they leave the page for a while, like to
+ * pay with a redirect payment method or to log in, and where they come back.
+ */
+export interface CheckoutReturnUrls {
+	/**
+	 * Returns the address of the page checkout is on, as it is now: where to
+	 * come back to when a payment is cancelled or after logging in. It's a
+	 * function because the address can change after checkout loads (Calypso
+	 * removes the products from it once they're in the cart).
+	 */
+	getCheckoutUrl: () => string;
+	/**
+	 * The origin of the WordPress.com page that waits for an order to finish
+	 * (`/checkout/thank-you/:site/pending/:orderId`), or `null` when the app
+	 * checkout runs in serves it at the checkout page's own origin. With `null`,
+	 * checkout can go there without reloading the page.
+	 */
+	pendingPageOrigin: string | null;
+}
+
+/**
+ * What the flow that sent the buyer to checkout, like onboarding, tells it
+ * about the visit. Calypso flows pass most of this in the checkout URL's query.
+ */
+export interface CheckoutSignupFlow {
+	/** The name of the flow, like `onboarding`, or `null` if it didn't give one. */
+	name: string | null;
+	/** Whether checkout is part of signup, so the new site isn't ready to show yet. */
+	isSignup: boolean;
+	/** Which of the flow's steps checkout is, to show a step counter. */
+	steps: { current: number; total: number } | null;
+	/**
+	 * The affiliate onboarding flow the buyer came from, if any. The
+	 * affiliate's coupon is already applied, so checkout labels it as theirs
+	 * and hides the coupon field. `onboarding-affiliate`, which includes the
+	 * unified flow with `source=affiliate`, also turns off presales chat.
+	 */
+	affiliateFlow: 'onboarding-affiliate' | 'onboarding-unified' | null;
+}
+
+/**
+ * What the buyer asked for when they chose to leave checkout without paying.
+ * The host decides where that takes them.
+ */
+export interface CheckoutLeaveRequest {
+	/**
+	 * The onboarding step the buyer picked in the progress indicator, to go back
+	 * to that step rather than wherever closing checkout goes.
+	 */
+	step?: 'domains' | 'plans';
+	/** Whether the cart is empty now, because the buyer emptied it or removed its last product. */
+	hasClearedCart: boolean;
+}
+
+interface CheckoutHost extends CheckoutReturnUrls {
 	cartKey: CartKey;
 	siteId: number | null;
 	user: User | null;
+	sitelessCheckoutType: SitelessCheckoutType | null;
+	isGiftPurchase: boolean;
+	signupFlow: CheckoutSignupFlow | null;
+	onLeave: ( request: CheckoutLeaveRequest ) => void;
 }
 
 const CheckoutHostContext = createContext< CheckoutHost | null >( null );
 
 /**
  * Provides what the page hosting checkout knows and checkout needs: the key of
- * the cart, the site the purchase is for, and the logged-in user.
+ * the cart, the site the purchase is for, the logged-in user, what kind of
+ * checkout this is (its siteless type, and whether it's a gift), the flow that
+ * sent the buyer (see `CheckoutSignupFlow`), the URLs to send the buyer
+ * back to (see `CheckoutReturnUrls`), and what happens when the buyer leaves
+ * (see `useCheckoutLeave()`).
  *
  * The host decides these; checkout does not work them out itself. Before,
  * checkout read them from Calypso's Redux store (the selected site and the
- * current user) and from `window.location` (through `useCartKey()`), which tied
- * it to the Calypso page it was on. That breaks when checkout is rendered
+ * current user) and from `window.location` (through `useCartKey()` and checks
+ * of the path, like `/checkout/akismet/` or `/gift/`), which tied it to the
+ * Calypso page it was on. That breaks when checkout is rendered
  * somewhere else, like a modal on another page or a client without Calypso's
  * Redux store: hosts like `PurchaseModal` have had to dispatch
  * `setSelectedSiteId` just so checkout would see the right site and cart.
@@ -30,15 +95,47 @@ export function CheckoutHostProvider( {
 	cartKey,
 	siteId,
 	user,
+	sitelessCheckoutType,
+	isGiftPurchase,
+	getCheckoutUrl,
+	pendingPageOrigin,
+	signupFlow,
+	onLeave,
 	children,
-}: PropsWithChildren< {
-	cartKey: CartKey;
-	siteId: number | null | undefined;
-	user: User | null | undefined;
-} > ) {
+}: PropsWithChildren<
+	CheckoutReturnUrls & {
+		cartKey: CartKey;
+		siteId: number | null | undefined;
+		user: User | null | undefined;
+		sitelessCheckoutType: SitelessCheckoutType | undefined;
+		isGiftPurchase: boolean | undefined;
+		signupFlow: CheckoutSignupFlow | null;
+		onLeave: ( request: CheckoutLeaveRequest ) => void;
+	}
+> ) {
 	const value = useMemo(
-		() => ( { cartKey, siteId: siteId || null, user: user ?? null } ),
-		[ cartKey, siteId, user ]
+		() => ( {
+			cartKey,
+			siteId: siteId || null,
+			user: user ?? null,
+			sitelessCheckoutType: sitelessCheckoutType ?? null,
+			isGiftPurchase: isGiftPurchase ?? false,
+			getCheckoutUrl,
+			pendingPageOrigin,
+			signupFlow,
+			onLeave,
+		} ),
+		[
+			cartKey,
+			siteId,
+			user,
+			sitelessCheckoutType,
+			isGiftPurchase,
+			getCheckoutUrl,
+			pendingPageOrigin,
+			signupFlow,
+			onLeave,
+		]
 	);
 	return <CheckoutHostContext.Provider value={ value }>{ children }</CheckoutHostContext.Provider>;
 }
@@ -87,4 +184,68 @@ export function useCheckoutSiteId(): number | null {
  */
 export function useCheckoutUser(): User | null {
 	return useCheckoutHost().user;
+}
+
+/**
+ * Returns the siteless checkout type the host gave checkout, like `'akismet'`
+ * or `'a4a'`, or `null` for a checkout that isn't siteless.
+ *
+ * This is the type the host started checkout with. A renewal by subscription
+ * ID starts with none, even when its product turns out to be, for example,
+ * Akismet.
+ *
+ * Use this instead of checking the path, like `/checkout/akismet/`, in any code
+ * that checkout renders.
+ */
+export function useCheckoutSitelessType(): SitelessCheckoutType | null {
+	return useCheckoutHost().sitelessCheckoutType;
+}
+
+/**
+ * Returns whether this checkout is someone buying a gift for another user's
+ * site.
+ *
+ * Use this instead of checking the path for `/gift/` in any code that checkout
+ * renders. It's known before the cart loads, unlike the cart's
+ * `is_gift_purchase`.
+ */
+export function useIsGiftCheckout(): boolean {
+	return useCheckoutHost().isGiftPurchase;
+}
+
+/**
+ * Returns where checkout sends the buyer back to, as decided by the page
+ * hosting checkout (see `CheckoutReturnUrls`).
+ *
+ * Use this instead of `window.location` in any code that checkout renders.
+ */
+export function useCheckoutReturnUrls(): CheckoutReturnUrls {
+	const { getCheckoutUrl, pendingPageOrigin } = useCheckoutHost();
+	return useMemo(
+		() => ( { getCheckoutUrl, pendingPageOrigin } ),
+		[ getCheckoutUrl, pendingPageOrigin ]
+	);
+}
+
+/**
+ * Returns what the flow that sent the buyer to checkout told it, or `null` if
+ * no flow did (see `CheckoutSignupFlow`).
+ *
+ * Use this instead of reading the `flow`, `signup` or `steps_*` query
+ * arguments or the Redux signup flow in any code that checkout renders.
+ */
+export function useCheckoutSignupFlow(): CheckoutSignupFlow | null {
+	return useCheckoutHost().signupFlow;
+}
+
+/**
+ * Returns the host's function to call when the buyer leaves checkout without
+ * paying, like with the close button or by emptying the cart.
+ *
+ * The host decides where the buyer goes: Calypso picks a page from the
+ * checkout URL's query and its route history, and a modal would just close.
+ * Call this instead of navigating in any code that checkout renders.
+ */
+export function useCheckoutLeave(): ( request: CheckoutLeaveRequest ) => void {
+	return useCheckoutHost().onLeave;
 }

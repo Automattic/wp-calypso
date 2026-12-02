@@ -21,6 +21,8 @@ import type { ActivityBlockContent, ActivityBlockNode } from './types';
 import type { ActivityNotificationRange, ActivityLogEntry } from '@automattic/api-core';
 interface RangeWithChildren extends ActivityNotificationRange {
 	children: RangeWithChildren[];
+	name?: string;
+	post_id?: number;
 	[ key: string ]: unknown;
 }
 
@@ -100,6 +102,14 @@ const postNode = ( { id: postId, site_id: siteId, published }: RangeWithChildren
 	published,
 } );
 
+const mediaNode = ( { id: mediaId, site_id: siteId, intent, section }: RangeWithChildren ) => ( {
+	type: 'media',
+	mediaId,
+	siteId,
+	intent,
+	section,
+} );
+
 const siteNode = ( { id: siteId, intent, section }: RangeWithChildren ) => ( {
 	type: 'site',
 	siteId,
@@ -169,6 +179,22 @@ const backupNode = ( {
 
 const inferNode = ( range: RangeWithChildren ) => {
 	if ( range.url ) {
+		if ( range.section === 'media' && range.id ) {
+			return mediaNode( range );
+		}
+
+		if ( range.section === 'user' && range.id ) {
+			return userNode( range );
+		}
+
+		if ( range.section === 'post' && range.id ) {
+			return postNode( range );
+		}
+
+		if ( range.section === 'comment' && range.id ) {
+			return commentNode( range );
+		}
+
 		return linkNode( range );
 	}
 
@@ -241,8 +267,24 @@ const parseRange = (
 	return [ [ ...prev, ...preText, parsedNode ], text.slice( offsetEnd ), end ];
 };
 
+const objectNode = (
+	text: string,
+	object?: ActivityLogEntry[ 'object' ]
+): ActivityBlockContent => {
+	if ( object?.type === 'Article' && object.object_id ) {
+		return { type: 'post', postId: object.object_id, text, children: [ text ] };
+	}
+
+	if ( object?.type === 'Person' && object.external_user_id ) {
+		return { type: 'person', userId: object.external_user_id, text, children: [ text ] };
+	}
+
+	return text;
+};
+
 export const parseActivityLogEntryContent = (
-	content?: string | ActivityLogEntry[ 'content' ]
+	content?: string | ActivityLogEntry[ 'content' ],
+	object?: ActivityLogEntry[ 'object' ]
 ): ActivityBlockContent[] => {
 	if ( typeof content === 'string' ) {
 		return content ? [ content ] : [];
@@ -259,7 +301,7 @@ export const parseActivityLogEntryContent = (
 
 	// In case the ActivityLogEntry content has no ranges, return early.
 	if ( ! content.ranges || ! content.ranges.length ) {
-		return text ? [ text ] : [];
+		return text ? [ objectNode( text, object ) ] : [];
 	}
 
 	const rangesWithChildren = content.ranges

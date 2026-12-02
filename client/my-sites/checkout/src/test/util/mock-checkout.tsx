@@ -94,6 +94,11 @@ export function MockCheckout( {
 							user={ user }
 							siteId={ useUndefinedSiteId ? undefined : siteId }
 							siteSlug="foo.com"
+							getCheckoutUrl={ () => window.location.href }
+							pendingPageOrigin={ null }
+							signupFlow={ null }
+							isGravatarDomain={ false }
+							onLeave={ () => {} }
 							{ ...additionalProps }
 						/>
 					</StripeHookProvider>

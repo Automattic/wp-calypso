@@ -9,7 +9,15 @@ import {
 	getAgencySiteCheckoutParams,
 } from '../agency-checkout/lib/agency-checkout-params';
 import { AgencyCheckoutPlaceholder, AgencyCheckoutShell } from '../agency-checkout/shell';
-import CheckoutMain from '../src/components/checkout-main';
+import CalypsoCheckoutMain from '../calypso-checkout-main';
+import {
+	getCalypsoCheckoutUrl,
+	getCalypsoPendingPageOrigin,
+} from '../calypso-checkout-return-urls';
+import {
+	useCalypsoCheckoutSignupFlow,
+	useCalypsoIsGravatarDomain,
+} from '../calypso-checkout-signup-flow';
 import useSitePlanCart from './use-site-plan-cart';
 
 interface Props {
@@ -26,6 +34,8 @@ interface Props {
  */
 function AgencySiteCheckoutContent( { siteId, siteSlug, productSlug }: Props ) {
 	const cartKey = useCartKey();
+	const signupFlow = useCalypsoCheckoutSignupFlow();
+	const isGravatarDomain = useCalypsoIsGravatarDomain();
 	const user = useSelector( getCurrentUser );
 	const translate = useTranslate();
 	const { term, redirectTo, cancelTo } = useMemo(
@@ -44,12 +54,16 @@ function AgencySiteCheckoutContent( { siteId, siteSlug, productSlug }: Props ) {
 	}
 
 	return (
-		<CheckoutMain
+		<CalypsoCheckoutMain
 			cartKey={ cartKey }
 			user={ user }
 			sitelessCheckoutType="a4a"
+			getCheckoutUrl={ getCalypsoCheckoutUrl }
+			pendingPageOrigin={ getCalypsoPendingPageOrigin( 'a4a' ) }
+			signupFlow={ signupFlow }
+			isGravatarDomain={ isGravatarDomain }
 			redirectTo={ redirectTo }
-			customizedPreviousPath={ cancelTo }
+			previousPath={ cancelTo }
 			siteSlug={ siteSlug }
 			siteId={ siteId }
 		/>

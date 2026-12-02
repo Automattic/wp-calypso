@@ -70,7 +70,6 @@
 		"@automattic/calypso-eslint-config": "workspace:^",
 		"@automattic/create-calypso-config": "workspace:^",
 		"@automattic/languages": "workspace:^",
-		"@automattic/webpack-extensive-lodash-replacement-plugin": "workspace:^",
 		"@automattic/wp-oxc-makepot": "workspace:^",
 		"@size-limit/file": "^8.2.6",
 		"@testing-library/dom": "^10.4.2",

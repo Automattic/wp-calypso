@@ -3,9 +3,12 @@
  */
 import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { dispatch } from '@wordpress/data';
+import { store as noticesStore } from '@wordpress/notices';
 import nock from 'nock';
 import { type Mock, vi } from 'vitest';
 import ConfigureRepository from '..';
+import Snackbars from '../../../../../../../../../app/snackbars';
 import { render } from '../../../../../../../../../test-utils';
 import type { AnalyticsClient } from '../../../../../../../../../app/analytics';
 import type { CodeDeploymentData, Site } from '@automattic/api-core';
@@ -88,6 +91,10 @@ async function submit( user: ReturnType< typeof userEvent.setup > ) {
 }
 
 describe( '<ConfigureRepository>', () => {
+	afterEach( () => {
+		dispatch( noticesStore ).removeAllNotices( 'snackbar' );
+	} );
+
 	test( 'records the deployment type from the API response on success', async () => {
 		mockApis();
 		nock( API_BASE )
@@ -100,7 +107,12 @@ describe( '<ConfigureRepository>', () => {
 			} );
 
 		const user = userEvent.setup();
-		const { recordTracksEvent } = render( <ConfigureRepository /> );
+		const { recordTracksEvent } = render(
+			<>
+				<ConfigureRepository />
+				<Snackbars />
+			</>
+		);
 		await submit( user );
 
 		await waitFor( () =>
@@ -111,6 +123,9 @@ describe( '<ConfigureRepository>', () => {
 			is_automated: true,
 			workflow_path: undefined,
 		} );
+
+		const snackbar = await screen.findByRole( 'button', { name: 'Dismiss this notice' } );
+		expect( snackbar ).toHaveTextContent( 'Repository settings updated successfully.' );
 	} );
 
 	test( 'records the API error code as the failure reason', async () => {
@@ -121,7 +136,12 @@ describe( '<ConfigureRepository>', () => {
 			.reply( 400, { code: 'duplicate_deployment', message: 'Branch already connected.' } );
 
 		const user = userEvent.setup();
-		const { recordTracksEvent } = render( <ConfigureRepository /> );
+		const { recordTracksEvent } = render(
+			<>
+				<ConfigureRepository />
+				<Snackbars />
+			</>
+		);
 		await submit( user );
 
 		await waitFor( () =>
@@ -130,5 +150,10 @@ describe( '<ConfigureRepository>', () => {
 		expect( recordTracksEvent ).toHaveBeenCalledWith( FAILURE_EVENT, {
 			reason: 'duplicate_deployment',
 		} );
+
+		const snackbar = await screen.findByRole( 'button', { name: 'Dismiss this notice' } );
+		expect( snackbar ).toHaveTextContent(
+			'Failed to update repository: Branch already connected.'
+		);
 	} );
 } );

@@ -24,6 +24,11 @@ import { getCurrentUser } from 'calypso/state/current-user/selectors';
 import { getSiteId } from 'calypso/state/sites/selectors';
 import { setSelectedSiteId } from 'calypso/state/ui/actions';
 import { getSelectedSiteId, getSelectedSiteSlug } from 'calypso/state/ui/selectors';
+import { getCalypsoCheckoutUrl } from '../calypso-checkout-return-urls';
+import {
+	useCalypsoCheckoutSignupFlow,
+	useCalypsoIsGravatarDomain,
+} from '../calypso-checkout-signup-flow';
 import CheckoutQueryClientProvider from '../checkout-query-client-provider';
 import { CheckoutHostProvider } from '../src/hooks/use-checkout-host';
 import { isJetpackNotAtomicSite, useCheckoutSite } from '../src/hooks/use-checkout-site';
@@ -125,6 +130,8 @@ function PurchaseModalWrapper( props: PurchaseModalProps ) {
 	} = props;
 
 	const cartKey = useCartKey();
+	const signupFlow = useCalypsoCheckoutSignupFlow();
+	const isGravatarDomain = useCalypsoIsGravatarDomain();
 	const selectedSiteId = useSelector( getSelectedSiteId );
 	const user = useSelector( getCurrentUser );
 	const onPaymentSubmittedAndProcessing = useCreatePaymentSubmittedAndProcessingCallback( {
@@ -134,6 +141,9 @@ function PurchaseModalWrapper( props: PurchaseModalProps ) {
 		siteSlug: siteSlug,
 		isInModal: disabledThankYouPage,
 		disabledThankYouPage,
+		getCheckoutUrl: getCalypsoCheckoutUrl,
+		pendingPageOrigin: null,
+		isGravatarDomain,
 	} );
 
 	const handlePaymentComplete = ( args: PaymentEventCallbackArguments ) => {
@@ -180,6 +190,8 @@ function PurchaseModalWrapper( props: PurchaseModalProps ) {
 				countryCode: wrapValueInManagedValue( storedCard?.tax_location?.country_code ),
 				postalCode: wrapValueInManagedValue( storedCard?.tax_location?.postal_code ),
 			},
+			getCheckoutUrl: getCalypsoCheckoutUrl,
+			pendingPageOrigin: null,
 		} ),
 		[
 			storedCard,
@@ -256,7 +268,17 @@ function PurchaseModalWrapper( props: PurchaseModalProps ) {
 	}, [ productToAdd.product_slug ] );
 
 	return (
-		<CheckoutHostProvider cartKey={ cartKey } siteId={ selectedSiteId } user={ user }>
+		<CheckoutHostProvider
+			cartKey={ cartKey }
+			siteId={ selectedSiteId }
+			user={ user }
+			sitelessCheckoutType={ undefined }
+			isGiftPurchase={ false }
+			getCheckoutUrl={ getCalypsoCheckoutUrl }
+			pendingPageOrigin={ null }
+			signupFlow={ signupFlow }
+			onLeave={ handleOnClose }
+		>
 			<CheckoutProvider
 				paymentMethods={ [] }
 				onPaymentComplete={ handlePaymentComplete }

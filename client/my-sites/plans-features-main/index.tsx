@@ -4,6 +4,7 @@ import {
 	purchaseCancelFeaturesQuery,
 	purchaseQuery,
 	setDelayedDowngradeMutation,
+	siteFeaturesQuery,
 	sitePlanChangeFeaturesQuery,
 	userPurchasesQuery,
 } from '@automattic/api-queries';
@@ -81,6 +82,7 @@ import {
 	isBlackFriday2026Active,
 } from 'calypso/lib/promotions/black-friday-2026';
 import scrollIntoViewport from 'calypso/lib/scroll-into-viewport';
+import { getSafeUrl } from 'calypso/lib/site-launch/destination';
 import { addQueryArgs } from 'calypso/lib/url';
 import { managePurchase } from 'calypso/me/purchases/paths';
 import PlanNotice from 'calypso/my-sites/plans-features-main/components/plan-notice';
@@ -248,6 +250,11 @@ export interface PlansFeaturesMainProps {
 	deemphasizeFreePlan?: boolean;
 	renderFreePlanCtaInStepContainerV2?: boolean;
 
+	/**
+	 * Shown under the subheader, above the plans grid.
+	 */
+	belowSubheader?: ReactNode;
+
 	selectedThemeType?: string;
 }
 
@@ -298,6 +305,7 @@ const PlansFeaturesMain = ( {
 	showLegacyStorageFeature = false,
 	deemphasizeFreePlan,
 	renderFreePlanCtaInStepContainerV2 = false,
+	belowSubheader,
 	isSpotlightOnCurrentPlan,
 	renderSiblingWhenLoaded,
 	showPlanTypeSelectorDropdown = false,
@@ -483,6 +491,15 @@ const PlansFeaturesMain = ( {
 		}
 	};
 
+	const getSafeDowngradeRedirect = () => {
+		const redirectTarget = redirectTo ?? getQueryArg( window.location.href, 'redirect_to' );
+		if ( typeof redirectTarget !== 'string' ) {
+			return null;
+		}
+		const siteHostname = siteSlug?.split( '::' )[ 0 ];
+		return getSafeUrl( redirectTarget, siteHostname && `https://${ siteHostname }` );
+	};
+
 	// Refund-window mode: perform the downgrade instantly via the cancel endpoint.
 	const confirmInstantDowngrade = () => {
 		const toProductId = downgradeTargetProductId;
@@ -528,11 +545,8 @@ const PlansFeaturesMain = ( {
 					// only on the URL, not the `redirectTo` prop, so check both. The target
 					// carries a `:purchaseId` placeholder (as checkout's pending page does),
 					// which we substitute with the newly-provisioned purchase.
-					const redirectTarget = redirectTo ?? getQueryArg( window.location.href, 'redirect_to' );
-					if (
-						typeof redirectTarget === 'string' &&
-						( newPurchase || ! redirectTarget.includes( ':purchaseId' ) )
-					) {
+					const redirectTarget = getSafeDowngradeRedirect();
+					if ( redirectTarget && ( newPurchase || ! redirectTarget.includes( ':purchaseId' ) ) ) {
 						window.location.href = newPurchase
 							? redirectTarget.replaceAll( ':purchaseId', String( newPurchase.ID ) )
 							: redirectTarget;
@@ -611,8 +625,8 @@ const PlansFeaturesMain = ( {
 					// Redirect back to the purchase settings page (or the caller's
 					// redirect_to) with a param so the notice layer can show a
 					// confirmation message.
-					const redirectTarget = redirectTo ?? getQueryArg( window.location.href, 'redirect_to' );
-					if ( typeof redirectTarget === 'string' ) {
+					const redirectTarget = getSafeDowngradeRedirect();
+					if ( redirectTarget ) {
 						// :purchaseId is a placeholder normally filled by the checkout
 						// pending page; substitute it here since we skip checkout.
 						const resolved = redirectTarget.replace(
@@ -791,6 +805,19 @@ const PlansFeaturesMain = ( {
 				!! getPlan( selectedPlan ) &&
 				! isPersonalPlan( selectedPlan ) &&
 				( 'interval' === planTypeSelector || ! previousRoute.startsWith( '/plans/' ) ) ) );
+
+	// The server knows which plans include features the plan definitions here don't list.
+	const isFilteringByFeature = isDisplayingPlansNeededForFeature && ! selectedPlan && !! siteId;
+	const { data: siteFeatures, isLoading: isSiteFeaturesLoading } = useQuery( {
+		...siteFeaturesQuery( siteId ?? 0 ),
+		enabled: isFilteringByFeature,
+		// The grid waits for this, and falls back to the plan definitions without it.
+		retry: 1,
+	} );
+	const plansWithSelectedFeature =
+		isFilteringByFeature && selectedFeature
+			? siteFeatures?.available?.[ selectedFeature ]
+			: undefined;
 
 	const showEscapeHatch =
 		intentFromSiteMeta.intent &&
@@ -1090,6 +1117,7 @@ const PlansFeaturesMain = ( {
 		isDisplayingPlansNeededForFeature,
 		isSubdomainNotGenerated: ! resolvedSubdomainName.result,
 		selectedFeature,
+		plansWithSelectedFeature,
 		selectedPlan,
 		showLegacyStorageFeature,
 		siteId,
@@ -1127,6 +1155,7 @@ const PlansFeaturesMain = ( {
 		isInSignup,
 		isSubdomainNotGenerated: ! resolvedSubdomainName.result,
 		selectedFeature,
+		plansWithSelectedFeature,
 		selectedPlan,
 		showLegacyStorageFeature,
 		siteId,
@@ -1441,7 +1470,8 @@ const PlansFeaturesMain = ( {
 		! resolvedSubdomainName.isLoading &&
 		! isRenewalPricingExperimentLoading &&
 		! isPlansGridRedesignExperimentLoading &&
-		! isPlanDifferentiatorsExperimentLoading;
+		! isPlanDifferentiatorsExperimentLoading &&
+		! isSiteFeaturesLoading;
 
 	useEffect( () => {
 		if ( isPlansGridReady ) {
@@ -1683,6 +1713,7 @@ const PlansFeaturesMain = ( {
 					isPlansGridRedesign={ usePlansGridRedesign }
 					showDifferentiatorHeader={ showPlansGridRedesignDifferentiatorHeader }
 				/>
+				{ belowSubheader }
 				{ ! isPlansGridReady && <Spinner size={ 30 } /> }
 				{ isPlansGridReady && (
 					<>

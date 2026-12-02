@@ -70,11 +70,9 @@ async function startImportAndConfirm( provision: ( body: Record< string, unknown
 		.post( '/wpcom/v2/static-site-import-session', { source_url: 'https://example.wixsite.com' } )
 		.reply( 200, { session_id: SESSION_ID, state: 'capture_queued' } );
 	nock( API )
-		.post( `/wpcom/v2/agency/${ AGENCY_ID }/sites/provision-dev-site`, ( body ) => {
-			provision( body );
-			return true;
-		} )
-		.reply( function () {
+		.post( `/wpcom/v2/agency/${ AGENCY_ID }/sites/provision-dev-site` )
+		.reply( async ( request: Request ) => {
+			provision( await request.json() );
 			return provisionReply;
 		} );
 

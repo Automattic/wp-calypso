@@ -71,7 +71,6 @@
 		{
 			groupName: 'webpack packages',
 			matchPackageNames: [
-				'html-loader',
 				'postcss-loader',
 				'css-loader',
 				'/webpack/',
@@ -82,7 +81,6 @@
 		},
 		{
 			matchPackageNames: [
-				'html-loader',
 				'postcss-loader',
 				'css-loader',
 				'/webpack/',
@@ -177,7 +175,6 @@
 				'class-variance-authority',
 				'fast-average-color',
 				'history',
-				'react-textarea-autosize',
 				'remark-gfm',
 				'unified',
 				'vite-plugin-lib-inject-css',

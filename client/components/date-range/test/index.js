@@ -5,7 +5,6 @@
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { translate } from 'i18n-calypso';
-import MockDate from 'mockdate';
 import moment from 'moment';
 import { createRef } from 'react';
 import { vi } from 'vitest';
@@ -65,7 +64,7 @@ describe( 'DateRange', () => {
 		// will return a known deterministic date. This important
 		// for the component to render the expected calendars when
 		// an initial date is not passed to it in a test.
-		MockDate.set( moment.utc( '2018-06-01' ) );
+		vi.setSystemTime( moment.utc( '2018-06-01' ) );
 	} );
 
 	test( 'should render', () => {
@@ -846,6 +845,6 @@ describe( 'DateRange', () => {
 	} );
 
 	afterEach( () => {
-		MockDate.reset();
+		vi.useRealTimers();
 	} );
 } );

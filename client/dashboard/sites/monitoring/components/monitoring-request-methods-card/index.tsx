@@ -93,13 +93,12 @@ export default function MonitoringRequestMethodsCard( {
 			className="dashboard-monitoring-card--row-layout"
 		>
 			<Legend
-				chartId="request-methods-chart"
+				shape="circle"
 				items={ mapDataForLegend( data ) }
 				className="dashboard-monitoring-card--legend"
 			/>
 			<HStack alignment="center">
 				<PieChart
-					chartId="request-methods-chart"
 					thickness={ 0.3 }
 					gapScale={ 0.02 }
 					size={ 300 }

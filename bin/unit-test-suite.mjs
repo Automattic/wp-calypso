@@ -1,11 +1,8 @@
 #!/usr/bin/env node
+import { globSync } from 'node:fs';
 import { basename, dirname, resolve } from 'node:path';
-import util from 'node:util';
-import glob from 'glob';
 import { APPS_EXCLUDED_FROM_TYPE_CHECK } from './apps-excluded-from-type-check.mjs';
 import runTask from './teamcity-task-runner.mjs';
-
-const globPromise = util.promisify( glob );
 
 // Promise.allSettled with some extra code to throw an error.
 async function completeTasks( promises ) {
@@ -48,8 +45,8 @@ async function runVitestTask( task ) {
 	}
 }
 
-const [ packagesTsconfigs, appsTsconfigs ] = await Promise.all(
-	[ 'packages', 'apps' ].map( ( path ) => globPromise( `${ path }/*/tsconfig.json` ) )
+const [ packagesTsconfigs, appsTsconfigs ] = [ 'packages', 'apps' ].map( ( path ) =>
+	globSync( `${ path }/*/tsconfig.json` ).sort()
 );
 
 const isTypeCheckedApp = ( path ) =>

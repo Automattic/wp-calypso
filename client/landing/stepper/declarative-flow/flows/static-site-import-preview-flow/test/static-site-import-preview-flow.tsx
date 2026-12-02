@@ -345,8 +345,13 @@ describe( 'Static site import preview flow', () => {
 		expect( props[ STEPS.CONFIDENCE_STEP.slug ] ).toMatchObject( {
 			platform: 'wix',
 			title: 'Ready to copy',
-			subTitle: 'Your site runs on Wix. We’ll copy it to WordPress.com.',
+			subTitle:
+				'Your site runs on Wix. We’ll copy its pages, images and design to WordPress.com. Your Wix site stays live and unchanged.',
+			destinationTitle: 'A new WordPress.com site',
+			destinationLabel: 'Set up automatically',
 			includesLabel: 'Why move to WordPress.com',
+			continueLabel: 'Copy my site',
+			continueNote: 'Next: pick a plan, or copy first and decide later.',
 		} );
 	} );
 
@@ -358,6 +363,24 @@ describe( 'Static site import preview flow', () => {
 		} ).result.current;
 
 		expect( props[ STEPS.UNIFIED_PLANS.slug ].skippable ).toBe( true );
+		expect( props[ STEPS.UNIFIED_PLANS.slug ].skipPrompt ).toBeUndefined();
+	} );
+
+	it( 'offers copying first on plans in the checkout-first variation', () => {
+		assignVariation( CHECKOUT_FIRST_VARIATION );
+		const props = renderHookWithProvider( () => staticSiteImportPreviewFlow.useStepsProps(), {
+			wrapper: ( { children } ) => (
+				<MemoryRouter initialEntries={ [ '/plans' ] }>{ children }</MemoryRouter>
+			),
+		} ).result.current;
+
+		expect( props[ STEPS.UNIFIED_PLANS.slug ] ).toMatchObject( {
+			skippable: true,
+			skipPrompt: {
+				text: 'Not ready to choose? Copy your site first. You then have 14 days to choose a plan.',
+				label: 'Copy first, decide later',
+			},
+		} );
 	} );
 
 	describe( 'progress step', () => {

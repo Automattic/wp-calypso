@@ -42,7 +42,17 @@ function CheckoutWrapper( {
 	siteId?: number | null;
 } ) {
 	return (
-		<CheckoutHostProvider cartKey="no-site" siteId={ siteId } user={ null }>
+		<CheckoutHostProvider
+			cartKey="no-site"
+			siteId={ siteId }
+			user={ null }
+			sitelessCheckoutType={ undefined }
+			isGiftPurchase={ false }
+			getCheckoutUrl={ () => window.location.href }
+			pendingPageOrigin={ null }
+			signupFlow={ null }
+			onLeave={ () => {} }
+		>
 			<CheckoutProvider paymentMethods={ [] } paymentProcessors={ {} }>
 				{ children }
 			</CheckoutProvider>

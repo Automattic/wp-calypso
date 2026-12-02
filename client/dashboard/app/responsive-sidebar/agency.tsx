@@ -5,7 +5,10 @@ import { home, globe, people, tag, trendingUp, currencyDollar } from '@wordpress
 import { getFeatureName as getAmplifyFeatureName } from '../../agency/amplify/constants';
 import SidebarPromo from '../../agency/components/sidebar-promo';
 import { crossoverLinkProps } from '../../agency/crossover/store';
-import { canSwitchAgencyDashboard } from '../../agency/lib/dashboard-opt-in';
+import {
+	canOpenAgencyDashboardPage,
+	canSwitchAgencyDashboard,
+} from '../../agency/lib/dashboard-opt-in';
 import { isAgencyApproved } from '../../agency/marketplace/is-agency-approved';
 import { SidebarExpandableMenuItem, SidebarMenuItem } from '../../components/sidebar';
 import { useAnalytics } from '../analytics';
@@ -78,7 +81,7 @@ export default function AgencySidebar() {
 		canAccessMigrations ||
 		canAccessAmplify;
 	const canAccessGrow = canAccessLibrary || canAccessPartnerDirectory || canAccessTiers;
-	const canAccessDashboardOptIn = canSwitchAgencyDashboard( activeAgency );
+	const canAccessDashboardOptIn = canOpenAgencyDashboardPage( activeAgency );
 	const canAccessAgency =
 		canAccessTeam || canAccessMcp || canAccessBilling || canAccessDashboardOptIn;
 
@@ -177,7 +180,11 @@ export default function AgencySidebar() {
 						</SidebarMenuItem>
 					) }
 					{ canAccessDashboardOptIn && (
-						<SidebarMenuItem to="/agency/dashboard">{ __( 'Classic dashboard' ) }</SidebarMenuItem>
+						<SidebarMenuItem to="/agency/dashboard">
+							{ canSwitchAgencyDashboard( activeAgency )
+								? __( 'Classic dashboard' )
+								: __( 'Feedback' ) }
+						</SidebarMenuItem>
 					) }
 				</SidebarExpandableMenuItem>
 			) }

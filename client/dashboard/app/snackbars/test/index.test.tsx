@@ -59,6 +59,7 @@ describe( 'Snackbars', () => {
 		type: string;
 		status?: string;
 		content?: string;
+		icon: null;
 	} >;
 
 	beforeEach( () => {
@@ -68,6 +69,7 @@ describe( 'Snackbars', () => {
 				type: 'snackbar',
 				status: 'success',
 				content: 'Existing notice',
+				icon: null,
 			},
 		];
 
@@ -102,12 +104,14 @@ describe( 'Snackbars', () => {
 				type: 'snackbar',
 				status: 'success',
 				content: 'Existing notice',
+				icon: null,
 			},
 			{
 				id: 'error-snackbar',
 				type: 'snackbar',
 				status: 'error',
 				content: 'Failed notice',
+				icon: null,
 			},
 		];
 
@@ -221,6 +225,59 @@ describe( 'Snackbars', () => {
 		expect( mockCreateErrorNotice ).toHaveBeenCalledWith( 'Invalid email. (me@example.com)', {
 			type: 'snackbar',
 		} );
+	} );
+
+	test( 'passes a notice’s actions, id and icon through', async () => {
+		const queryClient = renderSnackbars();
+		const actions = [ { label: 'Contact support', url: 'https://example.com/support' } ];
+		const icon = <svg />;
+
+		await runMutation( queryClient, {
+			// eslint-disable-next-line no-restricted-syntax -- see above: we're testing the snackbar behaviour itself.
+			snackbar: { success: { message: 'Sent.', id: 'sent-notice', icon } },
+		} );
+		await runMutation(
+			queryClient,
+			{
+				// eslint-disable-next-line no-restricted-syntax -- see above: we're testing the snackbar behaviour itself.
+				snackbar: { error: { message: 'Failed.', actions } },
+			},
+			new Error( 'Server rejected the request.' )
+		);
+
+		expect( mockCreateSuccessNotice ).toHaveBeenCalledWith( 'Sent.', {
+			id: 'sent-notice',
+			icon,
+			type: 'snackbar',
+		} );
+		expect( mockCreateErrorNotice ).toHaveBeenCalledWith( 'Failed.', {
+			actions,
+			type: 'snackbar',
+		} );
+	} );
+
+	test( 'shows an error from `success` when the response reports a failure', async () => {
+		const queryClient = renderSnackbars();
+
+		await runMutation(
+			queryClient,
+			{
+				// eslint-disable-next-line no-restricted-syntax -- see above: we're testing the snackbar behaviour itself.
+				snackbar: {
+					success: ( data ) =>
+						( data as { ok: boolean } ).ok
+							? 'Saved.'
+							: { status: 'error', message: 'Some changes weren’t saved.' },
+				},
+			},
+			undefined,
+			{ data: { ok: false } }
+		);
+
+		expect( mockCreateErrorNotice ).toHaveBeenCalledWith( 'Some changes weren’t saved.', {
+			type: 'snackbar',
+		} );
+		expect( mockCreateSuccessNotice ).not.toHaveBeenCalled();
 	} );
 
 	test( 'shows no snackbar when a message function returns undefined', async () => {

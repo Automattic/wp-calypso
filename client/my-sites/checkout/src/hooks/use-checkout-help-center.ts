@@ -12,6 +12,7 @@ import {
 	useProductsCustomOptions,
 	useProductsWithPremiumSupport,
 } from '@automattic/help-center/src/hooks';
+import { getDirectChatRoute } from '@automattic/odie-client/src/utils/direct-chat-route';
 import { ONBOARDING_FLOW } from '@automattic/onboarding';
 import { useShoppingCart } from '@automattic/shopping-cart';
 import {
@@ -22,7 +23,9 @@ import { addQueryArgs } from '@wordpress/url';
 import { useEffect, useRef } from 'react';
 import {
 	useCheckoutCartKey,
+	useCheckoutSignupFlow,
 	useCheckoutSiteId,
+	useCheckoutSitelessType,
 	useCheckoutUser,
 } from 'calypso/my-sites/checkout/src/hooks/use-checkout-host';
 import { useCheckoutSite } from 'calypso/my-sites/checkout/src/hooks/use-checkout-site';
@@ -32,11 +35,6 @@ import { AGENCY_CHECKOUT_PATH } from '../../agency-checkout/lib/agency-checkout-
 import { loadCheckoutSupportAssignment } from '../lib/checkout-support-routing';
 
 const HELP_CENTER_STORE = HelpCenter.register();
-
-// Agencies buy WordPress.com plans too, sometimes for a WordPress.com site, but have support of
-// their own.
-const isAgencyCheckoutPath = ( pathname: string ) =>
-	pathname === '/checkout/agency' || pathname.startsWith( '/checkout/agency/' );
 
 // Renewals and domain-only purchases have no site selected, so only the cart shows they're
 // WordPress.com purchases.
@@ -70,6 +68,8 @@ export const useCheckoutHelpCenter = (): {
 	helpCenterButtonLink: string;
 } => {
 	const siteId = useCheckoutSiteId();
+	const sitelessCheckoutType = useCheckoutSitelessType();
+	const signupFlow = useCheckoutSignupFlow();
 	const { data: site } = useCheckoutSite( siteId );
 	const siteSlug = site?.slug ?? null;
 	const isLoggedIn = !! useCheckoutUser();
@@ -99,7 +99,9 @@ export const useCheckoutHelpCenter = (): {
 	// to WordPress.com support. Both checks read the cart, so nobody joins until it's ready: a
 	// renewal's cart is empty until its product is added.
 	const isWordPressComCheckout =
-		! isAgencyCheckoutPath( window.location.pathname ) &&
+		// Agencies buy WordPress.com plans too, sometimes for a WordPress.com site, but have support
+		// of their own.
+		sitelessCheckoutType !== 'a4a' &&
 		( isWordPressComSite || ( ! siteId && isWordPressComCart( responseCart.products ) ) );
 	const canJoinCheckoutSupportExperiment =
 		config.isEnabled( 'checkout/support-routing' ) &&
@@ -152,11 +154,11 @@ export const useCheckoutHelpCenter = (): {
 		// Unified onboarding help-adoption signal, tagged by step. Only in the
 		// onboarding-flow checkout and only when opening (matches the domains,
 		// use-my-domain and plans steps).
-		if ( isOpening ) {
-			const flow = new URLSearchParams( window.location.search ).get( 'flow' );
-			if ( flow === ONBOARDING_FLOW ) {
-				recordTracksEvent( 'calypso_onboarding_help_center_click', { flow, step: 'checkout' } );
-			}
+		if ( isOpening && signupFlow?.name === ONBOARDING_FLOW ) {
+			recordTracksEvent( 'calypso_onboarding_help_center_click', {
+				flow: signupFlow.name,
+				step: 'checkout',
+			} );
 		}
 
 		// When checkout support minimized it, bring it back as it was, like the Help Center's own
@@ -216,13 +218,7 @@ export const useCheckoutHelpCenter = (): {
 		} else if ( checkoutSupportVariation === 'human_only' ) {
 			// The variation grants premium support, so users without a paid plan reach a human too.
 			// The chat starts with their first message, so just opening it makes no ticket.
-			setNavigateToRoute(
-				addQueryArgs( '/odie?provider=zendesk', {
-					siteUrl: siteSlug ?? undefined,
-					siteId: siteId ?? undefined,
-					'start-on-message': 1,
-				} )
-			);
+			setNavigateToRoute( getDirectChatRoute( { siteUrl: siteSlug, siteId } ) );
 		} else {
 			setNavigateToRoute( '/odie' );
 		}

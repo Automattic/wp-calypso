@@ -21,7 +21,9 @@ import { editEntityRecordAbility } from './edit-entity-record';
 import { editorNavigateAbility } from './editor-navigate';
 import { getBlockTreeAbility } from './get-block-tree';
 import { getEditorStateAbility } from './get-editor-state';
+import { getGlobalStylesAbility } from './get-global-styles';
 import { openHelpCenterAbility } from './open-help-center';
+import { openPageAbility } from './open-page';
 import { restoreCheckpointAbility } from './restore-checkpoint';
 import { saveChangesAbility } from './save-changes';
 import { setSiteLogoAbility } from './set-site-logo';
@@ -39,6 +41,7 @@ export const EDITOR_ABILITIES: Ability[] = [
 	editEntityRecordAbility,
 	editorNavigateAbility,
 	openHelpCenterAbility,
+	openPageAbility,
 	restoreCheckpointAbility,
 	saveChangesAbility,
 	setSiteLogoAbility,
@@ -46,6 +49,7 @@ export const EDITOR_ABILITIES: Ability[] = [
 	streamPageDesignAbility,
 	getBlockTreeAbility,
 	getEditorStateAbility,
+	getGlobalStylesAbility,
 	showTemplateAbility,
 ];
 

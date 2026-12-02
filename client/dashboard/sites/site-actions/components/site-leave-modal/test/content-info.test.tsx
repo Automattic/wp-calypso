@@ -2,7 +2,8 @@
  * @vitest-environment jsdom
  */
 
-import { screen } from '@testing-library/react';
+import { screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import nock from 'nock';
 import { vi } from 'vitest';
 import { render } from '../../../../../test-utils';
@@ -33,6 +34,13 @@ function mockPurchases( purchases: object[] ) {
 		.get( '/rest/v1.2/upgrades' )
 		.query( { site: site.ID } )
 		.reply( 200, purchases );
+}
+
+function mockSiteCurrentUser( status: number, body: object ) {
+	nock( 'https://public-api.wordpress.com' )
+		.get( `/wp/v2/sites/${ site.ID }/users/me` )
+		.query( true )
+		.reply( status, body );
 }
 
 function purchase( overrides: object = {} ) {
@@ -112,6 +120,7 @@ describe( '<ContentInfo> purchase blockers', () => {
 
 	test( 'offers the leave form when nothing blocks leaving', async () => {
 		mockPurchases( [ purchase( { ID: 556, user_id: OTHER_USER_ID } ) ] );
+		mockSiteCurrentUser( 200, { id: 42, name: 'Test', slug: 'test' } );
 		renderContent();
 
 		expect( await screen.findByRole( 'button', { name: 'Leave site' } ) ).toBeVisible();
@@ -138,5 +147,35 @@ describe( '<ContentInfo> purchase blockers', () => {
 
 			expect( ( await findManagePurchases() ).getAttribute( 'href' ) ).toContain( 'site=123' );
 		} );
+	} );
+} );
+
+describe( '<ContentInfo> leave form', () => {
+	beforeEach( () => {
+		mockPurchases( [] );
+	} );
+
+	test( 'lets the user leave once their site user has loaded', async () => {
+		mockSiteCurrentUser( 200, { id: 42, name: 'Test', slug: 'test' } );
+		renderContent();
+
+		const checkbox = await screen.findByRole( 'checkbox', {
+			name: 'I understand the consequences of leaving',
+		} );
+		await waitFor( () => expect( checkbox ).toBeEnabled() );
+		await userEvent.click( checkbox );
+
+		expect( screen.getByRole( 'button', { name: 'Leave site' } ) ).toBeEnabled();
+	} );
+
+	test( 'explains why the user can’t leave when their site can’t be reached', async () => {
+		mockSiteCurrentUser( 403, { code: 'unauthorized', message: 'Could not connect.' } );
+		renderContent();
+
+		expect( await screen.findByText( /We couldn’t reach your site/ ) ).toBeVisible();
+		expect(
+			screen.getByRole( 'checkbox', { name: 'I understand the consequences of leaving' } )
+		).toBeDisabled();
+		expect( screen.getByRole( 'button', { name: 'Leave site' } ) ).toBeDisabled();
 	} );
 } );
