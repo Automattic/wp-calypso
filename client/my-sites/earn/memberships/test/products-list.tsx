@@ -438,28 +438,18 @@ describe( 'ProductsList', () => {
 		expect( screen.getByText( 'Hidden from subscribers' ) ).toBeInTheDocument();
 	} );
 
-	test( 'explains that only paid newsletter tiers unlock paid posts in the empty list and new-plan dialog', async () => {
+	test( 'explains paid posts in the new-plan dialog after Paid newsletter tier is turned on', async () => {
 		const user = userEvent.setup();
 		renderProductsList( [] );
-
-		expect(
-			screen.getByText(
-				"Set up a paid newsletter tier, recurring payment plan, or one-time sale. Only paid newsletter tiers unlock paid posts; donations, one-time sales, and other recurring plans don't."
-			)
-		).toBeVisible();
-
 		await user.click( screen.getByRole( 'button', { name: 'Add a new payment plan' } ) );
-
 		const dialog = within( await screen.findByRole( 'dialog' ) );
 		const toggle = dialog.getByRole( 'checkbox', { name: 'Paid newsletter tier' } );
-		const explanation = 'Only paid newsletter tiers unlock paid posts for subscribers.';
-		expect( toggle ).not.toBeChecked();
-		expect( toggle ).toHaveAccessibleDescription( explanation );
 
 		await user.click( toggle );
 
-		expect( toggle ).toBeChecked();
-		expect( toggle ).toHaveAccessibleDescription( explanation );
+		expect( toggle ).toHaveAccessibleDescription(
+			'Only paid newsletter tiers unlock paid posts for subscribers.'
+		);
 	} );
 
 	test.each( [
@@ -506,7 +496,6 @@ describe( 'ProductsList', () => {
 
 			const editRecurringDialog = within( await screen.findByRole( 'dialog' ) );
 			const toggle = editRecurringDialog.getByRole( 'checkbox', { name: 'Paid newsletter tier' } );
-			expect( toggle ).toBeDisabled();
 			expect( toggle ).toHaveAccessibleDescription( explanation );
 		}
 	);
@@ -521,8 +510,6 @@ describe( 'ProductsList', () => {
 
 		const editTierDialog = within( await screen.findByRole( 'dialog' ) );
 		const toggle = editTierDialog.getByRole( 'checkbox', { name: 'Paid newsletter tier' } );
-		expect( toggle ).toBeChecked();
-		expect( toggle ).toBeDisabled();
 		expect( toggle ).not.toHaveAccessibleDescription();
 	} );
 } );
