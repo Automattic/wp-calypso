@@ -7,7 +7,7 @@ import ClipboardButtonInput from 'calypso/components/clipboard-button-input';
 import Notice from 'calypso/components/notice';
 import { recordTracksEvent } from 'calypso/lib/analytics/tracks';
 import { getDomainAndPlanUpsellUrl } from 'calypso/lib/domains';
-import useSiteDomainObjects from 'calypso/lib/domains/use-site-domain-objects';
+import useSiteDomainsWithAssembler from 'calypso/lib/domains/use-site-domains-with-assembler';
 import isJetpackCloud from 'calypso/lib/jetpack/is-jetpack-cloud';
 import { useActivityPubStatus } from 'calypso/state/activitypub/use-activitypub-status';
 import { successNotice } from 'calypso/state/notices/actions';
@@ -151,7 +151,7 @@ const hasPendingDomain = ( domains ) => {
 
 const EnabledSettingsSection = ( { data, siteId } ) => {
 	const translate = useTranslate();
-	const domains = useSiteDomainObjects( siteId );
+	const domains = useSiteDomainsWithAssembler( siteId );
 	const { blogIdentifier = '' } = data;
 	const hasDomain = domains?.length > 1;
 	// if the domain has been purchased, but isn't active yet because the site is still using *.wordpress.com

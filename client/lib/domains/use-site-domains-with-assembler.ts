@@ -13,7 +13,9 @@ const selectSiteDomains = ( domains: Domain[] ): ResponseDomain[] =>
  * Returns a site's domains in the camelCase shape of the Redux domains
  * assembler. New code should read the raw domains from `siteDomainsQuery()`.
  */
-export default function useSiteDomainObjects( siteId: number | undefined ): ResponseDomain[] {
+export default function useSiteDomainsWithAssembler(
+	siteId: number | undefined
+): ResponseDomain[] {
 	const { data } = useQuery( {
 		...siteDomainsQuery( siteId ?? 0 ),
 		enabled: !! siteId,
