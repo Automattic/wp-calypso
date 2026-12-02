@@ -1,4 +1,5 @@
 import { Step } from '@automattic/onboarding';
+import { createInterpolateElement } from '@wordpress/element';
 import { sprintf } from '@wordpress/i18n';
 import { useI18n } from '@wordpress/react-i18n';
 import { useEffect } from 'react';
@@ -9,6 +10,7 @@ import { useFlowLocale } from '../../../../hooks/use-flow-locale';
 import { withLocale } from '../../../helpers/with-locale';
 import ConfirmEmail from './confirm-email';
 import { useStudentPlanEligibility } from './hooks/use-student-plan-eligibility';
+import { useStudentPlanSite } from './hooks/use-student-plan-site';
 import { Screen } from './screen';
 import type { Step as StepType } from '../../types';
 
@@ -25,6 +27,7 @@ const StudentPlanEligibility: StepType< {
 	const email = useSelector( getCurrentUserEmail ) ?? '';
 	const { data, isError, isFetching, isRefetchError, refetch } = useStudentPlanEligibility();
 	const reason = data?.reason;
+	const studentPlanSite = useStudentPlanSite( reason === 'already_owned' );
 	// `isBusy` doesn't disable the button, so a click during a check joins it instead of
 	// sending another request to the rate-limited endpoint.
 	const checkAgain = () => refetch( { cancelRefetch: false } );
@@ -64,15 +67,33 @@ const StudentPlanEligibility: StepType< {
 	}
 
 	if ( reason === 'already_owned' ) {
+		const subText = studentPlanSite
+			? createInterpolateElement(
+					/* translators: <email /> is the email address of the account and <site /> the address of the site that has the plan. */
+					__(
+						'We noticed that your account (<email />) already has an active Student plan for <site />.'
+					),
+					{
+						email: <strong>{ email }</strong>,
+						site: <strong>{ studentPlanSite.domain }</strong>,
+					}
+				)
+			: createInterpolateElement(
+					/* translators: <email /> is the email address of the account. */
+					__( 'We noticed that your account (<email />) already has an active Student plan.' ),
+					{ email: <strong>{ email }</strong> }
+				);
+
 		return (
-			<Screen
-				title={ __( 'You already have the Student plan' ) }
-				subText={ __(
-					'Your account already has an active Student plan. You can find it with your sites and purchases.'
-				) }
-			>
+			<Screen title={ __( 'You already have the Student plan' ) } subText={ subText }>
 				<div className="student-plan-eligibility__actions">
-					<Step.PrimaryButton href="/sites">{ __( 'Go to my sites' ) }</Step.PrimaryButton>
+					{ studentPlanSite ? (
+						<Step.PrimaryButton href={ `/home/${ studentPlanSite.slug }` }>
+							{ __( 'Go to my site' ) }
+						</Step.PrimaryButton>
+					) : (
+						<Step.PrimaryButton href="/sites">{ __( 'Go to my sites' ) }</Step.PrimaryButton>
+					) }
 					<Step.SecondaryButton href="/me/purchases">
 						{ __( 'View purchases' ) }
 					</Step.SecondaryButton>
