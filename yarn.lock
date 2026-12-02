@@ -14225,7 +14225,6 @@ __metadata:
     lottie-web: "npm:^5.9.6"
     lru: "npm:^3.1.0"
     mock-fs: "npm:^5.5.0"
-    mockdate: "npm:^2.0.5"
     moment: "npm:^2.31.0"
     moment-timezone: "npm:^0.5.48"
     moment-timezone-data-webpack-plugin: "npm:^1.5.1"
@@ -22179,13 +22178,6 @@ __metadata:
   version: 5.5.0
   resolution: "mock-fs@npm:5.5.0"
   checksum: 10c0/56539c9ab1d29b72c4b3b54f003808c7c51e5c82454a80fc46fd811f40401652da32412bbf26daa4eabff0e44a08eeafbeb6c885c60c1111b5429a4279efbda4
-  languageName: node
-  linkType: hard
-
-"mockdate@npm:^2.0.5":
-  version: 2.0.5
-  resolution: "mockdate@npm:2.0.5"
-  checksum: 10c0/c90418b86c070b33ddefc757861f12bdd7c4b1e465ef9645a0ef17dd4d426f3b06e4d6d2f4489421907e50b54f5f6193d5891d0098dc10395b6a203615dd6c59
   languageName: node
   linkType: hard
 
