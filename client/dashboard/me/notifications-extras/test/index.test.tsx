@@ -45,6 +45,7 @@ const defaultWpcomSettings: WpcomNotificationSettings = {
 	woopay_marketing: false,
 	gravatar_onboarding: false,
 	ai_tips: false,
+	wp_studio: false,
 };
 
 const defaultUserSettings: UserNotificationSettings = {
@@ -374,6 +375,7 @@ describe( 'NotificationsExtras', () => {
 			reports: true,
 			news_developer: true,
 			ai_tips: true,
+			wp_studio: true,
 			scheduled_updates: true,
 		} );
 
