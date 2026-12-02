@@ -1,0 +1,142 @@
+.a4a-prototype-controls {
+	position: fixed;
+	z-index: 100000;
+	border: 1px solid rgba(255, 255, 255, 0.12);
+	border-radius: 8px;
+	background: #1e1e1e;
+	color: #f0f0f0;
+	font-size: 12px;
+	line-height: 1.4;
+	box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
+	color-scheme: dark;
+
+	@supports (backdrop-filter: blur(1px)) {
+		background: rgba(30, 30, 30, 0.82);
+		backdrop-filter: blur(16px) saturate(1.4);
+	}
+
+	button {
+		font: inherit;
+		color: inherit;
+		cursor: pointer;
+	}
+}
+
+.a4a-prototype-controls__handle {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	padding: 8px 10px 8px 12px;
+	font-weight: 600;
+	cursor: grab;
+	touch-action: none;
+	user-select: none;
+
+	&:active {
+		cursor: grabbing;
+	}
+
+	button {
+		width: 22px;
+		height: 22px;
+		border: 0;
+		border-radius: 4px;
+		background: transparent;
+		font-size: 15px;
+		line-height: 1;
+
+		&:hover,
+		&:focus-visible {
+			background: rgba(255, 255, 255, 0.12);
+		}
+	}
+}
+
+.a4a-prototype-controls__body {
+	display: flex;
+	flex-direction: column;
+	gap: 10px;
+	padding: 0 10px 10px;
+}
+
+.a4a-prototype-controls__presets {
+	display: grid;
+	grid-template-columns: 1fr 1fr;
+	gap: 4px;
+
+	button {
+		padding: 6px 8px;
+		border: 1px solid rgba(255, 255, 255, 0.1);
+		border-radius: 4px;
+		background: rgba(255, 255, 255, 0.04);
+		text-align: start;
+
+		&:hover {
+			background: rgba(255, 255, 255, 0.1);
+		}
+
+		&.is-active {
+			border-color: #6d8dff;
+			background: rgba(109, 141, 255, 0.2);
+		}
+	}
+}
+
+.a4a-prototype-controls__row {
+	display: flex;
+	justify-content: space-between;
+}
+
+.a4a-prototype-controls__link {
+	padding: 2px 0;
+	border: 0;
+	background: none;
+	color: #9fb4ff;
+
+	&:hover {
+		text-decoration: underline;
+	}
+}
+
+.a4a-prototype-controls__fields {
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+}
+
+.a4a-prototype-controls__field {
+	display: flex;
+	flex-direction: column;
+	gap: 3px;
+	color: #bdbdbd;
+
+	select,
+	input {
+		height: 28px;
+		padding: 0 6px;
+		border: 1px solid rgba(255, 255, 255, 0.16);
+		border-radius: 4px;
+		background: #2a2a2a;
+		color: #f0f0f0;
+		font: inherit;
+	}
+}
+
+.a4a-prototype-controls__segments {
+	display: grid;
+	grid-template-columns: repeat(3, 1fr);
+	padding: 2px;
+	border: 1px solid rgba(255, 255, 255, 0.1);
+	border-radius: 4px;
+
+	button {
+		padding: 4px 2px;
+		border: 0;
+		border-radius: 3px;
+		background: transparent;
+
+		&.is-active {
+			background: rgba(109, 141, 255, 0.28);
+		}
+	}
+}

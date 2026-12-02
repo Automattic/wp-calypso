@@ -6,13 +6,17 @@ import {
 } from '@automattic/api-core';
 import { queryOptions } from '@tanstack/react-query';
 import { jetpackAgencyLicensesQuery } from './jetpack-agency-licenses';
+import { earningsOverride } from './prototype-overrides';
 
 export const WOOPAYMENTS_PLUGIN = 'woocommerce-payments/woocommerce-payments';
 
 export const agencyWooPaymentsDataQuery = ( agencyId: number ) =>
 	queryOptions( {
 		queryKey: [ 'agency', agencyId, 'woopayments', 'data' ],
-		queryFn: () => fetchAgencyWooPaymentsData( agencyId ),
+		queryFn: async () =>
+			( earningsOverride( 'woopayments' ) as Awaited<
+				ReturnType< typeof fetchAgencyWooPaymentsData >
+			> ) ?? fetchAgencyWooPaymentsData( agencyId ),
 	} );
 
 /**

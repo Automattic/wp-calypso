@@ -1,6 +1,7 @@
 export * from './query-client';
 
 export * from './agency';
+export * from './prototype-overrides';
 export * from './agency-amplify';
 export * from './agency-announcements';
 export * from './agency-products';

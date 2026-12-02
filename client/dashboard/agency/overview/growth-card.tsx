@@ -22,7 +22,7 @@ type GrowthCardLinks = Pick<
 	'tiers' | 'sites' | 'referrals' | 'woopayments' | 'marketplace' | 'partnerDirectory'
 >;
 
-interface GrowthItem {
+export interface GrowthItem {
 	id: string;
 	icon: JSX.Element;
 	title: string;
@@ -229,7 +229,7 @@ function getPremierContent(
 	};
 }
 
-function getContent(
+export function getContent(
 	isPending: boolean,
 	tierLevel: number,
 	links: GrowthCardLinks,

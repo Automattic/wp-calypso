@@ -13,6 +13,7 @@
 	"calypso_live_envs": { "wpcom": "calypso", "dashboard": "dashboard" },
 	"wpcom_login_url": "https://wordpress.com/log-in",
 	"features": {
+		"a4a-prototype-controls": false,
 		"a4a-home-v2": false,
 		"a4a-dashboard-opt-in": true,
 		"a4a-spacefast-promo": true,

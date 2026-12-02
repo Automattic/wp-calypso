@@ -20,6 +20,7 @@ import {
 	submitAgencyVipPartnerOpportunity,
 } from '@automattic/api-core';
 import { queryOptions, mutationOptions } from '@tanstack/react-query';
+import { applyAgencyOverrides, applyLeadMatchingOverride } from './prototype-overrides';
 import { queryClient } from './query-client';
 import type {
 	Agency,
@@ -87,7 +88,7 @@ export const activeAgencyQuery = () =>
 		queryFn: async (): Promise< Agency | null > => {
 			const data = await fetchAgency();
 			if ( Array.isArray( data ) ) {
-				return data[ 0 ] ?? null;
+				return applyAgencyOverrides( data[ 0 ] ?? null );
 			}
 			return null;
 		},
@@ -242,7 +243,7 @@ export const agencyLeadMatchingQuery = ( agencyId: number ) =>
 	queryOptions( {
 		queryKey: [ 'agency', agencyId, 'lead-matching' ] as const,
 		meta: { persist: false },
-		queryFn: () => fetchAgencyLeadMatching( agencyId ),
+		queryFn: () => applyLeadMatchingOverride( agencyId, () => fetchAgencyLeadMatching( agencyId ) ),
 		enabled: !! agencyId,
 	} );
 

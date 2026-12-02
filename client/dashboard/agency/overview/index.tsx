@@ -176,6 +176,7 @@ export default function AgencyOverview() {
 					agencyId={ agencyId }
 					tierId={ agency.tier?.id }
 					influencedRevenue={ agency.influenced_revenue ?? 0 }
+					influencedRevenueSources={ agency.influenced_revenue_by_source }
 					approvalStatus={ approvalStatus }
 					capabilities={ agency.user?.capabilities }
 					hasPartnerDirectoryListing={ hasPartnerDirectoryListing }
@@ -197,6 +198,7 @@ export default function AgencyOverview() {
 					isSchedulingCall={ isSchedulingCall }
 					onTakeTour={ openTour }
 					partnerManager={ agency.partner_manager }
+					createdAt={ agency.created_at }
 					recordTracksEvent={ recordTracksEvent }
 				/>
 			) : (

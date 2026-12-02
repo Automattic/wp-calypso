@@ -15,6 +15,7 @@ import { Card } from '../../components/card';
 import RouterLinkButton from '../../components/router-link-button';
 import { Text } from '../../components/text';
 import NewTabLabel from '../components/new-tab-label';
+import { usePrototypeOverrides } from '../components/prototype-controls/use-prototype-overrides';
 import getCurrentAgencyTier from '../tiers/get-current-agency-tier';
 import callArt from './images/welcome/call.svg';
 import referralsArt from './images/welcome/referrals.svg';
@@ -51,6 +52,12 @@ export function useWelcomeBandVisibility(
 		...userPreferenceQuery( WELCOME_BAND_DISMISSED_PREFERENCE ),
 		enabled: isEligible,
 	} );
+	// Development only: the prototype controls can open or close the band without the preference.
+	const closedOverride = usePrototypeOverrides().welcomeBandClosed;
+
+	if ( closedOverride !== undefined ) {
+		return { isVisible: isEligible && ! closedOverride, isLoading: false };
+	}
 
 	return {
 		isVisible: isEligible && isFetched && ! isDismissed,

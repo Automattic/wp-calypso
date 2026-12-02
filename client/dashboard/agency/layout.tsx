@@ -2,6 +2,7 @@ import { Outlet } from '@tanstack/react-router';
 import { PageNoticesProvider } from '../components/page-layout';
 import { AgencyNotices, SharedNoticesProvider } from './components/agency-notices';
 import EmailVerificationNotice, { useEmailToVerify } from './components/email-verification-notice';
+import PrototypeControls from './components/prototype-controls';
 import CrossoverModalHost from './crossover';
 import WelcomeNotice, { useWelcomeNoticeEligibility } from './dashboard-opt-in/welcome-notice';
 import WooDownloadModalHost from './marketplace/purchases/woo-download';
@@ -35,6 +36,7 @@ export default function AgencyLayout() {
 				</AgencyOnboardingTour>
 				<CrossoverModalHost />
 				<WooDownloadModalHost />
+				<PrototypeControls />
 			</PageNoticesProvider>
 		</SharedNoticesProvider>
 	);

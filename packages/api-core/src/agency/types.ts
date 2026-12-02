@@ -231,6 +231,20 @@ export interface Agency {
 	url: string;
 	tier?: AgencyTier;
 	influenced_revenue?: number;
+	/**
+	 * Proposed: this calendar year's influenced revenue split by where it came from. Not sent by
+	 * the API yet; only the dashboard's prototype controls fill it in.
+	 */
+	influenced_revenue_by_source?: {
+		/** What referred clients spent. */
+		referrals: number;
+		/** What the agency spent itself, at agency prices. */
+		purchases: number;
+		/** $1 for every $100 of sales on connected WooPayments stores. */
+		woopayments: number;
+		/** Store sales behind the WooPayments share. */
+		woopayments_tpv: number;
+	};
 	approval_status?: AgencyApprovalStatus | '';
 	/** False while an unpaid invoice or a missing payment method blocks new licenses. */
 	can_issue_licenses?: boolean;

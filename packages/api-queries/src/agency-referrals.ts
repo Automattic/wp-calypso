@@ -7,6 +7,7 @@ import {
 	resendReferralEmail,
 } from '@automattic/api-core';
 import { queryOptions, mutationOptions } from '@tanstack/react-query';
+import { earningsOverride } from './prototype-overrides';
 import { queryClient } from './query-client';
 import type {
 	CreateReferralParams,
@@ -68,14 +69,21 @@ function getClientReferrals( referrals: ReferralApiResponse[] ): Referral[] {
 export const referralsQuery = ( agencyId: number ) =>
 	queryOptions( {
 		queryKey: [ 'agency', agencyId, 'referrals' ] as const,
-		queryFn: async () => getClientReferrals( await fetchReferrals( agencyId ) ),
+		queryFn: async () =>
+			getClientReferrals(
+				( earningsOverride( 'referrals' ) as Awaited< ReturnType< typeof fetchReferrals > > ) ??
+					( await fetchReferrals( agencyId ) )
+			),
 		enabled: !! agencyId,
 	} );
 
 export const referralCommissionPayoutQuery = ( agencyId: number ) =>
 	queryOptions( {
 		queryKey: [ 'agency', agencyId, 'referral-commission-payout' ] as const,
-		queryFn: () => fetchReferralCommissionPayout( agencyId ),
+		queryFn: async () =>
+			( earningsOverride( 'payout' ) as Awaited<
+				ReturnType< typeof fetchReferralCommissionPayout >
+			> ) ?? fetchReferralCommissionPayout( agencyId ),
 		enabled: !! agencyId,
 	} );
 

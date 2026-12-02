@@ -11,6 +11,7 @@ import {
 } from '@automattic/api-core';
 import { mutationOptions, queryOptions } from '@tanstack/react-query';
 import { invalidateAgencyLicenses } from './jetpack-agency-licenses';
+import { earningsOverride } from './prototype-overrides';
 import { queryClient } from './query-client';
 import type { ProvisionAgencyDevSiteParams, ProvisionAgencySiteParams } from '@automattic/api-core';
 
@@ -20,7 +21,10 @@ import type { ProvisionAgencyDevSiteParams, ProvisionAgencySiteParams } from '@a
 export const agencySitesWithPluginsQuery = ( agencyId: number, plugins: string[] ) =>
 	queryOptions( {
 		queryKey: [ 'agency', agencyId, 'sites-with-plugins', plugins ],
-		queryFn: () => fetchAgencySitesWithPlugins( agencyId, plugins ),
+		queryFn: async () =>
+			( earningsOverride( 'stores' ) as Awaited<
+				ReturnType< typeof fetchAgencySitesWithPlugins >
+			> ) ?? fetchAgencySitesWithPlugins( agencyId, plugins ),
 	} );
 
 // The development license of one of the agency's sites, which a referral hands to the client.

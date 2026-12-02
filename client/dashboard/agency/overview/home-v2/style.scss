@@ -1,16 +1,308 @@
-// The bar wraps on narrow screens: badge and caption first, the progress bar on its own line.
-.a4a-home-tier-bar__progress {
-	flex: 1 1 160px;
-	min-width: 120px;
+// Every tier as an equal segment: tier targets jump from $5,000 to $100,000, so to scale the early tiers would vanish.
+// The segments read as one bar: 2px seams, rounded only at its two ends.
+.a4a-home-tier-bar__track {
+	display: grid;
+	grid-template-columns: repeat(5, minmax(0, 1fr));
+	column-gap: 2px;
 }
 
-.a4a-home-tier-bar__caption {
-	flex: 0 1 auto;
+.a4a-home-tier-bar {
+	--a4a-tier-indicator: var(--wp-admin-theme-color);
+	--a4a-tier-track: var(--color-gray-100, #f0f0f0);
 }
 
-.a4a-home-tier-bar__row > a,
-.a4a-home-tier-bar__end {
-	margin-inline-start: auto;
+.a4a-home-tier-bar .a4a-home-tier-bar__track-bar {
+	height: 8px;
+	border-radius: 16px;
+	background-color: var(--a4a-tier-track);
+}
+
+// The segment you point at, or whose card is open, darkens.
+button.a4a-home-tier-bar__segment:hover,
+button.a4a-home-tier-bar__segment.is-open {
+	--a4a-tier-indicator: var(--wp-admin-theme-color-darker-20, #183ad6);
+	--a4a-tier-track: var(--color-gray-200, #dcdcde);
+}
+
+.a4a-home-tier-bar__segment-progress {
+	width: 100%;
+}
+
+.a4a-home-tier-bar__track,
+.a4a-home-tier-bar__mini {
+	.a4a-home-tier-bar__track-bar {
+		border-radius: 0;
+	}
+
+	> :first-of-type .a4a-home-tier-bar__track-bar,
+	> .a4a-home-tier-bar__segment-progress:first-of-type .a4a-home-tier-bar__track-bar {
+		border-start-start-radius: 16px;
+		border-end-start-radius: 16px;
+	}
+
+	> :last-of-type .a4a-home-tier-bar__track-bar,
+	> .a4a-home-tier-bar__segment-progress:last-of-type .a4a-home-tier-bar__track-bar {
+		border-start-end-radius: 16px;
+		border-end-end-radius: 16px;
+	}
+}
+
+.a4a-home-tier-bar__segment {
+	display: flex;
+	flex-direction: column;
+	gap: 6px;
+	padding: 0;
+	border: 0;
+	background: none;
+	text-align: start;
+	cursor: pointer;
+	color: inherit;
+	font: inherit;
+
+	&:focus-visible {
+		outline: 2px solid var(--wp-admin-theme-color);
+		outline-offset: 4px;
+		border-radius: 2px;
+	}
+}
+
+// Each dot is a tier: its name sits over the dot, at the end of the step that reaches it.
+// The step's money (or status) sits under the same dot, so each tier reads as name over target.
+.a4a-home-tier-bar__segment-text,
+.a4a-home-tier-bar__segment-meta {
+	display: flex;
+	justify-content: flex-end;
+	padding-inline: 12px 0;
+
+	.a4a-home-tier-bar__segment:first-child & {
+		padding-inline-start: 0;
+	}
+
+	> * {
+		min-width: 0;
+		overflow: hidden;
+		white-space: nowrap;
+		text-overflow: ellipsis;
+	}
+
+	// Joined: the bar's starting point, on the left of the first step, with its date under it.
+	> .a4a-home-tier-bar__segment-start {
+		flex-shrink: 0;
+		margin-inline-end: auto;
+		padding-inline-end: 8px;
+	}
+}
+
+.a4a-home-tier-bar__segment-text {
+	margin-block-end: 4px;
+}
+
+
+.a4a-home-tier-bar__segment-meta {
+	margin-block-start: 4px;
+}
+
+.a4a-home-tier-bar__segment-value.is-unlocked {
+	color: var(--color-success, #008a20);
+}
+
+.a4a-home-tier-bar__segment-value.is-next {
+	color: var(--wp-admin-theme-color);
+}
+
+.a4a-home-tier-bar__bar {
+	position: relative;
+	display: block;
+}
+
+.a4a-home-tier-bar .a4a-home-tier-bar__bar .a4a-home-tier-bar__track-bar {
+	height: 12px;
+}
+
+// Stripes move only while you point at the step or have it selected.
+button.a4a-home-tier-bar__segment:hover .a4a-home-tier-bar__bar.is-next .a4a-home-tier-bar__track-bar,
+button.a4a-home-tier-bar__segment.is-selected .a4a-home-tier-bar__bar.is-next .a4a-home-tier-bar__track-bar {
+	@media not (prefers-reduced-motion) {
+		animation: a4a-home-tier-bar-busy 0.8s linear infinite;
+	}
+}
+
+@keyframes a4a-home-tier-bar-busy {
+	to {
+		background-position: 12px 0;
+	}
+}
+
+// Selected (its card pinned open): the step's name and status take the brand colour.
+button.a4a-home-tier-bar__segment.is-selected .a4a-home-tier-bar__segment-text > *,
+button.a4a-home-tier-bar__segment.is-selected .a4a-home-tier-bar__segment-meta > * {
+	color: var(--wp-admin-theme-color);
+}
+
+// Each step is the climb to the milestone at its end: a dot in the seam after it (inside the
+// bar's end for the last), the bar's colour once the step is complete, grey before. A white ring sets it off.
+.a4a-home-tier-bar__dot {
+	position: absolute;
+	z-index: 1;
+	top: -1px;
+	inset-inline-end: -8px;
+	width: 14px;
+	height: 14px;
+	box-sizing: border-box;
+	border: 2px solid var(--color-surface, #fff);
+	border-radius: 50%;
+	background: var(--color-gray-300, #c3c4c7);
+	pointer-events: none;
+
+	.is-complete > & {
+		background: var(--a4a-tier-indicator);
+	}
+
+	.a4a-home-tier-bar__segment:last-child & {
+		inset-inline-end: 0;
+	}
+
+	&.is-start {
+		inset-inline: 0 auto;
+		background: var(--wp-admin-theme-color);
+	}
+
+	// Finished steps: the same dot with a small check in it.
+	&.is-done {
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		color: var(--color-surface, #fff);
+
+		svg {
+			display: block;
+		}
+	}
+
+	&.is-start.is-done {
+		inset-inline: 0 auto;
+	}
+}
+
+// You are here: a line down from the end of the fill to a badge with this year's total.
+.a4a-home-tier-bar__marker {
+	position: absolute;
+	z-index: 2;
+	top: 0;
+	width: 0;
+	height: 22px;
+	border-inline-start: 1px solid var(--wp-admin-theme-color);
+	pointer-events: none;
+}
+
+.a4a-home-tier-bar__marker-badge {
+	position: absolute;
+	top: 100%;
+	inset-inline-start: 0;
+	padding: 0 6px;
+	border-radius: 4px;
+	background: var(--wp-admin-theme-color);
+	color: var(--color-surface, #fff);
+	font-size: 12px;
+	font-weight: 500;
+	line-height: 20px;
+	white-space: nowrap;
+
+	// Past halfway the badge hangs back from the line, so it never runs into the step's own value.
+	.is-past-half > & {
+		inset-inline: auto 0;
+	}
+}
+
+// Finished steps stay blue, one run of fill up to where you are.
+.a4a-home-tier-bar__bar.is-complete,
+.a4a-home-tier-bar__segment-progress.is-complete {
+	--a4a-tier-indicator: var(--wp-admin-theme-color);
+}
+
+button.a4a-home-tier-bar__segment:hover .a4a-home-tier-bar__bar.is-complete,
+button.a4a-home-tier-bar__segment.is-open .a4a-home-tier-bar__bar.is-complete {
+	--a4a-tier-indicator: var(--wp-admin-theme-color-darker-20);
+}
+
+// The fill of the step in progress ends in a full round edge.
+.a4a-home-tier-bar__bar.is-next .a4a-home-tier-bar__track-bar > *,
+.a4a-home-tier-bar__segment-progress.is-next .a4a-home-tier-bar__track-bar > * {
+	border-start-end-radius: 16px;
+	border-end-end-radius: 16px;
+}
+
+// The step in progress: barber-pole stripes on its track, under its fill.
+.a4a-home-tier-bar__bar.is-next .a4a-home-tier-bar__track-bar,
+.a4a-home-tier-bar__segment-progress.is-next .a4a-home-tier-bar__track-bar {
+	background-image:
+		linear-gradient(
+			-45deg,
+			color-mix(in srgb, var(--wp-admin-theme-color) 22%, transparent) 25%,
+			transparent 25%,
+			transparent 50%,
+			color-mix(in srgb, var(--wp-admin-theme-color) 22%, transparent) 50%,
+			color-mix(in srgb, var(--wp-admin-theme-color) 22%, transparent) 75%,
+			transparent 75%
+		);
+	background-size: 12px 12px;
+
+}
+
+.a4a-home-tier-bar__mini {
+	display: grid;
+	grid-template-columns: repeat(5, minmax(0, 1fr));
+	gap: 2px;
+}
+
+// Steps before the agency's own tier shrink to stubs (columns set in tier-bar.tsx).
+.a4a-home-tier-bar__segment.is-collapsed {
+	.a4a-home-tier-bar__segment-text,
+	.a4a-home-tier-bar__segment-meta {
+		visibility: hidden;
+	}
+
+	.a4a-home-tier-bar__dot {
+		display: none;
+	}
+}
+
+// One card that slides between segments as the pointer moves.
+.a4a-home-tier-bar__popover.components-popover.can-slide {
+	@media not (prefers-reduced-motion) {
+		transition: transform 0.15s ease-out, left 0.15s ease-out, top 0.15s ease-out;
+	}
+}
+
+// One column of benefits.
+.a4a-home-tier-bar__details {
+	width: min(360px, calc(100vw - 32px));
+
+	&:focus {
+		outline: none;
+	}
+}
+
+.a4a-home-tier-bar__details-head {
+	display: flex;
+	flex-direction: column;
+	padding: 16px 16px 0;
+}
+
+.a4a-home-tier-bar__details-body {
+	padding: 16px;
+}
+
+.a4a-home-tier-bar__benefits {
+	display: grid;
+	gap: 16px;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+
+	p {
+		margin: 0;
+	}
 }
 
 .a4a-home-action-icon {
@@ -23,6 +315,33 @@
 	border-radius: 4px;
 	background: var(--color-gray-100);
 	color: var(--color-gray-700);
+}
+
+.a4a-home-action-icon--small {
+	width: 32px;
+	height: 32px;
+}
+
+.a4a-home-tier-bar__benefit {
+	display: flex;
+	gap: 12px;
+	align-items: flex-start;
+}
+
+// Icons in the brand colour, on their own: no box.
+.a4a-home-tier-bar__benefit-action {
+	display: block;
+	margin-block-start: 4px;
+}
+
+.a4a-home-tier-bar__benefit-icon {
+	display: flex;
+	flex-shrink: 0;
+	color: var(--wp-admin-theme-color);
+
+	svg {
+		fill: currentColor;
+	}
 }
 
 .a4a-home-action-button {
@@ -54,16 +373,169 @@
 	margin-top: auto;
 }
 
-// Phones and tablets: badge and target on the first line, the bar on its own line below.
-@media (max-width: 960px) {
-	.a4a-home-tier-bar__progress {
-		order: 1;
-		flex-basis: 100%;
+// The welcome notice under the track, with a caret pointing up at the agency's step.
+.a4a-home-you-are-here {
+	position: relative;
+	margin-top: 4px;
+
+	&::before {
+		content: "";
+		position: absolute;
+		z-index: 1;
+		top: -6px;
+		inset-inline-start: calc(var(--a4a-pointer-x, 50%) - 6px);
+		width: 12px;
+		height: 12px;
+		transform: rotate(45deg);
+		background: var(--wpds-color-background-surface-info-weak, #f3f9ff);
+		border-top: 1px solid var(--wpds-color-stroke-surface-info, #acc5e2);
+		border-left: 1px solid var(--wpds-color-stroke-surface-info, #acc5e2);
+	}
+}
+
+// Under review: the same stripes in grey. Nothing is filling yet; it's a wait.
+.a4a-home-tier-bar__bar.is-waiting .a4a-home-tier-bar__track-bar,
+.a4a-home-tier-bar__segment-progress.is-waiting .a4a-home-tier-bar__track-bar {
+	background-image:
+		linear-gradient(
+			-45deg,
+			var(--color-gray-200, #dcdcde) 25%,
+			transparent 25%,
+			transparent 50%,
+			var(--color-gray-200, #dcdcde) 50%,
+			var(--color-gray-200, #dcdcde) 75%,
+			transparent 75%
+		);
+	background-size: 12px 12px;
+}
+
+button.a4a-home-tier-bar__segment:hover .a4a-home-tier-bar__bar.is-waiting .a4a-home-tier-bar__track-bar,
+button.a4a-home-tier-bar__segment.is-selected .a4a-home-tier-bar__bar.is-waiting .a4a-home-tier-bar__track-bar {
+	@media not (prefers-reduced-motion) {
+		animation: a4a-home-tier-bar-busy 0.8s linear infinite;
+	}
+}
+
+// Money and growth cards: three across when there's room, stacked when there isn't.
+.a4a-home-v2__cards {
+	display: grid;
+	grid-template-columns: 1fr;
+	gap: 16px;
+}
+
+// Two across with the odd card the full width under them, three across on wide screens.
+
+@media (min-width: 782px) {
+	.a4a-home-v2__cards {
+		grid-template-columns: 1fr 1fr;
+
+		> :last-child:nth-child(odd) {
+			grid-column: 1 / -1;
+		}
+	}
+}
+
+@media (min-width: 1280px) {
+	.a4a-home-v2__cards {
+		grid-template-columns: repeat(3, 1fr);
+
+		> :last-child:nth-child(odd) {
+			grid-column: auto;
+		}
+	}
+}
+
+// The two Home money cards: same shell, footnote pinned to the bottom so the pair lines up.
+.a4a-home-money {
+	height: 100%;
+}
+
+.a4a-home-money__body {
+	display: flex;
+	flex-direction: column;
+	gap: 16px;
+	height: 100%;
+	box-sizing: border-box;
+	padding: 24px;
+}
+
+.a4a-home-money__head {
+	flex: 1;
+	min-width: 0;
+}
+
+.a4a-home-money__visual {
+	flex: none;
+}
+
+// The value leads: big, tight, tabular so the three cards' figures sit alike.
+.a4a-home-money__total {
+	display: flex;
+	align-items: baseline;
+	gap: 6px;
+	font-size: 48px;
+	font-weight: 500;
+	line-height: 52px;
+	letter-spacing: -0.02em;
+	font-variant-numeric: tabular-nums;
+}
+
+.a4a-home-money__total-suffix {
+	color: var(--color-gray-600, #646970);
+	font-size: 20px;
+	line-height: 1;
+	letter-spacing: 0;
+}
+
+.a4a-home-money__rows {
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.a4a-home-money__row + .a4a-home-money__row {
+	border-top: 1px solid var(--color-gray-100, #dcdcde);
+}
+
+.a4a-home-money__row-inner {
+	display: flex;
+	align-items: flex-start;
+	gap: 8px;
+	padding: 10px 0;
+	color: inherit;
+	text-decoration: none;
+
+	&:is(a):hover .a4a-home-money__label > :first-child {
+		text-decoration: underline;
 	}
 
-	.a4a-home-tier-bar__row > a,
-	.a4a-home-tier-bar__end {
-		order: 2;
-		margin-inline-start: 0;
+	&:is(a):focus-visible {
+		outline: 2px solid var(--wp-admin-theme-color, #3858e9);
+		outline-offset: 2px;
+		border-radius: 2px;
 	}
+}
+
+.a4a-home-money__label {
+	display: flex;
+	flex: 1;
+	flex-direction: column;
+	min-width: 0;
+}
+
+.a4a-home-money__swatch {
+	flex: none;
+	width: 10px;
+	height: 10px;
+	margin-top: 5px;
+	border-radius: 50%;
+}
+
+.a4a-home-money__chevron {
+	flex: none;
+	fill: var(--color-gray-600, #646970);
+}
+
+.a4a-home-money__footnote {
+	margin-top: auto;
 }

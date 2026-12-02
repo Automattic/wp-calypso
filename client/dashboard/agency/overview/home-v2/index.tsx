@@ -1,24 +1,17 @@
 import { userPreferenceOptimisticMutation } from '@automattic/api-queries';
 import { useMutation } from '@tanstack/react-query';
-import {
-	Button,
-	__experimentalHStack as HStack,
-	__experimentalVStack as VStack,
-} from '@wordpress/components';
+import { __experimentalVStack as VStack } from '@wordpress/components';
 import { useViewportMatch } from '@wordpress/compose';
 import { __, sprintf } from '@wordpress/i18n';
 import {
 	calendar,
-	close,
 	commentAuthorAvatar,
 	currencyDollar,
 	globe,
 	pages,
 	store,
 } from '@wordpress/icons';
-import Grid from '../../../components/grid';
-import { SectionHeader } from '../../../components/section-header';
-import { Text } from '../../../components/text';
+import { Notice, NoticeActionButton } from '../../../components/notice';
 import { WELCOME_BAND_DISMISSED_PREFERENCE } from '../../onboarding-tour/welcome-band';
 import getCurrentAgencyTier from '../../tiers/get-current-agency-tier';
 import { TIER_OVERVIEW_CONTENT } from '../constants';
@@ -26,17 +19,19 @@ import { SingleEventCard } from '../event-card';
 import { getLeadMatchingContactAnnouncement } from '../events';
 import GrowthCard from '../growth-card';
 import MatchingProfileCard from '../matching-profile-card';
-import ReferralEarningsCard from '../referral-earnings-card';
-import WooPaymentsRevenueCard from '../woopayments-revenue-card';
 import ActionList from './action-list';
+import EarningsCard from './earnings-card';
+import GrowCard from './grow-card';
+import InfluencedRevenueCard from './influenced-revenue-card';
 import NewsRow from './news-row';
 import PreviewCards from './preview-cards';
-import TierBar from './tier-bar';
+import TierBar, { getStepCenter } from './tier-bar';
 import type { ActionItem } from './action-list';
 import type { PreviewItem } from './preview-cards';
 import type { AgencyTierType, RecordTracksEvent } from '../../tiers/types';
 import type { AgencyOverviewLinks } from '../overview-content';
-import type { AgencyApprovalStatus, AgencyPartnerManager } from '@automattic/api-core';
+import type { Agency, AgencyApprovalStatus, AgencyPartnerManager } from '@automattic/api-core';
+import type { CSSProperties } from 'react';
 
 import './style.scss';
 
@@ -46,6 +41,8 @@ export interface HomeV2Props {
 	agencyId: number;
 	tierId?: AgencyTierType;
 	influencedRevenue: number;
+	/** This year's influenced revenue by source, when known (not sent by the API yet). */
+	influencedRevenueSources?: Agency[ 'influenced_revenue_by_source' ];
 	approvalStatus?: AgencyApprovalStatus | '';
 	capabilities?: string[];
 	hasPartnerDirectoryListing?: boolean;
@@ -64,15 +61,19 @@ export interface HomeV2Props {
 	isSchedulingCall?: boolean;
 	onTakeTour: () => void;
 	partnerManager?: AgencyPartnerManager | null;
+	/** When the agency signed up. */
+	createdAt?: string;
 	recordTracksEvent?: RecordTracksEvent;
 }
 
 function Greeting( {
 	isPending,
 	firstName,
+	pointerX,
 	onTakeTour,
 }: {
 	isPending: boolean;
+	pointerX: string;
 	firstName?: string;
 	onTakeTour: () => void;
 } ) {
@@ -81,13 +82,15 @@ function Greeting( {
 		userPreferenceOptimisticMutation( WELCOME_BAND_DISMISSED_PREFERENCE )
 	);
 	let text: string = isPending
-		? __( 'Welcome. We’re reviewing your account.' )
+		? __( 'Welcome. We’re reviewing your account. Most are approved within one business day.' )
 		: __( 'Your account is ready.' );
 	if ( firstName ) {
 		text = isPending
 			? sprintf(
 					/* translators: %s is the user's first name */
-					__( 'Welcome, %s. We’re reviewing your account.' ),
+					__(
+						'Welcome, %s. We’re reviewing your account. Most are approved within one business day.'
+					),
 					firstName
 				)
 			: sprintf(
@@ -96,23 +99,24 @@ function Greeting( {
 					firstName
 				);
 	}
+	// The caret sits under the middle of the step in progress; the track is as wide as this notice.
 	return (
-		<HStack justify="space-between" alignment="center" wrap>
-			<Text size={ 15 } lineHeight="24px">
+		<div
+			className="a4a-home-you-are-here"
+			style={ { '--a4a-pointer-x': pointerX } as CSSProperties }
+		>
+			<Notice
+				title={ __( 'You are here' ) }
+				actions={
+					<NoticeActionButton variant="outline" onClick={ onTakeTour }>
+						{ __( 'Take the tour' ) }
+					</NoticeActionButton>
+				}
+				onClose={ () => saveDismissed( true ) }
+			>
 				{ text }
-			</Text>
-			<HStack spacing={ 2 } expanded={ false }>
-				<Button variant="link" onClick={ onTakeTour }>
-					{ __( 'Take the tour' ) }
-				</Button>
-				<Button
-					size="small"
-					icon={ close }
-					label={ __( 'Close' ) }
-					onClick={ () => saveDismissed( true ) }
-				/>
-			</HStack>
-		</HStack>
+			</Notice>
+		</div>
 	);
 }
 
@@ -126,6 +130,7 @@ export default function HomeV2( {
 	agencyId,
 	tierId,
 	influencedRevenue,
+	influencedRevenueSources,
 	approvalStatus,
 	capabilities,
 	hasPartnerDirectoryListing,
@@ -141,6 +146,7 @@ export default function HomeV2( {
 	isSchedulingCall,
 	onTakeTour,
 	partnerManager,
+	createdAt,
 	recordTracksEvent,
 }: HomeV2Props ) {
 	const isSmallViewport = useViewportMatch( 'medium', '<' );
@@ -272,16 +278,24 @@ export default function HomeV2( {
 
 	return (
 		<VStack spacing={ isSmallViewport ? 4 : 6 } className="a4a-home-v2">
-			<TierBar
-				stage={ stage }
-				tierId={ tierId }
-				influencedRevenue={ influencedRevenue }
-				contactSupport={ links.contactSupport }
-				recordTracksEvent={ recordTracksEvent }
-			/>
-			{ showGreeting && ! isRejected && (
-				<Greeting isPending={ isPending } firstName={ firstName } onTakeTour={ onTakeTour } />
-			) }
+			<VStack spacing={ 3 }>
+				<TierBar
+					stage={ stage }
+					tierId={ tierId }
+					influencedRevenue={ influencedRevenue }
+					contactSupport={ links.contactSupport }
+					createdAt={ createdAt }
+					recordTracksEvent={ recordTracksEvent }
+				/>
+				{ showGreeting && ! isRejected && (
+					<Greeting
+						isPending={ isPending }
+						firstName={ firstName }
+						pointerX={ getStepCenter( stage, tierId ) }
+						onTakeTour={ onTakeTour }
+					/>
+				) }
+			</VStack>
 
 			{ isPending && (
 				<>
@@ -312,26 +326,30 @@ export default function HomeV2( {
 						/>
 					) }
 					{ showEarnings && (
-						<VStack spacing={ 3 }>
-							<SectionHeader level={ 3 } title={ __( 'Your earnings' ) } />
-							<Grid
-								templateColumns="repeat( auto-fit, minmax( min( 100%, 320px ), 1fr ) )"
-								gap="md"
-							>
-								<ReferralEarningsCard
-									agencyId={ agencyId }
-									referralsHref={ links.referrals }
-									recordTracksEvent={ recordTracksEvent }
+						<div className="a4a-home-v2__cards">
+							{ influencedRevenueSources && influencedRevenue > 0 && (
+								<InfluencedRevenueCard
+									total={ influencedRevenue }
+									sources={ influencedRevenueSources }
 								/>
-								<WooPaymentsRevenueCard
-									agencyId={ agencyId }
-									woopaymentsHref={ links.woopayments }
-									recordTracksEvent={ recordTracksEvent }
-								/>
-							</Grid>
-						</VStack>
+							) }
+							<EarningsCard
+								agencyId={ agencyId }
+								referralsHref={ links.referrals }
+								woopaymentsHref={ links.woopayments }
+								recordTracksEvent={ recordTracksEvent }
+							/>
+							<GrowCard
+								tierId={ tierId }
+								influencedRevenue={ influencedRevenue }
+								capabilities={ capabilities }
+								hasPartnerDirectoryListing={ hasPartnerDirectoryListing }
+								links={ links }
+								recordTracksEvent={ recordTracksEvent }
+							/>
+						</div>
 					) }
-					{ hasCommissionActivity && (
+					{ hasCommissionActivity && ! showEarnings && (
 						<GrowthCard
 							capabilities={ capabilities }
 							hasPartnerDirectoryListing={ hasPartnerDirectoryListing }
