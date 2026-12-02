@@ -891,11 +891,9 @@ $with-sidebar-min-page-width: 1114px;
 			&:only-child {
 				padding: 0;
 			}
-			@media (hover: hover) {
-				&:hover {
-					svg.gridicons-pinned path {
-						fill: var(--color-link);
-					}
+			&:hover {
+				svg.gridicons-pinned path {
+					fill: var(--color-link);
 				}
 			}
 		}
