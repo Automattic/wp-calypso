@@ -2,7 +2,6 @@ import { archiveAmplifyReportMutation, retryAmplifyReportMutation } from '@autom
 import { useIsMutating, useMutation } from '@tanstack/react-query';
 import {
 	Button,
-	ExternalLink,
 	Modal,
 	__experimentalHStack as HStack,
 	__experimentalVStack as VStack,
@@ -12,7 +11,7 @@ import { filterSortAndPaginate } from '@wordpress/dataviews';
 import { __, sprintf } from '@wordpress/i18n';
 import { box as archiveBoxIcon } from '@wordpress/icons';
 import { store as noticesStore } from '@wordpress/notices';
-import { Badge } from '@wordpress/ui';
+import { Badge, Link } from '@wordpress/ui';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useAnalytics } from '../../app/analytics';
 import { useIntlLocale } from '../../app/locale';
@@ -181,7 +180,7 @@ export default function AmplifyReportsList( {
 } ) {
 	const { recordTracksEvent } = useAnalytics();
 	const locale = useIntlLocale();
-	const { createSuccessNotice, createErrorNotice } = useDispatch( noticesStore );
+	const { createErrorNotice } = useDispatch( noticesStore );
 	const [ view, setView ] = useState< View >( DEFAULT_VIEW );
 	const [ reportToArchive, setReportToArchive ] = useState< AmplifyReport | null >( null );
 	const reportsRef = useRef< HTMLDivElement >( null );
@@ -200,7 +199,15 @@ export default function AmplifyReportsList( {
 		mutate: retryReport,
 		isPending: isRetryPending,
 		variables: retryVariables,
-	} = useMutation( retryAmplifyReportMutation( agencyId ) );
+	} = useMutation(
+		withSnackbar( retryAmplifyReportMutation( agencyId ), {
+			success: __( 'Report restarted. Retries don’t count toward your allowance.' ),
+			error: ( error ) =>
+				( error as { code?: string } )?.code === 'amplify_report_retry_limit_reached'
+					? __( 'This report was already retried. Start a new report instead.' )
+					: __( 'Failed to restart the report.' ),
+		} )
+	);
 	const retryingId = isRetryPending ? retryVariables : null;
 	const { downloadReportPdf, downloadingId } = useDownloadReportPdf( agencyId );
 	const onDownload = useCallback(
@@ -223,22 +230,9 @@ export default function AmplifyReportsList( {
 				report_id: item.id,
 				mode: item.mode,
 			} );
-			retryReport( item.id, {
-				onSuccess: () =>
-					createSuccessNotice(
-						__( 'Report restarted. Retries don’t count toward your allowance.' ),
-						{ type: 'snackbar' }
-					),
-				onError: ( error ) =>
-					createErrorNotice(
-						( error as { code?: string } )?.code === 'amplify_report_retry_limit_reached'
-							? __( 'This report was already retried. Start a new report instead.' )
-							: __( 'Failed to restart the report.' ),
-						{ type: 'snackbar' }
-					),
-			} );
+			retryReport( item.id );
 		},
-		[ createErrorNotice, createSuccessNotice, recordTracksEvent, retryReport ]
+		[ recordTracksEvent, retryReport ]
 	);
 
 	const fields = useMemo< Field< AmplifyReport >[] >(
@@ -272,9 +266,9 @@ export default function AmplifyReportsList( {
 				getValue: ( { item } ) => displayUrl( item.url ),
 				render: ( { item } ) => (
 					<VStack spacing={ 0 }>
-						<ExternalLink className="dataviews-url-field" href={ item.url }>
+						<Link openInNewTab className="dataviews-url-field" href={ item.url }>
 							{ displayUrl( item.url ) }
-						</ExternalLink>
+						</Link>
 						{ item.status === 'failed' && (
 							<Text intent="error" size={ 12 }>
 								{ __(

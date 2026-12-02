@@ -1,5 +1,6 @@
 import { HostingFeatures } from '@automattic/api-core';
 import { siteBySlugQuery } from '@automattic/api-queries';
+import { isEnabled } from '@automattic/calypso-config';
 import { isSupportSession } from '@automattic/calypso-support-session';
 import { useQuery } from '@tanstack/react-query';
 import { __experimentalVStack as VStack } from '@wordpress/components';
@@ -8,6 +9,7 @@ import {
 	backup,
 	category,
 	chartBar,
+	cloud,
 	code,
 	formatListBullets,
 	globe,
@@ -19,6 +21,7 @@ import {
 	siteRoute,
 	siteOverviewRoute,
 	siteDeploymentsRoute,
+	siteEdgeRulesRoute,
 	sitePerformanceRoute,
 	siteMonitoringRoute,
 	siteLogsRoute,
@@ -188,6 +191,13 @@ function SiteMenuSidebar( { site }: { site: Site } ) {
 						{ __( 'Scan' ) }
 					</SidebarMenuItem>
 				) ) }
+			{ isEnabled( 'hosting/edge-rules' ) &&
+				isAvailable( siteEdgeRulesRoute ) &&
+				siteTypeSupports.edgeRules && (
+					<SidebarMenuItem icon={ cloud } to={ `/sites/${ siteSlug }/edge-rules` }>
+						{ __( 'Edge rules' ) }
+					</SidebarMenuItem>
+				) }
 			{ isAvailable( siteDeploymentsRoute ) && siteTypeSupports.deployments && (
 				<SidebarMenuItem icon={ code } to={ `/sites/${ siteSlug }/deployments` }>
 					{ __( 'Deployments' ) }

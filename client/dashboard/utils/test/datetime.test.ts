@@ -1,5 +1,5 @@
 import { dateI18n } from '@wordpress/date';
-import MockDate from 'mockdate';
+import { vi } from 'vitest';
 import {
 	parseYmdLocal,
 	formatYmd,
@@ -95,11 +95,11 @@ describe( 'datetime utils (site-time)', () => {
 
 	describe( 'getCalendarDaysUntil', () => {
 		beforeEach( () => {
-			MockDate.set( '2026-02-24T12:00:00Z' );
+			vi.setSystemTime( '2026-02-24T12:00:00Z' );
 		} );
 
 		afterEach( () => {
-			MockDate.reset();
+			vi.useRealTimers();
 		} );
 
 		test( 'counts calendar days, not elapsed 24-hour periods', () => {
@@ -126,11 +126,11 @@ describe( 'datetime utils (site-time)', () => {
 
 	describe( 'getRelativeTimeString', () => {
 		beforeEach( () => {
-			MockDate.set( '2026-02-24T12:00:00Z' );
+			vi.setSystemTime( '2026-02-24T12:00:00Z' );
 		} );
 
 		afterEach( () => {
-			MockDate.reset();
+			vi.useRealTimers();
 		} );
 
 		test( 'describes upcoming dates in days', () => {
@@ -157,11 +157,11 @@ describe( 'datetime utils (site-time)', () => {
 
 	describe( 'getRelativeDayString', () => {
 		beforeEach( () => {
-			MockDate.set( '2026-02-24T12:00:00Z' );
+			vi.setSystemTime( '2026-02-24T12:00:00Z' );
 		} );
 
 		afterEach( () => {
-			MockDate.reset();
+			vi.useRealTimers();
 		} );
 
 		test( 'never drops below day granularity', () => {

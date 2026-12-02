@@ -136,10 +136,7 @@ nock( 'https://public-api.wordpress.com' )
 
 ```tsx
 const scope = nock( 'https://public-api.wordpress.com' )
-	.post( '/rest/v1.1/me/preferences', ( body ) => {
-		// optionally inspect the request body
-		return true;
-	} )
+	.post( '/rest/v1.1/me/preferences' )
 	.reply( 200, { calypso_preferences: {} } );
 
 // …trigger the mutation…
@@ -167,28 +164,34 @@ nock( 'https://public-api.wordpress.com' )
 
 #### Asserting the request body
 
-Assert the request body inside nock's body callback using `expect` matchers, then use
-`scope.isDone()` to verify the request was actually made.
+Record the request body in the reply, then assert on it once `scope.isDone()` shows the request
+was made. Don't assert inside a body-matcher function (`.post( path, ( body ) => … )`): nock runs
+those for other requests to the same host too, so a failing `expect` there breaks an unrelated
+request instead of failing the test. When the test can name every field the request sends, pass
+the body as an object instead (`.post( path, { version: '8.3' } )`): nock matches it exactly
+without throwing, though a mismatch leaves the request unmatched rather than showing a diff.
 
 ```tsx
+let body: unknown;
 const scope = nock( 'https://public-api.wordpress.com' )
-	.post( '/rest/v1.1/me/preferences', ( body ) => {
-		expect( body ).toEqual(
-			expect.objectContaining( {
-				my_key: 'strict string check',
-				some_string: expect.any( String ),
-				pi: expect.closeTo( 3.14 ),
-			} )
-		);
-		return true;
-	} )
-	.reply( 200, { calypso_preferences: {} } );
+	.post( '/rest/v1.1/me/preferences' )
+	.reply( 200, async ( request: Request ) => {
+		body = await request.json();
+		return { calypso_preferences: {} };
+	} );
 
 // …trigger the mutation…
 
 await waitFor( () => {
 	expect( scope.isDone() ).toBe( true );
 } );
+expect( body ).toEqual(
+	expect.objectContaining( {
+		my_key: 'strict string check',
+		some_string: expect.any( String ),
+		pi: expect.closeTo( 3.14 ),
+	} )
+);
 ```
 
 ### Mocking Query Cache Data

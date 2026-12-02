@@ -56,7 +56,9 @@ function renderSection( props: Partial< React.ComponentProps< typeof PressableSe
 			ownership="none"
 			term="yearly"
 			isReferralMode={ false }
+			getCartQuantity={ () => undefined }
 			onAddToCart={ vi.fn() }
+			onOpenCart={ vi.fn() }
 			{ ...props }
 		/>
 	);

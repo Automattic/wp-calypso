@@ -4,12 +4,22 @@ import { isRecord } from '../utils/is-record';
 import {
 	APPLY_BLOCK_EDITS_ABILITY_NAME,
 	EDIT_ENTITY_RECORD_ABILITY_NAME,
+	MENU_ENTITY,
 	SHOW_TEMPLATE_ABILITY_NAME,
+	SITE_TITLE_ENTITY,
 } from './contracts';
 import type { Block } from '@wordpress/blocks';
 
 const EDITABLE_POST_TYPES = [ 'post', 'page' ];
-const EDITABLE_POST_FIELDS = [ 'title', 'excerpt' ];
+const TEXT_FIELDS = [ 'title', 'excerpt', 'siteTitle' ];
+const EDITABLE_FIELDS = [
+	...TEXT_FIELDS,
+	'featured_media',
+	'categories',
+	'tags',
+	'menuId',
+	'navigationItems',
+];
 
 export type ToolCallContext = {
 	knownBlockClientIds: Set< string >;
@@ -104,50 +114,68 @@ function prepareApplyBlockEditsInput(
 }
 
 /**
- * Targets the open post, so the WebMCP tool can never reach the full ability's
- * creates, deletes and site-wide edits.
+ * Targets the open post, the site title and an existing menu, so the WebMCP tool can never reach the
+ * full ability's creates, deletes and other site-wide edits.
  */
 function prepareEditEntityRecordInput(
 	input: Record< string, unknown >
 ): Record< string, unknown > {
-	const editor = select( 'core/editor' ) as
-		| {
-				getCurrentPostType?: () => string | undefined;
-				getCurrentPostId?: () => number | string | undefined;
-		  }
-		| undefined;
-	const postType = editor?.getCurrentPostType?.();
-	const postId = editor?.getCurrentPostId?.();
-
-	if ( ! postType || ! EDITABLE_POST_TYPES.includes( postType ) || postId == null ) {
-		throw new Error( 'The editor does not have a post or page open.' );
-	}
-
-	const unknownFields = Object.keys( input ).filter(
-		( key ) => ! EDITABLE_POST_FIELDS.includes( key )
-	);
+	const unknownFields = Object.keys( input ).filter( ( key ) => ! EDITABLE_FIELDS.includes( key ) );
 
 	if ( unknownFields.length ) {
 		throw new Error(
-			`Unknown field: ${ unknownFields.join( ', ' ) }. Use title and excerpt only.`
+			`Unknown field: ${ unknownFields.join( ', ' ) }. Use ${ EDITABLE_FIELDS.join( ', ' ) } only.`
 		);
 	}
 
-	const record = Object.fromEntries(
-		Object.entries( input ).filter( ( [ , value ] ) => typeof value === 'string' )
-	);
-
-	if ( Object.keys( record ).length !== Object.keys( input ).length ) {
-		throw new Error( 'title and excerpt must be strings.' );
+	if ( TEXT_FIELDS.some( ( field ) => field in input && typeof input[ field ] !== 'string' ) ) {
+		throw new Error( 'title, excerpt and siteTitle must be strings.' );
 	}
 
-	if ( ! Object.keys( record ).length ) {
-		throw new Error( 'Provide a title or an excerpt.' );
+	const { siteTitle, menuId, navigationItems, ...record } = input;
+	const editEntities = [];
+
+	if ( Object.keys( record ).length ) {
+		const editor = select( 'core/editor' ) as
+			| {
+					getCurrentPostType?: () => string | undefined;
+					getCurrentPostId?: () => number | string | undefined;
+			  }
+			| undefined;
+		const postType = editor?.getCurrentPostType?.();
+		const postId = editor?.getCurrentPostId?.();
+
+		if ( ! postType || ! EDITABLE_POST_TYPES.includes( postType ) || postId == null ) {
+			throw new Error( 'The editor does not have a post or page open.' );
+		}
+
+		editEntities.push( { entityType: 'postType', entityName: postType, recordId: postId, record } );
 	}
 
-	return {
-		editEntities: [ { entityType: 'postType', entityName: postType, recordId: postId, record } ],
-	};
+	if ( siteTitle !== undefined ) {
+		editEntities.push( { ...SITE_TITLE_ENTITY, record: { title: siteTitle } } );
+	}
+
+	if ( menuId !== undefined || navigationItems !== undefined ) {
+		if (
+			typeof menuId !== 'number' ||
+			! Number.isInteger( menuId ) ||
+			menuId < 1 ||
+			navigationItems === undefined
+		) {
+			throw new Error( 'Send menuId, a positive integer, together with navigationItems.' );
+		}
+
+		editEntities.push( { ...MENU_ENTITY, recordId: menuId, record: { navigationItems } } );
+	}
+
+	if ( ! editEntities.length ) {
+		throw new Error(
+			'Provide a title, an excerpt, a featured_media, categories, tags, a siteTitle, or a menuId with navigationItems.'
+		);
+	}
+
+	return { editEntities };
 }
 
 export function prepareToolInput(

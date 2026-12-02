@@ -2,9 +2,9 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useI18n } from '@wordpress/react-i18n';
 import { useState } from 'react';
 import { convertAvailabilityToSuggestion } from '../../helpers/convert-availability-to-suggestion';
-import { DomainPriceRule } from '../../hooks/use-suggestion';
 import { useDomainSearch } from '../../page/context';
 import {
+	getNamePulsePriceRule,
 	getNamePulseTracksVendor,
 	isNamePulseAvailable,
 	toNamePulseRealtimeVerdict,
@@ -33,7 +33,7 @@ export const useNamePulseCartToggle = (
 ) => {
 	const domainName = result.domain_name;
 	const { __ } = useI18n();
-	const { cart, events, queries } = useDomainSearch();
+	const { cart, events, queries, config } = useDomainSearch();
 	const queryClient = useQueryClient();
 	const [ trademarkClaimsNoticeInfo, setTrademarkClaimsNoticeInfo ] =
 		useState< DomainAvailability[ 'trademark_claims_notice_info' ] >();
@@ -45,7 +45,9 @@ export const useNamePulseCartToggle = (
 	const inCart = cart.hasItem( domainName );
 	const tracksVendor = getNamePulseTracksVendor( result.source );
 	const getRenderedPosition = () => getRendered()?.position ?? position;
-	const getTracksSuggestion = () => toNamePulseTracksSuggestion( result, getRenderedPosition() );
+	const priceRule = getNamePulsePriceRule( result, config.priceRules );
+	const getTracksSuggestion = () =>
+		toNamePulseTracksSuggestion( result, getRenderedPosition(), priceRule );
 
 	const {
 		mutate: toggleCart,
@@ -90,7 +92,7 @@ export const useNamePulseCartToggle = (
 					...suggestion,
 					vendor: tracksVendor,
 					position: getRenderedPosition(),
-					price_rule: DomainPriceRule.PRICE,
+					price_rule: priceRule,
 				} );
 				setTrademarkClaimsNoticeInfo( availability.trademark_claims_notice_info );
 				return { addedToCart: false };

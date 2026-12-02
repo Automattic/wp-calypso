@@ -1,6 +1,6 @@
 import { queryClient } from '@automattic/api-queries';
-import MockDate from 'mockdate';
 import nock from 'nock';
+import { vi } from 'vitest';
 import {
 	NOW,
 	SITE_ID,
@@ -22,10 +22,10 @@ const CURRENT_USER_KEY = [ 'site', SITE_ID, 'users', 'current' ];
 const TRANSFER_KEY = [ 'site', SITE_ID, 'expiry-notice', 'transfer' ];
 
 beforeEach( () => {
-	MockDate.set( NOW );
+	vi.setSystemTime( NOW );
 	queryClient.clear();
 } );
-afterEach( () => MockDate.reset() );
+afterEach( () => vi.useRealTimers() );
 
 test.each( [
 	[ 'before expiry', makePurchase( { expiry_date: expiryInDays( 3 ) } ), false, false ],

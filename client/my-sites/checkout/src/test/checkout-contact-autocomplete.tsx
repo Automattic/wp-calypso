@@ -131,6 +131,12 @@ describe( 'Checkout contact step', () => {
 		);
 	};
 
+	// Each Testing Library wait times out after 1 s, too short for loading the
+	// cached contact details and autocompleting together, so wait for each in turn.
+	const waitForCachedContactDetails = async () => {
+		await waitFor( () => expect( screen.getByLabelText( 'Postal code' ) ).toHaveValue( '10001' ) );
+	};
+
 	const getTracksCalls = ( eventName: string ) =>
 		( recordTracksEvent as Mock ).mock.calls.filter( ( [ event ] ) => event === eventName );
 
@@ -191,6 +197,7 @@ describe( 'Checkout contact step', () => {
 		} );
 		mockContactDetailsValidationEndpoint( 'tax', { success: true } );
 		renderCheckoutWithSavedCard();
+		await waitForCachedContactDetails();
 		await screen.findByTestId( 'payment-method-step--visible' );
 
 		expect( getTracksCalls( 'calypso_checkout_composite_first_step_complete' ) ).toEqual( [
@@ -213,6 +220,7 @@ describe( 'Checkout contact step', () => {
 		mockContactDetailsValidationEndpoint( 'tax', { success: true } );
 		mockContactDetailsValidationEndpoint( 'tax', { success: true } );
 		renderCheckoutWithSavedCard();
+		await waitForCachedContactDetails();
 		await screen.findByTestId( 'payment-method-step--visible' );
 
 		await user.click( await screen.findByLabelText( 'Edit the payment method' ) );
@@ -381,9 +389,10 @@ describe( 'Checkout contact step', () => {
 					messages,
 				},
 				( body ) => {
+					// nock also runs this for requests to other paths, whose bodies have no contact details.
 					if (
-						body.contact_information.postal_code === validContactDetails.postal_code &&
-						body.contact_information.country_code === validContactDetails.country_code
+						body.contact_information?.postal_code === validContactDetails.postal_code &&
+						body.contact_information?.country_code === validContactDetails.country_code
 					) {
 						if ( name === 'domain' ) {
 							return (

@@ -4,7 +4,7 @@
 import { useShoppingCart } from '@automattic/shopping-cart';
 import { act, render, screen } from '@testing-library/react';
 import { type Mock, vi } from 'vitest';
-import CheckoutMain from 'calypso/my-sites/checkout/src/components/checkout-main';
+import CalypsoCheckoutMain from 'calypso/my-sites/checkout/calypso-checkout-main';
 import BillingDragonCheckout from '..';
 import type { ReactNode } from 'react';
 
@@ -30,6 +30,7 @@ vi.mock( 'calypso/state/a8c-for-agencies/agency/selectors', () => ( {
 	getActiveAgency: () => ( { id: 42 } ),
 } ) );
 vi.mock( 'calypso/state/current-user/selectors', () => ( {
+	getCurrentUser: () => null,
 	getCurrentUserLocale: () => 'en',
 } ) );
 vi.mock( 'calypso/state/selectors/has-loaded-sites', () => ( { default: () => true } ) );
@@ -57,7 +58,7 @@ vi.mock( 'calypso/my-sites/checkout/checkout-query-client-provider', () => ( {
 vi.mock( 'calypso/my-sites/checkout/src/components/cart-message-cleanup', () => ( {
 	default: () => null,
 } ) );
-vi.mock( 'calypso/my-sites/checkout/src/components/checkout-main', () => ( {
+vi.mock( 'calypso/my-sites/checkout/calypso-checkout-main', () => ( {
 	default: vi.fn( () => <div data-testid="checkout-main" /> ),
 } ) );
 
@@ -79,7 +80,7 @@ const pressableProduct = {
 
 function setFormSubmitting( isFormSubmitting: boolean ) {
 	act( () => {
-		vi.mocked( CheckoutMain )
+		vi.mocked( CalypsoCheckoutMain )
 			.mock.calls.at( -1 )?.[ 0 ]
 			.onFormSubmittingChange?.( isFormSubmitting );
 	} );
@@ -109,7 +110,7 @@ function renderPrepared() {
 describe( 'BillingDragonCheckout in prepared cart mode', () => {
 	beforeEach( () => {
 		replaceProductsInCart.mockReset();
-		vi.mocked( CheckoutMain ).mockClear();
+		vi.mocked( CalypsoCheckoutMain ).mockClear();
 	} );
 
 	it( 'hides Back while the prepared cart loads even if products are available', () => {
@@ -152,7 +153,9 @@ describe( 'BillingDragonCheckout in prepared cart mode', () => {
 		mockCart( { products: [ pressableProduct ] } );
 		renderPrepared();
 
-		expect( vi.mocked( CheckoutMain ).mock.calls.at( -1 )?.[ 0 ].redirectTo ).toBe( successUrl );
+		expect( vi.mocked( CalypsoCheckoutMain ).mock.calls.at( -1 )?.[ 0 ].redirectTo ).toBe(
+			successUrl
+		);
 		expect( screen.getByRole( 'link', { name: 'Back to Pressable' } ) ).toHaveAttribute(
 			'href',
 			cancelUrl
@@ -179,7 +182,7 @@ describe( 'BillingDragonCheckout in prepared cart mode', () => {
 		mockCart( { products: [ { extra: { isA4ASitelessCheckout: true, agency_id: 42 } } ] } );
 		renderPrepared();
 
-		expect( vi.mocked( CheckoutMain ).mock.calls.at( -1 )?.[ 0 ].redirectTo ).toBe(
+		expect( vi.mocked( CalypsoCheckoutMain ).mock.calls.at( -1 )?.[ 0 ].redirectTo ).toBe(
 			`${ window.location.origin }/purchases/licenses`
 		);
 		expect( screen.queryByText( 'Back to Pressable' ) ).not.toBeInTheDocument();

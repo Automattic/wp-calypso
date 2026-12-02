@@ -31,7 +31,6 @@
 		"@automattic/calypso-router": "workspace:^",
 		"@automattic/components": "workspace:^",
 		"@automattic/i18n-utils": "workspace:^",
-		"@automattic/webpack-extensive-lodash-replacement-plugin": "workspace:^",
 		"@wordpress/a11y": "^5.2.0",
 		"@wordpress/components": "^45.0.0",
 		"@wordpress/compose": "^9.2.0",
@@ -65,12 +64,12 @@
 		"@automattic/wp-oxc-makepot": "workspace:^",
 		"@testing-library/dom": "^10.4.2",
 		"@testing-library/react": "^16.3.3",
-		"@testing-library/user-event": "^14.6.10",
+		"@testing-library/user-event": "^14.6.13",
 		"html-webpack-plugin": "^5.6.8",
 		"postcss": "^8.5.32",
 		"postcss-custom-properties": "^12.1.11",
 		"vite": "^8.3.8",
-		"vitest": "^5.1.0",
+		"vitest": "^5.1.2",
 		"webpack": "^5.111.1"
 	}
 }

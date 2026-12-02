@@ -5,7 +5,6 @@ import { DotcomPlans } from '@automattic/api-core';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render as testingLibraryRender, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import MockDate from 'mockdate';
 import { type Mock, vi } from 'vitest';
 import { PlanExpiryNotice } from '..';
 import { render } from '../../../test-utils';
@@ -35,8 +34,8 @@ function renderNotice( extra: Props = {} ) {
 	return { recordTracksEvent };
 }
 
-beforeEach( () => MockDate.set( NOW ) );
-afterEach( () => MockDate.reset() );
+beforeEach( () => vi.setSystemTime( NOW ) );
+afterEach( () => vi.useRealTimers() );
 
 test( 'sitewide impression carries the aligned properties', () => {
 	const { recordTracksEvent } = renderNotice( { eventProperties: { page: 'overview' } } );

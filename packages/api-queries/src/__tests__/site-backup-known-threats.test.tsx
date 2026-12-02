@@ -323,9 +323,9 @@ describe( 'site backup known threats queries', () => {
 			.persist()
 			.get( LIST_PATH )
 			.query( true )
-			.reply( 200, ( uri ) => {
+			.reply( 200, ( request: Request ) => {
 				requests++;
-				return uri.includes( 'page=1' )
+				return request.url.includes( 'page=1' )
 					? page( 1, 2, [ backup( '300', counts( 1 ) ) ] )
 					: page( 2, 2, [ backup( '200', counts( 2 ) ) ] );
 			} );

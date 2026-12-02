@@ -2,6 +2,7 @@ import { domainsQuery } from '@automattic/api-queries';
 import { parseAdminBarNodeTitle } from '@automattic/omnibar';
 import { useSiteLaunch } from '../../../sites/site-launch/hooks/use-site-launch';
 import { dashboardLinkWithBackport } from '../../../utils/link';
+import { isSiteMigrationInProgress } from '../../../utils/site-status';
 import { useAnalytics } from '../../analytics';
 import type { Site } from '@automattic/api-core';
 import type { AdminBarNode, OmnibarNode } from '@automattic/omnibar';
@@ -29,11 +30,12 @@ export function useLaunchSiteNodeBuilder( { site }: { site?: Site } ): {
 } {
 	const { recordTracksEvent } = useAnalytics();
 
-	const isLaunchable =
+	const showLaunchSiteNode =
 		!! site &&
 		site.launch_status === 'unlaunched' &&
 		!! site.capabilities?.manage_options &&
-		! site.is_a4a_dev_site;
+		! site.is_a4a_dev_site &&
+		! isSiteMigrationInProgress( site );
 	const launchSite = site ?? NO_SITE;
 	const siteOverviewUrl = `/sites/${ launchSite.slug }`;
 
@@ -42,7 +44,7 @@ export function useLaunchSiteNodeBuilder( { site }: { site?: Site } ): {
 			tracksContext: 'omnibar',
 			backTo: siteOverviewUrl,
 			postLaunchUrl: dashboardLinkWithBackport( siteOverviewUrl ),
-			domainsOptions: { ...domainsQuery(), enabled: isLaunchable },
+			domainsOptions: { ...domainsQuery(), enabled: showLaunchSiteNode },
 			recordTracksEvent,
 		} );
 
@@ -50,7 +52,7 @@ export function useLaunchSiteNodeBuilder( { site }: { site?: Site } ): {
 
 	return {
 		nodeBuilder: ( adminBarNode ) =>
-			isLaunchable
+			showLaunchSiteNode
 				? {
 						title: parseAdminBarNodeTitle( adminBarNode ).text,
 						icon: <LaunchRocketIcon />,
@@ -60,6 +62,6 @@ export function useLaunchSiteNodeBuilder( { site }: { site?: Site } ): {
 						onClick,
 					}
 				: null,
-		panel: isLaunchable ? modal : undefined,
+		panel: showLaunchSiteNode ? modal : undefined,
 	};
 }

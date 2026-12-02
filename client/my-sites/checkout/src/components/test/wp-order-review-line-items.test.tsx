@@ -8,6 +8,7 @@ import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { vi } from 'vitest';
 import { renderWithProvider } from 'calypso/test-helpers/testing-library';
+import { CheckoutHostProvider } from '../../hooks/use-checkout-host';
 import { WPOrderReviewLineItems } from '../wp-order-review-line-items';
 import type { OnChangeItemVariant } from '../item-variation-picker';
 import type { ResponseCartProduct } from '@automattic/shopping-cart';
@@ -58,19 +59,31 @@ describe( 'WPOrderReviewLineItems', () => {
 		};
 
 		renderWithProvider(
-			<CheckoutProvider paymentMethods={ [] } paymentProcessors={ {} }>
-				<RestorableProductsProvider>
-					<WPOrderReviewLineItems
-						responseCart={ responseCart }
-						removeProductFromCart={ vi.fn() }
-						replaceProductInCart={ vi.fn() }
-						addProductsToCart={ vi.fn() }
-						removeCoupon={ vi.fn() }
-						onChangeSelection={ onChangeSelection }
-						isPwpoUser={ false }
-					/>
-				</RestorableProductsProvider>
-			</CheckoutProvider>
+			<CheckoutHostProvider
+				cartKey="no-site"
+				siteId={ null }
+				user={ null }
+				sitelessCheckoutType={ undefined }
+				isGiftPurchase={ false }
+				getCheckoutUrl={ () => window.location.href }
+				pendingPageOrigin={ null }
+				signupFlow={ null }
+				onLeave={ () => {} }
+			>
+				<CheckoutProvider paymentMethods={ [] } paymentProcessors={ {} }>
+					<RestorableProductsProvider>
+						<WPOrderReviewLineItems
+							responseCart={ responseCart }
+							removeProductFromCart={ vi.fn() }
+							replaceProductInCart={ vi.fn() }
+							addProductsToCart={ vi.fn() }
+							removeCoupon={ vi.fn() }
+							onChangeSelection={ onChangeSelection }
+							isPwpoUser={ false }
+						/>
+					</RestorableProductsProvider>
+				</CheckoutProvider>
+			</CheckoutHostProvider>
 		);
 
 		await userEvent.click( screen.getByRole( 'button', { name: 'Switch to monthly' } ) );

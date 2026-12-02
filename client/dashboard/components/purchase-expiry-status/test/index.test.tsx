@@ -4,7 +4,7 @@
 import { SubscriptionBillPeriod } from '@automattic/api-core';
 import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import MockDate from 'mockdate';
+import { vi } from 'vitest';
 import { render } from '../../../test-utils';
 import { PurchaseExpiryStatus, getPurchaseExpiryStatusText } from '../index';
 import type { Purchase } from '@automattic/api-core';
@@ -43,8 +43,8 @@ const createPurchase = ( overrides: Partial< Purchase > = {} ): Purchase =>
 const renewLink = () => screen.queryByRole( 'link' );
 
 describe( '<PurchaseExpiryStatus>', () => {
-	beforeEach( () => MockDate.set( NOW ) );
-	afterEach( () => MockDate.reset() );
+	beforeEach( () => vi.setSystemTime( NOW ) );
+	afterEach( () => vi.useRealTimers() );
 
 	test( 'says only when a distant expiry falls due', () => {
 		render(
@@ -243,8 +243,8 @@ describe( '<PurchaseExpiryStatus>', () => {
 } );
 
 describe( 'getPurchaseExpiryStatusText()', () => {
-	beforeEach( () => MockDate.set( NOW ) );
-	afterEach( () => MockDate.reset() );
+	beforeEach( () => vi.setSystemTime( NOW ) );
+	afterEach( () => vi.useRealTimers() );
 
 	test.each( [
 		[ 'an expiring purchase', {}, /expires in 45 days/i ],

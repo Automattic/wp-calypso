@@ -219,7 +219,10 @@ export function useBasePersistentView( {
 				if ( ! fastDeepEqual( newTransientFilterFields, transientFilterFields ) ) {
 					setTransientFilters( [] );
 					navigate( {
-						search: clearQueryParamsFromTransientFilters( queryParams, transientFilterFields ),
+						search: mergeQueryParamsWithTransientProperties(
+							clearQueryParamsFromTransientFilters( queryParams, transientFilterFields ),
+							newTransientProperties
+						),
 						replace: true,
 					} );
 				} else if ( ! fastDeepEqual( newTransientProperties, transientProperties ) ) {
