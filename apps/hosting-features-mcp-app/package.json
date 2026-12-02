@@ -1,6 +1,16 @@
 {
 	"name": "@automattic/hosting-features-mcp-app",
 	"version": "1.0.0",
+	"description": "Hosting features activation MCP App resource.",
+	"homepage": "https://github.com/Automattic/wp-calypso",
+	"license": "GPL-2.0-or-later",
+	"author": "Automattic Inc.",
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/Automattic/wp-calypso.git",
+		"directory": "apps/hosting-features-mcp-app"
+	},
+	"bugs": "https://github.com/Automattic/wp-calypso/issues",
 	"private": true,
 	"type": "module",
 	"scripts": {
