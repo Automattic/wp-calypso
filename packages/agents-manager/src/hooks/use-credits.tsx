@@ -207,7 +207,7 @@ export type CreditsCommandReply =
  * otherwise greet the user as a stale zero.
  * Pages the host says aren't metered don't ask; a balance a turn reports still
  * shows. A 5xx, a network error or an unreadable answer keeps the balance shown, except a
- * zero still awaiting confirmation, which it drops, and is read again a few times; a 404
+ * zero, which it drops, and is read again a few times; a 404
  * means the site has no AI credits.
  */
 export function useCredits( {
@@ -479,8 +479,11 @@ export function useCredits( {
 		const retryLater = () => {
 			setReadOutcome( { scope, outcome: 'failed' } );
 
-			// A zero from while hidden may be stale, so the server, not the meter, enforces the limit.
-			if ( balanceRef.current?.scope === scope && balanceRef.current.isUnconfirmed ) {
+			// A zero a read can't confirm must not block Send; the server enforces the limit.
+			if (
+				balanceRef.current?.scope === scope &&
+				isCreditsExhausted( buildLiveCreditsStatus( balanceRef.current.snapshot ) )
+			) {
 				invalidateBalance();
 			} else {
 				setBalance( ( current ) =>

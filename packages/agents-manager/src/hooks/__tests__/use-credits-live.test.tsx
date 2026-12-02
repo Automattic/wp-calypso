@@ -1398,6 +1398,18 @@ it( 'keeps the balance and reads again after an answer it can’t parse', async 
 	await act( () => vi.advanceTimersByTimeAsync( 2000 ) );
 	expect( fetchMock ).toHaveBeenCalledTimes( 3 );
 } );
+it( 'drops a zero shown with the chat open and lets a send through when a read fails', async () => {
+	fetchMock.mockResolvedValueOnce( response( exhausted() ) );
+	const { result } = renderCredits();
+	await flush();
+	act( () => expect( result.current.beforeSubmit() ).toBe( false ) );
+
+	fetchMock.mockResolvedValueOnce( { ok: false, status: 503 } );
+	act( () => window.dispatchEvent( new Event( 'focus' ) ) );
+	await flush();
+	expect( result.current.trailingActions ).toBeUndefined();
+	act( () => expect( result.current.beforeSubmit() ).toBe( true ) );
+} );
 it( 'stops reading again after three failed retries', async () => {
 	fetchMock.mockResolvedValue( { ok: false, status: 503 } );
 	renderCredits();
