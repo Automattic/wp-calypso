@@ -70,12 +70,6 @@
 
 .dashboard-overview-card--has-progress {
 	container-type: inline-size;
-
-	@container (max-width: 359px) {
-		.dashboard-overview-card__content {
-			padding: #{$grid-unit-20};
-		}
-	}
 }
 
 .dashboard-overview-card__action {
