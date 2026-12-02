@@ -19,6 +19,9 @@ vi.mock( '@wordpress/api-fetch' );
 
 vi.mock( '../../utils/canvas-binding', () => ( { resolveCanvasKey: vi.fn( () => 'page:1' ) } ) );
 
+// The site serves no server tools here, and their fallbacks have tests of their own.
+vi.mock( '../../webmcp/server-ability-fallbacks', () => ( { SERVER_ABILITY_FALLBACKS: [] } ) );
+
 vi.mock( '../../webmcp/registry-ability-provider', async ( importOriginal ) => {
 	const actual =
 		await importOriginal< typeof import( '../../webmcp/registry-ability-provider' ) >();

@@ -1,6 +1,7 @@
 import apiFetch from '@wordpress/api-fetch';
 import { addQueryArgs } from '@wordpress/url';
 import { isWebMcpServerAbilityName } from './contracts';
+import { SERVER_ABILITY_FALLBACKS } from './server-ability-fallbacks';
 import type { ToolProvider } from '../extension-types';
 import type { Ability } from '@wordpress/abilities';
 
@@ -19,7 +20,8 @@ function markServerRegistered( ability: Ability ): Ability {
 
 /**
  * Adds the allowlisted server abilities from the site's Abilities REST API, in place of any
- * same-named ability, and runs them over GET.
+ * same-named ability, and runs them over GET. Where the site doesn't serve one, a fallback in
+ * `server-ability-fallbacks.ts` takes its place and runs in the browser.
  */
 export function withServerAbilities( toolProvider: ToolProvider ): ToolProvider {
 	let serverAbilitiesPromise: Promise< Ability[] > | undefined;
@@ -34,11 +36,18 @@ export function withServerAbilities( toolProvider: ToolProvider ): ToolProvider 
 					webmcp: 1,
 				} ),
 			} )
-				.then( ( abilities ) =>
-					abilities
-						.filter( ( ability ) => isWebMcpServerAbilityName( ability.name ) )
-						.map( markServerRegistered )
-				)
+				.then( ( abilities ) => {
+					const siteAbilities = abilities.filter( ( ability ) =>
+						isWebMcpServerAbilityName( ability.name )
+					);
+					const siteAbilityNames = new Set( siteAbilities.map( ( ability ) => ability.name ) );
+					const fallbacks = SERVER_ABILITY_FALLBACKS.filter(
+						( ability ) => ! siteAbilityNames.has( ability.name )
+					);
+
+					// Fallbacks are marked too: a server tool is exposed only with the mark.
+					return [ ...siteAbilities, ...fallbacks ].map( markServerRegistered );
+				} )
 				.catch( ( error ) => {
 					serverAbilitiesPromise = undefined;
 					throw error;
@@ -79,6 +88,11 @@ export function withServerAbilities( toolProvider: ToolProvider ): ToolProvider 
 			const ability = ( await getServerAbilities() ).find( ( item ) => item.name === name );
 			if ( ! ability ) {
 				throw new Error( `WebMCP server ability is unavailable: ${ name }` );
+			}
+
+			// Only a fallback has a callback: the site's abilities arrive as JSON.
+			if ( ability.callback ) {
+				return ability.callback( input );
 			}
 
 			return apiFetch( {

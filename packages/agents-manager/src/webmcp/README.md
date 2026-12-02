@@ -45,7 +45,8 @@ list replaces the default, so to keep the tool in the editors, add their IDs too
 To expose a server ability instead, add its name to `WEBMCP_SERVER_ABILITY_NAMES` (`contracts.ts`). It
 must be read-only and listed at the site's `/wp-abilities/v1/abilities`. It runs over GET with its
 input in the query string, so keep the input small. Its `meta.instructions` are added to its
-description.
+description. Where a site doesn't serve it, a fallback in `server-ability-fallbacks.ts` can take its
+place, reading the same data through core REST routes in the browser.
 
 Calypso and the Dashboard don't offer WebMCP tools yet, because they set neither `isDevMode` nor
 `pagenow`. To add them, give `isWebMcpExperimentEnabled()` a dev-mode source there, and let
@@ -116,7 +117,9 @@ No tool saves content: a change stays unsaved until the user saves it, or the ed
 - `big-sky/set-site-logo`: sets the site logo from a media library attachment ID, which the agent gets
   from the WordPress.com MCP media tools.
 - `wpcom/get-block-schemas`, `wpcom/get-content-guidelines` and `core/get-site-info`: read-only server
-  abilities.
+  abilities. Atomic sites don't serve the two `wpcom/` ones, so their fallbacks read core's block types
+  and the site's knowledge posts there. Those schemas come in core's format, not Simple's compact one,
+  and guidelines kept only in Simple's older stores aren't read.
 
 ## Testing
 

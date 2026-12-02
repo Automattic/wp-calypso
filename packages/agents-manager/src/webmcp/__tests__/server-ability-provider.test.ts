@@ -1,5 +1,6 @@
 import apiFetch from '@wordpress/api-fetch';
-import { vi } from 'vitest';
+import { onTestFinished, vi } from 'vitest';
+import { SERVER_ABILITY_FALLBACKS } from '../server-ability-fallbacks';
 import { withServerAbilities } from '../server-ability-provider';
 import type { ToolProvider } from '../../extension-types';
 import type { Ability } from '@wordpress/abilities';
@@ -39,8 +40,9 @@ describe( 'WebMCP server ability provider', () => {
 			executeAbility: vi.fn(),
 		};
 
-		const provider = withServerAbilities( toolProvider );
-		await expect( provider.getAbilities() ).resolves.toEqual( [
+		const abilities = await withServerAbilities( toolProvider ).getAbilities();
+
+		expect( abilities.slice( 0, 2 ) ).toEqual( [
 			clientAbility,
 			{
 				...serverAbility,
@@ -53,6 +55,7 @@ describe( 'WebMCP server ability provider', () => {
 				},
 			},
 		] );
+		expect( abilities.map( ( ability ) => ability.name ) ).not.toContain( 'wpcom/delete-site' );
 		expect( apiFetch ).toHaveBeenCalledWith( {
 			path: expect.stringContaining( 'webmcp=1' ),
 		} );
@@ -73,7 +76,9 @@ describe( 'WebMCP server ability provider', () => {
 
 		const abilities = await withServerAbilities( toolProvider ).getAbilities();
 
-		expect( abilities ).toHaveLength( 2 );
+		expect( abilities.filter( ( ability ) => ability.name === serverAbility.name ) ).toHaveLength(
+			1
+		);
 		expect( abilities.find( ( ability ) => ability.name === serverAbility.name ) ).toEqual(
 			expect.objectContaining( {
 				meta: expect.objectContaining( {
@@ -101,6 +106,51 @@ describe( 'WebMCP server ability provider', () => {
 			path: expect.stringMatching( /wp-abilities\/v1\/abilities\/wpcom\/get-block-schemas\/run/ ),
 		} );
 		expect( toolProvider.executeAbility ).not.toHaveBeenCalled();
+	} );
+
+	// Atomic sites don't serve the `wpcom/` tools.
+	it( 'adds a fallback for each server tool the site does not serve, after its own', async () => {
+		vi.mocked( apiFetch ).mockResolvedValueOnce( [ serverAbility ] );
+		const toolProvider: ToolProvider = {
+			getAbilities: vi.fn( async () => [] ),
+			executeAbility: vi.fn(),
+		};
+
+		const abilities = await withServerAbilities( toolProvider ).getAbilities();
+
+		expect( abilities.map( ( ability ) => ability.name ) ).toEqual( [
+			'wpcom/get-block-schemas',
+			'wpcom/get-content-guidelines',
+		] );
+		expect( abilities[ 0 ].callback ).toBeUndefined();
+		expect( abilities[ 1 ] ).toEqual(
+			expect.objectContaining( {
+				callback: expect.any( Function ),
+				meta: expect.objectContaining( {
+					annotations: expect.objectContaining( { serverRegistered: true, readonly: true } ),
+				} ),
+			} )
+		);
+	} );
+
+	it( 'runs a fallback in the browser, not through the REST route', async () => {
+		const fallback = SERVER_ABILITY_FALLBACKS.find(
+			( ability ) => ability.name === 'wpcom/get-content-guidelines'
+		);
+		const callback = vi.spyOn( fallback!, 'callback' ).mockResolvedValue( 'Be playful.' );
+		onTestFinished( () => callback.mockRestore() );
+		vi.mocked( apiFetch ).mockResolvedValueOnce( [] );
+		const toolProvider: ToolProvider = {
+			getAbilities: vi.fn( async () => [] ),
+			executeAbility: vi.fn(),
+		};
+		const input = { category: 'copy' };
+
+		await expect(
+			withServerAbilities( toolProvider ).executeAbility( 'wpcom/get-content-guidelines', input )
+		).resolves.toBe( 'Be playful.' );
+		expect( callback ).toHaveBeenCalledWith( input );
+		expect( apiFetch ).toHaveBeenCalledTimes( 1 );
 	} );
 
 	it( 'keeps client ability execution on the existing provider', async () => {
