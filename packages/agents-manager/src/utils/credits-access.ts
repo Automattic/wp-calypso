@@ -51,7 +51,7 @@ export function parseCreditsAccess( data: unknown ): CreditsAccess {
  * What checkout would sell this person. Any site admin can buy a credits pack, but only the
  * plan buyer can upgrade, so on a plan that upgrades first the buyer gets Upgrade, then Add
  * credits, and other admins get Add credits. Everyone else is told to ask a site admin, and
- * nothing shows when the server can't say.
+ * nothing shows when the server doesn't say whether they can buy credits.
  */
 export function getCreditsPurchaseOptions(
 	planPurchaseLink: CreditsPurchaseLink | undefined,

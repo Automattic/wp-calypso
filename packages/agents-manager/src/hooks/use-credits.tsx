@@ -61,7 +61,7 @@ export interface CreditsAnswerContent {
 	status: CreditsStatus;
 	/** When the monthly plan credits reset, already formatted for display. */
 	resetDate: string;
-	/** What the popover offers, and on the lower plans a credits pack too, which any admin may buy. */
+	/** What the popover offers: Upgrade or Add credits first, then a credits pack for a Personal or Premium plan buyer. */
 	actions: CreditsAnswerAction[];
 	/** Who to ask, when nothing can be bought. */
 	purchaseHint?: string;
