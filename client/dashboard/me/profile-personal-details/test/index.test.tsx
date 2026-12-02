@@ -532,7 +532,7 @@ describe( '<PersonalDetailsSection>', () => {
 			// Held open so the resend is still running while the cancellation is checked.
 			let deliverResend: () => void;
 			nock( 'https://public-api.wordpress.com' )
-				.post( '/rest/v1.1/me/settings', ( body ) => 'user_email' in body )
+				.post( '/rest/v1.1/me/settings', ( body ) => body?.user_email !== undefined )
 				.reply(
 					() =>
 						new Promise( ( resolve ) => {

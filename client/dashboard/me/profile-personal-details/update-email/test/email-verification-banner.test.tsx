@@ -83,7 +83,7 @@ describe( '<EmailVerificationBanner>', () => {
 		// Held open so the request is genuinely in flight at the point the banner goes away.
 		let deliverReply: () => void;
 		nock( 'https://public-api.wordpress.com' )
-			.post( '/rest/v1.1/me/settings', ( body ) => 'user_email' in body )
+			.post( '/rest/v1.1/me/settings', ( body ) => body?.user_email !== undefined )
 			.reply(
 				() =>
 					new Promise( ( resolve ) => {
@@ -163,7 +163,7 @@ describe( '<EmailVerificationBanner>', () => {
 		// The endpoint answers with the whole account, as it stood before the save below.
 		let deliverReply: () => void;
 		nock( 'https://public-api.wordpress.com' )
-			.post( '/rest/v1.1/me/settings', ( body ) => 'user_email' in body )
+			.post( '/rest/v1.1/me/settings', ( body ) => body?.user_email !== undefined )
 			.reply(
 				() =>
 					new Promise( ( resolve ) => {
@@ -207,7 +207,7 @@ describe( '<EmailVerificationBanner>', () => {
 		// Held open so the cancellation is still running while the resend is checked.
 		let deliverCancel: () => void;
 		nock( 'https://public-api.wordpress.com' )
-			.post( '/rest/v1.1/me/settings', ( body ) => 'user_email_change_pending' in body )
+			.post( '/rest/v1.1/me/settings', ( body ) => body?.user_email_change_pending !== undefined )
 			.reply(
 				() =>
 					new Promise( ( resolve ) => {
@@ -216,7 +216,7 @@ describe( '<EmailVerificationBanner>', () => {
 					} )
 			);
 		nock( 'https://public-api.wordpress.com' )
-			.post( '/rest/v1.1/me/settings', ( body ) => 'user_email' in body )
+			.post( '/rest/v1.1/me/settings', ( body ) => body?.user_email !== undefined )
 			.reply( 200, () => {
 				resendReached = true;
 				return pendingSettings;
