@@ -116,6 +116,30 @@ describe( 'CreditsAnswer', () => {
 		expect( upgrade.onClick ).toHaveBeenCalledTimes( 1 );
 	} );
 
+	it( 'names Business and its monthly credits on a Premium site', () => {
+		const premium = buildLiveCreditsStatus(
+			creditSnapshot( {
+				plan_tier: 'premium',
+				credits_limit: 30000,
+				credits_used: 2000,
+				credits_remaining: 28000,
+				upgrade_plan_tier: 'business',
+				upgrade_credits_limit: 100000,
+			} )
+		);
+		render( <CreditsAnswer { ...answer } status={ premium } actions={ [ upgrade ] } /> );
+
+		expect( screen.getByText( /all Business features/ ) ).toHaveTextContent(
+			`Upgrade to Business: all Business features, plus ${ localNumber(
+				100000
+			) } credits every month, up from your ${ localNumber( 30000 ) }.`
+		);
+		expect( screen.getByRole( 'link', { name: 'Upgrade to Business' } ) ).toHaveAttribute(
+			'href',
+			upgrade.href
+		);
+	} );
+
 	// A balance from before the server named the plan.
 	it( 'offers a general upgrade when the balance names no plan', () => {
 		render( <CreditsAnswer { ...answer } actions={ [ upgrade ] } /> );
