@@ -19,6 +19,7 @@ import ClipboardInputControl from '../../components/clipboard-input-control';
 import RouterLinkButton from '../../components/router-link-button';
 import { SectionHeader } from '../../components/section-header';
 import { Text } from '../../components/text';
+import { isSelfHostedJetpackConnected } from '../../utils/site-types';
 import { getSitePlanUpgradeUrl } from '../../utils/site-url';
 import {
 	getAgentEmailAddress,
@@ -104,6 +105,17 @@ function WordPressAgentEmailForSite( { site }: { site: Site } ) {
 				<Notice status="error" isDismissible={ false }>
 					{ getErrorMessage( error, __( 'Could not load this site’s email connection.' ) ) }
 				</Notice>
+			</CardBody>
+		);
+	}
+
+	if ( ! isAvailable && isSelfHostedJetpackConnected( site ) ) {
+		return (
+			<CardBody className="wordpress-agent-connection__row">
+				<SectionHeader
+					level={ 3 }
+					title={ __( 'Agent email is only available on sites hosted on WordPress.com.' ) }
+				/>
 			</CardBody>
 		);
 	}

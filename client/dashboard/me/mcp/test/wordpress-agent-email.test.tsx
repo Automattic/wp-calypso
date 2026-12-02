@@ -50,6 +50,7 @@ const JETPACK_SITE = {
 	name: 'Jetpack Email Agent',
 	URL: 'https://jetpack-email-agent.example.com',
 	jetpack: true,
+	jetpack_connection: true,
 	is_wpcom_atomic: false,
 } as Site;
 const visibleSitesQuery = sitesQuery( 'all', {
@@ -173,6 +174,25 @@ describe( '<WordPressAgentEmail />', () => {
 		const href = new URL( viewPlans.getAttribute( 'href' ) ?? '' );
 		expect( href.pathname ).toBe( '/setup/plan-upgrade' );
 		expect( href.searchParams.get( 'siteSlug' ) ).toBe( SITE.slug );
+	} );
+
+	test( 'doesn’t offer plans to a self-hosted Jetpack site without agent email', () => {
+		queryClient.setQueryData( visibleSitesQuery.queryKey, [ JETPACK_SITE ] );
+		queryClient.setQueryData( bigSkyPluginQuery( JETPACK_SITE.ID ).queryKey, {
+			blog_id: JETPACK_SITE.ID,
+			enabled: false,
+			available: false,
+			on_free_trial: false,
+		} );
+
+		render( <WordPressAgentEmail />, { queryClient } );
+
+		expect(
+			screen.getByRole( 'heading', {
+				name: 'Agent email is only available on sites hosted on WordPress.com.',
+			} )
+		).toBeVisible();
+		expect( screen.queryByRole( 'link', { name: 'View plans' } ) ).not.toBeInTheDocument();
 	} );
 
 	test( 'enables email for the selected site', async () => {
