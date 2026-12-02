@@ -440,9 +440,7 @@ class Signup extends Component {
 
 		// If the filtered destination is different from the flow destination (e.g. changes to checkout), then save the flow destination so the user ultimately arrives there
 		if ( destination !== filteredDestination ) {
-			if ( hasHttpProtocol( destination ) ) {
-				persistSignupDestination( destination );
-			}
+			persistSignupDestination( hasHttpProtocol( destination ) ? destination : '/' );
 			setSignupCompleteSlug( dependencies.siteSlug );
 			setSignupCompleteFlowName( this.props.flowName );
 		}
