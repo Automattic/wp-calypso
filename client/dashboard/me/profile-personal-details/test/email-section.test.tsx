@@ -280,7 +280,7 @@ describe( 'Account email recovery reminder', () => {
 						body.calypso_preferences?.[ 'account-email-recovery-snoozed-until' ] > Date.now() / 1000
 				)
 				.query( true )
-				.reply( 200, ( _uri, body ) => body );
+				.reply( 200, ( request: Request ) => request.json() );
 			const onSubmit = vi.fn();
 
 			render(
@@ -392,10 +392,8 @@ describe( 'Account email recovery reminder', () => {
 		const save = nock( 'https://public-api.wordpress.com' )
 			.post( '/rest/v1.1/me/preferences' )
 			.query( true )
-			.reply( 200, ( _uri, body ) => {
-				if ( typeof body === 'string' ) {
-					throw new Error( 'Expected a decoded preference request.' );
-				}
+			.reply( 200, async ( request: Request ) => {
+				const body = await request.json();
 				confirmedUntil = body.calypso_preferences[ 'account-email-recovery-snoozed-until' ];
 				return body;
 			} );
@@ -445,10 +443,8 @@ describe( 'Account email recovery reminder', () => {
 		nock( 'https://public-api.wordpress.com' )
 			.post( '/rest/v1.1/me/preferences' )
 			.query( true )
-			.reply( 200, ( _uri, body ) => {
-				if ( typeof body === 'string' ) {
-					throw new Error( 'Expected a decoded preference request.' );
-				}
+			.reply( 200, async ( request: Request ) => {
+				const body = await request.json();
 				confirmedUntil = body.calypso_preferences[ 'account-email-recovery-snoozed-until' ];
 				return body;
 			} );

@@ -2,7 +2,7 @@ import { animations } from '@automattic/agenttic-ui';
 import { Button } from '@wordpress/components';
 import { closeSmall, Icon } from '@wordpress/icons';
 import clsx from 'clsx';
-import { motion, Transition } from 'framer-motion';
+import { motion, Transition } from 'motion/react';
 import './style.scss';
 
 export const AttachmentPreview = ( {

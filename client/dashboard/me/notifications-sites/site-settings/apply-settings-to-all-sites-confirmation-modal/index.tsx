@@ -18,7 +18,7 @@ export const ApplySettingsToAllSitesConfirmationModal = (
 			onCancel={ onCancel }
 			onConfirm={ onConfirm }
 			isOpen={ isOpen }
-			confirmButtonProps={ { label: __( 'Yes, apply to all sites' ), isBusy } }
+			confirmButtonProps={ { label: __( 'Yes, apply to all sites' ), isBusy, disabled: isBusy } }
 			cancelButtonText={ __( 'Cancel' ) }
 			__experimentalHideHeader={ false }
 		>

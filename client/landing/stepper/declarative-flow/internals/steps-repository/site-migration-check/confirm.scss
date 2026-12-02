@@ -61,6 +61,88 @@
 	}
 }
 
+// A platform's logo ahead of each site, and the arrow under the logos.
+.site-migration-confirm__site--with-logo {
+	grid-template-columns: auto minmax( 0, 1fr ) auto;
+	align-items: center;
+
+	> * {
+		grid-column: 2;
+	}
+
+	.site-migration-confirm__logo {
+		grid-column: 1;
+		grid-row: 1 / span 2;
+	}
+
+	.site-migration-confirm__address {
+		align-self: end;
+
+		// Without a platform to name under it, the address sits level with the logo.
+		&:last-child {
+			grid-row: 1 / span 2;
+			align-self: center;
+		}
+	}
+
+	.site-migration-confirm__label {
+		align-self: start;
+	}
+
+	.site-migration-confirm__change {
+		grid-column: 3;
+	}
+
+	+ .site-migration-confirm__arrow {
+		margin-inline-start: 8px;
+	}
+}
+
+.site-migration-confirm__logo {
+	display: flex;
+	overflow: hidden;
+	border-radius: 8px;
+
+	&:has( .wix-logo ) {
+		background-color: var( --studio-black );
+	}
+
+	.importer__service-icon {
+		min-width: 40px;
+		width: 40px;
+		height: 40px;
+		padding: 2px;
+		border-radius: 8px;
+
+		// The wordmark alone, centered: its ".com" is clipped away.
+		&.wix-logo {
+			padding: 0;
+			background-color: transparent;
+			clip-path: inset( 0 41% 0 0 );
+			transform: translateX( 8px );
+		}
+
+		&.wordpress {
+			padding: 6px;
+			background-color: var( --color-wordpress-com );
+		}
+	}
+}
+
+.site-migration-confirm__logo--generic {
+	box-sizing: border-box;
+	width: 40px;
+	height: 40px;
+	align-items: center;
+	justify-content: center;
+	background-color: var( --color-neutral-70 );
+	color: var( --color-text-inverted );
+
+	svg {
+		fill: currentColor;
+	}
+}
+
 // Side by side when the layout has room.
 @container ( min-width: 428px ) {
 	.site-migration-confirm__route--side-by-side {
@@ -144,6 +226,13 @@
 	width: 100%;
 	margin-block-start: 8px;
 	justify-content: center;
+}
+
+.site-migration-confirm__note {
+	margin: 0;
+	text-align: center;
+	@include body-medium();
+	color: var( --color-neutral-60 );
 }
 
 // Two windows, the site to copy over the site it replaces, so each is shorter to fit the panel.

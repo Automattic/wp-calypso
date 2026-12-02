@@ -14,6 +14,13 @@ const snackbarMetaRestriction = {
 		'Setting `meta.snackbar` by hand drops the mutation’s `meta.statId`. Use `withSnackbar()` from app/snackbars/with-snackbar instead.',
 };
 
+const handWrittenNoticeRestriction = {
+	selector:
+		'Property[key.name=/^on(Success|Error)$/] CallExpression:matches([callee.name=/^create(Success|Error)Notice$/], [callee.property.name=/^create(Success|Error)Notice$/])',
+	message:
+		"Show mutation notices with `withSnackbar()` from app/snackbars/with-snackbar: callbacks passed to `mutate()` don't run if the component unmounts first. Its doc comment covers actions, ids, per-call-site notices and messages built from the result. Disable this rule only when another caller runs the same mutation through `mutateAsync()` and shows its own notice, or the notice waits for something after the mutation settles, and say which.",
+};
+
 export default defineConfig( [
 	...parent,
 	{
@@ -85,6 +92,8 @@ export default defineConfig( [
 								'!@automattic/components/src/logos',
 								'!@automattic/components/src/resurrected-welcome-modal',
 								'!@automattic/components/src/experience-control',
+								'!@automattic/components/src/static-site-import-progress',
+								'!@automattic/components/src/wordpress-wordmark',
 								'!@automattic/domain-search',
 								'!@automattic/domains-table',
 								'!@automattic/domains-table/src/utils/*',
@@ -224,7 +233,7 @@ export default defineConfig( [
 				},
 			],
 			'@tanstack/query/exhaustive-deps': 'error',
-			'no-restricted-syntax': [ 'error', snackbarMetaRestriction ],
+			'no-restricted-syntax': [ 'error', snackbarMetaRestriction, handWrittenNoticeRestriction ],
 		},
 	},
 	{

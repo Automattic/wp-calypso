@@ -7,7 +7,9 @@ import { useOdieAssistantContext, OdieAssistantProvider } from './context';
 import { useCurrentSupportInteraction } from './data/use-current-support-interaction';
 import { useIsPendingDirectChat } from './hooks/use-is-pending-direct-chat';
 import { useOpenLiveInteractions } from './hooks/use-open-interaction-status-map';
+import { usePollForDelayedReplies } from './hooks/use-poll-for-delayed-replies';
 import { useRefreshChatOnFocus } from './hooks/use-refresh-chat-on-focus';
+import { useTrackChatPanelClosed } from './hooks/use-track-chat-panel-closed';
 import {
 	hasCSATMessage,
 	interactionHasEnded,
@@ -21,6 +23,8 @@ export const OdieAssistant: React.FC = () => {
 	const { trackEvent, currentUser, chat, aiDisclosureLine } = useOdieAssistantContext();
 	const aiDisclosureId = useId();
 	useRefreshChatOnFocus();
+	usePollForDelayedReplies();
+	useTrackChatPanelClosed();
 	const { data: currentSupportInteraction, isLoading: isLoadingInteraction } =
 		useCurrentSupportInteraction();
 	const chatHasCSATMessage = hasCSATMessage( chat );

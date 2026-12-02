@@ -22,6 +22,7 @@ import {
 	mockGetCartEndpointWith,
 	mockSetCartEndpointWith,
 } from 'calypso/my-sites/checkout/src/test/util';
+import { CheckoutHostProvider } from '../../hooks/use-checkout-host';
 import {
 	BundleProductAndCostOverridesList,
 	ProductsAndCostOverridesList,
@@ -196,7 +197,19 @@ function TestWrapper( {
 		<ReduxProvider store={ reduxStore }>
 			<QueryClientProvider client={ queryClient }>
 				<ShoppingCartProvider managerClient={ managerClient }>
-					<ThemeProvider theme={ checkoutTheme }>{ children }</ThemeProvider>
+					<CheckoutHostProvider
+						cartKey="no-site"
+						siteId={ null }
+						user={ null }
+						sitelessCheckoutType={ undefined }
+						isGiftPurchase={ false }
+						getCheckoutUrl={ () => window.location.href }
+						pendingPageOrigin={ null }
+						signupFlow={ null }
+						onLeave={ () => {} }
+					>
+						<ThemeProvider theme={ checkoutTheme }>{ children }</ThemeProvider>
+					</CheckoutHostProvider>
 				</ShoppingCartProvider>
 			</QueryClientProvider>
 		</ReduxProvider>

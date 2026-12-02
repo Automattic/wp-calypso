@@ -1,11 +1,6 @@
-/*
- * These tests shouldn't require the jsdom environment,
- * but we're waiting for this PR to merge:
- * https://github.com/WordPress/gutenberg/pull/20486
- *
- * @jest-environment jsdom
+/**
+ * @vitest-environment jsdom
  */
-
 import { dispatch, select, subscribe } from '@wordpress/data';
 import { type Mock, vi } from 'vitest';
 import { AtomicSoftwareStatus, AtomicSoftwareStatusError, register, STORE_KEY } from '..';
@@ -36,6 +31,8 @@ beforeAll( () => {
 beforeEach( () => {
 	( wpcomRequest as Mock ).mockReset();
 	dispatch( store ).reset();
+	// `reset()` keeps resolver results, so a selector an earlier test resolved wouldn't fetch again.
+	dispatch( store ).invalidateResolutionForStore();
 } );
 
 describe( 'getBundledPluginSlug', () => {

@@ -59,7 +59,7 @@ export default function AgencyTiers() {
 	} );
 
 	if ( ! agency ) {
-		return <PageLayout header={ <PageHeader title={ __( 'Tiers' ) } /> } />;
+		return <PageLayout header={ <PageHeader title={ __( 'Agency tier' ) } /> } />;
 	}
 
 	const currentAgencyTierId = agency.tier?.id;
@@ -75,7 +75,7 @@ export default function AgencyTiers() {
 	};
 
 	return (
-		<PageLayout header={ <PageHeader title={ __( 'Tiers' ) } /> }>
+		<PageLayout header={ <PageHeader title={ __( 'Agency tier' ) } /> }>
 			<Card>
 				<CardBody>
 					<InfluencedRevenue

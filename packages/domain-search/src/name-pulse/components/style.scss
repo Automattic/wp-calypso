@@ -36,6 +36,14 @@ html:has( .name-pulse-search-input ) {
 	overflow: hidden;
 	gap: 1px;
 
+	// Rows need two columns from a wider window than cards do: their name, price
+	// and cart button share one line. `:where()` keeps `--single` and `--pair` winning.
+	@media ( max-width: #{ $break-wide - 1px } ) {
+		&:where( :not( .name-pulse-grid--cards ) ) {
+			grid-template-columns: repeat( 2, minmax( 0, 1fr ) );
+		}
+	}
+
 	@media ( max-width: #{ $break-large - 1px } ) {
 		grid-template-columns: repeat( 2, minmax( 0, 1fr ) );
 	}
@@ -199,6 +207,14 @@ html:has( .name-pulse-search-input ) {
 		display: inline-flex;
 		align-items: baseline;
 		gap: 0.125rem;
+	}
+
+	&__regular-price {
+		margin-inline-end: 0.25rem;
+	}
+
+	&__renewal-price {
+		white-space: nowrap;
 	}
 
 	&__cart.components-button {
@@ -454,7 +470,10 @@ html:has( .name-pulse-search-input ) {
 		margin: 0;
 		padding-block: 2px;
 		padding-inline-start: 4px;
+	}
 
+	&__message,
+	&__action {
 		.components-button.is-link {
 			color: inherit;
 			font-size: inherit;
@@ -479,4 +498,8 @@ html:has( .name-pulse-search-input ) {
 			padding-inline-start: 0;
 		}
 	}
+}
+
+.name-pulse-premium-badge__popup {
+	max-width: min( var( --wpds-dimension-surface-width-sm, 320px ), var( --available-width, 100vw ) );
 }

@@ -46,7 +46,10 @@ export function setupContextMiddleware() {
 
 		// Break routing and do full load for logout link in /me
 		if ( context.pathname === '/wp-login.php' ) {
-			window.location.href = context.path;
+			const url = new URL( context.path, window.location.href );
+			if ( url.origin === window.location.origin ) {
+				window.location.href = url.href;
+			}
 			return;
 		}
 

@@ -33,8 +33,9 @@ function interceptSiteRequests() {
 		.persist()
 		.get( new RegExp( `/sites/${ SITE_ID }(/|\\?|$)` ) )
 		.query( true )
-		.reply( ( uri ) => {
-			onSiteRequest( uri );
+		.reply( ( request: Request ) => {
+			const { pathname, search } = new URL( request.url );
+			onSiteRequest( pathname + search );
 			return [ 403, { error: 'authorization_required', message: 'API calls to this blog...' } ];
 		} );
 	return onSiteRequest;

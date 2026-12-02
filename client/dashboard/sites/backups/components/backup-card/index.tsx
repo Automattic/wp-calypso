@@ -1,5 +1,5 @@
 import { HostingFeatures } from '@automattic/api-core';
-import { siteActivityLogQuery } from '@automattic/api-queries';
+import { siteActivityLogQuery, siteSettingsQuery } from '@automattic/api-queries';
 import { useQuery } from '@tanstack/react-query';
 import { __, sprintf } from '@wordpress/i18n';
 import { backup } from '@wordpress/icons';
@@ -63,20 +63,34 @@ function BackupCardFailed( {
 }
 
 function BackupCardSuccess( {
+	siteId,
 	backupUrl,
 	lastBackup,
 }: {
+	siteId: number;
 	backupUrl: string;
 	lastBackup: SiteActivityLog;
 } ) {
+	const { data: siteSettings, isLoading, isError } = useQuery( siteSettingsQuery( siteId ) );
 	const timeSinceLastBackup = useTimeSince( lastBackup.published );
-	const formattedLastBackupTime = useFormattedTime( lastBackup.published, { timeStyle: 'short' } );
+	const formattedLastBackupTime = useFormattedTime(
+		lastBackup.published,
+		{ timeStyle: 'short' },
+		siteSettings?.timezone_string || undefined,
+		siteSettings?.gmt_offset
+	);
 
 	return (
 		<OverviewCard
 			{ ...CARD_PROPS }
 			heading={ timeSinceLastBackup }
-			description={ formattedLastBackupTime }
+			description={
+				isError ? undefined : (
+					<TextBlur isBlurred={ isLoading } length={ 30 }>
+						{ formattedLastBackupTime }
+					</TextBlur>
+				)
+			}
 			link={ backupUrl }
 			intent="success"
 		/>
@@ -124,7 +138,7 @@ export function BackupCardContent( { siteId, backupUrl }: { siteId: number; back
 		);
 	}
 
-	return <BackupCardSuccess backupUrl={ backupUrl } lastBackup={ lastBackup } />;
+	return <BackupCardSuccess siteId={ siteId } backupUrl={ backupUrl } lastBackup={ lastBackup } />;
 }
 
 export default function BackupCard( { site }: { site: Site } ) {

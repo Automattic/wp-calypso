@@ -95,14 +95,16 @@ function seed(
 
 function mockPageSave() {
 	return nock( 'https://public-api.wordpress.com' )
-		.post( '/rest/v1.1/me/settings', ( body ) => {
-			expect( body.mcp_abilities.sites ).toHaveLength( 1 );
-			expect( body.mcp_abilities.sites[ 0 ] ).toEqual( {
-				blog_id: JETPACK_SITE.ID,
-				abilities: { 'wpcom-mcp/posts-list': true, 'wpcom-mcp/pages-list': true },
-				remote_groups: { 'read:jetpack-forms': true },
-			} );
-			return true;
+		.post( '/rest/v1.1/me/settings', {
+			mcp_abilities: {
+				sites: [
+					{
+						blog_id: JETPACK_SITE.ID,
+						abilities: { 'wpcom-mcp/posts-list': true, 'wpcom-mcp/pages-list': true },
+						remote_groups: { 'read:jetpack-forms': true },
+					},
+				],
+			},
 		} )
 		.reply( 200, {
 			mcp_abilities: {
@@ -197,18 +199,20 @@ describe( '<SiteAIToolsRead>', () => {
 		expect(
 			screen.getByRole( 'checkbox', { name: 'List remote subscribers', checked: row.individual } )
 		).toBeVisible();
+		let body: { mcp_abilities: { sites: { remote_groups: unknown }[] } } | undefined;
 		const scope = nock( 'https://public-api.wordpress.com' )
-			.post( '/rest/v1.1/me/settings', ( body ) => {
-				expect( body.mcp_abilities.sites[ 0 ].remote_groups ).toEqual( {
-					'read:jetpack-stats': row.expected,
-				} );
-				return true;
-			} )
-			.reply( 200, { mcp_abilities: {} } );
+			.post( '/rest/v1.1/me/settings' )
+			.reply( 200, async ( request: Request ) => {
+				body = await request.json();
+				return { mcp_abilities: {} };
+			} );
 		await user.click(
 			screen.getAllByRole( 'checkbox', { name: 'Enable all' } )[ row.toggleIndex ]
 		);
 		await waitFor( () => expect( scope.isDone() ).toBe( true ) );
+		expect( body?.mcp_abilities.sites[ 0 ].remote_groups ).toEqual( {
+			'read:jetpack-stats': row.expected,
+		} );
 	} );
 
 	test( 'shows which tools are skipped at page and group level and labels the opt-in tool in its group', async () => {
@@ -217,7 +221,8 @@ describe( '<SiteAIToolsRead>', () => {
 		render( <SiteAIToolsRead />, { queryClient } );
 
 		const [ pageToggle, groupToggle ] = screen.getAllByRole( 'checkbox', { name: 'Enable all' } );
-		const help = 'Doesn’t change 1 locked tool. Turn it on or off individually.';
+		const help =
+			'This switch skips 1 tool that needs separate approval. Turn it on or off by itself.';
 		expect( pageToggle ).toHaveAccessibleDescription( help );
 		expect( groupToggle ).toHaveAccessibleDescription( help );
 
@@ -225,11 +230,32 @@ describe( '<SiteAIToolsRead>', () => {
 		await user.click( groupButton );
 		const optInToggle = screen.getByRole( 'checkbox', { name: 'List subscribers' } );
 		expect( optInToggle ).toHaveAccessibleDescription(
-			'List the subscribers of your sites. This tool needs individual approval, so “Enable all” skips it.'
+			'List the subscribers of your sites. This tool needs separate approval, so “Enable all” skips it.'
 		);
-		await user.click( screen.getByRole( 'button', { name: 'Turn on individually' } ) );
-		expect( screen.getByRole( 'dialog', { name: 'Turn on individually' } ) ).toBeVisible();
+		await user.click( screen.getByRole( 'button', { name: 'Turn on separately' } ) );
+		const dialog = screen.getByRole( 'dialog', { name: 'Turn on separately' } );
+		expect( dialog ).toBeVisible();
+		expect( dialog ).toHaveTextContent(
+			'This tool needs separate approval, so “Enable all” skips it.'
+		);
 		expect( optInToggle ).not.toBeChecked();
+	} );
+
+	test( 'uses the plural skipped-tools copy when a scope has multiple opt-in tools', () => {
+		seed( {
+			...OPT_IN_TOOL,
+			'wpcom-mcp/subscribers-export': {
+				...OPT_IN_TOOL[ 'wpcom-mcp/subscribers-list' ],
+				title: 'Export subscribers',
+			},
+		} );
+		render( <SiteAIToolsRead />, { queryClient } );
+
+		const [ pageToggle, groupToggle ] = screen.getAllByRole( 'checkbox', { name: 'Enable all' } );
+		const pluralHelp =
+			'This switch skips 2 tools that need separate approval. Turn them on or off one at a time.';
+		expect( pageToggle ).toHaveAccessibleDescription( pluralHelp );
+		expect( groupToggle ).toHaveAccessibleDescription( pluralHelp );
 	} );
 
 	test( 'a group of only opt-in tools has no Enable all switch', () => {

@@ -7,6 +7,7 @@ import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import nock from 'nock';
 import { vi } from 'vitest';
+import Snackbars from '../../../../app/snackbars';
 import { render } from '../../../../test-utils';
 import RevokeLicenseModal from '../revoke-license-modal';
 import type { Agency, AgencyProduct, JetpackLicense } from '@automattic/api-core';
@@ -34,8 +35,8 @@ const baseLicense: JetpackLicense = {
 	referral: null,
 };
 
-function mockRevoke( status = 200 ) {
-	return nock( API ).delete( '/wpcom/v2/agency/license' ).reply( status, {} );
+function mockRevoke( status = 200, body: object = {} ) {
+	return nock( API ).delete( '/wpcom/v2/agency/license' ).reply( status, body );
 }
 
 function captureSurvey() {
@@ -54,7 +55,13 @@ function renderModal( license: JetpackLicense, products: AgencyProduct[] = [] ) 
 	const queryClient = new QueryClient();
 	queryClient.setQueryData( activeAgencyQuery().queryKey, { id: AGENCY_ID } as Agency );
 	queryClient.setQueryData( agencyProductsQuery( AGENCY_ID ).queryKey, products );
-	render( <RevokeLicenseModal license={ license } closeModal={ closeModal } />, { queryClient } );
+	render(
+		<>
+			<RevokeLicenseModal license={ license } closeModal={ closeModal } />
+			<Snackbars />
+		</>,
+		{ queryClient }
+	);
 	return { closeModal };
 }
 
@@ -107,9 +114,9 @@ describe( '<RevokeLicenseModal> churn feedback', () => {
 		} );
 	} );
 
-	test( 'does not file the survey when the revoke fails', async () => {
+	test( 'does not file the survey when the revoke fails, and shows a generic error', async () => {
 		const user = userEvent.setup();
-		const revoke = mockRevoke( 500 );
+		const revoke = mockRevoke( 500, { message: '' } );
 		const { scope } = captureSurvey();
 		const { closeModal } = renderModal( baseLicense );
 
@@ -122,6 +129,13 @@ describe( '<RevokeLicenseModal> churn feedback', () => {
 		);
 		expect( scope.isDone() ).toBe( false );
 		expect( closeModal ).not.toHaveBeenCalled();
+		await waitFor( () =>
+			expect(
+				screen.getByText( 'Something went wrong. Please try again.', {
+					ignore: '.a11y-speak-region, script, style',
+				} )
+			).toBeVisible()
+		);
 	} );
 
 	test( 'files a hosting survey for a Pressable plan after the second confirmation', async () => {

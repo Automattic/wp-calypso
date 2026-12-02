@@ -12,10 +12,12 @@ import {
 import { NamePulseSearchNotice } from './components/notice';
 import { NamePulseResultsSection } from './components/results-section';
 import { NamePulseSearchInput } from './components/search-input';
+import { NamePulseSkipSuggestion } from './components/skip-suggestion';
 import { useNamePulseBundle } from './hooks/use-name-pulse-bundle';
 import { NamePulseResultSetContext } from './hooks/use-name-pulse-result-set';
 import { useNamePulseSearch } from './hooks/use-name-pulse-search';
 import { useNamePulseSearchTracking } from './hooks/use-name-pulse-search-tracking';
+import type { DomainAvailabilityStatus } from '@automattic/api-core';
 
 import './components/style.scss';
 
@@ -25,7 +27,7 @@ export const NamePulseResults = () => {
 		query,
 		slots,
 		events,
-		config: { allowsUsingOwnDomain },
+		config: { allowsUsingOwnDomain, skippable, skipSuggestionPlacement },
 	} = useDomainSearch();
 	const search = useNamePulseSearch( query );
 	const {
@@ -46,9 +48,20 @@ export const NamePulseResults = () => {
 		isLoadingKeyword,
 		isLoadingCreative,
 		revealExact,
+		settledQuery,
 	} = search;
 	const resultSet = useNamePulseSearchTracking( search );
 	const { bundle, isLoading: isLoadingBundle } = useNamePulseBundle( bundleAnchors );
+	const skipSuggestion = skippable && <NamePulseSkipSuggestion query={ settledQuery } />;
+	const showSkipSuggestionOnTop = skipSuggestionPlacement === 'top';
+	const { onSearchNoticeSkipClick } = events;
+	const onNoticeSkipClick =
+		skippable && onSearchNoticeSkipClick
+			? ( domainName: string, availabilityStatus: DomainAvailabilityStatus ) => {
+					onSearchNoticeSkipClick( domainName, availabilityStatus );
+					events.onSkip();
+				}
+			: undefined;
 	let bundleCard = null;
 
 	if ( bundle ) {
@@ -75,9 +88,12 @@ export const NamePulseResults = () => {
 						key={ `notice-${ query }` }
 						notice={ notice }
 						onTransferClick={ allowsUsingOwnDomain ? events.onExternalDomainClick : undefined }
+						onSkipClick={ onNoticeSkipClick }
 					/>
 				) }
+				{ showSkipSuggestionOnTop && skipSuggestion }
 				{ slots?.BeforeResults && <slots.BeforeResults /> }
+				{ ! showSkipSuggestionOnTop && skipSuggestion }
 				<VStack spacing={ 6 } key={ query }>
 					{ hasTldsError && (
 						<DomainSearchNotice status="error">

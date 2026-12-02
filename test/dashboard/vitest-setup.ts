@@ -2,7 +2,7 @@ import '@testing-library/jest-dom/vitest';
 import { TextDecoder, TextEncoder } from 'node:util';
 import nock from 'nock';
 import ResizeObserver from 'resize-observer-polyfill';
-import { afterAll, afterEach, vi } from 'vitest';
+import { afterAll, afterEach, beforeAll, vi } from 'vitest';
 
 const isJsdom = typeof window !== 'undefined';
 const testGlobals = globalThis as unknown as Record< string, unknown >;
@@ -35,9 +35,18 @@ if ( isJsdom ) {
 	}
 }
 
-if ( ! nock.isActive() ) {
+// nock patches `http` and `fetch` on import. Vitest runs no `beforeAll` or `afterAll` in a file
+// whose tests are all skipped, so activate nock in `beforeAll`, or that file's nock stays in `http`.
+// By then the test file has loaded, and if it mocked `fetch` itself, it keeps its mock.
+nock.restore();
+const unpatchedFetch = globalThis.fetch;
+beforeAll( () => {
+	const fetch = globalThis.fetch;
 	nock.activate();
-}
+	if ( fetch !== unpatchedFetch ) {
+		globalThis.fetch = fetch;
+	}
+} );
 // Fail any network requests which aren't mocked.
 nock.disableNetConnect();
 
@@ -48,7 +57,12 @@ afterAll( async () => {
 	nock.restore();
 } );
 
-afterEach( () => {
+// Captured, so a test that leaves fake timers on can't stall the wait below.
+const realSetTimeout = globalThis.setTimeout;
+afterEach( async () => {
+	// nock matches a request a macrotask after it starts, so one a test leaves in flight would
+	// otherwise take a mock the next test sets up.
+	await new Promise( ( resolve ) => realSetTimeout( resolve, 0 ) );
 	nock.cleanAll();
 	vi.clearAllMocks();
 } );
@@ -90,26 +104,6 @@ testGlobals.IntersectionObserver = class IntersectionObserver {
 		return [];
 	}
 };
-
-vi.mock( '@automattic/agenttic-client', () => ( {
-	getAgentManager: vi.fn( () => ( {
-		createAgent: vi.fn(),
-		getAgent: vi.fn(),
-	} ) ),
-	useAgentChat: vi.fn( () => ( {
-		messages: [],
-		isLoading: false,
-		sendMessage: vi.fn(),
-		clearMessages: vi.fn(),
-	} ) ),
-} ) );
-
-vi.mock( '@automattic/agenttic-ui', () => ( {
-	ThinkingMessage: vi.fn( () => 'Thinking...' ),
-	AgentUI: vi.fn( () => null ),
-	createMessageRenderer: vi.fn(),
-	EmptyView: vi.fn( () => null ),
-} ) );
 
 testGlobals.matchMedia = vi.fn( ( query: string ) => ( {
 	matches: false,

@@ -72,11 +72,11 @@ its previous behavior.
 3. Pick a plan. Confirm unified checkout includes account creation, and no import-session request
    has run.
 4. Cancel checkout with an account allowed to create preview sites. Confirm the reading step
-   starts a session, builds a preview site, and opens its Overview with **We’re moving your
+   starts a session, builds a preview site, and opens its Overview with **Copying your
    site**. When it finishes, confirm the browser opens the preview at its `?share=` URL, and that
    its Overview then shows **Your preview is ready** with **View site** and **Choose a plan**.
 5. In a test account, complete checkout. Confirm the reading step starts a session, then opens
-   the destination’s Overview with **We’re moving your site**. Reload and confirm it resumes.
+   the destination’s Overview with **Copying your site**. Reload and confirm it resumes.
 6. Once it’s ready, click **Something not right? Let our team fix it** and confirm it files a migration
    ticket. Above it, the notice shows the session's `review_note`, the sentence wpcom also puts in
    the ready email: it names a store, events, bookings, memberships, or forms found on the old site,

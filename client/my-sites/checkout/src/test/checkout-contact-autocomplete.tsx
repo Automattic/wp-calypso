@@ -3,11 +3,9 @@
  */
 // @ts-nocheck - TODO: Fix TypeScript issues
 import { render, screen, waitFor } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
 import nock from 'nock';
 import { type Mock, vi } from 'vitest';
 import { recordTracksEvent } from 'calypso/lib/analytics/tracks';
-import useCartKey from 'calypso/my-sites/checkout/use-cart-key';
 import { isMarketplaceProduct } from 'calypso/state/products-list/selectors';
 import { getPlansBySiteId } from 'calypso/state/sites/plans/selectors/get-plans-by-site';
 import { resetCheckoutStores } from '../lib/checkout-stores';
@@ -33,11 +31,11 @@ import {
 	normalAllowedPaymentMethods,
 } from './util';
 import { MockCheckout } from './util/mock-checkout';
+import { setupUserNoPointerEvents } from './util/setup-user';
 import type { CartKey, SetCart } from '@automattic/shopping-cart';
 import type { StoredPaymentMethodCard } from '@automattic/wpcom-checkout';
 
 vi.mock( 'calypso/state/sites/plans/selectors/get-plans-by-site' );
-vi.mock( 'calypso/my-sites/checkout/use-cart-key' );
 vi.mock( 'calypso/lib/analytics/utils/refresh-country-code-cookie-gdpr' );
 vi.mock( 'calypso/state/products-list/selectors/is-marketplace-product' );
 vi.mock( 'calypso/lib/navigate' );
@@ -73,6 +71,7 @@ describe( 'Checkout contact step', () => {
 	const initialCart = getBasicCart();
 	const defaultPropsForMockCheckout = {
 		initialCart,
+		cartKey: mainCartKey,
 	};
 
 	// A saved card needs no input, so autocomplete completes the payment step too
@@ -132,6 +131,12 @@ describe( 'Checkout contact step', () => {
 		);
 	};
 
+	// Each Testing Library wait times out after 1 s, too short for loading the
+	// cached contact details and autocompleting together, so wait for each in turn.
+	const waitForCachedContactDetails = async () => {
+		await waitFor( () => expect( screen.getByLabelText( 'Postal code' ) ).toHaveValue( '10001' ) );
+	};
+
 	const getTracksCalls = ( eventName: string ) =>
 		( recordTracksEvent as Mock ).mock.calls.filter( ( [ event ] ) => event === eventName );
 
@@ -145,7 +150,6 @@ describe( 'Checkout contact step', () => {
 	beforeEach( () => {
 		resetCheckoutStores();
 		( recordTracksEvent as Mock ).mockClear();
-		( useCartKey as Mock ).mockImplementation( () => mainCartKey );
 		nock.cleanAll();
 		mockGetVatInfoEndpoint( {} );
 		storedPaymentMethods = [];
@@ -193,6 +197,7 @@ describe( 'Checkout contact step', () => {
 		} );
 		mockContactDetailsValidationEndpoint( 'tax', { success: true } );
 		renderCheckoutWithSavedCard();
+		await waitForCachedContactDetails();
 		await screen.findByTestId( 'payment-method-step--visible' );
 
 		expect( getTracksCalls( 'calypso_checkout_composite_first_step_complete' ) ).toEqual( [
@@ -204,7 +209,7 @@ describe( 'Checkout contact step', () => {
 	} );
 
 	it( 'records the first step complete event again only when the contact step is edited after autocompleting', async () => {
-		const user = userEvent.setup();
+		const user = setupUserNoPointerEvents();
 		mockCachedContactDetailsEndpoint( {
 			country_code: 'US',
 			postal_code: '10001',
@@ -215,6 +220,7 @@ describe( 'Checkout contact step', () => {
 		mockContactDetailsValidationEndpoint( 'tax', { success: true } );
 		mockContactDetailsValidationEndpoint( 'tax', { success: true } );
 		renderCheckoutWithSavedCard();
+		await waitForCachedContactDetails();
 		await screen.findByTestId( 'payment-method-step--visible' );
 
 		await user.click( await screen.findByLabelText( 'Edit the payment method' ) );
@@ -234,7 +240,7 @@ describe( 'Checkout contact step', () => {
 	} );
 
 	it( 'records the first step complete event when the contact step is completed manually', async () => {
-		const user = userEvent.setup();
+		const user = setupUserNoPointerEvents();
 		mockCachedContactDetailsEndpoint( {} );
 		mockContactDetailsValidationEndpoint( 'tax', { success: true } );
 		const cartChanges = { products: [ planWithoutDomain ] };
@@ -284,7 +290,7 @@ describe( 'Checkout contact step', () => {
 	} );
 
 	it( 'shows the existing-account error on the email field when it loses focus while logged-out', async () => {
-		const user = userEvent.setup();
+		const user = setupUserNoPointerEvents();
 		mockCachedContactDetailsEndpoint( { country_code: '', postal_code: '' } );
 		mockUserSignupValidationEndpoint( () => [
 			200,
@@ -338,7 +344,7 @@ describe( 'Checkout contact step', () => {
 			email: 'fails' | 'passes';
 			logged: 'in' | 'out';
 		} ) => {
-			const user = userEvent.setup();
+			const user = setupUserNoPointerEvents();
 
 			const product = ( () => {
 				switch ( name ) {
@@ -383,9 +389,10 @@ describe( 'Checkout contact step', () => {
 					messages,
 				},
 				( body ) => {
+					// nock also runs this for requests to other paths, whose bodies have no contact details.
 					if (
-						body.contact_information.postal_code === validContactDetails.postal_code &&
-						body.contact_information.country_code === validContactDetails.country_code
+						body.contact_information?.postal_code === validContactDetails.postal_code &&
+						body.contact_information?.country_code === validContactDetails.country_code
 					) {
 						if ( name === 'domain' ) {
 							return (

@@ -3,9 +3,12 @@
  */
 import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { dispatch } from '@wordpress/data';
+import { store as noticesStore } from '@wordpress/notices';
 import nock from 'nock';
 import { type Mock, vi } from 'vitest';
 import ConnectRepository from '..';
+import Snackbars from '../../../../../../../../app/snackbars';
 import { render } from '../../../../../../../../test-utils';
 import type { AnalyticsClient } from '../../../../../../../../app/analytics';
 import type { Site } from '@automattic/api-core';
@@ -92,11 +95,17 @@ describe( '<ConnectRepository>', () => {
 
 	afterEach( () => {
 		vi.restoreAllMocks();
+		dispatch( noticesStore ).removeAllNotices( 'snackbar' );
 	} );
 
 	test( 'does not record the auth popup event on render', async () => {
 		mockApis();
-		const { recordTracksEvent } = render( <ConnectRepository /> );
+		const { recordTracksEvent } = render(
+			<>
+				<ConnectRepository />
+				<Snackbars />
+			</>
+		);
 
 		await screen.findByRole( 'button', { name: 'Add GitHub account' } );
 
@@ -106,7 +115,12 @@ describe( '<ConnectRepository>', () => {
 	test( 'records the auth popup event once per install click', async () => {
 		mockApis();
 		const user = userEvent.setup();
-		const { recordTracksEvent } = render( <ConnectRepository /> );
+		const { recordTracksEvent } = render(
+			<>
+				<ConnectRepository />
+				<Snackbars />
+			</>
+		);
 
 		await user.click( await screen.findByRole( 'button', { name: 'Add GitHub account' } ) );
 
@@ -115,7 +129,12 @@ describe( '<ConnectRepository>', () => {
 
 	test( 'names the repository field for assistive technology', async () => {
 		mockApis();
-		render( <ConnectRepository /> );
+		render(
+			<>
+				<ConnectRepository />
+				<Snackbars />
+			</>
+		);
 
 		expect( await screen.findByRole( 'combobox', { name: 'Repository' } ) ).toBeVisible();
 	} );
@@ -123,7 +142,12 @@ describe( '<ConnectRepository>', () => {
 	test( 'reports the install as failed when the popup is blocked', async () => {
 		mockApis();
 		const user = userEvent.setup();
-		const { recordTracksEvent } = render( <ConnectRepository /> );
+		const { recordTracksEvent } = render(
+			<>
+				<ConnectRepository />
+				<Snackbars />
+			</>
+		);
 
 		await user.click( await screen.findByRole( 'button', { name: 'Add GitHub account' } ) );
 
@@ -139,7 +163,12 @@ describe( '<ConnectRepository>', () => {
 		} );
 
 		const user = userEvent.setup();
-		const { recordTracksEvent } = render( <ConnectRepository /> );
+		const { recordTracksEvent } = render(
+			<>
+				<ConnectRepository />
+				<Snackbars />
+			</>
+		);
 		await selectRepositoryAndSubmit( user );
 
 		await waitFor( () =>
@@ -150,6 +179,9 @@ describe( '<ConnectRepository>', () => {
 			is_automated: false,
 			workflow_path: undefined,
 		} );
+
+		const snackbar = await screen.findByRole( 'button', { name: 'Dismiss this notice' } );
+		expect( snackbar ).toHaveTextContent( 'Repository connected successfully.' );
 	} );
 
 	test( 'records the API error code as the failure reason', async () => {
@@ -159,7 +191,12 @@ describe( '<ConnectRepository>', () => {
 			.reply( 400, { code: 'duplicate_deployment', message: 'Branch already connected.' } );
 
 		const user = userEvent.setup();
-		const { recordTracksEvent } = render( <ConnectRepository /> );
+		const { recordTracksEvent } = render(
+			<>
+				<ConnectRepository />
+				<Snackbars />
+			</>
+		);
 		await selectRepositoryAndSubmit( user );
 
 		await waitFor( () =>
@@ -168,6 +205,11 @@ describe( '<ConnectRepository>', () => {
 		expect( recordTracksEvent ).toHaveBeenCalledWith( FAILURE_EVENT, {
 			reason: 'duplicate_deployment',
 		} );
+
+		const snackbar = await screen.findByRole( 'button', { name: 'Dismiss this notice' } );
+		expect( snackbar ).toHaveTextContent(
+			'Failed to connect repository: Branch already connected.'
+		);
 	} );
 
 	test( 'leaves the failure reason unset when the API error has no code', async () => {
@@ -177,7 +219,12 @@ describe( '<ConnectRepository>', () => {
 			.reply( 500, { message: 'Internal server error.' } );
 
 		const user = userEvent.setup();
-		const { recordTracksEvent } = render( <ConnectRepository /> );
+		const { recordTracksEvent } = render(
+			<>
+				<ConnectRepository />
+				<Snackbars />
+			</>
+		);
 		await selectRepositoryAndSubmit( user );
 
 		await waitFor( () =>

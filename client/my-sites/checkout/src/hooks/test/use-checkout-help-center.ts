@@ -18,6 +18,7 @@ let mockStoredVariation: string | undefined;
 let mockIsLoggedIn = true;
 let mockSectionName = 'checkout';
 let mockSiteId: number | null = 123;
+let mockSitelessCheckoutType: string | null = null;
 let mockIsJetpackSite = false;
 let mockIsAtomicSite = false;
 let mockCartProducts: { product_slug: string; is_renewal?: boolean }[] = [];
@@ -80,32 +81,32 @@ vi.mock( '@wordpress/data', () => ( {
 		} ) ),
 } ) );
 
-vi.mock( 'calypso/my-sites/checkout/use-cart-key', () => ( {
-	__esModule: true,
-	default: () => 'cart-key',
+vi.mock( 'calypso/my-sites/checkout/src/hooks/use-checkout-host', () => ( {
+	useCheckoutCartKey: () => 'cart-key',
+	useCheckoutSiteId: () => mockSiteId,
+	useCheckoutSitelessType: () => mockSitelessCheckoutType,
+	useCheckoutSignupFlow: () => null,
+	useCheckoutUser: () => ( mockIsLoggedIn ? { ID: 1 } : null ),
+} ) );
+
+vi.mock( 'calypso/my-sites/checkout/src/hooks/use-checkout-site', () => ( {
+	useCheckoutSite: () => ( {
+		data: mockSiteId
+			? {
+					slug: 'example.wordpress.com',
+					jetpack: mockIsJetpackSite,
+					is_wpcom_atomic: mockIsAtomicSite,
+				}
+			: undefined,
+	} ),
 } ) );
 
 vi.mock( 'calypso/state', () => ( {
 	useSelector: ( selector: () => unknown ) => selector(),
 } ) );
 
-vi.mock( 'calypso/state/current-user/selectors', () => ( {
-	isUserLoggedIn: () => mockIsLoggedIn,
-} ) );
-
-vi.mock( 'calypso/state/selectors/is-site-automated-transfer', () => ( {
-	__esModule: true,
-	default: () => mockIsAtomicSite,
-} ) );
-
-vi.mock( 'calypso/state/sites/selectors', () => ( {
-	isJetpackSite: () => mockIsJetpackSite,
-} ) );
-
 vi.mock( 'calypso/state/ui/selectors', () => ( {
 	getSectionName: () => mockSectionName,
-	getSelectedSiteId: () => mockSiteId,
-	getSelectedSiteSlug: () => 'example.wordpress.com',
 } ) );
 
 vi.mock( '../../lib/checkout-support-routing', () => ( {
@@ -149,6 +150,7 @@ describe( 'useCheckoutHelpCenter – checkout support experiment', () => {
 		mockIsLoggedIn = true;
 		mockSectionName = 'checkout';
 		mockSiteId = 123;
+		mockSitelessCheckoutType = null;
 		mockIsJetpackSite = false;
 		mockIsAtomicSite = false;
 		mockCartProducts = [ { product_slug: 'personal-bundle' } ];
@@ -249,6 +251,7 @@ describe( 'useCheckoutHelpCenter – checkout support experiment', () => {
 
 	it( 'sends agencies to their contact form, outside the experiment, even for a WordPress.com plan', async () => {
 		window.history.replaceState( null, '', '/checkout/agency/purchase' );
+		mockSitelessCheckoutType = 'a4a';
 
 		await openHelpCenter();
 

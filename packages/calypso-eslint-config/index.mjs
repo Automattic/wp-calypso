@@ -209,13 +209,7 @@ function build( rootDir ) {
 				'jsdoc/check-tag-names': [
 					'error',
 					{
-						definedTags: [
-							'jest-environment',
-							'jest-environment-options',
-							'vitest-environment',
-							'vitest-environment-options',
-							'jsxImportSource',
-						],
+						definedTags: [ 'vitest-environment', 'vitest-environment-options', 'jsxImportSource' ],
 					},
 				],
 
@@ -571,7 +565,6 @@ function build( rootDir ) {
 				'packages/wpcom-xhr-request/package.json',
 				'packages/wpcom.js/package.json',
 				'packages/eslint-plugin-wpcalypso/package.json',
-				'packages/i18n-calypso-cli/package.json',
 				'packages/i18n-calypso/package.json',
 				'packages/i18n-utils/package.json',
 				'packages/photon/package.json',
