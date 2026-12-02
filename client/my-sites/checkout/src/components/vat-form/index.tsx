@@ -1,5 +1,5 @@
 import { Field } from '@automattic/wpcom-checkout';
-import { CheckboxControl } from '@wordpress/components';
+import { Button, CheckboxControl } from '@wordpress/components';
 import { useTranslate } from 'i18n-calypso';
 import { useState, useEffect, useRef, useCallback } from 'react';
 import FormSettingExplanation from 'calypso/components/forms/form-setting-explanation';
@@ -11,13 +11,35 @@ import { useGetVatFormString } from './use-get-string';
 
 import './style.scss';
 
+/**
+ * The VAT details saved on the account, for parts of checkout that decide
+ * whether to show this form.
+ */
+export function useSavedVatDetails() {
+	return useVatDetails().vatDetails;
+}
+
 export function VatForm( {
 	section,
 	isDisabled,
 	countryCode,
+	variant = 'checkbox',
+	organization,
+	address,
 }: {
 	section: string;
 	isDisabled?: boolean;
+	/**
+	 * How the form is offered:
+	 * - `checkbox`: an "Add VAT details" checkbox that opens the fields.
+	 * - `business-link`: a "Buying for a business?" link that opens them.
+	 * - `embedded`: only the tax ID, inside a business section the parent
+	 *   form shows. The name and address come from `organization` and
+	 *   `address`, so they aren't asked twice.
+	 */
+	variant?: 'checkbox' | 'business-link' | 'embedded';
+	organization?: string;
+	address?: string;
 
 	/**
 	 * This is the country code from the parent form, not necessarily from the
@@ -100,7 +122,37 @@ export function VatForm( {
 		isLoadingVatDetails,
 	] );
 
-	if ( ! countryCode || isLoadingVatDetails || ! isVatSupportedFor( countryCode ) ) {
+	// Embedded, the form is open while it's shown, and its details go with it.
+	const isEmbedded = variant === 'embedded';
+	const isSupported = !! countryCode && isVatSupportedFor( countryCode );
+	useEffect( () => {
+		if ( ! isEmbedded || ! isSupported || isLoadingVatDetails ) {
+			return;
+		}
+		setIsFormActive( true );
+		return () => setVatDetailsInForm( {} );
+	}, [ isEmbedded, isSupported, isLoadingVatDetails, setVatDetailsInForm ] );
+
+	// Embedded, the name and address are the contact's own. Saved details keep
+	// theirs, as they can't be changed here.
+	useEffect( () => {
+		if ( ! isEmbedded || ! isFormActive || vatDetailsFromServer.id ) {
+			return;
+		}
+		const details = vatDetailsInFormStore.get();
+		if ( details.name !== organization || details.address !== address ) {
+			setVatDetailsInForm( { ...details, name: organization, address } );
+		}
+	}, [
+		isEmbedded,
+		isFormActive,
+		organization,
+		address,
+		vatDetailsFromServer.id,
+		setVatDetailsInForm,
+	] );
+
+	if ( ! countryCode || isLoadingVatDetails || ! isSupported ) {
 		return null;
 	}
 
@@ -137,7 +189,75 @@ export function VatForm( {
 		}
 	};
 
+	const businessLink = (
+		<div className="vat-form__row">
+			<div>
+				<Button
+					__next40pxDefaultSize
+					variant="link"
+					aria-expanded={ isFormActive }
+					disabled={ isDisabled || ( isFormActive && Boolean( vatDetailsFromServer.id ) ) }
+					onClick={ () => toggleVatForm( ! isFormActive ) }
+				>
+					{ isFormActive
+						? translate( 'Not buying for a business' )
+						: translate( 'Buying for a business?' ) }
+				</Button>
+			</div>
+		</div>
+	);
+
+	const northernIrelandCheckbox = countryCode === 'GB' && (
+		<CheckboxControl
+			className="vat-form__expand-button"
+			checked={ vatDetailsInForm.country === 'XI' }
+			onChange={ toggleNorthernIreland }
+			label={ translate( 'Is VAT for Northern Ireland?', {
+				textOnly: true,
+			} ) }
+			disabled={ isDisabled }
+		/>
+	);
+
+	const vatIdField = (
+		<Field
+			id={ section + '-vat-id' }
+			type="text"
+			label={ getVatFormString( 'vatIdFieldLabel' ) }
+			value={ vatDetailsInForm.id ?? '' }
+			disabled={ isDisabled || Boolean( vatDetailsFromServer.id ) }
+			onChange={ ( newValue: string ) => {
+				setVatDetailsInForm( {
+					...vatDetailsInForm,
+					id: newValue,
+				} );
+			} }
+			prefix={ vatDetailsInForm?.country ? vatDetailsInForm.country : '' }
+		/>
+	);
+
+	const changeExplanation = vatDetailsFromServer.id && (
+		<div>
+			<FormSettingExplanation>
+				{ getVatFormString( 'vatIdChangeExplanation' ) }
+			</FormSettingExplanation>
+		</div>
+	);
+
+	if ( isEmbedded ) {
+		return (
+			<>
+				{ vatIdField }
+				{ northernIrelandCheckbox }
+				{ changeExplanation }
+			</>
+		);
+	}
+
 	if ( ! isFormActive ) {
+		if ( variant === 'business-link' ) {
+			return businessLink;
+		}
 		return (
 			<div className="vat-form__row">
 				<CheckboxControl
@@ -153,26 +273,25 @@ export function VatForm( {
 
 	return (
 		<>
-			<div className="vat-form__row">
-				<CheckboxControl
-					className="vat-form__expand-button"
-					checked={ isFormActive }
-					onChange={ toggleVatForm }
-					label={ getVatFormString( 'addVatCheckboxLabel' ) }
-					disabled={ isDisabled || Boolean( vatDetailsFromServer.id ) }
-				/>
-				{ countryCode === 'GB' && (
+			{ variant === 'business-link' ? (
+				<>
+					{ businessLink }
+					{ northernIrelandCheckbox && (
+						<div className="vat-form__row">{ northernIrelandCheckbox }</div>
+					) }
+				</>
+			) : (
+				<div className="vat-form__row">
 					<CheckboxControl
 						className="vat-form__expand-button"
-						checked={ vatDetailsInForm.country === 'XI' }
-						onChange={ toggleNorthernIreland }
-						label={ translate( 'Is VAT for Northern Ireland?', {
-							textOnly: true,
-						} ) }
-						disabled={ isDisabled }
+						checked={ isFormActive }
+						onChange={ toggleVatForm }
+						label={ getVatFormString( 'addVatCheckboxLabel' ) }
+						disabled={ isDisabled || Boolean( vatDetailsFromServer.id ) }
 					/>
-				) }
-			</div>
+					{ northernIrelandCheckbox }
+				</div>
+			) }
 			<div className="vat-form__expanded">
 				<div className="vat-form__row">
 					<Field
@@ -188,20 +307,7 @@ export function VatForm( {
 							} );
 						} }
 					/>
-					<Field
-						id={ section + '-vat-id' }
-						type="text"
-						label={ getVatFormString( 'vatIdFieldLabel' ) }
-						value={ vatDetailsInForm.id ?? '' }
-						disabled={ isDisabled || Boolean( vatDetailsFromServer.id ) }
-						onChange={ ( newValue: string ) => {
-							setVatDetailsInForm( {
-								...vatDetailsInForm,
-								id: newValue,
-							} );
-						} }
-						prefix={ vatDetailsInForm?.country ? vatDetailsInForm.country : '' }
-					/>
+					{ vatIdField }
 				</div>
 				<div className="vat-form__row vat-form__row--full-width">
 					<Field
@@ -220,13 +326,7 @@ export function VatForm( {
 					/>
 				</div>
 			</div>
-			{ vatDetailsFromServer.id && (
-				<div>
-					<FormSettingExplanation>
-						{ getVatFormString( 'vatIdChangeExplanation' ) }
-					</FormSettingExplanation>
-				</div>
-			) }
+			{ changeExplanation }
 		</>
 	);
 }

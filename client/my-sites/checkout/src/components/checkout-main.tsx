@@ -16,9 +16,11 @@ import DOMPurify from 'dompurify';
 import { useTranslate } from 'i18n-calypso';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useCheckoutMigrationIntroductoryOfferSticker } from 'calypso/data/site-migration/use-checkout-migration-introductory-offer-sticker';
+import { useInitialIsInStepContainerV2FlowContext } from 'calypso/layout/utils';
 import { recordAddEvent } from 'calypso/lib/analytics/cart';
 import PageViewTracker from 'calypso/lib/analytics/page-view-tracker';
 import { recordTracksEvent } from 'calypso/lib/analytics/tracks';
+import { isWcMobileApp } from 'calypso/lib/mobile-app';
 import useSiteDomains from 'calypso/my-sites/checkout/src/hooks/use-site-domains';
 import { useDispatch } from 'calypso/state';
 import { errorNotice, infoNotice } from 'calypso/state/notices/actions';
@@ -70,9 +72,18 @@ import weChatProcessor from '../lib/we-chat-processor';
 import webPayProcessor from '../lib/web-pay-processor';
 import { CheckoutLoadingPlaceholder } from './checkout-loading-placeholder';
 import CheckoutMainContent from './checkout-main-content';
+import {
+	CheckoutRedesignIdeasContext,
+	getCheckoutRedesignIdeas,
+	getCheckoutRedesignTheme,
+	isEligibleForCheckoutRedesign,
+	paymentErrorStore,
+	useCheckoutRedesignVariant,
+} from './checkout-redesign';
 import { OnChangeItemVariant } from './item-variation-picker';
 import JetpackProRedirectModal from './jetpack-pro-redirect-modal';
 import PrePurchaseNotices from './prepurchase-notices';
+import type { CheckoutRedesignPreview } from './checkout-redesign';
 import type { PaymentProcessorOptions } from '../types/payment-processors';
 import type { User } from '@automattic/api-core';
 import type {
@@ -127,6 +138,8 @@ export interface CheckoutMainProps extends CheckoutReturnUrls {
 	signupFlow: CheckoutSignupFlow | null;
 	/** Whether checkout shows Gravatar's branding, for a Gravatar domain purchase. */
 	isGravatarDomain: boolean;
+	/** A checkout redesign arm to preview, as the host read it from its URL (outside production). */
+	checkoutRedesignPreview?: CheckoutRedesignPreview | null;
 }
 
 export default function CheckoutMain( {
@@ -151,6 +164,7 @@ export default function CheckoutMain( {
 	jetpackPurchaseToken,
 	isUserComingFromLoginForm,
 	customizedPreviousPath,
+	checkoutRedesignPreview = null,
 	onFormSubmittingChange,
 	connectAfterCheckout,
 	fromSiteSlug,
@@ -465,6 +479,29 @@ export default function CheckoutMain( {
 		} );
 	} );
 
+	const isStepContainerV2 = useInitialIsInStepContainerV2FlowContext();
+	const checkoutRedesign = useCheckoutRedesignVariant( {
+		// Jetpack eligibility comes from the site, which loads separately.
+		isEligibilityLoading: isInitialCartLoading || isSiteLoading,
+		preview: checkoutRedesignPreview,
+		// An empty cart shows the empty cart page, not an arm.
+		isEligible:
+			responseCart.products.length > 0 &&
+			isEligibleForCheckoutRedesign( {
+				responseCart,
+				sitelessCheckoutType: resolvedSitelessCheckoutType,
+				isJetpackNotAtomic,
+				isGravatarDomain,
+				isStepContainerV2,
+				isWooMobileApp: isWcMobileApp(),
+				signupFlowName: signupFlow?.name,
+				includeGiftsAndRenewals: !! checkoutRedesignPreview?.includeGiftsAndRenewals,
+			} ),
+	} );
+	const checkoutRedesignVariant = checkoutRedesign.variant;
+	// A failed payment belongs to this visit: opening checkout again starts clean.
+	useEffect( () => () => paymentErrorStore.set( null ), [] );
+
 	const currentTaxCountryCode = responseCart.tax.location.country_code;
 
 	const paymentMethodObjects = useCreatePaymentMethods( {
@@ -476,6 +513,8 @@ export default function CheckoutMain( {
 		stripeConfiguration,
 		stripe,
 		storedCards,
+		shouldHideCardholderName:
+			getCheckoutRedesignIdeas( checkoutRedesignVariant ).shouldHideCardholderName,
 	} );
 	debug( 'created payment method objects', paymentMethodObjects );
 
@@ -713,6 +752,7 @@ export default function CheckoutMain( {
 		},
 		{ name: translate( 'Loading countries list' ), isLoading: countriesList.length < 1 },
 		{ name: translate( 'Loading Site' ), isLoading: isSiteLoading },
+		{ name: translate( 'Loading checkout' ), isLoading: checkoutRedesign.isLoading },
 	];
 
 	if ( shouldSetMigrationSticker ) {
@@ -836,7 +876,11 @@ export default function CheckoutMain( {
 				translate( 'An error occurred during your purchase.' )
 			);
 
-			reduxDispatch( errorNotice( errorNoticeText, { id: 'checkout-payment-error' } ) );
+			if ( getCheckoutRedesignIdeas( checkoutRedesignVariant ).hasPaymentErrorRecovery ) {
+				paymentErrorStore.set( { message: transactionError, paymentMethodId } );
+			} else {
+				reduxDispatch( errorNotice( errorNoticeText, { id: 'checkout-payment-error' } ) );
+			}
 
 			recordTracksEvent( 'calypso_checkout_payment_error', {
 				error_code: null,
@@ -852,7 +896,7 @@ export default function CheckoutMain( {
 				error_message: String( transactionError ),
 			} );
 		},
-		[ reduxDispatch, translate ]
+		[ reduxDispatch, translate, checkoutRedesignVariant ]
 	);
 
 	const handlePaymentRedirect = useCallback( () => {
@@ -909,39 +953,46 @@ export default function CheckoutMain( {
 						paymentProcessors={ paymentProcessors }
 						isLoading={ isCheckoutPageLoading }
 						isValidating={ isCartPendingUpdate }
-						theme={ theme }
+						theme={
+							checkoutRedesignVariant === 'control' ? theme : getCheckoutRedesignTheme( theme )
+						}
 						selectFirstAvailablePaymentMethod
 						initiallySelectedPaymentMethodId={ initiallySelectedPaymentMethodId }
 					>
-						<CheckoutMainContent
-							loadingHeader={
-								<CheckoutLoadingPlaceholder
-									checkoutLoadingConditions={ checkoutLoadingConditions }
-								/>
-							}
-							onStepChanged={ handleStepChanged }
-							onFormSubmittingChange={ onFormSubmittingChange }
-							customizedPreviousPath={ customizedPreviousPath }
-							isRemovingProductFromCart={ isRemovingProductFromCart }
-							areThereErrors={ areThereErrors }
-							isWrongAccountRenewal={ isWrongAccountRenewal }
-							isNonRenewableDomain={ isNonRenewableDomain }
-							isInitialCartLoading={ isInitialCartLoading }
-							addItemToCart={ addItemAndLog }
-							changeSelection={ changeSelection }
-							countriesList={ countriesList }
-							createUserAndSiteBeforeTransaction={ createUserAndSiteBeforeTransaction }
-							infoMessage={ <PrePurchaseNotices /> }
-							isLoggedOutCart={ !! isLoggedOutCart }
-							onPageLoadError={ onPageLoadError }
-							paymentMethods={ paymentMethods }
-							areStoredCardsFiltered={ areStoredCardsFiltered }
-							isBusinessCardsFilterEmpty={ isBusinessCardsFilterEmpty }
-							removeProductFromCart={ removeProductFromCartAndMaybeRedirect }
-							showErrorMessageBriefly={ showErrorMessageBriefly }
-							siteId={ updatedSiteId }
-							siteUrl={ updatedSiteSlug }
-						/>
+						<CheckoutRedesignIdeasContext.Provider
+							value={ getCheckoutRedesignIdeas( checkoutRedesignVariant ) }
+						>
+							<CheckoutMainContent
+								loadingHeader={
+									<CheckoutLoadingPlaceholder
+										checkoutLoadingConditions={ checkoutLoadingConditions }
+									/>
+								}
+								onStepChanged={ handleStepChanged }
+								onFormSubmittingChange={ onFormSubmittingChange }
+								customizedPreviousPath={ customizedPreviousPath }
+								isRemovingProductFromCart={ isRemovingProductFromCart }
+								areThereErrors={ areThereErrors }
+								isWrongAccountRenewal={ isWrongAccountRenewal }
+								isNonRenewableDomain={ isNonRenewableDomain }
+								isInitialCartLoading={ isInitialCartLoading }
+								checkoutRedesignVariant={ checkoutRedesignVariant }
+								addItemToCart={ addItemAndLog }
+								changeSelection={ changeSelection }
+								countriesList={ countriesList }
+								createUserAndSiteBeforeTransaction={ createUserAndSiteBeforeTransaction }
+								infoMessage={ <PrePurchaseNotices /> }
+								isLoggedOutCart={ !! isLoggedOutCart }
+								onPageLoadError={ onPageLoadError }
+								paymentMethods={ paymentMethods }
+								areStoredCardsFiltered={ areStoredCardsFiltered }
+								isBusinessCardsFilterEmpty={ isBusinessCardsFilterEmpty }
+								removeProductFromCart={ removeProductFromCartAndMaybeRedirect }
+								showErrorMessageBriefly={ showErrorMessageBriefly }
+								siteId={ updatedSiteId }
+								siteUrl={ updatedSiteSlug }
+							/>
+						</CheckoutRedesignIdeasContext.Provider>
 						{
 							// Redirect modal is displayed mainly to all the agency partners who are purchasing Jetpack plans
 							<JetpackProRedirectModal
