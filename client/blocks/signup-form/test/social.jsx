@@ -70,11 +70,14 @@ describe( 'SocialSignupForm', () => {
 		expect( renderedServices( container ) ).toEqual( [ 'google', 'github', 'paypal' ] );
 	} );
 
-	test( 'hides the Claude button on Jetpack connect', () => {
+	test.each( [
+		[ 'on Jetpack connect', 'jetpack-connect' ],
+		[ 'on invites', 'accept-invite' ],
+	] )( 'hides the Claude button %s', ( surface, section ) => {
 		mockFlags.claude = true;
 		const { container } = render(
 			<SignupForm isSocialSignupEnabled submitForm={ vi.fn() } handleSocialResponse={ vi.fn() } />,
-			{ initialState: { ui: { section: { name: 'jetpack-connect' } } } }
+			{ initialState: { ui: { section: { name: section } } } }
 		);
 
 		expect( renderedServices( container ) ).toContain( 'google' );

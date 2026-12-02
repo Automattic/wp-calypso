@@ -36,7 +36,7 @@ class SocialSignupForm extends Component {
 		shouldShowEmailButton: PropTypes.bool,
 		allowedSocialServices: PropTypes.arrayOf( PropTypes.string ),
 		showEnvelopeIcon: PropTypes.bool,
-		isJetpack: PropTypes.bool,
+		hideClaude: PropTypes.bool,
 	};
 
 	static defaultProps = {
@@ -98,7 +98,7 @@ class SocialSignupForm extends Component {
 			isSocialFirst,
 			shouldShowEmailButton,
 			showEnvelopeIcon,
-			isJetpack,
+			hideClaude,
 		} = this.props;
 
 		return [
@@ -150,7 +150,7 @@ class SocialSignupForm extends Component {
 			},
 			{
 				service: 'claude',
-				enabled: config.isEnabled( 'sign-in-with-claude' ) && ! isJetpack,
+				enabled: config.isEnabled( 'sign-in-with-claude' ) && ! hideClaude,
 				button: (
 					<ClaudeSocialButton
 						key="social-signup-button-claude"
