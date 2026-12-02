@@ -8,6 +8,7 @@ import { editorNavigateAbility } from '../../abilities/editor-navigate';
 import { getBlockTreeAbility } from '../../abilities/get-block-tree';
 import { getEditorStateAbility } from '../../abilities/get-editor-state';
 import { openHelpCenterAbility } from '../../abilities/open-help-center';
+import { openPageAbility } from '../../abilities/open-page';
 import { restoreCheckpointAbility } from '../../abilities/restore-checkpoint';
 import { saveChangesAbility } from '../../abilities/save-changes';
 import { setSiteLogoAbility } from '../../abilities/set-site-logo';
@@ -325,6 +326,7 @@ describe( 'loadExternalProviders', () => {
 				editEntityRecordAbility,
 				editorNavigateAbility,
 				openHelpCenterAbility,
+				openPageAbility,
 				restoreCheckpointAbility,
 				saveChangesAbility,
 				setSiteLogoAbility,
@@ -370,6 +372,7 @@ describe( 'loadExternalProviders', () => {
 				editEntityRecordAbility,
 				editorNavigateAbility,
 				openHelpCenterAbility,
+				openPageAbility,
 				restoreCheckpointAbility,
 				saveChangesAbility,
 				setSiteLogoAbility,
@@ -432,6 +435,7 @@ describe( 'loadExternalProviders', () => {
 				editEntityRecordAbility,
 				editorNavigateAbility,
 				openHelpCenterAbility,
+				openPageAbility,
 				restoreCheckpointAbility,
 				saveChangesAbility,
 				setSiteLogoAbility,
@@ -1139,6 +1143,7 @@ describe( 'loadExternalProviders', () => {
 				editEntityRecordAbility,
 				editorNavigateAbility,
 				openHelpCenterAbility,
+				openPageAbility,
 				restoreCheckpointAbility,
 				saveChangesAbility,
 				setSiteLogoAbility,

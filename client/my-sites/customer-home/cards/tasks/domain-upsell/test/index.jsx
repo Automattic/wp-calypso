@@ -2,6 +2,7 @@
  * @vitest-environment jsdom
  */
 
+import { getEmptyResponseCart } from '@automattic/shopping-cart';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -111,6 +112,8 @@ describe( 'index', () => {
 
 		nock( 'https://public-api.wordpress.com' )
 			.persist()
+			.get( '/rest/v1.1/me/shopping-cart/1' )
+			.reply( 200, getEmptyResponseCart() )
 			.post( '/rest/v1.1/me/shopping-cart/1' )
 			.reply( 200 );
 
@@ -158,6 +161,8 @@ describe( 'index', () => {
 
 		nock( 'https://public-api.wordpress.com' )
 			.persist()
+			.get( '/rest/v1.1/me/shopping-cart/1' )
+			.reply( 200, getEmptyResponseCart() )
 			.post( '/rest/v1.1/me/shopping-cart/1' )
 			.reply( 200 );
 

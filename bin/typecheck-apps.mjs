@@ -2,12 +2,11 @@
 // Type-checks the apps that CI type-checks: every `apps/*/tsconfig.json`, except the apps
 // in APPS_EXCLUDED_FROM_TYPE_CHECK.
 import { spawn } from 'node:child_process';
+import { globSync } from 'node:fs';
 import { basename, dirname } from 'node:path';
-import util from 'node:util';
-import glob from 'glob';
 import { APPS_EXCLUDED_FROM_TYPE_CHECK } from './apps-excluded-from-type-check.mjs';
 
-const tsconfigs = await util.promisify( glob )( 'apps/*/tsconfig.json' );
+const tsconfigs = globSync( 'apps/*/tsconfig.json' ).sort();
 const appName = ( path ) => basename( dirname( path ) );
 
 const skipped = tsconfigs.filter( ( path ) =>
