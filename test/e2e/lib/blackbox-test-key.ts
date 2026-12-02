@@ -36,14 +36,9 @@ export type BlackboxCollectBody = {
  * signup succeeds and Calypso navigates, the browser evicts the body and a
  * later response.json() fails with "No resource with given identifier found"
  * or "Target page, context or browser has been closed".
- *
- * Callers create this before the navigation that fires the collect and await it
- * later, so it is marked handled here: a rejection while it is unawaited would
- * otherwise end the test before its teardown is queued. Awaiting it still
- * throws, so a missing collect fails the test as loudly as before.
  */
 export function waitForCollectData( page: Page ): Promise< BlackboxCollectBody > {
-	const collectData = page
+	return page
 		.waitForResponse(
 			( response ) =>
 				response.request().method() === 'POST' &&
@@ -51,8 +46,6 @@ export function waitForCollectData( page: Page ): Promise< BlackboxCollectBody >
 			{ timeout: 60 * 1000 }
 		)
 		.then( ( response ) => response.json() );
-	collectData.catch( () => undefined );
-	return collectData;
 }
 
 /**
