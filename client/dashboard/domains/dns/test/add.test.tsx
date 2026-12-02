@@ -36,11 +36,11 @@ function mockApi( records: DnsRecord[] = rootMxRecords ) {
 function mockUpdateDns() {
 	let recordsToAdd: DnsRecord[] = [];
 	const scope = nock( 'https://public-api.wordpress.com' )
-		.post( `/rest/v1.1/domains/${ domainName }/dns`, ( body ) => {
-			recordsToAdd = JSON.parse( body.dns ).records_to_add;
-			return true;
-		} )
-		.reply( 200, { success: true, records: [] } );
+		.post( `/rest/v1.1/domains/${ domainName }/dns` )
+		.reply( 200, async ( request: Request ) => {
+			recordsToAdd = JSON.parse( ( await request.json() ).dns ).records_to_add;
+			return { success: true, records: [] };
+		} );
 	return { scope, getRecordsToAdd: () => recordsToAdd };
 }
 
