@@ -12,7 +12,14 @@ import type { Block } from '@wordpress/blocks';
 
 const EDITABLE_POST_TYPES = [ 'post', 'page' ];
 const TEXT_FIELDS = [ 'title', 'excerpt', 'siteTitle' ];
-const EDITABLE_FIELDS = [ ...TEXT_FIELDS, 'menuId', 'navigationItems' ];
+const EDITABLE_FIELDS = [
+	...TEXT_FIELDS,
+	'featured_media',
+	'categories',
+	'tags',
+	'menuId',
+	'navigationItems',
+];
 
 export type ToolCallContext = {
 	knownBlockClientIds: Set< string >;
@@ -163,7 +170,9 @@ function prepareEditEntityRecordInput(
 	}
 
 	if ( ! editEntities.length ) {
-		throw new Error( 'Provide a title, an excerpt, a siteTitle or a menu.' );
+		throw new Error(
+			'Provide a title, an excerpt, a featured_media, categories, tags, a siteTitle, or a menuId with navigationItems.'
+		);
 	}
 
 	return { editEntities };

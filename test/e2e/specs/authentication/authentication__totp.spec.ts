@@ -84,7 +84,9 @@ test.describe(
 			await test.step( 'And I choose to log in', async function () {
 				const loginLink = page.getByRole( 'link', { name: 'Log in', exact: true } );
 				await expect( loginLink ).toBeVisible( { timeout: WOO_LOGIN_TIMEOUT } );
-				await loginLink.click();
+				// The link starts an OAuth redirect chain to wordpress.com; the URL assertion below
+				// waits for it, so the click must not block on it under the short action timeout.
+				await loginLink.click( { noWaitAfter: true } );
 				await expect( page ).toHaveURL( /wordpress\.com\/log-in/, {
 					timeout: WOO_LOGIN_TIMEOUT,
 				} );
