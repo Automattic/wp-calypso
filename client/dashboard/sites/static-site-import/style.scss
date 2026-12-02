@@ -1,20 +1,63 @@
-@import '@wordpress/base-styles/variables';
+@import '@wordpress/base-styles/breakpoints';
+@import '@wordpress/base-styles/mixins';
+@import '@automattic/components/src/static-site-import-progress/panel';
 
-// One centered column: the heading, the stages, then the window onto the site.
+// The steps on the left; on wide screens, the window onto the site fills a blue panel on the right.
 .static-site-import-moving {
-	width: 100%;
-	max-width: 704px;
-	margin-inline: auto;
-	padding-block: 32px;
+	display: flex;
+	flex-direction: column;
+	gap: 48px;
+
+	@include break-large {
+		display: grid;
+		grid-template-columns: 1fr 1fr;
+		align-items: center;
+	}
 }
 
-.static-site-import-moving__header {
-	text-align: center;
+.static-site-import-moving__main {
+	width: 100%;
+	max-width: 432px;
+	margin-inline: auto;
 }
 
 .static-site-import-moving__title {
 	font-family: var( --dashboard-h1__font-family );
-	font-size: $font-size-2x-large;
+	font-size: 2rem;
 	font-weight: var( --dashboard-h1__font-weight );
-	line-height: $font-line-height-2x-large;
+	line-height: 1.25;
+	text-wrap: balance;
+
+	@include break-large {
+		font-size: 2.75rem;
+		line-height: 1.18;
+		letter-spacing: 0.2px;
+	}
+}
+
+.static-site-import-moving__description {
+	text-wrap: balance;
+
+	@include break-large {
+		font-size: 1rem;
+		line-height: 1.5;
+	}
+}
+
+.static-site-import-moving__panel {
+	@include static-site-import-panel;
+	@include static-site-import-panel-curtain;
+
+	// Reaches the bottom of the window, as in the onboarding step.
+	@include break-large {
+		height: var( --static-site-import-panel-height, 600px );
+		box-sizing: border-box;
+	}
+
+	.static-site-import-preview-window {
+		width: 100%;
+		// The site shows at the engine's 4:3 screenshot, so on short screens the window narrows to keep
+		// it, with its address bar, inside the panel.
+		max-width: min( 640px, calc( ( 100vh - 160px ) * 4 / 3 ) );
+	}
 }

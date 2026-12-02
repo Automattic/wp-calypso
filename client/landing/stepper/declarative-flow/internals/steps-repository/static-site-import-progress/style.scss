@@ -15,6 +15,7 @@
 
 .static-site-import-progress-step__panel {
 	@include site-preview-panel;
+	@include static-site-import-panel-curtain;
 }
 
 .static-site-import-preview-window {
@@ -27,28 +28,4 @@
 .static-site-import-progress-step__continue {
 	width: 100%;
 	justify-content: center;
-}
-
-// While the copy is built, a frosted curtain with a blue edge comes down over the site and reveals it.
-@media ( prefers-reduced-motion: no-preference ) {
-	.static-site-import-progress-step__panel
-		.static-site-import-snapshot.is-building
-		.static-site-import-snapshot__scan {
-		opacity: 1;
-		background: color-mix( in srgb, var( --color-surface ) 20%, transparent );
-		-webkit-backdrop-filter: blur( 2px );
-		backdrop-filter: blur( 2px );
-		border-block-start: 1px solid var( --wp-admin-theme-color );
-		animation: static-site-import-progress-step__curtain 12s ease-in-out forwards;
-	}
-}
-
-@keyframes static-site-import-progress-step__curtain {
-	from {
-		transform: translateY( 0 );
-	}
-
-	to {
-		transform: translateY( calc( 100% + 24px ) );
-	}
 }

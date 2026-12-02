@@ -54,6 +54,11 @@
 .static-site-import-stage-progress__label {
 	flex: none;
 	color: var( --wpds-color-foreground-content-neutral, var( --color-text ) );
+
+	// A stage that hasn't started yet.
+	.static-site-import-stage-progress__stage:not( .is-done, .is-current ) & {
+		color: var( --wpds-color-foreground-content-neutral-weak, var( --color-text-subtle ) );
+	}
 }
 
 .static-site-import-stage-progress__detail {
@@ -100,10 +105,6 @@
 		padding-inline-end: 8px;
 		font-size: $font-size-medium;
 		line-height: 20px;
-
-		&:not( .is-done, .is-current ) .static-site-import-stage-progress__label {
-			color: var( --wpds-color-foreground-content-neutral-weak, var( --color-text-subtle ) );
-		}
 	}
 
 	// Always two lines tall, so what's below stays put as the current stage's activity changes.
