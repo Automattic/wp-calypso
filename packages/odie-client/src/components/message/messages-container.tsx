@@ -23,12 +23,12 @@ import {
 } from '../../hooks';
 import { useHelpCenterChatScroll } from '../../hooks/use-help-center-chat-scroll';
 import {
-	START_ON_MESSAGE_PARAM,
 	useIsPendingDirectChat,
 	useIsWaitingForFirstMessage,
 } from '../../hooks/use-is-pending-direct-chat';
 import { useLoggedOutSession } from '../../hooks/use-logged-out-session';
 import { useOpenInteractionStatusMap } from '../../hooks/use-open-interaction-status-map';
+import { START_ON_MESSAGE_PARAM } from '../../utils/direct-chat-route';
 import { getOpenLiveInteractions } from '../../utils/get-open-live-interactions';
 import { NO_HUMAN_SUPPORT_FLAGS } from '../../utils/human-support-flags';
 import { getOdieIdFromInteraction } from '../../utils/support-interaction-utils';

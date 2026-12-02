@@ -545,7 +545,7 @@ describe( 'NamePulseResults', () => {
 			/>
 		);
 
-		expect( await findNotice() ).toHaveTextContent( 'This domain is already registered.' );
+		expect( await findNotice() ).toHaveTextContent( 'icecream.net is already registered.' );
 
 		// The bulk check offers the name; only the per-domain check behind the notice
 		// knows it is registered, and the row must not contradict it.
@@ -553,8 +553,8 @@ describe( 'NamePulseResults', () => {
 		expect( await row.findByText( 'Unavailable' ) ).toBeVisible();
 		expect( row.queryByRole( 'button', { name: 'Add to cart' } ) ).not.toBeInTheDocument();
 
-		expect( await findNotice() ).toHaveTextContent( 'Already yours?' );
-		await user.click( screen.getByRole( 'button', { name: 'Transfer it here.' } ) );
+		expect( await findNotice() ).toHaveTextContent( 'Already yours? Bring it over' );
+		await user.click( screen.getByRole( 'button', { name: 'Bring it over' } ) );
 
 		expect( onExternalDomainClick ).toHaveBeenCalledWith( 'icecream.net' );
 	} );
@@ -610,7 +610,7 @@ describe( 'NamePulseResults', () => {
 			/>
 		);
 
-		expect( await findNotice() ).toHaveTextContent( 'This domain is already registered.' );
+		expect( await findNotice() ).toHaveTextContent( 'icecream.com is already registered.' );
 		expect( within( await findRow( 'icecream.com' ) ).getByText( 'Unavailable' ) ).toBeVisible();
 		expect( domainsIn( 'top' ) ).toEqual( [ 'icecream.blog', 'icecream.org', 'icecream.net' ] );
 		expect( domainsIn( 'exact' ) ).toContain( 'icecream.com' );
@@ -660,7 +660,7 @@ describe( 'NamePulseResults', () => {
 			);
 		} );
 
-		expect( await findNotice() ).toHaveTextContent( 'This domain is already registered.' );
+		expect( await findNotice() ).toHaveTextContent( 'icecream.net is already registered.' );
 		expect( document.querySelector( '.name-pulse-exact-card' ) ).toBeNull();
 		expect( within( await findRow( 'icecream.net' ) ).getByText( 'Unavailable' ) ).toBeVisible();
 	} );
@@ -678,7 +678,7 @@ describe( 'NamePulseResults', () => {
 		expect( await findNotice() ).toHaveTextContent(
 			'This domain is already connected to a WordPress.com site.'
 		);
-		expect( screen.queryByRole( 'button', { name: 'Transfer it here.' } ) ).not.toBeInTheDocument();
+		expect( screen.queryByRole( 'button', { name: 'Bring it over' } ) ).not.toBeInTheDocument();
 		expect( screen.queryByRole( 'button', { name: 'Close' } ) ).not.toBeInTheDocument();
 	} );
 
@@ -1034,7 +1034,7 @@ describe( 'NamePulseResults', () => {
 
 		await waitFor( () => expect( document.querySelector( '.name-pulse-featured' ) ).toBeNull() );
 		expect( await findRow( 'icecream.com' ) ).not.toHaveClass( 'name-pulse-exact-card' );
-		expect( screen.queryByText( 'This domain is already registered.' ) ).not.toBeInTheDocument();
+		expect( screen.queryByText( /is already registered/ ) ).not.toBeInTheDocument();
 	} );
 
 	it( 'filters Creative matches on the page, as their provider ignores the chosen endings', async () => {

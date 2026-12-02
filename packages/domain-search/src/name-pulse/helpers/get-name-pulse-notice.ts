@@ -25,6 +25,7 @@ export interface NamePulseNotice {
 const REGISTERED_ELSEWHERE = [
 	DomainAvailabilityStatus.TRANSFERRABLE,
 	DomainAvailabilityStatus.TRANSFERRABLE_PREMIUM,
+	DomainAvailabilityStatus.MAPPABLE,
 ];
 
 const OWNED_BY_USER = [
@@ -54,7 +55,9 @@ function fromAvailability( verdict: NamePulseAvailabilityVerdict ): NamePulseNot
 	if ( REGISTERED_ELSEWHERE.includes( verdict.status ) ) {
 		return {
 			status: 'neutral',
-			message: __( 'This domain is already registered.' ),
+			message: createInterpolateElement( __( '<domain /> is already registered.' ), {
+				domain: createElement( 'strong', null, verdict.domain_name ),
+			} ),
 			transferDomain: verdict.domain_name,
 		};
 	}
