@@ -92,6 +92,68 @@ describe( 'Signup Flows Configuration', () => {
 				} )
 			).toBe( '/sites/example.com' );
 		} );
+
+		test.each( [
+			[ 'the new site', 'https://example.com/wp-admin/' ],
+			[ 'a WordPress.com subdomain', 'https://wordpress.com/home/example.com' ],
+		] )( 'follows a redirect_to on %s', ( _label, redirect_to ) => {
+			expect(
+				getDestination( {
+					siteSlug: 'example.com',
+					redirect_to,
+					cartItems: [ { product_slug: 'personal-bundle' } ],
+				} )
+			).toBe( redirect_to );
+		} );
+
+		test.each( [
+			'javascript:alert(document.domain)',
+			'data:text/html,<script>alert(1)</script>',
+			'https://evil.example/',
+			'//evil.example/',
+			'/\\evil.example/',
+		] )( 'ignores the unsafe redirect_to %s', ( redirect_to ) => {
+			expect(
+				getDestination( {
+					siteSlug: 'example.com',
+					redirect_to,
+					cartItems: [ { product_slug: 'personal-bundle' } ],
+				} )
+			).toBe( '/setup/onboarding/post-checkout-onboarding?siteSlug=example.com&ref=site-selected' );
+		} );
+	} );
+
+	describe( 'free destination', () => {
+		const getDestination = ( dependencies ) =>
+			flows
+				.getFlows()
+				.free.destination( { flowName: 'free', siteSlug: 'example.com', ...dependencies } );
+
+		test( 'ignores a javascript: redirect_to', () => {
+			expect( getDestination( { redirect_to: 'javascript:alert(document.domain)' } ) ).toBe(
+				getDestination( {} )
+			);
+		} );
+	} );
+
+	describe( 'account destination', () => {
+		const getDestination = ( dependencies ) => flows.getFlows().account.destination( dependencies );
+
+		test.each( [
+			[
+				'a custom domain in redirect',
+				{ redirect: 'https://example.com/post/' },
+				'https://example.com/post/',
+			],
+			[ 'a javascript: redirect', { redirect: 'javascript:alert(document.domain)' }, '/' ],
+			[
+				'a javascript: oauth2_redirect on the public API host',
+				{ oauth2_redirect: 'javascript://public-api.wordpress.com/%0Aalert(document.domain)' },
+				'/',
+			],
+		] )( 'with %s', ( _label, dependencies, expected ) => {
+			expect( getDestination( dependencies ) ).toBe( expected );
+		} );
 	} );
 
 	describe( 'filterDestination with checkout URLs', () => {
