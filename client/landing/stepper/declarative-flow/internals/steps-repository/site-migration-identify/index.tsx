@@ -1,7 +1,8 @@
+import { uploadStaticSiteImportSessionMutation } from '@automattic/api-queries';
 import { getUrlParts } from '@automattic/calypso-url';
 import { localizeUrl, useLocale } from '@automattic/i18n-utils';
-import { Step } from '@automattic/onboarding';
-import { useQueryClient } from '@tanstack/react-query';
+import { SITE_MIGRATION_FLOW, Step } from '@automattic/onboarding';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Notice, VisuallyHidden } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
 import clsx from 'clsx';
@@ -16,10 +17,13 @@ import {
 	useAnalyzeUrlQuery,
 } from 'calypso/data/site-profiler/use-analyze-url-query';
 import { useHostingProviderQuery } from 'calypso/data/site-profiler/use-hosting-provider-query';
+import { isStaticSiteImportEnabled } from 'calypso/landing/stepper/declarative-flow/flows/static-site-import-flow/helpers';
 import { useQuery } from 'calypso/landing/stepper/hooks/use-query';
 import { isSiteAddress } from 'calypso/landing/stepper/utils/site-address';
 import { recordTracksEvent } from 'calypso/lib/analytics/tracks';
 import { urlToDomain } from 'calypso/lib/url';
+import { useSelector } from 'calypso/state';
+import { isUserLoggedIn } from 'calypso/state/current-user/selectors';
 import { useFlowState, type AnyFlowInitialize } from '../../state-manager/store';
 import { createSitePreviewScreenshot } from '../components/site-preview/mshot';
 import { isSourceUnreachable } from './is-source-unreachable';
@@ -35,6 +39,9 @@ type ConnectionIssue = 'unreachable';
 // How long checking a site stays on screen at least, so a quick answer doesn't flash past.
 const MINIMUM_CHECK_DURATION_MS = 1500;
 
+// The public API allows 20 MiB per request, including multipart framing.
+const MAX_UPLOAD_BYTES = 20 * 1024 * 1024 - 64 * 1024;
+
 interface Props {
 	onComplete: ( siteInfo: Omit< UrlData, 'meta' >, hostingProviderSlug?: string ) => void;
 	onSkip: ( from?: string ) => void;
@@ -44,6 +51,7 @@ interface Props {
 	siteURL: string;
 	onSiteURLChange: ( url: string ) => void;
 	destinationSiteUrls?: string[];
+	isUploading?: boolean;
 }
 
 export const Analyzer: FC< Props > = ( {
@@ -55,6 +63,7 @@ export const Analyzer: FC< Props > = ( {
 	siteURL,
 	onSiteURLChange,
 	destinationSiteUrls = [],
+	isUploading = false,
 } ) => {
 	const translate = useTranslate();
 	const { get, set } = useFlowState< AnyFlowInitialize >();
@@ -233,7 +242,7 @@ export const Analyzer: FC< Props > = ( {
 					} }
 					initialUrl={ get( 'migrationSourceUrl' ) }
 					onInputChange={ () => onSiteURLChange( '' ) }
-					isBusy={ isScanning }
+					isBusy={ isScanning || isUploading }
 					skipInitialChecking
 					onDontHaveSiteAddressClick={ ( url ) => {
 						if ( url && isDestinationUrl( url ) ) {
@@ -275,6 +284,7 @@ const SiteMigrationIdentify: StepType< {
 				isWpcom?: boolean;
 				staticSiteImportable?: boolean;
 		  }
+		| { action: 'upload_zip'; importSessionId: string; sourceZipName: string }
 		| undefined;
 } > = function ( { navigation, flow, stepName, checkOnArrival = false, destinationSiteUrls } ) {
 	const translate = useTranslate();
@@ -306,6 +316,52 @@ const SiteMigrationIdentify: StepType< {
 	const urlQueryParams = useQuery();
 
 	const isManualWordPress = urlQueryParams.get( 'manualPlatform' ) === 'wordpress';
+	const loggedIn = useSelector( isUserLoggedIn );
+	const canUpload =
+		flow === SITE_MIGRATION_FLOW &&
+		loggedIn &&
+		!! urlQueryParams.get( 'siteSlug' ) &&
+		isStaticSiteImportEnabled();
+	const fileInput = useRef< HTMLInputElement >( null );
+	const [ uploadError, setUploadError ] = useState< string >();
+	const { mutate: uploadZip, isPending: isUploading } = useMutation(
+		uploadStaticSiteImportSessionMutation()
+	);
+
+	const handleUpload = ( file: File ) => {
+		const sizeError = () =>
+			__( 'This zip is over 20 MB. If your site is online, enter its address above instead.' );
+		const track = ( event: 'start' | 'success' | 'error' ) =>
+			recordTracksEvent( `calypso_site_migration_zip_upload_${ event }`, { flow, step: stepName } );
+
+		track( 'start' );
+		setUploadError( undefined );
+		if ( file.size > MAX_UPLOAD_BYTES ) {
+			track( 'error' );
+			setUploadError( sizeError() );
+			return;
+		}
+
+		uploadZip( file, {
+			onSuccess: ( session ) => {
+				track( 'success' );
+				navigation.submit?.( {
+					action: 'upload_zip',
+					importSessionId: session.session_id,
+					sourceZipName: file.name,
+				} );
+			},
+			onError: ( error ) => {
+				track( 'error' );
+				const tooLarge =
+					( 'status' in error && error.status === 413 ) ||
+					( 'statusCode' in error && error.statusCode === 413 );
+				setUploadError(
+					tooLarge ? sizeError() : error.message || __( 'We couldn’t upload your zip. Try again.' )
+				);
+			},
+		} );
+	};
 
 	const [ siteURL, setSiteURL ] = useState( () => {
 		const from = urlQueryParams.get( 'from' ) || '';
@@ -360,6 +416,7 @@ const SiteMigrationIdentify: StepType< {
 
 	const stepContent = (
 		<Analyzer
+			isUploading={ isUploading }
 			destinationSiteUrls={ destinationSiteUrls }
 			onComplete={ (
 				{ platform, url, platform_data, static_site_importable },
@@ -412,6 +469,37 @@ const SiteMigrationIdentify: StepType< {
 				<div className="account-template" ref={ contentRef }>
 					<Step.Heading text={ title } subText={ subTitle } />
 					{ stepContent }
+					{ canUpload && ! isChecking && ! connectionIssue && (
+						<div className="account-template__secondary-actions">
+							<input
+								ref={ fileInput }
+								type="file"
+								accept=".zip"
+								hidden
+								aria-label={ __( 'Static site zip file' ) }
+								onChange={ ( event ) => {
+									const file = event.currentTarget.files?.[ 0 ];
+									event.currentTarget.value = '';
+									if ( file && ! isUploading ) {
+										handleUpload( file );
+									}
+								} }
+							/>
+							<Step.LinkButton
+								disabled={ isUploading }
+								onClick={ () => fileInput.current?.click() }
+							>
+								{ isUploading
+									? __( 'Uploading zip…' )
+									: __( 'Or upload a .zip of your site’s files' ) }
+							</Step.LinkButton>
+							{ uploadError && (
+								<Notice status="error" isDismissible={ false }>
+									<span role="alert">{ uploadError }</span>
+								</Notice>
+							) }
+						</div>
+					) }
 					{ changeAddress && (
 						<div className="account-template__secondary-actions">
 							<Step.LinkButton onClick={ changeAddress }>

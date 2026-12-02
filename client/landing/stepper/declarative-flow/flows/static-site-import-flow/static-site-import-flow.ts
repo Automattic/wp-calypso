@@ -28,7 +28,11 @@ import { useSelector } from 'calypso/state';
 import { isUserLoggedIn } from 'calypso/state/current-user/selectors';
 import { withLocale } from '../../helpers/with-locale';
 import { siteSetupImportListPath } from '../site-migration-flow/paths';
-import { canUseStaticSiteImport, isCheckoutExitPreview } from './helpers';
+import {
+	canUseStaticSiteImport,
+	isCheckoutExitPreview,
+	isStaticSiteImportEnabled,
+} from './helpers';
 import type { OnboardActions } from '@automattic/data-stores';
 import type {
 	AssertConditionResult,
@@ -52,13 +56,19 @@ const BASE_STEPS = [ STEPS.UNIFIED_PLANS, STEPS.STATIC_SITE_IMPORT_READING, STEP
 const hasDestinationSite = ( query: URLSearchParams ) =>
 	Boolean( query.get( 'siteId' ) || query.get( 'siteSlug' ) );
 
-// Sources are identified by site-migration, which hands eligible ones here with `from` and `platform`.
+// Site migration hands off a URL source or an existing upload session.
 function initialize() {
 	const { pathname, search } = window.location;
 	const query = new URLSearchParams( search );
 	const platform = query.get( 'platform' ) as ImporterPlatform | null;
 
-	if ( ! canUseStaticSiteImport( platform, query.get( 'from' ) ) ) {
+	const isZipImport =
+		isStaticSiteImportEnabled() &&
+		hasDestinationSite( query ) &&
+		query.get( 'importSessionId' ) &&
+		query.get( 'sourceZipName' );
+
+	if ( ! isZipImport && ! canUseStaticSiteImport( platform, query.get( 'from' ) ) ) {
 		window.location.replace(
 			`/setup/${ SITE_MIGRATION_FLOW }/${ STEPS.SITE_MIGRATION_IDENTIFY.slug }${ search }`
 		);
@@ -244,7 +254,11 @@ const staticSiteImport: FlowV2< typeof initialize > = {
 							stepName: STEPS.UNIFIED_PLANS.slug,
 							siteSlug,
 							plan: planCartItem.product_slug,
-							destination: stepUrl( STEPS.STATIC_SITE_IMPORT_READING.slug ),
+							destination: stepUrl(
+								STEPS.STATIC_SITE_IMPORT_READING.slug,
+								// The upload handoff has only a slug; reading uses the ID to detect checkout return.
+								urlQueryParams.get( 'sourceZipName' ) ? { siteId: String( siteId ) } : undefined
+							),
 							cancelDestination: stepUrl( STEPS.UNIFIED_PLANS.slug ),
 						} );
 					}

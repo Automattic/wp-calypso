@@ -84,6 +84,7 @@ const StaticSiteImportReading: StepType< StaticSiteImportReadingProps > =
 		const sourceUrl = from ? addSchemeIfMissing( from, 'https' ) : '';
 		// Not `sessionId`: Stepper uses that param for its own flow state.
 		const sessionId = searchParams.get( 'importSessionId' );
+		const sourceZipName = sessionId && searchParams.get( 'sourceZipName' );
 		const siteId = Number( searchParams.get( 'siteId' ) );
 		// The flow records itself for this tab before sending the user to checkout, where
 		// they already chose this destination.
@@ -248,17 +249,25 @@ const StaticSiteImportReading: StepType< StaticSiteImportReadingProps > =
 							/>
 						}
 					>
-						{ sourceUrl && siteSlug && (
+						{ ( sourceZipName || sourceUrl ) && siteSlug && (
 							<SiteComparison
-								source={ {
-									heading: __( 'Source' ),
-									url: sourceUrl,
-									address: getUrlParts( sourceUrl ).hostname || sourceUrl,
-									previewLabel: __( 'Source site to be copied' ),
-									description: __(
-										'The content on this site will be copied. No changes will be made to the site itself.'
-									),
-								} }
+								source={
+									sourceZipName
+										? {
+												heading: __( 'Source' ),
+												address: sourceZipName,
+												description: __( 'The files in this zip will be imported.' ),
+											}
+										: {
+												heading: __( 'Source' ),
+												url: sourceUrl,
+												address: getUrlParts( sourceUrl ).hostname || sourceUrl,
+												previewLabel: __( 'Source site to be copied' ),
+												description: __(
+													'The content on this site will be copied. No changes will be made to the site itself.'
+												),
+											}
+								}
 								destination={ {
 									heading: __( 'Destination' ),
 									url: site?.URL || `https://${ siteSlug }`,

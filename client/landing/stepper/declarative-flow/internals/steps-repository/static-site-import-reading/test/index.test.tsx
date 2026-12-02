@@ -29,6 +29,10 @@ vi.mock( 'calypso/lib/analytics/signup', async () => ( {
 	) ),
 	recordSignupComplete: vi.fn(),
 } ) );
+vi.mock( '../../components/site-preview/mshot', async ( importOriginal ) => ( {
+	...( await importOriginal< typeof import( '../../components/site-preview/mshot' ) >() ),
+	createSitePreviewScreenshot: vi.fn(),
+} ) );
 vi.mock( 'calypso/landing/stepper/utils/wow-funnel-site', () => ( {
 	startWowFunnelSite: vi.fn(),
 } ) );
@@ -102,6 +106,36 @@ describe( 'StaticSiteImportReading', () => {
 			expect( recordSignupComplete ).not.toHaveBeenCalled();
 		}
 	);
+
+	it( 'shows the zip name without linking it and continues the upload session after confirmation', async () => {
+		const createSession = mockApi()
+			.post( '/wpcom/v2/static-site-import-session' )
+			.query( true )
+			.reply( 200, sessionResponse );
+		const submit = render( 'importSessionId=abc123&sourceZipName=my%20site.zip', {
+			afterCheckout: false,
+		} );
+
+		expect( screen.getByText( 'Source' ) ).toBeVisible();
+		expect( screen.getByText( 'my site.zip' ) ).toBeVisible();
+		expect( screen.queryByRole( 'link', { name: 'my site.zip' } ) ).not.toBeInTheDocument();
+		expect( screen.getByRole( 'link', { name: /destination\.example\.com/ } ) ).toBeVisible();
+		expect( submit ).not.toHaveBeenCalled();
+
+		await userEvent.click( screen.getByRole( 'button', { name: 'Import into this site' } ) );
+
+		await waitFor( () => expect( submit ).toHaveBeenCalledWith( continueWithSession ) );
+		expect( createSession.isDone() ).toBe( false );
+	} );
+
+	it( 'resumes the same upload session after checkout without a second confirmation', async () => {
+		const submit = render(
+			'importSessionId=abc123&sourceZipName=site.zip&siteSlug=destination.example.com'
+		);
+
+		await waitFor( () => expect( submit ).toHaveBeenCalledWith( continueWithSession ) );
+		expect( getSignupCompleteFlowName() ).toBeNull();
+	} );
 
 	it( 'shows what the import does to each site and offers the other importers', async () => {
 		const submit = render( 'from=busybearscleaning.com', { afterCheckout: false } );

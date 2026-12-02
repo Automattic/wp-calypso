@@ -1601,6 +1601,29 @@ describe( 'Site Migration Flow', () => {
 					} );
 				} );
 
+				it( 'hands the uploaded session and destination to static site import reading', () => {
+					vi.mocked( isUserLoggedIn ).mockReturnValue( true );
+					vi.mocked( useLocale ).mockReturnValue( 'es' );
+					runNavigation( {
+						from: STEPS.SITE_MIGRATION_IDENTIFY,
+						dependencies: {
+							action: 'upload_zip',
+							importSessionId: 'zip123',
+							sourceZipName: 'my site.zip',
+						},
+						query: { siteSlug: 'example.wordpress.com' },
+					} );
+
+					expect( window.location.assign ).toMatchURL( {
+						path: '/setup/static-site-import/static-site-import-reading/es',
+						query: {
+							siteSlug: 'example.wordpress.com',
+							importSessionId: 'zip123',
+							sourceZipName: 'my site.zip',
+						},
+					} );
+				} );
+
 				it( 'preserves the signed-out visitor’s language at the handoff', () => {
 					vi.mocked( isUserLoggedIn ).mockReturnValue( false );
 					vi.mocked( useLocale ).mockReturnValue( 'es' );

@@ -5,10 +5,10 @@ import './style.scss';
 
 export type ComparedSite = {
 	heading: ReactNode;
-	url: string;
+	url?: string;
 	address: string;
 	/** Accessible label for the site's screenshot. */
-	previewLabel: string;
+	previewLabel?: string;
 	/** What happens to this site. */
 	description?: ReactNode;
 };
@@ -23,17 +23,23 @@ const ComparedSiteColumn = ( {
 	<div className="site-comparison__site">
 		<div className="site-comparison__label">
 			<span className="site-comparison__heading">{ heading }</span>
-			<a
-				className="site-comparison__address"
-				href={ url }
-				target="_blank"
-				rel="noopener noreferrer"
-				title={ address }
-			>
-				<span className="site-comparison__address-text">{ address }</span> ↗
-			</a>
+			{ url ? (
+				<a
+					className="site-comparison__address"
+					href={ url }
+					target="_blank"
+					rel="noopener noreferrer"
+					title={ address }
+				>
+					<span className="site-comparison__address-text">{ address }</span> ↗
+				</a>
+			) : (
+				<span className="site-comparison__address-text" title={ address }>
+					{ address }
+				</span>
+			) }
 		</div>
-		<SitePreview url={ url } label={ previewLabel } />
+		{ url && <SitePreview url={ url } label={ previewLabel } /> }
 		{ description && <p className="site-comparison__description">{ description }</p> }
 	</div>
 );

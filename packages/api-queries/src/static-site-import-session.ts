@@ -4,6 +4,7 @@ import {
 	fetchStaticSiteImportSession,
 	isWpError,
 	requestStaticSiteImportHandoff,
+	uploadStaticSiteImportSession,
 } from '@automattic/api-core';
 import { mutationOptions, queryOptions } from '@tanstack/react-query';
 import type {
@@ -40,6 +41,12 @@ export const createStaticSiteImportSessionMutation = () =>
 	mutationOptions( {
 		meta: { statId: 'static-site-import-create' },
 		mutationFn: ( sourceUrl: string ) => createStaticSiteImportSession( sourceUrl ),
+	} );
+
+export const uploadStaticSiteImportSessionMutation = () =>
+	mutationOptions( {
+		meta: { statId: 'static-site-import-upload' },
+		mutationFn: uploadStaticSiteImportSession,
 	} );
 
 export const approveStaticSiteImportSessionMutation = () =>
