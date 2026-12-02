@@ -26,11 +26,7 @@ interface InstallError {
 }
 
 export type BundlePluginInstallState =
-	| 'loading'
-	| 'unknown'
-	| 'not-installed'
-	| 'installing'
-	| 'installed';
+	'loading' | 'unknown' | 'not-installed' | 'installing' | 'installed';
 
 // The answer of the plugins endpoint for a site that is not Atomic. Such a site has no plugins.
 const NO_PLUGINS_ERROR_CODE = 'rest_cannot_view_plugins';
