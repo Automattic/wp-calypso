@@ -13,7 +13,6 @@ import type { ApmAggregateResponse, Site } from '@automattic/api-core';
 vi.mock( '@automattic/charts', () => ( {
 	AreaChart: () => null,
 	BarListChart: () => null,
-	GlobalChartsProvider: ( { children }: { children: React.ReactNode } ) => children,
 } ) );
 
 const siteSlug = 'test-site.wordpress.com';

@@ -1,11 +1,19 @@
 import config from '@automattic/calypso-config';
+import { createElement, Fragment } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
 import { DEFAULT_PAGE_SIZE } from 'calypso/data/marketplace/constants';
 import { getESPluginsInfiniteQueryParams } from 'calypso/data/marketplace/use-es-query';
+import {
+	getRelatedPluginsQueryParams,
+	RELATED_PLUGINS_CAROUSEL_LIST_SIZE,
+	RELATED_PLUGINS_DEFAULT_LIST_SIZE,
+} from 'calypso/data/marketplace/use-get-related-plugins';
 import {
 	getWPCOMFeaturedPluginsQueryParams,
 	getWPCOMPluginsQueryParams,
 	getWPCOMPluginQueryParams,
 } from 'calypso/data/marketplace/use-wpcom-plugins-query';
+import { decodeEntities } from 'calypso/lib/formatting';
 import { getSiteFragment } from 'calypso/lib/route';
 import wpcom from 'calypso/lib/wp';
 import { isUserLoggedIn } from 'calypso/state/current-user/selectors';
@@ -14,7 +22,7 @@ import {
 	setDocumentHeadMeta,
 	setDocumentHeadTitle,
 } from 'calypso/state/document-head/actions';
-import { getDocumentHeadMeta } from 'calypso/state/document-head/selectors';
+import { getDocumentHeadLink, getDocumentHeadMeta } from 'calypso/state/document-head/selectors';
 import { fetchPluginData as wporgFetchPluginData } from 'calypso/state/plugins/wporg/actions';
 import { getPlugin as getWporgPluginSelector } from 'calypso/state/plugins/wporg/selectors';
 import { receiveProductsList } from 'calypso/state/products-list/actions';
@@ -31,10 +39,19 @@ import {
 } from './category-pagination';
 import { UNLISTED_PLUGINS, WPBEGINNER_PLUGINS } from './constants';
 import { getCategoryForPluginsBrowser } from './controller';
+import { getPluginsFaqItems } from './plugins-faq';
+import {
+	buildPluginsStructuredData,
+	getPluginIconImage,
+	getPluginsBrowserDescription,
+	getPluginsHomeBreadcrumbs,
+} from './structured-data';
 
 const PREFETCH_TIMEOUT = 2000;
 const PREFETCH_TIMEOUT_BOTS = 10000;
 const PREFETCH_TIMEOUT_ERROR = 'plugins prefetch timeout';
+const RELATED_PLUGINS_PREFETCH_TIMEOUT = 1000;
+const RELATED_PLUGINS_PREFETCH_TIMEOUT_BOTS = 3000;
 
 const formatCause = ( cause ) => {
 	if ( ! cause ) {
@@ -118,6 +135,32 @@ const prefetchPlugin = async ( queryClient, store, { locale, pluginSlug } ) => {
 	}
 
 	return data;
+};
+
+/**
+ * Prefetch related plugins for the SSR HTML. Never rejects, so it can't block the render.
+ * Bots wait longer because the markup is cached for an hour.
+ * The size must match what `RelatedPlugins` requests, as it's part of the query key.
+ */
+const prefetchRelatedPlugins = ( queryClient, pluginSlug, isBot ) => {
+	const size = config.isEnabled( 'marketplace-redesign' )
+		? RELATED_PLUGINS_CAROUSEL_LIST_SIZE
+		: RELATED_PLUGINS_DEFAULT_LIST_SIZE;
+
+	let timeoutId;
+	const timeout = new Promise( ( resolve ) => {
+		timeoutId = setTimeout(
+			resolve,
+			isBot ? RELATED_PLUGINS_PREFETCH_TIMEOUT_BOTS : RELATED_PLUGINS_PREFETCH_TIMEOUT
+		);
+	} );
+
+	return Promise.race( [
+		prefetchPluginsData( queryClient, getRelatedPluginsQueryParams( pluginSlug, size ) ),
+		timeout,
+	] )
+		.catch( () => {} )
+		.finally( () => clearTimeout( timeoutId ) );
 };
 
 /**
@@ -385,6 +428,14 @@ export async function fetchPlugin( context, next ) {
 					prefetchPlugin( queryClient, store, options )
 				),
 			},
+			{
+				name: 'related-plugins',
+				promise: prefetchRelatedPlugins(
+					queryClient,
+					pluginSlug,
+					!! context.res?.req?.useragent?.isBot
+				),
+			},
 		],
 		context
 	);
@@ -403,6 +454,96 @@ export async function fetchPlugin( context, next ) {
 		// magnificent one, so a `lang` param here is safe to keep in the path.
 		const { lang } = context.params;
 		return context.res.redirect( 302, lang ? `/${ lang }/plugins` : '/plugins' );
+	}
+
+	next();
+}
+
+// Some answers are React elements with links and line breaks.
+const toPlainText = ( node ) =>
+	decodeEntities(
+		renderToStaticMarkup( createElement( Fragment, null, node ) )
+			.replace( /<br\s*\/?>/gi, ' ' )
+			.replace( /<[^>]+>/g, '' )
+			.replace( /\s+/g, ' ' )
+			.trim()
+	);
+
+const getPluginsFaq = ( translate ) =>
+	getPluginsFaqItems( translate ).map( ( { question, answer } ) => ( {
+		question: toPlainText( question ),
+		answer: toPlainText( answer ),
+	} ) );
+
+const getPluginsPageStructuredData = ( context, url ) => {
+	const translate = context.i18n.translate.bind( context.i18n );
+	const breadcrumbs = getPluginsHomeBreadcrumbs( translate );
+	const page = {
+		url,
+		language: context.i18n.getLocaleSlug(),
+		pageType: 'CollectionPage',
+		breadcrumbs,
+	};
+
+	// Not `getCategoryForPluginsBrowser`: `/plugins/booking` is a plugin page, not a category.
+	const { category } = context.params;
+	if ( category ) {
+		const name = getCategoryTitle(
+			translate,
+			getCategoryName( getCategories(), category ),
+			getRequestedCategoryPage( context ) ?? 1
+		);
+		return { ...page, name, breadcrumbs: [ ...breadcrumbs, { name, url } ] };
+	}
+
+	// Not decoded, to match the `fetchPlugin` cache keys.
+	const pluginSlug = context.params.plugin;
+	if ( pluginSlug ) {
+		const plugin =
+			getPrefetchedMarketplaceProduct( context.queryClient, pluginSlug ) ??
+			getWporgPluginSelector( context.store.getState(), pluginSlug );
+		if ( ! plugin?.name ) {
+			return null;
+		}
+
+		return {
+			...page,
+			pageType: 'WebPage',
+			// Same as the PluginDetails title.
+			name: translate( '%(pluginName)s Plugin', {
+				args: { pluginName: plugin.name },
+				textOnly: true,
+				context: 'Page title: Plugin detail',
+			} ),
+			breadcrumbs: [ ...breadcrumbs, { name: plugin.name, url } ],
+			image: getPluginIconImage( plugin.icon ),
+		};
+	}
+
+	return {
+		...page,
+		name: translate( 'Plugins' ),
+		description: getPluginsBrowserDescription( translate ),
+		faq: config.isEnabled( 'marketplace-redesign' ) ? getPluginsFaq( translate ) : undefined,
+	};
+};
+
+/**
+ * Not built in a component, since the markup can come from the cache but the head can't.
+ * Must run after `setEnglishCanonicalUrl`.
+ */
+export function setStructuredData( context, next ) {
+	if ( ! context.isServerSide || context.query?.s ) {
+		return next();
+	}
+
+	const canonical = getDocumentHeadLink( context.store.getState() ).find(
+		( { rel } ) => rel === 'canonical'
+	);
+	const page = canonical && getPluginsPageStructuredData( context, canonical.href );
+
+	if ( page ) {
+		context.structuredData = buildPluginsStructuredData( page );
 	}
 
 	next();

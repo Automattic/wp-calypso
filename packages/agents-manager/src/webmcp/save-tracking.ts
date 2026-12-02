@@ -1,6 +1,7 @@
 import { select, subscribe } from '@wordpress/data';
 import { reportsFailure } from '../utils/ability-completion-broadcast';
 import { recordAgentsManagerTracksEvent } from '../utils/tracks';
+import { OPEN_PAGE_ABILITY_NAME } from './contracts';
 import type { DirtyEntityRecord } from '../abilities/save-changes/callback';
 import type { Ability } from '@wordpress/abilities';
 
@@ -162,9 +163,12 @@ export async function runWithSaveTracking(
 	ability: Ability,
 	run: () => Promise< unknown >
 ): Promise< unknown > {
-	// The user's own edits during a read-only call don't count, and a page without core-data has
-	// nothing to track.
-	if ( ability.meta?.annotations?.readonly === true || ! select( CORE_STORE ) ) {
+	// The user's own edits during a call that edits nothing don't count, and a page without core-data
+	// has nothing to track.
+	const editsNothing =
+		ability.meta?.annotations?.readonly === true || ability.name === OPEN_PAGE_ABILITY_NAME;
+
+	if ( editsNothing || ! select( CORE_STORE ) ) {
 		return run();
 	}
 

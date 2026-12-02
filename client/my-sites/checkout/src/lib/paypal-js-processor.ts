@@ -45,15 +45,12 @@ export async function payPalJsProcessor(
 		siteSlug,
 		contactDetails,
 		fromSiteSlug,
+		getCheckoutUrl,
+		pendingPageOrigin,
 	} = transactionOptions;
 	recordTransactionBeginAnalytics( { paymentMethodId: 'paypal-js' } );
 
-	let currentUrl;
-	try {
-		currentUrl = new URL( window.location.href );
-	} catch ( error ) {
-		currentUrl = new URL( `https://wordpress.com/checkout/${ siteSlug }` );
-	}
+	const currentUrl = new URL( getCheckoutUrl() );
 	// We must strip out the hash value because it may break URL encoding when
 	// this value is passed back and forth to PayPal and through our own
 	// endpoints. Otherwise we may end up with an incorrect URL like
@@ -70,6 +67,8 @@ export async function payPalJsProcessor(
 		siteSlug,
 		urlType: 'absolute',
 		fromSiteSlug,
+		getCheckoutUrl,
+		pendingPageOrigin,
 	} );
 
 	const formattedTransactionData = createTransactionEndpointRequestPayload( {

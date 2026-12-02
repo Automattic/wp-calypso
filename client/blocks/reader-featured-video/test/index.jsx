@@ -60,6 +60,18 @@ describe( 'ReaderFeaturedVideo', () => {
 		expect( screen.getByTitle( 'Video player' ) ).toBe( player );
 	} );
 
+	it( "drops the post's inline styles from the player", () => {
+		const styled =
+			'<iframe src="https://example.com/embed/first" title="Video player" style="margin-top:-600px;min-width:5000px"></iframe>';
+		const { rerender } = renderVideo();
+
+		rerender( <ReaderFeaturedVideo { ...props } iframe={ styled } autoplayIframe={ styled } /> );
+
+		const player = screen.getByTitle( 'Video player' );
+		expect( player.style.marginTop ).toBe( '' );
+		expect( player.style.minWidth ).toBe( '' );
+	} );
+
 	it( 'replaces the player when the embed HTML changes', () => {
 		const { rerender } = renderVideo();
 		const player = screen.getByTitle( 'Video player' );

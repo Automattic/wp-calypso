@@ -2,6 +2,7 @@ import type { Ability } from '@wordpress/abilities';
 
 export const GET_BLOCK_TREE_ABILITY_NAME = 'agents-manager/get-block-tree';
 export const GET_EDITOR_STATE_ABILITY_NAME = 'agents-manager/get-editor-state';
+export const OPEN_PAGE_ABILITY_NAME = 'agents-manager/open-page';
 export const APPLY_BLOCK_EDITS_ABILITY_NAME = 'big-sky/apply-block-edits';
 export const SHOW_TEMPLATE_ABILITY_NAME = 'big-sky/show-template';
 export const EDIT_ENTITY_RECORD_ABILITY_NAME = 'big-sky/edit-entity-record';
