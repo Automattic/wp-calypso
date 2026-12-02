@@ -75,16 +75,6 @@
 	&.active-action {
 		color: var(--color-primary);
 
-		@media (hover: hover) {
-			&:hover {
-				color: var(--color-text-subtle);
-
-				.gridicon {
-					fill: var(--color-neutral-light);
-				}
-			}
-		}
-
 		.gridicon {
 			fill: var(--color-primary);
 		}
@@ -93,13 +83,11 @@
 	&.inactive-action {
 		color: var(--color-text-subtle);
 
-		@media (hover: hover) {
-			&:hover {
-				color: var(--color-primary);
+		&:hover {
+			color: var(--color-neutral-70);
 
-				.gridicon {
-					fill: var(--color-primary);
-				}
+			.gridicon {
+				fill: var(--color-neutral-70);
 			}
 		}
 
