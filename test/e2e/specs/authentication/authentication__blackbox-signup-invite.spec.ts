@@ -117,6 +117,7 @@ test.describe( 'Signup: Blackbox invite accept', { tag: [ tags.AUTHENTICATION ] 
 	test( 'As an invited new user, I can sign up when Blackbox returns allow', async ( {
 		page,
 		clientEmail,
+		componentDashboardSnackbar,
 	}, workerInfo ) => {
 		test.skip(
 			workerInfo.project.name !== 'authentication',
@@ -171,7 +172,7 @@ test.describe( 'Signup: Blackbox invite accept', { tag: [ tags.AUTHENTICATION ] 
 			// Signup redirects into Calypso. Closing the context mid-navigation can
 			// leave Chromium's context disposal unanswered, timing out teardown:
 			// https://github.com/Altinn/altinn-studio/pull/21665
-			await expect( page.getByText( `now an ${ inviteRole } of` ) ).toBeVisible();
+			await componentDashboardSnackbar.noticeShown( `now an ${ inviteRole } of`, { exact: false } );
 		} );
 	} );
 
