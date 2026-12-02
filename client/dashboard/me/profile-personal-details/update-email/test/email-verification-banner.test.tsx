@@ -58,10 +58,7 @@ describe( '<EmailVerificationBanner>', () => {
 		expect( await screen.findByText( 'Verify your email' ) ).toBeVisible();
 
 		const scope = nock( 'https://public-api.wordpress.com' )
-			.post( '/rest/v1.1/me/settings', ( body ) => {
-				expect( body ).toEqual( expect.objectContaining( { user_email: 'pending@example.com' } ) );
-				return true;
-			} )
+			.post( '/rest/v1.1/me/settings', { user_email: 'pending@example.com' } )
 			.reply( 200, pendingSettings );
 
 		await user.click( screen.getByRole( 'button', { name: 'Resend email' } ) );
@@ -282,10 +279,7 @@ describe( '<EmailVerificationBanner>', () => {
 		expect( await screen.findByText( 'Verify your email' ) ).toBeVisible();
 
 		const scope = nock( 'https://public-api.wordpress.com' )
-			.post( '/rest/v1.1/me/settings', ( body ) => {
-				expect( body ).toEqual( expect.objectContaining( { user_email_change_pending: false } ) );
-				return true;
-			} )
+			.post( '/rest/v1.1/me/settings', { user_email_change_pending: false } )
 			.reply( 200, { ...pendingSettings, user_email_change_pending: false } );
 
 		await user.click( screen.getByRole( 'button', { name: 'Cancel the pending email change' } ) );

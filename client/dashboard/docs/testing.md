@@ -167,7 +167,8 @@ nock( 'https://public-api.wordpress.com' )
 Record the request body in the reply, then assert on it once `scope.isDone()` shows the request
 was made. Don't assert inside a body-matcher function (`.post( path, ( body ) => … )`): nock runs
 those for other requests to the same host too, so a failing `expect` there breaks an unrelated
-request instead of failing the test.
+request instead of failing the test. When the test expects the whole body exactly, pass it as an
+object instead (`.post( path, { version: '8.3' } )`): nock matches it without throwing.
 
 ```tsx
 let body: unknown;

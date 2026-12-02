@@ -35,10 +35,7 @@ describe( '<AcceptTeamInvite>', () => {
 	test( 'activates the membership and lands on the overview', async () => {
 		mockUserAgencies( [] );
 		const scope = nock( API )
-			.post( INVITE_PATH, ( body ) => {
-				expect( body ).toEqual( { agencyId: 5, inviteId: 7, secret: 'a-secret' } );
-				return true;
-			} )
+			.post( INVITE_PATH, { agencyId: 5, inviteId: 7, secret: 'a-secret' } )
 			.reply( 200, { success: true } );
 
 		const { router } = render(

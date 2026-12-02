@@ -136,17 +136,12 @@ describe( '<PersonalDetailsSection>', () => {
 		}
 
 		const scope = nock( 'https://public-api.wordpress.com' )
-			.post( '/rest/v1.1/me/settings', ( body ) => {
-				expect( body ).toEqual(
-					expect.objectContaining( {
-						first_name: 'Jane',
-						last_name: 'Smith',
-						user_email: 'jane@example.com',
-						display_name: 'Jane Smith',
-						description: 'Updated bio',
-					} )
-				);
-				return true;
+			.post( '/rest/v1.1/me/settings', {
+				first_name: 'Jane',
+				last_name: 'Smith',
+				user_email: 'jane@example.com',
+				display_name: 'Jane Smith',
+				description: 'Updated bio',
 			} )
 			.reply( 200, {
 				...settings,
@@ -374,10 +369,7 @@ describe( '<PersonalDetailsSection>', () => {
 			);
 
 			const scope = nock( 'https://public-api.wordpress.com' )
-				.post( '/rest/v1.1/me/username', ( body ) => {
-					expect( body ).toEqual( { username: 'newusername', action: 'none' } );
-					return true;
-				} )
+				.post( '/rest/v1.1/me/username', { username: 'newusername', action: 'none' } )
 				.reply( 200, { success: true } );
 
 			expect( dialog ).toHaveTextContent(
@@ -415,10 +407,7 @@ describe( '<PersonalDetailsSection>', () => {
 			);
 
 			const scope = nock( 'https://public-api.wordpress.com' )
-				.post( '/rest/v1.1/me/username', ( body ) => {
-					expect( body ).toEqual( { username: 'newusername', action: 'new' } );
-					return true;
-				} )
+				.post( '/rest/v1.1/me/username', { username: 'newusername', action: 'new' } )
 				.reply( 200, { success: true } );
 
 			await user.click( within( dialog ).getByRole( 'button', { name: 'Change username' } ) );
@@ -512,10 +501,7 @@ describe( '<PersonalDetailsSection>', () => {
 			render( <PersonalDetailsSection /> );
 
 			const scope = nock( 'https://public-api.wordpress.com' )
-				.post( '/rest/v1.1/me/settings', ( body ) => {
-					expect( body ).toEqual( expect.objectContaining( { user_email_change_pending: false } ) );
-					return true;
-				} )
+				.post( '/rest/v1.1/me/settings', { user_email_change_pending: false } )
 				.reply( 200, {
 					...settings,
 					user_email_change_pending: false,
