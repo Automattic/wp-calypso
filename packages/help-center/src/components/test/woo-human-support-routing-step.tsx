@@ -183,6 +183,65 @@ describe( 'WooHumanSupportRoutingStep', () => {
 		expect( startChat ).toHaveBeenCalled();
 	} );
 
+	/** While Woo has chat switched off for a closure, nobody should land in a chat no one answers. */
+	it.each( [
+		[
+			'a chat row',
+			{},
+			async () => {
+				await userEvent.selectOptions( question(), 'account' );
+			},
+		],
+		[
+			'an externally supported product without a support link',
+			{
+				supportedProducts: [
+					{
+						slug: 'stripe-tax',
+						name: 'Stripe Tax',
+						supportType: 'external' as const,
+						isRevShare: false,
+					},
+				],
+			},
+			async () => {
+				await userEvent.selectOptions( question(), 'technical-support' );
+				await userEvent.selectOptions( screen.getByLabelText( 'Product' ), 'stripe-tax' );
+			},
+		],
+	] )(
+		'files a ticket instead of a chat for %s when chat is off',
+		async ( _name, overrides, answer ) => {
+			mockHandoff = loaded( merchant( { ...overrides, isChatOff: true } ) );
+			renderStep();
+
+			await answer();
+			await userEvent.click( continueButton() );
+
+			expect( await screen.findByText( 'Request sent' ) ).toBeInTheDocument();
+			expect( ticketRequests() ).toEqual( [
+				expect.objectContaining( { tags: [ 'woo_support_flow_help_center', 'woo_chat_off' ] } ),
+			] );
+			expect( startChat ).not.toHaveBeenCalled();
+			expect( lastDecision()?.is_chat_off ).toBe( true );
+		}
+	);
+
+	/** The tag counts the chats a closure turned into tickets, so tickets anyway stay untagged. */
+	it( "doesn't tag a request that would have been a ticket anyway while chat is off", async () => {
+		mockHandoff = loaded( merchant( { isChatOff: true } ) );
+		renderStep();
+
+		// A paying Tier 2 merchant starting or scaling a store gets a ticket (row 13).
+		await userEvent.selectOptions( question(), 'start-scale-store' );
+		await userEvent.click( continueButton() );
+
+		expect( await screen.findByText( 'Request sent' ) ).toBeInTheDocument();
+		expect( ticketRequests() ).toEqual( [
+			expect.objectContaining( { tags: [ 'woo_support_flow_help_center' ] } ),
+		] );
+	} );
+
 	it( 'starts only one chat on a double click', async () => {
 		renderStep();
 
