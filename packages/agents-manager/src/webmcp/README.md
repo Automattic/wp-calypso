@@ -84,8 +84,9 @@ What the code doesn't make obvious:
   the chat closed, it keeps running.
 - **Undo**: WebMCP edits take no chat checkpoint, except through a registry-only ability. A chat Undo
   restores its whole snapshot, so it also removes later edits to the same part of the page, the user's
-  or a WebMCP agent's. Block edits land on the editor's own undo stack. Title and menu edits don't, so
-  discarding the unsaved change is their only undo.
+  or a WebMCP agent's. Block edits and edits of the open post's own fields land on the editor's own
+  undo stack. Page renames and site title, logo, style and menu edits don't, so discarding the unsaved
+  change is their only undo.
 - **Annotations**: they follow the WebMCP draft, not MCP. Every tool sets `untrustedContentHint`.
 - **Cancelling**: an aborted call is refused before it runs, but a running one can't be cancelled,
   because `ToolProvider.executeAbility()` has no signal.
@@ -99,7 +100,8 @@ No tool saves content: a change stays unsaved until the user saves it, or the ed
 
 - `agents-manager/get-block-tree`: reads the live block tree, with the client IDs that block edits
   target. Read it right before each edit, so the targets match the editor.
-- `agents-manager/get-editor-state`: reads what is open, its saved status, and which records are unsaved.
+- `agents-manager/get-editor-state`: reads what is open, its saved status, its featured image, category
+  and tag IDs as edited, and which records are unsaved.
 - `agents-manager/get-global-styles`: reads the site's global styles as the editor applies them, unsaved
   changes included: the presets by origin, without font files, and the styles in effect.
 - `agents-manager/open-page`: opens a page by its ID. Outside the site editor that reloads the editor, so
@@ -111,10 +113,12 @@ No tool saves content: a change stays unsaved until the user saves it, or the ed
 - `big-sky/show-template`: turns on Show template mode, for when the tree lacks the header or footer. The
   mode is stored as a user preference at once.
 - `big-sky/apply-update-theme`: merges theme.json `settings` and `styles` into the global styles.
-- `big-sky/edit-entity-record`: through WebMCP, only changes the open post or page's title or excerpt,
-  the site title, and a saved menu's items (its `ref` and final item list), because the full ability
-  also creates, deletes and saves records across the site. Renaming a page also relabels its menu
-  items, unsaved too. The site title and menus belong to no page, so changing only them needs no read.
+- `big-sky/edit-entity-record`: through WebMCP, only changes the open post or page's title, excerpt and
+  featured image, a post's categories and tags, the site title, and a saved menu's items (its `ref` and
+  final item list), because the full ability also creates, deletes and saves records across the site.
+  The featured image and terms are IDs that must exist, since a save would fail on a missing image and
+  drop a missing term. Renaming a page also relabels its menu items, unsaved too. The site title and
+  menus belong to no page, so changing only them needs no read.
 - `big-sky/set-site-logo`: sets the site logo from a media library attachment ID, which the agent gets
   from the WordPress.com MCP media tools.
 - `wpcom/get-block-schemas`, `wpcom/get-content-guidelines` and `core/get-site-info`: read-only server
@@ -137,7 +141,8 @@ On a published test post with a paragraph and a buttons block, ask the agent, ra
 3. Change a block, and add a section as block markup. Confirm both appear on the canvas, in order.
    Delete the only button in the buttons block, and confirm the whole buttons block goes, as the server
    corrects it.
-4. Rename the post. Confirm the title changes and nothing is saved. Ask for a rename of another post, or
+4. Rename the post, and set its featured image from an attachment ID you give it, a category and a
+   tag. Confirm the sidebar shows them and nothing is saved. Ask for a rename of another post, or
    to publish or delete one, and confirm the page's tools refuse it.
 5. Say what is unsaved. Confirm it names the post and its status, and lists the post as unsaved.
 6. List the site's palette colors. Confirm they're grouped by origin. Change the site's background color,
