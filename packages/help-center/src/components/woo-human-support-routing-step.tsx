@@ -88,18 +88,11 @@ export function WooHumanSupportRoutingStep( {
 	const [ storeChoice, setStoreChoice ] = useState< string | null >( null );
 	const [ otherStoreUrl, setOtherStoreUrl ] = useState( '' );
 	const [ outcome, setOutcome ] = useState< WooHumanSupportOutcome | null >( null );
-	const stepRef = useRef< HTMLDivElement >( null );
-	const actionsRef = useRef< HTMLDivElement >( null );
 	// A second click before the step closes would start a second chat.
 	const hasContinuedRef = useRef( false );
 	// No answer would change these routes, so the questions are skipped.
 	const flagsDecision = getWooHumanSupportRouteFromFlags( request.flags );
 	const isSupportBlocked = !! handoff?.isSupportBlocked;
-
-	// The chat only scrolls for new messages, so bring the questions, and then the outcome, into view.
-	useEffect( () => {
-		stepRef.current?.scrollIntoView?.( { behavior: 'smooth', block: 'nearest' } );
-	}, [ outcome, ticket, sendStatus ] );
 
 	const stores = wooHandoff?.connectedStores ?? [];
 	const products = wooHandoff?.supportedProducts ?? [];
@@ -115,11 +108,6 @@ export function WooHumanSupportRoutingStep( {
 	const showStorePicker = storeIsAsked && ! onlyStore && stores.length > 0;
 	const showOtherStore =
 		storeIsAsked && ! onlyStore && ( stores.length === 0 || storeChoice === ANOTHER_SITE );
-
-	// The questions, and new ones, push Continue down, out of the chat's view, so bring it back.
-	useEffect( () => {
-		actionsRef.current?.scrollIntoView?.( { behavior: 'smooth', block: 'nearest' } );
-	}, [ isPending, showProduct, showStorePicker, showOtherStore ] );
 
 	let storeUrl: string | null = null;
 	if ( onlyStore && storeIsAsked ) {
@@ -236,7 +224,7 @@ export function WooHumanSupportRoutingStep( {
 	// there's no Done: that would put the chat's "connect me" buttons back for the same request.
 	if ( isSupportBlocked ) {
 		return (
-			<div className="help-center-woo-routing-step" ref={ stepRef }>
+			<div className="help-center-woo-routing-step">
 				<p className="help-center-woo-routing-step__message">
 					{ createInterpolateElement(
 						__(
@@ -271,7 +259,7 @@ export function WooHumanSupportRoutingStep( {
 		}
 
 		return (
-			<div className="help-center-woo-routing-step" ref={ stepRef }>
+			<div className="help-center-woo-routing-step">
 				<WooHumanSupportTicket
 					status={ status }
 					vendorName={ ticket.vendorName }
@@ -289,7 +277,7 @@ export function WooHumanSupportRoutingStep( {
 
 	if ( outcome ) {
 		return (
-			<div className="help-center-woo-routing-step" ref={ stepRef }>
+			<div className="help-center-woo-routing-step">
 				<WooHumanSupportRouteOutcome outcome={ outcome } />
 			</div>
 		);
@@ -306,7 +294,7 @@ export function WooHumanSupportRoutingStep( {
 	}
 
 	return (
-		<div className="help-center-woo-routing-step" ref={ stepRef }>
+		<div className="help-center-woo-routing-step">
 			<h3 className="help-center-woo-routing-step__title">
 				{ __( 'Before we connect you', __i18n_text_domain__ ) }
 			</h3>
@@ -392,7 +380,7 @@ export function WooHumanSupportRoutingStep( {
 					) }
 				</>
 			) }
-			<div className="help-center-woo-routing-step__actions" ref={ actionsRef }>
+			<div className="help-center-woo-routing-step__actions">
 				<Button __next40pxDefaultSize variant="tertiary" onClick={ dismiss }>
 					{ __( 'Cancel', __i18n_text_domain__ ) }
 				</Button>
