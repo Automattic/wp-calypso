@@ -107,14 +107,12 @@ describe( '<SiteConfigurationModal>', () => {
 		await user.click( screen.getByRole( 'button', { name: 'Create site' } ) );
 
 		await waitFor( () => expect( scope.isDone() ).toBe( true ) );
-		expect( body ).toEqual(
-			expect.objectContaining( {
-				id: 7,
-				site_name: 'ramblingthoughts',
-				is_fully_managed_agency_site: false,
-				php_version: expect.any( String ),
-			} )
-		);
+		expect( body ).toMatchObject( {
+			id: 7,
+			site_name: 'ramblingthoughts',
+			is_fully_managed_agency_site: false,
+			php_version: expect.any( String ),
+		} );
 		expect( closeModal ).toHaveBeenCalled();
 		// The sites page reports on it from here.
 		expect( getProvisioningSiteIds() ).toEqual( [ 7 ] );
@@ -369,15 +367,13 @@ describe( '<DevSiteConfigurationModal>', () => {
 		await user.click( screen.getByRole( 'button', { name: 'Create site' } ) );
 
 		await waitFor( () => expect( scope.isDone() ).toBe( true ) );
-		expect( body ).toEqual(
-			expect.objectContaining( {
-				site_name: 'ramblingthoughts',
-				php_version: expect.any( String ),
-				// Clients stay locked out until a development site launches, so
-				// the choice the paid flow offers is not offered here.
-				is_fully_managed_agency_site: true,
-			} )
-		);
+		expect( body ).toMatchObject( {
+			site_name: 'ramblingthoughts',
+			php_version: expect.any( String ),
+			// Clients stay locked out until a development site launches, so
+			// the choice the paid flow offers is not offered here.
+			is_fully_managed_agency_site: true,
+		} );
 		// There is no pending site to provision against.
 		expect( body ).not.toHaveProperty( 'id' );
 		expect( closeModal ).toHaveBeenCalled();
