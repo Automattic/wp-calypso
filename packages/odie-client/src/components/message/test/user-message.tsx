@@ -145,11 +145,16 @@ describe( 'UserMessage when the user has reached the open conversation limit', (
 
 describe( 'Images in messages', () => {
 	const IMAGE_URL = 'https://example.org/a.png';
+	const PAGE_URL = 'https://example.org/page/';
 
-	it( 'shows an image written in a bot reply as a label with its alt text', () => {
-		renderMessage( { content: `Here: ![x](${ IMAGE_URL })`, role: 'bot', type: 'message' } );
+	it.each( [
+		[ 'a link to the image', `Here: ![x](${ IMAGE_URL })`, IMAGE_URL ],
+		[ 'the link it was inside', `[![x](${ IMAGE_URL })](${ PAGE_URL })`, PAGE_URL ],
+	] )( 'shows an image written in a bot reply as %s', ( _name, content, href ) => {
+		renderMessage( { content, role: 'bot', type: 'message' } );
 
-		expect( screen.getByText( '[Image: x]' ) ).toBeVisible();
+		expect( screen.getAllByRole( 'link' ) ).toHaveLength( 1 );
+		expect( screen.getByRole( 'link', { name: '[Image: x]' } ) ).toHaveAttribute( 'href', href );
 		expect( screen.queryByRole( 'img' ) ).not.toBeInTheDocument();
 	} );
 
@@ -165,7 +170,7 @@ describe( 'Images in messages', () => {
 		expect( image.closest( 'a' ) ).toHaveAttribute( 'href', IMAGE_URL );
 	} );
 
-	it( 'keeps images blocked when a caller passes its own image component', () => {
+	it( 'opens the image link in a new tab, whatever image component the caller passes', () => {
 		render(
 			<MarkdownOrChildren
 				messageContent={ `![x](${ IMAGE_URL })` }
@@ -173,7 +178,10 @@ describe( 'Images in messages', () => {
 			/>
 		);
 
-		expect( screen.getByText( '[Image: x]' ) ).toBeVisible();
+		expect( screen.getByRole( 'link', { name: '[Image: x]' } ) ).toHaveAttribute(
+			'target',
+			'_blank'
+		);
 		expect( screen.queryByRole( 'img' ) ).not.toBeInTheDocument();
 	} );
 } );
