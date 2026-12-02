@@ -13,8 +13,9 @@ import type { ResponseCartProduct } from '@automattic/shopping-cart';
 import type { ReactNode } from 'react';
 
 /**
- * A new plan: its name and price by the month, what it renews at, every term
- * as a radio with its saving, and today's two-year offer under them.
+ * A new plan: its name and what it costs today, what it renews at, every term
+ * as a radio with its price by the month and saving, and today's two-year
+ * offer under them.
  */
 export function PlanCard( {
 	product,
@@ -82,6 +83,14 @@ export function PlanCard( {
 	useLayoutEffect( () => () => termPickPendingStore.set( false ), [] );
 
 	const twoYearSaving = current && twoYears ? getSavingPercent( twoYears, current ) : 0;
+	// The title's price is what this term costs today, as the cart charges it,
+	// so the cards add up to the subtotal; the terms below give it by the month.
+	// Crossed out: the same term paid monthly, or the plan's own regular price.
+	const billedPrice = product.item_subtotal_integer;
+	const wasPrice =
+		monthly && current && current.termIntervalInMonths > 1
+			? monthly.priceBeforeDiscounts * current.termIntervalInMonths
+			: product.item_original_cost_integer;
 
 	return (
 		<CartCard>
@@ -92,16 +101,14 @@ export function PlanCard( {
 						<span className="checkout-redesign-cart-cards__item-name">
 							{ product.product_name }
 						</span>
-						{ current && (
-							<span className="checkout-redesign-cart-cards__item-price">
-								{ monthly && current.termIntervalInMonths !== 1 && (
-									<s className="checkout-redesign-cart-cards__was">
-										{ formatPrice( monthly.priceBeforeDiscounts, currency ) }
-									</s>
-								) }
-								<PerMonth price={ formatPrice( getMonthlyPrice( current ), currency ) } />
-							</span>
-						) }
+						<span className="checkout-redesign-cart-cards__item-price">
+							{ wasPrice > billedPrice && (
+								<s className="checkout-redesign-cart-cards__was">
+									{ formatPrice( wasPrice, currency ) }
+								</s>
+							) }
+							<span>{ formatPrice( billedPrice, currency ) }</span>
+						</span>
 					</div>
 					<div className="checkout-redesign-cart-cards__item-line">
 						<span>{ current && <PlanRenewal variant={ current } currency={ currency } /> }</span>

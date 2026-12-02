@@ -65,3 +65,19 @@ describe( 'PlanCard term picks', () => {
 		expect( termPickPendingStore.get() ).toBe( false );
 	} );
 } );
+
+describe( 'PlanCard price', () => {
+	it( 'shows what the term costs today, so the cards add up to the subtotal', () => {
+		const product = {
+			...planWithoutDomain,
+			currency: 'USD',
+			item_subtotal_integer: 4800,
+			item_original_cost_integer: 10800,
+		};
+		render( <PlanCard product={ product } hasDomainInCart={ false } isDisabled={ false } /> );
+		const price = document.querySelector( '.checkout-redesign-cart-cards__item-price' );
+		expect( price?.textContent ).toBe( '$108$48' );
+		expect( price?.querySelector( 's' )?.textContent ).toBe( '$108' );
+		expect( price?.textContent ).not.toContain( '/mo' );
+	} );
+} );
