@@ -56,6 +56,14 @@ test.describe( 'Signup: Blackbox Jetpack Connect', { tag: [ tags.AUTHENTICATION 
 			{ timeout: 60 * 1000 }
 		);
 
+	const expectSignupLanding = ( page: Page ): Promise< void > =>
+		test.step( 'And I land back on the authorize page logged in', async function () {
+			// Signup logs in and redirects back. Closing the context mid-navigation can
+			// leave Chromium's context disposal unanswered, timing out teardown:
+			// https://github.com/Altinn/altinn-studio/pull/21665
+			await expect( page ).toHaveURL( /auth_approved=true/ );
+		} );
+
 	test( 'As a new user, I can sign up through Jetpack Connect when Blackbox returns allow', async ( {
 		page,
 	}, workerInfo ) => {
@@ -99,6 +107,8 @@ test.describe( 'Signup: Blackbox Jetpack Connect', { tag: [ tags.AUTHENTICATION 
 			expect( newUserDetails.body.user_id ).toBeTruthy();
 			expect( newUserDetails.body.bearer_token ).toBeTruthy();
 		} );
+
+		await expectSignupLanding( page );
 	} );
 
 	test( 'As a new user, I see a challenge and cannot submit while it is active', async ( {
@@ -175,5 +185,7 @@ test.describe( 'Signup: Blackbox Jetpack Connect', { tag: [ tags.AUTHENTICATION 
 			expect( newUserDetails.body.user_id ).toBeTruthy();
 			expect( newUserDetails.body.bearer_token ).toBeTruthy();
 		} );
+
+		await expectSignupLanding( page );
 	} );
 } );

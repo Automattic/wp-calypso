@@ -41,6 +41,14 @@ test.describe( 'Signup: Blackbox /start/account', { tag: [ tags.AUTHENTICATION ]
 			{ timeout }
 		);
 
+	const expectSignupLanding = ( page: Page ): Promise< void > =>
+		test.step( 'And I land on my sites', async function () {
+			// Signup redirects into Calypso. Closing the context mid-navigation can
+			// leave Chromium's context disposal unanswered, timing out teardown:
+			// https://github.com/Altinn/altinn-studio/pull/21665
+			await expect( page ).toHaveURL( /\/sites/ );
+		} );
+
 	test( 'As a new user, I can sign up when Blackbox returns allow', async ( {
 		page,
 	}, workerInfo ) => {
@@ -95,6 +103,8 @@ test.describe( 'Signup: Blackbox /start/account', { tag: [ tags.AUTHENTICATION ]
 			expect( newUserDetails.body.user_id ).toBeTruthy();
 			expect( newUserDetails.body.bearer_token ).toBeTruthy();
 		} );
+
+		await expectSignupLanding( page );
 	} );
 
 	test( 'As a new user, Blackbox does not collect until the email surface is active', async ( {
@@ -328,5 +338,7 @@ test.describe( 'Signup: Blackbox /start/account', { tag: [ tags.AUTHENTICATION ]
 			expect( newUserDetails.body.user_id ).toBeTruthy();
 			expect( newUserDetails.body.bearer_token ).toBeTruthy();
 		} );
+
+		await expectSignupLanding( page );
 	} );
 } );
