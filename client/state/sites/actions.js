@@ -288,7 +288,7 @@ export function leaveSite( siteId, userId ) {
 				dispatch(
 					successNotice(
 						translate( 'You have left %(siteDomain)s successfully.', { args: { siteDomain } } ),
-						siteLeaveNoticeOptions
+						{ ...siteLeaveNoticeOptions, displayOnNextPage: true }
 					)
 				);
 				dispatch(

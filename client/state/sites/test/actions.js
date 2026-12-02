@@ -5,6 +5,7 @@ import isJetpackCloud from 'calypso/lib/jetpack/is-jetpack-cloud';
 import {
 	ANALYTICS_EVENT_RECORD,
 	NOTICE_CREATE,
+	ROUTE_SET,
 	SITE_LEAVE_RECEIVE,
 	SITE_RECEIVE,
 	SITE_REQUEST,
@@ -16,6 +17,7 @@ import {
 	SITES_REQUEST_SUCCESS,
 } from 'calypso/state/action-types';
 import * as currentUserActions from 'calypso/state/current-user/actions';
+import { items as reduceNotices } from 'calypso/state/notices/reducer';
 import useNock from 'calypso/test-helpers/use-nock';
 import {
 	deleteSite,
@@ -119,6 +121,10 @@ describe( 'actions', () => {
 						notice: expect.objectContaining( { status: noticeStatus, text: message } ),
 					} ),
 				] );
+				const notices = actions.reduce( reduceNotices, {} );
+				const nextPageNotices = reduceNotices( notices, { type: ROUTE_SET } );
+				const expectedNotice = expect.objectContaining( { status: noticeStatus, text: message } );
+				expect( Object.values( nextPageNotices ) ).toEqual( success ? [ expectedNotice ] : [] );
 				expect( actions.filter( ( action ) => action.type === ANALYTICS_EVENT_RECORD ) ).toEqual( [
 					expect.objectContaining( {
 						meta: {
