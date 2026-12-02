@@ -38,7 +38,16 @@ type TransferProps = {
 	dispatch: CalypsoDispatch;
 };
 
-const pendingAcceptances = new Map< string, Promise< void > >();
+type InvitationResult =
+	| { status: 'accepted'; ownerId?: number }
+	| { status: 'lookup-failed' | 'unavailable' | 'rejected' };
+
+const pendingAcceptances = new Map< string, Promise< InvitationResult > >();
+
+function isTemporaryFailure( error: unknown ) {
+	const status = ( error as { status?: number } | null )?.status;
+	return ! status || status === 408 || status === 429 || status >= 500;
+}
 
 function startAcceptance( siteId: string, inviteKey: string, dispatch: CalypsoDispatch ) {
 	const key = `${ siteId }/${ inviteKey }`;
@@ -47,10 +56,27 @@ function startAcceptance( siteId: string, inviteKey: string, dispatch: CalypsoDi
 		return pending;
 	}
 
-	const acceptance = ( async () => {
-		const pendingInvite = await wpcom.req.get( `/sites/${ siteId }/invites/${ inviteKey }` );
-		const invite = normalizeInvite( pendingInvite );
-		await dispatch( acceptInvite( { ...invite, inviteKey }, null, { showNotices: false } ) );
+	const acceptance = ( async (): Promise< InvitationResult > => {
+		let invite: ReturnType< typeof normalizeInvite >;
+		try {
+			const pendingInvite = await wpcom.req.get( `/sites/${ siteId }/invites/${ inviteKey }` );
+			invite = normalizeInvite( pendingInvite );
+		} catch ( error ) {
+			return { status: isTemporaryFailure( error ) ? 'lookup-failed' : 'unavailable' };
+		}
+
+		try {
+			const accepted: { site?: Pick< SiteDetails, 'ID' | 'site_owner' > } = await dispatch(
+				acceptInvite( { ...invite, inviteKey }, null, { showNotices: false } )
+			);
+			const site = accepted?.site;
+			return {
+				status: 'accepted',
+				ownerId: site?.ID === Number( siteId ) ? site.site_owner : undefined,
+			};
+		} catch ( error ) {
+			return { status: isTemporaryFailure( error ) ? 'rejected' : 'unavailable' };
+		}
 	} )().finally( () => pendingAcceptances.delete( key ) );
 	pendingAcceptances.set( key, acceptance );
 	return acceptance;
@@ -61,14 +87,18 @@ function TransferStatus( { siteId, inviteKey, redirectTo, dispatch }: TransferPr
 	const selectedSiteId = useSelector( getSelectedSiteId );
 	const site = useSelector( ( state ) => getSite( state, siteId ) );
 	const userId = useSelector( getCurrentUserId );
-	const acceptance = useRef< Promise< void > | null >( null );
-	const [ invitation, setInvitation ] = useState< 'accepting' | 'accepted' | 'rejected' >(
-		'accepting'
-	);
+	const acceptance = useRef< Promise< InvitationResult > | null >( null );
+	const [ invitation, setInvitation ] = useState< { status: 'accepting' } | InvitationResult >( {
+		status: 'accepting',
+	} );
+	const invitationStatus = invitation.status;
 	const [ ownership, setOwnership ] = useState< 'checking' | 'unconfirmed' | 'confirmed' >(
 		'checking'
 	);
 	const [ hasManagementAccess, setHasManagementAccess ] = useState( false );
+	const ownershipConfirmed =
+		ownership === 'confirmed' ||
+		( invitation.status === 'accepted' && !! userId && invitation.ownerId === userId );
 
 	// This route does not use siteSelection middleware to update the masterbar.
 	useEffect( () => {
@@ -78,19 +108,25 @@ function TransferStatus( { siteId, inviteKey, redirectTo, dispatch }: TransferPr
 	}, [ selectedSiteId, site, dispatch ] );
 
 	useEffect( () => {
+		if ( invitationStatus !== 'accepting' ) {
+			return;
+		}
+
 		let active = true;
 		acceptance.current ??= startAcceptance( siteId, inviteKey, dispatch );
-		acceptance.current.then(
-			() => active && setInvitation( 'accepted' ),
-			() => active && setInvitation( 'rejected' )
-		);
+		acceptance.current.then( ( result ) => active && setInvitation( result ) );
 		return () => {
 			active = false;
 		};
-	}, [ dispatch, siteId, inviteKey ] );
+	}, [ dispatch, siteId, inviteKey, invitationStatus ] );
 
 	useEffect( () => {
-		if ( invitation === 'accepting' || ownership !== 'checking' ) {
+		if (
+			invitation.status === 'accepting' ||
+			invitation.status === 'lookup-failed' ||
+			ownership !== 'checking' ||
+			ownershipConfirmed
+		) {
 			return;
 		}
 
@@ -117,7 +153,7 @@ function TransferStatus( { siteId, inviteKey, redirectTo, dispatch }: TransferPr
 			}
 
 			setHasManagementAccess( refreshedSite?.capabilities?.manage_options === true );
-			if ( invitation === 'rejected' ) {
+			if ( invitation.status !== 'accepted' ) {
 				stopChecking();
 				return;
 			}
@@ -131,16 +167,35 @@ function TransferStatus( { siteId, inviteKey, redirectTo, dispatch }: TransferPr
 			clearTimeout( deadline );
 			clearTimeout( retry );
 		};
-	}, [ dispatch, invitation, ownership, siteId, userId ] );
+	}, [ dispatch, invitation, ownership, ownershipConfirmed, siteId, userId ] );
 
 	const siteSlug = site?.slug;
 	useEffect( () => {
-		if ( ownership === 'confirmed' ) {
+		if ( ownershipConfirmed ) {
 			navigate(
 				redirectTo || ( siteSlug ? `/settings/site-transferred/${ siteSlug }` : '/sites' )
 			);
 		}
-	}, [ ownership, redirectTo, siteSlug ] );
+	}, [ ownershipConfirmed, redirectTo, siteSlug ] );
+
+	const canRetryLookup = invitationStatus === 'lookup-failed';
+	let errorMessage = translate( 'We couldn’t confirm the transfer yet.' );
+	if ( canRetryLookup ) {
+		errorMessage = translate( 'We couldn’t load the transfer invitation.' );
+	} else if ( invitationStatus === 'unavailable' ) {
+		errorMessage = translate(
+			'We couldn’t open this invitation. Check that you’re signed in with the intended account, or ask the current site owner for a new invitation.'
+		);
+	}
+
+	function retry() {
+		if ( canRetryLookup ) {
+			acceptance.current = null;
+			setInvitation( { status: 'accepting' } );
+		} else {
+			setOwnership( 'checking' );
+		}
+	}
 
 	return (
 		<>
@@ -156,18 +211,14 @@ function TransferStatus( { siteId, inviteKey, redirectTo, dispatch }: TransferPr
 			<MasterbarStyled canGoBack={ false } />
 			<Main>
 				<ActionPanelStyled>
-					{ ownership === 'unconfirmed' ? (
+					{ canRetryLookup || ownership === 'unconfirmed' ? (
 						<Notice
 							status="is-error"
 							role="alert"
 							showDismiss={ false }
 							text={
 								<>
-									{ invitation === 'rejected'
-										? translate(
-												'We couldn’t accept this invitation. Check that you’re signed in with the intended account, or ask the current site owner for a new invitation.'
-											)
-										: translate( 'We couldn’t confirm the transfer yet.' ) }{ ' ' }
+									{ errorMessage }{ ' ' }
 									{ hasManagementAccess && (
 										<>{ translate( 'You can still manage this site.' ) } </>
 									) }
@@ -175,12 +226,10 @@ function TransferStatus( { siteId, inviteKey, redirectTo, dispatch }: TransferPr
 										components: { link: <a href="/help" /> },
 									} ) }
 									<br />
-									<Button
-										__next40pxDefaultSize
-										variant="link"
-										onClick={ () => setOwnership( 'checking' ) }
-									>
-										{ translate( 'Check ownership again' ) }
+									<Button __next40pxDefaultSize variant="link" onClick={ retry }>
+										{ canRetryLookup
+											? translate( 'Try again' )
+											: translate( 'Check ownership again' ) }
 									</Button>
 								</>
 							}

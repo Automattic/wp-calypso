@@ -145,10 +145,69 @@ it( 'reports ownership as unconfirmed at the deadline and only retries the read'
 	expect( acceptInvite ).toHaveBeenCalledTimes( 1 );
 } );
 
+it( 'continues when the acceptance response already confirms the owner', async () => {
+	acceptInvite.mockResolvedValue( { site: { ...site, site_owner: 21 } } );
+	requestSite.mockRejectedValue( new Error( 'Site request unavailable' ) );
+	render( <AcceptSiteTransfer { ...props } /> );
+
+	await waitFor( () =>
+		expect( navigate ).toHaveBeenCalledExactlyOnceWith( '/settings/site-transferred/example.com' )
+	);
+	expect( requestSite ).not.toHaveBeenCalled();
+} );
+
+it( 'checks the requested site when acceptance returns another site', async () => {
+	acceptInvite.mockResolvedValue( { site: { ...site, ID: 9, site_owner: 21 } } );
+	render( <AcceptSiteTransfer { ...props } /> );
+
+	await waitFor( () => expect( requestSite ).toHaveBeenCalledExactlyOnceWith( props.siteId ) );
+	expect( navigate ).not.toHaveBeenCalled();
+} );
+
+it( 'lets the recipient retry a temporary lookup failure before accepting', async () => {
+	get.mockRejectedValueOnce( new Error( 'Network unavailable' ) );
+	acceptInvite.mockResolvedValue( { site: { ...site, site_owner: 21 } } );
+	const user = userEvent.setup();
+	render( <AcceptSiteTransfer { ...props } /> );
+
+	expect( await screen.findByRole( 'alert' ) ).toHaveTextContent(
+		'We couldn’t load the transfer invitation'
+	);
+	expect( acceptInvite ).not.toHaveBeenCalled();
+	expect( requestSite ).not.toHaveBeenCalled();
+
+	await user.click( screen.getByRole( 'button', { name: 'Try again' } ) );
+	await waitFor( () =>
+		expect( navigate ).toHaveBeenCalledExactlyOnceWith( '/settings/site-transferred/example.com' )
+	);
+	expect( get ).toHaveBeenCalledTimes( 2 );
+	expect( acceptInvite ).toHaveBeenCalledTimes( 1 );
+} );
+
+it( 'only offers another ownership check if the acceptance request times out', async () => {
+	acceptInvite.mockRejectedValue(
+		Object.assign( new Error( 'Request timed out' ), { status: 408 } )
+	);
+	const user = userEvent.setup();
+	render( <AcceptSiteTransfer { ...props } /> );
+
+	expect( await screen.findByRole( 'alert' ) ).toHaveTextContent(
+		'We couldn’t confirm the transfer yet'
+	);
+	expect( screen.queryByRole( 'button', { name: 'Try again' } ) ).not.toBeInTheDocument();
+	requestSite.mockResolvedValue( { ...site, site_owner: 21 } );
+	await user.click( screen.getByRole( 'button', { name: 'Check ownership again' } ) );
+	await waitFor( () =>
+		expect( navigate ).toHaveBeenCalledExactlyOnceWith( '/settings/site-transferred/example.com' )
+	);
+	expect( get ).toHaveBeenCalledTimes( 1 );
+	expect( acceptInvite ).toHaveBeenCalledTimes( 1 );
+} );
+
 it.each( [ 'details', 'acceptance' ] )(
 	'shows one recovery alert when invitation %s is rejected',
 	async ( step ) => {
-		const failure = new Error( 'Invitation expired' );
+		const failure = Object.assign( new Error( 'Invitation expired' ), { status: 404 } );
 		if ( step === 'details' ) {
 			get.mockRejectedValue( failure );
 		} else {
@@ -167,7 +226,7 @@ it.each( [ 'details', 'acceptance' ] )(
 );
 
 it( 'continues if ownership is verified after an already-used invitation is rejected', async () => {
-	get.mockRejectedValue( new Error( 'Invitation expired' ) );
+	get.mockRejectedValue( Object.assign( new Error( 'Invitation already used' ), { status: 400 } ) );
 	requestSite.mockResolvedValue( { ...site, site_owner: 21 } );
 	render( <AcceptSiteTransfer { ...props } /> );
 
