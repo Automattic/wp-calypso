@@ -637,7 +637,7 @@ export class LoginForm extends Component {
 
 			window.sessionStorage?.removeItem( 'login_redirect_to' );
 
-			// A signup that returns through the login callback keeps its target under `signup_redirect_to`.
+			// A WPCC signup returns through the login callback and keeps its target under `signup_redirect_to`.
 			if ( ! redirectTo && ! window.sessionStorage?.getItem( 'signup_redirect_to' ) ) {
 				redirectTo = getSocialLandingPath( result.service, redirectTo );
 			}
@@ -683,6 +683,11 @@ export class LoginForm extends Component {
 
 		if ( this.props.redirectTo && typeof window !== 'undefined' ) {
 			window.sessionStorage?.setItem( 'login_redirect_to', this.props.redirectTo );
+		}
+
+		// Only a WPCC signup returns through the login callback, so a login click makes any stored signup target stale.
+		if ( service === 'claude' && typeof window !== 'undefined' ) {
+			window.sessionStorage?.removeItem( 'signup_redirect_to' );
 		}
 	};
 

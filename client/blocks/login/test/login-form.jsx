@@ -401,8 +401,13 @@ describe( 'LoginForm', () => {
 				{ signupStored: resume },
 				'',
 			],
+			[
+				'sends a Claude login to the Connect to Claude page after a stale signup redirect',
+				{ signupStored: resume, clickFirst: true },
+				'/me/connect-claude',
+			],
 		] )( '%s', async ( name, options, expected ) => {
-			const { service = 'claude', prop, stored, signupStored, flagTurnsOff } = options;
+			const { service = 'claude', prop, stored, signupStored, flagTurnsOff, clickFirst } = options;
 			if ( stored ) {
 				window.sessionStorage.setItem( 'login_redirect_to', stored );
 			}
@@ -418,6 +423,13 @@ describe( 'LoginForm', () => {
 				const data = isExchange ? { access_token: 'GRANT', wpcom_user_id: null } : {};
 				return { ok: true, json: async () => ( { success: true, data } ) };
 			} );
+			if ( clickFirst ) {
+				vi.stubGlobal( 'location', new URL( window.location.href ) );
+				const { unmount } = render( <LoginForm /> );
+				await userEvent.click( screen.getByRole( 'button', { name: 'Continue with Claude' } ) );
+				unmount();
+				vi.unstubAllGlobals();
+			}
 			const onSuccess = vi.fn();
 
 			render( <LoginForm onSuccess={ onSuccess } />, {
@@ -469,6 +481,7 @@ describe( 'LoginForm', () => {
 				{ redirectTo: '//evil.example/x' },
 				{ redirectTo: '/\\evil.example/x' },
 				{ redirectTo: 'https://evil.example/x' },
+				{ redirectTo: 'http://wordpress.com/log-in' },
 				{ redirectTo: 'me' },
 			];
 			for ( const options of omitted ) {

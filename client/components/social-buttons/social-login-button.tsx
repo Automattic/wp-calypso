@@ -123,7 +123,12 @@ export const SocialLoginButton = ( {
 					);
 				}
 
-				if ( error_code && serverMessageErrorCodes?.includes( error_code ) ) {
+				if (
+					error_code &&
+					serverMessageErrorCodes?.includes( error_code ) &&
+					typeof message === 'string' &&
+					message
+				) {
 					dispatch( errorNotice( message ) );
 				} else {
 					handleError();

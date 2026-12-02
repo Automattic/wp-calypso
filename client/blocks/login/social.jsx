@@ -71,6 +71,23 @@ class SocialLoginForm extends Component {
 			),
 		},
 		{
+			service: 'claude',
+			enabled:
+				config.isEnabled( 'sign-in-with-claude' ) &&
+				! this.props.isJetpack &&
+				! this.props.oauth2Client &&
+				! this.props.isWoo,
+			button: (
+				<ClaudeSocialButton
+					responseHandler={ this.props.handleLogin }
+					onClick={ this.props.trackLoginAndRememberRedirect }
+					socialServiceResponse={ this.props.socialServiceResponse }
+					key="social-login-button-claude"
+					isLogin
+				/>
+			),
+		},
+		{
 			service: 'github',
 			enabled: true,
 			button: (
@@ -90,23 +107,6 @@ class SocialLoginForm extends Component {
 					responseHandler={ this.props.handleLogin }
 					onClick={ this.props.trackLoginAndRememberRedirect }
 					key="social-login-button-paypal"
-					isLogin
-				/>
-			),
-		},
-		{
-			service: 'claude',
-			enabled:
-				config.isEnabled( 'sign-in-with-claude' ) &&
-				! this.props.isJetpack &&
-				! this.props.oauth2Client &&
-				! this.props.isWoo,
-			button: (
-				<ClaudeSocialButton
-					responseHandler={ this.props.handleLogin }
-					onClick={ this.props.trackLoginAndRememberRedirect }
-					socialServiceResponse={ this.props.socialServiceResponse }
-					key="social-login-button-claude"
 					isLogin
 				/>
 			),

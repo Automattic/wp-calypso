@@ -69,6 +69,7 @@ describe( 'SocialLoginForm', () => {
 		const buttons = container.querySelectorAll( '[data-social-service="claude"]' );
 		expect( buttons ).toHaveLength( 1 );
 		expect( buttons[ 0 ] ).toHaveTextContent( 'Continue with Claude' );
+		expect( renderedServices( container ) ).toEqual( [ 'google', 'claude', 'github', 'paypal' ] );
 	} );
 
 	test( 'hides the Claude button when sign-in-with-claude is off', () => {

@@ -127,6 +127,18 @@ class SocialSignupForm extends Component {
 				),
 			},
 			{
+				service: 'claude',
+				enabled: config.isEnabled( 'sign-in-with-claude' ) && ! hideClaude,
+				button: (
+					<ClaudeSocialButton
+						key="social-signup-button-claude"
+						responseHandler={ this.handleSignup }
+						onClick={ this.trackSignupAndRememberRedirect }
+						socialServiceResponse={ socialServiceResponse }
+					/>
+				),
+			},
+			{
 				service: 'github',
 				enabled: true,
 				button: (
@@ -145,18 +157,6 @@ class SocialSignupForm extends Component {
 						key="social-signup-button-paypal"
 						responseHandler={ this.handleSignup }
 						onClick={ this.trackSignupAndRememberRedirect }
-					/>
-				),
-			},
-			{
-				service: 'claude',
-				enabled: config.isEnabled( 'sign-in-with-claude' ) && ! hideClaude,
-				button: (
-					<ClaudeSocialButton
-						key="social-signup-button-claude"
-						responseHandler={ this.handleSignup }
-						onClick={ this.trackSignupAndRememberRedirect }
-						socialServiceResponse={ socialServiceResponse }
 					/>
 				),
 			},

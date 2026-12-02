@@ -45,9 +45,9 @@ const EXCHANGE_RESPONSE = {
 	body: { success: true, data: { access_token: 'GRANT', wpcom_user_id: null } },
 };
 
-const exchangeFailure = ( code: string ) => ( {
+const exchangeFailure = ( code: string, message: unknown = 'SERVER-SAYS' ) => ( {
 	status: 400,
-	response: { body: { success: false, data: { errors: [ { code, message: 'SERVER-SAYS' } ] } } },
+	response: { body: { success: false, data: { errors: [ { code, message } ] } } },
 } );
 
 function stubLocation() {
@@ -209,6 +209,17 @@ describe( 'ClaudeSocialButton', () => {
 
 		await waitFor( () => expect( notices() ).toEqual( [ 'SERVER-SAYS' ] ) );
 		expect( responseHandler ).not.toHaveBeenCalled();
+	} );
+
+	test( 'shows the generic notice when the server message is not text', async () => {
+		vi.mocked( postLoginRequest ).mockRejectedValue(
+			exchangeFailure( 'invalid_auth_code', { detail: 'SERVER-SAYS' } )
+		);
+		const { notices } = renderClaude( { service: 'claude', code: 'HC', state: 'SS' } );
+
+		await waitFor( () =>
+			expect( notices() ).toEqual( [ expect.stringContaining( 'connect with Claude' ) ] )
+		);
 	} );
 
 	test.each( [

@@ -32,7 +32,7 @@ const isSafeContinueUrl = ( url ) => {
 		return isSameOrigin( url );
 	}
 
-	return isAllowedRedirectUrl( url, CONTINUE_HOSTS );
+	return getUrlParts( url ).protocol === 'https:' && isAllowedRedirectUrl( url, CONTINUE_HOSTS );
 };
 
 class ErrorNotice extends Component {
