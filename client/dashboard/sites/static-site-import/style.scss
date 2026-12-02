@@ -48,10 +48,19 @@
 	@include static-site-import-panel;
 	@include static-site-import-panel-curtain;
 
-	// Reaches the bottom of the window, as in the onboarding step.
+	// Reaches the bottom of the window, as in the onboarding step, under the masterbar and the
+	// site's header: its title row and the line of details below it.
 	@include break-large {
-		height: var( --static-site-import-panel-height, 600px );
 		box-sizing: border-box;
+		height: calc(
+			100vh - var( --masterbar-height, 0px ) - 2 *
+				var( --page-layout-block-padding, 24px ) - var(
+					--dashboard-page-header__row-height,
+					40px
+				) -
+				32px - var( --dashboard-page-header__content-gap, 24px )
+		);
+		min-height: 480px;
 	}
 
 	.static-site-import-preview-window {
