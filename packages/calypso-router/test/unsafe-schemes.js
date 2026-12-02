@@ -2,7 +2,12 @@ import { vi } from 'vitest';
 import globalPage from '../src';
 
 describe( 'unsafe URL schemes', () => {
-	function setup( { href = 'https://wordpress.com/sites', hashbang = false } = {} ) {
+	function setup( {
+		href = 'https://wordpress.com/sites',
+		hashbang = false,
+		base,
+		terminal = false,
+	} = {} ) {
 		const url = new URL( href );
 		const location = {
 			href,
@@ -19,8 +24,11 @@ describe( 'unsafe URL schemes', () => {
 			history: { pushState: vi.fn(), replaceState: vi.fn() },
 		};
 		const page = globalPage.create();
-		const middleware = vi.fn( ( _context, next ) => next() );
+		const middleware = vi.fn( ( _context, next ) => ! terminal && next() );
 		page( '*', middleware );
+		if ( base ) {
+			page.base( base );
+		}
 		page.start( {
 			window,
 			popstate: false,
@@ -77,5 +85,40 @@ describe( 'unsafe URL schemes', () => {
 		page.callbacks = [];
 		page( '/unknown' );
 		expect( location.href ).toBe( '/app/index.html#!/unknown' );
+	} );
+
+	describe( 'hashbang routes', () => {
+		const base = '/wp-admin/tools.php?page=advertising';
+		const href = 'https://example.com' + base;
+
+		it.each( [
+			'#!javascript:/wp-login.php?/%0aalert(1)',
+			'#!JavaScript:%0aalert(1)',
+			'#!https:\\\\attacker.example\\wp-login.php',
+			'#!https://attacker.example/wp-login.php',
+			'#!//attacker.example/wp-login.php',
+			'#!/\\attacker.example/wp-login.php',
+		] )( 'does not dispatch or navigate to %s', ( hash ) => {
+			const { page, location, middleware } = setup( {
+				href,
+				hashbang: true,
+				base,
+				terminal: true,
+			} );
+			page.show( base + hash, undefined, undefined, false );
+			page.replace( base + hash );
+			expect( middleware ).not.toHaveBeenCalled();
+			expect( location.href ).toBe( href );
+		} );
+
+		it.each( [ '#!/advertising/example.com', '#!/wp-login.php?action=logout' ] )(
+			'dispatches %s',
+			( hash ) => {
+				const { page, middleware } = setup( { href, hashbang: true, base, terminal: true } );
+				const ctx = page.show( base + hash, undefined, undefined, false );
+				expect( middleware ).toHaveBeenCalledTimes( 1 );
+				expect( ctx.path ).toBe( hash.slice( 2 ) );
+			}
+		);
 	} );
 } );

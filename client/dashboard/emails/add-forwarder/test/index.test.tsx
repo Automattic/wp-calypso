@@ -1,10 +1,13 @@
 /**
  * @vitest-environment jsdom
  */
-import { EmailProvider } from '@automattic/api-core';
-import { screen } from '@testing-library/react';
+import { DomainSubtype, EmailProvider } from '@automattic/api-core';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { dispatch } from '@wordpress/data';
+import { store as noticesStore } from '@wordpress/notices';
 import nock from 'nock';
+import Snackbars from '../../../app/snackbars';
 import { render } from '../../../test-utils';
 import AddEmailForwarder from '../index';
 import type { EmailAccount } from '@automattic/api-core';
@@ -36,6 +39,10 @@ function mockApi( { accounts }: { accounts?: EmailAccount[] } = {} ) {
 }
 
 describe( '<AddEmailForwarder>', () => {
+	afterEach( () => {
+		dispatch( noticesStore ).removeAllNotices( 'snackbar' );
+	} );
+
 	// DOTMSD-1342
 	test( 'keeps Save disabled and shows a required-fields hint for an empty form', async () => {
 		mockApi();
@@ -99,6 +106,43 @@ describe( '<AddEmailForwarder>', () => {
 		expect(
 			screen.queryByText( 'You do not have any domains eligible for email forwarding.' )
 		).not.toBeInTheDocument();
+	} );
+
+	test( 'offers support when the forwarder can’t be added', async () => {
+		mockApi();
+		nock( 'https://public-api.wordpress.com' )
+			.get( `/rest/v1.2/domain-details/${ DOMAIN }/` )
+			.reply( 200, {
+				domain: DOMAIN,
+				has_wpcom_nameservers: true,
+				subtype: { id: DomainSubtype.DOMAIN_REGISTRATION, label: 'Domain Registration' },
+			} );
+		nock( 'https://public-api.wordpress.com' )
+			.post( `/rest/v1.1/domains/${ DOMAIN }/email/new` )
+			.reply( 400, { error: 'destination_failed', message: 'The destination was rejected.' } );
+		const user = userEvent.setup();
+		render(
+			<>
+				<AddEmailForwarder />
+				<Snackbars />
+			</>
+		);
+
+		await user.type( await screen.findByLabelText( 'Email address' ), 'hello' );
+		await user.selectOptions( screen.getByLabelText( 'Domain' ), DOMAIN );
+		await user.type( screen.getByLabelText( 'Forward to' ), 'me@example.org{Enter}' );
+		const save = screen.getByRole( 'button', { name: 'Save' } );
+		await waitFor( () => expect( save ).toBeEnabled() );
+		await user.click( save );
+
+		const snackbar = await screen.findByRole( 'button', { name: 'Dismiss this notice' } );
+		expect( snackbar ).toHaveTextContent(
+			`Failed to add email forwarder for hello@${ DOMAIN } with message "The destination was rejected.". Please try again or contact support.`
+		);
+		expect( within( snackbar ).getByRole( 'link', { name: 'Support' } ) ).toHaveAttribute(
+			'href',
+			'https://wordpress.com/support/contact'
+		);
 	} );
 
 	test( 'keeps the empty state when no domain supports forwarding', async () => {

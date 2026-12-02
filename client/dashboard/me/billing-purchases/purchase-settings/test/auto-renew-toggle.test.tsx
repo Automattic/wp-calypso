@@ -59,4 +59,49 @@ describe( '<ManageSubscriptionCard />', () => {
 		await waitFor( () => expect( scope.isDone() ).toBe( true ) );
 		await waitFor( () => expect( getToggle() ).toBeEnabled() );
 	} );
+
+	describe( 'with a scheduled downgrade', () => {
+		const downgradingPurchase = {
+			...purchase,
+			product_slug: 'value_bundle',
+			is_auto_renew_enabled: true,
+			expiry_status: 'auto-renewing',
+			is_delayed_downgrade_pending: true,
+			delayed_downgrade_to_product_slug: 'personal-bundle',
+			bill_period_days: 365,
+		} as Purchase;
+
+		test( 'warns before turning off auto-renew and keeps it on when the warning is dismissed', async () => {
+			render( <ManageSubscriptionCard purchase={ downgradingPurchase } /> );
+
+			const toggle = screen.getByRole( 'checkbox', { name: 'Enable auto-renew' } );
+			await userEvent.click( toggle );
+
+			expect(
+				screen.getByText(
+					'Turning off auto-renew will cancel your scheduled downgrade to Personal. Your current plan will expire on February 1, 2027 instead.'
+				)
+			).toBeVisible();
+
+			// The header's close button shares the label, so pick the one with visible text.
+			await userEvent.click( screen.getByText( 'Keep auto-renew' ) );
+
+			expect( screen.queryByRole( 'dialog' ) ).not.toBeInTheDocument();
+			expect( toggle ).toBeChecked();
+		} );
+
+		test( 'turns off auto-renew once the warning is confirmed', async () => {
+			const scope = nock( API )
+				.post( '/rest/v1.1/upgrades/1/disable-auto-renew' )
+				.reply( 200, { success: true, upgrade: {} } );
+
+			render( <ManageSubscriptionCard purchase={ downgradingPurchase } /> );
+
+			await userEvent.click( screen.getByRole( 'checkbox', { name: 'Enable auto-renew' } ) );
+			await userEvent.click( screen.getByRole( 'button', { name: 'Turn off auto-renew' } ) );
+
+			await waitFor( () => expect( scope.isDone() ).toBe( true ) );
+			expect( screen.queryByRole( 'dialog' ) ).not.toBeInTheDocument();
+		} );
+	} );
 } );

@@ -116,27 +116,21 @@ describe( 'TimeMismatchNotice', () => {
 		const offsetHours = getOffsetHours();
 		mockPreferences();
 
+		let dismissal: string | undefined;
 		nock( 'https://public-api.wordpress.com:443' )
-			.post( '/rest/v1.1/me/preferences', ( body ) => {
-				expect(
-					JSON.parse(
-						body.calypso_preferences[ 'hosting-dashboard-time-mismatch-warning-dismissed-321' ]
-					)
-				).toEqual(
-					expect.objectContaining( {
-						dismissedAt: expect.any( String ),
-						offsetHours: expect.closeTo( offsetHours, 10 ),
-					} )
-				);
-				return true;
-			} )
-			.reply( 200, {
-				calypso_preferences: {
-					[ 'hosting-dashboard-time-mismatch-warning-dismissed-321' ]: JSON.stringify( {
-						dismissedAt: '2025-06-01T00:00:00.000Z',
-						offsetHours,
-					} ),
-				},
+			.post( '/rest/v1.1/me/preferences' )
+			.reply( 200, async ( request: Request ) => {
+				dismissal = ( await request.json() ).calypso_preferences[
+					'hosting-dashboard-time-mismatch-warning-dismissed-321'
+				];
+				return {
+					calypso_preferences: {
+						[ 'hosting-dashboard-time-mismatch-warning-dismissed-321' ]: JSON.stringify( {
+							dismissedAt: '2025-06-01T00:00:00.000Z',
+							offsetHours,
+						} ),
+					},
+				};
 			} );
 
 		const { recordTracksEvent } = render(
@@ -148,6 +142,14 @@ describe( 'TimeMismatchNotice', () => {
 		);
 
 		await user.click( await screen.findByRole( 'button', { name: /dismiss/i } ) );
+
+		await waitFor( () => expect( dismissal ).toBeDefined() );
+		expect( JSON.parse( String( dismissal ) ) ).toEqual(
+			expect.objectContaining( {
+				dismissedAt: expect.any( String ),
+				offsetHours: expect.closeTo( offsetHours, 10 ),
+			} )
+		);
 
 		expect( recordTracksEvent ).toHaveBeenCalledWith(
 			'calypso_dashboard_time_mismatch_banner_close',
@@ -163,9 +165,13 @@ describe( 'TimeMismatchNotice', () => {
 		const offsetHours = getOffsetHours();
 		mockPreferences();
 
+		const { promise: released, resolve: release } = Promise.withResolvers< void >();
 		nock( 'https://public-api.wordpress.com:443' )
 			.post( '/rest/v1.1/me/preferences' )
-			.reply( 200, { calypso_preferences: {} } );
+			.reply( async () => {
+				await released;
+				return [ 200, { calypso_preferences: {} } ];
+			} );
 
 		render(
 			<TimeMismatchNotice
@@ -178,5 +184,6 @@ describe( 'TimeMismatchNotice', () => {
 		// Click dismiss to start the mutation — notice hides immediately (isPending)
 		await user.click( await screen.findByRole( 'button', { name: /dismiss/i } ) );
 		expect( screen.queryByRole( 'button', { name: /dismiss/i } ) ).toBeNull();
+		release();
 	} );
 } );

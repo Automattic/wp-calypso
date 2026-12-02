@@ -116,6 +116,10 @@ export default function MarketplaceHosting( { section }: { section?: HostingSect
 		} );
 	};
 
+	const getCartQuantity = ( plan: AgencyProduct ) =>
+		cartItems.find( ( item ) => item.slug === plan.slug && ! item.siteDomain )?.quantity;
+	const openCart = () => setIsCartOpen( true );
+
 	const ownedHosting: Partial< Record< HostingSection, string > > = {};
 	if ( agencyOwnedWpcomSites > 0 ) {
 		ownedHosting.wpcom = sprintf(
@@ -162,7 +166,9 @@ export default function MarketplaceHosting( { section }: { section?: HostingSect
 					isOwnedSitesReady={ isOwnedSitesReady }
 					isAgencyApproved={ agencyApproved }
 					availableDevSites={ devLicenses?.available }
+					cartQuantity={ getCartQuantity( wpcomPlan ) }
 					onAddToCart={ addToCart }
+					onOpenCart={ openCart }
 				/>
 			);
 		}
@@ -177,7 +183,9 @@ export default function MarketplaceHosting( { section }: { section?: HostingSect
 					ownership={ effectivePressableOwnership }
 					term={ termPricing }
 					isReferralMode={ isReferralMode }
+					getCartQuantity={ getCartQuantity }
 					onAddToCart={ addToCart }
+					onOpenCart={ openCart }
 				/>
 			);
 		}

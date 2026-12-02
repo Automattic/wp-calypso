@@ -592,17 +592,19 @@ describe( 'logout', () => {
 	} );
 
 	test( 'ends the WordPress.com session through the logout endpoint', async () => {
+		let body: unknown;
 		const scope = nock( 'https://wordpress.com' )
-			.post( '/wp-login.php', ( body ) => {
-				expect( body ).toMatchObject( { logout_nonce: 'abc123' } );
-				return true;
-			} )
+			.post( '/wp-login.php' )
 			.query( { action: 'logout-endpoint' } )
-			.reply( 200, { success: true, data: { redirect_to: 'https://wordpress.com/?apppromo' } } );
+			.reply( 200, async ( request: Request ) => {
+				body = Object.fromEntries( new URLSearchParams( await request.text() ) );
+				return { success: true, data: { redirect_to: 'https://wordpress.com/?apppromo' } };
+			} );
 
 		await logout( user );
 
 		expect( scope.isDone() ).toBe( true );
+		expect( body ).toMatchObject( { logout_nonce: 'abc123' } );
 		expect( window.location.href ).toBe( 'https://wordpress.com/?apppromo' );
 	} );
 

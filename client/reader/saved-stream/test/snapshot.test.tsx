@@ -195,7 +195,8 @@ async function selectFirstCard( user: ReturnType< typeof userEvent.setup >, titl
 }
 
 const unmatchedPaths: string[] = [];
-const recordUnmatched = ( request: { path: string } ) => unmatchedPaths.push( request.path );
+const recordUnmatched = ( request: Request ) =>
+	unmatchedPaths.push( new URL( request.url ).pathname );
 const originalScrollTo = window.scrollTo;
 let windowOpen: MockInstance;
 

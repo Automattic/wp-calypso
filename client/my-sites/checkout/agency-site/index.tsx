@@ -9,6 +9,7 @@ import {
 	getAgencySiteCheckoutParams,
 } from '../agency-checkout/lib/agency-checkout-params';
 import { AgencyCheckoutPlaceholder, AgencyCheckoutShell } from '../agency-checkout/shell';
+import CalypsoCheckoutMain from '../calypso-checkout-main';
 import {
 	getCalypsoCheckoutUrl,
 	getCalypsoPendingPageOrigin,
@@ -17,7 +18,6 @@ import {
 	useCalypsoCheckoutSignupFlow,
 	useCalypsoIsGravatarDomain,
 } from '../calypso-checkout-signup-flow';
-import CheckoutMain from '../src/components/checkout-main';
 import useSitePlanCart from './use-site-plan-cart';
 
 interface Props {
@@ -54,7 +54,7 @@ function AgencySiteCheckoutContent( { siteId, siteSlug, productSlug }: Props ) {
 	}
 
 	return (
-		<CheckoutMain
+		<CalypsoCheckoutMain
 			cartKey={ cartKey }
 			user={ user }
 			sitelessCheckoutType="a4a"
@@ -63,7 +63,7 @@ function AgencySiteCheckoutContent( { siteId, siteSlug, productSlug }: Props ) {
 			signupFlow={ signupFlow }
 			isGravatarDomain={ isGravatarDomain }
 			redirectTo={ redirectTo }
-			customizedPreviousPath={ cancelTo }
+			previousPath={ cancelTo }
 			siteSlug={ siteSlug }
 			siteId={ siteId }
 		/>
