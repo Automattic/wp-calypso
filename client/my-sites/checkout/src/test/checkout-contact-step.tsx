@@ -20,6 +20,7 @@ import {
 	mockGetVatInfoEndpoint,
 	countryList,
 	mockCachedContactDetailsEndpoint,
+	mockHeldCachedContactDetailsEndpoint,
 	mockGetPaymentMethodsEndpoint,
 	mockLogStashEndpoint,
 	mockPayPalConfigurationEndpoint,
@@ -103,9 +104,17 @@ describe( 'Checkout contact step', () => {
 	it( 'disables the sidebar Continue button until cached contact details have prefilled', async () => {
 		// The sidebar submit area, which renders this Continue, is only used at large viewports.
 		( useViewportMatch as Mock ).mockReturnValue( true );
+		nock.removeInterceptor( {
+			proto: 'https',
+			hostname: 'public-api.wordpress.com',
+			path: '/rest/v1.1/me/domain-contact-information',
+			method: 'GET',
+		} );
+		const releaseCachedContactDetails = mockHeldCachedContactDetailsEndpoint( {} );
 		render( <MockCheckout { ...defaultPropsForMockCheckout } /> );
 		expect( await screen.findByText( 'Retrieving contact details…' ) ).toBeInTheDocument();
 		expect( await screen.findByLabelText( 'Continue to the next step' ) ).toBeDisabled();
+		releaseCachedContactDetails();
 		await waitFor( () => {
 			expect( screen.queryByText( 'Retrieving contact details…' ) ).not.toBeInTheDocument();
 		} );
