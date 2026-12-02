@@ -25,7 +25,15 @@ interface InstallError {
 	message?: string;
 }
 
-export type BundlePluginInstallState = 'loading' | 'not-installed' | 'installing' | 'installed';
+export type BundlePluginInstallState =
+	| 'loading'
+	| 'unknown'
+	| 'not-installed'
+	| 'installing'
+	| 'installed';
+
+// The answer of the plugins endpoint for a site that is not Atomic. Such a site has no plugins.
+const NO_PLUGINS_ERROR_CODE = 'rest_cannot_view_plugins';
 
 const transferCompletedStates: ReadonlyArray< string | null | undefined > = [
 	transferStates.COMPLETE,
@@ -53,12 +61,19 @@ export function useBundlePluginInstall( siteId: SiteId, pluginSlug: string ) {
 		// The `plugin` field is `<directory>/<main file>`, and the directory is the slug.
 		( plugin ) => plugin.plugin.split( '/' )[ 0 ] === pluginSlug
 	);
+	// Without the plugins, the card cannot tell a missing plugin from one the owner deactivated,
+	// and an install request would activate the second one again.
+	const hasPluginsRequestFailed =
+		plugins.isError &&
+		plugins.data === undefined &&
+		( plugins.error as { code?: string } | null )?.code !== NO_PLUGINS_ERROR_CODE;
 	const transfer = useSiteTransferStatusQuery( siteId );
 
 	const [ isPolling, setIsPolling ] = useState( false );
 	const [ isPollingAfterTransfer, setIsPollingAfterTransfer ] = useState( false );
 	const [ hasTimedOut, setHasTimedOut ] = useState( false );
 	const [ transferWaitStartedAt, setTransferWaitStartedAt ] = useState< number | null >( null );
+	const [ awaitedTransferId, setAwaitedTransferId ] = useState< number | null >( null );
 	const [ hasTransferFailed, setHasTransferFailed ] = useState( false );
 	const [ hasTransferTimedOut, setHasTransferTimedOut ] = useState( false );
 	const isWaitingForTransfer = transferWaitStartedAt !== null;
@@ -77,6 +92,7 @@ export function useBundlePluginInstall( siteId: SiteId, pluginSlug: string ) {
 			if ( response.status === 'transferring' ) {
 				setHasTransferTimedOut( false );
 				setTransferWaitStartedAt( Date.now() );
+				setAwaitedTransferId( response.transfer_id ?? null );
 				// The cached status can be `none` from the page load, after the status query has
 				// stopped polling, so the query would not see the new transfer by itself.
 				queryClient.invalidateQueries( {
@@ -123,11 +139,38 @@ export function useBundlePluginInstall( siteId: SiteId, pluginSlug: string ) {
 		}
 	}, [ isPollingAfterTransfer, isPolling, dispatch, siteId ] );
 
+	// The status query stops polling when its own deadline passes, and a retry of the same
+	// transfer does not restart that deadline. The wait needs a poll that lasts as long as it does.
+	const { refetch: refetchTransfer } = transfer;
+	useEffect( () => {
+		if ( ! isWaitingForTransfer ) {
+			return;
+		}
+
+		const interval = setInterval(
+			() => refetchTransfer( { cancelRefetch: false } ),
+			POLL_INTERVAL_MS
+		);
+
+		return () => clearInterval( interval );
+	}, [ isWaitingForTransfer, refetchTransfer ] );
+
 	const transferStatus = transfer.data?.status;
 	const transferStatusReadAt = transfer.dataUpdatedAt;
+	const readTransferId = transfer.data?.transferId ?? null;
 	useEffect( () => {
 		// A status read before the response belongs to an earlier transfer, or to none.
 		if ( transferWaitStartedAt === null || transferStatusReadAt <= transferWaitStartedAt ) {
+			return;
+		}
+
+		// A read after the response can still return the site's previous transfer, when the
+		// database replica it came from does not have the new transfer yet.
+		if (
+			awaitedTransferId !== null &&
+			readTransferId !== null &&
+			readTransferId !== awaitedTransferId
+		) {
 			return;
 		}
 
@@ -141,7 +184,15 @@ export function useBundlePluginInstall( siteId: SiteId, pluginSlug: string ) {
 			setTransferWaitStartedAt( null );
 			setHasTransferFailed( true );
 		}
-	}, [ transferWaitStartedAt, transferStatus, transferStatusReadAt, dispatch, siteId ] );
+	}, [
+		transferWaitStartedAt,
+		transferStatus,
+		transferStatusReadAt,
+		awaitedTransferId,
+		readTransferId,
+		dispatch,
+		siteId,
+	] );
 
 	// After its own transfer timed out, the card offers Install again, even if the status still
 	// reads as a transfer in progress.
@@ -179,6 +230,8 @@ export function useBundlePluginInstall( siteId: SiteId, pluginSlug: string ) {
 		state = 'installing';
 	} else if ( plugins.isLoading ) {
 		state = 'loading';
+	} else if ( hasPluginsRequestFailed ) {
+		state = 'unknown';
 	}
 
 	return {

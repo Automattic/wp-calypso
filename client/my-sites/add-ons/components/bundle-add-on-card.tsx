@@ -28,7 +28,9 @@ const BundleAddOnCard = ( { addOnMeta, siteId, highlightFeatured }: Props ) => {
 	};
 
 	let notice: ReactNode = null;
-	if ( error ) {
+	if ( state === 'unknown' ) {
+		notice = __( 'We could not load the plugins of your site. Reload the page to try again.' );
+	} else if ( error ) {
 		notice = error.message || __( 'The installation failed. Please try again.' );
 	} else if ( hasTimedOut ) {
 		notice = __( 'The installation is taking longer than expected. Check again in a few minutes.' );
@@ -45,7 +47,7 @@ const BundleAddOnCard = ( { addOnMeta, siteId, highlightFeatured }: Props ) => {
 			billing={ __( 'Powered by WooCommerce' ) }
 		>
 			<div className="add-ons-card__bundle-footer">
-				{ notice && state === 'not-installed' && (
+				{ notice && ( state === 'not-installed' || state === 'unknown' ) && (
 					<Notice status="error" isDismissible={ false }>
 						{ notice }
 					</Notice>

@@ -63,25 +63,31 @@ const corePlugin = ( status: 'active' | 'inactive' ) => ( {
 let sitePlugins: unknown[] = [];
 const mockRequests = ( {
 	install = () => Promise.resolve( { status: 'installed', slug: 'woocommerce-bookings' } ),
+	plugins = () => Promise.resolve( sitePlugins ),
 }: {
 	install?: () => Promise< unknown >;
+	plugins?: () => Promise< unknown >;
 } = {} ) => {
 	( wpcomRequest as Mock ).mockImplementation( ( params: { method?: string } ) => {
 		if ( params.method === 'POST' ) {
 			return install();
 		}
-		return Promise.resolve( sitePlugins );
+		return plugins();
 	} );
 };
 
+const TRANSFER_ID = 456;
+
 let transferStatus = 'none';
+let latestTransferId = TRANSFER_ID;
 
 /**
- * Answers each transfer status request with the current value of `transferStatus`.
+ * Answers each transfer status request with the current values of `transferStatus` and
+ * `latestTransferId`.
  */
 const mockTransferStatus = () => {
 	( wpcom.req.get as Mock ).mockImplementation( () =>
-		Promise.resolve( { status: transferStatus } )
+		Promise.resolve( { status: transferStatus, atomic_transfer_id: latestTransferId } )
 	);
 };
 
@@ -90,7 +96,7 @@ const transferringResponse = ( nextTransferStatus: string ) => () => {
 	return Promise.resolve( {
 		status: 'transferring',
 		slug: 'woocommerce-bookings',
-		transfer_id: 456,
+		transfer_id: TRANSFER_ID,
 	} );
 };
 
@@ -113,6 +119,7 @@ describe( 'BundleAddOnCard', () => {
 		vi.clearAllMocks();
 		sitePlugins = [];
 		transferStatus = 'none';
+		latestTransferId = TRANSFER_ID;
 		mockTransferStatus();
 	} );
 
@@ -139,6 +146,34 @@ describe( 'BundleAddOnCard', () => {
 
 		expect( await screen.findByText( 'Installed' ) ).toBeVisible();
 		expect( screen.queryByText( 'Included in your plan' ) ).not.toBeInTheDocument();
+		expect( screen.queryByRole( 'button', { name: 'Install' } ) ).not.toBeInTheDocument();
+	} );
+
+	// The plugins endpoint answers a site that is not Atomic with this error.
+	it( 'shows the Install button when the site cannot have plugins yet', async () => {
+		mockRequests( {
+			plugins: () => Promise.reject( { statusCode: 401, code: 'rest_cannot_view_plugins' } ),
+		} );
+
+		const { container } = renderCard();
+
+		expect( await screen.findByRole( 'button', { name: 'Install' } ) ).toBeVisible();
+		expect( container.querySelector( '.components-notice' ) ).not.toBeInTheDocument();
+	} );
+
+	// An install request would activate a plugin that the owner deactivated.
+	it( 'shows a notice and no Install button when the plugins request fails', async () => {
+		mockRequests( {
+			plugins: () => Promise.reject( { statusCode: 500 } ),
+		} );
+
+		const { container } = renderCard();
+
+		await waitFor( () =>
+			expect( container.querySelector( '.components-notice' ) ).toHaveTextContent(
+				'We could not load the plugins of your site. Reload the page to try again.'
+			)
+		);
 		expect( screen.queryByRole( 'button', { name: 'Install' } ) ).not.toBeInTheDocument();
 	} );
 
@@ -334,6 +369,36 @@ describe( 'BundleAddOnCard', () => {
 		expect( requestSite ).not.toHaveBeenCalled();
 	} );
 
+	// A lagging database replica can answer with the site's previous transfer.
+	it( 'ignores the status of an earlier transfer after a `transferring` response', async () => {
+		vi.useFakeTimers();
+		transferStatus = 'reverted';
+		latestTransferId = 111;
+		mockRequests( {
+			install: transferringResponse( 'reverted' ),
+		} );
+
+		const user = userEvent.setup( { advanceTimers: vi.advanceTimersByTime } );
+		const { container } = renderCard();
+		await user.click( await screen.findByRole( 'button', { name: 'Install' } ) );
+
+		await waitFor( () =>
+			expect( screen.queryByRole( 'button', { name: 'Install' } ) ).not.toBeInTheDocument()
+		);
+		await elapse( POLL_INTERVAL_MS );
+
+		expect( container.querySelector( '.spinner' ) ).toBeVisible();
+		expect( container.querySelector( '.components-notice' ) ).not.toBeInTheDocument();
+
+		latestTransferId = TRANSFER_ID;
+		transferStatus = 'error';
+		await elapse( POLL_INTERVAL_MS );
+
+		expect( container.querySelector( '.components-notice' ) ).toHaveTextContent(
+			'We could not prepare your site for this extension. Please try again.'
+		);
+	} );
+
 	// Both cards, and a reloaded page, have to show that a transfer runs, without a click.
 	it( 'shows the spinner while a transfer runs on the site, then the button', async () => {
 		vi.useFakeTimers();
@@ -397,5 +462,32 @@ describe( 'BundleAddOnCard', () => {
 		expect( screen.getByRole( 'button', { name: 'Install' } ) ).toBeVisible();
 		expect( installRequests() ).toHaveLength( 0 );
 		expect( requestSite ).not.toHaveBeenCalled();
+	} );
+
+	// The status query has stopped polling by then, and the same transfer does not restart it.
+	it( 'sees the transfer complete after a retry that follows the transfer timeout', async () => {
+		vi.useFakeTimers();
+		mockRequests( {
+			install: transferringResponse( 'active' ),
+		} );
+
+		const user = userEvent.setup( { advanceTimers: vi.advanceTimersByTime } );
+		renderCard();
+		await user.click( await screen.findByRole( 'button', { name: 'Install' } ) );
+		await elapse( TRANSFER_TIMEOUT_MS );
+
+		await user.click( screen.getByRole( 'button', { name: 'Install' } ) );
+		await waitFor( () => expect( installRequests() ).toHaveLength( 2 ) );
+		await elapse( 1000 );
+		expect( requestSite ).not.toHaveBeenCalled();
+
+		transferStatus = 'completed';
+		sitePlugins = [ corePlugin( 'active' ) ];
+		await elapse( POLL_INTERVAL_MS );
+		expect( requestSite ).toHaveBeenCalledWith( SITE_ID );
+
+		await elapse( POLL_INTERVAL_MS );
+
+		expect( await screen.findByText( 'Installed' ) ).toBeVisible();
 	} );
 } );
