@@ -416,13 +416,6 @@ function PluginDetails( props ) {
 		),
 	} );
 
-	const structuredData = JSON.stringify( {
-		'@context': 'https://schema.org',
-		'@type': 'SoftwareApplication',
-		name: fullPlugin?.name,
-		sameAs: 'https://wordpress.org/plugins/' + ( fullPlugin?.slug || '' ),
-	} );
-
 	const relatedPlugins = ! showPlaceholder && (
 		<RelatedPlugins
 			slug={ props.pluginSlug }
@@ -448,7 +441,6 @@ function PluginDetails( props ) {
 						{ translate( 'Download' ) }
 					</Button>
 				</div>
-				<script type="application/ld+json">{ structuredData }</script>
 			</div>
 		);
 

@@ -6,6 +6,7 @@ import { __, sprintf } from '@wordpress/i18n';
 import { useMemo } from 'react';
 import { getAvailabilityNotice } from '../../helpers/get-availability-notice';
 import { getRootDomain } from '../../helpers/get-root-domain';
+import { isConnectedToOtherAccount } from '../../helpers/is-connected-to-other-account';
 import { isFqdnShownAsSuggestion } from '../../helpers/is-fqdn-shown-as-suggestion';
 import { isSubdomainWithUnavailableRootDomain } from '../../helpers/is-subdomain-with-unavailable-root-domain';
 import { isSupportedPremiumDomain } from '../../helpers/is-supported-premium-domain';
@@ -90,14 +91,6 @@ const shouldReturnGenericMappedMessage = ( availability: DomainAvailability ): b
 		availability.status !== DomainAvailabilityStatus.REGISTERED_OTHER_SITE_SAME_USER &&
 		availability.status !== DomainAvailabilityStatus.MAPPED_OTHER_SITE_SAME_USER_REGISTRABLE &&
 		availability.status !== DomainAvailabilityStatus.MAPPED_SAME_SITE_REGISTRABLE
-	);
-};
-
-const isConnectedToOtherAccount = ( availability: DomainAvailability ): boolean => {
-	return (
-		availability.status === DomainAvailabilityStatus.REGISTERED ||
-		( availability.status === DomainAvailabilityStatus.MAPPED &&
-			availability.mappable === DomainAvailabilityStatus.MAPPED )
 	);
 };
 

@@ -7,6 +7,7 @@ import { useSelector } from 'calypso/state';
 import { getCurrentUser } from 'calypso/state/current-user/selectors';
 import { getAgencyCheckoutParams } from '../agency-checkout/lib/agency-checkout-params';
 import { AgencyCheckoutPlaceholder, AgencyCheckoutShell } from '../agency-checkout/shell';
+import CalypsoCheckoutMain from '../calypso-checkout-main';
 import {
 	getCalypsoCheckoutUrl,
 	getCalypsoPendingPageOrigin,
@@ -15,7 +16,6 @@ import {
 	useCalypsoCheckoutSignupFlow,
 	useCalypsoIsGravatarDomain,
 } from '../calypso-checkout-signup-flow';
-import CheckoutMain from '../src/components/checkout-main';
 import useAgencyCart from './use-agency-cart';
 
 /**
@@ -50,7 +50,7 @@ function AgencySitelessCheckoutContent() {
 	}
 
 	return (
-		<CheckoutMain
+		<CalypsoCheckoutMain
 			cartKey={ cartKey }
 			user={ user }
 			sitelessCheckoutType="a4a"
@@ -59,7 +59,7 @@ function AgencySitelessCheckoutContent() {
 			signupFlow={ signupFlow }
 			isGravatarDomain={ isGravatarDomain }
 			redirectTo={ redirectTo }
-			customizedPreviousPath={ cancelTo }
+			previousPath={ cancelTo }
 			siteSlug=""
 			siteId={ 0 }
 		/>

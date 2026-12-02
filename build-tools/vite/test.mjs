@@ -26,10 +26,6 @@ export function testOverlay() {
 						'node_modules/@emotion/styled/dist/emotion-styled.browser.development.esm.js'
 					),
 				},
-				{
-					find: /^@mswjs\/interceptors\/presets\/node$/,
-					replacement: path.join( setupDir, 'mswjs-interceptors-node-preset.js' ),
-				},
 			],
 		},
 		ssr: {

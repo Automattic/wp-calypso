@@ -5,8 +5,8 @@ import { DotcomPlans, SubscriptionBillPeriod } from '@automattic/api-core';
 import { QueryClient } from '@tanstack/react-query';
 import { waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import MockDate from 'mockdate';
 import nock from 'nock';
+import { vi } from 'vitest';
 import { render as testUtilsRender } from '../../../test-utils';
 import { wpcomLink } from '../../../utils/link';
 import { Plan } from '../index';
@@ -100,11 +100,11 @@ function renderPlan( { site, purchases }: { site: Site; purchases?: Purchase[] }
 }
 
 beforeEach( () => {
-	MockDate.set( NOW );
+	vi.setSystemTime( NOW );
 } );
 
 afterEach( () => {
-	MockDate.reset();
+	vi.useRealTimers();
 } );
 
 describe( '<Plan>', () => {

@@ -8,6 +8,7 @@ export * from './empty-carts';
 export * from './types';
 export * from './errors';
 export {
+	convertRawResponseCartToResponseCart,
 	convertResponseCartToRequestCart,
 	convertTaxLocationToLocationUpdate,
 	parseNextDomainCondition,

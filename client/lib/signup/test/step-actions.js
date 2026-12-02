@@ -49,13 +49,11 @@ describe( 'createSiteWithCart()', () => {
 	nock( 'https://public-api.wordpress.com' )
 		.persist()
 		.post( '/rest/v1.1/sites/new' )
-		.reply( 400, function ( uri, requestBody ) {
-			return {
-				error: 'error',
-				message: 'something goes wrong!',
-				requestBody,
-			};
-		} );
+		.reply( 400, async ( request ) => ( {
+			error: 'error',
+			message: 'something goes wrong!',
+			requestBody: await request.json(),
+		} ) );
 
 	test( 'sends an empty blog_name and finds an available url when siteUrl is empty', async () => {
 		expect.assertions( 1 );

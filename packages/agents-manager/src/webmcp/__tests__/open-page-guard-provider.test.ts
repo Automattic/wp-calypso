@@ -11,6 +11,9 @@ const RENAME = 'big-sky/edit-entity-record';
 const READ_TREE = 'agents-manager/get-block-tree';
 const READ_STATE = 'agents-manager/get-editor-state';
 const OPEN_PAGE = 'agents-manager/open-page';
+const PAGE_TITLE = { entityType: 'postType', entityName: 'page', recordId: 1, record: {} };
+const SITE_TITLE = { entityType: 'root', entityName: 'site', recordId: 'site_title', record: {} };
+const MENU = { entityType: 'postType', entityName: 'wp_navigation', recordId: 7, record: {} };
 
 const executeAbility = vi.fn();
 const toolProvider: ToolProvider = { getAbilities: vi.fn(), executeAbility };
@@ -29,7 +32,8 @@ describe( 'withOpenPageGuard', () => {
 	let withOpenPageGuard: typeof import( '../open-page-guard-provider' ).withOpenPageGuard;
 
 	// A new guard for each call, as a replaced adapter makes one.
-	const call = ( name: string ) => withOpenPageGuard( toolProvider ).executeAbility( name, {} );
+	const call = ( name: string, input = {} ) =>
+		withOpenPageGuard( toolProvider ).executeAbility( name, input );
 
 	beforeEach( async () => {
 		vi.resetModules();
@@ -40,18 +44,36 @@ describe( 'withOpenPageGuard', () => {
 	} );
 
 	it.each( [
-		[ EDIT, READ_TREE ],
-		[ RENAME, READ_STATE ],
-	] )( 'refuses %s on another page after %s, until that page is read', async ( edit, read ) => {
-		await call( read );
-		openPage( 'page:2' );
+		[ EDIT, '', READ_TREE, {} ],
+		[ RENAME, ' of the page title', READ_STATE, { editEntities: [ PAGE_TITLE ] } ],
+		[
+			RENAME,
+			' of the page and site titles',
+			READ_STATE,
+			{ editEntities: [ SITE_TITLE, PAGE_TITLE ] },
+		],
+		[ RENAME, ' of the page title and a menu', READ_STATE, { editEntities: [ MENU, PAGE_TITLE ] } ],
+	] )(
+		'refuses %s%s on another page after %s, until that page is read',
+		async ( edit, _case, read, input ) => {
+			await call( read );
+			openPage( 'page:2' );
 
-		expect( await call( edit ) ).toEqual( refusal );
-		expect( executeAbility ).not.toHaveBeenCalledWith( edit, {} );
+			expect( await call( edit, input ) ).toEqual( refusal );
+			expect( executeAbility ).not.toHaveBeenCalledWith( edit, input );
 
-		await call( read );
+			await call( read );
 
-		expect( await call( edit ) ).toBe( success );
+			expect( await call( edit, input ) ).toBe( success );
+		}
+	);
+
+	it.each( [
+		[ 'a site title', [ SITE_TITLE ] ],
+		[ 'a menu', [ MENU ] ],
+		[ 'a site title and a menu', [ SITE_TITLE, MENU ] ],
+	] )( 'runs an edit of %s before any read', async ( _case, editEntities ) => {
+		expect( await call( RENAME, { editEntities } ) ).toBe( success );
 	} );
 
 	it( 'runs an edit once the page last read is open again', async () => {

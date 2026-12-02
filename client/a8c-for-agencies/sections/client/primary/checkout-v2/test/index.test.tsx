@@ -5,7 +5,7 @@
 import { getEmptyResponseCartProduct } from '@automattic/shopping-cart';
 import { act, render, screen } from '@testing-library/react';
 import { type Mock, vi } from 'vitest';
-import CheckoutMain from 'calypso/my-sites/checkout/src/components/checkout-main';
+import CalypsoCheckoutMain from 'calypso/my-sites/checkout/calypso-checkout-main';
 import useClientCheckout from '../../../hooks/use-client-checkout';
 import ClientCheckoutV2 from '../index';
 import type { ReactNode } from 'react';
@@ -31,7 +31,7 @@ vi.mock( '../../../checkout-v2-error', () => ( {
 vi.mock( '../../../checkout-v2-placeholder', () => ( {
 	default: () => <div data-testid="loading" />,
 } ) );
-vi.mock( 'calypso/my-sites/checkout/src/components/checkout-main', () => ( {
+vi.mock( 'calypso/my-sites/checkout/calypso-checkout-main', () => ( {
 	default: vi.fn( () => <div data-testid="checkout" /> ),
 } ) );
 
@@ -64,7 +64,7 @@ const checkoutState = {
 
 function setFormSubmitting( isFormSubmitting: boolean ) {
 	act( () => {
-		vi.mocked( CheckoutMain )
+		vi.mocked( CalypsoCheckoutMain )
 			.mock.calls.at( -1 )?.[ 0 ]
 			.onFormSubmittingChange?.( isFormSubmitting );
 	} );
@@ -77,7 +77,9 @@ beforeEach( () => {
 
 it( 'preserves both signed destinations and disables Back through the checkout submission callback', () => {
 	render( <ClientCheckoutV2 skipActiveCart /> );
-	expect( vi.mocked( CheckoutMain ).mock.calls.at( -1 )?.[ 0 ].redirectTo ).toBe( successUrl );
+	expect( vi.mocked( CalypsoCheckoutMain ).mock.calls.at( -1 )?.[ 0 ].redirectTo ).toBe(
+		successUrl
+	);
 	expect( screen.getByRole( 'link', { name: 'Back to Pressable' } ) ).toHaveAttribute(
 		'href',
 		cancelUrl
@@ -132,11 +134,11 @@ it( 'denies the wrong account after a valid prepared checkout was shown', () => 
 
 it( 'retains subscriptions navigation for ordinary referrals without a Pressable action', () => {
 	render( <ClientCheckoutV2 /> );
-	expect( vi.mocked( CheckoutMain ).mock.calls.at( -1 )?.[ 0 ] ).toEqual(
+	expect( vi.mocked( CalypsoCheckoutMain ).mock.calls.at( -1 )?.[ 0 ] ).toEqual(
 		expect.objectContaining( {
 			redirectTo:
 				'http://agencies.localhost:3000/client/subscriptions?client_purchase_completed=true',
-			customizedPreviousPath: '/client/subscriptions',
+			previousPath: '/client/subscriptions',
 		} )
 	);
 	expect( screen.queryByText( 'Back to Pressable' ) ).not.toBeInTheDocument();

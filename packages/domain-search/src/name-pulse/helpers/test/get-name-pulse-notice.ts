@@ -55,29 +55,30 @@ describe( 'getNamePulseNotice', () => {
 		expect( getNamePulseNotice( layoutFor( 'x.tech.blog' ) ) ).toBeNull();
 	} );
 
-	it( 'offers a transfer for a domain registered elsewhere', () => {
-		expect(
-			getNamePulseNotice(
-				layoutFor( 'icecream.com' ),
-				verdict( DomainAvailabilityStatus.TRANSFERRABLE )
-			)
-		).toEqual( {
+	it.each( [
+		[ 'transferred', DomainAvailabilityStatus.TRANSFERRABLE ],
+		[ 'connected', DomainAvailabilityStatus.MAPPABLE ],
+	] )( 'offers to bring over a domain registered elsewhere that can be %s', ( _, status ) => {
+		expect( getNamePulseNotice( layoutFor( 'icecream.com' ), verdict( status ) ) ).toMatchObject( {
 			status: 'neutral',
-			message: 'This domain is already registered.',
 			transferDomain: 'icecream.com',
 		} );
 	} );
 
-	it( 'offers no transfer for a domain already connected to WordPress.com', () => {
+	it( 'offers a skip, not a transfer, for a domain another account connected to WordPress.com', () => {
 		expect(
-			getNamePulseNotice( layoutFor( 'icecream.com' ), verdict( DomainAvailabilityStatus.MAPPED ) )
+			getNamePulseNotice( layoutFor( 'icecream.com' ), {
+				...verdict( DomainAvailabilityStatus.MAPPED ),
+				mappable: DomainAvailabilityStatus.MAPPED,
+			} )
 		).toEqual( {
 			status: 'error',
 			message: 'This domain is already connected to a WordPress.com site.',
+			skip: { domainName: 'icecream.com', availabilityStatus: DomainAvailabilityStatus.MAPPED },
 		} );
 	} );
 
-	it( 'offers no transfer for a domain registered with WordPress.com', () => {
+	it( 'offers a skip, not a transfer, for a domain registered with WordPress.com', () => {
 		expect(
 			getNamePulseNotice(
 				layoutFor( 'wordpress.com' ),
@@ -86,6 +87,10 @@ describe( 'getNamePulseNotice', () => {
 		).toEqual( {
 			status: 'error',
 			message: 'This domain is already connected to a WordPress.com site.',
+			skip: {
+				domainName: 'wordpress.com',
+				availabilityStatus: DomainAvailabilityStatus.REGISTERED,
+			},
 		} );
 	} );
 
@@ -158,6 +163,6 @@ describe( 'getNamePulseNotice', () => {
 				layoutFor( 'shop.icecream.com' ),
 				verdict( DomainAvailabilityStatus.TRANSFERRABLE )
 			)
-		).toMatchObject( { message: 'This domain is already registered.' } );
+		).toMatchObject( { transferDomain: 'icecream.com' } );
 	} );
 } );

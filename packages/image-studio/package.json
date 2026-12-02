@@ -68,11 +68,9 @@
 		"@wordpress/icons": "^21.0.0",
 		"@wordpress/keycodes": "^5.2.0",
 		"@wordpress/media-utils": "^6.2.0",
-		"@wordpress/plugins": "^8.2.0",
 		"@wordpress/primitives": "^5.2.0",
 		"@wordpress/url": "^5.2.0",
 		"clsx": "^2.1.1",
-		"social-logos": "^3.4.3",
 		"wpcom-proxy-request": "workspace:^"
 	},
 	"devDependencies": {
