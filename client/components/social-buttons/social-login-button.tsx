@@ -37,6 +37,8 @@ export type SocialLoginButtonProps = {
 	userHasDisconnected?: boolean;
 	isLogin: boolean;
 	overrideRedirectUri?: string;
+	/** Exchange failures whose server message replaces the generic notice. */
+	serverMessageErrorCodes?: readonly string[];
 };
 
 // This common component was extracted from ./github.tsx, so check that file's history if you need to.
@@ -50,6 +52,7 @@ export const SocialLoginButton = ( {
 	userHasDisconnected,
 	isLogin,
 	overrideRedirectUri,
+	serverMessageErrorCodes,
 }: SocialLoginButtonProps ) => {
 	const translate = useTranslate();
 	const redirectUri = useSelector(
@@ -107,7 +110,7 @@ export const SocialLoginButton = ( {
 					client_secret: config( 'wpcom_signup_key' ),
 				} );
 			} catch ( httpError ) {
-				const { code: error_code } = getErrorFromHTTPError( httpError as object );
+				const { code: error_code, message } = getErrorFromHTTPError( httpError as object );
 
 				if ( error_code ) {
 					dispatch(
@@ -120,7 +123,11 @@ export const SocialLoginButton = ( {
 					);
 				}
 
-				handleError();
+				if ( serverMessageErrorCodes?.includes( error_code ) ) {
+					dispatch( errorNotice( message ) );
+				} else {
+					handleError();
+				}
 				return;
 			}
 
@@ -134,7 +141,7 @@ export const SocialLoginButton = ( {
 			const { access_token } = response?.body?.data as ExchangeCodeForTokenResponse;
 			responseHandler( { access_token, service } );
 		},
-		[ dispatch, handleError, service, responseHandler ]
+		[ dispatch, handleError, service, responseHandler, serverMessageErrorCodes ]
 	);
 
 	const stripQueryString = ( url: string ) => {

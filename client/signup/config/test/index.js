@@ -1,3 +1,6 @@
+/**
+ * @vitest-environment jsdom
+ */
 import fs from 'fs';
 import path from 'path';
 import { isEmpty } from '@automattic/js-utils';
@@ -28,13 +31,66 @@ vi.mock( 'calypso/lib/explat', () => {
 		return [ false, null ];
 	};
 } );
+const mockFlags = vi.hoisted( () => ( { claude: true } ) );
+
 vi.mock( '@automattic/calypso-config', () =>
 	( ( m ) => ( { ...m, default: m } ) )( {
-		isEnabled: () => true,
+		isEnabled: ( feature ) => feature !== 'sign-in-with-claude' || mockFlags.claude,
 	} )
 );
 
 describe( 'index', () => {
+	afterEach( () => {
+		mockFlags.claude = true;
+	} );
+
+	const resume = 'https://public-api.wordpress.com/oauth2-1/authorize?siwc_resume=abc&siwc_sig=def';
+	const claude = { social_service: 'claude' };
+
+	test.each( [
+		[
+			'sends a Claude signup with no redirect to the Connect to Claude page',
+			[ [ 'account', claude, '/me/connect-claude' ] ],
+		],
+		[
+			'keeps the redirect after a Claude signup',
+			[
+				[ 'account', { ...claude, redirect: '/read' }, '/read' ],
+				[ 'account', { ...claude, oauth2_redirect: resume }, resume ],
+			],
+		],
+		[
+			'does not send other social signups to the Connect to Claude page',
+			[ [ 'account', { social_service: 'google' }, '/' ] ],
+		],
+		[
+			'does not send a Claude signup in another flow to the Connect to Claude page',
+			[
+				[ 'wpcc', claude, '/' ],
+				[ 'crowdsignal', claude, '/' ],
+			],
+		],
+		[
+			'does not send a Claude signup to the Connect to Claude page when the flag is off',
+			[ [ 'account', claude, '/' ] ],
+			false,
+		],
+	] )( '%s', ( name, cases, isClaudeEnabled = true ) => {
+		mockFlags.claude = isClaudeEnabled;
+
+		for ( const [ flowName, dependencies, expected ] of cases ) {
+			const destination = flows.getFlow( flowName ).destination( {
+				flowName,
+				username: 'newuser',
+				bearer_token: 'token',
+				is_new_account: true,
+				...dependencies,
+			} );
+
+			expect( destination ).toBe( expected );
+		}
+	} );
+
 	// eslint-disable-next-line vitest/expect-expect
 	test( 'should not have overlapping step/flow names', () => {
 		const flowNames = Object.keys( flows.getFlows() );

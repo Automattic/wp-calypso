@@ -1,0 +1,75 @@
+import { MouseEvent, ReactNode } from 'react';
+import SocialLoginButton, {
+	SocialLoginButtonProps,
+} from 'calypso/components/social-buttons/social-login-button';
+import ClaudeIcon from 'calypso/components/social-icons/claude';
+import GitHubIcon from 'calypso/components/social-icons/github';
+import PayPalIcon from 'calypso/components/social-icons/paypal';
+
+import '@automattic/components/styles/wp-button-override.scss';
+import './style.scss';
+
+type RedirectService = 'github' | 'paypal' | 'claude';
+
+type ServiceConfig = Pick< SocialLoginButtonProps, 'label' | 'serverMessageErrorCodes' > & {
+	Icon: ( props: { isDisabled?: boolean } ) => ReactNode;
+	getStartPath: ( redirectUri: string ) => string;
+};
+
+const SERVICES: Record< RedirectService, ServiceConfig > = {
+	github: {
+		label: 'GitHub',
+		Icon: GitHubIcon,
+		getStartPath: ( redirectUri ) =>
+			`hosting/github/app-authorize?redirect_uri=${ redirectUri }&scope=${ encodeURIComponent(
+				'read:user,user:email'
+			) }&ux_mode=redirect`,
+	},
+	paypal: {
+		label: 'PayPal',
+		Icon: PayPalIcon,
+		getStartPath: ( redirectUri ) =>
+			`hosting/paypal/app-authorize?redirect_uri=${ redirectUri }&ux_mode=redirect`,
+	},
+	claude: {
+		label: 'Claude',
+		Icon: ClaudeIcon,
+		getStartPath: ( redirectUri ) =>
+			`social-oidc/claude/app-authorize?redirect_uri=${ encodeURIComponent(
+				redirectUri
+			) }&ux_mode=redirect`,
+		serverMessageErrorCodes: [ 'invalid_auth_code' ],
+	},
+};
+
+type Props = Omit<
+	SocialLoginButtonProps,
+	'service' | 'label' | 'icon' | 'onClick' | 'serverMessageErrorCodes'
+> & {
+	onClick?: ( event: MouseEvent< HTMLButtonElement > ) => void;
+};
+
+export const createRedirectLoginButton = ( service: RedirectService ) => {
+	const { label, Icon, getStartPath, serverMessageErrorCodes } = SERVICES[ service ];
+
+	return function RedirectLoginButton( { onClick, ...rest }: Props ) {
+		return (
+			<SocialLoginButton
+				service={ service }
+				label={ label }
+				icon={ ( { isDisabled } ) => <Icon isDisabled={ isDisabled } /> }
+				serverMessageErrorCodes={ serverMessageErrorCodes }
+				onClick={ ( e, redirectUri ) => {
+					onClick?.( e );
+
+					window.location.href = `https://public-api.wordpress.com/wpcom/v2/${ getStartPath(
+						redirectUri
+					) }`;
+				} }
+				{ ...rest }
+			/>
+		);
+	};
+};
+
+export const ClaudeLoginButton = createRedirectLoginButton( 'claude' );

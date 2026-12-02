@@ -26,6 +26,7 @@ import LoginSubmitButton from 'calypso/blocks/login/login-submit-button';
 import { withBlackboxProtection } from 'calypso/blocks/login/with-blackbox-protection';
 import FormPasswordInput from 'calypso/components/forms/form-password-input';
 import FormTextInput from 'calypso/components/forms/form-text-input';
+import { getSocialLandingPath } from 'calypso/components/social-buttons/utils';
 import Notice from 'calypso/dashboard/components/notice';
 import {
 	getSignupUrl,
@@ -635,6 +636,11 @@ export class LoginForm extends Component {
 			}
 
 			window.sessionStorage?.removeItem( 'login_redirect_to' );
+
+			// A signup that returns through the login callback keeps its target under `signup_redirect_to`.
+			if ( ! redirectTo && ! window.sessionStorage?.getItem( 'signup_redirect_to' ) ) {
+				redirectTo = getSocialLandingPath( result.service, redirectTo );
+			}
 		}
 
 		this.props.loginSocialUser( result, redirectTo ).then(

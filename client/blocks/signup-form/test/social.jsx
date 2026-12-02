@@ -3,10 +3,14 @@
  */
 import { screen } from '@testing-library/react';
 import { vi } from 'vitest';
+import SignupForm from 'calypso/blocks/signup-form';
 import SocialSignupForm from 'calypso/blocks/signup-form/social';
 import loginReducer from 'calypso/state/login/reducer';
 import routeReducer from 'calypso/state/route/reducer';
+import uiReducer from 'calypso/state/ui/reducer';
 import { renderWithProvider } from 'calypso/test-helpers/testing-library';
+
+const mockFlags = vi.hoisted( () => ( { claude: false } ) );
 
 vi.mock( '@automattic/calypso-config', () => {
 	const config = vi.fn( ( key ) => {
@@ -22,6 +26,9 @@ vi.mock( '@automattic/calypso-config', () => {
 		if ( feature === 'sign-in-with-paypal' ) {
 			return true;
 		}
+		if ( feature === 'sign-in-with-claude' ) {
+			return mockFlags.claude;
+		}
 		return false;
 	} );
 	return { ...config, default: config };
@@ -33,9 +40,47 @@ const defaultProps = {
 };
 
 const render = ( el, options ) =>
-	renderWithProvider( el, { ...options, reducers: { login: loginReducer, route: routeReducer } } );
+	renderWithProvider( el, {
+		...options,
+		reducers: { login: loginReducer, route: routeReducer, ui: uiReducer },
+	} );
+
+const renderedServices = ( container ) =>
+	Array.from( container.querySelectorAll( '[data-social-service]' ), ( button ) =>
+		button.getAttribute( 'data-social-service' )
+	);
 
 describe( 'SocialSignupForm', () => {
+	beforeEach( () => {
+		mockFlags.claude = false;
+	} );
+
+	test( 'renders the Claude button when sign-in-with-claude is on', () => {
+		mockFlags.claude = true;
+		const { container } = render( <SocialSignupForm { ...defaultProps } /> );
+
+		const buttons = container.querySelectorAll( '[data-social-service="claude"]' );
+		expect( buttons ).toHaveLength( 1 );
+		expect( buttons[ 0 ] ).toHaveTextContent( 'Continue with Claude' );
+	} );
+
+	test( 'hides the Claude button when sign-in-with-claude is off', () => {
+		const { container } = render( <SocialSignupForm { ...defaultProps } /> );
+
+		expect( renderedServices( container ) ).toEqual( [ 'google', 'github', 'paypal' ] );
+	} );
+
+	test( 'hides the Claude button on Jetpack connect', () => {
+		mockFlags.claude = true;
+		const { container } = render(
+			<SignupForm isSocialSignupEnabled submitForm={ vi.fn() } handleSocialResponse={ vi.fn() } />,
+			{ initialState: { ui: { section: { name: 'jetpack-connect' } } } }
+		);
+
+		expect( renderedServices( container ) ).toContain( 'google' );
+		expect( renderedServices( container ) ).not.toContain( 'claude' );
+	} );
+
 	test( 'renders Google social signup button', () => {
 		render( <SocialSignupForm { ...defaultProps } /> );
 

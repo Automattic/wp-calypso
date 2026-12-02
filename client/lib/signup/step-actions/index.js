@@ -873,6 +873,7 @@ export function createAccount(
 			marketing_price_group,
 			is_new_account: newAccountCreated,
 			...bearerToken,
+			...( signupType === SIGNUP_TYPE_SOCIAL && { social_service: service } ),
 		};
 
 		if ( signupType === SIGNUP_TYPE_DEFAULT && oauth2Signup ) {

@@ -13,6 +13,7 @@ import {
 	AppleLoginButton,
 	GithubSocialButton,
 	PayPalSocialButton,
+	ClaudeSocialButton,
 	UsernameOrEmailButton,
 } from 'calypso/components/social-buttons';
 import { saveEmailTrackingConsentForSocialLogin } from 'calypso/lib/signup/email-tracking-consent';
@@ -35,6 +36,7 @@ class SocialSignupForm extends Component {
 		shouldShowEmailButton: PropTypes.bool,
 		allowedSocialServices: PropTypes.arrayOf( PropTypes.string ),
 		showEnvelopeIcon: PropTypes.bool,
+		isJetpack: PropTypes.bool,
 	};
 
 	static defaultProps = {
@@ -96,6 +98,7 @@ class SocialSignupForm extends Component {
 			isSocialFirst,
 			shouldShowEmailButton,
 			showEnvelopeIcon,
+			isJetpack,
 		} = this.props;
 
 		return [
@@ -142,6 +145,18 @@ class SocialSignupForm extends Component {
 						key="social-signup-button-paypal"
 						responseHandler={ this.handleSignup }
 						onClick={ this.trackSignupAndRememberRedirect }
+					/>
+				),
+			},
+			{
+				service: 'claude',
+				enabled: config.isEnabled( 'sign-in-with-claude' ) && ! isJetpack,
+				button: (
+					<ClaudeSocialButton
+						key="social-signup-button-claude"
+						responseHandler={ this.handleSignup }
+						onClick={ this.trackSignupAndRememberRedirect }
+						socialServiceResponse={ socialServiceResponse }
 					/>
 				),
 			},

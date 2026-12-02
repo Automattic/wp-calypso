@@ -9,6 +9,7 @@ import { applyMiddleware, createStore } from 'redux';
 import { thunk } from 'redux-thunk';
 import { vi } from 'vitest';
 import MockBlackboxChallenge from 'calypso/blocks/login/blackbox-challenge';
+import ErrorNotice from 'calypso/blocks/login/error-notice';
 import LoginForm from 'calypso/blocks/login/login-form';
 import { getBlackboxSessionId } from 'calypso/blocks/login/utils/get-blackbox-session-id';
 import {
@@ -20,6 +21,16 @@ import loginReducer from 'calypso/state/login/reducer';
 import initialReducer from 'calypso/state/reducer';
 import routeReducer from 'calypso/state/route/reducer';
 import { renderWithProvider } from 'calypso/test-helpers/testing-library';
+
+const mockFlags = vi.hoisted( () => ( { claude: true } ) );
+
+vi.mock( '@automattic/calypso-config', async ( importOriginal ) => {
+	const actual = await importOriginal();
+	const isEnabled = ( flag ) =>
+		flag === 'sign-in-with-claude' ? mockFlags.claude : actual.isEnabled( flag );
+	const mocked = Object.assign( ( key ) => actual.default( key ), actual.default, { isEnabled } );
+	return { ...actual, default: mocked, isEnabled };
+} );
 
 vi.mock( 'cookie', () =>
 	( ( m ) => ( { ...m, default: m } ) )( {
@@ -346,6 +357,130 @@ describe( 'LoginForm', () => {
 		} );
 
 		expect( screen.getByLabelText( /username/i ) ).toHaveValue( 'top@example.com' );
+	} );
+
+	describe( 'social login redirect', () => {
+		const resume =
+			'https://public-api.wordpress.com/oauth2-1/authorize?siwc_resume=abc&siwc_sig=def';
+		const originalFetch = window.fetch;
+		const mockFetch = vi.fn();
+
+		beforeEach( () => {
+			mockFlags.claude = true;
+			window.fetch = mockFetch;
+		} );
+
+		afterEach( () => {
+			mockFlags.claude = true;
+			window.fetch = originalFetch;
+			mockFetch.mockReset();
+			window.sessionStorage.clear();
+		} );
+
+		test.each( [
+			[ 'passes the query redirect_to to loginSocialUser for Claude', { prop: resume }, resume ],
+			[
+				'sends a Claude login with no redirect to the Connect to Claude page',
+				{},
+				'/me/connect-claude',
+			],
+			[ 'keeps the redirectTo prop after a Claude login', { prop: '/me', stored: '/read' }, '/me' ],
+			[ 'keeps the stored redirect after a Claude login', { stored: '/read' }, '/read' ],
+			[
+				'does not send other social logins to the Connect to Claude page',
+				{ service: 'google' },
+				'',
+			],
+			[
+				'does not send a Claude login to the Connect to Claude page when the flag is off',
+				{ flagTurnsOff: true },
+				'',
+			],
+			[
+				'does not send a Claude login to the Connect to Claude page while a signup redirect is stored',
+				{ signupStored: resume },
+				'',
+			],
+		] )( '%s', async ( name, options, expected ) => {
+			const { service = 'claude', prop, stored, signupStored, flagTurnsOff } = options;
+			if ( stored ) {
+				window.sessionStorage.setItem( 'login_redirect_to', stored );
+			}
+			if ( signupStored ) {
+				window.sessionStorage.setItem( 'signup_redirect_to', signupStored );
+			}
+			mockFetch.mockImplementation( async ( url ) => {
+				const isExchange = url.includes( 'action=exchange-social-auth-code' );
+				// The flag-off case needs the button mounted to produce a Claude result.
+				if ( isExchange && flagTurnsOff ) {
+					mockFlags.claude = false;
+				}
+				const data = isExchange ? { access_token: 'GRANT', wpcom_user_id: null } : {};
+				return { ok: true, json: async () => ( { success: true, data } ) };
+			} );
+			const onSuccess = vi.fn();
+
+			render( <LoginForm onSuccess={ onSuccess } />, {
+				initialState: {
+					login: { redirectTo: { original: prop ?? null } },
+					route: { query: { current: {}, initial: { service, code: 'HC', state: 'SS' } } },
+				},
+			} );
+
+			await waitFor( () => expect( onSuccess ).toHaveBeenCalled() );
+			const logins = mockFetch.mock.calls
+				.filter( ( [ url ] ) => url.includes( 'action=social-login-endpoint' ) )
+				.map( ( [ , init ] ) => new URLSearchParams( init.body ) );
+			expect( logins ).toHaveLength( 1 );
+			expect( logins[ 0 ].get( 'service' ) ).toBe( service );
+			expect( logins[ 0 ].get( 'access_token' ) ).toBe( 'GRANT' );
+			expect( logins[ 0 ].get( 'redirect_to' ) ).toBe( expected );
+		} );
+
+		const renderLinkingError = ( {
+			redirectTo,
+			code = 'claude_grant_invalid',
+			isLinking = true,
+		} ) =>
+			render( <ErrorNotice />, {
+				initialState: {
+					login: {
+						requestError: { code, message: 'SERVER-SAYS', field: 'global' },
+						socialAccountLink: { isLinking },
+						redirectTo: { original: redirectTo },
+					},
+					route: { query: { current: {}, initial: {} } },
+				},
+			} );
+
+		test( 'shows Continue to redirectTo on claude_grant_invalid while linking', () => {
+			renderLinkingError( { redirectTo: resume } );
+
+			expect( screen.getByText( 'SERVER-SAYS' ) ).toBeVisible();
+			expect( screen.getByRole( 'link', { name: 'Continue' } ) ).toHaveAttribute( 'href', resume );
+		} );
+
+		test( 'omits Continue for a missing or unsafe redirectTo', () => {
+			const omitted = [
+				{ redirectTo: null },
+				{ redirectTo: '/me', code: 'user_not_found' },
+				{ redirectTo: '/me', isLinking: false },
+				{ redirectTo: 'javascript:alert(1)' },
+				{ redirectTo: '//evil.example/x' },
+				{ redirectTo: '/\\evil.example/x' },
+				{ redirectTo: 'https://evil.example/x' },
+				{ redirectTo: 'me' },
+			];
+			for ( const options of omitted ) {
+				const { unmount } = renderLinkingError( options );
+				expect( screen.getByText( 'SERVER-SAYS' ) ).toBeVisible();
+				expect( screen.queryByRole( 'link', { name: 'Continue' } ) ).not.toBeInTheDocument();
+				unmount();
+			}
+
+			renderLinkingError( { redirectTo: '/me' } );
+			expect( screen.getByRole( 'link', { name: 'Continue' } ) ).toHaveAttribute( 'href', '/me' );
+		} );
 	} );
 
 	describe( 'Blackbox integration', () => {

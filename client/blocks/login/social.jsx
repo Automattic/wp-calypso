@@ -9,6 +9,7 @@ import {
 	AppleLoginButton,
 	GithubSocialButton,
 	PayPalSocialButton,
+	ClaudeSocialButton,
 	MagicLoginButton,
 	QrCodeLoginButton,
 	UsernameOrEmailButton,
@@ -23,7 +24,7 @@ import './social.scss';
 // via `trackLoginAndRememberRedirect`. magic-login / qr-code don't — they
 // have their own internal Tracks events and take a plain `onClick` hook,
 // so we fire `calypso_login_method_click` for them directly below.
-const SOCIAL_CLICK_SERVICES = [ 'google', 'apple', 'github', 'paypal' ];
+const SOCIAL_CLICK_SERVICES = [ 'google', 'apple', 'github', 'paypal', 'claude' ];
 
 class SocialLoginForm extends Component {
 	static propTypes = {
@@ -94,6 +95,23 @@ class SocialLoginForm extends Component {
 			),
 		},
 		{
+			service: 'claude',
+			enabled:
+				config.isEnabled( 'sign-in-with-claude' ) &&
+				! this.props.isJetpack &&
+				! this.props.oauth2Client &&
+				! this.props.isWoo,
+			button: (
+				<ClaudeSocialButton
+					responseHandler={ this.props.handleLogin }
+					onClick={ this.props.trackLoginAndRememberRedirect }
+					socialServiceResponse={ this.props.socialServiceResponse }
+					key="social-login-button-claude"
+					isLogin
+				/>
+			),
+		},
+		{
 			service: 'magic-login',
 			enabled: true,
 			button: this.props.isSocialFirst && this.props.magicLoginLink && (
@@ -145,7 +163,7 @@ class SocialLoginForm extends Component {
 
 				// Compose the click handler for this method.
 				//
-				// Social services (google/apple/github/paypal) route through
+				// Social services (SOCIAL_CLICK_SERVICES) route through
 				// `trackLoginAndRememberRedirect`, which fires two events:
 				//   - `calypso_login_social_button_click` (kept as the funnel
 				//     #61428 bridge — the only signal the pre-badge UI also

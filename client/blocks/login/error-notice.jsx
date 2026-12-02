@@ -1,10 +1,11 @@
 import config from '@automattic/calypso-config';
-import { getUrlParts } from '@automattic/calypso-url';
+import { getUrlParts, isAllowedRedirectUrl, isSameOrigin } from '@automattic/calypso-url';
 import { localize } from 'i18n-calypso';
 import PropTypes from 'prop-types';
 import { Component } from 'react';
 import { connect } from 'react-redux';
 import Notice from 'calypso/components/notice';
+import NoticeAction from 'calypso/components/notice/notice-action';
 import { getSignupUrl } from 'calypso/lib/login';
 import { recordTracksEvent } from 'calypso/state/analytics/actions';
 import {
@@ -12,10 +13,27 @@ import {
 	getTwoFactorAuthRequestError,
 	getCreateSocialAccountError,
 	getRequestSocialAccountError,
+	getRedirectToOriginal,
+	getSocialAccountIsLinking,
 } from 'calypso/state/login/selectors';
 import { getCurrentOAuth2Client } from 'calypso/state/oauth2-clients/ui/selectors';
 import getCurrentQueryArguments from 'calypso/state/selectors/get-current-query-arguments';
 import getCurrentRoute from 'calypso/state/selectors/get-current-route';
+
+const CONTINUE_HOSTS = [ 'wordpress.com', 'public-api.wordpress.com' ];
+
+const isSafeContinueUrl = ( url ) => {
+	if ( ! url ) {
+		return false;
+	}
+
+	if ( url.startsWith( '/' ) && ! url.startsWith( '//' ) ) {
+		// Resolving also rejects `/\host`, which browsers read as protocol-relative.
+		return isSameOrigin( url );
+	}
+
+	return isAllowedRedirectUrl( url, CONTINUE_HOSTS );
+};
 
 class ErrorNotice extends Component {
 	static propTypes = {
@@ -127,9 +145,15 @@ class ErrorNotice extends Component {
 			);
 		}
 
+		const { isLinking, redirectTo, translate } = this.props;
+		const canContinue =
+			error.code === 'claude_grant_invalid' && isLinking && isSafeContinueUrl( redirectTo );
+
 		return (
-			<Notice status="is-error" showDismiss={ false }>
-				{ message }
+			<Notice status="is-error" showDismiss={ false } text={ message }>
+				{ canContinue && (
+					<NoticeAction href={ redirectTo }>{ translate( 'Continue' ) }</NoticeAction>
+				) }
 			</Notice>
 		);
 	}
@@ -144,6 +168,8 @@ export default connect(
 		currentQuery: getCurrentQueryArguments( state ),
 		currentRoute: getCurrentRoute( state ),
 		oauth2Client: getCurrentOAuth2Client( state ),
+		isLinking: getSocialAccountIsLinking( state ),
+		redirectTo: getRedirectToOriginal( state ),
 	} ),
 	{
 		recordTracksEvent,

@@ -807,6 +807,7 @@ class SignupForm extends Component {
 							compact
 							disableTosText
 							allowedSocialServices={ this.props.allowedSocialServices }
+							isJetpack={ 'jetpack-connect' === this.props.sectionName }
 						/>
 					</>
 				) }

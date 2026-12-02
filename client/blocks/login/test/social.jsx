@@ -9,6 +9,7 @@ import routeReducer from 'calypso/state/route/reducer';
 import { renderWithProvider } from 'calypso/test-helpers/testing-library';
 
 const mockRecordTracksEvent = vi.fn();
+const mockFlags = vi.hoisted( () => ( { claude: false } ) );
 vi.mock( '@automattic/calypso-analytics', () => ( {
 	recordTracksEvent: ( ...args ) => mockRecordTracksEvent( ...args ),
 } ) );
@@ -27,6 +28,9 @@ vi.mock( '@automattic/calypso-config', () => {
 		if ( feature === 'sign-in-with-paypal' ) {
 			return true;
 		}
+		if ( feature === 'sign-in-with-claude' ) {
+			return mockFlags.claude;
+		}
 		return false;
 	} );
 	return { ...config, default: config };
@@ -43,9 +47,76 @@ const defaultProps = {
 const render = ( el, options ) =>
 	renderWithProvider( el, { ...options, reducers: { login: loginReducer, route: routeReducer } } );
 
+const renderedServices = ( container ) =>
+	Array.from( container.querySelectorAll( '[data-social-service]' ), ( button ) =>
+		button.getAttribute( 'data-social-service' )
+	);
+
 describe( 'SocialLoginForm', () => {
 	beforeEach( () => {
 		vi.clearAllMocks();
+		mockFlags.claude = false;
+	} );
+
+	afterEach( () => {
+		vi.unstubAllGlobals();
+	} );
+
+	test( 'renders the Claude button when sign-in-with-claude is on', () => {
+		mockFlags.claude = true;
+		const { container } = render( <SocialLoginForm { ...defaultProps } /> );
+
+		const buttons = container.querySelectorAll( '[data-social-service="claude"]' );
+		expect( buttons ).toHaveLength( 1 );
+		expect( buttons[ 0 ] ).toHaveTextContent( 'Continue with Claude' );
+	} );
+
+	test( 'hides the Claude button when sign-in-with-claude is off', () => {
+		const { container } = render( <SocialLoginForm { ...defaultProps } /> );
+
+		expect( renderedServices( container ) ).toEqual( [ 'google', 'github', 'paypal' ] );
+	} );
+
+	test( 'tracks Claude clicks and impressions like other social methods', () => {
+		mockFlags.claude = true;
+		vi.stubGlobal( 'location', { href: '', host: 'wordpress.com', hostname: 'wordpress.com' } );
+		render(
+			<SocialLoginForm { ...defaultProps } isSocialFirst lastUsedAuthenticationMethod="claude" />
+		);
+
+		fireEvent.click( screen.getByText( 'Continue with Claude' ).closest( 'button' ) );
+
+		expect( defaultProps.trackLoginAndRememberRedirect ).toHaveBeenCalledWith(
+			expect.anything(),
+			true
+		);
+		expect( mockRecordTracksEvent ).not.toHaveBeenCalledWith(
+			'calypso_login_method_click',
+			expect.anything()
+		);
+		expect( mockRecordTracksEvent ).toHaveBeenCalledWith( 'calypso_login_method_impression', {
+			path: '/log-in',
+			from: 'lohp',
+			method: 'claude',
+			badge_view: true,
+		} );
+	} );
+
+	test.each( [
+		[ 'for Gravatar OAuth2 clients', { oauth2Client: { id: 1854 } } ],
+		[ 'for Woo OAuth2 clients', { oauth2Client: { id: 50916 } } ],
+		[ 'for A4A OAuth2 clients', { oauth2Client: { id: 95932 } } ],
+		[ 'for Jetpack Cloud OAuth2 clients', { oauth2Client: { id: 69041 } } ],
+		[ 'for other OAuth2 clients', { oauth2Client: { id: 12345 } } ],
+		[ 'when a partner allow-list omits it', { allowedSocialServices: [ 'paypal', 'google' ] } ],
+		[ 'on Woo flows without an OAuth2 client', { isWoo: true } ],
+		[ 'on Jetpack login', { isJetpack: true } ],
+	] )( 'hides the Claude button %s', ( surface, props ) => {
+		mockFlags.claude = true;
+		const { container } = render( <SocialLoginForm { ...defaultProps } { ...props } /> );
+
+		expect( renderedServices( container ) ).toContain( 'google' );
+		expect( renderedServices( container ) ).not.toContain( 'claude' );
 	} );
 
 	test( 'renders Google social login button', () => {

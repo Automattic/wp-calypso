@@ -13,6 +13,7 @@ import {
 	ONBOARDING_FLOW,
 } from '@automattic/onboarding';
 import { isURL } from '@wordpress/url';
+import { getSocialLandingPath } from 'calypso/components/social-buttons/utils';
 import { getDashboardFromQuery } from 'calypso/dashboard/app/routing';
 import { dashboardLink } from 'calypso/dashboard/utils/link';
 import { SITE_SELECTED_REF } from 'calypso/landing/stepper/constants';
@@ -111,7 +112,9 @@ function getRedirectDestination( dependencies ) {
 		return '/';
 	}
 
-	return '/';
+	return dependencies.flowName === 'account'
+		? getSocialLandingPath( dependencies.social_service, '/' )
+		: '/';
 }
 
 // No legitimate link sends these flows to another host, so only WordPress.com, the new site and

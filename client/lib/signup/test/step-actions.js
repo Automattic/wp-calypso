@@ -12,10 +12,12 @@ import { DIFM_FLOW, DIFM_FLOW_STORE } from '@automattic/onboarding';
 import nock from 'nock';
 import { vi } from 'vitest';
 import { logToLogstash } from 'calypso/lib/logstash';
+import { assertValidDependencies } from 'calypso/lib/signup/asserts';
 import { cartManagerClient } from 'calypso/my-sites/checkout/cart-manager-client';
 import flows from 'calypso/signup/config/flows';
 import {
 	addPlanToCart,
+	createAccount,
 	createSiteAndAddDIFMToCart,
 	createSiteWithCart,
 	getPluginBillingPeriodForPlan,
@@ -91,6 +93,27 @@ describe( 'createSiteWithCart()', () => {
 			{ siteUrl: 'mysite' },
 			fakeStore
 		);
+	} );
+} );
+
+describe( 'createAccount()', () => {
+	test( 'provides the social service as a dependency that every account step accepts', async () => {
+		nock( 'https://public-api.wordpress.com' )
+			.post( '/rest/v1.1/users/social/new' )
+			.reply( 200, { bearer_token: 'token', username: 'newuser', created_account: true } );
+
+		const provided = await new Promise( ( resolve, reject ) =>
+			createAccount(
+				( errors, dependencies ) => ( errors ? reject( errors ) : resolve( dependencies ) ),
+				{},
+				{ userData: {}, flowName: 'account', queryArgs: {}, service: 'claude', access_token: 'G' }
+			)
+		);
+
+		expect( provided.social_service ).toBe( 'claude' );
+		for ( const stepName of [ 'user', 'user-social', 'oauth2-user', 'oauth2-name' ] ) {
+			expect( () => assertValidDependencies( stepName, provided ) ).not.toThrow();
+		}
 	} );
 } );
 
