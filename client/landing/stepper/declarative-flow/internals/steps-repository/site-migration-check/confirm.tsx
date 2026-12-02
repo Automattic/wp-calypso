@@ -63,6 +63,9 @@ export const SiteMigrationConfirm = ( {
 	platformIcon,
 	showLogos = false,
 	destinationTitle,
+	destinationLabel,
+	continueLabel,
+	continueNote,
 }: {
 	topBar: ReactNode;
 	from: string;
@@ -97,6 +100,12 @@ export const SiteMigrationConfirm = ( {
 	showLogos?: boolean;
 	/** Replaces the name of the new site, beside a logo or a known platform. */
 	destinationTitle?: TranslateResult;
+	/** Replaces the line under the new site's name, beside a logo or a known platform. */
+	destinationLabel?: TranslateResult;
+	/** Replaces the Continue button's label. */
+	continueLabel?: TranslateResult;
+	/** A note under the Continue button. */
+	continueNote?: TranslateResult;
 } ) => {
 	const translate = useTranslate();
 	const hasDestination = !! destinationSiteSlug || destinationFailed;
@@ -135,7 +144,9 @@ export const SiteMigrationConfirm = ( {
 	];
 
 	let primaryAction: { label: TranslateResult; onClick: () => void } | undefined = {
-		label: hasDestination ? translate( 'Replace and continue' ) : translate( 'Continue' ),
+		label: hasDestination
+			? translate( 'Replace and continue' )
+			: ( continueLabel ?? translate( 'Continue' ) ),
 		onClick: onContinue,
 	};
 	if ( isSameSite ) {
@@ -289,7 +300,7 @@ export const SiteMigrationConfirm = ( {
 											{ destinationTitle ?? translate( 'A new site' ) }
 										</span>
 										<span className="site-migration-confirm__label">
-											{ translate( 'On WordPress.com' ) }
+											{ destinationLabel ?? translate( 'On WordPress.com' ) }
 										</span>
 									</>
 								) : (
@@ -349,6 +360,9 @@ export const SiteMigrationConfirm = ( {
 							>
 								{ primaryAction.label }
 							</Step.PrimaryButton>
+						) }
+						{ primaryAction && continueNote && ! hasNotice && ! hasDestination && (
+							<p className="site-migration-confirm__note">{ continueNote }</p>
 						) }
 					</div>
 					<SitePreviewPanel

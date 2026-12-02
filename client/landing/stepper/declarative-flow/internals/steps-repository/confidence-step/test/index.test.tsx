@@ -74,6 +74,25 @@ describe( 'ConfidenceStep', () => {
 		expect( screen.queryByText( 'What we’ll copy over' ) ).not.toBeInTheDocument();
 	} );
 
+	it( 'labels the new site, the button and what comes next as it’s told to', async () => {
+		const { submit } = render( {
+			platform: 'wix',
+			destinationTitle: 'A new WordPress.com site',
+			destinationLabel: 'Set up automatically',
+			continueLabel: 'Copy my site',
+			continueNote: 'Next: pick a plan, or copy first and decide later.',
+		} );
+
+		expect( screen.getByText( 'Set up automatically' ) ).toBeVisible();
+		expect( screen.queryByText( 'On WordPress.com' ) ).not.toBeInTheDocument();
+		expect(
+			screen.getByText( 'Next: pick a plan, or copy first and decide later.' )
+		).toBeVisible();
+		await userEvent.click( screen.getByRole( 'button', { name: 'Copy my site' } ) );
+
+		expect( submit ).toHaveBeenCalledWith( { action: 'continue' } );
+	} );
+
 	it( 'continues', async () => {
 		const { submit } = render();
 
