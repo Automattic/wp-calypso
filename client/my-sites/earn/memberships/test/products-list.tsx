@@ -475,9 +475,15 @@ describe( 'ProductsList', () => {
 			explanation: 'Only paid newsletter tiers unlock paid posts for subscribers.',
 		},
 		{
-			state: 'only an annual newsletter tier',
-			tiers: [ annualTier ],
+			state: 'a standalone annual newsletter tier',
+			tiers: [ { ...annualTier, tier: undefined } ],
 			explanation: 'Only paid newsletter tiers unlock paid posts for subscribers.',
+		},
+		{
+			state: 'only an annual plan linked to a missing monthly tier',
+			tiers: [ annualTier ],
+			explanation:
+				'Only paid newsletter tiers unlock paid posts. To unlock them, add a new payment plan with Paid newsletter tier turned on.',
 		},
 	] )(
 		'explains paid posts when editing a non-tier plan with $state',
