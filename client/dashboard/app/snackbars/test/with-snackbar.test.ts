@@ -28,5 +28,9 @@ describe( 'withSnackbar', () => {
 			// @ts-expect-error A message is a string.
 			success: () => 42,
 		} );
+		withSnackbar( options, {
+			// @ts-expect-error The server's message takes no other fields.
+			error: { source: 'server', message: 'Failed.' },
+		} );
 	} );
 } );

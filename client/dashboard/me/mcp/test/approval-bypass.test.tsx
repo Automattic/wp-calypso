@@ -11,10 +11,7 @@ const API = 'https://public-api.wordpress.com';
 
 function mockSave( duration: string, reply: object ) {
 	return nock( API )
-		.post( '/rest/v1.1/me/settings', ( body ) => {
-			expect( body ).toEqual( { mcp_approval_bypass: duration } );
-			return true;
-		} )
+		.post( '/rest/v1.1/me/settings', { mcp_approval_bypass: duration } )
 		.reply( 200, { mcp_approval_bypass: reply } );
 }
 

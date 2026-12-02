@@ -88,8 +88,8 @@ function mockPhpLogs( logs: unknown[], siteId = mockSiteId ) {
 		.get( `/wpcom/v2/sites/${ siteId }/hosting/error-logs` )
 		.query( true )
 		// Recorded on reply: nock runs query matchers before it compares the path.
-		.reply( 200, ( uri ) => {
-			queries.push( Object.fromEntries( new URL( uri, API_BASE ).searchParams ) );
+		.reply( 200, ( request: Request ) => {
+			queries.push( Object.fromEntries( new URL( request.url ).searchParams ) );
 			return { data: { total_results: logs.length, logs, scroll_id: null } };
 		} );
 	return queries;

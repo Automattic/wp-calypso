@@ -57,6 +57,7 @@ function TestWrapper( { paymentMethods, paymentProcessors = undefined } ) {
 					getCheckoutUrl={ () => window.location.href }
 					pendingPageOrigin={ null }
 					signupFlow={ null }
+					onLeave={ () => {} }
 				>
 					<CheckoutProvider
 						paymentMethods={ paymentMethods }

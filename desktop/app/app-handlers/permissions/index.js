@@ -1,6 +1,6 @@
 import { app, session } from 'electron';
 import makeLogger from '../../lib/logger';
-import { isTrustedUrl } from '../../lib/trusted-url';
+import { isTrustedUrl, policies } from '../../lib/trusted-sender/is-trusted-url';
 
 const log = makeLogger( 'desktop:permissions' );
 
@@ -37,8 +37,8 @@ export function isPermissionAllowed( permission, { requestingUrl, topLevelUrl, e
 	}
 	return (
 		ALLOWED_FOR_TRUSTED.has( permission ) &&
-		isTrustedUrl( requestingUrl ) &&
-		( ! topLevelUrl || isTrustedUrl( topLevelUrl ) )
+		isTrustedUrl( requestingUrl, policies.WORDPRESS_COM ) &&
+		( ! topLevelUrl || isTrustedUrl( topLevelUrl, policies.WORDPRESS_COM ) )
 	);
 }
 

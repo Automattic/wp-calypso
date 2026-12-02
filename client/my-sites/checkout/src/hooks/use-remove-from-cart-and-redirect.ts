@@ -1,44 +1,28 @@
 import { useShoppingCart } from '@automattic/shopping-cart';
 import { useCallback, useState, useRef, useEffect } from 'react';
-import { leaveCheckout } from 'calypso/my-sites/checkout/src/lib/leave-checkout';
-import { useSelector } from 'calypso/state';
-import getPreviousRoute from 'calypso/state/selectors/get-previous-route';
-import useValidCheckoutBackUrl from './use-valid-checkout-back-url';
+import { recordTracksEvent } from 'calypso/lib/analytics/tracks';
+import type { CheckoutLeaveRequest } from './use-checkout-host';
 import type { CartKey, RemoveProductFromCart, ResponseCart } from '@automattic/shopping-cart';
-import type { SitelessCheckoutType } from '@automattic/wpcom-checkout';
 
+/**
+ * Removes a product from the cart, and leaves checkout through the host's
+ * `onLeave` when that empties the cart. `CheckoutMain` calls this above its own
+ * `CheckoutHostProvider`, so it takes `onLeave` rather than reading it from
+ * `useCheckoutLeave()`.
+ */
 export default function useRemoveFromCartAndRedirect(
 	cartKey: CartKey,
-	siteSlug: string | undefined,
-	createUserAndSiteBeforeTransaction: boolean,
-	sitelessCheckoutType: SitelessCheckoutType | undefined,
-	customizedPreviousPath?: string
+	onLeave: ( request: CheckoutLeaveRequest ) => void
 ): {
 	isRemovingProductFromCart: boolean;
 	removeProductFromCartAndMaybeRedirect: RemoveProductFromCart;
 } {
-	const previousPath = useSelector( getPreviousRoute );
 	const { removeProductFromCart } = useShoppingCart( cartKey );
 
-	// In some cases, the cloud.jetpack.com/pricing page sends a `checkoutBackUrl` url query param to checkout.
-	const forceCheckoutBackUrl = useValidCheckoutBackUrl( siteSlug, { sitelessCheckoutType } );
-
 	const redirectDueToEmptyCart = useCallback( () => {
-		leaveCheckout( {
-			siteSlug,
-			forceCheckoutBackUrl,
-			createUserAndSiteBeforeTransaction,
-			previousPath: customizedPreviousPath || previousPath,
-			tracksEvent: 'calypso_empty_cart_redirect',
-			userHasClearedCart: true,
-		} );
-	}, [
-		createUserAndSiteBeforeTransaction,
-		siteSlug,
-		forceCheckoutBackUrl,
-		previousPath,
-		customizedPreviousPath,
-	] );
+		recordTracksEvent( 'calypso_empty_cart_redirect' );
+		onLeave( { hasClearedCart: true } );
+	}, [ onLeave ] );
 
 	const isMounted = useRef( true );
 	useEffect( () => {

@@ -2,10 +2,8 @@ import { isWpError } from '@automattic/api-core';
 import { requestDpaMutation } from '@automattic/api-queries';
 import { useMutation } from '@tanstack/react-query';
 import { __experimentalVStack as VStack, Button, Icon } from '@wordpress/components';
-import { useDispatch } from '@wordpress/data';
 import { __ } from '@wordpress/i18n';
 import { envelope } from '@wordpress/icons';
-import { store as noticesStore } from '@wordpress/notices';
 import { withSnackbar } from '../../app/snackbars/with-snackbar';
 import { ButtonStack } from '../../components/button-stack';
 import { Card, CardBody } from '../../components/card';
@@ -15,25 +13,19 @@ import { Text } from '../../components/text';
 export default function DpaCard() {
 	const mutation = useMutation(
 		withSnackbar( requestDpaMutation(), {
+			success: {
+				message: __( 'We’ve sent you our DPA via email.' ),
+				icon: <Icon icon={ envelope } />,
+			},
 			error: ( error ) =>
 				isWpError( error ) && error.error === 'too_many_requests'
 					? error.message
 					: __( 'There was an error requesting a DPA.' ),
 		} )
 	);
-	const { createSuccessNotice } = useDispatch( noticesStore );
 
 	const handleClick = () => {
-		mutation.mutate( undefined, {
-			onSuccess: () => {
-				// eslint-disable-next-line no-restricted-syntax -- It has a custom `icon`.
-				createSuccessNotice( __( 'We’ve sent you our DPA via email.' ), {
-					// @wordpress/notices types `icon` as `string | null`, but the runtime (and the Dashboard snackbar) accepts a ReactNode.
-					icon: ( <Icon icon={ envelope } /> ) as unknown as string,
-					type: 'snackbar',
-				} );
-			},
-		} );
+		mutation.mutate();
 	};
 
 	return (

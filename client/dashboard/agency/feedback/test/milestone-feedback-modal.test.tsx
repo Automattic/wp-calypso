@@ -42,22 +42,22 @@ function captureSurvey( {
 }: { success?: boolean; err?: string | null } = {} ) {
 	const body: { value?: unknown } = {};
 	nock( API )
-		.post( '/wpcom/v2/marketing/survey', ( posted ) => {
-			body.value = posted;
-			return true;
-		} )
-		.reply( 200, { success, err } );
+		.post( '/wpcom/v2/marketing/survey' )
+		.reply( 200, async ( request: Request ) => {
+			body.value = await request.json();
+			return { success, err };
+		} );
 	return body;
 }
 
 function capturePreference() {
 	const body: { value?: unknown } = {};
 	nock( API )
-		.post( '/rest/v1.1/me/preferences', ( posted ) => {
-			body.value = posted;
-			return true;
-		} )
-		.reply( 200, { calypso_preferences: {} } );
+		.post( '/rest/v1.1/me/preferences' )
+		.reply( 200, async ( request: Request ) => {
+			body.value = await request.json();
+			return { calypso_preferences: {} };
+		} );
 	return body;
 }
 

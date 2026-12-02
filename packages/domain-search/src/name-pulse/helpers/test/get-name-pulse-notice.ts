@@ -68,16 +68,20 @@ describe( 'getNamePulseNotice', () => {
 		} );
 	} );
 
-	it( 'offers no transfer for a domain already connected to WordPress.com', () => {
+	it( 'offers a skip, not a transfer, for a domain another account connected to WordPress.com', () => {
 		expect(
-			getNamePulseNotice( layoutFor( 'icecream.com' ), verdict( DomainAvailabilityStatus.MAPPED ) )
+			getNamePulseNotice( layoutFor( 'icecream.com' ), {
+				...verdict( DomainAvailabilityStatus.MAPPED ),
+				mappable: DomainAvailabilityStatus.MAPPED,
+			} )
 		).toEqual( {
 			status: 'error',
 			message: 'This domain is already connected to a WordPress.com site.',
+			skip: { domainName: 'icecream.com', availabilityStatus: DomainAvailabilityStatus.MAPPED },
 		} );
 	} );
 
-	it( 'offers no transfer for a domain registered with WordPress.com', () => {
+	it( 'offers a skip, not a transfer, for a domain registered with WordPress.com', () => {
 		expect(
 			getNamePulseNotice(
 				layoutFor( 'wordpress.com' ),
@@ -86,6 +90,10 @@ describe( 'getNamePulseNotice', () => {
 		).toEqual( {
 			status: 'error',
 			message: 'This domain is already connected to a WordPress.com site.',
+			skip: {
+				domainName: 'wordpress.com',
+				availabilityStatus: DomainAvailabilityStatus.REGISTERED,
+			},
 		} );
 	} );
 

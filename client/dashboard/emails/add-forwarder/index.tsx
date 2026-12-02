@@ -14,11 +14,9 @@ import {
 	FormTokenField,
 	Spinner,
 } from '@wordpress/components';
-import { useDispatch } from '@wordpress/data';
 import { DataForm, useFormValidity } from '@wordpress/dataviews';
 import { createInterpolateElement } from '@wordpress/element';
 import { __, _n, sprintf } from '@wordpress/i18n';
-import { store as noticesStore } from '@wordpress/notices';
 import emailValidator from 'email-validator';
 import { useEffect, useMemo, useState } from 'react';
 import { useAnalytics } from '../../app/analytics';
@@ -51,11 +49,44 @@ export interface FormData {
 
 function AddEmailForwarder() {
 	const { basePath } = useAppContext();
-	const { createErrorNotice } = useDispatch( noticesStore );
 	const { recordTracksEvent } = useAnalytics();
 
 	const { mutate: addEmailForwarder, isPending: isAddingEmailForwarder } = useMutation(
-		withSnackbar( addEmailForwarderMutation(), { success: __( 'Email forwarder added.' ) } )
+		withSnackbar( addEmailForwarderMutation(), {
+			success: __( 'Email forwarder added.' ),
+			error: ( resp, variables ) => {
+				const actions = [ { label: __( 'Support' ), url: SUPPORT_CONTACT_URL } ];
+				if ( resp ) {
+					const message =
+						typeof resp.message === 'object' ? resp.message.error_message : resp.message;
+					return {
+						message: sprintf(
+							/* Translators: %(emailAddress)s is the email address the user was attempting to add a forwarder for, %(message)s is the error message returned by the API. */
+							__(
+								'Failed to add email forwarder for %(emailAddress)s with message "%(message)s". Please try again or contact support.'
+							),
+							{
+								emailAddress: variables.mailbox,
+								message,
+							}
+						),
+						actions,
+					};
+				}
+				return {
+					message: sprintf(
+						/* Translators: %(emailAddress)s is the email address the user was attempting to add a forwarder for. */
+						__(
+							'Failed to add email forwarder for %(emailAddress)s. Please try again or contact support.'
+						),
+						{
+							emailAddress: variables.mailbox,
+						}
+					),
+					actions,
+				};
+			},
+		} )
 	);
 	const navigate = useNavigate();
 
@@ -215,47 +246,8 @@ function AddEmailForwarder() {
 						to: '/emails',
 					} );
 				},
-				onError: ( resp, variables ) => {
+				onError: () => {
 					recordTracksEvent( 'calypso_dashboard_emails_add_forwarder_save_error' );
-					if ( resp ) {
-						const message =
-							typeof resp.message === 'object' ? resp.message.error_message : resp.message;
-
-						// eslint-disable-next-line no-restricted-syntax -- It has `actions`, which `withSnackbar()` can't show.
-						createErrorNotice(
-							sprintf(
-								/* Translators: %(emailAddress)s is the email address the user was attempting to add a forwarder for, %(message)s is the error message returned by the API. */
-								__(
-									'Failed to add email forwarder for %(emailAddress)s with message "%(message)s". Please try again or contact support.'
-								),
-								{
-									emailAddress: variables.mailbox,
-									message,
-								}
-							),
-							{
-								actions: [ { label: __( 'Support' ), url: SUPPORT_CONTACT_URL } ],
-								type: 'snackbar',
-							}
-						);
-					} else {
-						// eslint-disable-next-line no-restricted-syntax -- It has `actions`, which `withSnackbar()` can't show.
-						createErrorNotice(
-							sprintf(
-								/* Translators: %(emailAddress)s is the email address the user was attempting to add a forwarder for. */
-								__(
-									'Failed to add email forwarder for %(emailAddress)s. Please try again or contact support.'
-								),
-								{
-									emailAddress: variables.mailbox,
-								}
-							),
-							{
-								actions: [ { label: __( 'Support' ), url: SUPPORT_CONTACT_URL } ],
-								type: 'snackbar',
-							}
-						);
-					}
 				},
 			}
 		);

@@ -92,29 +92,22 @@ export function mockLeadMatchingSave(
 	onBody: ( body: AgencyLeadMatchingProfile ) => void = () => {}
 ) {
 	return nock( API )
-		.put( '/wpcom/v2/agency/123/lead-matching', ( body ) => {
-			onBody( body );
-			return true;
-		} )
+		.put( '/wpcom/v2/agency/123/lead-matching' )
 		.query( true )
-		.reply( 200, ( _uri, body ) => ( {
-			agency_id: 123,
-			lead_matching_profile: body,
-			sync: { status: 'synced' },
-		} ) );
+		.reply( 200, async ( request: Request ) => {
+			const body = await request.json();
+			onBody( body );
+			return { agency_id: 123, lead_matching_profile: body, sync: { status: 'synced' } };
+		} );
 }
 
 export function mockProfileSave( onBody: ( body: Record< string, unknown > ) => void = () => {} ) {
 	return nock( API )
-		.put( '/wpcom/v2/agency/123/profile', ( body ) => {
-			onBody( body );
-			return true;
-		} )
+		.put( '/wpcom/v2/agency/123/profile' )
 		.query( true )
-		.reply( 200, ( _uri, body ) => ( {
-			id: 123,
-			profile: makeAgencyProfile(
-				( body as { profile_listing_is_available: boolean } ).profile_listing_is_available
-			),
-		} ) );
+		.reply( 200, async ( request: Request ) => {
+			const body = await request.json();
+			onBody( body );
+			return { id: 123, profile: makeAgencyProfile( body.profile_listing_is_available ) };
+		} );
 }

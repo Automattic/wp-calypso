@@ -37,7 +37,7 @@ function getStoredPrefs() {
 function mockSaveSettings() {
 	return nock( 'https://public-api.wordpress.com' )
 		.post( '/rest/v1.1/me/settings' )
-		.reply( 200, ( _uri, body ) => body );
+		.reply( 200, ( request: Request ) => request.json() );
 }
 
 const originalFetch = global.fetch;

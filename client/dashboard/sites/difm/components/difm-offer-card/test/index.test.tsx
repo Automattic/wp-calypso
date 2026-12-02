@@ -51,9 +51,9 @@ function mockPreferences( preferences: Record< string, string > = {} ) {
 		.query( true )
 		.reply( 200, { calypso_preferences: preferences } )
 		.post( '/rest/v1.1/me/preferences' )
-		.reply( 200, ( _uri, body ) => {
-			savedBody = body as Record< string, unknown >;
-			return body;
+		.reply( 200, async ( request: Request ) => {
+			savedBody = ( await request.json() ) as Record< string, unknown >;
+			return savedBody;
 		} );
 
 	return { scope, getSavedBody: () => savedBody };

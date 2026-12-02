@@ -42,6 +42,7 @@ import PluginsDiscoveryPage from '../plugins-discovery-page';
 import PluginsNavigationHeader from '../plugins-navigation-header';
 import PluginsSearchResultPage from '../plugins-search-results-page';
 import SearchCategories from '../search-categories';
+import { getPluginsBrowserDescription } from '../structured-data';
 
 import './style.scss';
 
@@ -211,9 +212,7 @@ const PluginsBrowser = ( {
 						? [
 								{
 									name: 'description',
-									content: translate(
-										'Browse 50,000+ free and premium WordPress plugins — SEO, ecommerce, booking, security, and more. Available on Personal plans and up.'
-									),
+									content: getPluginsBrowserDescription( translate ),
 								},
 								{ property: 'og:site_name', content: 'WordPress.com' },
 							]

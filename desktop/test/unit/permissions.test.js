@@ -46,7 +46,7 @@ describe( 'permissions', () => {
 		}
 	);
 
-	it.each( [ 'https://wordpress.com/read', 'https://example.wordpress.com/wp-admin/' ] )(
+	it.each( [ 'https://wordpress.com/read', 'https://my.wordpress.com/sites' ] )(
 		'allows notifications for %s',
 		( url ) => {
 			expect( isPermissionAllowed( 'notifications', { requestingUrl: url } ) ).toBe( true );
@@ -55,6 +55,7 @@ describe( 'permissions', () => {
 
 	it.each( [
 		'https://example.com/',
+		'https://example.wordpress.com/',
 		'https://wordpress.com.example.com/',
 		'http://wordpress.com/',
 		'file:///app/index.html',
