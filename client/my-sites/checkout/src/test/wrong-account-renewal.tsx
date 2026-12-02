@@ -51,6 +51,7 @@ function CheckoutWrapper( { children }: { children: React.ReactNode } ) {
 			getCheckoutUrl={ () => window.location.href }
 			pendingPageOrigin={ null }
 			signupFlow={ null }
+			onLeave={ () => {} }
 		>
 			<CheckoutProvider paymentMethods={ [] } paymentProcessors={ {} }>
 				{ children }

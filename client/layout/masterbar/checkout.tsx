@@ -45,10 +45,7 @@ const CheckoutMasterbar = ( {
 	loadHelpCenterIcon,
 	isGravatarDomain,
 }: Props ) => {
-	const leaveModalProps = useCheckoutLeaveModal( {
-		siteUrl: siteSlug ?? '',
-		shouldClearCartWhenLeaving,
-	} );
+	const leaveModalProps = useCheckoutLeaveModal( { shouldClearCartWhenLeaving } );
 	const { helpCenterButtonCopy, helpCenterButtonLink, toggleHelpCenter } = useCheckoutHelpCenter();
 	const isMobileViewport = useViewportMatch( 'small', '<' );
 	const resolvedRenewalData = useValueStore( resolvedRenewalDataStore );
@@ -221,7 +218,7 @@ const CheckoutMasterbar = ( {
 export default function CheckoutMasterbarWrapper( props: Props ) {
 	return (
 		<CalypsoShoppingCartProvider>
-			<CalypsoCheckoutHostProvider>
+			<CalypsoCheckoutHostProvider canLeave siteSlug={ props.siteSlug }>
 				<ThemeProvider theme={ checkoutTheme }>
 					<CheckoutMasterbar { ...props } />
 				</ThemeProvider>

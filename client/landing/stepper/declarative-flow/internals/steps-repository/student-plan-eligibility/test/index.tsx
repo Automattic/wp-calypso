@@ -21,11 +21,29 @@ vi.mock( 'calypso/state/current-user/actions', async () => ( {
 	fetchCurrentUser: vi.fn( () => ( { type: 'TEST_FETCH_CURRENT_USER' } ) ),
 } ) );
 
+// Lets a test act as a locale where the new strings aren't translated yet.
+const translations = vi.hoisted( () => ( { available: true } ) );
+vi.mock( '@automattic/i18n-utils', async () => ( {
+	...( await vi.importActual< typeof import( '@automattic/i18n-utils' ) >(
+		'@automattic/i18n-utils'
+	) ),
+	useHasEnTranslation: () => () => translations.available,
+} ) );
+
 // Short waits between the checks after a confirmation, so the tests don't sit through seconds.
 vi.mock( '../constants', () => ( { CONFIRMED_RECHECK_DELAYS_MS: [ 0, 10, 20, 30 ] } ) );
 
 const ELIGIBILITY_PATH = '/wpcom/v2/me/student-plan-eligibility';
 const SEND_VERIFICATION_EMAIL_PATH = '/rest/v1.1/me/send-verification-email';
+const PURCHASES_PATH = '/rest/v1.2/upgrades';
+
+const studentPlanPurchase = {
+	ID: 1,
+	product_slug: 'wp_bundle_student_yearly',
+	subscription_status: 'active',
+	domain: 'myportfolio.blog',
+	site_slug: 'myportfolio.blog',
+};
 
 const mockApi = () => nock( 'https://public-api.wordpress.com:443' );
 
@@ -72,6 +90,7 @@ describe( 'StudentPlanEligibility', () => {
 	beforeAll( () => nock.disableNetConnect() );
 
 	afterEach( () => {
+		translations.available = true;
 		vi.clearAllMocks();
 		nock.cleanAll();
 	} );
@@ -350,22 +369,98 @@ describe( 'StudentPlanEligibility', () => {
 		expect( redirectToLogout ).toHaveBeenCalledWith( `${ window.location.origin }/setup/student` );
 	} );
 
-	it( 'tells an account that already has the plan where to find it', async () => {
-		mockEligibility( 'already_owned' );
+	describe( 'account that already has the plan', () => {
+		it( 'names the account email and the site with the plan', async () => {
+			mockEligibility( 'already_owned' );
+			mockApi()
+				.get( PURCHASES_PATH )
+				.query( true )
+				.reply( 200, [
+					{ ...studentPlanPurchase, ID: 2, product_slug: 'personal-bundle', domain: 'other.blog' },
+					studentPlanPurchase,
+				] );
 
-		render();
+			render();
 
-		expect(
-			await screen.findByRole( 'heading', { name: 'You already have the Student plan' } )
-		).toBeVisible();
-		expect( screen.getByRole( 'link', { name: 'Go to my sites' } ) ).toHaveAttribute(
-			'href',
-			'/sites'
-		);
-		expect( screen.getByRole( 'link', { name: 'View purchases' } ) ).toHaveAttribute(
-			'href',
-			'/me/purchases'
-		);
+			expect(
+				await screen.findByRole( 'heading', { name: 'You already have the Student plan' } )
+			).toBeVisible();
+			const subText = await screen.findByText( /already has an active Student plan for/ );
+			expect( subText ).toHaveTextContent(
+				'We noticed that your account (student@mit.edu) already has an active Student plan for myportfolio.blog.'
+			);
+			expect( screen.getByText( 'myportfolio.blog', { selector: 'strong' } ) ).toBeVisible();
+			expect( screen.getByRole( 'link', { name: 'Go to my site' } ) ).toHaveAttribute(
+				'href',
+				'/home/myportfolio.blog'
+			);
+			expect( screen.getByRole( 'link', { name: 'View purchases' } ) ).toHaveAttribute(
+				'href',
+				'/me/purchases'
+			);
+		} );
+
+		it.each( [
+			{ case: 'no Student plan in the purchases', status: 200, body: [] },
+			{
+				case: 'only a removed Student plan',
+				status: 200,
+				body: [ { ...studentPlanPurchase, subscription_status: 'inactive' } ],
+			},
+			{ case: 'the purchases request fails', status: 500, body: { code: 'internal_server_error' } },
+		] )( 'names only the account email with $case', async ( { status, body } ) => {
+			mockEligibility( 'already_owned' );
+			const purchases = mockApi().get( PURCHASES_PATH ).query( true ).reply( status, body );
+
+			render();
+
+			await waitFor( () => expect( purchases.isDone() ).toBe( true ) );
+			expect(
+				await screen.findByText(
+					( _, element ) =>
+						element?.tagName === 'P' &&
+						element.textContent ===
+							'We noticed that your account (student@mit.edu) already has an active Student plan.'
+				)
+			).toBeVisible();
+			expect( screen.getByRole( 'link', { name: 'Go to my sites' } ) ).toHaveAttribute(
+				'href',
+				'/sites'
+			);
+			expect( screen.getByRole( 'link', { name: 'View purchases' } ) ).toHaveAttribute(
+				'href',
+				'/me/purchases'
+			);
+		} );
+
+		it( 'keeps the previous copy in a locale without the new strings', async () => {
+			translations.available = false;
+			mockEligibility( 'already_owned' );
+			mockApi().get( PURCHASES_PATH ).query( true ).reply( 200, [ studentPlanPurchase ] );
+
+			render();
+
+			expect(
+				await screen.findByText(
+					'Your account already has an active Student plan. You can find it with your sites and purchases.'
+				)
+			).toBeVisible();
+			expect( screen.getByRole( 'link', { name: 'Go to my sites' } ) ).toHaveAttribute(
+				'href',
+				'/sites'
+			);
+			expect( screen.queryByText( /We noticed/ ) ).not.toBeInTheDocument();
+		} );
+
+		it( 'only reads the purchases for an account that has the plan', async () => {
+			mockEligibility( 'not_academic' );
+			const purchases = mockApi().get( PURCHASES_PATH ).query( true ).reply( 200, [] );
+
+			render();
+
+			await screen.findByRole( 'heading', { name: 'The Student plan needs a school email' } );
+			expect( purchases.isDone() ).toBe( false );
+		} );
 	} );
 
 	it( 'offers a retry when the check fails', async () => {

@@ -8,6 +8,7 @@ import { useNavigate, useParams } from '@tanstack/react-router';
 import { __, sprintf } from '@wordpress/i18n';
 import { useAnalytics } from '../../../../../../../../app/analytics';
 import Breadcrumbs from '../../../../../../../../app/breadcrumbs';
+import { withSnackbar } from '../../../../../../../../app/snackbars/with-snackbar';
 import { Card, CardBody } from '../../../../../../../../components/card';
 import { PageHeader } from '../../../../../../../../components/page-header';
 import PageLayout from '../../../../../../../../components/page-layout';
@@ -33,7 +34,18 @@ export default function ConfigureRepository() {
 		navigate( { to: `/sites/${ siteSlug }/settings/repositories` } );
 	};
 
-	const updateMutationOptions = updateCodeDeploymentMutation( site.ID, deploymentId ?? 0 );
+	const updateMutationOptions = withSnackbar(
+		updateCodeDeploymentMutation( site.ID, deploymentId ?? 0 ),
+		{
+			success: __( 'Repository settings updated successfully.' ),
+			error: ( error ) =>
+				sprintf(
+					// translators: %(reason)s: why updating the repository failed.
+					__( 'Failed to update repository: %(reason)s' ),
+					{ reason: error.message }
+				),
+		}
+	);
 	const updateMutation = useMutation( {
 		...updateMutationOptions,
 		onSuccess: ( data, variables, context ) => {
@@ -88,14 +100,6 @@ export default function ConfigureRepository() {
 						mutation={ updateMutation }
 						initialValues={ initialValues }
 						submitText={ __( 'Update Connection' ) }
-						successMessage={ __( 'Repository settings updated successfully.' ) }
-						errorMessage={ ( reason ) =>
-							sprintf(
-								// translators: %(reason)s: why updating the repository failed.
-								__( 'Failed to update repository: %(reason)s' ),
-								{ reason }
-							)
-						}
 					/>
 				</CardBody>
 			</Card>

@@ -69,7 +69,8 @@ export function useErrorNotice(
 						: __( 'Upgrade plan', __i18n_text_domain__ ),
 					url,
 					openInNewTab: true,
-					onClick: () => trackImageStudioUpgradeNoticeClick( noticeEvent ),
+					onClick: () =>
+						trackImageStudioUpgradeNoticeClick( { ...noticeEvent, ctaPosition: 'primary' } ),
 				},
 			] );
 		} else if ( url ) {

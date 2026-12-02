@@ -18,6 +18,8 @@ Chats outside the dock that show the site's AI credits, such as Image Studio, us
 | Personal, Premium  | Upgrade     | The plans page                       |
 | Business, Commerce | Add credits | Checkout for one 100,000-credit pack |
 
+`getTopUpPurchaseLink( site, isSimpleSite, aiSessionId? )` gives the Add credits link for any plan, for the second offer below.
+
 Both links carry:
 
 - **`source`**: `CREDITS_UPGRADE_SOURCE`, which Tracks events also send as `ref`.
@@ -27,21 +29,26 @@ Add credits also carries a return address, as Jetpack AI's upgrade link does: th
 
 ## Who can buy
 
-Checkout refuses an upgrade from most people who didn't buy the plan, though any site admin can buy a credits pack. So pass the link through `getCreditsPurchaseOptions( link, access )`, with the `access` that `parseCreditsAccess()` reads from the `/ai/credits` response:
+Checkout refuses an upgrade from most people who didn't buy the plan, though any site admin can buy a credits pack. So pass the plan's link and the Add credits link through `getCreditsPurchaseOptions( planLink, topUpLink, access )`, with the `access` that `parseCreditsAccess()` reads from the `/ai/credits` response. It gives the first offer as `purchaseUrl` and `purchaseKind`, and Add credits as a second offer in `topUpUrl`:
 
-- It keeps an Upgrade link only when the response says `can_upgrade: true`, and an Add credits link only when it says `can_buy_credits: true`.
-- For someone the response says can't buy, it gives `askToUpgrade`, naming who to ask (`site-admin` or `plan-owner`), and a `purchaseHint` for `CreditsMeter` to show instead of the button.
-- When the response doesn't say, it gives nothing.
+| Person                                                        | Personal, Premium               | Business, Commerce              |
+| ------------------------------------------------------------- | ------------------------------- | ------------------------------- |
+| Plan buyer (`can_upgrade: true`)                              | Upgrade, then Add credits       | Add credits                     |
+| Other admin (`can_buy_credits: true`, no `can_upgrade: true`) | Add credits                     | Add credits                     |
+| Non-admin (`can_buy_credits: false`)                          | "Ask a site admin to add more." | "Ask a site admin to add more." |
+| Unknown (no `can_buy_credits`)                                | Nothing                         | Nothing                         |
+
+Someone who can't buy gets `askToUpgrade: 'site-admin'` and a `purchaseHint` for `CreditsMeter` to show instead of the buttons.
 
 ## Calls to action
 
-- `getCreditsPurchaseAction( options )` turns `getCreditsPurchaseOptions()`'s result into a button labelled Upgrade or Add credits that opens in a new tab. The chat notice's `action` and `CreditsMeter`'s `action` both take it; add an `onClick` to record the click.
+- `getCreditsPurchaseAction( options )` turns `getCreditsPurchaseOptions()`'s result into a button labelled Upgrade or Add credits that opens in a new tab. The chat notice's `action` and `CreditsMeter`'s `action` both take it; add an `onClick` to record the click. Build the second offer from `{ purchaseUrl: topUpUrl, purchaseKind: 'top_up' }` for their `secondaryAction`. The low, zero-balance and top-ups notices, the popover and `/credits` show both; the refusal card shows the first alone.
 - `getCreditsNoticeMessage( level, remaining, askToUpgrade? )` gives the low (`low`), zero-balance (`out`) or top-ups (`top_ups`) notice, naming who to ask.
 
 ## Top-ups
 
 - `isCreditsOnTopUps( status )` says a paid site's plan credits are used up while top-ups remain. Plan credits are spent first, so the combined balance is then the top-ups left, even when the snapshot's top-up fields were unreadable.
-- Image Studio uses `getCreditsTopUpsNotice( remaining, askToUpgrade, action, onDismiss )` to show “Now using top-ups: 25k left.” when plan credits run out and the combined balance is healthy.
+- Image Studio uses `getCreditsTopUpsNotice( remaining, askToUpgrade, action, secondaryAction, onDismiss )` to show “Now using top-ups: 25k left.”, with the purchase buttons or who to ask, and a close button, when plan credits run out and the combined balance is healthy. Closing it lasts until the modal opens again.
 - The Agent composer confirms a top-up for five seconds when a balance update reports more purchased credits than the last update for the same visit that could read them. While the confirmation offers Continue (after a credits refusal whose question can be resent), the five seconds start when the next turn starts or the thread is emptied. It shows the amount added without a purchase link, and announces it to screen readers each time the composer shows it, for example on reopening the chat. The composer shows its low-credit warning when the combined balance is below the usual threshold, even during the confirmation. The meter and popover still show the top-up balance.
 
 ## Refusals
@@ -50,7 +57,7 @@ In the dock, a reply the server refuses because the site has used all its credit
 
 ## The /credits command
 
-Typing exactly `/credits` (trimmed, lowercase) in the WordPress Agent's composer answers in the browser, through `useCreditsCommand()`: the text is never sent, so there is no model call, no credits spent and no usage added to the site. The thread shows the question as the user's own bubble, then a UI-only reply (`CreditsAnswer`): "Here’s where your site credits stand.", a Source / Remaining / Resets table of the monthly plan and the top-ups (hidden at 0) with a Total row (also when more is available than the plan holds and the top-ups are unknown), and a "Need more?" card with the purchases as links, or who to ask. Personal and Premium get Upgrade and Add credits, both only for the plan buyer (`can_upgrade`) who can also buy credits (`can_buy_credits`), as in the meter; Business and Commerce get Add credits only. Who to ask shows only when nothing can be bought. It is built from the balance `useCredits()` already holds as `creditsAnswer`, and shows it as of the ask. A click sends the usual `cta_clicked` event with `placement: 'none'` and its own `cta_type` (`upgrade` or `top_up`), counted against the balance the card showed even after a later read fails. The reply is announced to screen readers when it appears, not again when the chat remounts. Neither message is in the agent's client history, so neither is sent as history; the question carries `isUiOnly` so that a rebuilt thread keeps it, as it keeps the reply. A reload or a history load loses both, since the server has no record of either.
+Typing exactly `/credits` (trimmed, lowercase) in the WordPress Agent's composer answers in the browser, through `useCreditsCommand()`: the text is never sent, so there is no model call, no credits spent and no usage added to the site. The thread shows the question as the user's own bubble, then a UI-only reply (`CreditsAnswer`): "Here’s where your site credits stand.", a Source / Remaining / Resets table of the monthly plan and the top-ups (hidden at 0) with a Total row (also when more is available than the plan holds and the top-ups are unknown), and a "Need more?" card with the purchases as links, or who to ask. It offers what the meter does, by the rule under Who can buy. Who to ask shows only when nothing can be bought. It is built from the balance `useCredits()` already holds as `creditsAnswer`, and shows it as of the ask. A click sends the usual `cta_clicked` event with `placement: 'none'` and its own `cta_type` (`upgrade` or `top_up`), counted against the balance the card showed even after a later read fails. The reply is announced to screen readers when it appears, not again when the chat remounts. Neither message is in the agent's client history, so neither is sent as history; the question carries `isUiOnly` so that a rebuilt thread keeps it, as it keeps the reply. A reload or a history load loses both, since the server has no record of either.
 
 The credits gate lets `/credits` through at a zero balance, since that is when it is most wanted.
 
@@ -70,6 +77,7 @@ Only the composer handles it: the host bridge and Retry send the text as it is. 
 
 The credits events send these values, so other chats report the same as the dock:
 
-- `getCreditsCtaType( purchaseKind, askToUpgrade? )` gives `cta_type`.
+- `getCreditsCtaType( purchaseKind, askToUpgrade? )` gives `cta_type`: a click sends the kind clicked, and `notice_shown` sends the first offer's.
+- A click also sends `cta_position`: `secondary` for Add credits shown after Upgrade, and `primary` for the first or only offer.
 - `getTopUpCreditsLeft( status )` gives `top_up_credits_left`: the top-ups row's balance, or `none` when no row shows.
 - `getAgentEnvironment( contextProvider? )` gives `agent_environment`: the `environment` from a chat's `contextProvider`, unchanged, or `none` when it's missing or can't be read.

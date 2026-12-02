@@ -7,6 +7,7 @@ import { editEntityRecordAbility } from '../../abilities/edit-entity-record';
 import { editorNavigateAbility } from '../../abilities/editor-navigate';
 import { getBlockTreeAbility } from '../../abilities/get-block-tree';
 import { getEditorStateAbility } from '../../abilities/get-editor-state';
+import { getGlobalStylesAbility } from '../../abilities/get-global-styles';
 import { openHelpCenterAbility } from '../../abilities/open-help-center';
 import { openPageAbility } from '../../abilities/open-page';
 import { restoreCheckpointAbility } from '../../abilities/restore-checkpoint';
@@ -334,6 +335,7 @@ describe( 'loadExternalProviders', () => {
 				streamPageDesignAbility,
 				getBlockTreeAbility,
 				getEditorStateAbility,
+				getGlobalStylesAbility,
 				showTemplateAbility,
 				createAbility( 'host/navigate' ),
 				createAbility( 'woocommerce/get-products' ),
@@ -380,6 +382,7 @@ describe( 'loadExternalProviders', () => {
 				streamPageDesignAbility,
 				getBlockTreeAbility,
 				getEditorStateAbility,
+				getGlobalStylesAbility,
 				showTemplateAbility,
 				createAbility( 'shared/action' ),
 			] )
@@ -443,6 +446,7 @@ describe( 'loadExternalProviders', () => {
 				streamPageDesignAbility,
 				getBlockTreeAbility,
 				getEditorStateAbility,
+				getGlobalStylesAbility,
 				showTemplateAbility,
 				createAbility( 'host/navigate' ),
 			] )
@@ -1151,6 +1155,7 @@ describe( 'loadExternalProviders', () => {
 				streamPageDesignAbility,
 				getBlockTreeAbility,
 				getEditorStateAbility,
+				getGlobalStylesAbility,
 				showTemplateAbility,
 				createAbility( 'big-sky/compose-patterns' ),
 				createAbility( 'wpcom/manage-site' ),

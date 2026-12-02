@@ -71,7 +71,6 @@
 		{
 			groupName: 'webpack packages',
 			matchPackageNames: [
-				'html-loader',
 				'postcss-loader',
 				'css-loader',
 				'/webpack/',
@@ -82,7 +81,6 @@
 		},
 		{
 			matchPackageNames: [
-				'html-loader',
 				'postcss-loader',
 				'css-loader',
 				'/webpack/',
@@ -110,13 +108,6 @@
 			extends: [ 'packages:unitTest' ],
 			groupName: 'unit test packages',
 			prPriority: 2,
-		},
-		{
-			// nock 15 rewrites request interception, so its majors need their own migration.
-			matchPackageNames: [ 'nock' ],
-			matchUpdateTypes: [ 'major' ],
-			groupName: 'nock',
-			dependencyDashboardApproval: true,
 		},
 		{ extends: [ 'monorepo:babel' ], prPriority: 1 },
 		{ extends: [ 'monorepo:lodash' ], prPriority: 1 },
@@ -184,7 +175,6 @@
 				'class-variance-authority',
 				'fast-average-color',
 				'history',
-				'react-textarea-autosize',
 				'remark-gfm',
 				'unified',
 				'vite-plugin-lib-inject-css',

@@ -28,6 +28,7 @@ import useCheckoutFlowTrackKey from '../hooks/use-checkout-flow-track-key';
 import {
 	CheckoutHostProvider,
 	type CheckoutReturnUrls,
+	type CheckoutLeaveRequest,
 	type CheckoutSignupFlow,
 } from '../hooks/use-checkout-host';
 import { isJetpackNotAtomicSite, useCheckoutSite } from '../hooks/use-checkout-site';
@@ -56,8 +57,8 @@ import existingCardProcessor from '../lib/existing-card-processor';
 import existingPayPalPPCPProcessor from '../lib/existing-paypal-ppcp-processor';
 import freePurchaseProcessor from '../lib/free-purchase-processor';
 import genericRedirectProcessor from '../lib/generic-redirect-processor';
+import { getCheckoutSiteSlug } from '../lib/get-checkout-site-slug';
 import { getSitelessCheckoutTypeFromCart } from '../lib/get-siteless-checkout-type-from-cart';
-import { isWpcomSitelessCheckoutType } from '../lib/is-wpcom-siteless-checkout-type';
 import multiPartnerCardProcessor from '../lib/multi-partner-card-processor';
 import { payPalJsProcessor } from '../lib/paypal-js-processor';
 import { pixAutomaticoProcessor } from '../lib/pix-automatico-processor';
@@ -110,7 +111,6 @@ export interface CheckoutMainProps extends CheckoutReturnUrls {
 	jetpackSiteSlug?: string;
 	jetpackPurchaseToken?: string;
 	isUserComingFromLoginForm?: boolean;
-	customizedPreviousPath?: string;
 	/** Reports whether the form is SUBMITTING, including payment preparation and transaction processing. */
 	onFormSubmittingChange?: ( isFormSubmitting: boolean ) => void;
 	connectAfterCheckout?: boolean;
@@ -127,6 +127,8 @@ export interface CheckoutMainProps extends CheckoutReturnUrls {
 	signupFlow: CheckoutSignupFlow | null;
 	/** Whether checkout shows Gravatar's branding, for a Gravatar domain purchase. */
 	isGravatarDomain: boolean;
+	/** Takes the buyer wherever they go when they leave without paying (see `useCheckoutLeave()`). */
+	onLeave: ( request: CheckoutLeaveRequest ) => void;
 }
 
 export default function CheckoutMain( {
@@ -150,7 +152,6 @@ export default function CheckoutMain( {
 	jetpackSiteSlug,
 	jetpackPurchaseToken,
 	isUserComingFromLoginForm,
-	customizedPreviousPath,
 	onFormSubmittingChange,
 	connectAfterCheckout,
 	fromSiteSlug,
@@ -159,6 +160,7 @@ export default function CheckoutMain( {
 	pendingPageOrigin,
 	signupFlow,
 	isGravatarDomain,
+	onLeave,
 }: CheckoutMainProps ) {
 	const translate = useTranslate();
 
@@ -215,24 +217,11 @@ export default function CheckoutMain( {
 	const { stripe, stripeConfiguration, isStripeLoading, stripeLoadingError } = useStripe();
 	const reduxDispatch = useDispatch();
 
-	const updatedSiteSlug = useMemo( () => {
-		if ( sitelessCheckoutType === 'jetpack' ) {
-			return jetpackSiteSlug;
-		}
-
-		// These siteless checkouts have no site, so siteSlug would otherwise fall
-		// back to "no-user".
-		if (
-			sitelessCheckoutType === 'akismet' ||
-			sitelessCheckoutType === 'marketplace' ||
-			sitelessCheckoutType === 'unified' ||
-			isWpcomSitelessCheckoutType( sitelessCheckoutType )
-		) {
-			return undefined;
-		}
-
-		return siteSlug;
-	}, [ jetpackSiteSlug, sitelessCheckoutType, siteSlug ] );
+	const updatedSiteSlug = getCheckoutSiteSlug( {
+		siteSlug,
+		sitelessCheckoutType,
+		jetpackSiteSlug,
+	} );
 
 	const showErrorMessageBriefly = useCallback(
 		( error: TranslateResult ) => {
@@ -431,13 +420,7 @@ export default function CheckoutMain( {
 			.length > 0;
 
 	const { isRemovingProductFromCart, removeProductFromCartAndMaybeRedirect } =
-		useRemoveFromCartAndRedirect(
-			cartKey,
-			updatedSiteSlug,
-			createUserAndSiteBeforeTransaction,
-			sitelessCheckoutType,
-			customizedPreviousPath
-		);
+		useRemoveFromCartAndRedirect( cartKey, onLeave );
 
 	const isForBusiness = responseCart?.tax?.location?.is_for_business ?? false;
 
@@ -884,6 +867,7 @@ export default function CheckoutMain( {
 			getCheckoutUrl={ getCheckoutUrl }
 			pendingPageOrigin={ pendingPageOrigin }
 			signupFlow={ signupFlow }
+			onLeave={ onLeave }
 		>
 			<Step.StepContainerV2Provider value={ stepContainerV2Context }>
 				{ /* Waits for the cart when the path depends on it: a later path change records a second view. */ }
@@ -921,7 +905,6 @@ export default function CheckoutMain( {
 							}
 							onStepChanged={ handleStepChanged }
 							onFormSubmittingChange={ onFormSubmittingChange }
-							customizedPreviousPath={ customizedPreviousPath }
 							isRemovingProductFromCart={ isRemovingProductFromCart }
 							areThereErrors={ areThereErrors }
 							isWrongAccountRenewal={ isWrongAccountRenewal }

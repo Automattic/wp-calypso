@@ -166,14 +166,14 @@ describe( 'DomainDns', () => {
 		mockDomainApiRequest( getDefaultDomainData( { has_wpcom_nameservers: true } ) );
 		mockDnsApiRequest( [ { type: 'A', name: domainName, data: '192.0.2.1' } ] );
 		mockPreferencesApiRequest();
+		let savedPreferences: unknown;
 		const savePreference = nock( 'https://public-api.wordpress.com' )
-			.post( '/rest/v1.1/me/preferences', ( body ) => {
-				expect( body.calypso_preferences ).toEqual( {
-					[ A_RECORDS_NOTICE_PREFERENCE ]: expect.any( String ),
-				} );
-				return true;
-			} )
-			.reply( 200, ( _uri, body ) => body );
+			.post( '/rest/v1.1/me/preferences' )
+			.reply( 200, async ( request: Request ) => {
+				const body = await request.json();
+				savedPreferences = body.calypso_preferences;
+				return body;
+			} );
 		const user = userEvent.setup();
 
 		// The dismissal is saved optimistically into the app's query client.
@@ -190,6 +190,7 @@ describe( 'DomainDns', () => {
 			expect( screen.queryByText( A_RECORDS_WARNING ) ).not.toBeInTheDocument()
 		);
 		await waitFor( () => expect( savePreference.isDone() ).toBe( true ) );
+		expect( savedPreferences ).toEqual( { [ A_RECORDS_NOTICE_PREFERENCE ]: expect.any( String ) } );
 		expect( screen.getByText( CNAME_WARNING ) ).toBeVisible();
 	} );
 
@@ -225,12 +226,13 @@ describe( 'DomainDns', () => {
 		mockDnsApiRequest( [
 			{ id: '2', type: 'A', name: domainName, data: '192.0.78.9', protected_field: true },
 		] );
+		let clearedPreferences: unknown;
 		const clearPreference = nock( 'https://public-api.wordpress.com' )
-			.post( '/rest/v1.1/me/preferences', ( body ) => {
-				expect( body.calypso_preferences ).toEqual( { [ A_RECORDS_NOTICE_PREFERENCE ]: null } );
-				return true;
-			} )
-			.reply( 200, { calypso_preferences: {} } );
+			.post( '/rest/v1.1/me/preferences' )
+			.reply( 200, async ( request: Request ) => {
+				clearedPreferences = ( await request.json() ).calypso_preferences;
+				return { calypso_preferences: {} };
+			} );
 		const user = userEvent.setup();
 
 		// The restore refetches the DNS records through the app's query client.
@@ -246,6 +248,7 @@ describe( 'DomainDns', () => {
 		await user.click( await screen.findByRole( 'button', { name: 'Restore' } ) );
 
 		await waitFor( () => expect( clearPreference.isDone() ).toBe( true ) );
+		expect( clearedPreferences ).toEqual( { [ A_RECORDS_NOTICE_PREFERENCE ]: null } );
 	} );
 
 	test( 'forgets the WWW CNAME warning dismissal when the default record is back', async () => {
@@ -255,17 +258,19 @@ describe( 'DomainDns', () => {
 		mockPreferencesApiRequest( {
 			[ CNAME_NOTICE_PREFERENCE ]: '2026-11-18T00:00:00.000Z',
 		} );
+		let clearedPreferences: unknown;
 		const clearPreference = nock( 'https://public-api.wordpress.com' )
-			.post( '/rest/v1.1/me/preferences', ( body ) => {
-				expect( body.calypso_preferences ).toEqual( { [ CNAME_NOTICE_PREFERENCE ]: null } );
-				return true;
-			} )
-			.reply( 200, { calypso_preferences: {} } );
+			.post( '/rest/v1.1/me/preferences' )
+			.reply( 200, async ( request: Request ) => {
+				clearedPreferences = ( await request.json() ).calypso_preferences;
+				return { calypso_preferences: {} };
+			} );
 
 		render( <DomainDns /> );
 
 		expect( await screen.findByText( 'www' ) ).toBeVisible();
 		await waitFor( () => expect( clearPreference.isDone() ).toBe( true ) );
+		expect( clearedPreferences ).toEqual( { [ CNAME_NOTICE_PREFERENCE ]: null } );
 	} );
 
 	test( 'filters DNS records by type', async () => {

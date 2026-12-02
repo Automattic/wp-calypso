@@ -31,7 +31,6 @@
 		"@automattic/calypso-router": "workspace:^",
 		"@automattic/components": "workspace:^",
 		"@automattic/i18n-utils": "workspace:^",
-		"@automattic/webpack-extensive-lodash-replacement-plugin": "workspace:^",
 		"@wordpress/a11y": "^5.2.0",
 		"@wordpress/components": "^45.0.0",
 		"@wordpress/compose": "^9.2.0",

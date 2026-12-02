@@ -706,7 +706,8 @@ const DomainSearchStep: StepType< {
 						rightElement={ getTopBarRightElement() }
 					/>
 				}
-				columnWidth={ 10 }
+				// Name Pulse caps its own width at the design's 1248px, wider than 10 columns (1116px).
+				columnWidth={ showNamePulseSearch ? 12 : 10 }
 				className="step-container-v2--domain-search"
 				heading={
 					// On mobile, once the user has searched the persistent fixed

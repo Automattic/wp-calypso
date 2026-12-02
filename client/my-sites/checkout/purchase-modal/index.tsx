@@ -277,6 +277,7 @@ function PurchaseModalWrapper( props: PurchaseModalProps ) {
 			getCheckoutUrl={ getCalypsoCheckoutUrl }
 			pendingPageOrigin={ null }
 			signupFlow={ signupFlow }
+			onLeave={ handleOnClose }
 		>
 			<CheckoutProvider
 				paymentMethods={ [] }
