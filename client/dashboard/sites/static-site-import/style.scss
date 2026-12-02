@@ -2,16 +2,69 @@
 @import '@wordpress/base-styles/mixins';
 @import '@automattic/components/src/static-site-import-progress/panel';
 
-// The steps on the left; on wide screens, the window onto the site fills a blue panel on the right.
+// Sized like the signup step's top bar and content padding, so the two screens line up.
+$top-bar-height: 56px;
+$content-block-padding: 32px;
+
+// Covers the whole window, over the dashboard's masterbar and sidebar.
 .static-site-import-moving {
+	position: fixed;
+	inset: 0;
+	z-index: 10000;
+	overflow-y: auto;
+	overscroll-behavior: contain;
+	background: var( --dashboard__background-color, var( --color-surface ) );
+}
+
+.static-site-import-moving__top-bar {
+	display: flex;
+	align-items: center;
+	box-sizing: border-box;
+	height: $top-bar-height;
+	padding-inline: 16px;
+
+	@include break-small {
+		padding-inline: 24px;
+	}
+}
+
+.static-site-import-moving__logo {
+	height: 24px;
+	color: var( --color-text );
+
+	&.is-wordmark {
+		display: none;
+
+		@include break-small {
+			display: block;
+		}
+	}
+
+	&.is-compact {
+		@include break-small {
+			display: none;
+		}
+	}
+}
+
+// The steps on the left; on wide screens, a blue panel pinned to the right half of the window.
+.static-site-import-moving__split {
 	display: flex;
 	flex-direction: column;
 	gap: 48px;
+	padding: $content-block-padding 16px;
+
+	@include break-small {
+		padding-inline: 24px;
+	}
 
 	@include break-large {
-		display: grid;
-		grid-template-columns: 1fr 1fr;
-		align-items: center;
+		box-sizing: border-box;
+		width: 50%;
+		// Centered in the window, like the panel, by leaving the same room below as the top bar takes above.
+		min-height: calc( 100vh - 2 * #{$top-bar-height} );
+		padding-block: 0 $top-bar-height;
+		justify-content: center;
 	}
 }
 
@@ -48,19 +101,12 @@
 	@include static-site-import-panel;
 	@include static-site-import-panel-curtain;
 
-	// Reaches the bottom of the window, as in the onboarding step, under the masterbar and the
-	// site's header: its title row and the line of details below it.
 	@include break-large {
+		position: fixed;
+		inset-block: 24px;
+		inset-inline-end: 24px;
+		width: calc( 50% - 36px );
 		box-sizing: border-box;
-		height: calc(
-			100vh - var( --masterbar-height, 0px ) - 2 *
-				var( --page-layout-block-padding, 24px ) - var(
-					--dashboard-page-header__row-height,
-					40px
-				) -
-				32px - var( --dashboard-page-header__content-gap, 24px )
-		);
-		min-height: 480px;
 	}
 
 	.static-site-import-preview-window {
