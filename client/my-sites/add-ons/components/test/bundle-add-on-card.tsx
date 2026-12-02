@@ -227,7 +227,6 @@ describe( 'BundleAddOnCard', () => {
 		vi.useFakeTimers();
 		transferStatus = 'completed';
 		mockRequests( {
-			pluginResponses: [ [ corePlugin( 'inactive' ) ] ],
 			install: transferringResponse( 'pending' ),
 		} );
 
@@ -253,7 +252,6 @@ describe( 'BundleAddOnCard', () => {
 	it( 'polls the plugins when the transfer completes, and shows "Installed"', async () => {
 		vi.useFakeTimers();
 		mockRequests( {
-			pluginResponses: [ [ corePlugin( 'inactive' ) ] ],
 			install: transferringResponse( 'active' ),
 		} );
 
@@ -268,7 +266,7 @@ describe( 'BundleAddOnCard', () => {
 		expect( container.querySelector( '.spinner' ) ).toBeVisible();
 
 		transferStatus = 'completed';
-		mockRequests( { pluginResponses: [ [ corePlugin( 'active' ) ] ] } );
+		sitePlugins = [ corePlugin( 'active' ) ];
 		await elapse( 1000 );
 
 		// The plugin is active on the Atomic site, but only the plugin poll reads it.
@@ -288,7 +286,6 @@ describe( 'BundleAddOnCard', () => {
 	it( 'refreshes the site again when the plugin poll after a transfer times out', async () => {
 		vi.useFakeTimers();
 		mockRequests( {
-			pluginResponses: [ [ corePlugin( 'inactive' ) ] ],
 			install: transferringResponse( 'active' ),
 		} );
 
@@ -316,7 +313,6 @@ describe( 'BundleAddOnCard', () => {
 	it( 'shows the transfer failure notice and the button when the transfer fails', async () => {
 		vi.useFakeTimers();
 		mockRequests( {
-			pluginResponses: [ [] ],
 			install: transferringResponse( 'pending' ),
 		} );
 
@@ -342,7 +338,7 @@ describe( 'BundleAddOnCard', () => {
 	it( 'shows the spinner while a transfer runs on the site, then the button', async () => {
 		vi.useFakeTimers();
 		transferStatus = 'active';
-		mockRequests( { pluginResponses: [ [ corePlugin( 'inactive' ) ] ] } );
+		mockRequests();
 
 		const { container } = renderCard();
 		await elapse( 1000 );
@@ -362,7 +358,6 @@ describe( 'BundleAddOnCard', () => {
 	it( 'shows the transfer timeout notice when the transfer takes too long', async () => {
 		vi.useFakeTimers();
 		mockRequests( {
-			pluginResponses: [ [] ],
 			install: transferringResponse( 'active' ),
 		} );
 
@@ -388,7 +383,7 @@ describe( 'BundleAddOnCard', () => {
 	it( 'shows the transfer timeout notice for a transfer seen at page load', async () => {
 		vi.useFakeTimers();
 		transferStatus = 'active';
-		mockRequests( { pluginResponses: [ [ corePlugin( 'inactive' ) ] ] } );
+		mockRequests();
 
 		const { container } = renderCard();
 		await elapse( 1000 );
