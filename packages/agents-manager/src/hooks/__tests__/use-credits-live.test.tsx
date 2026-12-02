@@ -2293,6 +2293,7 @@ describe( 'credits Tracks events', () => {
 						cta_type: 'upgrade',
 						ref: 'wp_ai_credits',
 						placement: 'none',
+						cta_position: 'primary',
 					},
 				],
 			] );
@@ -2646,7 +2647,12 @@ describe( 'credits Tracks events', () => {
 	describe( 'purchase clicks', () => {
 		const clicked = 'calypso_agents_manager_credits_cta_clicked';
 		const clicks = () => creditsEvents().filter( ( [ name ] ) => name === clicked );
-		const upgrade = { cta_type: 'upgrade', ref: 'wp_ai_credits', placement: 'none' };
+		const upgrade = {
+			cta_type: 'upgrade',
+			ref: 'wp_ai_credits',
+			placement: 'none',
+			cta_position: 'primary',
+		};
 
 		it( 'records every click on the notice’s link with the balance’s state at the click', async () => {
 			fetchMock.mockResolvedValueOnce( response( low() ) );
@@ -2687,6 +2693,7 @@ describe( 'credits Tracks events', () => {
 						cta_type: 'top_up',
 						ref: 'wp_ai_credits',
 						placement: 'none',
+						cta_position: 'primary',
 					},
 				],
 			] );
@@ -2698,7 +2705,14 @@ describe( 'credits Tracks events', () => {
 			await flush();
 			act( () => result.current.notice?.secondaryAction?.onClick?.() );
 			expect( clicks() ).toEqual( [
-				[ clicked, expect.objectContaining( { cta_type: 'top_up', placement: 'none' } ) ],
+				[
+					clicked,
+					expect.objectContaining( {
+						cta_type: 'top_up',
+						placement: 'none',
+						cta_position: 'secondary',
+					} ),
+				],
 			] );
 		} );
 
@@ -2725,6 +2739,7 @@ describe( 'credits Tracks events', () => {
 							cta_type: ctaType,
 							ref: 'wp_ai_credits',
 							placement: 'none',
+							cta_position: 'primary',
 						},
 					],
 				] );
@@ -2739,6 +2754,7 @@ describe( 'credits Tracks events', () => {
 				plan_tier: 'business',
 				cta_type: 'top_up',
 				ref: 'wp_ai_credits',
+				cta_position: 'primary',
 			};
 			const refused = async () => {
 				fetchMock.mockResolvedValueOnce( response( low( 'business' ) ) );

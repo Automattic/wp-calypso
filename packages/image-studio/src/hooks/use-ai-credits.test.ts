@@ -264,12 +264,14 @@ describe( 'useAiCredits', () => {
 		expect( trackImageStudioUpgradeNoticeClick ).toHaveBeenCalledWith( {
 			mode: ImageStudioMode.Edit,
 			trigger: 'open',
+			ctaPosition: 'primary',
 			...noticeCredits( 'zero', 0 ),
 		} );
 		result.current.notice?.secondaryAction?.onClick?.();
 		expect( trackImageStudioUpgradeNoticeClick ).toHaveBeenLastCalledWith( {
 			mode: ImageStudioMode.Edit,
 			trigger: 'open',
+			ctaPosition: 'secondary',
 			...noticeCredits( 'zero', 0 ),
 			ctaType: 'top_up',
 		} );
@@ -299,12 +301,14 @@ describe( 'useAiCredits', () => {
 		expect( trackImageStudioUpgradeNoticeClick ).toHaveBeenCalledWith( {
 			mode: ImageStudioMode.Edit,
 			trigger: 'popover',
+			ctaPosition: 'primary',
 			...noticeCredits( 'zero', 0 ),
 		} );
 		result.current.meter?.secondaryAction?.onClick?.();
 		expect( trackImageStudioUpgradeNoticeClick ).toHaveBeenLastCalledWith( {
 			mode: ImageStudioMode.Edit,
 			trigger: 'popover',
+			ctaPosition: 'secondary',
 			...noticeCredits( 'zero', 0 ),
 			ctaType: 'top_up',
 		} );
@@ -320,6 +324,7 @@ describe( 'useAiCredits', () => {
 		expect( trackImageStudioUpgradeNoticeClick ).toHaveBeenCalledWith( {
 			mode: ImageStudioMode.Generate,
 			trigger: 'popover',
+			ctaPosition: 'primary',
 			meter: 'site_credits',
 			state: 'ok',
 			planTier: 'premium',
@@ -538,6 +543,7 @@ describe( 'useAiCredits', () => {
 		expect( trackImageStudioUpgradeNoticeClick ).toHaveBeenCalledWith( {
 			mode: ImageStudioMode.Edit,
 			trigger: 'open',
+			ctaPosition: 'primary',
 			...credits,
 		} );
 
@@ -545,6 +551,7 @@ describe( 'useAiCredits', () => {
 		expect( trackImageStudioUpgradeNoticeClick ).toHaveBeenLastCalledWith( {
 			mode: ImageStudioMode.Edit,
 			trigger: 'popover',
+			ctaPosition: 'primary',
 			...credits,
 		} );
 	} );
@@ -641,6 +648,7 @@ describe( 'useAiCredits', () => {
 			expect( trackImageStudioUpgradeNoticeClick ).toHaveBeenCalledWith( {
 				mode: ImageStudioMode.Edit,
 				trigger: 'open',
+				ctaPosition: 'primary',
 				meter: 'site_credits',
 				state: 'ok',
 				planTier: 'business',

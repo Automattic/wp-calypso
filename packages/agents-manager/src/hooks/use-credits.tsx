@@ -708,7 +708,7 @@ export function useCredits( {
 		( placement: 'refusal' | 'none' = 'none', shown?: LiveCredits ) =>
 			recordCreditsEvent(
 				'calypso_agents_manager_credits_cta_clicked',
-				{ cta_type: ctaType, ref: CREDITS_UPGRADE_SOURCE, placement },
+				{ cta_type: ctaType, ref: CREDITS_UPGRADE_SOURCE, placement, cta_position: 'primary' },
 				shown
 			),
 		[ ctaType, recordCreditsEvent ]
@@ -724,7 +724,12 @@ export function useCredits( {
 		( shown?: LiveCredits ) =>
 			recordCreditsEvent(
 				'calypso_agents_manager_credits_cta_clicked',
-				{ cta_type: 'top_up', ref: CREDITS_UPGRADE_SOURCE, placement: 'none' },
+				{
+					cta_type: 'top_up',
+					ref: CREDITS_UPGRADE_SOURCE,
+					placement: 'none',
+					cta_position: 'secondary',
+				},
 				shown
 			),
 		[ recordCreditsEvent ]

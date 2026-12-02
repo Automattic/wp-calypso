@@ -33,7 +33,6 @@ import type { ImageStudioMode } from '../types';
 import type {
 	CreditsAccess,
 	CreditsPurchaseAction,
-	CreditsPurchaseKind,
 	CreditsPurchaseOptions,
 	CreditsStatus,
 } from '@automattic/agents-manager';
@@ -381,7 +380,8 @@ export function useAiCredits( {
 	// One handler for the notice and the credits popover; `trigger` says which showed the
 	// link. A popover click can report `state: ok`, since the popover opens on a healthy balance.
 	const trackUpgradeClick = useEvent(
-		( trigger: UpgradeLinkTrigger, kind: CreditsPurchaseKind | undefined = purchaseKind ) => {
+		( trigger: UpgradeLinkTrigger, ctaPosition: 'primary' | 'secondary' = 'primary' ) => {
+			const kind = ctaPosition === 'secondary' ? 'top_up' : purchaseKind;
 			// Callers pass it only with a link; this narrows the types.
 			if ( ! status || ! kind ) {
 				return;
@@ -389,6 +389,7 @@ export function useAiCredits( {
 			trackImageStudioUpgradeNoticeClick( {
 				mode,
 				trigger,
+				ctaPosition,
 				...getNoticeCredits( status, level, { purchaseKind: kind } ),
 			} );
 		}
@@ -407,7 +408,7 @@ export function useAiCredits( {
 		() =>
 			topUpAction && {
 				...topUpAction,
-				onClick: () => trackUpgradeClick( shown.current.trigger, 'top_up' ),
+				onClick: () => trackUpgradeClick( shown.current.trigger, 'secondary' ),
 			},
 		[ topUpAction, trackUpgradeClick ]
 	);
@@ -460,7 +461,7 @@ export function useAiCredits( {
 						},
 						secondaryAction: topUpAction && {
 							...topUpAction,
-							onClick: () => trackUpgradeClick( 'popover', 'top_up' ),
+							onClick: () => trackUpgradeClick( 'popover', 'secondary' ),
 						},
 						purchaseHint,
 						isOpen: isMeterOpen,
