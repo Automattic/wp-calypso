@@ -405,7 +405,7 @@ describe( '<AIToolsSettings>', () => {
 		await waitFor( () => expect( save.isDone() ).toBe( true ) );
 		expect( body ).toMatchObject( {
 			mcp_abilities: {
-				sites: [ expect.objectContaining( { blog_id: site.ID, site_level_enabled: true } ) ],
+				sites: [ { blog_id: site.ID, site_level_enabled: true } ],
 			},
 		} );
 	} );
