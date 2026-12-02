@@ -93,8 +93,6 @@ const withPacks = ( planRemaining: number, packsRemaining: number ) =>
 const PLAN_BUYER = { can_buy_credits: true, can_upgrade: true };
 const SECOND_ADMIN = { can_buy_credits: true, can_upgrade: false };
 const EDITOR = { can_buy_credits: false, can_upgrade: false };
-const PLAN_OWNER_HINT =
-	'This plan was purchased by a different WordPress.com account. To manage this plan, log in to that account or contact the account owner.';
 
 const UPGRADE_URL =
 	'https://wordpress.com/plans/123?source=wp_ai_credits&ai_session_id=image-studio-session';
@@ -109,6 +107,7 @@ const upgradeButton = {
 };
 const upgradeAction = { ...upgradeButton, onClick: expect.any( Function ) };
 const addCreditsButton = { ...upgradeButton, label: 'Add credits', href: ADD_CREDITS_URL };
+const addCreditsAction = { ...addCreditsButton, onClick: expect.any( Function ) };
 
 /** The credit details sent with the notice events, so they join the Agent's credits events. */
 const noticeCredits = ( state: 'low' | 'zero', creditsLeft: number ) => ( {
@@ -131,6 +130,7 @@ const meterDetails = ( state: 'ok' | 'low' | 'zero', creditsLeft: number ) => ( 
 const meterAt = ( percent: number, isOpen = false ) => ( {
 	status: expect.objectContaining( { plan: 'paid', percent } ),
 	action: upgradeAction,
+	secondaryAction: addCreditsAction,
 	isOpen,
 	onToggle: expect.any( Function ),
 } );
@@ -247,6 +247,7 @@ describe( 'useAiCredits', () => {
 					dismissible: false,
 					onDismiss: expect.any( Function ),
 					action: upgradeAction,
+					secondaryAction: addCreditsAction,
 				},
 				isLimitReached: true,
 				isLoading: false,
@@ -263,7 +264,16 @@ describe( 'useAiCredits', () => {
 		expect( trackImageStudioUpgradeNoticeClick ).toHaveBeenCalledWith( {
 			mode: ImageStudioMode.Edit,
 			trigger: 'open',
+			ctaPosition: 'primary',
 			...noticeCredits( 'zero', 0 ),
+		} );
+		result.current.notice?.secondaryAction?.onClick?.();
+		expect( trackImageStudioUpgradeNoticeClick ).toHaveBeenLastCalledWith( {
+			mode: ImageStudioMode.Edit,
+			trigger: 'open',
+			ctaPosition: 'secondary',
+			...noticeCredits( 'zero', 0 ),
+			ctaType: 'top_up',
 		} );
 
 		let canSubmit = true;
@@ -291,7 +301,16 @@ describe( 'useAiCredits', () => {
 		expect( trackImageStudioUpgradeNoticeClick ).toHaveBeenCalledWith( {
 			mode: ImageStudioMode.Edit,
 			trigger: 'popover',
+			ctaPosition: 'primary',
 			...noticeCredits( 'zero', 0 ),
+		} );
+		result.current.meter?.secondaryAction?.onClick?.();
+		expect( trackImageStudioUpgradeNoticeClick ).toHaveBeenLastCalledWith( {
+			mode: ImageStudioMode.Edit,
+			trigger: 'popover',
+			ctaPosition: 'secondary',
+			...noticeCredits( 'zero', 0 ),
+			ctaType: 'top_up',
 		} );
 	} );
 
@@ -305,6 +324,7 @@ describe( 'useAiCredits', () => {
 		expect( trackImageStudioUpgradeNoticeClick ).toHaveBeenCalledWith( {
 			mode: ImageStudioMode.Generate,
 			trigger: 'popover',
+			ctaPosition: 'primary',
 			meter: 'site_credits',
 			state: 'ok',
 			planTier: 'premium',
@@ -523,6 +543,7 @@ describe( 'useAiCredits', () => {
 		expect( trackImageStudioUpgradeNoticeClick ).toHaveBeenCalledWith( {
 			mode: ImageStudioMode.Edit,
 			trigger: 'open',
+			ctaPosition: 'primary',
 			...credits,
 		} );
 
@@ -530,6 +551,7 @@ describe( 'useAiCredits', () => {
 		expect( trackImageStudioUpgradeNoticeClick ).toHaveBeenLastCalledWith( {
 			mode: ImageStudioMode.Edit,
 			trigger: 'popover',
+			ctaPosition: 'primary',
 			...credits,
 		} );
 	} );
@@ -626,6 +648,7 @@ describe( 'useAiCredits', () => {
 			expect( trackImageStudioUpgradeNoticeClick ).toHaveBeenCalledWith( {
 				mode: ImageStudioMode.Edit,
 				trigger: 'open',
+				ctaPosition: 'primary',
 				meter: 'site_credits',
 				state: 'ok',
 				planTier: 'business',
@@ -676,15 +699,26 @@ describe( 'useAiCredits', () => {
 	} );
 
 	describe( 'for people who can’t upgrade the plan', () => {
+		it( 'offers an admin Add credits alone when another account bought the plan', async () => {
+			respondWith( { ai_credits: planSnapshot( 0 ), ...SECOND_ADMIN } );
+			const { result } = renderCredits( ImageStudioMode.Edit );
+			await waitFor( () => expect( result.current.notice ).toBeDefined() );
+
+			expect( result.current.notice?.message ).toBe( 'You’ve used all your site credits.' );
+			expect( result.current.notice?.action ).toEqual( addCreditsAction );
+			expect( result.current.notice?.secondaryAction ).toBeUndefined();
+			expect( result.current.meter?.action ).toEqual( addCreditsAction );
+			expect( result.current.meter?.secondaryAction ).toBeUndefined();
+			expect( result.current.meter?.purchaseHint ).toBeUndefined();
+			expect( trackImageStudioUpgradeNoticeShown ).toHaveBeenCalledWith( {
+				mode: ImageStudioMode.Edit,
+				trigger: 'open',
+				...noticeCredits( 'zero', 0 ),
+				ctaType: 'top_up',
+			} );
+		} );
+
 		it.each( [
-			{
-				who: 'an admin who didn’t buy the plan',
-				flags: SECOND_ADMIN,
-				zero: 'You’ve used all your site credits. Ask the plan owner to upgrade.',
-				low: '6k credits left. Ask the plan owner to upgrade.',
-				purchaseHint: PLAN_OWNER_HINT,
-				ctaType: 'contact_plan_owner',
-			},
 			{
 				who: 'someone who can’t buy',
 				flags: EDITOR,
@@ -732,14 +766,8 @@ describe( 'useAiCredits', () => {
 			}
 		);
 
-		it.each( [
-			{ name: 'sends no flags', flags: {} },
-			{
-				name: 'can’t tell who bought the plan',
-				flags: { can_buy_credits: true, can_upgrade: null },
-			},
-		] )( 'offers neither Upgrade nor guidance when the server $name', async ( { flags } ) => {
-			respondWith( { ai_credits: planSnapshot( 0 ), ...flags } );
+		it( 'offers neither Upgrade nor guidance when the server sends no flags', async () => {
+			respondWith( { ai_credits: planSnapshot( 0 ) } );
 			const { result } = renderCredits();
 			await waitFor( () => expect( result.current.notice ).toBeDefined() );
 
