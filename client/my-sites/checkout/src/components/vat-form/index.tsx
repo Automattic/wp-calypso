@@ -191,17 +191,19 @@ export function VatForm( {
 
 	const businessLink = (
 		<div className="vat-form__row">
-			<Button
-				__next40pxDefaultSize
-				variant="link"
-				aria-expanded={ isFormActive }
-				disabled={ isDisabled || ( isFormActive && Boolean( vatDetailsFromServer.id ) ) }
-				onClick={ () => toggleVatForm( ! isFormActive ) }
-			>
-				{ isFormActive
-					? translate( 'Not buying for a business' )
-					: translate( 'Buying for a business?' ) }
-			</Button>
+			<div>
+				<Button
+					__next40pxDefaultSize
+					variant="link"
+					aria-expanded={ isFormActive }
+					disabled={ isDisabled || ( isFormActive && Boolean( vatDetailsFromServer.id ) ) }
+					onClick={ () => toggleVatForm( ! isFormActive ) }
+				>
+					{ isFormActive
+						? translate( 'Not buying for a business' )
+						: translate( 'Buying for a business?' ) }
+				</Button>
+			</div>
 		</div>
 	);
 
