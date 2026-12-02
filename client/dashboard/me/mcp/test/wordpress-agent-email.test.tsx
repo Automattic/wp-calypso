@@ -5,13 +5,23 @@ import {
 	sitePostByEmailSettingsQuery,
 	sitesQuery,
 } from '@automattic/api-queries';
+import { isEnabled } from '@automattic/calypso-config';
+import { createRouter } from '@tanstack/react-router';
 import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import nock from 'nock';
 import { vi } from 'vitest';
+import { APP_CONTEXT_DEFAULT_CONFIG } from '../../../app/context';
+import { rootRoute } from '../../../app/router/root';
+import { createSitesRoutes } from '../../../app/router/sites';
 import { render } from '../../../test-utils';
 import WordPressAgentEmail from '../wordpress-agent-email';
 import type { Site } from '@automattic/api-core';
+
+vi.mock( '@automattic/calypso-config', async ( importOriginal ) => {
+	const actual = await importOriginal< typeof import( '@automattic/calypso-config' ) >();
+	return { ...actual, isEnabled: vi.fn() };
+} );
 
 const API = 'https://public-api.wordpress.com';
 const SITE = {
@@ -64,7 +74,21 @@ function seedQueries( postByEmailAddress?: string, site = SITE ) {
 	} );
 }
 
+// `sitePlansRoute.fullPath` is only populated once a router builds the real route tree.
+beforeAll( () => {
+	createRouter( {
+		routeTree: rootRoute.addChildren(
+			createSitesRoutes( {
+				...APP_CONTEXT_DEFAULT_CONFIG,
+				supports: { ...APP_CONTEXT_DEFAULT_CONFIG.supports, sites: true },
+			} )
+		),
+		context: { config: APP_CONTEXT_DEFAULT_CONFIG },
+	} );
+} );
+
 beforeEach( () => {
+	vi.mocked( isEnabled ).mockReturnValue( false );
 	queryClient.clear();
 	queryClient.setDefaultOptions( {
 		queries: {
@@ -113,7 +137,7 @@ describe( '<WordPressAgentEmail />', () => {
 		expect( screen.queryByRole( 'link', { name: 'Manage' } ) ).not.toBeInTheDocument();
 	} );
 
-	test( 'explains when email is unavailable and links to plans', () => {
+	function seedUnavailableSite() {
 		seedSite();
 		queryClient.setQueryData( bigSkyPluginQuery( SITE.ID ).queryKey, {
 			blog_id: SITE.ID,
@@ -121,6 +145,11 @@ describe( '<WordPressAgentEmail />', () => {
 			available: false,
 			on_free_trial: false,
 		} );
+	}
+
+	test( 'explains when email is unavailable and links to the Dashboard plans page', () => {
+		vi.mocked( isEnabled ).mockImplementation( ( flag ) => flag === 'dashboard/plans' );
+		seedUnavailableSite();
 
 		render( <WordPressAgentEmail />, { queryClient } );
 
@@ -129,7 +158,21 @@ describe( '<WordPressAgentEmail />', () => {
 				name: 'Agent email isn’t available on this site’s current plan.',
 			} )
 		).toBeVisible();
-		expect( screen.getByRole( 'link', { name: 'View plans' } ) ).toBeVisible();
+		expect( screen.getByRole( 'link', { name: 'View plans' } ) ).toHaveAttribute(
+			'href',
+			`/sites/${ SITE.slug }/plans`
+		);
+	} );
+
+	test( 'links to the WordPress.com plan upgrade when the Dashboard plans page is off', () => {
+		seedUnavailableSite();
+
+		render( <WordPressAgentEmail />, { queryClient } );
+
+		const viewPlans = screen.getByRole( 'link', { name: 'View plans' } );
+		const href = new URL( viewPlans.getAttribute( 'href' ) ?? '' );
+		expect( href.pathname ).toBe( '/setup/plan-upgrade' );
+		expect( href.searchParams.get( 'siteSlug' ) ).toBe( SITE.slug );
 	} );
 
 	test( 'enables email for the selected site', async () => {

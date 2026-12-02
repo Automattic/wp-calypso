@@ -4,6 +4,7 @@ import {
 	sitePostByEmailSettingsQuery,
 	sitesQuery,
 } from '@automattic/api-queries';
+import { isEnabled } from '@automattic/calypso-config';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { Button, Notice, Spinner, __experimentalVStack as VStack } from '@wordpress/components';
 import { createInterpolateElement } from '@wordpress/element';
@@ -18,6 +19,7 @@ import ClipboardInputControl from '../../components/clipboard-input-control';
 import RouterLinkButton from '../../components/router-link-button';
 import { SectionHeader } from '../../components/section-header';
 import { Text } from '../../components/text';
+import { getSitePlanUpgradeUrl } from '../../utils/site-url';
 import {
 	getAgentEmailAddress,
 	getAgentEmailVCardDataUrl,
@@ -31,6 +33,14 @@ function getErrorMessage( error: unknown, fallback: string ): string {
 }
 
 function ViewPlansButton( { site }: { site: Site } ) {
+	if ( ! isEnabled( 'dashboard/plans' ) ) {
+		return (
+			<Button __next40pxDefaultSize variant="primary" href={ getSitePlanUpgradeUrl( site ) }>
+				{ __( 'View plans' ) }
+			</Button>
+		);
+	}
+
 	return (
 		<RouterLinkButton
 			__next40pxDefaultSize
