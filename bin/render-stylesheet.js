@@ -4,8 +4,10 @@ const fs = require( 'fs' );
 const path = require( 'path' );
 const { pathToFileURL } = require( 'url' );
 const resolve = require( 'enhanced-resolve' );
+const postcss = require( 'postcss' );
 const sass = require( 'sass' );
 const yargs = require( 'yargs' );
+const postcssConfig = require( '../packages/calypso-build/postcss.config.js' );
 
 // parse CLI, require --in and --out args
 const args = yargs
@@ -59,7 +61,7 @@ const importer = {
 	},
 };
 
-try {
+async function render() {
 	const output = sass.compile( args.in, {
 		importers: [ importer ],
 		loadPaths: [ path.join( projectRoot, 'node_modules' ) ],
@@ -68,8 +70,16 @@ try {
 		quietDeps: true,
 	} );
 
-	fs.writeFileSync( args.out, output.css );
-} catch ( err ) {
+	const result = await postcss(
+		Object.entries( postcssConfig().plugins ).map( ( [ name, options ] ) =>
+			require( name )( options )
+		)
+	).process( output.css, { from: args.out, to: args.out } );
+
+	fs.writeFileSync( args.out, result.css );
+}
+
+render().catch( ( err ) => {
 	console.error( 'error', err );
 	process.exitCode = 1;
-}
+} );
