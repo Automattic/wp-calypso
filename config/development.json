@@ -57,6 +57,7 @@
 		"checkout/stripe-upi": true,
 		"checkout/stripe-wallet": true,
 		"checkout/support-routing": true,
+		"checkout/wpcom-gift": true,
 		"ciab/allow-domain-features": true,
 		"ciab/custom-branding": true,
 		"comments/filters-in-posts": true,
