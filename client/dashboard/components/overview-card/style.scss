@@ -4,10 +4,6 @@
 @import "@wordpress/base-styles/mixins";
 
 .dashboard-overview-card {
-	&:has( .circular__progress-bar ) {
-		container-type: inline-size;
-	}
-
 	.circular__progress-bar {
 		--circular-progress-bar-size: 56px;
 
@@ -64,18 +60,22 @@
 		padding: #{$grid-unit-30};
 	}
 
-	.dashboard-overview-card:has( .circular__progress-bar ) & {
-		@container (max-width: 359px) {
-			padding: #{$grid-unit-20};
-		}
-	}
-
 	// HStacks are width 100% and will try to grow as wide as the card body.
 	// We need to ensure this new padding is included as part of that 100%.
 	box-sizing: border-box;
 
 	// Prevents unbreakable strings (site names, domains) from widening grid tracks.
 	overflow-wrap: anywhere;
+}
+
+.dashboard-overview-card--has-progress {
+	container-type: inline-size;
+
+	@container (max-width: 359px) {
+		.dashboard-overview-card__content {
+			padding: #{$grid-unit-20};
+		}
+	}
 }
 
 .dashboard-overview-card__action {
