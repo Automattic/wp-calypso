@@ -6,7 +6,7 @@ import { sprintf } from '@wordpress/i18n';
 import { arrowRight, caution, cart as cartIcon, envelope, plus } from '@wordpress/icons';
 import { useI18n } from '@wordpress/react-i18n';
 import clsx from 'clsx';
-import { useEffect, useMemo, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, type ReactNode } from 'react';
 import { DomainPriceRule } from '../../hooks/use-suggestion';
 import { useDomainSearch } from '../../page/context';
 import { DomainSearchTrademarkClaimsModal } from '../../ui';
@@ -223,6 +223,20 @@ export const NamePulseResultRow = ( {
 		closePolicyNotice,
 	} = useNamePulseCartToggle( row, position, getRendered, row.policy_notices );
 	const isMutating = !! useIsMutating();
+	const supportRef = useRef< HTMLAnchorElement >( null );
+	// Set when the reader adds the name: the pre-cart check can then find it
+	// restricted and swap the focused cart button for the support link. A flag
+	// rather than the mutation's pending state, as a fast check can settle in
+	// the same render that starts it.
+	const focusSupportAfterCheck = useRef( false );
+
+	useEffect( () => {
+		if ( isRestrictedPremium && focusSupportAfterCheck.current ) {
+			focusSupportAfterCheck.current = false;
+			supportRef.current?.focus();
+		}
+	}, [ isRestrictedPremium ] );
+
 	const showContinue = inCart && !! config.showContinueCtaInCart;
 	let cartButtonLabel: string = __( 'Add to cart' );
 	let cartButtonIcon = cartIcon;
@@ -336,10 +350,9 @@ export const NamePulseResultRow = ( {
 						/>
 					</Tooltip>
 				) }
-				{ /* One button for adding and continuing, so it keeps focus when the
-				     result goes to the cart. */ }
 				{ isRestrictedPremium && (
 					<Button
+						ref={ supportRef }
 						className="name-pulse-row__cart"
 						icon={ envelope }
 						label={ __( 'Interested in this domain? Contact support' ) }
@@ -347,6 +360,8 @@ export const NamePulseResultRow = ( {
 						size="compact"
 					/>
 				) }
+				{ /* One button for adding and continuing, so it keeps focus when the
+				     result goes to the cart. */ }
 				{ isAvailable && ! isRestrictedPremium && ! error && (
 					<Button
 						className="name-pulse-row__cart"
@@ -359,7 +374,15 @@ export const NamePulseResultRow = ( {
 						disabled={ showContinue ? isMutating : isPending }
 						accessibleWhenDisabled={ showContinue }
 						aria-pressed={ showContinue ? 'mixed' : inCart }
-						onClick={ showContinue ? () => events.onContinue() : toggleCart }
+						onClick={ () => {
+							if ( showContinue ) {
+								events.onContinue();
+								return;
+							}
+
+							focusSupportAfterCheck.current = ! inCart;
+							toggleCart();
+						} }
 					/>
 				) }
 			</span>

@@ -305,6 +305,9 @@ describe( 'NamePulseResultRow', () => {
 			screen.getByRole( 'link', { name: 'Interested in this domain? Contact support' } )
 		).toHaveAttribute( 'href', 'https://wordpress.com/help/contact' );
 		expect( screen.queryByRole( 'button', { name: 'Add to cart' } ) ).not.toBeInTheDocument();
+		expect(
+			screen.getByRole( 'link', { name: 'Interested in this domain? Contact support' } )
+		).not.toHaveFocus();
 	} );
 
 	it( 'turns a premium suggestion over the price limit into a support action when it is added', async () => {
@@ -321,9 +324,10 @@ describe( 'NamePulseResultRow', () => {
 
 		await userEvent.click( screen.getByRole( 'button', { name: 'Add to cart' } ) );
 
-		expect(
-			await screen.findByRole( 'link', { name: 'Interested in this domain? Contact support' } )
-		).toBeInTheDocument();
+		const supportLink = await screen.findByRole( 'link', {
+			name: 'Interested in this domain? Contact support',
+		} );
+		await waitFor( () => expect( supportLink ).toHaveFocus() );
 		expect( screen.getByText( 'Restricted premium' ) ).toBeInTheDocument();
 		expect( fetcher ).toHaveBeenCalledWith( 'gelato.io' );
 		expect( onAddItem ).not.toHaveBeenCalled();
