@@ -62,7 +62,7 @@ describe( 'canOpenAgencyDashboardPage', () => {
 		}
 	);
 
-	test( 'keeps agencies support moved to the classic dashboard out', () => {
+	test( 'keeps agencies placed on the classic dashboard out', () => {
 		expect(
 			canOpenAgencyDashboardPage( {
 				billing_system: 'billingdragon',

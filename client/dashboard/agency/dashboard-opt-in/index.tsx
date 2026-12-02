@@ -29,8 +29,8 @@ import DashboardFeedbackCard from './feedback-card';
 
 /**
  * Agency > Classic dashboard: which dashboard the whole agency uses. Only the owner can change it,
- * and switching back asks first, since it moves everyone on the team. Agencies support moved to the
- * new dashboard can't switch, so they only get the feedback form.
+ * and switching back asks first, since it moves everyone on the team. Agencies placed on the new
+ * dashboard can't switch, so they only get the feedback form.
  */
 export default function AgencyDashboardOptIn() {
 	const { recordTracksEvent } = useAnalytics();

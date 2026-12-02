@@ -28,8 +28,8 @@ export function canSwitchAgencyDashboard( agency: OptInAgency ): boolean {
 }
 
 /**
- * Whether the agency can open Agency > Classic dashboard. Agencies moved to the new dashboard by
- * support can't switch, but still use the page to send feedback.
+ * Whether the agency can open Agency > Classic dashboard. Agencies placed on the new dashboard
+ * can't switch, but still use the page to send feedback.
  */
 export function canOpenAgencyDashboardPage( agency: OptInAgency ): boolean {
 	return canSwitchAgencyDashboard( agency ) || isOnNewAgencyDashboard( agency );
