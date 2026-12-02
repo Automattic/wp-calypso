@@ -9,27 +9,22 @@
 	}
 
 	.circular__progress-bar {
-		--overview-card-progress-size: 56px;
-		width: var( --overview-card-progress-size ) !important;
-		height: var( --overview-card-progress-size ) !important;
-		flex-basis: var( --overview-card-progress-size ) !important;
+		--circular-progress-bar-size: 56px;
 
 		@container (min-width: 320px) {
-			--overview-card-progress-size: 64px;
+			--circular-progress-bar-size: 64px;
 		}
 
 		@container (min-width: 360px) {
-			--overview-card-progress-size: 72px;
+			--circular-progress-bar-size: 72px;
 		}
 
 		@container (min-width: 400px) {
-			--overview-card-progress-size: 80px;
+			--circular-progress-bar-size: 80px;
 		}
 
 		svg {
 			display: block;
-			width: 100% !important;
-			height: 100% !important;
 		}
 
 		circle {
