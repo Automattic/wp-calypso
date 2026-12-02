@@ -2,8 +2,8 @@ import { type Site } from '@automattic/api-core';
 import { __experimentalHStack as HStack, Icon } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
 import { chartBar } from '@wordpress/icons';
-import { InternalOnlyBadge } from '../../../../components/internal-only-badge';
 import RouterLinkSummaryButton from '../../../../components/router-link-summary-button';
+import { UnreleasedBadge } from '../../../../components/unreleased-badge';
 import { hasBackendAccess } from '../../utils/backend-access';
 import type { Density } from '@automattic/components/src/summary-button/types';
 
@@ -37,7 +37,7 @@ export default function ApmSettingsSummary( { site, density }: { site: Site; den
 			title={
 				<HStack as="span" spacing={ 2 } justify="flex-start" expanded={ false }>
 					<span>{ __( 'Application Performance Monitoring' ) }</span>
-					<InternalOnlyBadge />
+					<UnreleasedBadge />
 				</HStack>
 			}
 			density={ density }

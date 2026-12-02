@@ -37,7 +37,7 @@ describe( '/sites/$siteSlug/settings/apm', () => {
 
 		expect(
 			await screen.findByRole( 'heading', {
-				name: 'Application Performance Monitoring (only visible to Automatticians)',
+				name: 'Application Performance Monitoring (unreleased, not enabled in production)',
 			} )
 		).toBeVisible();
 	} );

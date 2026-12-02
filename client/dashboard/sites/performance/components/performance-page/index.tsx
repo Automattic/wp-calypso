@@ -2,9 +2,9 @@ import { useRouter } from '@tanstack/react-router';
 import { __experimentalHStack as HStack, privateApis } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
 import { __dangerousOptInToUnstableAPIsOnlyForCoreModules } from '@wordpress/private-apis';
-import { InternalOnlyBadge } from '../../../../components/internal-only-badge';
 import { PageHeader } from '../../../../components/page-header';
 import PageLayout from '../../../../components/page-layout';
+import { UnreleasedBadge } from '../../../../components/unreleased-badge';
 import { useCanViewApm } from '../../../apm/utils/backend-access';
 import { SitesNoticeArbiter } from '../../../components/notice-arbiter';
 
@@ -67,7 +67,7 @@ export default function PerformancePage( {
 					<Tabs.Tab tabId="backend">
 						<HStack as="span" spacing={ 2 } expanded={ false }>
 							<span>{ __( 'Server response' ) }</span>
-							<InternalOnlyBadge />
+							<UnreleasedBadge />
 						</HStack>
 					</Tabs.Tab>
 				</Tabs.TabList>

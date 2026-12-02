@@ -45,7 +45,7 @@ describe( '<PerformancePage>', () => {
 		expect( screen.getByText( 'Server response content' ) ).toBeVisible();
 	} );
 
-	test( 'marks the Server response tab as only visible to Automatticians', async () => {
+	test( 'marks the Server response tab as unreleased', async () => {
 		mockedIsEnabled.mockReturnValue( true );
 		mockIsAutomattician( true );
 
@@ -57,10 +57,10 @@ describe( '<PerformancePage>', () => {
 
 		expect(
 			await screen.findByRole( 'tab', {
-				name: 'Server response (only visible to Automatticians)',
+				name: 'Server response (unreleased, not enabled in production)',
 			} )
 		).toBeVisible();
-		expect( screen.getByText( 'A8C' ) ).toBeVisible();
+		expect( screen.getByText( 'Unreleased' ) ).toBeVisible();
 	} );
 
 	test( 'hides the tabs when APM is disabled, without asking who the user is', async () => {

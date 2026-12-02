@@ -7,10 +7,10 @@ import { __ } from '@wordpress/i18n';
 import Breadcrumbs from '../../../../../../app/breadcrumbs';
 import { withSnackbar } from '../../../../../../app/snackbars/with-snackbar';
 import InlineSupportLink from '../../../../../../components/inline-support-link';
-import { InternalOnlyBadge } from '../../../../../../components/internal-only-badge';
 import Notice, { NoticeActionButton } from '../../../../../../components/notice';
 import { PageHeader } from '../../../../../../components/page-header';
 import PageLayout from '../../../../../../components/page-layout';
+import { UnreleasedBadge } from '../../../../../../components/unreleased-badge';
 import { getBackendCalloutProps } from '../../../../../../sites/apm/components/backend-callout';
 import { hasBackendAccess } from '../../../../../../sites/apm/utils/backend-access';
 import UpsellCallout from '../../../../../../sites/hosting-features/components/hosting-feature-upsell-callout';
@@ -74,7 +74,7 @@ export default function ApmSettings( { siteSlug }: { siteSlug: string } ) {
 					title={
 						<HStack as="span" spacing={ 2 } justify="flex-start" expanded={ false }>
 							<span>{ __( 'Application Performance Monitoring' ) }</span>
-							<InternalOnlyBadge />
+							<UnreleasedBadge />
 						</HStack>
 					}
 					description={ createInterpolateElement(
