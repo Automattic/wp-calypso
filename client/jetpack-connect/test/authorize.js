@@ -1050,19 +1050,12 @@ describe( 'JetpackAuthorize', () => {
 			expect( windowOpenSpy ).toHaveBeenCalledWith( redirectAfterAuth, expect.any( String ) );
 		} );
 
-		test( 'a standard entry-point name without a return URL falls back to the plans page', async () => {
-			await approve( {
-				authQuery: { from: 'jetpack_premium_analytics_onboarding', redirectAfterAuth: null },
-			} );
-
-			expect( windowOpenSpy ).toHaveBeenCalledWith(
-				`${ JPC_PATH_PLANS }/${ SITE_SLUG }`,
-				expect.any( String )
-			);
-		} );
-
-		test( 'SSO without its approval cookie still returns to the site', async () => {
-			await approve( { authQuery: { from: 'sso', redirectAfterAuth: null } } );
+		test.each( [
+			[ 'a standard entry-point name', { from: 'jetpack_premium_analytics_onboarding' } ],
+			[ 'SSO without its approval cookie', { from: 'sso' } ],
+			[ 'a site with a paid product', { from: 'my-jetpack' }, { siteHasJetpackPaidProduct: true } ],
+		] )( '%s without a return URL goes to wp-admin', async ( _, authQuery, props = {} ) => {
+			await approve( { ...props, authQuery: { ...authQuery, redirectAfterAuth: null } } );
 
 			expect( windowOpenSpy ).toHaveBeenCalledWith(
 				`http://${ SITE_SLUG }/wp-admin/`,
@@ -1163,29 +1156,13 @@ describe( 'JetpackAuthorize', () => {
 	} );
 
 	describe( 'return URL', () => {
-		test( "is the site's return URL when there is one", () => {
-			const component = new JetpackAuthorize( DEFAULT_PROPS );
-			expect( component.getReturnUrl() ).toBe( DEFAULT_PROPS.authQuery.redirectAfterAuth );
-		} );
-
-		test( "falls back to the site's wp-admin when the return URL was dropped", () => {
-			const component = new JetpackAuthorize( {
-				...DEFAULT_PROPS,
-				authQuery: {
-					...DEFAULT_PROPS.authQuery,
-					redirectAfterAuth: null,
-					siteUrl: `http://${ SITE_SLUG }/`,
-				},
-			} );
-			expect( component.getReturnUrl() ).toBe( `http://${ SITE_SLUG }/wp-admin/` );
-		} );
-
 		test( 'SSO returns to the site after connecting without a return URL', () => {
 			const authQuery = {
 				...DEFAULT_PROPS.authQuery,
 				from: 'sso',
 				clientId: APPROVE_SSO_CLIENT_ID,
 				redirectAfterAuth: null,
+				siteUrl: `http://${ SITE_SLUG }/`,
 			};
 			const { rerender } = renderWithRedux(
 				<JetpackAuthorize { ...DEFAULT_PROPS } authQuery={ authQuery } />

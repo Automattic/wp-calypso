@@ -243,12 +243,11 @@ export class JetpackAuthorize extends Component {
 	 * @returns {?string} The URL.
 	 */
 	getReturnUrl( props = this.props ) {
-		const { redirectAfterAuth, siteUrl, homeUrl } = props.authQuery;
+		const { redirectAfterAuth, siteUrl } = props.authQuery;
 		if ( redirectAfterAuth ) {
 			return redirectAfterAuth;
 		}
-		const base = siteUrl || homeUrl;
-		return base ? `${ untrailingslashit( base ) }/wp-admin/` : null;
+		return siteUrl ? `${ untrailingslashit( siteUrl ) }/wp-admin/` : null;
 	}
 
 	externalRedirectOnce( url ) {
@@ -320,7 +319,7 @@ export class JetpackAuthorize extends Component {
 			debug( `Jetpack Partner Coupon Redirecting to: ${ redirectionTarget }` );
 			navigate( redirectionTarget );
 		} else if (
-			// SSO goes back to the site even when its approval cookie, which only lasts five minutes, is gone.
+			// Not isSso(): the approval cookie only gates auto-approval, and every SSO connection returns to the site.
 			this.props.authQuery.from === 'sso' ||
 			this.isWooRedirect() ||
 			this.isFromJpo() ||
@@ -366,11 +365,11 @@ export class JetpackAuthorize extends Component {
 			navigate( `/checkout/${ urlToSlug( homeUrl ) }/${ PRODUCT_JETPACK_BACKUP_T1_YEARLY }` );
 		} else if ( this.isFromMigrationPlugin() ) {
 			navigate( `/setup/site-migration?ref=jetpack-connect&from=${ urlToSlug( homeUrl ) }` );
-		} else if ( this.isFromStandardEntryPoint() && redirectAfterAuth ) {
+		} else if ( this.isFromStandardEntryPoint() ) {
 			// Standard entry points put their own marker in the return URL, so
 			// there's no plans page and no `from` to append.
 			debug( `Redirecting straight back to: ${ redirectAfterAuth }` );
-			this.externalRedirectOnce( redirectAfterAuth );
+			this.externalRedirectOnce( this.getReturnUrl() );
 		} else {
 			const redirectionTarget = this.getRedirectionTarget();
 			debug( `Redirecting to: ${ redirectionTarget }` );
@@ -1058,7 +1057,7 @@ export class JetpackAuthorize extends Component {
 				'authorization-form: getRedirectionTarget -> Site already has a paid product, redirection target is: %s',
 				redirectAfterAuth
 			);
-			return redirectAfterAuth;
+			return this.getReturnUrl();
 		}
 
 		const jpcTarget = addQueryArgs(
