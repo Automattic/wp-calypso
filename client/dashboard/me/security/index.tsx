@@ -1,4 +1,3 @@
-import { isEnabled } from '@automattic/calypso-config';
 import { __ } from '@wordpress/i18n';
 import { useAppContext } from '../../app/context';
 import { PerformanceTrackerStop } from '../../app/performance-tracking';
@@ -40,7 +39,7 @@ function Security() {
 				{ supportsSecurity.sshKey ? <SecuritySshKeySummary /> : null }
 				<SecurityConnectedAppsSummary />
 				<SecuritySocialLoginsSummary />
-				{ isEnabled( 'me/legacy-contact' ) ? <SecurityLegacyContactSummary /> : null }
+				<SecurityLegacyContactSummary />
 			</SummaryButtonList>
 			<PerformanceTrackerStop />
 		</PageLayout>
