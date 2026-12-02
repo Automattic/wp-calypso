@@ -60,6 +60,26 @@ const renderContent = () => render( <ContentInfo site={ site } onClose={ vi.fn()
 
 const findManagePurchases = () => screen.findByRole( 'link', { name: 'Manage purchases' } );
 
+function holdLeaveResponse( success: boolean ) {
+	const response = Promise.withResolvers< [ number, { success: boolean } ] >();
+	let requestCount = 0;
+	nock( 'https://public-api.wordpress.com' )
+		.persist()
+		.post( '/rest/v1.1/sites/123/users/1/delete' )
+		.query( true )
+		.reply( () => {
+			requestCount++;
+			return response.promise;
+		} );
+
+	return {
+		get requestCount() {
+			return requestCount;
+		},
+		finish: () => response.resolve( [ 200, { success } ] ),
+	};
+}
+
 async function confirmLeave( user: ReturnType< typeof userEvent.setup > ) {
 	const checkbox = await screen.findByRole( 'checkbox', {
 		name: 'I understand the consequences of leaving',
@@ -152,22 +172,7 @@ describe( '<ContentInfo> purchase blockers', () => {
 			.get( '/wp/v2/sites/123/users/me' )
 			.query( true )
 			.reply( 200, { id: CURRENT_USER_ID } );
-		let requestCount = 0;
-		let releaseResponses = false;
-		const finishRequests: Array< () => void > = [];
-		const leaveRequest = nock( 'https://public-api.wordpress.com' )
-			.persist()
-			.post( '/rest/v1.1/sites/123/users/1/delete' )
-			.query( true )
-			.reply( ( _uri, _body, callback ) => {
-				requestCount++;
-				const finish = () => callback( null, [ 200, { success: false } ] );
-				if ( releaseResponses ) {
-					finish();
-				} else {
-					finishRequests.push( finish );
-				}
-			} );
+		const leave = holdLeaveResponse( false );
 		const onClose = vi.fn();
 		const { unmount } = render( <ContentInfo site={ site } onClose={ onClose } /> );
 		const user = userEvent.setup();
@@ -180,18 +185,19 @@ describe( '<ContentInfo> purchase blockers', () => {
 				submit.click();
 				submit.click();
 			} );
-			await waitFor( () => expect( requestCount ).toBeGreaterThan( 0 ) );
-			expect( requestCount ).toBe( 1 );
-			expect( leaveRequest.isDone() ).toBe( true );
-			expect( submit ).toBeDisabled();
-			expect( screen.getByRole( 'button', { name: 'Cancel' } ) ).toBeDisabled();
+			await waitFor( () => expect( leave.requestCount ).toBeGreaterThan( 0 ) );
+			expect( leave.requestCount ).toBe( 1 );
+
+			await waitFor( () => expect( submit ).toBeDisabled() );
+			await waitFor( () =>
+				expect( screen.getByRole( 'button', { name: 'Cancel' } ) ).toBeDisabled()
+			);
 		} finally {
-			releaseResponses = true;
-			finishRequests.forEach( ( finish ) => finish() );
+			leave.finish();
 			await waitFor( () => expect( onClose ).toHaveBeenCalled() );
 			unmount();
 		}
-		expect( requestCount ).toBe( 1 );
+		expect( leave.requestCount ).toBe( 1 );
 	} );
 
 	test( 'reports a failed leave if the dialog unmounts during the request', async () => {
@@ -200,13 +206,7 @@ describe( '<ContentInfo> purchase blockers', () => {
 			.get( '/wp/v2/sites/123/users/me' )
 			.query( true )
 			.reply( 200, { id: CURRENT_USER_ID } );
-		let finishRequest: ( () => void ) | undefined;
-		nock( 'https://public-api.wordpress.com' )
-			.post( '/rest/v1.1/sites/123/users/1/delete' )
-			.query( true )
-			.reply( ( _uri, _body, callback ) => {
-				finishRequest = () => callback( null, [ 200, { success: false } ] );
-			} );
+		const leave = holdLeaveResponse( false );
 		const user = userEvent.setup();
 		const onClose = vi.fn();
 		const { unmount, recordTracksEvent } = render(
@@ -217,11 +217,13 @@ describe( '<ContentInfo> purchase blockers', () => {
 		const submit = screen.getByRole( 'button', { name: 'Leave site' } );
 		await waitFor( () => expect( submit ).toBeEnabled() );
 		await user.click( submit );
-		await waitFor( () => expect( finishRequest ).toBeDefined() );
-		expect( screen.getByRole( 'button', { name: 'Cancel' } ) ).toBeDisabled();
+		await waitFor( () => expect( leave.requestCount ).toBe( 1 ) );
+		await waitFor( () =>
+			expect( screen.getByRole( 'button', { name: 'Cancel' } ) ).toBeDisabled()
+		);
 
 		unmount();
-		finishRequest?.();
+		leave.finish();
 		await waitFor( () =>
 			expect( recordTracksEvent ).toHaveBeenCalledWith(
 				'calypso_sites_dashboard_site_leave_modal_leave_site_error',
@@ -243,16 +245,7 @@ describe( '<ContentInfo> purchase blockers', () => {
 				.get( '/wp/v2/sites/123/users/me' )
 				.query( true )
 				.reply( 200, { id: CURRENT_USER_ID } );
-			let finishRequest: ( () => void ) | undefined;
-			let requestCount = 0;
-			const leaveRequest = nock( 'https://public-api.wordpress.com' )
-				.persist()
-				.post( '/rest/v1.1/sites/123/users/1/delete' )
-				.query( true )
-				.reply( ( _uri, _body, callback ) => {
-					requestCount++;
-					finishRequest = () => callback( null, [ 200, { success } ] );
-				} );
+			const leave = holdLeaveResponse( success );
 			const onClose = vi.fn();
 			const { router } = render( <ContentInfo site={ site } onClose={ onClose } /> );
 			const navigate = vi.spyOn( router, 'navigate' ).mockResolvedValue();
@@ -262,18 +255,20 @@ describe( '<ContentInfo> purchase blockers', () => {
 			const submit = screen.getByRole( 'button', { name: 'Leave site' } );
 			await waitFor( () => expect( submit ).toBeEnabled() );
 			await user.dblClick( submit );
-			await waitFor( () => expect( finishRequest ).toBeDefined() );
-			expect( submit ).toBeDisabled();
-			expect( screen.getByRole( 'button', { name: 'Cancel' } ) ).toBeDisabled();
-			expect( requestCount ).toBe( 1 );
-			expect( leaveRequest.isDone() ).toBe( true );
+			await waitFor( () => expect( leave.requestCount ).toBe( 1 ) );
+			await waitFor( () => expect( submit ).toBeDisabled() );
+			await waitFor( () =>
+				expect( screen.getByRole( 'button', { name: 'Cancel' } ) ).toBeDisabled()
+			);
+			expect( leave.requestCount ).toBe( 1 );
+
 			expect( navigate ).not.toHaveBeenCalled();
 			expect( onClose ).not.toHaveBeenCalled();
 
-			finishRequest?.();
+			leave.finish();
 			await waitFor( () => expect( onClose ).toHaveBeenCalledTimes( 1 ) );
 			expect( navigate.mock.calls ).toEqual( navigations );
-			expect( requestCount ).toBe( 1 );
+			expect( leave.requestCount ).toBe( 1 );
 		}
 	);
 
@@ -293,13 +288,7 @@ describe( '<ContentInfo> purchase blockers', () => {
 				.get( '/wp/v2/sites/123/users/me' )
 				.query( true )
 				.reply( 200, { id: CURRENT_USER_ID } );
-			let finishRequest: ( () => void ) | undefined;
-			nock( 'https://public-api.wordpress.com' )
-				.post( '/rest/v1.1/sites/123/users/1/delete' )
-				.query( true )
-				.reply( ( _uri, _body, callback ) => {
-					finishRequest = () => callback( null, [ 200, { success } ] );
-				} );
+			const leave = holdLeaveResponse( success );
 
 			function LeaveDialog() {
 				const [ isOpen, setIsOpen ] = useState( true );
@@ -318,11 +307,11 @@ describe( '<ContentInfo> purchase blockers', () => {
 			const submit = screen.getByRole( 'button', { name: 'Leave site' } );
 			await waitFor( () => expect( submit ).toBeEnabled() );
 			await user.click( submit );
-			await waitFor( () => expect( finishRequest ).toBeDefined() );
+			await waitFor( () => expect( leave.requestCount ).toBe( 1 ) );
 
 			await user.click( screen.getByRole( 'button', { name: 'Close' } ) );
 			expect( screen.queryByRole( 'dialog', { name: 'Leave site' } ) ).not.toBeInTheDocument();
-			finishRequest?.();
+			leave.finish();
 			const notices = await screen.findAllByText( message );
 			await waitFor( () =>
 				expect(
