@@ -60,7 +60,7 @@ function phaseMessage( phase: HostingFeaturesActivationPhase ): string {
 			);
 		case 'uncertain':
 			return __(
-				'We could not confirm whether hosting feature activation started. Check the site before trying again.',
+				'We could not confirm that hosting features are available. Check the site before trying again.',
 				__i18n_text_domain__
 			);
 		case 'unavailable':

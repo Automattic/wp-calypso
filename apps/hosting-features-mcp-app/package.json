@@ -1,0 +1,31 @@
+{
+	"name": "@automattic/hosting-features-mcp-app",
+	"version": "1.0.0",
+	"private": true,
+	"type": "module",
+	"scripts": {
+		"build": "vite build",
+		"typecheck": "tsc --noEmit",
+		"test": "vitest run"
+	},
+	"dependencies": {
+		"@automattic/agents-manager": "workspace:^",
+		"@modelcontextprotocol/client": "^2.0.0",
+		"@modelcontextprotocol/core": "^2.0.0",
+		"@modelcontextprotocol/ext-apps": "^2.1.0",
+		"@wordpress/components": "^45.0.0",
+		"@wordpress/element": "^10.2.0",
+		"@wordpress/i18n": "^7.2.0",
+		"react": "^18.2.0",
+		"react-dom": "^18.2.0",
+		"zod": "^4.2.0"
+	},
+	"devDependencies": {
+		"@vitejs/plugin-react": "^6.3.0",
+		"sass": "1.77.8",
+		"typescript": "^5.9.3",
+		"vite": "^8.3.8",
+		"vite-plugin-singlefile": "^2.3.4",
+		"vitest": "^5.1.2"
+	}
+}
