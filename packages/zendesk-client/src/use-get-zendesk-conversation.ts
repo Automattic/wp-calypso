@@ -27,14 +27,18 @@ export const useGetZendeskConversation = () => {
 				return null;
 			}
 
-			// We need to ensure that more than one message is loaded
-			return Smooch.getConversationById( conversationId ).then( ( conversation ) => {
-				// We need to load the conversation to get typing events. Load simply means "focus on".
-				Smooch.loadConversation( conversation.id );
-				Smooch.markAllAsRead( conversation.id );
-				getUnreadNotifications();
-				return parseResponse( conversation );
-			} );
+			// Load the conversation before reading it. Smooch's copy keeps the last message the user sent
+			// as "sending" until the conversation loads again, so it would show as not delivered.
+			// Loading also focuses the conversation, which typing events need. If it fails, the chat
+			// still shows Smooch's copy.
+			return Smooch.loadConversation( conversationId )
+				.catch( () => undefined )
+				.then( () => Smooch.getConversationById( conversationId ) )
+				.then( ( conversation ) => {
+					Smooch.markAllAsRead( conversation.id );
+					getUnreadNotifications();
+					return parseResponse( conversation );
+				} );
 		},
 		[ getUnreadNotifications ]
 	);
