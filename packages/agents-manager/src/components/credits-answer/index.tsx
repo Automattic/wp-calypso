@@ -38,7 +38,7 @@ export function CreditsMessage( { text, createdAt }: { text: string; createdAt: 
 
 /**
  * The thread's answer to `/credits`: a table of where the site's credits stand, as of the ask, and
- * below it what each purchase the composer's credits popover offers gets, or who to ask.
+ * below it what each purchase the person can make gets, or who to ask.
  */
 export function CreditsAnswer( { status, resetDate, actions, purchaseHint, createdAt }: Props ) {
 	const plan = status.pools.find( ( pool ) => pool.id === 'plan' );

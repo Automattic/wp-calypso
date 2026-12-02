@@ -3485,6 +3485,25 @@ describe( 'credits answer', () => {
 		expect( answerOf( result.current )?.purchaseHint ).toBeUndefined();
 	} );
 
+	it( 'names the plan the server says an upgrade leads to', async () => {
+		fetchMock.mockResolvedValueOnce(
+			response(
+				creditSnapshot( {
+					plan_tier: 'premium',
+					upgrade_plan_tier: 'business',
+					upgrade_credits_limit: 100000,
+				} )
+			)
+		);
+		const { result } = renderCredits();
+		await flush();
+
+		expect( answerOf( result.current )?.status.upgrade ).toEqual( {
+			planTier: 'business',
+			monthlyCredits: 100000,
+		} );
+	} );
+
 	describe( '/credits reply states', () => {
 		afterEach( () => {
 			delete ( window as { agentsManagerData?: unknown } ).agentsManagerData;
