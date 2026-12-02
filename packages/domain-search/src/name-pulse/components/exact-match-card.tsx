@@ -14,6 +14,7 @@ import {
 	DomainSuggestionContainerContext,
 	useDomainSuggestionContainer,
 } from '../../hooks/use-domain-suggestion-container';
+import { DomainPriceRule } from '../../hooks/use-suggestion';
 import { useDomainSearch } from '../../page/context';
 import {
 	DomainSearchTrademarkClaimsModal,
@@ -25,6 +26,8 @@ import {
 import { DomainSuggestionMatchReasons } from '../../ui/domain-suggestion-match-reasons';
 import { bullseyeIcon } from '../../ui/icons/bullseye-icon';
 import {
+	formatNamePulsePrice,
+	getNamePulsePriceRule,
 	getNamePulseRenderTracksProps,
 	getNamePulseSalePrice,
 	NamePulseDomainStatus,
@@ -56,7 +59,7 @@ export const NamePulseExactMatchCard = ( {
 	isWide?: boolean;
 } ) => {
 	const { __ } = useI18n();
-	const { events } = useDomainSearch();
+	const { events, config } = useDomainSearch();
 	const { containerRef, activeQuery, currentWidth } = useDomainSuggestionContainer();
 	const isMutating = !! useIsMutating();
 	const result = useMemo(
@@ -71,6 +74,7 @@ export const NamePulseExactMatchCard = ( {
 		} ),
 		[ domainName, availability ]
 	);
+	const priceRule = getNamePulsePriceRule( result, config.priceRules );
 	const resultSet = useNamePulseResultSet();
 	const renderKey = getNamePulseRenderKey( 'exact', domainName );
 	const getRendered = () => resultSet?.rendered.get( renderKey );
@@ -97,7 +101,7 @@ export const NamePulseExactMatchCard = ( {
 
 		const report = recordNamePulseRender( { ...resultSet, id }, renderKey, 'exact', 0 );
 		events.onSuggestionRender(
-			toNamePulseTracksSuggestion( result, 0 ),
+			toNamePulseTracksSuggestion( result, 0, priceRule ),
 			undefined,
 			getNamePulseRenderTracksProps( result, report )
 		);
@@ -173,7 +177,11 @@ export const NamePulseExactMatchCard = ( {
 					<div className="name-pulse-exact-card__price-row">
 						<DomainSuggestionPrice
 							price={ availability.cost }
-							salePrice={ getNamePulseSalePrice( availability ) }
+							salePrice={
+								priceRule === DomainPriceRule.FREE_FOR_FIRST_YEAR
+									? formatNamePulsePrice( 0, availability.currency_code )
+									: getNamePulseSalePrice( availability )
+							}
 							renewPrice={ availability.renew_cost }
 						/>
 						<div className="name-pulse-exact-card__cta">{ cta }</div>
