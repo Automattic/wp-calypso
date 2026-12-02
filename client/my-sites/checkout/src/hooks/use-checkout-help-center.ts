@@ -12,6 +12,7 @@ import {
 	useProductsCustomOptions,
 	useProductsWithPremiumSupport,
 } from '@automattic/help-center/src/hooks';
+import { getDirectChatRoute } from '@automattic/odie-client/src/utils/direct-chat-route';
 import { ONBOARDING_FLOW } from '@automattic/onboarding';
 import { useShoppingCart } from '@automattic/shopping-cart';
 import {
@@ -217,13 +218,7 @@ export const useCheckoutHelpCenter = (): {
 		} else if ( checkoutSupportVariation === 'human_only' ) {
 			// The variation grants premium support, so users without a paid plan reach a human too.
 			// The chat starts with their first message, so just opening it makes no ticket.
-			setNavigateToRoute(
-				addQueryArgs( '/odie?provider=zendesk', {
-					siteUrl: siteSlug ?? undefined,
-					siteId: siteId ?? undefined,
-					'start-on-message': 1,
-				} )
-			);
+			setNavigateToRoute( getDirectChatRoute( { siteUrl: siteSlug, siteId } ) );
 		} else {
 			setNavigateToRoute( '/odie' );
 		}

@@ -1,11 +1,6 @@
 import { useSearchParams } from 'react-router-dom';
 import { useOdieAssistantContext } from '../context';
-
-/**
- * Asks a chat that goes straight to a person to start with the user's first message rather than
- * when it opens, so opening the Help Center doesn't make an empty ticket.
- */
-export const START_ON_MESSAGE_PARAM = 'start-on-message';
+import { START_ON_MESSAGE_PARAM } from '../utils/direct-chat-route';
 
 /**
  * Whether a chat that goes straight to a person and starts on the first message is waiting for

@@ -3,7 +3,7 @@ import { useI18n } from '@wordpress/react-i18n';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { useOdieAssistantContext } from '../../context';
 import { useCheckoutSupportVariation } from '../../hooks/use-checkout-support-variation';
-import { START_ON_MESSAGE_PARAM } from '../../hooks/use-is-pending-direct-chat';
+import { getDirectChatRoute } from '../../utils/direct-chat-route';
 import './style.scss';
 
 export const ClosedConversationFooter = ( {
@@ -38,16 +38,10 @@ export const ClosedConversationFooter = ( {
 		// chat goes there too, starting on the first message like the one checkout opens. The group
 		// is only kept on checkout.
 		if ( checkoutSupportVariation === 'human_only' ) {
-			const currentParams = new URLSearchParams( search );
-			const params = new URLSearchParams( { provider: 'zendesk' } );
-			for ( const key of [ 'siteUrl', 'siteId' ] ) {
-				const value = currentParams.get( key );
-				if ( value ) {
-					params.set( key, value );
-				}
-			}
-			params.set( START_ON_MESSAGE_PARAM, '1' );
-			navigate( '/odie?' + params.toString() );
+			const params = new URLSearchParams( search );
+			navigate(
+				getDirectChatRoute( { siteUrl: params.get( 'siteUrl' ), siteId: params.get( 'siteId' ) } )
+			);
 			return;
 		}
 		navigate( '/odie' );
