@@ -110,6 +110,7 @@ Besides the default `AgentsManager` component:
 - **Chat**: `openAgentsManagerChat`, `closeAgentsManagerChat`, `isAgentsManagerChatVisible` and `AGENTS_MANAGER_STORE` ([Opening and closing the chat](#opening-and-closing-the-chat)).
 - **Entry button**: `useAiChatEntryState` and `AiChatEntryLabel`.
 - **Feedback**: `submitFeedback`, `rateMessage` and the `FeedbackInput` component.
+- **Hosting features**: `HostingFeaturesActivationCard` from the `@automattic/agents-manager/hosting-features-activation-card` subpath ([component guide](./src/components/hosting-features-activation-card/README.md)).
 - **Site credits**: the balance, purchase links, notices and Tracks values other chats share with the dock ([`SITE-CREDITS.md`](./SITE-CREDITS.md)).
 - **Other**: `recordAgentsManagerTracksEvent`, and `getAgentsManagerInlineData()` for the server-injected `agentsManagerData`.
 

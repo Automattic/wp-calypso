@@ -15,6 +15,12 @@
 			"import": "./dist/esm/index.js",
 			"require": "./dist/cjs/index.js"
 		},
+		"./hosting-features-activation-card": {
+			"calypso:src": "./src/components/hosting-features-activation-card/index.tsx",
+			"types": "./dist/types/components/hosting-features-activation-card/index.d.ts",
+			"import": "./dist/esm/components/hosting-features-activation-card/index.js",
+			"require": "./dist/cjs/components/hosting-features-activation-card/index.js"
+		},
 		"./src/*": {
 			"types": [
 				"./src/*.ts",
