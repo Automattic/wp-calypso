@@ -1,5 +1,5 @@
 /**
- * @jest-environment jsdom
+ * @vitest-environment jsdom
  */
 
 import page from '@automattic/calypso-router';
@@ -9,20 +9,20 @@ import userEvent from '@testing-library/user-event';
 import { Provider } from 'react-redux';
 import { applyMiddleware, createStore } from 'redux';
 import { thunk } from 'redux-thunk';
+import { vi } from 'vitest';
 import { leaveSite } from 'calypso/state/sites/actions';
 import LeaveSiteModalForm from '../leave-site-modal-form';
 
-jest.mock( '@automattic/calypso-router', () => ( {
-	__esModule: true,
-	default: { redirect: jest.fn() },
+vi.mock( '@automattic/calypso-router', () => ( {
+	default: { redirect: vi.fn() },
 } ) );
 
-jest.mock( 'calypso/lib/analytics/tracks', () => ( {
-	recordTracksEvent: jest.fn(),
+vi.mock( 'calypso/lib/analytics/tracks', () => ( {
+	recordTracksEvent: vi.fn(),
 } ) );
 
-jest.mock( 'calypso/state/sites/actions', () => ( {
-	leaveSite: jest.fn(),
+vi.mock( 'calypso/state/sites/actions', () => ( {
+	leaveSite: vi.fn(),
 } ) );
 
 const SITE_ID = 123;
@@ -59,8 +59,8 @@ function renderForm( isAtomic = false ) {
 		defaultOptions: { queries: { staleTime: Infinity, gcTime: Infinity, retry: false } },
 	} );
 	queryClient.setQueryData( [ 'core-users-me', SITE_ID ], { id: SITE_USER_ID } );
-	const onSuccess = jest.fn();
-	const onClose = jest.fn();
+	const onSuccess = vi.fn();
+	const onClose = vi.fn();
 
 	render(
 		<Provider store={ store }>
@@ -74,7 +74,7 @@ function renderForm( isAtomic = false ) {
 }
 
 beforeEach( () => {
-	jest.clearAllMocks();
+	vi.clearAllMocks();
 } );
 
 describe( '<LeaveSiteModalForm>', () => {
@@ -93,8 +93,8 @@ describe( '<LeaveSiteModalForm>', () => {
 	test( 'disables the pending controls and dispatches one thunk on a double click', async () => {
 		const user = userEvent.setup();
 		const pending = deferredResult();
-		const leaveThunk = jest.fn( () => pending.promise );
-		jest.mocked( leaveSite ).mockReturnValue( leaveThunk );
+		const leaveThunk = vi.fn( () => pending.promise );
+		vi.mocked( leaveSite ).mockReturnValue( leaveThunk );
 		const { onSuccess, onClose } = renderForm( true );
 		const checkbox = screen.getByRole( 'checkbox' );
 		const cancel = screen.getByRole( 'button', { name: 'Cancel' } );
@@ -134,8 +134,8 @@ describe( '<LeaveSiteModalForm>', () => {
 		async ( { result, redirects, callbackCount } ) => {
 			const user = userEvent.setup();
 			const pending = deferredResult();
-			const leaveThunk = jest.fn( () => pending.promise );
-			jest.mocked( leaveSite ).mockReturnValue( leaveThunk );
+			const leaveThunk = vi.fn( () => pending.promise );
+			vi.mocked( leaveSite ).mockReturnValue( leaveThunk );
 			const { onSuccess, onClose } = renderForm();
 			const leave = screen.getByRole( 'button', { name: 'Leave site' } );
 
@@ -148,7 +148,7 @@ describe( '<LeaveSiteModalForm>', () => {
 
 			await act( async () => pending.resolve( result ) );
 			await waitFor( () => expect( leave ).toBeEnabled() );
-			expect( jest.mocked( page.redirect ).mock.calls ).toEqual( redirects );
+			expect( vi.mocked( page.redirect ).mock.calls ).toEqual( redirects );
 			expect( onSuccess ).toHaveBeenCalledTimes( callbackCount );
 			expect( onClose ).toHaveBeenCalledTimes( callbackCount );
 		}

@@ -27,6 +27,7 @@ import {
 } from '../actions';
 
 vi.mock( 'calypso/lib/jetpack/is-jetpack-cloud', { spy: true } );
+vi.mock( 'calypso/state/current-user/actions', { spy: true } );
 
 describe( 'actions', () => {
 	const mySitesPath =
@@ -49,7 +50,7 @@ describe( 'actions', () => {
 				.reply( () => [ backendStatus, backendBody ] );
 		} );
 
-		afterEach( () => jest.restoreAllMocks() );
+		afterEach( () => vi.restoreAllMocks() );
 
 		test.each( [
 			[
@@ -84,9 +85,9 @@ describe( 'actions', () => {
 			async ( _case, status, body, success, event, noticeStatus, message ) => {
 				backendStatus = status;
 				backendBody = body;
-				jest
-					.spyOn( currentUserActions, 'fetchCurrentUser' )
-					.mockReturnValue( { type: 'TEST_CURRENT_USER_REFRESH' } );
+				vi.spyOn( currentUserActions, 'fetchCurrentUser' ).mockReturnValue( {
+					type: 'TEST_CURRENT_USER_REFRESH',
+				} );
 				const actions = [];
 				const recordActions = () => ( next ) => ( action ) => {
 					actions.push( action );

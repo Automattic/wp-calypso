@@ -60,6 +60,14 @@ const renderContent = () => render( <ContentInfo site={ site } onClose={ vi.fn()
 
 const findManagePurchases = () => screen.findByRole( 'link', { name: 'Manage purchases' } );
 
+async function confirmLeave( user: ReturnType< typeof userEvent.setup > ) {
+	const checkbox = await screen.findByRole( 'checkbox', {
+		name: 'I understand the consequences of leaving',
+	} );
+	await waitFor( () => expect( checkbox ).toBeEnabled() );
+	await user.click( checkbox );
+}
+
 beforeEach( () => {
 	mockIsBackport = true;
 	window.scrollTo = vi.fn();
@@ -163,7 +171,7 @@ describe( '<ContentInfo> purchase blockers', () => {
 		const onClose = vi.fn();
 		const { unmount } = render( <ContentInfo site={ site } onClose={ onClose } /> );
 		const user = userEvent.setup();
-		await user.click( await screen.findByRole( 'checkbox' ) );
+		await confirmLeave( user );
 		const submit = screen.getByRole( 'button', { name: 'Leave site' } );
 		await waitFor( () => expect( submit ).toBeEnabled() );
 
@@ -205,7 +213,7 @@ describe( '<ContentInfo> purchase blockers', () => {
 			<ContentInfo site={ site } onClose={ onClose } />
 		);
 
-		await user.click( await screen.findByRole( 'checkbox' ) );
+		await confirmLeave( user );
 		const submit = screen.getByRole( 'button', { name: 'Leave site' } );
 		await waitFor( () => expect( submit ).toBeEnabled() );
 		await user.click( submit );
@@ -250,7 +258,7 @@ describe( '<ContentInfo> purchase blockers', () => {
 			const navigate = vi.spyOn( router, 'navigate' ).mockResolvedValue();
 			const user = userEvent.setup();
 
-			await user.click( await screen.findByRole( 'checkbox' ) );
+			await confirmLeave( user );
 			const submit = screen.getByRole( 'button', { name: 'Leave site' } );
 			await waitFor( () => expect( submit ).toBeEnabled() );
 			await user.dblClick( submit );
@@ -306,7 +314,7 @@ describe( '<ContentInfo> purchase blockers', () => {
 			const user = userEvent.setup();
 			const { router } = render( <LeaveDialog /> );
 			const navigate = vi.spyOn( router, 'navigate' ).mockResolvedValue();
-			await user.click( await screen.findByRole( 'checkbox' ) );
+			await confirmLeave( user );
 			const submit = screen.getByRole( 'button', { name: 'Leave site' } );
 			await waitFor( () => expect( submit ).toBeEnabled() );
 			await user.click( submit );
