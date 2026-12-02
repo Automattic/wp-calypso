@@ -104,6 +104,17 @@ const Container = styled.div`
 				color: var( --studio-green-30 );
 			}
 		}
+
+		.add-ons-card__bundle-footer {
+			width: 100%;
+		}
+
+		.add-ons-card__bundle-footer-row {
+			display: flex;
+			align-items: center;
+			justify-content: space-between;
+			gap: 1em;
+		}
 	}
 `;
 

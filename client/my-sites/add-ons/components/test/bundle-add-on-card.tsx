@@ -81,6 +81,7 @@ describe( 'BundleAddOnCard', () => {
 
 		expect( await screen.findByRole( 'button', { name: 'Install' } ) ).toBeVisible();
 		expect( screen.getByText( 'Included in your plan' ) ).toBeVisible();
+		expect( screen.getByText( 'Powered by WooCommerce' ) ).toBeVisible();
 		expect( screen.queryByText( '$10/month' ) ).not.toBeInTheDocument();
 	} );
 
@@ -91,6 +92,7 @@ describe( 'BundleAddOnCard', () => {
 		renderCard();
 
 		expect( await screen.findByText( 'Installed' ) ).toBeVisible();
+		expect( screen.queryByText( 'Included in your plan' ) ).not.toBeInTheDocument();
 		expect( screen.queryByRole( 'button', { name: 'Install' } ) ).not.toBeInTheDocument();
 	} );
 

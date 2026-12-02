@@ -40,23 +40,27 @@ const BundleAddOnCard = ( { addOnMeta, siteId, highlightFeatured }: Props ) => {
 		<AddOnCardLayout
 			addOnMeta={ addOnMeta }
 			highlightFeatured={ highlightFeatured }
-			billing={ purchaseStatus.text }
+			billing={ __( 'Powered by WooCommerce' ) }
 		>
-			<div>
+			<div className="add-ons-card__bundle-footer">
 				{ notice && state === 'not-installed' && (
 					<Notice status="error" isDismissible={ false }>
 						{ notice }
 					</Notice>
 				) }
-				{ ( state === 'loading' || state === 'installing' ) && (
-					<Spinner size={ 24 } className="spinner-button__spinner" />
-				) }
-				{ state === 'installed' && <AddOnCardStatus>{ __( 'Installed' ) }</AddOnCardStatus> }
-				{ state === 'not-installed' && (
-					<Button variant="primary" onClick={ onInstall }>
-						{ __( 'Install' ) }
-					</Button>
-				) }
+				<div className="add-ons-card__bundle-footer-row">
+					<AddOnCardStatus>
+						{ state === 'installed' ? __( 'Installed' ) : purchaseStatus.text }
+					</AddOnCardStatus>
+					{ ( state === 'loading' || state === 'installing' ) && (
+						<Spinner size={ 24 } className="spinner-button__spinner" />
+					) }
+					{ state === 'not-installed' && (
+						<Button variant="primary" onClick={ onInstall }>
+							{ __( 'Install' ) }
+						</Button>
+					) }
+				</div>
 			</div>
 		</AddOnCardLayout>
 	);
