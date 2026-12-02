@@ -1196,6 +1196,12 @@ $checkout-redesign-ease: cubic-bezier( 0.4, 0, 0.2, 1 );
 		height: 13px;
 		width: auto;
 	}
+
+	// EPS's mark carries a small "Online-Überweisung" line under it, so it's
+	// drawn as tall as the card mark for its letters to match the others.
+	img[src$='eps.svg'] {
+		height: 24px;
+	}
 }
 
 // "14-day money back guarantee" under Pay: MoneyBackLine.
