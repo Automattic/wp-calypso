@@ -21,7 +21,6 @@ import QuerySiteDomains from 'calypso/components/data/query-site-domains';
 import { startedInHostingFlow } from 'calypso/landing/stepper/utils/hosting-flow';
 import { addHotJarScript } from 'calypso/lib/analytics/hotjar';
 import { recordPageView } from 'calypso/lib/analytics/page-view';
-import { hasHttpProtocol } from 'calypso/lib/navigate';
 import {
 	recordSignupStart,
 	recordSignupComplete,
@@ -31,6 +30,7 @@ import {
 	recordSignupPlanChange,
 	SIGNUP_DOMAIN_ORIGIN,
 } from 'calypso/lib/analytics/signup';
+import { hasHttpProtocol } from 'calypso/lib/navigate';
 import {
 	isWooOAuth2Client,
 	isGravatarOAuth2Client,
