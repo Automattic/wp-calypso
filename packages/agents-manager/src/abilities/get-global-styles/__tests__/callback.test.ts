@@ -1,4 +1,6 @@
+import { validateValueFromSchema } from '@wordpress/abilities';
 import { vi } from 'vitest';
+import { getGlobalStylesAbility } from '..';
 import { waitForMergedGlobalStyles } from '../../../utils/global-styles';
 import { getGlobalStylesCallback } from '../callback';
 
@@ -68,5 +70,17 @@ describe( 'getGlobalStylesCallback', () => {
 		expect( result ).toEqual(
 			expect.objectContaining( { success: false, error: expect.stringContaining( 'reload' ) } )
 		);
+	} );
+
+	it.each( [ true, false ] )( 'returns output its schema accepts, loaded: %s', async ( loaded ) => {
+		if ( ! loaded ) {
+			vi.mocked( waitForMergedGlobalStyles ).mockResolvedValue( undefined );
+		}
+
+		const output = await getGlobalStylesCallback();
+
+		expect(
+			validateValueFromSchema( output, getGlobalStylesAbility.output_schema ?? {}, 'output' )
+		).toBe( true );
 	} );
 } );

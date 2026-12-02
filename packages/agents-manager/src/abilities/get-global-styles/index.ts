@@ -22,6 +22,7 @@ export const getGlobalStylesAbility: Ability = {
 				properties: {
 					success: { type: 'boolean' },
 					message: { type: 'string' },
+					error: { type: 'string' },
 					details: {
 						type: 'object',
 						properties: {
@@ -31,7 +32,7 @@ export const getGlobalStylesAbility: Ability = {
 						required: [ 'presets', 'styles' ],
 					},
 				},
-				required: [ 'success', 'message', 'details' ],
+				required: [ 'success', 'message' ],
 			},
 			returnToAgent: { type: 'boolean' },
 		},
