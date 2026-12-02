@@ -1,26 +1,20 @@
-import { getStaticSiteImportHost } from '@automattic/api-core';
-import { WordPressLogo } from '@automattic/components/src/logos/wordpress-logo';
 import {
 	StaticSiteImportPreviewWindow,
 	StaticSiteImportStageProgress,
 } from '@automattic/components/src/static-site-import-progress';
-import WordPressWordmark from '@automattic/components/src/wordpress-wordmark';
 import {
 	__experimentalHeading as Heading,
 	__experimentalVStack as VStack,
 } from '@wordpress/components';
-import { __, sprintf } from '@wordpress/i18n';
-import { createPortal } from 'react-dom';
+import { __ } from '@wordpress/i18n';
+import { Card, CardBody } from '../../components/card';
 import { Text } from '../../components/text';
 import type { StaticSiteImportSearch } from './types';
 import type { StaticSiteImport } from '@automattic/api-queries';
 
 import './style.scss';
 
-/**
- * Covers the whole window while the site is being moved, as the signup step that started the move
- * does, so leaving signup for the site's Overview keeps the same screen.
- */
+/** Takes the place of the overview cards while the site is being moved. */
 export function StaticSiteImportProgress( {
 	siteImport,
 	search,
@@ -31,48 +25,32 @@ export function StaticSiteImportProgress( {
 	/** The site is a preview its owner hasn't bought, rather than the site they're moving to. */
 	isPreview: boolean;
 } ) {
-	const sourceHost = getStaticSiteImportHost( search.from );
-
-	return createPortal(
-		<div className="static-site-import-moving">
-			<div className="static-site-import-moving__top-bar">
-				<WordPressWordmark
-					className="static-site-import-moving__logo is-wordmark"
-					color="currentColor"
-				/>
-				<WordPressLogo size={ 21 } className="static-site-import-moving__logo is-compact" />
-			</div>
-			<div className="static-site-import-moving__split">
-				<VStack spacing={ 8 } className="static-site-import-moving__main">
-					<VStack spacing={ 2 }>
-						<Heading level={ 1 } className="static-site-import-moving__title">
+	return (
+		<Card>
+			<CardBody>
+				<VStack spacing={ 12 } className="static-site-import-moving">
+					<VStack spacing={ 3 } className="static-site-import-moving__header">
+						<Heading level={ 2 } className="static-site-import-moving__title">
 							{ __( 'Copying your site' ) }
 						</Heading>
-						<Text className="static-site-import-moving__description">
-							{ sourceHost
-								? sprintf(
-										/* translators: %s: the domain of the site being copied, e.g. example.com. */
-										__(
-											'We’re copying %s into a private preview on WordPress.com. Your current site stays live and unchanged.'
-										),
-										sourceHost
-									)
-								: __(
-										'We’re copying your site into a private preview on WordPress.com. Your current site stays live and unchanged.'
-									) }
+						<Text variant="muted">
+							{ __( 'You can leave this page. We’ll email you when it’s done.' ) }
 						</Text>
 					</VStack>
-					<StaticSiteImportStageProgress
-						session={ siteImport.session }
-						isFinished={ siteImport.status === 'finished' }
-						isPreview={ isPreview }
-					/>
+					<VStack spacing={ 6 }>
+						<StaticSiteImportStageProgress
+							session={ siteImport.session }
+							isFinished={ siteImport.status === 'finished' }
+							isPreview={ isPreview }
+							layout="columns"
+						/>
+						<StaticSiteImportPreviewWindow
+							session={ siteImport.session }
+							sourceUrl={ search.from }
+						/>
+					</VStack>
 				</VStack>
-				<aside className="static-site-import-moving__panel">
-					<StaticSiteImportPreviewWindow session={ siteImport.session } sourceUrl={ search.from } />
-				</aside>
-			</div>
-		</div>,
-		document.body
+			</CardBody>
+		</Card>
 	);
 }

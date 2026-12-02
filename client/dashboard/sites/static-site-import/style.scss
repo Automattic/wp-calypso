@@ -1,118 +1,20 @@
-@import '@wordpress/base-styles/breakpoints';
-@import '@wordpress/base-styles/mixins';
-@import '@automattic/components/src/static-site-import-progress/panel';
+@import '@wordpress/base-styles/variables';
 
-// Sized like the signup step's top bar and content padding, so the two screens line up.
-$top-bar-height: 56px;
-$content-block-padding: 32px;
-
-// Covers the whole window, over the dashboard's masterbar and sidebar.
+// One centered column: the heading, the stages, then the window onto the site.
 .static-site-import-moving {
-	position: fixed;
-	inset: 0;
-	z-index: 10000;
-	overflow-y: auto;
-	overscroll-behavior: contain;
-	background: var( --dashboard__background-color, var( --color-surface ) );
-}
-
-.static-site-import-moving__top-bar {
-	display: flex;
-	align-items: center;
-	box-sizing: border-box;
-	height: $top-bar-height;
-	padding-inline: 16px;
-
-	@include break-small {
-		padding-inline: 24px;
-	}
-}
-
-.static-site-import-moving__logo {
-	height: 24px;
-	color: var( --color-text );
-
-	&.is-wordmark {
-		display: none;
-
-		@include break-small {
-			display: block;
-		}
-	}
-
-	&.is-compact {
-		@include break-small {
-			display: none;
-		}
-	}
-}
-
-// The steps on the left; on wide screens, a blue panel pinned to the right half of the window.
-.static-site-import-moving__split {
-	display: flex;
-	flex-direction: column;
-	gap: 48px;
-	padding: $content-block-padding 16px;
-
-	@include break-small {
-		padding-inline: 24px;
-	}
-
-	@include break-large {
-		box-sizing: border-box;
-		width: 50%;
-		// Centered in the window, like the panel, by leaving the same room below as the top bar takes above.
-		min-height: calc( 100vh - 2 * #{$top-bar-height} );
-		padding-block: 0 $top-bar-height;
-		justify-content: center;
-	}
-}
-
-.static-site-import-moving__main {
 	width: 100%;
-	max-width: 432px;
+	max-width: 704px;
 	margin-inline: auto;
+	padding-block: 32px;
+}
+
+.static-site-import-moving__header {
+	text-align: center;
 }
 
 .static-site-import-moving__title {
 	font-family: var( --dashboard-h1__font-family );
-	font-size: 2rem;
+	font-size: $font-size-2x-large;
 	font-weight: var( --dashboard-h1__font-weight );
-	line-height: 1.25;
-	text-wrap: balance;
-
-	@include break-large {
-		font-size: 2.75rem;
-		line-height: 1.18;
-		letter-spacing: 0.2px;
-	}
-}
-
-.static-site-import-moving__description {
-	text-wrap: balance;
-
-	@include break-large {
-		font-size: 1rem;
-		line-height: 1.5;
-	}
-}
-
-.static-site-import-moving__panel {
-	@include static-site-import-panel;
-	@include static-site-import-panel-curtain;
-
-	@include break-large {
-		position: fixed;
-		inset-block: 24px;
-		inset-inline-end: 24px;
-		width: calc( 50% - 36px );
-		box-sizing: border-box;
-	}
-
-	.static-site-import-preview-window {
-		width: 100%;
-		// The site shows at the engine's 4:3 screenshot, so on short screens the window narrows to keep
-		// it, with its address bar, inside the panel.
-		max-width: min( 640px, calc( ( 100vh - 160px ) * 4 / 3 ) );
-	}
+	line-height: $font-line-height-2x-large;
 }
