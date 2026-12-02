@@ -502,6 +502,30 @@ $surface-background: var( --a2ui-color-surface, light-dark( $white, $gray-900 ) 
 		min-width: 0;
 	}
 
+	.ai-ui-renderer__key-value-list {
+		margin: 0;
+	}
+
+	.ai-ui-renderer__key-value-list-row {
+		display: grid;
+		grid-template-columns: minmax( 0, 146px ) minmax( 0, 1fr );
+		gap: 4px 12px;
+
+		+ .ai-ui-renderer__key-value-list-row {
+			margin-top: 6px;
+		}
+
+		dt {
+			color: color-mix( in srgb, currentColor 70%, transparent );
+		}
+
+		dd {
+			margin: 0;
+			font-weight: 600;
+			overflow-wrap: anywhere;
+		}
+	}
+
 	// Hosts style Markdown's elements for their own background, such as wp-admin's dark headings and
 	// Calypso's light code and quote fills, so a Text's follow the surface instead. A2UI's layout gaps
 	// space it, so its outer margins go.

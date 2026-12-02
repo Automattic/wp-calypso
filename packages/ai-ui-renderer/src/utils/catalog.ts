@@ -16,6 +16,7 @@ import { DateTimeInput } from '../components/date-time-input';
 import { Divider } from '../components/divider';
 import { Icon } from '../components/icon';
 import { Image } from '../components/image';
+import { KeyValueList } from '../components/key-value-list';
 import { Grid, Stack } from '../components/layout';
 import { List } from '../components/list';
 import { Modal } from '../components/modal';
@@ -94,7 +95,7 @@ export const LAYOUT_CATALOG: InteractiveUiCatalogDefinition = {
 export const STATUS_CATALOG: InteractiveUiCatalogDefinition = {
 	catalog: STATUS_CATALOG_DOCUMENT,
 	agentComposable: false,
-	components: { TaskProgress },
+	components: { KeyValueList, TaskProgress },
 };
 
 const CHART_RETRY_DELAY_MS = 500;

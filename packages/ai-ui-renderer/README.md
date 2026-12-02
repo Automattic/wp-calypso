@@ -5,7 +5,7 @@
 
 - **What's here:** the Basic catalog's components, the [charts catalog](#charts), the runtime,
   the status catalog, `InteractiveUiSurface` and the styles, which every host shares.
-- **What isn't:** custom components. Put one in your own project, in your own catalog
+- **What isn't:** host-specific components. Put one in your own project, in your own catalog
   ([Catalogs](#catalogs)), not here. Chat, session, transport and error handling stay in the host.
 - **How hosts use it:** see [Capabilities](#capabilities), [Rendering](#rendering) and
   [Theming](#theming). Agents Manager's
@@ -106,9 +106,12 @@ WordPress defaults and with optional themes.
 
 ## Status
 
-The status catalog (`STATUS_CATALOG_ID`) adds `TaskProgress`, a WordPress UI progress bar.
+The status catalog (`STATUS_CATALOG_ID`) adds `TaskProgress`, a WordPress UI progress bar,
+and `KeyValueList`, a compact semantic list of labeled values. Its labels are muted and its
+values are emphasized; any host can use it for addresses, settings, or other facts.
 Register `createInteractiveUiCatalog( STATUS_CATALOG )` beside Basic. Give it a visible
-`label`; omit `value` for indeterminate progress and use `100` only after completion.
+`TaskProgress` label; omit `value` for indeterminate progress and use `100` only after completion.
+Pass `KeyValueList` an `items` array of `{ label, value }` pairs in reading order.
 
 ## Charts
 
