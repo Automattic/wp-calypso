@@ -7,6 +7,7 @@ const log = require( '../../lib/logger' )( 'desktop:notifications' );
 const ViewModel = require( '../../lib/notifications/viewmodel' );
 const Platform = require( '../../lib/platform' );
 const Settings = require( '../../lib/settings' );
+const { isTrustedSender, policies } = require( '../../lib/trusted-sender' );
 
 const webBase = Config.baseURL();
 
@@ -30,7 +31,10 @@ function updateNotificationBadge() {
 }
 
 module.exports = function ( { window, view } ) {
-	ipc.on( 'clear-notices-count', function () {
+	ipc.on( 'clear-notices-count', function ( event ) {
+		if ( ! isTrustedSender( event, 'clear-notices-count', policies.WORDPRESS_COM ) ) {
+			return;
+		}
 		if ( notificationBadgeCount > 0 ) {
 			log.info( 'Notification badge count reset' );
 			notificationBadgeCount = 0;
@@ -38,7 +42,12 @@ module.exports = function ( { window, view } ) {
 		}
 	} );
 
-	ipc.on( 'preferences-changed-notification-badge', function ( _, enabled ) {
+	ipc.on( 'preferences-changed-notification-badge', function ( event, enabled ) {
+		if (
+			! isTrustedSender( event, 'preferences-changed-notification-badge', policies.PREFERENCES )
+		) {
+			return;
+		}
 		if ( ! enabled ) {
 			notificationBadgeCount = 0;
 			updateNotificationBadge();
