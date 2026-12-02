@@ -231,7 +231,7 @@ export default function SitesWithInstalledPluginsList( { sites, plugin, isWpCom 
 				view={ dataViewsState }
 				onChangeView={ setDataViewsState }
 				paginationInfo={ paginationInfo }
-				defaultLayouts={ { table: {} } }
+				defaultLayouts={ { table: {}, list: {} } }
 				getItemId={ ( item ) => item.domain }
 			/>
 		</div>
