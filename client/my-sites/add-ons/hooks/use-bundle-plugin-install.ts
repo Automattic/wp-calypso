@@ -25,9 +25,11 @@ export type BundlePluginInstallState = 'loading' | 'not-installed' | 'installing
 export function useBundlePluginInstall( siteId: SiteId, pluginSlug: string ) {
 	const plugins = useCorePluginsQuery( siteId );
 	const { refetch } = plugins;
-	const isPluginActive = !! plugins.data?.some(
+	// Any status counts: a plugin the owner deactivated is still on the site, so the card must not
+	// offer to install it again.
+	const isPluginInstalled = !! plugins.data?.some(
 		// The `plugin` field is `<directory>/<main file>`, and the directory is the slug.
-		( plugin ) => plugin.plugin.split( '/' )[ 0 ] === pluginSlug && plugin.status === 'active'
+		( plugin ) => plugin.plugin.split( '/' )[ 0 ] === pluginSlug
 	);
 
 	const [ isPolling, setIsPolling ] = useState( false );
@@ -70,10 +72,10 @@ export function useBundlePluginInstall( siteId: SiteId, pluginSlug: string ) {
 	}, [ isPolling, refetch ] );
 
 	useEffect( () => {
-		if ( isPolling && isPluginActive ) {
+		if ( isPolling && isPluginInstalled ) {
 			setIsPolling( false );
 		}
-	}, [ isPolling, isPluginActive ] );
+	}, [ isPolling, isPluginInstalled ] );
 
 	const { mutate, reset } = mutation;
 	const install = useCallback( () => {
@@ -83,7 +85,7 @@ export function useBundlePluginInstall( siteId: SiteId, pluginSlug: string ) {
 	}, [ mutate, reset ] );
 
 	let state: BundlePluginInstallState = 'not-installed';
-	if ( isPluginActive || mutation.data?.status === 'installed' ) {
+	if ( isPluginInstalled || mutation.data?.status === 'installed' ) {
 		state = 'installed';
 	} else if ( mutation.isPending || isPolling ) {
 		state = 'installing';
