@@ -620,14 +620,18 @@ describe( 'WebMCP adapter', () => {
 		expect( harness.toolProvider.executeAbility ).not.toHaveBeenCalled();
 	} );
 
-	it( 'exposes only title and excerpt edits for the entity record tool', async () => {
+	it( 'exposes only title, excerpt and site title edits for the entity record tool', async () => {
 		const harness = createHarness( [ createEditEntityRecordAbility() ] );
 		await harness.adapter.sync();
 
 		expect( harness.tools.get( 'big_sky__edit_entity_record' ) ).toMatchObject( {
 			inputSchema: {
 				description: expect.stringContaining( 'post or page open in the editor' ),
-				properties: { title: { type: 'string' }, excerpt: { type: 'string' } },
+				properties: {
+					title: { type: 'string' },
+					excerpt: { type: 'string' },
+					siteTitle: { type: 'string' },
+				},
 				additionalProperties: false,
 			},
 		} );
@@ -656,10 +660,49 @@ describe( 'WebMCP adapter', () => {
 	} );
 
 	it.each( [
+		[ 'with only the site title', 'wp_template', { siteTitle: 'Acme' }, [] ],
+		[
+			'with the open post title too',
+			'page',
+			{ title: 'About us', siteTitle: 'Acme' },
+			[
+				{
+					entityType: 'postType',
+					entityName: 'page',
+					recordId: 42,
+					record: { title: 'About us' },
+				},
+			],
+		],
+	] )( 'targets the site record %s', async ( _case, postType, input, postEntities ) => {
+		openInEditor( postType, 42 );
+		const harness = createHarness( [ createEditEntityRecordAbility() ] );
+		await harness.adapter.sync();
+
+		await harness.tools.get( 'big_sky__edit_entity_record' )?.execute( input );
+
+		expect( harness.toolProvider.executeAbility ).toHaveBeenCalledWith(
+			'big-sky/edit-entity-record',
+			{
+				editEntities: [
+					...postEntities,
+					{
+						entityType: 'root',
+						entityName: 'site',
+						recordId: 'site_title',
+						record: { title: 'Acme' },
+					},
+				],
+			}
+		);
+	} );
+
+	it.each( [
 		[ 'a template is open', 'wp_template', { title: 'Home' }, 'does not have a post or page open' ],
 		[ 'a field is not allowed', 'post', { status: 'publish' }, 'Unknown field: status' ],
 		[ 'a field is not a string', 'post', { title: 7 }, 'must be strings' ],
-		[ 'no field is given', 'post', {}, 'Provide a title or an excerpt' ],
+		[ 'the site title is not a string', 'post', { siteTitle: null }, 'must be strings' ],
+		[ 'no field is given', 'post', {}, 'Provide a title, an excerpt or a siteTitle' ],
 	] )( 'refuses an entity record edit when %s', async ( _case, postType, input, message ) => {
 		openInEditor( postType, 42 );
 		const harness = createHarness( [ createEditEntityRecordAbility() ] );

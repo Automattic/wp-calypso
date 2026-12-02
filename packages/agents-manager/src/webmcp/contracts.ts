@@ -18,6 +18,9 @@ export function isWebMcpServerAbilityName( name: string ): name is WebMcpServerA
 	return ( WEBMCP_SERVER_ABILITY_NAMES as readonly string[] ).includes( name );
 }
 
+// `edit-entity-record` addresses the site record by a sentinel ID.
+export const SITE_TITLE_ENTITY = { entityType: 'root', entityName: 'site', recordId: 'site_title' };
+
 const BLOCK_DATA_SCHEMA = {
 	type: 'object',
 	properties: {
@@ -102,7 +105,7 @@ export const APPLY_BLOCK_EDITS_WEBMCP_INPUT_SCHEMA: Record< string, unknown > = 
 export const EDIT_ENTITY_RECORD_WEBMCP_INPUT_SCHEMA: Record< string, unknown > = {
 	type: 'object',
 	description:
-		'Through this tool, only the title or excerpt of the post or page open in the editor can change. Creating, deleting or editing any other record is refused. Read the open page with agents_manager__get_block_tree or agents_manager__get_editor_state first.',
+		'Through this tool, only the title or excerpt of the post or page open in the editor, and the site title, can change. Creating, deleting or editing any other record is refused. Before changing the title or excerpt, read the open page with agents_manager__get_block_tree or agents_manager__get_editor_state.',
 	properties: {
 		title: {
 			type: 'string',
@@ -111,6 +114,10 @@ export const EDIT_ENTITY_RECORD_WEBMCP_INPUT_SCHEMA: Record< string, unknown > =
 		excerpt: {
 			type: 'string',
 			description: 'New excerpt for the post or page open in the editor.',
+		},
+		siteTitle: {
+			type: 'string',
+			description: 'New site title, which every Site Title block shows.',
 		},
 	},
 	minProperties: 1,
