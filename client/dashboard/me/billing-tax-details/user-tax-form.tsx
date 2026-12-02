@@ -16,15 +16,14 @@ import {
 	__experimentalText as Text,
 	SelectControl,
 } from '@wordpress/components';
-import { useDispatch } from '@wordpress/data';
 import { DataForm, type DataFormControlProps, type Field } from '@wordpress/dataviews';
 import { createInterpolateElement } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
-import { store as noticesStore } from '@wordpress/notices';
 import { Link } from '@wordpress/ui';
 import { createContext, useContext, useState, useCallback, useMemo } from 'react';
 import { useAnalytics } from '../../app/analytics';
 import { useHelpCenter } from '../../app/help-center';
+import { withSnackbar } from '../../app/snackbars/with-snackbar';
 import InlineSupportLink from '../../components/inline-support-link';
 import { wpcomLink } from '../../utils/link';
 import { getTaxName, getDataFormCountryCodes, stripCountryCodeFromVatId } from '../../utils/tax';
@@ -168,8 +167,29 @@ export default function UserTaxForm() {
 		userTaxDetails?.name,
 	] );
 	const taxName = getTaxName( countryList, formData.country ?? geoData?.country_short ?? 'GB' );
-	const { createSuccessNotice, createErrorNotice, removeNotice } = useDispatch( noticesStore );
-	const mutation = useMutation< UserTaxDetails, Error, UserTaxDetails >( userTaxDetailsMutation() );
+	const mutation = useMutation< UserTaxDetails, Error, UserTaxDetails >(
+		withSnackbar( userTaxDetailsMutation(), {
+			success: {
+				message: sprintf(
+					/* translators: %s is the name of taxes in the country (eg: "VAT" or "GST"). */
+					__( 'Your %s details have been updated!' ),
+					taxName ?? __( 'VAT' )
+				),
+				id: 'vat_info_notice',
+			},
+			error: ( error ) => ( {
+				message:
+					error?.message?.length > 0
+						? error.message
+						: sprintf(
+								/* translators: %s is the name of taxes in the country (eg: "VAT" or "GST"). */
+								__( 'An error occurred while fetching %s details.' ),
+								taxName ?? __( 'VAT' )
+							),
+				id: 'vat_info_notice',
+			} ),
+		} )
+	);
 	const formatUserTaxDetails = ( data: UserTaxDetails ) => {
 		const { country, id } = data;
 
@@ -183,19 +203,6 @@ export default function UserTaxForm() {
 		mutation.mutate( formatUserTaxDetails( userTaxDetails ), {
 			onSuccess() {
 				recordTracksEvent( 'calypso_dashboard_vat_details_validation_success' );
-				removeNotice( 'vat_info_notice' );
-				// eslint-disable-next-line no-restricted-syntax -- It uses a custom notice `id`.
-				createSuccessNotice(
-					sprintf(
-						/* translators: %s is the name of taxes in the country (eg: "VAT" or "GST"). */
-						__( 'Your %s details have been updated!' ),
-						taxName ?? __( 'VAT' )
-					),
-					{
-						id: 'vat_info_notice',
-						type: 'snackbar',
-					}
-				);
 			},
 			onError: ( error ) => {
 				if ( isWpError( error ) ) {
@@ -203,24 +210,6 @@ export default function UserTaxForm() {
 						error: error.error,
 					} );
 				}
-				removeNotice( 'vat_info_notice' );
-				if ( error?.message?.length > 0 ) {
-					// eslint-disable-next-line no-restricted-syntax -- It uses a custom notice `id`.
-					createErrorNotice( error.message, { type: 'snackbar', id: 'vat_info_notice' } );
-					return;
-				}
-				// eslint-disable-next-line no-restricted-syntax -- It uses a custom notice `id`.
-				createErrorNotice(
-					sprintf(
-						/* translators: %s is the name of taxes in the country (eg: "VAT" or "GST"). */
-						__( 'An error occurred while fetching %s details.' ),
-						taxName ?? __( 'VAT' )
-					),
-					{
-						type: 'snackbar',
-						id: 'vat_info_notice',
-					}
-				);
 			},
 		} );
 

@@ -209,16 +209,19 @@ describe( 'actions', () => {
 			} );
 		} );
 
-		test( 'should dispatch plugin request success action when request completes', async () => {
-			await fetchSitePlugins( 2916284 )( spy, getState );
+		// The marketplace install page only treats a plugin as missing on a list that arrived.
+		test( 'should dispatch plugin request success action and resolve true when request completes', async () => {
+			const listed = await fetchSitePlugins( 2916284 )( spy, getState );
+			expect( listed ).toBe( true );
 			expect( spy ).toHaveBeenCalledWith( {
 				type: PLUGINS_REQUEST_SUCCESS,
 				siteId: 2916284,
 			} );
 		} );
 
-		test( 'should dispatch fail action when request fails', async () => {
-			await fetchSitePlugins( 77203074 )( spy, getState );
+		test( 'should dispatch fail action and resolve false when request fails', async () => {
+			const listed = await fetchSitePlugins( 77203074 )( spy, getState );
+			expect( listed ).toBe( false );
 			expect( spy ).toHaveBeenCalledWith( {
 				type: PLUGINS_REQUEST_FAILURE,
 				siteId: 77203074,

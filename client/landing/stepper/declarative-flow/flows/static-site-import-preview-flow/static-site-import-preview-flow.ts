@@ -196,6 +196,7 @@ const staticSiteImportPreview: FlowV2< typeof initialize > = {
 							platformName
 						)
 					: __( 'We’ll copy your site to WordPress.com.' ),
+				destinationTitle: __( 'A new site with a custom domain' ),
 				includesLabel: __( 'Why move to WordPress.com' ),
 				includes: [
 					__( 'Your site is yours, on the open web' ),

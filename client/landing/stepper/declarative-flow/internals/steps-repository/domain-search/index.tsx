@@ -241,6 +241,7 @@ const DomainSearchStep: StepType< {
 			skipSuggestionPlacement:
 				resultsVariation === 'free_banner_top' ? ( 'top' as const ) : undefined,
 			showSelectCta: resultsVariation === 'tone_down_purchase',
+			showContinueCtaInCart: true,
 			includeDotBlogSubdomain:
 				! isHundredYearPlanFlow( flow ) &&
 				! isHundredYearDomainFlow( flow ) &&

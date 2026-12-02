@@ -163,6 +163,10 @@ describe( 'runWithSaveTracking', () => {
 	it.each< [ string, () => unknown ] >( [
 		[ 'an edit no WebMCP tool made', editBlocks ],
 		[ 'an edit made while a read-only tool ran', () => runTool( editBlocks, { readonly: true } ) ],
+		[
+			'an edit made while the editor moved to another page',
+			() => runTool( editBlocks, { name: 'agents-manager/open-page' } ),
+		],
 		[ 'an edit made while a tool failed', () => runTool( editBlocks, { success: false } ) ],
 		[
 			'a record the tool did not change',

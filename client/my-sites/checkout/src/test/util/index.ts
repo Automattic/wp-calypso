@@ -58,6 +58,10 @@ export const processorOptions = {
 	siteId: undefined,
 	contactDetails: undefined,
 	stripe: undefined,
+	// Some processor tests run without a DOM.
+	getCheckoutUrl: () =>
+		typeof window !== 'undefined' ? window.location.href : 'https://wordpress.com/',
+	pendingPageOrigin: null,
 };
 
 export const cachedContactDetails: PossiblyCompleteDomainContactDetails = {

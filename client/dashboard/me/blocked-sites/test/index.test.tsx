@@ -1,6 +1,7 @@
 /**
  * @vitest-environment jsdom
  */
+import { queryClient } from '@automattic/api-queries';
 import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { dispatch } from '@wordpress/data';
@@ -40,6 +41,20 @@ describe( '<BlockedSites>', () => {
 	beforeEach( () => {
 		// The notices store outlives each test's render.
 		dispatch( noticesStore ).removeAllNotices( 'snackbar' );
+	} );
+
+	test( 'removes a site from the list once it is unblocked', async () => {
+		const otherSite = { ID: 8, name: 'Dog Blog', URL: 'https://dog.example.com' };
+		mockBlockedSites( [ blockedSite, otherSite ] );
+		render( <BlockedSites />, { queryClient } );
+		expect( await screen.findByText( 'Cat Blog' ) ).toBeVisible();
+
+		mockBlockedSites( [ otherSite ] );
+		mockUnblock();
+		await userEvent.click( screen.getAllByRole( 'button', { name: 'Unblock' } )[ 0 ] );
+
+		await waitFor( () => expect( screen.queryByText( 'Cat Blog' ) ).not.toBeInTheDocument() );
+		expect( screen.getByText( 'Dog Blog' ) ).toBeVisible();
 	} );
 
 	test( 'names the unblocked site in the success snackbar', async () => {

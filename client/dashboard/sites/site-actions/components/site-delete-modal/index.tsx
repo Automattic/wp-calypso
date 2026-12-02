@@ -1,6 +1,7 @@
 import { TrialPlans } from '@automattic/api-core';
 import {
 	p2HubP2sQuery,
+	previewSiteDeleteMutation,
 	siteDeleteMutation,
 	sitePurchasesQuery,
 	stagingSiteSyncStateQuery,
@@ -25,6 +26,7 @@ import Notice from '../../../../components/notice';
 import RouterLinkButton from '../../../../components/router-link-button';
 import { isDashboardBackport } from '../../../../utils/is-dashboard-backport';
 import { wpcomLink } from '../../../../utils/link';
+import { useSiteIsPreview } from '../../../site-fields/plan-awaiting-checkout';
 import {
 	getProductionSiteId,
 	hasStagingSite,
@@ -138,18 +140,36 @@ function SiteDeleteWarningContent( { site, onClose }: { site: Site; onClose: () 
 	);
 }
 
-function SiteDeleteConfirmContent( { site, onClose }: { site: Site; onClose: () => void } ) {
+function SiteDeleteConfirmContent( {
+	site,
+	isPreview,
+	onClose,
+}: {
+	site: Site;
+	isPreview: boolean;
+	onClose: () => void;
+} ) {
 	const router = useRouter();
 	const [ formData, setFormData ] = useState< SiteDeleteFormData >( { domain: '' } );
+	// A preview site is torn down by the flow that built it, which only its owner may ask for.
 	const mutation = useMutation(
-		withSnackbar( siteDeleteMutation( site.ID ), {
-			success: sprintf(
-				/* translators: %s: site name */
-				__( '%s has been deleted.' ),
-				site.slug
-			),
-			error: { source: 'server' },
-		} )
+		isPreview
+			? withSnackbar( previewSiteDeleteMutation( site.ID ), {
+					success: sprintf(
+						/* translators: %s: site name */
+						__( '%s is being deleted.' ),
+						site.slug
+					),
+					error: { source: 'server' },
+				} )
+			: withSnackbar( siteDeleteMutation( site.ID ), {
+					success: sprintf(
+						/* translators: %s: site name */
+						__( '%s has been deleted.' ),
+						site.slug
+					),
+					error: { source: 'server' },
+				} )
 	);
 
 	const productionSiteId = getProductionSiteId( site );
@@ -216,18 +236,28 @@ function SiteDeleteConfirmContent( { site, onClose }: { site: Site; onClose: () 
 					) }
 				</Text>
 			</Notice>
-			<Text as="p">
-				{ __(
-					'Deletion is irreversible and will permanently remove all site content — posts, pages, media, users, authors, domains, purchased upgrades, and premium themes.'
-				) }
-			</Text>
-			<Text as="p">
-				{ sprintf(
-					/* translators: %s: site domain */
-					__( 'Once deleted, your domain %s will also become unavailable.' ),
-					site.slug
-				) }
-			</Text>
+			{ isPreview ? (
+				<Text as="p">
+					{ __(
+						'This preview site and everything on it go offline within minutes. Deletion is irreversible.'
+					) }
+				</Text>
+			) : (
+				<>
+					<Text as="p">
+						{ __(
+							'Deletion is irreversible and will permanently remove all site content — posts, pages, media, users, authors, domains, purchased upgrades, and premium themes.'
+						) }
+					</Text>
+					<Text as="p">
+						{ sprintf(
+							/* translators: %s: site domain */
+							__( 'Once deleted, your domain %s will also become unavailable.' ),
+							site.slug
+						) }
+					</Text>
+				</>
+			) }
 			<form onSubmit={ handleSubmit }>
 				<VStack spacing={ 4 }>
 					<DataForm< SiteDeleteFormData >
@@ -270,13 +300,17 @@ export default function SiteDeleteModal( { site, onClose }: { site: Site; onClos
 		select: ( purchases ) => purchases.some( ( purchase ) => purchase.blocks_site_deletion ),
 	} );
 
+	// A preview site is a Free site on Atomic, but no plan is being removed from it.
+	const { isLoading: isLoadingPreview, isPreview } = useSiteIsPreview( site );
+
 	const canBeDeleted =
-		canDeleteSite( site ) &&
-		! ( site.plan?.is_free && site.is_wpcom_atomic ) && // Can occur when atomic removal already in progress.
-		! hasPurchasesThatBlockSiteDeletion;
+		isPreview ||
+		( canDeleteSite( site ) &&
+			! ( site.plan?.is_free && site.is_wpcom_atomic ) && // Can occur when atomic removal already in progress.
+			! hasPurchasesThatBlockSiteDeletion );
 	const title = canBeDeleted ? __( 'Delete site' ) : __( 'Unable to delete site' );
 
-	if ( isLoading ) {
+	if ( isLoading || isLoadingPreview ) {
 		return null;
 	}
 
@@ -284,7 +318,7 @@ export default function SiteDeleteModal( { site, onClose }: { site: Site; onClos
 		<Modal title={ title } size="medium" onRequestClose={ onClose }>
 			<VStack spacing={ 4 }>
 				{ canBeDeleted ? (
-					<SiteDeleteConfirmContent site={ site } onClose={ onClose } />
+					<SiteDeleteConfirmContent site={ site } isPreview={ isPreview } onClose={ onClose } />
 				) : (
 					<SiteDeleteWarningContent site={ site } onClose={ onClose } />
 				) }

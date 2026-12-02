@@ -1,5 +1,5 @@
 import { __ } from '@wordpress/i18n';
-import { AnimatePresence, motion } from 'framer-motion';
+import { AnimatePresence, motion } from 'motion/react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useBoundaryInsets } from '../../hooks/useBoundaryInsets';
 import { useChat } from '../../hooks/useChat';

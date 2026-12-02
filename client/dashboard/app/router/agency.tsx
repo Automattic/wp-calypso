@@ -234,7 +234,7 @@ export const agencyTiersRoute = createRoute( {
 	head: () => ( {
 		meta: [
 			{
-				title: __( 'Tiers' ),
+				title: __( 'Agency tier' ),
 			},
 		],
 	} ),
