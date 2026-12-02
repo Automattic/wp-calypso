@@ -55,7 +55,7 @@
 }
 
 .checkout-redesign-cart-cards__item-head {
-	align-items: center;
+	align-items: start;
 	display: flex;
 	gap: 12px;
 }
@@ -65,6 +65,8 @@
 	flex: 1 0 0;
 	flex-direction: column;
 	gap: 2px;
+	justify-content: center;
+	min-height: 40px;
 	min-width: 0;
 }
 

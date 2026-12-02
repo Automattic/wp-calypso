@@ -602,17 +602,13 @@ $checkout-redesign-ease: cubic-bezier( 0.4, 0, 0.2, 1 );
 	padding: 12px 14px;
 	text-align: start;
 	transition:
-		box-shadow 200ms cubic-bezier( 0.4, 0, 0.2, 1 ),
-		color 200ms cubic-bezier( 0.4, 0, 0.2, 1 );
+		box-shadow 200ms $checkout-redesign-ease,
+		color 200ms $checkout-redesign-ease,
+		opacity 200ms $checkout-redesign-ease;
 
 	// A method the shopper's country adds or takes away fades in or out
 	// instead of popping, after the methods offered everywhere.
 	&.is-arriving {
-		transition:
-			opacity 200ms $checkout-redesign-ease,
-			box-shadow 200ms $checkout-redesign-ease,
-			color 200ms $checkout-redesign-ease;
-
 		@starting-style {
 			opacity: 0;
 		}
@@ -621,7 +617,6 @@ $checkout-redesign-ease: cubic-bezier( 0.4, 0, 0.2, 1 );
 	&.is-leaving {
 		opacity: 0;
 		pointer-events: none;
-		transition: opacity 200ms $checkout-redesign-ease;
 	}
 
 	&[aria-checked='true'] {
