@@ -83,7 +83,9 @@ const flush = () =>
 	act( async () => {
 		await Promise.resolve();
 	} );
-const renderCredits = ( initial = {} ) =>
+const renderCredits = (
+	initial: Partial< typeof defaultOptions & Parameters< typeof useCredits >[ 0 ] > = {}
+) =>
 	renderHook(
 		( { enabled, userId, agentConfig, siteKey, site, ...options } ) => {
 			mockVisit = {
@@ -962,13 +964,13 @@ describe( 'the top-up confirmation', () => {
 		expect( result.current.topUpConfirmationNotice?.message ).toBe( confirmation );
 	} );
 
-	it( 'offers Continue on the confirmation after a refusal and clears the composer when it expires', async () => {
+	it( 'keeps the confirmation and its Continue after a refusal until five seconds after the next turn starts', async () => {
 		const onTryAgain = vi.fn();
 		chatMessages = [
 			{ id: 'q', role: 'user', content: [ { type: 'text', text: 'Make it shorter' } ] },
 		];
 		fetchMock.mockResolvedValueOnce( response( noPurchase() ) );
-		const { result } = renderCredits( { onTryAgain } );
+		const { result, rerender } = renderCredits( { onTryAgain } );
 		await flush();
 		await refuse( noPurchase() );
 		expect( result.current.notice?.message ).toBe( 'You’ve used all your site credits.' );
@@ -982,10 +984,54 @@ describe( 'the top-up confirmation', () => {
 		act( () => result.current.topUpConfirmationNotice?.action?.onClick?.() );
 		expect( onTryAgain ).toHaveBeenCalledWith( 'Make it shorter' );
 
-		act( () => vi.advanceTimersByTime( 5000 ) );
+		act( () => vi.advanceTimersByTime( 60000 ) );
+		expect( result.current.topUpConfirmationNotice ).toEqual( {
+			message: confirmation,
+			status: 'success',
+			action: { label: 'Continue', onClick: expect.any( Function ) },
+		} );
+		expect( result.current.refusalNotice ).toBeDefined();
+
+		chatIsProcessing = true;
+		rerender( { ...defaultOptions, onTryAgain } );
+		act( () => vi.advanceTimersByTime( 4999 ) );
+		expect( result.current.topUpConfirmationNotice ).toEqual( {
+			message: confirmation,
+			status: 'success',
+			action: undefined,
+		} );
+
+		act( () => vi.advanceTimersByTime( 1 ) );
 		expect( result.current.topUpConfirmationNotice ).toBeUndefined();
 		expect( result.current.notice ).toBeUndefined();
+	} );
+
+	it( 'clears the confirmation after five seconds when the refused question can’t be resent', async () => {
+		chatMessages = [
+			{
+				id: 'q',
+				role: 'user',
+				content: [ { type: 'text', text: 'Match this' }, { type: 'component' } ],
+			},
+		];
+		fetchMock.mockResolvedValueOnce( response( noPurchase() ) );
+		const { result } = renderCredits( { onTryAgain: vi.fn() } );
+		await flush();
+		await refuse( noPurchase() );
+
+		fetchMock.mockResolvedValueOnce( response( withTopUps( 0, 100000 ) ) );
+		act( () => window.dispatchEvent( new Event( 'focus' ) ) );
+		await flush();
+		act( () => vi.advanceTimersByTime( 4999 ) );
+		expect( result.current.topUpConfirmationNotice ).toEqual( {
+			message: confirmation,
+			status: 'success',
+			action: undefined,
+		} );
 		expect( result.current.refusalNotice ).toBeDefined();
+
+		act( () => vi.advanceTimersByTime( 1 ) );
+		expect( result.current.topUpConfirmationNotice ).toBeUndefined();
 	} );
 
 	it( 'starts the confirmation timer when the composer can show the notice', async () => {

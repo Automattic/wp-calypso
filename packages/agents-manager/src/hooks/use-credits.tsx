@@ -349,21 +349,6 @@ export function useCredits( {
 	const currentTopUpConfirmation =
 		topUpConfirmation?.scope === scope ? topUpConfirmation : undefined;
 
-	useEffect( () => {
-		if ( ! isNoticeVisible || ! currentTopUpConfirmation || currentTopUpConfirmation.isExpired ) {
-			return;
-		}
-
-		const timer = setTimeout( () => {
-			setTopUpConfirmation( ( confirmation ) =>
-				confirmation === currentTopUpConfirmation
-					? { ...confirmation, isExpired: true }
-					: confirmation
-			);
-		}, TOP_UP_CONFIRMATION_DURATION );
-		return () => clearTimeout( timer );
-	}, [ currentTopUpConfirmation, isNoticeVisible ] );
-
 	const acceptSnapshot = useCallback(
 		( snapshot: CreditSnapshot, isFromTurn: boolean ) => {
 			const previous = lastTopUpsPurchased.current;
@@ -885,6 +870,28 @@ export function useCredits( {
 		dismissLowNotice,
 	] );
 
+	const hasContinue = isRefusedForCredits && !! tryAgainAction;
+
+	useEffect( () => {
+		if (
+			! isNoticeVisible ||
+			! currentTopUpConfirmation ||
+			currentTopUpConfirmation.isExpired ||
+			hasContinue
+		) {
+			return;
+		}
+
+		const timer = setTimeout( () => {
+			setTopUpConfirmation( ( confirmation ) =>
+				confirmation === currentTopUpConfirmation
+					? { ...confirmation, isExpired: true }
+					: confirmation
+			);
+		}, TOP_UP_CONFIRMATION_DURATION );
+		return () => clearTimeout( timer );
+	}, [ currentTopUpConfirmation, isNoticeVisible, hasContinue ] );
+
 	const topUpConfirmationNotice = useMemo< NoticeConfig | undefined >( () => {
 		if ( ! currentTopUpConfirmation || currentTopUpConfirmation.isExpired ) {
 			return undefined;
@@ -898,9 +905,9 @@ export function useCredits( {
 				amount.toLocaleString()
 			),
 			status: 'success',
-			action: isRefusedForCredits ? tryAgainAction : undefined,
+			action: hasContinue ? tryAgainAction : undefined,
 		};
-	}, [ currentTopUpConfirmation, isRefusedForCredits, tryAgainAction ] );
+	}, [ currentTopUpConfirmation, hasContinue, tryAgainAction ] );
 
 	// The card stays in the thread as a record once credits are back; the composer says so.
 	const liveRefusalNotice = useMemo< NoticeConfig | undefined >( () => {
