@@ -462,7 +462,10 @@ html:has( .name-pulse-search-input ) {
 		margin: 0;
 		padding-block: 2px;
 		padding-inline-start: 4px;
+	}
 
+	&__message,
+	&__action {
 		.components-button.is-link {
 			color: inherit;
 			font-size: inherit;

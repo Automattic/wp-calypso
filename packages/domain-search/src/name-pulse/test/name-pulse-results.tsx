@@ -559,6 +559,38 @@ describe( 'NamePulseResults', () => {
 		expect( onExternalDomainClick ).toHaveBeenCalledWith( 'icecream.net' );
 	} );
 
+	it( 'offers to skip a typed domain that another account connected to WordPress.com', async () => {
+		const user = userEvent.setup();
+		const onSearchNoticeSkipClick = vi.fn();
+		const onSkip = vi.fn();
+
+		render(
+			<NamePulseTestSearch
+				query="icecream.net"
+				skippable
+				events={ { onSearchNoticeSkipClick, onSkip } }
+				domainAvailability={ async ( domainName ) =>
+					buildAvailability( {
+						domain_name: domainName,
+						status: DomainAvailabilityStatus.MAPPED,
+						mappable: DomainAvailabilityStatus.MAPPED,
+						tld: 'net',
+					} )
+				}
+			/>
+		);
+
+		await user.click(
+			within( await findNotice() ).getByRole( 'button', { name: 'skip the domain for now' } )
+		);
+
+		expect( onSearchNoticeSkipClick ).toHaveBeenCalledWith(
+			'icecream.net',
+			DomainAvailabilityStatus.MAPPED
+		);
+		expect( onSkip ).toHaveBeenCalled();
+	} );
+
 	it( 'keeps a typed domain that is taken out of Top results, leaving it in the grid', async () => {
 		render(
 			<NamePulseTestSearch
