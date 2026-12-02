@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from '@wordpress/element';
-import { __, sprintf } from '@wordpress/i18n';
+import { __, _n, sprintf } from '@wordpress/i18n';
 import CreditsMeter from '../components/credits-meter';
 import { API_BASE_URL } from '../constants';
 import { useAgentsManagerContext } from '../contexts';
@@ -13,7 +13,6 @@ import {
 	formatPercent,
 	isCreditsExhausted,
 	isCreditsLow,
-	isCreditsOnTopUps,
 } from '../utils/credits';
 import {
 	type CreditsAccess,
@@ -25,7 +24,6 @@ import {
 	getCreditsRefusalNotice,
 	getCreditsPurchaseAction,
 	getCreditsPurchaseOptions,
-	getCreditsTopUpsNotice,
 	parseCreditsAccess,
 } from '../utils/credits-access';
 import {
@@ -80,6 +78,7 @@ interface MockCreditsSeed {
 
 // Each sent message spends this much of the balance in the mock.
 const MOCK_COST_PER_MESSAGE = 5;
+const TOP_UP_CONFIRMATION_DURATION = 5000;
 
 /**
  * Isolated demo source for contexts without live site credits: `?am_credits=55&am_plan=free`
@@ -184,11 +183,8 @@ export interface UseCreditsResult {
 	 * live read), so the command isn't handled and goes out as any text does.
 	 */
 	creditsCommand?: CreditsCommandReply;
-	/**
-	 * Once plan credits are spent and top-ups pay, when `notice` has nothing. Kept apart so it never
-	 * hides the reply-wait notice. It sends no shown or dismissed event, only its button's clicks.
-	 */
-	topUpsNotice?: NoticeConfig;
+	/** Brief confirmation after the site receives newly purchased top-up credits. */
+	topUpConfirmationNotice?: NoticeConfig;
 }
 
 /**
@@ -262,6 +258,11 @@ export function useCredits( {
 		undefined
 	);
 
+	// The last readable purchased total: a snapshot can be valid while its purchases are unreadable.
+	const lastTopUpsPurchased = useRef< { scope: typeof scope; purchased?: number } | undefined >(
+		undefined
+	);
+
 	// Who may buy, from the balance read. Terminal updates don't carry it.
 	const [ upgradeAccess, setUpgradeAccess ] = useState< { scope: typeof scope } & CreditsAccess >();
 	const upgradeAccessRef = useRef( upgradeAccess );
@@ -305,16 +306,6 @@ export function useCredits( {
 		}
 	}, [ scope, recordCreditsEvent ] );
 
-	// The top-ups notice has its own dismissal, which records nothing.
-	const [ dismissedTopUpsNoticeScope, setDismissedTopUpsNoticeScope ] = useState< typeof scope >();
-	const isTopUpsNoticeDismissed = dismissedTopUpsNoticeScope === scope;
-
-	const dismissTopUpsNotice = useCallback( () => {
-		if ( currentScope.current === scope && isMounted.current ) {
-			setDismissedTopUpsNoticeScope( scope );
-		}
-	}, [ scope ] );
-
 	// A new object per opening, so an opening by itself records once and a close drops it unrecorded.
 	const [ popover, setPopover ] = useState< { scope: typeof scope; byItself: boolean } >();
 	const isPopoverOpen = popover?.scope === scope;
@@ -350,6 +341,36 @@ export function useCredits( {
 		}
 	}, [ scope, setIsPopoverOpen ] );
 
+	const [ topUpConfirmation, setTopUpConfirmation ] = useState< {
+		scope: typeof scope;
+		amount: number;
+		isExpired?: boolean;
+	} >();
+	const currentTopUpConfirmation =
+		topUpConfirmation?.scope === scope ? topUpConfirmation : undefined;
+
+	const acceptSnapshot = useCallback(
+		( snapshot: CreditSnapshot, isFromTurn: boolean ) => {
+			const previous = lastTopUpsPurchased.current;
+			const previouslyPurchased = previous?.scope === scope ? previous.purchased : undefined;
+			const purchased = snapshot.top_up_credits_purchased ?? previouslyPurchased;
+
+			if (
+				previouslyPurchased !== undefined &&
+				purchased !== undefined &&
+				purchased > previouslyPurchased
+			) {
+				setTopUpConfirmation( { scope, amount: purchased - previouslyPurchased } );
+			}
+
+			lastTopUpsPurchased.current = { scope, purchased };
+			lastKnownSnapshot.current = { scope, snapshot };
+			setReadOutcome( undefined );
+			setBalance( { scope, snapshot, isFromTurn } );
+		},
+		[ scope ]
+	);
+
 	const observeTaskUpdate = useCallback(
 		( update: TaskUpdate ) => {
 			if (
@@ -367,14 +388,12 @@ export function useCredits( {
 
 			if ( snapshot && Date.parse( snapshot.resets_at ) > Date.now() ) {
 				validTerminalRevision.current++;
-				lastKnownSnapshot.current = { scope, snapshot };
-				setReadOutcome( undefined );
-				setBalance( { scope, snapshot, isFromTurn: true } );
+				acceptSnapshot( snapshot, true );
 			} else {
 				invalidateBalance();
 			}
 		},
-		[ scope, invalidateBalance ]
+		[ scope, acceptSnapshot, invalidateBalance ]
 	);
 
 	// Kept for whichever chat shows the failure, so not scoped to the visit.
@@ -399,6 +418,9 @@ export function useCredits( {
 
 			if ( isCurrentVisit ) {
 				setRefusal( code ? { scope: requestScope, code } : undefined );
+				if ( code === CREDITS_EXHAUSTED_REFUSAL ) {
+					setTopUpConfirmation( undefined );
+				}
 			}
 		}
 
@@ -462,9 +484,7 @@ export function useCredits( {
 			const snapshot = parseCreditSnapshot( data?.ai_credits, scope.siteId );
 
 			if ( snapshot && Date.parse( snapshot.resets_at ) > Date.now() ) {
-				lastKnownSnapshot.current = { scope, snapshot };
-				setReadOutcome( undefined );
-				setBalance( { scope, snapshot, isFromTurn: false } );
+				acceptSnapshot( snapshot, false );
 			} else {
 				// A 404 or an answer with no credits data means no metering; any other miss is a failure.
 				const isUnmetered = response.status === 404 || ( response.ok && ! data?.ai_credits );
@@ -481,7 +501,7 @@ export function useCredits( {
 				balanceRequest.current = undefined;
 			}
 		}
-	}, [ scope, isOpen, confirmBalance, invalidateBalance ] );
+	}, [ scope, isOpen, acceptSnapshot, confirmBalance, invalidateBalance ] );
 
 	useEffect( () => {
 		isMounted.current = true;
@@ -611,7 +631,7 @@ export function useCredits( {
 	}, [ enabled, siteId, snapshot, isMockEnabled, seed, percent ] );
 
 	const isExhausted = status ? isCreditsExhausted( status ) : false;
-	const isLow = status ? isCreditsLow( status ) : false;
+	const showLowNotice = status && isCreditsLow( status ) && ! isLowNoticeDismissed;
 
 	// Only an earlier render knows a zero was shown while hidden, so it's state, marked while rendering.
 	if ( ! isOpen && isExhausted && balance?.scope === scope && ! balance.isUnconfirmed ) {
@@ -810,6 +830,7 @@ export function useCredits( {
 		[ onTryAgain, refusedQuestion ]
 	);
 
+	const showCreditsBackNotice = isRefusedForCredits && ! currentTopUpConfirmation;
 	const notice = useMemo< NoticeConfig | undefined >( () => {
 		if ( siteId && status?.plan === 'paid' ) {
 			// A dismissed low notice must not hide the exhausted state.
@@ -822,11 +843,11 @@ export function useCredits( {
 				);
 			}
 
-			if ( isRefusedForCredits ) {
+			if ( showCreditsBackNotice ) {
 				return getCreditsBackNotice( tryAgainAction );
 			}
 
-			if ( isLow && ! isLowNoticeDismissed ) {
+			if ( showLowNotice ) {
 				return {
 					icon: false,
 					message: getCreditsNoticeMessage( 'low', status.remaining, askToUpgrade ),
@@ -851,7 +872,7 @@ export function useCredits( {
 			};
 		}
 
-		if ( isLow && ! isLowNoticeDismissed ) {
+		if ( showLowNotice ) {
 			return {
 				icon: false,
 				message: sprintf(
@@ -873,45 +894,51 @@ export function useCredits( {
 		addCreditsAction,
 		askToUpgrade,
 		isExhausted,
-		isRefusedForCredits,
+		showCreditsBackNotice,
 		tryAgainAction,
-		isLow,
-		isLowNoticeDismissed,
+		showLowNotice,
 		handleAction,
 		dismissLowNotice,
 	] );
 
-	// A low balance keeps its own notice, even once that one is closed.
-	const topUpsNotice = useMemo< NoticeConfig | undefined >( () => {
+	const hasContinue = isRefusedForCredits && !! tryAgainAction;
+
+	useEffect( () => {
 		if (
-			! siteId ||
-			status?.plan !== 'paid' ||
-			! isCreditsOnTopUps( status ) ||
-			isRefusedForCredits ||
-			isLow ||
-			isTopUpsNoticeDismissed
+			! isNoticeVisible ||
+			! currentTopUpConfirmation ||
+			currentTopUpConfirmation.isExpired ||
+			hasContinue
 		) {
+			return;
+		}
+
+		const timer = setTimeout( () => {
+			setTopUpConfirmation( ( confirmation ) =>
+				confirmation === currentTopUpConfirmation
+					? { ...confirmation, isExpired: true }
+					: confirmation
+			);
+		}, TOP_UP_CONFIRMATION_DURATION );
+		return () => clearTimeout( timer );
+	}, [ currentTopUpConfirmation, isNoticeVisible, hasContinue ] );
+
+	const topUpConfirmationNotice = useMemo< NoticeConfig | undefined >( () => {
+		if ( ! currentTopUpConfirmation || currentTopUpConfirmation.isExpired ) {
 			return undefined;
 		}
 
-		return getCreditsTopUpsNotice(
-			status.remaining,
-			askToUpgrade,
-			purchaseAction,
-			addCreditsAction,
-			dismissTopUpsNotice
-		);
-	}, [
-		siteId,
-		status,
-		isRefusedForCredits,
-		isLow,
-		isTopUpsNoticeDismissed,
-		askToUpgrade,
-		purchaseAction,
-		addCreditsAction,
-		dismissTopUpsNotice,
-	] );
+		const { amount } = currentTopUpConfirmation;
+		return {
+			message: sprintf(
+				/* translators: %s: number of credits added by a top-up. */
+				_n( '%s credit added', '%s credits added', amount, __i18n_text_domain__ ),
+				amount.toLocaleString()
+			),
+			status: 'success',
+			action: hasContinue ? tryAgainAction : undefined,
+		};
+	}, [ currentTopUpConfirmation, hasContinue, tryAgainAction ] );
 
 	// The card stays in the thread as a record once credits are back; the composer says so.
 	const liveRefusalNotice = useMemo< NoticeConfig | undefined >( () => {
@@ -966,7 +993,7 @@ export function useCredits( {
 		balance?.scope === scope && balance.isFromTurn && ! access && canReadBalance( scope );
 
 	// A low notice behind the credits-back one waits until it shows.
-	const isLowNoticeBehindCreditsBack = !! refusalNotice && ! isExhausted;
+	const isLowNoticeBehindCreditsBack = showCreditsBackNotice && ! isExhausted;
 
 	// Once per state for this site, user and agent, and only while the notice is drawn. After a
 	// turn's balance it waits for the read of who may buy, so it names the button the notice shows.
@@ -1128,7 +1155,7 @@ export function useCredits( {
 			takeRefusalCode,
 			refusalNotice,
 			creditsCommand,
-			topUpsNotice,
+			topUpConfirmationNotice,
 		} ),
 		[
 			trailingActions,
@@ -1137,7 +1164,7 @@ export function useCredits( {
 			takeRefusalCode,
 			refusalNotice,
 			creditsCommand,
-			topUpsNotice,
+			topUpConfirmationNotice,
 		]
 	);
 }
