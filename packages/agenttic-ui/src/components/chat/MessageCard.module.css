@@ -15,6 +15,11 @@
 	background-color: color-mix( in srgb, var( --color-foreground ) 15%, var( --color-background ) );
 }
 
+/* Other bundles on the page ship an older copy of this stylesheet with the same unhashed `.card:hover` rule. */
+.card.withLinks:hover {
+	background-color: var( --color-background );
+}
+
 .content {
 	flex: 1;
 }
@@ -35,4 +40,34 @@
 .chevron {
 	flex-shrink: 0;
 	color: var( --color-muted-foreground );
+}
+
+.links {
+	display: flex;
+	flex-wrap: wrap;
+	gap: var( --spacing-4 );
+	margin-top: var( --spacing-2 );
+}
+
+.link {
+	display: inline-flex;
+	align-items: center;
+	gap: var( --spacing-1 );
+	font-size: var( --text-sm );
+	font-weight: var( --font-weight-semibold );
+	color: var( --color-foreground );
+	text-decoration: none;
+}
+
+.link:hover {
+	text-decoration: underline;
+}
+
+/* wp-admin and Calypso recolor visited, hovered, focused and pressed links. Keep the card's color. */
+.link:is( :visited, :hover, :focus, :active ) {
+	color: var( --color-foreground );
+}
+
+.linkIcon {
+	flex-shrink: 0;
 }

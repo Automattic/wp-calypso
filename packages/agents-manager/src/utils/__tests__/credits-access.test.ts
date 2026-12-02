@@ -258,6 +258,19 @@ describe( 'getCreditsRefusalNotice', () => {
 		);
 	} );
 
+	it( 'offers the plan buyer Upgrade and Add credits as two links', () => {
+		const action = { label: 'Upgrade', href: UPGRADE_URL };
+		const secondaryAction = { label: 'Add credits', href: TOP_UP_URL };
+		expect( getCreditsRefusalNotice( 'upgrade', action, false, secondaryAction ) ).toEqual( {
+			icon: false,
+			title: 'Your message wasn’t sent',
+			message: 'Upgrade or add credits to keep working.',
+			action,
+			secondaryAction,
+			dismissible: false,
+		} );
+	} );
+
 	it( 'gives someone who can’t buy the title alone', () => {
 		expect( getCreditsRefusalNotice( 'top_up', undefined, false ) ).toEqual( {
 			icon: false,
