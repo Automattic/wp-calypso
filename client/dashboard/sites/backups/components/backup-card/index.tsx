@@ -7,12 +7,12 @@ import { useFormattedTime } from '../../../../components/formatted-time';
 import OverviewCard from '../../../../components/overview-card';
 import { TextBlur } from '../../../../components/text-blur';
 import { useTimeSince } from '../../../../components/time-since';
-import { appendSiteUtcOffset } from '../../../../utils/datetime';
+import { getSiteTimeZone } from '../../../../utils/datetime';
 import { getBackupUrl } from '../../../../utils/site-backup';
 import { isSimple } from '../../../../utils/site-types';
 import JetpackConnectionWarningCard from '../../../components/jetpack-connection-warning-card';
 import HostingFeatureGatedWithOverviewCard from '../../../hosting-features/components/hosting-feature-gated-with-overview-card';
-import type { Site, SiteActivityLog } from '@automattic/api-core';
+import type { Site, SiteActivityLog, SiteSettings } from '@automattic/api-core';
 
 const CARD_PROPS = {
 	icon: backup,
@@ -29,6 +29,20 @@ const SUCCESSFUL_BACKUP_ACTIVITIES = [
 
 const FAILED_BACKUP_ACTIVITIES = [ 'rewind__backup_error', 'rewind__backup_only_error' ];
 
+/**
+ * Options for the time since a backup, which falls back to the backup's date
+ * once it's a week old: in the site's time zone, as on the Backups screens.
+ */
+function getTimeSinceFormatOptions(
+	siteSettings?: SiteSettings
+): Intl.DateTimeFormatOptions | undefined {
+	const timeZone = getSiteTimeZone(
+		siteSettings?.timezone_string || undefined,
+		siteSettings?.gmt_offset
+	);
+	return timeZone ? { dateStyle: 'medium', timeZone } : undefined;
+}
+
 function BackupCardFailed( {
 	siteId,
 	backupUrl,
@@ -43,9 +57,7 @@ function BackupCardFailed( {
 	const { data: siteSettings } = useQuery( siteSettingsQuery( siteId ) );
 	const timeSinceLastSuccessful = useTimeSince(
 		backup?.published ?? new Date( 0 ).toISOString(),
-		undefined,
-		siteSettings?.timezone_string || undefined,
-		siteSettings?.gmt_offset
+		getTimeSinceFormatOptions( siteSettings )
 	);
 
 	const description = backup
@@ -81,25 +93,15 @@ function BackupCardSuccess( {
 	lastBackup: SiteActivityLog;
 } ) {
 	const { data: siteSettings, isLoading, isError } = useQuery( siteSettingsQuery( siteId ) );
-	const timezoneString = siteSettings?.timezone_string || undefined;
-	const gmtOffset = siteSettings?.gmt_offset;
 	const timeSinceLastBackup = useTimeSince(
 		lastBackup.published,
-		undefined,
-		timezoneString,
-		gmtOffset
+		getTimeSinceFormatOptions( siteSettings )
 	);
-	const formattedTime = useFormattedTime(
+	const formattedLastBackupTime = useFormattedTime(
 		lastBackup.published,
-		{ timeStyle: 'short' },
-		timezoneString,
-		gmtOffset
-	);
-	const formattedLastBackupTime = appendSiteUtcOffset(
-		formattedTime,
-		new Date( lastBackup.published ),
-		timezoneString,
-		gmtOffset
+		{ timeStyle: 'short', timeZoneName: 'longOffset' },
+		siteSettings?.timezone_string || undefined,
+		siteSettings?.gmt_offset
 	);
 
 	return (

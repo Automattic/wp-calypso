@@ -1,33 +1,9 @@
 import { sprintf, __ } from '@wordpress/i18n';
 import { useEffect, useMemo, useState } from 'react';
 import { useLocale } from '../../app/locale';
-import { formatDate, formatDateWithOffset } from '../../utils/datetime';
+import { formatDate } from '../../utils/datetime';
 
-const DEFAULT_FORMAT_OPTIONS: Intl.DateTimeFormatOptions = { dateStyle: 'medium' };
-
-function formatAbsoluteDate(
-	date: Date,
-	locale: string,
-	formatOptions: Intl.DateTimeFormatOptions = DEFAULT_FORMAT_OPTIONS,
-	timezoneString?: string,
-	gmtOffset?: number
-) {
-	if ( timezoneString ) {
-		return formatDate( date, locale, { ...formatOptions, timeZone: timezoneString } );
-	}
-	if ( gmtOffset !== undefined ) {
-		return formatDateWithOffset( date, gmtOffset, locale, formatOptions );
-	}
-	return formatDate( date, locale, formatOptions );
-}
-
-function useRelativeTime(
-	date: Date,
-	locale: string,
-	formatOptions?: Intl.DateTimeFormatOptions,
-	timezoneString?: string,
-	gmtOffset?: number
-) {
+function useRelativeTime( date: Date, locale: string, formatOptions?: Intl.DateTimeFormatOptions ) {
 	const [ now, setNow ] = useState( () => new Date() );
 
 	useEffect( () => {
@@ -37,12 +13,10 @@ function useRelativeTime(
 
 	return useMemo( () => {
 		const millisAgo = now.getTime() - date.getTime();
-		const absoluteDate = () =>
-			formatAbsoluteDate( date, locale, formatOptions, timezoneString, gmtOffset );
 
 		// Handle invalid or future dates
 		if ( isNaN( date.getTime() ) || millisAgo < 0 ) {
-			return absoluteDate();
+			return formatDate( date, locale, formatOptions );
 		}
 
 		const secondsAgo = Math.floor( millisAgo / 1000 );
@@ -89,25 +63,15 @@ function useRelativeTime(
 		}
 
 		// For older dates, use the date format
-		return absoluteDate();
-	}, [ now, date, locale, formatOptions, timezoneString, gmtOffset ] );
+		return formatDate( date, locale, formatOptions );
+	}, [ now, date, locale, formatOptions ] );
 }
 
-/**
- * Return a short time since `timestamp`, e.g. "2h ago", or its date once it's
- * a week old. Pass the site's `timezoneString` or `gmtOffset` to show that date
- * in the site's time zone instead of the browser's.
- */
-export function useTimeSince(
-	timestamp: string,
-	formatOptions?: Intl.DateTimeFormatOptions,
-	timezoneString?: string,
-	gmtOffset?: number
-) {
+export function useTimeSince( timestamp: string, formatOptions?: Intl.DateTimeFormatOptions ) {
 	const locale = useLocale();
 
 	const date = new Date( timestamp );
-	return useRelativeTime( date, locale, formatOptions, timezoneString, gmtOffset );
+	return useRelativeTime( date, locale, formatOptions );
 }
 
 export default function TimeSince( {

@@ -7,6 +7,48 @@ import { getIntlLocale } from './locale';
 const HOUR_MS = 3_600_000;
 const YMD_REGEX = /^\d{4}-\d{2}-\d{2}$/;
 
+const DATE_STYLE_FIELDS: Record<
+	NonNullable< Intl.DateTimeFormatOptions[ 'dateStyle' ] >,
+	Intl.DateTimeFormatOptions
+> = {
+	full: { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' },
+	long: { year: 'numeric', month: 'long', day: 'numeric' },
+	medium: { year: 'numeric', month: 'short', day: 'numeric' },
+	short: { year: '2-digit', month: 'numeric', day: 'numeric' },
+};
+
+const TIME_STYLE_FIELDS: Record<
+	NonNullable< Intl.DateTimeFormatOptions[ 'timeStyle' ] >,
+	Intl.DateTimeFormatOptions
+> = {
+	full: { hour: 'numeric', minute: '2-digit', second: '2-digit' },
+	long: { hour: 'numeric', minute: '2-digit', second: '2-digit' },
+	medium: { hour: 'numeric', minute: '2-digit', second: '2-digit' },
+	short: { hour: 'numeric', minute: '2-digit' },
+};
+
+/**
+ * `Intl.DateTimeFormat` rejects `timeZoneName` alongside `dateStyle` or
+ * `timeStyle`, so spell the styles out as the fields they show.
+ */
+function withTimeZoneNameFields(
+	formatOptions: Intl.DateTimeFormatOptions
+): Intl.DateTimeFormatOptions {
+	const { dateStyle, timeStyle, ...rest } = formatOptions;
+	if ( ! rest.timeZoneName || ( ! dateStyle && ! timeStyle ) ) {
+		return formatOptions;
+	}
+	return {
+		...( dateStyle && DATE_STYLE_FIELDS[ dateStyle ] ),
+		...( timeStyle && TIME_STYLE_FIELDS[ timeStyle ] ),
+		...rest,
+	};
+}
+
+/**
+ * Format a date for `locale`. Pass `timeZoneName` to show the time zone, also
+ * with `dateStyle` or `timeStyle`, which `Intl` doesn't otherwise allow.
+ */
 export function formatDate(
 	date: Date,
 	locale: string,
@@ -15,7 +57,10 @@ export function formatDate(
 	if ( isNaN( date.getTime() ) ) {
 		return '';
 	}
-	return new Intl.DateTimeFormat( getIntlLocale( locale ), formatOptions ).format( date );
+	return new Intl.DateTimeFormat(
+		getIntlLocale( locale ),
+		withTimeZoneNameFields( formatOptions )
+	).format( date );
 }
 
 const msPerHour = 60 * 60 * 1000;
@@ -304,7 +349,9 @@ export function formatDateWithOffset(
 	}
 
 	const adjusted = new Date( sourceTimestampMs + offsetHours * HOUR_MS );
-	return formatDate( adjusted, locale, { ...options, timeZone: 'UTC' } );
+	// The date is shifted and shown as UTC, so a time zone name would say UTC.
+	const { timeZoneName, ...optionsWithoutTimeZoneName } = options;
+	return formatDate( adjusted, locale, { ...optionsWithoutTimeZoneName, timeZone: 'UTC' } );
 }
 
 /**
@@ -327,54 +374,35 @@ export function getUtcOffsetDisplay( offsetHours: number ): string {
 }
 
 /**
- * Get the site's UTC offset at `date`, in the format "UTC±HH:MM".
+ * The site's time zone, as a `timeZone` for `Intl.DateTimeFormat`, or
+ * undefined if this browser can't represent it.
  *
- * A site with a named time zone may be on a different offset at `date` than it
- * is now (daylight saving), so `gmtOffset`, its offset now, is only the fallback.
+ * A site set to a manual offset has no named time zone, only `gmtOffset`.
+ * Whole hours map to "Etc/GMT" zones, which every browser has; other offsets,
+ * like +5:30, to offset zones such as "+05:30", which only newer browsers have.
  */
-export function getSiteUtcOffsetDisplay(
-	date: Date,
-	timezoneString?: string,
-	gmtOffset = 0
-): string {
+export function getSiteTimeZone( timezoneString?: string, gmtOffset?: number ): string | undefined {
+	const candidates: string[] = [];
 	if ( timezoneString ) {
-		try {
-			const offsetName = new Intl.DateTimeFormat( 'en-US', {
-				timeZone: timezoneString,
-				timeZoneName: 'longOffset',
-			} )
-				.formatToParts( date )
-				.find( ( part ) => part.type === 'timeZoneName' )?.value;
-			// "GMT-06:00", or a bare "GMT" for UTC itself in some engines.
-			const match = offsetName && /^GMT(?:([+-])(\d{2}):(\d{2}))?$/.exec( offsetName );
-			if ( match ) {
-				const [ , sign, hours = '0', minutes = '0' ] = match;
-				const offsetHours = Number( hours ) + Number( minutes ) / 60;
-				return getUtcOffsetDisplay( sign === '-' ? -offsetHours : offsetHours );
-			}
-		} catch {
-			// An unknown time zone or an invalid date: fall back to the offset.
+		candidates.push( timezoneString );
+	}
+	if ( typeof gmtOffset === 'number' && Number.isFinite( gmtOffset ) ) {
+		if ( gmtOffset === 0 ) {
+			candidates.push( 'UTC' );
+		} else if ( Number.isInteger( gmtOffset ) ) {
+			// "Etc/GMT" zones have the opposite sign: "Etc/GMT+6" is UTC-6.
+			candidates.push( `Etc/GMT${ gmtOffset > 0 ? '-' : '+' }${ Math.abs( gmtOffset ) }` );
+		} else {
+			candidates.push( getUtcOffsetDisplay( gmtOffset ).replace( /^UTC/, '' ) );
 		}
 	}
-	return getUtcOffsetDisplay( gmtOffset );
-}
-
-/**
- * Add the site's UTC offset at `date` to a formatted date or time, e.g.
- * "Today at 3:00 PM (UTC-06:00)", to say which time zone it's in.
- */
-export function appendSiteUtcOffset(
-	formatted: string,
-	date: Date,
-	timezoneString?: string,
-	gmtOffset?: number
-): string {
-	return sprintf(
-		/* translators: %1$s: a date or time, e.g. "Today at 3:00 PM"; %2$s: the time zone it's in, as an offset from UTC, e.g. "UTC-06:00" */
-		__( '%1$s (%2$s)' ),
-		formatted,
-		getSiteUtcOffsetDisplay( date, timezoneString, gmtOffset )
-	);
+	return candidates.find( ( timeZone ) => {
+		try {
+			return !! new Intl.DateTimeFormat( 'en', { timeZone } ).resolvedOptions().timeZone;
+		} catch {
+			return false;
+		}
+	} );
 }
 
 /**

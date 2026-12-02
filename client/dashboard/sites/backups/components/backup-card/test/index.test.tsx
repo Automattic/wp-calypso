@@ -77,7 +77,7 @@ describe( '<BackupCard>', () => {
 
 		render( <BackupCard site={ site } /> );
 
-		expect( await screen.findByText( 'January 15, 2026 at 2:45 PM (UTC+05:45)' ) ).toBeVisible();
+		expect( await screen.findByText( 'January 15, 2026 at 2:45 PM GMT+05:45' ) ).toBeVisible();
 	} );
 
 	test( 'shows the date of an older backup in the site time zone', async () => {
