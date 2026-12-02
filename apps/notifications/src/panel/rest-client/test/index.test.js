@@ -1539,16 +1539,72 @@ describe( 'RestClient', () => {
 	} );
 
 	describe( 'opening the panel while live updates are connected', () => {
-		it( 'asks the server for the list', () => {
+		const listCalls = () => getCalls.filter( ( call ) => call.path.path === '/notifications/' );
+		const setPanelOpen = ( isShowing ) => client.setVisibility( { isShowing, isVisible: true } );
+
+		beforeEach( () => {
 			seedFirstWindow();
 			pinghubCallback( null, { response: { type: 'open' } } );
-			getCalls.length = 0;
+		} );
 
-			client.setVisibility( { isShowing: true, isVisible: true } );
+		it( 'checks note IDs and hashes and skips a quick reopen after success', () => {
+			setPanelOpen( true );
+			expect( listCalls() ).toHaveLength( 1 );
+			const [ firstCheck ] = listCalls();
+			expect( firstCheck.query ).toHaveProperty( 'fields', 'id,note_hash' );
+			expect( firstCheck.query ).not.toHaveProperty( 'before' );
+			firstCheck.callback( null, {
+				notes: fullPage( 10, 100 ).map( ( { id, note_hash } ) => ( { id, note_hash } ) ),
+				last_seen_time: 0,
+			} );
 
-			const listCalls = getCalls.filter( ( call ) => call.path.path === '/notifications/' );
-			expect( listCalls ).toHaveLength( 1 );
-			expect( listCalls[ 0 ].query ).not.toHaveProperty( 'before' );
+			setPanelOpen( false );
+			vi.advanceTimersByTime( 1000 );
+			setPanelOpen( true );
+			expect( listCalls() ).toHaveLength( 1 );
+
+			setPanelOpen( false );
+			vi.advanceTimersByTime( 1000 );
+			setPanelOpen( true );
+			expect( listCalls() ).toHaveLength( 2 );
+		} );
+
+		it( 'retries on a quick reopen when the list check failed', () => {
+			setPanelOpen( true );
+			listCalls()[ 0 ].callback( { status: 500, error: 'server_error' } );
+
+			setPanelOpen( false );
+			setPanelOpen( true );
+			expect( listCalls() ).toHaveLength( 2 );
+		} );
+
+		it( 'checks the head after an older page finishes loading', async () => {
+			client.loadMore();
+			setPanelOpen( true );
+
+			expect( listCalls() ).toHaveLength( 1 );
+			const [ olderPage ] = listCalls();
+			expect( olderPage.query ).toHaveProperty( 'before' );
+			olderPage.callback( null, { notes: fullPage( 10, 91 ), last_seen_time: 0 } );
+			await Promise.resolve();
+
+			expect( listCalls() ).toHaveLength( 2 );
+			expect( listCalls()[ 1 ].query ).toHaveProperty( 'fields', 'id,note_hash' );
+		} );
+
+		it( 'loads an older page after an unchanged head check', async () => {
+			setPanelOpen( true );
+			client.loadMore();
+
+			expect( listCalls() ).toHaveLength( 1 );
+			listCalls()[ 0 ].callback( null, {
+				notes: fullPage( 10, 100 ).map( ( { id, note_hash } ) => ( { id, note_hash } ) ),
+				last_seen_time: 0,
+			} );
+			await Promise.resolve();
+
+			expect( listCalls() ).toHaveLength( 2 );
+			expect( listCalls()[ 1 ].query ).toHaveProperty( 'before' );
 		} );
 	} );
 

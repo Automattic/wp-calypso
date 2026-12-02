@@ -17,6 +17,7 @@ const NOTE_FIELDS = 'id,type,unread,body,subject,timestamp,meta,note_hash,varian
 const settings = {
 	max_refresh_ms: 180000,
 	refresh_ms: 30000,
+	panel_refresh_min_ms: 2000,
 	initial_limit: 10,
 	// Network page size for load-more. May be smaller than the note list's render
 	// window (NOTES_PER_PAGE); the list fetches as many pages as needed to fill
@@ -28,11 +29,13 @@ const settings = {
 export class Client {
 	constructor( { includeNoteContext = false } = {} ) {
 		this.noteList = [];
-		this.gettingNotes = false;
+		this.notesRequest = null;
+		this.pendingNotesRequest = null;
 		this.timeout = false;
 		this.isVisible = false;
 		this.isShowing = false;
 		this.lastSeenTime = 0;
+		this.nextPanelRefreshAt = 0;
 		// Latches once the server has no older notes left, so load-more stops paging.
 		this.allNotesLoaded = false;
 		// Latches once the unfiltered list has loaded. Until then a failed load shows
@@ -232,6 +235,25 @@ function getNote( note_id, livePushMessage ) {
 	return found;
 }
 
+function finishNotesRequest() {
+	this.notesRequest = null;
+	if ( ! this.pendingNotesRequest ) {
+		return;
+	}
+
+	// Let the current response finish updating the cache or start a full refresh.
+	queueMicrotask( () => {
+		if ( this.notesRequest || ! this.pendingNotesRequest ) {
+			return;
+		}
+		const request = this.pendingNotesRequest;
+		this.pendingNotesRequest = null;
+		if ( this.isVisible && this.isShowing ) {
+			request.call( this );
+		}
+	} );
+}
+
 /**
  * Fetch notes from the server.
  *
@@ -241,10 +263,10 @@ function getNote( note_id, livePushMessage ) {
  * never prunes, since an older slice isn't a superset of what's loaded.
  */
 function getNotes( before, livePushMessages = [] ) {
-	if ( this.gettingNotes ) {
+	if ( this.notesRequest ) {
 		return;
 	}
-	this.gettingNotes = true;
+	this.notesRequest = before ? 'older' : 'head';
 
 	const notes = getAllNotes( store.getState() );
 	// Cap older pages by this view's own loaded count (`noteList`), matching
@@ -276,7 +298,7 @@ function getNotes( before, livePushMessages = [] ) {
 	const tracksSurface = getTracksSurface();
 
 	listNotes( parameters, ( error, data ) => {
-		this.gettingNotes = false;
+		finishNotesRequest.call( this );
 
 		if ( error ) {
 			if ( before ? ! this.loadMoreBackoff.all : this.retries === 0 ) {
@@ -402,26 +424,27 @@ function getNotes( before, livePushMessages = [] ) {
 	} );
 }
 
-function getNotesList() {
+function getNotesList( { fromPanel = false } = {} ) {
 	const notes = getAllNotes( store.getState() );
 	// make sure we have some notes before we run this
 	if ( ! notes.length ) {
 		return;
 	}
 
-	if ( this.gettingNotes ) {
+	if ( this.notesRequest ) {
 		return;
 	}
-	this.gettingNotes = true;
+	this.notesRequest = fromPanel ? 'panel-check' : 'head';
 
 	const parameters = {
 		fields: 'id,note_hash',
 		number: settings.initial_limit,
 	};
 
+	const requestedAt = Date.now();
 	listNotes( parameters, ( error, data ) => {
 		debug( 'getNotesList callback:', error, data );
-		this.gettingNotes = false;
+		finishNotesRequest.call( this );
 		if ( error ) {
 			if ( this.retries === 0 ) {
 				reportRequestError( 'refresh', error, {
@@ -446,6 +469,7 @@ function getNotesList() {
 		}
 
 		this.retries = 0;
+		this.nextPanelRefreshAt = requestedAt + settings.panel_refresh_min_ms;
 
 		/* Compare list of notes from server to local copy */
 		const [ localIds, localHashes ] = [
@@ -919,7 +943,7 @@ function resumeLoadMoreRetry() {
 		this.loadMoreTimer = setTimeout( () => resumeLoadMoreRetry.call( this ), wait_ms );
 		return;
 	}
-	if ( this.gettingNotes || this.gettingFilteredNotes ) {
+	if ( this.notesRequest || this.gettingFilteredNotes ) {
 		this.loadMoreTimer = setTimeout( () => resumeLoadMoreRetry.call( this ), 1000 );
 		return;
 	}
@@ -959,7 +983,18 @@ function loadMore() {
 
 	// Older pages extend the list, so wait until it has loaded: a filtered fetch or
 	// a push can put notes in the store before then, but they aren't the list.
-	if ( this.gettingNotes || ! this.listLoaded || ! this.hasMoreNotes() ) {
+	if ( ! this.listLoaded || ! this.hasMoreNotes() ) {
+		return;
+	}
+	if ( this.notesRequest === 'panel-check' ) {
+		this.pendingNotesRequest = () => {
+			if ( ! this.filter ) {
+				this.loadMore();
+			}
+		};
+		return;
+	}
+	if ( this.notesRequest ) {
 		return;
 	}
 
@@ -1021,6 +1056,24 @@ function refreshLocalUnreads() {
 		.forEach( ( noteId ) => this.getNote( noteId ) );
 }
 
+function refreshPanelNotes() {
+	if (
+		! this.isVisible ||
+		! this.isShowing ||
+		! this.subscribed ||
+		! this.listLoaded ||
+		Date.now() < this.nextPanelRefreshAt
+	) {
+		return;
+	}
+
+	if ( this.notesRequest === 'older' ) {
+		this.pendingNotesRequest = refreshPanelNotes;
+		return;
+	}
+	this.getNotesList( { fromPanel: true } );
+}
+
 function setVisibility( { isShowing, isVisible } ) {
 	if ( this.isShowing === isShowing && this.isVisible === isVisible ) {
 		return;
@@ -1048,9 +1101,7 @@ function setVisibility( { isShowing, isVisible } ) {
 	if ( isVisible && isShowing ) {
 		// main() sleeps while live updates are connected, so a note whose push never
 		// arrived would stay missing until the panel asks for the list.
-		if ( this.subscribed && this.listLoaded ) {
-			this.getNotesList();
-		}
+		refreshPanelNotes.call( this );
 		refreshLocalUnreads.call( this );
 	}
 
