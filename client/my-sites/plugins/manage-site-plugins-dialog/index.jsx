@@ -23,7 +23,9 @@ export const ManageSitePluginsDialog = ( { isVisible, onClose, plugin } ) => {
 	const sites = useSelector( getSelectedOrAllSites );
 	sites.sort( orderByAtomic );
 
-	const sitesToShow = sites.filter( ( item ) => item && ! item?.options?.is_domain_only );
+	const sitesToShow = sites.filter(
+		( item ) => item && ! item.options?.is_domain_only && ! item.is_a8c
+	);
 	const sitesWithoutPlugin = sitesToShow.filter(
 		( site ) => ! sitesWithPlugin.find( ( siteWithPlugin ) => siteWithPlugin.ID === site.ID )
 	);
