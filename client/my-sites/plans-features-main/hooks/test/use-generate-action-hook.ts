@@ -168,6 +168,27 @@ describe( 'useGenerateActionHook', () => {
 		expect( action.primary.text ).toBe( 'Select %(plan)s ⋅ %(priceString)s' );
 	} );
 
+	it.each( [
+		[ true, true, 'Select %(plan)s {{span}}%(priceString)s{{/span}}' ],
+		[ false, true, 'Select %(plan)s' ],
+		[ false, false, 'Select %(plan)s' ],
+	] )(
+		'should render launch prices with sticky=%s and large currency=%s',
+		( isStuck, isLargeCurrency, expectedText ) => {
+			const { result } = renderHook( () =>
+				useGenerateActionHook( { isInSignup: false, isLaunchPage: true } )
+			);
+			const action = result.current( {
+				planSlug: PLAN_BUSINESS,
+				isStuck,
+				isLargeCurrency,
+				planTitle: 'Business',
+				priceString: '$100.50',
+			} );
+			expect( action.primary.text ).toBe( expectedText );
+		}
+	);
+
 	it( 'should handle signup actions for free trial', () => {
 		const { result } = renderHook( () =>
 			useGenerateActionHook( { isInSignup: true, isLaunchPage: false } )
