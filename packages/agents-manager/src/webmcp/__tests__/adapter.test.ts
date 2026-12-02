@@ -620,7 +620,7 @@ describe( 'WebMCP adapter', () => {
 		expect( harness.toolProvider.executeAbility ).not.toHaveBeenCalled();
 	} );
 
-	it( 'exposes only title, excerpt and site title edits for the entity record tool', async () => {
+	it( 'exposes only title, excerpt, site title and menu edits for the entity record tool', async () => {
 		const harness = createHarness( [ createEditEntityRecordAbility() ] );
 		await harness.adapter.sync();
 
@@ -631,6 +631,8 @@ describe( 'WebMCP adapter', () => {
 					title: { type: 'string' },
 					excerpt: { type: 'string' },
 					siteTitle: { type: 'string' },
+					menuId: { type: 'integer' },
+					navigationItems: { type: 'array' },
 				},
 				additionalProperties: false,
 			},
@@ -697,12 +699,51 @@ describe( 'WebMCP adapter', () => {
 		);
 	} );
 
+	it( 'targets an existing menu with its final items, with a template open', async () => {
+		openInEditor( 'wp_template', 42 );
+		const harness = createHarness( [ createEditEntityRecordAbility() ] );
+		await harness.adapter.sync();
+		const navigationItems = [ { label: 'Shop', url: '/shop/' } ];
+
+		await harness.tools
+			.get( 'big_sky__edit_entity_record' )
+			?.execute( { menuId: 7, navigationItems } );
+
+		expect( harness.toolProvider.executeAbility ).toHaveBeenCalledWith(
+			'big-sky/edit-entity-record',
+			{
+				editEntities: [
+					{
+						entityType: 'postType',
+						entityName: 'wp_navigation',
+						recordId: 7,
+						record: { navigationItems },
+					},
+				],
+			}
+		);
+	} );
+
 	it.each( [
 		[ 'a template is open', 'wp_template', { title: 'Home' }, 'does not have a post or page open' ],
 		[ 'a field is not allowed', 'post', { status: 'publish' }, 'Unknown field: status' ],
 		[ 'a field is not a string', 'post', { title: 7 }, 'must be strings' ],
 		[ 'the site title is not a string', 'post', { siteTitle: null }, 'must be strings' ],
-		[ 'no field is given', 'post', {}, 'Provide a title, an excerpt or a siteTitle' ],
+		[ 'a menu has no items', 'post', { menuId: 7 }, 'together with navigationItems' ],
+		[ 'menu items name no menu', 'post', { navigationItems: [] }, 'together with navigationItems' ],
+		[
+			'the menu id is not a number',
+			'post',
+			{ menuId: '7', navigationItems: [] },
+			'together with navigationItems',
+		],
+		[
+			'the menu id is not positive',
+			'post',
+			{ menuId: 0, navigationItems: [] },
+			'together with navigationItems',
+		],
+		[ 'no field is given', 'post', {}, 'Provide a title, an excerpt, a siteTitle or a menu' ],
 	] )( 'refuses an entity record edit when %s', async ( _case, postType, input, message ) => {
 		openInEditor( postType, 42 );
 		const harness = createHarness( [ createEditEntityRecordAbility() ] );

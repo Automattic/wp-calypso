@@ -1,6 +1,7 @@
 import { parse } from '@wordpress/blocks';
 import { type Mock, vi } from 'vitest';
 import { getMenuItemAttributes, resolveClientId } from '../../../utils/block-ids';
+import { getBlock } from '../../../utils/editor-blocks';
 import { readMenuItems } from '../../../utils/navigation-menu';
 import { buildNavigationItems } from '../navigation-items';
 
@@ -13,7 +14,10 @@ vi.mock( '../../../utils/block-ids', () => ( {
 	getMenuItemAttributes: vi.fn(),
 	resolveClientId: vi.fn(),
 } ) );
+vi.mock( '../../../utils/editor-blocks', () => ( { getBlock: vi.fn() } ) );
 vi.mock( '../../../utils/navigation-menu', () => ( {
+	isMenuItem: ( block: { name: string } ) =>
+		[ 'core/navigation-link', 'core/navigation-submenu' ].includes( block.name ),
 	NAVIGATION_LINK_BLOCK: 'core/navigation-link',
 	NAVIGATION_SUBMENU_BLOCK: 'core/navigation-submenu',
 	readMenuItems: vi.fn(),
@@ -48,6 +52,10 @@ const withPageStructure = ( {
 	( getMenuItemAttributes as Mock ).mockImplementation( ( id ) => menuItemAttributes[ id ] );
 };
 
+/** The blocks the editor renders, by clientId. */
+const withEditorBlocks = ( blocks: Record< string, unknown > ) =>
+	( getBlock as Mock ).mockImplementation( ( clientId ) => blocks[ clientId ] );
+
 /** The labels of the rebuilt menu, in order. */
 const labelsOf = ( record: Record< string, unknown > ) =>
 	( record.blocks as { attributes: { label: string } }[] ).map(
@@ -64,6 +72,7 @@ const attributesOf = ( record: Record< string, unknown >, index = 0 ) =>
 beforeEach( () => {
 	vi.clearAllMocks();
 	withPageStructure( {} );
+	withEditorBlocks( {} );
 	withMenu( null );
 } );
 
@@ -213,6 +222,38 @@ describe( 'clientId', () => {
 		await expect(
 			buildNavigationItems( 10, { navigationItems: [ { clientId: 'gone', label: 'New' } ] } )
 		).rejects.toThrow( 'Navigation items not found: gone' );
+	} );
+
+	// A rendered menu's editor blocks carry other clientIds than its record's, and
+	// WebMCP's block tree hands those out unshortened.
+	it( "finds an item by the editor block's attributes when the structure never listed it", async () => {
+		withEditorBlocks( { editorSvc: item( 'editorSvc', 'Services' ) } );
+
+		const result = await buildNavigationItems( 10, {
+			navigationItems: [ { clientId: 'editorSvc', label: 'Our services' } ],
+		} );
+
+		expect( clientIdsOf( result ) ).toEqual( [ 'svc' ] );
+		expect( labelsOf( result ) ).toEqual( [ 'Our services' ] );
+	} );
+
+	it( 'prefers what the structure recorded over the editor block', async () => {
+		withPageStructure( { menuItemAttributes: { editorSvc: { label: 'Services' } } } );
+		withEditorBlocks( { editorSvc: item( 'editorSvc', 'About' ) } );
+
+		const result = await buildNavigationItems( 10, {
+			navigationItems: [ { clientId: 'editorSvc' } ],
+		} );
+
+		expect( clientIdsOf( result ) ).toEqual( [ 'svc' ] );
+	} );
+
+	it( 'does not take the attributes of an editor block that is not a menu item', async () => {
+		withEditorBlocks( { button: { name: 'core/button', attributes: { label: 'Services' } } } );
+
+		await expect(
+			buildNavigationItems( 10, { navigationItems: [ { clientId: 'button', label: 'New' } ] } )
+		).rejects.toThrow( 'Navigation items not found: button' );
 	} );
 
 	// The label names the other item, so the ranking decides; it then relabels.

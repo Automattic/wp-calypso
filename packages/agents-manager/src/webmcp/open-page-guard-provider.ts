@@ -7,6 +7,7 @@ import {
 	EDIT_ENTITY_RECORD_ABILITY_NAME,
 	GET_BLOCK_TREE_ABILITY_NAME,
 	GET_EDITOR_STATE_ABILITY_NAME,
+	MENU_ENTITY,
 	OPEN_PAGE_ABILITY_NAME,
 	SITE_TITLE_ENTITY,
 } from './contracts';
@@ -23,11 +24,15 @@ const PAGE_OPENING_ERROR =
 const CALL_RUNNING_ERROR =
 	'The editor stayed put, because another call is still running. Call again once it ends.';
 
-// The site title belongs to no page, so renaming the site alone needs no read.
+// The site title and menus belong to no page, so an edit of only them needs no read.
+const PAGELESS_ENTITY_NAMES = [ SITE_TITLE_ENTITY.entityName, MENU_ENTITY.entityName ];
+
 const editsOpenPage = ( name: string, input: { editEntities: { entityName: string }[] } ) =>
 	name === APPLY_BLOCK_EDITS_ABILITY_NAME ||
 	( name === EDIT_ENTITY_RECORD_ABILITY_NAME &&
-		input.editEntities.some( ( { entityName } ) => entityName !== SITE_TITLE_ENTITY.entityName ) );
+		input.editEntities.some(
+			( { entityName } ) => ! PAGELESS_ENTITY_NAMES.includes( entityName )
+		) );
 
 // These live for the page load, so a replaced adapter keeps them. The key is `undefined` when it
 // isn't known.

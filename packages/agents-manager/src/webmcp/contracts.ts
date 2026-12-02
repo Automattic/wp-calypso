@@ -1,3 +1,4 @@
+import { NAVIGATION_ITEM_SCHEMA } from '../abilities/edit-entity-record/navigation-item-schema';
 import type { Ability } from '@wordpress/abilities';
 
 export const GET_BLOCK_TREE_ABILITY_NAME = 'agents-manager/get-block-tree';
@@ -20,6 +21,7 @@ export function isWebMcpServerAbilityName( name: string ): name is WebMcpServerA
 
 // `edit-entity-record` addresses the site record by a sentinel ID.
 export const SITE_TITLE_ENTITY = { entityType: 'root', entityName: 'site', recordId: 'site_title' };
+export const MENU_ENTITY = { entityType: 'postType', entityName: 'wp_navigation' };
 
 const BLOCK_DATA_SCHEMA = {
 	type: 'object',
@@ -105,7 +107,7 @@ export const APPLY_BLOCK_EDITS_WEBMCP_INPUT_SCHEMA: Record< string, unknown > = 
 export const EDIT_ENTITY_RECORD_WEBMCP_INPUT_SCHEMA: Record< string, unknown > = {
 	type: 'object',
 	description:
-		'Through this tool, only the title or excerpt of the post or page open in the editor, and the site title, can change. Creating, deleting or editing any other record is refused. Before changing the title or excerpt, read the open page with agents_manager__get_block_tree or agents_manager__get_editor_state.',
+		'Through this tool, only the title or excerpt of the post or page open in the editor, the site title and the items of a navigation menu can change. Creating, deleting or editing any other record is refused. Before changing the title or excerpt, read the open page with agents_manager__get_block_tree or agents_manager__get_editor_state.',
 	properties: {
 		title: {
 			type: 'string',
@@ -118,6 +120,18 @@ export const EDIT_ENTITY_RECORD_WEBMCP_INPUT_SCHEMA: Record< string, unknown > =
 		siteTitle: {
 			type: 'string',
 			description: 'New site title, which every Site Title block shows.',
+		},
+		menuId: {
+			type: 'integer',
+			minimum: 1,
+			description:
+				'ID of the navigation menu to change: the ref attribute of a core/navigation block in agents_manager__get_block_tree. Send it with navigationItems.',
+		},
+		navigationItems: {
+			type: 'array',
+			items: NAVIGATION_ITEM_SCHEMA,
+			description:
+				"The menu's items as they should end up. Name each existing item by its label, url or page id, or by its clientId from an agents_manager__get_block_tree read made after your last menu edit, which gives the items new clientIds. An item left out is removed, the list order is the menu order, a labelled item that names none is added, and items nests a submenu.",
 		},
 	},
 	minProperties: 1,

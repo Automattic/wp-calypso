@@ -1,8 +1,10 @@
 import { createBlock, parse, serialize } from '@wordpress/blocks';
 import { getMenuItemAttributes, resolveClientId } from '../../utils/block-ids';
+import { getBlock } from '../../utils/editor-blocks';
 import { normalizeLabel } from '../../utils/entity-title';
 import { isRecord } from '../../utils/is-record';
 import {
+	isMenuItem,
 	NAVIGATION_LINK_BLOCK,
 	NAVIGATION_SUBMENU_BLOCK,
 	readMenuItems,
@@ -172,14 +174,27 @@ const identityKeys = ( {
 	].filter( ( key ): key is string => !! key );
 
 /**
+ * The attributes of the menu item a clientId names in the editor. For a clientId
+ * the page structure never listed, as WebMCP's block tree hands out: a rendered
+ * menu's blocks carry other clientIds than its record's.
+ */
+const getEditorMenuItemAttributes = ( clientId: string ) => {
+	const block = getBlock( resolveClientId( clientId ) );
+
+	return block && isMenuItem( block ) ? block.attributes : undefined;
+};
+
+/**
  * The identities an input can claim, in two groups. `known` is what the page
  * structure holds for the item: the editor clientId its short id stands for,
- * and the attributes it recorded. `own` is the input's own values, claimed
- * second because they may be new — a re-link's page id would otherwise claim
- * whichever item already points at that page.
+ * and the attributes it recorded, or else the editor block's. `own` is the
+ * input's own values, claimed second because they may be new — a re-link's
+ * page id would otherwise claim whichever item already points at that page.
  */
 const identitiesOf = ( item: NavigationItemInput ): { known: string[]; own: string[] } => {
-	const recorded = item.clientId ? getMenuItemAttributes( item.clientId ) : undefined;
+	const recorded = item.clientId
+		? ( getMenuItemAttributes( item.clientId ) ?? getEditorMenuItemAttributes( item.clientId ) )
+		: undefined;
 
 	return {
 		known: [
