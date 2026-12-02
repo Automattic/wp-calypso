@@ -450,57 +450,73 @@ describe( 'ProductsList', () => {
 
 		await user.click( screen.getByRole( 'button', { name: 'Add a new payment plan' } ) );
 
-		expect(
-			within( await screen.findByRole( 'dialog' ) ).getByText(
-				"Turn this on to unlock paid posts for subscribers. One-time sales and other recurring plans don't unlock paid posts."
-			)
-		).toBeVisible();
+		const dialog = within( await screen.findByRole( 'dialog' ) );
+		const toggle = dialog.getByRole( 'checkbox', { name: 'Paid newsletter tier' } );
+		const explanation = 'Only paid newsletter tiers unlock paid posts for subscribers.';
+		expect( toggle ).not.toBeChecked();
+		expect( toggle ).toHaveAccessibleDescription( explanation );
+
+		await user.click( toggle );
+
+		expect( toggle ).toBeChecked();
+		expect( toggle ).toHaveAccessibleDescription( explanation );
 	} );
 
-	test( 'explains how to unlock paid posts when editing a non-tier plan, and omits the note when editing a tier', async () => {
+	test.each( [
+		{
+			state: 'no newsletter tier',
+			tiers: [],
+			explanation:
+				'Only paid newsletter tiers unlock paid posts. To unlock them, add a new payment plan with Paid newsletter tier turned on.',
+		},
+		{
+			state: 'an existing newsletter tier',
+			tiers: [ tierWithoutDescription, annualTier ],
+			explanation: 'Only paid newsletter tiers unlock paid posts for subscribers.',
+		},
+		{
+			state: 'only an annual newsletter tier',
+			tiers: [ annualTier ],
+			explanation: 'Only paid newsletter tiers unlock paid posts for subscribers.',
+		},
+	] )(
+		'explains paid posts when editing a non-tier plan with $state',
+		async ( { tiers, explanation } ) => {
+			const user = userEvent.setup();
+			const recurringPlan = {
+				...productData,
+				ID: 13,
+				price: 8,
+				title: 'Monthly Membership',
+				type: 'product',
+				interval: '1 month',
+				renewal_schedule: '1 month',
+			};
+			renderProductsList( [ recurringPlan, ...tiers ] );
+
+			const recurringCard = within( screen.getByText( 'Monthly Membership' ).closest( '.card' ) );
+			await user.click( recurringCard.getByTitle( 'Toggle menu' ) );
+			await user.click( screen.getByText( 'Edit' ) );
+
+			const editRecurringDialog = within( await screen.findByRole( 'dialog' ) );
+			const toggle = editRecurringDialog.getByRole( 'checkbox', { name: 'Paid newsletter tier' } );
+			expect( toggle ).toBeDisabled();
+			expect( toggle ).toHaveAccessibleDescription( explanation );
+		}
+	);
+
+	test( 'omits the explanation when editing a paid newsletter tier', async () => {
 		const user = userEvent.setup();
-		const recurringPlan = {
-			...productData,
-			ID: 13,
-			price: 8,
-			title: 'Monthly Membership',
-			type: 'product',
-			interval: '1 month',
-			renewal_schedule: '1 month',
-		};
-		renderProductsList( [ recurringPlan, tierWithoutDescription ] );
-
-		const recurringCard = within( screen.getByText( 'Monthly Membership' ).closest( '.card' ) );
-		await user.click( recurringCard.getByTitle( 'Toggle menu' ) );
-		await user.click( screen.getByText( 'Edit' ) );
-
-		const editRecurringDialog = within( await screen.findByRole( 'dialog' ) );
-		expect(
-			editRecurringDialog.getByText(
-				'Only paid newsletter tiers unlock paid posts. To unlock them, add a new payment plan with Paid newsletter tier turned on.'
-			)
-		).toBeVisible();
-		expect(
-			editRecurringDialog.queryByText(
-				"Turn this on to unlock paid posts for subscribers. One-time sales and other recurring plans don't unlock paid posts."
-			)
-		).not.toBeInTheDocument();
-		await user.click( editRecurringDialog.getByRole( 'button', { name: 'Cancel' } ) );
+		renderProductsList( [ tierWithoutDescription ] );
 
 		const tierCard = within( screen.getByText( 'Basic Tier' ).closest( '.card' ) );
 		await user.click( tierCard.getByTitle( 'Toggle menu' ) );
 		await user.click( screen.getByText( 'Edit' ) );
 
 		const editTierDialog = within( await screen.findByRole( 'dialog' ) );
-		expect(
-			editTierDialog.queryByText(
-				"Turn this on to unlock paid posts for subscribers. One-time sales and other recurring plans don't unlock paid posts."
-			)
-		).not.toBeInTheDocument();
-		expect(
-			editTierDialog.queryByText(
-				'Only paid newsletter tiers unlock paid posts. To unlock them, add a new payment plan with Paid newsletter tier turned on.'
-			)
-		).not.toBeInTheDocument();
+		const toggle = editTierDialog.getByRole( 'checkbox', { name: 'Paid newsletter tier' } );
+		expect( toggle ).toBeChecked();
+		expect( toggle ).toBeDisabled();
+		expect( toggle ).not.toHaveAccessibleDescription();
 	} );
 } );

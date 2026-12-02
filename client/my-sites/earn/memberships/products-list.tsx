@@ -360,6 +360,7 @@ function ProductsList() {
 						type: product ? product.type : default_product_type,
 					} ) }
 					annualProduct={ annualProduct }
+					hasNewsletterTier={ products.some( ( plan ) => plan.type === TYPE_TIER ) }
 				/>
 			) }
 			{ hasLoadedFeatures && showDeleteDialog && product && (

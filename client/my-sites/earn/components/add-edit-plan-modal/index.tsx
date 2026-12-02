@@ -40,6 +40,7 @@ type RecurringPaymentsPlanAddEditModalProps = {
 	annualProduct: Product | null;
 	siteId?: number;
 	isOnlyTier?: boolean;
+	hasNewsletterTier?: boolean;
 	hideWelcomeEmailInput?: boolean;
 	hideAdvancedSettings?: boolean;
 };
@@ -82,6 +83,7 @@ const RecurringPaymentsPlanAddEditModal = ( {
 	annualProduct /* annual product for tiers */,
 	siteId,
 	isOnlyTier = false,
+	hasNewsletterTier,
 	hideWelcomeEmailInput = false,
 	hideAdvancedSettings = false,
 }: RecurringPaymentsPlanAddEditModalProps ) => {
@@ -342,6 +344,15 @@ const RecurringPaymentsPlanAddEditModal = ( {
 		: translate( 'Edit plan options' );
 
 	const editing = product && product.ID;
+	let paidNewsletterTierHelp;
+	if ( ! editing || ! editedPostIsTier ) {
+		paidNewsletterTierHelp =
+			editing && hasNewsletterTier === false
+				? translate(
+						'Only paid newsletter tiers unlock paid posts. To unlock them, add a new payment plan with Paid newsletter tier turned on.'
+					)
+				: translate( 'Only paid newsletter tiers unlock paid posts for subscribers.' );
+	}
 
 	// Record the "modal shown" event once on mount rather than on every render.
 	useEffect( () => {
@@ -401,21 +412,8 @@ const RecurringPaymentsPlanAddEditModal = ( {
 							checked={ editedPostIsTier }
 							disabled={ !! product.ID }
 							label={ translate( 'Paid newsletter tier' ) }
+							help={ paidNewsletterTierHelp }
 						/>
-						{ ! editing && (
-							<FormSettingExplanation>
-								{ translate(
-									"Turn this on to unlock paid posts for subscribers. One-time sales and other recurring plans don't unlock paid posts."
-								) }
-							</FormSettingExplanation>
-						) }
-						{ !! editing && ! editedPostIsTier && (
-							<FormSettingExplanation>
-								{ translate(
-									'Only paid newsletter tiers unlock paid posts. To unlock them, add a new payment plan with Paid newsletter tier turned on.'
-								) }
-							</FormSettingExplanation>
-						) }
 					</FormFieldset>
 				) }
 				{ isOnlyTier && <input type="hidden" name="type" value={ TYPE_TIER } /> }
