@@ -188,6 +188,7 @@ function ImageStudioAgentChat( {
 					<CreditsMeter
 						status={ creditsMeter.status }
 						action={ creditsMeter.action }
+						secondaryAction={ creditsMeter.secondaryAction }
 						purchaseHint={ creditsMeter.purchaseHint }
 						isOpen={ creditsMeter.isOpen }
 						onToggle={ creditsMeter.onToggle }

@@ -585,6 +585,8 @@ export type UpgradeLinkTrigger = UpgradeNoticeTrigger | 'popover';
 interface UpgradeNoticeClickEvent extends UpgradeNoticeCredits {
 	mode: ImageStudioMode;
 	trigger: UpgradeLinkTrigger;
+	/** `secondary` for Add credits shown next to Upgrade, as the Agent's `cta_clicked` event names it. */
+	ctaPosition: 'primary' | 'secondary';
 }
 
 function getUpgradeNoticeProperties( event: UpgradeNoticeEvent | UpgradeNoticeClickEvent ) {
@@ -646,10 +648,10 @@ export function trackImageStudioCreditsMeterOpened( event: CreditsMeterOpenedEve
  * @param event - The link's mode, trigger and credit details
  */
 export function trackImageStudioUpgradeNoticeClick( event: UpgradeNoticeClickEvent ): void {
-	recordImageStudioEvent(
-		'image_studio_upgrade_notice_click',
-		getUpgradeNoticeProperties( event )
-	);
+	recordImageStudioEvent( 'image_studio_upgrade_notice_click', {
+		...getUpgradeNoticeProperties( event ),
+		cta_position: event.ctaPosition,
+	} );
 	if ( event.meter === 'jetpack_ai' ) {
 		recordTracksEventBase( 'jetpack_ai_upgrade_button', {
 			placement: 'image-studio-limit-notice',

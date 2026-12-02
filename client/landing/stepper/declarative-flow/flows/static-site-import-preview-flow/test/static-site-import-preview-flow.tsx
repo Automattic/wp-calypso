@@ -345,8 +345,13 @@ describe( 'Static site import preview flow', () => {
 		expect( props[ STEPS.CONFIDENCE_STEP.slug ] ).toMatchObject( {
 			platform: 'wix',
 			title: 'Ready to copy',
-			subTitle: 'Your site runs on Wix. We’ll copy it to WordPress.com.',
+			subTitle:
+				'Your site runs on Wix. We’ll copy its pages, images and design to WordPress.com. Your Wix site stays live and unchanged.',
+			destinationTitle: 'A new WordPress.com site',
+			destinationLabel: 'Set up automatically',
 			includesLabel: 'Why move to WordPress.com',
+			continueLabel: 'Copy my site',
+			continueNote: 'Next: pick a plan, or copy first and decide later.',
 		} );
 	} );
 
