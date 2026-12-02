@@ -27,6 +27,7 @@ import {
 	siteByIdQuery,
 	siteBySlugQuery,
 	siteCrontabsQuery,
+	siteEdgeRulesQuery,
 	siteCurrentPlanQuery,
 	siteDefensiveModeSettingsQuery,
 	siteEdgeCacheStatusQuery,
@@ -1699,6 +1700,26 @@ export const agencySiteMonitoringRoute = createRoute( {
 	)
 );
 
+// `/sites/$siteSlug/edge-rules` – gated on the Edge rules hosting feature inside the page
+const agencySiteEdgeRulesRoute = createRoute( {
+	staticData: { requiresSiteTypeSupport: 'edgeRules' },
+	head: () => ( { meta: [ { title: __( 'Edge rules' ) } ] } ),
+	getParentRoute: () => agencySiteRoute,
+	path: 'edge-rules',
+	loader: async ( { params: { siteSlug } } ) => {
+		const site = await queryClient.ensureQueryData( siteBySlugQuery( siteSlug ) );
+		if ( hasHostingFeature( site, HostingFeatures.EDGE_RULES ) ) {
+			queryClient.prefetchQuery( siteEdgeRulesQuery( site.ID ) );
+		}
+	},
+} ).lazy( () =>
+	import( '../../app-dotcom/routes/sites/site/edge-rules' ).then( ( d ) =>
+		createLazyRoute( 'agency-site-edge-rules' )( {
+			component: () => <d.default siteSlug={ agencySiteRoute.useParams().siteSlug } />,
+		} )
+	)
+);
+
 // `/sites/$siteSlug/deployments` – layout gating on the Deployments hosting feature
 const agencySiteDeploymentsRoute = createRoute( {
 	staticData: { requiresSiteTypeSupport: 'deployments' },
@@ -2480,6 +2501,7 @@ export const createAgencyRoutes = () => [
 			] ),
 			agencySiteMonitoringRoute,
 			agencySiteLogsRoute.addChildren( [ agencySiteLogsIndexRoute, agencySiteActivityRoute ] ),
+			...( isEnabled( 'hosting/edge-rules' ) ? [ agencySiteEdgeRulesRoute ] : [] ),
 			agencySiteDeploymentsRoute.addChildren( [ agencySiteDeploymentsListRoute ] ),
 			agencySiteSettingsRoute.addChildren( [
 				agencySiteSettingsIndexRoute,
