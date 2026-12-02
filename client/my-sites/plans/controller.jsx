@@ -120,7 +120,8 @@ export const redirectIfInvalidInterval = ( context, next ) => {
 
 	// Passlist the intervals here to avoid "foo" values passing through
 	if ( intervalType && ! [ 'monthly', 'yearly', '2yearly', '3yearly' ].includes( intervalType ) ) {
-		page.redirect( selectedSite ? `/plans/yearly/${ selectedSite.slug }` : '/plans' );
+		const query = context.querystring ? `?${ context.querystring }` : '';
+		page.redirect( ( selectedSite ? `/plans/yearly/${ selectedSite.slug }` : '/plans' ) + query );
 		return null;
 	}
 

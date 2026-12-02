@@ -105,41 +105,45 @@ describe( 'Plans page', () => {
 		} );
 	} );
 
-	it( 'keeps the query when sending a site on an annual plan from monthly to yearly', () => {
-		vi.mocked( useCurrentPlan ).mockReturnValue( { productSlug: PLAN_PERSONAL } as never );
+	it.each( [
+		[ 'source=wp_ai_credits', '/plans/yearly/example.wordpress.com?source=wp_ai_credits' ],
+		[ '', '/plans/yearly/example.wordpress.com' ],
+	] )(
+		'keeps the query (%j) when sending a site on an annual plan from monthly to yearly',
+		( querystring, expectedPath ) => {
+			vi.mocked( useCurrentPlan ).mockReturnValue( { productSlug: PLAN_PERSONAL } as never );
 
-		renderWithProvider(
-			<PlansWrapper
-				context={
-					{
-						path: '/plans/monthly/example.wordpress.com?source=wp_ai_credits',
-						querystring: 'source=wp_ai_credits',
-					} as never
-				}
-				intervalType="monthly"
-			/>,
-			{
-				initialState: {
-					...initialState,
-					sites: {
-						items: {
-							[ SITE_ID ]: {
-								...initialState.sites.items[ SITE_ID ],
-								URL: 'https://example.wordpress.com',
-								plan: { product_slug: PLAN_PERSONAL, user_is_owner: true },
+			renderWithProvider(
+				<PlansWrapper
+					context={
+						{
+							path: `/plans/monthly/example.wordpress.com${ querystring ? `?${ querystring }` : '' }`,
+							querystring,
+						} as never
+					}
+					intervalType="monthly"
+				/>,
+				{
+					initialState: {
+						...initialState,
+						sites: {
+							items: {
+								[ SITE_ID ]: {
+									...initialState.sites.items[ SITE_ID ],
+									URL: 'https://example.wordpress.com',
+									plan: { product_slug: PLAN_PERSONAL, user_is_owner: true },
+								},
+							},
+							plans: {
+								[ SITE_ID ]: { data: [ { currentPlan: true, productSlug: PLAN_PERSONAL } ] },
 							},
 						},
-						plans: {
-							[ SITE_ID ]: { data: [ { currentPlan: true, productSlug: PLAN_PERSONAL } ] },
-						},
 					},
-				},
-				reducers: { ui: uiReducer, purchases: purchasesReducer },
-			}
-		);
+					reducers: { ui: uiReducer, purchases: purchasesReducer },
+				}
+			);
 
-		expect( page.redirect ).toHaveBeenCalledWith(
-			'/plans/yearly/example.wordpress.com?source=wp_ai_credits'
-		);
-	} );
+			expect( page.redirect ).toHaveBeenCalledWith( expectedPath );
+		}
+	);
 } );
