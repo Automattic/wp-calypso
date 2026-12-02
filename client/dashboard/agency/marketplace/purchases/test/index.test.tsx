@@ -6,7 +6,7 @@ import {
 	agencyProductsQuery,
 	queryClient as apiQueryClient,
 } from '@automattic/api-queries';
-import { screen, waitFor } from '@testing-library/react';
+import { cleanup, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { dispatch, select } from '@wordpress/data';
 import { store as noticesStore } from '@wordpress/notices';
@@ -140,6 +140,9 @@ async function assignLicense() {
 
 describe( '<MarketplacePurchases>', () => {
 	afterEach( () => {
+		// Unmount first: clearing the shared client under a mounted page refetches its queries,
+		// with no mocks left to answer them.
+		cleanup();
 		nock.cleanAll();
 		sessionStorage.clear();
 		window.history.replaceState( {}, '', '/purchases' );

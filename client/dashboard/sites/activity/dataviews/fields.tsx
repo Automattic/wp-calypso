@@ -17,7 +17,9 @@ export type ActivityLogTypeOption = {
 	label: string;
 };
 
-type UseActivityFieldsArgs =
+type UseActivityFieldsArgs = {
+	adminUrl?: string;
+} & (
 	| {
 			timezoneString: string;
 			gmtOffset?: number;
@@ -29,7 +31,8 @@ type UseActivityFieldsArgs =
 			gmtOffset: number;
 			activityLogTypes?: ActivityLogGroupCountResponse[ 'groups' ] | undefined;
 			knownThreatsPage?: BackupsKnownThreatsPage;
-	  };
+	  }
+);
 
 const getActivityLogTypeSlugFromName = ( name?: string ): string => {
 	if ( ! name ) {
@@ -57,6 +60,7 @@ const isBackupCompleteRow = ( item: Activity ): boolean =>
 	item.activityIsRewindable && /^rewind__backup(_only)?_complete/.test( item.activityName ?? '' );
 
 export function useActivityFields( {
+	adminUrl,
 	timezoneString,
 	gmtOffset,
 	activityLogTypes,
@@ -135,6 +139,7 @@ export function useActivityFields( {
 					return (
 						<ActivityEvent
 							activity={ item }
+							adminUrl={ adminUrl }
 							badge={
 								knownThreats && isFlagged( knownThreats ) ? (
 									<KnownThreatsBadge count={ knownThreats.flagged } showWarning />
@@ -178,5 +183,6 @@ export function useActivityFields( {
 		activityLogTypes,
 		localIsUTC,
 		knownThreatsPage,
+		adminUrl,
 	] );
 }

@@ -83,7 +83,7 @@ export default function LegacyContactForm() {
 	const { recordTracksEvent } = useAnalytics();
 	const { mutate: addContact, isPending } = useMutation(
 		withSnackbar( addLegacyContactMutation(), {
-			success: __( 'Legacy contact saved.' ),
+			success: __( 'Legacy contact added.' ),
 			error: { source: 'server' },
 		} )
 	);

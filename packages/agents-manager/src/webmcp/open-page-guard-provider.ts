@@ -8,6 +8,7 @@ import {
 	GET_BLOCK_TREE_ABILITY_NAME,
 	GET_EDITOR_STATE_ABILITY_NAME,
 	OPEN_PAGE_ABILITY_NAME,
+	SITE_TITLE_ENTITY,
 } from './contracts';
 import type { ToolProvider } from '../extension-types';
 
@@ -15,16 +16,18 @@ const PAGE_READ_ABILITY_NAMES = new Set( [
 	GET_BLOCK_TREE_ABILITY_NAME,
 	GET_EDITOR_STATE_ABILITY_NAME,
 ] );
-const PAGE_EDIT_ABILITY_NAMES = new Set( [
-	APPLY_BLOCK_EDITS_ABILITY_NAME,
-	EDIT_ENTITY_RECORD_ABILITY_NAME,
-] );
 const PAGE_NOT_READ_ERROR =
 	'Nothing was changed, because the open page is not the one you last read. Read it with agents_manager__get_block_tree or agents_manager__get_editor_state before editing it.';
 const PAGE_OPENING_ERROR =
 	'Nothing was done, because the editor is opening another page. Call again once it is open. If it stays on this page, ask the user to reload it.';
 const CALL_RUNNING_ERROR =
 	'The editor stayed put, because another call is still running. Call again once it ends.';
+
+// The site title belongs to no page, so renaming the site alone needs no read.
+const editsOpenPage = ( name: string, input: { editEntities: { entityName: string }[] } ) =>
+	name === APPLY_BLOCK_EDITS_ABILITY_NAME ||
+	( name === EDIT_ENTITY_RECORD_ABILITY_NAME &&
+		input.editEntities.some( ( { entityName } ) => entityName !== SITE_TITLE_ENTITY.entityName ) );
 
 // These live for the page load, so a replaced adapter keeps them. The key is `undefined` when it
 // isn't known.
@@ -63,7 +66,7 @@ export function withOpenPageGuard( toolProvider: ToolProvider ): ToolProvider {
 
 			const canvasKey = resolveCanvasKey();
 
-			if ( PAGE_EDIT_ABILITY_NAMES.has( name ) && canvasKey !== lastReadCanvasKey ) {
+			if ( editsOpenPage( name, input ) && canvasKey !== lastReadCanvasKey ) {
 				return errorResult( PAGE_NOT_READ_ERROR );
 			}
 

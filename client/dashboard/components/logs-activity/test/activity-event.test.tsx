@@ -194,10 +194,12 @@ describe( 'ActivityEvent', () => {
 		};
 		const activity = createActivity( { activityDescription } );
 
-		render( <ActivityEvent activity={ activity } /> );
+		render( <ActivityEvent activity={ activity } adminUrl="https://example.com/wp-admin/" /> );
 
-		const link = screen.getByRole( 'link', { name: 'Example' } );
-		expect( link.getAttribute( 'href' ) ).toBe( 'https://wordpress.com/reader/blogs/123/posts/77' );
+		const link = screen.getByRole( 'link', { name: 'Example (opens in a new tab)' } );
+		expect( link.getAttribute( 'href' ) ).toBe(
+			'https://example.com/wp-admin/post.php?post=77&action=edit'
+		);
 	} );
 
 	test( 'renders comment links with anchors', () => {
@@ -238,10 +240,12 @@ describe( 'ActivityEvent', () => {
 		};
 		const activity = createActivity( { activityDescription } );
 
-		render( <ActivityEvent activity={ activity } /> );
+		render( <ActivityEvent activity={ activity } adminUrl="https://example.com/wp-admin/" /> );
 
-		const link = screen.getByRole( 'link', { name: 'Akismet' } );
-		expect( link.getAttribute( 'href' ) ).toBe( '/plugins/akismet/example.com' );
+		const link = screen.getByRole( 'link', { name: 'Akismet (opens in a new tab)' } );
+		expect( link.getAttribute( 'href' ) ).toBe(
+			'https://example.com/wp-admin/plugins.php?s=akismet'
+		);
 	} );
 
 	test( 'renders theme links when themes originate from WordPress.com', () => {
@@ -262,13 +266,15 @@ describe( 'ActivityEvent', () => {
 		};
 		const activity = createActivity( { activityDescription } );
 
-		render( <ActivityEvent activity={ activity } /> );
+		render( <ActivityEvent activity={ activity } adminUrl="https://example.com/wp-admin/" /> );
 
-		const link = screen.getByRole( 'link', { name: 'Example' } );
-		expect( link.getAttribute( 'href' ) ).toBe( 'https://wordpress.com/theme/example/example.com' );
+		const link = screen.getByRole( 'link', { name: 'Example (opens in a new tab)' } );
+		expect( link.getAttribute( 'href' ) ).toBe(
+			'https://example.com/wp-admin/themes.php?theme=example'
+		);
 	} );
 
-	test( 'renders external theme links with target and rel attributes', () => {
+	test( 'renders external theme links to the wp-admin themes screen', () => {
 		const activityDescription: ActivityDescription = {
 			textDescription: 'External theme installed',
 			items: [
@@ -285,12 +291,13 @@ describe( 'ActivityEvent', () => {
 		};
 		const activity = createActivity( { activityDescription } );
 
-		render( <ActivityEvent activity={ activity } /> );
+		render( <ActivityEvent activity={ activity } adminUrl="https://example.com/wp-admin/" /> );
 
 		const link = screen.getByRole( 'link', { name: 'External theme (opens in a new tab)' } );
-		expect( link.getAttribute( 'href' ) ).toBe( 'https://example.com/theme' );
+		expect( link.getAttribute( 'href' ) ).toBe(
+			'https://example.com/wp-admin/themes.php?theme=external-theme'
+		);
 		expect( link.getAttribute( 'target' ) ).toBe( '_blank' );
-		expect( link.getAttribute( 'rel' ) ).toBe( 'noopener noreferrer' );
 	} );
 
 	test( 'renders backup links with site slug fallback', () => {

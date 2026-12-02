@@ -33,7 +33,8 @@ server. Leave saving and publishing to the user: a tool that saves as a side eff
 6. If the ability is in `CANVAS_BOUND_ABILITIES` (`utils/canvas-guard.ts`), check its writes with
    `createCanvasMoveReader()` when `toolCallId` is `null`, as `apply-block-edits` does: the guard skips
    its check for such a call.
-7. If the ability reads or edits the open page, add it to the lists in `open-page-guard-provider.ts`.
+7. If the ability reads or edits the open page, add it to `PAGE_READ_ABILITY_NAMES` or `editsOpenPage()`
+   in `open-page-guard-provider.ts`.
 
 A tool shows in the editors by default. To show it on other wp-admin screens, load Agents Manager
 there with Jetpack's `agents_manager_should_load` filter, and list the screen IDs (`window.pagenow` in
@@ -107,8 +108,9 @@ No tool saves content: a change stays unsaved until the user saves it, or the ed
   mode is stored as a user preference at once.
 - `big-sky/apply-update-theme`: merges theme.json `settings` and `styles` into the global styles.
 - `big-sky/edit-entity-record`: through WebMCP, only changes the title or excerpt of the open post or
-  page, because the full ability also creates, deletes and saves records across the site. Renaming a
-  page also relabels its menu items, unsaved too.
+  page, and the site title, because the full ability also creates, deletes and saves records across the
+  site. Renaming a page also relabels its menu items, unsaved too. The site title belongs to no page, so
+  changing it alone needs no read of the open page.
 - `big-sky/set-site-logo`: sets the site logo from a media library attachment ID, which the agent gets
   from the WordPress.com MCP media tools.
 - `wpcom/get-block-schemas`, `wpcom/get-content-guidelines` and `core/get-site-info`: read-only server
@@ -134,8 +136,8 @@ On a published test post with a paragraph and a buttons block, ask the agent, ra
 4. Rename the post. Confirm the title changes and nothing is saved. Ask for a rename of another post, or
    to publish or delete one, and confirm the page's tools refuse it.
 5. Say what is unsaved. Confirm it names the post and its status, and lists the post as unsaved.
-6. Change the site's background color, and set the site logo from an attachment ID you give it, where a
-   Site Logo block shows it. Confirm both preview and stay unsaved.
+6. Change the site's background color, set the site logo from an attachment ID you give it, and rename
+   the site, where Site Logo and Site Title blocks show them. Confirm all three preview and stay unsaved.
 7. Open a page by an ID you give it. Confirm it's refused and names the unsaved records. In the site
    editor, with the chat closed, confirm it opens, and that edits on both pages wait unsaved.
 
@@ -155,6 +157,7 @@ is no other.
    name until a reload.
 4. Read the block tree, open another page in the editor, then insert a block and rename the page. Confirm
    both are refused, and work once you read the block tree again, which returns the new page's blocks.
+   Confirm a site rename isn't refused before that read.
 5. On another wp-admin screen where Agents Manager loads, such as Plugins on a WordPress.com site,
    register a flagged ability with that screen in `meta.webmcp.screens`. Confirm it appears and the eleven
    editor tools don't. Register another without `screens`, and confirm it doesn't appear.

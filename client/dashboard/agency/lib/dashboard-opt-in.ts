@@ -27,6 +27,14 @@ export function canSwitchAgencyDashboard( agency: OptInAgency ): boolean {
 	);
 }
 
+/**
+ * Whether the agency can open Agency > Classic dashboard. Agencies placed on the new dashboard
+ * can't switch, but still use the page to send feedback.
+ */
+export function canOpenAgencyDashboardPage( agency: OptInAgency ): boolean {
+	return canSwitchAgencyDashboard( agency ) || isOnNewAgencyDashboard( agency );
+}
+
 // Development and horizon keep every agency here, so the dashboard can be tested with any agency.
 const ENVS_WITHOUT_PREVIOUS_DASHBOARD_REDIRECT = [ 'dashboard-development', 'dashboard-horizon' ];
 

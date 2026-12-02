@@ -19,6 +19,7 @@ import {
 import { buildFreeSuggestion } from '../../test-helpers/factories/suggestions';
 import { queryClient } from '../../test-helpers/renderer';
 import { NAME_PULSE_INITIAL_CHECK_SINGLE_WORD, NAME_PULSE_PAGE_SIZE } from '../helpers';
+import type { PriceRulesConfig } from '../../hooks/use-suggestion';
 import type { DomainSearchCart, DomainSearchEvents, DomainSearchProps } from '../../page/types';
 import type {
 	BundleSuggestion,
@@ -63,6 +64,7 @@ const NamePulseTestSearch = ( {
 	skipSuggestionPlacement,
 	freeSuggestion = async ( freeSuggestionQuery ) =>
 		buildFreeSuggestion( { domain_name: `${ freeSuggestionQuery }.wordpress.com` } ),
+	priceRules,
 }: {
 	query: string;
 	slots?: DomainSearchProps[ 'slots' ];
@@ -79,6 +81,7 @@ const NamePulseTestSearch = ( {
 	skippable?: boolean;
 	skipSuggestionPlacement?: 'results' | 'top';
 	freeSuggestion?: ( freeSuggestionQuery: string ) => Promise< FreeDomainSuggestion >;
+	priceRules?: PriceRulesConfig;
 } ) => {
 	const contextValue = useDomainSearchContextValue( {
 		cart,
@@ -92,6 +95,7 @@ const NamePulseTestSearch = ( {
 			skippable,
 			skipSuggestionPlacement,
 			showContinueCtaInCart,
+			...( priceRules ? { priceRules } : {} ),
 		},
 	} );
 	const contextWithFreeSuggestion = {
@@ -553,6 +557,38 @@ describe( 'NamePulseResults', () => {
 		await user.click( screen.getByRole( 'button', { name: 'Bring it over' } ) );
 
 		expect( onExternalDomainClick ).toHaveBeenCalledWith( 'icecream.net' );
+	} );
+
+	it( 'offers to skip a typed domain that another account connected to WordPress.com', async () => {
+		const user = userEvent.setup();
+		const onSearchNoticeSkipClick = vi.fn();
+		const onSkip = vi.fn();
+
+		render(
+			<NamePulseTestSearch
+				query="icecream.net"
+				skippable
+				events={ { onSearchNoticeSkipClick, onSkip } }
+				domainAvailability={ async ( domainName ) =>
+					buildAvailability( {
+						domain_name: domainName,
+						status: DomainAvailabilityStatus.MAPPED,
+						mappable: DomainAvailabilityStatus.MAPPED,
+						tld: 'net',
+					} )
+				}
+			/>
+		);
+
+		await user.click(
+			within( await findNotice() ).getByRole( 'button', { name: 'skip the domain for now' } )
+		);
+
+		expect( onSearchNoticeSkipClick ).toHaveBeenCalledWith(
+			'icecream.net',
+			DomainAvailabilityStatus.MAPPED
+		);
+		expect( onSkip ).toHaveBeenCalled();
 	} );
 
 	it( 'keeps a typed domain that is taken out of Top results, leaving it in the grid', async () => {
@@ -1063,6 +1099,33 @@ describe( 'NamePulseResults', () => {
 		expect( card.queryByText( '".blog" is a common extension' ) ).not.toBeInTheDocument();
 		// The badge already says it, so the reason list does not repeat it.
 		expect( card.getAllByText( 'Exact match' ) ).toHaveLength( 1 );
+	} );
+
+	it( 'shows the free first year on the exact-match card when the plan covers the domain', async () => {
+		render(
+			<NamePulseTestSearch
+				query="icecream.blog"
+				priceRules={ { freeForFirstYear: true } }
+				domainAvailability={ async ( domainName ) =>
+					buildAvailability( {
+						domain_name: domainName,
+						tld: 'blog',
+						cost: '$33',
+						renew_cost: '$33',
+						sale_cost: 3.3,
+						currency_code: 'USD',
+					} )
+				}
+			/>
+		);
+
+		const card = within( await findExactMatchCard() );
+
+		expect( card.getByLabelText( 'Original price: $33' ) ).toBeVisible();
+		expect( card.getByLabelText( 'Sale price: $0' ) ).toBeVisible();
+		expect( card.getByText( /For first year\./ ) ).toHaveTextContent(
+			'For first year. $33/year renewal.'
+		);
 	} );
 
 	it( 'offers to continue from a row in the cart when the flow asks for it', async () => {

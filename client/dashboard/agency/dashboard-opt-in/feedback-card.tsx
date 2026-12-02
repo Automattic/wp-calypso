@@ -45,9 +45,9 @@ export default function DashboardFeedbackCard( { agencyId }: { agencyId: number 
 			<CardBody>
 				<VStack spacing={ 4 } alignment="stretch">
 					<SectionHeader
-						title={ __( 'Give feedback on the new dashboard' ) }
+						title={ __( 'Give feedback on the dashboard' ) }
 						description={ __(
-							'We’re all ears, and we’re shaping the new dashboard around how your agency works. Tell us what you like, what needs work, and any bugs you’ve found.'
+							'We’re all ears, and we’re shaping the dashboard around how your agency works. Tell us what you like, what needs work, and any bugs you’ve found.'
 						) }
 						level={ 3 }
 					/>

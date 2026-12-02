@@ -67,7 +67,8 @@ describe( 'Credits meter CSS contract', () => {
 			empty ? ' agents-manager-credits-meter__ring--empty' : ''
 		}" data-slot="progress-ring"></svg></button><span class="agents-manager-credits-meter__pool-percent is-exhausted"></span></div>
 		<div class="agents-manager-credits-meter__pool is-balance-only"><span class="agents-manager-credits-meter__pool-label"></span><span class="agents-manager-credits-meter__pool-date"></span><span class="agents-manager-credits-meter__pool-detail"></span></div>
-		<p class="agents-manager-credits-meter__message"></p><a class="agents-manager-credits-meter__manage components-button"></a>`;
+		<p class="agents-manager-credits-meter__message"></p><a class="agents-manager-credits-meter__manage components-button"></a>
+		<div class="agents-manager-credits-meter__popover"><div class="components-popover__content"></div></div>`;
 		const toggle = root.querySelector( target );
 
 		let winner;
@@ -188,6 +189,10 @@ describe( 'Credits meter CSS contract', () => {
 		return [ r, g, b ].map( ( c, i ) => c * alpha + composer[ i ] * ( 1 - alpha ) ).concat( 1 );
 	};
 
+	const POPOVER = '.agents-manager-credits-meter__popover .components-popover__content';
+	const popoverSurface = ( theme ) =>
+		evaluate( resolve( 'background-color', { dark: theme === 'dark' }, POPOVER ), theme );
+
 	// Light's track is 1.03:1 from Figma's #e0e0e0, and dark's arc 1.03:1 from its #3858e9: the
 	// designer asked for the Upgrade button's blue. Figma doesn't draw the dark hover.
 	const DESIGN = {
@@ -294,7 +299,7 @@ describe( 'Credits meter CSS contract', () => {
 
 	it.each( themes )( 'keeps the popover’s secondary text at 4.5:1 in %s', ( theme ) => {
 		const dark = theme === 'dark';
-		const popover = evaluate( 'var(--color-popover)', theme );
+		const surface = popoverSurface( theme );
 		[
 			'.agents-manager-credits-meter__pool-label',
 			'.agents-manager-credits-meter__pool-date',
@@ -303,7 +308,35 @@ describe( 'Credits meter CSS contract', () => {
 			'.agents-manager-credits-meter__manage',
 		].forEach( ( target ) => {
 			const text = evaluate( resolve( 'color', { dark }, target ), theme );
-			expect( [ target, contrast( text, popover ) >= 4.5 ] ).toEqual( [ target, true ] );
+			expect( [ target, contrast( text, surface ) >= 4.5 ] ).toEqual( [ target, true ] );
 		} );
+	} );
+
+	// It opens upward from the composer's toggle, so its lower edge can sit over the composer and
+	// the rest over the panel. Light's surface matches both, so the outline alone sets it apart.
+	it.each( themes )(
+		'outlines the popover apart from its surface and from the panel and composer behind it in %s',
+		( theme ) => {
+			const [ , outline ] =
+				resolve( 'border', { dark: theme === 'dark' }, POPOVER )?.match(
+					/^[1-9][\d.]*px solid (.+)$/
+				) ?? [];
+			expect( outline ).toBeDefined();
+
+			const edge = hex( evaluate( outline, theme ) );
+			Object.entries( {
+				surface: popoverSurface( theme ),
+				panel: evaluate( 'var(--color-background)', theme ),
+				composer: evaluate( 'var(--color-popover-muted)', theme ),
+			} ).forEach( ( [ name, color ] ) => {
+				expect( [ name, edge ] ).not.toEqual( [ name, hex( color ) ] );
+			} );
+		}
+	);
+
+	it( 'keeps the popover’s surface apart from the panel in dark', () => {
+		expect( hex( popoverSurface( 'dark' ) ) ).not.toBe(
+			hex( evaluate( 'var(--color-background)', 'dark' ) )
+		);
 	} );
 } );
