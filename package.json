@@ -323,7 +323,6 @@
 		"@types/react": "19.3.0",
 		"@types/react-dom": "19.3.0",
 		"@joshwooding/vite-plugin-react-docgen-typescript@npm:^0.7.0": "0.9.1",
-		"@tootallnate/once@npm:1": "2.0.1",
 		"node-abi": "3.35.0",
 		"form-data": "^4.0.6",
 		"dompurify@npm:^3.3.3": "3.4.17",
@@ -335,7 +334,7 @@
 		"minimatch@npm:^9.0.3": "11.0.9",
 		"minimatch@npm:10.2.3": "11.0.9",
 		"minimatch@npm:^10.2.5": "11.0.9",
-		"node-gyp@npm:latest": "patch:node-gyp@npm%3A12.4.0#~/.yarn/patches/node-gyp-npm-12.4.0-f7babd45bd.patch",
+		"node-gyp": "patch:node-gyp@npm%3A12.4.0#~/.yarn/patches/node-gyp-npm-12.4.0-f7babd45bd.patch",
 		"tar": "^8.0.2",
 		"undici@npm:^6.25.0": "6.29.1",
 		"uuid@npm:^8.3.2": "11.1.1",
@@ -401,8 +400,7 @@
 		"@wordpress/wordcount": "5.2.0",
 		"@wordpress/worker-threads": "2.2.0",
 		"nwsapi": "2.2.28",
-		"marked@npm:^18.0.3": "18.1.1",
-		"node-gyp@npm:^12.2.0": "patch:node-gyp@npm%3A12.4.0#~/.yarn/patches/node-gyp-npm-12.4.0-f7babd45bd.patch"
+		"marked@npm:^18.0.3": "18.1.1"
 	},
 	"packageManager": "yarn@4.18.1",
 	"dependenciesMeta": {
