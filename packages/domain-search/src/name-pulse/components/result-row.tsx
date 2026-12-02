@@ -321,7 +321,7 @@ export const NamePulseResultRow = ( {
 				{ isAvailable && ! isPremiumPriceMissing && (
 					<Price result={ row } variant={ variant } priceRule={ priceRule } />
 				) }
-				{ error && (
+				{ error && ! isRestrictedPremium && (
 					<Tooltip delay={ 0 } text={ error.message } placement="top">
 						<Button
 							className="name-pulse-row__cart name-pulse-row__cart--error"

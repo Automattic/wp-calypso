@@ -166,6 +166,7 @@ describe( 'getNamePulseNotice', () => {
 		[ DomainAvailabilityStatus.MAINTENANCE, 'neutral' ],
 		[ DomainAvailabilityStatus.PURCHASES_DISABLED, 'neutral' ],
 		[ DomainAvailabilityStatus.AVAILABLE_RESERVED, 'error' ],
+		[ DomainAvailabilityStatus.INVALID, 'error' ],
 		[ DomainAvailabilityStatus.INVALID_LENGTH, 'error' ],
 		[ DomainAvailabilityStatus.NOT_REGISTRABLE, 'neutral' ],
 		[ DomainAvailabilityStatus.RECENTLY_EXPIRED, 'error' ],

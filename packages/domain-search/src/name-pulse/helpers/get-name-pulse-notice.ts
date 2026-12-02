@@ -52,6 +52,7 @@ const CLASSIC_NOTICE = [
 	DomainAvailabilityStatus.MAINTENANCE,
 	DomainAvailabilityStatus.PURCHASES_DISABLED,
 	DomainAvailabilityStatus.AVAILABLE_RESERVED,
+	DomainAvailabilityStatus.INVALID,
 	DomainAvailabilityStatus.INVALID_LENGTH,
 	DomainAvailabilityStatus.NOT_REGISTRABLE,
 	DomainAvailabilityStatus.RECENTLY_EXPIRED,
