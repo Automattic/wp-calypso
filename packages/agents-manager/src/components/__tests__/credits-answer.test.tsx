@@ -96,16 +96,17 @@ describe( 'CreditsAnswer', () => {
 			<CreditsAnswer { ...answer } status={ personal } actions={ [ upgrade, addCredits ] } />
 		);
 
+		expect( screen.getByText( 'Need more credits? Choose an option:' ) ).toBeVisible();
 		expect( screen.getByText( /all Premium features/ ) ).toHaveTextContent(
-			`Upgrade to Premium: all Premium features, plus ${ localNumber(
-				30000
-			) } credits every month, up from your ${ localNumber( 10000 ) }.`
+			`Upgrade to Premium: ${ localNumber( 30000 ) } credits every month instead of ${ localNumber(
+				10000
+			) }, plus all Premium features.`
 		);
 		expect( screen.getByText( /one time/ ) ).toHaveTextContent(
-			`Add credits: ${ localNumber( 100000 ) } credits, one time. They never expire.`
+			`Add credits: ${ localNumber( 100000 ) } extra credits, one time. They never expire.`
 		);
-		expect( screen.queryByText( /hosting plan|Need more/ ) ).not.toBeInTheDocument();
-		const link = screen.getByRole( 'link', { name: 'Upgrade to Premium' } );
+		expect( screen.queryByText( /hosting plan|Need more\?/ ) ).not.toBeInTheDocument();
+		const link = screen.getByRole( 'link', { name: 'Upgrade' } );
 		expect( link ).toHaveAttribute( 'href', upgrade.href );
 		expect( link ).toHaveAttribute( 'target', '_blank' );
 		expect( screen.getByRole( 'link', { name: 'Add credits' } ) ).toHaveAttribute(
@@ -130,13 +131,9 @@ describe( 'CreditsAnswer', () => {
 		render( <CreditsAnswer { ...answer } status={ premium } actions={ [ upgrade ] } /> );
 
 		expect( screen.getByText( /all Business features/ ) ).toHaveTextContent(
-			`Upgrade to Business: all Business features, plus ${ localNumber(
-				100000
-			) } credits every month, up from your ${ localNumber( 30000 ) }.`
-		);
-		expect( screen.getByRole( 'link', { name: 'Upgrade to Business' } ) ).toHaveAttribute(
-			'href',
-			upgrade.href
+			`Upgrade to Business: ${ localNumber( 100000 ) } credits every month instead of ${ localNumber(
+				30000
+			) }, plus all Business features.`
 		);
 	} );
 
@@ -154,9 +151,10 @@ describe( 'CreditsAnswer', () => {
 		render( <CreditsAnswer { ...answer } actions={ [ addCredits ] } /> );
 
 		expect( screen.getByText( /one time/ ) ).toHaveTextContent(
-			`Add credits: ${ localNumber( 100000 ) } credits, one time. They never expire.`
+			`Add credits: ${ localNumber( 100000 ) } extra credits, one time. They never expire.`
 		);
 		expect( screen.getByRole( 'link', { name: 'Add credits' } ) ).toBeVisible();
+		expect( screen.queryByText( /Choose an option/ ) ).not.toBeInTheDocument();
 		expect( screen.queryByRole( 'link', { name: /Upgrade/ } ) ).not.toBeInTheDocument();
 	} );
 

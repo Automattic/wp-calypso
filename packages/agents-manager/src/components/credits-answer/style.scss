@@ -1,7 +1,4 @@
 .agents-manager-credits-answer {
-	display: flex;
-	flex-direction: column;
-	gap: 16px;
 	margin-top: 12px;
 }
 
@@ -68,6 +65,8 @@
 	flex-direction: column;
 	gap: 8px;
 	align-items: flex-start;
+	padding-top: 16px;
+	border-top: 1px solid var( --color-input-border );
 
 	p {
 		margin: 0;

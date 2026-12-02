@@ -37,16 +37,12 @@ export function CreditsMessage( { text, createdAt }: { text: string; createdAt: 
 }
 
 /**
- * The thread's answer to `/credits`: a table of where the site's credits stand, as of the ask, and
- * below it what each purchase the person can make gets, or who to ask.
+ * The thread's answer to `/credits`: a card with a table of where the site's credits stand, as of the
+ * ask, and below it what each purchase the person can make gets, or who to ask.
  */
 export function CreditsAnswer( { status, resetDate, actions, purchaseHint, createdAt }: Props ) {
 	const plan = status.pools.find( ( pool ) => pool.id === 'plan' );
 	const topUps = getTopUpCreditsRemaining( status );
-	const offers = actions.map( ( action ) => ( {
-		action,
-		offer: getCreditsOffer( action.kind, status ),
-	} ) );
 
 	// A live region announces what changes after it is in the page, not what it starts with.
 	const [ announcement, setAnnouncement ] = useState( '' );
@@ -111,35 +107,40 @@ export function CreditsAnswer( { status, resetDate, actions, purchaseHint, creat
 							) }
 					</tbody>
 				</table>
+				{ ( actions.length > 0 || purchaseHint ) && (
+					<div className="agents-manager-credits-answer__offers">
+						{ actions.length > 1 && (
+							<p>{ __( 'Need more credits? Choose an option:', __i18n_text_domain__ ) }</p>
+						) }
+						{ actions.map( ( action ) => (
+							<p key={ action.kind }>
+								{ createInterpolateElement( getCreditsOffer( action.kind, status ), {
+									strong: <strong />,
+								} ) }
+							</p>
+						) ) }
+						{ purchaseHint && <p>{ purchaseHint }</p> }
+						{ actions.length > 0 && (
+							<div className="agents-manager-credits-answer__actions">
+								{ actions.map( ( action ) => (
+									<Button
+										key={ action.kind }
+										variant={
+											actions.length === 1 || action.kind === 'upgrade' ? 'primary' : 'secondary'
+										}
+										href={ action.href }
+										target={ action.target }
+										rel={ action.rel }
+										onClick={ action.onClick }
+									>
+										{ action.label }
+									</Button>
+								) ) }
+							</div>
+						) }
+					</div>
+				) }
 			</div>
-			{ ( offers.length > 0 || purchaseHint ) && (
-				<div className="agents-manager-credits-answer__offers">
-					{ offers.map( ( { action, offer } ) => (
-						<p key={ action.kind }>
-							{ createInterpolateElement( offer.description, { strong: <strong /> } ) }
-						</p>
-					) ) }
-					{ purchaseHint && <p>{ purchaseHint }</p> }
-					{ offers.length > 0 && (
-						<div className="agents-manager-credits-answer__actions">
-							{ offers.map( ( { action, offer } ) => (
-								<Button
-									key={ action.kind }
-									variant={
-										offers.length === 1 || action.kind === 'upgrade' ? 'primary' : 'secondary'
-									}
-									href={ action.href }
-									target={ action.target }
-									rel={ action.rel }
-									onClick={ action.onClick }
-								>
-									{ offer.label ?? action.label }
-								</Button>
-							) ) }
-						</div>
-					) }
-				</div>
-			) }
 		</div>
 	);
 }
