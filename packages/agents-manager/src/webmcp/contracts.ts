@@ -107,7 +107,7 @@ export const APPLY_BLOCK_EDITS_WEBMCP_INPUT_SCHEMA: Record< string, unknown > = 
 export const EDIT_ENTITY_RECORD_WEBMCP_INPUT_SCHEMA: Record< string, unknown > = {
 	type: 'object',
 	description:
-		'Through this tool, only the title or excerpt of the post or page open in the editor, the site title and the items of a navigation menu can change. Creating, deleting or editing any other record is refused. Before changing the title or excerpt, read the open page with agents_manager__get_block_tree or agents_manager__get_editor_state.',
+		'Through this tool, only the title, excerpt and featured image of the post or page open in the editor, the categories and tags of the post open in it, the site title and the items of a navigation menu can change. Creating, deleting or editing any other record is refused. Before changing the open post or page, read it with agents_manager__get_block_tree or agents_manager__get_editor_state.',
 	properties: {
 		title: {
 			type: 'string',
@@ -116,6 +116,24 @@ export const EDIT_ENTITY_RECORD_WEBMCP_INPUT_SCHEMA: Record< string, unknown > =
 		excerpt: {
 			type: 'string',
 			description: 'New excerpt for the post or page open in the editor.',
+		},
+		featured_media: {
+			type: 'integer',
+			minimum: 0,
+			description:
+				'Attachment ID of an image to set as the featured image of the post or page open in the editor, or 0 to remove it.',
+		},
+		categories: {
+			type: 'array',
+			items: { type: 'integer', minimum: 1 },
+			description:
+				"IDs of existing categories for the post open in the editor, as the list should end up: to add one, include the current ones from agents_manager__get_editor_state. Pages don't have categories.",
+		},
+		tags: {
+			type: 'array',
+			items: { type: 'integer', minimum: 1 },
+			description:
+				"IDs of existing tags for the post open in the editor, as the list should end up: to add one, include the current ones from agents_manager__get_editor_state. Pages don't have tags.",
 		},
 		siteTitle: {
 			type: 'string',
