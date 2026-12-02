@@ -404,6 +404,7 @@ describe( 'upgrade notice tracking', () => {
 		trackImageStudioUpgradeNoticeClick( {
 			mode: ImageStudioMode.Edit,
 			trigger: 'error',
+			ctaPosition: 'primary',
 			...jetpackAiQuota,
 		} );
 
@@ -420,6 +421,7 @@ describe( 'upgrade notice tracking', () => {
 				agent_environment: 'image-studio',
 				cta_type: 'upgrade',
 				ref: 'none',
+				cta_position: 'primary',
 			} )
 		);
 		expect( recordTracksEventMock ).toHaveBeenCalledWith( 'jetpack_ai_upgrade_button', {
@@ -431,6 +433,7 @@ describe( 'upgrade notice tracking', () => {
 		trackImageStudioUpgradeNoticeClick( {
 			mode: ImageStudioMode.Generate,
 			trigger: 'popover',
+			ctaPosition: 'primary',
 			...siteCredits,
 			state: 'ok',
 		} );
@@ -445,6 +448,7 @@ describe( 'upgrade notice tracking', () => {
 		trackImageStudioUpgradeNoticeClick( {
 			mode: ImageStudioMode.Edit,
 			trigger: 'refresh',
+			ctaPosition: 'primary',
 			...siteCredits,
 		} );
 
@@ -524,6 +528,7 @@ describe( 'credits event details', () => {
 		trackImageStudioUpgradeNoticeClick( {
 			mode: ImageStudioMode.Generate,
 			trigger: 'popover',
+			ctaPosition: 'primary',
 			...details,
 			...addCredits,
 		} );

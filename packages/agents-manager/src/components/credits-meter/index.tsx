@@ -26,6 +26,8 @@ interface Props {
 	onAction?: () => void;
 	/** The live balance's Upgrade or Add credits link. */
 	action?: CreditsPurchaseAction;
+	/** Add credits, after Upgrade. */
+	secondaryAction?: CreditsPurchaseAction;
 	/** Shown instead of a CTA to people who can't buy for the site themselves. */
 	purchaseHint?: string;
 	/** Full balance and purchases page, when available. */
@@ -121,6 +123,7 @@ export default function CreditsMeter( {
 	onToggle,
 	onAction,
 	action,
+	secondaryAction,
 	purchaseHint,
 	manageUrl,
 	onShowCredits,
@@ -218,6 +221,19 @@ export default function CreditsMeter( {
 							__next40pxDefaultSize
 						>
 							{ action.label }
+						</Button>
+					) }
+					{ secondaryAction && (
+						<Button
+							className="agents-manager-credits-meter__cta"
+							variant="secondary"
+							onClick={ secondaryAction.onClick }
+							href={ secondaryAction.href }
+							target={ secondaryAction.target }
+							rel={ secondaryAction.rel }
+							__next40pxDefaultSize
+						>
+							{ secondaryAction.label }
 						</Button>
 					) }
 					{ ! action && onAction && (

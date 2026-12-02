@@ -41,6 +41,7 @@
 		"catch-js-errors": true,
 		"checkout/stripe-upi": true,
 		"checkout/support-routing": true,
+		"checkout/wpcom-gift": false,
 		"ciab/allow-domain-features": true,
 		"ciab/custom-branding": true,
 		"cookie-banner": true,
