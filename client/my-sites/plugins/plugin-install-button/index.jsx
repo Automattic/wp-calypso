@@ -9,7 +9,7 @@ import page from '@automattic/calypso-router';
 import { Button, Gridicon, ExternalLink } from '@automattic/components';
 import { localizeUrl } from '@automattic/i18n-utils';
 import clsx from 'clsx';
-import { localize } from 'i18n-calypso';
+import { localize, withRtl } from 'i18n-calypso';
 import PropTypes from 'prop-types';
 import { Component, useRef } from 'react';
 import { connect } from 'react-redux';
@@ -271,7 +271,9 @@ export class PluginInstallButton extends Component {
 				{ this.needsPlanUpgrade()
 					? translate( 'Upgrade to install' )
 					: translate( 'Install in wp-admin' ) }
-				<Gridicon icon="external" size={ 18 } />
+				<span className="plugin-install-button__external-arrow wp-exclude-emoji" aria-hidden="true">
+					{ this.props.isRtl ? '\u2196' : '\u2197' }
+				</span>
 			</Button>
 		);
 	}
@@ -427,4 +429,4 @@ export default connect(
 		recordGoogleEvent,
 		recordTracksEvent,
 	}
-)( localize( PluginInstallButton ) );
+)( localize( withRtl( PluginInstallButton ) ) );
