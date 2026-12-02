@@ -1,12 +1,13 @@
 import { vi } from 'vitest';
-import { getBlock, getBlockParents } from '../../../utils/editor-blocks';
-import { getChangeType, getEditedMenuIds } from '../change-type';
+import { getBlock, getBlockParents, getBlocks } from '../../../utils/editor-blocks';
+import { getChangeType, getEditedMenuIds, getMenuIdWithoutItems } from '../change-type';
 import type { EditorBlock } from '../../../utils/editor-blocks';
 import type { BlockEdits, BlockUpdate } from '../types';
 
 vi.mock( '../../../utils/editor-blocks', () => ( {
 	getBlock: vi.fn(),
 	getBlockParents: vi.fn(),
+	getBlocks: vi.fn(),
 } ) );
 vi.mock( '@wordpress/core-data', () => ( { store: 'core' } ) );
 vi.mock( '@wordpress/data', () => ( {
@@ -80,7 +81,7 @@ describe( 'getEditedMenuIds', () => {
 		nav: { clientId: 'nav', name: 'core/navigation', attributes: { ref: 19 }, innerBlocks: [] },
 		link: { clientId: 'link', name: 'core/navigation-link', attributes: {}, innerBlocks: [] },
 		sub: { clientId: 'sub', name: 'core/navigation-submenu', attributes: {}, innerBlocks: [] },
-		unsaved: { clientId: 'unsaved', name: 'core/navigation', attributes: {}, innerBlocks: [] },
+		inline: { clientId: 'inline', name: 'core/navigation', attributes: {}, innerBlocks: [] },
 		para: { clientId: 'para', name: 'core/paragraph', attributes: {}, innerBlocks: [] },
 	};
 	const parents: Record< string, string[] > = { link: [ 'nav' ], sub: [ 'nav', 'link' ] };
@@ -116,10 +117,7 @@ describe( 'getEditedMenuIds', () => {
 			"the navigation block's own attributes",
 			{ updates: [ { ...contentUpdate, clientId: 'nav' } ] },
 		],
-		[
-			'an unsaved navigation',
-			{ inserts: [ { parentClientId: 'unsaved', block: { name: 'x' } } ] },
-		],
+		[ 'an inline navigation', { inserts: [ { parentClientId: 'inline', block: { name: 'x' } } ] } ],
 		[ 'blocks outside any menu', { updates: [ contentUpdate ], deletes: [ 'missing' ] } ],
 	] )( 'names no menu for %s', ( _, partial ) => {
 		expect( getEditedMenuIds( edits( partial ), resolve ) ).toEqual( [] );
@@ -132,5 +130,53 @@ describe( 'getEditedMenuIds', () => {
 		};
 
 		expect( getEditedMenuIds( edits( partial ), resolve ) ).toEqual( [ 19 ] );
+	} );
+} );
+
+describe( 'getMenuIdWithoutItems', () => {
+	const navigation = ( clientId: string, ref?: number ): EditorBlock => ( {
+		clientId,
+		name: 'core/navigation',
+		attributes: ref ? { ref } : {},
+		innerBlocks: [],
+	} );
+	const blocks: Record< string, EditorBlock > = {
+		empty: navigation( 'empty', 19 ),
+		filled: navigation( 'filled', 20 ),
+		inline: navigation( 'inline' ),
+		link: { clientId: 'link', name: 'core/navigation-link', attributes: {}, innerBlocks: [] },
+		pattern: { clientId: 'pattern', name: 'core/block', attributes: { ref: 7 }, innerBlocks: [] },
+	};
+	const insertUnder = ( parentClientId?: string ) =>
+		edits( { inserts: [ { parentClientId, block: { name: 'core/navigation-link' } } ] } );
+	const resolve = ( id: string ) => ( id === 'short-empty' ? 'empty' : id );
+
+	beforeEach( () => {
+		vi.mocked( getBlock ).mockImplementation( ( clientId ) => blocks[ clientId ] );
+		vi.mocked( getBlocks ).mockImplementation( ( clientId ) =>
+			clientId === 'filled' ? [ blocks.link ] : []
+		);
+	} );
+
+	it( 'names a saved menu an insert lands in while the editor shows none of its items', () => {
+		expect( getMenuIdWithoutItems( insertUnder( 'short-empty' ), resolve ) ).toBe( 19 );
+	} );
+
+	it( 'names that menu after an insert under an inline navigation', () => {
+		const batch = edits( {
+			inserts: [ ...insertUnder( 'inline' ).inserts, ...insertUnder( 'empty' ).inserts ],
+		} );
+
+		expect( getMenuIdWithoutItems( batch, resolve ) ).toBe( 19 );
+	} );
+
+	it.each( [
+		[ 'a saved menu the editor shows items of', 'filled' ],
+		[ 'an inline navigation', 'inline' ],
+		[ 'a menu item', 'link' ],
+		[ 'a synced pattern, which has a ref too', 'pattern' ],
+		[ 'the page root', undefined ],
+	] )( 'names no menu for an insert under %s', ( _, parentClientId ) => {
+		expect( getMenuIdWithoutItems( insertUnder( parentClientId ), resolve ) ).toBeUndefined();
 	} );
 } );
