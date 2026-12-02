@@ -1782,7 +1782,6 @@ __metadata:
     "@wordpress/icons": "npm:^21.0.0"
     "@wordpress/keycodes": "npm:^5.2.0"
     "@wordpress/media-utils": "npm:^6.2.0"
-    "@wordpress/plugins": "npm:^8.2.0"
     "@wordpress/primitives": "npm:^5.2.0"
     "@wordpress/url": "npm:^5.2.0"
     clsx: "npm:^2.1.1"
