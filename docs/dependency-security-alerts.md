@@ -109,7 +109,9 @@ gh pr view <pr-number> --repo Automattic/wp-calypso \
 gh pr checks <pr-number> --repo Automattic/wp-calypso
 ```
 
-Run it without `--required`. The four `Desktop / Build` checks are optional in branch protection but required for Desktop, and `--required` hides them. A dependency change can reach Desktop through the root `yarn.lock` or `desktop/Gemfile.lock` while every required check passes, so read the full list and treat a missing Desktop check as untested, not green.
+Run it without `--required`. The four `Desktop / Build` checks are optional in the trunk ruleset but required for Desktop, and `--required` hides them. A dependency change can reach Desktop through the root `yarn.lock` or `desktop/Gemfile.lock` while every required check passes, so read the full list and treat a missing Desktop check as untested, not green.
+
+The command exits `1` when any check has failed and `8` while checks are pending. Neither is a command error. Read the list it printed.
 
 ## Triage rules
 
