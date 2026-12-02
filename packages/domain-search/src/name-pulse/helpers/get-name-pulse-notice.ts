@@ -1,15 +1,15 @@
 import { DomainAvailabilityStatus, type DomainAvailability } from '@automattic/api-core';
 import { createElement, createInterpolateElement } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
+import { getAvailabilityNotice } from '../../helpers/get-availability-notice';
 import { isConnectedToOtherAccount } from '../../helpers/is-connected-to-other-account';
+import { DEFAULT_CONTEXT_VALUE } from '../../page/context';
 import type { NamePulseResultsLayout } from './get-results-layout';
+import type { DomainSearchContextType } from '../../page/types';
 import type { ReactNode } from 'react';
 
-export type NamePulseAvailabilityVerdict = Pick<
-	DomainAvailability,
-	'status' | 'domain_name' | 'tld' | 'is_supported_premium_domain'
-> &
-	Partial< Pick< DomainAvailability, 'mappable' > >;
+/** What the classic notices read from the page: links back into the flow. */
+export type NamePulseNoticePage = Pick< DomainSearchContextType, 'events' | 'currentSiteUrl' >;
 
 export interface NamePulseNotice {
 	status: 'warning' | 'neutral' | 'error';
@@ -44,6 +44,22 @@ const CONNECTED_TO_WPCOM = [
 	DomainAvailabilityStatus.MAPPED_OTHER_SITE_SAME_USER_REGISTRABLE,
 ];
 
+// Statuses Name Pulse explains with the classic page's notice, word for word.
+const CLASSIC_NOTICE = [
+	DomainAvailabilityStatus.IN_REDEMPTION,
+	DomainAvailabilityStatus.TRANSFER_PENDING,
+	DomainAvailabilityStatus.TRANSFER_PENDING_SAME_USER,
+	DomainAvailabilityStatus.MAINTENANCE,
+	DomainAvailabilityStatus.PURCHASES_DISABLED,
+	DomainAvailabilityStatus.AVAILABLE_RESERVED,
+	DomainAvailabilityStatus.INVALID_LENGTH,
+	DomainAvailabilityStatus.NOT_REGISTRABLE,
+	DomainAvailabilityStatus.RECENTLY_EXPIRED,
+	DomainAvailabilityStatus.CONFLICTING_CNAME_EXISTS,
+	DomainAvailabilityStatus.DOMAIN_SUGGESTIONS_THROTTLED,
+	DomainAvailabilityStatus.DOMAIN_AVAILABILITY_THROTTLED,
+];
+
 const UNSUPPORTED_ENDING = [
 	DomainAvailabilityStatus.INVALID_TLD,
 	DomainAvailabilityStatus.TLD_NOT_SUPPORTED,
@@ -51,7 +67,10 @@ const UNSUPPORTED_ENDING = [
 	DomainAvailabilityStatus.TLD_NOT_SUPPORTED_TEMPORARILY,
 ];
 
-function fromAvailability( verdict: NamePulseAvailabilityVerdict ): NamePulseNotice | null {
+function fromAvailability(
+	verdict: DomainAvailability,
+	page: NamePulseNoticePage
+): NamePulseNotice | null {
 	if ( REGISTERED_ELSEWHERE.includes( verdict.status ) ) {
 		return {
 			status: 'neutral',
@@ -100,6 +119,22 @@ function fromAvailability( verdict: NamePulseAvailabilityVerdict ): NamePulseNot
 				{ strong: createElement( 'strong' ) }
 			),
 		};
+	}
+
+	if ( CLASSIC_NOTICE.includes( verdict.status ) ) {
+		const classic = getAvailabilityNotice(
+			verdict.domain_name,
+			verdict,
+			page.events,
+			page.currentSiteUrl
+		);
+
+		return (
+			classic && {
+				status: classic.severity === 'info' ? 'neutral' : 'error',
+				message: classic.message,
+			}
+		);
 	}
 
 	if ( UNSUPPORTED_ENDING.includes( verdict.status ) ) {
@@ -168,9 +203,10 @@ function fromQueryShape( layout: NamePulseResultsLayout ): NamePulseNotice | nul
  */
 export function getNamePulseNotice(
 	layout: NamePulseResultsLayout,
-	availability?: NamePulseAvailabilityVerdict
+	availability?: DomainAvailability,
+	page: NamePulseNoticePage = DEFAULT_CONTEXT_VALUE
 ): NamePulseNotice | null {
-	const verdictNotice = availability ? fromAvailability( availability ) : null;
+	const verdictNotice = availability ? fromAvailability( availability, page ) : null;
 
 	return verdictNotice ?? fromQueryShape( layout );
 }

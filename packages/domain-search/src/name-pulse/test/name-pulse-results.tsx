@@ -1153,6 +1153,34 @@ describe( 'NamePulseResults', () => {
 		);
 	} );
 
+	it( 'offers support instead of the cart on the exact-match card of a premium domain over the price limit', async () => {
+		render(
+			<NamePulseTestSearch
+				query="icecream.co"
+				domainAvailability={ async ( domainName ) =>
+					buildAvailability( {
+						domain_name: domainName,
+						tld: 'co',
+						status: DomainAvailabilityStatus.AVAILABLE_PREMIUM,
+						is_supported_premium_domain: true,
+						is_price_limit_exceeded: true,
+						cost: '$3,500.00',
+						currency_code: 'USD',
+					} )
+				}
+			/>
+		);
+
+		const card = within( await findExactMatchCard() );
+
+		expect( card.getByText( 'Restricted premium' ) ).toBeVisible();
+		expect( card.queryByText( "It's available!" ) ).not.toBeInTheDocument();
+		expect(
+			card.getByRole( 'link', { name: 'Interested in this domain? Contact support' } )
+		).toHaveAttribute( 'href', 'https://wordpress.com/help/contact' );
+		expect( card.queryByRole( 'button', { name: 'Add to cart' } ) ).not.toBeInTheDocument();
+	} );
+
 	it( 'offers to continue from a row in the cart when the flow asks for it', async () => {
 		const user = userEvent.setup();
 		const onContinue = vi.fn();

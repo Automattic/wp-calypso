@@ -87,6 +87,11 @@ export const useNamePulseCartToggle = (
 				throw new Error( __( 'Sorry, this domain is no longer available.' ) );
 			}
 
+			// The verdict above turns the row into a support action instead.
+			if ( availability.is_price_limit_exceeded ) {
+				return { addedToCart: false };
+			}
+
 			if ( availability.trademark_claims_notice_info && ! acceptedTrademarkClaim ) {
 				events.onTrademarkClaimsNoticeShown( {
 					...suggestion,

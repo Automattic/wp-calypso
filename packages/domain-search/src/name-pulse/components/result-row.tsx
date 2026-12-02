@@ -3,7 +3,7 @@ import { Button, Tooltip, __experimentalText as Text } from '@wordpress/componen
 import { useViewportMatch } from '@wordpress/compose';
 import { createInterpolateElement } from '@wordpress/element';
 import { sprintf } from '@wordpress/i18n';
-import { arrowRight, caution, cart as cartIcon, plus } from '@wordpress/icons';
+import { arrowRight, caution, cart as cartIcon, envelope, plus } from '@wordpress/icons';
 import { useI18n } from '@wordpress/react-i18n';
 import clsx from 'clsx';
 import { useEffect, useMemo, type ReactNode } from 'react';
@@ -205,6 +205,8 @@ export const NamePulseResultRow = ( {
 	// waiting for one that is not coming.
 	const isPremiumPriceMissing = needsPremiumPrice && ! realtimeVerdict;
 	const showPremiumBadge = isAvailable && isPremium;
+	// Bought through support rather than online, as on the classic page.
+	const isRestrictedPremium = isAvailable && !! row.is_price_limit_exceeded;
 	// TLDs with special requirements are rarely registered, so the requirements
 	// stay off the row and are confirmed in a dialog before the name goes to the cart.
 	const {
@@ -299,7 +301,7 @@ export const NamePulseResultRow = ( {
 				) }
 				{ showPremiumBadge && (
 					<span className="name-pulse-row__badges">
-						<NamePulsePremiumBadge />
+						<NamePulsePremiumBadge isRestricted={ isRestrictedPremium } />
 					</span>
 				) }
 			</span>
@@ -336,7 +338,16 @@ export const NamePulseResultRow = ( {
 				) }
 				{ /* One button for adding and continuing, so it keeps focus when the
 				     result goes to the cart. */ }
-				{ isAvailable && ! error && (
+				{ isRestrictedPremium && (
+					<Button
+						className="name-pulse-row__cart"
+						icon={ envelope }
+						label={ __( 'Interested in this domain? Contact support' ) }
+						href="https://wordpress.com/help/contact"
+						size="compact"
+					/>
+				) }
+				{ isAvailable && ! isRestrictedPremium && ! error && (
 					<Button
 						className="name-pulse-row__cart"
 						icon={ cartButtonIcon }

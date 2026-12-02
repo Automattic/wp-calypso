@@ -293,6 +293,42 @@ describe( 'NamePulseResultRow', () => {
 		expect( screen.queryByText( '$35' ) ).not.toBeInTheDocument();
 	} );
 
+	it( 'offers support instead of the cart for a premium exact match over the price limit', async () => {
+		renderRow( buildPremiumResult(), async ( domainName ) => ( {
+			...buildPremiumAvailability( domainName, true ),
+			is_price_limit_exceeded: true,
+		} ) );
+
+		expect( await screen.findByText( 'Restricted premium' ) ).toBeInTheDocument();
+		expect( screen.getByText( '$3,500' ) ).toBeInTheDocument();
+		expect(
+			screen.getByRole( 'link', { name: 'Interested in this domain? Contact support' } )
+		).toHaveAttribute( 'href', 'https://wordpress.com/help/contact' );
+		expect( screen.queryByRole( 'button', { name: 'Add to cart' } ) ).not.toBeInTheDocument();
+	} );
+
+	it( 'turns a premium suggestion over the price limit into a support action when it is added', async () => {
+		const onAddItem = vi.fn();
+		const { fetcher } = renderRow(
+			buildPremiumResult( { domain_name: 'gelato.io', suffix: 'io', source: 'keyword' } ),
+			async ( domainName ) => ( {
+				...buildPremiumAvailability( domainName, true ),
+				tld: 'io',
+				is_price_limit_exceeded: true,
+			} ),
+			buildCart( { onAddItem } )
+		);
+
+		await userEvent.click( screen.getByRole( 'button', { name: 'Add to cart' } ) );
+
+		expect(
+			await screen.findByRole( 'link', { name: 'Interested in this domain? Contact support' } )
+		).toBeInTheDocument();
+		expect( screen.getByText( 'Restricted premium' ) ).toBeInTheDocument();
+		expect( fetcher ).toHaveBeenCalledWith( 'gelato.io' );
+		expect( onAddItem ).not.toHaveBeenCalled();
+	} );
+
 	it( 'prices a premium suggestion from the suggestions response, without a per-domain check', () => {
 		const { fetcher } = renderRow(
 			buildPremiumResult( {

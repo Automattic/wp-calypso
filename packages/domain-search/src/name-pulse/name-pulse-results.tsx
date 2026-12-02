@@ -112,6 +112,7 @@ export const NamePulseResults = () => {
 						     verdict is announced here. A taken name gets the notice instead. */ }
 							<VisuallyHidden aria-live="polite">
 								{ exactMatch.availability &&
+									! exactMatch.availability.is_price_limit_exceeded &&
 									sprintf(
 										// translators: %(domain)s is the domain name the user searched for.
 										__( '%(domain)s is available.' ),

@@ -5,7 +5,7 @@ import {
 	__experimentalText as Text,
 	__experimentalVStack as VStack,
 } from '@wordpress/components';
-import { plus } from '@wordpress/icons';
+import { envelope, plus } from '@wordpress/icons';
 import { useI18n } from '@wordpress/react-i18n';
 import { Badge } from '@wordpress/ui';
 import clsx from 'clsx';
@@ -134,9 +134,20 @@ export const NamePulseExactMatchCard = ( {
 
 	const selectIcon = config.showSelectCta ? plus : undefined;
 	const selectLabel = config.showSelectCta ? __( 'Select' ) : undefined;
+	const isRestrictedPremium = !! availability.is_price_limit_exceeded;
 	let cta;
 
-	if ( inCart ) {
+	if ( isRestrictedPremium ) {
+		cta = (
+			<DomainSuggestionPrimaryCTA
+				href="https://wordpress.com/help/contact"
+				label={ __( 'Interested in this domain? Contact support' ) }
+				icon={ envelope }
+			>
+				{ __( 'Contact support' ) }
+			</DomainSuggestionPrimaryCTA>
+		);
+	} else if ( inCart ) {
 		cta = <DomainSuggestionContinueCTA disabled={ isMutating } onClick={ events.onContinue } />;
 	} else if ( error ) {
 		cta = (
@@ -175,9 +186,9 @@ export const NamePulseExactMatchCard = ( {
 								{ __( 'Exact match' ) }
 							</Text>
 						</HStack>
-						<Badge>{ __( "It's available!" ) }</Badge>
+						{ ! isRestrictedPremium && <Badge>{ __( "It's available!" ) }</Badge> }
 						{ availability.status === DomainAvailabilityStatus.AVAILABLE_PREMIUM && (
-							<NamePulsePremiumBadge />
+							<NamePulsePremiumBadge isRestricted={ isRestrictedPremium } />
 						) }
 					</HStack>
 
