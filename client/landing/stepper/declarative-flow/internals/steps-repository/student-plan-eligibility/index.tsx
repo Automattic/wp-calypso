@@ -1,3 +1,4 @@
+import { useHasEnTranslation } from '@automattic/i18n-utils';
 import { Step } from '@automattic/onboarding';
 import { createInterpolateElement } from '@wordpress/element';
 import { sprintf } from '@wordpress/i18n';
@@ -22,6 +23,7 @@ const StudentPlanEligibility: StepType< {
 	};
 } > = function StudentPlanEligibility( { navigation } ) {
 	const { __ } = useI18n();
+	const hasEnTranslation = useHasEnTranslation();
 	const dispatch = useDispatch();
 	const locale = useFlowLocale();
 	const email = useSelector( getCurrentUserEmail ) ?? '';
@@ -67,28 +69,47 @@ const StudentPlanEligibility: StepType< {
 	}
 
 	if ( reason === 'already_owned' ) {
-		const subText = studentPlanSite
-			? createInterpolateElement(
-					/* translators: <email /> is the email address of the account and <site /> the address of the site that has the plan. */
-					__(
-						'We noticed that your account (<email />) already has an active Student plan for <site />.'
-					),
-					{
-						email: <strong>{ email }</strong>,
-						site: <strong>{ studentPlanSite.domain }</strong>,
-					}
-				)
-			: createInterpolateElement(
-					/* translators: <email /> is the email address of the account. */
-					__( 'We noticed that your account (<email />) already has an active Student plan.' ),
-					{ email: <strong>{ email }</strong> }
-				);
+		// Until the new strings are translated, other locales keep the previous, translated copy.
+		const site =
+			hasEnTranslation(
+				'We noticed that your account (<email />) already has an active Student plan for <site />.'
+			) && hasEnTranslation( 'Go to my site' )
+				? studentPlanSite
+				: null;
+
+		let subText;
+		if ( site ) {
+			subText = createInterpolateElement(
+				/* translators: <email /> is the email address of the account and <site /> the address of the site that has the plan. */
+				__(
+					'We noticed that your account (<email />) already has an active Student plan for <site />.'
+				),
+				{
+					email: <strong>{ email }</strong>,
+					site: <strong>{ site.domain }</strong>,
+				}
+			);
+		} else if (
+			hasEnTranslation(
+				'We noticed that your account (<email />) already has an active Student plan.'
+			)
+		) {
+			subText = createInterpolateElement(
+				/* translators: <email /> is the email address of the account. */
+				__( 'We noticed that your account (<email />) already has an active Student plan.' ),
+				{ email: <strong>{ email }</strong> }
+			);
+		} else {
+			subText = __(
+				'Your account already has an active Student plan. You can find it with your sites and purchases.'
+			);
+		}
 
 		return (
 			<Screen title={ __( 'You already have the Student plan' ) } subText={ subText }>
 				<div className="student-plan-eligibility__actions">
-					{ studentPlanSite ? (
-						<Step.PrimaryButton href={ `/home/${ studentPlanSite.slug }` }>
+					{ site ? (
+						<Step.PrimaryButton href={ `/home/${ site.slug }` }>
 							{ __( 'Go to my site' ) }
 						</Step.PrimaryButton>
 					) : (

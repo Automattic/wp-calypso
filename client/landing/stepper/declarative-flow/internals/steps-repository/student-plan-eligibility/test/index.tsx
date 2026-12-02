@@ -21,6 +21,15 @@ vi.mock( 'calypso/state/current-user/actions', async () => ( {
 	fetchCurrentUser: vi.fn( () => ( { type: 'TEST_FETCH_CURRENT_USER' } ) ),
 } ) );
 
+// Lets a test act as a locale where the new strings aren't translated yet.
+const translations = vi.hoisted( () => ( { available: true } ) );
+vi.mock( '@automattic/i18n-utils', async () => ( {
+	...( await vi.importActual< typeof import( '@automattic/i18n-utils' ) >(
+		'@automattic/i18n-utils'
+	) ),
+	useHasEnTranslation: () => () => translations.available,
+} ) );
+
 // Short waits between the checks after a confirmation, so the tests don't sit through seconds.
 vi.mock( '../constants', () => ( { CONFIRMED_RECHECK_DELAYS_MS: [ 0, 10, 20, 30 ] } ) );
 
@@ -81,6 +90,7 @@ describe( 'StudentPlanEligibility', () => {
 	beforeAll( () => nock.disableNetConnect() );
 
 	afterEach( () => {
+		translations.available = true;
 		vi.clearAllMocks();
 		nock.cleanAll();
 	} );
@@ -421,6 +431,25 @@ describe( 'StudentPlanEligibility', () => {
 				'href',
 				'/me/purchases'
 			);
+		} );
+
+		it( 'keeps the previous copy in a locale without the new strings', async () => {
+			translations.available = false;
+			mockEligibility( 'already_owned' );
+			mockApi().get( PURCHASES_PATH ).query( true ).reply( 200, [ studentPlanPurchase ] );
+
+			render();
+
+			expect(
+				await screen.findByText(
+					'Your account already has an active Student plan. You can find it with your sites and purchases.'
+				)
+			).toBeVisible();
+			expect( screen.getByRole( 'link', { name: 'Go to my sites' } ) ).toHaveAttribute(
+				'href',
+				'/sites'
+			);
+			expect( screen.queryByText( /We noticed/ ) ).not.toBeInTheDocument();
 		} );
 
 		it( 'only reads the purchases for an account that has the plan', async () => {
