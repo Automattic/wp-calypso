@@ -8,6 +8,7 @@ import { useNavigate, useParams } from '@tanstack/react-router';
 import { __, sprintf } from '@wordpress/i18n';
 import { useAnalytics } from '../../../../../../../app/analytics';
 import Breadcrumbs from '../../../../../../../app/breadcrumbs';
+import { withSnackbar } from '../../../../../../../app/snackbars/with-snackbar';
 import { Card, CardBody } from '../../../../../../../components/card';
 import { PageHeader } from '../../../../../../../components/page-header';
 import PageLayout from '../../../../../../../components/page-layout';
@@ -29,7 +30,15 @@ export default function ConnectRepository() {
 		navigate( { to: `/sites/${ siteSlug }/settings/repositories` } );
 	};
 
-	const createMutationOptions = createCodeDeploymentMutation( site.ID );
+	const createMutationOptions = withSnackbar( createCodeDeploymentMutation( site.ID ), {
+		success: __( 'Repository connected successfully.' ),
+		error: ( error ) =>
+			sprintf(
+				// translators: %(reason)s: why connecting the repository failed.
+				__( 'Failed to connect repository: %(reason)s' ),
+				{ reason: error.message }
+			),
+	} );
 	const createMutation = useMutation( {
 		...createMutationOptions,
 		onSuccess: ( data, variables, context ) => {
@@ -80,14 +89,6 @@ export default function ConnectRepository() {
 						mutation={ createMutation }
 						initialValues={ initialValues }
 						submitText={ __( 'Connect Repository' ) }
-						successMessage={ __( 'Repository connected successfully.' ) }
-						errorMessage={ ( reason ) =>
-							sprintf(
-								// translators: %(reason)s: why connecting the repository failed.
-								__( 'Failed to connect repository: %(reason)s' ),
-								{ reason }
-							)
-						}
 					/>
 				</CardBody>
 			</Card>
