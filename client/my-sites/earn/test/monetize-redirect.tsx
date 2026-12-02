@@ -24,8 +24,14 @@ interface Site {
 	menu?: object[];
 }
 
-const render = ( { jetpack, activeModules = [], menu }: Site, section?: string, hash = '' ) => {
+const render = (
+	{ jetpack, activeModules = [], menu }: Site,
+	section?: string,
+	hash = '',
+	search = ''
+) => {
 	window.location.hash = hash;
+	window.location.search = search;
 	return renderWithProvider(
 		<MonetizeRedirect section={ section } fallback={ <p>Earn page</p> } />,
 		{
@@ -35,8 +41,13 @@ const render = ( { jetpack, activeModules = [], menu }: Site, section?: string, 
 						1: {
 							ID: 1,
 							URL: 'https://example.com',
+							slug: 'example.com',
 							jetpack,
-							options: { admin_url: ADMIN, active_modules: activeModules },
+							options: {
+								admin_url: ADMIN,
+								active_modules: activeModules,
+								site_intent: 'newsletter',
+							},
 						},
 					},
 				},
@@ -61,7 +72,7 @@ describe( 'MonetizeRedirect', () => {
 		replace.mockClear();
 		Object.defineProperty( window, 'location', {
 			writable: true,
-			value: { ...originalLocation, hash: '', replace },
+			value: { ...originalLocation, hash: '', search: '', replace },
 		} );
 	} );
 
@@ -75,6 +86,11 @@ describe( 'MonetizeRedirect', () => {
 		[
 			'Simple, menu still links Earn',
 			{ jetpack: false, menu: menuLinking( 'https://wordpress.com/earn/example.com' ) },
+			null,
+		],
+		[
+			'Simple, menu links another Monetize-prefixed page',
+			{ jetpack: false, menu: menuLinking( MONETIZE + '-legacy' ) },
 			null,
 		],
 		[ 'Jetpack, module on', { jetpack: true, activeModules: [ 'monetize' ] }, MONETIZE ],
@@ -99,6 +115,22 @@ describe( 'MonetizeRedirect', () => {
 		[ 'refer-a-friend', '', MONETIZE ],
 	] )( 'sends the %s section to its tab', ( section, hash, destination ) => {
 		render( { jetpack: true, activeModules: [ 'monetize' ] }, section, hash );
+
+		expect( replace ).toHaveBeenCalledWith( destination );
+	} );
+
+	it.each( [
+		[
+			'?stripe_connect_success=earn',
+			MONETIZE + '&p=%2F%3Ftab%3Dpayments&stripe_connect_success=earn',
+		],
+		[
+			'?page=other&p=%2Fx&stripe_connect_cancelled=1',
+			MONETIZE + '&p=%2F%3Ftab%3Dpayments&stripe_connect_cancelled=1',
+		],
+		[ '?stripe_connect_success=launchpad', '/setup/newsletter/launchpad?siteSlug=example.com' ],
+	] )( 'carries %s over', ( search, destination ) => {
+		render( { jetpack: true, activeModules: [ 'monetize' ] }, 'payments', '', search );
 
 		expect( replace ).toHaveBeenCalledWith( destination );
 	} );

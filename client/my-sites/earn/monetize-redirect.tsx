@@ -3,7 +3,12 @@ import QuerySiteAdminMenu from 'calypso/components/data/query-site-admin-menu';
 import { useSelector } from 'calypso/state';
 import { getAdminMenu } from 'calypso/state/admin-menu/selectors';
 import isJetpackModuleActive from 'calypso/state/selectors/is-jetpack-module-active';
-import { getSiteAdminUrl, isJetpackSite } from 'calypso/state/sites/selectors';
+import {
+	getSiteAdminUrl,
+	getSiteOption,
+	getSiteSlug,
+	isJetpackSite,
+} from 'calypso/state/sites/selectors';
 import { getSelectedSiteId } from 'calypso/state/ui/selectors';
 
 const MONETIZE_PAGE = 'admin.php?page=jetpack-monetize';
@@ -26,12 +31,24 @@ interface MenuItem {
 	children?: MenuItem[];
 }
 
+function isMonetizePageUrl( url: string ): boolean {
+	try {
+		const { pathname, searchParams } = new URL( url );
+		return (
+			pathname.endsWith( '/wp-admin/admin.php' ) &&
+			searchParams.get( 'page' ) === 'jetpack-monetize'
+		);
+	} catch {
+		return false;
+	}
+}
+
 /**
  * The Monetize page's URL from a site's admin menu, which links it only where the page loads.
  */
 export function findMonetizePageUrl( items: MenuItem[] ): string | null {
 	for ( const item of items ) {
-		if ( item.url?.includes( `/wp-admin/${ MONETIZE_PAGE }` ) ) {
+		if ( item.url && isMonetizePageUrl( item.url ) ) {
 			return item.url;
 		}
 		const child = item.children && findMonetizePageUrl( item.children );
@@ -43,12 +60,22 @@ export function findMonetizePageUrl( items: MenuItem[] ): string | null {
 }
 
 /**
- * The Monetize tab that replaces an Earn section.
+ * The Monetize tab that replaces an Earn section, carrying over the Earn URL's query args.
  */
-export function getMonetizeTabUrl( pageUrl: string, section?: string ): string {
+export function getMonetizeTabUrl( pageUrl: string, section?: string, search = '' ): string {
+	const url = new URL( pageUrl );
 	const tab = section ? TABS[ section ] : undefined;
 	// The page's router reads a tab from `p`.
-	return tab ? `${ pageUrl }&p=${ encodeURIComponent( '/?tab=' + tab ) }` : pageUrl;
+	if ( tab ) {
+		url.searchParams.set( 'p', '/?tab=' + tab );
+	}
+	// Monetize reads args like `stripe_connect_success` itself; `page` and `p` stay its own.
+	new URLSearchParams( search ).forEach( ( value, key ) => {
+		if ( key !== 'page' && key !== 'p' ) {
+			url.searchParams.append( key, value );
+		}
+	} );
+	return url.toString();
 }
 
 /**
@@ -68,6 +95,8 @@ export default function MonetizeRedirect( {
 	);
 	const adminUrl = useSelector( ( state ) => getSiteAdminUrl( state, siteId, MONETIZE_PAGE ) );
 	const menu = useSelector( ( state ) => getAdminMenu( state, siteId ) );
+	const siteSlug = useSelector( ( state ) => getSiteSlug( state, siteId ) );
+	const siteIntent = useSelector( ( state ) => getSiteOption( state, siteId, 'site_intent' ) );
 	const hasMenu = Array.isArray( menu );
 
 	// A failed menu request never settles, so stop waiting after a while.
@@ -91,10 +120,17 @@ export default function MonetizeRedirect( {
 	}
 
 	useEffect( () => {
-		if ( pageUrl ) {
-			window.location.replace( getMonetizeTabUrl( pageUrl, section ) + window.location.hash );
+		if ( ! pageUrl ) {
+			return;
 		}
-	}, [ pageUrl, section ] );
+		const { search, hash } = window.location;
+		// A Stripe connection started from the launchpad goes back there, not via Monetize.
+		if ( new URLSearchParams( search ).get( 'stripe_connect_success' ) === 'launchpad' ) {
+			window.location.replace( `/setup/${ siteIntent }/launchpad?siteSlug=${ siteSlug }` );
+			return;
+		}
+		window.location.replace( getMonetizeTabUrl( pageUrl, section, search ) + hash );
+	}, [ pageUrl, section, siteIntent, siteSlug ] );
 
 	if ( pageUrl === null ) {
 		return <>{ fallback }</>;
