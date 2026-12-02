@@ -67,10 +67,14 @@ function mockProductionSite() {
 		} );
 }
 
-function mockStagingSiteDelete( status = 200, body: object = {} ) {
+// The deletion replies once `until` resolves, so a test can check the pending state first.
+function mockStagingSiteDelete( status = 200, body: object = {}, until?: Promise< void > ) {
 	return nock( 'https://public-api.wordpress.com:443' )
 		.delete( '/wpcom/v2/sites/1/staging-site/2' )
-		.reply( status, body );
+		.reply( async () => {
+			await until;
+			return [ status, body ];
+		} );
 }
 
 function mockSyncState( status: string ) {
@@ -143,7 +147,8 @@ describe( 'StagingSiteDeleteModal', () => {
 	describe( 'Loading State', () => {
 		test( 'disables buttons when mutation is pending', async () => {
 			const user = userEvent.setup();
-			mockStagingSiteDelete();
+			const { promise: released, resolve: release } = Promise.withResolvers< void >();
+			mockStagingSiteDelete( 200, {}, released );
 			mockProductionSite();
 			render( <StagingSiteDeleteModal site={ mockStagingSite } onClose={ vi.fn() } /> );
 			await waitFor( () => expect( getButton( 'Delete staging site' ) ).toBeEnabled() );
@@ -152,6 +157,7 @@ describe( 'StagingSiteDeleteModal', () => {
 
 			expect( getButton( 'Cancel' ) ).toBeDisabled();
 			expect( getButton( 'Delete staging site' ) ).toBeDisabled();
+			release();
 		} );
 	} );
 
