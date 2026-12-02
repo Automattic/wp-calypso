@@ -1050,13 +1050,15 @@ describe( 'JetpackAuthorize', () => {
 			expect( windowOpenSpy ).toHaveBeenCalledWith( redirectAfterAuth, expect.any( String ) );
 		} );
 
-		test( 'a standard entry-point name without a return URL falls back to the plans page', async () => {
-			await approve( {
-				authQuery: { from: 'jetpack_premium_analytics_onboarding', redirectAfterAuth: null },
-			} );
+		test.each( [
+			[ 'a standard entry-point name', { from: 'jetpack_premium_analytics_onboarding' } ],
+			[ 'SSO without its approval cookie', { from: 'sso' } ],
+			[ 'a site with a paid product', { from: 'my-jetpack' }, { siteHasJetpackPaidProduct: true } ],
+		] )( '%s without a return URL goes to wp-admin', async ( _, authQuery, props = {} ) => {
+			await approve( { ...props, authQuery: { ...authQuery, redirectAfterAuth: null } } );
 
 			expect( windowOpenSpy ).toHaveBeenCalledWith(
-				`${ JPC_PATH_PLANS }/${ SITE_SLUG }`,
+				`http://${ SITE_SLUG }/wp-admin/`,
 				expect.any( String )
 			);
 		} );
@@ -1149,6 +1151,34 @@ describe( 'JetpackAuthorize', () => {
 			await userEvent.click( screen.getByText( 'Sign in as a different user' ) );
 			expect( global.window.location.href ).toBe(
 				'https://example.com/log-in/jetpack?redirect_to=http%3A%2F%2Fwwww.example.com&from=woocommerce-core-profiler'
+			);
+		} );
+	} );
+
+	describe( 'return URL', () => {
+		test( 'SSO returns to the site after connecting without a return URL', () => {
+			const authQuery = {
+				...DEFAULT_PROPS.authQuery,
+				from: 'sso',
+				clientId: APPROVE_SSO_CLIENT_ID,
+				redirectAfterAuth: null,
+				siteUrl: `http://${ SITE_SLUG }/`,
+			};
+			const { rerender } = renderWithRedux(
+				<JetpackAuthorize { ...DEFAULT_PROPS } authQuery={ authQuery } />
+			);
+
+			rerender(
+				<JetpackAuthorize
+					{ ...DEFAULT_PROPS }
+					authQuery={ authQuery }
+					authorizationData={ { ...DEFAULT_PROPS.authorizationData, authorizeSuccess: true } }
+				/>
+			);
+
+			expect( windowOpenSpy ).toHaveBeenCalledWith(
+				`http://${ SITE_SLUG }/wp-admin/`,
+				expect.any( String )
 			);
 		} );
 	} );
