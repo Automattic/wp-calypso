@@ -30136,7 +30136,6 @@ __metadata:
     husky: "npm:^7.0.4"
     i18n-calypso: "workspace:^"
     jsdom: "npm:^20.0.3"
-    lodash: "npm:^4.18.1"
     lottie-web: "npm:^5.9.6"
     mixedindentlint: "npm:^1.2.0"
     moment: "npm:^2.31.0"
