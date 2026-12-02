@@ -4,7 +4,7 @@
 [A2UI v1.0](https://a2ui.org) surfaces with WordPress components.
 
 - **What's here:** the Basic catalog's components, the [charts catalog](#charts), the runtime,
-  `InteractiveUiSurface` and the styles, which every host shares.
+  the status catalog, `InteractiveUiSurface` and the styles, which every host shares.
 - **What isn't:** custom components. Put one in your own project, in your own catalog
   ([Catalogs](#catalogs)), not here. Chat, session, transport and error handling stay in the host.
 - **How hosts use it:** see [Capabilities](#capabilities), [Rendering](#rendering) and
@@ -103,6 +103,12 @@ The shared `style.scss` includes their CSS regardless of the selected theme.
 Keep page width, branding, thumbnail cropping and app-specific visibility rules in the host.
 Layout components do not style buttons, cards or text, so the same layout works with the
 WordPress defaults and with optional themes.
+
+## Status
+
+The status catalog (`STATUS_CATALOG_ID`) adds `TaskProgress`, a WordPress UI progress bar.
+Register `createInteractiveUiCatalog( STATUS_CATALOG )` beside Basic. Give it a visible
+`label`; omit `value` for indeterminate progress and use `100` only after completion.
 
 ## Charts
 
