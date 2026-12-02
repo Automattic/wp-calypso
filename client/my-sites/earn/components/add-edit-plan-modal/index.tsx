@@ -352,7 +352,7 @@ const RecurringPaymentsPlanAddEditModal = ( {
 		paidNewsletterTierHelp =
 			editing && hasNewsletterTier === false
 				? translate(
-						'Only paid newsletter tiers unlock paid posts. To unlock them, add a new payment plan with Paid newsletter tier turned on.'
+						'Only paid newsletter tiers unlock paid posts. To offer a paid tier in newsletter signup, add a new payment plan with Paid newsletter tier turned on.'
 					)
 				: translate( 'Only paid newsletter tiers unlock paid posts for subscribers.' );
 	}

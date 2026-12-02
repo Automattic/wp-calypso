@@ -467,7 +467,7 @@ describe( 'ProductsList', () => {
 			state: 'no newsletter tier',
 			tiers: [],
 			explanation:
-				'Only paid newsletter tiers unlock paid posts. To unlock them, add a new payment plan with Paid newsletter tier turned on.',
+				'Only paid newsletter tiers unlock paid posts. To offer a paid tier in newsletter signup, add a new payment plan with Paid newsletter tier turned on.',
 		},
 		{
 			state: 'an existing newsletter tier',
@@ -483,7 +483,7 @@ describe( 'ProductsList', () => {
 			state: 'only an annual plan linked to a missing monthly tier',
 			tiers: [ annualTier ],
 			explanation:
-				'Only paid newsletter tiers unlock paid posts. To unlock them, add a new payment plan with Paid newsletter tier turned on.',
+				'Only paid newsletter tiers unlock paid posts. To offer a paid tier in newsletter signup, add a new payment plan with Paid newsletter tier turned on.',
 		},
 	] )(
 		'explains paid posts when editing a non-tier plan with $state',
