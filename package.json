@@ -210,7 +210,6 @@
 		"http-proxy-middleware": "^4.2.1",
 		"i18n-calypso": "workspace:^",
 		"jsdom": "^20.0.3",
-		"lodash": "^4.18.1",
 		"lottie-web": "^5.9.6",
 		"moment": "^2.31.0",
 		"photon": "workspace:^",

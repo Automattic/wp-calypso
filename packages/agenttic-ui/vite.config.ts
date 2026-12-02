@@ -33,7 +33,6 @@ export default defineConfig( {
 				'clsx',
 				'motion/react',
 				'react-markdown',
-				'react-textarea-autosize',
 				'remark-gfm',
 				'unified',
 				'use-debounce',
