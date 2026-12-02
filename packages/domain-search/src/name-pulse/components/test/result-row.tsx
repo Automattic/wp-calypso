@@ -333,6 +333,30 @@ describe( 'NamePulseResultRow', () => {
 		expect( onAddItem ).not.toHaveBeenCalled();
 	} );
 
+	it( 'leaves focus where the reader moved it while a restricted suggestion was being checked', async () => {
+		let finishCheck: ( availability: DomainAvailability ) => void = () => {};
+		renderRow(
+			buildPremiumResult( { domain_name: 'gelato.io', suffix: 'io', source: 'keyword' } ),
+			() => new Promise( ( resolve ) => ( finishCheck = resolve ) )
+		);
+		const elsewhere = document.createElement( 'button' );
+		document.body.append( elsewhere );
+
+		await userEvent.click( screen.getByRole( 'button', { name: 'Add to cart' } ) );
+		elsewhere.focus();
+		finishCheck( {
+			...buildPremiumAvailability( 'gelato.io', true ),
+			tld: 'io',
+			is_price_limit_exceeded: true,
+		} );
+
+		expect(
+			await screen.findByRole( 'link', { name: 'Interested in this domain? Contact support' } )
+		).not.toHaveFocus();
+		expect( elsewhere ).toHaveFocus();
+		elsewhere.remove();
+	} );
+
 	it( 'prices a premium suggestion from the suggestions response, without a per-domain check', () => {
 		const { fetcher } = renderRow(
 			buildPremiumResult( {

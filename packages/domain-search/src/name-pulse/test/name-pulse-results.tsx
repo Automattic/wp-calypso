@@ -1179,6 +1179,12 @@ describe( 'NamePulseResults', () => {
 			card.getByRole( 'link', { name: 'Interested in this domain? Contact support' } )
 		).toHaveAttribute( 'href', 'https://wordpress.com/help/contact' );
 		expect( card.queryByRole( 'button', { name: 'Add to cart' } ) ).not.toBeInTheDocument();
+		expect(
+			screen.getByText(
+				"This premium domain is currently not available at WordPress.com. Please contact support if you're interested in this domain."
+			)
+		).toBeInTheDocument();
+		expect( screen.queryByText( 'icecream.co is available.' ) ).not.toBeInTheDocument();
 	} );
 
 	it( 'offers to continue from a row in the cart when the flow asks for it', async () => {

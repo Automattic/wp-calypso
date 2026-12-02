@@ -231,8 +231,15 @@ export const NamePulseResultRow = ( {
 	const focusSupportAfterCheck = useRef( false );
 
 	useEffect( () => {
-		if ( isRestrictedPremium && focusSupportAfterCheck.current ) {
-			focusSupportAfterCheck.current = false;
+		if ( ! isRestrictedPremium || ! focusSupportAfterCheck.current ) {
+			return;
+		}
+
+		focusSupportAfterCheck.current = false;
+
+		// Only when the removed button took focus with it: a reader who moved on
+		// while the check ran keeps their place.
+		if ( ! document.activeElement || document.activeElement === document.body ) {
 			supportRef.current?.focus();
 		}
 	}, [ isRestrictedPremium ] );

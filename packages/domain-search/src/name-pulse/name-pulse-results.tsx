@@ -112,12 +112,15 @@ export const NamePulseResults = () => {
 						     verdict is announced here. A taken name gets the notice instead. */ }
 							<VisuallyHidden aria-live="polite">
 								{ exactMatch.availability &&
-									! exactMatch.availability.is_price_limit_exceeded &&
-									sprintf(
-										// translators: %(domain)s is the domain name the user searched for.
-										__( '%(domain)s is available.' ),
-										{ domain: exactMatch.domainName }
-									) }
+									( exactMatch.availability.is_price_limit_exceeded
+										? __(
+												"This premium domain is currently not available at WordPress.com. Please contact support if you're interested in this domain."
+											)
+										: sprintf(
+												// translators: %(domain)s is the domain name the user searched for.
+												__( '%(domain)s is available.' ),
+												{ domain: exactMatch.domainName }
+											) ) }
 							</VisuallyHidden>
 							{ exactMatch.availability ? (
 								<NamePulseExactMatchCard
