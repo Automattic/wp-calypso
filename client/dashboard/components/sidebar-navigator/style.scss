@@ -14,7 +14,6 @@
 	min-height: $grid-unit-80 * 2;
 	overflow-x: hidden;
 	overflow-y: auto;
-	overscroll-behavior: contain;
 
 	// Fades the edge where there's more to scroll to: it softens the cut-off
 	// and says there's more to see. A mask, so it works on any sidebar color.
@@ -33,6 +32,10 @@
 	&.can-scroll-down {
 		--dashboard-sidebar-navigator-fade-bottom: #{$grid-unit-30};
 	}
+}
+
+.dashboard-sidebar-navigator__content {
+	padding-block-end: $grid-unit-30;
 }
 
 .dashboard-sidebar-navigator__screen {

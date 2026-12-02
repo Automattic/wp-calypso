@@ -1,7 +1,7 @@
 import { useRouterState } from '@tanstack/react-router';
 import { usePrevious } from '@wordpress/compose';
 import clsx from 'clsx';
-import { Children, isValidElement, useMemo, useRef } from 'react';
+import { Children, isValidElement, useLayoutEffect, useMemo, useRef } from 'react';
 import { SidebarNavigatorContext } from './context';
 import SidebarNavigatorScreen from './sidebar-navigator-screen';
 import { useScrollEdges } from './use-scroll-edges';
@@ -89,6 +89,14 @@ function SidebarNavigatorBase( { children }: SidebarNavigatorProps ) {
 	const scrollRef = useRef< HTMLDivElement >( null );
 	const contentRef = useRef< HTMLDivElement >( null );
 	const { canScrollUp, canScrollDown } = useScrollEdges( scrollRef, contentRef );
+
+	// Each screen starts at the top, so opening a site doesn't hide its header
+	// (Back to Sites) above where the last screen was scrolled to.
+	useLayoutEffect( () => {
+		if ( scrollRef.current ) {
+			scrollRef.current.scrollTop = 0;
+		}
+	}, [ activePath ] );
 
 	return (
 		<SidebarNavigatorContext.Provider value={ contextValue }>
