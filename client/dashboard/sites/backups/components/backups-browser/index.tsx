@@ -34,8 +34,9 @@ export function useBackupsBrowserState( {
 	} );
 
 	const selectedBackup = useMemo< ActivityLogEntry | null >( () => {
-		if ( rewindId ) {
-			return activityLog?.find( ( item ) => item.rewind_id === rewindId ) ?? null;
+		const match = rewindId && activityLog?.find( ( item ) => item.rewind_id === rewindId );
+		if ( match ) {
+			return match;
 		}
 		if ( ! isSmallViewport ) {
 			return activityLog?.[ 0 ] ?? null;
