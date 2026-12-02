@@ -53,10 +53,9 @@ export const NamePulseSearchNotice = ( {
 			</p>
 			{ transferDomain && onTransferClick && (
 				<p className="name-pulse-notice__action">
-					{ __( 'Already yours?' ) }{ ' ' }
-					<Button variant="link" onClick={ () => onTransferClick( transferDomain ) }>
-						{ __( 'Transfer it here.' ) }
-					</Button>
+					{ createInterpolateElement( __( 'Already yours? <button>Bring it over</button>' ), {
+						button: <Button variant="link" onClick={ () => onTransferClick( transferDomain ) } />,
+					} ) }
 				</p>
 			) }
 			{ dismissible && (

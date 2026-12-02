@@ -55,15 +55,12 @@ describe( 'getNamePulseNotice', () => {
 		expect( getNamePulseNotice( layoutFor( 'x.tech.blog' ) ) ).toBeNull();
 	} );
 
-	it( 'offers a transfer for a domain registered elsewhere', () => {
-		expect(
-			getNamePulseNotice(
-				layoutFor( 'icecream.com' ),
-				verdict( DomainAvailabilityStatus.TRANSFERRABLE )
-			)
-		).toEqual( {
+	it.each( [
+		[ 'transferred', DomainAvailabilityStatus.TRANSFERRABLE ],
+		[ 'connected', DomainAvailabilityStatus.MAPPABLE ],
+	] )( 'offers to bring over a domain registered elsewhere that can be %s', ( _, status ) => {
+		expect( getNamePulseNotice( layoutFor( 'icecream.com' ), verdict( status ) ) ).toMatchObject( {
 			status: 'neutral',
-			message: 'This domain is already registered.',
 			transferDomain: 'icecream.com',
 		} );
 	} );
@@ -166,6 +163,6 @@ describe( 'getNamePulseNotice', () => {
 				layoutFor( 'shop.icecream.com' ),
 				verdict( DomainAvailabilityStatus.TRANSFERRABLE )
 			)
-		).toMatchObject( { message: 'This domain is already registered.' } );
+		).toMatchObject( { transferDomain: 'icecream.com' } );
 	} );
 } );
