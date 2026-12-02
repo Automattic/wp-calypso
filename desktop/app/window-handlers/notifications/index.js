@@ -3,6 +3,7 @@ const { ipcMain: ipc, Notification } = require( 'electron' );
 const Config = require( '../../lib/config' );
 const debounce = require( '../../lib/debounce' );
 const isCalypso = require( '../../lib/is-calypso' );
+const isWebURL = require( '../../lib/is-web-url' );
 const log = require( '../../lib/logger' )( 'desktop:notifications' );
 const ViewModel = require( '../../lib/notifications/viewmodel' );
 const Platform = require( '../../lib/platform' );
@@ -112,7 +113,11 @@ module.exports = function ( { window, view } ) {
 					log.info( `Navigating user to URL: ${ navigate }` );
 
 					if ( navigate.startsWith( 'http' ) ) {
-						view.webContents.loadURL( navigate );
+						if ( isWebURL( navigate ) ) {
+							view.webContents.loadURL( navigate );
+						} else {
+							log.warn( `Blocked notification URL: ${ navigate }` );
+						}
 					} else if ( isCalypso( view ) ) {
 						log.info( `Navigating to '${ navigate }'` );
 						view.webContents.send( 'navigate', navigate );
