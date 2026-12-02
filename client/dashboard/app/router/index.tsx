@@ -7,6 +7,7 @@ import { startPerformanceTracking } from '../performance-tracking';
 import { createDomainsRoutes } from './domains';
 import { createEmailsRoutes } from './emails';
 import { createMeRoutes } from './me';
+import { oauthCallbackRoute } from './oauth-callback';
 import { createPluginsRoutes } from './plugins';
 import { rootRoute } from './root';
 import { createSitesRoutes } from './sites';
@@ -47,6 +48,7 @@ const createRouteTree = ( config: AppConfig ) => {
 	const children = [];
 
 	children.push( indexRoute );
+	children.push( oauthCallbackRoute );
 
 	if ( config.supports.sites ) {
 		children.push( ...createSitesRoutes( config ) );

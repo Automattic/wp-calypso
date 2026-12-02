@@ -11,7 +11,7 @@ import {
 	type MutationCacheNotifyEvent,
 } from '@tanstack/react-query';
 import { createContext, useContext, useMemo, useEffect, useRef, useCallback } from 'react';
-import { OAUTH_CALLBACK_PATH } from './oauth-callback';
+import { oauthCallbackRoute } from '../router/oauth-callback';
 import type { WPError } from '@automattic/api-core';
 
 export const AUTH_QUERY_KEY = [ 'auth', 'user' ];
@@ -25,7 +25,7 @@ function getOAuthAuthorizeUrl( {
 	next?: string;
 	isLogout?: boolean;
 } ): string {
-	const redirectUri = new URL( OAUTH_CALLBACK_PATH, window.location.origin );
+	const redirectUri = new URL( oauthCallbackRoute.path, window.location.origin );
 
 	if ( next ) {
 		redirectUri.search = new URLSearchParams( { next } ).toString();
@@ -45,13 +45,33 @@ function getOAuthAuthorizeUrl( {
 	return authUri.toString();
 }
 
+/**
+ * Construct the URL to redirect unauthenticated users to.
+ * Callable outside React (e.g. from a TanStack Router beforeLoad).
+ */
+export function getAuthRedirectUrl(): string {
+	if ( config.isEnabled( 'oauth' ) ) {
+		const state = crypto.randomUUID();
+		sessionStorage.setItem( 'wpcom_oauth_state', state );
+
+		return getOAuthAuthorizeUrl( {
+			state,
+			next: window.location.pathname + window.location.search,
+		} );
+	}
+
+	const currentPath = window.location.href;
+	const path = config( 'wpcom_login_url' ) || '/log-in';
+	return `${ path }?redirect_to=${ encodeURIComponent( currentPath ) }`;
+}
+
 interface AuthContextType {
 	user: User;
 	logout: () => Promise< void >;
 }
 export const AuthContext = createContext< AuthContextType | undefined >( undefined );
 
-async function initializeCurrentUser(): Promise< User > {
+export async function initializeCurrentUser(): Promise< User > {
 	// In support user session the `currentUser` refers to the wrong person so we should request
 	// the user object. Note we do not check `isSupportNextSession()` because in "next" support
 	// sessions the server does bootstrap the correct `currentUser`.
@@ -70,18 +90,14 @@ async function initializeCurrentUser(): Promise< User > {
 /**
  * This component:
  * 1. Fetches and provides auth data via context
- * 2. Handles authentication checking
- * 3. Shows nothing during loading (falls back to the HTML loading screen)
- * 4. Redirects to login if unauthorized
+ * 2. Shows nothing during loading (falls back to the HTML loading screen)
+ * 3. Redirects to login if unauthorized
+ * 4. Subscribes to network errors and redirects on mid-session auth failures
  */
 export function AuthProvider( { children }: { children: React.ReactNode } ) {
 	const authErrorHandled = useRef( false );
 	const queryClient = useQueryClient();
-	const {
-		data: user,
-		isLoading: userIsLoading,
-		isError: userIsError,
-	} = useQuery( {
+	const { data: user, isError: userIsError } = useQuery( {
 		queryKey: AUTH_QUERY_KEY,
 		queryFn: initializeCurrentUser,
 		staleTime: 30 * 60 * 1000, // Consider auth valid for 30 minutes
@@ -109,24 +125,7 @@ export function AuthProvider( { children }: { children: React.ReactNode } ) {
 		}
 
 		authErrorHandled.current = true;
-
-		if ( config.isEnabled( 'oauth' ) ) {
-			const state = crypto.randomUUID();
-			sessionStorage.setItem( 'wpcom_oauth_state', state );
-
-			window.location.replace(
-				getOAuthAuthorizeUrl( {
-					state,
-					next: window.location.pathname + window.location.search,
-				} )
-			);
-			return;
-		}
-
-		const currentPath = window.location.href;
-		const path = config( 'wpcom_login_url' ) || '/log-in';
-		const loginUrl = `${ path }?redirect_to=${ encodeURIComponent( currentPath ) }`;
-		window.location.href = loginUrl;
+		window.location.replace( getAuthRedirectUrl() );
 	}, [] );
 
 	// Subscribe to network errors and when errors occur due to being logged
@@ -177,7 +176,7 @@ export function AuthProvider( { children }: { children: React.ReactNode } ) {
 		return null;
 	}
 
-	if ( userIsLoading || ! user ) {
+	if ( ! user ) {
 		return null;
 	}
 

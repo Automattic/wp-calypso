@@ -1,5 +1,13 @@
+import { queryClient as singletonQueryClient } from '@automattic/api-queries';
+// eslint-disable-next-line no-restricted-imports
+import {
+	initializeAnalytics,
+	recordTracksEvent,
+	recordTracksPageViewWithPageParams,
+} from '@automattic/calypso-analytics';
 import { isEnabled } from '@automattic/calypso-config';
 import { WordPressLogo } from '@automattic/components/src/logos/wordpress-logo';
+import { resolveDeviceTypeByViewPort } from '@automattic/viewport';
 import { useQueryClient, useIsFetching } from '@tanstack/react-query';
 import { CatchNotFound, Outlet, useRouterState, useRouter } from '@tanstack/react-router';
 import {
@@ -14,14 +22,19 @@ import {
 import { LoadingLine } from '../../components/loading-line';
 import { PageViewTracker } from '../../components/page-view-tracker';
 import NotFound from '../404';
-import { bumpStat } from '../analytics';
+import { AnalyticsProvider, bumpStat, type AnalyticsClient } from '../analytics';
+import { getNormalizedPath, getSuperProps } from '../analytics/super-props';
+import { AuthProvider, useAuth } from '../auth';
 import CommandPalette from '../command-palette';
 import { useAppContext } from '../context';
 import Header from '../header';
+import { I18nProvider } from '../i18n';
 import { useOmnibarEvent } from '../interim-omnibar/click-handlers';
 import { NavigationBlockerRegistry } from '../navigation-blocker';
 import ResponsiveSidebar from '../responsive-sidebar';
 import Snackbars from '../snackbars';
+import { useSurvicate } from '../survicate';
+import type { AnyRouter } from '@tanstack/react-router';
 import './style.scss';
 
 const WebpackBuildMonitor = lazy(
@@ -30,6 +43,57 @@ const WebpackBuildMonitor = lazy(
 			/* webpackChunkName: "async-webpack-build-monitor" */ 'calypso/components/webpack-build-monitor'
 		)
 );
+
+function AnalyticsProviderWithClient( {
+	children,
+	router,
+}: {
+	children: React.ReactNode;
+	router: AnyRouter;
+} ) {
+	const { user } = useAuth();
+	const { posthog } = useAppContext();
+
+	useEffect( () => {
+		if ( user ) {
+			initializeAnalytics( user, getSuperProps( user, router, singletonQueryClient ) );
+		}
+	}, [ user, router ] );
+
+	useEffect( () => {
+		if ( posthog ) {
+			import( '@automattic/posthog' ).then( ( { init } ) =>
+				init( posthog, user ? { ID: user.ID } : undefined )
+			);
+		}
+	}, [ user, posthog ] );
+
+	const analyticsClient: AnalyticsClient = useMemo(
+		() => ( {
+			recordTracksEvent( eventName, properties ) {
+				const path = getNormalizedPath( router.state.matches, router.basepath );
+				recordTracksEvent( eventName, {
+					path,
+					...properties,
+				} );
+			},
+
+			// The title property is used by Google Analytics not Tracks. The hosting
+			// dashboard doesn't use Google Analytics for now.
+			// eslint-disable-next-line @typescript-eslint/no-unused-vars
+			recordPageView( url, _title ) {
+				recordTracksPageViewWithPageParams( url, {
+					device_type: resolveDeviceTypeByViewPort(),
+				} );
+			},
+		} ),
+		[ router ]
+	);
+
+	useSurvicate();
+
+	return <AnalyticsProvider client={ analyticsClient }>{ children }</AnalyticsProvider>;
+}
 
 const SLOW_THRESHOLD_MS = 100;
 const VERY_SLOW_THRESHOLD_MS = 6000;
@@ -177,28 +241,36 @@ function Root() {
 	}, [ name, title ] );
 
 	return (
-		<div className="dashboard-root__layout">
-			{ ( isFetching > 0 || isSlowNavigation ) && (
-				<LoadingLine
-					variant={
-						isSlowNavigation || loadingQueryRequestedFullPageLoader ? 'progress' : 'spinner'
-					}
-					progressDuration={ `${ VERY_SLOW_THRESHOLD_MS }ms` }
-				/>
-			) }
-			{ ( isInitialLoad || isVerySlowNavigation ) && <LoadingLogo className="wpcom-site__logo" /> }
-			{ renderHeader() }
-			{ renderBody() }
-			{ supports.commandPalette && <CommandPalette /> }
-			<Snackbars />
-			<PageViewTracker />
-			<NavigationBlockerRegistry />
-			{ 'development' === process.env.NODE_ENV && (
-				<Suspense fallback={ null }>
-					<WebpackBuildMonitor />
-				</Suspense>
-			) }
-		</div>
+		<AuthProvider>
+			<I18nProvider>
+				<AnalyticsProviderWithClient router={ router }>
+					<div className="dashboard-root__layout">
+						{ ( isFetching > 0 || isSlowNavigation ) && (
+							<LoadingLine
+								variant={
+									isSlowNavigation || loadingQueryRequestedFullPageLoader ? 'progress' : 'spinner'
+								}
+								progressDuration={ `${ VERY_SLOW_THRESHOLD_MS }ms` }
+							/>
+						) }
+						{ ( isInitialLoad || isVerySlowNavigation ) && (
+							<LoadingLogo className="wpcom-site__logo" />
+						) }
+						{ renderHeader() }
+						{ renderBody() }
+						{ supports.commandPalette && <CommandPalette /> }
+						<Snackbars />
+						<PageViewTracker />
+						<NavigationBlockerRegistry />
+						{ 'development' === process.env.NODE_ENV && (
+							<Suspense fallback={ null }>
+								<WebpackBuildMonitor />
+							</Suspense>
+						) }
+					</div>
+				</AnalyticsProviderWithClient>
+			</I18nProvider>
+		</AuthProvider>
 	);
 }
 
