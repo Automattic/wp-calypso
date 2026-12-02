@@ -185,7 +185,7 @@ function SiteOverview( {
 } ) {
 	const { data: site } = useSuspenseQuery( siteBySlugQuery( siteSlug ) );
 	const { supports } = useAppContext();
-	const isLargeViewport = useViewportMatch( breakpoints?.large ?? 'xlarge' );
+	const isLargeViewport = useViewportMatch( breakpoints?.large ?? 'wide' );
 	const isSmallViewport = useViewportMatch( breakpoints?.small ?? 'medium', '<' );
 	const isSingleColumnGrid = useViewportMatch( 'large', '<' );
 	const spacing = isSmallViewport ? SPACING.SMALL : SPACING.DEFAULT;
