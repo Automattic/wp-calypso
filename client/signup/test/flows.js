@@ -95,7 +95,8 @@ describe( 'Signup Flows Configuration', () => {
 
 		test.each( [
 			[ 'the new site', 'https://example.com/wp-admin/' ],
-			[ 'a WordPress.com subdomain', 'https://wordpress.com/home/example.com' ],
+			[ 'WordPress.com', 'https://wordpress.com/home/example.com' ],
+			[ 'a WordPress.com subdomain', 'https://my.wordpress.com/sites/example.com' ],
 		] )( 'follows a redirect_to on %s', ( _label, redirect_to ) => {
 			expect(
 				getDestination( {
