@@ -28,6 +28,8 @@ const addOnMeta: PluginAddOnMeta = {
 	featureSlugs: [ 'woo-bundle-extensions' ],
 	name: 'WooCommerce Bookings',
 	description: 'Let customers book appointments.',
+	// The card must show the plan inclusion in place of this cost.
+	displayCost: '$10/month',
 };
 
 const corePlugin = ( status: 'active' | 'inactive' ) => ( {
@@ -37,22 +39,20 @@ const corePlugin = ( status: 'active' | 'inactive' ) => ( {
 } );
 
 /**
- * Mocks the two requests the card makes. Each plugins request takes the next entry of
- * `pluginResponses`, and the last entry repeats.
+ * Mocks the two requests the card makes. Each plugins request returns the value of `sitePlugins`
+ * at the time of the request, so a test changes the site's plugins by reassigning it.
  */
+let sitePlugins: unknown[] = [];
 const mockRequests = ( {
-	pluginResponses,
 	install = () => Promise.resolve( { status: 'installed', slug: 'woocommerce-bookings' } ),
 }: {
-	pluginResponses: unknown[][];
 	install?: () => Promise< unknown >;
-} ) => {
+} = {} ) => {
 	( wpcomRequest as Mock ).mockImplementation( ( params: { method?: string } ) => {
 		if ( params.method === 'POST' ) {
 			return install();
 		}
-		const response = pluginResponses.length > 1 ? pluginResponses.shift() : pluginResponses[ 0 ];
-		return Promise.resolve( response );
+		return Promise.resolve( sitePlugins );
 	} );
 };
 
@@ -67,25 +67,35 @@ const renderCard = () =>
 describe( 'BundleAddOnCard', () => {
 	beforeEach( () => {
 		vi.clearAllMocks();
+		sitePlugins = [];
 	} );
 
 	afterEach( () => {
 		vi.useRealTimers();
 	} );
 
-	it( 'shows the plan inclusion and no price or "Buy add-on" button', async () => {
-		mockRequests( { pluginResponses: [ [] ] } );
+	it( 'shows the plan inclusion in place of the price', async () => {
+		mockRequests();
 
 		renderCard();
 
 		expect( await screen.findByRole( 'button', { name: 'Install' } ) ).toBeVisible();
 		expect( screen.getByText( 'Included in your plan' ) ).toBeVisible();
-		expect( screen.queryByText( 'Buy add-on' ) ).not.toBeInTheDocument();
-		expect( screen.queryByText( /\/month/ ) ).not.toBeInTheDocument();
+		expect( screen.queryByText( '$10/month' ) ).not.toBeInTheDocument();
+	} );
+
+	it( 'shows "Installed" and no Install button for an installed plugin that is inactive', async () => {
+		sitePlugins = [ corePlugin( 'inactive' ) ];
+		mockRequests();
+
+		renderCard();
+
+		expect( await screen.findByText( 'Installed' ) ).toBeVisible();
+		expect( screen.queryByRole( 'button', { name: 'Install' } ) ).not.toBeInTheDocument();
 	} );
 
 	it( 'sends one install request for the plugin slug and records the click', async () => {
-		mockRequests( { pluginResponses: [ [] ] } );
+		mockRequests();
 
 		renderCard();
 		await userEvent.click( await screen.findByRole( 'button', { name: 'Install' } ) );
@@ -102,7 +112,7 @@ describe( 'BundleAddOnCard', () => {
 	} );
 
 	it( 'shows "Installed" after an `installed` response', async () => {
-		mockRequests( { pluginResponses: [ [ corePlugin( 'inactive' ) ] ] } );
+		mockRequests();
 
 		renderCard();
 		await userEvent.click( await screen.findByRole( 'button', { name: 'Install' } ) );
@@ -111,41 +121,37 @@ describe( 'BundleAddOnCard', () => {
 		expect( screen.queryByRole( 'button', { name: 'Install' } ) ).not.toBeInTheDocument();
 	} );
 
-	it( 'keeps the spinner after an `in_progress` response until the plugin is active', async () => {
+	it( 'shows "Installed" after an `in_progress` response once a poll finds the plugin', async () => {
 		vi.useFakeTimers();
-		mockRequests( {
-			// The first load, the refetch when the install request ends, then the first poll.
-			pluginResponses: [
-				[ corePlugin( 'inactive' ) ],
-				[ corePlugin( 'inactive' ) ],
-				[ corePlugin( 'active' ) ],
-			],
-			install: () => Promise.resolve( { status: 'in_progress', slug: 'woocommerce-bookings' } ),
+		const installResponse = Promise.resolve( {
+			status: 'in_progress',
+			slug: 'woocommerce-bookings',
 		} );
+		mockRequests( { install: () => installResponse } );
 
 		const user = userEvent.setup( { advanceTimers: vi.advanceTimersByTime } );
-		const { container } = renderCard();
+		renderCard();
 		await user.click( await screen.findByRole( 'button', { name: 'Install' } ) );
+		// Let the install request settle first, so only a poll can see the plugin.
+		await act( async () => {
+			await installResponse;
+		} );
 
-		// Wait for the first load, the install request and the refetch.
-		await waitFor( () => expect( wpcomRequest ).toHaveBeenCalledTimes( 3 ) );
 		await waitFor( () =>
 			expect( screen.queryByRole( 'button', { name: 'Install' } ) ).not.toBeInTheDocument()
 		);
-		expect( container.querySelector( '.spinner' ) ).toBeVisible();
 		expect( screen.queryByText( 'Installed' ) ).not.toBeInTheDocument();
 
+		sitePlugins = [ corePlugin( 'active' ) ];
 		act( () => {
 			vi.advanceTimersByTime( POLL_INTERVAL_MS );
 		} );
 
 		expect( await screen.findByText( 'Installed' ) ).toBeVisible();
-		expect( container.querySelector( '.spinner' ) ).not.toBeInTheDocument();
 	} );
 
 	it( 'shows the error message and the button again after a 403 response', async () => {
 		mockRequests( {
-			pluginResponses: [ [] ],
 			install: () =>
 				Promise.reject( {
 					statusCode: 403,

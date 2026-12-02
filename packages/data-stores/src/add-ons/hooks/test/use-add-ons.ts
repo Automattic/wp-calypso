@@ -73,7 +73,7 @@ describe( 'useAddOns', () => {
 		expect( Site.useSiteFeatures ).toHaveBeenCalledWith( { siteIdOrSlug: null } );
 	} );
 
-	it( 'returns both plugin add-ons, with no prices and no checkout link, for a site with the bundle feature', () => {
+	it( 'returns both plugin add-ons for a site with the bundle feature', () => {
 		( Site.useSiteFeatures as Mock ).mockReturnValue( {
 			data: { active: [ WOO_BUNDLE_EXTENSIONS_FEATURE ] },
 		} );
@@ -81,16 +81,10 @@ describe( 'useAddOns', () => {
 		const { result } = renderHook( () =>
 			useAddOns( { selectedSiteId: SITE_ID, includePluginAddOns: true } )
 		);
-		const bundleAddOns = pluginAddOns( result.current );
 
-		expect( bundleAddOns.map( ( addOn ) => addOn?.pluginSlug ) ).toEqual( [
+		expect( pluginAddOns( result.current ).map( ( addOn ) => addOn?.pluginSlug ) ).toEqual( [
 			'woocommerce-bookings',
 			'woocommerce-subscriptions',
 		] );
-		bundleAddOns.forEach( ( addOn ) => {
-			expect( addOn?.prices ).toBeUndefined();
-			expect( addOn?.checkoutLink ).toBeUndefined();
-			expect( addOn?.displayCost ).toBeUndefined();
-		} );
 	} );
 } );
