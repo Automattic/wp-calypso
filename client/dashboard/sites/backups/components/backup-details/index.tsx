@@ -18,6 +18,7 @@ import { useFormattedTime } from '../../../../components/formatted-time';
 import Grid from '../../../../components/grid';
 import { SectionHeader } from '../../../../components/section-header';
 import { Text } from '../../../../components/text';
+import { appendSiteUtcOffset } from '../../../../utils/datetime';
 import KnownThreatsNotice from '../known-threats-notice';
 import { ImagePreview } from './image-preview';
 import type { ActivityLogEntry, Site } from '@automattic/api-core';
@@ -45,12 +46,18 @@ export function BackupDetails( {
 }: BackupDetailsProps ) {
 	const { recordTracksEvent } = useAnalytics();
 	const publishedTimestamp = backup.published || backup.last_published;
-	const formattedTime = useFormattedTime(
+	const formattedTimeInSiteTimezone = useFormattedTime(
 		publishedTimestamp,
 		{
 			dateStyle: 'medium',
 			timeStyle: 'short',
 		},
+		timezoneString,
+		gmtOffset
+	);
+	const formattedTime = appendSiteUtcOffset(
+		formattedTimeInSiteTimezone,
+		new Date( publishedTimestamp ),
 		timezoneString,
 		gmtOffset
 	);

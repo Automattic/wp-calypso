@@ -9,6 +9,7 @@ import { useFileBrowserContext } from '../../../../../my-sites/backup/backup-con
 import { useAnalytics } from '../../../../app/analytics';
 import { Card, CardBody } from '../../../../components/card';
 import { useFormattedTime } from '../../../../components/formatted-time';
+import { appendSiteUtcOffset } from '../../../../utils/datetime';
 import SiteBackupRestoreError from './error';
 import SiteBackupRestoreForm from './form';
 import SiteBackupGranularRestoreForm from './granular-form';
@@ -66,12 +67,19 @@ export function BackupRestoreFlow( {
 		setRestoreId( null );
 	};
 
-	const restorePointDate = useFormattedTime(
-		new Date( parseFloat( rewindId ) * 1000 ).toISOString(),
+	const pointInTime = new Date( parseFloat( rewindId ) * 1000 );
+	const formattedPointInTime = useFormattedTime(
+		pointInTime.toISOString(),
 		{
 			dateStyle: 'medium',
 			timeStyle: 'short',
 		},
+		timezoneString,
+		gmtOffset
+	);
+	const restorePointDate = appendSiteUtcOffset(
+		formattedPointInTime,
+		pointInTime,
 		timezoneString,
 		gmtOffset
 	);

@@ -8,6 +8,7 @@ import { useState } from 'react';
 import { useAnalytics } from '../../../../app/analytics';
 import { Card, CardBody } from '../../../../components/card';
 import { useFormattedTime } from '../../../../components/formatted-time';
+import { appendSiteUtcOffset } from '../../../../utils/datetime';
 import SiteBackupDownloadError from './error';
 import SiteBackupDownloadForm from './form';
 import SiteBackupDownloadProgress from './progress';
@@ -67,12 +68,19 @@ export function BackupDownloadFlow( {
 		setFileSizeBytes( undefined );
 	};
 
-	const downloadPointDate = useFormattedTime(
-		new Date( parseFloat( rewindId ) * 1000 ).toISOString(),
+	const pointInTime = new Date( parseFloat( rewindId ) * 1000 );
+	const formattedPointInTime = useFormattedTime(
+		pointInTime.toISOString(),
 		{
 			dateStyle: 'medium',
 			timeStyle: 'short',
 		},
+		timezoneString,
+		gmtOffset
+	);
+	const downloadPointDate = appendSiteUtcOffset(
+		formattedPointInTime,
+		pointInTime,
 		timezoneString,
 		gmtOffset
 	);

@@ -327,6 +327,57 @@ export function getUtcOffsetDisplay( offsetHours: number ): string {
 }
 
 /**
+ * Get the site's UTC offset at `date`, in the format "UTC±HH:MM".
+ *
+ * A site with a named time zone may be on a different offset at `date` than it
+ * is now (daylight saving), so `gmtOffset`, its offset now, is only the fallback.
+ */
+export function getSiteUtcOffsetDisplay(
+	date: Date,
+	timezoneString?: string,
+	gmtOffset = 0
+): string {
+	if ( timezoneString ) {
+		try {
+			const offsetName = new Intl.DateTimeFormat( 'en-US', {
+				timeZone: timezoneString,
+				timeZoneName: 'longOffset',
+			} )
+				.formatToParts( date )
+				.find( ( part ) => part.type === 'timeZoneName' )?.value;
+			// "GMT-06:00", or a bare "GMT" for UTC itself in some engines.
+			const match = offsetName && /^GMT(?:([+-])(\d{2}):(\d{2}))?$/.exec( offsetName );
+			if ( match ) {
+				const [ , sign, hours = '0', minutes = '0' ] = match;
+				const offsetHours = Number( hours ) + Number( minutes ) / 60;
+				return getUtcOffsetDisplay( sign === '-' ? -offsetHours : offsetHours );
+			}
+		} catch {
+			// An unknown time zone or an invalid date: fall back to the offset.
+		}
+	}
+	return getUtcOffsetDisplay( gmtOffset );
+}
+
+/**
+ * Add the site's UTC offset at `date` to a formatted date or time, e.g.
+ * "Today at 3:00 PM (UTC-06:00)", to say which time zone it's in.
+ */
+export function appendSiteUtcOffset(
+	formatted: string,
+	date: Date,
+	timezoneString?: string,
+	gmtOffset?: number
+): string {
+	return sprintf(
+		/* translators: %1$s: a date or time, e.g. "Today at 3:00 PM"; %2$s: the time zone it's in, as an offset from UTC, e.g. "UTC-06:00" */
+		__( '%1$s (%2$s)' ),
+		formatted,
+		getSiteUtcOffsetDisplay( date, timezoneString, gmtOffset )
+	);
+}
+
+/**
  * Parse a date string in the format "YYYY-MM-DD" (local time).
  */
 export function parseYmdLocal( value: string ): Date | null {

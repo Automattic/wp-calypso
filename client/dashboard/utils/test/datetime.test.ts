@@ -7,6 +7,7 @@ import {
 	getCalendarDaysUntil,
 	getRelativeTimeString,
 	getRelativeDayString,
+	getSiteUtcOffsetDisplay,
 } from '../datetime';
 
 describe( 'datetime utils (site-time)', () => {
@@ -192,6 +193,34 @@ describe( 'datetime utils (site-time)', () => {
 			expect( getRelativeDayString( new Date( '2026-02-21T12:00:00Z' ), 'past' ) ).toBe(
 				'3 days ago'
 			);
+		} );
+	} );
+
+	describe( 'getSiteUtcOffsetDisplay', () => {
+		test( 'uses the offset the time zone has on the date', () => {
+			const tz = 'America/Chicago';
+			expect( getSiteUtcOffsetDisplay( new Date( '2026-01-15T12:00:00Z' ), tz, -5 ) ).toBe(
+				'UTC-06:00'
+			);
+			expect( getSiteUtcOffsetDisplay( new Date( '2026-07-15T12:00:00Z' ), tz, -6 ) ).toBe(
+				'UTC-05:00'
+			);
+		} );
+
+		test( 'shows a zero offset as UTC', () => {
+			expect( getSiteUtcOffsetDisplay( new Date( '2026-01-15T12:00:00Z' ), 'UTC' ) ).toBe( 'UTC' );
+		} );
+
+		test( 'falls back to the GMT offset without a time zone', () => {
+			expect( getSiteUtcOffsetDisplay( new Date( '2026-01-15T12:00:00Z' ), undefined, 5.5 ) ).toBe(
+				'UTC+05:30'
+			);
+		} );
+
+		test( 'falls back to the GMT offset for an unknown time zone', () => {
+			expect(
+				getSiteUtcOffsetDisplay( new Date( '2026-01-15T12:00:00Z' ), 'Nowhere/Land', -3 )
+			).toBe( 'UTC-03:00' );
 		} );
 	} );
 } );

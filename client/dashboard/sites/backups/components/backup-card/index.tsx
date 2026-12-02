@@ -7,6 +7,7 @@ import { useFormattedTime } from '../../../../components/formatted-time';
 import OverviewCard from '../../../../components/overview-card';
 import { TextBlur } from '../../../../components/text-blur';
 import { useTimeSince } from '../../../../components/time-since';
+import { appendSiteUtcOffset } from '../../../../utils/datetime';
 import { getBackupUrl } from '../../../../utils/site-backup';
 import { isSimple } from '../../../../utils/site-types';
 import JetpackConnectionWarningCard from '../../../components/jetpack-connection-warning-card';
@@ -29,15 +30,23 @@ const SUCCESSFUL_BACKUP_ACTIVITIES = [
 const FAILED_BACKUP_ACTIVITIES = [ 'rewind__backup_error', 'rewind__backup_only_error' ];
 
 function BackupCardFailed( {
+	siteId,
 	backupUrl,
 	backup,
 	isLoading,
 }: {
+	siteId: number;
 	backupUrl: string;
 	backup?: SiteActivityLog;
 	isLoading: boolean;
 } ) {
-	const timeSinceLastSuccessful = useTimeSince( backup?.published ?? new Date( 0 ).toISOString() );
+	const { data: siteSettings } = useQuery( siteSettingsQuery( siteId ) );
+	const timeSinceLastSuccessful = useTimeSince(
+		backup?.published ?? new Date( 0 ).toISOString(),
+		undefined,
+		siteSettings?.timezone_string || undefined,
+		siteSettings?.gmt_offset
+	);
 
 	const description = backup
 		? sprintf(
@@ -72,12 +81,25 @@ function BackupCardSuccess( {
 	lastBackup: SiteActivityLog;
 } ) {
 	const { data: siteSettings, isLoading, isError } = useQuery( siteSettingsQuery( siteId ) );
-	const timeSinceLastBackup = useTimeSince( lastBackup.published );
-	const formattedLastBackupTime = useFormattedTime(
+	const timezoneString = siteSettings?.timezone_string || undefined;
+	const gmtOffset = siteSettings?.gmt_offset;
+	const timeSinceLastBackup = useTimeSince(
+		lastBackup.published,
+		undefined,
+		timezoneString,
+		gmtOffset
+	);
+	const formattedTime = useFormattedTime(
 		lastBackup.published,
 		{ timeStyle: 'short' },
-		siteSettings?.timezone_string || undefined,
-		siteSettings?.gmt_offset
+		timezoneString,
+		gmtOffset
+	);
+	const formattedLastBackupTime = appendSiteUtcOffset(
+		formattedTime,
+		new Date( lastBackup.published ),
+		timezoneString,
+		gmtOffset
 	);
 
 	return (
@@ -131,6 +153,7 @@ export function BackupCardContent( { siteId, backupUrl }: { siteId: number; back
 	if ( FAILED_BACKUP_ACTIVITIES.includes( lastBackup.name ) ) {
 		return (
 			<BackupCardFailed
+				siteId={ siteId }
 				backupUrl={ backupUrl }
 				backup={ lastSuccessfulBackup }
 				isLoading={ isLoadingLastSuccessfulBackup }
