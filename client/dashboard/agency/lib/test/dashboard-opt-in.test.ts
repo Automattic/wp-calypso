@@ -1,6 +1,6 @@
 import config, { isEnabled } from '@automattic/calypso-config';
 import { vi } from 'vitest';
-import { needsPreviousAgencyDashboard } from '../dashboard-opt-in';
+import { canOpenAgencyDashboardPage, needsPreviousAgencyDashboard } from '../dashboard-opt-in';
 
 vi.mock( '@automattic/calypso-config', () => ( {
 	__esModule: true,
@@ -43,4 +43,31 @@ describe( 'needsPreviousAgencyDashboard', () => {
 			expect( needsPreviousAgencyDashboard( { billing_system: 'legacy' } ) ).toBe( false );
 		}
 	);
+} );
+
+describe( 'canOpenAgencyDashboardPage', () => {
+	beforeEach( () => {
+		mockedIsEnabled.mockReturnValue( true );
+	} );
+
+	test.each( [ 'opt-in', 'opt-out', 'unset', 'forced-opt-in' ] as const )(
+		'opens the page for %s',
+		( value ) => {
+			expect(
+				canOpenAgencyDashboardPage( {
+					billing_system: 'billingdragon',
+					dashboard_opt_in: { value, updated_at: '' },
+				} )
+			).toBe( true );
+		}
+	);
+
+	test( 'keeps agencies support moved to the classic dashboard out', () => {
+		expect(
+			canOpenAgencyDashboardPage( {
+				billing_system: 'billingdragon',
+				dashboard_opt_in: { value: 'forced-opt-out', updated_at: '' },
+			} )
+		).toBe( false );
+	} );
 } );

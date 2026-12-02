@@ -23,13 +23,14 @@ import PageLayout from '../../components/page-layout';
 import { SectionHeader } from '../../components/section-header';
 import { Text } from '../../components/text';
 import { a4aLink } from '../../utils/link';
-import { isOnNewAgencyDashboard } from '../lib/dashboard-opt-in';
+import { canSwitchAgencyDashboard, isOnNewAgencyDashboard } from '../lib/dashboard-opt-in';
 import { OWNER_ROLE } from '../team/constants';
 import DashboardFeedbackCard from './feedback-card';
 
 /**
  * Agency > Classic dashboard: which dashboard the whole agency uses. Only the owner can change it,
- * and switching back asks first, since it moves everyone on the team.
+ * and switching back asks first, since it moves everyone on the team. Agencies support moved to the
+ * new dashboard can't switch, so they only get the feedback form.
  */
 export default function AgencyDashboardOptIn() {
 	const { recordTracksEvent } = useAnalytics();
@@ -55,6 +56,22 @@ export default function AgencyDashboardOptIn() {
 	const isOwner = agency?.user?.role === OWNER_ROLE;
 	const isOptedIn = isOnNewAgencyDashboard( agency );
 	const previousDashboardUrl = a4aLink( '/overview' );
+
+	if ( ! canSwitchAgencyDashboard( agency ) ) {
+		return (
+			<PageLayout
+				size="small"
+				header={
+					<PageHeader
+						title={ __( 'Feedback' ) }
+						description={ __( 'Help us make the dashboard work better for your agency.' ) }
+					/>
+				}
+			>
+				{ agency && <DashboardFeedbackCard agencyId={ agency.id } /> }
+			</PageLayout>
+		);
+	}
 
 	const handleToggle = ( enabled: boolean ) => {
 		recordTracksEvent( 'calypso_a4a_dashboard_opt_in_toggle_click', { enabled } );
