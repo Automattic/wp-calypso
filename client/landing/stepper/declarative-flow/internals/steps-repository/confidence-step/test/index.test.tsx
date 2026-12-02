@@ -32,7 +32,9 @@ describe( 'ConfidenceStep', () => {
 		render();
 
 		expect( screen.getByRole( 'heading', { name: 'We can copy your whole site' } ) ).toBeVisible();
-		expect( screen.getByText( 'A new WordPress.com site' ) ).toBeVisible();
+		expect( screen.getByText( 'A new site' ) ).toBeVisible();
+		expect( screen.getByText( 'On WordPress.com' ) ).toBeVisible();
+		expect( screen.queryByText( 'From' ) ).not.toBeInTheDocument();
 		expect( screen.getByText( 'What we’ll copy over' ) ).toBeVisible();
 	} );
 
@@ -43,6 +45,13 @@ describe( 'ConfidenceStep', () => {
 		expect( screen.getByText( 'A new site' ) ).toBeVisible();
 		expect( screen.getByText( 'On WordPress.com' ) ).toBeVisible();
 		expect( screen.queryByText( 'From' ) ).not.toBeInTheDocument();
+	} );
+
+	it( 'names the new site as it’s told to', () => {
+		render( { platform: 'wix', destinationTitle: 'A new site with a custom domain' } );
+
+		expect( screen.getByText( 'A new site with a custom domain' ) ).toBeVisible();
+		expect( screen.queryByText( 'A new site' ) ).not.toBeInTheDocument();
 	} );
 
 	it( 'shows the copy it’s given', () => {
@@ -65,6 +74,25 @@ describe( 'ConfidenceStep', () => {
 		expect( screen.queryByText( 'What we’ll copy over' ) ).not.toBeInTheDocument();
 	} );
 
+	it( 'labels the new site, the button and what comes next as it’s told to', async () => {
+		const { submit } = render( {
+			platform: 'wix',
+			destinationTitle: 'A new WordPress.com site',
+			destinationLabel: 'Set up automatically',
+			continueLabel: 'Copy my site',
+			continueNote: 'Next: pick a plan, or copy first and decide later.',
+		} );
+
+		expect( screen.getByText( 'Set up automatically' ) ).toBeVisible();
+		expect( screen.queryByText( 'On WordPress.com' ) ).not.toBeInTheDocument();
+		expect(
+			screen.getByText( 'Next: pick a plan, or copy first and decide later.' )
+		).toBeVisible();
+		await userEvent.click( screen.getByRole( 'button', { name: 'Copy my site' } ) );
+
+		expect( submit ).toHaveBeenCalledWith( { action: 'continue' } );
+	} );
+
 	it( 'continues', async () => {
 		const { submit } = render();
 
@@ -73,10 +101,13 @@ describe( 'ConfidenceStep', () => {
 		expect( submit ).toHaveBeenCalledWith( { action: 'continue' } );
 	} );
 
-	it( 'goes back to change the source', async () => {
+	it( 'leaves changing the source to the Back button', async () => {
 		const { goBack } = render();
 
-		await userEvent.click( screen.getByRole( 'button', { name: 'Change the site to copy' } ) );
+		expect(
+			screen.queryByRole( 'button', { name: 'Change the site to copy' } )
+		).not.toBeInTheDocument();
+		await userEvent.click( screen.getByRole( 'button', { name: 'Back' } ) );
 
 		expect( goBack ).toHaveBeenCalled();
 	} );

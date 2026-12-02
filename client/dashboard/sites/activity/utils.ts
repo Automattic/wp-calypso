@@ -56,8 +56,9 @@ export const transformActivityLogEntry = ( entry: ActivityLogEntry ): Activity =
 		published,
 		is_rewindable,
 		rewind_id,
+		object,
 	} = entry;
-	const descriptionItems = parseActivityLogEntryContent( content );
+	const descriptionItems = parseActivityLogEntryContent( content, object );
 	const textDescription = content?.text ?? '';
 
 	return {

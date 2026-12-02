@@ -1,4 +1,4 @@
-import { motion } from 'framer-motion';
+import { motion } from 'motion/react';
 import React, { useEffect, useState, useRef } from 'react';
 import { cn } from '../../utils/classNames';
 import { CheckIcon } from '../icons/CheckIcon';

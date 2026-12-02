@@ -23,6 +23,7 @@ let mockSiteSlug = 'example.wordpress.com';
 vi.mock( 'calypso/state/sites/selectors', () => ( {
 	getSite: () => ( { ID: 123, slug: 'example.wordpress.com' } ),
 	getSiteSlug: () => mockSiteSlug,
+	getSiteAdminUrl: () => null,
 } ) );
 vi.mock( 'calypso/state/selectors/get-rewind-state', () => ( {
 	default: () => ( { state: 'active', canAutoconfigure: false } ),

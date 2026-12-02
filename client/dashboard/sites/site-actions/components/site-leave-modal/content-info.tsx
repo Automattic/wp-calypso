@@ -19,6 +19,8 @@ import { useAuth } from '../../../../app/auth';
 import { purchaseSettingsRoute, purchasesRoute } from '../../../../app/router/me';
 import { withSnackbar } from '../../../../app/snackbars/with-snackbar';
 import { ButtonStack } from '../../../../components/button-stack';
+import InlineSupportLink from '../../../../components/inline-support-link';
+import Notice from '../../../../components/notice';
 import RouterLinkButton from '../../../../components/router-link-button';
 import { isDashboardBackport } from '../../../../utils/is-dashboard-backport';
 import type { Purchase, Site, User } from '@automattic/api-core';
@@ -145,7 +147,7 @@ function ContentLeaveSite( { site, onClose }: ContentInfoProps ) {
 	const { recordTracksEvent } = useAnalytics();
 
 	// It gets external user ID (ID of user entity from site connected via Jetpack) from provided WPCOM user ID.
-	const { data: me } = useQuery( siteCurrentUserQuery( site.ID ) );
+	const { data: me, isError: isMeError } = useQuery( siteCurrentUserQuery( site.ID ) );
 	const mutation = useMutation(
 		withSnackbar( siteUserDeleteMutation( site.ID ), {
 			success: sprintf(
@@ -210,6 +212,18 @@ function ContentLeaveSite( { site, onClose }: ContentInfoProps ) {
 						'To regain access, a current administrator must re-invite you. Please confirm this is your intent before proceeding.'
 					) }
 				</Text>
+				{ isMeError && (
+					<Notice variant="error">
+						{ createInterpolateElement(
+							__(
+								'We couldn’t reach your site, so you can’t leave it right now. Please try again later or <link>contact support</link>.'
+							),
+							{
+								link: <InlineSupportLink supportContext="general-support-options" />,
+							}
+						) }
+					</Notice>
+				) }
 				<DataForm< SiteLeaveFormData >
 					data={ formData }
 					fields={ [
@@ -217,6 +231,7 @@ function ContentLeaveSite( { site, onClose }: ContentInfoProps ) {
 							id: 'confirmed',
 							label: __( 'I understand the consequences of leaving' ),
 							Edit: 'checkbox',
+							isDisabled: ! me,
 						},
 					] }
 					form={ { layout: { type: 'regular' as const }, fields: [ 'confirmed' ] } }

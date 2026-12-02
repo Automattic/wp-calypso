@@ -90,9 +90,8 @@
 		"@wordpress/i18n": "^7.2.0",
 		"class-variance-authority": "^0.7.1",
 		"clsx": "^2.1.1",
-		"framer-motion": "^12.23.0",
+		"motion": "^12.23.12",
 		"react-markdown": "^10.1.0",
-		"react-textarea-autosize": "^8.5.9",
 		"remark-gfm": "^4.0.1",
 		"unified": "^11.0.5",
 		"use-debounce": "^10.0.6"

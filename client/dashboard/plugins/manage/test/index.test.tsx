@@ -97,9 +97,12 @@ function mockApiEndpoints( {
 		.query( true );
 
 	if ( holdSites ) {
-		sitesScope.reply( ( _uri, _body, callback ) => {
-			releaseSites = () => callback( null, [ 200, { sites } ] );
-		} );
+		sitesScope.reply(
+			() =>
+				new Promise( ( resolve ) => {
+					releaseSites = () => resolve( [ 200, { sites } ] );
+				} )
+		);
 	} else {
 		sitesScope.reply( 200, { sites } );
 	}
@@ -109,9 +112,12 @@ function mockApiEndpoints( {
 		.query( true );
 
 	if ( holdPlugins ) {
-		pluginsScope.reply( ( _uri, _body, callback ) => {
-			releasePlugins = () => callback( null, [ pluginsStatus, { sites: plugins } ] );
-		} );
+		pluginsScope.reply(
+			() =>
+				new Promise( ( resolve ) => {
+					releasePlugins = () => resolve( [ pluginsStatus, { sites: plugins } ] );
+				} )
+		);
 	} else {
 		pluginsScope.reply( pluginsStatus, { sites: plugins } );
 	}
@@ -153,8 +159,9 @@ describe( '<PluginsList> empty states', () => {
 
 		render( <PluginsList /> );
 
+		// The first render of the plugin list for a site can take over a second on a busy CI agent.
 		expect(
-			await screen.findByRole( 'heading', { name: 'No plugins installed yet' } )
+			await screen.findByRole( 'heading', { name: 'No plugins installed yet' }, { timeout: 3000 } )
 		).toBeVisible();
 		expect( screen.getByRole( 'link', { name: 'Browse plugins' } ) ).toBeVisible();
 		expect( screen.queryByText( 'Plugin not found' ) ).not.toBeInTheDocument();

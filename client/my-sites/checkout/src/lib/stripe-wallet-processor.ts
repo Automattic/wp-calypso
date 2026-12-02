@@ -41,6 +41,8 @@ export default async function stripeWalletProcessor(
 		includeDomainDetails,
 		includeGSuiteDetails,
 		reduxDispatch,
+		getCheckoutUrl,
+		pendingPageOrigin,
 	} = transactionOptions;
 
 	if ( ! stripe ) {
@@ -58,6 +60,8 @@ export default async function stripeWalletProcessor(
 		siteSlug,
 		fromSiteSlug,
 		urlType: 'absolute',
+		getCheckoutUrl,
+		pendingPageOrigin,
 	} );
 
 	const formattedTransactionData = createTransactionEndpointRequestPayload( {

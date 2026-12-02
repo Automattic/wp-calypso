@@ -25,6 +25,8 @@ export interface NamePulseDomainResult {
 	cost?: string;
 	raw_price?: number;
 	sale_cost?: number;
+	/** Formatted, e.g. "$22.00". */
+	renew_cost?: string;
 	currency_code?: string;
 	is_premium?: boolean;
 	policy_notices?: PolicyNotice[];

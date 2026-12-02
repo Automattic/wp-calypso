@@ -61,22 +61,27 @@ vi.mock( '../../../hooks/use-open-interaction-status-map', () => ( {
 const setContext = ( {
 	isChatLoaded,
 	forceEmailSupport = false,
+	canConnectToZendesk = true,
 	provider = 'odie',
 	pendingHumanSupportRequest = null,
+	humanSupportRouting = null,
 }: {
 	isChatLoaded: boolean;
 	forceEmailSupport?: boolean;
+	canConnectToZendesk?: boolean;
 	provider?: string;
 	pendingHumanSupportRequest?: { createdFrom: string } | null;
+	humanSupportRouting?: { Step: () => null } | null;
 } ) => {
 	( useOdieAssistantContext as Mock ).mockReturnValue( {
 		chat: { provider, status: 'loaded' },
 		isUserEligibleForPaidSupport: true,
-		canConnectToZendesk: true,
+		canConnectToZendesk,
 		trackEvent: vi.fn(),
 		isChatLoaded,
 		forceEmailSupport,
 		pendingHumanSupportRequest,
+		humanSupportRouting,
 	} );
 };
 
@@ -155,6 +160,25 @@ describe( 'GetSupport', () => {
 
 		expect( screen.getByText( 'Send an email' ) ).toBeInTheDocument();
 		expect( screen.queryByText( 'No, connect me with someone new' ) ).not.toBeInTheDocument();
+	} );
+
+	/** The email form would skip the routing step, which can send the request to a ticket. */
+	it( 'gives the request to the routing step when third-party cookies keep the chat from loading', async () => {
+		mockSupportInteraction = null;
+		setContext( {
+			isChatLoaded: false,
+			canConnectToZendesk: false,
+			humanSupportRouting: { Step: () => null },
+		} );
+
+		render( <GetSupport /> );
+		await userEvent.click( screen.getByRole( 'button', { name: 'Get support' } ) );
+
+		expect( screen.queryByText( 'Send an email' ) ).not.toBeInTheDocument();
+		// The request for a human, which the real hook gives to the step.
+		expect( mockCreateZendeskConversation ).toHaveBeenCalledWith( {
+			createdFrom: 'chat_support_button',
+		} );
 	} );
 
 	// Every combination of the inputs that decide which buttons render, pinning the invariant

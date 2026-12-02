@@ -11,9 +11,10 @@ export interface ActivityBlockNode {
 	intent?: string;
 	siteId?: number | string;
 	postId?: number | string;
-	isTrashed?: boolean;
 	commentId?: number | string;
+	mediaId?: number | string;
 	name?: string;
+	userId?: number | string;
 	siteSlug?: string;
 	rewindId?: string;
 	pluginSlug?: string;
@@ -28,4 +29,5 @@ export interface ActivityBlockMeta {
 	intent?: string;
 	section?: string;
 	published?: number | string;
+	adminUrl?: string;
 }

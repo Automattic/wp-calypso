@@ -245,13 +245,24 @@ describe( 'CheckoutMain', () => {
 		window.history.replaceState(
 			null,
 			'',
-			'/checkout/foo.com?showDomainStep&showPurchaseSteps=true&steps_current=2&steps_total=2&redirect_to=/setup/transferring-hosted-site'
+			'/checkout/foo.com?showDomainStep&showPurchaseSteps=true&redirect_to=/setup/transferring-hosted-site'
 		);
 		const ViewportWidthProvider = useViewportMatch.__experimentalWidthProvider;
 		try {
 			render(
 				<ViewportWidthProvider value={ 1280 }>
-					<MockCheckout initialCart={ initialCart } setCart={ mockSetCartEndpoint } />
+					<MockCheckout
+						initialCart={ initialCart }
+						setCart={ mockSetCartEndpoint }
+						additionalProps={ {
+							signupFlow: {
+								name: null,
+								isSignup: false,
+								steps: { current: 2, total: 2 },
+								affiliateFlow: null,
+							},
+						} }
+					/>
 				</ViewportWidthProvider>
 			);
 			expect( await screen.findByText( 'Select a domain' ) ).toBeVisible();
@@ -291,13 +302,15 @@ describe( 'CheckoutMain', () => {
 		} );
 	} );
 
-	it( 'redirects to the plans page if the cart is empty after removing the last product', async () => {
+	it( 'leaves checkout if the cart is empty after removing the last product', async () => {
 		const cartChanges = { products: [ planWithoutDomain ] };
+		const onLeave = vi.fn();
 		render(
 			<MockCheckout
 				initialCart={ initialCart }
 				setCart={ mockSetCartEndpoint }
 				cartChanges={ cartChanges }
+				additionalProps={ { onLeave } }
 			/>
 		);
 		const activeSection = await screen.findByTestId( 'review-order-step--visible' );
@@ -307,17 +320,19 @@ describe( 'CheckoutMain', () => {
 		const user = userEvent.setup();
 		await user.click( removeProductButton );
 		await waitFor( () => {
-			expect( navigate ).toHaveBeenCalledWith( '/plans/foo.com' );
+			expect( onLeave ).toHaveBeenCalledWith( { hasClearedCart: true } );
 		} );
 	} );
 
-	it( 'does not redirect to the plans page after removing a product when it is not the last', async () => {
+	it( 'does not leave checkout after removing a product when it is not the last', async () => {
 		const cartChanges = { products: [ planWithoutDomain, domainProduct ] };
+		const onLeave = vi.fn();
 		render(
 			<MockCheckout
 				initialCart={ initialCart }
 				setCart={ mockSetCartEndpoint }
 				cartChanges={ cartChanges }
+				additionalProps={ { onLeave } }
 			/>
 		);
 		const activeSection = await screen.findByTestId( 'review-order-step--visible' );
@@ -326,9 +341,8 @@ describe( 'CheckoutMain', () => {
 		);
 		const user = userEvent.setup();
 		await user.click( removeProductButton );
-		await waitFor( async () => {
-			expect( navigate ).not.toHaveBeenCalledWith( '/plans/foo.com' );
-		} );
+		await screen.findByText( 'Restore' );
+		expect( onLeave ).not.toHaveBeenCalled();
 	} );
 
 	it( 'does show the option to restore a removed product', async () => {
@@ -383,18 +397,19 @@ describe( 'CheckoutMain', () => {
 		} );
 	} );
 
-	it( 'does not redirect to the plans page if the cart is empty when it loads', async () => {
+	it( 'does not leave checkout if the cart is empty when it loads', async () => {
 		const cartChanges = { products: [] };
+		const onLeave = vi.fn();
 		render(
 			<MockCheckout
 				initialCart={ initialCart }
 				setCart={ mockSetCartEndpoint }
 				cartChanges={ cartChanges }
+				additionalProps={ { onLeave } }
 			/>
 		);
-		await waitFor( async () => {
-			expect( navigate ).not.toHaveBeenCalledWith( '/plans/foo.com' );
-		} );
+		await screen.findByText( 'You have no items in your cart' );
+		expect( onLeave ).not.toHaveBeenCalled();
 	} );
 
 	it( 'does not redirect if the cart is empty when it loads but the url has a plan alias', async () => {

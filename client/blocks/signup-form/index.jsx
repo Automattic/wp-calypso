@@ -32,6 +32,7 @@ import getWccomFrom from 'calypso/state/selectors/get-wccom-from';
 import isWooJPCFlow from 'calypso/state/selectors/is-woo-jpc-flow';
 import { resetSignup } from 'calypso/state/signup/actions';
 import { getSectionName } from 'calypso/state/ui/selectors';
+import { EmailTrackingConsentField } from './email-tracking-consent';
 import PasswordlessSignupForm from './passwordless';
 import SocialSignupForm from './social';
 
@@ -71,6 +72,7 @@ class SignupForm extends Component {
 		horizontal: PropTypes.bool,
 		isPasswordless: PropTypes.bool,
 		isSocialFirst: PropTypes.bool,
+		askEmailTrackingConsent: PropTypes.bool,
 		isSocialSignupEnabled: PropTypes.bool,
 		locale: PropTypes.string,
 		positionInFlow: PropTypes.number,
@@ -101,6 +103,7 @@ class SignupForm extends Component {
 		isPasswordless: false,
 		isSocialSignupEnabled: false,
 		isSocialFirst: false,
+		askEmailTrackingConsent: false,
 		horizontal: false,
 		shouldDisplayUserExistsError: false,
 	};
@@ -782,6 +785,8 @@ class SignupForm extends Component {
 				) }
 				{ ! isGravatar && (
 					<>
+						{ /* One answer for the email and the social options below. */ }
+						{ this.props.askEmailTrackingConsent && <EmailTrackingConsentField /> }
 						<PasswordlessSignupForm
 							stepName={ this.props.stepName }
 							flowName={ this.props.flowName }

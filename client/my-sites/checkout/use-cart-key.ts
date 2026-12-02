@@ -5,6 +5,14 @@ import { isUserLoggedIn } from 'calypso/state/current-user/selectors';
 import { getSelectedSite } from 'calypso/state/ui/selectors';
 import getCartKey from './get-cart-key';
 
+/**
+ * Works out the cart key of the current Calypso page from Redux and the URL.
+ *
+ * Only for hosts, such as the checkout controller and Calypso pages outside
+ * checkout. Code that checkout renders must use `useCheckoutCartKey()`, so that
+ * it works on the cart its host chose. See "Decoupling from the host page" in
+ * this directory's AGENTS.md.
+ */
 export default function useCartKey(): ReturnType< typeof getCartKey > {
 	const selectedSite = useSelector( getSelectedSite );
 	const isLoggedOutCart = ! useSelector( isUserLoggedIn );

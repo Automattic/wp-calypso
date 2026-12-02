@@ -54,6 +54,7 @@ import {
 	getSelectedSiteSlug,
 } from 'calypso/state/ui/selectors';
 import { chooseInstallStrategy } from './install-strategy';
+import { getReinstallSlug } from './reinstall-slug';
 import { useDelayedCondition } from './use-delayed-condition';
 import { INSTALL_DEADLINE_MS, isSettled, useInstallDeadline } from './use-install-deadline';
 import useMarketplaceAdditionalSteps from './use-marketplace-additional-steps';
@@ -213,7 +214,7 @@ export function useProductInstall( {
 	// Installed plugins are indexed by the slug they were installed under, which for a marketplace
 	// product is its software_slug (e.g. js-composer installs as js_composer), not the route slug.
 	// A .org slug 404s here, which is expected — don't retry it — and falls back to the route slug.
-	const { data: marketplacePlugin } = useQuery( {
+	const { data: marketplacePlugin, error: marketplacePluginError } = useQuery( {
 		...marketplacePluginQuery( pluginSlug ),
 		enabled: !! pluginSlug,
 		retry: ( count, error ) => ( error as { status?: number } )?.status !== 404 && count < 2,
@@ -224,6 +225,12 @@ export function useProductInstall( {
 	const installedPlugin = useSelector( ( state ) =>
 		getPluginOnSite( state, siteId, installedPluginSlug )
 	);
+	const reinstallSlug = getReinstallSlug( {
+		isPluginUploadFlow,
+		pluginSlug,
+		marketplacePlugin,
+		isWporgPlugin: ( marketplacePluginError as { status?: number } | null )?.status === 404,
+	} );
 	const existingPlugin = useSelector( ( state ) =>
 		uploadErrorPluginSlug ? getPluginOnSite( state, siteId, uploadErrorPluginSlug ) : undefined
 	);
@@ -798,6 +805,7 @@ export function useProductInstall( {
 		automatedTransferStatus,
 		durableTransferCompleted,
 		isTransferredUpload,
+		reinstallSlug,
 		halted: !! error,
 	} );
 

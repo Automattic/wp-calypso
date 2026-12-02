@@ -19,7 +19,7 @@ This is the new hosting dashboard for WordPress.com.
 
 ### Mutations
 
-Show a mutation's snackbars with `withSnackbar()` from `app/snackbars/with-snackbar`. Its doc comment covers messages built from the result and which error option to pick, and lint rules flag the alternatives.
+Show a mutation's snackbars with `withSnackbar()` from `app/snackbars/with-snackbar`; its doc comment covers the options. Writing a notice by hand in `onSuccess` or `onError` is the exception: lint flags it and names the few cases that allow one. The same applies to notices raised through a helper or a callback prop, which lint can't see.
 
 Put component-specific `onSuccess` and `onError` handling on the `mutate()` call by default, e.g. if the component proceeds to another step after the mutation is complete. Set it on `useMutation()` only when it must run even if the component unmounts first, and then call the factory's own callback too, as the README example shows. See [Adding mutations](../../packages/api-queries/README.md#adding-mutations) for why.
 

@@ -1,3 +1,4 @@
+import { getStaticSiteImportHost } from '@automattic/api-core';
 import { sitePurchasesQuery, staticSiteImportHandoffMutation } from '@automattic/api-queries';
 import { useLocale } from '@automattic/i18n-utils';
 import { useMutation, useQuery } from '@tanstack/react-query';
@@ -21,11 +22,11 @@ import { getAddSiteDomainUrl } from '../../utils/domain-url';
 import { redirectToDashboardLink, wpcomLink } from '../../utils/link';
 import { withJetpackSso } from '../../utils/site-sso';
 import { getPreviewPlansUrl } from '../site-fields/plan-awaiting-checkout';
-import { getSourceHost } from './use-static-site-import';
-import type { StaticSiteImport, StaticSiteImportSearch } from './use-static-site-import';
+import type { StaticSiteImportSearch } from './types';
 import type { Site } from '@automattic/api-core';
+import type { StaticSiteImport } from '@automattic/api-queries';
 
-export * from './use-static-site-import';
+export type { StaticSiteImportSearch } from './types';
 export { StaticSiteImportProgress } from './moving-card';
 
 /**
@@ -85,7 +86,7 @@ export function StaticSiteImportFailed( {
 	search: StaticSiteImportSearch;
 } ) {
 	const { handoff, requestHandoff, canRequestHandoff } = useMoveHandoff( site, search );
-	const sourceHost = getSourceHost( search.from );
+	const sourceHost = getStaticSiteImportHost( search.from );
 	const { data: planPurchase } = useQuery( {
 		...sitePurchasesQuery( site.ID ),
 		select: ( purchases ) => purchases.find( ( purchase ) => purchase.is_plan ),
@@ -218,7 +219,7 @@ export function StaticSiteImportNotice( {
 	const [ isDismissed, setIsDismissed ] = useState( false );
 	const { from, platform } = search;
 	const { handoff, requestHandoff, canRequestHandoff } = useMoveHandoff( site, search );
-	const sourceHost = getSourceHost( from );
+	const sourceHost = getStaticSiteImportHost( from );
 	// What the move found that may need our team, already in the reader's language.
 	const reviewNote = siteImport.session?.review_note;
 	const isReady = siteImport.status === 'finished';

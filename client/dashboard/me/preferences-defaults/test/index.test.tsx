@@ -69,10 +69,7 @@ function mockPreferencesSaved() {
 
 function mockPrimarySiteSaved( expectedSiteId: number ) {
 	return nock( 'https://public-api.wordpress.com' )
-		.post( '/rest/v1.1/me/settings', ( body ) => {
-			expect( body.primary_site_ID ).toBe( expectedSiteId );
-			return true;
-		} )
+		.post( '/rest/v1.1/me/settings', { primary_site_ID: expectedSiteId } )
 		.reply( 200, { primary_site_ID: expectedSiteId } );
 }
 

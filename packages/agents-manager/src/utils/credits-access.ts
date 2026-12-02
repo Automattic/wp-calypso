@@ -9,17 +9,19 @@ export interface CreditsAccess {
 	canUpgrade?: boolean;
 }
 
-/** Who to ask, for people who can't buy what the plan offers themselves. */
-export type CreditsAskToUpgrade = 'site-admin' | 'plan-owner';
+/** Who to ask, for people who can't buy for the site themselves. */
+export type CreditsAskToUpgrade = 'site-admin';
 
 /** The call to action a credits notice shows, as Tracks events report it. */
-export type CreditsCtaType = CreditsPurchaseKind | 'contact_admin' | 'contact_plan_owner' | 'none';
+export type CreditsCtaType = CreditsPurchaseKind | 'contact_admin' | 'none';
 
 export interface CreditsPurchaseOptions {
-	/** Upgrade or Add credits, for someone checkout would sell it to. */
+	/** The first offer, Upgrade or Add credits, for someone checkout would sell it to. */
 	purchaseUrl?: string;
 	/** Which purchase `purchaseUrl` starts; set together with it. */
 	purchaseKind?: CreditsPurchaseKind;
+	/** Add credits as a second offer, after Upgrade. */
+	topUpUrl?: string;
 	askToUpgrade?: CreditsAskToUpgrade;
 	/** The meter's details message, shown in place of the purchase button. */
 	purchaseHint?: string;
@@ -45,48 +47,35 @@ export function parseCreditsAccess( data: unknown ): CreditsAccess {
 	};
 }
 
-function getAskSiteAdminOptions(): CreditsPurchaseOptions {
-	return {
-		askToUpgrade: 'site-admin',
-		purchaseHint: __( 'Ask a site admin to add more.', __i18n_text_domain__ ),
-	};
-}
-
 /**
- * The plan's purchase link only when checkout would accept it. Any site admin can buy a
- * credits pack, but only the plan buyer can upgrade. Everyone else is told who can buy,
- * and nothing shows when the server can't say.
+ * What checkout would sell this person. Any site admin can buy a credits pack, but only the
+ * plan buyer can upgrade, so on a plan that upgrades first the buyer gets Upgrade, then Add
+ * credits, and other admins get Add credits. Everyone else is told to ask a site admin, and
+ * nothing shows when the server doesn't say whether they can buy credits.
  */
 export function getCreditsPurchaseOptions(
 	planPurchaseLink: CreditsPurchaseLink | undefined,
+	topUpLink: CreditsPurchaseLink | undefined,
 	access: CreditsAccess | undefined
 ): CreditsPurchaseOptions {
-	if ( ! planPurchaseLink ) {
+	if ( ! planPurchaseLink || access?.canBuyCredits === undefined ) {
 		return {};
 	}
-	const offer = { purchaseUrl: planPurchaseLink.url, purchaseKind: planPurchaseLink.kind };
-	if ( planPurchaseLink.kind === 'top_up' ) {
-		if ( access?.canBuyCredits === true ) {
-			return offer;
-		}
-		return access?.canBuyCredits === false ? getAskSiteAdminOptions() : {};
+	if ( ! access.canBuyCredits ) {
+		return {
+			askToUpgrade: 'site-admin',
+			purchaseHint: __( 'Ask a site admin to add more.', __i18n_text_domain__ ),
+		};
 	}
-	if ( access?.canUpgrade === true ) {
-		return offer;
+	if ( planPurchaseLink.kind === 'upgrade' && access.canUpgrade === true ) {
+		return {
+			purchaseUrl: planPurchaseLink.url,
+			purchaseKind: 'upgrade',
+			topUpUrl: topUpLink?.url,
+		};
 	}
-	if ( access?.canUpgrade !== false ) {
-		return {};
-	}
-	if ( access.canBuyCredits === false ) {
-		return getAskSiteAdminOptions();
-	}
-	return {
-		askToUpgrade: 'plan-owner',
-		purchaseHint: __(
-			'This plan was purchased by a different WordPress.com account. To manage this plan, log in to that account or contact the account owner.',
-			__i18n_text_domain__
-		),
-	};
+	const addCreditsLink = planPurchaseLink.kind === 'top_up' ? planPurchaseLink : topUpLink;
+	return addCreditsLink ? { purchaseUrl: addCreditsLink.url, purchaseKind: 'top_up' } : {};
 }
 
 /** The Upgrade or Add credits button. It opens a new tab, so the chat and its draft stay. */
@@ -119,9 +108,6 @@ export function getCreditsCtaType(
 	if ( askToUpgrade === 'site-admin' ) {
 		return 'contact_admin';
 	}
-	if ( askToUpgrade === 'plan-owner' ) {
-		return 'contact_plan_owner';
-	}
 
 	return 'none';
 }
@@ -139,12 +125,6 @@ export function getCreditsNoticeMessage(
 				__i18n_text_domain__
 			);
 		}
-		if ( askToUpgrade === 'plan-owner' ) {
-			return __(
-				'You’ve used all your site credits. Ask the plan owner to upgrade.',
-				__i18n_text_domain__
-			);
-		}
 		return __( 'You’ve used all your site credits.', __i18n_text_domain__ );
 	}
 	if ( level === 'top_ups' ) {
@@ -152,13 +132,6 @@ export function getCreditsNoticeMessage(
 			return sprintf(
 				/* translators: %s: top-up credits left in short form, e.g. "25k" */
 				__( 'Now using top-ups: %s left. Ask a site admin to add more.', __i18n_text_domain__ ),
-				formatCreditsShort( remaining )
-			);
-		}
-		if ( askToUpgrade === 'plan-owner' ) {
-			return sprintf(
-				/* translators: %s: top-up credits left in short form, e.g. "25k" */
-				__( 'Now using top-ups: %s left. Ask the plan owner to upgrade.', __i18n_text_domain__ ),
 				formatCreditsShort( remaining )
 			);
 		}
@@ -180,18 +153,6 @@ export function getCreditsNoticeMessage(
 			formatCreditsShort( remaining )
 		);
 	}
-	if ( askToUpgrade === 'plan-owner' ) {
-		return sprintf(
-			/* translators: %s: site credits left in short form, e.g. "800" or "8.5k" */
-			_n(
-				'%s credit left. Ask the plan owner to upgrade.',
-				'%s credits left. Ask the plan owner to upgrade.',
-				remaining,
-				__i18n_text_domain__
-			),
-			formatCreditsShort( remaining )
-		);
-	}
 	return sprintf(
 		/* translators: %s: site credits left in short form, e.g. "800" or "8.5k" */
 		_n( '%s credit left.', '%s credits left.', remaining, __i18n_text_domain__ ),
@@ -203,12 +164,14 @@ export function getCreditsNoticeMessage(
 export function getCreditsOutNotice(
 	remaining: number,
 	askToUpgrade: CreditsAskToUpgrade | undefined,
-	action: CreditsPurchaseAction | undefined
+	action: CreditsPurchaseAction | undefined,
+	secondaryAction: CreditsPurchaseAction | undefined
 ): NoticeConfig {
 	return {
 		icon: false,
 		message: getCreditsNoticeMessage( 'out', remaining, askToUpgrade ),
 		action,
+		secondaryAction,
 		dismissible: false,
 	};
 }
@@ -218,12 +181,14 @@ export function getCreditsTopUpsNotice(
 	remaining: number,
 	askToUpgrade: CreditsAskToUpgrade | undefined,
 	action: CreditsPurchaseAction | undefined,
+	secondaryAction: CreditsPurchaseAction | undefined,
 	onDismiss: () => void
 ): NoticeConfig {
 	return {
 		icon: false,
 		message: getCreditsNoticeMessage( 'top_ups', remaining, askToUpgrade ),
 		action,
+		secondaryAction,
 		dismissible: true,
 		onDismiss,
 	};

@@ -227,13 +227,12 @@ describe( 'Static site import preview flow', () => {
 		it( 'moves the identified source', () => {
 			identify();
 
-			expect( renderProgressProps( '/progress' ) ).toEqual( SOURCE );
+			expect( renderProgressProps( '/progress' ) ).toEqual( { from: SOURCE.from } );
 		} );
 
 		it( 'moves the source on the URL', () => {
 			expect( renderProgressProps( '/progress?from=url.example.com' ) ).toEqual( {
 				from: 'url.example.com',
-				platform: 'unknown',
 			} );
 		} );
 
@@ -243,7 +242,7 @@ describe( 'Static site import preview flow', () => {
 			flowState[ STEPS.STATIC_SITE_IMPORT_PROGRESS.slug ] = started;
 
 			expect( renderProgressProps( '/progress' ) ).toEqual( {
-				...SOURCE,
+				from: SOURCE.from,
 				startedImport: started,
 			} );
 		} );
@@ -346,8 +345,13 @@ describe( 'Static site import preview flow', () => {
 		expect( props[ STEPS.CONFIDENCE_STEP.slug ] ).toMatchObject( {
 			platform: 'wix',
 			title: 'Ready to copy',
-			subTitle: 'Your site runs on Wix. We’ll copy it to WordPress.com.',
+			subTitle:
+				'Your site runs on Wix. We’ll copy its pages, images and design to WordPress.com. Your Wix site stays live and unchanged.',
+			destinationTitle: 'A new WordPress.com site',
+			destinationLabel: 'Set up automatically',
 			includesLabel: 'Why move to WordPress.com',
+			continueLabel: 'Copy my site',
+			continueNote: 'Next: pick a plan, or copy first and decide later.',
 		} );
 	} );
 
@@ -359,6 +363,24 @@ describe( 'Static site import preview flow', () => {
 		} ).result.current;
 
 		expect( props[ STEPS.UNIFIED_PLANS.slug ].skippable ).toBe( true );
+		expect( props[ STEPS.UNIFIED_PLANS.slug ].skipPrompt ).toBeUndefined();
+	} );
+
+	it( 'offers copying first on plans in the checkout-first variation', () => {
+		assignVariation( CHECKOUT_FIRST_VARIATION );
+		const props = renderHookWithProvider( () => staticSiteImportPreviewFlow.useStepsProps(), {
+			wrapper: ( { children } ) => (
+				<MemoryRouter initialEntries={ [ '/plans' ] }>{ children }</MemoryRouter>
+			),
+		} ).result.current;
+
+		expect( props[ STEPS.UNIFIED_PLANS.slug ] ).toMatchObject( {
+			skippable: true,
+			skipPrompt: {
+				text: 'Not ready to choose? Copy your site first. You then have 14 days to choose a plan.',
+				label: 'Copy first, decide later',
+			},
+		} );
 	} );
 
 	describe( 'progress step', () => {
@@ -408,6 +430,13 @@ describe( 'Static site import preview flow', () => {
 
 			it( 'offers plans once the move finishes', () => {
 				const destination = submitProgress( { action: 'finished' } );
+
+				expect( destination ).toMatchDestination( { step: STEPS.UNIFIED_PLANS } );
+				expect( window.location.replace ).not.toHaveBeenCalled();
+			} );
+
+			it( 'offers plans while the move runs', () => {
+				const destination = submitProgress( { action: 'continue' } );
 
 				expect( destination ).toMatchDestination( { step: STEPS.UNIFIED_PLANS } );
 				expect( window.location.replace ).not.toHaveBeenCalled();

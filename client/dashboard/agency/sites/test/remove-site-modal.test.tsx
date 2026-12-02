@@ -5,8 +5,11 @@ import { agencySitesQueryKey } from '@automattic/api-queries';
 import { QueryClient } from '@tanstack/react-query';
 import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { dispatch } from '@wordpress/data';
+import { store as noticesStore } from '@wordpress/notices';
 import nock from 'nock';
 import { vi } from 'vitest';
+import Snackbars from '../../../app/snackbars';
 import { render } from '../../../test-utils';
 import RemoveSiteModal from '../remove-site-modal';
 import type { AgencySite } from '@automattic/api-core';
@@ -38,6 +41,10 @@ async function findEnabledRemoveButton() {
 }
 
 describe( '<RemoveSiteModal>', () => {
+	afterEach( () => {
+		dispatch( noticesStore ).removeAllNotices( 'snackbar' );
+	} );
+
 	test( 'removes the site and closes', async () => {
 		mockAgency();
 		const removal = mockRemoval( 200 );
@@ -91,12 +98,20 @@ describe( '<RemoveSiteModal>', () => {
 		const removal = mockRemoval( 403, { message: 'You are not allowed to do that.' } );
 		const closeModal = vi.fn();
 
-		render( <RemoveSiteModal site={ site } closeModal={ closeModal } /> );
+		render(
+			<>
+				<RemoveSiteModal site={ site } closeModal={ closeModal } />
+				<Snackbars />
+			</>
+		);
 		await userEvent.click( await findEnabledRemoveButton() );
 
 		await waitFor( () => expect( removal.isDone() ).toBe( true ) );
 		expect( closeModal ).not.toHaveBeenCalled();
 		expect( await findEnabledRemoveButton() ).toBeVisible();
+		const snackbar = await screen.findByRole( 'button', { name: 'Dismiss this notice' } );
+		expect( snackbar ).toHaveTextContent( 'You are not allowed to do that.' );
+		expect( snackbar ).toHaveClass( 'is-error' );
 	} );
 
 	test( 'stays open when the removal is declined with a 200', async () => {
@@ -104,12 +119,20 @@ describe( '<RemoveSiteModal>', () => {
 		const removal = mockRemoval( 200, false );
 		const closeModal = vi.fn();
 
-		render( <RemoveSiteModal site={ site } closeModal={ closeModal } /> );
+		render(
+			<>
+				<RemoveSiteModal site={ site } closeModal={ closeModal } />
+				<Snackbars />
+			</>
+		);
 		await userEvent.click( await findEnabledRemoveButton() );
 
 		await waitFor( () => expect( removal.isDone() ).toBe( true ) );
 		expect( closeModal ).not.toHaveBeenCalled();
 		expect( await findEnabledRemoveButton() ).toBeVisible();
+		const snackbar = await screen.findByRole( 'button', { name: 'Dismiss this notice' } );
+		expect( snackbar ).toHaveTextContent( 'Failed to remove site.' );
+		expect( snackbar ).toHaveClass( 'is-error' );
 	} );
 
 	test( 'cannot remove a site that is still being set up', async () => {
