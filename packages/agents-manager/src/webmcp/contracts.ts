@@ -131,7 +131,7 @@ export const EDIT_ENTITY_RECORD_WEBMCP_INPUT_SCHEMA: Record< string, unknown > =
 			type: 'array',
 			items: NAVIGATION_ITEM_SCHEMA,
 			description:
-				"The menu's items as they should end up. Name each existing item by its label, url or page id, or by its clientId from an agents_manager__get_block_tree read made after your last menu edit, which gives the items new clientIds. An item left out is removed, the list order is the menu order, a labelled item that names none is added, and items nests a submenu.",
+				"The menu's items as they should end up. Name each existing item by its label, url or page id, or by its clientId from agents_manager__get_block_tree, read again after each menu edit, which changes those clientIds. An item left out is removed, the list order is the menu order, a labelled item that names none is added, and items nests a submenu.",
 		},
 	},
 	minProperties: 1,

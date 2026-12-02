@@ -108,11 +108,10 @@ No tool saves content: a change stays unsaved until the user saves it, or the ed
 - `big-sky/show-template`: turns on Show template mode, for when the tree lacks the header or footer. The
   mode is stored as a user preference at once.
 - `big-sky/apply-update-theme`: merges theme.json `settings` and `styles` into the global styles.
-- `big-sky/edit-entity-record`: through WebMCP, only changes the title or excerpt of the open post or
-  page, the site title, and the items of an existing navigation menu, because the full ability also
-  creates, deletes and saves records across the site. A menu edit sends the menu's `ref` and its final
-  item list. Renaming a page also relabels its menu items, unsaved too. The site title and menus belong
-  to no page, so changing only them needs no read of the open page.
+- `big-sky/edit-entity-record`: through WebMCP, only changes the open post or page's title or excerpt,
+  the site title, and a saved menu's items (its `ref` and final item list), because the full ability
+  also creates, deletes and saves records across the site. Renaming a page also relabels its menu
+  items, unsaved too. The site title and menus belong to no page, so changing only them needs no read.
 - `big-sky/set-site-logo`: sets the site logo from a media library attachment ID, which the agent gets
   from the WordPress.com MCP media tools.
 - `wpcom/get-block-schemas`, `wpcom/get-content-guidelines` and `core/get-site-info`: read-only server

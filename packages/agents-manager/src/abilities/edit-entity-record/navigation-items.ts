@@ -1,13 +1,15 @@
 import { createBlock, parse, serialize } from '@wordpress/blocks';
 import { getMenuItemAttributes, resolveClientId } from '../../utils/block-ids';
-import { getBlock } from '../../utils/editor-blocks';
+import { getBlock, getBlockRootClientId, getBlocks } from '../../utils/editor-blocks';
 import { normalizeLabel } from '../../utils/entity-title';
 import { isRecord } from '../../utils/is-record';
 import {
-	isMenuItem,
+	isSameMenuId,
+	NAVIGATION_BLOCK,
 	NAVIGATION_LINK_BLOCK,
 	NAVIGATION_SUBMENU_BLOCK,
 	readMenuItems,
+	type MenuId,
 	type NavigationBlock,
 } from '../../utils/navigation-menu';
 import { sameUrl, urlKey } from '../../utils/same-url';
@@ -173,32 +175,68 @@ const identityKeys = ( {
 		label && `label:${ normalizeLabel( label ) }`,
 	].filter( ( key ): key is string => !! key );
 
-/**
- * The attributes of the menu item a clientId names in the editor. For a clientId
- * the page structure never listed, as WebMCP's block tree hands out: a rendered
- * menu's blocks carry other clientIds than its record's.
- */
-const getEditorMenuItemAttributes = ( clientId: string ) => {
-	const block = getBlock( resolveClientId( clientId ) );
+/** The item at `path`, a list of indexes from the top level down. */
+const itemAt = ( items: NavigationBlock[], path: number[] ): NavigationBlock | undefined =>
+	path.reduce< NavigationBlock | undefined >(
+		( item, index, depth ) => ( depth ? item?.innerBlocks : items )?.[ index ],
+		undefined
+	);
 
-	return block && isMenuItem( block ) ? block.attributes : undefined;
-};
+/**
+ * The record item a rendered menu item stands for. The editor renders the
+ * record's items in order under other clientIds, so the position below the
+ * menu's Navigation block names one, even among items sharing a page or label.
+ */
+function findRecordItem(
+	clientId: string,
+	menuId: MenuId,
+	items: NavigationBlock[]
+): NavigationBlock | undefined {
+	const path: number[] = [];
+	let child = clientId;
+
+	for (
+		let parent = getBlockRootClientId( child );
+		parent;
+		parent = getBlockRootClientId( child )
+	) {
+		path.unshift( getBlocks( parent ).findIndex( ( block ) => block.clientId === child ) );
+
+		const block = getBlock( parent );
+
+		if ( block?.name === NAVIGATION_BLOCK ) {
+			return isSameMenuId( block.attributes.ref as MenuId, menuId )
+				? itemAt( items, path )
+				: undefined;
+		}
+
+		child = parent;
+	}
+
+	return undefined;
+}
 
 /**
  * The identities an input can claim, in two groups. `known` is what the page
- * structure holds for the item: the editor clientId its short id stands for,
- * and the attributes it recorded, or else the editor block's. `own` is the
- * input's own values, claimed second because they may be new — a re-link's
- * page id would otherwise claim whichever item already points at that page.
+ * structure holds for the item: the clientId its short id stands for (the
+ * record's, when the editor renders the menu) and the attributes it recorded.
+ * `own` is the input's own values, claimed second because they may be new — a
+ * re-link's page id would otherwise claim whichever item already points at
+ * that page.
  */
-const identitiesOf = ( item: NavigationItemInput ): { known: string[]; own: string[] } => {
-	const recorded = item.clientId
-		? ( getMenuItemAttributes( item.clientId ) ?? getEditorMenuItemAttributes( item.clientId ) )
-		: undefined;
+const identitiesOf = (
+	item: NavigationItemInput,
+	menuId: MenuId,
+	items: NavigationBlock[]
+): { known: string[]; own: string[] } => {
+	const clientId = item.clientId && resolveClientId( item.clientId );
+	const recorded = item.clientId ? getMenuItemAttributes( item.clientId ) : undefined;
 
 	return {
 		known: [
-			...identityKeys( { clientId: item.clientId && resolveClientId( item.clientId ) } ),
+			...identityKeys( {
+				clientId: clientId && ( findRecordItem( clientId, menuId, items )?.clientId ?? clientId ),
+			} ),
 			...( recorded ? identityKeys( recorded ) : [] ),
 		],
 		own: identityKeys( { ...item, clientId: undefined } ),
@@ -355,7 +393,7 @@ export async function buildNavigationItems(
 		inputs.forEach( ( input ) => {
 			const existing =
 				resolved.get( input ) ??
-				takeExisting( identitiesOf( input )[ source ], index, taken, tier );
+				takeExisting( identitiesOf( input, menuId, current )[ source ], index, taken, tier );
 
 			if ( existing ) {
 				resolved.set( input, existing );

@@ -1,7 +1,7 @@
 import { parse } from '@wordpress/blocks';
 import { type Mock, vi } from 'vitest';
 import { getMenuItemAttributes, resolveClientId } from '../../../utils/block-ids';
-import { getBlock } from '../../../utils/editor-blocks';
+import { getBlock, getBlockRootClientId, getBlocks } from '../../../utils/editor-blocks';
 import { readMenuItems } from '../../../utils/navigation-menu';
 import { buildNavigationItems } from '../navigation-items';
 
@@ -14,10 +14,14 @@ vi.mock( '../../../utils/block-ids', () => ( {
 	getMenuItemAttributes: vi.fn(),
 	resolveClientId: vi.fn(),
 } ) );
-vi.mock( '../../../utils/editor-blocks', () => ( { getBlock: vi.fn() } ) );
+vi.mock( '../../../utils/editor-blocks', () => ( {
+	getBlock: vi.fn(),
+	getBlockRootClientId: vi.fn(),
+	getBlocks: vi.fn(),
+} ) );
 vi.mock( '../../../utils/navigation-menu', () => ( {
-	isMenuItem: ( block: { name: string } ) =>
-		[ 'core/navigation-link', 'core/navigation-submenu' ].includes( block.name ),
+	isSameMenuId: ( a: unknown, b: unknown ) => String( a ) === String( b ),
+	NAVIGATION_BLOCK: 'core/navigation',
 	NAVIGATION_LINK_BLOCK: 'core/navigation-link',
 	NAVIGATION_SUBMENU_BLOCK: 'core/navigation-submenu',
 	readMenuItems: vi.fn(),
@@ -52,9 +56,18 @@ const withPageStructure = ( {
 	( getMenuItemAttributes as Mock ).mockImplementation( ( id ) => menuItemAttributes[ id ] );
 };
 
-/** The blocks the editor renders, by clientId. */
-const withEditorBlocks = ( blocks: Record< string, unknown > ) =>
-	( getBlock as Mock ).mockImplementation( ( clientId ) => blocks[ clientId ] );
+/** A menu the editor renders under the Navigation block `nav`: each parent's children, in order. */
+const withRenderedMenu = ( ref: number, children: Record< string, string[] > ) => {
+	( getBlock as Mock ).mockImplementation( ( clientId ) =>
+		clientId === 'nav' ? { name: 'core/navigation', attributes: { ref } } : undefined
+	);
+	( getBlocks as Mock ).mockImplementation( ( parent ) =>
+		( children[ parent ] ?? [] ).map( ( clientId ) => ( { clientId } ) )
+	);
+	( getBlockRootClientId as Mock ).mockImplementation( ( clientId ) =>
+		Object.keys( children ).find( ( parent ) => children[ parent ].includes( clientId ) )
+	);
+};
 
 /** The labels of the rebuilt menu, in order. */
 const labelsOf = ( record: Record< string, unknown > ) =>
@@ -72,7 +85,7 @@ const attributesOf = ( record: Record< string, unknown >, index = 0 ) =>
 beforeEach( () => {
 	vi.clearAllMocks();
 	withPageStructure( {} );
-	withEditorBlocks( {} );
+	withRenderedMenu( 10, {} );
 	withMenu( null );
 } );
 
@@ -224,36 +237,33 @@ describe( 'clientId', () => {
 		).rejects.toThrow( 'Navigation items not found: gone' );
 	} );
 
-	// A rendered menu's editor blocks carry other clientIds than its record's, and
-	// WebMCP's block tree hands those out unshortened.
-	it( "finds an item by the editor block's attributes when the structure never listed it", async () => {
-		withEditorBlocks( { editorSvc: item( 'editorSvc', 'Services' ) } );
+	// The editor renders a menu's record items under other clientIds, which
+	// WebMCP's block tree hands out. Two items here link to the same page.
+	it( 'finds a rendered item by its position, among items sharing a page', async () => {
+		withMenu( [
+			item( 'shop', 'Shop', { id: 5 } ),
+			item( 'deals', 'Deals', { id: 5 }, [ item( 'gifts', 'Gifts' ) ] ),
+		] );
+		withRenderedMenu( 10, { nav: [ 'shop-view', 'deals-view' ], 'deals-view': [ 'gifts-view' ] } );
 
 		const result = await buildNavigationItems( 10, {
-			navigationItems: [ { clientId: 'editorSvc', label: 'Our services' } ],
+			navigationItems: [
+				{ clientId: 'deals-view', label: 'Offers' },
+				{ clientId: 'gifts-view' },
+				{ clientId: 'shop-view' },
+			],
 		} );
 
-		expect( clientIdsOf( result ) ).toEqual( [ 'svc' ] );
-		expect( labelsOf( result ) ).toEqual( [ 'Our services' ] );
+		expect( clientIdsOf( result ) ).toEqual( [ 'deals', 'gifts', 'shop' ] );
+		expect( labelsOf( result ) ).toEqual( [ 'Offers', 'Gifts', 'Shop' ] );
 	} );
 
-	it( 'prefers what the structure recorded over the editor block', async () => {
-		withPageStructure( { menuItemAttributes: { editorSvc: { label: 'Services' } } } );
-		withEditorBlocks( { editorSvc: item( 'editorSvc', 'About' ) } );
-
-		const result = await buildNavigationItems( 10, {
-			navigationItems: [ { clientId: 'editorSvc' } ],
-		} );
-
-		expect( clientIdsOf( result ) ).toEqual( [ 'svc' ] );
-	} );
-
-	it( 'does not take the attributes of an editor block that is not a menu item', async () => {
-		withEditorBlocks( { button: { name: 'core/button', attributes: { label: 'Services' } } } );
+	it( "does not map a rendered item of another menu onto this one's", async () => {
+		withRenderedMenu( 11, { nav: [ 'about-view' ] } );
 
 		await expect(
-			buildNavigationItems( 10, { navigationItems: [ { clientId: 'button', label: 'New' } ] } )
-		).rejects.toThrow( 'Navigation items not found: button' );
+			buildNavigationItems( 10, { navigationItems: [ { clientId: 'about-view' } ] } )
+		).rejects.toThrow( 'Navigation items not found: about-view' );
 	} );
 
 	// The label names the other item, so the ranking decides; it then relabels.
