@@ -23,7 +23,7 @@ import { recordBigSkyTracksEvent } from '../../../utils/tracks';
 import { areUpdateEditsAlreadySatisfied } from '../already-applied';
 import { applyEdits } from '../apply-edits';
 import { applyBlockEditsCallback } from '../callback';
-import { getChangeType, getEditedMenuIds, getMenuIdWithoutItems } from '../change-type';
+import { getChangeType, getEditedMenuIds, getMenuIdShowingNoItems } from '../change-type';
 import { hasRequestedBlockEdits, isCssOnly, normalizeEdits } from '../normalize-edits';
 import {
 	captureTargets,
@@ -78,7 +78,7 @@ vi.mock( '../../../utils/navigation-menu', () => ( { getMenuIdAround: vi.fn() } 
 vi.mock( '../change-type', () => ( {
 	getChangeType: vi.fn(),
 	getEditedMenuIds: vi.fn(),
-	getMenuIdWithoutItems: vi.fn(),
+	getMenuIdShowingNoItems: vi.fn(),
 } ) );
 vi.mock( '../normalize-edits', () => ( {
 	hasRequestedBlockEdits: vi.fn(),
@@ -344,7 +344,7 @@ describe( 'applyBlockEditsCallback', () => {
 	} );
 
 	it( 'refuses an insert into a saved menu that shows no items, before any write', async () => {
-		vi.mocked( getMenuIdWithoutItems ).mockReturnValue( 19 );
+		vi.mocked( getMenuIdShowingNoItems ).mockReturnValue( 19 );
 
 		const { result } = await applyBlockEditsCallback( input );
 

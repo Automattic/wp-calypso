@@ -59,11 +59,12 @@ export function getEditedMenuIds( edits: BlockEdits, resolve: ResolveClientId ):
 }
 
 /**
- * The saved menu an insert lands in while the editor holds none of its items,
- * as for an empty menu. The editor then drops the insert, and the fallback
- * writes it to the navigation block itself, where the menu never sees it.
+ * The saved menu an insert lands in while the editor shows none of its items,
+ * as for an empty menu or one still loading. The editor then drops the insert,
+ * and the fallback writes it to the navigation block itself, where the menu
+ * never sees it.
  */
-export function getMenuIdWithoutItems(
+export function getMenuIdShowingNoItems(
 	edits: BlockEdits,
 	resolve: ResolveClientId
 ): MenuId | undefined {

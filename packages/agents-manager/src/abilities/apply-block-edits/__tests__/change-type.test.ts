@@ -1,6 +1,6 @@
 import { vi } from 'vitest';
 import { getBlock, getBlockParents, getBlocks } from '../../../utils/editor-blocks';
-import { getChangeType, getEditedMenuIds, getMenuIdWithoutItems } from '../change-type';
+import { getChangeType, getEditedMenuIds, getMenuIdShowingNoItems } from '../change-type';
 import type { EditorBlock } from '../../../utils/editor-blocks';
 import type { BlockEdits, BlockUpdate } from '../types';
 
@@ -133,7 +133,7 @@ describe( 'getEditedMenuIds', () => {
 	} );
 } );
 
-describe( 'getMenuIdWithoutItems', () => {
+describe( 'getMenuIdShowingNoItems', () => {
 	const navigation = ( clientId: string, ref?: number ): EditorBlock => ( {
 		clientId,
 		name: 'core/navigation',
@@ -159,7 +159,7 @@ describe( 'getMenuIdWithoutItems', () => {
 	} );
 
 	it( 'names a saved menu an insert lands in while the editor shows none of its items', () => {
-		expect( getMenuIdWithoutItems( insertUnder( 'short-empty' ), resolve ) ).toBe( 19 );
+		expect( getMenuIdShowingNoItems( insertUnder( 'short-empty' ), resolve ) ).toBe( 19 );
 	} );
 
 	it( 'names that menu after an insert under an inline navigation', () => {
@@ -167,7 +167,7 @@ describe( 'getMenuIdWithoutItems', () => {
 			inserts: [ ...insertUnder( 'inline' ).inserts, ...insertUnder( 'empty' ).inserts ],
 		} );
 
-		expect( getMenuIdWithoutItems( batch, resolve ) ).toBe( 19 );
+		expect( getMenuIdShowingNoItems( batch, resolve ) ).toBe( 19 );
 	} );
 
 	it.each( [
@@ -177,6 +177,6 @@ describe( 'getMenuIdWithoutItems', () => {
 		[ 'a synced pattern, which has a ref too', 'pattern' ],
 		[ 'the page root', undefined ],
 	] )( 'names no menu for an insert under %s', ( _, parentClientId ) => {
-		expect( getMenuIdWithoutItems( insertUnder( parentClientId ), resolve ) ).toBeUndefined();
+		expect( getMenuIdShowingNoItems( insertUnder( parentClientId ), resolve ) ).toBeUndefined();
 	} );
 } );
