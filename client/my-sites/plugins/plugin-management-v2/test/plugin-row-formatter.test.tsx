@@ -8,7 +8,6 @@ import userEvent from '@testing-library/user-event';
 import moment from 'moment';
 import React from 'react';
 import { vi } from 'vitest';
-import isA8CForAgencies from 'calypso/lib/a8c-for-agencies/is-a8c-for-agencies';
 import documentHead from 'calypso/state/document-head/reducer';
 import marketplace from 'calypso/state/marketplace/reducer';
 import { installPlugin } from 'calypso/state/plugins/installed/actions';
@@ -21,9 +20,6 @@ import PluginRowFormatter from '../plugin-row-formatter';
 import { site, plugin, paidPlugin } from './utils/constants';
 
 vi.mock( '@automattic/calypso-router', () => ( { default: vi.fn() } ) );
-vi.mock( 'calypso/lib/a8c-for-agencies/is-a8c-for-agencies', () => ( {
-	default: vi.fn( () => false ),
-} ) );
 vi.mock( 'calypso/state/plugins/installed/actions', async ( importOriginal ) => ( {
 	...( await importOriginal() ),
 	installPlugin: vi.fn( () => ( { type: 'TEST_INSTALL_PLUGIN' } ) ),
@@ -202,12 +198,23 @@ describe( '<PluginRowFormatter>', () => {
 				}
 			);
 		};
-		const atomic = { jetpack: true, options: { ...site.options, is_wpcom_atomic: true } };
-		const simple = { jetpack: false, options: { ...site.options, is_wpcom_simple: true } };
-		const selfHostedJetpack = { jetpack: true };
+		const adminUrl = 'https://example.com/wp-admin/';
+		const atomic = {
+			jetpack: true,
+			options: { ...site.options, admin_url: adminUrl, is_wpcom_atomic: true },
+		};
+		const simple = {
+			jetpack: false,
+			options: { ...site.options, admin_url: adminUrl, is_wpcom_simple: true },
+		};
+		const selfHostedJetpack = { jetpack: true, options: { ...site.options, admin_url: adminUrl } };
 		const standaloneJetpackProduct = {
 			jetpack: false,
-			options: { ...site.options, jetpack_connection_active_plugins: [ 'jetpack-backup' ] },
+			options: {
+				...site.options,
+				admin_url: adminUrl,
+				jetpack_connection_active_plugins: [ 'jetpack-backup' ],
+			},
 		};
 		const simpleWithPluginsPlan = {
 			...simple,
@@ -221,40 +228,6 @@ describe( '<PluginRowFormatter>', () => {
 		beforeEach( () => {
 			page.mockClear();
 			installPlugin.mockClear();
-			isA8CForAgencies.mockReturnValue( false );
-		} );
-
-		test.each( [
-			[
-				'Install',
-				'an Atomic site whose plan allows plugins',
-				atomic,
-				[ WPCOM_FEATURES_INSTALL_PLUGINS ],
-			],
-			[ 'Install', 'a Simple site whose plan allows plugins', simpleWithPluginsPlan, [] ],
-			[ 'Install', 'a self-hosted Jetpack site', selfHostedJetpack, [] ],
-			[ 'Install', 'a site with only a standalone Jetpack product', standaloneJetpackProduct, [] ],
-			[ 'Upgrade to install', 'an Atomic site whose plan does not allow plugins', atomic, [] ],
-			[ 'Upgrade to install', 'a Simple site whose plan does not allow plugins', simple, [] ],
-			[
-				'Upgrade to install',
-				'a Simple site whose plan with plugins has expired',
-				simpleWithExpiredPluginsPlan,
-				[],
-			],
-		] )( 'shows "%s" for %s', ( label, _description, siteOverrides, activeFeatures ) => {
-			const { getByRole } = renderInstallButton( siteOverrides, activeFeatures );
-
-			expect( getByRole( 'button', { name: label } ) ).toBeVisible();
-		} );
-
-		test( 'opens the plugin page instead of installing on a Simple site', async () => {
-			const { getByRole } = renderInstallButton( simpleWithPluginsPlan, [] );
-
-			await userEvent.click( getByRole( 'button', { name: 'Install' } ) );
-
-			expect( page ).toHaveBeenCalledWith( `/plugins/${ plugin.slug }/${ site.slug }` );
-			expect( installPlugin ).not.toHaveBeenCalled();
 		} );
 
 		test( 'installs in place on an Atomic site whose plan allows plugins', async () => {
@@ -269,26 +242,66 @@ describe( '<PluginRowFormatter>', () => {
 			);
 		} );
 
-		test( "links to the site's wp-admin plugin installer in A8C for Agencies", () => {
-			isA8CForAgencies.mockReturnValue( true );
+		test.each( [
+			[
+				'Install in wp-admin',
+				'a Simple site whose plan allows plugins',
+				simpleWithPluginsPlan,
+				'plugins.php',
+			],
+			[
+				'Install in wp-admin',
+				'a self-hosted Jetpack site',
+				selfHostedJetpack,
+				'plugin-install.php',
+			],
+			[
+				'Install in wp-admin',
+				'a site with only a standalone Jetpack product',
+				standaloneJetpackProduct,
+				'plugin-install.php',
+			],
+			[
+				'Upgrade to install',
+				'an Atomic site whose plan does not allow plugins',
+				atomic,
+				'plugin-install.php',
+			],
+			[
+				'Upgrade to install',
+				'a Simple site whose plan does not allow plugins',
+				simple,
+				'plugins.php',
+			],
+			[
+				'Upgrade to install',
+				'a Simple site whose plan with plugins has expired',
+				simpleWithExpiredPluginsPlan,
+				'plugins.php',
+			],
+		] )(
+			'links "%s" to the wp-admin plugin search for %s',
+			( label, _description, siteOverrides, path ) => {
+				const { getByRole } = renderInstallButton( siteOverrides, [] );
+				const link = getByRole( 'link', { name: label } );
+
+				expect( link ).toHaveAttribute(
+					'href',
+					`${ adminUrl }${ path }?s=${ plugin.slug }&tab=search&type=term`
+				);
+				expect( link ).toHaveAttribute( 'target', '_blank' );
+			}
+		);
+
+		test( 'opens the plugin page when the site has no known wp-admin address', async () => {
 			const { getByRole } = renderInstallButton(
-				{ ...selfHostedJetpack, options: { admin_url: 'https://example.com/wp-admin/' } },
+				{ ...simpleWithPluginsPlan, options: { is_wpcom_simple: true } },
 				[]
 			);
 
-			expect( getByRole( 'link', { name: 'Install' } ) ).toHaveAttribute(
-				'href',
-				`https://example.com/wp-admin/plugin-install.php?tab=plugin-information&plugin=${ plugin.slug }`
-			);
-		} );
+			await userEvent.click( getByRole( 'button', { name: 'Go to plugin page' } ) );
 
-		test( 'still installs in place on an Atomic site in A8C for Agencies', async () => {
-			isA8CForAgencies.mockReturnValue( true );
-			const { getByRole } = renderInstallButton( atomic, [ WPCOM_FEATURES_INSTALL_PLUGINS ] );
-
-			await userEvent.click( getByRole( 'button', { name: 'Install' } ) );
-
-			expect( installPlugin ).toHaveBeenCalled();
+			expect( page ).toHaveBeenCalledWith( `/plugins/${ plugin.slug }/${ site.slug }` );
 		} );
 	} );
 

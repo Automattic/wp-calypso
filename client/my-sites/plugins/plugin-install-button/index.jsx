@@ -14,8 +14,6 @@ import PropTypes from 'prop-types';
 import { Component, useRef } from 'react';
 import { connect } from 'react-redux';
 import InfoPopover from 'calypso/components/info-popover';
-import isA8CForAgencies from 'calypso/lib/a8c-for-agencies/is-a8c-for-agencies';
-import isJetpackCloudApp from 'calypso/lib/jetpack/is-jetpack-cloud';
 import {
 	marketplacePlanToAdd,
 	getProductSlugByPeriodVariation,
@@ -32,6 +30,7 @@ import isSiteWpcomAtomic from 'calypso/state/selectors/is-site-wpcom-atomic';
 import siteHasFeature from 'calypso/state/selectors/site-has-feature';
 import getSiteAdminUrl from 'calypso/state/sites/selectors/get-site-admin-url';
 import isJetpackSite from 'calypso/state/sites/selectors/is-jetpack-site';
+import isSimpleSite from 'calypso/state/sites/selectors/is-simple-site';
 import { isCompatiblePlugin } from '../plugin-compatibility';
 import { getPeriodVariationValue } from '../plugin-price';
 
@@ -228,57 +227,66 @@ export class PluginInstallButton extends Component {
 		);
 	}
 
-	getEmbedLabel() {
-		const { translate, selectedSite, canInstallPlugins, siteIsJetpackSite, siteIsWpcomAtomic } =
-			this.props;
+	needsPlanUpgrade() {
+		const { selectedSite, canInstallPlugins, siteIsJetpackSite, siteIsWpcomAtomic } = this.props;
 		const isSelfHostedJetpack = siteIsJetpackSite && ! siteIsWpcomAtomic;
 		// The bulk features request only covers Jetpack sites, so Simple sites rely on the plan.
 		const planAllowsInstall =
 			! selectedSite?.plan?.expired &&
 			selectedSite?.plan?.features?.active?.includes( WPCOM_FEATURES_INSTALL_PLUGINS );
 
-		// Sites that can't install right here still say "Install" as long as no upgrade is needed:
-		// the plugin page they land on finishes the install, including any Atomic transfer.
-		if ( canInstallPlugins || planAllowsInstall || isSelfHostedJetpack ) {
-			return translate( 'Install' );
-		}
-
-		return translate( 'Upgrade to install' );
+		return ! ( canInstallPlugins || planAllowsInstall || isSelfHostedJetpack );
 	}
 
-	renderButton() {
+	renderEmbedButton() {
 		const {
 			translate,
-			isInstalling,
-			isEmbed,
 			disabled,
 			isJetpackCloud,
 			canInstallPlugins,
 			siteIsWpcomAtomic,
-			wpAdminPluginInstallUrl,
+			wpAdminPluginSearchUrl,
 		} = this.props;
+		const icons = ! isJetpackCloud && (
+			<>
+				<Gridicon key="plus-icon" icon="plus-small" size={ 18 } />
+				<Gridicon icon="plugins" size={ 18 } />
+			</>
+		);
+
+		if ( ( canInstallPlugins && siteIsWpcomAtomic ) || ! wpAdminPluginSearchUrl ) {
+			return (
+				<Button compact onClick={ this.installAction } disabled={ disabled }>
+					{ icons }
+					{ canInstallPlugins && siteIsWpcomAtomic
+						? translate( 'Install' )
+						: translate( 'Go to plugin page' ) }
+				</Button>
+			);
+		}
+
+		return (
+			<Button compact href={ wpAdminPluginSearchUrl } target="_blank" disabled={ disabled }>
+				{ icons }
+				{ this.needsPlanUpgrade()
+					? translate( 'Upgrade to install' )
+					: translate( 'Install in wp-admin' ) }
+				<Gridicon icon="external" size={ 18 } />
+			</Button>
+		);
+	}
+
+	renderButton() {
+		const { translate, isInstalling, isEmbed, disabled } = this.props;
 		const label = isInstalling ? translate( 'Installing…' ) : translate( 'Install' );
 
 		if ( isEmbed ) {
-			const linkProps =
-				wpAdminPluginInstallUrl && ! ( canInstallPlugins && siteIsWpcomAtomic )
-					? { href: wpAdminPluginInstallUrl, target: '_blank' }
-					: { onClick: this.installAction };
-
 			return (
 				<span className="plugin-install-button__install embed">
 					{ isInstalling ? (
 						<span className="plugin-install-button__installing">{ label }</span>
 					) : (
-						<Button compact { ...linkProps } disabled={ disabled }>
-							{ ! isJetpackCloud && (
-								<>
-									<Gridicon key="plus-icon" icon="plus-small" size={ 18 } />
-									<Gridicon icon="plugins" size={ 18 } />
-								</>
-							) }
-							{ this.getEmbedLabel() }
-						</Button>
+						this.renderEmbedButton()
 					) }
 				</span>
 			);
@@ -396,15 +404,14 @@ export default connect(
 			siteIsConnected: getSiteConnectionStatus( state, siteId ),
 			siteIsWpcomAtomic: isSiteWpcomAtomic( state, siteId ),
 			siteIsJetpackSite: isJetpackSite( state, siteId ),
-			// Jetpack Cloud and A8C for Agencies have no single-site plugin page, so they link to wp-admin.
-			wpAdminPluginInstallUrl:
-				isJetpackCloudApp() || isA8CForAgencies()
-					? getSiteAdminUrl(
-							state,
-							siteId,
-							`plugin-install.php?tab=plugin-information&plugin=${ plugin.slug }`
-						)
-					: null,
+			// Simple sites have their Add Plugins screen under plugins.php.
+			wpAdminPluginSearchUrl: getSiteAdminUrl(
+				state,
+				siteId,
+				`${ isSimpleSite( state, siteId ) ? 'plugins.php' : 'plugin-install.php' }?s=${
+					plugin.slug
+				}&tab=search&type=term`
+			),
 			canInstallPurchasedPlugins: siteHasFeature(
 				state,
 				siteId,
