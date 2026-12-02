@@ -684,8 +684,8 @@ $checkout-redesign-ease: cubic-bezier( 0.4, 0, 0.2, 1 );
 
 // A redirect method's own form (wpcom-checkout's iDEAL, Bancontact, EPS, P24,
 // Sofort, BLIK) brings the padding and divider line it has in today's list.
-// On the redesign's panel, its fields sit at the panel's edges, as the card's
-// do, and look like them.
+// Here its fields sit straight under the tiles, aligned with their edges,
+// and look like the card's.
 .checkout-redesign-payment-tabs__fields:not( .is-card ),
 .checkout-redesign-payment-list__fields:not( .is-card ) {
 	> div {
@@ -708,9 +708,8 @@ $checkout-redesign-ease: cubic-bezier( 0.4, 0, 0.2, 1 );
 	}
 }
 
-// The card fields on their own panel, set apart as the secure part of the page,
-// and any other method's fields (iDEAL's name, BLIK's code) on the same panel.
-.checkout-redesign-payment-tabs__fields {
+// The card fields on their own panel, set apart as the secure part of the page.
+.checkout-redesign-payment-tabs__fields.is-card {
 	// As designed: a 1% black tint with a 6% black edge, over the page.
 	background: rgba( $black, 0.01 );
 	border: 1px solid rgba( $black, 0.06 );
