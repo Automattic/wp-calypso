@@ -11,7 +11,6 @@ import '@wordpress/commands/build-style/style.css';
 import loadDevHelpers from 'calypso/lib/load-dev-helpers';
 import wpcom from 'calypso/lib/wp';
 import isDashboardEnv from '../utils/is-dashboard-env';
-import { handleOAuthCallback } from './auth/oauth-callback';
 import { loadPreferencesHelper } from './dev-tools/preferences';
 import { omnibarEvents } from './interim-omnibar/click-handlers';
 import Layout from './layout';
@@ -26,10 +25,6 @@ import 'calypso/layout/masterbar/style.scss';
 import './interim-omnibar/style.scss';
 
 function boot( config: AppConfig ) {
-	if ( handleOAuthCallback() ) {
-		return;
-	}
-
 	if ( ! isDashboardEnv() && ! isEnabled( 'dashboard/v2' ) && ! isSupportSession() ) {
 		throw new Error( 'Multi-site Dashboard is not enabled' );
 	}

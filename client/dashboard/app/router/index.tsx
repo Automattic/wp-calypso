@@ -7,12 +7,14 @@ import { startPerformanceTracking } from '../performance-tracking';
 import { createDomainsRoutes } from './domains';
 import { createEmailsRoutes } from './emails';
 import { createMeRoutes } from './me';
+import { oauthCallbackRoute } from './oauth-callback';
 import { createPluginsRoutes } from './plugins';
 import { rootRoute } from './root';
 import { createSitesRoutes } from './sites';
 import { startStoreRoute } from './start-store';
 import type { SiteTypeFeature } from '../../utils/site-type-feature-support';
 import type { AppConfig } from '../context';
+import type { User } from '@automattic/api-core';
 import type { ErrorInfo } from 'react';
 
 /**
@@ -26,11 +28,17 @@ declare module '@tanstack/react-router' {
 		 */
 		requiresSiteTypeSupport?: SiteTypeFeature;
 		availableToInaccessibleJetpackSites?: boolean;
+		/**
+		 * If true, this route is accessible without authentication.
+		 * The check is performed in rootRoute.beforeLoad against the matched routes.
+		 */
+		allowLoggedOut?: boolean;
 	}
 }
 
 interface RouteContext {
 	config?: AppConfig;
+	user?: User | null;
 }
 
 const indexRoute = createRoute( {
@@ -47,6 +55,7 @@ const createRouteTree = ( config: AppConfig ) => {
 	const children = [];
 
 	children.push( indexRoute );
+	children.push( oauthCallbackRoute );
 
 	if ( config.supports.sites ) {
 		children.push( ...createSitesRoutes( config ) );

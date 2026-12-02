@@ -16,7 +16,7 @@ import type { WPError } from '@automattic/api-core';
 
 export const AUTH_QUERY_KEY = [ 'auth', 'user' ];
 
-function getOAuthAuthorizeUrl( {
+export function getOAuthAuthorizeUrl( {
 	state,
 	next = '',
 	isLogout = false,
@@ -46,12 +46,12 @@ function getOAuthAuthorizeUrl( {
 }
 
 interface AuthContextType {
-	user: User;
+	user: User | null;
 	logout: () => Promise< void >;
 }
 export const AuthContext = createContext< AuthContextType | undefined >( undefined );
 
-async function initializeCurrentUser(): Promise< User > {
+export async function initializeCurrentUser(): Promise< User > {
 	// In support user session the `currentUser` refers to the wrong person so we should request
 	// the user object. Note we do not check `isSupportNextSession()` because in "next" support
 	// sessions the server does bootstrap the correct `currentUser`.
@@ -68,20 +68,38 @@ async function initializeCurrentUser(): Promise< User > {
 }
 
 /**
- * This component:
- * 1. Fetches and provides auth data via context
- * 2. Handles authentication checking
- * 3. Shows nothing during loading (falls back to the HTML loading screen)
- * 4. Redirects to login if unauthorized
+ * Redirect the user to the login screen (OAuth authorize URL or cookie-based login).
+ * Standalone function so it can be called from both React components and the router's beforeLoad.
+ */
+export function redirectToLogin(): void {
+	if ( config.isEnabled( 'oauth' ) ) {
+		const state = crypto.randomUUID();
+		sessionStorage.setItem( 'wpcom_oauth_state', state );
+
+		window.location.replace(
+			getOAuthAuthorizeUrl( {
+				state,
+				next: window.location.pathname + window.location.search,
+			} )
+		);
+		return;
+	}
+
+	const currentPath = window.location.href;
+	const path = config( 'wpcom_login_url' ) || '/log-in';
+	const loginUrl = `${ path }?redirect_to=${ encodeURIComponent( currentPath ) }`;
+	window.location.href = loginUrl;
+}
+
+/**
+ * Fetches and provides auth data via context.
+ * Blocks rendering while the user is loading (falls back to the HTML loading screen).
+ * On auth failure, provides user=null so the router can decide whether to redirect.
  */
 export function AuthProvider( { children }: { children: React.ReactNode } ) {
 	const authErrorHandled = useRef( false );
 	const queryClient = useQueryClient();
-	const {
-		data: user,
-		isLoading: userIsLoading,
-		isError: userIsError,
-	} = useQuery( {
+	const { data: user, isLoading: userIsLoading } = useQuery( {
 		queryKey: AUTH_QUERY_KEY,
 		queryFn: initializeCurrentUser,
 		staleTime: 30 * 60 * 1000, // Consider auth valid for 30 minutes
@@ -91,42 +109,20 @@ export function AuthProvider( { children }: { children: React.ReactNode } ) {
 		},
 	} );
 
-	const value = useMemo( () => {
-		if ( ! user ) {
-			return undefined;
-		}
-
-		return {
-			user,
-			logout: () => logout( user ),
-		};
-	}, [ user ] );
+	const value = useMemo(
+		() => ( {
+			user: user ?? null,
+			logout: user ? () => logout( user ) : () => Promise.resolve(),
+		} ),
+		[ user ]
+	);
 
 	const handleAuthError = useCallback( () => {
-		// Prevents repeated calls to redirect
 		if ( authErrorHandled.current ) {
 			return;
 		}
-
 		authErrorHandled.current = true;
-
-		if ( config.isEnabled( 'oauth' ) ) {
-			const state = crypto.randomUUID();
-			sessionStorage.setItem( 'wpcom_oauth_state', state );
-
-			window.location.replace(
-				getOAuthAuthorizeUrl( {
-					state,
-					next: window.location.pathname + window.location.search,
-				} )
-			);
-			return;
-		}
-
-		const currentPath = window.location.href;
-		const path = config( 'wpcom_login_url' ) || '/log-in';
-		const loginUrl = `${ path }?redirect_to=${ encodeURIComponent( currentPath ) }`;
-		window.location.href = loginUrl;
+		redirectToLogin();
 	}, [] );
 
 	// Subscribe to network errors and when errors occur due to being logged
@@ -168,19 +164,13 @@ export function AuthProvider( { children }: { children: React.ReactNode } ) {
 		}
 	}, [ user ] );
 
-	// Handles _all_ errors fetching the user object, regardless of whether they are
-	// `authorization_required` errors or not.
-	if ( userIsError ) {
-		if ( typeof window !== 'undefined' ) {
-			handleAuthError();
-		}
+	// Block rendering while the user is loading. The HTML loading screen stays visible.
+	if ( userIsLoading ) {
 		return null;
 	}
 
-	if ( userIsLoading || ! user ) {
-		return null;
-	}
-
+	// On error or no user, render children with user=null.
+	// The router's beforeLoad will redirect to login if the route requires auth.
 	return <AuthContext.Provider value={ value }>{ children }</AuthContext.Provider>;
 }
 
@@ -228,13 +218,16 @@ export async function logout( user: User ): Promise< void > {
 }
 
 /**
- * Custom hook to access auth context
- * The user is guaranteed to be available
+ * Custom hook to access auth context.
+ * The user is guaranteed to be non-null — this hook throws if used in a
+ * logged-out context. If your component should only be rendered on logged
+ * in routes, make sure the route's staticData is set up correctly.
+ * For routes that allow logged-out access, use `useContext(AuthContext)` directly.
  */
-export function useAuth(): AuthContextType {
+export function useAuth(): AuthContextType & { user: NonNullable< AuthContextType[ 'user' ] > } {
 	const context = useContext( AuthContext );
-	if ( context === undefined ) {
-		throw new Error( 'useAuth must be used within an AuthProvider' );
+	if ( ! context?.user ) {
+		throw new Error( 'useAuth must be used within an AuthProvider with an authenticated user' );
 	}
-	return context;
+	return context as AuthContextType & { user: NonNullable< AuthContextType[ 'user' ] > };
 }

@@ -8,10 +8,10 @@ import {
 import { resolveDeviceTypeByViewPort } from '@automattic/viewport';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { RouterProvider, type AnyRouter } from '@tanstack/react-router';
-import { useMemo, useEffect } from 'react';
+import { useContext, useMemo, useEffect } from 'react';
 import { AnalyticsProvider, type AnalyticsClient } from './analytics';
 import { getNormalizedPath, getSuperProps } from './analytics/super-props';
-import { AuthProvider, useAuth } from './auth';
+import { AuthContext, AuthProvider } from './auth';
 import { AppProvider, useAppContext } from './context';
 import { I18nProvider } from './i18n';
 import { getRouter } from './router';
@@ -25,7 +25,8 @@ function AnalyticsProviderWithClient( {
 	children: React.ReactNode;
 	router: AnyRouter;
 } ) {
-	const { user } = useAuth();
+	const auth = useContext( AuthContext );
+	const user = auth?.user ?? null;
 	const { posthog } = useAppContext();
 
 	useEffect( () => {
@@ -69,6 +70,11 @@ function AnalyticsProviderWithClient( {
 	return <AnalyticsProvider client={ analyticsClient }>{ children }</AnalyticsProvider>;
 }
 
+function RouterProviderWithAuth( { router, config }: { router: AnyRouter; config: AppConfig } ) {
+	const auth = useContext( AuthContext );
+	return <RouterProvider router={ router } context={ { config, user: auth?.user ?? null } } />;
+}
+
 function Layout( { config }: { config: AppConfig } ) {
 	const router = useMemo( () => getRouter( config ), [ config ] );
 
@@ -78,7 +84,7 @@ function Layout( { config }: { config: AppConfig } ) {
 				<AuthProvider>
 					<I18nProvider>
 						<AnalyticsProviderWithClient router={ router }>
-							<RouterProvider router={ router } context={ { config } } />
+							<RouterProviderWithAuth router={ router } config={ config } />
 						</AnalyticsProviderWithClient>
 					</I18nProvider>
 				</AuthProvider>
