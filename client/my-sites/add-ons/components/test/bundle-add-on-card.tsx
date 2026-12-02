@@ -394,8 +394,11 @@ describe( 'BundleAddOnCard', () => {
 		transferStatus = 'error';
 		await elapse( POLL_INTERVAL_MS );
 
-		expect( container.querySelector( '.components-notice' ) ).toHaveTextContent(
-			'We could not prepare your site for this extension. Please try again.'
+		// The poll can land at the last moment of `elapse()`, so wait for the render.
+		await waitFor( () =>
+			expect( container.querySelector( '.components-notice' ) ).toHaveTextContent(
+				'We could not prepare your site for this extension. Please try again.'
+			)
 		);
 	} );
 
