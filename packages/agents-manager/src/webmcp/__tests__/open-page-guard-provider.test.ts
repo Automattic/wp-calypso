@@ -13,6 +13,7 @@ const READ_STATE = 'agents-manager/get-editor-state';
 const OPEN_PAGE = 'agents-manager/open-page';
 const PAGE_TITLE = { entityType: 'postType', entityName: 'page', recordId: 1, record: {} };
 const SITE_TITLE = { entityType: 'root', entityName: 'site', recordId: 'site_title', record: {} };
+const MENU = { entityType: 'postType', entityName: 'wp_navigation', recordId: 7, record: {} };
 
 const executeAbility = vi.fn();
 const toolProvider: ToolProvider = { getAbilities: vi.fn(), executeAbility };
@@ -51,6 +52,7 @@ describe( 'withOpenPageGuard', () => {
 			READ_STATE,
 			{ editEntities: [ SITE_TITLE, PAGE_TITLE ] },
 		],
+		[ RENAME, ' of the page title and a menu', READ_STATE, { editEntities: [ MENU, PAGE_TITLE ] } ],
 	] )(
 		'refuses %s%s on another page after %s, until that page is read',
 		async ( edit, _case, read, input ) => {
@@ -66,8 +68,12 @@ describe( 'withOpenPageGuard', () => {
 		}
 	);
 
-	it( 'runs a site title edit before any read', async () => {
-		expect( await call( RENAME, { editEntities: [ SITE_TITLE ] } ) ).toBe( success );
+	it.each( [
+		[ 'a site title', [ SITE_TITLE ] ],
+		[ 'a menu', [ MENU ] ],
+		[ 'a site title and a menu', [ SITE_TITLE, MENU ] ],
+	] )( 'runs an edit of %s before any read', async ( _case, editEntities ) => {
+		expect( await call( RENAME, { editEntities } ) ).toBe( success );
 	} );
 
 	it( 'runs an edit once the page last read is open again', async () => {
