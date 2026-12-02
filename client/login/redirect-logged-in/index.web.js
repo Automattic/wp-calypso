@@ -48,15 +48,16 @@ function isUnsafeInternalUrl( url ) {
 	}
 }
 
-export default function redirectLoggedIn( context, next ) {
+export default function redirectLoggedIn( context, next, { allowSubscriptionAccountSwitch } = {} ) {
 	const state = context.store.getState();
 	const userLoggedIn = isUserLoggedIn( state );
 
 	if ( userLoggedIn ) {
-		const params = context?.querystring ? context.query : context?.state || context?.query || {};
+		const params = context.querystring ? context.query : context.state || context.query;
 
 		if (
-			isConfirmSubscriptionRedirect( params.redirect_to ) &&
+			allowSubscriptionAccountSwitch &&
+			isConfirmSubscriptionRedirect( params?.redirect_to ) &&
 			isDifferentEmail( getCurrentUserEmail( state ), params.email )
 		) {
 			next();

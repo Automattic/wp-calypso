@@ -14,6 +14,7 @@ vi.mock( 'calypso/state/current-user/selectors', () => ( {
 describe( 'redirectLoggedIn', () => {
 	let context;
 	let next;
+	const magicLinkOptions = { allowSubscriptionAccountSwitch: true };
 
 	describe( 'when user is logged in', () => {
 		beforeEach( () => {
@@ -91,19 +92,36 @@ describe( 'redirectLoggedIn', () => {
 			expect( window.location ).toBe( '/home' );
 		} );
 
+		test( 'redirects outside magic-link use even when a subscription confirmation email differs', () => {
+			getCurrentUserEmail.mockReturnValue( 'alice@example.com' );
+			const redirectTo = 'https://subscribe.wordpress.com/?email=bob%40example.com&activate=abc123';
+
+			redirectLoggedIn(
+				{ ...context, query: { email: 'bob@example.com', redirect_to: redirectTo } },
+				next
+			);
+
+			expect( next ).not.toHaveBeenCalled();
+			expect( window.location ).toBe( redirectTo );
+		} );
+
 		test( 'calls next without redirecting for a confirm-subscription link targeting a different email', () => {
 			getCurrentUserEmail.mockReturnValue( 'alice@example.com' );
 			const initialLocation = window.location;
+			const query = {
+				email: 'bob@example.com',
+				redirect_to: 'https://subscribe.wordpress.com/?email=bob%40example.com&activate=abc123',
+			};
 
 			redirectLoggedIn(
 				{
 					...context,
-					query: {
-						email: 'bob@example.com',
-						redirect_to: 'https://subscribe.wordpress.com/?email=bob%40example.com&activate=abc123',
-					},
+					querystring: new URLSearchParams( query ).toString(),
+					state: {},
+					query,
 				},
-				next
+				next,
+				magicLinkOptions
 			);
 
 			expect( next ).toHaveBeenCalledTimes( 1 );
@@ -123,7 +141,8 @@ describe( 'redirectLoggedIn', () => {
 						redirect_to: redirectTo,
 					},
 				},
-				next
+				next,
+				magicLinkOptions
 			);
 
 			expect( next ).not.toHaveBeenCalled();
@@ -144,7 +163,8 @@ describe( 'redirectLoggedIn', () => {
 						redirect_to: 'https://subscribe.wordpress.com/?email=bob%40example.com&activate=abc123',
 					},
 				},
-				next
+				next,
+				magicLinkOptions
 			);
 
 			expect( next ).toHaveBeenCalledTimes( 1 );
@@ -162,7 +182,8 @@ describe( 'redirectLoggedIn', () => {
 						redirect_to: redirectTo,
 					},
 				},
-				next
+				next,
+				magicLinkOptions
 			);
 
 			expect( next ).not.toHaveBeenCalled();
@@ -181,7 +202,8 @@ describe( 'redirectLoggedIn', () => {
 						redirect_to: redirectTo,
 					},
 				},
-				next
+				next,
+				magicLinkOptions
 			);
 
 			expect( next ).not.toHaveBeenCalled();

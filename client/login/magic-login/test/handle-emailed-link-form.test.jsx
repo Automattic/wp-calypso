@@ -234,7 +234,7 @@ describe( 'HandleEmailedLinkForm confirm-subscription account mismatch', () => {
 		emailAddress: 'bob@example.com',
 		token: 'a-token',
 		redirectTo,
-		redirectToOriginal: '',
+		redirectToOriginal: redirectTo,
 		transition: true,
 		activate: 'abc123',
 		currentUser: { email: 'alice@example.com', username: 'alice' },
@@ -271,7 +271,7 @@ describe( 'HandleEmailedLinkForm confirm-subscription account mismatch', () => {
 		const switchButton = screen.getByRole( 'button', { name: 'Switch accounts and confirm' } );
 		await user.click( switchButton );
 
-		expect( mismatchProps.fetchMagicLoginAuthenticate ).toHaveBeenCalledWith(
+		expect( mismatchProps.fetchMagicLoginAuthenticate ).toHaveBeenCalledExactlyOnceWith(
 			'a-token',
 			redirectTo,
 			null

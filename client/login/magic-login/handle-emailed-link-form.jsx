@@ -134,11 +134,7 @@ export class HandleEmailedLinkForm extends Component {
 			? getGravatarOAuth2Flow( this.props.oauth2Client )
 			: null;
 
-		this.props.fetchMagicLoginAuthenticate(
-			this.props.token,
-			this.props.redirectToOriginal || this.props.redirectTo,
-			flow
-		);
+		this.props.fetchMagicLoginAuthenticate( this.props.token, this.props.redirectToOriginal, flow );
 	};
 
 	// Accepts `props` because `this.props` is not yet updated when called from
