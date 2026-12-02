@@ -67,7 +67,10 @@ function startAcceptance( siteId: string, inviteKey: string, dispatch: CalypsoDi
 
 		try {
 			const accepted: { site?: Pick< SiteDetails, 'ID' | 'site_owner' > } = await dispatch(
-				acceptInvite( { ...invite, inviteKey }, null, { showNotices: false } )
+				acceptInvite( { ...invite, inviteKey }, null, {
+					showNotices: false,
+					waitForUserRefresh: false,
+				} )
 			);
 			const site = accepted?.site;
 			return {

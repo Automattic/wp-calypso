@@ -49,6 +49,27 @@ it.each( [ undefined, { showNotices: false } ] )(
 	}
 );
 
+it( 'waits for the account refresh by default before completing acceptance', async () => {
+	let finishRefresh;
+	const refresh = new Promise( ( resolve ) => {
+		finishRefresh = resolve;
+	} );
+	const dispatch = vi.fn( ( action ) =>
+		action.type === 'FETCH_CURRENT_USER' ? refresh : action
+	);
+	const data = { site: { ID: 8 } };
+	wpcom.req.get.mockResolvedValue( data );
+
+	const acceptance = acceptInvite( invite, null )( dispatch );
+	await Promise.resolve();
+	expect( dispatch ).toHaveBeenCalledWith( fetchCurrentUser() );
+	expect( recordTracksEvent ).not.toHaveBeenCalled();
+
+	finishRefresh();
+	await expect( acceptance ).resolves.toBe( data );
+	expect( recordTracksEvent ).toHaveBeenCalledWith( 'calypso_invite_accepted', expect.anything() );
+} );
+
 it.each( [ undefined, { showNotices: false } ] )(
 	'rejects an invite with options %j',
 	async ( options ) => {

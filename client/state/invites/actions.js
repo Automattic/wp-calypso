@@ -252,7 +252,11 @@ export function disableInviteLinks( siteId ) {
 	};
 }
 
-export function acceptInvite( invite, emailVerificationSecret, { showNotices = true } = {} ) {
+export function acceptInvite(
+	invite,
+	emailVerificationSecret,
+	{ showNotices = true, waitForUserRefresh = true } = {}
+) {
 	return async ( dispatch ) => {
 		try {
 			const data = await wpcom.req.get(
@@ -267,7 +271,10 @@ export function acceptInvite( invite, emailVerificationSecret, { showNotices = t
 
 			if ( invite.role !== 'follower' && invite.role !== 'viewer' ) {
 				dispatch( receiveSite( data.site ) );
-				await dispatch( fetchCurrentUser() );
+				const userRefresh = dispatch( fetchCurrentUser() );
+				if ( waitForUserRefresh ) {
+					await userRefresh;
+				}
 			}
 
 			if ( showNotices && ! invite.site.is_vip && ! invite.site.is_wpforteams_site ) {
