@@ -2,6 +2,7 @@ import { HostingFeatures } from '@automattic/api-core';
 import { siteBySlugQuery, siteEdgeRulesQuery } from '@automattic/api-queries';
 import { useQuery, useSuspenseQuery } from '@tanstack/react-query';
 import {
+	__experimentalHStack as HStack,
 	__experimentalHeading as Heading,
 	__experimentalVStack as VStack,
 	Spinner,
@@ -15,6 +16,7 @@ import { Notice } from '../../../../../components/notice';
 import { PageHeader } from '../../../../../components/page-header';
 import PageLayout from '../../../../../components/page-layout';
 import { Text } from '../../../../../components/text';
+import { UnreleasedBadge } from '../../../../../components/unreleased-badge';
 import RuleItem from '../../../../../sites/edge-rules/components/rule-item';
 import EdgeRulesTroubleshooting from '../../../../../sites/edge-rules/components/troubleshooting';
 import {
@@ -92,7 +94,12 @@ function EdgeRulesList( { site }: { site: Site } ) {
 		<PageLayout
 			header={
 				<PageHeader
-					title={ TITLE() }
+					title={
+						<HStack as="span" spacing={ 2 } justify="flex-start" expanded={ false }>
+							<span>{ TITLE() }</span>
+							<UnreleasedBadge />
+						</HStack>
+					}
 					description={ DESCRIPTION() }
 					actions={
 						quota && (
