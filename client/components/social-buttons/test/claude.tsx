@@ -69,11 +69,12 @@ function createTestStore( query: Record< string, string > = {} ) {
 		actions.push( action );
 		return next( action );
 	};
+	const reducer = initialReducer.addReducer!( [ 'login' ], loginReducer ).addReducer!(
+		[ 'route' ],
+		routeReducer
+	).addReducer!( [ 'notices' ], noticesReducer );
 	const store = createStore(
-		initialReducer
-			.addReducer( [ 'login' ], loginReducer )
-			.addReducer( [ 'route' ], routeReducer )
-			.addReducer( [ 'notices' ], noticesReducer ),
+		reducer,
 		{ route: { query: { initial: query, current: query } } } as object,
 		applyMiddleware( thunk, capture )
 	);
