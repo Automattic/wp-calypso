@@ -140,6 +140,9 @@ import type { MinimalRequestCartProduct } from '@automattic/shopping-cart';
 import type { IAppState } from 'calypso/state/types';
 import './style.scss';
 
+// Matches `CREDITS_UPGRADE_SOURCE` in `@automattic/agents-manager`.
+const AI_CREDITS_UPGRADE_SOURCE = 'wp_ai_credits';
+
 const loadBlackFriday2026Banner = () =>
 	import(
 		/* webpackChunkName: "async-load-calypso-blocks-black-friday-2026-banner" */ 'calypso/blocks/black-friday-2026-banner'
@@ -843,6 +846,10 @@ const PlansFeaturesMain = ( {
 
 	const eligibleForFreeHostingTrial = useSelector( isUserEligibleForFreeHostingTrial );
 
+	// The WordPress Agent's Upgrade button opens the plans page with this source when the site runs
+	// out of AI credits, so the grid shows what each plan includes.
+	const showAiCredits = checkoutAttribution?.source === AI_CREDITS_UPGRADE_SOURCE;
+
 	// Prefetch the list of features lost in the downgrade before opening the
 	// confirmation modal. The downgrade button stays in its busy state (the action
 	// callback awaits this) until the data is ready, so the modal opens already
@@ -1123,6 +1130,7 @@ const PlansFeaturesMain = ( {
 		isInSignup,
 		usePlansGridRedesignNewDescription,
 		showBillingDescriptionForIncreasedRenewalPrice: renewalPricingVariation,
+		showAiCredits,
 	} );
 
 	const gridPlansForComparisonGrid = useMemo(
@@ -1163,6 +1171,7 @@ const PlansFeaturesMain = ( {
 		useMcpFeature,
 		showBillingDescriptionForIncreasedRenewalPrice: renewalPricingVariation,
 		hideFreeDomainBadge: isDomainMove,
+		showAiCredits,
 	} );
 
 	// A site-meta intent (e.g. newsletter) can leave nothing to upgrade to once the
@@ -1859,6 +1868,7 @@ const PlansFeaturesMain = ( {
 													featureGroupMap={ featureGroupMapForComparisonGrid }
 													enableTermSavingsPriceDisplay={ enableTermSavingsPriceDisplay }
 													showSimplifiedBillingDescription={ isInSignup }
+													showAiCredits={ showAiCredits }
 												/>
 											) }
 											<ComparisonGridToggle
