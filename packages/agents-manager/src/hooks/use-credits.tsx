@@ -78,7 +78,7 @@ interface MockCreditsSeed {
 const MOCK_COST_PER_MESSAGE = 5;
 const TOP_UP_CONFIRMATION_DURATION = 5000;
 
-/** A 5xx or a network error is read again after each of these, so a metered site doesn't look unmetered. */
+/** A 5xx, a network error or an unreadable answer is read again after each of these, so a metered site doesn't look unmetered. */
 const RETRY_DELAYS_MS = [ 2000, 5000, 15000 ];
 
 /**
@@ -118,9 +118,7 @@ function isTerminalUpdate( update: TaskUpdate ): boolean {
 function canReadBalance< Scope extends { siteId?: number; authProvider?: AuthProvider } >(
 	scope: Scope
 ): scope is Scope & { siteId: number; authProvider: AuthProvider } {
-	return (
-		!! scope.siteId && !! scope.authProvider && getAgentsManagerInlineData()?.isMetered !== false
-	);
+	return !! scope.siteId && !! scope.authProvider && ! isKnownUnmetered();
 }
 
 /** Whether the host says the site has no AI credits. Absent means the balance read decides. */
@@ -208,8 +206,8 @@ export type CreditsCommandReply =
  * ends while it shows, confirms it, since credits bought in another tab would
  * otherwise greet the user as a stale zero.
  * Pages the host says aren't metered don't ask; a balance a turn reports still
- * shows. A 5xx or a network error keeps the balance shown, except a zero still
- * awaiting confirmation, which it drops, and is read again a few times; a 404
+ * shows. A 5xx, a network error or an unreadable answer keeps the balance shown, except a
+ * zero still awaiting confirmation, which it drops, and is read again a few times; a 404
  * means the site has no AI credits.
  */
 export function useCredits( {
@@ -496,7 +494,6 @@ export function useCredits( {
 				retry.current.timer = setTimeout( () => void refreshBalance(), delay );
 			}
 		};
-		let response: Response | undefined;
 
 		try {
 			const headers = await authProvider();
@@ -505,7 +502,7 @@ export function useCredits( {
 				return;
 			}
 
-			response = await fetch(
+			const response = await fetch(
 				`${ API_BASE_URL }/wpcom/v2/sites/${ scope.siteId }/ai/credits?_locale=${ encodeURIComponent(
 					locale
 				) }`,
@@ -541,20 +538,9 @@ export function useCredits( {
 				invalidateBalance();
 			}
 		} catch {
-			if ( ! isCurrent() ) {
-				return;
-			}
-
-			const isNetworkFailure = ! response;
-
-			if ( isNetworkFailure ) {
+			if ( isCurrent() ) {
 				retryLater();
-				return;
 			}
-
-			retry.current.attempt = 0;
-			setReadOutcome( { scope, outcome: 'failed' } );
-			invalidateBalance();
 		} finally {
 			if ( balanceRequest.current === controller ) {
 				balanceRequest.current = undefined;

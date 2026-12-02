@@ -1381,6 +1381,23 @@ it( 'reads again after a failed opening read and shows the meter once a retry an
 	await act( () => vi.advanceTimersByTimeAsync( 5000 ) );
 	expect( props( result.current ).status.remaining ).toBe( 2450 );
 } );
+it( 'keeps the balance and reads again after an answer it can’t parse', async () => {
+	fetchMock.mockResolvedValueOnce( response( creditSnapshot() ) );
+	const { result } = renderCredits();
+	await flush();
+	fetchMock.mockResolvedValueOnce( {
+		ok: true,
+		status: 200,
+		json: () => Promise.reject( new SyntaxError( 'Unexpected token' ) ),
+	} );
+	act( () => window.dispatchEvent( new Event( 'focus' ) ) );
+	await flush();
+	expect( props( result.current ).status.remaining ).toBe( 2450 );
+
+	fetchMock.mockResolvedValueOnce( response( creditSnapshot() ) );
+	await act( () => vi.advanceTimersByTimeAsync( 2000 ) );
+	expect( fetchMock ).toHaveBeenCalledTimes( 3 );
+} );
 it( 'stops reading again after three failed retries', async () => {
 	fetchMock.mockResolvedValue( { ok: false, status: 503 } );
 	renderCredits();
