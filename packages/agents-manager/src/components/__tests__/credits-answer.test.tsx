@@ -1,6 +1,7 @@
 import { act, render, screen } from '@testing-library/react';
 import { vi } from 'vitest';
 import { creditSnapshot } from '../../utils/__tests__/fixtures/credit-snapshot';
+import { localNumber } from '../../utils/__tests__/fixtures/local-number';
 import { buildLiveCreditsStatus } from '../../utils/live-credits';
 import { CreditsAnswer, CreditsMessage } from '../credits-answer';
 
@@ -14,6 +15,16 @@ const status = buildLiveCreditsStatus(
 		credits_available: 72000,
 		top_up_credits_purchased: 100000,
 		top_up_credits_remaining: 60000,
+	} )
+);
+const personal = buildLiveCreditsStatus(
+	creditSnapshot( {
+		plan_tier: 'personal',
+		credits_limit: 10000,
+		credits_used: 2000,
+		credits_remaining: 8000,
+		upgrade_plan_tier: 'premium',
+		upgrade_credits_limit: 30000,
 	} )
 );
 const upgrade = {
@@ -80,14 +91,21 @@ describe( 'CreditsAnswer', () => {
 		] );
 	} );
 
-	it( 'offers Upgrade and Add credits as links that open a new tab and record the click', () => {
-		render( <CreditsAnswer { ...answer } actions={ [ upgrade, addCredits ] } /> );
+	it( 'says what Upgrade and Add credits get, as links that open a new tab and record the click', () => {
+		render(
+			<CreditsAnswer { ...answer } status={ personal } actions={ [ upgrade, addCredits ] } />
+		);
 
-		expect( screen.getByText( 'Need more?' ) ).toBeVisible();
-		expect(
-			screen.getByText( 'Upgrade your hosting plan or directly buy more credits' )
-		).toBeVisible();
-		const link = screen.getByRole( 'link', { name: 'Upgrade' } );
+		expect( screen.getByText( /all Premium features/ ) ).toHaveTextContent(
+			`Upgrade to Premium: all Premium features, plus ${ localNumber(
+				30000
+			) } credits every month, up from your ${ localNumber( 10000 ) }.`
+		);
+		expect( screen.getByText( /one time/ ) ).toHaveTextContent(
+			`Add credits: ${ localNumber( 100000 ) } credits, one time. They never expire.`
+		);
+		expect( screen.queryByText( /hosting plan|Need more/ ) ).not.toBeInTheDocument();
+		const link = screen.getByRole( 'link', { name: 'Upgrade to Premium' } );
 		expect( link ).toHaveAttribute( 'href', upgrade.href );
 		expect( link ).toHaveAttribute( 'target', '_blank' );
 		expect( screen.getByRole( 'link', { name: 'Add credits' } ) ).toHaveAttribute(
@@ -98,28 +116,39 @@ describe( 'CreditsAnswer', () => {
 		expect( upgrade.onClick ).toHaveBeenCalledTimes( 1 );
 	} );
 
+	// A balance from before the server named the plan.
+	it( 'offers a general upgrade when the balance names no plan', () => {
+		render( <CreditsAnswer { ...answer } actions={ [ upgrade ] } /> );
+
+		expect( screen.getByText( /more credits every month/ ) ).toHaveTextContent(
+			'Upgrade your plan: more credits every month.'
+		);
+		expect( screen.getByRole( 'link', { name: 'Upgrade' } ) ).toBeVisible();
+	} );
+
 	it( 'offers only a credits pack where there is no upgrade', () => {
 		render( <CreditsAnswer { ...answer } actions={ [ addCredits ] } /> );
 
-		expect(
-			screen.getByText( 'Add a credits pack for more. Top-ups never expire.' )
-		).toBeVisible();
+		expect( screen.getByText( /one time/ ) ).toHaveTextContent(
+			`Add credits: ${ localNumber( 100000 ) } credits, one time. They never expire.`
+		);
 		expect( screen.getByRole( 'link', { name: 'Add credits' } ) ).toBeVisible();
-		expect( screen.queryByRole( 'link', { name: 'Upgrade' } ) ).not.toBeInTheDocument();
+		expect( screen.queryByRole( 'link', { name: /Upgrade/ } ) ).not.toBeInTheDocument();
 	} );
 
 	it( 'says who to ask instead of showing a button', () => {
 		render( <CreditsAnswer { ...answer } purchaseHint="Ask a site admin to add more." /> );
 
 		expect( screen.getByText( 'Ask a site admin to add more.' ) ).toBeVisible();
-		expect( screen.queryByText( /Top-ups never expire/ ) ).not.toBeInTheDocument();
+		expect( screen.queryByText( /They never expire/ ) ).not.toBeInTheDocument();
 		expect( screen.queryByRole( 'link' ) ).not.toBeInTheDocument();
 	} );
 
-	it( 'shows no purchase card when it isn’t known who may buy', () => {
+	it( 'offers nothing when it isn’t known who may buy', () => {
 		render( <CreditsAnswer { ...answer } /> );
 
-		expect( screen.queryByText( 'Need more?' ) ).not.toBeInTheDocument();
+		expect( screen.queryByText( /every month|They never expire/ ) ).not.toBeInTheDocument();
+		expect( screen.queryByRole( 'link' ) ).not.toBeInTheDocument();
 	} );
 
 	it( 'announces a new answer to screen readers', () => {

@@ -1,8 +1,9 @@
 import { Button, VisuallyHidden } from '@wordpress/components';
-import { useEffect, useState } from '@wordpress/element';
+import { createInterpolateElement, useEffect, useState } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
 import { type CreditsStatus, formatCreditsShort } from '../../utils/credits';
 import { getCreditsAnswerSummary, getTopUpCreditsRemaining } from '../../utils/credits-command';
+import { getCreditsOffer } from '../../utils/credits-offer';
 import type { CreditsAnswerAction } from '../../hooks/use-credits';
 import './style.scss';
 
@@ -37,13 +38,15 @@ export function CreditsMessage( { text, createdAt }: { text: string; createdAt: 
 
 /**
  * The thread's answer to `/credits`: a table of where the site's credits stand, as of the ask, and
- * a card with the purchase the composer's credits popover offers, or who to ask.
+ * below it what each purchase the composer's credits popover offers gets, or who to ask.
  */
 export function CreditsAnswer( { status, resetDate, actions, purchaseHint, createdAt }: Props ) {
 	const plan = status.pools.find( ( pool ) => pool.id === 'plan' );
 	const topUps = getTopUpCreditsRemaining( status );
-	const canUpgrade = actions.some( ( action ) => action.kind === 'upgrade' );
-	const hasNeedMore = actions.length > 0 || !! purchaseHint;
+	const offers = actions.map( ( action ) => ( {
+		action,
+		offer: getCreditsOffer( action.kind, status ),
+	} ) );
 
 	// A live region announces what changes after it is in the page, not what it starts with.
 	const [ announcement, setAnnouncement ] = useState( '' );
@@ -109,41 +112,33 @@ export function CreditsAnswer( { status, resetDate, actions, purchaseHint, creat
 					</tbody>
 				</table>
 			</div>
-			{ hasNeedMore && (
-				<section className="agents-manager-credits-answer__card agents-manager-credits-answer__need-more">
-					<h3 className="agents-manager-credits-answer__heading">
-						{ __( 'Need more?', __i18n_text_domain__ ) }
-					</h3>
-					{ actions.length > 0 && (
-						<p>
-							{ canUpgrade
-								? __(
-										'Upgrade your hosting plan or directly buy more credits',
-										__i18n_text_domain__
-									)
-								: __( 'Add a credits pack for more. Top-ups never expire.', __i18n_text_domain__ ) }
+			{ ( offers.length > 0 || purchaseHint ) && (
+				<div className="agents-manager-credits-answer__offers">
+					{ offers.map( ( { action, offer } ) => (
+						<p key={ action.kind }>
+							{ createInterpolateElement( offer.description, { strong: <strong /> } ) }
 						</p>
-					) }
+					) ) }
 					{ purchaseHint && <p>{ purchaseHint }</p> }
-					{ actions.length > 0 && (
+					{ offers.length > 0 && (
 						<div className="agents-manager-credits-answer__actions">
-							{ actions.map( ( action ) => (
+							{ offers.map( ( { action, offer } ) => (
 								<Button
 									key={ action.kind }
 									variant={
-										actions.length === 1 || action.kind === 'upgrade' ? 'primary' : 'secondary'
+										offers.length === 1 || action.kind === 'upgrade' ? 'primary' : 'secondary'
 									}
 									href={ action.href }
 									target={ action.target }
 									rel={ action.rel }
 									onClick={ action.onClick }
 								>
-									{ action.label }
+									{ offer.label ?? action.label }
 								</Button>
 							) ) }
 						</div>
 					) }
-				</section>
+				</div>
 			) }
 		</div>
 	);
