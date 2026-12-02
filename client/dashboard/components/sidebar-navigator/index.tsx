@@ -91,7 +91,10 @@ function SidebarNavigatorBase( { children }: SidebarNavigatorProps ) {
 	const { canScrollUp, canScrollDown } = useScrollEdges( scrollRef, contentRef );
 
 	// Each screen starts at the top, so opening a site doesn't hide its header
-	// (Back to Sites) above where the last screen was scrolled to.
+	// (Back to Sites) above where the last screen was scrolled to. The router's
+	// scroll restoration would carry the old position over too, so each screen
+	// gets its own restoration ID: moving within a screen keeps its place, and
+	// going back restores it, but a new screen isn't handed another's position.
 	useLayoutEffect( () => {
 		if ( scrollRef.current ) {
 			scrollRef.current.scrollTop = 0;
@@ -102,6 +105,7 @@ function SidebarNavigatorBase( { children }: SidebarNavigatorProps ) {
 		<SidebarNavigatorContext.Provider value={ contextValue }>
 			<div
 				ref={ scrollRef }
+				data-scroll-restoration-id={ `sidebar-navigator-${ activePath }` }
 				className={ clsx( 'dashboard-sidebar-navigator', {
 					'can-scroll-up': canScrollUp,
 					'can-scroll-down': canScrollDown,

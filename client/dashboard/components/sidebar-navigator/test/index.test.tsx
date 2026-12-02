@@ -35,11 +35,13 @@ test( 'a new screen starts scrolled to the top', async () => {
 	const router = createRouter( {
 		routeTree: rootRoute.addChildren( [ indexRoute, siteRoute ] ),
 		history: createMemoryHistory( { initialEntries: [ '/' ] } ),
+		scrollRestoration: true,
 	} );
 	const { container } = render( <RouterProvider router={ router } /> );
 	await screen.findByText( 'Sites menu' );
 	const scroller = container.querySelector( '.dashboard-sidebar-navigator' ) as HTMLElement;
 	scroller.scrollTop = 300;
+	scroller.dispatchEvent( new Event( 'scroll' ) );
 	expect( scroller.scrollTop ).toBe( 300 );
 	await act( () => router.navigate( { to: '/sites/$siteSlug', params: { siteSlug: 'a' } } ) );
 	await screen.findByText( 'Back to Sites' );
