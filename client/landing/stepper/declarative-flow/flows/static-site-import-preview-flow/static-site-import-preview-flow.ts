@@ -85,7 +85,10 @@ const getSource = ( query: URLSearchParams ) => query.get( 'from' )?.trim() || '
 function useSource() {
 	const { get } = useFlowState< typeof initialize >();
 	const identified = get( STEPS.SITE_MIGRATION_IDENTIFY.slug );
-	const identifiedUrl = identified?.action === 'upload_zip' ? undefined : identified;
+	const identifiedUrl =
+		identified?.action === 'upload_zip' || identified?.action === 'upload_wordpress_file'
+			? undefined
+			: identified;
 	const query = useQuery();
 	const urlSource = getSource( query );
 	if ( urlSource ) {
@@ -357,7 +360,11 @@ const staticSiteImportPreview: FlowV2< typeof initialize > = {
 
 			switch ( slug ) {
 				case STEPS.SITE_MIGRATION_IDENTIFY.slug: {
-					if ( providedDependencies?.action === 'upload_zip' ) {
+					// Uploads happen only in the site migration flow.
+					if (
+						providedDependencies?.action === 'upload_zip' ||
+						providedDependencies?.action === 'upload_wordpress_file'
+					) {
 						return;
 					}
 					const {
