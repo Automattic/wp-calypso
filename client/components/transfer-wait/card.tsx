@@ -18,6 +18,10 @@ import {
 import { INSTALL_STAGES } from './get-install-stage';
 import { useInstallProgress } from './use-install-progress';
 
+// Matches the wp-admin transfer wait: help is offered once the whole wait, whichever stage is
+// dragging, has outrun a healthy transfer.
+const GET_HELP_AFTER_SECONDS = 90;
+
 /**
  * The transfer wait: a heading, one sentence naming the stage the transfer is actually in, a
  * single real overall bar, and the “what to expect” card. The bar creeps inside the stage the
@@ -31,6 +35,7 @@ export default function TransferWaitCard( {
 	isPluginInstall = true,
 	siteSlug,
 	productSlug,
+	onGetHelp,
 }: {
 	transferStatus: string | null;
 	fallbackStep?: number;
@@ -39,14 +44,16 @@ export default function TransferWaitCard( {
 	isPluginInstall?: boolean;
 	siteSlug?: string | null;
 	productSlug?: string;
+	onGetHelp?: () => void;
 } ) {
 	const translate = useTranslate();
-	const { stage, stageElapsed, isOverrun, isStalled, overallProgress } = useInstallProgress( {
-		transferStatus,
-		fallbackStep,
-		startedAt,
-		hasTimedOut,
-	} );
+	const { stage, elapsed, stageElapsed, isOverrun, isStalled, overallProgress } =
+		useInstallProgress( {
+			transferStatus,
+			fallbackStep,
+			startedAt,
+			hasTimedOut,
+		} );
 	const stageKey = INSTALL_STAGES[ stage ].key;
 	const stageTitles = useStageTitles();
 	const sentences = useStageSentences( isPluginInstall );
@@ -86,6 +93,7 @@ export default function TransferWaitCard( {
 	}
 
 	const showEscape = isStalled && !! siteSlug;
+	const showGetHelp = !! onGetHelp && elapsed > GET_HELP_AFTER_SECONDS;
 
 	return (
 		<div className="transfer-wait">
@@ -110,22 +118,31 @@ export default function TransferWaitCard( {
 						<Progress.Indicator />
 					</Progress.Track>
 				</Progress.Root>
-				{ showEscape && (
-					<Button
-						className="transfer-wait__escape"
-						variant="link"
-						href={ isPluginInstall ? `/plugins/${ siteSlug }` : `/sites/${ siteSlug }` }
-						onClick={ () =>
-							recordTracksEvent( 'calypso_transfer_wait_stalled_click', {
-								wait_type: waitType,
-								reason: hasTimedOut ? 'deadline' : 'finishing',
-								...( productSlug ? { product_slug: productSlug } : {} ),
-								stage_seconds: Math.round( stageElapsedRef.current ),
-							} )
-						}
-					>
-						{ stalledActionLabel }
-					</Button>
+				{ ( showEscape || showGetHelp ) && (
+					<div className="transfer-wait__actions">
+						{ showEscape && (
+							<Button
+								className="transfer-wait__escape"
+								variant="link"
+								href={ isPluginInstall ? `/plugins/${ siteSlug }` : `/sites/${ siteSlug }` }
+								onClick={ () =>
+									recordTracksEvent( 'calypso_transfer_wait_stalled_click', {
+										wait_type: waitType,
+										reason: hasTimedOut ? 'deadline' : 'finishing',
+										...( productSlug ? { product_slug: productSlug } : {} ),
+										stage_seconds: Math.round( stageElapsedRef.current ),
+									} )
+								}
+							>
+								{ stalledActionLabel }
+							</Button>
+						) }
+						{ showGetHelp && (
+							<Button __next40pxDefaultSize variant="secondary" onClick={ onGetHelp }>
+								{ translate( 'Get help' ) }
+							</Button>
+						) }
+					</div>
 				) }
 			</div>
 			<ExpectationChecklist
