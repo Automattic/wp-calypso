@@ -1,14 +1,15 @@
 import config, { isEnabled } from '@automattic/calypso-config';
-import { needsPreviousAgencyDashboard } from '../dashboard-opt-in';
+import { vi } from 'vitest';
+import { canOpenAgencyDashboardPage, needsPreviousAgencyDashboard } from '../dashboard-opt-in';
 
-jest.mock( '@automattic/calypso-config', () => ( {
+vi.mock( '@automattic/calypso-config', () => ( {
 	__esModule: true,
-	default: jest.fn(),
-	isEnabled: jest.fn(),
+	default: vi.fn(),
+	isEnabled: vi.fn(),
 } ) );
 
-const mockedConfig = jest.mocked( config );
-const mockedIsEnabled = jest.mocked( isEnabled );
+const mockedConfig = vi.mocked( config );
+const mockedIsEnabled = vi.mocked( isEnabled );
 
 describe( 'needsPreviousAgencyDashboard', () => {
 	beforeEach( () => {
@@ -42,4 +43,31 @@ describe( 'needsPreviousAgencyDashboard', () => {
 			expect( needsPreviousAgencyDashboard( { billing_system: 'legacy' } ) ).toBe( false );
 		}
 	);
+} );
+
+describe( 'canOpenAgencyDashboardPage', () => {
+	beforeEach( () => {
+		mockedIsEnabled.mockReturnValue( true );
+	} );
+
+	test.each( [ 'opt-in', 'opt-out', 'unset', 'forced-opt-in' ] as const )(
+		'opens the page for %s',
+		( value ) => {
+			expect(
+				canOpenAgencyDashboardPage( {
+					billing_system: 'billingdragon',
+					dashboard_opt_in: { value, updated_at: '' },
+				} )
+			).toBe( true );
+		}
+	);
+
+	test( 'keeps agencies placed on the classic dashboard out', () => {
+		expect(
+			canOpenAgencyDashboardPage( {
+				billing_system: 'billingdragon',
+				dashboard_opt_in: { value: 'forced-opt-out', updated_at: '' },
+			} )
+		).toBe( false );
+	} );
 } );

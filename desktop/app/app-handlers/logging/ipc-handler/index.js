@@ -1,4 +1,5 @@
 const { ipcMain: ipc } = require( 'electron' );
+const { isTrustedSender, policies } = require( '../../../lib/trusted-sender' );
 
 module.exports = {
 	/**
@@ -12,13 +13,12 @@ module.exports = {
 	 * if one doesn't exist). Logger references are tracked in the `loggers`
 	 * object and keyed by `namespace`.
 	 * @param {string} namespace Namespace of the logger to be used or initialized.
-	 * @param {Object} options Logger configuration.
 	 * @returns {Object} Logger instance.
 	 */
-	getLogger: function ( namespace, options ) {
+	getLogger: function ( namespace ) {
 		let logger = this.loggers[ namespace ];
 		if ( ! logger ) {
-			logger = require( '../../../lib/logger' )( namespace, options );
+			logger = require( '../../../lib/logger' )( namespace );
 			this.loggers[ namespace ] = logger;
 		}
 		return logger;
@@ -29,8 +29,12 @@ module.exports = {
 	 * events from the renderer process.
 	 */
 	listen: function () {
-		ipc.on( 'log', ( _, level, namespace, options, message, meta ) => {
-			const logger = this.getLogger( namespace, options );
+		// The renderer's logger options are ignored: they would let a page configure the log transports.
+		ipc.on( 'log', ( event, level, namespace, _options, message, meta ) => {
+			if ( ! isTrustedSender( event, 'log', policies.WORDPRESS_COM ) ) {
+				return;
+			}
+			const logger = this.getLogger( namespace );
 
 			switch ( level ) {
 				case 'error':

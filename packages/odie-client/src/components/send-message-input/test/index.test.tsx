@@ -9,9 +9,18 @@ import { useOdieAssistantContext } from '../../../context';
 import { useSendChatMessage } from '../../../hooks';
 import type { Chat, Message } from '../../../types';
 
+// Changed by each test.
+const mockState = vi.hoisted( () => ( {
+	textarea: null as HTMLTextAreaElement | null,
+	hasEnTranslation: true,
+} ) );
+
 vi.mock( '@automattic/agenttic-ui/index.css', () => ( {} ) );
 vi.mock( '@automattic/agenttic-ui', () => ( {
-	useInput: () => ( { textareaRef: { current: null } } ),
+	useInput: () => ( { textareaRef: { current: mockState.textarea }, adjustHeight: vi.fn() } ),
+} ) );
+vi.mock( '@automattic/i18n-utils', () => ( {
+	useHasEnTranslation: () => () => mockState.hasEnTranslation,
 } ) );
 vi.mock( '@automattic/zendesk-client', () => ( {
 	isTestModeEnvironment: () => false,
@@ -23,8 +32,8 @@ vi.mock( 'smooch', () => ( {
 vi.mock( '../../../context', () => ( { useOdieAssistantContext: vi.fn() } ) );
 vi.mock( '../../../hooks', () => ( { useSendChatMessage: vi.fn() } ) );
 vi.mock( '../../chat-footer', () => ( {
-	AgentUIFooter: ( { value }: { value: string } ) => (
-		<textarea aria-label="Chat input" value={ value } readOnly />
+	AgentUIFooter: ( { value, placeholder }: { value: string; placeholder: string } ) => (
+		<textarea aria-label="Chat input" value={ value } placeholder={ placeholder } readOnly />
 	),
 } ) );
 vi.mock( '../../email-fallback-notice', () => ( { EmailFallbackNotice: () => null } ) );
@@ -68,10 +77,17 @@ function mockChat( chat: Chat, { isUserEligibleForPaidSupport = false } = {} ) {
 	} as unknown as ReturnType< typeof useOdieAssistantContext > );
 }
 
-function renderInput( route: string, { strict = false } = {} ) {
+function renderInput(
+	route: string,
+	{
+		strict = false,
+		aiDisclosureId,
+		inputHint,
+	}: { strict?: boolean; aiDisclosureId?: string; inputHint?: string } = {}
+) {
 	const tree = (
 		<MemoryRouter initialEntries={ [ route ] }>
-			<OdieSendMessageButton />
+			<OdieSendMessageButton aiDisclosureId={ aiDisclosureId } inputHint={ inputHint } />
 		</MemoryRouter>
 	);
 	return render( strict ? <StrictMode>{ tree }</StrictMode> : tree );
@@ -164,5 +180,63 @@ describe( 'OdieSendMessageButton while a chat with a human starts', () => {
 		renderInput( route( { provider: 'zendesk', query: QUERY } ) );
 
 		expect( sendMessage ).toHaveBeenCalledTimes( 1 );
+	} );
+} );
+
+describe( 'OdieSendMessageButton AI note', () => {
+	beforeEach( () => {
+		vi.clearAllMocks();
+		vi.mocked( useSendChatMessage ).mockReturnValue( { sendMessage, abort: vi.fn() } );
+		mockState.textarea = null;
+		mockState.hasEnTranslation = true;
+		mockChat( makeChat() );
+	} );
+
+	it( 'hides the note when the AI line is hidden', () => {
+		renderInput( '/odie' );
+
+		expect( screen.queryByText( /Responses may be inaccurate/ ) ).not.toBeInTheDocument();
+	} );
+
+	it( 'says only that responses may be inaccurate', () => {
+		renderInput( '/odie', { aiDisclosureId: 'line-id' } );
+
+		expect( screen.getByText( /Responses may be inaccurate/ ) ).toBeInTheDocument();
+		expect( screen.queryByText( /chatting with/ ) ).not.toBeInTheDocument();
+	} );
+
+	it( 'keeps the old note until the new one is translated', () => {
+		mockState.hasEnTranslation = false;
+		renderInput( '/odie', { aiDisclosureId: 'line-id' } );
+
+		expect( screen.getByText( /You’re chatting with an AI assistant/ ) ).toBeInTheDocument();
+	} );
+
+	it( 'describes the input with the AI line, then the note', () => {
+		mockState.textarea = document.createElement( 'textarea' );
+		renderInput( '/odie', { aiDisclosureId: 'line-id' } );
+
+		const noteId = screen.getByText( /Responses may be inaccurate/ ).closest( '[id]' )?.id;
+		expect( noteId ).toBeTruthy();
+		expect( mockState.textarea ).toHaveAttribute( 'aria-describedby', `line-id ${ noteId }` );
+	} );
+} );
+
+describe( 'OdieSendMessageButton placeholder', () => {
+	beforeEach( () => {
+		vi.clearAllMocks();
+		vi.mocked( useSendChatMessage ).mockReturnValue( { sendMessage, abort: vi.fn() } );
+		mockState.textarea = null;
+	} );
+
+	// Writing to the bot while the routing step waits drops the request, so the step's hint replaces "Ask anything…".
+	it( "shows the routing step's hint while the step waits", () => {
+		mockChat( makeChat() );
+		renderInput( '/odie', { inputHint: 'Answer the questions above' } );
+
+		expect( screen.getByRole( 'textbox', { name: 'Chat input' } ) ).toHaveAttribute(
+			'placeholder',
+			'Answer the questions above'
+		);
 	} );
 } );

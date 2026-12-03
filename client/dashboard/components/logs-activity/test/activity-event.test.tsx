@@ -1,20 +1,24 @@
 /**
- * @jest-environment jsdom
+ * @vitest-environment jsdom
  */
 import { render, screen } from '@testing-library/react';
+import { type MockedFunction, vi } from 'vitest';
 import isA8CForAgencies from '../../../../lib/a8c-for-agencies/is-a8c-for-agencies';
 import isJetpackCloud from '../../../../lib/jetpack/is-jetpack-cloud';
 import { ActivityEvent } from '../activity-event';
 import type { Activity, ActivityDescription } from '../types';
 
-jest.mock( '@automattic/calypso-config', () =>
-	jest.fn( ( key ) => ( key === 'wpcom_url' ? 'https://wordpress.com' : '' ) )
-);
-jest.mock( '../../../../lib/jetpack/is-jetpack-cloud', () => jest.fn( () => false ) );
-jest.mock( '../../../../lib/a8c-for-agencies/is-a8c-for-agencies', () => jest.fn( () => false ) );
+vi.mock( '@automattic/calypso-config', () => ( {
+	default: vi.fn( ( key ) => ( key === 'wpcom_url' ? 'https://wordpress.com' : '' ) ),
+	serverEnvId: undefined,
+} ) );
+vi.mock( '../../../../lib/jetpack/is-jetpack-cloud', () => ( { default: vi.fn( () => false ) } ) );
+vi.mock( '../../../../lib/a8c-for-agencies/is-a8c-for-agencies', () => ( {
+	default: vi.fn( () => false ),
+} ) );
 
-const mockedIsJetpackCloud = isJetpackCloud as jest.MockedFunction< typeof isJetpackCloud >;
-const mockedIsA8CForAgencies = isA8CForAgencies as jest.MockedFunction< typeof isA8CForAgencies >;
+const mockedIsJetpackCloud = isJetpackCloud as MockedFunction< typeof isJetpackCloud >;
+const mockedIsA8CForAgencies = isA8CForAgencies as MockedFunction< typeof isA8CForAgencies >;
 
 const createActivity = ( {
 	title = 'Summary',
@@ -190,10 +194,12 @@ describe( 'ActivityEvent', () => {
 		};
 		const activity = createActivity( { activityDescription } );
 
-		render( <ActivityEvent activity={ activity } /> );
+		render( <ActivityEvent activity={ activity } adminUrl="https://example.com/wp-admin/" /> );
 
-		const link = screen.getByRole( 'link', { name: 'Example' } );
-		expect( link.getAttribute( 'href' ) ).toBe( 'https://wordpress.com/reader/blogs/123/posts/77' );
+		const link = screen.getByRole( 'link', { name: 'Example (opens in a new tab)' } );
+		expect( link.getAttribute( 'href' ) ).toBe(
+			'https://example.com/wp-admin/post.php?post=77&action=edit'
+		);
 	} );
 
 	test( 'renders comment links with anchors', () => {
@@ -234,10 +240,12 @@ describe( 'ActivityEvent', () => {
 		};
 		const activity = createActivity( { activityDescription } );
 
-		render( <ActivityEvent activity={ activity } /> );
+		render( <ActivityEvent activity={ activity } adminUrl="https://example.com/wp-admin/" /> );
 
-		const link = screen.getByRole( 'link', { name: 'Akismet' } );
-		expect( link.getAttribute( 'href' ) ).toBe( '/plugins/akismet/example.com' );
+		const link = screen.getByRole( 'link', { name: 'Akismet (opens in a new tab)' } );
+		expect( link.getAttribute( 'href' ) ).toBe(
+			'https://example.com/wp-admin/plugins.php?s=akismet'
+		);
 	} );
 
 	test( 'renders theme links when themes originate from WordPress.com', () => {
@@ -258,13 +266,15 @@ describe( 'ActivityEvent', () => {
 		};
 		const activity = createActivity( { activityDescription } );
 
-		render( <ActivityEvent activity={ activity } /> );
+		render( <ActivityEvent activity={ activity } adminUrl="https://example.com/wp-admin/" /> );
 
-		const link = screen.getByRole( 'link', { name: 'Example' } );
-		expect( link.getAttribute( 'href' ) ).toBe( 'https://wordpress.com/theme/example/example.com' );
+		const link = screen.getByRole( 'link', { name: 'Example (opens in a new tab)' } );
+		expect( link.getAttribute( 'href' ) ).toBe(
+			'https://example.com/wp-admin/themes.php?theme=example'
+		);
 	} );
 
-	test( 'renders external theme links with target and rel attributes', () => {
+	test( 'renders external theme links to the wp-admin themes screen', () => {
 		const activityDescription: ActivityDescription = {
 			textDescription: 'External theme installed',
 			items: [
@@ -281,12 +291,13 @@ describe( 'ActivityEvent', () => {
 		};
 		const activity = createActivity( { activityDescription } );
 
-		render( <ActivityEvent activity={ activity } /> );
+		render( <ActivityEvent activity={ activity } adminUrl="https://example.com/wp-admin/" /> );
 
-		const link = screen.getByRole( 'link', { name: 'External theme' } );
-		expect( link.getAttribute( 'href' ) ).toBe( 'https://example.com/theme' );
+		const link = screen.getByRole( 'link', { name: 'External theme (opens in a new tab)' } );
+		expect( link.getAttribute( 'href' ) ).toBe(
+			'https://example.com/wp-admin/themes.php?theme=external-theme'
+		);
 		expect( link.getAttribute( 'target' ) ).toBe( '_blank' );
-		expect( link.getAttribute( 'rel' ) ).toBe( 'noopener noreferrer' );
 	} );
 
 	test( 'renders backup links with site slug fallback', () => {

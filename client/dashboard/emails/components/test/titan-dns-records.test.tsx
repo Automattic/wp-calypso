@@ -1,5 +1,5 @@
 /**
- * @jest-environment jsdom
+ * @vitest-environment jsdom
  */
 import { screen, waitFor } from '@testing-library/react';
 import nock from 'nock';
@@ -60,9 +60,12 @@ describe( '<TitanDnsRecords>', () => {
 		let release = () => {};
 		nock( 'https://public-api.wordpress.com' )
 			.get( `/wpcom/v2/emails/titan/${ DOMAIN }/dkim-record` )
-			.reply( ( _uri, _body, callback ) => {
-				release = () => callback( null, [ 200, DKIM_RECORD ] );
-			} );
+			.reply(
+				() =>
+					new Promise( ( resolve ) => {
+						release = () => resolve( [ 200, DKIM_RECORD ] );
+					} )
+			);
 		renderRecords();
 
 		expect( await screen.findByText( LOADING ) ).toBeVisible();

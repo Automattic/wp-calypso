@@ -3,10 +3,11 @@ import './style.scss';
 import { SubscriptionBillPeriod } from '@automattic/api-core';
 import { useHasEnTranslation } from '@automattic/i18n-utils';
 import { formatCurrency } from '@automattic/number-formatters';
-import { Button, ExternalLink, Icon } from '@wordpress/components';
+import { Button, Icon } from '@wordpress/components';
 import { createInterpolateElement } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
 import { arrowUpRight } from '@wordpress/icons';
+import { Link } from '@wordpress/ui';
 import { useAnalytics } from '../../app/analytics';
 import { useAuth } from '../../app/auth';
 import { useHelpCenter } from '../../app/help-center';
@@ -29,6 +30,7 @@ import {
 	creditCardExpiresBeforeSubscription,
 	isCentennialPurchase,
 	getRenewalUrlFromPurchase,
+	isRetryingFailedRenewal,
 } from '../../utils/purchase';
 import {
 	getExpiredCopy,
@@ -191,9 +193,12 @@ export function PurchaseExpiryStatus( {
 			<>
 				<span>{ __( 'Activate your product license key' ) }</span>
 				<br />
-				<ExternalLink href="https://jetpack.com/support/activate-a-jetpack-product-via-license-key/">
+				<Link
+					openInNewTab
+					href="https://jetpack.com/support/activate-a-jetpack-product-via-license-key/"
+				>
 					{ __( 'Learn more' ) }
-				</ExternalLink>
+				</Link>
 			</>
 		);
 	}
@@ -248,7 +253,7 @@ export function PurchaseExpiryStatus( {
 		purchase.is_iap_purchase &&
 		purchase.iap_purchase_management_link
 	) {
-		return getInAppPurchaseText( <a href={ purchase.iap_purchase_management_link } /> );
+		return getInAppPurchaseText( <Link href={ purchase.iap_purchase_management_link } /> );
 	}
 
 	const status = describePurchaseExpiry( purchase, locale, hasEnTranslation );
@@ -299,6 +304,35 @@ function getInAppPurchaseText( managePurchase: React.JSX.Element ) {
 		),
 		{ managePurchase }
 	);
+}
+
+function getFailedRenewalCopy(
+	purchase: Purchase,
+	locale: string,
+	hasEnTranslation: ( single: string ) => boolean
+): ExpiryStatusCopy | null {
+	if ( ! isRetryingFailedRenewal( purchase ) ) {
+		return null;
+	}
+
+	if ( purchase.renew_date ) {
+		return hasEnTranslation( 'Payment failed, retrying on %(date)s' )
+			? {
+					intent: 'error',
+					text: sprintf(
+						// translators: %(date)s is the date of the next renewal attempt, e.g. "January 1, 2026"
+						__( 'Payment failed, retrying on %(date)s' ),
+						{
+							date: formatDate( new Date( purchase.renew_date ), locale, { dateStyle: 'long' } ),
+						}
+					),
+				}
+			: null;
+	}
+
+	return hasEnTranslation( 'Payment failed, we’ll retry' )
+		? { intent: 'error', text: __( 'Payment failed, we’ll retry' ) }
+		: null;
 }
 
 function describePurchaseExpiry(
@@ -404,6 +438,15 @@ function describePurchaseExpiry(
 				) }
 			</span>
 		);
+	}
+
+	const failedRenewalCopy = getFailedRenewalCopy( purchase, locale, hasEnTranslation );
+	if ( failedRenewalCopy ) {
+		return {
+			kind: 'urgent',
+			copy: failedRenewalCopy,
+			hasExpired: isExpiredOrRemoved( purchase ),
+		};
 	}
 
 	// When a downgrade is scheduled for the next renewal, the plan won't simply

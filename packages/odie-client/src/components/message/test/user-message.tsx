@@ -70,21 +70,69 @@ const LIMIT_TEXT = 'We noticed you have other open conversations. Would you like
 
 const renderMessage = (
 	message: Message,
-	{ isUserEligibleForPaidSupport = true, forceEmailSupport = false, isChatLoaded = true } = {}
+	{
+		isUserEligibleForPaidSupport = true,
+		forceEmailSupport = false,
+		isChatLoaded = true,
+		canConnectToZendesk = true,
+		humanSupportRouting = null as { Step: () => null } | null,
+		trackEvent = vi.fn(),
+	} = {}
 ) => {
 	const shownMessage = { ...message, message_id: 1 };
 	( useOdieAssistantContext as Mock ).mockReturnValue( {
 		chat: { provider: 'odie', status: 'loaded', messages: [ shownMessage ] },
 		isUserEligibleForPaidSupport,
-		canConnectToZendesk: true,
+		canConnectToZendesk,
 		forceEmailSupport,
 		isChatRestricted: false,
 		isChatLoaded,
-		trackEvent: vi.fn(),
+		humanSupportRouting,
+		trackEvent,
 	} );
 
 	render( <UserMessage message={ shownMessage } isMessageWithEscalationOption /> );
 };
+
+describe( 'UserMessage support options', () => {
+	beforeEach( () => {
+		mockHasReachedLimit = false;
+	} );
+
+	it( 'records the options it shows', () => {
+		const trackEvent = vi.fn();
+
+		renderMessage( getOdieEmailFallbackMessage(), {
+			isUserEligibleForPaidSupport: false,
+			trackEvent,
+		} );
+
+		expect( trackEvent ).toHaveBeenCalledWith( 'chat_get_support_shown', {
+			location: 'user-message',
+			destinations: 'forum',
+		} );
+	} );
+} );
+
+describe( 'UserMessage with a routing step', () => {
+	beforeEach( () => {
+		mockHasReachedLimit = false;
+	} );
+
+	/** The button opens the routing step, so text about email or cookies would send users astray. */
+	it( 'offers a person when third-party cookies keep the chat from loading', () => {
+		renderMessage( getOdieZendeskConnectionErrorMessage(), {
+			canConnectToZendesk: false,
+			isChatLoaded: false,
+			humanSupportRouting: { Step: () => null },
+		} );
+
+		expect(
+			screen.getByText( 'Would you like to continue your conversation with a support agent?' )
+		).toBeVisible();
+		expect( screen.getByRole( 'button', { name: 'Get support' } ) ).toBeVisible();
+	} );
+} );
 
 describe( 'UserMessage when the user has reached the open conversation limit', () => {
 	beforeEach( () => {

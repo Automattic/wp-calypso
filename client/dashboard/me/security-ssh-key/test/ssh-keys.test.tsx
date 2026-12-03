@@ -1,5 +1,5 @@
 /**
- * @jest-environment jsdom
+ * @vitest-environment jsdom
  */
 
 import { screen, waitFor, within } from '@testing-library/react';
@@ -56,10 +56,7 @@ describe( '<SshKeys>', () => {
 	test( 'adds a key with a label prefilled from the key comment', async () => {
 		mockSshKeys( [] );
 		const scope = nock( API )
-			.post( '/wpcom/v2/me/ssh-keys', ( body ) => {
-				expect( body ).toEqual( { label: 'wojtek@macbook', key: VALID_KEY } );
-				return true;
-			} )
+			.post( '/wpcom/v2/me/ssh-keys', { label: 'wojtek@macbook', key: VALID_KEY } )
 			.reply( 200, buildKey( { label: 'wojtek@macbook', name: 'wojtek-macbook' } ) );
 
 		const { recordTracksEvent } = render( <SshKeys /> );
@@ -123,10 +120,7 @@ describe( '<SshKeys>', () => {
 	test( 'edits only the label when the key field is left empty', async () => {
 		mockSshKeys( [ buildKey( { name: 'laptop', label: 'Laptop' } ) ] );
 		const scope = nock( API )
-			.post( '/wpcom/v2/me/ssh-keys/laptop', ( body ) => {
-				expect( body ).toEqual( { label: 'Personal MacBook' } );
-				return true;
-			} )
+			.post( '/wpcom/v2/me/ssh-keys/laptop', { label: 'Personal MacBook' } )
 			.reply( 200, buildKey( { name: 'laptop', label: 'Personal MacBook' } ) );
 
 		render( <SshKeys /> );
@@ -145,10 +139,7 @@ describe( '<SshKeys>', () => {
 	test( 'replaces only the key when the label is unchanged', async () => {
 		mockSshKeys( [ buildKey( { name: 'laptop', label: 'Laptop' } ) ] );
 		const scope = nock( API )
-			.post( '/wpcom/v2/me/ssh-keys/laptop', ( body ) => {
-				expect( body ).toEqual( { key: VALID_KEY } );
-				return true;
-			} )
+			.post( '/wpcom/v2/me/ssh-keys/laptop', { key: VALID_KEY } )
 			.reply( 200, buildKey( { name: 'laptop', label: 'Laptop' } ) );
 
 		render( <SshKeys /> );
@@ -166,10 +157,7 @@ describe( '<SshKeys>', () => {
 	test( 'changes the label and the key together', async () => {
 		mockSshKeys( [ buildKey( { name: 'laptop', label: 'Laptop' } ) ] );
 		const scope = nock( API )
-			.post( '/wpcom/v2/me/ssh-keys/laptop', ( body ) => {
-				expect( body ).toEqual( { label: 'New laptop', key: VALID_KEY } );
-				return true;
-			} )
+			.post( '/wpcom/v2/me/ssh-keys/laptop', { label: 'New laptop', key: VALID_KEY } )
 			.reply( 200, buildKey( { name: 'laptop', label: 'New laptop' } ) );
 
 		render( <SshKeys /> );

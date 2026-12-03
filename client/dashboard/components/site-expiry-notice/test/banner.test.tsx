@@ -1,13 +1,13 @@
 /**
- * @jest-environment jsdom
+ * @vitest-environment jsdom
  */
 
 import { DotcomPlans } from '@automattic/api-core';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render as testingLibraryRender, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import MockDate from 'mockdate';
 import nock from 'nock';
+import { vi } from 'vitest';
 import { render } from '../../../test-utils';
 import {
 	NOW,
@@ -39,8 +39,8 @@ function renderBanner(
 	state: SiteExpiryNoticeState,
 	extra: Partial< ComponentProps< typeof SiteExpiryNoticeBanner > > = {}
 ) {
-	const recordTracksEvent = jest.fn();
-	const onContactSupport = jest.fn();
+	const recordTracksEvent = vi.fn();
+	const onContactSupport = vi.fn();
 	render(
 		<SiteExpiryNoticeBanner
 			siteId={ SITE_ID }
@@ -55,8 +55,8 @@ function renderBanner(
 	return { recordTracksEvent, onContactSupport };
 }
 
-beforeEach( () => MockDate.set( NOW ) );
-afterEach( () => MockDate.reset() );
+beforeEach( () => vi.setSystemTime( NOW ) );
+afterEach( () => vi.useRealTimers() );
 
 test( 'a purchase state renders the plan notice with no close button', () => {
 	const { recordTracksEvent } = renderBanner(
@@ -115,7 +115,7 @@ test( 'the reverted state records the impression once across re-renders', () => 
 	// so its `rerender` unmounts and remounts rather than re-rendering the same
 	// instance; render directly here, with just the QueryClientProvider this
 	// notice needs, so the same instance survives the rerender.
-	const recordTracksEvent = jest.fn();
+	const recordTracksEvent = vi.fn();
 	const queryClient = new QueryClient( { defaultOptions: { queries: { retry: false } } } );
 	const tree = () => (
 		<QueryClientProvider client={ queryClient }>

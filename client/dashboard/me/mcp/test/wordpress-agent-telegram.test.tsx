@@ -1,4 +1,4 @@
-/** @jest-environment jsdom */
+/** @vitest-environment jsdom */
 import { act, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import nock from 'nock';
@@ -30,10 +30,7 @@ describe( '<WordPressAgentTelegram />', () => {
 	test( 'requires confirmation before connecting through the Telegram login widget', async () => {
 		interceptStatus( false );
 		const connectRequest = nock( API )
-			.post( '/wpcom/v2/telegram-bot/connect', ( body ) => {
-				expect( body ).toEqual( TELEGRAM_USER );
-				return true;
-			} )
+			.post( '/wpcom/v2/telegram-bot/connect', { ...TELEGRAM_USER } )
 			.reply( 200, {} );
 
 		const { recordTracksEvent } = render( <WordPressAgentTelegram />, { user: USER } );
@@ -84,10 +81,7 @@ describe( '<WordPressAgentTelegram />', () => {
 	test( 'keeps the displayed widget identity until it is confirmed or cancelled', async () => {
 		interceptStatus( false );
 		const connectRequest = nock( API )
-			.post( '/wpcom/v2/telegram-bot/connect', ( body ) => {
-				expect( body ).toEqual( TELEGRAM_USER );
-				return true;
-			} )
+			.post( '/wpcom/v2/telegram-bot/connect', { ...TELEGRAM_USER } )
 			.reply( 200, {} );
 		render( <WordPressAgentTelegram />, { user: USER } );
 		await waitFor( () => expect( window.wordpressAgentOnTelegramAuth ).toBeDefined() );

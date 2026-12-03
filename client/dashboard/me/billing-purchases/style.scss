@@ -27,6 +27,7 @@ img.payment-method-image {
 	// pre-selected payment method's label to match.
 	--checkout-single-payment-method-label-inline-padding: 12px;
 
+	// The shared Calypso checkout payment method selector hardcodes light colors; remove once it uses WPDS tokens.
 	@include ui-mixins.when-dark-theme {
 		.checkout-steps__submit-button-wrapper {
 			background: var( --dashboard-surface__background-color );
@@ -79,12 +80,12 @@ a.is-link.billing-purchases__site-name {
 	font-weight: 500;
 }
 
-a.components-external-link.billing-purchases__site-url {
-	> span.components-external-link__contents {
+a.billing-purchases__site-url {
+	> span {
 		text-decoration: none;
 	}
 
-	> .components-external-link__icon {
+	> span[role='img'] {
 		display: none;
 	}
 }

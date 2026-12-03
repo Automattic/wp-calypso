@@ -2,7 +2,7 @@ import '@testing-library/jest-dom/vitest';
 import { TextDecoder, TextEncoder } from 'node:util';
 import nock from 'nock';
 import ResizeObserver from 'resize-observer-polyfill';
-import { afterAll, afterEach, vi } from 'vitest';
+import { afterAll, afterEach, beforeAll, vi } from 'vitest';
 
 const isJsdom = typeof window !== 'undefined';
 const testGlobals = globalThis as unknown as Record< string, unknown >;
@@ -10,11 +10,6 @@ const testGlobals = globalThis as unknown as Record< string, unknown >;
 if ( isJsdom ) {
 	await import( 'vitest-canvas-mock' );
 }
-
-// React Testing Library's `waitFor` only advances fake timers when it finds a global `jest`.
-testGlobals.jest = {
-	advanceTimersByTime: ( ms: number ) => vi.advanceTimersByTime( ms ),
-};
 
 testGlobals.google = {};
 
@@ -40,40 +35,18 @@ if ( isJsdom ) {
 	}
 }
 
-// React 19's `react-dom/server.browser` build and `scheduler` need `MessageChannel` at load time.
-// Node's holds libuv handles that keep workers alive, and a microtask wouldn't yield to timers the
-// way the scheduler expects, so deliver messages with `setTimeout`.
-if ( typeof globalThis.MessageChannel === 'undefined' ) {
-	class PolyfilledMessagePort {
-		onmessage: ( ( e: { data: unknown } ) => void ) | null = null;
-		_target: PolyfilledMessagePort | null = null;
-		postMessage( data: unknown ) {
-			const target = this._target;
-			setTimeout( () => {
-				if ( target && typeof target.onmessage === 'function' ) {
-					target.onmessage( { data } );
-				}
-			}, 0 );
-		}
-		addEventListener() {}
-		removeEventListener() {}
-		start() {}
-		close() {}
-	}
-	testGlobals.MessagePort = PolyfilledMessagePort;
-	testGlobals.MessageChannel = class MessageChannel {
-		port1 = new PolyfilledMessagePort();
-		port2 = new PolyfilledMessagePort();
-		constructor() {
-			this.port1._target = this.port2;
-			this.port2._target = this.port1;
-		}
-	};
-}
-
-if ( ! nock.isActive() ) {
+// nock patches `http` and `fetch` on import. Vitest runs no `beforeAll` or `afterAll` in a file
+// whose tests are all skipped, so activate nock in `beforeAll`, or that file's nock stays in `http`.
+// By then the test file has loaded, and if it mocked `fetch` itself, it keeps its mock.
+nock.restore();
+const unpatchedFetch = globalThis.fetch;
+beforeAll( () => {
+	const fetch = globalThis.fetch;
 	nock.activate();
-}
+	if ( fetch !== unpatchedFetch ) {
+		globalThis.fetch = fetch;
+	}
+} );
 // Fail any network requests which aren't mocked.
 nock.disableNetConnect();
 
@@ -114,10 +87,6 @@ if ( isJsdom ) {
 	window.scrollTo = function () {};
 }
 
-if ( typeof globalThis.structuredClone !== 'function' ) {
-	testGlobals.structuredClone = ( obj: unknown ) => JSON.parse( JSON.stringify( obj ) );
-}
-
 // @wordpress/dataviews' infinite-scroll hook needs IntersectionObserver, which jsdom lacks.
 testGlobals.IntersectionObserver = class IntersectionObserver {
 	root = null;
@@ -130,26 +99,6 @@ testGlobals.IntersectionObserver = class IntersectionObserver {
 		return [];
 	}
 };
-
-vi.mock( '@automattic/agenttic-client', () => ( {
-	getAgentManager: vi.fn( () => ( {
-		createAgent: vi.fn(),
-		getAgent: vi.fn(),
-	} ) ),
-	useAgentChat: vi.fn( () => ( {
-		messages: [],
-		isLoading: false,
-		sendMessage: vi.fn(),
-		clearMessages: vi.fn(),
-	} ) ),
-} ) );
-
-vi.mock( '@automattic/agenttic-ui', () => ( {
-	ThinkingMessage: vi.fn( () => 'Thinking...' ),
-	AgentUI: vi.fn( () => null ),
-	createMessageRenderer: vi.fn(),
-	EmptyView: vi.fn( () => null ),
-} ) );
 
 testGlobals.matchMedia = vi.fn( ( query: string ) => ( {
 	matches: false,

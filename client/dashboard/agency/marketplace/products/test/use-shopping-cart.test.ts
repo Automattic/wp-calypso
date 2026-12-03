@@ -1,10 +1,11 @@
 /**
- * @jest-environment jsdom
+ * @vitest-environment jsdom
  */
 import { act, renderHook } from '@testing-library/react';
+import { vi } from 'vitest';
 import { parseCartEntries, useShoppingCart } from '../use-shopping-cart';
 
-jest.mock( '../../use-marketplace-type', () => ( {
+vi.mock( '../../use-marketplace-type', () => ( {
 	useMarketplaceType: () => ( { marketplaceType: 'regular' } ),
 } ) );
 
@@ -36,6 +37,22 @@ describe( 'useShoppingCart', () => {
 		expect( result.current.hasItem( { slug: MEMORY_ADDON, siteDomain: 'two.example.com' } ) ).toBe(
 			true
 		);
+	} );
+
+	test( 'sets how many licenses a line holds, keeping its place and its site', () => {
+		const { result } = renderHook( () => useShoppingCart() );
+
+		act( () => {
+			result.current.addItem( { slug: 'jetpack-scan' } );
+			result.current.addItem( { slug: MEMORY_ADDON, siteDomain: 'one.example.com' } );
+		} );
+		act( () => result.current.setItemQuantity( { slug: 'jetpack-scan' }, 3 ) );
+		expect( sessionStorage.getItem( STORAGE_KEY ) ).toBe(
+			`jetpack-scan:3,${ MEMORY_ADDON }:1:::one.example.com`
+		);
+
+		act( () => result.current.setItemQuantity( { slug: 'jetpack-scan' }, 0 ) );
+		expect( result.current.items[ 0 ] ).toEqual( { slug: 'jetpack-scan', quantity: 1 } );
 	} );
 
 	test( 'reads the site from a stored cart entry with site targets', () => {

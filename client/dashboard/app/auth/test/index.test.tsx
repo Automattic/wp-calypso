@@ -1,17 +1,26 @@
 /**
- * @jest-environment jsdom
+ * @vitest-environment jsdom
  */
+import { randomUUID } from 'crypto';
 import config from '@automattic/calypso-config';
+import { captureException } from '@automattic/calypso-sentry';
 import { focusManager, QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, render, renderHook, screen, waitFor } from '@testing-library/react';
 import nock from 'nock';
+import store from 'store';
+import { vi } from 'vitest';
 import { bumpStat } from '../../analytics';
 import { AppProvider, APP_CONTEXT_DEFAULT_CONFIG } from '../../context';
+import { NavigationBlocker } from '../../navigation-blocker';
+import { navigationStore } from '../../navigation-blocker/navigation-blocker-store';
 import {
 	AUTH_QUERY_KEY,
 	AuthProvider,
 	authQueryFn,
+	getOAuthToken,
 	logout,
+	redirectAfterSessionEnd,
+	requestOAuthToken,
 	sessionStateQuery,
 	updateCurrentUser,
 	useAuth,
@@ -19,12 +28,22 @@ import {
 } from '../index';
 import type { User } from '@automattic/api-core';
 
-jest.mock( '../../analytics', () => ( {
-	...jest.requireActual( '../../analytics' ),
-	bumpStat: jest.fn(),
+vi.mock( '../../analytics', async () => ( {
+	...( await vi.importActual< typeof import( '../../analytics' ) >( '../../analytics' ) ),
+	bumpStat: vi.fn(),
 } ) );
 
-const mockedBumpStat = jest.mocked( bumpStat );
+const mockedBumpStat = vi.mocked( bumpStat );
+
+vi.mock( '@automattic/calypso-sentry', async ( importOriginal ) => ( {
+	...( await importOriginal< typeof import( '@automattic/calypso-sentry' ) >() ),
+	captureException: vi.fn(),
+} ) );
+
+vi.mock( 'calypso/lib/user/store', async ( importOriginal ) => {
+	const actual = await importOriginal< typeof import( 'calypso/lib/user/store' ) >();
+	return { ...actual, clearStore: vi.fn( actual.clearStore ) };
+} );
 
 const testUser = { ID: 1, username: 'testuser', language: 'en' } as User;
 
@@ -204,6 +223,138 @@ describe( '<AuthProvider> stats', () => {
 		await waitFor( () =>
 			expect( mockedBumpStat ).toHaveBeenCalledWith( 'dashboard-auth', 'bounce:expired' )
 		);
+	} );
+} );
+
+describe( 'requestOAuthToken', () => {
+	const replace = vi.fn();
+
+	beforeEach( () => {
+		// jsdom has no `crypto.randomUUID`.
+		Object.defineProperty( window.crypto, 'randomUUID', {
+			configurable: true,
+			value: randomUUID,
+		} );
+		Object.defineProperty( window, 'location', {
+			writable: true,
+			value: {
+				origin: 'https://example.com',
+				pathname: '/overview',
+				search: '?tab=sites',
+				replace,
+			},
+		} );
+	} );
+
+	afterEach( () => {
+		config.disable( 'oauth' );
+		window.sessionStorage.clear();
+		replace.mockClear();
+		delete window.isSupportSession;
+	} );
+
+	test( 'sends an OAuth dashboard to get a token', () => {
+		config.enable( 'oauth' );
+
+		expect( requestOAuthToken() ).toBe( true );
+
+		const authorizeUrl = new URL( replace.mock.calls[ 0 ][ 0 ] );
+		expect( authorizeUrl.origin + authorizeUrl.pathname ).toBe(
+			'https://public-api.wordpress.com/oauth2/authorize'
+		);
+		expect( authorizeUrl.searchParams.get( 'redirect_uri' ) ).toBe(
+			'https://example.com/oauth/token?next=%2Foverview%3Ftab%3Dsites'
+		);
+		expect( authorizeUrl.searchParams.get( 'state' ) ).toBe(
+			window.sessionStorage.getItem( 'wpcom_oauth_state' )
+		);
+		expect( mockedBumpStat ).toHaveBeenCalledWith( 'dashboard-auth', 'bounce:no-token' );
+		expect( window.sessionStorage.getItem( 'wpcom_oauth_support_session' ) ).toBeNull();
+	} );
+
+	test( 'records the trip as a bounce', () => {
+		config.enable( 'oauth' );
+
+		requestOAuthToken();
+
+		const record = JSON.parse( window.sessionStorage.getItem( 'wpcom_auth_bounce_count' ) ?? '' );
+		expect( record.count ).toBe( 1 );
+		expect( mockedBumpStat ).not.toHaveBeenCalledWith( 'dashboard-auth-loop', expect.anything() );
+	} );
+
+	test( 'records that the flow started inside a support session', () => {
+		config.enable( 'oauth' );
+		window.isSupportSession = true;
+
+		expect( requestOAuthToken() ).toBe( true );
+		expect( window.sessionStorage.getItem( 'wpcom_oauth_support_session' ) ).toBe( '1' );
+	} );
+
+	test( 'does not redirect again when the last trip through OAuth came back without a token', () => {
+		config.enable( 'oauth' );
+		window.sessionStorage.setItem(
+			'wpcom_auth_bounce_count',
+			JSON.stringify( { count: 1, at: Date.now() } )
+		);
+
+		expect( requestOAuthToken() ).toBe( false );
+		expect( replace ).not.toHaveBeenCalled();
+		expect( mockedBumpStat ).not.toHaveBeenCalledWith( 'dashboard-auth', 'bounce:no-token' );
+	} );
+
+	test( 'does not count a skipped redirect as a bounce', () => {
+		config.enable( 'oauth' );
+		const record = { count: 1, at: Date.now() };
+		window.sessionStorage.setItem( 'wpcom_auth_bounce_count', JSON.stringify( record ) );
+
+		requestOAuthToken();
+
+		expect( window.sessionStorage.getItem( 'wpcom_auth_bounce_count' ) ).toBe(
+			JSON.stringify( record )
+		);
+		expect( mockedBumpStat ).not.toHaveBeenCalledWith( 'dashboard-auth-loop', expect.anything() );
+	} );
+
+	test( 'does nothing on a dashboard that does not use OAuth', () => {
+		expect( requestOAuthToken() ).toBe( false );
+		expect( replace ).not.toHaveBeenCalled();
+	} );
+} );
+
+describe( 'getOAuthToken', () => {
+	afterEach( () => {
+		config.disable( 'oauth' );
+		store.remove( 'wpcom_token' );
+		window.sessionStorage.clear();
+		delete window.isSupportSession;
+	} );
+
+	test( 'returns the saved token', () => {
+		config.enable( 'oauth' );
+		store.set( 'wpcom_token', 'token' );
+
+		expect( getOAuthToken() ).toBe( 'token' );
+	} );
+
+	test( 'returns nothing on a dashboard that does not use OAuth', () => {
+		store.set( 'wpcom_token', 'token' );
+
+		expect( getOAuthToken() ).toBeUndefined();
+	} );
+
+	test( 'uses the token a support session saved for the tab', () => {
+		config.enable( 'oauth' );
+		window.isSupportSession = true;
+		window.sessionStorage.setItem( 'wpcom_token', 'customer-token' );
+
+		expect( getOAuthToken() ).toBe( 'customer-token' );
+	} );
+
+	test( 'ignores a tab token once the support session is over', () => {
+		config.enable( 'oauth' );
+		window.sessionStorage.setItem( 'wpcom_token', 'customer-token' );
+
+		expect( getOAuthToken() ).toBeUndefined();
 	} );
 } );
 
@@ -436,18 +587,72 @@ describe( 'logout', () => {
 		} );
 	} );
 
+	afterEach( () => {
+		vi.restoreAllMocks();
+	} );
+
 	test( 'ends the WordPress.com session through the logout endpoint', async () => {
+		let body: unknown;
 		const scope = nock( 'https://wordpress.com' )
-			.post( '/wp-login.php', ( body ) => {
-				expect( body ).toMatchObject( { logout_nonce: 'abc123' } );
-				return true;
-			} )
+			.post( '/wp-login.php' )
 			.query( { action: 'logout-endpoint' } )
-			.reply( 200, { success: true, data: { redirect_to: 'https://wordpress.com/?apppromo' } } );
+			.reply( 200, async ( request: Request ) => {
+				body = Object.fromEntries( new URLSearchParams( await request.text() ) );
+				return { success: true, data: { redirect_to: 'https://wordpress.com/?apppromo' } };
+			} );
 
 		await logout( user );
 
 		expect( scope.isDone() ).toBe( true );
+		expect( body ).toMatchObject( { logout_nonce: 'abc123' } );
+		expect( window.location.href ).toBe( 'https://wordpress.com/?apppromo' );
+	} );
+
+	test( 'still leaves when the local cleanup fails', async () => {
+		nock( 'https://wordpress.com' )
+			.post( '/wp-login.php' )
+			.query( { action: 'logout-endpoint' } )
+			.reply( 200, { success: true, data: { redirect_to: 'https://wordpress.com/?apppromo' } } );
+		const removeItem = vi.spyOn( Storage.prototype, 'removeItem' ).mockImplementation( () => {
+			throw new Error( 'storage is unavailable' );
+		} );
+
+		try {
+			await logout( user );
+		} finally {
+			removeItem.mockRestore();
+		}
+
+		expect( window.location.href ).toBe( 'https://wordpress.com/?apppromo' );
+	} );
+
+	test( 'keeps the session when the user stays to keep unsaved changes', async () => {
+		const scope = nock( 'https://wordpress.com' )
+			.post( '/wp-login.php' )
+			.query( { action: 'logout-endpoint' } )
+			.reply( 200, { success: true, data: { redirect_to: 'https://wordpress.com/?apppromo' } } );
+		render( <NavigationBlocker shouldBlock message="Discard your changes?" /> );
+		const confirm = vi.spyOn( window, 'confirm' ).mockReturnValue( false );
+
+		await logout( user );
+
+		expect( confirm ).toHaveBeenCalledWith( 'Discard your changes?' );
+		expect( scope.isDone() ).toBe( false );
+		expect( window.location.href ).toBe( 'https://my.wordpress.com/sites' );
+	} );
+
+	test( 'ends the session once the user agrees to discard unsaved changes', async () => {
+		const scope = nock( 'https://wordpress.com' )
+			.post( '/wp-login.php' )
+			.query( { action: 'logout-endpoint' } )
+			.reply( 200, { success: true, data: { redirect_to: 'https://wordpress.com/?apppromo' } } );
+		render( <NavigationBlocker shouldBlock /> );
+		vi.spyOn( window, 'confirm' ).mockReturnValue( true );
+
+		await logout( user );
+
+		expect( scope.isDone() ).toBe( true );
+		expect( navigationStore.getSnapshot().shouldBlock ).toBe( false );
 		expect( window.location.href ).toBe( 'https://wordpress.com/?apppromo' );
 	} );
 
@@ -461,5 +666,58 @@ describe( 'logout', () => {
 
 		expect( scope.isDone() ).toBe( true );
 		expect( window.location.href ).toBe( user.logout_URL );
+	} );
+} );
+
+describe( 'redirectAfterSessionEnd', () => {
+	beforeEach( () => {
+		Object.defineProperty( window, 'location', {
+			writable: true,
+			value: { href: 'https://my.wordpress.com/me/account', origin: 'https://my.wordpress.com' },
+		} );
+	} );
+
+	afterEach( () => {
+		vi.useRealTimers();
+	} );
+
+	test( 'still clears the classic user store when an earlier step fails', async () => {
+		store.set( 'wpcom_user_id', 1 );
+		const removeItem = vi.spyOn( Storage.prototype, 'removeItem' ).mockImplementation( () => {
+			throw new Error( 'storage is unavailable' );
+		} );
+
+		try {
+			await redirectAfterSessionEnd( 'https://wordpress.com/me/account/closed' );
+		} finally {
+			removeItem.mockRestore();
+		}
+
+		expect( store.get( 'wpcom_user_id' ) ).toBeUndefined();
+		expect( window.location.href ).toBe( 'https://wordpress.com/me/account/closed' );
+		expect( captureException ).toHaveBeenCalledWith( new Error( 'storage is unavailable' ) );
+	} );
+
+	test( 'leaves after a few seconds when the cleanup stalls', async () => {
+		vi.useFakeTimers();
+		const { clearStore } = await import( 'calypso/lib/user/store' );
+		vi.mocked( clearStore ).mockReturnValueOnce( new Promise( () => {} ) );
+
+		const done = redirectAfterSessionEnd( 'https://wordpress.com/me/account/closed' );
+		await vi.advanceTimersByTimeAsync( 2900 );
+		expect( window.location.href ).toBe( 'https://my.wordpress.com/me/account' );
+
+		await vi.advanceTimersByTimeAsync( 100 );
+		await done;
+		expect( window.location.href ).toBe( 'https://wordpress.com/me/account/closed' );
+	} );
+
+	test( 'leaves the way the caller asks', async () => {
+		const leave = vi.fn();
+
+		await redirectAfterSessionEnd( 'https://wordpress.com/me/account/closed', leave );
+
+		expect( leave ).toHaveBeenCalledWith( 'https://wordpress.com/me/account/closed' );
+		expect( window.location.href ).toBe( 'https://my.wordpress.com/me/account' );
 	} );
 } );

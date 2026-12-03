@@ -1,5 +1,5 @@
 /**
- * @jest-environment jsdom
+ * @vitest-environment jsdom
  */
 
 import config from '@automattic/calypso-config';
@@ -9,15 +9,16 @@ import nock from 'nock';
 import { Provider } from 'react-redux';
 import configureStore from 'redux-mock-store';
 import { thunk } from 'redux-thunk';
+import { vi } from 'vitest';
 import MockBlackboxChallenge from 'calypso/blocks/login/blackbox-challenge';
 import { getBlackboxSessionId } from 'calypso/blocks/login/utils/get-blackbox-session-id';
 import PasswordlessSignupForm from '../passwordless';
 
-jest.mock( 'calypso/blocks/login/utils/get-blackbox-session-id', () => ( {
-	getBlackboxSessionId: jest.fn().mockResolvedValue( undefined ),
+vi.mock( 'calypso/blocks/login/utils/get-blackbox-session-id', () => ( {
+	getBlackboxSessionId: vi.fn().mockResolvedValue( undefined ),
 } ) );
 
-jest.mock( 'calypso/blocks/login/blackbox-challenge' );
+vi.mock( 'calypso/blocks/login/blackbox-challenge' );
 
 describe( 'createAccountError', () => {
 	const mockStore = configureStore( [ thunk ] );
@@ -36,7 +37,7 @@ describe( 'createAccountError', () => {
 	} );
 
 	const renderFormAndSubmit = async () => {
-		const onCreateAccountError = jest.fn();
+		const onCreateAccountError = vi.fn();
 		const store = mockStore( {} );
 
 		render(
@@ -126,7 +127,6 @@ describe( 'Blackbox integration', () => {
 
 		await waitFor( () => expect( getRequestBody() ).toBeTruthy() );
 		expect( getRequestBody().blackbox_session_id ).toBe( 'ABCDEFGHIJKLMNOPQRSTuv' );
-		expect( getRequestBody().blackbox_key_version ).toBe( 2 );
 	} );
 
 	it( 'omits blackbox_session_id when the signup feature flag is off', async () => {
@@ -200,7 +200,7 @@ describe( 'Blackbox integration', () => {
 	} );
 
 	it( 'resets Blackbox when the signup request fails', async () => {
-		window.Blackbox = { reset: jest.fn() };
+		window.Blackbox = { reset: vi.fn() };
 		interceptUsersNew( 500, { error: 'internal_server_error' } );
 
 		renderFormAndSubmit();
@@ -226,7 +226,7 @@ describe( 'Blackbox integration', () => {
 
 		it( 'attaches blackbox_session_id to the submitForm payload', async () => {
 			getBlackboxSessionId.mockResolvedValue( 'ABCDEFGHIJKLMNOPQRSTuv' );
-			const submitForm = jest.fn();
+			const submitForm = vi.fn();
 
 			renderStandaloneFormAndSubmit( submitForm );
 
@@ -234,7 +234,6 @@ describe( 'Blackbox integration', () => {
 			expect( submitForm ).toHaveBeenCalledWith(
 				expect.objectContaining( {
 					blackbox_session_id: 'ABCDEFGHIJKLMNOPQRSTuv',
-					blackbox_key_version: 2,
 				} ),
 				expect.any( Function )
 			);
@@ -242,19 +241,18 @@ describe( 'Blackbox integration', () => {
 
 		it( 'omits blackbox_session_id when no session is available', async () => {
 			getBlackboxSessionId.mockResolvedValue( undefined );
-			const submitForm = jest.fn();
+			const submitForm = vi.fn();
 
 			renderStandaloneFormAndSubmit( submitForm );
 
 			await waitFor( () => expect( submitForm ).toHaveBeenCalledTimes( 1 ) );
 			expect( submitForm.mock.calls[ 0 ][ 0 ] ).not.toHaveProperty( 'blackbox_session_id' );
-			expect( submitForm.mock.calls[ 0 ][ 0 ] ).not.toHaveProperty( 'blackbox_key_version' );
 		} );
 
 		it( 'resets Blackbox when the parent reports a submit error', async () => {
-			window.Blackbox = { reset: jest.fn() };
+			window.Blackbox = { reset: vi.fn() };
 			getBlackboxSessionId.mockResolvedValue( 'ABCDEFGHIJKLMNOPQRSTuv' );
-			const submitForm = jest.fn();
+			const submitForm = vi.fn();
 
 			renderStandaloneFormAndSubmit( submitForm );
 			await waitFor( () => expect( submitForm ).toHaveBeenCalledTimes( 1 ) );
@@ -266,9 +264,9 @@ describe( 'Blackbox integration', () => {
 		} );
 
 		it( 'does not reset Blackbox when the parent submit succeeds', async () => {
-			window.Blackbox = { reset: jest.fn() };
+			window.Blackbox = { reset: vi.fn() };
 			getBlackboxSessionId.mockResolvedValue( 'ABCDEFGHIJKLMNOPQRSTuv' );
-			const submitForm = jest.fn();
+			const submitForm = vi.fn();
 
 			renderStandaloneFormAndSubmit( submitForm );
 			await waitFor( () => expect( submitForm ).toHaveBeenCalledTimes( 1 ) );
@@ -313,7 +311,7 @@ describe( 'email domain validation', () => {
 
 	// A prefilled address can carry whitespace that the email input would strip if typed.
 	it( 'submits the trimmed address when the prefilled email has surrounding whitespace', async () => {
-		const submitForm = jest.fn();
+		const submitForm = vi.fn();
 		render(
 			<Provider store={ mockStore( {} ) }>
 				<PasswordlessSignupForm
@@ -328,5 +326,54 @@ describe( 'email domain validation', () => {
 
 		await waitFor( () => expect( submitForm ).toHaveBeenCalled() );
 		expect( submitForm.mock.calls[ 0 ][ 0 ].email ).toBe( 'user@example.com' );
+	} );
+} );
+
+describe( 'activation email source', () => {
+	const mockStore = configureStore( [ thunk ] );
+
+	const submitAndCaptureRequest = async ( props = {} ) => {
+		let requestBody;
+		nock( 'https://public-api.wordpress.com' )
+			.post( '/rest/v1.1/users/new', ( body ) => {
+				requestBody = body;
+				return true;
+			} )
+			.reply( 403, { error: 'throttled' } );
+
+		render(
+			<Provider store={ mockStore( {} ) }>
+				<PasswordlessSignupForm { ...props } />
+			</Provider>
+		);
+
+		fireEvent.change( screen.getByRole( 'textbox', { name: /email/i } ), {
+			target: { value: 'test@example.com' },
+		} );
+		fireEvent.click( screen.getByRole( 'button', { name: /create your account/i } ) );
+
+		await waitFor( () => expect( requestBody ).toBeTruthy() );
+		return requestBody;
+	};
+
+	afterEach( () => nock.cleanAll() );
+
+	/**
+	 * The backend picks the activation email, and where its link goes, from this source.
+	 */
+	it( 'sends the activation email source when the caller names one', async () => {
+		const body = await submitAndCaptureRequest( {
+			activationEmailFrom: 'student-with-email-verification',
+		} );
+
+		expect( body.extra ).toEqual(
+			expect.objectContaining( { from: 'student-with-email-verification' } )
+		);
+	} );
+
+	it( 'sends no activation email source by default', async () => {
+		const body = await submitAndCaptureRequest();
+
+		expect( body.extra ).not.toHaveProperty( 'from' );
 	} );
 } );

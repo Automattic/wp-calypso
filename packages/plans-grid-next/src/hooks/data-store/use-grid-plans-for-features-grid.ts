@@ -16,6 +16,7 @@ const useGridPlansForFeaturesGrid = ( {
 	isInSignup,
 	isSubdomainNotGenerated,
 	selectedFeature,
+	plansWithSelectedFeature,
 	selectedPlan,
 	showLegacyStorageFeature,
 	siteId,
@@ -30,6 +31,7 @@ const useGridPlansForFeaturesGrid = ( {
 	usePlansGridRedesignFeatures,
 	usePlansGridRedesignNewDescription,
 	useMcpFeature,
+	hideFreeDomainBadge,
 	showBillingDescriptionForIncreasedRenewalPrice,
 }: UseGridPlansParams ): GridPlan[] | null => {
 	const gridPlans = useGridPlans( {
@@ -42,6 +44,7 @@ const useGridPlansForFeaturesGrid = ( {
 		isDisplayingPlansNeededForFeature,
 		isSubdomainNotGenerated,
 		selectedFeature,
+		plansWithSelectedFeature,
 		selectedPlan,
 		showLegacyStorageFeature,
 		siteId,
@@ -67,6 +70,7 @@ const useGridPlansForFeaturesGrid = ( {
 		showLegacyStorageFeature,
 		usePlansGridRedesignFeatures,
 		useMcpFeature,
+		hideFreeDomainBadge,
 	} );
 
 	return useMemo( () => {

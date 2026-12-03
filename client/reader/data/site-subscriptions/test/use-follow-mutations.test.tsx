@@ -1,17 +1,24 @@
 /**
- * @jest-environment jsdom
+ * @vitest-environment jsdom
  */
 import {
 	readSiteQuery,
 	getSiteSubscriptionsQueryKey,
 	getReadSiteRecommendationsInfiniteQueryKey,
+	siteSubscriptionsQuery,
 } from '@automattic/api-queries';
 import config from '@automattic/calypso-config';
-import { QueryClient, QueryClientProvider, type InfiniteData } from '@tanstack/react-query';
+import {
+	QueryClient,
+	QueryClientProvider,
+	useInfiniteQuery,
+	type InfiniteData,
+} from '@tanstack/react-query';
 import { act, renderHook, waitFor } from '@testing-library/react';
 import nock from 'nock';
 import { Provider } from 'react-redux';
 import { createStore } from 'redux';
+import { type MockedFunction, vi } from 'vitest';
 import {
 	getFollowingSource,
 	invalidateFollowSensitiveCaches,
@@ -32,8 +39,8 @@ const BASE = 'https://public-api.wordpress.com';
 const RECOMMENDATIONS_SEED = 1234;
 const RECOMMENDATIONS_NUMBER = 4;
 
-jest.mock( '@automattic/calypso-config', () => {
-	const mockConfig = jest.fn();
+vi.mock( '@automattic/calypso-config', () => {
+	const mockConfig = vi.fn();
 
 	return {
 		__esModule: true,
@@ -146,7 +153,7 @@ const getCachedRecommendedSiteIds = ( queryClient: QueryClient ) => {
 	return data?.pages.flatMap( ( page ) => page.sites.map( ( site ) => site.blog_id ) ) ?? [];
 };
 
-const mockConfig = config as jest.MockedFunction< typeof config >;
+const mockConfig = config as MockedFunction< typeof config >;
 
 describe( 'follow mutation cache helpers', () => {
 	beforeEach( () => {
@@ -417,4 +424,59 @@ describe( 'follow mutation cache helpers', () => {
 
 		expect( getCachedRecommendedSiteIds( queryClient ) ).toEqual( [ 123, 999, 321 ] );
 	} );
+
+	it.each( [
+		{
+			name: 'useFollowSite',
+			useSubscriptionMutation: () => useFollowSite(),
+			subscriptions: [],
+			path: '/rest/v1.1/read/following/mine/new',
+			reply: {
+				subscribed: true,
+				subscription: {
+					ID: '1',
+					URL: 'https://example.com',
+					feed_URL: 'https://example.com/feed',
+					blog_ID: '1',
+					feed_ID: '10',
+				},
+			},
+		},
+		{
+			name: 'useUnfollowSite',
+			useSubscriptionMutation: () => useUnfollowSite(),
+			subscriptions: [ makeFollow() ],
+			path: '/rest/v1.1/read/following/mine/delete',
+			reply: { subscribed: false },
+		},
+	] )(
+		'$name resolves before the subscriptions list finishes reloading',
+		async ( { useSubscriptionMutation, subscriptions, path, reply } ) => {
+			const queryClient = makeQueryClient();
+			seedSiteSubscriptionsCache( queryClient, subscriptions );
+			nock( BASE ).post( path ).reply( 200, reply );
+
+			const { result } = renderHook(
+				() => ( {
+					mutation: useSubscriptionMutation(),
+					list: useInfiniteQuery( {
+						...siteSubscriptionsQuery(),
+						queryFn: () => new Promise< never >( () => {} ),
+						staleTime: Infinity,
+					} ),
+				} ),
+				{ wrapper: makeWrapper( queryClient ) }
+			);
+
+			expect( result.current.list.isFetching ).toBe( false );
+
+			act( () => {
+				result.current.mutation.mutate( { feedUrl: 'https://example.com/feed' } );
+			} );
+
+			await waitFor( () => expect( result.current.mutation.isSuccess ).toBe( true ) );
+
+			expect( result.current.list.isFetching ).toBe( true );
+		}
+	);
 } );

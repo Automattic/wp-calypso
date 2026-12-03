@@ -1,5 +1,4 @@
 import config from '@automattic/calypso-config';
-import { BLACKBOX_KEY_VERSION } from 'calypso/blocks/login/utils/blackbox-sdk';
 import {
 	LOGIN_REQUEST_SUCCESS,
 	MAGIC_LOGIN_HIDE_REQUEST_FORM,
@@ -9,19 +8,12 @@ import {
 	MAGIC_LOGIN_REQUEST_AUTH_SUCCESS,
 	MAGIC_LOGIN_RESET_REQUEST_FORM,
 	MAGIC_LOGIN_SHOW_LINK_EXPIRED,
-	MAGIC_LOGIN_SHOW_CHECK_YOUR_EMAIL_PAGE,
 } from 'calypso/state/action-types';
 import { recordTracksEvent } from 'calypso/state/analytics/actions';
 import { HTTPError, stringifyBody } from '../utils';
 import { AUTHENTICATE_URL } from './constants';
 
 import 'calypso/state/login/init';
-
-export const showMagicLoginCheckYourEmailPage = () => {
-	return {
-		type: MAGIC_LOGIN_SHOW_CHECK_YOUR_EMAIL_PAGE,
-	};
-};
 
 export const showMagicLoginLinkExpiredPage = () => {
 	return {
@@ -89,9 +81,7 @@ export const fetchMagicLoginAuthenticate =
 			token,
 			redirect_to: redirectTo,
 			flow,
-			...( blackboxSessionId
-				? { blackbox_session_id: blackboxSessionId, blackbox_key_version: BLACKBOX_KEY_VERSION }
-				: {} ),
+			...( blackboxSessionId ? { blackbox_session_id: blackboxSessionId } : {} ),
 		} )
 			.then( ( json ) => {
 				// Track successful authentication

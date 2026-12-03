@@ -11,53 +11,99 @@
 		},
 		{
 			groupName: 'nodejs',
-			matchPackagePatterns: [ '/node$' ],
+			matchPackageNames: [ '//node$/' ],
 			matchDepNames: [ 'node', 'cimg/node' ],
-			matchDatasources: [ 'docker', 'node' ],
+			matchDatasources: [ 'docker', 'node-version' ],
 			prPriority: 2,
 		},
 		{
 			groupName: 'nodejs',
 			matchDepNames: [ 'node' ],
-			// This gets published with broader Node support, so we'll update it when needed.
-			ignorePaths: [ 'packages/eslint-plugin-wpcalypso' ],
+		},
+		{
+			// Published with the Node range its dependencies need, not the one Calypso runs on.
+			matchFileNames: [ 'packages/eslint-plugin-wpcalypso/package.json' ],
+			matchDepNames: [ 'node' ],
+			enabled: false,
 		},
 		{
 			groupName: 'nodejs',
 			matchDepNames: [ '@types/node' ],
 		},
+		// Peer ranges are widened in a separate rule: `extends: [ ':widenPeerDependencies' ]` nests a
+		// peerDependencies-only rule, which keeps the rest of the rule from applying to other deps.
+		{ extends: [ 'monorepo:react' ], prPriority: 2 },
 		{
-			extends: [ 'monorepo:react', ':widenPeerDependencies' ],
-			prPriority: 2,
-			ignorePaths: [ 'packages/interpolate-components' ],
+			extends: [ 'monorepo:react' ],
+			matchDepTypes: [ 'peerDependencies' ],
+			rangeStrategy: 'widen',
 		},
 		{
 			groupName: 'redux-related packages',
-			matchPackagePatterns: [ 'redux' ],
-			matchPackageNames: [ 'react-redux' ],
-			excludePackageNames: [ '@wordpress/redux-routine' ],
+			matchPackageNames: [ 'react-redux', '/redux/', '!@wordpress/redux-routine' ],
 			prPriority: 2,
 		},
 		{
 			groupName: 'typescript-related packages',
-			matchPackagePatterns: [ 'typescript-eslint' ],
-			matchPackageNames: [ 'typescript' ],
+			matchPackageNames: [ 'typescript', '/typescript-eslint/' ],
 			prPriority: 2,
 		},
 		{
+			// react-router depends on exact router-core and history versions, so
+			// separate PRs would install a pair it doesn't ask for.
+			groupName: 'TanStack Router packages',
+			matchPackageNames: [ '@tanstack/history', '@tanstack/react-router', '@tanstack/router-core' ],
+			reviewers: [ 'team:@automattic/lego' ],
+		},
+		{
+			// react-store depends on an exact store version. react-router only accepts a
+			// range of react-store, so store updates stay out of the router group.
+			groupName: 'TanStack Store packages',
+			matchPackageNames: [ '@tanstack/react-store', '@tanstack/store' ],
+			reviewers: [ 'team:@automattic/lego' ],
+		},
+		{
+			// Each A2UI package accepts only the same minor of the others, so separate PRs fail install.
+			groupName: 'A2UI packages',
+			matchPackageNames: [ '@a2ui/**' ],
+			reviewers: [ 'team:@automattic/agent' ],
+		},
+		{
 			groupName: 'webpack packages',
-			extends: [ ':widenPeerDependencies' ],
-			matchPackageNames: [ 'html-loader', 'postcss-loader', 'css-loader' ],
-			matchPackagePatterns: [ 'webpack', 'terser' ],
-			excludePackagePatterns: [ '^@storybook' ],
+			matchPackageNames: [
+				'postcss-loader',
+				'css-loader',
+				'/webpack/',
+				'/terser/',
+				'!/^@storybook/',
+			],
 			prPriority: 2,
+		},
+		{
+			matchPackageNames: [
+				'postcss-loader',
+				'css-loader',
+				'/webpack/',
+				'/terser/',
+				'!/^@storybook/',
+			],
+			matchDepTypes: [ 'peerDependencies' ],
+			rangeStrategy: 'widen',
 		},
 		{
 			groupName: 'size-limit',
 			matchPackageNames: [ '@size-limit/file', 'size-limit' ],
 		},
 		{ extends: [ 'monorepo:storybook' ], prPriority: 2 },
-		{ extends: [ 'packages:linters' ], groupName: 'linters', prPriority: 2 },
+		{
+			extends: [ 'packages:linters' ],
+			// Prettier is installed as `npm:wp-prettier`, and rules match the real package name. The
+			// preset's `*/eslint-plugin` also matches @wordpress/eslint-plugin, which belongs with the
+			// other WordPress packages.
+			matchPackageNames: [ 'wp-prettier', '!@wordpress/**' ],
+			groupName: 'linters',
+			prPriority: 2,
+		},
 		{
 			extends: [ 'packages:unitTest' ],
 			groupName: 'unit test packages',
@@ -65,20 +111,77 @@
 		},
 		{ extends: [ 'monorepo:babel' ], prPriority: 1 },
 		{ extends: [ 'monorepo:lodash' ], prPriority: 1 },
+		{
+			// A resolution keyed by a range, such as "undici@npm:^6.25.0", is a security override for the
+			// packages asking for that range, tested with the major it pins, which can lie outside the
+			// range on purpose. So it gets no majors. Renovate drops the range from the name, so this
+			// checks the original key.
+			matchDepTypes: [ 'resolutions' ],
+			matchJsonata: [ "$contains(managerData.key, '@npm:')" ],
+			matchUpdateTypes: [ 'major' ],
+			enabled: false,
+		},
+		{
+			// Registries such as ghcr.io don't publish release dates, and without one Renovate holds an
+			// update forever, including Renovate's own image.
+			matchDatasources: [ 'docker' ],
+			minimumReleaseAgeBehaviour: 'timestamp-optional',
+		},
 		// Disable maven -- it only exists because of TeamCity, which we don't update.
 		{
 			matchManagers: [ 'maven' ],
 			enabled: false,
 		},
+		// Packages only the desktop app uses. The `desktop-` branch prefix runs the
+		// desktop builds in Buildkite (see `.buildkite/pipeline.yml`). Packages shared
+		// with other workspaces stay out, so their updates aren't split per workspace.
 		{
-			// No longer a workspace, so its dependencies aren't installed here.
-			matchFileNames: [ 'packages/wp-babel-makepot/**' ],
-			enabled: false,
+			matchFileNames: [ 'desktop/**' ],
+			matchPackageNames: [
+				'@electron/notarize',
+				'cross-env',
+				'electron',
+				'electron-builder',
+				'electron-store',
+				'electron-updater',
+				'js-yaml',
+				'winston',
+				'ws',
+			],
+			additionalBranchPrefix: 'desktop-',
+			reviewers: [ 'team:@automattic/yolo' ],
+		},
+		{
+			matchFileNames: [ 'desktop/**' ],
+			matchManagers: [ 'bundler', 'ruby-version' ],
+			additionalBranchPrefix: 'desktop-',
+			reviewers: [ 'team:@automattic/yolo' ],
+		},
+		// Packages only Agents Manager and agenttic use. Packages shared with other
+		// workspaces, or updated in a repo-wide group such as Storybook's, stay out,
+		// so repo-wide updates keep the default reviewers.
+		{
+			matchFileNames: [
+				'packages/agents-manager/**',
+				'packages/agenttic-client/**',
+				'packages/agenttic-ui/**',
+			],
+			matchPackageNames: [
+				'@mdx-js/react',
+				'@radix-ui/react-popover',
+				'@radix-ui/react-slot',
+				'@radix-ui/react-tooltip',
+				'class-variance-authority',
+				'fast-average-color',
+				'history',
+				'remark-gfm',
+				'unified',
+				'vite-plugin-lib-inject-css',
+			],
+			reviewers: [ 'team:@automattic/agent' ],
 		},
 	],
 	ignoreDeps: [
-		'electron-builder',
-
 		// The current latest version of TraceKit (0.4.7) creates a lot of noise due to mishandling
 		// of nullish unhandled rejected promise values.
 		// See: https://github.com/csnover/TraceKit/issues/86
@@ -89,28 +192,37 @@
 		// See: https://github.com/pmmmwh/react-refresh-webpack-plugin/issues/916
 		'@pmmmwh/react-refresh-webpack-plugin',
 	],
-	regexManagers: [
+	customManagers: [
 		// Update the renovate-version in the action itself.
 		// See also https://github.com/renovatebot/github-action/issues/756
 		{
-			fileMatch: [ '^\\.github/workflows/renovate\\.yml$' ],
+			customType: 'regex',
+			managerFilePatterns: [ '/^\\.github/workflows/renovate\\.yml$/' ],
 			matchStrings: [ 'RENOVATE_VERSION: (?<currentValue>[^\\s]+)' ],
 			datasourceTemplate: 'docker',
 			depNameTemplate: 'renovate',
 			packageNameTemplate: 'ghcr.io/renovatebot/renovate',
 		},
 		{
-			fileMatch: [ '^Dockerfile$' ],
+			customType: 'regex',
+			managerFilePatterns: [ '/^Dockerfile(\\..+)?$/' ],
 			matchStrings: [ 'ARG node_version=(?<currentValue>.*?)\\n' ],
 			depNameTemplate: 'node',
-			datasourceTemplate: 'node',
+			datasourceTemplate: 'node-version',
+		},
+		// Renovate's Buildkite manager only reads plugin versions, not `image:` lines.
+		{
+			customType: 'regex',
+			managerFilePatterns: [ '/^\\.buildkite/pipeline\\.yml$/' ],
+			matchStrings: [ 'image: (?<depName>cimg/node):(?<currentValue>[^\\s]+)' ],
+			datasourceTemplate: 'docker',
 		},
 	],
 
 	// --- Update & schedule settings ---
 	rangeStrategy: 'bump',
 	postUpdateOptions: [ 'yarnDedupeHighest' ],
-	minimumReleaseAge: '10 days',
+	minimumReleaseAge: '3 days',
 	// Note that security PRs are opened immediately regardless of how many other
 	// renovate PRs are open. This keeps our queue of deps to update more manageable.
 	prConcurrentLimit: 20,
@@ -129,15 +241,10 @@
 	labels: [ 'Framework', 'Task', 'dependencies' ],
 	reviewers: [ 'team:@automattic/calypso-dependency-updates' ],
 	branchPrefix: 'renovate/',
-	gitAuthor: 'Renovate Bot (self-hosted) <bot@renovateapp.com>',
-	platform: 'github',
 	semanticCommits: 'enabled',
 	semanticCommitType: 'chore',
-	repositories: [ 'Automattic/wp-calypso' ],
 
 	// --- Misc Settings ---
-	allowPlugins: true,
-	allowScripts: true,
 	ignoreScripts: false,
-	dependencyDashboardTitle: 'Renovate Dependency Updates',
+	dependencyDashboard: { title: 'Renovate Dependency Updates' },
 }

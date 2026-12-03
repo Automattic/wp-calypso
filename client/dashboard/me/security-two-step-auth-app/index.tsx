@@ -4,6 +4,7 @@ import { useSuspenseQuery } from '@tanstack/react-query';
 import { __experimentalVStack as VStack } from '@wordpress/components';
 import { createInterpolateElement } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
+import { useState } from 'react';
 import InlineSupportLink from '../../components/inline-support-link';
 import { Notice } from '../../components/notice';
 import SecurityTwoStepAuthPageLayout from '../security-two-step-auth/common/page-layout';
@@ -14,6 +15,7 @@ export default function SecurityTwoStepAuthApp() {
 	const { data: userSettings } = useSuspenseQuery( userSettingsQuery() );
 
 	const isTwoStepAppEnabled = userSettings.two_step_app_enabled;
+	const [ wasTwoStepAppEnabledOnLoad ] = useState( isTwoStepAppEnabled );
 	const isBackupCodesPrinted = userSettings.two_step_backup_codes_printed;
 	const username = userSettings.user_login;
 
@@ -42,7 +44,14 @@ export default function SecurityTwoStepAuthApp() {
 					</Notice>
 				) }
 
-				{ showPrintBackupCodes ? <PrintBackupCodes username={ username } /> : <ScanQRCode /> }
+				{ showPrintBackupCodes ? (
+					<PrintBackupCodes
+						username={ username }
+						generateOnMount={ ! wasTwoStepAppEnabledOnLoad }
+					/>
+				) : (
+					<ScanQRCode />
+				) }
 			</VStack>
 		</SecurityTwoStepAuthPageLayout>
 	);

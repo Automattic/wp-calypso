@@ -1,10 +1,10 @@
 /**
- * @jest-environment jsdom
+ * @vitest-environment jsdom
  */
 import { render, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import MockDate from 'mockdate';
 import { useState } from 'react';
+import { vi } from 'vitest';
 import { DateRangePicker } from '..';
 import type { ComponentProps } from 'react';
 
@@ -40,10 +40,10 @@ describe( 'DateRangePicker (new)', () => {
 	// Ensure we 'freeze' the time and date so we don't get test flakiness depending on when they are run,
 	// and when testing presets as well as disabled future dates.
 	beforeEach( () => {
-		MockDate.set( '2025-08-25T12:00:00Z' );
+		vi.setSystemTime( '2025-08-25T12:00:00Z' );
 	} );
 	afterEach( () => {
-		MockDate.reset();
+		vi.useRealTimers();
 	} );
 
 	test( 'button label reflects normalized site days (offset-only UTC+0)', () => {
@@ -131,7 +131,7 @@ describe( 'DateRangePicker (new)', () => {
 	} );
 
 	test( 'returns calendar days when clicking dates in a site ahead of the browser', async () => {
-		const onChange = jest.fn();
+		const onChange = vi.fn();
 		const { getByRole, findByRole } = renderDateRangePicker( {
 			timezoneString: 'Asia/Tokyo',
 			onChange,
@@ -148,7 +148,7 @@ describe( 'DateRangePicker (new)', () => {
 	} );
 
 	test( 'anchors the calendar in the site month without shifting today twice', async () => {
-		MockDate.set( '2025-01-01T12:00:00Z' );
+		vi.setSystemTime( '2025-01-01T12:00:00Z' );
 		const { getByRole, findByRole } = renderDateRangePicker( {
 			timezoneString: 'America/New_York',
 			start: new Date( 2025, 0, 1 ),
@@ -174,7 +174,7 @@ describe( 'DateRangePicker (new)', () => {
 		const applyDefault = await findByRole( 'button', { name: /Apply Last 7 days/i } );
 		expect( applyDefault ).toBeEnabled();
 
-		// Click and assert Last 7 days (Aug 19–25 with MockDate 2025‑08‑25)
+		// Click and assert Last 7 days (Aug 19–25 with the mocked date 2025‑08‑25)
 		await userEvent.click( applyDefault );
 		const toggle = await findByRole( 'button', { name: /Date range:/i } );
 		expect( toggle ).toHaveAccessibleName( expect.stringContaining( 'Aug 19, 2025' ) );
@@ -335,7 +335,7 @@ describe( 'DateRangePicker (new)', () => {
 
 	test( 'invalid IANA timezone falls back gracefully (no crash, label correct)', async () => {
 		// Silence and assert the Moment Timezone warning for invalid zone
-		const errorSpy = jest.spyOn( console, 'error' ).mockImplementation( () => {} );
+		const errorSpy = vi.spyOn( console, 'error' ).mockImplementation( () => {} );
 		try {
 			const { getByRole, findByRole } = renderDateRangePicker( {
 				timezoneString: 'Invalid/Timezone',

@@ -1,7 +1,13 @@
-import { getLaunchCheckoutUrl, getLaunchDestination, getLaunchReturnUrl } from '../destination';
+import { vi } from 'vitest';
+import {
+	getLaunchCheckoutUrl,
+	getLaunchDestination,
+	getLaunchReturnUrl,
+	getSafeUrl,
+} from '../destination';
 
-jest.mock( 'calypso/lib/url', () => ( {
-	...jest.requireActual( 'calypso/lib/url' ),
+vi.mock( 'calypso/lib/url', async () => ( {
+	...( await vi.importActual< typeof import( 'calypso/lib/url' ) >( 'calypso/lib/url' ) ),
 	pathToUrl: ( path: string ) => `https://wordpress.com${ path }`,
 } ) );
 
@@ -215,5 +221,34 @@ describe( 'getLaunchCheckoutUrl', () => {
 		const url = parse( getLaunchCheckoutUrl( { siteSlug, dashboard: 'evil' } ) );
 
 		expect( url.searchParams.has( 'dashboard' ) ).toBe( false );
+	} );
+} );
+
+describe( 'getSafeUrl', () => {
+	test.each( [
+		'javascript:alert(document.domain)//',
+		'JaVaScRiPt:alert(1)',
+		'data:text/html,<script>alert(1)</script>',
+		'https://example.org',
+		'//example.org',
+		'/..//example.org',
+		'https://example.org.example.com@evil.test/',
+	] )( 'rejects %s', ( url ) => {
+		expect( getSafeUrl( url, 'https://mysite.example' ) ).toBeNull();
+	} );
+
+	test( 'keeps same-origin paths with the purchase placeholder', () => {
+		expect( getSafeUrl( '/purchases/subscriptions/mysite.example/:purchaseId' ) ).toBe(
+			'/purchases/subscriptions/mysite.example/:purchaseId'
+		);
+	} );
+
+	test( 'keeps the site host and the dashboard origin', () => {
+		expect( getSafeUrl( 'https://mysite.example/wp-admin/', 'https://mysite.example' ) ).toBe(
+			'https://mysite.example/wp-admin/'
+		);
+		expect( getSafeUrl( 'https://my.wordpress.com/me/billing' ) ).toBe(
+			'https://my.wordpress.com/me/billing'
+		);
 	} );
 } );

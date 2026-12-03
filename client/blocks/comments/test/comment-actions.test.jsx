@@ -1,20 +1,21 @@
 /**
- * @jest-environment jsdom
+ * @vitest-environment jsdom
  */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { Provider } from 'react-redux';
 import { createStore } from 'redux';
+import { vi } from 'vitest';
 import CommentActions from '../comment-actions';
 import { CommentLabelsContext } from '../comment-labels-context';
 
-const renderCommentActions = ( props = {}, { spellOutLabels = false } = {} ) => {
+const renderCommentActions = ( props = {}, { spellOutLabels = false, hasSites = false } = {} ) => {
 	const queryClient = new QueryClient( { defaultOptions: { queries: { retry: false } } } );
 	const store = createStore(
 		(
 			state = {
-				currentUser: { id: 1 },
+				currentUser: hasSites ? { id: 1, user: { ID: 1, primary_blog: 1 } } : { id: 1 },
 				sites: { items: {} },
 			}
 		) => state
@@ -33,9 +34,9 @@ const renderCommentActions = ( props = {}, { spellOutLabels = false } = {} ) => 
 						} }
 						comment={ { ID: 789, i_like: false, isPlaceholder: false, like_count: 0 } }
 						activeReplyCommentId={ 789 }
-						handleReply={ jest.fn() }
-						onLikeToggle={ jest.fn() }
-						onReplyCancel={ jest.fn() }
+						handleReply={ vi.fn() }
+						onLikeToggle={ vi.fn() }
+						onReplyCancel={ vi.fn() }
 						{ ...props }
 					/>
 				</CommentLabelsContext.Provider>
@@ -46,7 +47,7 @@ const renderCommentActions = ( props = {}, { spellOutLabels = false } = {} ) => 
 
 describe( 'CommentActions', () => {
 	it( 'uses the comment id from the comment object', () => {
-		const consoleError = jest.spyOn( console, 'error' ).mockImplementation( () => {} );
+		const consoleError = vi.spyOn( console, 'error' ).mockImplementation( () => {} );
 
 		renderCommentActions();
 
@@ -68,7 +69,7 @@ describe( 'CommentActions', () => {
 
 	it( 'puts Cancel in place of Reply when labels are spelled out', async () => {
 		const user = userEvent.setup();
-		const onReplyCancel = jest.fn();
+		const onReplyCancel = vi.fn();
 
 		renderCommentActions( { onReplyCancel }, { spellOutLabels: true } );
 
@@ -81,5 +82,29 @@ describe( 'CommentActions', () => {
 		await user.click( screen.getByRole( 'button', { name: 'Cancel reply' } ) );
 
 		expect( onReplyCancel ).toHaveBeenCalledTimes( 1 );
+	} );
+
+	describe( 'Repost', () => {
+		const rebloggablePost = {
+			ID: 456,
+			site_ID: 123,
+			discussion: { comments_open: true },
+		};
+
+		it( 'names itself next to its icon when labels are spelled out', () => {
+			renderCommentActions( { post: rebloggablePost }, { spellOutLabels: true, hasSites: true } );
+
+			const repost = screen.getByRole( 'button', { name: 'Repost with your thoughts' } );
+			expect( repost ).toHaveTextContent( /^Repost$/ );
+			expect( repost ).not.toHaveAttribute( 'data-tooltip' );
+		} );
+
+		it( 'shows only its icon and a tooltip otherwise', () => {
+			renderCommentActions( { post: rebloggablePost }, { hasSites: true } );
+
+			const repost = screen.getByRole( 'button', { name: 'Repost with your thoughts' } );
+			expect( repost ).toHaveTextContent( /^$/ );
+			expect( repost ).toHaveAttribute( 'data-tooltip', 'Repost with your thoughts' );
+		} );
 	} );
 } );

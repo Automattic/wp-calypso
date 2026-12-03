@@ -1,29 +1,37 @@
 /**
- * @jest-environment jsdom
+ * @vitest-environment jsdom
  */
 
 import { EmailProvider } from '@automattic/api-core';
 import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import nock from 'nock';
+import { vi } from 'vitest';
 import { render } from '../../test-utils';
 import Emails from '../index';
-import type { DomainSummary, EmailAccount } from '@automattic/api-core';
+import type { DomainSummary, EmailAccount, TitanDkimStatus } from '@automattic/api-core';
 
-jest.mock( '@automattic/calypso-config', () => {
-	const actual = jest.requireActual( '@automattic/calypso-config' );
+vi.mock( '@automattic/calypso-config', async () => {
+	const { default: actual, serverEnvId } = await vi.importActual<
+		typeof import( '@automattic/calypso-config' )
+	>( '@automattic/calypso-config' );
 	const isEnabled = ( flag: string ) => flag === 'emails/titan-tiers' || actual.isEnabled( flag );
 	const config = Object.assign( ( key: string ) => actual( key ), actual, { isEnabled } );
-	return Object.assign( config, { __esModule: true, default: config } );
+	return { ...config, default: config, serverEnvId };
 } );
 
-jest.mock( '../../app/router/emails', () => {
-	const actual = jest.requireActual( '../../app/router/emails' );
+let mockSearch: { domainName?: string } = {};
+
+vi.mock( '../../app/router/emails', async () => {
+	const actual =
+		await vi.importActual< typeof import( '../../app/router/emails' ) >(
+			'../../app/router/emails'
+		);
 	return {
 		...actual,
 		emailsRoute: {
 			...actual.emailsRoute,
-			useSearch: () => ( {} ),
+			useSearch: () => mockSearch,
 		},
 	};
 } );
@@ -59,7 +67,15 @@ const forwardingAccount = {
 	],
 } as unknown as EmailAccount;
 
-function mockApi( { domains, accounts }: { domains: DomainSummary[]; accounts: EmailAccount[] } ) {
+function mockApi( {
+	domains,
+	accounts,
+	dkimStatus = [],
+}: {
+	domains: DomainSummary[];
+	accounts: EmailAccount[];
+	dkimStatus?: TitanDkimStatus[];
+} ) {
 	nock( 'https://public-api.wordpress.com' )
 		.persist()
 		.get( '/rest/v1.1/me/preferences' )
@@ -77,9 +93,17 @@ function mockApi( { domains, accounts }: { domains: DomainSummary[]; accounts: E
 		.get( '/rest/v1/me/mailboxes' )
 		.query( ( q ) => q.include_all_managed_domains === 'true' )
 		.reply( 200, accounts );
+
+	return nock( 'https://public-api.wordpress.com' )
+		.get( '/wpcom/v2/emails/titan/dkim-status' )
+		.reply( 200, dkimStatus );
 }
 
 describe( '<Emails>', () => {
+	beforeEach( () => {
+		mockSearch = {};
+	} );
+
 	// DOTMSD-1477
 	test( 'lists forwards on a domain the user administers but does not own', async () => {
 		mockApi( { domains: [ nonOwnedDomain ], accounts: [ forwardingAccount ] } );
@@ -140,6 +164,44 @@ describe( '<Emails>', () => {
 		).toBeVisible();
 	} );
 
+	test( 'shows the free mailbox notice instead of the missing DKIM record notice', async () => {
+		const titanAccount = {
+			account_type: EmailProvider.Titan,
+			maximum_mailboxes: 2,
+			warnings: [ { warning_slug: 'unused_mailboxes', message: '' } ],
+			domains: [ { domain: DOMAIN, is_primary: true } ],
+			emails: [
+				{ mailbox: 'hello', domain: DOMAIN, email_type: 'email', role: 'standard', warnings: [] },
+			],
+		} as unknown as EmailAccount;
+		mockApi( {
+			domains: [ nonOwnedDomain ],
+			accounts: [ titanAccount ],
+			dkimStatus: [
+				{
+					domain: DOMAIN,
+					status: 'missing',
+					checked_at: '2026-11-10T21:00:00+00:00',
+					record: { name: `titan1._domainkey.${ DOMAIN }`, type: 'TXT', data: 'v=DKIM1; k=rsa' },
+				},
+			],
+		} );
+		render( <Emails /> );
+
+		expect(
+			await screen.findByText( 'You have 1 free mailbox waiting to be set up.' )
+		).toBeVisible();
+		expect( screen.queryByText( `Add the DKIM record for ${ DOMAIN }` ) ).not.toBeInTheDocument();
+	} );
+
+	test( 'does not check DKIM records without a Professional Email domain', async () => {
+		const dkimStatus = mockApi( { domains: [ nonOwnedDomain ], accounts: [ forwardingAccount ] } );
+		render( <Emails /> );
+
+		expect( await screen.findByText( `yea@${ DOMAIN }` ) ).toBeVisible();
+		expect( dkimStatus.isDone() ).toBe( false );
+	} );
+
 	test( 'opens the DNS records from a Titan mailbox row action', async () => {
 		const titanAccount = {
 			account_type: EmailProvider.Titan,
@@ -161,6 +223,185 @@ describe( '<Emails>', () => {
 		expect(
 			await screen.findByRole( 'dialog', { name: `DNS records for ${ DOMAIN }` } )
 		).toBeVisible();
+	} );
+
+	describe( 'with a mailbox whose domain is no longer on WordPress.com', () => {
+		const disconnectedAccount = ( warnings: { warning_slug: string }[] ) =>
+			( {
+				account_type: EmailProvider.Google,
+				can_user_add_email: false,
+				status: 'active',
+				maximum_mailboxes: 1,
+				warnings: warnings.map( ( w ) => ( {
+					warning_type: 'action_required',
+					message: '',
+					...w,
+				} ) ),
+				domains: [ { domain: 'removed.example', is_primary: true } ],
+				emails: [
+					{
+						mailbox: 'hello',
+						domain: 'removed.example',
+						email_type: 'email',
+						role: 'standard',
+						warnings: [],
+					},
+				],
+			} ) as unknown as EmailAccount;
+
+		test( 'shows the mailbox as not connected', async () => {
+			mockApi( {
+				domains: [ nonOwnedDomain ],
+				accounts: [ disconnectedAccount( [ { warning_slug: 'domain_not_connected' } ] ) ],
+			} );
+			render( <Emails /> );
+
+			expect( await screen.findByText( 'hello@removed.example' ) ).toBeVisible();
+			expect( screen.getByText( 'Domain removed' ) ).toBeVisible();
+		} );
+
+		test( 'prefers the not connected status over pending Google terms', async () => {
+			mockApi( {
+				domains: [ nonOwnedDomain ],
+				accounts: [
+					disconnectedAccount( [
+						{ warning_slug: 'google_pending_tos_acceptance' },
+						{ warning_slug: 'domain_not_connected' },
+					] ),
+				],
+			} );
+			render( <Emails /> );
+
+			expect( await screen.findByText( 'Domain removed' ) ).toBeVisible();
+			expect( screen.queryByText( 'Action required' ) ).not.toBeInTheDocument();
+		} );
+
+		test( 'lists the mailbox instead of the no-domain state when the user has no domains', async () => {
+			mockApi( {
+				domains: [],
+				accounts: [ disconnectedAccount( [ { warning_slug: 'domain_not_connected' } ] ) ],
+			} );
+			render( <Emails /> );
+
+			expect( await screen.findByText( 'hello@removed.example' ) ).toBeVisible();
+			expect( screen.queryByText( 'You need a domain to set up email' ) ).not.toBeInTheDocument();
+		} );
+
+		test( 'can filter by the removed domain', async () => {
+			mockSearch = { domainName: 'removed.example' };
+			mockApi( {
+				domains: [],
+				accounts: [ disconnectedAccount( [ { warning_slug: 'domain_not_connected' } ] ) ],
+			} );
+			render( <Emails /> );
+
+			expect(
+				await screen.findByRole( 'button', { name: 'Domain includes: removed.example' } )
+			).toBeVisible();
+		} );
+
+		test( 'hides Titan actions that need the domain', async () => {
+			mockApi( {
+				domains: [ nonOwnedDomain ],
+				accounts: [
+					{
+						...disconnectedAccount( [ { warning_slug: 'domain_not_connected' } ] ),
+						account_type: EmailProvider.Titan,
+						product_slug: 'wp_titan_mail_premium_yearly',
+					} as EmailAccount,
+				],
+			} );
+			render( <Emails /> );
+
+			await userEvent.click( await screen.findByRole( 'button', { name: 'Actions' } ) );
+			expect( await screen.findByRole( 'menuitem', { name: /^Delete mailbox/ } ) ).toBeVisible();
+			expect(
+				screen.queryByRole( 'menuitem', { name: /^Manage all mailboxes/ } )
+			).not.toBeInTheDocument();
+			expect(
+				screen.queryByRole( 'menuitem', { name: /^Upgrade mailbox/ } )
+			).not.toBeInTheDocument();
+			expect(
+				screen.queryByRole( 'menuitem', { name: /^View DNS records/ } )
+			).not.toBeInTheDocument();
+		} );
+	} );
+
+	describe( 'with a Titan mailbox', () => {
+		const titanAccount = ( mailbox: Record< string, unknown > ) =>
+			( {
+				account_type: EmailProvider.Titan,
+				can_user_add_email: true,
+				status: 'active',
+				maximum_mailboxes: 1,
+				warnings: [],
+				domains: [ { domain: DOMAIN, is_primary: true } ],
+				emails: [
+					{
+						mailbox: 'hello',
+						domain: DOMAIN,
+						email_type: 'email',
+						role: 'standard',
+						warnings: [],
+						...mailbox,
+					},
+				],
+			} ) as unknown as EmailAccount;
+
+		const refusedMessage =
+			'This mailbox is suspended, so we could not delete it. Please contact support.';
+
+		test( 'shows no deletion warning on a mailbox without warnings', async () => {
+			mockApi( { domains: [ nonOwnedDomain ], accounts: [ titanAccount( {} ) ] } );
+			render( <Emails /> );
+
+			expect( await screen.findByText( `hello@${ DOMAIN }` ) ).toBeVisible();
+			expect( screen.getByText( 'Active' ) ).toBeVisible();
+			expect( screen.queryByText( 'Action required' ) ).not.toBeInTheDocument();
+		} );
+
+		test( 'shows the deletion refused message and still offers to delete', async () => {
+			mockApi( {
+				domains: [ nonOwnedDomain ],
+				accounts: [
+					titanAccount( {
+						warnings: [
+							{
+								warning_type: 'action_required',
+								warning_slug: 'deletion_refused',
+								message: refusedMessage,
+							},
+						],
+					} ),
+				],
+			} );
+			render( <Emails /> );
+
+			const status = await screen.findByText( 'Action required' );
+			expect( status ).toBeVisible();
+
+			await userEvent.hover( status );
+			expect( await screen.findByText( refusedMessage ) ).toBeVisible();
+
+			await userEvent.click( screen.getByRole( 'button', { name: 'Actions' } ) );
+			expect( await screen.findByRole( 'menuitem', { name: /^Delete mailbox/ } ) ).toBeVisible();
+		} );
+
+		test( 'hides the delete action on a mailbox that is pending deletion', async () => {
+			mockApi( {
+				domains: [ nonOwnedDomain ],
+				accounts: [ titanAccount( { status: 'pending_deletion' } ) ],
+			} );
+			render( <Emails /> );
+
+			expect( await screen.findByText( 'Pending deletion' ) ).toBeVisible();
+
+			await userEvent.click( screen.getByRole( 'button', { name: 'Actions' } ) );
+			expect( await screen.findByRole( 'menuitem', { name: /^View DNS records/ } ) ).toBeVisible();
+			expect(
+				screen.queryByRole( 'menuitem', { name: /^Delete mailbox/ } )
+			).not.toBeInTheDocument();
+		} );
 	} );
 
 	describe( 'with Titan tiers', () => {

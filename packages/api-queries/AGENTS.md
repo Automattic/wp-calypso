@@ -6,7 +6,7 @@ See `README.md` for the package overview and the general guidelines on adding qu
 
 ```bash
 # Run tests
-yarn test-packages:vitest packages/api-queries
+yarn test-packages packages/api-queries
 
 # Type check (also emits dist/types)
 yarn typecheck-packages
@@ -14,6 +14,12 @@ yarn typecheck-packages
 # Lint
 yarn eslint packages/api-queries/src/<file>
 ```
+
+## Reuse existing query caches
+
+Reuse the existing query and mutation factories for a resource. When a component needs only part of a query's response, use `select` on the existing query. Use distinct keys for distinct cached results, such as lists with different server-side filters. When separate queries contain overlapping data, make sure mutations update or invalidate the affected entries.
+
+For example, use `userPreferenceQuery( key )` and `userPreferenceMutation( key )` for individual preferences. The query selects one value from the full preferences cache at `rawUserPreferencesQuery().queryKey`, and the mutation updates that same cache. A separate query key for the same preference can go stale unless the mutation also updates or invalidates it.
 
 ## Adding a query: `meta.persist`
 
@@ -75,5 +81,5 @@ Keep a family internally consistent — if one ID abbreviates a word, its siblin
 `src/__tests__/mutation-stat-ids.test.ts` is the only thing that catches either, along with a duplicate or over-length ID. It can't check the naming convention itself — noun-first and verb-final are a review concern, not a testable one. Run it after adding or renaming any mutation:
 
 ```bash
-yarn test-packages:vitest packages/api-queries
+yarn test-packages packages/api-queries
 ```

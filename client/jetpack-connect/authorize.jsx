@@ -15,6 +15,7 @@ import PropTypes from 'prop-types';
 import { Component, Fragment } from 'react';
 import { connect } from 'react-redux';
 import { compose } from 'redux';
+import validUrl from 'valid-url';
 import { formatSlugToURL } from 'calypso/blocks/importer/util';
 import { ActionButtons } from 'calypso/components/connect-screen/action-buttons';
 import { BrandHeader } from 'calypso/components/connect-screen/brand-header';
@@ -34,7 +35,7 @@ import { decodeEntities } from 'calypso/lib/formatting';
 import { formatPluginNames } from 'calypso/lib/login';
 import { navigate } from 'calypso/lib/navigate';
 import { login } from 'calypso/lib/paths';
-import { addQueryArgs } from 'calypso/lib/route';
+import { addQueryArgs, untrailingslashit } from 'calypso/lib/route';
 import { urlToSlug } from 'calypso/lib/url';
 import { clearStore, disablePersistence } from 'calypso/lib/user/store';
 import { recordTracksEvent as recordTracksEventAction } from 'calypso/state/analytics/actions';
@@ -58,7 +59,6 @@ import {
 	isFetchingSitePurchases,
 	siteHasJetpackProductPurchase,
 } from 'calypso/state/purchases/selectors';
-import { canCurrentUser } from 'calypso/state/selectors/can-current-user';
 import getPartnerIdFromQuery from 'calypso/state/selectors/get-partner-id-from-query';
 import getPartnerSlugFromQuery from 'calypso/state/selectors/get-partner-slug-from-query';
 import isVipSite from 'calypso/state/selectors/is-vip-site';
@@ -79,12 +79,7 @@ import {
 	XMLRPC_ERROR,
 } from './connection-notice-types';
 import { getConnectorBranding } from './connector-branding-config';
-import {
-	JPC_A4A_PATH,
-	JPC_JETPACK_MANAGE_PATH,
-	JPC_PATH_PLANS,
-	REMOTE_PATH_AUTH,
-} from './constants';
+import { JPC_A4A_PATH, JPC_JETPACK_MANAGE_PATH, JPC_PATH_PLANS } from './constants';
 import Disclaimer from './disclaimer';
 import { isStandardEntryPoint, isUnifiedFlow } from './entry-points';
 import { getConnectorFeatureCards, getSecondaryAdminFeatureCards } from './feature-cards';
@@ -96,13 +91,14 @@ import {
 	clearPlan,
 	isCalypsoStartedConnection,
 	isSsoApproved,
+	persistSession,
 	retrieveMobileRedirect,
 	retrievePlan,
 	retrieveSource,
 	clearSource,
 } from './persistence-utils';
 import AuthorizationScreenReaderIndicator from './screen-reader-indicator';
-import { authQueryPropTypes, getRoleFromScope } from './utils';
+import { authQueryPropTypes, getRetryAuthUrl, getRoleFromScope } from './utils';
 import wooDnaConfig from './woo-dna-config';
 import WooInstallExtSuccessNotice from './woo-install-ext-success-notice';
 import { WooLoader } from './woo-loader';
@@ -132,6 +128,7 @@ export class JetpackAuthorize extends Component {
 		hasExpiredSecretError: PropTypes.bool,
 		hasXmlrpcError: PropTypes.bool,
 		isAlreadyOnSitesList: PropTypes.bool,
+		isCheckingUserConnection: PropTypes.bool,
 		isFetchingAuthorizationSite: PropTypes.bool,
 		isFetchingSites: PropTypes.bool,
 		isSiteBlocked: PropTypes.bool,
@@ -156,14 +153,8 @@ export class JetpackAuthorize extends Component {
 	UNSAFE_componentWillMount() {
 		const { recordTracksEvent, isMobileAppFlow } = this.props;
 
-		const { from, clientId, closeWindowAfterLogin } = this.props.authQuery;
-		const tracksProperties = {
-			from,
-			is_mobile_app_flow: isMobileAppFlow,
-			site: clientId,
-			is_secondary_connection: this.isSecondaryConnection(),
-			is_admin_connection: this.isAdminConnection(),
-		};
+		const { closeWindowAfterLogin } = this.props.authQuery;
+		const tracksProperties = { ...this.getTracksProperties(), is_mobile_app_flow: isMobileAppFlow };
 
 		if ( closeWindowAfterLogin && typeof window !== 'undefined' ) {
 			// Certain connection flows may complete the login step within a popup window.
@@ -186,7 +177,7 @@ export class JetpackAuthorize extends Component {
 	UNSAFE_componentWillReceiveProps( nextProps ) {
 		const { retryAuth } = nextProps;
 		const { authorizeError, authorizeSuccess, siteReceived } = nextProps.authorizationData;
-		const { alreadyAuthorized, redirectAfterAuth, site } = nextProps.authQuery;
+		const { alreadyAuthorized, site } = nextProps.authQuery;
 
 		if ( this.isJetpackPartnerCoupon( nextProps ) && ( siteReceived || authorizeSuccess ) ) {
 			// The current implementation of the partner coupon URL is supposed to
@@ -207,7 +198,7 @@ export class JetpackAuthorize extends Component {
 			this.props.isVip
 		) {
 			if ( authorizeSuccess ) {
-				return this.externalRedirectOnce( redirectAfterAuth );
+				return this.externalRedirectOnce( this.getReturnUrl( nextProps ) );
 			}
 		} else if ( siteReceived ) {
 			return this.redirect();
@@ -228,7 +219,7 @@ export class JetpackAuthorize extends Component {
 			// as controlled by MAX_AUTH_ATTEMPTS.
 			const attempts = this.props.authAttempts || 0;
 			this.retryingAuth = true;
-			return retryAuth( site, attempts + 1, nextProps.authQuery.from, redirectAfterAuth );
+			return retryAuth( site, attempts + 1, this.getRetryArgs( nextProps.authQuery ) );
 		}
 	}
 
@@ -243,6 +234,20 @@ export class JetpackAuthorize extends Component {
 			secret: this.props.authQuery.secret,
 			state: this.props.authQuery.state,
 		} );
+	}
+
+	/**
+	 * Where to send the user after connecting: the site's return URL, or its wp-admin when the
+	 * return URL was missing or relative (the query parser drops those).
+	 * @param {Object} props Component props.
+	 * @returns {?string} The URL.
+	 */
+	getReturnUrl( props = this.props ) {
+		const { redirectAfterAuth, siteUrl } = props.authQuery;
+		if ( redirectAfterAuth ) {
+			return redirectAfterAuth;
+		}
+		return siteUrl ? `${ untrailingslashit( siteUrl ) }/wp-admin/` : null;
 	}
 
 	externalRedirectOnce( url ) {
@@ -314,7 +319,8 @@ export class JetpackAuthorize extends Component {
 			debug( `Jetpack Partner Coupon Redirecting to: ${ redirectionTarget }` );
 			navigate( redirectionTarget );
 		} else if (
-			this.isSso() ||
+			// Not isSso(): the approval cookie only gates auto-approval, and every SSO connection returns to the site.
+			this.props.authQuery.from === 'sso' ||
 			this.isWooRedirect() ||
 			this.isFromJpo() ||
 			this.isFromJetpackBoost() ||
@@ -337,13 +343,13 @@ export class JetpackAuthorize extends Component {
 				'SSO found:',
 				this.isSso()
 			);
-			this.externalRedirectOnce( redirectAfterAuth );
+			this.externalRedirectOnce( this.getReturnUrl() );
 		} else if ( this.isFromJetpackOnboarding() ) {
 			debug( `Redirecting to My Jetpack page with 'from' url query arg: ${ redirectAfterAuth }` );
-			this.externalRedirectOnce( addQueryArgs( { from }, redirectAfterAuth ) );
+			this.externalRedirectOnce( addQueryArgs( { from }, this.getReturnUrl() ) );
 		} else if ( this.isFromJetpackConnector() ) {
 			debug( `Redirecting with 'from' url query arg: ${ redirectAfterAuth }` );
-			this.externalRedirectOnce( addQueryArgs( { from }, redirectAfterAuth ) );
+			this.externalRedirectOnce( addQueryArgs( { from }, this.getReturnUrl() ) );
 		} else if ( this.isFromMyJetpackConnectAfterCheckout() ) {
 			debug( `Redirecting to Calypso product license activation page: ${ redirectAfterAuth }` );
 			navigate(
@@ -359,11 +365,11 @@ export class JetpackAuthorize extends Component {
 			navigate( `/checkout/${ urlToSlug( homeUrl ) }/${ PRODUCT_JETPACK_BACKUP_T1_YEARLY }` );
 		} else if ( this.isFromMigrationPlugin() ) {
 			navigate( `/setup/site-migration?ref=jetpack-connect&from=${ urlToSlug( homeUrl ) }` );
-		} else if ( this.isFromStandardEntryPoint() && redirectAfterAuth ) {
+		} else if ( this.isFromStandardEntryPoint() ) {
 			// Standard entry points put their own marker in the return URL, so
 			// there's no plans page and no `from` to append.
 			debug( `Redirecting straight back to: ${ redirectAfterAuth }` );
-			this.externalRedirectOnce( redirectAfterAuth );
+			this.externalRedirectOnce( this.getReturnUrl() );
 		} else {
 			const redirectionTarget = this.getRedirectionTarget();
 			debug( `Redirecting to: ${ redirectionTarget }` );
@@ -375,6 +381,9 @@ export class JetpackAuthorize extends Component {
 
 	redirectToXmlRpcErrorFallbackUrl() {
 		const { state, redirectUri } = this.props.authQuery;
+		if ( ! validUrl.isWebUri( redirectUri ) ) {
+			return;
+		}
 		const code = this.props.authorizationData.authorizationCode;
 		const url = addQueryArgs( { code, state }, redirectUri );
 		debug( 'xmlrpc fallback to', url );
@@ -601,14 +610,36 @@ export class JetpackAuthorize extends Component {
 		this.props.redirectToLogout( window.location.href );
 	};
 
+	getTracksProperties() {
+		const { from, clientId, plugins } = this.props.authQuery;
+		return {
+			from,
+			site: clientId,
+			plugins: plugins?.join( ',' ) || undefined,
+			is_secondary_connection: this.isSecondaryConnection(),
+			is_admin_connection: this.isAdminConnection(),
+		};
+	}
+
+	getRetryArgs( authQuery = this.props.authQuery ) {
+		return {
+			from: authQuery.from,
+			redirectAfterAuth: authQuery.redirectAfterAuth,
+			skipPricing: new URLSearchParams( window.location.search ).get( 'skip_pricing' ),
+		};
+	}
+
 	handleResolve = () => {
-		const { site, recordTracksEvent } = this.props;
+		const { recordTracksEvent } = this.props;
+		const { site } = this.props.authQuery;
 		this.retryingAuth = false;
 		if ( this.props.hasExpiredSecretError ) {
 			// In this case, we need to re-issue the secret.
 			// We do this by redirecting to Jetpack client, which will automatically redirect back here.
 			recordTracksEvent( 'calypso_jpc_resolve_expired_secret_error_click' );
-			this.externalRedirectOnce( site + REMOTE_PATH_AUTH );
+			// The user already approved, so authorize as soon as the site sends them back.
+			persistSession( site );
+			this.externalRedirectOnce( getRetryAuthUrl( site, this.getRetryArgs() ) );
 			return;
 		}
 		// Otherwise, we assume the site is having trouble receive XMLRPC requests.
@@ -621,11 +652,11 @@ export class JetpackAuthorize extends Component {
 	handleSubmit = () => {
 		const { recordTracksEvent } = this.props;
 		const { authorizeError, authorizeSuccess } = this.props.authorizationData;
-		const { alreadyAuthorized, redirectAfterAuth, from } = this.props.authQuery;
+		const { alreadyAuthorized, from } = this.props.authQuery;
 
 		if ( ! this.props.isAlreadyOnSitesList && ! this.props.isFetchingSites && alreadyAuthorized ) {
 			recordTracksEvent( 'calypso_jpc_back_wpadmin_click' );
-			return this.externalRedirectOnce( redirectAfterAuth );
+			return this.externalRedirectOnce( this.getReturnUrl() );
 		}
 
 		if ( this.props.isAlreadyOnSitesList && alreadyAuthorized ) {
@@ -646,10 +677,7 @@ export class JetpackAuthorize extends Component {
 			return this.redirect();
 		}
 
-		recordTracksEvent( 'calypso_jpc_approve_click', {
-			is_secondary_connection: this.isSecondaryConnection(),
-			is_admin_connection: this.isAdminConnection(),
-		} );
+		recordTracksEvent( 'calypso_jpc_approve_click', this.getTracksProperties() );
 
 		if ( 'woocommerce-core-profiler' === from ) {
 			recordTracksEvent( 'calypso_jpc_wc_coreprofiler_connect', { use_account: true } );
@@ -823,7 +851,7 @@ export class JetpackAuthorize extends Component {
 			return translate( 'Try again' );
 		}
 
-		if ( this.props.isFetchingAuthorizationSite ) {
+		if ( this.isPreparingAuthorization ) {
 			return translate( 'Preparing authorization' );
 		}
 
@@ -871,7 +899,7 @@ export class JetpackAuthorize extends Component {
 			return;
 		}
 
-		if ( this.props.isFetchingAuthorizationSite ) {
+		if ( this.isPreparingAuthorization ) {
 			return translate( 'Preparing authorization' );
 		}
 
@@ -1029,7 +1057,7 @@ export class JetpackAuthorize extends Component {
 				'authorization-form: getRedirectionTarget -> Site already has a paid product, redirection target is: %s',
 				redirectAfterAuth
 			);
-			return redirectAfterAuth;
+			return this.getReturnUrl();
 		}
 
 		const jpcTarget = addQueryArgs(
@@ -1231,6 +1259,10 @@ export class JetpackAuthorize extends Component {
 		);
 	}
 
+	get isPreparingAuthorization() {
+		return this.props.isFetchingAuthorizationSite || this.props.isCheckingUserConnection;
+	}
+
 	/**
 	 * True while the connection is mid-handshake (or already succeeded),
 	 * matching the gate used by both the action button and the
@@ -1240,7 +1272,7 @@ export class JetpackAuthorize extends Component {
 	get isInFlight() {
 		const { authorizeSuccess } = this.props.authorizationData;
 		return (
-			this.props.isFetchingAuthorizationSite ||
+			this.isPreparingAuthorization ||
 			this.props.isRequestingSitePurchases ||
 			this.isAuthorizing() ||
 			this.retryingAuth ||
@@ -1452,7 +1484,9 @@ export class JetpackAuthorize extends Component {
 					<div>
 						<QuerySiteFeatures siteIds={ [ authSiteId ] } />
 						<QuerySitePurchases siteId={ authSiteId } />
+						{ /* Starting the authorize step again resets userAlreadyConnected, so check again. */ }
 						<QueryUserConnection
+							key={ this.props.authorizationData.timestamp }
 							siteId={ authSiteId }
 							siteIsOnSitesList={ this.props.isAlreadyOnSitesList }
 						/>
@@ -1506,15 +1540,20 @@ const connectComponent = connect(
 		const isMobileAppFlow = !! mobileAppRedirect;
 		const selectedPlanSlug = retrievePlan();
 		const fromSource = retrieveSource();
+		const isAlreadyOnSitesList = isRemoteSiteOnSitesList( state, authQuery.site );
+		const userAlreadyConnected = getUserAlreadyConnected( state );
 
 		return {
 			authAttempts: getAuthAttempts( state, urlToSlug( authQuery.site ) ),
 			authorizationData: getAuthorizationData( state ),
 			calypsoStartedConnection: isCalypsoStartedConnection( authQuery.site ),
-			canManageOptions: canCurrentUser( state, authQuery.clientId, 'manage_options' ),
 			hasExpiredSecretError: hasExpiredSecretErrorSelector( state ),
 			hasXmlrpcError: hasXmlrpcErrorSelector( state ),
-			isAlreadyOnSitesList: isRemoteSiteOnSitesList( state, authQuery.site ),
+			isAlreadyOnSitesList,
+			// A listed site only proves membership, not a connection. The check in
+			// QueryUserConnection settles this: success sets userAlreadyConnected,
+			// failure sets clientNotResponding, which takes the site off the list.
+			isCheckingUserConnection: isAlreadyOnSitesList && ! userAlreadyConnected,
 			isFetchingAuthorizationSite: isRequestingSite( state, authQuery.clientId ),
 			isFetchingSites: isRequestingSites( state ),
 			isMobileAppFlow,
@@ -1530,7 +1569,7 @@ const connectComponent = connect(
 			siteHasJetpackPaidProduct: siteHasJetpackProductPurchase( state, authQuery.clientId ),
 			siteHasBackups: siteHasFeature( state, authQuery.clientId, WPCOM_FEATURES_BACKUPS ),
 			user: getCurrentUser( state ),
-			userAlreadyConnected: getUserAlreadyConnected( state ),
+			userAlreadyConnected,
 			fromSource,
 		};
 	},

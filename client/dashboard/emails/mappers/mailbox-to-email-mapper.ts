@@ -20,9 +20,25 @@ export const mapMailboxToEmail = ( box: EmailBox, emailAccount: EmailAccount ): 
 	// Infer status from known subscriptions or warnings
 	let status: Email[ 'status' ] = emailAccount.status;
 
-	if ( box.warnings.length > 0 || emailAccount.warnings.length > 0 ) {
+	// Titan refused to delete this mailbox, so it still exists.
+	const deletionRefusedWarning =
+		provider === 'titan'
+			? ( box.warnings ?? [] ).find( ( warning ) => warning.warning_slug === 'deletion_refused' )
+			: undefined;
+
+	// A pending deletion wins over any warning, such as the domain being removed.
+	if ( box.status === 'pending_deletion' ) {
+		status = 'pending_deletion';
+	} else if ( deletionRefusedWarning ) {
+		status = 'deletion_refused';
+	} else if ( box.warnings.length > 0 || emailAccount.warnings.length > 0 ) {
 		status = 'pending';
-		if ( accountHasWarningWithSlug( 'google_pending_tos_acceptance', emailAccount ) ) {
+		// The API also sends 'domain_not_connected' with this warning, so check it first.
+		if ( accountHasWarningWithSlug( 'mx_records_missing', emailAccount ) ) {
+			status = 'mx_records_missing';
+		} else if ( accountHasWarningWithSlug( 'domain_not_connected', emailAccount ) ) {
+			status = 'domain_not_connected';
+		} else if ( accountHasWarningWithSlug( 'google_pending_tos_acceptance', emailAccount ) ) {
 			status = 'google_pending_tos_acceptance';
 		} else if ( accountHasWarningWithSlug( 'unverified_forwards', emailAccount ) ) {
 			status = 'unverified_forwards';
@@ -42,5 +58,6 @@ export const mapMailboxToEmail = ( box: EmailBox, emailAccount: EmailAccount ): 
 		providerDisplayName,
 		domainName: box.domain,
 		status,
+		deletionRefusedMessage: deletionRefusedWarning?.message,
 	};
 };

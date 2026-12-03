@@ -26,7 +26,6 @@ import { getAgentsManagerInlineData } from '../../utils/get-agents-manager-inlin
 import { isEditorPage } from '../../utils/is-editor-page';
 import { isReaderChatHost } from '../../utils/is-reader-chat-agent';
 import lazyComponent from '../../utils/lazy-component';
-import { isSiteEditorContext } from '../../utils/site-editor-context';
 import { recordBigSkyTracksEvent } from '../../utils/tracks';
 import ChatHeader, { type Options as ChatHeaderOptions } from '../chat-header';
 import { ChatImage } from '../chat-image';
@@ -134,12 +133,6 @@ interface Props {
 // Carries the block-editor stack, so it loads on demand and only on editor pages.
 const SelectedBlock = lazyComponent(
 	() => import( /* webpackChunkName: "am-selected-block" */ '../selected-block' )
-);
-
-// Opts into the router's private API, so it loads only on the one surface
-// that uses it.
-const EditorHistoryBridge = lazyComponent(
-	() => import( /* webpackChunkName: "am-editor-history-bridge" */ '../editor-history-bridge' )
 );
 
 /**
@@ -359,7 +352,6 @@ export default function AgentChat( {
 			}
 		>
 			<AgentUI.ConversationView ref={ conversationViewRef }>
-				{ isSiteEditorContext() && <EditorHistoryBridge /> }
 				<ChatHeader onClose={ onClose } options={ chatHeaderOptions } isDocked={ isDocked } />
 				{ pinnedContent }
 				{ isLoadingConversation && messages.length === 0 ? (

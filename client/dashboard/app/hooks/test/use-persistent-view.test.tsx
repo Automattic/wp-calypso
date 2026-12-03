@@ -1,5 +1,5 @@
 /**
- * @jest-environment jsdom
+ * @vitest-environment jsdom
  */
 
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -527,6 +527,34 @@ describe( 'usePersistentView', () => {
 				expect( router?.state.location.search ).toEqual( {
 					'current-param': 'current-value',
 				} );
+			} );
+		} );
+		test( 'should reset the page in the current URL query params when a transient filter is removed', async () => {
+			mockGetCalypsoPreferences( {} );
+			mockUpdateCalypsoPreferences();
+
+			const { Wrapper, getRouter } = createTestWrapper();
+
+			const queryParams = { status: 'unassigned', page: 3 };
+			const queryParamFilterFields = [ 'status' ];
+			const { result } = renderHook(
+				() => usePersistentView( { slug, defaultView, queryParams, queryParamFilterFields } ),
+				{
+					wrapper: Wrapper,
+				}
+			);
+
+			await waitFor( () => {
+				expect( result.current.updateView ).toBeTruthy();
+			} );
+
+			act( () => {
+				result.current.updateView( { ...result.current.view, filters: [], page: 1 } );
+			} );
+
+			await waitFor( () => {
+				const router = getRouter();
+				expect( router?.state.location.search ).toEqual( {} );
 			} );
 		} );
 	} );

@@ -20,6 +20,8 @@ export type McpAbility = {
 	category_label?: string;
 	type: string;
 	enabled: boolean;
+	/** Requires an individual opt-in; bulk enable intents do not apply. */
+	requires_opt_in?: boolean;
 	/** When false, hide this tool from account settings UIs. */
 	visible?: boolean;
 	/** Whether this ability is read-only. The backend guarantees this as of AIINT-469, but treat it as optional since older/partial payloads may omit it — fall back to `annotations.readonly`. */
@@ -55,17 +57,10 @@ export type McpAbilities = {
 	site_level_enabled_default?: boolean;
 	/** Ordered display-group descriptors (AIINT-469). */
 	groups?: McpGroupDescriptor[];
+	remote_abilities_requiring_opt_in?: string[];
 	/** Account-level group "enable all" intents (AIINT-471): keys are `read`, `write`, or a bare group slug (e.g. `site`). */
 	group_intents?: Record< string, boolean >;
 };
-
-/** `expires_at` is a Unix timestamp in seconds; `null` while active means it stays on until turned off. */
-export type McpApprovalBypass = {
-	active: boolean;
-	expires_at: number | null;
-};
-
-export type McpApprovalBypassDuration = '30m' | '2h' | '12h' | 'forever' | 'off';
 
 export interface UserSettings {
 	advertising_targeting_opt_out: boolean;
@@ -107,8 +102,6 @@ export interface UserSettings {
 
 	primary_site_ID?: number;
 	mcp_abilities?: McpAbilities;
-	/** Present only for Automatticians. */
-	mcp_approval_bypass?: McpApprovalBypass;
 	/** When true, account-level AI assistant features are enabled (requires API support). */
 	ai_assistant?: boolean | null;
 
@@ -120,11 +113,6 @@ export interface UserSettings {
 	user_email_change_pending?: boolean;
 	new_user_email?: string;
 }
-
-// `mcp_approval_bypass` is read as its state but written as a duration.
-export type UserSettingsUpdate = Partial< Omit< UserSettings, 'mcp_approval_bypass' > > & {
-	mcp_approval_bypass?: McpApprovalBypassDuration;
-};
 
 export interface PasswordValidationResponse {
 	passed: boolean;

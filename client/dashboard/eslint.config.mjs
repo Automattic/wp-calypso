@@ -1,7 +1,25 @@
 import { fixupRule } from '@eslint/compat';
+import vitest from '@vitest/eslint-plugin';
 import { defineConfig } from 'eslint/config';
+import jest from 'eslint-plugin-jest';
 import reactPlugin from 'eslint-plugin-react';
 import parent from '../eslint.config.mjs';
+import dashboardTests from './eslint-rules/index.mjs';
+
+const snackbarMetaRestriction = {
+	// Spreading an api-queries factory and then setting `meta` replaces the
+	// whole object, dropping the factory's `meta.statId`.
+	selector: "Property[key.name='meta'] > ObjectExpression > Property[key.name='snackbar']",
+	message:
+		'Setting `meta.snackbar` by hand drops the mutation’s `meta.statId`. Use `withSnackbar()` from app/snackbars/with-snackbar instead.',
+};
+
+const handWrittenNoticeRestriction = {
+	selector:
+		'Property[key.name=/^on(Success|Error)$/] CallExpression:matches([callee.name=/^create(Success|Error)Notice$/], [callee.property.name=/^create(Success|Error)Notice$/])',
+	message:
+		"Show mutation notices with `withSnackbar()` from app/snackbars/with-snackbar: callbacks passed to `mutate()` don't run if the component unmounts first. Its doc comment covers actions, ids, per-call-site notices and messages built from the result. Disable this rule only when another caller runs the same mutation through `mutateAsync()` and shows its own notice, or the notice waits for something after the mutation settles, and say which.",
+};
 
 export default defineConfig( [
 	...parent,
@@ -23,6 +41,7 @@ export default defineConfig( [
 								'calypso/data/*',
 								'!calypso/data/data-center',
 								'!calypso/data/php-versions',
+								// Allowed: calypso/lib/bilmur-spa/module
 								// Allowed: calypso/lib/explat
 								// Allowed: calypso/lib/color-scheme/* (leaf modules, not the barrel)
 								// Allowed: calypso/lib/interval/use-interval (temporary)
@@ -31,6 +50,9 @@ export default defineConfig( [
 								// Allowed: calypso/lib/wp
 								'!calypso/lib',
 								'calypso/lib/*',
+								'!calypso/lib/bilmur-spa',
+								'calypso/lib/bilmur-spa/*',
+								'!calypso/lib/bilmur-spa/module',
 								'!calypso/lib/color-scheme',
 								'!calypso/lib/explat',
 								'!calypso/lib/interval',
@@ -38,6 +60,8 @@ export default defineConfig( [
 								'!calypso/lib/use-site-launch-gating-variant',
 								'!calypso/lib/load-dev-helpers',
 								'!calypso/lib/logstash',
+								// Allowed: calypso/lib/promotions (temporary, Black Friday 2026)
+								'!calypso/lib/promotions',
 								'!calypso/lib/version-compare',
 								'!calypso/lib/wp',
 								// Allowed: calypso/assets/icons
@@ -72,6 +96,8 @@ export default defineConfig( [
 								'!@automattic/components/src/logos',
 								'!@automattic/components/src/resurrected-welcome-modal',
 								'!@automattic/components/src/experience-control',
+								'!@automattic/components/src/static-site-import-progress',
+								'!@automattic/components/src/wordpress-wordmark',
 								'!@automattic/domain-search',
 								'!@automattic/domains-table',
 								'!@automattic/domains-table/src/utils/*',
@@ -211,23 +237,7 @@ export default defineConfig( [
 				},
 			],
 			'@tanstack/query/exhaustive-deps': 'error',
-			'no-restricted-syntax': [
-				'error',
-				{
-					// Spreading an api-queries factory and then setting `meta` replaces the
-					// whole object, dropping the factory's `meta.statId`.
-					selector: "Property[key.name='meta'] > ObjectExpression > Property[key.name='snackbar']",
-					message:
-						'Setting `meta.snackbar` by hand drops the mutation’s `meta.statId`. Use `withSnackbar()` from app/snackbars/with-snackbar instead.',
-				},
-			],
-		},
-	},
-	{
-		name: 'calypso/dashboard/tests',
-		files: [ '**/*.test.ts', '**/*.test.tsx' ],
-		rules: {
-			'jest/consistent-test-it': [ 'error', { fn: 'test', withinDescribe: 'test' } ],
+			'no-restricted-syntax': [ 'error', snackbarMetaRestriction, handWrittenNoticeRestriction ],
 		},
 	},
 	{
@@ -248,6 +258,77 @@ export default defineConfig( [
 				'error',
 				{ extensions: [ '.tsx' ], allow: 'as-needed' },
 			],
+		},
+	},
+	{
+		name: 'calypso/dashboard/vitest',
+		files: [ '**/test/**/*.{js,jsx,ts,tsx}', 'test-utils.tsx' ],
+		plugins: { vitest, 'dashboard-tests': dashboardTests },
+		rules: {
+			...Object.fromEntries(
+				Object.keys( jest.rules ).map( ( rule ) => [ `jest/${ rule }`, 'off' ] )
+			),
+			...vitest.configs.recommended.rules,
+			'vitest/consistent-test-it': [ 'error', { fn: 'test', withinDescribe: 'test' } ],
+			'no-restricted-globals': [
+				'error',
+				{
+					name: 'jest',
+					message: 'The Dashboard tests run on Vitest. Use `vi` from `vitest` instead.',
+				},
+			],
+			'dashboard-tests/no-banned-module-mocks': 'error',
+			'dashboard-tests/no-router-mocks': 'error',
+		},
+	},
+	{
+		name: 'calypso/dashboard/vitest/skipped-test-files',
+		// The files under `test/` that test/dashboard/vitest.config.mts doesn't include.
+		files: [ '**/test/**/*.{js,jsx,ts,tsx}' ],
+		ignores: [ '**/test/*.test.{js,jsx,ts,tsx}' ],
+		rules: {
+			'dashboard-tests/no-skipped-test-file': 'error',
+		},
+	},
+	{
+		name: 'calypso/dashboard/vitest/router-mock-exceptions',
+		// These files mocked the router before it was banned. This list should only shrink:
+		// to take a file off it, build the real route tree as docs/testing.md explains.
+		files: [
+			'agency/earn/referrals/test/new-referral-feedback.test.tsx',
+			'agency/earn/referrals/test/new-referral-notice.test.tsx',
+			'agency/marketplace/products/test/cart-menu.test.tsx',
+			'agency/marketplace/referral-checkout/test/index.test.tsx',
+			'agency/sites/site/test/overview.test.tsx',
+			'app-dotcom/routes/sites/site/backups/test/index.test.tsx',
+			'app-dotcom/routes/sites/site/domains/test/index.test.tsx',
+			'app-dotcom/routes/sites/site/settings/repositories/connect/test/index.test.tsx',
+			'app-dotcom/routes/sites/site/settings/repositories/manage/deployment/test/index.test.tsx',
+			'app/test/layout.test.tsx',
+			'domains/dns/test/add.test.tsx',
+			'domains/domain-diagnostics/test/index.test.tsx',
+			'domains/domain-dns/test/index.test.tsx',
+			'domains/domain-forwarding/test/index.test.tsx',
+			'domains/domain-glue-records/test/index.test.tsx',
+			'domains/domain-overview/test/actions.test.tsx',
+			'domains/domain-overview/test/index.test.tsx',
+			'domains/domain-overview/test/overview-header.test.tsx',
+			'domains/domain-overview/test/overview-item-tracks.test.tsx',
+			'domains/domain-sidebar/test/index.test.tsx',
+			'domains/test/index.test.tsx',
+			'domains/test/saved-layout-fallback.test.tsx',
+			'emails/test/index.test.tsx',
+			'me/billing-purchases/cancel-purchase/cancel-purchase-form/test/index.test.tsx',
+			'me/billing-purchases/cancel-purchase/test/index.test.tsx',
+			'me/billing-purchases/purchase-settings/test/purchase-notice.test.tsx',
+			'me/billing-purchases/test/purchase-removed-notice.test.tsx',
+			'me/notifications-emails/subscription-settings/test/index.test.tsx',
+			'sites/activity/components/activity-logs-dataviews/test/index.test.tsx',
+			'sites/migration/components/started-difm-content-info/test/index.test.tsx',
+			'sites/staging-site/components/staging-site-delete-modal/test/index.test.tsx',
+		],
+		rules: {
+			'dashboard-tests/no-router-mocks': 'off',
 		},
 	},
 ] );

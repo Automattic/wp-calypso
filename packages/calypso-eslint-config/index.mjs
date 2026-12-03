@@ -157,6 +157,11 @@ function build( rootDir ) {
 				jsdoc: {
 					mode: 'typescript',
 				},
+				// The tests run on Vitest, whose API matches Jest's. Jest isn't installed for the plugin to
+				// read its version from.
+				jest: {
+					version: 30,
+				},
 				'import/internal-regex': '^calypso/',
 				// Workspace packages resolve to their real folders. Keep them external for `import/order`
 				// in root-level files too, as they are when reached through `node_modules`.
@@ -200,10 +205,12 @@ function build( rootDir ) {
 					},
 				],
 
-				// Only use known tag names plus `jest-environment`.
+				// Only use known tag names plus the test environment ones.
 				'jsdoc/check-tag-names': [
 					'error',
-					{ definedTags: [ 'jest-environment', 'jest-environment-options', 'jsxImportSource' ] },
+					{
+						definedTags: [ 'vitest-environment', 'vitest-environment-options', 'jsxImportSource' ],
+					},
 				],
 
 				// Do not require param/return description, see https://github.com/Automattic/wp-calypso/issues/56330
@@ -484,7 +491,6 @@ function build( rootDir ) {
 				'@typescript-eslint/camelcase': 'off',
 
 				// TypeScript compiler already takes care of these errors
-				'import/no-extraneous-dependencies': 'off',
 				'import/named': 'off',
 				'import/namespace': 'off',
 				'import/default': 'off',
@@ -559,7 +565,6 @@ function build( rootDir ) {
 				'packages/wpcom-xhr-request/package.json',
 				'packages/wpcom.js/package.json',
 				'packages/eslint-plugin-wpcalypso/package.json',
-				'packages/i18n-calypso-cli/package.json',
 				'packages/i18n-calypso/package.json',
 				'packages/i18n-utils/package.json',
 				'packages/photon/package.json',
