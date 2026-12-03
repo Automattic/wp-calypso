@@ -1507,8 +1507,9 @@ export function mockHeldCachedContactDetailsEndpoint(
 	} );
 	nock( 'https://public-api.wordpress.com' )
 		.get( '/rest/v1.1/me/domain-contact-information' )
-		.reply( ( _uri, _body, callback ) => {
-			released.then( () => callback( null, [ responseCode, responseData ] ) );
+		.reply( async () => {
+			await released;
+			return [ responseCode, responseData ];
 		} );
 	return () => release();
 }
