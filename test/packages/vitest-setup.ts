@@ -24,6 +24,8 @@ beforeAll( () => {
 		globalThis.fetch = fetch;
 	}
 } );
+// Fail any network requests which aren't mocked.
+nock.disableNetConnect();
 
 // Node's `http` outlives each file's vm context under `vmForks`, so unpatch it when the file ends.
 // Some files leave fake timers on, which would stop the wait below from ever ending.
