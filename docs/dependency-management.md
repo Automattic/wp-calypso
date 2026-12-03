@@ -105,9 +105,9 @@ As before, it will update `react-query` and all its dependencies. But in this ca
 
 ### Packages in the catalog
 
-Workspaces declare the packages listed under `catalog:` in `.yarnrc.yml`, such as the `@wordpress/*` packages, as `"catalog:"`, and the range lives in `.yarnrc.yml`. Don't use `yarn up` or `yarn add` for them: both replace `"catalog:"` with a literal range in every workspace they touch and leave the catalog's range behind.
+Workspaces declare the packages listed under `catalog:` in `.yarnrc.yml`, such as the `@wordpress/*` packages, as `"catalog:"`, and the range lives in `.yarnrc.yml`. Don't use `yarn up`, `yarn add` or `yarn upgrade-interactive` for them: they replace `"catalog:"` with a literal range in every workspace they touch and leave the catalog's range behind.
 
-- To change a range, edit it in `.yarnrc.yml`. If the root `package.json` also pins the package under `resolutions`, as it does every `@wordpress/*` package, change that version too (`node bin/update-package-resolutions.mjs` moves every `@wordpress/*` pin to its latest release). Then run `yarn`.
+- To change a range, edit it in `.yarnrc.yml`. If the root `package.json` also pins the package under `resolutions`, change that version too, and if the pin is a `patch:` resolution, regenerate the patch for the new version rather than replacing it with a plain version: run `yarn patch <package>@npm:<version>`, reapply the changes from the old file in `.yarn/patches/`, run `yarn patch-commit -s <folder>`, and point the resolution at the new file. Then run `yarn`.
 - To add one of these packages to a workspace, write `"<package>": "catalog:"` in its `package.json` and run `yarn`.
 - Peer dependencies can't use `"catalog:"`, so write their ranges out.
 
@@ -119,7 +119,7 @@ Run
 yarn upgrade-interactive
 ```
 
-It lists the dependencies that have newer versions and lets you pick which to upgrade.
+It lists the dependencies that have newer versions and lets you pick which to upgrade. Don't pick packages declared as `"catalog:"`; see [Packages in the catalog](#packages-in-the-catalog).
 
 ### List duplicated dependencies
 
