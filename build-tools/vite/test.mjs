@@ -45,7 +45,7 @@ export function testOverlay() {
 			server: {
 				deps: {
 					// user-event must share RTL's copy of @testing-library/dom (the ESM build Vite resolves).
-					inline: [ 'nock', '@testing-library/user-event' ],
+					inline: [ '@testing-library/user-event' ],
 				},
 			},
 		},
