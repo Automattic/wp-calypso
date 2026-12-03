@@ -158,21 +158,7 @@ nock( 'https://public-api.wordpress.com' )
 
 **Tips:**
 
-- To check a pending state, such as a disabled button while a save runs, hold the reply on a promise the test resolves, not on `.delay()`, which holds back only the response body:
-
-  ```tsx
-  const { promise: released, resolve: release } = Promise.withResolvers< void >();
-  nock( 'https://public-api.wordpress.com' )
-  	.post( `/rest/v1.4/sites/${ siteId }/settings` )
-  	.reply( async () => {
-  		await released;
-  		return [ 200, {} ];
-  	} );
-
-  // …trigger the mutation and assert the pending state…
-  release();
-  ```
-
+- Avoid `nock.delay()`: in nock 15 it holds back only the response body, not the request. To check a pending state, hold the reply on a promise the test resolves, as `app-dotcom/routes/sites/site/settings/site-visibility/test/index.test.tsx` does.
 - Use `scope.isDone()` to assert the request was actually made.
 - Before asserting that asynchronous UI is absent, wait for the relevant query result or data-dependent UI to settle. `scope.isDone()` only proves the request matched; React may still show its initial state. To test that something disappears, first observe it, trigger the change, then wait for it to clear.
 - Use `.query( true )` when you don't care about specific query string values.

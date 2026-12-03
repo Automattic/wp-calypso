@@ -193,4 +193,4 @@ Test checklist:
 - [ ] Mock with correct method (`nock.post()` for POST, etc.)
 - [ ] Verify success path: notice fires, navigation happens, queries invalidate
 - [ ] Verify error path: error notice fires
-- [ ] Verify `isPending` state disables the trigger: hold the reply on a promise the test resolves, as `client/dashboard/docs/testing.md` shows (`.delay()` doesn't keep the request pending)
+- [ ] Verify `isPending` state disables the trigger
