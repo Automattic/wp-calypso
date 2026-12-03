@@ -591,6 +591,7 @@ const PlansFeaturesMain = ( {
 		// both the prop and the current URL.
 		const redirectTarget = redirectTo ?? getQueryArg( window.location.href, 'redirect_to' );
 		const cancelTarget = getQueryArg( window.location.href, 'cancel_to' );
+		const sourceTarget = getQueryArg( window.location.href, 'source' );
 		const checkoutQuery: Record< string, string > = {};
 		if ( coupon ) {
 			checkoutQuery.coupon = coupon;
@@ -600,6 +601,9 @@ const PlansFeaturesMain = ( {
 		}
 		if ( typeof cancelTarget === 'string' ) {
 			checkoutQuery.cancel_to = cancelTarget;
+		}
+		if ( typeof sourceTarget === 'string' && sourceTarget ) {
+			checkoutQuery.source = sourceTarget;
 		}
 		// Use a full navigation rather than `page()` because this grid can be rendered
 		// inside the Stepper, where the `page` router is not initialized.
@@ -1034,12 +1038,16 @@ const PlansFeaturesMain = ( {
 		} );
 		const redirectTarget = redirectTo ?? getQueryArg( window.location.href, 'redirect_to' );
 		const cancelTarget = getQueryArg( window.location.href, 'cancel_to' );
+		const sourceTarget = getQueryArg( window.location.href, 'source' );
 		const checkoutQuery: Record< string, string > = {};
 		if ( typeof redirectTarget === 'string' ) {
 			checkoutQuery.redirect_to = redirectTarget;
 		}
 		if ( typeof cancelTarget === 'string' ) {
 			checkoutQuery.cancel_to = cancelTarget;
+		}
+		if ( typeof sourceTarget === 'string' && sourceTarget ) {
+			checkoutQuery.source = sourceTarget;
 		}
 		window.location.href = addQueryArgs(
 			checkoutQuery,
