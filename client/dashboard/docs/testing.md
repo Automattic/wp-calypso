@@ -158,7 +158,7 @@ nock( 'https://public-api.wordpress.com' )
 
 **Tips:**
 
-- Avoid `nock.delay()`: in nock 15 it holds back only the response body, not the request. To check a pending state, hold the reply on a promise the test resolves, as `app-dotcom/routes/sites/site/settings/site-visibility/test/index.test.tsx` does.
+- To check a pending state, prefer holding the reply on a promise the test resolves over `nock.delay()`, as [`site-visibility/test/index.test.tsx`](../app-dotcom/routes/sites/site/settings/site-visibility/test/index.test.tsx) does. `.delay()` keeps the request pending only for a fixed time, so the assertion races the timer.
 - Use `scope.isDone()` to assert the request was actually made.
 - Before asserting that asynchronous UI is absent, wait for the relevant query result or data-dependent UI to settle. `scope.isDone()` only proves the request matched; React may still show its initial state. To test that something disappears, first observe it, trigger the change, then wait for it to clear.
 - Use `.query( true )` when you don't care about specific query string values.
