@@ -1,4 +1,5 @@
 import { useTranslate } from 'i18n-calypso';
+import type { ReactNode } from 'react';
 import './style.scss';
 
 // Examples from the AI website builder page and real themes from the logged-out homepage, sized
@@ -32,7 +33,12 @@ const WALL_COLUMNS = [
 	],
 ];
 
-export const SignupBrandPanel = () => {
+interface Props {
+	headline?: ReactNode;
+	description?: ReactNode;
+}
+
+export const SignupBrandPanel = ( { headline, description }: Props ) => {
 	const translate = useTranslate();
 
 	return (
@@ -58,12 +64,13 @@ export const SignupBrandPanel = () => {
 				</div>
 				<div className="signup-brand-panel__copy">
 					<p className="signup-brand-panel__headline">
-						{ translate( 'Millions of sites run on WordPress' ) }
+						{ headline ?? translate( 'Millions of sites run on WordPress' ) }
 					</p>
 					<p className="signup-brand-panel__description">
-						{ translate(
-							'Launch a business, publish a blog, and manage your site with ChatGPT or Claude.'
-						) }
+						{ description ??
+							translate(
+								'Launch a business, publish a blog, and manage your site with ChatGPT or Claude.'
+							) }
 					</p>
 				</div>
 			</div>

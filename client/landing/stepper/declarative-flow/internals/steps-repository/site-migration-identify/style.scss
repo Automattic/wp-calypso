@@ -2,6 +2,7 @@
 @import '@wordpress/base-styles/breakpoints';
 @import '@wordpress/base-styles/variables';
 @import '@automattic/onboarding/styles/mixins';
+@import 'calypso/assets/stylesheets/shared/mixins/hide-content-accessibly';
 
 .import__capture-container {
 	max-width: 368px;
@@ -142,7 +143,8 @@
 		}
 	}
 
-	.step-container-v2__content-wrapper {
+	// The two-column wrapper holds the panel, so only the form's own wrapper gets this spacing.
+	.step-container-v2__content-wrapper:not( :has( .site-migration-identify--two-column ) ) {
 		gap: 32px;
 
 		@media ( min-width: $break-large ) {
@@ -265,4 +267,26 @@
 		flex-wrap: wrap;
 		gap: 10px;
 	}
+
+	// The placeholder names the field, so its label is for screen readers only.
+	.import__capture .form-label {
+		@include hide-content-accessibly;
+	}
+
+	.import__capture .action-buttons__importer-list {
+		margin-block-start: 32px;
+
+		button {
+			color: var( --color-link );
+			font-weight: 400;
+			text-decoration: underline;
+			text-underline-offset: 3px;
+		}
+	}
+}
+
+.site-migration-identify--two-column > div:first-child {
+	display: flex;
+	flex-direction: column;
+	min-height: 100vh;
 }

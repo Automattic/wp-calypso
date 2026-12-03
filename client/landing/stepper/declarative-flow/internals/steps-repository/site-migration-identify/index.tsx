@@ -1,8 +1,10 @@
 import { getUrlParts } from '@automattic/calypso-url';
 import { localizeUrl, useLocale } from '@automattic/i18n-utils';
+import { formatNumber } from '@automattic/number-formatters';
 import { Step } from '@automattic/onboarding';
 import { useQueryClient } from '@tanstack/react-query';
 import { Notice, VisuallyHidden } from '@wordpress/components';
+import { useViewportMatch } from '@wordpress/compose';
 import { __ } from '@wordpress/i18n';
 import clsx from 'clsx';
 import { useTranslate } from 'i18n-calypso';
@@ -21,6 +23,7 @@ import { isSiteAddress } from 'calypso/landing/stepper/utils/site-address';
 import { recordTracksEvent } from 'calypso/lib/analytics/tracks';
 import { urlToDomain } from 'calypso/lib/url';
 import { useFlowState, type AnyFlowInitialize } from '../../state-manager/store';
+import { SignupBrandPanel } from '../__user/signup-brand-panel';
 import { createSitePreviewScreenshot } from '../components/site-preview/mshot';
 import { isSourceUnreachable } from './is-source-unreachable';
 import warningIcon from './warning.svg';
@@ -252,10 +255,10 @@ export const Analyzer: FC< Props > = ( {
 					dontHaveSiteAddressLabel={
 						isManualWordPress
 							? translate( 'Or <button>select another platform from the list</button>' )
-							: translate( 'Or <button>pick your current platform from a list</button>' )
+							: translate( '<button>See other ways to move</button>' )
 					}
 					hideImporterListLink={ hideImporterListLink && ! ( siteURL && hasError ) }
-					nextLabelText={ translate( 'Continue' ) }
+					nextLabelText={ translate( 'Check my site' ) }
 				/>
 			</div>
 		</>
@@ -279,6 +282,7 @@ const SiteMigrationIdentify: StepType< {
 } > = function ( { navigation, flow, stepName, checkOnArrival = false, destinationSiteUrls } ) {
 	const translate = useTranslate();
 	const locale = useLocale();
+	const isLargeViewport = useViewportMatch( 'large' );
 
 	const handleSubmit = useCallback(
 		async (
@@ -350,7 +354,7 @@ const SiteMigrationIdentify: StepType< {
 	let title = isManualWordPress
 		? translate( "Let's find your WordPress site" )
 		: translate( "Let's find your site" );
-	let subTitle = translate( 'Enter your current site address below to get started.' );
+	let subTitle;
 	if ( connectionIssue === 'unreachable' ) {
 		title = translate( 'We couldn’t reach your site' );
 		subTitle = translate(
@@ -392,34 +396,78 @@ const SiteMigrationIdentify: StepType< {
 		/>
 	);
 
+	const topBar = (
+		<Step.TopBar
+			logoHref={ localizeUrl( 'https://wordpress.com/', locale ) }
+			onLogoClick={ () =>
+				recordTracksEvent( 'calypso_signup_logo_click', { flow, step: stepName } )
+			}
+		/>
+	);
+
+	const className = clsx( 'step-container-v2--site-migration-identify', {
+		'site-migration-identify--connection-issue': !! connectionIssue,
+	} );
+
+	const content = (
+		<div className="account-template" ref={ contentRef }>
+			<Step.Heading
+				text={ title }
+				subText={ subTitle }
+				align={ isLargeViewport ? 'left' : undefined }
+			/>
+			{ stepContent }
+			{ changeAddress && (
+				<div className="account-template__secondary-actions">
+					<Step.LinkButton onClick={ changeAddress }>
+						{ translate( 'Change address' ) }
+					</Step.LinkButton>
+				</div>
+			) }
+		</div>
+	);
+
+	if ( isLargeViewport ) {
+		return (
+			<>
+				<DocumentHead title={ title } />
+				<Step.TwoColumnLayout
+					className="site-migration-identify--two-column"
+					firstColumnWidth={ 6 }
+					secondColumnWidth={ 6 }
+					columns={ 12 }
+					noInlinePadding
+					isFullWidth
+				>
+					<Step.CenteredColumnLayout
+						className={ className }
+						verticalAlign="center"
+						columnWidth={ 4 }
+						topBar={ topBar }
+					>
+						{ content }
+					</Step.CenteredColumnLayout>
+					<SignupBrandPanel
+						headline={ translate( 'WordPress powers %(percent)s of the web', {
+							args: {
+								percent: formatNumber( 0.43, { numberFormatOptions: { style: 'percent' } } ),
+							},
+						} ) }
+						description={ translate(
+							'That’s %(count)s+ million sites. From Barbara’s business to Sam’s blog, your site will be in good company.',
+							{ args: { count: formatNumber( 472 ) } }
+						) }
+					/>
+				</Step.TwoColumnLayout>
+			</>
+		);
+	}
+
 	return (
 		<>
 			<DocumentHead title={ title } />
-			<Step.CenteredColumnLayout
-				className={ clsx( 'step-container-v2--site-migration-identify', {
-					'site-migration-identify--connection-issue': !! connectionIssue,
-				} ) }
-				columnWidth={ 4 }
-				topBar={
-					<Step.TopBar
-						logoHref={ localizeUrl( 'https://wordpress.com/', locale ) }
-						onLogoClick={ () =>
-							recordTracksEvent( 'calypso_signup_logo_click', { flow, step: stepName } )
-						}
-					/>
-				}
-			>
-				<div className="account-template" ref={ contentRef }>
-					<Step.Heading text={ title } subText={ subTitle } />
-					{ stepContent }
-					{ changeAddress && (
-						<div className="account-template__secondary-actions">
-							<Step.LinkButton onClick={ changeAddress }>
-								{ translate( 'Change address' ) }
-							</Step.LinkButton>
-						</div>
-					) }
-				</div>
+			<Step.CenteredColumnLayout className={ className } columnWidth={ 4 } topBar={ topBar }>
+				{ content }
 			</Step.CenteredColumnLayout>
 		</>
 	);
