@@ -330,6 +330,16 @@ describe( 'Static site import preview flow', () => {
 		} );
 	} );
 
+	it( 'shows the new design on the identify step', () => {
+		const props = renderHookWithProvider( () => staticSiteImportPreviewFlow.useStepsProps(), {
+			wrapper: ( { children } ) => (
+				<MemoryRouter initialEntries={ [ '/site-migration-identify' ] }>{ children }</MemoryRouter>
+			),
+		} ).result.current;
+
+		expect( props[ STEPS.SITE_MIGRATION_IDENTIFY.slug ] ).toEqual( { renderV2: true } );
+	} );
+
 	it( 'tells the confidence step the source’s platform', () => {
 		window.location.search = '?from=source.example.com&platform=wix';
 		const props = renderHookWithProvider( () => staticSiteImportPreviewFlow.useStepsProps(), {

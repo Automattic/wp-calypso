@@ -177,6 +177,9 @@ const staticSiteImportPreview: FlowV2< typeof initialize > = {
 		const { __ } = useI18n();
 		const platformName = getImporterByKey( `importer-type-${ platform }` )?.title;
 		return {
+			[ STEPS.SITE_MIGRATION_IDENTIFY.slug ]: {
+				renderV2: true,
+			},
 			// Both variations offer the same grid, without Free: the move needs a paid plan.
 			[ STEPS.UNIFIED_PLANS.slug ]: {
 				isInSignup: true,
