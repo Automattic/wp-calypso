@@ -168,6 +168,10 @@ function getReaderConfig( options = {} ) {
 			...webpackConfig.output,
 			path: outputPath,
 			filename: '[name].min.js',
+			// Expose nothing: the base config's unnamed `window` target copies the entry's
+			// exports onto visitors' pages, with a permanent `window.__esModule` that breaks
+			// other webpack bundles there, such as the VideoPress player.
+			libraryTarget: undefined,
 			chunkLoadingGlobal: 'webpackChunkJetpackReaderChat',
 			uniqueName: 'JetpackReaderChat',
 		},
