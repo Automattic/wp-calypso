@@ -610,6 +610,8 @@ export default function CheckoutMain( {
 				genericRedirectProcessor( 'eps', transactionData, dataForProcessor ),
 			'stripe-upi': ( transactionData: unknown ) =>
 				upiProcessor( transactionData, dataForProcessor, translate ),
+			'stripe-gopay': ( transactionData: unknown ) =>
+				genericRedirectProcessor( 'stripe-gopay', transactionData, dataForProcessor ),
 			'stripe-blik': ( transactionData: unknown ) =>
 				blikProcessor( transactionData, dataForProcessor, translate ),
 			'stripe-wallet': ( transactionData: unknown ) =>
