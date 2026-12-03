@@ -53,6 +53,10 @@ describe( 'showJetpackIsDisconnected', () => {
 			'href',
 			'https://example.wpcomstaging.com/wp-admin/admin.php?page=jetpack'
 		);
+		expect( screen.getByRole( 'link', { name: /I need help/ } ) ).toHaveAttribute(
+			'href',
+			expect.stringContaining( 'jetpack.com/support' )
+		);
 	} );
 
 	it( 'keeps the reconnect card for a self-hosted site', () => {

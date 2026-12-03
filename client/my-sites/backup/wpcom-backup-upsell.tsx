@@ -1,5 +1,7 @@
 import { PLAN_BUSINESS, PLAN_ECOMMERCE, getPlan } from '@automattic/calypso-products';
 import { Button } from '@automattic/components';
+import { localizeUrl } from '@automattic/i18n-utils';
+import { JETPACK_SUPPORT_CONNECTION_ISSUES } from '@automattic/urls';
 import { Page } from '@wordpress/admin-ui';
 import { Icon } from '@wordpress/components';
 import { backup } from '@wordpress/icons';
@@ -269,6 +271,7 @@ const BackupUpsellBody = () => {
 const BackupAtomicDisconnectedBody = ( { jetpackAdminUrl }: { jetpackAdminUrl: string } ) => {
 	const translate = useTranslate();
 	const onReconnectClick = useTrackCallback( undefined, 'calypso_jetpack_backup_reconnect_click' );
+	const onSupportClick = useTrackCallback( undefined, 'calypso_jetpack_backup_support_click' );
 	return (
 		<Notice
 			status="is-error"
@@ -279,6 +282,13 @@ const BackupAtomicDisconnectedBody = ( { jetpackAdminUrl }: { jetpackAdminUrl: s
 		>
 			<NoticeAction href={ jetpackAdminUrl } onClick={ onReconnectClick }>
 				{ translate( 'Reconnect Jetpack' ) }
+			</NoticeAction>
+			<NoticeAction
+				href={ localizeUrl( JETPACK_SUPPORT_CONNECTION_ISSUES ) }
+				onClick={ onSupportClick }
+				external
+			>
+				{ translate( 'I need help' ) }
 			</NoticeAction>
 		</Notice>
 	);
