@@ -107,7 +107,12 @@ As before, it will update `react-query` and all its dependencies. But in this ca
 
 Workspaces declare the packages listed under `catalog:` in `.yarnrc.yml`, such as the `@wordpress/*` packages, as `"catalog:"`, and the range lives in `.yarnrc.yml`. Don't use `yarn up`, `yarn add` or `yarn upgrade-interactive` for them: they replace `"catalog:"` with a literal range in every workspace they touch and leave the catalog's range behind.
 
-- To change a range, edit it in `.yarnrc.yml`. If the root `package.json` also pins the package under `resolutions`, change that version too, and if the pin is a `patch:` resolution, regenerate the patch for the new version rather than replacing it with a plain version: run `yarn patch <package>@npm:<version>`, reapply the changes from the old file in `.yarn/patches/`, run `yarn patch-commit -s <folder>`, and point the resolution at the new file. Then run `yarn`.
+- To change a range, edit it in `.yarnrc.yml`. If the root `package.json` also pins the package under `resolutions`, change that version too. Then run `yarn`.
+- If that pin is a `patch:` resolution, carry the patch over to the new version instead of dropping it:
+  1. Set the resolution to the plain new version and run `yarn`.
+  2. Run `yarn patch <package>@npm:<version>` and reapply the old file in `.yarn/patches/` to the folder it prints, e.g. `patch -p1 -d <folder> < .yarn/patches/<old>.patch`.
+  3. Run `yarn patch-commit <folder> > .yarn/patches/<new>.patch`. Don't pass `-s`: it writes `patch:` into every workspace that depends on the package, replacing `"catalog:"`.
+  4. Set the resolution to `patch:<package>@npm%3A<version>#~/.yarn/patches/<new>.patch`, delete the old patch file and run `yarn`.
 - To add one of these packages to a workspace, write `"<package>": "catalog:"` in its `package.json` and run `yarn`.
 - Peer dependencies can't use `"catalog:"`, so write their ranges out.
 
