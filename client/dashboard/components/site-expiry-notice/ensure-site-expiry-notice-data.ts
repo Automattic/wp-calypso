@@ -1,4 +1,9 @@
-import { queryClient, siteCurrentUserQuery, sitePurchasesQuery } from '@automattic/api-queries';
+import {
+	queryClient,
+	siteBySlugQuery,
+	siteCurrentUserQuery,
+	sitePurchasesQuery,
+} from '@automattic/api-queries';
 import { getCalendarDaysUntil } from '../../utils/datetime';
 import { getPlanExpiryNotice, pickSitewideExpiryPurchase } from '../plan-expiry-notice';
 import { getAtomicRevivalStep, isDismissalDatedFromRevert } from './get-atomic-revival-step';
@@ -11,6 +16,33 @@ import {
 import type { Site } from '@automattic/api-core';
 
 const ignore = () => undefined;
+
+type NoticeSite = Pick< Site, 'ID' | 'slug' | 'is_wpcom_atomic' | 'options' >;
+
+// On the clock `dataUpdatedAt` uses. The query cache is restored from storage
+// after this module loads, so anything older came from an earlier visit.
+const LOADED_AT = Date.now();
+
+/**
+ * A revival step moves on outside the Dashboard: in checkout, on the hosting
+ * activation page, in a restore. A site restored from storage predates this
+ * page load, so it would show the step the user has just finished; refetch it.
+ * A site fetched during this page load is kept as it is.
+ */
+async function refreshRestoredRevivalSite( site: NoticeSite ): Promise< NoticeSite > {
+	if ( ! getAtomicRevivalStep( site ) ) {
+		return site;
+	}
+	const query = siteBySlugQuery( site.slug );
+	const updatedAt = queryClient.getQueryState( query.queryKey )?.dataUpdatedAt;
+	if ( updatedAt === undefined || updatedAt >= LOADED_AT ) {
+		return site;
+	}
+	return (
+		( await queryClient.fetchQuery( { ...query, staleTime: 0, retry: false } ).catch( ignore ) ) ??
+		site
+	);
+}
 
 /**
  * Settle what the sitewide expiry notice needs before a site page paints, so it
@@ -27,9 +59,7 @@ const ignore = () => undefined;
  * transfer probe is cached for a day (`TRANSFER_CACHE_TIME`), so a repeat call
  * for the same site within the day makes no request.
  */
-export async function ensureSiteExpiryNoticeData(
-	site: Pick< Site, 'ID' | 'is_wpcom_atomic' | 'options' >
-): Promise< void > {
+export async function ensureSiteExpiryNoticeData( site: NoticeSite ): Promise< void > {
 	const siteId = site.ID;
 	const fetchDismissal = () =>
 		queryClient.fetchQuery( { ...siteCurrentUserQuery( siteId ), retry: false } ).catch( ignore );
@@ -61,6 +91,7 @@ export async function ensureSiteExpiryNoticeData(
 			.catch( ignore );
 
 	// A step can follow a new plan, or a site that is Atomic again.
+	site = await refreshRestoredRevivalSite( site );
 	const revivalStep = getAtomicRevivalStep( site );
 	if ( revivalStep ) {
 		if ( isDismissalDatedFromRevert( revivalStep ) ) {

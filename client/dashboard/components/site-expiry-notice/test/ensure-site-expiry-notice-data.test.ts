@@ -2,7 +2,7 @@
  * @vitest-environment jsdom
  */
 
-import { queryClient } from '@automattic/api-queries';
+import { queryClient, siteBySlugQuery } from '@automattic/api-queries';
 import MockDate from 'mockdate';
 import nock from 'nock';
 import {
@@ -14,13 +14,15 @@ import {
 	revertedTransfer,
 } from '../../plan-expiry-notice/test/fixtures';
 import { ensureSiteExpiryNoticeData } from '../ensure-site-expiry-notice-data';
+import { getAtomicRevivalStep } from '../get-atomic-revival-step';
 import { PURCHASES_STALE_TIME } from '../use-site-expiry-notice';
-import type { SiteOptions } from '@automattic/api-core';
+import type { Site, SiteOptions } from '@automattic/api-core';
 
 const api = () => nock( 'https://public-api.wordpress.com' );
 const upgrades = ( purchases: unknown[] ) =>
 	api().get( '/rest/v1.2/upgrades' ).query( true ).reply( 200, purchases );
-const site = ( is_wpcom_atomic = false ) => ( { ID: SITE_ID, is_wpcom_atomic } );
+const SLUG = 'example.wordpress.com';
+const site = ( is_wpcom_atomic = false ) => ( { ID: SITE_ID, slug: SLUG, is_wpcom_atomic } );
 const siteWithStep = ( atomic_revival_step: SiteOptions[ 'atomic_revival_step' ] ) => ( {
 	...site(),
 	options: { atomic_revival_step } as SiteOptions,
@@ -86,6 +88,30 @@ test( 'a null step makes no transfer request', async () => {
 	await ensureSiteExpiryNoticeData( siteWithStep( null ) );
 
 	expect( transfer.isDone() ).toBe( false );
+} );
+
+test( 'refetches a revival site restored from storage, whose step may be finished', async () => {
+	// The copy from before checkout or the transfer still reads the earlier step.
+	const restored = siteWithStep( 'activate-hosting' );
+	const { queryKey } = siteBySlugQuery( SLUG );
+	queryClient.setQueryData( queryKey, restored as Site, {
+		updatedAt: Date.now() - 60_000,
+	} );
+	upgrades( [] )
+		.get( `/rest/v1.1/sites/${ SLUG }` )
+		.query( true )
+		.reply( 200, {
+			...restored,
+			is_wpcom_atomic: true,
+			options: { atomic_revival_step: 'restore-backup' },
+		} )
+		.get( `/wp/v2/sites/${ SITE_ID }/users/me` )
+		.query( true )
+		.reply( 200, { id: 1, name: 'me', slug: 'me', meta: {} } );
+
+	await ensureSiteExpiryNoticeData( restored );
+
+	expect( getAtomicRevivalStep( queryClient.getQueryData( queryKey ) ) ).toBe( 'restore-backup' );
 } );
 
 test( 'refetches purchases the hook would consider stale', async () => {
