@@ -29,7 +29,7 @@ export const receiveConnectedApplications = ( apps ) => ( {
 
 /**
  * Returns an action object to signal the deletion of a connected application.
- * @param  {string} appId ID of the connected application.
+ * @param  {string} appId Versioned token ID of the connected application.
  * @returns {Object} Action object.
  */
 export const deleteConnectedApplication = ( appId ) => ( {
@@ -39,7 +39,7 @@ export const deleteConnectedApplication = ( appId ) => ( {
 
 /**
  * Returns an action object to signal the successful deletion of a connected application.
- * @param  {string} appId ID of the connected application.
+ * @param  {string} appId Versioned token ID of the connected application.
  * @returns {Object} Action object.
  */
 export const deleteConnectedApplicationSuccess = ( appId ) => ( {

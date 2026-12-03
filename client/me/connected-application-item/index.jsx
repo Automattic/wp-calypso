@@ -1,3 +1,4 @@
+import { getVersionedTokenId } from '@automattic/api-core';
 import { Button, FoldableCard } from '@automattic/components';
 import clsx from 'clsx';
 import { localize } from 'i18n-calypso';
@@ -29,12 +30,10 @@ class ConnectedApplicationItem extends Component {
 			return;
 		}
 
-		const {
-			connection: { title, ID },
-		} = this.props;
+		const { connection } = this.props;
 		event.stopPropagation();
-		this.recordClickEvent( 'Disconnect Connected Application Link', title );
-		this.props.deleteConnectedApplication( ID );
+		this.recordClickEvent( 'Disconnect Connected Application Link', connection.title );
+		this.props.deleteConnectedApplication( getVersionedTokenId( connection ) );
 	};
 
 	renderAccessScopeBadge() {

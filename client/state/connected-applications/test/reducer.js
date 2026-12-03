@@ -77,13 +77,24 @@ describe( 'reducer', () => {
 		expect( newState ).toEqual( otherApps );
 	} );
 
-	test( 'should delete connected applications by ID from state', () => {
+	test( 'should delete connected applications by versioned ID from state', () => {
 		const state = deepFreeze( apps );
 		const newState = reducer( state, {
 			type: CONNECTED_APPLICATION_DELETE_SUCCESS,
-			appId: app1.ID,
+			appId: '2.0:12345678',
 		} );
 
 		expect( newState ).toEqual( [ app2 ] );
+	} );
+
+	test( 'should keep the other OAuth version when token IDs collide', () => {
+		const oauth21App = { ...app1, oauth_version: '2.1' };
+		const state = deepFreeze( [ app1, oauth21App ] );
+		const newState = reducer( state, {
+			type: CONNECTED_APPLICATION_DELETE_SUCCESS,
+			appId: '2.1:12345678',
+		} );
+
+		expect( newState ).toEqual( [ app1 ] );
 	} );
 } );

@@ -1,3 +1,4 @@
+import { getVersionedTokenId } from '@automattic/api-core';
 import config from '@automattic/calypso-config';
 import { times } from '@automattic/js-utils';
 import { localize } from 'i18n-calypso';
@@ -79,7 +80,7 @@ class ConnectedApplications extends PureComponent {
 				return intlCollator.compare( a.title, b.title );
 			} )
 			.map( ( connection ) => (
-				<ConnectedAppItem connection={ connection } key={ connection.ID } />
+				<ConnectedAppItem connection={ connection } key={ getVersionedTokenId( connection ) } />
 			) );
 	}
 
