@@ -4,7 +4,7 @@ import { TextDecoder, TextEncoder } from 'node:util';
 import { Worker } from 'node:worker_threads';
 import nock from 'nock';
 import ResizeObserver from 'resize-observer-polyfill';
-import { afterAll, beforeAll, beforeEach, vi } from 'vitest';
+import { afterAll, beforeAll, vi } from 'vitest';
 
 const isJsdom = typeof window !== 'undefined';
 const testGlobals = globalThis as unknown as Record< string, unknown >;
@@ -56,11 +56,6 @@ beforeAll( () => {
 } );
 // Fail any network requests which aren't mocked.
 nock.disableNetConnect();
-
-// nock matches a request a macrotask after it starts, so one the previous test left in flight
-// would otherwise take a mock this test sets up. Captured, so fake timers can't stall it.
-const realSetTimeout = globalThis.setTimeout;
-beforeEach( () => new Promise( ( resolve ) => realSetTimeout( resolve, 0 ) ) );
 
 // Node's `http` outlives each file's vm context under `vmForks`, so unpatch it when the file ends.
 afterAll( async () => {

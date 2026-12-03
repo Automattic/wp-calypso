@@ -1,5 +1,4 @@
 import fs from 'fs';
-import FormData from 'form-data';
 import { handleActiveThrottles, recordThrottle } from './lib/throttle-flags';
 import { SecretsManager } from './secrets';
 import {
@@ -1234,23 +1233,14 @@ export class RestAPIClient {
 
 		if ( media ) {
 			const data = new FormData();
-			// The request body below is built with `getBuffer()`, which cannot
-			// serialize a stream (it throws on the DelayedStream a read stream
-			// produces). Append the file contents as a Buffer instead, passing the
-			// filename explicitly so form-data still sets the Content-Disposition
-			// filename and the mime-derived Content-Type the stream's path supplied.
-			data.append( 'media[]', fs.readFileSync( media.fullpath ), {
-				filename: media.basename,
-			} );
+			data.append( 'media[]', new Blob( [ fs.readFileSync( media.fullpath ) ] ), media.basename );
 
 			params = {
 				method: 'post',
 				headers: {
-					// Important: include the boundary
 					Authorization: await this.getAuthorizationHeader( 'bearer' ),
-					...data.getHeaders(),
 				},
-				body: Uint8Array.from( data.getBuffer() ),
+				body: data,
 			};
 		}
 		if ( mediaURL ) {

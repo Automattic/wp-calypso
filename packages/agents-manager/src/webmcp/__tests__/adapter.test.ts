@@ -620,7 +620,7 @@ describe( 'WebMCP adapter', () => {
 		expect( harness.toolProvider.executeAbility ).not.toHaveBeenCalled();
 	} );
 
-	it( 'exposes only title, excerpt, site title and menu edits for the entity record tool', async () => {
+	it( "exposes only the open post's fields, site title and menu edits for the entity record tool", async () => {
 		const harness = createHarness( [ createEditEntityRecordAbility() ] );
 		await harness.adapter.sync();
 
@@ -630,6 +630,9 @@ describe( 'WebMCP adapter', () => {
 				properties: {
 					title: { type: 'string' },
 					excerpt: { type: 'string' },
+					featured_media: { type: 'integer' },
+					categories: { type: 'array' },
+					tags: { type: 'array' },
 					siteTitle: { type: 'string' },
 					menuId: { type: 'integer' },
 					navigationItems: { type: 'array' },
@@ -658,6 +661,20 @@ describe( 'WebMCP adapter', () => {
 					},
 				],
 			}
+		);
+	} );
+
+	it( 'targets the open post when setting its featured image and terms', async () => {
+		openInEditor( 'post', 42 );
+		const harness = createHarness( [ createEditEntityRecordAbility() ] );
+		await harness.adapter.sync();
+		const record = { featured_media: 12, categories: [ 3 ], tags: [ 4 ] };
+
+		await harness.tools.get( 'big_sky__edit_entity_record' )?.execute( record );
+
+		expect( harness.toolProvider.executeAbility ).toHaveBeenCalledWith(
+			'big-sky/edit-entity-record',
+			{ editEntities: [ { entityType: 'postType', entityName: 'post', recordId: 42, record } ] }
 		);
 	} );
 
@@ -743,7 +760,7 @@ describe( 'WebMCP adapter', () => {
 			{ menuId: 0, navigationItems: [] },
 			'together with navigationItems',
 		],
-		[ 'no field is given', 'post', {}, 'Provide a title, an excerpt, a siteTitle or a menu' ],
+		[ 'no field is given', 'post', {}, 'Provide a title, an excerpt' ],
 	] )( 'refuses an entity record edit when %s', async ( _case, postType, input, message ) => {
 		openInEditor( postType, 42 );
 		const harness = createHarness( [ createEditEntityRecordAbility() ] );

@@ -69,8 +69,10 @@
 		"@wordpress/base-styles": "^15.1.0",
 		"@wordpress/components": "^45.0.0",
 		"@wordpress/compose": "^9.2.0",
+		"@wordpress/data": "^11.2.0",
 		"@wordpress/dataviews": "^22.1.0",
 		"@wordpress/date": "^6.2.0",
+		"@wordpress/element": "^10.2.0",
 		"@wordpress/html-entities": "^5.2.0",
 		"@wordpress/i18n": "^7.2.0",
 		"@wordpress/icons": "^21.0.0",
@@ -97,7 +99,6 @@
 		"@testing-library/user-event": "^14.6.13",
 		"@types/prop-types": "^15.7.15",
 		"@types/smooch": "^5.6.0",
-		"@wordpress/data": "^11.2.0",
 		"postcss": "^8.5.32",
 		"react": "^18.3.1",
 		"react-dom": "^18.3.1",
@@ -108,8 +109,6 @@
 	},
 	"peerDependencies": {
 		"@automattic/calypso-router": "workspace:^",
-		"@wordpress/data": "^11.2.0",
-		"@wordpress/element": "^10.2.0",
 		"react": "^18.3.1 || ^19.0.0",
 		"react-dom": "^18.3.1 || ^19.0.0",
 		"redux": "^5.0.1"

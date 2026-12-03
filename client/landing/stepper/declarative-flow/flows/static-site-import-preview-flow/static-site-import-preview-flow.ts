@@ -184,6 +184,15 @@ const staticSiteImportPreview: FlowV2< typeof initialize > = {
 				hideFreePlan: true,
 				// Skipping signs the customer up and moves the site onto a free preview instead.
 				skippable: true,
+				// Checkout-first hasn't copied the site yet, so skipping copies it onto a preview.
+				skipPrompt: isCheckoutFirstRun
+					? {
+							text: __(
+								'Not ready to choose? Copy your site first. You then have 14 days to choose a plan.'
+							),
+							label: __( 'Copy first, decide later' ),
+						}
+					: undefined,
 			},
 			[ STEPS.CONFIDENCE_STEP.slug ]: {
 				from,
@@ -191,18 +200,25 @@ const staticSiteImportPreview: FlowV2< typeof initialize > = {
 				title: __( 'Ready to copy' ),
 				subTitle: platformName
 					? sprintf(
-							/* translators: %s is the platform the site is built on, e.g. Wix. */
-							__( 'Your site runs on %s. We’ll copy it to WordPress.com.' ),
+							/* translators: %1$s is the platform the site is built on, e.g. Wix. */
+							__(
+								'Your site runs on %1$s. We’ll copy its pages, images and design to WordPress.com. Your %1$s site stays live and unchanged.'
+							),
 							platformName
 						)
-					: __( 'We’ll copy your site to WordPress.com.' ),
-				destinationTitle: __( 'A new site with a custom domain' ),
+					: __(
+							'We’ll copy your site’s pages, images and design to WordPress.com. Your site stays live and unchanged.'
+						),
+				destinationTitle: __( 'A new WordPress.com site' ),
+				destinationLabel: __( 'Set up automatically' ),
 				includesLabel: __( 'Why move to WordPress.com' ),
 				includes: [
-					__( 'Your site is yours, on the open web' ),
-					__( 'Your pages, as they look today' ),
-					__( 'All of your images and files' ),
+					__( 'What you build belongs to you' ),
+					__( 'Grow without limits or starting over' ),
+					__( 'Clear pricing and built-in security included' ),
 				],
+				continueLabel: __( 'Copy my site' ),
+				continueNote: __( 'Next: pick a plan, or copy first and decide later.' ),
 			},
 			[ STEPS.STATIC_SITE_IMPORT_PROGRESS.slug ]: {
 				from,

@@ -71,6 +71,32 @@ const buyThisDomainCta = 'Get this domain';
 const searchForDomainCta = 'Find other domains';
 
 describe( 'index', () => {
+	// Every test renders the card, which fetches the cart through a cart manager
+	// shared by all tests. Mock the cart for each of them, or a failed fetch
+	// leaves a retry pending that delays the next test's cart changes.
+	beforeEach( () => {
+		nock.cleanAll();
+
+		nock( 'https://public-api.wordpress.com' )
+			.persist()
+			.get( '/rest/v1.1/domains/suggestions' )
+			.query( true )
+			.reply( 200, [
+				{
+					is_free: false,
+					product_slug: 'dotcom_domain',
+					domain_name: 'example.com',
+				},
+			] );
+
+		nock( 'https://public-api.wordpress.com' )
+			.persist()
+			.get( '/rest/v1.1/me/shopping-cart/1' )
+			.reply( 200, getEmptyResponseCart() )
+			.post( '/rest/v1.1/me/shopping-cart/1' )
+			.reply( 200 );
+	} );
+
 	test( 'Should show H3 content for the Home domain upsell and test search domain button link', async () => {
 		const queryClient = new QueryClient();
 		const mockStore = configureStore( [ thunk ] );
@@ -96,27 +122,6 @@ describe( 'index', () => {
 	} );
 
 	test( 'Should test the purchase button link on Free and Monthly plans', async () => {
-		nock.cleanAll();
-
-		nock( 'https://public-api.wordpress.com' )
-			.persist()
-			.get( '/rest/v1.1/domains/suggestions' )
-			.query( true )
-			.reply( 200, [
-				{
-					is_free: false,
-					product_slug: 'dotcom_domain',
-					domain_name: 'example.com',
-				},
-			] );
-
-		nock( 'https://public-api.wordpress.com' )
-			.persist()
-			.get( '/rest/v1.1/me/shopping-cart/1' )
-			.reply( 200, getEmptyResponseCart() )
-			.post( '/rest/v1.1/me/shopping-cart/1' )
-			.reply( 200 );
-
 		const queryClient = new QueryClient();
 		const mockStore = configureStore( [ thunk ] );
 		const store = mockStore( initialState );
@@ -145,27 +150,6 @@ describe( 'index', () => {
 	} );
 
 	test( 'Should test the purchase button link on Yearly plans', async () => {
-		nock.cleanAll();
-
-		nock( 'https://public-api.wordpress.com' )
-			.persist()
-			.get( '/rest/v1.1/domains/suggestions' )
-			.query( true )
-			.reply( 200, [
-				{
-					is_free: false,
-					product_slug: 'dotcom_domain',
-					domain_name: 'example.com',
-				},
-			] );
-
-		nock( 'https://public-api.wordpress.com' )
-			.persist()
-			.get( '/rest/v1.1/me/shopping-cart/1' )
-			.reply( 200, getEmptyResponseCart() )
-			.post( '/rest/v1.1/me/shopping-cart/1' )
-			.reply( 200 );
-
 		const newInitialState = {
 			...initialState,
 			sites: {

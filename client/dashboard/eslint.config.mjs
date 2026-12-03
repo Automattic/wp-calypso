@@ -93,6 +93,7 @@ export default defineConfig( [
 								'!@automattic/components/src/resurrected-welcome-modal',
 								'!@automattic/components/src/experience-control',
 								'!@automattic/components/src/static-site-import-progress',
+								'!@automattic/components/src/wordpress-wordmark',
 								'!@automattic/domain-search',
 								'!@automattic/domains-table',
 								'!@automattic/domains-table/src/utils/*',

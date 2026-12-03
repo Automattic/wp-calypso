@@ -1,8 +1,9 @@
-import { loadExperimentAssignment } from 'calypso/lib/explat';
+import { loadWpcomExperimentAssignment } from 'calypso/lib/explat';
 import type { CheckoutSupportVariation } from '@automattic/data-stores';
 
 // Routes people who open support from checkout to Odie as it is (`control`), straight to a
-// human (`human_only`), or to Odie that hands off to a human sooner (`hybrid`).
+// human (`human_only`), or to Odie that hands off to a human sooner (`hybrid`). The experiment is
+// set up on ExPlat's wpcom platform.
 export const CHECKOUT_SUPPORT_EXPERIMENT = 'wpcom_help_center_checkout_to_human';
 
 // Don't keep someone waiting on "Need help?": past this, they get the usual Help Center.
@@ -55,7 +56,7 @@ export async function loadCheckoutSupportAssignment(): Promise< CheckoutSupportA
 
 	try {
 		const assignment = await Promise.race( [
-			loadExperimentAssignment( CHECKOUT_SUPPORT_EXPERIMENT ),
+			loadWpcomExperimentAssignment( CHECKOUT_SUPPORT_EXPERIMENT ),
 			timeout,
 		] );
 		if ( assignment === TIMED_OUT ) {

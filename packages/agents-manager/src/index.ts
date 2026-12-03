@@ -45,6 +45,7 @@ export { default as CreditsMeter } from './components/credits-meter';
 export {
 	CREDITS_UPGRADE_SOURCE,
 	getCreditsPurchaseLink,
+	getTopUpPurchaseLink,
 	parseLiveCreditsStatus,
 } from './utils/live-credits';
 // Who may buy, and what to tell everyone else, so every chat offers Upgrade or Add credits the same way

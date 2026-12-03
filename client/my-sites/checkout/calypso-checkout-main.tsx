@@ -1,16 +1,17 @@
 import { useCalypsoCheckoutLeave } from './calypso-checkout-leave';
+import { useCalypsoCheckoutLogOut } from './calypso-checkout-log-out';
 import CheckoutMain, { type CheckoutMainProps } from './src/components/checkout-main';
 import { getCheckoutSiteSlug } from './src/lib/get-checkout-site-slug';
 
 /**
- * Renders `CheckoutMain` with the `onLeave` of a Calypso host (see
- * `useCalypsoCheckoutLeave()`). Render it inside the shopping cart and query
+ * Renders `CheckoutMain` with the `onLeave` and `logOut` of a Calypso host (see
+ * `useCalypsoCheckoutLeave()` and `useCalypsoCheckoutLogOut()`). Render it inside the shopping cart and query
  * client providers.
  */
 export default function CalypsoCheckoutMain( {
 	previousPath,
 	...props
-}: Omit< CheckoutMainProps, 'onLeave' > & {
+}: Omit< CheckoutMainProps, 'onLeave' | 'logOut' > & {
 	/** Where leaving checkout goes instead of the previous route, like an A4A page. */
 	previousPath?: string;
 } ) {
@@ -21,5 +22,6 @@ export default function CalypsoCheckoutMain( {
 		sitelessCheckoutType: props.sitelessCheckoutType,
 		previousPath,
 	} );
-	return <CheckoutMain { ...props } onLeave={ onLeave } />;
+	const logOut = useCalypsoCheckoutLogOut();
+	return <CheckoutMain { ...props } onLeave={ onLeave } logOut={ logOut } />;
 }
