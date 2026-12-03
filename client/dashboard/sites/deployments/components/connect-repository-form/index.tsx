@@ -8,7 +8,7 @@ import {
 	codeDeploymentsQuery,
 } from '@automattic/api-queries';
 import { useQuery, useSuspenseQuery, UseMutationResult } from '@tanstack/react-query';
-import { useNavigate, useParams } from '@tanstack/react-router';
+import { useNavigate } from '@tanstack/react-router';
 import {
 	Button,
 	ComboboxControl,
@@ -45,6 +45,7 @@ import type {
 } from '@automattic/api-core';
 
 interface ConnectRepositoryFormProps {
+	siteSlug: string;
 	formTitle: string;
 	formDescription: React.ReactNode;
 	onCancel: () => void;
@@ -214,6 +215,7 @@ const AutomatedToggle = ( {
 };
 
 export const ConnectRepositoryForm = ( {
+	siteSlug,
 	formTitle,
 	formDescription,
 	onCancel,
@@ -222,7 +224,6 @@ export const ConnectRepositoryForm = ( {
 	submitText,
 }: ConnectRepositoryFormProps ) => {
 	const navigate = useNavigate();
-	const { siteSlug } = useParams( { strict: false } ) as { siteSlug: string };
 	const { data: site } = useSuspenseQuery( siteBySlugQuery( siteSlug ) );
 	const {
 		data: installations = [],

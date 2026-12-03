@@ -4,6 +4,7 @@ import { useTranslate } from 'i18n-calypso';
 import { useCallback, useEffect, useMemo } from 'react';
 import { useQuerySitePurchases } from 'calypso/components/data/query-site-purchases';
 import { useQueryThemes } from 'calypso/components/data/query-theme';
+import { getThemeActivationToken } from 'calypso/my-sites/themes/theme-activation-token';
 import { useDispatch, useSelector } from 'calypso/state';
 import { fetchSitePurchases } from 'calypso/state/purchases/actions';
 import {
@@ -166,12 +167,12 @@ export function useThemesThankYouData(
 		if ( firstTheme && isAtomicNeeded && isJetpack ) {
 			page(
 				addQueryArgs( `/theme/${ firstTheme.id }/${ siteSlug }`, {
-					activating: true,
+					activating: getThemeActivationToken( firstTheme.id, siteId ),
 					...( isOnboardingFlow ? { onboarding: true } : {} ),
 				} )
 			);
 		}
-	}, [ firstTheme, isAtomicNeeded, isJetpack, isOnboardingFlow, siteSlug ] );
+	}, [ firstTheme, isAtomicNeeded, isJetpack, isOnboardingFlow, siteId, siteSlug ] );
 
 	// The query hooks above request each source only once per mount, and the purchases hook
 	// suppresses re-requests for the same site, so a failed request would otherwise leave
