@@ -9,6 +9,7 @@ import Recaptcha from 'calypso/signup/recaptcha';
 import { useSelector } from 'calypso/state';
 import { getCurrentUser, getCurrentUserLocale } from 'calypso/state/current-user/selectors';
 import { getSelectedSiteId } from 'calypso/state/ui/selectors';
+import CalypsoCheckoutMain from './calypso-checkout-main';
 import { getCalypsoCheckoutUrl, getCalypsoPendingPageOrigin } from './calypso-checkout-return-urls';
 import {
 	useCalypsoCheckoutSignupFlow,
@@ -16,7 +17,6 @@ import {
 } from './calypso-checkout-signup-flow';
 import CalypsoShoppingCartProvider from './calypso-shopping-cart-provider';
 import CheckoutQueryClientProvider from './checkout-query-client-provider';
-import CheckoutMain from './src/components/checkout-main';
 import { logStashLoadErrorEvent } from './src/lib/analytics';
 import useCartKey from './use-cart-key';
 import type { SitelessCheckoutType } from '@automattic/wpcom-checkout';
@@ -125,7 +125,7 @@ export default function CheckoutMainWrapper( {
 							fetchStripeConfiguration={ fetchStripeConfiguration }
 							locale={ locale }
 						>
-							<CheckoutMain
+							<CalypsoCheckoutMain
 								cartKey={ cartKey }
 								user={ user }
 								siteSlug={ siteSlug }

@@ -73,17 +73,19 @@ describe( '<McpComponent>', () => {
 		seed( initiallyEnabled );
 		render( <Mcp />, { queryClient } );
 
+		let body: { mcp_abilities: { account: unknown } } | undefined;
 		const saveScope = nock( 'https://public-api.wordpress.com' )
-			.post( '/rest/v1.1/me/settings', ( body ) => {
-				expect( body.mcp_abilities.account ).toEqual( account );
-				return true;
-			} )
-			.reply( 200, {} );
+			.post( '/rest/v1.1/me/settings' )
+			.reply( 200, async ( request: Request ) => {
+				body = await request.json();
+				return {};
+			} );
 
 		await user.click( screen.getByRole( 'checkbox', { name: 'Enable MCP access' } ) );
 
 		await waitFor( () => {
 			expect( saveScope.isDone() ).toBe( true );
 		} );
+		expect( body?.mcp_abilities.account ).toEqual( account );
 	} );
 } );

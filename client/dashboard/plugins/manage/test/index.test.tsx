@@ -97,9 +97,12 @@ function mockApiEndpoints( {
 		.query( true );
 
 	if ( holdSites ) {
-		sitesScope.reply( ( _uri, _body, callback ) => {
-			releaseSites = () => callback( null, [ 200, { sites } ] );
-		} );
+		sitesScope.reply(
+			() =>
+				new Promise( ( resolve ) => {
+					releaseSites = () => resolve( [ 200, { sites } ] );
+				} )
+		);
 	} else {
 		sitesScope.reply( 200, { sites } );
 	}
@@ -109,9 +112,12 @@ function mockApiEndpoints( {
 		.query( true );
 
 	if ( holdPlugins ) {
-		pluginsScope.reply( ( _uri, _body, callback ) => {
-			releasePlugins = () => callback( null, [ pluginsStatus, { sites: plugins } ] );
-		} );
+		pluginsScope.reply(
+			() =>
+				new Promise( ( resolve ) => {
+					releasePlugins = () => resolve( [ pluginsStatus, { sites: plugins } ] );
+				} )
+		);
 	} else {
 		pluginsScope.reply( pluginsStatus, { sites: plugins } );
 	}

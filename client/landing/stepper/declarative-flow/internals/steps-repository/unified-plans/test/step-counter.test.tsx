@@ -79,6 +79,15 @@ describe( 'Plans step skip', () => {
 		expect( onSkip ).toHaveBeenCalled();
 	} );
 
+	it( 'leaves Skip out of the top bar when a skip prompt offers it', async () => {
+		render( 'launch-site', {
+			onSkip: vi.fn(),
+			skipPrompt: { text: 'Not ready to choose?', label: 'Decide later' },
+		} );
+
+		await waitFor( () => expect( screen.queryByText( 'Skip' ) ).not.toBeInTheDocument() );
+	} );
+
 	it( 'offers no Skip button without onSkip', async () => {
 		render( 'launch-site' );
 

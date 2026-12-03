@@ -3,7 +3,7 @@
  */
 
 import { DotcomPlans, SubscriptionBillPeriod } from '@automattic/api-core';
-import MockDate from 'mockdate';
+import { vi } from 'vitest';
 import { getPlanExpiryNotice, isEligibleForPlanExpiryNotice } from '../get-plan-expiry-notice';
 import type { Purchase } from '@automattic/api-core';
 
@@ -49,11 +49,11 @@ function autoRenewing( overrides: Partial< Purchase > = {} ): Purchase {
 }
 
 beforeEach( () => {
-	MockDate.set( NOW );
+	vi.setSystemTime( NOW );
 } );
 
 afterEach( () => {
-	MockDate.reset();
+	vi.useRealTimers();
 } );
 
 describe( 'isEligibleForPlanExpiryNotice', () => {

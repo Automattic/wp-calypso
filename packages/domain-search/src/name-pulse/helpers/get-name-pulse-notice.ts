@@ -1,19 +1,23 @@
 import { DomainAvailabilityStatus, type DomainAvailability } from '@automattic/api-core';
 import { createElement, createInterpolateElement } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
+import { isConnectedToOtherAccount } from '../../helpers/is-connected-to-other-account';
 import type { NamePulseResultsLayout } from './get-results-layout';
 import type { ReactNode } from 'react';
 
 export type NamePulseAvailabilityVerdict = Pick<
 	DomainAvailability,
 	'status' | 'domain_name' | 'tld' | 'is_supported_premium_domain'
->;
+> &
+	Partial< Pick< DomainAvailability, 'mappable' > >;
 
 export interface NamePulseNotice {
 	status: 'warning' | 'neutral' | 'error';
 	message: ReactNode;
 	/** Set when the domain is registered elsewhere and could be brought over. */
 	transferDomain?: string;
+	/** Set when the domain is connected by another account, so the user can skip it in skippable flows. */
+	skip?: { domainName: string; availabilityStatus: DomainAvailabilityStatus };
 	/** Only the notices about how the query was read. */
 	dismissible?: true;
 }
@@ -21,6 +25,7 @@ export interface NamePulseNotice {
 const REGISTERED_ELSEWHERE = [
 	DomainAvailabilityStatus.TRANSFERRABLE,
 	DomainAvailabilityStatus.TRANSFERRABLE_PREMIUM,
+	DomainAvailabilityStatus.MAPPABLE,
 ];
 
 const OWNED_BY_USER = [
@@ -50,7 +55,9 @@ function fromAvailability( verdict: NamePulseAvailabilityVerdict ): NamePulseNot
 	if ( REGISTERED_ELSEWHERE.includes( verdict.status ) ) {
 		return {
 			status: 'neutral',
-			message: __( 'This domain is already registered.' ),
+			message: createInterpolateElement( __( '<domain /> is already registered.' ), {
+				domain: createElement( 'strong', null, verdict.domain_name ),
+			} ),
 			transferDomain: verdict.domain_name,
 		};
 	}
@@ -63,6 +70,9 @@ function fromAvailability( verdict: NamePulseAvailabilityVerdict ): NamePulseNot
 		return {
 			status: 'error',
 			message: __( 'This domain is already connected to a WordPress.com site.' ),
+			...( isConnectedToOtherAccount( verdict ) && {
+				skip: { domainName: verdict.domain_name, availabilityStatus: verdict.status },
+			} ),
 		};
 	}
 

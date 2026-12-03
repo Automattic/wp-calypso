@@ -24,6 +24,8 @@ import {
 import { useCheckoutHelpCenter } from 'calypso/my-sites/checkout/src/hooks/use-checkout-help-center';
 import { resolvedRenewalDataStore } from 'calypso/my-sites/checkout/src/lib/checkout-stores';
 import { useValueStore } from 'calypso/my-sites/checkout/src/lib/value-store';
+import { useSelector } from 'calypso/state';
+import { getSectionName } from 'calypso/state/ui/selectors';
 import Masterbar from './masterbar';
 
 interface Props {
@@ -45,11 +47,12 @@ const CheckoutMasterbar = ( {
 	loadHelpCenterIcon,
 	isGravatarDomain,
 }: Props ) => {
-	const leaveModalProps = useCheckoutLeaveModal( {
-		siteUrl: siteSlug ?? '',
-		shouldClearCartWhenLeaving,
+	const leaveModalProps = useCheckoutLeaveModal( { shouldClearCartWhenLeaving } );
+	// The masterbar stays up on the pending and thank-you pages.
+	const isCheckout = useSelector( getSectionName ) === 'checkout';
+	const { helpCenterButtonCopy, helpCenterButtonLink, toggleHelpCenter } = useCheckoutHelpCenter( {
+		isCheckout,
 	} );
-	const { helpCenterButtonCopy, helpCenterButtonLink, toggleHelpCenter } = useCheckoutHelpCenter();
 	const isMobileViewport = useViewportMatch( 'small', '<' );
 	const resolvedRenewalData = useValueStore( resolvedRenewalDataStore );
 
@@ -221,7 +224,7 @@ const CheckoutMasterbar = ( {
 export default function CheckoutMasterbarWrapper( props: Props ) {
 	return (
 		<CalypsoShoppingCartProvider>
-			<CalypsoCheckoutHostProvider>
+			<CalypsoCheckoutHostProvider canLeave siteSlug={ props.siteSlug }>
 				<ThemeProvider theme={ checkoutTheme }>
 					<CheckoutMasterbar { ...props } />
 				</ThemeProvider>

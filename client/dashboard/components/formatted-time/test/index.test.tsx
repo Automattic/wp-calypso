@@ -2,7 +2,6 @@
  * @vitest-environment jsdom
  */
 import { render, screen } from '@testing-library/react';
-import MockDate from 'mockdate';
 import { vi } from 'vitest';
 import { useFormattedTime } from '../index';
 
@@ -38,11 +37,11 @@ function TestFormattedTime( {
 describe( 'useFormattedTime', () => {
 	beforeEach( () => {
 		// Freeze time at a known date for consistent testing
-		MockDate.set( '2025-09-26T12:00:00Z' );
+		vi.setSystemTime( '2025-09-26T12:00:00Z' );
 	} );
 
 	afterEach( () => {
-		MockDate.reset();
+		vi.useRealTimers();
 	} );
 
 	test( 'formats date when dateStyle option is provided', () => {
@@ -57,7 +56,7 @@ describe( 'useFormattedTime', () => {
 	} );
 
 	test( 'formats as "Today" when timestamp is same day as current date and no time style is provided', () => {
-		// Use same date as MockDate (2025-09-26) but different time
+		// Use same date as the mocked date (2025-09-26) but different time
 		const timestamp = '2025-09-26T10:30:00Z';
 
 		render( <TestFormattedTime timestamp={ timestamp } /> );
@@ -69,7 +68,7 @@ describe( 'useFormattedTime', () => {
 	} );
 
 	test( 'formats as "Today" when timestamp is same day in site timezone without time style', () => {
-		// Use same date as MockDate (2025-09-26) but different time
+		// Use same date as the mocked date (2025-09-26) but different time
 		const timestamp = '2025-09-26T20:00:00Z';
 		const timezoneString = 'America/Los_Angeles';
 
@@ -82,7 +81,7 @@ describe( 'useFormattedTime', () => {
 	} );
 
 	test( 'formats as "Today at" when timestamp is same day in site timezone and time style is provided', () => {
-		// Use same date as MockDate (2025-09-26) but different time
+		// Use same date as the mocked date (2025-09-26) but different time
 		const timestamp = '2025-09-26T20:00:00Z';
 		const timezoneString = 'America/Los_Angeles';
 		const formatOptions = { timeStyle: 'short' as const };
@@ -101,7 +100,7 @@ describe( 'useFormattedTime', () => {
 	} );
 
 	test( 'formats as "Today at" when timestamp is same day using GMT offset', () => {
-		// Use same date as MockDate (2025-09-26) but different time
+		// Use same date as the mocked date (2025-09-26) but different time
 		const timestamp = '2025-09-26T20:00:00Z';
 		const gmtOffset = -3;
 		const formatOptions = { timeStyle: 'short' as const };

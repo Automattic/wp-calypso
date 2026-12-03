@@ -5,7 +5,7 @@ import {
 	siteAdminBarQuery,
 	siteByIdQuery,
 } from '@automattic/api-queries';
-import { isSupportSession } from '@automattic/calypso-support-session';
+import { isSupportNextSession, isSupportSession } from '@automattic/calypso-support-session';
 import { Omnibar, buildOmnibarNodesFromAdminBarNodes } from '@automattic/omnibar';
 import { ShoppingCartProvider } from '@automattic/shopping-cart';
 import { useQuery } from '@tanstack/react-query';
@@ -216,7 +216,7 @@ function ConnectedOmnibar( {
 	};
 
 	if ( ! hydrated ) {
-		return <InitialOmnibar user={ user } />;
+		return <InitialOmnibar user={ user } isSupportSession={ isSupportNextSession() } />;
 	}
 	return (
 		<>
@@ -235,9 +235,11 @@ function ConnectedOmnibar( {
 export function InitialOmnibar( {
 	user,
 	homeIcon = <OmnibarHomeIcon />,
+	isSupportSession = false,
 }: {
 	user?: User;
 	homeIcon?: React.ReactElement;
+	isSupportSession?: boolean;
 } ) {
 	return (
 		<Omnibar
@@ -252,6 +254,7 @@ export function InitialOmnibar( {
 				},
 			} }
 			onClickResponsiveMenu={ onClickResponsiveMenu }
+			className={ isSupportSession ? 'is-support-session' : undefined }
 		/>
 	);
 }

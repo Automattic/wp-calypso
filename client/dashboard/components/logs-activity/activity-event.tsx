@@ -7,15 +7,20 @@ import type { ReactNode } from 'react';
 import './activity-event.scss';
 export function ActivityEvent( {
 	activity,
+	adminUrl,
 	badge,
 }: {
 	activity: Activity;
+	adminUrl?: string;
 	/** Shown after the event text, on the same line. */
 	badge?: ReactNode;
 } ) {
 	const { activityDescription, activityIcon, activityTitle } = activity;
 	const formattedContent = activityDescription.items.length
-		? renderFormattedContent( { items: activityDescription.items } )
+		? renderFormattedContent( {
+				items: activityDescription.items,
+				meta: { adminUrl },
+			} )
 		: null;
 
 	return (

@@ -95,11 +95,8 @@ function mockCatalogFailure( activeSite: Site ) {
 
 function mockRemoteGroupsSave( activeSite: Site, expectedGroups: Record< string, boolean > ) {
 	return nock( 'https://public-api.wordpress.com' )
-		.post( '/rest/v1.1/me/settings', ( body ) => {
-			expect( body.mcp_abilities.sites ).toHaveLength( 1 );
-			expect( body.mcp_abilities.sites[ 0 ].blog_id ).toBe( activeSite.ID );
-			expect( body.mcp_abilities.sites[ 0 ].remote_groups ).toEqual( expectedGroups );
-			return true;
+		.post( '/rest/v1.1/me/settings', {
+			mcp_abilities: { sites: [ { blog_id: activeSite.ID, remote_groups: expectedGroups } ] },
 		} )
 		.reply( 200, {
 			mcp_abilities: {

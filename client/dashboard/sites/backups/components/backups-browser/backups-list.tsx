@@ -61,8 +61,13 @@ export function BackupsList( {
 			return { after: undefined, before: undefined };
 		}
 
-		return buildTimeRangeForActivityLog( dateRange.start, dateRange.end );
-	}, [ dateRange ] );
+		return buildTimeRangeForActivityLog(
+			dateRange.start,
+			dateRange.end,
+			timezoneString,
+			gmtOffset
+		);
+	}, [ dateRange, timezoneString, gmtOffset ] );
 
 	const { data: groupCountsData } = useQuery(
 		siteBackupActivityLogGroupCountsQuery( siteId, after, before )

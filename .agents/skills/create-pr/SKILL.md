@@ -18,7 +18,7 @@ This is a public repository: follow the Confidentiality section of `AGENTS.md` i
 
 ## 2. Write the commit body
 
-Plain paragraphs, with no labels, lists or headings, about this commit alone. All but the last state why it was needed, in the past tense: what was wrong and, for a bug, what caused it. The last paragraph states the fix: how this commit solves it, in the present tense. Keep it complete but short enough to read in `git log`. This repository squash-merges PRs with their commits' messages, so these are what trunk's history keeps, and the merged subject links to the PR, whose description gives the full context. A follow-up commit during review describes only itself.
+Plain paragraphs, with no labels, lists or headings, about this commit alone. All but the last state why it was needed, in the past tense: first what was wrong, then, for a bug, what caused it. The last paragraph states the fix: how this commit solves it, in the present tense. Keep it complete but short enough to read in `git log`. This repository squash-merges PRs with their commits' messages, so these are what trunk's history keeps, and the merged subject links to the PR, whose description gives the full context. A follow-up commit during review describes only itself.
 
 Example:
 
@@ -45,21 +45,15 @@ If the change adds new translatable strings, add this warning next, so a human r
 > This PR introduces new translatable strings. To ship them translated, add the `[Status] String Freeze` label as soon as they are final.
 ```
 
-Next, add a `## What` heading with how the whole change solves the problem, starting with a verb in the imperative, in as many sentences as that needs.
+Readers scan What and Why, often without knowing the code. Put the summary first and the context after it, and move what only a careful reviewer needs to Details. Context that doesn't fit What and Why goes to Details; don't drop it.
 
-For a change users can see (UI, or new or changed translatable strings), add before/after screenshots under `## What`, after its paragraph. Take and upload them as in [verify/screenshots.md](../verify/screenshots.md).
+Next, add a `## What` heading: one sentence in the imperative saying what changes for users or developers, not which function changes. When behaviour differs by case, add a short bulleted list (about five items at most) or a small before/after table. Code changes go under Details. For a refactor, what changes for developers is the code's structure: say what moves where, in a short list if it has several parts.
 
-Then add a `## Why` heading stating why the change was needed, in the past tense, in plain paragraphs; it's the part hardest to recover later. Start with how the code worked before, enough for someone who has never seen it, then what was wrong with that. For a bug, say what caused it. For any change, give the context a reader needs to judge it: who was affected and how often (say so if they rarely were), what the existing approach cost, and the goal the change serves. Don't stop at the symptom. Carry the motivation of the linked issue and earlier PRs over in your own words: Why must make sense without opening a link, which may be private or stop working. Write for someone who didn't work on this code, as clearly and easily read as you can, and take as many sentences or paragraphs as that needs.
+For a change users can see (UI, or new or changed translatable strings), add before/after screenshots under `## What`, after its text. Take and upload them as in [verify/screenshots.md](../verify/screenshots.md).
 
-A Why for a change of approach, where the problem rarely reached users:
+Then add a `## Why` heading: at most two short paragraphs, in the past tense. The first, one to three sentences without identifiers from the code (function, file or endpoint names), says what was wrong or the goal the change serves, and who was affected and how often (say so if it was rare). The second says how the code worked before and what caused the problem, or for a change of approach what the old approach cost, only as much as a reader needs to follow it. Stop there: the fix belongs in What, and measurements, examples, scope decisions and limitations belong in Details. Connect the sentences (because, so, but, however). Restate the motivation of the linked issue and earlier PRs in your own words: Why must make sense without opening a link, which may be private or stop working.
 
-```
-Checkout has a main renewal URL, `/checkout/renew/:subscriptionId`, which renews any purchase from its subscription ID, and service-specific ones such as `/checkout/akismet/renew/:subscriptionId`. The checkout header chose its brand from the URL alone, so an Akismet renewal at the main URL showed the WordPress.com logo instead of the Akismet one. Users rarely saw this, because Akismet renewal links go to the Akismet URL, but keeping a route like that for each service is a lot of special-case work when the server already knows what is being renewed. Checkout should work for any renewal from the main URL.
-
-Since an earlier server change, the cart flags a renewal of a purchase on a holding site with that site's siteless type, but the header renders outside checkout, before the cart has loaded, and had no way to wait for it.
-```
-
-Then add a `## Details` heading listing what What and Why leave out: which components, hooks, selectors, endpoints or feature flags change and how, trade-offs and alternatives rejected, and work left for a follow-up. Put the list in a collapsed `<details>` block whose `<summary>` is `Details`, with a blank line after `<summary>` and before `</details>` so that GitHub renders the Markdown inside. When changes must ship in a particular sequence, state the rollout order under Details, before the `<details>` block. Leave out Details only when What already names everything the diff does.
+Then add a `## Details` heading listing what What and Why leave out: which components, hooks, selectors, endpoints or feature flags change and how, trade-offs, rejected alternatives, scope decisions, measurements, case-by-case walkthroughs, and work left for a follow-up. Put the list in a collapsed `<details>` block whose `<summary>` is `Details`, with a blank line after `<summary>` and before `</details>` so that GitHub renders the Markdown inside. When changes must ship in a particular sequence, state the rollout order under Details, before the `<details>` block. Leave out Details only when What already names everything the diff does.
 
 Next, add a `## How to Test` heading with numbered steps a reviewer can follow on Calypso Live or a local dev server: the URL path to open, what to do, and what to expect. Keep each step to one action and its result, starting with any setup it needs (site, account, flag); for a fix, also say what happens without it. If the change runs in more than one app (for example Dashboard and A4A, or Calypso and Jetpack Cloud), include steps for each. Don't list tests or CI runs; the checks already show them.
 
@@ -78,7 +72,10 @@ Part of DOTMSD-1611
 
 ## What
 
-Read the PHP version of Simple sites from Core's `core/get-environment-info` ability, for users who can manage the site's options. Other sites still use the hosting PHP endpoint.
+Show the PHP version of Simple sites in the Sites list and site overview, where it showed `-`.
+
+- Simple sites show it to users who can manage the site's options.
+- Other sites are unchanged.
 
 | | Before | After |
 |---|---|---|
@@ -87,7 +84,9 @@ Read the PHP version of Simple sites from Core's `core/get-environment-info` abi
 
 ## Why
 
-The Sites list and site overview showed `-` for the PHP version of Simple sites, even though they run PHP. The version was only fetched for sites with the PHP hosting feature, which Simple sites don't have.
+Before this change, the Sites list and site overview showed `-` for the PHP version of every Simple site, even though they run PHP.
+
+This was because the version was only fetched for sites with the PHP hosting feature, and Simple sites don't have it.
 
 ## Details
 
@@ -95,7 +94,7 @@ The Sites list and site overview showed `-` for the PHP version of Simple sites,
 <summary>Details</summary>
 
 - `canViewPHPVersion` in `client/dashboard/sites/features.ts` allows sites with the PHP hosting feature, and Simple sites whose user has `manage_options`. The Sites list field and the site overview both use it.
-- `fetchSiteEnvironmentInfo` in `@automattic/api-core` runs the ability, and `siteEnvironmentPHPVersionQuery` in `@automattic/api-queries` trims its version to major.minor, e.g. `8.3`.
+- `fetchSiteEnvironmentInfo` in `@automattic/api-core` runs Core's `core/get-environment-info` ability, and `siteEnvironmentPHPVersionQuery` in `@automattic/api-queries` trims its version to major.minor, e.g. `8.3`.
 - This is an alternative to #116059, which needed a backend change.
 
 </details>
@@ -120,6 +119,26 @@ The Sites list and site overview showed `-` for the PHP version of Simple sites,
 - Some Sites list fields check access through helpers in `client/dashboard/sites/features.ts`, while others check it inline in their field definitions. Followed `features.ts`, which the site overview also uses.
 
 </details>
+```
+
+What and Why for a change of approach:
+
+```
+## What
+
+On checkout's main renewal URL, `/checkout/renew/:subscriptionId`, take the header's brand from the cart instead of the URL.
+
+| Case | Before | After |
+|---|---|---|
+| Akismet renewal | WordPress.com logo and close button | Akismet header |
+| Site plan renewal | WordPress.com logo and close button | Unchanged |
+| While the cart loads | Brand chosen from the URL | No logo or close button |
+
+## Why
+
+Before this change, checkout needed a separate renewal URL per service, such as `/checkout/akismet/renew/:subscriptionId`, to brand its header, although the server already knows what is being renewed. So on the main URL, `/checkout/renew/:subscriptionId`, an Akismet renewal showed the WordPress.com logo. Users rarely saw this bug, since Akismet links use the Akismet URL.
+
+This was because the header chose its brand from the URL alone. The cart knows the renewal's type, but the header renders before the cart loads, so it couldn't use it.
 ```
 
 ## 4. Open the PR

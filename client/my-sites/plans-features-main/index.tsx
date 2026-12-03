@@ -4,6 +4,7 @@ import {
 	purchaseCancelFeaturesQuery,
 	purchaseQuery,
 	setDelayedDowngradeMutation,
+	siteFeaturesQuery,
 	sitePlanChangeFeaturesQuery,
 	userPurchasesQuery,
 } from '@automattic/api-queries';
@@ -249,6 +250,11 @@ export interface PlansFeaturesMainProps {
 	deemphasizeFreePlan?: boolean;
 	renderFreePlanCtaInStepContainerV2?: boolean;
 
+	/**
+	 * Shown under the subheader, above the plans grid.
+	 */
+	belowSubheader?: ReactNode;
+
 	selectedThemeType?: string;
 }
 
@@ -299,6 +305,7 @@ const PlansFeaturesMain = ( {
 	showLegacyStorageFeature = false,
 	deemphasizeFreePlan,
 	renderFreePlanCtaInStepContainerV2 = false,
+	belowSubheader,
 	isSpotlightOnCurrentPlan,
 	renderSiblingWhenLoaded,
 	showPlanTypeSelectorDropdown = false,
@@ -799,6 +806,19 @@ const PlansFeaturesMain = ( {
 				! isPersonalPlan( selectedPlan ) &&
 				( 'interval' === planTypeSelector || ! previousRoute.startsWith( '/plans/' ) ) ) );
 
+	// The server knows which plans include features the plan definitions here don't list.
+	const isFilteringByFeature = isDisplayingPlansNeededForFeature && ! selectedPlan && !! siteId;
+	const { data: siteFeatures, isLoading: isSiteFeaturesLoading } = useQuery( {
+		...siteFeaturesQuery( siteId ?? 0 ),
+		enabled: isFilteringByFeature,
+		// The grid waits for this, and falls back to the plan definitions without it.
+		retry: 1,
+	} );
+	const plansWithSelectedFeature =
+		isFilteringByFeature && selectedFeature
+			? siteFeatures?.available?.[ selectedFeature ]
+			: undefined;
+
 	const showEscapeHatch =
 		intentFromSiteMeta.intent &&
 		! isInSignup &&
@@ -1097,6 +1117,7 @@ const PlansFeaturesMain = ( {
 		isDisplayingPlansNeededForFeature,
 		isSubdomainNotGenerated: ! resolvedSubdomainName.result,
 		selectedFeature,
+		plansWithSelectedFeature,
 		selectedPlan,
 		showLegacyStorageFeature,
 		siteId,
@@ -1134,6 +1155,7 @@ const PlansFeaturesMain = ( {
 		isInSignup,
 		isSubdomainNotGenerated: ! resolvedSubdomainName.result,
 		selectedFeature,
+		plansWithSelectedFeature,
 		selectedPlan,
 		showLegacyStorageFeature,
 		siteId,
@@ -1448,7 +1470,8 @@ const PlansFeaturesMain = ( {
 		! resolvedSubdomainName.isLoading &&
 		! isRenewalPricingExperimentLoading &&
 		! isPlansGridRedesignExperimentLoading &&
-		! isPlanDifferentiatorsExperimentLoading;
+		! isPlanDifferentiatorsExperimentLoading &&
+		! isSiteFeaturesLoading;
 
 	useEffect( () => {
 		if ( isPlansGridReady ) {
@@ -1690,6 +1713,7 @@ const PlansFeaturesMain = ( {
 					isPlansGridRedesign={ usePlansGridRedesign }
 					showDifferentiatorHeader={ showPlansGridRedesignDifferentiatorHeader }
 				/>
+				{ belowSubheader }
 				{ ! isPlansGridReady && <Spinner size={ 30 } /> }
 				{ isPlansGridReady && (
 					<>
