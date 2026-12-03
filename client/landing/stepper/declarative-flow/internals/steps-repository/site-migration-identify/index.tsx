@@ -1,4 +1,3 @@
-import { getStaticSiteImportErrorCode } from '@automattic/api-core';
 import { uploadStaticSiteImportSessionMutation } from '@automattic/api-queries';
 import { getUrlParts } from '@automattic/calypso-url';
 import { Button } from '@automattic/components';
@@ -21,13 +20,17 @@ import {
 import { useHostingProviderQuery } from 'calypso/data/site-profiler/use-hosting-provider-query';
 import { isStaticSiteImportEnabled } from 'calypso/landing/stepper/declarative-flow/flows/static-site-import-flow/helpers';
 import { useQuery } from 'calypso/landing/stepper/hooks/use-query';
+import { useSite } from 'calypso/landing/stepper/hooks/use-site';
 import { isSiteAddress } from 'calypso/landing/stepper/utils/site-address';
 import { recordTracksEvent } from 'calypso/lib/analytics/tracks';
 import { urlToDomain } from 'calypso/lib/url';
 import { useSelector } from 'calypso/state';
 import { isUserLoggedIn } from 'calypso/state/current-user/selectors';
+import { uploadExportFile } from 'calypso/state/imports/actions';
+import { appStates, ID_GENERATOR_PREFIX, MAX_FILE_SIZE } from 'calypso/state/imports/constants';
 import { useFlowState, type AnyFlowInitialize } from '../../state-manager/store';
 import { createSitePreviewScreenshot } from '../components/site-preview/mshot';
+import { detectUploadKind, type UploadKind } from './detect-upload-kind';
 import { isSourceUnreachable } from './is-source-unreachable';
 import warningIcon from './warning.svg';
 import type { Step as StepType } from '../../types';
@@ -184,17 +187,17 @@ export const Analyzer: FC< Props > = ( {
 		? translate( 'Or <button>select another platform from the list</button>' )
 		: translate( 'Or <button>pick your current platform from a list</button>' );
 	if ( isUploading ) {
-		alternativesLabel = translate( 'Uploading your zip…' );
+		alternativesLabel = translate( 'Uploading your file…' );
 	} else if ( onUploadClick ) {
 		if ( hideImporterList ) {
-			alternativesLabel = translate( 'Or <upload>upload a .zip of your site’s files</upload>' );
+			alternativesLabel = translate( 'Or <upload>upload your site’s files</upload>' );
 		} else if ( isManualWordPress ) {
 			alternativesLabel = translate(
-				'Or <button>select another platform from the list</button> or <upload>upload a .zip</upload>'
+				'Or <button>select another platform from the list</button> or <upload>upload a file</upload>'
 			);
 		} else {
 			alternativesLabel = translate(
-				'Or <button>pick your current platform from a list</button> or <upload>upload a .zip</upload>'
+				'Or <button>pick your current platform from a list</button> or <upload>upload a file</upload>'
 			);
 		}
 	}
@@ -314,6 +317,7 @@ const SiteMigrationIdentify: StepType< {
 				staticSiteImportable?: boolean;
 		  }
 		| { action: 'upload_zip'; importSessionId: string; sourceZipName: string }
+		| { action: 'upload_wordpress_file' }
 		| undefined;
 } > = function ( { navigation, flow, stepName, checkOnArrival = false, destinationSiteUrls } ) {
 	const translate = useTranslate();
@@ -353,24 +357,87 @@ const SiteMigrationIdentify: StepType< {
 		isStaticSiteImportEnabled();
 	const fileInput = useRef< HTMLInputElement >( null );
 	const [ uploadError, setUploadError ] = useState< string >();
-	const { mutate: uploadZip, isPending: isUploading } = useMutation(
+	const site = useSite();
+	const [ isDetecting, setIsDetecting ] = useState( false );
+	const { mutate: uploadZip, isPending: isUploadingZip } = useMutation(
 		uploadStaticSiteImportSessionMutation()
 	);
+	// The WordPress importer's own upload, which leaves an import job for its step to continue.
+	const { mutate: uploadWordPressFile, isPending: isUploadingWordPressFile } = useMutation( {
+		mutationFn: ( { siteId, file }: { siteId: number; file: File } ) =>
+			uploadExportFile( siteId, {
+				importStatus: {
+					importerId: `${ ID_GENERATOR_PREFIX }${ Date.now() }`,
+					importStatus: appStates.READY_FOR_UPLOAD,
+					siteId,
+					type: 'wordpress',
+				},
+				file,
+			} ),
+	} );
+	const isUploading = isDetecting || isUploadingZip || isUploadingWordPressFile;
 
-	const handleUpload = ( file: File ) => {
-		const sizeError = () =>
-			__( 'This zip is over 20 MB. If your site is online, enter its address above instead.' );
+	const handleUpload = async ( file: File ) => {
+		setUploadError( undefined );
+		setIsDetecting( true );
+		let kind: UploadKind;
+		try {
+			kind = await detectUploadKind( file );
+		} finally {
+			setIsDetecting( false );
+		}
 		const track = ( event: 'start' | 'success' | 'error' ) =>
-			recordTracksEvent( `calypso_site_migration_zip_upload_${ event }`, { flow, step: stepName } );
+			recordTracksEvent( `calypso_site_migration_zip_upload_${ event }`, {
+				flow,
+				step: stepName,
+				kind,
+			} );
+		const fail = ( message: string ) => {
+			track( 'error' );
+			setUploadError( message );
+		};
 
 		track( 'start' );
-		setUploadError( undefined );
-		if ( file.size > MAX_UPLOAD_BYTES ) {
-			track( 'error' );
-			setUploadError( sizeError() );
-			return;
+		if ( kind === 'wpress' ) {
+			return fail(
+				__(
+					'.wpress files can’t be imported. If your site is online, enter its address above. Otherwise, upload a WordPress export file (Tools → Export in its dashboard).'
+				)
+			);
+		}
+		if ( kind === 'wordpress-backup' ) {
+			return fail(
+				__(
+					'This backup holds a WordPress site with a MySQL database, which can’t be imported from a file yet. If your site is online, enter its address above. Otherwise, upload a WordPress export file (Tools → Export in its dashboard).'
+				)
+			);
+		}
+		if ( kind === 'wordpress' ) {
+			if ( ! site?.ID ) {
+				return fail( __( 'We couldn’t upload your file. Try again.' ) );
+			}
+			if ( file.size > MAX_FILE_SIZE ) {
+				return fail( __( 'This file is over 100 MB.' ) );
+			}
+			return uploadWordPressFile(
+				{ siteId: site.ID, file },
+				{
+					onSuccess: () => {
+						track( 'success' );
+						navigation.submit?.( { action: 'upload_wordpress_file' } );
+					},
+					onError: ( error: Error ) =>
+						fail( error.message || __( 'We couldn’t upload your file. Try again.' ) ),
+				}
+			);
 		}
 
+		const sizeError = __(
+			'This zip is over 20 MB. If your site is online, enter its address above instead.'
+		);
+		if ( file.size > MAX_UPLOAD_BYTES ) {
+			return fail( sizeError );
+		}
 		uploadZip( file, {
 			onSuccess: ( session ) => {
 				track( 'success' );
@@ -381,23 +448,12 @@ const SiteMigrationIdentify: StepType< {
 				} );
 			},
 			onError: ( error ) => {
-				track( 'error' );
 				const tooLarge =
 					( 'status' in error && error.status === 413 ) ||
 					( 'statusCode' in error && error.statusCode === 413 );
-				if ( tooLarge ) {
-					setUploadError( sizeError() );
-				} else if (
-					getStaticSiteImportErrorCode( error ) === 'static_site_import_source_is_wordpress'
-				) {
-					setUploadError(
-						__(
-							'This zip holds a WordPress site. Enter its address above to move it with its plugins, store and users.'
-						)
-					);
-				} else {
-					setUploadError( error.message || __( 'We couldn’t upload your zip. Try again.' ) );
-				}
+				fail(
+					tooLarge ? sizeError : error.message || __( 'We couldn’t upload your zip. Try again.' )
+				);
 			},
 		} );
 	};
@@ -518,9 +574,9 @@ const SiteMigrationIdentify: StepType< {
 						<input
 							ref={ fileInput }
 							type="file"
-							accept=".zip"
+							accept=".zip,.xml,.wpress"
 							hidden
-							aria-label={ __( 'Static site zip file' ) }
+							aria-label={ __( 'Site file' ) }
 							onChange={ ( event ) => {
 								const file = event.currentTarget.files?.[ 0 ];
 								event.currentTarget.value = '';

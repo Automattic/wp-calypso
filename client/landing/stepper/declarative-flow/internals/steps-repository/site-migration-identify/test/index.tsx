@@ -10,6 +10,7 @@ import nock from 'nock';
 import { MemoryRouter } from 'react-router';
 import { vi } from 'vitest';
 import { useSiteSlug } from 'calypso/landing/stepper/hooks/use-site-slug';
+import { uploadExportFile } from 'calypso/state/imports/actions';
 import SiteMigrationIdentify from '..';
 import { UrlData } from '../../../../../../../blocks/import/types';
 import { StepProps } from '../../../types';
@@ -25,6 +26,14 @@ vi.mock( 'calypso/landing/stepper/declarative-flow/internals/state-manager/store
 	} ) ),
 } ) );
 vi.mock( 'calypso/landing/stepper/hooks/use-site-slug' );
+// The importer upload returns the browser's XMLHttpRequest, which Node's transport lacks.
+vi.mock( 'calypso/state/imports/actions', () => ( {
+	uploadExportFile: vi.fn( () => Promise.resolve( {} ) ),
+} ) );
+vi.mock( 'calypso/landing/stepper/hooks/use-site', () => ( {
+	useSite: () => ( { ID: 123 } ),
+	useSiteQuery: () => ( { data: { ID: 123 } } ),
+} ) );
 vi.mock( '../../components/site-preview/mshot', () => ( {
 	createSitePreviewScreenshot: vi.fn(),
 } ) );
@@ -92,7 +101,7 @@ describe( 'SiteMigrationIdentify', () => {
 
 	describe( 'static site zip upload', () => {
 		const endpoint = '/wpcom/v2/static-site-import-session';
-		const uploadLabel = 'Static site zip file';
+		const uploadLabel = 'Site file';
 		const sizeMessage =
 			'This zip is over 20 MB. If your site is online, enter its address above instead.';
 		const zip = new File( [ 'zip contents' ], 'my site.zip', { type: 'application/zip' } );
@@ -139,13 +148,13 @@ describe( 'SiteMigrationIdentify', () => {
 					initialState: { currentUser: { id: null } },
 				}
 			);
-			expect( screen.queryByRole( 'button', { name: /upload a \.zip/i } ) ).not.toBeInTheDocument();
+			expect( screen.queryByRole( 'button', { name: /upload a file/i } ) ).not.toBeInTheDocument();
 			signedOut.unmount();
 			renderUpload( '' );
-			expect( screen.queryByRole( 'button', { name: /upload a \.zip/i } ) ).not.toBeInTheDocument();
+			expect( screen.queryByRole( 'button', { name: /upload a file/i } ) ).not.toBeInTheDocument();
 			config.disable( 'migration/non-wordpress-source' );
 			renderUpload();
-			expect( screen.queryByRole( 'button', { name: /upload a \.zip/i } ) ).not.toBeInTheDocument();
+			expect( screen.queryByRole( 'button', { name: /upload a file/i } ) ).not.toBeInTheDocument();
 		} );
 
 		it( 'posts only website_zip and hands off the resulting session', async () => {
@@ -181,12 +190,6 @@ describe( 'SiteMigrationIdentify', () => {
 				'application/json',
 				'No HTML files found.',
 			],
-			[
-				409,
-				{ code: 'static_site_import_source_is_wordpress', message: 'Give the user this link.' },
-				'application/json',
-				'This zip holds a WordPress site. Enter its address above',
-			],
 			[ 413, '<html>Request Entity Too Large</html>', 'text/html', sizeMessage ],
 			[ 413, { message: 'Other message.' }, 'application/json', sizeMessage ],
 		] )(
@@ -206,6 +209,41 @@ describe( 'SiteMigrationIdentify', () => {
 			}
 		);
 
+		it( 'uploads a WordPress export to the WordPress importer and hands off to it', async () => {
+			const submit = renderUpload();
+			const file = new File( [ '<rss/>' ], 'export.xml', { type: 'text/xml' } );
+
+			await user.upload( screen.getByLabelText( uploadLabel ), file );
+
+			await waitFor( () =>
+				expect( submit ).toHaveBeenCalledWith( { action: 'upload_wordpress_file' } )
+			);
+			expect( uploadExportFile ).toHaveBeenCalledWith( 123, {
+				importStatus: expect.objectContaining( {
+					importStatus: 'importer-ready-for-upload',
+					siteId: 123,
+					type: 'wordpress',
+				} ),
+				file,
+			} );
+		} );
+
+		it( 'explains files no importer reads, without sending them', async () => {
+			const request = mockApi().post( /.*/ ).query( true ).reply( 200, {} );
+			const submit = renderUpload();
+
+			await user.upload(
+				screen.getByLabelText( uploadLabel ),
+				new File( [ 'backup' ], 'site.wpress' )
+			);
+
+			expect( await screen.findByRole( 'alert' ) ).toHaveTextContent(
+				'.wpress files can’t be imported.'
+			);
+			expect( request.isDone() ).toBe( false );
+			expect( submit ).not.toHaveBeenCalled();
+		} );
+
 		it( 'rejects an oversized zip without sending a request or navigating', async () => {
 			const request = mockApi()
 				.post( endpoint )
@@ -216,7 +254,7 @@ describe( 'SiteMigrationIdentify', () => {
 
 			await user.upload( screen.getByLabelText( uploadLabel ), oversizedZip );
 
-			expect( screen.getByRole( 'alert' ) ).toHaveTextContent( sizeMessage );
+			expect( await screen.findByRole( 'alert' ) ).toHaveTextContent( sizeMessage );
 			expect( request.isDone() ).toBe( false );
 			expect( submit ).not.toHaveBeenCalled();
 		} );

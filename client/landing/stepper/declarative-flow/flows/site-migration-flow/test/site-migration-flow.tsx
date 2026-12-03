@@ -1624,6 +1624,25 @@ describe( 'Site Migration Flow', () => {
 					} );
 				} );
 
+				it( 'hands an uploaded WordPress file to the WordPress importer', () => {
+					runNavigation( {
+						from: STEPS.SITE_MIGRATION_IDENTIFY,
+						dependencies: { action: 'upload_wordpress_file' },
+						query: { siteId: 123, siteSlug: 'example.wordpress.com' },
+					} );
+
+					expect( window.location.assign ).toMatchURL( {
+						path: '/setup/site-setup/importerWordpress',
+						query: {
+							siteId: 123,
+							siteSlug: 'example.wordpress.com',
+							backToFlow: '/site-migration/site-migration-identify',
+							ref: 'site-migration',
+							sessionId: '123',
+						},
+					} );
+				} );
+
 				it( 'preserves the signed-out visitor’s language at the handoff', () => {
 					vi.mocked( isUserLoggedIn ).mockReturnValue( false );
 					vi.mocked( useLocale ).mockReturnValue( 'es' );

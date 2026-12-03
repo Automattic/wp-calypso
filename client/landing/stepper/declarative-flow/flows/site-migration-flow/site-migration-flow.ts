@@ -532,6 +532,20 @@ const siteMigration: FlowV2< typeof initialize > = {
 							migrationArrivalChecked: true,
 						} ) );
 					}
+					// The identify step already uploaded the file to the WordPress importer,
+					// whose step continues that import job.
+					if (
+						slug === STEPS.SITE_MIGRATION_IDENTIFY.slug &&
+						providedDependencies?.action === 'upload_wordpress_file'
+					) {
+						return exitFlow(
+							paths.siteSetupImportWordpressPath( {
+								siteId,
+								siteSlug,
+								backToFlow: `/${ flowPath }/${ STEPS.SITE_MIGRATION_IDENTIFY.slug }`,
+							} )
+						);
+					}
 					if (
 						slug === STEPS.SITE_MIGRATION_IDENTIFY.slug &&
 						providedDependencies?.action === 'upload_zip'
