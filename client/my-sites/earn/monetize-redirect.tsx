@@ -97,7 +97,9 @@ export default function MonetizeRedirect( {
 	const menu = useSelector( ( state ) => getAdminMenu( state, siteId ) );
 	const siteSlug = useSelector( ( state ) => getSiteSlug( state, siteId ) );
 	const siteIntent = useSelector( ( state ) => getSiteOption( state, siteId, 'site_intent' ) );
-	const hasMenu = Array.isArray( menu );
+	// The menu restored from browser storage can predate the flag changing, so wait for this visit's copy.
+	const [ restoredMenu ] = useState( menu );
+	const hasMenu = Array.isArray( menu ) && menu !== restoredMenu;
 
 	// A failed menu request never settles, so stop waiting after a while.
 	const [ menuTimedOut, setMenuTimedOut ] = useState( false );

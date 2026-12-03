@@ -3,13 +3,28 @@
  */
 
 import { act, screen } from '@testing-library/react';
+import { useEffect } from 'react';
+import { useDispatch } from 'react-redux';
 import { vi } from 'vitest';
+import { receiveAdminMenu } from 'calypso/state/admin-menu/actions';
 import adminMenuReducer from 'calypso/state/admin-menu/reducer';
 import uiReducer from 'calypso/state/ui/reducer';
 import { renderWithProvider } from 'calypso/test-helpers/testing-library';
 import MonetizeRedirect from '../monetize-redirect';
 
-vi.mock( 'calypso/components/data/query-site-admin-menu', () => ( { default: () => null } ) );
+const fetched = vi.hoisted( () => ( { menu: undefined as object[] | undefined } ) );
+
+vi.mock( 'calypso/components/data/query-site-admin-menu', () => ( {
+	default: function QuerySiteAdminMenu( { siteId }: { siteId: number } ) {
+		const dispatch = useDispatch();
+		useEffect( () => {
+			if ( fetched.menu ) {
+				dispatch( receiveAdminMenu( siteId, fetched.menu ) );
+			}
+		}, [ dispatch, siteId ] );
+		return null;
+	},
+} ) );
 
 const ADMIN = 'https://example.com/wp-admin/';
 const MONETIZE = ADMIN + 'admin.php?page=jetpack-monetize';
@@ -21,17 +36,20 @@ const menuLinking = ( url: string ) => [
 interface Site {
 	jetpack: boolean;
 	activeModules?: string[];
+	// The menu this visit fetches, and the one Calypso restored from browser storage.
 	menu?: object[];
+	restoredMenu?: object[];
 }
 
 const render = (
-	{ jetpack, activeModules = [], menu }: Site,
+	{ jetpack, activeModules = [], menu, restoredMenu }: Site,
 	section?: string,
 	hash = '',
 	search = ''
 ) => {
 	window.location.hash = hash;
 	window.location.search = search;
+	fetched.menu = menu;
 	return renderWithProvider(
 		<MonetizeRedirect section={ section } fallback={ <p>Earn page</p> } />,
 		{
@@ -52,7 +70,11 @@ const render = (
 					},
 				},
 				ui: { selectedSiteId: 1 },
-				adminMenu: { menus: menu ? { 1: menu } : {}, groupsBySite: {}, requesting: false },
+				adminMenu: {
+					menus: restoredMenu ? { 1: restoredMenu } : {},
+					groupsBySite: {},
+					requesting: false,
+				},
 			},
 			reducers: {
 				ui: uiReducer,
@@ -91,6 +113,15 @@ describe( 'MonetizeRedirect', () => {
 		[
 			'Simple, menu links another Monetize-prefixed page',
 			{ jetpack: false, menu: menuLinking( MONETIZE + '-legacy' ) },
+			null,
+		],
+		[
+			'Simple, restored menu links Monetize but this visit fetches Earn',
+			{
+				jetpack: false,
+				restoredMenu: menuLinking( MONETIZE ),
+				menu: menuLinking( 'https://wordpress.com/earn/example.com' ),
+			},
 			null,
 		],
 		[ 'Jetpack, module on', { jetpack: true, activeModules: [ 'monetize' ] }, MONETIZE ],
@@ -137,7 +168,7 @@ describe( 'MonetizeRedirect', () => {
 
 	it( 'shows the Earn page when a Simple site never gets its menu', () => {
 		vi.useFakeTimers();
-		render( { jetpack: false } );
+		render( { jetpack: false, restoredMenu: menuLinking( MONETIZE ) } );
 		expect( screen.queryByText( 'Earn page' ) ).not.toBeInTheDocument();
 
 		act( () => vi.advanceTimersByTime( 5000 ) );
