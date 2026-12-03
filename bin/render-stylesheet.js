@@ -76,6 +76,7 @@ async function render() {
 		)
 	).process( output.css, { from: args.out, to: args.out } );
 
+	result.warnings().forEach( ( warning ) => console.warn( warning.toString() ) );
 	fs.writeFileSync( args.out, result.css );
 }
 
