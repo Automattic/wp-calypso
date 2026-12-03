@@ -1,6 +1,6 @@
+import { useLocale } from '@automattic/i18n-utils';
 import { useCallback, useEffect, useMemo, useRef, useState } from '@wordpress/element';
 import { __, _n, sprintf } from '@wordpress/i18n';
-import { getBrowserSafeLocale } from 'i18n-calypso';
 import CreditsMeter from '../components/credits-meter';
 import { API_BASE_URL } from '../constants';
 import { useAgentsManagerContext } from '../contexts';
@@ -221,6 +221,8 @@ export function useCredits( {
 	onShowCredits,
 }: UseCreditsOptions ): UseCreditsResult {
 	const { agentConfig: contextAgentConfig, siteKey, site } = useAgentsManagerContext();
+	// The language the chat's own strings are in, so the server names the upgrade plan in it too.
+	const locale = useLocale();
 	// The chat renders only once its agent is configured.
 	const agentConfig = contextAgentConfig!;
 
@@ -477,9 +479,8 @@ export function useCredits( {
 			}
 
 			const response = await fetch(
-				// The server names the upgrade plan in this language, the one the reply's sentence is in.
 				`${ API_BASE_URL }/wpcom/v2/sites/${ scope.siteId }/ai/credits?_locale=${ encodeURIComponent(
-					getBrowserSafeLocale() ?? 'en'
+					locale
 				) }`,
 				{ method: 'GET', headers, signal: controller.signal, cache: 'no-store' }
 			);
@@ -515,7 +516,7 @@ export function useCredits( {
 				balanceRequest.current = undefined;
 			}
 		}
-	}, [ scope, isOpen, acceptSnapshot, confirmBalance, invalidateBalance ] );
+	}, [ scope, isOpen, locale, acceptSnapshot, confirmBalance, invalidateBalance ] );
 
 	useEffect( () => {
 		isMounted.current = true;

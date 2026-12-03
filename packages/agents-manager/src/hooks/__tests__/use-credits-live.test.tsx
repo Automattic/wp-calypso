@@ -28,6 +28,7 @@ let chatMessages: unknown[] = [];
 // The latest visit's `onTaskUpdate`, as the chat sends it.
 let onTaskUpdate: ( update: TaskUpdate ) => void;
 // The visit the credits hooks read from the Agents Manager context.
+let mockLocaleData: Record< string, unknown > | undefined;
 let mockVisit: Pick< AgentsManagerContextType, 'agentConfig' | 'siteKey' | 'site' > & {
 	currentUser?: { ID: number };
 };
@@ -40,6 +41,8 @@ vi.mock( 'i18n-calypso', () => ( { getBrowserSafeLocale: () => 'en' } ) );
 vi.mock( '@wordpress/i18n', () => ( {
 	__: ( text: string ) => text,
 	_n: ( single: string, plural: string, count: number ) => ( count === 1 ? single : plural ),
+	getLocaleData: () => mockLocaleData,
+	subscribe: () => () => {},
 	sprintf: ( format: string, ...values: unknown[] ) => {
 		let index = 0;
 		return format
@@ -169,6 +172,7 @@ function deferred< T >() {
 beforeEach( () => {
 	vi.useFakeTimers();
 	vi.setSystemTime( new Date( '2026-09-21T12:00:00Z' ) );
+	mockLocaleData = undefined;
 	chatIsProcessing = false;
 	chatMessages = [ { id: 'm' } ];
 	window.history.replaceState( {}, '', '/' );
@@ -1187,6 +1191,17 @@ it( 'reads the authenticated balance on opening without sending a prompt', async
 	expect( props( result.current ).status.planTier ).toBe( 'personal' );
 	expect( result.current.beforeSubmit() ).toBe( true );
 	expect( authProvider ).toHaveBeenCalledTimes( 1 );
+} );
+it( 'asks for the balance in the language the chat is translated into', async () => {
+	// wp-admin and the editor load the chat's translations into @wordpress/i18n, not i18n-calypso.
+	mockLocaleData = { '': { lang: 'ja' } };
+	fetchMock.mockResolvedValueOnce( response( creditSnapshot( { plan_tier: 'personal' } ) ) );
+	renderCredits();
+	await flush();
+	expect( fetchMock ).toHaveBeenCalledWith(
+		'https://public-api.wordpress.com/wpcom/v2/sites/123/ai/credits?_locale=ja',
+		expect.anything()
+	);
 } );
 it.each( [
 	[ 'wpcom-site-monthly-v1', 'wpcom-site-plan-period-v1' ],
