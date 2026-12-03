@@ -14,7 +14,7 @@ function renderCards( props: Partial< React.ComponentProps< typeof HostCards > >
 }
 
 describe( '<HostCards>', () => {
-	test( 'owners see what they own and an action to buy more', async () => {
+	test( 'owners see what they own and an action to manage it', async () => {
 		renderCards( { owned: { wpcom: 'You own 4 sites', pressable: 'Your plan: Signature 3' } } );
 
 		expect( await screen.findByText( 'You own 4 sites' ) ).toBeVisible();
