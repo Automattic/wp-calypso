@@ -449,6 +449,51 @@ describe( 'responsive page composition', () => {
 		}
 	);
 
+	it.each( [ 350, 720, 1090, 1570 ] )(
+		'fits Direct companions beside a homepage that is still composing at %i',
+		( width ) => {
+			sizeScene( width, 800 );
+			connect();
+			send( { type: 'config', active: false, generating: true, complete: false, early: true } );
+			render( 1, first );
+			for ( const route of [ '/community/', '/pastries/' ] ) {
+				send( {
+					type: 'render',
+					route,
+					title: route,
+					epoch: '1:1',
+					revision: 1,
+					html: preparePreviewDocument( first )!.html,
+				} );
+			}
+			roots.forEach( ( root, index ) => {
+				Object.defineProperty( root.firstElementChild, 'offsetHeight', {
+					configurable: true,
+					value: index === 0 ? 3200 : 1400,
+				} );
+			} );
+			send( { type: 'config', active: false, generating: true, complete: false, early: true } );
+			expect(
+				document.querySelector< HTMLElement >( '.preview-scene' )!.dataset.presentation
+			).toBe( 'building' );
+			expect(
+				Array.from( document.querySelectorAll< HTMLElement >( '.preview-page' ) ).every(
+					( element ) => ! element.hidden
+				)
+			).toBe( true );
+			const [ home, ...companions ] = positions();
+			expect( home.y + 3200 * home.scale ).toBeLessThanOrEqual( 800 );
+			companions.forEach( ( page ) => {
+				expect( page.x ).toBeGreaterThanOrEqual( 0 );
+				expect( page.x + page.width ).toBeLessThanOrEqual( width + 0.5 );
+				// Narrow scenes stack companions below the homepage, wider ones beside it.
+				const clearance =
+					width < 620 ? page.y - ( home.y + 3200 * home.scale ) : page.x - ( home.x + home.width );
+				expect( clearance ).toBeGreaterThan( 0 );
+			} );
+		}
+	);
+
 	it( 'keeps the finished mobile homepage readable with companion pages below', () => {
 		sizeScene( 350, 700 );
 		addPages( 6 );
@@ -506,6 +551,73 @@ describe( 'homepage-first presentation', () => {
 			'building'
 		);
 	} );
+	it( 'shows a Direct companion beside a composing homepage without motion when motion is reduced', () => {
+		connect();
+		send( { type: 'config', active: false, generating: true, complete: false, early: true } );
+		page( '/', 1 );
+		page( '/community/', 1 );
+		const [ home, companion ] = document.querySelectorAll< HTMLElement >( '.preview-page' );
+		expect( home.hidden ).toBe( false );
+		expect( companion.hidden ).toBe( false );
+		expect( document.querySelector< HTMLElement >( '.preview-scene' )!.dataset.presentation ).toBe(
+			'building'
+		);
+	} );
+	it( 'waits for a meaningful homepage before showing a Direct companion', () => {
+		const heading =
+			'<main class="site"><section id="welcome"><h1>Opening soon</h1></section></main>';
+		connect();
+		send( { type: 'config', active: false, generating: true, complete: false, early: true } );
+		page( '/', 1, false, heading );
+		page( '/community/', 1 );
+		const companion = document.querySelectorAll< HTMLElement >( '.preview-page' )[ 1 ];
+		expect( companion.hidden ).toBe( true );
+		page( '/', 2 );
+		expect( companion.hidden ).toBe( false );
+	} );
+	it( 'keeps an earlier-epoch Direct companion hidden after a retry until its new document arrives', () => {
+		connect();
+		send( { type: 'config', active: false, generating: true, complete: false, early: true } );
+		// A retried page is a new element, so pages are told apart by what they show.
+		const visible = () =>
+			Array.from( document.querySelectorAll< HTMLElement >( '.preview-page' ) )
+				.filter( ( element ) => ! element.hidden )
+				.map( ( element ) => {
+					const root = roots.find( ( item ) => element.contains( item.host ) );
+					return root?.textContent?.match(
+						/First attempt|Second attempt|Late first|Real generated/
+					)?.[ 0 ];
+				} );
+		page( '/', 1 );
+		page( '/community/', 1, false, first.replace( 'Real generated content', 'First attempt' ) );
+		expect( visible() ).toEqual( [ 'Real generated', 'First attempt' ] );
+		// The retried homepage arrives first; the first attempt's companion must not return.
+		page( '/', 1, false, first, '2:0' );
+		expect( visible() ).toEqual( [ 'Real generated' ] );
+		page(
+			'/community/',
+			1,
+			false,
+			first.replace( 'Real generated content', 'Second attempt' ),
+			'2:0'
+		);
+		// A late packet from the superseded attempt cannot replace the new document.
+		page( '/community/', 2, false, first.replace( 'Real generated content', 'Late first' ) );
+		expect( visible() ).toEqual( [ 'Real generated', 'Second attempt' ] );
+	} );
+	it.each( [ {}, { early: false } ] )(
+		'keeps a Fast companion buffered until the homepage is ready (%o)',
+		( flag ) => {
+			connect();
+			send( { type: 'config', active: false, generating: true, complete: false, ...flag } );
+			page( '/', 1 );
+			page( '/community/', 1 );
+			const companion = document.querySelectorAll< HTMLElement >( '.preview-page' )[ 1 ];
+			expect( companion.hidden ).toBe( true );
+			page( '/', 2, true );
+			expect( companion.hidden ).toBe( false );
+		}
+	);
 	it( 'releases buffered pages immediately on host completion, even without a ready preview', () => {
 		connect();
 		page( '/', 1 );
@@ -720,6 +832,243 @@ describe( 'homepage section presentation', () => {
 		story( 3, hours + cakes );
 		await vi.advanceTimersByTimeAsync( 2000 );
 		expect( roots[ 1 ].textContent ).toContain( 'Cakes to order' );
+	} );
+
+	describe( 'Direct companion pages while the homepage composes', () => {
+		const community = ( sections: string ) =>
+			`<main class="site"><section id="gathering"><h1>Come gather with neighbours</h1><p>Weekly meetups in the bakery garden for everyone.</p></section>${ sections }</main>`;
+		const events =
+			'<section id="events"><h2>Upcoming events</h2><p>Bread classes every Saturday morning.</p></section>';
+		const volunteers =
+			'<section id="volunteers"><h2>Volunteer with us</h2><p>Help us run the community oven.</p></section>';
+		const sendCommunity = ( revision: number, html: string, title = 'Community' ) =>
+			send( {
+				type: 'render',
+				route: '/community/',
+				revision,
+				title,
+				epoch: '1:1',
+				html: preparePreviewDocument( html )!.html,
+			} );
+
+		function compose( flag: Record< string, unknown > ) {
+			send( { type: 'config', active: true, generating: true, complete: false, ...flag } );
+			render( 1, first );
+			sendCommunity( 1, community( events ) );
+		}
+
+		it( 'reveals a Direct page before homepage readiness and flies in each section that arrives', async () => {
+			compose( { early: true } );
+			await vi.advanceTimersByTimeAsync( 6000 );
+			const scene = document.querySelector< HTMLElement >( '.preview-scene' )!;
+			const companion = document.querySelectorAll< HTMLElement >( '.preview-page' )[ 1 ];
+			expect( scene.dataset.presentation ).toBe( 'building' );
+			expect( companion.hidden ).toBe( false );
+			// The homepage hero and both community sections, each once.
+			expect( flights() ).toHaveLength( 3 );
+			sendCommunity( 2, community( events + volunteers ) );
+			await vi.advanceTimersByTimeAsync( 2000 );
+			expect( flights() ).toHaveLength( 4 );
+			sendCommunity( 3, community( events + volunteers ) );
+			await vi.advanceTimersByTimeAsync( 2000 );
+			expect( flights() ).toHaveLength( 4 );
+			expect( roots[ 1 ].querySelector< HTMLElement >( '#volunteers' )!.style.visibility ).toBe(
+				''
+			);
+		} );
+
+		// Replayed Direct drafts anchor an empty section, then fill the same ID.
+		const draft = ( body: string ) => `<section id="events">${ body }</section>`;
+		const filled = draft( '<h2>Upcoming events</h2><p>Bread classes every Saturday morning.</p>' );
+		const replaced = draft( '<h2>This week</h2><p>A pizza night on the first Friday.</p>' );
+
+		it( 'flies a Direct section once when an anchored draft first gets content, per epoch', async () => {
+			send( { type: 'config', active: true, generating: true, complete: false, early: true } );
+			render( 1, first );
+			sendCommunity( 1, community( draft( '' ) ) );
+			await vi.advanceTimersByTimeAsync( 6000 );
+			// The homepage hero and the community hero; the empty draft waits.
+			expect( flights() ).toHaveLength( 2 );
+			sendCommunity( 2, community( filled ) );
+			await vi.advanceTimersByTimeAsync( 2000 );
+			expect( flights() ).toHaveLength( 3 );
+			sendCommunity( 3, community( replaced ) );
+			await vi.advanceTimersByTimeAsync( 2000 );
+			expect( flights() ).toHaveLength( 3 );
+			expect( roots[ 1 ].querySelector< HTMLElement >( '#events' )!.style.visibility ).toBe( '' );
+			// A retried attempt is a new page, so its sections arrive anew.
+			render( 1, first, '2:0' );
+			await vi.advanceTimersByTimeAsync( 4000 );
+			const before = flights().length;
+			send( {
+				type: 'render',
+				route: '/community/',
+				revision: 1,
+				title: 'Community',
+				epoch: '2:0',
+				html: preparePreviewDocument( community( draft( '' ) ) )!.html,
+			} );
+			await vi.advanceTimersByTimeAsync( 2000 );
+			send( {
+				type: 'render',
+				route: '/community/',
+				revision: 2,
+				title: 'Community',
+				epoch: '2:0',
+				html: preparePreviewDocument( community( filled ) )!.html,
+			} );
+			await vi.advanceTimersByTimeAsync( 2000 );
+			expect( flights().length - before ).toBe( 2 );
+		} );
+
+		it( 'never replays Direct sections painted while reduced motion was on', async () => {
+			const media = vi.mocked( window.matchMedia ).mock.results[ 0 ].value;
+			const onChange = media.addEventListener.mock.calls.find(
+				( [ type ]: [ string ] ) => type === 'change'
+			)[ 1 ];
+			media.matches = true;
+			compose( { early: true } );
+			await vi.advanceTimersByTimeAsync( 6000 );
+			expect( flights() ).toHaveLength( 0 );
+			expect( document.querySelectorAll< HTMLElement >( '.preview-page' )[ 1 ].hidden ).toBe(
+				false
+			);
+			media.matches = false;
+			onChange();
+			await vi.advanceTimersByTimeAsync( 6000 );
+			expect( flights() ).toHaveLength( 0 );
+			sendCommunity( 2, community( events + volunteers ) );
+			await vi.advanceTimersByTimeAsync( 2000 );
+			expect( flights() ).toHaveLength( 1 );
+		} );
+
+		it( 'flies Direct sections composed behind the design card on the first activation', async () => {
+			send( { type: 'config', active: false, generating: true, complete: false, early: true } );
+			render( 1, first );
+			sendCommunity( 1, community( events ) );
+			await vi.advanceTimersByTimeAsync( 3000 );
+			expect( flights() ).toHaveLength( 0 );
+			send( { type: 'config', active: true, generating: true, complete: false, early: true } );
+			await vi.advanceTimersByTimeAsync( 8000 );
+			// The homepage hero and both community sections, each once.
+			expect( flights() ).toHaveLength( 3 );
+			send( { type: 'config', active: false, generating: true, complete: false, early: true } );
+			send( { type: 'config', active: true, generating: true, complete: false, early: true } );
+			await vi.advanceTimersByTimeAsync( 8000 );
+			expect( flights() ).toHaveLength( 3 );
+		} );
+
+		it.each( [ 'inactive', 'hidden' ] )(
+			'flies only the Direct sections that arrived while the preview was %s, once it is shown',
+			async ( state ) => {
+				compose( { early: true } );
+				await vi.advanceTimersByTimeAsync( 6000 );
+				const before = flights().length;
+				const conceal = () =>
+					state === 'inactive'
+						? send( {
+								type: 'config',
+								active: false,
+								generating: true,
+								complete: false,
+								early: true,
+							} )
+						: ( Object.defineProperty( document, 'hidden', { configurable: true, value: true } ),
+							document.dispatchEvent( new Event( 'visibilitychange' ) ) );
+				const reveal = () =>
+					state === 'inactive'
+						? send( {
+								type: 'config',
+								active: true,
+								generating: true,
+								complete: false,
+								early: true,
+							} )
+						: ( Reflect.deleteProperty( document, 'hidden' ),
+							document.dispatchEvent( new Event( 'visibilitychange' ) ) );
+				conceal();
+				sendCommunity( 2, community( events + volunteers ) );
+				await vi.advanceTimersByTimeAsync( 2000 );
+				expect( flights() ).toHaveLength( before );
+				reveal();
+				await vi.advanceTimersByTimeAsync( 6000 );
+				expect( flights() ).toHaveLength( before + 1 );
+				expect( roots[ 1 ].querySelector< HTMLElement >( '#volunteers' )!.style.visibility ).toBe(
+					''
+				);
+				conceal();
+				reveal();
+				await vi.advanceTimersByTimeAsync( 6000 );
+				expect( flights() ).toHaveLength( before + 1 );
+			}
+		);
+
+		it( 'leaves a Fast showcase page still when an anchored draft is filled', async () => {
+			send( { type: 'config', active: true, generating: true, complete: false } );
+			send( {
+				type: 'render',
+				route: '/',
+				revision: 1,
+				ready: true,
+				title: 'Home',
+				epoch: '1:1',
+				html: preparePreviewDocument( first )!.html,
+			} );
+			sendCommunity( 1, community( draft( '' ) ) );
+			await vi.advanceTimersByTimeAsync( 6000 );
+			expect(
+				document.querySelector< HTMLElement >( '.preview-scene' )!.dataset.presentation
+			).toBe( 'showcase' );
+			const before = flights().length;
+			sendCommunity( 2, community( filled ) );
+			await vi.advanceTimersByTimeAsync( 2000 );
+			expect( flights() ).toHaveLength( before );
+			expect( roots[ 1 ].textContent ).toContain( 'Upcoming events' );
+		} );
+
+		it( 'renames a Direct page on a title-only revision with unchanged HTML', async () => {
+			compose( { early: true } );
+			await vi.advanceTimersByTimeAsync( 6000 );
+			sendCommunity( 2, community( events ), 'Our community' );
+			await vi.advanceTimersByTimeAsync( 100 );
+			const labels = Array.from(
+				document.querySelectorAll< HTMLElement >( '.preview-title' ),
+				( label ) => label.textContent
+			);
+			expect( labels ).toContain( 'Our community' );
+			expect( labels ).not.toContain( 'Community' );
+		} );
+
+		it.each( [ {}, { early: false } ] )(
+			'keeps a Fast page buffered and still while the homepage composes (%o)',
+			async ( flag ) => {
+				compose( flag );
+				await vi.advanceTimersByTimeAsync( 6000 );
+				const companion = document.querySelectorAll< HTMLElement >( '.preview-page' )[ 1 ];
+				expect(
+					document.querySelector< HTMLElement >( '.preview-scene' )!.dataset.presentation
+				).toBe( 'building' );
+				expect( companion.hidden ).toBe( true );
+				expect( flights() ).toHaveLength( 1 );
+				sendCommunity( 2, community( events + volunteers ) );
+				await vi.advanceTimersByTimeAsync( 2000 );
+				expect( companion.hidden ).toBe( true );
+				expect( flights() ).toHaveLength( 1 );
+			}
+		);
+
+		it( 'shows every Direct section at once when the host completes', async () => {
+			compose( { early: true } );
+			send( { type: 'config', active: true, generating: false, complete: true, early: true } );
+			await vi.advanceTimersByTimeAsync( 3000 );
+			expect( flights() ).toHaveLength( 0 );
+			expect(
+				Array.from( document.querySelectorAll< HTMLElement >( '.preview-page' ) ).every(
+					( element ) => ! element.hidden
+				)
+			).toBe( true );
+			expect( roots[ 1 ].querySelector< HTMLElement >( '#events' )!.style.visibility ).toBe( '' );
+		} );
 	} );
 
 	async function showcaseWithStory() {

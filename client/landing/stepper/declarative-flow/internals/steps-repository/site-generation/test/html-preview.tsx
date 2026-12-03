@@ -2,14 +2,14 @@
 
 import { act, render, renderHook, screen, waitFor } from '@testing-library/react';
 import { vi } from 'vitest';
-import { BuildHtmlPreview } from '../stream/html-preview';
+import { BuildHtmlPreview, isDirectStream } from '../stream/html-preview';
 import { htmlPreviewDocument, preparePreviewDocument } from '../stream/html-preview-document';
 import { createPreviewFrame, isPreviewFrameStatus } from '../stream/html-preview-frame';
 import * as previewAssetLoader from '../stream/preview-asset-loader';
 import { applyStreamEvent, initialStreamState, stateFromSnapshot } from '../stream/reducer';
 import { parseStreamInfo } from '../stream/types';
 import { useBuildHtmlPreview } from '../stream/use-build-html-preview';
-import type { StreamPreview } from '../stream/reducer';
+import type { StreamPlan, StreamPreview } from '../stream/reducer';
 import type { BuildWowStreamView } from '../stream/use-build-wow-stream';
 
 const reference: StreamPreview = {
@@ -328,6 +328,139 @@ it( 'loads the homepage and named companion routes concurrently without a picker
 		expect.anything()
 	);
 	expect( screen.queryByRole( 'combobox' ) ).not.toBeInTheDocument();
+} );
+
+describe( 'Direct pages before homepage readiness', () => {
+	// A Direct journal holds documents for planned pages, a discarded draft, and
+	// template and listing routes. Only the plan decides which of them show.
+	const previews = Object.fromEntries(
+		[ '/', '/community/', '/pastries/', '/_templates/single/', '/blog/' ].map( ( route ) => [
+			route,
+			{ ...reference, route },
+		] )
+	);
+	const confirmed: StreamPlan = {
+		status: 'developing',
+		title: null,
+		direction: null,
+		palette: null,
+		typography: null,
+		images: null,
+		pages: [
+			{ slug: 'home', title: 'Home', sections: [] },
+			{ slug: 'community', title: 'Our community', sections: [] },
+		],
+	};
+
+	it.each( [
+		[ { graph: 'dsl', mode: 'direct' }, true ],
+		[ { graph: 'dsl', mode: 'fast' }, false ],
+		[ { graph: 'dsl', mode: 'standard' }, false ],
+		[ { graph: 'dsl', mode: undefined }, false ],
+		[ { graph: 'dsl', mode: 'Direct' }, false ],
+		[ { graph: 'blocks-first', mode: 'direct' }, false ],
+		[ { graph: undefined, mode: 'direct' }, false ],
+		[ { graph: undefined, mode: undefined }, false ],
+	] )( 'treats only a DSL run in Direct mode as Direct (%o)', ( info, expected ) => {
+		expect( isDirectStream( info ) ).toBe( expected );
+	} );
+
+	async function requestedRoutes(
+		info: Partial< BuildWowStreamView[ 'info' ] >,
+		plan: StreamPlan | null
+	) {
+		global.fetch = vi.fn().mockImplementation( async ( url: string ) => ( {
+			ok: true,
+			json: async () => ( { ...payload, route: new URL( url ).searchParams.get( 'route' ) } ),
+		} ) );
+		render(
+			<BuildHtmlPreview
+				isActive
+				isGenerating
+				isComplete={ false }
+				stream={ {
+					...stream,
+					info: { ...stream.info, ...info },
+					state: { ...stream.state, plan, previews },
+				} }
+			/>
+		);
+		await waitFor( () =>
+			expect( global.fetch ).toHaveBeenCalledWith(
+				stream.info.previewUrl + '?run_id=run-1&route=%2F',
+				expect.anything()
+			)
+		);
+		await act( async () => {} );
+		return new Set(
+			vi
+				.mocked( global.fetch )
+				.mock.calls.map( ( [ url ] ) => new URL( url as string ).searchParams.get( 'route' ) )
+		);
+	}
+
+	it.each( [
+		{ graph: 'dsl', mode: 'direct' },
+		{ graph: 'dsl', mode: 'fast' },
+		{ graph: 'dsl', mode: 'standard' },
+		{ graph: 'dsl', mode: undefined },
+		{ graph: 'blocks-first', mode: undefined },
+	] )( 'loads only the pages the plan confirms (%o)', async ( info ) => {
+		expect( await requestedRoutes( info, confirmed ) ).toEqual( new Set( [ '/', '/community/' ] ) );
+	} );
+
+	it( "starts a fresh scene on a retry, without the earlier attempt's pages", async () => {
+		global.fetch = vi.fn().mockImplementation( async ( url: string ) => ( {
+			ok: true,
+			json: async () => ( { ...payload, route: new URL( url ).searchParams.get( 'route' ) } ),
+		} ) );
+		const direct = { ...stream.info, graph: 'dsl', mode: 'direct' };
+		const view = ( prepare: number, routes: string[] ) => ( {
+			...stream,
+			info: direct,
+			state: {
+				...stream.state,
+				phases: { prepare },
+				plan: confirmed,
+				previews: Object.fromEntries(
+					routes.map( ( route ) => [ route, { ...reference, route, epoch: `${ prepare }:0` } ] )
+				),
+			},
+		} );
+		const { rerender } = render(
+			<BuildHtmlPreview
+				isActive
+				isGenerating
+				isComplete={ false }
+				stream={ view( 1, [ '/', '/community/' ] ) }
+			/>
+		);
+		const first = await screen.findByTitle( 'Site preview' );
+		await waitFor( () =>
+			expect( global.fetch ).toHaveBeenCalledWith(
+				stream.info.previewUrl + '?run_id=run-1&route=%2Fcommunity%2F',
+				expect.anything()
+			)
+		);
+		vi.mocked( global.fetch ).mockClear();
+		rerender(
+			<BuildHtmlPreview isActive isGenerating isComplete={ false } stream={ view( 2, [ '/' ] ) } />
+		);
+		const second = await screen.findByTitle( 'Site preview' );
+		expect( second ).not.toBe( first );
+		await act( async () => {} );
+		const requested = vi
+			.mocked( global.fetch )
+			.mock.calls.map( ( [ url ] ) => new URL( url as string ).searchParams.get( 'route' ) );
+		expect( requested ).not.toContain( '/community/' );
+	} );
+
+	it.each( [
+		{ graph: 'dsl', mode: 'direct' },
+		{ graph: 'dsl', mode: 'fast' },
+	] )( 'waits for a plan before loading any inner page (%o)', async ( info ) => {
+		expect( await requestedRoutes( info, null ) ).toEqual( new Set( [ '/' ] ) );
+	} );
 } );
 
 it( 'keeps the first non-home route from becoming the homepage', async () => {

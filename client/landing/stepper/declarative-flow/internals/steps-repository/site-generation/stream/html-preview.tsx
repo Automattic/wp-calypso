@@ -8,6 +8,7 @@ import { useBuildHtmlPreview } from './use-build-html-preview';
 import type { PreparedPreviewDocument, PreviewAsset } from './html-preview-document';
 import type { LoadedPreviewAsset } from './preview-asset-loader';
 import type { StreamPreview } from './reducer';
+import type { BuildWowStreamInfo } from './types';
 import type { BuildWowStreamView } from './use-build-wow-stream';
 
 import './html-preview.scss';
@@ -36,6 +37,15 @@ type DocumentPacket = {
 };
 
 type RoutePreview = { reference: StreamPreview; title: string };
+
+/**
+ * Direct composes inner pages alongside the homepage, so only its runs show a
+ * planned page before the homepage is ready. Every other graph and mode, and a
+ * run that names none, keeps the homepage-first presentation.
+ */
+export function isDirectStream( info: Pick< BuildWowStreamInfo, 'graph' | 'mode' > ): boolean {
+	return info.graph === 'dsl' && info.mode === 'direct';
+}
 
 // A full runtime declines assets; each one is offered again only when capacity
 // or the route roster changes, and at most this many times.
@@ -154,12 +164,14 @@ function PreviewScene( {
 	references.current = new Map(
 		routes.map( ( route ) => [ route.reference.route, route.reference ] )
 	);
+	const isDirect = isDirectStream( stream.info );
 	const config = useRef( {} );
 	config.current = {
 		active: isActive,
 		generating: isGenerating,
 		complete: isComplete,
 		finishing: isFinishing,
+		early: isDirect,
 		waiting: __( 'Your homepage is taking shape.' ),
 		imageError: __( 'Image preview unavailable' ),
 	};
@@ -404,7 +416,7 @@ function PreviewScene( {
 	}, [ unavailable ] );
 	useEffect( () => {
 		post( 'config', config.current );
-	}, [ isActive, isGenerating, isComplete, isFinishing, post ] );
+	}, [ isActive, isGenerating, isComplete, isFinishing, isDirect, post ] );
 
 	useEffect( () => {
 		if ( focus ) {
