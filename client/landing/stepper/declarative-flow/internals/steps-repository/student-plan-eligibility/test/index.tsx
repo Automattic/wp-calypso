@@ -117,7 +117,7 @@ describe( 'StudentPlanEligibility', () => {
 		const queryClient = render();
 
 		await screen.findByRole( 'heading', {
-			name: 'You need a school email to purchase the Student plan',
+			name: 'You need a school email to get the Student plan',
 		} );
 		expect(
 			queryClient.getQueryCache().find( { queryKey: [ 'student-plan-eligibility' ] } )?.meta
@@ -348,24 +348,24 @@ describe( 'StudentPlanEligibility', () => {
 
 			expect(
 				await screen.findByRole( 'heading', {
-					name: 'You need a school email to purchase the Student plan',
+					name: 'You need a school email to get the Student plan',
 				} )
 			).toBeVisible();
 			expect(
 				screen.getByText(
 					( _, element ) =>
 						element?.textContent ===
-						'The account you are logged in with is using student@gmail.com. To purchase the Student plan, you will need to use an email ending with .edu, .ac.uk or .ac.jp.'
+						'You’re logged in as student@gmail.com. The Student plan needs an email ending in .edu, .ac.uk or .ac.jp.'
 				)
 			).toBeVisible();
 			expect( screen.getByText( 'student@gmail.com' ).tagName ).toBe( 'STRONG' );
 			expect(
-				screen.getByRole( 'link', { name: 'update the email of this account' } )
+				screen.getByRole( 'link', { name: 'Update the email on my account' } )
 			).toHaveAttribute( 'href', '/me/account' );
 			expect(
-				screen.getByRole( 'link', { name: 'ask your teacher to request access' } )
+				screen.getByRole( 'link', { name: 'Ask your teacher to apply for your whole class' } )
 			).toHaveAttribute( 'href', 'https://wordpress.com/education/' );
-			expect( screen.getByRole( 'link', { name: 'redeem it here' } ) ).toHaveAttribute(
+			expect( screen.getByRole( 'link', { name: 'Redeem it' } ) ).toHaveAttribute(
 				'href',
 				'/setup/education'
 			);
@@ -376,9 +376,7 @@ describe( 'StudentPlanEligibility', () => {
 			expect( submit ).not.toHaveBeenCalled();
 
 			await userEvent.click(
-				screen.getByRole( 'button', {
-					name: 'Sign out to create a new account with your school email',
-				} )
+				screen.getByRole( 'button', { name: 'Sign up with my school email' } )
 			);
 
 			expect( redirectToLogout ).toHaveBeenCalledWith(
@@ -511,7 +509,7 @@ describe( 'StudentPlanEligibility', () => {
 			render();
 
 			await screen.findByRole( 'heading', {
-				name: 'You need a school email to purchase the Student plan',
+				name: 'You need a school email to get the Student plan',
 			} );
 			expect( purchases.isDone() ).toBe( false );
 		} );
