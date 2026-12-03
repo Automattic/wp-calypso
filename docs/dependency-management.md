@@ -103,6 +103,14 @@ yarn up <package>@^<semver-range>
 
 As before, it will update `react-query` and all its dependencies. But in this case, it _will_ change the required range (i.e. it will modify `package.json`)
 
+### Packages in the catalog
+
+Workspaces declare the packages listed under `catalog:` in `.yarnrc.yml`, such as the `@wordpress/*` packages, as `"catalog:"`, and the range lives in `.yarnrc.yml`. Don't use `yarn up` or `yarn add` for them: both replace `"catalog:"` with a literal range in every workspace they touch and leave the catalog's range behind.
+
+- To change a range, edit it in `.yarnrc.yml`. If the root `package.json` also pins the package under `resolutions`, as it does every `@wordpress/*` package, change that version too (`node bin/update-package-resolutions.mjs` moves every `@wordpress/*` pin to its latest release). Then run `yarn`.
+- To add one of these packages to a workspace, write `"<package>": "catalog:"` in its `package.json` and run `yarn`.
+- Peer dependencies can't use `"catalog:"`, so write their ranges out.
+
 ### List outdated dependencies
 
 Run
