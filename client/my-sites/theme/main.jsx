@@ -30,7 +30,7 @@ import {
 import { createHigherOrderComponent } from '@wordpress/compose';
 import { chevronDown, chevronUp, Icon, external } from '@wordpress/icons';
 import { __dangerousOptInToUnstableAPIsOnlyForCoreModules } from '@wordpress/private-apis';
-import { addQueryArgs, hasQueryArg } from '@wordpress/url';
+import { addQueryArgs, getQueryArg } from '@wordpress/url';
 import clsx from 'clsx';
 import { localize, getLocaleSlug, useTranslate } from 'i18n-calypso';
 import photon from 'photon';
@@ -67,6 +67,7 @@ import {
 	shouldEnableThemesColorScheme,
 	shouldSelectSite,
 } from 'calypso/my-sites/themes/helpers';
+import { consumeThemeActivationToken } from 'calypso/my-sites/themes/theme-activation-token';
 import { connectOptions } from 'calypso/my-sites/themes/theme-options';
 import ThemePreview from 'calypso/my-sites/themes/theme-preview';
 import { useSelector } from 'calypso/state';
@@ -355,8 +356,15 @@ class ThemeSheet extends Component {
 	}
 
 	maybeAutoActivate() {
-		const { defaultOption } = this.props;
-		if ( defaultOption?.key === 'activate' && hasQueryArg( window.location.href, 'activating' ) ) {
+		const { defaultOption, siteId, themeId } = this.props;
+		if (
+			defaultOption?.key === 'activate' &&
+			consumeThemeActivationToken(
+				getQueryArg( window.location.href, 'activating' ),
+				themeId,
+				siteId
+			)
+		) {
 			this.onButtonClick();
 		}
 	}
