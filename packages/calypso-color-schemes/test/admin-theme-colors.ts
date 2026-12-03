@@ -5,10 +5,10 @@ import { parseAdminSchemes, getAdminSchemes } from '../bin/prepare-sass-assets';
 const EXPECTED_SCHEMES: Record< string, string > = {
 	blue: '#437aa8',
 	coffee: '#916745',
-	ectoplasm: '#646c3e',
-	fresh: '#007cba',
+	ectoplasm: '#606e00',
+	fresh: '#006daa',
 	light: '#007cba',
-	midnight: '#cf4339',
+	midnight: '#bf332b',
 	modern: '#3858e9',
 	ocean: '#567958',
 	sunrise: '#ad631e',

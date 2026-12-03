@@ -26,7 +26,7 @@ const REQUIRED_SCHEMES = [
 	'sunrise',
 ];
 
-// What wp-admin shows for its Fresh scheme. Since 13.3, `@wordpress/base-styles` gives Fresh its own `body.admin-color-fresh` block at #007cba, but the wp-admin in production (checked on WordPress 7.1) has no such block and resolves Fresh to its `:root` default instead. Odyssey has to match the page it runs in, so this overrides the parsed value; drop it once wp-admin ships the Fresh block.
+// What wp-admin shows for its Fresh scheme. Since 13.3, `@wordpress/base-styles` gives Fresh its own `body.admin-color-fresh` block at #006daa, but the wp-admin in production (checked on WordPress 7.1) has no such block and resolves Fresh to its `:root` default instead. Odyssey has to match the page it runs in, so this overrides the parsed value; drop it once wp-admin ships the Fresh block.
 const FRESH_ADMIN_THEME_COLOR = '#3858e9';
 
 function parseAdminSchemes( source ) {
