@@ -378,20 +378,14 @@ $reader-full-post-desktop-min: $reader-full-post-sidebar-width + $reader-full-po
 		}
 	}
 
-	.reader-save-button:hover svg {
+	.reader-save-button:hover svg,
+	.post-edit-button:hover svg {
 		fill: var( --color-link );
 		color: var( --color-link );
 	}
 
-	.post-edit-button:hover {
-		svg {
-			fill: var( --color-link );
-			color: var( --color-link );
-		}
-
-		.post-edit-button__label {
-			color: var( --color-link );
-		}
+	.post-edit-button:hover .post-edit-button__label {
+		color: var( --color-link );
 	}
 
 	@include ui-mixins.when-dark-theme {
@@ -402,8 +396,6 @@ $reader-full-post-desktop-min: $reader-full-post-sidebar-width + $reader-full-po
 		.like-button:focus,
 		.like-button.is-active,
 		.like-button.is-liked,
-		.reader-save-button:hover,
-		.reader-save-button:focus,
 		.reader-save-button.is-saved,
 		.post-edit-button:hover,
 		.post-edit-button:focus {

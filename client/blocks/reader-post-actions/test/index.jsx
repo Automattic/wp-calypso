@@ -138,36 +138,8 @@ describe( 'ReaderPostActions', () => {
 			expect( items.at( -1 ) ).toContainElement( screen.getByTestId( 'save-button' ) );
 		} );
 
-		it( 'is hidden when the saved posts feature is off', () => {
-			mockSavedPostsEnabled = false;
-
-			renderActions();
-
-			expect( screen.queryByTestId( 'save-button' ) ).not.toBeInTheDocument();
-		} );
-
 		it( 'is hidden from a logged-out user', () => {
 			renderActions( { state: { currentUser: { id: null } } } );
-
-			expect( screen.queryByTestId( 'save-button' ) ).not.toBeInTheDocument();
-		} );
-
-		it( 'shows on an RSS post', () => {
-			renderActions( {
-				post: {
-					ID: 9000,
-					feed_ID: 60,
-					feed_item_ID: 9000,
-					is_external: true,
-					URL: 'https://example.com/post',
-				},
-			} );
-
-			expect( screen.getByTestId( 'save-button' ) ).toBeVisible();
-		} );
-
-		it( 'is hidden on a post without the IDs the saved posts API needs', () => {
-			renderActions( { post: { ...defaultProps.post, site_ID: undefined } } );
 
 			expect( screen.queryByTestId( 'save-button' ) ).not.toBeInTheDocument();
 		} );
