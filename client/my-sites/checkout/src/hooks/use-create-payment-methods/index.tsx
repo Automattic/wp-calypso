@@ -11,11 +11,13 @@ import {
 	createSofortMethod,
 	createAlipayMethod,
 	createStripeUpiMethod,
+	createStripeGopayMethod,
 	isValueTruthy,
 	translateCheckoutPaymentMethodToWpcomPaymentMethod,
 	type StoredPaymentMethod,
 	type ContactDetailsType,
 } from '@automattic/wpcom-checkout';
+import cookie from 'cookie';
 import { useMemo } from 'react';
 import { CheckoutSubmitButtonContent } from '../../components/checkout-submit-button-content';
 import { contactDetailsStore } from '../../lib/checkout-stores';
@@ -350,6 +352,33 @@ function useCreateStripeUpi( {
 	);
 }
 
+function useCreateStripeGopay( {
+	currency,
+	isStripeLoading,
+	stripeLoadingError,
+}: {
+	currency: string | null;
+	isStripeLoading: boolean;
+	stripeLoadingError: StripeLoadingError;
+} ): PaymentMethod | null {
+	// GoPay is IDR-only and only enabled server-side for the sandboxed store.
+	const cookies = typeof document !== 'undefined' ? cookie.parse( document.cookie ) : {};
+	const shouldLoad =
+		! isStripeLoading &&
+		! stripeLoadingError &&
+		currency === 'IDR' &&
+		Boolean( cookies.store_sandbox );
+	return useMemo(
+		() =>
+			shouldLoad
+				? createStripeGopayMethod( {
+						submitButtonContent: <CheckoutSubmitButtonContent />,
+					} )
+				: null,
+		[ shouldLoad ]
+	);
+}
+
 function useCreateStripeWallet( {
 	isStripeLoading,
 	stripeLoadingError,
@@ -514,6 +543,12 @@ export default function useCreatePaymentMethods( {
 		stripeLoadingError,
 	} );
 
+	const stripeGopayMethod = useCreateStripeGopay( {
+		currency,
+		isStripeLoading,
+		stripeLoadingError,
+	} );
+
 	const stripeWalletMethod = useCreateStripeWallet( {
 		isStripeLoading,
 		stripeLoadingError,
@@ -541,6 +576,7 @@ export default function useCreatePaymentMethods( {
 		applePayMethod,
 		googlePayMethod,
 		stripeUpiMethod,
+		stripeGopayMethod,
 		...cardAndPayPalMethods,
 		idealMethod,
 		blikMethod,
