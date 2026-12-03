@@ -5,7 +5,7 @@ import { dispatch, useDispatch } from '@wordpress/data';
 import { translate } from 'i18n-calypso';
 import { useLaunchpadDecider } from 'calypso/landing/stepper/declarative-flow/internals/hooks/use-launchpad-decider';
 import { triggerGuidesForStep } from 'calypso/lib/guides/trigger-guides-for-step';
-import { getLaunchDashboardUrl } from 'calypso/lib/site-launch/destination';
+import { getLaunchDashboardUrl } from 'calypso/lib/site-launch/dashboard-url';
 import {
 	clearSignupDestinationCookie,
 	setSignupCompleteSlug,

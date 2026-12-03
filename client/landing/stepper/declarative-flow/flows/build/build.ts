@@ -4,7 +4,7 @@ import { useSelect } from '@wordpress/data';
 import { useMemo, useRef } from 'react';
 import { skipLaunchpad } from 'calypso/landing/stepper/utils/skip-launchpad';
 import { triggerGuidesForStep } from 'calypso/lib/guides/trigger-guides-for-step';
-import { getLaunchDashboardUrl } from 'calypso/lib/site-launch/destination';
+import { getLaunchDashboardUrl } from 'calypso/lib/site-launch/dashboard-url';
 import { STEPPER_TRACKS_EVENT_SIGNUP_STEP_START } from '../../../constants';
 import { useExitFlow } from '../../../hooks/use-exit-flow';
 import { useSiteIdParam } from '../../../hooks/use-site-id-param';

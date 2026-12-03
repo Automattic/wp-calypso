@@ -1,7 +1,7 @@
 import { vi } from 'vitest';
+import { getLaunchDashboardUrl } from '../dashboard-url';
 import {
 	getLaunchCheckoutUrl,
-	getLaunchDashboardUrl,
 	getLaunchDestination,
 	getLaunchReturnUrl,
 	getSafeUrl,

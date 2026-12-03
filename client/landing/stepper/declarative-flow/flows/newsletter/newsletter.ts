@@ -10,7 +10,7 @@ import { skipLaunchpad } from 'calypso/landing/stepper/utils/skip-launchpad';
 import { getLaunchpadDestination } from 'calypso/lib/ai-launchpad';
 import { SIGNUP_DOMAIN_ORIGIN } from 'calypso/lib/analytics/signup';
 import { triggerGuidesForStep } from 'calypso/lib/guides/trigger-guides-for-step';
-import { getLaunchDashboardUrl } from 'calypso/lib/site-launch/destination';
+import { getLaunchDashboardUrl } from 'calypso/lib/site-launch/dashboard-url';
 import {
 	clearSignupDestinationCookie,
 	getSignupCompleteFlowName,
