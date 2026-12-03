@@ -169,7 +169,7 @@ describe( 'useGenerateActionHook', () => {
 	} );
 
 	it.each( [
-		[ true, true, 'Select %(plan)s {{span}}%(priceString)s{{/span}}' ],
+		[ true, true, 'Select %(plan)s ⋅ %(priceString)s' ],
 		[ false, true, 'Select %(plan)s' ],
 		[ false, false, 'Select %(plan)s' ],
 	] )(
