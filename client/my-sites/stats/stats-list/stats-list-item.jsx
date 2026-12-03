@@ -1,4 +1,5 @@
 import page from '@automattic/calypso-router';
+import { isHttpUrl } from '@automattic/calypso-url';
 import { Gridicon } from '@automattic/components';
 import { formatNumber } from '@automattic/number-formatters';
 import {
@@ -23,7 +24,7 @@ import OpenLink from './action-link';
 import Page from './action-page';
 import Promote from './action-promote';
 import Spam from './action-spam';
-import { isHttpUrl, openStatsExternalUrl } from './open-stats-external-url';
+import { openStatsExternalUrl } from './open-stats-external-url';
 
 const debug = debugFactory( 'calypso:stats:list-item' );
 
