@@ -44,11 +44,15 @@ a.dataviews-url-field {
 	.dataviews-loading,
 	.dataviews-no-results,
 	.dataviews__view-actions,
-	.dataviews-view-table tr td:first-child,
-	.dataviews-view-table tr th:first-child,
 	.dataviews-view-list div[role="row"] .dataviews-view-list__item-wrapper,
 	.dataviews-view-list div[role="article"] .dataviews-view-list__item-wrapper {
 		padding-inline: #{$grid-unit-20} !important;
+	}
+
+	// Table rows start with a spacer cell instead of padding on their first cell.
+	.dataviews-view-table tr::before {
+		width: $grid-unit-20;
+		min-width: $grid-unit-20;
 	}
 }
 

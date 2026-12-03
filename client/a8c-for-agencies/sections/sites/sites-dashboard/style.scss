@@ -42,12 +42,13 @@
 		}
 	}
 
-	.dataviews-view-table tr td:first-child,
-	.dataviews-view-table tr th:first-child {
-		padding-left: 16px;
+	.dataviews-view-table tr::before {
+		width: 16px;
+		min-width: 16px;
 
 		@media ( min-width: $break-small ) {
-			padding-left: 64px;
+			width: 64px;
+			min-width: 64px;
 		}
 	}
 
