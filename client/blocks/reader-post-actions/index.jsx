@@ -58,11 +58,6 @@ const ReaderPostActions = ( {
 					/>
 				</li>
 			) }
-			{ showSave && (
-				<li className="reader-post-actions__item">
-					<ReaderSaveButton post={ post } iconSize={ iconSize } />
-				</li>
-			) }
 			{ showComments && ! commentsApiDisabled && (
 				<li className="reader-post-actions__item">
 					<CommentButton
@@ -93,6 +88,11 @@ const ReaderPostActions = ( {
 						showZeroCount={ false }
 						likeSource="reader"
 					/>
+				</li>
+			) }
+			{ showSave && (
+				<li className="reader-post-actions__item">
+					<ReaderSaveButton post={ post } iconSize={ iconSize } />
 				</li>
 			) }
 		</ul>

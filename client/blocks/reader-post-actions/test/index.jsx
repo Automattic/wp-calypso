@@ -129,6 +129,15 @@ describe( 'ReaderPostActions', () => {
 			expect( screen.getByTestId( 'save-button' ) ).toBeVisible();
 		} );
 
+		it( 'comes after the other actions', () => {
+			renderActions();
+
+			const items = screen.getAllByRole( 'listitem' );
+
+			expect( items.length ).toBeGreaterThan( 1 );
+			expect( items.at( -1 ) ).toContainElement( screen.getByTestId( 'save-button' ) );
+		} );
+
 		it( 'is hidden when the saved posts feature is off', () => {
 			mockSavedPostsEnabled = false;
 
