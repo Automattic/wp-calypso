@@ -289,11 +289,13 @@ describe( 'upgrade plan', () => {
 			plan_tier: 'personal',
 			upgrade_plan_tier: 'premium',
 			upgrade_credits_limit: 30000,
+			upgrade_plan_name: 'Premium',
 		} );
 		expect( parseCreditSnapshot( snapshot, 123 ) ).toEqual( snapshot );
 		expect( buildLiveCreditsStatus( snapshot ).upgrade ).toEqual( {
 			planTier: 'premium',
 			monthlyCredits: 30000,
+			planName: 'Premium',
 		} );
 	} );
 

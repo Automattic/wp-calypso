@@ -37,6 +37,8 @@ export interface CreditSnapshot {
 	 */
 	upgrade_plan_tier?: CreditsPlanTier;
 	upgrade_credits_limit?: number;
+	/** That plan's name in the user's language, e.g. "Premium", when the server can name it. */
+	upgrade_plan_name?: string;
 	exhausted: boolean;
 	blocked: boolean;
 	resets_at: string;
@@ -65,12 +67,22 @@ function isCreditsPlanTier( value: unknown ): value is CreditsPlanTier {
 function parseUpgrade(
 	snapshot: Record< string, unknown >,
 	limit: number
-): Pick< CreditSnapshot, 'upgrade_plan_tier' | 'upgrade_credits_limit' > {
-	const { upgrade_plan_tier: planTier, upgrade_credits_limit: credits } = snapshot;
+): Pick< CreditSnapshot, 'upgrade_plan_tier' | 'upgrade_credits_limit' | 'upgrade_plan_name' > {
+	const {
+		upgrade_plan_tier: planTier,
+		upgrade_credits_limit: credits,
+		upgrade_plan_name: planName,
+	} = snapshot;
 	if ( ! isCreditsPlanTier( planTier ) || ! isCreditAmount( credits ) || credits <= limit ) {
 		return {};
 	}
-	return { upgrade_plan_tier: planTier, upgrade_credits_limit: credits };
+	return {
+		upgrade_plan_tier: planTier,
+		upgrade_credits_limit: credits,
+		...( typeof planName === 'string' && planName.trim() !== ''
+			? { upgrade_plan_name: planName }
+			: {} ),
+	};
 }
 
 /**
@@ -151,6 +163,7 @@ export function parseCreditSnapshot( value: unknown, siteId: number ): CreditSna
 		top_up_credits_remaining,
 		upgrade_plan_tier,
 		upgrade_credits_limit,
+		upgrade_plan_name,
 		...balance
 	} = snapshot;
 	return {
@@ -200,13 +213,20 @@ export function buildLiveCreditsStatus( snapshot: CreditSnapshot ): CreditsStatu
 		top_up_credits_remaining: topUpsRemaining,
 		upgrade_plan_tier: upgradePlanTier,
 		upgrade_credits_limit: upgradeCredits,
+		upgrade_plan_name: upgradePlanName,
 	} = snapshot;
 	const resetDate = formatCreditsResetDate( snapshot.resets_at );
 	return {
 		plan: 'paid',
 		...( snapshot.plan_tier ? { planTier: snapshot.plan_tier } : {} ),
 		...( upgradePlanTier && upgradeCredits
-			? { upgrade: { planTier: upgradePlanTier, monthlyCredits: upgradeCredits } }
+			? {
+					upgrade: {
+						planTier: upgradePlanTier,
+						monthlyCredits: upgradeCredits,
+						...( upgradePlanName ? { planName: upgradePlanName } : {} ),
+					},
+				}
 			: {} ),
 		percent,
 		remaining: snapshot.credits_available ?? snapshot.credits_remaining,

@@ -24,6 +24,7 @@ const personal = buildLiveCreditsStatus(
 		credits_remaining: 8000,
 		upgrade_plan_tier: 'premium',
 		upgrade_credits_limit: 30000,
+		upgrade_plan_name: 'Premium',
 	} )
 );
 const upgrade = {
@@ -112,7 +113,8 @@ describe( 'CreditsAnswer', () => {
 		expect( upgrade.onClick ).toHaveBeenCalledTimes( 1 );
 	} );
 
-	it( 'names Business and its monthly credits on a Premium site', () => {
+	// A renamed plan needs no change here.
+	it( 'names the plan as the server does, with its monthly credits', () => {
 		const premium = buildLiveCreditsStatus(
 			creditSnapshot( {
 				plan_tier: 'premium',
@@ -121,18 +123,29 @@ describe( 'CreditsAnswer', () => {
 				credits_remaining: 28000,
 				upgrade_plan_tier: 'business',
 				upgrade_credits_limit: 100000,
+				upgrade_plan_name: 'Creator',
 			} )
 		);
 		render( <CreditsAnswer { ...answer } status={ premium } actions={ [ upgrade ] } /> );
 
 		expect(
-			screen.getByText( 'Upgrade to Business plan with 100k monthly credits included.' )
+			screen.getByText( 'Upgrade to Creator plan with 100k monthly credits included.' )
 		).toBeVisible();
 	} );
 
-	// A balance from before the server named the plan.
+	// A balance from before the server named the plan, or one whose plan it couldn't name.
 	it( 'offers a general upgrade when the balance names no plan', () => {
-		render( <CreditsAnswer { ...answer } actions={ [ upgrade, addCredits ] } /> );
+		const unnamed = buildLiveCreditsStatus(
+			creditSnapshot( {
+				plan_tier: 'personal',
+				credits_limit: 10000,
+				upgrade_plan_tier: 'premium',
+				upgrade_credits_limit: 30000,
+			} )
+		);
+		render(
+			<CreditsAnswer { ...answer } status={ unnamed } actions={ [ upgrade, addCredits ] } />
+		);
 
 		expect(
 			screen.getByText(
