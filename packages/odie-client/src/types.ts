@@ -36,10 +36,6 @@ export type OdieAssistantContextInterface = {
 	// A request for a human that the routing step hasn't decided on yet.
 	pendingHumanSupportRequest: HumanSupportRequest | null;
 	setPendingHumanSupportRequest: ( request: HumanSupportRequest | null ) => void;
-	// A hint the routing step shows in the message box while it waits on the user. It goes with the
-	// request, which writing to the bot drops, so the step can point the user back to it.
-	humanSupportInputHint: string | null;
-	setHumanSupportInputHint: ( hint: string | null ) => void;
 	externalChatProvider?: string | null;
 	externalChatId?: string | null;
 	forceEmailSupport: boolean;
@@ -349,6 +345,11 @@ export type HumanSupportRoutingStepProps = {
 	startChat: ( values?: HumanSupportChatValues ) => void;
 	/** Drops the request, for example after sending the user somewhere else. */
 	dismiss: () => void;
+	/**
+	 * Shows a hint in the message box in place of its placeholder, or the placeholder again with `null`.
+	 * Writing to the bot drops the request, so a step that waits on the user can point them back to it.
+	 */
+	setInputHint: ( hint: string | null ) => void;
 };
 
 /**

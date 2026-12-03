@@ -57,7 +57,7 @@ const AiDisclosure = ( { id }: { id: string } ) => {
 const getTextAreaPlaceholder = (
 	shouldDisableInputField: boolean,
 	cantTransferToZendesk: boolean,
-	humanSupportInputHint: string | null
+	inputHint: string | null
 ) => {
 	if ( cantTransferToZendesk ) {
 		return __( 'Oops, something went wrong', __i18n_text_domain__ );
@@ -65,10 +65,13 @@ const getTextAreaPlaceholder = (
 	if ( shouldDisableInputField ) {
 		return __( 'Just a moment…', __i18n_text_domain__ );
 	}
-	return humanSupportInputHint ?? __( 'Ask anything…', __i18n_text_domain__ );
+	return inputHint ?? __( 'Ask anything…', __i18n_text_domain__ );
 };
 
-export const OdieSendMessageButton = ( { aiDisclosureId }: { aiDisclosureId?: string } = {} ) => {
+export const OdieSendMessageButton = ( {
+	aiDisclosureId,
+	inputHint = null,
+}: { aiDisclosureId?: string; inputHint?: string | null } = {} ) => {
 	const divContainerRef = useRef< HTMLDivElement >( null );
 	const {
 		trackEvent,
@@ -77,7 +80,6 @@ export const OdieSendMessageButton = ( { aiDisclosureId }: { aiDisclosureId?: st
 		forceEmailSupport,
 		isChatRestricted,
 		isUserEligibleForPaidSupport,
-		humanSupportInputHint,
 	} = useOdieAssistantContext();
 	const cantTransferToZendesk =
 		( chat.messages?.[ chat.messages.length - 1 ]?.context?.flags?.forward_to_human_support &&
@@ -197,7 +199,7 @@ export const OdieSendMessageButton = ( { aiDisclosureId }: { aiDisclosureId?: st
 	const textAreaPlaceholder = getTextAreaPlaceholder(
 		isChatBusy,
 		cantTransferToZendesk,
-		humanSupportInputHint
+		inputHint
 	);
 
 	// The box is sized to its text when the text changes. A longer placeholder, like the routing step's

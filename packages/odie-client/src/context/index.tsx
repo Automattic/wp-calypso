@@ -61,8 +61,6 @@ export const OdieAssistantContext = createContext< OdieAssistantContextInterface
 	isChatRestricted: false,
 	pendingHumanSupportRequest: null,
 	setPendingHumanSupportRequest: noop,
-	humanSupportInputHint: null,
-	setHumanSupportInputHint: noop,
 } );
 
 // Custom hook to access the OdieAssistantContext
@@ -184,25 +182,16 @@ export const OdieAssistantProvider: React.FC< OdieAssistantProviderProps > = ( {
 	// A pending request for a human belongs to the chat it was made in.
 	const odieIdRef = useRef( mainChatState?.odieId );
 	odieIdRef.current = mainChatState?.odieId;
-	// So is the routing step's hint for the message box, which goes when the request does.
 	const [ pendingHumanSupport, setPendingHumanSupport ] = useState< {
 		request: HumanSupportRequest;
 		odieId: Chat[ 'odieId' ];
-		inputHint: string | null;
 	} | null >( null );
-	const pendingInThisChat =
+	const pendingHumanSupportRequest =
 		pendingHumanSupport && pendingHumanSupport.odieId === mainChatState?.odieId
-			? pendingHumanSupport
+			? pendingHumanSupport.request
 			: null;
-	const pendingHumanSupportRequest = pendingInThisChat?.request ?? null;
-	const humanSupportInputHint = pendingInThisChat?.inputHint ?? null;
 	const setPendingHumanSupportRequest = useCallback( ( request: HumanSupportRequest | null ) => {
-		setPendingHumanSupport(
-			request ? { request, odieId: odieIdRef.current, inputHint: null } : null
-		);
-	}, [] );
-	const setHumanSupportInputHint = useCallback( ( inputHint: string | null ) => {
-		setPendingHumanSupport( ( pending ) => pending && { ...pending, inputHint } );
+		setPendingHumanSupport( request ? { request, odieId: odieIdRef.current } : null );
 	}, [] );
 
 	const clearChat = useCallback( () => {
@@ -265,8 +254,6 @@ export const OdieAssistantProvider: React.FC< OdieAssistantProviderProps > = ( {
 				humanSupportRouting,
 				pendingHumanSupportRequest,
 				setPendingHumanSupportRequest,
-				humanSupportInputHint,
-				setHumanSupportInputHint,
 				externalChatProvider,
 				externalChatId,
 				setChatStatus,

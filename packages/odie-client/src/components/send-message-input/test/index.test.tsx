@@ -66,10 +66,7 @@ function makeChat( overrides: Partial< Chat > = {} ): Chat {
 	} as Chat;
 }
 
-function mockChat(
-	chat: Chat,
-	{ isUserEligibleForPaidSupport = false, humanSupportInputHint = null as string | null } = {}
-) {
+function mockChat( chat: Chat, { isUserEligibleForPaidSupport = false } = {} ) {
 	vi.mocked( useOdieAssistantContext ).mockReturnValue( {
 		trackEvent: vi.fn(),
 		chat,
@@ -77,17 +74,20 @@ function mockChat(
 		forceEmailSupport: false,
 		isChatRestricted: false,
 		isUserEligibleForPaidSupport,
-		humanSupportInputHint,
 	} as unknown as ReturnType< typeof useOdieAssistantContext > );
 }
 
 function renderInput(
 	route: string,
-	{ strict = false, aiDisclosureId }: { strict?: boolean; aiDisclosureId?: string } = {}
+	{
+		strict = false,
+		aiDisclosureId,
+		inputHint,
+	}: { strict?: boolean; aiDisclosureId?: string; inputHint?: string } = {}
 ) {
 	const tree = (
 		<MemoryRouter initialEntries={ [ route ] }>
-			<OdieSendMessageButton aiDisclosureId={ aiDisclosureId } />
+			<OdieSendMessageButton aiDisclosureId={ aiDisclosureId } inputHint={ inputHint } />
 		</MemoryRouter>
 	);
 	return render( strict ? <StrictMode>{ tree }</StrictMode> : tree );
@@ -231,8 +231,8 @@ describe( 'OdieSendMessageButton placeholder', () => {
 
 	// Writing to the bot while the routing step waits drops the request, so the step's hint replaces "Ask anything…".
 	it( "shows the routing step's hint while the step waits", () => {
-		mockChat( makeChat(), { humanSupportInputHint: 'Answer the questions above' } );
-		renderInput( '/odie' );
+		mockChat( makeChat() );
+		renderInput( '/odie', { inputHint: 'Answer the questions above' } );
 
 		expect( screen.getByRole( 'textbox', { name: 'Chat input' } ) ).toHaveAttribute(
 			'placeholder',

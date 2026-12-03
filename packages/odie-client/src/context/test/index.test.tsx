@@ -316,23 +316,11 @@ describe( 'OdieAssistantProvider – pending request for a human', () => {
 	};
 
 	let setPending: ( value: typeof request | null ) => void = () => {};
-	let setHint: ( hint: string | null ) => void = () => {};
 
 	const PendingReader = () => {
-		const {
-			pendingHumanSupportRequest,
-			setPendingHumanSupportRequest,
-			humanSupportInputHint,
-			setHumanSupportInputHint,
-		} = useOdieAssistantContext();
+		const { pendingHumanSupportRequest, setPendingHumanSupportRequest } = useOdieAssistantContext();
 		setPending = setPendingHumanSupportRequest;
-		setHint = setHumanSupportInputHint;
-		return (
-			<>
-				<span data-testid="pending">{ pendingHumanSupportRequest?.createdFrom ?? 'none' }</span>
-				<span data-testid="hint">{ humanSupportInputHint ?? 'none' }</span>
-			</>
-		);
+		return <span data-testid="pending">{ pendingHumanSupportRequest?.createdFrom ?? 'none' }</span>;
 	};
 
 	const provider = () => (
@@ -368,20 +356,6 @@ describe( 'OdieAssistantProvider – pending request for a human', () => {
 		act( () => setPending( request ) );
 
 		expect( screen.getByTestId( 'pending' ).textContent ).toBe( 'automatic_escalation' );
-	} );
-
-	/** Otherwise the message box would keep pointing to a step that's gone once the user writes. */
-	it( "drops the routing step's hint for the message box with the request", () => {
-		mockChat( 1 );
-		render( provider() );
-		act( () => {
-			setPending( request );
-			setHint( 'Answer the questions above' );
-		} );
-
-		act( () => setPending( null ) );
-
-		expect( screen.getByTestId( 'hint' ).textContent ).toBe( 'none' );
 	} );
 
 	it( "doesn't carry the request into another chat", () => {
