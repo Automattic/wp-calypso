@@ -438,9 +438,9 @@ describe( 'StudentPlanEligibility', () => {
 			expect(
 				await screen.findByRole( 'heading', { name: 'You already have the Student plan' } )
 			).toBeVisible();
-			const subText = await screen.findByText( /already has an active Student plan for/ );
+			const subText = await screen.findByText( /has an active Student plan for/ );
 			expect( subText ).toHaveTextContent(
-				'We noticed that your account (student@mit.edu) already has an active Student plan for myportfolio.blog.'
+				'Your account (student@mit.edu) has an active Student plan for myportfolio.blog.'
 			);
 			expect( screen.getByText( 'myportfolio.blog', { selector: 'strong' } ) ).toBeVisible();
 			expect( screen.getByRole( 'link', { name: 'Go to my site' } ) ).toHaveAttribute(
@@ -472,8 +472,7 @@ describe( 'StudentPlanEligibility', () => {
 				await screen.findByText(
 					( _, element ) =>
 						element?.tagName === 'P' &&
-						element.textContent ===
-							'We noticed that your account (student@mit.edu) already has an active Student plan.'
+						element.textContent === 'Your account (student@mit.edu) has an active Student plan.'
 				)
 			).toBeVisible();
 			expect( screen.getByRole( 'link', { name: 'Go to my sites' } ) ).toHaveAttribute(
@@ -502,7 +501,7 @@ describe( 'StudentPlanEligibility', () => {
 				'href',
 				'/sites'
 			);
-			expect( screen.queryByText( /We noticed/ ) ).not.toBeInTheDocument();
+			expect( screen.queryByText( /Your account \(/ ) ).not.toBeInTheDocument();
 		} );
 
 		it( 'only reads the purchases for an account that has the plan', async () => {

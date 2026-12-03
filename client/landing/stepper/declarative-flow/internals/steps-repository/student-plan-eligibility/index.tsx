@@ -71,9 +71,8 @@ const StudentPlanEligibility: StepType< {
 	if ( reason === 'already_owned' ) {
 		// Until the new strings are translated, other locales keep the previous, translated copy.
 		const site =
-			hasEnTranslation(
-				'We noticed that your account (<email />) already has an active Student plan for <site />.'
-			) && hasEnTranslation( 'Go to my site' )
+			hasEnTranslation( 'Your account (<email />) has an active Student plan for <site />.' ) &&
+			hasEnTranslation( 'Go to my site' )
 				? studentPlanSite
 				: null;
 
@@ -81,22 +80,16 @@ const StudentPlanEligibility: StepType< {
 		if ( site ) {
 			subText = createInterpolateElement(
 				/* translators: <email /> is the email address of the account and <site /> the address of the site that has the plan. */
-				__(
-					'We noticed that your account (<email />) already has an active Student plan for <site />.'
-				),
+				__( 'Your account (<email />) has an active Student plan for <site />.' ),
 				{
 					email: <strong>{ email }</strong>,
 					site: <strong>{ site.domain }</strong>,
 				}
 			);
-		} else if (
-			hasEnTranslation(
-				'We noticed that your account (<email />) already has an active Student plan.'
-			)
-		) {
+		} else if ( hasEnTranslation( 'Your account (<email />) has an active Student plan.' ) ) {
 			subText = createInterpolateElement(
 				/* translators: <email /> is the email address of the account. */
-				__( 'We noticed that your account (<email />) already has an active Student plan.' ),
+				__( 'Your account (<email />) has an active Student plan.' ),
 				{ email: <strong>{ email }</strong> }
 			);
 		} else {
