@@ -23,6 +23,15 @@ const SITELESS_CHECKOUT_PATH_PREFIXES: [ string, SitelessCheckoutType ][] = [
 ];
 
 /**
+ * Whether a path is the `/checkout/gift/:productSlug` route, which buys a new
+ * plan as a gift. Gifting a renewal also has `/gift/` in its paths
+ * (`/checkout/:product/gift/:purchaseId`, `/checkout/gift/thank-you/:site`).
+ */
+function isWpcomGiftCheckoutPath( pathname: string ): boolean {
+	return /^\/checkout\/gift\/(?!thank-you\/)/.test( pathname );
+}
+
+/**
  * Returns the siteless checkout type that the checkout route for a path starts
  * checkout with (see `index.js`).
  *
@@ -31,6 +40,9 @@ const SITELESS_CHECKOUT_PATH_PREFIXES: [ string, SitelessCheckoutType ][] = [
  * back `undefined`.
  */
 function getSitelessCheckoutTypeFromPath( pathname: string ): SitelessCheckoutType | undefined {
+	if ( isWpcomGiftCheckoutPath( pathname ) ) {
+		return 'wpcom-gift';
+	}
 	return SITELESS_CHECKOUT_PATH_PREFIXES.find( ( [ prefix ] ) =>
 		pathname.startsWith( prefix )
 	)?.[ 1 ];
@@ -67,7 +79,10 @@ export default function CalypsoCheckoutHostProvider( {
 		siteId,
 		user,
 		sitelessCheckoutType,
-		isGiftPurchase: pathname.startsWith( '/checkout/' ) && pathname.includes( '/gift/' ),
+		isGiftPurchase:
+			pathname.startsWith( '/checkout/' ) &&
+			pathname.includes( '/gift/' ) &&
+			! isWpcomGiftCheckoutPath( pathname ),
 		isAgencyPurchase: pathname.startsWith( AGENCY_CHECKOUT_PATH ),
 		getCheckoutUrl: getCalypsoCheckoutUrl,
 		pendingPageOrigin: getCalypsoPendingPageOrigin( sitelessCheckoutType ),

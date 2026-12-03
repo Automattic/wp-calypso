@@ -23,7 +23,11 @@ export default function SecurityTwoStepAuthBackupCodes() {
 				/>
 			}
 		>
-			<PrintBackupCodes hideVerifyBackupCodesHeader username={ username } />
+			<PrintBackupCodes
+				hideVerifyBackupCodesHeader
+				username={ username }
+				generateOnMount={ false }
+			/>
 		</PageLayout>
 	);
 }

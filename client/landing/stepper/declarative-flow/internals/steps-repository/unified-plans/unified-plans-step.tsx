@@ -23,7 +23,6 @@ import {
 import { PlansIntent } from '@automattic/plans-grid-next';
 import { MinimalRequestCartProduct } from '@automattic/shopping-cart';
 import { isDesktop as isDesktopViewport, subscribeIsDesktop } from '@automattic/viewport';
-import { Button as WPButton } from '@wordpress/components';
 import { useDispatch, useSelect } from '@wordpress/data';
 import { useCallback, useEffect, useMemo, useState } from '@wordpress/element';
 import clsx from 'clsx';
@@ -211,14 +210,6 @@ export interface UnifiedPlansStepProps {
 	onSkip?: () => void;
 
 	/**
-	 * Offers `onSkip` as a line under the subheader, rather than a Skip button in the top bar.
-	 */
-	skipPrompt?: {
-		text: TranslateResult;
-		label: TranslateResult;
-	};
-
-	/**
 	 * Whether this step is being used in a signup flow context.
 	 * Defaults to true to preserve existing behavior.
 	 */
@@ -288,7 +279,6 @@ function UnifiedPlansStep( {
 	isInSignup = true,
 	isStepperUpgradeFlow = false,
 	onSkip,
-	skipPrompt,
 	selectedFeature,
 }: UnifiedPlansStepProps ) {
 	const [ isContentReady, setIsContentReady ] = useState( ! useStepContainerV2 );
@@ -699,8 +689,6 @@ function UnifiedPlansStep( {
 		freeWPComSubdomain = siteUrl;
 	}
 
-	const topBarOnSkip = skipPrompt ? undefined : onSkip;
-
 	const stepContent = (
 		<div
 			className={ clsx( {
@@ -758,16 +746,6 @@ function UnifiedPlansStep( {
 				selectedFeature={ selectedFeature }
 				onReady={ useStepContainerV2 ? handlePlansReady : undefined }
 				onIntentResolved={ setResolvedIntent }
-				belowSubheader={
-					onSkip && skipPrompt ? (
-						<div className="plans-step__skip-prompt">
-							<p>{ skipPrompt.text }</p>
-							<WPButton variant="secondary" onClick={ onSkip } __next40pxDefaultSize>
-								{ skipPrompt.label }
-							</WPButton>
-						</div>
-					) : undefined
-				}
 				renderSiblingWhenLoaded={ () => {
 					if ( ! isNewHostedSiteCreationFlow( flowName ) ) {
 						return null;
@@ -811,7 +789,7 @@ function UnifiedPlansStep( {
 									) : undefined
 								}
 								rightElement={
-									stepCounter || isOnboardingFlow( flowName ) || topBarOnSkip ? (
+									stepCounter || isOnboardingFlow( flowName ) || onSkip ? (
 										<>
 											{ stepCounter && (
 												<Step.StepCounter
@@ -824,7 +802,7 @@ function UnifiedPlansStep( {
 													{ translate( 'Need help?' ) }
 												</Step.LinkButton>
 											) }
-											{ topBarOnSkip && <Step.SkipButton onClick={ topBarOnSkip } /> }
+											{ onSkip && <Step.SkipButton onClick={ onSkip } /> }
 										</>
 									) : undefined
 								}
@@ -890,7 +868,7 @@ function UnifiedPlansStep( {
 						recordTracksEvent={ recordTracksEvent }
 						hideBack={ wrapperProps.hideBack }
 						goBack={ wrapperProps.goBack }
-						onSkip={ topBarOnSkip }
+						onSkip={ onSkip }
 					/>
 				) : (
 					<AsyncLoad

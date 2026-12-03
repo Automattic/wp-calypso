@@ -213,7 +213,7 @@ describe( 'OdieAssistantProvider – bot for new chats', () => {
 	} );
 
 	it( 'sends an Automattician to the Call an HE bot', () => {
-		renderFor( { display_name: 'Me', ID: 21, email: 'someone@automattic.com' } );
+		renderFor( { display_name: 'Me', ID: 23, email: 'someone@automattic.com' } );
 
 		expect( slugInUse() ).toBe( 'wpcom-workflow-support_chat_call_an_he' );
 	} );
@@ -225,7 +225,7 @@ describe( 'OdieAssistantProvider – bot for new chats', () => {
 	} );
 
 	it( 'keeps an Automattician on the normal bot on checkout', () => {
-		renderFor( { display_name: 'Me', ID: 21, email: 'someone@automattic.com' }, 'checkout' );
+		renderFor( { display_name: 'Me', ID: 23, email: 'someone@automattic.com' }, 'checkout' );
 
 		expect( slugInUse() ).toBe( 'wpcom-workflow-support_chat' );
 	} );
@@ -237,7 +237,7 @@ describe( 'OdieAssistantProvider – bot for new chats', () => {
 	} );
 
 	it( 'keeps everyone else on the normal bot', () => {
-		renderFor( { display_name: 'Me', ID: 21, email: 'someone@example.com' } );
+		renderFor( { display_name: 'Me', ID: 23, email: 'someone@example.com' } );
 
 		expect( slugInUse() ).toBe( 'wpcom-workflow-support_chat' );
 	} );

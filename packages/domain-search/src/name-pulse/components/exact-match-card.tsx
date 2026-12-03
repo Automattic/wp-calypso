@@ -5,6 +5,7 @@ import {
 	__experimentalText as Text,
 	__experimentalVStack as VStack,
 } from '@wordpress/components';
+import { plus } from '@wordpress/icons';
 import { useI18n } from '@wordpress/react-i18n';
 import { Badge } from '@wordpress/ui';
 import clsx from 'clsx';
@@ -131,13 +132,19 @@ export const NamePulseExactMatchCard = ( {
 		[ domainName, availability.match_reasons ]
 	);
 
+	const selectIcon = config.showSelectCta ? plus : undefined;
+	const selectLabel = config.showSelectCta ? __( 'Select' ) : undefined;
 	let cta;
 
 	if ( inCart ) {
 		cta = <DomainSuggestionContinueCTA disabled={ isMutating } onClick={ events.onContinue } />;
 	} else if ( error ) {
 		cta = (
-			<DomainSuggestionErrorCTA errorMessage={ error.message } callback={ () => toggleCart() } />
+			<DomainSuggestionErrorCTA
+				errorMessage={ error.message }
+				callback={ () => toggleCart() }
+				label={ selectLabel }
+			/>
 		);
 	} else {
 		cta = (
@@ -145,7 +152,11 @@ export const NamePulseExactMatchCard = ( {
 				disabled={ isMutating }
 				isBusy={ isPending }
 				onClick={ () => toggleCart() }
-			/>
+				icon={ selectIcon }
+				label={ selectLabel }
+			>
+				{ selectLabel }
+			</DomainSuggestionPrimaryCTA>
 		);
 	}
 

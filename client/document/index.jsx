@@ -33,7 +33,7 @@ import { isGravPoweredOAuth2Client, isWooOAuth2Client } from 'calypso/lib/oauth2
 import { getCachedRuntimeStyles } from 'calypso/server/render/runtime-styles';
 import { jsonLdStringifyForHtml, jsonStringifyForHtml } from 'calypso/server/sanitize';
 import { initialClientsData, gravatarClientData } from 'calypso/state/oauth2-clients/reducer';
-import { isBilmurEnabled, getBilmurUrl, isBilmurSpaEnabled } from './utils/bilmur';
+import { isBilmurEnabled, getBilmurUrl, isBilmurSpaEnabled, getCalypsoApp } from './utils/bilmur';
 import { chunkCssLinks } from './utils/chunk';
 
 class Document extends Component {
@@ -128,6 +128,7 @@ class Document extends Component {
 				: '' );
 
 		const hasBilmurSpa = isBilmurSpaEnabled( entrypointName );
+		const calypsoApp = getCalypsoApp( entrypointName );
 
 		const isDashboardSection =
 			sectionName === DOTCOM_DASHBOARD_SECTION_DEFINITION.name ||
@@ -214,7 +215,7 @@ class Document extends Component {
 							content=""
 							data-provider="wordpress.com"
 							data-service="calypso"
-							data-customproperties={ `{"route_name": "${ sectionName }"}` }
+							data-customproperties={ `{"route_name": "${ sectionName }", "calypso_app": "${ calypsoApp }"}` }
 							data-site-tz="Etc/UTC"
 						/>
 					) }
@@ -259,6 +260,7 @@ class Document extends Component {
 							<InitialOmnibar
 								user={ user }
 								homeIcon={ dashboard === 'a4a' ? <A4AOmnibarHomeIcon /> : undefined }
+								isSupportSession={ isSupportSession }
 							/>
 						</div>
 					) }

@@ -177,6 +177,9 @@ const staticSiteImportPreview: FlowV2< typeof initialize > = {
 		const { __ } = useI18n();
 		const platformName = getImporterByKey( `importer-type-${ platform }` )?.title;
 		return {
+			[ STEPS.SITE_MIGRATION_IDENTIFY.slug ]: {
+				renderV2: true,
+			},
 			// Both variations offer the same grid, without Free: the move needs a paid plan.
 			[ STEPS.UNIFIED_PLANS.slug ]: {
 				isInSignup: true,
@@ -184,15 +187,6 @@ const staticSiteImportPreview: FlowV2< typeof initialize > = {
 				hideFreePlan: true,
 				// Skipping signs the customer up and moves the site onto a free preview instead.
 				skippable: true,
-				// Checkout-first hasn't copied the site yet, so skipping copies it onto a preview.
-				skipPrompt: isCheckoutFirstRun
-					? {
-							text: __(
-								'Not ready to choose? Copy your site first. You then have 14 days to choose a plan.'
-							),
-							label: __( 'Copy first, decide later' ),
-						}
-					: undefined,
 			},
 			[ STEPS.CONFIDENCE_STEP.slug ]: {
 				from,

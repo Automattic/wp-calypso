@@ -1492,6 +1492,28 @@ export function mockCachedContactDetailsEndpoint( responseData, responseCode = 2
 		.reply( mockDomainContactResponse );
 }
 
+/**
+ * Like `mockCachedContactDetailsEndpoint`, but the response is held until the
+ * returned function is called, so a test can inspect the form while the
+ * cached contact details are still loading.
+ */
+export function mockHeldCachedContactDetailsEndpoint(
+	responseData,
+	responseCode = 200
+): () => void {
+	let release: () => void;
+	const released = new Promise< void >( ( resolve ) => {
+		release = resolve;
+	} );
+	nock( 'https://public-api.wordpress.com' )
+		.get( '/rest/v1.1/me/domain-contact-information' )
+		.reply( async () => {
+			await released;
+			return [ responseCode, responseData ];
+		} );
+	return () => release();
+}
+
 export function mockSetCachedContactDetailsEndpoint() {
 	const endpoint = vi.fn();
 	endpoint.mockReturnValue( true );

@@ -3,6 +3,7 @@ import {
 	siteDefensiveModeSettingsQuery,
 	siteDefensiveModeSettingsMutation,
 	siteBySlugQuery,
+	siteSettingsQuery,
 } from '@automattic/api-queries';
 import { useQuery, useSuspenseQuery, useMutation } from '@tanstack/react-query';
 import {
@@ -16,6 +17,7 @@ import { __, sprintf } from '@wordpress/i18n';
 import { Link } from '@wordpress/ui';
 import { useState } from 'react';
 import Breadcrumbs from '../../../../../../app/breadcrumbs';
+import { useIntlLocale } from '../../../../../../app/locale';
 import { withSnackbar } from '../../../../../../app/snackbars/with-snackbar';
 import { ButtonStack } from '../../../../../../components/button-stack';
 import { Card, CardBody } from '../../../../../../components/card';
@@ -24,10 +26,12 @@ import Notice, { NoticeActionButton } from '../../../../../../components/notice'
 import { PageHeader } from '../../../../../../components/page-header';
 import PageLayout from '../../../../../../components/page-layout';
 import { SectionHeader } from '../../../../../../components/section-header';
+import { TextBlur } from '../../../../../../components/text-blur';
 import HostingFeatureGatedWithCallout from '../../../../../../sites/hosting-features/components/hosting-feature-gated-with-callout';
+import { formatDate, formatDateWithOffset } from '../../../../../../utils/datetime';
 import { wpcomLink } from '../../../../../../utils/link';
 import { hasHostingFeature } from '../../../../../../utils/site-features';
-import type { DefensiveModeSettingsUpdate } from '@automattic/api-core';
+import type { DefensiveModeSettingsUpdate, SiteSettings } from '@automattic/api-core';
 import type { Field } from '@wordpress/dataviews';
 
 const availableTtls = [
@@ -67,12 +71,34 @@ const form = {
 	fields: [ 'ttl' ],
 };
 
+function formatEnabledUntil( date: Date, locale: string, siteSettings?: SiteSettings ) {
+	const options: Intl.DateTimeFormatOptions = {
+		year: 'numeric',
+		month: 'long',
+		day: 'numeric',
+		hour: 'numeric',
+		minute: '2-digit',
+	};
+	if ( ! siteSettings ) {
+		return formatDate( date, locale, options );
+	}
+	const timezoneString = siteSettings.timezone_string || undefined;
+	return timezoneString
+		? formatDate( date, locale, { ...options, timeZone: timezoneString } )
+		: formatDateWithOffset( date, siteSettings.gmt_offset ?? 0, locale, options );
+}
+
 export default function DefensiveModeSettings( { siteSlug }: { siteSlug: string } ) {
 	const { data: site } = useSuspenseQuery( siteBySlugQuery( siteSlug ) );
 	const { data } = useQuery( {
 		...siteDefensiveModeSettingsQuery( site.ID ),
 		enabled: hasHostingFeature( site, HostingFeatures.DEFENSIVE_MODE ),
 	} );
+	const { data: siteSettings, isLoading: isLoadingSiteSettings } = useQuery( {
+		...siteSettingsQuery( site.ID ),
+		enabled: !! data?.enabled,
+	} );
+	const locale = useIntlLocale();
 	const mutation = useMutation(
 		withSnackbar( siteDefensiveModeSettingsMutation( site.ID ), {
 			success: ( _data, variables ) =>
@@ -100,13 +126,7 @@ export default function DefensiveModeSettings( { siteSlug }: { siteSlug: string 
 
 		// enabled_until < 0 indicates defensive mode is enabled indefinitely.
 		const date = enabled_until > 0 ? new Date( enabled_until * 1000 ) : null;
-		const enabledUntil = date?.toLocaleString( undefined, {
-			year: 'numeric',
-			month: 'long',
-			day: 'numeric',
-			hour: 'numeric',
-			minute: '2-digit',
-		} );
+		const enabledUntil = date && formatEnabledUntil( date, locale, siteSettings );
 
 		const handleDisable = () => {
 			handleSubmit( {
@@ -148,11 +168,13 @@ export default function DefensiveModeSettings( { siteSlug }: { siteSlug: string 
 
 					{ enabledUntil && (
 						<Text as="p">
-							{ sprintf(
-								// translators: %s: timestamp, e.g. May 27, 2025 11:02 AM
-								__( 'This will be automatically disabled on %s.' ),
-								enabledUntil
-							) }
+							<TextBlur isBlurred={ isLoadingSiteSettings }>
+								{ sprintf(
+									// translators: %s: timestamp, e.g. May 27, 2025 11:02 AM
+									__( 'This will be automatically disabled on %s.' ),
+									enabledUntil
+								) }
+							</TextBlur>
 						</Text>
 					) }
 				</VStack>

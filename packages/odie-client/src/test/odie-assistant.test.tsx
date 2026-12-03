@@ -90,6 +90,7 @@ describe( 'OdieAssistant AI disclosure line', () => {
 
 		expect( mockSendMessageButtonProps ).toHaveBeenLastCalledWith( {
 			aiDisclosureId: screen.getByText( LINE ).id,
+			inputHint: null,
 		} );
 	} );
 
@@ -114,6 +115,7 @@ describe( 'OdieAssistant AI disclosure line', () => {
 		expect( screen.getByText( LINE ) ).toBeInTheDocument();
 		expect( mockSendMessageButtonProps ).toHaveBeenLastCalledWith( {
 			aiDisclosureId: screen.getByText( LINE ).id,
+			inputHint: null,
 		} );
 	} );
 

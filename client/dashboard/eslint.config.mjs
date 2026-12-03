@@ -41,6 +41,7 @@ export default defineConfig( [
 								'calypso/data/*',
 								'!calypso/data/data-center',
 								'!calypso/data/php-versions',
+								// Allowed: calypso/lib/bilmur-spa/module
 								// Allowed: calypso/lib/explat
 								// Allowed: calypso/lib/color-scheme/* (leaf modules, not the barrel)
 								// Allowed: calypso/lib/interval/use-interval (temporary)
@@ -49,6 +50,9 @@ export default defineConfig( [
 								// Allowed: calypso/lib/wp
 								'!calypso/lib',
 								'calypso/lib/*',
+								'!calypso/lib/bilmur-spa',
+								'calypso/lib/bilmur-spa/*',
+								'!calypso/lib/bilmur-spa/module',
 								'!calypso/lib/color-scheme',
 								'!calypso/lib/explat',
 								'!calypso/lib/interval',
@@ -298,8 +302,6 @@ export default defineConfig( [
 			'agency/sites/site/test/overview.test.tsx',
 			'app-dotcom/routes/sites/site/backups/test/index.test.tsx',
 			'app-dotcom/routes/sites/site/domains/test/index.test.tsx',
-			'app-dotcom/routes/sites/site/performance/test/layout.test.tsx',
-			'app-dotcom/routes/sites/site/plans/test/index.test.tsx',
 			'app-dotcom/routes/sites/site/settings/repositories/connect/test/index.test.tsx',
 			'app-dotcom/routes/sites/site/settings/repositories/manage/deployment/test/index.test.tsx',
 			'app/test/layout.test.tsx',

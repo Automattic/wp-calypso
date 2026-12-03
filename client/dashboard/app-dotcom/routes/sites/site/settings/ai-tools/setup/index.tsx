@@ -1,6 +1,5 @@
 import { userSettingsQuery, siteBySlugQuery } from '@automattic/api-queries';
 import { useSuspenseQuery } from '@tanstack/react-query';
-import { useParams } from '@tanstack/react-router';
 import { __experimentalVStack as VStack, __experimentalText as Text } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
 import { getSiteLevelEnabled } from '../../../../../../../../me/mcp/utils';
@@ -13,8 +12,7 @@ import RouterLinkButton from '../../../../../../../components/router-link-button
 import { SectionHeader } from '../../../../../../../components/section-header';
 import McpSetupInstructions from '../../../../../../../me/mcp/setup/instructions';
 
-function SiteAIToolsSetup() {
-	const { siteSlug } = useParams( { strict: false } ) as { siteSlug: string };
+function SiteAIToolsSetup( { siteSlug }: { siteSlug: string } ) {
 	const { data: site } = useSuspenseQuery( siteBySlugQuery( siteSlug ) );
 	const { data: userSettings } = useSuspenseQuery( userSettingsQuery() );
 

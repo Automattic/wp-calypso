@@ -74,8 +74,6 @@ const run = ( rewindId: string ) =>
 	);
 
 describe( 'site backup known threats queries', () => {
-	beforeAll( () => nock.disableNetConnect() );
-	afterAll( () => nock.enableNetConnect() );
 	afterEach( () => nock.cleanAll() );
 
 	it( 'maps a page of backups by period', async () => {

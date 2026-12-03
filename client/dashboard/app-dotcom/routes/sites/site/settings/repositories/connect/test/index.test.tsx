@@ -29,15 +29,6 @@ const repository = {
 	private: false,
 };
 
-vi.mock( '@tanstack/react-router', async () => {
-	const actual =
-		await vi.importActual< typeof import( '@tanstack/react-router' ) >( '@tanstack/react-router' );
-	return {
-		...actual,
-		useParams: () => ( { siteSlug: 'test-site' } ),
-	};
-} );
-
 function mockApis( { installations = [] }: { installations?: object[] } = {} ) {
 	nock( API_BASE ).get( `/rest/v1.1/sites/${ site.slug }` ).query( true ).reply( 200, site );
 	nock( API_BASE )
@@ -102,7 +93,7 @@ describe( '<ConnectRepository>', () => {
 		mockApis();
 		const { recordTracksEvent } = render(
 			<>
-				<ConnectRepository />
+				<ConnectRepository siteSlug={ site.slug } />
 				<Snackbars />
 			</>
 		);
@@ -117,7 +108,7 @@ describe( '<ConnectRepository>', () => {
 		const user = userEvent.setup();
 		const { recordTracksEvent } = render(
 			<>
-				<ConnectRepository />
+				<ConnectRepository siteSlug={ site.slug } />
 				<Snackbars />
 			</>
 		);
@@ -131,7 +122,7 @@ describe( '<ConnectRepository>', () => {
 		mockApis();
 		render(
 			<>
-				<ConnectRepository />
+				<ConnectRepository siteSlug={ site.slug } />
 				<Snackbars />
 			</>
 		);
@@ -144,7 +135,7 @@ describe( '<ConnectRepository>', () => {
 		const user = userEvent.setup();
 		const { recordTracksEvent } = render(
 			<>
-				<ConnectRepository />
+				<ConnectRepository siteSlug={ site.slug } />
 				<Snackbars />
 			</>
 		);
@@ -165,7 +156,7 @@ describe( '<ConnectRepository>', () => {
 		const user = userEvent.setup();
 		const { recordTracksEvent } = render(
 			<>
-				<ConnectRepository />
+				<ConnectRepository siteSlug={ site.slug } />
 				<Snackbars />
 			</>
 		);
@@ -193,7 +184,7 @@ describe( '<ConnectRepository>', () => {
 		const user = userEvent.setup();
 		const { recordTracksEvent } = render(
 			<>
-				<ConnectRepository />
+				<ConnectRepository siteSlug={ site.slug } />
 				<Snackbars />
 			</>
 		);
@@ -221,7 +212,7 @@ describe( '<ConnectRepository>', () => {
 		const user = userEvent.setup();
 		const { recordTracksEvent } = render(
 			<>
-				<ConnectRepository />
+				<ConnectRepository siteSlug={ site.slug } />
 				<Snackbars />
 			</>
 		);
