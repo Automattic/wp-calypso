@@ -756,13 +756,13 @@ export function useCredits( {
 	}, [ purchaseUrl, purchaseKind, recordPurchaseClick ] );
 
 	const recordTopUpClick = useCallback(
-		( shown?: LiveCredits ) =>
+		( shown?: LiveCredits, placement: 'refusal' | 'none' = 'none' ) =>
 			recordCreditsEvent(
 				'calypso_agents_manager_credits_cta_clicked',
 				{
 					cta_type: 'top_up',
 					ref: CREDITS_UPGRADE_SOURCE,
-					placement: 'none',
+					placement,
 					cta_position: 'secondary',
 				},
 				shown
@@ -963,21 +963,25 @@ export function useCredits( {
 
 		const shown = { status, siteId, agentConfig };
 		return getCreditsRefusalNotice(
-			purchaseKind,
 			purchaseAction && {
 				...purchaseAction,
 				onClick: () => recordPurchaseClick( 'refusal', shown ),
 			},
-			hasTurnOutput
+			hasTurnOutput,
+			addCreditsAction && {
+				...addCreditsAction,
+				onClick: () => recordTopUpClick( shown, 'refusal' ),
+			}
 		);
 	}, [
 		isRefusedForCredits,
 		siteId,
 		status,
 		agentConfig,
-		purchaseKind,
 		purchaseAction,
+		addCreditsAction,
 		recordPurchaseClick,
+		recordTopUpClick,
 		hasTurnOutput,
 	] );
 

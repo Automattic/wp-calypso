@@ -35,6 +35,7 @@
 		"a4a-spacefast-promo": true,
 		"a4a/static-site-import": true,
 		"bilmur-script": true,
+		"bilmur-spa": true,
 		"calypso/ai-site-builder-flow": true,
 		"catch-js-errors": true,
 		"ciab/allow-domain-features": true,

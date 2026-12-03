@@ -59,7 +59,7 @@ const aiToolsReadRoute = createRoute( {
 } ).lazy( () =>
 	import( 'calypso/dashboard/app-dotcom/routes/sites/site/settings/ai-tools/read' ).then( ( d ) =>
 		createLazyRoute( 'site-settings-ai-tools-read-v2' )( {
-			component: d.default,
+			component: () => <d.default siteSlug={ siteRoute.useParams().siteSlug } />,
 		} )
 	)
 );
@@ -71,7 +71,7 @@ const aiToolsWriteRoute = createRoute( {
 } ).lazy( () =>
 	import( 'calypso/dashboard/app-dotcom/routes/sites/site/settings/ai-tools/write' ).then( ( d ) =>
 		createLazyRoute( 'site-settings-ai-tools-write-v2' )( {
-			component: d.default,
+			component: () => <d.default siteSlug={ siteRoute.useParams().siteSlug } />,
 		} )
 	)
 );
@@ -83,7 +83,7 @@ const aiToolsSetupRoute = createRoute( {
 } ).lazy( () =>
 	import( 'calypso/dashboard/app-dotcom/routes/sites/site/settings/ai-tools/setup' ).then( ( d ) =>
 		createLazyRoute( 'site-settings-ai-tools-setup-v2' )( {
-			component: d.default,
+			component: () => <d.default siteSlug={ siteRoute.useParams().siteSlug } />,
 		} )
 	)
 );

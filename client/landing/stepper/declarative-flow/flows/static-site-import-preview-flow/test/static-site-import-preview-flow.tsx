@@ -330,6 +330,16 @@ describe( 'Static site import preview flow', () => {
 		} );
 	} );
 
+	it( 'shows the new design on the identify step', () => {
+		const props = renderHookWithProvider( () => staticSiteImportPreviewFlow.useStepsProps(), {
+			wrapper: ( { children } ) => (
+				<MemoryRouter initialEntries={ [ '/site-migration-identify' ] }>{ children }</MemoryRouter>
+			),
+		} ).result.current;
+
+		expect( props[ STEPS.SITE_MIGRATION_IDENTIFY.slug ] ).toEqual( { renderV2: true } );
+	} );
+
 	it( 'tells the confidence step the source’s platform', () => {
 		window.location.search = '?from=source.example.com&platform=wix';
 		const props = renderHookWithProvider( () => staticSiteImportPreviewFlow.useStepsProps(), {
@@ -363,24 +373,6 @@ describe( 'Static site import preview flow', () => {
 		} ).result.current;
 
 		expect( props[ STEPS.UNIFIED_PLANS.slug ].skippable ).toBe( true );
-		expect( props[ STEPS.UNIFIED_PLANS.slug ].skipPrompt ).toBeUndefined();
-	} );
-
-	it( 'offers copying first on plans in the checkout-first variation', () => {
-		assignVariation( CHECKOUT_FIRST_VARIATION );
-		const props = renderHookWithProvider( () => staticSiteImportPreviewFlow.useStepsProps(), {
-			wrapper: ( { children } ) => (
-				<MemoryRouter initialEntries={ [ '/plans' ] }>{ children }</MemoryRouter>
-			),
-		} ).result.current;
-
-		expect( props[ STEPS.UNIFIED_PLANS.slug ] ).toMatchObject( {
-			skippable: true,
-			skipPrompt: {
-				text: 'Not ready to choose? Copy your site first. You then have 14 days to choose a plan.',
-				label: 'Copy first, decide later',
-			},
-		} );
 	} );
 
 	describe( 'progress step', () => {

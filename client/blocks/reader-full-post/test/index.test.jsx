@@ -1,7 +1,7 @@
 /**
  * @vitest-environment jsdom
  */
-import { render } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import { Provider } from 'react-redux';
 import { createStore } from 'redux';
 import { vi } from 'vitest';
@@ -304,6 +304,22 @@ describe( 'FullPostView Comments API Disabled Logic', () => {
 
 			expect( queryByTestId( 'comment-button' ) ).toBeInTheDocument();
 		} );
+	} );
+} );
+
+describe( 'FullPostView mark as read button', () => {
+	it.each( [
+		[ false, 'Mark post as read' ],
+		[ true, 'Mark post as unread' ],
+	] )( 'shows its label in a tooltip when is_seen is %s', ( isSeen, label ) => {
+		const instance = new FullPostView( { post: { is_seen: isSeen } } );
+
+		render( instance.renderMarkAsSeenButton() );
+
+		expect( screen.getByRole( 'button', { name: label } ) ).toHaveAttribute(
+			'data-tooltip',
+			label
+		);
 	} );
 } );
 

@@ -1,3 +1,7 @@
+## 1.3.0
+
+- exported `isAllowedOrigin` helper
+
 ## 1.2.0
 
 - added `isCalypsoLiveHostname` helper

@@ -47,6 +47,10 @@ export default function useCheckoutFlowTrackKey( {
 			return 'wpcom_siteless_checkout';
 		}
 
+		if ( sitelessCheckoutType === 'wpcom-gift' ) {
+			return 'wpcom_gift_siteless_checkout';
+		}
+
 		if ( isLoggedOutCart ) {
 			return 'wpcom_registrationless';
 		}

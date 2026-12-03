@@ -141,11 +141,24 @@ describe( 'StudentPlanEligibility', () => {
 			).toBeVisible();
 			expect(
 				screen.getByText(
-					'Open the confirmation link we sent to student@mit.edu. This page continues on its own once your email is confirmed.'
+					'Open the confirmation link we sent to student@mit.edu. We’ll pick up where you left off as soon as you confirm your email.'
 				)
 			).toBeVisible();
 			expect( screen.getByRole( 'button', { name: 'Resend email' } ) ).toBeEnabled();
 			expect( submit ).not.toHaveBeenCalled();
+		} );
+
+		it( 'keeps the previous copy in a locale without the new string', async () => {
+			translations.available = false;
+			mockEligibility( 'unverified' );
+
+			render();
+
+			expect(
+				await screen.findByText(
+					'Open the confirmation link we sent to student@mit.edu. This page continues on its own once your email is confirmed.'
+				)
+			).toBeVisible();
 		} );
 
 		/**

@@ -1,18 +1,18 @@
 @import '@automattic/components/src/styles/typography';
 
 /* This is needed to prevent the panel from growing beyond its container */
-:where( :has( > .signup-brand-panel ) ) {
+:where( :has( > .brand-panel ) ) {
 	min-width: 0;
 }
 
-.signup-brand-panel {
+.brand-panel {
 	box-sizing: border-box;
 	height: 100vh;
 	padding: var( --wpds-dimension-padding-lg );
 	padding-left: 0;
 }
 
-.signup-brand-panel__content {
+.brand-panel__content {
 	position: relative;
 	height: 100%;
 	overflow: hidden;
@@ -26,7 +26,7 @@
 		content: '';
 		position: absolute;
 		inset: 0;
-		background: url( ../signup-slider/images/pattern-01.webp ) top left repeat;
+		background: url( ./images/pattern.webp ) top left repeat;
 		opacity: 0.35;
 		pointer-events: none;
 	}
@@ -36,7 +36,7 @@
 	}
 }
 
-.signup-brand-panel__wall-fade {
+.brand-panel__wall-fade {
 	position: absolute;
 	inset: 0;
 	pointer-events: none;
@@ -55,7 +55,7 @@
 	}
 }
 
-.signup-brand-panel__wall {
+.brand-panel__wall {
 	display: flex;
 	align-items: flex-start;
 	gap: var( --wpds-dimension-gap-lg );
@@ -66,13 +66,13 @@
 	transform: rotate( -7deg );
 }
 
-.signup-brand-panel__column {
+.brand-panel__column {
 	flex: 1;
 	min-width: 0;
 	display: flex;
 	flex-direction: column;
 	gap: var( --wpds-dimension-gap-lg );
-	animation: signup-brand-panel-drift 60s linear infinite;
+	animation: brand-panel-drift 60s linear infinite;
 
 	&:nth-child( 2 ) {
 		animation-direction: reverse;
@@ -83,7 +83,7 @@
 	}
 }
 
-.signup-brand-panel__card {
+.brand-panel__card {
 	display: block;
 	width: 100%;
 	aspect-ratio: 779 / 474;
@@ -91,7 +91,7 @@
 	border-radius: var( --wpds-border-radius-lg );
 }
 
-.signup-brand-panel__copy {
+.brand-panel__copy {
 	position: absolute;
 	inset: auto 50px 96px;
 	z-index: 1;
@@ -102,7 +102,7 @@
 	color: var( --studio-white );
 }
 
-.signup-brand-panel__headline {
+.brand-panel__headline {
 	max-width: 12em;
 	margin-bottom: var( --wpds-dimension-gap-sm );
 	color: var( --studio-white );
@@ -112,7 +112,7 @@
 	text-wrap: balance;
 }
 
-.signup-brand-panel__description {
+.brand-panel__description {
 	margin-bottom: 0;
 	color: var( --studio-white );
 	font-family: $font-sf-pro-display;
@@ -123,28 +123,28 @@
 
 // The panel is at its narrowest here, so the copy steps down to keep the headline on two lines.
 @media ( max-width: 1199px ) {
-	.signup-brand-panel__copy {
+	.brand-panel__copy {
 		inset-inline: var( --wpds-dimension-padding-lg );
 	}
 
-	.signup-brand-panel__headline {
+	.brand-panel__headline {
 		font-size: 36px;
 	}
 
-	.signup-brand-panel__description {
+	.brand-panel__description {
 		font-size: 16px;
 	}
 }
 
 // Half the column, which is the list twice, minus half a gap.
-@keyframes signup-brand-panel-drift {
+@keyframes brand-panel-drift {
 	to {
 		transform: translateY( calc( -50% - 8px ) );
 	}
 }
 
 @media ( prefers-reduced-motion: reduce ) {
-	.signup-brand-panel__column {
+	.brand-panel__column {
 		animation: none;
 	}
 }

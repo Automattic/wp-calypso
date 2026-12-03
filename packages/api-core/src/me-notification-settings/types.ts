@@ -23,6 +23,7 @@ export interface WpcomNotificationSettings {
 	woopay_marketing: boolean;
 	gravatar_onboarding: boolean;
 	ai_tips: boolean;
+	wp_studio: boolean;
 	email_tracking?: boolean;
 }
 

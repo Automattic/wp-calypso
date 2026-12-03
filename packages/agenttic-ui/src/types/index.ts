@@ -238,7 +238,7 @@ export interface AgentUIProps {
 
 export interface NoticeConfig {
 	icon?: React.ReactNode | null | false;
-	/** As `errorNotice`, shows a message card with this title, `message` below it and `action.href` as its link; an action without `href` has no place on the card. */
+	/** As `errorNotice`, shows a message card with this title, `message` below it and `action.href` as its link, or with `action` and `secondaryAction` as two links below `message` when both have `href`; an action without `href` has no place on the card. */
 	title?: string;
 	message: string;
 	action?:
@@ -251,7 +251,7 @@ export interface NoticeConfig {
 				/** Runs before the link opens, for example to record the click. */
 				onClick?: () => void;
 		  };
-	/** Shown after `action`. A titled message card shows `action` alone. */
+	/** Shown after `action`. A titled message card shows it only when both have `href`. */
 	secondaryAction?: NoticeConfig[ 'action' ];
 	dismissible?: boolean;
 	onDismiss?: () => void;

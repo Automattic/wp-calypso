@@ -6,7 +6,7 @@ import userEvent from '@testing-library/user-event';
 import { dispatch } from '@wordpress/data';
 import { store as noticesStore } from '@wordpress/notices';
 import nock from 'nock';
-import { type Mock, vi } from 'vitest';
+import { type Mock } from 'vitest';
 import ConfigureRepository from '..';
 import Snackbars from '../../../../../../../../../app/snackbars';
 import { render } from '../../../../../../../../../test-utils';
@@ -34,15 +34,6 @@ const deployment = {
 	is_automated: false,
 	installation_id: installation.external_id,
 } as CodeDeploymentData;
-
-vi.mock( '@tanstack/react-router', async () => {
-	const actual =
-		await vi.importActual< typeof import( '@tanstack/react-router' ) >( '@tanstack/react-router' );
-	return {
-		...actual,
-		useParams: () => ( { siteSlug: 'test-site', deploymentId: 5 } ),
-	};
-} );
 
 function mockApis() {
 	nock( API_BASE ).get( `/rest/v1.1/sites/${ site.slug }` ).query( true ).reply( 200, site );
@@ -109,7 +100,7 @@ describe( '<ConfigureRepository>', () => {
 		const user = userEvent.setup();
 		const { recordTracksEvent } = render(
 			<>
-				<ConfigureRepository />
+				<ConfigureRepository siteSlug={ site.slug } deploymentId={ deployment.id } />
 				<Snackbars />
 			</>
 		);
@@ -138,7 +129,7 @@ describe( '<ConfigureRepository>', () => {
 		const user = userEvent.setup();
 		const { recordTracksEvent } = render(
 			<>
-				<ConfigureRepository />
+				<ConfigureRepository siteSlug={ site.slug } deploymentId={ deployment.id } />
 				<Snackbars />
 			</>
 		);

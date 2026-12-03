@@ -250,11 +250,6 @@ export interface PlansFeaturesMainProps {
 	deemphasizeFreePlan?: boolean;
 	renderFreePlanCtaInStepContainerV2?: boolean;
 
-	/**
-	 * Shown under the subheader, above the plans grid.
-	 */
-	belowSubheader?: ReactNode;
-
 	selectedThemeType?: string;
 }
 
@@ -305,7 +300,6 @@ const PlansFeaturesMain = ( {
 	showLegacyStorageFeature = false,
 	deemphasizeFreePlan,
 	renderFreePlanCtaInStepContainerV2 = false,
-	belowSubheader,
 	isSpotlightOnCurrentPlan,
 	renderSiblingWhenLoaded,
 	showPlanTypeSelectorDropdown = false,
@@ -1713,7 +1707,6 @@ const PlansFeaturesMain = ( {
 					isPlansGridRedesign={ usePlansGridRedesign }
 					showDifferentiatorHeader={ showPlansGridRedesignDifferentiatorHeader }
 				/>
-				{ belowSubheader }
 				{ ! isPlansGridReady && <Spinner size={ 30 } /> }
 				{ isPlansGridReady && (
 					<>

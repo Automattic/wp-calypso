@@ -56,17 +56,22 @@ const AiDisclosure = ( { id }: { id: string } ) => {
 
 const getTextAreaPlaceholder = (
 	shouldDisableInputField: boolean,
-	cantTransferToZendesk: boolean
+	cantTransferToZendesk: boolean,
+	inputHint: string | null
 ) => {
 	if ( cantTransferToZendesk ) {
 		return __( 'Oops, something went wrong', __i18n_text_domain__ );
 	}
-	return shouldDisableInputField
-		? __( 'Just a moment…', __i18n_text_domain__ )
-		: __( 'Ask anything…', __i18n_text_domain__ );
+	if ( shouldDisableInputField ) {
+		return __( 'Just a moment…', __i18n_text_domain__ );
+	}
+	return inputHint ?? __( 'Ask anything…', __i18n_text_domain__ );
 };
 
-export const OdieSendMessageButton = ( { aiDisclosureId }: { aiDisclosureId?: string } = {} ) => {
+export const OdieSendMessageButton = ( {
+	aiDisclosureId,
+	inputHint = null,
+}: { aiDisclosureId?: string; inputHint?: string | null } = {} ) => {
 	const divContainerRef = useRef< HTMLDivElement >( null );
 	const {
 		trackEvent,
@@ -123,7 +128,7 @@ export const OdieSendMessageButton = ( { aiDisclosureId }: { aiDisclosureId?: st
 	}, [ queryFromParam, isExistingChat ] );
 
 	// I'm only using adjustHeight from agenttic-ui
-	const { textareaRef } = useInput( {
+	const { textareaRef, adjustHeight } = useInput( {
 		value: inputValue,
 		setValue: () => {},
 		onSubmit: () => {},
@@ -191,7 +196,17 @@ export const OdieSendMessageButton = ( { aiDisclosureId }: { aiDisclosureId?: st
 		}
 	}, [ textareaRef, isLiveChat ] );
 
-	const textAreaPlaceholder = getTextAreaPlaceholder( isChatBusy, cantTransferToZendesk );
+	const textAreaPlaceholder = getTextAreaPlaceholder(
+		isChatBusy,
+		cantTransferToZendesk,
+		inputHint
+	);
+
+	// The box is sized to its text when the text changes. A longer placeholder, like the routing step's
+	// hint, needs room too, or it's cut off after the first line.
+	useEffect( () => {
+		adjustHeight();
+	}, [ textAreaPlaceholder, adjustHeight ] );
 
 	const customActions = showAttachmentButton ? [ attachmentAction ] : undefined;
 

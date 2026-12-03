@@ -45,6 +45,7 @@ const defaultWpcomSettings: WpcomNotificationSettings = {
 	woopay_marketing: false,
 	gravatar_onboarding: false,
 	ai_tips: false,
+	wp_studio: false,
 };
 
 const defaultUserSettings: UserNotificationSettings = {
@@ -374,6 +375,7 @@ describe( 'NotificationsExtras', () => {
 			reports: true,
 			news_developer: true,
 			ai_tips: true,
+			wp_studio: true,
 			scheduled_updates: true,
 		} );
 
@@ -472,7 +474,7 @@ describe( 'NotificationsExtras', () => {
 			dashboardRender( <NotificationsExtras /> );
 
 			await screen.findByText( 'Email from WordPress.com' );
-			expect( screen.queryByLabelText( 'Track email opens and clicks' ) ).not.toBeInTheDocument();
+			expect( screen.queryByLabelText( /^Track email opens and clicks/ ) ).not.toBeInTheDocument();
 		} );
 
 		test( 'saves the setting when turned off', async () => {
@@ -487,7 +489,7 @@ describe( 'NotificationsExtras', () => {
 				</>
 			);
 
-			const toggle = await screen.findByLabelText( 'Track email opens and clicks' );
+			const toggle = await screen.findByLabelText( /^Track email opens and clicks/ );
 			expect( toggle ).toBeChecked();
 
 			await userEvent.click( toggle );
@@ -515,7 +517,7 @@ describe( 'NotificationsExtras', () => {
 				</>
 			);
 
-			await userEvent.click( await screen.findByLabelText( 'Track email opens and clicks' ) );
+			await userEvent.click( await screen.findByLabelText( /^Track email opens and clicks/ ) );
 
 			await waitFor( () => {
 				expect( notificationSnackBar() ).toHaveTextContent(
