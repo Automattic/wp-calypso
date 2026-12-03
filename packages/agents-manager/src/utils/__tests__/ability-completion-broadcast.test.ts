@@ -113,6 +113,19 @@ describe( 'withAbilityCompletionBroadcast', () => {
 			expect( events ).toEqual( [ { name: 'x', ok: false } ] );
 			cleanup();
 		} );
+
+		it( 'still returns the answer when recording it in Tracks throws', async () => {
+			const consoleError = vi.spyOn( globalThis.console, 'error' ).mockImplementation( () => {} );
+			vi.mocked( recordAgentsManagerTracksEvent ).mockImplementationOnce( () => {
+				throw new Error( 'Listener failed' );
+			} );
+			const wrapped = withAbilityCompletionBroadcast( createToolProvider() )!;
+
+			await expect( wrapped.executeAbility( 'x', {} ) ).resolves.toEqual( { success: true } );
+
+			expect( consoleError ).toHaveBeenCalledOnce();
+			consoleError.mockRestore();
+		} );
 	} );
 
 	it( 'records each completion in Tracks, with the outcome', async () => {
