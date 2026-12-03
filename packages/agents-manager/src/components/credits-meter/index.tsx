@@ -132,6 +132,7 @@ export default function CreditsMeter( {
 	const ringPercent = getCreditsRingPercent( status );
 	const isExhausted = isCreditsExhausted( status );
 	const isFree = status.plan === 'free';
+	const hasActions = Boolean( action || secondaryAction || onAction );
 
 	return (
 		<Dropdown
@@ -210,43 +211,47 @@ export default function CreditsMeter( {
 					{ purchaseHint && (
 						<p className="agents-manager-credits-meter__message">{ purchaseHint }</p>
 					) }
-					{ action && (
-						<Button
-							className="agents-manager-credits-meter__cta"
-							variant="primary"
-							onClick={ action.onClick }
-							href={ action.href }
-							target={ action.target }
-							rel={ action.rel }
-							__next40pxDefaultSize
-						>
-							{ action.label }
-						</Button>
-					) }
-					{ secondaryAction && (
-						<Button
-							className="agents-manager-credits-meter__cta"
-							variant="secondary"
-							onClick={ secondaryAction.onClick }
-							href={ secondaryAction.href }
-							target={ secondaryAction.target }
-							rel={ secondaryAction.rel }
-							__next40pxDefaultSize
-						>
-							{ secondaryAction.label }
-						</Button>
-					) }
-					{ ! action && onAction && (
-						<Button
-							className="agents-manager-credits-meter__cta"
-							variant={ isFree ? 'primary' : 'secondary' }
-							onClick={ onAction }
-							__next40pxDefaultSize
-						>
-							{ isFree
-								? __( 'Upgrade', __i18n_text_domain__ )
-								: __( 'Add credits', __i18n_text_domain__ ) }
-						</Button>
+					{ hasActions && (
+						<div className="agents-manager-credits-meter__actions">
+							{ action && (
+								<Button
+									className="agents-manager-credits-meter__cta"
+									variant="primary"
+									onClick={ action.onClick }
+									href={ action.href }
+									target={ action.target }
+									rel={ action.rel }
+									__next40pxDefaultSize
+								>
+									{ action.label }
+								</Button>
+							) }
+							{ secondaryAction && (
+								<Button
+									className="agents-manager-credits-meter__cta"
+									variant="secondary"
+									onClick={ secondaryAction.onClick }
+									href={ secondaryAction.href }
+									target={ secondaryAction.target }
+									rel={ secondaryAction.rel }
+									__next40pxDefaultSize
+								>
+									{ secondaryAction.label }
+								</Button>
+							) }
+							{ ! action && onAction && (
+								<Button
+									className="agents-manager-credits-meter__cta"
+									variant={ isFree ? 'primary' : 'secondary' }
+									onClick={ onAction }
+									__next40pxDefaultSize
+								>
+									{ isFree
+										? __( 'Upgrade', __i18n_text_domain__ )
+										: __( 'Add credits', __i18n_text_domain__ ) }
+								</Button>
+							) }
+						</div>
 					) }
 				</div>
 			) }

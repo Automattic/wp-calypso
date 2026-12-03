@@ -8,6 +8,7 @@ const sass = require( 'sass' );
 
 describe( 'Credits meter CSS contract', () => {
 	const rules = [];
+	const wordPressRules = [];
 	const tokens = { light: {}, dark: {} };
 	const ringStrokes = {};
 
@@ -22,6 +23,13 @@ describe( 'Credits meter CSS contract', () => {
 			.walkRules( ( rule ) => {
 				rules.push( rule );
 			} );
+
+		const wordPressStylesheet = require.resolve( '@wordpress/components/build-style/style.css' );
+		postcss.parse( sass.compile( wordPressStylesheet ).css ).walkRules( ( rule ) => {
+			if ( ! rule.parent.name?.endsWith( 'keyframes' ) ) {
+				wordPressRules.push( rule );
+			}
+		} );
 
 		const tokensFile = path.resolve(
 			__dirname,
@@ -48,31 +56,48 @@ describe( 'Credits meter CSS contract', () => {
 		} );
 	} );
 
-	// Counts classes, attributes and pseudo-classes only; `:not(x)` counts as x.
-	const specificity = ( selector ) =>
-		selector.replace( /:not\(([^)]*)\)/g, '$1' ).match( /\.[\w-]+|\[[^\]]+\]|:[\w-]+/g )?.length ??
-		0;
+	// Counts classes, attributes and pseudo-classes only. `:not()`, `:is()` and `:has()` weigh as
+	// their heaviest argument and `:where()` as nothing, worked out from the innermost out.
+	const specificity = ( selector ) => {
+		const functional = /:(not|is|where|has)\(([^()]*)\)/;
+		let rest = selector;
+		for ( let match = rest.match( functional ); match; match = rest.match( functional ) ) {
+			const [ whole, name, args ] = match;
+			const weight = name === 'where' ? 0 : Math.max( ...args.split( ',' ).map( specificity ) );
+			rest = rest.replace( whole, '.x'.repeat( weight ) );
+		}
+		return rest.match( /\.[\w-]+|\[[^\]]+\]|:[\w-]+/g )?.length ?? 0;
+	};
 
-	// The winning value of `prop` on `target`; `[data-hover]` stands in for `:hover`.
+	// The winning value of `prop` on `target`. `[data-hover]` and `[data-focus]` stand in for
+	// `:hover` and keyboard focus. With `wordPressLast`, wp's components stylesheet comes after
+	// ours, as a host page may load it.
 	const resolve = (
 		prop,
-		{ dark = false, hover = false, open = false, empty = false } = {},
+		{
+			dark = false,
+			hover = false,
+			focus = false,
+			open = false,
+			empty = false,
+			wordPressLast = false,
+		} = {},
 		target = 'button'
 	) => {
+		const state = `${ hover ? ' data-hover' : '' }${ focus ? ' data-focus' : '' }`;
 		const root = document.createElement( 'div' );
 		root.className = dark ? 'agenttic dark' : 'agenttic';
-		root.innerHTML = `<div class="agents-manager-credits-meter"><button class="agents-manager-credits-meter__toggle components-button" aria-expanded="${ open }"${
-			hover ? ' data-hover' : ''
-		}><svg class="agents-manager-credits-meter__ring${
+		root.innerHTML = `<div class="agents-manager-credits-meter"><button class="agents-manager-credits-meter__toggle components-button" aria-expanded="${ open }"${ state }><svg class="agents-manager-credits-meter__ring${
 			empty ? ' agents-manager-credits-meter__ring--empty' : ''
 		}" data-slot="progress-ring"></svg></button><span class="agents-manager-credits-meter__pool-percent is-exhausted"></span></div>
 		<div class="agents-manager-credits-meter__pool is-balance-only"><span class="agents-manager-credits-meter__pool-label"></span><span class="agents-manager-credits-meter__pool-date"></span><span class="agents-manager-credits-meter__pool-detail"></span></div>
 		<p class="agents-manager-credits-meter__message"></p><a class="agents-manager-credits-meter__manage components-button"></a>
-		<div class="agents-manager-credits-meter__popover"><div class="components-popover__content"></div></div>`;
+		<div class="agents-manager-credits-meter__popover components-popover components-dropdown__content"><div class="components-popover__content"><div class="agents-manager-credits-meter__content"><span class="agents-manager-credits-meter__title"></span>
+		<div class="agents-manager-credits-meter__actions"><a class="components-button agents-manager-credits-meter__cta is-next-40px-default-size is-primary"${ state }></a><button class="components-button agents-manager-credits-meter__cta is-next-40px-default-size is-secondary"${ state }></button></div></div></div></div>`;
 		const toggle = root.querySelector( target );
 
 		let winner;
-		rules.forEach( ( rule, order ) => {
+		( wordPressLast ? [ ...rules, ...wordPressRules ] : rules ).forEach( ( rule, order ) => {
 			let value;
 			rule.walkDecls( prop, ( declaration ) => {
 				value = declaration.value;
@@ -81,9 +106,13 @@ describe( 'Credits meter CSS contract', () => {
 				return;
 			}
 			rule.selectors
-				.filter( ( selector ) => ! selector.includes( ':focus' ) )
+				// A pseudo-element is never the element itself.
+				.filter( ( selector ) => ! selector.includes( '::' ) )
 				.forEach( ( selector ) => {
-					if ( ! toggle.matches( selector.replace( /:hover/g, '[data-hover]' ) ) ) {
+					const inState = selector
+						.replace( /:hover/g, '[data-hover]' )
+						.replace( /:focus(?:-visible)?(?![\w-])/g, '[data-focus]' );
+					if ( ! toggle.matches( inState ) ) {
 						return;
 					}
 					const weight = specificity( selector );
@@ -339,4 +368,73 @@ describe( 'Credits meter CSS contract', () => {
 			hex( evaluate( 'var(--color-background)', 'dark' ) )
 		);
 	} );
+
+	// Each value wins over wp's own, even when the page loads wp's stylesheet after ours.
+	const drawnOverWordPress = ( design, target ) =>
+		Object.fromEntries(
+			Object.keys( design ).map( ( prop ) => [
+				prop,
+				resolve( prop, { wordPressLast: true }, target ),
+			] )
+		);
+
+	it( 'draws the popover’s frame to the design over wp’s dropdown padding', () => {
+		const frame = { width: '272px', padding: '16px', 'border-radius': '16px' };
+		expect( drawnOverWordPress( frame, POPOVER ) ).toEqual( frame );
+	} );
+
+	it( 'sets the popover’s title in 14px semibold', () => {
+		const title = { 'font-size': '14px', 'font-weight': '600' };
+		expect( drawnOverWordPress( title, '.agents-manager-credits-meter__title' ) ).toEqual( title );
+	} );
+
+	const ACTIONS = '.agents-manager-credits-meter__actions';
+	const VARIANTS = [ 'primary', 'secondary' ];
+	const cta = ( variant ) => `${ ACTIONS } .agents-manager-credits-meter__cta.is-${ variant }`;
+
+	it( 'lays the buttons out in one row that wraps, 8px apart', () => {
+		const row = { display: 'flex', 'flex-wrap': 'wrap', gap: '8px' };
+		expect( drawnOverWordPress( row, ACTIONS ) ).toEqual( row );
+	} );
+
+	// Equal growth from no width gives equal shares. A label that can't break makes a second
+	// button that doesn't fit move to the next line, rather than squeeze beside the first, even
+	// on a host whose wp stylesheet doesn't set nowrap.
+	it.each( VARIANTS )( 'gives the %s button an equal share of the row', ( variant ) => {
+		const share = { flex: '1', 'white-space': 'nowrap' };
+		expect( drawnOverWordPress( share, cta( variant ) ) ).toEqual( share );
+		expect( resolve( 'white-space', {}, cta( variant ) ) ).toBe( 'nowrap' );
+	} );
+
+	// A 14px label at 160%, plus 7px of padding and a 1px border above and below: the design's
+	// 38px, not wp's 36px or 40px.
+	it.each( VARIANTS )( 'draws the %s button to the design’s size over wp’s rules', ( variant ) => {
+		const button = {
+			height: 'auto',
+			padding: '7px 11px',
+			border: '1px solid transparent',
+			'border-radius': '4px',
+			'font-size': '14px',
+			'font-weight': '500',
+			'line-height': '1.6',
+			'letter-spacing': '-0.15px',
+		};
+		expect( drawnOverWordPress( button, cta( variant ) ) ).toEqual( button );
+	} );
+
+	// wp colours a secondary button's border on hover and focus. The design draws no outline, and
+	// forced colours draw the transparent border as the button's edge.
+	const BUTTON_STATES = { 'at rest': {}, 'on hover': { hover: true }, 'on focus': { focus: true } };
+	it.each( VARIANTS )(
+		'keeps the %s button’s border transparent in every state over wp’s rules',
+		( variant ) => {
+			const borderColour = ( state ) =>
+				resolve( /^border(-color)?$/, { ...state, wordPressLast: true }, cta( variant ) )
+					.split( ' ' )
+					.pop();
+			expect( mapStates( BUTTON_STATES, borderColour ) ).toEqual(
+				mapStates( BUTTON_STATES, () => 'transparent' )
+			);
+		}
+	);
 } );
