@@ -396,6 +396,11 @@ export function getFooterColumns2026( {
 					url: localizeUrl( 'https://wordpress.com/website-design-service/' ),
 				},
 				{
+					slug: 'education-program',
+					label: __( 'Education program', __i18n_text_domain__ ),
+					url: localizeUrl( 'https://wordpress.com/education/' ),
+				},
+				{
 					slug: 'dev-resources',
 					label: __( 'Developer resources', __i18n_text_domain__ ),
 					url: 'https://developer.wordpress.com/',
