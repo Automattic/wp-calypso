@@ -4,7 +4,6 @@ import type { StripeConfiguration } from '@automattic/calypso-stripe';
 import type { ResponseCart } from '@automattic/shopping-cart';
 import type { ManagedContactDetails } from '@automattic/wpcom-checkout';
 import type { Stripe } from '@stripe/stripe-js';
-import type { CalypsoDispatch } from 'calypso/state/types';
 
 export interface PaymentProcessorOptions extends CheckoutReturnUrls {
 	includeDomainDetails: boolean;
@@ -14,7 +13,6 @@ export interface PaymentProcessorOptions extends CheckoutReturnUrls {
 	createUserAndSiteBeforeTransaction: boolean;
 	stripe: Stripe | null;
 	stripeConfiguration: StripeConfiguration | null;
-	reduxDispatch: CalypsoDispatch;
 	responseCart: ResponseCart;
 	getThankYouUrl: GetThankYouUrl;
 	siteSlug: string | undefined;

@@ -13,11 +13,13 @@ export const useAutoScroll = (
 
 	// The ongoing-conversation prompt and a routing step wait for the user at the chat's end, and grow
 	// after they appear: the prompt's buttons once the open conversation loads, the step as it asks
-	// its questions and turns into cards.
+	// its questions and turns into cards. The prompt is a bot hand-off: in a reopened chat, the bot's
+	// saved reply shows as it.
+	const latestMessage = chat.messages[ chat.messages.length - 1 ];
 	const isWaitingAtEndRef = useRef( false );
 	isWaitingAtEndRef.current =
-		chat.messages[ chat.messages.length - 1 ]?.internal_message_id ===
-			'existing-conversation-message' ||
+		( latestMessage?.role === 'bot' &&
+			!! latestMessage.context?.flags?.forward_to_human_support ) ||
 		( !! humanSupportRouting && !! pendingHumanSupportRequest );
 
 	useEffect( () => {

@@ -67,3 +67,23 @@
 	align-items: center;
 	position: relative;
 }
+
+.plans-step__skip-prompt {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: center;
+	gap: 12px 24px;
+	margin: -1.5rem 0 3rem;
+	color: var( --color-text );
+	font-size: 0.875rem;
+	text-align: center;
+
+	p {
+		margin: 0;
+	}
+
+	@media ( min-width: 960px ) {
+		font-size: 1rem;
+	}
+}

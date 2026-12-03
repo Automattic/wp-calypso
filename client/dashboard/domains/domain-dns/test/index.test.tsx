@@ -70,7 +70,7 @@ const mockPreferencesApiRequest = ( preferences: Record< string, unknown > = {} 
 
 // Mocks the DNS request but holds the response pending until the returned
 // `release` callback is invoked, letting tests assert on the in-flight state
-// without relying on `nock.delay()` (which leaves open handles).
+// without relying on `nock.delay()`, whose fixed timer the assertion would race.
 const mockDnsApiRequestPending = ( records: DnsRecord[] ) => {
 	let release!: () => void;
 	const pending = new Promise< void >( ( resolve ) => {

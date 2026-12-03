@@ -107,6 +107,8 @@ export interface CheckoutMainProps extends CheckoutReturnUrls {
 	isLoggedOutCart?: boolean;
 	isNoSiteCart?: boolean;
 	isGiftPurchase?: boolean;
+	/** Whether this is an agency paying for its own cart (see `useIsAgencyPurchase()`). */
+	isAgencyPurchase?: boolean;
 	sitelessCheckoutType?: SitelessCheckoutType;
 	jetpackSiteSlug?: string;
 	jetpackPurchaseToken?: string;
@@ -129,6 +131,8 @@ export interface CheckoutMainProps extends CheckoutReturnUrls {
 	isGravatarDomain: boolean;
 	/** Takes the buyer wherever they go when they leave without paying (see `useCheckoutLeave()`). */
 	onLeave: ( request: CheckoutLeaveRequest ) => void;
+	/** Logs the buyer out, then sends them to `redirectTo` (see `useCheckoutLogOut()`). */
+	logOut: ( redirectTo: string ) => void;
 }
 
 export default function CheckoutMain( {
@@ -148,6 +152,7 @@ export default function CheckoutMain( {
 	isLoggedOutCart,
 	isNoSiteCart,
 	isGiftPurchase,
+	isAgencyPurchase,
 	sitelessCheckoutType,
 	jetpackSiteSlug,
 	jetpackPurchaseToken,
@@ -161,6 +166,7 @@ export default function CheckoutMain( {
 	signupFlow,
 	isGravatarDomain,
 	onLeave,
+	logOut,
 }: CheckoutMainProps ) {
 	const translate = useTranslate();
 
@@ -540,7 +546,6 @@ export default function CheckoutMain( {
 			getThankYouUrl,
 			includeDomainDetails,
 			includeGSuiteDetails,
-			reduxDispatch,
 			responseCart,
 			siteId: updatedSiteId,
 			onSiteCreated: setCreatedSiteId,
@@ -560,7 +565,6 @@ export default function CheckoutMain( {
 			getThankYouUrl,
 			includeDomainDetails,
 			includeGSuiteDetails,
-			reduxDispatch,
 			responseCart,
 			updatedSiteId,
 			stripe,
@@ -864,10 +868,12 @@ export default function CheckoutMain( {
 			user={ user }
 			sitelessCheckoutType={ sitelessCheckoutType }
 			isGiftPurchase={ isGiftPurchase }
+			isAgencyPurchase={ isAgencyPurchase }
 			getCheckoutUrl={ getCheckoutUrl }
 			pendingPageOrigin={ pendingPageOrigin }
 			signupFlow={ signupFlow }
 			onLeave={ onLeave }
+			logOut={ logOut }
 		>
 			<Step.StepContainerV2Provider value={ stepContainerV2Context }>
 				{ /* Waits for the cart when the path depends on it: a later path change records a second view. */ }
