@@ -195,13 +195,12 @@ export function getCreditsTopUpsNotice(
 }
 
 /**
- * The card in the thread for a reply refused for no credits, with the purchase as its link and
- * words that match it, or Upgrade and Add credits as two links for the plan buyer. Output in the
- * turn means it isn't called unsent: an edit may have landed. Someone who can't buy gets the
- * title alone; the composer's notice says who may buy.
+ * The card in the thread for a reply refused for no credits, with Add credits as its link, or
+ * Upgrade and Add credits as two links for the plan buyer. Output in the turn means it isn't called
+ * unsent: an edit may have landed. Someone who can't buy gets the title alone; the composer's
+ * notice says who may buy.
  */
 export function getCreditsRefusalNotice(
-	purchaseKind: CreditsPurchaseKind | undefined,
 	action: CreditsPurchaseAction | undefined,
 	hasTurnOutput: boolean,
 	secondaryAction?: CreditsPurchaseAction
@@ -210,10 +209,7 @@ export function getCreditsRefusalNotice(
 	if ( action && secondaryAction ) {
 		message = __( 'Upgrade or add credits to keep working.', __i18n_text_domain__ );
 	} else if ( action ) {
-		message =
-			purchaseKind === 'top_up'
-				? __( 'Add credits to keep working.', __i18n_text_domain__ )
-				: __( 'Upgrade to keep working.', __i18n_text_domain__ );
+		message = __( 'Add credits to keep working.', __i18n_text_domain__ );
 	}
 	return {
 		icon: false,

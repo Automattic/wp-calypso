@@ -948,7 +948,6 @@ export function useCredits( {
 
 		const shown = { status, siteId, agentConfig };
 		return getCreditsRefusalNotice(
-			purchaseKind,
 			purchaseAction && {
 				...purchaseAction,
 				onClick: () => recordPurchaseClick( 'refusal', shown ),
@@ -964,7 +963,6 @@ export function useCredits( {
 		siteId,
 		status,
 		agentConfig,
-		purchaseKind,
 		purchaseAction,
 		addCreditsAction,
 		recordPurchaseClick,
