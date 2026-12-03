@@ -21,6 +21,7 @@ import { useFlowLocale } from '../../../hooks/use-flow-locale';
 import { useQuery } from '../../../hooks/use-query';
 import { ONBOARD_STORE, USER_STORE } from '../../../stores';
 import { stepsWithRequiredLogin } from '../../../utils/steps-with-required-login';
+import { getUseMyDomainModeDestination } from '../../helpers/get-use-my-domain-mode-destination';
 import { withLocale } from '../../helpers/with-locale';
 import { STEPS } from '../../internals/steps';
 import {
@@ -156,21 +157,12 @@ const education: FlowV2< typeof initialize > = {
 				}
 
 				case STEPS.USE_MY_DOMAIN.slug: {
-					if (
-						providedDependencies &&
-						'mode' in providedDependencies &&
-						providedDependencies.mode &&
-						providedDependencies.domain
-					) {
-						const destination = addQueryArgs( 'use-my-domain', {
-							...getQueryArgs( window.location.href ),
-							step: providedDependencies.mode,
-							initialQuery: providedDependencies.domain,
-						} );
+					const modeDestination = getUseMyDomainModeDestination( providedDependencies );
+					if ( modeDestination ) {
 						return navigate(
-							destination as typeof currentStepSlug,
+							modeDestination.destination as typeof currentStepSlug,
 							undefined,
-							Boolean( providedDependencies.replace )
+							modeDestination.replace
 						);
 					}
 
