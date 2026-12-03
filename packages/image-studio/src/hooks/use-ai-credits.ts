@@ -109,7 +109,8 @@ function getSitePurchaseOptions(
 
 /**
  * Resolves to undefined when the site is not on AI credits or the request is aborted, and to
- * null when the request fails in a way that may pass, as a 5xx or a network error does.
+ * null when the request fails in a way that may pass, as a 5xx, a network error or an
+ * unreadable answer does.
  */
 async function fetchSiteCredits(
 	blogId: number,
@@ -169,7 +170,7 @@ export interface AiCreditsState {
  * focus or comes back online, as after buying credits in checkout's tab; each turn's final
  * update brings the next one. Only one read runs at a time. Pages the host says aren't
  * metered don't ask; a turn's balance still shows. A 404 means the site isn't on AI credits.
- * A 5xx or a network error is tried again a few times.
+ * A 5xx, a network error or an unreadable answer is tried again a few times.
  * @param options              - Hook options
  * @param options.mode         - Image Studio mode ('edit' or 'generate') for tracking
  * @param options.authProvider - The agent's credentials, once its config has loaded
@@ -342,6 +343,7 @@ export function useAiCredits( {
 		}
 		const token = { isCancelled: false };
 		checkToken.current = token;
+		const pendingRetry = retry.current;
 		const timeout = setTimeout( () => setIsLoading( false ), SITE_CREDITS_TIMEOUT_MS );
 		checkCredits( 'open' ).then( () => clearTimeout( timeout ) );
 
@@ -357,8 +359,8 @@ export function useAiCredits( {
 
 		return () => {
 			token.isCancelled = true;
-			clearTimeout( retry.current.timer );
-			retry.current.attempt = 0;
+			clearTimeout( pendingRetry.timer );
+			pendingRetry.attempt = 0;
 			runningCheck.current?.abort();
 			runningCheck.current = undefined;
 			clearTimeout( timeout );
