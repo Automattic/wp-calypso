@@ -46,6 +46,7 @@ import {
 import { useSelector } from 'calypso/state';
 import { isUserLoggedIn } from 'calypso/state/current-user/selectors';
 import { getProductsList } from 'calypso/state/products-list/selectors/get-products-list';
+import { getUseMyDomainModeDestination } from '../../helpers/get-use-my-domain-mode-destination';
 import { STEPS } from '../../internals/steps';
 import { ProcessingResult } from '../../internals/steps-repository/processing-step/constants';
 import { getLaunchSiteSteps } from './get-launch-site-steps';
@@ -471,17 +472,12 @@ const launchSiteFlow: FlowV2< typeof initialize > = {
 				}
 
 				case STEPS.USE_MY_DOMAIN.slug: {
-					if ( providedDependencies && 'mode' in providedDependencies ) {
-						const destination = addQueryArgs( STEPS.USE_MY_DOMAIN.slug, {
-							...getQueryArgs( window.location.href ),
-							step: providedDependencies.mode,
-							initialQuery: providedDependencies.domain,
-						} );
-
+					const modeDestination = getUseMyDomainModeDestination( providedDependencies );
+					if ( modeDestination ) {
 						return navigate(
-							destination as typeof currentStepSlug,
+							modeDestination.destination as typeof currentStepSlug,
 							undefined,
-							Boolean( providedDependencies.replace )
+							modeDestination.replace
 						);
 					}
 
