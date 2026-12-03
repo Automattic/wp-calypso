@@ -1,7 +1,6 @@
 import { act, render, screen } from '@testing-library/react';
 import { vi } from 'vitest';
 import { creditSnapshot } from '../../utils/__tests__/fixtures/credit-snapshot';
-import { localNumber } from '../../utils/__tests__/fixtures/local-number';
 import { buildLiveCreditsStatus } from '../../utils/live-credits';
 import { CreditsAnswer, CreditsMessage } from '../credits-answer';
 
@@ -96,16 +95,12 @@ describe( 'CreditsAnswer', () => {
 			<CreditsAnswer { ...answer } status={ personal } actions={ [ upgrade, addCredits ] } />
 		);
 
-		expect( screen.getByText( 'Need more credits? Choose an option:' ) ).toBeVisible();
-		expect( screen.getByText( /all Premium features/ ) ).toHaveTextContent(
-			`Upgrade to Premium: ${ localNumber( 30000 ) } credits every month instead of ${ localNumber(
-				10000
-			) }, plus all Premium features.`
-		);
-		expect( screen.getByText( /one time/ ) ).toHaveTextContent(
-			`Add credits: ${ localNumber( 100000 ) } extra credits, one time. They never expire.`
-		);
-		expect( screen.queryByText( /hosting plan|Need more\?/ ) ).not.toBeInTheDocument();
+		expect(
+			screen.getByText(
+				'Upgrade to Premium plan with 30k monthly credits included, or add 100k one-time credits.'
+			)
+		).toBeVisible();
+		expect( screen.queryByText( /hosting plan|Need more/ ) ).not.toBeInTheDocument();
 		const link = screen.getByRole( 'link', { name: 'Upgrade' } );
 		expect( link ).toHaveAttribute( 'href', upgrade.href );
 		expect( link ).toHaveAttribute( 'target', '_blank' );
@@ -130,31 +125,28 @@ describe( 'CreditsAnswer', () => {
 		);
 		render( <CreditsAnswer { ...answer } status={ premium } actions={ [ upgrade ] } /> );
 
-		expect( screen.getByText( /all Business features/ ) ).toHaveTextContent(
-			`Upgrade to Business: ${ localNumber( 100000 ) } credits every month instead of ${ localNumber(
-				30000
-			) }, plus all Business features.`
-		);
+		expect(
+			screen.getByText( 'Upgrade to Business plan with 100k monthly credits included.' )
+		).toBeVisible();
 	} );
 
 	// A balance from before the server named the plan.
 	it( 'offers a general upgrade when the balance names no plan', () => {
-		render( <CreditsAnswer { ...answer } actions={ [ upgrade ] } /> );
+		render( <CreditsAnswer { ...answer } actions={ [ upgrade, addCredits ] } /> );
 
-		expect( screen.getByText( /more credits every month/ ) ).toHaveTextContent(
-			'Upgrade your plan: more credits every month.'
-		);
+		expect(
+			screen.getByText(
+				'Upgrade to a higher plan with more monthly credits included, or add 100k one-time credits.'
+			)
+		).toBeVisible();
 		expect( screen.getByRole( 'link', { name: 'Upgrade' } ) ).toBeVisible();
 	} );
 
 	it( 'offers only a credits pack where there is no upgrade', () => {
 		render( <CreditsAnswer { ...answer } actions={ [ addCredits ] } /> );
 
-		expect( screen.getByText( /one time/ ) ).toHaveTextContent(
-			`Add credits: ${ localNumber( 100000 ) } extra credits, one time. They never expire.`
-		);
+		expect( screen.getByText( 'Add 100k one-time credits.' ) ).toBeVisible();
 		expect( screen.getByRole( 'link', { name: 'Add credits' } ) ).toBeVisible();
-		expect( screen.queryByText( /Choose an option/ ) ).not.toBeInTheDocument();
 		expect( screen.queryByRole( 'link', { name: /Upgrade/ } ) ).not.toBeInTheDocument();
 	} );
 
@@ -162,14 +154,14 @@ describe( 'CreditsAnswer', () => {
 		render( <CreditsAnswer { ...answer } purchaseHint="Ask a site admin to add more." /> );
 
 		expect( screen.getByText( 'Ask a site admin to add more.' ) ).toBeVisible();
-		expect( screen.queryByText( /They never expire/ ) ).not.toBeInTheDocument();
+		expect( screen.queryByText( /one-time/ ) ).not.toBeInTheDocument();
 		expect( screen.queryByRole( 'link' ) ).not.toBeInTheDocument();
 	} );
 
 	it( 'offers nothing when it isn’t known who may buy', () => {
 		render( <CreditsAnswer { ...answer } /> );
 
-		expect( screen.queryByText( /every month|They never expire/ ) ).not.toBeInTheDocument();
+		expect( screen.queryByText( /monthly credits|one-time/ ) ).not.toBeInTheDocument();
 		expect( screen.queryByRole( 'link' ) ).not.toBeInTheDocument();
 	} );
 

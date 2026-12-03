@@ -61,7 +61,7 @@ function isCreditsPlanTier( value: unknown ): value is CreditsPlanTier {
 	);
 }
 
-/** Drops an upgrade with no more credits than the site has now, which "instead of N" can't describe. */
+/** Drops an upgrade with no more credits than the site has now: the offer sells the upgrade on its credits. */
 function parseUpgrade(
 	snapshot: Record< string, unknown >,
 	limit: number

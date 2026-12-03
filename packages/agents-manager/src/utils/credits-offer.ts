@@ -1,53 +1,74 @@
 import { __, sprintf } from '@wordpress/i18n';
+import { formatCreditsShort, type CreditsStatus } from './credits';
 import { CREDITS_TOP_UP_AMOUNT, type CreditsPurchaseKind } from './live-credits';
-import type { CreditsStatus } from './credits';
+
+type CreditsUpgrade = CreditsStatus[ 'upgrade' ];
 
 /**
- * What a purchase gets, as one sentence with its lead-in wrapped in `<strong>` for
- * `createInterpolateElement()`. Each plan has its own, so translators never see a plan name put into one.
+ * One sentence for the purchases offered, joined by "or" so two read as a choice. Each plan and
+ * combination has its own sentence, so translators never see a plan name or a clause put into one.
  */
-export function getCreditsOffer( kind: CreditsPurchaseKind, status: CreditsStatus ): string {
-	if ( kind === 'top_up' ) {
+export function getCreditsOffer( kinds: CreditsPurchaseKind[], status: CreditsStatus ): string {
+	const pack = formatCreditsShort( CREDITS_TOP_UP_AMOUNT );
+	if ( ! kinds.includes( 'upgrade' ) ) {
 		return sprintf(
-			/* translators: %s: the credits in one pack, e.g. "100,000" */
-			__(
-				'<strong>Add credits:</strong> %s extra credits, one time. They never expire.',
-				__i18n_text_domain__
-			),
-			CREDITS_TOP_UP_AMOUNT.toLocaleString()
+			/* translators: %s: the credits in one pack, in short form, e.g. "100k" */
+			__( 'Add %s one-time credits.', __i18n_text_domain__ ),
+			pack
 		);
 	}
+	return kinds.includes( 'top_up' )
+		? getUpgradeOrTopUpOffer( status.upgrade, pack )
+		: getUpgradeOffer( status.upgrade );
+}
 
-	const current = status.pools.find( ( pool ) => pool.id === 'plan' )?.total;
-	if ( status.upgrade && current !== undefined ) {
-		const monthly = status.upgrade.monthlyCredits.toLocaleString();
-		const now = current.toLocaleString();
-		switch ( status.upgrade.planTier ) {
-			case 'premium':
-				return sprintf(
-					/* translators: %1$s: the Premium plan's monthly credits, e.g. "30,000"; %2$s: the site's monthly credits now, e.g. "10,000" */
-					__(
-						'<strong>Upgrade to Premium:</strong> %1$s credits every month instead of %2$s, plus all Premium features.',
-						__i18n_text_domain__
-					),
-					monthly,
-					now
-				);
-			case 'business':
-				return sprintf(
-					/* translators: %1$s: the Business plan's monthly credits, e.g. "100,000"; %2$s: the site's monthly credits now, e.g. "30,000" */
-					__(
-						'<strong>Upgrade to Business:</strong> %1$s credits every month instead of %2$s, plus all Business features.',
-						__i18n_text_domain__
-					),
-					monthly,
-					now
-				);
-		}
+function getUpgradeOrTopUpOffer( upgrade: CreditsUpgrade, pack: string ): string {
+	switch ( upgrade?.planTier ) {
+		case 'premium':
+			return sprintf(
+				/* translators: %1$s: the Premium plan's monthly credits, in short form, e.g. "30k"; %2$s: the credits in one pack, e.g. "100k" */
+				__(
+					'Upgrade to Premium plan with %1$s monthly credits included, or add %2$s one-time credits.',
+					__i18n_text_domain__
+				),
+				formatCreditsShort( upgrade.monthlyCredits ),
+				pack
+			);
+		case 'business':
+			return sprintf(
+				/* translators: %1$s: the Business plan's monthly credits, in short form, e.g. "100k"; %2$s: the credits in one pack, e.g. "100k" */
+				__(
+					'Upgrade to Business plan with %1$s monthly credits included, or add %2$s one-time credits.',
+					__i18n_text_domain__
+				),
+				formatCreditsShort( upgrade.monthlyCredits ),
+				pack
+			);
 	}
-
-	return __(
-		'<strong>Upgrade your plan:</strong> more credits every month.',
-		__i18n_text_domain__
+	return sprintf(
+		/* translators: %s: the credits in one pack, in short form, e.g. "100k" */
+		__(
+			'Upgrade to a higher plan with more monthly credits included, or add %s one-time credits.',
+			__i18n_text_domain__
+		),
+		pack
 	);
+}
+
+function getUpgradeOffer( upgrade: CreditsUpgrade ): string {
+	switch ( upgrade?.planTier ) {
+		case 'premium':
+			return sprintf(
+				/* translators: %s: the Premium plan's monthly credits, in short form, e.g. "30k" */
+				__( 'Upgrade to Premium plan with %s monthly credits included.', __i18n_text_domain__ ),
+				formatCreditsShort( upgrade.monthlyCredits )
+			);
+		case 'business':
+			return sprintf(
+				/* translators: %s: the Business plan's monthly credits, in short form, e.g. "100k" */
+				__( 'Upgrade to Business plan with %s monthly credits included.', __i18n_text_domain__ ),
+				formatCreditsShort( upgrade.monthlyCredits )
+			);
+	}
+	return __( 'Upgrade to a higher plan with more monthly credits included.', __i18n_text_domain__ );
 }

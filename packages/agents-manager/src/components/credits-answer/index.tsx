@@ -1,5 +1,5 @@
 import { Button, VisuallyHidden } from '@wordpress/components';
-import { createInterpolateElement, useEffect, useState } from '@wordpress/element';
+import { useEffect, useState } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
 import { type CreditsStatus, formatCreditsShort } from '../../utils/credits';
 import { getCreditsAnswerSummary, getTopUpCreditsRemaining } from '../../utils/credits-command';
@@ -38,7 +38,7 @@ export function CreditsMessage( { text, createdAt }: { text: string; createdAt: 
 
 /**
  * The thread's answer to `/credits`: a card with a table of where the site's credits stand, as of the
- * ask, and below it what each purchase the person can make gets, or who to ask.
+ * ask, and below it what the purchases the person can make get, or who to ask.
  */
 export function CreditsAnswer( { status, resetDate, actions, purchaseHint, createdAt }: Props ) {
 	const plan = status.pools.find( ( pool ) => pool.id === 'plan' );
@@ -109,16 +109,14 @@ export function CreditsAnswer( { status, resetDate, actions, purchaseHint, creat
 				</table>
 				{ ( actions.length > 0 || purchaseHint ) && (
 					<div className="agents-manager-credits-answer__offers">
-						{ actions.length > 1 && (
-							<p>{ __( 'Need more credits? Choose an option:', __i18n_text_domain__ ) }</p>
-						) }
-						{ actions.map( ( action ) => (
-							<p key={ action.kind }>
-								{ createInterpolateElement( getCreditsOffer( action.kind, status ), {
-									strong: <strong />,
-								} ) }
+						{ actions.length > 0 && (
+							<p>
+								{ getCreditsOffer(
+									actions.map( ( action ) => action.kind ),
+									status
+								) }
 							</p>
-						) ) }
+						) }
 						{ purchaseHint && <p>{ purchaseHint }</p> }
 						{ actions.length > 0 && (
 							<div className="agents-manager-credits-answer__actions">
@@ -132,6 +130,7 @@ export function CreditsAnswer( { status, resetDate, actions, purchaseHint, creat
 										target={ action.target }
 										rel={ action.rel }
 										onClick={ action.onClick }
+										__next40pxDefaultSize
 									>
 										{ action.label }
 									</Button>

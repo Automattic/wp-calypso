@@ -73,6 +73,7 @@
 	}
 
 	.agents-manager-credits-answer__actions {
+		align-self: stretch;
 		margin-top: 4px;
 	}
 }
@@ -86,6 +87,8 @@
 // The buttons as the credits popover draws them: wp's blue and outlined defaults read badly on
 // the chat's dark panel.
 .agents-manager-credits-answer__actions .components-button {
+	flex: 1 1 0;
+	justify-content: center;
 	border-radius: 4px;
 	&.is-primary {
 		background-color: var( --color-primary );
