@@ -3,9 +3,13 @@ import { formatNumberCompact } from '@automattic/number-formatters';
 import clsx from 'clsx';
 import { translate } from 'i18n-calypso';
 import PropTypes from 'prop-types';
+import ReaderAuthorLink from 'calypso/blocks/reader-author-link';
 import ReaderSiteStreamLink from 'calypso/blocks/reader-site-stream-link';
 import AutoDirection from 'calypso/components/auto-direction';
+import { areEqualIgnoringWhitespaceAndCase } from 'calypso/lib/string';
 import { getPostIcon } from 'calypso/reader/get-helpers';
+import { isAuthorNameBlocked } from 'calypso/reader/lib/author-name-blocklist';
+import { getStreamUrl } from 'calypso/reader/route';
 import { recordPermalinkClick } from 'calypso/reader/stats';
 import ReaderFullPostHeaderMeta from './header-meta';
 import ReaderFullPostHeaderPlaceholder from './placeholders/header';
@@ -43,6 +47,10 @@ const ReaderFullPostHeader = ( {
 	const isDefaultLayout = layout === 'default';
 	const iconSrc = getPostIcon( post );
 	const displaySiteName = siteName;
+	const showAuthorLink =
+		author?.name &&
+		! isAuthorNameBlocked( author.name ) &&
+		! areEqualIgnoringWhitespaceAndCase( String( siteName ), String( author.name ) );
 
 	/* eslint-disable react/jsx-no-target-blank */
 	return (
@@ -109,6 +117,18 @@ const ReaderFullPostHeader = ( {
 							>
 								{ displaySiteName }
 							</ReaderSiteStreamLink>
+						</span>
+					) }
+					{ showAuthorLink && (
+						<span className="reader-full-post__header-author">
+							<ReaderAuthorLink
+								className="reader-full-post__header-author-link"
+								author={ author }
+								siteUrl={ getStreamUrl( feedId, siteId ) }
+								post={ post }
+							>
+								{ author.name }
+							</ReaderAuthorLink>
 						</span>
 					) }
 					{ followCount && (
