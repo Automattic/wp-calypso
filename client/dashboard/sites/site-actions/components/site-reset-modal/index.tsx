@@ -9,7 +9,6 @@ import {
 	__experimentalText as Text,
 	__experimentalVStack as VStack,
 	Button,
-	ExternalLink,
 	Modal,
 } from '@wordpress/components';
 import { useDispatch } from '@wordpress/data';
@@ -17,8 +16,9 @@ import { DataForm } from '@wordpress/dataviews';
 import { createInterpolateElement } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
 import { store as noticesStore } from '@wordpress/notices';
-import { Progress } from '@wordpress/ui';
-import { useEffect, useState, useCallback, useId } from 'react';
+import { Link, Progress } from '@wordpress/ui';
+import { useEffect, useState, useId } from 'react';
+import { withSnackbar } from '../../../../app/snackbars/with-snackbar';
 import { ButtonStack } from '../../../../components/button-stack';
 import Notice from '../../../../components/notice';
 import { wpcomLink } from '../../../../utils/link';
@@ -110,8 +110,7 @@ function SiteResetContent( {
 							'Before resetting your site, consider <link>exporting your content as a backup</link>.'
 						),
 						{
-							// @ts-expect-error children prop is injected by createInterpolateElement
-							link: <ExternalLink href={ wpcomLink( `/export/${ siteDomain }` ) } />,
+							link: <Link openInNewTab href={ wpcomLink( `/export/${ siteDomain }` ) } />,
 						}
 					) }
 				</Text>
@@ -191,25 +190,25 @@ export default function SiteResetModal( { site, onClose }: { site: Site; onClose
 	};
 
 	const { data: resetStatus, refetch: refetchResetStatus } = useQuery( statusQuery );
-	const { mutate, isPending: isMutationPending } = useMutation( siteResetMutation( site.ID ) );
 
-	const showSuccessNotice = useCallback( () => {
-		createSuccessNotice(
-			sprintf(
-				/* translators: %s: site domain */
-				__( '%s has been reset.' ),
-				site.slug
-			),
-			{ type: 'snackbar' }
-		);
-	}, [ createSuccessNotice, site.slug ] );
+	const successMessage = sprintf(
+		/* translators: %s: site domain */
+		__( '%s has been reset.' ),
+		site.slug
+	);
+	const { mutate, isPending: isMutationPending } = useMutation(
+		withSnackbar( siteResetMutation( site.ID ), {
+			// Atomic sites finish resetting after the request, once the polled status completes.
+			success: site.is_wpcom_atomic ? undefined : successMessage,
+		} )
+	);
 
 	useEffect( () => {
 		if ( resetStatus?.status === 'completed' ) {
-			showSuccessNotice();
+			createSuccessNotice( successMessage, { type: 'snackbar' } );
 			onClose();
 		}
-	}, [ resetStatus?.status, showSuccessNotice, onClose ] );
+	}, [ resetStatus?.status, createSuccessNotice, successMessage, onClose ] );
 
 	if ( ! siteContentSummary || ! resetStatus ) {
 		return null;
@@ -225,7 +224,6 @@ export default function SiteResetModal( { site, onClose }: { site: Site; onClose
 				if ( site.is_wpcom_atomic ) {
 					refetchResetStatus();
 				} else {
-					showSuccessNotice();
 					onClose();
 				}
 			},

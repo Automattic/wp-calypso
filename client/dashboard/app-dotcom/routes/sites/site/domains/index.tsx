@@ -1,17 +1,13 @@
 import { domainsQuery, siteBySlugQuery, siteRedirectQuery } from '@automattic/api-queries';
 import { useQueryClient, useSuspenseQuery } from '@tanstack/react-query';
-import { Link, useNavigate } from '@tanstack/react-router';
+import { useNavigate } from '@tanstack/react-router';
 import { createInterpolateElement } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
 import { useCallback, useMemo, useState } from 'react';
 import { useAuth } from '../../../../../app/auth';
 import { usePersistentView } from '../../../../../app/hooks/use-persistent-view';
 import { PerformanceTrackerStop } from '../../../../../app/performance-tracking';
-import {
-	siteRoute,
-	siteDomainsRoute,
-	siteSettingsRedirectRoute,
-} from '../../../../../app/router/sites';
+import { siteDomainsRoute, siteSettingsRedirectRoute } from '../../../../../app/router/sites';
 import {
 	DataViews,
 	DataViewsActionModal,
@@ -22,6 +18,7 @@ import { Notice } from '../../../../../components/notice';
 import { PageHeader } from '../../../../../components/page-header';
 import PageLayout from '../../../../../components/page-layout';
 import { usePendingPrimaryDomain } from '../../../../../components/pending-primary-domain-notice';
+import RouterLink from '../../../../../components/router-link';
 import AddDomainButton from '../../../../../domains/add-domain-button';
 import {
 	DOMAINS_TABLE_CLASS_NAME,
@@ -54,9 +51,8 @@ function getDomainId( domain: DomainSummary ) {
 	return `${ domain.domain }-${ domain.blog_id }`;
 }
 
-function SiteDomains() {
+function SiteDomains( { siteSlug }: { siteSlug: string } ) {
 	const queryClient = useQueryClient();
-	const { siteSlug } = siteRoute.useParams();
 	const { user } = useAuth();
 	const { data: site } = useSuspenseQuery( siteBySlugQuery( siteSlug ) );
 	const { data: siteDomains } = useSuspenseQuery( {
@@ -172,7 +168,7 @@ function SiteDomains() {
 										site: <b>{ site.slug }</b>,
 										redirect: <b>{ redirect.location }</b>,
 										link: (
-											<Link
+											<RouterLink
 												to={ siteSettingsRedirectRoute.fullPath }
 												params={ { siteSlug: site.slug } }
 											/>

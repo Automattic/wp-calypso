@@ -119,11 +119,14 @@ describe( '<AgencyOnboardingTour>', () => {
 			nock( API )
 				.post( '/rest/v1.1/me/preferences' )
 				.query( true )
-				.reply( ( _uri, _body, callback ) => {
-					respond = () =>
-						callback( null, [ 200, { calypso_preferences: { [ PREFERENCE ]: 'sites' } } ] );
-					resolve();
-				} );
+				.reply(
+					() =>
+						new Promise( ( reply ) => {
+							respond = () =>
+								reply( [ 200, { calypso_preferences: { [ PREFERENCE ]: 'sites' } } ] );
+							resolve();
+						} )
+				);
 		} );
 		const { router } = renderTour();
 

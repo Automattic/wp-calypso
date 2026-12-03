@@ -1,15 +1,14 @@
-import { Link, useParams } from '@tanstack/react-router';
 import {
 	__experimentalText as Text,
 	__experimentalHStack as HStack,
 	__experimentalVStack as VStack,
-	ExternalLink,
 	Tooltip,
 } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
-import { Badge } from '@wordpress/ui';
+import { Badge, Link } from '@wordpress/ui';
 import { useMemo } from 'react';
 import { useLocale } from '../../../app/locale';
+import RouterLink from '../../../components/router-link';
 import TimeSince from '../../../components/time-since';
 import { BranchDisplay } from '../components/branch-display';
 import {
@@ -21,18 +20,19 @@ import type { DeploymentRunWithDeploymentInfo } from '@automattic/api-core';
 import type { Field } from '@wordpress/dataviews';
 
 interface FilterOptions {
+	siteSlug: string;
 	repositoryFilter?: string;
 	repositoryOptions: { value: string; label: string }[];
 	userNameOptions: { value: string; label: string }[];
 }
 
 export function useFields( {
+	siteSlug,
 	repositoryFilter,
 	repositoryOptions = [],
 	userNameOptions = [],
 }: FilterOptions ): Field< DeploymentRunWithDeploymentInfo >[] {
 	const locale = useLocale();
-	const { siteSlug } = useParams( { strict: false } ) as { siteSlug: string };
 	return useMemo(
 		() => [
 			{
@@ -50,11 +50,11 @@ export function useFields( {
 					const [ , repo ] = item.repository_name.split( '/' );
 
 					return (
-						<Link
+						<RouterLink
 							to={ `/sites/${ siteSlug }/settings/repositories/manage/${ item.code_deployment_id }` }
 						>
 							{ repo }
-						</Link>
+						</RouterLink>
 					);
 				},
 			},
@@ -86,13 +86,14 @@ export function useFields( {
 								{ commit_message }
 							</Text>
 							<HStack spacing={ 3 } alignment="left" style={ { width: 'max-content' } }>
-								<ExternalLink
+								<Link
+									openInNewTab
 									href={ `https://github.com/${ installation }/${ repo }/commit/${ commit_sha }` }
 								>
 									<Text as="code" size="small" style={ { color: 'inherit' } }>
 										{ shortSha }
 									</Text>
-								</ExternalLink>
+								</Link>
 								<BranchDisplay branchName={ item.branch_name } />
 								<HStack spacing={ 1.5 } alignment="left" expanded={ false }>
 									<img

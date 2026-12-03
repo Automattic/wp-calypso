@@ -15,7 +15,11 @@ vi.mock( '@automattic/shopping-cart', async () => ( {
 	) ),
 	useShoppingCart: vi.fn(),
 } ) );
-vi.mock( 'calypso/my-sites/checkout/use-cart-key', () => ( { default: () => 'no-site' } ) );
+vi.mock( 'calypso/my-sites/checkout/src/hooks/use-checkout-host', () => ( {
+	useCheckoutCartKey: () => 'no-site',
+	useCheckoutSiteId: () => null,
+	useCheckoutUser: () => null,
+} ) );
 
 const yearly: WPCOMProductVariant = {
 	priceInteger: 12000,

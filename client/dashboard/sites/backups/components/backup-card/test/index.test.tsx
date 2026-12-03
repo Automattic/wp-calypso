@@ -32,6 +32,13 @@ function mockBackups( {
 		.reply( 200, { current: { orderedItems: lastSuccessful } } );
 }
 
+function mockSiteTimezone( timezone_string: string ) {
+	nock( 'https://public-api.wordpress.com' )
+		.get( `/rest/v1.4/sites/${ site.ID }/settings` )
+		.query( true )
+		.reply( 200, { settings: { timezone_string, gmt_offset: 0 } } );
+}
+
 const failedBackup = {
 	name: 'rewind__backup_error',
 	published: new Date().toISOString(),
@@ -60,6 +67,29 @@ describe( '<BackupCard>', () => {
 		render( <BackupCard site={ site } /> );
 
 		expect( await screen.findByRole( 'heading', { name: '2h ago' } ) ).toBeVisible();
+	} );
+
+	test( 'shows the time of the last backup in the site time zone', async () => {
+		mockSiteTimezone( 'Asia/Kathmandu' );
+		mockBackups( {
+			latest: [ { name: 'rewind__backup_complete_full', published: '2026-01-15T09:00:00Z' } ],
+		} );
+
+		render( <BackupCard site={ site } /> );
+
+		expect( await screen.findByText( 'January 15, 2026 at 2:45 PM GMT+05:45' ) ).toBeVisible();
+	} );
+
+	test( 'shows the date of an older backup in the site time zone', async () => {
+		mockSiteTimezone( 'Pacific/Kiritimati' );
+		mockBackups( {
+			latest: [ { name: 'rewind__backup_complete_full', published: '2026-01-15T12:00:00Z' } ],
+		} );
+
+		render( <BackupCard site={ site } /> );
+
+		// 2:00 AM on January 16 in UTC+14:00.
+		expect( await screen.findByRole( 'heading', { name: 'Jan 16, 2026' } ) ).toBeVisible();
 	} );
 
 	test( 'shows a failed backup with the time of the last successful one', async () => {

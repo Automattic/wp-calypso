@@ -1,13 +1,18 @@
 import { HostingFeatures } from '@automattic/api-core';
 import { siteBySlugQuery } from '@automattic/api-queries';
+import { isEnabled } from '@automattic/calypso-config';
 import { isSupportSession } from '@automattic/calypso-support-session';
 import { useQuery } from '@tanstack/react-query';
-import { __experimentalVStack as VStack } from '@wordpress/components';
+import {
+	__experimentalHStack as HStack,
+	__experimentalVStack as VStack,
+} from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
 import {
 	backup,
 	category,
 	chartBar,
+	cloud,
 	code,
 	formatListBullets,
 	globe,
@@ -19,6 +24,7 @@ import {
 	siteRoute,
 	siteOverviewRoute,
 	siteDeploymentsRoute,
+	siteEdgeRulesRoute,
 	sitePerformanceRoute,
 	siteMonitoringRoute,
 	siteLogsRoute,
@@ -33,6 +39,7 @@ import {
 	SidebarMenu,
 	SidebarMenuItem,
 } from '../../components/sidebar';
+import { UnreleasedBadge } from '../../components/unreleased-badge';
 import { wpcomLink } from '../../utils/link';
 import { hasHostingFeature } from '../../utils/site-features';
 import { isSiteMigrationInProgress } from '../../utils/site-status';
@@ -188,6 +195,16 @@ function SiteMenuSidebar( { site }: { site: Site } ) {
 						{ __( 'Scan' ) }
 					</SidebarMenuItem>
 				) ) }
+			{ isEnabled( 'hosting/edge-rules' ) &&
+				isAvailable( siteEdgeRulesRoute ) &&
+				siteTypeSupports.edgeRules && (
+					<SidebarMenuItem icon={ cloud } to={ `/sites/${ siteSlug }/edge-rules` }>
+						<HStack as="span" spacing={ 2 } justify="flex-start" expanded={ false }>
+							<span>{ __( 'Edge rules' ) }</span>
+							<UnreleasedBadge />
+						</HStack>
+					</SidebarMenuItem>
+				) }
 			{ isAvailable( siteDeploymentsRoute ) && siteTypeSupports.deployments && (
 				<SidebarMenuItem icon={ code } to={ `/sites/${ siteSlug }/deployments` }>
 					{ __( 'Deployments' ) }

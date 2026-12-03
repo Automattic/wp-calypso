@@ -13,6 +13,9 @@
 			"schemes": [ "wpdesktop" ]
 		}
 	],
+	"electronFuses": {
+		"grantFileProtocolExtraPrivileges": false
+	},
 	"win": {
 		"icon": "./resource/icon.ico",
 		"target": [

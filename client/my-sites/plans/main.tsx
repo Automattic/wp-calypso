@@ -158,10 +158,12 @@ class PlansComponent extends Component< Props > {
 	}
 
 	redirectIfInvalidPlanInterval() {
-		const { selectedSite } = this.props;
+		const { selectedSite, context } = this.props;
 
 		if ( this.isInvalidPlanInterval() ) {
-			page.redirect( '/plans/yearly/' + selectedSite?.slug );
+			// Keep the query, e.g. the source of an agent's upgrade link.
+			const query = context.querystring ? `?${ context.querystring }` : '';
+			page.redirect( `/plans/yearly/${ selectedSite?.slug }${ query }` );
 		}
 	}
 

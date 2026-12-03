@@ -313,7 +313,7 @@ describe( 'User email signup step', () => {
 
 			const { container } = renderUserStep();
 
-			expect( container.getElementsByClassName( 'signup-brand-panel' ) ).toHaveLength( 0 );
+			expect( container.getElementsByClassName( 'brand-panel' ) ).toHaveLength( 0 );
 			expect( screen.getByLabelText( 'Email address' ) ).toBeVisible();
 			expect( screen.queryByRole( 'button', { name: /Continue with email/i } ) ).toBeNull();
 		} );
@@ -324,7 +324,7 @@ describe( 'User email signup step', () => {
 			);
 
 			expect( container.getElementsByClassName( 'signup-slider' ) ).toHaveLength( 1 );
-			expect( container.getElementsByClassName( 'signup-brand-panel' ) ).toHaveLength( 0 );
+			expect( container.getElementsByClassName( 'brand-panel' ) ).toHaveLength( 0 );
 		} );
 	} );
 

@@ -21,11 +21,29 @@ vi.mock( 'calypso/state/current-user/actions', async () => ( {
 	fetchCurrentUser: vi.fn( () => ( { type: 'TEST_FETCH_CURRENT_USER' } ) ),
 } ) );
 
+// Lets a test act as a locale where the new strings aren't translated yet.
+const translations = vi.hoisted( () => ( { available: true } ) );
+vi.mock( '@automattic/i18n-utils', async () => ( {
+	...( await vi.importActual< typeof import( '@automattic/i18n-utils' ) >(
+		'@automattic/i18n-utils'
+	) ),
+	useHasEnTranslation: () => () => translations.available,
+} ) );
+
 // Short waits between the checks after a confirmation, so the tests don't sit through seconds.
 vi.mock( '../constants', () => ( { CONFIRMED_RECHECK_DELAYS_MS: [ 0, 10, 20, 30 ] } ) );
 
 const ELIGIBILITY_PATH = '/wpcom/v2/me/student-plan-eligibility';
 const SEND_VERIFICATION_EMAIL_PATH = '/rest/v1.1/me/send-verification-email';
+const PURCHASES_PATH = '/rest/v1.2/upgrades';
+
+const studentPlanPurchase = {
+	ID: 1,
+	product_slug: 'wp_bundle_student_yearly',
+	subscription_status: 'active',
+	domain: 'myportfolio.blog',
+	site_slug: 'myportfolio.blog',
+};
 
 const mockApi = () => nock( 'https://public-api.wordpress.com:443' );
 
@@ -72,6 +90,7 @@ describe( 'StudentPlanEligibility', () => {
 	beforeAll( () => nock.disableNetConnect() );
 
 	afterEach( () => {
+		translations.available = true;
 		vi.clearAllMocks();
 		nock.cleanAll();
 	} );
@@ -97,7 +116,9 @@ describe( 'StudentPlanEligibility', () => {
 
 		const queryClient = render();
 
-		await screen.findByRole( 'heading', { name: 'The Student plan needs a school email' } );
+		await screen.findByRole( 'heading', {
+			name: 'You need a school email to get the Student plan',
+		} );
 		expect(
 			queryClient.getQueryCache().find( { queryKey: [ 'student-plan-eligibility' ] } )?.meta
 		).toEqual( { persist: false } );
@@ -120,11 +141,24 @@ describe( 'StudentPlanEligibility', () => {
 			).toBeVisible();
 			expect(
 				screen.getByText(
-					'Open the confirmation link we sent to student@mit.edu. This page continues on its own once your email is confirmed.'
+					'Open the confirmation link we sent to student@mit.edu. We’ll pick up where you left off as soon as you confirm your email.'
 				)
 			).toBeVisible();
 			expect( screen.getByRole( 'button', { name: 'Resend email' } ) ).toBeEnabled();
 			expect( submit ).not.toHaveBeenCalled();
+		} );
+
+		it( 'keeps the previous copy in a locale without the new string', async () => {
+			translations.available = false;
+			mockEligibility( 'unverified' );
+
+			render();
+
+			expect(
+				await screen.findByText(
+					'Open the confirmation link we sent to student@mit.edu. This page continues on its own once your email is confirmed.'
+				)
+			).toBeVisible();
 		} );
 
 		/**
@@ -318,54 +352,180 @@ describe( 'StudentPlanEligibility', () => {
 		} );
 	} );
 
-	it( 'explains the options to an account without a school email', async () => {
-		const submit = vi.fn();
-		mockEligibility( 'not_academic', 'gmail.com' );
+	describe( 'account without a school email', () => {
+		it( 'explains the options', async () => {
+			const submit = vi.fn();
+			mockEligibility( 'not_academic', 'gmail.com' );
 
-		render( { props: { navigation: { submit } }, email: 'student@gmail.com' } );
+			render( { props: { navigation: { submit } }, email: 'student@gmail.com' } );
 
-		expect(
-			await screen.findByRole( 'heading', { name: 'The Student plan needs a school email' } )
-		).toBeVisible();
-		expect(
-			screen.getByText(
-				'Your account uses student@gmail.com. To get the Student plan on your own, sign up with a school email ending in .edu, .ac.uk or .ac.jp.'
-			)
-		).toBeVisible();
-		expect( screen.getByRole( 'link', { name: 'Share with your teacher' } ) ).toHaveAttribute(
-			'href',
-			'https://wp.com/education'
-		);
-		expect( screen.getByRole( 'link', { name: 'Have an invitation code?' } ) ).toHaveAttribute(
-			'href',
-			'/setup/education'
-		);
-		expect(
-			screen.getByRole( 'link', { name: 'Continue with other WordPress.com plans' } )
-		).toHaveAttribute( 'href', '/setup/onboarding' );
-		expect( submit ).not.toHaveBeenCalled();
+			expect(
+				await screen.findByRole( 'heading', {
+					name: 'You need a school email to get the Student plan',
+				} )
+			).toBeVisible();
+			expect(
+				screen.getByText(
+					( _, element ) =>
+						element?.textContent ===
+						'You’re logged in as student@gmail.com. The Student plan needs an email ending in .edu, .ac.uk or .ac.jp.'
+				)
+			).toBeVisible();
+			expect( screen.getByText( 'student@gmail.com' ).tagName ).toBe( 'STRONG' );
+			expect(
+				screen.getByRole( 'link', { name: 'Update the email on my account' } )
+			).toHaveAttribute( 'href', '/me/account' );
+			expect(
+				screen.getByRole( 'link', { name: 'Ask your teacher to apply for your whole class' } )
+			).toHaveAttribute( 'href', 'https://wordpress.com/education/' );
+			expect( screen.getByRole( 'link', { name: 'Redeem it' } ) ).toHaveAttribute(
+				'href',
+				'/setup/education'
+			);
+			expect( screen.getByRole( 'link', { name: 'other WordPress.com plans' } ) ).toHaveAttribute(
+				'href',
+				'https://wordpress.com/pricing/'
+			);
+			expect( submit ).not.toHaveBeenCalled();
 
-		await userEvent.click( screen.getByRole( 'button', { name: 'Sign up with my school email' } ) );
+			await userEvent.click(
+				screen.getByRole( 'button', { name: 'Sign up with my school email' } )
+			);
 
-		expect( redirectToLogout ).toHaveBeenCalledWith( `${ window.location.origin }/setup/student` );
+			expect( redirectToLogout ).toHaveBeenCalledWith(
+				`${ window.location.origin }/setup/student`
+			);
+		} );
+
+		it( 'keeps the previous copy in a locale without the new strings', async () => {
+			translations.available = false;
+			mockEligibility( 'not_academic', 'gmail.com' );
+
+			render( { email: 'student@gmail.com' } );
+
+			expect(
+				await screen.findByRole( 'heading', { name: 'The Student plan needs a school email' } )
+			).toBeVisible();
+			expect(
+				screen.getByText(
+					'Your account uses student@gmail.com. To get the Student plan on your own, sign up with a school email ending in .edu, .ac.uk or .ac.jp.'
+				)
+			).toBeVisible();
+			expect( screen.getByRole( 'link', { name: 'Share with your teacher' } ) ).toHaveAttribute(
+				'href',
+				'https://wp.com/education'
+			);
+			expect( screen.getByRole( 'link', { name: 'Have an invitation code?' } ) ).toHaveAttribute(
+				'href',
+				'/setup/education'
+			);
+			expect(
+				screen.getByRole( 'link', { name: 'Continue with other WordPress.com plans' } )
+			).toHaveAttribute( 'href', '/setup/onboarding' );
+
+			await userEvent.click(
+				screen.getByRole( 'button', { name: 'Sign up with my school email' } )
+			);
+
+			expect( redirectToLogout ).toHaveBeenCalledWith(
+				`${ window.location.origin }/setup/student`
+			);
+		} );
 	} );
 
-	it( 'tells an account that already has the plan where to find it', async () => {
-		mockEligibility( 'already_owned' );
+	describe( 'account that already has the plan', () => {
+		it( 'names the account email and the site with the plan', async () => {
+			mockEligibility( 'already_owned' );
+			mockApi()
+				.get( PURCHASES_PATH )
+				.query( true )
+				.reply( 200, [
+					{ ...studentPlanPurchase, ID: 2, product_slug: 'personal-bundle', domain: 'other.blog' },
+					studentPlanPurchase,
+				] );
 
-		render();
+			render();
 
-		expect(
-			await screen.findByRole( 'heading', { name: 'You already have the Student plan' } )
-		).toBeVisible();
-		expect( screen.getByRole( 'link', { name: 'Go to my sites' } ) ).toHaveAttribute(
-			'href',
-			'/sites'
-		);
-		expect( screen.getByRole( 'link', { name: 'View purchases' } ) ).toHaveAttribute(
-			'href',
-			'/me/purchases'
-		);
+			expect(
+				await screen.findByRole( 'heading', { name: 'You already have the Student plan' } )
+			).toBeVisible();
+			const subText = await screen.findByText( /has an active Student plan for/ );
+			expect( subText ).toHaveTextContent(
+				'Your account (student@mit.edu) has an active Student plan for myportfolio.blog.'
+			);
+			expect( screen.getByText( 'myportfolio.blog', { selector: 'strong' } ) ).toBeVisible();
+			expect( screen.getByRole( 'link', { name: 'Go to my site' } ) ).toHaveAttribute(
+				'href',
+				'/home/myportfolio.blog'
+			);
+			expect( screen.getByRole( 'link', { name: 'View purchases' } ) ).toHaveAttribute(
+				'href',
+				'/me/purchases'
+			);
+		} );
+
+		it.each( [
+			{ case: 'no Student plan in the purchases', status: 200, body: [] },
+			{
+				case: 'only a removed Student plan',
+				status: 200,
+				body: [ { ...studentPlanPurchase, subscription_status: 'inactive' } ],
+			},
+			{ case: 'the purchases request fails', status: 500, body: { code: 'internal_server_error' } },
+		] )( 'names only the account email with $case', async ( { status, body } ) => {
+			mockEligibility( 'already_owned' );
+			const purchases = mockApi().get( PURCHASES_PATH ).query( true ).reply( status, body );
+
+			render();
+
+			await waitFor( () => expect( purchases.isDone() ).toBe( true ) );
+			expect(
+				await screen.findByText(
+					( _, element ) =>
+						element?.tagName === 'P' &&
+						element.textContent === 'Your account (student@mit.edu) has an active Student plan.'
+				)
+			).toBeVisible();
+			expect( screen.getByRole( 'link', { name: 'Go to my sites' } ) ).toHaveAttribute(
+				'href',
+				'/sites'
+			);
+			expect( screen.getByRole( 'link', { name: 'View purchases' } ) ).toHaveAttribute(
+				'href',
+				'/me/purchases'
+			);
+		} );
+
+		it( 'keeps the previous copy in a locale without the new strings', async () => {
+			translations.available = false;
+			mockEligibility( 'already_owned' );
+			mockApi().get( PURCHASES_PATH ).query( true ).reply( 200, [ studentPlanPurchase ] );
+
+			render();
+
+			expect(
+				await screen.findByText(
+					'Your account already has an active Student plan. You can find it with your sites and purchases.'
+				)
+			).toBeVisible();
+			expect( screen.getByRole( 'link', { name: 'Go to my sites' } ) ).toHaveAttribute(
+				'href',
+				'/sites'
+			);
+			expect( screen.queryByText( /Your account \(/ ) ).not.toBeInTheDocument();
+		} );
+
+		it( 'only reads the purchases for an account that has the plan', async () => {
+			mockEligibility( 'not_academic' );
+			const purchases = mockApi().get( PURCHASES_PATH ).query( true ).reply( 200, [] );
+
+			render();
+
+			await screen.findByRole( 'heading', {
+				name: 'You need a school email to get the Student plan',
+			} );
+			expect( purchases.isDone() ).toBe( false );
+		} );
 	} );
 
 	it( 'offers a retry when the check fails', async () => {

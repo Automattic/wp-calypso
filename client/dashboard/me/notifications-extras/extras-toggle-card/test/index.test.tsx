@@ -25,6 +25,7 @@ const defaultExtraSettings: Partial< WpcomNotificationSettings > = {
 	reports: false,
 	news_developer: false,
 	ai_tips: false,
+	wp_studio: false,
 	scheduled_updates: false,
 };
 
@@ -144,6 +145,7 @@ describe( 'ExtrasToggleCard', () => {
 				reports: true,
 				news_developer: true,
 				ai_tips: true,
+				wp_studio: true,
 				scheduled_updates: true,
 			},
 			'subscribe-all'

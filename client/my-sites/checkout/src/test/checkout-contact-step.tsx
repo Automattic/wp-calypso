@@ -5,8 +5,7 @@
 import { render, screen, waitFor } from '@testing-library/react';
 import { useViewportMatch } from '@wordpress/compose';
 import nock from 'nock';
-import { type Mock, vi } from 'vitest';
-import useCartKey from 'calypso/my-sites/checkout/use-cart-key';
+import { type Mock, onTestFinished, vi } from 'vitest';
 import { isMarketplaceProduct } from 'calypso/state/products-list/selectors';
 import { getPlansBySiteId } from 'calypso/state/sites/plans/selectors/get-plans-by-site';
 import { resetCheckoutStores } from '../lib/checkout-stores';
@@ -21,6 +20,7 @@ import {
 	mockGetVatInfoEndpoint,
 	countryList,
 	mockCachedContactDetailsEndpoint,
+	mockHeldCachedContactDetailsEndpoint,
 	mockGetPaymentMethodsEndpoint,
 	mockLogStashEndpoint,
 	mockPayPalConfigurationEndpoint,
@@ -32,8 +32,9 @@ import { MockCheckout } from './util/mock-checkout';
 import { setupUserNoPointerEvents } from './util/setup-user';
 import type { CartKey, ResponseCart } from '@automattic/shopping-cart';
 
+const BEFORE_PREFILL_FALLBACK_MS = 400;
+
 vi.mock( 'calypso/state/sites/plans/selectors/get-plans-by-site' );
-vi.mock( 'calypso/my-sites/checkout/use-cart-key' );
 vi.mock( 'calypso/lib/analytics/utils/refresh-country-code-cookie-gdpr' );
 vi.mock( 'calypso/state/products-list/selectors/is-marketplace-product' );
 vi.mock( 'calypso/lib/navigate' );
@@ -48,6 +49,7 @@ describe( 'Checkout contact step', () => {
 	const initialCart: ResponseCart = { ...getBasicCart(), cart_key: siteId };
 	const defaultPropsForMockCheckout = {
 		initialCart,
+		cartKey: mainCartKey,
 	};
 
 	getPlansBySiteId.mockImplementation( () => ( {
@@ -55,7 +57,6 @@ describe( 'Checkout contact step', () => {
 	} ) );
 	mockGetSiteDomainsEndpoint( [] );
 	isMarketplaceProduct.mockImplementation( () => false );
-	( useCartKey as Mock ).mockImplementation( () => mainCartKey );
 	mockMatchMediaOnWindow();
 
 	beforeEach( () => {
@@ -105,12 +106,27 @@ describe( 'Checkout contact step', () => {
 	it( 'disables the sidebar Continue button until cached contact details have prefilled', async () => {
 		// The sidebar submit area, which renders this Continue, is only used at large viewports.
 		( useViewportMatch as Mock ).mockReturnValue( true );
+		nock.removeInterceptor( {
+			proto: 'https',
+			hostname: 'public-api.wordpress.com',
+			path: '/rest/v1.1/me/domain-contact-information',
+			method: 'GET',
+		} );
+		const releaseCachedContactDetails = mockHeldCachedContactDetailsEndpoint( {} );
+		// `waitFor` advances fake timers; staying under the prefill hook's 800 ms
+		// fallback leaves the release as the only way loading ends.
+		vi.useFakeTimers( { toFake: [ 'setTimeout' ] } );
+		onTestFinished( () => vi.useRealTimers() );
 		render( <MockCheckout { ...defaultPropsForMockCheckout } /> );
 		expect( await screen.findByText( 'Retrieving contact details…' ) ).toBeInTheDocument();
 		expect( await screen.findByLabelText( 'Continue to the next step' ) ).toBeDisabled();
-		await waitFor( () => {
-			expect( screen.queryByText( 'Retrieving contact details…' ) ).not.toBeInTheDocument();
-		} );
+		releaseCachedContactDetails();
+		await waitFor(
+			() => {
+				expect( screen.queryByText( 'Retrieving contact details…' ) ).not.toBeInTheDocument();
+			},
+			{ timeout: BEFORE_PREFILL_FALLBACK_MS }
+		);
 		await waitFor( () => {
 			expect( screen.getByLabelText( 'Continue to the next step' ) ).not.toBeDisabled();
 		} );

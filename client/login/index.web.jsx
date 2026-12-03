@@ -94,15 +94,20 @@ export default ( router ) => {
 	);
 
 	if ( config.isEnabled( 'login/magic-login' ) ) {
-		router(
-			[ `/log-in/link/use/${ lang }`, `/log-in/jetpack/link/use/${ lang }` ],
-			redirectLoggedIn,
+		const magicLinkUseMiddleware = [
 			setLocaleMiddleware(),
 			setMetaTags,
 			setSectionMiddleware( LOGIN_SECTION_DEFINITION ),
 			magicLoginUse,
-			makeLoggedOutLayout
+			makeLoggedOutLayout,
+		];
+		router(
+			`/log-in/link/use/${ lang }`,
+			( context, next ) =>
+				redirectLoggedIn( context, next, { allowSubscriptionAccountSwitch: true } ),
+			...magicLinkUseMiddleware
 		);
+		router( `/log-in/jetpack/link/use/${ lang }`, redirectLoggedIn, ...magicLinkUseMiddleware );
 
 		router(
 			[ `/log-in/link/${ lang }`, `/log-in/jetpack/link/${ lang }`, `/log-in/new/link/${ lang }` ],

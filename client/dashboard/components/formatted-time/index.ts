@@ -1,6 +1,12 @@
 import { __, sprintf } from '@wordpress/i18n';
 import { useLocale } from '../../app/locale';
-import { formatDate, formatDateWithOffset, formatYmd, parseYmdLocal } from '../../utils/datetime';
+import {
+	formatDate,
+	formatDateWithOffset,
+	formatYmd,
+	getSiteTimeZone,
+	parseYmdLocal,
+} from '../../utils/datetime';
 
 export function useFormattedTime(
 	timestamp: string,
@@ -12,14 +18,19 @@ export function useFormattedTime(
 	const locale = useLocale();
 
 	const date = new Date( timestamp );
+	const timeZone = getSiteTimeZone( timezoneString, gmtOffset );
 
 	// Use timezone-aware formatting when timezone info is provided
-	let formatted = formatDate( date, locale, formatOptions );
-	if ( timezoneString ) {
-		formatted = formatDate( date, locale, { ...formatOptions, timeZone: timezoneString } );
-	} else if ( gmtOffset !== undefined ) {
-		formatted = formatDateWithOffset( date, gmtOffset, locale, formatOptions );
-	}
+	const format = ( options?: Intl.DateTimeFormatOptions ) => {
+		if ( timeZone ) {
+			return formatDate( date, locale, { ...options, timeZone } );
+		}
+		if ( gmtOffset !== undefined ) {
+			return formatDateWithOffset( date, gmtOffset, locale, options );
+		}
+		return formatDate( date, locale, options );
+	};
+	const formatted = format( formatOptions );
 
 	if ( ! formatOptions?.dateStyle ) {
 		// Determine "today" in the site's timezone, not browser's timezone
@@ -48,20 +59,9 @@ export function useFormattedTime(
 				return sprintf( __( 'Today at %s' ), formatted );
 			}
 			return lowercaseCalendarLabel ? __( 'today' ) : __( 'Today' );
-		} else if ( timezoneString ) {
-			return formatDate( date, locale, {
-				...formatOptions,
-				dateStyle: 'long',
-				timeZone: timezoneString,
-			} );
-		} else if ( gmtOffset !== undefined ) {
-			return formatDateWithOffset( date, gmtOffset, locale, {
-				...formatOptions,
-				dateStyle: 'long',
-			} );
 		}
 
-		return formatDate( date, locale, {
+		return format( {
 			...formatOptions,
 			dateStyle: 'long',
 		} );

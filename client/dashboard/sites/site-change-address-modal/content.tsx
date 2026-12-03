@@ -8,14 +8,14 @@ import { useHasEnTranslation } from '@automattic/i18n-utils';
 import { useQuery, useMutation } from '@tanstack/react-query';
 import { useRouter } from '@tanstack/react-router';
 import { __experimentalVStack as VStack, Button, Icon } from '@wordpress/components';
-import { useDispatch } from '@wordpress/data';
 import { DataForm } from '@wordpress/dataviews';
 import { createInterpolateElement } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
 import { check, closeSmall, globe } from '@wordpress/icons';
-import { store as noticesStore } from '@wordpress/notices';
+import { Link } from '@wordpress/ui';
 import { useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
+import { withSnackbar, type SnackbarNotice } from '../../app/snackbars/with-snackbar';
 import { ButtonStack } from '../../components/button-stack';
 import SuffixInputControl from '../../components/input-control/suffix-input-control';
 import Notice, { NoticeActionLinkButton } from '../../components/notice';
@@ -38,6 +38,12 @@ const MIN_STEP = 0;
 const MAX_STEP = 1;
 
 const DOMAIN_SUFFIX = '.wordpress.com';
+
+// The server's message can hold a link, which the snackbar shows as an action.
+function getErrorSnackbar( error: Error, fallback: string ): SnackbarNotice {
+	const { text, link } = parseHtmlMessage( error.message ?? '' );
+	return { message: text || fallback, actions: link ? [ link ] : undefined };
+}
 
 const SubdomainInputControlEdit = < Item, >( {
 	field,
@@ -100,7 +106,7 @@ const CustomDomainSuggestion = ( { site }: { site: Site } ) => {
 								'Before changing site address, consider <link>adding a custom domain</link> instead?'
 							),
 					{
-						link: <a href={ addSiteDomainUrl } />,
+						link: <Link href={ addSiteDomainUrl } />,
 					}
 				) }
 			</Text>
@@ -119,14 +125,21 @@ const NewSiteAddressForm = ( {
 	onSubmit: ( data: NewSiteAddressFormData ) => void;
 	onCancel: () => void;
 } ) => {
-	const { createErrorNotice } = useDispatch( noticesStore );
 	const { data: siteDomains } = useQuery( {
 		...domainsQuery(),
 		select: ( data ) => {
 			return data.filter( ( domain ) => domain.blog_id === site.ID );
 		},
 	} );
-	const mutation = useMutation( validateSiteAddressChangeMutation() );
+	const mutation = useMutation(
+		withSnackbar( validateSiteAddressChangeMutation(), {
+			// `invalid` errors show on the subdomain field instead, from `onError`.
+			error: ( error ) =>
+				isWpError( error ) && error.code === 'invalid'
+					? undefined
+					: getErrorSnackbar( error, __( 'Failed to validate site address.' ) ),
+		} )
+	);
 	const [ formData, setFormData ] = useState( {
 		subdomain: '',
 	} );
@@ -186,11 +199,10 @@ const NewSiteAddressForm = ( {
 					onSubmit( formData );
 				},
 				onError: ( error ) => {
-					const { text, link } = parseHtmlMessage( error.message ?? '' );
-
 					// `invalid` errors are about the address itself, so these errors are presented
 					// attached to the subdomain field.
 					if ( isWpError( error ) && error.code === 'invalid' ) {
+						const { text } = parseHtmlMessage( error.message ?? '' );
 						// Commit synchronously so the input's custom validity is set before reporting it.
 						// DataForm hides a field's error until it's touched, which it isn't when the form
 						// is submitted with Enter.
@@ -201,13 +213,7 @@ const NewSiteAddressForm = ( {
 							} )
 						);
 						formRef.current?.reportValidity();
-						return;
 					}
-
-					createErrorNotice( text || __( 'Failed to validate site address.' ), {
-						type: 'snackbar',
-						actions: link ? [ link ] : undefined,
-					} );
 				},
 			}
 		);
@@ -272,10 +278,17 @@ const ConfirmNewSiteAddressForm = ( {
 	onBack: () => void;
 } ) => {
 	const router = useRouter();
-	const { createSuccessNotice, createErrorNotice } = useDispatch( noticesStore );
-	const mutation = useMutation( changeSiteAddressChangeMutation() );
-
 	const newSiteAddress = `${ newSubdomain }${ DOMAIN_SUFFIX }`;
+	const mutation = useMutation(
+		withSnackbar( changeSiteAddressChangeMutation(), {
+			success: sprintf(
+				/* translators: %s: site name */
+				__( 'The site address has been changed to %s successfully.' ),
+				newSiteAddress
+			),
+			error: ( error ) => getErrorSnackbar( error, __( 'Failed to change site address.' ) ),
+		} )
+	);
 
 	const [ formData, setFormData ] = useState( {
 		accept_undone: false,
@@ -319,22 +332,6 @@ const ConfirmNewSiteAddressForm = ( {
 					} );
 
 					onSubmit();
-
-					createSuccessNotice(
-						sprintf(
-							/* translators: %s: site name */
-							__( 'The site address has been changed to %s successfully.' ),
-							newSiteAddress
-						),
-						{ type: 'snackbar' }
-					);
-				},
-				onError: ( error: Error ) => {
-					const { text, link } = parseHtmlMessage( error.message ?? '' );
-					createErrorNotice( text || __( 'Failed to change site address.' ), {
-						type: 'snackbar',
-						actions: link ? [ link ] : undefined,
-					} );
 				},
 			}
 		);

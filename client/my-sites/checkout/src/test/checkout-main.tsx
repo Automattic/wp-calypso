@@ -12,7 +12,6 @@ import React from 'react';
 import { type Mock, vi } from 'vitest';
 import * as Tracks from 'calypso/lib/analytics/tracks';
 import { navigate } from 'calypso/lib/navigate';
-import useCartKey from 'calypso/my-sites/checkout/use-cart-key';
 import { errorNotice } from 'calypso/state/notices/actions';
 import { isMarketplaceProduct } from 'calypso/state/products-list/selectors';
 import { getPlansBySiteId } from 'calypso/state/sites/plans/selectors/get-plans-by-site';
@@ -41,7 +40,6 @@ import { MockCheckout } from './util/mock-checkout';
 import type { SitelessCheckoutType } from '@automattic/wpcom-checkout';
 
 vi.mock( 'calypso/state/sites/plans/selectors/get-plans-by-site' );
-vi.mock( 'calypso/my-sites/checkout/use-cart-key' );
 vi.mock( 'calypso/lib/analytics/utils/refresh-country-code-cookie-gdpr' );
 vi.mock( 'calypso/state/products-list/selectors/is-marketplace-product' );
 vi.mock( 'calypso/lib/navigate' );
@@ -58,7 +56,6 @@ vi.mock( 'calypso/blocks/login/blackbox-challenge', async () => {
 
 describe( 'CheckoutMain', () => {
 	const initialCart = getBasicCart();
-	const mainCartKey = 123456;
 
 	const mockSetCartEndpoint = mockSetCartEndpointWith( {
 		currency: initialCart.currency,
@@ -79,7 +76,6 @@ describe( 'CheckoutMain', () => {
 		} );
 		mockGetSiteDomainsEndpoint( [] );
 		( isMarketplaceProduct as Mock ).mockImplementation( () => false );
-		( useCartKey as Mock ).mockImplementation( () => mainCartKey );
 
 		mockGetPaymentMethodsEndpoint( [] );
 		mockLogStashEndpoint();
@@ -249,13 +245,24 @@ describe( 'CheckoutMain', () => {
 		window.history.replaceState(
 			null,
 			'',
-			'/checkout/foo.com?showDomainStep&showPurchaseSteps=true&steps_current=2&steps_total=2&redirect_to=/setup/transferring-hosted-site'
+			'/checkout/foo.com?showDomainStep&showPurchaseSteps=true&redirect_to=/setup/transferring-hosted-site'
 		);
 		const ViewportWidthProvider = useViewportMatch.__experimentalWidthProvider;
 		try {
 			render(
 				<ViewportWidthProvider value={ 1280 }>
-					<MockCheckout initialCart={ initialCart } setCart={ mockSetCartEndpoint } />
+					<MockCheckout
+						initialCart={ initialCart }
+						setCart={ mockSetCartEndpoint }
+						additionalProps={ {
+							signupFlow: {
+								name: null,
+								isSignup: false,
+								steps: { current: 2, total: 2 },
+								affiliateFlow: null,
+							},
+						} }
+					/>
 				</ViewportWidthProvider>
 			);
 			expect( await screen.findByText( 'Select a domain' ) ).toBeVisible();
@@ -295,13 +302,15 @@ describe( 'CheckoutMain', () => {
 		} );
 	} );
 
-	it( 'redirects to the plans page if the cart is empty after removing the last product', async () => {
+	it( 'leaves checkout if the cart is empty after removing the last product', async () => {
 		const cartChanges = { products: [ planWithoutDomain ] };
+		const onLeave = vi.fn();
 		render(
 			<MockCheckout
 				initialCart={ initialCart }
 				setCart={ mockSetCartEndpoint }
 				cartChanges={ cartChanges }
+				additionalProps={ { onLeave } }
 			/>
 		);
 		const activeSection = await screen.findByTestId( 'review-order-step--visible' );
@@ -311,17 +320,19 @@ describe( 'CheckoutMain', () => {
 		const user = userEvent.setup();
 		await user.click( removeProductButton );
 		await waitFor( () => {
-			expect( navigate ).toHaveBeenCalledWith( '/plans/foo.com' );
+			expect( onLeave ).toHaveBeenCalledWith( { hasClearedCart: true } );
 		} );
 	} );
 
-	it( 'does not redirect to the plans page after removing a product when it is not the last', async () => {
+	it( 'does not leave checkout after removing a product when it is not the last', async () => {
 		const cartChanges = { products: [ planWithoutDomain, domainProduct ] };
+		const onLeave = vi.fn();
 		render(
 			<MockCheckout
 				initialCart={ initialCart }
 				setCart={ mockSetCartEndpoint }
 				cartChanges={ cartChanges }
+				additionalProps={ { onLeave } }
 			/>
 		);
 		const activeSection = await screen.findByTestId( 'review-order-step--visible' );
@@ -330,9 +341,8 @@ describe( 'CheckoutMain', () => {
 		);
 		const user = userEvent.setup();
 		await user.click( removeProductButton );
-		await waitFor( async () => {
-			expect( navigate ).not.toHaveBeenCalledWith( '/plans/foo.com' );
-		} );
+		await screen.findByText( 'Restore' );
+		expect( onLeave ).not.toHaveBeenCalled();
 	} );
 
 	it( 'does show the option to restore a removed product', async () => {
@@ -387,18 +397,19 @@ describe( 'CheckoutMain', () => {
 		} );
 	} );
 
-	it( 'does not redirect to the plans page if the cart is empty when it loads', async () => {
+	it( 'does not leave checkout if the cart is empty when it loads', async () => {
 		const cartChanges = { products: [] };
+		const onLeave = vi.fn();
 		render(
 			<MockCheckout
 				initialCart={ initialCart }
 				setCart={ mockSetCartEndpoint }
 				cartChanges={ cartChanges }
+				additionalProps={ { onLeave } }
 			/>
 		);
-		await waitFor( async () => {
-			expect( navigate ).not.toHaveBeenCalledWith( '/plans/foo.com' );
-		} );
+		await screen.findByText( 'You have no items in your cart' );
+		expect( onLeave ).not.toHaveBeenCalled();
 	} );
 
 	it( 'does not redirect if the cart is empty when it loads but the url has a plan alias', async () => {
@@ -863,9 +874,9 @@ describe( 'CheckoutMain', () => {
 			isGiftPurchase: true,
 		};
 
-		( useCartKey as Mock ).mockImplementation( () => 'no-site' );
 		render(
 			<MockCheckout
+				cartKey="no-site"
 				cartChanges={ cartChanges }
 				additionalProps={ additionalProps }
 				initialCart={ initialCart }
@@ -916,11 +927,10 @@ describe( 'CheckoutMain', () => {
 							: product
 					),
 				} );
-			( useCartKey as Mock ).mockImplementation( () => 'no-site' );
-
 			try {
 				const { unmount } = render(
 					<MockCheckout
+						cartKey="no-site"
 						cartChanges={ { products: [] } }
 						additionalProps={ {
 							purchaseId: '12345',
@@ -991,14 +1001,6 @@ describe( 'CheckoutMain', () => {
 					expect( container ).toHaveTextContent( 'R$10' );
 				} );
 		} );
-	} );
-
-	it( 'displays loading while cart key is undefined (eg: when cart store has pending updates)', async () => {
-		( useCartKey as Mock ).mockImplementation( () => undefined );
-		await act( async () => {
-			render( <MockCheckout initialCart={ initialCart } setCart={ mockSetCartEndpoint } /> );
-		} );
-		expect( screen.getByText( 'Loading checkout' ) ).toBeInTheDocument();
 	} );
 
 	it( 'Disables email field in A4A express checkout', async () => {

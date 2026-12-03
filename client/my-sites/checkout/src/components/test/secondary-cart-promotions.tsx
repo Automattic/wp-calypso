@@ -22,6 +22,7 @@ import {
 	mockGetCartEndpointWith,
 	mockSetCartEndpointWith,
 } from 'calypso/my-sites/checkout/src/test/util';
+import { CheckoutHostProvider } from '../../hooks/use-checkout-host';
 import SecondaryCartPromotions from '../secondary-cart-promotions';
 import { responseCartWithRenewal, storeData } from './lib/fixtures';
 
@@ -112,6 +113,7 @@ function TestWrapper( {
 	queryClient: initialQueryClient,
 } ) {
 	const [ reduxStore ] = useState( () => applyMiddleware( thunk )( createStore )( reducer ) );
+	const selectedSiteId = reduxStore.getState().ui.selectedSiteId;
 	const [ queryClient ] = useState(
 		() => initialQueryClient ?? createSeededQueryClient( sitePlan )
 	);
@@ -127,7 +129,21 @@ function TestWrapper( {
 		<ReduxProvider store={ reduxStore }>
 			<QueryClientProvider client={ queryClient }>
 				<ShoppingCartProvider managerClient={ managerClient }>
-					<ThemeProvider theme={ checkoutTheme }>{ children }</ThemeProvider>
+					<CheckoutHostProvider
+						cartKey={ 123 }
+						siteId={ selectedSiteId }
+						user={ null }
+						sitelessCheckoutType={ undefined }
+						isGiftPurchase={ false }
+						isAgencyPurchase={ false }
+						getCheckoutUrl={ () => window.location.href }
+						pendingPageOrigin={ null }
+						signupFlow={ null }
+						onLeave={ () => {} }
+						logOut={ () => {} }
+					>
+						<ThemeProvider theme={ checkoutTheme }>{ children }</ThemeProvider>
+					</CheckoutHostProvider>
 				</ShoppingCartProvider>
 			</QueryClientProvider>
 		</ReduxProvider>

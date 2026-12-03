@@ -6,6 +6,7 @@
 - Draw the attachment preview's remove control as a round badge around `closeSmall`, since `@wordpress/icons` 21 removes `cancelCircleFilled`.
 - Require `@wordpress/icons` ^21.0.0, whose icons are drawn with strokes that take their color from `color` rather than `fill`.
 - Remove the unused `autosize` and `@types/autosize` dependencies.
+- Depend on `motion`, `framer-motion`'s new name, and import it from `motion/react`.
 
 ## 1.0.1
 

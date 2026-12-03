@@ -3,20 +3,28 @@ import {
 	userNotificationsSettingsQuery,
 } from '@automattic/api-queries';
 import { useIsMutating, useMutation, useSuspenseQuery } from '@tanstack/react-query';
-import { ExternalLink, ToggleControl } from '@wordpress/components';
-import { useDispatch } from '@wordpress/data';
+import { __experimentalHStack as HStack, ToggleControl } from '@wordpress/components';
 import { createInterpolateElement } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
-import { store as noticesStore } from '@wordpress/notices';
+import { Link } from '@wordpress/ui';
 import { useAnalytics } from '../../../app/analytics';
+import { withSnackbar } from '../../../app/snackbars/with-snackbar';
 import { Card, CardBody } from '../../../components/card';
+import { UnreleasedBadge } from '../../../components/unreleased-badge';
 
 export const EmailTrackingCard = ( { source }: { source: 'extras' | 'privacy' } ) => {
 	const { recordTracksEvent } = useAnalytics();
-	const { createSuccessNotice, createErrorNotice } = useDispatch( noticesStore );
 
 	const { data } = useSuspenseQuery( userNotificationsSettingsQuery() );
-	const { mutate: updateSettings } = useMutation( userNotificationsSettingsMutation() );
+	const { mutate: updateSettings } = useMutation(
+		withSnackbar( userNotificationsSettingsMutation(), {
+			success: ( _data, variables ) =>
+				variables.data.wpcom?.email_tracking
+					? __( 'Email tracking turned on.' )
+					: __( 'Email tracking turned off.' ),
+			error: __( 'Failed to save email tracking settings.' ),
+		} )
+	);
 
 	const isMutating =
 		useIsMutating( {
@@ -37,15 +45,6 @@ export const EmailTrackingCard = ( { source }: { source: 'extras' | 'privacy' } 
 						setting_value: nextValue,
 						source,
 					} );
-					createSuccessNotice(
-						nextValue ? __( 'Email tracking turned on.' ) : __( 'Email tracking turned off.' ),
-						{ type: 'snackbar' }
-					);
-				},
-				onError: () => {
-					createErrorNotice( __( 'Failed to save email tracking settings.' ), {
-						type: 'snackbar',
-					} );
 				},
 			}
 		);
@@ -58,14 +57,20 @@ export const EmailTrackingCard = ( { source }: { source: 'extras' | 'privacy' } 
 					__nextHasNoMarginBottom
 					checked={ data.wpcom.email_tracking }
 					disabled={ isMutating }
-					label={ __( 'Track email opens and clicks' ) }
+					label={
+						<HStack as="span" spacing={ 2 } justify="flex-start" expanded={ false }>
+							<span>{ __( 'Track email opens and clicks' ) }</span>
+							<UnreleasedBadge />
+						</HStack>
+					}
 					help={ createInterpolateElement(
 						__(
 							'We track when you open our emails and click links in them. This helps us understand what’s useful and improve what we send. You can turn it off at any time. <learnMoreLink>Learn more</learnMoreLink>'
 						),
 						{
 							learnMoreLink: (
-								<ExternalLink
+								<Link
+									openInNewTab
 									// eslint-disable-next-line wpcalypso/i18n-unlocalized-url
 									href="https://automattic.com/privacy/#information-we-collect-automatically"
 									children={ null }

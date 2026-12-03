@@ -63,9 +63,14 @@
 			reviewers: [ 'team:@automattic/lego' ],
 		},
 		{
+			// Each A2UI package accepts only the same minor of the others, so separate PRs fail install.
+			groupName: 'A2UI packages',
+			matchPackageNames: [ '@a2ui/**' ],
+			reviewers: [ 'team:@automattic/agent' ],
+		},
+		{
 			groupName: 'webpack packages',
 			matchPackageNames: [
-				'html-loader',
 				'postcss-loader',
 				'css-loader',
 				'/webpack/',
@@ -76,7 +81,6 @@
 		},
 		{
 			matchPackageNames: [
-				'html-loader',
 				'postcss-loader',
 				'css-loader',
 				'/webpack/',
@@ -128,11 +132,6 @@
 			matchManagers: [ 'maven' ],
 			enabled: false,
 		},
-		{
-			// No longer a workspace, so its dependencies aren't installed here.
-			matchFileNames: [ 'packages/wp-babel-makepot/**' ],
-			enabled: false,
-		},
 		// Packages only the desktop app uses. The `desktop-` branch prefix runs the
 		// desktop builds in Buildkite (see `.buildkite/pipeline.yml`). Packages shared
 		// with other workspaces stay out, so their updates aren't split per workspace.
@@ -170,13 +169,11 @@
 			matchPackageNames: [
 				'@mdx-js/react',
 				'@radix-ui/react-popover',
-				'@radix-ui/react-scroll-area',
 				'@radix-ui/react-slot',
 				'@radix-ui/react-tooltip',
 				'class-variance-authority',
 				'fast-average-color',
 				'history',
-				'react-textarea-autosize',
 				'remark-gfm',
 				'unified',
 				'vite-plugin-lib-inject-css',

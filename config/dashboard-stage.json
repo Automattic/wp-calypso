@@ -50,6 +50,7 @@
 		"dolly/telegram": true,
 		"domain-transfer-redesign": true,
 		"emails/titan-tiers": true,
+		"hosting/edge-rules": false,
 		"marketplace-redesign": true,
 		"mcp-settings": true,
 		"me/email-tracking-consent": true,

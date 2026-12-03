@@ -52,6 +52,8 @@
 		"@wordpress/blocks": "^17.2.0",
 		"@wordpress/components": "^45.0.0",
 		"@wordpress/compose": "^9.2.0",
+		"@wordpress/data": "^11.2.0",
+		"@wordpress/element": "^10.2.0",
 		"@wordpress/hooks": "^5.2.0",
 		"@wordpress/i18n": "^7.2.0",
 		"@wordpress/icons": "^21.0.0"
@@ -60,20 +62,17 @@
 		"@automattic/calypso-analytics": "workspace:^",
 		"@automattic/calypso-typescript-config": "workspace:^",
 		"@testing-library/dom": "^10.4.2",
-		"@testing-library/jest-dom": "^7.0.1",
+		"@testing-library/jest-dom": "^8.0.0",
 		"@testing-library/react": "^16.3.3",
 		"@types/react": "^18.3.31",
 		"@types/react-dom": "^18.3.7",
-		"@wordpress/data": "^11.2.0",
 		"react": "^18.3.1 || ^19.0.0",
 		"react-dom": "^18.3.1 || ^19.0.0",
 		"typescript": "^6.0.3",
 		"vite": "^8.3.8",
-		"vitest": "^5.1.0"
+		"vitest": "^5.1.2"
 	},
 	"peerDependencies": {
-		"@wordpress/data": "^11.2.0",
-		"@wordpress/element": "^10.2.0",
 		"react": "^18.3.1 || ^19.0.0",
 		"react-dom": "^18.3.1 || ^19.0.0"
 	},
