@@ -52,6 +52,7 @@ function renderSection( props: Partial< React.ComponentProps< typeof WpcomSectio
 			isAgencyApproved
 			availableDevSites={ 3 }
 			onAddToCart={ vi.fn() }
+			onOpenCart={ vi.fn() }
 			{ ...props }
 		/>
 	);
@@ -62,6 +63,23 @@ const devSiteButton = () => screen.getByRole( 'button', { name: 'Create a develo
 describe( '<WpcomSection>', () => {
 	afterEach( () => {
 		nock.cleanAll();
+		sessionStorage.clear();
+	} );
+
+	test( 'shows when the selected sites are already in the cart', async () => {
+		sessionStorage.setItem( 'a4a-marketplace-slider-wpcom-quantity', '4' );
+		const onAddToCart = vi.fn();
+		const onOpenCart = vi.fn();
+
+		const { unmount } = renderSection( { cartQuantity: 4, onAddToCart, onOpenCart } );
+		await userEvent.click( screen.getByRole( 'button', { name: 'View in cart' } ) );
+		expect( onOpenCart ).toHaveBeenCalled();
+		expect( onAddToCart ).not.toHaveBeenCalled();
+		unmount();
+
+		renderSection( { cartQuantity: 2, onAddToCart, onOpenCart } );
+		await userEvent.click( screen.getByRole( 'button', { name: 'Update cart to 4 sites' } ) );
+		expect( onAddToCart ).toHaveBeenCalledWith( plan, 4 );
 	} );
 
 	test( 'configures the development site in place rather than leaving for the classic page', async () => {

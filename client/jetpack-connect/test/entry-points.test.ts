@@ -20,6 +20,7 @@ describe( 'isStandardEntryPoint', () => {
 		[ 'jetpack-onboarding', false ],
 		[ 'jetpack-newsletter', false ],
 		[ 'my-jetpack', false ],
+		[ 'sso', false ],
 		[ 'wpcom-connector', false ],
 		[ 'woocommerce-core-profiler', false ],
 		[ 'jetpack-x_y', false ],
@@ -42,6 +43,7 @@ describe( 'isUnifiedFlow', () => {
 	test.each( [
 		[ 'jetpack-connector', true ],
 		[ 'jetpack-onboarding', true ],
+		[ 'sso', true ],
 		[ 'jetpack_premium_analytics_onboarding', true ],
 		[ 'delete_connection_owner_notice', true ],
 		[ 'my_jetpack_onboarding', true ],

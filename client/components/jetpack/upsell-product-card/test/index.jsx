@@ -32,6 +32,9 @@ vi.mock( 'calypso/state/analytics/actions', () => ( {
 } ) );
 
 describe( 'SingleSiteUpsellLightbox', () => {
+	// Clicking the card's `#` link changes the URL after that test ends.
+	beforeEach( () => window.history.replaceState( null, '', '/' ) );
+
 	test( 'button link for non manage users is to the WordPress.com purchase page', async () => {
 		const firstState = {
 			partnerPortal: {

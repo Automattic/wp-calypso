@@ -307,6 +307,8 @@ const CreateSite: StepType = function CreateSite( { navigation, flow, data } ) {
 				...( productCartItems ?? [] ),
 				...cartDomainItems,
 			];
+			// Only some flows store the site ID, so the stored ID can belong to an earlier signup in
+			// this tab. The slug always belongs to this signup, so the cart key comes from the slug.
 			if ( manageFlowCartItems.length > 0 && slug ) {
 				await addProductsToCart( slug, flow, manageFlowCartItems );
 			}
@@ -359,7 +361,9 @@ const CreateSite: StepType = function CreateSite( { navigation, flow, data } ) {
 				...mergedDomainCartItems,
 			];
 			if ( funnelCartItems.length > 0 ) {
-				await addProductsToCart( funnelSite.siteSlug, flow, funnelCartItems );
+				await addProductsToCart( funnelSite.siteSlug, flow, funnelCartItems, {
+					cartKey: funnelSite.blogId,
+				} );
 			}
 
 			return {
@@ -498,7 +502,10 @@ const CreateSite: StepType = function CreateSite( { navigation, flow, data } ) {
 			];
 
 			if ( additionalCartItems.length > 0 ) {
-				await addProductsToCart( site.siteSlug, flow, additionalCartItems );
+				await addProductsToCart( site.siteSlug, flow, additionalCartItems, {
+					// /sites/new sends the blog ID as a string, and the cart helper takes only a number.
+					cartKey: Number( site.siteId ),
+				} );
 			}
 
 			await moveDomainsToSite( freePlanDomainMoves, site.siteId, flow );

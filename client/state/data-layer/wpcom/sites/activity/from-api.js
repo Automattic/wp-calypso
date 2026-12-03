@@ -61,7 +61,7 @@ export function processItem( item ) {
 			activityTitle: item.summary,
 			activityUnparsedTs: activityDate,
 			activityTs: Date.parse( activityDate ),
-			activityDescription: parseActivityLogEntryContent( item.content ),
+			activityDescription: parseActivityLogEntryContent( item.content, object ),
 			activityMedia: item?.image,
 			activityMeta,
 			baseRewindId: item.base_rewind_id,

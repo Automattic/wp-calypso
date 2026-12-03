@@ -11,7 +11,6 @@ const {
 	cssNameFromFilename,
 	shouldTranspileDependency,
 } = require( '@automattic/calypso-build/webpack/util' );
-const ExtensiveLodashReplacementPlugin = require( '@automattic/webpack-extensive-lodash-replacement-plugin' );
 const ReactRefreshWebpackPlugin = require( '@pmmmwh/react-refresh-webpack-plugin' );
 const autoprefixerPlugin = require( 'autoprefixer' );
 const CircularDependencyPlugin = require( 'circular-dependency-plugin' );
@@ -295,10 +294,6 @@ const webpackConfig = {
 					enableByDefault: config( 'enable_all_sections' ),
 				},
 			},
-			{
-				test: /\.html$/,
-				loader: 'html-loader',
-			},
 			fileLoader,
 		],
 	},
@@ -399,11 +394,6 @@ const webpackConfig = {
 				res.request = 'calypso/components/empty-component';
 			}
 		} ),
-
-		/*
-		 * Replace `lodash` with `lodash-es`
-		 */
-		new ExtensiveLodashReplacementPlugin(),
 
 		// Equivalent to the CLI flag --progress=profile
 		shouldProfile && new webpack.ProgressPlugin( { profile: true } ),

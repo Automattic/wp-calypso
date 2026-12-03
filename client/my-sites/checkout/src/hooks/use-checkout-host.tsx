@@ -44,13 +44,30 @@ export interface CheckoutSignupFlow {
 	affiliateFlow: 'onboarding-affiliate' | 'onboarding-unified' | null;
 }
 
+/**
+ * What the buyer asked for when they chose to leave checkout without paying.
+ * The host decides where that takes them.
+ */
+export interface CheckoutLeaveRequest {
+	/**
+	 * The onboarding step the buyer picked in the progress indicator, to go back
+	 * to that step rather than wherever closing checkout goes.
+	 */
+	step?: 'domains' | 'plans';
+	/** Whether the cart is empty now, because the buyer emptied it or removed its last product. */
+	hasClearedCart: boolean;
+}
+
 interface CheckoutHost extends CheckoutReturnUrls {
 	cartKey: CartKey;
 	siteId: number | null;
 	user: User | null;
 	sitelessCheckoutType: SitelessCheckoutType | null;
 	isGiftPurchase: boolean;
+	isAgencyPurchase: boolean;
 	signupFlow: CheckoutSignupFlow | null;
+	onLeave: ( request: CheckoutLeaveRequest ) => void;
+	logOut: ( redirectTo: string ) => void;
 }
 
 const CheckoutHostContext = createContext< CheckoutHost | null >( null );
@@ -58,9 +75,11 @@ const CheckoutHostContext = createContext< CheckoutHost | null >( null );
 /**
  * Provides what the page hosting checkout knows and checkout needs: the key of
  * the cart, the site the purchase is for, the logged-in user, what kind of
- * checkout this is (its siteless type, and whether it's a gift), the flow that
- * sent the buyer (see `CheckoutSignupFlow`), and the URLs to send the buyer
- * back to (see `CheckoutReturnUrls`).
+ * checkout this is (its siteless type, and whether it's a gift or an agency's
+ * own purchase), the flow that sent the buyer (see `CheckoutSignupFlow`), the
+ * URLs to send the buyer back to (see `CheckoutReturnUrls`), what happens when
+ * the buyer leaves (see `useCheckoutLeave()`) and how to log them out (see
+ * `useCheckoutLogOut()`).
  *
  * The host decides these; checkout does not work them out itself. Before,
  * checkout read them from Calypso's Redux store (the selected site and the
@@ -81,9 +100,12 @@ export function CheckoutHostProvider( {
 	user,
 	sitelessCheckoutType,
 	isGiftPurchase,
+	isAgencyPurchase,
 	getCheckoutUrl,
 	pendingPageOrigin,
 	signupFlow,
+	onLeave,
+	logOut,
 	children,
 }: PropsWithChildren<
 	CheckoutReturnUrls & {
@@ -92,7 +114,10 @@ export function CheckoutHostProvider( {
 		user: User | null | undefined;
 		sitelessCheckoutType: SitelessCheckoutType | undefined;
 		isGiftPurchase: boolean | undefined;
+		isAgencyPurchase: boolean | undefined;
 		signupFlow: CheckoutSignupFlow | null;
+		onLeave: ( request: CheckoutLeaveRequest ) => void;
+		logOut: ( redirectTo: string ) => void;
 	}
 > ) {
 	const value = useMemo(
@@ -102,9 +127,12 @@ export function CheckoutHostProvider( {
 			user: user ?? null,
 			sitelessCheckoutType: sitelessCheckoutType ?? null,
 			isGiftPurchase: isGiftPurchase ?? false,
+			isAgencyPurchase: isAgencyPurchase ?? false,
 			getCheckoutUrl,
 			pendingPageOrigin,
 			signupFlow,
+			onLeave,
+			logOut,
 		} ),
 		[
 			cartKey,
@@ -112,9 +140,12 @@ export function CheckoutHostProvider( {
 			user,
 			sitelessCheckoutType,
 			isGiftPurchase,
+			isAgencyPurchase,
 			getCheckoutUrl,
 			pendingPageOrigin,
 			signupFlow,
+			onLeave,
+			logOut,
 		]
 	);
 	return <CheckoutHostContext.Provider value={ value }>{ children }</CheckoutHostContext.Provider>;
@@ -194,6 +225,18 @@ export function useIsGiftCheckout(): boolean {
 }
 
 /**
+ * Returns whether this checkout is an agency paying for its own cart from the
+ * Automattic for Agencies dashboard, as opposed to an agency's client paying
+ * for a referral, which is also an `'a4a'` siteless checkout.
+ *
+ * Use this instead of checking the path for `/checkout/agency/purchase` in any
+ * code that checkout renders.
+ */
+export function useIsAgencyPurchase(): boolean {
+	return useCheckoutHost().isAgencyPurchase;
+}
+
+/**
  * Returns where checkout sends the buyer back to, as decided by the page
  * hosting checkout (see `CheckoutReturnUrls`).
  *
@@ -216,4 +259,27 @@ export function useCheckoutReturnUrls(): CheckoutReturnUrls {
  */
 export function useCheckoutSignupFlow(): CheckoutSignupFlow | null {
 	return useCheckoutHost().signupFlow;
+}
+
+/**
+ * Returns the host's function to call when the buyer leaves checkout without
+ * paying, like with the close button or by emptying the cart.
+ *
+ * The host decides where the buyer goes: Calypso picks a page from the
+ * checkout URL's query and its route history, and a modal would just close.
+ * Call this instead of navigating in any code that checkout renders.
+ */
+export function useCheckoutLeave(): ( request: CheckoutLeaveRequest ) => void {
+	return useCheckoutHost().onLeave;
+}
+
+/**
+ * Returns the host's function that logs the buyer out and then sends them to
+ * `redirectTo`, like to log in to another account.
+ *
+ * The host decides how: Calypso also clears what it stored about the user.
+ * Call this instead of building a logout URL in any code that checkout renders.
+ */
+export function useCheckoutLogOut(): ( redirectTo: string ) => void {
+	return useCheckoutHost().logOut;
 }
