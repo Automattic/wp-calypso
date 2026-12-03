@@ -26,6 +26,16 @@ const ongoingConversationPrompt: Message = {
 	role: 'bot',
 	type: 'message',
 	internal_message_id: 'existing-conversation-message',
+	context: { site_id: null, flags: { forward_to_human_support: true } },
+};
+
+// A reopened chat loads the bot's saved hand-off reply, which shows as the prompt.
+const savedHandOffReply: Message = {
+	content: 'Thanks for confirming.',
+	role: 'bot',
+	type: 'message',
+	internal_message_id: '9c4915b9-1290-4fea-8641-28eec1724863',
+	context: { site_id: null, flags: { forward_to_human_support: true } },
 };
 
 const promptWaits: MockContext = {
@@ -75,14 +85,20 @@ describe( 'useAutoScroll', () => {
 
 	/**
 	 * Regressions DOTSUP-604 and WOOPUBR-2432: the prompt's buttons, and the routing step's questions
-	 * and cards, appear after the chat has scrolled, and stayed below its view. Copying an earlier
-	 * message while one waited jumped to the chat's end.
+	 * and cards, appear after the chat has scrolled, and stayed below its view, also in a reopened
+	 * chat. Copying an earlier message while one waited jumped to the chat's end.
 	 */
 	it.each< [ string, MockContext, 'earlierMessage' | 'latestMessage' | 'routingStep', unknown[] ] >(
 		[
 			[
 				'when the ongoing-conversation prompt grows',
 				promptWaits,
+				'latestMessage',
+				[ [ { top: 900, behavior: 'smooth' } ] ],
+			],
+			[
+				"when a reopened chat's prompt grows",
+				{ chat: { messages: [ userMessage, savedHandOffReply ], status: 'loaded' } },
 				'latestMessage',
 				[ [ { top: 900, behavior: 'smooth' } ] ],
 			],

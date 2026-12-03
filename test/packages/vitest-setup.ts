@@ -1,6 +1,6 @@
 import '../../build-tools/vite/test-setup/setup-globals';
 import nock from 'nock';
-import { afterAll, beforeAll, beforeEach, vi } from 'vitest';
+import { afterAll, beforeAll, vi } from 'vitest';
 
 // jsdom's `crypto` lacks `randomUUID`, which Node's `crypto` provided outside the vm pools.
 if ( globalThis.crypto && typeof globalThis.crypto.randomUUID !== 'function' ) {
@@ -24,11 +24,8 @@ beforeAll( () => {
 		globalThis.fetch = fetch;
 	}
 } );
-
-// nock matches a request a macrotask after it starts, so one the previous test left in flight
-// would otherwise take a mock this test sets up. Captured, so fake timers can't stall it.
-const realSetTimeout = globalThis.setTimeout;
-beforeEach( () => new Promise( ( resolve ) => realSetTimeout( resolve, 0 ) ) );
+// Fail any network requests which aren't mocked.
+nock.disableNetConnect();
 
 // Node's `http` outlives each file's vm context under `vmForks`, so unpatch it when the file ends.
 // Some files leave fake timers on, which would stop the wait below from ever ending.

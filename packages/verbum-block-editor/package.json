@@ -82,9 +82,6 @@
 		"webpack": "^5.111.1"
 	},
 	"peerDependencies": {
-		"@wordpress/data": "^11.2.0",
-		"@wordpress/element": "^10.2.0",
-		"@wordpress/i18n": "^7.2.0",
 		"debug": "^4.4.3",
 		"eslint": "*",
 		"postcss": "*",
