@@ -7,13 +7,7 @@ import { useAnalytics } from '../../app/analytics';
 import { useAuth } from '../../app/auth';
 import { useHelpCenter } from '../../app/help-center';
 import { useLocale } from '../../app/locale';
-import { getCurrentDashboard } from '../../app/routing';
-import {
-	dashboardLink,
-	dashboardLinkWithBackport,
-	redirectToDashboardLink,
-	wpcomLink,
-} from '../../utils/link';
+import { dashboardLinkWithBackport, wpcomLink } from '../../utils/link';
 import { getBackupUrl } from '../../utils/site-backup';
 import { getSitePlanUpgradeUrl } from '../../utils/site-url';
 import { SiteExpiryNoticeBanner } from './banner';
@@ -83,12 +77,9 @@ export function useSiteExpiryNoticeCandidate(): SiteExpiryNoticeCandidate | null
 				// Each revival step returns to the overview, where the next step outranks
 				// the page's own notices. The grid offers only plans with Atomic: wpcom
 				// ends the flow for any other plan (`wpcom_get_atomic_revival_step()`).
-				renewPlanUrl={ addQueryArgs( wpcomLink( '/setup/plan-upgrade' ), {
-					siteSlug: site.slug,
+				renewPlanUrl={ getSitePlanUpgradeUrl( site, {
 					feature: DotcomFeatures.ATOMIC,
-					cancel_to: redirectToDashboardLink(),
-					dashboard: getCurrentDashboard(),
-					redirect_to: dashboardLink( `/sites/${ site.slug }` ),
+					redirectTo: dashboardLinkWithBackport( `/sites/${ site.slug }` ),
 				} ) }
 				activateHostingUrl={ addQueryArgs( wpcomLink( `/hosting-features/${ site.slug }` ), {
 					redirect_to: dashboardLinkWithBackport( `/sites/${ site.slug }` ),

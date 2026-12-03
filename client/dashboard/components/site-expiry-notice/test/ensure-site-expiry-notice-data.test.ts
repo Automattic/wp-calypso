@@ -90,13 +90,11 @@ test( 'a null step makes no transfer request', async () => {
 	expect( transfer.isDone() ).toBe( false );
 } );
 
-test( 'refetches a revival site restored from storage, whose step may be finished', async () => {
+test( 'refetches a revival site, whose step may have moved on outside the Dashboard', async () => {
 	// The copy from before checkout or the transfer still reads the earlier step.
 	const restored = siteWithStep( 'activate-hosting' );
 	const { queryKey } = siteBySlugQuery( SLUG );
-	queryClient.setQueryData( queryKey, restored as Site, {
-		updatedAt: Date.now() - 60_000,
-	} );
+	queryClient.setQueryData( queryKey, restored as Site );
 	upgrades( [] )
 		.get( `/rest/v1.1/sites/${ SLUG }` )
 		.query( true )

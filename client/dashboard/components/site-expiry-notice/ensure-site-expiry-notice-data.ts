@@ -19,28 +19,19 @@ const ignore = () => undefined;
 
 type NoticeSite = Pick< Site, 'ID' | 'slug' | 'is_wpcom_atomic' | 'options' >;
 
-// On the clock `dataUpdatedAt` uses. The query cache is restored from storage
-// after this module loads, so anything older came from an earlier visit.
-const LOADED_AT = Date.now();
-
 /**
  * A revival step moves on outside the Dashboard: in checkout, on the hosting
- * activation page, in a restore. A site restored from storage predates this
- * page load, so it would show the step the user has just finished; refetch it.
- * A site fetched during this page load is kept as it is.
+ * activation page, in a restore. A copy restored from storage would show the
+ * step the user has just finished, so a revival site is always refetched.
  */
-async function refreshRestoredRevivalSite( site: NoticeSite ): Promise< NoticeSite > {
+async function refreshRevivalSite( site: NoticeSite ): Promise< NoticeSite > {
 	if ( ! getAtomicRevivalStep( site ) ) {
 		return site;
 	}
-	const query = siteBySlugQuery( site.slug );
-	const updatedAt = queryClient.getQueryState( query.queryKey )?.dataUpdatedAt;
-	if ( updatedAt === undefined || updatedAt >= LOADED_AT ) {
-		return site;
-	}
 	return (
-		( await queryClient.fetchQuery( { ...query, staleTime: 0, retry: false } ).catch( ignore ) ) ??
-		site
+		( await queryClient
+			.fetchQuery( { ...siteBySlugQuery( site.slug ), staleTime: 0, retry: false } )
+			.catch( ignore ) ) ?? site
 	);
 }
 
@@ -91,7 +82,7 @@ export async function ensureSiteExpiryNoticeData( site: NoticeSite ): Promise< v
 			.catch( ignore );
 
 	// A step can follow a new plan, or a site that is Atomic again.
-	site = await refreshRestoredRevivalSite( site );
+	site = await refreshRevivalSite( site );
 	const revivalStep = getAtomicRevivalStep( site );
 	if ( revivalStep ) {
 		if ( isDismissalDatedFromRevert( revivalStep ) ) {
