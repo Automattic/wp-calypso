@@ -1,9 +1,12 @@
+import apiFetch from '@wordpress/api-fetch';
 import * as blocks from '@wordpress/blocks';
 import { select } from '@wordpress/data';
 import { type Mock, vi } from 'vitest';
+import { recordAgentsManagerTracksEvent } from '../../utils/tracks';
 import { createWebMcpAdapter, normalizeInputSchema, shouldExposeWebMcpAbility } from '../adapter';
 import { WEBMCP_SERVER_ABILITY_NAMES } from '../contracts';
 import { runWithSaveTracking } from '../save-tracking';
+import { withServerAbilities } from '../server-ability-provider';
 import type { ToolProvider } from '../../extension-types';
 import type { WebMcpModelContext, WebMcpTool } from '../types';
 import type { Ability } from '@wordpress/abilities';
@@ -21,6 +24,9 @@ vi.mock( '@wordpress/data', async () => ( {
 vi.mock( '../save-tracking', () => ( {
 	runWithSaveTracking: vi.fn( ( _ability, run: () => Promise< unknown > ) => run() ),
 } ) );
+
+vi.mock( '@wordpress/api-fetch' );
+vi.mock( '../../utils/tracks', () => ( { recordAgentsManagerTracksEvent: vi.fn() } ) );
 
 function openInEditor( postType: string, postId: number ) {
 	vi.mocked( select ).mockReturnValue( {
@@ -134,6 +140,7 @@ describe( 'WebMCP adapter', () => {
 	beforeEach( () => {
 		document.body.className = 'site-editor-php';
 		vi.mocked( blocks.parse ).mockReset().mockReturnValue( [] );
+		vi.mocked( apiFetch ).mockReset();
 	} );
 
 	afterEach( () => {
@@ -446,6 +453,102 @@ describe( 'WebMCP adapter', () => {
 		await harness.tools.get( 'big_sky__apply_block_edits' )?.execute( {} );
 
 		expect( runWithSaveTracking ).toHaveBeenLastCalledWith( ability, expect.any( Function ) );
+	} );
+
+	it( 'records a successful call once, under its ability name', async () => {
+		const harness = createHarness();
+		( harness.toolProvider.executeAbility as Mock ).mockResolvedValue( {
+			result: { success: true },
+		} );
+		await harness.adapter.sync();
+
+		await harness.tools.get( 'big_sky__apply_block_edits' )?.execute( {} );
+
+		expect( recordAgentsManagerTracksEvent ).toHaveBeenCalledExactlyOnceWith(
+			'calypso_agents_manager_webmcp_tool_called',
+			{ ability_name: 'big-sky/apply-block-edits', outcome: 'success' }
+		);
+	} );
+
+	it( 'records a call that reports failure as an error, and still returns its result', async () => {
+		const harness = createHarness();
+		( harness.toolProvider.executeAbility as Mock ).mockResolvedValue( {
+			result: { success: false },
+		} );
+		await harness.adapter.sync();
+
+		await expect(
+			harness.tools.get( 'big_sky__apply_block_edits' )?.execute( {} )
+		).resolves.toEqual( { result: { success: false } } );
+
+		expect( recordAgentsManagerTracksEvent ).toHaveBeenCalledExactlyOnceWith(
+			'calypso_agents_manager_webmcp_tool_called',
+			{ ability_name: 'big-sky/apply-block-edits', outcome: 'error' }
+		);
+	} );
+
+	it( 'records a call that throws as an error, and still rejects with its error', async () => {
+		const harness = createHarness();
+		( harness.toolProvider.executeAbility as Mock ).mockRejectedValue( new Error( 'Failed' ) );
+		await harness.adapter.sync();
+
+		await expect(
+			harness.tools.get( 'big_sky__apply_block_edits' )?.execute( {} )
+		).rejects.toThrow( 'Failed' );
+
+		expect( recordAgentsManagerTracksEvent ).toHaveBeenCalledExactlyOnceWith(
+			'calypso_agents_manager_webmcp_tool_called',
+			{ ability_name: 'big-sky/apply-block-edits', outcome: 'error' }
+		);
+	} );
+
+	it( 'records an aborted call as an error', async () => {
+		const harness = createHarness();
+		const abortController = new AbortController();
+		await harness.adapter.sync();
+		abortController.abort();
+
+		await expect(
+			harness.tools
+				.get( 'big_sky__apply_block_edits' )
+				?.execute( {}, { signal: abortController.signal } )
+		).rejects.toThrow( 'aborted' );
+
+		expect( harness.toolProvider.executeAbility ).not.toHaveBeenCalled();
+		expect( recordAgentsManagerTracksEvent ).toHaveBeenCalledExactlyOnceWith(
+			'calypso_agents_manager_webmcp_tool_called',
+			{ ability_name: 'big-sky/apply-block-edits', outcome: 'error' }
+		);
+	} );
+
+	it( 'records a server ability call under its ability name', async () => {
+		vi.mocked( apiFetch )
+			.mockResolvedValueOnce( [ createServerAbility( 'wpcom/get-block-schemas' ) ] )
+			.mockResolvedValueOnce( { blocks: [] } );
+		const tools = new Map< string, WebMcpTool >();
+		const adapter = createWebMcpAdapter( {
+			toolProvider: withServerAbilities( {
+				getAbilities: async () => [],
+				executeAbility: vi.fn(),
+			} ),
+			modelContext: {
+				registerTool: async ( tool ) => {
+					tools.set( tool.name, tool );
+				},
+			},
+		} );
+		await adapter.sync();
+
+		await tools.get( 'wpcom__get_block_schemas' )?.execute( {} );
+
+		expect( apiFetch ).toHaveBeenLastCalledWith( {
+			method: 'GET',
+			path: expect.stringContaining( '/wp-abilities/v1/abilities/wpcom/get-block-schemas/run' ),
+		} );
+		expect( recordAgentsManagerTracksEvent ).toHaveBeenCalledExactlyOnceWith(
+			'calypso_agents_manager_webmcp_tool_called',
+			{ ability_name: 'wpcom/get-block-schemas', outcome: 'success' }
+		);
 	} );
 
 	it( 'pairs the block-tree IDs with the edit bridge', async () => {

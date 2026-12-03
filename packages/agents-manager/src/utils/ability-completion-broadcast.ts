@@ -47,28 +47,41 @@ function announce( name: string, ok: boolean ): void {
 }
 
 /**
- * Run one ability and announce its completion, however it ends.
- * @param name     The ability name, in either form.
+ * Run one ability and report whether it did what it was asked, however it ends.
  * @param dispatch Runs the ability itself.
+ * @param report   Receives false when the ability throws or reports failure.
  * @returns Whatever the ability answered.
  */
-async function dispatchAndBroadcast(
-	name: string,
-	dispatch: () => Promise< unknown >
+export async function runAndReportOutcome(
+	dispatch: () => Promise< unknown >,
+	report: ( succeeded: boolean ) => void
 ): Promise< unknown > {
 	let result: unknown;
 
 	try {
 		result = await dispatch();
 	} catch ( error ) {
-		// Announced, not swallowed: the caller still sees the failure.
-		announce( name, false );
+		// Reported, not swallowed: the caller still sees the failure.
+		report( false );
 		throw error;
 	}
 
-	announce( name, ! reportsFailure( result ) );
+	report( ! reportsFailure( result ) );
 
 	return result;
+}
+
+/**
+ * Run one ability and announce its completion, however it ends.
+ * @param name     The ability name, in either form.
+ * @param dispatch Runs the ability itself.
+ * @returns Whatever the ability answered.
+ */
+function dispatchAndBroadcast(
+	name: string,
+	dispatch: () => Promise< unknown >
+): Promise< unknown > {
+	return runAndReportOutcome( dispatch, ( succeeded ) => announce( name, succeeded ) );
 }
 
 /**
