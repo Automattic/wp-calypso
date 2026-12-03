@@ -1,7 +1,7 @@
 import apiFetch from '@wordpress/api-fetch';
 import * as blocks from '@wordpress/blocks';
 import { select } from '@wordpress/data';
-import { type Mock, vi } from 'vitest';
+import { type Mock, type MockInstance, vi } from 'vitest';
 import { recordAgentsManagerTracksEvent } from '../../utils/tracks';
 import { createWebMcpAdapter, normalizeInputSchema, shouldExposeWebMcpAbility } from '../adapter';
 import { WEBMCP_SERVER_ABILITY_NAMES } from '../contracts';
@@ -500,6 +500,43 @@ describe( 'WebMCP adapter', () => {
 			'calypso_agents_manager_webmcp_tool_called',
 			{ ability_name: 'big-sky/apply-block-edits', outcome: 'error' }
 		);
+	} );
+
+	describe( 'when recording throws', () => {
+		let consoleError: MockInstance;
+
+		beforeEach( () => {
+			consoleError = vi.spyOn( globalThis.console, 'error' ).mockImplementation( () => {} );
+			vi.mocked( recordAgentsManagerTracksEvent ).mockImplementationOnce( () => {
+				throw new Error( 'Listener failed' );
+			} );
+		} );
+
+		it( 'still returns the result', async () => {
+			const harness = createHarness();
+			( harness.toolProvider.executeAbility as Mock ).mockResolvedValue( {
+				result: { success: true },
+			} );
+			await harness.adapter.sync();
+
+			await expect(
+				harness.tools.get( 'big_sky__apply_block_edits' )?.execute( {} )
+			).resolves.toEqual( { result: { success: true } } );
+
+			expect( consoleError ).toHaveBeenCalledOnce();
+		} );
+
+		it( 'still rejects with the error', async () => {
+			const harness = createHarness();
+			( harness.toolProvider.executeAbility as Mock ).mockRejectedValue( new Error( 'Failed' ) );
+			await harness.adapter.sync();
+
+			await expect(
+				harness.tools.get( 'big_sky__apply_block_edits' )?.execute( {} )
+			).rejects.toThrow( 'Failed' );
+
+			expect( consoleError ).toHaveBeenCalledOnce();
+		} );
 	} );
 
 	it( 'records an aborted call as an error', async () => {

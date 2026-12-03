@@ -56,17 +56,26 @@ export async function runAndReportOutcome(
 	dispatch: () => Promise< unknown >,
 	report: ( succeeded: boolean ) => void
 ): Promise< unknown > {
+	const reportWithoutThrowing = ( succeeded: boolean ) => {
+		try {
+			report( succeeded );
+		} catch ( error ) {
+			// Tracks runs other code's listeners synchronously; their errors mustn't change the answer.
+			// eslint-disable-next-line no-console
+			console.error( '[AgentsManager] Failed to report an ability outcome:', error );
+		}
+	};
 	let result: unknown;
 
 	try {
 		result = await dispatch();
 	} catch ( error ) {
 		// Reported, not swallowed: the caller still sees the failure.
-		report( false );
+		reportWithoutThrowing( false );
 		throw error;
 	}
 
-	report( ! reportsFailure( result ) );
+	reportWithoutThrowing( ! reportsFailure( result ) );
 
 	return result;
 }
