@@ -964,6 +964,7 @@ export interface ResponseCartProductExtra {
 	 * comes with `isWpcomSitelessCheckout`.
 	 */
 	isStudioSitelessCheckout?: boolean;
+	isWpcomGiftSitelessCheckout?: boolean;
 	isA4ASitelessCheckout?: boolean;
 	isA4ADevSiteCheckout?: boolean;
 	referral_id?: number;
@@ -1036,6 +1037,7 @@ export type SitelessCheckoutType =
 	| 'unified'
 	| 'wpcom'
 	| 'studio'
+	| 'wpcom-gift'
 	| undefined;
 
 /**
@@ -1075,6 +1077,12 @@ export interface RequestCartProductExtra extends ResponseCartProductExtra {
 	 * comes with `isWpcomSitelessCheckout`.
 	 */
 	isStudioSitelessCheckout?: boolean;
+
+	/**
+	 * Marks a product as added by the `/checkout/gift` route. Never comes with
+	 * `isWpcomSitelessCheckout`: the server reads a gift as its own checkout type.
+	 */
+	isWpcomGiftSitelessCheckout?: boolean;
 
 	isAkismetSitelessCheckout?: boolean;
 	isJetpackCheckout?: boolean;
