@@ -1,37 +1,36 @@
 /**
  * @vitest-environment jsdom
  */
-import { renderHook } from '@testing-library/react';
-import { vi } from 'vitest';
+import noticesReducer from 'calypso/state/notices/reducer';
+import { getNotices } from 'calypso/state/notices/selectors';
+import { renderHookWithProvider } from 'calypso/test-helpers/testing-library';
 import useUnsubscribedNotice from '../use-unsubscribed-notice';
 
-const mockDispatch = vi.fn();
-vi.mock( 'calypso/state', () => ( {
-	useDispatch: () => mockDispatch,
-} ) );
-
-describe( 'useUnsubscribedNotice', () => {
-	beforeEach( () => {
-		mockDispatch.mockClear();
+const renderUnsubscribedNotice = () =>
+	renderHookWithProvider( () => useUnsubscribedNotice(), {
+		reducers: { notices: noticesReducer },
 	} );
 
+const noticesIn = ( store: { getState: () => unknown } ) =>
+	getNotices( store.getState() ).map( ( { status, text } ) => ( { status, text } ) );
+
+describe( 'useUnsubscribedNotice', () => {
 	it( 'shows the success notice once and removes the status from the URL', () => {
 		window.history.replaceState( null, '', '/reader/subscriptions/comments?status=unsubscribed' );
 
-		renderHook( () => useUnsubscribedNotice() );
+		const { store } = renderUnsubscribedNotice();
 
-		expect( mockDispatch ).toHaveBeenCalledTimes( 1 );
-		expect( mockDispatch.mock.calls[ 0 ][ 0 ] ).toMatchObject( {
-			notice: { status: 'is-success', text: 'You have successfully unsubscribed.' },
-		} );
+		expect( noticesIn( store ) ).toEqual( [
+			{ status: 'is-success', text: 'You have successfully unsubscribed.' },
+		] );
 		expect( window.location.search ).toBe( '' );
 	} );
 
 	it( 'shows nothing without the unsubscribed status', () => {
 		window.history.replaceState( null, '', '/reader/subscriptions/comments' );
 
-		renderHook( () => useUnsubscribedNotice() );
+		const { store } = renderUnsubscribedNotice();
 
-		expect( mockDispatch ).not.toHaveBeenCalled();
+		expect( noticesIn( store ) ).toEqual( [] );
 	} );
 } );
