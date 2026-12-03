@@ -74,6 +74,10 @@ function mockWooPaymentsSite() {
 const PICKER = { name: 'Which site would you like to add WooPayments to?' };
 
 describe( 'EarnWooPayments', () => {
+	// The landing page and the “Learn more” modal are lazy-loaded. Loading them cold can take
+	// longer than `findByRole` waits on CI, so load them once up front.
+	beforeAll( () => import( '../landing/learn-more-modal' ), 30000 );
+
 	afterEach( () => {
 		window.history.replaceState( null, '', '/' );
 	} );
