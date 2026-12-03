@@ -181,6 +181,12 @@ describe( 'SiteMigrationIdentify', () => {
 				'application/json',
 				'No HTML files found.',
 			],
+			[
+				409,
+				{ code: 'static_site_import_source_is_wordpress', message: 'Give the user this link.' },
+				'application/json',
+				'This zip holds a WordPress site. Enter its address above',
+			],
 			[ 413, '<html>Request Entity Too Large</html>', 'text/html', sizeMessage ],
 			[ 413, { message: 'Other message.' }, 'application/json', sizeMessage ],
 		] )(

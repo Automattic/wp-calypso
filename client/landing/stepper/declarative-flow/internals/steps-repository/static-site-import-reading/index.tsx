@@ -5,7 +5,6 @@ import { HelpCenter, Onboard, Visibility } from '@automattic/data-stores';
 import { STATIC_SITE_IMPORT_FLOW, Step } from '@automattic/onboarding';
 import { useMutation } from '@tanstack/react-query';
 import { useDispatch } from '@wordpress/data';
-import { sprintf } from '@wordpress/i18n';
 import { useI18n } from '@wordpress/react-i18n';
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
@@ -236,15 +235,7 @@ const StaticSiteImportReading: StepType< StaticSiteImportReadingProps > =
 						}
 						heading={
 							<Step.Heading
-								text={
-									siteSlug
-										? sprintf(
-												// translators: %s is the destination site's domain.
-												__( 'Import into %s?' ),
-												siteSlug
-											)
-										: __( 'Import into this site?' )
-								}
+								text={ __( 'Import into this site?' ) }
 								subText={ __( 'Importing replaces this site’s content and design.' ) }
 							/>
 						}

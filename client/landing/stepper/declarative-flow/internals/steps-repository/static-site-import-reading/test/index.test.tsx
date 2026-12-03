@@ -94,9 +94,7 @@ describe( 'StaticSiteImportReading', () => {
 				.reply( 200, sessionResponse );
 			const submit = render( query, { afterCheckout: false } );
 
-			expect(
-				screen.getByRole( 'heading', { name: 'Import into destination.example.com?' } )
-			).toBeVisible();
+			expect( screen.getByRole( 'heading', { name: 'Import into this site?' } ) ).toBeVisible();
 			expect( submit ).not.toHaveBeenCalled();
 
 			await userEvent.click( screen.getByRole( 'button', { name: 'Import into this site' } ) );

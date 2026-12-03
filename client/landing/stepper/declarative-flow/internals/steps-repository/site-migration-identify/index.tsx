@@ -1,3 +1,4 @@
+import { getStaticSiteImportErrorCode } from '@automattic/api-core';
 import { uploadStaticSiteImportSessionMutation } from '@automattic/api-queries';
 import { getUrlParts } from '@automattic/calypso-url';
 import { Button } from '@automattic/components';
@@ -384,9 +385,19 @@ const SiteMigrationIdentify: StepType< {
 				const tooLarge =
 					( 'status' in error && error.status === 413 ) ||
 					( 'statusCode' in error && error.statusCode === 413 );
-				setUploadError(
-					tooLarge ? sizeError() : error.message || __( 'We couldn’t upload your zip. Try again.' )
-				);
+				if ( tooLarge ) {
+					setUploadError( sizeError() );
+				} else if (
+					getStaticSiteImportErrorCode( error ) === 'static_site_import_source_is_wordpress'
+				) {
+					setUploadError(
+						__(
+							'This zip holds a WordPress site. Enter its address above to move it with its plugins, store and users.'
+						)
+					);
+				} else {
+					setUploadError( error.message || __( 'We couldn’t upload your zip. Try again.' ) );
+				}
 			},
 		} );
 	};
