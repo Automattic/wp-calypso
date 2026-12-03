@@ -72,6 +72,7 @@ export function BackupDownloadFlow( {
 		{
 			dateStyle: 'medium',
 			timeStyle: 'short',
+			timeZoneName: 'longOffset',
 		},
 		timezoneString,
 		gmtOffset

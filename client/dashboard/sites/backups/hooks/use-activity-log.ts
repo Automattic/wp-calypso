@@ -8,6 +8,8 @@ import type { ActivityLogEntry } from '@automattic/api-core';
 export interface UseActivityLogOptions {
 	siteId: number;
 	dateRange?: { start: Date; end: Date };
+	timezoneString?: string;
+	gmtOffset?: number;
 	enabled?: boolean;
 }
 
@@ -22,6 +24,8 @@ export interface UseActivityLogResult {
 export function useActivityLog( {
 	siteId,
 	dateRange,
+	timezoneString,
+	gmtOffset,
 	enabled = true,
 }: UseActivityLogOptions ): UseActivityLogResult {
 	const { backup, hasRecentlyCompleted } = useBackupState( siteId );
@@ -31,8 +35,13 @@ export function useActivityLog( {
 			return { after: undefined, before: undefined };
 		}
 
-		return buildTimeRangeForActivityLog( dateRange.start, dateRange.end );
-	}, [ dateRange ] );
+		return buildTimeRangeForActivityLog(
+			dateRange.start,
+			dateRange.end,
+			timezoneString,
+			gmtOffset
+		);
+	}, [ dateRange, timezoneString, gmtOffset ] );
 
 	const queryResult = useQuery( {
 		...siteBackupActivityLogEntriesQuery( siteId, undefined, true, after, before ),

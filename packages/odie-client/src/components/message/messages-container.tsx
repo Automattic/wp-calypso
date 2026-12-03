@@ -246,73 +246,77 @@ export const MessagesContainer = ( { currentUser }: ChatMessagesProps ) => {
 	};
 
 	return (
-		<div
-			className={ clsx( 'chatbox-messages', {
-				'force-email-support': forceEmailSupport && chat.provider === 'zendesk',
-			} ) }
-			ref={ messagesContainerRef }
-		>
+		<>
 			<div
-				className="screen-reader-text"
-				aria-live="polite"
-				aria-atomic="false"
-				aria-relevant="additions"
+				className={ clsx( 'chatbox-messages', {
+					'force-email-support': forceEmailSupport && chat.provider === 'zendesk',
+				} ) }
+				ref={ messagesContainerRef }
 			>
-				{ chat.messages.map( ( message, index ) => (
-					<div key={ getMessageUniqueIdentifier( message, `chat-message-${ index }` ) }>
-						{ [ 'bot', 'business' ].includes( message.role ) && message.content }
-					</div>
-				) ) }
-			</div>
-			<>
 				<div
-					className={ clsx( 'chatbox-loading-chat__spinner', {
-						'is-visible': chat.status === 'loading' || ( isScrolling && chat.status !== 'sending' ),
-					} ) }
+					className="screen-reader-text"
+					aria-live="polite"
+					aria-atomic="false"
+					aria-relevant="additions"
 				>
-					<Spinner />
+					{ chat.messages.map( ( message, index ) => (
+						<div key={ getMessageUniqueIdentifier( message, `chat-message-${ index }` ) }>
+							{ [ 'bot', 'business' ].includes( message.role ) && message.content }
+						</div>
+					) ) }
 				</div>
-				{ ( chat.odieId || ( chat.provider !== 'zendesk' && ! isPendingDirectChat ) ) && (
-					<ChatMessage
-						message={ getOdieInitialMessage(
-							currentUser?.display_name,
-							hasEnTranslation,
-							launcherContext
+				<>
+					<div
+						className={ clsx( 'chatbox-loading-chat__spinner', {
+							'is-visible':
+								chat.status === 'loading' || ( isScrolling && chat.status !== 'sending' ),
+						} ) }
+					>
+						<Spinner />
+					</div>
+					{ ( chat.odieId || ( chat.provider !== 'zendesk' && ! isPendingDirectChat ) ) && (
+						<ChatMessage
+							message={ getOdieInitialMessage(
+								currentUser?.display_name,
+								hasEnTranslation,
+								launcherContext
+							) }
+							key={ 0 }
+						/>
+					) }
+					{ isEmptyUntilFirstMessage && (
+						<ChatMessage message={ getDirectChatWaitingMessage( currentUser?.display_name ) } />
+					) }
+					{ chat.messages?.length > 0 && (
+						<MessagesClusterizer
+							messages={ chat.messages }
+							isLoadingZendeskHistory={ isLoadingZendeskHistory }
+						/>
+					) }
+					{ chat.provider === 'odie' && chat.status === 'sending' && <ThinkingPlaceholder /> }
+					{ chat.provider === 'odie' &&
+						( chat.status === 'transfer' || isWaitingForChatClient ) && (
+							<ThinkingPlaceholder
+								content={
+									__( 'Requesting human support', __i18n_text_domain__ ) +
+									( isTestMode ? '… (ZENDESK STAGING)' : '…' )
+								}
+							/>
 						) }
-						key={ 0 }
-					/>
-				) }
-				{ isEmptyUntilFirstMessage && (
-					<ChatMessage message={ getDirectChatWaitingMessage( currentUser?.display_name ) } />
-				) }
-				{ chat.messages?.length > 0 && (
-					<MessagesClusterizer
-						messages={ chat.messages }
-						isLoadingZendeskHistory={ isLoadingZendeskHistory }
-					/>
-				) }
-				<JumpToRecent containerReference={ messagesContainerRef } />
-
-				{ chat.provider === 'odie' && chat.status === 'sending' && <ThinkingPlaceholder /> }
-				{ chat.provider === 'odie' && ( chat.status === 'transfer' || isWaitingForChatClient ) && (
-					<ThinkingPlaceholder
-						content={
-							__( 'Requesting human support', __i18n_text_domain__ ) +
-							( isTestMode ? '… (ZENDESK STAGING)' : '…' )
-						}
-					/>
-				) }
-				{ chat.provider === 'odie' && RoutingStep && pendingHumanSupportRequest && (
-					<RoutingStep
-						request={ pendingHumanSupportRequest }
-						startChat={ startRoutedChat }
-						dismiss={ () => setPendingHumanSupportRequest( null ) }
-					/>
-				) }
-				{ chat.provider.startsWith( 'zendesk' ) && (
-					<ZendeskTypingIndicator conversationId={ chat.conversationId } />
-				) }
-			</>
-		</div>
+					{ chat.provider === 'odie' && RoutingStep && pendingHumanSupportRequest && (
+						<RoutingStep
+							request={ pendingHumanSupportRequest }
+							startChat={ startRoutedChat }
+							dismiss={ () => setPendingHumanSupportRequest( null ) }
+						/>
+					) }
+					{ chat.provider.startsWith( 'zendesk' ) && (
+						<ZendeskTypingIndicator conversationId={ chat.conversationId } />
+					) }
+				</>
+			</div>
+			{ /* Outside the scroll area, so it stays above the message box. */ }
+			<JumpToRecent containerReference={ messagesContainerRef } />
+		</>
 	);
 };

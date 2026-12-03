@@ -54,6 +54,7 @@ function AgencySitelessCheckoutContent() {
 			cartKey={ cartKey }
 			user={ user }
 			sitelessCheckoutType="a4a"
+			isAgencyPurchase
 			getCheckoutUrl={ getCalypsoCheckoutUrl }
 			pendingPageOrigin={ getCalypsoPendingPageOrigin( 'a4a' ) }
 			signupFlow={ signupFlow }

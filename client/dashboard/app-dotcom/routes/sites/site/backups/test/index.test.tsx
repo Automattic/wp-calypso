@@ -61,20 +61,6 @@ vi.mock(
 	} )
 );
 
-const mockRouterParams = { siteSlug: 'test-site', rewindId: 'rewind-123' };
-
-vi.mock( '@tanstack/react-router', async () => {
-	const actual =
-		await vi.importActual< typeof import( '@tanstack/react-router' ) >( '@tanstack/react-router' );
-
-	return {
-		...actual,
-		useParams: vi.fn( () => {
-			return mockRouterParams;
-		} ),
-	};
-} );
-
 const mockSite: Site = {
 	ID: mockSiteId,
 	slug: 'test-site',
@@ -142,9 +128,6 @@ const summaryTestCases: ReadonlyArray< readonly [ string, string ] > = [
 ];
 
 vi.mock( '../../../../../../app/router/sites', () => ( {
-	siteRoute: {
-		useParams: () => ( { siteSlug: 'test-site' } ),
-	},
 	siteBackupsRoute: {
 		useSearch: () => ( {} ),
 	},
@@ -166,7 +149,7 @@ function renderBackupsListPage(
 		timezoneString?: string;
 		requests?: Record< string, unknown >[];
 	} = {},
-	page: ReactElement = <BackupsListPage />
+	page: ReactElement = <BackupsListPage siteSlug="test-site" />
 ) {
 	nock( API_BASE ).get( '/rest/v1.1/sites/test-site' ).query( true ).reply( 200, mockSite );
 
@@ -214,8 +197,7 @@ function renderBackupsListPage(
 test.each( summaryTestCases )(
 	'renders the details section correctly for rewindId %s',
 	async ( rewindId, summary ) => {
-		mockRouterParams.rewindId = rewindId;
-		renderBackupsListPage();
+		renderBackupsListPage( {}, <BackupsListPage siteSlug="test-site" rewindId={ rewindId } /> );
 
 		await waitFor( () => {
 			expect( screen.getAllByText( summary ) ).toHaveLength( 2 );
@@ -258,8 +240,8 @@ test.each( [
 				expect( requests ).toContainEqual(
 					expect.objectContaining( {
 						kind,
-						after: '2025-01-01 00:00:00',
-						before: '2025-01-02 23:59:59',
+						after: new Date( after ).toISOString(),
+						before: new Date( before ).toISOString(),
 					} )
 				);
 			}

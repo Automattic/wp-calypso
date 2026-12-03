@@ -158,6 +158,7 @@ export default function usePrepareProductsForCart( {
 		sitelessCheckoutType === 'a4a' ||
 		sitelessCheckoutType === 'unified' ||
 		isWpcomSitelessCheckoutType( sitelessCheckoutType ) ||
+		sitelessCheckoutType === 'wpcom-gift' ||
 		isGiftPurchase
 	);
 	useStripProductsFromUrl( siteSlug, doNotStripProducts );
@@ -244,7 +245,8 @@ function chooseAddHandler( {
 		sitelessCheckoutType === 'jetpack' ||
 		sitelessCheckoutType === 'akismet' ||
 		sitelessCheckoutType === 'unified' ||
-		isWpcomSitelessCheckoutType( sitelessCheckoutType )
+		isWpcomSitelessCheckoutType( sitelessCheckoutType ) ||
+		sitelessCheckoutType === 'wpcom-gift'
 	) {
 		return 'addProductFromSlug';
 	}
@@ -777,6 +779,7 @@ function createItemToAddToCart( {
 			isUnifiedSitelessCheckout: sitelessCheckoutType === 'unified',
 			isWpcomSitelessCheckout: isWpcomSitelessCheckoutType( sitelessCheckoutType ),
 			isStudioSitelessCheckout: sitelessCheckoutType === 'studio',
+			isWpcomGiftSitelessCheckout: sitelessCheckoutType === 'wpcom-gift',
 			isAkismetSitelessCheckout: sitelessCheckoutType === 'akismet',
 			isJetpackCheckout: sitelessCheckoutType === 'jetpack',
 			jetpackSiteSlug,

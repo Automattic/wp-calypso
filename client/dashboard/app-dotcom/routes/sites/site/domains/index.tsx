@@ -7,11 +7,7 @@ import { useCallback, useMemo, useState } from 'react';
 import { useAuth } from '../../../../../app/auth';
 import { usePersistentView } from '../../../../../app/hooks/use-persistent-view';
 import { PerformanceTrackerStop } from '../../../../../app/performance-tracking';
-import {
-	siteRoute,
-	siteDomainsRoute,
-	siteSettingsRedirectRoute,
-} from '../../../../../app/router/sites';
+import { siteDomainsRoute, siteSettingsRedirectRoute } from '../../../../../app/router/sites';
 import {
 	DataViews,
 	DataViewsActionModal,
@@ -55,9 +51,8 @@ function getDomainId( domain: DomainSummary ) {
 	return `${ domain.domain }-${ domain.blog_id }`;
 }
 
-function SiteDomains() {
+function SiteDomains( { siteSlug }: { siteSlug: string } ) {
 	const queryClient = useQueryClient();
-	const { siteSlug } = siteRoute.useParams();
 	const { user } = useAuth();
 	const { data: site } = useSuspenseQuery( siteBySlugQuery( siteSlug ) );
 	const { data: siteDomains } = useSuspenseQuery( {

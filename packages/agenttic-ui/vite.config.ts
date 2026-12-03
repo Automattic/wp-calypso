@@ -25,7 +25,6 @@ export default defineConfig( {
 				'@automattic/agenttic-client',
 				'@automattic/charts',
 				'@radix-ui/react-popover',
-				'@radix-ui/react-scroll-area',
 				'@radix-ui/react-slot',
 				'@radix-ui/react-tooltip',
 				'@wordpress/i18n',

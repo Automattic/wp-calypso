@@ -45,7 +45,6 @@ import {
 } from 'calypso/lib/cart-values/cart-items';
 import isJetpackCloud from 'calypso/lib/jetpack/is-jetpack-cloud';
 import { STUDIO_WEB_HOSTS } from 'calypso/lib/studio/checkout-urls';
-import { getEligibleTitanDomain } from 'calypso/lib/titan';
 import { addQueryArgs, isExternal, resemblesUrl } from 'calypso/lib/url';
 import { managePurchase } from 'calypso/me/purchases/paths';
 import {
@@ -60,9 +59,9 @@ import {
 } from 'calypso/signup/storageUtils';
 import { PURCHASE_SUCCESS_NOTICE_QUERY_VALUE } from '../checkout-thank-you/purchase-notice-constants';
 import { isWpcomSitelessCheckoutType } from '../src/lib/is-wpcom-siteless-checkout-type';
+import type { Domain } from '@automattic/api-core';
 import type { ResponseCart, ResponseCartProduct } from '@automattic/shopping-cart';
 import type { SitelessCheckoutType } from '@automattic/wpcom-checkout';
-import type { ResponseDomain } from 'calypso/lib/domains/types';
 
 const debug = debugFactory( 'calypso:composite-checkout:get-thank-you-page-url' );
 
@@ -126,7 +125,7 @@ export interface PostCheckoutUrlArguments {
 	sitelessCheckoutType?: SitelessCheckoutType;
 	jetpackTemporarySiteId?: string;
 	adminPageRedirect?: string;
-	domains?: ResponseDomain[];
+	domains?: Domain[];
 	connectAfterCheckout?: boolean;
 	/**
 	 * `fromSiteSlug` is the Jetpack site slug passed from the site via url query arg (into
@@ -379,8 +378,11 @@ export default function getThankYouPageUrl( {
 		return addQueryArgs( { checkout_type: 'unified' }, '/' );
 	}
 
-	// WordPress.com siteless checkout
-	if ( isWpcomSitelessCheckoutType( sitelessCheckoutType ) ) {
+	// WordPress.com siteless and gift checkout
+	if (
+		isWpcomSitelessCheckoutType( sitelessCheckoutType ) ||
+		sitelessCheckoutType === 'wpcom-gift'
+	) {
 		debug( 'redirecting to siteless WordPress.com thank you' );
 		return receiptIdOrPlaceholder
 			? `/checkout/thank-you/no-site/${ receiptIdOrPlaceholder }`
@@ -745,7 +747,7 @@ function getRedirectUrlForPostCheckoutUpsell( {
 	cart: ResponseCart | undefined;
 	siteSlug: string | undefined;
 	hideUpsell: boolean;
-	domains: ResponseDomain[] | undefined;
+	domains: Domain[] | undefined;
 } ): string | undefined {
 	if ( hideUpsell ) {
 		return;
@@ -771,7 +773,7 @@ function getProfessionalEmailUpsellUrl( {
 	receiptId: ReceiptId | ReceiptIdPlaceholder;
 	cart: ResponseCart | undefined;
 	siteSlug: string | undefined;
-	domains: ResponseDomain[] | undefined;
+	domains: Domain[] | undefined;
 } ): string | undefined {
 	if ( ! cart ) {
 		return;
@@ -804,11 +806,7 @@ function getProfessionalEmailUpsellUrl( {
 	if ( domainRegistrations.length > 0 ) {
 		domainName = domainRegistrations[ 0 ].meta;
 	} else if ( siteSlug && domains ) {
-		const domain = getEligibleTitanDomain( siteSlug, domains, true );
-
-		if ( domain ) {
-			domainName = domain.name;
-		}
+		domainName = getProfessionalEmailUpsellDomainName( siteSlug, domains );
 	}
 
 	if ( ! domainName ) {
@@ -816,6 +814,41 @@ function getProfessionalEmailUpsellUrl( {
 	}
 
 	return getProfessionalEmailCheckoutUpsellPath( siteSlug ?? domainName, domainName, receiptId );
+}
+
+/**
+ * Returns the site's domain to offer a Professional Email free trial for: the
+ * domain the site is at, if it's eligible, or else the primary domain, or else
+ * the most recently registered one.
+ */
+function getProfessionalEmailUpsellDomainName( siteSlug: string, domains: Domain[] ) {
+	const eligibleDomains = domains.filter(
+		( domain ) =>
+			! domain.expired &&
+			! domain.is_wpcom_staging_domain &&
+			! hasPaidEmail( domain ) &&
+			domain.current_user_can_add_email &&
+			domain.titan_mail_subscription?.is_eligible_for_introductory_offer
+	);
+	const siteDomain = eligibleDomains.find( ( domain ) => domain.domain === siteSlug );
+	if ( siteDomain ) {
+		return siteDomain.domain;
+	}
+	return eligibleDomains.sort(
+		( a, b ) =>
+			Number( b.primary_domain ) - Number( a.primary_domain ) ||
+			new Date( b.registration_date ).valueOf() - new Date( a.registration_date ).valueOf()
+	)[ 0 ]?.domain;
+}
+
+function hasPaidEmail( domain: Domain ) {
+	const googleStatus = domain.google_apps_subscription?.status ?? 'no_subscription';
+	const titanStatus = domain.titan_mail_subscription?.status;
+	return (
+		! [ 'no_subscription', 'other_provider' ].includes( googleStatus ) ||
+		titanStatus === 'active' ||
+		titanStatus === 'suspended'
+	);
 }
 
 function getNoticeType(

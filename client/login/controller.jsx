@@ -12,6 +12,7 @@ import { LocalizedMagicLogin } from './magic-login';
 import HandleEmailedLinkForm from './magic-login/handle-emailed-link-form';
 import HandleEmailedLinkFormJetpackConnect from './magic-login/handle-emailed-link-form-jetpack-connect';
 import QrCodeLoginPage from './qr-code-login-page';
+import { isConfirmSubscriptionRedirect } from './redirect-logged-in/confirm-subscription';
 import WPLogin from './wp-login';
 
 const enhanceContextWithLogin = ( context ) => {
@@ -224,15 +225,16 @@ export function magicLoginUse( context, next ) {
 		// redirect_to isn't always given, the URL constructor will throw in this case
 	}
 	const transition = isTransition === 'true';
+	const isJetpack = context.path.includes( '/jetpack' );
+	const isSubscriptionConfirmation = ! isJetpack && isConfirmSubscriptionRedirect( redirect_to );
 
 	const flow =
-		redirect_to?.includes( 'jetpack/connect' ) || path?.includes( 'jetpack/link/use' )
+		! isSubscriptionConfirmation &&
+		( redirect_to?.includes( 'jetpack/connect' ) || path?.includes( 'jetpack/link/use' ) )
 			? 'jetpack'
 			: null;
 
 	const PrimaryComponent = getHandleEmailedLinkFormComponent( flow );
-
-	const isJetpack = context.path.includes( '/jetpack' );
 
 	context.primary = (
 		<PrimaryComponent

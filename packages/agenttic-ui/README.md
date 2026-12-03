@@ -543,6 +543,8 @@ interface NoticeConfig {
 				// Runs before the link opens, for example to record the click.
 				onClick?: () => void;
 		  };
+	// Shown after `action`. A titled message card shows `action` alone.
+	secondaryAction?: NoticeConfig[ 'action' ];
 	dismissible?: boolean;
 	onDismiss?: () => void;
 }

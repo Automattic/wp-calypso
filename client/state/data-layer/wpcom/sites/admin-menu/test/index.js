@@ -130,6 +130,117 @@ describe( 'handlers', () => {
 		expect( dispatch ).toHaveBeenCalledWith( expect.objectContaining( action ) );
 	} );
 
+	test( 'should drop menu item fields the sidebar does not use', () => {
+		const dispatch = vi.fn();
+		const unexpectedFields = {
+			HREF: 'javascript:alert(document.domain)',
+			link: 'https://evil.example/',
+			style: { color: 'red' },
+			onClick: 'alert(1)',
+			dangerouslySetInnerHTML: { __html: '<img src=x onerror=alert(1)>' },
+		};
+		const menu = [
+			{
+				...unexpectedFields,
+				icon: 'dashicons-admin-post',
+				slug: 'posts',
+				title: 'Posts',
+				type: 'menu-item',
+				url: '/posts/example.wordpress.com',
+				count: 2,
+				badge: 'New',
+				inlineText: 'Premium',
+				inlineIcon: 'dashicons-star-filled',
+				itemId: 'core:core:-:edit.php',
+				source: 'core',
+				default_weight: 5,
+				reassignable: true,
+				group_id: null,
+				signal: {
+					...unexpectedFields,
+					count: 2,
+					numeric_badge: null,
+					badge: null,
+					inline_text: null,
+					inline_icon: null,
+					attention: true,
+				},
+				children: [
+					{
+						...unexpectedFields,
+						parent: 'posts',
+						slug: 'all-posts',
+						title: 'All Posts',
+						type: 'submenu-item',
+						url: '/posts/example.wordpress.com',
+						children: [ { slug: 'grandchild', type: 'submenu-item' } ],
+					},
+				],
+			},
+		];
+
+		handleSuccess( { siteId: 73738 }, menu )( dispatch, getState );
+
+		const [ posts ] = dispatch.mock.calls[ 0 ][ 0 ].menu;
+		expect( posts ).toEqual( {
+			icon: 'dashicons-admin-post',
+			slug: 'posts',
+			title: 'Posts',
+			type: 'menu-item',
+			url: '/posts/example.wordpress.com',
+			count: 2,
+			badge: 'New',
+			inlineText: 'Premium',
+			inlineIcon: 'dashicons-star-filled',
+			itemId: 'core:core:-:edit.php',
+			source: 'core',
+			default_weight: 5,
+			reassignable: true,
+			group_id: null,
+			signal: {
+				count: 2,
+				numeric_badge: null,
+				badge: null,
+				inline_text: null,
+				inline_icon: null,
+				attention: true,
+			},
+			children: [
+				{
+					parent: 'posts',
+					slug: 'all-posts',
+					title: 'All Posts',
+					type: 'submenu-item',
+					url: '/posts/example.wordpress.com',
+				},
+			],
+		} );
+	} );
+
+	test( 'should drop menu item fields with unexpected types', () => {
+		const dispatch = vi.fn();
+		const menu = [
+			{
+				slug: 'posts',
+				title: { $$typeof: 'react.element' },
+				type: 'menu-item',
+				url: [ '/posts/example.wordpress.com' ],
+				count: '2',
+				reassignable: 'true',
+				signal: [ 'attention' ],
+				children: 'not-an-array',
+			},
+			'not-an-item',
+		];
+
+		handleSuccess( { siteId: 73738 }, menu )( dispatch, getState );
+
+		expect( dispatch.mock.calls[ 0 ][ 0 ].menu ).toEqual( [
+			{ slug: 'posts', type: 'menu-item', url: '' },
+			null,
+		] );
+	} );
+
 	test( 'should normalize WordPress.com admin shell links', () => {
 		const dispatch = vi.fn();
 		const menu = [
