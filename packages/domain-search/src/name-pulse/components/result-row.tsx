@@ -6,7 +6,7 @@ import { sprintf } from '@wordpress/i18n';
 import { arrowRight, caution, cart as cartIcon, envelope, plus } from '@wordpress/icons';
 import { useI18n } from '@wordpress/react-i18n';
 import clsx from 'clsx';
-import { useEffect, useMemo, useRef, type ReactNode } from 'react';
+import { useEffect, useMemo, type ReactNode } from 'react';
 import { DomainPriceRule } from '../../hooks/use-suggestion';
 import { useDomainSearch } from '../../page/context';
 import { DomainSearchTrademarkClaimsModal } from '../../ui';
@@ -31,6 +31,7 @@ import {
 import { setNamePulseVerdict } from '../hooks/use-name-pulse-verdicts';
 import { NamePulsePolicyNoticeDialog } from './policy-notice-dialog';
 import { NamePulsePremiumBadge } from './premium-badge';
+import { NamePulseRestrictedPremiumDialog } from './restricted-premium-dialog';
 
 export type NamePulseResultRowVariant = 'row' | 'card';
 
@@ -205,8 +206,6 @@ export const NamePulseResultRow = ( {
 	// waiting for one that is not coming.
 	const isPremiumPriceMissing = needsPremiumPrice && ! realtimeVerdict;
 	const showPremiumBadge = isAvailable && isPremium;
-	// Bought through support rather than online, as on the classic page.
-	const isRestrictedPremium = isAvailable && !! row.is_price_limit_exceeded;
 	// TLDs with special requirements are rarely registered, so the requirements
 	// stay off the row and are confirmed in a dialog before the name goes to the cart.
 	const {
@@ -221,36 +220,25 @@ export const NamePulseResultRow = ( {
 		isPolicyNoticeOpen,
 		confirmPolicyNotice,
 		closePolicyNotice,
+		isRestrictedNoticeOpen,
+		closeRestrictedNotice,
 	} = useNamePulseCartToggle( row, position, getRendered, row.policy_notices );
 	const isMutating = !! useIsMutating();
-	const supportRef = useRef< HTMLAnchorElement >( null );
-	// Set when the reader adds the name: the pre-cart check can then find it
-	// restricted and swap the focused cart button for the support link. A flag
-	// rather than the mutation's pending state, as a fast check can settle in
-	// the same render that starts it.
-	const focusSupportAfterCheck = useRef( false );
-
-	useEffect( () => {
-		if ( ! isRestrictedPremium || ! focusSupportAfterCheck.current ) {
-			return;
-		}
-
-		focusSupportAfterCheck.current = false;
-
-		// Only when the removed button took focus with it: a reader who moved on
-		// while the check ran keeps their place.
-		if ( ! document.activeElement || document.activeElement === document.body ) {
-			supportRef.current?.focus();
-		}
-	}, [ isRestrictedPremium ] );
-
 	const showContinue = inCart && !! config.showContinueCtaInCart;
+	// Bought through support rather than online, as on the classic page.
+	const isRestrictedPremium = !! row.is_price_limit_exceeded;
 	let cartButtonLabel: string = __( 'Add to cart' );
 	let cartButtonIcon = cartIcon;
+	let cartButtonPressed: boolean | 'mixed' | undefined = inCart;
 
-	if ( showContinue ) {
+	if ( isRestrictedPremium ) {
+		cartButtonLabel = __( 'Interested in this domain? Contact support' );
+		cartButtonIcon = envelope;
+		cartButtonPressed = undefined;
+	} else if ( showContinue ) {
 		cartButtonLabel = __( 'Continue' );
 		cartButtonIcon = arrowRight;
+		cartButtonPressed = 'mixed';
 	} else if ( inCart ) {
 		cartButtonLabel = __( 'Remove from cart' );
 	} else if ( config.showSelectCta ) {
@@ -342,7 +330,7 @@ export const NamePulseResultRow = ( {
 				{ isAvailable && ! isPremiumPriceMissing && (
 					<Price result={ row } variant={ variant } priceRule={ priceRule } />
 				) }
-				{ error && ! isRestrictedPremium && (
+				{ error && (
 					<Tooltip delay={ 0 } text={ error.message } placement="top">
 						<Button
 							className="name-pulse-row__cart name-pulse-row__cart--error"
@@ -357,19 +345,9 @@ export const NamePulseResultRow = ( {
 						/>
 					</Tooltip>
 				) }
-				{ isRestrictedPremium && (
-					<Button
-						ref={ supportRef }
-						className="name-pulse-row__cart"
-						icon={ envelope }
-						label={ __( 'Interested in this domain? Contact support' ) }
-						href="https://wordpress.com/help/contact"
-						size="compact"
-					/>
-				) }
-				{ /* One button for adding and continuing, so it keeps focus when the
-				     result goes to the cart. */ }
-				{ isAvailable && ! isRestrictedPremium && ! error && (
+				{ /* One button for adding, continuing and contacting support, so it
+				     keeps focus when the result goes to the cart or turns out restricted. */ }
+				{ isAvailable && ! error && (
 					<Button
 						className="name-pulse-row__cart"
 						icon={ cartButtonIcon }
@@ -380,14 +358,14 @@ export const NamePulseResultRow = ( {
 						isBusy={ ! showContinue && isPending }
 						disabled={ showContinue ? isMutating : isPending }
 						accessibleWhenDisabled={ showContinue }
-						aria-pressed={ showContinue ? 'mixed' : inCart }
+						aria-pressed={ cartButtonPressed }
+						aria-haspopup={ isRestrictedPremium ? 'dialog' : undefined }
 						onClick={ () => {
 							if ( showContinue ) {
 								events.onContinue();
 								return;
 							}
 
-							focusSupportAfterCheck.current = ! inCart;
 							toggleCart();
 						} }
 					/>
@@ -400,6 +378,16 @@ export const NamePulseResultRow = ( {
 					isPending={ isPending }
 					onConfirm={ confirmPolicyNotice }
 					onClose={ closePolicyNotice }
+				/>
+			) }
+			{ isRestrictedPremium && (
+				<NamePulseRestrictedPremiumDialog
+					domainName={ domainName }
+					open={ isRestrictedNoticeOpen }
+					onClose={ closeRestrictedNotice }
+					onContactSupport={
+						events.onContactSupportClick && ( () => events.onContactSupportClick?.( domainName ) )
+					}
 				/>
 			) }
 			{ trademarkClaimsNoticeInfo && (

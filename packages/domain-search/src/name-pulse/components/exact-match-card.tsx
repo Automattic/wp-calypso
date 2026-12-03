@@ -140,7 +140,9 @@ export const NamePulseExactMatchCard = ( {
 	if ( isRestrictedPremium ) {
 		cta = (
 			<DomainSuggestionPrimaryCTA
-				href="https://wordpress.com/help/contact"
+				{ ...( events.onContactSupportClick
+					? { onClick: () => events.onContactSupportClick?.( domainName ) }
+					: { href: 'https://wordpress.com/help/contact' } ) }
 				label={ __( 'Interested in this domain? Contact support' ) }
 				icon={ envelope }
 			>

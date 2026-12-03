@@ -81,6 +81,7 @@ const notUsed = () => Promise.reject( new Error( 'not used' ) );
 interface RenderRowOptions {
 	priceRules?: PriceRulesConfig;
 	onSuggestionRender?: () => void;
+	onContactSupportClick?: ( domainName: string ) => void;
 }
 
 const renderRow = (
@@ -88,7 +89,7 @@ const renderRow = (
 	domainAvailability: ( domainName: string ) => Promise< DomainAvailability > = notUsed,
 	cart = buildCart(),
 	variant?: NamePulseResultRowVariant,
-	{ priceRules, onSuggestionRender }: RenderRowOptions = {}
+	{ priceRules, onSuggestionRender, onContactSupportClick }: RenderRowOptions = {}
 ) => {
 	const fetcher = vi.fn( domainAvailability );
 	const resultSet = { id: 'set-1', rendered: new Map() };
@@ -96,7 +97,10 @@ const renderRow = (
 	const Wrapper = () => {
 		const contextValue = useDomainSearchContextValue( {
 			cart,
-			events: onSuggestionRender ? { onSuggestionRender } : undefined,
+			events: {
+				...( onSuggestionRender && { onSuggestionRender } ),
+				...( onContactSupportClick && { onContactSupportClick } ),
+			},
 			config: {
 				showNamePulseSearch: true,
 				...( priceRules ? { priceRules } : {} ),
@@ -293,24 +297,65 @@ describe( 'NamePulseResultRow', () => {
 		expect( screen.queryByText( '$35' ) ).not.toBeInTheDocument();
 	} );
 
-	it( 'offers support instead of the cart for a premium exact match over the price limit', async () => {
-		renderRow( buildPremiumResult(), async ( domainName ) => ( {
-			...buildPremiumAvailability( domainName, true ),
-			is_price_limit_exceeded: true,
-		} ) );
+	it( 'offers support in a dialog instead of the cart for a premium exact match over the price limit', async () => {
+		const onAddItem = vi.fn();
+		renderRow(
+			buildPremiumResult(),
+			async ( domainName ) => ( {
+				...buildPremiumAvailability( domainName, true ),
+				is_price_limit_exceeded: true,
+			} ),
+			buildCart( { onAddItem } )
+		);
 
-		expect( await screen.findByText( 'Restricted premium' ) ).toBeInTheDocument();
-		expect( screen.getByText( '$3,500' ) ).toBeInTheDocument();
-		expect(
-			screen.getByRole( 'link', { name: 'Interested in this domain? Contact support' } )
-		).toHaveAttribute( 'href', 'https://wordpress.com/help/contact' );
+		expect( await screen.findByText( '$3,500' ) ).toBeInTheDocument();
+		expect( screen.getByText( 'Premium' ) ).toBeInTheDocument();
+
+		const cartButton = screen.getByRole( 'button', {
+			name: 'Interested in this domain? Contact support',
+		} );
 		expect( screen.queryByRole( 'button', { name: 'Add to cart' } ) ).not.toBeInTheDocument();
-		expect(
-			screen.getByRole( 'link', { name: 'Interested in this domain? Contact support' } )
-		).not.toHaveFocus();
+		await userEvent.click( cartButton );
+
+		const dialog = await screen.findByRole( 'dialog', { name: 'icecream.co' } );
+		expect( within( dialog ).getByRole( 'link', { name: 'Contact support' } ) ).toHaveAttribute(
+			'href',
+			'https://wordpress.com/help/contact'
+		);
+		expect( onAddItem ).not.toHaveBeenCalled();
+
+		await userEvent.click( within( dialog ).getByRole( 'button', { name: 'Cancel' } ) );
+
+		await waitFor( () => expect( screen.queryByRole( 'dialog' ) ).not.toBeInTheDocument() );
+		expect( cartButton ).toHaveFocus();
 	} );
 
-	it( 'turns a premium suggestion over the price limit into a support action when it is added', async () => {
+	it( 'opens support in place from the dialog when the page provides it', async () => {
+		const onContactSupportClick = vi.fn();
+		renderRow(
+			buildPremiumResult(),
+			async ( domainName ) => ( {
+				...buildPremiumAvailability( domainName, true ),
+				is_price_limit_exceeded: true,
+			} ),
+			buildCart(),
+			undefined,
+			{ onContactSupportClick }
+		);
+
+		await userEvent.click(
+			await screen.findByRole( 'button', { name: 'Interested in this domain? Contact support' } )
+		);
+		const dialog = await screen.findByRole( 'dialog', { name: 'icecream.co' } );
+
+		expect( within( dialog ).queryByRole( 'link' ) ).not.toBeInTheDocument();
+		await userEvent.click( within( dialog ).getByRole( 'button', { name: 'Contact support' } ) );
+
+		expect( onContactSupportClick ).toHaveBeenCalledWith( 'icecream.co' );
+		await waitFor( () => expect( screen.queryByRole( 'dialog' ) ).not.toBeInTheDocument() );
+	} );
+
+	it( 'offers support in a dialog when a premium suggestion turns out to be over the price limit', async () => {
 		const onAddItem = vi.fn();
 		const { fetcher } = renderRow(
 			buildPremiumResult( { domain_name: 'gelato.io', suffix: 'io', source: 'keyword' } ),
@@ -324,37 +369,17 @@ describe( 'NamePulseResultRow', () => {
 
 		await userEvent.click( screen.getByRole( 'button', { name: 'Add to cart' } ) );
 
-		const supportLink = await screen.findByRole( 'link', {
-			name: 'Interested in this domain? Contact support',
-		} );
-		await waitFor( () => expect( supportLink ).toHaveFocus() );
-		expect( screen.getByText( 'Restricted premium' ) ).toBeInTheDocument();
+		const dialog = await screen.findByRole( 'dialog', { name: 'gelato.io' } );
+		expect( within( dialog ).getByRole( 'link', { name: 'Contact support' } ) ).toBeVisible();
+		// The modal hides the rest of the page from the accessibility tree.
+		expect(
+			screen.getByRole( 'button', {
+				name: 'Interested in this domain? Contact support',
+				hidden: true,
+			} )
+		).toBeInTheDocument();
 		expect( fetcher ).toHaveBeenCalledWith( 'gelato.io' );
 		expect( onAddItem ).not.toHaveBeenCalled();
-	} );
-
-	it( 'leaves focus where the reader moved it while a restricted suggestion was being checked', async () => {
-		let finishCheck: ( availability: DomainAvailability ) => void = () => {};
-		renderRow(
-			buildPremiumResult( { domain_name: 'gelato.io', suffix: 'io', source: 'keyword' } ),
-			() => new Promise( ( resolve ) => ( finishCheck = resolve ) )
-		);
-		const elsewhere = document.createElement( 'button' );
-		document.body.append( elsewhere );
-
-		await userEvent.click( screen.getByRole( 'button', { name: 'Add to cart' } ) );
-		elsewhere.focus();
-		finishCheck( {
-			...buildPremiumAvailability( 'gelato.io', true ),
-			tld: 'io',
-			is_price_limit_exceeded: true,
-		} );
-
-		expect(
-			await screen.findByRole( 'link', { name: 'Interested in this domain? Contact support' } )
-		).not.toHaveFocus();
-		expect( elsewhere ).toHaveFocus();
-		elsewhere.remove();
 	} );
 
 	it( 'prices a premium suggestion from the suggestions response, without a per-domain check', () => {

@@ -1173,7 +1173,7 @@ describe( 'NamePulseResults', () => {
 
 		const card = within( await findExactMatchCard() );
 
-		expect( card.getByText( 'Restricted premium' ) ).toBeVisible();
+		expect( card.getByText( 'Premium' ) ).toBeVisible();
 		expect( card.queryByText( "It's available!" ) ).not.toBeInTheDocument();
 		expect(
 			card.getByRole( 'link', { name: 'Interested in this domain? Contact support' } )
@@ -1185,6 +1185,34 @@ describe( 'NamePulseResults', () => {
 			)
 		).toBeInTheDocument();
 		expect( screen.queryByText( 'icecream.co is available.' ) ).not.toBeInTheDocument();
+	} );
+
+	it( 'opens support in place from the exact-match card when the page provides it', async () => {
+		const onContactSupportClick = vi.fn();
+		render(
+			<NamePulseTestSearch
+				query="icecream.co"
+				events={ { onContactSupportClick } }
+				domainAvailability={ async ( domainName ) =>
+					buildAvailability( {
+						domain_name: domainName,
+						tld: 'co',
+						status: DomainAvailabilityStatus.AVAILABLE_PREMIUM,
+						is_supported_premium_domain: true,
+						is_price_limit_exceeded: true,
+						cost: '$3,500.00',
+						currency_code: 'USD',
+					} )
+				}
+			/>
+		);
+
+		const card = within( await findExactMatchCard() );
+		await userEvent.click(
+			card.getByRole( 'button', { name: 'Interested in this domain? Contact support' } )
+		);
+
+		expect( onContactSupportClick ).toHaveBeenCalledWith( 'icecream.co' );
 	} );
 
 	it( 'offers to continue from a row in the cart when the flow asks for it', async () => {

@@ -12,6 +12,7 @@ import {
 } from '../helpers';
 import { setNamePulseVerdict } from './use-name-pulse-verdicts';
 import type { NamePulseRenderReport } from './use-name-pulse-result-set';
+import type { NamePulseDomainResult } from '../helpers/types';
 import type { DomainAvailability, PolicyNotice } from '@automattic/api-core';
 
 export interface NamePulsePolicyNotice {
@@ -25,7 +26,8 @@ export interface NamePulsePolicyNotice {
  * and both confirm the TLD's special requirements before adding.
  */
 export const useNamePulseCartToggle = (
-	result: Parameters< typeof toNamePulseTracksSuggestion >[ 0 ],
+	result: Parameters< typeof toNamePulseTracksSuggestion >[ 0 ] &
+		Pick< NamePulseDomainResult, 'is_price_limit_exceeded' >,
 	position: number,
 	// Read when an event is sent, as the render is reported after this hook runs.
 	getRendered: () => NamePulseRenderReport | undefined,
@@ -41,6 +43,7 @@ export const useNamePulseCartToggle = (
 	// Held from the moment the dialog opens: the real-time check that runs on
 	// confirming can update the name's notices while the dialog is still showing.
 	const [ policyNotice, setPolicyNotice ] = useState< NamePulsePolicyNotice >();
+	const [ isRestrictedNoticeOpen, setIsRestrictedNoticeOpen ] = useState( false );
 
 	const inCart = cart.hasItem( domainName );
 	const tracksVendor = getNamePulseTracksVendor( result.source );
@@ -87,9 +90,9 @@ export const useNamePulseCartToggle = (
 				throw new Error( __( 'Sorry, this domain is no longer available.' ) );
 			}
 
-			// The verdict above turns the row into a support action instead.
+			// Bought through support rather than online, as on the classic page.
 			if ( availability.is_price_limit_exceeded ) {
-				return { addedToCart: false };
+				return { addedToCart: false, isRestricted: true };
 			}
 
 			if ( availability.trademark_claims_notice_info && ! acceptedTrademarkClaim ) {
@@ -107,6 +110,10 @@ export const useNamePulseCartToggle = (
 			return { addedToCart: true, suggestion };
 		},
 		onSuccess: ( data ) => {
+			if ( data.isRestricted ) {
+				setIsRestrictedNoticeOpen( true );
+			}
+
 			if ( data.addedToCart && data.suggestion ) {
 				const rendered = getRendered();
 
@@ -132,6 +139,11 @@ export const useNamePulseCartToggle = (
 		isPending,
 		error,
 		toggleCart: () => {
+			// Already checked and found restricted: nothing to add, so only explain why.
+			if ( result.is_price_limit_exceeded ) {
+				setIsRestrictedNoticeOpen( true );
+				return;
+			}
 			if ( inCart || policyNotices.length === 0 ) {
 				toggleCart( { acceptedTrademarkClaim: false } );
 				return;
@@ -150,6 +162,8 @@ export const useNamePulseCartToggle = (
 				{ onSettled: () => setIsPolicyNoticeOpen( false ) }
 			),
 		closePolicyNotice: () => ! isPending && setIsPolicyNoticeOpen( false ),
+		isRestrictedNoticeOpen,
+		closeRestrictedNotice: () => setIsRestrictedNoticeOpen( false ),
 		trademarkClaimsNoticeInfo,
 		acceptTrademarkClaim: () => {
 			events.onTrademarkClaimsNoticeAccepted( getTracksSuggestion() );

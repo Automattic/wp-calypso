@@ -8,7 +8,7 @@ export const NamePulsePremiumBadge = ( {
 	isRestricted?: boolean;
 } ) => {
 	const { __ } = useI18n();
-	const label = isRestricted ? __( 'Restricted premium' ) : __( 'Premium' );
+	const label = __( 'Premium' );
 	const description = isRestricted
 		? __(
 				"This premium domain is currently not available at WordPress.com. Please contact support if you're interested in this domain."

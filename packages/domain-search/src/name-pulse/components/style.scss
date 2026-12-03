@@ -521,6 +521,12 @@ html:has( .name-pulse-search-input ) {
 	}
 }
 
+// Calypso's global `a:visited` color outranks the link's own, which leaves
+// the label the color of the button once the contact page has been visited.
+.name-pulse-restricted-premium-dialog__support:visited {
+	color: var( --wp-ui-button-foreground-color );
+}
+
 .name-pulse-premium-badge__popup {
 	max-width: min(
 		var( --wpds-dimension-surface-width-sm, 320px ),
