@@ -12,13 +12,14 @@ type SchoolEmailRequiredProps = {
 	onSignUpWithSchoolEmail: () => void;
 };
 
-const TITLE = 'You need a school email to purchase the Student plan';
+const TITLE = 'You need a school email to get the Student plan';
 const SUB_TEXT =
-	'The account you are logged in with is using <email />. To purchase the Student plan, you will need to use an email ending with .edu, .ac.uk or .ac.jp.';
-const SIGN_OUT = 'Sign out to create a new account with your school email';
-const UPDATE_EMAIL = 'Or <link>update the email of this account</link>';
-const OTHER_OPTIONS =
-	'If your school does not provide emails, you can <teacherLink>ask your teacher to request access</teacherLink> for your entire class, completely for free during the first year. If your teacher already applied and you have an invitation code, you can <codeLink>redeem it here</codeLink>, or continue with <plansLink>other WordPress.com plans</plansLink>.';
+	'You’re logged in as <email />. The Student plan needs an email ending in .edu, .ac.uk or .ac.jp.';
+const UPDATE_EMAIL = 'Update the email on my account';
+const ASK_TEACHER =
+	'No school email? <link>Ask your teacher to apply for your whole class</link>. Approved classes get a free first year.';
+const REDEEM_CODE = 'Have an invitation code? <link>Redeem it</link>.';
+const OTHER_PLANS = 'Or browse <link>other WordPress.com plans</link>.';
 
 const SchoolEmailRequired = ( {
 	email,
@@ -30,7 +31,7 @@ const SchoolEmailRequired = ( {
 
 	// Until the new strings are translated, other locales keep the previous, translated screen.
 	if (
-		! [ TITLE, SUB_TEXT, SIGN_OUT, UPDATE_EMAIL, OTHER_OPTIONS ].every( ( text ) =>
+		! [ TITLE, SUB_TEXT, UPDATE_EMAIL, ASK_TEACHER, REDEEM_CODE, OTHER_PLANS ].every( ( text ) =>
 			hasEnTranslation( text )
 		)
 	) {
@@ -78,43 +79,51 @@ const SchoolEmailRequired = ( {
 
 	return (
 		<Screen
-			title={ __( 'You need a school email to purchase the Student plan' ) }
+			title={ __( 'You need a school email to get the Student plan' ) }
 			subText={ createInterpolateElement(
 				/* translators: <email /> is the email address of the account. */
 				__(
-					'The account you are logged in with is using <email />. To purchase the Student plan, you will need to use an email ending with .edu, .ac.uk or .ac.jp.'
+					'You’re logged in as <email />. The Student plan needs an email ending in .edu, .ac.uk or .ac.jp.'
 				),
 				{ email: <strong>{ email }</strong> }
 			) }
 		>
 			<div className="student-plan-eligibility__actions">
 				<Step.PrimaryButton onClick={ onSignUpWithSchoolEmail }>
-					{ __( 'Sign out to create a new account with your school email' ) }
+					{ __( 'Sign up with my school email' ) }
 				</Step.PrimaryButton>
 			</div>
 			<p className="student-plan-eligibility__note">
-				{ createInterpolateElement( __( 'Or <link>update the email of this account</link>' ), {
-					link: <a href="/me/account" />,
-				} ) }
+				<a href="/me/account">{ __( 'Update the email on my account' ) }</a>
 			</p>
-			<p className="student-plan-eligibility__footer">
-				{ createInterpolateElement(
-					__(
-						'If your school does not provide emails, you can <teacherLink>ask your teacher to request access</teacherLink> for your entire class, completely for free during the first year. If your teacher already applied and you have an invitation code, you can <codeLink>redeem it here</codeLink>, or continue with <plansLink>other WordPress.com plans</plansLink>.'
-					),
-					{
-						teacherLink: (
-							<a
-								href={ localizeUrl( 'https://wordpress.com/education/', locale ) }
-								target="_blank"
-								rel="noopener noreferrer"
-							/>
+			<div className="student-plan-eligibility__options">
+				<p>
+					{ createInterpolateElement(
+						__(
+							'No school email? <link>Ask your teacher to apply for your whole class</link>. Approved classes get a free first year.'
 						),
-						codeLink: <a href={ withLocale( '/setup/education', locale ) } />,
-						plansLink: <a href={ localizeUrl( 'https://wordpress.com/pricing/', locale ) } />,
-					}
-				) }
-			</p>
+						{
+							link: (
+								<a
+									href={ localizeUrl( 'https://wordpress.com/education/', locale ) }
+									target="_blank"
+									rel="noopener noreferrer"
+								/>
+							),
+						}
+					) }
+				</p>
+				<p>
+					{ createInterpolateElement( __( 'Have an invitation code? <link>Redeem it</link>.' ), {
+						link: <a href={ withLocale( '/setup/education', locale ) } />,
+					} ) }
+				</p>
+				<p>
+					{ createInterpolateElement( __( 'Or browse <link>other WordPress.com plans</link>.' ), {
+						link: <a href={ localizeUrl( 'https://wordpress.com/pricing/', locale ) } />,
+					} ) }
+				</p>
+			</div>
 		</Screen>
 	);
 };
