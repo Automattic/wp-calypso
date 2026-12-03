@@ -2765,24 +2765,67 @@ describe( 'credits Tracks events', () => {
 				expect( clicks() ).toEqual( [ [ clicked, { ...zeroClick, placement: 'refusal' } ] ] );
 			} );
 
-			it( 'records a click on the card’s Add credits after Upgrade as a top-up with its placement', async () => {
-				fetchMock.mockResolvedValueOnce( response( low() ) );
-				const { result } = renderCredits( freshScope() );
-				await flush();
-				await refuse( { ...exhausted( true ), plan_tier: 'personal' } );
-				act( () => result.current.refusalNotice?.secondaryAction?.onClick?.() );
-				expect( clicks() ).toEqual( [
-					[
-						clicked,
-						{
-							...zeroClick,
-							plan_tier: 'personal',
-							cta_type: 'top_up',
-							placement: 'refusal',
-							cta_position: 'secondary',
-						},
-					],
-				] );
+			describe( 'for the buyer of a plan that upgrades first', () => {
+				const refusedPersonal = async () => {
+					fetchMock.mockResolvedValueOnce( response( low() ) );
+					const { result } = renderCredits( freshScope() );
+					await flush();
+					await refuse( { ...exhausted( true ), plan_tier: 'personal' } );
+					return result;
+				};
+
+				it.each( [
+					{ link: 'Upgrade', notice: 'action', cta_type: 'upgrade', cta_position: 'primary' },
+					{
+						link: 'Add credits',
+						notice: 'secondaryAction',
+						cta_type: 'top_up',
+						cta_position: 'secondary',
+					},
+				] as const )(
+					'records a click on the card’s $link with its placement',
+					async ( { notice, cta_type, cta_position } ) => {
+						const result = await refusedPersonal();
+
+						act( () => result.current.refusalNotice?.[ notice ]?.onClick?.() );
+
+						expect( clicks() ).toEqual( [
+							[
+								clicked,
+								{
+									...zeroClick,
+									plan_tier: 'personal',
+									cta_type,
+									placement: 'refusal',
+									cta_position,
+								},
+							],
+						] );
+					}
+				);
+
+				it( 'records a click on the held card’s Add credits with the balance it last showed', async () => {
+					const result = await refusedPersonal();
+					fetchMock.mockResolvedValueOnce( { ok: false, json: async () => ( {} ) } );
+					act( () => window.dispatchEvent( new Event( 'focus' ) ) );
+					await flush();
+					expect( result.current.trailingActions ).toBeUndefined();
+
+					act( () => result.current.refusalNotice?.secondaryAction?.onClick?.() );
+
+					expect( clicks() ).toEqual( [
+						[
+							clicked,
+							{
+								...zeroClick,
+								plan_tier: 'personal',
+								cta_type: 'top_up',
+								placement: 'refusal',
+								cta_position: 'secondary',
+							},
+						],
+					] );
+				} );
 			} );
 
 			it( 'records clicks on the notice’s and popover’s links with placement none', async () => {

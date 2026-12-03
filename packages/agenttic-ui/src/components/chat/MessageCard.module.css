@@ -15,7 +15,7 @@
 	background-color: color-mix( in srgb, var( --color-foreground ) 15%, var( --color-background ) );
 }
 
-/* Other bundles on the page ship an older copy of this stylesheet with the same unhashed `.card:hover` rule. */
+/* `.card:hover` would tint this card as if it were a link; this also beats older copies of that rule in other bundles. */
 .card.withLinks:hover {
 	background-color: var( --color-background );
 }
