@@ -33,6 +33,10 @@ describe( '/sites/$siteSlug/edge-rules', () => {
 
 		await renderRoute( `/sites/${ testSite.slug }/edge-rules` );
 
-		expect( await screen.findByRole( 'heading', { name: 'Edge rules' } ) ).toBeVisible();
+		expect(
+			await screen.findByRole( 'heading', {
+				name: 'Edge rules (unreleased, not enabled in production)',
+			} )
+		).toBeVisible();
 	} );
 } );
