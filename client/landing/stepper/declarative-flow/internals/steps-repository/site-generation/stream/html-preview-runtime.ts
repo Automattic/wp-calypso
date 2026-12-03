@@ -460,7 +460,9 @@ export const HTML_PREVIEW_RUNTIME = String.raw`
     if (home && home.meaningful) {
       const visual=home.height;
       const widthScale=mainWidth/WIDTH;
-      const scale=presentation==='building'?Math.min(widthScale,mainHeight/Math.max(1,visual)):widthScale;
+      // A Direct page beside a building homepage takes the showcase widths, so the row fills the scene.
+      const fitHeight=presentation==='building' && !(early && !narrow && companions.length);
+      const scale=fitHeight?Math.min(widthScale,mainHeight/Math.max(1,visual)):widthScale;
       homeWidth=WIDTH*scale;
       placements.push({page:home,x:0,y:top,scale:scale});
       homeBottom=top+visual*scale;
