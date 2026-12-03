@@ -241,6 +241,11 @@ export function Messages( {
 									description={ errorNotice.message }
 									url={ errorNotice.action?.href }
 									onClick={ errorNotice.action?.onClick }
+									links={
+										errorNotice.action?.href && errorNotice.secondaryAction?.href
+											? [ errorNotice.action, errorNotice.secondaryAction ]
+											: undefined
+									}
 								/>
 							) : (
 								<Notice { ...errorNotice } className={ styles.errorNotice } />
