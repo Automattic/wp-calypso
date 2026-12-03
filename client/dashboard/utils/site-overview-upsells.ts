@@ -2,7 +2,7 @@ import { DotcomPlans } from '@automattic/api-core';
 import { isSelfHostedJetpackConnected } from './site-types';
 import type { Site } from '@automattic/api-core';
 
-export const SITE_OVERVIEW_UPSELLS_EXPERIMENT = 'calypso_site_overview_free_upsells_202601_v1';
+export const SITE_OVERVIEW_UPSELLS_EXPERIMENT = 'calypso_site_overview_free_upsells_202701_v1';
 
 export const SITE_OVERVIEW_UPSELLS_VARIATIONS = [
 	'control',

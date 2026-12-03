@@ -22,7 +22,7 @@ const mockUseExperiment = vi.mocked( useExperiment );
 function assignVariation( variationName: string ) {
 	mockUseExperiment.mockImplementation( ( experimentName ) => [
 		false,
-		experimentName === 'calypso_site_overview_free_upsells_202601_v1'
+		experimentName === 'calypso_site_overview_free_upsells_202701_v1'
 			? { experimentName, variationName, retrievedTimestamp: Date.now(), ttl: 60 }
 			: null,
 	] );

@@ -27,7 +27,7 @@ vi.mock( 'calypso/lib/explat', async ( importOriginal ) => ( {
 } ) );
 
 const mockLoadExperimentAssignment = vi.mocked( loadExperimentAssignment );
-const UPSELLS_EXPERIMENT = 'calypso_site_overview_free_upsells_202601_v1';
+const UPSELLS_EXPERIMENT = 'calypso_site_overview_free_upsells_202701_v1';
 
 const user = { ID: 1, site_count: 1 } as User;
 
