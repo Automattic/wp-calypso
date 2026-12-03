@@ -428,12 +428,11 @@ describe( 'useCreateZendeskConversation — classification tags', () => {
 		smoochCreateConversation.mockResolvedValueOnce( { id: 'conv-1', metadata: {} } );
 	} );
 
-	it( 'writes the classification tags next to the configured and checkout tags, each once', async () => {
+	it( 'writes the classification tags next to the configured tags, each once', async () => {
 		const context = ( useOdieAssistantContext as Mock )();
 		( useOdieAssistantContext as Mock ).mockReturnValue( {
 			...context,
 			zendeskConversationTags: [ 'woo_support_flow_help_center', 'cl_classified' ],
-			checkoutSupportVariation: 'hybrid',
 		} );
 		mockRequestClassificationTags.mockResolvedValue( {
 			tags: [ 'cl_category_billing', 'cl_classified' ],
@@ -448,8 +447,7 @@ describe( 'useCreateZendeskConversation — classification tags', () => {
 		expect( mockRequestClassificationTags ).toHaveBeenCalledWith( 'odie-1' );
 		expect( smoochCreateConversation ).toHaveBeenCalledWith( {
 			metadata: expect.objectContaining( {
-				'zen:ticket:tags':
-					'woo_support_flow_help_center,cl_classified,cl_category_billing,wpcom_checkout_chat,wpcom_checkout_chat_hybrid',
+				'zen:ticket:tags': 'woo_support_flow_help_center,cl_classified,cl_category_billing',
 			} ),
 		} );
 		expect( lastTrackedProps( 'new_zendesk_conversation' ) ).toMatchObject( {
@@ -635,6 +633,27 @@ describe( 'useCreateZendeskConversation — classification tags', () => {
 			classification_tags_count: 0,
 			classification_wait_ms: 0,
 			classification_timed_out: false,
+		} );
+	} );
+
+	it( 'does not classify a chat in the checkout support experiment', async () => {
+		const context = ( useOdieAssistantContext as Mock )();
+		( useOdieAssistantContext as Mock ).mockReturnValue( {
+			...context,
+			checkoutSupportVariation: 'hybrid',
+		} );
+
+		const { result } = renderHook( () => useCreateZendeskConversation() );
+		await expect( result.current( { createdFrom: 'automatic_escalation' } ) ).resolves.toBe(
+			'conv-1'
+		);
+
+		expect( mockRequestClassificationTags ).not.toHaveBeenCalled();
+		expect( smoochCreateConversation.mock.calls[ 0 ][ 0 ].metadata[ 'zen:ticket:tags' ] ).toBe(
+			'wpcom_checkout_chat,wpcom_checkout_chat_hybrid'
+		);
+		expect( lastTrackedProps( 'new_zendesk_conversation' ) ).toMatchObject( {
+			classification_status: 'skipped',
 		} );
 	} );
 
