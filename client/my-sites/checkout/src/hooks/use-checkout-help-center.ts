@@ -27,11 +27,9 @@ import {
 	useCheckoutSiteId,
 	useCheckoutSitelessType,
 	useCheckoutUser,
+	useIsAgencyPurchase,
 } from 'calypso/my-sites/checkout/src/hooks/use-checkout-host';
 import { useCheckoutSite } from 'calypso/my-sites/checkout/src/hooks/use-checkout-site';
-import { useSelector } from 'calypso/state';
-import { getSectionName } from 'calypso/state/ui/selectors';
-import { AGENCY_CHECKOUT_PATH } from '../../agency-checkout/lib/agency-checkout-params';
 import { loadCheckoutSupportAssignment } from '../lib/checkout-support-routing';
 
 const HELP_CENTER_STORE = HelpCenter.register();
@@ -62,7 +60,16 @@ const getCartType = ( products: { is_renewal?: boolean }[] ) => {
 	return renewalCount ? 'mixed' : 'new_purchase';
 };
 
-export const useCheckoutHelpCenter = (): {
+/**
+ * Returns what the checkout Help Center button needs. `isCheckout` is whether
+ * the page is checkout itself, not the pending or thank-you page, which share
+ * the button: only checkout itself is in the checkout support experiment.
+ */
+export const useCheckoutHelpCenter = ( {
+	isCheckout,
+}: {
+	isCheckout: boolean;
+} ): {
 	toggleHelpCenter: () => void;
 	helpCenterButtonCopy?: string;
 	helpCenterButtonLink: string;
@@ -73,7 +80,7 @@ export const useCheckoutHelpCenter = (): {
 	const { data: site } = useCheckoutSite( siteId );
 	const siteSlug = site?.slug ?? null;
 	const isLoggedIn = !! useCheckoutUser();
-	const sectionName = useSelector( getSectionName );
+	const isAgencyPurchase = useIsAgencyPurchase();
 	// Atomic sites are Jetpack sites too, but hosted on WordPress.com.
 	const isWordPressComSite = !! siteId && ( ! site?.jetpack || !! site?.is_wpcom_atomic );
 
@@ -105,7 +112,7 @@ export const useCheckoutHelpCenter = (): {
 		( isWordPressComSite || ( ! siteId && isWordPressComCart( responseCart.products ) ) );
 	const canJoinCheckoutSupportExperiment =
 		config.isEnabled( 'checkout/support-routing' ) &&
-		sectionName === 'checkout' &&
+		isCheckout &&
 		isLoggedIn &&
 		! isCartLoading &&
 		! isCartUpdating &&
@@ -128,21 +135,20 @@ export const useCheckoutHelpCenter = (): {
 		[]
 	);
 
-	// Counts toggles, plus one when checkout unmounts. An open that waited for the assignment
-	// only goes ahead if nothing changed meanwhile: not another click, and not leaving checkout.
-	// The checkout top bar can stay mounted when paying moves on to the pending page, so the
-	// page path is checked too.
+	// Counts toggles, plus one when checkout unmounts or stops being checkout. An open that
+	// waited for the assignment only goes ahead if nothing changed meanwhile: not another click,
+	// and not leaving checkout. The checkout top bar can stay mounted when paying moves on to the
+	// pending page, which only changes `isCheckout`.
 	const toggleCountRef = useRef( 0 );
 	useEffect( () => {
 		const toggleCount = toggleCountRef;
 		return () => {
 			toggleCount.current++;
 		};
-	}, [] );
+	}, [ isCheckout ] );
 
 	const toggleHelpCenter = async () => {
 		const toggle = ++toggleCountRef.current;
-		const pathname = window.location.pathname;
 		// A minimized Help Center still counts as shown, but clicking brings it back.
 		const isOpening = ! isShowingHelpCenter || isMinimized;
 
@@ -175,13 +181,13 @@ export const useCheckoutHelpCenter = (): {
 				? await loadCheckoutSupportAssignment()
 				: undefined;
 		const checkoutSupportVariation = assignment?.variation;
-		if ( toggle !== toggleCountRef.current || window.location.pathname !== pathname ) {
+		if ( toggle !== toggleCountRef.current ) {
 			return;
 		}
 
 		// Someone opening support from checkout itself, for the checkout support experiment's
 		// readout. Bringing back a minimized chat isn't a new opening, so it has returned already.
-		if ( isOpening && sectionName === 'checkout' ) {
+		if ( isOpening && isCheckout ) {
 			recordTracksEvent( 'calypso_checkout_support_open', {
 				...( checkoutSupportVariation && {
 					checkout_support_variation: checkoutSupportVariation,
@@ -205,7 +211,7 @@ export const useCheckoutHelpCenter = (): {
 			checkoutSupportVariation,
 		} );
 		// Agencies have no support chat, only the agency contact form.
-		if ( pathname.startsWith( AGENCY_CHECKOUT_PATH ) ) {
+		if ( isAgencyPurchase ) {
 			setNavigateToRoute( '/contact-form' );
 		} else if ( hasPremiumSupport ) {
 			const urlWithQueryArgs = addQueryArgs( '/odie?provider=zendesk', {

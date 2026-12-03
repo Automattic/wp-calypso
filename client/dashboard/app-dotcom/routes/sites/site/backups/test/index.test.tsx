@@ -258,8 +258,8 @@ test.each( [
 				expect( requests ).toContainEqual(
 					expect.objectContaining( {
 						kind,
-						after: '2025-01-01 00:00:00',
-						before: '2025-01-02 23:59:59',
+						after: new Date( after ).toISOString(),
+						before: new Date( before ).toISOString(),
 					} )
 				);
 			}

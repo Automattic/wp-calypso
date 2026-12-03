@@ -5,7 +5,7 @@
 import { omnibarAgentsManagerEnabledQuery, omnibarSiteIdQuery } from '@automattic/api-queries';
 import { getEmptyResponseCart, getEmptyResponseCartProduct } from '@automattic/shopping-cart';
 import { QueryClient } from '@tanstack/react-query';
-import { screen, within } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import nock from 'nock';
 import { render } from '../../../test-utils';
@@ -588,6 +588,9 @@ describe( '<Omnibar>', () => {
 		] );
 
 		await user.keyboard( '{Escape}' );
+		await waitFor( () =>
+			expect( screen.queryByRole( 'menuitem', { name: 'Visit Site' } ) ).not.toBeInTheDocument()
+		);
 		await user.hover( within( toolbar ).getByRole( 'button', { name: 'Howdy, Test User' } ) );
 
 		expect( await screen.findByRole( 'menuitem', { name: /Edit Profile/ } ) ).toHaveAttribute(

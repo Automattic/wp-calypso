@@ -1136,38 +1136,38 @@ describe( 'getThankYouPageUrl', () => {
 		// eslint-disable-next-line @typescript-eslint/no-explicit-any
 		const domains: any[] = [
 			{
-				name: 'domain-with-gsuite.com',
-				currentUserCanAddEmail: true,
-				googleAppsSubscription: { status: 'active' },
+				domain: 'domain-with-gsuite.com',
+				current_user_can_add_email: true,
+				google_apps_subscription: { status: 'active' },
 			},
 			{
-				name: 'domain-with-titan.com',
-				currentUserCanAddEmail: true,
-				titanMailSubscription: { status: 'active' },
+				domain: 'domain-with-titan.com',
+				current_user_can_add_email: true,
+				titan_mail_subscription: { status: 'active' },
 			},
 			{
-				name: 'domain-eligible.com',
-				currentUserCanAddEmail: true,
+				domain: 'domain-eligible.com',
+				current_user_can_add_email: true,
 			},
 			{
-				name: 'domain-eligible-primary.com',
-				currentUserCanAddEmail: true,
-				isPrimary: true,
+				domain: 'domain-eligible-primary.com',
+				current_user_can_add_email: true,
+				primary_domain: true,
 			},
 			{
-				name: 'domain-eligible-for-free-trial.com',
-				currentUserCanAddEmail: true,
-				titanMailSubscription: { isEligibleForIntroductoryOffer: true },
+				domain: 'domain-eligible-for-free-trial.com',
+				current_user_can_add_email: true,
+				titan_mail_subscription: { is_eligible_for_introductory_offer: true },
 			},
 			{
-				name: 'domain-expired.com',
-				currentUserCanAddEmail: true,
+				domain: 'domain-expired.com',
+				current_user_can_add_email: true,
 				expired: true,
 			},
 			{
-				name: 'invalid.wpcomstaging.com',
-				currentUserCanAddEmail: true,
-				isWpcomStagingDomain: true,
+				domain: 'invalid.wpcomstaging.com',
+				current_user_can_add_email: true,
+				is_wpcom_staging_domain: true,
 			},
 		];
 
@@ -1394,6 +1394,89 @@ describe( 'getThankYouPageUrl', () => {
 			} );
 
 			expect( url ).toBe( `/checkout/thank-you/foo.bar/${ samplePurchaseId }` );
+		} );
+
+		describe( 'domain choice', () => {
+			const freeTrialDomain = ( domain: string, details: object = {} ) => ( {
+				domain,
+				current_user_can_add_email: true,
+				primary_domain: false,
+				registration_date: '2024-01-01T00:00:00+00:00',
+				titan_mail_subscription: { is_eligible_for_introductory_offer: true },
+				...details,
+			} );
+
+			// eslint-disable-next-line @typescript-eslint/no-explicit-any
+			const upsellUrlFor = ( siteDomains: any[] ) =>
+				getThankYouPageUrl( {
+					...defaultArgs,
+					cart: {
+						...getMockCart(),
+						products: [ { ...getEmptyResponseCartProduct(), product_slug: PLAN_PERSONAL } ],
+					},
+					domains: siteDomains,
+					receiptId: samplePurchaseId,
+					siteSlug: 'foo.bar',
+				} );
+			const upsellUrlForDomain = ( domain: string ) =>
+				`/checkout/offer-professional-email/${ domain }/${ samplePurchaseId }/foo.bar`;
+
+			it( "offers the site's own domain first", () => {
+				expect(
+					upsellUrlFor( [
+						freeTrialDomain( 'primary.com', { primary_domain: true } ),
+						freeTrialDomain( 'foo.bar' ),
+					] )
+				).toBe( upsellUrlForDomain( 'foo.bar' ) );
+			} );
+
+			it( 'offers the primary domain before a more recent one', () => {
+				expect(
+					upsellUrlFor( [
+						freeTrialDomain( 'newer.com', { registration_date: '2025-01-01T00:00:00+00:00' } ),
+						freeTrialDomain( 'primary.com', { primary_domain: true } ),
+					] )
+				).toBe( upsellUrlForDomain( 'primary.com' ) );
+			} );
+
+			it( 'offers the most recently registered domain when none is primary', () => {
+				expect(
+					upsellUrlFor( [
+						freeTrialDomain( 'older.com' ),
+						freeTrialDomain( 'newer.com', { registration_date: '2025-01-01T00:00:00+00:00' } ),
+					] )
+				).toBe( upsellUrlForDomain( 'newer.com' ) );
+			} );
+
+			it.each( [
+				[ 'is expired', { expired: true } ],
+				[ 'is a staging domain', { is_wpcom_staging_domain: true } ],
+				[ 'already has Google Workspace', { google_apps_subscription: { status: 'active' } } ],
+				[
+					'already has Professional Email',
+					{
+						titan_mail_subscription: {
+							status: 'suspended',
+							is_eligible_for_introductory_offer: true,
+						},
+					},
+				],
+				[ "the user can't add email to", { current_user_can_add_email: false } ],
+			] )( 'skips a domain that %s', ( _case, details ) => {
+				expect(
+					upsellUrlFor( [ freeTrialDomain( 'foo.bar', details ), freeTrialDomain( 'other.com' ) ] )
+				).toBe( upsellUrlForDomain( 'other.com' ) );
+			} );
+
+			it( 'counts Google Workspace with another provider as no email', () => {
+				expect(
+					upsellUrlFor( [
+						freeTrialDomain( 'foo.bar', {
+							google_apps_subscription: { status: 'other_provider' },
+						} ),
+					] )
+				).toBe( upsellUrlForDomain( 'foo.bar' ) );
+			} );
 		} );
 	} );
 

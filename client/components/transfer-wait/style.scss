@@ -48,10 +48,15 @@
 	--wpds-color-background-indicator-neutral: var( --color-accent );
 }
 
-.transfer-wait__escape {
+.transfer-wait__actions {
 	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: 12px;
 	margin-block-start: 16px;
-	margin-inline: auto;
-	font-size: 0.875rem;
 	line-height: 1.5;
+}
+
+.transfer-wait__escape {
+	font-size: 0.875rem;
 }
