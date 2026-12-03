@@ -198,9 +198,11 @@ export default function CreditsMeter( {
 						) }
 					</div>
 					<p className="agents-manager-credits-meter__total">{ getCreditsLabel( status ) }</p>
-					{ status.pools.map( ( pool ) => (
-						<PoolRow key={ pool.id } pool={ pool } isExhausted={ isExhausted } />
-					) ) }
+					{ status.pools
+						.filter( ( pool ) => pool.id !== 'topups' || pool.remaining > 0 )
+						.map( ( pool ) => (
+							<PoolRow key={ pool.id } pool={ pool } isExhausted={ isExhausted } />
+						) ) }
 					{ isExhausted && (
 						<p className="agents-manager-credits-meter__message">
 							{ isFree

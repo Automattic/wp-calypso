@@ -127,8 +127,8 @@ export function isCreditsOnTopUps( status: CreditsStatus ): boolean {
 }
 
 /**
- * The top-ups row's balance, as the credits Tracks events send it, so a used-up pack sends 0.
- * `none` when no row shows: no purchases, or unreadable ones.
+ * The top-up balance, as the credits Tracks events send it, so a used-up pack sends 0.
+ * `none` when there's no top-ups pool: no purchases, or unreadable ones.
  */
 export function getTopUpCreditsLeft( status: CreditsStatus ): number | 'none' {
 	return status.pools.find( ( pool ) => pool.id === 'topups' )?.remaining ?? 'none';
