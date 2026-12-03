@@ -30,5 +30,12 @@ export default defineConfig( {
 		pool: 'vmForks',
 		vmMemoryLimit: '1.5GB',
 		setupFiles: [ path.join( import.meta.dirname, 'vitest-setup.ts' ) ],
+		server: {
+			deps: {
+				// Packages that run Node with `--conditions=browser` would otherwise load the browser
+				// build of nock's `@mswjs/interceptors`, which lacks the Node interceptors.
+				inline: [ 'nock' ],
+			},
+		},
 	},
 } );
