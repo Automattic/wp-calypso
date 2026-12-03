@@ -82,6 +82,7 @@ function UseMyDomain( props ) {
 		stepSlug.TRANSFER_START
 	);
 	const initialValidation = useRef( null );
+	const isMounted = useRef( false );
 	const { isFetchingSiteDomains } = useSiteDomainsQuery( selectedSite?.ID, {
 		queryFn: () => fetchSiteDomains( selectedSite?.ID ),
 	} );
@@ -244,6 +245,13 @@ function UseMyDomain( props ) {
 		setIsFetchingAvailability( false );
 	}, [ domainName, setTransferStepsAndLockStatus ] );
 
+	useEffect( () => {
+		isMounted.current = true;
+		return () => {
+			isMounted.current = false;
+		};
+	}, [] );
+
 	const submitDomainName = useCallback(
 		async ( { replace = false } = {} ) => {
 			const filteredDomainName = filterDomainName( domainName );
@@ -259,6 +267,12 @@ function UseMyDomain( props ) {
 
 				setDomainName( filteredDomainName );
 				await setDomainTransferData();
+
+				// The user left the step while the domain was checked, e.g. with Back, so
+				// moving on now would take them away from wherever they went.
+				if ( ! isMounted.current ) {
+					return;
+				}
 
 				if ( errorMessage ) {
 					setDomainNameValidationError( errorMessage );

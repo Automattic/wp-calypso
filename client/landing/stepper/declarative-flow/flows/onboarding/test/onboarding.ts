@@ -316,6 +316,7 @@ describe( 'onboarding flow use-my-domain navigation', () => {
 		} );
 
 		expect( navigate ).toHaveBeenCalledTimes( 1 );
+		expect( navigate.mock.calls[ 0 ][ 2 ] ).toBe( false );
 
 		const destination = navigate.mock.calls[ 0 ][ 0 ] as string;
 		expect( destination.startsWith( '/' ) ).toBe( false );

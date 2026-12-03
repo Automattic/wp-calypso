@@ -1,7 +1,7 @@
 /**
  * @vitest-environment jsdom
  */
-import { render, screen, waitFor } from '@testing-library/react';
+import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { Provider } from 'react-redux';
 import { createStore } from 'redux';
@@ -15,9 +15,13 @@ vi.mock( '@automattic/data-stores', async () => ( {
 vi.mock( 'calypso/lib/domains/get-wpcom-registration-status', () => ( {
 	getWpcomRegistrationStatus: () => Promise.resolve( null ),
 } ) );
+const { isAvailable } = vi.hoisted( () => ( {
+	isAvailable: vi.fn( () => Promise.resolve( { status: 'mappable' } ) ),
+} ) );
+
 vi.mock( 'calypso/lib/wp', () => ( {
 	default: {
-		domain: () => ( { isAvailable: () => Promise.resolve( { status: 'mappable' } ) } ),
+		domain: () => ( { isAvailable } ),
 		req: { get: () => Promise.resolve( {} ) },
 	},
 } ) );
@@ -64,4 +68,21 @@ test( 'adds a history entry when the user submits a domain they typed', async ()
 			replace: false,
 		} )
 	);
+} );
+
+test( 'stays put when the user leaves before the prefilled domain is checked', async () => {
+	let resolveAvailability;
+	isAvailable.mockReturnValueOnce(
+		new Promise( ( resolve ) => {
+			resolveAvailability = resolve;
+		} )
+	);
+	const onNextStep = vi.fn();
+	const { unmount } = renderUseMyDomain( { initialQuery: 'example.com', onNextStep } );
+
+	await waitFor( () => expect( isAvailable ).toHaveBeenCalled() );
+	unmount();
+	await act( async () => resolveAvailability( { status: 'mappable' } ) );
+
+	expect( onNextStep ).not.toHaveBeenCalled();
 } );

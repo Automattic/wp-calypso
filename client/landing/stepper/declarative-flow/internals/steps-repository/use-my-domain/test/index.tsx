@@ -49,7 +49,7 @@ test( 'submits a domain already connected to the site as an existing mapping', (
 	} );
 } );
 
-test.each( [ true, undefined ] )(
+test.each( [ true, false, undefined ] )(
 	'passes replace: %s from the domain input to the flow',
 	( replace ) => {
 		const submit = vi.fn();
