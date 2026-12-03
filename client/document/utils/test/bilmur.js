@@ -9,10 +9,12 @@ vi.mock( '@automattic/calypso-config', () => {
 } );
 
 describe( 'isBilmurSpaEnabled', () => {
-	it( 'is enabled for the main entry point alone', () => {
+	it( 'is enabled for the main app and the Dashboard alone', () => {
 		config.isEnabled.mockImplementation( ( feature ) => feature === 'bilmur-spa' );
 
 		expect( isBilmurSpaEnabled( 'entry-main' ) ).toBe( true );
+		expect( isBilmurSpaEnabled( 'entry-dashboard-dotcom' ) ).toBe( true );
+		expect( isBilmurSpaEnabled( 'entry-dashboard-a4a' ) ).toBe( true );
 		expect( isBilmurSpaEnabled( 'entry-stepper' ) ).toBe( false );
 	} );
 
