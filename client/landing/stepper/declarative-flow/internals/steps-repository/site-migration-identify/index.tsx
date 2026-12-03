@@ -22,8 +22,8 @@ import { useQuery } from 'calypso/landing/stepper/hooks/use-query';
 import { isSiteAddress } from 'calypso/landing/stepper/utils/site-address';
 import { recordTracksEvent } from 'calypso/lib/analytics/tracks';
 import { urlToDomain } from 'calypso/lib/url';
+import { BrandPanel } from '../../components/brand-panel';
 import { useFlowState, type AnyFlowInitialize } from '../../state-manager/store';
-import { SignupBrandPanel } from '../__user/signup-brand-panel';
 import { createSitePreviewScreenshot } from '../components/site-preview/mshot';
 import { isSourceUnreachable } from './is-source-unreachable';
 import warningIcon from './warning.svg';
@@ -464,7 +464,7 @@ const SiteMigrationIdentify: StepType< {
 					>
 						{ content }
 					</Step.CenteredColumnLayout>
-					<SignupBrandPanel
+					<BrandPanel
 						headline={ translate( 'WordPress powers %(percent)s of the web', {
 							args: {
 								percent: formatNumber( 0.43, { numberFormatOptions: { style: 'percent' } } ),

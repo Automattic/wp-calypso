@@ -38,20 +38,20 @@ interface Props {
 	description?: ReactNode;
 }
 
-export const SignupBrandPanel = ( { headline, description }: Props ) => {
+export const BrandPanel = ( { headline, description }: Props ) => {
 	const translate = useTranslate();
 
 	return (
-		<div className="signup-brand-panel">
-			<div className="signup-brand-panel__content">
-				<div className="signup-brand-panel__wall-fade" aria-hidden="true">
-					<div className="signup-brand-panel__wall">
+		<div className="brand-panel">
+			<div className="brand-panel__content">
+				<div className="brand-panel__wall-fade" aria-hidden="true">
+					<div className="brand-panel__wall">
 						{ WALL_COLUMNS.map( ( column, columnIndex ) => (
-							<div className="signup-brand-panel__column" key={ columnIndex }>
+							<div className="brand-panel__column" key={ columnIndex }>
 								{ /* An even number of times, so the drift loops without a jump, and enough to fill tall panels. */ }
 								{ [ ...column, ...column, ...column, ...column ].map( ( src, cardIndex ) => (
 									<img
-										className="signup-brand-panel__card"
+										className="brand-panel__card"
 										src={ src }
 										alt=""
 										loading="lazy"
@@ -62,11 +62,11 @@ export const SignupBrandPanel = ( { headline, description }: Props ) => {
 						) ) }
 					</div>
 				</div>
-				<div className="signup-brand-panel__copy">
-					<p className="signup-brand-panel__headline">
+				<div className="brand-panel__copy">
+					<p className="brand-panel__headline">
 						{ headline ?? translate( 'Millions of sites run on WordPress' ) }
 					</p>
-					<p className="signup-brand-panel__description">
+					<p className="brand-panel__description">
 						{ description ??
 							translate(
 								'Launch a business, publish a blog, and manage your site with ChatGPT or Claude.'
