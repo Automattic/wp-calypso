@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- The `wp-admin-theme-colors` Midnight and Ectoplasm colors follow `@wordpress/base-styles` 15.2: `#bf332b` and `#606e00`.
 - Remove the obsolete Twitter color custom property; use the existing X color instead.
 - Clean up all definitions and usages of CSS variables ending with -rgb.
 - Updated dependencies:
