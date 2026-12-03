@@ -482,7 +482,8 @@ describe( 'responsive page composition', () => {
 				)
 			).toBe( true );
 			const [ home, ...companions ] = positions();
-			expect( home.y + 3200 * home.scale ).toBeLessThanOrEqual( 800 );
+			// Only a narrow scene keeps the building homepage fitted to its height.
+			expect( home.y + 3200 * home.scale <= 800 ).toBe( width < 620 );
 			companions.forEach( ( page ) => {
 				expect( page.x ).toBeGreaterThanOrEqual( 0 );
 				expect( page.x + page.width ).toBeLessThanOrEqual( width + 0.5 );
@@ -493,6 +494,55 @@ describe( 'responsive page composition', () => {
 			} );
 		}
 	);
+
+	function buildingScene( width: number, early: boolean ) {
+		sizeScene( width, 800 );
+		connect();
+		send( { type: 'config', active: false, generating: true, complete: false, early } );
+		render( 1, first );
+		send( {
+			type: 'render',
+			route: '/community/',
+			title: 'Community',
+			epoch: '1:1',
+			revision: 1,
+			html: preparePreviewDocument( first )!.html,
+		} );
+		roots.forEach( ( root, index ) => {
+			Object.defineProperty( root.firstElementChild, 'offsetHeight', {
+				configurable: true,
+				value: index === 0 ? 3200 : 1400,
+			} );
+		} );
+		send( { type: 'config', active: false, generating: true, complete: false, early } );
+	}
+
+	it.each( [ 1090, 1570 ] )(
+		'fills the desktop row with a Direct companion while the homepage builds at %i',
+		( width ) => {
+			buildingScene( width, true );
+			expect(
+				document.querySelector< HTMLElement >( '.preview-scene' )!.dataset.presentation
+			).toBe( 'building' );
+			const [ home, companion ] = positions();
+			// The showcase widths: the height-fit homepage left most of the row empty.
+			expect( home.x ).toBe( 0 );
+			expect( home.width ).toBeCloseTo( ( width - 24 ) / 1.6 );
+			expect( companion.x - home.width ).toBeCloseTo( 24 );
+			expect( companion.x + companion.width ).toBeCloseTo( width );
+		}
+	);
+
+	it( 'keeps the Fast homepage fitted to the height while it builds', () => {
+		buildingScene( 1090, false );
+		const pages = document.querySelectorAll< HTMLElement >( '.preview-page' );
+		expect( pages[ 1 ].hidden ).toBe( true );
+		const [ x, , scale ] = pages[ 0 ].style.transform.match( /[\d.]+/g )!.map( Number );
+		const home = { x, scale };
+		// 748px of usable height over a 3200px homepage, centred in the 1090px scene.
+		expect( home.scale ).toBeCloseTo( 0.23375 );
+		expect( home.x ).toBeCloseTo( ( 1090 - 1040 * 0.23375 ) / 2 );
+	} );
 
 	it( 'keeps the finished mobile homepage readable with companion pages below', () => {
 		sizeScene( 350, 700 );
