@@ -1,4 +1,3 @@
-import { useParams } from '@tanstack/react-router';
 import {
 	__experimentalText as Text,
 	__experimentalHStack as HStack,
@@ -21,18 +20,19 @@ import type { DeploymentRunWithDeploymentInfo } from '@automattic/api-core';
 import type { Field } from '@wordpress/dataviews';
 
 interface FilterOptions {
+	siteSlug: string;
 	repositoryFilter?: string;
 	repositoryOptions: { value: string; label: string }[];
 	userNameOptions: { value: string; label: string }[];
 }
 
 export function useFields( {
+	siteSlug,
 	repositoryFilter,
 	repositoryOptions = [],
 	userNameOptions = [],
 }: FilterOptions ): Field< DeploymentRunWithDeploymentInfo >[] {
 	const locale = useLocale();
-	const { siteSlug } = useParams( { strict: false } ) as { siteSlug: string };
 	return useMemo(
 		() => [
 			{
