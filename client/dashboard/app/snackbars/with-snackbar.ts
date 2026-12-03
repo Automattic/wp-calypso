@@ -83,6 +83,11 @@ type SnackbarFor< T > =
  * the render that called `mutate()`, even if the component re-renders before it
  * settles, so an action's `onClick` can use them too.
  *
+ * When call sites need different notices, build the message from the variables, or
+ * give each call site its own `useMutation( withSnackbar( … ) )`. A value only the
+ * call knows, like which setting changed, can go in the variables as an optional
+ * field the request ignores.
+ *
  * `withSnackbar()` only decides what users see; keep component work in `onSuccess`
  * and `onError`. When both depend on the same condition, check it in each.
  *

@@ -5,7 +5,6 @@ import { createInterpolateElement } from '@wordpress/element';
 import { sprintf } from '@wordpress/i18n';
 import { arrowRight, caution, cart as cartIcon } from '@wordpress/icons';
 import { useI18n } from '@wordpress/react-i18n';
-import { Badge } from '@wordpress/ui';
 import clsx from 'clsx';
 import { useEffect, useMemo, type ReactNode } from 'react';
 import { DomainPriceRule } from '../../hooks/use-suggestion';
@@ -31,6 +30,7 @@ import {
 } from '../hooks/use-name-pulse-result-set';
 import { setNamePulseVerdict } from '../hooks/use-name-pulse-verdicts';
 import { NamePulsePolicyNoticeDialog } from './policy-notice-dialog';
+import { NamePulsePremiumBadge } from './premium-badge';
 
 export type NamePulseResultRowVariant = 'row' | 'card';
 
@@ -294,7 +294,7 @@ export const NamePulseResultRow = ( {
 				) }
 				{ showPremiumBadge && (
 					<span className="name-pulse-row__badges">
-						<Badge intent="informational">{ __( 'Premium' ) }</Badge>
+						<NamePulsePremiumBadge />
 					</span>
 				) }
 			</span>

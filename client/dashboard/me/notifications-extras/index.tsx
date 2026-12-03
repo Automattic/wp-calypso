@@ -5,9 +5,7 @@ import {
 import { isEnabled } from '@automattic/calypso-config';
 import { useMutation, useSuspenseQuery } from '@tanstack/react-query';
 import { __experimentalVStack as VStack } from '@wordpress/components';
-import { useDispatch } from '@wordpress/data';
 import { __, sprintf } from '@wordpress/i18n';
-import { store as noticesStore } from '@wordpress/notices';
 import { useAnalytics } from '../../app/analytics';
 import Breadcrumbs from '../../app/breadcrumbs';
 import { withSnackbar } from '../../app/snackbars/with-snackbar';
@@ -32,10 +30,16 @@ import type { WpcomNotificationSettings } from '@automattic/api-core';
 export default function NotificationsExtras() {
 	const { data } = useSuspenseQuery( userNotificationsSettingsQuery() );
 	const { recordTracksEvent } = useAnalytics();
-	const { createSuccessNotice } = useDispatch( noticesStore );
 
 	const { mutate: updateSettings, isPending: isSaving } = useMutation(
 		withSnackbar( userNotificationsSettingsMutation(), {
+			success: ( _data, { settingName } ) =>
+				settingName
+					? sprintf(
+							/* translators: %s is the name of the settings */ __( '"%s" settings saved.' ),
+							settingName
+						)
+					: __( 'Subscriptions settings saved.' ),
 			error: __( 'Failed to save subscription settings.' ),
 		} )
 	);
@@ -68,30 +72,12 @@ export default function NotificationsExtras() {
 				} );
 			} );
 
-			updateSettings(
-				{ data: { wpcom: payload } },
-				{
-					onSuccess: () => {
-						if ( origin === 'single' ) {
-							// eslint-disable-next-line no-restricted-syntax -- Whether it shows depends on which control the change came from (`origin`), which the mutation variables don't say.
-							createSuccessNotice(
-								sprintf(
-									/* translators: %s is the name of the settings */ __( '"%s" settings saved.' ),
-									getSettingsTitle( Object.keys( payload )[ 0 ] )
-								),
-								{ type: 'snackbar' }
-							);
-						}
-
-						if ( origin === 'subscribe-all' || origin === 'unsubscribe-all' ) {
-							// eslint-disable-next-line no-restricted-syntax -- The text depends on which control the change came from, which the mutation variables don't say.
-							createSuccessNotice( __( 'Subscriptions settings saved.' ), {
-								type: 'snackbar',
-							} );
-						}
-					},
-				}
-			);
+			updateSettings( {
+				data: { wpcom: payload },
+				// Subscribe all and Unsubscribe all get the general message.
+				settingName:
+					origin === 'single' ? getSettingsTitle( Object.keys( payload )[ 0 ] ) : undefined,
+			} );
 		};
 
 	return (

@@ -99,6 +99,7 @@ export function MockCheckout( {
 							signupFlow={ null }
 							isGravatarDomain={ false }
 							onLeave={ () => {} }
+							logOut={ () => {} }
 							{ ...additionalProps }
 						/>
 					</StripeHookProvider>

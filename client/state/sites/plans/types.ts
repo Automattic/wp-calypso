@@ -33,3 +33,10 @@ export interface SitePlanData {
 	subscribedDate?: string;
 	userIsOwner?: boolean;
 }
+
+export interface SitesPlansResult {
+	data: SitePlanData[] | null;
+	hasLoadedFromServer: boolean;
+	isRequesting: boolean;
+	error: unknown;
+}
