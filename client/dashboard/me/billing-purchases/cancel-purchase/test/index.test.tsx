@@ -313,7 +313,8 @@ describe( '<CancelPurchase />', () => {
 			nock( 'https://public-api.wordpress.com' )
 				.persist()
 				.post( '/rest/v1.1/me/preferences' )
-				.reply( 200, ( _uri, body ) => {
+				.reply( 200, async ( request: Request ) => {
+					const body = await request.json();
 					saves.push( body );
 					return body;
 				} );
