@@ -76,12 +76,11 @@ function parseUpgrade(
 	if ( ! isCreditsPlanTier( planTier ) || ! isCreditAmount( credits ) || credits <= limit ) {
 		return {};
 	}
+	const name = typeof planName === 'string' ? planName.trim() : '';
 	return {
 		upgrade_plan_tier: planTier,
 		upgrade_credits_limit: credits,
-		...( typeof planName === 'string' && planName.trim() !== ''
-			? { upgrade_plan_name: planName }
-			: {} ),
+		...( name ? { upgrade_plan_name: name } : {} ),
 	};
 }
 

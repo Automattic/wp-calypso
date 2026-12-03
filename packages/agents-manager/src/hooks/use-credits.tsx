@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from '@wordpress/element';
 import { __, _n, sprintf } from '@wordpress/i18n';
+import { getBrowserSafeLocale } from 'i18n-calypso';
 import CreditsMeter from '../components/credits-meter';
 import { API_BASE_URL } from '../constants';
 import { useAgentsManagerContext } from '../contexts';
@@ -350,7 +351,17 @@ export function useCredits( {
 		topUpConfirmation?.scope === scope ? topUpConfirmation : undefined;
 
 	const acceptSnapshot = useCallback(
-		( snapshot: CreditSnapshot, isFromTurn: boolean ) => {
+		( incoming: CreditSnapshot, isFromTurn: boolean ) => {
+			// A turn's balance doesn't name the upgrade plan, so keep the name /ai/credits gave for the same plan.
+			const known =
+				lastKnownSnapshot.current?.scope === scope ? lastKnownSnapshot.current.snapshot : undefined;
+			const snapshot =
+				incoming.upgrade_plan_tier &&
+				! incoming.upgrade_plan_name &&
+				known?.upgrade_plan_tier === incoming.upgrade_plan_tier &&
+				known.upgrade_plan_name
+					? { ...incoming, upgrade_plan_name: known.upgrade_plan_name }
+					: incoming;
 			const previous = lastTopUpsPurchased.current;
 			const previouslyPurchased = previous?.scope === scope ? previous.purchased : undefined;
 			const purchased = snapshot.top_up_credits_purchased ?? previouslyPurchased;
@@ -466,7 +477,10 @@ export function useCredits( {
 			}
 
 			const response = await fetch(
-				`${ API_BASE_URL }/wpcom/v2/sites/${ scope.siteId }/ai/credits`,
+				// The server names the upgrade plan in this language, the one the reply's sentence is in.
+				`${ API_BASE_URL }/wpcom/v2/sites/${ scope.siteId }/ai/credits?_locale=${ encodeURIComponent(
+					getBrowserSafeLocale() ?? 'en'
+				) }`,
 				{ method: 'GET', headers, signal: controller.signal, cache: 'no-store' }
 			);
 

@@ -1175,7 +1175,7 @@ it( 'reads the authenticated balance on opening without sending a prompt', async
 	await flush();
 	expect( fetchMock ).toHaveBeenCalledTimes( 1 );
 	expect( fetchMock ).toHaveBeenCalledWith(
-		'https://public-api.wordpress.com/wpcom/v2/sites/123/ai/credits',
+		'https://public-api.wordpress.com/wpcom/v2/sites/123/ai/credits?_locale=en',
 		{
 			method: 'GET',
 			headers: { Authorization: 'Bearer site-jwt' },
@@ -1853,7 +1853,7 @@ it.each( [
 	} );
 	await flush();
 	expect( fetchMock ).toHaveBeenCalledWith(
-		`https://public-api.wordpress.com/wpcom/v2/sites/${ next.siteId }/ai/credits`,
+		`https://public-api.wordpress.com/wpcom/v2/sites/${ next.siteId }/ai/credits?_locale=en`,
 		expect.objectContaining( { headers: { Authorization: 'Bearer new-scope' } } )
 	);
 	await act( async () => oldObserver( terminal( exhausted() ) ) );
@@ -3412,6 +3412,23 @@ describe( 'credits answer', () => {
 
 		expect( answerOf( result.current )?.actions ).toEqual( [] );
 		expect( answerOf( result.current )?.purchaseHint ).toBeUndefined();
+	} );
+
+	it( 'keeps the plan’s name through a turn’s balance, which doesn’t carry it', async () => {
+		const upgrade = {
+			plan_tier: 'premium',
+			upgrade_plan_tier: 'business',
+			upgrade_credits_limit: 100000,
+		} as const;
+		fetchMock.mockResolvedValueOnce(
+			response( creditSnapshot( { ...upgrade, upgrade_plan_name: 'Business' } ) )
+		);
+		const { result } = renderCredits();
+		await flush();
+		await receive( creditSnapshot( { ...upgrade, credits_remaining: 1000, credits_used: 1500 } ) );
+
+		expect( answerOf( result.current )?.status.remaining ).toBe( 1000 );
+		expect( answerOf( result.current )?.status.upgrade?.planName ).toBe( 'Business' );
 	} );
 
 	it( 'names the plan the server says an upgrade leads to', async () => {

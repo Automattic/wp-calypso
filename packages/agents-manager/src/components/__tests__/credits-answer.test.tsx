@@ -155,8 +155,9 @@ describe( 'CreditsAnswer', () => {
 		expect( screen.getByRole( 'link', { name: 'Upgrade' } ) ).toBeVisible();
 	} );
 
-	it( 'offers only a credits pack where there is no upgrade', () => {
-		render( <CreditsAnswer { ...answer } actions={ [ addCredits ] } /> );
+	// An admin who didn't buy the plan: the balance names an upgrade they can't buy.
+	it( 'offers only a credits pack to someone who can’t upgrade', () => {
+		render( <CreditsAnswer { ...answer } status={ personal } actions={ [ addCredits ] } /> );
 
 		expect( screen.getByText( 'Add 100k one-time credits.' ) ).toBeVisible();
 		expect( screen.getByRole( 'link', { name: 'Add credits' } ) ).toBeVisible();
