@@ -1,5 +1,5 @@
 import { dateI18n } from '@wordpress/date';
-import MockDate from 'mockdate';
+import { vi } from 'vitest';
 import {
 	parseYmdLocal,
 	formatYmd,
@@ -7,6 +7,8 @@ import {
 	getCalendarDaysUntil,
 	getRelativeTimeString,
 	getRelativeDayString,
+	formatDate,
+	getSiteTimeZone,
 } from '../datetime';
 
 describe( 'datetime utils (site-time)', () => {
@@ -95,11 +97,11 @@ describe( 'datetime utils (site-time)', () => {
 
 	describe( 'getCalendarDaysUntil', () => {
 		beforeEach( () => {
-			MockDate.set( '2026-02-24T12:00:00Z' );
+			vi.setSystemTime( '2026-02-24T12:00:00Z' );
 		} );
 
 		afterEach( () => {
-			MockDate.reset();
+			vi.useRealTimers();
 		} );
 
 		test( 'counts calendar days, not elapsed 24-hour periods', () => {
@@ -126,11 +128,11 @@ describe( 'datetime utils (site-time)', () => {
 
 	describe( 'getRelativeTimeString', () => {
 		beforeEach( () => {
-			MockDate.set( '2026-02-24T12:00:00Z' );
+			vi.setSystemTime( '2026-02-24T12:00:00Z' );
 		} );
 
 		afterEach( () => {
-			MockDate.reset();
+			vi.useRealTimers();
 		} );
 
 		test( 'describes upcoming dates in days', () => {
@@ -157,11 +159,11 @@ describe( 'datetime utils (site-time)', () => {
 
 	describe( 'getRelativeDayString', () => {
 		beforeEach( () => {
-			MockDate.set( '2026-02-24T12:00:00Z' );
+			vi.setSystemTime( '2026-02-24T12:00:00Z' );
 		} );
 
 		afterEach( () => {
-			MockDate.reset();
+			vi.useRealTimers();
 		} );
 
 		test( 'never drops below day granularity', () => {
@@ -192,6 +194,58 @@ describe( 'datetime utils (site-time)', () => {
 			expect( getRelativeDayString( new Date( '2026-02-21T12:00:00Z' ), 'past' ) ).toBe(
 				'3 days ago'
 			);
+		} );
+	} );
+
+	describe( 'getSiteTimeZone', () => {
+		test( 'uses the named time zone', () => {
+			expect( getSiteTimeZone( 'America/Chicago', -6 ) ).toBe( 'America/Chicago' );
+		} );
+
+		test( 'uses an Etc/GMT zone for a whole-hour offset', () => {
+			expect( getSiteTimeZone( undefined, -6 ) ).toBe( 'Etc/GMT+6' );
+			expect( getSiteTimeZone( undefined, 14 ) ).toBe( 'Etc/GMT-14' );
+		} );
+
+		test( 'uses UTC for a zero offset', () => {
+			expect( getSiteTimeZone( undefined, 0 ) ).toBe( 'UTC' );
+		} );
+
+		test( 'uses an offset zone for a fractional offset', () => {
+			expect( getSiteTimeZone( undefined, 5.75 ) ).toBe( '+05:45' );
+		} );
+
+		test( 'falls back to the offset for an unknown time zone', () => {
+			expect( getSiteTimeZone( 'Nowhere/Land', -3 ) ).toBe( 'Etc/GMT+3' );
+		} );
+
+		test( 'returns undefined without a time zone or offset', () => {
+			expect( getSiteTimeZone() ).toBeUndefined();
+		} );
+	} );
+
+	describe( 'formatDate', () => {
+		const date = new Date( '2026-01-15T12:00:00Z' );
+
+		test( 'shows the time zone with a date and time style', () => {
+			expect(
+				formatDate( date, 'en', {
+					dateStyle: 'medium',
+					timeStyle: 'short',
+					timeZone: 'America/Chicago',
+					timeZoneName: 'longOffset',
+				} )
+			).toBe( 'Jan 15, 2026, 6:00 AM GMT-06:00' );
+		} );
+
+		test( 'shows the offset in effect on the date', () => {
+			expect(
+				formatDate( new Date( '2026-07-15T12:00:00Z' ), 'en', {
+					timeStyle: 'short',
+					timeZone: 'America/Chicago',
+					timeZoneName: 'longOffset',
+				} )
+			).toBe( '7:00 AM GMT-05:00' );
 		} );
 	} );
 } );

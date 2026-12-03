@@ -50,6 +50,11 @@ export type WooHandoffData = {
 	 * WooCommerce.com sends it from 26926-gh-Automattic/woocommerce.com on.
 	 */
 	isEmailVerified?: boolean;
+	/**
+	 * Woo switches chat off for holiday closures, and a request that would start a chat then gets a
+	 * ticket (WOOPUBR-2429). The name is a placeholder until WooCommerce.com sends it.
+	 */
+	isChatOff?: boolean;
 };
 
 export type WooHandoffAnswers = {

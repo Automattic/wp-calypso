@@ -47,10 +47,7 @@ function mockSite( site: Site ) {
 
 function mockApmToggle( expectedActive: boolean ) {
 	return nock( 'https://public-api.wordpress.com' )
-		.post( `/wpcom/v2/sites/${ siteId }/hosting/apm`, ( body ) => {
-			expect( body ).toEqual( { active: expectedActive } );
-			return true;
-		} )
+		.post( `/wpcom/v2/sites/${ siteId }/hosting/apm`, { active: expectedActive } )
 		.reply( 200, JSON.stringify( expectedActive ), { 'Content-Type': 'application/json' } );
 }
 

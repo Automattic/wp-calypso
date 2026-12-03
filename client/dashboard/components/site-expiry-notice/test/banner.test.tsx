@@ -6,7 +6,6 @@ import { DotcomPlans } from '@automattic/api-core';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render as testingLibraryRender, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import MockDate from 'mockdate';
 import nock from 'nock';
 import { vi } from 'vitest';
 import { render } from '../../../test-utils';
@@ -56,8 +55,8 @@ function renderBanner(
 	return { recordTracksEvent, onContactSupport };
 }
 
-beforeEach( () => MockDate.set( NOW ) );
-afterEach( () => MockDate.reset() );
+beforeEach( () => vi.setSystemTime( NOW ) );
+afterEach( () => vi.useRealTimers() );
 
 test( 'a purchase state renders the plan notice with no close button', () => {
 	const { recordTracksEvent } = renderBanner(

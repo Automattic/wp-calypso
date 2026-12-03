@@ -118,6 +118,8 @@ import nock from 'nock';
 
 Note: `nock.cleanAll()` is already called globally after each test, so you don't need `afterEach( () => nock.cleanAll() )` in your test files.
 
+Don't end a test while a request it started is still running: wait for the response, for example with `waitFor`. nock answers a request a moment after it starts, so a request a test leaves behind can take the next test's mock, and that test fails instead.
+
 **URL path rules:**
 
 - `apiNamespace: 'wpcom/v2'` → path starts with `/wpcom/v2/…`
@@ -156,7 +158,7 @@ nock( 'https://public-api.wordpress.com' )
 
 **Tips:**
 
-- Avoid `nock.delay()` — it leaves open handles that keep the test run from exiting.
+- To check a pending state, prefer holding the reply on a promise the test resolves over `nock.delay()`, as [`site-visibility/test/index.test.tsx`](../app-dotcom/routes/sites/site/settings/site-visibility/test/index.test.tsx) does. `.delay()` keeps the request pending only for a fixed time, so the assertion races the timer.
 - Use `scope.isDone()` to assert the request was actually made.
 - Before asserting that asynchronous UI is absent, wait for the relevant query result or data-dependent UI to settle. `scope.isDone()` only proves the request matched; React may still show its initial state. To test that something disappears, first observe it, trigger the change, then wait for it to clear.
 - Use `.query( true )` when you don't care about specific query string values.
@@ -167,7 +169,9 @@ nock( 'https://public-api.wordpress.com' )
 Record the request body in the reply, then assert on it once `scope.isDone()` shows the request
 was made. Don't assert inside a body-matcher function (`.post( path, ( body ) => … )`): nock runs
 those for other requests to the same host too, so a failing `expect` there breaks an unrelated
-request instead of failing the test.
+request instead of failing the test. When the test can name every field the request sends, pass
+the body as an object instead (`.post( path, { version: '8.3' } )`): nock matches it exactly
+without throwing, though a mismatch leaves the request unmatched rather than showing a diff.
 
 ```tsx
 let body: unknown;

@@ -27,6 +27,7 @@ import {
 	siteByIdQuery,
 	siteBySlugQuery,
 	siteCrontabsQuery,
+	siteEdgeRulesQuery,
 	siteCurrentPlanQuery,
 	siteDefensiveModeSettingsQuery,
 	siteEdgeCacheStatusQuery,
@@ -63,6 +64,7 @@ import {
 } from '../../agency/amplify/constants';
 import { isReferralCheckoutUrl } from '../../agency/earn/referrals/lib/referral-checkout-url';
 import {
+	canOpenAgencyDashboardPage,
 	canSwitchAgencyDashboard,
 	needsPreviousAgencyDashboard,
 } from '../../agency/lib/dashboard-opt-in';
@@ -976,10 +978,13 @@ export const agencyTeamRoute = createRoute( {
 	)
 );
 
-// `/agency/dashboard` – which dashboard the agency uses; only the owner can change it
+// `/agency/dashboard` – which dashboard the agency uses; only the owner can change it. Agencies
+// that can't switch see only the feedback form here.
 export const agencyDashboardOptInRoute = createRoute( {
-	head: () => ( {
-		meta: [ { title: __( 'Classic dashboard' ) } ],
+	head: ( { loaderData }: { loaderData?: { canSwitch: boolean } } ) => ( {
+		meta: [
+			{ title: loaderData?.canSwitch === false ? __( 'Feedback' ) : __( 'Classic dashboard' ) },
+		],
 	} ),
 	getParentRoute: () => agencyRoute,
 	path: 'agency/dashboard',
@@ -989,10 +994,13 @@ export const agencyDashboardOptInRoute = createRoute( {
 		}
 
 		const agency = await queryClient.ensureQueryData( activeAgencyQuery() );
-		if ( ! canSwitchAgencyDashboard( agency ) ) {
+		if ( ! canOpenAgencyDashboardPage( agency ) ) {
 			throw redirectAsNotAllowed( { to: '/overview' } );
 		}
 	},
+	loader: async () => ( {
+		canSwitch: canSwitchAgencyDashboard( await queryClient.ensureQueryData( activeAgencyQuery() ) ),
+	} ),
 } ).lazy( () =>
 	import( '../../agency/dashboard-opt-in' ).then( ( d ) =>
 		createLazyRoute( 'agency-dashboard-opt-in' )( {
@@ -1695,6 +1703,26 @@ export const agencySiteMonitoringRoute = createRoute( {
 	import( '../../agency/sites/site/monitoring' ).then( ( d ) =>
 		createLazyRoute( 'agency-site-monitoring' )( {
 			component: d.default,
+		} )
+	)
+);
+
+// `/sites/$siteSlug/edge-rules` – gated on the Edge rules hosting feature inside the page
+const agencySiteEdgeRulesRoute = createRoute( {
+	staticData: { requiresSiteTypeSupport: 'edgeRules' },
+	head: () => ( { meta: [ { title: __( 'Edge rules' ) } ] } ),
+	getParentRoute: () => agencySiteRoute,
+	path: 'edge-rules',
+	loader: async ( { params: { siteSlug } } ) => {
+		const site = await queryClient.ensureQueryData( siteBySlugQuery( siteSlug ) );
+		if ( hasHostingFeature( site, HostingFeatures.EDGE_RULES ) ) {
+			queryClient.prefetchQuery( siteEdgeRulesQuery( site.ID ) );
+		}
+	},
+} ).lazy( () =>
+	import( '../../app-dotcom/routes/sites/site/edge-rules' ).then( ( d ) =>
+		createLazyRoute( 'agency-site-edge-rules' )( {
+			component: () => <d.default siteSlug={ agencySiteRoute.useParams().siteSlug } />,
 		} )
 	)
 );
@@ -2480,6 +2508,7 @@ export const createAgencyRoutes = () => [
 			] ),
 			agencySiteMonitoringRoute,
 			agencySiteLogsRoute.addChildren( [ agencySiteLogsIndexRoute, agencySiteActivityRoute ] ),
+			...( isEnabled( 'hosting/edge-rules' ) ? [ agencySiteEdgeRulesRoute ] : [] ),
 			agencySiteDeploymentsRoute.addChildren( [ agencySiteDeploymentsListRoute ] ),
 			agencySiteSettingsRoute.addChildren( [
 				agencySiteSettingsIndexRoute,

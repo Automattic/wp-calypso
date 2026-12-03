@@ -17,6 +17,7 @@ import { useNamePulseBundle } from './hooks/use-name-pulse-bundle';
 import { NamePulseResultSetContext } from './hooks/use-name-pulse-result-set';
 import { useNamePulseSearch } from './hooks/use-name-pulse-search';
 import { useNamePulseSearchTracking } from './hooks/use-name-pulse-search-tracking';
+import type { DomainAvailabilityStatus } from '@automattic/api-core';
 
 import './components/style.scss';
 
@@ -53,6 +54,14 @@ export const NamePulseResults = () => {
 	const { bundle, isLoading: isLoadingBundle } = useNamePulseBundle( bundleAnchors );
 	const skipSuggestion = skippable && <NamePulseSkipSuggestion query={ settledQuery } />;
 	const showSkipSuggestionOnTop = skipSuggestionPlacement === 'top';
+	const { onSearchNoticeSkipClick } = events;
+	const onNoticeSkipClick =
+		skippable && onSearchNoticeSkipClick
+			? ( domainName: string, availabilityStatus: DomainAvailabilityStatus ) => {
+					onSearchNoticeSkipClick( domainName, availabilityStatus );
+					events.onSkip();
+				}
+			: undefined;
 	let bundleCard = null;
 
 	if ( bundle ) {
@@ -79,6 +88,7 @@ export const NamePulseResults = () => {
 						key={ `notice-${ query }` }
 						notice={ notice }
 						onTransferClick={ allowsUsingOwnDomain ? events.onExternalDomainClick : undefined }
+						onSkipClick={ onNoticeSkipClick }
 					/>
 				) }
 				{ showSkipSuggestionOnTop && skipSuggestion }
