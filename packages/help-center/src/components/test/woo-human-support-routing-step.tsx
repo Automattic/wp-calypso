@@ -79,6 +79,7 @@ const request: HumanSupportRequest = {
 
 const startChat = vi.fn();
 const dismiss = vi.fn();
+const setInputHint = vi.fn();
 
 const renderStep = ( humanSupportRequest = request ) => {
 	const queryClient = new QueryClient( { defaultOptions: { mutations: { retry: false } } } );
@@ -88,6 +89,7 @@ const renderStep = ( humanSupportRequest = request ) => {
 			request={ humanSupportRequest }
 			startChat={ startChat }
 			dismiss={ dismiss }
+			setInputHint={ setInputHint }
 		/>,
 		{
 			wrapper: ( { children } ) => (
@@ -443,6 +445,7 @@ describe( 'WooHumanSupportRoutingStep', () => {
 				request={ unknownCharge }
 				startChat={ startChat }
 				dismiss={ dismiss }
+				setInputHint={ setInputHint }
 			/>
 		);
 
@@ -493,6 +496,7 @@ describe( 'WooHumanSupportRoutingStep', () => {
 				request={ accountRecovery }
 				startChat={ startChat }
 				dismiss={ dismiss }
+				setInputHint={ setInputHint }
 			/>
 		);
 
@@ -518,6 +522,25 @@ describe( 'WooHumanSupportRoutingStep', () => {
 
 		expect( dismiss ).toHaveBeenCalled();
 		expect( startChat ).not.toHaveBeenCalled();
+	} );
+
+	/** Writing to the bot instead drops the request, and the bot asks for a person again. */
+	it( 'points the message box to its questions', () => {
+		renderStep();
+
+		expect( setInputHint ).toHaveBeenLastCalledWith(
+			'Please answer the questions above so your request can be forwarded'
+		);
+	} );
+
+	it( 'stops pointing the message box to the questions once they are answered', async () => {
+		renderStep();
+
+		await userEvent.selectOptions( question(), 'start-scale-store' );
+		await userEvent.click( continueButton() );
+
+		expect( await screen.findByText( 'Request sent' ) ).toBeInTheDocument();
+		expect( setInputHint ).toHaveBeenLastCalledWith( null );
 	} );
 
 	describe( 'files a ticket', () => {

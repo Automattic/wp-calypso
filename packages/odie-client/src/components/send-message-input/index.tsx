@@ -56,14 +56,16 @@ const AiDisclosure = ( { id }: { id: string } ) => {
 
 const getTextAreaPlaceholder = (
 	shouldDisableInputField: boolean,
-	cantTransferToZendesk: boolean
+	cantTransferToZendesk: boolean,
+	humanSupportInputHint: string | null
 ) => {
 	if ( cantTransferToZendesk ) {
 		return __( 'Oops, something went wrong', __i18n_text_domain__ );
 	}
-	return shouldDisableInputField
-		? __( 'Just a moment…', __i18n_text_domain__ )
-		: __( 'Ask anything…', __i18n_text_domain__ );
+	if ( shouldDisableInputField ) {
+		return __( 'Just a moment…', __i18n_text_domain__ );
+	}
+	return humanSupportInputHint ?? __( 'Ask anything…', __i18n_text_domain__ );
 };
 
 export const OdieSendMessageButton = ( { aiDisclosureId }: { aiDisclosureId?: string } = {} ) => {
@@ -75,6 +77,7 @@ export const OdieSendMessageButton = ( { aiDisclosureId }: { aiDisclosureId?: st
 		forceEmailSupport,
 		isChatRestricted,
 		isUserEligibleForPaidSupport,
+		humanSupportInputHint,
 	} = useOdieAssistantContext();
 	const cantTransferToZendesk =
 		( chat.messages?.[ chat.messages.length - 1 ]?.context?.flags?.forward_to_human_support &&
@@ -123,7 +126,7 @@ export const OdieSendMessageButton = ( { aiDisclosureId }: { aiDisclosureId?: st
 	}, [ queryFromParam, isExistingChat ] );
 
 	// I'm only using adjustHeight from agenttic-ui
-	const { textareaRef } = useInput( {
+	const { textareaRef, adjustHeight } = useInput( {
 		value: inputValue,
 		setValue: () => {},
 		onSubmit: () => {},
@@ -191,7 +194,17 @@ export const OdieSendMessageButton = ( { aiDisclosureId }: { aiDisclosureId?: st
 		}
 	}, [ textareaRef, isLiveChat ] );
 
-	const textAreaPlaceholder = getTextAreaPlaceholder( isChatBusy, cantTransferToZendesk );
+	const textAreaPlaceholder = getTextAreaPlaceholder(
+		isChatBusy,
+		cantTransferToZendesk,
+		humanSupportInputHint
+	);
+
+	// The box is sized to its text when the text changes. A longer placeholder, like the routing step's
+	// hint, needs room too, or it's cut off after the first line.
+	useEffect( () => {
+		adjustHeight();
+	}, [ textAreaPlaceholder, adjustHeight ] );
 
 	const customActions = showAttachmentButton ? [ attachmentAction ] : undefined;
 

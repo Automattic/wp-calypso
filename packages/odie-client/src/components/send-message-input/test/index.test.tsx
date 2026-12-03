@@ -17,7 +17,7 @@ const mockState = vi.hoisted( () => ( {
 
 vi.mock( '@automattic/agenttic-ui/index.css', () => ( {} ) );
 vi.mock( '@automattic/agenttic-ui', () => ( {
-	useInput: () => ( { textareaRef: { current: mockState.textarea } } ),
+	useInput: () => ( { textareaRef: { current: mockState.textarea }, adjustHeight: vi.fn() } ),
 } ) );
 vi.mock( '@automattic/i18n-utils', () => ( {
 	useHasEnTranslation: () => () => mockState.hasEnTranslation,
@@ -32,8 +32,8 @@ vi.mock( 'smooch', () => ( {
 vi.mock( '../../../context', () => ( { useOdieAssistantContext: vi.fn() } ) );
 vi.mock( '../../../hooks', () => ( { useSendChatMessage: vi.fn() } ) );
 vi.mock( '../../chat-footer', () => ( {
-	AgentUIFooter: ( { value }: { value: string } ) => (
-		<textarea aria-label="Chat input" value={ value } readOnly />
+	AgentUIFooter: ( { value, placeholder }: { value: string; placeholder: string } ) => (
+		<textarea aria-label="Chat input" value={ value } placeholder={ placeholder } readOnly />
 	),
 } ) );
 vi.mock( '../../email-fallback-notice', () => ( { EmailFallbackNotice: () => null } ) );
@@ -66,7 +66,10 @@ function makeChat( overrides: Partial< Chat > = {} ): Chat {
 	} as Chat;
 }
 
-function mockChat( chat: Chat, { isUserEligibleForPaidSupport = false } = {} ) {
+function mockChat(
+	chat: Chat,
+	{ isUserEligibleForPaidSupport = false, humanSupportInputHint = null as string | null } = {}
+) {
 	vi.mocked( useOdieAssistantContext ).mockReturnValue( {
 		trackEvent: vi.fn(),
 		chat,
@@ -74,6 +77,7 @@ function mockChat( chat: Chat, { isUserEligibleForPaidSupport = false } = {} ) {
 		forceEmailSupport: false,
 		isChatRestricted: false,
 		isUserEligibleForPaidSupport,
+		humanSupportInputHint,
 	} as unknown as ReturnType< typeof useOdieAssistantContext > );
 }
 
@@ -215,5 +219,24 @@ describe( 'OdieSendMessageButton AI note', () => {
 		const noteId = screen.getByText( /Responses may be inaccurate/ ).closest( '[id]' )?.id;
 		expect( noteId ).toBeTruthy();
 		expect( mockState.textarea ).toHaveAttribute( 'aria-describedby', `line-id ${ noteId }` );
+	} );
+} );
+
+describe( 'OdieSendMessageButton placeholder', () => {
+	beforeEach( () => {
+		vi.clearAllMocks();
+		vi.mocked( useSendChatMessage ).mockReturnValue( { sendMessage, abort: vi.fn() } );
+		mockState.textarea = null;
+	} );
+
+	// Writing to the bot while the routing step waits drops the request, so the step's hint replaces "Ask anything…".
+	it( "shows the routing step's hint while the step waits", () => {
+		mockChat( makeChat(), { humanSupportInputHint: 'Answer the questions above' } );
+		renderInput( '/odie' );
+
+		expect( screen.getByRole( 'textbox', { name: 'Chat input' } ) ).toHaveAttribute(
+			'placeholder',
+			'Answer the questions above'
+		);
 	} );
 } );

@@ -59,6 +59,7 @@ export const MessagesContainer = ( { currentUser }: ChatMessagesProps ) => {
 		humanSupportRouting,
 		pendingHumanSupportRequest,
 		setPendingHumanSupportRequest,
+		setHumanSupportInputHint,
 	} = useOdieAssistantContext();
 	const isTestMode = isTestModeEnvironment();
 	const hasEnTranslation = useHasEnTranslation();
@@ -308,6 +309,7 @@ export const MessagesContainer = ( { currentUser }: ChatMessagesProps ) => {
 							request={ pendingHumanSupportRequest }
 							startChat={ startRoutedChat }
 							dismiss={ () => setPendingHumanSupportRequest( null ) }
+							setInputHint={ setHumanSupportInputHint }
 						/>
 					) }
 					{ chat.provider.startsWith( 'zendesk' ) && (

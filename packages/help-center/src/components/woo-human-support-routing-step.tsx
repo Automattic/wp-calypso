@@ -53,6 +53,7 @@ export function WooHumanSupportRoutingStep( {
 	request,
 	startChat,
 	dismiss,
+	setInputHint,
 }: HumanSupportRoutingStepProps ) {
 	const { data: handoff, isPending } = useWooHandoff();
 	const wooHandoff = handoff?.merchant ?? null;
@@ -206,6 +207,20 @@ export function WooHumanSupportRoutingStep( {
 			continueTo( flagsDecision, { question: null, product: null, hasStore: false } );
 		}
 	} );
+
+	// Writing to the bot instead drops the request and the bot asks for a person again, which reads
+	// as a loop, so the message box points to the questions while they're open.
+	const isAskingQuestions = ! isSupportBlocked && ! ticket && ! outcome && ! flagsDecision;
+	useEffect( () => {
+		setInputHint(
+			isAskingQuestions
+				? __(
+						'Please answer the questions above so your request can be forwarded',
+						__i18n_text_domain__
+					)
+				: null
+		);
+	}, [ isAskingQuestions, setInputHint ] );
 
 	const onContinue = () => {
 		if ( ! canContinue ) {
