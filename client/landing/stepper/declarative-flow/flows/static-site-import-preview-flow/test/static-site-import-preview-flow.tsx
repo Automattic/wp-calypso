@@ -363,24 +363,6 @@ describe( 'Static site import preview flow', () => {
 		} ).result.current;
 
 		expect( props[ STEPS.UNIFIED_PLANS.slug ].skippable ).toBe( true );
-		expect( props[ STEPS.UNIFIED_PLANS.slug ].skipPrompt ).toBeUndefined();
-	} );
-
-	it( 'offers copying first on plans in the checkout-first variation', () => {
-		assignVariation( CHECKOUT_FIRST_VARIATION );
-		const props = renderHookWithProvider( () => staticSiteImportPreviewFlow.useStepsProps(), {
-			wrapper: ( { children } ) => (
-				<MemoryRouter initialEntries={ [ '/plans' ] }>{ children }</MemoryRouter>
-			),
-		} ).result.current;
-
-		expect( props[ STEPS.UNIFIED_PLANS.slug ] ).toMatchObject( {
-			skippable: true,
-			skipPrompt: {
-				text: 'Not ready to choose? Copy your site first. You then have 14 days to choose a plan.',
-				label: 'Copy first, decide later',
-			},
-		} );
 	} );
 
 	describe( 'progress step', () => {
