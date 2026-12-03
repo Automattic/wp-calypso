@@ -695,9 +695,7 @@ export const securityIndexRoute = createRoute( {
 			queryClient.ensureQueryData( accountRecoveryQuery() ),
 			queryClient.ensureQueryData( connectedApplicationsQuery() ),
 			queryClient.ensureQueryData( sshKeysQuery() ),
-			...( isEnabled( 'me/legacy-contact' )
-				? [ queryClient.ensureQueryData( legacyContactsQuery() ) ]
-				: [] ),
+			queryClient.ensureQueryData( legacyContactsQuery() ),
 		] );
 	},
 } ).lazy( () =>
@@ -1524,14 +1522,10 @@ export const createMeRoutes = ( config: AppConfig ) => {
 				: [] ),
 			securityConnectedAppsRoute,
 			securitySocialLoginsRoute,
-			...( isEnabled( 'me/legacy-contact' )
-				? [
-						securityLegacyContactRoute.addChildren( [
-							securityLegacyContactIndexRoute,
-							securityLegacyContactPrintRoute,
-						] ),
-					]
-				: [] ),
+			securityLegacyContactRoute.addChildren( [
+				securityLegacyContactIndexRoute,
+				securityLegacyContactPrintRoute,
+			] ),
 		] )
 	);
 
