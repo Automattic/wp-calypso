@@ -112,7 +112,11 @@ const copySite: Flow = {
 							step: providedDependencies.mode,
 							initialQuery: providedDependencies.domain,
 						} );
-						return navigate( destination as typeof _currentStepSlug );
+						return navigate(
+							destination as typeof _currentStepSlug,
+							undefined,
+							Boolean( providedDependencies.replace )
+						);
 					}
 
 					if ( providedDependencies && 'domainCartItem' in providedDependencies ) {

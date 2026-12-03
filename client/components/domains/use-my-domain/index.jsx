@@ -244,42 +244,51 @@ function UseMyDomain( props ) {
 		setIsFetchingAvailability( false );
 	}, [ domainName, setTransferStepsAndLockStatus ] );
 
-	const onNext = useCallback( async () => {
-		const filteredDomainName = filterDomainName( domainName );
-		if ( ! validateDomainName( filteredDomainName ) ) {
-			return;
-		}
-
-		setIsFetchingAvailability( true );
-		setDomainAvailabilityData( null );
-
-		try {
-			const { availabilityData, errorMessage } = await getAvailability();
-
-			setDomainName( filteredDomainName );
-			await setDomainTransferData();
-
-			if ( errorMessage ) {
-				setDomainNameValidationError( errorMessage );
-			} else {
-				onNextStep?.( { mode: inputMode.transferOrConnect, domain: filteredDomainName } );
-				setDomainAvailabilityData( availabilityData );
-				updateMode( inputMode.transferOrConnect );
+	const submitDomainName = useCallback(
+		async ( { replace = false } = {} ) => {
+			const filteredDomainName = filterDomainName( domainName );
+			if ( ! validateDomainName( filteredDomainName ) ) {
+				return;
 			}
-		} catch ( error ) {
-			setDomainNameValidationError( error.message );
-		} finally {
-			setIsFetchingAvailability( false );
-		}
-	}, [
-		filterDomainName,
-		domainName,
-		validateDomainName,
-		getAvailability,
-		setDomainTransferData,
-		onNextStep,
-		updateMode,
-	] );
+
+			setIsFetchingAvailability( true );
+			setDomainAvailabilityData( null );
+
+			try {
+				const { availabilityData, errorMessage } = await getAvailability();
+
+				setDomainName( filteredDomainName );
+				await setDomainTransferData();
+
+				if ( errorMessage ) {
+					setDomainNameValidationError( errorMessage );
+				} else {
+					onNextStep?.( {
+						mode: inputMode.transferOrConnect,
+						domain: filteredDomainName,
+						replace,
+					} );
+					setDomainAvailabilityData( availabilityData );
+					updateMode( inputMode.transferOrConnect );
+				}
+			} catch ( error ) {
+				setDomainNameValidationError( error.message );
+			} finally {
+				setIsFetchingAvailability( false );
+			}
+		},
+		[
+			filterDomainName,
+			domainName,
+			validateDomainName,
+			getAvailability,
+			setDomainTransferData,
+			onNextStep,
+			updateMode,
+		]
+	);
+
+	const onNext = useCallback( () => submitDomainName(), [ submitDomainName ] );
 
 	const onDomainNameChange = ( event ) => {
 		setDomainName( event.target.value.trim() );
@@ -447,11 +456,12 @@ function UseMyDomain( props ) {
 		}
 
 		initialValidation.current = true;
-		// Auto-submit if there's an initial query, we're in domain input mode, and validation passes
+		// Auto-submit if there's an initial query, we're in domain input mode, and validation passes.
+		// Replace the history entry so Back skips the prefilled domain input.
 		if ( mode === inputMode.domainInput && ! getDomainNameValidationErrorMessage( initialQuery ) ) {
-			onNext();
+			submitDomainName( { replace: true } );
 		}
-	}, [ mode, initialQuery, onNext ] );
+	}, [ mode, initialQuery, submitDomainName ] );
 
 	useEffect( () => {
 		if ( inputMode.transferDomain === mode && inputMode.transferDomain === initialMode ) {

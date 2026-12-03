@@ -478,7 +478,11 @@ const launchSiteFlow: FlowV2< typeof initialize > = {
 							initialQuery: providedDependencies.domain,
 						} );
 
-						return navigate( destination as typeof currentStepSlug );
+						return navigate(
+							destination as typeof currentStepSlug,
+							undefined,
+							Boolean( providedDependencies.replace )
+						);
 					}
 
 					setSignupDomainOrigin( SIGNUP_DOMAIN_ORIGIN.USE_YOUR_DOMAIN );

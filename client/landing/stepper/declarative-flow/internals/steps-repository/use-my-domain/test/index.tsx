@@ -48,3 +48,30 @@ test( 'submits a domain already connected to the site as an existing mapping', (
 		domain: 'example.com',
 	} );
 } );
+
+test.each( [ true, undefined ] )(
+	'passes replace: %s from the domain input to the flow',
+	( replace ) => {
+		const submit = vi.fn();
+		render(
+			<UseMyDomain
+				flow="onboarding"
+				stepName="use-my-domain"
+				navigation={ { submit, goBack: vi.fn(), goNext: vi.fn() } }
+			/>
+		);
+
+		mockUseMyDomainProps.onNextStep( {
+			mode: 'transfer-or-connect',
+			domain: 'example.com',
+			replace,
+		} );
+
+		expect( submit ).toHaveBeenCalledWith( {
+			mode: 'transfer-or-connect',
+			domain: 'example.com',
+			replace,
+			shouldSkipSubmitTracking: true,
+		} );
+	}
+);

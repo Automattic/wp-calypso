@@ -160,7 +160,11 @@ const domainUpsell: Flow = {
 							step: providedDependencies.mode,
 							initialQuery: providedDependencies.domain,
 						} );
-						return navigate( destination as typeof currentStep );
+						return navigate(
+							destination as typeof currentStep,
+							undefined,
+							Boolean( providedDependencies.replace )
+						);
 					}
 
 					// The step verified domain ownership and created the mapping itself, so all

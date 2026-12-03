@@ -755,7 +755,11 @@ const onboarding: FlowV2< typeof initialize > = {
 							step: providedDependencies.mode,
 							initialQuery: providedDependencies.domain,
 						} );
-						return navigate( destination as typeof currentStepSlug );
+						return navigate(
+							destination as typeof currentStepSlug,
+							undefined,
+							Boolean( providedDependencies.replace )
+						);
 					}
 
 					if ( providedDependencies && 'domainCartItem' in providedDependencies ) {

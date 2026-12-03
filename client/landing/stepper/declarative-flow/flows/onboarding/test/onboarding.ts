@@ -328,6 +328,16 @@ describe( 'onboarding flow use-my-domain navigation', () => {
 		expect( query.get( 'initialQuery' ) ).toBe( 'example.com' );
 	} );
 
+	it( 'replaces the history entry when the step asks for it', () => {
+		const { navigate } = submitUseMyDomain( {
+			mode: 'transfer-or-connect',
+			domain: 'example.com',
+			replace: true,
+		} );
+
+		expect( navigate ).toHaveBeenCalledWith( expect.any( String ), undefined, true );
+	} );
+
 	// A connected or transferred domain needs a paid plan. The free-plan shortcut a Simple
 	// blueprint build takes after the domain step would send this order to checkout with a
 	// domain and no plan, so it still goes through the plans grid.
