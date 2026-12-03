@@ -30,12 +30,5 @@ export default defineConfig( {
 		pool: 'vmForks',
 		vmMemoryLimit: '1.5GB',
 		setupFiles: [ path.join( import.meta.dirname, 'vitest-setup.ts' ) ],
-		server: {
-			deps: {
-				// Each test file then gets its own nock, patched onto its own VM context, rather than
-				// sharing one with every other file in the worker.
-				inline: [ 'nock' ],
-			},
-		},
 	},
 } );
