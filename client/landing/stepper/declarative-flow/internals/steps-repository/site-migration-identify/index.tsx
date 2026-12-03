@@ -47,6 +47,7 @@ interface Props {
 	siteURL: string;
 	onSiteURLChange: ( url: string ) => void;
 	destinationSiteUrls?: string[];
+	renderV2?: boolean;
 }
 
 export const Analyzer: FC< Props > = ( {
@@ -58,6 +59,7 @@ export const Analyzer: FC< Props > = ( {
 	siteURL,
 	onSiteURLChange,
 	destinationSiteUrls = [],
+	renderV2 = false,
 } ) => {
 	const translate = useTranslate();
 	const { get, set } = useFlowState< AnyFlowInitialize >();
@@ -166,6 +168,13 @@ export const Analyzer: FC< Props > = ( {
 			? convertPlatformName( siteInfo.platform )
 			: undefined;
 
+	let platformListLabel = translate( 'Or <button>pick your current platform from a list</button>' );
+	if ( isManualWordPress ) {
+		platformListLabel = translate( 'Or <button>select another platform from the list</button>' );
+	} else if ( renderV2 ) {
+		platformListLabel = translate( '<button>See other ways to move</button>' );
+	}
+
 	return (
 		<>
 			<VisuallyHidden role="status">
@@ -252,13 +261,9 @@ export const Analyzer: FC< Props > = ( {
 					} }
 					placeholder={ translate( 'your-existing-site.com' ) }
 					label={ translate( 'Site address' ) }
-					dontHaveSiteAddressLabel={
-						isManualWordPress
-							? translate( 'Or <button>select another platform from the list</button>' )
-							: translate( '<button>See other ways to move</button>' )
-					}
+					dontHaveSiteAddressLabel={ platformListLabel }
 					hideImporterListLink={ hideImporterListLink && ! ( siteURL && hasError ) }
-					nextLabelText={ translate( 'Check my site' ) }
+					nextLabelText={ renderV2 ? translate( 'Check my site' ) : translate( 'Continue' ) }
 				/>
 			</div>
 		</>
@@ -268,7 +273,7 @@ export const Analyzer: FC< Props > = ( {
 export type SiteMigrationIdentifyAction = 'continue' | 'skip_platform_identification';
 
 const SiteMigrationIdentify: StepType< {
-	accepts: { checkOnArrival?: boolean; destinationSiteUrls?: string[] };
+	accepts: { checkOnArrival?: boolean; destinationSiteUrls?: string[]; renderV2?: boolean };
 	submits:
 		| {
 				action: SiteMigrationIdentifyAction;
@@ -279,10 +284,18 @@ const SiteMigrationIdentify: StepType< {
 				staticSiteImportable?: boolean;
 		  }
 		| undefined;
-} > = function ( { navigation, flow, stepName, checkOnArrival = false, destinationSiteUrls } ) {
+} > = function ( {
+	navigation,
+	flow,
+	stepName,
+	checkOnArrival = false,
+	destinationSiteUrls,
+	renderV2 = false,
+} ) {
 	const translate = useTranslate();
 	const locale = useLocale();
 	const isLargeViewport = useViewportMatch( 'large' );
+	const isTwoColumn = renderV2 && isLargeViewport;
 
 	const handleSubmit = useCallback(
 		async (
@@ -354,7 +367,9 @@ const SiteMigrationIdentify: StepType< {
 	let title = isManualWordPress
 		? translate( "Let's find your WordPress site" )
 		: translate( "Let's find your site" );
-	let subTitle;
+	let subTitle = renderV2
+		? undefined
+		: translate( 'Enter your current site address below to get started.' );
 	if ( connectionIssue === 'unreachable' ) {
 		title = translate( 'We couldn’t reach your site' );
 		subTitle = translate(
@@ -365,6 +380,7 @@ const SiteMigrationIdentify: StepType< {
 	const stepContent = (
 		<Analyzer
 			destinationSiteUrls={ destinationSiteUrls }
+			renderV2={ renderV2 }
 			onComplete={ (
 				{ platform, url, platform_data, static_site_importable },
 				hostingProviderSlug
@@ -407,6 +423,7 @@ const SiteMigrationIdentify: StepType< {
 
 	const className = clsx( 'step-container-v2--site-migration-identify', {
 		'site-migration-identify--connection-issue': !! connectionIssue,
+		'site-migration-identify--v2': renderV2,
 	} );
 
 	const content = (
@@ -414,7 +431,7 @@ const SiteMigrationIdentify: StepType< {
 			<Step.Heading
 				text={ title }
 				subText={ subTitle }
-				align={ isLargeViewport ? 'left' : undefined }
+				align={ isTwoColumn ? 'left' : undefined }
 			/>
 			{ stepContent }
 			{ changeAddress && (
@@ -427,7 +444,7 @@ const SiteMigrationIdentify: StepType< {
 		</div>
 	);
 
-	if ( isLargeViewport ) {
+	if ( isTwoColumn ) {
 		return (
 			<>
 				<DocumentHead title={ title } />

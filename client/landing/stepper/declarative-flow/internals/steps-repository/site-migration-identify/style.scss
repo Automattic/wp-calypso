@@ -267,7 +267,9 @@
 		flex-wrap: wrap;
 		gap: 10px;
 	}
+}
 
+.step-container-v2:has( .site-migration-identify--v2 ) {
 	// The placeholder names the field, so its label is for screen readers only.
 	.import__capture .form-label {
 		@include hide-content-accessibly;

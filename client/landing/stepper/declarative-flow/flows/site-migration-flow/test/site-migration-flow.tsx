@@ -969,6 +969,7 @@ describe( 'Site Migration Flow', () => {
 					expect( props.current[ STEPS.SITE_MIGRATION_IDENTIFY.slug ] ).toEqual( {
 						destinationSiteUrls: [],
 						checkOnArrival: true,
+						renderV2: true,
 					} );
 
 					const setQueryData = vi.spyOn( QueryClient.prototype, 'setQueryData' );
@@ -991,6 +992,7 @@ describe( 'Site Migration Flow', () => {
 					expect( props.current[ STEPS.SITE_MIGRATION_IDENTIFY.slug ] ).toEqual( {
 						destinationSiteUrls: [],
 						checkOnArrival: false,
+						renderV2: true,
 					} );
 				} finally {
 					vi.mocked( state.get ).mockReset();

@@ -252,6 +252,7 @@ const siteMigration: FlowV2< typeof initialize > = {
 			},
 			'site-migration-identify': {
 				destinationSiteUrls,
+				renderV2: true,
 				// A landing page hands over an address the user already submitted, so check it once on arrival.
 				checkOnArrival:
 					query.get( 'start' ) === 'true' && ! flowState.get( 'migrationArrivalChecked' ),
