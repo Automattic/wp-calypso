@@ -12,10 +12,8 @@ import {
 	__experimentalHStack as HStack,
 	__experimentalText as Text,
 } from '@wordpress/components';
-import { useDispatch } from '@wordpress/data';
 import { createInterpolateElement } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
-import { store as noticesStore } from '@wordpress/notices';
 import { Link } from '@wordpress/ui';
 import { useMemo, useState } from 'react';
 import { SettingsOption, SettingsPanel } from '../../../../../components/settings-panel';
@@ -30,14 +28,23 @@ export const DevicesSettings = ( { siteId }: { siteId: number } ) => {
 	const { data: devices } = useSuspenseQuery( userNotificationsDevicesQuery() );
 	const { mutate: updateSettings, isPending: isUpdating } = useMutation(
 		withSnackbar( userNotificationsSettingsMutation(), {
-			success: ( _data, { applyToAll } ) =>
-				applyToAll ? __( 'Settings saved successfully.' ) : undefined,
+			success: ( _data, { applyToAll, settingName } ) => {
+				if ( applyToAll ) {
+					return __( 'Settings saved successfully.' );
+				}
+				return settingName
+					? sprintf(
+							/* translators: %s is the name of the setting */
+							__( '"%s" settings saved.' ),
+							settingName
+						)
+					: undefined;
+			},
 			error: __( 'There was a problem saving your changes. Please, try again.' ),
 		} )
 	);
 	const [ isConfirmDialogOpen, setIsConfirmDialogOpen ] = useState( false );
 	const { recordTracksEvent } = useAnalytics();
-	const { createSuccessNotice } = useDispatch( noticesStore );
 	const [ selectedDeviceId, setSelectedDeviceId ] = useState< string | undefined >(
 		devices?.[ 0 ]?.device_id
 	);
@@ -62,6 +69,7 @@ export const DevicesSettings = ( { siteId }: { siteId: number } ) => {
 						},
 					],
 				},
+				settingName: item.label,
 			},
 			{
 				onSuccess: () => {
@@ -70,17 +78,6 @@ export const DevicesSettings = ( { siteId }: { siteId: number } ) => {
 						setting_value: item.value,
 						site_id: siteId,
 					} );
-					// eslint-disable-next-line no-restricted-syntax -- It names the setting from the change handler, and the mutation variables don't say which one changed.
-					createSuccessNotice(
-						sprintf(
-							/* translators: %s is the name of the setting */
-							__( '"%s" settings saved.' ),
-							item.label
-						),
-						{
-							type: 'snackbar',
-						}
-					);
 				},
 			}
 		);

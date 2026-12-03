@@ -71,6 +71,7 @@ export function BackupRestoreFlow( {
 		{
 			dateStyle: 'medium',
 			timeStyle: 'short',
+			timeZoneName: 'longOffset',
 		},
 		timezoneString,
 		gmtOffset

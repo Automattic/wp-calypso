@@ -141,10 +141,12 @@ function SiteActivityLogsDataViews( {
 		enabled: hasHostingFeature( site, HostingFeatures.BACKUPS_SELF_SERVE ),
 	} );
 
+	const adminUrl = site.options?.admin_url;
+	const activityLogTypes = groupCountsData?.groups;
 	const fields = useActivityFields(
 		timezoneString
-			? { gmtOffset, timezoneString, activityLogTypes: groupCountsData?.groups, knownThreatsPage }
-			: { gmtOffset, activityLogTypes: groupCountsData?.groups, knownThreatsPage }
+			? { adminUrl, gmtOffset, timezoneString, activityLogTypes, knownThreatsPage }
+			: { adminUrl, gmtOffset, activityLogTypes, knownThreatsPage }
 	);
 
 	const actions = useActivityActions( { isLoading: isFetching, site } );

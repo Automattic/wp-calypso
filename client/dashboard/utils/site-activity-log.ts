@@ -1,18 +1,19 @@
-import { formatSiteYmd } from './datetime';
+import { buildTimeRangeInSeconds } from '../sites/logs/utils';
 
 /**
- * Serialize site calendar days, held as browser-local Dates, to the site-clock strings
- * expected by the Backups API. Do not reinterpret these day carriers as instants.
+ * Serialize site calendar days, held as browser-local Dates, to the UTC ISO instants
+ * the Backups API expects for the start and end of those days in the site's time zone.
  */
 export function buildTimeRangeForActivityLog(
 	start: Date,
-	end: Date
+	end: Date,
+	timezoneString?: string,
+	gmtOffset?: number
 ): { after: string; before: string } {
-	const startYmd = formatSiteYmd( start );
-	const endYmd = formatSiteYmd( end );
+	const { startSec, endSec } = buildTimeRangeInSeconds( start, end, timezoneString, gmtOffset );
 
-	const after = `${ startYmd } 00:00:00`;
-	const before = `${ endYmd } 23:59:59`;
-
-	return { after, before };
+	return {
+		after: new Date( startSec * 1000 ).toISOString(),
+		before: new Date( endSec * 1000 ).toISOString(),
+	};
 }

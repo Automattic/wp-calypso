@@ -98,13 +98,10 @@ function mockJetpackPostByEmailMutation(
 	activeSite = site
 ) {
 	return nock( 'https://public-api.wordpress.com' )
-		.post( `/rest/v1.1/jetpack-blogs/${ activeSite.ID }/rest-api/`, ( body ) => {
-			expect( body.path ).toBe( '/jetpack/v4/settings/' );
-			expect( body.json ).toBe( true );
-			expect( JSON.parse( body.body ) ).toEqual( {
-				post_by_email_address: action,
-			} );
-			return true;
+		.post( `/rest/v1.1/jetpack-blogs/${ activeSite.ID }/rest-api/`, {
+			path: '/jetpack/v4/settings/',
+			body: JSON.stringify( { post_by_email_address: action } ),
+			json: true,
 		} )
 		.query( true )
 		.reply( 200, {
@@ -364,15 +361,16 @@ describe( '<AIToolsSettings>', () => {
 				},
 			} );
 			const scope = nock( 'https://public-api.wordpress.com' )
-				.post( '/rest/v1.1/me/settings', ( body ) => {
-					expect( body.mcp_abilities.sites ).toEqual( [
-						{
-							blog_id: site.ID,
-							site_level_enabled: ! initiallyEnabled,
-							abilities: initiallyEnabled ? {} : { 'wpcom-mcp/posts-list': true },
-						},
-					] );
-					return true;
+				.post( '/rest/v1.1/me/settings', {
+					mcp_abilities: {
+						sites: [
+							{
+								blog_id: site.ID,
+								site_level_enabled: ! initiallyEnabled,
+								abilities: initiallyEnabled ? {} : { 'wpcom-mcp/posts-list': true },
+							},
+						],
+					},
 				} )
 				.reply( 200, settings );
 			const { unmount } = render( <AIToolsSettings siteSlug={ site.slug } />, { queryClient } );
@@ -387,14 +385,13 @@ describe( '<AIToolsSettings>', () => {
 	);
 
 	test( 'shows the connect card while MCP is off, and turns MCP on for this site', async () => {
+		let body: unknown;
 		const save = nock( 'https://public-api.wordpress.com' )
-			.post( '/rest/v1.1/me/settings', ( body ) => {
-				expect( body.mcp_abilities.sites ).toEqual( [
-					expect.objectContaining( { blog_id: site.ID, site_level_enabled: true } ),
-				] );
-				return true;
-			} )
-			.reply( 200, {} );
+			.post( '/rest/v1.1/me/settings' )
+			.reply( 200, async ( request: Request ) => {
+				body = await request.json();
+				return {};
+			} );
 		renderAIToolsSettings( '', true, site, true, false );
 
 		expect(
@@ -406,6 +403,11 @@ describe( '<AIToolsSettings>', () => {
 		await userEvent.click( screen.getByRole( 'button', { name: 'Turn on MCP access' } ) );
 
 		await waitFor( () => expect( save.isDone() ).toBe( true ) );
+		expect( body ).toMatchObject( {
+			mcp_abilities: {
+				sites: [ { blog_id: site.ID, site_level_enabled: true } ],
+			},
+		} );
 	} );
 
 	test( 'counts site-published groups in the badges so they cannot claim All enabled while those are off', () => {

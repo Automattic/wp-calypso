@@ -61,6 +61,17 @@ describe.each( [ 'standard', 'embedded' ] )( '%s notice actions', ( renderer ) =
 		expect( container.querySelector( 'a' )?.hasAttribute( 'target' ) ).toBe( false );
 	} );
 
+	it( 'renders the secondary action after the first', async () => {
+		await render( {
+			message: 'Notice',
+			action: { label: 'Upgrade', href: '/plans' },
+			secondaryAction: { label: 'Add credits', href: '/checkout' },
+		} );
+		const links = [ ...container.querySelectorAll( 'a' ) ];
+		expect( links.map( ( link ) => link.textContent ) ).toEqual( [ 'Upgrade', 'Add credits' ] );
+		expect( links[ 1 ].getAttribute( 'href' ) ).toBe( '/checkout' );
+	} );
+
 	it( 'runs a link’s callback and keeps the link', async () => {
 		const onClick = vi.fn();
 		await render( { message: 'Notice', action: { label: 'Upgrade', href: '/plans', onClick } } );

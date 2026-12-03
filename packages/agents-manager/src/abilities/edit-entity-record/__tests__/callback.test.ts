@@ -716,6 +716,26 @@ describe( 'editEntityRecordCallback', () => {
 				},
 			},
 			{
+				case: 'a featured image that is not an ID',
+				input: { editEntities: [ { ...post( 7 ), record: { featured_media: '12' } } ] },
+			},
+			{
+				case: 'categories that are not IDs',
+				input: { editEntities: [ { ...post( 7 ), record: { categories: [ 1, 'News' ] } } ] },
+			},
+			{
+				case: 'a negative featured image',
+				input: { editEntities: [ { ...post( 7 ), record: { featured_media: -1 } } ] },
+			},
+			{
+				case: 'a category ID of 0',
+				input: { editEntities: [ { ...post( 7 ), record: { categories: [ 0 ] } } ] },
+			},
+			{
+				case: 'tags that are not a list',
+				input: { editEntities: [ { ...post( 7 ), record: { tags: 5 } } ] },
+			},
+			{
 				case: 'a personality that is not text',
 				input: {
 					editEntities: [
@@ -957,5 +977,70 @@ describe( 'editEntityRecordCallback', () => {
 
 			expect( hasCheckpoint( 'call-nothing' ) ).toBe( false );
 		} );
+	} );
+} );
+
+describe( "a post's featured image and terms", () => {
+	const editedRecords: Record< string, unknown > = { 'post/7': {}, 'page/8': {} };
+	const viewableRecords: Record< string, unknown > = {
+		'attachment/12': { media_type: 'image' },
+		'attachment/13': { media_type: 'file' },
+		'category/3': { id: 3 },
+		'post_tag/4': { id: 4 },
+	};
+
+	// Images and terms are read in view context: an author may use an editor's image or an
+	// existing category without the right to edit them, which the edit context requires.
+	beforeEach( () => {
+		( resolveSelect as Mock ).mockReturnValue( {
+			getEditedEntityRecord: vi.fn(
+				async ( _kind: string, name: string, id: number ) => editedRecords[ `${ name }/${ id }` ]
+			),
+			getEntityRecord: vi.fn(
+				async ( _kind: string, name: string, id: number, query?: { context?: string } ) =>
+					query?.context === 'view' ? viewableRecords[ `${ name }/${ id }` ] : undefined
+			),
+		} );
+	} );
+
+	it( 'sets them once each exists', async () => {
+		const record = { featured_media: 12, categories: [ 3 ], tags: [ 4 ] };
+
+		const result = await editEntityRecordCallback( { editEntities: [ { ...post( 7 ), record } ] } );
+
+		expect( result.result.success ).toBe( true );
+		expect( editEntityRecord ).toHaveBeenCalledWith( 'postType', 'post', 7, record );
+	} );
+
+	it( 'removes the featured image', async () => {
+		await editEntityRecordCallback( {
+			editEntities: [ { ...post( 7 ), record: { featured_media: 0 } } ],
+		} );
+
+		expect( editEntityRecord ).toHaveBeenCalledWith( 'postType', 'post', 7, { featured_media: 0 } );
+	} );
+
+	it.each( [
+		[
+			'an attachment that is not an image',
+			post( 7 ),
+			{ featured_media: 13 },
+			'No image has attachment ID 13',
+		],
+		[ 'a missing attachment', post( 7 ), { featured_media: 99 }, 'No image has attachment ID 99' ],
+		[
+			'a missing category',
+			post( 7 ),
+			{ categories: [ 3, 98 ] },
+			'No term in categories has ID 98',
+		],
+		[ 'a missing tag', post( 7 ), { tags: [ 97 ] }, 'No term in tags has ID 97' ],
+		[ 'categories on a page', page( 8 ), { categories: [ 3 ] }, 'A page has no categories' ],
+		[ 'tags on a page', page( 8 ), { tags: [ 4 ] }, 'A page has no tags' ],
+	] )( 'refuses %s', async ( _case, entity, record, error ) => {
+		const result = await editEntityRecordCallback( { editEntities: [ { ...entity, record } ] } );
+
+		expect( result.result.error ).toContain( error );
+		expect( editEntityRecord ).not.toHaveBeenCalled();
 	} );
 } );

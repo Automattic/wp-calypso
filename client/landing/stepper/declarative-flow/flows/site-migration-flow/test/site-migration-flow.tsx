@@ -2193,10 +2193,13 @@ describe( 'Site Migration Flow', () => {
 					const requested = vi.fn();
 					const configure = nock( 'https://public-api.wordpress.com' )
 						.post( '/wpcom/v2/sites/123/wordpress-migration/configure' )
-						.reply( ( uri, body, callback ) => {
-							requested();
-							respond = () => callback( null, [ 200, {} ] );
-						} );
+						.reply(
+							() =>
+								new Promise( ( resolve ) => {
+									requested();
+									respond = () => resolve( [ 200, {} ] );
+								} )
+						);
 					const { result, rerender } = renderHookWithProvider(
 						( { step } ) => siteMigrationFlow.useStepNavigation( step, vi.fn() ),
 						{

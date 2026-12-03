@@ -95,14 +95,16 @@ function seed(
 
 function mockPageSave() {
 	return nock( 'https://public-api.wordpress.com' )
-		.post( '/rest/v1.1/me/settings', ( body ) => {
-			expect( body.mcp_abilities.sites ).toHaveLength( 1 );
-			expect( body.mcp_abilities.sites[ 0 ] ).toEqual( {
-				blog_id: JETPACK_SITE.ID,
-				abilities: { 'wpcom-mcp/posts-list': true, 'wpcom-mcp/pages-list': true },
-				remote_groups: { 'read:jetpack-forms': true },
-			} );
-			return true;
+		.post( '/rest/v1.1/me/settings', {
+			mcp_abilities: {
+				sites: [
+					{
+						blog_id: JETPACK_SITE.ID,
+						abilities: { 'wpcom-mcp/posts-list': true, 'wpcom-mcp/pages-list': true },
+						remote_groups: { 'read:jetpack-forms': true },
+					},
+				],
+			},
 		} )
 		.reply( 200, {
 			mcp_abilities: {
@@ -197,18 +199,20 @@ describe( '<SiteAIToolsRead>', () => {
 		expect(
 			screen.getByRole( 'checkbox', { name: 'List remote subscribers', checked: row.individual } )
 		).toBeVisible();
+		let body: { mcp_abilities: { sites: { remote_groups: unknown }[] } } | undefined;
 		const scope = nock( 'https://public-api.wordpress.com' )
-			.post( '/rest/v1.1/me/settings', ( body ) => {
-				expect( body.mcp_abilities.sites[ 0 ].remote_groups ).toEqual( {
-					'read:jetpack-stats': row.expected,
-				} );
-				return true;
-			} )
-			.reply( 200, { mcp_abilities: {} } );
+			.post( '/rest/v1.1/me/settings' )
+			.reply( 200, async ( request: Request ) => {
+				body = await request.json();
+				return { mcp_abilities: {} };
+			} );
 		await user.click(
 			screen.getAllByRole( 'checkbox', { name: 'Enable all' } )[ row.toggleIndex ]
 		);
 		await waitFor( () => expect( scope.isDone() ).toBe( true ) );
+		expect( body?.mcp_abilities.sites[ 0 ].remote_groups ).toEqual( {
+			'read:jetpack-stats': row.expected,
+		} );
 	} );
 
 	test( 'shows which tools are skipped at page and group level and labels the opt-in tool in its group', async () => {

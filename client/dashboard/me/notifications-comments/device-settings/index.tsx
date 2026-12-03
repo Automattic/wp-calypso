@@ -10,10 +10,8 @@ import {
 	__experimentalHStack as HStack,
 	SelectControl,
 } from '@wordpress/components';
-import { useDispatch } from '@wordpress/data';
 import { createInterpolateElement } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
-import { store as noticesStore } from '@wordpress/notices';
 import { Link } from '@wordpress/ui';
 import { useState, useMemo } from 'react';
 import { SettingsPanel, type SettingsOption } from '../../../../components/settings-panel';
@@ -25,9 +23,16 @@ import { SectionHeader } from '../../../components/section-header';
 export const DevicesSettings = () => {
 	const { recordTracksEvent } = useAnalytics();
 	const { data } = useSuspenseQuery( userNotificationsSettingsQuery() );
-	const { createSuccessNotice } = useDispatch( noticesStore );
 	const { mutate: updateSettings } = useMutation(
 		withSnackbar( userNotificationsSettingsMutation(), {
+			success: ( _data, { settingName } ) =>
+				settingName
+					? sprintf(
+							/* translators: %s is the name of the setting */
+							__( '"%s" settings saved.' ),
+							settingName
+						)
+					: undefined,
 			error: __( 'There was a problem saving your changes. Please, try again.' ),
 		} )
 	);
@@ -67,30 +72,14 @@ export const DevicesSettings = () => {
 			setting_value: updated.value,
 		} );
 
-		updateSettings(
-			{
-				data: {
-					other: {
-						devices: updatedDevices,
-					},
+		updateSettings( {
+			data: {
+				other: {
+					devices: updatedDevices,
 				},
 			},
-			{
-				onSuccess: () => {
-					// eslint-disable-next-line no-restricted-syntax -- It names the setting from the change handler, and the mutation variables don't say which one changed.
-					createSuccessNotice(
-						sprintf(
-							/* translators: %s is the name of the setting */
-							__( '"%s" settings saved.' ),
-							updated.label
-						),
-						{
-							type: 'snackbar',
-						}
-					);
-				},
-			}
-		);
+			settingName: updated.label,
+		} );
 	};
 
 	const options = useMemo(

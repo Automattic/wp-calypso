@@ -259,6 +259,7 @@ class Document extends Component {
 							<InitialOmnibar
 								user={ user }
 								homeIcon={ dashboard === 'a4a' ? <A4AOmnibarHomeIcon /> : undefined }
+								isSupportSession={ isSupportSession }
 							/>
 						</div>
 					) }

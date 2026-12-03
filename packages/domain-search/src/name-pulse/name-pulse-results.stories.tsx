@@ -121,10 +121,13 @@ const useStoryCart = (): DomainSearchCart => {
 const StoryDomainSearch = ( {
 	query,
 	slots,
+	queryStatus,
 	allowedTlds,
 }: {
 	query: string;
 	slots?: DomainSearchProps[ 'slots' ];
+	/** Overrides the per-domain check of the typed domain. */
+	queryStatus?: DomainAvailabilityStatus;
 	allowedTlds?: string[];
 } ) => {
 	const cart = useStoryCart();
@@ -133,7 +136,12 @@ const StoryDomainSearch = ( {
 		cart,
 		query: currentQuery,
 		slots,
-		config: { showNamePulseSearch: true, showBundleSuggestions: true, allowedTlds },
+		config: {
+			showNamePulseSearch: true,
+			showBundleSuggestions: true,
+			allowsUsingOwnDomain: true,
+			allowedTlds,
+		},
 		events: { onQueryChange: setCurrentQuery, onQueryClear: () => setCurrentQuery( '' ) },
 	} );
 
@@ -172,6 +180,10 @@ const StoryDomainSearch = ( {
 					domainAvailability: async ( domainName ) => {
 						await delay( 900 );
 
+						if ( queryStatus && domainName === currentQuery ) {
+							return { ...toRealtimeAvailability( domainName ), status: queryStatus };
+						}
+
 						return toRealtimeAvailability( domainName );
 					},
 					bundleForDomain: async ( fqdn ) => {
@@ -204,8 +216,15 @@ export const Fqdn = () => <StoryDomainSearch query="icecream.com" />;
 // `.blog` anchors no bundle, so the first top result that does (`.com`) stands in.
 export const FqdnWithoutOwnBundle = () => <StoryDomainSearch query="icecream.blog" />;
 
+export const FqdnPremium = () => <StoryDomainSearch query="icecream.co" />;
+
 // No card for a taken name; the bundle moves under Top results.
 export const FqdnTaken = () => <StoryDomainSearch query="icecream.io" />;
+
+// Registered elsewhere and can only be connected; a transferrable domain shows the same notice.
+export const FqdnConnectOnly = () => (
+	<StoryDomainSearch query="icecream.io" queryStatus={ DomainAvailabilityStatus.MAPPABLE } />
+);
 
 // `my.app` is promoted to the second top result.
 export const LabelEndsInTld = () => <StoryDomainSearch query="myapp" />;

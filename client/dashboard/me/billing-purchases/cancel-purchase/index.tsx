@@ -213,7 +213,7 @@ export default function CancelPurchase() {
 
 function CancelPurchaseInner() {
 	const queryClient = useQueryClient();
-	const { removeNotice, createErrorNotice } = useDispatch( noticesStore );
+	const { createErrorNotice } = useDispatch( noticesStore );
 	const { recordTracksEvent } = useAnalytics();
 	const locale = useLocale();
 	const [ state, setState ] = useState< CancelPurchaseState >( {
@@ -331,7 +331,11 @@ function CancelPurchaseInner() {
 		isSuccess: offerApplySuccess,
 		error: offerApplyError,
 	} = useMutation( applyCancellationOfferMutation( purchase.blog_id, purchase.ID ) );
-	const marketingSurveyMutate = useMutation( marketingSurveyMutation() );
+	const marketingSurveyMutate = useMutation(
+		withSnackbar( marketingSurveyMutation(), {
+			error: ( error ) => ( { message: error.message, id: 'submit_marketing_survey_notice' } ),
+		} )
+	);
 
 	// Handler helpers
 	const purchases = purchase && sitePurchases;
@@ -675,7 +679,7 @@ function CancelPurchaseInner() {
 				{
 					onError: () => {
 						const purchaseName = marketplaceSubscription.product_name;
-						// eslint-disable-next-line no-restricted-syntax -- The purchase name comes from the loop, not the mutation variables.
+						// eslint-disable-next-line no-restricted-syntax -- The same mutation also runs through `mutateAsync()`, whose caller shows its own notice.
 						createErrorNotice(
 							sprintf(
 								/* translators: %(purchaseName)s is the name of the product that was purchased. */
@@ -927,17 +931,11 @@ function CancelPurchaseInner() {
 					isSubmitting: false,
 				} ) );
 			},
-			onError: ( error ) => {
+			onError: () => {
 				setState( ( state ) => ( {
 					...state,
 					isSubmitting: false,
 				} ) );
-				removeNotice( 'submit_marketing_survey_notice' );
-				// eslint-disable-next-line no-restricted-syntax -- It uses a custom notice `id`.
-				createErrorNotice( error.message, {
-					type: 'snackbar',
-					id: 'submit_marketing_survey_notice',
-				} );
 			},
 		} );
 
@@ -990,7 +988,7 @@ function CancelPurchaseInner() {
 				},
 				onError: () => {
 					const purchaseName = ( purchase.is_domain ? purchase.meta : purchase.product_name ) ?? '';
-					// eslint-disable-next-line no-restricted-syntax -- The purchase name comes from the handler, not the mutation variables.
+					// eslint-disable-next-line no-restricted-syntax -- The same mutation also runs through `mutateAsync()`, whose caller shows its own notice.
 					createErrorNotice(
 						sprintf(
 							/* translators: %(purchaseName)s is the name of the product that was purchased. */
@@ -1135,7 +1133,7 @@ function CancelPurchaseInner() {
 				},
 				onError: () => {
 					const purchaseName = ( purchase.is_domain ? purchase.meta : purchase.product_name ) ?? '';
-					// eslint-disable-next-line no-restricted-syntax -- The purchase name comes from the handler, not the mutation variables.
+					// eslint-disable-next-line no-restricted-syntax -- The same mutation also runs through `mutateAsync()`, whose caller shows its own notice.
 					createErrorNotice(
 						sprintf(
 							/* translators: %(purchaseName)s is the name of the product that was purchased. */

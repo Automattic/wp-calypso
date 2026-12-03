@@ -602,14 +602,22 @@ describe( 'SiteMigrationIdentify', () => {
 			mockApi()
 				.get( '/wpcom/v2/imports/analyze-url' )
 				.query( { site_url: 'example.com' } )
-				.reply( 200, ( _uri, _body, callback ) => {
-					completePlatform = () => callback( null, API_RESPONSE_WORDPRESS_PLATFORM );
-				} );
+				.reply(
+					200,
+					() =>
+						new Promise( ( resolve ) => {
+							completePlatform = () => resolve( API_RESPONSE_WORDPRESS_PLATFORM );
+						} )
+				);
 			mockApi()
 				.get( '/wpcom/v2/site-profiler/hosting-provider/example.com' )
-				.reply( 200, ( _uri, _body, callback ) => {
-					completeHost = () => callback( null, { hosting_provider: { slug: 'bluehost' } } );
-				} );
+				.reply(
+					200,
+					() =>
+						new Promise( ( resolve ) => {
+							completeHost = () => resolve( { hosting_provider: { slug: 'bluehost' } } );
+						} )
+				);
 			await user.clear( getInput() );
 			await user.type( getInput(), 'example.com{Enter}' );
 
@@ -902,9 +910,13 @@ describe( 'SiteMigrationIdentify', () => {
 			mockApi()
 				.get( '/wpcom/v2/imports/analyze-url' )
 				.query( { site_url: 'https://example.com' } )
-				.reply( 200, ( _uri, _body, callback ) => {
-					completeRetry = () => callback( null, API_RESPONSE_WORDPRESS_PLATFORM );
-				} );
+				.reply(
+					200,
+					() =>
+						new Promise( ( resolve ) => {
+							completeRetry = () => resolve( API_RESPONSE_WORDPRESS_PLATFORM );
+						} )
+				);
 			await user.click( screen.getByRole( 'button', { name: 'Try again' } ) );
 			expect( screen.getByRole( 'button', { name: 'Continue' } ) ).toHaveClass( 'is-busy' );
 			await waitFor( () => expect( completeRetry ).toEqual( expect.any( Function ) ) );

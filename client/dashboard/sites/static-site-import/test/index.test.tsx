@@ -68,10 +68,7 @@ describe( 'StaticSiteImportCard', () => {
 			.query( true )
 			.reply( 200, session( 'capturing' ) );
 		const approve = mockApi()
-			.post( '/wpcom/v2/static-site-import-session/abc123/approve', ( body ) => {
-				expect( body ).toEqual( { destination_blog_id: 42 } );
-				return true;
-			} )
+			.post( '/wpcom/v2/static-site-import-session/abc123/approve', { destination_blog_id: 42 } )
 			.reply( 200, session( 'queued' ) );
 		mockApi()
 			.get( '/wpcom/v2/static-site-import-session/abc123' )

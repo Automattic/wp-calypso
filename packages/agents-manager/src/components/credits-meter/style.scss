@@ -1,7 +1,7 @@
-// The light muted token is 4.49:1 on the popover; a touch of foreground clears 4.5:1.
+// The dark muted token is 4.14:1 on the popover; a touch of foreground clears 4.5:1.
 $credits-meter-muted-foreground: color-mix(
 	in srgb,
-	var( --color-muted-foreground ) 95%,
+	var( --color-muted-foreground ) 92%,
 	var( --color-foreground )
 );
 
@@ -45,9 +45,9 @@ $credits-meter-muted-foreground: color-mix(
 .agents-manager-credits-meter__popover .components-popover__content {
 	width: 272px;
 	padding: 12px;
-	background-color: var( --color-popover );
+	background-color: var( --color-popover-muted );
 	color: var( --color-foreground );
-	border: none;
+	border: 1px solid var( --color-muted );
 	border-radius: 4px;
 	box-shadow: var( --shadow-lg );
 }
@@ -73,7 +73,7 @@ $credits-meter-muted-foreground: color-mix(
 
 .agents-manager-credits-meter__show-credits.components-button {
 	margin-inline-start: auto;
-	color: color-mix( in srgb, var( --color-foreground ) 80%, var( --color-popover ) );
+	color: color-mix( in srgb, var( --color-foreground ) 80%, var( --color-popover-muted ) );
 }
 
 .agents-manager-credits-meter__total {

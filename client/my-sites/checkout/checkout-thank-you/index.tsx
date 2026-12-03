@@ -88,10 +88,10 @@ import {
 } from './utils';
 import type { ReceiptData, ReceiptPurchase } from './receipt';
 import type { FindPredicate } from './utils';
-import type { SitesPlansResult } from '../src/hooks/product-variants';
 import type { SitePluginsResponse } from '@automattic/api-core';
 import type { OnboardActions, SiteDetails } from '@automattic/data-stores';
 import type { UserData } from 'calypso/lib/user/user';
+import type { SitesPlansResult } from 'calypso/state/sites/plans/types';
 import type { LocalizeProps } from 'i18n-calypso';
 
 declare global {
