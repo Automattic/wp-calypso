@@ -51,8 +51,8 @@ export default function SiteRedirectForm( {
 				isValid: {
 					required: true,
 					custom: ( formData: SiteRedirectFormData ) => {
-						const value = formData.redirect;
-						return validateHostname( value ) ? null : __( 'Please enter a valid hostname' );
+						const [ hostname ] = formData.redirect.split( '/' );
+						return validateHostname( hostname ) ? null : __( 'Please enter a valid hostname' );
 					},
 				},
 			},
