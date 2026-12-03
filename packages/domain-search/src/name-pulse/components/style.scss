@@ -229,9 +229,10 @@ html:has( .name-pulse-search-input ) {
 	}
 
 	// The error CTA is `aria-disabled` so it stays hoverable for its tooltip; the
-	// attribute has to be matched to beat the faded disabled color.
+	// attribute has to be matched to beat the gray disabled colors.
 	&__cart--error.components-button.is-primary[aria-disabled='true'] {
 		color: $white;
+		background: var( --wpds-color-background-interactive-error-strong, #{$alert-red} );
 	}
 
 	&__skeleton {
