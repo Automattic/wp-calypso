@@ -2057,8 +2057,8 @@ describe( 'main app', () => {
 describe( 'main app outside production', () => {
 	let app;
 
-	beforeAll( () => {
-		app = buildApp( 'wpcalypso' );
+	beforeAll( async () => {
+		app = await buildApp( 'wpcalypso' );
 	} );
 
 	beforeEach( () => {
@@ -2069,7 +2069,7 @@ describe( 'main app outside production', () => {
 	} );
 
 	afterEach( () => {
-		jest.clearAllMocks();
+		vi.clearAllMocks();
 		app.reset();
 	} );
 
