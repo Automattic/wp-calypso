@@ -1,4 +1,5 @@
 import { addQueryArgs, getQueryArgs } from '@wordpress/url';
+import { STEPS } from '../internals/steps';
 
 /**
  * When the use-my-domain step submits a mode, e.g. `transfer-or-connect`, the flow stays on
@@ -12,7 +13,7 @@ export function getUseMyDomainModeDestination(
 	}
 
 	return {
-		destination: addQueryArgs( 'use-my-domain', {
+		destination: addQueryArgs( STEPS.USE_MY_DOMAIN.slug, {
 			...getQueryArgs( window.location.href ),
 			step: providedDependencies.mode,
 			initialQuery: providedDependencies.domain,
