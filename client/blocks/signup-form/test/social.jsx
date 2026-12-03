@@ -1,11 +1,20 @@
 /**
  * @vitest-environment jsdom
  */
-import { screen } from '@testing-library/react';
+import page from '@automattic/calypso-router';
+import { screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import nock from 'nock';
+import { applyMiddleware, createStore } from 'redux';
+import { thunk } from 'redux-thunk';
 import { vi } from 'vitest';
+import SocialConnectPrompt from 'calypso/blocks/login/social-connect-prompt';
 import SignupForm from 'calypso/blocks/signup-form';
 import SocialSignupForm from 'calypso/blocks/signup-form/social';
+import { takeSocialConnectHandoff } from 'calypso/lib/login/social-connect-handoff-storage';
+import { loginSocialUser } from 'calypso/state/login/actions';
 import loginReducer from 'calypso/state/login/reducer';
+import initialReducer from 'calypso/state/reducer';
 import routeReducer from 'calypso/state/route/reducer';
 import uiReducer from 'calypso/state/ui/reducer';
 import { renderWithProvider } from 'calypso/test-helpers/testing-library';
@@ -34,6 +43,8 @@ vi.mock( '@automattic/calypso-config', () => {
 	return { ...config, default: config };
 } );
 
+vi.mock( '@automattic/calypso-router', () => ( { default: vi.fn() } ) );
+
 const defaultProps = {
 	handleResponse: vi.fn(),
 	setCurrentStep: vi.fn(),
@@ -49,6 +60,98 @@ const renderedServices = ( container ) =>
 	Array.from( container.querySelectorAll( '[data-social-service]' ), ( button ) =>
 		button.getAttribute( 'data-social-service' )
 	);
+
+const userExists = { error: 'user_exists', email: 'a@example.com' };
+
+const createTestStore = () =>
+	createStore(
+		initialReducer
+			.addReducer( [ 'login' ], loginReducer )
+			.addReducer( [ 'route' ], routeReducer )
+			.addReducer( [ 'ui' ], uiReducer ),
+		applyMiddleware( thunk )
+	);
+
+// The two ways to /log-in: on mount, or from the link in the "account exists" notice.
+async function goToLogin( trigger, socialInfo, store = createTestStore() ) {
+	const viaLink = trigger === 'notice link';
+	renderWithProvider(
+		<SignupForm
+			submitForm={ vi.fn() }
+			shouldDisplayUserExistsError={ viaLink }
+			step={ { ...socialInfo, status: 'invalid', errors: [ userExists ] } }
+		/>,
+		{ store }
+	);
+	if ( viaLink ) {
+		await userEvent.click( screen.getByRole( 'link', { name: 'Log in to connect it' } ) );
+	}
+	expect( page ).toHaveBeenCalledTimes( 1 );
+	return vi.mocked( page ).mock.calls[ 0 ][ 0 ];
+}
+
+describe( 'signup with an existing account', () => {
+	beforeEach( () => {
+		vi.clearAllMocks();
+		window.sessionStorage.clear();
+	} );
+
+	afterEach( () => {
+		vi.unstubAllGlobals();
+		nock.cleanAll();
+	} );
+
+	test.each( [ 'redirect', 'notice link' ] )(
+		'hands the Claude grant to the login page outside the URL on the %s',
+		async ( trigger ) => {
+			const socialInfo = { service: 'claude', access_token: 'GRANT', id_token: null };
+			const url = new URL( await goToLogin( trigger, socialInfo ), 'https://wordpress.com' );
+
+			expect( url.pathname ).toBe( '/log-in' );
+			expect( url.href ).not.toContain( 'GRANT' );
+			expect( takeSocialConnectHandoff() ).toEqual( { email: userExists.email, ...socialInfo } );
+		}
+	);
+
+	test.each( [ 'redirect', 'notice link' ] )(
+		'links the account with the stored Claude grant after the %s',
+		async ( trigger ) => {
+			const socialInfo = { service: 'claude', access_token: 'GRANT', id_token: null };
+			const store = createTestStore();
+			if ( trigger === 'notice link' ) {
+				// The signup step tries a social login first, and that failure is what stores the grant.
+				vi.stubGlobal( 'fetch', async () => ( {
+					ok: false,
+					status: 409,
+					text: async () =>
+						JSON.stringify( {
+							success: false,
+							data: { errors: [ { code: 'user_exists' } ], email: userExists.email },
+						} ),
+				} ) );
+				await store.dispatch( loginSocialUser( socialInfo, '' ) ).catch( () => {} );
+				vi.unstubAllGlobals();
+			}
+			await goToLogin( trigger, socialInfo, store );
+			let body;
+			nock( 'https://public-api.wordpress.com' )
+				// `connectSocialUser` first sends an empty request to refresh the API cookie.
+				.post( '/rest/v1.1undefined' )
+				.reply( 200, {} )
+				.post( '/rest/v1.1/me/social-login/connect', ( sent ) => {
+					body = sent;
+					return true;
+				} )
+				.reply( 200, {} );
+
+			renderWithProvider( <SocialConnectPrompt onSuccess={ vi.fn() } />, { store } );
+			await userEvent.click( screen.getByRole( 'button', { name: 'Connect' } ) );
+
+			await waitFor( () => expect( body ).toBeDefined() );
+			expect( body ).toMatchObject( { service: 'claude', access_token: 'GRANT' } );
+		}
+	);
+} );
 
 describe( 'SocialSignupForm', () => {
 	beforeEach( () => {
