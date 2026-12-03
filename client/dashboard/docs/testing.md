@@ -118,6 +118,8 @@ import nock from 'nock';
 
 Note: `nock.cleanAll()` is already called globally after each test, so you don't need `afterEach( () => nock.cleanAll() )` in your test files.
 
+Don't end a test while a request it started is still running: wait for the response, for example with `waitFor`. nock answers a request a moment after it starts, so a request a test leaves behind can take the next test's mock, and that test fails instead.
+
 **URL path rules:**
 
 - `apiNamespace: 'wpcom/v2'` → path starts with `/wpcom/v2/…`
