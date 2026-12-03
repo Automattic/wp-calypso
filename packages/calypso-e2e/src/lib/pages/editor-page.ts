@@ -1239,9 +1239,20 @@ export class EditorPage {
 		const editorParent = await this.editor.parent();
 		await this.editorToolbarComponent.switchToDraft();
 
-		// @TODO: eventually refactor this out to a ConfirmationDialogComponent.
-		// Saves the draft
-		await Promise.race( [ this.editorToolbarComponent.clickPublish(), this.confirmUnpublish() ] );
+		// The "Switch to draft" button asks for confirmation in a dialog and then saves the
+		// post itself. The status radio only edits the post, so the primary button must save it.
+		const confirmButton = editorParent
+			.getByRole( 'dialog' )
+			.getByRole( 'button', { name: 'OK', exact: true } );
+		const saveButton = editorParent.locator(
+			'.editor-post-publish-button__button[aria-disabled="false"]'
+		);
+		await confirmButton.or( saveButton ).first().waitFor();
+		if ( await confirmButton.isVisible() ) {
+			await confirmButton.click();
+		} else {
+			await this.editorToolbarComponent.clickPublish();
+		}
 
 		// The "Post reverted to draft" snackbar auto-dismisses after ~5s, so
 		// waiting on its dismiss button races the timer. Instead wait for the
@@ -1251,18 +1262,6 @@ export class EditorPage {
 			.locator( '.editor-post-publish-button__button' )
 			.getByText( 'Publish', { exact: true } )
 			.waitFor();
-	}
-
-	/**
-	 * Confirms the unpublish action in some views
-	 */
-	async confirmUnpublish(): Promise< void > {
-		const editorParent = await this.editor.parent();
-		const okButtonLocator = editorParent.getByRole( 'button' ).getByText( 'OK' );
-
-		if ( await okButtonLocator.count() ) {
-			okButtonLocator.click();
-		}
 	}
 
 	/**
