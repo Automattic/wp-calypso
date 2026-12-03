@@ -1,0 +1,235 @@
+// Placeholder for the partner team's hello video: the signup form's A4A art, with the cover or
+// a scene on it. Its size comes from where it sits (the letter on Home, the tour's top area).
+.a4a-home-welcome__video {
+	position: relative;
+	display: flex;
+	flex-direction: column;
+	justify-content: flex-end;
+	overflow: hidden;
+	background: #0240e4;
+	color: #fff;
+	container-type: inline-size;
+}
+
+.a4a-home-welcome__art {
+	position: absolute;
+	inset: 0;
+	display: block;
+	width: 100%;
+	height: 100%;
+	object-fit: cover;
+
+	// The shapes drift slowly, and hold still while the video is paused.
+	@media not (prefers-reduced-motion) {
+		animation: a4a-home-art-drift 14s ease-in-out infinite alternate;
+
+		.is-paused > & {
+			animation-play-state: paused;
+		}
+	}
+}
+
+@keyframes a4a-home-art-drift {
+	from {
+		transform: scale(1.15) translate(-3%, -2%) rotate(-1deg);
+	}
+	to {
+		transform: scale(1.15) translate(3%, 2%) rotate(1deg);
+	}
+}
+
+.a4a-home-welcome__chips {
+	display: grid;
+	grid-template-columns: repeat(var(--a4a-chip-columns, 3), auto);
+	justify-content: center;
+	gap: 6px;
+
+	span {
+		padding: 4px 10px;
+		border-radius: 24px;
+		background: #fff;
+		color: #0240e4;
+		font-size: 13px;
+		font-weight: 500;
+		line-height: 20px;
+		white-space: nowrap;
+	}
+}
+
+.a4a-home-welcome__cover,
+.a4a-home-welcome__scene {
+	position: relative;
+	display: flex;
+	flex: 1;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	gap: 16px;
+	padding: 56px 16px 72px;
+	text-align: center;
+}
+
+.a4a-home-welcome__scene {
+
+	@media not (prefers-reduced-motion) {
+		animation: a4a-home-scene-in 400ms ease-out both;
+	}
+}
+
+@keyframes a4a-home-scene-in {
+	from {
+		opacity: 0;
+	}
+	to {
+		opacity: 1;
+	}
+}
+
+// One span a line, broken by hand.
+.a4a-home-welcome__scene-text {
+	display: flex;
+	flex-direction: column;
+	max-width: 100%;
+	font-size: 18px;
+	font-weight: 500;
+	line-height: 1.3;
+}
+
+.a4a-home-welcome__scene-big {
+	font-family: var(--dashboard-h1__font-family);
+	font-size: 56px;
+	line-height: 1;
+}
+
+.a4a-home-welcome__speaker img {
+	display: block;
+	width: 88px;
+	height: 88px;
+	border: 3px solid #fff;
+	border-radius: 50%;
+	background: var(--color-gray-100, #f0f0f0);
+	object-fit: cover;
+}
+
+// Marks the video as a storyboard standing in for the real one.
+.a4a-home-welcome__storyboard {
+	position: absolute;
+	top: 28px;
+	inset-inline-start: 16px;
+	max-width: calc(100% - 32px);
+	overflow: hidden;
+	padding: 2px 8px;
+	white-space: nowrap;
+	text-overflow: ellipsis;
+	border-radius: 4px;
+	background: rgba(0, 0, 0, 0.55);
+	font-size: 12px;
+	line-height: 16px;
+}
+
+// Story-style progress, one segment a scene.
+.a4a-home-welcome__progress {
+	position: absolute;
+	top: 16px;
+	inset-inline: 16px;
+	display: flex;
+	gap: 4px;
+
+	> span {
+		flex: 1;
+		height: 3px;
+		overflow: hidden;
+		border-radius: 2px;
+		background: rgba(255, 255, 255, 0.4);
+
+		&.is-done {
+			background: #fff;
+		}
+	}
+
+	> span > span {
+		display: block;
+		height: 100%;
+		background: #fff;
+		transform-origin: left;
+		animation-name: a4a-home-scene-progress;
+		animation-timing-function: linear;
+		animation-fill-mode: both;
+		animation-play-state: paused;
+
+		.is-playing & {
+			animation-play-state: running;
+		}
+	}
+}
+
+@keyframes a4a-home-scene-progress {
+	from {
+		transform: scaleX(0);
+	}
+	to {
+		transform: scaleX(1);
+	}
+}
+
+.a4a-home-welcome__play {
+	position: absolute;
+	inset-inline-end: 16px;
+	bottom: 16px;
+	width: 48px;
+	height: 48px;
+	padding: 0;
+	border: 0;
+	border-radius: 50%;
+	background: #fff;
+	cursor: pointer;
+
+	// Play: a triangle.
+	&::after {
+		content: "";
+		position: absolute;
+		top: 50%;
+		left: 50%;
+		margin: -8px 0 0 -5px;
+		border-block: 8px solid transparent;
+		border-left: 13px solid #0240e4;
+	}
+
+	// Pause: two bars.
+	.is-playing &::after {
+		width: 4px;
+		height: 14px;
+		margin: -7px 0 0 -6px;
+		border: 0;
+		background: #0240e4;
+		box-shadow: 8px 0 0 #0240e4;
+	}
+
+	&:focus-visible {
+		outline: 2px solid #fff;
+		outline-offset: 2px;
+	}
+}
+
+@container (max-width: 360px) {
+	.a4a-home-welcome__speaker img {
+		width: 64px;
+		height: 64px;
+		border-width: 2px;
+	}
+
+	.a4a-home-welcome__scene-text {
+		font-size: 16px;
+	}
+
+	.a4a-home-welcome__cover,
+	.a4a-home-welcome__scene {
+		padding-inline: 16px;
+	}
+
+	.a4a-home-welcome__scene-big {
+		font-size: 36px;
+	}
+}
+
+

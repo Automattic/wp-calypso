@@ -27,8 +27,17 @@ export interface PrototypeOverrides {
 	influencedRevenueSources?: { referrals: number; purchases: number; storeSales: number };
 	partnerManager?: boolean;
 	directoryListing?: boolean;
-	welcomeBandClosed?: boolean;
-	earnings?: 'none' | 'few' | 'partner' | 'sample';
+	/** The free call: not booked yet, booked, or already held. */
+	call?: 'none' | 'booked' | 'done';
+	earnings?:
+		| 'none'
+		| 'first'
+		| 'under-minimum'
+		| 'few'
+		| 'partner'
+		| 'referrals-only'
+		| 'dropping'
+		| 'sample';
 }
 
 export const PROTOTYPE_TIER_LABELS: Record< AgencyTierId, string > = {
@@ -141,6 +150,9 @@ export function applyAgencyOverrides( agency: Agency | null ): Agency | null {
 			woopayments_tpv: storeSales,
 		};
 	}
+	if ( o.earnings ) {
+		next.commission_history = earningsHistoryOverride();
+	}
 	if ( o.partnerManager !== undefined ) {
 		next.partner_manager = o.partnerManager ? { name: 'Jamie Lee', avatar_url: null } : null;
 	}
@@ -208,6 +220,145 @@ function sampleReferral(
 
 const SAMPLE_STORES = [ 501, 502, 503 ];
 
+/** One quarter of WooPayments: store sales and the 5 bps paid on them. */
+const woo = ( tpv: number ) => ( {
+	payout: tpv * 0.0005,
+	tpv,
+	transactions: Math.round( tpv / 75 ),
+} );
+
+export type EarningsScenarioId = NonNullable< PrototypeOverrides[ 'earnings' ] >;
+
+/**
+ * Each earnings scenario as quarters of commission. Referral commission is 50% on Jetpack and
+ * Woo extensions and 20% on hosting, so it runs at roughly a quarter to a third of referral spend
+ * in influenced revenue. WooPayments pays 5 bps of store sales. "This quarter" is so far, about
+ * two thirds of the way through.
+ */
+interface EarningsScenario {
+	label: string;
+	/** Each referral's commission this quarter and last, and a pending one with nothing yet. */
+	referrals: [ email: string, current: number, previous: number ][];
+	pendingReferrals?: string[];
+	stores: number;
+	/** Store sales this quarter and last; nothing when there are no stores. */
+	storeSales?: { current: number; previous: number; total: number };
+	/** Closed quarters before last quarter, oldest first: referral and WooPayments commission. */
+	history: [ referrals: number, woopayments: number ][];
+}
+
+export const EARNINGS_SCENARIOS: Record<
+	Exclude< EarningsScenarioId, 'none' >,
+	EarningsScenario
+> = {
+	first: {
+		label: 'First quarter, 1 referral',
+		// Joined last quarter; one hosting referral started this quarter.
+		referrals: [ [ 'hello@corner-bakery.example', 36, 0 ] ],
+		stores: 0,
+		history: [],
+	},
+	'under-minimum': {
+		label: 'Under the $50 minimum',
+		referrals: [ [ 'hello@corner-bakery.example', 14, 12 ] ],
+		stores: 1,
+		storeSales: { current: 9000, previous: 8000, total: 17000 },
+		history: [],
+	},
+	few: {
+		label: '1 referral and 1 store, since Sept',
+		// $40 a month in Jetpack and Woo extensions since September, at 50%.
+		referrals: [ [ 'hello@corner-bakery.example', 40, 20 ] ],
+		pendingReferrals: [ 'owner@harbor.example' ],
+		stores: 1,
+		// $12,000 in September, $32,000 so far this quarter.
+		storeSales: { current: 32000, previous: 12000, total: 44000 },
+		history: [],
+	},
+	partner: {
+		label: '2 referrals and 1 busy store, 3 quarters',
+		referrals: [
+			[ 'hello@corner-bakery.example', 100, 70 ],
+			[ 'team@ridgeline.example', 60, 40 ],
+		],
+		pendingReferrals: [ 'owner@harbor.example' ],
+		stores: 1,
+		storeSales: { current: 60000, previous: 56000, total: 184000 },
+		// April to June: $60 referrals, $68,000 in store sales.
+		history: [ [ 60, 34 ] ],
+	},
+	'referrals-only': {
+		label: 'Referrals only, a year in',
+		referrals: [
+			[ 'ops@bluefin.example', 120, 150 ],
+			[ 'team@ridgeline.example', 70, 80 ],
+		],
+		stores: 0,
+		history: [
+			[ 140, 0 ],
+			[ 180, 0 ],
+			[ 210, 0 ],
+		],
+	},
+	dropping: {
+		label: 'Lost a big client this quarter',
+		referrals: [
+			[ 'ops@bluefin.example', 0, 900 ],
+			[ 'hello@corner-bakery.example', 260, 380 ],
+			[ 'team@ridgeline.example', 180, 240 ],
+		],
+		stores: 2,
+		storeSales: { current: 110000, previous: 200000, total: 820000 },
+		history: [
+			[ 1300, 95 ],
+			[ 1450, 105 ],
+			[ 1500, 100 ],
+		],
+	},
+	sample: {
+		label: '3 referrals and 3 stores, 2 years',
+		// $21,000 referral spend and $1.28M store sales this year.
+		referrals: [
+			[ 'ops@bluefin.example', 520, 780 ],
+			[ 'hello@corner-bakery.example', 350, 450 ],
+			[ 'team@ridgeline.example', 280, 420 ],
+		],
+		pendingReferrals: [ 'owner@harbor.example' ],
+		stores: 3,
+		storeSales: { current: 230000, previous: 370000, total: 1280000 },
+		// Oct to Dec last year, then Jan to Mar and Apr to Jun.
+		history: [
+			[ 1200, 140 ],
+			[ 1350, 165 ],
+			[ 1500, 175 ],
+		],
+	},
+};
+
+/** The quarter `back` quarters before this one, as `YYYY-Qn`. */
+function quarterKey( back: number ) {
+	const now = new Date();
+	const index = now.getFullYear() * 4 + Math.floor( now.getMonth() / 3 ) - back;
+	return `${ Math.floor( index / 4 ) }-Q${ ( index % 4 ) + 1 }`;
+}
+
+/** The proposed `commission_history` for the chosen scenario: closed quarters before last quarter. */
+export function earningsHistoryOverride(): Agency[ 'commission_history' ] | undefined {
+	const earnings = getPrototypeOverrides().earnings;
+	if ( ! earnings ) {
+		return undefined;
+	}
+	if ( earnings === 'none' ) {
+		return [];
+	}
+	const { history } = EARNINGS_SCENARIOS[ earnings ];
+	return history.map( ( [ referrals, woopayments ], index ) => ( {
+		quarter: quarterKey( history.length - index + 1 ),
+		referrals,
+		woopayments,
+	} ) );
+}
+
 /**
  * Earnings as the API would send them. `undefined` means use the real request.
  * Typed loosely on purpose: these mirror raw API responses for a dev-only tool.
@@ -219,31 +370,17 @@ export function earningsOverride(
 	if ( ! earnings ) {
 		return undefined;
 	}
-	const sample = earnings === 'sample';
-	const few = earnings === 'few';
-	const partner = earnings === 'partner';
+	const scenario = earnings === 'none' ? undefined : EARNINGS_SCENARIOS[ earnings ];
 	switch ( kind ) {
 		case 'referrals':
-			if ( partner ) {
-				return [
-					sampleReferral( 1, 'hello@corner-bakery.example', 60, 55 ),
-					sampleReferral( 2, 'team@ridgeline.example', 30, 25 ),
-					sampleReferral( 3, 'owner@harbor.example', 0, 0, 'pending' ),
-				];
-			}
-			if ( few ) {
-				return [
-					// $40 a month in Jetpack and Woo extensions since September, at 50% commission.
-					sampleReferral( 1, 'hello@corner-bakery.example', 60, 20 ),
-					sampleReferral( 2, 'owner@harbor.example', 0, 0, 'pending' ),
-				];
-			}
-			return sample
+			return scenario
 				? [
-						sampleReferral( 1, 'ops@bluefin.example', 186, 140 ),
-						sampleReferral( 2, 'hello@corner-bakery.example', 94, 88 ),
-						sampleReferral( 3, 'team@ridgeline.example', 61, 0 ),
-						sampleReferral( 4, 'owner@harbor.example', 0, 0, 'pending' ),
+						...scenario.referrals.map( ( [ email, current, previous ], index ) =>
+							sampleReferral( index + 1, email, current, previous )
+						),
+						...( scenario.pendingReferrals ?? [] ).map( ( email, index ) =>
+							sampleReferral( 50 + index, email, 0, 0, 'pending' )
+						),
 					]
 				: [];
 		case 'payout':
@@ -255,61 +392,26 @@ export function earningsOverride(
 				next_payout_date: '',
 				client_data: [],
 			};
-		case 'woopayments':
-			if ( partner ) {
-				// One store: $184,000 in sales this year, at 5 bps.
-				return {
-					status: 'ok',
-					data: {
-						total: { payout: 92, tpv: 184000, transactions: 2400 },
-						estimated: {
-							payout: 30,
-							tpv: 60000,
-							transactions: 790,
-							current_quarter: { payout: 30, tpv: 60000, transactions: 790 },
-							previous_quarter: { payout: 28, tpv: 55000, transactions: 720 },
-						},
-						commission_eligible_sites: SAMPLE_STORES.slice( 0, 1 ),
-					},
-				};
+		case 'woopayments': {
+			const sales = scenario?.storeSales;
+			if ( ! scenario?.stores || ! sales ) {
+				return { status: 'ok', data: null };
 			}
-			if ( few ) {
-				// One new client store since September, at 5 bps: $12,000 in Q3, $32,000 so far in Q4.
-				return {
-					status: 'ok',
-					data: {
-						total: { payout: 22, tpv: 44000, transactions: 610 },
-						estimated: {
-							payout: 16,
-							tpv: 32000,
-							transactions: 440,
-							current_quarter: { payout: 16, tpv: 32000, transactions: 440 },
-							previous_quarter: { payout: 6, tpv: 12000, transactions: 170 },
-						},
-						commission_eligible_sites: SAMPLE_STORES.slice( 0, 1 ),
+			const current = woo( sales.current );
+			return {
+				status: 'ok',
+				data: {
+					total: woo( sales.total ),
+					estimated: {
+						...current,
+						current_quarter: current,
+						previous_quarter: woo( sales.previous ),
 					},
-				};
-			}
-			return sample
-				? {
-						status: 'ok',
-						data: {
-							total: { payout: 642, tpv: 1284000, transactions: 9310 },
-							estimated: {
-								payout: 214,
-								tpv: 428000,
-								transactions: 3100,
-								current_quarter: { payout: 214, tpv: 428000, transactions: 3100 },
-								previous_quarter: { payout: 198, tpv: 396000, transactions: 2870 },
-							},
-							commission_eligible_sites: SAMPLE_STORES,
-						},
-					}
-				: { status: 'ok', data: null };
+					commission_eligible_sites: SAMPLE_STORES.slice( 0, scenario.stores ),
+				},
+			};
+		}
 		case 'stores':
-			if ( few || partner ) {
-				return SAMPLE_STORES.slice( 0, 1 ).map( ( blog_id ) => ( { blog_id } ) );
-			}
-			return sample ? SAMPLE_STORES.map( ( blog_id ) => ( { blog_id } ) ) : [];
+			return SAMPLE_STORES.slice( 0, scenario?.stores ?? 0 ).map( ( blog_id ) => ( { blog_id } ) );
 	}
 }

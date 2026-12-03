@@ -9,6 +9,7 @@ import ResourceIllustration from './illustration';
 import { useFitTitle } from './use-fit-title';
 import type { AgencyEnablementResource } from '@automattic/api-core';
 import type { ReactNode } from 'react';
+import './style.scss';
 
 interface ResourceCardHeaderProps {
 	resource: AgencyEnablementResource;

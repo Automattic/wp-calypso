@@ -157,11 +157,16 @@ export default function AgencyOverview() {
 							...pressableUsageLimit,
 							notice: <PressableUsageLimitNotice agency={ agency } />,
 						},
-						{
-							id: 'missing-payment-settings',
-							...missingPaymentSettings,
-							notice: <MissingPaymentSettingsNotice hasCommissionActivity={ hasActivity } />,
-						},
+						// Home v2 shows this in its earnings card instead.
+						...( isHomeV2
+							? []
+							: [
+									{
+										id: 'missing-payment-settings',
+										...missingPaymentSettings,
+										notice: <MissingPaymentSettingsNotice hasCommissionActivity={ hasActivity } />,
+									},
+								] ),
 					] }
 				/>
 			}
@@ -177,6 +182,7 @@ export default function AgencyOverview() {
 					tierId={ agency.tier?.id }
 					influencedRevenue={ agency.influenced_revenue ?? 0 }
 					influencedRevenueSources={ agency.influenced_revenue_by_source }
+					commissionHistory={ agency.commission_history }
 					approvalStatus={ approvalStatus }
 					capabilities={ agency.user?.capabilities }
 					hasPartnerDirectoryListing={ hasPartnerDirectoryListing }
@@ -190,15 +196,14 @@ export default function AgencyOverview() {
 							? getMarketplaceReferHostingRoute( 'enterprise' )
 							: undefined,
 					} }
-					showGreeting={ isWelcomeBandVisible }
 					firstName={ user?.display_name?.split( ' ' )[ 0 ] }
 					hasCommissionActivity={ hasActivity }
 					isLoadingActivity={ isLoadingActivity }
 					onScheduleCall={ scheduleCall }
 					isSchedulingCall={ isSchedulingCall }
-					onTakeTour={ openTour }
 					partnerManager={ agency.partner_manager }
 					createdAt={ agency.created_at }
+					needsPayoutDetails={ missingPaymentSettings.isEligible }
 					recordTracksEvent={ recordTracksEvent }
 				/>
 			) : (

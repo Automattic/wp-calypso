@@ -39,6 +39,8 @@ export interface OnboardingTourSection {
 	descriptions: ReactNode[];
 	hint?: ReactNode;
 	drawing: string;
+	/** Shows the partner team's hello video in the top area instead of the drawing. */
+	video?: boolean;
 	/** Leaves the tour for the screen the section describes. */
 	explore?: { label: string; href: string };
 	nextLabel?: string;
@@ -47,27 +49,29 @@ export interface OnboardingTourSection {
 const WOOPAYMENTS_RATES_URL =
 	'https://agencieshelp.automattic.com/knowledge-base/earn-revenue-share-when-clients-use-woopayments/';
 
-export function getOnboardingTourSections( links: OnboardingTourLinks ): OnboardingTourSection[] {
-	const bold = { b: <b /> };
-
+export function getOnboardingTourSections(
+	links: OnboardingTourLinks,
+	firstName?: string
+): OnboardingTourSection[] {
 	return [
 		{
 			id: 'overview',
 			title: __( 'Welcome' ),
-			heading: __( 'Welcome to Automattic for Agencies!' ),
+			heading: firstName
+				? sprintf(
+						/* translators: %s is the user's first name */
+						__( 'Welcome, %s!' ),
+						firstName
+					)
+				: __( 'Welcome to Automattic for Agencies!' ),
 			descriptions: [
 				__(
-					'We’re more than a site management platform—we’re your partner in growing your WordPress agency. This quick tour highlights key features and benefits to help you boost revenue and streamline your workflows.'
+					'Automattic for Agencies helps you manage client sites, buy at agency prices and earn on what your clients use. This quick tour shows you how.'
 				),
+				__( 'Leave any time. Your place is saved.' ),
 			],
-			hint: createInterpolateElement(
-				__(
-					'<b>Spoiler alert:</b> You can unlock serious earning potential, deliver better client results, and boost your agency’s efficiency. Stick with the tour to see how, or jump in and explore—your progress is saved and you can pick it back up any time.'
-				),
-				bold
-			),
 			drawing: overviewDrawing,
-			explore: { label: __( 'Check out the overview page' ), href: links.overview },
+			video: true,
 			nextLabel: __( 'Start tour' ),
 		},
 		{

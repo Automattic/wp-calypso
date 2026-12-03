@@ -25,8 +25,14 @@ export function MoneyCard( {
 	isLoading,
 	visual,
 	footnote,
+	notice,
+	chart,
 	children,
 }: {
+	/** Something to fix before money can arrive, in the footnote's place. */
+	notice?: ReactNode;
+	/** A full-width chart between the total and the rows. */
+	chart?: ReactNode;
 	title: string;
 	period?: string;
 	total?: string;
@@ -41,7 +47,12 @@ export function MoneyCard( {
 	return (
 		<Card className="a4a-home-money">
 			<div className="a4a-home-money__body">
-				<HStack alignment="top" justify="space-between" spacing={ 4 }>
+				<HStack
+					alignment="top"
+					justify="space-between"
+					spacing={ 4 }
+					className="a4a-home-money__top"
+				>
 					<VStack spacing={ 2 } className="a4a-home-money__head">
 						{ total && (
 							<span className="a4a-home-money__total">
@@ -77,8 +88,10 @@ export function MoneyCard( {
 						</VStack>
 					) }
 				</HStack>
+				{ chart }
 				<ul className="a4a-home-money__rows">{ children }</ul>
-				{ footnote && (
+				{ notice && <div className="a4a-home-money__notice">{ notice }</div> }
+				{ footnote && ! notice && (
 					<Text size={ 12 } lineHeight="16px" variant="muted" className="a4a-home-money__footnote">
 						{ footnote }
 					</Text>
@@ -99,6 +112,7 @@ const RouterRowAnchor = createLink( RowAnchor );
  * With `to`, the whole line opens that page.
  */
 export function MoneyRow( {
+	lead,
 	label,
 	detail,
 	amount,
@@ -108,6 +122,8 @@ export function MoneyRow( {
 	isLoading,
 	onClick,
 }: {
+	/** A big figure before the label, such as a commission rate. */
+	lead?: string;
 	label: string;
 	detail?: ReactNode;
 	amount?: string;
@@ -127,6 +143,7 @@ export function MoneyRow( {
 					aria-hidden="true"
 				/>
 			) }
+			{ lead && <span className="a4a-home-money__lead">{ lead }</span> }
 			<span className="a4a-home-money__label">
 				<Text size={ 13 } lineHeight="20px">
 					{ label }

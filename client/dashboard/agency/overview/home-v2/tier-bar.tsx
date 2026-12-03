@@ -41,7 +41,6 @@ import type { ReactNode } from 'react';
 
 // Set in style.scss so a hovered segment can darken it.
 const PROGRESS_COLOR = 'var( --a4a-tier-indicator )';
-const HOVER_CLOSE_DELAY_MS = 150;
 // Matches .a4a-home-tier-bar__details: min( 360px, 100vw - 32px ).
 const CARD_WIDTH = 360;
 const VIEWPORT_MARGIN = 16;
@@ -461,7 +460,8 @@ function ReviewDetails( {
  * bar. A dot in the seam after it marks the milestone it leads to; the step in progress is striped.
  */
 /** A check sized for the 14px dot; the icon set's check is drawn for 24px and blurs at this size. */
-function DotCheck() {
+/** A small check for finished dots; the icon set's check is too heavy at this size. */
+export function DotCheck() {
 	return (
 		<svg width="8" height="8" viewBox="0 0 8 8" aria-hidden="true">
 			<path
@@ -603,8 +603,8 @@ interface TrackStep {
 }
 
 /**
- * Every step as one segmented bar, with one card under it. The card follows the pointer from
- * segment to segment and shows the one you're on; clicking or tapping a segment pins it.
+ * Every step as one segmented bar, with one card under it. Clicking or tapping a segment opens
+ * its card; clicking it again, clicking away or Escape closes it.
  */
 function TierTrack( {
 	steps,
@@ -639,7 +639,6 @@ function TierTrack( {
 			cancelAnimationFrame( second );
 		};
 	}, [ isOpen ] );
-	const closeTimer = useRef< ReturnType< typeof setTimeout > >( undefined );
 	const cardRef = useRef< HTMLDivElement >( null );
 	const activeStep = steps.find( ( step ) => step.id === active?.id );
 
@@ -652,7 +651,6 @@ function TierTrack( {
 	}, [ isPinned ] );
 
 	const show = ( id: string, anchor: HTMLElement ) => {
-		clearTimeout( closeTimer.current );
 		if ( id !== active?.id ) {
 			recordTracksEvent?.( 'calypso_a4a_home_v2_tier_details_open', { tier: id } );
 		}
@@ -662,26 +660,13 @@ function TierTrack( {
 		const alignEnd = rect.left + width > window.innerWidth - VIEWPORT_MARGIN;
 		setActive( { id, anchor, alignEnd } );
 	};
-	const keepOpen = () => clearTimeout( closeTimer.current );
-	const closeSoon = () => {
-		if ( isPinned ) {
-			return;
-		}
-		clearTimeout( closeTimer.current );
-		closeTimer.current = setTimeout( () => setActive( null ), HOVER_CLOSE_DELAY_MS );
-	};
 	const close = () => {
-		clearTimeout( closeTimer.current );
 		setIsPinned( false );
 		setActive( null );
 	};
 
 	return (
-		<div
-			className="a4a-home-tier-bar__track"
-			style={ { gridTemplateColumns: gridColumns } }
-			onMouseLeave={ closeSoon }
-		>
+		<div className="a4a-home-tier-bar__track" style={ { gridTemplateColumns: gridColumns } }>
 			{ steps.map( ( step ) => (
 				<button
 					key={ step.id }
@@ -692,11 +677,6 @@ function TierTrack( {
 						'is-collapsed': step.isCollapsed,
 					} ) }
 					aria-expanded={ isPinned && step.id === active?.id }
-					onMouseEnter={ ( event ) => {
-						if ( ! isPinned ) {
-							show( step.id, event.currentTarget );
-						}
-					} }
 					onClick={ ( event ) => {
 						if ( isPinned && step.id === active?.id ) {
 							close();
@@ -728,8 +708,6 @@ function TierTrack( {
 					focusOnMount={ false }
 					className={ clsx( 'a4a-home-tier-bar__popover', { 'can-slide': canSlide } ) }
 					onClose={ close }
-					onMouseEnter={ keepOpen }
-					onMouseLeave={ closeSoon }
 				>
 					<div ref={ cardRef } tabIndex={ -1 } className="a4a-home-tier-bar__details">
 						{ activeStep.details }
@@ -778,16 +756,11 @@ export function getCollapsedCount( stage: TierBarProps[ 'stage' ], tierId?: Agen
 	return stage === 'approved' ? ( getCurrentAgencyTier( tierId )?.level ?? 0 ) : 0;
 }
 
-/** The step in progress gets this many shares of the width, so its marker and value fit. */
-const IN_PROGRESS_WEIGHT = 2;
-/** The first step carries two labels (Joined and Approved), so it gets a little more too. */
-const FIRST_STEP_WEIGHT = 1.5;
+/** Every step gets the same share of the width. Kept as a knob in case the step in progress needs more. */
+const IN_PROGRESS_WEIGHT = 1;
 
 function getStepWeight( index: number, wideIndex: number ) {
-	if ( index === wideIndex ) {
-		return IN_PROGRESS_WEIGHT;
-	}
-	return index === 0 ? FIRST_STEP_WEIGHT : 1;
+	return index === wideIndex ? IN_PROGRESS_WEIGHT : 1;
 }
 
 /** The step the agency is filling toward, once approved; -1 when there's none. */

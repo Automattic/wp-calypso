@@ -11,6 +11,7 @@ import ResourceCardHeader from './card/header';
 import ResourceLink from './resource-link';
 import type { SelectResource } from './types';
 import type { AgencyEnablementResource } from '@automattic/api-core';
+import type { ReactNode } from 'react';
 
 function RecommendedResource( {
 	resource,
@@ -48,10 +49,19 @@ function RecommendedResource( {
 interface ResourceRecommendationsProps {
 	resources: AgencyEnablementResource[];
 	onSelectResource: SelectResource;
+	/** The row's heading; "Recommended for you" in the Library. */
+	title?: string;
+	/** A last tile after the resources, such as a link to the whole Library. */
+	endTile?: ReactNode;
 }
 
 // Mounted only with resources to show, as the row's scroll tracking attaches on mount.
-function RecommendationsRow( { resources, onSelectResource }: ResourceRecommendationsProps ) {
+function RecommendationsRow( {
+	resources,
+	onSelectResource,
+	title,
+	endTile,
+}: ResourceRecommendationsProps ) {
 	const headingId = useId();
 	const { rowRef, canScroll, page } = useRowScroll< HTMLUListElement >();
 
@@ -64,7 +74,7 @@ function RecommendationsRow( { resources, onSelectResource }: ResourceRecommenda
 		>
 			<HStack>
 				<Heading level={ 2 } size={ 15 } weight={ 500 } id={ headingId }>
-					{ __( 'Recommended for you' ) }
+					{ title ?? __( 'Recommended for you' ) }
 				</Heading>
 				<RowArrows
 					canScroll={ canScroll }
@@ -83,6 +93,7 @@ function RecommendationsRow( { resources, onSelectResource }: ResourceRecommenda
 						onSelect={ onSelectResource }
 					/>
 				) ) }
+				{ endTile && <li className="dashboard-resources-learn__recommendation">{ endTile }</li> }
 			</ul>
 		</VStack>
 	);

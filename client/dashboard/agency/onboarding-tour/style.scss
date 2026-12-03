@@ -10,35 +10,20 @@ $close-size: $button-size;
 $close-inset: $grid-unit-10;
 
 // The tour fills the modal edge to edge, as in the design: our own grid pulls into the modal's
-// padding on every side instead of changing it. The modal hugs its content, so the grid's
-// width is the modal's, as in the design: 220px of sections and 480px of content.
+// padding on every side instead of changing it. The modal hugs its content.
+// One column now: the drawing on top, the section's text and the dots and buttons under it.
 .a4a-onboarding-tour {
 	display: grid;
 	grid-template-columns: minmax( 0, 1fr );
-	inline-size: 700px;
+	inline-size: 560px;
 	max-inline-size: calc( 100% + #{$modal-padding * 2} );
 	margin: -$modal-padding;
 
-	@include break-small {
-		grid-template-columns: 220px minmax( 0, 1fr );
-	}
-}
-
-// The section list stays in view while a long section scrolls: it takes its own height and
-// sticks over the modal's own padding at the top.
-.a4a-onboarding-tour-aside {
-	position: sticky;
-	inset-block-start: -$modal-padding;
-	align-self: start;
-	padding: 16px 12px;
 }
 
 .a4a-onboarding-tour-main {
 	min-inline-size: 0;
 
-	@include break-small {
-		border-inline-start: 1px solid $gray-100;
-	}
 }
 
 .a4a-onboarding-tour-content {
@@ -133,11 +118,65 @@ $close-inset: $grid-unit-10;
 	margin-inline: ( -$modal-padding );
 	padding-block: 16px $modal-padding;
 	padding-inline: $modal-padding;
-	border-block-start: 1px solid $gray-100;
+	border-block-start: 1px solid transparent;
 	background-color: $white;
+
+	&.is-scrollable {
+		border-block-start-color: $gray-100;
+	}
 }
 
 .a4a-onboarding-tour-button-label {
 	inline-size: 100%;
 	text-align: center;
+}
+
+// Previous and Next keep their full width beside the dots.
+.a4a-onboarding-tour-nav {
+	flex: none;
+
+	&.is-hidden {
+		visibility: hidden;
+	}
+}
+
+// The hello video takes the whole top area on the welcome step, over the drawing.
+.a4a-onboarding-tour-video {
+	position: absolute;
+	inset: 0;
+	z-index: 1;
+
+	// Wide and short here: the scene sits higher and tighter, clear of the close button.
+	.a4a-home-welcome__cover,
+	.a4a-home-welcome__scene {
+		gap: 10px;
+		padding: 40px 72px 16px;
+	}
+
+	.a4a-home-welcome__speaker img {
+		width: 72px;
+		height: 72px;
+	}
+
+	// The phone's shorter area keeps the face clear of the storyboard label.
+	@media (max-width: 600px) {
+		.a4a-home-welcome__speaker img {
+			width: 56px;
+			height: 56px;
+		}
+	}
+
+	.a4a-home-welcome__scene-big {
+		font-size: 44px;
+	}
+
+	// The scene bar stops short of the close button.
+	.a4a-home-welcome__progress {
+		inset-inline-end: 56px;
+	}
+}
+
+// White on the video's blue.
+.a4a-onboarding-tour-close.is-on-video .components-button {
+	color: $white;
 }

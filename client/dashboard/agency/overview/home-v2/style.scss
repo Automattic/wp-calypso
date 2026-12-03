@@ -4,6 +4,7 @@
 	display: grid;
 	grid-template-columns: repeat(5, minmax(0, 1fr));
 	column-gap: 2px;
+	isolation: isolate;
 }
 
 .a4a-home-tier-bar {
@@ -15,13 +16,6 @@
 	height: 8px;
 	border-radius: 16px;
 	background-color: var(--a4a-tier-track);
-}
-
-// The segment you point at, or whose card is open, darkens.
-button.a4a-home-tier-bar__segment:hover,
-button.a4a-home-tier-bar__segment.is-open {
-	--a4a-tier-indicator: var(--wp-admin-theme-color-darker-20, #183ad6);
-	--a4a-tier-track: var(--color-gray-200, #dcdcde);
 }
 
 .a4a-home-tier-bar__segment-progress {
@@ -168,10 +162,13 @@ button.a4a-home-tier-bar__segment.is-selected .a4a-home-tier-bar__segment-meta >
 	}
 
 	// Finished steps: the same dot with a small check in it.
+	// A thin white ring with a hairline of the fill showing around it.
 	&.is-done {
 		display: flex;
 		align-items: center;
 		justify-content: center;
+		border-width: 1px;
+		box-shadow: 0 0 0 1px var(--a4a-tier-indicator, var(--wp-admin-theme-color));
 		color: var(--color-surface, #fff);
 
 		svg {
@@ -182,33 +179,63 @@ button.a4a-home-tier-bar__segment.is-selected .a4a-home-tier-bar__segment-meta >
 	&.is-start.is-done {
 		inset-inline: 0 auto;
 	}
+
+	// A line up from the dot to its tier's name, the same as the marker's line to its badge.
+	&::before {
+		content: "";
+		position: absolute;
+		bottom: calc(100% + 2px);
+		inset-inline-start: calc(50% - 0.5px);
+		width: 1px;
+		height: 9px;
+		background: var(--color-gray-900, #1e1e1e);
+	}
+
+	&.is-done::before {
+		bottom: calc(100% + 1px);
+	}
+
+	.is-collapsed &::before {
+		display: none;
+	}
 }
 
-// You are here: a line down from the end of the fill to a badge with this year's total.
+// Names end on their dot's line: the last dot sits inside the bar's end, and Joined starts on its dot's line.
+.a4a-home-tier-bar__segment:last-child .a4a-home-tier-bar__segment-name {
+	padding-inline-end: 6px;
+}
+
+.a4a-home-tier-bar__segment-text > .a4a-home-tier-bar__segment-start {
+	padding-inline-start: 6px;
+}
+
+// You are here: a badge above the bar with this year's total, its line dropping to the centre
+// of the fill's rounded end (half the bar's height in from the end).
 .a4a-home-tier-bar__marker {
 	position: absolute;
 	z-index: 2;
-	top: 0;
+	bottom: 6px;
 	width: 0;
-	height: 22px;
-	border-inline-start: 1px solid var(--wp-admin-theme-color);
+	height: 18px;
+	margin-inline-start: -6px;
+	border-inline-start: 1px solid var(--color-gray-900, #1e1e1e);
 	pointer-events: none;
 }
 
 .a4a-home-tier-bar__marker-badge {
 	position: absolute;
-	top: 100%;
-	inset-inline-start: 0;
+	bottom: 100%;
+	inset-inline-start: -1px;
 	padding: 0 6px;
 	border-radius: 4px;
-	background: var(--wp-admin-theme-color);
+	background: var(--color-gray-900, #1e1e1e);
 	color: var(--color-surface, #fff);
 	font-size: 12px;
 	font-weight: 500;
 	line-height: 20px;
 	white-space: nowrap;
 
-	// Past halfway the badge hangs back from the line, so it never runs into the step's own value.
+	// Past halfway the badge hangs back from the line, so it never runs into the tier name above.
 	.is-past-half > & {
 		inset-inline: auto 0;
 	}
@@ -218,11 +245,6 @@ button.a4a-home-tier-bar__segment.is-selected .a4a-home-tier-bar__segment-meta >
 .a4a-home-tier-bar__bar.is-complete,
 .a4a-home-tier-bar__segment-progress.is-complete {
 	--a4a-tier-indicator: var(--wp-admin-theme-color);
-}
-
-button.a4a-home-tier-bar__segment:hover .a4a-home-tier-bar__bar.is-complete,
-button.a4a-home-tier-bar__segment.is-open .a4a-home-tier-bar__bar.is-complete {
-	--a4a-tier-indicator: var(--wp-admin-theme-color-darker-20);
 }
 
 // The fill of the step in progress ends in a full round edge.
@@ -373,26 +395,6 @@ button.a4a-home-tier-bar__segment.is-open .a4a-home-tier-bar__bar.is-complete {
 	margin-top: auto;
 }
 
-// The welcome notice under the track, with a caret pointing up at the agency's step.
-.a4a-home-you-are-here {
-	position: relative;
-	margin-top: 4px;
-
-	&::before {
-		content: "";
-		position: absolute;
-		z-index: 1;
-		top: -6px;
-		inset-inline-start: calc(var(--a4a-pointer-x, 50%) - 6px);
-		width: 12px;
-		height: 12px;
-		transform: rotate(45deg);
-		background: var(--wpds-color-background-surface-info-weak, #f3f9ff);
-		border-top: 1px solid var(--wpds-color-stroke-surface-info, #acc5e2);
-		border-left: 1px solid var(--wpds-color-stroke-surface-info, #acc5e2);
-	}
-}
-
 // Under review: the same stripes in grey. Nothing is filling yet; it's a wait.
 .a4a-home-tier-bar__bar.is-waiting .a4a-home-tier-bar__track-bar,
 .a4a-home-tier-bar__segment-progress.is-waiting .a4a-home-tier-bar__track-bar {
@@ -409,8 +411,8 @@ button.a4a-home-tier-bar__segment.is-open .a4a-home-tier-bar__bar.is-complete {
 	background-size: 12px 12px;
 }
 
-button.a4a-home-tier-bar__segment:hover .a4a-home-tier-bar__bar.is-waiting .a4a-home-tier-bar__track-bar,
-button.a4a-home-tier-bar__segment.is-selected .a4a-home-tier-bar__bar.is-waiting .a4a-home-tier-bar__track-bar {
+// The review is happening now, so its stripes always move.
+.a4a-home-tier-bar__bar.is-waiting .a4a-home-tier-bar__track-bar {
 	@media not (prefers-reduced-motion) {
 		animation: a4a-home-tier-bar-busy 0.8s linear infinite;
 	}
@@ -423,7 +425,7 @@ button.a4a-home-tier-bar__segment.is-selected .a4a-home-tier-bar__bar.is-waiting
 	gap: 16px;
 }
 
-// Two across with the odd card the full width under them, three across on wide screens.
+// Two across with an odd last card the full width under them.
 
 @media (min-width: 782px) {
 	.a4a-home-v2__cards {
@@ -435,25 +437,17 @@ button.a4a-home-tier-bar__segment.is-selected .a4a-home-tier-bar__bar.is-waiting
 	}
 }
 
-@media (min-width: 1280px) {
-	.a4a-home-v2__cards {
-		grid-template-columns: repeat(3, 1fr);
-
-		> :last-child:nth-child(odd) {
-			grid-column: auto;
-		}
-	}
-}
 
 // The two Home money cards: same shell, footnote pinned to the bottom so the pair lines up.
 .a4a-home-money {
 	height: 100%;
+	container-type: inline-size;
 }
 
 .a4a-home-money__body {
 	display: flex;
 	flex-direction: column;
-	gap: 16px;
+	gap: 12px;
 	height: 100%;
 	box-sizing: border-box;
 	padding: 24px;
@@ -537,5 +531,436 @@ button.a4a-home-tier-bar__segment.is-selected .a4a-home-tier-bar__bar.is-waiting
 }
 
 .a4a-home-money__footnote {
+	margin-top: auto;
+}
+
+// A chart sits beside the total, like the donut; under it when the card is narrow.
+.a4a-home-money__visual .a4a-home-quarters {
+	width: 240px;
+	padding-block: 0;
+
+	.a4a-home-quarters__track {
+		height: 44px;
+	}
+}
+
+@container (max-width: 480px) {
+	.a4a-home-money__top:has(.a4a-home-quarters) {
+		flex-wrap: wrap;
+
+		.a4a-home-money__visual,
+		.a4a-home-quarters {
+			width: 100%;
+		}
+	}
+}
+
+// Steps are buttons: the whole step gets a soft panel on hover, and while its card is open.
+button.a4a-home-tier-bar__segment {
+	position: relative;
+
+	&::before {
+		content: "";
+		position: absolute;
+		inset: -8px -4px;
+		border-radius: 8px;
+		background: transparent;
+		pointer-events: none;
+	}
+
+	&:hover::before,
+	&.is-open::before {
+		background: var(--color-gray-0, #f6f7f7);
+	}
+}
+
+// Every panel sits behind every step's text (the track isolates), so one never covers its neighbour's.
+.a4a-home-tier-bar__track button.a4a-home-tier-bar__segment::before {
+	z-index: -1;
+}
+
+// Commission by quarter: amounts over columns, quarters under them.
+.a4a-home-quarters {
+	display: grid;
+	column-gap: 8px;
+	padding-block: 4px 8px;
+}
+
+.a4a-home-quarters__column {
+	display: flex;
+	flex-direction: column;
+	align-items: stretch;
+	gap: 4px;
+	min-width: 0;
+	text-align: center;
+}
+
+.a4a-home-quarters__amount,
+.a4a-home-quarters__label {
+	overflow: hidden;
+	color: var(--color-gray-600, #757575);
+	font-size: 12px;
+	font-variant-numeric: tabular-nums;
+	line-height: 16px;
+	white-space: nowrap;
+	text-overflow: ellipsis;
+}
+
+.a4a-home-quarters__track {
+	display: flex;
+	align-items: flex-end;
+	height: 64px;
+}
+
+.a4a-home-quarters__bar {
+	width: 100%;
+	border-radius: 4px 4px 0 0;
+	background: var(--color-gray-200, #dcdcde);
+}
+
+.a4a-home-quarters__column.is-current {
+	.a4a-home-quarters__amount,
+	.a4a-home-quarters__label {
+		color: var(--color-gray-900, #1e1e1e);
+		font-weight: 500;
+	}
+
+	.a4a-home-quarters__bar {
+		background: var(--wp-admin-theme-color);
+	}
+}
+
+// Next quarter is a guess: the tier bar's stripes, static.
+.a4a-home-quarters__column.is-estimate .a4a-home-quarters__bar {
+	background-color: var(--color-gray-100, #f0f0f0);
+	background-image:
+		linear-gradient(
+			-45deg,
+			color-mix(in srgb, var(--wp-admin-theme-color) 22%, transparent) 25%,
+			transparent 25%,
+			transparent 50%,
+			color-mix(in srgb, var(--wp-admin-theme-color) 22%, transparent) 50%,
+			color-mix(in srgb, var(--wp-admin-theme-color) 22%, transparent) 75%,
+			transparent 75%
+		);
+	background-size: 12px 12px;
+}
+
+// Under review: the welcome, and the team on the A4A art.
+.a4a-home-welcome {
+	position: relative;
+	// Side by side only when the card itself has room for both, whatever the window.
+	container-type: inline-size;
+}
+
+.a4a-home-welcome__inner {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
+	overflow: hidden;
+	border-radius: 8px;
+}
+
+// The letter and the video side by side once the card has room for both. The video runs to the
+// card's edges.
+@container (min-width: 600px) {
+	.a4a-home-welcome__inner {
+		grid-template-columns: minmax(0, 1fr) 300px;
+	}
+
+	// Under the card's own class, so these win over the base rules further down.
+	.a4a-home-welcome .a4a-home-welcome__text {
+		padding: 32px;
+	}
+
+}
+
+.a4a-home-welcome__text {
+	display: flex;
+	flex-direction: column;
+	justify-content: center;
+	gap: 8px;
+	padding: 24px;
+
+	h2,
+	p {
+		margin: 0;
+	}
+}
+
+// The welcome itself, in the page title's typeface.
+.a4a-home-welcome__heading {
+	margin-bottom: 4px;
+
+	h2 {
+		margin: 0;
+		font-family: var(--dashboard-h1__font-family);
+		font-size: 32px;
+		font-weight: 400;
+		line-height: 40px;
+	}
+}
+
+.a4a-home-welcome__actions {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 8px 12px;
+	margin-top: 12px;
+}
+
+// The video on the letter: portrait, the same size in every state (the video's own styles
+// are in the tour, which shows it too).
+.a4a-home-welcome .a4a-home-welcome__video {
+	aspect-ratio: 4 / 5;
+	align-self: start;
+}
+
+// While you wait: the team call (wider) and the tour side by side, the Library under them.
+.a4a-home-wait {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
+	gap: 16px;
+
+	@media (min-width: 1080px) {
+		grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+	}
+}
+
+.a4a-home-wait-card {
+	container-type: inline-size;
+	display: flex;
+	flex-direction: column;
+	height: 100%;
+	overflow: hidden;
+}
+
+.a4a-home-wait-card__body {
+	display: flex;
+	flex: 1;
+	flex-direction: column;
+	gap: 12px;
+	padding: 24px 24px 16px;
+}
+
+.a4a-home-wait-card__text {
+	display: flex;
+	flex-direction: column;
+	gap: 4px;
+	min-width: 0;
+
+	h3,
+	p {
+		margin: 0;
+	}
+}
+
+// The tour's parts in two columns, each with its icon and a line; rows share the card's height.
+// Too narrow for the lines beside the video (about 1280 wide), the titles go alone.
+@container (max-width: 340px) {
+	.a4a-home-wait-card__tour a > span > :last-child {
+		display: none;
+	}
+}
+
+.a4a-home-wait-card__tour {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	flex: 1;
+	grid-auto-rows: minmax(44px, 1fr);
+	gap: 0 16px;
+	margin: 0 -8px;
+	padding: 0;
+	list-style: none;
+	font-size: 13px;
+	line-height: 20px;
+
+	a {
+		display: flex;
+		align-items: flex-start;
+		gap: 8px;
+		height: 100%;
+		box-sizing: border-box;
+		padding: 6px 8px;
+
+		> span {
+			display: flex;
+			flex-direction: column;
+			min-width: 0;
+		}
+		border-radius: 4px;
+		color: var(--color-text, #1e1e1e);
+		text-decoration: none;
+
+		svg {
+			flex: none;
+			fill: var(--wp-admin-theme-color);
+		}
+
+		&:hover {
+			background: var(--color-gray-0, #f6f7f7);
+		}
+
+		&:hover > span > :first-child {
+			color: var(--wp-admin-theme-color);
+		}
+
+		&:focus-visible {
+			outline: 2px solid var(--wp-admin-theme-color);
+		}
+	}
+}
+
+// The Library's own recommendation tiles, a little over three across.
+.a4a-home-library .dashboard-resources-learn__recommendations-section {
+	margin-block-end: 0;
+}
+
+// Full bleed: the row runs to the content column's edges, its first tile still lined up with the
+// page (padding as wide as the bleed). The 12px keeps room for the tiles' hover lift.
+.a4a-home-library .dashboard-resources-learn__recommendations {
+	margin-inline: calc(-1 * var(--a4a-bleed-start, 0px)) calc(-1 * var(--a4a-bleed-end, 0px));
+	padding-inline: var(--a4a-bleed-start, 12px) var(--a4a-bleed-end, 12px);
+	scroll-padding-inline: var(--a4a-bleed-start, 12px) var(--a4a-bleed-end, 12px);
+}
+
+// Tiles stay sized to the page, a little over three across.
+.a4a-home-library .dashboard-resources-learn__recommendation {
+	flex-basis: 380px;
+	min-inline-size: 280px;
+}
+
+// The row's last tile: the way into the whole Library, in the brand blue.
+.a4a-home-library__all {
+	display: flex;
+	flex-direction: column;
+	justify-content: flex-end;
+	gap: 8px;
+	box-sizing: border-box;
+	height: 100%;
+	padding: 24px;
+	background: var(--wp-admin-theme-color);
+	color: var(--color-surface, #fff);
+	font-size: 15px;
+	line-height: 24px;
+	text-decoration: none;
+
+	&:hover,
+	&:focus {
+		background: var(--wp-admin-theme-color-darker-20);
+		color: var(--color-surface, #fff);
+	}
+}
+
+.a4a-home-library__all-title {
+	font-size: 28px;
+	font-weight: 600;
+	line-height: 32px;
+
+	&::after {
+		content: " ↗";
+	}
+}
+
+
+// The free call, as its own section under the welcome row.
+.a4a-home-call {
+	container-type: inline-size;
+}
+
+.a4a-home-call__body {
+	display: flex;
+	flex-direction: column;
+	align-items: flex-start;
+	gap: 16px;
+	padding: 24px;
+
+	@container (min-width: 600px) {
+		flex-direction: row;
+	}
+}
+
+.a4a-home-call__faces {
+	display: flex;
+	flex-shrink: 0;
+
+	img {
+		width: 48px;
+		height: 48px;
+		border: 2px solid var(--color-surface, #fff);
+		border-radius: 50%;
+		object-fit: cover;
+
+		& + img {
+			margin-inline-start: -12px;
+		}
+	}
+}
+
+.a4a-home-call__text {
+	display: flex;
+	flex: 1;
+	flex-direction: column;
+	gap: 4px;
+	max-width: 560px;
+}
+
+.a4a-home-call__notes {
+	margin: 0;
+	padding-inline-start: 20px;
+	font-size: 13px;
+	line-height: 20px;
+}
+
+.a4a-home-call__action {
+	margin-top: 8px;
+}
+
+// A big figure leading a money row, such as a commission rate.
+.a4a-home-money__lead {
+	flex-shrink: 0;
+	min-width: 76px;
+	font-family: var(--dashboard-h1__font-family);
+	font-size: 32px;
+	line-height: 40px;
+}
+
+// Something to fix before money arrives, inside the money card.
+.a4a-home-money__notice {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: space-between;
+	gap: 4px 16px;
+	margin-top: auto;
+	padding: 8px 12px;
+	border-radius: 4px;
+	background: var(--wpds-color-background-surface-warning-weak, #fcf9e8);
+}
+
+// Approved: how to earn, beside the welcome letter.
+.a4a-home-earn {
+	height: 100%;
+}
+
+.a4a-home-earn__body {
+	display: flex;
+	flex-direction: column;
+	gap: 12px;
+	height: 100%;
+	box-sizing: border-box;
+	padding: 24px;
+
+	h3,
+	p {
+		margin: 0;
+	}
+
+	.a4a-home-money__row-inner {
+		align-items: center;
+		gap: 12px;
+	}
+}
+
+.a4a-home-earn__action {
 	margin-top: auto;
 }

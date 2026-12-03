@@ -245,6 +245,17 @@ export interface Agency {
 		/** Store sales behind the WooPayments share. */
 		woopayments_tpv: number;
 	};
+	/**
+	 * Proposed: commission for closed quarters before last quarter, oldest first, so Home can
+	 * chart more than the two quarters the referrals and WooPayments endpoints carry. Not sent
+	 * by the API yet; only the dashboard's prototype controls fill it in.
+	 */
+	commission_history?: {
+		/** Like `2026-Q2`. */
+		quarter: string;
+		referrals: number;
+		woopayments: number;
+	}[];
 	approval_status?: AgencyApprovalStatus | '';
 	/** False while an unpaid invoice or a missing payment method blocks new licenses. */
 	can_issue_licenses?: boolean;

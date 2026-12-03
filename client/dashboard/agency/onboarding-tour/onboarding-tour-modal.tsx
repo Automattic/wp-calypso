@@ -1,6 +1,7 @@
 import { useRouter } from '@tanstack/react-router';
 import {
 	Button,
+	__experimentalHStack as HStack,
 	__experimentalHeading as Heading,
 	Modal,
 	__experimentalVStack as VStack,
@@ -10,17 +11,18 @@ import { getScrollContainer } from '@wordpress/dom';
 import { __ } from '@wordpress/i18n';
 import { close } from '@wordpress/icons';
 import clsx from 'clsx';
-import { useEffect, useMemo, useRef } from 'react';
-import { ButtonStack } from '../../components/button-stack';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { useAuth } from '../../app/auth';
 import { Notice } from '../../components/notice';
 import PageDots from '../../components/page-dots';
 import { Text } from '../../components/text';
 import NewTabLabel from '../components/new-tab-label';
 import glow from './images/tour/glow.jpg';
+import { PATTERNS, TEAM } from './partner-team';
 import { getOnboardingTourSections } from './sections';
+import WelcomeVideo from './welcome-video';
 import type { OnboardingTourLinks, OnboardingTourSectionId } from './sections';
 import type { RecordTracksEvent } from '../tiers/types';
-import type { ReactNode } from 'react';
 
 import './style.scss';
 
@@ -38,7 +40,8 @@ export interface OnboardingTourModalProps {
 }
 
 /**
- * The agency welcome tour: a section list beside one section at a time.
+ * The agency welcome tour, one section at a time: its drawing, its text and its own call to
+ * action, with Previous, the section dots and Next along the bottom.
  */
 export default function OnboardingTourModal( {
 	links,
@@ -52,7 +55,14 @@ export default function OnboardingTourModal( {
 	recordTracksEvent,
 }: OnboardingTourModalProps ) {
 	const isMobile = useViewportMatch( 'small', '<' );
-	const sections = useMemo( () => getOnboardingTourSections( links ), [ links ] );
+	const { user } = useAuth();
+	const firstName = user?.display_name?.split( ' ' )[ 0 ];
+	const sections = useMemo(
+		() => getOnboardingTourSections( links, firstName ),
+		[ links, firstName ]
+	);
+	// One signup pattern a visit behind the video, as on the signup form.
+	const videoArt = useMemo( () => PATTERNS[ Math.floor( Math.random() * PATTERNS.length ) ], [] );
 
 	const currentIndex = sections.findIndex( ( { id } ) => id === currentSectionId );
 	const currentSection = sections[ currentIndex ];
@@ -92,6 +102,36 @@ export default function OnboardingTourModal( {
 		};
 	}, [ router ] );
 
+	// The line above the buttons shows only when this section's own content runs under them.
+	// Every section is as tall as the longest, so the modal can scroll on empty space.
+	const [ isScrollable, setIsScrollable ] = useState( false );
+	useEffect( () => {
+		const tour = tourRef.current;
+		const container = tour?.closest< HTMLElement >( '.components-modal__content' );
+		if ( ! tour || ! container ) {
+			return;
+		}
+		const check = () => {
+			const content = tour.querySelector( '.a4a-onboarding-tour-slide.is-current > *' );
+			const actions = tour.querySelector( '.a4a-onboarding-tour-actions' );
+			if ( ! content || ! actions ) {
+				return;
+			}
+			setIsScrollable(
+				content.getBoundingClientRect().bottom > actions.getBoundingClientRect().top + 1
+			);
+		};
+		check();
+		const observer = new ResizeObserver( check );
+		observer.observe( tour );
+		observer.observe( container );
+		container.addEventListener( 'scroll', check, { passive: true } );
+		return () => {
+			observer.disconnect();
+			container.removeEventListener( 'scroll', check );
+		};
+	}, [ currentSectionId ] );
+
 	const onNext = () => {
 		recordTracksEvent( 'calypso_a4a_onboarding_tour_next_benefit_click', {
 			section: currentSectionId,
@@ -99,66 +139,94 @@ export default function OnboardingTourModal( {
 		goToSection( sections[ currentIndex + 1 ].id );
 	};
 
-	// On phones the buttons stack full width, the main one first; the labels centre themselves
-	// in the stretched buttons.
-	const label = ( text: string ) => (
-		<span className="a4a-onboarding-tour-button-label">{ text }</span>
-	);
+	const onPrevious = () => {
+		recordTracksEvent( 'calypso_a4a_onboarding_tour_previous_click', {
+			section: currentSectionId,
+		} );
+		goToSection( sections[ currentIndex - 1 ].id );
+	};
 
-	let primaryAction: ReactNode;
-	let secondaryAction: ReactNode = null;
-	if ( isLastSection ) {
-		primaryAction = (
-			<Button
-				variant="primary"
-				isBusy={ isSchedulingCall }
-				disabled={ isSchedulingCall }
-				onClick={ () => {
-					recordTracksEvent( 'calypso_a4a_overview_growth_accelerator_schedule_call_click' );
-					onScheduleCall();
-				} }
-			>
-				<span className="a4a-onboarding-tour-button-label">
-					<NewTabLabel>{ __( 'Schedule a call' ) }</NewTabLabel>
-				</span>
-			</Button>
-		);
-		secondaryAction = (
-			<Button
-				variant="secondary"
-				onClick={ () => {
-					recordTracksEvent( 'calypso_a4a_onboarding_tour_end_tour_click' );
-					onClose();
-				} }
-			>
-				{ label( __( 'End tour' ) ) }
-			</Button>
-		);
-	} else {
-		primaryAction = (
-			<Button variant="primary" onClick={ onNext }>
-				{ label( currentSection.nextLabel ?? __( 'Next benefit' ) ) }
-			</Button>
-		);
-		if ( currentSection.explore ) {
-			const { label: exploreLabel, href } = currentSection.explore;
-			secondaryAction = (
+	const onDone = () => {
+		recordTracksEvent( 'calypso_a4a_onboarding_tour_end_tour_click' );
+		onClose();
+	};
+
+	// Each section's own call to action, under its text: leave for that screen, or book the call.
+	const getSectionAction = ( section: ( typeof sections )[ number ], isLast: boolean ) => {
+		if ( isLast ) {
+			return (
 				<Button
 					variant="secondary"
-					isBusy={ isExploring }
-					disabled={ isExploring }
+					isBusy={ isSchedulingCall }
+					disabled={ isSchedulingCall }
 					onClick={ () => {
-						recordTracksEvent( 'calypso_a4a_onboarding_tour_explore_feature_click', {
-							section: currentSectionId,
-						} );
-						onExplore( currentSectionId, href );
+						recordTracksEvent( 'calypso_a4a_overview_growth_accelerator_schedule_call_click' );
+						onScheduleCall();
 					} }
 				>
-					{ label( exploreLabel ) }
+					<NewTabLabel>{ __( 'Schedule a call' ) }</NewTabLabel>
 				</Button>
 			);
 		}
-	}
+		if ( ! section.explore ) {
+			return null;
+		}
+		const { label: exploreLabel, href } = section.explore;
+		return (
+			<Button
+				variant="secondary"
+				isBusy={ isExploring }
+				disabled={ isExploring }
+				onClick={ () => {
+					recordTracksEvent( 'calypso_a4a_onboarding_tour_explore_feature_click', {
+						section: section.id,
+					} );
+					onExplore( section.id, href );
+				} }
+			>
+				{ exploreLabel }
+			</Button>
+		);
+	};
+
+	// There's nothing before the first section, so Previous is hidden there; it keeps its
+	// space so the dots and Next don't shift.
+	const previousButton = (
+		<Button
+			className={ clsx( 'a4a-onboarding-tour-nav', { 'is-hidden': currentIndex === 0 } ) }
+			variant="secondary"
+			disabled={ currentIndex === 0 }
+			aria-hidden={ currentIndex === 0 }
+			onClick={ onPrevious }
+		>
+			{ __( 'Previous' ) }
+		</Button>
+	);
+	const nextButton = isLastSection ? (
+		<Button className="a4a-onboarding-tour-nav" variant="primary" onClick={ onDone }>
+			{ __( 'Done' ) }
+		</Button>
+	) : (
+		<Button className="a4a-onboarding-tour-nav" variant="primary" onClick={ onNext }>
+			{ currentSection.nextLabel ?? __( 'Next' ) }
+		</Button>
+	);
+
+	// The only way between sections now the list beside them is gone.
+	const dots = (
+		<PageDots
+			count={ sections.length }
+			current={ currentIndex }
+			label={ __( 'Tour sections' ) }
+			getDotLabel={ ( index ) => sections[ index ].title }
+			onChange={ ( index ) => {
+				recordTracksEvent( 'calypso_onboarding_tour_modal_section_menu_item_swipe', {
+					section: sections[ index ].id,
+				} );
+				goToSection( sections[ index ].id );
+			} }
+		/>
+	);
 
 	return (
 		<Modal
@@ -171,38 +239,12 @@ export default function OnboardingTourModal( {
 			__experimentalHideHeader
 		>
 			<div className="a4a-onboarding-tour" ref={ tourRef }>
-				{ ! isMobile && (
-					<div className="a4a-onboarding-tour-aside">
-						<VStack
-							as="nav"
-							spacing={ 1 }
-							justify="flex-start"
-							expanded={ false }
-							aria-label={ __( 'Tour sections' ) }
-						>
-							{ sections.map( ( section ) => (
-								<Button
-									key={ section.id }
-									variant="tertiary"
-									__next40pxDefaultSize
-									isPressed={ section.id === currentSectionId }
-									aria-current={ section.id === currentSectionId ? 'step' : undefined }
-									onClick={ () => {
-										recordTracksEvent( 'calypso_onboarding_tour_modal_section_menu_item_click', {
-											section: section.id,
-										} );
-										goToSection( section.id );
-									} }
-								>
-									{ section.title }
-								</Button>
-							) ) }
-						</VStack>
-					</div>
-				) }
-
 				<div className="a4a-onboarding-tour-main">
-					<div className="a4a-onboarding-tour-close">
+					<div
+						className={ clsx( 'a4a-onboarding-tour-close', {
+							'is-on-video': currentSection.video,
+						} ) }
+					>
 						<Button
 							icon={ close }
 							label={ __( 'Close' ) }
@@ -226,6 +268,19 @@ export default function OnboardingTourModal( {
 								alt=""
 							/>
 						) ) }
+						{ currentSection.video && (
+							<WelcomeVideo
+								className="a4a-onboarding-tour-video"
+								autoPlay
+								art={ videoArt }
+								team={ TEAM }
+								onItemClick={ () =>
+									recordTracksEvent( 'calypso_onboarding_tour_modal_video_play', {
+										section: currentSection.id,
+									} )
+								}
+							/>
+						) }
 					</div>
 					<div className="a4a-onboarding-tour-content">
 						<VStack spacing={ 4 } justify="flex-start">
@@ -251,38 +306,42 @@ export default function OnboardingTourModal( {
 													) ) }
 												</VStack>
 												{ section.hint && <Notice variant="info">{ section.hint }</Notice> }
+												{ getSectionAction(
+													section,
+													section.id === sections[ sections.length - 1 ].id
+												) && (
+													<div>
+														{ getSectionAction(
+															section,
+															section.id === sections[ sections.length - 1 ].id
+														) }
+													</div>
+												) }
 											</VStack>
 										</div>
 									) ) }
 								</div>
 							</VStack>
 
-							<div className="a4a-onboarding-tour-actions">
+							<div
+								className={ clsx( 'a4a-onboarding-tour-actions', {
+									'is-scrollable': isScrollable,
+								} ) }
+							>
 								{ isMobile ? (
-									<VStack spacing={ 2 }>
-										{ primaryAction }
-										{ secondaryAction }
-										<PageDots
-											count={ sections.length }
-											current={ currentIndex }
-											label={ __( 'Tour sections' ) }
-											getDotLabel={ ( index ) => sections[ index ].title }
-											onChange={ ( index ) => {
-												recordTracksEvent(
-													'calypso_onboarding_tour_modal_section_menu_item_swipe',
-													{
-														section: sections[ index ].id,
-													}
-												);
-												goToSection( sections[ index ].id );
-											} }
-										/>
+									<VStack spacing={ 3 }>
+										{ dots }
+										<HStack justify="space-between">
+											{ previousButton }
+											{ nextButton }
+										</HStack>
 									</VStack>
 								) : (
-									<ButtonStack justify="flex-end">
-										{ secondaryAction }
-										{ primaryAction }
-									</ButtonStack>
+									<HStack justify="space-between" alignment="center">
+										{ previousButton }
+										{ dots }
+										{ nextButton }
+									</HStack>
 								) }
 							</div>
 						</VStack>

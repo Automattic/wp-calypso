@@ -5,6 +5,7 @@
  * account. Strings aren't translated on purpose, since this never ships.
  */
 import {
+	EARNINGS_SCENARIOS,
 	isPrototypeControlsEnabled,
 	PROTOTYPE_TIER_LABELS,
 	readPrototypeControlsRecord,
@@ -21,7 +22,8 @@ import './style.scss';
 type PresetId =
 	| 'real'
 	| 'day-one'
-	| 'band-closed'
+	| 'call-booked'
+	| 'call-done'
 	| 'approved-new'
 	| 'quiet'
 	| 'few-sales'
@@ -37,7 +39,7 @@ const NEW: PrototypeOverrides = {
 	influencedRevenue: 0,
 	partnerManager: false,
 	directoryListing: false,
-	welcomeBandClosed: false,
+	call: 'none',
 	earnings: 'none',
 };
 
@@ -49,14 +51,19 @@ const PRESETS: {
 	{ id: 'real', label: 'Real account', overrides: {} },
 	{ id: 'day-one', label: 'Day 1, in review', overrides: { ...NEW, approvalStatus: 'pending' } },
 	{
-		id: 'band-closed',
-		label: 'In review, band closed',
-		overrides: { ...NEW, approvalStatus: 'pending', daysSinceJoined: 1, welcomeBandClosed: true },
-	},
-	{
 		id: 'approved-new',
 		label: 'Approved, week 1',
 		overrides: { ...NEW, approvalStatus: 'approved', daysSinceJoined: 2 },
+	},
+	{
+		id: 'call-booked',
+		label: 'Approved, call booked',
+		overrides: { ...NEW, approvalStatus: 'approved', daysSinceJoined: 2, call: 'booked' },
+	},
+	{
+		id: 'call-done',
+		label: 'Approved, after the call',
+		overrides: { ...NEW, approvalStatus: 'approved', daysSinceJoined: 9, call: 'done' },
 	},
 	{
 		id: 'quiet',
@@ -115,6 +122,7 @@ const PRESETS: {
 			influencedRevenue: 12400,
 			influencedRevenueSources: { referrals: 3000, purchases: 9400, storeSales: 0 },
 			directoryListing: true,
+			earnings: 'referrals-only',
 		},
 	},
 	{
@@ -433,27 +441,23 @@ function PrototypeControls() {
 								onChange={ ( value ) => setField( 'directoryListing', fromToggle( value ) ) }
 							/>
 							<Choice
-								label="Welcome band"
-								value={ toggle( o.welcomeBandClosed, 'closed', 'open' ) }
+								label="Free call"
+								value={ o.call }
 								options={ [
-									{ value: 'open', label: 'Not closed' },
-									{ value: 'closed', label: 'Closed' },
+									{ value: 'none' as const, label: 'Not booked' },
+									{ value: 'booked' as const, label: 'Booked' },
+									{ value: 'done' as const, label: 'Held' },
 								] }
-								onChange={ ( value ) =>
-									setField(
-										'welcomeBandClosed',
-										value === undefined ? undefined : value === 'closed'
-									)
-								}
+								onChange={ ( value ) => setField( 'call', value ) }
 							/>
 							<Choice
 								label="Earnings"
 								value={ o.earnings }
 								options={ [
-									{ value: 'none', label: 'None yet' },
-									{ value: 'few', label: '2 referrals and 1 store' },
-									{ value: 'partner', label: '3 referrals and 1 busy store' },
-									{ value: 'sample', label: 'Referrals and 3 stores' },
+									{ value: 'none' as const, label: 'None yet' },
+									...(
+										Object.keys( EARNINGS_SCENARIOS ) as ( keyof typeof EARNINGS_SCENARIOS )[]
+									 ).map( ( value ) => ( { value, label: EARNINGS_SCENARIOS[ value ].label } ) ),
 								] }
 								onChange={ ( value ) => setField( 'earnings', value ) }
 							/>

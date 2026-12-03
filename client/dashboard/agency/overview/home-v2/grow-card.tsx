@@ -7,11 +7,36 @@ import { getContent, type GrowthItem } from '../growth-card';
 import { MoneyCard, MoneyRow } from './money-card';
 import type { AgencyTierType, RecordTracksEvent } from '../../tiers/types';
 
-type Links = Parameters< typeof getContent >[ 2 ];
+export type Links = Parameters< typeof getContent >[ 2 ];
+
+/** The ways to grow for this tier, without the ones this user can't act on. */
+export function getGrowItems(
+	tierId: AgencyTierType | undefined,
+	links: Links,
+	capabilities?: string[],
+	hasPartnerDirectoryListing?: boolean
+) {
+	const tier = getCurrentAgencyTier( tierId );
+	const content = getContent( false, tier?.level ?? 0, links, hasPartnerDirectoryListing );
+	const canActOn = ( item: GrowthItem ) => {
+		if ( ! item.requiredCapability || ! capabilities ) {
+			return true;
+		}
+		const required = Array.isArray( item.requiredCapability )
+			? item.requiredCapability
+			: [ item.requiredCapability ];
+		return required.some( ( capability ) => capabilities.includes( capability ) );
+	};
+	return {
+		title: content.title,
+		description: content.description,
+		items: content.items.filter( canActOn ),
+	};
+}
 
 /**
- * The third Home card beside the money pair: how far to the next tier, and the ways there as
- * rows that open each page. The same paths as the full-width growth card, in a third of the width.
+ * Premier's Home card beside the money pair: no tier left to reach, so the ways to get the most
+ * from it. Below Premier the ways to grow are rows of the influenced revenue card instead.
  */
 export default function GrowCard( {
 	tierId,
@@ -29,17 +54,8 @@ export default function GrowCard( {
 	recordTracksEvent?: RecordTracksEvent;
 } ) {
 	const tier = getCurrentAgencyTier( tierId );
-	const content = getContent( false, tier?.level ?? 0, links, hasPartnerDirectoryListing );
-	const canActOn = ( item: GrowthItem ) => {
-		if ( ! item.requiredCapability || ! capabilities ) {
-			return true;
-		}
-		const required = Array.isArray( item.requiredCapability )
-			? item.requiredCapability
-			: [ item.requiredCapability ];
-		return required.some( ( capability ) => capabilities.includes( capability ) );
-	};
-	const items = content.items.filter( canActOn );
+	const content = getGrowItems( tierId, links, capabilities, hasPartnerDirectoryListing );
+	const items = content.items;
 	if ( ! items.length ) {
 		return null;
 	}
