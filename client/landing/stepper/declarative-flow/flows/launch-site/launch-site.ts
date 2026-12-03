@@ -346,15 +346,19 @@ const launchSiteFlow: FlowV2< typeof initialize > = {
 				// WordPress.com refuses to launch a preview site nobody has bought: buying its plan at
 				// checkout launches it, so with a plan in the cart the flow goes on to checkout. Without
 				// one, such as Free picked, the refusal stands, and the plans are offered again.
-				await launchSite( siteId ).catch( ( error ) => {
-					const isBuyingPlan =
-						stepSlugs.includes( STEPS.UNIFIED_PLANS.slug ) && !! getPlanCartItem();
-					if ( error?.error !== 'preview_site_unpaid' || ! isBuyingPlan ) {
-						throw error;
+				const launched = await launchSite( siteId ).then(
+					() => true,
+					( error ) => {
+						const isBuyingPlan =
+							stepSlugs.includes( STEPS.UNIFIED_PLANS.slug ) && !! getPlanCartItem();
+						if ( error?.error !== 'preview_site_unpaid' || ! isBuyingPlan ) {
+							throw error;
+						}
+						return false;
 					}
-				} );
+				);
 
-				return { siteSlug: launchParams.siteSlug };
+				return { siteSlug: launchParams.siteSlug, launched };
 			} );
 
 			return navigate( STEPS.PROCESSING.slug );
@@ -398,7 +402,7 @@ const launchSiteFlow: FlowV2< typeof initialize > = {
 		};
 
 		// The site is already live, so nothing here may keep the user from moving on.
-		const finishLaunch = async () => {
+		const finishLaunch = async ( launched: boolean ) => {
 			const launchDestination = getLaunchDestination( launchParams );
 			let cartItems: MinimalRequestCartProduct[] | null;
 			let mappingDomain: string | null = null;
@@ -443,7 +447,9 @@ const launchSiteFlow: FlowV2< typeof initialize > = {
 			setSignupCompleteSlug( launchParams.siteSlug );
 			setSignupCompleteFlowName( LAUNCH_SITE_FLOW );
 
-			return window.location.replace( getLaunchCheckoutUrl( launchParams, destination ) );
+			return window.location.replace(
+				getLaunchCheckoutUrl( launchParams, destination, { launched } )
+			);
 		};
 
 		const submit: SubmitHandler< typeof initialize > = ( submittedStep ) => {
@@ -539,7 +545,11 @@ const launchSiteFlow: FlowV2< typeof initialize > = {
 						return launch();
 					}
 
-					return finishLaunch();
+					const isLaunchRefused =
+						providedDependencies?.processingResult === ProcessingResult.SUCCESS &&
+						providedDependencies.launched === false;
+
+					return finishLaunch( ! isLaunchRefused );
 				}
 			}
 		};
