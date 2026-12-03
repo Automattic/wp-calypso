@@ -298,8 +298,6 @@ export default defineConfig( [
 			'agency/sites/site/test/overview.test.tsx',
 			'app-dotcom/routes/sites/site/backups/test/index.test.tsx',
 			'app-dotcom/routes/sites/site/domains/test/index.test.tsx',
-			'app-dotcom/routes/sites/site/performance/test/layout.test.tsx',
-			'app-dotcom/routes/sites/site/plans/test/index.test.tsx',
 			'app-dotcom/routes/sites/site/settings/repositories/connect/test/index.test.tsx',
 			'app-dotcom/routes/sites/site/settings/repositories/manage/deployment/test/index.test.tsx',
 			'app/test/layout.test.tsx',

@@ -143,6 +143,8 @@ async function isOwnerAwaitingAtomicTransfer( site: Site ) {
 	}
 }
 
+const SiteError = lazyRouteComponent( () => import( '../../app-dotcom/routes/sites/site/error' ) );
+
 export const siteRoute = createRoute( {
 	head: ( { loaderData }: { loaderData?: { site: Site } } ) => ( {
 		meta: [
@@ -254,11 +256,13 @@ export const siteRoute = createRoute( {
 
 		return { site };
 	},
-	errorComponent: lazyRouteComponent( () => import( '../../app-dotcom/routes/sites/site/error' ) ),
+	errorComponent: ( { error } ) => (
+		<SiteError error={ error } siteSlug={ siteRoute.useParams().siteSlug } />
+	),
 } ).lazy( () =>
 	import( '../../app-dotcom/routes/sites/site/layout' ).then( ( d ) =>
 		createLazyRoute( 'site' )( {
-			component: d.default,
+			component: () => <d.default siteSlug={ siteRoute.useParams().siteSlug } />,
 		} )
 	)
 );
@@ -375,7 +379,7 @@ export const siteDeploymentsRoute = createRoute( {
 } ).lazy( () =>
 	import( '../../app-dotcom/routes/sites/site/deployments/layout' ).then( ( d ) =>
 		createLazyRoute( 'site-deployments' )( {
-			component: d.default,
+			component: () => <d.default siteSlug={ siteRoute.useParams().siteSlug } />,
 		} )
 	)
 );
@@ -390,7 +394,7 @@ export const siteDeploymentsListRoute = createRoute( {
 } ).lazy( () =>
 	import( '../../app-dotcom/routes/sites/site/deployments' ).then( ( d ) =>
 		createLazyRoute( 'site-deployments-list' )( {
-			component: d.default,
+			component: () => <d.default siteSlug={ siteRoute.useParams().siteSlug } />,
 		} )
 	)
 );
@@ -409,7 +413,7 @@ export const siteMonitoringRoute = createRoute( {
 } ).lazy( () =>
 	import( '../../app-dotcom/routes/sites/site/monitoring' ).then( ( d ) =>
 		createLazyRoute( 'site-monitoring' )( {
-			component: d.default,
+			component: () => <d.default siteSlug={ siteRoute.useParams().siteSlug } />,
 		} )
 	)
 );
@@ -544,7 +548,7 @@ export const siteScanActiveThreatsRoute = createRoute( {
 } ).lazy( () =>
 	import( '../../app-dotcom/routes/sites/site/scan' ).then( ( d ) =>
 		createLazyRoute( 'site-scan-active-threats' )( {
-			component: () => <d.default scanTab="active" />,
+			component: () => <d.default siteSlug={ siteRoute.useParams().siteSlug } scanTab="active" />,
 		} )
 	)
 );
@@ -562,7 +566,7 @@ export const siteScanHistoryRoute = createRoute( {
 } ).lazy( () =>
 	import( '../../app-dotcom/routes/sites/site/scan' ).then( ( d ) =>
 		createLazyRoute( 'site-scan-history' )( {
-			component: () => <d.default scanTab="history" />,
+			component: () => <d.default siteSlug={ siteRoute.useParams().siteSlug } scanTab="history" />,
 		} )
 	)
 );
@@ -596,7 +600,7 @@ export const siteBackupsRoute = createRoute( {
 } ).lazy( () =>
 	import( '../../app-dotcom/routes/sites/site/backups/layout' ).then( ( d ) =>
 		createLazyRoute( 'site-backups' )( {
-			component: d.default,
+			component: () => <d.default siteSlug={ siteRoute.useParams().siteSlug } />,
 		} )
 	)
 );
@@ -607,7 +611,7 @@ export const siteBackupsIndexRoute = createRoute( {
 } ).lazy( () =>
 	import( '../../app-dotcom/routes/sites/site/backups' ).then( ( d ) =>
 		createLazyRoute( 'site-backups-index' )( {
-			component: d.default,
+			component: () => <d.default siteSlug={ siteRoute.useParams().siteSlug } />,
 		} )
 	)
 );
@@ -630,7 +634,10 @@ export const siteBackupDetailIndexRoute = createRoute( {
 } ).lazy( () =>
 	import( '../../app-dotcom/routes/sites/site/backups' ).then( ( d ) =>
 		createLazyRoute( 'site-backup-detail' )( {
-			component: d.default,
+			component: () => {
+				const { siteSlug, rewindId } = siteBackupDetailRoute.useParams();
+				return <d.default siteSlug={ siteSlug } rewindId={ rewindId } />;
+			},
 		} )
 	)
 );
@@ -648,7 +655,10 @@ export const siteBackupRestoreRoute = createRoute( {
 } ).lazy( () =>
 	import( '../../app-dotcom/routes/sites/site/backups/backup/restore' ).then( ( d ) =>
 		createLazyRoute( 'site-backup-restore' )( {
-			component: d.default,
+			component: () => {
+				const { siteSlug, rewindId } = siteBackupRestoreRoute.useParams();
+				return <d.default siteSlug={ siteSlug } rewindId={ rewindId } />;
+			},
 		} )
 	)
 );
@@ -672,7 +682,10 @@ export const siteBackupDownloadRoute = createRoute( {
 } ).lazy( () =>
 	import( '../../app-dotcom/routes/sites/site/backups/backup/download' ).then( ( d ) =>
 		createLazyRoute( 'site-backup-download' )( {
-			component: d.default,
+			component: () => {
+				const { siteSlug, rewindId } = siteBackupDownloadRoute.useParams();
+				return <d.default siteSlug={ siteSlug } rewindId={ rewindId } />;
+			},
 		} )
 	)
 );
@@ -705,7 +718,7 @@ export const siteDomainsRoute = createRoute( {
 } ).lazy( () =>
 	import( '../../app-dotcom/routes/sites/site/domains' ).then( ( d ) =>
 		createLazyRoute( 'site-domains' )( {
-			component: d.default,
+			component: () => <d.default siteSlug={ siteRoute.useParams().siteSlug } />,
 		} )
 	)
 );
@@ -725,7 +738,7 @@ export const sitePerformanceRoute = createRoute( {
 } ).lazy( () =>
 	import( '../../app-dotcom/routes/sites/site/performance/layout' ).then( ( d ) =>
 		createLazyRoute( 'site-performance' )( {
-			component: d.default,
+			component: () => <d.default siteSlug={ siteRoute.useParams().siteSlug } />,
 		} )
 	)
 );
@@ -1982,7 +1995,7 @@ export const sitePlansRoute = createRoute( {
 } ).lazy( () =>
 	import( '../../app-dotcom/routes/sites/site/plans' ).then( ( d ) =>
 		createLazyRoute( 'site-plans' )( {
-			component: d.default,
+			component: () => <d.default siteSlug={ siteRoute.useParams().siteSlug } />,
 		} )
 	)
 );
