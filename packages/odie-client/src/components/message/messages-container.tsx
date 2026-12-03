@@ -41,12 +41,13 @@ import ChatMessage from '.';
 import type { CurrentUser, HumanSupportChatValues, Message } from '../../types';
 interface ChatMessagesProps {
 	currentUser: CurrentUser;
+	setInputHint: ( hint: string | null ) => void;
 }
 
 // How long going straight to a human waits for the chat client before giving up.
 export const CHAT_CLIENT_TIMEOUT_MS = 15000;
 
-export const MessagesContainer = ( { currentUser }: ChatMessagesProps ) => {
+export const MessagesContainer = ( { currentUser, setInputHint }: ChatMessagesProps ) => {
 	const {
 		chat,
 		addMessage,
@@ -308,6 +309,7 @@ export const MessagesContainer = ( { currentUser }: ChatMessagesProps ) => {
 							request={ pendingHumanSupportRequest }
 							startChat={ startRoutedChat }
 							dismiss={ () => setPendingHumanSupportRequest( null ) }
+							setInputHint={ setInputHint }
 						/>
 					) }
 					{ chat.provider.startsWith( 'zendesk' ) && (
