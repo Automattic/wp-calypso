@@ -53,12 +53,11 @@ export function WooHumanSupportRoutingStep( {
 	request,
 	startChat,
 	dismiss,
-	setInputHint,
 }: HumanSupportRoutingStepProps ) {
 	const { data: handoff, isPending } = useWooHandoff();
 	const wooHandoff = handoff?.merchant ?? null;
 	const recordTracksEvent = useHelpCenterTracksEvent();
-	const { chat, isChatLoaded } = useOdieAssistantContext();
+	const { chat, isChatLoaded, setHumanSupportInputHint } = useOdieAssistantContext();
 	const [ ticket, setTicket ] = useState< {
 		plan: WooTicketPlan;
 		rowId: number;
@@ -212,7 +211,7 @@ export function WooHumanSupportRoutingStep( {
 	// as a loop, so the message box points to the questions while they're open.
 	const isAskingQuestions = ! isSupportBlocked && ! ticket && ! outcome && ! flagsDecision;
 	useEffect( () => {
-		setInputHint(
+		setHumanSupportInputHint(
 			isAskingQuestions
 				? __(
 						'Please answer the questions above so your request can be forwarded',
@@ -220,7 +219,7 @@ export function WooHumanSupportRoutingStep( {
 					)
 				: null
 		);
-	}, [ isAskingQuestions, setInputHint ] );
+	}, [ isAskingQuestions, setHumanSupportInputHint ] );
 
 	const onContinue = () => {
 		if ( ! canContinue ) {

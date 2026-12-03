@@ -11,6 +11,7 @@ import type { HumanSupportRequest } from '@automattic/odie-client';
 let mockHandoff: { data?: WooHandoff; isPending: boolean };
 let mockIsChatLoaded = true;
 const mockRecordTracksEvent = vi.fn();
+const mockSetInputHint = vi.fn();
 
 vi.mock( '../../data/use-woo-handoff', () => ( {
 	useWooHandoff: () => mockHandoff,
@@ -32,6 +33,7 @@ vi.mock( '@automattic/odie-client', () => ( {
 			messages: [ { role: 'user', type: 'message', content: 'I need help with my store' } ],
 		},
 		isChatLoaded: mockIsChatLoaded,
+		setHumanSupportInputHint: mockSetInputHint,
 	} ),
 } ) );
 
@@ -79,7 +81,6 @@ const request: HumanSupportRequest = {
 
 const startChat = vi.fn();
 const dismiss = vi.fn();
-const setInputHint = vi.fn();
 
 const renderStep = ( humanSupportRequest = request ) => {
 	const queryClient = new QueryClient( { defaultOptions: { mutations: { retry: false } } } );
@@ -89,7 +90,6 @@ const renderStep = ( humanSupportRequest = request ) => {
 			request={ humanSupportRequest }
 			startChat={ startChat }
 			dismiss={ dismiss }
-			setInputHint={ setInputHint }
 		/>,
 		{
 			wrapper: ( { children } ) => (
@@ -445,7 +445,6 @@ describe( 'WooHumanSupportRoutingStep', () => {
 				request={ unknownCharge }
 				startChat={ startChat }
 				dismiss={ dismiss }
-				setInputHint={ setInputHint }
 			/>
 		);
 
@@ -496,7 +495,6 @@ describe( 'WooHumanSupportRoutingStep', () => {
 				request={ accountRecovery }
 				startChat={ startChat }
 				dismiss={ dismiss }
-				setInputHint={ setInputHint }
 			/>
 		);
 
@@ -528,7 +526,7 @@ describe( 'WooHumanSupportRoutingStep', () => {
 	it( 'points the message box to its questions', () => {
 		renderStep();
 
-		expect( setInputHint ).toHaveBeenLastCalledWith(
+		expect( mockSetInputHint ).toHaveBeenLastCalledWith(
 			'Please answer the questions above so your request can be forwarded'
 		);
 	} );
@@ -540,7 +538,7 @@ describe( 'WooHumanSupportRoutingStep', () => {
 		await userEvent.click( continueButton() );
 
 		expect( await screen.findByText( 'Request sent' ) ).toBeInTheDocument();
-		expect( setInputHint ).toHaveBeenLastCalledWith( null );
+		expect( mockSetInputHint ).toHaveBeenLastCalledWith( null );
 	} );
 
 	describe( 'files a ticket', () => {

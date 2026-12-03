@@ -202,9 +202,7 @@ export const OdieAssistantProvider: React.FC< OdieAssistantProviderProps > = ( {
 		);
 	}, [] );
 	const setHumanSupportInputHint = useCallback( ( inputHint: string | null ) => {
-		setPendingHumanSupport( ( pending ) =>
-			pending && pending.inputHint !== inputHint ? { ...pending, inputHint } : pending
-		);
+		setPendingHumanSupport( ( pending ) => pending && { ...pending, inputHint } );
 	}, [] );
 
 	const clearChat = useCallback( () => {
