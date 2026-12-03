@@ -4,6 +4,7 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { vi } from 'vitest';
+import { gaRecordEvent } from 'calypso/lib/analytics/ga';
 import StatsListItem from '../stats-list-item';
 
 vi.mock( '@automattic/calypso-router', () => ( { default: vi.fn() } ) );
@@ -44,6 +45,7 @@ describe( 'StatsListItem row click', () => {
 		await userEvent.click( screen.getByRole( 'button' ) );
 
 		expect( openSpy ).not.toHaveBeenCalled();
+		expect( gaRecordEvent ).not.toHaveBeenCalled();
 	} );
 
 	it( 'renders the label as a link for an http(s) link', () => {
