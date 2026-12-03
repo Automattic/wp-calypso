@@ -293,14 +293,12 @@ describe( 'upgrade plan', () => {
 		} );
 		expect( parseCreditSnapshot( snapshot, 123 ) ).toEqual( snapshot );
 		expect( buildLiveCreditsStatus( snapshot ).upgrade ).toEqual( {
-			planTier: 'premium',
 			monthlyCredits: 30000,
 			planName: 'Premium',
 		} );
 	} );
 
 	it.each( [
-		[ 'an unknown plan', { upgrade_plan_tier: 'enterprise', upgrade_credits_limit: 30000 } ],
 		[ 'no more credits than now', { upgrade_plan_tier: 'commerce', upgrade_credits_limit: 2500 } ],
 		[ 'no allowance', { upgrade_plan_tier: 'premium' } ],
 	] )( 'drops an upgrade plan with %s and keeps the balance', ( _label, upgrade ) => {

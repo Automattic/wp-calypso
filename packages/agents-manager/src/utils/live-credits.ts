@@ -35,7 +35,7 @@ export interface CreditSnapshot {
 	 * The next plan up with more monthly credits, and that allowance. Both or neither: absent on Business and
 	 * Commerce, since no plan has more credits, and from older snapshots.
 	 */
-	upgrade_plan_tier?: CreditsPlanTier;
+	upgrade_plan_tier?: string;
 	upgrade_credits_limit?: number;
 	/** That plan's name in the user's language, e.g. "Premium", when the server can name it. */
 	upgrade_plan_name?: string;
@@ -57,12 +57,6 @@ function isCreditAmount( value: unknown ): value is number {
 	return typeof value === 'number' && Number.isSafeInteger( value ) && value >= 0;
 }
 
-function isCreditsPlanTier( value: unknown ): value is CreditsPlanTier {
-	return (
-		value === 'personal' || value === 'premium' || value === 'business' || value === 'commerce'
-	);
-}
-
 /** Drops an upgrade with no more credits than the site has now: the offer sells the upgrade on its credits. */
 function parseUpgrade(
 	snapshot: Record< string, unknown >,
@@ -73,7 +67,12 @@ function parseUpgrade(
 		upgrade_credits_limit: credits,
 		upgrade_plan_name: planName,
 	} = snapshot;
-	if ( ! isCreditsPlanTier( planTier ) || ! isCreditAmount( credits ) || credits <= limit ) {
+	if (
+		typeof planTier !== 'string' ||
+		! planTier ||
+		! isCreditAmount( credits ) ||
+		credits <= limit
+	) {
 		return {};
 	}
 	const name = typeof planName === 'string' ? planName.trim() : '';
@@ -165,9 +164,14 @@ export function parseCreditSnapshot( value: unknown, siteId: number ): CreditSna
 		upgrade_plan_name,
 		...balance
 	} = snapshot;
+	const isKnownTier =
+		planTier === 'personal' ||
+		planTier === 'premium' ||
+		planTier === 'business' ||
+		planTier === 'commerce';
 	return {
 		...balance,
-		...( isCreditsPlanTier( planTier ) ? { plan_tier: planTier } : {} ),
+		...( isKnownTier ? { plan_tier: planTier } : {} ),
 		...parseTopUps( snapshot, remaining, available ),
 		...parseUpgrade( snapshot, limit ),
 	} as CreditSnapshot;
@@ -221,7 +225,6 @@ export function buildLiveCreditsStatus( snapshot: CreditSnapshot ): CreditsStatu
 		...( upgradePlanTier && upgradeCredits
 			? {
 					upgrade: {
-						planTier: upgradePlanTier,
 						monthlyCredits: upgradeCredits,
 						...( upgradePlanName ? { planName: upgradePlanName } : {} ),
 					},

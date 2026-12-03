@@ -29,8 +29,8 @@ export type CreditsPool =
 interface CreditsStatusBase {
 	/** Known paid tier supplied by the server; absent for older or unsupported metadata. */
 	planTier?: CreditsPlanTier;
-	/** The plan an upgrade leads to and its monthly allowance, when the server names one, and its name when it can. */
-	upgrade?: { planTier: CreditsPlanTier; monthlyCredits: number; planName?: string };
+	/** The monthly allowance of the plan an upgrade leads to, when the server names one, and its name when it can. */
+	upgrade?: { monthlyCredits: number; planName?: string };
 	/** Overall remaining share, 0–100; drives the free-plan meter, tooltip and notice. */
 	percent: number;
 	pools: CreditsPool[];
