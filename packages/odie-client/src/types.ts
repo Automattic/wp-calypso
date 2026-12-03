@@ -128,18 +128,11 @@ type ClassificationResults = {
 	inquiry_type?: InquiryType;
 };
 
-export type OdieUserTracking = {
-	path: string;
-	time_spent: number;
-	elements_clicked: string[];
-};
-
 export type Context = {
 	nudge_id?: string | undefined;
 	section_name?: string;
 	session_id?: string;
 	site_id: number | null;
-	user_tracking?: OdieUserTracking[];
 	sources?: Source[];
 	classification_results?: ClassificationResults;
 	question_tags?: ClassificationResults;
@@ -196,7 +189,6 @@ export type Message = {
 	liked?: boolean | null;
 	rating_value?: number;
 	role: MessageRole;
-	simulateTyping?: boolean;
 	type: MessageType;
 	directEscalationSupport?: boolean;
 	created_at?: string;
