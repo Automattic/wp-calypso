@@ -18,10 +18,6 @@ import {
 import { INSTALL_STAGES } from './get-install-stage';
 import { useInstallProgress } from './use-install-progress';
 
-// Matches the wp-admin transfer wait: help is offered once the whole wait, whichever stage is
-// dragging, has outrun a healthy transfer.
-const GET_HELP_AFTER_SECONDS = 90;
-
 /**
  * The transfer wait: a heading, one sentence naming the stage the transfer is actually in, a
  * single real overall bar, and the “what to expect” card. The bar creeps inside the stage the
@@ -47,13 +43,12 @@ export default function TransferWaitCard( {
 	onGetHelp?: () => void;
 } ) {
 	const translate = useTranslate();
-	const { stage, elapsed, stageElapsed, isOverrun, isStalled, overallProgress } =
-		useInstallProgress( {
-			transferStatus,
-			fallbackStep,
-			startedAt,
-			hasTimedOut,
-		} );
+	const { stage, stageElapsed, isOverrun, isStalled, overallProgress } = useInstallProgress( {
+		transferStatus,
+		fallbackStep,
+		startedAt,
+		hasTimedOut,
+	} );
 	const stageKey = INSTALL_STAGES[ stage ].key;
 	const stageTitles = useStageTitles();
 	const sentences = useStageSentences( isPluginInstall );
@@ -92,8 +87,10 @@ export default function TransferWaitCard( {
 		waitNotice = hasTimedOut ? deadlineCopy : stalledCopy;
 	}
 
+	// Help goes with the notice: each stage decides when it is running long, on its own timing.
+	const showWaitNotice = isStalled || isOverrun;
 	const showEscape = isStalled && !! siteSlug;
-	const showGetHelp = !! onGetHelp && elapsed > GET_HELP_AFTER_SECONDS;
+	const showGetHelp = showWaitNotice && !! onGetHelp;
 
 	return (
 		<div className="transfer-wait">
@@ -102,7 +99,7 @@ export default function TransferWaitCard( {
 				<p className="transfer-wait__stage" role="status">
 					{ sentences[ stageKey ] }
 				</p>
-				{ ( isStalled || isOverrun ) && (
+				{ showWaitNotice && (
 					<p className="transfer-wait__overrun" role="status">
 						{ waitNotice }
 					</p>
