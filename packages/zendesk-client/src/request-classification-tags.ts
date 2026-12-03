@@ -13,10 +13,10 @@ type ClassificationResponse = { classification_tags?: unknown };
 
 /**
  * - `classified`: the server returned valid tags.
- * - `not_classified`: the server returned no tags, for example with classification turned off.
- * - `unsupported`: the response has no `classification_tags`, so the server can't classify.
+ * - `not_classified`: the server returned no tags, for example when the chat names no topic.
+ * - `unsupported`: the response has no `classification_tags`.
  * - `invalid`: the server returned tags that failed `sanitizeClassificationTags`.
- * - `error`: the request failed.
+ * - `error`: the request failed, for example on a server or proxy without the route yet.
  */
 export type ClassificationStatus =
 	'classified' | 'not_classified' | 'unsupported' | 'invalid' | 'error';
@@ -70,22 +70,20 @@ export function requestClassificationTags(
 async function fetchClassificationTags(
 	aiChatId: string | number
 ): Promise< ClassificationResult > {
-	const fields = { classify_ai_chat_id: aiChatId };
-
 	let response: ClassificationResponse | undefined;
 	try {
 		response = await ( canAccessWpcomApis()
 			? wpcomRequest< ClassificationResponse >( {
-					path: '/help/zendesk/update-user-fields',
+					path: '/help/zendesk/classify-chat',
 					apiNamespace: 'wpcom/v2',
 					method: 'POST',
-					body: { fields },
+					body: { ai_chat_id: aiChatId },
 				} )
 			: apiFetch< ClassificationResponse >( {
 					global: true,
-					path: '/help-center/zendesk/user-fields',
+					path: '/help-center/zendesk/classify-chat',
 					method: 'POST',
-					data: { fields },
+					data: { ai_chat_id: aiChatId },
 				} as APIFetchOptions< true > ) );
 	} catch {
 		return { tags: [], status: 'error' };

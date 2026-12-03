@@ -86,10 +86,10 @@ describe( 'requestClassificationTags', () => {
 		} );
 
 		expect( wpcomRequest ).toHaveBeenCalledWith( {
-			path: '/help/zendesk/update-user-fields',
+			path: '/help/zendesk/classify-chat',
 			apiNamespace: 'wpcom/v2',
 			method: 'POST',
-			body: { fields: { classify_ai_chat_id: 123 } },
+			body: { ai_chat_id: 123 },
 		} );
 		expect( apiFetch ).not.toHaveBeenCalled();
 	} );
@@ -105,9 +105,9 @@ describe( 'requestClassificationTags', () => {
 
 		expect( apiFetch ).toHaveBeenCalledWith( {
 			global: true,
-			path: '/help-center/zendesk/user-fields',
+			path: '/help-center/zendesk/classify-chat',
 			method: 'POST',
-			data: { fields: { classify_ai_chat_id: '123' } },
+			data: { ai_chat_id: '123' },
 		} );
 		expect( wpcomRequest ).not.toHaveBeenCalled();
 	} );
@@ -134,9 +134,9 @@ describe( 'requestClassificationTags', () => {
 		} );
 	} );
 
-	it( 'resolves to no tags for a server without classification', async () => {
+	it( 'resolves to no tags for a response without a tags list', async () => {
 		( canAccessWpcomApis as Mock ).mockReturnValue( true );
-		( wpcomRequest as Mock ).mockResolvedValue( { id: 1, user_fields: {} } );
+		( wpcomRequest as Mock ).mockResolvedValue( {} );
 
 		await expect( requestClassificationTags( 123 ) ).resolves.toEqual( {
 			tags: [],
