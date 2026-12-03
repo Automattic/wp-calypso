@@ -10,9 +10,6 @@ globalThis.ResizeObserver = ResizeObserver;
 	advanceTimersByTime: ( ms: number ) => vi.advanceTimersByTime( ms ),
 };
 
-// Disables all network requests for all tests.
-nock.disableNetConnect();
-
 beforeAll( () => {
 	// reactivate nock on test start
 	if ( ! nock.isActive() ) {
