@@ -1,3 +1,4 @@
+import { Icon, archive } from '@wordpress/icons';
 import { SitePreview } from '../../steps-repository/components/site-preview';
 import type { ReactNode } from 'react';
 
@@ -39,7 +40,13 @@ const ComparedSiteColumn = ( {
 				</span>
 			) }
 		</div>
-		{ url && <SitePreview url={ url } label={ previewLabel } /> }
+		{ url ? (
+			<SitePreview url={ url } label={ previewLabel } />
+		) : (
+			<div className="site-comparison__file">
+				<Icon icon={ archive } size={ 48 } />
+			</div>
+		) }
 		{ description && <p className="site-comparison__description">{ description }</p> }
 	</div>
 );

@@ -1,5 +1,6 @@
 import { uploadStaticSiteImportSessionMutation } from '@automattic/api-queries';
 import { getUrlParts } from '@automattic/calypso-url';
+import { Button } from '@automattic/components';
 import { localizeUrl, useLocale } from '@automattic/i18n-utils';
 import { SITE_MIGRATION_FLOW, Step } from '@automattic/onboarding';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
@@ -52,6 +53,9 @@ interface Props {
 	onSiteURLChange: ( url: string ) => void;
 	destinationSiteUrls?: string[];
 	isUploading?: boolean;
+	/** Opens the zip picker. The address form offers the upload only when this is set. */
+	onUploadClick?: () => void;
+	uploadError?: string;
 }
 
 export const Analyzer: FC< Props > = ( {
@@ -64,6 +68,8 @@ export const Analyzer: FC< Props > = ( {
 	onSiteURLChange,
 	destinationSiteUrls = [],
 	isUploading = false,
+	onUploadClick,
+	uploadError,
 } ) => {
 	const translate = useTranslate();
 	const { get, set } = useFlowState< AnyFlowInitialize >();
@@ -172,6 +178,26 @@ export const Analyzer: FC< Props > = ( {
 			? convertPlatformName( siteInfo.platform )
 			: undefined;
 
+	const hideImporterList = hideImporterListLink && ! ( siteURL && hasError );
+	let alternativesLabel = isManualWordPress
+		? translate( 'Or <button>select another platform from the list</button>' )
+		: translate( 'Or <button>pick your current platform from a list</button>' );
+	if ( isUploading ) {
+		alternativesLabel = translate( 'Uploading your zip…' );
+	} else if ( onUploadClick ) {
+		if ( hideImporterList ) {
+			alternativesLabel = translate( 'Or <upload>upload a .zip of your site’s files</upload>' );
+		} else if ( isManualWordPress ) {
+			alternativesLabel = translate(
+				'Or <button>select another platform from the list</button> or <upload>upload a .zip</upload>'
+			);
+		} else {
+			alternativesLabel = translate(
+				'Or <button>pick your current platform from a list</button> or <upload>upload a .zip</upload>'
+			);
+		}
+	}
+
 	return (
 		<>
 			<VisuallyHidden role="status">
@@ -258,12 +284,14 @@ export const Analyzer: FC< Props > = ( {
 					} }
 					placeholder={ translate( 'your-existing-site.com' ) }
 					label={ translate( 'Site address' ) }
-					dontHaveSiteAddressLabel={
-						isManualWordPress
-							? translate( 'Or <button>select another platform from the list</button>' )
-							: translate( 'Or <button>pick your current platform from a list</button>' )
+					dontHaveSiteAddressLabel={ alternativesLabel }
+					dontHaveSiteAddressLinks={
+						onUploadClick && {
+							upload: <Button borderless onClick={ onUploadClick } />,
+						}
 					}
-					hideImporterListLink={ hideImporterListLink && ! ( siteURL && hasError ) }
+					message={ uploadError }
+					hideImporterListLink={ hideImporterList && ! onUploadClick }
 					nextLabelText={ translate( 'Continue' ) }
 				/>
 			</div>
@@ -417,6 +445,12 @@ const SiteMigrationIdentify: StepType< {
 	const stepContent = (
 		<Analyzer
 			isUploading={ isUploading }
+			onUploadClick={
+				canUpload && ! isChecking && ! connectionIssue
+					? () => fileInput.current?.click()
+					: undefined
+			}
+			uploadError={ uploadError }
 			destinationSiteUrls={ destinationSiteUrls }
 			onComplete={ (
 				{ platform, url, platform_data, static_site_importable },
@@ -469,36 +503,21 @@ const SiteMigrationIdentify: StepType< {
 				<div className="account-template" ref={ contentRef }>
 					<Step.Heading text={ title } subText={ subTitle } />
 					{ stepContent }
-					{ canUpload && ! isChecking && ! connectionIssue && (
-						<div className="account-template__secondary-actions">
-							<input
-								ref={ fileInput }
-								type="file"
-								accept=".zip"
-								hidden
-								aria-label={ __( 'Static site zip file' ) }
-								onChange={ ( event ) => {
-									const file = event.currentTarget.files?.[ 0 ];
-									event.currentTarget.value = '';
-									if ( file && ! isUploading ) {
-										handleUpload( file );
-									}
-								} }
-							/>
-							<Step.LinkButton
-								disabled={ isUploading }
-								onClick={ () => fileInput.current?.click() }
-							>
-								{ isUploading
-									? __( 'Uploading zip…' )
-									: __( 'Or upload a .zip of your site’s files' ) }
-							</Step.LinkButton>
-							{ uploadError && (
-								<Notice status="error" isDismissible={ false }>
-									<span role="alert">{ uploadError }</span>
-								</Notice>
-							) }
-						</div>
+					{ canUpload && (
+						<input
+							ref={ fileInput }
+							type="file"
+							accept=".zip"
+							hidden
+							aria-label={ __( 'Static site zip file' ) }
+							onChange={ ( event ) => {
+								const file = event.currentTarget.files?.[ 0 ];
+								event.currentTarget.value = '';
+								if ( file && ! isUploading ) {
+									handleUpload( file );
+								}
+							} }
+						/>
 					) }
 					{ changeAddress && (
 						<div className="account-template__secondary-actions">

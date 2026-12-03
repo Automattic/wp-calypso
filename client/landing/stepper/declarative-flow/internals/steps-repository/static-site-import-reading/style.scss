@@ -6,6 +6,11 @@
 		max-width: 660px;
 	}
 
+	// A long domain in the heading wraps instead of running off the screen.
+	.step-container-v2__heading h1 {
+		overflow-wrap: anywhere;
+	}
+
 	.static-site-import-reading__actions {
 		display: flex;
 		flex-wrap: wrap;
