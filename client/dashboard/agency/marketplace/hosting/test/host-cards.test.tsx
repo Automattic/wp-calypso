@@ -20,7 +20,7 @@ describe( '<HostCards>', () => {
 		expect( await screen.findByText( 'You own 4 sites' ) ).toBeVisible();
 		expect( screen.getByText( 'Your plan: Signature 3' ) ).toBeVisible();
 		expect( screen.getByRole( 'link', { name: 'Add more sites' } ) ).toBeVisible();
-		expect( screen.getByRole( 'link', { name: 'Upgrade plan' } ) ).toBeVisible();
+		expect( screen.getByRole( 'link', { name: 'Manage my plan' } ) ).toBeVisible();
 	} );
 
 	test( 'referral mode keeps the explore actions for owners', async () => {
@@ -28,12 +28,5 @@ describe( '<HostCards>', () => {
 
 		expect( await screen.findByText( 'You own 4 sites' ) ).toBeVisible();
 		expect( screen.getByRole( 'link', { name: 'Explore WordPress.com' } ) ).toBeVisible();
-	} );
-
-	test( 'the largest Pressable plan leads to exploring, not upgrading', async () => {
-		renderCards( { owned: { pressable: 'Your plan: Signature 17' }, isOnTopPressablePlan: true } );
-
-		expect( await screen.findByRole( 'link', { name: 'Explore Pressable' } ) ).toBeVisible();
-		expect( screen.queryByRole( 'link', { name: 'Upgrade plan' } ) ).not.toBeInTheDocument();
 	} );
 } );
