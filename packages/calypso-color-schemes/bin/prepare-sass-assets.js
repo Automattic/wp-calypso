@@ -19,6 +19,7 @@ const REQUIRED_SCHEMES = [
 	'blue',
 	'coffee',
 	'ectoplasm',
+	'fresh',
 	'light',
 	'midnight',
 	'modern',
@@ -27,7 +28,7 @@ const REQUIRED_SCHEMES = [
 ];
 
 function parseAdminSchemes( source ) {
-	// `\n\}` must stay anchored to column 0: the inner `body.admin-color-*` blocks close with an indented brace, so loosening this to allow leading whitespace makes the non-greedy match stop at the first scheme and silently capture only one of eight.
+	// `\n\}` must stay anchored to column 0: the inner `body.admin-color-*` blocks close with an indented brace, so loosening this to allow leading whitespace makes the non-greedy match stop at the first scheme and silently capture only one of nine.
 	const block = source.match( /@mixin\s+wordpress-admin-schemes\(\)\s*\{([\s\S]*?)\n\}/ );
 
 	if ( ! block ) {
