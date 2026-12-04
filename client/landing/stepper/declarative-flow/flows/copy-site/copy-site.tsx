@@ -15,6 +15,7 @@ import {
 } from 'calypso/signup/storageUtils';
 import { useSiteQuery } from '../../../hooks/use-site';
 import { useSiteCopy } from '../../../hooks/use-site-copy';
+import { getUseMyDomainModeDestination } from '../../helpers/get-use-my-domain-mode-destination';
 import { STEPS } from '../../internals/steps';
 import {
 	AssertConditionState,
@@ -101,21 +102,12 @@ const copySite: Flow = {
 				}
 
 				case 'use-my-domain': {
-					if (
-						providedDependencies &&
-						'mode' in providedDependencies &&
-						providedDependencies.mode &&
-						providedDependencies.domain
-					) {
-						const destination = addQueryArgs( 'use-my-domain', {
-							...getQueryArgs( window.location.href ),
-							step: providedDependencies.mode,
-							initialQuery: providedDependencies.domain,
-						} );
+					const modeDestination = getUseMyDomainModeDestination( providedDependencies );
+					if ( modeDestination ) {
 						return navigate(
-							destination as typeof _currentStepSlug,
+							modeDestination.destination as typeof _currentStepSlug,
 							undefined,
-							Boolean( providedDependencies.replace )
+							modeDestination.replace
 						);
 					}
 
