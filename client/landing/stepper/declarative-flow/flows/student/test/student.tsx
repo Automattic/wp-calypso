@@ -126,6 +126,15 @@ describe( 'Student Flow', () => {
 		} );
 	} );
 
+	it( 'leaves the flow for the education page on Back from the site choice', () => {
+		runFlowNavigation(
+			studentFlow,
+			{ from: STEPS.NEW_OR_EXISTING_SITE, dependencies: {} },
+			'back'
+		);
+
+		expect( window.location.assign ).toHaveBeenCalledWith( 'https://wordpress.com/education/' );
+	} );
 	it( 'continues from an eligible account to domains with the Student plan in the cart', () => {
 		const destination = runNavigation( {
 			from: STEPS.STUDENT_PLAN_ELIGIBILITY,

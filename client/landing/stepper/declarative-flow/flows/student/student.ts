@@ -1,4 +1,4 @@
-import { getLanguageSlugs } from '@automattic/i18n-utils';
+import { getLanguageSlugs, localizeUrl } from '@automattic/i18n-utils';
 import { clearStepPersistedState, STUDENT_FLOW } from '@automattic/onboarding';
 import { useDispatch, useSelect } from '@wordpress/data';
 import { __ } from '@wordpress/i18n';
@@ -12,6 +12,7 @@ import {
 import { useDispatch as useReduxDispatch } from 'calypso/state';
 import { setDocumentHeadTitle } from 'calypso/state/document-head/actions';
 import { setSelectedSiteId } from 'calypso/state/ui/actions';
+import { useFlowLocale } from '../../../hooks/use-flow-locale';
 import { ONBOARD_STORE, USER_STORE } from '../../../stores';
 import { stepsWithRequiredLogin } from '../../../utils/steps-with-required-login';
 import { STEPS } from '../../internals/steps';
@@ -47,6 +48,7 @@ const student: FlowV2< typeof initialize > = {
 	useStepsProps: education.useStepsProps,
 	useStepNavigation( currentStepSlug, navigate ) {
 		const { setPlanCartItem } = useDispatch( ONBOARD_STORE ) as OnboardActions;
+		const locale = useFlowLocale();
 		const hasSite = !! useSelect(
 			( select ) => ( select( USER_STORE ) as UserSelect ).getCurrentUser()?.site_count,
 			[]
@@ -80,13 +82,16 @@ const student: FlowV2< typeof initialize > = {
 			);
 		};
 
-		// After checkout the browser history ends in checkout, so Back from the picker goes to the
-		// site choice. The choice keeps Stepper's default Back: this flow has no invitation code
-		// step to go back to.
-		const goBack =
-			currentStepSlug === STEPS.EDUCATION_SITE_PICKER.slug
-				? () => navigate( STEPS.NEW_OR_EXISTING_SITE.slug )
-				: undefined;
+		// Back can't rely on the browser history here: after checkout it ends in checkout, and the
+		// eligibility step before the choice sends an eligible account straight forward again.
+		// So the picker goes back to the choice, and the choice leaves the flow for the education
+		// page students come from.
+		const backDestinations: Partial< Record< string, () => void > > = {
+			[ STEPS.EDUCATION_SITE_PICKER.slug ]: () => navigate( STEPS.NEW_OR_EXISTING_SITE.slug ),
+			[ STEPS.NEW_OR_EXISTING_SITE.slug ]: () =>
+				window.location.assign( localizeUrl( 'https://wordpress.com/education/', locale ) ),
+		};
+		const goBack = currentStepSlug ? backDestinations[ currentStepSlug ] : undefined;
 
 		return { submit, goBack };
 	},
