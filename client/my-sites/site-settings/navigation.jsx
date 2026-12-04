@@ -9,7 +9,6 @@ import NavTabs from 'calypso/components/section-nav/tabs';
 import versionCompare from 'calypso/lib/version-compare';
 import isRewindActive from 'calypso/state/selectors/is-rewind-active';
 import isAtomicSite from 'calypso/state/selectors/is-site-automated-transfer';
-import isSiteFailedMigrationSource from 'calypso/state/selectors/is-site-failed-migration-source';
 import siteHasFeature from 'calypso/state/selectors/site-has-feature';
 import { getSiteOption, isJetpackSite } from 'calypso/state/sites/selectors';
 import { getSelectedSite, getSelectedSiteId } from 'calypso/state/ui/selectors';
@@ -122,7 +121,6 @@ export default connect( ( state ) => {
 		shouldShowJetpackSettings:
 			siteId &&
 			( siteHasFeature( state, siteId, WPCOM_FEATURES_SCAN_SELF_SERVE ) ||
-				isRewindActive( state, siteId ) ||
-				isSiteFailedMigrationSource( state, siteId ) ),
+				isRewindActive( state, siteId ) ),
 	};
 } )( localize( SiteSettingsNavigation ) );
