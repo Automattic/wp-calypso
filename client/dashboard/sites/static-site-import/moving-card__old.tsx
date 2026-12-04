@@ -12,10 +12,10 @@ import { Text } from '../../components/text';
 import type { StaticSiteImportSearch } from './types';
 import type { StaticSiteImport } from '@automattic/api-queries';
 
-import './style.scss';
+import './moving-card__old.scss';
 
-/** Takes the place of the overview cards while the site is being moved. */
-export function StaticSiteImportProgress( {
+/** The Overview's earlier progress card, kept while the fullscreen screen replaces it. */
+export function StaticSiteImportProgressOld( {
 	siteImport,
 	search,
 	isPreview,

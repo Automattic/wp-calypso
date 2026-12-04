@@ -32,6 +32,8 @@ export interface StaticSiteImport {
 	isPreview?: boolean;
 	/** Where a finished preview opens past Coming Soon, once the server has made its share link. */
 	previewUrl?: string;
+	/** A finished move is still finding out whether the site is a preview, or waiting on its share link. */
+	isLookingUpPreview?: boolean;
 }
 
 // The share link is made when the build lands, so a finished preview can briefly read without one.
@@ -93,7 +95,7 @@ export function useStaticSiteImport(
 			queryClient.invalidateQueries( siteQueryFilter( siteId ) );
 		}
 	}, [ isFinished, queryClient, siteId ] );
-	const { data: pending } = useQuery( {
+	const { data: pending, isPending: isPendingLoading } = useQuery( {
 		...wowFunnelPendingQuery(),
 		enabled: isFinished,
 		staleTime: 0,
@@ -107,6 +109,12 @@ export function useStaticSiteImport(
 	const preview = isFinished
 		? pending?.preview_sites?.find( ( p ) => p.blog_id === siteId )
 		: undefined;
+	const pendingPolls =
+		queryClient.getQueryState( wowFunnelPendingQuery().queryKey )?.dataUpdateCount ?? 0;
+	const isLookingUpPreview =
+		isFinished &&
+		( isPendingLoading ||
+			Boolean( preview && ! preview.share_url && pendingPolls < PREVIEW_URL_MAX_POLLS ) );
 
 	if ( ! sessionId ) {
 		return null;
@@ -127,6 +135,7 @@ export function useStaticSiteImport(
 			session,
 			isPreview: Boolean( preview ),
 			previewUrl: preview?.share_url || undefined,
+			isLookingUpPreview,
 		};
 	}
 	if ( ! session && isPermanentStaticSiteImportError( sessionError ) ) {
