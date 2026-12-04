@@ -4,6 +4,26 @@
 @import "@wordpress/base-styles/mixins";
 
 .dashboard-overview-card {
+	.circular__progress-bar {
+		--circular-progress-bar-size: 56px;
+
+		@container (min-width: 320px) {
+			--circular-progress-bar-size: 64px;
+		}
+
+		@container (min-width: 360px) {
+			--circular-progress-bar-size: 72px;
+		}
+
+		@container (min-width: 400px) {
+			--circular-progress-bar-size: 80px;
+		}
+
+		svg {
+			display: block;
+		}
+	}
+
 	&--disabled {
 		background-color: transparent !important;
 		box-shadow: 0 0 0 1px var( --wpds-color-stroke-surface-neutral-weak ) !important;
@@ -42,6 +62,10 @@
 
 	// Prevents unbreakable strings (site names, domains) from widening grid tracks.
 	overflow-wrap: anywhere;
+}
+
+.dashboard-overview-card--has-progress {
+	container-type: inline-size;
 }
 
 .dashboard-overview-card__action {

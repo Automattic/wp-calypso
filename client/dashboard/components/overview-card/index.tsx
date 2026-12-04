@@ -283,6 +283,7 @@ export default function OverviewCard( {
 				'dashboard-overview-card--disabled': isLoading || disabled,
 				'dashboard-overview-card--has-bottom': bottom,
 				'dashboard-overview-card--has-action': action,
+				'dashboard-overview-card--has-progress': !! progress?.max,
 			} ) }
 		>
 			<CardBody>
