@@ -1,7 +1,8 @@
 const KEY = 'site-launch-intent';
 
-// The step launches on load only on checkout's success return, whose URL carries the token this
-// tab stored before checkout. A link alone, or a return from a cancelled checkout, can't.
+// The step launches on load only when its URL carries the token this tab stored before checkout,
+// which checkout's success return does. It proves this tab started checkout, so a link from anyone
+// else can't launch the site; it doesn't verify the payment.
 export function createSiteLaunchIntent( siteId: number | string ) {
 	const token = window.crypto.randomUUID();
 	try {
