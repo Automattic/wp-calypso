@@ -1436,6 +1436,7 @@ $redesign-table-cell-max-width: 280px;
 
 	.is-sticky-top-buttons-row {
 		.is-top-buttons.plan-features-2023-grid__table-item {
+			padding-top: 16px;
 			background-color: var( --studio-white );
 			box-shadow: 0 2px 2px rgba( 0, 0, 0, 0.04 );
 		}
