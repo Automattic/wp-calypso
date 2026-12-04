@@ -1,5 +1,6 @@
 import { vi } from 'vitest';
 import {
+	getCreditsAnswerStatus,
 	getCreditsAnswerSummary,
 	getTopUpCreditsRemaining,
 	isCreditsCommand,
@@ -49,6 +50,21 @@ describe( 'getTopUpCreditsRemaining', () => {
 		[ 'never bought', buildLiveCreditsStatus( creditSnapshot() ) ],
 	] )( 'hides top-ups that are %s', ( _name, status ) => {
 		expect( getTopUpCreditsRemaining( status ) ).toBeUndefined();
+	} );
+} );
+
+describe( 'getCreditsAnswerStatus', () => {
+	it( 'keeps the top-ups pool while top-ups are left', () => {
+		const status = withTopUps( 800 );
+		expect( getCreditsAnswerStatus( status ) ).toBe( status );
+	} );
+
+	it( 'leaves out used-up top-ups, and keeps the balance', () => {
+		const status = withTopUps( 0 );
+		expect( getCreditsAnswerStatus( status ) ).toEqual( {
+			...status,
+			pools: status.pools.filter( ( pool ) => pool.id === 'plan' ),
+		} );
 	} );
 } );
 

@@ -21,6 +21,13 @@ export function getTopUpCreditsRemaining( status: CreditsStatus ): number | unde
 	return topUps && topUps.remaining > 0 ? topUps.remaining : undefined;
 }
 
+/** The status the popover and the `/credits` card draw: it leaves out the top-ups row once they're used up. */
+export function getCreditsAnswerStatus( status: CreditsStatus ): CreditsStatus {
+	return getTopUpCreditsRemaining( status ) === undefined
+		? { ...status, pools: status.pools.filter( ( pool ) => pool.id !== 'topups' ) }
+		: status;
+}
+
 /** The answer as one sentence for screen readers, which the card announces when it appears. */
 export function getCreditsAnswerSummary( status: CreditsStatus, purchaseHint?: string ): string {
 	const parts = [ getCreditsLabel( status ) ];

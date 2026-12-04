@@ -200,7 +200,7 @@ export function parseLiveCreditsStatus(
 }
 
 /** The reset date as the credits UI shows it: month and day in UTC, in the browser's language. */
-export function formatCreditsResetDate( resetsAt: string ): string {
+function formatCreditsResetDate( resetsAt: string ): string {
 	const options: Intl.DateTimeFormatOptions = { month: 'short', day: 'numeric', timeZone: 'UTC' };
 	try {
 		return new Date( resetsAt ).toLocaleDateString( getBrowserSafeLocale() ?? 'en', options );
