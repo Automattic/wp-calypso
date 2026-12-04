@@ -47,7 +47,6 @@ export const siteCreationPath = buildPathHelper<
 			platform: ImporterPlatform;
 			host?: string;
 			action?: string;
-			how?: string;
 		};
 	},
 	typeof STEPS.SITE_CREATION_STEP.slug
@@ -60,7 +59,6 @@ export const sitePickerPath = buildPathHelper<
 			platform?: ImporterPlatform;
 			host?: string;
 			action?: string;
-			how?: string;
 			siteId?: number | '';
 			siteSlug?: string;
 		};
@@ -78,21 +76,6 @@ export const plansPath = buildPathHelper<
 	},
 	typeof STEPS.UNIFIED_PLANS.slug
 >( STEPS.UNIFIED_PLANS.slug );
-
-export const howToMigratePath = buildPathHelper<
-	{
-		queryParams: {
-			from?: string | null;
-			siteSlug: string;
-			siteId?: number | string;
-			platform?: ImporterPlatform;
-			host?: string;
-			action?: string;
-			how?: string;
-		};
-	},
-	typeof STEPS.SITE_MIGRATION_HOW_TO_MIGRATE.slug
->( STEPS.SITE_MIGRATION_HOW_TO_MIGRATE.slug );
 
 export const siteCheckPath = buildPathHelper<
 	{
@@ -137,19 +120,6 @@ export const credentialsPath = buildPathHelper<
 	},
 	typeof STEPS.SITE_MIGRATION_CREDENTIALS.slug
 >( STEPS.SITE_MIGRATION_CREDENTIALS.slug );
-
-export const upgradePlanPath = buildPathHelper<
-	{
-		queryParams: {
-			siteId?: number | string;
-			siteSlug?: string;
-			from?: string | null;
-			how?: string;
-			host?: string;
-		};
-	},
-	typeof STEPS.SITE_MIGRATION_UPGRADE_PLAN.slug
->( STEPS.SITE_MIGRATION_UPGRADE_PLAN.slug );
 
 export const alreadyWpcomPath = buildPathHelper<
 	{
@@ -225,7 +195,6 @@ export const identifyPath = buildPathHelper<
 			host?: string;
 			isWpcom?: '';
 			action?: string;
-			how?: string;
 			start?: string;
 		};
 	},
@@ -241,7 +210,6 @@ export const importListPath = buildPathHelper<
 			host: string;
 			isWpcom: '';
 			action: string;
-			how: string;
 		};
 	},
 	typeof STEPS.IMPORT_LIST.slug

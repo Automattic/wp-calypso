@@ -10,7 +10,6 @@ import { useI18n } from '@wordpress/react-i18n';
 import { useEffect, useRef } from 'react';
 import { matchPath, useNavigate } from 'react-router';
 import { dashboardLink } from 'calypso/dashboard/utils/link';
-import { HOW_TO_MIGRATE_OPTIONS } from 'calypso/landing/stepper/constants';
 import { useFlowState } from 'calypso/landing/stepper/declarative-flow/internals/state-manager/store';
 import { STEPS } from 'calypso/landing/stepper/declarative-flow/internals/steps';
 import {
@@ -62,8 +61,6 @@ const BASE_STEPS = [
 	STEPS.SITE_MIGRATION_IDENTIFY,
 	STEPS.IMPORT_LIST,
 	STEPS.SITE_MIGRATION_CHECK,
-	STEPS.SITE_MIGRATION_HOW_TO_MIGRATE,
-	STEPS.SITE_MIGRATION_UPGRADE_PLAN,
 	STEPS.ERROR,
 	STEPS.SITE_MIGRATION_FALLBACK_CREDENTIALS,
 	STEPS.SITE_MIGRATION_CREDENTIALS,
@@ -113,16 +110,26 @@ function initialize() {
 				hash
 		);
 	}
-	if ( matchPath( '/setup/:flow/site-migration-import-or-migrate/:lang?', pathname ) ) {
-		window.location.replace(
-			pathname.replace(
-				'/site-migration-import-or-migrate',
-				`/${ STEPS.SITE_MIGRATION_HOW_TO_MIGRATE.slug }`
-			) +
-				search +
+	// The old "how do you want to migrate" and upgrade steps were removed. Leftover links check
+	// their source from the start of the flow, keeping the destination they carried.
+	const removedStep = pathname.match(
+		/^\/setup\/[^/]+\/(site-migration-how-to-migrate|site-migration-upgrade-plan|site-migration-import-or-migrate)(?=\/|$)/
+	)?.[ 1 ];
+	if ( removedStep ) {
+		query.delete( 'how' );
+		if ( query.get( 'action' ) === 'migrate' ) {
+			query.delete( 'action' );
+		}
+		if ( query.get( 'from' ) ) {
+			query.set( 'start', 'true' );
+		}
+		window.history.replaceState(
+			null,
+			'',
+			pathname.replace( `/${ removedStep }`, `/${ STEPS.SITE_MIGRATION_IDENTIFY.slug }` ) +
+				`?${ query }` +
 				hash
 		);
-		return false as const;
 	}
 
 	// Without a destination of their own, people can check their site and pick a plan before
@@ -243,8 +250,7 @@ const siteMigration: FlowV2< typeof initialize > = {
 		} else if ( shouldShowSiteCopyItem ) {
 			copySiteEligibility = 'eligible';
 		}
-		const hasDestination =
-			query.get( 'how' ) !== HOW_TO_MIGRATE_OPTIONS.DO_IT_FOR_ME && !! ( siteId || siteSlug );
+		const hasDestination = !! ( siteId || siteSlug );
 		const destinationSiteUrls = getSiteAddresses( siteSlug, site );
 		return {
 			importList: {
@@ -261,7 +267,6 @@ const siteMigration: FlowV2< typeof initialize > = {
 					query.get( 'platform' ) === 'wordpress' &&
 					!! query.get( 'from' ) &&
 					query.get( 'isWpcom' ) !== 'true' &&
-					query.get( 'how' ) !== HOW_TO_MIGRATE_OPTIONS.DO_IT_FOR_ME &&
 					query.get( 'action' ) !== 'import',
 			},
 			error: {
@@ -271,7 +276,6 @@ const siteMigration: FlowV2< typeof initialize > = {
 					handoff?.siteSlug === query.get( 'siteSlug' ) &&
 					query.get( 'platform' ) === 'wordpress' &&
 					query.get( 'isWpcom' ) !== 'true' &&
-					query.get( 'how' ) !== HOW_TO_MIGRATE_OPTIONS.DO_IT_FOR_ME &&
 					query.get( 'action' ) !== 'import',
 			},
 			'site-migration-check': {
@@ -340,8 +344,7 @@ const siteMigration: FlowV2< typeof initialize > = {
 			actionQueryParam !== 'import' &&
 			platformQueryParam === 'wordpress' &&
 			!! fromQueryParam &&
-			urlQueryParams.get( 'isWpcom' ) !== 'true' &&
-			urlQueryParams.get( 'how' ) !== HOW_TO_MIGRATE_OPTIONS.DO_IT_FOR_ME;
+			urlQueryParams.get( 'isWpcom' ) !== 'true';
 		const isManualImport =
 			actionQueryParam === 'import' ||
 			( ! fromQueryParam &&
@@ -568,7 +571,6 @@ const siteMigration: FlowV2< typeof initialize > = {
 									host: '',
 									isWpcom: '',
 									action: '',
-									how: '',
 									start: '',
 								} )
 							);
@@ -617,7 +619,6 @@ const siteMigration: FlowV2< typeof initialize > = {
 								host: '',
 								isWpcom: '',
 								action: from ? 'import' : '',
-								how: '',
 							} )
 						);
 					}
@@ -640,10 +641,7 @@ const siteMigration: FlowV2< typeof initialize > = {
 							paths.siteCheckPath( { from, platform, host: host ?? '', isWpcom: !! isWpcom } )
 						);
 					}
-					if (
-						slug === STEPS.SITE_MIGRATION_CHECK.slug &&
-						urlQueryParams.get( 'how' ) !== HOW_TO_MIGRATE_OPTIONS.DO_IT_FOR_ME
-					) {
+					if ( slug === STEPS.SITE_MIGRATION_CHECK.slug ) {
 						if ( action === 'select-existing-site' ) {
 							return navigate( paths.sitePickerPath( { from, siteId: '', siteSlug: '' } ) );
 						}
@@ -688,7 +686,9 @@ const siteMigration: FlowV2< typeof initialize > = {
 							);
 						}
 
-						return navigate( paths.howToMigratePath( { from, siteSlug, siteId, platform, host } ) );
+						return navigate(
+							paths.siteCheckPath( { from, platform, host: host ?? '', isWpcom: !! isWpcom } )
+						);
 					}
 
 					if ( shouldPickDestination ) {
@@ -715,7 +715,6 @@ const siteMigration: FlowV2< typeof initialize > = {
 								host: '',
 								isWpcom: '',
 								action: '',
-								how: '',
 								start: '',
 							} )
 						);
@@ -724,7 +723,6 @@ const siteMigration: FlowV2< typeof initialize > = {
 						from,
 						platform,
 						action: 'import',
-						how: '',
 					};
 					if ( hasSite( siteId, siteSlug ) ) {
 						return exitFlow( getFullImporterUrl( platform, siteSlug, from ) );
@@ -819,16 +817,6 @@ const siteMigration: FlowV2< typeof initialize > = {
 								);
 							}
 
-							if ( 'migrate' === actionQueryParam ) {
-								return navigate(
-									paths.howToMigratePath( {
-										siteSlug,
-										siteId,
-										from: fromQueryParam,
-									} )
-								);
-							}
-
 							if ( platformQueryParam !== 'wordpress' ) {
 								if ( isPlatformImportable( platformQueryParam ) && fromQueryParam ) {
 									return exitFlow(
@@ -847,13 +835,7 @@ const siteMigration: FlowV2< typeof initialize > = {
 								);
 							}
 
-							return navigate(
-								paths.howToMigratePath( {
-									siteSlug,
-									siteId,
-									from: fromQueryParam,
-								} )
-							);
+							return navigate( paths.identifyPath( { siteId, siteSlug, from: fromQueryParam } ) );
 						}
 						case 'create-site': {
 							if ( isReprintSource && fromQueryParam ) {
@@ -924,31 +906,6 @@ const siteMigration: FlowV2< typeof initialize > = {
 						);
 					}
 
-					//NOTE: There are links pointing to this step with the action=migrate query param, so we need to ignore the platform
-					if ( actionQueryParam === 'migrate' ) {
-						if (
-							urlQueryParams.get( 'how' ) === HOW_TO_MIGRATE_OPTIONS.DO_IT_FOR_ME &&
-							platformQueryParam !== 'wordpress'
-						) {
-							return replace(
-								paths.upgradePlanPath( {
-									siteId,
-									from: fromQueryParam,
-									siteSlug,
-									how: HOW_TO_MIGRATE_OPTIONS.DO_IT_FOR_ME,
-								} )
-							);
-						}
-
-						return replace(
-							paths.howToMigratePath( {
-								siteId,
-								siteSlug,
-								from: fromQueryParam,
-							} )
-						);
-					}
-
 					if (
 						platformQueryParam &&
 						platformQueryParam !== 'wordpress' &&
@@ -977,11 +934,7 @@ const siteMigration: FlowV2< typeof initialize > = {
 					}
 
 					return replace(
-						paths.howToMigratePath( {
-							from: fromQueryParam,
-							siteSlug,
-							siteId,
-						} )
+						paths.siteCheckPath( { from: fromQueryParam, siteId, siteSlug, isWpcom: false } )
 					);
 				}
 
@@ -996,76 +949,6 @@ const siteMigration: FlowV2< typeof initialize > = {
 						);
 					}
 					return;
-				}
-
-				case STEPS.SITE_MIGRATION_HOW_TO_MIGRATE.slug: {
-					if ( providedDependencies?.destination === 'import' ) {
-						return exitFlow(
-							paths.siteSetupImportWordpressPath( {
-								siteId,
-								siteSlug,
-								from: fromQueryParam,
-								backToFlow: `/${ flowPath }/${ STEPS.SITE_MIGRATION_HOW_TO_MIGRATE.slug }`,
-							} )
-						);
-					}
-					if (
-						urlQueryParams.get( 'how' ) === HOW_TO_MIGRATE_OPTIONS.DO_IT_FOR_ME &&
-						providedDependencies?.how === HOW_TO_MIGRATE_OPTIONS.DO_IT_MYSELF
-					) {
-						return navigate( paths.identifyPath( { from: fromQueryParam, how: '' } ) );
-					}
-
-					if ( providedDependencies?.how === HOW_TO_MIGRATE_OPTIONS.DO_IT_MYSELF ) {
-						if (
-							platformQueryParam === 'wordpress' &&
-							fromQueryParam &&
-							hasSite( siteId, siteSlug )
-						) {
-							return showWordpressDestination( siteId, siteSlug, fromQueryParam );
-						}
-						return navigate( paths.identifyPath( { siteId, siteSlug, from: fromQueryParam } ) );
-					}
-
-					// Take the user to the upgrade plan step.
-					if ( providedDependencies?.destination === 'upgrade' ) {
-						return replace(
-							paths.upgradePlanPath( {
-								siteId,
-								siteSlug,
-								from: fromQueryParam,
-								how: providedDependencies?.how as string,
-							} )
-						);
-					}
-
-					return navigate( paths.credentialsPath( { siteId, from: fromQueryParam, siteSlug } ) );
-				}
-
-				case STEPS.SITE_MIGRATION_UPGRADE_PLAN.slug: {
-					// Older pending-migration notifications link here with `how=myself`; those start over at identify.
-					const redirectAfterCheckout =
-						urlQueryParams.get( 'how' ) === HOW_TO_MIGRATE_OPTIONS.DO_IT_FOR_ME
-							? STEPS.SITE_MIGRATION_CREDENTIALS.slug
-							: STEPS.SITE_MIGRATION_IDENTIFY.slug;
-					const destination = addQueryArgs(
-						{
-							siteSlug,
-							from: fromQueryParam,
-							siteId,
-							host: hostQueryParam,
-						},
-						`/setup/${ flowPath }/${ redirectAfterCheckout }`
-					);
-					return goToCheckout( {
-						flowName: flowPath,
-						stepName: STEPS.SITE_MIGRATION_UPGRADE_PLAN.slug,
-						siteSlug: siteSlug,
-						destination: destination,
-						from: fromQueryParam ?? undefined,
-						plan: providedDependencies.plan as string,
-						historyBack: true,
-					} );
 				}
 
 				case STEPS.SITE_MIGRATION_CREDENTIALS.slug: {
@@ -1188,8 +1071,7 @@ const siteMigration: FlowV2< typeof initialize > = {
 			( currentStep === STEPS.SITE_MIGRATION_IDENTIFY.slug ||
 				currentStep === STEPS.IMPORT_LIST.slug ||
 				currentStep === STEPS.SITE_MIGRATION_CHECK.slug ||
-				( ( isManualImport ||
-					urlQueryParams.get( 'how' ) === HOW_TO_MIGRATE_OPTIONS.DO_IT_FOR_ME ) &&
+				( isManualImport &&
 					( currentStep === STEPS.PICK_SITE.slug ||
 						currentStep === STEPS.SITE_CREATION_STEP.slug ) ) ||
 				( isReprintSource &&
