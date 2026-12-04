@@ -1,17 +1,21 @@
 const KEY = 'site-launch-intent';
 
-// The step launches on load only after the user started the launch in this tab, so a link alone can't.
-export function rememberSiteLaunchIntent( siteId: number | string ) {
+// The step launches on load only on checkout's success return, whose URL carries the token this
+// tab stored before checkout. A link alone, or a return from a cancelled checkout, can't.
+export function createSiteLaunchIntent( siteId: number | string ) {
+	const token = window.crypto.randomUUID();
 	try {
-		window.sessionStorage.setItem( KEY, String( siteId ) );
+		window.sessionStorage.setItem( KEY, JSON.stringify( { siteId: String( siteId ), token } ) );
 	} catch {}
+	return token;
 }
 
-export function consumeSiteLaunchIntent( siteId: number | string ) {
+export function consumeSiteLaunchIntent( siteId: number | string, token: string | null ) {
 	try {
 		const stored = window.sessionStorage.getItem( KEY );
 		window.sessionStorage.removeItem( KEY );
-		return stored === String( siteId );
+		const intent = stored ? JSON.parse( stored ) : null;
+		return intent?.siteId === String( siteId ) && intent?.token === token;
 	} catch {
 		return false;
 	}

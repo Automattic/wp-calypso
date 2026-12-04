@@ -2,10 +2,12 @@ import { StepContainer } from '@automattic/onboarding';
 import { Button, __experimentalHStack as HStack } from '@wordpress/components';
 import { useDispatch } from '@wordpress/data';
 import { useEffect, useRef, useState } from '@wordpress/element';
+import { sprintf } from '@wordpress/i18n';
 import { useI18n } from '@wordpress/react-i18n';
 import DocumentHead from 'calypso/components/data/document-head';
 import FormattedHeader from 'calypso/components/formatted-header';
 import Loading from 'calypso/components/loading';
+import { useQuery } from 'calypso/landing/stepper/hooks/use-query';
 import { useSite } from 'calypso/landing/stepper/hooks/use-site';
 import { ONBOARD_STORE, SITE_STORE } from 'calypso/landing/stepper/stores';
 import { recordTracksEvent } from 'calypso/lib/analytics/tracks';
@@ -24,6 +26,7 @@ const SiteLaunchStep: Step< {
 	const { __ } = useI18n();
 
 	const site = useSite();
+	const launchIntent = useQuery().get( 'launch_intent' );
 	const { launchSite } = useDispatch( SITE_STORE );
 	const { setPendingAction } = useDispatch( ONBOARD_STORE );
 	const [ needsConfirmation, setNeedsConfirmation ] = useState( false );
@@ -45,7 +48,7 @@ const SiteLaunchStep: Step< {
 			return;
 		}
 		hasDecided.current = true;
-		if ( consumeSiteLaunchIntent( site.ID ) ) {
+		if ( consumeSiteLaunchIntent( site.ID, launchIntent ) ) {
 			callLaunchSite();
 		} else {
 			setNeedsConfirmation( true );
@@ -62,7 +65,11 @@ const SiteLaunchStep: Step< {
 					formattedHeader={
 						<FormattedHeader
 							headerText={ __( 'Launch your site' ) }
-							subHeaderText={ __( 'Your site will become public and visible to everyone.' ) }
+							subHeaderText={ sprintf(
+								/* translators: %s is the site's address, such as example.wordpress.com. */
+								__( '%s will become public and visible to everyone.' ),
+								urlToSlug( site?.URL ?? '' )
+							) }
 						/>
 					}
 					stepContent={

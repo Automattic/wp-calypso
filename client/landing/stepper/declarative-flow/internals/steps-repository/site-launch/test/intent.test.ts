@@ -1,18 +1,23 @@
 /**
  * @vitest-environment jsdom
  */
-import { consumeSiteLaunchIntent, rememberSiteLaunchIntent } from '../intent';
+import { consumeSiteLaunchIntent, createSiteLaunchIntent } from '../intent';
 
 describe( 'site launch intent', () => {
-	test( 'matches only the remembered site, and only once', () => {
-		expect( consumeSiteLaunchIntent( 42 ) ).toBe( false );
+	test( 'matches only the stored site and token, and only once', () => {
+		const token = createSiteLaunchIntent( 42 );
+		expect( consumeSiteLaunchIntent( 42, null ) ).toBe( false );
+		expect( consumeSiteLaunchIntent( 42, token ) ).toBe( false );
 
-		rememberSiteLaunchIntent( 42 );
-		expect( consumeSiteLaunchIntent( 7 ) ).toBe( false );
-		expect( consumeSiteLaunchIntent( 42 ) ).toBe( false );
+		const second = createSiteLaunchIntent( 42 );
+		expect( consumeSiteLaunchIntent( 7, second ) ).toBe( false );
 
-		rememberSiteLaunchIntent( 42 );
-		expect( consumeSiteLaunchIntent( '42' ) ).toBe( true );
-		expect( consumeSiteLaunchIntent( 42 ) ).toBe( false );
+		const third = createSiteLaunchIntent( 42 );
+		expect( consumeSiteLaunchIntent( 42, 'guess' ) ).toBe( false );
+
+		const fourth = createSiteLaunchIntent( 42 );
+		expect( consumeSiteLaunchIntent( '42', fourth ) ).toBe( true );
+		expect( consumeSiteLaunchIntent( 42, fourth ) ).toBe( false );
+		expect( third ).not.toBe( fourth );
 	} );
 } );
