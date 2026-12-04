@@ -307,11 +307,23 @@ export const requestDSP = async < T >(
 		const search = path.substring( path.indexOf( '?' ) );
 		path = path.substring( 0, path.indexOf( '?' ) );
 
-		const queryParams = Object.fromEntries( new URLSearchParams( search ) );
+		// Other keys can steer the request: wpcom.js routing options, WordPress's `rest_route` and
+		// `_method`, or the proxies' `api_path` and `sub_path`. Add a key here before a caller sends it.
+		const allowedKeys = [ 'page', 'title', 'status', 'order', 'order_by', 'siteId' ];
+		const queryParams = [ ...new URLSearchParams( search ) ].filter( ( [ key ] ) =>
+			allowedKeys.includes( key )
+		);
 		requestBody = {
 			...requestBody,
-			...queryParams,
+			...Object.fromEntries( queryParams ),
 		};
+	}
+
+	// IDs in `apiUri` come from URLs and API responses, so a `..` or `\` segment could reach another endpoint.
+	const isSafeSegment = ( segment: string ) =>
+		/^[\w.-]*$/.test( segment ) && segment !== '.' && segment !== '..';
+	if ( ! path.split( '/' ).every( isSafeSegment ) ) {
+		throw new Error( 'Invalid DSP request path' );
 	}
 
 	const params: wpcomRequestParams = {
