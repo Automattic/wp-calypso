@@ -63,6 +63,11 @@ export function useSiteExpiryNoticeCandidate(): SiteExpiryNoticeCandidate | null
 		return null;
 	}
 
+	// The backups pages are where the step is done; asking for it there only gets in the way.
+	if ( state.kind === 'revival' && state.step === 'restore-backup' && page === 'backups' ) {
+		return null;
+	}
+
 	return {
 		isUrgent: isUrgentState( state, isDashboardScreen ),
 		node: (
