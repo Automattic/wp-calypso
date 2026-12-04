@@ -79,11 +79,10 @@ export function useSiteExpiryNoticeCandidate(): SiteExpiryNoticeCandidate | null
 				eventProperties={ { page } }
 				recordTracksEvent={ recordTracksEvent }
 				viewOtherPlansUrl={ getSitePlanUpgradeUrl( site ) }
-				// Each revival step returns to the overview, where the next step outranks
-				// the page's own notices. The grid offers only plans with Atomic: wpcom
-				// ends the flow for any other plan (`wpcom_get_atomic_revival_step()`).
+				// Return to the overview, where the next step shows first. Only plans with
+				// backups can finish the flow by restoring one.
 				renewPlanUrl={ getSitePlanUpgradeUrl( site, {
-					feature: DotcomFeatures.ATOMIC,
+					feature: DotcomFeatures.BACKUPS,
 					redirectTo: dashboardLinkWithBackport( `/sites/${ site.slug }` ),
 				} ) }
 				activateHostingUrl={ addQueryArgs( wpcomLink( `/hosting-features/${ site.slug }` ), {

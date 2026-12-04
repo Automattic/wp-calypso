@@ -21,7 +21,7 @@ function getStepContent( step: AtomicRevivalStep, supportLink: ReactElement ) {
 				title: __( 'Renew your plan' ),
 				body: createInterpolateElement(
 					__(
-						'Your plan expired and your site reverted to the Free plan. <supportLink>Follow these steps to continue using your previous features</supportLink>, beginning with purchasing an eligible plan. No further action is needed if you wish to continue with the Free plan.'
+						'Your plan expired and your site reverted to the Free plan. <supportLink>Follow these steps to continue using your previous features</supportLink>, beginning with purchasing a plan that includes backups. No further action is needed if you wish to continue with the Free plan.'
 					),
 					{ supportLink }
 				),
