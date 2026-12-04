@@ -14,8 +14,30 @@ function handleClaudeConnectorPageShow( event: PageTransitionEvent ): void {
 	}
 }
 
+function hasControlOrSpace( value: string ): boolean {
+	for ( let i = 0; i < value.length; i++ ) {
+		const code = value.charCodeAt( i );
+		if ( code <= 0x20 || code === 0x7f ) {
+			return true;
+		}
+	}
+	return false;
+}
+
 export function isClaudeConnectorAuthorizeUrl( url: unknown ): url is string {
-	if ( typeof url !== 'string' || ! url ) {
+	if ( typeof url !== 'string' || ! url || hasControlOrSpace( url ) ) {
+		return false;
+	}
+
+	const hashIndex = url.indexOf( '#' );
+	const withoutHash = hashIndex === -1 ? url : url.slice( 0, hashIndex );
+	const queryIndex = withoutHash.indexOf( '?' );
+	if ( queryIndex === -1 ) {
+		return false;
+	}
+
+	const rawQuery = withoutHash.slice( queryIndex + 1 );
+	if ( ! rawQuery.split( '&' ).includes( 'idp_hint=claude' ) ) {
 		return false;
 	}
 

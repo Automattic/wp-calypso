@@ -56,6 +56,78 @@ describe( 'isClaudeConnectorAuthorizeUrl', () => {
 			'https://public-api.wordpress.com/oauth2-1/authorize?idp_hint=claude&idp_hint=claude',
 		],
 		[
+			'rejects percent-encoded key %69dp_hint=claude',
+			'https://public-api.wordpress.com/oauth2-1/authorize?%69dp_hint=claude',
+		],
+		[
+			'rejects dot-mangled key idp.hint=claude',
+			'https://public-api.wordpress.com/oauth2-1/authorize?idp.hint=claude',
+		],
+		[
+			'rejects plus-mangled key idp+hint=claude',
+			'https://public-api.wordpress.com/oauth2-1/authorize?idp+hint=claude',
+		],
+		[
+			'rejects space-encoded key idp%20hint=claude',
+			'https://public-api.wordpress.com/oauth2-1/authorize?idp%20hint=claude',
+		],
+		[
+			'rejects bracket-mangled key idp[hint=claude',
+			'https://public-api.wordpress.com/oauth2-1/authorize?idp[hint=claude',
+		],
+		[
+			'rejects percent-encoded equals idp_hint%3Dclaude',
+			'https://public-api.wordpress.com/oauth2-1/authorize?idp_hint%3Dclaude',
+		],
+		[
+			'rejects percent-encoded ampersand a%26idp_hint=claude',
+			'https://public-api.wordpress.com/oauth2-1/authorize?a%26idp_hint=claude',
+		],
+		[
+			'rejects percent-encoded tab in key idp_h%09int=claude',
+			'https://public-api.wordpress.com/oauth2-1/authorize?idp_h%09int=claude',
+		],
+		[
+			'rejects trailing idp_hint=claude%01',
+			'https://public-api.wordpress.com/oauth2-1/authorize?client_id=123&idp_hint=claude%01',
+		],
+		[
+			'rejects trailing raw control char idp_hint=claude\\x01',
+			'https://public-api.wordpress.com/oauth2-1/authorize?client_id=123&idp_hint=claude\x01',
+		],
+		[
+			'rejects raw control char \\x01 elsewhere in URL',
+			'https://public-api.wordpress.com/oauth2-1/authorize?client_id=123\x01&idp_hint=claude',
+		],
+		[
+			'rejects raw DEL char \\x7f in URL',
+			'https://public-api.wordpress.com/oauth2-1/authorize?client_id=123\x7f&idp_hint=claude',
+		],
+		[
+			'rejects raw tab in key',
+			'https://public-api.wordpress.com/oauth2-1/authorize?idp_h\tint=claude',
+		],
+		[
+			'rejects raw tab elsewhere in URL',
+			'https://public-api.wordpress.com/oauth2-1/authorize\t?idp_hint=claude',
+		],
+		[
+			'rejects leading raw space',
+			' https://public-api.wordpress.com/oauth2-1/authorize?idp_hint=claude',
+		],
+		[
+			'rejects raw space in query',
+			'https://public-api.wordpress.com/oauth2-1/authorize?idp_hint=claude&scope=a b',
+		],
+		[
+			'rejects idp_hint=claude only after hash without query',
+			'https://public-api.wordpress.com/oauth2-1/authorize#?idp_hint=claude',
+		],
+		[
+			'rejects idp_hint=claude only after hash with prior query',
+			'https://public-api.wordpress.com/oauth2-1/authorize?client_id=123#&idp_hint=claude',
+		],
+		[
 			'rejects authorize URL embedded in another URL query',
 			'https://evil.test/start?next=https%3A%2F%2Fpublic-api.wordpress.com%2Foauth2-1%2Fauthorize%3Fidp_hint%3Dclaude',
 		],
