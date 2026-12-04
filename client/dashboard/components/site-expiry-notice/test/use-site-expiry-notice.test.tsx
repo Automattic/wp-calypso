@@ -332,7 +332,9 @@ describe( 'useSiteExpiryNotice: the server’s revival step', () => {
 
 	test( 'restore-backup shows from the option and the dismissal meta, with no transfer probe', async () => {
 		const unmatched: string[] = [];
-		const onNoMatch = ( request: { path: string } ) => unmatched.push( request.path );
+		const onNoMatch = ( request: Request ) => {
+			unmatched.push( new URL( request.url ).pathname );
+		};
 		nock.emitter.on( 'no match', onNoMatch );
 		nock( 'https://public-api.wordpress.com' )
 			.get( '/rest/v1.2/upgrades' )
