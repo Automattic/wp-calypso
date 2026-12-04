@@ -1,4 +1,6 @@
-import { createElement, createInterpolateElement } from '@wordpress/element';
+import { localizeUrl } from '@automattic/i18n-utils';
+import { DOMAIN_INTERNATIONALIZED_DOMAIN_NAMES } from '@automattic/urls';
+import { createElement, createInterpolateElement, Fragment } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
 
 export function getDomainNameValidationErrorMessage( domainName ) {
@@ -11,7 +13,7 @@ export function getDomainNameValidationErrorMessage( domainName ) {
 			domainName
 		)
 	) {
-		return createInterpolateElement(
+		const message = createInterpolateElement(
 			sprintf(
 				/* translators: %s - the string the user entered in the domain name field */
 				__( 'Are you sure you mean <strong>%s</strong>? This is not a valid domain.' ),
@@ -20,6 +22,26 @@ export function getDomainNameValidationErrorMessage( domainName ) {
 			{
 				strong: createElement( 'strong' ),
 			}
+		);
+
+		if ( ! /[^\p{ASCII}]/u.test( domainName ) ) {
+			return message;
+		}
+
+		return createElement(
+			Fragment,
+			null,
+			message,
+			' ',
+			createElement(
+				'a',
+				{
+					href: localizeUrl( DOMAIN_INTERNATIONALIZED_DOMAIN_NAMES ),
+					target: '_blank',
+					rel: 'noopener noreferrer',
+				},
+				__( 'Learn more' )
+			)
 		);
 	}
 
