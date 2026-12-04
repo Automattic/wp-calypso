@@ -86,21 +86,6 @@
 	text-overflow: ellipsis;
 }
 
-.site-comparison__file {
-	display: flex;
-	align-items: center;
-	justify-content: center;
-	aspect-ratio: 3 / 2;
-	border: 1px solid var( --color-neutral-5 );
-	border-radius: 8px;
-	background: var( --color-neutral-0 );
-	color: var( --color-neutral-50 );
-
-	svg {
-		fill: currentColor;
-	}
-}
-
 .site-comparison__description {
 	color: var( --color-neutral-50 );
 }

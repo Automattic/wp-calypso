@@ -105,7 +105,7 @@ describe( 'StaticSiteImportReading', () => {
 		}
 	);
 
-	it( 'shows the zip name without linking it and continues the upload session after confirmation', async () => {
+	it( 'names the zip and destination in plain text and continues the upload session after confirmation', async () => {
 		const createSession = mockApi()
 			.post( '/wpcom/v2/static-site-import-session' )
 			.query( true )
@@ -114,10 +114,11 @@ describe( 'StaticSiteImportReading', () => {
 			afterCheckout: false,
 		} );
 
-		expect( screen.getByText( 'Source' ) ).toBeVisible();
-		expect( screen.getByText( 'my site.zip' ) ).toBeVisible();
-		expect( screen.queryByRole( 'link', { name: 'my site.zip' } ) ).not.toBeInTheDocument();
-		expect( screen.getByRole( 'link', { name: /destination\.example\.com/ } ) ).toBeVisible();
+		expect( screen.getByRole( 'heading', { name: 'Import my site.zip?' } ) ).toBeVisible();
+		expect(
+			screen.getByText( 'Importing replaces the content and design of destination.example.com.' )
+		).toBeVisible();
+		expect( screen.queryByRole( 'link' ) ).not.toBeInTheDocument();
 		expect( submit ).not.toHaveBeenCalled();
 
 		await userEvent.click( screen.getByRole( 'button', { name: 'Import into this site' } ) );

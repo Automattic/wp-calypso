@@ -5,6 +5,7 @@ import { HelpCenter, Onboard, Visibility } from '@automattic/data-stores';
 import { STATIC_SITE_IMPORT_FLOW, Step } from '@automattic/onboarding';
 import { useMutation } from '@tanstack/react-query';
 import { useDispatch } from '@wordpress/data';
+import { sprintf } from '@wordpress/i18n';
 import { useI18n } from '@wordpress/react-i18n';
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
@@ -235,30 +236,38 @@ const StaticSiteImportReading: StepType< StaticSiteImportReadingProps > =
 						}
 						heading={
 							<Step.Heading
-								text={ __( 'Import into this site?' ) }
-								subText={ __( 'Importing replaces this site’s content and design.' ) }
+								text={
+									sourceZipName
+										? sprintf(
+												/* translators: %s: the uploaded zip file's name */
+												__( 'Import %s?' ),
+												sourceZipName
+											)
+										: __( 'Import into this site?' )
+								}
+								subText={
+									sourceZipName && siteSlug
+										? sprintf(
+												/* translators: %s: the destination site's address */
+												__( 'Importing replaces the content and design of %s.' ),
+												siteSlug
+											)
+										: __( 'Importing replaces this site’s content and design.' )
+								}
 							/>
 						}
 					>
-						{ ( sourceZipName || sourceUrl ) && siteSlug && (
+						{ ! sourceZipName && sourceUrl && siteSlug && (
 							<SiteComparison
-								source={
-									sourceZipName
-										? {
-												heading: __( 'Source' ),
-												address: sourceZipName,
-												description: __( 'The files in this zip will be imported.' ),
-											}
-										: {
-												heading: __( 'Source' ),
-												url: sourceUrl,
-												address: getUrlParts( sourceUrl ).hostname || sourceUrl,
-												previewLabel: __( 'Source site to be copied' ),
-												description: __(
-													'The content on this site will be copied. No changes will be made to the site itself.'
-												),
-											}
-								}
+								source={ {
+									heading: __( 'Source' ),
+									url: sourceUrl,
+									address: getUrlParts( sourceUrl ).hostname || sourceUrl,
+									previewLabel: __( 'Source site to be copied' ),
+									description: __(
+										'The content on this site will be copied. No changes will be made to the site itself.'
+									),
+								} }
 								destination={ {
 									heading: __( 'Destination' ),
 									url: site?.URL || `https://${ siteSlug }`,
