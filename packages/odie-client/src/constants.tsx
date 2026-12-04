@@ -199,20 +199,17 @@ export const getOdieThirdPartyMessageContent = (): string =>
 		__i18n_text_domain__
 	) }`;
 
-export const getOdieEmailFallbackMessageContent = ( isChatRestricted = false ): string => {
-	const unavailableMessage = isChatRestricted
+// Points to the email button below it, so users who want a person don't keep asking the bot.
+export const getOdieEmailFallbackMessageContent = ( isChatRestricted = false ): string =>
+	isChatRestricted
 		? __(
-				"I'm sorry, our human chat support is unavailable, but I'm here and ready to assist.",
+				"Sorry, our human chat support isn't available. Use the button below to email our support team, and they'll get back to you.",
 				__i18n_text_domain__
 			)
 		: __(
-				"I'm sorry, our human chat support is down for maintenance, but I'm here and ready to assist.",
+				"Sorry, our human chat support is down for maintenance. Use the button below to email our support team, and they'll get back to you.",
 				__i18n_text_domain__
 			);
-
-	const followUp = __( 'What can I help you with?', __i18n_text_domain__ );
-	return `${ unavailableMessage } \n\n ${ followUp }`;
-};
 
 export const getOdieEmailFallbackMessage = (): Message => ( {
 	content: getOdieEmailFallbackMessageContent(),
