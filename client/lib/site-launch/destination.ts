@@ -152,10 +152,7 @@ export function getLaunchCheckoutUrl(
 			ref: params.ref ?? undefined,
 			...( params.coupon && { coupon: params.coupon } ),
 			...( params.checkoutSource && { source: params.checkoutSource } ),
-			checkoutBackUrl: addQueryArgs(
-				{ skippedCheckout: 1, ...( launched && { celebrateLaunch: 'true' } ) },
-				backUrl
-			),
+			checkoutBackUrl: addQueryArgs( { skippedCheckout: 1 }, backUrl ),
 			redirect_to: destination,
 			...( dashboard && { dashboard } ),
 		},

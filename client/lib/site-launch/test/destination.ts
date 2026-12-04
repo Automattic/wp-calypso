@@ -212,7 +212,7 @@ describe( 'getLaunchCheckoutUrl', () => {
 
 		expect( url.searchParams.get( 'redirect_to' ) ).toBe( setupUrl );
 		expect( url.searchParams.get( 'checkoutBackUrl' ) ).toBe(
-			'https://test-site/wp-admin/?celebrate-launch=true&skippedCheckout=1&celebrateLaunch=true'
+			'https://test-site/wp-admin/?celebrate-launch=true&skippedCheckout=1'
 		);
 	} );
 
@@ -220,7 +220,20 @@ describe( 'getLaunchCheckoutUrl', () => {
 		const url = parse( getLaunchCheckoutUrl( { siteSlug } ) );
 
 		expect( url.searchParams.get( 'checkoutBackUrl' ) ).toBe(
-			'https://test-site/wp-admin/?celebrate-launch=true&skippedCheckout=1&celebrateLaunch=true'
+			'https://test-site/wp-admin/?celebrate-launch=true&skippedCheckout=1'
+		);
+	} );
+
+	it( 'celebrates on the dashboard when the user leaves checkout from there', () => {
+		const url = parse(
+			getLaunchCheckoutUrl( {
+				siteSlug,
+				backTo: 'https://my.wordpress.com/sites/test-site/settings/site-visibility',
+			} )
+		);
+
+		expect( url.searchParams.get( 'checkoutBackUrl' ) ).toBe(
+			'https://my.wordpress.com/sites/test-site/settings/site-visibility?celebrateLaunch=true&skippedCheckout=1'
 		);
 	} );
 
