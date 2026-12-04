@@ -49,8 +49,10 @@ export const promoteWidget = ( context, next ) => {
 	const siteId = getSelectedSiteId( state );
 
 	const widgetParams = getWidgetParams( item );
-	const postId = widgetParams.selectedPostId;
-	const campaignId = widgetParams.selectedCampaignId;
+	const postId = isNumericId( widgetParams.selectedPostId ) ? widgetParams.selectedPostId : '';
+	const campaignId = isNumericId( widgetParams.selectedCampaignId )
+		? widgetParams.selectedCampaignId
+		: '';
 
 	const currentQuery = getCurrentQueryArguments( state );
 	const source = currentQuery?.source?.toString();
