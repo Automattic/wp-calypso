@@ -719,6 +719,14 @@ describe( 'NamePulseResults', () => {
 		expect( screen.queryByRole( 'button', { name: /^Skip purchase/ } ) ).not.toBeInTheDocument();
 	} );
 
+	it( 'has no skip card for a search with an ending, as on the classic page', async () => {
+		render( <NamePulseTestSearch query="icecream.com" skippable /> );
+
+		await findExactMatchCard();
+
+		expect( screen.queryByRole( 'button', { name: /^Skip purchase/ } ) ).not.toBeInTheDocument();
+	} );
+
 	it( 'offers to skip with the free subdomain, between the BeforeResults slot and the results', async () => {
 		const user = userEvent.setup();
 		const onSkip = vi.fn();
