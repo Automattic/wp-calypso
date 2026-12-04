@@ -12,16 +12,18 @@ import {
 import { useDispatch as useReduxDispatch } from 'calypso/state';
 import { setDocumentHeadTitle } from 'calypso/state/document-head/actions';
 import { setSelectedSiteId } from 'calypso/state/ui/actions';
-import { ONBOARD_STORE } from '../../../stores';
+import { ONBOARD_STORE, USER_STORE } from '../../../stores';
 import { stepsWithRequiredLogin } from '../../../utils/steps-with-required-login';
 import { STEPS } from '../../internals/steps';
 import education, { STUDENT_PLAN_SLUG } from '../education/education';
 import type { FlowV2, SubmitHandler } from '../../internals/types';
-import type { OnboardActions, OnboardSelect } from '@automattic/data-stores';
+import type { OnboardActions, OnboardSelect, UserSelect } from '@automattic/data-stores';
 
 function initialize() {
 	const steps = [
 		STEPS.STUDENT_PLAN_ELIGIBILITY,
+		STEPS.NEW_OR_EXISTING_SITE,
+		STEPS.EDUCATION_SITE_PICKER,
 		STEPS.DOMAIN_SEARCH,
 		STEPS.USE_MY_DOMAIN,
 		STEPS.SITE_CREATION_STEP,
@@ -45,6 +47,10 @@ const student: FlowV2< typeof initialize > = {
 	useStepsProps: education.useStepsProps,
 	useStepNavigation( currentStepSlug, navigate ) {
 		const { setPlanCartItem } = useDispatch( ONBOARD_STORE ) as OnboardActions;
+		const hasSite = !! useSelect(
+			( select ) => ( select( USER_STORE ) as UserSelect ).getCurrentUser()?.site_count,
+			[]
+		);
 		// The education flow reads the flow name from `this`, so its redirects stay in this flow.
 		const { submit: submitEducationStep } = education.useStepNavigation.call(
 			this,
@@ -60,8 +66,13 @@ const student: FlowV2< typeof initialize > = {
 
 				setPlanCartItem( { product_slug: STUDENT_PLAN_SLUG } );
 				// Replace the history entry: going back to the eligibility step would send an
-				// eligible account straight forward again.
-				return navigate( STEPS.DOMAIN_SEARCH.slug, undefined, true );
+				// eligible account straight forward again. A student with sites can put the plan
+				// on one of their free sites instead.
+				return navigate(
+					hasSite ? STEPS.NEW_OR_EXISTING_SITE.slug : STEPS.DOMAIN_SEARCH.slug,
+					undefined,
+					true
+				);
 			}
 
 			return submitEducationStep?.(
@@ -69,7 +80,15 @@ const student: FlowV2< typeof initialize > = {
 			);
 		};
 
-		return { submit };
+		// After checkout the browser history ends in checkout, so Back from the picker goes to the
+		// site choice. The choice keeps Stepper's default Back: this flow has no invitation code
+		// step to go back to.
+		const goBack =
+			currentStepSlug === STEPS.EDUCATION_SITE_PICKER.slug
+				? () => navigate( STEPS.NEW_OR_EXISTING_SITE.slug )
+				: undefined;
+
+		return { submit, goBack };
 	},
 	useSideEffect( currentStepSlug, navigate ) {
 		const reduxDispatch = useReduxDispatch();
@@ -110,6 +129,8 @@ const student: FlowV2< typeof initialize > = {
 		// eligibility check, so send them back to it.
 		useEffect( () => {
 			const stepsRequiringEligibility: string[] = [
+				STEPS.NEW_OR_EXISTING_SITE.slug,
+				STEPS.EDUCATION_SITE_PICKER.slug,
 				STEPS.DOMAIN_SEARCH.slug,
 				STEPS.USE_MY_DOMAIN.slug,
 				STEPS.SITE_CREATION_STEP.slug,
