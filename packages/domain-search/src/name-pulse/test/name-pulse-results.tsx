@@ -786,9 +786,19 @@ describe( 'NamePulseResults', () => {
 
 			return buildFreeSuggestion( { domain_name: `${ freeSuggestionQuery }.wordpress.com` } );
 		};
+		// Only the skip card is under test: holding the results back keeps each keystroke
+		// from rendering and checking a full page of names.
+		const tldsResponse = () => new Promise< string[] >( () => {} );
+		const suggestions = () => new Promise< NamePulseSuggestionsResponse >( () => {} );
 
 		const { rerender } = render(
-			<NamePulseTestSearch query="icecream" skippable freeSuggestion={ freeSuggestion } />
+			<NamePulseTestSearch
+				query="icecream"
+				skippable
+				freeSuggestion={ freeSuggestion }
+				tldsResponse={ tldsResponse }
+				suggestions={ suggestions }
+			/>
 		);
 
 		await screen.findByRole( 'button', {
@@ -796,10 +806,22 @@ describe( 'NamePulseResults', () => {
 		} );
 
 		rerender(
-			<NamePulseTestSearch query="icecreams" skippable freeSuggestion={ freeSuggestion } />
+			<NamePulseTestSearch
+				query="icecreams"
+				skippable
+				freeSuggestion={ freeSuggestion }
+				tldsResponse={ tldsResponse }
+				suggestions={ suggestions }
+			/>
 		);
 		rerender(
-			<NamePulseTestSearch query="icecreamshop" skippable freeSuggestion={ freeSuggestion } />
+			<NamePulseTestSearch
+				query="icecreamshop"
+				skippable
+				freeSuggestion={ freeSuggestion }
+				tldsResponse={ tldsResponse }
+				suggestions={ suggestions }
+			/>
 		);
 
 		expect(
