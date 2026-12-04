@@ -4,6 +4,7 @@ import { PLAN_BUSINESS } from '@automattic/calypso-products';
 import {
 	EDUCATION_FLOW,
 	SITE_MIGRATION_FLOW,
+	STATIC_SITE_IMPORT_PREVIEW_FLOW,
 	STATIC_SITE_IMPORT_FLOW,
 } from '@automattic/onboarding';
 import { screen, waitFor } from '@testing-library/react';
@@ -82,22 +83,26 @@ describe( 'Plans basic tests', () => {
 
 	test.each( [
 		[ SITE_MIGRATION_FLOW, 'Ready to migrate' ],
+		[ STATIC_SITE_IMPORT_PREVIEW_FLOW, 'Ready to migrate' ],
 		[ EDUCATION_FLOW, 'Existing flow title' ],
-	] )( 'scopes the plans document title to migration (%s)', async ( flowName, expectedTitle ) => {
-		renderStep(
-			<>
-				<DocumentHead title="Existing flow title" />
-				<UnifiedPlansStep
-					{ ...props }
-					flowName={ flowName }
-					headerText="Ready to migrate"
-					useStepperWrapper
-					useStepContainerV2
-				/>
-			</>
-		);
-		await waitFor( () => expect( document.title ).toContain( expectedTitle ) );
-	} );
+	] )(
+		'scopes the plans document title to the migration flows (%s)',
+		async ( flowName, expectedTitle ) => {
+			renderStep(
+				<>
+					<DocumentHead title="Existing flow title" />
+					<UnifiedPlansStep
+						{ ...props }
+						flowName={ flowName }
+						headerText="Ready to migrate"
+						useStepperWrapper
+						useStepContainerV2
+					/>
+				</>
+			);
+			await waitFor( () => expect( document.title ).toContain( expectedTitle ) );
+		}
+	);
 } );
 
 describe( 'Plans accepts-props', () => {

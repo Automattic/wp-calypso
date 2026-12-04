@@ -17,6 +17,7 @@ import {
 	isTailoredSignupFlow,
 	ONBOARDING_FLOW,
 	SITE_MIGRATION_FLOW,
+	STATIC_SITE_IMPORT_PREVIEW_FLOW,
 	Step,
 	StepContainer,
 } from '@automattic/onboarding';
@@ -762,7 +763,10 @@ function UnifiedPlansStep( {
 
 		return (
 			<>
-				{ flowName === SITE_MIGRATION_FLOW && <DocumentHead title={ headerText } /> }
+				{ /* The step before plans in these flows sets its own title, which would otherwise stay. */ }
+				{ ( flowName === SITE_MIGRATION_FLOW || flowName === STATIC_SITE_IMPORT_PREVIEW_FLOW ) && (
+					<DocumentHead title={ getHeaderText() } />
+				) }
 				{ /*
 				 * The layout mounts hidden (CSS: visibility:hidden + position:absolute) so
 				 * PlansFeaturesMain's data-fetching hooks run immediately. Step.Loading
