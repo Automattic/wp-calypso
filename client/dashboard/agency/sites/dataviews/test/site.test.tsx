@@ -53,9 +53,13 @@ describe( 'getSiteNameField', () => {
 			.query( true )
 			.reply( 200, { connected: true } );
 
-		const { container } = renderName( jetpackSite );
+		const { container, queryClient } = renderName( jetpackSite );
 
-		await waitFor( () => expect( nock.isDone() ).toBe( true ) );
+		await waitFor( () =>
+			expect(
+				queryClient.getQueryState( [ 'site', 1, 'jetpack-test-connection', true ] )?.status
+			).toBe( 'success' )
+		);
 		expect( container ).toHaveTextContent( 'Example' );
 		expect( container ).not.toHaveTextContent( 'Unreachable' );
 	} );

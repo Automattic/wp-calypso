@@ -10,7 +10,7 @@ import { titleFieldTextOverflowStyles } from '../../../sites/site-fields';
 import SitePreview from '../../../sites/site-preview/components/site-preview';
 import { getSiteVisibility, getVisibilityLabels } from '../../../sites/visibility/utils';
 import AgencySiteIcon from '../site-icon';
-import { getDisplayUrl, getSiteName, getSiteUrl } from './site-data';
+import { getDisplayUrl, getSiteName, getSiteUrl, isUrlOnlySite } from './site-data';
 import type { AgencySite, Site } from '@automattic/api-core';
 import type { Field } from '@wordpress/dataviews';
 
@@ -46,14 +46,13 @@ export function getSiteNameField(
 	};
 }
 
-// Asks WordPress.com to test the Jetpack connection. A failed site fetch is not
-// enough: it also fails when the site turns off its JSON API or the user is not
-// a member of the site.
+// Uses the Jetpack connection test: the site fetch also fails when the site's
+// JSON API is off or the user isn't a member of the site.
 function useIsAgencySiteUnreachable( site: AgencySite, isInView: boolean ): boolean {
 	const { data } = useQuery( {
 		...jetpackTestConnectionQuery( site.blog_id, !! site.is_connection_healthy ),
 		staleTime: 1000 * 60,
-		enabled: ! site.is_simple && isInView,
+		enabled: ! site.is_simple && ! isUrlOnlySite( site ) && isInView,
 	} );
 
 	return data?.connected === false;
