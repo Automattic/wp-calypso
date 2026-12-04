@@ -308,8 +308,11 @@ export const requestDSP = async < T >(
 		path = path.substring( 0, path.indexOf( '?' ) );
 
 		const queryParams = new URLSearchParams( search );
-		// wpcom.js reads these from the query to decide where the request goes.
-		[ 'apiNamespace', 'apiVersion', 'proxyOrigin' ].forEach( ( key ) => queryParams.delete( key ) );
+		// wpcom.js reads the first three from the query to decide where the request goes, and
+		// WordPress reads the last two to change the route (plain permalinks) or the method.
+		[ 'apiNamespace', 'apiVersion', 'proxyOrigin', 'rest_route', '_method' ].forEach( ( key ) =>
+			queryParams.delete( key )
+		);
 		requestBody = {
 			...requestBody,
 			...Object.fromEntries( queryParams ),
