@@ -41,7 +41,7 @@
 	"types": "dist",
 	"dependencies": {
 		"@base-ui/react": "^1.9.0",
-		"@wordpress/base-styles": "15.1.0",
+		"@wordpress/base-styles": "15.2.0",
 		"@wordpress/element": "catalog:",
 		"@wordpress/i18n": "catalog:",
 		"@wordpress/icons": "catalog:",

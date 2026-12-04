@@ -2755,7 +2755,7 @@ __metadata:
     "@testing-library/jest-dom": "npm:^8.0.0"
     "@testing-library/react": "npm:^16.3.3"
     "@testing-library/user-event": "npm:^14.6.13"
-    "@wordpress/base-styles": "npm:15.1.0"
+    "@wordpress/base-styles": "npm:15.2.0"
     "@wordpress/element": "catalog:"
     "@wordpress/i18n": "catalog:"
     "@wordpress/icons": "catalog:"
@@ -11112,10 +11112,10 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@wordpress/base-styles@npm:15.1.0":
-  version: 15.1.0
-  resolution: "@wordpress/base-styles@npm:15.1.0"
-  checksum: 10c0/f6ca70524bb0a6a1fc66515a4a82f4a611c2fd3d36089147af56ed8a93e16c3ee53f74994f96c993d5cf49bc0fcc6f4b6ef7c8327a80c9c0d5fb055b105bac74
+"@wordpress/base-styles@npm:15.2.0":
+  version: 15.2.0
+  resolution: "@wordpress/base-styles@npm:15.2.0"
+  checksum: 10c0/0e091388817cf11e5ac1c732b050dc2fdc2688998624f21637f7c4c10b2f4abc4386d6b5618dc16fe55d401d4cb2edb5f06293409d9c0b2e5c48093aed739054
   languageName: node
   linkType: hard
 
