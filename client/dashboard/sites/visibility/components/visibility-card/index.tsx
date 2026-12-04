@@ -14,6 +14,7 @@ import JetpackConnectionWarningCard from '../../../components/jetpack-connection
 import { useAiLaunchpad } from '../../../hooks/use-ai-launchpad';
 import { useSiteIsPreview } from '../../../site-fields/plan-awaiting-checkout';
 import type { Site } from '@automattic/api-core';
+import type { MouseEvent } from 'react';
 
 const CARD_PROPS = {
 	icon: launch,
@@ -127,7 +128,7 @@ function VisibilityCardPreview( { site, shareUrl }: { site: Site; shareUrl?: str
 									<Button
 										style={ { fontSize: 'inherit' } }
 										variant="link"
-										onClick={ ( event ) => {
+										onClick={ ( event: MouseEvent< HTMLButtonElement > ) => {
 											// The button sits inside the card's link: don't follow it or count a card click.
 											event.preventDefault();
 											event.stopPropagation();
