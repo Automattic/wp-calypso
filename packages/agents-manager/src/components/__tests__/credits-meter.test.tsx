@@ -555,6 +555,22 @@ describe( 'CreditsMeter', () => {
 			expect( screen.getByText( /used all your site credits/ ) ).toBeInTheDocument();
 		} );
 
+		it( 'has no top-ups row once the pack is used up, with plan credits left', () => {
+			render(
+				<CreditsMeter
+					status={ liveStatus( {
+						top_up_credits_purchased: 100000,
+						top_up_credits_used: 100000,
+						top_up_credits_remaining: 0,
+					} ) }
+					isOpen
+					onToggle={ () => {} }
+				/>
+			);
+			expect( screen.queryByText( 'Top-ups' ) ).not.toBeInTheDocument();
+			expect( screen.getByText( '72%' ) ).toBeInTheDocument();
+		} );
+
 		it( 'keeps the top-ups row when only the plan is used up', () => {
 			render(
 				<CreditsMeter
