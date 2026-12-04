@@ -23,9 +23,6 @@ import {
 import SiteSubscriptionSettings from './settings';
 import SiteSubscriptionSubheader from './site-subscription-subheader';
 import SubscribeToNewsletterCategories from './subscribe-to-newsletter-categories';
-import useSharpSiteIcon from './use-sharp-site-icon';
-
-const SITE_ICON_SIZE = 116;
 
 const SiteSubscriptionDetails = ( {
 	subscriptionId,
@@ -42,7 +39,6 @@ const SiteSubscriptionDetails = ( {
 	const translate = useTranslate();
 	const [ notice, setNotice ] = useState< NoticeState | null >( null );
 	const [ showUnsubscribeModal, setShowUnsubscribeModal ] = useState( false );
-	const sharpSiteIcon = useSharpSiteIcon( siteIcon, SITE_ICON_SIZE );
 
 	const {
 		mutate: subscribe,
@@ -231,8 +227,9 @@ const SiteSubscriptionDetails = ( {
 		<>
 			<header className="site-subscription-page__header site-subscription-page__centered-content">
 				<SiteIcon
-					iconUrl={ sharpSiteIcon }
-					size={ SITE_ICON_SIZE }
+					iconUrl={ siteIcon }
+					size={ 116 }
+					hideSmallIcon
 					alt={ name }
 					href={ feedUrl }
 					title={ translate( 'View feed' ) }
