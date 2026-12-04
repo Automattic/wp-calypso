@@ -11,6 +11,8 @@ vi.mock(
 vi.mock( 'i18n-calypso', () => ( { getBrowserSafeLocale: () => 'en' } ) );
 vi.mock( '@wordpress/i18n', () => ( {
 	__: ( text: string ) => text,
+	getLocaleData: () => undefined,
+	subscribe: () => () => {},
 	sprintf: ( format: string, ...args: unknown[] ) => {
 		let index = 0;
 		return format
