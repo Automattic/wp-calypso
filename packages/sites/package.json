@@ -39,7 +39,7 @@
 		"@wordpress/react-i18n": "catalog:"
 	},
 	"peerDependencies": {
-		"@wordpress/data": "^11.2.0",
+		"@wordpress/data": "^11.3.0",
 		"react": "^18.3.1 || ^19.0.0",
 		"react-dom": "^18.3.1 || ^19.0.0",
 		"redux": "^5.0.1"
