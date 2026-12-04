@@ -460,6 +460,11 @@ function getAvailabilityNotice(
 
 		case domainAvailability.INVALID_TLD:
 		case domainAvailability.INVALID:
+			if ( /[^\p{ASCII}]/u.test( domain ) ) {
+				message = translate( "Internationalized domain names aren't supported." );
+				break;
+			}
+
 			message = translate( 'Sorry, %(domain)s does not appear to be a valid domain name.', {
 				args: { domain: domain },
 			} );
