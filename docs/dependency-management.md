@@ -114,7 +114,7 @@ Workspaces declare the packages listed under `catalog:` in `.yarnrc.yml`, such a
   3. Run `yarn patch-commit <folder> > .yarn/patches/<new>.patch`. Don't pass `-s`: it writes `patch:` into every workspace that depends on the package, replacing `"catalog:"`.
   4. Set the resolution to `patch:<package>@npm%3A<version>#~/.yarn/patches/<new>.patch`, delete the old patch file and run `yarn`.
 - To add one of these packages to a workspace, write `"<package>": "catalog:"` in its `package.json` and run `yarn`.
-- Peer dependencies can't use `"catalog:"`, so write their ranges out.
+- Peer dependencies can't use `"catalog:"`, so write their ranges out. When you change a catalog range, search the workspaces' `peerDependencies` for the package and raise any range that no longer allows the new version.
 
 ### List outdated dependencies
 
