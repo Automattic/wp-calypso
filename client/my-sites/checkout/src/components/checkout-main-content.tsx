@@ -118,6 +118,7 @@ import DIFMOfferRequestNotice from './difm-offer-request-notice';
 import { EmptyCart, shouldShowEmptyCartPage } from './empty-cart';
 import JetpackAkismetCheckoutSidebarPlanUpsell from './jetpack-akismet-checkout-sidebar-plan-upsell';
 import { LeaveCheckoutModal, useCheckoutLeaveModal } from './leave-checkout-modal';
+import { ManualRenewalAutoRenewCheckbox } from './manual-renewal-auto-renew-checkbox';
 import { NonRenewableDomain, SearchForNewDomainButton } from './non-renewable-domain';
 import BeforeSubmitCheckoutHeader from './payment-method-step';
 import { PaymentMethodFilter } from './payment-methods-filter';
@@ -1600,6 +1601,7 @@ function CheckoutTermsAndCheckboxes( {
 
 	return (
 		<CheckoutTermsAndCheckboxesWrapper className="checkout-terms-and-checkboxes">
+			<ManualRenewalAutoRenewCheckbox />
 			{
 				// Keep the inline legal block above the consent checkbox so
 				// "I have read and agree to all of the above" still refers to

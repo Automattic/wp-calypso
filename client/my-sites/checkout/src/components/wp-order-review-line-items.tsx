@@ -37,10 +37,8 @@ import { getSignupCompleteFlowName } from 'calypso/signup/storageUtils';
 import { getAffiliateCouponLabel } from '../../utils';
 import { AkismetProQuantityDropDown } from './akismet-pro-quantity-dropdown';
 import { ItemVariationPicker } from './item-variation-picker';
-import { ManualRenewalAutoRenewCheckbox } from './manual-renewal-auto-renew-checkbox';
 import type { OnChangeAkProQuantity } from './akismet-pro-quantity-dropdown';
 import type { OnChangeItemVariant, WPCOMProductVariant } from './item-variation-picker';
-import type { OnChangeManualRenewalAutoRenew } from './manual-renewal-auto-renew-checkbox';
 import type {
 	ResponseCart,
 	RemoveProductFromCart,
@@ -201,17 +199,6 @@ export function WPOrderReviewLineItems( {
 		[ replaceProductInCart ]
 	);
 
-	const changeManualRenewalAutoRenew = useCallback< OnChangeManualRenewalAutoRenew >(
-		( product, enableAutoRenew ) => {
-			replaceProductInCart( product.uuid, {
-				extra: { ...product.extra, manual_renewal_enable_auto_renew: enableAutoRenew },
-			} ).catch( () => {
-				// Nothing needs to be done here. CartMessages will display the error to the user.
-			} );
-		},
-		[ replaceProductInCart ]
-	);
-
 	return (
 		<WPOrderReviewList className={ joinClasses( [ className, 'order-review-line-items' ] ) }>
 			{ groupedLineItems.map( ( entry ) => {
@@ -298,7 +285,6 @@ export function WPOrderReviewLineItems( {
 						toggleAkQuantityDropdown={ handleAkQuantityToggle }
 						akQuantityOpenId={ akQuantityOpenId }
 						isRenewalPricingExperiment={ isRenewalPricingTreatment( renewalPricingVariation ) }
-						onChangeManualRenewalAutoRenew={ changeManualRenewalAutoRenew }
 					/>
 				);
 			} ) }
@@ -363,7 +349,6 @@ function LineItemWrapper( {
 	akQuantityOpenId,
 	isRenewalPricingExperiment,
 	mergedProducts,
-	onChangeManualRenewalAutoRenew,
 }: {
 	product: ResponseCartProduct;
 	/** Identical lines of this product, shown as this one line. */
@@ -388,7 +373,6 @@ function LineItemWrapper( {
 	toggleAkQuantityDropdown: ( key: string | null ) => void;
 	akQuantityOpenId: string | null;
 	isRenewalPricingExperiment: boolean;
-	onChangeManualRenewalAutoRenew?: OnChangeManualRenewalAutoRenew;
 } ) {
 	const [ restorableProducts, setRestorableProducts ] = useRestorableProducts();
 	const isRenewal = isWpComProductRenewal( product );
@@ -579,13 +563,6 @@ function LineItemWrapper( {
 						</div>
 					) }
 				</DropdownWrapper>
-				{ isRenewal && ! isSummary && onChangeManualRenewalAutoRenew && (
-					<ManualRenewalAutoRenewCheckbox
-						product={ product }
-						isDisabled={ isDisabled }
-						onChange={ onChangeManualRenewalAutoRenew }
-					/>
-				) }
 			</LineItem>
 		</WPOrderReviewListItem>
 	);
