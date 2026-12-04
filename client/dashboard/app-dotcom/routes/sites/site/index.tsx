@@ -43,6 +43,12 @@ import {
 import PerformanceCard from '../../../../sites/performance/components/performance-card';
 import PlanCard from '../../../../sites/plan/components/plan-card';
 import ScanCard from '../../../../sites/scan/components/scan-card';
+import {
+	DomainOfferCard,
+	PersonalPlanCard,
+	UpgradeButton,
+	useSiteOverviewUpsells,
+} from '../../../../sites/site-overview-upsells';
 import StagingSiteSyncDropdown from '../../../../sites/staging-site/components/staging-site-sync-dropdown';
 import {
 	StagingSiteSyncNotice,
@@ -63,6 +69,7 @@ import { getSiteDisplayName } from '../../../../utils/site-name';
 import { isSelfHostedJetpackConnected } from '../../../../utils/site-types';
 import type { MigrationCompletedSearch } from '../../../../sites/migration/components/migration-completed-notice';
 import type { StaticSiteImportSearch } from '../../../../sites/static-site-import';
+import type { SiteOverviewUpsellsVariation } from '../../../../utils/site-overview-upsells';
 import type { Site } from '@automattic/api-core';
 import './style.scss';
 
@@ -104,27 +111,54 @@ function getGridLayout( {
 	};
 }
 
-function SiteOverviewPrimaryCards( { site, gap }: { site: Site; gap: GapSize } ) {
+function SiteOverviewThirdCard( { site }: { site: Site } ) {
+	if ( site.is_a4a_dev_site ) {
+		return <AgencySiteShareCard site={ site } />;
+	}
+	if ( isSelfHostedJetpackConnected( site ) ) {
+		return <SubscribersCard site={ site } />;
+	}
+	if ( site.plan?.is_free && ! site.is_wpcom_staging_site ) {
+		return <MigrateSiteCard site={ site } />;
+	}
+	return <PerformanceCard site={ site } />;
+}
+
+function SiteOverviewPrimaryCards( {
+	site,
+	gap,
+	variation,
+}: {
+	site: Site;
+	gap: GapSize;
+	variation: SiteOverviewUpsellsVariation;
+} ) {
+	if ( variation === 'domain_card' ) {
+		return (
+			<>
+				<PlanCard site={ site } />
+				<DomainOfferCard site={ site } variation={ variation } />
+				<Grid columns={ 1 } rows={ 2 } gap={ gap }>
+					<VisibilityCard site={ site } />
+					<SiteOverviewThirdCard site={ site } />
+				</Grid>
+			</>
+		);
+	}
+
 	return (
 		<>
-			<PlanCard site={ site } />
+			{ variation === 'plan_card' ? (
+				<PersonalPlanCard site={ site } variation={ variation } />
+			) : (
+				<PlanCard site={ site } />
+			) }
 			<Grid columns={ 1 } rows={ 2 } gap={ gap }>
 				<VisibilityCard site={ site } />
 				<BackupCard site={ site } />
 			</Grid>
 			<Grid columns={ 1 } rows={ 2 } gap={ gap }>
-				{ ( () => {
-					if ( site.is_a4a_dev_site ) {
-						return <AgencySiteShareCard site={ site } />;
-					}
-					if ( isSelfHostedJetpackConnected( site ) ) {
-						return <SubscribersCard site={ site } />;
-					}
-					if ( site.plan?.is_free && ! site.is_wpcom_staging_site ) {
-						return <MigrateSiteCard site={ site } />;
-					}
-					return <PerformanceCard site={ site } />;
-				} )() }
+				<SiteOverviewThirdCard site={ site } />
 				<ScanCard site={ site } />
 			</Grid>
 		</>
@@ -136,11 +170,13 @@ function SiteOverviewSecondaryCards( {
 	spacing,
 	isLargeViewport,
 	isSmallViewport,
+	variation,
 }: {
 	site: Site;
 	spacing: number;
 	isLargeViewport: boolean;
 	isSmallViewport: boolean;
+	variation: SiteOverviewUpsellsVariation;
 } ) {
 	const isSelfHostedJetpackConnectedSite = isSelfHostedJetpackConnected( site );
 
@@ -149,20 +185,33 @@ function SiteOverviewSecondaryCards( {
 			<HStack
 				className={ clsx( 'site-overview-cards', 'site-overview-cards--secondary', {
 					'is-large': isLargeViewport,
+					'has-tile-column': variation === 'domain_card',
 				} ) }
 				spacing={ spacing }
 				alignment="flex-start"
 			>
 				{ ! site.__inaccessible_jetpack_error && (
-					<LatestActivityCard site={ site } isCompact={ isSmallViewport } />
+					<LatestActivityCard
+						site={ site }
+						isCompact={ isSmallViewport }
+						maxEntries={ variation === 'domain_card' ? 3 : undefined }
+					/>
 				) }
-				<VStack spacing={ spacing } justify="start">
-					{ ! isSelfHostedJetpackConnectedSite && ! site.is_wpcom_staging_site && (
+				<VStack className="site-overview-cards__side" spacing={ spacing } justify="start">
+					{ variation === 'domain_card' && (
 						<>
-							<DIFMOfferCard site={ site } />
-							<DomainsCard site={ site } />
+							<BackupCard site={ site } />
+							<ScanCard site={ site } />
 						</>
 					) }
+					{ variation !== 'domain_card' &&
+						! isSelfHostedJetpackConnectedSite &&
+						! site.is_wpcom_staging_site && (
+							<>
+								<DIFMOfferCard site={ site } />
+								<DomainsCard site={ site } />
+							</>
+						) }
 				</VStack>
 			</HStack>
 			{ /* Divider re-ordered by CSS to appear above the HStack */ }
@@ -205,13 +254,16 @@ function SiteOverview( {
 	const siteRequiresTwoStep = useSiteRequiresTwoStep( site );
 	const showTwoStepRequiredNotice = supports.me && siteRequiresTwoStep;
 	const siteImport = useStaticSiteImport( site.ID, search.importSessionId );
+	const upsells = useSiteOverviewUpsells( site );
+	const isUpgradeButtonVariation = upsells.variation === 'upgrade_button';
 	useOpenPreviewWhenReady( siteImport );
 	const migrationCompletedNotice = isMigrationCompletedNoticeVisible && (
 		<MigrationCompletedNotice key={ site.ID } site={ site } />
 	);
 
 	const renderActions = () => {
-		if ( ! site.options?.admin_url ) {
+		// The experiment decides which of the header's buttons is the main one.
+		if ( ! site.options?.admin_url || upsells.isLoading ) {
 			return null;
 		}
 
@@ -221,7 +273,7 @@ function SiteOverview( {
 				<Button
 					ref={ wpAdminButtonRef }
 					__next40pxDefaultSize
-					variant="primary"
+					variant={ isUpgradeButtonVariation ? 'secondary' : 'primary' }
 					href={ site.options.admin_url }
 					icon={ wordpress }
 					onClick={ () =>
@@ -232,6 +284,9 @@ function SiteOverview( {
 				>
 					{ __( 'WP Admin' ) }
 				</Button>
+				{ isUpgradeButtonVariation && (
+					<UpgradeButton site={ site } variation={ upsells.variation } />
+				) }
 				<PageHeader.ActionMenu>
 					<SiteActionMenu site={ site } />
 				</PageHeader.ActionMenu>
@@ -284,16 +339,18 @@ function SiteOverview( {
 				/>
 			) }
 			{ showImportFailed && <StaticSiteImportFailed site={ site } search={ search } /> }
-			{ siteImport?.status !== 'moving' && ! showImportFailed && (
+			{ /* The route loader settles the assignment first, so this waits only when ExPlat is slow. */ }
+			{ siteImport?.status !== 'moving' && ! showImportFailed && ! upsells.isLoading && (
 				<VStack alignment="stretch" spacing={ isSmallViewport ? 5 : 10 }>
 					<Grid { ...gridLayout } gap={ gap }>
-						<SiteOverviewPrimaryCards site={ site } gap={ gap } />
+						<SiteOverviewPrimaryCards site={ site } gap={ gap } variation={ upsells.variation } />
 					</Grid>
 					<SiteOverviewSecondaryCards
 						site={ site }
 						spacing={ spacing }
 						isLargeViewport={ isLargeViewport }
 						isSmallViewport={ isSmallViewport }
+						variation={ upsells.variation }
 					/>
 				</VStack>
 			) }

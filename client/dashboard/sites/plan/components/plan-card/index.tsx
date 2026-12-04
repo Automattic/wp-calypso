@@ -69,7 +69,7 @@ function useHasBillingRoutes() {
 
 // Without billing routes, every plan link leaves the app, onboarding ones included,
 // so it opens in a new tab.
-function usePlanLinkProps( site: Site, purchase?: Purchase ) {
+export function usePlanLinkProps( site: Site, purchase?: Purchase ) {
 	const hasBillingRoutes = useHasBillingRoutes();
 	const url = getSitePlanUrl( site, purchase, { hasBillingRoutes } );
 	return hasBillingRoutes ? { link: url } : { externalLink: url };

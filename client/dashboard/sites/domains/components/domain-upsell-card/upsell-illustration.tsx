@@ -6,11 +6,17 @@ export const DomainUpsellIllustraction = ( {
 	domain,
 	search,
 	isLoading,
+	showPageContent = true,
 }: {
 	title?: string;
 	domain?: string;
 	search: string;
 	isLoading?: boolean;
+	/**
+	 * Whether the browser shows placeholder page content below its address bar. Turn it off where
+	 * the illustration is cropped too short to show the content whole.
+	 */
+	showPageContent?: boolean;
 } ) => (
 	<SVG
 		width="318"
@@ -38,22 +44,26 @@ export const DomainUpsellIllustraction = ( {
 				d="M37 49C37 42.3726 42.3726 37 49 37H325V196H37V49Z"
 				style={ { fill: 'var(--wpds-color-background-surface-neutral-strong)' } }
 			/>
-			<Rect
-				x="51"
-				y="89"
-				width="162"
-				height="20"
-				rx="4"
-				style={ { fill: 'var(--wpds-color-background-surface-neutral-weak)' } }
-			/>
-			<Rect
-				x="51"
-				y="119"
-				width="288"
-				height="90"
-				rx="4"
-				style={ { fill: 'var(--wpds-color-background-surface-neutral-weak)' } }
-			/>
+			{ showPageContent && (
+				<>
+					<Rect
+						x="51"
+						y="89"
+						width="162"
+						height="20"
+						rx="4"
+						style={ { fill: 'var(--wpds-color-background-surface-neutral-weak)' } }
+					/>
+					<Rect
+						x="51"
+						y="119"
+						width="288"
+						height="90"
+						rx="4"
+						style={ { fill: 'var(--wpds-color-background-surface-neutral-weak)' } }
+					/>
+				</>
+			) }
 			<Path
 				d="M37 49C37 42.3726 42.3726 37 49 37H325V75H37V49Z"
 				style={ { fill: 'var(--wpds-color-background-surface-neutral-weak)' } }
