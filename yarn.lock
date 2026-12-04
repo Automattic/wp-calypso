@@ -2174,7 +2174,7 @@ __metadata:
     "@wordpress/react-i18n": "catalog:"
     "@wordpress/url": "catalog:"
     clsx: "npm:^2.1.1"
-    dompurify: "npm:3.4.17"
+    dompurify: "npm:3.5.0"
     jsdom: "npm:^20.0.3"
     motion: "npm:^12.23.12"
     react: "npm:^18.3.1"
@@ -3063,7 +3063,7 @@ __metadata:
     "@wordpress/react-i18n": "catalog:"
     "@wordpress/url": "catalog:"
     clsx: "npm:^2.1.1"
-    dompurify: "npm:3.4.17"
+    dompurify: "npm:3.5.0"
     jsdom: "npm:^20.0.3"
     react: "npm:^18.3.1"
     react-dom: "npm:^18.3.1"
@@ -14011,7 +14011,7 @@ __metadata:
     deep-freeze: "npm:^0.0.1"
     deepmerge: "npm:^4.3.1"
     diff: "npm:^4.0.4"
-    dompurify: "npm:3.4.17"
+    dompurify: "npm:3.5.0"
     dotenv: "npm:^14.3.2"
     dotenv-webpack: "npm:^9.0.0"
     draft-js: "patch:draft-js@npm%3A0.11.7#~/.yarn/patches/draft-js-npm-0.11.7-ea66f83002.patch"
@@ -16013,15 +16013,15 @@ __metadata:
   languageName: node
   linkType: hard
 
-"dompurify@npm:3.4.17":
-  version: 3.4.17
-  resolution: "dompurify@npm:3.4.17"
+"dompurify@npm:3.5.0":
+  version: 3.5.0
+  resolution: "dompurify@npm:3.5.0"
   dependencies:
     "@types/trusted-types": "npm:^2.0.7"
   dependenciesMeta:
     "@types/trusted-types":
       optional: true
-  checksum: 10c0/6a12251ef5e700fc91b6d96d33e9f8b5fd590c55276f632cf42d182c5808e9f48d5bef435ab26eac235dfcc05ed8fe95e1c8308dcc502bf1050e561f14d0361a
+  checksum: 10c0/e01e1ee94c70f30da9ba923f34d07aa1e4135e57d0f6c5da5b7e0de6a5ff9bed15bb3af0996cf112786768b7e9aea3408fb5b5c776c42739ad4871c5216b8df5
   languageName: node
   linkType: hard
 

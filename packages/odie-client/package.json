@@ -65,7 +65,7 @@
 		"@wordpress/react-i18n": "catalog:",
 		"@wordpress/url": "catalog:",
 		"clsx": "^2.1.1",
-		"dompurify": "3.4.17",
+		"dompurify": "3.5.0",
 		"motion": "^12.23.12",
 		"react-intersection-observer": "^9.4.3",
 		"react-markdown": "^10.1.0",
