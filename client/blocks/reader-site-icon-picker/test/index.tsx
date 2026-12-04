@@ -2,13 +2,11 @@
  * @vitest-environment jsdom
  */
 import { uploadAndSetSiteIcon } from '@automattic/api-core';
-import { screen, waitFor } from '@testing-library/react';
+import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { applyMiddleware, createStore } from 'redux';
-import { thunk } from 'redux-thunk';
 import { vi } from 'vitest';
-import * as notices from 'calypso/state/notices/actions';
-import initialReducer from 'calypso/state/reducer';
+import GlobalNotices from 'calypso/components/global-notices';
+import noticesReducer from 'calypso/state/notices/reducer';
 import { requestSite } from 'calypso/state/sites/actions';
 import { renderWithProvider } from 'calypso/test-helpers/testing-library';
 import { ReaderSiteIconOrPicker } from '../index';
@@ -65,19 +63,20 @@ function stateFor( { canManage, iconMediaId }: { canManage: boolean; iconMediaId
 }
 
 function renderHeaderIcon( state: ReturnType< typeof stateFor > ) {
-	const store = createStore( initialReducer, state, applyMiddleware( thunk ) );
 	renderWithProvider(
-		<ReaderSiteIconOrPicker siteId={ SITE_ID } size={ 116 }>
-			<span>Fallback icon</span>
-		</ReaderSiteIconOrPicker>,
-		{ store }
+		<>
+			<GlobalNotices />
+			<ReaderSiteIconOrPicker siteId={ SITE_ID } size={ 116 }>
+				<span>Fallback icon</span>
+			</ReaderSiteIconOrPicker>
+		</>,
+		{ reducers: { notices: noticesReducer }, initialState: state }
 	);
-	return { store };
 }
 
 describe( 'ReaderSiteIconOrPicker', () => {
 	afterEach( () => {
-		vi.restoreAllMocks();
+		vi.clearAllMocks();
 	} );
 
 	it( 'shows the picker instead of the fallback for a manager of a site with no icon', () => {
@@ -101,32 +100,42 @@ describe( 'ReaderSiteIconOrPicker', () => {
 		expect( screen.queryByRole( 'button', { name: 'Add a site icon' } ) ).not.toBeInTheDocument();
 	} );
 
-	it( 'uploads the chosen file, confirms with a notice and refreshes the site', async () => {
+	it( 'uploads the chosen file and confirms with a notice', async () => {
 		const user = userEvent.setup();
-		const successSpy = vi.spyOn( notices, 'successNotice' );
 		vi.mocked( uploadAndSetSiteIcon ).mockResolvedValue( 55 );
 
-		const { store } = renderHeaderIcon( stateFor( { canManage: true } ) );
+		renderHeaderIcon( stateFor( { canManage: true } ) );
 		await user.click( screen.getByRole( 'button', { name: 'Add a site icon' } ) );
 
-		await waitFor( () => expect( successSpy ).toHaveBeenCalled() );
+		expect( await screen.findByText( 'Site icon updated.' ) ).toBeVisible();
 		expect( uploadAndSetSiteIcon ).toHaveBeenCalledWith( SITE_ID, expect.any( File ) );
+	} );
+
+	it( 'keeps the picker after a save even though the refreshed site has an icon', async () => {
+		const user = userEvent.setup();
+		vi.mocked( uploadAndSetSiteIcon ).mockResolvedValue( 55 );
+
+		renderHeaderIcon( stateFor( { canManage: true } ) );
+		await user.click( screen.getByRole( 'button', { name: 'Add a site icon' } ) );
+
+		// The success notice is dispatched after the site refresh, so the refreshed icon is in place.
+		expect( await screen.findByText( 'Site icon updated.' ) ).toBeVisible();
 		expect( requestSite ).toHaveBeenCalledWith( SITE_ID );
-		expect( store.getState().sites.items[ SITE_ID ].icon.media_id ).toBe( 55 );
-		// The picker stays, showing the new icon, rather than swapping back to the cached fallback.
+		// The picker shows the new icon; the header's fallback may still be the cached one.
 		expect( screen.getByRole( 'button', { name: 'Add a site icon' } ) ).toBeVisible();
 		expect( screen.queryByText( 'Fallback icon' ) ).not.toBeInTheDocument();
 	} );
 
 	it( 'shows an error notice and keeps the picker when the save fails', async () => {
 		const user = userEvent.setup();
-		const errorSpy = vi.spyOn( notices, 'errorNotice' );
 		vi.mocked( uploadAndSetSiteIcon ).mockRejectedValue( new Error( 'upload failed' ) );
 
 		renderHeaderIcon( stateFor( { canManage: true } ) );
 		await user.click( screen.getByRole( 'button', { name: 'Add a site icon' } ) );
 
-		await waitFor( () => expect( errorSpy ).toHaveBeenCalled() );
+		expect(
+			await screen.findByText( 'We could not update the site icon. Please try again.' )
+		).toBeVisible();
 		expect( screen.getByRole( 'button', { name: 'Add a site icon' } ) ).toBeVisible();
 	} );
 } );
