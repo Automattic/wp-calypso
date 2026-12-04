@@ -22,7 +22,8 @@ type NoticeSite = Pick< Site, 'ID' | 'slug' | 'is_wpcom_atomic' | 'options' >;
 
 /**
  * The step advances outside the Dashboard (checkout, hosting activation, a
- * restore), so a cached copy may show a finished step. Always refetch the site.
+ * restore), so a copy saved from an earlier visit may show a finished step.
+ * A copy fetched moments ago, by the route loader or a hover, is reused.
  */
 async function refreshRevivalSite( site: NoticeSite ): Promise< NoticeSite > {
 	if ( ! getAtomicRevivalStep( site ) ) {
@@ -30,7 +31,7 @@ async function refreshRevivalSite( site: NoticeSite ): Promise< NoticeSite > {
 	}
 	return (
 		( await queryClient
-			.fetchQuery( { ...siteBySlugQuery( site.slug ), staleTime: 0, retry: false } )
+			.fetchQuery( { ...siteBySlugQuery( site.slug ), staleTime: 30 * 1000, retry: false } )
 			.catch( ignore ) ) ?? site
 	);
 }

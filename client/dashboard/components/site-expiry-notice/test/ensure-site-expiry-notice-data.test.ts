@@ -90,10 +90,12 @@ test( 'a null step makes no transfer request', async () => {
 	expect( transfer.isDone() ).toBe( false );
 } );
 
-test( 'refetches a revival site, whose step may have moved on outside the Dashboard', async () => {
+test( 'refetches a revival site saved earlier, whose step may have moved on outside the Dashboard', async () => {
 	const restored = siteWithStep( 'activate-hosting' );
 	const { queryKey } = siteBySlugQuery( SLUG );
-	queryClient.setQueryData( queryKey, restored as Site );
+	queryClient.setQueryData( queryKey, restored as Site, {
+		updatedAt: Date.parse( NOW ) - 60 * 60 * 1000,
+	} );
 	upgrades( [] )
 		.get( `/rest/v1.1/sites/${ SLUG }` )
 		.query( true )
@@ -109,6 +111,23 @@ test( 'refetches a revival site, whose step may have moved on outside the Dashbo
 	await ensureSiteExpiryNoticeData( restored );
 
 	expect( getAtomicRevivalStep( queryClient.getQueryData( queryKey ) ) ).toBe( 'restore-backup' );
+} );
+
+test( 'reuses a revival site the route loader has just fetched', async () => {
+	const fresh = siteWithStep( 'activate-hosting' );
+	queryClient.setQueryData( siteBySlugQuery( SLUG ).queryKey, fresh as Site );
+	upgrades( [] )
+		.get( `/wpcom/v2/sites/${ SITE_ID }/atomic/transfers/latest` )
+		.query( true )
+		.reply( 200, revertedTransfer( 10 ) )
+		.get( `/wp/v2/sites/${ SITE_ID }/users/me` )
+		.query( true )
+		.reply( 200, { id: 1, name: 'me', slug: 'me', meta: {} } );
+	const siteRequest = api().get( `/rest/v1.1/sites/${ SLUG }` ).query( true ).reply( 200, fresh );
+
+	await ensureSiteExpiryNoticeData( fresh );
+
+	expect( siteRequest.isDone() ).toBe( false );
 } );
 
 test( 'refetches purchases the hook would consider stale', async () => {
