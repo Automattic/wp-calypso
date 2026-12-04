@@ -16,7 +16,7 @@ import {
 	renewing,
 	revertedTransfer,
 } from '../../plan-expiry-notice/test/fixtures';
-import { useSiteExpiryNotice } from '../use-site-expiry-notice';
+import { isUrgentState, useSiteExpiryNotice } from '../use-site-expiry-notice';
 import type { SiteExpiryNoticeOptions } from '../use-site-expiry-notice';
 import type { AtomicTransfer, Purchase } from '@automattic/api-core';
 
@@ -398,4 +398,16 @@ describe( 'useSiteExpiryNotice: the server’s revival step', () => {
 			)
 		);
 	} );
+} );
+
+test.each( [
+	[ 'renew-plan', true, true ],
+	[ 'renew-plan', false, true ],
+	[ 'activate-hosting', true, true ],
+	[ 'activate-hosting', false, false ],
+	[ 'restore-backup', false, false ],
+] as const )( 'the %s step on the overview (%s) is urgent: %s', ( step, isOverview, urgent ) => {
+	expect(
+		isUrgentState( { kind: 'revival', step, dismissMetaKey: DISMISS_KEY }, isOverview )
+	).toBe( urgent );
 } );

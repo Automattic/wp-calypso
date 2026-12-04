@@ -74,12 +74,13 @@ export type SiteExpiryNoticeState =
 	SiteExpiryPurchaseState | SiteExpiryRevertedState | SiteExpiryRevivalState;
 
 /**
- * Everything but the early warning outranks the page's own notices. A revival
- * step has no deadline, so it outranks them only on the overview.
+ * Everything but the early warning outranks the page's own notices. Later
+ * revival steps have no deadline, so they outrank them only on the overview.
  */
 export function isUrgentState( state: SiteExpiryNoticeState, isDashboardScreen: boolean ): boolean {
 	if ( state.kind === 'revival' ) {
-		return isDashboardScreen;
+		// Renew-plan replaces the reverted notice, which is urgent on every page.
+		return state.step === 'renew-plan' || isDashboardScreen;
 	}
 	return state.kind === 'reverted' || state.stage !== 'early-warning';
 }
