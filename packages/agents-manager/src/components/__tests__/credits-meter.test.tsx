@@ -542,7 +542,7 @@ describe( 'CreditsMeter', () => {
 			).toBeInTheDocument();
 		} );
 
-		it( 'shows used-up top-ups at zero without the exhausted style the plan row takes', () => {
+		it( 'has no top-ups row once the pack is used up', () => {
 			render(
 				<CreditsMeter
 					status={ liveStatus( {
@@ -558,12 +558,48 @@ describe( 'CreditsMeter', () => {
 					onToggle={ () => {} }
 				/>
 			);
-			const amount = `${ localNumber( 0 ) } credits left`;
-			balanceOnly( `Top-ups, ${ amount }`, amount );
+			expect( screen.queryByText( 'Top-ups' ) ).not.toBeInTheDocument();
 			expect( screen.getByText( '0%' ) ).toHaveClass(
 				'agents-manager-credits-details__pool-percent--exhausted'
 			);
 			expect( screen.getByText( /used all your site credits/ ) ).toBeInTheDocument();
+		} );
+
+		it( 'has no top-ups row once the pack is used up, with plan credits left', () => {
+			render(
+				<CreditsMeter
+					status={ liveStatus( {
+						top_up_credits_purchased: 100000,
+						top_up_credits_used: 100000,
+						top_up_credits_remaining: 0,
+					} ) }
+					isOpen
+					onToggle={ () => {} }
+				/>
+			);
+			expect( screen.queryByText( 'Top-ups' ) ).not.toBeInTheDocument();
+			expect( screen.getByText( '72%' ) ).toBeInTheDocument();
+		} );
+
+		it( 'keeps the top-ups row when only the plan is used up', () => {
+			render(
+				<CreditsMeter
+					status={ liveStatus( {
+						...topUps,
+						credits_used: 15000,
+						credits_remaining: 0,
+						credits_available: 67000,
+					} ) }
+					isOpen
+					onToggle={ () => {} }
+				/>
+			);
+			const amount = `${ localNumber( 67 ) }k credits left`;
+			balanceOnly( `Top-ups, ${ amount }`, amount );
+			expect( screen.getByText( '0%' ) ).not.toHaveClass(
+				'agents-manager-credits-details__pool-percent--exhausted'
+			);
+			expect( screen.queryByText( /used all your/ ) ).not.toBeInTheDocument();
 		} );
 
 		it.each( [
@@ -587,28 +623,21 @@ describe( 'CreditsMeter', () => {
 			expect( screen.getByText( 'Monthly plan' ) ).toBeInTheDocument();
 		} );
 
-		it.each( [
-			[ 50, '46', `${ localNumber( 1 ) }k credits left` ],
-			[ 0, '0', `${ localNumber( 0 ) } credits left` ],
-		] )(
-			'gives demo top-ups at %i%% the same balance-only row',
-			( percent, planPercent, amount ) => {
-				render(
-					<CreditsMeter
-						status={ buildMockCreditsStatus( 'paid', percent ) }
-						isOpen
-						onToggle={ () => {} }
-						onAction={ () => {} }
-					/>
-				);
-				balanceOnly( `Top-ups, ${ amount }`, amount );
-				expect(
-					screen.getByRole( 'group', {
-						name: `Monthly plan, ${ planPercent }% left, Resets 17 Oct`,
-					} )
-				).toBeInTheDocument();
-			}
-		);
+		it( 'gives demo top-ups the same balance-only row', () => {
+			render(
+				<CreditsMeter
+					status={ buildMockCreditsStatus( 'paid', 50 ) }
+					isOpen
+					onToggle={ () => {} }
+					onAction={ () => {} }
+				/>
+			);
+			const amount = `${ localNumber( 1 ) }k credits left`;
+			balanceOnly( `Top-ups, ${ amount }`, amount );
+			expect(
+				screen.getByRole( 'group', { name: 'Monthly plan, 46% left, Resets 17 Oct' } )
+			).toBeInTheDocument();
+		} );
 	} );
 
 	it( 'labels a spendable fraction as under one percent, not exhausted', () => {

@@ -563,7 +563,7 @@ export interface CreditsMeterDetails {
 	state: 'ok' | 'low' | 'zero';
 	planTier: string;
 	creditsLeft: number | 'none';
-	/** The popover's top-ups row, so a used-up pack sends 0. */
+	/** The top-up balance, so a used-up pack sends 0; `none` when there's no top-ups pool. */
 	topUpCreditsLeft: number | 'none';
 }
 

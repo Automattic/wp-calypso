@@ -245,7 +245,7 @@ export function buildLiveCreditsStatus( snapshot: CreditSnapshot ): CreditsStatu
 					resetDate
 				),
 			},
-			// No row for a site that never bought top-ups, or whose purchases are unreadable.
+			// No top-ups pool for a site that never bought top-ups, or whose purchases are unreadable.
 			...( ( topUpsPurchased ?? 0 ) > 0 && typeof topUpsRemaining === 'number'
 				? [
 						{

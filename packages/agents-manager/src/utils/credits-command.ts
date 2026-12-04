@@ -15,13 +15,13 @@ export function isCreditsCommand( message: string ): boolean {
 	return message.trim() === CREDITS_COMMAND;
 }
 
-/** Top-ups left, or `undefined` when the popover would show no row or an empty one. */
+/** Top-ups left, or `undefined` when the popover shows no Top-ups row. */
 export function getTopUpCreditsRemaining( status: CreditsStatus ): number | undefined {
 	const topUps = status.pools.find( ( pool ) => pool.id === 'topups' );
 	return topUps && topUps.remaining > 0 ? topUps.remaining : undefined;
 }
 
-/** The status the `/credits` card draws: it leaves out the top-ups row once they're used up. */
+/** The status the popover and the `/credits` card draw: it leaves out the top-ups row once they're used up. */
 export function getCreditsAnswerStatus( status: CreditsStatus ): CreditsStatus {
 	return getTopUpCreditsRemaining( status ) === undefined
 		? { ...status, pools: status.pools.filter( ( pool ) => pool.id !== 'topups' ) }

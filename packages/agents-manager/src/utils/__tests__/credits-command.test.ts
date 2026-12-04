@@ -59,7 +59,6 @@ describe( 'getCreditsAnswerStatus', () => {
 		expect( getCreditsAnswerStatus( status ) ).toBe( status );
 	} );
 
-	// The popover still draws a used-up pack. Only the chat hides it.
 	it( 'leaves out used-up top-ups, and keeps the balance', () => {
 		const status = withTopUps( 0 );
 		expect( getCreditsAnswerStatus( status ) ).toEqual( {

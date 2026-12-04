@@ -1,17 +1,19 @@
 import { DomainAvailabilityStatus } from '@automattic/api-core';
-import { render } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { createElement } from 'react';
-import { getNamePulseNotice, getResultsLayout, type NamePulseAvailabilityVerdict } from '..';
+import { vi } from 'vitest';
+import { getNamePulseNotice, getResultsLayout } from '..';
+import { getAvailabilityNotice } from '../../../helpers/get-availability-notice';
+import { DEFAULT_CONTEXT_VALUE } from '../../../page/context';
+import { buildAvailability } from '../../../test-helpers/factories/availability';
 
 const TLDS = [ 'blog', 'com', 'net', 'org' ];
 
 const layoutFor = ( query: string ) => getResultsLayout( query, TLDS );
 
-const verdict = (
-	status: DomainAvailabilityStatus,
-	domain_name = 'icecream.com',
-	tld = 'com'
-): NamePulseAvailabilityVerdict => ( { status, domain_name, tld } );
+const verdict = ( status: DomainAvailabilityStatus, domain_name = 'icecream.com', tld = 'com' ) =>
+	buildAvailability( { status, domain_name, tld } );
 
 describe( 'getNamePulseNotice', () => {
 	it( 'stays silent for a plain name and for an available domain', () => {
@@ -155,6 +157,51 @@ describe( 'getNamePulseNotice', () => {
 				is_supported_premium_domain: true,
 			} )
 		).toBeNull();
+	} );
+
+	it.each( [
+		[ DomainAvailabilityStatus.IN_REDEMPTION, 'error' ],
+		[ DomainAvailabilityStatus.TRANSFER_PENDING, 'error' ],
+		[ DomainAvailabilityStatus.TRANSFER_PENDING_SAME_USER, 'neutral' ],
+		[ DomainAvailabilityStatus.MAINTENANCE, 'neutral' ],
+		[ DomainAvailabilityStatus.PURCHASES_DISABLED, 'neutral' ],
+		[ DomainAvailabilityStatus.AVAILABLE_RESERVED, 'error' ],
+		[ DomainAvailabilityStatus.INVALID, 'error' ],
+		[ DomainAvailabilityStatus.INVALID_LENGTH, 'error' ],
+		[ DomainAvailabilityStatus.NOT_REGISTRABLE, 'neutral' ],
+		[ DomainAvailabilityStatus.RECENTLY_EXPIRED, 'error' ],
+		[ DomainAvailabilityStatus.CONFLICTING_CNAME_EXISTS, 'error' ],
+		[ DomainAvailabilityStatus.DOMAIN_SUGGESTIONS_THROTTLED, 'error' ],
+		[ DomainAvailabilityStatus.DOMAIN_AVAILABILITY_THROTTLED, 'error' ],
+	] )( 'explains %s with the classic notice', ( status, noticeStatus ) => {
+		const availability = verdict( status );
+		const notice = getNamePulseNotice( layoutFor( 'icecream.com' ), availability );
+		const classic = getAvailabilityNotice(
+			'icecream.com',
+			availability,
+			DEFAULT_CONTEXT_VALUE.events
+		);
+
+		const html = ( message: unknown ) =>
+			render( createElement( 'p', null, message as string ) ).container.innerHTML;
+
+		expect( notice?.status ).toBe( noticeStatus );
+		expect( html( notice?.message ) ).toBe( html( classic?.message ) );
+		expect( html( notice?.message ) ).not.toBe( '<p></p>' );
+	} );
+
+	it( 'links a pending transfer of the user’s own domain to its status', async () => {
+		const onCheckTransferStatusClick = vi.fn();
+		const notice = getNamePulseNotice(
+			layoutFor( 'icecream.com' ),
+			verdict( DomainAvailabilityStatus.TRANSFER_PENDING_SAME_USER ),
+			{ events: { ...DEFAULT_CONTEXT_VALUE.events, onCheckTransferStatusClick } }
+		);
+
+		render( createElement( 'p', null, notice?.message ) );
+		await userEvent.click( screen.getByRole( 'button', { name: 'Check the transfer status' } ) );
+
+		expect( onCheckTransferStatusClick ).toHaveBeenCalledWith( 'icecream.com' );
 	} );
 
 	it( 'prefers the availability verdict over the dropped subdomain', () => {

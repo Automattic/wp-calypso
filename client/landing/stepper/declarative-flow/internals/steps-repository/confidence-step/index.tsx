@@ -1,4 +1,3 @@
-import { getUrlParts } from '@automattic/calypso-url';
 import { Step } from '@automattic/onboarding';
 import { getImporterByKey } from 'calypso/lib/importer/importer-config';
 import { addSchemeIfMissing } from 'calypso/lib/url';
@@ -46,7 +45,6 @@ const ConfidenceStep: StepType< {
 	continueNote,
 } ) {
 	const from = sourceProp?.trim() ? addSchemeIfMissing( sourceProp.trim(), 'https' ) : '';
-	const { hostname } = getUrlParts( from );
 	const importer = platform ? getImporterByKey( `importer-type-${ platform }` ) : undefined;
 
 	return (
@@ -59,7 +57,6 @@ const ConfidenceStep: StepType< {
 				/>
 			}
 			from={ from }
-			hostname={ hostname || from }
 			isSameSite={ false }
 			onContinue={ () => navigation.submit?.( { action: 'continue' } ) }
 			title={ title }

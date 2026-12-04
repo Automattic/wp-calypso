@@ -8,6 +8,7 @@ import {
 	getCreditsRingPercent,
 	getCreditsToggleLabel,
 } from '../../utils/credits';
+import { getCreditsAnswerStatus } from '../../utils/credits-command';
 import { CreditsDetails, type CreditsDetailsButton } from '../credits-details';
 import type { CreditsPurchaseAction } from '../../utils/credits-access';
 import './style.scss';
@@ -129,7 +130,11 @@ export default function CreditsMeter( {
 							</Button>
 						) }
 					</div>
-					<CreditsDetails status={ status } purchaseHint={ purchaseHint } buttons={ buttons } />
+					<CreditsDetails
+						status={ getCreditsAnswerStatus( status ) }
+						purchaseHint={ purchaseHint }
+						buttons={ buttons }
+					/>
 				</div>
 			) }
 		/>

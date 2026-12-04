@@ -128,6 +128,19 @@ describe( 'WordPressMigration', () => {
 		expect( invokeEvent ).toHaveBeenCalledTimes( 1 );
 	} );
 
+	test( 'includes the source path in the in-progress heading', async () => {
+		mockApi()
+			.get( statusPath )
+			.query( true )
+			.reply( 200, { ...running, source_url: 'https://www.example.com/shop/' } );
+
+		render( <WordPressMigration site={ site } />, { queryClient } );
+
+		expect(
+			await screen.findByRole( 'heading', { name: 'Migrating example.com/shop/' } )
+		).toBeVisible();
+	} );
+
 	test( 'walks through connecting the source, then follows the migration once it starts', async () => {
 		mockApi().get( statusPath ).query( true ).reply( 200, migration( 'not_started' ) );
 		mockApi().get( configurePath ).query( true ).reply( 200, configuration );
@@ -185,13 +198,43 @@ describe( 'WordPressMigration', () => {
 		expect( run.isDone() ).toBe( true );
 	} );
 
+	test.each( [
+		[ 'https://www.example.com/shop/', 'example.com/shop/' ],
+		[ 'https://www.example.com/', 'example.com' ],
+	] )( 'shows the source address in the prompt for %s', async ( sourceUrl, label ) => {
+		mockApi()
+			.get( statusPath )
+			.query( true )
+			.reply( 200, migration( 'not_started', { source_url: sourceUrl } ) );
+		mockApi()
+			.get( configurePath )
+			.query( true )
+			.reply( 200, { ...configuration, source_url: sourceUrl } );
+
+		render( <WordPressMigration site={ site } />, { queryClient } );
+		await userEvent.click( await screen.findByRole( 'button', { name: /Having trouble/ } ) );
+
+		expect(
+			screen.getByText(
+				( _, element ) =>
+					element?.textContent ===
+					`Is ${ label } not the site you’re migrating from? Change the address`
+			)
+		).toBeVisible();
+	} );
+
 	test( 'tells people who connected the plugin to start the migration', async () => {
-		mockApi().get( statusPath ).query( true ).reply( 200, migration( 'not_started' ) );
+		const sourceUrl = 'https://www.example.com/shop/';
+		mockApi()
+			.get( statusPath )
+			.query( true )
+			.reply( 200, migration( 'not_started', { source_url: sourceUrl } ) );
 		mockApi()
 			.get( configurePath )
 			.query( true )
 			.reply( 200, {
 				...configuration,
+				source_url: sourceUrl,
 				available_source_connections: [
 					{ ...configuration.available_source_connections[ 0 ], connected: true },
 				],
@@ -200,7 +243,9 @@ describe( 'WordPressMigration', () => {
 		render( <WordPressMigration site={ site } />, { queryClient } );
 
 		expect( await screen.findByText( 'Plugin installed and connected' ) ).toBeVisible();
-		expect( screen.getByRole( 'heading', { name: 'Ready to migrate example.com' } ) ).toBeVisible();
+		expect(
+			screen.getByRole( 'heading', { name: 'Ready to migrate example.com/shop/' } )
+		).toBeVisible();
 		expect( screen.queryByRole( 'link', { name: /Install the plugin/ } ) ).not.toBeInTheDocument();
 		expect( screen.queryByText( /install and activate/ ) ).not.toBeVisible();
 		expect(
