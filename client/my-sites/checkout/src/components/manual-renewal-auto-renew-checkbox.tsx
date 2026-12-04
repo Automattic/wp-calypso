@@ -1,22 +1,29 @@
 import { purchaseQuery } from '@automattic/api-queries';
 import { useHasEnTranslation } from '@automattic/i18n-utils';
 import { useShoppingCart } from '@automattic/shopping-cart';
-import { getLabel, isWpComProductRenewal } from '@automattic/wpcom-checkout';
+import { isWpComProductRenewal } from '@automattic/wpcom-checkout';
 import styled from '@emotion/styled';
 import { useQueries } from '@tanstack/react-query';
 import { CheckboxControl } from '@wordpress/components';
 import { useTranslate } from 'i18n-calypso';
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { recordTracksEvent } from 'calypso/lib/analytics/tracks';
 import { useCheckoutCartKey, useIsGiftCheckout } from '../hooks/use-checkout-host';
 import type { Purchase } from '@automattic/api-core';
 import type { ResponseCartProduct } from '@automattic/shopping-cart';
 
+// The help text matches the secure payment line under the Pay button.
 const CheckboxWrapper = styled.div`
 	margin: 16px 0;
 
 	.components-checkbox-control__label {
 		font-size: 14px;
+	}
+
+	.components-base-control__help {
+		margin-top: 4px;
+		font-size: 13px;
+		color: ${ ( props ) => props.theme.colors.textColorLight };
 	}
 `;
 
@@ -28,7 +35,9 @@ const CheckboxWrapper = styled.div`
  * `manual_renewal_enable_auto_renew` extra, and treats a missing value as "on".
  *
  * It renders outside the payment method step, which is usually collapsed for a
- * renewal paid with a stored card.
+ * renewal paid with a stored card: above the Pay button in the sidebar on large
+ * screens, where the cart reloading it causes moves it least, and above the
+ * terms otherwise.
  */
 export function ManualRenewalAutoRenewCheckbox() {
 	const translate = useTranslate();
@@ -39,9 +48,7 @@ export function ManualRenewalAutoRenewCheckbox() {
 	// Without the checkbox, the server keeps turning auto-renew back on as it did
 	// before, so it can wait for its strings to be translated.
 	const isTranslated = [
-		'Turn on auto-renew for %(productName)s',
-		'Turn on auto-renew for %(firstProductName)s and %(secondProductName)s',
-		'Turn on auto-renew for these renewals',
+		'Turn on auto-renew',
 		'We will attempt to renew it automatically before it expires.',
 	].every( ( text ) => hasEnTranslation( text ) );
 	// A gift renews someone else's subscription, so its auto-renew is not ours to change.
@@ -60,20 +67,24 @@ export function ManualRenewalAutoRenewCheckbox() {
 	// The server leaves auto-renew off for a renewal that sends a choice, so a
 	// choice must only be sent for a purchase that can turn auto-renew back on.
 	const eligible = renewals.filter( ( _product, index ) => canReenableAutoRenew[ index ]?.data );
-	const isChecked = eligible.every(
-		( product ) => product.extra?.manual_renewal_enable_auto_renew !== false
-	);
+	// The cart only shows a new choice once the server has saved it, so the box
+	// shows what was clicked until then.
+	const [ pendingChoice, setPendingChoice ] = useState< boolean | null >( null );
+	const isChecked =
+		pendingChoice ??
+		eligible.every( ( product ) => product.extra?.manual_renewal_enable_auto_renew !== false );
 
-	const setChoice = ( products: ResponseCartProduct[], enableAutoRenew: boolean ) => {
+	const setChoice = ( products: ResponseCartProduct[], enableAutoRenew: boolean ) =>
 		// Changes made in the same tick are sent to the server as one cart update.
-		products.forEach( ( product ) => {
-			replaceProductInCart( product.uuid, {
-				extra: { ...product.extra, manual_renewal_enable_auto_renew: enableAutoRenew },
-			} ).catch( () => {
-				// Nothing needs to be done here. CartMessages will display the error to the user.
-			} );
+		Promise.all(
+			products.map( ( product ) =>
+				replaceProductInCart( product.uuid, {
+					extra: { ...product.extra, manual_renewal_enable_auto_renew: enableAutoRenew },
+				} )
+			)
+		).catch( () => {
+			// Nothing needs to be done here. CartMessages will display the error to the user.
 		} );
-	};
 
 	// Send the current choice explicitly for each eligible item, so the server
 	// records a choice the customer saw. Products change identity on every cart
@@ -96,28 +107,12 @@ export function ManualRenewalAutoRenewCheckbox() {
 		return null;
 	}
 
-	const productNames = eligible.map( getLabel );
-	let label;
-	if ( productNames.length === 1 ) {
-		label = translate( 'Turn on auto-renew for %(productName)s', {
-			args: { productName: productNames[ 0 ] },
-			comment: '%(productName)s is a subscription being renewed, e.g. a plan or a domain name.',
-		} );
-	} else if ( productNames.length === 2 ) {
-		label = translate( 'Turn on auto-renew for %(firstProductName)s and %(secondProductName)s', {
-			args: { firstProductName: productNames[ 0 ], secondProductName: productNames[ 1 ] },
-			comment: 'Each product name is a subscription being renewed, e.g. a plan or a domain name.',
-		} );
-	} else {
-		label = translate( 'Turn on auto-renew for these renewals' );
-	}
-
 	return (
 		<CheckboxWrapper className="manual-renewal-auto-renew-checkbox">
 			<CheckboxControl
 				checked={ isChecked }
 				disabled={ isPendingUpdate }
-				label={ label }
+				label={ translate( 'Turn on auto-renew' ) }
 				help={ translate(
 					'We will attempt to renew it automatically before it expires.',
 					'We will attempt to renew them automatically before they expire.',
@@ -128,7 +123,8 @@ export function ManualRenewalAutoRenewCheckbox() {
 						product_slugs: eligible.map( ( product ) => product.product_slug ).join( ',' ),
 						enable_auto_renew: enableAutoRenew,
 					} );
-					setChoice( eligible, enableAutoRenew );
+					setPendingChoice( enableAutoRenew );
+					setChoice( eligible, enableAutoRenew ).finally( () => setPendingChoice( null ) );
 				} }
 			/>
 		</CheckboxWrapper>

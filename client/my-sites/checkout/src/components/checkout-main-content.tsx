@@ -829,7 +829,7 @@ export default function CheckoutMainContent( {
 		) : null;
 	const portaledSubmitButtonHeader = (
 		<>
-			{ isLargeViewport ? null : <SubmitButtonHeader /> }
+			{ isLargeViewport ? <ManualRenewalAutoRenewCheckbox /> : <SubmitButtonHeader /> }
 			{ blackboxChallengeHeader }
 		</>
 	);
@@ -1601,7 +1601,7 @@ function CheckoutTermsAndCheckboxes( {
 
 	return (
 		<CheckoutTermsAndCheckboxesWrapper className="checkout-terms-and-checkboxes">
-			<ManualRenewalAutoRenewCheckbox />
+			{ ! isLargeViewport && <ManualRenewalAutoRenewCheckbox /> }
 			{
 				// Keep the inline legal block above the consent checkbox so
 				// "I have read and agree to all of the above" still refers to

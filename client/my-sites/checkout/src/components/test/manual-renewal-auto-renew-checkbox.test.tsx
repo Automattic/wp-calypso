@@ -2,8 +2,10 @@
  * @vitest-environment jsdom
  */
 import { purchaseQuery } from '@automattic/api-queries';
+import { checkoutTheme } from '@automattic/composite-checkout';
 import { LocaleProvider } from '@automattic/i18n-utils';
 import { getEmptyResponseCart, getEmptyResponseCartProduct } from '@automattic/shopping-cart';
+import { ThemeProvider } from '@emotion/react';
 import { QueryClient } from '@tanstack/react-query';
 import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -105,7 +107,9 @@ function renderCheckbox( {
 				onLeave={ () => {} }
 				logOut={ () => {} }
 			>
-				<ManualRenewalAutoRenewCheckbox />
+				<ThemeProvider theme={ checkoutTheme }>
+					<ManualRenewalAutoRenewCheckbox />
+				</ThemeProvider>
 			</CheckoutHostProvider>
 		</LocaleProvider>,
 		{ queryClient }
@@ -126,11 +130,11 @@ describe( 'ManualRenewalAutoRenewCheckbox', () => {
 			canReenableAutoRenew: { 1: true, 2: false },
 		} );
 
-		expect(
-			await screen.findByRole( 'checkbox', {
-				name: 'Turn on auto-renew for WordPress.com Business',
-			} )
-		).toBeChecked();
+		const checkbox = await screen.findByRole( 'checkbox', { name: 'Turn on auto-renew' } );
+		expect( checkbox ).toBeChecked();
+		expect( checkbox ).toHaveAccessibleDescription(
+			'We will attempt to renew it automatically before it expires.'
+		);
 		await waitFor( () =>
 			expect( mockReplaceProductInCart.mock.calls ).toEqual( [
 				[ 'plan', { extra: { purchaseType: 'renewal', manual_renewal_enable_auto_renew: true } } ],
@@ -172,11 +176,12 @@ describe( 'ManualRenewalAutoRenewCheckbox', () => {
 		];
 		renderCheckbox( { products, canReenableAutoRenew: { 1: true, 2: true } } );
 
-		await userEvent.click(
-			await screen.findByRole( 'checkbox', {
-				name: 'Turn on auto-renew for WordPress.com Business and WordPress.com Personal',
-			} )
+		const checkbox = await screen.findByRole( 'checkbox', { name: 'Turn on auto-renew' } );
+		expect( checkbox ).toHaveAccessibleDescription(
+			'We will attempt to renew them automatically before they expire.'
 		);
+
+		await userEvent.click( checkbox );
 
 		expect( mockReplaceProductInCart.mock.calls ).toEqual( [
 			[ 'plan', { extra: { purchaseType: 'renewal', manual_renewal_enable_auto_renew: false } } ],
@@ -185,5 +190,18 @@ describe( 'ManualRenewalAutoRenewCheckbox', () => {
 				{ extra: { purchaseType: 'renewal', manual_renewal_enable_auto_renew: false } },
 			],
 		] );
+	} );
+
+	it( 'shows the new choice while the cart saves it', async () => {
+		mockReplaceProductInCart.mockReturnValue( new Promise( () => {} ) );
+		const products = [
+			{ ...plan, extra: { ...plan.extra, manual_renewal_enable_auto_renew: true } },
+		];
+		renderCheckbox( { products, canReenableAutoRenew: { 1: true } } );
+		const checkbox = await screen.findByRole( 'checkbox', { name: 'Turn on auto-renew' } );
+
+		await userEvent.click( checkbox );
+
+		expect( checkbox ).not.toBeChecked();
 	} );
 } );
