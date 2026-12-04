@@ -49,8 +49,13 @@ type Props = Omit<
 	onClick?: ( event: MouseEvent< HTMLButtonElement > ) => void;
 };
 
+export const getRedirectLoginStartUrl = ( service: RedirectService, redirectUri: string ) =>
+	`https://public-api.wordpress.com/wpcom/v2/${ SERVICES[ service ].getStartPath(
+		redirectUri.split( '?' )[ 0 ]
+	) }`;
+
 export const createRedirectLoginButton = ( service: RedirectService ) => {
-	const { label, Icon, getStartPath, serverMessageErrorCodes } = SERVICES[ service ];
+	const { label, Icon, serverMessageErrorCodes } = SERVICES[ service ];
 
 	return function RedirectLoginButton( { onClick, ...rest }: Props ) {
 		return (
@@ -62,9 +67,7 @@ export const createRedirectLoginButton = ( service: RedirectService ) => {
 				onClick={ ( e, redirectUri ) => {
 					onClick?.( e );
 
-					window.location.href = `https://public-api.wordpress.com/wpcom/v2/${ getStartPath(
-						redirectUri
-					) }`;
+					window.location.href = getRedirectLoginStartUrl( service, redirectUri );
 				} }
 				{ ...rest }
 			/>

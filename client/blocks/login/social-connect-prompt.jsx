@@ -1,3 +1,4 @@
+import config from '@automattic/calypso-config';
 import { Button, Card } from '@automattic/components';
 import { capitalize } from '@automattic/js-utils';
 import { localize } from 'i18n-calypso';
@@ -15,6 +16,10 @@ import {
 	getSocialAccountLinkService,
 	getRedirectToSanitized,
 } from 'calypso/state/login/selectors';
+import {
+	clearStoredClaudeConnectorRedirect,
+	getStoredClaudeConnectorRedirect,
+} from './utils/claude-connector';
 
 import './social-connect-prompt.scss';
 
@@ -33,8 +38,16 @@ class SocialConnectPrompt extends Component {
 
 		event.preventDefault();
 
-		this.props.connectSocialUser( linkingSocialAuthInfo, redirectTo ).then(
+		const effectiveRedirectTo =
+			! redirectTo && linkingSocialService === 'claude' && config.isEnabled( 'sign-in-with-claude' )
+				? getStoredClaudeConnectorRedirect() || redirectTo
+				: redirectTo;
+
+		this.props.connectSocialUser( linkingSocialAuthInfo, effectiveRedirectTo ).then(
 			() => {
+				if ( linkingSocialService === 'claude' ) {
+					clearStoredClaudeConnectorRedirect();
+				}
 				this.props.recordTracksEvent( 'calypso_login_social_connect_success', {
 					social_account_type: linkingSocialService,
 				} );

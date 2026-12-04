@@ -16,6 +16,7 @@ const configDir = path.resolve( clientDir, '..', 'config' );
 const LOGIN_FORM_SECTIONS = [ 'accept-invite', 'jetpack-connect', 'login', 'signup', 'stepper' ];
 
 const LOGIN_FORM_CALL_SITES = {
+	'blocks/login/login-form.jsx': 'login',
 	'jetpack-connect/signup.jsx': 'jetpack-connect',
 	'landing/stepper/declarative-flow/internals/steps-repository/__user/index.tsx': 'stepper',
 	'login/desktop-login/finalize.tsx': 'login',

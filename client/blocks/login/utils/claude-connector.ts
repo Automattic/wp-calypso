@@ -1,0 +1,110 @@
+export const CLAUDE_CONNECTOR_REDIRECT_KEY = 'claude_connector_redirect_to';
+
+const CLAUDE_CONNECTOR_ORIGIN = 'https://public-api.wordpress.com';
+const CLAUDE_CONNECTOR_PATHS = [ '/oauth2-1/authorize', '/oauth2-1/authorize/' ];
+
+let hasAutoStartedClaudeConnector = false;
+
+export function isClaudeConnectorAuthorizeUrl( url: unknown ): url is string {
+	if ( typeof url !== 'string' || ! url ) {
+		return false;
+	}
+
+	let parsed: URL;
+	try {
+		parsed = new URL( url );
+	} catch {
+		return false;
+	}
+
+	if (
+		parsed.origin !== CLAUDE_CONNECTOR_ORIGIN ||
+		parsed.username ||
+		parsed.password ||
+		! CLAUDE_CONNECTOR_PATHS.includes( parsed.pathname )
+	) {
+		return false;
+	}
+
+	const hints = parsed.searchParams.getAll( 'idp_hint' );
+	return hints.length === 1 && hints[ 0 ] === 'claude';
+}
+
+export function saveClaudeConnectorRedirect( redirectTo: unknown ): boolean {
+	if ( typeof window === 'undefined' || ! isClaudeConnectorAuthorizeUrl( redirectTo ) ) {
+		return false;
+	}
+
+	window.sessionStorage?.setItem( 'login_redirect_to', redirectTo );
+	window.sessionStorage?.setItem( CLAUDE_CONNECTOR_REDIRECT_KEY, redirectTo );
+	window.sessionStorage?.removeItem( 'signup_redirect_to' );
+	return true;
+}
+
+export function getStoredClaudeConnectorRedirect(): string | null {
+	if ( typeof window === 'undefined' ) {
+		return null;
+	}
+
+	const dedicated = window.sessionStorage?.getItem( CLAUDE_CONNECTOR_REDIRECT_KEY );
+	if ( isClaudeConnectorAuthorizeUrl( dedicated ) ) {
+		return dedicated;
+	}
+
+	const loginRedirect = window.sessionStorage?.getItem( 'login_redirect_to' );
+	if ( isClaudeConnectorAuthorizeUrl( loginRedirect ) ) {
+		return loginRedirect;
+	}
+
+	return null;
+}
+
+export function persistStoredClaudeConnectorRedirect(): string | null {
+	const redirectTo = getStoredClaudeConnectorRedirect();
+	if ( redirectTo && typeof window !== 'undefined' ) {
+		window.sessionStorage?.setItem( CLAUDE_CONNECTOR_REDIRECT_KEY, redirectTo );
+	}
+
+	return redirectTo;
+}
+
+export function clearStoredClaudeConnectorRedirect(): void {
+	if ( typeof window === 'undefined' ) {
+		return;
+	}
+
+	window.sessionStorage?.removeItem( CLAUDE_CONNECTOR_REDIRECT_KEY );
+	if ( isClaudeConnectorAuthorizeUrl( window.sessionStorage?.getItem( 'login_redirect_to' ) ) ) {
+		window.sessionStorage?.removeItem( 'login_redirect_to' );
+	}
+}
+
+export function redirectToClaudeConnectorAuthorize( redirectTo: unknown ): boolean {
+	if ( typeof window === 'undefined' || ! isClaudeConnectorAuthorizeUrl( redirectTo ) ) {
+		return false;
+	}
+
+	clearStoredClaudeConnectorRedirect();
+	window.location.href = redirectTo;
+	return true;
+}
+
+export function startClaudeConnectorAutoStart( redirectTo: unknown, startUrl: string ): boolean {
+	if (
+		hasAutoStartedClaudeConnector ||
+		typeof window === 'undefined' ||
+		! startUrl ||
+		! isClaudeConnectorAuthorizeUrl( redirectTo )
+	) {
+		return false;
+	}
+
+	hasAutoStartedClaudeConnector = true;
+	saveClaudeConnectorRedirect( redirectTo );
+	window.location.href = startUrl;
+	return true;
+}
+
+export function resetClaudeConnectorAutoStart(): void {
+	hasAutoStartedClaudeConnector = false;
+}

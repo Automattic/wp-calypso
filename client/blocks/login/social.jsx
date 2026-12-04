@@ -29,6 +29,7 @@ const SOCIAL_CLICK_SERVICES = [ 'google', 'apple', 'github', 'paypal', 'claude' 
 class SocialLoginForm extends Component {
 	static propTypes = {
 		handleLogin: PropTypes.func.isRequired,
+		handleSocialError: PropTypes.func,
 		trackLoginAndRememberRedirect: PropTypes.func.isRequired,
 		socialServiceResponse: PropTypes.object,
 		magicLoginLink: PropTypes.string,
@@ -81,6 +82,7 @@ class SocialLoginForm extends Component {
 				<ClaudeSocialButton
 					responseHandler={ this.props.handleLogin }
 					onClick={ this.props.trackLoginAndRememberRedirect }
+					onError={ this.props.handleSocialError }
 					socialServiceResponse={ this.props.socialServiceResponse }
 					key="social-login-button-claude"
 					isLogin

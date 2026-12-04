@@ -10,7 +10,7 @@ import {
 import { localizeUrl } from '@automattic/i18n-utils';
 import { capitalize } from '@automattic/js-utils';
 import { suggestEmailCorrection } from '@automattic/onboarding';
-import { Button } from '@wordpress/components';
+import { Button, Spinner } from '@wordpress/components';
 import { debounce } from '@wordpress/compose';
 import { Badge } from '@wordpress/ui';
 import clsx from 'clsx';
@@ -26,8 +26,10 @@ import LoginSubmitButton from 'calypso/blocks/login/login-submit-button';
 import { withBlackboxProtection } from 'calypso/blocks/login/with-blackbox-protection';
 import FormPasswordInput from 'calypso/components/forms/form-password-input';
 import FormTextInput from 'calypso/components/forms/form-text-input';
-import { getSocialLandingPath } from 'calypso/components/social-buttons/utils';
+import { getRedirectLoginStartUrl } from 'calypso/components/social-buttons/redirect-login-button';
+import { getRedirectUri, getSocialLandingPath } from 'calypso/components/social-buttons/utils';
 import Notice from 'calypso/dashboard/components/notice';
+import { getLocaleSlug } from 'calypso/lib/i18n-utils';
 import {
 	getSignupUrl,
 	pathWithLeadingSlash,
@@ -41,7 +43,10 @@ import {
 } from 'calypso/lib/oauth2-clients';
 import { getPartnerAllowedSocialServices } from 'calypso/lib/partner-branding';
 import { login } from 'calypso/lib/paths';
+import getToSAcceptancePayload from 'calypso/lib/tos-acceptance-tracking';
 import { addQueryArgs } from 'calypso/lib/url';
+import wpcom from 'calypso/lib/wp';
+import WpcomLoginForm from 'calypso/signup/wpcom-login-form';
 import { recordTracksEventWithClientId as recordTracksEvent } from 'calypso/state/analytics/actions';
 import { sendEmailLogin } from 'calypso/state/auth/actions';
 import {
@@ -76,6 +81,15 @@ import isWooJPCFlow from 'calypso/state/selectors/is-woo-jpc-flow';
 import ErrorNotice from './error-notice';
 import OneTapAuthLoaderOverlay from './one-tap-auth-loader-overlay';
 import SocialLoginForm from './social';
+import {
+	CLAUDE_CONNECTOR_REDIRECT_KEY,
+	clearStoredClaudeConnectorRedirect,
+	getStoredClaudeConnectorRedirect,
+	isClaudeConnectorAuthorizeUrl,
+	persistStoredClaudeConnectorRedirect,
+	redirectToClaudeConnectorAuthorize,
+	startClaudeConnectorAutoStart,
+} from './utils/claude-connector';
 import { isA4AReferralClient } from './utils/is-a4a-referral-for-client';
 import { shouldUseMagicCode } from './utils/should-use-magic-code';
 
@@ -108,11 +122,14 @@ export class LoginForm extends Component {
 		socialAccountIsLinking: PropTypes.bool,
 		socialAccountLinkEmail: PropTypes.string,
 		socialAccountLinkService: PropTypes.string,
+		socialService: PropTypes.string,
 		socialServiceResponse: PropTypes.object,
 		translate: PropTypes.func.isRequired,
 		userEmail: PropTypes.string,
 		locale: PropTypes.string,
+		claudeStartUrl: PropTypes.string,
 		currentQuery: PropTypes.object,
+		initialQuery: PropTypes.object,
 		sendMagicLoginLink: PropTypes.func,
 		isSendingEmail: PropTypes.bool,
 		cancelSocialAccountConnectLinking: PropTypes.func,
@@ -132,10 +149,19 @@ export class LoginForm extends Component {
 		emailSuggestionError: false,
 		password: '',
 		lastUsedAuthenticationMethod: this.getLastUsedAuthenticationMethod(),
+		claudeConnectorSignup: null,
+		isCreatingClaudeAccount: false,
+		claudeConnectorLogin: null,
 	};
+
+	isCreatingClaudeAccount = false;
 
 	componentDidMount() {
 		const { disableAutoFocus } = this.props;
+
+		if ( this.maybeAutoStartClaudeConnector() ) {
+			return;
+		}
 
 		// eslint-disable-next-line react/no-did-mount-set-state
 		this.setState( { isFormDisabledWhileLoading: false }, () => {
@@ -160,6 +186,10 @@ export class LoginForm extends Component {
 
 	componentDidUpdate( prevProps, prevState ) {
 		const { currentRoute, disableAutoFocus, requestError, handleUsernameChange } = this.props;
+
+		if ( this.maybeAutoStartClaudeConnector() ) {
+			return;
+		}
 
 		if ( handleUsernameChange && prevState.usernameOrEmail !== this.state.usernameOrEmail ) {
 			handleUsernameChange( this.state.usernameOrEmail );
@@ -319,7 +349,14 @@ export class LoginForm extends Component {
 
 	loginUser() {
 		const { password, usernameOrEmail } = this.state;
-		const { onSuccess, redirectTo, domain } = this.props;
+		const { onSuccess, domain, socialAccountIsLinking, socialAccountLinkService } = this.props;
+		const redirectTo =
+			! this.props.redirectTo &&
+			socialAccountIsLinking &&
+			socialAccountLinkService === 'claude' &&
+			config.isEnabled( 'sign-in-with-claude' )
+				? getStoredClaudeConnectorRedirect() || this.props.redirectTo
+				: this.props.redirectTo;
 
 		const isLastUsedPassword =
 			this.props.isSocialFirst && this.state.lastUsedAuthenticationMethod === 'password';
@@ -626,13 +663,116 @@ export class LoginForm extends Component {
 		} );
 	}
 
+	getClaudeConnectorAutoStartRedirect() {
+		if ( ! config.isEnabled( 'sign-in-with-claude' ) ) {
+			return null;
+		}
+
+		if (
+			this.props.isJetpack ||
+			this.props.oauth2Client ||
+			this.props.isWoo ||
+			this.props.socialAccountIsLinking ||
+			this.props.socialService === 'claude' ||
+			this.props.currentQuery?.service === 'claude' ||
+			this.props.initialQuery?.service === 'claude' ||
+			this.props.currentRoute?.startsWith( '/log-in/claude/callback' ) ||
+			this.state.claudeConnectorSignup ||
+			this.state.claudeConnectorLogin
+		) {
+			return null;
+		}
+
+		const redirectTo = this.props.redirectTo || this.props.currentQuery?.redirect_to;
+		return isClaudeConnectorAuthorizeUrl( redirectTo ) ? redirectTo : null;
+	}
+
+	maybeAutoStartClaudeConnector() {
+		const connectorRedirectTo = this.getClaudeConnectorAutoStartRedirect();
+		if ( ! connectorRedirectTo ) {
+			return false;
+		}
+
+		startClaudeConnectorAutoStart( connectorRedirectTo, this.props.claudeStartUrl );
+		return true;
+	}
+
+	handleSocialError = () => {
+		if ( ! config.isEnabled( 'sign-in-with-claude' ) ) {
+			return false;
+		}
+
+		const connectorRedirectTo = getStoredClaudeConnectorRedirect();
+		if ( ! connectorRedirectTo ) {
+			return false;
+		}
+
+		return redirectToClaudeConnectorAuthorize( connectorRedirectTo );
+	};
+
+	handleClaudeConnectorSignupContinue = async () => {
+		const { claudeConnectorSignup } = this.state;
+		if ( ! claudeConnectorSignup || this.isCreatingClaudeAccount ) {
+			return;
+		}
+
+		this.isCreatingClaudeAccount = true;
+		this.setState( { isCreatingClaudeAccount: true } );
+
+		const { accessToken, redirectTo } = claudeConnectorSignup;
+
+		try {
+			const response = await wpcom.req.post( '/users/social/new', {
+				service: 'claude',
+				access_token: accessToken,
+				signup_flow_name: 'account',
+				tos: getToSAcceptancePayload(),
+				client_id: config( 'wpcom_signup_id' ),
+				client_secret: config( 'wpcom_signup_key' ),
+				locale: this.props.locale || getLocaleSlug() || config( 'i18n_default_locale_slug' ),
+			} );
+
+			const username = response?.signup_sandbox_username || response?.username;
+			const bearerToken = response?.bearer_token;
+
+			if ( ! username || ! bearerToken ) {
+				throw new Error( 'Missing login credentials' );
+			}
+
+			clearStoredClaudeConnectorRedirect();
+			this.setState( {
+				claudeConnectorSignup: null,
+				isCreatingClaudeAccount: false,
+				claudeConnectorLogin: {
+					username,
+					bearerToken,
+					redirectTo,
+				},
+			} );
+		} catch {
+			this.isCreatingClaudeAccount = false;
+			this.setState( {
+				claudeConnectorSignup: null,
+				isCreatingClaudeAccount: false,
+			} );
+			redirectToClaudeConnectorAuthorize( redirectTo );
+		}
+	};
+
 	handleSocialLogin = ( result ) => {
 		let redirectTo = this.props.redirectTo;
+		const isClaudeConnector =
+			result.service === 'claude' && config.isEnabled( 'sign-in-with-claude' );
+		let connectorRedirectTo = null;
 
 		// load persisted redirect_to url from session storage, needed for redirect_to to work with google redirect flow
 		if ( typeof window !== 'undefined' ) {
+			if ( isClaudeConnector ) {
+				connectorRedirectTo = persistStoredClaudeConnectorRedirect();
+			}
+
 			if ( ! redirectTo ) {
-				redirectTo = window.sessionStorage?.getItem( 'login_redirect_to' );
+				redirectTo = window.sessionStorage?.getItem( 'login_redirect_to' ) || connectorRedirectTo;
 			}
 
 			window.sessionStorage?.removeItem( 'login_redirect_to' );
@@ -645,10 +785,24 @@ export class LoginForm extends Component {
 
 		this.props.loginSocialUser( result, redirectTo ).then(
 			() => {
+				if ( connectorRedirectTo ) {
+					clearStoredClaudeConnectorRedirect();
+				}
 				this.recordSocialLoginEvent( 'calypso_login_social_login_success', result.service );
 				this.props.onSuccess();
 			},
 			( error ) => {
+				if ( error.code === 'unknown_user' && connectorRedirectTo ) {
+					this.resetLastUsedAuthenticationMethod();
+					this.setState( {
+						claudeConnectorSignup: {
+							accessToken: result.access_token,
+							redirectTo: connectorRedirectTo,
+						},
+					} );
+					return;
+				}
+
 				if ( error.code === 'user_exists' || error.code === 'unknown_user' ) {
 					this.resetLastUsedAuthenticationMethod();
 					this.props.createSocialUserFailed( result, error, 'login' );
@@ -659,6 +813,10 @@ export class LoginForm extends Component {
 					error_code: error.code,
 					error_message: error.message,
 				} );
+
+				if ( connectorRedirectTo ) {
+					redirectToClaudeConnectorAuthorize( connectorRedirectTo );
+				}
 			}
 		);
 	};
@@ -688,6 +846,9 @@ export class LoginForm extends Component {
 		// Only a WPCC signup returns through the login callback, so a login click makes any stored signup target stale.
 		if ( service === 'claude' && typeof window !== 'undefined' ) {
 			window.sessionStorage?.removeItem( 'signup_redirect_to' );
+			if ( ! isClaudeConnectorAuthorizeUrl( this.props.redirectTo ) ) {
+				window.sessionStorage?.removeItem( CLAUDE_CONNECTOR_REDIRECT_KEY );
+			}
 		}
 	};
 
@@ -714,6 +875,33 @@ export class LoginForm extends Component {
 	resetLastUsedAuthenticationMethod = () => {
 		this.setState( { lastUsedAuthenticationMethod: 'password' } );
 	};
+
+	renderTerms() {
+		return this.props.translate(
+			// To make any changes to this copy please speak to the legal team
+			'By continuing with any of the options below, ' +
+				'you agree to our {{tosLink}}Terms of Service{{/tosLink}} and' +
+				' have read our {{privacyLink}}Privacy Policy{{/privacyLink}}.',
+			{
+				components: {
+					tosLink: (
+						<a
+							href={ localizeUrl( 'https://automattic.com/tos/' ) }
+							target="_blank"
+							rel="noopener noreferrer"
+						/>
+					),
+					privacyLink: (
+						<a
+							href={ localizeUrl( 'https://automattic.com/privacy/' ) }
+							target="_blank"
+							rel="noopener noreferrer"
+						/>
+					),
+				},
+			}
+		);
+	}
 
 	renderLoginCard() {
 		const {
@@ -746,33 +934,6 @@ export class LoginForm extends Component {
 			},
 			signupUrl
 		);
-
-		const renderTerms = () => {
-			return this.props.translate(
-				// To make any changes to this copy please speak to the legal team
-				'By continuing with any of the options below, ' +
-					'you agree to our {{tosLink}}Terms of Service{{/tosLink}} and' +
-					' have read our {{privacyLink}}Privacy Policy{{/privacyLink}}.',
-				{
-					components: {
-						tosLink: (
-							<a
-								href={ localizeUrl( 'https://automattic.com/tos/' ) }
-								target="_blank"
-								rel="noopener noreferrer"
-							/>
-						),
-						privacyLink: (
-							<a
-								href={ localizeUrl( 'https://automattic.com/privacy/' ) }
-								target="_blank"
-								rel="noopener noreferrer"
-							/>
-						),
-					},
-				}
-			);
-		};
 
 		const renderUserAccountEmailUpdateNotice = () => {
 			return (
@@ -960,7 +1121,7 @@ export class LoginForm extends Component {
 					</div>
 				</div>
 
-				{ isGravPoweredClient && <p className="login__form-terms">{ renderTerms() }</p> }
+				{ isGravPoweredClient && <p className="login__form-terms">{ this.renderTerms() }</p> }
 
 				{ shouldRenderForgotPasswordLink && this.renderLostPasswordLink() }
 
@@ -1010,6 +1171,7 @@ export class LoginForm extends Component {
 					showLastUsedAuthenticationMethod ? this.state.lastUsedAuthenticationMethod : ''
 				}
 				handleLogin={ this.handleSocialLogin }
+				handleSocialError={ this.handleSocialError }
 				trackLoginAndRememberRedirect={ this.trackLoginAndRememberRedirect }
 				resetLastUsedAuthenticationMethod={ this.resetLastUsedAuthenticationMethod }
 				socialServiceResponse={ this.props.socialServiceResponse }
@@ -1058,6 +1220,48 @@ export class LoginForm extends Component {
 			isOneTapAuth,
 			socialAccountIsLinking: linkingSocialUser,
 		} = this.props;
+		const { claudeConnectorLogin, claudeConnectorSignup, isCreatingClaudeAccount } = this.state;
+
+		if ( claudeConnectorLogin ) {
+			return (
+				<WpcomLoginForm
+					authorization={ `Bearer ${ claudeConnectorLogin.bearerToken }` }
+					log={ claudeConnectorLogin.username }
+					redirectTo={ claudeConnectorLogin.redirectTo }
+				/>
+			);
+		}
+
+		if ( claudeConnectorSignup ) {
+			return (
+				<Card className="login__form login__claude-connector">
+					<p className="login__form-terms">{ this.renderTerms() }</p>
+					<div className="login__form-action">
+						<Button
+							type="button"
+							variant="primary"
+							disabled={ isCreatingClaudeAccount }
+							isBusy={ isCreatingClaudeAccount }
+							onClick={ this.handleClaudeConnectorSignupContinue }
+							__next40pxDefaultSize
+						>
+							{ this.props.translate( 'Continue' ) }
+						</Button>
+					</div>
+				</Card>
+			);
+		}
+
+		if ( this.getClaudeConnectorAutoStartRedirect() ) {
+			return (
+				<Card className="login__form login__claude-connector">
+					<div className="login__claude-connector-loader" role="status" aria-live="polite">
+						<Spinner />
+					</div>
+					<p className="login__form-terms">{ this.renderTerms() }</p>
+				</Card>
+			);
+		}
 
 		return (
 			<>
@@ -1091,6 +1295,7 @@ export default connect(
 		const accountType = getAuthAccountTypeSelector( state );
 		const oauth2Client = getCurrentOAuth2Client( state );
 		const currentQuery = getCurrentQueryArguments( state );
+		const initialQuery = getInitialQueryArguments( state );
 
 		const isFromGravatar3rdPartyApp =
 			isGravatarOAuth2Client( oauth2Client ) && currentQuery?.gravatar_from === '3rd-party';
@@ -1116,10 +1321,14 @@ export default connect(
 			socialAccountLinkService: getSocialAccountLinkService( state ),
 			userEmail:
 				props.userEmail ||
-				getInitialQueryArguments( state )?.email_address ||
+				initialQuery?.email_address ||
 				getParamFromUrlOrOauth2Redirect( state, 'email_address' ),
 			wccomFrom: getWccomFrom( state ),
+			claudeStartUrl: config.isEnabled( 'sign-in-with-claude' )
+				? getRedirectLoginStartUrl( 'claude', getRedirectUri( 'claude', state, true ) )
+				: null,
 			currentQuery,
+			initialQuery,
 			isBlazePro: getIsBlazePro( state ),
 			isOneTapAuth: !! getCurrentQueryArguments( state )?.oneTapAuth,
 			isGravatarFixedAccountLogin:

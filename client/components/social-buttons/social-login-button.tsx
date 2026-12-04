@@ -34,6 +34,7 @@ export type SocialLoginButtonProps = {
 	icon: ( props: { isDisabled: boolean } ) => ReactNode;
 	responseHandler: ( response: ExchangeCodeForTokenResponse ) => void;
 	onClick?: ( event: MouseEvent< HTMLButtonElement >, redirectUri: string ) => void;
+	onError?: () => boolean | void;
 	userHasDisconnected?: boolean;
 	isLogin: boolean;
 	overrideRedirectUri?: string;
@@ -49,6 +50,7 @@ export const SocialLoginButton = ( {
 	icon,
 	responseHandler,
 	onClick,
+	onError,
 	userHasDisconnected,
 	isLogin,
 	overrideRedirectUri,
@@ -123,6 +125,10 @@ export const SocialLoginButton = ( {
 					);
 				}
 
+				if ( onError?.() ) {
+					return;
+				}
+
 				if (
 					error_code &&
 					serverMessageErrorCodes?.includes( error_code ) &&
@@ -146,7 +152,7 @@ export const SocialLoginButton = ( {
 			const { access_token } = response?.body?.data as ExchangeCodeForTokenResponse;
 			responseHandler( { access_token, service } );
 		},
-		[ dispatch, handleError, service, responseHandler, serverMessageErrorCodes ]
+		[ dispatch, handleError, onError, service, responseHandler, serverMessageErrorCodes ]
 	);
 
 	const stripQueryString = ( url: string ) => {
@@ -162,9 +168,12 @@ export const SocialLoginButton = ( {
 
 	useEffect( () => {
 		if ( requestService === service && authError ) {
+			if ( onError?.() ) {
+				return;
+			}
 			handleError();
 		}
-	}, [ authError, requestService, service, handleError ] );
+	}, [ authError, requestService, service, handleError, onError ] );
 
 	const handleClick = ( e: MouseEvent< HTMLButtonElement > ) => {
 		errorRef.current = e.currentTarget;
