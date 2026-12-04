@@ -17,7 +17,7 @@ const mockState = vi.hoisted( () => ( {
 
 vi.mock( '@automattic/agenttic-ui/index.css', () => ( {} ) );
 vi.mock( '@automattic/agenttic-ui', () => ( {
-	useInput: () => ( { textareaRef: { current: mockState.textarea } } ),
+	useInput: () => ( { textareaRef: { current: mockState.textarea }, adjustHeight: vi.fn() } ),
 } ) );
 vi.mock( '@automattic/i18n-utils', () => ( {
 	useHasEnTranslation: () => () => mockState.hasEnTranslation,
@@ -32,8 +32,8 @@ vi.mock( 'smooch', () => ( {
 vi.mock( '../../../context', () => ( { useOdieAssistantContext: vi.fn() } ) );
 vi.mock( '../../../hooks', () => ( { useSendChatMessage: vi.fn() } ) );
 vi.mock( '../../chat-footer', () => ( {
-	AgentUIFooter: ( { value }: { value: string } ) => (
-		<textarea aria-label="Chat input" value={ value } readOnly />
+	AgentUIFooter: ( { value, placeholder }: { value: string; placeholder: string } ) => (
+		<textarea aria-label="Chat input" value={ value } placeholder={ placeholder } readOnly />
 	),
 } ) );
 vi.mock( '../../email-fallback-notice', () => ( { EmailFallbackNotice: () => null } ) );
@@ -79,11 +79,15 @@ function mockChat( chat: Chat, { isUserEligibleForPaidSupport = false } = {} ) {
 
 function renderInput(
 	route: string,
-	{ strict = false, aiDisclosureId }: { strict?: boolean; aiDisclosureId?: string } = {}
+	{
+		strict = false,
+		aiDisclosureId,
+		inputHint,
+	}: { strict?: boolean; aiDisclosureId?: string; inputHint?: string } = {}
 ) {
 	const tree = (
 		<MemoryRouter initialEntries={ [ route ] }>
-			<OdieSendMessageButton aiDisclosureId={ aiDisclosureId } />
+			<OdieSendMessageButton aiDisclosureId={ aiDisclosureId } inputHint={ inputHint } />
 		</MemoryRouter>
 	);
 	return render( strict ? <StrictMode>{ tree }</StrictMode> : tree );
@@ -215,5 +219,24 @@ describe( 'OdieSendMessageButton AI note', () => {
 		const noteId = screen.getByText( /Responses may be inaccurate/ ).closest( '[id]' )?.id;
 		expect( noteId ).toBeTruthy();
 		expect( mockState.textarea ).toHaveAttribute( 'aria-describedby', `line-id ${ noteId }` );
+	} );
+} );
+
+describe( 'OdieSendMessageButton placeholder', () => {
+	beforeEach( () => {
+		vi.clearAllMocks();
+		vi.mocked( useSendChatMessage ).mockReturnValue( { sendMessage, abort: vi.fn() } );
+		mockState.textarea = null;
+	} );
+
+	// Writing to the bot while the routing step waits drops the request, so the step's hint replaces "Ask anything…".
+	it( "shows the routing step's hint while the step waits", () => {
+		mockChat( makeChat() );
+		renderInput( '/odie', { inputHint: 'Answer the questions above' } );
+
+		expect( screen.getByRole( 'textbox', { name: 'Chat input' } ) ).toHaveAttribute(
+			'placeholder',
+			'Answer the questions above'
+		);
 	} );
 } );

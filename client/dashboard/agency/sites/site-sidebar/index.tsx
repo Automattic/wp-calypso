@@ -1,7 +1,10 @@
 import { activeAgencyQuery, agencySiteQuery, siteBySlugQuery } from '@automattic/api-queries';
 import { isEnabled } from '@automattic/calypso-config';
 import { useQuery } from '@tanstack/react-query';
-import { __experimentalVStack as VStack } from '@wordpress/components';
+import {
+	__experimentalHStack as HStack,
+	__experimentalVStack as VStack,
+} from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
 import {
 	backup,
@@ -21,6 +24,7 @@ import {
 	SidebarMenu,
 	SidebarMenuItem,
 } from '../../../components/sidebar';
+import { UnreleasedBadge } from '../../../components/unreleased-badge';
 import { siteTypeSupportsFeature } from '../../../utils/site-type-feature-support';
 import { isTeamMemberWithoutSiteAccess } from '../site/access';
 import AgencySiteSwitcherItem from './site-switcher-item';
@@ -100,7 +104,10 @@ export default function AgencySiteSidebar() {
 						) }
 						{ supportsEdgeRules && (
 							<SidebarMenuItem icon={ cloud } to={ `/sites/${ siteSlug }/edge-rules` }>
-								{ __( 'Edge rules' ) }
+								<HStack as="span" spacing={ 2 } justify="flex-start" expanded={ false }>
+									<span>{ __( 'Edge rules' ) }</span>
+									<UnreleasedBadge />
+								</HStack>
 							</SidebarMenuItem>
 						) }
 						{ supportsDeployments && (

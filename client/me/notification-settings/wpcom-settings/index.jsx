@@ -38,6 +38,7 @@ const options = {
 	reports: 'reports',
 	news_developer: 'news_developer',
 	ai_tips: 'ai_tips',
+	wp_studio: 'wp_studio',
 	scheduled_updates: 'scheduled_updates',
 };
 
@@ -180,6 +181,15 @@ class WPCOMNotifications extends Component {
 					title={ translate( 'AI Tips' ) }
 					description={ translate(
 						'AI insights, breakthroughs, tips, and new feature highlights.'
+					) }
+				/>
+
+				<EmailCategory
+					name={ options.wp_studio }
+					isEnabled={ settings?.[ options.wp_studio ] }
+					title={ translate( 'WordPress Studio' ) }
+					description={ translate(
+						'WordPress Studio news, announcements, tips, and feature spotlights.'
 					) }
 				/>
 

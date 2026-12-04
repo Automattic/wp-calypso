@@ -16,6 +16,13 @@ This functionality is behind the `bilmur-spa` feature flag. When the flag is ena
 - `withNavigationComplete()` wraps the layouts that routes render, and signals the navigation as complete.
 - `#primary` is the route region (the region of the document where routes get rendered), marked with `data-bilmur-route-region` in both layouts.
 
+## Dashboard
+
+`client/dashboard/app/bilmur-spa.ts` handles the integration with the Dashboard, in all of its variants:
+
+- `trackNavigations( router )` subscribes to the router. `onBeforeNavigate` signals the start of a navigation, which gets named after the id of the route it leads to (e.g. `/sites/$siteSlug/settings`), and `onRendered` signals it as complete. Only a change of path counts as a navigation, same as for the Dashboard's page views, since search params hold the state of a page (e.g. its filters).
+- The root route's `<main>` is the route region. It's set through `setRouteRegion()` as its ref, and not with the `data-bilmur-route-region` attribute, because very slow navigations replace the element, and `bilmur-spa.min.js` only looks the attribute up when a navigation starts.
+
 ## Developing
 
 There is only one build of `bilmur-spa.min.js`, which is meant to be used in both production and development environments. To avoid polluting production with dev data, and to allow for easier debugging, the development configs set `bilmur_spa_beacon_origin` to `/` and pass that to `bilmur-spa.min.js` via its `beaconOrigin` parameter. This way, beacons still get sent, but to the page origin and not the production endpoint.
@@ -24,6 +31,12 @@ To start a development server with `bilmur-spa` enabled, and with beacons sent t
 
 ```bash
 ENABLE_FEATURES=bilmur-spa yarn start
+```
+
+`yarn start` serves the Dashboard too. To serve the Dashboard alone:
+
+```bash
+ENABLE_FEATURES=bilmur-spa yarn start-dashboard
 ```
 
 The reports go to `/boom.gif` (page load, i.e., hard navigation) and `/spa-day.gif` (soft navigations). The dev server replies with a 404, since these resources don't exist in dev and there's no special handling for them.

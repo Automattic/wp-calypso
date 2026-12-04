@@ -141,7 +141,10 @@ const mockContext = ( {
 
 // A new element each time, so a rerender renders again with the current context.
 const container = () => (
-	<MessagesContainer currentUser={ { ID: 1, display_name: 'Test' } as never } />
+	<MessagesContainer
+		currentUser={ { ID: 1, display_name: 'Test' } as never }
+		setInputHint={ vi.fn() }
+	/>
 );
 
 const renderDirectLink = ( context: Parameters< typeof mockContext >[ 0 ] = {} ) => {

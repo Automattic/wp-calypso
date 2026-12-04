@@ -4,7 +4,7 @@ import {
 	codeDeploymentQuery,
 } from '@automattic/api-queries';
 import { useSuspenseQuery, useMutation } from '@tanstack/react-query';
-import { useNavigate, useParams } from '@tanstack/react-router';
+import { useNavigate } from '@tanstack/react-router';
 import { __, sprintf } from '@wordpress/i18n';
 import { useAnalytics } from '../../../../../../../../app/analytics';
 import Breadcrumbs from '../../../../../../../../app/breadcrumbs';
@@ -18,11 +18,13 @@ import {
 	getDeploymentTypeFromPath,
 } from '../../../../../../../../sites/deployments/utils/deployment-tracks';
 
-export default function ConfigureRepository() {
-	const { siteSlug, deploymentId } = useParams( { strict: false } ) as {
-		siteSlug: string;
-		deploymentId: number;
-	};
+export default function ConfigureRepository( {
+	siteSlug,
+	deploymentId,
+}: {
+	siteSlug: string;
+	deploymentId: number;
+} ) {
 	const { data: site } = useSuspenseQuery( siteBySlugQuery( siteSlug ) );
 	const { data: existingDeployment } = useSuspenseQuery(
 		codeDeploymentQuery( site.ID, deploymentId )
@@ -92,6 +94,7 @@ export default function ConfigureRepository() {
 			<Card>
 				<CardBody>
 					<ConnectRepositoryForm
+						siteSlug={ siteSlug }
 						formTitle={ __( 'Update connection details' ) }
 						formDescription={ __(
 							'Configure a repository connection to deploy a GitHub repository to your WordPress.com site.'

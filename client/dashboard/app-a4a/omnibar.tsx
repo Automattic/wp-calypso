@@ -1,4 +1,4 @@
-import { isSupportSession } from '@automattic/calypso-support-session';
+import { isSupportNextSession, isSupportSession } from '@automattic/calypso-support-session';
 import { Omnibar } from '@automattic/omnibar';
 import { __ } from '@wordpress/i18n';
 import { useEffect, useState } from 'react';
@@ -104,7 +104,13 @@ export default function A4AOmnibar( { user }: { user?: User } ) {
 	};
 
 	if ( ! hydrated ) {
-		return <InitialOmnibar user={ user } homeIcon={ <A4AOmnibarHomeIcon /> } />;
+		return (
+			<InitialOmnibar
+				user={ user }
+				homeIcon={ <A4AOmnibarHomeIcon /> }
+				isSupportSession={ isSupportNextSession() }
+			/>
+		);
 	}
 
 	return (

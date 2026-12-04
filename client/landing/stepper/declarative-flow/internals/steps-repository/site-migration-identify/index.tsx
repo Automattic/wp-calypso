@@ -2,9 +2,11 @@ import { uploadStaticSiteImportSessionMutation } from '@automattic/api-queries';
 import { getUrlParts } from '@automattic/calypso-url';
 import { Button } from '@automattic/components';
 import { localizeUrl, useLocale } from '@automattic/i18n-utils';
+import { formatNumber } from '@automattic/number-formatters';
 import { SITE_MIGRATION_FLOW, Step } from '@automattic/onboarding';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Notice, VisuallyHidden } from '@wordpress/components';
+import { useViewportMatch } from '@wordpress/compose';
 import { __ } from '@wordpress/i18n';
 import clsx from 'clsx';
 import { useTranslate } from 'i18n-calypso';
@@ -28,6 +30,7 @@ import { useSelector } from 'calypso/state';
 import { isUserLoggedIn } from 'calypso/state/current-user/selectors';
 import { uploadExportFile } from 'calypso/state/imports/actions';
 import { appStates, ID_GENERATOR_PREFIX, MAX_FILE_SIZE } from 'calypso/state/imports/constants';
+import { BrandPanel } from '../../components/brand-panel';
 import { useFlowState, type AnyFlowInitialize } from '../../state-manager/store';
 import { createSitePreviewScreenshot } from '../components/site-preview/mshot';
 import { detectUploadKind, type UploadKind } from './detect-upload-kind';
@@ -60,6 +63,7 @@ interface Props {
 	/** Opens the zip picker. The address form offers the upload only when this is set. */
 	onUploadClick?: () => void;
 	uploadError?: string;
+	renderV2?: boolean;
 }
 
 export const Analyzer: FC< Props > = ( {
@@ -74,6 +78,7 @@ export const Analyzer: FC< Props > = ( {
 	isUploading = false,
 	onUploadClick,
 	uploadError,
+	renderV2 = false,
 } ) => {
 	const translate = useTranslate();
 	const { get, set } = useFlowState< AnyFlowInitialize >();
@@ -183,9 +188,7 @@ export const Analyzer: FC< Props > = ( {
 			: undefined;
 
 	const hideImporterList = hideImporterListLink && ! ( siteURL && hasError );
-	let alternativesLabel = isManualWordPress
-		? translate( 'Or <button>select another platform from the list</button>' )
-		: translate( 'Or <button>pick your current platform from a list</button>' );
+	let alternativesLabel = translate( 'Or <button>pick your current platform from a list</button>' );
 	if ( isUploading ) {
 		alternativesLabel = translate( 'Uploading your file…' );
 	} else if ( onUploadClick ) {
@@ -200,6 +203,10 @@ export const Analyzer: FC< Props > = ( {
 				'Or <button>pick your current platform from a list</button> or <upload>upload a file</upload>'
 			);
 		}
+	} else if ( isManualWordPress ) {
+		alternativesLabel = translate( 'Or <button>select another platform from the list</button>' );
+	} else if ( renderV2 ) {
+		alternativesLabel = translate( '<button>See other ways to move</button>' );
 	}
 
 	return (
@@ -296,7 +303,7 @@ export const Analyzer: FC< Props > = ( {
 					}
 					message={ uploadError }
 					hideImporterListLink={ hideImporterList && ! onUploadClick }
-					nextLabelText={ translate( 'Continue' ) }
+					nextLabelText={ renderV2 ? translate( 'Check my site' ) : translate( 'Continue' ) }
 				/>
 			</div>
 		</>
@@ -306,7 +313,7 @@ export const Analyzer: FC< Props > = ( {
 export type SiteMigrationIdentifyAction = 'continue' | 'skip_platform_identification';
 
 const SiteMigrationIdentify: StepType< {
-	accepts: { checkOnArrival?: boolean; destinationSiteUrls?: string[] };
+	accepts: { checkOnArrival?: boolean; destinationSiteUrls?: string[]; renderV2?: boolean };
 	submits:
 		| {
 				action: SiteMigrationIdentifyAction;
@@ -319,9 +326,18 @@ const SiteMigrationIdentify: StepType< {
 		| { action: 'upload_zip'; importSessionId: string; sourceZipName: string }
 		| { action: 'upload_wordpress_file' }
 		| undefined;
-} > = function ( { navigation, flow, stepName, checkOnArrival = false, destinationSiteUrls } ) {
+} > = function ( {
+	navigation,
+	flow,
+	stepName,
+	checkOnArrival = false,
+	destinationSiteUrls,
+	renderV2 = false,
+} ) {
 	const translate = useTranslate();
 	const locale = useLocale();
+	const isLargeViewport = useViewportMatch( 'large' );
+	const isTwoColumn = renderV2 && isLargeViewport;
 
 	const handleSubmit = useCallback(
 		async (
@@ -501,7 +517,9 @@ const SiteMigrationIdentify: StepType< {
 	let title = isManualWordPress
 		? translate( "Let's find your WordPress site" )
 		: translate( "Let's find your site" );
-	let subTitle = translate( 'Enter your current site address below to get started.' );
+	let subTitle = renderV2
+		? undefined
+		: translate( 'Enter your current site address below to get started.' );
 	if ( connectionIssue === 'unreachable' ) {
 		title = translate( 'We couldn’t reach your site' );
 		subTitle = translate(
@@ -519,6 +537,7 @@ const SiteMigrationIdentify: StepType< {
 			}
 			uploadError={ uploadError }
 			destinationSiteUrls={ destinationSiteUrls }
+			renderV2={ renderV2 }
 			onComplete={ (
 				{ platform, url, platform_data, static_site_importable },
 				hostingProviderSlug
@@ -550,50 +569,95 @@ const SiteMigrationIdentify: StepType< {
 		/>
 	);
 
+	const topBar = (
+		<Step.TopBar
+			logoHref={ localizeUrl( 'https://wordpress.com/', locale ) }
+			onLogoClick={ () =>
+				recordTracksEvent( 'calypso_signup_logo_click', { flow, step: stepName } )
+			}
+		/>
+	);
+
+	const className = clsx( 'step-container-v2--site-migration-identify', {
+		'site-migration-identify--connection-issue': !! connectionIssue,
+		'site-migration-identify--v2': renderV2,
+	} );
+
+	const content = (
+		<div className="account-template" ref={ contentRef }>
+			<Step.Heading
+				text={ title }
+				subText={ subTitle }
+				align={ isTwoColumn ? 'left' : undefined }
+			/>
+			{ stepContent }
+			{ canUpload && (
+				<input
+					ref={ fileInput }
+					type="file"
+					accept=".zip,.xml,.wpress"
+					hidden
+					aria-label={ __( 'Site file' ) }
+					onChange={ ( event ) => {
+						const file = event.currentTarget.files?.[ 0 ];
+						event.currentTarget.value = '';
+						if ( file && ! isUploading ) {
+							handleUpload( file );
+						}
+					} }
+				/>
+			) }
+			{ changeAddress && (
+				<div className="account-template__secondary-actions">
+					<Step.LinkButton onClick={ changeAddress }>
+						{ translate( 'Change address' ) }
+					</Step.LinkButton>
+				</div>
+			) }
+		</div>
+	);
+
+	if ( isTwoColumn ) {
+		return (
+			<>
+				<DocumentHead title={ title } />
+				<Step.TwoColumnLayout
+					className="site-migration-identify--two-column"
+					firstColumnWidth={ 6 }
+					secondColumnWidth={ 6 }
+					columns={ 12 }
+					noInlinePadding
+					isFullWidth
+				>
+					<Step.CenteredColumnLayout
+						className={ className }
+						verticalAlign="center"
+						columnWidth={ 4 }
+						topBar={ topBar }
+					>
+						{ content }
+					</Step.CenteredColumnLayout>
+					<BrandPanel
+						headline={ translate( 'WordPress powers %(percent)s of the web', {
+							args: {
+								percent: formatNumber( 0.43, { numberFormatOptions: { style: 'percent' } } ),
+							},
+						} ) }
+						description={ translate(
+							'That’s %(count)s+ million sites. From Barbara’s business to Sam’s blog, your site will be in good company.',
+							{ args: { count: formatNumber( 472 ) } }
+						) }
+					/>
+				</Step.TwoColumnLayout>
+			</>
+		);
+	}
+
 	return (
 		<>
 			<DocumentHead title={ title } />
-			<Step.CenteredColumnLayout
-				className={ clsx( 'step-container-v2--site-migration-identify', {
-					'site-migration-identify--connection-issue': !! connectionIssue,
-				} ) }
-				columnWidth={ 4 }
-				topBar={
-					<Step.TopBar
-						logoHref={ localizeUrl( 'https://wordpress.com/', locale ) }
-						onLogoClick={ () =>
-							recordTracksEvent( 'calypso_signup_logo_click', { flow, step: stepName } )
-						}
-					/>
-				}
-			>
-				<div className="account-template" ref={ contentRef }>
-					<Step.Heading text={ title } subText={ subTitle } />
-					{ stepContent }
-					{ canUpload && (
-						<input
-							ref={ fileInput }
-							type="file"
-							accept=".zip,.xml,.wpress"
-							hidden
-							aria-label={ __( 'Site file' ) }
-							onChange={ ( event ) => {
-								const file = event.currentTarget.files?.[ 0 ];
-								event.currentTarget.value = '';
-								if ( file && ! isUploading ) {
-									handleUpload( file );
-								}
-							} }
-						/>
-					) }
-					{ changeAddress && (
-						<div className="account-template__secondary-actions">
-							<Step.LinkButton onClick={ changeAddress }>
-								{ translate( 'Change address' ) }
-							</Step.LinkButton>
-						</div>
-					) }
-				</div>
+			<Step.CenteredColumnLayout className={ className } columnWidth={ 4 } topBar={ topBar }>
+				{ content }
 			</Step.CenteredColumnLayout>
 		</>
 	);

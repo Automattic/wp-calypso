@@ -185,14 +185,15 @@ function SiteOverview( {
 } ) {
 	const { data: site } = useSuspenseQuery( siteBySlugQuery( siteSlug ) );
 	const { supports } = useAppContext();
-	const isLargeViewport = useViewportMatch( breakpoints?.large ?? 'xlarge' );
+	const isLargeViewport = useViewportMatch( breakpoints?.large ?? 'wide' );
 	const isSmallViewport = useViewportMatch( breakpoints?.small ?? 'medium', '<' );
+	const isSingleColumnGrid = useViewportMatch( 'large', '<' );
 	const spacing = isSmallViewport ? SPACING.SMALL : SPACING.DEFAULT;
 	const gap = isSmallViewport ? 'lg' : 'xl';
 	const gridLayout = getGridLayout( {
 		count: 3,
 		isLargeViewport,
-		isSmallViewport,
+		isSmallViewport: isSmallViewport || isSingleColumnGrid,
 	} );
 
 	const { recordTracksEvent } = useAnalytics();

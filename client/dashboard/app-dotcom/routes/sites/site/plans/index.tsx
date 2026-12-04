@@ -18,7 +18,7 @@ import { check, chevronLeft, lineSolid } from '@wordpress/icons';
 import { addQueryArgs } from '@wordpress/url';
 import React, { Fragment, useState } from 'react';
 import { useHelpCenter } from '../../../../../app/help-center';
-import { siteRoute, sitePlansRoute } from '../../../../../app/router/sites';
+import { sitePlansRoute } from '../../../../../app/router/sites';
 import { Card, CardBody } from '../../../../../components/card';
 import InlineSupportLink from '../../../../../components/inline-support-link';
 import { Notice } from '../../../../../components/notice';
@@ -714,8 +714,7 @@ function PlanComparisonSection( {
 	);
 }
 
-export default function SitePlans() {
-	const { siteSlug } = siteRoute.useParams();
+export default function SitePlans( { siteSlug }: { siteSlug: string } ) {
 	const { redirect_to } = useSearch( { from: sitePlansRoute.fullPath } );
 	const { data: site } = useSuspenseQuery( siteBySlugQuery( siteSlug ) );
 

@@ -93,6 +93,11 @@ What the code doesn't make obvious:
 - **Save tracking**: a `calypso_agents_manager_webmcp_edits_saved` Tracks event is recorded for each
   record the user saves after a successful call changed it. Autosaves, previews, discarded edits and
   the chat's edits don't count. While WebMCP is dev-mode only, the event always has `is_test: true`.
+- **Call tracking**: every WebMCP tool call, server abilities included, records one
+  `calypso_agents_manager_webmcp_tool_called` event with its `ability_name` and an `outcome` of
+  `success` or `error` (a reported failure, a throw, or an abort before the call runs). It also has
+  `is_test: true` while WebMCP is dev-mode only. A call to a provider ability also records the chat's
+  `calypso_agents_manager_ability_completed`, so count WebMCP calls with this event alone.
 
 ## The tools
 

@@ -6,6 +6,7 @@ import { setTimeout as realSetTimeout } from 'timers';
 import config from '@automattic/calypso-config';
 import { act, configure, getConfig, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { useViewportMatch } from '@wordpress/compose';
 import nock from 'nock';
 import { MemoryRouter } from 'react-router';
 import { vi } from 'vitest';
@@ -33,6 +34,10 @@ vi.mock( 'calypso/state/imports/actions', () => ( {
 vi.mock( 'calypso/landing/stepper/hooks/use-site', () => ( {
 	useSite: () => ( { ID: 123 } ),
 	useSiteQuery: () => ( { data: { ID: 123 } } ),
+} ) );
+vi.mock( '@wordpress/compose', async ( importOriginal ) => ( {
+	...( await importOriginal< typeof import( '@wordpress/compose' ) >() ),
+	useViewportMatch: vi.fn( () => false ),
 } ) );
 vi.mock( '../../components/site-preview/mshot', () => ( {
 	createSitePreviewScreenshot: vi.fn(),
@@ -88,6 +93,7 @@ describe( 'SiteMigrationIdentify', () => {
 	afterAll( () => configure( { asyncUtilTimeout, unstable_advanceTimersWrapper: advanceTimers } ) );
 	beforeEach( () => {
 		vi.clearAllMocks();
+		vi.mocked( useViewportMatch ).mockReturnValue( false );
 		mockFlowState.clear();
 		mockFlowState.set( 'flow', { entryPoint: 'goals' } );
 		vi.useFakeTimers( { toNotFake: [ 'nextTick', 'setImmediate' ] } );
@@ -257,6 +263,53 @@ describe( 'SiteMigrationIdentify', () => {
 			expect( await screen.findByRole( 'alert' ) ).toHaveTextContent( sizeMessage );
 			expect( request.isDone() ).toBe( false );
 			expect( submit ).not.toHaveBeenCalled();
+		} );
+	} );
+
+	describe( 'renderV2', () => {
+		const renderV2 = ( props?: Partial< StepProps > ) =>
+			renderStep( <SiteMigrationIdentify { ...mockStepProps( props ) } renderV2 /> );
+
+		it( 'shows the brand panel beside the form on large screens', () => {
+			vi.mocked( useViewportMatch ).mockReturnValue( true );
+			renderV2();
+
+			expect( screen.getByRole( 'heading', { name: "Let's find your site" } ) ).toBeVisible();
+			expect(
+				screen.queryByText( 'Enter your current site address below to get started.' )
+			).not.toBeInTheDocument();
+			expect( screen.getByRole( 'button', { name: 'Check my site' } ) ).toBeVisible();
+			expect( screen.getByText( 'WordPress powers 43% of the web' ) ).toBeVisible();
+		} );
+
+		it( 'keeps a single column without the panel on smaller screens', () => {
+			renderV2();
+
+			expect( screen.getByRole( 'button', { name: 'Check my site' } ) ).toBeVisible();
+			expect( screen.queryByText( 'WordPress powers 43% of the web' ) ).not.toBeInTheDocument();
+		} );
+
+		it( 'opens the platform list from "See other ways to move"', async () => {
+			const submit = vi.fn();
+			renderV2( { navigation: { submit } } );
+
+			await user.click( screen.getByRole( 'button', { name: 'See other ways to move' } ) );
+
+			expect( submit ).toHaveBeenCalledWith( { action: 'skip_platform_identification' } );
+		} );
+
+		it( 'keeps the original design without it, even on large screens', () => {
+			vi.mocked( useViewportMatch ).mockReturnValue( true );
+			render();
+
+			expect(
+				screen.getByText( 'Enter your current site address below to get started.' )
+			).toBeVisible();
+			expect( screen.getByRole( 'button', { name: 'Continue' } ) ).toBeVisible();
+			expect(
+				screen.getByRole( 'button', { name: 'pick your current platform from a list' } )
+			).toBeVisible();
+			expect( screen.queryByText( 'WordPress powers 43% of the web' ) ).not.toBeInTheDocument();
 		} );
 	} );
 

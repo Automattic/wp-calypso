@@ -359,19 +359,24 @@ describe( 'SiteMigrationCheck', () => {
 		}
 	);
 
-	it( 'shows the supplied site and waits for Continue', async () => {
+	it.each( [
+		[ 'https://example.com/', 'example.com' ],
+		[ 'https://example.com/shop/?ref=migration#home', 'example.com/shop/' ],
+	] )( 'shows the supplied site (%s) and waits for Continue', async ( from, address ) => {
 		const submit = vi.fn();
 		renderStep( <SiteMigrationCheck { ...mockStepProps( { navigation: { submit } } ) } />, {
-			initialEntry:
-				'/site-migration-check?from=https://example.com&platform=wordpress&host=bluehost',
+			initialEntry: `/site-migration-check?from=${ encodeURIComponent(
+				from
+			) }&platform=wordpress&host=bluehost`,
 		} );
 
 		expect( screen.getByRole( 'heading', { name: 'We can copy your whole site' } ) ).toBeVisible();
 		expect( screen.getByText( 'A new WordPress.com site' ) ).toBeVisible();
 		expect( screen.getByText( 'What we’ll copy over' ) ).toBeVisible();
-		expect( screen.getByRole( 'img', { name: 'Preview of example.com' } ) ).toHaveAttribute(
+		expect( screen.getByText( address ) ).toBeVisible();
+		expect( screen.getByRole( 'img', { name: `Preview of ${ address }` } ) ).toHaveAttribute(
 			'data-url',
-			'https://example.com'
+			from
 		);
 		expect( screen.queryByText( /will be replaced/ ) ).not.toBeInTheDocument();
 		expect( submit ).not.toHaveBeenCalled();
@@ -379,7 +384,7 @@ describe( 'SiteMigrationCheck', () => {
 		await userEvent.click( screen.getByRole( 'button', { name: 'Continue' } ) );
 		expect( submit ).toHaveBeenCalledWith( {
 			action: 'continue',
-			from: 'https://example.com',
+			from,
 			platform: 'wordpress',
 			host: 'bluehost',
 		} );
@@ -463,6 +468,14 @@ describe( 'SiteMigrationCheck', () => {
 			}
 		}
 	);
+
+	it( 'includes the source path on the WordPress.com choices screen', () => {
+		renderStep( <SiteMigrationCheck { ...mockStepProps() } />, {
+			initialEntry:
+				'/site-migration-check?from=https://example.com/shop/&platform=wordpress&isWpcom=true',
+		} );
+		expect( screen.getByText( 'example.com/shop/' ) ).toBeVisible();
+	} );
 
 	it( 'does not offer migration into a site that has not been validated as a destination', () => {
 		renderStep( <SiteMigrationCheck { ...mockStepProps() } />, {

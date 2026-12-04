@@ -1,7 +1,4 @@
 .agents-manager-credits-answer {
-	display: flex;
-	flex-direction: column;
-	gap: 16px;
 	margin-top: 12px;
 }
 
@@ -63,24 +60,22 @@
 	}
 }
 
-.agents-manager-credits-answer__need-more {
+.agents-manager-credits-answer__offers {
 	display: flex;
 	flex-direction: column;
 	gap: 8px;
 	align-items: flex-start;
+	padding-top: 16px;
+	border-top: 1px solid var( --color-input-border );
 
 	p {
 		margin: 0;
 	}
-}
 
-.agents-manager-credits-answer__heading {
-	margin: 0;
-	color: var( --color-muted-foreground );
-	font-size: 12px;
-	font-weight: 400;
-	letter-spacing: 0.04em;
-	text-transform: uppercase;
+	.agents-manager-credits-answer__actions {
+		align-self: stretch;
+		margin-top: 4px;
+	}
 }
 
 .agents-manager-credits-answer__actions {
@@ -89,9 +84,11 @@
 	gap: 8px;
 }
 
-// The buttons as the credits popover draws them: wp's blue and outlined defaults read badly on
+// The buttons in the credits popover's colours: wp's blue and outlined defaults read badly on
 // the chat's dark panel.
 .agents-manager-credits-answer__actions .components-button {
+	flex: 1 1 0;
+	justify-content: center;
 	border-radius: 4px;
 	&.is-primary {
 		background-color: var( --color-primary );

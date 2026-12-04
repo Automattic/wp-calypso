@@ -3,7 +3,6 @@ import { siteBySlugQuery } from '@automattic/api-queries';
 import { useSuspenseQuery } from '@tanstack/react-query';
 import { __ } from '@wordpress/i18n';
 import { shield } from '@wordpress/icons';
-import { siteRoute } from '../../../../../app/router/sites';
 import { ThemedIllustration } from '../../../../../components/themed-illustration';
 import TimeMismatchNotice, {
 	useShouldShowTimeMismatchNotice,
@@ -15,9 +14,7 @@ import { ScanContent } from '../../../../../sites/scan/components/scan-content';
 import illustrationDarkUrl from '../../../../../sites/scan/components/upsell-illustration/upsell-illustration-dark.svg';
 import illustrationUrl from '../../../../../sites/scan/components/upsell-illustration/upsell-illustration.svg';
 
-function SiteScan( { scanTab }: { scanTab: 'active' | 'history' } ) {
-	const { siteSlug } = siteRoute.useParams();
-
+function SiteScan( { siteSlug, scanTab }: { siteSlug: string; scanTab: 'active' | 'history' } ) {
 	const { data: site } = useSuspenseQuery( siteBySlugQuery( siteSlug ) );
 
 	const settingsUrl = site.options?.admin_url

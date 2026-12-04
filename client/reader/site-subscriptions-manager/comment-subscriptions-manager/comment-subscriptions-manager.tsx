@@ -1,9 +1,11 @@
 import { useTranslate } from 'i18n-calypso';
 import { Comments } from 'calypso/landing/subscriptions/components/tab-views';
 import SubscriptionsManagerWrapper from '../subscriptions-manager-wrapper';
+import useUnsubscribedNotice from '../use-unsubscribed-notice';
 
 const CommentSubscriptionsManager = () => {
 	const translate = useTranslate();
+	useUnsubscribedNotice();
 
 	return (
 		<>
