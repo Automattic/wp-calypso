@@ -307,11 +307,11 @@ export const requestDSP = async < T >(
 		const search = path.substring( path.indexOf( '?' ) );
 		path = path.substring( 0, path.indexOf( '?' ) );
 
-		const queryParams = new URLSearchParams( search );
-		// wpcom.js reads the first three from the query to decide where the request goes, and
-		// WordPress reads the last two to change the route (plain permalinks) or the method.
-		[ 'apiNamespace', 'apiVersion', 'proxyOrigin', 'rest_route', '_method' ].forEach( ( key ) =>
-			queryParams.delete( key )
+		// Other keys can steer the request: wpcom.js routing options, WordPress's `rest_route` and
+		// `_method`, or the proxies' `api_path` and `sub_path`. Add a key here before a caller sends it.
+		const allowedKeys = [ 'page', 'title', 'status', 'order', 'order_by', 'siteId' ];
+		const queryParams = [ ...new URLSearchParams( search ) ].filter( ( [ key ] ) =>
+			allowedKeys.includes( key )
 		);
 		requestBody = {
 			...requestBody,

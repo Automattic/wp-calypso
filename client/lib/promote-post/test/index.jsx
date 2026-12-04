@@ -138,11 +138,11 @@ describe( 'requestDSP', () => {
 		}
 	);
 
-	test( 'keeps query params but not the ones that redirect the request', async () => {
+	test( 'keeps only the query params callers use', async () => {
 		const get = vi.spyOn( wpcom.req, 'get' ).mockResolvedValue( {} );
 		await requestDSP(
 			1,
-			'/search/campaigns/site/1?title=C%2B%2B&apiNamespace=x&proxyOrigin=y&rest_route=/z&_method=DELETE'
+			'/search/campaigns/site/1?title=C%2B%2B&apiNamespace=x&rest.route=/z&api_path=w'
 		);
 		expect( get ).toHaveBeenCalledWith(
 			expect.objectContaining( { path: '/sites/1/wordads/dsp/api/v1/search/campaigns/site/1' } ),
