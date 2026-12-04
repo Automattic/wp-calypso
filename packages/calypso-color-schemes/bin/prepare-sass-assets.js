@@ -26,14 +26,8 @@ const REQUIRED_SCHEMES = [
 	'sunrise',
 ];
 
-// What wp-admin shows where it differs from `@wordpress/base-styles` (checked on WordPress 7.1 and trunk). Odyssey has to match the page it runs in, so these override the parsed values; drop each once wp-admin ships upstream's color.
-// - Fresh: base-styles gives it its own `body.admin-color-fresh` block, but wp-admin has none and resolves Fresh to its `:root` default.
-// - Midnight and Ectoplasm: base-styles 15.2 moved them to `@wordpress/admin-ui`'s colors, while wp-admin keeps its own.
-const WP_ADMIN_THEME_COLORS = {
-	fresh: '#3858e9',
-	midnight: '#cf4339',
-	ectoplasm: '#646c3e',
-};
+// What wp-admin shows for its Fresh scheme. Since 13.3, `@wordpress/base-styles` gives Fresh its own `body.admin-color-fresh` block, but the wp-admin in production (checked on WordPress 7.1) has no such block and resolves Fresh to its `:root` default instead. Odyssey has to match the page it runs in, so this overrides the parsed value; drop it once wp-admin ships the Fresh block.
+const FRESH_ADMIN_THEME_COLOR = '#3858e9';
 
 function parseAdminSchemes( source ) {
 	// `\n\}` must stay anchored to column 0: the inner `body.admin-color-*` blocks close with an indented brace, so loosening this to allow leading whitespace makes the non-greedy match stop at the first scheme and silently capture only one of eight.
@@ -74,7 +68,7 @@ function parseAdminSchemes( source ) {
 }
 
 function getAdminSchemes( source ) {
-	return { ...parseAdminSchemes( source ), ...WP_ADMIN_THEME_COLORS };
+	return { ...parseAdminSchemes( source ), fresh: FRESH_ADMIN_THEME_COLOR };
 }
 
 /**
@@ -131,7 +125,7 @@ module.exports = {
 	parseAdminSchemes,
 	getAdminSchemes,
 	buildAdminThemeColors,
-	WP_ADMIN_THEME_COLORS,
+	FRESH_ADMIN_THEME_COLOR,
 	REQUIRED_SCHEMES,
 };
 
