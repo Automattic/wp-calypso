@@ -101,7 +101,9 @@ describe( 'Plans page', () => {
 
 		expect( vi.mocked( PlansFeaturesMain ).mock.lastCall?.[ 0 ] ).toMatchObject( {
 			hideFreePlan: isPreview,
-			redirectTo: isPreview ? '/home/example.wordpress.com?celebrateLaunch=true' : undefined,
+			redirectTo: isPreview
+				? 'https://example.wordpress.com/wp-admin/?celebrate-launch=true'
+				: undefined,
 		} );
 	} );
 
