@@ -1,6 +1,6 @@
 import { __, sprintf } from '@wordpress/i18n';
 import { useContext } from 'react';
-import { AuthContext } from '../../app/auth';
+import { AuthContext, switchAccount } from '../../app/auth';
 import Notice, { NoticeActionButton, NoticeActionLink } from '../../components/notice';
 import { PageHeader } from '../../components/page-header';
 import PageLayout from '../../components/page-layout';
@@ -19,16 +19,25 @@ export default function AgencyAccountMismatch() {
 		}
 	};
 
+	const handleSwitchAccount = async () => {
+		clearSignupRedirect();
+		if ( auth ) {
+			await switchAccount( auth.user );
+		} else {
+			window.location.href = wpcomLink( '/log-in' );
+		}
+	};
+
 	const message = auth
 		? sprintf(
 				/* translators: %s: the email address of the signed-in WordPress.com account. */
 				__(
-					'You’re signed in as %s, which isn’t part of an agency. If your agency uses another WordPress.com account, log out and sign in with that account.'
+					'You’re signed in as %s, which isn’t part of an agency. If your agency uses another WordPress.com account, switch to that account.'
 				),
 				auth.user.email
 			)
 		: __(
-				'This account isn’t part of an agency. If your agency uses another WordPress.com account, log out and sign in with that account.'
+				'This account isn’t part of an agency. If your agency uses another WordPress.com account, switch to that account.'
 			);
 
 	return (
@@ -40,7 +49,10 @@ export default function AgencyAccountMismatch() {
 					variant="warning"
 					actions={
 						<>
-							<NoticeActionButton variant="solid" onClick={ handleLogout }>
+							<NoticeActionButton variant="solid" onClick={ handleSwitchAccount }>
+								{ __( 'Use a different account' ) }
+							</NoticeActionButton>
+							<NoticeActionButton variant="outline" onClick={ handleLogout }>
 								{ __( 'Log out' ) }
 							</NoticeActionButton>
 							<NoticeActionLink href={ a4aLink( '/signup' ) }>{ __( 'Sign up' ) }</NoticeActionLink>
