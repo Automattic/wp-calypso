@@ -3,6 +3,7 @@
 ## Unreleased
 
 - The admin theme colors for the Midnight and Ectoplasm schemes follow `@wordpress/base-styles` 15.2: `#bf332b` and `#606e00`, previously `#cf4339` and `#646c3e`.
+- The Fresh admin theme color follows `@wordpress/base-styles` too, `#006daa`, instead of being overridden to `#3858e9`: WordPress.com's wp-admin has its own Fresh color now.
 - Remove the obsolete Twitter color custom property; use the existing X color instead.
 - Clean up all definitions and usages of CSS variables ending with -rgb.
 - Updated dependencies:
