@@ -2,6 +2,7 @@
  * @vitest-environment jsdom
  */
 import { purchaseQuery } from '@automattic/api-queries';
+import { LocaleProvider } from '@automattic/i18n-utils';
 import { getEmptyResponseCart, getEmptyResponseCartProduct } from '@automattic/shopping-cart';
 import { QueryClient } from '@tanstack/react-query';
 import { screen, waitFor } from '@testing-library/react';
@@ -70,10 +71,12 @@ function renderCheckbox( {
 	products,
 	canReenableAutoRenew,
 	isGiftPurchase = false,
+	localeSlug = 'en',
 }: {
 	products: ResponseCartProduct[];
 	canReenableAutoRenew: Record< number, boolean >;
 	isGiftPurchase?: boolean;
+	localeSlug?: string;
 } ) {
 	mockResponseCart = { ...getEmptyResponseCart(), products };
 	// The purchases are already loaded, so the test makes no request for them.
@@ -88,21 +91,23 @@ function renderCheckbox( {
 	} );
 
 	renderWithProvider(
-		<CheckoutHostProvider
-			cartKey="no-site"
-			siteId={ null }
-			user={ null }
-			sitelessCheckoutType={ undefined }
-			isGiftPurchase={ isGiftPurchase }
-			isAgencyPurchase={ false }
-			getCheckoutUrl={ () => window.location.href }
-			pendingPageOrigin={ null }
-			signupFlow={ null }
-			onLeave={ () => {} }
-			logOut={ () => {} }
-		>
-			<ManualRenewalAutoRenewCheckbox />
-		</CheckoutHostProvider>,
+		<LocaleProvider localeSlug={ localeSlug }>
+			<CheckoutHostProvider
+				cartKey="no-site"
+				siteId={ null }
+				user={ null }
+				sitelessCheckoutType={ undefined }
+				isGiftPurchase={ isGiftPurchase }
+				isAgencyPurchase={ false }
+				getCheckoutUrl={ () => window.location.href }
+				pendingPageOrigin={ null }
+				signupFlow={ null }
+				onLeave={ () => {} }
+				logOut={ () => {} }
+			>
+				<ManualRenewalAutoRenewCheckbox />
+			</CheckoutHostProvider>
+		</LocaleProvider>,
 		{ queryClient }
 	);
 }
@@ -146,6 +151,15 @@ describe( 'ManualRenewalAutoRenewCheckbox', () => {
 			canReenableAutoRenew: { 1: true },
 			isGiftPurchase: true,
 		} );
+
+		expect( screen.queryByRole( 'checkbox' ) ).not.toBeInTheDocument();
+		expect( mockReplaceProductInCart ).not.toHaveBeenCalled();
+	} );
+
+	// Without the checkbox the server turns auto-renew back on as before, so it
+	// can ship before its strings are translated.
+	it( 'is hidden until its strings are translated', () => {
+		renderCheckbox( { products: [ plan ], canReenableAutoRenew: { 1: true }, localeSlug: 'fr' } );
 
 		expect( screen.queryByRole( 'checkbox' ) ).not.toBeInTheDocument();
 		expect( mockReplaceProductInCart ).not.toHaveBeenCalled();
