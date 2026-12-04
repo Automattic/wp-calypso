@@ -158,6 +158,20 @@
 		border-top-color: var( --wpds-color-stroke-interactive-brand );
 	}
 
+	// DataViews' neutral selected-row fill is ~1:1 against cards; its sticky cells and fades read these variables.
+	.dataviews-view-table tr.is-selected {
+		--dataviews-view-table-row-background: color-mix(
+			in srgb,
+			var( --wpds-color-background-interactive-brand-weak-active ) 30%,
+			var( --wpds-color-background-surface-neutral-strong )
+		);
+	}
+
+	.dataviews-view-table tr.is-selected,
+	.dataviews-view-table tr.is-selected + tr {
+		--dataviews-view-table-row-stroke: var( --wpds-color-stroke-interactive-brand );
+	}
+
 	// Checkbox border: `stroke-interactive-neutral` is 3:1 on cards and below it on hovered and selected rows.
 	.components-checkbox-control__input[type='checkbox']:not( :checked, :indeterminate ) {
 		border-color: var( --wpds-color-stroke-interactive-neutral-strong );
