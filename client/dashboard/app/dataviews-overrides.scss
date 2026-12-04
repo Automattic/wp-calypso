@@ -44,11 +44,20 @@ a.dataviews-url-field {
 	.dataviews-loading,
 	.dataviews-no-results,
 	.dataviews__view-actions,
-	.dataviews-view-table tr td:first-child,
-	.dataviews-view-table tr th:first-child,
 	.dataviews-view-list div[role="row"] .dataviews-view-list__item-wrapper,
 	.dataviews-view-list div[role="article"] .dataviews-view-list__item-wrapper {
 		padding-inline: #{$grid-unit-20} !important;
+	}
+
+	// Tables inset their rows with a leading cell, which also draws the scroll fade.
+	.dataviews-view-table tr::before {
+		width: $grid-unit-20;
+		min-width: $grid-unit-20;
+	}
+
+	.dataviews-view-table tr td:first-child,
+	.dataviews-view-table tr th:first-child {
+		padding-inline-end: $grid-unit-20 !important;
 	}
 }
 

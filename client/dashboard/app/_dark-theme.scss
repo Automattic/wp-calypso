@@ -127,9 +127,12 @@
 	// Row separators: `stroke-surface-neutral-weak` is ~1:1 against cards.
 	.dataviews-view-list div[role='row'],
 	.dataviews-view-list div[role='article'],
-	.dataviews-view-table tr,
 	.plugin-switcher-item:not( .is-selected, .is-selected + .plugin-switcher-item ) {
 		border-top-color: var( --wpds-color-stroke-surface-neutral );
+	}
+
+	.dataviews-view-table tr {
+		--dataviews-view-table-row-stroke: var( --wpds-color-stroke-surface-neutral );
 	}
 
 	.action-list .action-item,
@@ -140,8 +143,7 @@
 
 	// Selected rows: `background-interactive-brand-weak-active` reads as a block, `stroke-surface-brand` is 2.55:1.
 	.dataviews-view-list div[role='row'].is-selected .dataviews-view-list__item-wrapper,
-	.dataviews-view-list div[role='article'].is-selected .dataviews-view-list__item-wrapper,
-	.dataviews-view-table tr.is-selected {
+	.dataviews-view-list div[role='article'].is-selected .dataviews-view-list__item-wrapper {
 		background-color: color-mix(
 			in srgb,
 			var( --wpds-color-background-interactive-brand-weak-active ) 30%,
@@ -152,9 +154,7 @@
 	.dataviews-view-list div[role='row'].is-selected.is-selected,
 	.dataviews-view-list div[role='article'].is-selected.is-selected,
 	.dataviews-view-list div.is-selected.is-selected + div[role='row'],
-	.dataviews-view-list div.is-selected.is-selected + div[role='article'],
-	.dataviews-view-table tr.is-selected,
-	.dataviews-view-table tr.is-selected + tr {
+	.dataviews-view-list div.is-selected.is-selected + div[role='article'] {
 		border-top-color: var( --wpds-color-stroke-interactive-brand );
 	}
 

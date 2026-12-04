@@ -42,17 +42,20 @@
 		}
 	}
 
-	.dataviews-view-table tr td:first-child,
-	.dataviews-view-table tr th:first-child {
-		padding-left: 16px;
+	// DataViews insets rows with edge cells, which also draw the scroll fades.
+	.dataviews-view-table tr::before,
+	.dataviews-view-table:not(.has-actions) tr::after {
+		width: 16px;
+		min-width: 16px;
 
 		@media ( min-width: $break-small ) {
-			padding-left: 64px;
+			width: 64px;
+			min-width: 64px;
 		}
 	}
 
-	.dataviews-view-table tr td:last-child,
-	.dataviews-view-table tr th:last-child {
+	.dataviews-view-table.has-actions tr td:last-child,
+	.dataviews-view-table.has-actions tr th:last-child {
 		padding-right: 16px;
 
 		@media ( min-width: $break-small ) {
