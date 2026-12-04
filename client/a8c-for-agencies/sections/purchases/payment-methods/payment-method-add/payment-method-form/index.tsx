@@ -106,9 +106,8 @@ function PaymentMethodForm() {
 
 	const dispatch = useDispatch();
 
-	// Products in the URL are only issued after a card is added in this form,
-	// never on load: a stored card would otherwise be charged without any click.
-	const [ hasAddedPaymentMethod, setHasAddedPaymentMethod ] = useState( false );
+	// Products in the URL are only issued after a card is added in this form, never on load.
+	const [ shouldIssueProducts, setShouldIssueProducts ] = useState( false );
 
 	const { issueAndAssignLicenses, isReady: isIssueAndAssignLicensesReady } =
 		useIssueAndAssignLicenses(
@@ -186,7 +185,7 @@ function PaymentMethodForm() {
 		//
 		if ( returnQueryArg || products ) {
 			if ( products ) {
-				setHasAddedPaymentMethod( true );
+				setShouldIssueProducts( true );
 			}
 			refetchStoredCards();
 			// If the user is in the client view, we need to redirect to the client view
@@ -211,11 +210,11 @@ function PaymentMethodForm() {
 	}, [ returnQueryArg, products, refetchStoredCards ] );
 
 	useEffect( () => {
-		if ( ! hasAddedPaymentMethod || paymentMethodRequired || ! products ) {
+		if ( ! shouldIssueProducts || paymentMethodRequired || ! products ) {
 			return;
 		}
 
-		setHasAddedPaymentMethod( false );
+		setShouldIssueProducts( false );
 
 		dispatch(
 			recordTracksEvent( 'calypso_a4a_issue_multiple_licenses_submit', {
@@ -228,7 +227,7 @@ function PaymentMethodForm() {
 		// Do not update the dependency array with products since
 		// it gets changed on every product change, which triggers this `useEffect` to run infinitely.
 		// eslint-disable-next-line react-hooks/exhaustive-deps
-	}, [ dispatch, issueAndAssignLicenses, paymentMethodRequired, hasAddedPaymentMethod ] );
+	}, [ dispatch, issueAndAssignLicenses, paymentMethodRequired, shouldIssueProducts ] );
 
 	useEffect( () => {
 		if ( stripeLoadingError ) {

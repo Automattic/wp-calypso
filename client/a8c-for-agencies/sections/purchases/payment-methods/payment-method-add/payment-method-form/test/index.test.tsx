@@ -132,4 +132,16 @@ describe( 'PaymentMethodForm', () => {
 
 		expect( mocks.issueAndAssignLicenses ).toHaveBeenCalledTimes( 1 );
 	} );
+
+	it( 'issues the products in the URL once after another card is added when one is already stored', async () => {
+		mocks.paymentMethodRequired = false;
+
+		renderWithProvider( <PaymentMethodForm /> );
+
+		expect( mocks.issueAndAssignLicenses ).not.toHaveBeenCalled();
+
+		await userEvent.click( screen.getByRole( 'button', { name: 'Card added' } ) );
+
+		expect( mocks.issueAndAssignLicenses ).toHaveBeenCalledTimes( 1 );
+	} );
 } );
