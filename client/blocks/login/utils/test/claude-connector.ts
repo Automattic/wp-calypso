@@ -21,6 +21,10 @@ describe( 'isClaudeConnectorAuthorizeUrl', () => {
 			'accepts /oauth2-1/authorize/ with trailing slash and idp_hint=claude',
 			'https://public-api.wordpress.com/oauth2-1/authorize/?idp_hint=claude',
 		],
+		[
+			'accepts server-shaped authorize URL with PKCE, percent-encoded params, and from-calypso=1',
+			'https://public-api.wordpress.com/oauth2-1/authorize?client_id=12345&redirect_uri=https%3A%2F%2Fclaude.ai%2Fapi%2Fmcp%2Fauth_callback&response_type=code&scope=openid+email&state=abc%2Bdef%3D&code_challenge=E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM&code_challenge_method=S256&idp_hint=claude&from-calypso=1',
+		],
 	] )( '%s', ( _label, url ) => {
 		expect( isClaudeConnectorAuthorizeUrl( url ) ).toBe( true );
 	} );
