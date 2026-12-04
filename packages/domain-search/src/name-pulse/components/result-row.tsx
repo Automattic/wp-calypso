@@ -31,6 +31,7 @@ import {
 import { setNamePulseVerdict } from '../hooks/use-name-pulse-verdicts';
 import { NamePulsePolicyNoticeDialog } from './policy-notice-dialog';
 import { NamePulsePremiumBadge } from './premium-badge';
+import { NamePulseRestrictedPremiumDialog } from './restricted-premium-dialog';
 
 export type NamePulseResultRowVariant = 'row' | 'card';
 
@@ -204,7 +205,10 @@ export const NamePulseResultRow = ( {
 	// A failed check leaves the row on its badge alone: no price, and no skeleton
 	// waiting for one that is not coming.
 	const isPremiumPriceMissing = needsPremiumPrice && ! realtimeVerdict;
-	const showPremiumBadge = isAvailable && isPremium;
+	// Bought through support rather than online, as on the classic page. Rare enough
+	// to go without a badge: the cart button explains it in a dialog instead.
+	const isRestrictedPremium = !! row.is_price_limit_exceeded;
+	const showPremiumBadge = isAvailable && isPremium && ! isRestrictedPremium;
 	// TLDs with special requirements are rarely registered, so the requirements
 	// stay off the row and are confirmed in a dialog before the name goes to the cart.
 	const {
@@ -219,15 +223,19 @@ export const NamePulseResultRow = ( {
 		isPolicyNoticeOpen,
 		confirmPolicyNotice,
 		closePolicyNotice,
+		isRestrictedNoticeOpen,
+		closeRestrictedNotice,
 	} = useNamePulseCartToggle( row, position, getRendered, row.policy_notices );
 	const isMutating = !! useIsMutating();
 	const showContinue = inCart && !! config.showContinueCtaInCart;
 	let cartButtonLabel: string = __( 'Add to cart' );
 	let cartButtonIcon = cartIcon;
+	let cartButtonPressed: boolean | 'mixed' | undefined = inCart;
 
 	if ( showContinue ) {
 		cartButtonLabel = __( 'Continue' );
 		cartButtonIcon = arrowRight;
+		cartButtonPressed = 'mixed';
 	} else if ( inCart ) {
 		cartButtonLabel = __( 'Remove from cart' );
 	} else if ( config.showSelectCta ) {
@@ -335,7 +343,7 @@ export const NamePulseResultRow = ( {
 					</Tooltip>
 				) }
 				{ /* One button for adding and continuing, so it keeps focus when the
-				     result goes to the cart. */ }
+				     result goes to the cart or turns out restricted. */ }
 				{ isAvailable && ! error && (
 					<Button
 						className="name-pulse-row__cart"
@@ -347,8 +355,16 @@ export const NamePulseResultRow = ( {
 						isBusy={ ! showContinue && isPending }
 						disabled={ showContinue ? isMutating : isPending }
 						accessibleWhenDisabled={ showContinue }
-						aria-pressed={ showContinue ? 'mixed' : inCart }
-						onClick={ showContinue ? () => events.onContinue() : toggleCart }
+						aria-pressed={ cartButtonPressed }
+						aria-haspopup={ isRestrictedPremium ? 'dialog' : undefined }
+						onClick={ () => {
+							if ( showContinue ) {
+								events.onContinue();
+								return;
+							}
+
+							toggleCart();
+						} }
 					/>
 				) }
 			</span>
@@ -359,6 +375,16 @@ export const NamePulseResultRow = ( {
 					isPending={ isPending }
 					onConfirm={ confirmPolicyNotice }
 					onClose={ closePolicyNotice }
+				/>
+			) }
+			{ isRestrictedPremium && (
+				<NamePulseRestrictedPremiumDialog
+					domainName={ domainName }
+					open={ isRestrictedNoticeOpen }
+					onClose={ closeRestrictedNotice }
+					onContactSupport={
+						events.onContactSupportClick && ( () => events.onContactSupportClick?.( domainName ) )
+					}
 				/>
 			) }
 			{ trademarkClaimsNoticeInfo && (
