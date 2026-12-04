@@ -4,7 +4,7 @@ import type { ContextProvider } from '@automattic/agenttic-client';
 export type CreditsPlan = 'free' | 'paid';
 export type CreditsPlanTier = 'personal' | 'premium' | 'business' | 'commerce';
 
-/** One balance shown as a row in the credits popover. */
+/** One balance in the credits popover; a top-ups pool with nothing left shows no row. */
 export type CreditsPool =
 	| {
 			id: 'free' | 'plan';

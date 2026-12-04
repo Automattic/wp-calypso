@@ -555,6 +555,25 @@ describe( 'CreditsMeter', () => {
 			expect( screen.getByText( /used all your site credits/ ) ).toBeInTheDocument();
 		} );
 
+		it( 'keeps the top-ups row when only the plan is used up', () => {
+			render(
+				<CreditsMeter
+					status={ liveStatus( {
+						...topUps,
+						credits_used: 15000,
+						credits_remaining: 0,
+						credits_available: 67000,
+					} ) }
+					isOpen
+					onToggle={ () => {} }
+				/>
+			);
+			const amount = `${ localNumber( 67 ) }k credits left`;
+			balanceOnly( `Top-ups, ${ amount }`, amount );
+			expect( screen.getByText( '0%' ) ).not.toHaveClass( 'is-exhausted' );
+			expect( screen.queryByText( /used all your/ ) ).not.toBeInTheDocument();
+		} );
+
 		it.each( [
 			[ 'not enrolled in top-ups', {} ],
 			[
