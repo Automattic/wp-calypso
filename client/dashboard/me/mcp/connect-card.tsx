@@ -149,7 +149,7 @@ function AccessOffNotice( {
 		>
 			{ isSite
 				? __( 'Turn it on so your AI tool can start building and updating this site.' )
-				: __( 'Turn it on so agents can read and change your sites.' ) }
+				: __( 'Turn it on so your AI tool can start building and updating your sites.' ) }
 		</Notice>
 	);
 }
@@ -263,7 +263,7 @@ export default function McpConnectCard( {
 						title={
 							isSite
 								? __( 'Connect your AI tool to this site' )
-								: __( 'Connect an external AI agent' )
+								: __( 'Connect an AI tool to your sites' )
 						}
 						description={
 							isSite
