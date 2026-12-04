@@ -15,7 +15,7 @@ export function isCreditsCommand( message: string ): boolean {
 	return message.trim() === CREDITS_COMMAND;
 }
 
-/** Top-ups left, or `undefined` when the popover would show no row or an empty one. */
+/** Top-ups left, or `undefined` when the popover shows no Top-ups row. */
 export function getTopUpCreditsRemaining( status: CreditsStatus ): number | undefined {
 	const topUps = status.pools.find( ( pool ) => pool.id === 'topups' );
 	return topUps && topUps.remaining > 0 ? topUps.remaining : undefined;
