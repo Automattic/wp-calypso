@@ -46,6 +46,10 @@ export function getStoredClaudeConnectorRedirect(): string | null {
 		return null;
 	}
 
+	if ( window.sessionStorage?.getItem( 'signup_redirect_to' ) ) {
+		return null;
+	}
+
 	const dedicated = window.sessionStorage?.getItem( CLAUDE_CONNECTOR_REDIRECT_KEY );
 	if ( isClaudeConnectorAuthorizeUrl( dedicated ) ) {
 		return dedicated;
@@ -101,10 +105,20 @@ export function startClaudeConnectorAutoStart( redirectTo: unknown, startUrl: st
 
 	hasAutoStartedClaudeConnector = true;
 	saveClaudeConnectorRedirect( redirectTo );
-	window.location.href = startUrl;
+	window.location.replace( startUrl );
 	return true;
 }
 
 export function resetClaudeConnectorAutoStart(): void {
 	hasAutoStartedClaudeConnector = false;
+}
+
+function handleClaudeConnectorPageShow( event: PageTransitionEvent ): void {
+	if ( event.persisted ) {
+		resetClaudeConnectorAutoStart();
+	}
+}
+
+if ( typeof window !== 'undefined' ) {
+	window.addEventListener( 'pageshow', handleClaudeConnectorPageShow );
 }

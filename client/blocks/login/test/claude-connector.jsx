@@ -1,6 +1,7 @@
 /**
  * @vitest-environment jsdom
  */
+import { getTracksAnonymousUserId } from '@automattic/calypso-analytics';
 import config from '@automattic/calypso-config';
 import { act, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -14,6 +15,7 @@ import {
 	CLAUDE_CONNECTOR_REDIRECT_KEY,
 	resetClaudeConnectorAutoStart,
 } from 'calypso/blocks/login/utils/claude-connector';
+import { ClaudeSocialButton } from 'calypso/components/social-buttons';
 import getToSAcceptancePayload from 'calypso/lib/tos-acceptance-tracking';
 import { LOGIN_AUTH_ACCOUNT_TYPE_REQUEST_SUCCESS } from 'calypso/state/action-types';
 import loginReducer from 'calypso/state/login/reducer';
@@ -25,6 +27,17 @@ import { renderWithProvider } from 'calypso/test-helpers/testing-library';
 
 const mockFlags = vi.hoisted( () => ( { claude: true } ) );
 const mockWpcomPost = vi.hoisted( () => vi.fn() );
+const mockRecordRegistration = vi.hoisted( () => vi.fn() );
+
+vi.mock( '@automattic/calypso-analytics', async ( importOriginal ) => ( {
+	...( await importOriginal() ),
+	getTracksAnonymousUserId: vi.fn( () => 'anon-test-id' ),
+} ) );
+
+vi.mock( 'calypso/lib/analytics/signup', async ( importOriginal ) => ( {
+	...( await importOriginal() ),
+	recordRegistration: ( ...args ) => mockRecordRegistration( ...args ),
+} ) );
 
 vi.mock( '@automattic/calypso-config', async ( importOriginal ) => {
 	const actual = await importOriginal();
@@ -62,6 +75,7 @@ function stubTrackedLocation( initialHref = 'https://wordpress.com/log-in' ) {
 	const parsed = new URL( initialHref );
 	let currentHref = initialHref;
 	const hrefWrites = [];
+	const replaceCalls = [];
 	const location = {
 		host: parsed.host,
 		hostname: parsed.hostname,
@@ -75,12 +89,16 @@ function stubTrackedLocation( initialHref = 'https://wordpress.com/log-in' ) {
 			currentHref = value;
 			hrefWrites.push( value );
 		},
+		replace: vi.fn( ( value ) => {
+			currentHref = value;
+			replaceCalls.push( value );
+		} ),
 		toString() {
 			return currentHref;
 		},
 	};
 	vi.stubGlobal( 'location', location );
-	return { location, hrefWrites };
+	return { location, hrefWrites, replaceCalls };
 }
 
 function createTestStore( preloadedState = {} ) {
@@ -125,6 +143,7 @@ describe( 'Claude connector login flow', () => {
 		window.scrollTo = vi.fn();
 		mockFetch.mockReset();
 		mockWpcomPost.mockReset();
+		mockRecordRegistration.mockReset();
 		window.sessionStorage.clear();
 		window.localStorage.clear();
 	} );
@@ -156,7 +175,7 @@ describe( 'Claude connector login flow', () => {
 		window.sessionStorage.clear();
 		resetClaudeConnectorAutoStart();
 
-		const { hrefWrites } = stubTrackedLocation(
+		const { hrefWrites, replaceCalls } = stubTrackedLocation(
 			`https://wordpress.com/log-in?redirect_to=${ encodeURIComponent( CONNECTOR_REDIRECT ) }`
 		);
 		window.sessionStorage.setItem( 'signup_redirect_to', 'https://wordpress.com/stale' );
@@ -181,11 +200,12 @@ describe( 'Claude connector login flow', () => {
 		).toBeInTheDocument();
 		expect( window.sessionStorage.getItem( 'login_redirect_to' ) ).toBe( CONNECTOR_REDIRECT );
 		expect( window.sessionStorage.getItem( 'signup_redirect_to' ) ).toBeNull();
-		expect( hrefWrites ).toEqual( [ clickUrl ] );
+		expect( replaceCalls ).toEqual( [ clickUrl ] );
+		expect( hrefWrites ).toEqual( [] );
 	} );
 
 	test( 'auto-starts at most once per page load across re-render and unmount/remount', () => {
-		const { hrefWrites } = stubTrackedLocation(
+		const { hrefWrites, replaceCalls } = stubTrackedLocation(
 			`https://wordpress.com/log-in?redirect_to=${ encodeURIComponent( CONNECTOR_REDIRECT ) }`
 		);
 		const initialState = {
@@ -203,21 +223,52 @@ describe( 'Claude connector login flow', () => {
 		const { rerender, unmount } = renderWithProvider( <LoginForm onSuccess={ vi.fn() } />, {
 			store: store1,
 		} );
-		expect( hrefWrites ).toHaveLength( 1 );
+		expect( replaceCalls ).toHaveLength( 1 );
+		expect( hrefWrites ).toEqual( [] );
 
 		rerender( <LoginForm isSocialFirst onSuccess={ vi.fn() } /> );
-		expect( hrefWrites ).toHaveLength( 1 );
+		expect( replaceCalls ).toHaveLength( 1 );
 
 		unmount();
 
 		const store2 = createTestStore( initialState );
 		renderWithProvider( <LoginForm onSuccess={ vi.fn() } />, { store: store2 } );
-		expect( hrefWrites ).toHaveLength( 1 );
+		expect( replaceCalls ).toHaveLength( 1 );
+	} );
+
+	test( 'resets the once-per-page auto-start guard on bfcache pageshow (persisted=true) and not on persisted=false', () => {
+		const { replaceCalls } = stubTrackedLocation(
+			`https://wordpress.com/log-in?redirect_to=${ encodeURIComponent( CONNECTOR_REDIRECT ) }`
+		);
+		const store = createTestStore( {
+			login: { redirectTo: { original: CONNECTOR_REDIRECT } },
+			route: {
+				path: { current: '/log-in' },
+				query: {
+					current: { redirect_to: CONNECTOR_REDIRECT },
+					initial: { redirect_to: CONNECTOR_REDIRECT },
+				},
+			},
+		} );
+
+		renderWithProvider( <LoginForm onSuccess={ vi.fn() } />, { store } );
+		expect( replaceCalls ).toHaveLength( 1 );
+
+		act( () => {
+			window.dispatchEvent( Object.assign( new Event( 'pageshow' ), { persisted: false } ) );
+		} );
+		expect( replaceCalls ).toHaveLength( 1 );
+
+		act( () => {
+			window.dispatchEvent( Object.assign( new Event( 'pageshow' ), { persisted: true } ) );
+		} );
+		expect( replaceCalls ).toHaveLength( 2 );
+		expect( replaceCalls[ 1 ] ).toBe( replaceCalls[ 0 ] );
 	} );
 
 	test( 'leaves /log-in unchanged when sign-in-with-claude is off', () => {
 		mockFlags.claude = false;
-		const { hrefWrites } = stubTrackedLocation(
+		const { hrefWrites, replaceCalls } = stubTrackedLocation(
 			`https://wordpress.com/log-in?redirect_to=${ encodeURIComponent( CONNECTOR_REDIRECT ) }`
 		);
 		const store = createTestStore( {
@@ -235,11 +286,12 @@ describe( 'Claude connector login flow', () => {
 
 		expect( document.querySelector( '#usernameOrEmail' ) ).toBeInTheDocument();
 		expect( hrefWrites ).toEqual( [] );
+		expect( replaceCalls ).toEqual( [] );
 		expect( window.sessionStorage.length ).toBe( 0 );
 	} );
 
 	test( 'leaves /log-in unchanged when redirect_to is a lookalike URL with the flag on', () => {
-		const { hrefWrites } = stubTrackedLocation(
+		const { hrefWrites, replaceCalls } = stubTrackedLocation(
 			`https://wordpress.com/log-in?redirect_to=${ encodeURIComponent( LOOKALIKE_REDIRECT ) }`
 		);
 		const store = createTestStore( {
@@ -257,6 +309,7 @@ describe( 'Claude connector login flow', () => {
 
 		expect( document.querySelector( '#usernameOrEmail' ) ).toBeInTheDocument();
 		expect( hrefWrites ).toEqual( [] );
+		expect( replaceCalls ).toEqual( [] );
 		expect( window.sessionStorage.length ).toBe( 0 );
 	} );
 
@@ -444,6 +497,7 @@ describe( 'Claude connector login flow', () => {
 			.mockImplementation( () => {} );
 
 		window.sessionStorage.setItem( 'login_redirect_to', CONNECTOR_REDIRECT );
+		window.sessionStorage.setItem( 'signup_email_tracking_consent', 'false' );
 		mockFetch.mockImplementation( async ( url ) => {
 			if ( url.includes( 'action=exchange-social-auth-code' ) ) {
 				return {
@@ -498,9 +552,17 @@ describe( 'Claude connector login flow', () => {
 			client_id: config( 'wpcom_signup_id' ),
 			client_secret: config( 'wpcom_signup_key' ),
 			locale: 'en',
+			anon_id: getTracksAnonymousUserId(),
+			email_tracking: false,
 		} );
 
-		resolveSignup( { username: 'newclaudeuser', bearer_token: 'NEW-BEARER-TOKEN' } );
+		resolveSignup( {
+			username: 'newclaudeuser',
+			bearer_token: 'NEW-BEARER-TOKEN',
+			user_id: 777,
+			email: 'new@example.com',
+			created_account: true,
+		} );
 
 		await waitFor( () => {
 			const form = container.querySelector( 'form[action="https://wordpress.com/wp-login.php"]' );
@@ -512,6 +574,18 @@ describe( 'Claude connector login flow', () => {
 			expect( form.querySelector( 'input[name="redirect_to"]' ) ).toHaveValue( CONNECTOR_REDIRECT );
 		} );
 
+		expect( mockRecordRegistration ).toHaveBeenCalledTimes( 1 );
+		expect( mockRecordRegistration ).toHaveBeenCalledWith( {
+			userData: {
+				ID: 777,
+				username: 'newclaudeuser',
+				email: 'new@example.com',
+			},
+			flow: 'account',
+			type: 'social',
+		} );
+		expect( JSON.stringify( mockRecordRegistration.mock.calls ) ).not.toContain( GRANT );
+		expect( window.sessionStorage.getItem( 'signup_email_tracking_consent' ) ).toBeNull();
 		expect( submitSpy ).toHaveBeenCalledTimes( 1 );
 		expect( window.sessionStorage.getItem( 'login_redirect_to' ) ).toBeNull();
 		expect( window.sessionStorage.getItem( CLAUDE_CONNECTOR_REDIRECT_KEY ) ).toBeNull();
@@ -523,6 +597,7 @@ describe( 'Claude connector login flow', () => {
 			'https://wordpress.com/log-in/claude/callback?service=claude&code=HC&state=SS'
 		);
 		window.sessionStorage.setItem( 'login_redirect_to', CONNECTOR_REDIRECT );
+		window.sessionStorage.setItem( 'signup_email_tracking_consent', 'false' );
 		mockFetch.mockImplementation( async ( url ) => {
 			if ( url.includes( 'action=exchange-social-auth-code' ) ) {
 				return {
@@ -743,5 +818,76 @@ describe( 'Claude connector login flow', () => {
 		expect( socialLoginBody.get( 'redirect_to' ) ).toBe( CONNECTOR_REDIRECT );
 		expect( isTwoFactorEnabled( store.getState() ) ).toBe( true );
 		expect( getRedirectToSanitized( store.getState() ) ).toBe( CONNECTOR_REDIRECT );
+	} );
+
+	test( 'ignores and clears a leftover connector key when signup_redirect_to is set for a WPCC signup', async () => {
+		const signupTarget = 'https://public-api.wordpress.com/oauth2/authorize?client_id=50916';
+		stubTrackedLocation(
+			'https://wordpress.com/log-in/claude/callback?service=claude&code=HC&state=SS'
+		);
+		window.sessionStorage.setItem( CLAUDE_CONNECTOR_REDIRECT_KEY, CONNECTOR_REDIRECT );
+		window.sessionStorage.setItem( 'signup_redirect_to', signupTarget );
+
+		mockFetch.mockImplementation( async ( url ) => {
+			if ( url.includes( 'action=exchange-social-auth-code' ) ) {
+				return {
+					ok: true,
+					json: async () => ( { success: true, data: { access_token: GRANT } } ),
+				};
+			}
+			return {
+				ok: true,
+				json: async () => ( { success: true, data: { redirect_to: signupTarget } } ),
+			};
+		} );
+
+		const query = { service: 'claude', code: 'HC', state: 'SS' };
+		const store = createTestStore( {
+			login: { redirectTo: { original: null } },
+			route: {
+				path: { current: '/log-in/claude/callback' },
+				query: { current: query, initial: query },
+			},
+		} );
+		const onSuccess = vi.fn();
+
+		renderWithProvider( <LoginForm socialService="claude" onSuccess={ onSuccess } />, { store } );
+
+		await waitFor( () => expect( onSuccess ).toHaveBeenCalledTimes( 1 ) );
+
+		const socialLoginCalls = mockFetch.mock.calls.filter( ( [ url ] ) =>
+			url.includes( 'action=social-login-endpoint' )
+		);
+		expect( socialLoginCalls ).toHaveLength( 1 );
+		const socialLoginBody = new URLSearchParams( socialLoginCalls[ 0 ][ 1 ].body );
+		expect( socialLoginBody.get( 'redirect_to' ) ).toBe( '' );
+		expect( window.sessionStorage.getItem( 'signup_redirect_to' ) ).toBe( signupTarget );
+		expect( window.sessionStorage.getItem( CLAUDE_CONNECTOR_REDIRECT_KEY ) ).toBeNull();
+	} );
+
+	test( 'clears a leftover connector key when starting a non-connector Claude login or signup flow', async () => {
+		stubTrackedLocation( 'https://wordpress.com/log-in' );
+		window.sessionStorage.setItem( CLAUDE_CONNECTOR_REDIRECT_KEY, CONNECTOR_REDIRECT );
+		const loginStore = createTestStore( {
+			login: { redirectTo: { original: '/me' } },
+			route: { path: { current: '/log-in' }, query: { current: {}, initial: {} } },
+		} );
+
+		const { unmount } = renderWithProvider( <LoginForm onSuccess={ vi.fn() } />, {
+			store: loginStore,
+		} );
+		await userEvent.click( screen.getByRole( 'button', { name: 'Continue with Claude' } ) );
+		expect( window.sessionStorage.getItem( CLAUDE_CONNECTOR_REDIRECT_KEY ) ).toBeNull();
+		unmount();
+
+		window.sessionStorage.setItem( CLAUDE_CONNECTOR_REDIRECT_KEY, CONNECTOR_REDIRECT );
+		const signupStore = createTestStore( {
+			route: { path: { current: '/start/account' }, query: { current: {}, initial: {} } },
+		} );
+		renderWithProvider( <ClaudeSocialButton isLogin={ false } responseHandler={ vi.fn() } />, {
+			store: signupStore,
+		} );
+		await userEvent.click( screen.getByRole( 'button', { name: 'Continue with Claude' } ) );
+		expect( window.sessionStorage.getItem( CLAUDE_CONNECTOR_REDIRECT_KEY ) ).toBeNull();
 	} );
 } );

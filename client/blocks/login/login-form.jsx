@@ -1,3 +1,4 @@
+import { getTracksAnonymousUserId } from '@automattic/calypso-analytics';
 import config from '@automattic/calypso-config';
 import page from '@automattic/calypso-router';
 import {
@@ -29,6 +30,7 @@ import FormTextInput from 'calypso/components/forms/form-text-input';
 import { getRedirectLoginStartUrl } from 'calypso/components/social-buttons/redirect-login-button';
 import { getRedirectUri, getSocialLandingPath } from 'calypso/components/social-buttons/utils';
 import Notice from 'calypso/dashboard/components/notice';
+import { recordRegistration } from 'calypso/lib/analytics/signup';
 import { getLocaleSlug } from 'calypso/lib/i18n-utils';
 import {
 	getSignupUrl,
@@ -43,6 +45,10 @@ import {
 } from 'calypso/lib/oauth2-clients';
 import { getPartnerAllowedSocialServices } from 'calypso/lib/partner-branding';
 import { login } from 'calypso/lib/paths';
+import {
+	forgetSavedEmailTrackingConsent,
+	getEmailTrackingConsentPayloadForSocialLogin,
+} from 'calypso/lib/signup/email-tracking-consent';
 import getToSAcceptancePayload from 'calypso/lib/tos-acceptance-tracking';
 import { addQueryArgs } from 'calypso/lib/url';
 import wpcom from 'calypso/lib/wp';
@@ -88,6 +94,7 @@ import {
 	isClaudeConnectorAuthorizeUrl,
 	persistStoredClaudeConnectorRedirect,
 	redirectToClaudeConnectorAuthorize,
+	resetClaudeConnectorAutoStart,
 	startClaudeConnectorAutoStart,
 } from './utils/claude-connector';
 import { isA4AReferralClient } from './utils/is-a4a-referral-for-client';
@@ -159,6 +166,10 @@ export class LoginForm extends Component {
 	componentDidMount() {
 		const { disableAutoFocus } = this.props;
 
+		if ( typeof window !== 'undefined' ) {
+			window.addEventListener( 'pageshow', this.handlePageShow );
+		}
+
 		if ( this.maybeAutoStartClaudeConnector() ) {
 			return;
 		}
@@ -183,6 +194,19 @@ export class LoginForm extends Component {
 		// <LoginMethodImpression> in social.jsx for each method shown.
 		this.recordPasswordMethodImpression();
 	}
+
+	componentWillUnmount() {
+		if ( typeof window !== 'undefined' ) {
+			window.removeEventListener( 'pageshow', this.handlePageShow );
+		}
+	}
+
+	handlePageShow = ( event ) => {
+		if ( event.persisted ) {
+			resetClaudeConnectorAutoStart();
+			this.maybeAutoStartClaudeConnector();
+		}
+	};
 
 	componentDidUpdate( prevProps, prevState ) {
 		const { currentRoute, disableAutoFocus, requestError, handleUsernameChange } = this.props;
@@ -730,6 +754,8 @@ export class LoginForm extends Component {
 				client_id: config( 'wpcom_signup_id' ),
 				client_secret: config( 'wpcom_signup_key' ),
 				locale: this.props.locale || getLocaleSlug() || config( 'i18n_default_locale_slug' ),
+				anon_id: getTracksAnonymousUserId(),
+				...getEmailTrackingConsentPayloadForSocialLogin(),
 			} );
 
 			const username = response?.signup_sandbox_username || response?.username;
@@ -737,6 +763,20 @@ export class LoginForm extends Component {
 
 			if ( ! username || ! bearerToken ) {
 				throw new Error( 'Missing login credentials' );
+			}
+
+			forgetSavedEmailTrackingConsent();
+
+			if ( response?.created_account !== false ) {
+				recordRegistration( {
+					userData: {
+						ID: response?.signup_sandbox_user_id || response?.user_id,
+						username,
+						email: response?.email,
+					},
+					flow: 'account',
+					type: 'social',
+				} );
 			}
 
 			clearStoredClaudeConnectorRedirect();
@@ -767,8 +807,14 @@ export class LoginForm extends Component {
 
 		// load persisted redirect_to url from session storage, needed for redirect_to to work with google redirect flow
 		if ( typeof window !== 'undefined' ) {
+			const hasSignupRedirect = Boolean( window.sessionStorage?.getItem( 'signup_redirect_to' ) );
+
 			if ( isClaudeConnector ) {
-				connectorRedirectTo = persistStoredClaudeConnectorRedirect();
+				if ( hasSignupRedirect ) {
+					window.sessionStorage?.removeItem( CLAUDE_CONNECTOR_REDIRECT_KEY );
+				} else {
+					connectorRedirectTo = persistStoredClaudeConnectorRedirect();
+				}
 			}
 
 			if ( ! redirectTo ) {
@@ -778,7 +824,7 @@ export class LoginForm extends Component {
 			window.sessionStorage?.removeItem( 'login_redirect_to' );
 
 			// A WPCC signup returns through the login callback and keeps its target under `signup_redirect_to`.
-			if ( ! redirectTo && ! window.sessionStorage?.getItem( 'signup_redirect_to' ) ) {
+			if ( ! redirectTo && ! hasSignupRedirect ) {
 				redirectTo = getSocialLandingPath( result.service, redirectTo );
 			}
 		}
