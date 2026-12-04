@@ -84,8 +84,8 @@ import { SitePermissionError } from '../../utils/site-permissions';
 import {
 	getSiteMigrationState,
 	isAssistedWordPressMigration,
-	isSiteMigrationInProgress,
 	isWordPressMigration,
+	shouldShowMigrationOverview,
 } from '../../utils/site-status';
 import { hasSiteTrialEnded } from '../../utils/site-trial';
 import { getSiteTypeFeatureSupports } from '../../utils/site-type-feature-support';
@@ -219,7 +219,7 @@ export const siteRoute = createRoute( {
 
 		const migrationUrl = `/sites/${ siteSlug }/migration-overview`;
 		if (
-			isSiteMigrationInProgress( site ) &&
+			shouldShowMigrationOverview( site ) &&
 			! isSupportSession() &&
 			! location.pathname.includes( migrationUrl )
 		) {
@@ -1895,7 +1895,7 @@ export const siteMigrationOverviewRoute = createRoute( {
 		}
 
 		let site = await queryClient.ensureQueryData( siteBySlugQuery( siteSlug ) );
-		if ( ! isSiteMigrationInProgress( site ) ) {
+		if ( ! shouldShowMigrationOverview( site ) ) {
 			// A cached site can predate its migration, as when arriving from the flow that just started one.
 			// So read it again before turning anyone away, unless it was read moments ago for this navigation.
 			site = await queryClient
@@ -1903,7 +1903,7 @@ export const siteMigrationOverviewRoute = createRoute( {
 				.catch( () => site );
 		}
 
-		if ( ! isSiteMigrationInProgress( site ) ) {
+		if ( ! shouldShowMigrationOverview( site ) ) {
 			throw dashboardRedirect( { to: siteOverviewRoute.fullPath, params: { siteSlug } } );
 		}
 	},
