@@ -18,7 +18,6 @@ import { pick, isEmpty } from '@automattic/js-utils';
 import { isDIFMFlow } from '@automattic/onboarding';
 import debugFactory from 'debug';
 import { buildUpgradeFunction } from 'calypso/landing/stepper/declarative-flow/internals/steps-repository/unified-plans/util';
-import { recordRegistration } from 'calypso/lib/analytics/signup';
 import {
 	updatePrivacyForDomain,
 	supportsPrivacyProtectionPurchase,
@@ -28,10 +27,12 @@ import {
 } from 'calypso/lib/cart-values/cart-items';
 import { getLocaleSlug } from 'calypso/lib/i18n-utils';
 import { logToLogstash } from 'calypso/lib/logstash';
+import { forgetSavedEmailTrackingConsent } from 'calypso/lib/signup/email-tracking-consent';
 import {
-	forgetSavedEmailTrackingConsent,
-	getEmailTrackingConsentPayloadForSocialLogin,
-} from 'calypso/lib/signup/email-tracking-consent';
+	extractSocialAccountIdentity,
+	postSocialAccountRequest,
+	recordSocialAccountRegistration,
+} from 'calypso/lib/signup/social-account';
 import { fetchSitesAndUser } from 'calypso/lib/signup/step-actions/fetch-sites-and-user';
 import getToSAcceptancePayload from 'calypso/lib/tos-acceptance-tracking';
 import wpcom from 'calypso/lib/wp';
@@ -838,32 +839,16 @@ export function createAccount(
 			console.error( 'Expected either an error or a bearer token. got %o, %o.', error, response );
 		}
 
-		const username =
-			( response && response.signup_sandbox_username ) ||
-			( response && response.username ) ||
-			userData.username;
-
-		const userId =
-			( response && response.signup_sandbox_user_id ) ||
-			( response && response.user_id ) ||
-			userData.ID;
-
-		const email =
-			( response && response.email ) || ( userData && ( userData.email || userData.user_email ) );
-
-		const registrationUserData = {
-			ID: userId,
-			username,
-			email,
-		};
+		const { username } = extractSocialAccountIdentity( response, userData );
 
 		const marketing_price_group = response?.marketing_price_group ?? '';
 
 		// Fire tracking events, but only after a _new_ user registers.
 		if ( newAccountCreated ) {
-			recordRegistration( {
-				userData: registrationUserData,
+			recordSocialAccountRegistration( {
+				response,
 				flow: flowNameTracking,
+				userData,
 				type: signupType,
 			} );
 		}
@@ -888,20 +873,13 @@ export function createAccount(
 
 	if ( service ) {
 		// We're creating a new social account
-		wpcom.req.post(
-			'/users/social/new',
+		postSocialAccountRequest(
 			{
 				service,
 				access_token,
 				id_token,
 				signup_flow_name: flowNameTracking,
-				locale: getLocaleSlug(),
-				client_id: config( 'wpcom_signup_id' ),
-				client_secret: config( 'wpcom_signup_key' ),
-				...userData,
-				tos: getToSAcceptancePayload(),
-				anon_id: getTracksAnonymousUserId(),
-				...getEmailTrackingConsentPayloadForSocialLogin(),
+				userData,
 			},
 			responseHandler( SIGNUP_TYPE_SOCIAL )
 		);

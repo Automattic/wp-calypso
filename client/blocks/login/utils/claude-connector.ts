@@ -1,3 +1,5 @@
+import config from '@automattic/calypso-config';
+
 export const CLAUDE_CONNECTOR_REDIRECT_KEY = 'claude_connector_redirect_to';
 
 const CLAUDE_CONNECTOR_ORIGIN = 'https://public-api.wordpress.com';
@@ -68,6 +70,21 @@ export function getStoredClaudeConnectorRedirect(): string | null {
 	}
 
 	return null;
+}
+
+export function getClaudeConnectorFallbackRedirect< T >(
+	redirectTo: T,
+	service?: string | null
+): T | string {
+	if (
+		redirectTo ||
+		( service !== undefined && service !== 'claude' ) ||
+		! config.isEnabled( 'sign-in-with-claude' )
+	) {
+		return redirectTo;
+	}
+
+	return getStoredClaudeConnectorRedirect() || redirectTo;
 }
 
 export function persistStoredClaudeConnectorRedirect(): string | null {

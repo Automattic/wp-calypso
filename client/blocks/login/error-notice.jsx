@@ -19,7 +19,10 @@ import {
 import { getCurrentOAuth2Client } from 'calypso/state/oauth2-clients/ui/selectors';
 import getCurrentQueryArguments from 'calypso/state/selectors/get-current-query-arguments';
 import getCurrentRoute from 'calypso/state/selectors/get-current-route';
-import { getStoredClaudeConnectorRedirect } from './utils/claude-connector';
+import {
+	getClaudeConnectorFallbackRedirect,
+	getStoredClaudeConnectorRedirect,
+} from './utils/claude-connector';
 
 const CONTINUE_HOSTS = [ 'wordpress.com', 'public-api.wordpress.com' ];
 
@@ -156,9 +159,7 @@ class ErrorNotice extends Component {
 		}
 
 		const { isLinking, redirectTo, translate } = this.props;
-		const continueRedirectTo =
-			redirectTo ||
-			( config.isEnabled( 'sign-in-with-claude' ) ? getStoredClaudeConnectorRedirect() : null );
+		const continueRedirectTo = getClaudeConnectorFallbackRedirect( redirectTo );
 		const canContinue =
 			error.code === 'claude_grant_invalid' && isLinking && isSafeContinueUrl( continueRedirectTo );
 

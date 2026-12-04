@@ -1,4 +1,3 @@
-import { getTracksAnonymousUserId } from '@automattic/calypso-analytics';
 import config from '@automattic/calypso-config';
 import page from '@automattic/calypso-router';
 import {
@@ -30,7 +29,6 @@ import FormTextInput from 'calypso/components/forms/form-text-input';
 import { getRedirectLoginStartUrl } from 'calypso/components/social-buttons/redirect-login-button';
 import { getRedirectUri, getSocialLandingPath } from 'calypso/components/social-buttons/utils';
 import Notice from 'calypso/dashboard/components/notice';
-import { recordRegistration } from 'calypso/lib/analytics/signup';
 import { getLocaleSlug } from 'calypso/lib/i18n-utils';
 import {
 	getSignupUrl,
@@ -45,13 +43,8 @@ import {
 } from 'calypso/lib/oauth2-clients';
 import { getPartnerAllowedSocialServices } from 'calypso/lib/partner-branding';
 import { login } from 'calypso/lib/paths';
-import {
-	forgetSavedEmailTrackingConsent,
-	getEmailTrackingConsentPayloadForSocialLogin,
-} from 'calypso/lib/signup/email-tracking-consent';
-import getToSAcceptancePayload from 'calypso/lib/tos-acceptance-tracking';
+import { createSocialAccountAndRecord } from 'calypso/lib/signup/social-account';
 import { addQueryArgs } from 'calypso/lib/url';
-import wpcom from 'calypso/lib/wp';
 import WpcomLoginForm from 'calypso/signup/wpcom-login-form';
 import { recordTracksEventWithClientId as recordTracksEvent } from 'calypso/state/analytics/actions';
 import { sendEmailLogin } from 'calypso/state/auth/actions';
@@ -89,6 +82,7 @@ import OneTapAuthLoaderOverlay from './one-tap-auth-loader-overlay';
 import SocialLoginForm from './social';
 import {
 	clearStoredClaudeConnectorRedirect,
+	getClaudeConnectorFallbackRedirect,
 	getStoredClaudeConnectorRedirect,
 	isClaudeConnectorAuthorizeUrl,
 	persistStoredClaudeConnectorRedirect,
@@ -372,13 +366,9 @@ export class LoginForm extends Component {
 	loginUser() {
 		const { password, usernameOrEmail } = this.state;
 		const { onSuccess, domain, socialAccountIsLinking, socialAccountLinkService } = this.props;
-		const redirectTo =
-			! this.props.redirectTo &&
-			socialAccountIsLinking &&
-			socialAccountLinkService === 'claude' &&
-			config.isEnabled( 'sign-in-with-claude' )
-				? getStoredClaudeConnectorRedirect() || this.props.redirectTo
-				: this.props.redirectTo;
+		const redirectTo = socialAccountIsLinking
+			? getClaudeConnectorFallbackRedirect( this.props.redirectTo, socialAccountLinkService )
+			: this.props.redirectTo;
 
 		const isLastUsedPassword =
 			this.props.isSocialFirst && this.state.lastUsedAuthenticationMethod === 'password';
@@ -751,37 +741,15 @@ export class LoginForm extends Component {
 		const { accessToken, redirectTo } = claudeConnectorSignup;
 
 		try {
-			const response = await wpcom.req.post( '/users/social/new', {
+			const { username, bearerToken } = await createSocialAccountAndRecord( {
 				service: 'claude',
 				access_token: accessToken,
 				signup_flow_name: 'account',
-				tos: getToSAcceptancePayload(),
-				client_id: config( 'wpcom_signup_id' ),
-				client_secret: config( 'wpcom_signup_key' ),
 				locale: this.props.locale || getLocaleSlug() || config( 'i18n_default_locale_slug' ),
-				anon_id: getTracksAnonymousUserId(),
-				...getEmailTrackingConsentPayloadForSocialLogin(),
 			} );
-
-			const username = response?.signup_sandbox_username || response?.username;
-			const bearerToken = response?.bearer_token;
 
 			if ( ! username || ! bearerToken ) {
 				throw new Error( 'Missing login credentials' );
-			}
-
-			forgetSavedEmailTrackingConsent();
-
-			if ( response?.created_account !== false ) {
-				recordRegistration( {
-					userData: {
-						ID: response?.signup_sandbox_user_id || response?.user_id,
-						username,
-						email: response?.email,
-					},
-					flow: 'account',
-					type: 'social',
-				} );
 			}
 
 			clearStoredClaudeConnectorRedirect();
