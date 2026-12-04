@@ -41,14 +41,18 @@ $credits-meter-muted-foreground: color-mix(
 	}
 }
 
-// The popover follows the chat theme rather than wp's default white.
-.agents-manager-credits-meter__popover .components-popover__content {
-	width: 272px;
-	padding: 12px;
+// The popover follows the chat theme rather than wp's default white. Doubled class: it outranks
+// wp's own dropdown padding, whichever stylesheet the page loads last.
+.agents-manager-credits-meter__popover.agents-manager-credits-meter__popover
+	.components-popover__content {
+	// 8px wider than the design's 272px, for 246px of content. In English in macOS's system font,
+	// the plan row wraps only at 100% beside a longer date, such as "Resets Dec 23 (UTC)".
+	width: 280px;
+	padding: 16px;
 	background-color: var( --color-popover-muted );
 	color: var( --color-foreground );
 	border: 1px solid var( --color-muted );
-	border-radius: 4px;
+	border-radius: 16px;
 	box-shadow: var( --shadow-lg );
 }
 
@@ -68,6 +72,7 @@ $credits-meter-muted-foreground: color-mix(
 }
 
 .agents-manager-credits-meter__title {
+	font-size: 14px;
 	font-weight: 600;
 }
 
@@ -151,9 +156,32 @@ $credits-meter-muted-foreground: color-mix(
 	font-size: 12px;
 }
 
+// Equal shares of one row. Labels don't wrap, so a second button that doesn't fit moves to the
+// next line, where each fills the width.
+.agents-manager-credits-meter__actions {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px;
+
+	// The row's class outranks wp's fixed 36px and 40px heights, whichever stylesheet loads last.
+	// The transparent border is the button's edge in forced colours, so the padding is 1px less
+	// than the design's 8px and 12px.
+	.agents-manager-credits-meter__cta.components-button {
+		flex: 1;
+		white-space: nowrap;
+		height: auto;
+		padding: 7px 11px;
+		border: 1px solid transparent;
+		border-radius: 4px;
+		font-size: 14px;
+		font-weight: 500;
+		line-height: 1.6;
+		letter-spacing: -0.15px;
+	}
+}
+
 .agents-manager-credits-meter__cta.components-button {
 	justify-content: center;
-	width: 100%;
 
 	&.is-primary {
 		background-color: var( --color-primary );
@@ -168,13 +196,13 @@ $credits-meter-muted-foreground: color-mix(
 	&.is-secondary {
 		background-color: var( --color-muted );
 		color: var( --color-foreground );
-		border: none;
 		box-shadow: none;
 
 		&:hover:not( :disabled ),
 		&:focus:not( :disabled ) {
 			background-color: color-mix( in srgb, var( --color-muted ) 85%, var( --color-foreground ) );
 			color: var( --color-foreground );
+			border-color: transparent;
 			box-shadow: none;
 		}
 

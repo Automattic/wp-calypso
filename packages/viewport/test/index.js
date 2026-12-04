@@ -1,26 +1,35 @@
 import { vi } from 'vitest';
-let viewport;
+import * as viewport from '../src';
 
-const matchesMock = vi.fn( () => 'foo' );
-const addListenerMock = vi.fn();
-const removeListenerMock = vi.fn();
-
-const matchMediaMock = vi.fn( ( query ) => {
-	const mediaListObjectMock = {
-		addListener: ( listener ) => addListenerMock( query, listener ),
-		removeListener: ( listener ) => removeListenerMock( query, listener ),
+// The module reads `window.matchMedia` at evaluation time, so the stub has to
+// be in place before the static import above runs.
+const { matchesMock, addListenerMock, removeListenerMock } = vi.hoisted( () => {
+	const mocks = {
+		matchesMock: vi.fn( () => 'foo' ),
+		addListenerMock: vi.fn(),
+		removeListenerMock: vi.fn(),
 	};
-	// Add matches read-only property.
-	Object.defineProperty( mediaListObjectMock, 'matches', {
-		get: () => matchesMock( query ),
-	} );
-	return mediaListObjectMock;
+
+	vi.stubGlobal(
+		'matchMedia',
+		vi.fn( ( query ) => {
+			const mediaListObjectMock = {
+				addListener: ( listener ) => mocks.addListenerMock( query, listener ),
+				removeListener: ( listener ) => mocks.removeListenerMock( query, listener ),
+			};
+			// Add matches read-only property.
+			Object.defineProperty( mediaListObjectMock, 'matches', {
+				get: () => mocks.matchesMock( query ),
+			} );
+			return mediaListObjectMock;
+		} )
+	);
+
+	return mocks;
 } );
 
 describe( 'viewport', () => {
-	beforeAll( async () => {
-		vi.stubGlobal( 'matchMedia', matchMediaMock );
-		viewport = await import( '../src' );
+	beforeAll( () => {
 		// Disable console warnings.
 		vi.spyOn( console, 'warn' ).mockImplementation( () => '' );
 	} );
