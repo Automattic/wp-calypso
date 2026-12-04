@@ -92,7 +92,7 @@ const SiteLaunchStep: Step< {
 				shouldHideNavButtons
 				hideFormattedHeader
 				stepName="processing-step"
-				stepContent={ <Loading title={ __( 'Launching blog' ) } /> }
+				stepContent={ <Loading /> }
 				recordTracksEvent={ recordTracksEvent }
 			/>
 		</>

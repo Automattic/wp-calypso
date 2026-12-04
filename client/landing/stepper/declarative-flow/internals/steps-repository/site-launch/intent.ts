@@ -13,9 +13,13 @@ export function createSiteLaunchIntent( siteId: number | string ) {
 export function consumeSiteLaunchIntent( siteId: number | string, token: string | null ) {
 	try {
 		const stored = window.sessionStorage.getItem( KEY );
-		window.sessionStorage.removeItem( KEY );
 		const intent = stored ? JSON.parse( stored ) : null;
-		return intent?.siteId === String( siteId ) && intent?.token === token;
+		const matches = intent?.siteId === String( siteId ) && intent?.token === token;
+		// Keep it on a mismatch, so an unrelated visit doesn't spoil a checkout still in progress.
+		if ( matches ) {
+			window.sessionStorage.removeItem( KEY );
+		}
+		return matches;
 	} catch {
 		return false;
 	}
