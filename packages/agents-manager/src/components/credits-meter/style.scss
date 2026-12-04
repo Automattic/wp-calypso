@@ -45,7 +45,9 @@ $credits-meter-muted-foreground: color-mix(
 // wp's own dropdown padding, whichever stylesheet the page loads last.
 .agents-manager-credits-meter__popover.agents-manager-credits-meter__popover
 	.components-popover__content {
-	width: 272px;
+	// 8px wider than the design's 272px, for 246px of content. In English in macOS's system font,
+	// the plan row wraps only at 100% beside a longer date, such as "Resets Dec 23 (UTC)".
+	width: 280px;
 	padding: 16px;
 	background-color: var( --color-popover-muted );
 	color: var( --color-foreground );

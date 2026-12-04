@@ -379,8 +379,16 @@ describe( 'Credits meter CSS contract', () => {
 		);
 
 	it( 'draws the popover’s frame to the design over wp’s dropdown padding', () => {
-		const frame = { width: '272px', padding: '16px', 'border-radius': '16px' };
+		const frame = { padding: '16px', 'border-radius': '16px' };
 		expect( drawnOverWordPress( frame, POPOVER ) ).toEqual( frame );
+	} );
+
+	// Padding added without width takes its room from the plan row's label, date and percent.
+	it( 'leaves the plan row 246px inside the popover’s padding and border', () => {
+		const [ width, padding, border ] = [ 'width', 'padding', 'border' ].map( ( prop ) =>
+			parseFloat( resolve( prop, { wordPressLast: true }, POPOVER ) )
+		);
+		expect( width - 2 * padding - 2 * border ).toBe( 246 );
 	} );
 
 	it( 'sets the popover’s title in 14px semibold', () => {
