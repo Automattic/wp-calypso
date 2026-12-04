@@ -1,5 +1,5 @@
 import { useLocale } from '@automattic/i18n-utils';
-import { Button, __experimentalVStack as VStack } from '@wordpress/components';
+import { Button } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
 import clsx from 'clsx';
 import { useCallback, useState } from 'react';
@@ -9,7 +9,6 @@ import MobileSidebarNavigation from 'calypso/a8c-for-agencies/components/sidebar
 import { A4A_MIGRATIONS_LINK } from 'calypso/a8c-for-agencies/components/sidebar-menu/lib/constants';
 import MissingPaymentSettingsNotice from 'calypso/a8c-for-agencies/sections/referrals/common/missing-payment-settings-notice';
 import MigrationsCommissionsList from 'calypso/dashboard/agency/earn/migrations/commissions-list';
-import MigrationsConsolidatedCommissions from 'calypso/dashboard/agency/earn/migrations/consolidated-commissions';
 import useCanTagSitesForCommission from 'calypso/dashboard/agency/earn/migrations/hooks/use-can-tag-sites-for-commission';
 import useFetchTaggedSitesForMigration from 'calypso/dashboard/agency/earn/migrations/hooks/use-fetch-tagged-sites-for-migration';
 import MigrationsTagSitesModal from 'calypso/dashboard/agency/earn/migrations/tag-sites-modal';
@@ -126,20 +125,15 @@ export default function MigrationsCommissions() {
 					/>
 				) }
 				{ ! isLoading && ! showEmptyState && (
-					<VStack spacing={ 6 }>
-						{ canTagSitesForCommission && (
-							<MigrationsConsolidatedCommissions items={ taggedSites } />
-						) }
-						<MigrationsCommissionsList
-							items={ taggedSites }
-							migrationTags={ migrationTags }
-							recordTracksEvent={ recordTracks }
-							onSuccess={ onSuccess }
-							onError={ onError }
-							locale={ locale }
-							TableWrapper={ ClassicTableWrapper }
-						/>
-					</VStack>
+					<MigrationsCommissionsList
+						items={ taggedSites }
+						migrationTags={ migrationTags }
+						recordTracksEvent={ recordTracks }
+						onSuccess={ onSuccess }
+						onError={ onError }
+						locale={ locale }
+						TableWrapper={ ClassicTableWrapper }
+					/>
 				) }
 			</LayoutBody>
 
