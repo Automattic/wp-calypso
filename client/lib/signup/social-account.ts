@@ -112,11 +112,17 @@ export async function createSocialAccountAndRecord( {
 	);
 	const bearerToken = response?.bearer_token;
 
-	if ( bearerToken ) {
-		forgetSavedEmailTrackingConsent();
+	if ( ! username || ! bearerToken ) {
+		return {
+			response,
+			username,
+			bearerToken,
+		};
 	}
 
-	if ( ! response?.error && response?.created_account !== false && username && bearerToken ) {
+	forgetSavedEmailTrackingConsent();
+
+	if ( ! response?.error && response?.created_account !== false ) {
 		recordSocialAccountRegistration( {
 			response,
 			flow: flow ?? requestParams.signup_flow_name,

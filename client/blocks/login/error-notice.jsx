@@ -159,7 +159,10 @@ class ErrorNotice extends Component {
 		}
 
 		const { isLinking, redirectTo, translate } = this.props;
-		const continueRedirectTo = getClaudeConnectorFallbackRedirect( redirectTo );
+		const continueRedirectTo =
+			error.code === 'claude_grant_invalid'
+				? getClaudeConnectorFallbackRedirect( redirectTo, 'claude' )
+				: redirectTo;
 		const canContinue =
 			error.code === 'claude_grant_invalid' && isLinking && isSafeContinueUrl( continueRedirectTo );
 

@@ -18,6 +18,7 @@ import { pick, isEmpty } from '@automattic/js-utils';
 import { isDIFMFlow } from '@automattic/onboarding';
 import debugFactory from 'debug';
 import { buildUpgradeFunction } from 'calypso/landing/stepper/declarative-flow/internals/steps-repository/unified-plans/util';
+import { recordRegistration } from 'calypso/lib/analytics/signup';
 import {
 	updatePrivacyForDomain,
 	supportsPrivacyProtectionPurchase,
@@ -28,11 +29,7 @@ import {
 import { getLocaleSlug } from 'calypso/lib/i18n-utils';
 import { logToLogstash } from 'calypso/lib/logstash';
 import { forgetSavedEmailTrackingConsent } from 'calypso/lib/signup/email-tracking-consent';
-import {
-	extractSocialAccountIdentity,
-	postSocialAccountRequest,
-	recordSocialAccountRegistration,
-} from 'calypso/lib/signup/social-account';
+import { postSocialAccountRequest } from 'calypso/lib/signup/social-account';
 import { fetchSitesAndUser } from 'calypso/lib/signup/step-actions/fetch-sites-and-user';
 import getToSAcceptancePayload from 'calypso/lib/tos-acceptance-tracking';
 import wpcom from 'calypso/lib/wp';
@@ -839,16 +836,32 @@ export function createAccount(
 			console.error( 'Expected either an error or a bearer token. got %o, %o.', error, response );
 		}
 
-		const { username } = extractSocialAccountIdentity( response, userData );
+		const username =
+			( response && response.signup_sandbox_username ) ||
+			( response && response.username ) ||
+			userData.username;
+
+		const userId =
+			( response && response.signup_sandbox_user_id ) ||
+			( response && response.user_id ) ||
+			userData.ID;
+
+		const email =
+			( response && response.email ) || ( userData && ( userData.email || userData.user_email ) );
+
+		const registrationUserData = {
+			ID: userId,
+			username,
+			email,
+		};
 
 		const marketing_price_group = response?.marketing_price_group ?? '';
 
 		// Fire tracking events, but only after a _new_ user registers.
 		if ( newAccountCreated ) {
-			recordSocialAccountRegistration( {
-				response,
+			recordRegistration( {
+				userData: registrationUserData,
 				flow: flowNameTracking,
-				userData,
 				type: signupType,
 			} );
 		}

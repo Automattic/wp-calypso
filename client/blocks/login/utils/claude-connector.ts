@@ -74,13 +74,9 @@ export function getStoredClaudeConnectorRedirect(): string | null {
 
 export function getClaudeConnectorFallbackRedirect< T >(
 	redirectTo: T,
-	service?: string | null
+	service: string | null | undefined
 ): T | string {
-	if (
-		redirectTo ||
-		( service !== undefined && service !== 'claude' ) ||
-		! config.isEnabled( 'sign-in-with-claude' )
-	) {
+	if ( redirectTo || service !== 'claude' || ! config.isEnabled( 'sign-in-with-claude' ) ) {
 		return redirectTo;
 	}
 

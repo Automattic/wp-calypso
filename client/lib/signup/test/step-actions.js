@@ -2,7 +2,6 @@
  * @vitest-environment jsdom
  */
 
-import { getTracksAnonymousUserId } from '@automattic/calypso-analytics';
 import config from '@automattic/calypso-config';
 import {
 	PLAN_PERSONAL,
@@ -126,6 +125,7 @@ describe( 'createAccount()', () => {
 		const recordRegistrationSpy = vi
 			.spyOn( signupAnalytics, 'recordRegistration' )
 			.mockImplementation( () => {} );
+		document.cookie = 'tk_ai=test-anon-id';
 		window.sessionStorage.setItem( 'signup_email_tracking_consent', 'false' );
 
 		nock( 'https://public-api.wordpress.com' )
@@ -167,9 +167,7 @@ describe( 'createAccount()', () => {
 				client_secret: config( 'wpcom_signup_key' ),
 				extra_field: 'kept',
 				tos: getToSAcceptancePayload(),
-				...( getTracksAnonymousUserId() !== undefined && {
-					anon_id: getTracksAnonymousUserId(),
-				} ),
+				anon_id: 'test-anon-id',
 				email_tracking: false,
 			} );
 			expect( window.sessionStorage.getItem( 'signup_email_tracking_consent' ) ).toBeNull();
@@ -192,6 +190,7 @@ describe( 'createAccount()', () => {
 			} );
 		} finally {
 			recordRegistrationSpy.mockRestore();
+			document.cookie = 'tk_ai=; expires=Thu, 01 Jan 1970 00:00:00 GMT';
 			window.sessionStorage.clear();
 		}
 	} );

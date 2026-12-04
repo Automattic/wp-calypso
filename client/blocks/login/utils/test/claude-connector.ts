@@ -1,8 +1,11 @@
 /**
  * @vitest-environment jsdom
  */
+import config from '@automattic/calypso-config';
 import { vi } from 'vitest';
 import {
+	CLAUDE_CONNECTOR_REDIRECT_KEY,
+	getClaudeConnectorFallbackRedirect,
 	isClaudeConnectorAuthorizeUrl,
 	resetClaudeConnectorAutoStart,
 	startClaudeConnectorAutoStart,
@@ -115,5 +118,21 @@ describe( 'startClaudeConnectorAutoStart pageshow listener', () => {
 		window.dispatchEvent( Object.assign( new Event( 'pageshow' ), { persisted: true } ) );
 		expect( startClaudeConnectorAutoStart( CONNECTOR_URL, START_URL ) ).toBe( true );
 		expect( replace ).toHaveBeenCalledTimes( 2 );
+	} );
+
+	test( 'getClaudeConnectorFallbackRedirect requires an explicit claude service', () => {
+		const isEnabledSpy = vi
+			.spyOn( config, 'isEnabled' )
+			.mockImplementation( ( flag ) => flag === 'sign-in-with-claude' );
+		window.sessionStorage.setItem( CLAUDE_CONNECTOR_REDIRECT_KEY, CONNECTOR_URL );
+
+		try {
+			expect( getClaudeConnectorFallbackRedirect( null, undefined ) ).toBeNull();
+			expect( getClaudeConnectorFallbackRedirect( null, null ) ).toBeNull();
+			expect( getClaudeConnectorFallbackRedirect( null, 'google' ) ).toBeNull();
+			expect( getClaudeConnectorFallbackRedirect( null, 'claude' ) ).toBe( CONNECTOR_URL );
+		} finally {
+			isEnabledSpy.mockRestore();
+		}
 	} );
 } );
