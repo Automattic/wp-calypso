@@ -13,8 +13,10 @@ export interface LaunchParams {
 	ref?: string | null;
 	coupon?: string | null;
 	dashboard?: string | null;
-	// Purchase attribution, such as what built a preview site: checkout reads it from its own URL as
-	// `source`. The launch flow's own `source` names where the launch started, so it isn't this.
+	// Purchase attribution, such as what built a preview site. The launch flow puts it on each item
+	// it adds to the cart, which is what checkout records on the purchase: checkout reads `source`
+	// from its own URL only for the products its URL names. The launch flow's own `source` names
+	// where the launch started, so it isn't this.
 	checkoutSource?: string | null;
 	// Offer only paid plans, for a site that can't launch on Free, such as a preview site.
 	hideFreePlan?: boolean;

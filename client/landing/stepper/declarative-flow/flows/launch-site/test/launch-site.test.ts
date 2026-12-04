@@ -642,6 +642,21 @@ describe( 'launch-site flow', () => {
 			] );
 		} );
 
+		it( 'tags every cart item with checkout_source, which checkout records on the purchase', async () => {
+			mockQuery.checkout_source = 'wpcom-mcp-preview-site';
+			mockOnboard.domainCartItems = [ domainItem ];
+			mockOnboard.planCartItem = planItem;
+			mockOnboard.productCartItems = [ storageItem ];
+
+			await submit( STEPS.PROCESSING.slug, launched ).result;
+
+			expect( addProductsToCart ).toHaveBeenCalledWith( 'example.wordpress.com', 'launch-site', [
+				{ ...domainItem, extra: { privacy: true, source: 'wpcom-mcp-preview-site' } },
+				{ ...planItem, extra: { source: 'wpcom-mcp-preview-site' } },
+				{ ...storageItem, extra: { feature_slug: 'storage', source: 'wpcom-mcp-preview-site' } },
+			] );
+		} );
+
 		it( 'keeps the chosen domain through a refresh, which only persists the single item', async () => {
 			mockOnboard.domainCartItem = domainItem;
 

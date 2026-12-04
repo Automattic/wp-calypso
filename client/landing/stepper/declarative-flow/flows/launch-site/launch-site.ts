@@ -384,6 +384,13 @@ const launchSiteFlow: FlowV2< typeof initialize > = {
 		const getLaunchDomainItems = () =>
 			stepSlugs.includes( STEPS.DOMAIN_SEARCH.slug ) ? getDomainItems() : [];
 
+		// Checkout reads `source` from its URL only for the products its URL names, and the launch
+		// flow fills the cart before it gets there, so the attribution travels on each item instead.
+		const withCheckoutSource = ( item: MinimalRequestCartProduct ) =>
+			launchParams.checkoutSource
+				? { ...item, extra: { ...item.extra, source: launchParams.checkoutSource } }
+				: item;
+
 		const getLaunchCartItems = () => {
 			const domainItems = getLaunchDomainItems();
 			const hasPlansStep = stepSlugs.includes( STEPS.UNIFIED_PLANS.slug );
@@ -394,7 +401,7 @@ const launchSiteFlow: FlowV2< typeof initialize > = {
 				...domainItems.map( addPrivacyIfSupported ),
 				...( planCartItem ? [ planCartItem ] : [] ),
 				...productCartItems,
-			];
+			].map( withCheckoutSource );
 		};
 
 		// The site is already live, so nothing here may keep the user from moving on.
