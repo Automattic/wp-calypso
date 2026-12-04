@@ -58,8 +58,7 @@ export interface OverviewCardProps {
 	bottom?: ReactNode;
 
 	/**
-	 * A control pinned to the card's bottom corner, outside its link, so it acts on its own and
-	 * leaves the card's height as it is.
+	 * A control below the card's content, outside its link, so it acts on its own.
 	 */
 	action?: ReactNode;
 	onClick?: () => void;

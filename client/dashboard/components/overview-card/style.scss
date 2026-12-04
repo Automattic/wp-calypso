@@ -4,10 +4,6 @@
 @import "@wordpress/base-styles/mixins";
 
 .dashboard-overview-card {
-	&--has-action {
-		position: relative;
-	}
-
 	&--disabled {
 		background-color: transparent !important;
 		box-shadow: 0 0 0 1px var( --wpds-color-stroke-surface-neutral-weak ) !important;
@@ -49,13 +45,10 @@
 }
 
 .dashboard-overview-card__action {
-	position: absolute;
-	inset-block-end: #{$grid-unit-20};
-	inset-inline-end: #{$grid-unit-20};
+	padding: 0 #{$grid-unit-20} #{$grid-unit-20};
 
 	@include break-medium {
-		inset-block-end: #{$grid-unit-30};
-		inset-inline-end: #{$grid-unit-30};
+		padding: 0 #{$grid-unit-30} #{$grid-unit-30};
 	}
 }
 
@@ -114,7 +107,8 @@
 .dashboard-overview-card__link {
 	text-decoration: none;
 
-	&:only-child {
+	&:only-child,
+	.dashboard-overview-card--has-action & {
 	    display: flex;
 	    flex-grow: 1;
 
