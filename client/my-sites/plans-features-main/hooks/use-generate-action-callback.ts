@@ -40,6 +40,18 @@ export interface CheckoutAttribution {
 	aiSessionId?: string;
 }
 
+/**
+ * The attribution as Tracks properties, with `none` for a missing value as the
+ * Agents Manager events send it. Only `ai_session_id` tells the WordPress Agent
+ * from Image Studio, whose links share the `wp_ai_credits` source.
+ */
+export function getCheckoutAttributionTracksProps( checkoutAttribution?: CheckoutAttribution ) {
+	return {
+		source: checkoutAttribution?.source || 'none',
+		ai_session_id: checkoutAttribution?.aiSessionId || 'none',
+	};
+}
+
 function useUpgradeHandler( {
 	siteSlug,
 	coupon,
@@ -330,6 +342,7 @@ function useGenerateActionCallback( {
 					current_plan: sitePlanSlug,
 					upgrading_to: planSlug,
 					saw_free_trial_offer: !! freeTrialPlanSlug,
+					...getCheckoutAttributionTracksProps( checkoutAttribution ),
 				} );
 			}
 
