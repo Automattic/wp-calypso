@@ -101,6 +101,21 @@ export function parseRevertedAt( transfer: AtomicTransfer | null | undefined ): 
 	return Number.isNaN( revertedAt ) ? null : revertedAt;
 }
 
+/**
+ * The stage of the plan's own sitewide notice, or null when it has none. Derived
+ * from the notice itself, not from `getSitewideExpiryStage`: an auto-renewing
+ * annual plan before its first renewal attempt has a stage window but no
+ * notice, and a candidate must never self-null.
+ */
+export function getSitewideNoticeStage(
+	purchase: Purchase | null | undefined,
+	locale?: string
+): PlanExpiryNoticeStage | null {
+	return purchase
+		? ( getPlanExpiryNotice( purchase, { scope: 'sitewide', locale } )?.stage ?? null )
+		: null;
+}
+
 function isClientError( error: unknown ): boolean {
 	return isWpError( error ) && error.status >= 400 && error.status < 500;
 }
@@ -151,13 +166,7 @@ export function useSiteExpiryNotice(
 		staleTime: PURCHASES_STALE_TIME,
 	} );
 	const purchase = purchases ? pickSitewideExpiryPurchase( purchases ) : null;
-
-	// Derived from the notice itself, not from `getSitewideExpiryStage`: an
-	// auto-renewing annual plan before its first renewal attempt has a stage
-	// window but no notice, and a candidate must never self-null.
-	const stage = purchase
-		? ( getPlanExpiryNotice( purchase, { scope: 'sitewide', locale } )?.stage ?? null )
-		: null;
+	const stage = getSitewideNoticeStage( purchase, locale );
 
 	// As in wp-admin: an Atomic site in grace still has plugins and themes to lose.
 	const isDismissibleGrace = stage === 'grace' && ! isAtomic;

@@ -5,11 +5,12 @@ import {
 	sitePurchasesQuery,
 } from '@automattic/api-queries';
 import { getCalendarDaysUntil } from '../../utils/datetime';
-import { getPlanExpiryNotice, pickSitewideExpiryPurchase } from '../plan-expiry-notice';
+import { pickSitewideExpiryPurchase } from '../plan-expiry-notice';
 import { getAtomicRevivalStep, isDismissalDatedFromRevert } from './get-atomic-revival-step';
 import {
 	PURCHASES_STALE_TIME,
 	REVERT_NOTICE_DAYS,
+	getSitewideNoticeStage,
 	parseRevertedAt,
 	siteExpiryTransferQuery,
 } from './use-site-expiry-notice';
@@ -64,10 +65,7 @@ export async function ensureSiteExpiryNoticeData( site: NoticeSite ): Promise< v
 		return;
 	}
 	const purchase = pickSitewideExpiryPurchase( purchases );
-	// Same test as the hook, so both agree on whether the plan's notice shows.
-	const stage = purchase
-		? ( getPlanExpiryNotice( purchase, { scope: 'sitewide' } )?.stage ?? null )
-		: null;
+	const stage = getSitewideNoticeStage( purchase );
 	if ( stage ) {
 		if ( stage === 'grace' && ! site.is_wpcom_atomic ) {
 			await fetchDismissal();

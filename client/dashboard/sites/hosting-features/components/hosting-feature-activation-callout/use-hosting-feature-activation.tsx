@@ -64,7 +64,7 @@ export function useHostingFeatureActivation( {
 
 		window.location.href = addQueryArgs( wpcomLink( '/setup/transferring-hosted-site' ), {
 			siteId: String( site.ID ),
-			...( feature && { feature } ),
+			feature,
 			initiate_transfer_context: 'hosting',
 			initiate_transfer_geo_affinity: options.geo_affinity || '',
 			redirect_to: redirectTo ?? redirectToDashboardLink( { supportBackport: true } ),

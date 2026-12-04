@@ -406,7 +406,7 @@ function buildSitePlanUpgradeUrl( {
 
 	return addQueryArgs( wpcomLink( '/setup/plan-upgrade' ), {
 		siteSlug: siteSlug,
-		...( feature && { feature } ),
+		feature,
 		cancel_to: cancelTo,
 		dashboard: getCurrentDashboard(),
 		redirect_to: redirectTo,

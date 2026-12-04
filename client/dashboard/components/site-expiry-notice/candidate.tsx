@@ -73,20 +73,11 @@ export function useSiteExpiryNoticeCandidate(): SiteExpiryNoticeCandidate | null
 		node: (
 			<CandidateBanner
 				site={ site }
-				siteId={ site.ID }
 				state={ state }
 				locale={ locale }
 				surface="dashboard-site"
 				eventProperties={ { page } }
 				recordTracksEvent={ recordTracksEvent }
-				viewOtherPlansUrl={ getSitePlanUpgradeUrl( site ) }
-				// Return to the overview, where the next step shows first. Only plans with
-				// self-serve backups (Business and higher) can finish the flow by restoring one.
-				renewPlanUrl={ getSitePlanUpgradeUrl( site, {
-					feature: DotcomFeatures.BACKUPS_SELF_SERVE,
-					redirectTo: dashboardLinkWithBackport( `/sites/${ site.slug }` ),
-				} ) }
-				restoreBackupUrl={ getBackupUrl( site ) }
 			/>
 		),
 	};
@@ -99,9 +90,13 @@ export function useSiteExpiryNoticeCandidate(): SiteExpiryNoticeCandidate | null
 function CandidateBanner( {
 	site,
 	...props
-}: Omit< SiteExpiryNoticeBannerProps, 'onContactSupport' | 'onActivateHosting' > & {
+}: Pick<
+	SiteExpiryNoticeBannerProps,
+	'state' | 'locale' | 'surface' | 'eventProperties' | 'recordTracksEvent'
+> & {
 	site: Site;
 } ) {
+	const overviewUrl = dashboardLinkWithBackport( `/sites/${ site.slug }` );
 	const { setShowHelpCenter, setNavigateToRoute } = useHelpCenter();
 	const openSupport = ( message: string ) => {
 		setNavigateToRoute( `/odie?query=${ encodeURIComponent( message ) }` );
@@ -111,13 +106,22 @@ function CandidateBanner( {
 	const { activate, modal } = useHostingFeatureActivation( {
 		site,
 		tracksFeatureId: 'atomic-revival',
-		redirectTo: dashboardLinkWithBackport( `/sites/${ site.slug }` ),
+		redirectTo: overviewUrl,
 		enabled: props.state.kind === 'revival' && props.state.step === 'activate-hosting',
 	} );
 	return (
 		<>
 			<SiteExpiryNoticeBanner
 				{ ...props }
+				siteId={ site.ID }
+				viewOtherPlansUrl={ getSitePlanUpgradeUrl( site ) }
+				// Return to the overview, where the next step shows first. Only plans with
+				// self-serve backups (Business and higher) can finish the flow by restoring one.
+				renewPlanUrl={ getSitePlanUpgradeUrl( site, {
+					feature: DotcomFeatures.BACKUPS_SELF_SERVE,
+					redirectTo: overviewUrl,
+				} ) }
+				restoreBackupUrl={ getBackupUrl( site ) }
 				onContactSupport={ openSupport }
 				onActivateHosting={ activate }
 			/>

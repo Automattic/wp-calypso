@@ -23,12 +23,9 @@ export function getAtomicRevivalStep(
 }
 
 /**
- * Whether only a dismissal made after the revert counts, as in wp-admin. These
- * steps run on the reverted Simple site. Restore-backup uses the Atomic site's
- * own key, where any dismissal counts.
+ * Whether only a dismissal made after the revert counts, as in wp-admin: true
+ * for the steps shown on the reverted Simple site.
  */
-export function isDismissalDatedFromRevert(
-	step: AtomicRevivalStep | null | undefined
-): step is 'renew-plan' | 'activate-hosting' {
+export function isDismissalDatedFromRevert( step: AtomicRevivalStep | null | undefined ): boolean {
 	return step === 'renew-plan' || step === 'activate-hosting';
 }

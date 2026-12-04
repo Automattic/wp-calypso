@@ -9,49 +9,42 @@ import { useExpiryNoticeDismissal } from './use-expiry-notice-dismissal';
 import type { PlanExpiryEventStage } from '../plan-expiry-notice';
 import type { AtomicRevivalStep } from './get-atomic-revival-step';
 import type { SiteExpiryRevivalState } from './use-site-expiry-notice';
-import type { ReactElement } from 'react';
 
 const ATOMIC_REVIVAL_SUPPORT_URL =
 	'https://wordpress.com/support/restore-your-site-after-the-plan-expires/';
 
-function getStepContent( step: AtomicRevivalStep, supportLink: ReactElement ) {
+function getStepContent( step: AtomicRevivalStep ) {
 	switch ( step ) {
 		case 'renew-plan':
 			return {
 				title: __( 'Renew your plan' ),
-				body: createInterpolateElement(
-					__(
-						'Your plan expired and your site reverted to the Free plan. <supportLink>Follow these steps to continue using your previous features</supportLink>, beginning with purchasing a plan that includes backups. No further action is needed if you wish to continue with the Free plan.'
-					),
-					{ supportLink }
+				body: __(
+					'Your plan expired and your site reverted to the Free plan. <supportLink>Follow these steps to continue using your previous features</supportLink>, beginning with purchasing a plan that includes backups. No further action is needed if you wish to continue with the Free plan.'
 				),
-				supportMessage: getSiteRevertedNotice().supportMessage,
 			};
 		case 'activate-hosting':
 			return {
 				title: __( 'Activate hosting features' ),
-				body: createInterpolateElement(
-					__(
-						'When your plan previously expired, your site lost access to hosting features, including plugins. <supportLink>Follow these steps to continue using your previous features</supportLink>, by re-activating hosting configuration. No further action is needed if you do not need hosting features.'
-					),
-					{ supportLink }
+				body: __(
+					'When your plan previously expired, your site lost access to hosting features, including plugins. <supportLink>Follow these steps to continue using your previous features</supportLink>, by re-activating hosting configuration. No further action is needed if you do not need hosting features.'
 				),
-				supportMessage: getSiteRevertedNotice().supportMessage,
 			};
 		case 'restore-backup':
 			return {
 				title: __( 'Restore a backup' ),
-				body: createInterpolateElement(
-					__(
-						'When your plan previously expired, your site reverted. <supportLink>Follow these steps to restore a backup</supportLink>, restoring your site to how it looked before the plan expired. No further action is needed if you do not need to restore from a backup.'
-					),
-					{ supportLink }
-				),
-				supportMessage: __(
-					'My site was reverted after my plan expired, and I need help restoring it from a backup.'
+				body: __(
+					'When your plan previously expired, your site reverted. <supportLink>Follow these steps to restore a backup</supportLink>, restoring your site to how it looked before the plan expired. No further action is needed if you do not need to restore from a backup.'
 				),
 			};
 	}
+}
+
+function getSupportMessage( step: AtomicRevivalStep ) {
+	return step === 'restore-backup'
+		? __(
+				'My site was reverted after my plan expired, and I need help restoring it from a backup.'
+			)
+		: getSiteRevertedNotice().supportMessage;
 }
 
 export interface AtomicRevivalNoticeProps {
@@ -70,7 +63,7 @@ export interface AtomicRevivalNoticeProps {
 
 /**
  * Notice for a site reverted after its plan expired, worded for its revival step.
- * It shares wp-admin's dismissal meta key, and one dismissal hides every step.
+ * It shares wp-admin's dismissal meta key for the site it shows on.
  */
 export function AtomicRevivalNotice( {
 	siteId,
@@ -115,51 +108,39 @@ export function AtomicRevivalNotice( {
 			cta,
 		} );
 
-	const content = getStepContent(
-		step,
-		<Link
-			openInNewTab
-			href={ localizeUrl( ATOMIC_REVIVAL_SUPPORT_URL ) }
-			onClick={ () => recordClick( 'support-doc', 'link' ) }
-		/>
-	);
-	const selfServeUrl = {
-		'renew-plan': renewPlanUrl,
-		'activate-hosting': undefined,
-		'restore-backup': restoreBackupUrl,
-	}[ step ];
-	const selfServeAction = step === 'activate-hosting' ? onActivateHosting : undefined;
+	const content = getStepContent( step );
 
-	let primary = null;
-	if ( selfServeAction ) {
-		primary = (
+	let primary;
+	if ( step === 'activate-hosting' ) {
+		primary = onActivateHosting ? (
 			<NoticeActionButton
 				variant="solid"
 				onClick={ () => {
 					recordClick( step, 'primary' );
-					selfServeAction();
+					onActivateHosting();
 				} }
 			>
 				{ content.title }
 			</NoticeActionButton>
-		);
-	} else if ( selfServeUrl ) {
-		primary = (
+		) : null;
+	} else {
+		const href = step === 'renew-plan' ? renewPlanUrl : restoreBackupUrl;
+		primary = href ? (
 			<NoticeActionLinkButton
 				variant="solid"
-				href={ selfServeUrl }
+				href={ href }
 				onClick={ () => recordClick( step, 'primary' ) }
 			>
 				{ content.title }
 			</NoticeActionLinkButton>
-		);
+		) : null;
 	}
 	const secondary = onContactSupport && (
 		<NoticeActionButton
 			variant="outline"
 			onClick={ () => {
 				recordClick( 'contact-support', 'support' );
-				onContactSupport( content.supportMessage );
+				onContactSupport( getSupportMessage( step ) );
 			} }
 		>
 			{ __( 'Contact support' ) }
@@ -184,7 +165,15 @@ export function AtomicRevivalNotice( {
 				)
 			}
 		>
-			{ content.body }
+			{ createInterpolateElement( content.body, {
+				supportLink: (
+					<Link
+						openInNewTab
+						href={ localizeUrl( ATOMIC_REVIVAL_SUPPORT_URL ) }
+						onClick={ () => recordClick( 'support-doc', 'link' ) }
+					/>
+				),
+			} ) }
 		</Notice>
 	);
 }
