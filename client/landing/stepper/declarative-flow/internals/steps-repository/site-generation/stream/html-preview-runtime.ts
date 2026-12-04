@@ -24,7 +24,7 @@ export const HTML_PREVIEW_RUNTIME = String.raw`
   const timers = new Set();
   const reveals = new Set();
   const media = matchMedia('(prefers-reduced-motion: reduce)');
-  let port = null, active = false, complete = false, finishing = false;
+  let port = null, active = false, complete = false, finishing = false, early = false;
   let version = 0, bytes = 0, frame = 0, disposed = false;
   let waitingText = '', imageErrorText = '';
   let homeReady = false, homeTimer = null;
@@ -114,6 +114,35 @@ export const HTML_PREVIEW_RUNTIME = String.raw`
     buffered.forEach(page=>{page.revealed=true;});
     return buffered;
   }
+  // Direct composes inner pages alongside the homepage: a planned page joins the
+  // building scene once it has content, without waiting for homepage readiness.
+  // A page from an earlier epoch waits for its own new document.
+  function releaseEarlyPages() {
+    const home=pages.get('/');
+    if (!early || complete || presentation!=='building' || !home || !home.meaningful) return;
+    pages.forEach(page=>{
+      if (page.route==='/' || page.epoch!==home.epoch || !page.meaningful || page.revealed) return;
+      page.revealed=true;page.position.hidden=false;
+    });
+  }
+  // Direct drafts can anchor a section before filling it, so a section flies in
+  // the first time it has content, once per page (a new epoch is a new page).
+  // Content shown with motion off (reduced motion, completion) counts as seen, so
+  // turning motion back on never replays it. Content that arrived while the
+  // preview was inactive or hidden was never seen and flies once it is shown.
+  function earlyArrivals(moving) {
+    const selected=[];
+    if (!active || document.hidden) return selected;
+    pages.forEach(page=>{
+      if (page.route==='/' || !page.revealed || page.position.hidden) return;
+      (anchors(page.root) || []).forEach(node=>{
+        if (page.flown.has(node.id) || !hasSectionContent(node)) return;
+        page.flown.add(node.id);
+        if (moving) selected.push({page:page,node:node});
+      });
+    });
+    return selected;
+  }
   function finishPresentation() {
     presenting=false;
     setTimeout(startTour,600);
@@ -142,6 +171,7 @@ export const HTML_PREVIEW_RUNTIME = String.raw`
       const moving=layout(true,750);
       const queue=buffered.map(page=>{
         const sections=(anchors(page.root) || []).filter(node=>hasSectionContent(node));
+        if (early) sections.forEach(node=>page.flown.add(node.id));
         const footers=Array.from(page.root.querySelectorAll('footer'));
         [page.position,page.label,...sections,...footers].forEach(node=>{node.style.visibility='hidden';hidden.add(node);});
         return {page,sections,footers};
@@ -293,7 +323,7 @@ export const HTML_PREVIEW_RUNTIME = String.raw`
     scene.insertBefore(label, flightLayer);
     const fonts = document.createElement('style'); document.head.append(fonts);
     const familyNames=new Map();familyNames.prefix=String(pages.size)+'-'+Math.random().toString(36).slice(2,10);
-    const page = {familyNames:familyNames,route:route,title:title,epoch:epoch,position:position,surface:surface,host:host,shadow:shadow,label:label,fonts:fonts,ready:false,revealed:route==='/',featured:new Set(),sections:new Map(),featurePending:false,stable:false,root:null,html:'',ids:null,meaningful:false,height:0,scale:1,x:0,y:0,polished:false,fadeUntil:0};
+    const page = {familyNames:familyNames,route:route,title:title,epoch:epoch,position:position,surface:surface,host:host,shadow:shadow,label:label,fonts:fonts,ready:false,revealed:route==='/',featured:new Set(),flown:new Set(),sections:new Map(),featurePending:false,stable:false,root:null,html:'',ids:null,meaningful:false,height:0,scale:1,x:0,y:0,polished:false,fadeUntil:0};
     page.observer = new ResizeObserver(() => {
       if (!page.root || !active) return;
       const height = Math.max(page.root.offsetHeight,page.root.scrollHeight);
@@ -430,7 +460,9 @@ export const HTML_PREVIEW_RUNTIME = String.raw`
     if (home && home.meaningful) {
       const visual=home.height;
       const widthScale=mainWidth/WIDTH;
-      const scale=presentation==='building'?Math.min(widthScale,mainHeight/Math.max(1,visual)):widthScale;
+      // A Direct page beside a building homepage takes the showcase widths, so the row fills the scene.
+      const fitHeight=presentation==='building' && !(early && !narrow && companions.length);
+      const scale=fitHeight?Math.min(widthScale,mainHeight/Math.max(1,visual)):widthScale;
       homeWidth=WIDTH*scale;
       placements.push({page:home,x:0,y:top,scale:scale});
       homeBottom=top+visual*scale;
@@ -563,8 +595,10 @@ export const HTML_PREVIEW_RUNTIME = String.raw`
     pending.forEach(packet => updatePage(packet,arrivals));pending.clear();
     emitStatus(); if (pressure && pruneResources(true)) pressure=false;
     const moving=active && !complete && !document.hidden && !media.matches;
+    releaseEarlyPages();
     const selected=homepageArrivals(moving);
-    if (moving) selected.push(...arrivals.filter(entry=>entry.page.route!=='/' && entry.page.revealed && presentation==='showcase' && hasSectionContent(entry.node)));
+    if (early) selected.push(...earlyArrivals(moving));
+    else if (moving) selected.push(...arrivals.filter(entry=>entry.page.route!=='/' && entry.page.revealed && presentation==='showcase' && hasSectionContent(entry.node)));
     // Only something the user can see moving counts as activity for the idle
     // walk; a re-render that changes nothing on screen must not hold it off.
     if (selected.length) noteActivity();
@@ -800,7 +834,7 @@ export const HTML_PREVIEW_RUNTIME = String.raw`
     if (typeof data.active!=='boolean' || typeof data.generating!=='boolean' || typeof data.complete!=='boolean') return;
     const changed=active!==data.active || complete!==data.complete;
     active=data.active;complete=data.complete;
-    const wasFinishing=finishing; finishing=data.finishing===true;
+    const wasFinishing=finishing; finishing=data.finishing===true; early=data.early===true;
     if (complete || !active || (wasFinishing && !finishing)) stopTour();
     if (finishing && !wasFinishing) { tourInterrupted=false; reframe(); }
     if (finishing && !complete && active) setTimeout(startTour,600);
