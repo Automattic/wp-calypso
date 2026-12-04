@@ -37,6 +37,7 @@ function parseAdminSchemes( source ) {
 		);
 	}
 
+	/** @type {Record<string, string>} */
 	const schemes = {};
 	const entry =
 		/body\.admin-color-([a-z-]+)\s*\{\s*@include\s+admin-scheme\(\s*(#[0-9a-f]{3,8})\s*\)/gi;
