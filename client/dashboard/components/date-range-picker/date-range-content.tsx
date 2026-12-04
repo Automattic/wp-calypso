@@ -139,7 +139,8 @@ export function DateRangeContent( props: DateRangeContentProps ) {
 
 	// `today` and drafts already carry site calendar days, not instants.
 	const siteMonthStart = startOfMonth( today );
-	const prevMonthStart = subMonths( siteMonthStart, 1 );
+	// The calendar reads `defaultMonth` only on mount, so open on the start of the range being edited.
+	const [ initialFrom ] = useState( fromDraft );
 
 	// Build calendar month refs
 	const inCalendarTimeZone = ( d: Date ) =>
@@ -147,9 +148,13 @@ export function DateRangeContent( props: DateRangeContentProps ) {
 			? new TZDate( d.getFullYear(), d.getMonth(), d.getDate(), timeZoneForCalendar )
 			: d;
 
-	const defaultMonth = showTwoMonths
-		? inCalendarTimeZone( prevMonthStart )
-		: inCalendarTimeZone( siteMonthStart );
+	// DayPicker pulls the first month back so the last one shown never passes `endMonth`.
+	let defaultMonth = siteMonthStart;
+	if ( initialFrom ) {
+		defaultMonth = startOfMonth( initialFrom );
+	} else if ( showTwoMonths ) {
+		defaultMonth = subMonths( siteMonthStart, 1 );
+	}
 
 	const endMonth = inCalendarTimeZone( siteMonthStart );
 
@@ -289,7 +294,7 @@ export function DateRangeContent( props: DateRangeContentProps ) {
 					<RangeCalendar
 						timeZone={ timeZoneForCalendar }
 						numberOfMonths={ showTwoMonths ? 2 : 1 }
-						defaultMonth={ defaultMonth }
+						defaultMonth={ inCalendarTimeZone( defaultMonth ) }
 						endMonth={ endMonth }
 						disabled={ disabledMatcher }
 						excludeDisabled
