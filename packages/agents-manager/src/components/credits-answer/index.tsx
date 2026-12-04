@@ -1,10 +1,12 @@
-import { Button, VisuallyHidden } from '@wordpress/components';
+import { VisuallyHidden } from '@wordpress/components';
+import { useInstanceId } from '@wordpress/compose';
 import { useEffect, useState } from '@wordpress/element';
-import { __, sprintf } from '@wordpress/i18n';
-import { type CreditsStatus, formatCreditsShort } from '../../utils/credits';
-import { getCreditsAnswerSummary, getTopUpCreditsRemaining } from '../../utils/credits-command';
+import { __ } from '@wordpress/i18n';
+import { getCreditsAnswerStatus, getCreditsAnswerSummary } from '../../utils/credits-command';
 import { getCreditsOffer } from '../../utils/credits-offer';
+import { CreditsDetails } from '../credits-details';
 import type { CreditsAnswerAction } from '../../hooks/use-credits';
+import type { CreditsStatus } from '../../utils/credits';
 import './style.scss';
 
 /** A card older than this is history, so it isn't announced again when the chat remounts. */
@@ -12,8 +14,6 @@ const ANNOUNCE_WINDOW_MS = 2000;
 
 interface Props {
 	status: CreditsStatus;
-	/** When the monthly plan credits reset, already formatted for display. */
-	resetDate: string;
 	/** The purchases to offer, as links that open a new tab. */
 	actions: CreditsAnswerAction[];
 	/** Shown instead of a button to people who can't buy for the site themselves. */
@@ -37,12 +37,11 @@ export function CreditsMessage( { text, createdAt }: { text: string; createdAt: 
 }
 
 /**
- * The thread's answer to `/credits`: a card with a table of where the site's credits stand, as of the
- * ask, and below it what the purchases the person can make get, or who to ask.
+ * The thread's answer to `/credits`: a card with the credits popover's details, as of the ask, and
+ * under them what the purchases the person can make get, or who to ask.
  */
-export function CreditsAnswer( { status, resetDate, actions, purchaseHint, createdAt }: Props ) {
-	const plan = status.pools.find( ( pool ) => pool.id === 'plan' );
-	const topUps = getTopUpCreditsRemaining( status );
+export function CreditsAnswer( { status, actions, purchaseHint, createdAt }: Props ) {
+	const titleId = useInstanceId( CreditsAnswer, 'agents-manager-credits-answer__title' );
 
 	// A live region announces what changes after it is in the page, not what it starts with.
 	const [ announcement, setAnnouncement ] = useState( '' );
@@ -55,90 +54,32 @@ export function CreditsAnswer( { status, resetDate, actions, purchaseHint, creat
 	return (
 		<div className="agents-manager-credits-answer">
 			<VisuallyHidden role="status">{ announcement }</VisuallyHidden>
-			<div className="agents-manager-credits-answer__card">
-				<table className="agents-manager-credits-answer__table">
-					<caption>{ __( 'Site credits', __i18n_text_domain__ ) }</caption>
-					<thead>
-						<tr>
-							<th scope="col">{ __( 'Source', __i18n_text_domain__ ) }</th>
-							<th scope="col">
-								{
-									/* translators: table column header, a single short word: how many credits are left */
-									__( 'Remaining', __i18n_text_domain__ )
-								}
-							</th>
-							<th scope="col">
-								{
-									/* translators: table column header, a single short word: when the credits reset */
-									__( 'Resets', __i18n_text_domain__ )
-								}
-							</th>
-						</tr>
-					</thead>
-					<tbody>
-						{ plan?.remaining !== undefined && (
-							<tr>
-								<th scope="row">{ plan.label }</th>
-								<td>{ formatCreditsShort( plan.remaining ) }</td>
-								<td>
-									{ sprintf(
-										/* translators: %s: the reset date, formatted in UTC, e.g. "Oct 17" */
-										__( '%s (UTC)', __i18n_text_domain__ ),
-										resetDate
-									) }
-								</td>
-							</tr>
-						) }
-						{ topUps !== undefined && (
-							<tr>
-								<th scope="row">{ __( 'Top-ups', __i18n_text_domain__ ) }</th>
-								<td>{ formatCreditsShort( topUps ) }</td>
-								<td>{ __( 'Never expires', __i18n_text_domain__ ) }</td>
-							</tr>
-						) }
-						{ status.remaining !== undefined &&
-							( topUps !== undefined ||
-								( plan?.remaining !== undefined && status.remaining !== plan.remaining ) ) && (
-								<tr>
-									<th scope="row">{ __( 'Total', __i18n_text_domain__ ) }</th>
-									<td>{ formatCreditsShort( status.remaining ) }</td>
-									<td />
-								</tr>
-							) }
-					</tbody>
-				</table>
-				{ ( actions.length > 0 || purchaseHint ) && (
-					<div className="agents-manager-credits-answer__offers">
-						{ actions.length > 0 && (
-							<p>
-								{ getCreditsOffer(
+			{ /* Opts the card out of the chat's message text, so it draws the popover's sizes. */ }
+			<div
+				className="agents-manager-credits-answer__card"
+				role="group"
+				aria-labelledby={ titleId }
+				data-agenttic-isolated
+			>
+				<span id={ titleId } className="agents-manager-credits-answer__title">
+					{ __( 'Site credits', __i18n_text_domain__ ) }
+				</span>
+				<CreditsDetails
+					status={ getCreditsAnswerStatus( status ) }
+					offer={
+						actions.length > 0
+							? getCreditsOffer(
 									actions.map( ( action ) => action.kind ),
 									status
-								) }
-							</p>
-						) }
-						{ purchaseHint && <p>{ purchaseHint }</p> }
-						{ actions.length > 0 && (
-							<div className="agents-manager-credits-answer__actions">
-								{ actions.map( ( action ) => (
-									<Button
-										key={ action.kind }
-										variant={
-											actions.length === 1 || action.kind === 'upgrade' ? 'primary' : 'secondary'
-										}
-										href={ action.href }
-										target={ action.target }
-										rel={ action.rel }
-										onClick={ action.onClick }
-										__next40pxDefaultSize
-									>
-										{ action.label }
-									</Button>
-								) ) }
-							</div>
-						) }
-					</div>
-				) }
+								)
+							: undefined
+					}
+					purchaseHint={ purchaseHint }
+					buttons={ actions.map( ( action ) => ( {
+						...action,
+						variant: actions.length === 1 || action.kind === 'upgrade' ? 'primary' : 'secondary',
+					} ) ) }
+				/>
 			</div>
 		</div>
 	);

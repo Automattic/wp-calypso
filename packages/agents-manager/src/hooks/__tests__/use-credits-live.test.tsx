@@ -3434,9 +3434,8 @@ describe( 'credits answer', () => {
 			const { result } = renderCredits();
 			await flush();
 
-			const { status, resetDate, actions } = answerOf( result.current ) ?? {};
+			const { status, actions } = answerOf( result.current ) ?? {};
 			expect( status?.remaining ).toBe( 62450 );
-			expect( resetDate ).toBe( 'Oct 1' );
 			expect( actions?.map( ( { kind, label, href } ) => ( { kind, label, href } ) ) ).toEqual( [
 				{ kind: 'upgrade', label: 'Upgrade', href: UPGRADE_URL },
 				{ kind: 'top_up', label: 'Add credits', href: ADD_CREDITS_URL },

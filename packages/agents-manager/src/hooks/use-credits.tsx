@@ -41,7 +41,6 @@ import { getLatestUserMessageIndex } from '../utils/latest-message';
 import {
 	CREDITS_UPGRADE_SOURCE,
 	buildLiveCreditsStatus,
-	formatCreditsResetDate,
 	getLiveCreditSiteId,
 	getLiveCreditsPurchaseLink,
 	getLiveCreditsTopUpLink,
@@ -58,8 +57,6 @@ export interface CreditsAnswerAction extends CreditsPurchaseAction {
 
 export interface CreditsAnswerContent {
 	status: CreditsStatus;
-	/** When the monthly plan credits reset, already formatted for display. */
-	resetDate: string;
 	/** What the popover offers: Upgrade or Add credits first, then a credits pack for a Personal or Premium plan buyer. */
 	actions: CreditsAnswerAction[];
 	/** Who to ask, when nothing can be bought. */
@@ -1108,7 +1105,6 @@ export function useCredits( {
 
 		return {
 			status,
-			resetDate: formatCreditsResetDate( snapshot.resets_at ),
 			actions,
 			purchaseHint: actions.length ? undefined : purchaseHint,
 		};
@@ -1156,7 +1152,6 @@ export function useCredits( {
 						state: 'stale',
 						answer: {
 							status: buildLiveCreditsStatus( lastKnown ),
-							resetDate: formatCreditsResetDate( lastKnown.resets_at ),
 							actions: [],
 						},
 					}

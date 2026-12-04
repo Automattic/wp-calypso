@@ -150,7 +150,7 @@ describe( 'CreditsMeter', () => {
 			/>
 		);
 		const row = screen.getByRole( 'link', { name: 'Upgrade' } ).parentElement;
-		expect( row ).toHaveClass( 'agents-manager-credits-meter__actions' );
+		expect( row ).toHaveClass( 'agents-manager-credits-details__actions' );
 		expect( screen.getByRole( 'link', { name: 'Add credits' } ).parentElement ).toBe( row );
 	} );
 
@@ -159,7 +159,7 @@ describe( 'CreditsMeter', () => {
 			<CreditsMeter status={ freeOut } isOpen onToggle={ () => {} } onAction={ () => {} } />
 		);
 		expect( screen.getByRole( 'button', { name: 'Upgrade' } ).parentElement ).toHaveClass(
-			'agents-manager-credits-meter__actions'
+			'agents-manager-credits-details__actions'
 		);
 	} );
 
@@ -176,7 +176,7 @@ describe( 'CreditsMeter', () => {
 		expect(
 			screen
 				.getByRole( 'dialog', { name: 'Site credits' } )
-				.querySelector( '.agents-manager-credits-meter__actions' )
+				.querySelector( '.agents-manager-credits-details__actions' )
 		).toBeNull();
 	} );
 
@@ -421,9 +421,11 @@ describe( 'CreditsMeter', () => {
 		).toBeInTheDocument();
 		// Screen readers don't see the bar, so only the row's name says "left".
 		const row = screen.getByRole( 'group', { name: 'Monthly plan, 0% left, Resets Oct 8 (UTC)' } );
-		expect( within( row ).getByText( '0%' ) ).toHaveClass( 'is-exhausted' );
+		expect( within( row ).getByText( '0%' ) ).toHaveClass(
+			'agents-manager-credits-details__pool-percent--exhausted'
+		);
 		expect( screen.getByText( 'You’ve used all your site credits.' ) ).toHaveClass(
-			'agents-manager-credits-meter__message'
+			'agents-manager-credits-details__message'
 		);
 		expect(
 			screen.queryByText( `of ${ localNumber( 80 ) }k credits left`, { exact: false } )
@@ -446,7 +448,7 @@ describe( 'CreditsMeter', () => {
 		);
 		expect( screen.getByText( 'You’ve used all your site credits.' ) ).toBeInTheDocument();
 		expect( screen.getByText( purchaseHint ) ).toHaveClass(
-			'agents-manager-credits-meter__message'
+			'agents-manager-credits-details__message'
 		);
 		expect( screen.queryByRole( 'link' ) ).not.toBeInTheDocument();
 		expect(
@@ -458,7 +460,9 @@ describe( 'CreditsMeter', () => {
 		render(
 			<CreditsMeter status={ livePaid( 1 ) } isOpen onToggle={ () => {} } action={ upgrade } />
 		);
-		expect( screen.getByText( '<1%' ) ).not.toHaveClass( 'is-exhausted' );
+		expect( screen.getByText( '<1%' ) ).not.toHaveClass(
+			'agents-manager-credits-details__pool-percent--exhausted'
+		);
 		expect(
 			screen.getByText( `${ localNumber( 1 ) } of ${ localNumber( 80 ) }k credits left` )
 		).toBeInTheDocument();
@@ -476,7 +480,9 @@ describe( 'CreditsMeter', () => {
 		expect(
 			screen.getByRole( 'button', { name: `${ localNumber( 67 ) }k credits left` } )
 		).toBeInTheDocument();
-		expect( screen.getByText( '0%' ) ).not.toHaveClass( 'is-exhausted' );
+		expect( screen.getByText( '0%' ) ).not.toHaveClass(
+			'agents-manager-credits-details__pool-percent--exhausted'
+		);
 		expect(
 			screen.getByText( `${ localNumber( 0 ) } of ${ localNumber( 80 ) }k credits left` )
 		).toBeInTheDocument();
@@ -506,16 +512,18 @@ describe( 'CreditsMeter', () => {
 		};
 		const balanceOnly = ( name: string, amount: string ) => {
 			const row = screen.getByRole( 'group', { name } );
-			expect( row ).toHaveClass( 'is-balance-only' );
+			expect( row ).toHaveClass( 'agents-manager-credits-details__pool--balance-only' );
 			expect( within( row ).getByText( 'Top-ups' ) ).toHaveClass(
-				'agents-manager-credits-meter__pool-label'
+				'agents-manager-credits-details__pool-label'
 			);
 			expect( within( row ).getByText( amount ) ).toHaveClass(
-				'agents-manager-credits-meter__pool-balance'
+				'agents-manager-credits-details__pool-balance'
 			);
-			expect( within( row ).getByText( amount ) ).not.toHaveClass( 'is-exhausted' );
+			expect( within( row ).getByText( amount ) ).not.toHaveClass(
+				'agents-manager-credits-details__pool-percent--exhausted'
+			);
 			expect( within( row ).queryByText( /%/ ) ).not.toBeInTheDocument();
-			expect( row.querySelector( '.agents-manager-credits-meter__bar' ) ).toBeNull();
+			expect( row.querySelector( '.agents-manager-credits-details__bar' ) ).toBeNull();
 		};
 
 		it( 'shows bought top-ups as their balance under a muted label', () => {
@@ -524,7 +532,7 @@ describe( 'CreditsMeter', () => {
 			balanceOnly( `Top-ups, ${ amount }`, amount );
 			expect(
 				screen.getByRole( 'group', { name: 'Monthly plan, 72% left, Resets Oct 1 (UTC)' } )
-			).not.toHaveClass( 'is-balance-only' );
+			).not.toHaveClass( 'agents-manager-credits-details__pool--balance-only' );
 			expect( screen.getByText( '72%' ) ).toBeInTheDocument();
 			expect(
 				screen.getByText( `${ localNumber( 10.8 ) }k of ${ localNumber( 15 ) }k credits left` )
@@ -552,7 +560,9 @@ describe( 'CreditsMeter', () => {
 			);
 			const amount = `${ localNumber( 0 ) } credits left`;
 			balanceOnly( `Top-ups, ${ amount }`, amount );
-			expect( screen.getByText( '0%' ) ).toHaveClass( 'is-exhausted' );
+			expect( screen.getByText( '0%' ) ).toHaveClass(
+				'agents-manager-credits-details__pool-percent--exhausted'
+			);
 			expect( screen.getByText( /used all your site credits/ ) ).toBeInTheDocument();
 		} );
 
@@ -625,9 +635,11 @@ describe( 'CreditsMeter', () => {
 				manageUrl="/credits"
 			/>
 		);
-		expect( screen.getByText( '0%' ) ).toHaveClass( 'is-exhausted' );
+		expect( screen.getByText( '0%' ) ).toHaveClass(
+			'agents-manager-credits-details__pool-percent--exhausted'
+		);
 		expect( screen.getByText( 'You’ve used all your free credits.' ) ).toHaveClass(
-			'agents-manager-credits-meter__message'
+			'agents-manager-credits-details__message'
 		);
 		expect( screen.queryByText( /used all your site credits/ ) ).not.toBeInTheDocument();
 		expect( screen.getByRole( 'button', { name: 'Upgrade' } ) ).toHaveClass( 'is-primary' );

@@ -1,119 +1,25 @@
+@use '../credits-details/variables' as *;
+
 .agents-manager-credits-answer {
 	margin-top: 12px;
 }
 
+// The title 12px above the details, as in the popover.
 .agents-manager-credits-answer__card {
-	padding: 16px;
-	border: 1px solid var( --color-input-border );
-	border-radius: 16px;
-}
-
-// Doubled class: wp-admin and the editor style bare `table`, `th` and `td`.
-.agents-manager-credits-answer__table.agents-manager-credits-answer__table {
-	width: 100%;
-	margin: 0;
-	border: 0;
-	border-collapse: collapse;
-	background: transparent;
-
-	caption {
-		padding: 0 0 12px;
-		color: var( --color-muted-foreground );
-		font-size: 12px;
-		letter-spacing: 0.04em;
-		text-align: start;
-		text-transform: uppercase;
-	}
-
-	th,
-	td {
-		padding: 10px 12px 10px 0;
-		border: 0;
-		background: transparent;
-		color: inherit;
-		font-weight: 400;
-		text-align: start;
-		overflow-wrap: normal;
-		word-break: normal;
-	}
-
-	// A long translated header hyphenates in its own language rather than running past the card.
-	thead th {
-		font-weight: 700;
-		hyphens: auto;
-	}
-
-	// More room before the reset column, which also moves this one left.
-	th:nth-child( 2 ),
-	td:nth-child( 2 ) {
-		padding-inline-end: 24px;
-	}
-
-	th:last-child,
-	td:last-child {
-		padding-inline-end: 0;
-	}
-
-	thead tr,
-	tbody tr {
-		border-top: 1px solid var( --color-input-border );
-	}
-}
-
-.agents-manager-credits-answer__offers {
 	display: flex;
 	flex-direction: column;
-	gap: 8px;
-	align-items: flex-start;
-	padding-top: 16px;
-	border-top: 1px solid var( --color-input-border );
-
-	p {
-		margin: 0;
-	}
-
-	.agents-manager-credits-answer__actions {
-		align-self: stretch;
-		margin-top: 4px;
-	}
+	gap: 12px;
+	padding: $credits-frame-padding;
+	border: 1px solid var( --color-input-border );
+	border-radius: $credits-frame-radius;
+	// The chat's bubble lets text break inside a word. The popover wraps it only between words.
+	overflow-wrap: normal;
+	word-break: normal;
 }
 
-.agents-manager-credits-answer__actions {
-	display: flex;
-	flex-wrap: wrap;
-	gap: 8px;
-}
-
-// The buttons in the credits popover's colours: wp's blue and outlined defaults read badly on
-// the chat's dark panel.
-.agents-manager-credits-answer__actions .components-button {
-	flex: 1 1 0;
-	justify-content: center;
-	border-radius: 4px;
-	&.is-primary {
-		background-color: var( --color-primary );
-		color: var( --color-primary-foreground );
-
-		&:hover:not( :disabled ) {
-			background-color: color-mix( in srgb, var( --color-primary ) 85%, #000 );
-		}
-	}
-
-	&.is-secondary {
-		border: none;
-		background-color: var( --color-muted );
-		box-shadow: none;
-		color: var( --color-foreground );
-
-		&:hover:not( :disabled ),
-		&:focus:not( :disabled ) {
-			background-color: color-mix( in srgb, var( --color-muted ) 85%, var( --color-foreground ) );
-			box-shadow: none;
-			color: var( --color-foreground );
-		}
-
-		&:focus-visible:not( :disabled ) {
-			box-shadow: 0 0 0 2px var( --color-primary );
-		}
-	}
+// Sized as the popover's title.
+.agents-manager-credits-answer__title {
+	font-size: 14px;
+	font-weight: 600;
+	line-height: 1.4;
 }
