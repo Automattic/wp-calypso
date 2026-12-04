@@ -204,7 +204,9 @@ function SiteOverview( {
 	const isMigrationCompletedNoticeVisible = useShouldShowMigrationCompletedNotice( site );
 	const siteRequiresTwoStep = useSiteRequiresTwoStep( site );
 	const showTwoStepRequiredNotice = supports.me && siteRequiresTwoStep;
-	const siteImport = useStaticSiteImport( site.ID, search.importSessionId );
+	const siteImport = useStaticSiteImport( site.ID, search.importSessionId, {
+		launch: search.launch,
+	} );
 	const isOpeningPreview = useOpenPreviewWhenReady( siteImport );
 	const showImportProgress = siteImport?.status === 'moving' || isOpeningPreview;
 	const migrationCompletedNotice = isMigrationCompletedNoticeVisible && (

@@ -47,11 +47,13 @@ const PREVIEW_URL_MAX_POLLS = 10;
  * @param options             Options.
  * @param options.approve     Whether to name the site as the destination. A preview built for the
  *                            move already is, through the funnel, so asking again only risks an error.
+ * @param options.launch      Whether the site goes live once the move lands on it: true for a site
+ *                            this move's checkout created.
  */
 export function useStaticSiteImport(
 	siteId: number,
 	sessionId?: string,
-	{ approve: shouldApprove = true }: { approve?: boolean } = {}
+	{ approve: shouldApprove = true, launch = false }: { approve?: boolean; launch?: boolean } = {}
 ): StaticSiteImport | null {
 	const {
 		data: session,
@@ -82,13 +84,13 @@ export function useStaticSiteImport(
 			return;
 		}
 		hasRequestedApproval.current = true;
-		approve( { sessionId, destinationBlogId: siteId }, { onSettled: () => refetch() } );
-	}, [ approve, refetch, session, sessionId, shouldApprove, siteId ] );
+		approve( { sessionId, destinationBlogId: siteId, launch }, { onSettled: () => refetch() } );
+	}, [ approve, launch, refetch, session, sessionId, shouldApprove, siteId ] );
 
 	// Only a finished move can be a preview with a share link, and the lookup is per user, not per site.
 	const isFinished = Boolean( sessionId ) && session?.state === 'finished';
 
-	// A bought site is launched as its move finishes, so the site read while it ran is out of date.
+	// A site the move launches goes live as its move finishes, so the site read while it ran is out of date.
 	const queryClient = useQueryClient();
 	useEffect( () => {
 		if ( isFinished ) {
