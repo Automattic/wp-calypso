@@ -35,6 +35,7 @@ import DIFMOfferCard from '../../../../sites/difm/components/difm-offer-card';
 import DifmOfferDeepLink from '../../../../sites/difm/components/difm-offer-card/deep-link';
 import DifmOfferThankYou from '../../../../sites/difm/components/difm-offer-card/thank-you';
 import DomainsCard from '../../../../sites/domains/components/domains-card';
+import HostingActivationDeepLink from '../../../../sites/hosting-features/components/hosting-activation-deep-link';
 import MigrateSiteCard from '../../../../sites/migration/components/migrate-site-card';
 import {
 	MigrationCompletedNotice,
@@ -321,6 +322,7 @@ function SiteOverview( {
 			<FlashMessage id="migration-cancelled" message={ __( 'Migration cancelled.' ) } />
 			<DifmOfferThankYou />
 			<DifmOfferDeepLink site={ site } />
+			<HostingActivationDeepLink site={ site } />
 			<PerformanceTrackerStop />
 		</PageLayout>
 	);
