@@ -398,7 +398,7 @@ export function getFooterColumns2026( {
 				{
 					slug: 'education-program',
 					label: __( 'Education program', __i18n_text_domain__ ),
-					url: localizeUrl( 'https://wordpress.com/education/' ),
+					url: localizeUrl( 'https://wordpress.com/education/', locale, isLoggedIn ),
 				},
 				{
 					slug: 'dev-resources',
