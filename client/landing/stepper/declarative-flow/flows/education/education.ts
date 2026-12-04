@@ -243,13 +243,17 @@ const education: FlowV2< typeof initialize > = {
 			}
 		};
 
-		// After checkout the browser history ends in checkout, so Back from the picker goes to
-		// the site choice instead. Other steps keep the default Back, shown only when there is
-		// a previous step.
-		const goBack =
-			currentStepSlug === STEPS.EDUCATION_SITE_PICKER.slug
-				? () => navigate( STEPS.NEW_OR_EXISTING_SITE.slug )
-				: undefined;
+		// Back from the picker and the site choice can't rely on the browser history: after
+		// checkout it ends in checkout, and after Back from the picker it ends in the picker.
+		// Other steps keep the default Back, shown only when there is a previous step.
+		const backDestinations: Partial< Record< string, string > > = {
+			[ STEPS.EDUCATION_SITE_PICKER.slug ]: STEPS.NEW_OR_EXISTING_SITE.slug,
+			[ STEPS.NEW_OR_EXISTING_SITE.slug ]: STEPS.EDUCATION_STUDENT_VALIDATION.slug,
+		};
+		const backDestination = currentStepSlug ? backDestinations[ currentStepSlug ] : undefined;
+		const goBack = backDestination
+			? () => navigate( backDestination as typeof currentStepSlug )
+			: undefined;
 
 		return { submit, goBack };
 	},
