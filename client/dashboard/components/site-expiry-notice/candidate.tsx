@@ -81,9 +81,9 @@ export function useSiteExpiryNoticeCandidate(): SiteExpiryNoticeCandidate | null
 				recordTracksEvent={ recordTracksEvent }
 				viewOtherPlansUrl={ getSitePlanUpgradeUrl( site ) }
 				// Return to the overview, where the next step shows first. Only plans with
-				// backups can finish the flow by restoring one.
+				// self-serve backups (Business and higher) can finish the flow by restoring one.
 				renewPlanUrl={ getSitePlanUpgradeUrl( site, {
-					feature: DotcomFeatures.BACKUPS,
+					feature: DotcomFeatures.BACKUPS_SELF_SERVE,
 					redirectTo: dashboardLinkWithBackport( `/sites/${ site.slug }` ),
 				} ) }
 				restoreBackupUrl={ getBackupUrl( site ) }
