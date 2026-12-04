@@ -3,13 +3,16 @@ import { useMcpTracksAudienceProps } from '../../../../me/mcp/tracks';
 import { useAnalytics } from '../../../app/analytics';
 import type { RecordTracksEvent } from './types';
 
-export function useRecordMcpTracksEvent(): RecordTracksEvent {
-	const { recordTracksEvent } = useAnalytics();
+export function useWithMcpAudienceProps( record: RecordTracksEvent ): RecordTracksEvent {
 	const { is_a11n, is_test } = useMcpTracksAudienceProps();
 
 	return useCallback(
-		( eventName, properties ) =>
-			recordTracksEvent( eventName, { ...properties, is_a11n, is_test } ),
-		[ recordTracksEvent, is_a11n, is_test ]
+		( eventName, properties ) => record( eventName, { ...properties, is_a11n, is_test } ),
+		[ record, is_a11n, is_test ]
 	);
+}
+
+export function useRecordMcpTracksEvent(): RecordTracksEvent {
+	const { recordTracksEvent } = useAnalytics();
+	return useWithMcpAudienceProps( recordTracksEvent );
 }
