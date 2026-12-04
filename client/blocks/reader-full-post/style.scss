@@ -793,6 +793,8 @@ $reader-full-post-desktop-min: $reader-full-post-sidebar-width + $reader-full-po
 
 .reader-full-post__header-site-name-link,
 .reader-full-post__header-site-name-link:visited,
+.reader-full-post__header-author-link,
+.reader-full-post__header-author-link:visited,
 .reader-full-post__header-date-link,
 .reader-full-post__header-date-link:visited {
 	color: var( --color-text-subtle );
@@ -992,6 +994,11 @@ $reader-full-post-desktop-min: $reader-full-post-sidebar-width + $reader-full-po
 				margin-right: 20px;
 				color: var( --color-text-subtle );
 				display: inline-block;
+			}
+			.reader-full-post__header-author-link {
+				display: inline-block;
+				line-height: 1.6;
+				margin-inline-end: 20px;
 			}
 			.reader-full-post__header-date {
 				margin-right: 0;
