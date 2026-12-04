@@ -56,11 +56,6 @@ export interface OverviewCardProps {
 	shouldUseRouterLink?: boolean;
 
 	bottom?: ReactNode;
-
-	/**
-	 * A control below the card's content, outside its link, so it acts on its own.
-	 */
-	action?: ReactNode;
 	onClick?: () => void;
 }
 
@@ -79,7 +74,6 @@ export default function OverviewCard( {
 	upsellFeatureId,
 	shouldUseRouterLink = true,
 	bottom,
-	action,
 	onClick,
 }: OverviewCardProps ) {
 	const { recordTracksEvent } = useAnalytics();
@@ -282,7 +276,6 @@ export default function OverviewCard( {
 				[ `dashboard-overview-card--${ intent }` ]: intent,
 				'dashboard-overview-card--disabled': isLoading || disabled,
 				'dashboard-overview-card--has-bottom': bottom,
-				'dashboard-overview-card--has-action': action,
 				'dashboard-overview-card--has-progress': !! progress?.max,
 			} ) }
 		>
@@ -303,7 +296,6 @@ export default function OverviewCard( {
 						/>
 					) ) }
 				{ renderContent() }
-				{ action && <div className="dashboard-overview-card__action">{ action }</div> }
 				{ bottom && (
 					<>
 						<Divider style={ { color: 'var(--dashboard-header__divider-color)' } } />

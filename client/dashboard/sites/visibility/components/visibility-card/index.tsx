@@ -117,24 +117,29 @@ function VisibilityCardPreview( { site, shareUrl }: { site: Site; shareUrl?: str
 		<OverviewCard
 			{ ...CARD_PROPS }
 			heading={ __( 'Coming soon' ) }
-			description={ __( 'Visitors see a Coming Soon page.' ) }
-			link={ getSiteVisibilityURL( site ) }
-			action={
-				shareUrl && (
-					<Button
-						variant="primary"
-						size="compact"
-						onClick={ () => {
-							navigator.clipboard.writeText( shareUrl );
-							createSuccessNotice( __( 'Copied the share link to clipboard.' ), {
-								type: 'snackbar',
-							} );
-						} }
-					>
-						{ __( 'Copy share link' ) }
-					</Button>
-				)
+			description={
+				<>
+					{ __( 'Visitors see a Coming Soon page.' ) }{ ' ' }
+					{ shareUrl && (
+						<Button
+							style={ { fontSize: 'inherit' } }
+							variant="link"
+							onClick={ ( event ) => {
+								// The button sits inside the card's link: don't follow it or count a card click.
+								event.preventDefault();
+								event.stopPropagation();
+								navigator.clipboard.writeText( shareUrl );
+								createSuccessNotice( __( 'Copied the share link to clipboard.' ), {
+									type: 'snackbar',
+								} );
+							} }
+						>
+							{ __( 'Copy share link' ) }
+						</Button>
+					) }
+				</>
 			}
+			link={ getSiteVisibilityURL( site ) }
 		/>
 	);
 }
