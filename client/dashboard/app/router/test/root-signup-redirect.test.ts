@@ -25,6 +25,8 @@ function runRootGuard( pathname: string ) {
 }
 
 function replyWithNoAgency() {
+	// The dashboard asks twice before sending a user to signup.
+	nock( API_ROOT ).get( '/wpcom/v2/agency' ).query( true ).reply( 200, { is_client_user: false } );
 	nock( API_ROOT ).get( '/wpcom/v2/agency' ).query( true ).reply( 200, { is_client_user: false } );
 }
 

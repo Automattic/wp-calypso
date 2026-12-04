@@ -17,12 +17,12 @@ export type RootRouterContext = {
 };
 
 async function loadAgency() {
-	const cached = queryClient.getQueryData( agencyQuery().queryKey );
-	// A cached "no agency" answer can predate signing up, so check it again before acting on it.
-	if ( cached && ! cached.isClientUser && ! cached.hasAgency ) {
-		return queryClient.fetchQuery( { ...agencyQuery(), staleTime: 0 } );
+	const agency = await queryClient.ensureQueryData( agencyQuery() );
+	if ( agency.isClientUser || agency.hasAgency ) {
+		return agency;
 	}
-	return queryClient.ensureQueryData( agencyQuery() );
+	// A cached "no agency" answer can predate signing up, so check it again before acting on it.
+	return queryClient.fetchQuery( { ...agencyQuery(), staleTime: 0 } );
 }
 
 export const rootRoute = createRootRouteWithContext< RootRouterContext >()( {
