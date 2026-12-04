@@ -47,7 +47,7 @@ import {
 import getSiteOption from 'calypso/state/sites/selectors/get-site-option';
 import { renderHookWithProvider } from 'calypso/test-helpers/testing-library';
 import { useRecordSignupComplete } from '../../../../hooks/use-record-signup-complete';
-import siteMigrationFlow, { readFlowContext } from '../site-migration-flow';
+import siteMigrationFlow, { freshQuery, readFlowContext } from '../site-migration-flow';
 import type { ReactNode } from 'react';
 // we need to save the original object for later to not affect tests from other files
 const originalLocation = window.location;
@@ -3038,6 +3038,32 @@ describe( 'readFlowContext', () => {
 			[ 'for an unknown platform', { platform: 'unknown' } ],
 		] )( 'is false %s', ( _, query ) => {
 			expect( read( query ).isManualImport ).toBe( false );
+		} );
+	} );
+} );
+
+describe( 'freshQuery', () => {
+	it( 'blanks the flow’s own params', () => {
+		expect( freshQuery() ).toEqual( {
+			from: '',
+			platform: 'unknown',
+			manualPlatform: '',
+			host: '',
+			isWpcom: '',
+			action: '',
+			start: '',
+		} );
+	} );
+
+	it( 'keeps the params it is given', () => {
+		expect( freshQuery( { from: 'https://example.com', manualPlatform: 'wordpress' } ) ).toEqual( {
+			from: 'https://example.com',
+			platform: 'unknown',
+			manualPlatform: 'wordpress',
+			host: '',
+			isWpcom: '',
+			action: '',
+			start: '',
 		} );
 	} );
 } );
