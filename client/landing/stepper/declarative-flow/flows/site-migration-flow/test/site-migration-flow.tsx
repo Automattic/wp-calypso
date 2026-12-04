@@ -47,7 +47,7 @@ import {
 import getSiteOption from 'calypso/state/sites/selectors/get-site-option';
 import { renderHookWithProvider } from 'calypso/test-helpers/testing-library';
 import { useRecordSignupComplete } from '../../../../hooks/use-record-signup-complete';
-import siteMigrationFlow from '../site-migration-flow';
+import siteMigrationFlow, { readFlowContext } from '../site-migration-flow';
 import type { ReactNode } from 'react';
 // we need to save the original object for later to not affect tests from other files
 const originalLocation = window.location;
@@ -1164,6 +1164,24 @@ describe( 'Site Migration Flow', () => {
 			} );
 
 			it.each( [
+				[ 'a WordPress.com source', '&isWpcom=true', true ],
+				[ 'a self-hosted source', '', false ],
+			] )( 'tells the site checks whether it has %s', ( _, isWpcom, expected ) => {
+				const { result } = renderHookWithProvider( () => siteMigrationFlow.useStepsProps(), {
+					wrapper: ( { children } ) => (
+						<MemoryRouter
+							initialEntries={ [
+								`/setup/site-migration/site-migration-check?from=https://example.com&platform=wordpress${ isWpcom }`,
+							] }
+						>
+							{ children }
+						</MemoryRouter>
+					),
+				} );
+				expect( result.current[ STEPS.SITE_MIGRATION_CHECK.slug ].isWPcomSource ).toBe( expected );
+			} );
+
+			it.each( [
 				[ 'Simple', {}, false, true ],
 				[ 'Atomic', { jetpack: true, options: { is_wpcom_atomic: true } }, false, true ],
 				[ 'Atomic flag', { jetpack: true, is_wpcom_atomic: true }, false, true ],
@@ -1441,7 +1459,7 @@ describe( 'Site Migration Flow', () => {
 				const destination = runNavigation( {
 					from: STEPS.SITE_MIGRATION_CHECK,
 					dependencies: { action: 'continue', from: 'https://example.com', platform: 'wordpress' },
-					query: { platform: 'wordpress', isWpcom: 'true' },
+					query: { from: 'https://example.com', platform: 'wordpress', isWpcom: 'true' },
 				} );
 				expect( destination ).toMatchDestination( { step: STEPS.SITE_MIGRATION_IDENTIFY } );
 			} );
@@ -1714,6 +1732,7 @@ describe( 'Site Migration Flow', () => {
 						}
 					);
 					expect( props.current[ STEPS.SITE_MIGRATION_CHECK.slug ] ).toEqual( {
+						isWPcomSource: false,
 						copySiteEligibility: 'ineligible',
 						canUseAsDestination: false,
 						destinationSiteSlug: 'example.wordpress.com',
@@ -1920,6 +1939,7 @@ describe( 'Site Migration Flow', () => {
 					wrapper: MemoryRouter,
 				} );
 				expect( props.current[ STEPS.SITE_MIGRATION_CHECK.slug ] ).toEqual( {
+					isWPcomSource: false,
 					copySiteEligibility: 'ineligible',
 					canUseAsDestination: false,
 					destinationSiteSlug: destination.siteSlug,
@@ -2903,6 +2923,121 @@ describe( 'Site Migration Flow', () => {
 					},
 				} );
 			} );
+		} );
+	} );
+} );
+
+const read = ( query: Record< string, string > ) => readFlowContext( new URLSearchParams( query ) );
+
+describe( 'readFlowContext', () => {
+	it( 'defaults an empty query', () => {
+		expect( read( {} ) ).toEqual( {
+			from: null,
+			platform: 'unknown',
+			action: null,
+			host: undefined,
+			sourceHostname: '',
+			isWPSource: false,
+			isWPcomSource: false,
+			isManualImport: false,
+			isSelfHostedMigration: false,
+		} );
+	} );
+
+	it( 'reads the source and its host', () => {
+		expect(
+			read( { from: 'https://example.com', platform: 'wordpress', host: 'bluehost' } )
+		).toMatchObject( {
+			from: 'https://example.com',
+			platform: 'wordpress',
+			host: 'bluehost',
+			sourceHostname: 'example.com',
+		} );
+	} );
+
+	it( 'treats an empty platform or host as missing', () => {
+		expect( read( { platform: '', host: '' } ) ).toMatchObject( {
+			platform: 'unknown',
+			host: undefined,
+		} );
+	} );
+
+	it( 'only reads a hostname from a web address', () => {
+		expect( read( { from: 'ftp://example.com' } ).sourceHostname ).toBe( '' );
+	} );
+
+	describe( 'isWPSource', () => {
+		it.each( [
+			[ 'a self-hosted site', { from: 'https://example.com', platform: 'wordpress' } ],
+			[
+				'a WordPress.com site',
+				{ from: 'https://example.wordpress.com', platform: 'wordpress', isWpcom: 'true' },
+			],
+		] )( 'is true for %s', ( _, query ) => {
+			expect( read( query ).isWPSource ).toBe( true );
+		} );
+
+		it.each( [
+			[ 'without a source', { platform: 'wordpress' } ],
+			[ 'for another platform', { from: 'https://example.com', platform: 'wix' } ],
+		] )( 'is false %s', ( _, query ) => {
+			expect( read( query ).isWPSource ).toBe( false );
+		} );
+	} );
+
+	describe( 'isWPcomSource', () => {
+		it( 'is true for a WordPress.com site', () => {
+			expect(
+				read( { from: 'https://example.wordpress.com', platform: 'wordpress', isWpcom: 'true' } )
+					.isWPcomSource
+			).toBe( true );
+		} );
+
+		it.each( [
+			[ 'for a self-hosted site', { from: 'https://example.com', platform: 'wordpress' } ],
+			[ 'without a source', { platform: 'wordpress', isWpcom: 'true' } ],
+			[
+				'for another platform',
+				{ from: 'https://example.wordpress.com', platform: 'wix', isWpcom: 'true' },
+			],
+		] )( 'is false %s', ( _, query ) => {
+			expect( read( query ).isWPcomSource ).toBe( false );
+		} );
+	} );
+
+	describe( 'isSelfHostedMigration', () => {
+		it( 'is true for a self-hosted WordPress site', () => {
+			expect(
+				read( { from: 'https://example.com', platform: 'wordpress' } ).isSelfHostedMigration
+			).toBe( true );
+		} );
+
+		it.each( [
+			[
+				'for a WordPress.com site',
+				{ from: 'https://example.wordpress.com', platform: 'wordpress', isWpcom: 'true' },
+			],
+			[ 'for an import', { from: 'https://example.com', platform: 'wordpress', action: 'import' } ],
+			[ 'for another platform', { from: 'https://example.com', platform: 'wix' } ],
+		] )( 'is false %s', ( _, query ) => {
+			expect( read( query ).isSelfHostedMigration ).toBe( false );
+		} );
+	} );
+
+	describe( 'isManualImport', () => {
+		it.each( [
+			[ 'for an import', { from: 'https://example.com', platform: 'wordpress', action: 'import' } ],
+			[ 'for a platform picked without a source', { platform: 'wix' } ],
+		] )( 'is true %s', ( _, query ) => {
+			expect( read( query ).isManualImport ).toBe( true );
+		} );
+
+		it.each( [
+			[ 'for another platform with a source', { from: 'https://example.com', platform: 'wix' } ],
+			[ 'for WordPress without a source', { platform: 'wordpress' } ],
+			[ 'for an unknown platform', { platform: 'unknown' } ],
+		] )( 'is false %s', ( _, query ) => {
+			expect( read( query ).isManualImport ).toBe( false );
 		} );
 	} );
 } );
