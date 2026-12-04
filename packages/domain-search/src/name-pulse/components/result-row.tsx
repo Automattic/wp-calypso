@@ -3,7 +3,7 @@ import { Button, Tooltip, __experimentalText as Text } from '@wordpress/componen
 import { useViewportMatch } from '@wordpress/compose';
 import { createInterpolateElement } from '@wordpress/element';
 import { sprintf } from '@wordpress/i18n';
-import { arrowRight, caution, cart as cartIcon, envelope, plus } from '@wordpress/icons';
+import { arrowRight, caution, cart as cartIcon, plus } from '@wordpress/icons';
 import { useI18n } from '@wordpress/react-i18n';
 import clsx from 'clsx';
 import { useEffect, useMemo, type ReactNode } from 'react';
@@ -205,7 +205,10 @@ export const NamePulseResultRow = ( {
 	// A failed check leaves the row on its badge alone: no price, and no skeleton
 	// waiting for one that is not coming.
 	const isPremiumPriceMissing = needsPremiumPrice && ! realtimeVerdict;
-	const showPremiumBadge = isAvailable && isPremium;
+	// Bought through support rather than online, as on the classic page. Rare enough
+	// to go without a badge: the cart button explains it in a dialog instead.
+	const isRestrictedPremium = !! row.is_price_limit_exceeded;
+	const showPremiumBadge = isAvailable && isPremium && ! isRestrictedPremium;
 	// TLDs with special requirements are rarely registered, so the requirements
 	// stay off the row and are confirmed in a dialog before the name goes to the cart.
 	const {
@@ -225,17 +228,11 @@ export const NamePulseResultRow = ( {
 	} = useNamePulseCartToggle( row, position, getRendered, row.policy_notices );
 	const isMutating = !! useIsMutating();
 	const showContinue = inCart && !! config.showContinueCtaInCart;
-	// Bought through support rather than online, as on the classic page.
-	const isRestrictedPremium = !! row.is_price_limit_exceeded;
 	let cartButtonLabel: string = __( 'Add to cart' );
 	let cartButtonIcon = cartIcon;
 	let cartButtonPressed: boolean | 'mixed' | undefined = inCart;
 
-	if ( isRestrictedPremium ) {
-		cartButtonLabel = __( 'Interested in this domain? Contact support' );
-		cartButtonIcon = envelope;
-		cartButtonPressed = undefined;
-	} else if ( showContinue ) {
+	if ( showContinue ) {
 		cartButtonLabel = __( 'Continue' );
 		cartButtonIcon = arrowRight;
 		cartButtonPressed = 'mixed';
@@ -310,7 +307,7 @@ export const NamePulseResultRow = ( {
 				) }
 				{ showPremiumBadge && (
 					<span className="name-pulse-row__badges">
-						<NamePulsePremiumBadge isRestricted={ isRestrictedPremium } />
+						<NamePulsePremiumBadge />
 					</span>
 				) }
 			</span>
@@ -345,8 +342,8 @@ export const NamePulseResultRow = ( {
 						/>
 					</Tooltip>
 				) }
-				{ /* One button for adding, continuing and contacting support, so it
-				     keeps focus when the result goes to the cart or turns out restricted. */ }
+				{ /* One button for adding and continuing, so it keeps focus when the
+				     result goes to the cart or turns out restricted. */ }
 				{ isAvailable && ! error && (
 					<Button
 						className="name-pulse-row__cart"

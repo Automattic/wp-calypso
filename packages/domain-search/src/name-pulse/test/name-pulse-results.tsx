@@ -1153,10 +1153,12 @@ describe( 'NamePulseResults', () => {
 		);
 	} );
 
-	it( 'offers support instead of the cart on the exact-match card of a premium domain over the price limit', async () => {
+	it( 'offers support in a dialog when the exact-match card of a premium domain over the price limit is added', async () => {
+		const onAddItem = vi.fn();
 		render(
 			<NamePulseTestSearch
 				query="icecream.co"
+				cart={ buildCart( { onAddItem } ) }
 				domainAvailability={ async ( domainName ) =>
 					buildAvailability( {
 						domain_name: domainName,
@@ -1173,18 +1175,23 @@ describe( 'NamePulseResults', () => {
 
 		const card = within( await findExactMatchCard() );
 
-		expect( card.getByText( 'Premium' ) ).toBeVisible();
+		expect( card.queryByText( 'Premium' ) ).not.toBeInTheDocument();
 		expect( card.queryByText( "It's available!" ) ).not.toBeInTheDocument();
-		expect(
-			card.getByRole( 'link', { name: 'Interested in this domain? Contact support' } )
-		).toHaveAttribute( 'href', 'https://wordpress.com/help/contact' );
-		expect( card.queryByRole( 'button', { name: 'Add to cart' } ) ).not.toBeInTheDocument();
 		expect(
 			screen.getByText(
 				"This premium domain is currently not available at WordPress.com. Please contact support if you're interested in this domain."
 			)
 		).toBeInTheDocument();
 		expect( screen.queryByText( 'icecream.co is available.' ) ).not.toBeInTheDocument();
+
+		await userEvent.click( card.getByRole( 'button', { name: 'Add to cart' } ) );
+
+		const dialog = await screen.findByRole( 'dialog', { name: 'icecream.co' } );
+		expect( within( dialog ).getByRole( 'link', { name: 'Contact support' } ) ).toHaveAttribute(
+			'href',
+			'https://wordpress.com/help/contact'
+		);
+		expect( onAddItem ).not.toHaveBeenCalled();
 	} );
 
 	it( 'opens support in place from the exact-match card when the page provides it', async () => {
@@ -1208,9 +1215,9 @@ describe( 'NamePulseResults', () => {
 		);
 
 		const card = within( await findExactMatchCard() );
-		await userEvent.click(
-			card.getByRole( 'button', { name: 'Interested in this domain? Contact support' } )
-		);
+		await userEvent.click( card.getByRole( 'button', { name: 'Add to cart' } ) );
+		const dialog = await screen.findByRole( 'dialog', { name: 'icecream.co' } );
+		await userEvent.click( within( dialog ).getByRole( 'button', { name: 'Contact support' } ) );
 
 		expect( onContactSupportClick ).toHaveBeenCalledWith( 'icecream.co' );
 	} );

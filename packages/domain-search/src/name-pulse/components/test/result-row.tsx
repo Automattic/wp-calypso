@@ -297,7 +297,7 @@ describe( 'NamePulseResultRow', () => {
 		expect( screen.queryByText( '$35' ) ).not.toBeInTheDocument();
 	} );
 
-	it( 'offers support in a dialog instead of the cart for a premium exact match over the price limit', async () => {
+	it( 'offers support in a dialog when the cart button of a premium exact match over the price limit is clicked', async () => {
 		const onAddItem = vi.fn();
 		renderRow(
 			buildPremiumResult(),
@@ -309,12 +309,9 @@ describe( 'NamePulseResultRow', () => {
 		);
 
 		expect( await screen.findByText( '$3,500' ) ).toBeInTheDocument();
-		expect( screen.getByText( 'Premium' ) ).toBeInTheDocument();
+		expect( screen.queryByText( 'Premium' ) ).not.toBeInTheDocument();
 
-		const cartButton = screen.getByRole( 'button', {
-			name: 'Interested in this domain? Contact support',
-		} );
-		expect( screen.queryByRole( 'button', { name: 'Add to cart' } ) ).not.toBeInTheDocument();
+		const cartButton = screen.getByRole( 'button', { name: 'Add to cart' } );
 		await userEvent.click( cartButton );
 
 		const dialog = await screen.findByRole( 'dialog', { name: 'icecream.co' } );
@@ -343,9 +340,8 @@ describe( 'NamePulseResultRow', () => {
 			{ onContactSupportClick }
 		);
 
-		await userEvent.click(
-			await screen.findByRole( 'button', { name: 'Interested in this domain? Contact support' } )
-		);
+		expect( await screen.findByText( '$3,500' ) ).toBeInTheDocument();
+		await userEvent.click( screen.getByRole( 'button', { name: 'Add to cart' } ) );
 		const dialog = await screen.findByRole( 'dialog', { name: 'icecream.co' } );
 
 		expect( within( dialog ).queryByRole( 'link' ) ).not.toBeInTheDocument();
@@ -371,13 +367,6 @@ describe( 'NamePulseResultRow', () => {
 
 		const dialog = await screen.findByRole( 'dialog', { name: 'gelato.io' } );
 		expect( within( dialog ).getByRole( 'link', { name: 'Contact support' } ) ).toBeVisible();
-		// The modal hides the rest of the page from the accessibility tree.
-		expect(
-			screen.getByRole( 'button', {
-				name: 'Interested in this domain? Contact support',
-				hidden: true,
-			} )
-		).toBeInTheDocument();
 		expect( fetcher ).toHaveBeenCalledWith( 'gelato.io' );
 		expect( onAddItem ).not.toHaveBeenCalled();
 	} );
