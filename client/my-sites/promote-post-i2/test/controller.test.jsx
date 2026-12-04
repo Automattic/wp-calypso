@@ -1,38 +1,38 @@
 /**
  * @vitest-environment jsdom
  */
-import page from '@automattic/calypso-router';
 import { vi } from 'vitest';
+import CampaignItemPage from '../components/campaign-item-page';
 import { campaignDetails, promotedPosts } from '../controller';
-
-vi.mock( '@automattic/calypso-router', () => ( { default: { redirect: vi.fn() } } ) );
+import PromotedPostsRedesignI2 from '../main';
 
 describe( 'Blaze controller ID guards', () => {
-	beforeEach( () => vi.clearAllMocks() );
-
-	test.each( [
-		[ campaignDetails, { campaignId: '..%2Ffoo', site: 'example.com' }, '/campaigns/example.com' ],
-		[ promotedPosts, { receiptId: 'x\\..\\foo', site: 'example.com' }, '/payments/example.com' ],
-	] )( 'redirects instead of rendering a non-numeric ID', ( controller, params, target ) => {
+	const run = ( controller, params ) => {
 		const context = { params };
 		const next = vi.fn();
 		controller( context, next );
-		expect( page.redirect ).toHaveBeenCalledWith(
-			expect.stringMatching( new RegExp( `${ target }$` ) )
-		);
-		expect( context.primary ).toBeUndefined();
-		expect( next ).not.toHaveBeenCalled();
+		expect( next ).toHaveBeenCalled();
+		return context.primary;
+	};
+
+	test( 'shows the campaigns list instead of a non-numeric campaign', () => {
+		const primary = run( campaignDetails, { campaignId: '..%2Ffoo', site: 'example.com' } );
+		expect( primary.type ).toBe( PromotedPostsRedesignI2 );
+		expect( primary.props.tab ).toBe( 'campaigns' );
+	} );
+
+	test( 'shows a numeric campaign', () => {
+		const primary = run( campaignDetails, { campaignId: '123', site: 'example.com' } );
+		expect( primary.type ).toBe( CampaignItemPage );
+		expect( primary.props.campaignId ).toBe( '123' );
 	} );
 
 	test.each( [
-		[ campaignDetails, { campaignId: '123', site: 'example.com' } ],
-		[ promotedPosts, { receiptId: '456', site: 'example.com' } ],
-	] )( 'renders a numeric ID', ( controller, params ) => {
-		const context = { params };
-		const next = vi.fn();
-		controller( context, next );
-		expect( page.redirect ).not.toHaveBeenCalled();
-		expect( context.primary ).toBeDefined();
-		expect( next ).toHaveBeenCalled();
+		[ 'x\\..\\foo', undefined ],
+		[ '456', '456' ],
+	] )( 'passes receipt %s to the payments tab as %s', ( receiptId, expected ) => {
+		const primary = run( promotedPosts, { receiptId, site: 'example.com' } );
+		expect( primary.props.tab ).toBe( 'payments' );
+		expect( primary.props.receiptId ).toBe( expected );
 	} );
 } );
