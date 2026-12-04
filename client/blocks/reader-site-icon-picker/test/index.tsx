@@ -4,8 +4,12 @@
 import { uploadAndSetSiteIcon } from '@automattic/api-core';
 import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { applyMiddleware, createStore } from 'redux';
+import { thunk } from 'redux-thunk';
 import { vi } from 'vitest';
 import * as notices from 'calypso/state/notices/actions';
+import initialReducer from 'calypso/state/reducer';
+import { requestSite } from 'calypso/state/sites/actions';
 import { renderWithProvider } from 'calypso/test-helpers/testing-library';
 import { ReaderSiteIconOrPicker } from '../index';
 
@@ -29,6 +33,20 @@ vi.mock( 'calypso/components/site-icon-with-picker', () => ( {
 
 const SITE_ID = 123;
 
+// The refresh after a save comes back with the new icon, as the real request would.
+vi.mock( 'calypso/state/sites/actions', async ( importOriginal ) => {
+	const actual = await importOriginal< typeof import( 'calypso/state/sites/actions' ) >();
+	return {
+		...actual,
+		requestSite: vi.fn( ( siteId: number ) =>
+			actual.receiveSite( {
+				ID: siteId,
+				icon: { media_id: 55, img: 'https://example.com/new.png' },
+			} )
+		),
+	};
+} );
+
 function stateFor( { canManage, iconMediaId }: { canManage: boolean; iconMediaId?: number } ) {
 	return {
 		currentUser: { capabilities: { [ SITE_ID ]: { manage_options: canManage } } },
@@ -47,12 +65,14 @@ function stateFor( { canManage, iconMediaId }: { canManage: boolean; iconMediaId
 }
 
 function renderHeaderIcon( state: ReturnType< typeof stateFor > ) {
-	return renderWithProvider(
+	const store = createStore( initialReducer, state, applyMiddleware( thunk ) );
+	renderWithProvider(
 		<ReaderSiteIconOrPicker siteId={ SITE_ID } size={ 116 }>
 			<span>Fallback icon</span>
 		</ReaderSiteIconOrPicker>,
-		{ initialState: state }
+		{ store }
 	);
+	return { store };
 }
 
 describe( 'ReaderSiteIconOrPicker', () => {
@@ -81,16 +101,21 @@ describe( 'ReaderSiteIconOrPicker', () => {
 		expect( screen.queryByRole( 'button', { name: 'Add a site icon' } ) ).not.toBeInTheDocument();
 	} );
 
-	it( 'uploads the chosen file and confirms with a notice', async () => {
+	it( 'uploads the chosen file, confirms with a notice and refreshes the site', async () => {
 		const user = userEvent.setup();
 		const successSpy = vi.spyOn( notices, 'successNotice' );
 		vi.mocked( uploadAndSetSiteIcon ).mockResolvedValue( 55 );
 
-		renderHeaderIcon( stateFor( { canManage: true } ) );
+		const { store } = renderHeaderIcon( stateFor( { canManage: true } ) );
 		await user.click( screen.getByRole( 'button', { name: 'Add a site icon' } ) );
 
 		await waitFor( () => expect( successSpy ).toHaveBeenCalled() );
 		expect( uploadAndSetSiteIcon ).toHaveBeenCalledWith( SITE_ID, expect.any( File ) );
+		expect( requestSite ).toHaveBeenCalledWith( SITE_ID );
+		expect( store.getState().sites.items[ SITE_ID ].icon.media_id ).toBe( 55 );
+		// The picker stays, showing the new icon, rather than swapping back to the cached fallback.
+		expect( screen.getByRole( 'button', { name: 'Add a site icon' } ) ).toBeVisible();
+		expect( screen.queryByText( 'Fallback icon' ) ).not.toBeInTheDocument();
 	} );
 
 	it( 'shows an error notice and keeps the picker when the save fails', async () => {

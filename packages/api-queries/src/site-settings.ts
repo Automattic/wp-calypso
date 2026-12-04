@@ -7,6 +7,7 @@ import {
 } from '@automattic/api-core';
 import { queryOptions, mutationOptions } from '@tanstack/react-query';
 import { queryClient } from './query-client';
+import { readSiteQuery } from './read-site';
 import { siteQueryFilter } from './site';
 import type { SiteSettings } from '@automattic/api-core';
 
@@ -64,6 +65,9 @@ export const siteIconMutation = ( siteId: number ) =>
 		mutationFn: ( file: File ) => uploadAndSetSiteIcon( siteId, file ),
 		onSuccess: () => {
 			queryClient.invalidateQueries( siteQueryFilter( siteId ) );
+			queryClient.invalidateQueries( { queryKey: siteSettingsQuery( siteId ).queryKey } );
+			// The Reader's site header reads the icon from here, and caches it for a day.
+			queryClient.invalidateQueries( { queryKey: readSiteQuery( siteId ).queryKey } );
 		},
 	} );
 

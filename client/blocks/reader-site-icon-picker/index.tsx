@@ -9,6 +9,7 @@ import { errorNotice, successNotice } from 'calypso/state/notices/actions';
 import { useRecordReaderTracksEvent } from 'calypso/state/reader/analytics/useRecordReaderTracksEvent';
 import { canCurrentUser } from 'calypso/state/selectors/can-current-user';
 import getSiteIconId from 'calypso/state/selectors/get-site-icon-id';
+import { requestSite } from 'calypso/state/sites/actions';
 import './style.scss';
 
 function useCanAddSiteIcon( siteId?: number | null ): boolean {
@@ -25,6 +26,7 @@ function useCanAddSiteIcon( siteId?: number | null ): boolean {
 interface ReaderSiteIconPickerProps {
 	siteId: number;
 	size: number;
+	onPick: () => void;
 }
 
 interface ReaderSiteIconOrPickerProps {
@@ -39,15 +41,24 @@ interface ReaderSiteIconOrPickerProps {
  */
 export function ReaderSiteIconOrPicker( { siteId, size, children }: ReaderSiteIconOrPickerProps ) {
 	const canAddSiteIcon = useCanAddSiteIcon( siteId );
+	// Once a file is picked, keep the picker and its preview of the new icon in place, even after
+	// the refreshed site reports an icon. The header's own icon may still be the cached one.
+	const [ pickedSiteId, setPickedSiteId ] = useState< number | null >( null );
 
-	if ( siteId && canAddSiteIcon ) {
-		return <ReaderSiteIconPicker siteId={ siteId } size={ size } />;
+	if ( siteId && ( canAddSiteIcon || pickedSiteId === siteId ) ) {
+		return (
+			<ReaderSiteIconPicker
+				siteId={ siteId }
+				size={ size }
+				onPick={ () => setPickedSiteId( siteId ) }
+			/>
+		);
 	}
 
 	return <>{ children }</>;
 }
 
-function ReaderSiteIconPicker( { siteId, size }: ReaderSiteIconPickerProps ) {
+function ReaderSiteIconPicker( { siteId, size, onPick }: ReaderSiteIconPickerProps ) {
 	const translate = useTranslate();
 	const dispatch = useDispatch();
 	const recordTracksEvent = useRecordReaderTracksEvent();
@@ -62,9 +73,12 @@ function ReaderSiteIconPicker( { siteId, size }: ReaderSiteIconPickerProps ) {
 
 	const onSelect = ( file: File ) => {
 		setSelectedFile( file );
+		onPick();
 		recordTracksEvent( 'calypso_reader_site_icon_picker_save', { blog_id: siteId } );
 		mutate( file, {
 			onSuccess: () => {
+				// Refresh the site in Redux, so the picker is gone the next time the site is opened.
+				dispatch( requestSite( siteId ) );
 				recordTracksEvent( 'calypso_reader_site_icon_picker_saved', { blog_id: siteId } );
 				dispatch( successNotice( translate( 'Site icon updated.' ), { duration: 5000 } ) );
 			},
