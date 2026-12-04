@@ -267,7 +267,14 @@ export function DateRangeContent( props: DateRangeContentProps ) {
 				</HStack>
 			) }
 
-			<HStack as="div" spacing={ 4 } justify="flex-start" className="daterange-body" wrap={ false }>
+			<HStack
+				as="div"
+				spacing={ 4 }
+				justify="flex-start"
+				alignment="top"
+				className="daterange-body"
+				wrap={ false }
+			>
 				{ ! isSmall && (
 					<PresetsListbox
 						labelId={ desktopLabelId }
