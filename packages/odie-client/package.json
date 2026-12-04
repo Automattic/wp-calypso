@@ -55,7 +55,7 @@
 		"@automattic/urls": "workspace:^",
 		"@automattic/zendesk-client": "workspace:^",
 		"@tanstack/react-query": "^5.83.0",
-		"@wordpress/api-fetch": "8.2.0",
+		"@wordpress/api-fetch": "8.3.0",
 		"@wordpress/components": "catalog:",
 		"@wordpress/data": "catalog:",
 		"@wordpress/element": "catalog:",

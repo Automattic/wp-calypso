@@ -67,9 +67,9 @@
 		"@wordpress/base-styles": "catalog:",
 		"@wordpress/components": "catalog:",
 		"@wordpress/compose": "catalog:",
-		"@wordpress/date": "6.2.0",
+		"@wordpress/date": "6.3.0",
 		"@wordpress/element": "catalog:",
-		"@wordpress/html-entities": "5.2.0",
+		"@wordpress/html-entities": "5.3.0",
 		"@wordpress/i18n": "catalog:",
 		"@wordpress/icons": "catalog:",
 		"@wordpress/primitives": "catalog:",
@@ -77,7 +77,7 @@
 		"@wordpress/react-i18n": "catalog:",
 		"@wordpress/ui": "catalog:",
 		"@wordpress/url": "catalog:",
-		"@wordpress/warning": "4.2.0",
+		"@wordpress/warning": "4.3.0",
 		"canvas-confetti": "^1.6.0",
 		"clsx": "^2.1.1",
 		"colord": "2.9.4",
@@ -91,7 +91,7 @@
 		"utility-types": "^3.10.0"
 	},
 	"peerDependencies": {
-		"@wordpress/data": "^11.2.0",
+		"@wordpress/data": "^11.3.0",
 		"react": "^18.3.1 || ^19.0.0",
 		"react-dom": "^18.3.1 || ^19.0.0"
 	},
