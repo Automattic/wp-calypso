@@ -49,10 +49,11 @@ a.dataviews-url-field {
 		padding-inline: #{$grid-unit-20} !important;
 	}
 
-	// Tables inset their rows with a leading cell, which also draws the scroll fade.
+	// Tables inset their rows with a leading cell, which also draws the scroll fade; its ramp must fit the cell.
 	.dataviews-view-table tr::before {
 		width: $grid-unit-20;
 		min-width: $grid-unit-20;
+		--wpds-dimension-padding-2xl: #{$grid-unit-20};
 	}
 
 	.dataviews-view-table tr td:first-child,

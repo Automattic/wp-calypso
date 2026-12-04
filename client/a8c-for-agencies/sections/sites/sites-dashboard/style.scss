@@ -42,15 +42,17 @@
 		}
 	}
 
-	// DataViews insets rows with edge cells, which also draw the scroll fades.
+	// DataViews insets rows with edge cells, which also draw the scroll fades; their ramp must fit the cell.
 	.dataviews-view-table tr::before,
 	.dataviews-view-table:not(.has-actions) tr::after {
 		width: 16px;
 		min-width: 16px;
+		--wpds-dimension-padding-2xl: 16px;
 
 		@media ( min-width: $break-small ) {
 			width: 64px;
 			min-width: 64px;
+			--wpds-dimension-padding-2xl: 24px;
 		}
 	}
 

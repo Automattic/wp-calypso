@@ -587,10 +587,11 @@ html {
 			}
 		}
 
-		// DataViews insets rows with a leading cell, which also draws the scroll fade.
+		// DataViews insets rows with a leading cell, which also draws the scroll fade; its ramp must fit the cell.
 		&::before {
 			width: 16px;
 			min-width: 16px;
+			--wpds-dimension-padding-2xl: 16px;
 		}
 	}
 
@@ -667,10 +668,12 @@ html {
 	.redesigned-a8c-table .dataviews-view-table:not(.has-actions) tr::after {
 		width: 16px;
 		min-width: 16px;
+		--wpds-dimension-padding-2xl: 16px;
 
 		@include breakpoint-deprecated(">660px") {
 			width: 64px;
 			min-width: 64px;
+			--wpds-dimension-padding-2xl: 24px;
 		}
 	}
 
