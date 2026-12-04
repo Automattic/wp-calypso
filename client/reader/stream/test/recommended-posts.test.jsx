@@ -151,14 +151,15 @@ describe( 'RecommendedPostsWithPosts', () => {
 		await waitFor( () =>
 			expect( screen.getByText( 'Second recommendation' ) ).toBeInTheDocument()
 		);
+		const [ firstSlot, secondSlot ] = screen.getAllByRole( 'listitem' );
 		expect( screen.getAllByRole( 'listitem' ) ).toHaveLength( 2 );
-		expect( screen.getByText( 'Loading recommendation' ) ).toBeInTheDocument();
+		expect( firstSlot ).toHaveTextContent( 'Loading recommendation' );
+		expect( secondSlot ).toHaveTextContent( 'Second recommendation' );
 
 		releaseFirstPost();
 
-		await waitFor( () => expect( screen.getByText( 'First recommendation' ) ).toBeInTheDocument() );
+		await waitFor( () => expect( firstSlot ).toHaveTextContent( 'First recommendation' ) );
 		expect( screen.getAllByRole( 'listitem' ) ).toHaveLength( 2 );
-		expect( screen.queryByText( 'Loading recommendation' ) ).not.toBeInTheDocument();
 	} );
 
 	it( 'dismisses the recommended post site with the React Query mutation and updates caches', async () => {
