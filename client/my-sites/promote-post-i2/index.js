@@ -77,17 +77,14 @@ export default () => {
 		clientRender
 	);
 
-	promotePage(
-		getAdvertisingDashboardPath( '/campaigns/:campaignId(\\d+)/:site?' ),
-		campaignDetails
-	);
+	promotePage( getAdvertisingDashboardPath( '/campaigns/:campaignId/:site?' ), campaignDetails );
 
 	promotePage( getAdvertisingDashboardPath( '/promote/:item?/:site?' ), promoteWidget );
 
 	promotePage( getAdvertisingDashboardPath( '/:tab?/promote/:item?/:site?' ), promoteWidget );
 
 	promotePage(
-		getAdvertisingDashboardPath( '/payments/receipt/:receiptId(\\d+)/:site?' ),
+		getAdvertisingDashboardPath( '/payments/receipt/:receiptId/:site?' ),
 		promotedPosts
 	);
 };

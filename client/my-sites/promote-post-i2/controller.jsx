@@ -16,8 +16,16 @@ export const checkValidTabInNavigation = ( context, next ) => {
 	next();
 };
 
+// IDs go into API request paths, so anything but digits could point the request elsewhere.
+const isNumericId = ( id ) => /^\d+$/.test( id );
+
 export const promotedPosts = ( context, next ) => {
-	const { tab, receiptId = undefined } = context.params;
+	const { tab, site, receiptId = undefined } = context.params;
+	if ( receiptId !== undefined && ! isNumericId( receiptId ) ) {
+		return page.redirect(
+			getAdvertisingDashboardPath( site ? `/payments/${ site }` : '/payments' )
+		);
+	}
 	// Force 'payments' tab when viewing a receipt
 	const effectiveTab = receiptId ? 'payments' : tab;
 	context.primary = <PromotedPostsRedesignI2 tab={ effectiveTab } receiptId={ receiptId } />;
@@ -25,7 +33,12 @@ export const promotedPosts = ( context, next ) => {
 };
 
 export const campaignDetails = ( context, next ) => {
-	const { campaignId } = context.params;
+	const { campaignId, site } = context.params;
+	if ( ! isNumericId( campaignId ) ) {
+		return page.redirect(
+			getAdvertisingDashboardPath( site ? `/campaigns/${ site }` : '/campaigns' )
+		);
+	}
 	context.primary = <CampaignItemPage campaignId={ campaignId } />;
 	next();
 };
