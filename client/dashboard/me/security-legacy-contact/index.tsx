@@ -7,7 +7,6 @@ import {
 	Button,
 	Icon,
 } from '@wordpress/components';
-import { createInterpolateElement } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
 import { people } from '@wordpress/icons';
 import { useState } from 'react';
@@ -36,21 +35,19 @@ export default function SecurityLegacyContact() {
 				<PageHeader
 					prefix={ <Breadcrumbs length={ 2 } /> }
 					title={ __( 'Legacy contact' ) }
-					description={ createInterpolateElement(
-						__(
-							'A legacy contact is someone you trust to have access to your account after your death. <learnMoreLink />'
-						),
-						{
-							learnMoreLink: (
-								<InlineSupportLink
-									supportPostId={ 455111 }
-									supportLink={ localizeUrl(
-										'https://wordpress.com/support/security/legacy-contact/'
-									) }
-								/>
-							),
-						}
-					) }
+					description={
+						<>
+							{ __(
+								'A legacy contact is someone you trust to have access to your account after your death.'
+							) }{ ' ' }
+							<InlineSupportLink
+								supportPostId={ 455111 }
+								supportLink={ localizeUrl(
+									'https://wordpress.com/support/security/legacy-contact/'
+								) }
+							/>
+						</>
+					}
 				/>
 			}
 		>
