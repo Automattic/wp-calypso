@@ -8,19 +8,20 @@ type CampaignQueryOptions = {
 };
 
 const getSearchOptionsQueryParams = ( searchOptions: SearchOptions ) => {
-	let searchQueryParams = '';
+	const searchQueryParams: Record< string, string > = {};
 
 	if ( searchOptions.search ) {
-		searchQueryParams += `&title=${ encodeURIComponent( searchOptions.search ) }`;
+		searchQueryParams.title = searchOptions.search;
 	}
 	if ( searchOptions.filter ) {
 		if ( searchOptions.filter.status && searchOptions.filter.status !== 'all' ) {
-			searchQueryParams += `&status=${ searchOptions.filter.status }`;
+			searchQueryParams.status = searchOptions.filter.status;
 		}
 	}
 
 	if ( searchOptions.order ) {
-		searchQueryParams += `&order=${ searchOptions.order.order }&order_by=${ searchOptions.order.orderBy }`;
+		searchQueryParams.order = searchOptions.order.order;
+		searchQueryParams.order_by = searchOptions.order.orderBy;
 	}
 
 	return searchQueryParams;
@@ -36,10 +37,11 @@ const useCampaignsQueryPaged = (
 	return useInfiniteQuery( {
 		queryKey: [ 'promote-post-campaigns', siteId, searchQueryParams ],
 		queryFn: async ( { pageParam } ) => {
-			const searchCampaignsUrl = `/search/campaigns/site/${ siteId }?page=${ pageParam }${ searchQueryParams }`;
 			const resultQuery = await requestDSPHandleErrors< CampaignQueryResult >(
 				siteId,
-				searchCampaignsUrl
+				`/search/campaigns/site/${ siteId }`,
+				'GET',
+				{ page: pageParam, ...searchQueryParams }
 			);
 
 			const {
