@@ -3,6 +3,7 @@ import { useEffect, useState } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
 import { type CreditsStatus, formatCreditsShort } from '../../utils/credits';
 import { getCreditsAnswerSummary, getTopUpCreditsRemaining } from '../../utils/credits-command';
+import { getCreditsOffer } from '../../utils/credits-offer';
 import type { CreditsAnswerAction } from '../../hooks/use-credits';
 import './style.scss';
 
@@ -36,14 +37,12 @@ export function CreditsMessage( { text, createdAt }: { text: string; createdAt: 
 }
 
 /**
- * The thread's answer to `/credits`: a table of where the site's credits stand, as of the ask, and
- * a card with the purchase the composer's credits popover offers, or who to ask.
+ * The thread's answer to `/credits`: a card with a table of where the site's credits stand, as of the
+ * ask, and below it what the purchases the person can make get, or who to ask.
  */
 export function CreditsAnswer( { status, resetDate, actions, purchaseHint, createdAt }: Props ) {
 	const plan = status.pools.find( ( pool ) => pool.id === 'plan' );
 	const topUps = getTopUpCreditsRemaining( status );
-	const canUpgrade = actions.some( ( action ) => action.kind === 'upgrade' );
-	const hasNeedMore = actions.length > 0 || !! purchaseHint;
 
 	// A live region announces what changes after it is in the page, not what it starts with.
 	const [ announcement, setAnnouncement ] = useState( '' );
@@ -108,43 +107,39 @@ export function CreditsAnswer( { status, resetDate, actions, purchaseHint, creat
 							) }
 					</tbody>
 				</table>
+				{ ( actions.length > 0 || purchaseHint ) && (
+					<div className="agents-manager-credits-answer__offers">
+						{ actions.length > 0 && (
+							<p>
+								{ getCreditsOffer(
+									actions.map( ( action ) => action.kind ),
+									status
+								) }
+							</p>
+						) }
+						{ purchaseHint && <p>{ purchaseHint }</p> }
+						{ actions.length > 0 && (
+							<div className="agents-manager-credits-answer__actions">
+								{ actions.map( ( action ) => (
+									<Button
+										key={ action.kind }
+										variant={
+											actions.length === 1 || action.kind === 'upgrade' ? 'primary' : 'secondary'
+										}
+										href={ action.href }
+										target={ action.target }
+										rel={ action.rel }
+										onClick={ action.onClick }
+										__next40pxDefaultSize
+									>
+										{ action.label }
+									</Button>
+								) ) }
+							</div>
+						) }
+					</div>
+				) }
 			</div>
-			{ hasNeedMore && (
-				<section className="agents-manager-credits-answer__card agents-manager-credits-answer__need-more">
-					<h3 className="agents-manager-credits-answer__heading">
-						{ __( 'Need more?', __i18n_text_domain__ ) }
-					</h3>
-					{ actions.length > 0 && (
-						<p>
-							{ canUpgrade
-								? __(
-										'Upgrade your hosting plan or directly buy more credits',
-										__i18n_text_domain__
-									)
-								: __( 'Add a credits pack for more. Top-ups never expire.', __i18n_text_domain__ ) }
-						</p>
-					) }
-					{ purchaseHint && <p>{ purchaseHint }</p> }
-					{ actions.length > 0 && (
-						<div className="agents-manager-credits-answer__actions">
-							{ actions.map( ( action ) => (
-								<Button
-									key={ action.kind }
-									variant={
-										actions.length === 1 || action.kind === 'upgrade' ? 'primary' : 'secondary'
-									}
-									href={ action.href }
-									target={ action.target }
-									rel={ action.rel }
-									onClick={ action.onClick }
-								>
-									{ action.label }
-								</Button>
-							) ) }
-						</div>
-					) }
-				</section>
-			) }
 		</div>
 	);
 }

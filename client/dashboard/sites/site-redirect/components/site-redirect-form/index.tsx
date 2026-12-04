@@ -4,7 +4,6 @@ import { __ } from '@wordpress/i18n';
 import { useState, useMemo } from 'react';
 import { NavigationBlocker } from '../../../../app/navigation-blocker';
 import { ButtonStack } from '../../../../components/button-stack';
-import { validateHostname } from '../../../../domains/name-servers/utils';
 import RedirectInputField from './redirect-input-field';
 
 export interface SiteRedirectFormData {
@@ -50,10 +49,6 @@ export default function SiteRedirectForm( {
 				},
 				isValid: {
 					required: true,
-					custom: ( formData: SiteRedirectFormData ) => {
-						const value = formData.redirect;
-						return validateHostname( value ) ? null : __( 'Please enter a valid hostname' );
-					},
 				},
 			},
 		],
