@@ -3,50 +3,19 @@
  */
 // @ts-nocheck - the flow test helpers are untyped
 import config from '@automattic/calypso-config';
-import { waitFor } from '@testing-library/react';
-import { select } from '@wordpress/data';
 import { MemoryRouter } from 'react-router';
 import { type Mock, vi } from 'vitest';
 import { useFlowState } from 'calypso/landing/stepper/declarative-flow/internals/state-manager/store';
 import { STEPS } from 'calypso/landing/stepper/declarative-flow/internals/steps';
 import { runFlowNavigation } from 'calypso/landing/stepper/declarative-flow/test/helpers';
 import { useFlowLocale } from 'calypso/landing/stepper/hooks/use-flow-locale';
-import { ONBOARD_STORE } from 'calypso/landing/stepper/stores';
-import { goToCheckout, goToUnifiedCheckout } from 'calypso/landing/stepper/utils/checkout';
-import { startWowFunnelSite } from 'calypso/landing/stepper/utils/wow-funnel-site';
-import { loadExperimentAssignment, useExperiment } from 'calypso/lib/explat';
-import { isUserLoggedIn } from 'calypso/state/current-user/selectors';
+import { goToCheckout } from 'calypso/landing/stepper/utils/checkout';
 import { renderHookWithProvider } from 'calypso/test-helpers/testing-library';
-import staticSiteImportPreviewFlow, {
-	CHECKOUT_FIRST_EXPERIMENT,
-	CHECKOUT_FIRST_VARIATION,
-} from '../static-site-import-preview-flow';
+import staticSiteImportPreviewFlow from '../static-site-import-preview-flow';
 
 vi.mock( 'calypso/landing/stepper/hooks/use-flow-locale' );
 vi.mock( 'calypso/landing/stepper/declarative-flow/internals/state-manager/store' );
-vi.mock( 'calypso/lib/explat', () => ( {
-	loadExperimentAssignment: vi.fn(),
-	useExperiment: vi.fn(),
-} ) );
 vi.mock( 'calypso/landing/stepper/utils/checkout' );
-vi.mock( 'calypso/state/current-user/selectors' );
-
-const mockCreateSession = vi.hoisted( () => vi.fn() );
-vi.mock( '@automattic/api-queries', async () => ( {
-	...( await vi.importActual< typeof import( '@automattic/api-queries' ) >(
-		'@automattic/api-queries'
-	) ),
-	createStaticSiteImportSessionMutation: () => ( { mutationFn: mockCreateSession } ),
-} ) );
-
-const mockStartSession = vi.hoisted( () => vi.fn() );
-vi.mock( '@automattic/api-core', async () => ( {
-	...( await vi.importActual< typeof import( '@automattic/api-core' ) >( '@automattic/api-core' ) ),
-	createStaticSiteImportSession: mockStartSession,
-} ) );
-vi.mock( 'calypso/landing/stepper/utils/wow-funnel-site', () => ( {
-	startWowFunnelSite: vi.fn(),
-} ) );
 
 const originalLocation = window.location;
 
@@ -71,13 +40,7 @@ const overviewExit = ( source ) => ( {
 
 let flowState: Record< string, unknown >;
 
-const assignVariation = ( variationName: string | null ) => {
-	vi.mocked( loadExperimentAssignment ).mockResolvedValue( { variationName } );
-	vi.mocked( useExperiment ).mockReturnValue( [ false, { variationName } ] );
-};
-
 const PLAN = { cartItems: [ { product_slug: 'personal-bundle' } ] };
-const plansPath = '/setup/static-site-import-preview/plans';
 
 const parseUrl = ( url: string ) => {
 	const [ path, query = '' ] = url.split( '?' );
@@ -108,11 +71,8 @@ describe( 'Static site import preview flow', () => {
 		window.location.search = '';
 		window.location.pathname = '/setup/static-site-import-preview';
 		vi.clearAllMocks();
-		assignVariation( null );
-		vi.mocked( isUserLoggedIn ).mockReturnValue( true );
 		vi.mocked( useFlowLocale ).mockReturnValue( 'en' );
 		flowState = {};
-		mockCreateSession.mockResolvedValue( { session_id: 'abc123', state: 'capture_queued' } );
 		vi.mocked( useFlowState ).mockReturnValue( {
 			get: ( key ) => flowState[ key ],
 			set: vi.fn( ( key, value ) => ( flowState[ key ] = value ) ),
@@ -122,97 +82,24 @@ describe( 'Static site import preview flow', () => {
 	const identify = () => ( flowState[ STEPS.SITE_MIGRATION_IDENTIFY.slug ] = IDENTIFIED );
 
 	describe( 'initialize', () => {
-		it( 'asks for the source after login', async () => {
-			const steps = await staticSiteImportPreviewFlow.initialize();
+		it( 'asks for the source after login', () => {
+			const steps = staticSiteImportPreviewFlow.initialize();
 
-			expect( loadExperimentAssignment ).toHaveBeenCalledWith( CHECKOUT_FIRST_EXPERIMENT );
 			expect( slugs( steps ) ).toEqual( [
 				STEPS.SITE_MIGRATION_IDENTIFY.slug,
-				STEPS.CONFIDENCE_STEP.slug,
 				STEPS.STATIC_SITE_IMPORT_PROGRESS.slug,
 				STEPS.UNIFIED_PLANS.slug,
-				STEPS.PROCESSING.slug,
 				STEPS.ERROR.slug,
 			] );
 			expect( steps.every( ( step ) => step.requiresLoggedInUser ) ).toBe( true );
 		} );
 
-		it.each( [
-			[ 'a', null ],
-			[ 'b', CHECKOUT_FIRST_VARIATION ],
-		] )( 'stores the variation forced with ?variation=%s for ExPlat', async ( variation, name ) => {
-			window.location.search = `?variation=${ variation }`;
-
-			await staticSiteImportPreviewFlow.initialize();
-
-			expect(
-				JSON.parse(
-					window.localStorage.getItem( `explat-experiment--${ CHECKOUT_FIRST_EXPERIMENT }` )
-				)
-			).toMatchObject( {
-				experimentName: CHECKOUT_FIRST_EXPERIMENT,
-				variationName: name,
-				ttl: 86400,
-			} );
-			window.localStorage.clear();
-		} );
-
-		it( 'starts at the progress step for a source on the URL', async () => {
+		it( 'starts at the progress step for a source on the URL', () => {
 			window.location.search = '?from=source.example.com';
 
-			expect( slugs( await staticSiteImportPreviewFlow.initialize() )[ 0 ] ).toBe(
+			expect( slugs( staticSiteImportPreviewFlow.initialize() )[ 0 ] ).toBe(
 				STEPS.STATIC_SITE_IMPORT_PROGRESS.slug
 			);
-		} );
-
-		describe( 'in the checkout-first variation', () => {
-			beforeEach( () => assignVariation( CHECKOUT_FIRST_VARIATION ) );
-
-			it( 'shows what will move and offers plans before login', async () => {
-				const steps = await staticSiteImportPreviewFlow.initialize();
-
-				expect( slugs( steps ) ).toEqual( [
-					STEPS.SITE_MIGRATION_IDENTIFY.slug,
-					STEPS.CONFIDENCE_STEP.slug,
-					STEPS.STATIC_SITE_IMPORT_PROGRESS.slug,
-					STEPS.UNIFIED_PLANS.slug,
-					STEPS.PROCESSING.slug,
-					STEPS.ERROR.slug,
-				] );
-				expect(
-					steps.filter( ( step ) => step.requiresLoggedInUser ).map( ( s ) => s.slug )
-				).toEqual( [ STEPS.PROCESSING.slug ] );
-			} );
-
-			it( 'starts at the confidence step for a source on the URL', async () => {
-				window.location.search = '?from=source.example.com';
-
-				expect( slugs( await staticSiteImportPreviewFlow.initialize() )[ 0 ] ).toBe(
-					STEPS.CONFIDENCE_STEP.slug
-				);
-			} );
-		} );
-
-		it( 'stays checkout-first after skipping plans, whatever the assignment', async () => {
-			window.location.search = '?skippedPlans=1&from=source.example.com';
-
-			const steps = await staticSiteImportPreviewFlow.initialize();
-
-			expect(
-				steps.find( ( step ) => step.slug === STEPS.UNIFIED_PLANS.slug ).requiresLoggedInUser
-			).toBeFalsy();
-		} );
-
-		it( 'stays checkout-first after leaving checkout, whatever the assignment', async () => {
-			window.location.pathname = plansPath;
-			window.location.search = '?checkoutExit=1&from=source.example.com';
-
-			const steps = await staticSiteImportPreviewFlow.initialize();
-
-			expect( slugs( steps )[ 0 ] ).toBe( STEPS.CONFIDENCE_STEP.slug );
-			expect(
-				steps.find( ( step ) => step.slug === STEPS.UNIFIED_PLANS.slug ).requiresLoggedInUser
-			).toBeFalsy();
 		} );
 	} );
 
@@ -340,32 +227,7 @@ describe( 'Static site import preview flow', () => {
 		expect( props[ STEPS.SITE_MIGRATION_IDENTIFY.slug ] ).toEqual( { renderV2: true } );
 	} );
 
-	it( 'tells the confidence step the source’s platform', () => {
-		window.location.search = '?from=source.example.com&platform=wix';
-		const props = renderHookWithProvider( () => staticSiteImportPreviewFlow.useStepsProps(), {
-			wrapper: ( { children } ) => (
-				<MemoryRouter
-					initialEntries={ [ '/confidence-step?from=source.example.com&platform=wix' ] }
-				>
-					{ children }
-				</MemoryRouter>
-			),
-		} ).result.current;
-
-		expect( props[ STEPS.CONFIDENCE_STEP.slug ] ).toMatchObject( {
-			platform: 'wix',
-			title: 'Ready to copy',
-			subTitle:
-				'Your site runs on Wix. We’ll copy its pages, images and design to WordPress.com. Your Wix site stays live and unchanged.',
-			destinationTitle: 'A new WordPress.com site',
-			destinationLabel: 'Set up automatically',
-			includesLabel: 'Why move to WordPress.com',
-			continueLabel: 'Copy my site',
-			continueNote: 'Next: pick a plan, or copy first and decide later.',
-		} );
-	} );
-
-	it( 'offers Skip on plans in the preview-first variation', () => {
+	it( 'offers Skip on plans', () => {
 		const props = renderHookWithProvider( () => staticSiteImportPreviewFlow.useStepsProps(), {
 			wrapper: ( { children } ) => (
 				<MemoryRouter initialEntries={ [ '/plans' ] }>{ children }</MemoryRouter>
@@ -453,7 +315,6 @@ describe( 'Static site import preview flow', () => {
 				} );
 				expect( query.ref ).toBe( 'static-site-import-preview' );
 				expect( cancelDestination ).toBe( '/setup/static-site-import-preview/plans' );
-				expect( goToUnifiedCheckout ).not.toHaveBeenCalled();
 			} );
 
 			it( 'offers plans with the preview’s share link once the move finishes', () => {
@@ -509,193 +370,6 @@ describe( 'Static site import preview flow', () => {
 
 			expect( destination ).toMatchDestination( { step: STEPS.ERROR } );
 			expect( goToCheckout ).not.toHaveBeenCalled();
-		} );
-	} );
-
-	describe( 'in the checkout-first variation', () => {
-		beforeEach( () => assignVariation( CHECKOUT_FIRST_VARIATION ) );
-
-		it( 'shows what will move for an importable source', () => {
-			const destination = runNavigation( {
-				from: STEPS.SITE_MIGRATION_IDENTIFY,
-				dependencies: IDENTIFIED,
-			} );
-
-			expect( destination ).toMatchDestination( { step: STEPS.CONFIDENCE_STEP } );
-			expect( flowState[ STEPS.SITE_MIGRATION_IDENTIFY.slug ] ).toEqual( IDENTIFIED );
-		} );
-
-		it( 'offers plans from the confidence step', () => {
-			const destination = runNavigation( {
-				from: STEPS.CONFIDENCE_STEP,
-				dependencies: { action: 'continue' },
-			} );
-
-			expect( destination ).toMatchDestination( { step: STEPS.UNIFIED_PLANS } );
-		} );
-
-		it( 'passes the source to the confidence step', () => {
-			identify();
-			const props = renderHookWithProvider( () => staticSiteImportPreviewFlow.useStepsProps(), {
-				wrapper: ( { children } ) => (
-					<MemoryRouter initialEntries={ [ '/confidence-step' ] }>{ children }</MemoryRouter>
-				),
-			} ).result.current;
-
-			expect( props[ STEPS.CONFIDENCE_STEP.slug ] ).toMatchObject( { from: SOURCE.from } );
-		} );
-
-		it( 'offers the paid plans', () => {
-			const props = renderHookWithProvider( () => staticSiteImportPreviewFlow.useStepsProps(), {
-				wrapper: ( { children } ) => (
-					<MemoryRouter initialEntries={ [ '/plans' ] }>{ children }</MemoryRouter>
-				),
-			} ).result.current;
-
-			expect( props[ STEPS.UNIFIED_PLANS.slug ] ).toMatchObject( {
-				isInSignup: true,
-				intent: 'plans-default-wpcom',
-				hideFreePlan: true,
-				skippable: true,
-			} );
-		} );
-
-		it( 'signs up, then processes the move onto a preview, when plans are skipped', async () => {
-			identify();
-			const destination = runNavigation( {
-				from: STEPS.UNIFIED_PLANS,
-				dependencies: { action: 'skip_plan' },
-			} );
-
-			expect( destination ).toMatchDestination( {
-				step: STEPS.PROCESSING,
-				query: { ...SOURCE, skippedPlans: '1' },
-			} );
-			expect( goToUnifiedCheckout ).not.toHaveBeenCalled();
-
-			mockStartSession.mockResolvedValue( { session_id: 'abc123' } );
-			vi.mocked( startWowFunnelSite ).mockResolvedValue( {
-				blogId: 456,
-				siteSlug: 'preview.wpcomstaging.com',
-			} );
-			await expect( select( ONBOARD_STORE ).getPendingAction()() ).resolves.toEqual( {
-				action: 'started',
-				importSessionId: 'abc123',
-				previewSiteSlug: 'preview.wpcomstaging.com',
-			} );
-			expect( mockStartSession ).toHaveBeenCalledWith( 'https://source.example.com' );
-			expect( startWowFunnelSite ).toHaveBeenCalledWith( {
-				funnelSlug: 'preview',
-				funnelArgs: { import_session_id: 'abc123' },
-			} );
-		} );
-
-		it( 'opens the preview’s Overview once processing built it', () => {
-			identify();
-			runNavigation( {
-				from: STEPS.PROCESSING,
-				dependencies: {
-					processingResult: 'success',
-					action: 'started',
-					importSessionId: 'abc123',
-					previewSiteSlug: 'preview.wpcomstaging.com',
-				},
-			} );
-
-			expect( lastExit() ).toEqual( overviewExit( SOURCE ) );
-		} );
-
-		it( 'offers plans again when processing can’t build a preview', () => {
-			const destination = runNavigation( {
-				from: STEPS.PROCESSING,
-				dependencies: { processingResult: 'success', action: 'preview_failed' },
-			} );
-
-			expect( destination ).toMatchDestination( { step: STEPS.UNIFIED_PLANS } );
-		} );
-
-		it( 'shows the error step when processing fails', () => {
-			const destination = runNavigation( {
-				from: STEPS.PROCESSING,
-				dependencies: { processingResult: 'failure' },
-			} );
-
-			expect( destination ).toMatchDestination( { step: STEPS.ERROR } );
-		} );
-
-		it( 'names the source, then checks out a new site that opens on the move', async () => {
-			identify();
-			vi.mocked( isUserLoggedIn ).mockReturnValue( false );
-			runNavigation( { from: STEPS.UNIFIED_PLANS, dependencies: PLAN } );
-
-			await waitFor( () => expect( goToUnifiedCheckout ).toHaveBeenCalled() );
-			expect( mockCreateSession.mock.calls[ 0 ][ 0 ] ).toBe( 'https://source.example.com' );
-			const { destination, cancelDestination, ...options } =
-				vi.mocked( goToUnifiedCheckout ).mock.calls[ 0 ][ 0 ];
-			expect( options ).toEqual( {
-				flowName: 'static-site-import-preview',
-				plan: 'personal-bundle',
-				userIsLoggedIn: false,
-				siteIntent: 'site-migration',
-			} );
-			expect( parseUrl( destination ) ).toEqual( {
-				path: expect.stringMatching( /\/sites\/:siteId$/ ),
-				query: { ...SOURCE, importSessionId: 'abc123' },
-			} );
-			expect( parseUrl( cancelDestination ) ).toEqual( {
-				path: plansPath,
-				query: { ...SOURCE, checkoutExit: '1' },
-			} );
-		} );
-
-		it( 'continues a source with WordPress behind it as a migration', async () => {
-			identify();
-			mockCreateSession.mockRejectedValue(
-				Object.assign( new Error( 'WordPress' ), {
-					status: 400,
-					statusCode: 400,
-					code: 'static_site_import_source_is_wordpress',
-				} )
-			);
-			runNavigation( { from: STEPS.UNIFIED_PLANS, dependencies: PLAN } );
-
-			await waitFor( () =>
-				expect( lastExit() ).toEqual( {
-					path: '/setup/site-migration/site-migration-check',
-					query: { from: SOURCE.from, platform: 'wordpress', ref: 'static-site-import-preview' },
-				} )
-			);
-			expect( goToUnifiedCheckout ).not.toHaveBeenCalled();
-		} );
-
-		it( 'shows an error when no plan is selected', () => {
-			const destination = runNavigation( { from: STEPS.UNIFIED_PLANS } );
-
-			expect( destination ).toMatchDestination( { step: STEPS.ERROR, query: null } );
-			expect( mockCreateSession ).not.toHaveBeenCalled();
-			expect( goToUnifiedCheckout ).not.toHaveBeenCalled();
-		} );
-
-		it( 'goes back from plans to the confidence step', () => {
-			identify();
-			const destination = runFlowNavigation(
-				staticSiteImportPreviewFlow,
-				{ from: STEPS.UNIFIED_PLANS },
-				'back'
-			);
-
-			expect( destination ).toMatchDestination( { step: STEPS.CONFIDENCE_STEP } );
-		} );
-
-		it( 'goes back from the confidence step to identification', () => {
-			identify();
-			const destination = runFlowNavigation(
-				staticSiteImportPreviewFlow,
-				{ from: STEPS.CONFIDENCE_STEP },
-				'back'
-			);
-
-			expect( destination ).toMatchDestination( { step: STEPS.SITE_MIGRATION_IDENTIFY } );
 		} );
 	} );
 } );
