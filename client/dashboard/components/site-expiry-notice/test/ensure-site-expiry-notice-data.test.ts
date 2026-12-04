@@ -91,7 +91,6 @@ test( 'a null step makes no transfer request', async () => {
 } );
 
 test( 'refetches a revival site, whose step may have moved on outside the Dashboard', async () => {
-	// The copy from before checkout or the transfer still reads the earlier step.
 	const restored = siteWithStep( 'activate-hosting' );
 	const { queryKey } = siteBySlugQuery( SLUG );
 	queryClient.setQueryData( queryKey, restored as Site );

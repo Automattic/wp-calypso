@@ -42,7 +42,7 @@ interface DifmLiteSiteOptions {
 export interface SiteOptions {
 	admin_url: string;
 	apm_enabled?: boolean;
-	/** My Home's revival step after an expired-plan revert; null for none, and for non-admins. */
+	/** Next step to restore a site reverted after its plan expired. Null for none and for non-admins. */
 	atomic_revival_step?: 'renew-plan' | 'activate-hosting' | 'restore-backup' | null;
 	created_at?: string;
 	difm_lite_site_options?: DifmLiteSiteOptions;

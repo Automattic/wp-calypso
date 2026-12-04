@@ -41,7 +41,7 @@ export interface SiteExpiryNoticeOptions {
 	/** An Atomic site still has its plan or is about to be reverted; only a Simple site can be past the revert. */
 	isAtomic: boolean;
 
-	/** From `getAtomicRevivalStep`: null for none, undefined before the backend sends it. */
+	/** From `getAtomicRevivalStep`: null for none, undefined when the backend doesn't send it. */
 	atomicRevivalStep?: AtomicRevivalStep | null;
 	locale: string;
 }
@@ -75,7 +75,7 @@ export type SiteExpiryNoticeState =
 
 /**
  * Everything but the early warning outranks the page's own notices. A revival
- * step does so only on the landing page: it has no deadline.
+ * step has no deadline, so it outranks them only on the overview.
  */
 export function isUrgentState( state: SiteExpiryNoticeState, isDashboardScreen: boolean ): boolean {
 	if ( state.kind === 'revival' ) {
@@ -163,7 +163,7 @@ export function useSiteExpiryNotice(
 	const isDismissibleGrace = stage === 'grace' && ! isAtomic;
 
 	// Only a Simple site with no plan can be past the revert. The generic notice
-	// is for servers that don't send the step yet, so only then is it probed for.
+	// is the fallback for when the backend doesn't send the step.
 	const mayBeReverted = hasPurchases && ! purchase && ! isAtomic && atomicRevivalStep === undefined;
 	// A plan with a notice of its own outranks the step.
 	const revivalStep = hasPurchases && ! stage ? atomicRevivalStep : null;
@@ -229,7 +229,7 @@ export function useSiteExpiryNotice(
 		if ( isDismissalDatedFromRevert( revivalStep ) && isTransferPending ) {
 			return null;
 		}
-		// Without a revert time to date it from, any stamp counts.
+		// Without a revert time, any dismissal counts.
 		return unlessDismissed( { kind: 'revival', step: revivalStep }, revertedAt ?? 0 );
 	}
 

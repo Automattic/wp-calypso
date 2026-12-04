@@ -13,10 +13,10 @@ export interface SiteExpiryNoticeBannerProps {
 	eventProperties?: Record< string, unknown >;
 	renewReturnUrl?: string;
 	viewOtherPlansUrl?: string;
-	/** The revival notice's plan grid; falls back to `viewOtherPlansUrl`. */
+	/** Plan grid for the renew-plan step. Falls back to `viewOtherPlansUrl`. */
 	renewPlanUrl?: string;
-	activateHostingUrl?: string;
 	restoreBackupUrl?: string;
+	onActivateHosting?: () => void;
 	onContactSupport?: ( message: string ) => void;
 }
 
@@ -34,8 +34,8 @@ export function SiteExpiryNoticeBanner( {
 	renewReturnUrl,
 	viewOtherPlansUrl,
 	renewPlanUrl,
-	activateHostingUrl,
 	restoreBackupUrl,
+	onActivateHosting,
 	onContactSupport,
 }: SiteExpiryNoticeBannerProps ) {
 	if ( state.kind === 'revival' ) {
@@ -47,8 +47,8 @@ export function SiteExpiryNoticeBanner( {
 				recordTracksEvent={ recordTracksEvent }
 				eventProperties={ eventProperties }
 				renewPlanUrl={ renewPlanUrl ?? viewOtherPlansUrl }
-				activateHostingUrl={ activateHostingUrl }
 				restoreBackupUrl={ restoreBackupUrl }
+				onActivateHosting={ onActivateHosting }
 				onContactSupport={ onContactSupport }
 			/>
 		);
@@ -88,7 +88,7 @@ function SitePlanExpiryNotice( {
 	...props
 }: Omit<
 	SiteExpiryNoticeBannerProps,
-	'state' | 'onContactSupport' | 'renewPlanUrl' | 'activateHostingUrl' | 'restoreBackupUrl'
+	'state' | 'onContactSupport' | 'renewPlanUrl' | 'restoreBackupUrl' | 'onActivateHosting'
 > & {
 	state: SiteExpiryPurchaseState;
 } ) {

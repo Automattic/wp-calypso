@@ -9,8 +9,8 @@ const ATOMIC_REVIVAL_STEPS: string[] = [
 ] satisfies AtomicRevivalStep[];
 
 /**
- * The server's revival step: null for none (an unknown value included), or
- * undefined while the backend does not send the option yet.
+ * The backend's revival step: null for none or an unknown value, undefined when
+ * the backend doesn't send the option yet.
  */
 export function getAtomicRevivalStep(
 	site: Pick< Site, 'options' > | null | undefined
@@ -23,10 +23,9 @@ export function getAtomicRevivalStep(
 }
 
 /**
- * Whether a dismissal counts only from after the site's revert, as wp-admin
- * and the generic reverted notice judge it: these steps are on the reverted
- * Simple site. Restore-backup reads the Atomic site's own key, where any stamp
- * counts.
+ * Whether only a dismissal made after the revert counts, as in wp-admin. These
+ * steps run on the reverted Simple site. Restore-backup uses the Atomic site's
+ * own key, where any dismissal counts.
  */
 export function isDismissalDatedFromRevert(
 	step: AtomicRevivalStep | null | undefined

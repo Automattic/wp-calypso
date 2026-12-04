@@ -59,20 +59,18 @@ export interface AtomicRevivalNoticeProps {
 	state: SiteExpiryRevivalState;
 	surface: string;
 	recordTracksEvent: ( eventName: string, properties?: Record< string, unknown > ) => void;
-	/** Extra properties for every event this notice records. */
 	eventProperties?: Record< string, unknown >;
-	/** Each step's self-service destination; a step without one offers only support. */
+	/** Self-service links for the steps. A step without one offers only support. */
 	renewPlanUrl?: string;
-	activateHostingUrl?: string;
 	restoreBackupUrl?: string;
-	/** Opens the host's Help Center with a prefilled message. Without it the action is not offered. */
+	onActivateHosting?: () => void;
+	/** Opens the Help Center with a prefilled message. The action is hidden without it. */
 	onContactSupport?: ( message: string ) => void;
 }
 
 /**
- * The post-grace notice for a site coming back from the automatic revert,
- * worded for its step. Dismissible through the meta key wp-admin's banner
- * shares; one dismissal hides every step.
+ * Notice for a site reverted after its plan expired, worded for its revival step.
+ * It shares wp-admin's dismissal meta key, and one dismissal hides every step.
  */
 export function AtomicRevivalNotice( {
 	siteId,
@@ -81,8 +79,8 @@ export function AtomicRevivalNotice( {
 	recordTracksEvent,
 	eventProperties: extraEventProperties,
 	renewPlanUrl,
-	activateHostingUrl,
 	restoreBackupUrl,
+	onActivateHosting,
 	onContactSupport,
 }: AtomicRevivalNoticeProps ) {
 	const { step, dismissMetaKey } = state;
@@ -127,19 +125,35 @@ export function AtomicRevivalNotice( {
 	);
 	const selfServeUrl = {
 		'renew-plan': renewPlanUrl,
-		'activate-hosting': activateHostingUrl,
+		'activate-hosting': undefined,
 		'restore-backup': restoreBackupUrl,
 	}[ step ];
+	const selfServeAction = step === 'activate-hosting' ? onActivateHosting : undefined;
 
-	const primary = selfServeUrl && (
-		<NoticeActionLinkButton
-			variant="solid"
-			href={ selfServeUrl }
-			onClick={ () => recordClick( step, 'primary' ) }
-		>
-			{ content.title }
-		</NoticeActionLinkButton>
-	);
+	let primary = null;
+	if ( selfServeAction ) {
+		primary = (
+			<NoticeActionButton
+				variant="solid"
+				onClick={ () => {
+					recordClick( step, 'primary' );
+					selfServeAction();
+				} }
+			>
+				{ content.title }
+			</NoticeActionButton>
+		);
+	} else if ( selfServeUrl ) {
+		primary = (
+			<NoticeActionLinkButton
+				variant="solid"
+				href={ selfServeUrl }
+				onClick={ () => recordClick( step, 'primary' ) }
+			>
+				{ content.title }
+			</NoticeActionLinkButton>
+		);
+	}
 	const secondary = onContactSupport && (
 		<NoticeActionButton
 			variant="outline"

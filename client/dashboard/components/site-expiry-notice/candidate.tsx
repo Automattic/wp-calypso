@@ -1,13 +1,13 @@
-import { DotcomFeatures } from '@automattic/api-core';
+import { DotcomFeatures, type Site } from '@automattic/api-core';
 import { siteBySlugQuery } from '@automattic/api-queries';
 import { useQuery } from '@tanstack/react-query';
 import { useRouterState } from '@tanstack/react-router';
-import { addQueryArgs } from '@wordpress/url';
 import { useAnalytics } from '../../app/analytics';
 import { useAuth } from '../../app/auth';
 import { useHelpCenter } from '../../app/help-center';
 import { useLocale } from '../../app/locale';
-import { dashboardLinkWithBackport, wpcomLink } from '../../utils/link';
+import { useHostingFeatureActivation } from '../../sites/hosting-features/components/hosting-feature-activation-callout/use-hosting-feature-activation';
+import { dashboardLinkWithBackport } from '../../utils/link';
 import { getBackupUrl } from '../../utils/site-backup';
 import { getSitePlanUpgradeUrl } from '../../utils/site-url';
 import { SiteExpiryNoticeBanner } from './banner';
@@ -63,7 +63,7 @@ export function useSiteExpiryNoticeCandidate(): SiteExpiryNoticeCandidate | null
 		return null;
 	}
 
-	// The backups pages are where the step is done; asking for it there only gets in the way.
+	// The restore is done on the backups pages, so the notice would only get in the way there.
 	if ( state.kind === 'revival' && state.step === 'restore-backup' && page === 'backups' ) {
 		return null;
 	}
@@ -72,6 +72,7 @@ export function useSiteExpiryNoticeCandidate(): SiteExpiryNoticeCandidate | null
 		isUrgent: isUrgentState( state, isDashboardScreen ),
 		node: (
 			<CandidateBanner
+				site={ site }
 				siteId={ site.ID }
 				state={ state }
 				locale={ locale }
@@ -85,9 +86,6 @@ export function useSiteExpiryNoticeCandidate(): SiteExpiryNoticeCandidate | null
 					feature: DotcomFeatures.BACKUPS,
 					redirectTo: dashboardLinkWithBackport( `/sites/${ site.slug }` ),
 				} ) }
-				activateHostingUrl={ addQueryArgs( wpcomLink( `/hosting-features/${ site.slug }` ), {
-					redirect_to: dashboardLinkWithBackport( `/sites/${ site.slug }` ),
-				} ) }
 				restoreBackupUrl={ getBackupUrl( site ) }
 			/>
 		),
@@ -95,17 +93,37 @@ export function useSiteExpiryNoticeCandidate(): SiteExpiryNoticeCandidate | null
 }
 
 /**
- * Wires the Help Center in only once a notice is showing: the arbiter calls the
- * candidate hook on every site page, and the Help Center store is not
- * registered everywhere the arbiter is.
+ * Loads the Help Center and hosting activation only when a notice shows. The
+ * arbiter runs on every site page, where neither is always available or cheap.
  */
-function CandidateBanner( props: Omit< SiteExpiryNoticeBannerProps, 'onContactSupport' > ) {
+function CandidateBanner( {
+	site,
+	...props
+}: Omit< SiteExpiryNoticeBannerProps, 'onContactSupport' | 'onActivateHosting' > & {
+	site: Site;
+} ) {
 	const { setShowHelpCenter, setNavigateToRoute } = useHelpCenter();
 	const openSupport = ( message: string ) => {
 		setNavigateToRoute( `/odie?query=${ encodeURIComponent( message ) }` );
 		setShowHelpCenter( true );
 	};
-	return <SiteExpiryNoticeBanner { ...props } onContactSupport={ openSupport } />;
+	// Don't wait for a feature: not every plan with Atomic has SFTP.
+	const { activate, modal } = useHostingFeatureActivation( {
+		site,
+		tracksFeatureId: 'atomic-revival',
+		redirectTo: dashboardLinkWithBackport( `/sites/${ site.slug }` ),
+		enabled: props.state.kind === 'revival' && props.state.step === 'activate-hosting',
+	} );
+	return (
+		<>
+			<SiteExpiryNoticeBanner
+				{ ...props }
+				onContactSupport={ openSupport }
+				onActivateHosting={ activate }
+			/>
+			{ modal }
+		</>
+	);
 }
 
 /**
