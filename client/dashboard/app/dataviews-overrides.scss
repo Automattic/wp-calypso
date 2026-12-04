@@ -54,9 +54,15 @@ a.dataviews-url-field {
 		--wpds-dimension-padding-2xl: #{$grid-unit-20};
 	}
 
-	.dataviews-view-table tr td:first-child,
-	.dataviews-view-table tr th:first-child {
+	.dataviews-view-table tr td:first-child:not( :last-child ),
+	.dataviews-view-table tr th:first-child:not( :last-child ) {
 		padding-inline-end: $grid-unit-20 !important;
+	}
+
+	// A single-column row ends on its trailing edge cell, so that cell carries the 16px inset.
+	.dataviews-view-table:not( .has-actions ) tr:has( > :only-child )::after {
+		--wpds-dimension-padding-2xl: #{$grid-unit-20};
+		--wpds-dimension-padding-3xl: #{$grid-unit-20};
 	}
 }
 

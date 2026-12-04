@@ -587,10 +587,8 @@ html {
 			}
 		}
 
-		// DataViews insets rows with a leading cell, which also draws the scroll fade; its ramp must fit the cell.
+		// DataViews insets rows with a leading cell sized by this token, which also sets its scroll fade's ramp.
 		&::before {
-			width: 16px;
-			min-width: 16px;
 			--wpds-dimension-padding-2xl: 16px;
 		}
 	}

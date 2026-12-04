@@ -56,6 +56,11 @@
 		}
 	}
 
+	// DataViews lets clicks pass through the edge cell for its fade; with no fade showing, the row click handler needs them.
+	.dataviews-view-table:not(.has-columns-before) tbody tr::before {
+		pointer-events: auto;
+	}
+
 	.dataviews-view-table.has-actions tr td:last-child,
 	.dataviews-view-table.has-actions tr th:last-child {
 		padding-right: 16px;
