@@ -1,23 +1,21 @@
 import { __, sprintf } from '@wordpress/i18n';
 import { useContext } from 'react';
 import { AuthContext, switchAccount } from '../../app/auth';
+import { useAppContext } from '../../app/context';
+import { useHelpCenter } from '../../app/help-center';
+import DefaultHelpCenter from '../../app/help-center/help-center';
 import Notice, { NoticeActionButton, NoticeActionLink } from '../../components/notice';
 import { PageHeader } from '../../components/page-header';
 import PageLayout from '../../components/page-layout';
-import { a4aLink, wpcomLink } from '../../utils/link';
+import { wpcomLink } from '../../utils/link';
 import { clearSignupRedirect } from '../lib/signup-redirect-loop';
 
 export default function AgencyAccountMismatch() {
 	const auth = useContext( AuthContext );
-
-	const handleLogout = async () => {
-		clearSignupRedirect();
-		try {
-			await auth?.logout();
-		} catch {
-			window.location.href = wpcomLink( '/log-in' );
-		}
-	};
+	const { supports, components } = useAppContext();
+	const HelpCenter = components.helpCenter ?? DefaultHelpCenter;
+	const { setShowHelpCenter } = useHelpCenter();
+	const canOpenHelpCenter = supports.help && !! auth;
 
 	const handleSwitchAccount = async () => {
 		clearSignupRedirect();
@@ -52,23 +50,23 @@ export default function AgencyAccountMismatch() {
 							<NoticeActionButton variant="solid" onClick={ handleSwitchAccount }>
 								{ __( 'Use a different account' ) }
 							</NoticeActionButton>
-							<NoticeActionButton variant="outline" onClick={ handleLogout }>
-								{ __( 'Log out' ) }
-							</NoticeActionButton>
-							<NoticeActionLink href={ a4aLink( '/signup' ) }>{ __( 'Sign up' ) }</NoticeActionLink>
-							<NoticeActionLink
-								href={ wpcomLink( '/help' ) }
-								openInNewTab
-								rel="noopener noreferrer"
-							>
-								{ __( 'Contact support' ) }
-							</NoticeActionLink>
+							{ canOpenHelpCenter ? (
+								<NoticeActionButton variant="outline" onClick={ () => setShowHelpCenter( true ) }>
+									{ __( 'Contact support' ) }
+								</NoticeActionButton>
+							) : (
+								<NoticeActionLink href={ wpcomLink( '/help' ) } openInNewTab>
+									{ __( 'Contact support' ) }
+								</NoticeActionLink>
+							) }
 						</>
 					}
 				>
 					{ message }
 				</Notice>
 			}
-		></PageLayout>
+		>
+			{ canOpenHelpCenter && <HelpCenter /> }
+		</PageLayout>
 	);
 }
