@@ -24,13 +24,18 @@ describe( 'parseAdminSchemes', () => {
 		expect( parseAdminSchemes( source ) ).toEqual( EXPECTED_SCHEMES );
 	} );
 
-	it( 'overrides fresh with the value wp-admin shows, not the one upstream added', () => {
+	it( 'overrides the schemes where wp-admin shows a different color than upstream', () => {
 		const source = fs.readFileSync(
 			require.resolve( '@wordpress/base-styles/_mixins.scss' ),
 			'utf8'
 		);
 
-		expect( getAdminSchemes( source ) ).toEqual( { ...EXPECTED_SCHEMES, fresh: '#3858e9' } );
+		expect( getAdminSchemes( source ) ).toEqual( {
+			...EXPECTED_SCHEMES,
+			fresh: '#3858e9',
+			midnight: '#cf4339',
+			ectoplasm: '#646c3e',
+		} );
 	} );
 
 	it( 'throws when the upstream mixin cannot be found', () => {
