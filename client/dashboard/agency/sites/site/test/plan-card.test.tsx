@@ -34,8 +34,6 @@ const signature4 = {
 	metadata: { category: 'signature', sites: 10, visits: 100000, storage: 50, php_worker_count: 5 },
 };
 
-// Seeding the agency lets the products and licenses load in parallel, as they
-// wait on its id, so the card shows within the `findBy` timeout on a busy CI.
 function mockAgency( { capabilities = [ 'a4a_read_marketplace' ] } = {} ) {
 	const queryClient = new QueryClient( { defaultOptions: { queries: { retry: false } } } );
 	queryClient.setQueryData( activeAgencyQuery().queryKey, {
@@ -132,7 +130,7 @@ describe( '<AgencySitePlanCard>', () => {
 		} );
 
 		await waitFor( () => expect( nock.isDone() ).toBe( true ) );
-		expect( screen.getByText( 'Jetpack Free' ) ).toBeVisible();
+		expect( await screen.findByText( 'Jetpack Free' ) ).toBeVisible();
 		expect( screen.queryByText( /Pressable Signature/ ) ).not.toBeInTheDocument();
 	} );
 } );
