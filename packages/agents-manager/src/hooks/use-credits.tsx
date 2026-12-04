@@ -1,3 +1,4 @@
+import { useLocale } from '@automattic/i18n-utils';
 import { useCallback, useEffect, useMemo, useRef, useState } from '@wordpress/element';
 import { __, _n, sprintf } from '@wordpress/i18n';
 import CreditsMeter from '../components/credits-meter';
@@ -220,6 +221,8 @@ export function useCredits( {
 	onShowCredits,
 }: UseCreditsOptions ): UseCreditsResult {
 	const { agentConfig: contextAgentConfig, siteKey, site } = useAgentsManagerContext();
+	// The language the chat's own strings are in, so the server names the upgrade plan in it too.
+	const locale = useLocale();
 	// The chat renders only once its agent is configured.
 	const agentConfig = contextAgentConfig!;
 
@@ -350,7 +353,17 @@ export function useCredits( {
 		topUpConfirmation?.scope === scope ? topUpConfirmation : undefined;
 
 	const acceptSnapshot = useCallback(
-		( snapshot: CreditSnapshot, isFromTurn: boolean ) => {
+		( incoming: CreditSnapshot, isFromTurn: boolean ) => {
+			// A turn's balance doesn't name the upgrade plan, so keep the name /ai/credits gave for the same plan.
+			const known =
+				lastKnownSnapshot.current?.scope === scope ? lastKnownSnapshot.current.snapshot : undefined;
+			const snapshot =
+				incoming.upgrade_plan_tier &&
+				! incoming.upgrade_plan_name &&
+				known?.upgrade_plan_tier === incoming.upgrade_plan_tier &&
+				known.upgrade_plan_name
+					? { ...incoming, upgrade_plan_name: known.upgrade_plan_name }
+					: incoming;
 			const previous = lastTopUpsPurchased.current;
 			const previouslyPurchased = previous?.scope === scope ? previous.purchased : undefined;
 			const purchased = snapshot.top_up_credits_purchased ?? previouslyPurchased;
@@ -466,7 +479,9 @@ export function useCredits( {
 			}
 
 			const response = await fetch(
-				`${ API_BASE_URL }/wpcom/v2/sites/${ scope.siteId }/ai/credits`,
+				`${ API_BASE_URL }/wpcom/v2/sites/${ scope.siteId }/ai/credits?_locale=${ encodeURIComponent(
+					locale
+				) }`,
 				{ method: 'GET', headers, signal: controller.signal, cache: 'no-store' }
 			);
 
@@ -501,7 +516,7 @@ export function useCredits( {
 				balanceRequest.current = undefined;
 			}
 		}
-	}, [ scope, isOpen, acceptSnapshot, confirmBalance, invalidateBalance ] );
+	}, [ scope, isOpen, locale, acceptSnapshot, confirmBalance, invalidateBalance ] );
 
 	useEffect( () => {
 		isMounted.current = true;
@@ -741,13 +756,13 @@ export function useCredits( {
 	}, [ purchaseUrl, purchaseKind, recordPurchaseClick ] );
 
 	const recordTopUpClick = useCallback(
-		( shown?: LiveCredits ) =>
+		( shown?: LiveCredits, placement: 'refusal' | 'none' = 'none' ) =>
 			recordCreditsEvent(
 				'calypso_agents_manager_credits_cta_clicked',
 				{
 					cta_type: 'top_up',
 					ref: CREDITS_UPGRADE_SOURCE,
-					placement: 'none',
+					placement,
 					cta_position: 'secondary',
 				},
 				shown
@@ -948,21 +963,25 @@ export function useCredits( {
 
 		const shown = { status, siteId, agentConfig };
 		return getCreditsRefusalNotice(
-			purchaseKind,
 			purchaseAction && {
 				...purchaseAction,
 				onClick: () => recordPurchaseClick( 'refusal', shown ),
 			},
-			hasTurnOutput
+			hasTurnOutput,
+			addCreditsAction && {
+				...addCreditsAction,
+				onClick: () => recordTopUpClick( shown, 'refusal' ),
+			}
 		);
 	}, [
 		isRefusedForCredits,
 		siteId,
 		status,
 		agentConfig,
-		purchaseKind,
 		purchaseAction,
+		addCreditsAction,
 		recordPurchaseClick,
+		recordTopUpClick,
 		hasTurnOutput,
 	] );
 

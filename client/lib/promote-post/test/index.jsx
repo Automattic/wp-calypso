@@ -7,7 +7,8 @@ import { Provider } from 'react-redux';
 import configureStore from 'redux-mock-store';
 import { vi } from 'vitest';
 import isJetpackCloud from 'calypso/lib/jetpack/is-jetpack-cloud';
-import { PromoteWidgetStatus, showDSP, usePromoteWidget } from '../';
+import wpcom from 'calypso/lib/wp';
+import { PromoteWidgetStatus, requestDSP, showDSP, usePromoteWidget } from '../';
 import { getHotjarSiteSettings, mayWeLoadHotJarScript } from '../../analytics/hotjar';
 
 vi.mock( 'calypso/lib/jetpack/is-jetpack-cloud' );
@@ -125,4 +126,15 @@ describe( 'index', () => {
 
 		expect( jetpackCloudEnableReturn ).not.toEqual( jetpackCloudDisableReturn );
 	} );
+} );
+
+describe( 'requestDSP', () => {
+	test.each( [ '/campaigns/1/../../../x', '/campaigns/1\\..\\x', '/campaigns/1?apiNamespace=x' ] )(
+		'rejects %s without sending a request',
+		async ( uri ) => {
+			const get = vi.spyOn( wpcom.req, 'get' ).mockResolvedValue( {} );
+			await expect( requestDSP( 1, uri ) ).rejects.toThrow();
+			expect( get ).not.toHaveBeenCalled();
+		}
+	);
 } );

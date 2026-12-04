@@ -16,6 +16,17 @@ const status = buildLiveCreditsStatus(
 		top_up_credits_remaining: 60000,
 	} )
 );
+const personal = buildLiveCreditsStatus(
+	creditSnapshot( {
+		plan_tier: 'personal',
+		credits_limit: 10000,
+		credits_used: 2000,
+		credits_remaining: 8000,
+		upgrade_plan_tier: 'premium',
+		upgrade_credits_limit: 30000,
+		upgrade_plan_name: 'Premium',
+	} )
+);
 const upgrade = {
 	kind: 'upgrade' as const,
 	label: 'Upgrade',
@@ -80,13 +91,17 @@ describe( 'CreditsAnswer', () => {
 		] );
 	} );
 
-	it( 'offers Upgrade and Add credits as links that open a new tab and record the click', () => {
-		render( <CreditsAnswer { ...answer } actions={ [ upgrade, addCredits ] } /> );
+	it( 'says what Upgrade and Add credits get, as links that open a new tab and record the click', () => {
+		render(
+			<CreditsAnswer { ...answer } status={ personal } actions={ [ upgrade, addCredits ] } />
+		);
 
-		expect( screen.getByText( 'Need more?' ) ).toBeVisible();
 		expect(
-			screen.getByText( 'Upgrade your hosting plan or directly buy more credits' )
+			screen.getByText(
+				'Upgrade to Premium plan with 30k monthly credits included, or add 100k one-time credits.'
+			)
 		).toBeVisible();
+		expect( screen.queryByText( /hosting plan|Need more/ ) ).not.toBeInTheDocument();
 		const link = screen.getByRole( 'link', { name: 'Upgrade' } );
 		expect( link ).toHaveAttribute( 'href', upgrade.href );
 		expect( link ).toHaveAttribute( 'target', '_blank' );
@@ -98,28 +113,70 @@ describe( 'CreditsAnswer', () => {
 		expect( upgrade.onClick ).toHaveBeenCalledTimes( 1 );
 	} );
 
-	it( 'offers only a credits pack where there is no upgrade', () => {
-		render( <CreditsAnswer { ...answer } actions={ [ addCredits ] } /> );
+	// A renamed plan needs no change here.
+	it( 'names the plan as the server does, with its monthly credits', () => {
+		const premium = buildLiveCreditsStatus(
+			creditSnapshot( {
+				plan_tier: 'premium',
+				credits_limit: 30000,
+				credits_used: 2000,
+				credits_remaining: 28000,
+				upgrade_plan_tier: 'business',
+				upgrade_credits_limit: 100000,
+				upgrade_plan_name: 'Creator',
+			} )
+		);
+		render( <CreditsAnswer { ...answer } status={ premium } actions={ [ upgrade ] } /> );
 
 		expect(
-			screen.getByText( 'Add a credits pack for more. Top-ups never expire.' )
+			screen.getByText( 'Upgrade to Creator plan with 100k monthly credits included.' )
 		).toBeVisible();
+	} );
+
+	// A balance from before the server named the plan, or one whose plan it couldn't name.
+	it( 'offers a general upgrade when the balance names no plan', () => {
+		const unnamed = buildLiveCreditsStatus(
+			creditSnapshot( {
+				plan_tier: 'personal',
+				credits_limit: 10000,
+				upgrade_plan_tier: 'premium',
+				upgrade_credits_limit: 30000,
+			} )
+		);
+		render(
+			<CreditsAnswer { ...answer } status={ unnamed } actions={ [ upgrade, addCredits ] } />
+		);
+
+		expect(
+			screen.getByText(
+				'Upgrade to a higher plan with more monthly credits included, or add 100k one-time credits.'
+			)
+		).toBeVisible();
+		expect( screen.getByRole( 'link', { name: 'Upgrade' } ) ).toBeVisible();
+	} );
+
+	// An admin who didn't buy the plan: the balance names an upgrade they can't buy.
+	it( 'offers only a credits pack to someone who can’t upgrade', () => {
+		render( <CreditsAnswer { ...answer } status={ personal } actions={ [ addCredits ] } /> );
+
+		expect( screen.getByText( 'Add 100k one-time credits.' ) ).toBeVisible();
 		expect( screen.getByRole( 'link', { name: 'Add credits' } ) ).toBeVisible();
-		expect( screen.queryByRole( 'link', { name: 'Upgrade' } ) ).not.toBeInTheDocument();
+		expect( screen.queryByRole( 'link', { name: /Upgrade/ } ) ).not.toBeInTheDocument();
 	} );
 
 	it( 'says who to ask instead of showing a button', () => {
 		render( <CreditsAnswer { ...answer } purchaseHint="Ask a site admin to add more." /> );
 
 		expect( screen.getByText( 'Ask a site admin to add more.' ) ).toBeVisible();
-		expect( screen.queryByText( /Top-ups never expire/ ) ).not.toBeInTheDocument();
+		expect( screen.queryByText( /one-time/ ) ).not.toBeInTheDocument();
 		expect( screen.queryByRole( 'link' ) ).not.toBeInTheDocument();
 	} );
 
-	it( 'shows no purchase card when it isn’t known who may buy', () => {
+	it( 'offers nothing when it isn’t known who may buy', () => {
 		render( <CreditsAnswer { ...answer } /> );
 
-		expect( screen.queryByText( 'Need more?' ) ).not.toBeInTheDocument();
+		expect( screen.queryByText( /monthly credits|one-time/ ) ).not.toBeInTheDocument();
+		expect( screen.queryByRole( 'link' ) ).not.toBeInTheDocument();
 	} );
 
 	it( 'announces a new answer to screen readers', () => {

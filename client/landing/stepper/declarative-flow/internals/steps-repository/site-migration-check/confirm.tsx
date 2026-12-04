@@ -10,6 +10,7 @@ import {
 	SiteWindow,
 } from 'calypso/landing/stepper/declarative-flow/internals/components/site-preview-panel';
 import ImporterLogo, { hasImporterLogo } from 'calypso/my-sites/importer/importer-logo';
+import { formatSourceAddress } from './format-source-address';
 
 import './confirm.scss';
 
@@ -45,7 +46,6 @@ const wrappableAddress = ( address: string ) =>
 export const SiteMigrationConfirm = ( {
 	topBar,
 	from,
-	hostname,
 	destinationSiteSlug,
 	destinationSiteUrl,
 	destinationFailed = false,
@@ -69,7 +69,6 @@ export const SiteMigrationConfirm = ( {
 }: {
 	topBar: ReactNode;
 	from: string;
-	hostname: string;
 	destinationSiteSlug?: string;
 	destinationSiteUrl?: string;
 	destinationFailed?: boolean;
@@ -118,11 +117,12 @@ export const SiteMigrationConfirm = ( {
 		shownSourceIssue?.type === 'unconfirmed' ? shownSourceIssue.platformName : undefined;
 	const knownPlatformName = shownSourceIssue ? undefined : platformName;
 	const hasNotice = isSameSite || showLoadError || showUnreachable || showNotWordPress;
+	const sourceAddress = formatSourceAddress( from );
 	const destinationAddress = destinationSiteSlug ?? '';
 	// A new site sits beside a short source. A picked destination, or a long source address, stacks.
 	const hasLogos = showLogos && ! hasDestination && ! shownSourceIssue;
 	const hasPlatformLogo = !! knownPlatformName && hasImporterLogo( platformIcon );
-	const isSideBySide = ! hasDestination && ! hasLogos && hostname.length <= 26;
+	const isSideBySide = ! hasDestination && ! hasLogos && sourceAddress.length <= 26;
 
 	let title = titleOverride ?? translate( 'We can copy your whole site' );
 	if ( isSameSite ) {
@@ -253,7 +253,7 @@ export const SiteMigrationConfirm = ( {
 									</span>
 								) }
 								<span className="site-migration-confirm__address">
-									{ wrappableAddress( hostname ) }
+									{ wrappableAddress( sourceAddress ) }
 								</span>
 								{ knownPlatformName && (
 									<span className="site-migration-confirm__label">
@@ -371,12 +371,12 @@ export const SiteMigrationConfirm = ( {
 						{ willReplace && (
 							<p className="site-migration-confirm__caption">
 								{ translate( '%(site)s today: this is what we’ll copy', {
-									args: { site: hostname },
+									args: { site: sourceAddress },
 									comment: 'The address of the site being copied, e.g. example.com.',
 								} ) }
 							</p>
 						) }
-						<SiteWindow url={ from } address={ hostname } isUnavailable={ showUnreachable } />
+						<SiteWindow url={ from } address={ sourceAddress } isUnavailable={ showUnreachable } />
 						{ willReplace && (
 							<>
 								<Icon

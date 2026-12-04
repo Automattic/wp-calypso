@@ -1373,7 +1373,10 @@ const PlansFeaturesMain = ( {
 			return;
 		}
 
-		const masterbarElement = document.querySelector< HTMLDivElement >( 'header.masterbar' );
+		const findMasterbar = () =>
+			document.querySelector< HTMLElement >( 'header.masterbar, #wpcom-omnibar' );
+
+		let masterbarElement = findMasterbar();
 
 		if ( ! masterbarElement ) {
 			return;
@@ -1384,15 +1387,19 @@ const PlansFeaturesMain = ( {
 			return;
 		}
 
-		const observer = new ResizeObserver(
-			( [ masterbar ]: Parameters< ResizeObserverCallback >[ 0 ] ) => {
-				const currentHeight = masterbar.contentRect.height;
+		const observer = new ResizeObserver( () => {
+			if ( masterbarElement && ! masterbarElement.isConnected ) {
+				observer.unobserve( masterbarElement );
+				masterbarElement = findMasterbar();
 
-				if ( currentHeight !== masterbarHeight ) {
-					setMasterbarHeight( currentHeight );
+				if ( masterbarElement ) {
+					observer.observe( masterbarElement );
+					return;
 				}
 			}
-		);
+
+			setMasterbarHeight( masterbarElement?.offsetHeight ?? 0 );
+		} );
 
 		observer.observe( masterbarElement );
 

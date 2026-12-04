@@ -138,6 +138,48 @@ describe( 'CreditsMeter', () => {
 		expect( second ).toHaveClass( 'is-secondary' );
 	} );
 
+	it( 'puts Upgrade and Add credits in one row', () => {
+		const addCredits = { ...upgrade, label: 'Add credits', href: 'https://example.com/top-up' };
+		render(
+			<CreditsMeter
+				status={ paid }
+				isOpen
+				onToggle={ () => {} }
+				action={ upgrade }
+				secondaryAction={ addCredits }
+			/>
+		);
+		const row = screen.getByRole( 'link', { name: 'Upgrade' } ).parentElement;
+		expect( row ).toHaveClass( 'agents-manager-credits-meter__actions' );
+		expect( screen.getByRole( 'link', { name: 'Add credits' } ).parentElement ).toBe( row );
+	} );
+
+	it( 'puts the demo CTA in the button row', () => {
+		render(
+			<CreditsMeter status={ freeOut } isOpen onToggle={ () => {} } onAction={ () => {} } />
+		);
+		expect( screen.getByRole( 'button', { name: 'Upgrade' } ).parentElement ).toHaveClass(
+			'agents-manager-credits-meter__actions'
+		);
+	} );
+
+	// An empty row would still take a gap in the popover's column.
+	it( 'leaves out the button row when there is no button', () => {
+		render(
+			<CreditsMeter
+				status={ livePaid( 0 ) }
+				isOpen
+				onToggle={ () => {} }
+				purchaseHint="Ask a site admin to add more."
+			/>
+		);
+		expect(
+			screen
+				.getByRole( 'dialog', { name: 'Site credits' } )
+				.querySelector( '.agents-manager-credits-meter__actions' )
+		).toBeNull();
+	} );
+
 	it( 'runs the action’s click handler without stopping the link from opening', () => {
 		const onClick = vi.fn();
 		render(
