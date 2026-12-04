@@ -95,7 +95,11 @@ export function useStaticSiteImport(
 			queryClient.invalidateQueries( siteQueryFilter( siteId ) );
 		}
 	}, [ isFinished, queryClient, siteId ] );
-	const { data: pending, isPending: isPendingLoading } = useQuery( {
+	const {
+		data: pending,
+		isPending: isPendingLoading,
+		isFetching: isFetchingPending,
+	} = useQuery( {
 		...wowFunnelPendingQuery(),
 		enabled: isFinished,
 		staleTime: 0,
@@ -111,10 +115,13 @@ export function useStaticSiteImport(
 		: undefined;
 	const pendingPolls =
 		queryClient.getQueryState( wowFunnelPendingQuery().queryKey )?.dataUpdateCount ?? 0;
+	// A list read before the build landed may not name this site yet, so a refresh still counts.
 	const isLookingUpPreview =
 		isFinished &&
+		! preview?.share_url &&
 		( isPendingLoading ||
-			Boolean( preview && ! preview.share_url && pendingPolls < PREVIEW_URL_MAX_POLLS ) );
+			isFetchingPending ||
+			Boolean( preview && pendingPolls < PREVIEW_URL_MAX_POLLS ) );
 
 	if ( ! sessionId ) {
 		return null;

@@ -2,6 +2,7 @@
  * @vitest-environment jsdom
  */
 import { useStaticSiteImport } from '@automattic/api-queries';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { renderHook, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import nock from 'nock';
@@ -658,6 +659,57 @@ describe( 'StaticSiteImportCard', () => {
 				expect.stringContaining( `/plans/${ site.slug }` )
 			);
 			expect( screen.queryByRole( 'link', { name: /Connect/ } ) ).not.toBeInTheDocument();
+		} );
+
+		test( 'shows no ready notice while it looks up whether the site is a preview', () => {
+			render(
+				<StaticSiteImportNotice
+					site={ site }
+					siteImport={ { status: 'finished', isLookingUpPreview: true } }
+					search={ search }
+				/>
+			);
+
+			expect( screen.queryByText( 'Your site is ready' ) ).not.toBeInTheDocument();
+			expect( screen.queryByText( 'Your preview is ready' ) ).not.toBeInTheDocument();
+		} );
+
+		test( 'keeps looking up the preview while a list read before the build refreshes', async () => {
+			mockApi()
+				.get( '/wpcom/v2/static-site-import-session/abc123' )
+				.query( true )
+				.reply( 200, session( 'finished', { site_url: 'https://busybears.wordpress.com' } ) );
+			mockApi()
+				.get( '/wpcom/v2/wow-funnel/pending' )
+				.query( true )
+				.delay( 100 )
+				.reply( 200, {
+					pending: false,
+					preview_sites: [ { blog_id: 42, site_slug: site.slug, share_url: shareUrl } ],
+				} );
+			const queryClient = new QueryClient( {
+				defaultOptions: { queries: { retry: false } },
+			} );
+			queryClient.setQueryData( [ 'wow-funnel', 'pending' ], { pending: false } );
+
+			const { result } = renderHook(
+				() => useStaticSiteImport( site.ID, search.importSessionId, { approve: false } ),
+				{
+					wrapper: ( { children } ) => (
+						<QueryClientProvider client={ queryClient }>{ children }</QueryClientProvider>
+					),
+				}
+			);
+
+			await waitFor( () => expect( result.current?.status ).toBe( 'finished' ) );
+			expect( result.current ).toMatchObject( { isPreview: false, isLookingUpPreview: true } );
+			await waitFor( () =>
+				expect( result.current ).toMatchObject( {
+					isPreview: true,
+					previewUrl: shareUrl,
+					isLookingUpPreview: false,
+				} )
+			);
 		} );
 
 		const moving: StaticSiteImportState = { status: 'moving' };

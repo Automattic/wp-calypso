@@ -76,6 +76,7 @@ describe( 'Static site import preview flow', () => {
 		vi.mocked( useFlowState ).mockReturnValue( {
 			get: ( key ) => flowState[ key ],
 			set: vi.fn( ( key, value ) => ( flowState[ key ] = value ) ),
+			sessionId: 'flow-session',
 		} );
 	} );
 
@@ -314,7 +315,9 @@ describe( 'Static site import preview flow', () => {
 					query: { ...SOURCE, importSessionId: 'abc123' },
 				} );
 				expect( query.ref ).toBe( 'static-site-import-preview' );
-				expect( cancelDestination ).toBe( '/setup/static-site-import-preview/plans' );
+				expect( cancelDestination ).toBe(
+					'/setup/static-site-import-preview/plans?sessionId=flow-session'
+				);
 			} );
 
 			it( 'offers plans with the preview’s share link once the move finishes', () => {

@@ -126,7 +126,7 @@ const staticSiteImportPreview: FlowV2< typeof initialize > = {
 
 	useStepNavigation( currentStep, navigate: NavigateV2< typeof STEPS_LIST > ) {
 		const locale = useFlowLocale();
-		const { get, set } = useFlowState< typeof initialize >();
+		const { get, set, sessionId } = useFlowState< typeof initialize >();
 		const { from, platform } = useSource();
 		const query = useQuery();
 
@@ -136,10 +136,13 @@ const staticSiteImportPreview: FlowV2< typeof initialize > = {
 		const siteMigrationUrl = ( slug: string, args: Record< string, string | undefined > ) =>
 			addQueryArgs( args, withLocale( `/setup/${ SITE_MIGRATION_FLOW }/${ slug }`, locale ) );
 
-		const plansUrl = () =>
-			withLocale(
-				`/setup/${ STATIC_SITE_IMPORT_PREVIEW_FLOW }/${ STEPS.UNIFIED_PLANS.slug }`,
-				locale
+		const plansUrl = ( args: Record< string, string > = {} ) =>
+			addQueryArgs(
+				args,
+				withLocale(
+					`/setup/${ STATIC_SITE_IMPORT_PREVIEW_FLOW }/${ STEPS.UNIFIED_PLANS.slug }`,
+					locale
+				)
 			);
 
 		/** A site's Overview, which shows the session's move. */
@@ -230,7 +233,8 @@ const staticSiteImportPreview: FlowV2< typeof initialize > = {
 						siteSlug: started.previewSiteSlug,
 						plan: planCartItem.product_slug,
 						destination: overviewUrl( started.previewSiteSlug, started.importSessionId ),
-						cancelDestination: plansUrl(),
+						// The session keeps the started move, which plans needs to skip or buy again.
+						cancelDestination: plansUrl( sessionId ? { sessionId } : {} ),
 					} );
 				}
 

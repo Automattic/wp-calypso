@@ -225,7 +225,8 @@ export function StaticSiteImportNotice( {
 	const sourceHost = getStaticSiteImportHost( from );
 	// What the move found that may need our team, already in the reader's language.
 	const reviewNote = siteImport.session?.review_note;
-	const isReady = siteImport.status === 'finished';
+	// Until the lookup answers, a preview would read as a bought site and get its notice.
+	const isReady = siteImport.status === 'finished' && ! siteImport.isLookingUpPreview;
 	const trackingProps = {
 		site_id: site.ID,
 		source_platform: platform,
@@ -311,8 +312,12 @@ export function StaticSiteImportNotice( {
 		);
 	}
 
+	if ( ! isReady ) {
+		return null;
+	}
+
 	// A preview has no plan to connect a domain with: keeping it is the next step.
-	if ( isReady && siteImport.isPreview ) {
+	if ( siteImport.isPreview ) {
 		return (
 			<Notice
 				variant="success"
