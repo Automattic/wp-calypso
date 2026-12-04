@@ -15,6 +15,7 @@ import { translate } from 'i18n-calypso';
 import moment from 'moment';
 import { dashboardLink, wpcomLink } from 'calypso/dashboard/utils/link';
 import { domainAvailability } from 'calypso/lib/domains/constants';
+import { hasNonAsciiCharacters } from 'calypso/lib/domains/has-non-ascii-characters';
 import SetAsPrimaryLink from 'calypso/my-sites/domains/domain-management/settings/set-as-primary/link';
 import {
 	domainAddNew,
@@ -460,7 +461,7 @@ function getAvailabilityNotice(
 
 		case domainAvailability.INVALID_TLD:
 		case domainAvailability.INVALID:
-			if ( /[^\p{ASCII}]/u.test( domain ) ) {
+			if ( hasNonAsciiCharacters( domain ) ) {
 				message = translate( "Internationalized domain names aren't supported." );
 				break;
 			}

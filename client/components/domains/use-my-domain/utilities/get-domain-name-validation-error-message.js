@@ -2,6 +2,7 @@ import { localizeUrl } from '@automattic/i18n-utils';
 import { DOMAIN_INTERNATIONALIZED_DOMAIN_NAMES } from '@automattic/urls';
 import { createElement, createInterpolateElement, Fragment } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
+import { hasNonAsciiCharacters } from 'calypso/lib/domains/has-non-ascii-characters';
 
 export function getDomainNameValidationErrorMessage( domainName ) {
 	if ( ! domainName ) {
@@ -24,7 +25,7 @@ export function getDomainNameValidationErrorMessage( domainName ) {
 			}
 		);
 
-		if ( ! /[^\p{ASCII}]/u.test( domainName ) ) {
+		if ( ! hasNonAsciiCharacters( domainName ) ) {
 			return message;
 		}
 
