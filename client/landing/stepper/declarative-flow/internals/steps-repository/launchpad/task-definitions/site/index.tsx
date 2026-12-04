@@ -6,6 +6,7 @@ import { dispatch } from '@wordpress/data';
 import { __ } from '@wordpress/i18n';
 import { ONBOARD_STORE, SITE_STORE } from 'calypso/landing/stepper/stores';
 import { goToCheckout } from 'calypso/landing/stepper/utils/checkout';
+import { rememberSiteLaunchIntent } from '../../../site-launch/intent';
 import { TaskAction, TaskContext } from '../../types';
 
 const getOnboardingCartItems = ( context: TaskContext ) => {
@@ -30,6 +31,7 @@ const completeLaunchSiteTask = async ( task: Task, flow: string, context: TaskCo
 		if ( onboardingCartItems.length ) {
 			setProgressTitle( __( 'Directing to checkout' ) );
 			await replaceProductsInCart( siteSlug as string, onboardingCartItems );
+			rememberSiteLaunchIntent( site.ID );
 			goToCheckout( {
 				flowName: flow ?? '',
 				stepName: 'launchpad',
