@@ -1,7 +1,7 @@
 ## Unreleased
 
 - Add a dependency on `@automattic/api-core`, for the static site import progress components shared by the Dashboard and signup. The package's entry point doesn't export them.
-- Breaking: Require `@wordpress/base-styles` ^15.1.0, `@wordpress/components` ^45.0.0, `@wordpress/compose` ^9.2.0, `@wordpress/data` ^11.3.0, `@wordpress/date` 6.3.0, `@wordpress/element` ^10.2.0, `@wordpress/html-entities` 5.3.0, `@wordpress/i18n` ^7.2.0, `@wordpress/primitives` ^5.2.0, `@wordpress/private-apis` ^3.2.0, `@wordpress/react-i18n` ^5.2.0, `@wordpress/ui` ^0.27.0, `@wordpress/url` ^5.2.0 and `@wordpress/warning` 4.3.0.
+- Breaking: Require `@wordpress/base-styles` ^15.2.0, `@wordpress/components` ^45.0.0, `@wordpress/compose` ^9.3.0, `@wordpress/data` ^11.3.0, `@wordpress/date` 6.3.0, `@wordpress/element` ^10.3.0, `@wordpress/html-entities` 5.3.0, `@wordpress/i18n` ^7.3.0, `@wordpress/primitives` ^5.3.0, `@wordpress/private-apis` ^3.3.0, `@wordpress/react-i18n` ^5.3.0, `@wordpress/ui` ^0.27.0, `@wordpress/url` ^5.3.0 and `@wordpress/warning` 4.3.0.
 - `NoticeBanner`: show the stroke-drawn `caution` icon for a `level` it doesn't recognize, since `@wordpress/icons` 21 removes `cautionFilled`. Warnings keep the `info` icon.
 - `HorizontalBarList`: draw folder rows with the `folder` icon, the drawing `@wordpress/icons` 20 called `file`.
 - Require `@wordpress/icons` ^21.0.0, whose icons are drawn with strokes that take their color from `color` rather than `fill`, and which adds `folder`.

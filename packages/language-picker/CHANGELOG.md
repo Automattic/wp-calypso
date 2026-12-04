@@ -1,6 +1,6 @@
 ## Unreleased
 
-- Breaking: Require `@wordpress/base-styles` ^15.1.0, `@wordpress/components` ^45.0.0, `@wordpress/data` ^11.3.0, `@wordpress/i18n` ^7.2.0 and `@wordpress/react-i18n` ^5.2.0.
+- Breaking: Require `@wordpress/base-styles` ^15.2.0, `@wordpress/components` ^45.0.0, `@wordpress/data` ^11.3.0, `@wordpress/i18n` ^7.3.0 and `@wordpress/react-i18n` ^5.3.0.
 
 ## 1.0.1
 
