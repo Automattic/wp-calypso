@@ -687,6 +687,39 @@ describe( 'StaticSiteImportCard', () => {
 			await waitFor( () => expect( assign.mock.calls ).toEqual( opens ? [ [ shareUrl ] ] : [] ) );
 			Object.defineProperty( window, 'location', { value: originalLocation } );
 		} );
+		test.each( [
+			{
+				name: 'keeps the progress up while a finished move looks up its preview',
+				last: { status: 'finished', isLookingUpPreview: true },
+				willOpen: true,
+			},
+			{
+				name: 'keeps the progress up while the preview opens',
+				last: finishedPreview,
+				willOpen: true,
+			},
+			{
+				name: 'shows the Overview once a finished move turns out not to be a preview',
+				last: { status: 'finished', isPreview: false },
+				willOpen: false,
+			},
+		] as { name: string; last: StaticSiteImportState; willOpen: boolean }[] )(
+			'$name',
+			( { last, willOpen } ) => {
+				const assign = vi.fn();
+				const originalLocation = window.location;
+				Object.defineProperty( window, 'location', { value: { ...originalLocation, assign } } );
+
+				const { result, rerender } = renderHook(
+					( siteImport ) => useOpenPreviewWhenReady( siteImport ),
+					{ initialProps: moving }
+				);
+				rerender( last );
+
+				expect( result.current ).toBe( willOpen );
+				Object.defineProperty( window, 'location', { value: originalLocation } );
+			}
+		);
 	} );
 
 	test( 'shows a neutral notice, not a failed move, when the move can’t be read', async () => {
