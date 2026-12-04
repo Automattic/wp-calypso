@@ -59,13 +59,16 @@ export default function ( pageBase = '/' ) {
 		promotedPosts
 	);
 
-	blazePage( getAdvertisingDashboardPath( '/campaigns/:campaignId/:site' ), campaignDetails );
+	blazePage( getAdvertisingDashboardPath( '/campaigns/:campaignId(\\d+)/:site' ), campaignDetails );
 
 	blazePage( getAdvertisingDashboardPath( '/promote/:item/:site' ), promoteWidget );
 
 	blazePage( getAdvertisingDashboardPath( '/:tab/promote/:item/:site' ), promoteWidget );
 
-	blazePage( getAdvertisingDashboardPath( '/payments/receipt/:receiptId/:site?' ), promotedPosts );
+	blazePage(
+		getAdvertisingDashboardPath( '/payments/receipt/:receiptId(\\d+)/:site?' ),
+		promotedPosts
+	);
 
 	// Compatibility: Redirects to new navigation style
 	page( getAdvertisingDashboardPath( '/:site/:tab/promote/:item' ), ( { params } ) => {

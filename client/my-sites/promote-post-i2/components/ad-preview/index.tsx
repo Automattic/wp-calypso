@@ -59,7 +59,7 @@ export default function AdPreview( { htmlCode, isLoading, templateFormat, width 
 
 	return (
 		<div className={ classes } style={ { width: adWidth } }>
-			<iframe srcDoc={ htmlCode } title="adPreview" />
+			<iframe srcDoc={ htmlCode } sandbox="allow-scripts" title="adPreview" />
 		</div>
 	);
 }
