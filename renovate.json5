@@ -169,7 +169,6 @@
 			matchPackageNames: [
 				'@mdx-js/react',
 				'@radix-ui/react-popover',
-				'@radix-ui/react-scroll-area',
 				'@radix-ui/react-slot',
 				'@radix-ui/react-tooltip',
 				'class-variance-authority',

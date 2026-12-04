@@ -4,7 +4,7 @@ import {
 	createCodeDeploymentMutation,
 } from '@automattic/api-queries';
 import { useSuspenseQuery, useQuery, useMutation } from '@tanstack/react-query';
-import { useNavigate, useParams } from '@tanstack/react-router';
+import { useNavigate } from '@tanstack/react-router';
 import { __, sprintf } from '@wordpress/i18n';
 import { useAnalytics } from '../../../../../../../app/analytics';
 import Breadcrumbs from '../../../../../../../app/breadcrumbs';
@@ -19,8 +19,7 @@ import {
 } from '../../../../../../../sites/deployments/utils/deployment-tracks';
 import type { ConnectRepositoryFormData } from '../../../../../../../sites/deployments/components/connect-repository-form';
 
-export default function ConnectRepository() {
-	const { siteSlug } = useParams( { strict: false } ) as { siteSlug: string };
+export default function ConnectRepository( { siteSlug }: { siteSlug: string } ) {
 	const { data: site } = useSuspenseQuery( siteBySlugQuery( siteSlug ) );
 	const { data: installations = [] } = useQuery( githubInstallationsQuery() );
 	const navigate = useNavigate();
@@ -81,6 +80,7 @@ export default function ConnectRepository() {
 			<Card>
 				<CardBody>
 					<ConnectRepositoryForm
+						siteSlug={ siteSlug }
 						formTitle={ __( 'Set up connection' ) }
 						formDescription={ __(
 							'Choose your GitHub account and repository to connect with WordPress.com.'

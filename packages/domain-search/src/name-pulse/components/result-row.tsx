@@ -3,7 +3,7 @@ import { Button, Tooltip, __experimentalText as Text } from '@wordpress/componen
 import { useViewportMatch } from '@wordpress/compose';
 import { createInterpolateElement } from '@wordpress/element';
 import { sprintf } from '@wordpress/i18n';
-import { arrowRight, caution, cart as cartIcon } from '@wordpress/icons';
+import { arrowRight, caution, cart as cartIcon, plus } from '@wordpress/icons';
 import { useI18n } from '@wordpress/react-i18n';
 import clsx from 'clsx';
 import { useEffect, useMemo, type ReactNode } from 'react';
@@ -223,11 +223,16 @@ export const NamePulseResultRow = ( {
 	const isMutating = !! useIsMutating();
 	const showContinue = inCart && !! config.showContinueCtaInCart;
 	let cartButtonLabel: string = __( 'Add to cart' );
+	let cartButtonIcon = cartIcon;
 
 	if ( showContinue ) {
 		cartButtonLabel = __( 'Continue' );
+		cartButtonIcon = arrowRight;
 	} else if ( inCart ) {
 		cartButtonLabel = __( 'Remove from cart' );
+	} else if ( config.showSelectCta ) {
+		cartButtonLabel = __( 'Select' );
+		cartButtonIcon = plus;
 	}
 
 	// Reported once per result set, when the row has a verdict, taken names included.
@@ -334,7 +339,7 @@ export const NamePulseResultRow = ( {
 				{ isAvailable && ! error && (
 					<Button
 						className="name-pulse-row__cart"
-						icon={ showContinue ? arrowRight : cartIcon }
+						icon={ cartButtonIcon }
 						label={ cartButtonLabel }
 						variant={ inCart ? 'primary' : undefined }
 						size="compact"

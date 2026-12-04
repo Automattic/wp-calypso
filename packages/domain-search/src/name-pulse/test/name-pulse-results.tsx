@@ -59,6 +59,7 @@ const NamePulseTestSearch = ( {
 	events,
 	showBundleSuggestions = false,
 	showContinueCtaInCart = false,
+	showSelectCta = false,
 	bundleForDomain = async ( fqdn ) => buildNamePulseBundle( fqdn ),
 	skippable = false,
 	skipSuggestionPlacement,
@@ -77,6 +78,7 @@ const NamePulseTestSearch = ( {
 	events?: Partial< DomainSearchEvents >;
 	showBundleSuggestions?: boolean;
 	showContinueCtaInCart?: boolean;
+	showSelectCta?: boolean;
 	bundleForDomain?: ( fqdn: string ) => Promise< BundleSuggestion | null >;
 	skippable?: boolean;
 	skipSuggestionPlacement?: 'results' | 'top';
@@ -95,6 +97,7 @@ const NamePulseTestSearch = ( {
 			skippable,
 			skipSuggestionPlacement,
 			showContinueCtaInCart,
+			showSelectCta,
 			...( priceRules ? { priceRules } : {} ),
 		},
 	} );
@@ -1260,6 +1263,87 @@ describe( 'NamePulseResults', () => {
 			)
 		);
 		await waitFor( () => expect( screen.queryByRole( 'dialog' ) ).not.toBeInTheDocument() );
+	} );
+
+	describe( 'select cta', () => {
+		it( 'labels the row button "Select" and adds the row to the cart', async () => {
+			const user = userEvent.setup();
+			const cart = buildCart();
+
+			render( <NamePulseTestSearch query="icecream" cart={ cart } showSelectCta /> );
+
+			const row = within( await findRow( 'icecream.net' ) );
+			await within( rowFor( 'icecream.net' ) ).findByText( '$24' );
+
+			expect( row.queryByRole( 'button', { name: 'Add to cart' } ) ).not.toBeInTheDocument();
+			await user.click( row.getByRole( 'button', { name: 'Select' } ) );
+
+			await waitFor( () =>
+				expect( cart.onAddItem ).toHaveBeenCalledWith(
+					expect.objectContaining( { domain_name: 'icecream.net' } )
+				)
+			);
+		} );
+
+		it( 'labels the exact-match card button "Select"', async () => {
+			render( <NamePulseTestSearch query="icecream.net" showSelectCta /> );
+
+			const card = within( await findExactMatchCard() );
+
+			expect( card.getByRole( 'button', { name: 'Select' } ) ).toHaveTextContent( 'Select' );
+			expect( card.queryByRole( 'button', { name: 'Add to cart' } ) ).not.toBeInTheDocument();
+		} );
+
+		it( 'labels the exact-match card error button "Select"', async () => {
+			const user = userEvent.setup();
+			const cart = buildCart( {
+				onAddItem: vi.fn( async () => {
+					throw new Error( 'Could not add the domain.' );
+				} ),
+			} );
+
+			render( <NamePulseTestSearch query="icecream.net" cart={ cart } showSelectCta /> );
+
+			const card = within( await findExactMatchCard() );
+			await user.click( card.getByRole( 'button', { name: 'Select' } ) );
+
+			await waitFor( () =>
+				expect( card.getByRole( 'button', { name: 'Select' } ) ).toHaveClass( 'is-destructive' )
+			);
+		} );
+
+		it( 'labels the special requirements confirmation "Select"', async () => {
+			const user = userEvent.setup();
+
+			render(
+				<NamePulseTestSearch
+					query="icecream.blog"
+					showSelectCta
+					domainAvailability={ async ( domainName ) =>
+						buildAvailability( {
+							domain_name: domainName,
+							tld: 'blog',
+							policy_notices: [
+								{
+									type: 'identity_verification',
+									label: 'Special requirements',
+									message: '.blog domains may require identity verification by the registry.',
+								},
+							],
+						} )
+					}
+				/>
+			);
+
+			const card = within( await findExactMatchCard() );
+			await user.click( card.getByRole( 'button', { name: 'Select' } ) );
+
+			const dialog = await screen.findByRole( 'dialog', { name: 'Special requirements' } );
+			expect( within( dialog ).getByRole( 'button', { name: 'Select' } ) ).toBeVisible();
+			expect(
+				within( dialog ).queryByRole( 'button', { name: 'Add to cart' } )
+			).not.toBeInTheDocument();
+		} );
 	} );
 
 	describe( 'bundle card', () => {

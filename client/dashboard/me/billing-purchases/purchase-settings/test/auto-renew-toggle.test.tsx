@@ -26,7 +26,7 @@ const purchase = {
 } as Purchase;
 
 // Holds the response until `release` is called, so the test can check the in-flight state
-// without `nock.delay()`, which leaves open handles.
+// without `nock.delay()`, whose fixed timer the assertion would race.
 const mockEnableAutoRenewPending = () => {
 	let release!: () => void;
 	const pending = new Promise< void >( ( resolve ) => {

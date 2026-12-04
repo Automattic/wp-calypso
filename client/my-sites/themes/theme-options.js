@@ -17,6 +17,7 @@ import { compose, bindActionCreators } from 'redux';
 import { THEME_TIERS } from 'calypso/components/theme-tier/constants';
 import withIsFSEActive from 'calypso/data/themes/with-is-fse-active';
 import { localizeThemesPath, shouldSelectSite } from 'calypso/my-sites/themes/helpers';
+import { getThemeActivationToken } from 'calypso/my-sites/themes/theme-activation-token';
 import { getCurrentUserSiteCount, isUserLoggedIn } from 'calypso/state/current-user/selectors';
 import { canCurrentUser } from 'calypso/state/selectors/can-current-user';
 import getCustomizeUrl from 'calypso/state/selectors/get-customize-url';
@@ -85,7 +86,7 @@ function getAllThemeOptions( { translate, isFSEActive } ) {
 			const redirectTo = encodeURIComponent(
 				addQueryArgs( `/theme/${ themeId }/${ slug }`, {
 					style_variation: options?.styleVariationSlug,
-					activating: true,
+					activating: getThemeActivationToken( themeId, siteId ),
 				} )
 			);
 
@@ -214,7 +215,9 @@ function getAllThemeOptions( { translate, isFSEActive } ) {
 			const slug = getSiteSlug( state, siteId );
 
 			const redirectTo = encodeURIComponent(
-				addQueryArgs( `${ origin }/theme/${ themeId }/${ slug }`, { activating: true } )
+				addQueryArgs( `${ origin }/theme/${ themeId }/${ slug }`, {
+					activating: getThemeActivationToken( themeId, siteId ),
+				} )
 			);
 
 			const currentPlanSlug = getSitePlanSlug( state, siteId );

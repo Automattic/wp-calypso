@@ -5,8 +5,7 @@ import { useCallback } from 'react';
 import { siteBackupDownloadRoute } from '../../../../../../../app/router/sites';
 import { BackupDownloadPage } from '../../../../../../../sites/backups/components/backup-download-page';
 
-function SiteBackupDownload() {
-	const { siteSlug, rewindId } = siteBackupDownloadRoute.useParams();
+function SiteBackupDownload( { siteSlug, rewindId }: { siteSlug: string; rewindId: string } ) {
 	const { downloadId } = siteBackupDownloadRoute.useSearch();
 	const { data: site } = useSuspenseQuery( siteBySlugQuery( siteSlug ) );
 	const router = useRouter();

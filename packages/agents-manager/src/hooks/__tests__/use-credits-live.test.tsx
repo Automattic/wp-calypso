@@ -2765,6 +2765,69 @@ describe( 'credits Tracks events', () => {
 				expect( clicks() ).toEqual( [ [ clicked, { ...zeroClick, placement: 'refusal' } ] ] );
 			} );
 
+			describe( 'for the buyer of a plan that upgrades first', () => {
+				const refusedPersonal = async () => {
+					fetchMock.mockResolvedValueOnce( response( low() ) );
+					const { result } = renderCredits( freshScope() );
+					await flush();
+					await refuse( { ...exhausted( true ), plan_tier: 'personal' } );
+					return result;
+				};
+
+				it.each( [
+					{ link: 'Upgrade', notice: 'action', cta_type: 'upgrade', cta_position: 'primary' },
+					{
+						link: 'Add credits',
+						notice: 'secondaryAction',
+						cta_type: 'top_up',
+						cta_position: 'secondary',
+					},
+				] as const )(
+					'records a click on the card’s $link with its placement',
+					async ( { notice, cta_type, cta_position } ) => {
+						const result = await refusedPersonal();
+
+						act( () => result.current.refusalNotice?.[ notice ]?.onClick?.() );
+
+						expect( clicks() ).toEqual( [
+							[
+								clicked,
+								{
+									...zeroClick,
+									plan_tier: 'personal',
+									cta_type,
+									placement: 'refusal',
+									cta_position,
+								},
+							],
+						] );
+					}
+				);
+
+				it( 'records a click on the held card’s Add credits with the balance it last showed', async () => {
+					const result = await refusedPersonal();
+					fetchMock.mockResolvedValueOnce( { ok: false, json: async () => ( {} ) } );
+					act( () => window.dispatchEvent( new Event( 'focus' ) ) );
+					await flush();
+					expect( result.current.trailingActions ).toBeUndefined();
+
+					act( () => result.current.refusalNotice?.secondaryAction?.onClick?.() );
+
+					expect( clicks() ).toEqual( [
+						[
+							clicked,
+							{
+								...zeroClick,
+								plan_tier: 'personal',
+								cta_type: 'top_up',
+								placement: 'refusal',
+								cta_position: 'secondary',
+							},
+						],
+					] );
+				} );
+			} );
+
 			it( 'records clicks on the notice’s and popover’s links with placement none', async () => {
 				const result = await refused();
 				act( () => result.current.notice?.action?.onClick?.() );
@@ -2898,28 +2961,37 @@ describe( 'refusal code', () => {
 			content: [ { type: 'text', text: 'Shortening the intro.' } ],
 		};
 
-		it.each( [
-			[ 'business', 'Add credits', ADD_CREDITS_URL, 'Add credits to keep working.' ],
-			[ 'personal', 'Upgrade', UPGRADE_URL, 'Upgrade to keep working.' ],
-		] as const )(
-			'offers the exhausted notice’s action for a %s site the reply was refused for',
-			async ( plan_tier, label, href, message ) => {
-				const { result } = await openThenRefuse( plan_tier );
-				expect( result.current.refusalNotice ).toEqual( {
-					icon: false,
-					title: 'Your message wasn’t sent',
-					message,
-					action: {
-						label,
-						href,
-						target: '_blank',
-						rel: 'noopener noreferrer',
-						onClick: expect.any( Function ),
-					},
-					dismissible: false,
-				} );
-			}
-		);
+		it( 'offers the exhausted notice’s action for a business site the reply was refused for', async () => {
+			const { result } = await openThenRefuse( 'business' );
+			expect( result.current.refusalNotice ).toEqual( {
+				icon: false,
+				title: 'Your message wasn’t sent',
+				message: 'Add credits to keep working.',
+				action: {
+					label: 'Add credits',
+					href: ADD_CREDITS_URL,
+					target: '_blank',
+					rel: 'noopener noreferrer',
+					onClick: expect.any( Function ),
+				},
+				dismissible: false,
+			} );
+		} );
+
+		it( 'offers the buyer of a Personal plan Upgrade and Add credits', async () => {
+			const { result } = await openThenRefuse( 'personal' );
+			expect( result.current.refusalNotice ).toEqual( {
+				icon: false,
+				title: 'Your message wasn’t sent',
+				message: 'Upgrade or add credits to keep working.',
+				action: expect.objectContaining( { label: 'Upgrade', href: UPGRADE_URL } ),
+				secondaryAction: expect.objectContaining( {
+					label: 'Add credits',
+					href: ADD_CREDITS_URL,
+				} ),
+				dismissible: false,
+			} );
+		} );
 
 		it.each( [
 			[ 'a reply', agentReply ],

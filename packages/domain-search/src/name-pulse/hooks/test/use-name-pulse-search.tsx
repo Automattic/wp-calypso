@@ -125,7 +125,6 @@ const statusOf = ( result: ReturnType< typeof renderSearch >[ 'result' ], name: 
 describe( 'useNamePulseSearch', () => {
 	beforeEach( () => {
 		mockUseViewportMatch.mockReturnValue( false );
-		nock.disableNetConnect();
 		queryClient.clear();
 		queryClient.setQueryData( namePulseTldsQuery().queryKey, NAME_PULSE_TLDS_FIXTURE );
 	} );

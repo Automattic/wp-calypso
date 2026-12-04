@@ -378,8 +378,11 @@ export default function getThankYouPageUrl( {
 		return addQueryArgs( { checkout_type: 'unified' }, '/' );
 	}
 
-	// WordPress.com siteless checkout
-	if ( isWpcomSitelessCheckoutType( sitelessCheckoutType ) ) {
+	// WordPress.com siteless and gift checkout
+	if (
+		isWpcomSitelessCheckoutType( sitelessCheckoutType ) ||
+		sitelessCheckoutType === 'wpcom-gift'
+	) {
 		debug( 'redirecting to siteless WordPress.com thank you' );
 		return receiptIdOrPlaceholder
 			? `/checkout/thank-you/no-site/${ receiptIdOrPlaceholder }`

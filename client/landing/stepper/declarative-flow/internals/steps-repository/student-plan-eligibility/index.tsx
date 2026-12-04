@@ -1,7 +1,6 @@
 import { useHasEnTranslation } from '@automattic/i18n-utils';
 import { Step } from '@automattic/onboarding';
 import { createInterpolateElement } from '@wordpress/element';
-import { sprintf } from '@wordpress/i18n';
 import { useI18n } from '@wordpress/react-i18n';
 import { useEffect } from 'react';
 import { useDispatch, useSelector } from 'calypso/state';
@@ -12,6 +11,7 @@ import { withLocale } from '../../../helpers/with-locale';
 import ConfirmEmail from './confirm-email';
 import { useStudentPlanEligibility } from './hooks/use-student-plan-eligibility';
 import { useStudentPlanSite } from './hooks/use-student-plan-site';
+import SchoolEmailRequired from './school-email-required';
 import { Screen } from './screen';
 import type { Step as StepType } from '../../types';
 
@@ -71,9 +71,8 @@ const StudentPlanEligibility: StepType< {
 	if ( reason === 'already_owned' ) {
 		// Until the new strings are translated, other locales keep the previous, translated copy.
 		const site =
-			hasEnTranslation(
-				'We noticed that your account (<email />) already has an active Student plan for <site />.'
-			) && hasEnTranslation( 'Go to my site' )
+			hasEnTranslation( 'Your account (<email />) has an active Student plan for <site />.' ) &&
+			hasEnTranslation( 'Go to my site' )
 				? studentPlanSite
 				: null;
 
@@ -81,22 +80,16 @@ const StudentPlanEligibility: StepType< {
 		if ( site ) {
 			subText = createInterpolateElement(
 				/* translators: <email /> is the email address of the account and <site /> the address of the site that has the plan. */
-				__(
-					'We noticed that your account (<email />) already has an active Student plan for <site />.'
-				),
+				__( 'Your account (<email />) has an active Student plan for <site />.' ),
 				{
 					email: <strong>{ email }</strong>,
 					site: <strong>{ site.domain }</strong>,
 				}
 			);
-		} else if (
-			hasEnTranslation(
-				'We noticed that your account (<email />) already has an active Student plan.'
-			)
-		) {
+		} else if ( hasEnTranslation( 'Your account (<email />) has an active Student plan.' ) ) {
 			subText = createInterpolateElement(
 				/* translators: <email /> is the email address of the account. */
-				__( 'We noticed that your account (<email />) already has an active Student plan.' ),
+				__( 'Your account (<email />) has an active Student plan.' ),
 				{ email: <strong>{ email }</strong> }
 			);
 		} else {
@@ -127,44 +120,11 @@ const StudentPlanEligibility: StepType< {
 		dispatch( redirectToLogout( window.location.origin + withLocale( '/setup/student', locale ) ) );
 
 	return (
-		<Screen
-			title={ __( 'The Student plan needs a school email' ) }
-			subText={ sprintf(
-				/* translators: %s is the email address of the account. */
-				__(
-					'Your account uses %s. To get the Student plan on your own, sign up with a school email ending in .edu, .ac.uk or .ac.jp.'
-				),
-				email
-			) }
-		>
-			<div className="student-plan-eligibility__actions">
-				<Step.PrimaryButton onClick={ signUpWithSchoolEmail }>
-					{ __( 'Sign up with my school email' ) }
-				</Step.PrimaryButton>
-			</div>
-			<p className="student-plan-eligibility__note">
-				{ __(
-					'No school email? Ask your teacher to apply for your class. Approved classes get a free first year.'
-				) }
-			</p>
-			<ul className="student-plan-eligibility__links">
-				<li>
-					<a href="https://wp.com/education" target="_blank" rel="noopener noreferrer">
-						{ __( 'Share with your teacher' ) }
-					</a>
-				</li>
-				<li>
-					<a href={ withLocale( '/setup/education', locale ) }>
-						{ __( 'Have an invitation code?' ) }
-					</a>
-				</li>
-			</ul>
-			<p className="student-plan-eligibility__footer">
-				<a href={ withLocale( '/setup/onboarding', locale ) }>
-					{ __( 'Continue with other WordPress.com plans' ) }
-				</a>
-			</p>
-		</Screen>
+		<SchoolEmailRequired
+			email={ email }
+			locale={ locale }
+			onSignUpWithSchoolEmail={ signUpWithSchoolEmail }
+		/>
 	);
 };
 
