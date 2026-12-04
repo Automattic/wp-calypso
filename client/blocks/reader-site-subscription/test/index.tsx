@@ -52,6 +52,7 @@ const renderReaderSiteSubscription = (
 		},
 		sites: { items: [] },
 		siteSettings: { items: [] },
+		currentUser: { capabilities: {} },
 	},
 	client = queryClient
 ) => {

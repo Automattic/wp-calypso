@@ -6,6 +6,7 @@ import { localize } from 'i18n-calypso';
 import PropTypes from 'prop-types';
 import { Component } from 'react';
 import BlogStickers from 'calypso/blocks/blog-stickers';
+import { ReaderSiteIconOrPicker } from 'calypso/blocks/reader-site-icon-picker';
 import SiteIcon from 'calypso/blocks/site-icon';
 import AutoDirection from 'calypso/components/auto-direction';
 import QueryUserSettings from 'calypso/components/data/query-user-settings';
@@ -62,15 +63,13 @@ class ReaderFeedHeader extends Component {
 			};
 		}
 
+		const siteIconSize = narrowDisplay ? 72 : 116;
 		const siteIconElement = (
-			<a href={ siteUrl } className="reader-feed-header__site-icon">
-				<SiteIcon
-					key="site-icon"
-					size={ narrowDisplay ? 72 : 116 }
-					site={ fakeSite }
-					hideSmallIcon
-				/>
-			</a>
+			<ReaderSiteIconOrPicker siteId={ site?.ID } size={ siteIconSize }>
+				<a href={ siteUrl } className="reader-feed-header__site-icon">
+					<SiteIcon key="site-icon" size={ siteIconSize } site={ fakeSite } hideSmallIcon />
+				</a>
+			</ReaderSiteIconOrPicker>
 		);
 
 		return (

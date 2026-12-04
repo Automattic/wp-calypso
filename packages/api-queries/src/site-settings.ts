@@ -3,6 +3,7 @@ import {
 	fetchSiteSettings,
 	isWpError,
 	updateSiteSettings,
+	uploadAndSetSiteIcon,
 } from '@automattic/api-core';
 import { queryOptions, mutationOptions } from '@tanstack/react-query';
 import { queryClient } from './query-client';
@@ -53,6 +54,15 @@ export const siteSettingsMutation = ( siteId: number ) =>
 					...newData,
 				};
 			} );
+			queryClient.invalidateQueries( siteQueryFilter( siteId ) );
+		},
+	} );
+
+export const siteIconMutation = ( siteId: number ) =>
+	mutationOptions( {
+		meta: { statId: 'site-icon-update' },
+		mutationFn: ( file: File ) => uploadAndSetSiteIcon( siteId, file ),
+		onSuccess: () => {
 			queryClient.invalidateQueries( siteQueryFilter( siteId ) );
 		},
 	} );

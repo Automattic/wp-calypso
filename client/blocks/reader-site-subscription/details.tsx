@@ -6,6 +6,7 @@ import { Button } from '@wordpress/components';
 import { Badge, Stack } from '@wordpress/ui';
 import { fixMe, useTranslate } from 'i18n-calypso';
 import { useEffect, useMemo, useState } from 'react';
+import { ReaderSiteIconOrPicker } from 'calypso/blocks/reader-site-icon-picker';
 import { SiteIcon } from 'calypso/blocks/site-icon';
 import FormattedHeader from 'calypso/components/formatted-header';
 import SubscriptionPeriodLabel from 'calypso/components/subscription-period-label';
@@ -226,17 +227,19 @@ const SiteSubscriptionDetails = ( {
 	return (
 		<>
 			<header className="site-subscription-page__header site-subscription-page__centered-content">
-				<SiteIcon
-					iconUrl={ siteIcon }
-					size={ 116 }
-					hideSmallIcon
-					alt={ name }
-					href={ feedUrl }
-					title={ translate( 'View feed' ) }
-					onClick={ () => {
-						handleViewFeedButtonClicked( 'subscription-site-icon' );
-					} }
-				/>
+				<ReaderSiteIconOrPicker siteId={ blogId } size={ 116 }>
+					<SiteIcon
+						iconUrl={ siteIcon }
+						size={ 116 }
+						hideSmallIcon
+						alt={ name }
+						href={ feedUrl }
+						title={ translate( 'View feed' ) }
+						onClick={ () => {
+							handleViewFeedButtonClicked( 'subscription-site-icon' );
+						} }
+					/>
+				</ReaderSiteIconOrPicker>
 				<FormattedHeader
 					brandFont
 					headerText={ siteTitle }
