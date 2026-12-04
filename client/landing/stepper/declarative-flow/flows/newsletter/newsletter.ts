@@ -131,7 +131,11 @@ const newsletter: Flow = {
 							step: providedDependencies.mode,
 							initialQuery: providedDependencies.domain,
 						} );
-						return navigate( destination as typeof _currentStep );
+						return navigate(
+							destination as typeof _currentStep,
+							undefined,
+							Boolean( providedDependencies.replace )
+						);
 					}
 
 					if ( providedDependencies && 'domainCartItem' in providedDependencies ) {

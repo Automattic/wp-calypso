@@ -243,7 +243,11 @@ const domain: FlowV2< typeof initialize > = {
 							step: providedDependencies.mode,
 							initialQuery: providedDependencies.domain,
 						} );
-						return navigate( destination as typeof currentStepSlug );
+						return navigate(
+							destination as typeof currentStepSlug,
+							undefined,
+							Boolean( providedDependencies.replace )
+						);
 					}
 
 					// Handle skip to plan when user needs paid plan for ownership verification
