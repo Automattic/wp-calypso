@@ -14,12 +14,13 @@ function canActivateHosting( site: Site ) {
 	);
 }
 
-function DeepLinkedActivationModal( { site }: { site: Site } ) {
+function DeepLinkedActivationModal( { site, onClose }: { site: Site; onClose: () => void } ) {
 	const { isEligibilityPending, openModal, activationModal } = useHostingFeatureActivation( {
 		site,
 		// Plans that allow the transfer without SFTP would leave the flow waiting for it forever.
 		feature: hasPlanFeature( site, HostingFeatures.SFTP ) ? HostingFeatures.SFTP : undefined,
 		tracksFeatureId: 'activate-hosting-deep-link',
+		onClose,
 	} );
 
 	// Open once eligibility is known, so the modal shows its final title and content right away.
@@ -48,5 +49,5 @@ export default function HostingActivationDeepLink( { site }: { site: Site } ) {
 		return null;
 	}
 
-	return <DeepLinkedActivationModal site={ site } />;
+	return <DeepLinkedActivationModal site={ site } onClose={ () => setIsRequested( false ) } />;
 }

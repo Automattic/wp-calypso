@@ -21,12 +21,14 @@ interface UseHostingFeatureActivationOptions {
 	 */
 	feature?: HostingFeatureSlug;
 	tracksFeatureId: string;
+	onClose?: () => void;
 }
 
 export function useHostingFeatureActivation( {
 	site,
 	feature,
 	tracksFeatureId,
+	onClose,
 }: UseHostingFeatureActivationOptions ) {
 	const { recordTracksEvent } = useAnalytics();
 	const [ isModalOpen, setIsModalOpen ] = useState( false );
@@ -68,6 +70,11 @@ export function useHostingFeatureActivation( {
 		} );
 	};
 
+	const closeModal = () => {
+		setIsModalOpen( false );
+		onClose?.();
+	};
+
 	const renderActivationModal = () => {
 		if ( ! isModalOpen ) {
 			return null;
@@ -79,11 +86,11 @@ export function useHostingFeatureActivation( {
 					<Modal
 						className="hosting-feature-activation-modal"
 						title={ __( 'One more step' ) }
-						onRequestClose={ () => setIsModalOpen( false ) }
+						onRequestClose={ closeModal }
 						size="medium"
 					>
 						<EligibilityWarnings
-							onDismiss={ () => setIsModalOpen( false ) }
+							onDismiss={ closeModal }
 							onProceed={ startTransfer }
 							showDataCenterPicker
 							standaloneProceed
@@ -101,7 +108,7 @@ export function useHostingFeatureActivation( {
 				<Modal
 					className="hosting-feature-activation-modal"
 					title={ hasErrors ? __( 'Hosting features cannot be activated' ) : __( 'One more step' ) }
-					onRequestClose={ () => setIsModalOpen( false ) }
+					onRequestClose={ closeModal }
 					size="medium"
 				>
 					<HostingFeatureActivationModal siteId={ site.ID } onProceed={ startTransfer } />
