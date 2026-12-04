@@ -44,6 +44,12 @@
 	overflow-wrap: anywhere;
 }
 
+// Wide enough for the label and heading to stay on one line beside the progress
+// ring. On a narrower card the ring wraps under the text instead.
+.dashboard-overview-card__text {
+	flex: 1 1 160px;
+}
+
 .dashboard-overview-card__action {
 	padding: 0 #{$grid-unit-20} #{$grid-unit-20};
 

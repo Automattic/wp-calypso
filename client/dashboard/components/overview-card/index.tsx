@@ -90,10 +90,10 @@ export default function OverviewCard( {
 			return <>&nbsp;</>;
 		}
 		// Headings are usually a single line, but the can carry arbitrarily long
-		// user data — site names, domains, email addresses. Clamp to one line.
+		// user data — site names, domains, email addresses. Clamp to two lines.
 		if ( typeof heading === 'string' ) {
 			return (
-				<Truncate tooltip={ heading } numberOfLines={ 1 }>
+				<Truncate tooltip={ heading } numberOfLines={ 2 }>
 					{ heading }
 				</Truncate>
 			);
@@ -128,8 +128,9 @@ export default function OverviewCard( {
 			className="dashboard-overview-card__content"
 			justify="space-between"
 			alignment="flex-start"
+			wrap
 		>
-			<VStack spacing={ 4 } style={ { flexGrow: 1 } }>
+			<VStack className="dashboard-overview-card__text" spacing={ 4 }>
 				<HStack justify="space-between">
 					<HStack spacing={ 2 } alignment="center" expanded={ false }>
 						{ icon && <Icon className="dashboard-overview-card__icon" icon={ icon } /> }
