@@ -1,4 +1,5 @@
 import { purchaseQuery } from '@automattic/api-queries';
+import { useHasEnTranslation } from '@automattic/i18n-utils';
 import { useShoppingCart } from '@automattic/shopping-cart';
 import { getLabel, isWpComProductRenewal } from '@automattic/wpcom-checkout';
 import styled from '@emotion/styled';
@@ -33,13 +34,23 @@ export function ManualRenewalAutoRenewCheckbox() {
 	const translate = useTranslate();
 	const cartKey = useCheckoutCartKey();
 	const isGiftCheckout = useIsGiftCheckout();
+	const hasEnTranslation = useHasEnTranslation();
 	const { responseCart, replaceProductInCart, isPendingUpdate } = useShoppingCart( cartKey );
+	// Without the checkbox, the server keeps turning auto-renew back on as it did
+	// before, so it can wait for its strings to be translated.
+	const isTranslated = [
+		'Turn on auto-renew for %(productName)s',
+		'Turn on auto-renew for %(firstProductName)s and %(secondProductName)s',
+		'Turn on auto-renew for these renewals',
+		'We will attempt to renew it automatically before it expires.',
+	].every( ( text ) => hasEnTranslation( text ) );
 	// A gift renews someone else's subscription, so its auto-renew is not ours to change.
-	const renewals = isGiftCheckout
-		? []
-		: responseCart.products.filter(
-				( product ) => isWpComProductRenewal( product ) && Number( product.subscription_id ) > 0
-			);
+	const renewals =
+		isGiftCheckout || ! isTranslated
+			? []
+			: responseCart.products.filter(
+					( product ) => isWpComProductRenewal( product ) && Number( product.subscription_id ) > 0
+				);
 	const canReenableAutoRenew = useQueries( {
 		queries: renewals.map( ( product ) => ( {
 			...purchaseQuery( Number( product.subscription_id ) ),

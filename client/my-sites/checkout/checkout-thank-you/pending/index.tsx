@@ -4,7 +4,7 @@ import { getUrlParts } from '@automattic/calypso-url';
 import { ExternalLink } from '@automattic/components';
 import { CheckoutErrorBoundary } from '@automattic/composite-checkout';
 import { SUPPORT_STATUS_QUERY_KEY } from '@automattic/help-center/src/data/use-support-status';
-import { localizeUrl } from '@automattic/i18n-utils';
+import { localizeUrl, useHasEnTranslation } from '@automattic/i18n-utils';
 import { Step } from '@automattic/onboarding';
 import { useShoppingCart } from '@automattic/shopping-cart';
 import { invokeSurvicateEvent } from '@automattic/survicate';
@@ -260,6 +260,7 @@ function useRedirectOnTransactionSuccess( {
 	fromSiteSlug?: string;
 } ): { headingText: React.ReactNode } {
 	const translate = useTranslate();
+	const hasEnTranslation = useHasEnTranslation();
 
 	const { isLoading: isLoadingOrder, order: transaction } = usePurchaseOrder( orderId, 5000 );
 
@@ -442,6 +443,7 @@ function useRedirectOnTransactionSuccess( {
 			isRenewal,
 			productName,
 			willAutoRenew: renewedPurchaseWillAutoRenew === true,
+			hasEnTranslation,
 			translate,
 			reduxDispatch,
 		} );
@@ -516,6 +518,7 @@ function useRedirectOnTransactionSuccess( {
 		renewedPurchaseId,
 		isRenewedPurchaseFetched,
 		renewedPurchaseWillAutoRenew,
+		hasEnTranslation,
 	] );
 
 	return { headingText };
@@ -532,6 +535,7 @@ function triggerPostRedirectNotices( {
 	isRenewal,
 	productName,
 	willAutoRenew,
+	hasEnTranslation,
 	translate,
 	reduxDispatch,
 }: {
@@ -539,6 +543,7 @@ function triggerPostRedirectNotices( {
 	isRenewal: boolean;
 	productName: string;
 	willAutoRenew: boolean;
+	hasEnTranslation: ReturnType< typeof useHasEnTranslation >;
 	translate: ReturnType< typeof useTranslate >;
 	reduxDispatch: CalypsoDispatch;
 } ): void {
@@ -570,6 +575,7 @@ function triggerPostRedirectNotices( {
 		displayRenewalSuccessNotice( {
 			productName,
 			willAutoRenew,
+			hasEnTranslation,
 			translate,
 			reduxDispatch,
 		} );
@@ -580,11 +586,13 @@ function triggerPostRedirectNotices( {
 function displayRenewalSuccessNotice( {
 	productName,
 	willAutoRenew,
+	hasEnTranslation,
 	translate,
 	reduxDispatch,
 }: {
 	productName: string;
 	willAutoRenew: boolean;
+	hasEnTranslation: ReturnType< typeof useHasEnTranslation >;
 	translate: ReturnType< typeof useTranslate >;
 	reduxDispatch: CalypsoDispatch;
 } ): void {
@@ -597,22 +605,28 @@ function displayRenewalSuccessNotice( {
 			/>
 		),
 	};
-	const message = willAutoRenew
-		? translate(
-				'Success! You renewed %(productName)s. We will attempt to automatically renew it in the future. {{a}}Learn more about renewals{{/a}}',
-				{
+	// Until the message for a purchase that stays off auto-renew is translated,
+	// show the one used before customers could keep auto-renew off.
+	const message =
+		willAutoRenew ||
+		! hasEnTranslation(
+			'Success! You renewed %(productName)s. {{a}}Learn more about renewals{{/a}}'
+		)
+			? translate(
+					'Success! You renewed %(productName)s. We will attempt to automatically renew it in the future. {{a}}Learn more about renewals{{/a}}',
+					{
+						args: { productName },
+						components,
+						comment:
+							'Toast shown after a manual subscription renewal. %(productName)s is the renewed product. {{a}}…{{/a}} wraps the "Learn more about renewals" link text.',
+					}
+				)
+			: translate( 'Success! You renewed %(productName)s. {{a}}Learn more about renewals{{/a}}', {
 					args: { productName },
 					components,
 					comment:
-						'Toast shown after a manual subscription renewal. %(productName)s is the renewed product. {{a}}…{{/a}} wraps the "Learn more about renewals" link text.',
-				}
-			)
-		: translate( 'Success! You renewed %(productName)s. {{a}}Learn more about renewals{{/a}}', {
-				args: { productName },
-				components,
-				comment:
-					'Toast shown after a manual subscription renewal that leaves auto-renew off. %(productName)s is the renewed product. {{a}}…{{/a}} wraps the "Learn more about renewals" link text.',
-			} );
+						'Toast shown after a manual subscription renewal that leaves auto-renew off. %(productName)s is the renewed product. {{a}}…{{/a}} wraps the "Learn more about renewals" link text.',
+				} );
 
 	reduxDispatch( successNotice( message, { displayOnNextPage: true } ) );
 }
