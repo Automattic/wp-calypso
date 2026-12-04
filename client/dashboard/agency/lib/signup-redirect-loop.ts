@@ -22,7 +22,7 @@ export function startSignupRedirect(): boolean {
 	try {
 		const now = Date.now();
 		const last = Number( window.sessionStorage.getItem( SIGNUP_REDIRECT_KEY ) );
-		if ( last && now - last < SIGNUP_REDIRECT_LOOP_WINDOW_MS ) {
+		if ( last && now >= last && now - last < SIGNUP_REDIRECT_LOOP_WINDOW_MS ) {
 			return false;
 		}
 		window.sessionStorage.setItem( SIGNUP_REDIRECT_KEY, String( now ) );

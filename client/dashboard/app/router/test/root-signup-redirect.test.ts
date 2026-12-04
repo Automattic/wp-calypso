@@ -37,7 +37,6 @@ describe( 'rootRoute signup redirect', () => {
 	} );
 
 	afterEach( () => {
-		nock.cleanAll();
 		vi.useRealTimers();
 	} );
 

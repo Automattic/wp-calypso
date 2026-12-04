@@ -4,7 +4,7 @@ import { AuthContext } from '../../app/auth';
 import Notice, { NoticeActionButton, NoticeActionLink } from '../../components/notice';
 import { PageHeader } from '../../components/page-header';
 import PageLayout from '../../components/page-layout';
-import { wpcomLink } from '../../utils/link';
+import { a4aLink, wpcomLink } from '../../utils/link';
 import { clearSignupRedirect } from '../lib/signup-redirect-loop';
 
 export default function AgencyAccountMismatch() {
@@ -43,6 +43,7 @@ export default function AgencyAccountMismatch() {
 							<NoticeActionButton variant="solid" onClick={ handleLogout }>
 								{ __( 'Log out' ) }
 							</NoticeActionButton>
+							<NoticeActionLink href={ a4aLink( '/signup' ) }>{ __( 'Sign up' ) }</NoticeActionLink>
 							<NoticeActionLink
 								href={ wpcomLink( '/help' ) }
 								openInNewTab
