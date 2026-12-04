@@ -278,7 +278,7 @@ describe( '<AIToolsSettings>', () => {
 		expect( telegramButton ).toHaveAttribute( 'aria-disabled', 'true' );
 
 		const connectHeading = screen.getByRole( 'heading', {
-			name: 'Connect an external AI agent',
+			name: 'Connect your AI tool to this site',
 		} );
 		const accessHeading = screen.getByRole( 'heading', { name: 'External AI agent access' } );
 		const agentHeading = screen.getByRole( 'heading', { name: 'WordPress Agent' } );
@@ -306,7 +306,9 @@ describe( '<AIToolsSettings>', () => {
 	test( 'shows the MCP connector and access toggle while access is off on a Free site', () => {
 		renderAIToolsSettings( '', false, simpleSite, false );
 
-		expect( screen.getByRole( 'heading', { name: 'Connect an external AI agent' } ) ).toBeVisible();
+		expect(
+			screen.getByRole( 'heading', { name: 'Connect your AI tool to this site' } )
+		).toBeVisible();
 		expect( screen.getByRole( 'link', { name: 'ChatGPT' } ) ).toBeVisible();
 		expect( screen.getByText( 'MCP access is off for this site' ) ).toBeVisible();
 		expect(
@@ -325,7 +327,9 @@ describe( '<AIToolsSettings>', () => {
 		).toBeEnabled();
 		expect( screen.getByRole( 'link', { name: /^Read/ } ) ).toBeVisible();
 		expect( screen.getByRole( 'link', { name: /^Write/ } ) ).toBeVisible();
-		expect( screen.getByRole( 'heading', { name: 'Connect an external AI agent' } ) ).toBeVisible();
+		expect(
+			screen.getByRole( 'heading', { name: 'Connect your AI tool to this site' } )
+		).toBeVisible();
 		expect( screen.getByRole( 'link', { name: 'Manual setup' } ) ).toHaveAttribute(
 			'href',
 			`/sites/${ site.slug }/settings/ai-tools/setup`
@@ -395,7 +399,7 @@ describe( '<AIToolsSettings>', () => {
 		renderAIToolsSettings( '', true, site, true, false );
 
 		expect(
-			await screen.findByRole( 'heading', { name: 'Connect an external AI agent' } )
+			await screen.findByRole( 'heading', { name: 'Connect your AI tool to this site' } )
 		).toBeVisible();
 		expect( screen.getByText( 'MCP access is off for this site' ) ).toBeVisible();
 		expect( screen.queryByRole( 'link', { name: 'Manual setup' } ) ).not.toBeInTheDocument();

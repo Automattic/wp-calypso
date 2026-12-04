@@ -148,7 +148,7 @@ function AccessOffNotice( {
 			}
 		>
 			{ isSite
-				? __( 'Turn it on so agents can read this site.' )
+				? __( 'Turn it on so your AI tool can start building and updating this site.' )
 				: __( 'Turn it on so agents can read and change your sites.' ) }
 		</Notice>
 	);
@@ -260,11 +260,15 @@ export default function McpConnectCard( {
 				<VStack spacing={ 4 }>
 					<SectionHeader
 						level={ 3 }
-						title={ __( 'Connect an external AI agent' ) }
+						title={
+							isSite
+								? __( 'Connect your AI tool to this site' )
+								: __( 'Connect an external AI agent' )
+						}
 						description={
 							isSite
 								? __(
-										'Add WordPress.com to your agent, then sign in to approve the connection. It covers every site where MCP access is on.'
+										'Connect ChatGPT, Claude, or another AI tool with our MCP, then ask it to edit, design, and handle everyday site tasks.'
 									)
 								: __( 'Add WordPress.com to your agent, then sign in to approve the connection.' )
 						}

@@ -262,14 +262,18 @@ describe( '<McpConnectCard />', () => {
 		expect( document.body ).toHaveFocus();
 	} );
 
-	test( 'on a site, links Manual setup to the site setup page and says the connection covers every site', () => {
+	test( 'on a site, links Manual setup to the site setup page and describes what connected tools can do', () => {
 		renderCard( { siteSlug: 'example.wordpress.com' } );
 
 		expect( screen.getByRole( 'link', { name: 'Manual setup' } ) ).toHaveAttribute(
 			'href',
 			'/sites/example.wordpress.com/settings/ai-tools/setup'
 		);
-		expect( screen.getByText( /It covers every site where MCP access is on\./ ) ).toBeVisible();
+		expect(
+			screen.getByText(
+				'Connect ChatGPT, Claude, or another AI tool with our MCP, then ask it to edit, design, and handle everyday site tasks.'
+			)
+		).toBeVisible();
 	} );
 
 	test( 'on a site, offers to turn MCP access on for that site', async () => {
