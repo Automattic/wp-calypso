@@ -128,6 +128,19 @@ describe( 'WordPressMigration', () => {
 		expect( invokeEvent ).toHaveBeenCalledTimes( 1 );
 	} );
 
+	test( 'includes the source path in the in-progress heading', async () => {
+		mockApi()
+			.get( statusPath )
+			.query( true )
+			.reply( 200, { ...running, source_url: 'https://www.example.com/shop/' } );
+
+		render( <WordPressMigration site={ site } />, { queryClient } );
+
+		expect(
+			await screen.findByRole( 'heading', { name: 'Migrating example.com/shop/' } )
+		).toBeVisible();
+	} );
+
 	test( 'walks through connecting the source, then follows the migration once it starts', async () => {
 		mockApi().get( statusPath ).query( true ).reply( 200, migration( 'not_started' ) );
 		mockApi().get( configurePath ).query( true ).reply( 200, configuration );
