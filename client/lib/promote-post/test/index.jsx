@@ -7,7 +7,8 @@ import { Provider } from 'react-redux';
 import configureStore from 'redux-mock-store';
 import { vi } from 'vitest';
 import isJetpackCloud from 'calypso/lib/jetpack/is-jetpack-cloud';
-import { PromoteWidgetStatus, showDSP, usePromoteWidget } from '../';
+import wpcom from 'calypso/lib/wp';
+import { PromoteWidgetStatus, requestDSP, showDSP, usePromoteWidget } from '../';
 import { getHotjarSiteSettings, mayWeLoadHotJarScript } from '../../analytics/hotjar';
 
 vi.mock( 'calypso/lib/jetpack/is-jetpack-cloud' );
@@ -124,5 +125,25 @@ describe( 'index', () => {
 		expect( mockBlazePressMockCall.hotjarSiteSettings ).toEqual( jetpackCloudDisableReturn );
 
 		expect( jetpackCloudEnableReturn ).not.toEqual( jetpackCloudDisableReturn );
+	} );
+} );
+
+describe( 'requestDSP', () => {
+	test.each( [ '/campaigns/1/../../../x', '/campaigns/1\\..\\x' ] )(
+		'rejects %s without sending a request',
+		async ( uri ) => {
+			const get = vi.spyOn( wpcom.req, 'get' ).mockResolvedValue( {} );
+			await expect( requestDSP( 1, uri ) ).rejects.toThrow();
+			expect( get ).not.toHaveBeenCalled();
+		}
+	);
+
+	test( 'keeps query params but not the ones that redirect the request', async () => {
+		const get = vi.spyOn( wpcom.req, 'get' ).mockResolvedValue( {} );
+		await requestDSP( 1, '/search/campaigns/site/1?title=C%2B%2B&apiNamespace=x&proxyOrigin=y' );
+		expect( get ).toHaveBeenCalledWith(
+			expect.objectContaining( { path: '/sites/1/wordads/dsp/api/v1/search/campaigns/site/1' } ),
+			{ title: 'C++' }
+		);
 	} );
 } );

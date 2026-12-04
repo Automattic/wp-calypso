@@ -11,7 +11,7 @@ const getSearchOptionsQueryParams = ( searchOptions: SearchOptions ) => {
 	let searchQueryParams = '';
 
 	if ( searchOptions.search ) {
-		searchQueryParams += `&title=${ searchOptions.search }`;
+		searchQueryParams += `&title=${ encodeURIComponent( searchOptions.search ) }`;
 	}
 	if ( searchOptions.filter ) {
 		if ( searchOptions.filter.status && searchOptions.filter.status !== 'all' ) {

@@ -307,11 +307,20 @@ export const requestDSP = async < T >(
 		const search = path.substring( path.indexOf( '?' ) );
 		path = path.substring( 0, path.indexOf( '?' ) );
 
-		const queryParams = Object.fromEntries( new URLSearchParams( search ) );
+		const queryParams = new URLSearchParams( search );
+		// wpcom.js reads these from the query to decide where the request goes.
+		[ 'apiNamespace', 'apiVersion', 'proxyOrigin' ].forEach( ( key ) => queryParams.delete( key ) );
 		requestBody = {
 			...requestBody,
-			...queryParams,
+			...Object.fromEntries( queryParams ),
 		};
+	}
+
+	// IDs in `apiUri` come from URLs and API responses, so a `..` or `\` segment could reach another endpoint.
+	const isSafeSegment = ( segment: string ) =>
+		/^[\w.-]*$/.test( segment ) && segment !== '.' && segment !== '..';
+	if ( ! path.split( '/' ).every( isSafeSegment ) ) {
+		throw new Error( 'Invalid DSP request path' );
 	}
 
 	const params: wpcomRequestParams = {
