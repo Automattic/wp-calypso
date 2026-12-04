@@ -2,6 +2,7 @@ import { siteLaunchpadQuery } from '@automattic/api-queries';
 import { useQuery } from '@tanstack/react-query';
 import { Button } from '@wordpress/components';
 import { useDispatch } from '@wordpress/data';
+import { createInterpolateElement } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
 import { lock, published } from '@wordpress/icons';
 import { store as noticesStore } from '@wordpress/notices';
@@ -118,26 +119,28 @@ function VisibilityCardPreview( { site, shareUrl }: { site: Site; shareUrl?: str
 			{ ...CARD_PROPS }
 			heading={ __( 'Coming soon' ) }
 			description={
-				<>
-					{ __( 'Visitors see a Coming Soon page.' ) }{ ' ' }
-					{ shareUrl && (
-						<Button
-							style={ { fontSize: 'inherit' } }
-							variant="link"
-							onClick={ ( event ) => {
-								// The button sits inside the card's link: don't follow it or count a card click.
-								event.preventDefault();
-								event.stopPropagation();
-								navigator.clipboard.writeText( shareUrl );
-								createSuccessNotice( __( 'Copied the share link to clipboard.' ), {
-									type: 'snackbar',
-								} );
-							} }
-						>
-							{ __( 'Copy share link' ) }
-						</Button>
-					) }
-				</>
+				shareUrl
+					? createInterpolateElement(
+							__( 'Visitors see a Coming Soon page. <copyLink>Copy share link</copyLink>' ),
+							{
+								copyLink: (
+									<Button
+										style={ { fontSize: 'inherit' } }
+										variant="link"
+										onClick={ ( event ) => {
+											// The button sits inside the card's link: don't follow it or count a card click.
+											event.preventDefault();
+											event.stopPropagation();
+											navigator.clipboard.writeText( shareUrl );
+											createSuccessNotice( __( 'Copied the share link to clipboard.' ), {
+												type: 'snackbar',
+											} );
+										} }
+									/>
+								),
+							}
+						)
+					: __( 'Visitors see a Coming Soon page.' )
 			}
 			link={ getSiteVisibilityURL( site ) }
 		/>
