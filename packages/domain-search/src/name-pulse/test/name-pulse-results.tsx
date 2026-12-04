@@ -63,6 +63,7 @@ const NamePulseTestSearch = ( {
 	bundleForDomain = async ( fqdn ) => buildNamePulseBundle( fqdn ),
 	skippable = false,
 	skipSuggestionPlacement,
+	allowedTlds,
 	freeSuggestion = async ( freeSuggestionQuery ) =>
 		buildFreeSuggestion( { domain_name: `${ freeSuggestionQuery }.wordpress.com` } ),
 	priceRules,
@@ -82,6 +83,7 @@ const NamePulseTestSearch = ( {
 	bundleForDomain?: ( fqdn: string ) => Promise< BundleSuggestion | null >;
 	skippable?: boolean;
 	skipSuggestionPlacement?: 'results' | 'top';
+	allowedTlds?: string[];
 	freeSuggestion?: ( freeSuggestionQuery: string ) => Promise< FreeDomainSuggestion >;
 	priceRules?: PriceRulesConfig;
 } ) => {
@@ -96,6 +98,7 @@ const NamePulseTestSearch = ( {
 			showBundleSuggestions,
 			skippable,
 			skipSuggestionPlacement,
+			allowedTlds,
 			showContinueCtaInCart,
 			showSelectCta,
 			...( priceRules ? { priceRules } : {} ),
@@ -978,6 +981,43 @@ describe( 'NamePulseResults', () => {
 			expect(
 				screen.getByRole( 'button', { name: 'Filter, no filters applied' } )
 			).toBeInTheDocument();
+		},
+		SLOW_TEST_TIMEOUT
+	);
+
+	it(
+		'narrows the results and the filter to the endings the page allows',
+		async () => {
+			const user = userEvent.setup();
+			const suggestions = vi.fn( async () => ( { suggestions: [], errors: [] } ) );
+			const bundleForDomain = vi.fn( async ( fqdn: string ) => buildNamePulseBundle( fqdn ) );
+
+			render(
+				<NamePulseTestSearch
+					query="ice cream"
+					allowedTlds={ [ 'com', 'blog' ] }
+					showBundleSuggestions
+					suggestions={ suggestions }
+					bundleForDomain={ bundleForDomain }
+				/>
+			);
+
+			await waitFor( () =>
+				expect( domainsIn( 'top' ) ).toEqual( [ 'icecream.blog', 'icecream.com' ] )
+			);
+			expect( suggestions ).toHaveBeenCalledWith(
+				expect.objectContaining( { tlds: [ 'blog', 'com' ] } )
+			);
+			// The icecream.com bundle has a .net companion, which the page does not allow.
+			await waitFor( () => expect( bundleForDomain ).toHaveBeenCalledWith( 'icecream.com' ) );
+			await waitFor( () =>
+				expect( document.querySelector( '.name-pulse-bundle-card' ) ).not.toBeInTheDocument()
+			);
+
+			await user.click( screen.getByRole( 'button', { name: 'Filter, no filters applied' } ) );
+			expect(
+				( await screen.findAllByRole( 'option' ) ).map( ( option ) => option.textContent )
+			).toEqual( [ '.blog', '.com' ] );
 		},
 		SLOW_TEST_TIMEOUT
 	);

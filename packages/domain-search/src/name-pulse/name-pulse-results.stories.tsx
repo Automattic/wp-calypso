@@ -122,11 +122,13 @@ const StoryDomainSearch = ( {
 	query,
 	slots,
 	queryStatus,
+	allowedTlds,
 }: {
 	query: string;
 	slots?: DomainSearchProps[ 'slots' ];
 	/** Overrides the per-domain check of the typed domain. */
 	queryStatus?: DomainAvailabilityStatus;
+	allowedTlds?: string[];
 } ) => {
 	const cart = useStoryCart();
 	const [ currentQuery, setCurrentQuery ] = useState( query );
@@ -134,7 +136,12 @@ const StoryDomainSearch = ( {
 		cart,
 		query: currentQuery,
 		slots,
-		config: { showNamePulseSearch: true, showBundleSuggestions: true, allowsUsingOwnDomain: true },
+		config: {
+			showNamePulseSearch: true,
+			showBundleSuggestions: true,
+			allowsUsingOwnDomain: true,
+			allowedTlds,
+		},
 		events: { onQueryChange: setCurrentQuery, onQueryClear: () => setCurrentQuery( '' ) },
 	} );
 
@@ -153,13 +160,15 @@ const StoryDomainSearch = ( {
 							domainNames.filter( ( name ) => ! OMITTED.has( name ) )
 						);
 					},
-					suggestions: async ( { use_ai } ) => {
+					suggestions: async ( { use_ai, tlds } ) => {
 						await delay( use_ai ? 2400 : 1200 );
 
 						return {
 							suggestions: use_ai
 								? NAME_PULSE_AI_SUGGESTIONS_FIXTURE
-								: NAME_PULSE_SUGGESTIONS_FIXTURE,
+								: NAME_PULSE_SUGGESTIONS_FIXTURE.filter(
+										( { domain_name } ) => ! tlds || tlds.includes( getTld( domain_name ) )
+									),
 							errors: [],
 						};
 					},
@@ -223,6 +232,9 @@ export const LabelEndsInTld = () => <StoryDomainSearch query="myapp" />;
 export const MultiWord = () => <StoryDomainSearch query="ice cream" />;
 
 export const AiMode = () => <StoryDomainSearch query="a blog about ice cream" />;
+
+// As with `?tld=blog`.
+export const AllowedTlds = () => <StoryDomainSearch query="icecream" allowedTlds={ [ 'blog' ] } />;
 
 // Truncated on desktop, wrapped onto a second line below it.
 export const LongName = () => <StoryDomainSearch query="icecreamshopnearsuratairport" />;
