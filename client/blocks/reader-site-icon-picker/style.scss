@@ -1,5 +1,7 @@
 .reader-site-icon-picker {
 	--site-icon-with-picker-size: 116px;
+	// Keeps the picker's drop zone over the icon instead of the whole header.
+	position: relative;
 
 	&.is-compact {
 		--site-icon-with-picker-size: 72px;

@@ -1,5 +1,5 @@
 import { siteIconMutation } from '@automattic/api-queries';
-import { useMutation } from '@tanstack/react-query';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 import clsx from 'clsx';
 import { useTranslate } from 'i18n-calypso';
 import { useEffect, useState, type ReactNode } from 'react';
@@ -9,6 +9,7 @@ import { errorNotice, successNotice } from 'calypso/state/notices/actions';
 import { useRecordReaderTracksEvent } from 'calypso/state/reader/analytics/useRecordReaderTracksEvent';
 import { canCurrentUser } from 'calypso/state/selectors/can-current-user';
 import getSiteIconId from 'calypso/state/selectors/get-site-icon-id';
+import getSiteIconUrl from 'calypso/state/selectors/get-site-icon-url';
 import { requestSite } from 'calypso/state/sites/actions';
 import './style.scss';
 
@@ -17,8 +18,11 @@ function useCanAddSiteIcon( siteId?: number | null ): boolean {
 		if ( ! siteId ) {
 			return false;
 		}
+		// Some icons, such as older blavatars, have an image but no media id.
 		return (
-			canCurrentUser( state, siteId, 'manage_options' ) === true && ! getSiteIconId( state, siteId )
+			canCurrentUser( state, siteId, 'manage_options' ) === true &&
+			! getSiteIconId( state, siteId ) &&
+			! getSiteIconUrl( state, siteId )
 		);
 	} );
 }
@@ -48,6 +52,8 @@ export function ReaderSiteIconOrPicker( { siteId, size, children }: ReaderSiteIc
 	if ( siteId && ( canAddSiteIcon || pickedSiteId === siteId ) ) {
 		return (
 			<ReaderSiteIconPicker
+				// A new site gets a fresh picker, so one site's chosen image never shows on another.
+				key={ siteId }
 				siteId={ siteId }
 				size={ size }
 				onPick={ () => setPickedSiteId( siteId ) }
@@ -64,7 +70,8 @@ function ReaderSiteIconPicker( { siteId, size, onPick }: ReaderSiteIconPickerPro
 	const recordTracksEvent = useRecordReaderTracksEvent();
 	const [ selectedFile, setSelectedFile ] = useState< File | undefined >();
 	const [ attempt, setAttempt ] = useState( 0 );
-	const { mutate, isPending } = useMutation( siteIconMutation( siteId ) );
+	const queryClient = useQueryClient();
+	const { mutate, isPending } = useMutation( siteIconMutation( siteId, queryClient ) );
 
 	useEffect( () => {
 		recordTracksEvent( 'calypso_reader_site_icon_picker_shown', { blog_id: siteId } );
