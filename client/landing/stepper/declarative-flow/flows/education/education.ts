@@ -114,9 +114,10 @@ const education: FlowV2< typeof initialize > = {
 					}
 
 					const { siteSlug } = providedDependencies;
-					const checkoutBackUrl = withLocale(
-						`/setup/${ flowName }/${ STEPS.EDUCATION_SITE_PICKER.slug }`,
-						locale
+					// Back from checkout keeps the coupon, so a second pick still gets it.
+					const checkoutBackUrl = addQueryArgs(
+						withLocale( `/setup/${ flowName }/${ STEPS.EDUCATION_SITE_PICKER.slug }`, locale ),
+						{ coupon: coupon ?? undefined }
 					);
 
 					return window.location.assign(
@@ -242,7 +243,15 @@ const education: FlowV2< typeof initialize > = {
 			}
 		};
 
-		return { submit };
+		// After checkout the browser history ends in checkout, so Back from the picker goes to
+		// the site choice instead. Other steps keep the default Back, shown only when there is
+		// a previous step.
+		const goBack =
+			currentStepSlug === STEPS.EDUCATION_SITE_PICKER.slug
+				? () => navigate( STEPS.NEW_OR_EXISTING_SITE.slug )
+				: undefined;
+
+		return { submit, goBack };
 	},
 	useSideEffect( currentStepSlug, navigate ) {
 		const reduxDispatch = useReduxDispatch();

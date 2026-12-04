@@ -143,9 +143,22 @@ describe( 'Education Flow', () => {
 			'/home/student-site.wordpress.com?ref=education'
 		);
 		expect( checkoutUrl.searchParams.get( 'coupon' ) ).toBe( 'EDU50' );
-		expect( checkoutUrl.searchParams.get( 'checkoutBackUrl' ) ).toContain(
-			'/setup/education/education-site-picker'
+		const backUrl = new URL( checkoutUrl.searchParams.get( 'checkoutBackUrl' ) ?? '' );
+		expect( backUrl.pathname ).toBe( '/setup/education/education-site-picker' );
+		expect( backUrl.searchParams.get( 'coupon' ) ).toBe( 'EDU50' );
+	} );
+
+	it( 'goes back from the site picker to the site choice', () => {
+		const destination = runFlowNavigation(
+			educationFlow,
+			{ from: STEPS.EDUCATION_SITE_PICKER, dependencies: {} },
+			'back'
 		);
+
+		expect( destination ).toMatchDestination( {
+			step: STEPS.NEW_OR_EXISTING_SITE,
+			query: null,
+		} );
 	} );
 
 	it( 'does not advance past validation without the validated marker', () => {
