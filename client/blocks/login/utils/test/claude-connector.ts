@@ -1,7 +1,12 @@
 /**
  * @vitest-environment jsdom
  */
-import { isClaudeConnectorAuthorizeUrl } from '../claude-connector';
+import { vi } from 'vitest';
+import {
+	isClaudeConnectorAuthorizeUrl,
+	resetClaudeConnectorAutoStart,
+	startClaudeConnectorAutoStart,
+} from '../claude-connector';
 
 describe( 'isClaudeConnectorAuthorizeUrl', () => {
 	test.each( [
@@ -65,5 +70,50 @@ describe( 'isClaudeConnectorAuthorizeUrl', () => {
 		[ 'rejects undefined', undefined ],
 	] )( '%s', ( _label, url ) => {
 		expect( isClaudeConnectorAuthorizeUrl( url ) ).toBe( false );
+	} );
+} );
+
+describe( 'startClaudeConnectorAutoStart pageshow listener', () => {
+	const CONNECTOR_URL = 'https://public-api.wordpress.com/oauth2-1/authorize?idp_hint=claude';
+	const START_URL =
+		'https://public-api.wordpress.com/wpcom/v2/social-oidc/claude/app-authorize?redirect_uri=https%3A%2F%2Fwordpress.com%2Flog-in%2Fclaude%2Fcallback&ux_mode=redirect';
+
+	afterEach( () => {
+		resetClaudeConnectorAutoStart();
+		window.sessionStorage.clear();
+		vi.unstubAllGlobals();
+		vi.restoreAllMocks();
+	} );
+
+	test( 'does not register a pageshow listener on module import', async () => {
+		vi.resetModules();
+		const addListenerSpy = vi.spyOn( window, 'addEventListener' );
+
+		await import( '../claude-connector' );
+
+		const pageShowCalls = addListenerSpy.mock.calls.filter( ( [ event ] ) => event === 'pageshow' );
+		expect( pageShowCalls ).toHaveLength( 0 );
+	} );
+
+	test( 'registers pageshow only when auto-start fires and resets the guard on bfcache restore', () => {
+		const replace = vi.fn();
+		vi.stubGlobal( 'location', { replace } );
+		const addListenerSpy = vi.spyOn( window, 'addEventListener' );
+
+		expect( startClaudeConnectorAutoStart( CONNECTOR_URL, START_URL ) ).toBe( true );
+		expect( replace ).toHaveBeenCalledTimes( 1 );
+		expect( replace ).toHaveBeenCalledWith( START_URL );
+		expect(
+			addListenerSpy.mock.calls.filter( ( [ event ] ) => event === 'pageshow' )
+		).toHaveLength( 1 );
+
+		expect( startClaudeConnectorAutoStart( CONNECTOR_URL, START_URL ) ).toBe( false );
+
+		window.dispatchEvent( Object.assign( new Event( 'pageshow' ), { persisted: false } ) );
+		expect( startClaudeConnectorAutoStart( CONNECTOR_URL, START_URL ) ).toBe( false );
+
+		window.dispatchEvent( Object.assign( new Event( 'pageshow' ), { persisted: true } ) );
+		expect( startClaudeConnectorAutoStart( CONNECTOR_URL, START_URL ) ).toBe( true );
+		expect( replace ).toHaveBeenCalledTimes( 2 );
 	} );
 } );

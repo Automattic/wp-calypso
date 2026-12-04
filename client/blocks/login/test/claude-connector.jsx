@@ -820,12 +820,13 @@ describe( 'Claude connector login flow', () => {
 		expect( getRedirectToSanitized( store.getState() ) ).toBe( CONNECTOR_REDIRECT );
 	} );
 
-	test( 'ignores and clears a leftover connector key when signup_redirect_to is set for a WPCC signup', async () => {
+	test( 'ignores and clears leftover connector keys when signup_redirect_to is set for a WPCC signup', async () => {
 		const signupTarget = 'https://public-api.wordpress.com/oauth2/authorize?client_id=50916';
 		stubTrackedLocation(
 			'https://wordpress.com/log-in/claude/callback?service=claude&code=HC&state=SS'
 		);
 		window.sessionStorage.setItem( CLAUDE_CONNECTOR_REDIRECT_KEY, CONNECTOR_REDIRECT );
+		window.sessionStorage.setItem( 'login_redirect_to', CONNECTOR_REDIRECT );
 		window.sessionStorage.setItem( 'signup_redirect_to', signupTarget );
 
 		mockFetch.mockImplementation( async ( url ) => {
@@ -863,13 +864,15 @@ describe( 'Claude connector login flow', () => {
 		expect( socialLoginBody.get( 'redirect_to' ) ).toBe( '' );
 		expect( window.sessionStorage.getItem( 'signup_redirect_to' ) ).toBe( signupTarget );
 		expect( window.sessionStorage.getItem( CLAUDE_CONNECTOR_REDIRECT_KEY ) ).toBeNull();
+		expect( window.sessionStorage.getItem( 'login_redirect_to' ) ).toBeNull();
 	} );
 
-	test( 'clears a leftover connector key when starting a non-connector Claude login or signup flow', async () => {
+	test( 'clears leftover connector keys when starting a non-connector Claude login or signup flow', async () => {
 		stubTrackedLocation( 'https://wordpress.com/log-in' );
 		window.sessionStorage.setItem( CLAUDE_CONNECTOR_REDIRECT_KEY, CONNECTOR_REDIRECT );
+		window.sessionStorage.setItem( 'login_redirect_to', CONNECTOR_REDIRECT );
 		const loginStore = createTestStore( {
-			login: { redirectTo: { original: '/me' } },
+			login: { redirectTo: { original: null } },
 			route: { path: { current: '/log-in' }, query: { current: {}, initial: {} } },
 		} );
 
@@ -878,9 +881,11 @@ describe( 'Claude connector login flow', () => {
 		} );
 		await userEvent.click( screen.getByRole( 'button', { name: 'Continue with Claude' } ) );
 		expect( window.sessionStorage.getItem( CLAUDE_CONNECTOR_REDIRECT_KEY ) ).toBeNull();
+		expect( window.sessionStorage.getItem( 'login_redirect_to' ) ).toBeNull();
 		unmount();
 
 		window.sessionStorage.setItem( CLAUDE_CONNECTOR_REDIRECT_KEY, CONNECTOR_REDIRECT );
+		window.sessionStorage.setItem( 'login_redirect_to', CONNECTOR_REDIRECT );
 		const signupStore = createTestStore( {
 			route: { path: { current: '/start/account' }, query: { current: {}, initial: {} } },
 		} );
@@ -889,5 +894,6 @@ describe( 'Claude connector login flow', () => {
 		} );
 		await userEvent.click( screen.getByRole( 'button', { name: 'Continue with Claude' } ) );
 		expect( window.sessionStorage.getItem( CLAUDE_CONNECTOR_REDIRECT_KEY ) ).toBeNull();
+		expect( window.sessionStorage.getItem( 'login_redirect_to' ) ).toBeNull();
 	} );
 } );

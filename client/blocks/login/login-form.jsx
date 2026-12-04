@@ -88,7 +88,6 @@ import ErrorNotice from './error-notice';
 import OneTapAuthLoaderOverlay from './one-tap-auth-loader-overlay';
 import SocialLoginForm from './social';
 import {
-	CLAUDE_CONNECTOR_REDIRECT_KEY,
 	clearStoredClaudeConnectorRedirect,
 	getStoredClaudeConnectorRedirect,
 	isClaudeConnectorAuthorizeUrl,
@@ -163,12 +162,10 @@ export class LoginForm extends Component {
 
 	isCreatingClaudeAccount = false;
 
+	hasPageShowListener = false;
+
 	componentDidMount() {
 		const { disableAutoFocus } = this.props;
-
-		if ( typeof window !== 'undefined' ) {
-			window.addEventListener( 'pageshow', this.handlePageShow );
-		}
 
 		if ( this.maybeAutoStartClaudeConnector() ) {
 			return;
@@ -196,8 +193,9 @@ export class LoginForm extends Component {
 	}
 
 	componentWillUnmount() {
-		if ( typeof window !== 'undefined' ) {
+		if ( this.hasPageShowListener && typeof window !== 'undefined' ) {
 			window.removeEventListener( 'pageshow', this.handlePageShow );
+			this.hasPageShowListener = false;
 		}
 	}
 
@@ -717,7 +715,14 @@ export class LoginForm extends Component {
 			return false;
 		}
 
-		startClaudeConnectorAutoStart( connectorRedirectTo, this.props.claudeStartUrl );
+		if (
+			startClaudeConnectorAutoStart( connectorRedirectTo, this.props.claudeStartUrl ) &&
+			! this.hasPageShowListener &&
+			typeof window !== 'undefined'
+		) {
+			window.addEventListener( 'pageshow', this.handlePageShow );
+			this.hasPageShowListener = true;
+		}
 		return true;
 	}
 
@@ -811,7 +816,7 @@ export class LoginForm extends Component {
 
 			if ( isClaudeConnector ) {
 				if ( hasSignupRedirect ) {
-					window.sessionStorage?.removeItem( CLAUDE_CONNECTOR_REDIRECT_KEY );
+					clearStoredClaudeConnectorRedirect();
 				} else {
 					connectorRedirectTo = persistStoredClaudeConnectorRedirect();
 				}
@@ -893,7 +898,7 @@ export class LoginForm extends Component {
 		if ( service === 'claude' && typeof window !== 'undefined' ) {
 			window.sessionStorage?.removeItem( 'signup_redirect_to' );
 			if ( ! isClaudeConnectorAuthorizeUrl( this.props.redirectTo ) ) {
-				window.sessionStorage?.removeItem( CLAUDE_CONNECTOR_REDIRECT_KEY );
+				clearStoredClaudeConnectorRedirect();
 			}
 		}
 	};

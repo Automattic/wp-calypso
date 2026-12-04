@@ -1,5 +1,5 @@
 import { MouseEvent, ReactNode } from 'react';
-import { CLAUDE_CONNECTOR_REDIRECT_KEY } from 'calypso/blocks/login/utils/claude-connector';
+import { clearStoredClaudeConnectorRedirect } from 'calypso/blocks/login/utils/claude-connector';
 import SocialLoginButton, {
 	SocialLoginButtonProps,
 } from 'calypso/components/social-buttons/social-login-button';
@@ -68,8 +68,8 @@ export const createRedirectLoginButton = ( service: RedirectService ) => {
 				onClick={ ( e, redirectUri ) => {
 					onClick?.( e );
 
-					if ( service === 'claude' && ! rest.isLogin && typeof window !== 'undefined' ) {
-						window.sessionStorage?.removeItem( CLAUDE_CONNECTOR_REDIRECT_KEY );
+					if ( service === 'claude' && ! rest.isLogin ) {
+						clearStoredClaudeConnectorRedirect();
 					}
 
 					window.location.href = getRedirectLoginStartUrl( service, redirectUri );

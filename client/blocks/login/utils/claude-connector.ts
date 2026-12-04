@@ -4,6 +4,13 @@ const CLAUDE_CONNECTOR_ORIGIN = 'https://public-api.wordpress.com';
 const CLAUDE_CONNECTOR_PATHS = [ '/oauth2-1/authorize', '/oauth2-1/authorize/' ];
 
 let hasAutoStartedClaudeConnector = false;
+let hasRegisteredPageShowListener = false;
+
+function handleClaudeConnectorPageShow( event: PageTransitionEvent ): void {
+	if ( event.persisted ) {
+		resetClaudeConnectorAutoStart();
+	}
+}
 
 export function isClaudeConnectorAuthorizeUrl( url: unknown ): url is string {
 	if ( typeof url !== 'string' || ! url ) {
@@ -104,6 +111,10 @@ export function startClaudeConnectorAutoStart( redirectTo: unknown, startUrl: st
 	}
 
 	hasAutoStartedClaudeConnector = true;
+	if ( ! hasRegisteredPageShowListener ) {
+		window.addEventListener( 'pageshow', handleClaudeConnectorPageShow );
+		hasRegisteredPageShowListener = true;
+	}
 	saveClaudeConnectorRedirect( redirectTo );
 	window.location.replace( startUrl );
 	return true;
@@ -111,14 +122,8 @@ export function startClaudeConnectorAutoStart( redirectTo: unknown, startUrl: st
 
 export function resetClaudeConnectorAutoStart(): void {
 	hasAutoStartedClaudeConnector = false;
-}
-
-function handleClaudeConnectorPageShow( event: PageTransitionEvent ): void {
-	if ( event.persisted ) {
-		resetClaudeConnectorAutoStart();
+	if ( hasRegisteredPageShowListener && typeof window !== 'undefined' ) {
+		window.removeEventListener( 'pageshow', handleClaudeConnectorPageShow );
+		hasRegisteredPageShowListener = false;
 	}
-}
-
-if ( typeof window !== 'undefined' ) {
-	window.addEventListener( 'pageshow', handleClaudeConnectorPageShow );
 }
