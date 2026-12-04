@@ -68,14 +68,6 @@
 	container-type: inline-size;
 }
 
-.dashboard-overview-card__action {
-	padding: 0 #{$grid-unit-20} #{$grid-unit-20};
-
-	@include break-medium {
-		padding: 0 #{$grid-unit-30} #{$grid-unit-30};
-	}
-}
-
 .dashboard-overview-card--has-bottom {
 	.dashboard-overview-card__content {
 		border-bottom-left-radius: 0;
@@ -131,8 +123,7 @@
 .dashboard-overview-card__link {
 	text-decoration: none;
 
-	&:only-child,
-	.dashboard-overview-card--has-action & {
+	&:only-child {
 	    display: flex;
 	    flex-grow: 1;
 
