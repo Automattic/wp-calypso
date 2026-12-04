@@ -9,6 +9,7 @@ import {
 	StepContainer,
 	DOMAIN_FLOW,
 	EDUCATION_FLOW,
+	STUDENT_FLOW,
 	Step,
 } from '@automattic/onboarding';
 import { Icon } from '@wordpress/components';
@@ -87,6 +88,7 @@ const useIntentsForFlow = ( flowName: string ): NewOrExistingSiteIntent[] => {
 				},
 			];
 		case EDUCATION_FLOW:
+		case STUDENT_FLOW:
 			return [
 				{
 					key: 'new-site',
@@ -180,6 +182,7 @@ const NewOrExistingSiteStep: StepType< { submits: { newExistingSiteChoice: Choic
 				case DOMAIN_FLOW:
 					return translate( 'Choose how to use your domain' );
 				case EDUCATION_FLOW:
+				case STUDENT_FLOW:
 					return translate( 'Where do you want the Student plan?' );
 				default:
 					return null;
