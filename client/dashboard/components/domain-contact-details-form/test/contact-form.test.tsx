@@ -1,7 +1,7 @@
 /**
  * @vitest-environment jsdom
  */
-import { screen, waitFor } from '@testing-library/react';
+import { act, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import nock from 'nock';
 import { vi } from 'vitest';
@@ -212,6 +212,83 @@ describe( '<ContactForm>', () => {
 		);
 	} );
 
+	test( 'requires an organization name once the .fr registrant becomes an organization', async () => {
+		const user = userEvent.setup();
+
+		render(
+			<ContactForm
+				initialData={ frIndividualContact }
+				domainNames={ [ 'example.fr' ] }
+				isSubmitting={ false }
+				onSubmit={ vi.fn() }
+				validate={ alwaysValid }
+			/>
+		);
+
+		const save = await screen.findByRole( 'button', { name: 'Save' } );
+		const registrantType = screen.getByRole( 'combobox', { name: "Who's this domain for?" } );
+
+		await user.selectOptions( registrantType, 'organization' );
+
+		expect( await screen.findByRole( 'textbox', { name: 'Organization' } ) ).toBeVisible();
+		expect(
+			await screen.findByText( /Enter the name of the company or organization/ )
+		).toBeVisible();
+		expect( save ).toBeDisabled();
+
+		await user.type( screen.getByRole( 'textbox', { name: 'Organization' } ), 'Acme' );
+
+		await waitFor(
+			() => {
+				expect(
+					screen.queryByText( /Enter the name of the company or organization/ )
+				).not.toBeInTheDocument();
+				expect( save ).toBeEnabled();
+			},
+			{ timeout: 3000 }
+		);
+	} );
+
+	test( 'lifts the .fr organization requirement once the registrant becomes an individual', async () => {
+		const user = userEvent.setup();
+
+		render(
+			<ContactForm
+				initialData={ frIndividualContact }
+				domainNames={ [ 'example.fr' ] }
+				isSubmitting={ false }
+				onSubmit={ vi.fn() }
+				validate={ alwaysValid }
+			/>
+		);
+
+		const save = await screen.findByRole( 'button', { name: 'Save' } );
+		const registrantType = screen.getByRole( 'combobox', { name: "Who's this domain for?" } );
+
+		// Typing and clearing the organization while it is required records a
+		// `required` failure against it, which must not outlive the requirement.
+		await user.selectOptions( registrantType, 'organization' );
+		const organization = await screen.findByRole( 'textbox', { name: 'Organization' } );
+		await user.type( organization, 'Acme' );
+		await user.clear( organization );
+		await user.selectOptions( registrantType, 'individual' );
+		// Back where it started, the form is no longer dirty; edit something else.
+		await user.type( screen.getByRole( 'textbox', { name: 'First name' } ), 'x' );
+
+		expect(
+			await screen.findByRole( 'textbox', { name: 'Organization (Optional)' } )
+		).toBeVisible();
+		await waitFor(
+			() => {
+				expect(
+					screen.queryByText( /Enter the name of the company or organization/ )
+				).not.toBeInTheDocument();
+				expect( save ).toBeEnabled();
+			},
+			{ timeout: 3000 }
+		);
+	} );
+
 	// Regression test for DOMENG-1172: the registry rejects address lines shorter
 	// than two characters, so the form must catch them before submission.
 	test( 'blocks saving when a required address line is a single character', async () => {
@@ -283,6 +360,115 @@ describe( '<ContactForm>', () => {
 		await waitFor(
 			() => {
 				expect( screen.queryByText( 'Value is too short.' ) ).not.toBeInTheDocument();
+				expect( save ).toBeEnabled();
+			},
+			{ timeout: 3000 }
+		);
+	} );
+
+	test( 'recovers from a rejected .fr organization name that was cleared before the endpoint answered', async () => {
+		const user = userEvent.setup();
+		const validate = vi.fn( ( item: DomainContactDetails ) =>
+			Promise.resolve(
+				item.organization === 'A.'
+					? { success: false, messages: { organization: [ 'Invalid organization.' ] } }
+					: { success: true }
+			)
+		) as unknown as ContactFormProps[ 'validate' ];
+
+		render(
+			<ContactForm
+				initialData={ frIndividualContact }
+				domainNames={ [ 'example.fr' ] }
+				isSubmitting={ false }
+				onSubmit={ vi.fn() }
+				validate={ validate }
+			/>
+		);
+
+		const save = await screen.findByRole( 'button', { name: 'Save' } );
+		const registrantType = screen.getByRole( 'combobox', { name: "Who's this domain for?" } );
+
+		await user.selectOptions( registrantType, 'organization' );
+		const organization = await screen.findByRole( 'textbox', { name: 'Organization' } );
+		await user.type( organization, 'A.' );
+		await user.clear( organization );
+		await user.selectOptions( registrantType, 'individual' );
+		// Let the debounced request for the cleared name go out and its rejection
+		// reach the form before the next edit.
+		await waitFor( () => expect( validate ).toHaveBeenCalled(), { timeout: 3000 } );
+		await act( async () => {
+			await vi.mocked( validate ).mock.results[ 0 ].value;
+		} );
+		await user.type( screen.getByRole( 'textbox', { name: 'Last name' } ), 'x' );
+
+		await waitFor(
+			() => {
+				expect( screen.queryByText( 'Invalid organization.' ) ).not.toBeInTheDocument();
+				expect( save ).toBeEnabled();
+			},
+			{ timeout: 3000 }
+		);
+	} );
+
+	test( 'keeps focus in the field being edited when a .fr organization name is missing', async () => {
+		const user = userEvent.setup();
+
+		render(
+			<ContactForm
+				initialData={ {
+					...frIndividualContact,
+					extra: { fr: { registrantType: 'organization' } },
+				} }
+				domainNames={ [ 'example.fr' ] }
+				isSubmitting={ false }
+				onSubmit={ vi.fn() }
+				validate={ alwaysValid }
+			/>
+		);
+
+		const firstName = await screen.findByRole( 'textbox', { name: 'First name' } );
+		await user.type( firstName, 'a' );
+		expect(
+			await screen.findByText( /Enter the name of the company or organization/ )
+		).toBeVisible();
+		await user.keyboard( 'bcdef' );
+
+		expect( firstName ).toHaveValue( 'Marieabcdef' );
+		expect( screen.getByRole( 'textbox', { name: 'Organization' } ) ).toHaveValue( '' );
+	} );
+
+	test( 'drops the endpoint’s missing .fr organization error once the registrant becomes an individual', async () => {
+		const user = userEvent.setup();
+		const validate = vi.fn( ( item: DomainContactDetails ) =>
+			Promise.resolve(
+				item.extra?.fr?.registrantType === 'organization' && ! item.organization
+					? { success: false, messages: { organization: [ 'Organization is not valid.' ] } }
+					: { success: true }
+			)
+		) as unknown as ContactFormProps[ 'validate' ];
+
+		render(
+			<ContactForm
+				initialData={ frIndividualContact }
+				domainNames={ [ 'example.fr' ] }
+				isSubmitting={ false }
+				onSubmit={ vi.fn() }
+				validate={ validate }
+			/>
+		);
+
+		const save = await screen.findByRole( 'button', { name: 'Save' } );
+		const registrantType = screen.getByRole( 'combobox', { name: "Who's this domain for?" } );
+
+		await user.selectOptions( registrantType, 'organization' );
+		await user.type( screen.getByRole( 'textbox', { name: 'Last name' } ), 'x' );
+		await waitFor( () => expect( validate ).toHaveBeenCalled(), { timeout: 3000 } );
+		await user.selectOptions( registrantType, 'individual' );
+
+		await waitFor(
+			() => {
+				expect( screen.queryByText( 'Organization is not valid.' ) ).not.toBeInTheDocument();
 				expect( save ).toBeEnabled();
 			},
 			{ timeout: 3000 }
