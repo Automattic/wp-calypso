@@ -61,7 +61,7 @@
 		"thread-loader": "^4.0.4",
 		"typescript": "^6.0.3",
 		"webpack-cli": "^7.2.3",
-		"yargs": "^17.7.2"
+		"yargs": "^17.7.3"
 	},
 	"devDependencies": {
 		"@automattic/calypso-eslint-config": "workspace:^",

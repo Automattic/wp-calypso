@@ -307,7 +307,7 @@
 		"webpack": "^5.111.1",
 		"webpack-bundle-analyzer": "^5.4.0",
 		"webpack-cli": "^7.2.3",
-		"yargs": "^17.0.1"
+		"yargs": "^17.7.3"
 	},
 	"resolutions": {
 		"@storybook/addon-webpack5-compiler-babel/@babel/core": "^8.1.4",
