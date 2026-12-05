@@ -59,7 +59,7 @@
 		"@testing-library/jest-dom": "^8.0.0",
 		"@testing-library/react": "^16.3.3",
 		"@testing-library/user-event": "^14.6.13",
-		"@types/react": "^19.3.0",
+		"@types/react": "^19.3.3",
 		"@wordpress/data": "catalog:",
 		"@wordpress/is-shallow-equal": "catalog:",
 		"jsdom": "^20.0.3",
