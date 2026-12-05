@@ -279,6 +279,8 @@ export const siteOverviewRoute = createRoute( {
 			importSessionId: asString( search.importSessionId ),
 			from: asString( search.from ),
 			platform: asString( search.platform ),
+			// The router reads `launch=true` as a boolean; a hand-typed string still counts.
+			launch: search.launch === true || search.launch === 'true' ? true : undefined,
 			difmOffer:
 				search.difmOffer === 'purchased' || search.difmOffer === 'open'
 					? search.difmOffer
