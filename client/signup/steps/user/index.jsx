@@ -131,7 +131,7 @@ function isOauth2RedirectValid( oauth2Redirect ) {
 
 	try {
 		const url = new URL( oauth2Redirect );
-		return url.host === 'public-api.wordpress.com';
+		return url.protocol === 'https:' && url.host === 'public-api.wordpress.com';
 	} catch {
 		return false;
 	}

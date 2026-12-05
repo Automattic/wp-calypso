@@ -1,4 +1,5 @@
 import { isBusiness, isPersonal, isPremium } from '@automattic/calypso-products';
+import { isAllowedRedirectUrl } from '@automattic/calypso-url';
 import {
 	PERSONAL_THEME,
 	PREMIUM_THEME,
@@ -18,7 +19,9 @@ import { SITE_SELECTED_REF } from 'calypso/landing/stepper/constants';
 import { getOnboardingPostCheckoutDestination } from 'calypso/landing/stepper/declarative-flow/helpers/get-onboarding-post-checkout-destination';
 import { withLocale } from 'calypso/landing/stepper/declarative-flow/helpers/with-locale';
 import { getPlanCartItem } from 'calypso/lib/cart-values/cart-items';
+import { hasHttpProtocol } from 'calypso/lib/navigate';
 import { getQueryArgs } from 'calypso/lib/query-args';
+import { getSafeUrl } from 'calypso/lib/site-launch/destination';
 import { addQueryArgs, pathToUrl } from 'calypso/lib/url';
 import { generateFlows } from 'calypso/signup/config/flows-pure';
 import stepConfig from './steps';
@@ -92,13 +95,16 @@ function dependenciesContainCartItem( dependencies ) {
 
 function getRedirectDestination( dependencies ) {
 	try {
+		const oauth2Redirect = dependencies.oauth2_redirect && new URL( dependencies.oauth2_redirect );
 		if (
-			dependencies.oauth2_redirect &&
-			new URL( dependencies.oauth2_redirect ).host === 'public-api.wordpress.com'
+			oauth2Redirect &&
+			oauth2Redirect.protocol === 'https:' &&
+			oauth2Redirect.host === 'public-api.wordpress.com'
 		) {
 			return dependencies.oauth2_redirect;
 		} else if ( dependencies.redirect ) {
-			return dependencies.redirect;
+			// Login links send their `redirect_to` here, and it can be a custom domain, so only the scheme is checked.
+			return hasHttpProtocol( dependencies.redirect ) ? dependencies.redirect : '/';
 		}
 	} catch {
 		return '/';
@@ -107,10 +113,27 @@ function getRedirectDestination( dependencies ) {
 	return '/';
 }
 
+// No legitimate link sends these flows to another host, so only WordPress.com, the new site and
+// same-origin paths are followed.
+function getSafeRedirectTo( redirectTo, siteSlug ) {
+	if ( ! redirectTo ) {
+		return null;
+	}
+
+	const siteHost = siteSlug?.split( '::' )[ 0 ];
+	const allowedHosts = [ 'wordpress.com', ...( siteHost ? [ siteHost ] : [] ) ];
+
+	if ( isAllowedRedirectUrl( redirectTo, allowedHosts, [ /\.wordpress\.com$/ ] ) ) {
+		return redirectTo;
+	}
+
+	return getSafeUrl( redirectTo );
+}
+
 function getSignupDestination( { siteSlug, redirect_to, localeSlug, flowName } ) {
-	// If a redirect_to parameter is provided, use it as the destination
-	if ( redirect_to ) {
-		return redirect_to;
+	const safeRedirectTo = getSafeRedirectTo( redirect_to, siteSlug );
+	if ( safeRedirectTo ) {
+		return safeRedirectTo;
 	}
 
 	if ( 'no-site' === siteSlug ) {
@@ -143,7 +166,7 @@ function getSiteSelectedDestination( dependencies, localeSlug ) {
 		!! planCartItem &&
 		( isPersonal( planCartItem ) || isPremium( planCartItem ) || isBusiness( planCartItem ) );
 
-	if ( redirect_to || ! siteSlug || ! canIncludeBigSky ) {
+	if ( getSafeRedirectTo( redirect_to, siteSlug ) || ! siteSlug || ! canIncludeBigSky ) {
 		return getSignupDestination( dependencies );
 	}
 
