@@ -2,7 +2,7 @@ import { siteBackupGranularRestoreMutation } from '@automattic/api-queries';
 import { useMutation } from '@tanstack/react-query';
 import { Button, Panel, __experimentalVStack as VStack } from '@wordpress/components';
 import { createInterpolateElement } from '@wordpress/element';
-import { __, _n } from '@wordpress/i18n';
+import { __ } from '@wordpress/i18n';
 import { useCallback, useId, useState } from 'react';
 import { useFileBrowserContext } from '../../../../../my-sites/backup/backup-contents-page/file-browser/file-browser-context';
 import { withSnackbar } from '../../../../app/snackbars/with-snackbar';
@@ -108,11 +108,9 @@ function SiteBackupGranularRestoreForm( {
 			<VStack spacing={ 4 }>
 				<Text>
 					{ createInterpolateElement(
-						_n(
-							'Restoring the following item from your <restorePointDate /> backup:',
-							'Restoring the following items from your <restorePointDate /> backup:',
-							browserCheckList.totalItems
-						),
+						1 === browserCheckList.totalItems
+							? __( 'Restoring the following item from your <restorePointDate /> backup:' )
+							: __( 'Restoring the following items from your <restorePointDate /> backup:' ),
 						{ restorePointDate: <strong>{ restorePointDate }</strong> }
 					) }
 				</Text>
@@ -153,7 +151,9 @@ function SiteBackupGranularRestoreForm( {
 						accessibleWhenDisabled={ awaitingAcknowledgement }
 						aria-describedby={ awaitingAcknowledgement ? acknowledgementHintId : undefined }
 					>
-						{ _n( 'Restore selected file', 'Restore selected files', browserCheckList.totalItems ) }
+						{ 1 === browserCheckList.totalItems
+							? __( 'Restore selected file' )
+							: __( 'Restore selected files' ) }
 					</Button>
 					{ awaitingAcknowledgement && (
 						<Text variant="muted" id={ acknowledgementHintId }>

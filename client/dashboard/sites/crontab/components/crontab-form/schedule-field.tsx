@@ -17,6 +17,7 @@ interface ScheduleFieldProps {
 }
 
 function getFrequencyOptions( number: number ): { value: CustomFrequency; label: string }[] {
+	/* eslint-disable @wordpress/i18n-plural-placeholder -- The number is in the field before this select. */
 	return [
 		{
 			value: 'h',
@@ -31,6 +32,7 @@ function getFrequencyOptions( number: number ): { value: CustomFrequency; label:
 			label: _n( 'time per week', 'times per week', number ),
 		},
 	];
+	/* eslint-enable @wordpress/i18n-plural-placeholder */
 }
 
 const FREQUENCY_MAX: Record< CustomFrequency, number > = {

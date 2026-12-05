@@ -358,7 +358,6 @@ function build( rootDir ) {
 				// @TODO remove these lines once we fixed the warnings so
 				// they'll become errors for new code added to the codebase
 				'@tanstack/query/exhaustive-deps': 'warn',
-				'@wordpress/i18n-plural-placeholder': 'warn',
 			},
 		},
 

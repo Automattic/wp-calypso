@@ -1,5 +1,5 @@
 import { Button, Modal } from '@wordpress/components';
-import { __, _n, sprintf } from '@wordpress/i18n';
+import { __, sprintf } from '@wordpress/i18n';
 import { check, copy } from '@wordpress/icons';
 import { useEffect, useState } from 'react';
 import { Text } from '../../components/text';
@@ -40,16 +40,14 @@ interface DkimRecordsModalProps {
 
 const DkimRecordsModal = ( { entries, onClose }: DkimRecordsModalProps ) => (
 	<Modal
-		title={ _n( 'DKIM record', 'DKIM records', entries.length ) }
+		title={ 1 === entries.length ? __( 'DKIM record' ) : __( 'DKIM records' ) }
 		size="large"
 		onRequestClose={ onClose }
 	>
 		<Text as="p">
-			{ _n(
-				'Add this TXT record at your DNS host.',
-				'Add these TXT records at your DNS host.',
-				entries.length
-			) }
+			{ 1 === entries.length
+				? __( 'Add this TXT record at your DNS host.' )
+				: __( 'Add these TXT records at your DNS host.' ) }
 		</Text>
 		<table className="dkim-records-modal__records">
 			<thead>

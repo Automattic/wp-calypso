@@ -62,7 +62,7 @@ const DkimMissingNotice = ( {
 			actions={
 				<>
 					<NoticeActionButton variant="solid" onClick={ () => setIsModalOpen( true ) }>
-						{ _n( 'View record', 'View records', entries.length ) }
+						{ 1 === entries.length ? __( 'View record' ) : __( 'View records' ) }
 					</NoticeActionButton>
 					<NoticeActionButton
 						variant="outline"
@@ -85,11 +85,13 @@ const DkimMissingNotice = ( {
 				</Text>
 				{ showTryLater && (
 					<Text as="p">
-						{ _n(
-							'We have not found the record yet. DNS changes can take a few hours to show, so try again later.',
-							'We have not found all the records yet. DNS changes can take a few hours to show, so try again later.',
-							entries.length
-						) }
+						{ 1 === entries.length
+							? __(
+									'We have not found the record yet. DNS changes can take a few hours to show, so try again later.'
+								)
+							: __(
+									'We have not found all the records yet. DNS changes can take a few hours to show, so try again later.'
+								) }
 					</Text>
 				) }
 			</VStack>

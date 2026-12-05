@@ -7,7 +7,7 @@ import {
 	VisuallyHidden,
 } from '@wordpress/components';
 import { useViewportMatch } from '@wordpress/compose';
-import { __, _n, sprintf } from '@wordpress/i18n';
+import { __, sprintf } from '@wordpress/i18n';
 import { useCallback, useId, useState } from 'react';
 import FileBrowser from '../../../../../my-sites/backup/backup-contents-page/file-browser';
 import { useFileBrowserContext } from '../../../../../my-sites/backup/backup-contents-page/file-browser/file-browser-context';
@@ -110,6 +110,24 @@ export function BackupDetails( {
 	const acknowledgementHint = __(
 		'To restore this backup, confirm that you understand it contains known threats.'
 	);
+	let downloadLabel: string = __( 'Download backup' );
+	let restoreLabel: string = __( 'Restore to this point' );
+	let acknowledgedMessage: string = __(
+		'You can now restore this backup with "Restore to this point", at the top of this panel.'
+	);
+	if ( 1 === selectedFilesCount ) {
+		downloadLabel = __( 'Download selected file' );
+		restoreLabel = __( 'Restore selected file' );
+		acknowledgedMessage = __(
+			'You can now restore this backup with "Restore selected file", at the top of this panel.'
+		);
+	} else if ( hasSelectedFiles ) {
+		downloadLabel = __( 'Download selected files' );
+		restoreLabel = __( 'Restore selected files' );
+		acknowledgedMessage = __(
+			'You can now restore this backup with "Restore selected files", at the top of this panel.'
+		);
+	}
 	const showActions = !! ( onRequestRestore || onRequestDownload );
 	const actions =
 		showActions && backup.rewind_id ? (
@@ -122,9 +140,7 @@ export function BackupDetails( {
 					disabled={ isGranularDownloadPending }
 					isBusy={ isGranularDownloadPending }
 				>
-					{ hasSelectedFiles
-						? _n( 'Download selected file', 'Download selected files', selectedFilesCount )
-						: __( 'Download backup' ) }
+					{ downloadLabel }
 				</Button>
 				{ /* The warning's checkbox shows why it's off; screen readers get it from the description. */ }
 				<Button
@@ -136,9 +152,7 @@ export function BackupDetails( {
 					accessibleWhenDisabled
 					aria-describedby={ awaitingAcknowledgement ? acknowledgementHintId : undefined }
 				>
-					{ hasSelectedFiles
-						? _n( 'Restore selected file', 'Restore selected files', selectedFilesCount )
-						: __( 'Restore to this point' ) }
+					{ restoreLabel }
 				</Button>
 				{ awaitingAcknowledgement && (
 					<VisuallyHidden id={ acknowledgementHintId }>{ acknowledgementHint }</VisuallyHidden>
@@ -177,17 +191,7 @@ export function BackupDetails( {
 						onAcknowledgedChange={ handleAcknowledgedChange }
 						onKnownThreatsChange={ setHasKnownThreats }
 						// The restore button comes before the checkbox, in the panel header.
-						acknowledgedMessage={
-							hasSelectedFiles
-								? _n(
-										'You can now restore this backup with "Restore selected file", at the top of this panel.',
-										'You can now restore this backup with "Restore selected files", at the top of this panel.',
-										selectedFilesCount
-									)
-								: __(
-										'You can now restore this backup with "Restore to this point", at the top of this panel.'
-									)
-						}
+						acknowledgedMessage={ acknowledgedMessage }
 					/>
 					<Grid templateColumns="repeat(auto-fit, minmax(200px, 1fr))" gap="md">
 						{ backup.streams ? (
