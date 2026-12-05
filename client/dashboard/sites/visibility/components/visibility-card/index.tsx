@@ -1,11 +1,7 @@
 import { siteLaunchpadQuery } from '@automattic/api-queries';
 import { useQuery } from '@tanstack/react-query';
-import { Button } from '@wordpress/components';
-import { useDispatch } from '@wordpress/data';
-import { createInterpolateElement } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
 import { lock, published } from '@wordpress/icons';
-import { store as noticesStore } from '@wordpress/notices';
 import { launch } from '../../../../components/icons';
 import OverviewCard from '../../../../components/overview-card';
 import { wpcomLink } from '../../../../utils/link';
@@ -14,7 +10,6 @@ import JetpackConnectionWarningCard from '../../../components/jetpack-connection
 import { useAiLaunchpad } from '../../../hooks/use-ai-launchpad';
 import { useSiteIsPreview } from '../../../site-fields/plan-awaiting-checkout';
 import type { Site } from '@automattic/api-core';
-import type { MouseEvent } from 'react';
 
 const CARD_PROPS = {
 	icon: launch,
@@ -110,39 +105,12 @@ function VisibilityCardComingSoon( { site }: { site: Site } ) {
 	);
 }
 
-// A preview is shared, not set up: it stays Coming Soon until it is bought, and visitors reach it
-// through the share link the server gives it once it is built.
-function VisibilityCardPreview( { site, shareUrl }: { site: Site; shareUrl?: string } ) {
-	const { createSuccessNotice } = useDispatch( noticesStore );
-
+function VisibilityCardPreview( { site }: { site: Site } ) {
 	return (
 		<OverviewCard
 			{ ...CARD_PROPS }
 			heading={ __( 'Coming soon' ) }
-			description={
-				shareUrl
-					? createInterpolateElement(
-							__( 'Visitors see a Coming Soon page. <copyLink>Copy share link</copyLink>' ),
-							{
-								copyLink: (
-									<Button
-										style={ { fontSize: 'inherit' } }
-										variant="link"
-										onClick={ ( event: MouseEvent< HTMLButtonElement > ) => {
-											// The button sits inside the card's link: don't follow it or count a card click.
-											event.preventDefault();
-											event.stopPropagation();
-											navigator.clipboard.writeText( shareUrl );
-											createSuccessNotice( __( 'Copied the share link to clipboard.' ), {
-												type: 'snackbar',
-											} );
-										} }
-									/>
-								),
-							}
-						)
-					: __( 'Visitors see a Coming Soon page.' )
-			}
+			description={ __( 'Visitors see a Coming Soon page.' ) }
 			link={ getSiteVisibilityURL( site ) }
 		/>
 	);
@@ -178,14 +146,14 @@ function VisibilityCardPublic( { site }: { site: Site } ) {
 }
 
 export default function VisibilityCard( { site }: { site: Site } ) {
-	const { isPreview, shareUrl } = useSiteIsPreview( site );
+	const { isPreview } = useSiteIsPreview( site );
 
 	if ( site.__inaccessible_jetpack_error ) {
 		return <JetpackConnectionWarningCard { ...CARD_PROPS } />;
 	}
 
 	if ( isPreview ) {
-		return <VisibilityCardPreview site={ site } shareUrl={ shareUrl } />;
+		return <VisibilityCardPreview site={ site } />;
 	}
 
 	if ( site.launch_status === 'unlaunched' ) {
