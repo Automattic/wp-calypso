@@ -1098,9 +1098,9 @@ __metadata:
     "@automattic/typography": "workspace:^"
     "@automattic/viewport": "workspace:^"
     "@automattic/viewport-react": "workspace:^"
-    "@emotion/css": "npm:^11.11.2"
-    "@emotion/react": "npm:^11.11.1"
-    "@emotion/styled": "npm:^11.11.0"
+    "@emotion/css": "npm:^11.13.5"
+    "@emotion/react": "npm:^11.14.0"
+    "@emotion/styled": "npm:^11.14.1"
     "@storybook/react": "npm:^10.6.10"
     "@testing-library/dom": "npm:^10.4.2"
     "@testing-library/jest-dom": "npm:^8.0.0"
@@ -1158,8 +1158,8 @@ __metadata:
     "@automattic/calypso-storybook": "workspace:^"
     "@automattic/calypso-typescript-config": "workspace:^"
     "@automattic/color-studio": "npm:^4.1.0"
-    "@emotion/react": "npm:^11.11.1"
-    "@emotion/styled": "npm:^11.11.0"
+    "@emotion/react": "npm:^11.14.0"
+    "@emotion/styled": "npm:^11.14.1"
     "@testing-library/dom": "npm:^10.4.2"
     "@testing-library/jest-dom": "npm:^8.0.0"
     "@testing-library/react": "npm:^16.3.3"
@@ -1659,8 +1659,8 @@ __metadata:
     "@automattic/viewport": "workspace:^"
     "@automattic/viewport-react": "workspace:^"
     "@automattic/zendesk-client": "workspace:^"
-    "@emotion/react": "npm:^11.11.1"
-    "@emotion/styled": "npm:^11.11.0"
+    "@emotion/react": "npm:^11.14.0"
+    "@emotion/styled": "npm:^11.14.1"
     "@storybook/react": "npm:^10.6.10"
     "@tanstack/react-query": "npm:^5.83.0"
     "@testing-library/dom": "npm:^10.4.2"
@@ -2010,8 +2010,8 @@ __metadata:
     "@automattic/number-formatters": "npm:^1.3.3"
     "@automattic/shopping-cart": "workspace:^"
     "@automattic/wpcom-checkout": "workspace:^"
-    "@emotion/react": "npm:^11.4.1"
-    "@emotion/styled": "npm:^11.11.0"
+    "@emotion/react": "npm:^11.14.0"
+    "@emotion/styled": "npm:^11.14.1"
     "@testing-library/dom": "npm:^10.4.2"
     "@testing-library/jest-dom": "npm:^8.0.0"
     "@testing-library/react": "npm:^16.3.3"
@@ -2027,7 +2027,7 @@ __metadata:
     vite: "npm:^8.3.8"
     vitest: "npm:^5.1.2"
   peerDependencies:
-    "@emotion/react": ^11.4.1
+    "@emotion/react": ^11.14.0
     react: ^18.3.1 || ^19.0.0
   languageName: unknown
   linkType: soft
@@ -2354,8 +2354,8 @@ __metadata:
     "@automattic/onboarding": "workspace:^"
     "@automattic/shopping-cart": "workspace:^"
     "@automattic/typography": "workspace:^"
-    "@emotion/react": "npm:^11.11.1"
-    "@emotion/styled": "npm:^11.11.0"
+    "@emotion/react": "npm:^11.14.0"
+    "@emotion/styled": "npm:^11.14.1"
     "@storybook/react": "npm:^10.6.10"
     "@tanstack/react-query": "npm:^5.83.0"
     "@testing-library/dom": "npm:^10.4.2"
@@ -2552,8 +2552,8 @@ __metadata:
     "@automattic/calypso-typescript-config": "workspace:^"
     "@automattic/data-stores": "workspace:^"
     "@automattic/search": "workspace:^"
-    "@emotion/react": "npm:^11.11.1"
-    "@emotion/styled": "npm:^11.11.0"
+    "@emotion/react": "npm:^11.14.0"
+    "@emotion/styled": "npm:^11.14.1"
     "@testing-library/dom": "npm:^10.4.2"
     "@testing-library/jest-dom": "npm:^8.0.0"
     "@testing-library/react": "npm:^16.3.3"
@@ -2978,9 +2978,9 @@ __metadata:
     "@automattic/js-utils": "workspace:^"
     "@automattic/number-formatters": "npm:^1.3.3"
     "@automattic/shopping-cart": "workspace:^"
-    "@emotion/jest": "npm:^11.11.0"
-    "@emotion/react": "npm:^11.4.1"
-    "@emotion/styled": "npm:^11.11.0"
+    "@emotion/jest": "npm:^11.14.2"
+    "@emotion/react": "npm:^11.14.0"
+    "@emotion/styled": "npm:^11.14.1"
     "@fnando/cnpj": "npm:2.0.0"
     "@fnando/cpf": "npm:1.0.2"
     "@stripe/stripe-js": "npm:^9.8.0"
@@ -3004,7 +3004,7 @@ __metadata:
     vitest: "npm:^5.1.2"
     webpack: "npm:^5.111.1"
   peerDependencies:
-    "@emotion/react": ^11.4.1
+    "@emotion/react": ^11.14.0
     react: ^18.3.1 || ^19.0.0
   languageName: unknown
   linkType: soft
@@ -4976,17 +4976,17 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@emotion/css-prettifier@npm:^1.1.3":
-  version: 1.1.3
-  resolution: "@emotion/css-prettifier@npm:1.1.3"
+"@emotion/css-prettifier@npm:^1.2.0":
+  version: 1.2.0
+  resolution: "@emotion/css-prettifier@npm:1.2.0"
   dependencies:
-    "@emotion/memoize": "npm:^0.8.1"
+    "@emotion/memoize": "npm:^0.9.0"
     stylis: "npm:4.2.0"
-  checksum: 10c0/9ce3d7e5851054a24ca68cca4f6973de47d64567d03b6be730aa83f1cf9ae15e4da8c4611e68620e7b972f7a9fb7c36099fdf7e26b78589eb64f094fce46ce1b
+  checksum: 10c0/facc7cddfeb6075122daa5840102abe86217e6aa17d99a5913e98d5d6c24d80fca70400c994b2b91eb8006a3ae34debf7952510e4f283d656092179586dca043
   languageName: node
   linkType: hard
 
-"@emotion/css@npm:^11.11.2":
+"@emotion/css@npm:^11.13.5":
   version: 11.13.5
   resolution: "@emotion/css@npm:11.13.5"
   dependencies:
@@ -5015,31 +5015,24 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@emotion/jest@npm:^11.11.0":
-  version: 11.11.0
-  resolution: "@emotion/jest@npm:11.11.0"
+"@emotion/jest@npm:^11.14.2":
+  version: 11.14.2
+  resolution: "@emotion/jest@npm:11.14.2"
   dependencies:
     "@babel/runtime": "npm:^7.18.3"
-    "@emotion/css-prettifier": "npm:^1.1.3"
+    "@emotion/css-prettifier": "npm:^1.2.0"
     chalk: "npm:^4.1.0"
     specificity: "npm:^0.4.1"
     stylis: "npm:4.2.0"
   peerDependencies:
-    "@types/jest": ^26.0.14 || ^27.0.0 || ^28.0.0 || ^29.0.0
+    "@types/jest": ^26.0.14 || ^27.0.0 || ^28.0.0 || ^29.0.0 || ^30.0.0
     enzyme-to-json: ^3.2.1
   peerDependenciesMeta:
     "@types/jest":
       optional: true
     enzyme-to-json:
       optional: true
-  checksum: 10c0/919def636000234c4af8447a6cdf7f9675146bb020074fd06cf3c6eb42c365e727354ae79b2a7cdccb472d38da8ed8d6fd57f4235cab2e1b7605a2c6672a0fc5
-  languageName: node
-  linkType: hard
-
-"@emotion/memoize@npm:^0.8.1":
-  version: 0.8.1
-  resolution: "@emotion/memoize@npm:0.8.1"
-  checksum: 10c0/dffed372fc3b9fa2ba411e76af22b6bb686fb0cb07694fdfaa6dd2baeb0d5e4968c1a7caa472bfcf06a5997d5e7c7d16b90e993f9a6ffae79a2c3dbdc76dfe78
+  checksum: 10c0/1f67ec04bff56151edaf8ef5a49894ca3bb15fb57b3558463fc98dbbe8fceeb366e3911e6577290cc6f814df3cba88e81f2a4b8ead94a88111cb7070427127b5
   languageName: node
   linkType: hard
 
@@ -5050,7 +5043,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@emotion/react@npm:^11.11.1, @emotion/react@npm:^11.4.1":
+"@emotion/react@npm:^11.14.0":
   version: 11.14.0
   resolution: "@emotion/react@npm:11.14.0"
   dependencies:
@@ -5091,7 +5084,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@emotion/styled@npm:^11.11.0":
+"@emotion/styled@npm:^11.14.1":
   version: 11.14.1
   resolution: "@emotion/styled@npm:11.14.1"
   dependencies:
@@ -13905,10 +13898,10 @@ __metadata:
     "@babel/core": "npm:^8.1.4"
     "@date-fns/tz": "npm:^1.5.0"
     "@emotion/cache": "npm:^11.14.0"
-    "@emotion/css": "npm:^11.11.2"
-    "@emotion/jest": "npm:^11.11.0"
-    "@emotion/react": "npm:^11.11.1"
-    "@emotion/styled": "npm:^11.11.0"
+    "@emotion/css": "npm:^11.13.5"
+    "@emotion/jest": "npm:^11.14.2"
+    "@emotion/react": "npm:^11.14.0"
+    "@emotion/styled": "npm:^11.14.1"
     "@fingerprintjs/fingerprintjs": "npm:3.4.2"
     "@github/webauthn-json": "npm:^2.1.1"
     "@gravatar-com/quick-editor": "npm:^0.8.0"
@@ -18482,8 +18475,8 @@ __metadata:
     "@automattic/typography": "workspace:^"
     "@automattic/wp-oxc-makepot": "workspace:^"
     "@automattic/wpcom-template-parts": "workspace:^"
-    "@emotion/react": "npm:^11.11.1"
-    "@emotion/styled": "npm:^11.11.0"
+    "@emotion/react": "npm:^11.14.0"
+    "@emotion/styled": "npm:^11.14.1"
     "@testing-library/dom": "npm:^10.4.2"
     "@testing-library/react": "npm:^16.3.3"
     "@wordpress/base-styles": "catalog:"

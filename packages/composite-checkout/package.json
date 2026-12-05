@@ -45,8 +45,8 @@
 	"homepage": "https://github.com/Automattic/wp-calypso/tree/HEAD/packages/composite-checkout#readme",
 	"dependencies": {
 		"@automattic/color-studio": "^4.1.0",
-		"@emotion/react": "^11.11.1",
-		"@emotion/styled": "^11.11.0",
+		"@emotion/react": "^11.14.0",
+		"@emotion/styled": "^11.14.1",
 		"@wordpress/i18n": "catalog:",
 		"@wordpress/react-i18n": "catalog:",
 		"debug": "^4.4.3",
