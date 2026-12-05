@@ -11,6 +11,7 @@ import {
 	createSofortMethod,
 	createAlipayMethod,
 	createStripeUpiMethod,
+	createStripeGopayMethod,
 	isValueTruthy,
 	translateCheckoutPaymentMethodToWpcomPaymentMethod,
 	type StoredPaymentMethod,
@@ -350,6 +351,21 @@ function useCreateStripeUpi( {
 	);
 }
 
+function useCreateStripeGopay(): PaymentMethod | null {
+	// GoPay is a redirect method: it posts to the WPCOM transactions endpoint and
+	// never touches Stripe.js, so Stripe's load state must not gate it.
+	const shouldLoad = isEnabled( 'checkout/stripe-gopay' );
+	return useMemo(
+		() =>
+			shouldLoad
+				? createStripeGopayMethod( {
+						submitButtonContent: <CheckoutSubmitButtonContent />,
+					} )
+				: null,
+		[ shouldLoad ]
+	);
+}
+
 function useCreateStripeWallet( {
 	isStripeLoading,
 	stripeLoadingError,
@@ -514,6 +530,8 @@ export default function useCreatePaymentMethods( {
 		stripeLoadingError,
 	} );
 
+	const stripeGopayMethod = useCreateStripeGopay();
+
 	const stripeWalletMethod = useCreateStripeWallet( {
 		isStripeLoading,
 		stripeLoadingError,
@@ -541,6 +559,7 @@ export default function useCreatePaymentMethods( {
 		applePayMethod,
 		googlePayMethod,
 		stripeUpiMethod,
+		stripeGopayMethod,
 		...cardAndPayPalMethods,
 		idealMethod,
 		blikMethod,
