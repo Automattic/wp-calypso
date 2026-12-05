@@ -853,12 +853,12 @@ __metadata:
     "@typescript-eslint/eslint-plugin": "npm:^8.74.0"
     "@typescript-eslint/parser": "npm:^8.74.0"
     "@wordpress/eslint-plugin": "catalog:"
-    eslint: "npm:^10.15.0"
-    eslint-config-prettier: "npm:^10.1.8"
+    eslint: "npm:^10.16.0"
+    eslint-config-prettier: "npm:^10.1.9"
     eslint-plugin-import: "npm:^2.32.0"
     eslint-plugin-inclusive-language: "npm:^2.2.1"
     eslint-plugin-jest: "npm:^29.17.2"
-    eslint-plugin-jsdoc: "npm:^65.5.6"
+    eslint-plugin-jsdoc: "npm:^65.6.3"
     eslint-plugin-jsx-a11y: "npm:^6.10.2"
     eslint-plugin-prettier: "npm:^5.5.7"
     eslint-plugin-react: "npm:^7.37.5"
@@ -1456,12 +1456,12 @@ __metadata:
   dependencies:
     "@automattic/calypso-eslint-config": "workspace:^"
     "@automattic/calypso-typescript-config": "workspace:^"
-    eslint: "npm:^10.15.0"
+    eslint: "npm:^10.16.0"
     eslint-plugin-json-es: "npm:^1.6.0"
     esquery: "npm:^1.7.0"
     npm-package-json-lint: "npm:^8.0.0"
   peerDependencies:
-    eslint: ^10.15.0
+    eslint: ^10.16.0
   languageName: unknown
   linkType: soft
 
@@ -2820,7 +2820,7 @@ __metadata:
     "@wordpress/url": "catalog:"
     clsx: "npm:^2.1.1"
     css-loader: "npm:^7.1.5"
-    eslint: "npm:^10.15.0"
+    eslint: "npm:^10.16.0"
     jsdom: "npm:^20.0.3"
     postcss: "npm:^8.5.32"
     react: "npm:^18.3.1 || ^19.0.0"
@@ -5178,16 +5178,16 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@es-joy/jsdoccomment@npm:^1.1.0, @es-joy/jsdoccomment@npm:~1.2.3":
-  version: 1.2.3
-  resolution: "@es-joy/jsdoccomment@npm:1.2.3"
+"@es-joy/jsdoccomment@npm:^1.1.0, @es-joy/jsdoccomment@npm:~1.2.4":
+  version: 1.2.4
+  resolution: "@es-joy/jsdoccomment@npm:1.2.4"
   dependencies:
     "@types/estree": "npm:^1.0.11"
     "@typescript-eslint/types": "npm:^8.74.0"
     comment-parser: "npm:1.4.11"
     esquery: "npm:^1.7.0"
     jsdoc-type-pratt-parser: "npm:~9.5.0"
-  checksum: 10c0/3d6e36ad02bfc34d6f9dd550b47d8498f1a032bb4ba2287de66f5f63a9e9f807b13b0a8b22ffd2b65376219997fa028e5461a7ff13b410458f25f2dbc2e8a737
+  checksum: 10c0/78a7cc882dd2f5609e2c4b584b2800d722059d9be56aba27fd9eb9e7d6dfdfc6537bfecbb777f736c35c243e52864d4b49f0fc0608e4a99bd5e7531b7cbe12cf
   languageName: node
   linkType: hard
 
@@ -5425,14 +5425,14 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@eslint/config-array@npm:^0.23.6":
-  version: 0.23.6
-  resolution: "@eslint/config-array@npm:0.23.6"
+"@eslint/config-array@npm:^0.23.7":
+  version: 0.23.7
+  resolution: "@eslint/config-array@npm:0.23.7"
   dependencies:
     "@eslint/object-schema": "npm:^3.0.5"
     debug: "npm:^4.3.1"
     minimatch: "npm:^11.0.5"
-  checksum: 10c0/adf798a55b4f58e1db954347633ca2c07c51d413590f274f77d1d94d3413de3d321e3558e313f616a822cb76d90e9c378ec6dd2f49b3e51a2070e61f4405f2ae
+  checksum: 10c0/56e601428716fd32f74b5e32c41eaa5264cab013fadbf679bbae55b954bb1b58f7c2f0c552eeccfca4bcb4de6e458e65fa1325ef8c7e59f857b095893c56da80
   languageName: node
   linkType: hard
 
@@ -13995,7 +13995,7 @@ __metadata:
     draft-js: "patch:draft-js@npm%3A0.11.7#~/.yarn/patches/draft-js-npm-0.11.7-ea66f83002.patch"
     duplicate-package-checker-webpack-plugin: "npm:^3.0.0"
     email-validator: "npm:^2.0.4"
-    eslint: "npm:^10.15.0"
+    eslint: "npm:^10.16.0"
     express: "npm:^4.22.3"
     express-async-handler: "npm:^1.1.4"
     express-useragent: "npm:^2.1.0"
@@ -16747,14 +16747,14 @@ __metadata:
   languageName: node
   linkType: hard
 
-"eslint-config-prettier@npm:^10.0.0, eslint-config-prettier@npm:^10.1.8":
-  version: 10.1.8
-  resolution: "eslint-config-prettier@npm:10.1.8"
+"eslint-config-prettier@npm:^10.0.0, eslint-config-prettier@npm:^10.1.9":
+  version: 10.1.9
+  resolution: "eslint-config-prettier@npm:10.1.9"
   peerDependencies:
     eslint: ">=7.0.0"
   bin:
     eslint-config-prettier: bin/cli.js
-  checksum: 10c0/e1bcfadc9eccd526c240056b1e59c5cd26544fe59feb85f38f4f1f116caed96aea0b3b87868e68b3099e55caaac3f2e5b9f58110f85db893e83a332751192682
+  checksum: 10c0/e0dc423810f9877f0b72805ba4e166dc11ff801ee1a5d70f20e973aa3279abcfbffa242c248ce63f04e49a4b543aa6849d2f330bb6961b0b745f6a4c7eeaa30c
   languageName: node
   linkType: hard
 
@@ -16915,12 +16915,12 @@ __metadata:
   languageName: node
   linkType: hard
 
-"eslint-plugin-jsdoc@npm:^65.5.6":
-  version: 65.6.0
-  resolution: "eslint-plugin-jsdoc@npm:65.6.0"
+"eslint-plugin-jsdoc@npm:^65.6.3":
+  version: 65.7.0
+  resolution: "eslint-plugin-jsdoc@npm:65.7.0"
   dependencies:
     "@es-joy/escodegen": "npm:^5.0.1"
-    "@es-joy/jsdoccomment": "npm:~1.2.3"
+    "@es-joy/jsdoccomment": "npm:~1.2.4"
     "@es-joy/resolve.exports": "npm:1.2.0"
     "@typescript-eslint/utils": "npm:^8.74.0"
     are-docs-informative: "npm:^0.1.1"
@@ -16941,7 +16941,7 @@ __metadata:
   peerDependenciesMeta:
     typescript:
       optional: true
-  checksum: 10c0/bf5ae901900e03cf816299fa9f18c4d4500392c4f4a9a83c772b0992156b55d6d7a6475bfe9744ea01d9766dac2761f39f0d09fcd1a5bbc532273c503290c339
+  checksum: 10c0/1fe4831a5a95015e1ddea4ce0fc34b19697a1d22d84f61f8360bc84d60d7f5be52aa1874df4948596b621ee11426a73ae437a0ce36376a0f15bf45bd4f7df6d0
   languageName: node
   linkType: hard
 
@@ -17064,15 +17064,15 @@ __metadata:
     "@automattic/calypso-typescript-config": "workspace:^"
     "@eslint/js": "npm:^10.0.1"
     "@typescript-eslint/parser": "npm:^8.74.0"
-    eslint: "npm:^10.15.0"
+    eslint: "npm:^10.16.0"
     espree: "npm:^11.2.0"
     typescript: "npm:^6.0.3"
     vite: "npm:^8.3.8"
     vitest: "npm:^5.1.2"
   peerDependencies:
-    eslint: ^10.15.0
+    eslint: ^10.16.0
     eslint-plugin-inclusive-language: ^2.2.1
-    eslint-plugin-jsdoc: ^65.5.6
+    eslint-plugin-jsdoc: ^65.6.3
     eslint-plugin-react: ^7.37.5
     eslint-plugin-react-hooks: ^7.1.1
   peerDependenciesMeta:
@@ -17109,13 +17109,13 @@ __metadata:
   languageName: node
   linkType: hard
 
-"eslint@npm:^10.14.0, eslint@npm:^10.15.0":
-  version: 10.15.0
-  resolution: "eslint@npm:10.15.0"
+"eslint@npm:^10.14.0, eslint@npm:^10.16.0":
+  version: 10.16.0
+  resolution: "eslint@npm:10.16.0"
   dependencies:
     "@eslint-community/eslint-utils": "npm:^4.8.0"
     "@eslint-community/regexpp": "npm:^4.12.2"
-    "@eslint/config-array": "npm:^0.23.6"
+    "@eslint/config-array": "npm:^0.23.7"
     "@eslint/config-helpers": "npm:^0.7.0"
     "@eslint/core": "npm:^1.2.1"
     "@eslint/plugin-kit": "npm:^0.7.3"
@@ -17150,7 +17150,7 @@ __metadata:
       optional: true
   bin:
     eslint: bin/eslint.js
-  checksum: 10c0/81775d3bc273007b3b6f08d114f57b0c83527e8ebbb89674726bbd29b66883a6fef016a0271e05014a067d1c1079514c5523df96b86740fdfe65ef56abacb030
+  checksum: 10c0/64e67dc2e943a596987f4f7ed721b0de5fdc3dcbfbeef64866c6415bf3d21d0a69a0b0d9e26b4092e295a5020f6f3ddd8e98d074e25e6528e53288e5dc48f771
   languageName: node
   linkType: hard
 
@@ -29128,14 +29128,14 @@ __metadata:
     dotenv: "npm:^14.3.2"
     dotenv-webpack: "npm:^9.0.0"
     enhanced-resolve: "npm:^5.25.0"
-    eslint: "npm:^10.15.0"
-    eslint-config-prettier: "npm:^10.1.8"
+    eslint: "npm:^10.16.0"
+    eslint-config-prettier: "npm:^10.1.9"
     eslint-formatter-checkstyle: "npm:^9.0.1"
     eslint-import-resolver-typescript: "npm:^4.4.5"
     eslint-plugin-import: "npm:^2.32.0"
     eslint-plugin-inclusive-language: "npm:^2.2.1"
     eslint-plugin-jest: "npm:^29.17.2"
-    eslint-plugin-jsdoc: "npm:^65.5.6"
+    eslint-plugin-jsdoc: "npm:^65.6.3"
     eslint-plugin-jsx-a11y: "npm:^6.10.2"
     eslint-plugin-prettier: "npm:^5.5.7"
     eslint-plugin-react: "npm:^7.37.5"
