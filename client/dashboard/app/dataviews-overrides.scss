@@ -66,6 +66,12 @@ a.dataviews-url-field {
 	}
 }
 
+// Picker rows select on click, but DataViews lets clicks pass through the edge cells for their fades.
+.dataviews-view-picker-table:not( .has-columns-before ) tbody tr::before,
+.dataviews-view-picker-table:not( .has-columns-after ) tbody tr::after {
+	pointer-events: auto;
+}
+
 // DataViews gives every cell a 32px content box, which leaves the primary column's text
 // sitting lower than the media thumbnail beside it. Shrink the box rather than removing
 // it, and match the line box to it: every cell then resolves to the same height and its
