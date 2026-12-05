@@ -53,6 +53,7 @@
 		"hosting/edge-rules": false,
 		"marketplace-redesign": true,
 		"mcp-settings": true,
+		"me/email-tracking-consent": true,
 		"me/legacy-contact": true,
 		"notifications/subscriber-alerts": true,
 		"notifications/subscriber-alerts-default-on": true,
