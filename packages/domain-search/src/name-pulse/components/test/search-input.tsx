@@ -1,9 +1,16 @@
-import { render, screen } from '@testing-library/react';
+import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
 import { type Mock, vi } from 'vitest';
 import { TestDomainSearch } from '../../../test-helpers/renderer';
 import { NamePulseSearchInput } from '../search-input';
+
+const hasEnTranslation = vi.hoisted( () => vi.fn( () => true ) );
+
+vi.mock( '@automattic/i18n-utils', async ( importOriginal ) => ( {
+	...( await importOriginal< typeof import( '@automattic/i18n-utils' ) >() ),
+	useHasEnTranslation: () => hasEnTranslation,
+} ) );
 
 const StatefulSearch = ( {
 	onQueryChange,
@@ -110,5 +117,47 @@ describe( 'NamePulseSearchInput', () => {
 
 		expect( scrollTo ).toHaveBeenCalledWith( { top: 0 } );
 		scrollTo.mockRestore();
+	} );
+
+	it( 'types example searches hidden from assistive technology until the user types', async () => {
+		vi.useFakeTimers();
+		try {
+			const user = userEvent.setup( { advanceTimers: vi.advanceTimersByTime } );
+			const { container } = render(
+				<StatefulSearch onQueryChange={ vi.fn() } onQueryClear={ vi.fn() } />
+			);
+			const typedExample = () =>
+				container.querySelector( '.name-pulse-search-input__typed-example' );
+
+			act( () => vi.advanceTimersByTime( 400 ) );
+
+			expect( typedExample() ).toHaveAttribute( 'aria-hidden', 'true' );
+			expect( typedExample()?.textContent ).toBe( 'Search' );
+			expect( screen.getByRole( 'searchbox', { name: 'Search for a domain' } ) ).toHaveAttribute(
+				'placeholder',
+				'Search a domain or describe your idea'
+			);
+
+			await user.type( screen.getByRole( 'searchbox' ), 'x' );
+			act( () => vi.advanceTimersByTime( 5000 ) );
+
+			expect( typedExample() ).not.toBeInTheDocument();
+		} finally {
+			vi.useRealTimers();
+		}
+	} );
+
+	it( 'keeps the Search… placeholder and types no examples until they are translated', () => {
+		hasEnTranslation.mockReturnValue( false );
+		try {
+			const { input } = renderInput();
+
+			expect( input ).toHaveAttribute( 'placeholder', 'Search…' );
+			expect(
+				document.querySelector( '.name-pulse-search-input__typed-example' )
+			).not.toBeInTheDocument();
+		} finally {
+			hasEnTranslation.mockReturnValue( true );
+		}
 	} );
 } );
