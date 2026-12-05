@@ -5,47 +5,46 @@ __metadata:
   version: 10
   cacheKey: 10c0
 
-"@a2ui/markdown-it@npm:0.2.2, @a2ui/markdown-it@npm:^0.2.2":
-  version: 0.2.2
-  resolution: "@a2ui/markdown-it@npm:0.2.2"
+"@a2ui/markdown-it@npm:0.2.5, @a2ui/markdown-it@npm:^0.2.5":
+  version: 0.2.5
+  resolution: "@a2ui/markdown-it@npm:0.2.5"
   dependencies:
-    dompurify: "npm:3.4.11"
+    dompurify: "npm:^3.4.17"
     markdown-it: "npm:^14.2.0"
   peerDependencies:
-    "@a2ui/web_core": ^0.14.0
-  checksum: 10c0/bd971ae89ef5ea61c319d2ec6e8813b1a4345809c595f35e18b209976ccd909c1451e4bb15e9c0e69002f1ba10c40d3c1764847fc5a213cdbc554c1120a85541
+    "@a2ui/web_core": ^0.17.0
+  checksum: 10c0/cfbb5ed074bd996a1fe716890186546576eed75aa2a2290f1ef6dfb67e2eeca6bce8fc5cb62ab5f20926c5a064aa0aa5fdd37cb09963f529ba1f6a674190b6b7
   languageName: node
   linkType: hard
 
-"@a2ui/react@npm:0.14.0":
-  version: 0.14.0
-  resolution: "@a2ui/react@npm:0.14.0"
+"@a2ui/react@npm:0.17.0":
+  version: 0.17.0
+  resolution: "@a2ui/react@npm:0.17.0"
   dependencies:
-    "@a2ui/markdown-it": "npm:^0.2.2"
-    "@a2ui/web_core": "npm:^0.14.0"
+    "@a2ui/markdown-it": "npm:^0.2.5"
+    "@a2ui/web_core": "npm:^0.17.0"
     clsx: "npm:^2.1.1"
     markdown-it: "npm:^14.2.0"
     zod: "npm:^3.25.76"
   peerDependencies:
-    react: ^18.0.0 || ^19.0.0
-    react-dom: ^18.0.0 || ^19.0.0
+    react: ^17.0.0 || ^18.0.0 || ^19.0.0
+    react-dom: ^17.0.0 || ^18.0.0 || ^19.0.0
     zod: ^3.25.76
-  checksum: 10c0/776c7ae4abc21ffa304ed1a42c3e39524363f1e1aa21fb64760057682f47c1b86fef1f09a6dc939e47d1f027823be34a1f8c6ba5e9c9fd5a65ff57f4c477f8b5
+  checksum: 10c0/578a07a680c7f006c51acf1b9743d058e9fdfc11d3925b17e4b0c1d30f2644422c50fee336a17afedffa7af38f177be32623118bb6e9f683616005fe6ac0602e
   languageName: node
   linkType: hard
 
-"@a2ui/web_core@npm:0.14.0, @a2ui/web_core@npm:^0.14.0":
-  version: 0.14.0
-  resolution: "@a2ui/web_core@npm:0.14.0"
+"@a2ui/web_core@npm:0.17.0, @a2ui/web_core@npm:^0.17.0":
+  version: 0.17.0
+  resolution: "@a2ui/web_core@npm:0.17.0"
   dependencies:
     "@lit/context": "npm:^1.1.6"
     "@preact/signals-core": "npm:^1.14.2"
     lit: "npm:^3.3.3"
-    redos-detector: "npm:^6.1.4"
     validate-color: "npm:^2.2.4"
     zod: "npm:^3.25.76"
     zod-to-json-schema: "npm:^3.25.2"
-  checksum: 10c0/0ce16e8c5c29d3e3a72c7ca00b74eed87d21ad13e2e456cfea5c7eedc2c9e376f4a8d24921b6c764d3bd96fc8c4c7425cd4991944543f7dc31445b6ce00307f8
+  checksum: 10c0/f694d5a5933d588a45b01658990662b5ee0f14354945bd8e37b35893fcee2935be5757913ecdb3ffb520a54d0560a0650fb390e86befee3c2002af23ce5706f2
   languageName: node
   linkType: hard
 
@@ -478,9 +477,9 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@automattic/ai-ui-renderer@workspace:packages/ai-ui-renderer"
   dependencies:
-    "@a2ui/markdown-it": "npm:0.2.2"
-    "@a2ui/react": "npm:0.14.0"
-    "@a2ui/web_core": "npm:0.14.0"
+    "@a2ui/markdown-it": "npm:0.2.5"
+    "@a2ui/react": "npm:0.17.0"
+    "@a2ui/web_core": "npm:0.17.0"
     "@automattic/calypso-typescript-config": "workspace:^"
     "@automattic/charts": "npm:^4.15.2"
     "@automattic/number-formatters": "npm:^1.3.3"
@@ -15994,6 +15993,18 @@ __metadata:
   languageName: node
   linkType: hard
 
+"dompurify@npm:^3.4.17":
+  version: 3.5.1
+  resolution: "dompurify@npm:3.5.1"
+  dependencies:
+    "@types/trusted-types": "npm:^2.0.7"
+  dependenciesMeta:
+    "@types/trusted-types":
+      optional: true
+  checksum: 10c0/5c61504ed2f7ecb45b5f095926dcc0df1fd1115874269707b7c1adf72a12d30a94b6a8a3d5696822b7e0aa8e85e1da1322b0d86d1f7f7050ad486403cd5a1d81
+  languageName: node
+  linkType: hard
+
 "domutils@npm:^2.5.2, domutils@npm:^2.8.0":
   version: 2.8.0
   resolution: "domutils@npm:2.8.0"
@@ -24711,17 +24722,6 @@ __metadata:
   languageName: node
   linkType: hard
 
-"redos-detector@npm:^6.1.4":
-  version: 6.1.4
-  resolution: "redos-detector@npm:6.1.4"
-  dependencies:
-    regjsparser: "npm:0.13.0"
-  bin:
-    redos-detector: bin.js
-  checksum: 10c0/5119a875985da41a83883f533cd5117048ba2f418a0f4f00aa8825489ee3bdc391c47ead0d1936e64edc584c47a4997fe85d671037a539ee926f883a67a44c60
-  languageName: node
-  linkType: hard
-
 "reduce-css-calc@npm:^1.3.0":
   version: 1.3.0
   resolution: "reduce-css-calc@npm:1.3.0"
@@ -24849,17 +24849,6 @@ __metadata:
   version: 0.8.0
   resolution: "regjsgen@npm:0.8.0"
   checksum: 10c0/44f526c4fdbf0b29286101a282189e4dbb303f4013cf3fea058668d96d113b9180d3d03d1e13f6d4cbde38b7728bf951aecd9dc199938c080093a9a6f0d7a6bd
-  languageName: node
-  linkType: hard
-
-"regjsparser@npm:0.13.0":
-  version: 0.13.0
-  resolution: "regjsparser@npm:0.13.0"
-  dependencies:
-    jsesc: "npm:~3.1.0"
-  bin:
-    regjsparser: bin/parser
-  checksum: 10c0/4702f85cda09f67747c1b2fb673a0f0e5d1ba39d55f177632265a0be471ba59e3f320623f411649141f752b126b8126eac3ff4c62d317921e430b0472bfc6071
   languageName: node
   linkType: hard
 
