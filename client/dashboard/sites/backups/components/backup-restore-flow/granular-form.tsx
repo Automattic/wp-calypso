@@ -153,7 +153,10 @@ function SiteBackupGranularRestoreForm( {
 						accessibleWhenDisabled={ awaitingAcknowledgement }
 						aria-describedby={ awaitingAcknowledgement ? acknowledgementHintId : undefined }
 					>
-						{ _n( 'Restore selected file', 'Restore selected files', browserCheckList.totalItems ) }
+						{ 1 === browserCheckList.totalItems
+							? // eslint-disable-next-line @wordpress/i18n-plural-placeholder -- 1 reads the singular form the translations already have.
+								_n( 'Restore selected file', 'Restore selected files', 1 )
+							: __( 'Restore selected files' ) }
 					</Button>
 					{ awaitingAcknowledgement && (
 						<Text variant="muted" id={ acknowledgementHintId }>

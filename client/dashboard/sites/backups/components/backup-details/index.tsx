@@ -105,6 +105,15 @@ export function BackupDetails( {
 	);
 
 	const hasSelectedFiles = selectedFilesCount > 0;
+	const isSingleFile = 1 === selectedFilesCount;
+	const downloadSelectedLabel = isSingleFile
+		? // eslint-disable-next-line @wordpress/i18n-plural-placeholder -- 1 reads the singular form the translations already have.
+			_n( 'Download selected file', 'Download selected files', 1 )
+		: __( 'Download selected files' );
+	const restoreSelectedLabel = isSingleFile
+		? // eslint-disable-next-line @wordpress/i18n-plural-placeholder -- 1 reads the singular form the translations already have.
+			_n( 'Restore selected file', 'Restore selected files', 1 )
+		: __( 'Restore selected files' );
 	const awaitingAcknowledgement = hasKnownThreats && ! acknowledged;
 	const acknowledgementHintId = useId();
 	const acknowledgementHint = __(
@@ -122,9 +131,7 @@ export function BackupDetails( {
 					disabled={ isGranularDownloadPending }
 					isBusy={ isGranularDownloadPending }
 				>
-					{ hasSelectedFiles
-						? _n( 'Download selected file', 'Download selected files', selectedFilesCount )
-						: __( 'Download backup' ) }
+					{ hasSelectedFiles ? downloadSelectedLabel : __( 'Download backup' ) }
 				</Button>
 				{ /* The warning's checkbox shows why it's off; screen readers get it from the description. */ }
 				<Button
@@ -136,9 +143,7 @@ export function BackupDetails( {
 					accessibleWhenDisabled
 					aria-describedby={ awaitingAcknowledgement ? acknowledgementHintId : undefined }
 				>
-					{ hasSelectedFiles
-						? _n( 'Restore selected file', 'Restore selected files', selectedFilesCount )
-						: __( 'Restore to this point' ) }
+					{ hasSelectedFiles ? restoreSelectedLabel : __( 'Restore to this point' ) }
 				</Button>
 				{ awaitingAcknowledgement && (
 					<VisuallyHidden id={ acknowledgementHintId }>{ acknowledgementHint }</VisuallyHidden>

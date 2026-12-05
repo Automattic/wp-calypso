@@ -76,11 +76,14 @@ export function BulkFixThreatsModal( { items, closeModal, site }: BulkFixThreats
 		if ( error ) {
 			closeModal?.();
 			createErrorNotice(
-				_n(
-					'Error fixing threat. Please contact support.',
-					'Error fixing threats. Please contact support.',
-					bulkFixableThreats.length
-				),
+				1 === bulkFixableThreats.length
+					? // eslint-disable-next-line @wordpress/i18n-plural-placeholder -- 1 reads the singular form the translations already have.
+						_n(
+							'Error fixing threat. Please contact support.',
+							'Error fixing threats. Please contact support.',
+							1
+						)
+					: __( 'Error fixing threats. Please contact support.' ),
 				{
 					type: 'snackbar',
 				}
@@ -123,6 +126,12 @@ export function BulkFixThreatsModal( { items, closeModal, site }: BulkFixThreats
 
 	const canBulkFix = bulkFixableThreats.length > 0;
 
+	const fixLabel =
+		1 === bulkFixableThreats.length
+			? // eslint-disable-next-line @wordpress/i18n-plural-placeholder -- 1 reads the singular form the translations already have.
+				_n( 'Fix threat', 'Fix all threats', 1 )
+			: __( 'Fix all threats' );
+
 	return (
 		<VStack spacing={ 4 }>
 			{ canBulkFix && bulkFixableSection }
@@ -140,7 +149,7 @@ export function BulkFixThreatsModal( { items, closeModal, site }: BulkFixThreats
 				>
 					{ isFixing
 						? _n( 'Fixing threat…', 'Fixing threats…', bulkFixableThreats.length )
-						: _n( 'Fix threat', 'Fix all threats', bulkFixableThreats.length ) }
+						: fixLabel }
 				</Button>
 			</ButtonStack>
 		</VStack>
