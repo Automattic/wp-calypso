@@ -33,8 +33,9 @@
 		"calypso/domains-dataviews": true,
 		"calypso/write-on-flow": true,
 		"catch-js-errors": false,
+		"checkout/stripe-gopay": true,
 		"checkout/stripe-upi": true,
-		"checkout/stripe-wallet": false,
+		"checkout/stripe-wallet": true,
 		"checkout/support-routing": true,
 		"checkout/wpcom-gift": true,
 		"ciab/allow-domain-features": true,
@@ -184,7 +185,7 @@
 		"wordpress-agent-slack": true,
 		"wordpress-ai-tools": true,
 		"wordpress-labs": false,
-		"wpcom-user-bootstrap": true
+		"wpcom-user-bootstrap": false
 	},
 	"siftscience_key": "e00e878351",
 	"oauth_client_id": "39911",
