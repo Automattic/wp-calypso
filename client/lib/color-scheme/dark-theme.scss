@@ -768,16 +768,6 @@ This mixin generates alias variables for a color palette. For example, the
 		.dataviews-filters__search-widget-listitem-description {
 			color: var( --dashboard-subtle__color );
 		}
-
-		// Scoped to unselected indicators so the accent fill on selected
-		// ones still wins.
-		// Multi-select filters put the attribute on the indicator; single-select ones on the
-		// radio inside it.
-		.dataviews-filters__selection-indicator[data-unchecked],
-		.dataviews-filters__selection-indicator [data-unchecked] {
-			border-color: var( --dashboard-field__border-color );
-			background: var( --dashboard-surface__background-color );
-		}
 	}
 
 	.dataviews-filters__search-widget-filter-combobox-list {

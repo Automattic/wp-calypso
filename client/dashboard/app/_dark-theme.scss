@@ -158,8 +158,9 @@
 		border-top-color: var( --wpds-color-stroke-interactive-brand );
 	}
 
-	// DataViews' neutral selected-row fill is ~1:1 against cards; its sticky cells and fades read these variables.
-	.dataviews-view-table tr.is-selected {
+	// DataViews' neutral selected- and hovered-row fill is ~1:1 against cards; its sticky cells and fades read these variables.
+	.dataviews-view-table tr.is-selected,
+	.dataviews-view-picker-table .dataviews-view-table__row.is-hovered {
 		--dataviews-view-table-row-background: color-mix(
 			in srgb,
 			var( --wpds-color-background-interactive-brand-weak-active ) 30%,
