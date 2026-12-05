@@ -14032,7 +14032,7 @@ __metadata:
     hash.js: "npm:^1.1.7"
     he: "npm:^1.2.0"
     hls.js: "npm:^1.6.16"
-    http-proxy-middleware: "npm:^4.2.1"
+    http-proxy-middleware: "npm:^4.2.2"
     i18n-calypso: "workspace:^"
     ignore-loader: "npm:^0.1.2"
     is-my-json-valid: "npm:^2.20.6"
@@ -18963,7 +18963,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"http-proxy-middleware@npm:^4.2.1":
+"http-proxy-middleware@npm:^4.2.2":
   version: 4.2.2
   resolution: "http-proxy-middleware@npm:4.2.2"
   dependencies:
@@ -29184,7 +29184,7 @@ __metadata:
     fsevents: "npm:^2.3.3"
     gettext-parser: "npm:^4.0.3"
     globals: "npm:^14.0.0"
-    http-proxy-middleware: "npm:^4.2.1"
+    http-proxy-middleware: "npm:^4.2.2"
     husky: "npm:^7.0.4"
     i18n-calypso: "workspace:^"
     jsdom: "npm:^20.0.3"
