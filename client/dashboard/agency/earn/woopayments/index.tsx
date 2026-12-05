@@ -100,7 +100,7 @@ export default function EarnWooPayments() {
 			description={ __( 'Earn revenue share from WooPayments on your clients’ stores.' ) }
 			actions={
 				hasSites ? (
-					<HStack spacing={ 2 } alignment="center" expanded={ false }>
+					<HStack spacing={ 2 } alignment="left" expanded={ false } wrap>
 						<Button
 							__next40pxDefaultSize
 							variant="tertiary"
