@@ -7,6 +7,7 @@
 - Require `@wordpress/icons` ^21.1.0, whose icons are drawn with strokes that take their color from `color` rather than `fill`.
 - Remove the unused `autosize` and `@types/autosize` dependencies.
 - Depend on `motion`, `framer-motion`'s new name, and import it from `motion/react`.
+- Choose the failed-upload notice by whether one file or several failed, so languages with several plural forms no longer show the singular for counts like 21.
 
 ## 1.0.1
 

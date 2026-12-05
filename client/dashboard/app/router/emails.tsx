@@ -13,7 +13,7 @@ import {
 } from '@automattic/api-queries';
 import { isEnabled } from '@automattic/calypso-config';
 import { createLazyRoute, createRoute, Outlet } from '@tanstack/react-router';
-import { __, _n } from '@wordpress/i18n';
+import { __ } from '@wordpress/i18n';
 import { IntervalLength, MailboxProvider, TitanPlanTier } from '../../emails/types';
 import { hasTitanAccount } from '../../emails/utils/has-titan-account';
 import { isTitanPlanTier } from '../../emails/utils/titan-tiers';
@@ -348,17 +348,15 @@ export const mailboxesReadyRoute = createRoute( {
 	head: ( { loaderData }: { loaderData?: { emails: EmailBox[]; status: string } } ) => {
 		let title;
 		if ( loaderData?.status === 'ready' ) {
-			title = _n(
-				'Your mailbox is ready!',
-				'Your mailboxes are ready!',
-				loaderData?.emails.length ?? 0
-			);
+			title =
+				1 === loaderData?.emails.length
+					? __( 'Your mailbox is ready!' )
+					: __( 'Your mailboxes are ready!' );
 		} else {
-			title = _n(
-				'Your mailbox is almost ready!',
-				'Your mailboxes are almost ready!',
-				loaderData?.emails.length ?? 0
-			);
+			title =
+				1 === loaderData?.emails.length
+					? __( 'Your mailbox is almost ready!' )
+					: __( 'Your mailboxes are almost ready!' );
 		}
 		return { meta: [ { title } ] };
 	},

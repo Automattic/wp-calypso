@@ -33,7 +33,7 @@ import {
 import { useNavigate, useSearch } from '@tanstack/react-router';
 import { __experimentalVStack as VStack } from '@wordpress/components';
 import { useDispatch } from '@wordpress/data';
-import { _n, sprintf, __ } from '@wordpress/i18n';
+import { sprintf, __ } from '@wordpress/i18n';
 import { store as noticesStore } from '@wordpress/notices';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useAnalytics } from '../../../app/analytics';
@@ -1587,11 +1587,15 @@ function CancelPurchaseInner() {
 							{ shouldHandleMarketplaceSubscriptions() && (
 								<MarketPlaceSubscriptionsDialog
 									activeSubscriptions={ activeSubscriptions }
-									bodyParagraphText={ _n(
-										'This subscription will be cancelled. It will be removed when it expires.',
-										'These subscriptions will be cancelled. They will be removed when they expire.',
-										activeSubscriptions.length
-									) }
+									bodyParagraphText={
+										1 === activeSubscriptions.length
+											? __(
+													'This subscription will be cancelled. It will be removed when it expires.'
+												)
+											: __(
+													'These subscriptions will be cancelled. They will be removed when they expire.'
+												)
+									}
 									closeDialog={ closeMarketplaceSubscriptionsDialog }
 									isDialogVisible
 									planName={ planName ?? '' }
