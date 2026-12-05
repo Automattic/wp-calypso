@@ -29,6 +29,10 @@ vi.mock( 'calypso/lib/analytics/signup', async () => ( {
 	) ),
 	recordSignupComplete: vi.fn(),
 } ) );
+vi.mock( '../../components/site-preview/mshot', async ( importOriginal ) => ( {
+	...( await importOriginal< typeof import( '../../components/site-preview/mshot' ) >() ),
+	createSitePreviewScreenshot: vi.fn(),
+} ) );
 vi.mock( 'calypso/landing/stepper/utils/wow-funnel-site', () => ( {
 	startWowFunnelSite: vi.fn(),
 } ) );
@@ -90,9 +94,7 @@ describe( 'StaticSiteImportReading', () => {
 				.reply( 200, sessionResponse );
 			const submit = render( query, { afterCheckout: false } );
 
-			expect(
-				screen.getByRole( 'heading', { name: 'Import into destination.example.com?' } )
-			).toBeVisible();
+			expect( screen.getByRole( 'heading', { name: 'Import into this site?' } ) ).toBeVisible();
 			expect( submit ).not.toHaveBeenCalled();
 
 			await userEvent.click( screen.getByRole( 'button', { name: 'Import into this site' } ) );
@@ -102,6 +104,37 @@ describe( 'StaticSiteImportReading', () => {
 			expect( recordSignupComplete ).not.toHaveBeenCalled();
 		}
 	);
+
+	it( 'names the zip and destination in plain text and continues the upload session after confirmation', async () => {
+		const createSession = mockApi()
+			.post( '/wpcom/v2/static-site-import-session' )
+			.query( true )
+			.reply( 200, sessionResponse );
+		const submit = render( 'importSessionId=abc123&sourceZipName=my%20site.zip', {
+			afterCheckout: false,
+		} );
+
+		expect( screen.getByRole( 'heading', { name: 'Import my site.zip?' } ) ).toBeVisible();
+		expect(
+			screen.getByText( 'Importing replaces the content and design of destination.example.com.' )
+		).toBeVisible();
+		expect( screen.queryByRole( 'link' ) ).not.toBeInTheDocument();
+		expect( submit ).not.toHaveBeenCalled();
+
+		await userEvent.click( screen.getByRole( 'button', { name: 'Import into this site' } ) );
+
+		await waitFor( () => expect( submit ).toHaveBeenCalledWith( continueWithSession ) );
+		expect( createSession.isDone() ).toBe( false );
+	} );
+
+	it( 'resumes the same upload session after checkout without a second confirmation', async () => {
+		const submit = render(
+			'importSessionId=abc123&sourceZipName=site.zip&siteSlug=destination.example.com'
+		);
+
+		await waitFor( () => expect( submit ).toHaveBeenCalledWith( continueWithSession ) );
+		expect( getSignupCompleteFlowName() ).toBeNull();
+	} );
 
 	it( 'shows what the import does to each site and offers the other importers', async () => {
 		const submit = render( 'from=busybearscleaning.com', { afterCheckout: false } );

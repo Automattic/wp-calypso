@@ -48,7 +48,10 @@ import {
 	isUserLoggedIn,
 } from 'calypso/state/current-user/selectors';
 import { withLocale } from '../../helpers/with-locale';
-import { canUseStaticSiteImport } from '../static-site-import-flow/helpers';
+import {
+	canUseStaticSiteImport,
+	isStaticSiteImportEnabled,
+} from '../static-site-import-flow/helpers';
 import * as paths from './paths';
 import type { FlowStateManifest } from '../../internals/state-manager/stepper-state-manifest';
 import type {
@@ -523,6 +526,45 @@ const siteMigration: FlowV2< typeof initialize > = {
 			switch ( slug ) {
 				case STEPS.SITE_MIGRATION_IDENTIFY.slug:
 				case STEPS.SITE_MIGRATION_CHECK.slug: {
+					if ( slug === STEPS.SITE_MIGRATION_IDENTIFY.slug && ! get( 'migrationArrivalChecked' ) ) {
+						queryClient.setQueryData< Partial< FlowStateManifest > >( queryKey, ( state ) => ( {
+							...state,
+							migrationArrivalChecked: true,
+						} ) );
+					}
+					// The identify step already uploaded the file to the WordPress importer,
+					// whose step continues that import job.
+					if (
+						slug === STEPS.SITE_MIGRATION_IDENTIFY.slug &&
+						providedDependencies?.action === 'upload_wordpress_file'
+					) {
+						return exitFlow(
+							paths.siteSetupImportWordpressPath( {
+								siteId,
+								siteSlug,
+								backToFlow: `/${ flowPath }/${ STEPS.SITE_MIGRATION_IDENTIFY.slug }`,
+							} )
+						);
+					}
+					if (
+						slug === STEPS.SITE_MIGRATION_IDENTIFY.slug &&
+						providedDependencies?.action === 'upload_zip'
+					) {
+						const { importSessionId, sourceZipName } = providedDependencies;
+						const destination = urlQueryParams.get( 'siteSlug' );
+						if ( destination && isLoggedIn && isStaticSiteImportEnabled() ) {
+							return exitFlow(
+								addQueryArgs(
+									{ siteSlug: destination, importSessionId, sourceZipName },
+									withLocale(
+										`/setup/${ STATIC_SITE_IMPORT_FLOW }/${ STEPS.STATIC_SITE_IMPORT_READING.slug }`,
+										locale
+									)
+								)
+							);
+						}
+						return;
+					}
 					const { from, platform, action, host, isWpcom, staticSiteImportable } =
 						providedDependencies as {
 							from: string;
@@ -539,12 +581,6 @@ const siteMigration: FlowV2< typeof initialize > = {
 							isWpcom?: boolean;
 							staticSiteImportable?: boolean;
 						};
-					if ( slug === STEPS.SITE_MIGRATION_IDENTIFY.slug && ! get( 'migrationArrivalChecked' ) ) {
-						queryClient.setQueryData< Partial< FlowStateManifest > >( queryKey, ( state ) => ( {
-							...state,
-							migrationArrivalChecked: true,
-						} ) );
-					}
 					const { hostname, protocol } = getUrlParts( from || '' );
 					if (
 						slug === STEPS.SITE_MIGRATION_CHECK.slug &&

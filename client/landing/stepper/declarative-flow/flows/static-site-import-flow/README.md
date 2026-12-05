@@ -9,6 +9,14 @@ and unhealthy sites keep the previous behavior. Landing pages such as `/move` li
 the plans step directly using the same analyzer field.
 Opening this flow without a supported source sends the user to that identify step.
 
+From a site's **Import Site** menu, signed-in customers can also upload a `.zip` of static
+site files instead of entering an address. The identify step posts the archive as `website_zip`
+and opens the reading step with the destination, `importSessionId` and `sourceZipName`.
+The upload limit is 20 MB (20 MiB minus 64 KiB for multipart framing). Oversized or refused
+uploads show an error on the identify step; the address option remains available.
+The confirmation shows the filename instead of a source URL and continues the existing
+session without uploading again. Free sites still go through checkout before delivery.
+
 ## Steps
 
 | Step                         | Screen                                      |
@@ -25,7 +33,7 @@ tracks capture and import in the background, then offers the finished site with 
 move to our migrations team.
 
 An existing destination requires authentication. Paid destinations skip plans and checkout;
-free destinations use site checkout to buy a plan before starting the import session.
+free destinations use site checkout to buy a plan before delivery.
 The reading step asks for confirmation before importing into an existing destination unless
 this tab just came back from checkout in this flow. The confirmation shows the source and the
 destination side by side (the same comparison as `site-migration`'s check step), says that the
@@ -87,6 +95,12 @@ its previous behavior.
    import, and **Use a different importer** opens the importer list for that site.
    Confirm that a direct reading link shows the destination and requires clicking **Import into
    this site**, even with `newSite=1` or an existing `importSessionId` in the URL.
+
+8. On a disposable test site, open **Import Site** and upload a small zip containing
+   `index.html` and its assets. Confirm that the reading step names the zip and the correct
+   destination. Click **Import into this site**, complete checkout if the destination is free,
+   and watch the import progress on Overview. Open the delivered site and verify its page and
+   assets. Try an oversized zip and verify the identify step offers the address option instead.
 
 ## Owned by
 

@@ -14,10 +14,14 @@ import { getUrlValidationError, getValidationMessage } from './url-validation-me
 import WordPressComPageMessage from './wordpress-com-page-message';
 import type { OnInputChange, OnInputEnter } from './types';
 import type { UrlValidationErrorReason } from './url-validation-message-helper';
-import type { FunctionComponent, ReactNode } from 'react';
+import type { FunctionComponent, ReactElement, ReactNode } from 'react';
 
 interface Props {
 	dontHaveSiteAddressLabel?: string;
+	/** More links for `dontHaveSiteAddressLabel`, keyed by their tag name. */
+	dontHaveSiteAddressLinks?: Record< string, ReactElement >;
+	/** An error that isn't about the entered address, shown under the field. */
+	message?: ReactNode;
 	hasError?: boolean;
 	isBusy?: boolean;
 	hideImporterListLink?: boolean;
@@ -41,6 +45,8 @@ const CaptureInput: FunctionComponent< Props > = ( props ) => {
 		label,
 		placeholder = 'artfulbaker.blog',
 		dontHaveSiteAddressLabel,
+		dontHaveSiteAddressLinks,
+		message,
 		hideImporterListLink = false,
 		initialUrl,
 		nextLabelText,
@@ -148,10 +154,14 @@ const CaptureInput: FunctionComponent< Props > = ( props ) => {
 				/>
 
 				<FormSettingExplanation>
-					<span className={ clsx( { 'is-error': showValidationMsg } ) }>
-						{ showValidationMsg && (
+					<span
+						className={ clsx( { 'is-error': showValidationMsg || message } ) }
+						role={ message ? 'alert' : undefined }
+					>
+						{ ( showValidationMsg || message ) && (
 							<>
-								<Icon icon={ info } size={ 20 } /> { renderValidationMessage() }
+								<Icon icon={ info } size={ 20 } />{ ' ' }
+								{ showValidationMsg ? renderValidationMessage() : message }
 							</>
 						) }
 					</span>
@@ -169,6 +179,7 @@ const CaptureInput: FunctionComponent< Props > = ( props ) => {
 						dontHaveSiteAddressLabel ??
 							translate( 'Or <button>choose a content platform</button>' ),
 						{
+							...dontHaveSiteAddressLinks,
 							button: createElement( Button, {
 								borderless: true,
 								'aria-disabled': isBusy,

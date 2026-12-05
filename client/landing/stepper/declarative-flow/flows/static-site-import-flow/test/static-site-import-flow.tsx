@@ -36,6 +36,7 @@ const runNavigation = ( options: Parameters< typeof runFlowNavigation >[ 1 ] ) =
 	runFlowNavigation( staticSiteImportFlow, options, 'forward' );
 
 const SOURCE = { from: 'source.example.com', platform: 'unknown' };
+const ZIP_SOURCE = { importSessionId: 'zip123', sourceZipName: 'my site.zip' };
 const SITE = { siteId: 42, siteSlug: 'destination.example.com' };
 const PAID_SITE = { ID: SITE.siteId, URL: `https://${ SITE.siteSlug }`, plan: { is_free: false } };
 const PLAN = { cartItems: [ { product_slug: 'business-bundle' } ] };
@@ -95,6 +96,28 @@ describe( 'Static site import flow', () => {
 	} );
 
 	describe( 'initialize', () => {
+		it( 'accepts an upload session with a destination and no URL', () => {
+			window.location.pathname = readingPath;
+			window.location.search = `?${ new URLSearchParams( { ...ZIP_SOURCE, siteSlug: SITE.siteSlug } ) }`;
+
+			const steps = staticSiteImportFlow.initialize();
+
+			expect( window.location.replace ).not.toHaveBeenCalled();
+			expect(
+				steps.find( ( step ) => step.slug === STEPS.STATIC_SITE_IMPORT_READING.slug )
+			).toMatchObject( { requiresLoggedInUser: true } );
+		} );
+
+		it( 'rejects an upload session without a destination', () => {
+			window.location.pathname = readingPath;
+			window.location.search = `?${ new URLSearchParams( ZIP_SOURCE ) }`;
+
+			expect( staticSiteImportFlow.initialize() ).toBe( false );
+			expect( window.location.replace ).toHaveBeenCalledWith(
+				`${ identifyPath }${ window.location.search }`
+			);
+		} );
+
 		it( 'sends unsupported sources to the migration flow to be identified', () => {
 			window.location.search = '?from=example.com&platform=wordpress&siteId=42';
 
@@ -264,24 +287,32 @@ describe( 'Static site import flow', () => {
 			}
 		);
 
-		it( 'uses site checkout for an existing free destination', () => {
-			const query = { ...SOURCE, ...SITE };
-			runNavigation( { from: STEPS.UNIFIED_PLANS, dependencies: PLAN, query } );
+		it.each( [ SOURCE, ZIP_SOURCE ] )(
+			'uses site checkout for an existing free destination (%j)',
+			( source ) => {
+				const query = {
+					...source,
+					siteSlug: SITE.siteSlug,
+					...( source === SOURCE ? { siteId: '42' } : {} ),
+				};
+				vi.mocked( useSite ).mockReturnValue( { ...PAID_SITE, plan: { is_free: true } } );
+				runNavigation( { from: STEPS.UNIFIED_PLANS, dependencies: PLAN, query } );
 
-			expect( goToUnifiedCheckout ).not.toHaveBeenCalled();
-			const { destination, cancelDestination, siteSlug, plan } =
-				vi.mocked( goToCheckout ).mock.calls[ 0 ][ 0 ];
-			expect( siteSlug ).toBe( SITE.siteSlug );
-			expect( plan ).toBe( 'business-bundle' );
-			expect( parseUrl( destination ) ).toEqual( {
-				path: readingPath,
-				query: { ...query, siteId: '42' },
-			} );
-			expect( parseUrl( cancelDestination ) ).toEqual( {
-				path: plansPath,
-				query: { ...query, siteId: '42' },
-			} );
-		} );
+				expect( goToUnifiedCheckout ).not.toHaveBeenCalled();
+				const { destination, cancelDestination, siteSlug, plan } =
+					vi.mocked( goToCheckout ).mock.calls[ 0 ][ 0 ];
+				expect( siteSlug ).toBe( SITE.siteSlug );
+				expect( plan ).toBe( 'business-bundle' );
+				expect( parseUrl( destination ) ).toEqual( {
+					path: readingPath,
+					query: { ...query, siteId: '42' },
+				} );
+				expect( parseUrl( cancelDestination ) ).toEqual( {
+					path: plansPath,
+					query,
+				} );
+			}
+		);
 
 		it( 'skips plans and checkout for an existing paid destination', () => {
 			vi.mocked( useSite ).mockReturnValue( PAID_SITE );

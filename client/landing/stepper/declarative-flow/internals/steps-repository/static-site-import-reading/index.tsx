@@ -84,6 +84,7 @@ const StaticSiteImportReading: StepType< StaticSiteImportReadingProps > =
 		const sourceUrl = from ? addSchemeIfMissing( from, 'https' ) : '';
 		// Not `sessionId`: Stepper uses that param for its own flow state.
 		const sessionId = searchParams.get( 'importSessionId' );
+		const sourceZipName = sessionId && searchParams.get( 'sourceZipName' );
 		const siteId = Number( searchParams.get( 'siteId' ) );
 		// The flow records itself for this tab before sending the user to checkout, where
 		// they already chose this destination.
@@ -236,19 +237,27 @@ const StaticSiteImportReading: StepType< StaticSiteImportReadingProps > =
 						heading={
 							<Step.Heading
 								text={
-									siteSlug
+									sourceZipName
 										? sprintf(
-												// translators: %s is the destination site's domain.
-												__( 'Import into %s?' ),
-												siteSlug
+												/* translators: %s: the uploaded zip file's name */
+												__( 'Import %s?' ),
+												sourceZipName
 											)
 										: __( 'Import into this site?' )
 								}
-								subText={ __( 'Importing replaces this site’s content and design.' ) }
+								subText={
+									sourceZipName && siteSlug
+										? sprintf(
+												/* translators: %s: the destination site's address */
+												__( 'Importing replaces the content and design of %s.' ),
+												siteSlug
+											)
+										: __( 'Importing replaces this site’s content and design.' )
+								}
 							/>
 						}
 					>
-						{ sourceUrl && siteSlug && (
+						{ ! sourceZipName && sourceUrl && siteSlug && (
 							<SiteComparison
 								source={ {
 									heading: __( 'Source' ),

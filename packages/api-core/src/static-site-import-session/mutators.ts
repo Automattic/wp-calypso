@@ -17,6 +17,16 @@ export async function createStaticSiteImportSession(
 	);
 }
 
+export async function uploadStaticSiteImportSession(
+	file: File
+): Promise< StaticSiteImportSession > {
+	return wpcom.req.post( {
+		path: '/static-site-import-session',
+		apiNamespace: 'wpcom/v2',
+		formData: [ [ 'website_zip', { fileContents: file, fileName: file.name } ] ],
+	} );
+}
+
 export async function approveStaticSiteImportSession( {
 	sessionId,
 	destinationBlogId,
