@@ -156,7 +156,7 @@ describe( '<Sites>', () => {
 				.query( ( query ) => query.site_visibility === 'all' )
 				.reply( 200, { sites: [ sites[ 0 ], hiddenSite ], total: 2 } );
 
-			render( <Sites search={ { restored: 1 } } />, { user: { site_count: 2 } as User } );
+			render( <Sites search={ { restored: true } } />, { user: { site_count: 2 } as User } );
 
 			expect( await screen.findByText( 'My Hidden Site' ) ).toBeVisible();
 		} );

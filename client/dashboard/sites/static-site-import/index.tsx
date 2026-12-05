@@ -2,6 +2,7 @@ import { getStaticSiteImportHost } from '@automattic/api-core';
 import { sitePurchasesQuery, staticSiteImportHandoffMutation } from '@automattic/api-queries';
 import { useLocale } from '@automattic/i18n-utils';
 import { useMutation, useQuery } from '@tanstack/react-query';
+import { useSearch } from '@tanstack/react-router';
 import {
 	Button,
 	__experimentalHStack as HStack,
@@ -78,13 +79,8 @@ function useMoveHandoff( site: Site, search: StaticSiteImportSearch ) {
 }
 
 /** Takes the place of the progress card when a move fails. */
-export function StaticSiteImportFailed( {
-	site,
-	search,
-}: {
-	site: Site;
-	search: StaticSiteImportSearch;
-} ) {
+export function StaticSiteImportFailed( { site }: { site: Site } ) {
+	const search = useSearch( { strict: false } ) as StaticSiteImportSearch;
 	const { handoff, requestHandoff, canRequestHandoff } = useMoveHandoff( site, search );
 	const sourceHost = getStaticSiteImportHost( search.from );
 	const { data: planPurchase } = useQuery( {
@@ -211,15 +207,14 @@ function getReadyMessage( sourceHost: string, isHidden: boolean ) {
 export function StaticSiteImportNotice( {
 	site,
 	siteImport,
-	search,
 }: {
 	site: Site;
 	siteImport: StaticSiteImport;
-	search: StaticSiteImportSearch;
 } ) {
 	const { recordTracksEvent } = useAnalytics();
 	const { setShowHelpCenter } = useHelpCenter();
 	const [ isDismissed, setIsDismissed ] = useState( false );
+	const search = useSearch( { strict: false } ) as StaticSiteImportSearch;
 	const { from, platform } = search;
 	const { handoff, requestHandoff, canRequestHandoff } = useMoveHandoff( site, search );
 	const sourceHost = getStaticSiteImportHost( from );

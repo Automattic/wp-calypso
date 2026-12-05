@@ -39,10 +39,14 @@ import {
 	sanitizeFields,
 } from '../../../sites/site-list/dataviews';
 import { useSiteListQuery } from '../../../sites/site-list/hooks/use-site-list-query';
+import type { DataViewsSearch } from '../../../utils/dataviews-search';
 import type { Site } from '@automattic/api-core';
 import type { View } from '@wordpress/dataviews';
 
-export type SitesSearch = Record< string, unknown >;
+export type SitesSearch = DataViewsSearch & {
+	restored?: boolean;
+	is_deleted?: boolean;
+};
 
 function filterSortAndPaginateSites( sites: Site[], view: View, totalItems: number ) {
 	return {

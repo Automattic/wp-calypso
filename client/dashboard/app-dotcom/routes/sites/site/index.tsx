@@ -260,7 +260,7 @@ function SiteOverview( {
 						<StagingSiteSyncNotice site={ site } syncState={ stagingSiteSyncForNotice } />
 					) }
 					{ siteImport && ! showImportProgress && ! showImportFailed && (
-						<StaticSiteImportNotice site={ site } siteImport={ siteImport } search={ search } />
+						<StaticSiteImportNotice site={ site } siteImport={ siteImport } />
 					) }
 					{ /* With the query string, show the notice even when the arbiter picks another. */ }
 					{ search.migration === 'completed' && migrationCompletedNotice }
@@ -282,11 +282,10 @@ function SiteOverview( {
 			{ siteImport && showImportProgress && (
 				<StaticSiteImportProgress
 					siteImport={ siteImport }
-					search={ search }
 					isPreview={ Boolean( site.plan?.is_free ) }
 				/>
 			) }
-			{ showImportFailed && <StaticSiteImportFailed site={ site } search={ search } /> }
+			{ showImportFailed && <StaticSiteImportFailed site={ site } /> }
 			{ ! showImportProgress && ! showImportFailed && (
 				<VStack alignment="stretch" spacing={ isSmallViewport ? 5 : 10 }>
 					<Grid { ...gridLayout } gap={ gap }>
