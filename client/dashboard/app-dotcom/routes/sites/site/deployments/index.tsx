@@ -10,7 +10,6 @@ import {
 	useQueryClient,
 	type UseQueryResult,
 } from '@tanstack/react-query';
-import { useSearch } from '@tanstack/react-router';
 import { Button, Modal } from '@wordpress/components';
 import { filterSortAndPaginate } from '@wordpress/dataviews';
 import { createInterpolateElement } from '@wordpress/element';
@@ -37,6 +36,7 @@ import {
 	DEFAULT_VIEW,
 	DEFAULT_LAYOUTS,
 } from '../../../../../sites/deployments/dataviews/deployment-views';
+import type { DeploymentsSearch } from '../../../../../sites/deployments/utils/deployments-search';
 import type {
 	DeploymentRun,
 	DeploymentRunWithDeploymentInfo,
@@ -74,8 +74,13 @@ function DeploymentsEmptyState( { view, siteSlug }: { view: View; siteSlug: stri
 	return <DataViewsEmptyStateLayout isBorderless title={ title } description={ description } />;
 }
 
-function DeploymentsList( { siteSlug }: { siteSlug: string } ) {
-	const currentSearchParams = useSearch( { strict: false } );
+function DeploymentsList( {
+	siteSlug,
+	search = {},
+}: {
+	siteSlug: string;
+	search?: DeploymentsSearch;
+} ) {
 	const { data: site } = useSuspenseQuery( siteBySlugQuery( siteSlug ) );
 	const queryClient = useQueryClient();
 	const [ isModalTriggerDeploymentOpen, setIsModalTriggerDeploymentOpen ] = useState( false );
@@ -83,7 +88,7 @@ function DeploymentsList( { siteSlug }: { siteSlug: string } ) {
 	const { view, updateView, resetView } = usePersistentView( {
 		slug: 'site-deployments',
 		defaultView: DEFAULT_VIEW,
-		queryParams: currentSearchParams,
+		queryParams: search,
 		queryParamFilterFields: [ 'repository' ],
 	} );
 	const { data: deployments = [], isLoading: isLoadingDeployments } = useQuery(
@@ -161,7 +166,7 @@ function DeploymentsList( { siteSlug }: { siteSlug: string } ) {
 
 	const fields = useFields( {
 		siteSlug,
-		repositoryFilter: currentSearchParams?.repository,
+		repositoryFilter: search.repository,
 		repositoryOptions,
 		userNameOptions,
 	} );

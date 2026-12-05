@@ -1,7 +1,6 @@
 import { HostingFeatures, LogType, type Site, type SiteSettings } from '@automattic/api-core';
 import { siteBySlugQuery, siteSettingsQuery } from '@automattic/api-queries';
 import { useSuspenseQuery } from '@tanstack/react-query';
-import { useSearch } from '@tanstack/react-router';
 import { createInterpolateElement } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
 import { useEffect, useState } from 'react';
@@ -90,7 +89,6 @@ function SiteLogsContent( {
 	);
 
 	const siteId = site.ID;
-	const activitySearchParams = useSearch( { strict: false } );
 	const showTimeMismatchNotice = useShouldShowTimeMismatchNotice( {
 		siteTime: gmtOffset,
 		siteId,
@@ -222,7 +220,6 @@ function SiteLogsContent( {
 							timezoneString={ timezoneString }
 							site={ site }
 							hasActivityLogsAccess={ hasActivityLogAccess }
-							searchParams={ activitySearchParams }
 						/>
 					) }
 				</CardBody>

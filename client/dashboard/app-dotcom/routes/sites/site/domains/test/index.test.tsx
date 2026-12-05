@@ -13,7 +13,6 @@ import { render } from '../../../../../../test-utils';
 import type { Site, User } from '@automattic/api-core';
 import type { QueryClient } from '@tanstack/react-query';
 
-let mockSearchParams: { action?: string } = {};
 let mockHasEnTranslation = true;
 
 vi.mock( '@automattic/i18n-utils', async () => ( {
@@ -32,7 +31,6 @@ vi.mock( '../../../../../../app/router/sites', async () => {
 		siteRoute: { fullPath: '/sites/$siteSlug' },
 		siteDomainsRoute: {
 			...actual.siteDomainsRoute,
-			useSearch: () => mockSearchParams,
 			fullPath: '/sites/$siteSlug/domains',
 		},
 	};
@@ -186,7 +184,6 @@ const waitForSslDetails = ( queryClient: QueryClient, domainName: string ) =>
 
 describe( '<SiteDomains>', () => {
 	beforeEach( () => {
-		mockSearchParams = {};
 		mockHasEnTranslation = true;
 		mockApis();
 	} );
@@ -229,9 +226,9 @@ describe( '<SiteDomains>', () => {
 	} );
 
 	test( 'opens the change site address modal when deep linked', async () => {
-		mockSearchParams = { action: 'change-site-address' };
-
-		render( <SiteDomains siteSlug={ site.slug } />, { user: ownerUser } );
+		render( <SiteDomains siteSlug={ site.slug } search={ { action: 'change-site-address' } } />, {
+			user: ownerUser,
+		} );
 
 		expect( await screen.findByRole( 'dialog', { name: 'Change site address' } ) ).toBeVisible();
 	} );

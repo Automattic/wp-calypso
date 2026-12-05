@@ -5,6 +5,7 @@ import {
 	StaticSiteImportStageProgress,
 } from '@automattic/components/src/static-site-import-progress';
 import WordPressWordmark from '@automattic/components/src/wordpress-wordmark';
+import { useSearch } from '@tanstack/react-router';
 import {
 	__experimentalHeading as Heading,
 	__experimentalVStack as VStack,
@@ -23,14 +24,13 @@ import './fullscreen-progress.scss';
  */
 export function StaticSiteImportFullscreenProgress( {
 	siteImport,
-	search,
 	isPreview,
 }: {
 	siteImport: StaticSiteImport;
-	search: StaticSiteImportSearch;
 	/** The site is a preview its owner hasn't bought, rather than the site they're moving to. */
 	isPreview: boolean;
 } ) {
+	const search = useSearch( { strict: false } ) as StaticSiteImportSearch;
 	const sourceHost = getStaticSiteImportHost( search.from );
 
 	return createPortal(
