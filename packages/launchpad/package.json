@@ -72,7 +72,7 @@
 		"@testing-library/user-event": "^14.6.13",
 		"msw": "^2.1.7",
 		"msw-storybook-addon": "2.0.7",
-		"postcss": "^8.5.32",
+		"postcss": "^8.5.34",
 		"react": "^18.3.1",
 		"react-dom": "^18.3.1",
 		"storybook": "^10.6.10",

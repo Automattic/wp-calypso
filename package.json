@@ -284,7 +284,7 @@
 		"nock": "^15.0.7",
 		"npm-run-all2": "^9.1.0",
 		"oxc-parser": "^0.152.0",
-		"postcss": "^8.5.32",
+		"postcss": "^8.5.34",
 		"postcss-custom-properties": "^12.1.11",
 		"postcss-rtlcss": "^6.0.0",
 		"postcss-scss": "^4.0.9",
