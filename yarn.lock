@@ -438,10 +438,10 @@ __metadata:
     "@radix-ui/react-popover": "npm:^1.1.15"
     "@radix-ui/react-slot": "npm:^1.2.3"
     "@radix-ui/react-tooltip": "npm:1.2.9"
-    "@storybook/addon-a11y": "npm:^10.6.9"
-    "@storybook/addon-docs": "npm:^10.6.9"
-    "@storybook/react": "npm:^10.6.9"
-    "@storybook/react-vite": "npm:^10.6.9"
+    "@storybook/addon-a11y": "npm:^10.6.10"
+    "@storybook/addon-docs": "npm:^10.6.10"
+    "@storybook/react": "npm:^10.6.10"
+    "@storybook/react-vite": "npm:^10.6.10"
     "@types/node": "npm:^24.19.4"
     "@types/react": "npm:^18.0.0 || ^19.0.0"
     "@types/react-dom": "npm:^18.0.0 || ^19.0.0"
@@ -458,7 +458,7 @@ __metadata:
     react-dom: "npm:^18.0.0"
     react-markdown: "npm:^10.1.0"
     remark-gfm: "npm:^4.0.1"
-    storybook: "npm:^10.6.9"
+    storybook: "npm:^10.6.10"
     typescript: "npm:^5.9.3"
     unified: "npm:^11.0.5"
     use-debounce: "npm:^10.0.6"
@@ -960,15 +960,15 @@ __metadata:
     "@automattic/calypso-babel-config": "workspace:^"
     "@automattic/calypso-eslint-config": "workspace:^"
     "@automattic/calypso-typescript-config": "workspace:^"
-    "@storybook/addon-docs": "npm:^10.6.9"
-    "@storybook/addon-themes": "npm:^10.6.9"
+    "@storybook/addon-docs": "npm:^10.6.10"
+    "@storybook/addon-themes": "npm:^10.6.10"
     "@storybook/addon-webpack5-compiler-babel": "npm:^4.0.1"
-    "@storybook/react-webpack5": "npm:^10.6.9"
+    "@storybook/react-webpack5": "npm:^10.6.10"
     "@types/react": "npm:^19.3.0"
     react: "npm:^18.3.1"
     react-dom: "npm:^18.3.1"
     sass-loader: "npm:^16.0.8"
-    storybook: "npm:^10.6.9"
+    storybook: "npm:^10.6.10"
     typescript: "npm:^6.0.3"
     webpack: "npm:^5.111.1"
   peerDependencies:
@@ -1101,7 +1101,7 @@ __metadata:
     "@emotion/css": "npm:^11.11.2"
     "@emotion/react": "npm:^11.11.1"
     "@emotion/styled": "npm:^11.11.0"
-    "@storybook/react": "npm:^10.6.9"
+    "@storybook/react": "npm:^10.6.10"
     "@testing-library/dom": "npm:^10.4.2"
     "@testing-library/jest-dom": "npm:^8.0.0"
     "@testing-library/react": "npm:^16.3.3"
@@ -1137,7 +1137,7 @@ __metadata:
     react-dom: "npm:^18.3.1 || ^19.0.0"
     react-modal: "npm:^3.16.3"
     resize-observer-polyfill: "npm:^1.5.1"
-    storybook: "npm:^10.6.9"
+    storybook: "npm:^10.6.10"
     tslib: "npm:^2.8.1"
     typescript: "npm:^6.0.3"
     utility-types: "npm:^3.10.0"
@@ -1173,7 +1173,7 @@ __metadata:
     prop-types: "npm:^15.8.1"
     react: "npm:^18.3.1"
     react-dom: "npm:^18.3.1"
-    storybook: "npm:^10.6.9"
+    storybook: "npm:^10.6.10"
     typescript: "npm:^6.0.3"
     vite: "npm:^8.3.8"
     vitest: "npm:^5.1.2"
@@ -1261,7 +1261,7 @@ __metadata:
     "@automattic/onboarding": "workspace:^"
     "@automattic/typography": "workspace:^"
     "@automattic/viewport": "workspace:^"
-    "@storybook/react": "npm:^10.6.9"
+    "@storybook/react": "npm:^10.6.10"
     "@tanstack/react-query": "npm:^5.83.0"
     "@testing-library/dom": "npm:^10.4.2"
     "@testing-library/jest-dom": "npm:^8.0.0"
@@ -1284,7 +1284,7 @@ __metadata:
     react-intersection-observer: "npm:^9.4.3"
     react-router-dom: "npm:7.18.5"
     redux: "npm:^5.0.1"
-    storybook: "npm:^10.6.9"
+    storybook: "npm:^10.6.10"
     tslib: "npm:^2.8.1"
     typescript: "npm:^6.0.3"
     utility-types: "npm:^3.10.0"
@@ -1359,8 +1359,8 @@ __metadata:
     "@automattic/i18n-utils": "workspace:^"
     "@automattic/number-formatters": "npm:^1.3.2"
     "@automattic/urls": "workspace:^"
-    "@storybook/addon-a11y": "npm:^10.6.9"
-    "@storybook/react": "npm:^10.6.9"
+    "@storybook/addon-a11y": "npm:^10.6.10"
+    "@storybook/react": "npm:^10.6.10"
     "@tanstack/query-core": "npm:^5.83.0"
     "@tanstack/react-query": "npm:^5.83.0"
     "@testing-library/dom": "npm:^10.4.2"
@@ -1384,7 +1384,7 @@ __metadata:
     react: "npm:^18.3.1"
     react-dom: "npm:^18.3.1"
     resize-observer-polyfill: "npm:^1.5.1"
-    storybook: "npm:^10.6.9"
+    storybook: "npm:^10.6.10"
     typescript: "npm:^6.0.3"
     vite: "npm:^8.3.8"
     vitest: "npm:^5.1.2"
@@ -1412,7 +1412,7 @@ __metadata:
     "@automattic/urls": "workspace:^"
     "@automattic/viewport": "workspace:^"
     "@automattic/viewport-react": "workspace:^"
-    "@storybook/react": "npm:^10.6.9"
+    "@storybook/react": "npm:^10.6.10"
     "@tanstack/react-query": "npm:^5.83.0"
     "@testing-library/dom": "npm:^10.4.2"
     "@testing-library/jest-dom": "npm:^8.0.0"
@@ -1436,7 +1436,7 @@ __metadata:
     react-dom: "npm:^18.3.1"
     react-intersection-observer: "npm:^9.4.3"
     resize-observer-polyfill: "npm:^1.5.1"
-    storybook: "npm:^10.6.9"
+    storybook: "npm:^10.6.10"
     typescript: "npm:^6.0.3"
     use-debounce: "npm:^10.0.6"
     vite: "npm:^8.3.8"
@@ -1572,15 +1572,15 @@ __metadata:
     "@dnd-kit/core": "npm:^6.3.1"
     "@dnd-kit/sortable": "npm:^10.0.0"
     "@dnd-kit/utilities": "npm:^3.2.2"
-    "@storybook/addon-docs": "npm:^10.6.9"
-    "@storybook/react": "npm:^10.6.9"
-    "@storybook/react-webpack5": "npm:^10.6.9"
+    "@storybook/addon-docs": "npm:^10.6.10"
+    "@storybook/react": "npm:^10.6.10"
+    "@storybook/react-webpack5": "npm:^10.6.10"
     "@types/react": "npm:^19.3.0"
     "@wordpress/compose": "catalog:"
     postcss: "npm:^8.5.32"
     react: "npm:^18.0.0 || ^19.0.0"
     react-dom: "npm:^18.0.0 || ^19.0.0"
-    storybook: "npm:^10.6.9"
+    storybook: "npm:^10.6.10"
     tslib: "npm:^2.8.1"
     typescript: "npm:^6.0.3"
     vite: "npm:^8.3.8"
@@ -1661,7 +1661,7 @@ __metadata:
     "@automattic/zendesk-client": "workspace:^"
     "@emotion/react": "npm:^11.11.1"
     "@emotion/styled": "npm:^11.11.0"
-    "@storybook/react": "npm:^10.6.9"
+    "@storybook/react": "npm:^10.6.10"
     "@tanstack/react-query": "npm:^5.83.0"
     "@testing-library/dom": "npm:^10.4.2"
     "@testing-library/jest-dom": "npm:^8.0.0"
@@ -1693,7 +1693,7 @@ __metadata:
     react-draggable: "npm:^4.4.6"
     react-router-dom: "npm:7.18.5"
     smooch: "npm:^5.7.20"
-    storybook: "npm:^10.6.9"
+    storybook: "npm:^10.6.10"
     striptags: "npm:^3.2.0"
     typescript: "npm:^6.0.3"
     use-debounce: "npm:^10.0.6"
@@ -1945,8 +1945,8 @@ __metadata:
     "@automattic/oauth-token": "workspace:^"
     "@automattic/typography": "workspace:^"
     "@automattic/viewport": "workspace:^"
-    "@storybook/addon-a11y": "npm:^10.6.9"
-    "@storybook/react": "npm:^10.6.9"
+    "@storybook/addon-a11y": "npm:^10.6.10"
+    "@storybook/react": "npm:^10.6.10"
     "@tanstack/react-query": "npm:^5.83.0"
     "@testing-library/dom": "npm:^10.4.2"
     "@testing-library/jest-dom": "npm:^8.0.0"
@@ -1965,7 +1965,7 @@ __metadata:
     react: "npm:^18.3.1"
     react-dom: "npm:^18.3.1"
     social-logos: "npm:^3.4.3"
-    storybook: "npm:^10.6.9"
+    storybook: "npm:^10.6.10"
     tslib: "npm:^2.8.1"
     typescript: "npm:^6.0.3"
     vite: "npm:^8.3.8"
@@ -2297,8 +2297,8 @@ __metadata:
     "@automattic/shopping-cart": "workspace:^"
     "@automattic/typography": "workspace:^"
     "@automattic/viewport": "workspace:^"
-    "@storybook/addon-a11y": "npm:^10.6.9"
-    "@storybook/react": "npm:^10.6.9"
+    "@storybook/addon-a11y": "npm:^10.6.10"
+    "@storybook/react": "npm:^10.6.10"
     "@testing-library/dom": "npm:^10.4.2"
     "@testing-library/jest-dom": "npm:^8.0.0"
     "@testing-library/react": "npm:^16.3.3"
@@ -2323,7 +2323,7 @@ __metadata:
     react-router-dom: "npm:7.18.5"
     redux: "npm:^5.0.1"
     sass-loader: "npm:^16.0.8"
-    storybook: "npm:^10.6.9"
+    storybook: "npm:^10.6.10"
     tslib: "npm:^2.8.1"
     typescript: "npm:^6.0.3"
     vite: "npm:^8.3.8"
@@ -2356,7 +2356,7 @@ __metadata:
     "@automattic/typography": "workspace:^"
     "@emotion/react": "npm:^11.11.1"
     "@emotion/styled": "npm:^11.11.0"
-    "@storybook/react": "npm:^10.6.9"
+    "@storybook/react": "npm:^10.6.10"
     "@tanstack/react-query": "npm:^5.83.0"
     "@testing-library/dom": "npm:^10.4.2"
     "@testing-library/jest-dom": "npm:^8.0.0"
@@ -2380,7 +2380,7 @@ __metadata:
     react-redux: "npm:^9.3.1"
     react-transition-group: "npm:^4.4.5"
     resize-observer-polyfill: "npm:^1.5.1"
-    storybook: "npm:^10.6.9"
+    storybook: "npm:^10.6.10"
     tslib: "npm:^2.8.1"
     typescript: "npm:^6.0.3"
     vite: "npm:^8.3.8"
@@ -2414,7 +2414,7 @@ __metadata:
     "@automattic/calypso-color-schemes": "workspace:^"
     "@automattic/calypso-storybook": "workspace:^"
     "@automattic/calypso-typescript-config": "workspace:^"
-    "@storybook/react": "npm:^10.6.9"
+    "@storybook/react": "npm:^10.6.10"
     "@testing-library/dom": "npm:^10.4.2"
     "@testing-library/jest-dom": "npm:^8.0.0"
     "@testing-library/react": "npm:^16.3.3"
@@ -2425,7 +2425,7 @@ __metadata:
     react: "npm:^18.3.1 || ^19.0.0"
     react-dom: "npm:^18.3.1 || ^19.0.0"
     react-modal: "npm:^3.16.3"
-    storybook: "npm:^10.6.9"
+    storybook: "npm:^10.6.10"
     tslib: "npm:^2.8.1"
     typescript: "npm:^6.0.3"
     vite: "npm:^8.3.8"
@@ -2478,7 +2478,7 @@ __metadata:
     react: "npm:^18.3.1"
     react-dom: "npm:^18.3.1"
     redux: "npm:^5.0.1"
-    storybook: "npm:^10.6.9"
+    storybook: "npm:^10.6.10"
     tslib: "npm:^2.8.1"
     typescript: "npm:^6.0.3"
     vite: "npm:^8.3.8"
@@ -2517,7 +2517,7 @@ __metadata:
   dependencies:
     "@automattic/calypso-build": "workspace:^"
     "@automattic/calypso-typescript-config": "workspace:^"
-    "@storybook/react": "npm:^10.6.9"
+    "@storybook/react": "npm:^10.6.10"
     "@testing-library/dom": "npm:^10.4.2"
     "@testing-library/jest-dom": "npm:^8.0.0"
     "@testing-library/react": "npm:^16.3.3"
@@ -2533,7 +2533,7 @@ __metadata:
     postcss: "npm:^8.5.32"
     react: "npm:^18.3.1"
     react-dom: "npm:^18.3.1"
-    storybook: "npm:^10.6.9"
+    storybook: "npm:^10.6.10"
     tslib: "npm:^2.8.1"
     typescript: "npm:^6.0.3"
     vite: "npm:^8.3.8"
@@ -2750,7 +2750,7 @@ __metadata:
     "@automattic/calypso-typescript-config": "workspace:^"
     "@base-ui/react": "npm:^1.9.0"
     "@microsoft/api-extractor": "npm:^7.59.4"
-    "@storybook/react": "npm:^10.6.9"
+    "@storybook/react": "npm:^10.6.10"
     "@testing-library/dom": "npm:^10.4.2"
     "@testing-library/jest-dom": "npm:^8.0.0"
     "@testing-library/react": "npm:^16.3.3"
@@ -2772,7 +2772,7 @@ __metadata:
     react-day-picker: "npm:^9.14.0"
     react-dom: "npm:^18.3.1 || ^19.0.0"
     sass-embedded: "npm:^1.89.0"
-    storybook: "npm:^10.6.9"
+    storybook: "npm:^10.6.10"
     stylelint: "npm:^17.16.0"
     stylelint-plugin-logical-css: "npm:^2.1.1"
     tsup: "npm:^9.0.0"
@@ -8513,47 +8513,47 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@storybook/addon-a11y@npm:^10.6.9":
-  version: 10.6.9
-  resolution: "@storybook/addon-a11y@npm:10.6.9"
+"@storybook/addon-a11y@npm:^10.6.10":
+  version: 10.6.10
+  resolution: "@storybook/addon-a11y@npm:10.6.10"
   dependencies:
     "@storybook/global": "npm:^5.0.0"
     axe-core: "npm:^4.2.0"
   peerDependencies:
-    storybook: ^10.6.9
-  checksum: 10c0/00f85ba481a916938f2e7457ee8665e6b422076366c36b1c82a27a6ba424bcdddbc301f99ce3e68ba93b77278b68426ebe104afff214e7033822e9ab7664356a
+    storybook: ^10.6.10
+  checksum: 10c0/e6381e76206ca06e4111ed1655664194ec50692062ce5bc50b46211a12be0e9b8dfc0a19f76d994f6b6286cb42f81f127622540cd3dee9070d92e73573470e2f
   languageName: node
   linkType: hard
 
-"@storybook/addon-docs@npm:^10.6.9":
-  version: 10.6.9
-  resolution: "@storybook/addon-docs@npm:10.6.9"
+"@storybook/addon-docs@npm:^10.6.10":
+  version: 10.6.10
+  resolution: "@storybook/addon-docs@npm:10.6.10"
   dependencies:
     "@mdx-js/react": "npm:^3.0.0"
     "@storybook/icons": "npm:^2.0.2"
-    "@storybook/react-dom-shim": "npm:10.6.9"
+    "@storybook/react-dom-shim": "npm:10.6.10"
     react: "npm:^16.8.0 || ^17.0.0 || ^18.0.0 || ^19.0.0"
     react-dom: "npm:^16.8.0 || ^17.0.0 || ^18.0.0 || ^19.0.0"
     ts-dedent: "npm:^2.0.0"
     unplugin: "npm:^2.3.5"
   peerDependencies:
     "@types/react": ^16.8.0 || ^17.0.0 || ^18.0.0 || ^19.0.0
-    storybook: ^10.6.9
+    storybook: ^10.6.10
   peerDependenciesMeta:
     "@types/react":
       optional: true
-  checksum: 10c0/697da0afcdb80dac5e9bceb936cf274d21b546e5e9dbabb75ac5b531ce7ddc1c4e3214a2d6e3f6eb64a4f98aac54dd59f519365e493f6614457c0cee5b3d4549
+  checksum: 10c0/9a7c1910812bcf8b1c77fc093d10bef944656ca0e035e3066a49c753d759c5931ce233a14cbe14ab7cf83806fe06355c3188bfff7f59cf23b7d18587423a4e12
   languageName: node
   linkType: hard
 
-"@storybook/addon-themes@npm:^10.6.9":
-  version: 10.6.9
-  resolution: "@storybook/addon-themes@npm:10.6.9"
+"@storybook/addon-themes@npm:^10.6.10":
+  version: 10.6.10
+  resolution: "@storybook/addon-themes@npm:10.6.10"
   dependencies:
     ts-dedent: "npm:^2.0.0"
   peerDependencies:
-    storybook: ^10.6.9
-  checksum: 10c0/6734c16d374b00dda5ae9349bf4ff9b1579e8f8677564306e55405e326620d651668b99f5ee5a35314cdd630ba863f76dea57500c28411c16fda382e0f20a86b
+    storybook: ^10.6.10
+  checksum: 10c0/4ecf9e5508b1c1978b33b17e8525bd03800ee192ba817f4b9128c31be820ace23c887ec5b84b0c891341b00d6fb2b7ab28728bbe00b9c33268a696e4233169ca
   languageName: node
   linkType: hard
 
@@ -8567,23 +8567,23 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@storybook/builder-vite@npm:10.6.9":
-  version: 10.6.9
-  resolution: "@storybook/builder-vite@npm:10.6.9"
+"@storybook/builder-vite@npm:10.6.10":
+  version: 10.6.10
+  resolution: "@storybook/builder-vite@npm:10.6.10"
   dependencies:
     ts-dedent: "npm:^2.0.0"
   peerDependencies:
-    storybook: ^10.6.9
+    storybook: ^10.6.10
     vite: ^5.0.0 || ^6.0.0 || ^7.0.0 || ^8.0.0
-  checksum: 10c0/50139838c18aade06e985340d130b2b1ee84d688e4130b053b35666cb33c80a22020dcc48f79d83f2db1f9156b2b885e925f941e8a27d8275aabeb3b6a3480a5
+  checksum: 10c0/b7970008709ce554901264e659d41d5822298f1363aff1e88ec3f97a8155c1c378654628a10b7f6f136ec3f78babcbc6149f88db5b98d59a162c1d3deb901fec
   languageName: node
   linkType: hard
 
-"@storybook/builder-webpack5@npm:10.6.9":
-  version: 10.6.9
-  resolution: "@storybook/builder-webpack5@npm:10.6.9"
+"@storybook/builder-webpack5@npm:10.6.10":
+  version: 10.6.10
+  resolution: "@storybook/builder-webpack5@npm:10.6.10"
   dependencies:
-    "@storybook/core-webpack": "npm:10.6.9"
+    "@storybook/core-webpack": "npm:10.6.10"
     case-sensitive-paths-webpack-plugin: "npm:^2.4.0"
     cjs-module-lexer: "npm:^1.2.3"
     css-loader: "npm:^7.1.2"
@@ -8600,22 +8600,22 @@ __metadata:
     webpack-hot-middleware: "npm:^2.25.1"
     webpack-virtual-modules: "npm:^0.6.0"
   peerDependencies:
-    storybook: ^10.6.9
+    storybook: ^10.6.10
   peerDependenciesMeta:
     typescript:
       optional: true
-  checksum: 10c0/885c51e003e788c64ed353e0e07ef4b6cd1d0ea54cbab3bde62c66caaf5bf8817b73e519ba35efcadec5f9db3cf2e7b98e815017115845ff0019aae76b090ba4
+  checksum: 10c0/b25051810275cc0436af6b3668719a6a2b3d8075fe61028d2801fed6143ba5c59b1aa2bf6427f3b665f807ea1002f3906d79589b7e7ad49b9b82c56f6b41f553
   languageName: node
   linkType: hard
 
-"@storybook/core-webpack@npm:10.6.9":
-  version: 10.6.9
-  resolution: "@storybook/core-webpack@npm:10.6.9"
+"@storybook/core-webpack@npm:10.6.10":
+  version: 10.6.10
+  resolution: "@storybook/core-webpack@npm:10.6.10"
   dependencies:
     ts-dedent: "npm:^2.0.0"
   peerDependencies:
-    storybook: ^10.6.9
-  checksum: 10c0/f6c2514d6968f76345c6a1ee90ff0ec64b4c5a99644638db4e502439fd9bac6908d7fe6eeb9fb4114017123a68bd7bf7ec4936c7eb5d7f925123ea7ddc16b25c
+    storybook: ^10.6.10
+  checksum: 10c0/a59a2a2b2180a599892ad25b89a78e7483be96742efa9389bfc6aa528a9433ff2200bd07aa3c70d00f6d80a6c1f792d2cfcba015b001a40dc4b02712e24cf522
   languageName: node
   linkType: hard
 
@@ -8635,11 +8635,11 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@storybook/preset-react-webpack@npm:10.6.9":
-  version: 10.6.9
-  resolution: "@storybook/preset-react-webpack@npm:10.6.9"
+"@storybook/preset-react-webpack@npm:10.6.10":
+  version: 10.6.10
+  resolution: "@storybook/preset-react-webpack@npm:10.6.10"
   dependencies:
-    "@storybook/core-webpack": "npm:10.6.9"
+    "@storybook/core-webpack": "npm:10.6.10"
     "@storybook/react-docgen-typescript-plugin": "npm:1.0.6--canary.9.0c3f3b7.0"
     "@types/semver": "npm:^7.7.1"
     magic-string: "npm:^1.1.0"
@@ -8651,11 +8651,11 @@ __metadata:
   peerDependencies:
     react: ^16.8.0 || ^17.0.0 || ^18.0.0 || ^19.0.0
     react-dom: ^16.8.0 || ^17.0.0 || ^18.0.0 || ^19.0.0
-    storybook: ^10.6.9
+    storybook: ^10.6.10
   peerDependenciesMeta:
     typescript:
       optional: true
-  checksum: 10c0/a0bb16d397e7a9d398b2c97ad74f688ecc35479af77f8da6594fb83a1ea039463bffad69db75789002cf495e9e84bde72529af5cd8ffab97143d94d7d8919044
+  checksum: 10c0/c1e7192c1a390b03e549a2e2f5d6164c3821ab10607c6935050fb6eb5d00b6e01b92b7942c7f04f48c70d26611fdc2c289e6a27f89c92b1f181402f3590a6761
   languageName: node
   linkType: hard
 
@@ -8677,32 +8677,32 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@storybook/react-dom-shim@npm:10.6.9":
-  version: 10.6.9
-  resolution: "@storybook/react-dom-shim@npm:10.6.9"
+"@storybook/react-dom-shim@npm:10.6.10":
+  version: 10.6.10
+  resolution: "@storybook/react-dom-shim@npm:10.6.10"
   peerDependencies:
     "@types/react": ^16.8.0 || ^17.0.0 || ^18.0.0 || ^19.0.0
     "@types/react-dom": ^16.8.0 || ^17.0.0 || ^18.0.0 || ^19.0.0
     react: ^16.8.0 || ^17.0.0 || ^18.0.0 || ^19.0.0
     react-dom: ^16.8.0 || ^17.0.0 || ^18.0.0 || ^19.0.0
-    storybook: ^10.6.9
+    storybook: ^10.6.10
   peerDependenciesMeta:
     "@types/react":
       optional: true
     "@types/react-dom":
       optional: true
-  checksum: 10c0/dcce4918a5286e6b9721ee8627bab74696f13f8bc32d99a745fa69547d4bd91afa4f4e9703d1a70908c51831532d718c679314700e5af174a8324526d26d8380
+  checksum: 10c0/c9d0348435c8db2768864bfead4b1f96215ca8fc6d3e0f22d29ac0af32ee60f6be8f3a0a379d63494525bfacf73b768f67095b39a0a12faefcbfed67a0550660
   languageName: node
   linkType: hard
 
-"@storybook/react-vite@npm:^10.6.9":
-  version: 10.6.9
-  resolution: "@storybook/react-vite@npm:10.6.9"
+"@storybook/react-vite@npm:^10.6.10":
+  version: 10.6.10
+  resolution: "@storybook/react-vite@npm:10.6.10"
   dependencies:
     "@joshwooding/vite-plugin-react-docgen-typescript": "npm:^0.7.0"
     "@rollup/pluginutils": "npm:^5.0.2"
-    "@storybook/builder-vite": "npm:10.6.9"
-    "@storybook/react": "npm:10.6.9"
+    "@storybook/builder-vite": "npm:10.6.10"
+    "@storybook/react": "npm:10.6.10"
     empathic: "npm:^2.0.0"
     magic-string: "npm:^1.1.0"
     react-docgen: "npm:^8.0.2"
@@ -8711,41 +8711,41 @@ __metadata:
   peerDependencies:
     react: ^16.8.0 || ^17.0.0 || ^18.0.0 || ^19.0.0
     react-dom: ^16.8.0 || ^17.0.0 || ^18.0.0 || ^19.0.0
-    storybook: ^10.6.9
+    storybook: ^10.6.10
     typescript: ">= 4.9.x"
     vite: ^5.0.0 || ^6.0.0 || ^7.0.0 || ^8.0.0
   peerDependenciesMeta:
     typescript:
       optional: true
-  checksum: 10c0/5946d5ba29e6ba86e4dc83d9416bfa8eb2870ef49fc0f47d0ea3dbbeed32fbf54f92b3983c8548610568b8903a65780e414d70a316afc5912e15aa6e65ce3b03
+  checksum: 10c0/034975e8d8bd5d8dbcd4c1baf40e958e12b4ccf01d1f1ea0f20391fbc159dee2741f5d63b91efeff33cda36b11b6b0e7026a61579e31165716ff183d5989139b
   languageName: node
   linkType: hard
 
-"@storybook/react-webpack5@npm:^10.6.9":
-  version: 10.6.9
-  resolution: "@storybook/react-webpack5@npm:10.6.9"
+"@storybook/react-webpack5@npm:^10.6.10":
+  version: 10.6.10
+  resolution: "@storybook/react-webpack5@npm:10.6.10"
   dependencies:
-    "@storybook/builder-webpack5": "npm:10.6.9"
-    "@storybook/preset-react-webpack": "npm:10.6.9"
-    "@storybook/react": "npm:10.6.9"
+    "@storybook/builder-webpack5": "npm:10.6.10"
+    "@storybook/preset-react-webpack": "npm:10.6.10"
+    "@storybook/react": "npm:10.6.10"
   peerDependencies:
     react: ^16.8.0 || ^17.0.0 || ^18.0.0 || ^19.0.0
     react-dom: ^16.8.0 || ^17.0.0 || ^18.0.0 || ^19.0.0
-    storybook: ^10.6.9
+    storybook: ^10.6.10
     typescript: ">= 4.9.x"
   peerDependenciesMeta:
     typescript:
       optional: true
-  checksum: 10c0/da77a2f3e1ede8e0085981e44d5292b34b3a319b5e7c74c05d077e417c5161f6dcc83295af9151af2c7d04dc516130b64dccbc2d5d29d1e1c9836db397ce82c2
+  checksum: 10c0/5d23104f0f020b82f57509894c76298b0d32c740bced2378dcdd5b5645990b338a50289224f562f546950f19aa0b4c5edd5aa2a6533b5f7ef44e9e02322952fa
   languageName: node
   linkType: hard
 
-"@storybook/react@npm:10.6.9, @storybook/react@npm:^10.6.9":
-  version: 10.6.9
-  resolution: "@storybook/react@npm:10.6.9"
+"@storybook/react@npm:10.6.10, @storybook/react@npm:^10.6.10":
+  version: 10.6.10
+  resolution: "@storybook/react@npm:10.6.10"
   dependencies:
     "@storybook/global": "npm:^5.0.0"
-    "@storybook/react-dom-shim": "npm:10.6.9"
+    "@storybook/react-dom-shim": "npm:10.6.10"
     react-docgen: "npm:^8.0.2"
     react-docgen-typescript: "npm:^2.2.2"
   peerDependencies:
@@ -8753,7 +8753,7 @@ __metadata:
     "@types/react-dom": ^16.8.0 || ^17.0.0 || ^18.0.0 || ^19.0.0
     react: ^16.8.0 || ^17.0.0 || ^18.0.0 || ^19.0.0
     react-dom: ^16.8.0 || ^17.0.0 || ^18.0.0 || ^19.0.0
-    storybook: ^10.6.9
+    storybook: ^10.6.10
     typescript: ">= 4.9.x"
   peerDependenciesMeta:
     "@types/react":
@@ -8762,7 +8762,7 @@ __metadata:
       optional: true
     typescript:
       optional: true
-  checksum: 10c0/fcc507a4fadfcff2f16abe4ec410d54139a176587385934d0b0f2cc79128bcc1710370d90e70307d1a4f77b5f54ac1c2ac010cc53c304177bb2124d354ed4c1a
+  checksum: 10c0/a52737c3027750118527f31269fb5ffbd533e99be971a197ef05666a74bfab9ee2510427e6fed67f25522ce14a465c12b014b15c0896e1df1f3536ff5d934aca
   languageName: node
   linkType: hard
 
@@ -13937,7 +13937,7 @@ __metadata:
     "@gravatar-com/quick-editor": "npm:^0.8.0"
     "@paypal/react-paypal-js": "npm:^8.7.0"
     "@pmmmwh/react-refresh-webpack-plugin": "npm:0.5.15"
-    "@storybook/react": "npm:^10.6.9"
+    "@storybook/react": "npm:^10.6.10"
     "@stripe/react-stripe-js": "npm:^6.6.0"
     "@stripe/stripe-js": "npm:^9.8.0"
     "@tanstack/query-sync-storage-persister": "npm:^5.83.0"
@@ -14073,7 +14073,7 @@ __metadata:
     social-logos: "npm:^3.4.3"
     source-map-support: "npm:^0.5.21"
     store: "npm:^2.0.12"
-    storybook: "npm:^10.6.9"
+    storybook: "npm:^10.6.10"
     striptags: "npm:^3.2.0"
     superagent: "npm:^3.8.3"
     swiper: "npm:^12.2.0"
@@ -26480,9 +26480,9 @@ __metadata:
   languageName: node
   linkType: hard
 
-"storybook@npm:^10.6.9":
-  version: 10.6.9
-  resolution: "storybook@npm:10.6.9"
+"storybook@npm:^10.6.10":
+  version: 10.6.10
+  resolution: "storybook@npm:10.6.10"
   dependencies:
     "@storybook/global": "npm:^5.0.0"
     "@storybook/icons": "npm:^2.0.2"
@@ -26514,7 +26514,7 @@ __metadata:
       optional: true
   bin:
     storybook: ./dist/bin/dispatcher.js
-  checksum: 10c0/95a5db1cd2132e2dbb28855d8b83aa4395295bac42580ab781bcb34fcdb9d63dfe459cb25159e2a31f146a41373bb035574e8190bbddb92fbff507a2c0278efc
+  checksum: 10c0/0eba05491443690c4e14f4f9ce93efd911fb3657d4e1cbfbb70d165d6bcd88beac4f0a5fbb36041028cc24f7def402a05399c0e77a7b06d6f6408a42eda04c3a
   languageName: node
   linkType: hard
 
@@ -29114,7 +29114,7 @@ __metadata:
     "@gravatar-com/quick-editor": "npm:^0.8.0"
     "@pmmmwh/react-refresh-webpack-plugin": "npm:0.5.15"
     "@signal-noise/stylelint-scales": "npm:^2.0.3"
-    "@storybook/react": "npm:^10.6.9"
+    "@storybook/react": "npm:^10.6.10"
     "@tanstack/eslint-plugin-query": "npm:^5.100.0"
     "@tanstack/react-virtual": "npm:^3.13.0"
     "@testing-library/dom": "npm:^10.4.2"
@@ -29210,7 +29210,7 @@ __metadata:
     sass: "npm:1.77.8"
     sass-loader: "npm:^16.0.8"
     semver: "npm:^7.8.6"
-    storybook: "npm:^10.6.9"
+    storybook: "npm:^10.6.10"
     stream-json: "npm:^3.7.0"
     stylelint: "npm:^17.16.0"
     stylelint-scss: "npm:^7.5.0"
