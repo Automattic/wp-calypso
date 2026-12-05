@@ -102,7 +102,7 @@ describe( '<PlanCard>', () => {
 		}
 	);
 
-	test( 'copies a preview’s share link without following the card’s link', async () => {
+	test( 'copies a preview’s share link and records it, without following the card’s link', async () => {
 		mockPreview( previewShareUrl );
 		const user = userEvent.setup();
 		const writeText = vi.spyOn( navigator.clipboard, 'writeText' );
@@ -113,6 +113,9 @@ describe( '<PlanCard>', () => {
 		await user.click( await screen.findByRole( 'button', { name: 'Copy share link' } ) );
 
 		expect( writeText ).toHaveBeenCalledWith( previewShareUrl );
+		expect( recordTracksEvent ).toHaveBeenCalledWith(
+			'calypso_dashboard_site_overview_preview_share_link_copy'
+		);
 		expect( router.state.location.pathname ).toBe( pathname );
 		expect( recordTracksEvent ).not.toHaveBeenCalledWith(
 			'calypso_dashboard_overview_card_click',

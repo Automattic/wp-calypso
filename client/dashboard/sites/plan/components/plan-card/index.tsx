@@ -242,6 +242,7 @@ function PreviewPlanCard( {
 } ) {
 	const locale = useLocale();
 	const { createSuccessNotice } = useDispatch( noticesStore );
+	const { recordTracksEvent } = useAnalytics();
 	const deletionDate = formatDate( expiresAt, locale, { dateStyle: 'long' } );
 
 	return (
@@ -267,6 +268,9 @@ function PreviewPlanCard( {
 											event.preventDefault();
 											event.stopPropagation();
 											navigator.clipboard.writeText( shareUrl );
+											recordTracksEvent(
+												'calypso_dashboard_site_overview_preview_share_link_copy'
+											);
 											createSuccessNotice( __( 'Copied the share link to clipboard.' ), {
 												type: 'snackbar',
 											} );
