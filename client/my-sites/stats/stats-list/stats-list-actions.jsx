@@ -1,3 +1,4 @@
+import { isHttpUrl } from '@automattic/calypso-url';
 import { Icon, moreHorizontal as moreHorizontalMobile } from '@wordpress/icons';
 import clsx from 'clsx';
 import { useTranslate } from 'i18n-calypso';
@@ -51,9 +52,11 @@ function useActionItems( { data, moduleName } ) {
 						);
 						break;
 					case 'link':
-						actionItem = (
-							<OpenLink href={ action.data } key={ action.type } moduleName={ moduleNameTitle } />
-						);
+						if ( isHttpUrl( action.data ) ) {
+							actionItem = (
+								<OpenLink href={ action.data } key={ action.type } moduleName={ moduleNameTitle } />
+							);
+						}
 						break;
 					case 'url-builder':
 						actionItem = (

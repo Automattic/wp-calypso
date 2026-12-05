@@ -1,3 +1,4 @@
+import { isHttpUrl } from '@automattic/calypso-url';
 import { Tooltip } from '@wordpress/components';
 import { Icon, external } from '@wordpress/icons';
 import { localize } from 'i18n-calypso';
@@ -23,8 +24,8 @@ class StatsActionLink extends PureComponent {
 	render() {
 		const { href, translate } = this.props;
 
-		// Don't draw the link UI if the href value is empty.
-		if ( href === null ) {
+		// Don't draw the link UI unless the href is an http(s) URL.
+		if ( ! isHttpUrl( href ) ) {
 			return '';
 		}
 
