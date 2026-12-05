@@ -1,7 +1,5 @@
-import { __experimentalVStack as VStack } from '@wordpress/components';
 import { TextSkeleton } from '../../../components/text-skeleton';
 import MigrationsCommissionsList from './commissions-list';
-import MigrationsConsolidatedCommissions from './consolidated-commissions';
 import MigrationsCommissionsEmptyState from './empty-state';
 import MigrationsTagSitesModal from './tag-sites-modal';
 import type { RecordTracksEvent, ShowSuccessNotice, TaggedSite } from './types';
@@ -56,20 +54,15 @@ export default function MigrationsCommissionsContent( {
 					canTagSitesForCommission={ canTagSitesForCommission }
 				/>
 			) : (
-				<VStack spacing={ 6 }>
-					{ canTagSitesForCommission && (
-						<MigrationsConsolidatedCommissions items={ taggedSites } />
-					) }
-					<MigrationsCommissionsList
-						items={ taggedSites }
-						migrationTags={ migrationTags }
-						recordTracksEvent={ recordTracksEvent }
-						onSuccess={ onSuccess }
-						onError={ onError }
-						locale={ locale }
-						TableWrapper={ TableWrapper }
-					/>
-				</VStack>
+				<MigrationsCommissionsList
+					items={ taggedSites }
+					migrationTags={ migrationTags }
+					recordTracksEvent={ recordTracksEvent }
+					onSuccess={ onSuccess }
+					onError={ onError }
+					locale={ locale }
+					TableWrapper={ TableWrapper }
+				/>
 			) }
 			{ isAddSitesModalOpen && (
 				<MigrationsTagSitesModal
