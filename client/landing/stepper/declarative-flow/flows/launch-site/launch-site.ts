@@ -12,6 +12,7 @@ import { addQueryArgs, getQueryArgs } from '@wordpress/url';
 import { useEffect } from 'react';
 import { useQueryProductsList } from 'calypso/components/data/query-products-list';
 import { useMyDomainInputMode } from 'calypso/components/domains/connect-domain-step/constants';
+import { clearSessionStorageQuery } from 'calypso/components/domains/wpcom-domain-search/use-query-handler';
 import { buildDashboardLink } from 'calypso/dashboard/app/routing';
 import { useQuery } from 'calypso/landing/stepper/hooks/use-query';
 import { ONBOARD_STORE, SITE_STORE } from 'calypso/landing/stepper/stores';
@@ -256,6 +257,7 @@ const launchSiteFlow: FlowV2< typeof initialize > = {
 			if ( ! currentStepSlug ) {
 				resetOnboardStore();
 				clearStepPersistedState( LAUNCH_SITE_FLOW );
+				clearSessionStorageQuery();
 				clearSignupDestinationCookie();
 				clearSignupCompleteFlowName();
 				clearSignupCompleteSlug();

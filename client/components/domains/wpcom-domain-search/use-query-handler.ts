@@ -18,12 +18,19 @@ export const clearSessionStorageQuery = () => {
 	sessionStorage.removeItem( SESSION_STORAGE_QUERY_KEY );
 };
 
+/**
+ * The search query, from the first of: `initialQuery`, the query the user last searched for in
+ * this tab, `fallbackQuery`, then the current site's address. So `fallbackQuery` seeds a first
+ * search without overriding the user's own search when the step is shown again, such as on Back.
+ */
 export const useQueryHandler = ( {
 	initialQuery: externalInitialQuery,
+	fallbackQuery,
 	currentSiteUrl,
 	persistQuery = true,
 }: {
 	initialQuery?: string;
+	fallbackQuery?: string;
 	currentSiteUrl?: string;
 	persistQuery?: boolean;
 } ) => {
@@ -35,6 +42,10 @@ export const useQueryHandler = ( {
 		const storedQuery = persistQuery ? getSessionStorageQuery() : undefined;
 		if ( storedQuery ) {
 			return storedQuery;
+		}
+
+		if ( fallbackQuery ) {
+			return fallbackQuery;
 		}
 
 		if ( currentSiteUrl ) {

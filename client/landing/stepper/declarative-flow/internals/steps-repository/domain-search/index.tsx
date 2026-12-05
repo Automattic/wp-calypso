@@ -179,6 +179,10 @@ const DomainSearchStep: StepType< {
 	// since the slug is often randomly generated.
 	const siteTitle = isCiab && site?.name?.trim() ? site.name.trim() : '';
 	const initialQuery = queryParamNew || siteTitle || storedSiteTitle;
+	// A site being launched may have a generated slug too, as every preview site does. Its title
+	// seeds the first search, and the user's own search wins when they come back to the step.
+	const fallbackQuery =
+		flow === LAUNCH_SITE_FLOW && site?.name?.trim() ? site.name.trim() : undefined;
 
 	// eslint-disable-next-line no-nested-ternary
 	const currentSiteUrl = site?.URL ? site.URL : siteSlug ? `https://${ siteSlug }` : undefined;
@@ -187,6 +191,7 @@ const DomainSearchStep: StepType< {
 
 	const { query, setQuery, clearQuery, resetQuery } = useQueryHandler( {
 		initialQuery,
+		fallbackQuery,
 		currentSiteUrl,
 		persistQuery: ! showNamePulseSearch,
 	} );
