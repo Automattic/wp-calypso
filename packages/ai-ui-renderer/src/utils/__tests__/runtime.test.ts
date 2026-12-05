@@ -327,7 +327,7 @@ it( 'gives the data model of only the surfaces asked for that send it', () => {
 	);
 
 	expect( runtime.getDataModel( [ 'form', 'quiet', 'missing' ] ) ).toEqual( {
-		version: 'v1.0',
+		version: '1.0',
 		surfaces: { form: { name: 'Ada' } },
 	} );
 	expect( runtime.getDataModel( [ 'quiet' ] ) ).toBeUndefined();
