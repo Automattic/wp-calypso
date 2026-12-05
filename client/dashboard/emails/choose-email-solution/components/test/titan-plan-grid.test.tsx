@@ -196,9 +196,7 @@ describe( '<TitanPlanGrid>', () => {
 		await waitForProducts();
 
 		const badges = await screen.findAllByText( '3 month free trial' );
-		const visibleBadges = badges.filter(
-			( badge ) => badge.getAttribute( 'aria-hidden' ) !== 'true'
-		);
+		const visibleBadges = badges.filter( ( badge ) => ! badge.closest( '[aria-hidden="true"]' ) );
 		expect( visibleBadges ).toHaveLength( 1 );
 
 		// The Pro card lists its struck-through full price first.
