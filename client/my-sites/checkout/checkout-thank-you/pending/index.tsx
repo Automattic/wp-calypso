@@ -1,10 +1,10 @@
-import { receiptQuery } from '@automattic/api-queries';
+import { purchaseQuery, receiptQuery } from '@automattic/api-queries';
 import page from '@automattic/calypso-router';
 import { getUrlParts } from '@automattic/calypso-url';
 import { ExternalLink } from '@automattic/components';
 import { CheckoutErrorBoundary } from '@automattic/composite-checkout';
 import { SUPPORT_STATUS_QUERY_KEY } from '@automattic/help-center/src/data/use-support-status';
-import { localizeUrl } from '@automattic/i18n-utils';
+import { localizeUrl, useHasEnTranslation } from '@automattic/i18n-utils';
 import { Step } from '@automattic/onboarding';
 import { useShoppingCart } from '@automattic/shopping-cart';
 import { invokeSurvicateEvent } from '@automattic/survicate';
@@ -260,6 +260,7 @@ function useRedirectOnTransactionSuccess( {
 	fromSiteSlug?: string;
 } ): { headingText: React.ReactNode } {
 	const translate = useTranslate();
+	const hasEnTranslation = useHasEnTranslation();
 
 	const { isLoading: isLoadingOrder, order: transaction } = usePurchaseOrder( orderId, 5000 );
 
@@ -305,6 +306,19 @@ function useRedirectOnTransactionSuccess( {
 	const resolvedPurchaseId =
 		receipt?.items.find( ( item ) => item.store_subscription_id )?.store_subscription_id ??
 		undefined;
+
+	// Checkout lets the customer choose whether a manual renewal turns auto-renew
+	// back on, so the renewal notice has to read the result.
+	const renewedPurchaseId = isRenewal ? resolvedPurchaseId : undefined;
+	const { data: renewedPurchaseWillAutoRenew, isFetchedAfterMount: isRenewedPurchaseFetched } =
+		useQuery( {
+			...purchaseQuery( renewedPurchaseId ?? 0 ),
+			enabled: !! renewedPurchaseId,
+			// Checkout may have cached this purchase from before the renewal.
+			staleTime: 0,
+			retry: false,
+			select: ( purchase ) => purchase.is_auto_renew_enabled,
+		} );
 
 	const { searchParams } = getUrlParts( redirectTo || '/' );
 	const isConnectAfterCheckoutFlow =
@@ -360,6 +374,9 @@ function useRedirectOnTransactionSuccess( {
 		// Wait for the receipt to load before redirecting so we can display the
 		// correct notification and possibly run analytics.
 		if ( finalReceiptId && ! isReceiptLoaded ) {
+			return;
+		}
+		if ( renewedPurchaseId && ! isRenewedPurchaseFetched ) {
 			return;
 		}
 
@@ -425,6 +442,8 @@ function useRedirectOnTransactionSuccess( {
 			redirectInstructions,
 			isRenewal,
 			productName,
+			willAutoRenew: renewedPurchaseWillAutoRenew === true,
+			hasEnTranslation,
 			translate,
 			reduxDispatch,
 		} );
@@ -496,6 +515,10 @@ function useRedirectOnTransactionSuccess( {
 		translate,
 		fromSiteSlug,
 		resolvedPurchaseId,
+		renewedPurchaseId,
+		isRenewedPurchaseFetched,
+		renewedPurchaseWillAutoRenew,
+		hasEnTranslation,
 	] );
 
 	return { headingText };
@@ -511,12 +534,16 @@ function triggerPostRedirectNotices( {
 	redirectInstructions,
 	isRenewal,
 	productName,
+	willAutoRenew,
+	hasEnTranslation,
 	translate,
 	reduxDispatch,
 }: {
 	redirectInstructions: RedirectInstructions;
 	isRenewal: boolean;
 	productName: string;
+	willAutoRenew: boolean;
+	hasEnTranslation: ReturnType< typeof useHasEnTranslation >;
 	translate: ReturnType< typeof useTranslate >;
 	reduxDispatch: CalypsoDispatch;
 } ): void {
@@ -547,6 +574,8 @@ function triggerPostRedirectNotices( {
 	if ( isRenewal && ! isDashboardUrl( redirectInstructions.url ) ) {
 		displayRenewalSuccessNotice( {
 			productName,
+			willAutoRenew,
+			hasEnTranslation,
 			translate,
 			reduxDispatch,
 		} );
@@ -556,40 +585,50 @@ function triggerPostRedirectNotices( {
 
 function displayRenewalSuccessNotice( {
 	productName,
+	willAutoRenew,
+	hasEnTranslation,
 	translate,
 	reduxDispatch,
 }: {
 	productName: string;
+	willAutoRenew: boolean;
+	hasEnTranslation: ReturnType< typeof useHasEnTranslation >;
 	translate: ReturnType< typeof useTranslate >;
 	reduxDispatch: CalypsoDispatch;
 } ): void {
-	// show renewal success notice
-	reduxDispatch(
-		successNotice(
-			translate(
-				'Success! You renewed %(productName)s. We will attempt to automatically renew it in the future. {{a}}Learn more about renewals{{/a}}',
-				{
-					args: {
-						productName,
-					},
-					components: {
-						a: (
-							<ExternalLink
-								href={ localizeUrl(
-									'https://wordpress.com/support/manage-purchases/automatic-renewal/'
-								) }
-								localizeUrl={ false }
-								icon
-							/>
-						),
-					},
-					comment:
-						'Toast shown after a manual subscription renewal. %(productName)s is the renewed product. {{a}}…{{/a}} wraps the "Learn more about renewals" link text.',
-				}
-			),
-			{ displayOnNextPage: true }
+	const components = {
+		a: (
+			<ExternalLink
+				href={ localizeUrl( 'https://wordpress.com/support/manage-purchases/automatic-renewal/' ) }
+				localizeUrl={ false }
+				icon
+			/>
+		),
+	};
+	// Until the message for a purchase that stays off auto-renew is translated,
+	// show the one used before customers could keep auto-renew off.
+	const message =
+		willAutoRenew ||
+		! hasEnTranslation(
+			'Success! You renewed %(productName)s. {{a}}Learn more about renewals{{/a}}'
 		)
-	);
+			? translate(
+					'Success! You renewed %(productName)s. We will attempt to automatically renew it in the future. {{a}}Learn more about renewals{{/a}}',
+					{
+						args: { productName },
+						components,
+						comment:
+							'Toast shown after a manual subscription renewal. %(productName)s is the renewed product. {{a}}…{{/a}} wraps the "Learn more about renewals" link text.',
+					}
+				)
+			: translate( 'Success! You renewed %(productName)s. {{a}}Learn more about renewals{{/a}}', {
+					args: { productName },
+					components,
+					comment:
+						'Toast shown after a manual subscription renewal that leaves auto-renew off. %(productName)s is the renewed product. {{a}}…{{/a}} wraps the "Learn more about renewals" link text.',
+				} );
+
+	reduxDispatch( successNotice( message, { displayOnNextPage: true } ) );
 }
 
 const logCheckoutError = ( error: Error ) => {
