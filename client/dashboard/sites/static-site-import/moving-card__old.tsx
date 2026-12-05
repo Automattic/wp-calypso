@@ -2,6 +2,7 @@ import {
 	StaticSiteImportPreviewWindow,
 	StaticSiteImportStageProgress,
 } from '@automattic/components/src/static-site-import-progress';
+import { useSearch } from '@tanstack/react-router';
 import {
 	__experimentalHeading as Heading,
 	__experimentalVStack as VStack,
@@ -17,14 +18,13 @@ import './moving-card__old.scss';
 /** The Overview's earlier progress card, kept while the fullscreen screen replaces it. */
 export function StaticSiteImportProgressOld( {
 	siteImport,
-	search,
 	isPreview,
 }: {
 	siteImport: StaticSiteImport;
-	search: StaticSiteImportSearch;
 	/** The site is a preview its owner hasn't bought, rather than the site they're moving to. */
 	isPreview: boolean;
 } ) {
+	const search = useSearch( { strict: false } ) as StaticSiteImportSearch;
 	return (
 		<Card>
 			<CardBody>
