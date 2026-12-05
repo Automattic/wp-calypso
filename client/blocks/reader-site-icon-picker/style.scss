@@ -1,0 +1,27 @@
+.reader-site-icon-picker {
+	--site-icon-with-picker-size: 116px;
+	// Keeps the picker's drop zone over the icon instead of the whole header.
+	position: relative;
+
+	&.is-compact {
+		--site-icon-with-picker-size: 72px;
+	}
+
+	.reader-site-icon-picker__field {
+		margin: 0;
+	}
+
+	button.components-button.site-icon-with-picker__upload-button {
+		margin-block-end: 0;
+	}
+
+	.site-icon-with-picker__upload-button span.add,
+	.site-icon-with-picker__upload-button span.replace {
+		position: absolute;
+		inline-size: 1px;
+		block-size: 1px;
+		margin: 0;
+		overflow: hidden;
+		clip-path: inset( 50% );
+	}
+}

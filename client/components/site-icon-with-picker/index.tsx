@@ -126,7 +126,7 @@ export function SiteIconWithPicker( {
 								setImageEditorOpen( true );
 							} }
 						>
-							<img src={ selectedFileUrl || siteIconUrl } alt={ site?.name } />
+							<img src={ selectedFileUrl || siteIconUrl } alt={ site?.name ?? '' } />
 						</span>
 					) : (
 						<Icon icon={ upload } />
