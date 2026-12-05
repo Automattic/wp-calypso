@@ -20,6 +20,7 @@ import {
 	AnnouncementLogo,
 	bindLastWords,
 } from './announcement-parts';
+import { useCollapsedAnnouncements } from './use-collapsed-announcements';
 import type { AnnouncementActionProps } from './announcement-parts';
 import type { Announcement, AnnouncementType } from './announcements';
 import type { FilterPill } from '../../components/filter-pills';
@@ -177,6 +178,9 @@ export default function NewsCard( { agencyId, ...actionProps }: NewsCardProps ) 
 		perPage: PER_PAGE,
 	} );
 	const [ openId, setOpenId ] = useState< string | null | undefined >( undefined );
+	const { collapsedIds, isLoading, collapse } = useCollapsedAnnouncements(
+		announcements.map( ( { id } ) => id )
+	);
 	const fields: Field< Announcement >[] = useMemo(
 		() => [
 			{
@@ -223,9 +227,12 @@ export default function NewsCard( { agencyId, ...actionProps }: NewsCardProps ) 
 		setOpenId( undefined );
 	};
 	// The first item on each page or filter opens until someone picks another or closes it.
+	// Once closed, it stays closed on later visits.
+	const firstId = data[ 0 ]?.id;
+	const defaultOpenId = ! firstId || isLoading || collapsedIds.includes( firstId ) ? null : firstId;
 	const openItemId =
 		openId === undefined || ( openId !== null && ! data.some( ( { id } ) => id === openId ) )
-			? data[ 0 ]?.id
+			? defaultOpenId
 			: openId;
 
 	return (
@@ -259,6 +266,7 @@ export default function NewsCard( { agencyId, ...actionProps }: NewsCardProps ) 
 							onToggle={ () => {
 								if ( openItemId === announcement.id ) {
 									setOpenId( null );
+									collapse( announcement.id );
 									return;
 								}
 								actionProps.recordTracksEvent?.( 'calypso_a4a_overview_news_item_open', {
