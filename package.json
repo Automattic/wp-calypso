@@ -252,7 +252,7 @@
 		"@types/superagent": "^4.1.24",
 		"@typescript-eslint/eslint-plugin": "^8.74.0",
 		"@typescript-eslint/parser": "^8.74.0",
-		"@vitejs/plugin-react": "^6.3.0",
+		"@vitejs/plugin-react": "^6.3.1",
 		"@vitest/eslint-plugin": "^1.6.28",
 		"@wordpress/eslint-plugin": "catalog:",
 		"@wordpress/stylelint-config": "catalog:",
