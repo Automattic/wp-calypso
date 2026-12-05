@@ -254,9 +254,7 @@ function PreviewPlanCard( {
 					? createInterpolateElement(
 							sprintf(
 								/* translators: %s: the date the preview site is deleted, e.g. "December 16, 2026" */
-								__(
-									'You can <copyLink>copy the share link</copyLink> and choose a plan to keep your site. Without one, it is deleted on %s.'
-								),
+								__( 'Choose a plan by %s to keep your site. <copyLink>Copy share link</copyLink>' ),
 								deletionDate
 							),
 							{
@@ -279,7 +277,7 @@ function PreviewPlanCard( {
 						)
 					: sprintf(
 							/* translators: %s: the date the preview site is deleted, e.g. "December 16, 2026" */
-							__( 'Choose a plan to keep your site. Without one, it is deleted on %s.' ),
+							__( 'Choose a plan by %s to keep your site.' ),
 							deletionDate
 						)
 			}

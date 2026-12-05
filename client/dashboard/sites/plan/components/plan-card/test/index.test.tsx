@@ -89,14 +89,14 @@ describe( '<PlanCard>', () => {
 
 			render( <PlanCard site={ preview } /> );
 
-			const deletionDate = await screen.findByText( /deleted on December 16, 2026/ );
+			const deletionDate = await screen.findByText( /Choose a plan by December 16, 2026/ );
 
 			expect( deletionDate ).toBeVisible();
 			expect( screen.getByRole( 'link', { name: /Preview/ } ) ).toHaveAttribute(
 				'href',
 				expect.stringContaining( '/setup/launch-site' )
 			);
-			expect( screen.queryAllByRole( 'button', { name: 'copy the share link' } ) ).toHaveLength(
+			expect( screen.queryAllByRole( 'button', { name: 'Copy share link' } ) ).toHaveLength(
 				copyControls
 			);
 		}
@@ -110,7 +110,7 @@ describe( '<PlanCard>', () => {
 		const { router, recordTracksEvent } = render( <PlanCard site={ preview } /> );
 		const pathname = router.state.location.pathname;
 
-		await user.click( await screen.findByRole( 'button', { name: 'copy the share link' } ) );
+		await user.click( await screen.findByRole( 'button', { name: 'Copy share link' } ) );
 
 		expect( writeText ).toHaveBeenCalledWith( previewShareUrl );
 		expect( router.state.location.pathname ).toBe( pathname );
