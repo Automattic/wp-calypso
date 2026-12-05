@@ -17,7 +17,6 @@ import {
 	type StoredPaymentMethod,
 	type ContactDetailsType,
 } from '@automattic/wpcom-checkout';
-import cookie from 'cookie';
 import { useMemo } from 'react';
 import { CheckoutSubmitButtonContent } from '../../components/checkout-submit-button-content';
 import { contactDetailsStore } from '../../lib/checkout-stores';
@@ -352,22 +351,10 @@ function useCreateStripeUpi( {
 	);
 }
 
-function useCreateStripeGopay( {
-	currency,
-	isStripeLoading,
-	stripeLoadingError,
-}: {
-	currency: string | null;
-	isStripeLoading: boolean;
-	stripeLoadingError: StripeLoadingError;
-} ): PaymentMethod | null {
-	// GoPay is IDR-only and only enabled server-side for the sandboxed store.
-	const cookies = typeof document !== 'undefined' ? cookie.parse( document.cookie ) : {};
-	const shouldLoad =
-		! isStripeLoading &&
-		! stripeLoadingError &&
-		currency === 'IDR' &&
-		Boolean( cookies.store_sandbox );
+function useCreateStripeGopay(): PaymentMethod | null {
+	// GoPay is a redirect method: it posts to the WPCOM transactions endpoint and
+	// never touches Stripe.js, so Stripe's load state must not gate it.
+	const shouldLoad = isEnabled( 'checkout/stripe-gopay' );
 	return useMemo(
 		() =>
 			shouldLoad
@@ -543,11 +530,7 @@ export default function useCreatePaymentMethods( {
 		stripeLoadingError,
 	} );
 
-	const stripeGopayMethod = useCreateStripeGopay( {
-		currency,
-		isStripeLoading,
-		stripeLoadingError,
-	} );
+	const stripeGopayMethod = useCreateStripeGopay();
 
 	const stripeWalletMethod = useCreateStripeWallet( {
 		isStripeLoading,
