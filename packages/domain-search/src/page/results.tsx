@@ -17,7 +17,6 @@ import { useInlineBundles } from '../hooks/use-inline-bundles';
 import { useIsCurrentMutation } from '../hooks/use-is-current-mutation';
 import { useRequestTracking } from '../hooks/use-request-tracking';
 import { useSuggestionsList } from '../hooks/use-suggestions-list';
-import { DomainSuggestion } from '../ui';
 import { DOMAIN_BUNDLE_UNAVAILABLE_ERROR_CODE } from './constants';
 import { useDomainSearch } from './context';
 import type { InlineBundleEntry } from '../hooks/use-inline-bundles';
@@ -156,8 +155,8 @@ export const ResultsPage = () => {
 
 	// The bundle card shows only when its primary domain is one of the featured
 	// cards: the exact match, Recommended or Best alternative (DOMAINS-2238).
-	// The backend can build the bundle for any suggestion in its list, so a
-	// primary the client filtered out or moved down is ignored.
+	// useSuggestionsList moves the primary to the top, so a primary that is not
+	// featured is one the client filtered out, and is ignored.
 	const recommendedFqdn = featuredSuggestions
 		.find( ( { reason } ) => reason === 'recommended' )
 		?.suggestion.toLowerCase();
@@ -175,13 +174,13 @@ export const ResultsPage = () => {
 			: undefined;
 
 	// While the wrapped request is in flight and there is a Recommended card
-	// (so no exact-match card), the right slot shows a placeholder instead of
-	// Best alternative, so the row does not render Best alternative and then
-	// swap it for the bundle card.
-	const showBundleSlotPlaceholder =
+	// (so no exact-match card), the featured row shows a placeholder. The bundle
+	// can move its suggestion into the Recommended slot and take the Best
+	// alternative slot, so the row would otherwise change under the user.
+	const isWaitingForBundle =
 		config.showBundleSuggestions && isLoadingBundleSuggestion && recommendedFqdn !== undefined;
 
-	// The bundle card (or its placeholder) takes the Best alternative slot when
+	// The bundle card takes the Best alternative slot when
 	// there is a Recommended card. Next to an exact-match card, it is added
 	// beside it instead. The displaced suggestion is still
 	// purchasable on its own, so once the card is visible it leads the regular list instead of
@@ -189,7 +188,7 @@ export const ResultsPage = () => {
 	// .com itself. While the placeholder shows it is withheld, so it does not
 	// jump from the list back into the featured row if no bundle arrives.
 	const bundleTakesRightSlot =
-		recommendedFqdn !== undefined && ( !! visibleBundleSuggestion || showBundleSlotPlaceholder );
+		recommendedFqdn !== undefined && ( !! visibleBundleSuggestion || isWaitingForBundle );
 	const displacedSuggestion = bundleTakesRightSlot
 		? featuredSuggestions.find( ( { reason } ) => reason === 'best-alternative' )?.suggestion
 		: undefined;
@@ -293,8 +292,6 @@ export const ResultsPage = () => {
 				errorMessage={ bundleErrorMessage }
 			/>
 		);
-	} else if ( showBundleSlotPlaceholder ) {
-		bundleSlot = <DomainSuggestion.Featured.Placeholder />;
 	}
 
 	return (
@@ -330,7 +327,7 @@ export const ResultsPage = () => {
 			<VStack spacing={ 4 }>
 				{ ! showSkipSuggestionOnTop && skipSuggestion }
 				{ ! isLoadingSuggestions && <UnavailableSearchResult /> }
-				{ isLoadingSuggestions ? (
+				{ isLoadingSuggestions || isWaitingForBundle ? (
 					<FeaturedSearchResults.Placeholder />
 				) : (
 					<FeaturedSearchResults suggestions={ renderedFeaturedSuggestions }>
