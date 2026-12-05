@@ -180,8 +180,6 @@ function build( rootDir ) {
 			},
 			rules: {
 				...wordpress.configs.i18n[ 0 ].rules,
-				// Off until the 34 existing `_n` calls without a number placeholder move to `1 === count` checks.
-				'@wordpress/i18n-plural-placeholder': 'off',
 				// REST API objects include underscores
 				camelcase: 'off',
 
@@ -360,6 +358,7 @@ function build( rootDir ) {
 				// @TODO remove these lines once we fixed the warnings so
 				// they'll become errors for new code added to the codebase
 				'@tanstack/query/exhaustive-deps': 'warn',
+				'@wordpress/i18n-plural-placeholder': 'warn',
 			},
 		},
 
