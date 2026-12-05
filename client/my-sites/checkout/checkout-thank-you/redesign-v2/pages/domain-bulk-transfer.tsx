@@ -30,7 +30,7 @@ export default function DomainBulkTransferThankYou( {
 	receipt,
 	currency,
 }: DomainBulkTransferThankYouProps ) {
-	const { __ } = useI18n();
+	const { __, _n } = useI18n();
 	const blogIds = purchases.map( ( purchase ) => purchase.blogId );
 	const isSingleProductPurchase = purchases.length === 1;
 	const isHundredYearDomain = isSingleProductPurchase && purchases[ 0 ].isHundredYearDomain;
@@ -100,8 +100,9 @@ export default function DomainBulkTransferThankYou( {
 				onClick={ () => handleUserClick( domainManagementRoot() ) }
 				variant="primary"
 			>
-				{ 1 === ( purchases?.length ?? 0 )
-					? __( 'Manage your domain' )
+				{ isSingleProductPurchase
+					? // eslint-disable-next-line @wordpress/i18n-plural-placeholder -- 1 reads the singular form the translations already have.
+						_n( 'Manage your domain', 'Manage your domains', 1 )
 					: __( 'Manage your domains' ) }
 			</Button>
 		</>

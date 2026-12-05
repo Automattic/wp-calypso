@@ -7,7 +7,7 @@ import {
 	VisuallyHidden,
 } from '@wordpress/components';
 import { useViewportMatch } from '@wordpress/compose';
-import { __, sprintf } from '@wordpress/i18n';
+import { __, sprintf, _n } from '@wordpress/i18n';
 import { useCallback, useId, useState } from 'react';
 import FileBrowser from '../../../../../my-sites/backup/backup-contents-page/file-browser';
 import { useFileBrowserContext } from '../../../../../my-sites/backup/backup-contents-page/file-browser/file-browser-context';
@@ -116,10 +116,15 @@ export function BackupDetails( {
 		'You can now restore this backup with "Restore to this point", at the top of this panel.'
 	);
 	if ( 1 === selectedFilesCount ) {
-		downloadLabel = __( 'Download selected file' );
-		restoreLabel = __( 'Restore selected file' );
-		acknowledgedMessage = __(
-			'You can now restore this backup with "Restore selected file", at the top of this panel.'
+		// eslint-disable-next-line @wordpress/i18n-plural-placeholder -- 1 reads the singular form the translations already have.
+		downloadLabel = _n( 'Download selected file', 'Download selected files', 1 );
+		// eslint-disable-next-line @wordpress/i18n-plural-placeholder -- 1 reads the singular form the translations already have.
+		restoreLabel = _n( 'Restore selected file', 'Restore selected files', 1 );
+		// eslint-disable-next-line @wordpress/i18n-plural-placeholder -- 1 reads the singular form the translations already have.
+		acknowledgedMessage = _n(
+			'You can now restore this backup with "Restore selected file", at the top of this panel.',
+			'You can now restore this backup with "Restore selected files", at the top of this panel.',
+			1
 		);
 	} else if ( hasSelectedFiles ) {
 		downloadLabel = __( 'Download selected files' );

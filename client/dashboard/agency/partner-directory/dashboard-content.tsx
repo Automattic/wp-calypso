@@ -7,7 +7,7 @@ import {
 	__experimentalVStack as VStack,
 } from '@wordpress/components';
 import { useViewportMatch } from '@wordpress/compose';
-import { sprintf, __ } from '@wordpress/i18n';
+import { sprintf, __, _n } from '@wordpress/i18n';
 import { Link } from '@wordpress/ui';
 import { withSnackbar } from '../../app/snackbars/with-snackbar';
 import ActionList from '../../components/action-list';
@@ -204,7 +204,12 @@ export default function PartnerDirectoryDashboardContent( {
 				<SectionHeader
 					title={
 						1 === approvedCount
-							? __( 'Congratulations! Your agency is now listed in our Partner Directory.' )
+							? // eslint-disable-next-line @wordpress/i18n-plural-placeholder -- 1 reads the singular form the translations already have.
+								_n(
+									'Congratulations! Your agency is now listed in our Partner Directory.',
+									'Congratulations! Your agency is now listed in our Partner Directories.',
+									1
+								)
 							: __( 'Congratulations! Your agency is now listed in our Partner Directories.' )
 					}
 				/>

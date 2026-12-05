@@ -2,7 +2,7 @@ import { siteBackupGranularRestoreMutation } from '@automattic/api-queries';
 import { useMutation } from '@tanstack/react-query';
 import { Button, Panel, __experimentalVStack as VStack } from '@wordpress/components';
 import { createInterpolateElement } from '@wordpress/element';
-import { __ } from '@wordpress/i18n';
+import { __, _n } from '@wordpress/i18n';
 import { useCallback, useId, useState } from 'react';
 import { useFileBrowserContext } from '../../../../../my-sites/backup/backup-contents-page/file-browser/file-browser-context';
 import { withSnackbar } from '../../../../app/snackbars/with-snackbar';
@@ -109,7 +109,11 @@ function SiteBackupGranularRestoreForm( {
 				<Text>
 					{ createInterpolateElement(
 						1 === browserCheckList.totalItems
-							? __( 'Restoring the following item from your <restorePointDate /> backup:' )
+							? _n(
+									'Restoring the following item from your <restorePointDate /> backup:',
+									'Restoring the following items from your <restorePointDate /> backup:',
+									1
+								)
 							: __( 'Restoring the following items from your <restorePointDate /> backup:' ),
 						{ restorePointDate: <strong>{ restorePointDate }</strong> }
 					) }
@@ -152,7 +156,8 @@ function SiteBackupGranularRestoreForm( {
 						aria-describedby={ awaitingAcknowledgement ? acknowledgementHintId : undefined }
 					>
 						{ 1 === browserCheckList.totalItems
-							? __( 'Restore selected file' )
+							? // eslint-disable-next-line @wordpress/i18n-plural-placeholder -- 1 reads the singular form the translations already have.
+								_n( 'Restore selected file', 'Restore selected files', 1 )
 							: __( 'Restore selected files' ) }
 					</Button>
 					{ awaitingAcknowledgement && (

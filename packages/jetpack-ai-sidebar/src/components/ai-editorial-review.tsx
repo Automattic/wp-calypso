@@ -9,14 +9,7 @@
 import { RichText } from '@wordpress/block-editor';
 import { Panel, PanelBody } from '@wordpress/components';
 import { useSelect } from '@wordpress/data';
-import {
-	createInterpolateElement,
-	useState,
-	useCallback,
-	useEffect,
-	useMemo,
-	useRef,
-} from '@wordpress/element';
+import { useState, useCallback, useEffect, useMemo, useRef } from '@wordpress/element';
 import { __, _n, sprintf } from '@wordpress/i18n';
 import { Icon, undo } from '@wordpress/icons';
 /**
@@ -850,6 +843,7 @@ export default function AiEditorialReview( {
 			 * `dismissed` are summary counts that don't map to one section,
 			 * so they stay informational `<li>`s.
 			 */ }
+			{ /* eslint-disable @wordpress/i18n-plural-placeholder -- Each count is printed right before its word. */ }
 			<ul
 				className="jetpack-ai-editorial-review__stats"
 				aria-label={ __( 'Review stats', __i18n_text_domain__ ) }
@@ -863,22 +857,8 @@ export default function AiEditorialReview( {
 							onClick={ () => handleStatClick( 'conflicts' ) }
 							title={ __( 'Jump to conflicts', __i18n_text_domain__ ) }
 						>
-							{ createInterpolateElement(
-								/* translators: <count /> is the number of conflicts. */
-								_n(
-									'<count /> conflict',
-									'<count /> conflicts',
-									conflicts.length,
-									__i18n_text_domain__
-								),
-								{
-									count: (
-										<span className="jetpack-ai-editorial-review__stat-count">
-											{ conflicts.length }
-										</span>
-									),
-								}
-							) }
+							<span className="jetpack-ai-editorial-review__stat-count">{ conflicts.length }</span>{ ' ' }
+							{ _n( 'conflict', 'conflicts', conflicts.length, __i18n_text_domain__ ) }
 						</button>
 					</li>
 				) }
@@ -891,22 +871,10 @@ export default function AiEditorialReview( {
 							onClick={ () => handleStatClick( 'implications' ) }
 							title={ __( 'Jump to implications', __i18n_text_domain__ ) }
 						>
-							{ createInterpolateElement(
-								/* translators: <count /> is the number of implications. */
-								_n(
-									'<count /> implication',
-									'<count /> implications',
-									implications.length,
-									__i18n_text_domain__
-								),
-								{
-									count: (
-										<span className="jetpack-ai-editorial-review__stat-count">
-											{ implications.length }
-										</span>
-									),
-								}
-							) }
+							<span className="jetpack-ai-editorial-review__stat-count">
+								{ implications.length }
+							</span>{ ' ' }
+							{ _n( 'implication', 'implications', implications.length, __i18n_text_domain__ ) }
 						</button>
 					</li>
 				) }
@@ -919,22 +887,10 @@ export default function AiEditorialReview( {
 							onClick={ () => handleStatClick( 'edits' ) }
 							title={ __( 'Jump to suggested edits', __i18n_text_domain__ ) }
 						>
-							{ createInterpolateElement(
-								/* translators: <count /> is the number of suggested edits. */
-								_n(
-									'<count /> edit',
-									'<count /> edits',
-									suggested_edits.length,
-									__i18n_text_domain__
-								),
-								{
-									count: (
-										<span className="jetpack-ai-editorial-review__stat-count">
-											{ suggested_edits.length }
-										</span>
-									),
-								}
-							) }
+							<span className="jetpack-ai-editorial-review__stat-count">
+								{ suggested_edits.length }
+							</span>{ ' ' }
+							{ _n( 'edit', 'edits', suggested_edits.length, __i18n_text_domain__ ) }
 						</button>
 					</li>
 				) }
@@ -947,21 +903,14 @@ export default function AiEditorialReview( {
 							onClick={ () => handleStatClick( 'violations' ) }
 							title={ __( 'Jump to guideline violations', __i18n_text_domain__ ) }
 						>
-							{ createInterpolateElement(
-								/* translators: <count /> is the number of guideline violations. */
-								_n(
-									'<count /> violation',
-									'<count /> violations',
-									renderedGuidelineViolations.length,
-									__i18n_text_domain__
-								),
-								{
-									count: (
-										<span className="jetpack-ai-editorial-review__stat-count">
-											{ renderedGuidelineViolations.length }
-										</span>
-									),
-								}
+							<span className="jetpack-ai-editorial-review__stat-count">
+								{ renderedGuidelineViolations.length }
+							</span>{ ' ' }
+							{ _n(
+								'violation',
+								'violations',
+								renderedGuidelineViolations.length,
+								__i18n_text_domain__
 							) }
 						</button>
 					</li>
@@ -979,6 +928,7 @@ export default function AiEditorialReview( {
 					</li>
 				) }
 			</ul>
+			{ /* eslint-enable @wordpress/i18n-plural-placeholder */ }
 
 			<Panel className="jetpack-ai-editorial-review__panel">
 				<div

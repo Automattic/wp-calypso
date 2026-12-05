@@ -62,7 +62,10 @@ const DkimMissingNotice = ( {
 			actions={
 				<>
 					<NoticeActionButton variant="solid" onClick={ () => setIsModalOpen( true ) }>
-						{ 1 === entries.length ? __( 'View record' ) : __( 'View records' ) }
+						{
+							// eslint-disable-next-line @wordpress/i18n-plural-placeholder -- 1 reads the singular form the translations already have.
+							isSingleDomain ? _n( 'View record', 'View records', 1 ) : __( 'View records' )
+						}
 					</NoticeActionButton>
 					<NoticeActionButton
 						variant="outline"
@@ -85,9 +88,12 @@ const DkimMissingNotice = ( {
 				</Text>
 				{ showTryLater && (
 					<Text as="p">
-						{ 1 === entries.length
-							? __(
-									'We have not found the record yet. DNS changes can take a few hours to show, so try again later.'
+						{ isSingleDomain
+							? // eslint-disable-next-line @wordpress/i18n-plural-placeholder -- 1 reads the singular form the translations already have.
+								_n(
+									'We have not found the record yet. DNS changes can take a few hours to show, so try again later.',
+									'We have not found all the records yet. DNS changes can take a few hours to show, so try again later.',
+									1
 								)
 							: __(
 									'We have not found all the records yet. DNS changes can take a few hours to show, so try again later.'
