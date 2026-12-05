@@ -11707,14 +11707,14 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@wordpress/eslint-plugin@npm:28.2.0":
-  version: 28.2.0
-  resolution: "@wordpress/eslint-plugin@npm:28.2.0"
+"@wordpress/eslint-plugin@npm:29.0.0":
+  version: 29.0.0
+  resolution: "@wordpress/eslint-plugin@npm:29.0.0"
   dependencies:
     "@eslint/compat": "npm:^2.0.0"
     "@vitest/eslint-plugin": "npm:^1.6.27"
-    "@wordpress/prettier-config": "npm:^5.2.0"
-    "@wordpress/theme": "npm:^5.0.0"
+    "@wordpress/prettier-config": "npm:^5.3.0"
+    "@wordpress/theme": "npm:^5.1.0"
     cosmiconfig: "npm:^7.0.0"
     eslint-config-prettier: "npm:^10.0.0"
     eslint-import-resolver-typescript: "npm:^4.4.4"
@@ -11738,7 +11738,7 @@ __metadata:
       optional: true
     typescript:
       optional: true
-  checksum: 10c0/32eecd79d2f8c87106e29fa1ddeb06c5b8e6fc1495fd4cd6ff3a74a398a678aa15dfc442ae0d8702a20c083b86ebcf28352914f81b9bdd53e8eafe6f336afa51
+  checksum: 10c0/336a60e5d86f81ec2653a7e870d0f90fed3e246917cd0a909c46bbbc7d2f86fad227048251345dec0a204c176bccad253221725e6356d6a331794fb9049cbcfe
   languageName: node
   linkType: hard
 
