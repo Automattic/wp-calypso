@@ -16,7 +16,7 @@ import {
 	renewing,
 	revertedTransfer,
 } from '../../plan-expiry-notice/test/fixtures';
-import { useSiteExpiryNotice } from '../use-site-expiry-notice';
+import { isUrgentState, useSiteExpiryNotice } from '../use-site-expiry-notice';
 import type { SiteExpiryNoticeOptions } from '../use-site-expiry-notice';
 import type { AtomicTransfer, Purchase } from '@automattic/api-core';
 
@@ -319,4 +319,95 @@ describe( 'useSiteExpiryNotice: reverted state', () => {
 		await waitFor( () => expect( result.current ).toMatchObject( { kind: 'reverted' } ) );
 		expect( ( result.current as { dismissMetaKey?: string } ).dismissMetaKey ).toBeUndefined();
 	} );
+} );
+
+describe( 'useSiteExpiryNotice: the server’s revival step', () => {
+	test( 'with the option null a reverted Simple site gets no notice, and no probe', async () => {
+		mockApi( { purchases: [], transfer: revertedTransfer( 10 ), meta: {} } );
+		const { result, queryClient, waitForSettled } = renderNotice( { atomicRevivalStep: null } );
+		await waitForSettled( PURCHASES_KEY );
+		expect( result.current ).toBeNull();
+		expect( queryClient.getQueryState( TRANSFER_KEY )?.dataUpdatedAt ?? 0 ).toBe( 0 );
+	} );
+
+	test( 'restore-backup shows from the option and the dismissal meta, with no transfer probe', async () => {
+		const unmatched: string[] = [];
+		const onNoMatch = ( request: Request ) => {
+			unmatched.push( new URL( request.url ).pathname );
+		};
+		nock.emitter.on( 'no match', onNoMatch );
+		nock( 'https://public-api.wordpress.com' )
+			.get( '/rest/v1.2/upgrades' )
+			.query( true )
+			.reply( 200, [] )
+			.get( `/wp/v2/sites/${ SITE_ID }/users/me` )
+			.query( true )
+			.reply( 200, { id: 1, name: 'me', slug: 'me', meta: { [ DISMISS_KEY ]: 0 } } );
+
+		const { result, queryClient } = renderNotice( {
+			isAtomic: true,
+			atomicRevivalStep: 'restore-backup',
+		} );
+		await waitFor( () =>
+			expect( result.current ).toEqual( {
+				kind: 'revival',
+				step: 'restore-backup',
+				dismissMetaKey: DISMISS_KEY,
+			} )
+		);
+		nock.emitter.removeListener( 'no match', onNoMatch );
+		expect( queryClient.getQueryState( TRANSFER_KEY ) ).toMatchObject( {
+			fetchStatus: 'idle',
+			dataUpdatedAt: 0,
+		} );
+		expect( unmatched ).toEqual( [] );
+	} );
+
+	test( 'a purchase-backed notice outranks the step, with neither the transfer nor the meta asked for', async () => {
+		mockApi( {
+			purchases: [ makePurchase( { expiry_date: expiryInDays( 3 ) } ) ],
+			transfer: revertedTransfer( 10 ),
+			meta: { [ DISMISS_KEY ]: 0 },
+		} );
+		const { result, queryClient } = renderNotice( { atomicRevivalStep: 'renew-plan' } );
+		await waitFor( () =>
+			expect( result.current ).toMatchObject( { kind: 'purchase', stage: 'final-window' } )
+		);
+		for ( const key of [ TRANSFER_KEY, CURRENT_USER_KEY ] ) {
+			expect( queryClient.getQueryState( key )?.dataUpdatedAt ?? 0 ).toBe( 0 );
+		}
+	} );
+
+	test.each( [
+		[ 'older than the revert does not hide', -3600, true ],
+		[ 'newer than the revert hides', 3600, false ],
+	] )( 'a stamp %s renew-plan', async ( _, offsetSeconds, isShown ) => {
+		const transfer = revertedTransfer( 10 );
+		const revertedAtSeconds = Math.floor( revertedAtMs( transfer ) / 1000 );
+		mockApi( {
+			purchases: [],
+			transfer,
+			meta: { [ DISMISS_KEY ]: revertedAtSeconds + offsetSeconds },
+		} );
+		const { result, waitForSettled } = renderNotice( { atomicRevivalStep: 'renew-plan' } );
+		await waitForSettled( TRANSFER_KEY );
+		await waitForSettled( CURRENT_USER_KEY );
+		await waitFor( () =>
+			expect( result.current ).toEqual(
+				isShown ? { kind: 'revival', step: 'renew-plan', dismissMetaKey: DISMISS_KEY } : null
+			)
+		);
+	} );
+} );
+
+test.each( [
+	[ 'renew-plan', true, true ],
+	[ 'renew-plan', false, true ],
+	[ 'activate-hosting', true, true ],
+	[ 'activate-hosting', false, false ],
+	[ 'restore-backup', false, false ],
+] as const )( 'the %s step on the overview (%s) is urgent: %s', ( step, isOverview, urgent ) => {
+	expect(
+		isUrgentState( { kind: 'revival', step, dismissMetaKey: DISMISS_KEY }, isOverview )
+	).toBe( urgent );
 } );
