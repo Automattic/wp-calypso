@@ -282,9 +282,10 @@ const launchSiteFlow: FlowV2< typeof initialize > = {
 		const launchParams = useLaunchParams();
 		const previewSite = usePreviewSite();
 		const isPlansFirstStep = ! getStepSlugs( this ).includes( STEPS.DOMAIN_SEARCH.slug );
-		// The step ignores `hideFreePlan` when Free is de-emphasized, and offers it as a link in the
-		// subheader instead.
-		const { hideFreePlan } = launchParams;
+		// A preview can't launch on Free, so it gets only paid plans however the user arrived: wp-admin's
+		// launch links don't send `hide_free_plan`. The step ignores `hideFreePlan` when Free is
+		// de-emphasized, and offers it as a link in the subheader instead.
+		const hideFreePlan = launchParams.hideFreePlan || !! previewSite;
 
 		return {
 			[ STEPS.UNIFIED_PLANS.slug ]: {
