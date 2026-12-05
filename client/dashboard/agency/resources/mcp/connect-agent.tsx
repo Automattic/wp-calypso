@@ -1,12 +1,12 @@
 import { __ } from '@wordpress/i18n';
-import { useAnalytics } from '../../../app/analytics';
 import Breadcrumbs from '../../../app/breadcrumbs';
 import { PageHeader } from '../../../components/page-header';
 import PageLayout from '../../../components/page-layout';
 import McpConnectAgent from './connect-agent-content';
+import { useRecordMcpTracksEvent } from './use-record-mcp-tracks-event';
 
 export default function McpConnectAgentScreen() {
-	const { recordTracksEvent } = useAnalytics();
+	const recordTracksEvent = useRecordMcpTracksEvent();
 
 	return (
 		<PageLayout
