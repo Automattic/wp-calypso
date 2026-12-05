@@ -24,7 +24,7 @@ export const removeConnectedApplication = ( action ) =>
 /**
  * Dispatches a user connected application removal success action and notice when the request succeeded.
  * @param   {Object} action Redux action
- * @param   {string} action.appId
+ * @param   {string} action.appId Versioned token ID of the connected application
  * @returns {Object} Dispatched user connected applications add action
  */
 export const handleRemoveSuccess = ( { appId } ) => [

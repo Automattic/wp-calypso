@@ -1,3 +1,4 @@
+import { getVersionedTokenId } from '@automattic/api-core';
 import { withStorageKey } from '@automattic/state-utils';
 import {
 	CONNECTED_APPLICATION_DELETE_SUCCESS,
@@ -9,7 +10,7 @@ import schema from './schema';
 const reducer = ( state = null, action ) => {
 	switch ( action.type ) {
 		case CONNECTED_APPLICATION_DELETE_SUCCESS:
-			return ( state ?? [] ).filter( ( app ) => app.ID !== action.appId );
+			return ( state ?? [] ).filter( ( app ) => getVersionedTokenId( app ) !== action.appId );
 		case CONNECTED_APPLICATIONS_RECEIVE:
 			return action.apps;
 		default:

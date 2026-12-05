@@ -6,7 +6,7 @@ import { http } from 'calypso/state/data-layer/wpcom-http/actions';
 import { errorNotice, successNotice } from 'calypso/state/notices/actions';
 import { handleRemoveError, handleRemoveSuccess, removeConnectedApplication } from '../';
 
-const appId = '12345678';
+const appId = '2.1:12345678';
 
 describe( 'removeConnectedApplication()', () => {
 	test( 'should return an action for HTTP request to remove a connected application', () => {
@@ -18,7 +18,7 @@ describe( 'removeConnectedApplication()', () => {
 				{
 					apiVersion: '1.1',
 					method: 'POST',
-					path: '/me/connected-applications/' + appId + '/delete',
+					path: '/me/connected-applications/2.1:12345678/delete',
 				},
 				action
 			)
