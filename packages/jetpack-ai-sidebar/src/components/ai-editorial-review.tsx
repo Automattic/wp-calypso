@@ -843,7 +843,6 @@ export default function AiEditorialReview( {
 			 * `dismissed` are summary counts that don't map to one section,
 			 * so they stay informational `<li>`s.
 			 */ }
-			{ /* eslint-disable @wordpress/i18n-plural-placeholder -- Each count is printed right before its word. */ }
 			<ul
 				className="jetpack-ai-editorial-review__stats"
 				aria-label={ __( 'Review stats', __i18n_text_domain__ ) }
@@ -928,7 +927,6 @@ export default function AiEditorialReview( {
 					</li>
 				) }
 			</ul>
-			{ /* eslint-enable @wordpress/i18n-plural-placeholder */ }
 
 			<Panel className="jetpack-ai-editorial-review__panel">
 				<div

@@ -6,7 +6,7 @@ import {
 	__experimentalHStack as HStack,
 	__experimentalHeading as Heading,
 } from '@wordpress/components';
-import { __, sprintf, _n } from '@wordpress/i18n';
+import { __, sprintf } from '@wordpress/i18n';
 import { useLocale } from '../../app/locale';
 import { Notice } from '../../components/notice';
 import { Text } from '../../components/text';
@@ -104,11 +104,8 @@ export const PaymentMethodDeleteDialog = ( {
 						<Notice variant="warning">
 							<Text>
 								{ 1 === associatedSubscriptions.length
-									? // eslint-disable-next-line @wordpress/i18n-plural-placeholder -- 1 reads the singular form the translations already have.
-										_n(
-											'This subscription will no longer auto-renew until an alternative payment method is added.',
-											'These subscriptions will no longer auto-renew until an alternative payment method is added.',
-											1
+									? __(
+											'This subscription will no longer auto-renew until an alternative payment method is added.'
 										)
 									: __(
 											'These subscriptions will no longer auto-renew until an alternative payment method is added.'

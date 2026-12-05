@@ -1,5 +1,5 @@
 import { Modal, __experimentalVStack as VStack, Button } from '@wordpress/components';
-import { sprintf, __, _x, _n } from '@wordpress/i18n';
+import { sprintf, __, _x } from '@wordpress/i18n';
 import * as React from 'react';
 import { ButtonStack } from '../../../components/button-stack';
 import type { Purchase } from '@automattic/api-core';
@@ -42,12 +42,7 @@ const MarketPlaceSubscriptionsWarning = ( {
 				<VStack>
 					<p>
 						{ 1 === activeSubscriptions.length
-							? // eslint-disable-next-line @wordpress/i18n-plural-placeholder -- 1 reads the singular form the translations already have.
-								_n(
-									'The following subscription depends on your plan:',
-									'The following subscriptions depend on your plan:',
-									1
-								)
+							? __( 'The following subscription depends on your plan:' )
 							: __( 'The following subscriptions depend on your plan:' ) }
 					</p>
 					<ul>
@@ -58,11 +53,8 @@ const MarketPlaceSubscriptionsWarning = ( {
 					<p>
 						{ bodyParagraphText ??
 							( 1 === activeSubscriptions.length
-								? // eslint-disable-next-line @wordpress/i18n-plural-placeholder -- 1 reads the singular form the translations already have.
-									_n(
-										'You should remove this subscription before downgrading your plan. Would you like to remove this subscription and downgrade your plan?',
-										'You should remove these subscriptions before downgrading your plan. Would you like to remove all subscriptions and downgrade your plan?',
-										1
+								? __(
+										'You should remove this subscription before downgrading your plan. Would you like to remove this subscription and downgrade your plan?'
 									)
 								: __(
 										'You should remove these subscriptions before downgrading your plan. Would you like to remove all subscriptions and downgrade your plan?'

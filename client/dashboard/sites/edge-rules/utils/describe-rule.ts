@@ -252,7 +252,7 @@ export function describeRule(
 				if ( isRequest && isSingle ) {
 					action = sprintf(
 						/* translators: %s: an HTTP header name */
-						_n( 'Remove the %s request header', 'Remove the %s request headers', 1 ),
+						__( 'Remove the %s request header' ),
 						headers
 					);
 				} else if ( isRequest ) {
@@ -261,7 +261,7 @@ export function describeRule(
 				} else if ( isSingle ) {
 					action = sprintf(
 						/* translators: %s: an HTTP header name */
-						_n( 'Remove the %s response header', 'Remove the %s response headers', 1 ),
+						__( 'Remove the %s response header' ),
 						headers
 					);
 				} else {

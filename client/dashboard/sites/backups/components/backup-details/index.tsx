@@ -7,7 +7,7 @@ import {
 	VisuallyHidden,
 } from '@wordpress/components';
 import { useViewportMatch } from '@wordpress/compose';
-import { __, sprintf, _n } from '@wordpress/i18n';
+import { __, _n, sprintf } from '@wordpress/i18n';
 import { useCallback, useId, useState } from 'react';
 import FileBrowser from '../../../../../my-sites/backup/backup-contents-page/file-browser';
 import { useFileBrowserContext } from '../../../../../my-sites/backup/backup-contents-page/file-browser/file-browser-context';
@@ -105,34 +105,23 @@ export function BackupDetails( {
 	);
 
 	const hasSelectedFiles = selectedFilesCount > 0;
+	let acknowledgedMessage: string = __(
+		'You can now restore this backup with "Restore to this point", at the top of this panel.'
+	);
+	if ( 1 === selectedFilesCount ) {
+		acknowledgedMessage = __(
+			'You can now restore this backup with "Restore selected file", at the top of this panel.'
+		);
+	} else if ( hasSelectedFiles ) {
+		acknowledgedMessage = __(
+			'You can now restore this backup with "Restore selected files", at the top of this panel.'
+		);
+	}
 	const awaitingAcknowledgement = hasKnownThreats && ! acknowledged;
 	const acknowledgementHintId = useId();
 	const acknowledgementHint = __(
 		'To restore this backup, confirm that you understand it contains known threats.'
 	);
-	let downloadLabel: string = __( 'Download backup' );
-	let restoreLabel: string = __( 'Restore to this point' );
-	let acknowledgedMessage: string = __(
-		'You can now restore this backup with "Restore to this point", at the top of this panel.'
-	);
-	if ( 1 === selectedFilesCount ) {
-		// eslint-disable-next-line @wordpress/i18n-plural-placeholder -- 1 reads the singular form the translations already have.
-		downloadLabel = _n( 'Download selected file', 'Download selected files', 1 );
-		// eslint-disable-next-line @wordpress/i18n-plural-placeholder -- 1 reads the singular form the translations already have.
-		restoreLabel = _n( 'Restore selected file', 'Restore selected files', 1 );
-		// eslint-disable-next-line @wordpress/i18n-plural-placeholder -- 1 reads the singular form the translations already have.
-		acknowledgedMessage = _n(
-			'You can now restore this backup with "Restore selected file", at the top of this panel.',
-			'You can now restore this backup with "Restore selected files", at the top of this panel.',
-			1
-		);
-	} else if ( hasSelectedFiles ) {
-		downloadLabel = __( 'Download selected files' );
-		restoreLabel = __( 'Restore selected files' );
-		acknowledgedMessage = __(
-			'You can now restore this backup with "Restore selected files", at the top of this panel.'
-		);
-	}
 	const showActions = !! ( onRequestRestore || onRequestDownload );
 	const actions =
 		showActions && backup.rewind_id ? (
@@ -145,7 +134,9 @@ export function BackupDetails( {
 					disabled={ isGranularDownloadPending }
 					isBusy={ isGranularDownloadPending }
 				>
-					{ downloadLabel }
+					{ hasSelectedFiles
+						? _n( 'Download selected file', 'Download selected files', selectedFilesCount )
+						: __( 'Download backup' ) }
 				</Button>
 				{ /* The warning's checkbox shows why it's off; screen readers get it from the description. */ }
 				<Button
@@ -157,7 +148,9 @@ export function BackupDetails( {
 					accessibleWhenDisabled
 					aria-describedby={ awaitingAcknowledgement ? acknowledgementHintId : undefined }
 				>
-					{ restoreLabel }
+					{ hasSelectedFiles
+						? _n( 'Restore selected file', 'Restore selected files', selectedFilesCount )
+						: __( 'Restore to this point' ) }
 				</Button>
 				{ awaitingAcknowledgement && (
 					<VisuallyHidden id={ acknowledgementHintId }>{ acknowledgementHint }</VisuallyHidden>

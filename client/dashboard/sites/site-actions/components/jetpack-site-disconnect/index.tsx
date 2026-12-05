@@ -7,7 +7,7 @@ import {
 } from '@wordpress/components';
 import { DataForm } from '@wordpress/dataviews';
 import { createInterpolateElement } from '@wordpress/element';
-import { __, sprintf, _n } from '@wordpress/i18n';
+import { __, sprintf } from '@wordpress/i18n';
 import { Link } from '@wordpress/ui';
 import { useState } from 'react';
 import { useAnalytics } from '../../../../app/analytics';
@@ -44,11 +44,8 @@ function PurchasesWarning( {
 	};
 
 	const message = hasSinglePurchase
-		? // eslint-disable-next-line @wordpress/i18n-plural-placeholder -- 1 reads the singular form the translations already have.
-			_n(
-				'This site has an active Jetpack subscription that will continue to be billed after disconnecting. <link>Manage subscription</link>.',
-				'This site has active Jetpack subscriptions that will continue to be billed after disconnecting. <link>Manage subscriptions</link>.',
-				1
+		? __(
+				'This site has an active Jetpack subscription that will continue to be billed after disconnecting. <link>Manage subscription</link>.'
 			)
 		: __(
 				'This site has active Jetpack subscriptions that will continue to be billed after disconnecting. <link>Manage subscriptions</link>.'

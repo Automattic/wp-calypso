@@ -108,13 +108,11 @@ function SiteBackupGranularRestoreForm( {
 			<VStack spacing={ 4 }>
 				<Text>
 					{ createInterpolateElement(
-						1 === browserCheckList.totalItems
-							? _n(
-									'Restoring the following item from your <restorePointDate /> backup:',
-									'Restoring the following items from your <restorePointDate /> backup:',
-									1
-								)
-							: __( 'Restoring the following items from your <restorePointDate /> backup:' ),
+						_n(
+							'Restoring the following item from your <restorePointDate /> backup:',
+							'Restoring the following items from your <restorePointDate /> backup:',
+							browserCheckList.totalItems
+						),
 						{ restorePointDate: <strong>{ restorePointDate }</strong> }
 					) }
 				</Text>
@@ -155,10 +153,7 @@ function SiteBackupGranularRestoreForm( {
 						accessibleWhenDisabled={ awaitingAcknowledgement }
 						aria-describedby={ awaitingAcknowledgement ? acknowledgementHintId : undefined }
 					>
-						{ 1 === browserCheckList.totalItems
-							? // eslint-disable-next-line @wordpress/i18n-plural-placeholder -- 1 reads the singular form the translations already have.
-								_n( 'Restore selected file', 'Restore selected files', 1 )
-							: __( 'Restore selected files' ) }
+						{ _n( 'Restore selected file', 'Restore selected files', browserCheckList.totalItems ) }
 					</Button>
 					{ awaitingAcknowledgement && (
 						<Text variant="muted" id={ acknowledgementHintId }>

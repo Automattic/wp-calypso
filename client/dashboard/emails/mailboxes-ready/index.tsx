@@ -9,7 +9,7 @@ import {
 	Notice,
 } from '@wordpress/components';
 import { createInterpolateElement } from '@wordpress/element';
-import { __, sprintf, _n } from '@wordpress/i18n';
+import { __, sprintf } from '@wordpress/i18n';
 import { Link } from '@wordpress/ui';
 import { useCallback, useEffect } from 'react';
 import { useAuth } from '../../app/auth';
@@ -100,12 +100,7 @@ export default function MailboxesReady() {
 			{ status === 'ready' && (
 				<Text size={ 16 }>
 					{ 1 === emails.length
-						? // eslint-disable-next-line @wordpress/i18n-plural-placeholder -- 1 reads the singular form the translations already have.
-							_n(
-								'You can now access, set up, and manage your new mailbox.',
-								'You can now access, set up, and manage your new mailboxes.',
-								1
-							)
+						? __( 'You can now access, set up, and manage your new mailbox.' )
 						: __( 'You can now access, set up, and manage your new mailboxes.' ) }
 				</Text>
 			) }

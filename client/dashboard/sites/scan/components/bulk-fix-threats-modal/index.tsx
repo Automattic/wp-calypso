@@ -1,6 +1,6 @@
 import { __experimentalVStack as VStack, Button } from '@wordpress/components';
 import { useDispatch } from '@wordpress/data';
-import { __, _n } from '@wordpress/i18n';
+import { __ } from '@wordpress/i18n';
 import { store as noticesStore } from '@wordpress/notices';
 import { useEffect } from 'react';
 import { useAnalytics } from '../../../../app/analytics';
@@ -44,8 +44,7 @@ export function BulkFixThreatsModal( { items, closeModal, site }: BulkFixThreats
 				recordTracksEvent( 'calypso_dashboard_scan_bulk_fix_threats_success' );
 				createSuccessNotice(
 					1 === bulkFixableThreats.length
-						? // eslint-disable-next-line @wordpress/i18n-plural-placeholder -- 1 reads the singular form the translations already have.
-							_n( 'Threat fixed.', 'All threats were successfully fixed.', 1 )
+						? __( 'Threat fixed.' )
 						: __( 'All threats were successfully fixed.' ),
 					{
 						type: 'snackbar',
@@ -55,12 +54,7 @@ export function BulkFixThreatsModal( { items, closeModal, site }: BulkFixThreats
 				recordTracksEvent( 'calypso_dashboard_scan_bulk_fix_threats_failed' );
 				createErrorNotice(
 					1 === bulkFixableThreats.length
-						? // eslint-disable-next-line @wordpress/i18n-plural-placeholder -- 1 reads the singular form the translations already have.
-							_n(
-								'Failed to fix threat. Please contact support.',
-								'Not all threats could be fixed. Please contact support.',
-								1
-							)
+						? __( 'Failed to fix threat. Please contact support.' )
 						: __( 'Not all threats could be fixed. Please contact support.' ),
 					{
 						type: 'snackbar',
@@ -83,12 +77,7 @@ export function BulkFixThreatsModal( { items, closeModal, site }: BulkFixThreats
 			closeModal?.();
 			createErrorNotice(
 				1 === bulkFixableThreats.length
-					? // eslint-disable-next-line @wordpress/i18n-plural-placeholder -- 1 reads the singular form the translations already have.
-						_n(
-							'Error fixing threat. Please contact support.',
-							'Error fixing threats. Please contact support.',
-							1
-						)
+					? __( 'Error fixing threat. Please contact support.' )
 					: __( 'Error fixing threats. Please contact support.' ),
 				{
 					type: 'snackbar',
@@ -108,12 +97,7 @@ export function BulkFixThreatsModal( { items, closeModal, site }: BulkFixThreats
 		<>
 			<Text variant="muted">
 				{ 1 === bulkFixableThreats.length
-					? // eslint-disable-next-line @wordpress/i18n-plural-placeholder -- 1 reads the singular form the translations already have.
-						_n(
-							'Jetpack will be fixing the selected threat and low risk item:',
-							'Jetpack will be fixing the selected threats and low risk items:',
-							1
-						)
+					? __( 'Jetpack will be fixing the selected threat and low risk item:' )
 					: __( 'Jetpack will be fixing the selected threats and low risk items:' ) }
 			</Text>
 			<ThreatsDetailCard threats={ bulkFixableThreats } />
@@ -124,12 +108,7 @@ export function BulkFixThreatsModal( { items, closeModal, site }: BulkFixThreats
 		<>
 			<Text variant="muted">
 				{ 1 === remainingThreats.length
-					? // eslint-disable-next-line @wordpress/i18n-plural-placeholder -- 1 reads the singular form the translations already have.
-						_n(
-							'This threat cannot be fixed in bulk because individual confirmation is required:',
-							'These threats cannot be fixed in bulk because individual confirmation is required:',
-							1
-						)
+					? __( 'This threat cannot be fixed in bulk because individual confirmation is required:' )
 					: __(
 							'These threats cannot be fixed in bulk because individual confirmation is required:'
 						) }
@@ -140,15 +119,9 @@ export function BulkFixThreatsModal( { items, closeModal, site }: BulkFixThreats
 
 	const canBulkFix = bulkFixableThreats.length > 0;
 	const isSingleThreat = 1 === bulkFixableThreats.length;
-	let fixButtonLabel: string = isSingleThreat
-		? // eslint-disable-next-line @wordpress/i18n-plural-placeholder -- 1 reads the singular form the translations already have.
-			_n( 'Fix threat', 'Fix all threats', 1 )
-		: __( 'Fix all threats' );
+	let fixButtonLabel: string = isSingleThreat ? __( 'Fix threat' ) : __( 'Fix all threats' );
 	if ( isFixing ) {
-		fixButtonLabel = isSingleThreat
-			? // eslint-disable-next-line @wordpress/i18n-plural-placeholder -- 1 reads the singular form the translations already have.
-				_n( 'Fixing threat…', 'Fixing threats…', 1 )
-			: __( 'Fixing threats…' );
+		fixButtonLabel = isSingleThreat ? __( 'Fixing threat…' ) : __( 'Fixing threats…' );
 	}
 
 	return (

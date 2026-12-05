@@ -177,8 +177,7 @@ export function EmailPlanMailboxCard( { purchase }: { purchase: Purchase } ) {
 	return (
 		<OverviewCard
 			icon={ envelope }
-			// eslint-disable-next-line @wordpress/i18n-plural-placeholder -- 1 reads the singular form the translations already have.
-			title={ 1 === count ? _n( 'Mailbox', 'Mailboxes', 1 ) : __( 'Mailboxes' ) }
+			title={ 1 === count ? __( 'Mailbox' ) : __( 'Mailboxes' ) }
 			heading={ heading }
 			description={ count === 1 && firstMailbox ? undefined : ( purchase.meta ?? undefined ) }
 			link="/emails"
