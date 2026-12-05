@@ -1,5 +1,5 @@
 import { Modal, __experimentalVStack as VStack, Button } from '@wordpress/components';
-import { sprintf, __, _x } from '@wordpress/i18n';
+import { sprintf, __, _n, _x } from '@wordpress/i18n';
 import * as React from 'react';
 import { ButtonStack } from '../../../components/button-stack';
 import type { Purchase } from '@automattic/api-core';
@@ -52,13 +52,11 @@ const MarketPlaceSubscriptionsWarning = ( {
 					</ul>
 					<p>
 						{ bodyParagraphText ??
-							( 1 === activeSubscriptions.length
-								? __(
-										'You should remove this subscription before downgrading your plan. Would you like to remove this subscription and downgrade your plan?'
-									)
-								: __(
-										'You should remove these subscriptions before downgrading your plan. Would you like to remove all subscriptions and downgrade your plan?'
-									) ) }
+							_n(
+								'You should remove this subscription before downgrading your plan. Would you like to remove this subscription and downgrade your plan?',
+								'You should remove these subscriptions before downgrading your plan. Would you like to remove all subscriptions and downgrade your plan?',
+								activeSubscriptions.length
+							) }
 					</p>
 					<ButtonStack justify="flex-start">
 						<Button

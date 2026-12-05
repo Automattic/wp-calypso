@@ -105,18 +105,6 @@ export function BackupDetails( {
 	);
 
 	const hasSelectedFiles = selectedFilesCount > 0;
-	let acknowledgedMessage: string = __(
-		'You can now restore this backup with "Restore to this point", at the top of this panel.'
-	);
-	if ( 1 === selectedFilesCount ) {
-		acknowledgedMessage = __(
-			'You can now restore this backup with "Restore selected file", at the top of this panel.'
-		);
-	} else if ( hasSelectedFiles ) {
-		acknowledgedMessage = __(
-			'You can now restore this backup with "Restore selected files", at the top of this panel.'
-		);
-	}
 	const awaitingAcknowledgement = hasKnownThreats && ! acknowledged;
 	const acknowledgementHintId = useId();
 	const acknowledgementHint = __(
@@ -189,7 +177,17 @@ export function BackupDetails( {
 						onAcknowledgedChange={ handleAcknowledgedChange }
 						onKnownThreatsChange={ setHasKnownThreats }
 						// The restore button comes before the checkbox, in the panel header.
-						acknowledgedMessage={ acknowledgedMessage }
+						acknowledgedMessage={
+							hasSelectedFiles
+								? _n(
+										'You can now restore this backup with "Restore selected file", at the top of this panel.',
+										'You can now restore this backup with "Restore selected files", at the top of this panel.',
+										selectedFilesCount
+									)
+								: __(
+										'You can now restore this backup with "Restore to this point", at the top of this panel.'
+									)
+						}
 					/>
 					<Grid templateColumns="repeat(auto-fit, minmax(200px, 1fr))" gap="md">
 						{ backup.streams ? (
