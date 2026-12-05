@@ -15,7 +15,7 @@ import FormSelect from 'calypso/components/forms/form-select';
 import FormSettingExplanation from 'calypso/components/forms/form-setting-explanation';
 import FormTextInput from 'calypso/components/forms/form-text-input';
 import FormTextArea from 'calypso/components/forms/form-textarea';
-import { deleteCredentials, updateCredentials } from 'calypso/state/jetpack/credentials/actions';
+import { updateCredentials } from 'calypso/state/jetpack/credentials/actions';
 import getJetpackCredentials from 'calypso/state/selectors/get-jetpack-credentials';
 import getJetpackCredentialsUpdateStatus from 'calypso/state/selectors/get-jetpack-credentials-update-status';
 import { getSiteSlug } from 'calypso/state/sites/selectors';
@@ -27,7 +27,6 @@ export class RewindCredentialsForm extends Component {
 		role: PropTypes.string.isRequired,
 		siteId: PropTypes.number,
 		allowCancel: PropTypes.bool,
-		allowDelete: PropTypes.bool,
 		onCancel: PropTypes.func,
 		onComplete: PropTypes.func,
 		siteUrl: PropTypes.string,
@@ -111,8 +110,6 @@ export class RewindCredentialsForm extends Component {
 			? this.props.updateCredentials( siteId, payload )
 			: this.setState( { formErrors: errors } );
 	};
-
-	handleDelete = () => this.props.deleteCredentials( this.props.siteId, this.props.role );
 
 	toggleAdvancedSettings = () =>
 		this.setState( { showAdvancedSettings: ! this.state.showAdvancedSettings } );
@@ -321,18 +318,6 @@ export class RewindCredentialsForm extends Component {
 							{ labels.cancel || translate( 'Cancel' ) }
 						</Button>
 					) }
-					{ this.props.allowDelete && (
-						<Button
-							borderless
-							scary
-							disabled={ formIsSubmitting }
-							onClick={ this.handleDelete }
-							className="rewind-credentials-form__delete-button"
-						>
-							<Gridicon icon="trash" size={ 18 } />
-							{ labels.delete || translate( 'Delete' ) }
-						</Button>
-					) }
 				</FormFieldset>
 			</div>
 		);
@@ -345,6 +330,6 @@ const mapStateToProps = ( state, { siteId, role } ) => ( {
 	credentials: getJetpackCredentials( state, siteId, role ),
 } );
 
-export default connect( mapStateToProps, { deleteCredentials, updateCredentials } )(
+export default connect( mapStateToProps, { updateCredentials } )(
 	localize( RewindCredentialsForm )
 );
