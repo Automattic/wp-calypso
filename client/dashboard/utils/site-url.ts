@@ -115,12 +115,16 @@ export function getSitePlanUrl(
 		: `/me/billing/purchases/${ purchase.ID }`;
 }
 
-export function getSitePlanUpgradeUrl( site: Site ) {
+export function getSitePlanUpgradeUrl(
+	site: Site,
+	{ feature, redirectTo }: { feature?: string; redirectTo?: string } = {}
+) {
 	return buildSitePlanUpgradeUrl( {
 		siteSlug: site.slug,
 		isTrial: isSitePlanTrial( site ),
 		isWooHosted: isSitePlanWooHosted( site ),
-		redirectTo: redirectToDashboardLink(),
+		feature,
+		redirectTo: redirectTo ?? redirectToDashboardLink(),
 		cancelTo: redirectToDashboardLink(),
 	} );
 }
@@ -384,12 +388,15 @@ function buildSitePlanUpgradeUrl( {
 	siteSlug,
 	isTrial,
 	isWooHosted,
+	feature,
 	redirectTo,
 	cancelTo,
 }: {
 	siteSlug: string;
 	isTrial: boolean;
 	isWooHosted: boolean;
+	/** Limits the plan grid to plans with this feature. */
+	feature?: string;
 	redirectTo: string;
 	cancelTo: string;
 } ) {
@@ -399,6 +406,7 @@ function buildSitePlanUpgradeUrl( {
 
 	return addQueryArgs( wpcomLink( '/setup/plan-upgrade' ), {
 		siteSlug: siteSlug,
+		feature,
 		cancel_to: cancelTo,
 		dashboard: getCurrentDashboard(),
 		redirect_to: redirectTo,

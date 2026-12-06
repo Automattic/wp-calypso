@@ -1,4 +1,8 @@
-import { queryClient } from '@automattic/api-queries';
+/**
+ * @vitest-environment jsdom
+ */
+
+import { queryClient, siteBySlugQuery } from '@automattic/api-queries';
 import nock from 'nock';
 import { vi } from 'vitest';
 import {
@@ -10,12 +14,19 @@ import {
 	revertedTransfer,
 } from '../../plan-expiry-notice/test/fixtures';
 import { ensureSiteExpiryNoticeData } from '../ensure-site-expiry-notice-data';
+import { getAtomicRevivalStep } from '../get-atomic-revival-step';
 import { PURCHASES_STALE_TIME } from '../use-site-expiry-notice';
+import type { Site, SiteOptions } from '@automattic/api-core';
 
 const api = () => nock( 'https://public-api.wordpress.com' );
 const upgrades = ( purchases: unknown[] ) =>
 	api().get( '/rest/v1.2/upgrades' ).query( true ).reply( 200, purchases );
-const site = ( is_wpcom_atomic = false ) => ( { ID: SITE_ID, is_wpcom_atomic } );
+const SLUG = 'example.wordpress.com';
+const site = ( is_wpcom_atomic = false ) => ( { ID: SITE_ID, slug: SLUG, is_wpcom_atomic } );
+const siteWithStep = ( atomic_revival_step: SiteOptions[ 'atomic_revival_step' ] ) => ( {
+	...site(),
+	options: { atomic_revival_step } as SiteOptions,
+} );
 
 const PURCHASES_KEY = [ 'upgrades', 'site', SITE_ID ];
 const CURRENT_USER_KEY = [ 'site', SITE_ID, 'users', 'current' ];
@@ -51,6 +62,73 @@ test.each( [
 		expect( meta.isDone() ).toBe( fetchesMeta );
 	}
 );
+
+test( 'a step on a Simple site settles the transfer and the dismissal meta', async () => {
+	upgrades( [] )
+		.get( `/wpcom/v2/sites/${ SITE_ID }/atomic/transfers/latest` )
+		.query( true )
+		.reply( 200, revertedTransfer( 10 ) )
+		.get( `/wp/v2/sites/${ SITE_ID }/users/me` )
+		.query( true )
+		.reply( 200, { id: 1, name: 'me', slug: 'me', meta: {} } );
+
+	await ensureSiteExpiryNoticeData( siteWithStep( 'renew-plan' ) );
+
+	expect( queryClient.getQueryData( TRANSFER_KEY ) ).toBeDefined();
+	expect( queryClient.getQueryData( CURRENT_USER_KEY ) ).toBeDefined();
+} );
+
+test( 'a null step makes no transfer request', async () => {
+	upgrades( [] );
+	const transfer = api()
+		.get( `/wpcom/v2/sites/${ SITE_ID }/atomic/transfers/latest` )
+		.query( true )
+		.reply( 200, revertedTransfer( 10 ) );
+
+	await ensureSiteExpiryNoticeData( siteWithStep( null ) );
+
+	expect( transfer.isDone() ).toBe( false );
+} );
+
+test( 'refetches a revival site saved earlier, whose step may have moved on outside the Dashboard', async () => {
+	const restored = siteWithStep( 'activate-hosting' );
+	const { queryKey } = siteBySlugQuery( SLUG );
+	queryClient.setQueryData( queryKey, restored as Site, {
+		updatedAt: Date.parse( NOW ) - 60 * 60 * 1000,
+	} );
+	upgrades( [] )
+		.get( `/rest/v1.1/sites/${ SLUG }` )
+		.query( true )
+		.reply( 200, {
+			...restored,
+			is_wpcom_atomic: true,
+			options: { atomic_revival_step: 'restore-backup' },
+		} )
+		.get( `/wp/v2/sites/${ SITE_ID }/users/me` )
+		.query( true )
+		.reply( 200, { id: 1, name: 'me', slug: 'me', meta: {} } );
+
+	await ensureSiteExpiryNoticeData( restored );
+
+	expect( getAtomicRevivalStep( queryClient.getQueryData( queryKey ) ) ).toBe( 'restore-backup' );
+} );
+
+test( 'reuses a revival site the route loader has just fetched', async () => {
+	const fresh = siteWithStep( 'activate-hosting' );
+	queryClient.setQueryData( siteBySlugQuery( SLUG ).queryKey, fresh as Site );
+	upgrades( [] )
+		.get( `/wpcom/v2/sites/${ SITE_ID }/atomic/transfers/latest` )
+		.query( true )
+		.reply( 200, revertedTransfer( 10 ) )
+		.get( `/wp/v2/sites/${ SITE_ID }/users/me` )
+		.query( true )
+		.reply( 200, { id: 1, name: 'me', slug: 'me', meta: {} } );
+	const siteRequest = api().get( `/rest/v1.1/sites/${ SLUG }` ).query( true ).reply( 200, fresh );
+
+	await ensureSiteExpiryNoticeData( fresh );
+
+	expect( siteRequest.isDone() ).toBe( false );
+} );
 
 test( 'refetches purchases the hook would consider stale', async () => {
 	// A persisted copy from an earlier visit may predate the plan's lapse; the

@@ -42,6 +42,8 @@ interface DifmLiteSiteOptions {
 export interface SiteOptions {
 	admin_url: string;
 	apm_enabled?: boolean;
+	/** Next step to restore a site reverted after its plan expired. Null for none and for non-admins. */
+	atomic_revival_step?: 'renew-plan' | 'activate-hosting' | 'restore-backup' | null;
 	created_at?: string;
 	difm_lite_site_options?: DifmLiteSiteOptions;
 	is_domain_only?: boolean;
