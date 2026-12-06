@@ -366,6 +366,7 @@ __metadata:
     fast-average-color: "npm:^9.6.0"
     history: "npm:^5.3.0"
     i18n-calypso: "workspace:^"
+    oxc-parser: "npm:^0.152.0"
     react: "npm:^18.3.1"
     react-dom: "npm:^18.3.1"
     react-router-dom: "npm:7.18.5"
