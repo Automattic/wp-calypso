@@ -133,10 +133,10 @@ describe( 'StaticSiteImportProgressStep', () => {
 		expect( screen.getByText( 'Finding your pages' ) ).toBeVisible();
 		expect( screen.getByText( 'Preparing your preview' ) ).toBeVisible();
 		expect( screen.getByRole( 'progressbar', { name: 'Copy progress' } ) ).toBeVisible();
-		expect( document.querySelector( '.static-site-import-colliding-cards' ) ).toBeVisible();
+		expect( document.querySelector( '.static-site-import-puzzle' ) ).toBeVisible();
 	} );
 
-	it( 'shows the colliding cards until a page is copied', () => {
+	it( 'shows the puzzle until a page is copied', () => {
 		render( {
 			status: 'moving',
 			session: {
@@ -145,13 +145,13 @@ describe( 'StaticSiteImportProgressStep', () => {
 			},
 		} as StaticSiteImport );
 
-		expect( document.querySelector( '.static-site-import-colliding-cards' ) ).toBeVisible();
+		expect( document.querySelector( '.static-site-import-puzzle' ) ).toBeVisible();
 		expect(
 			document.querySelector( '.static-site-import-snapshot__pages' )
 		).not.toBeInTheDocument();
 	} );
 
-	it( 'lists the pages in place of the colliding cards once one is copied', () => {
+	it( 'lists the pages in place of the puzzle once one is copied', () => {
 		render( {
 			status: 'moving',
 			session: {
@@ -170,9 +170,7 @@ describe( 'StaticSiteImportProgressStep', () => {
 		expect( pages ).toHaveLength( 2 );
 		expect( pages[ 0 ] ).toHaveClass( 'is-captured' );
 		expect( pages[ 1 ] ).not.toHaveClass( 'is-captured' );
-		expect(
-			document.querySelector( '.static-site-import-colliding-cards' )
-		).not.toBeInTheDocument();
+		expect( document.querySelector( '.static-site-import-puzzle' ) ).not.toBeInTheDocument();
 		expect(
 			document.querySelector( '.static-site-import-snapshot__image' )
 		).not.toBeInTheDocument();

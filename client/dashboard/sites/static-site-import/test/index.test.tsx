@@ -342,7 +342,7 @@ describe( 'StaticSiteImportCard', () => {
 		expect( screen.getAllByRole( 'listitem' )[ 1 ] ).toHaveTextContent( '12 pages copied' );
 	} );
 
-	test( 'keeps the colliding cards up until a page is copied, then lists the pages', () => {
+	test( 'keeps the puzzle up until a page is copied, then lists the pages', () => {
 		const siteImportWith = ( captured: boolean ) =>
 			( {
 				status: 'moving',
@@ -355,7 +355,7 @@ describe( 'StaticSiteImportCard', () => {
 		const { rerender } = render(
 			<StaticSiteImportProgress { ...props } siteImport={ siteImportWith( false ) } />
 		);
-		const cards = () => document.querySelector( '.static-site-import-colliding-cards' );
+		const cards = () => document.querySelector( '.static-site-import-puzzle' );
 
 		expect( cards() ).toBeInTheDocument();
 		expect( pageList() ).not.toBeInTheDocument();

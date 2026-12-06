@@ -7,7 +7,7 @@ import { __, sprintf } from '@wordpress/i18n';
 import { Icon, check } from '@wordpress/icons';
 import clsx from 'clsx';
 import { useLayoutEffect, useRef, useState } from 'react';
-import { CollidingCardsPreview } from './colliding-cards';
+import { PuzzlePreview } from './puzzle';
 import type { StaticSiteImportSession } from '@automattic/api-core';
 
 import './preview-window.scss';
@@ -47,7 +47,7 @@ function RollingLine( { text, className }: { text: string; className?: string } 
 
 /**
  * A browser window onto the site being moved. Its address follows the page being copied. With the
- * source's address, two cards collide inside it until the first page is copied, then it lists the
+ * source's address, its screenshot shuffles as a puzzle until the first page is copied, then it lists the
  * pages. Without the address, it lists the pages copied, then shows capture's screenshot of the
  * home page once there is one.
  */
@@ -58,7 +58,7 @@ function SiteSnapshot( {
 	session,
 	step,
 }: {
-	/** The address the customer gave. Its screenshot rides two colliding cards until a page is copied. */
+	/** The address the customer gave. Its screenshot shuffles as a puzzle until a page is copied. */
 	sourceUrl?: string;
 	sourceHost: string;
 	/** Shown in the address bar once the copy is being built there, when given. */
@@ -140,7 +140,7 @@ function SiteSnapshot( {
 					<span />
 					<span />
 				</div>
-				{ sourceUrl && ! isListShown && <CollidingCardsPreview url={ sourceUrl } /> }
+				{ sourceUrl && ! isListShown && <PuzzlePreview url={ sourceUrl } running={ step < 3 } /> }
 				{ isListShown && (
 					<ol
 						ref={ pagesRef }
@@ -184,7 +184,7 @@ function SiteSnapshot( {
 	);
 }
 
-/** A window onto the site as it's copied: two colliding cards, then the pages as they're copied. */
+/** A window onto the site as it's copied: a puzzle of its screenshot, then the pages as they're copied. */
 export function StaticSiteImportPreviewWindow( {
 	session,
 	sourceUrl,
