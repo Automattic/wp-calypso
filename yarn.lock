@@ -2585,6 +2585,7 @@ __metadata:
     "@wordpress/components": "catalog:"
     "@wordpress/compose": "catalog:"
     "@wordpress/element": "catalog:"
+    "@wordpress/html-entities": "catalog:"
     "@wordpress/i18n": "catalog:"
     "@wordpress/icons": "catalog:"
     canvas-confetti: "npm:^1.6.0"
