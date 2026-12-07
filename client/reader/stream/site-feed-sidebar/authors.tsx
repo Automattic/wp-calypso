@@ -10,6 +10,8 @@ import UserAvatar from 'calypso/blocks/user-avatar';
 import { useCachedPosts } from 'calypso/reader/data/post/cache';
 import { isAuthorNameBlocked } from 'calypso/reader/lib/author-name-blocklist';
 
+const RECENT_POSTS_FOR_AUTHORS = 20;
+
 interface SidebarAuthor {
 	ID?: number;
 	name: string;
@@ -23,7 +25,10 @@ interface FeedSidebarAuthorsProps {
 
 export function FeedSidebarAuthors( { streamItems = [] }: FeedSidebarAuthorsProps ) {
 	const translate = useTranslate();
-	const postKeys = useMemo( () => streamItems.filter( isPostKeyLike ), [ streamItems ] );
+	const postKeys = useMemo(
+		() => streamItems.filter( isPostKeyLike ).slice( 0, RECENT_POSTS_FOR_AUTHORS ),
+		[ streamItems ]
+	);
 	const posts = useCachedPosts( postKeys );
 
 	const authors: SidebarAuthor[] = [];

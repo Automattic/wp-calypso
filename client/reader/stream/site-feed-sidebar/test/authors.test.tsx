@@ -74,4 +74,16 @@ describe( 'FeedSidebarAuthors', () => {
 		expect( screen.queryByRole( 'heading', { name: 'Authors' } ) ).not.toBeInTheDocument();
 		expect( screen.queryByText( 'Outside Writer' ) ).not.toBeInTheDocument();
 	} );
+
+	it( 'only lists authors from the 20 newest loaded posts', () => {
+		const posts = Array.from( { length: 21 }, ( _, i ) => blogPost( i + 1, alice ) );
+		posts[ 20 ] = blogPost( 21, { ID: 22, name: 'Bob', wpcom_login: 'bob' } );
+		renderAuthors( posts, [
+			{ isPromptBlock: true, index: 0 },
+			...posts.map( ( post ) => keyFor( post.ID ) ),
+		] );
+
+		expect( screen.getByText( 'Alice' ) ).toBeVisible();
+		expect( screen.queryByText( 'Bob' ) ).not.toBeInTheDocument();
+	} );
 } );
