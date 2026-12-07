@@ -396,7 +396,7 @@ export function NetworkExplorer( { snapshot }: { snapshot: NetworkSnapshot } ) {
 					className="discover-network__canvas"
 					role="group"
 					aria-label={ translate(
-						'Interactive map of the network. Drag to pan, scroll to zoom, select a site to follow its pathways.'
+						'Interactive map of the network. Drag to pan, scroll to zoom, select a site to see related sites.'
 					) }
 					onPointerDown={ onPointerDown }
 					onPointerMove={ onPointerMove }

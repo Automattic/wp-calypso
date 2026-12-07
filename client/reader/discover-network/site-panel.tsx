@@ -289,7 +289,7 @@ export function NetworkSitePanel( {
 					) }
 					{ neighbours.length > 0 && (
 						<>
-							<h3>{ translate( 'Follow the pathway' ) }</h3>
+							<h3>{ translate( 'Writing about similar topics' ) }</h3>
 							<SiteList sites={ neighbours } onSelect={ onSelect } />
 						</>
 					) }
@@ -308,7 +308,7 @@ export function NetworkSitePanel( {
 						{ [
 							[ translate( 'Sites' ), stats.sites ],
 							[ translate( 'Followers' ), stats.followers ],
-							[ translate( 'Links' ), stats.links ],
+							[ translate( 'Connections' ), stats.links ],
 						].map( ( [ label, value ] ) => (
 							<div key={ String( label ) }>
 								<dd>

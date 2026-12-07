@@ -23,7 +23,7 @@ export function DiscoverNetwork() {
 				<h1>{ translate( 'Discover our network' ) }</h1>
 				<p>
 					{ translate(
-						'Sites on WordPress.com, mapped by what they write about. Drag to explore, scroll to zoom, and select a site to follow its pathways.'
+						'Sites on WordPress.com, mapped by what they write about. Drag to explore, scroll to zoom, and select a site to see related sites.'
 					) }
 				</p>
 			</header>
