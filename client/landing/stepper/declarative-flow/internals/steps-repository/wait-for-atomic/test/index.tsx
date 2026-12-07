@@ -82,4 +82,13 @@ describe( 'WaitForAtomic', () => {
 		expect( mockSetPendingAction ).toHaveBeenCalled();
 		expect( screen.queryByRole( 'button', { name: 'Start transfer' } ) ).not.toBeInTheDocument();
 	} );
+
+	it( 'only waits, without starting a transfer, when there is nothing to confirm', async () => {
+		mockNeedsTransferConfirmation.mockResolvedValue( false );
+		renderWaitForAtomic();
+
+		await waitFor( () => expect( mockSetPendingAction ).toHaveBeenCalled() );
+		await mockSetPendingAction.mock.calls[ 0 ][ 0 ]().catch( () => {} );
+		expect( mockWaitForInitiateTransfer ).not.toHaveBeenCalled();
+	} );
 } );
