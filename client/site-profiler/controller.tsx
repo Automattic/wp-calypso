@@ -6,13 +6,6 @@ import BodySectionCssClass from 'calypso/layout/body-section-css-class';
 import { GlobalFooter } from 'calypso/layout/global-footer';
 import { isUserLoggedIn } from 'calypso/state/current-user/selectors';
 import SiteProfiler from './components/site-profiler';
-import SiteProfilerV2 from './components/site-profiler-v2';
-
-let SiteProfilerComponent = SiteProfiler;
-
-if ( isEnabled( 'site-profiler/metrics' ) ) {
-	SiteProfilerComponent = SiteProfilerV2;
-}
 
 export const handleDomainQueryParam: Callback = ( context, next ) => {
 	const { querystring } = context;
@@ -51,7 +44,7 @@ export const siteProfilerContext: Callback = ( context, next ) => {
 		<>
 			<Main fullWidthLayout>
 				<BodySectionCssClass bodyClass={ [ 'is-global' ] } />
-				<SiteProfilerComponent routerDomain={ routerDomain } />
+				<SiteProfiler routerDomain={ routerDomain } />
 			</Main>
 
 			<GlobalFooter isLoggedIn={ isLoggedIn } colorway={ footerColorway } />
@@ -75,7 +68,7 @@ export const siteProfilerReportContext: Callback = ( context, next ) => {
 		<>
 			<Main fullWidthLayout>
 				<BodySectionCssClass bodyClass={ [ 'is-global' ] } />
-				<SiteProfilerComponent
+				<SiteProfiler
 					routerDomain={ routerDomain }
 					hash={ context.params.hash }
 					routerOrigin={ context.query?.ref }

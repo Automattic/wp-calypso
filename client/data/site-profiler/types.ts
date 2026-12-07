@@ -103,21 +103,6 @@ export interface UrlBasicMetricsQueryResponse {
 	token: string;
 }
 
-export interface UrlSecurityMetricsQueryResponse {
-	wpscan: {
-		report: {
-			audits: {
-				pass: Record< string, PerformanceMetricAudit >;
-				fail: Record< string, PerformanceMetricAudit >;
-				truncated: boolean;
-			};
-			ovc: number;
-		};
-		status: string;
-		errors: Record< string, Array< string > >;
-	};
-}
-
 export type ScreenShotsTimeLine = {
 	data: string;
 	timing: number;
@@ -167,13 +152,6 @@ export interface FullPageScreenshot {
 	nodes: Record< string, ScreenshotNode >;
 }
 
-export interface UrlPerformanceMetricsQueryResponse {
-	webtestpage_org: {
-		report: PerformanceReport;
-		status: string;
-	};
-}
-
 export type PageSpeedReport = {
 	status: string;
 	mobile: PerformanceReport | string;
@@ -197,9 +175,3 @@ export interface PerformanceMetricsDataQueryResponse {
 export interface BasicMetricsResult extends Omit< UrlBasicMetricsQueryResponse, 'basic' > {
 	basic: BasicMetricsScored;
 }
-
-export type PerformanceCategories =
-	| 'wpcom-low-performer'
-	| 'wpcom-high-performer'
-	| 'non-wpcom-low-performer'
-	| 'non-wpcom-high-performer';
