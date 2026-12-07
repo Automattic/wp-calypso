@@ -1,6 +1,7 @@
-import { Tooltip, __experimentalHeading as Heading } from '@wordpress/components';
+import { __experimentalHeading as Heading } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
 import { useLayoutEffect, useRef, useState } from 'react';
+import { Infotip } from '../../components/infotip';
 import { severityFor } from './score-severity';
 import type { AmplifyMode } from '@automattic/api-core';
 
@@ -278,11 +279,15 @@ function ScoreCard( {
 				{ perspective.metrics.map( ( metric ) => (
 					<div className="dashboard-amplify-score-preview__metric" key={ metric.label }>
 						{ isExpanded && ! isHidden ? (
-							<Tooltip text={ metric.description } delay={ 200 }>
-								<button type="button" onPointerUp={ ( event ) => event.stopPropagation() }>
-									{ metric.label }
-								</button>
-							</Tooltip>
+							<Infotip
+								title={ metric.label }
+								description={ metric.description }
+								render={
+									<button type="button" onPointerUp={ ( event ) => event.stopPropagation() } />
+								}
+							>
+								{ metric.label }
+							</Infotip>
 						) : (
 							<span>{ metric.label }</span>
 						) }

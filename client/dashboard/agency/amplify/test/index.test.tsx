@@ -134,10 +134,13 @@ describe( '<AgencyAmplify>', () => {
 		render( <AgencyAmplify /> );
 
 		expect( await screen.findByText( 'You’ve used all 15 reports this month' ) ).toBeVisible();
-		// Disabled but still focusable, so its tooltip can explain why.
-		expect( screen.getByRole( 'button', { name: 'New report' } ) ).toHaveAttribute(
-			'aria-disabled',
-			'true'
+		const newReport = screen.getByRole( 'button', { name: 'New report' } );
+		expect( newReport ).toHaveAttribute( 'aria-disabled', 'true' );
+
+		// Pressing it explains why it's disabled, instead of opening the form.
+		await userEvent.click( newReport );
+		expect( await screen.findByRole( 'dialog', { name: 'New report' } ) ).toHaveTextContent(
+			'You’ve used all your reports for this month.'
 		);
 	} );
 

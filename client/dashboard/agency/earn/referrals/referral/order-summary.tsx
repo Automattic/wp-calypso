@@ -1,12 +1,10 @@
-import { Tooltip } from '@wordpress/components';
+import { Infotip } from '../../../../components/infotip';
 import {
 	getOrderProductNames,
 	getOrderSummary,
 	MAX_SUMMARY_PRODUCT_NAMES,
 } from '../lib/get-order-summary';
 import type { AgencyProduct, ReferralApiResponse } from '@automattic/api-core';
-
-import './order-summary.scss';
 
 export default function OrderSummary( {
 	order,
@@ -23,8 +21,8 @@ export default function OrderSummary( {
 	}
 
 	return (
-		<Tooltip className="referrals-order-summary__tooltip" text={ names.join( '\n' ) }>
-			<span>{ summary }</span>
-		</Tooltip>
+		<Infotip title={ summary } description={ names.join( '\n' ) }>
+			{ summary }
+		</Infotip>
 	);
 }

@@ -1,7 +1,8 @@
-import { Button, Tooltip, __experimentalHStack as HStack } from '@wordpress/components';
+import { Button, __experimentalHStack as HStack } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
 import { useEffect, useState } from 'react';
 import { useAnalytics } from '../../app/analytics';
+import { Infotip } from '../../components/infotip';
 import AmplifyLearnMoreModal from './learn-more-modal';
 import AmplifyNewReportModal from './new-report-modal';
 import type { AmplifyNewReportRequest, AmplifyTiersLink } from './types';
@@ -47,23 +48,30 @@ export default function AmplifyHeaderActions( {
 				? __( 'You’ve used all your reports for this month.' )
 				: __( 'Reports unlock once your account is activated.' );
 	}
-	// Always inside the tooltip, which shows nothing without text, so the button keeps its
+	// Always in the infotip, which shows nothing without a description, so the button keeps its
 	// place in the tree and focus when it becomes disabled.
 	const newReportButton = (
-		<Tooltip text={ disabledReason }>
-			<Button
-				__next40pxDefaultSize
-				variant="primary"
-				onClick={ () => {
-					recordTracksEvent( 'calypso_a4a_amplify_new_report_click' );
-					setIsNewReportOpen( true );
-				} }
-				disabled={ ! page.canScan }
-				accessibleWhenDisabled
-			>
-				{ __( 'New report' ) }
-			</Button>
-		</Tooltip>
+		<Infotip
+			title={ __( 'New report' ) }
+			description={ disabledReason }
+			render={
+				<Button
+					__next40pxDefaultSize
+					variant="primary"
+					onClick={
+						page.canScan
+							? () => {
+									recordTracksEvent( 'calypso_a4a_amplify_new_report_click' );
+									setIsNewReportOpen( true );
+								}
+							: undefined
+					}
+					aria-disabled={ ! page.canScan || undefined }
+				/>
+			}
+		>
+			{ __( 'New report' ) }
+		</Infotip>
 	);
 
 	return (
