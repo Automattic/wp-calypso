@@ -803,6 +803,9 @@ body.is-section-reader div.layout.is-global-sidebar-visible .is-site-stream .bac
 			margin-bottom: 14px;
 		}
 	}
+	.reader-feed-sidebar-authors {
+		overflow-wrap: anywhere;
+	}
 	.reader-feed-sidebar-authors__login {
 		color: var( --color-text-subtle );
 		font-size: $font-body-extra-small;

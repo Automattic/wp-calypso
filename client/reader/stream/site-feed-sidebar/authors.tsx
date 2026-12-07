@@ -52,7 +52,9 @@ export function FeedSidebarAuthors( { streamItems = [] }: FeedSidebarAuthorsProp
 						<UserAvatar user={ author } size={ 32 } />
 						<VStack spacing={ 0 }>
 							<ReaderAuthorLink author={ author }>{ author.name }</ReaderAuthorLink>
-							<span className="reader-feed-sidebar-authors__login">@{ author.wpcom_login }</span>
+							<span className="reader-feed-sidebar-authors__login">
+								<span dir="ltr">@{ author.wpcom_login }</span>
+							</span>
 						</VStack>
 					</HStack>
 				) ) }

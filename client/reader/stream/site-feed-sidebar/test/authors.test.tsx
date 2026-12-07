@@ -58,6 +58,7 @@ describe( 'FeedSidebarAuthors', () => {
 			'/reader/users/alice'
 		);
 		expect( screen.getByText( '@alice' ) ).toBeVisible();
+		expect( screen.getByText( '@alice' ) ).toHaveAttribute( 'dir', 'ltr' );
 		expect( screen.queryByText( 'Outside Writer' ) ).not.toBeInTheDocument();
 	} );
 
