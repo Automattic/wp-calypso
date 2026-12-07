@@ -11,6 +11,7 @@ import { thunk } from 'redux-thunk';
 import { vi } from 'vitest';
 import { prefetchHomeLayout } from 'calypso/data/home/use-home-layout-query';
 import { getLoggedInLandingPage } from 'calypso/lib/landing-page';
+import isSiteBigSkyTrial from 'calypso/state/sites/plans/selectors/is-site-big-sky-trial';
 import { canCurrentUserUseCustomerHome } from 'calypso/state/sites/selectors';
 import { getSelectedSite } from 'calypso/state/ui/selectors';
 import { maybeRedirect, redirectToLandingPage } from '../controller';
@@ -253,6 +254,79 @@ describe( 'maybeRedirect', () => {
 		expect( window.location.replace ).toHaveBeenCalledWith(
 			'https://example.wordpress.com/wp-admin/index.php?celebrate-launch=true'
 		);
+	} );
+
+	describe( 'with celebrateLaunch=true', () => {
+		const dashboard = 'https://example.wordpress.com/wp-admin/index.php?celebrate-launch=true';
+
+		beforeEach( () => {
+			window.location.href = 'https://wordpress.com/home/test.wordpress.com?celebrateLaunch=true';
+		} );
+
+		afterEach( () => {
+			getAiLaunchpadStatus.mockReset().mockReturnValue( null );
+			isSiteBigSkyTrial.mockReset().mockReturnValue( false );
+			getSelectedSite.mockReset().mockReturnValue( { ID: 1, launch_status: 'launched' } );
+		} );
+
+		it.each( [
+			[
+				'an AI Launchpad site still in Site Setup',
+				{ wpcom_ai_launchpad_enabled: true },
+				() => getAiLaunchpadStatus.mockReturnValue( 'active' ),
+			],
+			[ 'a legacy launchpad site', {}, () => {} ],
+			[ 'a Big Sky trial site', {}, () => isSiteBigSkyTrial.mockReturnValue( true ) ],
+			[
+				'a course page',
+				{},
+				() => {
+					window.location.href += '&courseSlug=blogging-quick-start';
+				},
+			],
+		] )( 'celebrates %s on the wp-admin dashboard', async ( _, options, setUp ) => {
+			setUp();
+			getSelectedSite.mockReturnValue( {
+				ID: 1,
+				launch_status: 'launched',
+				capabilities: { manage_options: true },
+				options,
+			} );
+			fetchLaunchpad.mockResolvedValue( { launchpad_screen: 'off' } );
+			const next = vi.fn();
+
+			await maybeRedirect( buildSiteContext(), next );
+
+			expect( window.location.replace ).toHaveBeenCalledTimes( 1 );
+			expect( window.location.replace ).toHaveBeenCalledWith( dashboard );
+			expect( fetchLaunchpad ).not.toHaveBeenCalled();
+			expect( next ).not.toHaveBeenCalled();
+		} );
+
+		it( 'still sends a user who cannot use My Home to Stats', async () => {
+			canCurrentUserUseCustomerHome.mockReturnValue( false );
+
+			await maybeRedirect( buildSiteContext(), vi.fn() );
+
+			expect( page.redirect ).toHaveBeenCalledWith( '/stats/day/test.wordpress.com' );
+			expect( window.location.replace ).not.toHaveBeenCalled();
+		} );
+
+		it( 'does not celebrate any other value', async () => {
+			window.location.href = 'https://wordpress.com/home/test.wordpress.com?celebrateLaunch=domain';
+			getSelectedSite.mockReturnValue( {
+				ID: 1,
+				launch_status: 'launched',
+				capabilities: { manage_options: true },
+				options: { wpcom_ai_launchpad_no_guidance: true },
+			} );
+
+			await maybeRedirect( buildSiteContext(), vi.fn() );
+
+			expect( window.location.replace ).toHaveBeenCalledWith(
+				'https://example.wordpress.com/wp-admin/index.php'
+			);
+		} );
 	} );
 
 	it.each( [

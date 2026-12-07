@@ -132,7 +132,7 @@ describe( 'getTopUpCreditsLeft', () => {
 		pools: [ ...paid( 0 ).pools, { id: 'topups', label: 'Top-ups', remaining } ],
 	} );
 
-	it( 'sends the top-ups row’s balance', () => {
+	it( 'sends the top-ups pool’s balance', () => {
 		expect( getTopUpCreditsLeft( withTopUps( 67000 ) ) ).toBe( 67000 );
 	} );
 
@@ -143,7 +143,7 @@ describe( 'getTopUpCreditsLeft', () => {
 	it.each( [
 		[ 'a paid plan', paid( 50 ) ],
 		[ 'a free plan', free( 50 ) ],
-	] )( 'sends none for %s without a top-ups row', ( _plan, status ) => {
+	] )( 'sends none for %s without a top-ups pool', ( _plan, status ) => {
 		expect( getTopUpCreditsLeft( status ) ).toBe( 'none' );
 	} );
 } );

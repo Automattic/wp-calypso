@@ -3,6 +3,7 @@ import { addBreadcrumb, setTag } from '@automattic/calypso-sentry';
 import { createRouter, createRoute } from '@tanstack/react-router';
 import NotFound from '../404';
 import UnknownError from '../500';
+import { trackNavigations } from '../bilmur-spa';
 import { handleOnCatch, initLogger } from '../logger';
 import { normalizeRouteId, startPerformanceTracking } from '../performance-tracking';
 import { createAgencyRoutes } from './agency';
@@ -141,6 +142,7 @@ export const getRouter = ( config: AppConfig ) => {
 	} );
 
 	initLogger( router );
+	trackNavigations( router );
 
 	// `onResolved` is emitted from a layout effect, i.e. after React commits. A
 	// commit-phase crash aborts before that, so the route is recorded here

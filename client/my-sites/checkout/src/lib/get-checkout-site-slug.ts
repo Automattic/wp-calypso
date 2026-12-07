@@ -25,7 +25,8 @@ export function getCheckoutSiteSlug( {
 		sitelessCheckoutType === 'akismet' ||
 		sitelessCheckoutType === 'marketplace' ||
 		sitelessCheckoutType === 'unified' ||
-		isWpcomSitelessCheckoutType( sitelessCheckoutType )
+		isWpcomSitelessCheckoutType( sitelessCheckoutType ) ||
+		sitelessCheckoutType === 'wpcom-gift'
 	) {
 		return undefined;
 	}

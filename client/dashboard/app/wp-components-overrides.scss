@@ -82,8 +82,8 @@
 	}
 }
 
-// `@wordpress/components` hardcodes the menu group separator; drop once it uses WPDS tokens.
-.components-dropdown__content .components-menu-group + .components-menu-group {
+// `@wordpress/components` draws the menu group separator in the weak stroke, which is ~1:1 against dark menus.
+.components-dropdown__content .components-menu-group + .components-menu-group::before {
 	border-top-color: var(--wpds-color-stroke-surface-neutral);
 }
 

@@ -3,6 +3,7 @@ import { Step } from '@automattic/onboarding';
 import { createInterpolateElement } from '@wordpress/element';
 import { sprintf } from '@wordpress/i18n';
 import { useI18n } from '@wordpress/react-i18n';
+import { dashboardLink } from 'calypso/dashboard/utils/link';
 import { withLocale } from '../../../helpers/with-locale';
 import { Screen } from './screen';
 
@@ -94,7 +95,7 @@ const SchoolEmailRequired = ( {
 				</Step.PrimaryButton>
 			</div>
 			<p className="student-plan-eligibility__note">
-				<a href="/me/account">{ __( 'Update the email on my account' ) }</a>
+				<a href={ dashboardLink( '/me/account' ) }>{ __( 'Update the email on my account' ) }</a>
 			</p>
 			<div className="student-plan-eligibility__options">
 				<p>

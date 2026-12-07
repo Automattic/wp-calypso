@@ -1,11 +1,10 @@
 import { siteBySlugQuery } from '@automattic/api-queries';
 import { useSuspenseQuery } from '@tanstack/react-query';
-import { Outlet, useParams } from '@tanstack/react-router';
+import { Outlet } from '@tanstack/react-router';
 import { getDeploymentsCalloutProps } from '../../../../../sites/deployments/components/deployments-callout';
 import HostingFeatureGatedWithCallout from '../../../../../sites/hosting-features/components/hosting-feature-gated-with-callout';
 
-function SiteDeployments() {
-	const { siteSlug } = useParams( { strict: false } ) as { siteSlug: string };
+function SiteDeployments( { siteSlug }: { siteSlug: string } ) {
 	const { data: site } = useSuspenseQuery( siteBySlugQuery( siteSlug ) );
 
 	if ( ! site ) {

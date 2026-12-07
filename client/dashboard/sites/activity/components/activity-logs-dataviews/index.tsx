@@ -5,6 +5,7 @@ import {
 	siteBackupsKnownThreatsQuery,
 } from '@automattic/api-queries';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
+import { useSearch } from '@tanstack/react-router';
 import { __experimentalHStack as HStack, Spinner } from '@wordpress/components';
 import { View, Field, Filter } from '@wordpress/dataviews';
 import { __, sprintf } from '@wordpress/i18n';
@@ -31,9 +32,6 @@ import './style.scss';
 type SiteActivityLogsDataViewsProps = SiteLogsDataViewsProps & {
 	logType: typeof LogType.ACTIVITY;
 	hasActivityLogsAccess: boolean;
-	// View state deep-linked via the URL, read from the active route's search.
-	// Passed in so this component isn't bound to a specific route.
-	searchParams?: Record< string, unknown >;
 };
 
 const ACTIVITY_LOGS_DEFAULT_PAGE_SIZE = 20;
@@ -43,7 +41,6 @@ function SiteActivityLogsDataViews( {
 	site,
 	dateRange,
 	hasActivityLogsAccess,
-	searchParams,
 }: SiteActivityLogsDataViewsProps ) {
 	const { recordTracksEvent } = useAnalytics();
 	const locale = useLocale();
@@ -53,6 +50,7 @@ function SiteActivityLogsDataViews( {
 		[ dateRange.start, dateRange.end, gmtOffset, timezoneString ]
 	);
 
+	const searchParams = useSearch( { strict: false } );
 	const { view, updateView, resetView } = usePersistentView( {
 		slug: 'site-logs-activity',
 		defaultView: DEFAULT_VIEW,

@@ -248,18 +248,26 @@ export function describeRule(
 			const headers = list( input.header );
 			let action: string;
 			if ( input.operation === 'remove' ) {
-				const count = asStrings( input.header ).length;
-				action = isRequest
-					? sprintf(
-							/* translators: %s: one or more HTTP header names */
-							_n( 'Remove the %s request header', 'Remove the %s request headers', count ),
-							headers
-						)
-					: sprintf(
-							/* translators: %s: one or more HTTP header names */
-							_n( 'Remove the %s response header', 'Remove the %s response headers', count ),
-							headers
-						);
+				const isSingle = 1 === asStrings( input.header ).length;
+				if ( isRequest && isSingle ) {
+					action = sprintf(
+						/* translators: %s: an HTTP header name */
+						__( 'Remove the %s request header' ),
+						headers
+					);
+				} else if ( isRequest ) {
+					/* translators: %s: a list of HTTP header names */
+					action = sprintf( __( 'Remove the %s request headers' ), headers );
+				} else if ( isSingle ) {
+					action = sprintf(
+						/* translators: %s: an HTTP header name */
+						__( 'Remove the %s response header' ),
+						headers
+					);
+				} else {
+					/* translators: %s: a list of HTTP header names */
+					action = sprintf( __( 'Remove the %s response headers' ), headers );
+				}
 			} else {
 				action = isRequest
 					? sprintf(

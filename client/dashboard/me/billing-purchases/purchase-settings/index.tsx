@@ -14,6 +14,7 @@ import {
 	siteJetpackKeysQuery,
 	reinstallMarketplacePluginsQuery,
 	siteBySlugQuery,
+	siteUsersWpcomQuery,
 	productsQuery,
 } from '@automattic/api-queries';
 import config from '@automattic/calypso-config';
@@ -1610,42 +1611,9 @@ function DomainTransferInfo( { purchase }: { purchase: Purchase } ) {
 	return null;
 }
 
-function PurchaseSecondSubtitle( {
-	purchase,
-	site,
-	features,
-}: {
-	purchase: Purchase;
-	site?: Site;
-	features: CancellationFeature[] | null;
-} ) {
+function PurchaseSecondSubtitle( { purchase }: { purchase: Purchase } ) {
 	if ( purchase.is_domain ) {
-		if ( site?.options?.is_domain_only ) {
-			return null;
-		}
-
-		if ( isCentennialPurchase( purchase ) ) {
-			return null;
-		}
-
-		if ( features && features.length > 0 ) {
-			return null;
-		}
-
-		return (
-			<Text variant="muted">
-				{ createInterpolateElement(
-					// translators: SiteUrl is the URL of the site and Domain is the domain name of the site.
-					__(
-						"When used with a paid plan, your custom domain can replace your site's free address, <SiteUrl />, with <Domain />, making it easier to remember and easier to share."
-					),
-					{
-						SiteUrl: <strong>{ purchase.domain }</strong>,
-						Domain: <strong>{ purchase.meta }</strong>,
-					}
-				) }
-			</Text>
-		);
+		return null;
 	}
 
 	if ( purchase.product_slug === DomainProductSlugs.TRANSFER_IN ) {
@@ -1820,6 +1788,15 @@ export default function PurchaseSettings() {
 				link={ supports.sites ? `/sites/${ purchase.site_slug }` : undefined }
 			/>
 		) );
+	const isOwner = String( user.ID ) === String( purchase.user_id );
+	const canSeeSiteUsers = Boolean( site?.capabilities?.manage_options );
+	const { data: siteUsers } = useQuery( {
+		...siteUsersWpcomQuery( site?.ID ?? 0 ),
+		enabled: Boolean( site ) && ! isOwner && canSeeSiteUsers && ! isEmailPlan,
+	} );
+	const otherOwner = siteUsers?.find(
+		( siteUser ) => String( siteUser.ID ) === String( purchase.user_id )
+	);
 	const ownerOrMailboxCard = isEmailPlan ? (
 		<EmailPlanMailboxCard purchase={ purchase } />
 	) : (
@@ -1827,11 +1804,11 @@ export default function PurchaseSettings() {
 			icon={ commentAuthorAvatar }
 			title={ __( 'Owner' ) }
 			heading={
-				String( user.ID ) === String( purchase.user_id )
+				isOwner
 					? user.display_name
-					: __( 'Owned by a different user' )
+					: otherOwner?.name || otherOwner?.login || __( 'Owned by a different user' )
 			}
-			description={ String( user.ID ) === String( purchase.user_id ) ? user.email : undefined }
+			description={ isOwner ? user.email : otherOwner?.email }
 		/>
 	);
 
@@ -1864,7 +1841,7 @@ export default function PurchaseSettings() {
 						}
 					/>
 
-					<PurchaseSecondSubtitle purchase={ purchase } site={ site } features={ features } />
+					<PurchaseSecondSubtitle purchase={ purchase } />
 
 					{ purchase.product_slug === DomainProductSlugs.TRANSFER_IN && (
 						<DomainTransferInfo purchase={ purchase } />

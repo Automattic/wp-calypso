@@ -216,10 +216,14 @@ const staticSiteImport: FlowV2< typeof initialize > = {
 					const { importSessionId, previewSiteSlug } = providedDependencies;
 					// A preview is built to take the import, so its Overview tracks it from here.
 					const overviewSlug = previewSiteSlug || ( isSiteOnPaidPlan ? siteSlug : '' );
+					// A site this move's checkout created goes live once the move lands on it. An
+					// existing site keeps the visibility its owner chose.
+					const launch =
+						! previewSiteSlug && urlQueryParams.get( 'newSite' ) === '1' ? true : undefined;
 					if ( overviewSlug ) {
 						return exitFlow(
 							addQueryArgs(
-								{ importSessionId, from, platform },
+								{ importSessionId, from, platform, launch },
 								dashboardLink( `/sites/${ overviewSlug }` )
 							)
 						);

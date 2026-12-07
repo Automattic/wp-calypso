@@ -20,7 +20,7 @@
 		"npm-run-all2": "^9.1.0",
 		"tree-kill": "^1.2.2",
 		"webpack": "^5.111.1",
-		"yargs": "^17.0.1"
+		"yargs": "^17.7.3"
 	},
 	"devDependencies": {
 		"@automattic/calypso-eslint-config": "workspace:^",

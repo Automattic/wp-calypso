@@ -146,5 +146,7 @@ $blueberry-blue: #3858e9;
 
 	.Textarea-module_textarea:focus {
 		box-shadow: none;
+		// Some host pages, like WooCommerce.com, enlarge focused fields, which made the text jump on focus.
+		font-size: var( --text-sm );
 	}
 }

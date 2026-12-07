@@ -195,21 +195,21 @@ export function getCreditsTopUpsNotice(
 }
 
 /**
- * The card in the thread for a reply refused for no credits, with the purchase as its link and
- * words that match it. Output in the turn means it isn't called unsent: an edit may have landed.
- * Someone who can't buy gets the title alone; the composer's notice says who may buy.
+ * The card in the thread for a reply refused for no credits, with Add credits as its link, or
+ * Upgrade and Add credits as two links for the plan buyer. Output in the turn means it isn't called
+ * unsent: an edit may have landed. Someone who can't buy gets the title alone; the composer's
+ * notice says who may buy.
  */
 export function getCreditsRefusalNotice(
-	purchaseKind: CreditsPurchaseKind | undefined,
 	action: CreditsPurchaseAction | undefined,
-	hasTurnOutput: boolean
+	hasTurnOutput: boolean,
+	secondaryAction?: CreditsPurchaseAction
 ): NoticeConfig {
 	let message = '';
-	if ( action ) {
-		message =
-			purchaseKind === 'top_up'
-				? __( 'Add credits to keep working.', __i18n_text_domain__ )
-				: __( 'Upgrade to keep working.', __i18n_text_domain__ );
+	if ( action && secondaryAction ) {
+		message = __( 'Upgrade or add credits to keep working.', __i18n_text_domain__ );
+	} else if ( action ) {
+		message = __( 'Add credits to keep working.', __i18n_text_domain__ );
 	}
 	return {
 		icon: false,
@@ -218,6 +218,7 @@ export function getCreditsRefusalNotice(
 			: __( 'Your message wasn’t sent', __i18n_text_domain__ ),
 		message,
 		action,
+		...( action && secondaryAction && { secondaryAction } ),
 		dismissible: false,
 	};
 }

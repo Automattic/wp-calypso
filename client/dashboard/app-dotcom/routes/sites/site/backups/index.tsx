@@ -1,11 +1,9 @@
 import { HostingFeatures } from '@automattic/api-core';
 import { siteBySlugQuery } from '@automattic/api-queries';
 import { useSuspenseQuery } from '@tanstack/react-query';
-import { useParams, useRouter } from '@tanstack/react-router';
+import { useRouter } from '@tanstack/react-router';
 import { useMemo } from 'react';
 import {
-	siteRoute,
-	siteBackupsRoute,
 	siteBackupsIndexRoute,
 	siteBackupDetailRoute,
 	siteBackupRestoreRoute,
@@ -18,15 +16,9 @@ import {
 import { SitesNoticeArbiter } from '../../../../../sites/components/notice-arbiter';
 import { hasHostingFeature } from '../../../../../utils/site-features';
 
-function BackupsListPage() {
-	const { siteSlug } = siteRoute.useParams();
+function BackupsListPage( { siteSlug, rewindId }: { siteSlug: string; rewindId?: string } ) {
 	const router = useRouter();
 	const { data: site } = useSuspenseQuery( siteBySlugQuery( siteSlug ) );
-	const searchParams = siteBackupsRoute.useSearch();
-
-	const routeParams = useParams( { strict: false, shouldThrow: false } ) as
-		{ rewindId?: string } | undefined;
-	const rewindId = routeParams?.rewindId;
 
 	const navigation = useMemo< BackupsNavigation >( () => {
 		const listRoute = {
@@ -71,7 +63,6 @@ function BackupsListPage() {
 			site={ site }
 			navigation={ navigation }
 			rewindId={ rewindId }
-			searchParams={ searchParams }
 			hasBackups={ hasHostingFeature( site, HostingFeatures.BACKUPS_SELF_SERVE ) }
 			extraNotices={ <SitesNoticeArbiter /> }
 		/>

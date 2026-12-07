@@ -10,11 +10,17 @@ import { APP_CONTEXT_DEFAULT_CONFIG, AppProvider } from '../../../app/context';
 import { createRouteTree } from '../../../app/router';
 import { defaultUser } from '../../../test-utils';
 import type { AppConfig } from '../../../app/context';
-import type { Site, User } from '@automattic/api-core';
+import type { Domain, Site, User } from '@automattic/api-core';
 
 const config: AppConfig = {
 	...APP_CONTEXT_DEFAULT_CONFIG,
-	supports: { ...APP_CONTEXT_DEFAULT_CONFIG.supports, sites: true },
+	supports: {
+		...APP_CONTEXT_DEFAULT_CONFIG.supports,
+		sites: true,
+		domains: true,
+		plugins: true,
+		emails: true,
+	},
 };
 
 vi.mock( '@automattic/calypso-config', async ( importOriginal ) => ( {
@@ -88,4 +94,26 @@ export function mockPreferences( preferences: Record< string, unknown > = {} ) {
 		.get( '/rest/v1.1/me/preferences' )
 		.query( true )
 		.reply( 200, { calypso_preferences: preferences } );
+}
+
+export const testDomain = {
+	domain: 'example.com',
+	blog_id: testSite.ID,
+	owner: 'testuser',
+	subtype: { id: 'domain_registration', label: 'Domain Registration' },
+	current_user_is_owner: true,
+	can_manage_dns_records: true,
+	can_manage_name_servers: true,
+	can_update_contact_info: true,
+	can_transfer_to_any_user: true,
+	can_transfer_to_other_site: true,
+	whois_update_unmodifiable_fields: [],
+} as unknown as Domain;
+
+export function mockDomain( domain: Domain = testDomain ) {
+	nock( 'https://public-api.wordpress.com' )
+		.persist()
+		.get( `/rest/v1.2/domain-details/${ domain.domain }/` )
+		.query( true )
+		.reply( 200, domain );
 }

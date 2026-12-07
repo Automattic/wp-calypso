@@ -62,7 +62,6 @@ export function transformApi( data ) {
 			),
 			hasCloud: data.has_cloud,
 		},
-		data.can_autoconfigure && { canAutoconfigure: !! data.can_autoconfigure },
 		data.credentials && { credentials: data.credentials.map( transformCredential ) },
 		data.downloads && { downloads: data.downloads.map( transformDownload ) },
 		data.reason && { reason: data.reason },
