@@ -51,27 +51,30 @@ export function useDesignCandidatesEnabled(
 	// `isPending` also covers a request that waits for the network.
 	const isChecking = checksAutomattician && isPending;
 	const hasDeadline = deadlineMs !== undefined;
-	const [ finalAnswer, setFinalAnswer ] = useState< boolean | null >( null );
+	// Two states, so that the timer and the answer never write the same value: React can apply
+	// updates of different priority in a different order than they arrived.
+	const [ isPastDeadline, setIsPastDeadline ] = useState( false );
+	const [ recordedAnswer, setRecordedAnswer ] = useState< boolean | null >( null );
 
-	// A layout effect records the answer before the browser paints, so the deadline timer cannot
-	// replace an answer that the step already used.
+	// A layout effect records the answer before the browser paints, so the step never shows an
+	// answer that the deadline later replaces. It records only an answer that came in time.
 	useLayoutEffect( () => {
-		if ( hasDeadline && checksAutomattician && ! isPending ) {
-			setFinalAnswer( ( answer ) => answer ?? isAutomattician );
+		if ( hasDeadline && checksAutomattician && ! isPending && ! isPastDeadline ) {
+			setRecordedAnswer( ( answer ) => answer ?? isAutomattician );
 		}
-	}, [ hasDeadline, checksAutomattician, isPending, isAutomattician ] );
+	}, [ hasDeadline, checksAutomattician, isPending, isAutomattician, isPastDeadline ] );
 
 	useEffect( () => {
-		if ( ! hasDeadline || ! isChecking || finalAnswer !== null ) {
+		if ( ! hasDeadline || ! isChecking || recordedAnswer !== null ) {
 			return;
 		}
-		const timer = setTimeout( () => setFinalAnswer( ( answer ) => answer ?? false ), deadlineMs );
+		const timer = setTimeout( () => setIsPastDeadline( true ), deadlineMs );
 		return () => clearTimeout( timer );
-	}, [ hasDeadline, isChecking, finalAnswer, deadlineMs ] );
+	}, [ hasDeadline, isChecking, recordedAnswer, deadlineMs ] );
 
-	if ( hasDeadline && finalAnswer !== null ) {
+	if ( hasDeadline && ( recordedAnswer !== null || isPastDeadline ) ) {
 		return {
-			isEnabled: isFlagEnabled || ( checksAutomattician && finalAnswer ),
+			isEnabled: isFlagEnabled || ( checksAutomattician && recordedAnswer === true ),
 			isLoading: false,
 		};
 	}
