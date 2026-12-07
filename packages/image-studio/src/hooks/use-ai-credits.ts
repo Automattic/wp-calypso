@@ -179,7 +179,15 @@ export function useAiCredits( {
 	const locale = useLocale();
 	// TODO: Remove the dev mode check before AI credits reach customers (FORNO-538).
 	const [ isRequestSkipped ] = useState( () => getImageStudioIsDevMode() === false );
-	const [ status, setStatus ] = useState< PaidCreditsStatus | null >( null );
+	// The balance as it arrived, so the status built from it follows the language.
+	const [ balance, setBalance ] = useState< unknown >( null );
+	const status = useMemo( () => {
+		if ( balance === null || blogId === null ) {
+			return null;
+		}
+		const parsed = parseLiveCreditsStatus( balance, blogId, locale );
+		return parsed?.plan === 'paid' ? parsed : null;
+	}, [ balance, blogId, locale ] );
 	const [ isLoading, setIsLoading ] = useState( blogId !== null && ! isRequestSkipped );
 	const [ isLowNoticeDismissed, setIsLowNoticeDismissed ] = useState( false );
 	const [ isTopUpsNoticeDismissed, setIsTopUpsNoticeDismissed ] = useState( false );
@@ -279,7 +287,7 @@ export function useAiCredits( {
 				}
 				shown.current = { level, trigger };
 			}
-			setStatus( next );
+			setBalance( snapshot );
 			return true;
 		}
 	);

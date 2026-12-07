@@ -16,7 +16,8 @@ import {
 import { getSiteCreditsLevel, useAiCredits } from './use-ai-credits';
 import type { AuthProvider, TaskUpdate } from '@automattic/agenttic-client';
 
-vi.mock( '@automattic/i18n-utils', () => ( { useLocale: () => 'en' } ) );
+const mockUseLocale = vi.hoisted( () => vi.fn( () => 'en' ) );
+vi.mock( '@automattic/i18n-utils', () => ( { useLocale: mockUseLocale } ) );
 vi.mock( '@wordpress/i18n', async () => ( {
 	__: ( str: string ) => str,
 	_n: ( single: string, plural: string, count: number ) => ( count === 1 ? single : plural ),
@@ -208,6 +209,7 @@ describe( 'useAiCredits', () => {
 	beforeEach( () => {
 		vi.clearAllMocks();
 		vi.mocked( getSessionId ).mockReturnValue( SESSION_ID );
+		mockUseLocale.mockReturnValue( 'en' );
 		fetchMock = vi.fn();
 		window.fetch = fetchMock;
 		window.imageStudioData = { blogId: BLOG_ID, siteType: 'simple' };
@@ -363,6 +365,22 @@ describe( 'useAiCredits', () => {
 			trigger: 'open',
 			...noticeCredits( 'low', 6_000 ),
 		} );
+	} );
+
+	it( 'shows the reset date in the new language when the language changes, without asking again', async () => {
+		respondWith( {
+			ai_credits: planSnapshot( 30_000, { resets_at: '2027-01-05T00:00:00Z' } ),
+			...PLAN_BUYER,
+		} );
+		const { result, rerender } = renderCredits();
+		await waitFor( () => expect( result.current.meter ).toBeDefined() );
+		expect( result.current.meter?.status.pools[ 0 ].dateLabel ).toBe( 'Resets Jan 5 (UTC)' );
+
+		mockUseLocale.mockReturnValue( 'ja' );
+		rerender( { mode: ImageStudioMode.Generate, authProvider } );
+
+		expect( result.current.meter?.status.pools[ 0 ].dateLabel ).toBe( 'Resets 1月5日 (UTC)' );
+		expect( fetchMock ).toHaveBeenCalledTimes( 1 );
 	} );
 
 	it( 'uses the singular for the last credit', async () => {
