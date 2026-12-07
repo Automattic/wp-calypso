@@ -42,6 +42,12 @@ describe( 'client/me/mcp/utils', () => {
 
 	describe( 'getSiteLevelEnabled', () => {
 		it.each( [
+			[
+				'only remote groups saved',
+				true,
+				{ remote_groups: { 'read:jetpack-stats': false } },
+				true,
+			],
 			[ 'reset override', true, { site_level_enabled: null }, true ],
 			[ 'missing override with disabled default', false, {}, false ],
 			[ 'explicitly enabled', false, { site_level_enabled: true }, true ],
