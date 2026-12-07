@@ -120,6 +120,40 @@ describe( 'useWaitForAtomic', () => {
 		} );
 	} );
 
+	describe( 'needsTransferConfirmation', () => {
+		it( 'asks to confirm a transfer the link alone asked for', async () => {
+			mockSearchParams = 'initiate_transfer_context=hosting';
+			mockGetSiteLatestAtomicTransfer.mockReturnValue( undefined );
+
+			const { result } = renderWaitForAtomic();
+
+			expect( await result.current.needsTransferConfirmation() ).toBe( true );
+		} );
+
+		it( 'does not ask again for a transfer already in flight', async () => {
+			mockSearchParams = 'initiate_transfer_context=hosting';
+			mockGetSiteLatestAtomicTransfer.mockReturnValue( {
+				atomic_transfer_id: 1,
+				status: 'active',
+				created_at: new Date( Date.now() - 60_000 )
+					.toISOString()
+					.replace( 'T', ' ' )
+					.slice( 0, 19 ),
+			} );
+
+			const { result } = renderWaitForAtomic();
+
+			expect( await result.current.needsTransferConfirmation() ).toBe( false );
+		} );
+
+		it( 'does not ask when nothing in the URL asks for a transfer', async () => {
+			const { result } = renderWaitForAtomic();
+
+			expect( await result.current.needsTransferConfirmation() ).toBe( false );
+			expect( mockRequestLatestAtomicTransfer ).not.toHaveBeenCalled();
+		} );
+	} );
+
 	describe( 'waitForTransfer', () => {
 		it( 'reports each polled transfer status, with the transfer’s own start', async () => {
 			mockGetSiteLatestAtomicTransfer

@@ -111,6 +111,7 @@ import { useFlowState } from '../../internals/state-manager/store';
 import { STEPS } from '../../internals/steps';
 import { getRequestedSiteName } from '../../internals/steps-repository/create-site/requested-site-name';
 import { markLaunchBigSkyHandoff } from '../../internals/steps-repository/launch-big-sky/handoff';
+import { createTransferIntent } from '../../internals/steps-repository/post-checkout/transfer-intent';
 import {
 	getProcessingErrorReason,
 	ProcessingResult,
@@ -1048,11 +1049,13 @@ const onboarding: FlowV2< typeof initialize > = {
 						// completing the prior step (e.g. a direct URL load or page refresh).
 						// Redirect back to post-checkout-onboarding so it can set up the
 						// pending action and advance the flow normally.
+						const transferIntentParam = queryParams.get( 'transfer_intent' );
 						browserLocation.replace(
 							addQueryArgs( withLocale( '/setup/onboarding/post-checkout-onboarding', locale ), {
 								siteSlug: siteSlugParam,
 								...( siteIdParam ? { siteId: siteIdParam } : {} ),
 								...( refParameter ? { ref: refParameter } : {} ),
+								...( transferIntentParam ? { transfer_intent: transferIntentParam } : {} ),
 								...persistedQueryArgs,
 							} )
 						);
@@ -1101,6 +1104,7 @@ const onboarding: FlowV2< typeof initialize > = {
 												siteSlug,
 												siteId: providedDependencies.siteId,
 												...( refParameter ? { ref: refParameter } : {} ),
+												transfer_intent: createTransferIntent(),
 											}
 										);
 
