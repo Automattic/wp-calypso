@@ -271,4 +271,46 @@ describe( 'flow redirect handler', () => {
 			);
 		} );
 	} );
+
+	describe( 'static site import flows', () => {
+		const source = '?from=source.example.com&platform=wix';
+
+		it.each( [
+			[ '/setup/static-site-import', source, `/setup/site-migration/plans${ source }` ],
+			[
+				'/setup/static-site-import/plans/es',
+				source,
+				`/setup/site-migration/plans/es${ source }`,
+			],
+			[
+				'/setup/static-site-import/static-site-import-reading',
+				`${ source }&siteId=42&newSite=1`,
+				`/setup/site-migration/static-site-import-reading${ source }&siteId=42&newSite=1`,
+			],
+			[
+				'/setup/static-site-import/plans',
+				'?from=source.example.com&platform=wordpress',
+				'/setup/site-migration/site-migration-identify?from=source.example.com&platform=wordpress',
+			],
+			[
+				'/setup/static-site-import-preview',
+				'?from=source.example.com',
+				'/setup/site-migration/static-site-import-progress?from=source.example.com',
+			],
+			[
+				'/setup/static-site-import-preview/plans/es',
+				'?sessionId=abc',
+				'/setup/site-migration/site-migration-identify/es?sessionId=abc',
+			],
+		] )( 'sends %s%s to site migration', ( pathname, search, expected ) => {
+			expect( redirectPathIfNecessary( pathname, search ) ).toBe( true );
+			expect( replace ).toHaveBeenCalledWith( expected );
+		} );
+
+		it( 'does not redirect site migration itself', () => {
+			expect(
+				redirectPathIfNecessary( '/setup/site-migration/static-site-import-progress', source )
+			).toBe( false );
+		} );
+	} );
 } );

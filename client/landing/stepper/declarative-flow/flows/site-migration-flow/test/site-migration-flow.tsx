@@ -901,7 +901,7 @@ describe( 'Site Migration Flow', () => {
 					);
 					let expectedPath = '/site-migration/sitePicker';
 					if ( staticSiteImport ) {
-						expectedPath = '/setup/static-site-import/plans';
+						expectedPath = '/site-migration/plans';
 					}
 					if ( platform === 'wordpress' ) {
 						expectedPath = '/site-migration/site-migration-check';
@@ -1584,8 +1584,8 @@ describe( 'Site Migration Flow', () => {
 					);
 				} );
 
-				it( 'hands a non-WordPress source to the static-site import flow', () => {
-					runNavigation( {
+				it( 'continues a non-WordPress source to static site import plans in this flow', () => {
+					const destination = runNavigation( {
 						from: STEPS.SITE_MIGRATION_IDENTIFY,
 						dependencies: {
 							action: 'continue',
@@ -1595,57 +1595,17 @@ describe( 'Site Migration Flow', () => {
 						},
 					} );
 
-					expect( window.location.assign ).toMatchURL( {
-						path: '/setup/static-site-import/plans',
+					expect( destination ).toMatchDestination( {
+						step: STEPS.UNIFIED_PLANS,
 						query: { from: 'https://site-to-be-migrated.com', platform: 'wix' },
 					} );
-				} );
-
-				it( 'preserves the signed-out visitor’s language at the handoff', () => {
-					vi.mocked( isUserLoggedIn ).mockReturnValue( false );
-					vi.mocked( useLocale ).mockReturnValue( 'es' );
-					runNavigation( {
-						from: STEPS.SITE_MIGRATION_IDENTIFY,
-						dependencies: {
-							action: 'continue',
-							platform: 'wix',
-							staticSiteImportable: true,
-							from: 'https://source.example.com',
-						},
-					} );
-					expect( window.location.assign ).toMatchURL( {
-						path: '/setup/static-site-import/plans/es',
-						query: { from: 'https://source.example.com', platform: 'wix' },
-					} );
-				} );
-
-				it( 'carries the destination site along', () => {
-					runNavigation( {
-						from: STEPS.SITE_MIGRATION_IDENTIFY,
-						dependencies: {
-							action: 'continue',
-							platform: 'wix',
-							staticSiteImportable: true,
-							from: 'https://site-to-be-migrated.com',
-						},
-						query: { siteId: 123, siteSlug: 'example.wordpress.com' },
-					} );
-
-					expect( window.location.assign ).toMatchURL( {
-						path: '/setup/static-site-import/plans',
-						query: {
-							from: 'https://site-to-be-migrated.com',
-							platform: 'wix',
-							siteId: '123',
-							siteSlug: 'example.wordpress.com',
-						},
-					} );
+					expect( window.location.assign ).not.toHaveBeenCalled();
 				} );
 
 				it.each( [ 'squarespace', 'medium', 'substack' ] )(
 					'sends importable %s sources to static site import plans',
 					( platform ) => {
-						runNavigation( {
+						const destination = runNavigation( {
 							from: STEPS.SITE_MIGRATION_IDENTIFY,
 							dependencies: {
 								action: 'continue',
@@ -1653,10 +1613,11 @@ describe( 'Site Migration Flow', () => {
 								from: 'https://site-to-be-migrated.com',
 								staticSiteImportable: true,
 							},
+							query: { siteId: 123, siteSlug: 'example.wordpress.com' },
 						} );
 
-						expect( window.location.assign ).toMatchURL( {
-							path: '/setup/static-site-import/plans',
+						expect( destination ).toMatchDestination( {
+							step: STEPS.UNIFIED_PLANS,
 							query: { from: 'https://site-to-be-migrated.com', platform },
 						} );
 					}

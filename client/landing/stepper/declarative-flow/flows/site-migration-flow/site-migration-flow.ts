@@ -1,8 +1,8 @@
 import { configureWordPressMigration } from '@automattic/api-core';
 import { getUrlParts, isAllowedRedirectUrl } from '@automattic/calypso-url';
-import { Onboard, type SiteDetails } from '@automattic/data-stores';
+import { Onboard, type OnboardActions, type SiteDetails } from '@automattic/data-stores';
 import { localizeUrl, useLocale } from '@automattic/i18n-utils';
-import { SITE_MIGRATION_FLOW, STATIC_SITE_IMPORT_FLOW } from '@automattic/onboarding';
+import { SITE_MIGRATION_FLOW } from '@automattic/onboarding';
 import { canInstallPlugins, type SiteExcerptData } from '@automattic/sites';
 import { useQueryClient } from '@tanstack/react-query';
 import { useDispatch } from '@wordpress/data';
@@ -24,8 +24,10 @@ import {
 import { type CopySiteEligibility } from 'calypso/landing/stepper/declarative-flow/internals/steps-repository/site-migration-check';
 import { type SiteMigrationCheckoutReturnSubmits } from 'calypso/landing/stepper/declarative-flow/internals/steps-repository/site-migration-checkout-return';
 import { type SiteMigrationIdentifyAction } from 'calypso/landing/stepper/declarative-flow/internals/steps-repository/site-migration-identify';
+import { type StaticSiteImportProgressStepSubmits } from 'calypso/landing/stepper/declarative-flow/internals/steps-repository/static-site-import-progress';
 import { AssertConditionState } from 'calypso/landing/stepper/declarative-flow/internals/types';
 import { goToImporter } from 'calypso/landing/stepper/declarative-flow/migration/helpers';
+import { useFlowLocale } from 'calypso/landing/stepper/hooks/use-flow-locale';
 import { useIsSiteAdmin } from 'calypso/landing/stepper/hooks/use-is-site-admin';
 import { useQuery } from 'calypso/landing/stepper/hooks/use-query';
 import { useRecordSignupComplete } from 'calypso/landing/stepper/hooks/use-record-signup-complete';
@@ -48,8 +50,14 @@ import {
 	isUserLoggedIn,
 } from 'calypso/state/current-user/selectors';
 import { withLocale } from '../../helpers/with-locale';
-import { canUseStaticSiteImport } from '../static-site-import-flow/helpers';
 import * as paths from './paths';
+import {
+	canUseStaticSiteImport,
+	isCheckoutExitPreview,
+	isStaticSiteImportSource,
+	normalizeSource,
+	PERSONAL_PLAN_SLUGS,
+} from './static-site-import';
 import type { FlowStateManifest } from '../../internals/state-manager/stepper-state-manifest';
 import type {
 	AssertConditionResult,
@@ -57,6 +65,8 @@ import type {
 	NavigateV2,
 	SubmitHandler,
 } from 'calypso/landing/stepper/declarative-flow/internals/types';
+
+import './static-site-import.scss';
 
 const BASE_STEPS = [
 	STEPS.SITE_MIGRATION_IDENTIFY,
@@ -76,6 +86,8 @@ const BASE_STEPS = [
 	STEPS.SITE_CREATION_STEP,
 	STEPS.PROCESSING,
 	STEPS.SITE_MIGRATION_CHECKOUT_RETURN,
+	STEPS.STATIC_SITE_IMPORT_PROGRESS,
+	STEPS.STATIC_SITE_IMPORT_READING,
 ];
 
 function initialize() {
@@ -119,6 +131,21 @@ function initialize() {
 				'/site-migration-import-or-migrate',
 				`/${ STEPS.SITE_MIGRATION_HOW_TO_MIGRATE.slug }`
 			) +
+				search +
+				hash
+		);
+		return false as const;
+	}
+	// A static import for a new destination starts at the public plans step, since checkout creates
+	// the destination. Leaving checkout is the exception: reading builds a preview site instead.
+	if (
+		matchPath( `/setup/:flow/${ STEPS.STATIC_SITE_IMPORT_READING.slug }/:lang?`, pathname ) &&
+		! query.get( 'siteId' ) &&
+		! query.get( 'siteSlug' ) &&
+		! isCheckoutExitPreview( query )
+	) {
+		window.location.replace(
+			pathname.replace( STEPS.STATIC_SITE_IMPORT_READING.slug, STEPS.UNIFIED_PLANS.slug ) +
 				search +
 				hash
 		);
@@ -170,6 +197,16 @@ const isAuthorizationUrlAllowed = ( authorizationUrl?: string, from?: string | n
 	return isAllowedRedirectUrl( authorizationUrl, [ sourceHostname ] );
 };
 
+/** The move the progress step started for this source, so going back doesn't copy it again. */
+const getStartedImport = (
+	started: StaticSiteImportProgressStepSubmits | undefined,
+	from?: string | null
+) =>
+	started?.action === 'started' &&
+	normalizeSource( started.sourceUrl ) === normalizeSource( from || '' )
+		? started
+		: undefined;
+
 const siteMigration: FlowV2< typeof initialize > = {
 	name: SITE_MIGRATION_FLOW,
 	get isSignupFlow() {
@@ -179,6 +216,11 @@ const siteMigration: FlowV2< typeof initialize > = {
 			searchParams.has( 'siteId' ),
 		].some( Boolean );
 		return ! hasDestinationSite;
+	},
+	get classnames() {
+		return isStaticSiteImportSource( new URLSearchParams( window.location.search ) )
+			? 'is-static-site-import'
+			: '';
 	},
 	__experimentalUseSessions: true,
 	__experimentalUseBuiltinAuth: true,
@@ -246,6 +288,10 @@ const siteMigration: FlowV2< typeof initialize > = {
 		const hasDestination =
 			query.get( 'how' ) !== HOW_TO_MIGRATE_OPTIONS.DO_IT_FOR_ME && !! ( siteId || siteSlug );
 		const destinationSiteUrls = getSiteAddresses( siteSlug, site );
+		const startedImport = getStartedImport(
+			flowState.get( STEPS.STATIC_SITE_IMPORT_PROGRESS.slug ),
+			query.get( 'from' )
+		);
 		return {
 			importList: {
 				allowAutomaticDetection: true,
@@ -290,13 +336,30 @@ const siteMigration: FlowV2< typeof initialize > = {
 					hasDestination ||
 					( isLoggedIn && ( pickableSiteCount === null || pickableSiteCount > 0 ) ),
 			},
-			plans: {
-				headerText: __( 'Ready to migrate' ),
-				subHeaderText: hasDestination
-					? __( 'Choose a plan to upgrade your site and continue the migration.' )
-					: __( 'Choose a plan for your new site. Every paid plan includes the migration.' ),
-				isInSignup: ! hasDestination,
-				defaultInterval: 'yearly',
+			plans: isStaticSiteImportSource( query )
+				? {
+						isInSignup: ! query.get( 'siteId' ) && ! query.get( 'siteSlug' ),
+						intent: 'plans-default-wpcom',
+						hideFreePlan: true,
+						hideEnterprisePlan: true,
+						highlightLabelOverrides: Object.fromEntries(
+							PERSONAL_PLAN_SLUGS.map( ( planSlug ) => [ planSlug, __( 'Recommended' ) ] )
+						),
+						// Skipping opens the preview the site was copied onto.
+						skippable: !! startedImport?.previewSiteSlug,
+					}
+				: {
+						headerText: __( 'Ready to migrate' ),
+						subHeaderText: hasDestination
+							? __( 'Choose a plan to upgrade your site and continue the migration.' )
+							: __( 'Choose a plan for your new site. Every paid plan includes the migration.' ),
+						isInSignup: ! hasDestination,
+						defaultInterval: 'yearly',
+					},
+			[ STEPS.STATIC_SITE_IMPORT_PROGRESS.slug ]: {
+				from: query.get( 'from' ) || '',
+				// Going back to this step picks up the move it started, rather than copying the site again.
+				startedImport,
 			},
 		};
 	},
@@ -314,6 +377,7 @@ const siteMigration: FlowV2< typeof initialize > = {
 		const siteCount = useSelector( ( state ) => getCurrentUserSiteCount( state ) );
 		const isLoggedIn = useSelector( isUserLoggedIn );
 		const locale = useLocale();
+		const flowLocale = useFlowLocale();
 		const urlQueryParams = useQuery();
 		const fromQueryParam = urlQueryParams.get( 'from' );
 		const copySourceSlug =
@@ -330,7 +394,8 @@ const siteMigration: FlowV2< typeof initialize > = {
 		const platformQueryParam = ( urlQueryParams.get( 'platform' ) ||
 			'unknown' ) as ImporterPlatform;
 		const hostQueryParam = urlQueryParams.get( 'host' ) || undefined;
-		const { get, sessionId, queryKey } = useFlowState< typeof initialize >();
+		const { get, set, sessionId, queryKey } = useFlowState< typeof initialize >();
+		const { setPlanCartItem } = useDispatch( ONBOARD_STORE ) as OnboardActions;
 		const queryClient = useQueryClient();
 		const userHasOtherWPComSites = siteCount && siteCount > 1;
 		const shouldPickDestination = ! isLoggedIn || userHasOtherWPComSites;
@@ -500,6 +565,55 @@ const siteMigration: FlowV2< typeof initialize > = {
 			return window.location.assign( addQueryArgs( { sessionId, ref: SITE_MIGRATION_FLOW }, to ) );
 		};
 
+		// Site data can linger from an earlier flow; only the URL names a static import's destination.
+		const hasUrlDestination = Boolean(
+			urlQueryParams.get( 'siteId' ) || urlQueryParams.get( 'siteSlug' )
+		);
+		const staticDestinationSlug =
+			hasUrlDestination && hasSite( siteId, siteSlug ) ? siteSlug : '';
+		const isStaticDestinationPaid =
+			hasUrlDestination && Boolean( site?.plan ) && ! site?.plan?.is_free;
+		const isStaticImport = isStaticSiteImportSource( urlQueryParams );
+		const startedImport = getStartedImport(
+			get( STEPS.STATIC_SITE_IMPORT_PROGRESS.slug ),
+			fromQueryParam
+		);
+		// The progress step copied the site onto a preview, which plans and checkout are then for.
+		const startedPreview = startedImport?.previewSiteSlug ? startedImport : undefined;
+
+		useEffect( () => {
+			if ( currentStep === STEPS.UNIFIED_PLANS.slug && isStaticImport && isStaticDestinationPaid ) {
+				navigate( STEPS.STATIC_SITE_IMPORT_READING.slug, undefined, true );
+			}
+		}, [ currentStep, isStaticImport, isStaticDestinationPaid, navigate ] );
+
+		const staticStepUrl = ( slug: string, args: Record< string, string | undefined > = {} ) =>
+			addQueryArgs(
+				{ ...Object.fromEntries( urlQueryParams ), ...args },
+				withLocale( `/setup/${ flowPath }/${ slug }`, flowLocale )
+			);
+
+		/** A site's Overview, which shows the session's move. */
+		const staticOverviewUrl = (
+			overviewSlug: string,
+			importSessionId: string,
+			args: Record< string, string | boolean | undefined > = {}
+		) =>
+			addQueryArgs(
+				{ importSessionId, from: fromQueryParam, platform: platformQueryParam, ...args },
+				dashboardLink( `/sites/${ overviewSlug }` )
+			);
+
+		const goToPreviewOverview = () => {
+			if ( ! startedPreview?.previewSiteSlug ) {
+				return navigate( STEPS.ERROR.slug );
+			}
+			return exitFlow(
+				staticOverviewUrl( startedPreview.previewSiteSlug, startedPreview.importSessionId ),
+				true
+			);
+		};
+
 		const recordSignupComplete = useRecordSignupComplete( flowName );
 		const replace = (
 			to: Parameters< typeof navigate >[ 0 ],
@@ -655,20 +769,7 @@ const siteMigration: FlowV2< typeof initialize > = {
 					recordHostingDetected();
 
 					if ( staticSiteImportable && canUseStaticSiteImport( platform, from ) ) {
-						return exitFlow(
-							addQueryArgs(
-								{
-									from,
-									platform,
-									siteId: hasDestinationSite ? siteId : undefined,
-									siteSlug: hasDestinationSite ? siteSlug : undefined,
-								},
-								withLocale(
-									`/setup/${ STATIC_SITE_IMPORT_FLOW }/${ STEPS.UNIFIED_PLANS.slug }`,
-									locale
-								)
-							)
-						);
+						return navigate( paths.plansPath( { from, platform } ) );
 					}
 
 					if ( hasDestinationSite ) {
@@ -736,7 +837,154 @@ const siteMigration: FlowV2< typeof initialize > = {
 					);
 				}
 
+				case STEPS.STATIC_SITE_IMPORT_PROGRESS.slug: {
+					const from = fromQueryParam || '';
+					switch ( providedDependencies.action ) {
+						// The step goes on showing the move, which the flow keeps for going back to it.
+						case 'started':
+							return set( STEPS.STATIC_SITE_IMPORT_PROGRESS.slug, providedDependencies );
+						case 'migrate':
+							return navigate( paths.siteCheckPath( { from, platform: 'wordpress' } ) );
+						case 'unavailable':
+							return navigate( STEPS.ERROR.slug );
+						// The server won't build a preview, so the customer can still move the site by
+						// buying a plan for it first.
+						case 'preview_failed':
+							return navigate( paths.plansPath( { from, platform: platformQueryParam } ) );
+						// The copied site is on the preview, so the customer picks a plan to keep it. Plans
+						// tells a static import from a migration by the platform, which a link may leave out.
+						case 'finished':
+							return navigate(
+								`${ STEPS.UNIFIED_PLANS.slug }?${ new URLSearchParams(
+									providedDependencies.previewUrl
+										? { platform: platformQueryParam, previewUrl: providedDependencies.previewUrl }
+										: { platform: platformQueryParam }
+								) }`
+							);
+						// The move goes on without the page, and plans is for the preview it's copying onto.
+						case 'continue':
+							return navigate(
+								`${ STEPS.UNIFIED_PLANS.slug }?${ new URLSearchParams( {
+									platform: platformQueryParam,
+								} ) }`
+							);
+					}
+					// The preview's Overview shows how a move ended, and what can be done next.
+					return goToPreviewOverview();
+				}
+
+				case STEPS.STATIC_SITE_IMPORT_READING.slug: {
+					const from = fromQueryParam || '';
+					// Past identification, which read this source as static, so the check step
+					// takes the WordPress source on to the migration of this destination.
+					if ( providedDependencies.action === 'migrate' ) {
+						return navigate( paths.siteCheckPath( { from, platform: 'wordpress' } ) );
+					}
+					// Without a preview, leaving checkout goes back to plans as before.
+					if ( providedDependencies.action === 'preview_failed' ) {
+						return navigate( STEPS.UNIFIED_PLANS.slug );
+					}
+					const importListPath = paths.siteSetupImportListPath( {
+						siteId: staticDestinationSlug ? siteId : undefined,
+						siteSlug: staticDestinationSlug,
+						from,
+						origin: STEPS.SITE_MIGRATION_IDENTIFY.slug,
+						backToFlow: `/${ flowPath }/${ STEPS.SITE_MIGRATION_IDENTIFY.slug }`,
+					} );
+					// The customer would rather pick one of the content importers for this site.
+					if ( providedDependencies.action === 'choose_importer' ) {
+						return exitFlow( importListPath, true );
+					}
+					if ( providedDependencies.action === 'unavailable' ) {
+						if ( ! staticDestinationSlug ) {
+							return navigate( STEPS.UNIFIED_PLANS.slug );
+						}
+						if ( isPlatformImportable( platformQueryParam ) && from ) {
+							return exitFlow(
+								getFullImporterUrl( platformQueryParam, staticDestinationSlug, from ),
+								true
+							);
+						}
+						return exitFlow( importListPath, true );
+					}
+
+					const { importSessionId, previewSiteSlug } = providedDependencies;
+					// A preview is built to take the import, so its Overview tracks it from here.
+					const overviewSlug =
+						previewSiteSlug || ( isStaticDestinationPaid ? staticDestinationSlug : '' );
+					// A site this move's checkout created goes live once the move lands on it. An
+					// existing site keeps the visibility its owner chose.
+					const launch =
+						! previewSiteSlug && urlQueryParams.get( 'newSite' ) === '1' ? true : undefined;
+					if ( overviewSlug ) {
+						return exitFlow(
+							staticOverviewUrl( overviewSlug, importSessionId, { launch } ),
+							true
+						);
+					}
+
+					return navigate(
+						`${ STEPS.UNIFIED_PLANS.slug }?importSessionId=${ encodeURIComponent( importSessionId ) }`,
+						undefined,
+						true
+					);
+				}
+
 				case STEPS.UNIFIED_PLANS.slug: {
+					if ( isStaticImport ) {
+						// The preview already holds the copied site: skipping opens its homepage through the
+						// share link, which gets past Coming Soon, or its Overview without one.
+						if ( providedDependencies?.action === 'skip_plan' ) {
+							const previewUrl = urlQueryParams.get( 'previewUrl' );
+							if ( previewUrl && /^https:\/\//i.test( previewUrl ) ) {
+								return window.location.replace( previewUrl );
+							}
+							return goToPreviewOverview();
+						}
+						const planCartItem = providedDependencies?.cartItems?.[ 0 ];
+						if ( ! planCartItem?.product_slug ) {
+							return navigate( STEPS.ERROR.slug, { errorReason: 'no_plan_selected' } );
+						}
+						// The plan is for the preview, which already holds the copied site.
+						if ( startedPreview?.previewSiteSlug ) {
+							return goToCheckout( {
+								flowName: flowPath,
+								stepName: STEPS.UNIFIED_PLANS.slug,
+								siteSlug: startedPreview.previewSiteSlug,
+								plan: planCartItem.product_slug,
+								destination: staticOverviewUrl(
+									startedPreview.previewSiteSlug,
+									startedPreview.importSessionId
+								),
+								cancelDestination: staticStepUrl( STEPS.UNIFIED_PLANS.slug ),
+							} );
+						}
+						setPlanCartItem( planCartItem );
+						if ( staticDestinationSlug ) {
+							return goToCheckout( {
+								flowName: flowPath,
+								stepName: STEPS.UNIFIED_PLANS.slug,
+								siteSlug: staticDestinationSlug,
+								plan: planCartItem.product_slug,
+								destination: staticStepUrl( STEPS.STATIC_SITE_IMPORT_READING.slug ),
+								cancelDestination: staticStepUrl( STEPS.UNIFIED_PLANS.slug ),
+							} );
+						}
+						return goToUnifiedCheckout( {
+							flowName: flowPath,
+							plan: planCartItem.product_slug,
+							userIsLoggedIn: isLoggedIn,
+							// The pending page resolves the literal placeholder from the purchase receipt.
+							destination: `${ staticStepUrl( STEPS.STATIC_SITE_IMPORT_READING.slug, {
+								newSite: '1',
+							} ) }&siteId=:siteId`,
+							// Leaving checkout builds a preview of the import instead of returning to plans.
+							cancelDestination: staticStepUrl( STEPS.STATIC_SITE_IMPORT_READING.slug, {
+								checkoutExit: '1',
+							} ),
+							siteIntent: Onboard.SiteIntent.SiteMigration,
+						} );
+					}
 					if ( ! isReprintSource ) {
 						return navigate( STEPS.SITE_MIGRATION_IDENTIFY.slug );
 					}
@@ -1196,6 +1444,12 @@ const siteMigration: FlowV2< typeof initialize > = {
 					( currentStep === STEPS.UNIFIED_PLANS.slug || currentStep === STEPS.PICK_SITE.slug ) ) )
 		) {
 			goBack = () => navigateHistory( -1 );
+		} else if (
+			isStaticImport &&
+			( currentStep === STEPS.UNIFIED_PLANS.slug ||
+				currentStep === STEPS.STATIC_SITE_IMPORT_READING.slug )
+		) {
+			goBack = () => navigate( paths.identifyPath( { from: fromQueryParam } ) );
 		} else if ( currentStep === STEPS.IMPORT_LIST.slug ) {
 			goBack = () => replace( STEPS.SITE_MIGRATION_IDENTIFY.slug );
 		} else if (

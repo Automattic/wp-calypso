@@ -2,7 +2,7 @@ import { getStaticSiteImportErrorCode } from '@automattic/api-core';
 import { createStaticSiteImportSessionMutation } from '@automattic/api-queries';
 import { getUrlParts } from '@automattic/calypso-url';
 import { HelpCenter, Onboard, Visibility } from '@automattic/data-stores';
-import { STATIC_SITE_IMPORT_FLOW, Step } from '@automattic/onboarding';
+import { SITE_MIGRATION_FLOW, STATIC_SITE_IMPORT_FLOW, Step } from '@automattic/onboarding';
 import { useMutation } from '@tanstack/react-query';
 import { useDispatch } from '@wordpress/data';
 import { sprintf } from '@wordpress/i18n';
@@ -11,7 +11,7 @@ import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import DocumentHead from 'calypso/components/data/document-head';
 import { dashboardLink } from 'calypso/dashboard/utils/link';
-import { isCheckoutExitPreview } from 'calypso/landing/stepper/declarative-flow/flows/static-site-import-flow/helpers';
+import { isCheckoutExitPreview } from 'calypso/landing/stepper/declarative-flow/flows/site-migration-flow/static-site-import';
 import { SiteComparison } from 'calypso/landing/stepper/declarative-flow/internals/components/site-comparison';
 import { useSiteData } from 'calypso/landing/stepper/hooks/use-site-data';
 import { startWowFunnelSite } from 'calypso/landing/stepper/utils/wow-funnel-site';
@@ -86,9 +86,12 @@ const StaticSiteImportReading: StepType< StaticSiteImportReadingProps > =
 		const sessionId = searchParams.get( 'importSessionId' );
 		const siteId = Number( searchParams.get( 'siteId' ) );
 		// The flow records itself for this tab before sending the user to checkout, where
-		// they already chose this destination.
+		// they already chose this destination. A checkout started before the static import moved
+		// into site-migration still records the old flow's name.
 		const [ isCheckoutReturn ] = useState(
-			() => siteId > 0 && getSignupCompleteFlowName() === STATIC_SITE_IMPORT_FLOW
+			() =>
+				siteId > 0 &&
+				[ SITE_MIGRATION_FLOW, STATIC_SITE_IMPORT_FLOW ].includes( getSignupCompleteFlowName() )
 		);
 		const isNewSite = isCheckoutReturn && searchParams.get( 'newSite' ) === '1';
 		const [ hasConfirmed, setHasConfirmed ] = useState( false );
@@ -115,7 +118,7 @@ const StaticSiteImportReading: StepType< StaticSiteImportReadingProps > =
 			if ( isNewSite ) {
 				recordSignupComplete(
 					{
-						flow: STATIC_SITE_IMPORT_FLOW,
+						flow: SITE_MIGRATION_FLOW,
 						siteId,
 						isNewUser: Boolean( getSignupIsNewUserAndClear( userId ) ),
 						hasCartItems: true,

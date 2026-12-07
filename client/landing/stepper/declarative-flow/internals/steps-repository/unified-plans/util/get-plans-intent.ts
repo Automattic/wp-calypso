@@ -8,7 +8,6 @@ import {
 	ONBOARDING_UNIFIED_FLOW,
 	PLAN_UPGRADE_FLOW,
 	SITE_MIGRATION_FLOW,
-	STATIC_SITE_IMPORT_FLOW,
 } from '@automattic/onboarding';
 import { WOO_HOSTING_SOLUTIONS_REF } from 'calypso/landing/stepper/constants';
 import { playgroundPlansIntent } from '../../playground/lib/plans';
@@ -73,7 +72,6 @@ export function getPlansIntent( flowName: string | null ): PlansIntent | null {
 				: 'plans-upgrade';
 		// Paid plans only: the import is delivered through an Atomic transfer.
 		case SITE_MIGRATION_FLOW:
-		case STATIC_SITE_IMPORT_FLOW:
 			return 'plans-migration';
 		default:
 			return null;

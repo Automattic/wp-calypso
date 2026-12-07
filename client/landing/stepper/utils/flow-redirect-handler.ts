@@ -8,13 +8,16 @@ import {
 	ENTREPRENEUR_FLOW,
 	NEW_HOSTED_SITE_FLOW,
 	ONBOARDING_FLOW,
+	SITE_MIGRATION_FLOW,
+	STATIC_SITE_IMPORT_FLOW,
+	STATIC_SITE_IMPORT_PREVIEW_FLOW,
 	WRITE_FLOW,
 } from '@automattic/onboarding';
 import { recordTracksEvent } from 'calypso/lib/analytics/tracks';
 
 type RedirectRule = {
 	flow: string;
-	to: string | ( ( searchParams: URLSearchParams ) => string );
+	to: string | ( ( searchParams: URLSearchParams, pathname: string ) => string );
 	shouldRedirect?: ( searchParams: URLSearchParams, pathname: string ) => boolean;
 	// Query args set on the destination, replacing any incoming value of the same name.
 	query?: Record< string, string >;
@@ -87,6 +90,37 @@ const ENTREPRENEUR_REDIRECT: RedirectRule = {
 	replace: true,
 };
 
+// Site migration routes every source by what the URL analyzer finds, including the static site
+// imports these flows ran. Their links and checkout returns land on the same steps there.
+const siteMigrationStep = ( step: string ) => `/setup/${ SITE_MIGRATION_FLOW }/${ step }:lang?`;
+
+const STATIC_SITE_IMPORT_REDIRECT: RedirectRule = {
+	flow: STATIC_SITE_IMPORT_FLOW,
+	to: ( searchParams, pathname ) => {
+		const platform = searchParams.get( 'platform' );
+		if ( ! searchParams.get( 'from' ) || ! platform || platform === 'wordpress' ) {
+			return siteMigrationStep( 'site-migration-identify' );
+		}
+		return siteMigrationStep(
+			pathname.split( '/' )[ 3 ] === 'static-site-import-reading'
+				? 'static-site-import-reading'
+				: 'plans'
+		);
+	},
+	keepAnyLocale: true,
+	replace: true,
+};
+
+const STATIC_SITE_IMPORT_PREVIEW_REDIRECT: RedirectRule = {
+	flow: STATIC_SITE_IMPORT_PREVIEW_FLOW,
+	to: ( searchParams ) =>
+		siteMigrationStep(
+			searchParams.get( 'from' ) ? 'static-site-import-progress' : 'site-migration-identify'
+		),
+	keepAnyLocale: true,
+	replace: true,
+};
+
 // Bare `/home` follows the account's landing-page preference, which may be another site.
 const toSiteHome = ( searchParams: URLSearchParams ) => {
 	const site = searchParams.get( 'siteId' ) || searchParams.get( 'siteSlug' );
@@ -123,6 +157,8 @@ const FLOW_REDIRECTS = [
 	ENTREPRENEUR_PLAYGROUND_IMPORT_REDIRECT,
 	ENTREPRENEUR_PLAYGROUND_STORE_REDIRECT,
 	ENTREPRENEUR_REDIRECT,
+	STATIC_SITE_IMPORT_REDIRECT,
+	STATIC_SITE_IMPORT_PREVIEW_REDIRECT,
 	...REMOVED_TAILORED_FLOWS,
 ];
 
@@ -159,7 +195,8 @@ const redirectPathIfNecessary = ( pathname: string, search: string ) => {
 	}
 
 	// Replace the ":lang?" placeholder in the "to" field with the matched language or empty string if not present
-	const to = typeof route.to === 'function' ? route.to( searchParams ) : route.to;
+	const to =
+		typeof route.to === 'function' ? route.to( searchParams, normalizedPathname ) : route.to;
 	const redirectUrl = to.replace( ':lang?', lang ? `/${ lang }` : '' );
 
 	// Construct the final URL with search parameters if present

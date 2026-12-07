@@ -49,7 +49,7 @@ const render = (
 ) => {
 	const url = `/setup/static-site-import-reading?${ query }${ siteId ? `&siteId=${ siteId }` : '' }`;
 	if ( afterCheckout ) {
-		setSignupCompleteFlowName( 'static-site-import' );
+		setSignupCompleteFlowName( 'site-migration' );
 	}
 	const submit = vi.fn();
 	renderWithProvider(
@@ -147,6 +147,18 @@ describe( 'StaticSiteImportReading', () => {
 		expect( recordSignupComplete ).not.toHaveBeenCalled();
 	} );
 
+	it( 'still starts the session after a checkout started before the flows merged', async () => {
+		mockApi()
+			.post( '/wpcom/v2/static-site-import-session' )
+			.query( true )
+			.reply( 200, sessionResponse );
+		setSignupCompleteFlowName( 'static-site-import' );
+
+		const submit = render( 'from=busybearscleaning.com&platform=wix', { afterCheckout: false } );
+
+		await waitFor( () => expect( submit ).toHaveBeenCalledWith( continueWithSession ) );
+	} );
+
 	it( 'keeps an HTTP source URL as HTTP', async () => {
 		let postedBody: Record< string, unknown > = {};
 		mockApi()
@@ -181,7 +193,7 @@ describe( 'StaticSiteImportReading', () => {
 		expect( nock.pendingMocks() ).toHaveLength( 0 );
 		expect( recordSignupComplete ).toHaveBeenCalledWith(
 			expect.objectContaining( {
-				flow: 'static-site-import',
+				flow: 'site-migration',
 				siteId: 123,
 				isNewUser: true,
 				planProductSlug: 'business-bundle',

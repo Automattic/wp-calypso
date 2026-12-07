@@ -72,6 +72,7 @@ export const plansPath = buildPathHelper<
 	{
 		queryParams: {
 			from: string;
+			platform?: ImporterPlatform;
 			siteId?: number;
 			siteSlug?: string;
 		};

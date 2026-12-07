@@ -50,5 +50,5 @@ The site is launched **before** checkout, as in legacy `/start/launch-site`. The
 2. Go to `/setup/launch-site?siteSlug=<site>`.
 3. Pick a domain and a paid plan; the site launches and you land in checkout with both in the cart.
 4. Repeat with a new site, skipping the domain and keeping the free plan; the site launches and you land on My Home.
-5. Open the flow for an unpaid preview site, e.g. from `/setup/static-site-import-preview`. On the plans step, **Skip** opens the preview at its `?share=` link, and the site stays unlaunched.
+5. Open the flow for an unpaid preview site, e.g. from `/setup/site-migration/static-site-import-progress?from=<a Wix URL>`. On the plans step, **Skip** opens the preview at its `?share=` link, and the site stays unlaunched.
 6. Open the flow for a site that isn't a preview; the plans step has no **Skip** button.
