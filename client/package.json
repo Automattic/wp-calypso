@@ -214,7 +214,7 @@
 		"to-title-case": "^1.0.0",
 		"tracekit": "^0.4.5",
 		"tus-js-client": "2.3.2",
-		"ua-parser-js": "^0.7.22",
+		"ua-parser-js": "^0.7.42",
 		"uplot": "^1.6.32",
 		"uplot-react": "^1.1.4",
 		"use-debounce": "^10.0.6",

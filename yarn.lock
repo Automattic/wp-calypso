@@ -14346,7 +14346,7 @@ __metadata:
     tracekit: "npm:^0.4.5"
     tus-js-client: "npm:2.3.2"
     typescript: "npm:@typescript/typescript6@^6.0.2"
-    ua-parser-js: "npm:^0.7.22"
+    ua-parser-js: "npm:^0.7.42"
     uplot: "npm:^1.6.32"
     uplot-react: "npm:^1.1.4"
     use-debounce: "npm:^10.0.6"
@@ -28124,10 +28124,12 @@ __metadata:
   languageName: node
   linkType: hard
 
-"ua-parser-js@npm:^0.7.18, ua-parser-js@npm:^0.7.22":
-  version: 0.7.38
-  resolution: "ua-parser-js@npm:0.7.38"
-  checksum: 10c0/da963eae1618f0c60d0812851a4d478fb8bb127ee6e5c566b8dac27eeb25757d818d9ade2c312d73018f2bb3c3e629d26c066fcda3cb9d55a31289c9566198df
+"ua-parser-js@npm:^0.7.18, ua-parser-js@npm:^0.7.42":
+  version: 0.7.42
+  resolution: "ua-parser-js@npm:0.7.42"
+  bin:
+    ua-parser-js: script/cli.js
+  checksum: 10c0/7b8dae590884bd00f84d488693b9986cae438f0532c2637ac1b7364a953e9895db8780d71fcdac312c8892081a31a0064b641cdc1b4bf2112dc2958f343f5bd3
   languageName: node
   linkType: hard
 
