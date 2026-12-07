@@ -152,7 +152,7 @@ function TaxNotCalculatedLineItem() {
 
 function CheckoutSummaryPriceList() {
 	const cartKey = useCheckoutCartKey();
-	const { responseCart } = useShoppingCart( cartKey );
+	const { responseCart, removeCoupon } = useShoppingCart( cartKey );
 	const creditsLineItem = getCreditsLineItemFromCart( responseCart );
 	const taxLineItems = getTaxBreakdownLineItemsFromCart( responseCart );
 	const totalLineItem = getTotalLineItemFromCart( responseCart );
@@ -174,6 +174,7 @@ function CheckoutSummaryPriceList() {
 			<ProductsAndCostOverridesList
 				responseCart={ responseCart }
 				isCartUpdating={ isCartUpdating }
+				removeCoupon={ hasWpcomGiftProduct( responseCart ) ? removeCoupon : undefined }
 			/>
 			<CheckoutSummaryAmountWrapper className="wp-checkout-order-summary__amount-wrapper">
 				<CheckoutSubtotalSection className="wp-checkout-order-summary__subtotal-section">

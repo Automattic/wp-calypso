@@ -747,9 +747,11 @@ function MergedProductAndCostOverridesList( {
 export function ProductsAndCostOverridesList( {
 	responseCart,
 	isCartUpdating,
+	removeCoupon,
 }: {
 	responseCart: ResponseCart;
 	isCartUpdating?: boolean;
+	removeCoupon?: RemoveCouponFromCart;
 } ) {
 	// Bundle grouping is gated behind the `domain-bundling` feature flag. When off,
 	// every product renders on its own line exactly as before.
@@ -790,7 +792,7 @@ export function ProductsAndCostOverridesList( {
 					/>
 				);
 			} ) }
-			<CouponCostOverride responseCart={ responseCart } />
+			<CouponCostOverride responseCart={ responseCart } removeCoupon={ removeCoupon } />
 		</ProductsAndCostOverridesListWrapper>
 	);
 }

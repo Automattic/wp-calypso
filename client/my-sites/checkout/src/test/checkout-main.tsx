@@ -561,6 +561,23 @@ describe( 'CheckoutMain', () => {
 		expect( screen.queryByText( 'Your order' ) ).not.toBeInTheDocument();
 	} );
 
+	it( 'lets a gift checkout remove its coupon from the summary', async () => {
+		const giftPlan = {
+			...planWithoutDomain,
+			extra: { ...planWithoutDomain.extra, isWpcomGiftSitelessCheckout: true },
+		};
+		render(
+			<MockCheckout
+				initialCart={ initialCart }
+				setCart={ mockSetCartEndpoint }
+				cartChanges={ { products: [ giftPlan ] } }
+				additionalProps={ { couponCode: 'MYCOUPONCODE', coupon_savings_total_integer: 10 } }
+			/>
+		);
+
+		expect( await screen.findByLabelText( 'Remove coupon' ) ).toBeInTheDocument();
+	} );
+
 	it( 'does not show the gift version of the page for other checkouts', async () => {
 		render(
 			<MockCheckout
