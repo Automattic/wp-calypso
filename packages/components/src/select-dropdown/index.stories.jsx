@@ -30,7 +30,7 @@ export default {
 				type: {
 					summary: 'array',
 					detail:
-						'Array< { value: string; label: string | node; path?: string; icon?: element; secondaryIcon?: element; count?: number } >',
+						'Array< { value: string; label: string | node; path?: string; icon?: element; secondaryIcon?: element; count?: number } | { label: string | node; isLabel: true } | null | false >',
 				},
 				defaultValue: { summary: '[]' },
 			},
