@@ -166,6 +166,47 @@ describe( 'Site migration flow: static site import', () => {
 		}
 	);
 
+	describe( 'confirmation', () => {
+		it( 'continues a confirmed source to plans and remembers the confirmation', () => {
+			const destination = runNavigation( {
+				from: STEPS.SITE_MIGRATION_CHECK,
+				dependencies: { action: 'continue', ...SOURCE },
+				query: { ...SOURCE, ...SITE },
+			} );
+
+			expect( destination ).toMatchDestination( { step: STEPS.UNIFIED_PLANS, query: SOURCE } );
+			expect( flowState.staticSiteImportConfirmed ).toEqual( {
+				from: SOURCE.from,
+				siteId: SITE.siteId,
+			} );
+		} );
+
+		it( 'hands a recognized platform on to plans without recording a confirmation', () => {
+			const destination = runNavigation( {
+				from: STEPS.SITE_MIGRATION_CHECK,
+				dependencies: { action: 'continue', ...SOURCE, skippedConfirmation: true },
+				query: SOURCE,
+			} );
+
+			expect( destination ).toMatchDestination( { step: STEPS.UNIFIED_PLANS, query: SOURCE } );
+			expect( flowState ).not.toHaveProperty( 'staticSiteImportConfirmed' );
+		} );
+
+		it( 'skips reading’s confirmation only for the source and destination confirmed', () => {
+			flowState.staticSiteImportConfirmed = { from: SOURCE.from, siteId: SITE.siteId };
+			const readingProps = ( query ) =>
+				renderStepsProps( `/reading?${ new URLSearchParams( query ) }` )[
+					STEPS.STATIC_SITE_IMPORT_READING.slug
+				];
+
+			expect( readingProps( { ...SOURCE, ...SITE } ).confirmed ).toBe( true );
+			const otherSite = { ...SOURCE, siteId: '7', siteSlug: 'other.example.com' };
+			expect( readingProps( otherSite ).confirmed ).toBe( false );
+			const otherSource = { ...SITE, from: 'other.example.com', platform: 'wix' };
+			expect( readingProps( otherSource ).confirmed ).toBe( false );
+		} );
+	} );
+
 	describe( 'plans', () => {
 		it( 'shows the static import grid for a static source, and the migration grid otherwise', () => {
 			const staticPlans = renderStepsProps( `/plans?${ new URLSearchParams( SOURCE ) }` ).plans;

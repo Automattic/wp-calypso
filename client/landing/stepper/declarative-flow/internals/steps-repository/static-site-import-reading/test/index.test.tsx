@@ -129,6 +129,23 @@ describe( 'StaticSiteImportReading', () => {
 		expect( submit ).not.toHaveBeenCalled();
 	} );
 
+	it( 'starts without asking again once the customer confirmed earlier in the flow', async () => {
+		mockApi()
+			.post( '/wpcom/v2/static-site-import-session' )
+			.query( true )
+			.reply( 200, sessionResponse );
+
+		const submit = render( 'from=busybearscleaning.com&platform=wix', {
+			afterCheckout: false,
+			props: { confirmed: true },
+		} );
+
+		await waitFor( () => expect( submit ).toHaveBeenCalledWith( continueWithSession ) );
+		expect(
+			screen.queryByRole( 'button', { name: 'Import into this site' } )
+		).not.toBeInTheDocument();
+	} );
+
 	it( 'starts a session for the HTTPS source URL after checkout for an existing site', async () => {
 		let postedBody: Record< string, unknown > = {};
 		mockApi()

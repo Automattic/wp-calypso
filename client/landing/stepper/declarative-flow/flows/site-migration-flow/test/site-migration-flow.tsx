@@ -900,10 +900,7 @@ describe( 'Site Migration Flow', () => {
 						'https://example.com'
 					);
 					let expectedPath = '/site-migration/sitePicker';
-					if ( staticSiteImport ) {
-						expectedPath = '/site-migration/plans';
-					}
-					if ( platform === 'wordpress' ) {
+					if ( staticSiteImport || platform === 'wordpress' ) {
 						expectedPath = '/site-migration/site-migration-check';
 					}
 					expect( destination.pathname ).toBe( expectedPath );
@@ -1584,7 +1581,7 @@ describe( 'Site Migration Flow', () => {
 					);
 				} );
 
-				it( 'continues a non-WordPress source to static site import plans in this flow', () => {
+				it( 'sends a non-WordPress source to the check step, like a WordPress one', () => {
 					const destination = runNavigation( {
 						from: STEPS.SITE_MIGRATION_IDENTIFY,
 						dependencies: {
@@ -1596,14 +1593,14 @@ describe( 'Site Migration Flow', () => {
 					} );
 
 					expect( destination ).toMatchDestination( {
-						step: STEPS.UNIFIED_PLANS,
+						step: STEPS.SITE_MIGRATION_CHECK,
 						query: { from: 'https://site-to-be-migrated.com', platform: 'wix' },
 					} );
 					expect( window.location.assign ).not.toHaveBeenCalled();
 				} );
 
 				it.each( [ 'squarespace', 'medium', 'substack' ] )(
-					'sends importable %s sources to static site import plans',
+					'sends importable %s sources to the check step with the destination',
 					( platform ) => {
 						const destination = runNavigation( {
 							from: STEPS.SITE_MIGRATION_IDENTIFY,
@@ -1617,7 +1614,7 @@ describe( 'Site Migration Flow', () => {
 						} );
 
 						expect( destination ).toMatchDestination( {
-							step: STEPS.UNIFIED_PLANS,
+							step: STEPS.SITE_MIGRATION_CHECK,
 							query: { from: 'https://site-to-be-migrated.com', platform },
 						} );
 					}

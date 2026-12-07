@@ -17,6 +17,14 @@ export type StepperMiscellaneousFields = Partial< {
 	 * to it shows the form instead of checking again.
 	 */
 	migrationArrivalChecked: boolean;
+	/**
+	 * The static site import source and destination the customer confirmed on the check step, so the
+	 * reading step doesn't ask again. A destination of 0 is a new site.
+	 */
+	staticSiteImportConfirmed: {
+		from: string;
+		siteId: number;
+	};
 	migrationHandoff: {
 		siteId: number;
 		siteSlug: string;

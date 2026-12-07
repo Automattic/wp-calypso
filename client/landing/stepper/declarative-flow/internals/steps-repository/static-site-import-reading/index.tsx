@@ -64,6 +64,8 @@ type StaticSiteImportReadingProps = {
 		buildPreview?: boolean;
 		/** A move this step started before, such as before going back, to resume instead of starting another. */
 		startedImport?: Extract< StaticSiteImportReadingSubmits, { action: 'continue' } >;
+		/** The customer already confirmed importing into this destination, earlier in the flow. */
+		confirmed?: boolean;
 	};
 	submits: StaticSiteImportReadingSubmits;
 };
@@ -74,6 +76,7 @@ const StaticSiteImportReading: StepType< StaticSiteImportReadingProps > =
 		sourceUrl: sourceProp,
 		buildPreview,
 		startedImport,
+		confirmed = false,
 	} ) {
 		const { __ } = useI18n();
 		const { setShowHelpCenter } = useDispatch( HELP_CENTER_STORE );
@@ -97,7 +100,7 @@ const StaticSiteImportReading: StepType< StaticSiteImportReadingProps > =
 		const [ hasConfirmed, setHasConfirmed ] = useState( false );
 		// A preview site is built to take the import, so there is nothing to confirm.
 		const isPreview = Boolean( buildPreview ) || isCheckoutExitPreview( searchParams );
-		const needsConfirmation = ! isPreview && ! isCheckoutReturn && ! hasConfirmed;
+		const needsConfirmation = ! isPreview && ! isCheckoutReturn && ! confirmed && ! hasConfirmed;
 
 		const { mutate: createSession, error } = useMutation( createStaticSiteImportSessionMutation() );
 

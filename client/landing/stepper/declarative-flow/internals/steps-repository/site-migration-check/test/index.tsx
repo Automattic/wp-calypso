@@ -519,4 +519,71 @@ describe( 'SiteMigrationCheck', () => {
 		await userEvent.click( button );
 		expect( submit ).not.toHaveBeenCalled();
 	} );
+
+	describe( 'a source for the static site import', () => {
+		const renderStaticSource = ( platform: string, props = {} ) => {
+			const submit = vi.fn();
+			renderStep(
+				<SiteMigrationCheck
+					{ ...mockStepProps( { navigation: { submit } } ) }
+					isStaticSiteImport
+					{ ...props }
+				/>,
+				{
+					initialEntry: `/site-migration-check?from=https://example.com&platform=${ platform }`,
+				}
+			);
+			return submit;
+		};
+
+		it( 'hands a recognized platform on without asking, for a new site', () => {
+			const submit = renderStaticSource( 'wix' );
+
+			expect( submit ).toHaveBeenCalledTimes( 1 );
+			expect( submit ).toHaveBeenCalledWith( {
+				action: 'continue',
+				from: 'https://example.com',
+				platform: 'wix',
+				skippedConfirmation: true,
+			} );
+			expect( screen.queryByRole( 'button', { name: 'Continue' } ) ).not.toBeInTheDocument();
+		} );
+
+		it( 'asks before replacing a picked destination', async () => {
+			const submit = renderStaticSource( 'wix', {
+				destinationSiteSlug: 'destination.wordpress.com',
+				destinationSiteUrl: 'https://destination.wordpress.com',
+			} );
+
+			expect( submit ).not.toHaveBeenCalled();
+			expect( screen.getByText( 'Everything on this site will be replaced.' ) ).toBeVisible();
+			await userEvent.click( screen.getByRole( 'button', { name: 'Replace and continue' } ) );
+			expect( submit ).toHaveBeenCalledWith( {
+				action: 'continue',
+				from: 'https://example.com',
+				platform: 'wix',
+			} );
+		} );
+
+		it( 'asks before importing a platform the analyzer didn’t recognize', async () => {
+			const submit = renderStaticSource( 'unknown' );
+
+			expect( submit ).not.toHaveBeenCalled();
+			await userEvent.click( screen.getByRole( 'button', { name: 'Continue' } ) );
+			expect( submit ).toHaveBeenCalledWith( {
+				action: 'continue',
+				from: 'https://example.com',
+				platform: 'unknown',
+			} );
+		} );
+
+		it( 'sends the source back to the address step when the flow can’t import it', () => {
+			const submit = vi.fn();
+			renderStep( <SiteMigrationCheck { ...mockStepProps( { navigation: { submit } } ) } />, {
+				initialEntry: '/site-migration-check?from=https://example.com&platform=wix',
+			} );
+
+			expect( submit ).toHaveBeenCalledWith( { action: 'back' } );
+		} );
+	} );
 } );

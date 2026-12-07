@@ -292,6 +292,7 @@ const siteMigration: FlowV2< typeof initialize > = {
 			flowState.get( STEPS.STATIC_SITE_IMPORT_PROGRESS.slug ),
 			query.get( 'from' )
 		);
+		const confirmedImport = flowState.get( 'staticSiteImportConfirmed' );
 		return {
 			importList: {
 				allowAutomaticDetection: true,
@@ -321,6 +322,7 @@ const siteMigration: FlowV2< typeof initialize > = {
 					query.get( 'action' ) !== 'import',
 			},
 			'site-migration-check': {
+				isStaticSiteImport: isStaticSiteImportSource( query ),
 				copySiteEligibility,
 				canUseAsDestination: ! isLoadingSource && canUseAsMigrationDestination( sourceSite ),
 				destinationSiteSlug: hasDestination ? siteSlug : undefined,
@@ -356,6 +358,14 @@ const siteMigration: FlowV2< typeof initialize > = {
 						isInSignup: ! hasDestination,
 						defaultInterval: 'yearly',
 					},
+			[ STEPS.STATIC_SITE_IMPORT_READING.slug ]: {
+				// The customer already confirmed this source and destination on the check step.
+				confirmed:
+					!! confirmedImport &&
+					normalizeSource( confirmedImport.from ) ===
+						normalizeSource( query.get( 'from' ) || '' ) &&
+					confirmedImport.siteId === siteId,
+			},
 			[ STEPS.STATIC_SITE_IMPORT_PROGRESS.slug ]: {
 				from: query.get( 'from' ) || '',
 				// Going back to this step picks up the move it started, rather than copying the site again.
@@ -637,22 +647,30 @@ const siteMigration: FlowV2< typeof initialize > = {
 			switch ( slug ) {
 				case STEPS.SITE_MIGRATION_IDENTIFY.slug:
 				case STEPS.SITE_MIGRATION_CHECK.slug: {
-					const { from, platform, action, host, isWpcom, staticSiteImportable } =
-						providedDependencies as {
-							from: string;
-							platform: ImporterPlatform;
-							action:
-								| SiteMigrationIdentifyAction
-								| 'back'
-								| 'select-existing-site'
-								| 'copy-site'
-								| 'transfer-domain'
-								| 'get-access'
-								| 'use-as-destination';
-							host?: string;
-							isWpcom?: boolean;
-							staticSiteImportable?: boolean;
-						};
+					const {
+						from,
+						platform,
+						action,
+						host,
+						isWpcom,
+						staticSiteImportable,
+						skippedConfirmation,
+					} = providedDependencies as {
+						from: string;
+						platform: ImporterPlatform;
+						action:
+							| SiteMigrationIdentifyAction
+							| 'back'
+							| 'select-existing-site'
+							| 'copy-site'
+							| 'transfer-domain'
+							| 'get-access'
+							| 'use-as-destination';
+						host?: string;
+						isWpcom?: boolean;
+						staticSiteImportable?: boolean;
+						skippedConfirmation?: boolean;
+					};
 					if ( slug === STEPS.SITE_MIGRATION_IDENTIFY.slug && ! get( 'migrationArrivalChecked' ) ) {
 						queryClient.setQueryData< Partial< FlowStateManifest > >( queryKey, ( state ) => ( {
 							...state,
@@ -707,6 +725,26 @@ const siteMigration: FlowV2< typeof initialize > = {
 					) {
 						clearSavedSourceAddress();
 						return replace( paths.identifyPath( { from: '', host: '' } ) );
+					}
+					// The check step confirmed the source, or handed a recognized platform straight on, so
+					// the static site import takes it from plans. A handoff replaces the check step, so
+					// Back from plans returns to the address rather than to a step that hands on again.
+					if (
+						slug === STEPS.SITE_MIGRATION_CHECK.slug &&
+						action === 'continue' &&
+						canUseStaticSiteImport( platform, from )
+					) {
+						if ( ! skippedConfirmation ) {
+							set( 'staticSiteImportConfirmed', {
+								from,
+								siteId: hasSite( siteId, siteSlug ) ? siteId : 0,
+							} );
+						}
+						return navigate(
+							paths.plansPath( { from, platform } ),
+							undefined,
+							!! skippedConfirmation
+						);
 					}
 					if (
 						slug === STEPS.SITE_MIGRATION_CHECK.slug &&
@@ -768,8 +806,11 @@ const siteMigration: FlowV2< typeof initialize > = {
 					}
 					recordHostingDetected();
 
+					// Every source goes through the check step, which confirms it or hands it on.
 					if ( staticSiteImportable && canUseStaticSiteImport( platform, from ) ) {
-						return navigate( paths.plansPath( { from, platform } ) );
+						return navigate(
+							paths.siteCheckPath( { from, platform, host: host ?? '', isWpcom: false } )
+						);
 					}
 
 					if ( hasDestinationSite ) {
