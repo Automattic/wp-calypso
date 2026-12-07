@@ -50,6 +50,9 @@ $gray-700: #646970;
 			width: 100%;
 			min-width: 0;
 			box-sizing: border-box;
+			// Its "(opens in a new tab)" text is positioned absolutely. Without this, the text escaped the
+			// collapsed Sources list and left empty space below it in the chat.
+			position: relative;
 
 			svg {
 				color: $gray-700;

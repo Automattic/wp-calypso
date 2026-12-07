@@ -1,5 +1,5 @@
 /**
- * @jest-environment node
+ * @vitest-environment node
  */
 import path from 'path';
 import express from 'express';
@@ -70,6 +70,23 @@ describe( 'assets middleware', () => {
 		expect( body ).toEqual( {
 			manifests: [],
 			entryMain: { js: [ '/client/boot/app.js' ], 'css.ltr': [], 'css.rtl': [] },
+		} );
+	} );
+
+	test( 'treats stylesheets served from source, with a query, as CSS', async () => {
+		mockFs( {} );
+		const app = express();
+		app.set( 'assets-provider', () => ( {
+			manifests: [],
+			assets: { 'entry-main': [ '/client/style.scss?direct', '/client/boot/app.js' ] },
+		} ) );
+
+		const { body } = await requestAssets( app );
+
+		expect( body.entryMain ).toEqual( {
+			js: [ '/client/boot/app.js' ],
+			'css.ltr': [ '/client/style.scss?direct' ],
+			'css.rtl': [],
 		} );
 	} );
 } );

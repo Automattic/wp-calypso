@@ -28,7 +28,8 @@ export const toNamePulseTracksSuggestion = (
 		NamePulseDomainResult,
 		'domain_name' | 'source' | 'is_premium' | 'cost' | 'raw_price' | 'currency_code'
 	>,
-	position: number
+	position: number,
+	priceRule: DomainPriceRule
 ): DomainSuggestion & { position: number; price_rule: DomainPriceRule } => ( {
 	domain_name: result.domain_name,
 	cost: result.cost ?? '',
@@ -43,7 +44,7 @@ export const toNamePulseTracksSuggestion = (
 	vendor: getNamePulseTracksVendor( result.source ),
 	...( result.is_premium ? { is_premium: true as const } : {} ),
 	position,
-	price_rule: DomainPriceRule.PRICE,
+	price_rule: priceRule,
 } );
 
 export const getNamePulseRenderTracksProps = (

@@ -1,29 +1,28 @@
-/**
- * @jest-environment jsdom
- */
 import { recordTracksEvent } from '@automattic/calypso-analytics';
 import { act, render, screen } from '@testing-library/react';
 import { useEffect } from 'react';
+import { type Mock, vi } from 'vitest';
 import { OdieAssistantProvider, useOdieAssistantContext } from '../index';
 import type { CheckoutSupportVariation } from '@automattic/data-stores';
 
 let mockCheckoutSupportVariation: CheckoutSupportVariation | undefined;
 let mockOdieBotNameSlug: string | undefined;
+let mockSupportInteraction: { bot_slug: string } | undefined;
 
-jest.mock( '@automattic/data-stores', () => ( {
+vi.mock( '@automattic/data-stores', () => ( {
 	HelpCenter: { register: () => 'automattic/help-center' },
 } ) );
 
-jest.mock( '@automattic/zendesk-client', () => ( {
+vi.mock( '@automattic/zendesk-client', () => ( {
 	isTestModeEnvironment: () => false,
 } ) );
 
-jest.mock( '@automattic/calypso-analytics', () => ( {
-	recordTracksEvent: jest.fn(),
+vi.mock( '@automattic/calypso-analytics', () => ( {
+	recordTracksEvent: vi.fn(),
 	withSiteContext: ( properties: Record< string, unknown > ) => properties,
 } ) );
 
-jest.mock( '@wordpress/data', () => ( {
+vi.mock( '@wordpress/data', () => ( {
 	useSelect: ( selector: ( select: unknown ) => unknown ) =>
 		selector( () => ( {
 			getOdieBotNameSlug: () => mockOdieBotNameSlug,
@@ -33,18 +32,22 @@ jest.mock( '@wordpress/data', () => ( {
 		} ) ),
 } ) );
 
-jest.mock( 'react-router-dom', () => ( {
-	useNavigate: () => jest.fn(),
+vi.mock( 'react-router-dom', () => ( {
+	useNavigate: () => vi.fn(),
+} ) );
+
+vi.mock( '../../data/use-current-support-interaction', () => ( {
+	useCurrentSupportInteraction: () => ( { data: mockSupportInteraction } ),
 } ) );
 
 // Arguments: whether Zendesk chats can be loaded, and whether that is still being checked.
-const mockUseGetCombinedChat = jest.fn< object, [ boolean, boolean ] >( () => ( {
+const mockUseGetCombinedChat = vi.fn< ( ...args: [ boolean, boolean ] ) => object >( () => ( {
 	mainChatState: { messages: [] },
-	setMainChatState: jest.fn(),
+	setMainChatState: vi.fn(),
 	isLoadingZendeskHistory: false,
 } ) );
 
-jest.mock( '../../hooks', () => ( {
+vi.mock( '../../hooks', () => ( {
 	useGetCombinedChat: ( canConnectToZendesk: boolean, isLoadingCanConnectToZendesk: boolean ) =>
 		mockUseGetCombinedChat( canConnectToZendesk, isLoadingCanConnectToZendesk ),
 } ) );
@@ -106,12 +109,13 @@ describe( 'OdieAssistantProvider – Odie events', () => {
 		);
 
 	beforeEach( () => {
-		jest.clearAllMocks();
+		vi.clearAllMocks();
 	} );
 
 	afterEach( () => {
 		mockCheckoutSupportVariation = undefined;
 		mockOdieBotNameSlug = undefined;
+		mockSupportInteraction = undefined;
 	} );
 
 	it( 'adds the checkout support variation to events from a checkout support chat', () => {
@@ -128,7 +132,7 @@ describe( 'OdieAssistantProvider – Odie events', () => {
 	it( 'leaves the variation out of other events', () => {
 		renderAndSendEvent();
 
-		expect( ( recordTracksEvent as jest.Mock ).mock.calls[ 0 ][ 1 ] ).not.toHaveProperty(
+		expect( ( recordTracksEvent as Mock ).mock.calls[ 0 ][ 1 ] ).not.toHaveProperty(
 			'checkout_support_variation'
 		);
 	} );
@@ -142,6 +146,114 @@ describe( 'OdieAssistantProvider – Odie events', () => {
 			'calypso_odie_test_event',
 			expect.objectContaining( { bot_name_slug: 'automattic-chat-support_a4a' } )
 		);
+	} );
+
+	it( "records the chat's own bot, not the one new chats would get", () => {
+		mockSupportInteraction = { bot_slug: 'wpcom-workflow-support_chat' };
+
+		render(
+			<OdieAssistantProvider
+				newInteractionsBotSlug="wpcom-workflow-support_chat"
+				newLoggedOutInteractionsBotSlug="wpcom-workflow-chat_loggedout"
+				currentUser={ { display_name: 'Me', ID: 20 } }
+			>
+				<EventSender />
+			</OdieAssistantProvider>
+		);
+
+		expect( recordTracksEvent ).toHaveBeenCalledWith(
+			'calypso_odie_test_event',
+			expect.objectContaining( { bot_name_slug: 'wpcom-workflow-support_chat' } )
+		);
+	} );
+
+	it( 'records the legacy bot for an interaction without a slug', () => {
+		mockSupportInteraction = { bot_slug: '' };
+
+		renderAndSendEvent();
+
+		expect( recordTracksEvent ).toHaveBeenCalledWith(
+			'calypso_odie_test_event',
+			expect.objectContaining( { bot_name_slug: 'wpcom-support-chat' } )
+		);
+	} );
+} );
+
+describe( 'OdieAssistantProvider – bot for new chats', () => {
+	const SlugReader = () => {
+		const { newInteractionsBotSlug } = useOdieAssistantContext();
+		return <span data-testid="slug">{ newInteractionsBotSlug }</span>;
+	};
+
+	const renderFor = (
+		currentUser: { display_name: string; ID?: number; email?: string },
+		sectionName?: string
+	) =>
+		render(
+			<OdieAssistantProvider
+				newInteractionsBotSlug="wpcom-workflow-support_chat"
+				newLoggedOutInteractionsBotSlug="wpcom-workflow-chat_loggedout"
+				currentUser={ currentUser }
+				sectionName={ sectionName }
+			>
+				<SlugReader />
+			</OdieAssistantProvider>
+		);
+
+	const slugInUse = () => screen.getByTestId( 'slug' ).textContent;
+
+	afterEach( () => {
+		mockOdieBotNameSlug = undefined;
+	} );
+
+	it( 'sends a sampled user to the Call an HE bot', () => {
+		renderFor( { display_name: 'Me', ID: 20 } );
+
+		expect( slugInUse() ).toBe( 'wpcom-workflow-support_chat_call_an_he' );
+	} );
+
+	it( 'sends an Automattician to the Call an HE bot', () => {
+		renderFor( { display_name: 'Me', ID: 23, email: 'someone@automattic.com' } );
+
+		expect( slugInUse() ).toBe( 'wpcom-workflow-support_chat_call_an_he' );
+	} );
+
+	it( 'keeps a sampled user on the normal bot on checkout', () => {
+		renderFor( { display_name: 'Me', ID: 20 }, 'checkout' );
+
+		expect( slugInUse() ).toBe( 'wpcom-workflow-support_chat' );
+	} );
+
+	it( 'keeps an Automattician on the normal bot on checkout', () => {
+		renderFor( { display_name: 'Me', ID: 23, email: 'someone@automattic.com' }, 'checkout' );
+
+		expect( slugInUse() ).toBe( 'wpcom-workflow-support_chat' );
+	} );
+
+	it( 'sends a sampled user to the Call an HE bot on any other section', () => {
+		renderFor( { display_name: 'Me', ID: 20 }, 'home' );
+
+		expect( slugInUse() ).toBe( 'wpcom-workflow-support_chat_call_an_he' );
+	} );
+
+	it( 'keeps everyone else on the normal bot', () => {
+		renderFor( { display_name: 'Me', ID: 23, email: 'someone@example.com' } );
+
+		expect( slugInUse() ).toBe( 'wpcom-workflow-support_chat' );
+	} );
+
+	it( 'keeps a logged-out user on the normal bot', () => {
+		renderFor( { display_name: 'Me' } );
+
+		expect( slugInUse() ).toBe( 'wpcom-workflow-support_chat' );
+	} );
+
+	it( 'leaves a bot the Help Center chose alone, even for a sampled user', () => {
+		mockOdieBotNameSlug = 'automattic-chat-support_a4a';
+
+		renderFor( { display_name: 'Me', ID: 20 } );
+
+		expect( slugInUse() ).toBe( 'automattic-chat-support_a4a' );
 	} );
 } );
 
@@ -200,7 +312,7 @@ describe( 'OdieAssistantProvider – loading human chats from Zendesk', () => {
 describe( 'OdieAssistantProvider – pending request for a human', () => {
 	const request = {
 		createdFrom: 'automatic_escalation',
-		flags: { isEmergency: false, emergencyType: null, routeToEmail: false },
+		flags: { isEmergency: false, emergencyType: null, routeToEmail: false, isUnknownCharge: false },
 	};
 
 	let setPending: ( value: typeof request | null ) => void = () => {};
@@ -224,7 +336,7 @@ describe( 'OdieAssistantProvider – pending request for a human', () => {
 	const mockChat = ( odieId: number ) =>
 		mockUseGetCombinedChat.mockReturnValue( {
 			mainChatState: { messages: [], odieId },
-			setMainChatState: jest.fn(),
+			setMainChatState: vi.fn(),
 			isLoadingZendeskHistory: false,
 		} );
 
@@ -232,7 +344,7 @@ describe( 'OdieAssistantProvider – pending request for a human', () => {
 		mockUseGetCombinedChat.mockReset();
 		mockUseGetCombinedChat.mockReturnValue( {
 			mainChatState: { messages: [] },
-			setMainChatState: jest.fn(),
+			setMainChatState: vi.fn(),
 			isLoadingZendeskHistory: false,
 		} );
 	} );

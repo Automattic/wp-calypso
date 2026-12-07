@@ -1,9 +1,6 @@
-/**
- * @jest-environment node
- */
 import fs from 'fs';
 import path from 'path';
-import { getAdminSchemes } from '../bin/prepare-sass-assets';
+import { parseAdminSchemes } from '../bin/prepare-sass-assets';
 
 const REPO_ROOT = path.join( __dirname, '..', '..', '..' );
 
@@ -24,7 +21,7 @@ const odysseySchemes = (): string[] => {
 
 const calypsoSchemes = (): string[] =>
 	Object.keys(
-		getAdminSchemes(
+		parseAdminSchemes(
 			fs.readFileSync( require.resolve( '@wordpress/base-styles/_mixins.scss' ), 'utf8' )
 		)
 	).sort();

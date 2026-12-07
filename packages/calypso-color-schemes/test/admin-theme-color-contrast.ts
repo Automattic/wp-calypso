@@ -1,14 +1,11 @@
-/**
- * @jest-environment node
- */
 import fs from 'fs';
 import chroma from 'chroma-js';
-import { getAdminSchemes } from '../bin/prepare-sass-assets';
+import { parseAdminSchemes } from '../bin/prepare-sass-assets';
 
 const MIN_RATIO = 4.5;
 
 const getSchemes = (): Record< string, string > =>
-	getAdminSchemes(
+	parseAdminSchemes(
 		fs.readFileSync( require.resolve( '@wordpress/base-styles/_mixins.scss' ), 'utf8' )
 	);
 

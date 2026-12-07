@@ -1,12 +1,12 @@
 /**
- * @jest-environment jsdom
+ * @vitest-environment jsdom
  */
 import { DotcomPlans, SubscriptionBillPeriod } from '@automattic/api-core';
 import { QueryClient } from '@tanstack/react-query';
 import { waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import MockDate from 'mockdate';
 import nock from 'nock';
+import { vi } from 'vitest';
 import { render as testUtilsRender } from '../../../test-utils';
 import { wpcomLink } from '../../../utils/link';
 import { Plan } from '../index';
@@ -100,11 +100,11 @@ function renderPlan( { site, purchases }: { site: Site; purchases?: Purchase[] }
 }
 
 beforeEach( () => {
-	MockDate.set( NOW );
+	vi.setSystemTime( NOW );
 } );
 
 afterEach( () => {
-	MockDate.reset();
+	vi.useRealTimers();
 } );
 
 describe( '<Plan>', () => {
@@ -414,7 +414,7 @@ describe( '<Plan>', () => {
 		expect( link ).toHaveTextContent( 'Choose a plan' );
 		expect( link ).toHaveAttribute(
 			'href',
-			wpcomLink( '/setup/launch-site?siteSlug=test.wordpress.com' )
+			wpcomLink( '/setup/launch-site?siteSlug=test.wordpress.com&hide_free_plan=1' )
 		);
 		expect( container.textContent ).toContain( 'Preview' );
 		expect( container.textContent ).not.toContain( 'Free' );

@@ -1,13 +1,15 @@
-import { useNavigate, Link } from '@tanstack/react-router';
+import { useNavigate } from '@tanstack/react-router';
 import { Button, __experimentalHStack as HStack } from '@wordpress/components';
 import { __, sprintf, _x } from '@wordpress/i18n';
 import { changePaymentMethodRoute } from '../../app/router/me';
+import RouterLink from '../../components/router-link';
 import {
 	isExpiredWithNoAutoRenewAttemptsLeft,
 	isAkismetFreeProduct,
 	isRemoved,
 	mightStillAutoRenew,
 	isA4ABillingDragonPurchase,
+	isOneTimePurchase,
 } from '../../utils/purchase';
 import { PaymentMethodImage } from './payment-method-image';
 import type { Purchase } from '@automattic/api-core';
@@ -38,6 +40,7 @@ export function PurchasePaymentMethod( {
 
 	if (
 		isRemoved( purchase ) ||
+		isOneTimePurchase( purchase ) ||
 		isExpiredWithNoAutoRenewAttemptsLeft( purchase ) ||
 		( purchase.partner_name && ! isA4ABillingDragonPurchase( purchase ) ) ||
 		isAkismetFreeProduct( purchase ) ||
@@ -49,9 +52,9 @@ export function PurchasePaymentMethod( {
 	if ( ! purchase.is_rechargeable ) {
 		return (
 			<div>
-				<Link to={ changePaymentMethodRoute.fullPath } params={ { purchaseId: purchase.ID } }>
+				<RouterLink to={ changePaymentMethodRoute.fullPath } params={ { purchaseId: purchase.ID } }>
 					{ __( 'Add payment method' ) }
-				</Link>
+				</RouterLink>
 			</div>
 		);
 	}

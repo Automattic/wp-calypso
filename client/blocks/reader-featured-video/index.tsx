@@ -55,10 +55,14 @@ function normalizeEmbedDimensions( embed: VideoEmbed ): VideoEmbed {
 	return embed;
 }
 
+// The card sizes the player itself, so the post's own inline styles, which the card doesn't contain,
+// are dropped.
 function getEmbedHtml( html: string | undefined ) {
-	return html
-		? new DOMParser().parseFromString( html, 'text/html' ).body.firstElementChild?.outerHTML
+	const player = html
+		? new DOMParser().parseFromString( html, 'text/html' ).body.firstElementChild
 		: undefined;
+	player?.removeAttribute( 'style' );
+	return player?.outerHTML;
 }
 
 export default function ReaderFeaturedVideo( {

@@ -2,6 +2,9 @@ import type { HelpCenterFeatureConfig, HelpCenterProduct } from './types';
 
 /** WordPress.com default: all features enabled. */
 const wpcomPreset: HelpCenterFeatureConfig = {
+	aiDisclosureLine: ( __ ) =>
+		/* translators: Tells users they're chatting with AI in the Help Center. "WordPress.com" is the product name; write it the way your language does. */
+		__( 'You’re chatting with AI from WordPress.com Support.', __i18n_text_domain__ ),
 	header: {
 		ellipsisMenu: true,
 	},
@@ -12,6 +15,7 @@ const wpcomPreset: HelpCenterFeatureConfig = {
 		skipSupportStatus: false,
 		zendeskIntegrationKey: null,
 		zendeskConversationTags: [],
+		humanSupportRouting: null,
 	},
 	home: {
 		recentConversations: true,
@@ -43,6 +47,7 @@ const a4aPreset: HelpCenterFeatureConfig = {
 		skipSupportStatus: false,
 		zendeskIntegrationKey: null,
 		zendeskConversationTags: [],
+		humanSupportRouting: null,
 	},
 	home: {
 		recentConversations: false,
@@ -62,8 +67,21 @@ const a4aPreset: HelpCenterFeatureConfig = {
 	},
 };
 
+/**
+ * WooCommerce.com's staging site and local copies, where merchants' requests for a person are
+ * routed for testing before launch (WOOPUBR-2143). They load the same Help Center build as
+ * WooCommerce.com.
+ */
+const WOO_TEST_HOSTS = [ 'staging.woocommerce.com', 'woocommerce.test' ];
+
+const isWooTestSite = () =>
+	typeof window !== 'undefined' && WOO_TEST_HOSTS.includes( window.location.hostname );
+
 /** WooCommerce.com: chat enabled with filtered history, Woo docs instead of dotcom-specific links. */
 const wooPreset: HelpCenterFeatureConfig = {
+	aiDisclosureLine: ( __ ) =>
+		/* translators: Tells users they're chatting with AI in the Help Center. "Woo" is the product name; write it the way your language does. */
+		__( 'You’re chatting with AI from Woo Support.', __i18n_text_domain__ ),
 	header: {
 		ellipsisMenu: true,
 	},
@@ -76,6 +94,8 @@ const wooPreset: HelpCenterFeatureConfig = {
 		zendeskIntegrationKey: 'woo',
 		// Routes the conversation to the Woo queue (Zendesk trigger, WOOPUBR-2382).
 		zendeskConversationTags: [ 'woo_support_flow_help_center' ],
+		// On for testing on the staging site and local copies only. WooCommerce.com gets it at launch.
+		humanSupportRouting: isWooTestSite() ? 'woo' : null,
 	},
 	home: {
 		recentConversations: true,

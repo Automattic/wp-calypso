@@ -192,6 +192,17 @@ const staticSiteImport: FlowV2< typeof initialize > = {
 					if ( providedDependencies.action === 'preview_failed' ) {
 						return navigate( STEPS.UNIFIED_PLANS.slug );
 					}
+					const importListPath = siteSetupImportListPath( {
+						siteId,
+						siteSlug,
+						from,
+						origin: STEPS.SITE_MIGRATION_IDENTIFY.slug,
+						backToFlow: `/${ SITE_MIGRATION_FLOW }/${ STEPS.SITE_MIGRATION_IDENTIFY.slug }`,
+					} );
+					// The customer would rather pick one of the content importers for this site.
+					if ( providedDependencies.action === 'choose_importer' ) {
+						return exitFlow( importListPath );
+					}
 					if ( providedDependencies.action === 'unavailable' ) {
 						if ( ! hasSite ) {
 							return navigate( STEPS.UNIFIED_PLANS.slug );
@@ -199,24 +210,20 @@ const staticSiteImport: FlowV2< typeof initialize > = {
 						if ( isPlatformImportable( platform ) && from ) {
 							return exitFlow( getFullImporterUrl( platform, siteSlug, from ) );
 						}
-						return exitFlow(
-							siteSetupImportListPath( {
-								siteId,
-								siteSlug,
-								from,
-								origin: STEPS.SITE_MIGRATION_IDENTIFY.slug,
-								backToFlow: `/${ SITE_MIGRATION_FLOW }/${ STEPS.SITE_MIGRATION_IDENTIFY.slug }`,
-							} )
-						);
+						return exitFlow( importListPath );
 					}
 
 					const { importSessionId, previewSiteSlug } = providedDependencies;
 					// A preview is built to take the import, so its Overview tracks it from here.
 					const overviewSlug = previewSiteSlug || ( isSiteOnPaidPlan ? siteSlug : '' );
+					// A site this move's checkout created goes live once the move lands on it. An
+					// existing site keeps the visibility its owner chose.
+					const launch =
+						! previewSiteSlug && urlQueryParams.get( 'newSite' ) === '1' ? true : undefined;
 					if ( overviewSlug ) {
 						return exitFlow(
 							addQueryArgs(
-								{ importSessionId, from, platform },
+								{ importSessionId, from, platform, launch },
 								dashboardLink( `/sites/${ overviewSlug }` )
 							)
 						);

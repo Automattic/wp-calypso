@@ -1,39 +1,49 @@
 /**
- * @jest-environment jsdom
+ * @vitest-environment jsdom
  */
 import { FEATURE_BIG_SKY } from '@automattic/calypso-products';
 import { QueryClient } from '@tanstack/react-query';
 import { waitFor } from '@testing-library/react';
+import { type Mock, vi } from 'vitest';
 import { waitForPluginsActive } from 'calypso/landing/stepper/utils/wait-for-plugins-active';
 import { recordTracksEvent } from 'calypso/lib/analytics/tracks';
 import { mockStepProps, renderStep } from '../../test/helpers';
 import PostCheckoutOnboarding from '../post-checkout-onboarding';
 
-const mockGetSite = jest.fn();
-const mockSetPendingAction = jest.fn();
-const mockSetIntentOnSite = jest.fn();
-const mockSetGoalsOnSite = jest.fn();
+const mockGetSite = vi.fn();
+const mockSetPendingAction = vi.fn();
+const mockSetIntentOnSite = vi.fn();
+const mockSetGoalsOnSite = vi.fn();
+const mockSaveSiteSettings = vi.fn();
+const mockWaitForLatestSiteData = vi.fn( async () => {} );
 const mockOnboardState = { intent: '', goals: [] as string[] };
 const mockSiteTransferStatus = { isTransferring: false };
 
 // A spread would read every export while these modules are still loading (both are required back
 // through their own dependencies), so override the exports lazily.
-const withOverrides = ( actual: Record< string, unknown >, overrides: Record< string, unknown > ) =>
-	new Proxy( actual, {
-		get: ( target, key: string ) => ( key in overrides ? overrides[ key ] : target[ key ] ),
-	} );
-
-jest.mock( '@automattic/api-queries', () =>
-	withOverrides( jest.requireActual( '@automattic/api-queries' ), {
-		siteBySlugQuery: ( siteSlug: string ) => ( {
-			queryKey: [ 'site-by-slug', siteSlug ],
-			queryFn: () => mockGetSite(),
+const { withOverrides } = vi.hoisted( () => ( {
+	withOverrides: ( actual: Record< string, unknown >, overrides: Record< string, unknown > ) =>
+		new Proxy( actual, {
+			get: ( target, key: string ) => ( key in overrides ? overrides[ key ] : target[ key ] ),
 		} ),
-	} )
+} ) );
+
+vi.mock( '@automattic/api-queries', async () =>
+	withOverrides(
+		await vi.importActual< typeof import( '@automattic/api-queries' ) >(
+			'@automattic/api-queries'
+		),
+		{
+			siteBySlugQuery: ( siteSlug: string ) => ( {
+				queryKey: [ 'site-by-slug', siteSlug ],
+				queryFn: () => mockGetSite(),
+			} ),
+		}
+	)
 );
 
-jest.mock( '@wordpress/data', () =>
-	withOverrides( jest.requireActual( '@wordpress/data' ), {
+vi.mock( '@wordpress/data', async () =>
+	withOverrides( await vi.importActual< typeof import( '@wordpress/data' ) >( '@wordpress/data' ), {
 		// Mirrors the real onboard store's empty state; anything else this tree selects is unset.
 		useSelect: ( selector: ( select: () => unknown ) => unknown ) =>
 			selector(
@@ -50,24 +60,25 @@ jest.mock( '@wordpress/data', () =>
 			setPendingAction: mockSetPendingAction,
 			setIntentOnSite: mockSetIntentOnSite,
 			setGoalsOnSite: mockSetGoalsOnSite,
+			saveSiteSettings: mockSaveSiteSettings,
 		} ),
 	} )
 );
 
-jest.mock( 'calypso/landing/stepper/stores', () => ( {
+vi.mock( 'calypso/landing/stepper/stores', () => ( {
 	ONBOARD_STORE: 'automattic/onboard',
 	SITE_STORE: 'automattic/site',
 } ) );
 
-jest.mock( 'calypso/landing/stepper/hooks/use-site-slug-param', () => ( {
+vi.mock( 'calypso/landing/stepper/hooks/use-site-slug-param', () => ( {
 	useSiteSlugParam: () => 'example.wordpress.com',
 } ) );
 
-jest.mock( 'calypso/landing/stepper/hooks/use-marketplace-theme-products', () => ( {
+vi.mock( 'calypso/landing/stepper/hooks/use-marketplace-theme-products', () => ( {
 	useMarketplaceThemeProducts: () => ( { isLoading: false, isError: false } ),
 } ) );
 
-jest.mock( 'calypso/landing/stepper/hooks/use-site-transfer-status-query', () => ( {
+vi.mock( 'calypso/landing/stepper/hooks/use-site-transfer-status-query', () => ( {
 	useSiteTransferStatusQuery: () => ( {
 		data: mockSiteTransferStatus,
 		isLoading: false,
@@ -75,20 +86,20 @@ jest.mock( 'calypso/landing/stepper/hooks/use-site-transfer-status-query', () =>
 	} ),
 } ) );
 
-jest.mock( 'calypso/landing/stepper/hooks/use-wait-for-atomic', () => ( {
+vi.mock( 'calypso/landing/stepper/hooks/use-wait-for-atomic', () => ( {
 	useWaitForAtomic: () => ( {
 		waitForTransfer: async () => {},
 		waitForFeature: async () => {},
-		waitForLatestSiteData: async () => {},
+		waitForLatestSiteData: () => mockWaitForLatestSiteData(),
 	} ),
 } ) );
 
-jest.mock( 'calypso/landing/stepper/utils/wait-for-plugins-active', () => ( {
-	waitForPluginsActive: jest.fn( async () => {} ),
+vi.mock( 'calypso/landing/stepper/utils/wait-for-plugins-active', () => ( {
+	waitForPluginsActive: vi.fn( async () => {} ),
 } ) );
 
-jest.mock( 'calypso/lib/analytics/tracks', () => ( {
-	recordTracksEvent: jest.fn(),
+vi.mock( 'calypso/lib/analytics/tracks', () => ( {
+	recordTracksEvent: vi.fn(),
 } ) );
 
 const siteWithPlan = ( product_slug: string, active: string[] = [] ) => ( {
@@ -99,16 +110,16 @@ const siteWithPlan = ( product_slug: string, active: string[] = [] ) => ( {
 
 describe( 'PostCheckoutOnboarding', () => {
 	beforeEach( () => {
-		jest.clearAllMocks();
+		vi.clearAllMocks();
 		mockOnboardState.intent = '';
 		mockOnboardState.goals = [];
 		mockSiteTransferStatus.isTransferring = false;
 	} );
 
-	const renderWithFreshSite = ( site: unknown, flow = 'onboarding' ) => {
+	const renderWithFreshSite = ( site: unknown, flow = 'onboarding', enableAiLaunchpad = false ) => {
 		mockGetSite.mockResolvedValue( site );
 		const props = mockStepProps( { flow, stepName: 'post-checkout-onboarding' } );
-		renderStep( <PostCheckoutOnboarding { ...props } />, {
+		renderStep( <PostCheckoutOnboarding { ...props } enableAiLaunchpad={ enableAiLaunchpad } />, {
 			queryClient: new QueryClient( { defaultOptions: { queries: { retry: false } } } ),
 		} );
 		return props;
@@ -177,7 +188,7 @@ describe( 'PostCheckoutOnboarding', () => {
 	} );
 
 	it( 'skips the chooser when WooCommerce is still not active on a Commerce site', async () => {
-		( waitForPluginsActive as jest.Mock ).mockRejectedValueOnce(
+		( waitForPluginsActive as Mock ).mockRejectedValueOnce(
 			new Error( 'plugin check timeout exceeded 300s' )
 		);
 		const props = renderWithFreshSite( siteWithPlan( 'ecommerce-bundle', [ FEATURE_BIG_SKY ] ) );
@@ -211,6 +222,30 @@ describe( 'PostCheckoutOnboarding', () => {
 		expect( waitForPluginsActive ).not.toHaveBeenCalled();
 	} );
 
+	it( 'turns on the AI Launchpad when the flow asks for it', async () => {
+		const props = renderWithFreshSite(
+			siteWithPlan( 'business-bundle' ),
+			'onboarding-unified',
+			true
+		);
+		await waitFor( () => expect( props.navigation.submit ).toHaveBeenCalled() );
+
+		await mockSetPendingAction.mock.calls[ 0 ][ 0 ]();
+
+		expect( mockSaveSiteSettings ).toHaveBeenCalledWith( 123, {
+			wpcom_ai_launchpad_enabled: true,
+		} );
+	} );
+
+	it( 'leaves the AI Launchpad alone when the flow does not ask for it', async () => {
+		const props = renderWithFreshSite( siteWithPlan( 'business-bundle' ) );
+		await waitFor( () => expect( props.navigation.submit ).toHaveBeenCalled() );
+
+		await mockSetPendingAction.mock.calls[ 0 ][ 0 ]();
+
+		expect( mockSaveSiteSettings ).not.toHaveBeenCalled();
+	} );
+
 	describe( 'while the site is moving to Atomic', () => {
 		beforeEach( () => {
 			mockSiteTransferStatus.isTransferring = true;
@@ -236,6 +271,24 @@ describe( 'PostCheckoutOnboarding', () => {
 
 			expect( mockSetIntentOnSite ).toHaveBeenCalledWith( 'example.wordpress.com', 'build' );
 			expect( mockSetGoalsOnSite ).toHaveBeenCalledWith( 'example.wordpress.com', [ 'write' ] );
+		} );
+
+		it( 'turns on the AI Launchpad once the transfer is done', async () => {
+			const props = renderWithFreshSite(
+				siteWithPlan( 'ecommerce-bundle' ),
+				'onboarding-unified',
+				true
+			);
+			await waitFor( () => expect( props.navigation.submit ).toHaveBeenCalled() );
+
+			await mockSetPendingAction.mock.calls[ 0 ][ 0 ]();
+
+			expect( mockSaveSiteSettings ).toHaveBeenCalledWith( 123, {
+				wpcom_ai_launchpad_enabled: true,
+			} );
+			expect( mockWaitForLatestSiteData.mock.invocationCallOrder[ 0 ] ).toBeLessThan(
+				mockSaveSiteSettings.mock.invocationCallOrder[ 0 ]
+			);
 		} );
 	} );
 } );

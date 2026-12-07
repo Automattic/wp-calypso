@@ -1,5 +1,5 @@
 /**
- * @jest-environment jsdom
+ * @vitest-environment jsdom
  */
 
 import { queryClient, rawUserPreferencesQuery } from '@automattic/api-queries';
@@ -36,10 +36,7 @@ describe( '<ReaderPreferences>', () => {
 		const user = userEvent.setup();
 		seedSeenPostsPreference( true );
 		const saveRequest = nock( 'https://public-api.wordpress.com' )
-			.post( '/rest/v1.1/me/preferences', ( body ) => {
-				expect( body.calypso_preferences[ 'reader-seen-posts' ] ).toBe( false );
-				return true;
-			} )
+			.post( '/rest/v1.1/me/preferences', { calypso_preferences: { 'reader-seen-posts': false } } )
 			.reply( 200, { calypso_preferences: { 'reader-seen-posts': false } } );
 
 		render( <ReaderPreferences />, { queryClient } );
@@ -53,10 +50,7 @@ describe( '<ReaderPreferences>', () => {
 		const user = userEvent.setup();
 		seedSeenPostsPreference( false );
 		const saveRequest = nock( 'https://public-api.wordpress.com' )
-			.post( '/rest/v1.1/me/preferences', ( body ) => {
-				expect( body.calypso_preferences[ 'reader-seen-posts' ] ).toBe( true );
-				return true;
-			} )
+			.post( '/rest/v1.1/me/preferences', { calypso_preferences: { 'reader-seen-posts': true } } )
 			.reply( 200, { calypso_preferences: { 'reader-seen-posts': true } } );
 
 		render( <ReaderPreferences />, { queryClient } );

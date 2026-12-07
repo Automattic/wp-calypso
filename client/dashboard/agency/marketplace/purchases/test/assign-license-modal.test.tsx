@@ -1,9 +1,10 @@
 /**
- * @jest-environment jsdom
+ * @vitest-environment jsdom
  */
 import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import nock from 'nock';
+import { vi } from 'vitest';
 import Snackbars from '../../../../app/snackbars';
 import { render } from '../../../../test-utils';
 import AssignLicenseModal from '../assign-license-modal';
@@ -31,16 +32,14 @@ function mockAssignError( code: string, message: string ) {
 }
 
 async function assign() {
-	// SnackbarList reaches for window.scrollTo, which jsdom does not implement.
-	window.scrollTo = jest.fn();
-	Element.prototype.scrollIntoView = jest.fn();
+	Element.prototype.scrollIntoView = vi.fn();
 	render(
 		<>
 			<AssignLicenseModal
 				licenseKey={ LICENSE_KEY }
 				productName="Gift Cards"
 				issuedAt="2026-01-01 00:00:00"
-				closeModal={ jest.fn() }
+				closeModal={ vi.fn() }
 			/>
 			<Snackbars />
 		</>
@@ -59,17 +58,22 @@ describe( '<AssignLicenseModal>', () => {
 			'Provisioning error, store is not connected to WooCommerce.com account.',
 			'Store isn’t connected to WooCommerce.com',
 		],
-	] )( 'shows the %s error "%s" in the modal', async ( code, message, title ) => {
-		mockAgencyAndSites();
-		mockAssignError( code, message );
+	] )(
+		'shows the %s error "%s" in the modal, not in a snackbar',
+		async ( code, message, title ) => {
+			mockAgencyAndSites();
+			mockAssignError( code, message );
 
-		await assign();
+			await assign();
 
-		expect(
-			await screen.findByText( title, { ignore: '.a11y-speak-region, script, style' } )
-		).toBeVisible();
-		expect( document.getElementById( 'a11y-speak-assertive' ) ).toHaveTextContent( title );
-	} );
+			expect(
+				await screen.findByText( title, { ignore: '.a11y-speak-region, script, style' } )
+			).toBeVisible();
+			expect( document.getElementById( 'a11y-speak-assertive' ) ).toHaveTextContent( title );
+			// The snackbar would have been added before the modal shows the error.
+			expect( screen.queryByText( message ) ).not.toBeInTheDocument();
+		}
+	);
 
 	test( 'shows other errors in a snackbar', async () => {
 		mockAgencyAndSites();

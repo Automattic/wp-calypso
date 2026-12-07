@@ -9,6 +9,7 @@ import {
 import { check } from '@wordpress/icons';
 import { Badge } from '@wordpress/ui';
 import { Card, CardBody, CardMedia } from '../../../components/card';
+import NewTabLabel from '../../components/new-tab-label';
 import type { CSSProperties } from 'react';
 
 export type DevToolImagePosition = 'center' | 'bottom-left' | 'bottom-right';
@@ -79,7 +80,7 @@ export default function DevToolSection( {
 								<Icon
 									icon={ check }
 									size={ 24 }
-									style={ { flexShrink: 0, fill: 'var(--wp-admin-theme-color)' } }
+									style={ { flexShrink: 0, color: 'var(--wp-admin-theme-color)' } }
 								/>
 								<Text size={ 15 } lineHeight="24px">
 									{ feature }
@@ -88,14 +89,14 @@ export default function DevToolSection( {
 						) ) }
 					</VStack>
 					<Button
+						__next40pxDefaultSize
 						variant="primary"
-						size="compact"
 						href={ cta.href }
 						target="_blank"
 						rel="noreferrer"
 						onClick={ cta.onClick }
 					>
-						{ cta.label }
+						<NewTabLabel>{ cta.label }</NewTabLabel>
 					</Button>
 				</VStack>
 			</CardBody>

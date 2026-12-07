@@ -1,5 +1,4 @@
 import {
-	CREDITS_LOW_BALANCE,
 	CREDITS_UPGRADE_SOURCE,
 	getCreditsCtaType,
 	getCreditsNoticeMessage,
@@ -8,16 +7,19 @@ import {
 	getCreditsPurchaseOptions,
 	getCreditsTopUpsNotice,
 	getTopUpCreditsLeft,
+	getTopUpPurchaseLink,
+	isCreditsLow,
 	isCreditsOnTopUps,
 	parseCreditsAccess,
 	parseLiveCreditsStatus,
 } from '@automattic/agents-manager';
+import { useLocale } from '@automattic/i18n-utils';
 import { useEvent } from '@wordpress/compose';
 import { useEffect, useMemo, useRef, useState } from '@wordpress/element';
 import { getSessionId } from '../utils/session';
 import {
 	getImageStudioBlogId,
-	getImageStudioIsDevMode,
+	getImageStudioIsMetered,
 	getImageStudioSiteType,
 	trackImageStudioCreditsMeterOpened,
 	trackImageStudioUpgradeNoticeShown,
@@ -41,6 +43,9 @@ import type { NoticeConfig } from '@automattic/agenttic-ui';
 /** Suggestions wait on the first balance, so a slow endpoint must not hold them back. */
 const SITE_CREDITS_TIMEOUT_MS = 5000;
 
+/** A failed check is tried again after each of these, so a metered site doesn't look unmetered. */
+const RETRY_DELAYS_MS = [ 2000, 5000, 15000 ];
+
 const WPCOM_SITES_API = 'https://public-api.wordpress.com/wpcom/v2/sites';
 
 const TURN_END_STATES: TaskState[] = [ 'completed', 'failed', 'canceled' ];
@@ -49,11 +54,11 @@ type PaidCreditsStatus = Extract< CreditsStatus, { plan: 'paid' } >;
 
 type SiteCreditsLevel = 'out' | 'low';
 
-export function getSiteCreditsLevel( remaining: number ): SiteCreditsLevel | null {
-	if ( remaining === 0 ) {
+export function getSiteCreditsLevel( status: PaidCreditsStatus ): SiteCreditsLevel | null {
+	if ( status.remaining === 0 ) {
 		return 'out';
 	}
-	return remaining < CREDITS_LOW_BALANCE ? 'low' : null;
+	return isCreditsLow( status ) ? 'low' : null;
 }
 
 const CREDITS_STATE_BY_LEVEL = { out: 'zero', low: 'low' } as const;
@@ -88,22 +93,31 @@ function getSiteCreditsBlogId(): number | null {
 	return getImageStudioSiteType() === 'jetpack' ? null : getImageStudioBlogId();
 }
 
-/** The link carries the session the click event sends as `ai_session_id`. */
-function getSitePurchaseLink( status: PaidCreditsStatus, blogId: number ) {
-	return getCreditsPurchaseLink(
-		status,
-		blogId,
-		getImageStudioSiteType() === 'simple',
-		getSessionId()
+/** The links carry the session the click event sends as `ai_session_id`. */
+function getSitePurchaseOptions(
+	status: PaidCreditsStatus,
+	blogId: number,
+	access: CreditsAccess | undefined
+) {
+	const isSimpleSite = getImageStudioSiteType() === 'simple';
+	const sessionId = getSessionId();
+	return getCreditsPurchaseOptions(
+		getCreditsPurchaseLink( status, blogId, isSimpleSite, sessionId ),
+		getTopUpPurchaseLink( blogId, isSimpleSite, sessionId ),
+		access
 	);
 }
 
-/** Resolves to undefined when the site is not on AI credits or the request fails or is aborted. */
+/**
+ * Resolves to undefined when the site is not on AI credits or the request is aborted, and to
+ * null when the request fails in a way that may pass, as a 5xx, a network error or an
+ * unreadable answer does.
+ */
 async function fetchSiteCredits(
 	blogId: number,
 	authProvider: AuthProvider,
 	signal: AbortSignal
-): Promise< { aiCredits: unknown; access: CreditsAccess } | undefined > {
+): Promise< { aiCredits: unknown; access: CreditsAccess } | null | undefined > {
 	try {
 		const headers = await authProvider();
 		const response = await window.fetch( `${ WPCOM_SITES_API }/${ blogId }/ai/credits`, {
@@ -114,7 +128,7 @@ async function fetchSiteCredits(
 		} );
 		// A site that is not on AI credits answers 404.
 		if ( ! response.ok ) {
-			return undefined;
+			return response.status >= 500 ? null : undefined;
 		}
 		const data = await response.json();
 		return { aiCredits: data?.ai_credits, access: parseCreditsAccess( data ) };
@@ -122,6 +136,7 @@ async function fetchSiteCredits(
 		// An abort means the modal closed or its credentials changed, not that the request failed.
 		if ( ! signal.aborted ) {
 			window.console?.error?.( '[Image Studio] Failed to fetch site AI credits:', error );
+			return null;
 		}
 		return undefined;
 	}
@@ -142,6 +157,8 @@ export interface AiCreditsState {
 		status: CreditsStatus;
 		/** Upgrade or Add credits, by the site's plan. Its click joins the notice's events. */
 		action?: CreditsPurchaseAction;
+		/** Add credits, after Upgrade. */
+		secondaryAction?: CreditsPurchaseAction;
 		/** Shown instead of that button to people who can't buy it. */
 		purchaseHint?: string;
 		isOpen: boolean;
@@ -152,9 +169,9 @@ export interface AiCreditsState {
 /**
  * Reads the site's AI credit balance when the modal opens, and again when the page regains
  * focus or comes back online, as after buying credits in checkout's tab; each turn's final
- * update brings the next one. Only one read runs at a time. While credits are only on
- * internal test sites, pages outside dev mode don't ask, since nearly every site answers 404;
- * a turn's balance still shows.
+ * update brings the next one. Only one read runs at a time. Pages the host says aren't
+ * metered don't ask; a turn's balance still shows. A 404 means the site isn't on AI credits.
+ * A 5xx, a network error or an unreadable answer is tried again a few times.
  * @param options              - Hook options
  * @param options.mode         - Image Studio mode ('edit' or 'generate') for tracking
  * @param options.authProvider - The agent's credentials, once its config has loaded
@@ -167,9 +184,18 @@ export function useAiCredits( {
 	authProvider?: AuthProvider;
 } ): AiCreditsState {
 	const [ blogId ] = useState( getSiteCreditsBlogId );
-	// TODO: Remove the dev mode check before AI credits reach customers (FORNO-538).
-	const [ isRequestSkipped ] = useState( () => getImageStudioIsDevMode() === false );
-	const [ status, setStatus ] = useState< PaidCreditsStatus | null >( null );
+	const locale = useLocale();
+	// An absent value asks the endpoint, since an Atomic site's PHP can't tell.
+	const [ isRequestSkipped ] = useState( () => getImageStudioIsMetered() === false );
+	// The balance as it arrived, so the status built from it follows the language.
+	const [ balance, setBalance ] = useState< unknown >( null );
+	const status = useMemo( () => {
+		if ( balance === null || blogId === null ) {
+			return null;
+		}
+		const parsed = parseLiveCreditsStatus( balance, blogId, locale );
+		return parsed?.plan === 'paid' ? parsed : null;
+	}, [ balance, blogId, locale ] );
 	const [ isLoading, setIsLoading ] = useState( blogId !== null && ! isRequestSkipped );
 	const [ isLowNoticeDismissed, setIsLowNoticeDismissed ] = useState( false );
 	const [ isTopUpsNoticeDismissed, setIsTopUpsNoticeDismissed ] = useState( false );
@@ -180,6 +206,9 @@ export function useAiCredits( {
 	const canCheck = blogId !== null && ! isRequestSkipped && !! authProvider;
 	// Cancelled when the credentials change or the modal closes, so an older check's answer is dropped.
 	const checkToken = useRef( { isCancelled: false } );
+	const retry = useRef< { attempt: number; timer?: ReturnType< typeof setTimeout > } >( {
+		attempt: 0,
+	} );
 	// The check in flight, aborted when its token is cancelled. Returning to the page fires focus
 	// and visibilitychange together, so another check doesn't start while one runs.
 	const runningCheck = useRef< AbortController | undefined >( undefined );
@@ -207,10 +236,7 @@ export function useAiCredits( {
 			if ( blogId === null ) {
 				return;
 			}
-			const purchaseOptions = getCreditsPurchaseOptions(
-				getSitePurchaseLink( next, blogId ),
-				accessRef.current
-			);
+			const purchaseOptions = getSitePurchaseOptions( next, blogId, accessRef.current );
 			trackImageStudioUpgradeNoticeShown( {
 				mode,
 				trigger,
@@ -252,12 +278,12 @@ export function useAiCredits( {
 			if ( blogId === null ) {
 				return false;
 			}
-			const next = parseLiveCreditsStatus( snapshot, blogId );
+			const next = parseLiveCreditsStatus( snapshot, blogId, locale );
 			if ( next?.plan !== 'paid' ) {
 				return false;
 			}
 			latestStatus.current = next;
-			const level = getSiteCreditsLevel( next.remaining );
+			const level = getSiteCreditsLevel( next );
 			// A known balance running out opens the meter's details once. The first read stays quiet.
 			if ( level === 'out' && shown.current.level !== undefined && shown.current.level !== 'out' ) {
 				openMeter( next, level, 'exhausted' );
@@ -272,7 +298,7 @@ export function useAiCredits( {
 				}
 				shown.current = { level, trigger };
 			}
-			setStatus( next );
+			setBalance( snapshot );
 			return true;
 		}
 	);
@@ -286,6 +312,7 @@ export function useAiCredits( {
 		if ( runningCheck.current ) {
 			return Promise.resolve();
 		}
+		clearTimeout( retry.current.timer );
 		const token = checkToken.current;
 		const turnBalancesBefore = turnBalanceCount.current;
 		const request = new AbortController();
@@ -305,6 +332,14 @@ export function useAiCredits( {
 				setAccess( result.access );
 			}
 			settleAccess();
+			if ( result === null ) {
+				const delay = RETRY_DELAYS_MS[ retry.current.attempt++ ];
+				if ( delay !== undefined ) {
+					retry.current.timer = setTimeout( () => checkCredits( trigger ), delay );
+				}
+				return;
+			}
+			retry.current.attempt = 0;
 			// A turn that finished while this check ran already reported a newer balance.
 			if ( turnBalanceCount.current === turnBalancesBefore ) {
 				applyCredits( result?.aiCredits, trigger );
@@ -318,6 +353,7 @@ export function useAiCredits( {
 		}
 		const token = { isCancelled: false };
 		checkToken.current = token;
+		const pendingRetry = retry.current;
 		const timeout = setTimeout( () => setIsLoading( false ), SITE_CREDITS_TIMEOUT_MS );
 		checkCredits( 'open' ).then( () => clearTimeout( timeout ) );
 
@@ -333,6 +369,8 @@ export function useAiCredits( {
 
 		return () => {
 			token.isCancelled = true;
+			clearTimeout( pendingRetry.timer );
+			pendingRetry.attempt = 0;
 			runningCheck.current?.abort();
 			runningCheck.current = undefined;
 			clearTimeout( timeout );
@@ -359,30 +397,36 @@ export function useAiCredits( {
 		}
 	} );
 
-	const level = status ? getSiteCreditsLevel( status.remaining ) : null;
-	const { purchaseUrl, purchaseKind, askToUpgrade, purchaseHint } = getCreditsPurchaseOptions(
-		status && blogId !== null ? getSitePurchaseLink( status, blogId ) : undefined,
-		access
-	);
+	const level = status ? getSiteCreditsLevel( status ) : null;
+	const { purchaseUrl, purchaseKind, topUpUrl, askToUpgrade, purchaseHint } =
+		status && blogId !== null ? getSitePurchaseOptions( status, blogId, access ) : {};
 	const purchaseAction = useMemo(
 		() => getCreditsPurchaseAction( { purchaseUrl, purchaseKind } ),
 		[ purchaseUrl, purchaseKind ]
+	);
+	const topUpAction = useMemo(
+		() => getCreditsPurchaseAction( { purchaseUrl: topUpUrl, purchaseKind: 'top_up' } ),
+		[ topUpUrl ]
 	);
 	const isNoticeHidden = level === 'low' && isLowNoticeDismissed;
 
 	// One handler for the notice and the credits popover; `trigger` says which showed the
 	// link. A popover click can report `state: ok`, since the popover opens on a healthy balance.
-	const trackUpgradeClick = useEvent( ( trigger: UpgradeLinkTrigger ) => {
-		// Callers pass it only with a link; this narrows the types.
-		if ( ! status || ! purchaseKind ) {
-			return;
+	const trackUpgradeClick = useEvent(
+		( trigger: UpgradeLinkTrigger, ctaPosition: 'primary' | 'secondary' = 'primary' ) => {
+			const kind = ctaPosition === 'secondary' ? 'top_up' : purchaseKind;
+			// Callers pass it only with a link; this narrows the types.
+			if ( ! status || ! kind ) {
+				return;
+			}
+			trackImageStudioUpgradeNoticeClick( {
+				mode,
+				trigger,
+				ctaPosition,
+				...getNoticeCredits( status, level, { purchaseKind: kind } ),
+			} );
 		}
-		trackImageStudioUpgradeNoticeClick( {
-			mode,
-			trigger,
-			...getNoticeCredits( status, level, { purchaseKind } ),
-		} );
-	} );
+	);
 
 	// The notices' button. A click records what brought the balance to its current level.
 	const noticeAction = useMemo(
@@ -393,16 +437,28 @@ export function useAiCredits( {
 			},
 		[ purchaseAction, trackUpgradeClick ]
 	);
+	const noticeTopUpAction = useMemo(
+		() =>
+			topUpAction && {
+				...topUpAction,
+				onClick: () => trackUpgradeClick( shown.current.trigger, 'secondary' ),
+			},
+		[ topUpAction, trackUpgradeClick ]
+	);
 
 	// Only without a level, so a low balance keeps its own notice and no notice event fires.
 	const topUpsNotice = useMemo( () => {
 		if ( ! status || level || isTopUpsNoticeDismissed || ! isCreditsOnTopUps( status ) ) {
 			return undefined;
 		}
-		return getCreditsTopUpsNotice( status.remaining, askToUpgrade, noticeAction, () =>
-			setIsTopUpsNoticeDismissed( true )
+		return getCreditsTopUpsNotice(
+			status.remaining,
+			askToUpgrade,
+			noticeAction,
+			noticeTopUpAction,
+			() => setIsTopUpsNoticeDismissed( true )
 		);
-	}, [ status, level, isTopUpsNoticeDismissed, askToUpgrade, noticeAction ] );
+	}, [ status, level, isTopUpsNoticeDismissed, askToUpgrade, noticeAction, noticeTopUpAction ] );
 
 	const beforeSubmit = useEvent( () => {
 		if ( ! status || level !== 'out' ) {
@@ -436,6 +492,10 @@ export function useAiCredits( {
 							...purchaseAction,
 							onClick: () => trackUpgradeClick( 'popover' ),
 						},
+						secondaryAction: topUpAction && {
+							...topUpAction,
+							onClick: () => trackUpgradeClick( 'popover', 'secondary' ),
+						},
 						purchaseHint,
 						isOpen: isMeterOpen,
 						onToggle: toggleMeter,
@@ -449,6 +509,7 @@ export function useAiCredits( {
 							dismissible: level === 'low',
 							onDismiss: () => setIsLowNoticeDismissed( true ),
 							action: noticeAction,
+							secondaryAction: noticeTopUpAction,
 						}
 					: topUpsNotice,
 		} ),
@@ -456,10 +517,12 @@ export function useAiCredits( {
 			status,
 			level,
 			purchaseAction,
+			topUpAction,
 			askToUpgrade,
 			purchaseHint,
 			isNoticeHidden,
 			noticeAction,
+			noticeTopUpAction,
 			topUpsNotice,
 			isMeterOpen,
 			isLoading,

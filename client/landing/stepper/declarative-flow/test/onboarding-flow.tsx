@@ -1,12 +1,13 @@
 /**
- * @jest-environment jsdom
+ * @vitest-environment jsdom
  */
 // @ts-nocheck - TODO: Fix TypeScript issues
-import { PLAN_PREMIUM } from '@automattic/calypso-products';
+import { PLAN_ECOMMERCE, PLAN_PREMIUM } from '@automattic/calypso-products';
 import { ONBOARDING_FLOW } from '@automattic/onboarding';
 import { dispatch } from '@wordpress/data';
 import React from 'react';
 import { MemoryRouter } from 'react-router';
+import { type Mock, vi } from 'vitest';
 import { WOO_HOSTING_SOLUTIONS_REF } from 'calypso/landing/stepper/constants';
 import { addSurvicate } from 'calypso/lib/analytics/survicate';
 import { retrieveSignupDestination } from 'calypso/signup/storageUtils';
@@ -21,15 +22,19 @@ let mockSiteOptions: Record< string, unknown > = {};
 // A lazy Proxy, not a spread of requireActual: eagerly spreading '@wordpress/data' here recurses
 // into its own mock factory while the module is still initializing (via @wordpress/rich-text's
 // store, which the flow pulls in transitively) and crashes before any test runs.
-jest.mock( '@wordpress/data', () => {
-	const actualModule = jest.requireActual( '@wordpress/data' );
+vi.mock( '@wordpress/data', async () => {
+	const actualModule =
+		await vi.importActual< typeof import( '@wordpress/data' ) >( '@wordpress/data' );
 
 	return new Proxy( actualModule, {
 		get: ( target, property ) => {
 			if ( property === 'resolveSelect' ) {
 				return () => ( {
 					getSite: async () => ( {
-						options: { admin_url: 'https://test-site.wordpress.com/wp-admin/', ...mockSiteOptions },
+						options: {
+							admin_url: 'https://test-site.wordpress.com/wp-admin/',
+							...mockSiteOptions,
+						},
 					} ),
 				} );
 			}
@@ -40,7 +45,7 @@ jest.mock( '@wordpress/data', () => {
 
 const originalLocation = window.location;
 
-jest.mock( '../../hooks/use-marketplace-theme-products', () => ( {
+vi.mock( '../../hooks/use-marketplace-theme-products', () => ( {
 	useMarketplaceThemeProducts: () => ( {
 		isLoading: false,
 		selectedMarketplaceProduct: '',
@@ -51,26 +56,26 @@ jest.mock( '../../hooks/use-marketplace-theme-products', () => ( {
 	} ),
 } ) );
 
-jest.mock( '../../hooks/use-simplified-onboarding', () => ( {
+vi.mock( '../../hooks/use-simplified-onboarding', () => ( {
 	isSimplifiedOnboarding: () => Promise.resolve( false ),
 } ) );
 
-jest.mock( 'calypso/lib/analytics/survicate', () => ( {
-	addSurvicate: jest.fn(),
+vi.mock( 'calypso/lib/analytics/survicate', () => ( {
+	addSurvicate: vi.fn(),
 } ) );
 
 // Only the plans-page experiment still uses ExPlat here; stub it so the flow's unconditional
 // loadExperimentAssignment side effect never hits a real network fetch.
-jest.mock( 'calypso/lib/explat', () => ( {
-	loadExperimentAssignment: jest.fn( () => Promise.resolve( { variationName: null } ) ),
+vi.mock( 'calypso/lib/explat', () => ( {
+	loadExperimentAssignment: vi.fn( () => Promise.resolve( { variationName: null } ) ),
 } ) );
 
 describe( 'Onboarding Flow', () => {
 	beforeAll( () => {
 		Object.defineProperty( window, 'location', {
 			value: {
-				assign: jest.fn(),
-				replace: jest.fn(),
+				assign: vi.fn(),
+				replace: vi.fn(),
 				pathname: '/setup/onboarding',
 				search: '',
 				href: 'http://wordpress.com/setup/onboarding',
@@ -84,7 +89,7 @@ describe( 'Onboarding Flow', () => {
 	} );
 
 	beforeEach( () => {
-		jest.resetAllMocks();
+		vi.resetAllMocks();
 		mockSiteOptions = {};
 	} );
 
@@ -184,10 +189,28 @@ describe( 'Onboarding Flow', () => {
 				expect(
 					await getCheckoutBackUrls( '/setup/onboarding/processing?playground=abc' )
 				).toEqual( {
-					plans: PLANS_STEP,
-					domains: DOMAINS_STEP,
+					plans: `${ PLANS_STEP }&playground=abc`,
+					domains: `${ DOMAINS_STEP }&playground=abc`,
 				} );
 				expect( retrieveSignupDestination() ).toContain( '/setup/site-setup/importerPlayground' );
+			} );
+
+			// Back on a step without these, the run would forget its plan and the store it imports.
+			it( 'keeps a Playground store run, on the domains step, when leaving checkout', async () => {
+				dispatch( ONBOARD_STORE ).setPlanCartItem( { product_slug: PLAN_ECOMMERCE } );
+				const processingUrl = '/setup/onboarding/processing?intent=woocommerce&playground=abc';
+				const importerUrl =
+					'/setup/site-setup/importerPlayground?siteSlug=test-site.wordpress.com&siteId=123&playground=abc&intent=woocommerce';
+
+				expect( await getCheckoutBackUrls( processingUrl ) ).toEqual( {
+					plans: `${ DOMAINS_STEP }&playground=abc&intent=woocommerce`,
+					domains: `${ DOMAINS_STEP }&playground=abc&intent=woocommerce`,
+				} );
+
+				// Checkout can land on either: the importer reads the store from the URL.
+				const checkoutUrl = new URL( window.location.replace.mock.calls[ 0 ][ 0 ], 'http://x' );
+				expect( checkoutUrl.searchParams.get( 'redirect_to' ) ).toBe( importerUrl );
+				expect( retrieveSignupDestination() ).toBe( importerUrl );
 			} );
 
 			it( 'goes back to the domains step when the plans step was skipped', async () => {
@@ -321,7 +344,7 @@ describe( 'Onboarding Flow', () => {
 				await new Promise( ( resolve ) => setTimeout( resolve, 0 ) );
 
 				const checkoutUrl = decodeURIComponent(
-					( window.location.replace as jest.Mock ).mock.calls[ 0 ][ 0 ]
+					( window.location.replace as Mock ).mock.calls[ 0 ][ 0 ]
 				);
 				expect( checkoutUrl ).toContain( '/checkout/test-site.wordpress.com' );
 				expect( checkoutUrl ).toContain( 'checkoutBackUrl=' );
@@ -348,7 +371,7 @@ describe( 'Onboarding Flow', () => {
 				} );
 				await new Promise( ( resolve ) => setTimeout( resolve, 0 ) );
 
-				return ( window.location.replace as jest.Mock ).mock.calls[ 0 ][ 0 ];
+				return ( window.location.replace as Mock ).mock.calls[ 0 ][ 0 ];
 			};
 
 			// Without this, a free site eligible for the AI builder stops at the setup chooser.
@@ -377,7 +400,7 @@ describe( 'Onboarding Flow', () => {
 				await new Promise( ( resolve ) => setTimeout( resolve, 0 ) );
 
 				const resumeUrl = new URL(
-					( window.location.replace as jest.Mock ).mock.calls[ 0 ][ 0 ],
+					( window.location.replace as Mock ).mock.calls[ 0 ][ 0 ],
 					'http://x'
 				);
 				expect( resumeUrl.pathname ).toBe( '/setup/onboarding/post-checkout-onboarding' );
@@ -414,7 +437,7 @@ describe( 'Onboarding Flow', () => {
 				} );
 				await new Promise( ( resolve ) => setTimeout( resolve, 0 ) );
 
-				return ( window.location.replace as jest.Mock ).mock.calls[ 0 ][ 0 ];
+				return ( window.location.replace as Mock ).mock.calls[ 0 ][ 0 ];
 			};
 
 			// Without this, a free site stops at the setup chooser instead of bringing its content over.

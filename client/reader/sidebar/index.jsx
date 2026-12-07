@@ -3,29 +3,27 @@ import './style.scss';
 import { readSubscribedListsQuery, refetchSeenCounts } from '@automattic/api-queries';
 import { isEnabled } from '@automattic/calypso-config';
 import page from '@automattic/calypso-router';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Button } from '@wordpress/components';
 import { Icon, commentAuthorAvatar, plus, search } from '@wordpress/icons';
 import clsx from 'clsx';
 import i18n, { localize } from 'i18n-calypso';
-import { Component, useMemo } from 'react';
+import { Component, useEffect, useMemo } from 'react';
 import { connect, useSelector } from 'react-redux';
 import { withReaderOrganizations } from 'calypso/components/data/with-reader-organizations';
-import { withReaderTeams } from 'calypso/components/data/with-reader-teams';
 import { withCurrentRoute } from 'calypso/components/route';
 import GlobalSidebar, { GLOBAL_SIDEBAR_EVENTS } from 'calypso/layout/global-sidebar';
 import SidebarItem from 'calypso/layout/sidebar/item';
 import SidebarMenu from 'calypso/layout/sidebar/menu';
 import SidebarSeparator from 'calypso/layout/sidebar/separator';
 import AppTitle from 'calypso/reader/components/app-title';
-import ReaderA8cConversationsIcon from 'calypso/reader/components/icons/a8c-conversations-icon';
 import ReaderConversationsIcon from 'calypso/reader/components/icons/conversations-icon';
 import ReaderDiscoverIcon from 'calypso/reader/components/icons/discover-icon';
 import ReaderLikesIcon from 'calypso/reader/components/icons/likes-icon';
 import ReaderManageSubscriptionsIcon from 'calypso/reader/components/icons/manage-subscriptions-icon';
 import ReaderSavedIcon from 'calypso/reader/components/icons/saved-icon';
+import { preloadInbox } from 'calypso/reader/conversations/preload';
 import { useSiteSubscriptions } from 'calypso/reader/data/site-subscriptions';
-import { isAutomatticTeamMember } from 'calypso/reader/lib/teams';
 import { getTagStreamUrl } from 'calypso/reader/route';
 import { recordAction, recordGaEvent } from 'calypso/reader/stats';
 import { recordTracksEvent } from 'calypso/state/analytics/actions';
@@ -55,11 +53,6 @@ const TrackingKeys = {
 		action: 'clicked_reader_sidebar_conversations',
 		gaEvent: 'Clicked Reader Sidebar Conversations',
 		tracksEvent: 'calypso_reader_sidebar_conversations_clicked',
-	},
-	a8cConversations: {
-		action: 'clicked_reader_sidebar_a8c_conversations',
-		gaEvent: 'Clicked Reader Sidebar A8C Conversations',
-		tracksEvent: 'calypso_reader_sidebar_automattic_conversations_clicked',
 	},
 	discover: {
 		action: 'clicked_reader_sidebar_discover',
@@ -98,6 +91,14 @@ const TrackingKeys = {
  */
 function SyncAllSiteSubscriptions() {
 	useSiteSubscriptions( { fetchAllPages: true }, { refetchOnMount: refetchSeenCounts } );
+	return null;
+}
+
+function PreloadConversationsInbox() {
+	const queryClient = useQueryClient();
+	useEffect( () => {
+		preloadInbox( queryClient );
+	}, [ queryClient ] );
 	return null;
 }
 
@@ -169,7 +170,7 @@ export class ReaderSidebar extends Component {
 	};
 
 	renderSidebarMenu() {
-		const { path, translate, teams } = this.props;
+		const { path, translate } = this.props;
 
 		return (
 			<div className="sidebar-menu-container">
@@ -299,18 +300,6 @@ export class ReaderSidebar extends Component {
 						} ) }
 					/>
 
-					{ isAutomatticTeamMember( teams ) && (
-						<SidebarItem
-							className={ ReaderSidebarHelper.itemLinkClass( '/reader/conversations/a8c', path, {
-								'sidebar-streams__conversations': true,
-							} ) }
-							label={ translate( 'A8C conversations' ) }
-							onNavigate={ this.handleSidebarMenuClick( TrackingKeys.a8cConversations ) }
-							link="/reader/conversations/a8c"
-							customIcon={ <ReaderA8cConversationsIcon size={ 24 } viewBox="-2 -2 24 24" /> }
-						/>
-					) }
-
 					<li className="reader-sidebar__section-header" role="presentation">
 						<span role="heading" aria-level="3">
 							{ translate( 'Account' ) }
@@ -367,6 +356,7 @@ export class ReaderSidebar extends Component {
 				siteTitle={ i18n.translate( 'Reader' ) }
 			>
 				<SyncAllSiteSubscriptions />
+				<PreloadConversationsInbox />
 				{ this.renderSidebarMenu() }
 				<ReaderSidebarNudges />
 			</GlobalSidebar>
@@ -394,25 +384,23 @@ function withSubscribedLists( WrappedComponent ) {
 export default withSubscribedLists(
 	withCurrentRoute(
 		withReaderOrganizations(
-			withReaderTeams(
-				connect(
-					( state ) => {
-						return {
-							isListsOpen: isListsOpen( state ),
-							isFollowingOpen: isFollowingOpen( state ),
-							isTagsOpen: isTagsOpen( state ),
-						};
-					},
-					{
-						recordReaderTracksEvent,
-						recordTracksEvent,
-						setNextLayoutFocus,
-						toggleListsVisibility: toggleReaderSidebarLists,
-						toggleFollowingVisibility: toggleReaderSidebarFollowing,
-						toggleTagsVisibility: toggleReaderSidebarTags,
-					}
-				)( localize( ReaderSidebar ) )
-			)
+			connect(
+				( state ) => {
+					return {
+						isListsOpen: isListsOpen( state ),
+						isFollowingOpen: isFollowingOpen( state ),
+						isTagsOpen: isTagsOpen( state ),
+					};
+				},
+				{
+					recordReaderTracksEvent,
+					recordTracksEvent,
+					setNextLayoutFocus,
+					toggleListsVisibility: toggleReaderSidebarLists,
+					toggleFollowingVisibility: toggleReaderSidebarFollowing,
+					toggleTagsVisibility: toggleReaderSidebarTags,
+				}
+			)( localize( ReaderSidebar ) )
 		)
 	)
 );

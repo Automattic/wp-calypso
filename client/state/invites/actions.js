@@ -14,7 +14,6 @@ import {
 	INVITES_VALIDATE_TOKEN,
 	INVITES_VALIDATE_TOKEN_SUCCESS,
 	INVITES_VALIDATE_TOKEN_FAILURE,
-	INVITE_ACCEPTED,
 	INVITES_SEND,
 	INVITES_SEND_ERROR,
 	INVITES_SEND_FAILURE,
@@ -171,10 +170,6 @@ export function deleteInvites( siteId, inviteIds ) {
 	};
 }
 
-function inviteAccepted( invite ) {
-	return { type: INVITE_ACCEPTED, invite };
-}
-
 export function createAccount( userData, invite ) {
 	return ( dispatch ) => {
 		const result = wpcom.req.post( '/users/new', {
@@ -257,7 +252,11 @@ export function disableInviteLinks( siteId ) {
 	};
 }
 
-export function acceptInvite( invite, emailVerificationSecret ) {
+export function acceptInvite(
+	invite,
+	emailVerificationSecret,
+	{ showNotices = true, waitForUserRefresh = true } = {}
+) {
 	return async ( dispatch ) => {
 		try {
 			const data = await wpcom.req.get(
@@ -272,13 +271,15 @@ export function acceptInvite( invite, emailVerificationSecret ) {
 
 			if ( invite.role !== 'follower' && invite.role !== 'viewer' ) {
 				dispatch( receiveSite( data.site ) );
-				await dispatch( fetchCurrentUser() );
+				const userRefresh = dispatch( fetchCurrentUser() );
+				if ( waitForUserRefresh ) {
+					await userRefresh;
+				}
 			}
 
-			const acceptedNoticeResult = acceptedNotice( invite, true, true );
-
-			if ( ! invite.site.is_vip && ! invite.site.is_wpforteams_site ) {
-				dispatch( successNotice( acceptedNoticeResult[ 0 ], acceptedNoticeResult[ 1 ] ) );
+			if ( showNotices && ! invite.site.is_vip && ! invite.site.is_wpforteams_site ) {
+				const [ text, options ] = acceptedNotice( invite, true, true );
+				dispatch( successNotice( text, options ) );
 			}
 
 			recordTracksEvent( 'calypso_invite_accepted', {
@@ -286,10 +287,9 @@ export function acceptInvite( invite, emailVerificationSecret ) {
 				inviter_blog_id: invite.site.ID,
 			} );
 
-			dispatch( inviteAccepted( invite ) );
 			return data;
 		} catch ( error ) {
-			if ( error.message ) {
+			if ( showNotices && error.message ) {
 				dispatch( errorNotice( error.message ) );
 			}
 			recordTracksEvent( 'calypso_invite_accept_failed', { error: error.error } );

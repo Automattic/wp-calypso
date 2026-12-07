@@ -1,14 +1,15 @@
 import config, { isEnabled } from '@automattic/calypso-config';
-import { needsPreviousAgencyDashboard } from '../dashboard-opt-in';
+import { vi } from 'vitest';
+import { canOpenAgencyDashboardPage, needsPreviousAgencyDashboard } from '../dashboard-opt-in';
 
-jest.mock( '@automattic/calypso-config', () => ( {
+vi.mock( '@automattic/calypso-config', () => ( {
 	__esModule: true,
-	default: jest.fn(),
-	isEnabled: jest.fn(),
+	default: vi.fn(),
+	isEnabled: vi.fn(),
 } ) );
 
-const mockedConfig = jest.mocked( config );
-const mockedIsEnabled = jest.mocked( isEnabled );
+const mockedConfig = vi.mocked( config );
+const mockedIsEnabled = vi.mocked( isEnabled );
 
 describe( 'needsPreviousAgencyDashboard', () => {
 	beforeEach( () => {
@@ -16,25 +17,25 @@ describe( 'needsPreviousAgencyDashboard', () => {
 		mockedIsEnabled.mockReturnValue( true );
 	} );
 
-	it( 'sends agencies that are not on Billing Dragon to the previous dashboard', () => {
+	test( 'sends agencies that are not on Billing Dragon to the previous dashboard', () => {
 		expect( needsPreviousAgencyDashboard( { billing_system: 'legacy' } ) ).toBe( true );
 	} );
 
-	it( 'keeps agencies on Billing Dragon here', () => {
+	test( 'keeps agencies on Billing Dragon here', () => {
 		expect( needsPreviousAgencyDashboard( { billing_system: 'billingdragon' } ) ).toBe( false );
 	} );
 
-	it( 'keeps everyone here while the opt-in is turned off', () => {
+	test( 'keeps everyone here while the opt-in is turned off', () => {
 		mockedIsEnabled.mockReturnValue( false );
 
 		expect( needsPreviousAgencyDashboard( { billing_system: 'legacy' } ) ).toBe( false );
 	} );
 
-	it( 'keeps people without an agency here', () => {
+	test( 'keeps people without an agency here', () => {
 		expect( needsPreviousAgencyDashboard( null ) ).toBe( false );
 	} );
 
-	it.each( [ 'dashboard-development', 'dashboard-horizon' ] )(
+	test.each( [ 'dashboard-development', 'dashboard-horizon' ] )(
 		'keeps agencies that are not on Billing Dragon here on %s',
 		( envId ) => {
 			mockedConfig.mockReturnValue( envId );
@@ -42,4 +43,31 @@ describe( 'needsPreviousAgencyDashboard', () => {
 			expect( needsPreviousAgencyDashboard( { billing_system: 'legacy' } ) ).toBe( false );
 		}
 	);
+} );
+
+describe( 'canOpenAgencyDashboardPage', () => {
+	beforeEach( () => {
+		mockedIsEnabled.mockReturnValue( true );
+	} );
+
+	test.each( [ 'opt-in', 'opt-out', 'unset', 'forced-opt-in' ] as const )(
+		'opens the page for %s',
+		( value ) => {
+			expect(
+				canOpenAgencyDashboardPage( {
+					billing_system: 'billingdragon',
+					dashboard_opt_in: { value, updated_at: '' },
+				} )
+			).toBe( true );
+		}
+	);
+
+	test( 'keeps agencies placed on the classic dashboard out', () => {
+		expect(
+			canOpenAgencyDashboardPage( {
+				billing_system: 'billingdragon',
+				dashboard_opt_in: { value: 'forced-opt-out', updated_at: '' },
+			} )
+		).toBe( false );
+	} );
 } );

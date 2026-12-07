@@ -1,6 +1,7 @@
 export { getTimestamp } from './get-timestamp';
 export { zendeskMessageConverter } from '@automattic/zendesk-client';
 export { isOdieAllowedBot } from './is-odie-allowed-bot';
+export { isCallAnHESampledUser } from './is-call-an-he-sampled-user';
 export { generateUUID } from './generate-uuid';
 export {
 	interactionHasZendeskEvent,
@@ -15,6 +16,7 @@ export {
 	isZendeskSurveyMessage,
 } from './csat';
 export { isStaleOdieChat } from './chat-utils';
+export { shouldShowAiDisclosureLine } from './should-show-ai-disclosure-line';
 export {
 	getHumanSupportFlags,
 	getLatestHumanSupportFlags,

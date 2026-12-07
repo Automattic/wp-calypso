@@ -1,113 +1,116 @@
 /**
- * @jest-environment jsdom
+ * @vitest-environment jsdom
  */
 import { renderHook } from '@testing-library/react';
 import { resolveSelect, useSelect } from '@wordpress/data';
+import { type Mock, vi } from 'vitest';
 import { clearSessionStorageQuery } from 'calypso/components/domains/wpcom-domain-search/use-query-handler';
-import { STEPPER_TRACKS_EVENT_STEP_NAV_SUBMIT } from 'calypso/landing/stepper/constants';
 import { useQuery } from 'calypso/landing/stepper/hooks/use-query';
-import { recordTracksEvent } from 'calypso/lib/analytics/tracks';
 import { loadExperimentAssignment } from 'calypso/lib/explat';
 import { setSignupCompleteFlowName } from 'calypso/signup/storageUtils';
-import { useStepNavigationWithTracking } from '../../../internals/hooks/use-step-navigation-with-tracking';
 import { ProcessingResult } from '../../../internals/steps-repository/processing-step/constants';
 import onboarding from '../onboarding';
 
-jest.mock( 'calypso/components/domains/wpcom-domain-search/use-query-handler', () => ( {
-	clearSessionStorageQuery: jest.fn(),
+vi.mock( 'calypso/components/domains/wpcom-domain-search/use-query-handler', () => ( {
+	clearSessionStorageQuery: vi.fn(),
 } ) );
 
-const mockResetOnboardStore = jest.fn();
-const mockSetPlanCartItem = jest.fn();
-const mockSetProductCartItems = jest.fn();
+const mockResetOnboardStore = vi.fn();
+const mockSetPlanCartItem = vi.fn();
+const mockSetProductCartItems = vi.fn();
+const mockSetDomainCartItem = vi.fn();
+const mockSetDomainCartItems = vi.fn();
 
 // The product catalog's feature list pulls @wordpress/components in through this, and that
 // chain needs a real @wordpress/data, which this file mocks. Only JSX uses these.
-jest.mock( '@automattic/components', () => ( {
+vi.mock( '@automattic/components', () => ( {
 	MaterialIcon: () => null,
 	ExternalLink: () => null,
 } ) );
 
-jest.mock( '@wordpress/data', () => ( {
+vi.mock( '@wordpress/data', () => ( {
 	useDispatch: () => ( {
 		resetOnboardStore: mockResetOnboardStore,
-		setDomain: jest.fn(),
-		setDomainCartItem: jest.fn(),
-		setDomainCartItems: jest.fn(),
-		setHideFreePlan: jest.fn(),
+		setDomain: vi.fn(),
+		setDomainCartItem: mockSetDomainCartItem,
+		setDomainCartItems: mockSetDomainCartItems,
+		setHideFreePlan: vi.fn(),
 		setPlanCartItem: mockSetPlanCartItem,
 		setProductCartItems: mockSetProductCartItems,
-		setSignupDomainOrigin: jest.fn(),
-		setSiteUrl: jest.fn(),
+		setSignupDomainOrigin: vi.fn(),
+		setSiteUrl: vi.fn(),
 	} ),
-	useSelect: jest.fn( () => ( {} ) ),
-	resolveSelect: jest.fn(),
+	useSelect: vi.fn( () => ( {} ) ),
+	resolveSelect: vi.fn(),
 } ) );
 
-jest.mock( 'calypso/landing/stepper/hooks/use-query', () => ( {
-	useQuery: jest.fn( () => new URLSearchParams( '' ) ),
+vi.mock( 'calypso/landing/stepper/hooks/use-query', () => ( {
+	useQuery: vi.fn( () => new URLSearchParams( '' ) ),
 } ) );
 
-jest.mock( 'calypso/landing/stepper/hooks/use-flow-locale', () => ( {
-	useFlowLocale: jest.fn( () => 'en' ),
+vi.mock( 'calypso/landing/stepper/hooks/use-flow-locale', () => ( {
+	useFlowLocale: vi.fn( () => 'en' ),
 } ) );
 
-jest.mock( 'calypso/state', () => ( {
-	useSelector: jest.fn(),
-	useDispatch: () => jest.fn(),
+vi.mock( 'calypso/state', () => ( {
+	useSelector: vi.fn(),
+	useDispatch: () => vi.fn(),
 } ) );
 
-jest.mock( 'calypso/lib/analytics/tracks', () => ( {
-	recordTracksEvent: jest.fn(),
+vi.mock( 'calypso/lib/analytics/tracks', () => ( {
+	recordTracksEvent: vi.fn(),
 } ) );
 
-jest.mock( 'calypso/lib/analytics/survicate', () => ( {
-	addSurvicate: jest.fn(),
+vi.mock( 'calypso/lib/analytics/survicate', () => ( {
+	addSurvicate: vi.fn(),
 } ) );
 
-jest.mock( 'calypso/lib/analytics/signup', () => ( {
+vi.mock( 'calypso/lib/analytics/signup', () => ( {
 	SIGNUP_DOMAIN_ORIGIN: {},
 } ) );
 
-jest.mock( 'calypso/lib/explat', () => ( {
-	loadExperimentAssignment: jest.fn(),
+vi.mock( 'calypso/lib/explat', () => ( {
+	loadExperimentAssignment: vi.fn(),
 } ) );
 
-jest.mock( 'calypso/landing/stepper/stores', () => ( {
+vi.mock( 'calypso/landing/stepper/stores', () => ( {
 	ONBOARD_STORE: 'ONBOARD_STORE',
 	SITE_STORE: 'SITE_STORE',
 } ) );
 
-jest.mock( '@automattic/data-stores', () => ( {
+vi.mock( '@automattic/data-stores', async () => ( {
 	// Real add-on constants: the barrel is too heavy for this environment, this file is not.
-	AddOns: jest.requireActual( '@automattic/data-stores/src/add-ons/constants' ),
+	AddOns: await vi.importActual< typeof import( '@automattic/data-stores/src/add-ons/constants' ) >(
+		'@automattic/data-stores/src/add-ons/constants'
+	),
 } ) );
 
-jest.mock(
+vi.mock(
 	'calypso/landing/stepper/declarative-flow/internals/hooks/use-purchase-plan-notification',
 	() => ( {
-		usePurchasePlanNotification: jest.fn( () => ( { setShouldShowNotification: jest.fn() } ) ),
+		usePurchasePlanNotification: vi.fn( () => ( { setShouldShowNotification: vi.fn() } ) ),
 	} )
 );
 
-jest.mock( 'calypso/signup/storageUtils', () => ( {
-	persistSignupDestination: jest.fn(),
-	setSignupCompleteFlowName: jest.fn(),
-	setSignupCompleteSlug: jest.fn(),
-	clearSignupCompleteSlug: jest.fn(),
-	clearSignupCompleteFlowName: jest.fn(),
-	clearSignupDestinationCookie: jest.fn(),
-	clearSignupCompleteSiteID: jest.fn(),
+vi.mock( 'calypso/signup/storageUtils', () => ( {
+	persistSignupDestination: vi.fn(),
+	setSignupCompleteFlowName: vi.fn(),
+	setSignupCompleteSlug: vi.fn(),
+	clearSignupCompleteSlug: vi.fn(),
+	clearSignupCompleteFlowName: vi.fn(),
+	clearSignupDestinationCookie: vi.fn(),
+	clearSignupCompleteSiteID: vi.fn(),
 } ) );
 
-jest.mock( '@automattic/onboarding', () => ( {
+vi.mock( '@automattic/onboarding', () => ( {
+	NEW_HOSTED_SITE_FLOW: 'new-hosted-site',
 	ONBOARDING_FLOW: 'onboarding',
 	SITE_SETUP_FLOW: 'site-setup',
-	clearStepPersistedState: jest.fn(),
+	clearStepPersistedState: vi.fn(),
 } ) );
 
 describe( 'onboarding flow side effects', () => {
-	const navigate = jest.fn();
+	const navigate = vi.fn();
 	const renderSideEffect = ( currentStepSlug: string | null ) =>
 		renderHook( () =>
 			// `useSideEffect` reads `this.name`, so it must be invoked bound to the flow.
@@ -119,7 +122,7 @@ describe( 'onboarding flow side effects', () => {
 		);
 
 	beforeEach( () => {
-		jest.clearAllMocks();
+		vi.clearAllMocks();
 		sessionStorage.clear();
 	} );
 
@@ -185,7 +188,7 @@ describe( 'onboarding flow side effects', () => {
 
 describe( 'onboarding flow step props', () => {
 	const renderStepsProps = ( search: string ) => {
-		( useQuery as jest.Mock ).mockReturnValue( new URLSearchParams( search ) );
+		( useQuery as Mock ).mockReturnValue( new URLSearchParams( search ) );
 		return renderHook( () => onboarding.useStepsProps?.call( onboarding ) ).result.current;
 	};
 
@@ -204,13 +207,13 @@ describe( 'onboarding flow step props', () => {
 
 describe( 'onboarding flow post-checkout processing', () => {
 	const originalLocation = window.location;
-	const navigate = jest.fn();
+	const navigate = vi.fn();
 
 	const submitProcessing = async (
 		search: string,
 		providedDependencies: Record< string, unknown > = {}
 	) => {
-		( useQuery as jest.Mock ).mockReturnValue( new URLSearchParams( search ) );
+		( useQuery as Mock ).mockReturnValue( new URLSearchParams( search ) );
 
 		const { result } = renderHook( () =>
 			onboarding.useStepNavigation.call(
@@ -231,11 +234,11 @@ describe( 'onboarding flow post-checkout processing', () => {
 	};
 
 	beforeEach( () => {
-		jest.clearAllMocks();
+		vi.clearAllMocks();
 		// A site without the Launchpad options lands on My Home.
-		( resolveSelect as jest.Mock ).mockReturnValue( { getSite: async () => ( { options: {} } ) } );
+		( resolveSelect as Mock ).mockReturnValue( { getSite: async () => ( { options: {} } ) } );
 		Object.defineProperty( window, 'location', {
-			value: { ...originalLocation, replace: jest.fn() },
+			value: { ...originalLocation, replace: vi.fn() },
 			writable: true,
 			configurable: true,
 		} );
@@ -276,12 +279,12 @@ describe( 'onboarding flow post-checkout processing', () => {
 describe( 'onboarding flow use-my-domain navigation', () => {
 	const submitUseMyDomain = ( providedDependencies: Record< string, unknown >, search = '' ) => {
 		const query = new URLSearchParams( search );
-		( useQuery as jest.Mock ).mockReturnValue( query );
-		( useSelect as jest.Mock ).mockReturnValue(
+		( useQuery as Mock ).mockReturnValue( query );
+		( useSelect as Mock ).mockReturnValue(
 			query.get( 'blueprint' ) ? { blueprint: query.get( 'blueprint' ) } : {}
 		);
 
-		const navigate = jest.fn();
+		const navigate = vi.fn();
 		const { result } = renderHook( () =>
 			// `useStepNavigation` reads `this.name`, so it must be invoked bound to the flow.
 			onboarding.useStepNavigation.call(
@@ -300,7 +303,7 @@ describe( 'onboarding flow use-my-domain navigation', () => {
 	};
 
 	beforeEach( () => {
-		jest.clearAllMocks();
+		vi.clearAllMocks();
 	} );
 
 	// Regression: the destination must be the bare `use-my-domain` slug. A leading
@@ -313,6 +316,7 @@ describe( 'onboarding flow use-my-domain navigation', () => {
 		} );
 
 		expect( navigate ).toHaveBeenCalledTimes( 1 );
+		expect( navigate.mock.calls[ 0 ][ 2 ] ).toBe( false );
 
 		const destination = navigate.mock.calls[ 0 ][ 0 ] as string;
 		expect( destination.startsWith( '/' ) ).toBe( false );
@@ -323,6 +327,16 @@ describe( 'onboarding flow use-my-domain navigation', () => {
 		const query = new URLSearchParams( queryString );
 		expect( query.get( 'step' ) ).toBe( 'transfer-or-connect' );
 		expect( query.get( 'initialQuery' ) ).toBe( 'example.com' );
+	} );
+
+	it( 'replaces the history entry when the step asks for it', () => {
+		const { navigate } = submitUseMyDomain( {
+			mode: 'transfer-or-connect',
+			domain: 'example.com',
+			replace: true,
+		} );
+
+		expect( navigate ).toHaveBeenCalledWith( expect.any( String ), undefined, true );
 	} );
 
 	// A connected or transferred domain needs a paid plan. The free-plan shortcut a Simple
@@ -337,19 +351,33 @@ describe( 'onboarding flow use-my-domain navigation', () => {
 		expect( navigate ).toHaveBeenCalledWith( 'plans' );
 		expect( mockSetPlanCartItem ).not.toHaveBeenCalled();
 	} );
+
+	it( 'keeps a Playground store on Commerce after a connected domain', () => {
+		const { navigate } = submitUseMyDomain(
+			{ domainCartItem: { product_slug: 'domain_map', meta: 'example.com' } },
+			'intent=woocommerce&playground=abc'
+		);
+
+		expect( mockSetPlanCartItem ).toHaveBeenCalledWith( { product_slug: 'ecommerce-bundle' } );
+		expect( navigate ).toHaveBeenCalledWith( 'create-site', undefined, false );
+	} );
 } );
 
 describe( 'onboarding flow domains navigation', () => {
-	const submitDomains = ( search: string, cartPlan?: string ) => {
+	const submitDomains = (
+		search: string,
+		cartPlan?: string,
+		domainItem?: Record< string, unknown >
+	) => {
 		const query = new URLSearchParams( search );
-		( useQuery as jest.Mock ).mockReturnValue( query );
-		( useSelect as jest.Mock ).mockReturnValue( {
+		( useQuery as Mock ).mockReturnValue( query );
+		( useSelect as Mock ).mockReturnValue( {
 			...( cartPlan ? { planCartItem: { product_slug: cartPlan } } : {} ),
 			// The blueprint step stores the slug it verified; the flow reads it from the store.
 			...( query.get( 'blueprint' ) ? { blueprint: query.get( 'blueprint' ) } : {} ),
 		} );
 
-		const navigate = jest.fn();
+		const navigate = vi.fn();
 		const { result } = renderHook( () =>
 			// `useStepNavigation` reads `this.name`, so it must be invoked bound to the flow.
 			onboarding.useStepNavigation.call(
@@ -361,14 +389,14 @@ describe( 'onboarding flow domains navigation', () => {
 
 		result.current.submit?.( {
 			slug: 'domains',
-			providedDependencies: { siteUrl: 'example.wordpress.com' },
+			providedDependencies: { siteUrl: 'example.wordpress.com', domainItem },
 		} as Parameters< NonNullable< typeof result.current.submit > >[ 0 ] );
 
 		return navigate;
 	};
 
 	beforeEach( () => {
-		jest.clearAllMocks();
+		vi.clearAllMocks();
 	} );
 
 	// Without this, redirected traffic is asked to pick a plan it already chose.
@@ -399,6 +427,97 @@ describe( 'onboarding flow domains navigation', () => {
 		expect( mockSetPlanCartItem ).toHaveBeenCalledWith( null );
 		expect( mockSetProductCartItems ).toHaveBeenCalledWith( [] );
 	} );
+
+	// A connected-domain move needs a paid plan, so the free-plan shortcut must not take it
+	// past the plans grid, where the Free plan drops it.
+	it( 'goes to the plans step for a connected domain move on a Simple blueprint build', () => {
+		const navigate = submitDomains( 'blueprint=zoom&build_dest=simple', undefined, {
+			product_slug: 'domain_move_internal',
+			meta: 'connected.com',
+			extra: { is_connected_domain_move: true },
+		} );
+
+		expect( navigate ).toHaveBeenCalledWith( 'plans' );
+		expect( mockSetPlanCartItem ).not.toHaveBeenCalled();
+	} );
+} );
+
+describe( 'onboarding flow plans navigation', () => {
+	const registeredMove = { product_slug: 'domain_move_internal', meta: 'owned.com' };
+	const connectedMove = {
+		product_slug: 'domain_move_internal',
+		meta: 'connected.com',
+		extra: { is_connected_domain_move: true },
+	};
+	const registration = { product_slug: 'dotcom_domain', meta: 'new.com' };
+
+	const submitFreePlan = ( domainCartItems: Record< string, unknown >[] ) => {
+		( useQuery as Mock ).mockReturnValue( new URLSearchParams( '' ) );
+		( useSelect as Mock ).mockReturnValue( {
+			domainCartItem: domainCartItems[ 0 ],
+			domainCartItems,
+		} );
+
+		const navigate = vi.fn();
+		const { result } = renderHook( () =>
+			// `useStepNavigation` reads `this.name`, so it must be invoked bound to the flow.
+			onboarding.useStepNavigation.call(
+				onboarding,
+				'plans' as Parameters< typeof onboarding.useStepNavigation >[ 0 ],
+				navigate
+			)
+		);
+
+		result.current.submit?.( {
+			slug: 'plans',
+			providedDependencies: { cartItems: null },
+		} as Parameters< NonNullable< typeof result.current.submit > >[ 0 ] );
+
+		return navigate;
+	};
+
+	beforeEach( () => {
+		vi.clearAllMocks();
+	} );
+
+	// The server refuses a connected-domain move without a plan.
+	it( 'drops a connected domain move from the cart on the Free plan', () => {
+		const navigate = submitFreePlan( [ connectedMove, registration ] );
+
+		// The selected domain follows the cart, so signup analytics still see the registration.
+		expect( mockSetDomainCartItem ).toHaveBeenCalledWith( registration );
+		expect( mockSetDomainCartItems ).toHaveBeenCalledWith( [ registration ] );
+		expect( navigate ).toHaveBeenCalledWith( 'create-site', undefined, false );
+	} );
+
+	it( 'clears the selected domain when a connected domain move was the only item', () => {
+		submitFreePlan( [ connectedMove ] );
+
+		expect( mockSetDomainCartItem ).toHaveBeenCalledWith( undefined );
+		expect( mockSetDomainCartItems ).toHaveBeenCalledWith( [] );
+	} );
+
+	it( 'keeps a registered domain move in the cart on the Free plan', () => {
+		submitFreePlan( [ registeredMove ] );
+
+		expect( mockSetDomainCartItem ).not.toHaveBeenCalled();
+		expect( mockSetDomainCartItems ).not.toHaveBeenCalled();
+	} );
+
+	// The Free plan move dialog names only the moved domain, so checkout must not add a paid one.
+	it( 'drops a paid registration next to a registered domain move on the Free plan', () => {
+		submitFreePlan( [ registration, registeredMove ] );
+
+		expect( mockSetDomainCartItem ).toHaveBeenCalledWith( registeredMove );
+		expect( mockSetDomainCartItems ).toHaveBeenCalledWith( [ registeredMove ] );
+	} );
+
+	it( 'keeps a paid registration on the Free plan when no domain move is in the cart', () => {
+		submitFreePlan( [ registration ] );
+
+		expect( mockSetDomainCartItem ).not.toHaveBeenCalled();
+		expect( mockSetDomainCartItems ).not.toHaveBeenCalled();
+	} );
 } );
 
 describe( 'onboarding flow plan preselection', () => {
@@ -410,13 +529,13 @@ describe( 'onboarding flow plan preselection', () => {
 			onboarding.useSideEffect?.call(
 				onboarding,
 				currentStepSlug as Parameters< NonNullable< typeof onboarding.useSideEffect > >[ 0 ],
-				jest.fn()
+				vi.fn()
 			)
 		);
 	};
 
 	beforeEach( () => {
-		jest.clearAllMocks();
+		vi.clearAllMocks();
 		sessionStorage.clear();
 	} );
 
@@ -468,17 +587,24 @@ describe( 'onboarding flow plan preselection', () => {
 
 		expect( mockSetPlanCartItem ).not.toHaveBeenCalled();
 	} );
+
+	// The login fallback re-enters a store run at the flow's root.
+	it( 'seeds Commerce when a Playground store run re-enters', () => {
+		enterFlowAt( '?intent=woocommerce&playground=abc', null );
+
+		expect( mockSetPlanCartItem ).toHaveBeenCalledWith( { product_slug: 'ecommerce-bundle' } );
+	} );
 } );
 
 describe( 'onboarding flow tracks event props', () => {
 	beforeEach( () => {
-		jest.clearAllMocks();
+		vi.clearAllMocks();
 	} );
 
 	// The consumer keys its effect on object identity, so a new object each render records
 	// another signup start.
 	it( 'returns a stable object across renders', () => {
-		( useQuery as jest.Mock ).mockReturnValue(
+		( useQuery as Mock ).mockReturnValue(
 			new URLSearchParams( 'plan=personal-bundle&coupon=WC_ABC' )
 		);
 
@@ -495,7 +621,7 @@ describe( 'onboarding flow tracks event props', () => {
 		} );
 
 		// WordCamp coupon links name no plan.
-		( useQuery as jest.Mock ).mockReturnValue( new URLSearchParams( 'coupon=WC_ABC' ) );
+		( useQuery as Mock ).mockReturnValue( new URLSearchParams( 'coupon=WC_ABC' ) );
 		rerender();
 
 		expect( result.current?.eventsProperties.calypso_signup_start ).toEqual( {
@@ -505,13 +631,60 @@ describe( 'onboarding flow tracks event props', () => {
 
 	// Without this, signups from a folded legacy flow count as plain onboarding.
 	it( 'reports the legacy flow a link came from', () => {
-		( useQuery as jest.Mock ).mockReturnValue( new URLSearchParams( 'flow=import' ) );
+		( useQuery as Mock ).mockReturnValue( new URLSearchParams( 'flow=import' ) );
 
 		const { result } = renderHook( () => onboarding.useTracksEventProps?.call( onboarding ) );
 
 		expect( result.current?.eventsProperties.calypso_signup_start ).toEqual( {
 			from_flow: 'import',
 		} );
+	} );
+
+	// The Playground adds its ID to the URL once it boots; a change here records a second start.
+	it.each( [ '', '&plan=personal-bundle&storage=50gb-storage-add-on' ] )(
+		'reports Commerce for a store from the Playground step on (%s)',
+		( extraQuery ) => {
+			window.history.replaceState( null, '', '/setup/onboarding/playground' );
+			( useQuery as Mock ).mockReturnValue(
+				new URLSearchParams( `intent=woocommerce${ extraQuery }` )
+			);
+
+			const { result, rerender } = renderHook( () =>
+				onboarding.useTracksEventProps?.call( onboarding )
+			);
+			const first = result.current;
+
+			( useQuery as Mock ).mockReturnValue(
+				new URLSearchParams( `intent=woocommerce${ extraQuery }&playground=abc` )
+			);
+			rerender();
+
+			window.history.replaceState( null, '', '/setup/onboarding/domains' );
+			rerender();
+
+			expect( result.current ).toBe( first );
+			expect( first?.eventsProperties.calypso_signup_start ).toEqual( {
+				preselected_plan: 'ecommerce-bundle',
+			} );
+
+			window.history.replaceState( null, '', '/' );
+		}
+	);
+
+	// Elsewhere the WooCommerce intent only styles the plans grid.
+	it( 'reports the plan of a WooCommerce intent link without a Playground', () => {
+		window.history.replaceState( null, '', '/setup/onboarding' );
+		( useQuery as Mock ).mockReturnValue(
+			new URLSearchParams( 'intent=woocommerce&plan=personal-bundle' )
+		);
+
+		const { result } = renderHook( () => onboarding.useTracksEventProps?.call( onboarding ) );
+
+		expect( result.current?.eventsProperties.calypso_signup_start ).toEqual( {
+			preselected_plan: 'personal-bundle',
+		} );
+
+		window.history.replaceState( null, '', '/' );
 	} );
 } );
 
@@ -524,13 +697,13 @@ describe( 'onboarding flow plans-page experiment enrolment', () => {
 			onboarding.useSideEffect?.call(
 				onboarding,
 				'' as Parameters< NonNullable< typeof onboarding.useSideEffect > >[ 0 ],
-				jest.fn()
+				vi.fn()
 			)
 		);
 	};
 
 	beforeEach( () => {
-		jest.clearAllMocks();
+		vi.clearAllMocks();
 		sessionStorage.clear();
 	} );
 
@@ -538,6 +711,13 @@ describe( 'onboarding flow plans-page experiment enrolment', () => {
 	// never see and dilutes it for everyone who does.
 	it( 'does not enrol a visit that skips the plans step', () => {
 		enterFlowAt( '?plan=personal-bundle' );
+
+		expect( loadExperimentAssignment ).not.toHaveBeenCalled();
+	} );
+
+	// The store's ID reaches the URL only once the Playground boots, after this runs.
+	it( 'does not enrol a WooCommerce Playground store', () => {
+		enterFlowAt( '/playground?intent=woocommerce' );
 
 		expect( loadExperimentAssignment ).not.toHaveBeenCalled();
 	} );
@@ -552,94 +732,98 @@ describe( 'onboarding flow plans-page experiment enrolment', () => {
 } );
 
 describe( 'onboarding flow playground navigation', () => {
-	const locationDescriptor = Object.getOwnPropertyDescriptor( window, 'location' );
-	const assign = jest.fn();
+	const renderFlowAt = ( step: string, search: string ) => {
+		window.history.replaceState( null, '', `/setup/onboarding/${ step }${ search }` );
+		( useQuery as Mock ).mockReturnValue( new URLSearchParams( search ) );
+		( useSelect as Mock ).mockReturnValue( {} );
 
-	const mockLocation = ( search: string ) => {
-		window.history.replaceState( null, '', `/setup/onboarding/playground${ search }` );
-		Object.defineProperty( window, 'location', {
-			configurable: true,
-			value: { ...window.location, assign },
-		} );
-	};
-
-	const submitPlayground = ( search: string ) => {
-		mockLocation( search );
-
-		const navigate = jest.fn();
+		const navigate = vi.fn();
 		const { result } = renderHook( () =>
 			// `useStepNavigation` reads `this.name`, so it must be invoked bound to the flow.
 			onboarding.useStepNavigation.call(
 				onboarding,
-				'playground' as Parameters< typeof onboarding.useStepNavigation >[ 0 ],
+				step as Parameters< typeof onboarding.useStepNavigation >[ 0 ],
 				navigate
 			)
 		);
 
-		result.current.submit?.( {
+		return { navigate, submit: result.current.submit };
+	};
+
+	const submitPlayground = ( search: string ) => {
+		const { navigate, submit } = renderFlowAt( 'playground', search );
+
+		submit?.( {
 			slug: 'playground',
 			providedDependencies: {},
-		} as Parameters< NonNullable< typeof result.current.submit > >[ 0 ] );
+		} as Parameters< NonNullable< typeof submit > >[ 0 ] );
 
-		return { navigate };
+		return navigate;
+	};
+
+	const submitDomains = ( search: string ) => {
+		const { navigate, submit } = renderFlowAt( 'domains', search );
+
+		submit?.( {
+			slug: 'domains',
+			providedDependencies: { siteUrl: 'example.wordpress.com' },
+		} as Parameters< NonNullable< typeof submit > >[ 0 ] );
+
+		return navigate;
 	};
 
 	beforeEach( () => {
-		jest.clearAllMocks();
-		jest.useFakeTimers();
+		vi.clearAllMocks();
+		sessionStorage.clear();
 	} );
 
 	afterEach( () => {
-		jest.useRealTimers();
-		Object.defineProperty( window, 'location', locationDescriptor as PropertyDescriptor );
 		window.history.replaceState( null, '', '/' );
 	} );
 
-	it( 'leaves for the entrepreneur flow only once Tracks has had time to send the submit events', () => {
-		const { navigate } = submitPlayground( '?intent=woocommerce&playground=abc' );
+	// The domain step's progress counts the plans step only while the cart lacks the plan.
+	it( 'sends a store to the domains step with Commerce in the cart', () => {
+		const navigate = submitPlayground( '?intent=woocommerce&playground=abc' );
 
-		expect( assign ).not.toHaveBeenCalled();
-		jest.advanceTimersByTime( 249 );
-		expect( assign ).not.toHaveBeenCalled();
-
-		jest.advanceTimersByTime( 1 );
-		expect( assign ).toHaveBeenCalledTimes( 1 );
-		expect( assign ).toHaveBeenCalledWith(
-			'/setup/entrepreneur?from=playground-publish&playground=abc'
+		expect( navigate ).toHaveBeenCalledWith(
+			'domains?back_to=%2Fsetup%2Fonboarding%2Fplayground%3Fintent%3Dwoocommerce%26playground%3Dabc'
 		);
-		expect( navigate ).not.toHaveBeenCalled();
+		expect( mockSetPlanCartItem ).toHaveBeenCalledWith( { product_slug: 'ecommerce-bundle' } );
+		expect( mockSetProductCartItems ).toHaveBeenCalledWith( [] );
 	} );
 
-	it( 'records the Stepper submit event before leaving for the entrepreneur flow', () => {
-		mockLocation( '?intent=woocommerce&playground=abc' );
-
-		const { result } = renderHook( () =>
-			useStepNavigationWithTracking( {
-				flow: onboarding,
-				currentStepRoute: 'playground',
-				navigate: jest.fn(),
-			} )
-		);
-		result.current.submit?.();
-
-		expect( recordTracksEvent ).toHaveBeenCalledWith(
-			STEPPER_TRACKS_EVENT_STEP_NAV_SUBMIT,
-			expect.objectContaining( { flow: 'onboarding', step: 'playground' } )
-		);
-		expect( assign ).not.toHaveBeenCalled();
-
-		jest.advanceTimersByTime( 250 );
-		expect( assign ).toHaveBeenCalledTimes( 1 );
-	} );
-
-	it( 'stays in Stepper and goes to the domains step straight away without the WooCommerce intent', () => {
-		const { navigate } = submitPlayground( '?playground=abc' );
+	it( 'goes to the domains step without Commerce when the WooCommerce intent is missing', () => {
+		const navigate = submitPlayground( '?playground=abc' );
 
 		expect( navigate ).toHaveBeenCalledWith(
 			'domains?back_to=%2Fsetup%2Fonboarding%2Fplayground%3Fplayground%3Dabc'
 		);
-		jest.runAllTimers();
-		expect( assign ).not.toHaveBeenCalled();
+		expect( mockSetPlanCartItem ).not.toHaveBeenCalled();
+	} );
+
+	// The import needs a plan that runs Woo. Seeded again for a run continued in another tab.
+	it( 'puts Commerce in the cart for a store and skips the plans step', () => {
+		const navigate = submitDomains( '?intent=woocommerce&playground=abc' );
+
+		expect( mockSetPlanCartItem ).toHaveBeenCalledWith( { product_slug: 'ecommerce-bundle' } );
+		expect( mockSetProductCartItems ).toHaveBeenCalledWith( [] );
+		expect( setSignupCompleteFlowName ).toHaveBeenCalledWith( 'onboarding' );
+		expect( navigate ).toHaveBeenCalledWith( 'create-site', undefined, false );
+	} );
+
+	it( 'shows the plans step to a Playground site without the WooCommerce intent', () => {
+		const navigate = submitDomains( '?playground=abc' );
+
+		expect( mockSetPlanCartItem ).not.toHaveBeenCalled();
+		expect( navigate ).toHaveBeenCalledWith( 'plans' );
+	} );
+
+	// Other entries also use `intent=woocommerce`; only a Playground store buys Commerce here.
+	it( 'shows the plans step for the WooCommerce intent without a Playground', () => {
+		const navigate = submitDomains( '?intent=woocommerce' );
+
+		expect( mockSetPlanCartItem ).not.toHaveBeenCalled();
+		expect( navigate ).toHaveBeenCalledWith( 'plans' );
 	} );
 } );
 
@@ -650,10 +834,10 @@ describe( 'onboarding flow zoom navigation', () => {
 
 	const submitZoom = ( search: string ) => {
 		window.history.replaceState( null, '', `/setup/onboarding/zoom${ search }` );
-		( useQuery as jest.Mock ).mockReturnValue( new URLSearchParams( search ) );
-		( useSelect as jest.Mock ).mockReturnValue( {} );
+		( useQuery as Mock ).mockReturnValue( new URLSearchParams( search ) );
+		( useSelect as Mock ).mockReturnValue( {} );
 
-		const navigate = jest.fn();
+		const navigate = vi.fn();
 		const { result } = renderHook( () =>
 			// `useStepNavigation` reads `this.name`, so it must be invoked bound to the flow.
 			onboarding.useStepNavigation.call(
@@ -671,7 +855,7 @@ describe( 'onboarding flow zoom navigation', () => {
 		return navigate;
 	};
 
-	const stepQuery = ( navigate: jest.Mock ) =>
+	const stepQuery = ( navigate: Mock ) =>
 		Object.fromEntries( new URLSearchParams( navigate.mock.calls[ 0 ][ 0 ].split( '?' )[ 1 ] ) );
 
 	// The partner link usually names only the booking URL; the step then stands for a Simple build
@@ -687,7 +871,7 @@ describe( 'onboarding flow zoom navigation', () => {
 		);
 		// The stepper's navigate merges the current query in, so only what it adds is here.
 		expect( stepQuery( navigate ) ).toEqual( {
-			blueprint: 'zoom-test',
+			blueprint: 'cards',
 			build_dest: 'simple',
 			site_title: 'My Booking Site',
 		} );

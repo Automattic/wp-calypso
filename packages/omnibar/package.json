@@ -35,20 +35,23 @@
 	},
 	"private": true,
 	"dependencies": {
-		"@wordpress/components": "^44.0.0",
-		"@wordpress/compose": "^9.1.0",
-		"@wordpress/i18n": "^7.1.0",
-		"@wordpress/icons": "^15.5.0",
-		"@wordpress/private-apis": "^3.1.0",
-		"@wordpress/ui": "^0.26.0"
+		"@wordpress/components": "catalog:",
+		"@wordpress/compose": "catalog:",
+		"@wordpress/data": "catalog:",
+		"@wordpress/i18n": "catalog:",
+		"@wordpress/icons": "catalog:",
+		"@wordpress/private-apis": "catalog:",
+		"@wordpress/ui": "catalog:"
 	},
 	"peerDependencies": {
-		"@wordpress/data": "^11.1.0",
 		"react": "^18.3.1 || ^19.0.0",
 		"react-dom": "^18.3.1 || ^19.0.0"
 	},
 	"devDependencies": {
 		"@automattic/calypso-typescript-config": "workspace:^",
-		"typescript": "^6.0.3"
+		"@typescript/native": "npm:typescript@^7.0.2",
+		"react": "^18.3.1 || ^19.0.0",
+		"react-dom": "^18.3.1 || ^19.0.0",
+		"typescript": "npm:@typescript/typescript6@^6.0.2"
 	}
 }

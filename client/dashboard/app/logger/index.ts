@@ -30,6 +30,10 @@ function isBenignError( error: Error ) {
 		case 'AuthorizationRequiredError':
 		case 'ReauthorizationRequiredError':
 		case 'DomainPermissionError':
+		case 'SitePermissionError':
+			return true;
+		// The page explains it: the user is signed in to an account with no agency.
+		case 'AgencyAccountMismatchError':
 			return true;
 	}
 

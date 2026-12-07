@@ -43,6 +43,7 @@
 	"css.validate": false,
 	"scss.validate": false,
 	"stylelint.validate": [ "css", "scss", "postcss" ],
-	// Use the installed version of TypeScript, not the ones bundled with VS Code
-	"typescript.tsdk": "node_modules/typescript/lib"
+	// Use the installed version of TypeScript 6, not the one bundled with VS Code.
+	// `node_modules/typescript` only wraps this package and has no `tsserver.js`.
+	"typescript.tsdk": "node_modules/@typescript/old/lib"
 }

@@ -1,38 +1,48 @@
 import { IncomingMessage } from 'http';
 import mockFs from 'mock-fs';
+import { vi } from 'vitest';
 import sections from 'calypso/sections';
 
-jest.mock( 'child_process', () => ( {
-	execSync: jest.fn(),
-} ) );
+vi.mock( 'child_process', () =>
+	( ( m ) => ( { ...m, default: m } ) )( {
+		execSync: vi.fn(),
+	} )
+);
 
-jest.mock( 'superagent', () => jest.fn() );
+vi.mock( 'superagent', () => ( { default: vi.fn() } ) );
 
-jest.mock( '@automattic/calypso-config', () => {
-	const impl = jest.fn();
-	impl.isEnabled = jest.fn();
-	return impl;
+vi.mock( '@automattic/calypso-config', () => {
+	const impl = vi.fn();
+	impl.isEnabled = vi.fn();
+	return {
+		default: impl,
+		isEnabled: impl.isEnabled,
+		// `buildApp()` sets the environment on the default export.
+		get serverEnvId() {
+			return impl.serverEnvId;
+		},
+	};
 } );
 
-jest.mock( 'calypso/server/sanitize', () => jest.fn() );
+vi.mock( 'calypso/server/sanitize', () => ( { default: vi.fn() } ) );
 
-jest.mock( 'calypso/sections', () => {
+vi.mock( 'calypso/sections', async () => {
 	// eslint-disable-next-line no-shadow
-	const sections = jest.requireActual( 'calypso/sections' );
+	const { default: sections } = await vi.importActual( 'calypso/sections' );
 	sections
 		.filter( ( section ) => section.isomorphic )
 		.forEach( ( section ) => {
-			section.load = jest.fn( () => ( {
-				default: jest.fn(),
+			section.load = vi.fn( () => ( {
+				default: vi.fn(),
 			} ) );
 		} );
-	return sections;
+	return { default: sections };
 } );
 
-jest.mock( 'calypso/sections-filter', () => jest.fn( () => true ) );
+vi.mock( 'calypso/sections-filter', () => ( { default: vi.fn( () => true ) } ) );
 
-jest.mock( 'calypso/login', () => {
-	const impl = jest.fn();
+vi.mock( 'calypso/login', () => {
+	const impl = vi.fn();
 	impl.LOGIN_SECTION_DEFINITION = {
 		name: 'login',
 		paths: [ '/log-in' ],
@@ -40,73 +50,73 @@ jest.mock( 'calypso/login', () => {
 		enableLoggedOut: true,
 		isomorphic: true,
 	};
-	return impl;
+	return { ...impl, default: impl };
 } );
 
-jest.mock( 'calypso/server/isomorphic-routing', () => ( {
-	serverRouter: jest.fn(),
-	getNormalizedPath: jest.fn(),
-	getCacheKey: jest.fn(),
+vi.mock( 'calypso/server/isomorphic-routing', () => ( {
+	serverRouter: vi.fn(),
+	getNormalizedPath: vi.fn(),
+	getCacheKey: vi.fn(),
 } ) );
 
-jest.mock( 'calypso/server/render', () => ( {
-	serverRender: jest.fn(),
-	renderJsx: jest.fn(),
-	attachBuildTimestamp: jest.fn(),
-	attachHead: jest.fn(),
-	attachI18n: jest.fn(),
-	bumpStat: jest.fn(),
-	customizeClientDataForRequest: jest.fn(),
+vi.mock( 'calypso/server/render', () => ( {
+	serverRender: vi.fn(),
+	renderJsx: vi.fn(),
+	attachBuildTimestamp: vi.fn(),
+	attachHead: vi.fn(),
+	attachI18n: vi.fn(),
+	bumpStat: vi.fn(),
+	customizeClientDataForRequest: vi.fn(),
 } ) );
 
-jest.mock( 'calypso/server/state-cache', () => new Map() );
+vi.mock( 'calypso/server/state-cache', () => ( { default: new Map() } ) );
 
-jest.mock( 'calypso/server/user-bootstrap', () => jest.fn() );
+vi.mock( 'calypso/server/user-bootstrap', () => ( { default: vi.fn() } ) );
 
-jest.mock( 'calypso/state/create-store', () => ( {
-	createReduxStore: jest.fn(),
+vi.mock( 'calypso/state/create-store', () => ( {
+	createReduxStore: vi.fn(),
 } ) );
 
-jest.mock( 'calypso/state/redux-store', () => ( {
-	setStore: jest.fn(),
-	registerReducer: jest.fn(),
+vi.mock( 'calypso/state/redux-store', () => ( {
+	setStore: vi.fn(),
+	registerReducer: vi.fn(),
 } ) );
 
-jest.mock( 'calypso/state/reducer', () => jest.fn() );
+vi.mock( 'calypso/state/reducer', () => ( { default: vi.fn() } ) );
 
-jest.mock( 'calypso/state/current-user/actions', () => ( {
-	setCurrentUser: jest.fn(),
+vi.mock( 'calypso/state/current-user/actions', () => ( {
+	setCurrentUser: vi.fn(),
 } ) );
 
-jest.mock( 'calypso/lib/paths', () => ( {
-	login: jest.fn(),
+vi.mock( 'calypso/lib/paths', () => ( {
+	login: vi.fn(),
 } ) );
 
-jest.mock( './analytics', () => ( {
-	logSectionResponse: jest.fn(),
-} ) );
+vi.mock( 'calypso/server/lib/analytics', () =>
+	( ( m ) => ( { ...m, default: m } ) )( {
+		tracks: {
+			recordEvent: vi.fn(),
+		},
+		logstash: {
+			log: vi.fn(),
+		},
+	} )
+);
 
-jest.mock( 'calypso/server/lib/analytics', () => ( {
-	tracks: {
-		recordEvent: jest.fn(),
-	},
-	logstash: {
-		log: jest.fn(),
-	},
-} ) );
+vi.mock( 'calypso/lib/i18n-utils', () =>
+	( ( m ) => ( { ...m, default: m } ) )( {
+		getLanguage: vi.fn( ( lang ) => ( { langSlug: lang } ) ),
+		filterLanguageRevisions: vi.fn(),
+	} )
+);
 
-jest.mock( 'calypso/lib/i18n-utils', () => ( {
-	getLanguage: jest.fn( ( lang ) => ( { langSlug: lang } ) ),
-	filterLanguageRevisions: jest.fn(),
-} ) );
-
-jest.mock( 'calypso/lib/oauth2-clients', () => ( {
-	isWooOAuth2Client: jest.fn(),
+vi.mock( 'calypso/lib/oauth2-clients', () => ( {
+	isWooOAuth2Client: vi.fn(),
 } ) );
 
 const createMockStore = () => ( {
-	dispatch: jest.fn(),
-	getState: jest.fn( () => ( { documentHead: { meta: [] } } ) ),
+	dispatch: vi.fn(),
+	getState: vi.fn( () => ( { documentHead: { meta: [] } } ) ),
 } );
 
 /**
@@ -116,73 +126,69 @@ const createMockStore = () => ( {
  * effect perform when `../index.js` is imported, so it is tricky to mock. Instead of spreading
  * this logic across all tests, we have a builder pattern to load the app.
  *
- * As it uses isolated registries, any mock set outside this builder won't be visible for the
- * built app. That's why we need to require mocks here and expose them via getMocks();
+ * As it resets the module registry, any mock set outside this builder won't be visible for the
+ * built app. That's why we need to import mocks here and expose them via getMocks();
  * @param environment the environment
  */
-const buildApp = ( environment ) => {
+const buildApp = async ( environment ) => {
 	let mocks = {};
 	const tearDown = [];
 	let defaultUrl = '/';
 	const defaultCookies = {};
 	let userAgent = '';
 
-	// We need to restore modules and filesystem so requiring modules inside `isolatedModules` works
+	// We need to restore modules and filesystem so importing modules below works
 	mockFs.restore();
-	jest.resetModules();
+	vi.resetModules();
 
-	// Load the app
-	let appFactory;
-	jest.isolateModules( () => {
-		// When the app requries these modules, they are loaded from its isolated registry.
-		// Requiring them here will give us the same instance used by the app, this will allow
-		// us to change the mock implementation later or make assertions about it.
-		mocks.config = require( '@automattic/calypso-config' );
-		const {
-			attachBuildTimestamp,
-			attachI18n,
-			attachHead,
-			bumpStat,
-			customizeClientDataForRequest,
-			renderJsx,
-			serverRender,
-		} = require( 'calypso/server/render' );
-		mocks = {
-			...mocks,
-			attachBuildTimestamp,
-			attachI18n,
-			attachHead,
-			bumpStat,
-			customizeClientDataForRequest,
-			renderJsx,
-			serverRender,
-		};
-		mocks.sanitize = require( 'calypso/server/sanitize' );
-		mocks.createReduxStore = require( 'calypso/state/create-store' ).createReduxStore;
-		mocks.createReduxStore.mockImplementation( createMockStore );
-		mocks.execSync = require( 'child_process' ).execSync;
-		mocks.login = require( 'calypso/lib/paths' ).login;
-		mocks.getBootstrappedUser = require( 'calypso/server/user-bootstrap' );
-		mocks.setCurrentUser = require( 'calypso/state/current-user/actions' ).setCurrentUser;
-		mocks.analytics = require( 'calypso/server/lib/analytics' );
+	// Load the app. Importing these modules after resetting the registry gives us the instances the
+	// app uses, so we can change their mock implementation later or make assertions about them.
+	mocks.config = ( await import( '@automattic/calypso-config' ) ).default;
+	const {
+		attachBuildTimestamp,
+		attachI18n,
+		attachHead,
+		bumpStat,
+		customizeClientDataForRequest,
+		renderJsx,
+		serverRender,
+	} = await import( 'calypso/server/render' );
+	mocks = {
+		...mocks,
+		attachBuildTimestamp,
+		attachI18n,
+		attachHead,
+		bumpStat,
+		customizeClientDataForRequest,
+		renderJsx,
+		serverRender,
+	};
+	mocks.sanitize = ( await import( 'calypso/server/sanitize' ) ).default;
+	mocks.createReduxStore = ( await import( 'calypso/state/create-store' ) ).createReduxStore;
+	mocks.createReduxStore.mockImplementation( createMockStore );
+	mocks.execSync = ( await import( 'child_process' ) ).execSync;
+	mocks.login = ( await import( 'calypso/lib/paths' ) ).login;
+	mocks.getBootstrappedUser = ( await import( 'calypso/server/user-bootstrap' ) ).default;
+	mocks.setCurrentUser = ( await import( 'calypso/state/current-user/actions' ) ).setCurrentUser;
+	mocks.analytics = ( await import( 'calypso/server/lib/analytics' ) ).default;
 
-		// Set the environment. This has to be done before requiring `../index.js`
-		mocks.config.mockImplementation(
-			( key ) =>
-				( {
-					hostname: 'valid.hostname',
-					magnificent_non_en_locales: [ 'ar', 'es' ],
-					port: 3000,
-					env_id: environment,
-					rtl: false,
-					i18n_default_locale_slug: 'en',
-					favicon_url: 'http://favicon.url/',
-					enable_all_sections: true,
-				} )[ key ]
-		);
+	// Set the environment. This has to be done before importing `../index.js`
+	mocks.config.serverEnvId = environment;
+	mocks.config.mockImplementation(
+		( key ) =>
+			( {
+				hostname: 'valid.hostname',
+				magnificent_non_en_locales: [ 'ar', 'es' ],
+				port: 3000,
+				env_id: environment,
+				rtl: false,
+				i18n_default_locale_slug: 'en',
+				favicon_url: 'http://favicon.url/',
+				enable_all_sections: true,
+			} )[ key ]
+	);
 
-		appFactory = require( '../index' ).default;
-	} );
+	const { default: appFactory } = await import( '../index' );
 	const app = appFactory();
 
 	return {
@@ -323,31 +329,31 @@ const buildApp = ( environment ) => {
 					},
 					url: defaultUrl,
 					method: 'GET',
-					get: jest.fn(),
+					get: vi.fn(),
 					socket: {},
 					logger: {
-						error: jest.fn(),
+						error: vi.fn(),
 					},
 					...request,
 				} );
 
 				const mockResponse = {
-					setHeader: jest.fn(),
-					getHeader: jest.fn(),
-					clearCookie: jest.fn(),
-					send: jest.fn( () => {
+					setHeader: vi.fn(),
+					getHeader: vi.fn(),
+					clearCookie: vi.fn(),
+					send: vi.fn( () => {
 						resolve( {
 							request: mockRequest,
 							response: mockResponse,
 						} );
 					} ),
-					end: jest.fn( () => {
+					end: vi.fn( () => {
 						resolve( {
 							request: mockRequest,
 							response: mockResponse,
 						} );
 					} ),
-					redirect: jest.fn( () => {
+					redirect: vi.fn( () => {
 						resolve( {
 							request: mockRequest,
 							response: mockResponse,
@@ -369,12 +375,17 @@ const buildApp = ( environment ) => {
 	};
 };
 
+// The first build loads the app's modules, which can take longer than a hook's 10s timeout on a busy
+// CI agent. Building one at the top level loads them outside any timeout, and the builds in the hooks
+// below reuse them.
+await buildApp( 'production' );
+
 const assertDefaultContext = ( { url, entry } ) => {
 	let app;
 
-	beforeAll( () => {
+	beforeAll( async () => {
 		// Building an app is expensive, so we build it once here and set its mocks before each test.
-		app = buildApp( 'production' );
+		app = await buildApp( 'production' );
 	} );
 
 	beforeEach( () => {
@@ -528,7 +539,7 @@ const assertDefaultContext = ( { url, entry } ) => {
 	} );
 
 	it( 'debug mode is enabled for development environment', async () => {
-		const customApp = buildApp( 'development' );
+		const customApp = await buildApp( 'development' );
 		customApp.withServerRender( '' );
 		customApp.withMockFilesystem();
 		customApp.withEvergreenBrowser();
@@ -537,7 +548,7 @@ const assertDefaultContext = ( { url, entry } ) => {
 	} );
 
 	it( 'debug mode is enabled for jetpack-cloud-development environment', async () => {
-		const customApp = buildApp( 'jetpack-cloud-development' );
+		const customApp = await buildApp( 'jetpack-cloud-development' );
 		customApp.withServerRender( '' );
 		customApp.withMockFilesystem();
 		customApp.withEvergreenBrowser();
@@ -548,8 +559,8 @@ const assertDefaultContext = ( { url, entry } ) => {
 	describe( 'with environment wpcalypso', () => {
 		let customApp;
 
-		beforeAll( () => {
-			customApp = buildApp( 'wpcalypso' );
+		beforeAll( async () => {
+			customApp = await buildApp( 'wpcalypso' );
 		} );
 
 		beforeEach( () => {
@@ -571,8 +582,8 @@ const assertDefaultContext = ( { url, entry } ) => {
 	describe( 'on calypso.live', () => {
 		let customApp;
 
-		beforeAll( () => {
-			customApp = buildApp( 'horizon' );
+		beforeAll( async () => {
+			customApp = await buildApp( 'horizon' );
 		} );
 
 		beforeEach( () => {
@@ -623,8 +634,8 @@ const assertDefaultContext = ( { url, entry } ) => {
 	describe( 'with environment horizon', () => {
 		let customApp;
 
-		beforeAll( () => {
-			customApp = buildApp( 'horizon' );
+		beforeAll( async () => {
+			customApp = await buildApp( 'horizon' );
 		} );
 
 		beforeEach( () => {
@@ -651,8 +662,8 @@ const assertDefaultContext = ( { url, entry } ) => {
 	describe( 'with environment stage', () => {
 		let customApp;
 
-		beforeAll( () => {
-			customApp = buildApp( 'stage' );
+		beforeAll( async () => {
+			customApp = await buildApp( 'stage' );
 		} );
 
 		beforeEach( () => {
@@ -674,8 +685,8 @@ const assertDefaultContext = ( { url, entry } ) => {
 	describe( 'with environment development', () => {
 		let customApp;
 
-		beforeAll( () => {
-			customApp = buildApp( 'development' );
+		beforeAll( async () => {
+			customApp = await buildApp( 'development' );
 		} );
 
 		beforeEach( () => {
@@ -711,8 +722,8 @@ const assertDefaultContext = ( { url, entry } ) => {
 	describe( 'with environment jetpack-cloud-stage', () => {
 		let customApp;
 
-		beforeAll( () => {
-			customApp = buildApp( 'jetpack-cloud-stage' );
+		beforeAll( async () => {
+			customApp = await buildApp( 'jetpack-cloud-stage' );
 		} );
 
 		beforeEach( () => {
@@ -734,8 +745,8 @@ const assertDefaultContext = ( { url, entry } ) => {
 	describe( 'with environment jetpack-cloud-development', () => {
 		let customApp;
 
-		beforeAll( () => {
-			customApp = buildApp( 'jetpack-cloud-development' );
+		beforeAll( async () => {
+			customApp = await buildApp( 'jetpack-cloud-development' );
 		} );
 
 		beforeEach( () => {
@@ -771,8 +782,8 @@ const assertDefaultContext = ( { url, entry } ) => {
 	describe( 'with environment jetpack-cloud-production', () => {
 		let customApp;
 
-		beforeAll( () => {
-			customApp = buildApp( 'jetpack-cloud-production' );
+		beforeAll( async () => {
+			customApp = await buildApp( 'jetpack-cloud-production' );
 		} );
 
 		beforeEach( () => {
@@ -826,14 +837,57 @@ const assertDefaultContext = ( { url, entry } ) => {
 			} );
 		} );
 	} );
+
+	describe( 'with environment dashboard-production', () => {
+		let customApp;
+
+		beforeAll( async () => {
+			customApp = await buildApp( 'dashboard-production' );
+		} );
+
+		beforeEach( () => {
+			customApp.withServerRender( '' );
+			customApp.withMockFilesystem();
+			customApp.withEvergreenBrowser();
+		} );
+
+		afterEach( () => {
+			customApp.reset();
+		} );
+
+		describe( 'Route /signup', () => {
+			it( 'redirects the A4A dashboard to the classic signup, keeping the raw query', async () => {
+				const { response } = await customApp.run( {
+					request: {
+						url: '/signup?q=black+friday&a=1&a=2',
+						hostname: 'agencies-beta.automattic.com',
+					},
+				} );
+				expect( response.redirect ).toHaveBeenCalledWith(
+					302,
+					'https://agencies.automattic.com/signup?q=black+friday&a=1&a=2'
+				);
+			} );
+
+			it( 'does not redirect other dashboards', async () => {
+				const { response } = await customApp.run( {
+					request: { url: '/signup', hostname: 'my.wordpress.com' },
+				} );
+				expect( response.redirect ).not.toHaveBeenCalledWith(
+					302,
+					expect.stringContaining( 'agencies.automattic.com' )
+				);
+			} );
+		} );
+	} );
 };
 
-const assertSection = ( { url, entry, sectionName, sectionGroup } ) => {
+const assertSection = ( { url, entry, sectionName, sectionGroup, meta } ) => {
 	let app;
 
-	beforeAll( () => {
+	beforeAll( async () => {
 		// Building an app is expensive, so we build it once here and set its mocks before each test.
-		app = buildApp( 'production' );
+		app = await buildApp( 'production' );
 	} );
 
 	beforeEach( () => {
@@ -887,6 +941,24 @@ const assertSection = ( { url, entry, sectionName, sectionGroup } ) => {
 		expect( response.send ).toHaveBeenCalledWith( 'output' );
 	} );
 
+	if ( meta ) {
+		it( 'appends the section meta tags to the store ones', async () => {
+			const existingMeta = { property: 'og:site_name', content: 'WordPress.com' };
+			const theStore = {
+				dispatch: vi.fn(),
+				getState: vi.fn( () => ( { documentHead: { meta: [ existingMeta ] } } ) ),
+			};
+			app.withReduxStore( theStore );
+
+			await app.run();
+
+			expect( theStore.dispatch ).toHaveBeenCalledWith( {
+				type: 'DOCUMENT_HEAD_META_SET',
+				meta: [ existingMeta, ...meta ],
+			} );
+		} );
+	}
+
 	describe( 'for authenticated users', () => {
 		let theStore;
 		let theAction;
@@ -920,7 +992,7 @@ const assertSection = ( { url, entry, sectionName, sectionGroup } ) => {
 		it( 'gets the redirect url for https requests', async () => {
 			await app.run( {
 				request: {
-					get: jest.fn( ( header ) => ( header === 'X-Forwarded-Proto' ? 'https' : undefined ) ),
+					get: vi.fn( ( header ) => ( header === 'X-Forwarded-Proto' ? 'https' : undefined ) ),
 				},
 			} );
 			expect( app.getMocks().login ).toHaveBeenCalledWith( {
@@ -931,7 +1003,7 @@ const assertSection = ( { url, entry, sectionName, sectionGroup } ) => {
 		it( 'gets the redirect url for http requests', async () => {
 			await app.run( {
 				request: {
-					get: jest.fn( ( header ) => ( header === 'X-Forwarded-Proto' ? 'http' : undefined ) ),
+					get: vi.fn( ( header ) => ( header === 'X-Forwarded-Proto' ? 'http' : undefined ) ),
 				},
 			} );
 			expect( app.getMocks().login ).toHaveBeenCalledWith( {
@@ -971,7 +1043,7 @@ const assertSection = ( { url, entry, sectionName, sectionGroup } ) => {
 				app.withFailedBootstrapUser( { error: 'authorization_required' } );
 				app.getMocks().login.mockImplementation( ( { redirectTo } ) => redirectTo );
 				// Even after the redirect, it will log the error. Silence the error output to make Jest happy.
-				jest.spyOn( console, 'error' ).mockImplementation( () => {} );
+				vi.spyOn( console, 'error' ).mockImplementation( () => {} );
 
 				const { response } = await app.run();
 
@@ -1012,9 +1084,9 @@ const assertSection = ( { url, entry, sectionName, sectionGroup } ) => {
 describe( 'main app', () => {
 	let app;
 
-	beforeAll( () => {
+	beforeAll( async () => {
 		// Building an app is expensive, so we build it once here and set its mocks before each test.
-		app = buildApp( 'production' );
+		app = await buildApp( 'production' );
 	} );
 
 	beforeEach( () => {
@@ -1025,14 +1097,14 @@ describe( 'main app', () => {
 	} );
 
 	afterEach( async () => {
-		jest.clearAllMocks();
+		vi.clearAllMocks();
 		app.reset();
 	} );
 
 	describe( 'Middleware loggedInContext', () => {
 		it( 'detects if it is a support session based on a header', async () => {
 			const { request } = await app.run( {
-				request: { get: jest.fn( ( header ) => header === 'x-support-session' ) },
+				request: { get: vi.fn( ( header ) => header === 'x-support-session' ) },
 			} );
 			expect( request.context.isSupportSession ).toBe( true );
 		} );
@@ -1182,6 +1254,25 @@ describe( 'main app', () => {
 				expect( response.redirect ).toHaveBeenCalledWith( url );
 			} );
 		} );
+
+		it( 'keeps the rest of the path and the query', async () => {
+			const { response } = await app.run( {
+				request: { url: '/sites/my-site/posts/drafts?s=x' },
+			} );
+			expect( response.redirect ).toHaveBeenCalledWith( '/posts/my-site/drafts?s=x' );
+		} );
+
+		it( 'redirects a Jetpack site installed in a subdirectory', async () => {
+			const { response } = await app.run( {
+				request: { url: '/sites/example.com::my_blog/posts' },
+			} );
+			expect( response.redirect ).toHaveBeenCalledWith( '/posts/example.com::my_blog' );
+		} );
+
+		it( 'passes a site it cannot rewrite on instead of redirecting it to itself', async () => {
+			const { response } = await app.run( { request: { url: '/sites/a@b/posts' } } );
+			expect( response.redirect ).not.toHaveBeenCalled();
+		} );
 	} );
 
 	describe( 'Route /plans', () => {
@@ -1221,6 +1312,11 @@ describe( 'main app', () => {
 				302,
 				'/fr/discover/tags?selectedTag=travel'
 			);
+		} );
+
+		it( 'drops a locale prefix Calypso does not know', async () => {
+			const { response } = await app.run( { request: { url: '/xx/tag/travel' } } );
+			expect( response.redirect ).toHaveBeenCalledWith( 302, '/discover/tags?selectedTag=travel' );
 		} );
 
 		it( 'does not redirect logged-in users', async () => {
@@ -1337,6 +1433,7 @@ describe( 'main app', () => {
 			url: '/sites',
 			sectionName: 'sites-dashboard',
 			sectionGroup: 'sites-dashboard',
+			meta: [ { name: 'robots', content: 'noindex' } ],
 		} );
 	} );
 
@@ -1450,6 +1547,66 @@ describe( 'main app', () => {
 		} );
 	} );
 
+	describe( 'Route /subscriptions', () => {
+		const emailSubscriptionsUrl = 'https://wordpress.com/email-subscriptions';
+		const managementSubkey = 'm1-1700000000-abcdef0123456789.reader@example.com';
+		const siteSubkey = 'u1-123-1700000000-abcdef0123456789.reader@example.com';
+		const staticSubkey = '0123456789abcdef0123456789abcdef.reader@example.com';
+
+		const runLoggedOut = ( url, subkey ) =>
+			app.run( { request: { url, cookies: subkey ? { subkey } : {} } } );
+
+		it.each( [ '/subscriptions', '/subscriptions/sites', '/subscriptions/site/456' ] )(
+			'lets a management session open %s',
+			async ( url ) => {
+				const { response } = await runLoggedOut( url, managementSubkey );
+				expect( response.redirect ).not.toHaveBeenCalled();
+				expect( app.getMocks().serverRender ).toHaveBeenCalled();
+			}
+		);
+
+		it.each( [
+			'/subscriptions/site/123',
+			'/subscriptions/site/123/',
+			'/subscriptions/site/123/foo',
+		] )( "lets an unsubscribe session open its site's page at %s", async ( url ) => {
+			const { response } = await runLoggedOut( url, siteSubkey );
+			expect( response.redirect ).not.toHaveBeenCalled();
+			expect( app.getMocks().serverRender ).toHaveBeenCalled();
+		} );
+
+		it.each( [
+			'/subscriptions',
+			'/subscriptions/sites',
+			'/subscriptions/site/456',
+			'/subscriptions/site/1234',
+			'/subscriptions/site/12',
+		] )( 'sends an unsubscribe session for site 123 away from %s', async ( url ) => {
+			const { response } = await runLoggedOut( url, siteSubkey );
+			expect( response.redirect ).toHaveBeenCalledWith( emailSubscriptionsUrl );
+		} );
+
+		it.each( [
+			[ 'a static key', staticSubkey ],
+			[ 'an unknown prefix', 'x1-123-1700000000-abcdef.reader@example.com' ],
+			[ 'an unsubscribe session without a site ID', 'u1-abc-1700000000-abcdef.reader@example.com' ],
+			[ 'no cookie', undefined ],
+		] )( 'redirects a visitor with %s', async ( label, subkey ) => {
+			const { response } = await runLoggedOut( '/subscriptions/site/123', subkey );
+			expect( response.redirect ).toHaveBeenCalledWith( emailSubscriptionsUrl );
+		} );
+
+		it.each( [
+			[ '/subscriptions/sites', 'https://wordpress.com/reader/subscriptions' ],
+			[ '/subscriptions/site/456', 'https://wordpress.com/reader/site/subscription/456' ],
+		] )( 'sends logged-in visitors from %s to the Reader', async ( url, destination ) => {
+			const { response } = await app.run( {
+				request: { url, cookies: { wordpress_logged_in: true, subkey: siteSubkey } },
+			} );
+			expect( response.redirect ).toHaveBeenCalledWith( destination );
+		} );
+	} );
+
 	describe( 'Route /start/domain-transfer', () => {
 		it( 'redirects to /setup/domain-transfer', async () => {
 			const { response } = await app.run( { request: { url: '/start/domain-transfer' } } );
@@ -1509,7 +1666,7 @@ describe( 'main app', () => {
 				request: {
 					url: '/start/launch-site/domains-launch',
 					query: { ...query, retry: '1' },
-					get: jest.fn( ( header ) => headers[ header ] ),
+					get: vi.fn( ( header ) => headers[ header ] ),
 				},
 			} );
 			expect( app.getMocks().analytics.tracks.recordEvent ).toHaveBeenCalledWith(
@@ -1531,7 +1688,7 @@ describe( 'main app', () => {
 				request: {
 					url: '/start/launch-site',
 					query,
-					get: jest.fn( ( header ) => ( header === 'Referer' ? 'not a url' : undefined ) ),
+					get: vi.fn( ( header ) => ( header === 'Referer' ? 'not a url' : undefined ) ),
 				},
 			} );
 			expect( app.getMocks().analytics.tracks.recordEvent ).toHaveBeenCalledWith(
@@ -1579,7 +1736,7 @@ describe( 'main app', () => {
 		} );
 
 		it( 'does not record outside production', async () => {
-			const devApp = buildApp( 'development' );
+			const devApp = await buildApp( 'development' );
 			devApp.withServerRender( '' );
 			devApp.withMockFilesystem();
 			devApp.withEvergreenBrowser();
@@ -1635,11 +1792,24 @@ describe( 'main app', () => {
 		} );
 	} );
 
+	describe( 'Student flow entry points', () => {
+		it.each( [
+			[ '/start/student', { ref: 'edu' }, '/setup/student?ref=edu' ],
+			[ '/start/student/es/', {}, '/setup/student/es' ],
+			[ '/start/student/user/fr', { ref: 'edu' }, '/setup/student/fr?ref=edu' ],
+			[ '/checkout/student', { coupon: 'SAVE10' }, '/setup/student?coupon=SAVE10' ],
+			[ '/checkout/student', {}, '/setup/student' ],
+		] )( 'redirects %s to the Student flow', async ( url, query, destination ) => {
+			const { response } = await app.run( { request: { url, query } } );
+			expect( response.redirect ).toHaveBeenCalledWith( 302, destination );
+		} );
+	} );
+
 	describe( 'Route /cspreport', () => {
 		let customApp;
 
-		beforeAll( () => {
-			customApp = buildApp( 'production' );
+		beforeAll( async () => {
+			customApp = await buildApp( 'production' );
 		} );
 
 		beforeEach( () => {
@@ -1760,7 +1930,7 @@ describe( 'main app', () => {
 		} );
 
 		it( 'renders authorized page in development mode', async () => {
-			const customApp = buildApp( 'development' );
+			const customApp = await buildApp( 'development' );
 			customApp.withRenderJSX( 'content' );
 			customApp.withEvergreenBrowser();
 			customApp.withMockFilesystem();
@@ -1839,7 +2009,7 @@ describe( 'main app', () => {
 			// place to simulate an error in the current implementation of the app
 			return app.run( {
 				response: {
-					redirect: jest.fn( () => {
+					redirect: vi.fn( () => {
 						throw { error: 'fake error' };
 					} ),
 				},
@@ -1856,7 +2026,7 @@ describe( 'main app', () => {
 			app.withRenderJSX( 'content' );
 			app.withUrl( '/' );
 
-			jest.spyOn( console, 'error' ).mockImplementation( () => {} );
+			vi.spyOn( console, 'error' ).mockImplementation( () => {} );
 		} );
 
 		it( 'returns a 500', async () => {
@@ -1884,11 +2054,11 @@ describe( 'main app', () => {
 	} );
 } );
 
-describe( 'dashboard app', () => {
+describe( 'main app outside production', () => {
 	let app;
 
-	beforeAll( () => {
-		app = buildApp( 'dashboard-production' );
+	beforeAll( async () => {
+		app = await buildApp( 'wpcalypso' );
 	} );
 
 	beforeEach( () => {
@@ -1896,11 +2066,43 @@ describe( 'dashboard app', () => {
 		app.withServerRender( '' );
 		app.withMockFilesystem();
 		app.withEvergreenBrowser();
-		app.withReduxStore( { dispatch: jest.fn(), getState: jest.fn( () => ( {} ) ) } );
 	} );
 
 	afterEach( () => {
-		jest.clearAllMocks();
+		vi.clearAllMocks();
+		app.reset();
+	} );
+
+	it.each( [
+		[ 'no cookie', undefined ],
+		[ 'a static key', '0123456789abcdef0123456789abcdef.reader@example.com' ],
+		[ 'an unsubscribe session', 'u1-123-1700000000-abcdef0123456789.reader@example.com' ],
+	] )( 'lets logged-out visitors with %s open /subscriptions/sites', async ( label, subkey ) => {
+		const { response } = await app.run( {
+			request: { url: '/subscriptions/sites', cookies: subkey ? { subkey } : {} },
+		} );
+		expect( response.redirect ).not.toHaveBeenCalled();
+		expect( app.getMocks().serverRender ).toHaveBeenCalled();
+	} );
+} );
+
+describe( 'dashboard app', () => {
+	let app;
+
+	beforeAll( async () => {
+		app = await buildApp( 'dashboard-production' );
+	} );
+
+	beforeEach( () => {
+		app.withConfigEnabled( { 'use-translation-chunks': true } );
+		app.withServerRender( '' );
+		app.withMockFilesystem();
+		app.withEvergreenBrowser();
+		app.withReduxStore( { dispatch: vi.fn(), getState: vi.fn( () => ( {} ) ) } );
+	} );
+
+	afterEach( () => {
+		vi.clearAllMocks();
 		app.reset();
 	} );
 

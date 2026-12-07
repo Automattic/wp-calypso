@@ -1,4 +1,4 @@
-import MockDate from 'mockdate';
+import { vi } from 'vitest';
 import { getExpiredCopy, getExpiringSoonCopy } from '../purchase-expiry-copy';
 
 // The copy counts whole calendar days in the viewer's time zone, so these
@@ -12,8 +12,8 @@ const daysFromNow = ( days: number ) => {
 };
 
 describe( 'getExpiringSoonCopy', () => {
-	beforeEach( () => MockDate.set( NOW ) );
-	afterEach( () => MockDate.reset() );
+	beforeEach( () => vi.setSystemTime( NOW ) );
+	afterEach( () => vi.useRealTimers() );
 
 	test( 'says nothing about a date beyond the warning window', () => {
 		expect( getExpiringSoonCopy( daysFromNow( 61 ) ) ).toBeNull();
@@ -52,8 +52,8 @@ describe( 'getExpiringSoonCopy', () => {
 } );
 
 describe( 'getExpiredCopy', () => {
-	beforeEach( () => MockDate.set( NOW ) );
-	afterEach( () => MockDate.reset() );
+	beforeEach( () => vi.setSystemTime( NOW ) );
+	afterEach( () => vi.useRealTimers() );
 
 	test( 'counts the days since expiration', () => {
 		expect( getExpiredCopy( daysFromNow( -3 ) ) ).toEqual( {

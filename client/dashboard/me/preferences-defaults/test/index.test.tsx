@@ -1,16 +1,17 @@
 /**
- * @jest-environment jsdom
+ * @vitest-environment jsdom
  */
 
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import nock from 'nock';
+import { vi } from 'vitest';
 import { render } from '../../../test-utils';
 import PreferencesDefaults from '../index';
 import type { Site, User, UserPreferences } from '@automattic/api-core';
 
 // The suggestions list scrolls the highlighted option into view, which JSDOM lacks.
-Element.prototype.scrollIntoView = jest.fn();
+Element.prototype.scrollIntoView = vi.fn();
 
 const PRIMARY_SITE_ID = 123;
 
@@ -68,10 +69,7 @@ function mockPreferencesSaved() {
 
 function mockPrimarySiteSaved( expectedSiteId: number ) {
 	return nock( 'https://public-api.wordpress.com' )
-		.post( '/rest/v1.1/me/settings', ( body ) => {
-			expect( body.primary_site_ID ).toBe( expectedSiteId );
-			return true;
-		} )
+		.post( '/rest/v1.1/me/settings', { primary_site_ID: expectedSiteId } )
 		.reply( 200, { primary_site_ID: expectedSiteId } );
 }
 

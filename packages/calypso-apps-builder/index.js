@@ -5,7 +5,7 @@ import { EventEmitter } from 'node:events';
 import { writeFile, copyFile } from 'node:fs/promises';
 import path from 'node:path';
 import chokidar from 'chokidar';
-import runAll from 'npm-run-all';
+import runAll from 'npm-run-all2';
 import treeKill from 'tree-kill';
 import yargs from 'yargs';
 import { hideBin } from 'yargs/helpers';

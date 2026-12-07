@@ -1,13 +1,20 @@
 @use "calypso/assets/stylesheets/shared/mixins/dark-theme" as ui-mixins;
 
 .wpnc__keyboard-shortcuts {
-	--wp-ui-popover-z-index: 1;
+	// Above the tabs, which sit at z-index 1.
+	--wp-ui-popover-z-index: 2;
 	display: flex;
 
+	// Lift the popover off the dark panel like the Actions menu: a lighter surface and
+	// a visible edge.
 	@include ui-mixins.when-dark-theme {
-		--wpds-color-background-surface-neutral-strong: var(--dashboard-surface__background-color);
+		--wpds-color-background-surface-neutral-strong: color-mix(
+			in srgb,
+			var(--dashboard-surface__background-color) 94%,
+			var(--dashboard__text-color)
+		);
 		--wpds-color-foreground-content-neutral: var(--dashboard__text-color);
-		--wpds-color-stroke-surface-neutral: var(--dashboard-surface__border-color);
+		--wpds-color-stroke-surface-neutral: var(--wpds-color-stroke-surface-neutral-strong);
 	}
 
 	.wpnc__keyboard-shortcuts-title {

@@ -1,26 +1,57 @@
 import config from '@automattic/calypso-config';
+import { createElement, Fragment } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { DEFAULT_PAGE_SIZE } from 'calypso/data/marketplace/constants';
 import { getESPluginsInfiniteQueryParams } from 'calypso/data/marketplace/use-es-query';
+import {
+	getRelatedPluginsQueryParams,
+	RELATED_PLUGINS_CAROUSEL_LIST_SIZE,
+	RELATED_PLUGINS_DEFAULT_LIST_SIZE,
+} from 'calypso/data/marketplace/use-get-related-plugins';
 import {
 	getWPCOMFeaturedPluginsQueryParams,
 	getWPCOMPluginsQueryParams,
 	getWPCOMPluginQueryParams,
 } from 'calypso/data/marketplace/use-wpcom-plugins-query';
+import { decodeEntities, stripHTML } from 'calypso/lib/formatting';
 import { getSiteFragment } from 'calypso/lib/route';
 import wpcom from 'calypso/lib/wp';
 import { isUserLoggedIn } from 'calypso/state/current-user/selectors';
-import { setDocumentHeadMeta } from 'calypso/state/document-head/actions';
-import { getDocumentHeadMeta } from 'calypso/state/document-head/selectors';
+import {
+	setDocumentHeadLink,
+	setDocumentHeadMeta,
+	setDocumentHeadTitle,
+} from 'calypso/state/document-head/actions';
+import { getDocumentHeadLink, getDocumentHeadMeta } from 'calypso/state/document-head/selectors';
 import { fetchPluginData as wporgFetchPluginData } from 'calypso/state/plugins/wporg/actions';
 import { getPlugin as getWporgPluginSelector } from 'calypso/state/plugins/wporg/selectors';
 import { receiveProductsList } from 'calypso/state/products-list/actions';
 import { isMarketplaceProduct as isMarketplaceProductSelector } from 'calypso/state/products-list/selectors';
 import { ALLOWED_CATEGORIES, getCategories } from './categories/use-categories';
-import { UNLISTED_PLUGINS } from './constants';
+import {
+	CATEGORY_PAGE_QUERY_ARG,
+	MAX_CATEGORY_PAGE,
+	getCategoryName,
+	getCategoryPaginationUrls,
+	getCategoryTitle,
+	isPaginatedCategory,
+	parseCategoryPage,
+} from './category-pagination';
+import { UNLISTED_PLUGINS, WPBEGINNER_PLUGINS } from './constants';
 import { getCategoryForPluginsBrowser } from './controller';
+import { getPluginsFaqItems } from './plugins-faq';
+import {
+	buildPluginsStructuredData,
+	getPluginIconImage,
+	getPluginsBrowserDescription,
+	getPluginsHomeBreadcrumbs,
+} from './structured-data';
 
 const PREFETCH_TIMEOUT = 2000;
 const PREFETCH_TIMEOUT_BOTS = 10000;
 const PREFETCH_TIMEOUT_ERROR = 'plugins prefetch timeout';
+const RELATED_PLUGINS_PREFETCH_TIMEOUT = 1000;
+const RELATED_PLUGINS_PREFETCH_TIMEOUT_BOTS = 3000;
 
 const formatCause = ( cause ) => {
 	if ( ! cause ) {
@@ -107,6 +138,32 @@ const prefetchPlugin = async ( queryClient, store, { locale, pluginSlug } ) => {
 };
 
 /**
+ * Prefetch related plugins for the SSR HTML. Never rejects, so it can't block the render.
+ * Bots wait longer because the markup is cached for an hour.
+ * The size must match what `RelatedPlugins` requests, as it's part of the query key.
+ */
+const prefetchRelatedPlugins = ( queryClient, pluginSlug, isBot ) => {
+	const size = config.isEnabled( 'marketplace-redesign' )
+		? RELATED_PLUGINS_CAROUSEL_LIST_SIZE
+		: RELATED_PLUGINS_DEFAULT_LIST_SIZE;
+
+	let timeoutId;
+	const timeout = new Promise( ( resolve ) => {
+		timeoutId = setTimeout(
+			resolve,
+			isBot ? RELATED_PLUGINS_PREFETCH_TIMEOUT_BOTS : RELATED_PLUGINS_PREFETCH_TIMEOUT
+		);
+	} );
+
+	return Promise.race( [
+		prefetchPluginsData( queryClient, getRelatedPluginsQueryParams( pluginSlug, size ) ),
+		timeout,
+	] )
+		.catch( () => {} )
+		.finally( () => clearTimeout( timeoutId ) );
+};
+
+/**
  * Read the marketplace product that `prefetchPlugin` just cached.
  *
  * `prefetchPlugin` cannot hand the product back directly: it caches through
@@ -189,6 +246,60 @@ export async function fetchPlugins( context, next ) {
 	next();
 }
 
+const getRequestedCategoryPage = ( context ) => {
+	const page = parseCategoryPage( context.query?.[ CATEGORY_PAGE_QUERY_ARG ] );
+	const category = getCategoryForPluginsBrowser( context );
+
+	return page && page <= MAX_CATEGORY_PAGE && isPaginatedCategory( category, context.params.lang )
+		? page
+		: null;
+};
+
+/** Redirect `?page=1` to the bare URL, point out-of-range pages at it, and SSR the rest. */
+export function validateCategoryPage( context, next ) {
+	const rawPage = context.query?.[ CATEGORY_PAGE_QUERY_ARG ];
+
+	if ( ! context.isServerSide || rawPage === undefined ) {
+		return next();
+	}
+
+	if ( rawPage === '1' ) {
+		const url = new URL( context.originalUrl, 'https://wordpress.com' );
+		url.searchParams.delete( CATEGORY_PAGE_QUERY_ARG );
+		return context.res.redirect( 301, url.pathname + url.search );
+	}
+
+	// The client shows the first page, so it's canonical; skipping SSR keeps these out of the caches.
+	if ( ! getRequestedCategoryPage( context ) ) {
+		context.excludeSearchFromCanonicalUrl = true;
+		return next();
+	}
+
+	// Calypso skips SSR for URLs with query args, so opt back in when `page` is the only one.
+	if ( Object.keys( context.query ).length === 1 ) {
+		context.serverSideRender = true;
+	}
+
+	next();
+}
+
+const setCategoryPaginationLinks = ( context, { page, hasNextPage } ) => {
+	const { prev, next } = getCategoryPaginationUrls( {
+		pathname: context.pathname,
+		page,
+		hasNextPage,
+	} );
+
+	const links = [
+		prev && { rel: 'prev', href: new URL( prev, 'https://wordpress.com' ).href },
+		next && { rel: 'next', href: new URL( next, 'https://wordpress.com' ).href },
+	].filter( Boolean );
+
+	if ( links.length ) {
+		context.store.dispatch( setDocumentHeadLink( links ) );
+	}
+};
+
 export async function fetchCategoryPlugins( context, next ) {
 	const { queryClient, store } = context;
 
@@ -202,13 +313,18 @@ export async function fetchCategoryPlugins( context, next ) {
 	const categoryTags = categories[ category || '' ]?.tags || [ category ];
 	const tag = categoryTags.join( ',' );
 
+	let page = getRequestedCategoryPage( context ) ?? 1;
+
 	const options = {
 		...getQueryOptions( context ),
 		category,
 		tag,
+		// Matches the client, which lists WPBeginner's picks by slug rather than by tag.
+		slugs: category === 'wpbeginner' ? WPBEGINNER_PLUGINS : undefined,
+		page: page > 1 ? page : undefined,
 	};
 
-	await prefetchTimebox(
+	const dataOrError = await prefetchTimebox(
 		[
 			{ name: 'products-list', promise: prefetchProductList( queryClient, store ) },
 			{ name: 'paid-plugins', promise: prefetchPaidPlugins( queryClient, options ) },
@@ -216,6 +332,38 @@ export async function fetchCategoryPlugins( context, next ) {
 		],
 		context
 	);
+
+	if ( isPaginatedCategory( category, context.params.lang ) ) {
+		const { queryKey } = getESPluginsInfiniteQueryParams( { ...options, infinite: true }, true );
+		const firstPage =
+			dataOrError instanceof Error
+				? undefined
+				: queryClient.getQueryData( queryKey )?.pages?.[ 0 ]?.data;
+		const total = firstPage?.total || 0;
+
+		if ( ! firstPage ) {
+			// The prefetch swallows search errors, so skip SSR rather than cache an empty page.
+			context.serverSideRender = false;
+		} else if ( page > 1 && total > 0 && ( page - 1 ) * DEFAULT_PAGE_SIZE >= total ) {
+			// Past the last page, the client moves to the first page, so it's canonical to it.
+			context.excludeSearchFromCanonicalUrl = true;
+			context.serverSideRender = false;
+			page = 1;
+		} else if ( page > 1 && ! firstPage.results?.length ) {
+			// An empty page within the total is a bad response: drop it so the next request refetches.
+			queryClient.removeQueries( { queryKey, exact: true } );
+			context.serverSideRender = false;
+		} else {
+			setCategoryPaginationLinks( context, { page, hasNextPage: !! firstPage.page_handle } );
+		}
+	}
+
+	// DocumentHead also sets the title, but doesn't run when the markup comes from the cache.
+	if ( ! context.query?.s ) {
+		const translate = context.i18n.translate.bind( context.i18n );
+		const title = getCategoryTitle( translate, getCategoryName( categories, category ), page );
+		store.dispatch( setDocumentHeadTitle( title ) );
+	}
 
 	next();
 }
@@ -280,6 +428,14 @@ export async function fetchPlugin( context, next ) {
 					prefetchPlugin( queryClient, store, options )
 				),
 			},
+			{
+				name: 'related-plugins',
+				promise: prefetchRelatedPlugins(
+					queryClient,
+					pluginSlug,
+					!! context.res?.req?.useragent?.isBot
+				),
+			},
 		],
 		context
 	);
@@ -298,6 +454,96 @@ export async function fetchPlugin( context, next ) {
 		// magnificent one, so a `lang` param here is safe to keep in the path.
 		const { lang } = context.params;
 		return context.res.redirect( 302, lang ? `/${ lang }/plugins` : '/plugins' );
+	}
+
+	next();
+}
+
+// Some answers are React elements with links and line breaks.
+const toPlainText = ( node ) =>
+	decodeEntities(
+		stripHTML(
+			renderToStaticMarkup( createElement( Fragment, null, node ) ).replace( /<br\s*\/?>/gi, ' ' )
+		)
+			.replace( /\s+/g, ' ' )
+			.trim()
+	);
+
+const getPluginsFaq = ( translate ) =>
+	getPluginsFaqItems( translate ).map( ( { question, answer } ) => ( {
+		question: toPlainText( question ),
+		answer: toPlainText( answer ),
+	} ) );
+
+const getPluginsPageStructuredData = ( context, url ) => {
+	const translate = context.i18n.translate.bind( context.i18n );
+	const breadcrumbs = getPluginsHomeBreadcrumbs( translate );
+	const page = {
+		url,
+		language: context.i18n.getLocaleSlug(),
+		pageType: 'CollectionPage',
+		breadcrumbs,
+	};
+
+	// Not `getCategoryForPluginsBrowser`: `/plugins/booking` is a plugin page, not a category.
+	const { category } = context.params;
+	if ( category ) {
+		const name = getCategoryTitle(
+			translate,
+			getCategoryName( getCategories(), category ),
+			getRequestedCategoryPage( context ) ?? 1
+		);
+		return { ...page, name, breadcrumbs: [ ...breadcrumbs, { name, url } ] };
+	}
+
+	// Not decoded, to match the `fetchPlugin` cache keys.
+	const pluginSlug = context.params.plugin;
+	if ( pluginSlug ) {
+		const plugin =
+			getPrefetchedMarketplaceProduct( context.queryClient, pluginSlug ) ??
+			getWporgPluginSelector( context.store.getState(), pluginSlug );
+		if ( ! plugin?.name ) {
+			return null;
+		}
+
+		return {
+			...page,
+			pageType: 'WebPage',
+			// Same as the PluginDetails title.
+			name: translate( '%(pluginName)s Plugin', {
+				args: { pluginName: plugin.name },
+				textOnly: true,
+				context: 'Page title: Plugin detail',
+			} ),
+			breadcrumbs: [ ...breadcrumbs, { name: plugin.name, url } ],
+			image: getPluginIconImage( plugin.icon ),
+		};
+	}
+
+	return {
+		...page,
+		name: translate( 'Plugins' ),
+		description: getPluginsBrowserDescription( translate ),
+		faq: config.isEnabled( 'marketplace-redesign' ) ? getPluginsFaq( translate ) : undefined,
+	};
+};
+
+/**
+ * Not built in a component, since the markup can come from the cache but the head can't.
+ * Must run after `setEnglishCanonicalUrl`.
+ */
+export function setStructuredData( context, next ) {
+	if ( ! context.isServerSide || context.query?.s ) {
+		return next();
+	}
+
+	const canonical = getDocumentHeadLink( context.store.getState() ).find(
+		( { rel } ) => rel === 'canonical'
+	);
+	const page = canonical && getPluginsPageStructuredData( context, canonical.href );
+
+	if ( page ) {
+		context.structuredData = buildPluginsStructuredData( page );
 	}
 
 	next();
