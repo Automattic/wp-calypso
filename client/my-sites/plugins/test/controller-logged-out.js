@@ -162,17 +162,6 @@ function makePluginContext( { cachedProduct, isMarketplaceProduct = true } = {} 
 }
 
 describe( 'fetchPlugin', () => {
-	test( 'skips the route for a slug that is not valid URI encoding', async () => {
-		const next = vi.fn();
-		const context = makePluginContext();
-		context.params.plugin = '%';
-
-		await fetchPlugin( context, next );
-
-		expect( next ).toHaveBeenCalledTimes( 1 );
-		expect( next ).toHaveBeenCalledWith( 'route' );
-	} );
-
 	test( 'redirects a retired marketplace product to /plugins', async () => {
 		const next = vi.fn();
 		const context = makePluginContext( {
