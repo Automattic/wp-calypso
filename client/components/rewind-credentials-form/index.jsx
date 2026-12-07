@@ -26,8 +26,6 @@ export class RewindCredentialsForm extends Component {
 	static propTypes = {
 		role: PropTypes.string.isRequired,
 		siteId: PropTypes.number,
-		allowCancel: PropTypes.bool,
-		onCancel: PropTypes.func,
 		onComplete: PropTypes.func,
 		siteUrl: PropTypes.string,
 		labels: PropTypes.object,
@@ -136,8 +134,7 @@ export class RewindCredentialsForm extends Component {
 	}
 
 	render() {
-		const { formIsSubmitting, labels, showNotices, onCancel, requirePath, siteId, translate } =
-			this.props;
+		const { formIsSubmitting, labels, showNotices, requirePath, siteId, translate } = this.props;
 		const { showAdvancedSettings, formErrors } = this.state;
 
 		return (
@@ -309,15 +306,6 @@ export class RewindCredentialsForm extends Component {
 					<Button primary disabled={ formIsSubmitting } onClick={ this.handleSubmit }>
 						{ labels.save || translate( 'Save' ) }
 					</Button>
-					{ this.props.allowCancel && (
-						<Button
-							disabled={ formIsSubmitting }
-							onClick={ onCancel }
-							className="rewind-credentials-form__cancel-button"
-						>
-							{ labels.cancel || translate( 'Cancel' ) }
-						</Button>
-					) }
 				</FormFieldset>
 			</div>
 		);
