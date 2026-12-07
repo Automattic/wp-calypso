@@ -2,7 +2,11 @@ import fs from 'fs';
 import path from 'path';
 import config from '@automattic/calypso-config';
 import { isCalypsoLiveHostname } from '@automattic/calypso-url';
-import { isDefaultLocale, isTranslatedIncompletely } from '@automattic/i18n-utils';
+import {
+	getLanguageSlugs,
+	isDefaultLocale,
+	isTranslatedIncompletely,
+} from '@automattic/i18n-utils';
 import { pick } from '@automattic/js-utils';
 import debugFactory from 'debug';
 import Lru from 'lru';
@@ -229,6 +233,10 @@ function render( element, key, req ) {
 
 const cachedLanguageManifest = {};
 const getLanguageManifest = ( langSlug ) => {
+	if ( ! getLanguageSlugs().includes( langSlug ) ) {
+		return null;
+	}
+
 	const key = `${ langSlug }`;
 
 	if ( ! cachedLanguageManifest[ key ] ) {
@@ -257,11 +265,14 @@ export function attachI18n( context ) {
 		localeSlug = config( 'i18n_default_locale_slug' );
 	}
 
-	if ( ! isDefaultLocale( localeSlug ) ) {
+	const shouldLoadTranslations =
+		! isDefaultLocale( localeSlug ) && getLanguageSlugs().includes( localeSlug );
+
+	if ( shouldLoadTranslations ) {
 		context.i18nLocaleScript = getLanguageFileUrl( localeSlug, 'js', context.languageRevisions );
 	}
 
-	if ( ! isDefaultLocale( localeSlug ) && context.useTranslationChunks ) {
+	if ( shouldLoadTranslations && context.useTranslationChunks ) {
 		context.entrypoint.language = {};
 
 		const languageManifest = getLanguageManifest( localeSlug );
