@@ -1,12 +1,16 @@
-import { siteAutomatedTransfersEligibilityQuery } from '@automattic/api-queries';
+import {
+	siteAtomicTransferInitiateMutation,
+	siteAutomatedTransfersEligibilityQuery,
+} from '@automattic/api-queries';
 import { browserLocation } from '@automattic/calypso-url';
-import { useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery } from '@tanstack/react-query';
 import { Modal } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
 import { addQueryArgs } from '@wordpress/url';
 import { Suspense, useCallback, useState } from 'react';
 import { useAnalytics } from '../../../app/analytics';
 import { getCurrentDashboard } from '../../../app/routing';
+import { withSnackbar } from '../../../app/snackbars/with-snackbar';
 import { redirectToDashboardLink, wpcomLink } from '../../../utils/link';
 import HostingFeatureActivationModal from '../components/hosting-feature-activation-modal';
 import type { HostingFeatureSlug, Site } from '@automattic/api-core';
@@ -33,6 +37,17 @@ export function useHostingFeatureActivation( {
 	const { recordTracksEvent } = useAnalytics();
 	const [ isModalOpen, setIsModalOpen ] = useState( false );
 	const openModal = useCallback( () => setIsModalOpen( true ), [] );
+	const {
+		mutate: initiateTransfer,
+		isPending,
+		isSuccess,
+	} = useMutation(
+		withSnackbar( siteAtomicTransferInitiateMutation( site.ID ), {
+			error: __( 'We couldn’t start moving your site. Please try again.' ),
+		} )
+	);
+	// Stays busy after success too, until the redirect below unloads the page.
+	const isStartingTransfer = isPending || isSuccess;
 
 	// Resolve eligibility up front. The modal reuses this cached query, so it opens
 	// instantly when it is shown.
@@ -47,15 +62,31 @@ export function useHostingFeatureActivation( {
 			feature_id: tracksFeatureId,
 		} );
 
-		browserLocation.assign(
-			addQueryArgs( wpcomLink( '/setup/transferring-hosted-site' ), {
-				siteId: String( site.ID ),
-				...( feature && { feature } ),
-				initiate_transfer_context: 'hosting',
-				initiate_transfer_geo_affinity: options.geo_affinity || '',
-				redirect_to: redirectTo ?? redirectToDashboardLink(),
-				dashboard: getCurrentDashboard(),
-			} )
+		// The transfer starts here, from the customer's click, because the page that waits for it
+		// doesn't start one that a link asks for without confirming first.
+		recordTracksEvent( 'calypso_automated_transfer_initiate_transfer', { context: 'hosting' } );
+		initiateTransfer(
+			{ context: 'hosting', geo_affinity: options.geo_affinity },
+			{
+				onSuccess: () => {
+					recordTracksEvent( 'calypso_automated_transfer_initiate_success', {
+						context: 'hosting',
+					} );
+					browserLocation.assign(
+						addQueryArgs( wpcomLink( '/setup/transferring-hosted-site' ), {
+							siteId: String( site.ID ),
+							...( feature && { feature } ),
+							redirect_to: redirectTo ?? redirectToDashboardLink(),
+							dashboard: getCurrentDashboard(),
+						} )
+					);
+				},
+				onError: () => {
+					recordTracksEvent( 'calypso_automated_transfer_initiate_failure', {
+						context: 'hosting',
+					} );
+				},
+			}
 		);
 	};
 
@@ -81,6 +112,7 @@ export function useHostingFeatureActivation( {
 						key={ site.ID }
 						siteId={ site.ID }
 						onProceed={ startTransfer }
+						isProceeding={ isStartingTransfer }
 					/>
 				</Modal>
 			</Suspense>
@@ -89,6 +121,7 @@ export function useHostingFeatureActivation( {
 
 	return {
 		isEligibilityPending,
+		isStartingTransfer,
 		openModal,
 		activationModal: renderActivationModal(),
 	};

@@ -23,7 +23,7 @@ export default function ActivationCallout( {
 	tracksFeatureId,
 }: ActivationCalloutProps ) {
 	const { recordTracksEvent } = useAnalytics();
-	const { openModal, activationModal } = useHostingFeatureActivation( {
+	const { isStartingTransfer, openModal, activationModal } = useHostingFeatureActivation( {
 		site,
 		feature,
 		tracksFeatureId,
@@ -59,7 +59,13 @@ export default function ActivationCallout( {
 				</>
 			}
 			actions={
-				<Button variant="primary" size="compact" onClick={ handleClick }>
+				<Button
+					variant="primary"
+					size="compact"
+					isBusy={ isStartingTransfer }
+					disabled={ isStartingTransfer }
+					onClick={ handleClick }
+				>
 					{ __( 'Activate' ) }
 				</Button>
 			}

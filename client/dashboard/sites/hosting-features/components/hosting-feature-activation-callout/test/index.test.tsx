@@ -65,10 +65,10 @@ describe( 'when the site has nothing to confirm', () => {
 				warnings: { plugins: [], widgets: [], subdomain: [], legacy: [] },
 			} );
 
-	const getGeoAffinity = ( assign: MockInstance< typeof browserLocation.assign > ) =>
-		new URL( String( assign.mock.calls[ 0 ][ 0 ] ) ).searchParams.get(
-			'initiate_transfer_geo_affinity'
-		);
+	const mockInitiate = ( body: { context: string; geo_affinity?: string } ) =>
+		nock( 'https://public-api.wordpress.com' )
+			.post( '/rest/v1.1/sites/1/automated-transfers/initiate', body )
+			.reply( 200, { transfer_id: 42 } );
 
 	let assign: MockInstance< typeof browserLocation.assign >;
 	beforeEach( () => {
@@ -81,6 +81,7 @@ describe( 'when the site has nothing to confirm', () => {
 	test( 'asks for the data center in the modal before starting the transfer', async () => {
 		const user = userEvent.setup();
 		mockEligibleSite( 1 );
+		const initiate = mockInitiate( { context: 'hosting', geo_affinity: 'ams' } );
 		const { queryClient } = render( activationCallout( 1 ) );
 		await waitFor( () => expect( queryClient.isFetching() ).toBe( 0 ) );
 
@@ -88,6 +89,7 @@ describe( 'when the site has nothing to confirm', () => {
 		await user.click( screen.getByRole( 'button', { name: 'Activate' } ) );
 
 		const dialog = await screen.findByRole( 'dialog', { name: 'One more step' } );
+		expect( initiate.isDone() ).toBe( false );
 		expect( assign ).not.toHaveBeenCalled();
 		expect(
 			within( dialog ).getByRole( 'heading', { name: 'Choose your data center' } )
@@ -101,18 +103,21 @@ describe( 'when the site has nothing to confirm', () => {
 			within( dialog ).getByRole( 'button', { name: 'Activate hosting features' } )
 		);
 
-		expect( getGeoAffinity( assign ) ).toBe( 'ams' );
+		await waitFor( () => expect( assign ).toHaveBeenCalled() );
+		expect( initiate.isDone() ).toBe( true );
 	} );
 
 	test( 'starts the transfer with no preference by default', async () => {
 		const user = userEvent.setup();
 		mockEligibleSite( 1 );
+		const initiate = mockInitiate( { context: 'hosting' } );
 		render( activationCallout( 1 ) );
 
 		await user.click( await screen.findByRole( 'button', { name: 'Activate' } ) );
 		await user.click( await screen.findByRole( 'button', { name: 'Activate hosting features' } ) );
 
-		expect( getGeoAffinity( assign ) ).toBe( '' );
+		await waitFor( () => expect( assign ).toHaveBeenCalled() );
+		expect( initiate.isDone() ).toBe( true );
 	} );
 
 	test( 'does not carry the data center over to another site', async () => {
@@ -133,5 +138,63 @@ describe( 'when the site has nothing to confirm', () => {
 
 		await waitFor( () => expect( nock.isDone() ).toBe( true ) );
 		await waitFor( () => expect( screen.getByRole( 'combobox' ) ).toHaveValue( '' ) );
+	} );
+} );
+
+describe( 'activating an eligible site', () => {
+	beforeEach( () => {
+		vi.spyOn( browserLocation, 'assign' ).mockImplementation( () => {} );
+		nock( 'https://public-api.wordpress.com' )
+			.get( '/rest/v1/sites/1/automated-transfers/eligibility' )
+			.reply( 200, { is_eligible: true, errors: [], warnings: {} } );
+	} );
+
+	afterEach( () => {
+		vi.restoreAllMocks();
+	} );
+
+	const renderCallout = () =>
+		render(
+			<ActivationCallout
+				site={ { ID: 1 } as Site }
+				feature={ HostingFeatures.LOGS }
+				tracksFeatureId="logs"
+			/>
+		);
+
+	test( 'starts the transfer itself, then opens the wait page without asking it to start one', async () => {
+		const initiate = nock( 'https://public-api.wordpress.com' )
+			.post( '/rest/v1.1/sites/1/automated-transfers/initiate', { context: 'hosting' } )
+			.reply( 200, { transfer_id: 42 } );
+		renderCallout();
+
+		await userEvent.click( await screen.findByRole( 'button', { name: 'Activate' } ) );
+		await userEvent.click(
+			await screen.findByRole( 'button', { name: 'Activate hosting features' } )
+		);
+
+		await waitFor( () => expect( browserLocation.assign ).toHaveBeenCalled() );
+		expect( initiate.isDone() ).toBe( true );
+		const destination = new URL( vi.mocked( browserLocation.assign ).mock.calls[ 0 ][ 0 ] );
+		expect( destination.pathname ).toBe( '/setup/transferring-hosted-site' );
+		const params = destination.searchParams;
+		expect( params.get( 'siteId' ) ).toBe( '1' );
+		expect( params.has( 'initiate_transfer_context' ) ).toBe( false );
+		expect( params.has( 'initiate_transfer_geo_affinity' ) ).toBe( false );
+	} );
+
+	test( 'stays on the page when the transfer does not start', async () => {
+		const initiate = nock( 'https://public-api.wordpress.com' )
+			.post( '/rest/v1.1/sites/1/automated-transfers/initiate' )
+			.reply( 500, { error: 'server_error', message: 'Something broke' } );
+		renderCallout();
+
+		await userEvent.click( await screen.findByRole( 'button', { name: 'Activate' } ) );
+		const confirm = await screen.findByRole( 'button', { name: 'Activate hosting features' } );
+		await userEvent.click( confirm );
+
+		await waitFor( () => expect( initiate.isDone() ).toBe( true ) );
+		await waitFor( () => expect( confirm ).toBeEnabled() );
+		expect( browserLocation.assign ).not.toHaveBeenCalled();
 	} );
 } );
