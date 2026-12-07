@@ -3,8 +3,7 @@ import SelectDropdown from '.';
 export default {
 	component: SelectDropdown,
 	title: 'Unaudited/SelectDropdown',
-	// Storybook's docgen doesn't read `propTypes`, so the props the story's args don't cover are
-	// listed here.
+	// Storybook's docgen doesn't read `propTypes` or `defaultProps`, so the props are described here.
 	argTypes: {
 		id: { control: 'text', table: { type: { summary: 'string' } } },
 		selectedText: { control: 'text', table: { type: { summary: 'string' } } },
@@ -15,11 +14,29 @@ export default {
 			control: 'boolean',
 			table: { type: { summary: 'bool' } },
 		},
-		style: { control: 'object', table: { type: { summary: 'object' } } },
+		style: {
+			control: 'object',
+			table: { type: { summary: 'object' }, defaultValue: { summary: '{}' } },
+		},
 		focusSibling: { control: false, table: { type: { summary: 'func' } } },
 		tabIndex: { control: 'number', table: { type: { summary: 'number' } } },
-		showSelectedOption: { control: 'boolean', table: { type: { summary: 'bool' } } },
+		showSelectedOption: {
+			control: 'boolean',
+			table: { type: { summary: 'bool' }, defaultValue: { summary: 'true' } },
+		},
 		children: { control: false, table: { type: { summary: 'node' } } },
+		options: {
+			table: {
+				type: {
+					summary: 'array',
+					detail:
+						'Array< { value: string; label: string | node; path?: string; icon?: element; secondaryIcon?: element; count?: number } >',
+				},
+				defaultValue: { summary: '[]' },
+			},
+		},
+		onSelect: { table: { type: { summary: 'func' }, defaultValue: { summary: 'noop' } } },
+		onToggle: { table: { type: { summary: 'func' }, defaultValue: { summary: 'noop' } } },
 	},
 };
 
