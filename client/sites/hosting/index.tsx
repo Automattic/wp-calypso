@@ -55,13 +55,17 @@ export default function () {
 	page(
 		'/hosting-features/:site',
 		siteSelection,
-		setupPreferences,
-		maybeRedirectToMultiSiteDashboard(
-			( params: Record< string, string > ) => `/sites/${ params.site }?activate-hosting=true`
-		),
 		navigation,
 		redirectForNonSimpleSite,
 		redirectIfP2,
+		setupPreferences,
+		maybeRedirectToMultiSiteDashboard(
+			( params: Record< string, string >, query: Record< string, string > ) =>
+				addQueryArgs( `/sites/${ params.site }`, {
+					'activate-hosting': true,
+					...( typeof query.redirect_to === 'string' && { redirect_to: query.redirect_to } ),
+				} )
+		),
 		hostingFeatures,
 		siteDashboard( HOSTING_FEATURES ),
 		makeLayout,

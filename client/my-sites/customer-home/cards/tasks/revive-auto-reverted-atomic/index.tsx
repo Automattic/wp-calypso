@@ -10,10 +10,12 @@ import {
 } from 'calypso/my-sites/customer-home/cards/constants';
 import Task from 'calypso/my-sites/customer-home/cards/tasks/task';
 import { useSelector } from 'calypso/state';
+import { hasDashboardForcedOptIn } from 'calypso/state/dashboard/selectors';
 import { getSelectedSiteSlug } from 'calypso/state/ui/selectors/index';
 
 export const ReviveAutoRevertedAtomic = ( { card }: { card: string } ) => {
 	const siteSlug = useSelector( getSelectedSiteSlug );
+	const shouldUseDashboard = useSelector( hasDashboardForcedOptIn );
 
 	if ( ! siteSlug || ! isRevivalTask( card ) ) {
 		return null;
@@ -63,7 +65,9 @@ export const ReviveAutoRevertedAtomic = ( { card }: { card: string } ) => {
 					),
 					timing: 2,
 					actionText: translate( 'Activate Hosting Features' ),
-					actionUrl: dashboardLink( `/sites/${ siteSlug }?activate-hosting=true` ),
+					actionUrl: shouldUseDashboard
+						? dashboardLink( `/sites/${ siteSlug }?activate-hosting=true` )
+						: `/hosting-features/${ siteSlug }`,
 					enableSkipOptions: false,
 					skipText: translate( 'I do not need hosting features' ),
 				};
