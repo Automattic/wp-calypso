@@ -1,6 +1,9 @@
 import crypto from 'crypto';
+import fs from 'fs';
+import os from 'os';
+import path from 'path';
 import vm from 'vm';
-import { afterAll, beforeEach, describe, expect, test, vi } from 'vitest';
+import { afterAll, afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import envVariables, {
 	ATOMIC_VARIATIONS,
 	MIXED_RUN_WORKERS,
@@ -63,6 +66,37 @@ describe( 'EnvVariables Tests', function () {
 			process.env[ name ] = 'not-a-url';
 
 			expect( () => envVariables[ name ] ).toThrow( `Invalid ${ name } value` );
+		} );
+	} );
+
+	describe( 'Test: WPCOM_BLOCK_EDITOR_DIST_DIR', function () {
+		const ambientDistDir = process.env.WPCOM_BLOCK_EDITOR_DIST_DIR;
+
+		afterEach( function () {
+			if ( ambientDistDir === undefined ) {
+				delete process.env.WPCOM_BLOCK_EDITOR_DIST_DIR;
+			} else {
+				process.env.WPCOM_BLOCK_EDITOR_DIST_DIR = ambientDistDir;
+			}
+		} );
+
+		test( 'resolves an existing directory to an absolute path', function () {
+			const distDir = fs.mkdtempSync( path.join( os.tmpdir(), 'wpcom-block-editor-' ) );
+			try {
+				process.env.WPCOM_BLOCK_EDITOR_DIST_DIR = path.relative( process.cwd(), distDir );
+
+				expect( envVariables.WPCOM_BLOCK_EDITOR_DIST_DIR ).toBe( distDir );
+			} finally {
+				fs.rmSync( distDir, { recursive: true, force: true } );
+			}
+		} );
+
+		// CI points at where it extracts the artifact: a missing one must stop the run, not
+		// test production code.
+		test( 'stops validation when the directory is missing', function () {
+			process.env.WPCOM_BLOCK_EDITOR_DIST_DIR = path.join( os.tmpdir(), 'no-such-build-dir' );
+
+			expect( () => envVariables.validate() ).toThrow( 'Invalid WPCOM_BLOCK_EDITOR_DIST_DIR value' );
 		} );
 	} );
 

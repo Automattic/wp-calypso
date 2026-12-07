@@ -87,6 +87,7 @@ import {
 	mayBeThrottled,
 	recordResponseThrottle,
 	registerThrottleActionHandler,
+	serveWpcomBlockEditorBuild,
 	throttleActionMessage,
 	throttleRefusalBody,
 	withDeadline,
@@ -251,6 +252,20 @@ async function watchForThrottle( context: BrowserContext ): Promise< () => Promi
 		} )();
 		await withDeadline( drain, FLUSH_TIMEOUT ).catch( () => {} );
 	};
+}
+
+/**
+ * Serves the wpcom-block-editor build in `WPCOM_BLOCK_EDITOR_DIST_DIR`, when set,
+ * in place of the one on widgets.wp.com. Returns the teardown.
+ */
+async function serveLocalBlockEditorBuild(
+	context: BrowserContext
+): Promise< () => Promise< void > > {
+	const distDir = envVariables.WPCOM_BLOCK_EDITOR_DIST_DIR;
+	if ( ! distDir ) {
+		return async () => {};
+	}
+	return serveWpcomBlockEditorBuild( context, distDir );
 }
 
 export const test = base.extend<
@@ -524,9 +539,11 @@ export const test = base.extend<
 		}
 
 		const flushThrottleWatchers = await watchForThrottle( page.context() );
+		const stopServingBuild = await serveLocalBlockEditorBuild( page.context() );
 
 		await use( page );
 
+		await stopServingBuild();
 		await flushThrottleWatchers();
 	},
 	...( Object.fromEntries(
@@ -661,7 +678,11 @@ export const test = base.extend<
 		const incognitoPage = new IncognitoPage( browser );
 		await incognitoPage.spawn();
 		const flushThrottleWatchers = await watchForThrottle( incognitoPage.getPage().context() );
+		const stopServingBuild = await serveLocalBlockEditorBuild(
+			incognitoPage.getPage().context()
+		);
 		await use( incognitoPage );
+		await stopServingBuild();
 		await flushThrottleWatchers();
 		await incognitoPage.close();
 	},
