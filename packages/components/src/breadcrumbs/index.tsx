@@ -6,9 +6,9 @@ import {
 } from '@wordpress/components';
 import { useResizeObserver, useMergeRefs } from '@wordpress/compose';
 import { useI18n } from '@wordpress/react-i18n';
+import { Menu } from '@wordpress/ui';
 import clsx from 'clsx';
-import React, { useState, forwardRef, useRef, useMemo } from 'react';
-import Menu from '../menu';
+import React, { cloneElement, useState, forwardRef, useRef, useMemo } from 'react';
 import { BreadcrumbProps, BreadcrumbItemProps, Item } from './types';
 import './style.scss';
 
@@ -27,23 +27,41 @@ function BreadcrumbsMenu( {
 
 	return (
 		<li className="a8c-components-breadcrumbs__item-wrapper">
-			<Menu placement="bottom-start">
-				<Menu.TriggerButton
+			<Menu.Root>
+				<Menu.Trigger
 					className="a8c-components-breadcrumbs__item"
 					render={
 						<Button size="compact" text={ __( '…' ) } label={ __( 'More breadcrumb items' ) } />
 					}
 				/>
-				<Menu.Popover>
-					{ items.map( ( item, index ) => {
-						return (
-							<Menu.Item key={ `${ item.label }-${ index }` } render={ renderItemLink( item ) }>
-								<Menu.ItemLabel>{ item.label }</Menu.ItemLabel>
-							</Menu.Item>
-						);
-					} ) }
-				</Menu.Popover>
-			</Menu>
+				<Menu.Popup>
+					{ items.map( ( item, index ) => (
+						<Menu.LinkItem
+							key={ `${ item.label }-${ index }` }
+							closeOnClick
+							render={ ( { children, onClick, ...props } ) => {
+								// Keep the link's own click handler, but show the menu item's content.
+								const link = renderItemLink( item ) as React.ReactElement<
+									React.ComponentProps< 'a' >
+								>;
+								return cloneElement(
+									link,
+									{
+										...props,
+										onClick: ( event: React.MouseEvent< HTMLAnchorElement > ) => {
+											link.props.onClick?.( event );
+											onClick?.( event );
+										},
+									},
+									children
+								);
+							} }
+						>
+							<Menu.ItemLabel>{ item.label }</Menu.ItemLabel>
+						</Menu.LinkItem>
+					) ) }
+				</Menu.Popup>
+			</Menu.Root>
 		</li>
 	);
 }

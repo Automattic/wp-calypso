@@ -1,5 +1,6 @@
 ## Unreleased
 
+- Breaking: Remove `Menu`, a wrapper around a private component that `@wordpress/components` has deprecated and will remove. Use `Menu` from `@wordpress/ui`.
 - Add a dependency on `@automattic/api-core`, for the static site import progress components shared by the Dashboard and signup. The package's entry point doesn't export them.
 - Breaking: Require `@wordpress/base-styles` ^15.2.0, `@wordpress/components` ^45.1.0, `@wordpress/compose` ^9.3.0, `@wordpress/data` ^11.3.0, `@wordpress/date` 6.3.0, `@wordpress/element` ^10.3.0, `@wordpress/html-entities` 5.3.0, `@wordpress/i18n` ^7.3.0, `@wordpress/primitives` ^5.3.0, `@wordpress/private-apis` ^3.3.0, `@wordpress/react-i18n` ^5.3.0, `@wordpress/ui` ^0.28.0, `@wordpress/url` ^5.3.0 and `@wordpress/warning` 4.3.0.
 - `NoticeBanner`: show the stroke-drawn `caution` icon for a `level` it doesn't recognize, since `@wordpress/icons` 21 removes `cautionFilled`. Warnings keep the `info` icon.

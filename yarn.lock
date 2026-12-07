@@ -1140,7 +1140,6 @@ __metadata:
     "@wordpress/i18n": "catalog:"
     "@wordpress/icons": "catalog:"
     "@wordpress/primitives": "catalog:"
-    "@wordpress/private-apis": "catalog:"
     "@wordpress/react-i18n": "catalog:"
     "@wordpress/ui": "catalog:"
     "@wordpress/url": "catalog:"
