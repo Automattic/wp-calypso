@@ -145,12 +145,15 @@ export function buildTopics( snapshot: NetworkSnapshot, maxTags = 24 ): Topic[] 
 			continue;
 		}
 		const members = group.ids.map( ( id ) => byId.get( id )! );
-		const x = members.reduce( ( sum, site ) => sum + site.x, 0 ) / members.length;
-		const y = members.reduce( ( sum, site ) => sum + site.y, 0 ) / members.length;
-		const extent = Math.max(
-			200,
-			...members.map( ( site ) => Math.hypot( site.x - x, site.y - y ) )
-		);
+		const name = key.slice( key.indexOf( ':' ) + 1 );
+		const core = members.filter( ( site ) => site.cats[ 0 ] === name );
+		const focus = core.length >= 5 ? core : members;
+		const x = focus.reduce( ( sum, site ) => sum + site.x, 0 ) / focus.length;
+		const y = focus.reduce( ( sum, site ) => sum + site.y, 0 ) / focus.length;
+		const distances = focus
+			.map( ( site ) => Math.hypot( site.x - x, site.y - y ) )
+			.sort( ( a, b ) => a - b );
+		const extent = Math.max( 200, distances[ Math.floor( distances.length * 0.85 ) ] ?? 0 );
 		let labelX = x;
 		let labelY = y;
 		if ( group.kind === 'tag' ) {
