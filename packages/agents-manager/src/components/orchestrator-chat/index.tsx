@@ -4,6 +4,7 @@ import {
 	type MarkdownComponents,
 	type MarkdownExtensions,
 } from '@automattic/agenttic-ui';
+import { VisuallyHidden } from '@wordpress/components';
 import { useSelect } from '@wordpress/data';
 import { useCallback, useEffect, useMemo, useRef, useState } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
@@ -585,49 +586,55 @@ export default function OrchestratorChat( {
 		( isProcessing || ( isThinking && ! isBuildingSite ) ) && ! shouldSuppressTransientThinking;
 
 	return (
-		<AgentChat
-			messages={ displayedMessages }
-			suggestions={ suggestionsVisible ? suggestions : [] }
-			emptyViewSuggestions={ displayedEmptyViewSuggestions }
-			isProcessing={ shouldShowProcessingIndicator || isUploadingImages }
-			// The indicator above hides mid-reply and covers uploads; response actions
-			// follow the raw streaming state.
-			isStreaming={ isProcessing }
-			isReplying={ isReplying }
-			thinkingMessage={
-				isUploadingImages ? __( 'Uploading images…', __i18n_text_domain__ ) : progressMessage
-			}
-			error={ chatError.message || uploadError }
-			errorNotice={ chatError.notice }
-			onSubmit={ submitComposerMessage }
-			onAbort={ stopResponse }
-			isLoadingConversation={ isPreparingConversation }
-			pinnedContent={ siteSetupChecklist.variant === 'pinned' ? siteSetupChecklistNode : null }
-			emptyViewContent={ siteSetupChecklist.variant === 'empty' ? siteSetupChecklistNode : null }
-			isDocked={ isDocked }
-			isOpen={ isOpen }
-			onClose={ onClose }
-			onExpand={ onExpand }
-			clearSuggestions={ clearSuggestions }
-			onSuggestionClick={ handleSuggestionClick }
-			onSuggestionsRendered={ onSuggestionsRendered }
-			chatHeaderOptions={ chatHeaderOptions }
-			markdownComponents={ markdownComponents }
-			markdownExtensions={ markdownExtensions }
-			inputValue={ inputValue }
-			onInputChange={ setInputValue }
-			isCompactMode={ isCompactMode }
-			groupWritingSuggestions={ isPageOrSiteEditorSurface }
-			imageUpload={ imageUpload }
-			notice={ credits.notice ?? replyNotice ?? credits.topUpsNotice }
-			trailingActions={ credits.trailingActions }
-			beforeSubmit={ isReaderChat ? credits.beforeSubmit : creditsCommand.beforeSubmit }
-			isChatInputDisabled={ isChatInputDisabled }
-			showFeedbackInput={ showFeedbackInput }
-			onSubmitFeedbackText={ submitFeedbackText }
-			onCancelFeedback={ resetFeedback }
-			onContextCardAction={ handleContextCardAction }
-			onContextCardDismiss={ dismissContextCard }
-		/>
+		<>
+			{ /* Mounted empty: a live region announces what changes after it is in the page. */ }
+			<VisuallyHidden role="status">
+				{ isOpen && ! credits.notice && credits.topUpConfirmationNotice?.message }
+			</VisuallyHidden>
+			<AgentChat
+				messages={ displayedMessages }
+				suggestions={ suggestionsVisible ? suggestions : [] }
+				emptyViewSuggestions={ displayedEmptyViewSuggestions }
+				isProcessing={ shouldShowProcessingIndicator || isUploadingImages }
+				// The indicator above hides mid-reply and covers uploads; response actions
+				// follow the raw streaming state.
+				isStreaming={ isProcessing }
+				isReplying={ isReplying }
+				thinkingMessage={
+					isUploadingImages ? __( 'Uploading images…', __i18n_text_domain__ ) : progressMessage
+				}
+				error={ chatError.message || uploadError }
+				errorNotice={ chatError.notice }
+				onSubmit={ submitComposerMessage }
+				onAbort={ stopResponse }
+				isLoadingConversation={ isPreparingConversation }
+				pinnedContent={ siteSetupChecklist.variant === 'pinned' ? siteSetupChecklistNode : null }
+				emptyViewContent={ siteSetupChecklist.variant === 'empty' ? siteSetupChecklistNode : null }
+				isDocked={ isDocked }
+				isOpen={ isOpen }
+				onClose={ onClose }
+				onExpand={ onExpand }
+				clearSuggestions={ clearSuggestions }
+				onSuggestionClick={ handleSuggestionClick }
+				onSuggestionsRendered={ onSuggestionsRendered }
+				chatHeaderOptions={ chatHeaderOptions }
+				markdownComponents={ markdownComponents }
+				markdownExtensions={ markdownExtensions }
+				inputValue={ inputValue }
+				onInputChange={ setInputValue }
+				isCompactMode={ isCompactMode }
+				groupWritingSuggestions={ isPageOrSiteEditorSurface }
+				imageUpload={ imageUpload }
+				notice={ credits.notice ?? credits.topUpConfirmationNotice ?? replyNotice }
+				trailingActions={ credits.trailingActions }
+				beforeSubmit={ isReaderChat ? credits.beforeSubmit : creditsCommand.beforeSubmit }
+				isChatInputDisabled={ isChatInputDisabled }
+				showFeedbackInput={ showFeedbackInput }
+				onSubmitFeedbackText={ submitFeedbackText }
+				onCancelFeedback={ resetFeedback }
+				onContextCardAction={ handleContextCardAction }
+				onContextCardDismiss={ dismissContextCard }
+			/>
+		</>
 	);
 }

@@ -15,11 +15,9 @@ import {
 	Notice,
 	ToggleControl,
 } from '@wordpress/components';
-import { useDispatch } from '@wordpress/data';
 import { DataForm } from '@wordpress/dataviews';
 import { __, _x, sprintf } from '@wordpress/i18n';
 import { calendar, currencyDollar, rotateRight, siteLogo } from '@wordpress/icons';
-import { store as noticesStore } from '@wordpress/notices';
 import Breadcrumbs from '../../app/breadcrumbs';
 import { monetizeSubscriptionRoute, monetizeSubscriptionsRoute } from '../../app/router/me';
 import { withSnackbar } from '../../app/snackbars/with-snackbar';
@@ -42,41 +40,15 @@ function AutoRenewButton( {
 	enableAutoRenew,
 	isAutoRenewing,
 	isUpdating,
-	isProduct,
 	subscription,
 }: {
-	disableAutoRenew: ( data: any, variables?: object ) => void;
-	enableAutoRenew: ( data: any, variables?: object ) => void;
+	disableAutoRenew: () => void;
+	enableAutoRenew: () => void;
 	isUpdating: boolean;
 	isAutoRenewing: boolean;
-	isProduct: boolean;
 	subscription: MonetizeSubscription;
 } ) {
-	const { createErrorNotice } = useDispatch( noticesStore );
 	const title = isAutoRenewing ? __( 'Disable auto-renew' ) : __( 'Enable auto-renew' );
-	const onError = () => {
-		if ( isProduct ) {
-			createErrorNotice( __( 'Failed to remove your product.' ), {
-				actions: [
-					{
-						url: SUPPORT_CONTACT_URL,
-						label: __( 'Please contact support' ),
-					},
-				],
-				type: 'snackbar',
-			} );
-		} else {
-			createErrorNotice( __( 'Failed to update your subscription.' ), {
-				actions: [
-					{
-						url: SUPPORT_CONTACT_URL,
-						label: __( 'Please contact support' ),
-					},
-				],
-				type: 'snackbar',
-			} );
-		}
-	};
 	const fields = [
 		{
 			id: 'is_auto_renew_enabled',
@@ -100,11 +72,7 @@ function AutoRenewButton( {
 						label={ title }
 						checked={ isAutoRenewing }
 						disabled={ isUpdating }
-						onChange={ () =>
-							isAutoRenewing
-								? disableAutoRenew( null, { onError: onError } )
-								: enableAutoRenew( null, { onError: onError } )
-						}
+						onChange={ () => ( isAutoRenewing ? disableAutoRenew() : enableAutoRenew() ) }
 						help={ helpText }
 					/>
 				);
@@ -133,10 +101,10 @@ function AutoRenewButton( {
 					form={ form }
 					onChange={ () => {
 						if ( isAutoRenewing ) {
-							disableAutoRenew( null, { onError: onError } );
+							disableAutoRenew();
 							return;
 						}
-						enableAutoRenew( null, { onError: onError } );
+						enableAutoRenew();
 					} }
 				/>
 			</CardBody>
@@ -145,19 +113,18 @@ function AutoRenewButton( {
 }
 
 function CancelOrRemoveButton( {
-	disableAutoRenew,
+	cancelSubscription,
 	stopSubscription,
 	isProduct,
 	isAutoRenewing,
 	renewalDate,
 }: {
-	disableAutoRenew: ( data: any, variables?: object ) => void;
+	cancelSubscription: () => void;
 	stopSubscription: ( data: any, variables: object ) => void;
 	isProduct: boolean;
 	isAutoRenewing: boolean;
 	renewalDate: string;
 } ) {
-	const { createErrorNotice, createSuccessNotice } = useDispatch( noticesStore );
 	const navigate = useNavigate();
 
 	const showCancel = ! isProduct && isAutoRenewing;
@@ -190,55 +157,13 @@ function CancelOrRemoveButton( {
 
 	const onClick = () => {
 		if ( showCancel ) {
-			disableAutoRenew( null, {
-				onSuccess: () => {
-					// eslint-disable-next-line no-restricted-syntax -- The toggle runs the same mutation without a notice.
-					createSuccessNotice( __( 'Auto-renew has been disabled.' ), { type: 'snackbar' } );
-				},
-				onError: () => {
-					// eslint-disable-next-line no-restricted-syntax -- It has `actions`, which `withSnackbar()` can't show.
-					createErrorNotice( __( 'Failed to update your subscription.' ), {
-						actions: [
-							{
-								url: SUPPORT_CONTACT_URL,
-								label: __( 'Please contact support' ),
-							},
-						],
-						type: 'snackbar',
-					} );
-				},
-			} );
+			cancelSubscription();
 			return;
 		}
 
 		stopSubscription( null, {
 			onSuccess: () => {
 				navigate( { to: monetizeSubscriptionsRoute.fullPath } );
-			},
-			onError: () => {
-				if ( isProduct ) {
-					// eslint-disable-next-line no-restricted-syntax -- It has `actions`, which `withSnackbar()` can't show.
-					createErrorNotice( __( 'There was a problem while removing your product.' ), {
-						actions: [
-							{
-								url: SUPPORT_CONTACT_URL,
-								label: __( 'Please contact support' ),
-							},
-						],
-						type: 'snackbar',
-					} );
-				} else {
-					// eslint-disable-next-line no-restricted-syntax -- It has `actions`, which `withSnackbar()` can't show.
-					createErrorNotice( __( 'There was a problem while stopping your subscription.' ), {
-						actions: [
-							{
-								url: SUPPORT_CONTACT_URL,
-								label: __( 'Please contact support' ),
-							},
-						],
-						type: 'snackbar',
-					} );
-				}
 			},
 		} );
 	};
@@ -261,24 +186,48 @@ export default function MonetizeSubscriptionDetails() {
 	const subscriptionId: string = params.subscriptionId ?? '';
 	const { data: subscription } = useQuery( monetizeSubscriptionQuery( subscriptionId ) );
 
-	const { mutate: stopSubscription, isPending: isStoppingSubscription } = useMutation(
-		withSnackbar( monetizeSubscriptionStop( subscriptionId ), {
-			success: __( 'This item has been removed.' ),
-		} )
-	);
-
-	const { mutate: disableAutoRenew, isPending: isDisablingAutoRenew } = useMutation(
-		monetizeSubscriptionDisableAutoRenew( subscriptionId )
-	);
-
-	const { mutate: enableAutoRenew, isPending: isEnablingAutoRenew } = useMutation(
-		monetizeSubscriptionResumeAutoRenew( subscriptionId )
-	);
-
 	const isRenewable = subscription?.is_renewable ?? false;
 	const isAutoRenewing = isRenewable && !! subscription?.renew_interval;
 	const isProduct = ! isRenewable;
-	const isUpdating = isEnablingAutoRenew || isDisablingAutoRenew;
+
+	const { mutate: stopSubscription, isPending: isStoppingSubscription } = useMutation(
+		withSnackbar( monetizeSubscriptionStop( subscriptionId ), {
+			success: __( 'This item has been removed.' ),
+			error: {
+				message: isProduct
+					? __( 'There was a problem while removing your product.' )
+					: __( 'There was a problem while stopping your subscription.' ),
+				actions: [ { url: SUPPORT_CONTACT_URL, label: __( 'Please contact support' ) } ],
+			},
+		} )
+	);
+
+	const autoRenewError = {
+		message: __( 'Failed to update your subscription.' ),
+		actions: [ { url: SUPPORT_CONTACT_URL, label: __( 'Please contact support' ) } ],
+	};
+
+	const { mutate: disableAutoRenew, isPending: isDisablingAutoRenew } = useMutation(
+		withSnackbar( monetizeSubscriptionDisableAutoRenew( subscriptionId ), {
+			error: autoRenewError,
+		} )
+	);
+
+	const { mutate: enableAutoRenew, isPending: isEnablingAutoRenew } = useMutation(
+		withSnackbar( monetizeSubscriptionResumeAutoRenew( subscriptionId ), {
+			error: autoRenewError,
+		} )
+	);
+
+	// Cancel turns off auto-renew too, but confirms it, unlike the toggle.
+	const { mutate: cancelSubscription, isPending: isCancellingSubscription } = useMutation(
+		withSnackbar( monetizeSubscriptionDisableAutoRenew( subscriptionId ), {
+			success: __( 'Auto-renew has been disabled.' ),
+			error: autoRenewError,
+		} )
+	);
+
+	const isUpdating = isEnablingAutoRenew || isDisablingAutoRenew || isCancellingSubscription;
 	const formattedExpiry = useFormattedTime( subscription?.end_date ?? '' );
 	const formattedRenewal = useFormattedTime( subscription?.end_date ?? '' );
 	const isOneTimePurchase = subscription?.end_date === null;
@@ -381,14 +330,13 @@ export default function MonetizeSubscriptionDetails() {
 							subscription={ subscription }
 							isAutoRenewing={ isAutoRenewing }
 							isUpdating={ isUpdating }
-							disableAutoRenew={ disableAutoRenew }
-							enableAutoRenew={ enableAutoRenew }
-							isProduct={ isProduct }
+							disableAutoRenew={ () => disableAutoRenew() }
+							enableAutoRenew={ () => enableAutoRenew() }
 						/>
 					) }
 					<ActionList>
 						<CancelOrRemoveButton
-							disableAutoRenew={ disableAutoRenew }
+							cancelSubscription={ () => cancelSubscription() }
 							stopSubscription={ stopSubscription }
 							isProduct={ isProduct }
 							isAutoRenewing={ isAutoRenewing }

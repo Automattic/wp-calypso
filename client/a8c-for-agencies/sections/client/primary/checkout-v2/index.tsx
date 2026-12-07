@@ -5,6 +5,7 @@ import { useTranslate } from 'i18n-calypso';
 import { useState } from 'react';
 import A4ALogo from 'calypso/a8c-for-agencies/components/a4a-logo';
 import PressableCheckoutBack from 'calypso/a8c-for-agencies/sections/marketplace/billing-dragon-checkout/pressable-checkout-back';
+import CalypsoCheckoutMain from 'calypso/my-sites/checkout/calypso-checkout-main';
 import {
 	getCalypsoCheckoutUrl,
 	getCalypsoPendingPageOrigin,
@@ -15,7 +16,6 @@ import {
 } from 'calypso/my-sites/checkout/calypso-checkout-signup-flow';
 import CalypsoShoppingCartProvider from 'calypso/my-sites/checkout/calypso-shopping-cart-provider';
 import CheckoutQueryClientProvider from 'calypso/my-sites/checkout/checkout-query-client-provider';
-import CheckoutMain from 'calypso/my-sites/checkout/src/components/checkout-main';
 import useCartKey from 'calypso/my-sites/checkout/use-cart-key';
 import { useSelector } from 'calypso/state';
 import { getCurrentUser, getCurrentUserLocale } from 'calypso/state/current-user/selectors';
@@ -106,7 +106,7 @@ function ClientCheckoutContent( { skipActiveCart }: { skipActiveCart: boolean } 
 					<A4ALogo full size={ 14 } />
 				</div>
 			</div>
-			<CheckoutMain
+			<CalypsoCheckoutMain
 				cartKey={ cartKey }
 				user={ user }
 				sitelessCheckoutType="a4a"
@@ -115,7 +115,7 @@ function ClientCheckoutContent( { skipActiveCart }: { skipActiveCart: boolean } 
 				signupFlow={ signupFlow }
 				isGravatarDomain={ isGravatarDomain }
 				redirectTo={ successUrl ?? redirectTo }
-				customizedPreviousPath="/client/subscriptions"
+				previousPath="/client/subscriptions"
 				onFormSubmittingChange={ cancelUrl ? setIsCheckoutFormSubmitting : undefined }
 				siteSlug=""
 				siteId={ 0 }

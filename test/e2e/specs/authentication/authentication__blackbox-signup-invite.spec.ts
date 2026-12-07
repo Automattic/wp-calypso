@@ -30,6 +30,7 @@ test.describe( 'Signup: Blackbox invite accept', { tag: [ tags.AUTHENTICATION ] 
 	skipIfMailosaurLimitReached();
 	const credentials = SecretsManager.secrets.testAccounts.defaultUser;
 	const siteID = credentials.testSites?.primary?.id as number;
+	const inviteRole = 'Editor';
 
 	const accountsToCleanup: { user: NewUserResponse[ 'body' ]; password: string; email: string }[] =
 		[];
@@ -84,7 +85,7 @@ test.describe( 'Signup: Blackbox invite accept', { tag: [ tags.AUTHENTICATION ] 
 		// Track before the call: createInvite can create the invite server-side
 		// and still throw, so the email must be queued for teardown regardless.
 		createdInviteEmails.push( testUser.email );
-		await restAPIClient.createInvite( siteID, { email: [ testUser.email ], role: 'Editor' } );
+		await restAPIClient.createInvite( siteID, { email: [ testUser.email ], role: inviteRole } );
 
 		const message = await clientEmail.getLastMatchingMessage( {
 			inboxId: testUser.inboxId,
@@ -116,6 +117,7 @@ test.describe( 'Signup: Blackbox invite accept', { tag: [ tags.AUTHENTICATION ] 
 	test( 'As an invited new user, I can sign up when Blackbox returns allow', async ( {
 		page,
 		clientEmail,
+		componentDashboardSnackbar,
 	}, workerInfo ) => {
 		test.skip(
 			workerInfo.project.name !== 'authentication',
@@ -164,6 +166,13 @@ test.describe( 'Signup: Blackbox invite accept', { tag: [ tags.AUTHENTICATION ] 
 		await test.step( 'Then the account is created', async function () {
 			expect( newUserDetails.body.user_id ).toBeTruthy();
 			expect( newUserDetails.body.bearer_token ).toBeTruthy();
+		} );
+
+		await test.step( 'And I land on the site as its new member', async function () {
+			// Signup redirects into Calypso. Closing the context mid-navigation can
+			// leave Chromium's context disposal unanswered, timing out teardown:
+			// https://github.com/Altinn/altinn-studio/pull/21665
+			await componentDashboardSnackbar.noticeShown( `now an ${ inviteRole } of`, { exact: false } );
 		} );
 	} );
 

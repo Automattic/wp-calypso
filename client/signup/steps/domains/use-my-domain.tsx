@@ -28,13 +28,24 @@ export const UseMyDomain = ( {
 				initialQuery={ initialQuery }
 				initialMode={ mode }
 				isSignupStep
-				onNextStep={ ( { mode: newStep, domain }: { mode: string; domain: string } ) => {
-					page(
-						getStepUrl( flowName, stepName, USE_MY_DOMAIN_SECTION_NAME, locale, {
-							step: newStep,
-							initialQuery: domain,
-						} )
-					);
+				onNextStep={ ( {
+					mode: newStep,
+					domain,
+					replace,
+				}: {
+					mode: string;
+					domain: string;
+					replace?: boolean;
+				} ) => {
+					const url = getStepUrl( flowName, stepName, USE_MY_DOMAIN_SECTION_NAME, locale, {
+						step: newStep,
+						initialQuery: domain,
+					} );
+					if ( replace ) {
+						page.replace( url );
+					} else {
+						page( url );
+					}
 				} }
 				goBack={ () => {
 					page( getStepUrl( flowName, stepName, '', locale ) );

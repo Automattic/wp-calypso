@@ -16,6 +16,7 @@ class ActivityDescription extends Component {
 	render() {
 		const {
 			activity: { activityName, activityDescription, activityMeta },
+			adminUrl,
 			translate,
 			rewindIsActive,
 		} = this.props;
@@ -41,7 +42,7 @@ class ActivityDescription extends Component {
 					key={ i }
 					content={ part }
 					onClick={ this.trackContentLinkClick }
-					meta={ { activity: activityName, intent, section, published } }
+					meta={ { activity: activityName, intent, section, published, adminUrl } }
 				/>
 			);
 		} );

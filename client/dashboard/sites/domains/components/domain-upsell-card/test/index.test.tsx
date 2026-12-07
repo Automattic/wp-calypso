@@ -49,7 +49,7 @@ function mockCart( updatedCart: object = {} ) {
 		.reply( 200, cart );
 	return nock( 'https://public-api.wordpress.com' )
 		.post( `/rest/v1.1/me/shopping-cart/${ site.ID }`, ( body ) =>
-			body.products.some(
+			body?.products?.some(
 				( product: { product_slug: string; meta: string } ) =>
 					product.product_slug === 'domain_reg' && product.meta === 'example.com'
 			)

@@ -9,7 +9,7 @@ import {
 	Notice,
 } from '@wordpress/components';
 import { createInterpolateElement } from '@wordpress/element';
-import { __, _n, sprintf } from '@wordpress/i18n';
+import { __, sprintf } from '@wordpress/i18n';
 import { Link } from '@wordpress/ui';
 import { useCallback, useEffect } from 'react';
 import { useAuth } from '../../app/auth';
@@ -99,11 +99,9 @@ export default function MailboxesReady() {
 		>
 			{ status === 'ready' && (
 				<Text size={ 16 }>
-					{ _n(
-						'You can now access, set up, and manage your new mailbox.',
-						'You can now access, set up, and manage your new mailboxes.',
-						emails.length
-					) }
+					{ 1 === emails.length
+						? __( 'You can now access, set up, and manage your new mailbox.' )
+						: __( 'You can now access, set up, and manage your new mailboxes.' ) }
 				</Text>
 			) }
 			{ emails.length > 0 && (

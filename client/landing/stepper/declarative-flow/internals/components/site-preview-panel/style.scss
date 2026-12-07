@@ -9,10 +9,10 @@
 	// below it is padding that the clip hides.
 	@include break-large {
 		position: absolute;
-		inset-block: 24px auto;
-		min-height: calc( 100vh - 24px );
-		padding-bottom: 48px;
-		clip-path: inset( 0 0 24px round 16px );
+		inset-block: 16px auto;
+		min-height: calc( 100vh - 16px );
+		padding-bottom: 40px;
+		clip-path: inset( 0 0 16px round 16px );
 	}
 }
 

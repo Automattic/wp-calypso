@@ -20,11 +20,11 @@ vi.mock( 'calypso/blocks/login/utils/get-blackbox-session-id', () => ( {
 function interceptUsersNew( status = 200, responseBody: object = { success: true } ) {
 	let requestBody: Record< string, unknown > | undefined;
 	nock( 'https://public-api.wordpress.com' )
-		.post( '/rest/v1.1/users/new', ( body ) => {
-			requestBody = body;
-			return true;
-		} )
-		.reply( status, responseBody );
+		.post( '/rest/v1.1/users/new' )
+		.reply( async ( request: Request ) => {
+			requestBody = await request.json();
+			return [ status, responseBody ];
+		} );
 	return () => requestBody;
 }
 

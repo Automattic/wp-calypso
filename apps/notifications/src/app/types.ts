@@ -168,7 +168,7 @@ type Inbox = {
 
 export interface Client {
 	noteList: Note[];
-	gettingNotes: boolean;
+	notesRequest: 'head' | 'older' | 'panel-check' | null;
 	timeout: boolean;
 	isVisible: boolean;
 	isShowing: boolean;

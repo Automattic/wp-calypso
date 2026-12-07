@@ -82,13 +82,11 @@ import useVatDetails from 'calypso/me/purchases/vat-info/use-vat-details';
 import { CheckoutOrderBanner } from 'calypso/my-sites/checkout/src/components/checkout-order-banner';
 import {
 	useCheckoutCartKey,
+	useCheckoutLeave,
 	useCheckoutReturnUrls,
 	useCheckoutSignupFlow,
 	useCheckoutSiteId,
-	useCheckoutSitelessType,
 } from 'calypso/my-sites/checkout/src/hooks/use-checkout-host';
-import useValidCheckoutBackUrl from 'calypso/my-sites/checkout/src/hooks/use-valid-checkout-back-url';
-import { leaveCheckout } from 'calypso/my-sites/checkout/src/lib/leave-checkout';
 import {
 	SubmitButtonSlotContext,
 	useSubmitButtonSlot,
@@ -96,9 +94,8 @@ import {
 import { prepareDomainContactValidationRequest } from 'calypso/my-sites/checkout/src/types/wpcom-store-state';
 import SitePreview from 'calypso/my-sites/customer-home/cards/features/site-preview';
 import useOneDollarOfferTrack from 'calypso/my-sites/plans/hooks/use-onedollar-offer-track';
-import { useDispatch as useReduxDispatch, useSelector } from 'calypso/state';
+import { useDispatch as useReduxDispatch } from 'calypso/state';
 import { errorNotice, removeNotice } from 'calypso/state/notices/actions';
-import getPreviousRoute from 'calypso/state/selectors/get-previous-route';
 import { useUpdateCachedContactDetails } from '../hooks/use-cached-contact-details';
 import { useCheckoutHelpCenter } from '../hooks/use-checkout-help-center';
 import { siteHasPaidPlan, useCheckoutSite } from '../hooks/use-checkout-site';
@@ -154,7 +151,6 @@ import {
 import { CheckoutSidebarPlanUpsell } from './checkout-sidebar-plan-upsell';
 import DIFMOfferRequestNotice from './difm-offer-request-notice';
 import { EmptyCart, shouldShowEmptyCartPage } from './empty-cart';
-import { handleProgressStepSelect } from './handle-progress-step-select';
 import JetpackAkismetCheckoutSidebarPlanUpsell from './jetpack-akismet-checkout-sidebar-plan-upsell';
 import { LeaveCheckoutModal, useCheckoutLeaveModal } from './leave-checkout-modal';
 import { NonRenewableDomain, SearchForNewDomainButton } from './non-renewable-domain';
@@ -506,7 +502,6 @@ export default function CheckoutMainContent( {
 	isNonRenewableDomain,
 	isInitialCartLoading,
 	checkoutRedesignVariant,
-	customizedPreviousPath,
 	loadingHeader,
 	onStepChanged,
 	onFormSubmittingChange,
@@ -534,7 +529,6 @@ export default function CheckoutMainContent( {
 	isNonRenewableDomain: boolean;
 	isInitialCartLoading: boolean;
 	checkoutRedesignVariant: CheckoutRedesignVariant;
-	customizedPreviousPath?: string;
 	loadingHeader?: ReactNode;
 	showSitePreview?: boolean;
 } ) {
@@ -551,7 +545,7 @@ export default function CheckoutMainContent( {
 		couponStatus,
 	} = useShoppingCart( cartKey );
 
-	const leaveModalProps = useCheckoutLeaveModal( { siteUrl: siteUrl ?? '' } );
+	const leaveModalProps = useCheckoutLeaveModal();
 	const blackbox = useBlackboxProtection( {
 		feature: 'blackbox-userless-checkout',
 		flow: 'signup',
@@ -572,12 +566,7 @@ export default function CheckoutMainContent( {
 	const signupFlow = useCheckoutSignupFlow();
 	const isOnboardingFlowCheckout = signupFlow?.name === ONBOARDING_FLOW;
 	const showProgress = useShowOnboardingProgress( isOnboardingFlowCheckout );
-	const sitelessCheckoutType = useCheckoutSitelessType();
 	const { getCheckoutUrl } = useCheckoutReturnUrls();
-	const forceCheckoutBackUrlDomains = useValidCheckoutBackUrl( siteUrl ?? '', {
-		queryArgName: 'checkoutBackUrlDomains',
-		sitelessCheckoutType,
-	} );
 	const isDIFMInCart = hasDIFMProduct( responseCart );
 	const isSignupCheckout = signupFlow?.isSignup ?? false;
 	// The flow that sent the buyer to checkout may say which of its steps this is.
@@ -593,7 +582,7 @@ export default function CheckoutMainContent( {
 		flowSteps.total < ONBOARDING_STEPPER_TOTAL;
 	const selectedSiteId = useCheckoutSiteId();
 	const wpcomDomain = useSiteDomains( selectedSiteId ?? undefined ).find(
-		( { isWPCOMDomain, isWpcomStagingDomain } ) => isWPCOMDomain || isWpcomStagingDomain
+		( domain ) => domain.wpcom_domain || domain.is_wpcom_staging_domain
 	);
 
 	// Only show the site preview for WPCOM domains that have a site connected to the site id
@@ -682,15 +671,11 @@ export default function CheckoutMainContent( {
 		? String( translate( 'Updating cart…' ) )
 		: String( translate( 'Please wait…' ) );
 
-	const forceCheckoutBackUrl = useValidCheckoutBackUrl( siteUrl, { siteId, sitelessCheckoutType } );
-	const previousPath = useSelector( getPreviousRoute );
-	const goToPreviousPage = () =>
-		leaveCheckout( {
-			siteSlug: siteUrl,
-			forceCheckoutBackUrl,
-			previousPath: customizedPreviousPath || previousPath,
-			tracksEvent: 'calypso_checkout_composite_empty_cart_clicked',
-		} );
+	const onLeave = useCheckoutLeave();
+	const goToPreviousPage = () => {
+		recordTracksEvent( 'calypso_checkout_composite_empty_cart_clicked' );
+		onLeave( { hasClearedCart: false } );
+	};
 
 	const { transactionStatus } = useTransactionStatus();
 	const paymentMethod = usePaymentMethod();
@@ -778,7 +763,9 @@ export default function CheckoutMainContent( {
 			submit
 		);
 
-	const { helpCenterButtonCopy, helpCenterButtonLink, toggleHelpCenter } = useCheckoutHelpCenter();
+	const { helpCenterButtonCopy, helpCenterButtonLink, toggleHelpCenter } = useCheckoutHelpCenter( {
+		isCheckout: true,
+	} );
 
 	const {
 		touchContactFields,
@@ -1466,14 +1453,7 @@ export default function CheckoutMainContent( {
 								currentStep="checkout"
 								shouldHidePlansStep={ shouldHidePlansStep }
 								isStepSelectDisabled={ leaveModalProps.isLeaveDisabled }
-								onStepSelect={ ( step ) =>
-									handleProgressStepSelect( step, {
-										forceCheckoutBackUrlDomains,
-										forceCheckoutBackUrl,
-										clickStepBack: leaveModalProps.clickStepBack,
-										clickClose: leaveModalProps.clickClose,
-									} )
-								}
+								onStepSelect={ leaveModalProps.clickStepBack }
 							/>
 						) : undefined
 					}

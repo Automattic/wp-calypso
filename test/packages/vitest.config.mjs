@@ -32,8 +32,8 @@ export default defineConfig( {
 		setupFiles: [ path.join( import.meta.dirname, 'vitest-setup.ts' ) ],
 		server: {
 			deps: {
-				// Each test file then gets its own nock, patched onto its own VM context, rather than
-				// sharing one with every other file in the worker.
+				// Packages that run Node with `--conditions=browser` would otherwise load the browser
+				// build of nock's `@mswjs/interceptors`, which lacks the Node interceptors.
 				inline: [ 'nock' ],
 			},
 		},

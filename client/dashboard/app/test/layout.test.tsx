@@ -30,9 +30,6 @@ vi.mock( '@automattic/calypso-analytics', () => ( {
 	recordTracksEvent: vi.fn(),
 	recordTracksPageViewWithPageParams: vi.fn(),
 } ) );
-vi.mock( '@automattic/charts', () => ( {
-	GlobalChartsProvider: ( { children }: PropsWithChildren ) => children,
-} ) );
 vi.mock( '../router', () => ( { getRouter: vi.fn() } ) );
 vi.mock( '../survicate', () => ( {
 	useSurvicate: vi.fn(),

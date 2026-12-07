@@ -1,4 +1,5 @@
 import { legacyContactsQuery } from '@automattic/api-queries';
+import { localizeUrl } from '@automattic/i18n-utils';
 import { useSuspenseQuery } from '@tanstack/react-query';
 import {
 	__experimentalHStack as HStack,
@@ -12,6 +13,7 @@ import { useState } from 'react';
 import Breadcrumbs from '../../app/breadcrumbs';
 import { ButtonStack } from '../../components/button-stack';
 import { Card, CardBody } from '../../components/card';
+import InlineSupportLink from '../../components/inline-support-link';
 import { PageHeader } from '../../components/page-header';
 import PageLayout from '../../components/page-layout';
 import RouterLinkButton from '../../components/router-link-button';
@@ -33,9 +35,19 @@ export default function SecurityLegacyContact() {
 				<PageHeader
 					prefix={ <Breadcrumbs length={ 2 } /> }
 					title={ __( 'Legacy contact' ) }
-					description={ __(
-						'A legacy contact is someone you trust to have access to your account after your death.'
-					) }
+					description={
+						<>
+							{ __(
+								'A legacy contact is someone you trust to have access to your account after your death.'
+							) }{ ' ' }
+							<InlineSupportLink
+								supportPostId={ 455111 }
+								supportLink={ localizeUrl(
+									'https://wordpress.com/support/security/legacy-contact/'
+								) }
+							/>
+						</>
+					}
 				/>
 			}
 		>

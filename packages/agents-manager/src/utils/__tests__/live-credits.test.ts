@@ -283,6 +283,30 @@ it.each( [
 		expect( snapshot.plan_tier ).toBe( plan_tier );
 	}
 );
+describe( 'upgrade plan', () => {
+	it( 'names the plan an upgrade leads to and its monthly credits', () => {
+		const snapshot = creditSnapshot( {
+			plan_tier: 'personal',
+			upgrade_plan_tier: 'premium',
+			upgrade_credits_limit: 30000,
+			upgrade_plan_name: 'Premium',
+		} );
+		expect( parseCreditSnapshot( snapshot, 123 ) ).toEqual( snapshot );
+		expect( buildLiveCreditsStatus( snapshot ).upgrade ).toEqual( {
+			monthlyCredits: 30000,
+			planName: 'Premium',
+		} );
+	} );
+
+	it.each( [
+		[ 'no more credits than now', { upgrade_plan_tier: 'commerce', upgrade_credits_limit: 2500 } ],
+		[ 'no allowance', { upgrade_plan_tier: 'premium' } ],
+	] )( 'drops an upgrade plan with %s and keeps the balance', ( _label, upgrade ) => {
+		const parsed = parseCreditSnapshot( { ...creditSnapshot(), ...upgrade }, 123 );
+		expect( parsed ).toEqual( creditSnapshot() );
+		expect( buildLiveCreditsStatus( parsed! ) ).not.toHaveProperty( 'upgrade' );
+	} );
+} );
 it.each( [ false, true ] )(
 	'accepts exhausted completion and blocked rejection (blocked=%s)',
 	( blocked ) => {

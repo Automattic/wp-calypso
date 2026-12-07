@@ -40,3 +40,7 @@ body:has( .omnibar:not( .is-support-session ) ) {
 	height: var( --masterbar-height );
 	background: var( --color-masterbar-background, #1e1e1e );
 }
+
+.is-support-session .masterbar-omnibar-placeholder {
+	background: #b26200;
+}

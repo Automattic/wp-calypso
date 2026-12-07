@@ -83,8 +83,10 @@ function mockApis( domains: unknown[], preferences = {} ) {
 		.get( '/rest/v1.1/me/preferences' )
 		.query( true )
 		.reply( 200, { calypso_preferences: preferences } );
-	scope.post( '/rest/v1.1/me/preferences' ).reply( 200, ( _uri, body ) => {
-		const { calypso_preferences } = body as { calypso_preferences: Record< string, unknown > };
+	scope.post( '/rest/v1.1/me/preferences' ).reply( 200, async ( request: Request ) => {
+		const { calypso_preferences } = ( await request.json() ) as {
+			calypso_preferences: Record< string, unknown >;
+		};
 		savedPreferences.push( calypso_preferences );
 		return { calypso_preferences };
 	} );

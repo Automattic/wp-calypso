@@ -51,13 +51,9 @@
 		padding-inline: $grid-unit-30;
 	}
 
-	.dataviews-view-table tr td:first-child,
-	.dataviews-view-table tr th:first-child {
-		padding-inline-start: $grid-unit-30;
-	}
-
-	.dataviews-view-table tr td:last-child,
-	.dataviews-view-table tr th:last-child {
-		padding-inline-end: $grid-unit-30;
+	// DataViews' edge cells inset rows; its leading one and its actions column are already 24px.
+	.dataviews-view-table:not(.has-actions) tr::after {
+		width: $grid-unit-30;
+		min-width: $grid-unit-30;
 	}
 }
