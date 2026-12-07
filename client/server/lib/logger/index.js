@@ -116,9 +116,9 @@ function createLogger( fields, write ) {
 
 function createRootLogger() {
 	const pretty = process.env.NODE_ENV === 'development';
-	const file =
-		process.env.CALYPSO_LOGFILE &&
-		fs.createWriteStream( process.env.CALYPSO_LOGFILE, { flags: 'a' } );
+	const file = process.env.CALYPSO_LOGFILE
+		? fs.createWriteStream( process.env.CALYPSO_LOGFILE, { flags: 'a' } )
+		: null;
 	const write = ( json ) => {
 		process.stdout.write( pretty ? prettify( JSON.parse( json ) ) : json + os.EOL );
 		file?.write( json + os.EOL );

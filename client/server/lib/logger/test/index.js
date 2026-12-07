@@ -76,6 +76,14 @@ describe( 'Logger', () => {
 		] );
 	} );
 
+	it( 'Logs only to stdout when the env variable is empty', () => {
+		process.env.CALYPSO_LOGFILE = '';
+
+		getLogger().info( 'info' );
+
+		expect( mockStdout ).toHaveBeenCalledTimes( 1 );
+	} );
+
 	it( 'Logs errors with their stack and the child logger fields', () => {
 		const error = new Error( 'boom' );
 		error.code = 'E_BOOM';
