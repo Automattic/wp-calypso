@@ -29,6 +29,7 @@ import {
 	CheckoutHostProvider,
 	type CheckoutReturnUrls,
 	type CheckoutLeaveRequest,
+	type CheckoutQuantityChange,
 	type CheckoutSignupFlow,
 } from '../hooks/use-checkout-host';
 import { isJetpackNotAtomicSite, useCheckoutSite } from '../hooks/use-checkout-site';
@@ -141,6 +142,8 @@ export interface CheckoutMainProps extends CheckoutReturnUrls {
 	onLeave: ( request: CheckoutLeaveRequest ) => void;
 	/** Logs the buyer out, then sends them to `redirectTo` (see `useCheckoutLogOut()`). */
 	logOut: ( redirectTo: string ) => void;
+	/** Called when a product in the cart gets a new quantity (see `useCheckoutQuantityChange()`). */
+	onQuantityChange: ( change: CheckoutQuantityChange ) => void;
 }
 
 export default function CheckoutMain( {
@@ -176,6 +179,7 @@ export default function CheckoutMain( {
 	canChangePlan,
 	onLeave,
 	logOut,
+	onQuantityChange,
 }: CheckoutMainProps ) {
 	const translate = useTranslate();
 
@@ -261,7 +265,6 @@ export default function CheckoutMain( {
 		cartKey,
 		productAliasFromUrl,
 		purchaseId,
-		siteSlug: updatedSiteSlug,
 		sitelessCheckoutType,
 		isLoggedOutCart,
 		isNoSiteCart,
@@ -896,6 +899,7 @@ export default function CheckoutMain( {
 			canChangePlan={ canChangePlan }
 			onLeave={ onLeave }
 			logOut={ logOut }
+			onQuantityChange={ onQuantityChange }
 		>
 			<Step.StepContainerV2Provider value={ stepContainerV2Context }>
 				{ /* Waits for the cart when the path depends on it: a later path change records a second view. */ }

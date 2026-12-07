@@ -279,6 +279,7 @@ function PurchaseModalWrapper( props: PurchaseModalProps ) {
 			signupFlow={ signupFlow }
 			onLeave={ handleOnClose }
 			logOut={ logOut }
+			onQuantityChange={ noop }
 		>
 			<CheckoutProvider
 				paymentMethods={ [] }
@@ -327,3 +328,5 @@ export default function PurchaseModalWrapped( props: PurchaseModalProps ) {
 		</CheckoutQueryClientProvider>
 	);
 }
+
+function noop() {}
