@@ -114,6 +114,24 @@ describe( 'applyMiddlewares', () => {
 		expect( errorHandler ).toHaveBeenCalledWith( error );
 	} );
 
+	test( 'passes a rejection without a reason to the error handler as an error', async () => {
+		const after = vi.fn();
+		const errorHandler = vi.fn();
+
+		applyMiddlewares(
+			makeContext(),
+			() => Promise.reject(),
+			( context, next ) => after( next ),
+			// eslint-disable-next-line no-unused-vars
+			( err, context, next ) => errorHandler( err )
+		);
+		await flushPromises();
+
+		expect( after ).not.toHaveBeenCalled();
+		expect( errorHandler ).toHaveBeenCalledTimes( 1 );
+		expect( errorHandler ).toHaveBeenCalledWith( expect.any( Error ) );
+	} );
+
 	test( 'passes an async error handler rejection to the next error handler', async () => {
 		const first = new Error( 'first' );
 		const second = new Error( 'second' );

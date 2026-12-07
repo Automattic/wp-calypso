@@ -111,7 +111,9 @@ export function applyMiddlewares( context, ...middlewares ) {
 		// A failing middleware must reach the error handlers, or the request never
 		// gets a response. If it had already called `next` or responded, the chain
 		// has moved on, so passing the error along would respond twice: only log it.
-		const handleFailure = ( error ) => {
+		const handleFailure = ( reason ) => {
+			// The chain reads a falsy value passed to `next` as "no error".
+			const error = reason || new Error( 'Middleware failed without a reason' );
 			if ( nextCalled || context.res?.headersSent ) {
 				logLateFailure( context, error );
 				return;
