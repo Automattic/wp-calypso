@@ -5,6 +5,7 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import HostingProviderName from '../hosting-provider-name';
+import type { UrlData } from 'calypso/blocks/import/types';
 import type { HostingProvider } from 'calypso/data/site-profiler/types';
 
 const hostinger: HostingProvider = {
@@ -51,6 +52,22 @@ describe( 'HostingProviderName', () => {
 
 		expect( screen.getByText( /from the site’s IP address/ ) ).toBeVisible();
 		expect( screen.queryByText( /DNS records/ ) ).not.toBeInTheDocument();
+	} );
+
+	it( 'puts the likely marker next to the host name, before the login link', () => {
+		render(
+			<HostingProviderName
+				hostingProvider={ hostinger }
+				urlData={ { platform: 'wordpress' } as UrlData }
+			/>
+		);
+
+		const likely = screen.getByText( '(likely)' );
+		const login = screen.getByText( '(login)' );
+
+		expect(
+			likely.compareDocumentPosition( login ) & Node.DOCUMENT_POSITION_FOLLOWING
+		).toBeTruthy();
 	} );
 
 	it( 'does not mark a confirmed host', () => {

@@ -33,19 +33,6 @@ export default function HostingProviderName( props: Props ) {
 		return (
 			<>
 				{ nameComponent }
-				{ urlData?.platform === 'wordpress' && (
-					<>
-						&nbsp;&nbsp;
-						<a href={ hostingProviderLogin } target="_blank" rel="nofollow noreferrer">
-							({ translate( 'login' ) })
-						</a>
-					</>
-				) }
-				{ isPopularCdn && (
-					<InfoPopover className="hosting-provider-name__tooltip" position="top">
-						<HostingPopupContent hostingProvider={ hostingProvider } />
-					</InfoPopover>
-				) }
 				{ isLikelyHost && (
 					<>
 						<span className="hosting-provider-name__likely">
@@ -58,6 +45,19 @@ export default function HostingProviderName( props: Props ) {
 							<LikelyHostPopupContent hostingProvider={ hostingProvider } />
 						</InfoPopover>
 					</>
+				) }
+				{ urlData?.platform === 'wordpress' && (
+					<>
+						&nbsp;&nbsp;
+						<a href={ hostingProviderLogin } target="_blank" rel="nofollow noreferrer">
+							({ translate( 'login' ) })
+						</a>
+					</>
+				) }
+				{ isPopularCdn && (
+					<InfoPopover className="hosting-provider-name__tooltip" position="top">
+						<HostingPopupContent hostingProvider={ hostingProvider } />
+					</InfoPopover>
 				) }
 			</>
 		);
