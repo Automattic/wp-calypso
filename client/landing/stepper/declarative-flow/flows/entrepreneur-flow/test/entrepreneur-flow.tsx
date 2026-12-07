@@ -6,7 +6,6 @@ import { waitFor } from '@testing-library/react';
 import React, { useEffect, useState } from 'react';
 import { MemoryRouter, useNavigate } from 'react-router';
 import { type Mock, vi } from 'vitest';
-import { HOW_TO_MIGRATE_OPTIONS } from 'calypso/landing/stepper/constants';
 import { STEPS } from 'calypso/landing/stepper/declarative-flow/internals/steps';
 import { ProcessingResult } from 'calypso/landing/stepper/declarative-flow/internals/steps-repository/processing-step/constants';
 import { renderWithProvider } from 'calypso/test-helpers/testing-library';
@@ -81,7 +80,7 @@ describe( 'Entrepreneur Flow', () => {
 		vi.clearAllMocks();
 	} );
 
-	it( 'sends a migrating user to the site-migration upgrade step for the trial site once WooCommerce is installed', async () => {
+	it( 'sends a migrating user to the start of the site-migration flow with the trial site once WooCommerce is installed', async () => {
 		renderWithProvider(
 			<MemoryRouter initialEntries={ [ `/${ entrepreneurFlow.name }/start` ] }>
 				<SurveyThenProcessing />
@@ -99,14 +98,12 @@ describe( 'Entrepreneur Flow', () => {
 		);
 
 		expect( destination.pathname ).toBe(
-			`/setup/${ SITE_MIGRATION_FLOW }/${ STEPS.SITE_MIGRATION_UPGRADE_PLAN.slug }`
+			`/setup/${ SITE_MIGRATION_FLOW }/${ STEPS.SITE_MIGRATION_IDENTIFY.slug }`
 		);
-		expect( destination.pathname ).not.toContain( STEPS.SITE_CREATION_STEP.slug );
 		expect( Object.fromEntries( destination.searchParams ) ).toEqual( {
 			siteSlug: SITE_SLUG,
 			siteId: String( SITE_ID ),
 			ref: 'entrepreneur-signup',
-			how: HOW_TO_MIGRATE_OPTIONS.DO_IT_FOR_ME,
 		} );
 	} );
 } );
