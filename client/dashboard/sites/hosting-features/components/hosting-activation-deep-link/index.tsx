@@ -2,13 +2,16 @@ import { DotcomFeatures, HostingFeatures } from '@automattic/api-core';
 import {
 	Button,
 	Modal,
-	__experimentalText as Text,
+	__experimentalHStack as HStack,
 	__experimentalVStack as VStack,
 } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
+import { check, Icon } from '@wordpress/icons';
 import { addQueryArgs } from '@wordpress/url';
 import { useEffect, useState } from 'react';
 import { useConsumeSearchParams } from '../../../../app/hooks/use-consume-search-params';
+import { ButtonStack } from '../../../../components/button-stack';
+import { Text } from '../../../../components/text';
 import { dashboardLink, dashboardOrigins, wpcomLink } from '../../../../utils/link';
 import { hasHostingFeature, hasPlanFeature } from '../../../../utils/site-features';
 import { getUrlOnOrigins } from '../../../../utils/url';
@@ -90,24 +93,52 @@ export default function HostingActivationDeepLink( { site }: { site: Site } ) {
 				onRequestClose={ () => setIsRequested( false ) }
 				size="medium"
 			>
-				<VStack spacing={ 4 }>
-					<Text>
+				<VStack spacing={ 6 }>
+					<Text as="p" variant="muted">
 						{ __( 'Upgrade to the Business plan to unlock a range of powerful hosting features.' ) }
 					</Text>
-					<Button
-						__next40pxDefaultSize
-						variant="primary"
-						href={ addQueryArgs( wpcomLink( `/checkout/${ site.slug }/business` ), {
-							redirect_to: addQueryArgs(
-								dashboardLink( `/sites/${ site.slug }?activate-hosting=true` ),
-								{
-									...( redirectTo && { redirect_to: redirectTo } ),
-								}
-							),
-						} ) }
+					<VStack
+						as="ul"
+						role="list"
+						spacing={ 3 }
+						style={ { margin: 0, padding: 0, listStyle: 'none' } }
 					>
-						{ __( 'Upgrade plan' ) }
-					</Button>
+						{ [
+							__( 'Git-based deployments' ),
+							__( 'Server monitoring' ),
+							__( 'Access and error logs' ),
+							__( 'Secure access via SFTP/SSH' ),
+							__( 'Advanced server settings' ),
+						].map( ( feature ) => (
+							<HStack as="li" key={ feature } justify="flex-start" spacing={ 3 }>
+								<Icon icon={ check } size={ 24 } style={ { flexShrink: 0 } } />
+								<Text>{ feature }</Text>
+							</HStack>
+						) ) }
+					</VStack>
+					<ButtonStack justify="flex-end">
+						<Button
+							__next40pxDefaultSize
+							variant="tertiary"
+							onClick={ () => setIsRequested( false ) }
+						>
+							{ __( 'Cancel' ) }
+						</Button>
+						<Button
+							__next40pxDefaultSize
+							variant="primary"
+							href={ addQueryArgs( wpcomLink( `/checkout/${ site.slug }/business` ), {
+								redirect_to: addQueryArgs(
+									dashboardLink( `/sites/${ site.slug }?activate-hosting=true` ),
+									{
+										...( redirectTo && { redirect_to: redirectTo } ),
+									}
+								),
+							} ) }
+						>
+							{ __( 'Upgrade plan' ) }
+						</Button>
+					</ButtonStack>
 				</VStack>
 			</Modal>
 		);
