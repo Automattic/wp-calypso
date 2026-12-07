@@ -33,8 +33,8 @@
 	"dependencies": {
 		"@automattic/data-stores": "workspace:^",
 		"@automattic/search": "workspace:^",
-		"@emotion/react": "^11.11.1",
-		"@emotion/styled": "^11.11.0",
+		"@emotion/react": "^11.14.0",
+		"@emotion/styled": "^11.14.1",
 		"@wordpress/compose": "catalog:",
 		"@wordpress/react-i18n": "catalog:"
 	},
