@@ -80,7 +80,7 @@ describe( '<HostingActivationDeepLink>', () => {
 			<HostingActivationDeepLink site={ { ...businessSite, plan: { ...businessPlan, ...plan } } } />
 		);
 
-		const dialog = await screen.findByRole( 'dialog', { name: 'Unlock all hosting features' } );
+		const dialog = await screen.findByRole( 'dialog', { name: 'Upgrade your plan' } );
 		const upgrade = within( dialog ).getByRole( 'link', { name: 'Upgrade plan' } );
 		const destination = new URL( upgrade.getAttribute( 'href' )! );
 		expect( destination.pathname ).toBe( '/checkout/example.wordpress.com/business' );
@@ -125,7 +125,7 @@ describe( '<HostingActivationDeepLink>', () => {
 					} }
 				/>
 			);
-			const dialog = await screen.findByRole( 'dialog', { name: 'Unlock all hosting features' } );
+			const dialog = await screen.findByRole( 'dialog', { name: 'Upgrade your plan' } );
 			const checkout = new URL(
 				within( dialog ).getByRole( 'link', { name: 'Upgrade plan' } ).getAttribute( 'href' )!
 			);
@@ -189,7 +189,7 @@ describe( '<HostingActivationDeepLink>', () => {
 					site={ { ...businessSite, plan: { ...businessPlan, features: { active: [] } } } }
 				/>
 			);
-			const dialog = await screen.findByRole( 'dialog', { name: 'Unlock all hosting features' } );
+			const dialog = await screen.findByRole( 'dialog', { name: 'Upgrade your plan' } );
 			await waitFor( () => expect( window.location.search ).toBe( '' ) );
 			if ( dismissal === 'close button' ) {
 				await user.click( within( dialog ).getByRole( 'button', { name: 'Close' } ) );
@@ -200,9 +200,7 @@ describe( '<HostingActivationDeepLink>', () => {
 			await act( async () => {
 				await router.navigate( { href: '/?activate-hosting=true' } );
 			} );
-			expect(
-				await screen.findByRole( 'dialog', { name: 'Unlock all hosting features' } )
-			).toBeVisible();
+			expect( await screen.findByRole( 'dialog', { name: 'Upgrade your plan' } ) ).toBeVisible();
 		}
 	);
 

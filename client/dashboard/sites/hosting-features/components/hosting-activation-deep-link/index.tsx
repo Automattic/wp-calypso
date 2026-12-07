@@ -89,13 +89,13 @@ export default function HostingActivationDeepLink( { site }: { site: Site } ) {
 	if ( site.plan?.expired || ! hasPlanFeature( site, DotcomFeatures.ATOMIC ) ) {
 		return (
 			<Modal
-				title={ __( 'Unlock all hosting features' ) }
+				title={ __( 'Upgrade your plan' ) }
 				onRequestClose={ () => setIsRequested( false ) }
 				size="medium"
 			>
 				<VStack spacing={ 6 }>
 					<Text as="p" variant="muted">
-						{ __( 'Upgrade to the Business plan to unlock a range of powerful hosting features.' ) }
+						{ __( 'Upgrade to the Business plan to access these tools for your site.' ) }
 					</Text>
 					<VStack
 						as="ul"
@@ -104,11 +104,11 @@ export default function HostingActivationDeepLink( { site }: { site: Site } ) {
 						style={ { margin: 0, padding: 0, listStyle: 'none' } }
 					>
 						{ [
-							__( 'Git-based deployments' ),
-							__( 'Server monitoring' ),
-							__( 'Access and error logs' ),
-							__( 'Secure access via SFTP/SSH' ),
-							__( 'Advanced server settings' ),
+							__( 'Deployments' ),
+							__( 'Monitoring' ),
+							__( 'Logs' ),
+							__( 'SFTP/SSH' ),
+							__( 'PHP version' ),
 						].map( ( feature ) => (
 							<HStack as="li" key={ feature } justify="flex-start" spacing={ 3 }>
 								<Icon icon={ check } size={ 24 } style={ { flexShrink: 0 } } />
