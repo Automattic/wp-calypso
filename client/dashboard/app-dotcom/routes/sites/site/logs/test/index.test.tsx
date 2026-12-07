@@ -223,8 +223,8 @@ describe( '<SiteLogs>', () => {
 			.persist()
 			.get( `/wpcom/v2/sites/${ mockSiteId }/hosting/error-logs` )
 			.query( true )
-			.reply( 200, ( uri ) => {
-				const query = new URL( uri, API_BASE ).searchParams;
+			.reply( 200, ( request: Request ) => {
+				const query = new URL( request.url ).searchParams;
 				requestedRanges.push( `${ query.get( 'start' ) }-${ query.get( 'end' ) }` );
 				const startMs = Number( query.get( 'start' ) ) * 1000;
 				const endMs = Number( query.get( 'end' ) ) * 1000;
