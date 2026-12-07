@@ -58,7 +58,7 @@ export function getFeatureCardData( key: FeatureCardKey ): FeatureCardData {
 			return {
 				title: __( 'Automattic for Agencies' ),
 				description: __(
-					'Every client site in one dashboard, with centralized billing, licensing, team access and site health insights.'
+					'Every client site in one dashboard, with real-time site health and security insights, centralized billing, licensing and team access.'
 				),
 			};
 
@@ -129,7 +129,7 @@ export function getFeatureCardData( key: FeatureCardKey ): FeatureCardData {
 			return {
 				title: __( 'Your active plugins' ),
 				description: __(
-					'Plugin features that need a Jetpack connection, kept in sync with WordPress.com.'
+					'Plugin features that need a Jetpack connection, with the site and account kept in sync with WordPress.com.'
 				),
 			};
 	}
