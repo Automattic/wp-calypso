@@ -35,12 +35,10 @@
 	},
 	"private": true,
 	"dependencies": {
-		"@wordpress/components": "catalog:",
 		"@wordpress/compose": "catalog:",
 		"@wordpress/data": "catalog:",
 		"@wordpress/i18n": "catalog:",
 		"@wordpress/icons": "catalog:",
-		"@wordpress/private-apis": "catalog:",
 		"@wordpress/ui": "catalog:"
 	},
 	"peerDependencies": {
