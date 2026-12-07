@@ -4,8 +4,9 @@ import {
 	siteActivityLogGroupCountsQuery,
 	siteBackupsKnownThreatsQuery,
 } from '@automattic/api-queries';
-import { useQuery } from '@tanstack/react-query';
-import { __experimentalHStack as HStack } from '@wordpress/components';
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
+import { useSearch } from '@tanstack/react-router';
+import { __experimentalHStack as HStack, Spinner } from '@wordpress/components';
 import { View, Field, Filter } from '@wordpress/dataviews';
 import { __, sprintf } from '@wordpress/i18n';
 import fastDeepEqual from 'fast-deep-equal/es6';
@@ -31,9 +32,6 @@ import './style.scss';
 type SiteActivityLogsDataViewsProps = SiteLogsDataViewsProps & {
 	logType: typeof LogType.ACTIVITY;
 	hasActivityLogsAccess: boolean;
-	// View state deep-linked via the URL, read from the active route's search.
-	// Passed in so this component isn't bound to a specific route.
-	searchParams?: Record< string, unknown >;
 };
 
 const ACTIVITY_LOGS_DEFAULT_PAGE_SIZE = 20;
@@ -43,7 +41,6 @@ function SiteActivityLogsDataViews( {
 	site,
 	dateRange,
 	hasActivityLogsAccess,
-	searchParams,
 }: SiteActivityLogsDataViewsProps ) {
 	const { recordTracksEvent } = useAnalytics();
 	const locale = useLocale();
@@ -53,6 +50,7 @@ function SiteActivityLogsDataViews( {
 		[ dateRange.start, dateRange.end, gmtOffset, timezoneString ]
 	);
 
+	const searchParams = useSearch( { strict: false } );
 	const { view, updateView, resetView } = usePersistentView( {
 		slug: 'site-logs-activity',
 		defaultView: DEFAULT_VIEW,
@@ -92,8 +90,10 @@ function SiteActivityLogsDataViews( {
 		data: activityLogData,
 		isFetching: isFetchingData,
 		isLoading: isLoadingActivityLogQuery,
+		isPlaceholderData: isActivityLogPlaceholderData,
 	} = useQuery( {
 		...siteActivityLogQuery( site.ID, activityLogQueryParams ),
+		placeholderData: keepPreviousData,
 		select: ( data ) => {
 			// use the transformer to ensure the data is always in the expected format
 			return {
@@ -108,15 +108,22 @@ function SiteActivityLogsDataViews( {
 	 * we would lose the selected filters descriptions in the UI.
 	 * The downside of this is that the counts might not be 100% accurate when a search term is applied.
 	 */
-	const { data: groupCountsData, isFetching: isFetchingFilters } = useQuery(
-		siteActivityLogGroupCountsQuery( site.ID, {
+	const {
+		data: groupCountsData,
+		isFetching: isFetchingFilters,
+		isLoading: isLoadingGroupCountsQuery,
+		isPlaceholderData: isGroupCountsPlaceholderData,
+	} = useQuery( {
+		...siteActivityLogGroupCountsQuery( site.ID, {
 			after: afterIso,
 			before: beforeIso,
 			number: 1000,
 			...( notGroup?.length && { not_group: notGroup } ),
-		} )
-	);
+		} ),
+		placeholderData: keepPreviousData,
+	} );
 	const isFetching = isFetchingData || isFetchingFilters;
+	const isLoadingDataViews = isActivityLogPlaceholderData || isGroupCountsPlaceholderData;
 
 	const paginationInfo = {
 		totalItems: activityLogData?.totalItems ?? 0,
@@ -132,10 +139,12 @@ function SiteActivityLogsDataViews( {
 		enabled: hasHostingFeature( site, HostingFeatures.BACKUPS_SELF_SERVE ),
 	} );
 
+	const adminUrl = site.options?.admin_url;
+	const activityLogTypes = groupCountsData?.groups;
 	const fields = useActivityFields(
 		timezoneString
-			? { gmtOffset, timezoneString, activityLogTypes: groupCountsData?.groups, knownThreatsPage }
-			: { gmtOffset, activityLogTypes: groupCountsData?.groups, knownThreatsPage }
+			? { adminUrl, gmtOffset, timezoneString, activityLogTypes, knownThreatsPage }
+			: { adminUrl, gmtOffset, activityLogTypes, knownThreatsPage }
 	);
 
 	const actions = useActivityActions( { isLoading: isFetching, site } );
@@ -207,12 +216,20 @@ function SiteActivityLogsDataViews( {
 		/>
 	);
 
+	if ( isLoadingActivityLogQuery || isLoadingGroupCountsQuery ) {
+		return (
+			<div className="site-logs-loading">
+				<Spinner />
+			</div>
+		);
+	}
+
 	return (
 		<>
-			{ ! isLoadingActivityLogQuery && <PerformanceTrackerStop /> }
+			<PerformanceTrackerStop />
 			<DataViews< Activity >
 				data={ logData }
-				isLoading={ isFetching }
+				isLoading={ isLoadingDataViews }
 				paginationInfo={ paginationInfo }
 				fields={ fields as Field< Activity >[] }
 				view={ view }

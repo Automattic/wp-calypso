@@ -437,4 +437,79 @@ describe( 'ProductsList', () => {
 
 		expect( screen.getByText( 'Hidden from subscribers' ) ).toBeInTheDocument();
 	} );
+
+	test( 'explains paid posts in the new-plan dialog after Paid newsletter tier is turned on', async () => {
+		const user = userEvent.setup();
+		renderProductsList( [] );
+		await user.click( screen.getByRole( 'button', { name: 'Add a new payment plan' } ) );
+		const dialog = within( await screen.findByRole( 'dialog' ) );
+		const toggle = dialog.getByRole( 'checkbox', { name: 'Paid newsletter tier' } );
+
+		await user.click( toggle );
+
+		expect( toggle ).toHaveAccessibleDescription(
+			'Only paid newsletter tiers unlock paid posts for subscribers.'
+		);
+	} );
+
+	test.each( [
+		{
+			state: 'no newsletter tier',
+			tiers: [],
+			explanation:
+				'Only paid newsletter tiers unlock paid posts. To offer a paid tier in newsletter signup, add a new payment plan with Paid newsletter tier turned on.',
+		},
+		{
+			state: 'an existing newsletter tier',
+			tiers: [ tierWithoutDescription, annualTier ],
+			explanation: 'Only paid newsletter tiers unlock paid posts for subscribers.',
+		},
+		{
+			state: 'a standalone annual newsletter tier',
+			tiers: [ { ...annualTier, tier: undefined } ],
+			explanation: 'Only paid newsletter tiers unlock paid posts for subscribers.',
+		},
+		{
+			state: 'only an annual plan linked to a missing monthly tier',
+			tiers: [ annualTier ],
+			explanation:
+				'Only paid newsletter tiers unlock paid posts. To offer a paid tier in newsletter signup, add a new payment plan with Paid newsletter tier turned on.',
+		},
+	] )(
+		'explains paid posts when editing a non-tier plan with $state',
+		async ( { tiers, explanation } ) => {
+			const user = userEvent.setup();
+			const recurringPlan = {
+				...productData,
+				ID: 13,
+				price: 8,
+				title: 'Monthly Membership',
+				type: 'product',
+				interval: '1 month',
+				renewal_schedule: '1 month',
+			};
+			renderProductsList( [ recurringPlan, ...tiers ] );
+
+			const recurringCard = within( screen.getByText( 'Monthly Membership' ).closest( '.card' ) );
+			await user.click( recurringCard.getByTitle( 'Toggle menu' ) );
+			await user.click( screen.getByText( 'Edit' ) );
+
+			const editRecurringDialog = within( await screen.findByRole( 'dialog' ) );
+			const toggle = editRecurringDialog.getByRole( 'checkbox', { name: 'Paid newsletter tier' } );
+			expect( toggle ).toHaveAccessibleDescription( explanation );
+		}
+	);
+
+	test( 'omits the explanation when editing a paid newsletter tier', async () => {
+		const user = userEvent.setup();
+		renderProductsList( [ tierWithoutDescription ] );
+
+		const tierCard = within( screen.getByText( 'Basic Tier' ).closest( '.card' ) );
+		await user.click( tierCard.getByTitle( 'Toggle menu' ) );
+		await user.click( screen.getByText( 'Edit' ) );
+
+		const editTierDialog = within( await screen.findByRole( 'dialog' ) );
+		const toggle = editTierDialog.getByRole( 'checkbox', { name: 'Paid newsletter tier' } );
+		expect( toggle ).not.toHaveAccessibleDescription();
+	} );
 } );

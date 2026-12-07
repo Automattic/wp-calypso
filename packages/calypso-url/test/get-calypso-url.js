@@ -90,6 +90,18 @@ describe( 'getCalypsoUrl', () => {
 
 		mockCaplysoOriginQueryArg( 'https://xsswordpress.com' );
 		expect( getCalypsoUrl() ).toBe( 'https://wordpress.com' );
+
+		mockCaplysoOriginQueryArg( 'https://wpcalypso.wordpress.com.evil.example' );
+		expect( getCalypsoUrl() ).toBe( 'https://wordpress.com' );
+
+		mockCaplysoOriginQueryArg( 'http://container-frisky-fox.calypso.live' );
+		expect( getCalypsoUrl() ).toBe( 'https://wordpress.com' );
+
+		mockCaplysoOriginQueryArg( 'https://container-frisky-fox.calypso.live.evil.example' );
+		expect( getCalypsoUrl() ).toBe( 'https://wordpress.com' );
+
+		mockCaplysoOriginQueryArg( 'https://calypso.localhost.evil.example' );
+		expect( getCalypsoUrl() ).toBe( 'https://wordpress.com' );
 	} );
 
 	test( 'it returns calypso.live URL with the right query args', () => {

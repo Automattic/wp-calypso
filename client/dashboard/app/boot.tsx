@@ -7,9 +7,10 @@ import {
 import { createRoot } from 'react-dom/client';
 import '@wordpress/components/build-style/style.css';
 import '@wordpress/commands/build-style/style.css';
+import { loadBilmurSpa } from 'calypso/lib/bilmur-spa/module';
 import loadDevHelpers from 'calypso/lib/load-dev-helpers';
 import wpcom from 'calypso/lib/wp';
-import { captureMigrationAuthorization } from '../sites/migration-overview/share-access/authorization';
+import { captureMigrationAuthorization } from '../sites/migration/utils';
 import { AUTH_QUERY_KEY, getOAuthToken, loadInitialUser, requestOAuthToken } from './auth';
 import { handleOAuthCallback } from './auth/oauth-callback';
 import { loadPreferencesHelper } from './dev-tools/preferences';
@@ -37,6 +38,7 @@ function boot( config: AppConfig ) {
 		return;
 	}
 
+	loadBilmurSpa();
 	maybeInitializeSupportSession( wpcom );
 	// Outside a session the client already read the token when it was created.
 	if ( token && isSupportSession() ) {

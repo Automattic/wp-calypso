@@ -13,7 +13,7 @@ import {
 	testSite,
 } from '../../../../../test-utils/render-route';
 import '..';
-import '../../../../../../../sites/site';
+import '../../../layout';
 
 describe( '/sites/$siteSlug/settings/apm', () => {
 	beforeEach( () => {
@@ -36,7 +36,9 @@ describe( '/sites/$siteSlug/settings/apm', () => {
 		await renderRoute( `/sites/${ testSite.slug }/settings/apm` );
 
 		expect(
-			await screen.findByRole( 'heading', { name: 'Application Performance Monitoring' } )
+			await screen.findByRole( 'heading', {
+				name: 'Application Performance Monitoring (unreleased, not enabled in production)',
+			} )
 		).toBeVisible();
 	} );
 } );

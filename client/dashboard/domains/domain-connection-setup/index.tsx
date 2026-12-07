@@ -11,13 +11,12 @@ import {
 } from '@automattic/api-queries';
 import { useMutation, useSuspenseQuery } from '@tanstack/react-query';
 import { useRouter } from '@tanstack/react-router';
-import { useDispatch } from '@wordpress/data';
 import { __ } from '@wordpress/i18n';
-import { store as noticesStore } from '@wordpress/notices';
 import { useEffect, useState } from 'react';
 import { useAnalytics } from '../../app/analytics';
 import { PerformanceTrackerStop } from '../../app/performance-tracking';
 import { domainRoute, domainConnectionSetupRoute } from '../../app/router/domains';
+import { withSnackbar } from '../../app/snackbars/with-snackbar';
 import { PageHeader } from '../../components/page-header';
 import PageLayout from '../../components/page-layout';
 import DomainConnectionSetup from './domain-connection-setup';
@@ -26,7 +25,6 @@ import DomainConnectionVerification from './domain-connection-verification';
 import './style.scss';
 
 export default function DomainConnection() {
-	const { createErrorNotice } = useDispatch( noticesStore );
 	const { recordTracksEvent } = useAnalytics();
 	const { domainName } = domainRoute.useParams();
 	const {
@@ -55,10 +53,22 @@ export default function DomainConnection() {
 		domainMappingStatus.mode
 	);
 
-	// Update connection mode mutation
-	const { mutate: updateConnectionMode, isPending: isUpdatingConnectionMode } = useMutation(
+	// Each call site has its own mutation, as only some show a notice when it fails.
+	const verifyConnection = useMutation(
+		withSnackbar( updateConnectionModeMutation( domainName, domain.blog_id ), {
+			error: __( 'We could not verify your domain connection. Please try again.' ),
+		} )
+	);
+	const restartConnection = useMutation(
+		withSnackbar( updateConnectionModeMutation( domainName, domain.blog_id ), {
+			error: __( 'We could not restart your domain connection. Please try again.' ),
+		} )
+	);
+	const { mutate: completeDomainConnect, isPending: isCompletingDomainConnect } = useMutation(
 		updateConnectionModeMutation( domainName, domain.blog_id )
 	);
+	const isUpdatingConnectionMode =
+		verifyConnection.isPending || restartConnection.isPending || isCompletingDomainConnect;
 
 	// Sync local state with server state when it changes (e.g., on page reload)
 	useEffect( () => {
@@ -76,7 +86,7 @@ export default function DomainConnection() {
 		}
 
 		// For manual modes (SUGGESTED/ADVANCED), update the server
-		updateConnectionMode( mode, {
+		verifyConnection.mutate( mode, {
 			onSuccess: ( data: DomainMappingStatus ) => {
 				recordTracksEvent( 'calypso_dashboard_domain_connection_setup', {
 					domain: domainName,
@@ -101,17 +111,12 @@ export default function DomainConnection() {
 				// Set connection mode to show verification step
 				setConnectionMode( data.mode );
 			},
-			onError: () => {
-				createErrorNotice( __( 'We could not verify your domain connection. Please try again.' ), {
-					type: 'snackbar',
-				} );
-			},
 		} );
 	};
 
 	const onRestartConnection = () => {
 		// Reset connection mode to null to restart the flow
-		updateConnectionMode( null, {
+		restartConnection.mutate( null, {
 			onSuccess: () => {
 				recordTracksEvent( 'calypso_dashboard_domain_connection_restart', {
 					domain: domainName,
@@ -128,11 +133,6 @@ export default function DomainConnection() {
 					replace: true,
 				} );
 			},
-			onError: () => {
-				createErrorNotice( __( 'We could not restart your domain connection. Please try again.' ), {
-					type: 'snackbar',
-				} );
-			},
 		} );
 	};
 
@@ -140,7 +140,7 @@ export default function DomainConnection() {
 	useEffect( () => {
 		if ( step === 'dc_return' && ! queryError && ! isUpdatingConnectionMode ) {
 			// Call mutation to set mode to DC
-			updateConnectionMode( DomainConnectionSetupMode.DC, {
+			completeDomainConnect( DomainConnectionSetupMode.DC, {
 				onSuccess: ( data: DomainMappingStatus ) => {
 					recordTracksEvent( 'calypso_dashboard_domain_connection_setup', {
 						domain: domainName,
@@ -167,7 +167,7 @@ export default function DomainConnection() {
 		step,
 		queryError,
 		isUpdatingConnectionMode,
-		updateConnectionMode,
+		completeDomainConnect,
 		recordTracksEvent,
 		domainName,
 		domainConnectionSetupInfo.domain_connect_provider_id,

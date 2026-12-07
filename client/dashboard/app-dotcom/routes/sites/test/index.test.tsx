@@ -5,9 +5,9 @@
 import { startSiteCollisionListener } from '@automattic/api-queries';
 import { screen, waitFor } from '@testing-library/react';
 import nock from 'nock';
+import Sites from '..';
 import { APP_CONTEXT_DEFAULT_CONFIG } from '../../../../app/context';
 import { render } from '../../../../test-utils';
-import Sites from '../index';
 import type { AppConfig } from '../../../../app/context';
 import type { Site, User } from '@automattic/api-core';
 
@@ -156,7 +156,7 @@ describe( '<Sites>', () => {
 				.query( ( query ) => query.site_visibility === 'all' )
 				.reply( 200, { sites: [ sites[ 0 ], hiddenSite ], total: 2 } );
 
-			render( <Sites search={ { restored: 1 } } />, { user: { site_count: 2 } as User } );
+			render( <Sites search={ { restored: true } } />, { user: { site_count: 2 } as User } );
 
 			expect( await screen.findByText( 'My Hidden Site' ) ).toBeVisible();
 		} );

@@ -28,6 +28,9 @@ export interface NamePulseSuggestion {
 	/** In the currency's main unit. */
 	sale_cost?: number;
 
+	/** Formatted, e.g. "€13.00". */
+	renew_cost?: string;
+
 	currency_code?: string;
 	is_premium?: boolean;
 	policy_notices?: PolicyNotice[];
@@ -56,6 +59,9 @@ export interface NamePulseAvailabilityEntry {
 	cost?: string;
 	raw_price?: number;
 	sale_cost?: number;
+
+	/** Formatted, e.g. "$10.00". */
+	renew_cost?: string;
 	currency_code?: string;
 	policy_notices?: PolicyNotice[];
 }

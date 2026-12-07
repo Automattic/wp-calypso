@@ -12,7 +12,6 @@ import EmptyContent from 'calypso/components/empty-content';
 import Main from 'calypso/components/main';
 import NavigationHeader from 'calypso/components/navigation-header';
 import FormSecurity from 'calypso/my-sites/site-settings/form-security';
-import JetpackCredentials from 'calypso/my-sites/site-settings/jetpack-credentials';
 import JetpackCredentialsBanner from 'calypso/my-sites/site-settings/jetpack-credentials-banner';
 import JetpackDevModeNotice from 'calypso/my-sites/site-settings/jetpack-dev-mode-notice';
 import SiteSettingsNavigation from 'calypso/my-sites/site-settings/navigation';
@@ -45,9 +44,6 @@ export const SiteSettingsSecurity = ( {
 		);
 	}
 
-	// If Jetpack section is enabled, we no longer display the credentials here, instead we
-	// display a Banner with a CTA that points to their new location (Settings > Jetpack).
-	const showCredentials = ! isJetpackSectionEnabled && ( hasActiveRewind || hasScan );
 	const showJetpackBanner =
 		isJetpackSectionEnabled && ( hasActiveRewind || hasScan ) && shouldDisplayBanner;
 
@@ -63,7 +59,6 @@ export const SiteSettingsSecurity = ( {
 				subtitle={ translate( "Manage your site's security settings." ) }
 			/>
 			<SiteSettingsNavigation site={ site } section="security" />
-			{ showCredentials && <JetpackCredentials /> }
 			{ showJetpackBanner && <JetpackCredentialsBanner siteSlug={ site.slug } /> }
 			<FormSecurity />
 		</Main>

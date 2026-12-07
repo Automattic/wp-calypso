@@ -1,6 +1,8 @@
+import { getStaticSiteImportHost } from '@automattic/api-core';
 import { sitePurchasesQuery, staticSiteImportHandoffMutation } from '@automattic/api-queries';
 import { useLocale } from '@automattic/i18n-utils';
 import { useMutation, useQuery } from '@tanstack/react-query';
+import { useSearch } from '@tanstack/react-router';
 import {
 	Button,
 	__experimentalHStack as HStack,
@@ -21,12 +23,12 @@ import { getAddSiteDomainUrl } from '../../utils/domain-url';
 import { redirectToDashboardLink, wpcomLink } from '../../utils/link';
 import { withJetpackSso } from '../../utils/site-sso';
 import { getPreviewPlansUrl } from '../site-fields/plan-awaiting-checkout';
-import { getSourceHost } from './use-static-site-import';
-import type { StaticSiteImport, StaticSiteImportSearch } from './use-static-site-import';
+import type { StaticSiteImportSearch } from './types';
 import type { Site } from '@automattic/api-core';
+import type { StaticSiteImport } from '@automattic/api-queries';
 
-export * from './use-static-site-import';
-export { StaticSiteImportProgress } from './moving-card';
+export type { StaticSiteImportSearch } from './types';
+export { StaticSiteImportFullscreenProgress as StaticSiteImportProgress } from './fullscreen-progress';
 
 /**
  * The errors wpcom returns when it refused the handoff. Our team already knows and will email the
@@ -77,15 +79,10 @@ function useMoveHandoff( site: Site, search: StaticSiteImportSearch ) {
 }
 
 /** Takes the place of the progress card when a move fails. */
-export function StaticSiteImportFailed( {
-	site,
-	search,
-}: {
-	site: Site;
-	search: StaticSiteImportSearch;
-} ) {
+export function StaticSiteImportFailed( { site }: { site: Site } ) {
+	const search = useSearch( { strict: false } ) as StaticSiteImportSearch;
 	const { handoff, requestHandoff, canRequestHandoff } = useMoveHandoff( site, search );
-	const sourceHost = getSourceHost( search.from );
+	const sourceHost = getStaticSiteImportHost( search.from );
 	const { data: planPurchase } = useQuery( {
 		...sitePurchasesQuery( site.ID ),
 		select: ( purchases ) => purchases.find( ( purchase ) => purchase.is_plan ),
@@ -156,21 +153,24 @@ export function StaticSiteImportFailed( {
  * Open a preview site once its move finishes while the customer watches it here. Only after the
  * move was seen in progress, so coming back to a finished preview's Overview stays on it.
  * @param siteImport The site's import, from useStaticSiteImport().
+ * @returns Whether the preview is about to open, so the progress can stay up until it does
+ *          rather than the Overview showing for a moment first.
  */
 export function useOpenPreviewWhenReady( siteImport: StaticSiteImport | null ) {
-	const hasSeenMoving = useRef( false );
+	const [ hasSeenMoving, setHasSeenMoving ] = useState( false );
 	const status = siteImport?.status;
 	const previewUrl = siteImport?.previewUrl;
+	if ( status === 'moving' && ! hasSeenMoving ) {
+		setHasSeenMoving( true );
+	}
+	const isFinishedHere = hasSeenMoving && status === 'finished';
+	const willOpen = isFinishedHere && ( Boolean( previewUrl ) || !! siteImport?.isLookingUpPreview );
 	useEffect( () => {
-		if ( status === 'moving' ) {
-			hasSeenMoving.current = true;
-			return;
-		}
-		if ( hasSeenMoving.current && status === 'finished' && previewUrl ) {
-			hasSeenMoving.current = false;
+		if ( isFinishedHere && previewUrl ) {
 			window.location.assign( previewUrl );
 		}
-	}, [ status, previewUrl ] );
+	}, [ isFinishedHere, previewUrl ] );
+	return willOpen;
 }
 
 /**
@@ -207,21 +207,21 @@ function getReadyMessage( sourceHost: string, isHidden: boolean ) {
 export function StaticSiteImportNotice( {
 	site,
 	siteImport,
-	search,
 }: {
 	site: Site;
 	siteImport: StaticSiteImport;
-	search: StaticSiteImportSearch;
 } ) {
 	const { recordTracksEvent } = useAnalytics();
 	const { setShowHelpCenter } = useHelpCenter();
 	const [ isDismissed, setIsDismissed ] = useState( false );
+	const search = useSearch( { strict: false } ) as StaticSiteImportSearch;
 	const { from, platform } = search;
 	const { handoff, requestHandoff, canRequestHandoff } = useMoveHandoff( site, search );
-	const sourceHost = getSourceHost( from );
+	const sourceHost = getStaticSiteImportHost( from );
 	// What the move found that may need our team, already in the reader's language.
 	const reviewNote = siteImport.session?.review_note;
-	const isReady = siteImport.status === 'finished';
+	// Until the lookup answers, a preview would read as a bought site and get its notice.
+	const isReady = siteImport.status === 'finished' && ! siteImport.isLookingUpPreview;
 	const trackingProps = {
 		site_id: site.ID,
 		source_platform: platform,
@@ -307,8 +307,12 @@ export function StaticSiteImportNotice( {
 		);
 	}
 
+	if ( ! isReady ) {
+		return null;
+	}
+
 	// A preview has no plan to connect a domain with: keeping it is the next step.
-	if ( isReady && siteImport.isPreview ) {
+	if ( siteImport.isPreview ) {
 		return (
 			<Notice
 				variant="success"

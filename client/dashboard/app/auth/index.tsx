@@ -16,6 +16,7 @@ import {
 import { createContext, useContext, useMemo, useEffect, useRef, useCallback } from 'react';
 import { wpcomLink } from '../../utils/link';
 import { bumpStat } from '../analytics';
+import { navigationStore } from '../navigation-blocker/navigation-blocker-store';
 import { OAUTH_CALLBACK_PATH } from './oauth-callback';
 import { getSavedToken, markOAuthFlow } from './token-storage';
 import type { WPError } from '@automattic/api-core';
@@ -401,11 +402,7 @@ async function endSession( user: User ): Promise< string > {
 	}
 
 	if ( config.isEnabled( 'oauth' ) && ! configLogoutUrl ) {
-		const state = crypto.randomUUID();
-		sessionStorage.setItem( 'wpcom_oauth_state', state );
-		markOAuthFlow();
-
-		return getOAuthAuthorizeUrl( { state, isLogout: true } );
+		return getAccountChooserUrl();
 	}
 	if ( config.isEnabled( 'always_use_logout_url' ) && configLogoutUrl ) {
 		return configLogoutUrl;
@@ -414,6 +411,14 @@ async function endSession( user: User ): Promise< string > {
 		return await endWpcomSession( user.logout_URL );
 	}
 	return configLogoutUrl || window.location.origin;
+}
+
+function getAccountChooserUrl(): string {
+	const state = crypto.randomUUID();
+	sessionStorage.setItem( 'wpcom_oauth_state', state );
+	markOAuthFlow();
+
+	return getOAuthAuthorizeUrl( { state, isLogout: true } );
 }
 
 async function endWpcomSession( logoutUrl: string ): Promise< string > {
@@ -486,7 +491,28 @@ async function clearLocalSession(): Promise< void > {
 }
 
 export async function logout( user: User ): Promise< void > {
+	if ( ! navigationStore.confirmLeave() ) {
+		return;
+	}
+	navigationStore.clear();
+
 	await redirectAfterSessionEnd( await endSession( user ) );
+}
+
+/**
+ * Sends an OAuth dashboard back through WordPress.com's authorize screen, where the user
+ * can pick another account. Other dashboards log out instead.
+ */
+export async function switchAccount( user: User ): Promise< void > {
+	if ( ! config.isEnabled( 'oauth' ) ) {
+		return logout( user );
+	}
+	if ( ! navigationStore.confirmLeave() ) {
+		return;
+	}
+	navigationStore.clear();
+
+	await redirectAfterSessionEnd( getAccountChooserUrl() );
 }
 
 /**

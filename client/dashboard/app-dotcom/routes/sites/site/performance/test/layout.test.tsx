@@ -8,12 +8,8 @@ import { vi } from 'vitest';
 import Notice from '../../../../../../components/notice';
 import { useSiteExpiryNoticeCandidate } from '../../../../../../components/site-expiry-notice';
 import { render } from '../../../../../../test-utils';
-import { SitePerformanceContent } from '../layout';
+import SitePerformance from '../layout';
 import type { Site } from '@automattic/api-core';
-
-vi.mock( '../../../../../../app/router/sites', () => ( {
-	siteRoute: { useParams: () => ( { siteSlug: 'test-site' } ) },
-} ) );
 
 // The candidate reads the leaf route match, which the test router does not
 // have; the arbiter's own tests cover the real hook.
@@ -37,11 +33,11 @@ beforeEach( () => {
 } );
 afterEach( () => mockCandidate.mockReturnValue( null ) );
 
-describe( '<SitePerformanceContent>', () => {
+describe( '<SitePerformance>', () => {
 	test( 'keeps the launch message when an urgent notice takes the slot', async () => {
 		mockCandidate.mockReturnValue( { node: <Notice>Plan expired</Notice>, isUrgent: true } );
 
-		render( <SitePerformanceContent siteSlug={ site.slug } /> );
+		render( <SitePerformance siteSlug={ site.slug } /> );
 
 		expect( await screen.findByText( 'Plan expired' ) ).toBeVisible();
 		expect( screen.getByText( 'Launch your site to start measuring performance' ) ).toBeVisible();

@@ -17,7 +17,7 @@ import {
 	type MenuId,
 } from '../../utils/navigation-menu';
 import { getPageTitle, getPageUrl, getSavedPageTitle, setPageTitle } from '../../utils/page-title';
-import { readRecord } from '../../utils/read-record';
+import { readRecord, readViewableRecord } from '../../utils/read-record';
 import { logSiteMetadata, logSiteSession } from '../../utils/session-log';
 import { setSiteMetadata } from '../../utils/site-metadata';
 import { getSiteRecord } from '../../utils/site-record';
@@ -33,14 +33,15 @@ const SITE_TYPE = 'root';
 const SITE_NAME = 'site';
 
 const POST_TYPE = 'postType';
+const POST = 'post';
 const PAGE = 'page';
 const NAVIGATION = 'wp_navigation';
 
 // What each operation's schema allows — deletes take the same names as creates.
 // Checked in `checkEntities()`, since deleting a `wp_navigation` record would
 // take a whole menu with it.
-const EDITABLE_NAMES = [ 'post', PAGE, 'product', NAVIGATION ];
-const ADDABLE_NAMES = [ 'post', PAGE ];
+const EDITABLE_NAMES = [ POST, PAGE, 'product', NAVIGATION ];
+const ADDABLE_NAMES = [ POST, PAGE ];
 
 // The kind and the name are independent enums, so pairs like `root/page` pass
 // the schema. Routing partly on the name would then rename the real page while
@@ -105,11 +106,14 @@ const FIELD_CHECKS: Record< keyof EntityRef, ( value: unknown ) => boolean > = {
 	options: isRecord,
 };
 
-// The record fields the schema types, checked at runtime because a raw call
-// can send anything: a wrong-typed title would clear one (null clears it on
-// purpose), and a wrong-typed metadata field would persist as sent. Fields the
-// schema leaves open reach core-data as sent.
+// The record fields this ability's and WebMCP's schemas type, checked at
+// runtime because a raw call can send anything: a wrong-typed title would clear
+// one (null clears it on purpose), and a wrong-typed metadata field would
+// persist as sent. Fields no schema types reach core-data as sent.
 const isTextOrNull = ( value: unknown ) => value == null || typeof value === 'string';
+
+const isId = ( value: unknown ): value is number =>
+	Number.isInteger( value ) && ( value as number ) > 0;
 
 const RECORD_FIELD_CHECKS: Record< string, ( value: unknown ) => boolean > = {
 	title: ( value ) =>
@@ -120,6 +124,9 @@ const RECORD_FIELD_CHECKS: Record< string, ( value: unknown ) => boolean > = {
 	excerpt: isTextOrNull,
 	status: isTextOrNull,
 	personality: isTextOrNull,
+	featured_media: ( value ) => value === 0 || isId( value ),
+	categories: ( value ) => Array.isArray( value ) && value.every( isId ),
+	tags: ( value ) => Array.isArray( value ) && value.every( isId ),
 	siteLocation: ( value ) =>
 		value == null ||
 		( isRecord( value ) &&
@@ -199,7 +206,8 @@ function checkEntities< O extends Operation >( entities: unknown[], operation: O
 			throw new Error(
 				`Cannot ${ operation }: ${ wrongField } has the wrong type — title, content, excerpt, ` +
 					'status and personality are strings (title may also be an object with a raw or ' +
-					'rendered string), siteLocation is an object with a string name and an array of ' +
+					'rendered string), featured_media is an attachment ID or 0, categories and tags are ' +
+					'lists of term IDs, siteLocation is an object with a string name and an array of ' +
 					'coordinates.'
 			);
 		}
@@ -519,6 +527,49 @@ async function applySiteEdit(
 	updated( ...Object.keys( metadata ) );
 }
 
+const TAXONOMY_BY_FIELD = { categories: 'category', tags: 'post_tag' } as const;
+
+/**
+ * Why the record's featured image or terms can't be set, or nothing. Checked before the write:
+ * the user's save fails on a missing image, removes the featured image for an attachment that
+ * isn't one, and drops a term that doesn't exist without a word.
+ */
+async function findReferenceProblem(
+	entityName: string,
+	record: Record< string, unknown >
+): Promise< string | undefined > {
+	const imageId = record.featured_media;
+
+	if ( isId( imageId ) ) {
+		const image = await readViewableRecord( POST_TYPE, 'attachment', imageId );
+
+		if ( image?.media_type !== 'image' ) {
+			return `No image has attachment ID ${ imageId }.`;
+		}
+	}
+
+	for ( const [ field, taxonomy ] of Object.entries( TAXONOMY_BY_FIELD ) ) {
+		const termIds = record[ field ];
+
+		if ( ! Array.isArray( termIds ) ) {
+			continue;
+		}
+
+		if ( entityName !== POST ) {
+			return `A ${ entityName } has no ${ field }.`;
+		}
+
+		const terms = await Promise.all(
+			termIds.map( ( termId ) => readViewableRecord( 'taxonomy', taxonomy, termId ) )
+		);
+		const missingId = termIds.find( ( _, index ) => ! terms[ index ] );
+
+		if ( missingId !== undefined ) {
+			return `No term in ${ field } has ID ${ missingId }.`;
+		}
+	}
+}
+
 /** Writes one page, post, product or menu record. */
 async function applyRecordEdit(
 	entity: Entity< 'edit' >,
@@ -543,6 +594,12 @@ async function applyRecordEdit(
 						"block's numeric `ref` attribute, not its clientId. Nothing was changed."
 				: `Cannot edit ${ entityName } ${ recordId }: it could not be read and may have been deleted.`
 		);
+	}
+
+	const referenceProblem = await findReferenceProblem( entityName, record );
+
+	if ( referenceProblem ) {
+		throw new Error( `Cannot edit ${ entityName } ${ recordId }: ${ referenceProblem }` );
 	}
 
 	// Presence, not truthiness: a request carrying an empty title clears the page

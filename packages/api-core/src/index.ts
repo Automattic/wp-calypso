@@ -154,6 +154,7 @@ export * from './site-hosting-code-deployments';
 export * from './site-hosting-crontab';
 export * from './site-hosting-apm';
 export * from './site-hosting-edge-cache';
+export * from './site-hosting-edge-rules';
 export * from './site-hosting-metrics';
 export * from './site-hosting-sftp';
 export * from './site-hosting-ssh';

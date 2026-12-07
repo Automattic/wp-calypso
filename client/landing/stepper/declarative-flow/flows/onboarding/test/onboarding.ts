@@ -316,6 +316,7 @@ describe( 'onboarding flow use-my-domain navigation', () => {
 		} );
 
 		expect( navigate ).toHaveBeenCalledTimes( 1 );
+		expect( navigate.mock.calls[ 0 ][ 2 ] ).toBe( false );
 
 		const destination = navigate.mock.calls[ 0 ][ 0 ] as string;
 		expect( destination.startsWith( '/' ) ).toBe( false );
@@ -326,6 +327,16 @@ describe( 'onboarding flow use-my-domain navigation', () => {
 		const query = new URLSearchParams( queryString );
 		expect( query.get( 'step' ) ).toBe( 'transfer-or-connect' );
 		expect( query.get( 'initialQuery' ) ).toBe( 'example.com' );
+	} );
+
+	it( 'replaces the history entry when the step asks for it', () => {
+		const { navigate } = submitUseMyDomain( {
+			mode: 'transfer-or-connect',
+			domain: 'example.com',
+			replace: true,
+		} );
+
+		expect( navigate ).toHaveBeenCalledWith( expect.any( String ), undefined, true );
 	} );
 
 	// A connected or transferred domain needs a paid plan. The free-plan shortcut a Simple

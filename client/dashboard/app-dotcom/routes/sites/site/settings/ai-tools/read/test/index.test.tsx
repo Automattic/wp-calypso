@@ -12,8 +12,8 @@ import '@testing-library/jest-dom';
 import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import nock from 'nock';
+import SiteAIToolsRead from '..';
 import { render } from '../../../../../../../../test-utils';
-import SiteAIToolsRead from '../index';
 import type { Site, UserSettings } from '@automattic/api-core';
 
 const JETPACK_SITE = {
@@ -40,11 +40,7 @@ function seed(
 	siteAbilities: Record< string, boolean > = {},
 	remoteGroups?: Record< string, boolean >
 ) {
-	// The page reads siteSlug from useParams, which is undefined in this harness.
-	queryClient.setQueryData(
-		siteBySlugQuery( undefined as unknown as string ).queryKey,
-		JETPACK_SITE
-	);
+	queryClient.setQueryData( siteBySlugQuery( JETPACK_SITE.slug ).queryKey, JETPACK_SITE );
 	queryClient.setQueryData( userSettingsQuery().queryKey, {
 		mcp_abilities: {
 			account: {
@@ -95,14 +91,16 @@ function seed(
 
 function mockPageSave() {
 	return nock( 'https://public-api.wordpress.com' )
-		.post( '/rest/v1.1/me/settings', ( body ) => {
-			expect( body.mcp_abilities.sites ).toHaveLength( 1 );
-			expect( body.mcp_abilities.sites[ 0 ] ).toEqual( {
-				blog_id: JETPACK_SITE.ID,
-				abilities: { 'wpcom-mcp/posts-list': true, 'wpcom-mcp/pages-list': true },
-				remote_groups: { 'read:jetpack-forms': true },
-			} );
-			return true;
+		.post( '/rest/v1.1/me/settings', {
+			mcp_abilities: {
+				sites: [
+					{
+						blog_id: JETPACK_SITE.ID,
+						abilities: { 'wpcom-mcp/posts-list': true, 'wpcom-mcp/pages-list': true },
+						remote_groups: { 'read:jetpack-forms': true },
+					},
+				],
+			},
 		} )
 		.reply( 200, {
 			mcp_abilities: {
@@ -134,7 +132,7 @@ beforeEach( () => {
 describe( '<SiteAIToolsRead>', () => {
 	test( 'groups wpcom tools by the server group descriptors, like the account page', () => {
 		seed();
-		render( <SiteAIToolsRead />, { queryClient } );
+		render( <SiteAIToolsRead siteSlug={ JETPACK_SITE.slug } />, { queryClient } );
 
 		expect( screen.getByRole( 'heading', { name: 'Content Authoring' } ) ).toBeVisible();
 		expect( screen.queryByRole( 'heading', { name: 'Site' } ) ).not.toBeInTheDocument();
@@ -143,7 +141,7 @@ describe( '<SiteAIToolsRead>', () => {
 	test( 'a tool anchor in the URL opens its group and keeps the other tools visible', () => {
 		window.location.hash = '#wpcom-mcp/posts-list';
 		seed();
-		render( <SiteAIToolsRead />, { queryClient } );
+		render( <SiteAIToolsRead siteSlug={ JETPACK_SITE.slug } />, { queryClient } );
 
 		expect( screen.getByRole( 'searchbox' ) ).toHaveValue( '' );
 		expect( screen.getByRole( 'checkbox', { name: 'List posts' } ) ).toBeVisible();
@@ -153,7 +151,7 @@ describe( '<SiteAIToolsRead>', () => {
 	test( 'the page-level Enable all saves every tool and remote group on the page', async () => {
 		const user = userEvent.setup();
 		seed();
-		render( <SiteAIToolsRead />, { queryClient } );
+		render( <SiteAIToolsRead siteSlug={ JETPACK_SITE.slug } />, { queryClient } );
 
 		const saveScope = mockPageSave();
 		// The page-level toggle precedes the per-group intents in the document.
@@ -189,7 +187,7 @@ describe( '<SiteAIToolsRead>', () => {
 			siteAbilitiesQuery( JETPACK_SITE.ID, 'en_US' ).queryKey,
 			statsAbilities
 		);
-		render( <SiteAIToolsRead />, { queryClient } );
+		render( <SiteAIToolsRead siteSlug={ JETPACK_SITE.slug } />, { queryClient } );
 
 		for ( const expand of screen.getAllByRole( 'button', { name: 'Show operations' } ) ) {
 			await user.click( expand );
@@ -197,27 +195,30 @@ describe( '<SiteAIToolsRead>', () => {
 		expect(
 			screen.getByRole( 'checkbox', { name: 'List remote subscribers', checked: row.individual } )
 		).toBeVisible();
+		let body: { mcp_abilities: { sites: { remote_groups: unknown }[] } } | undefined;
 		const scope = nock( 'https://public-api.wordpress.com' )
-			.post( '/rest/v1.1/me/settings', ( body ) => {
-				expect( body.mcp_abilities.sites[ 0 ].remote_groups ).toEqual( {
-					'read:jetpack-stats': row.expected,
-				} );
-				return true;
-			} )
-			.reply( 200, { mcp_abilities: {} } );
+			.post( '/rest/v1.1/me/settings' )
+			.reply( 200, async ( request: Request ) => {
+				body = await request.json();
+				return { mcp_abilities: {} };
+			} );
 		await user.click(
 			screen.getAllByRole( 'checkbox', { name: 'Enable all' } )[ row.toggleIndex ]
 		);
 		await waitFor( () => expect( scope.isDone() ).toBe( true ) );
+		expect( body?.mcp_abilities.sites[ 0 ].remote_groups ).toEqual( {
+			'read:jetpack-stats': row.expected,
+		} );
 	} );
 
 	test( 'shows which tools are skipped at page and group level and labels the opt-in tool in its group', async () => {
 		const user = userEvent.setup();
 		seed( OPT_IN_TOOL );
-		render( <SiteAIToolsRead />, { queryClient } );
+		render( <SiteAIToolsRead siteSlug={ JETPACK_SITE.slug } />, { queryClient } );
 
 		const [ pageToggle, groupToggle ] = screen.getAllByRole( 'checkbox', { name: 'Enable all' } );
-		const help = 'Doesn’t change 1 locked tool. Turn it on or off individually.';
+		const help =
+			'This switch skips 1 tool that needs separate approval. Turn it on or off by itself.';
 		expect( pageToggle ).toHaveAccessibleDescription( help );
 		expect( groupToggle ).toHaveAccessibleDescription( help );
 
@@ -225,16 +226,39 @@ describe( '<SiteAIToolsRead>', () => {
 		await user.click( groupButton );
 		const optInToggle = screen.getByRole( 'checkbox', { name: 'List subscribers' } );
 		expect( optInToggle ).toHaveAccessibleDescription(
-			'List the subscribers of your sites. This tool needs individual approval, so “Enable all” skips it.'
+			'List the subscribers of your sites. This tool needs separate approval, so “Enable all” skips it.'
 		);
-		await user.click( screen.getByRole( 'button', { name: 'Turn on individually' } ) );
-		expect( screen.getByRole( 'dialog', { name: 'Turn on individually' } ) ).toBeVisible();
+		await user.click( screen.getByRole( 'button', { name: 'Turn on separately' } ) );
+		const dialog = screen.getByRole( 'dialog', { name: 'Turn on separately' } );
+		expect( dialog ).toBeVisible();
+		expect( dialog ).toHaveTextContent(
+			'This tool needs separate approval, so “Enable all” skips it.'
+		);
 		expect( optInToggle ).not.toBeChecked();
+	} );
+
+	test( 'uses the plural skipped-tools copy when a scope has multiple opt-in tools', () => {
+		seed( {
+			...OPT_IN_TOOL,
+			'wpcom-mcp/subscribers-export': {
+				...OPT_IN_TOOL[ 'wpcom-mcp/subscribers-list' ],
+				title: 'Export subscribers',
+			},
+		} );
+		render( <SiteAIToolsRead siteSlug={ JETPACK_SITE.slug } />, { queryClient } );
+
+		const [ pageToggle, groupToggle ] = screen.getAllByRole( 'checkbox', { name: 'Enable all' } );
+		const pluralHelp =
+			'This switch skips 2 tools that need separate approval. Turn them on or off one at a time.';
+		expect( pageToggle ).toHaveAccessibleDescription( pluralHelp );
+		expect( groupToggle ).toHaveAccessibleDescription( pluralHelp );
 	} );
 
 	test( 'a group of only opt-in tools has no Enable all switch', () => {
 		seed();
-		const { unmount } = render( <SiteAIToolsRead />, { queryClient } );
+		const { unmount } = render( <SiteAIToolsRead siteSlug={ JETPACK_SITE.slug } />, {
+			queryClient,
+		} );
 		const togglesWithoutOptIn = screen.getAllByRole( 'checkbox', { name: 'Enable all' } ).length;
 		unmount();
 
@@ -244,7 +268,7 @@ describe( '<SiteAIToolsRead>', () => {
 				group: null,
 			},
 		} );
-		render( <SiteAIToolsRead />, { queryClient } );
+		render( <SiteAIToolsRead siteSlug={ JETPACK_SITE.slug } />, { queryClient } );
 
 		expect( screen.getByRole( 'heading', { name: 'Other' } ) ).toBeVisible();
 		expect( screen.getAllByRole( 'checkbox', { name: 'Enable all' } ) ).toHaveLength(
@@ -255,7 +279,7 @@ describe( '<SiteAIToolsRead>', () => {
 	test( 'the page-level Enable all leaves an opt-in tool off', async () => {
 		const user = userEvent.setup();
 		seed( OPT_IN_TOOL );
-		render( <SiteAIToolsRead />, { queryClient } );
+		render( <SiteAIToolsRead siteSlug={ JETPACK_SITE.slug } />, { queryClient } );
 
 		// Same body as without the opt-in tool: it gets no site value, so it keeps its account state.
 		const saveScope = mockPageSave();
@@ -275,7 +299,7 @@ describe( '<SiteAIToolsRead>', () => {
 				'wpcom-mcp/pages-list': ! enabled,
 				'wpcom-mcp/subscribers-list': ! enabled,
 			} );
-			render( <SiteAIToolsRead />, { queryClient } );
+			render( <SiteAIToolsRead siteSlug={ JETPACK_SITE.slug } />, { queryClient } );
 
 			const saveScope = nock( 'https://public-api.wordpress.com' )
 				.post( '/rest/v1.1/me/settings', {
@@ -297,7 +321,7 @@ describe( '<SiteAIToolsRead>', () => {
 
 	test( 'an opt-in tool that is off leaves unsaved site-published abilities on', () => {
 		seed( OPT_IN_TOOL, { 'wpcom-mcp/posts-list': true, 'wpcom-mcp/pages-list': true } );
-		render( <SiteAIToolsRead />, { queryClient } );
+		render( <SiteAIToolsRead siteSlug={ JETPACK_SITE.slug } />, { queryClient } );
 
 		// The page-level toggle is on only when the site's unsaved ability counts as on too.
 		expect( screen.getAllByRole( 'checkbox', { name: 'Enable all' } )[ 0 ] ).toBeChecked();

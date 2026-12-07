@@ -18,11 +18,15 @@ export function useBackupsBrowserState( {
 	site,
 	rewindId,
 	dateRange,
+	timezoneString,
+	gmtOffset,
 	enabled,
 }: {
 	site: Site;
 	rewindId?: string;
 	dateRange?: { start: Date; end: Date };
+	timezoneString?: string;
+	gmtOffset?: number;
 	enabled?: boolean;
 } ) {
 	const isSmallViewport = useIsBackupsSmallViewport();
@@ -30,6 +34,8 @@ export function useBackupsBrowserState( {
 	const { activityLog, isLoadingActivityLog } = useActivityLog( {
 		siteId: site.ID,
 		dateRange,
+		timezoneString,
+		gmtOffset,
 		enabled,
 	} );
 
@@ -55,7 +61,6 @@ interface BackupsBrowserProps {
 	dateRange?: { start: Date; end: Date };
 	timezoneString?: string;
 	gmtOffset?: number;
-	searchParams?: Record< string, unknown >;
 	onSelectBackup: ( backup: ActivityLogEntry | null ) => void;
 	restoreLinkTo?: string;
 	onRequestRestore?: ( backup: ActivityLogEntry ) => void;
@@ -72,7 +77,6 @@ export function BackupsBrowser( {
 	dateRange,
 	timezoneString,
 	gmtOffset,
-	searchParams,
 	onSelectBackup,
 	restoreLinkTo,
 	onRequestRestore,
@@ -99,7 +103,6 @@ export function BackupsBrowser( {
 	const renderList = () => (
 		<BackupsList
 			siteId={ site.ID }
-			searchParams={ searchParams }
 			activityLog={ activityLog }
 			isLoadingActivityLog={ isLoadingActivityLog }
 			selectedBackup={ selectedBackup }

@@ -1,6 +1,3 @@
-/**
- * @jest-environment jsdom
- */
 import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { vi } from 'vitest';
@@ -228,11 +225,6 @@ vi.mock( '../selected-block', () => ( {
 	__esModule: true,
 	default: mockSelectedBlock,
 } ) );
-const mockEditorHistoryBridge = vi.fn( () => null );
-vi.mock( '../editor-history-bridge', () => ( {
-	__esModule: true,
-	default: mockEditorHistoryBridge,
-} ) );
 vi.mock( '../../utils/is-reader-chat-agent', () => ( {
 	isReaderChatHost: () => false,
 } ) );
@@ -282,18 +274,6 @@ describe( 'AgentChat', () => {
 		// The lazy chunk resolves in a microtask — flush before asserting absence.
 		await act( () => Promise.resolve() );
 		expect( mockSelectedBlock ).not.toHaveBeenCalled();
-	} );
-
-	it( 'mounts the editor history bridge only in the site editor', async () => {
-		document.body.classList.add( 'site-editor-php' );
-		renderAgentChat();
-		await waitFor( () => expect( mockEditorHistoryBridge ).toHaveBeenCalled() );
-
-		mockEditorHistoryBridge.mockClear();
-		document.body.className = '';
-		renderAgentChat();
-		await act( () => Promise.resolve() );
-		expect( mockEditorHistoryBridge ).not.toHaveBeenCalled();
 	} );
 
 	const imageUpload = ( isUploadingImages: boolean ) =>

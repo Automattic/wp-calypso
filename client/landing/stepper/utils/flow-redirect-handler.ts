@@ -1,4 +1,3 @@
-import { isEnabled } from '@automattic/calypso-config';
 import { PLAN_ECOMMERCE } from '@automattic/calypso-products';
 import { getLanguageSlugs } from '@automattic/i18n-utils';
 import {
@@ -83,15 +82,8 @@ const ENTREPRENEUR_REDIRECT: RedirectRule = {
 	to: `/setup/${ NEW_HOSTED_SITE_FLOW }:lang?`,
 	query: { plan: PLAN_ECOMMERCE },
 	keepAnyLocale: true,
-	shouldRedirect: ( searchParams, pathname ) => {
-		if ( ! isEnabled( 'entrepreneur/redirect-to-commerce-purchase' ) ) {
-			return false;
-		}
-
-		const step = pathname.split( '/' )[ 3 ] ?? '';
-
-		return ! ENTREPRENEUR_POST_SITE_CREATION_STEPS.includes( step );
-	},
+	shouldRedirect: ( searchParams, pathname ) =>
+		! ENTREPRENEUR_POST_SITE_CREATION_STEPS.includes( pathname.split( '/' )[ 3 ] ?? '' ),
 	replace: true,
 };
 

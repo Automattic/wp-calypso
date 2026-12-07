@@ -10,35 +10,17 @@ This is the new hosting dashboard for WordPress.com.
 ## Conventions
 
 - Use TanStack Query and TanStack Router.
-- Declare the search params a page keeps (filters, date ranges, page numbers) in the route's `validateSearch`, and change them with `router.navigate`. The router parses search values as JSON before `validateSearch` runs, so `?id=123` arrives as a number: validate a numeric param as a number there, not as a string. Read and remove one-shot params (flash ids, callbacks, notice flags) with `useConsumeSearchParams` from `app/hooks/use-consume-search-params`. Remove any other param in the one `router.navigate( { search, replace: true } )` its event makes: the app always registers a navigation blocker, which defers history writes, so a second navigation in the same task starts from the old search and puts the param back. Don't write the URL with `window.history`: a write without the entry's state drops the router's key and index, which `useCanGoBack` and scroll restoration read, and a router navigation in progress overwrites it. The exceptions are code that runs before the router is created and components that also render outside the dashboard router, like `sites/site-launch-modal/celebration-modal`. Some older code still writes `window.history` directly; don't copy it.
+- Declare the search params a page keeps (filters, date ranges, page numbers) in the route's `validateSearch`, and change them with `router.navigate`. The router parses search values as JSON before `validateSearch` runs, so `?id=123` arrives as a number: validate a numeric param as a number there, not as a string. Read and remove one-shot params (flash ids, callbacks, notice flags) with `useConsumeSearchParams` from `app/hooks/use-consume-search-params`. Remove any other param in the one `router.navigate( { search, replace: true } )` its event makes: the app always registers a navigation blocker, which defers history writes, so a second navigation in the same task starts from the old search and puts the param back. Don't write the URL with `window.history`: a write without the entry's state drops the router's key and index, which `useCanGoBack` and scroll restoration read, and a router navigation in progress overwrites it. The exceptions are code that runs before the router is created and components that also render outside the dashboard router, like `sites/site-launch/components/site-launch-celebration-modal`. Some older code still writes `window.history` directly; don't copy it.
+- A route's component passes its screen the path params and search params the screen uses, as props. Below the screen, hooks and components get path params as props and read search params with `useSearch( { strict: false } )`. Only route components in `app/router/` read route objects. See [Reading Params and Search Params](./docs/router.md#reading-params-and-search-params).
 - Don't use Redux and `calypso/state`.
 - **Never branch on `appConfig.name`** (e.g. `if (appConfig.name === 'dotcom')`). The dashboard has many variants; hardcoding behavior per variant doesn't scale. Some alternatives:
   1. If the behavior depends on the **site** (e.g. available features, capabilities), use `siteTypeSupportsFeature()` or extend `SiteTypeFeatureSupports` in `utils/site-type-feature-support.ts`.
   2. If the behavior genuinely differs per dashboard variant, add a property to `AppConfig` that each variant provides, and branch on that property instead of the name.
   3. Before doing either, ask: if this UX is better for one variant, wouldn't it be better for all users? Prefer a single code path when possible.
 
-### Mutation snackbars
+### Mutations
 
-Use `withSnackbar()` from `app/snackbars/with-snackbar` to attach a snackbar to a mutation. Never write `meta: { snackbar }` by hand:
-
-```ts
-useMutation( withSnackbar( sitePhpVersionMutation( siteId ), { success: __( 'Saved.' ) } ) );
-```
-
-Every `@automattic/api-queries` mutation carries a `meta.statId` naming its failure stat. Spreading a factory and then setting `meta` replaces the whole object rather than merging, so the `statId` is lost. `withSnackbar()` merges instead. A `no-restricted-syntax` rule in `eslint.config.mjs` enforces this.
-
-For component-specific handling, pass callbacks to `mutate()`:
-
-```ts
-const { mutate } = useMutation(
-	withSnackbar( sitePhpVersionMutation( siteId ), { success: __( 'Saved.' ) } )
-);
-mutate( version, {
-	onSuccess: () => {
-		/* … */
-	},
-} );
-```
+Show a mutation's snackbars with `withSnackbar()` from `app/snackbars/with-snackbar`; its doc comment covers the options. Writing a notice by hand in `onSuccess` or `onError` is the exception: lint flags it and names the few cases that allow one. The same applies to notices raised through a helper or a callback prop, which lint can't see.
 
 Put component-specific `onSuccess` and `onError` handling on the `mutate()` call by default, e.g. if the component proceeds to another step after the mutation is complete. Set it on `useMutation()` only when it must run even if the component unmounts first, and then call the factory's own callback too, as the README example shows. See [Adding mutations](../../packages/api-queries/README.md#adding-mutations) for why.
 

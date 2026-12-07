@@ -2,9 +2,12 @@ import config from '@automattic/calypso-config';
 import { addQueryArgs } from '@wordpress/url';
 import { logToLogstash } from 'calypso/lib/logstash';
 import wpcom from 'calypso/lib/wp';
+import { getSignupCompleteSiteID, getSignupCompleteSlug } from 'calypso/signup/storageUtils';
 import { pollUntil, PollTimeoutError } from './poll-until';
 
 const BUILD_WOW_SITE_SPEC_PATH = '/setup/ai-site-builder-spec/site-spec';
+
+const BUILD_WOW_INTERVIEW_SITE_KEY = 'wpcom_build_wow_interview_site';
 
 /**
  * Generation graphs a build may ask for. The server takes this as an enum and
@@ -86,6 +89,48 @@ export function getBuildWowSiteIdentifier( {
 	}
 
 	return null;
+}
+
+/**
+ * Whether this browser brought the customer to the site-spec page for this site,
+ * rather than a link somebody sent them. The page acts on its URL alone, so
+ * without this check a link naming any site the customer manages would start
+ * that site's transfer and build on load. The checkout and the post-checkout
+ * chooser leave the signup-complete site in sessionStorage; the interview
+ * leaves its own mark, so the widget's spec hand-off back to this page counts.
+ */
+export function isBuildWowRunForSite( {
+	siteSlug,
+	siteId,
+}: {
+	siteSlug?: string | null;
+	siteId?: string | number | null;
+} ): boolean {
+	const siteIdentifier = getBuildWowSiteIdentifier( { siteSlug, siteId } );
+	if ( ! siteIdentifier ) {
+		return false;
+	}
+
+	if ( siteSlug && getSignupCompleteSlug() === siteSlug ) {
+		return true;
+	}
+	if ( siteId && String( siteId ) !== '0' && getSignupCompleteSiteID() === String( siteId ) ) {
+		return true;
+	}
+
+	try {
+		return window.sessionStorage.getItem( BUILD_WOW_INTERVIEW_SITE_KEY ) === siteIdentifier;
+	} catch {
+		return false;
+	}
+}
+
+export function rememberBuildWowInterview( siteIdentifier: string ): void {
+	try {
+		window.sessionStorage.setItem( BUILD_WOW_INTERVIEW_SITE_KEY, siteIdentifier );
+	} catch {
+		// Storage is a convenience; without it the customer is asked again after the hand-off.
+	}
 }
 
 /**
@@ -213,7 +258,8 @@ export async function waitForBuildWowSiteEditorReady(
 					lastIsAtomic
 				) }, remote_option_ready=${ String( lastRemoteOptionReady ) }, error=${
 					lastError ?? 'none'
-				}.`
+				}.`,
+				{ cause: error }
 			);
 		}
 		throw error;

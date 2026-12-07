@@ -35,7 +35,7 @@ import { decodeEntities } from 'calypso/lib/formatting';
 import { formatPluginNames } from 'calypso/lib/login';
 import { navigate } from 'calypso/lib/navigate';
 import { login } from 'calypso/lib/paths';
-import { addQueryArgs } from 'calypso/lib/route';
+import { addQueryArgs, untrailingslashit } from 'calypso/lib/route';
 import { urlToSlug } from 'calypso/lib/url';
 import { clearStore, disablePersistence } from 'calypso/lib/user/store';
 import { recordTracksEvent as recordTracksEventAction } from 'calypso/state/analytics/actions';
@@ -177,7 +177,7 @@ export class JetpackAuthorize extends Component {
 	UNSAFE_componentWillReceiveProps( nextProps ) {
 		const { retryAuth } = nextProps;
 		const { authorizeError, authorizeSuccess, siteReceived } = nextProps.authorizationData;
-		const { alreadyAuthorized, redirectAfterAuth, site } = nextProps.authQuery;
+		const { alreadyAuthorized, site } = nextProps.authQuery;
 
 		if ( this.isJetpackPartnerCoupon( nextProps ) && ( siteReceived || authorizeSuccess ) ) {
 			// The current implementation of the partner coupon URL is supposed to
@@ -198,7 +198,7 @@ export class JetpackAuthorize extends Component {
 			this.props.isVip
 		) {
 			if ( authorizeSuccess ) {
-				return this.externalRedirectOnce( redirectAfterAuth );
+				return this.externalRedirectOnce( this.getReturnUrl( nextProps ) );
 			}
 		} else if ( siteReceived ) {
 			return this.redirect();
@@ -234,6 +234,20 @@ export class JetpackAuthorize extends Component {
 			secret: this.props.authQuery.secret,
 			state: this.props.authQuery.state,
 		} );
+	}
+
+	/**
+	 * Where to send the user after connecting: the site's return URL, or its wp-admin when the
+	 * return URL was missing or relative (the query parser drops those).
+	 * @param {Object} props Component props.
+	 * @returns {?string} The URL.
+	 */
+	getReturnUrl( props = this.props ) {
+		const { redirectAfterAuth, siteUrl } = props.authQuery;
+		if ( redirectAfterAuth ) {
+			return redirectAfterAuth;
+		}
+		return siteUrl ? `${ untrailingslashit( siteUrl ) }/wp-admin/` : null;
 	}
 
 	externalRedirectOnce( url ) {
@@ -305,7 +319,8 @@ export class JetpackAuthorize extends Component {
 			debug( `Jetpack Partner Coupon Redirecting to: ${ redirectionTarget }` );
 			navigate( redirectionTarget );
 		} else if (
-			this.isSso() ||
+			// Not isSso(): the approval cookie only gates auto-approval, and every SSO connection returns to the site.
+			this.props.authQuery.from === 'sso' ||
 			this.isWooRedirect() ||
 			this.isFromJpo() ||
 			this.isFromJetpackBoost() ||
@@ -328,13 +343,13 @@ export class JetpackAuthorize extends Component {
 				'SSO found:',
 				this.isSso()
 			);
-			this.externalRedirectOnce( redirectAfterAuth );
+			this.externalRedirectOnce( this.getReturnUrl() );
 		} else if ( this.isFromJetpackOnboarding() ) {
 			debug( `Redirecting to My Jetpack page with 'from' url query arg: ${ redirectAfterAuth }` );
-			this.externalRedirectOnce( addQueryArgs( { from }, redirectAfterAuth ) );
+			this.externalRedirectOnce( addQueryArgs( { from }, this.getReturnUrl() ) );
 		} else if ( this.isFromJetpackConnector() ) {
 			debug( `Redirecting with 'from' url query arg: ${ redirectAfterAuth }` );
-			this.externalRedirectOnce( addQueryArgs( { from }, redirectAfterAuth ) );
+			this.externalRedirectOnce( addQueryArgs( { from }, this.getReturnUrl() ) );
 		} else if ( this.isFromMyJetpackConnectAfterCheckout() ) {
 			debug( `Redirecting to Calypso product license activation page: ${ redirectAfterAuth }` );
 			navigate(
@@ -350,11 +365,11 @@ export class JetpackAuthorize extends Component {
 			navigate( `/checkout/${ urlToSlug( homeUrl ) }/${ PRODUCT_JETPACK_BACKUP_T1_YEARLY }` );
 		} else if ( this.isFromMigrationPlugin() ) {
 			navigate( `/setup/site-migration?ref=jetpack-connect&from=${ urlToSlug( homeUrl ) }` );
-		} else if ( this.isFromStandardEntryPoint() && redirectAfterAuth ) {
+		} else if ( this.isFromStandardEntryPoint() ) {
 			// Standard entry points put their own marker in the return URL, so
 			// there's no plans page and no `from` to append.
 			debug( `Redirecting straight back to: ${ redirectAfterAuth }` );
-			this.externalRedirectOnce( redirectAfterAuth );
+			this.externalRedirectOnce( this.getReturnUrl() );
 		} else {
 			const redirectionTarget = this.getRedirectionTarget();
 			debug( `Redirecting to: ${ redirectionTarget }` );
@@ -637,11 +652,11 @@ export class JetpackAuthorize extends Component {
 	handleSubmit = () => {
 		const { recordTracksEvent } = this.props;
 		const { authorizeError, authorizeSuccess } = this.props.authorizationData;
-		const { alreadyAuthorized, redirectAfterAuth, from } = this.props.authQuery;
+		const { alreadyAuthorized, from } = this.props.authQuery;
 
 		if ( ! this.props.isAlreadyOnSitesList && ! this.props.isFetchingSites && alreadyAuthorized ) {
 			recordTracksEvent( 'calypso_jpc_back_wpadmin_click' );
-			return this.externalRedirectOnce( redirectAfterAuth );
+			return this.externalRedirectOnce( this.getReturnUrl() );
 		}
 
 		if ( this.props.isAlreadyOnSitesList && alreadyAuthorized ) {
@@ -1042,7 +1057,7 @@ export class JetpackAuthorize extends Component {
 				'authorization-form: getRedirectionTarget -> Site already has a paid product, redirection target is: %s',
 				redirectAfterAuth
 			);
-			return redirectAfterAuth;
+			return this.getReturnUrl();
 		}
 
 		const jpcTarget = addQueryArgs(

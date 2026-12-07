@@ -78,6 +78,8 @@ export type OdieAssistantProviderProps = {
 	forceEmailSupport?: boolean;
 	isChatRestricted?: boolean;
 	launcherContext?: string;
+	/** The Calypso section the Help Center is open on, like `checkout`. */
+	sectionName?: string;
 	aiDisclosureLine?: string;
 	children?: ReactNode;
 	setChatStatus?: ( status: ChatStatus ) => void;
@@ -343,6 +345,11 @@ export type HumanSupportRoutingStepProps = {
 	startChat: ( values?: HumanSupportChatValues ) => void;
 	/** Drops the request, for example after sending the user somewhere else. */
 	dismiss: () => void;
+	/**
+	 * Shows a hint in the message box in place of its placeholder, or the placeholder again with `null`.
+	 * Writing to the bot drops the request, so a step that waits on the user can point them back to it.
+	 */
+	setInputHint: ( hint: string | null ) => void;
 };
 
 /**

@@ -10,7 +10,6 @@ import {
 	useQueryClient,
 	type UseQueryResult,
 } from '@tanstack/react-query';
-import { Link, useParams, useSearch } from '@tanstack/react-router';
 import { Button, Modal } from '@wordpress/components';
 import { filterSortAndPaginate } from '@wordpress/dataviews';
 import { createInterpolateElement } from '@wordpress/element';
@@ -27,6 +26,7 @@ import {
 import InlineSupportLink from '../../../../../components/inline-support-link';
 import { PageHeader } from '../../../../../components/page-header';
 import PageLayout from '../../../../../components/page-layout';
+import RouterLink from '../../../../../components/router-link';
 import RouterLinkButton from '../../../../../components/router-link-button';
 import { SitesNoticeArbiter } from '../../../../../sites/components/notice-arbiter';
 import { DeploymentLogsModalContent } from '../../../../../sites/deployments/components/deployment-logs-modal-content';
@@ -36,6 +36,7 @@ import {
 	DEFAULT_VIEW,
 	DEFAULT_LAYOUTS,
 } from '../../../../../sites/deployments/dataviews/deployment-views';
+import type { DeploymentsSearch } from '../../../../../sites/deployments/utils/deployments-search';
 import type {
 	DeploymentRun,
 	DeploymentRunWithDeploymentInfo,
@@ -50,7 +51,7 @@ function DeploymentsEmptyState( { view, siteSlug }: { view: View; siteSlug: stri
 			'Deployments from your <repositoriesLink>connected repositories</repositoriesLink> will appear here.'
 		),
 		{
-			repositoriesLink: <Link to={ `/sites/${ siteSlug }/settings/repositories` } />,
+			repositoriesLink: <RouterLink to={ `/sites/${ siteSlug }/settings/repositories` } />,
 		}
 	);
 
@@ -73,9 +74,13 @@ function DeploymentsEmptyState( { view, siteSlug }: { view: View; siteSlug: stri
 	return <DataViewsEmptyStateLayout isBorderless title={ title } description={ description } />;
 }
 
-function DeploymentsList() {
-	const { siteSlug } = useParams( { strict: false } ) as { siteSlug: string };
-	const currentSearchParams = useSearch( { strict: false } );
+function DeploymentsList( {
+	siteSlug,
+	search = {},
+}: {
+	siteSlug: string;
+	search?: DeploymentsSearch;
+} ) {
 	const { data: site } = useSuspenseQuery( siteBySlugQuery( siteSlug ) );
 	const queryClient = useQueryClient();
 	const [ isModalTriggerDeploymentOpen, setIsModalTriggerDeploymentOpen ] = useState( false );
@@ -83,7 +88,7 @@ function DeploymentsList() {
 	const { view, updateView, resetView } = usePersistentView( {
 		slug: 'site-deployments',
 		defaultView: DEFAULT_VIEW,
-		queryParams: currentSearchParams,
+		queryParams: search,
 		queryParamFilterFields: [ 'repository' ],
 	} );
 	const { data: deployments = [], isLoading: isLoadingDeployments } = useQuery(
@@ -160,7 +165,8 @@ function DeploymentsList() {
 	}, [ deploymentRuns ] );
 
 	const fields = useFields( {
-		repositoryFilter: currentSearchParams?.repository,
+		siteSlug,
+		repositoryFilter: search.repository,
 		repositoryOptions,
 		userNameOptions,
 	} );

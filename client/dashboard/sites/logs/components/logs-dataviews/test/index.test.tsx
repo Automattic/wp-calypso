@@ -50,8 +50,8 @@ function mockPreferences() {
 	nock( API_BASE )
 		.persist()
 		.post( '/rest/v1.1/me/preferences' )
-		.reply( 200, ( uri, body ) => {
-			const { calypso_preferences: saved } = body as {
+		.reply( 200, async ( request: Request ) => {
+			const { calypso_preferences: saved } = ( await request.json() ) as {
 				calypso_preferences: Record< string, unknown >;
 			};
 			preferences = { ...preferences, ...saved };

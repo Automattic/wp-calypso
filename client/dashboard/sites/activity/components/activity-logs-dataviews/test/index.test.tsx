@@ -54,6 +54,7 @@ vi.mock( '@tanstack/react-router', async () => ( {
 const mockSite: DeepPartial< Site > = {
 	ID: mockSiteId,
 	slug: 'test-site',
+	options: { admin_url: 'https://testsite-slug/wp-admin/' },
 };
 
 const mockSiteWithBackups: DeepPartial< Site > = {
@@ -170,7 +171,6 @@ function renderActivityLogsDataViews(
 			setAutoRefresh={ vi.fn() }
 			logType="activity"
 			hasActivityLogsAccess
-			searchParams={ {} }
 		/>
 	);
 }
@@ -225,10 +225,29 @@ test( 'data is properly displayed', async () => {
 	);
 
 	// check the link
-	expect( screen.getByRole( 'link', { name: 'Jetpack 15.1' } ) ).toHaveAttribute(
-		'href',
-		'/plugins/jetpack/testsite-slug'
-	);
+	expect(
+		screen.getByRole( 'link', { name: 'Jetpack 15.1 (opens in a new tab)' } )
+	).toHaveAttribute( 'href', 'https://testsite-slug/wp-admin/plugins.php?s=jetpack' );
+} );
+
+test( 'links a published post to its wp-admin editor', async () => {
+	renderActivityLogsDataViews( {
+		activityLogs: [
+			{
+				activity_id: 'activity-2',
+				name: 'post__published',
+				summary: 'Post published',
+				published: '2023-01-01T12:00:00Z.531+00:00',
+				content: { text: 'Hello world' },
+				object: { type: 'Article', name: 'Hello world', object_id: 10 },
+				actor: { name: 'Jane Doe' },
+			},
+		],
+	} );
+
+	expect(
+		await screen.findByRole( 'link', { name: 'Hello world (opens in a new tab)' } )
+	).toHaveAttribute( 'href', 'https://testsite-slug/wp-admin/post.php?post=10&action=edit' );
 } );
 
 test( 'marks a backup known to contain threats', async () => {

@@ -8,7 +8,7 @@ import {
 	codeDeploymentsQuery,
 } from '@automattic/api-queries';
 import { useQuery, useSuspenseQuery, UseMutationResult } from '@tanstack/react-query';
-import { useNavigate, useParams } from '@tanstack/react-router';
+import { useNavigate } from '@tanstack/react-router';
 import {
 	Button,
 	ComboboxControl,
@@ -18,15 +18,13 @@ import {
 	__experimentalVStack as VStack,
 	__experimentalHStack as HStack,
 	__experimentalText as Text,
-	ExternalLink,
 	Spinner,
 } from '@wordpress/components';
-import { useDispatch } from '@wordpress/data';
 import { DataForm, Field, type DataFormControlProps } from '@wordpress/dataviews';
 import { createInterpolateElement } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
 import { Icon, lock } from '@wordpress/icons';
-import { store as noticesStore } from '@wordpress/notices';
+import { Link } from '@wordpress/ui';
 import {
 	createContext,
 	useContext,
@@ -47,6 +45,7 @@ import type {
 } from '@automattic/api-core';
 
 interface ConnectRepositoryFormProps {
+	siteSlug: string;
 	formTitle: string;
 	formDescription: React.ReactNode;
 	onCancel: () => void;
@@ -58,8 +57,6 @@ interface ConnectRepositoryFormProps {
 	>;
 	initialValues: ConnectRepositoryFormData;
 	submitText: string;
-	successMessage: string;
-	errorMessage: ( reason: string ) => string;
 }
 
 export interface ConnectRepositoryFormData {
@@ -218,18 +215,15 @@ const AutomatedToggle = ( {
 };
 
 export const ConnectRepositoryForm = ( {
+	siteSlug,
 	formTitle,
 	formDescription,
 	onCancel,
 	mutation,
 	initialValues,
 	submitText,
-	successMessage,
-	errorMessage,
 }: ConnectRepositoryFormProps ) => {
-	const { createSuccessNotice, createErrorNotice } = useDispatch( noticesStore );
 	const navigate = useNavigate();
-	const { siteSlug } = useParams( { strict: false } ) as { siteSlug: string };
 	const { data: site } = useSuspenseQuery( siteBySlugQuery( siteSlug ) );
 	const {
 		data: installations = [],
@@ -413,15 +407,7 @@ export const ConnectRepositoryForm = ( {
 
 		mutation.mutate( mutationData, {
 			onSuccess: () => {
-				createSuccessNotice( successMessage, {
-					type: 'snackbar',
-				} );
 				navigate( { to: `/sites/${ siteSlug }/settings/repositories` } );
-			},
-			onError: ( error ) => {
-				createErrorNotice( errorMessage( error.message ), {
-					type: 'snackbar',
-				} );
 			},
 		} );
 	};
@@ -494,12 +480,13 @@ export const ConnectRepositoryForm = ( {
 			),
 			{
 				adjustPermissions: (
-					<ExternalLink
+					<Link
+						openInNewTab
 						href={ `https://github.com/settings/installations/${ selectedInstallation.external_id }` }
 						children={ null }
 					/>
 				),
-				createRepo: <ExternalLink href="https://github.com/new" children={ null } />,
+				createRepo: <Link openInNewTab href="https://github.com/new" children={ null } />,
 			}
 		);
 	}, [ isLoadingRepositories, repositories, selectedInstallation ] );

@@ -5,15 +5,16 @@ import {
 	siteJetpackModulesQuery,
 } from '@automattic/api-queries';
 import { useQuery, useSuspenseQuery } from '@tanstack/react-query';
-import { __experimentalText as Text, ExternalLink } from '@wordpress/components';
+import { __experimentalText as Text } from '@wordpress/components';
 import { createInterpolateElement } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
+import { Link } from '@wordpress/ui';
 import Breadcrumbs from '../../../../../../app/breadcrumbs';
 import InlineSupportLink from '../../../../../../components/inline-support-link';
 import Notice from '../../../../../../components/notice';
 import { PageHeader } from '../../../../../../components/page-header';
 import PageLayout from '../../../../../../components/page-layout';
-import HostingFeatureGatedWithCallout from '../../../../../../sites/hosting-feature-gated-with-callout';
+import HostingFeatureGatedWithCallout from '../../../../../../sites/hosting-features/components/hosting-feature-gated-with-callout';
 import AllowListForm from '../../../../../../sites/web-application-firewall/components/allow-list-form';
 import AutomaticRulesForm from '../../../../../../sites/web-application-firewall/components/automatic-rules-form';
 import BlockListForm from '../../../../../../sites/web-application-firewall/components/block-list-form';
@@ -69,8 +70,7 @@ export default function WebApplicationFirewallSettings( { siteSlug }: { siteSlug
 									'The web application firewall (WAF) is disabled because your site is in offline mode. <link>Learn more</link>'
 								),
 								{
-									// @ts-ignore - ExternalLink's children is not missing but it's provided by the createInterpolateElement above.
-									link: <ExternalLink href="https://jetpack.com/support/offline-mode/" />,
+									link: <Link openInNewTab href="https://jetpack.com/support/offline-mode/" />,
 								}
 							) }
 						</Text>

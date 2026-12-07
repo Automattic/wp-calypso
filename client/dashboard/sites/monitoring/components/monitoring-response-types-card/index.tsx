@@ -99,13 +99,12 @@ export default function MonitoringResponseTypesCard( {
 		>
 			<VStack justify="space-between" expanded>
 				<Legend
-					chartId="response-types-chart"
+					shape="circle"
 					items={ mapDataForLegend( data ) }
 					className="dashboard-monitoring-card--legend"
 				/>
 				<HStack alignment="center">
 					<PieChart
-						chartId="response-types-chart"
 						thickness={ 0.3 }
 						gapScale={ 0.02 }
 						size={ 300 }

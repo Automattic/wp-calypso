@@ -1,6 +1,3 @@
-/**
- * @jest-environment jsdom
- */
 import { render } from '@testing-library/react';
 import { vi } from 'vitest';
 import { getEditorHistory } from '../../utils/editor-history';
@@ -48,7 +45,7 @@ describe( 'EditorHistoryBridge', () => {
 
 		expect( getEditorHistory() ).toBe( editorHistory );
 
-		// Cleared on unmount, so a callback firing after the chat closes takes
+		// Cleared on unmount, so a callback firing after the dock unmounts takes
 		// the whole-page path instead of driving a dead router.
 		unmount();
 		expect( getEditorHistory() ).toBeUndefined();

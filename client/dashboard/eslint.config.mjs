@@ -14,6 +14,13 @@ const snackbarMetaRestriction = {
 		'Setting `meta.snackbar` by hand drops the mutation’s `meta.statId`. Use `withSnackbar()` from app/snackbars/with-snackbar instead.',
 };
 
+const handWrittenNoticeRestriction = {
+	selector:
+		'Property[key.name=/^on(Success|Error)$/] CallExpression:matches([callee.name=/^create(Success|Error)Notice$/], [callee.property.name=/^create(Success|Error)Notice$/])',
+	message:
+		"Show mutation notices with `withSnackbar()` from app/snackbars/with-snackbar: callbacks passed to `mutate()` don't run if the component unmounts first. Its doc comment covers actions, ids, per-call-site notices and messages built from the result. Disable this rule only when another caller runs the same mutation through `mutateAsync()` and shows its own notice, or the notice waits for something after the mutation settles, and say which.",
+};
+
 export default defineConfig( [
 	...parent,
 	{
@@ -34,6 +41,7 @@ export default defineConfig( [
 								'calypso/data/*',
 								'!calypso/data/data-center',
 								'!calypso/data/php-versions',
+								// Allowed: calypso/lib/bilmur-spa/module
 								// Allowed: calypso/lib/explat
 								// Allowed: calypso/lib/color-scheme/* (leaf modules, not the barrel)
 								// Allowed: calypso/lib/interval/use-interval (temporary)
@@ -42,6 +50,9 @@ export default defineConfig( [
 								// Allowed: calypso/lib/wp
 								'!calypso/lib',
 								'calypso/lib/*',
+								'!calypso/lib/bilmur-spa',
+								'calypso/lib/bilmur-spa/*',
+								'!calypso/lib/bilmur-spa/module',
 								'!calypso/lib/color-scheme',
 								'!calypso/lib/explat',
 								'!calypso/lib/interval',
@@ -85,6 +96,8 @@ export default defineConfig( [
 								'!@automattic/components/src/logos',
 								'!@automattic/components/src/resurrected-welcome-modal',
 								'!@automattic/components/src/experience-control',
+								'!@automattic/components/src/static-site-import-progress',
+								'!@automattic/components/src/wordpress-wordmark',
 								'!@automattic/domain-search',
 								'!@automattic/domains-table',
 								'!@automattic/domains-table/src/utils/*',
@@ -224,7 +237,7 @@ export default defineConfig( [
 				},
 			],
 			'@tanstack/query/exhaustive-deps': 'error',
-			'no-restricted-syntax': [ 'error', snackbarMetaRestriction ],
+			'no-restricted-syntax': [ 'error', snackbarMetaRestriction, handWrittenNoticeRestriction ],
 		},
 	},
 	{
@@ -288,7 +301,7 @@ export default defineConfig( [
 			'agency/marketplace/referral-checkout/test/index.test.tsx',
 			'agency/sites/site/test/overview.test.tsx',
 			'app-dotcom/routes/sites/site/backups/test/index.test.tsx',
-			'app-dotcom/routes/sites/site/performance/test/layout.test.tsx',
+			'app-dotcom/routes/sites/site/domains/test/index.test.tsx',
 			'app-dotcom/routes/sites/site/settings/repositories/connect/test/index.test.tsx',
 			'app-dotcom/routes/sites/site/settings/repositories/manage/deployment/test/index.test.tsx',
 			'app/test/layout.test.tsx',
@@ -311,9 +324,7 @@ export default defineConfig( [
 			'me/billing-purchases/test/purchase-removed-notice.test.tsx',
 			'me/notifications-emails/subscription-settings/test/index.test.tsx',
 			'sites/activity/components/activity-logs-dataviews/test/index.test.tsx',
-			'sites/domains/test/index.test.tsx',
-			'sites/migration-overview/test/started-difm-content-info.test.tsx',
-			'sites/site-plans/test/index.test.tsx',
+			'sites/migration/components/started-difm-content-info/test/index.test.tsx',
 			'sites/staging-site/components/staging-site-delete-modal/test/index.test.tsx',
 		],
 		rules: {

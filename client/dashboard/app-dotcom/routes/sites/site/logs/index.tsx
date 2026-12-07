@@ -1,7 +1,6 @@
 import { HostingFeatures, LogType, type Site, type SiteSettings } from '@automattic/api-core';
 import { siteBySlugQuery, siteSettingsQuery } from '@automattic/api-queries';
 import { useSuspenseQuery } from '@tanstack/react-query';
-import { useSearch } from '@tanstack/react-router';
 import { createInterpolateElement } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
 import { useEffect, useState } from 'react';
@@ -19,7 +18,7 @@ import TimeMismatchNotice, {
 import SiteActivityLogsDataViews from '../../../../../sites/activity/components/activity-logs-dataviews';
 import { SitesNoticeArbiter } from '../../../../../sites/components/notice-arbiter';
 import { useDateRange } from '../../../../../sites/hooks/use-date-range';
-import HostingFeatureGatedWithCallout from '../../../../../sites/hosting-feature-gated-with-callout';
+import HostingFeatureGatedWithCallout from '../../../../../sites/hosting-features/components/hosting-feature-gated-with-callout';
 import { getLogsCalloutProps } from '../../../../../sites/logs/components/logs-callout';
 import SiteLogsDataViews from '../../../../../sites/logs/components/logs-dataviews';
 import { hasHostingFeature, hasPlanFeature } from '../../../../../utils/site-features';
@@ -90,7 +89,6 @@ function SiteLogsContent( {
 	);
 
 	const siteId = site.ID;
-	const activitySearchParams = useSearch( { strict: false } );
 	const showTimeMismatchNotice = useShouldShowTimeMismatchNotice( {
 		siteTime: gmtOffset,
 		siteId,
@@ -222,7 +220,6 @@ function SiteLogsContent( {
 							timezoneString={ timezoneString }
 							site={ site }
 							hasActivityLogsAccess={ hasActivityLogAccess }
-							searchParams={ activitySearchParams }
 						/>
 					) }
 				</CardBody>

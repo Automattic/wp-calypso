@@ -11,6 +11,7 @@ export const WPCOM_OPTION_KEYS = [
 	'reports',
 	'news_developer',
 	'ai_tips',
+	'wp_studio',
 	'scheduled_updates',
 ] as const;
 
@@ -29,6 +30,7 @@ export const WPCOM_TITLES: Record< WpcomOptionKey, string > = {
 	reports: __( 'Reports' ),
 	news_developer: __( 'Developer Newsletter' ),
 	ai_tips: __( 'AI Tips' ),
+	wp_studio: __( 'WordPress Studio' ),
 	scheduled_updates: __( 'Scheduled updates' ),
 };
 
@@ -42,6 +44,7 @@ export const WPCOM_DESCRIPTIONS: Record< WpcomOptionKey, string > = {
 	reports: __( 'Complimentary reports and updates regarding site performance and traffic.' ),
 	news_developer: __( 'A once-monthly roundup of notable news for WordPress developers.' ),
 	ai_tips: __( 'AI insights, breakthroughs, tips, and new feature highlights.' ),
+	wp_studio: __( 'WordPress Studio news, announcements, tips, and feature spotlights.' ),
 	scheduled_updates: __( 'Complimentary reports regarding scheduled plugin updates.' ),
 };
 

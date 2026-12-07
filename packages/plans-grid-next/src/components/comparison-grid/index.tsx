@@ -26,6 +26,7 @@ import useGridSize from '../../hooks/use-grid-size';
 import useHighlightAdjacencyMatrix from '../../hooks/use-highlight-adjacency-matrix';
 import { useManageTooltipToggle } from '../../hooks/use-manage-tooltip-toggle';
 import { useVisibleGridPlans } from '../../hooks/use-visible-grid-plans';
+import { withAiCreditsDescription } from '../../lib/ai-credits';
 import filterUnusedFeaturesObject from '../../lib/filter-unused-features-object';
 import getPlanFeaturesObject from '../../lib/get-plan-features-object';
 import PlanTypeSelector from '../plan-type-selector';
@@ -947,7 +948,8 @@ const FeatureGroup = ( {
 	};
 	plansLength: number;
 } ) => {
-	const { allFeaturesList, intent } = usePlansGridContext();
+	const { allFeaturesList, intent, showAiCredits } = usePlansGridContext();
+	const translate = useTranslate();
 	const [ firstSetOfFeatures ] = Object.keys( featureGroupMap );
 	const [ visibleFeatureGroups, setVisibleFeatureGroups ] = useState< string[] >( [
 		firstSetOfFeatures,
@@ -959,6 +961,8 @@ const FeatureGroup = ( {
 	const featureObjects = filterUnusedFeaturesObject(
 		visibleGridPlans,
 		getPlanFeaturesObject( allFeaturesList, features, ! hasTailoredFeatureList( intent ) )
+	).map( ( feature ) =>
+		showAiCredits ? withAiCreditsDescription( feature, translate ) : feature
 	);
 
 	const isHiddenInMobile = ! visibleFeatureGroups.includes( featureGroup.slug );
@@ -1235,6 +1239,7 @@ const WrappedComparisonGrid = ( {
 	reflectStorageSelectionInPlanPrices,
 	showSimplifiedBillingDescription,
 	showBillingDescriptionForIncreasedRenewalPrice,
+	showAiCredits,
 	...otherProps
 }: ComparisonGridExternalProps ) => {
 	const gridContainerRef = useRef< HTMLDivElement >( null );
@@ -1287,6 +1292,7 @@ const WrappedComparisonGrid = ( {
 				showBillingDescriptionForIncreasedRenewalPrice={
 					showBillingDescriptionForIncreasedRenewalPrice
 				}
+				showAiCredits={ showAiCredits }
 			>
 				<ComparisonGrid
 					intervalType={ intervalType }

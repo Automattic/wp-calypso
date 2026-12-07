@@ -5,16 +5,20 @@ import {
 	Button,
 	CheckboxControl,
 	TextControl,
+	__experimentalHStack as HStack,
 	__experimentalVStack as VStack,
 } from '@wordpress/components';
 import { sprintf, __ } from '@wordpress/i18n';
-import { useRef } from 'react';
+import { Badge } from '@wordpress/ui';
+import fastDeepEqual from 'fast-deep-equal/es6';
+import { useRef, useState } from 'react';
+import { NavigationBlocker } from '../../../app/navigation-blocker';
 import { withSnackbar } from '../../../app/snackbars/with-snackbar';
 import { ButtonStack } from '../../../components/button-stack';
 import { Card, CardBody } from '../../../components/card';
 import { SectionHeader } from '../../../components/section-header';
 import { Text } from '../../../components/text';
-import { DIRECTORY_NAMES } from '../lib';
+import { DIRECTORY_NAMES, getDirectoryStatusBadge } from '../lib';
 import LinkButton from '../link-button';
 import { getAvailableProducts, getAvailableServices, SELECTABLE_DIRECTORIES } from '../options';
 import TokenSelector from '../token-selector';
@@ -71,7 +75,10 @@ export default function PartnerDirectoryExpertiseContent( {
 		getDirectoryClientSamples,
 		setDirectoryClientSamples,
 	} = useExpertiseForm( { initialFormData } );
+	const [ savedFormData, setSavedFormData ] = useState( formData );
+	const isDirty = ! fastDeepEqual( formData, savedFormData );
 	const { validate, validationError, updateValidationError } = useExpertiseFormValidation();
+	const approvedBadge = getDirectoryStatusBadge( 'approved' );
 
 	const { mutate: submitApplication, isPending: isSubmitting } = useMutation(
 		withSnackbar( agencyPartnerDirectoryApplicationMutation( agency.id ), {
@@ -113,7 +120,10 @@ export default function PartnerDirectoryExpertiseContent( {
 				is_published: formData.isPublished,
 			},
 			{
-				onSuccess: ( updatedAgency ) => onSubmitSuccess?.( updatedAgency ),
+				onSuccess: ( updatedAgency ) => {
+					setSavedFormData( formData );
+					onSubmitSuccess?.( updatedAgency );
+				},
 				onError: () => onSubmitError?.(),
 			}
 		);
@@ -123,6 +133,7 @@ export default function PartnerDirectoryExpertiseContent( {
 
 	return (
 		<VStack ref={ contentRef } spacing={ 8 }>
+			<NavigationBlocker shouldBlock={ isDirty && ! isSubmitting } />
 			<Card>
 				<CardBody>
 					<VStack spacing={ 4 }>
@@ -183,17 +194,21 @@ export default function PartnerDirectoryExpertiseContent( {
 							</VStack>
 							<VStack spacing={ 2 }>
 								{ SELECTABLE_DIRECTORIES.map( ( directory ) => (
-									<CheckboxControl
-										key={ directory }
-										__nextHasNoMarginBottom
-										label={ DIRECTORY_NAMES[ directory ] }
-										checked={ isDirectorySelected( directory ) }
-										disabled={ isDirectoryApproved( directory ) }
-										onChange={ ( checked ) => {
-											setDirectorySelected( directory, checked );
-											updateValidationError( { directories: undefined, clientSites: undefined } );
-										} }
-									/>
+									<HStack key={ directory } justify="flex-start" expanded={ false }>
+										<CheckboxControl
+											__nextHasNoMarginBottom
+											label={ DIRECTORY_NAMES[ directory ] }
+											checked={ isDirectorySelected( directory ) }
+											disabled={ isDirectoryApproved( directory ) }
+											onChange={ ( checked ) => {
+												setDirectorySelected( directory, checked );
+												updateValidationError( { directories: undefined, clientSites: undefined } );
+											} }
+										/>
+										{ isDirectoryApproved( directory ) && (
+											<Badge intent={ approvedBadge.intent }>{ approvedBadge.label }</Badge>
+										) }
+									</HStack>
 								) ) }
 							</VStack>
 							{ validationError.directories && (

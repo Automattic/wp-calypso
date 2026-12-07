@@ -32,6 +32,7 @@ import {
 } from 'calypso/dashboard/app-dotcom/section';
 import { A4A_SIGNUP_PATHS } from 'calypso/dashboard/section';
 import isDashboardEnv from 'calypso/dashboard/utils/is-dashboard-env';
+import { a4aLink } from 'calypso/dashboard/utils/link';
 import { A4A_SIGNUP_URL, JETPACK_COM_A4A_LANDING_PAGE } from 'calypso/jetpack-cloud/constants';
 import wooDnaConfig from 'calypso/jetpack-connect/woo-dna-config';
 import { STEPPER_SECTION_DEFINITION } from 'calypso/landing/stepper/section';
@@ -76,7 +77,7 @@ import { LOCALE_SET } from 'calypso/state/action-types';
 import { createReduxStore } from 'calypso/state/create-store';
 import { setCurrentUser } from 'calypso/state/current-user/actions';
 import { setDocumentHeadLink, setDocumentHeadMeta } from 'calypso/state/document-head/actions';
-import { getDocumentHeadMeta } from 'calypso/state/document-head/selectors';
+import { getDocumentHeadMeta } from 'calypso/state/document-head/selectors/get-document-head-meta';
 import initialReducer from 'calypso/state/reducer';
 import { setStore } from 'calypso/state/redux-store';
 import { deserialize } from 'calypso/state/utils';
@@ -1003,6 +1004,31 @@ function getLegacyFlowLocale( requestPath ) {
 }
 
 /**
+ * wpcom sets `m1-` for a management session and `u1-<blogId>-` for one site's unsubscribe session.
+ * Only the prefix is matched here; the API checks the rest of the value on every request.
+ * @param {string} [subkey] The `subkey` cookie value
+ * @param {string} requestPath Request path under /subscriptions
+ * @returns {boolean} Whether a logged-out visitor with this cookie can open the path
+ */
+function canSubkeyOpenSubscriptionsPath( subkey, requestPath ) {
+	if ( ! subkey ) {
+		return false;
+	}
+
+	if ( subkey.startsWith( 'm1-' ) ) {
+		return true;
+	}
+
+	const blogId = /^u1-(\d+)-/.exec( subkey )?.[ 1 ];
+	if ( ! blogId ) {
+		return false;
+	}
+
+	const sitePath = `/subscriptions/site/${ blogId }`;
+	return requestPath === sitePath || requestPath.startsWith( `${ sitePath }/` );
+}
+
+/**
  * Defines wordpress.com (Calypso blue) routes only
  * @param {express.Application} app Express application
  */
@@ -1204,13 +1230,14 @@ function wpcomPages( app ) {
 	} );
 
 	app.get( [ '/subscriptions', '/subscriptions/*' ], function ( req, res, next ) {
-		if ( ( req.cookies.subkey || calypsoEnv !== 'production' ) && ! req.context.isLoggedIn ) {
-			// If the user is not logged in but has a subkey cookie, they are authorized to view old portal
-			return next();
-		}
-
-		// For users not logged in, redirect to the email login link page.
 		if ( ! req.context.isLoggedIn ) {
+			if (
+				calypsoEnv !== 'production' ||
+				canSubkeyOpenSubscriptionsPath( req.cookies.subkey, req.path )
+			) {
+				return next();
+			}
+
 			return res.redirect( 'https://wordpress.com/email-subscriptions' );
 		}
 
@@ -1482,6 +1509,16 @@ export default function pages() {
 
 	// Multi-site Dashboard (A4A) routing.
 	if ( isDashboardEnv() || calypsoEnv === 'a8c-for-agencies-development' ) {
+		// The raw query string is forwarded so encodings like `+` and repeated keys survive.
+		app.get( '/signup', ( req, res, next ) => {
+			if ( ! isAllowedA4ADashboardHostname( req.hostname ) ) {
+				return next();
+			}
+			const queryIndex = req.originalUrl.indexOf( '?' );
+			const search = queryIndex === -1 ? '' : req.originalUrl.slice( queryIndex );
+			res.redirect( 302, a4aLink( `/signup${ search }` ) );
+		} );
+
 		const a4aSignupSectionDefinition = sections.find(
 			( s ) => s.name === 'a8c-for-agencies-signup'
 		);

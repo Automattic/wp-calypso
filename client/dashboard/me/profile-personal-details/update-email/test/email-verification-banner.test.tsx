@@ -58,10 +58,7 @@ describe( '<EmailVerificationBanner>', () => {
 		expect( await screen.findByText( 'Verify your email' ) ).toBeVisible();
 
 		const scope = nock( 'https://public-api.wordpress.com' )
-			.post( '/rest/v1.1/me/settings', ( body ) => {
-				expect( body ).toEqual( expect.objectContaining( { user_email: 'pending@example.com' } ) );
-				return true;
-			} )
+			.post( '/rest/v1.1/me/settings', { user_email: 'pending@example.com' } )
 			.reply( 200, pendingSettings );
 
 		await user.click( screen.getByRole( 'button', { name: 'Resend email' } ) );
@@ -74,7 +71,7 @@ describe( '<EmailVerificationBanner>', () => {
 	test( 'confirms a pending resend that finishes after the banner has gone', async () => {
 		const user = userEvent.setup();
 
-		const { unmount } = render(
+		const { unmount, queryClient: client } = render(
 			<>
 				<EmailVerificationBanner userSettings={ pendingSettings } isEmailVerified />
 				<Snackbars />
@@ -86,7 +83,7 @@ describe( '<EmailVerificationBanner>', () => {
 		// Held open so the request is genuinely in flight at the point the banner goes away.
 		let deliverReply: () => void;
 		nock( 'https://public-api.wordpress.com' )
-			.post( '/rest/v1.1/me/settings', ( body ) => 'user_email' in body )
+			.post( '/rest/v1.1/me/settings', ( body ) => body?.user_email !== undefined )
 			.reply(
 				() =>
 					new Promise( ( resolve ) => {
@@ -99,7 +96,8 @@ describe( '<EmailVerificationBanner>', () => {
 		unmount();
 		deliverReply!();
 
-		render( <Snackbars /> );
+		// The app keeps one client for its whole life, so the request outlives the banner there.
+		render( <Snackbars />, { queryClient: client } );
 		await waitFor( () =>
 			expect( notificationSnackBar() ).toHaveTextContent( 'pending@example.com' )
 		);
@@ -165,7 +163,7 @@ describe( '<EmailVerificationBanner>', () => {
 		// The endpoint answers with the whole account, as it stood before the save below.
 		let deliverReply: () => void;
 		nock( 'https://public-api.wordpress.com' )
-			.post( '/rest/v1.1/me/settings', ( body ) => 'user_email' in body )
+			.post( '/rest/v1.1/me/settings', ( body ) => body?.user_email !== undefined )
 			.reply(
 				() =>
 					new Promise( ( resolve ) => {
@@ -209,7 +207,7 @@ describe( '<EmailVerificationBanner>', () => {
 		// Held open so the cancellation is still running while the resend is checked.
 		let deliverCancel: () => void;
 		nock( 'https://public-api.wordpress.com' )
-			.post( '/rest/v1.1/me/settings', ( body ) => 'user_email_change_pending' in body )
+			.post( '/rest/v1.1/me/settings', ( body ) => body?.user_email_change_pending !== undefined )
 			.reply(
 				() =>
 					new Promise( ( resolve ) => {
@@ -218,7 +216,7 @@ describe( '<EmailVerificationBanner>', () => {
 					} )
 			);
 		nock( 'https://public-api.wordpress.com' )
-			.post( '/rest/v1.1/me/settings', ( body ) => 'user_email' in body )
+			.post( '/rest/v1.1/me/settings', ( body ) => body?.user_email !== undefined )
 			.reply( 200, () => {
 				resendReached = true;
 				return pendingSettings;
@@ -281,10 +279,7 @@ describe( '<EmailVerificationBanner>', () => {
 		expect( await screen.findByText( 'Verify your email' ) ).toBeVisible();
 
 		const scope = nock( 'https://public-api.wordpress.com' )
-			.post( '/rest/v1.1/me/settings', ( body ) => {
-				expect( body ).toEqual( expect.objectContaining( { user_email_change_pending: false } ) );
-				return true;
-			} )
+			.post( '/rest/v1.1/me/settings', { user_email_change_pending: false } )
 			.reply( 200, { ...pendingSettings, user_email_change_pending: false } );
 
 		await user.click( screen.getByRole( 'button', { name: 'Cancel the pending email change' } ) );

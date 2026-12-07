@@ -37,7 +37,7 @@ import * as siteData from 'calypso/landing/stepper/hooks/use-site-data';
 import { ONBOARD_STORE, SITE_STORE } from 'calypso/landing/stepper/stores';
 import { goToCheckout, goToUnifiedCheckout } from 'calypso/landing/stepper/utils/checkout';
 import { recordTracksEvent } from 'calypso/lib/analytics/tracks';
-import { leaveCheckout } from 'calypso/my-sites/checkout/src/lib/leave-checkout';
+import { leaveCheckout } from 'calypso/my-sites/checkout/calypso-checkout-leave';
 import {
 	getCurrentUserId,
 	getCurrentUserJetpackVisibleSiteCount,
@@ -2087,7 +2087,7 @@ describe( 'Site Migration Flow', () => {
 				);
 				expect( checkoutUrl.searchParams.get( 'redirect_to' ) ).toBe( checkout.destination );
 				Object.assign( window.location, { href: checkoutUrl.href, search: checkoutUrl.search } );
-				leaveCheckout( { siteSlug: destination.siteSlug, tracksEvent: 'checkout_cancel' } );
+				leaveCheckout( { siteSlug: destination.siteSlug } );
 				expect( window.location.href ).toBe( cancelUrl.href );
 				window.location.search = '';
 				expect( window.location.assign ).not.toHaveBeenCalled();
@@ -2193,10 +2193,13 @@ describe( 'Site Migration Flow', () => {
 					const requested = vi.fn();
 					const configure = nock( 'https://public-api.wordpress.com' )
 						.post( '/wpcom/v2/sites/123/wordpress-migration/configure' )
-						.reply( ( uri, body, callback ) => {
-							requested();
-							respond = () => callback( null, [ 200, {} ] );
-						} );
+						.reply(
+							() =>
+								new Promise( ( resolve ) => {
+									requested();
+									respond = () => resolve( [ 200, {} ] );
+								} )
+						);
 					const { result, rerender } = renderHookWithProvider(
 						( { step } ) => siteMigrationFlow.useStepNavigation( step, vi.fn() ),
 						{

@@ -4,10 +4,8 @@
 // @ts-nocheck - TODO: Fix TypeScript issues
 import { convertResponseCartToRequestCart } from '@automattic/shopping-cart';
 import { render, screen } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
 import nock from 'nock';
 import { type Mock, vi } from 'vitest';
-import useCartKey from 'calypso/my-sites/checkout/use-cart-key';
 import { isMarketplaceProduct } from 'calypso/state/products-list/selectors';
 import { getPlansBySiteId } from 'calypso/state/sites/plans/selectors/get-plans-by-site';
 import { resetCheckoutStores } from '../lib/checkout-stores';
@@ -33,11 +31,11 @@ import {
 	mockSetCachedContactDetailsEndpoint,
 } from './util';
 import { MockCheckout } from './util/mock-checkout';
+import { setupUserNoPointerEvents } from './util/setup-user';
 import type { CartKey, ResponseCartProduct } from '@automattic/shopping-cart';
 import type { ContactDetailsType } from '@automattic/wpcom-checkout';
 
 vi.mock( 'calypso/state/sites/plans/selectors/get-plans-by-site' );
-vi.mock( 'calypso/my-sites/checkout/use-cart-key' );
 vi.mock( 'calypso/lib/analytics/utils/refresh-country-code-cookie-gdpr' );
 vi.mock( 'calypso/state/products-list/selectors/is-marketplace-product' );
 vi.mock( 'calypso/lib/navigate' );
@@ -56,6 +54,7 @@ describe( 'Checkout contact step extra tax fields', () => {
 	const initialCart = getBasicCart();
 	const defaultPropsForMockCheckout = {
 		initialCart,
+		cartKey: mainCartKey,
 	};
 
 	( getPlansBySiteId as Mock ).mockImplementation( () => ( {
@@ -72,7 +71,6 @@ describe( 'Checkout contact step extra tax fields', () => {
 
 	beforeEach( () => {
 		resetCheckoutStores();
-		( useCartKey as Mock ).mockImplementation( () => mainCartKey );
 		nock.cleanAll();
 		mockGetPaymentMethodsEndpoint( [] );
 		mockLogStashEndpoint();
@@ -224,7 +222,7 @@ describe( 'Checkout contact step extra tax fields', () => {
 					success: true,
 				}
 			);
-			const user = userEvent.setup();
+			const user = setupUserNoPointerEvents();
 			const cartChanges = { products: getCartProducts( product as TestProductType ) };
 
 			const setCart = vi.fn().mockImplementation( mockSetCartEndpoint );
@@ -280,7 +278,7 @@ describe( 'Checkout contact step extra tax fields', () => {
 			mockContactDetailsValidationEndpoint( product === 'plan' ? 'tax' : 'domain', {
 				success: true,
 			} );
-			const user = userEvent.setup();
+			const user = setupUserNoPointerEvents();
 			const cartChanges =
 				product === 'plan'
 					? { products: [ planWithoutDomain ] }
@@ -350,7 +348,7 @@ describe( 'Checkout contact step extra tax fields', () => {
 			mockContactDetailsValidationEndpoint( product === 'plan' ? 'tax' : 'domain', {
 				success: true,
 			} );
-			const user = userEvent.setup();
+			const user = setupUserNoPointerEvents();
 			const cartChanges =
 				product === 'plan'
 					? { products: [ planWithoutDomain ] }

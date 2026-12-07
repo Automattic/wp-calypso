@@ -5,7 +5,7 @@ import {
 	githubInstallationsQuery,
 } from '@automattic/api-queries';
 import { useQuery, useSuspenseQuery } from '@tanstack/react-query';
-import { useNavigate, useParams, useRouter, useSearch } from '@tanstack/react-router';
+import { useNavigate, useRouter, useSearch } from '@tanstack/react-router';
 import { Button } from '@wordpress/components';
 import { filterSortAndPaginate } from '@wordpress/dataviews';
 import { createInterpolateElement } from '@wordpress/element';
@@ -26,13 +26,12 @@ import {
 	DEFAULT_VIEW,
 	DEFAULT_LAYOUTS,
 } from '../../../../../../sites/deployments/dataviews/repository-views';
-import HostingFeatureGatedWithCallout from '../../../../../../sites/hosting-feature-gated-with-callout';
+import HostingFeatureGatedWithCallout from '../../../../../../sites/hosting-features/components/hosting-feature-gated-with-callout';
 import { hasHostingFeature } from '../../../../../../utils/site-features';
 import type { RenderModalProps, Action } from '@wordpress/dataviews';
 
-function RepositoriesList() {
+function RepositoriesList( { siteSlug }: { siteSlug: string } ) {
 	const router = useRouter();
-	const { siteSlug } = useParams( { strict: false } ) as { siteSlug: string };
 	const { data: site } = useSuspenseQuery( siteBySlugQuery( siteSlug ) );
 	const { error: githubInstallationsError, isLoading: isLoadingInstallations } = useQuery(
 		githubInstallationsQuery()
@@ -151,8 +150,7 @@ function RepositoriesList() {
 	);
 }
 
-function SiteRepositories() {
-	const { siteSlug } = useParams( { strict: false } ) as { siteSlug: string };
+function SiteRepositories( { siteSlug }: { siteSlug: string } ) {
 	const { data: site } = useSuspenseQuery( siteBySlugQuery( siteSlug ) );
 	const navigate = useNavigate();
 	const canConnect = hasHostingFeature( site, HostingFeatures.DEPLOYMENT );
@@ -193,7 +191,7 @@ function SiteRepositories() {
 					'Connect your GitHub repo directly to your WordPress.com site—with seamless integration, straightforward version control, and automated workflows.'
 				) }
 			>
-				<RepositoriesList />
+				<RepositoriesList siteSlug={ siteSlug } />
 			</HostingFeatureGatedWithCallout>
 		</PageLayout>
 	);

@@ -11,11 +11,10 @@ import { __ } from '@wordpress/i18n';
 import { useState } from 'react';
 import { useIntlLocale } from '../../../../../app/locale';
 import { PerformanceTrackerStop } from '../../../../../app/performance-tracking';
-import { siteRoute } from '../../../../../app/router/sites';
 import { PageHeader } from '../../../../../components/page-header';
 import PageLayout from '../../../../../components/page-layout';
 import { SitesNoticeArbiter } from '../../../../../sites/components/notice-arbiter';
-import HostingFeatureGatedWithCallout from '../../../../../sites/hosting-feature-gated-with-callout';
+import HostingFeatureGatedWithCallout from '../../../../../sites/hosting-features/components/hosting-feature-gated-with-callout';
 import { getMonitoringCalloutProps } from '../../../../../sites/monitoring/components/monitoring-callout';
 import MonitoringHttpResponsesCard from '../../../../../sites/monitoring/components/monitoring-http-responses-card';
 import {
@@ -99,7 +98,7 @@ function SiteMonitoringBody( {
 	);
 }
 
-export function SiteMonitoringContent( { siteSlug }: { siteSlug: string } ) {
+function SiteMonitoring( { siteSlug }: { siteSlug: string } ) {
 	const { data: site } = useQuery( siteBySlugQuery( siteSlug ) );
 	const locale = useIntlLocale();
 
@@ -148,11 +147,6 @@ export function SiteMonitoringContent( { siteSlug }: { siteSlug: string } ) {
 			</PageLayout>
 		</HostingFeatureGatedWithCallout>
 	);
-}
-
-function SiteMonitoring() {
-	const { siteSlug } = siteRoute.useParams();
-	return <SiteMonitoringContent siteSlug={ siteSlug } />;
 }
 
 export default SiteMonitoring;

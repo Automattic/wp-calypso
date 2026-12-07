@@ -6,17 +6,27 @@ interface BilmurSpa {
 	init( options: { beaconOrigin?: string } ): void;
 	startNavigation( routeName: string, routePath: string, navigationKey: object ): void;
 	completeNavigation( navigationKey: object ): void;
+	setRouteRegion( element: Element | null ): void;
 }
 
 type ImportModule = ( url: string ) => Promise< BilmurSpa >;
 
 const ONE_WEEK = 1000 * 60 * 60 * 24 * 7;
 
+// Manual cache-bust, to help with grabbing a new version before the weekly cycle.
+// Just increment this counter whenever a new version is needed.
+const MANUAL_COUNTER = 1;
+
 let bilmur: BilmurSpa | undefined;
+
+// The route region set through `setRouteRegion`.
+// We store the value here, so that it can passed once the module has loaded.
+let routeRegion: Element | null = null;
 
 // Normalize module URL to work with `import()`.
 function getModuleUrl() {
 	const url = new URL( config< string >( 'bilmur_spa_url' ), document.baseURI );
+	url.searchParams.set( 'i', String( MANUAL_COUNTER ) );
 	url.searchParams.set( 'w', String( Math.floor( Date.now() / ONE_WEEK ) ) );
 	return url.href;
 }
@@ -43,6 +53,9 @@ export function loadBilmurSpa(
 		.then( () => importModule( getModuleUrl() ) )
 		.then( ( module ) => {
 			module.init( { beaconOrigin: getBeaconOrigin() } );
+			if ( routeRegion ) {
+				module.setRouteRegion( routeRegion );
+			}
 			bilmur = module;
 		} )
 		.catch( () => {} );
@@ -59,6 +72,20 @@ export function startNavigation( routeName: string, routePath: string, navigatio
 export function completeNavigation( navigationKey: object ) {
 	try {
 		bilmur?.completeNavigation( navigationKey );
+	} catch {
+		// Same as above.
+	}
+}
+
+/**
+ * Sets the route region (the element that routes get rendered into), for clients where that
+ * element can get replaced while the app is running. It can be used as a callback ref.
+ * Clients whose element stays in place can mark it with `data-bilmur-route-region` instead.
+ */
+export function setRouteRegion( element: Element | null ) {
+	routeRegion = element;
+	try {
+		bilmur?.setRouteRegion( element );
 	} catch {
 		// Same as above.
 	}

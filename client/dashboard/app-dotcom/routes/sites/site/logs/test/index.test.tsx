@@ -22,7 +22,6 @@ import {
 	waitFor,
 } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import MockDate from 'mockdate';
 import nock from 'nock';
 import { Suspense } from 'react';
 import { vi } from 'vitest';
@@ -88,8 +87,8 @@ function mockPhpLogs( logs: unknown[], siteId = mockSiteId ) {
 		.get( `/wpcom/v2/sites/${ siteId }/hosting/error-logs` )
 		.query( true )
 		// Recorded on reply: nock runs query matchers before it compares the path.
-		.reply( 200, ( uri ) => {
-			queries.push( Object.fromEntries( new URL( uri, API_BASE ).searchParams ) );
+		.reply( 200, ( request: Request ) => {
+			queries.push( Object.fromEntries( new URL( request.url ).searchParams ) );
 			return { data: { total_results: logs.length, logs, scroll_id: null } };
 		} );
 	return queries;
@@ -360,7 +359,6 @@ describe( '<SiteLogs> feature callouts', () => {
 describe( '<SiteLogs> live site calendar ranges', () => {
 	afterEach( () => {
 		vi.useRealTimers();
-		MockDate.reset();
 	} );
 
 	test.each< {
@@ -419,7 +417,7 @@ describe( '<SiteLogs> live site calendar ranges', () => {
 	] )(
 		'keeps refresh enabled across $name',
 		async ( { now, start, startAfterTick, firstDay, ...settings } ) => {
-			MockDate.set( now );
+			vi.setSystemTime( now );
 			mockSiteAndSettings( settings );
 			const requests = mockPhpLogs( [] );
 			window.history.replaceState( { __TSR_index: 3 }, '', '/?keep=present' );
@@ -472,7 +470,7 @@ describe( '<SiteLogs> live site calendar ranges', () => {
 } );
 
 describe( '<SiteLogs> site calendar request bounds', () => {
-	afterEach( () => MockDate.reset() );
+	afterEach( () => vi.useRealTimers() );
 
 	test.each( [
 		{
@@ -503,7 +501,7 @@ describe( '<SiteLogs> site calendar request bounds', () => {
 			selectedBefore: '2025-03-10T03:59:59.000Z',
 		},
 	] )( 'keeps URL, picker and Activity requests aligned in $zone at $now', async ( bounds ) => {
-		MockDate.set( bounds.now );
+		vi.setSystemTime( bounds.now );
 		mockSiteAndSettings( { timezoneString: bounds.zone } );
 		window.history.replaceState(
 			{ __TSR_index: 3 },
@@ -597,8 +595,8 @@ describe( '<SiteLogs> site switches', () => {
 		return router;
 	}
 
-	beforeEach( () => MockDate.set( now * 1000 ) );
-	afterEach( () => MockDate.reset() );
+	beforeEach( () => vi.setSystemTime( now * 1000 ) );
+	afterEach( () => vi.useRealTimers() );
 
 	test.each( [
 		[ 'reachable', false ],
