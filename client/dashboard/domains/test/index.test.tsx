@@ -1,7 +1,13 @@
 /**
  * @vitest-environment jsdom
  */
-import { queryClient as apiQueryClient } from '@automattic/api-queries';
+import {
+	domainsQuery,
+	queryClient as apiQueryClient,
+	rawUserPreferencesQuery,
+	sitesQuery,
+} from '@automattic/api-queries';
+import { QueryClient } from '@tanstack/react-query';
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import nock from 'nock';
@@ -99,6 +105,19 @@ function mockApis( domains: unknown[], preferences = {} ) {
 	return { savedPreferences };
 }
 
+// Like the route loader, settle the page's data before it renders, so the page doesn't suspend
+// and the first test doesn't spend its `find*` timeout on a cold render behind the fallback.
+async function renderDomains(
+	queryClient = new QueryClient( { defaultOptions: { queries: { retry: false } } } )
+) {
+	await Promise.all( [
+		queryClient.ensureQueryData( domainsQuery() ),
+		queryClient.ensureQueryData( sitesQuery() ),
+		queryClient.ensureQueryData( rawUserPreferencesQuery() ),
+	] );
+	return render( <Domains />, { queryClient } );
+}
+
 const SAVED_CARDS_VIEW = {
 	'hosting-dashboard-dataviews-view-domains': { type: 'grid', titleField: 'domain', perPage: 12 },
 };
@@ -119,7 +138,7 @@ describe( '<Domains>', () => {
 	test( 'shows cards with their actions and no bulk selection by default', async () => {
 		mockApis( [ mockDomain( 1 ) ] );
 
-		render( <Domains /> );
+		await renderDomains();
 
 		const card = await screen.findByRole( 'group', { name: 'domain01.com' } );
 		expect( screen.queryByRole( 'table' ) ).not.toBeInTheDocument();
@@ -141,7 +160,7 @@ describe( '<Domains>', () => {
 			} ),
 		] );
 
-		render( <Domains /> );
+		await renderDomains();
 
 		const card = await screen.findByRole( 'group', { name: 'domain01.com' } );
 		expect( within( card ).getByText( 'Registered with us' ) ).toBeVisible();
@@ -158,7 +177,7 @@ describe( '<Domains>', () => {
 			)
 		);
 
-		render( <Domains /> );
+		await renderDomains();
 
 		await screen.findByRole( 'group', { name: 'domain00.com' } );
 		expect( screen.getAllByText( 'Domain name transfer' ) ).toHaveLength( 3 );
@@ -167,7 +186,7 @@ describe( '<Domains>', () => {
 	test( 'shows the type, not the primary address, on this all-sites list', async () => {
 		mockApis( [ mockDomain( 1, { primary_domain: true } ) ] );
 
-		render( <Domains /> );
+		await renderDomains();
 
 		const card = await screen.findByRole( 'group', { name: 'domain01.com' } );
 		expect( within( card ).getByText( 'Registered with us' ) ).toBeVisible();
@@ -180,7 +199,7 @@ describe( '<Domains>', () => {
 	test( 'offers the toolbar controls on the cards', async () => {
 		mockApis( mockDomains( 9 ) );
 
-		render( <Domains /> );
+		await renderDomains();
 
 		await screen.findByRole( 'group', { name: 'domain00.com' } );
 		expect( screen.getByRole( 'searchbox' ) ).toBeVisible();
@@ -197,7 +216,7 @@ describe( '<Domains>', () => {
 			} ),
 		] );
 
-		render( <Domains /> );
+		await renderDomains();
 
 		const card = await screen.findByRole( 'group', { name: 'domain01.com' } );
 		expect( within( card ).getByRole( 'button', { name: 'Renew' } ) ).toBeVisible();
@@ -216,7 +235,7 @@ describe( '<Domains>', () => {
 			SAVED_TABLE_VIEW
 		);
 
-		render( <Domains /> );
+		await renderDomains();
 
 		const table = await screen.findByRole( 'table' );
 		const expiredRow = within( table ).getByRole( 'row', { name: /domain01\.com/ } );
@@ -230,7 +249,7 @@ describe( '<Domains>', () => {
 	test( 'shows only cards, without the layout switch, for up to 8 domains', async () => {
 		mockApis( mockDomains( 8 ) );
 
-		render( <Domains /> );
+		await renderDomains();
 
 		await screen.findByRole( 'group', { name: 'domain00.com' } );
 		expect( domainNames() ).toHaveLength( 8 );
@@ -241,7 +260,7 @@ describe( '<Domains>', () => {
 	test( 'shows cards with the layout switch for 9 domains', async () => {
 		mockApis( mockDomains( 9 ) );
 
-		render( <Domains /> );
+		await renderDomains();
 
 		await screen.findByRole( 'group', { name: 'domain00.com' } );
 		expect( screen.queryByRole( 'table' ) ).not.toBeInTheDocument();
@@ -251,7 +270,7 @@ describe( '<Domains>', () => {
 	test( 'shows cards with the layout switch for 16 domains', async () => {
 		mockApis( mockDomains( 16 ) );
 
-		render( <Domains /> );
+		await renderDomains();
 
 		await screen.findByRole( 'group', { name: 'domain00.com' } );
 		expect( screen.queryByRole( 'table' ) ).not.toBeInTheDocument();
@@ -261,7 +280,7 @@ describe( '<Domains>', () => {
 	test( 'shows a table with the layout switch for 17 domains', async () => {
 		mockApis( mockDomains( 17 ) );
 
-		render( <Domains /> );
+		await renderDomains();
 
 		expect( await screen.findByRole( 'table' ) ).toBeVisible();
 		expect( screen.queryByRole( 'group', { name: 'domain00.com' } ) ).not.toBeInTheDocument();
@@ -271,7 +290,7 @@ describe( '<Domains>', () => {
 	test( 'keeps a saved table view and the layout switch for up to 8 domains', async () => {
 		mockApis( mockDomains( 8 ), SAVED_TABLE_VIEW );
 
-		render( <Domains /> );
+		await renderDomains();
 
 		expect( await screen.findByRole( 'table' ) ).toBeVisible();
 		expect( screen.getByRole( 'button', { name: 'Layout' } ) ).toBeVisible();
@@ -280,7 +299,7 @@ describe( '<Domains>', () => {
 	test( 'hides the layout switch for a saved view without a layout choice', async () => {
 		mockApis( mockDomains( 8 ), SAVED_CARDS_VIEW );
 
-		render( <Domains /> );
+		await renderDomains();
 
 		await screen.findByRole( 'group', { name: 'domain00.com' } );
 		expect( screen.queryByRole( 'button', { name: 'Layout' } ) ).not.toBeInTheDocument();
@@ -295,7 +314,7 @@ describe( '<Domains>', () => {
 				filters: [ { field: 'owner', operator: 'isAny', value: [ 'owned-by-me' ] } ],
 			},
 		} );
-		render( <Domains />, { queryClient: apiQueryClient } );
+		await renderDomains( apiQueryClient );
 
 		await screen.findByRole( 'table' );
 		await user.click( screen.getByRole( 'button', { name: 'Layout' } ) );
@@ -315,7 +334,7 @@ describe( '<Domains>', () => {
 		const { savedPreferences } = mockApis( mockDomains( 8 ), {
 			'hosting-dashboard-dataviews-layout-chosen-domains': true,
 		} );
-		render( <Domains />, { queryClient: apiQueryClient } );
+		await renderDomains( apiQueryClient );
 
 		await screen.findByRole( 'group', { name: 'domain00.com' } );
 		expect( screen.getByRole( 'button', { name: 'Layout' } ) ).toBeVisible();
@@ -334,7 +353,7 @@ describe( '<Domains>', () => {
 	test( 'keeps a saved cards view for 17 domains', async () => {
 		mockApis( mockDomains( 17 ), SAVED_CARDS_VIEW );
 
-		render( <Domains /> );
+		await renderDomains();
 
 		await screen.findByRole( 'group', { name: 'domain00.com' } );
 		expect( screen.queryByRole( 'table' ) ).not.toBeInTheDocument();
@@ -347,7 +366,7 @@ describe( '<Domains>', () => {
 			SAVED_CARDS_VIEW
 		);
 
-		render( <Domains /> );
+		await renderDomains();
 
 		await screen.findByRole( 'group', { name: 'domain00.com' } );
 		expect( domainNames() ).toHaveLength( 12 );
@@ -361,7 +380,7 @@ describe( '<Domains>', () => {
 			SAVED_CARDS_VIEW
 		);
 
-		render( <Domains /> );
+		await renderDomains();
 
 		await screen.findByRole( 'group', { name: 'domain12.com' } );
 		expect( domainNames() ).toEqual( [ 'domain12.com' ] );
@@ -370,7 +389,7 @@ describe( '<Domains>', () => {
 	test( 'applies the default owner filter to the cards', async () => {
 		mockApis( [ mockDomain( 1 ), mockDomain( 2, { current_user_is_owner: false } ) ] );
 
-		render( <Domains /> );
+		await renderDomains();
 
 		await screen.findByRole( 'group', { name: 'domain01.com' } );
 		expect( domainNames() ).toEqual( [ 'domain01.com' ] );
@@ -380,7 +399,7 @@ describe( '<Domains>', () => {
 		mockSearch.current = { search: 'no-such-domain' };
 		mockApis( [ mockDomain( 1 ) ] );
 
-		render( <Domains /> );
+		await renderDomains();
 
 		expect( await screen.findByText( 'No domains match your search' ) ).toBeVisible();
 		expect( domainNames() ).toHaveLength( 0 );
@@ -389,7 +408,7 @@ describe( '<Domains>', () => {
 	test( 'switches to a table with Settings and no actions menu, and tracks the change', async () => {
 		const user = userEvent.setup();
 		mockApis( mockDomains( 9 ) );
-		const { recordTracksEvent } = render( <Domains />, { queryClient: apiQueryClient } );
+		const { recordTracksEvent } = await renderDomains( apiQueryClient );
 
 		await user.click( await screen.findByRole( 'button', { name: 'Layout' } ) );
 		await user.click( await screen.findByRole( 'menuitemradio', { name: /table/i } ) );
@@ -407,7 +426,7 @@ describe( '<Domains>', () => {
 	test( 'records the layout an action was used from', async () => {
 		const user = userEvent.setup();
 		mockApis( [ mockDomain( 1 ) ] );
-		const { recordTracksEvent } = render( <Domains /> );
+		const { recordTracksEvent } = await renderDomains();
 
 		const card = await screen.findByRole( 'group', { name: 'domain01.com' } );
 		await user.click( within( card ).getByRole( 'button', { name: 'DNS' } ) );
@@ -429,7 +448,7 @@ describe( '<Domains>', () => {
 			},
 		} );
 
-		render( <Domains /> );
+		await renderDomains();
 
 		const table = await screen.findByRole( 'table' );
 		const headers = within( table ).getAllByRole( 'columnheader' );
@@ -452,7 +471,7 @@ describe( '<Domains>', () => {
 			}
 		);
 
-		render( <Domains /> );
+		await renderDomains();
 
 		await screen.findByRole( 'group', { name: 'domain00.com' } );
 		expect( domainNames() ).toHaveLength( 12 );
@@ -462,7 +481,7 @@ describe( '<Domains>', () => {
 		const user = userEvent.setup();
 		const { savedPreferences } = mockApis( mockDomains( 9 ) );
 		// `userPreferenceOptimisticMutation` writes to the API package's client.
-		render( <Domains />, { queryClient: apiQueryClient } );
+		await renderDomains( apiQueryClient );
 
 		await user.click( await screen.findByRole( 'button', { name: 'Layout' } ) );
 		await user.click( await screen.findByRole( 'menuitemradio', { name: /table/i } ) );
