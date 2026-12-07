@@ -282,6 +282,41 @@
 	padding-inline-end: 32px;
 }
 
+.discover-network__tags {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px;
+}
+
+.discover-network__tag {
+	padding: 2px 12px;
+	border: 1px solid var( --color-border-subtle );
+	border-radius: 24px;
+	background: var( --studio-gray-0 );
+	color: var( --color-text );
+	font-size: 0.875rem;
+	text-transform: capitalize;
+	cursor: pointer;
+
+	span {
+		margin-inline-end: 2px;
+		color: var( --color-text-subtle );
+	}
+
+	&:hover {
+		border-color: var( --color-primary );
+		color: var( --color-primary );
+	}
+}
+
+.discover-network__cta-compact {
+	margin: 0;
+	padding-block-start: 12px;
+	border-block-start: 1px solid var( --color-border-subtle );
+	color: var( --color-text-subtle );
+	font-size: 0.875rem;
+}
+
 .discover-network__meta {
 	color: var( --color-text-subtle );
 	text-transform: capitalize;
@@ -339,12 +374,18 @@
 
 /* Landing page */
 .layout__primary .discover-network-landing.main.is-full-width-layout {
-	max-inline-size: 1040px;
+	max-inline-size: none;
 	margin-inline: auto;
-	padding: 48px 24px 96px;
+	padding: 0 0 96px;
 
 	section + section {
 		margin-block-start: 72px;
+	}
+
+	section:not( .discover-network-landing__hero ) {
+		max-inline-size: 1040px;
+		margin-inline: auto;
+		padding-inline: 24px;
 	}
 
 	h1 {
@@ -364,13 +405,42 @@
 }
 
 .discover-network-landing__hero {
-	display: grid;
-	grid-template-columns: minmax( 0, 1fr ) minmax( 0, 1fr );
-	gap: 48px;
+	position: relative;
+	display: flex;
 	align-items: center;
+	inline-size: 100vw;
+	margin-inline: calc( 50% - 50vw );
+	min-block-size: 640px;
+	overflow: hidden;
+	background: var( --studio-gray-0 );
 
-	@media ( max-width: 800px ) {
-		grid-template-columns: minmax( 0, 1fr );
+	&::after {
+		content: '';
+		position: absolute;
+		inset: 0;
+		background: linear-gradient( to right, var( --studio-gray-0 ) 25%, transparent 70% );
+		pointer-events: none;
+
+		@media ( max-width: 800px ) {
+			background: linear-gradient( to bottom, var( --studio-gray-0 ) 40%, transparent );
+		}
+	}
+}
+
+.discover-network-landing__hero-copy {
+	position: relative;
+	z-index: 1;
+	inline-size: 100%;
+	max-inline-size: 1040px;
+	margin-inline: auto;
+	padding: 48px 24px;
+
+	> * {
+		max-inline-size: 520px;
+	}
+
+	.discover-network-landing__stats {
+		max-inline-size: none;
 	}
 }
 
@@ -387,11 +457,10 @@
 }
 
 .discover-network-landing__map {
+	position: absolute;
+	inset: 0;
 	inline-size: 100%;
-	aspect-ratio: 5 / 4;
-	border: 1px solid var( --color-border-subtle );
-	border-radius: 8px;
-	background: var( --studio-gray-0 );
+	block-size: 100%;
 
 	.discover-network-landing__edges line {
 		stroke: var( --studio-gray-10 );
@@ -429,34 +498,6 @@
 			filter: drop-shadow( 0 0 6px var( --studio-orange-50 ) );
 		}
 	}
-
-	.discover-network-landing__ghost {
-		line {
-			stroke: var( --color-primary );
-			stroke-width: 1.5px;
-			stroke-dasharray: 6 5;
-			vector-effect: non-scaling-stroke;
-		}
-
-		circle {
-			fill: var( --color-surface );
-			stroke: var( --color-primary );
-			stroke-width: 6;
-			stroke-dasharray: 20 14;
-		}
-
-		text {
-			fill: var( --color-primary );
-			font-size: 90px;
-			text-anchor: middle;
-		}
-
-		.discover-network-landing__ghost-label {
-			fill: var( --color-text );
-			font-size: 64px;
-			font-weight: 600;
-		}
-	}
 }
 
 .discover-network-landing__stats {
@@ -480,10 +521,20 @@
 	display: grid;
 	grid-template-columns: repeat( auto-fit, minmax( 220px, 1fr ) );
 	gap: 24px;
+}
+
+.discover-network-landing__card {
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+	padding: 24px;
+	border: 1px solid var( --color-border-subtle );
+	border-radius: 8px;
+	background: var( --color-surface );
 
 	h3 {
-		margin: 0 0 8px;
-		font-size: 1rem;
+		margin: 8px 0 0;
+		font-size: 1.25rem;
 	}
 
 	p {
@@ -491,18 +542,93 @@
 	}
 }
 
-.discover-network-landing__steps {
-	margin: 0;
-	padding-inline-start: 20px;
-	display: grid;
+.discover-network-landing__avatars {
+	display: flex;
+	padding-inline-start: 10px;
+
+	img {
+		inline-size: 40px;
+		block-size: 40px;
+		margin-inline-start: -10px;
+		border: 2px solid var( --color-surface );
+		border-radius: 50%;
+		background: var( --studio-gray-5 );
+		object-fit: cover;
+	}
+}
+
+.discover-network-landing__topics {
+	display: flex;
+	flex-wrap: wrap;
 	gap: 8px;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+
+	li {
+		display: flex;
+		align-items: center;
+		gap: 8px;
+		margin: 0;
+		padding: 8px 16px;
+		border: 1px solid var( --color-border-subtle );
+		border-radius: 24px;
+		text-transform: capitalize;
+	}
+
+	strong {
+		color: var( --color-text-subtle );
+		font-weight: 400;
+	}
+}
+
+.discover-network-landing__steps {
+	display: grid;
+	grid-template-columns: repeat( auto-fit, minmax( 220px, 1fr ) );
+	gap: 24px;
+	margin: 24px 0 0;
+	padding: 0;
+	list-style: none;
+	counter-reset: step;
+
+	li {
+		display: flex;
+		flex-direction: column;
+		gap: 8px;
+		counter-increment: step;
+
+		&::before {
+			content: counter( step );
+			display: grid;
+			place-items: center;
+			inline-size: 40px;
+			block-size: 40px;
+			border-radius: 50%;
+			background: var( --color-primary );
+			color: var( --color-text-inverted );
+			font-weight: 600;
+		}
+	}
+
+	strong {
+		font-size: 1.25rem;
+	}
+
+	span {
+		color: var( --color-text-subtle );
+	}
 }
 
 .discover-network-landing__final {
-	padding: 40px;
+	padding: 56px 40px;
 	border-radius: 8px;
-	background: var( --studio-gray-0 );
+	background: var( --studio-gray-90 );
+	color: var( --color-text-inverted );
 	text-align: center;
+
+	h2 {
+		font-size: 2.25rem;
+	}
 
 	.discover-network-landing__actions {
 		justify-content: center;
@@ -510,6 +636,7 @@
 
 	p {
 		margin-block-end: 24px !important;
+		opacity: 0.8;
 	}
 }
 
@@ -558,10 +685,11 @@
 	line {
 		stroke: var( --studio-orange-40 );
 		vector-effect: non-scaling-stroke;
-		stroke-width: 3px;
+		stroke-width: 1.5px;
 		stroke-linecap: round;
-		stroke-dasharray: 18 10;
-		filter: drop-shadow( 0 0 8px var( --studio-orange-30 ) );
+		stroke-dasharray: 5 5;
+		opacity: 0.8;
+		filter: drop-shadow( 0 0 2px var( --studio-orange-30 ) );
 		animation: discover-network-blaze-flow 1s linear infinite;
 	}
 
@@ -576,7 +704,7 @@
 
 	text {
 		fill: var( --color-text-inverted );
-		font-size: 14px;
+		font-size: 11px;
 		font-weight: 600;
 		text-anchor: middle;
 	}
@@ -584,7 +712,7 @@
 
 @keyframes discover-network-blaze-flow {
 	to {
-		stroke-dashoffset: -28;
+		stroke-dashoffset: -10;
 	}
 }
 

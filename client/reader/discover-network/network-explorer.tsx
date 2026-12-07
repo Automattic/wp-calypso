@@ -552,8 +552,8 @@ export function NetworkExplorer( { snapshot }: { snapshot: NetworkSnapshot } ) {
 												( blaze.source.y + blaze.teaser.y ) / 2
 											}) scale(${ nodeScale })` }
 										>
-											<rect x="-44" y="-14" width="88" height="28" rx="14" />
-											<text y="5">{ translate( 'Blazed' ) }</text>
+											<rect x="-30" y="-10" width="60" height="20" rx="10" />
+											<text y="4">{ translate( 'Blazed' ) }</text>
 										</g>
 									</g>
 								) }
@@ -788,6 +788,12 @@ export function NetworkExplorer( { snapshot }: { snapshot: NetworkSnapshot } ) {
 					followSite( { feedUrl: site.url, source: 'discover-network' } );
 				} }
 				onSelect={ ( site ) => focusSite( site, 'pathway' ) }
+				onTopic={ ( name ) => {
+					const match = topics.find( ( item ) => item.name === name );
+					if ( match ) {
+						focusTopic( match );
+					}
+				} }
 			/>
 		</div>
 	);

@@ -32,6 +32,7 @@ interface Props {
 	isFollowing: boolean;
 	onFollow: ( site: NetworkSite ) => void;
 	onSelect: ( site: NetworkSite ) => void;
+	onTopic: ( name: string ) => void;
 }
 
 function SiteList( { sites, onSelect }: { sites: NetworkSite[]; onSelect: Props[ 'onSelect' ] } ) {
@@ -109,6 +110,29 @@ function BlazedPost( {
 	);
 }
 
+function CompactJoinCta() {
+	const translate = useTranslate();
+	const dispatch = useDispatch();
+
+	return (
+		<p className="discover-network__cta-compact">
+			{ translate( 'Where would your site sit?' ) }{ ' ' }
+			<a
+				href="/discover-our-network/join"
+				onClick={ () =>
+					dispatch(
+						recordReaderTracksEvent( 'calypso_reader_discover_network_cta_clicked', {
+							action: 'compact_join',
+						} )
+					)
+				}
+			>
+				{ translate( 'Join the network' ) }
+			</a>
+		</p>
+	);
+}
+
 function JoinNetworkCta() {
 	const translate = useTranslate();
 	const dispatch = useDispatch();
@@ -170,6 +194,7 @@ export function NetworkSitePanel( {
 	isFollowing,
 	onFollow,
 	onSelect,
+	onTopic,
 }: Props ) {
 	const translate = useTranslate();
 
@@ -228,7 +253,19 @@ export function NetworkSitePanel( {
 						</Button>
 					) }
 					<h2>{ site.name }</h2>
-					<p className="discover-network__meta">{ site.cats.join( ' · ' ) }</p>
+					<div className="discover-network__tags">
+						{ site.cats.map( ( cat ) => (
+							<button
+								key={ cat }
+								type="button"
+								className="discover-network__tag"
+								onClick={ () => onTopic( cat ) }
+							>
+								<span aria-hidden="true">#</span>
+								{ cat }
+							</button>
+						) ) }
+					</div>
 					{ site.sample.title && (
 						<p>
 							<a href={ site.sample.url } target="_blank" rel="noreferrer">
@@ -298,7 +335,8 @@ export function NetworkSitePanel( {
 						<SiteList sites={ suggestions } onSelect={ onSelect } />
 					</VStack>
 				) }
-			{ mode === 'details' && ! showBlazed && ! isLoggedIn && <JoinNetworkCta /> }
+			{ mode === 'details' && ! showBlazed && ! isLoggedIn && ! site && <JoinNetworkCta /> }
+			{ mode === 'details' && ! showBlazed && ! isLoggedIn && site && <CompactJoinCta /> }
 		</aside>
 	);
 }

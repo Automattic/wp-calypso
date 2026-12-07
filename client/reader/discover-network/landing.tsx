@@ -12,7 +12,7 @@ import './style.scss';
 
 const formatNumber = ( value: number ) => new Intl.NumberFormat( 'en' ).format( value );
 
-const MAP_RADIUS = 1900;
+const MAP_RADIUS = 2600;
 
 function MiniMap( { snapshot }: { snapshot: NetworkSnapshot } ) {
 	const translate = useTranslate();
@@ -42,7 +42,7 @@ function MiniMap( { snapshot }: { snapshot: NetworkSnapshot } ) {
 		const nodes = snapshot.sites
 			.filter( ( site ) => Math.hypot( site.x - cx, site.y - cy ) < MAP_RADIUS )
 			.sort( ( a, b ) => ( b.followers ?? 0 ) - ( a.followers ?? 0 ) )
-			.slice( 0, 230 );
+			.slice( 0, 520 );
 		const byId = new Map( nodes.map( ( site ) => [ site.id, site ] ) );
 		const edges: Array< { key: string; a: NetworkSite; b: NetworkSite } > = [];
 		const seen = new Set< string >();
@@ -56,27 +56,21 @@ function MiniMap( { snapshot }: { snapshot: NetworkSnapshot } ) {
 				}
 			}
 		}
-		const featured = nodes.slice( 0, 14 );
+		const featured = nodes.slice( 0, 26 );
 		const blaze = edges.find(
 			( edge ) => featured.includes( edge.a ) || featured.includes( edge.b )
 		);
-		const ghost = { x: cx, y: cy };
-		const neighbours = [ ...nodes ]
-			.sort(
-				( a, b ) =>
-					Math.hypot( a.x - ghost.x, a.y - ghost.y ) - Math.hypot( b.x - ghost.x, b.y - ghost.y )
-			)
-			.slice( 0, 5 );
-		return { cx, cy, nodes, edges, featured, blaze, ghost, neighbours };
+		return { cx, cy, nodes, edges, featured, blaze };
 	}, [ snapshot ] );
 
-	const { cx, cy, nodes, edges, featured, blaze, ghost, neighbours } = map;
+	const { cx, cy, nodes, edges, featured, blaze } = map;
 	const isFeatured = new Set( featured.map( ( site ) => site.id ) );
 
 	return (
 		<svg
 			className="discover-network-landing__map"
-			viewBox={ `${ cx - MAP_RADIUS } ${ cy - MAP_RADIUS * 0.8 } ${ MAP_RADIUS * 2 } ${ MAP_RADIUS * 1.6 }` }
+			viewBox={ `${ cx - MAP_RADIUS * 2.6 * 0.6 } ${ cy - MAP_RADIUS } ${ MAP_RADIUS * 2.6 } ${ MAP_RADIUS * 2 }` }
+			preserveAspectRatio="xMidYMid slice"
 			role="img"
 			aria-label={ translate( 'A map of connected WordPress.com sites' ) }
 		>
@@ -92,7 +86,7 @@ function MiniMap( { snapshot }: { snapshot: NetworkSnapshot } ) {
 			</g>
 			{ ! reduceMotion &&
 				edges.slice( 0, 36 ).map( ( { key, a, b }, i ) => (
-					<circle key={ `t-${ key }` } r={ 12 } className="discover-network-landing__traffic">
+					<circle key={ `t-${ key }` } r={ 16 } className="discover-network-landing__traffic">
 						<animateMotion
 							dur={ `${ 3 + ( i % 5 ) }s` }
 							begin={ `-${ i % 6 }s` }
@@ -121,36 +115,24 @@ function MiniMap( { snapshot }: { snapshot: NetworkSnapshot } ) {
 				{ nodes
 					.filter( ( site ) => ! isFeatured.has( site.id ) )
 					.map( ( site ) => (
-						<circle key={ site.id } cx={ site.x } cy={ site.y } r={ 17 } />
+						<circle key={ site.id } cx={ site.x } cy={ site.y } r={ 24 } />
 					) ) }
 			</g>
 			{ featured.map( ( site ) => (
 				<g key={ site.id } transform={ `translate(${ site.x } ${ site.y })` }>
-					<circle r={ 52 } className="discover-network-landing__ring" />
+					<circle r={ 64 } className="discover-network-landing__ring" />
 					{ site.icon && (
 						<image
 							href={ site.icon }
-							x={ -46 }
-							y={ -46 }
-							width={ 92 }
-							height={ 92 }
+							x={ -57 }
+							y={ -57 }
+							width={ 114 }
+							height={ 114 }
 							clipPath="url(#discover-network-landing-avatar)"
 						/>
 					) }
 				</g>
 			) ) }
-			<g className="discover-network-landing__ghost">
-				{ neighbours.map( ( site ) => (
-					<line key={ site.id } x1={ ghost.x } y1={ ghost.y } x2={ site.x } y2={ site.y } />
-				) ) }
-				<circle cx={ ghost.x } cy={ ghost.y } r={ 70 } />
-				<text x={ ghost.x } y={ ghost.y + 20 }>
-					+
-				</text>
-				<text x={ ghost.x } y={ ghost.y + 130 } className="discover-network-landing__ghost-label">
-					{ translate( 'Your site' ) }
-				</text>
-			</g>
 		</svg>
 	);
 }
@@ -168,6 +150,45 @@ export function JoinNetwork() {
 			} )
 		);
 
+	const benefits = [
+		{
+			title: translate( 'Be found by related sites' ),
+			body: translate(
+				'Your site is placed next to others writing about your topics, so their readers can find you.'
+			),
+		},
+		{
+			title: translate( 'Grow your followers' ),
+			body: translate(
+				'Readers follow you from Discover and the Reader with one click, with no extra setup.'
+			),
+		},
+		{
+			title: translate( 'Get recommended' ),
+			body: translate(
+				'The more related sites link to and recommend you, the more visible you become across the network.'
+			),
+		},
+		{
+			title: translate( 'Boost your best posts' ),
+			body: translate(
+				'Promote your content across the network with Blaze, with a free allowance every month.'
+			),
+		},
+	];
+
+	const topicCounts = useMemo( () => {
+		const counts = new Map< string, number >();
+		for ( const site of data?.sites ?? [] ) {
+			for ( const cat of site.cats ) {
+				counts.set( cat, ( counts.get( cat ) ?? 0 ) + 1 );
+			}
+		}
+		return [ ...counts ]
+			.map( ( [ name, count ] ) => ( { name, count } ) )
+			.sort( ( a, b ) => b.count - a.count );
+	}, [ data ] );
+
 	const followers =
 		data?.sites.reduce( ( total, site ) => total + ( site.followers ?? 0 ), 0 ) ?? 0;
 
@@ -175,7 +196,8 @@ export function JoinNetwork() {
 		<Main fullWidthLayout className="discover-network-landing">
 			<DocumentHead title={ translate( 'Join the WordPress.com network' ) } />
 			<section className="discover-network-landing__hero">
-				<div>
+				{ data && <MiniMap snapshot={ data } /> }
+				<div className="discover-network-landing__hero-copy">
 					<h1>{ translate( 'Plug your site into the WordPress.com network' ) }</h1>
 					<p className="discover-network-landing__lede">
 						{ translate(
@@ -227,62 +249,73 @@ export function JoinNetwork() {
 						</div>
 					) }
 				</div>
-				{ data && <MiniMap snapshot={ data } /> }
 			</section>
 
 			<section>
 				<h2>{ translate( 'What being in the network does for you' ) }</h2>
 				<div className="discover-network-landing__grid">
-					<div>
-						<h3>{ translate( 'Be found by related sites' ) }</h3>
-						<p>
-							{ translate(
-								'Your site is placed next to others writing about your topics, so their readers can find you.'
-							) }
-						</p>
-					</div>
-					<div>
-						<h3>{ translate( 'Grow your followers' ) }</h3>
-						<p>
-							{ translate(
-								'Readers follow you from Discover and the Reader with one click, with no extra setup.'
-							) }
-						</p>
-					</div>
-					<div>
-						<h3>{ translate( 'Get recommended' ) }</h3>
-						<p>
-							{ translate(
-								'The more related sites link to and recommend you, the more visible you become across the network.'
-							) }
-						</p>
-					</div>
-					<div>
-						<h3>{ translate( 'Boost your best posts' ) }</h3>
-						<p>
-							{ translate(
-								'Promote your content across the network with Blaze, with a free allowance every month.'
-							) }
-						</p>
-					</div>
+					{ benefits.map( ( benefit, index ) => (
+						<div key={ benefit.title } className="discover-network-landing__card">
+							<div className="discover-network-landing__avatars">
+								{ ( data?.sites ?? [] )
+									.filter( ( site ) => site.icon )
+									.slice( index * 5, index * 5 + 5 )
+									.map( ( site ) => (
+										<img key={ site.id } src={ site.icon ?? '' } alt="" loading="lazy" />
+									) ) }
+							</div>
+							<h3>{ benefit.title }</h3>
+							<p>{ benefit.body }</p>
+						</div>
+					) ) }
 				</div>
 			</section>
 
+			{ data && (
+				<section>
+					<h2>{ translate( 'Writing about everything' ) }</h2>
+					<p className="discover-network-landing__lede">
+						{ translate(
+							'Sites on the network cover every topic, so there is a community for yours.'
+						) }
+					</p>
+					<ul className="discover-network-landing__topics">
+						{ topicCounts.map( ( topic ) => (
+							<li key={ topic.name }>
+								<span>{ topic.name }</span>
+								<strong>{ formatNumber( topic.count ) }</strong>
+							</li>
+						) ) }
+					</ul>
+				</section>
+			) }
+
 			<section>
 				<h2>{ translate( 'Hosted on WordPress.com, fully connected' ) }</h2>
-				<p>
+				<p className="discover-network-landing__lede">
 					{ translate(
 						'You can connect a site hosted elsewhere with Jetpack, but sites hosted on WordPress.com are part of the network by default and get every network benefit.'
 					) }
 				</p>
 				<ol className="discover-network-landing__steps">
-					<li>{ translate( 'Move your existing site over, or start a new one.' ) }</li>
 					<li>
-						{ translate(
-							'Your site appears on the map, grouped with the topics you write about.'
-						) }
+						<strong>{ translate( 'Bring your site' ) }</strong>
+						<span>{ translate( 'Move your existing site over, or start a new one.' ) }</span>
 					</li>
-					<li>{ translate( 'Readers and related sites start finding and following you.' ) }</li>
+					<li>
+						<strong>{ translate( 'Find your place' ) }</strong>
+						<span>
+							{ translate(
+								'Your site appears on the map, grouped with the topics you write about.'
+							) }
+						</span>
+					</li>
+					<li>
+						<strong>{ translate( 'Get discovered' ) }</strong>
+						<span>
+							{ translate( 'Readers and related sites start finding and following you.' ) }
+						</span>
+					</li>
 				</ol>
 			</section>
 
