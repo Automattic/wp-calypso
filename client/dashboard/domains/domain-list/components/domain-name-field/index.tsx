@@ -1,7 +1,6 @@
 import { DomainStatus, DomainSubtype } from '@automattic/api-core';
 import config from '@automattic/calypso-config';
 import { Link, useMatches } from '@tanstack/react-router';
-import { Tooltip } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
 import { Stack } from '@wordpress/ui';
 import { useAnalytics } from '../../../../app/analytics';
@@ -9,6 +8,7 @@ import { domainOverviewRoute } from '../../../../app-dotcom/routes/domains/domai
 import { domainTransferRoute } from '../../../../app-dotcom/routes/domains/domain/transfer/route';
 import { siteDomainsRoute } from '../../../../app-dotcom/routes/sites/site/domains/route';
 import { siteOverviewRoute } from '../../../../app-dotcom/routes/sites/site/route';
+import { Infotip } from '../../../../components/infotip';
 import { Text } from '../../../../components/text';
 import { getDomainTypeLabel } from '../../../../utils/domain';
 import { useIsDomainActivating } from '../../hooks/use-is-domain-activating';
@@ -17,19 +17,20 @@ import type { DomainSummary, Site } from '@automattic/api-core';
 
 export function PrimaryDomainBadge() {
 	return (
-		<Tooltip text={ __( 'The address people see when visiting your site.' ) }>
+		<Infotip
+			title={ __( 'Primary site address' ) }
+			description={ __( 'The address people see when visiting your site.' ) }
+		>
 			<span
 				style={ {
 					...textOverflowStyles,
 					color: 'var(--dashboard__foreground-color-success)',
 					fontWeight: 'normal',
-					textDecoration: 'underline',
-					textDecorationStyle: 'dotted',
 				} }
 			>
 				{ __( 'Primary site address' ) }
 			</span>
-		</Tooltip>
+		</Infotip>
 	);
 }
 
@@ -77,26 +78,34 @@ export const DomainNameField = ( {
 			? domainTransferRoute.fullPath
 			: domainOverviewRoute.fullPath;
 
-	const content = (
-		<Stack direction="column">
-			<span style={ { ...textOverflowStyles, fontWeight: 500 } }>
-				{ /* Always mounted, even when empty, to dodge a Google Translate DOM crash (react/react#11538). */ }
-				<Text variant="muted" weight="inherit">
-					{ showWwwPrefix ? 'www.' : '' }
-				</Text>
-				{ value }
-			</span>
+	const name = (
+		<span style={ { ...textOverflowStyles, fontWeight: 500 } }>
+			{ /* Always mounted, even when empty, to dodge a Google Translate DOM crash (react/react#11538). */ }
+			<Text variant="muted" weight="inherit">
+				{ showWwwPrefix ? 'www.' : '' }
+			</Text>
+			{ value }
+		</span>
+	);
+	// Outside the link, which can't hold the badge's button.
+	const details = (
+		<>
 			{ isPrimaryBadgeShown && <PrimaryDomainBadge /> }
 			{ note && (
 				<Text variant="muted" style={ { ...textOverflowStyles, fontWeight: 'normal' } }>
 					{ note }
 				</Text>
 			) }
-		</Stack>
+		</>
 	);
 
 	if ( ! domain.subscription_id ) {
-		return content;
+		return (
+			<Stack direction="column">
+				{ name }
+				{ details }
+			</Stack>
+		);
 	}
 
 	const currentRoute = matches[ matches.length - 1 ];
@@ -112,18 +121,21 @@ export const DomainNameField = ( {
 	};
 
 	return (
-		<Link
-			to={ href }
-			params={ { siteSlug, domainName: domain.domain } }
-			search={ searchParams() }
-			onClick={ () =>
-				recordTracksEvent( 'calypso_dashboard_domains_domain_name_clicked', {
-					domain: domain.domain,
-					site_id: domain.blog_id,
-				} )
-			}
-		>
-			{ content }
-		</Link>
+		<Stack direction="column">
+			<Link
+				to={ href }
+				params={ { siteSlug, domainName: domain.domain } }
+				search={ searchParams() }
+				onClick={ () =>
+					recordTracksEvent( 'calypso_dashboard_domains_domain_name_clicked', {
+						domain: domain.domain,
+						site_id: domain.blog_id,
+					} )
+				}
+			>
+				{ name }
+			</Link>
+			{ details }
+		</Stack>
 	);
 };

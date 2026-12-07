@@ -1,12 +1,12 @@
 import {
 	__experimentalText as Text,
 	__experimentalHStack as HStack,
-	Tooltip,
 } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
 import { Badge, Link, Stack } from '@wordpress/ui';
 import { useMemo } from 'react';
 import { useLocale } from '../../../app/locale';
+import { Infotip } from '../../../components/infotip';
 import RouterLink from '../../../components/router-link';
 import TimeSince from '../../../components/time-since';
 import { BranchDisplay } from '../components/branch-display';
@@ -165,8 +165,9 @@ export function useFields( {
 				},
 				render: ( { item } ) => (
 					<div>
-						<Tooltip
-							text={ getDeploymentTimeTooltipText(
+						<Infotip
+							title={ __( 'Date' ) }
+							description={ getDeploymentTimeTooltipText(
 								locale,
 								item.completed_on,
 								item.created_on,
@@ -174,7 +175,7 @@ export function useFields( {
 							) }
 						>
 							<TimeSince timestamp={ item.created_on } hideTitle />
-						</Tooltip>
+						</Infotip>
 					</div>
 				),
 			},

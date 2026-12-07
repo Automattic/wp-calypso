@@ -589,10 +589,10 @@ describe( '<SiteDomainsScreen>', () => {
 
 		expect( await screen.findByText( 'Preparing your new domain name' ) ).toBeVisible();
 		expect( screen.getByText( 'Activating' ) ).toBeVisible();
-		expect( screen.getByRole( 'img', { name: 'Can take up to 15 minutes' } ) ).toBeVisible();
+		expect( screen.getByRole( 'button', { name: 'Activating' } ) ).toBeVisible();
 	} );
 
-	test( 'shows the activation time when hovering the activating status', async () => {
+	test( 'shows the activation time when hovering the icon after the activating status', async () => {
 		nock.cleanAll();
 		mockApis( {
 			domains: [ { ...domain, primary_domain: false }, defaultAddressDomain ],
@@ -602,9 +602,11 @@ describe( '<SiteDomainsScreen>', () => {
 
 		render( <SiteDomainsScreen siteSlug={ site.slug } />, { user: ownerUser } );
 
-		await user.hover( await screen.findByText( 'Activating' ) );
+		await user.hover( await screen.findByRole( 'button', { name: 'Activating' } ) );
 
-		expect( await screen.findByRole( 'tooltip' ) ).toHaveTextContent( 'Can take up to 15 minutes' );
+		expect( await screen.findByRole( 'dialog', { name: 'Activating' } ) ).toHaveTextContent(
+			'Can take up to 15 minutes'
+		);
 	} );
 
 	test( 'shows a new domain as activating while it is set as the primary address', async () => {
@@ -625,7 +627,7 @@ describe( '<SiteDomainsScreen>', () => {
 
 		expect( await screen.findByText( 'Preparing your new domain name' ) ).toBeVisible();
 		expect( screen.getByText( 'Activating' ) ).toBeVisible();
-		expect( screen.getByRole( 'img', { name: 'Can take up to 15 minutes' } ) ).toBeVisible();
+		expect( screen.getByRole( 'button', { name: 'Activating' } ) ).toBeVisible();
 	} );
 
 	test( 'shows a working domain as active while the backend still reports it as pending primary', async () => {
