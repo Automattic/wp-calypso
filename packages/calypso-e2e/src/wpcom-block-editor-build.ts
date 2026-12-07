@@ -37,11 +37,16 @@ export function resolveWpcomBlockEditorFile( distDir: string, url: string ): str
  *
  * A file the build lacks still loads from widgets.wp.com, and says so in the log.
  *
+ * Each file served is also recorded in `recordDir`, one file per worker, so the run
+ * can tell afterwards whether it tested the build at all: see
+ * `readWpcomBlockEditorFilesServed`.
+ *
  * Returns the teardown for the route.
  */
 export async function serveWpcomBlockEditorBuild(
 	context: BrowserContext,
-	distDir: string
+	distDir: string,
+	recordDir: string
 ): Promise< () => Promise< void > > {
 	const serve = async ( route: Route ) => {
 		const url = route.request().url();
@@ -53,12 +58,10 @@ export async function serveWpcomBlockEditorBuild(
 			return route.fallback();
 		}
 
-		console.log(
-			`[wpcom-block-editor] Served from the local build: ${ url } => ${ path.relative(
-				distDir,
-				file
-			) }`
-		);
+		const name = path.relative( distDir, file );
+		console.log( `[wpcom-block-editor] Served from the local build: ${ url } => ${ name }` );
+		fs.mkdirSync( recordDir, { recursive: true } );
+		fs.appendFileSync( path.join( recordDir, `served-${ process.pid }.log` ), `${ name }\n` );
 		// The content type comes from the file extension.
 		await route.fulfill( { path: file, headers: { 'Access-Control-Allow-Origin': '*' } } );
 	};
@@ -67,4 +70,21 @@ export async function serveWpcomBlockEditorBuild(
 	return async () => {
 		await context.unroute( WPCOM_BLOCK_EDITOR_URL, serve ).catch( () => {} );
 	};
+}
+
+/**
+ * Lists the build files every worker served, each once and sorted, from the records
+ * `serveWpcomBlockEditorBuild` left in `recordDir`.
+ */
+export function readWpcomBlockEditorFilesServed( recordDir: string ): string[] {
+	if ( ! fs.existsSync( recordDir ) ) {
+		return [];
+	}
+
+	const names = fs
+		.readdirSync( recordDir )
+		.filter( ( file ) => file.endsWith( '.log' ) )
+		.flatMap( ( file ) => fs.readFileSync( path.join( recordDir, file ), 'utf8' ).split( '\n' ) )
+		.filter( Boolean );
+	return [ ...new Set( names ) ].sort();
 }

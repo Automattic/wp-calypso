@@ -87,7 +87,6 @@ import {
 	mayBeThrottled,
 	recordResponseThrottle,
 	registerThrottleActionHandler,
-	serveWpcomBlockEditorBuild,
 	throttleActionMessage,
 	throttleRefusalBody,
 	withDeadline,
@@ -108,6 +107,7 @@ import {
 import { useBlackboxTestKeyForCollect } from './blackbox-test-key';
 import { snoozeAccountRecoveryInterstitial } from './dashboard-helpers';
 import { getAccount } from './get-account';
+import { serveLocalBlockEditorBuild } from './wpcom-block-editor-build';
 
 // ID and feature class of the "Set up ChatGPT" sidebar campaign, live until 2026-11-24.
 const SIDEBAR_CAMPAIGN_JITM = 'wpcom_free_site_mcp_202610';
@@ -252,20 +252,6 @@ async function watchForThrottle( context: BrowserContext ): Promise< () => Promi
 		} )();
 		await withDeadline( drain, FLUSH_TIMEOUT ).catch( () => {} );
 	};
-}
-
-/**
- * Serves the wpcom-block-editor build in `WPCOM_BLOCK_EDITOR_DIST_DIR`, when set,
- * in place of the one on widgets.wp.com. Returns the teardown.
- */
-async function serveLocalBlockEditorBuild(
-	context: BrowserContext
-): Promise< () => Promise< void > > {
-	const distDir = envVariables.WPCOM_BLOCK_EDITOR_DIST_DIR;
-	if ( ! distDir ) {
-		return async () => {};
-	}
-	return serveWpcomBlockEditorBuild( context, distDir );
 }
 
 export const test = base.extend<

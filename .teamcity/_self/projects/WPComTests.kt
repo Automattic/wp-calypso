@@ -21,6 +21,7 @@ import jetbrains.buildServer.configs.kotlin.v2019_2.ParameterDisplay
 import jetbrains.buildServer.configs.kotlin.v2019_2.buildSteps.exec
 import jetbrains.buildServer.configs.kotlin.v2019_2.buildSteps.ScriptBuildStep
 import jetbrains.buildServer.configs.kotlin.v2019_2.matrix
+import jetbrains.buildServer.configs.kotlin.v2019_2.sameChain
 
 object WPComTests : Project({
 	id("WPComTests")
@@ -197,6 +198,7 @@ private object P2CalypsoAppsE2ETests : BuildType({
 				onDependencyFailure = FailureAction.FAIL_TO_START
 			}
 			artifacts {
+				buildRule = sameChain()
 				cleanDestination = true
 				artifactRules = "wpcom-block-editor.zip!/** => test/e2e/.artifacts/wpcom-block-editor"
 			}

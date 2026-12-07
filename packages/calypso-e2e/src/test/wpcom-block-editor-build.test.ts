@@ -2,7 +2,10 @@ import fs from 'fs';
 import os from 'os';
 import path from 'path';
 import { afterAll, beforeAll, describe, expect, test } from 'vitest';
-import { resolveWpcomBlockEditorFile } from '../wpcom-block-editor-build';
+import {
+	readWpcomBlockEditorFilesServed,
+	resolveWpcomBlockEditorFile,
+} from '../wpcom-block-editor-build';
 
 const BASE = 'https://widgets.wp.com/wpcom-block-editor/';
 
@@ -42,5 +45,35 @@ describe( 'resolveWpcomBlockEditorFile', function () {
 		[ 'a malformed escape', `${ BASE }%E0%A4%A.js` ],
 	] )( 'returns undefined for %s', function ( _name, url ) {
 		expect( resolveWpcomBlockEditorFile( distDir, url ) ).toBeUndefined();
+	} );
+} );
+
+describe( 'readWpcomBlockEditorFilesServed', function () {
+	let recordDir: string;
+
+	beforeAll( function () {
+		recordDir = fs.mkdtempSync( path.join( os.tmpdir(), 'wpcom-block-editor-served-' ) );
+	} );
+
+	afterAll( function () {
+		fs.rmSync( recordDir, { recursive: true, force: true } );
+	} );
+
+	// A run that never served a file has no record directory, and must read as zero.
+	test( 'returns nothing when no worker recorded a file', function () {
+		expect( readWpcomBlockEditorFilesServed( path.join( recordDir, 'missing' ) ) ).toEqual( [] );
+	} );
+
+	test( 'merges every worker’s records, each file once', function () {
+		fs.writeFileSync(
+			path.join( recordDir, 'served-1.log' ),
+			'wpcom.editor.min.js\ndefault.editor.min.js\n'
+		);
+		fs.writeFileSync( path.join( recordDir, 'served-2.log' ), 'default.editor.min.js\n' );
+
+		expect( readWpcomBlockEditorFilesServed( recordDir ) ).toEqual( [
+			'default.editor.min.js',
+			'wpcom.editor.min.js',
+		] );
 	} );
 } );
