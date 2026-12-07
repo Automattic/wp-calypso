@@ -76,7 +76,7 @@
 	},
 	"peerDependencies": {
 		"@wordpress/i18n": "^7.3.0",
-		"postcss": "^8.5.32",
+		"postcss": "^8.5.34",
 		"react": "^18.3.1 || ^19.0.0",
 		"react-dom": "^18.3.1 || ^19.0.0"
 	},
@@ -97,7 +97,7 @@
 		"@wordpress/i18n": "catalog:",
 		"msw": "^2.2.14",
 		"msw-storybook-addon": "^2.0.7",
-		"postcss": "^8.5.32",
+		"postcss": "^8.5.34",
 		"react": "^18.3.1 || ^19.0.0",
 		"react-dom": "^18.3.1 || ^19.0.0",
 		"react-redux": "^9.3.1",
