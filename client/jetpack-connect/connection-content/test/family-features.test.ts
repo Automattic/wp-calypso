@@ -16,14 +16,17 @@ const ALL_KEYS: FeatureCardKey[] = [
 ];
 
 describe( 'getFeatureCardData', () => {
-	test( 'returns a non-empty title and at least two bullets for every card key', () => {
+	test( 'returns a non-empty title and description for every card key', () => {
 		for ( const key of ALL_KEYS ) {
 			const data = getFeatureCardData( key );
 			expect( data.title.length ).toBeGreaterThan( 0 );
-			expect( data.bullets.length ).toBeGreaterThanOrEqual( 2 );
-			for ( const bullet of data.bullets ) {
-				expect( bullet.length ).toBeGreaterThan( 0 );
-			}
+			expect( data.description.length ).toBeGreaterThan( 0 );
+		}
+	} );
+
+	test( 'keeps every description in an audience-neutral voice', () => {
+		for ( const key of ALL_KEYS ) {
+			expect( getFeatureCardData( key ).description ).not.toMatch( /\byour\b/i );
 		}
 	} );
 
@@ -42,21 +45,15 @@ describe( 'getFeatureCardData', () => {
 } );
 
 describe( 'getSecondaryFeatureCardData', () => {
-	test( 'returns exactly one bullet for every card key', () => {
-		// Secondary cards are single-bullet by design — SSO is intentionally
-		// dropped (only the full Jetpack plugin ships it) so the row scans
-		// uniformly regardless of which families are present.
+	test( 'returns a non-empty description for every card key', () => {
 		for ( const key of ALL_KEYS ) {
-			const data = getSecondaryFeatureCardData( key );
-			expect( data.bullets ).toHaveLength( 1 );
-			expect( data.bullets[ 0 ].length ).toBeGreaterThan( 0 );
+			expect( getSecondaryFeatureCardData( key ).description.length ).toBeGreaterThan( 0 );
 		}
 	} );
 
-	test( 'never surfaces SSO in any bullet', () => {
+	test( 'never surfaces SSO in any description', () => {
 		for ( const key of ALL_KEYS ) {
-			const data = getSecondaryFeatureCardData( key );
-			expect( data.bullets.join( ' ' ) ).not.toContain( 'SSO' );
+			expect( getSecondaryFeatureCardData( key ).description ).not.toContain( 'SSO' );
 		}
 	} );
 } );

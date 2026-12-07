@@ -80,52 +80,17 @@ describe( 'getConnectorFeatureCards', () => {
 		expect( cards.length ).toBeGreaterThan( 0 );
 	} );
 
-	describe( 'A4A-aware bullet slicing', () => {
-		test( 'supporting cards keep the full bullet list when A4A is absent', () => {
-			const { cards } = getConnectorFeatureCards( [ 'woocommerce', 'jetpack' ] );
-			const woo = cards.find( ( c ) => c.id === 'woo' );
-			const jetpack = cards.find( ( c ) => c.id === 'jetpack' );
-			expect( woo?.bullets.length ).toBeGreaterThanOrEqual( 2 );
-			expect( jetpack?.bullets.length ).toBeGreaterThanOrEqual( 2 );
-		} );
-
-		test( 'collapses supporting cards to a single bullet when A4A is present', () => {
-			const { cards } = getConnectorFeatureCards( [
-				'automattic-for-agencies-client',
-				'woocommerce',
-				'jetpack',
-			] );
-			const a4a = cards.find( ( c ) => c.id === 'a4a' );
-			const woo = cards.find( ( c ) => c.id === 'woo' );
-			const jetpack = cards.find( ( c ) => c.id === 'jetpack' );
-
-			// A4A is the primary card and keeps its full agency-focused bullet list.
-			expect( a4a?.bullets.length ).toBeGreaterThanOrEqual( 2 );
-			// Supporting cards collapse to their audience-neutral lead bullet.
-			expect( woo?.bullets ).toHaveLength( 1 );
-			expect( jetpack?.bullets ).toHaveLength( 1 );
-		} );
-
-		test( 'slices per-plugin Jetpack cards (jetpack-social) when A4A is present', () => {
-			const { cards } = getConnectorFeatureCards( [
-				'automattic-for-agencies-client',
-				'jetpack-social',
-			] );
-			const social = cards.find( ( c ) => c.id === 'jetpack-social' );
-			expect( social?.bullets ).toHaveLength( 1 );
-			// Confirm the rewritten lead bullet — makes clear the SITE does the
-			// posting, addressing the reviewer's "on their behalf" concern.
-			expect( social?.bullets[ 0 ] ).toContain( "site's connected social networks" );
-		} );
-
-		test( 'does not slice the A4A card itself', () => {
-			const { cards } = getConnectorFeatureCards( [
-				'automattic-for-agencies-client',
-				'woocommerce',
-			] );
-			const a4a = cards.find( ( c ) => c.id === 'a4a' );
-			expect( a4a?.bullets.length ).toBeGreaterThanOrEqual( 2 );
-		} );
+	test( 'gives every card one line, whichever plugins are active', () => {
+		for ( const plugins of [
+			[ 'jetpack' ],
+			[ 'woocommerce', 'jetpack' ],
+			[ 'automattic-for-agencies-client', 'woocommerce', 'jetpack' ],
+			[ 'automattic-for-agencies-client', 'jetpack-social' ],
+		] ) {
+			for ( const card of getConnectorFeatureCards( plugins ).cards ) {
+				expect( card.bullets ).toHaveLength( 1 );
+			}
+		}
 	} );
 
 	describe( 'heroFirstCard hint', () => {
@@ -173,11 +138,11 @@ describe( 'getConnectorFeatureCards', () => {
 
 describe( 'migration feature cards', () => {
 	const plugins = [ 'wpcom-migration', 'automattic-for-agencies-client', 'woocommerce', 'jetpack' ];
-	test( 'gives migration a hero and condenses supporting cards', () => {
+	test( 'gives migration a hero with one line per card', () => {
 		const { cards, heroFirstCard } = getConnectorFeatureCards( plugins );
 		expect( heroFirstCard ).toBe( true );
 		expect( cards[ 0 ].id ).toBe( 'migration' );
-		expect( cards.map( ( card ) => card.bullets.length ) ).toEqual( [ 2, 1, 1, 1 ] );
+		expect( cards.map( ( card ) => card.bullets.length ) ).toEqual( [ 1, 1, 1, 1 ] );
 	} );
 	test( 'keeps secondary-admin cards to one bullet with migration as the hero', () => {
 		const { cards, heroFirstCard } = getSecondaryAdminFeatureCards( plugins );

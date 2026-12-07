@@ -558,6 +558,23 @@ export class JetpackAuthorize extends Component {
 		return getRoleFromScope( props.authQuery.scope ) === 'administrator';
 	}
 
+	/**
+	 * Whether approving a unified-flow connection sends the user back to their site. Mirrors the
+	 * exits at the top of `redirect()`, which run before its `from` checks.
+	 * @returns {boolean} Whether the user returns to the site.
+	 */
+	returnsToSite() {
+		const { isMobileAppFlow, fromSource, authQuery } = this.props;
+		const source = new URLSearchParams( window.location.search ).get( 'source' );
+		return (
+			this.isUnifiedConnectionFlow() &&
+			! isMobileAppFlow &&
+			! authQuery.closeWindowAfterAuthorize &&
+			fromSource !== 'import' &&
+			! [ 'jetpack-manage', 'a8c-for-agencies' ].includes( source )
+		);
+	}
+
 	getCompanyName() {
 		return this.isFromAutomatticForAgenciesPlugin() ? 'Automattic, Inc.' : 'WordPress.com';
 	}
@@ -1376,7 +1393,16 @@ export class JetpackAuthorize extends Component {
 						primaryDisabled={ this.isAuthorizing() || this.props.hasXmlrpcError }
 						primaryOnClick={ this.handleSubmit }
 					/>
-					<ConsentText>{ disclaimer }</ConsentText>
+					<ConsentText>
+						{ this.returnsToSite() && (
+							<>
+								{ this.props.translate(
+									'You’ll go back to your site afterwards and can disconnect anytime.'
+								) }{ ' ' }
+							</>
+						) }
+						{ disclaimer }
+					</ConsentText>
 				</>
 			);
 		}
