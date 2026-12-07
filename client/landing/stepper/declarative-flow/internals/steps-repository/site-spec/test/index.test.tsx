@@ -455,6 +455,37 @@ describe( 'SiteSpec early provisioning step', () => {
 		} );
 	} );
 
+	it( 'turns on the picker for an Automattician without the URL parameter', () => {
+		mockIsAutomattician = true;
+		mockQueryParams = new URLSearchParams( 'build_wow=1&siteSlug=example.wordpress.com' );
+
+		renderSiteSpec();
+		expect( getBuildWowSiteSpecConfig ).toHaveBeenCalledWith(
+			expect.objectContaining( { designPicker: true } )
+		);
+	} );
+
+	it( 'keeps the picker off for an Automattician who opts out with design_picker=0', async () => {
+		mockIsAutomattician = true;
+		mockQueryParams = new URLSearchParams(
+			'build_wow=1&siteSlug=example.wordpress.com&design_picker=0'
+		);
+		wpcomPostMock.mockResolvedValue( { blog_id: 123 } );
+
+		renderSiteSpec();
+		const siteSpecOptions = mockUseSiteSpec.mock.calls[ 0 ][ 0 ];
+		expect( getBuildWowSiteSpecConfig ).toHaveBeenCalledWith(
+			expect.objectContaining( { designPicker: false } )
+		);
+		await act( async () => {
+			await siteSpecOptions.onSpecConfirm( { spec_id: 'spec-out', designCandidateId: '2' } );
+		} );
+		expect( wpcomPostMock ).toHaveBeenLastCalledWith( expect.anything(), {
+			spec_id: 'spec-out',
+			stream_events: true,
+		} );
+	} );
+
 	it( 'drops an invalid pick', async () => {
 		mockFlags = new Set( [ ...STREAMING_ONLY, 'site-spec/design-candidates' ] );
 		mockQueryParams = new URLSearchParams( 'build_wow=1&siteSlug=example.wordpress.com' );

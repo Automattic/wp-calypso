@@ -4,8 +4,9 @@ import { useQuery } from '@tanstack/react-query';
 import { DESIGN_CANDIDATES_FLAG } from 'calypso/landing/stepper/utils/build-wow';
 
 /**
- * The query arg that turns on the design picker for an Automattician while the
- * flag is off, so the picker can be tried in production: `?design_picker=1`.
+ * The query arg that turns off the design picker of an Automattician for one
+ * build-wow run while the flag is off: `?design_picker=0`. Without it, the
+ * site-spec step asks for the picker, so every Automattician gets it.
  */
 export const DESIGN_PICKER_QUERY_ARG = 'design_picker';
 
