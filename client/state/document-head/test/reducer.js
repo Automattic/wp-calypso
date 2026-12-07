@@ -115,10 +115,11 @@ describe( 'reducer', () => {
 			expect( newState ).toEqual( expectedState );
 		} );
 
-		test( 'should replace an alternate link with the same hrefLang', () => {
+		test( 'should replace only the alternate links with the same hrefLang', () => {
 			const state = deepFreeze( [
 				{ rel: 'alternate', hrefLang: 'en', href: 'https://wordpress.com/themes?=a' },
 				{ rel: 'alternate', hrefLang: 'es', href: 'https://wordpress.com/es/themes?=a' },
+				{ rel: 'alternate', hrefLang: 'fr', href: 'https://wordpress.com/fr/themes?=a' },
 			] );
 			const newState = link( state, {
 				type: DOCUMENT_HEAD_LINK_SET,
@@ -129,6 +130,7 @@ describe( 'reducer', () => {
 			} );
 
 			expect( newState ).toEqual( [
+				{ rel: 'alternate', hrefLang: 'fr', href: 'https://wordpress.com/fr/themes?=a' },
 				{ rel: 'alternate', hrefLang: 'en', href: 'https://wordpress.com/themes' },
 				{ rel: 'alternate', hrefLang: 'es', href: 'https://wordpress.com/es/themes' },
 			] );
