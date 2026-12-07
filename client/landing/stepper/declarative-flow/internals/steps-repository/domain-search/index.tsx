@@ -287,6 +287,7 @@ const DomainSearchStep: StepType< {
 
 	// A preselected Free plan skips the plans grid, so its paid-domain warning shows here.
 	const isFreePlanPreselected = isPreselectedFreePlan( queryParams, flow );
+	const [ areUpsellPricesReady, setAreUpsellPricesReady ] = useState( false );
 	const [ pendingDomainCart, setPendingDomainCart ] = useState<
 		MinimalRequestCartProduct[] | null
 	>( null );
@@ -412,7 +413,10 @@ const DomainSearchStep: StepType< {
 			} ),
 			onContinue: ( domainCart: MinimalRequestCartProduct[] ) => {
 				if ( isFreePlanPreselected ) {
-					setPendingDomainCart( domainCart );
+					// The warning opens only once it can quote real prices.
+					if ( areUpsellPricesReady ) {
+						setPendingDomainCart( domainCart );
+					}
 					return;
 				}
 
@@ -436,6 +440,7 @@ const DomainSearchStep: StepType< {
 		submit,
 		submitDomainCart,
 		isFreePlanPreselected,
+		areUpsellPricesReady,
 		setQuery,
 		clearQuery,
 		resetQuery,
@@ -455,10 +460,11 @@ const DomainSearchStep: StepType< {
 		[ pendingDomainCart, submitDomainCart ]
 	);
 
-	const freePlanPaidDomainWarning = pendingDomainCart?.[ 0 ] && (
+	const freePlanPaidDomainWarning = isFreePlanPreselected && (
 		<Suspense fallback={ null }>
 			<FreePlanPaidDomainWarning
-				domainItem={ pendingDomainCart[ 0 ] }
+				domainItem={ pendingDomainCart?.[ 0 ] }
+				onPricesReady={ setAreUpsellPricesReady }
 				onClose={ () => setPendingDomainCart( null ) }
 				onKeepDomain={ keepPendingDomain }
 				onUseFreeSubdomain={ ( subdomain ) =>
