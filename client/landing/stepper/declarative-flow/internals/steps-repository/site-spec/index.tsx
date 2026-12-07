@@ -175,10 +175,13 @@ const SiteSpec: StepType = function SiteSpec( { navigation } ) {
 		siteId: queryParams.get( 'siteId' ),
 	} );
 	// An Automattician gets the design picker on every build-wow run while the flag is off.
-	// `?design_picker=0` turns it off for one run.
+	// `?design_picker=0` turns it off for one run. A carried spec with a picked design starts the
+	// build with no interview, so the step waits for the answer and does not drop the pick.
+	const hasCarriedPick =
+		!! buildWowSpecId && !! getDesignCandidate( queryParams.get( 'design_candidate' ) );
 	const designCandidates = useDesignCandidatesEnabled(
 		shouldBuildWow && queryParams.get( DESIGN_PICKER_QUERY_ARG ) !== '0',
-		AUTOMATTICIAN_CHECK_DEADLINE_MS
+		hasCarriedPick ? undefined : AUTOMATTICIAN_CHECK_DEADLINE_MS
 	);
 
 	const ciabSiteCreationPromiseRef = useRef< Promise< number | null > | null >( null );
