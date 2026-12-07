@@ -33,7 +33,6 @@ type NotePanelProps = {
 	isDismissible?: boolean;
 	headingLevel?: 1 | 2 | 3;
 	actions?: ReactNode;
-	openNoteOnArrowKeys?: boolean;
 	/** Offers to mark every unread notification as read, on the tabs that list them all. */
 	showMarkAllAsRead?: boolean;
 	filterName: FilterName;
@@ -47,7 +46,6 @@ const NotePanel = ( {
 	isDismissible,
 	headingLevel = 3,
 	actions = <NotePanelActions />,
-	openNoteOnArrowKeys,
 	showMarkAllAsRead,
 	filterName,
 	setFilterName,
@@ -181,7 +179,6 @@ const NotePanel = ( {
 								filterName={ filterName }
 								selectedNoteId={ selectedNoteId }
 								setSelectedNoteId={ setSelectedNoteId }
-								openNoteOnArrowKeys={ openNoteOnArrowKeys }
 							/>
 						</ErrorBoundary>
 					) }

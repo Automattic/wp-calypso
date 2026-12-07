@@ -153,7 +153,6 @@ function InboxPanes( {
 							setFilterName={ setFilterName }
 							selectedNoteId={ selectedNoteId }
 							setSelectedNoteId={ setSelectedNoteId }
-							openNoteOnArrowKeys
 						/>
 					</ErrorBoundary>
 				),
@@ -197,7 +196,8 @@ export default function NotificationsInbox( {
 				isViewSettingsEnabled
 				isMarkAsUnreadEnabled={ isMarkAsUnreadEnabled }
 				hasExpandedActions
-				// The list moves with its own arrow keys, which open each note they reach.
+				// The panel's note-to-note keys would open, and so mark as read, each note they
+				// reach. The list's own arrow keys only move focus.
 				hasNavigationShortcuts={ false }
 				shortcutScope={ rootRef }
 			>

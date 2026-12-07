@@ -135,6 +135,24 @@ describe( 'NotificationsInbox', () => {
 		).toBeVisible();
 	} );
 
+	it( 'moves through the list with arrow keys and opens a note only on Enter', async () => {
+		const user = userEvent.setup();
+		const setSelectedNoteId = vi.fn();
+		loadNotes( makeNote( 801, 'First comment' ), makeNote( 802, 'Second comment' ) );
+		renderInbox( '802', { setSelectedNoteId } );
+		const list = within( screen.getByRole( 'region', { name: 'List' } ) );
+
+		act( () => list.getByRole( 'button', { name: 'Second comment' } ).focus() );
+		await user.keyboard( '{ArrowDown}' );
+
+		expect( list.getByRole( 'button', { name: 'First comment' } ) ).toHaveFocus();
+		expect( setSelectedNoteId ).not.toHaveBeenCalled();
+
+		await user.keyboard( '{Enter}' );
+
+		expect( setSelectedNoteId ).toHaveBeenCalledWith( '801' );
+	} );
+
 	it( 'shows "Mark as unread" on the open note only when the host turns it on', () => {
 		loadNotes( makeNote( 801, 'First comment' ) );
 

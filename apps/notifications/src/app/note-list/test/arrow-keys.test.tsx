@@ -24,7 +24,7 @@ const makeNote = ( id: number, label: string ) => ( {
 	body: [],
 } );
 
-const OpenableNoteList = ( { openNoteOnArrowKeys }: { openNoteOnArrowKeys?: boolean } ) => {
+const OpenableNoteList = () => {
 	const [ selectedNoteId, setSelectedNoteId ] = useState< string >();
 	return (
 		<>
@@ -32,14 +32,13 @@ const OpenableNoteList = ( { openNoteOnArrowKeys }: { openNoteOnArrowKeys?: bool
 				filterName="all"
 				selectedNoteId={ selectedNoteId }
 				setSelectedNoteId={ setSelectedNoteId }
-				openNoteOnArrowKeys={ openNoteOnArrowKeys }
 			/>
 			<output aria-label="Open note">{ selectedNoteId ?? 'none' }</output>
 		</>
 	);
 };
 
-const renderNoteList = ( props: { openNoteOnArrowKeys?: boolean } = {} ) => {
+const renderNoteList = () => {
 	const store = initStore();
 	// Newest first: 803, 802, 801.
 	store.dispatch(
@@ -54,56 +53,45 @@ const renderNoteList = ( props: { openNoteOnArrowKeys?: boolean } = {} ) => {
 	return render(
 		<Provider store={ store }>
 			<AppProvider client={ client as never } locale="en">
-				<OpenableNoteList { ...props } />
+				<OpenableNoteList />
 			</AppProvider>
 		</Provider>
 	);
 };
 
 const openNote = () => screen.getByRole( 'status', { name: 'Open note' } );
+const noteRow = ( name: string ) => screen.getByRole( 'button', { name } );
 
 describe( 'NoteList arrow keys', () => {
 	beforeAll( () => {
 		Element.prototype.scrollIntoView = noop;
 	} );
 
-	it( 'opens the note an arrow key moves to when the host asks for it', async () => {
-		const user = userEvent.setup();
-		renderNoteList( { openNoteOnArrowKeys: true } );
-
-		await user.click( screen.getByRole( 'button', { name: 'Third comment' } ) );
-		expect( openNote() ).toHaveTextContent( '803' );
-
-		await user.keyboard( '{ArrowDown}' );
-		expect( openNote() ).toHaveTextContent( '802' );
-
-		await user.keyboard( '{ArrowDown}' );
-		expect( openNote() ).toHaveTextContent( '801' );
-
-		await user.keyboard( '{ArrowUp}' );
-		expect( openNote() ).toHaveTextContent( '802' );
-	} );
-
-	it( 'leaves the open note alone on arrow keys by default', async () => {
+	it( 'moves focus without opening the notes it passes', async () => {
 		const user = userEvent.setup();
 		renderNoteList();
 
-		await user.click( screen.getByRole( 'button', { name: 'Third comment' } ) );
-		await user.keyboard( '{ArrowDown}' );
+		await user.click( noteRow( 'Third comment' ) );
+		expect( openNote() ).toHaveTextContent( '803' );
 
+		await user.keyboard( '{ArrowDown}' );
+		expect( noteRow( 'Second comment' ) ).toHaveFocus();
+
+		await user.keyboard( '{ArrowDown}' );
+		expect( noteRow( 'First comment' ) ).toHaveFocus();
+
+		await user.keyboard( '{ArrowUp}' );
+		expect( noteRow( 'Second comment' ) ).toHaveFocus();
 		expect( openNote() ).toHaveTextContent( '803' );
 	} );
 
-	it( 'opens a clicked note and keeps it open after an arrow key that could not move', async () => {
+	it( 'opens the focused note on Enter', async () => {
 		const user = userEvent.setup();
-		renderNoteList( { openNoteOnArrowKeys: true } );
+		renderNoteList();
 
-		await user.click( screen.getByRole( 'button', { name: 'Third comment' } ) );
-		await user.keyboard( '{ArrowUp}' );
-		expect( openNote() ).toHaveTextContent( '803' );
+		await user.click( noteRow( 'Third comment' ) );
+		await user.keyboard( '{ArrowDown}{Enter}' );
 
-		await user.click( screen.getByRole( 'button', { name: 'First comment' } ) );
-
-		expect( openNote() ).toHaveTextContent( '801' );
+		expect( openNote() ).toHaveTextContent( '802' );
 	} );
 } );
