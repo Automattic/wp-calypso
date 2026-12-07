@@ -77,7 +77,7 @@ yarn build       # Build the package (ESM + CJS)
 yarn test        # Run unit tests (155 tests, ~2s)
 yarn lint        # ESLint
 yarn lint:fix    # ESLint with auto-fix
-yarn typecheck   # TypeScript type check (dry run)
+yarn typecheck   # TypeScript type check
 yarn watch       # Watch for changes
 yarn clean       # Clean build output
 ```

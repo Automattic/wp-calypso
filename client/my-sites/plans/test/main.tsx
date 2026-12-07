@@ -8,6 +8,7 @@ import page from '@automattic/calypso-router';
 import { useCurrentPlan } from '@automattic/data-stores/src/plans';
 import { QueryClient } from '@tanstack/react-query';
 import { vi } from 'vitest';
+import TrackComponentView from 'calypso/lib/analytics/track-component-view';
 import PlansFeaturesMain from 'calypso/my-sites/plans-features-main';
 import purchasesReducer from 'calypso/state/purchases/reducer';
 import uiReducer from 'calypso/state/ui/reducer';
@@ -23,6 +24,7 @@ vi.mock( '@automattic/data-stores/src/plans/hooks/use-current-plan', () => ( {
 	default: vi.fn(),
 } ) );
 vi.mock( 'calypso/my-sites/plans-features-main', () => ( { default: vi.fn( () => null ) } ) );
+vi.mock( 'calypso/lib/analytics/track-component-view', () => ( { default: vi.fn( () => null ) } ) );
 
 const SITE_ID = 1;
 
@@ -101,7 +103,9 @@ describe( 'Plans page', () => {
 
 		expect( vi.mocked( PlansFeaturesMain ).mock.lastCall?.[ 0 ] ).toMatchObject( {
 			hideFreePlan: isPreview,
-			redirectTo: isPreview ? '/home/example.wordpress.com?celebrateLaunch=true' : undefined,
+			redirectTo: isPreview
+				? 'https://example.wordpress.com/wp-admin/?celebrate-launch=true'
+				: undefined,
 		} );
 	} );
 
@@ -146,4 +150,48 @@ describe( 'Plans page', () => {
 			expect( page.redirect ).toHaveBeenCalledWith( expectedPath );
 		}
 	);
+
+	it.each( [
+		[
+			'where the visit came from',
+			{ source: 'wp_ai_credits', aiSessionId: 'abc123' },
+			{ source: 'wp_ai_credits', ai_session_id: 'abc123' },
+		],
+		[ 'none without attribution', undefined, { source: 'none', ai_session_id: 'none' } ],
+	] )( 'records %s in the plans view event', ( _, checkoutAttribution, expected ) => {
+		vi.mocked( useCurrentPlan ).mockReturnValue( { productSlug: PLAN_FREE } as never );
+		const queryClient = new QueryClient();
+		queryClient.setQueryData( wowFunnelPendingQuery().queryKey, {
+			pending: false,
+			preview_sites: [],
+		} );
+
+		renderWithProvider(
+			<PlansWrapper
+				context={ { path: '/plans/example.wordpress.com' } as never }
+				checkoutAttribution={ checkoutAttribution }
+			/>,
+			{
+				initialState: {
+					...initialState,
+					sites: {
+						items: {
+							[ SITE_ID ]: {
+								...initialState.sites.items[ SITE_ID ],
+								URL: 'https://example.wordpress.com',
+								plan: { product_slug: PLAN_FREE, user_is_owner: true },
+							},
+						},
+					},
+				},
+				reducers: { ui: uiReducer, purchases: purchasesReducer },
+				queryClient,
+			}
+		);
+
+		const viewEvent = vi
+			.mocked( TrackComponentView )
+			.mock.calls.find( ( [ props ] ) => props.eventName === 'calypso_plans_view' );
+		expect( viewEvent?.[ 0 ].eventProperties ).toMatchObject( expected );
+	} );
 } );

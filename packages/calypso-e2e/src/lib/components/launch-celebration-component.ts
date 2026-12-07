@@ -3,8 +3,8 @@ import { Locator, Page } from 'playwright';
 /**
  * Component representing the site launch celebration modal.
  *
- * This modal appears on the `/home` page after a site is successfully launched,
- * typically triggered via the `celebrateLaunch` URL parameter.
+ * This modal appears on the site's wp-admin Dashboard after a site is successfully launched,
+ * triggered by the `celebrate-launch` URL parameter.
  */
 export class LaunchCelebrationComponent {
 	private page: Page;

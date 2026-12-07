@@ -320,6 +320,22 @@ describe( 'Static site import flow', () => {
 				path: expect.stringMatching( /\/sites\/destination\.example\.com$/ ),
 				query: { ...SOURCE, importSessionId: 'abc123', ref: 'static-site-import' },
 			} );
+			expect( lastExit().query ).not.toHaveProperty( 'launch' );
+		} );
+
+		it( 'asks to launch a site this move’s checkout created', () => {
+			vi.mocked( useSite ).mockReturnValue( PAID_SITE );
+
+			runNavigation( {
+				from: STEPS.STATIC_SITE_IMPORT_READING,
+				dependencies: { action: 'continue', importSessionId: 'abc123' },
+				query: { ...SOURCE, siteId: SITE.siteId, newSite: '1' },
+			} );
+
+			expect( lastExit() ).toMatchObject( {
+				path: expect.stringMatching( /\/sites\/destination\.example\.com$/ ),
+				query: { ...SOURCE, importSessionId: 'abc123', launch: 'true' },
+			} );
 		} );
 
 		it( 'sends a customer who left checkout to their preview site’s overview', () => {

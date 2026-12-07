@@ -7,8 +7,7 @@ import { PageHeader } from '../../../../../../../components/page-header';
 import PageLayout from '../../../../../../../components/page-layout';
 import { BackupRestoreFlow } from '../../../../../../../sites/backups/components/backup-restore-flow';
 
-function SiteBackupRestore() {
-	const { siteSlug, rewindId } = siteBackupRestoreRoute.useParams();
+function SiteBackupRestore( { siteSlug, rewindId }: { siteSlug: string; rewindId: string } ) {
 	const { data: site } = useSuspenseQuery( siteBySlugQuery( siteSlug ) );
 
 	return (

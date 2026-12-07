@@ -54,7 +54,7 @@ Follow these tests as examples:
 - [`sites/overview/test/index.test.tsx`](../sites/overview/test/index.test.tsx): assertions on the cards and sections of a screen.
 - [`app-dotcom/routes/sites/site/settings/php/test/index.test.tsx`](../app-dotcom/routes/sites/site/settings/php/test/index.test.tsx): submitting a form.
 - [`app/survicate/test/use-visit-counter.test.tsx`](../app/survicate/test/use-visit-counter.test.tsx): a hook.
-- [`domains/dataviews/test/field-domain-name.test.tsx`](../domains/dataviews/test/field-domain-name.test.tsx): a component that needs the real route tree.
+- [`domains/domain-list/dataviews/test/field-domain-name.test.tsx`](../domains/domain-list/dataviews/test/field-domain-name.test.tsx): a component that needs the real route tree.
 
 ### File Naming and Structure
 
@@ -70,10 +70,11 @@ Render with the `render()` function from `client/dashboard/test-utils.tsx`, not 
 
 If the component uses `useSuspenseQuery()`, it shows nothing until its data loads. Wait for an element that shows once it has, such as the heading, with a `findBy` query before asserting anything else.
 
-`render()` only registers a root route, so `useParams()` and `useSearch()` return nothing and links built from the app's route objects (e.g. `pluginRoute.fullPath`) don't resolve. Pick the setup by what the code needs:
+`render()` only registers a root route, so `useParams()` returns nothing and links built from the app's route objects (e.g. `pluginRoute.fullPath`) don't resolve. `useSearch( { strict: false } )` returns the search of the URL the test starts at. Pick the setup by what the code needs (see [Reading Params and Search Params](./router.md#reading-params-and-search-params)):
 
-- It only reads a param or search value: pass the value in as a prop and test the component with `render()`.
-- It reads or writes route search, or builds links from route objects: build the real route tree and a test router, as `domains/dataviews/test/field-domain-name.test.tsx` does, instead of mocking the router (see [Mocking Modules](#mocking-modules)).
+- A screen: pass its params and search in as props.
+- A component that reads search: set the URL with `window.history.replaceState( {}, '', '/?search=foo' )` before `render()`, as `sites/static-site-import/test/index.test.tsx` does. To change its props after the first render, render a wrapper with state instead of calling `rerender()`, which renders it without the router.
+- Code that builds links from route objects: build the real route tree and a test router, as `domains/domain-list/dataviews/test/field-domain-name.test.tsx` does, instead of mocking the router (see [Mocking Modules](#mocking-modules)).
 
 Under `render()`, a component's first render sees the router as `idle`, so `useConsumeSearchParams` consumes on mount. A route's component mounts while its navigation is still `pending`, unless it suspends first. To get that in a test, seed the query cache so the component doesn't suspend, render a wrapper that shows it once `state.location.pathname` changes, then navigate with `await act( async () => router.history.push( … ) )`. A `usePersistentView` list suspends on the user's preferences, so seed `rawUserPreferencesQuery()` too: with only the request mocked, the list mounts after the navigation settles.
 

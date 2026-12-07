@@ -14,6 +14,7 @@ import {
 	siteJetpackKeysQuery,
 	reinstallMarketplacePluginsQuery,
 	siteBySlugQuery,
+	siteUsersWpcomQuery,
 	productsQuery,
 } from '@automattic/api-queries';
 import config from '@automattic/calypso-config';
@@ -1787,6 +1788,15 @@ export default function PurchaseSettings() {
 				link={ supports.sites ? `/sites/${ purchase.site_slug }` : undefined }
 			/>
 		) );
+	const isOwner = String( user.ID ) === String( purchase.user_id );
+	const canSeeSiteUsers = Boolean( site?.capabilities?.manage_options );
+	const { data: siteUsers } = useQuery( {
+		...siteUsersWpcomQuery( site?.ID ?? 0 ),
+		enabled: Boolean( site ) && ! isOwner && canSeeSiteUsers && ! isEmailPlan,
+	} );
+	const otherOwner = siteUsers?.find(
+		( siteUser ) => String( siteUser.ID ) === String( purchase.user_id )
+	);
 	const ownerOrMailboxCard = isEmailPlan ? (
 		<EmailPlanMailboxCard purchase={ purchase } />
 	) : (
@@ -1794,11 +1804,11 @@ export default function PurchaseSettings() {
 			icon={ commentAuthorAvatar }
 			title={ __( 'Owner' ) }
 			heading={
-				String( user.ID ) === String( purchase.user_id )
+				isOwner
 					? user.display_name
-					: __( 'Owned by a different user' )
+					: otherOwner?.name || otherOwner?.login || __( 'Owned by a different user' )
 			}
-			description={ String( user.ID ) === String( purchase.user_id ) ? user.email : undefined }
+			description={ isOwner ? user.email : otherOwner?.email }
 		/>
 	);
 

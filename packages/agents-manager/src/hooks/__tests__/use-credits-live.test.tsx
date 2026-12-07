@@ -28,6 +28,7 @@ let chatMessages: unknown[] = [];
 // The latest visit's `onTaskUpdate`, as the chat sends it.
 let onTaskUpdate: ( update: TaskUpdate ) => void;
 // The visit the credits hooks read from the Agents Manager context.
+let mockLocaleData: Record< string, unknown > | undefined;
 let mockVisit: Pick< AgentsManagerContextType, 'agentConfig' | 'siteKey' | 'site' > & {
 	currentUser?: { ID: number };
 };
@@ -36,10 +37,11 @@ vi.mock(
 	'@wordpress/element',
 	async () => await vi.importActual< typeof import( 'react' ) >( 'react' )
 );
-vi.mock( 'i18n-calypso', () => ( { getBrowserSafeLocale: () => 'en' } ) );
 vi.mock( '@wordpress/i18n', () => ( {
 	__: ( text: string ) => text,
 	_n: ( single: string, plural: string, count: number ) => ( count === 1 ? single : plural ),
+	getLocaleData: () => mockLocaleData,
+	subscribe: () => () => {},
 	sprintf: ( format: string, ...values: unknown[] ) => {
 		let index = 0;
 		return format
@@ -169,6 +171,7 @@ function deferred< T >() {
 beforeEach( () => {
 	vi.useFakeTimers();
 	vi.setSystemTime( new Date( '2026-09-21T12:00:00Z' ) );
+	mockLocaleData = undefined;
 	chatIsProcessing = false;
 	chatMessages = [ { id: 'm' } ];
 	window.history.replaceState( {}, '', '/' );
@@ -551,7 +554,7 @@ describe( 'purchase access', () => {
 	it.each( [
 		[ 'a failed read', () => Promise.resolve( { ok: false, status: 503 } ) ],
 		[ 'a network error', () => Promise.reject( new Error( 'Offline' ) ) ],
-	] )( 'keeps the answer for the visit through %s', async ( _case, read ) => {
+	] )( 'keeps the balance and the answer for the visit through %s', async ( _case, read ) => {
 		fetchMock.mockResolvedValueOnce( response( creditSnapshot( { plan_tier: 'personal' } ) ) );
 		const { result } = renderCredits();
 		await flush();
@@ -559,7 +562,8 @@ describe( 'purchase access', () => {
 		fetchMock.mockImplementationOnce( read );
 		act( () => window.dispatchEvent( new Event( 'focus' ) ) );
 		await flush();
-		expect( result.current.trailingActions ).toBeUndefined();
+		expect( props( result.current ).status.remaining ).toBe( 2450 );
+		expect( props( result.current ).action?.href ).toBe( UPGRADE_URL );
 		await receive( { ...exhausted(), plan_tier: 'personal' } );
 		expect( props( result.current ).action?.href ).toBe( UPGRADE_URL );
 		expect( purchaseHint( result.current ) ).toBeUndefined();
@@ -1052,13 +1056,13 @@ it( 'keeps dismissal within the current visit and ignores previous-site dismiss 
 	expect( view.result.current.notice?.message ).toBe( `${ localNumber( 500 ) } credits left.` );
 } );
 
-describe( 'while the host says the page isn’t in dev mode', () => {
+describe( 'while the host says the site isn’t metered', () => {
 	const purchaseHint = ( value: ReturnType< typeof useCredits > ) =>
 		( value.trailingActions as ReactElement< { purchaseHint?: string } > | undefined )?.props
 			.purchaseHint;
 
 	beforeEach( () => {
-		( window as { agentsManagerData?: unknown } ).agentsManagerData = { isDevMode: false };
+		( window as { agentsManagerData?: unknown } ).agentsManagerData = { isMetered: false };
 	} );
 	afterEach( () => {
 		delete ( window as { agentsManagerData?: unknown } ).agentsManagerData;
@@ -1140,24 +1144,21 @@ describe( 'while the host says the page isn’t in dev mode', () => {
 		expect( fetchMock ).not.toHaveBeenCalled();
 	} );
 } );
-describe( 'the dev mode gate', () => {
+describe( 'the metered flag', () => {
 	afterEach( () => {
 		delete ( window as { agentsManagerData?: unknown } ).agentsManagerData;
 	} );
 
 	it.each( [
-		[ 'never reads outside dev mode', { isDevMode: false }, 0 ],
+		[ 'never reads when the host says the site isn’t metered', { isMetered: false }, 0 ],
 		[
-			'never reads outside dev mode, even for an Automattician',
-			{ isDevMode: false, isA11n: true },
+			'never reads when the site isn’t metered, even for an Automattician',
+			{ isMetered: false, isA11n: true },
 			0,
 		],
+		[ 'reads when the host says the site is metered', { isMetered: true }, 1 ],
+		[ 'reads outside dev mode', { isDevMode: false }, 1 ],
 		[ 'reads in dev mode', { isDevMode: true }, 1 ],
-		[
-			'reads in dev mode for someone who isn’t an Automattician',
-			{ isDevMode: true, isA11n: false },
-			1,
-		],
 		[ 'reads when the host leaves the flag out', {}, 1 ],
 		[ 'reads with no host data, like Calypso', undefined, 1 ],
 	] )( '%s', async ( _name, inlineData, reads ) => {
@@ -1175,7 +1176,7 @@ it( 'reads the authenticated balance on opening without sending a prompt', async
 	await flush();
 	expect( fetchMock ).toHaveBeenCalledTimes( 1 );
 	expect( fetchMock ).toHaveBeenCalledWith(
-		'https://public-api.wordpress.com/wpcom/v2/sites/123/ai/credits',
+		'https://public-api.wordpress.com/wpcom/v2/sites/123/ai/credits?_locale=en',
 		{
 			method: 'GET',
 			headers: { Authorization: 'Bearer site-jwt' },
@@ -1187,6 +1188,17 @@ it( 'reads the authenticated balance on opening without sending a prompt', async
 	expect( props( result.current ).status.planTier ).toBe( 'personal' );
 	expect( result.current.beforeSubmit() ).toBe( true );
 	expect( authProvider ).toHaveBeenCalledTimes( 1 );
+} );
+it( 'asks for the balance in the language the chat is translated into', async () => {
+	// wp-admin and the editor load the chat's translations into @wordpress/i18n, not i18n-calypso.
+	mockLocaleData = { '': { lang: 'ja' } };
+	fetchMock.mockResolvedValueOnce( response( creditSnapshot( { plan_tier: 'personal' } ) ) );
+	renderCredits();
+	await flush();
+	expect( fetchMock ).toHaveBeenCalledWith(
+		'https://public-api.wordpress.com/wpcom/v2/sites/123/ai/credits?_locale=ja',
+		expect.anything()
+	);
 } );
 it.each( [
 	[ 'wpcom-site-monthly-v1', 'wpcom-site-plan-period-v1' ],
@@ -1313,19 +1325,16 @@ it( 'does not carry a paid tier across sites or reuse a prior visit callback', a
 	expect( props( view.result.current ).status ).not.toHaveProperty( 'planTier' );
 	expect( props( view.result.current ).status.remaining ).toBe( 2450 );
 } );
-it.each( [ 401, 403, 404, 503 ] )(
-	'treats a %i read as unknown rather than zero',
-	async ( status ) => {
-		fetchMock.mockResolvedValueOnce( response( creditSnapshot() ) );
-		const { result } = renderCredits();
-		await flush();
-		fetchMock.mockResolvedValueOnce( { ok: false, status } );
-		act( () => window.dispatchEvent( new Event( 'focus' ) ) );
-		await flush();
-		expect( result.current.trailingActions ).toBeUndefined();
-		expect( result.current.beforeSubmit() ).toBe( true );
-	}
-);
+it.each( [ 401, 403, 404 ] )( 'treats a %i read as unknown rather than zero', async ( status ) => {
+	fetchMock.mockResolvedValueOnce( response( creditSnapshot() ) );
+	const { result } = renderCredits();
+	await flush();
+	fetchMock.mockResolvedValueOnce( { ok: false, status } );
+	act( () => window.dispatchEvent( new Event( 'focus' ) ) );
+	await flush();
+	expect( result.current.trailingActions ).toBeUndefined();
+	expect( result.current.beforeSubmit() ).toBe( true );
+} );
 it.each( [
 	null,
 	undefined,
@@ -1354,6 +1363,71 @@ it( 'keeps auth and network failures unknown and recovers on a later refresh', a
 	act( () => window.dispatchEvent( new Event( 'online' ) ) );
 	await flush();
 	expect( props( result.current ).status.remaining ).toBe( 2450 );
+} );
+it( 'reads again after a failed opening read and shows the meter once a retry answers', async () => {
+	fetchMock.mockResolvedValueOnce( { ok: false, status: 503 } );
+	fetchMock.mockRejectedValueOnce( new Error( 'Offline' ) );
+	fetchMock.mockResolvedValueOnce( response( creditSnapshot() ) );
+	const { result } = renderCredits();
+	await flush();
+	expect( result.current.trailingActions ).toBeUndefined();
+	expect( result.current.creditsCommand ).toEqual( { state: 'failed' } );
+
+	await act( () => vi.advanceTimersByTimeAsync( 2000 ) );
+	expect( fetchMock ).toHaveBeenCalledTimes( 2 );
+	expect( result.current.trailingActions ).toBeUndefined();
+
+	await act( () => vi.advanceTimersByTimeAsync( 5000 ) );
+	expect( props( result.current ).status.remaining ).toBe( 2450 );
+} );
+it( 'keeps the balance and reads again after an answer it can’t parse', async () => {
+	fetchMock.mockResolvedValueOnce( response( creditSnapshot() ) );
+	const { result } = renderCredits();
+	await flush();
+	fetchMock.mockResolvedValueOnce( {
+		ok: true,
+		status: 200,
+		json: () => Promise.reject( new SyntaxError( 'Unexpected token' ) ),
+	} );
+	act( () => window.dispatchEvent( new Event( 'focus' ) ) );
+	await flush();
+	expect( props( result.current ).status.remaining ).toBe( 2450 );
+
+	fetchMock.mockResolvedValueOnce( response( creditSnapshot() ) );
+	await act( () => vi.advanceTimersByTimeAsync( 2000 ) );
+	expect( fetchMock ).toHaveBeenCalledTimes( 3 );
+} );
+it( 'drops a zero shown with the chat open and lets a send through when a read fails', async () => {
+	fetchMock.mockResolvedValueOnce( response( exhausted() ) );
+	const { result } = renderCredits();
+	await flush();
+	act( () => expect( result.current.beforeSubmit() ).toBe( false ) );
+
+	fetchMock.mockResolvedValueOnce( { ok: false, status: 503 } );
+	act( () => window.dispatchEvent( new Event( 'focus' ) ) );
+	await flush();
+	expect( result.current.trailingActions ).toBeUndefined();
+	act( () => expect( result.current.beforeSubmit() ).toBe( true ) );
+} );
+it( 'stops reading again after three failed retries', async () => {
+	fetchMock.mockResolvedValue( { ok: false, status: 503 } );
+	renderCredits();
+	await flush();
+
+	await act( () => vi.advanceTimersByTimeAsync( 2000 + 5000 + 15000 ) );
+	expect( fetchMock ).toHaveBeenCalledTimes( 4 );
+
+	await act( () => vi.advanceTimersByTimeAsync( 60000 ) );
+	expect( fetchMock ).toHaveBeenCalledTimes( 4 );
+} );
+it( 'drops a pending retry when the chat closes', async () => {
+	fetchMock.mockResolvedValueOnce( { ok: false, status: 503 } );
+	const view = renderCredits();
+	await flush();
+
+	view.rerender( { ...defaultOptions, isOpen: false } );
+	await act( () => vi.advanceTimersByTimeAsync( 2000 ) );
+	expect( fetchMock ).toHaveBeenCalledTimes( 1 );
 } );
 it( 'coalesces focus and visibility events while the opening read is pending', async () => {
 	const { result } = renderCredits();
@@ -1853,7 +1927,7 @@ it.each( [
 	} );
 	await flush();
 	expect( fetchMock ).toHaveBeenCalledWith(
-		`https://public-api.wordpress.com/wpcom/v2/sites/${ next.siteId }/ai/credits`,
+		`https://public-api.wordpress.com/wpcom/v2/sites/${ next.siteId }/ai/credits?_locale=en`,
 		expect.objectContaining( { headers: { Authorization: 'Bearer new-scope' } } )
 	);
 	await act( async () => oldObserver( terminal( exhausted() ) ) );
@@ -2037,9 +2111,9 @@ describe( 'credits Tracks events', () => {
 		expect( creditsEvents() ).toHaveLength( 2 );
 	} );
 
-	describe( 'outside dev mode', () => {
+	describe( 'while the host says the site isn’t metered', () => {
 		beforeEach( () => {
-			( window as { agentsManagerData?: unknown } ).agentsManagerData = { isDevMode: false };
+			( window as { agentsManagerData?: unknown } ).agentsManagerData = { isMetered: false };
 		} );
 		afterEach( () => {
 			delete ( window as { agentsManagerData?: unknown } ).agentsManagerData;
@@ -2136,7 +2210,7 @@ describe( 'credits Tracks events', () => {
 			[ 'a failed read', () => Promise.resolve( failedRead ) ],
 			[ 'a network error', () => Promise.reject( new Error( 'Offline' ) ) ],
 		] )(
-			'records nothing when the read after the turn ends in %s, since the notice hides',
+			'records with who may buy unknown when the read after the turn ends in %s',
 			async ( _case, read ) => {
 				const scope = freshScope();
 				fetchMock.mockResolvedValueOnce( failedRead );
@@ -2145,8 +2219,13 @@ describe( 'credits Tracks events', () => {
 				fetchMock.mockImplementationOnce( read );
 
 				await runTurn( view, scope, low() );
-				expect( view.result.current.notice ).toBeUndefined();
-				expect( creditsEvents() ).toEqual( [] );
+				expect( view.result.current.notice ).toBeDefined();
+				expect( creditsEvents() ).toEqual( [
+					[
+						'calypso_agents_manager_credits_notice_shown',
+						expect.objectContaining( { state: 'low', user_role: 'none' } ),
+					],
+				] );
 			}
 		);
 
@@ -2484,14 +2563,21 @@ describe( 'credits Tracks events', () => {
 			expect( opened() ).toEqual( [] );
 		} );
 
-		it( 'records nothing when the opening read fails after a reply’s 0 while hidden', async () => {
-			const { view, showChat } = await renderHealthy();
+		it( 'drops a reply’s 0 from while hidden and lets a send through when the opening read fails, until a retry reads the balance', async () => {
+			const { view, showChat, isPopoverOpen } = await renderHealthy();
 			showChat( false );
 			await receive( zero() );
-			fetchMock.mockRejectedValueOnce( new TypeError( 'Failed to fetch' ) );
+			fetchMock.mockResolvedValueOnce( { ok: false, status: 503 } );
 			showChat( true );
 			await flush();
 			expect( view.result.current.trailingActions ).toBeUndefined();
+			act( () => expect( view.result.current.beforeSubmit() ).toBe( true ) );
+			expect( opened() ).toEqual( [] );
+
+			fetchMock.mockResolvedValueOnce( response( healthy() ) );
+			await act( () => vi.advanceTimersByTimeAsync( 2000 ) );
+			expect( props( view.result.current ).status.remaining ).toBe( 10000 );
+			expect( isPopoverOpen() ).toBe( false );
 			expect( opened() ).toEqual( [] );
 		} );
 
@@ -2765,6 +2851,69 @@ describe( 'credits Tracks events', () => {
 				expect( clicks() ).toEqual( [ [ clicked, { ...zeroClick, placement: 'refusal' } ] ] );
 			} );
 
+			describe( 'for the buyer of a plan that upgrades first', () => {
+				const refusedPersonal = async () => {
+					fetchMock.mockResolvedValueOnce( response( low() ) );
+					const { result } = renderCredits( freshScope() );
+					await flush();
+					await refuse( { ...exhausted( true ), plan_tier: 'personal' } );
+					return result;
+				};
+
+				it.each( [
+					{ link: 'Upgrade', notice: 'action', cta_type: 'upgrade', cta_position: 'primary' },
+					{
+						link: 'Add credits',
+						notice: 'secondaryAction',
+						cta_type: 'top_up',
+						cta_position: 'secondary',
+					},
+				] as const )(
+					'records a click on the card’s $link with its placement',
+					async ( { notice, cta_type, cta_position } ) => {
+						const result = await refusedPersonal();
+
+						act( () => result.current.refusalNotice?.[ notice ]?.onClick?.() );
+
+						expect( clicks() ).toEqual( [
+							[
+								clicked,
+								{
+									...zeroClick,
+									plan_tier: 'personal',
+									cta_type,
+									placement: 'refusal',
+									cta_position,
+								},
+							],
+						] );
+					}
+				);
+
+				it( 'records a click on the held card’s Add credits with the balance it last showed', async () => {
+					const result = await refusedPersonal();
+					fetchMock.mockResolvedValueOnce( { ok: false, json: async () => ( {} ) } );
+					act( () => window.dispatchEvent( new Event( 'focus' ) ) );
+					await flush();
+					expect( result.current.trailingActions ).toBeUndefined();
+
+					act( () => result.current.refusalNotice?.secondaryAction?.onClick?.() );
+
+					expect( clicks() ).toEqual( [
+						[
+							clicked,
+							{
+								...zeroClick,
+								plan_tier: 'personal',
+								cta_type: 'top_up',
+								placement: 'refusal',
+								cta_position: 'secondary',
+							},
+						],
+					] );
+				} );
+			} );
+
 			it( 'records clicks on the notice’s and popover’s links with placement none', async () => {
 				const result = await refused();
 				act( () => result.current.notice?.action?.onClick?.() );
@@ -2898,28 +3047,37 @@ describe( 'refusal code', () => {
 			content: [ { type: 'text', text: 'Shortening the intro.' } ],
 		};
 
-		it.each( [
-			[ 'business', 'Add credits', ADD_CREDITS_URL, 'Add credits to keep working.' ],
-			[ 'personal', 'Upgrade', UPGRADE_URL, 'Upgrade to keep working.' ],
-		] as const )(
-			'offers the exhausted notice’s action for a %s site the reply was refused for',
-			async ( plan_tier, label, href, message ) => {
-				const { result } = await openThenRefuse( plan_tier );
-				expect( result.current.refusalNotice ).toEqual( {
-					icon: false,
-					title: 'Your message wasn’t sent',
-					message,
-					action: {
-						label,
-						href,
-						target: '_blank',
-						rel: 'noopener noreferrer',
-						onClick: expect.any( Function ),
-					},
-					dismissible: false,
-				} );
-			}
-		);
+		it( 'offers the exhausted notice’s action for a business site the reply was refused for', async () => {
+			const { result } = await openThenRefuse( 'business' );
+			expect( result.current.refusalNotice ).toEqual( {
+				icon: false,
+				title: 'Your message wasn’t sent',
+				message: 'Add credits to keep working.',
+				action: {
+					label: 'Add credits',
+					href: ADD_CREDITS_URL,
+					target: '_blank',
+					rel: 'noopener noreferrer',
+					onClick: expect.any( Function ),
+				},
+				dismissible: false,
+			} );
+		} );
+
+		it( 'offers the buyer of a Personal plan Upgrade and Add credits', async () => {
+			const { result } = await openThenRefuse( 'personal' );
+			expect( result.current.refusalNotice ).toEqual( {
+				icon: false,
+				title: 'Your message wasn’t sent',
+				message: 'Upgrade or add credits to keep working.',
+				action: expect.objectContaining( { label: 'Upgrade', href: UPGRADE_URL } ),
+				secondaryAction: expect.objectContaining( {
+					label: 'Add credits',
+					href: ADD_CREDITS_URL,
+				} ),
+				dismissible: false,
+			} );
+		} );
 
 		it.each( [
 			[ 'a reply', agentReply ],
@@ -3347,9 +3505,8 @@ describe( 'credits answer', () => {
 			const { result } = renderCredits();
 			await flush();
 
-			const { status, resetDate, actions } = answerOf( result.current ) ?? {};
+			const { status, actions } = answerOf( result.current ) ?? {};
 			expect( status?.remaining ).toBe( 62450 );
-			expect( resetDate ).toBe( 'Oct 1' );
 			expect( actions?.map( ( { kind, label, href } ) => ( { kind, label, href } ) ) ).toEqual( [
 				{ kind: 'upgrade', label: 'Upgrade', href: UPGRADE_URL },
 				{ kind: 'top_up', label: 'Add credits', href: ADD_CREDITS_URL },
@@ -3414,7 +3571,46 @@ describe( 'credits answer', () => {
 		expect( answerOf( result.current )?.purchaseHint ).toBeUndefined();
 	} );
 
+	it( 'keeps the plan’s name through a turn’s balance, which doesn’t carry it', async () => {
+		const upgrade = {
+			plan_tier: 'premium',
+			upgrade_plan_tier: 'business',
+			upgrade_credits_limit: 100000,
+		} as const;
+		fetchMock.mockResolvedValueOnce(
+			response( creditSnapshot( { ...upgrade, upgrade_plan_name: 'Business' } ) )
+		);
+		const { result } = renderCredits();
+		await flush();
+		await receive( creditSnapshot( { ...upgrade, credits_remaining: 1000, credits_used: 1500 } ) );
+
+		expect( answerOf( result.current )?.status.remaining ).toBe( 1000 );
+		expect( answerOf( result.current )?.status.upgrade?.planName ).toBe( 'Business' );
+	} );
+
+	it( 'names the plan the server says an upgrade leads to', async () => {
+		fetchMock.mockResolvedValueOnce(
+			response(
+				creditSnapshot( {
+					plan_tier: 'premium',
+					upgrade_plan_tier: 'business',
+					upgrade_credits_limit: 100000,
+					upgrade_plan_name: 'Business',
+				} )
+			)
+		);
+		const { result } = renderCredits();
+		await flush();
+
+		expect( answerOf( result.current )?.status.upgrade ).toEqual( {
+			monthlyCredits: 100000,
+			planName: 'Business',
+		} );
+	} );
+
 	describe( '/credits reply states', () => {
+		const invalidRead = { ok: true, status: 200, json: async () => ( { ai_credits: { a: 1 } } ) };
+
 		afterEach( () => {
 			delete ( window as { agentsManagerData?: unknown } ).agentsManagerData;
 		} );
@@ -3461,10 +3657,7 @@ describe( 'credits answer', () => {
 
 		it.each( [
 			[ 'a 5xx', { ok: false, status: 503, json: async () => ( {} ) } ],
-			[
-				'a snapshot that isn’t valid',
-				{ ok: true, status: 200, json: async () => ( { ai_credits: { a: 1 } } ) },
-			],
+			[ 'a snapshot that isn’t valid', invalidRead ],
 		] )(
 			'says it couldn’t check after %s, never that the site has no credits',
 			async ( _name, reply ) => {
@@ -3484,13 +3677,13 @@ describe( 'credits answer', () => {
 			expect( result.current.creditsCommand ).toEqual( { state: 'failed' } );
 		} );
 
-		it( 'keeps the last known balance when a later read fails', async () => {
+		it( 'keeps the last known balance once a later read answers with an invalid balance', async () => {
 			fetchMock.mockResolvedValueOnce( response( creditSnapshot( { credits_available: 12500 } ) ) );
 			const { result } = renderCredits();
 			await flush();
 			expect( result.current.creditsCommand?.state ).toBe( 'balance' );
 
-			fetchMock.mockRejectedValueOnce( new Error( 'offline' ) );
+			fetchMock.mockResolvedValueOnce( invalidRead );
 			act( () => {
 				window.dispatchEvent( new Event( 'online' ) );
 			} );
@@ -3502,7 +3695,7 @@ describe( 'credits answer', () => {
 			expect( reply && 'answer' in reply && reply.answer.actions ).toEqual( [] );
 		} );
 
-		it( 'still records a click on an earlier card once a later read fails', async () => {
+		it( 'still records a click on an earlier card once a later read answers with an invalid balance', async () => {
 			fetchMock.mockResolvedValueOnce(
 				response( creditSnapshot( { plan_tier: 'personal', credits_available: 12500 } ) )
 			);
@@ -3511,7 +3704,7 @@ describe( 'credits answer', () => {
 			const actions = answerOf( result.current )?.actions ?? [];
 			expect( actions.map( ( { kind } ) => kind ) ).toEqual( [ 'upgrade', 'top_up' ] );
 
-			fetchMock.mockRejectedValueOnce( new Error( 'offline' ) );
+			fetchMock.mockResolvedValueOnce( invalidRead );
 			act( () => {
 				window.dispatchEvent( new Event( 'online' ) );
 			} );
@@ -3539,15 +3732,5 @@ describe( 'credits answer', () => {
 		const { result } = renderCredits( { siteKey: NO_SITE } );
 
 		expect( result.current.creditsCommand ).toBeUndefined();
-	} );
-
-	it( 'is absent where the host says the page isn’t in dev mode, which reads nothing', async () => {
-		( window as { agentsManagerData?: unknown } ).agentsManagerData = { isDevMode: false };
-		const { result } = renderCredits();
-		await flush();
-
-		expect( fetchMock ).not.toHaveBeenCalled();
-		expect( result.current.creditsCommand ).toBeUndefined();
-		delete ( window as { agentsManagerData?: unknown } ).agentsManagerData;
 	} );
 } );

@@ -16,6 +16,7 @@ import { useSite } from '../../../hooks/use-site';
 import { useSiteSlug } from '../../../hooks/use-site-slug';
 import { ONBOARD_STORE } from '../../../stores';
 import { getSingleMappingDomain } from '../../../utils/get-single-mapping-domain';
+import { getUseMyDomainModeDestination } from '../../helpers/get-use-my-domain-mode-destination';
 import { STEPS } from '../../internals/steps';
 import { AssertConditionState, ProvidedDependencies } from '../../internals/types';
 import type { Flow } from '../../internals/types';
@@ -149,18 +150,13 @@ const domainUpsell: Flow = {
 				case STEPS.USE_MY_DOMAIN.slug: {
 					setSignupDomainOrigin( SIGNUP_DOMAIN_ORIGIN.USE_YOUR_DOMAIN );
 
-					if (
-						providedDependencies &&
-						'mode' in providedDependencies &&
-						providedDependencies.mode &&
-						providedDependencies.domain
-					) {
-						const destination = addQueryArgs( 'use-my-domain', {
-							...getQueryArgs( window.location.href ),
-							step: providedDependencies.mode,
-							initialQuery: providedDependencies.domain,
-						} );
-						return navigate( destination as typeof currentStep );
+					const modeDestination = getUseMyDomainModeDestination( providedDependencies );
+					if ( modeDestination ) {
+						return navigate(
+							modeDestination.destination as typeof currentStep,
+							undefined,
+							modeDestination.replace
+						);
 					}
 
 					// The step verified domain ownership and created the mapping itself, so all

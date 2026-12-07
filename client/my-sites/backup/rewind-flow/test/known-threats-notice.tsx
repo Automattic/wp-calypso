@@ -29,7 +29,7 @@ vi.mock( 'calypso/state/analytics/actions/record', async ( importOriginal ) => (
 } ) );
 vi.mock( 'calypso/state/selectors/get-rewind-state', () => {
 	// The same object every time, as the real selector returns from the store.
-	const rewindState = { state: 'active', canAutoconfigure: false };
+	const rewindState = { state: 'active' };
 	return { __esModule: true, default: () => rewindState };
 } );
 function mockSelector( value: unknown ) {

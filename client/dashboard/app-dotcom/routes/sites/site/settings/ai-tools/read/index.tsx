@@ -9,7 +9,6 @@ import {
 import languages from '@automattic/languages';
 import { useFuzzySearch } from '@automattic/search';
 import { useSuspenseQuery, useMutation, useQuery } from '@tanstack/react-query';
-import { useParams } from '@tanstack/react-router';
 import {
 	__experimentalVStack as VStack,
 	__experimentalHStack as HStack,
@@ -67,10 +66,9 @@ interface SubGroup {
 	tools: Array< [ string, McpAbility ] >;
 }
 
-export default function SiteAIToolsRead() {
+export default function SiteAIToolsRead( { siteSlug }: { siteSlug: string } ) {
 	const { recordTracksEvent } = useAnalytics();
 	const tracksAudienceProps = useMcpTracksAudienceProps();
-	const { siteSlug } = useParams( { strict: false } ) as { siteSlug: string };
 	const { data: site } = useSuspenseQuery( siteBySlugQuery( siteSlug ) );
 	const { data: userSettings } = useSuspenseQuery( userSettingsQuery() );
 

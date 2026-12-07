@@ -4,7 +4,13 @@ import isJetpackCloud from 'calypso/lib/jetpack/is-jetpack-cloud';
 
 // The entry points whose clients load `bilmur-spa`.
 // This list is needed while the feature is being tested and rolled out in stages.
-const SPA_ENTRYPOINTS = [ 'entry-main' ];
+const SPA_ENTRYPOINTS = [
+	'entry-main',
+	'entry-dashboard-dotcom',
+	'entry-dashboard-a4a',
+	'entry-stepper',
+	'entry-login',
+];
 
 // Manual cache-bust, to help with grabbing a new version before the weekly cycle.
 // Just increment this counter whenever a new version is needed.

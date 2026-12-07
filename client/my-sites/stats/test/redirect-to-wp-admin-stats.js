@@ -4,12 +4,14 @@
 import page from '@automattic/calypso-router';
 import { vi } from 'vitest';
 import { isSupportSession } from 'calypso/lib/user/support-user-interop';
+import wpcom from 'calypso/lib/wp';
 import redirectToWpAdminStats from '../redirect-to-wp-admin-stats';
 
 vi.mock( '@automattic/calypso-router', () =>
 	( ( m ) => ( { ...m, default: m } ) )( { current: '' } )
 );
 vi.mock( 'calypso/lib/user/support-user-interop', () => ( { isSupportSession: vi.fn() } ) );
+vi.mock( 'calypso/lib/wp', () => ( { default: { req: { get: vi.fn() } } } ) );
 vi.mock( 'calypso/state/jetpack/modules/actions', () => ( {
 	fetchModuleList: ( siteId ) => ( { type: 'FETCH_MODULE_LIST', siteId } ),
 } ) );
@@ -37,6 +39,7 @@ function makeState( {
 							ID: SITE_ID,
 							URL: 'https://example.com',
 							jetpack,
+							jetpack_connection: jetpack,
 							options: { admin_url: adminUrl, ...siteOptions },
 							...siteProps,
 						},
@@ -103,6 +106,8 @@ describe( 'redirectToWpAdminStats()', () => {
 	beforeEach( () => {
 		vi.clearAllMocks();
 		isSupportSession.mockReturnValue( false );
+		wpcom.req.get.mockResolvedValue( { connected: true } );
+		window.sessionStorage.clear();
 		replace = vi.fn();
 		next = vi.fn();
 		Object.defineProperty( window, 'location', { value: { replace }, writable: true } );
@@ -310,6 +315,122 @@ describe( 'redirectToWpAdminStats()', () => {
 
 		expect( next ).toHaveBeenCalled();
 		expect( replace ).not.toHaveBeenCalled();
+	} );
+
+	test.each( [
+		[ 'it did not answer', () => ( { connected: false, inconclusive: true } ) ],
+		[ 'WordPress.com has no connection for it', () => ( { connected: false } ) ],
+		[ 'it could not be checked', () => Promise.reject( new Error( 'unauthorized' ) ) ],
+		[
+			'the check failed for an unknown reason',
+			() => ( { connected: false, error_code: 'other' } ),
+		],
+	] )( 'keeps a self-hosted site on this page when %s', async ( _, connectionTest ) => {
+		wpcom.req.get.mockImplementation( async () => connectionTest() );
+
+		await redirectToWpAdminStats( makeContext( { jetpack: true, statsModuleActive: true } ), next );
+
+		expect( wpcom.req.get ).toHaveBeenCalledWith( {
+			path: `/jetpack-blogs/${ SITE_ID }/test-connection`,
+			apiVersion: '1.1',
+		} );
+		expect( next ).toHaveBeenCalled();
+		expect( replace ).not.toHaveBeenCalled();
+	} );
+
+	test.each( [
+		[ 'rejected the check', () => ( { connected: false, error_code: 'xmlrpc_request_blocked' } ) ],
+		[
+			'failed the certificate check',
+			() => ( { connected: false, error_code: 'wpcom_ssl_verification_failed' } ),
+		],
+	] )( 'redirects a self-hosted site that %s', async ( _, connectionTest ) => {
+		wpcom.req.get.mockImplementation( async () => connectionTest() );
+
+		await redirectToWpAdminStats( makeContext( { jetpack: true, statsModuleActive: true } ), next );
+
+		expect( replace ).toHaveBeenCalledWith( `${ STATS_URL }#!/stats/day/${ SITE_ID }` );
+	} );
+
+	test( 'keeps a self-hosted site whose check takes too long on this page', async () => {
+		vi.useFakeTimers();
+		wpcom.req.get.mockReturnValue( new Promise( () => {} ) );
+
+		const redirect = redirectToWpAdminStats(
+			makeContext( { jetpack: true, statsModuleActive: true } ),
+			next
+		);
+		await vi.advanceTimersByTimeAsync( 5000 );
+		await redirect;
+		vi.useRealTimers();
+
+		expect( next ).toHaveBeenCalled();
+		expect( replace ).not.toHaveBeenCalled();
+	} );
+
+	test( 'does not check a self-hosted site whose module list it just loaded from the site', async () => {
+		await redirectToWpAdminStats(
+			makeContext( { jetpack: true, fetchedStatsModuleActive: true } ),
+			next
+		);
+
+		expect( wpcom.req.get ).not.toHaveBeenCalled();
+		expect( replace ).toHaveBeenCalledWith( `${ STATS_URL }#!/stats/day/${ SITE_ID }` );
+	} );
+
+	test( 'checks a reachable self-hosted site once every 10 minutes', async () => {
+		vi.useFakeTimers();
+		const redirect = () =>
+			redirectToWpAdminStats( makeContext( { jetpack: true, statsModuleActive: true } ), next );
+
+		await redirect();
+		await redirect();
+		expect( wpcom.req.get ).toHaveBeenCalledTimes( 1 );
+		expect( replace ).toHaveBeenCalledTimes( 2 );
+
+		vi.advanceTimersByTime( 10 * 60 * 1000 );
+		await redirect();
+		vi.useRealTimers();
+
+		expect( wpcom.req.get ).toHaveBeenCalledTimes( 2 );
+	} );
+
+	test( 'does not check an Atomic site', async () => {
+		await redirectToWpAdminStats(
+			makeContext( {
+				jetpack: true,
+				statsModuleActive: true,
+				siteOptions: { is_wpcom_atomic: true },
+			} ),
+			next
+		);
+
+		expect( wpcom.req.get ).not.toHaveBeenCalled();
+		expect( replace ).toHaveBeenCalledWith( `${ STATS_URL }#!/stats/day/${ SITE_ID }` );
+	} );
+
+	test( 'checks a self-hosted site WordPress.com has marked disconnected', async () => {
+		wpcom.req.get.mockResolvedValue( { connected: false } );
+
+		await redirectToWpAdminStats(
+			makeContext( { jetpack: false, siteProps: { jetpack_connection: true } } ),
+			next
+		);
+
+		expect( next ).toHaveBeenCalled();
+		expect( replace ).not.toHaveBeenCalled();
+	} );
+
+	test( 'does nothing when the user navigates away during the check', async () => {
+		wpcom.req.get.mockImplementation( async () => {
+			page.current = '/home/example.com';
+			return { connected: false, inconclusive: true };
+		} );
+
+		await redirectToWpAdminStats( makeContext( { jetpack: true, statsModuleActive: true } ), next );
+
+		expect( replace ).not.toHaveBeenCalled();
+		expect( next ).not.toHaveBeenCalled();
 	} );
 
 	test.each( [

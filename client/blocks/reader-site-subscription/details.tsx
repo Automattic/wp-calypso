@@ -229,6 +229,7 @@ const SiteSubscriptionDetails = ( {
 				<SiteIcon
 					iconUrl={ siteIcon }
 					size={ 116 }
+					hideSmallIcon
 					alt={ name }
 					href={ feedUrl }
 					title={ translate( 'View feed' ) }

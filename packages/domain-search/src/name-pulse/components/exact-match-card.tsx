@@ -5,6 +5,7 @@ import {
 	__experimentalText as Text,
 	__experimentalVStack as VStack,
 } from '@wordpress/components';
+import { plus } from '@wordpress/icons';
 import { useI18n } from '@wordpress/react-i18n';
 import { Badge } from '@wordpress/ui';
 import clsx from 'clsx';
@@ -41,6 +42,7 @@ import {
 } from '../hooks/use-name-pulse-result-set';
 import { NamePulsePolicyNoticeDialog } from './policy-notice-dialog';
 import { NamePulsePremiumBadge } from './premium-badge';
+import { NamePulseRestrictedPremiumDialog } from './restricted-premium-dialog';
 
 /**
  * Laid out like the bundle card it sits beside, from the classic suggestion
@@ -72,6 +74,7 @@ export const NamePulseExactMatchCard = ( {
 			cost: availability.cost,
 			raw_price: availability.raw_price,
 			currency_code: availability.currency_code,
+			is_price_limit_exceeded: availability.is_price_limit_exceeded,
 		} ),
 		[ domainName, availability ]
 	);
@@ -91,6 +94,8 @@ export const NamePulseExactMatchCard = ( {
 		isPolicyNoticeOpen,
 		confirmPolicyNotice,
 		closePolicyNotice,
+		isRestrictedNoticeOpen,
+		closeRestrictedNotice,
 	} = useNamePulseCartToggle( result, 0, getRendered, availability.policy_notices );
 
 	useEffect( () => {
@@ -131,13 +136,20 @@ export const NamePulseExactMatchCard = ( {
 		[ domainName, availability.match_reasons ]
 	);
 
+	const selectIcon = config.showSelectCta ? plus : undefined;
+	const selectLabel = config.showSelectCta ? __( 'Select' ) : undefined;
+	const isRestrictedPremium = !! availability.is_price_limit_exceeded;
 	let cta;
 
 	if ( inCart ) {
 		cta = <DomainSuggestionContinueCTA disabled={ isMutating } onClick={ events.onContinue } />;
 	} else if ( error ) {
 		cta = (
-			<DomainSuggestionErrorCTA errorMessage={ error.message } callback={ () => toggleCart() } />
+			<DomainSuggestionErrorCTA
+				errorMessage={ error.message }
+				callback={ () => toggleCart() }
+				label={ selectLabel }
+			/>
 		);
 	} else {
 		cta = (
@@ -145,7 +157,11 @@ export const NamePulseExactMatchCard = ( {
 				disabled={ isMutating }
 				isBusy={ isPending }
 				onClick={ () => toggleCart() }
-			/>
+				icon={ selectIcon }
+				label={ selectLabel }
+			>
+				{ selectLabel }
+			</DomainSuggestionPrimaryCTA>
 		);
 	}
 
@@ -164,10 +180,9 @@ export const NamePulseExactMatchCard = ( {
 								{ __( 'Exact match' ) }
 							</Text>
 						</HStack>
-						<Badge>{ __( "It's available!" ) }</Badge>
-						{ availability.status === DomainAvailabilityStatus.AVAILABLE_PREMIUM && (
-							<NamePulsePremiumBadge />
-						) }
+						{ ! isRestrictedPremium && <Badge>{ __( "It's available!" ) }</Badge> }
+						{ availability.status === DomainAvailabilityStatus.AVAILABLE_PREMIUM &&
+							! isRestrictedPremium && <NamePulsePremiumBadge /> }
 					</HStack>
 
 					<Text as="p" size={ 32 } className="name-pulse-exact-card__domain">
@@ -202,6 +217,16 @@ export const NamePulseExactMatchCard = ( {
 					isPending={ isPending }
 					onConfirm={ confirmPolicyNotice }
 					onClose={ closePolicyNotice }
+				/>
+			) }
+			{ isRestrictedPremium && (
+				<NamePulseRestrictedPremiumDialog
+					domainName={ domainName }
+					open={ isRestrictedNoticeOpen }
+					onClose={ closeRestrictedNotice }
+					onContactSupport={
+						events.onContactSupportClick && ( () => events.onContactSupportClick?.( domainName ) )
+					}
 				/>
 			) }
 			{ trademarkClaimsNoticeInfo && (

@@ -168,6 +168,8 @@ function getReaderConfig( options = {} ) {
 			...webpackConfig.output,
 			path: outputPath,
 			filename: '[name].min.js',
+			// Unset the base config's unnamed `window` target: it copies the exports and a permanent `__esModule` onto window.
+			libraryTarget: undefined,
 			chunkLoadingGlobal: 'webpackChunkJetpackReaderChat',
 			uniqueName: 'JetpackReaderChat',
 		},

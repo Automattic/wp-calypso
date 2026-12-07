@@ -1,5 +1,7 @@
 import { PLAN_BUSINESS, PLAN_ECOMMERCE, getPlan } from '@automattic/calypso-products';
 import { Button } from '@automattic/components';
+import { localizeUrl } from '@automattic/i18n-utils';
+import { JETPACK_SUPPORT_CONNECTION_ISSUES } from '@automattic/urls';
 import { Page } from '@wordpress/admin-ui';
 import { Icon } from '@wordpress/components';
 import { backup } from '@wordpress/icons';
@@ -14,6 +16,7 @@ import JetpackFooter from 'calypso/components/jetpack/jetpack-footer';
 import JetpackTitle from 'calypso/components/jetpack-title';
 import Main from 'calypso/components/main';
 import Notice from 'calypso/components/notice';
+import NoticeAction from 'calypso/components/notice/notice-action';
 import PromoCard from 'calypso/components/promo-section/promo-card';
 import PageViewTracker from 'calypso/lib/analytics/page-view-tracker';
 import { preventWidows } from 'calypso/lib/formatting';
@@ -265,7 +268,39 @@ const BackupUpsellBody = () => {
 	);
 };
 
-export default function WPCOMUpsellPage( { reason }: { reason: string } ) {
+const BackupAtomicDisconnectedBody = ( { jetpackAdminUrl }: { jetpackAdminUrl: string } ) => {
+	const translate = useTranslate();
+	const onReconnectClick = useTrackCallback( undefined, 'calypso_jetpack_backup_reconnect_click' );
+	const onSupportClick = useTrackCallback( undefined, 'calypso_jetpack_backup_support_click' );
+	return (
+		<Notice
+			status="is-error"
+			showDismiss={ false }
+			text={ translate(
+				'Jetpack can’t communicate with your site because your site isn’t connected.'
+			) }
+		>
+			<NoticeAction href={ jetpackAdminUrl } onClick={ onReconnectClick }>
+				{ translate( 'Reconnect Jetpack' ) }
+			</NoticeAction>
+			<NoticeAction
+				href={ localizeUrl( JETPACK_SUPPORT_CONNECTION_ISSUES ) }
+				onClick={ onSupportClick }
+				external
+			>
+				{ translate( 'I need help' ) }
+			</NoticeAction>
+		</Notice>
+	);
+};
+
+export default function WPCOMUpsellPage( {
+	reason,
+	jetpackAdminUrl,
+}: {
+	reason: string;
+	jetpackAdminUrl?: string | null;
+} ) {
 	const translate = useTranslate();
 	let body;
 	switch ( reason ) {
@@ -276,7 +311,11 @@ export default function WPCOMUpsellPage( { reason }: { reason: string } ) {
 			body = <BackupVPActiveBody />;
 			break;
 		case 'no_connected_jetpack':
-			body = <JetpackDisconnectedWPCOM />;
+			body = jetpackAdminUrl ? (
+				<BackupAtomicDisconnectedBody jetpackAdminUrl={ jetpackAdminUrl } />
+			) : (
+				<JetpackDisconnectedWPCOM />
+			);
 			break;
 		default:
 			body = <BackupUpsellBody />;

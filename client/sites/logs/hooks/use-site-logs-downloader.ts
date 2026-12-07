@@ -2,6 +2,7 @@ import { isEmpty } from '@automattic/js-utils';
 import { useTranslate } from 'i18n-calypso';
 import { useReducer } from 'react';
 import { useLocalizedMoment } from 'calypso/components/localized-moment';
+import { csvEscape } from 'calypso/dashboard/utils/csv';
 import { FilterType, LogType } from 'calypso/data/hosting/use-site-logs-query';
 import wpcom from 'calypso/lib/wp';
 import { useDispatch, useSelector } from 'calypso/state';
@@ -195,6 +196,7 @@ export const useSiteLogsDownloader = ( {
 							logs = [
 								Object.keys( newLogData[ 0 ] )
 									.filter( ( key ) => key !== 'atomic_site_id' )
+									.map( csvEscape )
 									.join( ',' ) + '\n',
 							];
 							totalLogs = response?.data?.total_results ?? 1;
@@ -207,7 +209,7 @@ export const useSiteLogsDownloader = ( {
 							const cleanedEntry = Object.fromEntries(
 								Object.entries( entry ).filter( ( [ key ] ) => key !== 'atomic_site_id' )
 							);
-							return Object.values( cleanedEntry ).join( ',' ) + '\n';
+							return Object.values( cleanedEntry ).map( csvEscape ).join( ',' ) + '\n';
 						} ),
 					];
 

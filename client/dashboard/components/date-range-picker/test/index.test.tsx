@@ -8,6 +8,13 @@ import { vi } from 'vitest';
 import { DateRangePicker } from '..';
 import type { ComponentProps } from 'react';
 
+const media = vi.hoisted( () => ( { isWide: false } ) );
+
+vi.mock( '@wordpress/compose', async ( importOriginal ) => ( {
+	...( await importOriginal< typeof import( '@wordpress/compose' ) >() ),
+	useMediaQuery: ( query: string ) => media.isWide && query === '(min-width: 900px)',
+} ) );
+
 function renderDateRangePicker( {
 	start = new Date( 2025, 7, 19 ),
 	end = new Date( 2025, 7, 25 ),
@@ -44,6 +51,7 @@ describe( 'DateRangePicker (new)', () => {
 	} );
 	afterEach( () => {
 		vi.useRealTimers();
+		media.isWide = false;
 	} );
 
 	test( 'button label reflects normalized site days (offset-only UTC+0)', () => {
@@ -156,6 +164,46 @@ describe( 'DateRangePicker (new)', () => {
 		} );
 		await userEvent.click( getByRole( 'button', { name: /Date range:/i } ) );
 		expect( await findByRole( 'grid', { name: /January 2025/i } ) ).toBeInTheDocument();
+	} );
+
+	test( 'reopens on the month of the applied start date', async () => {
+		const { getByRole, getByLabelText, findByRole } = renderDateRangePicker();
+		await userEvent.click( getByRole( 'button', { name: /Date range:/i } ) );
+		await userEvent.clear( getByLabelText( 'Start date' ) );
+		await userEvent.type( getByLabelText( 'Start date' ), '2024-12-01' );
+		await userEvent.clear( getByLabelText( 'End date' ) );
+		await userEvent.type( getByLabelText( 'End date' ), '2024-12-31' );
+		await userEvent.click( getByRole( 'button', { name: /^Apply$/i } ) );
+
+		await userEvent.click( getByRole( 'button', { name: /Date range:/i } ) );
+		expect( await findByRole( 'grid', { name: /December 2024/i } ) ).toBeInTheDocument();
+	} );
+
+	test( 'shows the start month on the left in the two-month view', async () => {
+		media.isWide = true;
+		const { getByRole, findAllByRole } = renderDateRangePicker( {
+			start: new Date( 2024, 11, 1 ),
+			end: new Date( 2024, 11, 31 ),
+		} );
+		await userEvent.click( getByRole( 'button', { name: /Date range:/i } ) );
+
+		const grids = await findAllByRole( 'grid' );
+		expect( grids.map( ( grid ) => grid.getAttribute( 'aria-label' ) ) ).toEqual( [
+			'December 2024',
+			'January 2025',
+		] );
+	} );
+
+	test( 'does not show months after the current one in the two-month view', async () => {
+		media.isWide = true;
+		const { getByRole, findAllByRole } = renderDateRangePicker();
+		await userEvent.click( getByRole( 'button', { name: /Date range:/i } ) );
+
+		const grids = await findAllByRole( 'grid' );
+		expect( grids.map( ( grid ) => grid.getAttribute( 'aria-label' ) ) ).toEqual( [
+			'July 2025',
+			'August 2025',
+		] );
 	} );
 
 	test( 'Clear → shows “Apply last 7 days”; click applies and closes', async () => {

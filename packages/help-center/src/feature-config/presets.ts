@@ -67,16 +67,6 @@ const a4aPreset: HelpCenterFeatureConfig = {
 	},
 };
 
-/**
- * WooCommerce.com's staging site and local copies, where merchants' requests for a person are
- * routed for testing before launch (WOOPUBR-2143). They load the same Help Center build as
- * WooCommerce.com.
- */
-const WOO_TEST_HOSTS = [ 'staging.woocommerce.com', 'woocommerce.test' ];
-
-const isWooTestSite = () =>
-	typeof window !== 'undefined' && WOO_TEST_HOSTS.includes( window.location.hostname );
-
 /** WooCommerce.com: chat enabled with filtered history, Woo docs instead of dotcom-specific links. */
 const wooPreset: HelpCenterFeatureConfig = {
 	aiDisclosureLine: ( __ ) =>
@@ -94,8 +84,8 @@ const wooPreset: HelpCenterFeatureConfig = {
 		zendeskIntegrationKey: 'woo',
 		// Routes the conversation to the Woo queue (Zendesk trigger, WOOPUBR-2382).
 		zendeskConversationTags: [ 'woo_support_flow_help_center' ],
-		// On for testing on the staging site and local copies only. WooCommerce.com gets it at launch.
-		humanSupportRouting: isWooTestSite() ? 'woo' : null,
+		// Decides between chat, a ticket, the email form and the forums when a merchant asks for a person.
+		humanSupportRouting: 'woo',
 	},
 	home: {
 		recentConversations: true,

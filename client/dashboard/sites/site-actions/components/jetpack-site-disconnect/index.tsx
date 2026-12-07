@@ -7,7 +7,7 @@ import {
 } from '@wordpress/components';
 import { DataForm } from '@wordpress/dataviews';
 import { createInterpolateElement } from '@wordpress/element';
-import { __, _n, sprintf } from '@wordpress/i18n';
+import { __, sprintf } from '@wordpress/i18n';
 import { Link } from '@wordpress/ui';
 import { useState } from 'react';
 import { useAnalytics } from '../../../../app/analytics';
@@ -43,11 +43,13 @@ function PurchasesWarning( {
 		recordTracksEvent( 'calypso_dashboard_site_disconnect_modal_manage_purchases_click' );
 	};
 
-	const message = _n(
-		'This site has an active Jetpack subscription that will continue to be billed after disconnecting. <link>Manage subscription</link>.',
-		'This site has active Jetpack subscriptions that will continue to be billed after disconnecting. <link>Manage subscriptions</link>.',
-		activePurchaseIds.length
-	);
+	const message = hasSinglePurchase
+		? __(
+				'This site has an active Jetpack subscription that will continue to be billed after disconnecting. <link>Manage subscription</link>.'
+			)
+		: __(
+				'This site has active Jetpack subscriptions that will continue to be billed after disconnecting. <link>Manage subscriptions</link>.'
+			);
 
 	let link;
 	if ( hasSinglePurchase ) {

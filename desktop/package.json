@@ -51,6 +51,6 @@
 	"dependencies": {
 		"electron-store": "^8.1.0",
 		"electron-updater": "6.8.11",
-		"ws": "^8.23.0"
+		"ws": "^8.23.1"
 	}
 }

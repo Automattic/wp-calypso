@@ -531,6 +531,7 @@ describe( 'launch-site flow', () => {
 
 			await expect( mockOnboard.pendingAction?.() ).resolves.toEqual( {
 				siteSlug: 'example.wordpress.com',
+				launched: true,
 			} );
 			expect( launchSite ).toHaveBeenCalledWith( 1 );
 		} );
@@ -552,6 +553,19 @@ describe( 'launch-site flow', () => {
 					( error ) => error.error
 				)
 			).resolves.toBe( outcome );
+		} );
+
+		it( 'tells checkout that a preview bought with a plan has not launched yet', async () => {
+			mockSite = freeSite;
+			( launchSite as Mock ).mockRejectedValueOnce(
+				Object.assign( new Error( 'Choose a plan' ), { error: 'preview_site_unpaid' } )
+			);
+			submit( STEPS.UNIFIED_PLANS.slug, { cartItems: [ planItem ] } );
+
+			await expect( mockOnboard.pendingAction?.() ).resolves.toEqual( {
+				siteSlug: 'example.wordpress.com',
+				launched: false,
+			} );
 		} );
 
 		it( 'lets the processing step see a failed launch', async () => {
@@ -595,22 +609,24 @@ describe( 'launch-site flow', () => {
 
 			expect( window.location.assign ).not.toHaveBeenCalled();
 			expect( addProductsToCart ).not.toHaveBeenCalled();
-			expect( replaced() ).toBe( '/home/example.wordpress.com?celebrateLaunch=true' );
+			expect( replaced() ).toBe( 'https://example.wordpress.com/wp-admin/?celebrate-launch=true' );
 		} );
 
 		it( 'lands on redirect_to when there is nothing to buy', async () => {
-			mockQuery.redirect_to = '/plugins/example.wordpress.com';
+			mockQuery.redirect_to = 'https://my.wordpress.com/sites/example.wordpress.com';
 			mockQuery.back_to = '/sites';
 
 			await submit( STEPS.PROCESSING.slug, launched ).result;
 
-			expect( replaced() ).toBe( '/plugins/example.wordpress.com?celebrateLaunch=true' );
+			expect( replaced() ).toBe(
+				'https://my.wordpress.com/sites/example.wordpress.com?celebrateLaunch=true'
+			);
 		} );
 
 		it( 'adds the domain and plan to the cart, then goes to checkout', async () => {
 			mockOnboard.domainCartItems = [ domainItem ];
 			mockOnboard.planCartItem = planItem;
-			mockQuery.redirect_to = '/plugins/example.wordpress.com';
+			mockQuery.redirect_to = 'https://my.wordpress.com/sites/example.wordpress.com';
 
 			await submit( STEPS.PROCESSING.slug, launched ).result;
 
@@ -622,11 +638,33 @@ describe( 'launch-site flow', () => {
 			const url = new URL( replaced(), 'http://localhost/' );
 			expect( url.pathname ).toBe( '/checkout/example.wordpress.com' );
 			expect( url.searchParams.get( 'redirect_to' ) ).toBe(
-				'/plugins/example.wordpress.com?celebrateLaunch=true'
+				'https://my.wordpress.com/sites/example.wordpress.com?celebrateLaunch=true'
 			);
 			expect( url.searchParams.get( 'checkoutBackUrl' ) ).toContain( 'skippedCheckout=1' );
 			expect( persistSignupDestination ).toHaveBeenCalledWith(
-				'/plugins/example.wordpress.com?celebrateLaunch=true'
+				'https://my.wordpress.com/sites/example.wordpress.com?celebrateLaunch=true'
+			);
+		} );
+
+		it( 'lands on the Dashboard rather than on a Calypso redirect_to', async () => {
+			mockQuery.redirect_to = '/plugins/example.wordpress.com';
+
+			await submit( STEPS.PROCESSING.slug, launched ).result;
+
+			expect( replaced() ).toBe( 'https://example.wordpress.com/wp-admin/?celebrate-launch=true' );
+		} );
+
+		it( 'pays for a refused preview launch without celebrating when the user leaves checkout', async () => {
+			mockSite = { ...freeSite, URL: 'https://example.wordpress.com' };
+			mockOnboard.planCartItem = planItem;
+
+			await submit( STEPS.PROCESSING.slug, { ...launched, launched: false } ).result;
+
+			expect( checkoutParam( 'redirect_to' ) ).toBe(
+				'https://example.wordpress.com/wp-admin/?celebrate-launch=true'
+			);
+			expect( checkoutParam( 'checkoutBackUrl' ) ).toBe(
+				'https://example.wordpress.com/wp-admin/?skippedCheckout=1'
 			);
 		} );
 
@@ -639,6 +677,21 @@ describe( 'launch-site flow', () => {
 			expect( addProductsToCart ).toHaveBeenCalledWith( 'example.wordpress.com', 'launch-site', [
 				planItem,
 				storageItem,
+			] );
+		} );
+
+		it( 'tags every cart item with checkout_source, which checkout records on the purchase', async () => {
+			mockQuery.checkout_source = 'wpcom-mcp-preview-site';
+			mockOnboard.domainCartItems = [ domainItem ];
+			mockOnboard.planCartItem = planItem;
+			mockOnboard.productCartItems = [ storageItem ];
+
+			await submit( STEPS.PROCESSING.slug, launched ).result;
+
+			expect( addProductsToCart ).toHaveBeenCalledWith( 'example.wordpress.com', 'launch-site', [
+				{ ...domainItem, extra: { privacy: true, source: 'wpcom-mcp-preview-site' } },
+				{ ...planItem, extra: { source: 'wpcom-mcp-preview-site' } },
+				{ ...storageItem, extra: { feature_slug: 'storage', source: 'wpcom-mcp-preview-site' } },
 			] );
 		} );
 
@@ -671,7 +724,7 @@ describe( 'launch-site flow', () => {
 			await submit( STEPS.PROCESSING.slug, launched ).result;
 
 			expect( addProductsToCart ).not.toHaveBeenCalled();
-			expect( replaced() ).toBe( '/home/example.wordpress.com?celebrateLaunch=true' );
+			expect( replaced() ).toBe( 'https://example.wordpress.com/wp-admin/?celebrate-launch=true' );
 		} );
 
 		it( 'ignores a saved plan when this flow skips the plan step', async () => {
@@ -692,7 +745,7 @@ describe( 'launch-site flow', () => {
 
 			await submit( STEPS.PROCESSING.slug, launched ).result;
 
-			expect( replaced() ).toBe( '/home/example.wordpress.com?celebrateLaunch=true' );
+			expect( replaced() ).toBe( 'https://example.wordpress.com/wp-admin/?celebrate-launch=true' );
 		} );
 
 		it( 'only adds privacy to the products that support it', async () => {
@@ -721,7 +774,7 @@ describe( 'launch-site flow', () => {
 		} );
 
 		describe( 'connecting a domain', () => {
-			const launchDestination = '/home/example.wordpress.com?celebrateLaunch=true';
+			const launchDestination = 'https://example.wordpress.com/wp-admin/?celebrate-launch=true';
 
 			beforeEach( () => {
 				mockSite = paidSite;
@@ -730,7 +783,7 @@ describe( 'launch-site flow', () => {
 			} );
 
 			it( 'lands on the connection setup after checkout', async () => {
-				mockQuery.redirect_to = '/plugins/example.wordpress.com';
+				mockQuery.redirect_to = 'https://my.wordpress.com/sites/example.wordpress.com';
 
 				await submit( STEPS.PROCESSING.slug, launched ).result;
 
@@ -739,7 +792,9 @@ describe( 'launch-site flow', () => {
 					'/checkout/example.wordpress.com'
 				);
 				expect( checkoutParam( 'redirect_to' ) ).toBe( setupUrl );
-				expect( checkoutParam( 'checkoutBackUrl' ) ).toContain( '/plugins/example.wordpress.com' );
+				expect( checkoutParam( 'checkoutBackUrl' ) ).toContain(
+					'https://my.wordpress.com/sites/example.wordpress.com'
+				);
 			} );
 
 			it( 'leaves no cookie behind for a later checkout to land on', async () => {
