@@ -1,7 +1,6 @@
 // DataViews gives every table cell a 15ch minimum, and a long title sets the primary column's width,
 // so a table grows wider than its card. Columns here size to their content and the primary column
 // takes the space left, cutting a title or address that doesn't fit with an ellipsis.
-// Remove once DataViews sizes columns itself: WordPress/gutenberg#87226, WordPress/gutenberg#87408.
 .dashboard-dataviews-fit-columns .dataviews-view-table {
 	td > .dataviews-view-table__cell-content-wrapper {
 		min-inline-size: 0;
