@@ -12,7 +12,13 @@ import './style.scss';
 
 const formatNumber = ( value: number ) => new Intl.NumberFormat( 'en' ).format( value );
 
-const MAP_RADIUS = 2600;
+const MAP_RADIUS = 3300;
+
+const NETWORK_STATS: { sites: string; postsPerDay: string; monthlyViews: string } = {
+	sites: '160M+',
+	postsPerDay: '',
+	monthlyViews: '',
+};
 
 function MiniMap( { snapshot, paused }: { snapshot: NetworkSnapshot; paused: boolean } ) {
 	const translate = useTranslate();
@@ -43,7 +49,7 @@ function MiniMap( { snapshot, paused }: { snapshot: NetworkSnapshot; paused: boo
 		const nodes = snapshot.sites
 			.filter( ( site ) => Math.hypot( site.x - cx, site.y - cy ) < MAP_RADIUS )
 			.sort( ( a, b ) => ( b.followers ?? 0 ) - ( a.followers ?? 0 ) )
-			.slice( 0, 520 );
+			.slice( 0, 700 );
 		const byId = new Map( nodes.map( ( site ) => [ site.id, site ] ) );
 		const edges: Array< { key: string; a: NetworkSite; b: NetworkSite } > = [];
 		const seen = new Set< string >();
@@ -57,7 +63,7 @@ function MiniMap( { snapshot, paused }: { snapshot: NetworkSnapshot; paused: boo
 				}
 			}
 		}
-		const featured = nodes.filter( ( site ) => site.icon ).slice( 0, 26 );
+		const featured = nodes.filter( ( site ) => site.icon ).slice( 0, 34 );
 		const blaze = edges.find(
 			( edge ) => featured.includes( edge.a ) || featured.includes( edge.b )
 		);
@@ -72,7 +78,7 @@ function MiniMap( { snapshot, paused }: { snapshot: NetworkSnapshot; paused: boo
 			className={
 				paused ? 'discover-network-landing__map is-paused' : 'discover-network-landing__map'
 			}
-			viewBox={ `${ cx - MAP_RADIUS * 2.6 * 0.6 } ${ cy - MAP_RADIUS } ${ MAP_RADIUS * 2.6 } ${ MAP_RADIUS * 2 }` }
+			viewBox={ `${ cx - MAP_RADIUS * 2.6 * 0.5 } ${ cy - MAP_RADIUS } ${ MAP_RADIUS * 2.6 } ${ MAP_RADIUS * 2 }` }
 			preserveAspectRatio="xMidYMid slice"
 			role="img"
 			aria-label={ translate( 'A map of connected WordPress.com sites' ) }
@@ -91,7 +97,7 @@ function MiniMap( { snapshot, paused }: { snapshot: NetworkSnapshot; paused: boo
 				edges
 					.filter( ( _edge, i ) => i % Math.max( 1, Math.floor( edges.length / 60 ) ) === 0 )
 					.map( ( { key, a, b }, i ) => (
-						<circle key={ `t-${ key }` } r={ 16 } className="discover-network-landing__traffic">
+						<circle key={ `t-${ key }` } r={ 20 } className="discover-network-landing__traffic">
 							<animateMotion
 								dur={ `${ 3 + ( i % 5 ) }s` }
 								begin={ `-${ i % 6 }s` }
@@ -120,19 +126,19 @@ function MiniMap( { snapshot, paused }: { snapshot: NetworkSnapshot; paused: boo
 				{ nodes
 					.filter( ( site ) => ! isFeatured.has( site.id ) )
 					.map( ( site ) => (
-						<circle key={ site.id } cx={ site.x } cy={ site.y } r={ 24 } />
+						<circle key={ site.id } cx={ site.x } cy={ site.y } r={ 30 } />
 					) ) }
 			</g>
 			{ featured.map( ( site ) => (
 				<g key={ site.id } transform={ `translate(${ site.x } ${ site.y })` }>
-					<circle r={ 64 } className="discover-network-landing__ring" />
+					<circle r={ 80 } className="discover-network-landing__ring" />
 					{ site.icon && (
 						<image
 							href={ site.icon }
-							x={ -57 }
-							y={ -57 }
-							width={ 114 }
-							height={ 114 }
+							x={ -71 }
+							y={ -71 }
+							width={ 142 }
+							height={ 142 }
 							clipPath="url(#discover-network-landing-avatar)"
 						/>
 					) }
@@ -196,6 +202,12 @@ export function JoinNetwork() {
 
 	const [ isPaused, setIsPaused ] = useState( false );
 
+	const stats = [
+		{ value: NETWORK_STATS.sites, label: translate( 'total sites' ) },
+		{ value: NETWORK_STATS.postsPerDay, label: translate( 'new posts every day' ) },
+		{ value: NETWORK_STATS.monthlyViews, label: translate( 'pageviews every month' ) },
+	].filter( ( stat ) => !! stat.value );
+
 	return (
 		<Main fullWidthLayout className="discover-network-landing">
 			<DocumentHead title={ translate( 'Join the WordPress.com network' ) } />
@@ -236,16 +248,14 @@ export function JoinNetwork() {
 							{ translate( 'Explore the network' ) }
 						</Button>
 					</div>
-					{ data && (
+					{ stats.length > 0 && (
 						<div className="discover-network-landing__stats">
-							<div>
-								<strong>{ translate( '8M+' ) }</strong>
-								<span>{ translate( 'active sites on WordPress.com' ) }</span>
-							</div>
-							<div>
-								<strong>{ formatNumber( data.sites.length ) }</strong>
-								<span>{ translate( 'of them on this map' ) }</span>
-							</div>
+							{ stats.map( ( stat ) => (
+								<div key={ stat.label }>
+									<strong>{ stat.value }</strong>
+									<span>{ stat.label }</span>
+								</div>
+							) ) }
 						</div>
 					) }
 				</div>

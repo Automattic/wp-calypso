@@ -705,15 +705,6 @@ export function NetworkExplorer( { snapshot }: { snapshot: NetworkSnapshot } ) {
 					>
 						{ translate( 'Agent view' ) }
 					</Button>
-					<span className="discover-network__hint">
-						{ view === 'topics'
-							? translate( '%(topics)d topics across %(total)d sites', {
-									args: { topics: topics.length, total: snapshot.sites.length },
-								} )
-							: translate( '%(shown)d of %(total)d sites in view, and the network keeps going', {
-									args: { shown: visible.length, total: snapshot.sites.length },
-								} ) }
-					</span>
 				</div>
 			</div>
 			{ hasPanelContent && ! isPanelOpen && (
