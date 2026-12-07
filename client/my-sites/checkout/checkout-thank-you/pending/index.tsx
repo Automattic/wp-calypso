@@ -375,9 +375,6 @@ function useRedirectOnTransactionSuccess( {
 		if ( finalReceiptId && ! isReceiptLoaded ) {
 			return;
 		}
-		if ( renewedPurchaseId && ! isRenewedPurchaseFetched ) {
-			return;
-		}
 
 		// For siteless purchases where the new site's ID was unknown at the time the
 		// redirect URL was generated (e.g. redirect payment methods like PayPal that
@@ -421,6 +418,16 @@ function useRedirectOnTransactionSuccess( {
 			...pendingRedirect,
 			url: redirectClassicPurchasePageToDashboard( pendingRedirect.url ),
 		};
+
+		// Only the classic renewal notice reads the renewed purchase; the
+		// Dashboard fetches it for its own notice.
+		if (
+			renewedPurchaseId &&
+			! isDashboardUrl( redirectInstructions.url ) &&
+			! isRenewedPurchaseFetched
+		) {
+			return;
+		}
 
 		// For unified checkout, wait for the current user to be re-fetched
 		// (triggered by the useEffect above) before proceeding. This ensures
