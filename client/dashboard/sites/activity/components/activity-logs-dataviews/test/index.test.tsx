@@ -171,7 +171,6 @@ function renderActivityLogsDataViews(
 			setAutoRefresh={ vi.fn() }
 			logType="activity"
 			hasActivityLogsAccess
-			searchParams={ {} }
 		/>
 	);
 }
