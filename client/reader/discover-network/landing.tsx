@@ -56,7 +56,7 @@ function MiniMap( { snapshot }: { snapshot: NetworkSnapshot } ) {
 				}
 			}
 		}
-		const featured = nodes.slice( 0, 26 );
+		const featured = nodes.filter( ( site ) => site.icon ).slice( 0, 26 );
 		const blaze = edges.find(
 			( edge ) => featured.includes( edge.a ) || featured.includes( edge.b )
 		);
