@@ -10,7 +10,7 @@ import {
 	renderRoute,
 	testDomain,
 } from '../../../../test-utils/render-route';
-import '../../../../../../domains/domain-contact-verification';
+import '..';
 
 describe( '/domains/$domainName/contact-verification', () => {
 	beforeEach( () => {

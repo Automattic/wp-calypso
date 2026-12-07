@@ -4,7 +4,7 @@
 
 import { screen } from '@testing-library/react';
 import { mockPreferences, mockDomain, renderRoute } from '../../../../test-utils/render-route';
-import '../../../../../../domains/domain-transfer';
+import '..';
 
 describe( '/domains/$domainName/transfer', () => {
 	beforeEach( () => {
