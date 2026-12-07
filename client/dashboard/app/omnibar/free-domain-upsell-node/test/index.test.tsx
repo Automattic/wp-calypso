@@ -67,7 +67,9 @@ describe( '<Omnibar> free domain upsell node', () => {
 		const { recordTracksEvent } = render( <FreeDomainUpsellNodeOmnibar /> );
 
 		const toolbar = screen.getByRole( 'navigation', { name: 'Toolbar' } );
-		await user.click( await within( toolbar ).findByRole( 'button', { name: 'Free domain' } ) );
+		const node = await within( toolbar ).findByRole( 'button', { name: 'Free domain' } );
+		node.addEventListener( 'click', ( event ) => event.preventDefault() );
+		await user.click( node );
 
 		expect( recordTracksEvent ).toHaveBeenCalledWith(
 			'calypso_omnibar_upsell_click',

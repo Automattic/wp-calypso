@@ -68,6 +68,7 @@ describe( '<DownloadBadges>', () => {
 		);
 		expect( link ).not.toHaveAttribute( 'target' );
 
+		link.addEventListener( 'click', ( event ) => event.preventDefault() );
 		await userEvent.click( link );
 		expect( recordTracksEvent ).toHaveBeenCalledWith(
 			'calypso_a4a_agency_tier_badges_download_modal_download_click',

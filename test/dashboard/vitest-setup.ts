@@ -97,6 +97,21 @@ if (
 	globalThis.Element.prototype.scrollIntoView = function () {};
 }
 
+// jsdom has no layout and doesn't implement checkVisibility. Without it, Ariakit falls back to
+// measuring elements, so it treats every element as hidden and never moves focus to it.
+if (
+	typeof globalThis.Element !== 'undefined' &&
+	typeof globalThis.Element.prototype.checkVisibility !== 'function'
+) {
+	const isDisplayed = ( element: Element | null ): boolean =>
+		! element ||
+		( window.getComputedStyle( element ).display !== 'none' &&
+			isDisplayed( element.parentElement ) );
+	globalThis.Element.prototype.checkVisibility = function () {
+		return this.isConnected && isDisplayed( this );
+	};
+}
+
 // jsdom doesn't implement scrollTo: on an element it's missing, and on the window it logs a
 // "Not implemented" error. The Dashboard's DataViews wrapper calls one or the other after a page
 // change.

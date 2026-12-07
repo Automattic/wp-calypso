@@ -51,6 +51,7 @@ describe( '<CertificationDevToolsSection>', () => {
 		await userEvent.click( screen.getByRole( 'link', { name: /Sign up for the exam/ } ) );
 		const tiersLink = screen.getByRole( 'link', { name: 'See every tier’s discount' } );
 		expect( tiersLink ).toHaveAttribute( 'href', '/agency-tier#certification' );
+		tiersLink.addEventListener( 'click', ( event ) => event.preventDefault() );
 		await userEvent.click( tiersLink );
 
 		const source = { source: 'dev_tools' };
