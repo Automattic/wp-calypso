@@ -41,12 +41,13 @@
 		display: flex;
 		align-items: center;
 
-		.components-external-link__contents {
+		> span:not( [role='img'] ) {
+			min-inline-size: 0;
 			overflow: hidden;
 			text-overflow: ellipsis;
 		}
 
-		.components-external-link__icon {
+		> span[role='img'] {
 			flex-shrink: 0;
 		}
 	}
