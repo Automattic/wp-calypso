@@ -20,7 +20,8 @@ export default function AgencyPartnerDirectoryDetails() {
 	const { setShowHelpCenter, setNavigateToRoute } = useHelpCenter();
 	const [ isFeedbackOpen, setIsFeedbackOpen ] = useState( false );
 	const { shouldAsk } = useMilestoneFeedback( 'partner-directory-details-added' );
-	const goToPartnerDirectory = () => navigate( { to: PARTNER_DIRECTORY_ROUTE } );
+	const goToPartnerDirectory = () =>
+		navigate( { to: PARTNER_DIRECTORY_ROUTE, ignoreBlocker: true } );
 
 	const openSupportGuide = ( link: string ) => {
 		setShowHelpCenter( true );
@@ -52,6 +53,7 @@ export default function AgencyPartnerDirectoryDetails() {
 						shouldAsk ? setIsFeedbackOpen( true ) : goToPartnerDirectory()
 					}
 					openSupportGuide={ openSupportGuide }
+					cancelUrl={ PARTNER_DIRECTORY_ROUTE }
 				/>
 			) }
 			{ isFeedbackOpen && (

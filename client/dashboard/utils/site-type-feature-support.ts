@@ -3,6 +3,7 @@ import type { Site } from '@automattic/api-core';
 
 export type SiteTypeFeatureSupports = {
 	deployments: boolean;
+	edgeRules: boolean;
 	performance: boolean;
 	monitoring: boolean;
 	logs: boolean;
@@ -36,6 +37,7 @@ export function getSiteTypeFeatureSupports( site: Site ): SiteTypeFeatureSupport
 	if ( isSelfHostedJetpackConnected( site ) ) {
 		return {
 			deployments: false,
+			edgeRules: false,
 			performance: false,
 			monitoring: false,
 			logs: false,
@@ -50,6 +52,7 @@ export function getSiteTypeFeatureSupports( site: Site ): SiteTypeFeatureSupport
 	if ( site.is_multisite && ! isSimple( site ) ) {
 		return {
 			deployments: true,
+			edgeRules: true,
 			performance: true,
 			monitoring: true,
 			logs: true,
@@ -69,6 +72,7 @@ export function getSiteTypeFeatureSupports( site: Site ): SiteTypeFeatureSupport
 
 	return {
 		deployments: true,
+		edgeRules: true,
 		performance: true,
 		monitoring: true,
 		logs: true,

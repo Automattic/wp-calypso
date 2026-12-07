@@ -18,7 +18,7 @@ const handWrittenNoticeRestriction = {
 	selector:
 		'Property[key.name=/^on(Success|Error)$/] CallExpression:matches([callee.name=/^create(Success|Error)Notice$/], [callee.property.name=/^create(Success|Error)Notice$/])',
 	message:
-		'Show mutation notices with `withSnackbar()` from app/snackbars/with-snackbar: callbacks passed to `mutate()` stop running if the component unmounts first. If `withSnackbar()` can’t express this notice (e.g. it has `actions` or a custom `id`), disable this rule for the line and say why.',
+		"Show mutation notices with `withSnackbar()` from app/snackbars/with-snackbar: callbacks passed to `mutate()` don't run if the component unmounts first. Its doc comment covers actions, ids, per-call-site notices and messages built from the result. Disable this rule only when another caller runs the same mutation through `mutateAsync()` and shows its own notice, or the notice waits for something after the mutation settles, and say which.",
 };
 
 export default defineConfig( [
@@ -41,6 +41,7 @@ export default defineConfig( [
 								'calypso/data/*',
 								'!calypso/data/data-center',
 								'!calypso/data/php-versions',
+								// Allowed: calypso/lib/bilmur-spa/module
 								// Allowed: calypso/lib/explat
 								// Allowed: calypso/lib/color-scheme/* (leaf modules, not the barrel)
 								// Allowed: calypso/lib/interval/use-interval (temporary)
@@ -49,6 +50,9 @@ export default defineConfig( [
 								// Allowed: calypso/lib/wp
 								'!calypso/lib',
 								'calypso/lib/*',
+								'!calypso/lib/bilmur-spa',
+								'calypso/lib/bilmur-spa/*',
+								'!calypso/lib/bilmur-spa/module',
 								'!calypso/lib/color-scheme',
 								'!calypso/lib/explat',
 								'!calypso/lib/interval',
@@ -92,6 +96,8 @@ export default defineConfig( [
 								'!@automattic/components/src/logos',
 								'!@automattic/components/src/resurrected-welcome-modal',
 								'!@automattic/components/src/experience-control',
+								'!@automattic/components/src/static-site-import-progress',
+								'!@automattic/components/src/wordpress-wordmark',
 								'!@automattic/domain-search',
 								'!@automattic/domains-table',
 								'!@automattic/domains-table/src/utils/*',
@@ -294,10 +300,9 @@ export default defineConfig( [
 			'agency/marketplace/products/test/cart-menu.test.tsx',
 			'agency/marketplace/referral-checkout/test/index.test.tsx',
 			'agency/sites/site/test/overview.test.tsx',
+			'app-dotcom/routes/emails/test/index.test.tsx',
 			'app-dotcom/routes/sites/site/backups/test/index.test.tsx',
 			'app-dotcom/routes/sites/site/domains/test/index.test.tsx',
-			'app-dotcom/routes/sites/site/performance/test/layout.test.tsx',
-			'app-dotcom/routes/sites/site/plans/test/index.test.tsx',
 			'app-dotcom/routes/sites/site/settings/repositories/connect/test/index.test.tsx',
 			'app-dotcom/routes/sites/site/settings/repositories/manage/deployment/test/index.test.tsx',
 			'app/test/layout.test.tsx',
@@ -313,7 +318,6 @@ export default defineConfig( [
 			'domains/domain-sidebar/test/index.test.tsx',
 			'domains/test/index.test.tsx',
 			'domains/test/saved-layout-fallback.test.tsx',
-			'emails/test/index.test.tsx',
 			'me/billing-purchases/cancel-purchase/cancel-purchase-form/test/index.test.tsx',
 			'me/billing-purchases/cancel-purchase/test/index.test.tsx',
 			'me/billing-purchases/purchase-settings/test/purchase-notice.test.tsx',

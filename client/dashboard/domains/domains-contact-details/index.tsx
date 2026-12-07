@@ -195,14 +195,14 @@ export default function DomainsContactInfo() {
 						}
 					);
 				} else {
-					// eslint-disable-next-line no-restricted-syntax -- It reports a failure that the response returns on success.
+					// eslint-disable-next-line no-restricted-syntax -- The same mutation also validates the form in the background through `mutateAsync()`, where fields show their own errors.
 					createErrorNotice( data.messages_simple.join( ' ' ), {
 						type: 'snackbar',
 					} );
 				}
 			},
 			onError: ( error: Error ) => {
-				// eslint-disable-next-line no-restricted-syntax -- The same mutation validates the form, where errors show on the fields.
+				// eslint-disable-next-line no-restricted-syntax -- The same mutation also validates the form in the background through `mutateAsync()`, where fields show their own errors.
 				createErrorNotice( error.message, {
 					type: 'snackbar',
 				} );

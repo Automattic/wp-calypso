@@ -51,13 +51,16 @@ export const processorOptions = {
 	includeGSuiteDetails: false,
 	createUserAndSiteBeforeTransaction: false,
 	stripeConfiguration,
-	reduxDispatch: () => null,
 	responseCart: getEmptyResponseCart(),
 	getThankYouUrl: () => '/thank-you',
 	siteSlug: undefined,
 	siteId: undefined,
 	contactDetails: undefined,
 	stripe: undefined,
+	// Some processor tests run without a DOM.
+	getCheckoutUrl: () =>
+		typeof window !== 'undefined' ? window.location.href : 'https://wordpress.com/',
+	pendingPageOrigin: null,
 };
 
 export const cachedContactDetails: PossiblyCompleteDomainContactDetails = {
@@ -1294,15 +1297,29 @@ export function mockGetSiteDomainsEndpoint( response: unknown[] ) {
 		.reply( 200, { domains: response } );
 }
 
+// nock runs body matchers for requests to other paths too, so record the body when replying.
+// A test can still reject a body by making `endpoint` return false, as nock does for no match:
+// checkout-contact-autocomplete's signup validation spy does.
+function replyRecordingBody(
+	endpoint: ( body: unknown ) => unknown,
+	endpointResponse: () => unknown
+) {
+	return async ( request: Request ) => {
+		const text = await request.text();
+		if ( ! endpoint( text ? JSON.parse( text ) : text ) ) {
+			return [ 501, { code: 'ERR_NOCK_NO_MATCH' } ];
+		}
+		return endpointResponse();
+	};
+}
+
 export function mockLogStashEndpoint() {
 	const endpoint = vi.fn();
 	endpoint.mockReturnValue( true );
 
 	nock( 'https://public-api.wordpress.com' )
-		.post( '/rest/v1.1/logstash', ( body ) => {
-			return endpoint( body );
-		} )
-		.reply( 200 );
+		.post( '/rest/v1.1/logstash' )
+		.reply( replyRecordingBody( endpoint, () => [ 200 ] ) );
 	return endpoint;
 }
 
@@ -1311,10 +1328,8 @@ export function mockSetVatInfoEndpoint() {
 	endpoint.mockReturnValue( true );
 
 	nock( 'https://public-api.wordpress.com' )
-		.post( '/rest/v1.1/me/vat-info', ( body ) => {
-			return endpoint( body );
-		} )
-		.reply( 200 );
+		.post( '/rest/v1.1/me/vat-info' )
+		.reply( replyRecordingBody( endpoint, () => [ 200 ] ) );
 	return endpoint;
 }
 
@@ -1324,10 +1339,8 @@ export function mockUserSignupValidationEndpoint( endpointResponse ) {
 
 	nock( 'https://public-api.wordpress.com' )
 		.persist()
-		.post( '/rest/v1.1/signups/validation/user/', ( body ) => {
-			return endpoint( body );
-		} )
-		.reply( endpointResponse );
+		.post( '/rest/v1.1/signups/validation/user/' )
+		.reply( replyRecordingBody( endpoint, endpointResponse ) );
 	return endpoint;
 }
 
@@ -1349,10 +1362,8 @@ export function mockCreateAccountEndpoint( endpointResponse ) {
 	endpoint.mockReturnValue( true );
 
 	nock( 'https://public-api.wordpress.com' )
-		.post( '/rest/v1.1/users/new', ( body ) => {
-			return endpoint( body );
-		} )
-		.reply( endpointResponse );
+		.post( '/rest/v1.1/users/new' )
+		.reply( replyRecordingBody( endpoint, endpointResponse ) );
 	return endpoint;
 }
 
@@ -1361,10 +1372,8 @@ export function mockOrderEndpoint( orderId: number, endpointResponse ) {
 	endpoint.mockReturnValue( true );
 
 	nock( 'https://public-api.wordpress.com' )
-		.get( '/rest/v1.1/me/transactions/order/' + orderId, ( body ) => {
-			return endpoint( body );
-		} )
-		.reply( endpointResponse );
+		.get( '/rest/v1.1/me/transactions/order/' + orderId )
+		.reply( replyRecordingBody( endpoint, endpointResponse ) );
 	return endpoint;
 }
 
@@ -1373,10 +1382,8 @@ export function mockTransactionsEndpoint( transactionsEndpointResponse ) {
 	transactionsEndpoint.mockReturnValue( true );
 
 	nock( 'https://public-api.wordpress.com' )
-		.post( '/rest/v1.1/me/transactions', ( body ) => {
-			return transactionsEndpoint( body );
-		} )
-		.reply( transactionsEndpointResponse );
+		.post( '/rest/v1.1/me/transactions' )
+		.reply( replyRecordingBody( transactionsEndpoint, transactionsEndpointResponse ) );
 
 	return transactionsEndpoint;
 }
@@ -1483,6 +1490,28 @@ export function mockCachedContactDetailsEndpoint( responseData, responseCode = 2
 	nock( 'https://public-api.wordpress.com' )
 		.get( '/rest/v1.1/me/domain-contact-information' )
 		.reply( mockDomainContactResponse );
+}
+
+/**
+ * Like `mockCachedContactDetailsEndpoint`, but the response is held until the
+ * returned function is called, so a test can inspect the form while the
+ * cached contact details are still loading.
+ */
+export function mockHeldCachedContactDetailsEndpoint(
+	responseData,
+	responseCode = 200
+): () => void {
+	let release: () => void;
+	const released = new Promise< void >( ( resolve ) => {
+		release = resolve;
+	} );
+	nock( 'https://public-api.wordpress.com' )
+		.get( '/rest/v1.1/me/domain-contact-information' )
+		.reply( async () => {
+			await released;
+			return [ responseCode, responseData ];
+		} );
+	return () => release();
 }
 
 export function mockSetCachedContactDetailsEndpoint() {

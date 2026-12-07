@@ -7,20 +7,20 @@ Fixes #
 ## What
 
 <!--
-How this change solves the problem, starting with a verb in the imperative, e.g. "Read the PHP version of Simple sites from Core's get-environment-info ability."
-For a change users can see (UI, or new or changed translatable strings), add "Before / After" screenshots after this paragraph: reviewers check the expected state against them, and the a8ci18n bot asks for a screenshot of new strings for translators.
+One sentence in the imperative saying what changes for users or developers, e.g. "Show the PHP version of Simple sites in the Sites list and site overview." When behaviour differs by case, add a short bulleted list or a small before/after table. Code changes go under Details, except in a refactor, where what moves where is the change.
+For a change users can see (UI, or new or changed translatable strings), add "Before / After" screenshots after this text: reviewers check the expected state against them, and the a8ci18n bot asks for a screenshot of new strings for translators.
 -->
 
 ## Why
 
 <!--
-Why this change was needed, in the past tense. Start with how the code worked before, enough for someone who has never seen it, then what was wrong with that. For a bug, say what caused it. For any change, give the context a reader needs to judge it: who was affected and how often (say so if they rarely were), what the existing approach cost, and the goal the change serves. Don't stop at the symptom, and don't leave the reason behind a link: a linked issue or discussion may be private or stop working. Write it for someone who didn't work on this code, as clearly and readably as you can, and take as long as that needs. It's easy to see what a PR does but much harder to find out why it was made, particularly when researching old changes in history.
+Why this change was needed: at most two short paragraphs, in the past tense. The first, one to three sentences without identifiers from the code (function, file or endpoint names), says what was wrong or the goal the change serves, and who was affected and how often. The second says how the code worked before and what caused the problem, or for a change of approach what the old approach cost. Stop there: the fix belongs in What, and measurements, examples, scope decisions and limitations in Details. Don't leave the reason behind a link: it may be private or stop working. It's easy to see what a PR does but much harder to find out why it was made, particularly when researching old changes in history.
 -->
 
 ## Details
 
 <!--
-What What and Why leave out: which components, hooks, selectors, endpoints or feature flags change and how, trade-offs and alternatives rejected, and work left for a follow-up. Remove this section when What already names everything the diff does.
+What What and Why leave out: which components, hooks, selectors, endpoints or feature flags change and how, trade-offs, rejected alternatives, scope decisions, measurements, case-by-case walkthroughs, and work left for a follow-up. Remove this section when What already names everything the diff does.
 State the rollout order when changes must ship in a particular sequence.
 -->
 

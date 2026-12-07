@@ -1,6 +1,6 @@
 import { makeSuccessResponse, makeErrorResponse } from '@automattic/composite-checkout';
 import debugFactory from 'debug';
-import { recordTracksEvent } from 'calypso/state/analytics/actions';
+import { recordTracksEvent } from 'calypso/lib/analytics/tracks';
 import { logStashEvent, recordTransactionBeginAnalytics } from './analytics';
 import getDomainDetails from './get-domain-details';
 import getPostalCode from './get-postal-code';
@@ -40,14 +40,15 @@ export default async function stripeWalletProcessor(
 		getThankYouUrl,
 		includeDomainDetails,
 		includeGSuiteDetails,
-		reduxDispatch,
+		getCheckoutUrl,
+		pendingPageOrigin,
 	} = transactionOptions;
 
 	if ( ! stripe ) {
 		throw new Error( 'Stripe is required for stripe-wallet payment' );
 	}
 
-	reduxDispatch( recordTransactionBeginAnalytics( { paymentMethodId: 'stripe-wallet' } ) );
+	recordTransactionBeginAnalytics( { paymentMethodId: 'stripe-wallet' } );
 
 	const { elements, expressPaymentType } = submitData;
 
@@ -58,6 +59,8 @@ export default async function stripeWalletProcessor(
 		siteSlug,
 		fromSiteSlug,
 		urlType: 'absolute',
+		getCheckoutUrl,
+		pendingPageOrigin,
 	} );
 
 	const formattedTransactionData = createTransactionEndpointRequestPayload( {
@@ -105,12 +108,10 @@ export default async function stripeWalletProcessor(
 	} catch ( error ) {
 		debug( 'transaction submission failed', error );
 		const errorMessage = ( error as Error ).message;
-		reduxDispatch(
-			recordTracksEvent( 'calypso_checkout_stripe_wallet_transaction_failed', {
-				express_payment_type: expressPaymentType,
-				error: errorMessage,
-			} )
-		);
+		recordTracksEvent( 'calypso_checkout_stripe_wallet_transaction_failed', {
+			express_payment_type: expressPaymentType,
+			error: errorMessage,
+		} );
 		logStashEvent( 'calypso_checkout_stripe_wallet_transaction_failed', {
 			express_payment_type: expressPaymentType,
 			tags: [ `express_payment_type:${ expressPaymentType }` ],
@@ -133,12 +134,10 @@ export default async function stripeWalletProcessor(
 	if ( confirmError ) {
 		debug( 'stripe.confirmPayment failed', confirmError );
 		const errorMessage = confirmError.message ?? 'Payment confirmation failed';
-		reduxDispatch(
-			recordTracksEvent( 'calypso_checkout_stripe_wallet_transaction_failed', {
-				express_payment_type: expressPaymentType,
-				error: errorMessage,
-			} )
-		);
+		recordTracksEvent( 'calypso_checkout_stripe_wallet_transaction_failed', {
+			express_payment_type: expressPaymentType,
+			error: errorMessage,
+		} );
 		logStashEvent( 'calypso_checkout_stripe_wallet_transaction_failed', {
 			express_payment_type: expressPaymentType,
 			tags: [ `express_payment_type:${ expressPaymentType }` ],

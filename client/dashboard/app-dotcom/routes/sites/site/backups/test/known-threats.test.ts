@@ -9,6 +9,7 @@ import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { speak } from '@wordpress/a11y';
 import nock from 'nock';
+import { createElement } from 'react';
 import { vi } from 'vitest';
 import BackupsListPage from '..';
 import { siteBackupsRoute } from '../../../../../../app/router/sites';
@@ -84,13 +85,16 @@ function backupsRoutes() {
 	const backupsIndex = createRoute( {
 		getParentRoute: () => backups,
 		path: '/',
-		component: BackupsListPage,
+		component: () => createElement( BackupsListPage, { siteSlug: site.useParams().siteSlug } ),
 	} );
 	const detail = createRoute( { getParentRoute: () => backups, path: '$rewindId' } );
 	const detailIndex = createRoute( {
 		getParentRoute: () => detail,
 		path: '/',
-		component: BackupsListPage,
+		component: () => {
+			const { siteSlug, rewindId } = detail.useParams();
+			return createElement( BackupsListPage, { siteSlug, rewindId } );
+		},
 	} );
 	const restore = createRoute( { getParentRoute: () => detail, path: 'restore' } );
 	const download = createRoute( { getParentRoute: () => detail, path: 'download' } );

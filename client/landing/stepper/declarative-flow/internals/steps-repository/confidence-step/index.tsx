@@ -1,4 +1,3 @@
-import { getUrlParts } from '@automattic/calypso-url';
 import { Step } from '@automattic/onboarding';
 import { getImporterByKey } from 'calypso/lib/importer/importer-config';
 import { addSchemeIfMissing } from 'calypso/lib/url';
@@ -22,6 +21,14 @@ const ConfidenceStep: StepType< {
 		includesLabel?: string;
 		/** Replaces the checklist of what comes across. */
 		includes?: string[];
+		/** Replaces the name of the new site. */
+		destinationTitle?: string;
+		/** Replaces the line under the new site's name. */
+		destinationLabel?: string;
+		/** Replaces the Continue button's label. */
+		continueLabel?: string;
+		/** A note under the Continue button. */
+		continueNote?: string;
 	};
 	submits: { action: 'continue' };
 } > = function ConfidenceStep( {
@@ -32,12 +39,13 @@ const ConfidenceStep: StepType< {
 	subTitle,
 	includesLabel,
 	includes,
+	destinationTitle,
+	destinationLabel,
+	continueLabel,
+	continueNote,
 } ) {
 	const from = sourceProp?.trim() ? addSchemeIfMissing( sourceProp.trim(), 'https' ) : '';
-	const { hostname } = getUrlParts( from );
-	const platformName = platform
-		? getImporterByKey( `importer-type-${ platform }` )?.title
-		: undefined;
+	const importer = platform ? getImporterByKey( `importer-type-${ platform }` ) : undefined;
 
 	return (
 		<SiteMigrationConfirm
@@ -49,15 +57,19 @@ const ConfidenceStep: StepType< {
 				/>
 			}
 			from={ from }
-			hostname={ hostname || from }
 			isSameSite={ false }
-			onChangeSource={ navigation.goBack }
 			onContinue={ () => navigation.submit?.( { action: 'continue' } ) }
 			title={ title }
 			subTitle={ subTitle }
 			includesLabel={ includesLabel }
 			includes={ includes }
-			platformName={ platformName }
+			platformName={ importer?.title }
+			platformIcon={ importer?.icon }
+			showLogos
+			destinationTitle={ destinationTitle }
+			destinationLabel={ destinationLabel }
+			continueLabel={ continueLabel }
+			continueNote={ continueNote }
 		/>
 	);
 };

@@ -8,7 +8,9 @@ import type { DomainAvailability } from '@automattic/api-core';
  * and UNKNOWN never enter the cache; they are query states, not data.
  */
 export interface NamePulseVerdict
-	extends NamePulsePricing, Pick< NamePulseDomainResult, 'is_realtime' | 'is_cart_check' > {
+	extends
+		NamePulsePricing,
+		Pick< NamePulseDomainResult, 'is_realtime' | 'is_cart_check' | 'is_price_limit_exceeded' > {
 	status: NamePulseDomainStatus.AVAILABLE | NamePulseDomainStatus.TAKEN;
 }
 
@@ -66,6 +68,7 @@ export const toNamePulseRealtimeVerdict = (
 		...pickPricing( availability ),
 		cost: available ? availability.cost : undefined,
 		is_premium: availability.status === DomainAvailabilityStatus.AVAILABLE_PREMIUM,
+		...( available && availability.is_price_limit_exceeded && { is_price_limit_exceeded: true } ),
 		is_realtime: true,
 	};
 };

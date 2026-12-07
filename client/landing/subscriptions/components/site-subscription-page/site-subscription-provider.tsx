@@ -27,6 +27,11 @@ export const SiteSubscriptionProvider: React.FC< { children: React.ReactNode } >
 		( path: Path ) => {
 			switch ( path ) {
 				case Path.ManageAllSubscriptions:
+					// `u1-` sessions are limited to one site, so they can't load the list.
+					if ( window.subscriptionManagementSubkey?.startsWith( 'u1-' ) ) {
+						window.location.assign( 'https://wordpress.com/email-subscriptions' );
+						return;
+					}
 					reactRouterNavigate( '/subscriptions/sites' );
 					return;
 			}

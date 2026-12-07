@@ -136,8 +136,12 @@ export function useAutoScroll( { scrollAreaRef, visibleMessages }: UseAutoScroll
 			return;
 		}
 
-		// Re-enable auto-scroll when the user sends a new message.
-		if ( hasNewMessage && lastMessage.role === 'user' ) {
+		// Re-enable auto-scroll when the user sends a new message. A reply can be
+		// added in the same render, so check every message added.
+		const hasNewUserMessage = visibleMessages
+			.slice( prevMessageCountRef.current )
+			.some( ( { role } ) => role === 'user' );
+		if ( hasNewUserMessage ) {
 			autoScrollEnabledRef.current = true;
 			stopAnimation();
 		}

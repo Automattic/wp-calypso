@@ -76,6 +76,32 @@ describe( 'Logger', () => {
 		] );
 	} );
 
+	it( 'Logs only to stdout when the env variable is empty', () => {
+		process.env.CALYPSO_LOGFILE = '';
+
+		getLogger().info( 'info' );
+
+		expect( mockStdout ).toHaveBeenCalledTimes( 1 );
+	} );
+
+	it( 'Logs errors with their stack and the child logger fields', () => {
+		const error = new Error( 'boom' );
+		error.code = 'E_BOOM';
+
+		getLogger().child( { reqId: 'abc' } ).error( error );
+
+		expect( JSON.parse( mockStdout.mock.calls[ 0 ][ 0 ] ) ).toEqual(
+			expect.objectContaining( {
+				name: 'calypso',
+				reqId: 'abc',
+				level: 50,
+				msg: 'boom',
+				err: { message: 'boom', name: 'Error', stack: error.stack, code: 'E_BOOM' },
+				v: 0,
+			} )
+		);
+	} );
+
 	it( 'Reuses the same logger', () => {
 		const logger1 = getLogger();
 		const logger2 = getLogger();

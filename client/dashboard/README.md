@@ -28,7 +28,7 @@ This dashboard uses TanStack Query and TanStack Router.
 
 ## Hacks
 
-- `client/dashboard/plugins/scheduled-updates/index.tsx`: Grouping by a field in the core `DataViews` component uses `getValue` to display the grouping header. To group by a value but display something else in the header, we're generating an ID containing a unique number of zero-width space characters. This should be removed once we're able to edit the header value.
+- `client/dashboard/app-dotcom/routes/plugins/scheduled-updates/index.tsx`: Grouping by a field in the core `DataViews` component uses `getValue` to display the grouping header. To group by a value but display something else in the header, we're generating an ID containing a unique number of zero-width space characters. This should be removed once we're able to edit the header value.
 
 ## E2E testing
 

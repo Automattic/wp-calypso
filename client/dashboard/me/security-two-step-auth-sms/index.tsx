@@ -1,5 +1,6 @@
 import { userSettingsQuery } from '@automattic/api-queries';
 import { useSuspenseQuery } from '@tanstack/react-query';
+import { useState } from 'react';
 import SecurityTwoStepAuthPageLayout from '../security-two-step-auth/common/page-layout';
 import PrintBackupCodes from '../security-two-step-auth/common/print-backup-codes';
 import SetupPhoneNumber from './setup-phone-number';
@@ -8,6 +9,7 @@ export default function SecurityTwoStepAuthSMS() {
 	const { data: userSettings } = useSuspenseQuery( userSettingsQuery() );
 
 	const isTwoStepSMSEnabled = userSettings.two_step_sms_enabled;
+	const [ wasTwoStepSMSEnabledOnLoad ] = useState( isTwoStepSMSEnabled );
 	const isBackupCodesPrinted = userSettings.two_step_backup_codes_printed;
 	const showPrintBackupCodes = isTwoStepSMSEnabled && ! isBackupCodesPrinted;
 
@@ -16,7 +18,7 @@ export default function SecurityTwoStepAuthSMS() {
 	return (
 		<SecurityTwoStepAuthPageLayout>
 			{ showPrintBackupCodes ? (
-				<PrintBackupCodes username={ username } />
+				<PrintBackupCodes username={ username } generateOnMount={ ! wasTwoStepSMSEnabledOnLoad } />
 			) : (
 				<SetupPhoneNumber userSettings={ userSettings } />
 			) }

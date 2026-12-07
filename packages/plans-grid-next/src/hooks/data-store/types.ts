@@ -16,6 +16,11 @@ export interface UseGridPlansParams {
 	isInSignup?: boolean;
 	isSubdomainNotGenerated?: boolean; // If the subdomain generation is unsuccessful we do not show the free plan
 	selectedFeature?: string | null;
+	/**
+	 * The plans that include `selectedFeature`, from the site's feature data. When set, it decides
+	 * which plans show for the feature in place of the plan definitions.
+	 */
+	plansWithSelectedFeature?: string[];
 	selectedPlan?: PlanSlug;
 	showLegacyStorageFeature?: boolean;
 	siteId?: number | null;
@@ -66,6 +71,10 @@ export interface UseGridPlansParams {
 	 * plan's headline matches the renewal-vs-intro treatment.
 	 */
 	showBillingDescriptionForIncreasedRenewalPrice?: string | null;
+	/**
+	 * When true, show each plan's monthly AI credits in place of the guided website builder.
+	 */
+	showAiCredits?: boolean;
 }
 
 export type UseGridPlansType = (

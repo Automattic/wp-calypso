@@ -39,6 +39,36 @@ To add a new route to the dashboard:
 3. Import the new route in the router configuration file and complete the route configuration (e.g., `app/router/index.ts`).
 4. Define loaders for any data requirements.
 
+## Reading Params and Search Params
+
+A4A and Classic render many of dotcom's screens and components in their own route trees, so only a route's component may depend on which tree it's in. A screen is the component that a route's component renders, such as the default export of a file under `app-dotcom/routes/`.
+
+- **Screens** get their path params and search params as props. The route's component reads them from its own route objects and passes them in. A screen takes only the search params it uses itself. Declare those search params in the route's `validateSearch`, as the dashboard's `AGENTS.md` requires, and type the screen's `search` prop with what it returns.
+- **Hooks and components below a screen** get path params as props, and read search params with `useSearch( { strict: false } )`. They change search params with `router.navigate`, and read and remove one-shot params with `useConsumeSearchParams`.
+- **Only route components in `app/router/` read route objects**: `someRoute.useParams()`, `someRoute.useSearch()` and `useSearch( { from: someRoute.fullPath } )`. In a tree without that route, the route has no ID, so the call falls back to the nearest match: it works by accident, and throws once the route is in the tree but not matched.
+
+```tsx
+export const sitePlansRoute = createRoute( {
+	getParentRoute: () => siteRoute,
+	path: 'plans',
+} ).lazy( () =>
+	import( '../../app-dotcom/routes/sites/site/plans' ).then( ( d ) =>
+		createLazyRoute( 'site-plans' )( {
+			component: () => (
+				<d.default
+					siteSlug={ siteRoute.useParams().siteSlug }
+					search={ sitePlansRoute.useSearch() }
+				/>
+			),
+		} )
+	)
+);
+```
+
+Don't call `useParams( { strict: false } )`: its type is a cast, and it returns `{}` in component tests, whose router has no `$siteSlug` route.
+
+The app's sidebars render outside any route's component, and only while their section's route matches, so they read that route's params from its route object. Code in `domains/`, `emails/`, `me/`, `plugins/`, `notifications/` and `agency/` was written before this rule and still reads route objects. Don't copy it.
+
 ## Authorization and Protection
 
 By default, the whole dashboard is protected and the user must be logged in to access it. Routes that need more than that, such as a feature flag, a plan feature or a permission, check it in `beforeLoad` and send users who don't qualify to the nearest page they can use:

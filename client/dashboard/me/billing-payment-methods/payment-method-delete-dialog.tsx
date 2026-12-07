@@ -6,7 +6,7 @@ import {
 	__experimentalHStack as HStack,
 	__experimentalHeading as Heading,
 } from '@wordpress/components';
-import { __, _n, sprintf } from '@wordpress/i18n';
+import { __, sprintf } from '@wordpress/i18n';
 import { useLocale } from '../../app/locale';
 import { Notice } from '../../components/notice';
 import { Text } from '../../components/text';
@@ -103,11 +103,13 @@ export const PaymentMethodDeleteDialog = ( {
 						</VStack>
 						<Notice variant="warning">
 							<Text>
-								{ _n(
-									'This subscription will no longer auto-renew until an alternative payment method is added.',
-									'These subscriptions will no longer auto-renew until an alternative payment method is added.',
-									associatedSubscriptions.length
-								) }
+								{ 1 === associatedSubscriptions.length
+									? __(
+											'This subscription will no longer auto-renew until an alternative payment method is added.'
+										)
+									: __(
+											'These subscriptions will no longer auto-renew until an alternative payment method is added.'
+										) }
 							</Text>
 						</Notice>
 					</VStack>

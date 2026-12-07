@@ -137,7 +137,7 @@ export default function DomainContactInfo() {
 						transferLock: normalizedFormData.optOutTransferLock === false,
 					} );
 				} else {
-					// eslint-disable-next-line no-restricted-syntax -- It reports a failure that the response returns on success.
+					// eslint-disable-next-line no-restricted-syntax -- The same mutation also validates the form in the background through `mutateAsync()`, where fields show their own errors.
 					createErrorNotice( data.messages_simple.join( ' ' ), {
 						type: 'snackbar',
 					} );

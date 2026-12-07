@@ -8,6 +8,8 @@ const SessionManager = require( '../lib/session' ).default;
 const Settings = require( '../lib/settings' );
 const settingConstants = require( '../lib/settings/constants' );
 const System = require( '../lib/system' );
+const { isTrustedSender, policies } = require( '../lib/trusted-sender' );
+const { isWordPressComUrl } = require( '../lib/wordpress-com-url' );
 
 /**
  * Module variables
@@ -23,7 +25,7 @@ function getInitialUrl() {
 	}
 
 	const lastLocation = Settings.getSetting( settingConstants.LAST_LOCATION );
-	if ( ! lastLocation || ! lastLocation.startsWith( 'http' ) ) {
+	if ( ! lastLocation || ! isWordPressComUrl( lastLocation ) ) {
 		return appUrl;
 	}
 
@@ -122,6 +124,9 @@ function showAppWindow() {
 		mainView.webContents.send( 'app-config', System.getDetails() );
 
 		ipc.on( 'mce-contextmenu', function ( ev ) {
+			if ( ! isTrustedSender( ev, 'mce-contextmenu', policies.WORDPRESS_COM ) ) {
+				return;
+			}
 			mainView.webContents.send( 'mce-contextmenu', ev );
 		} );
 	} );
@@ -159,11 +164,18 @@ function showAppWindow() {
 		callback( { cancel: false } );
 	} );
 
-	ipc.handle( 'get-config', () => {
+	// The preload scripts only expose `window.electron` when this returns the config.
+	ipc.handle( 'get-config', ( event ) => {
+		if ( ! isTrustedSender( event, 'get-config', policies.APP_CONFIG ) ) {
+			return null;
+		}
 		return Config.toRenderer();
 	} );
 
-	ipc.handle( 'get-settings', () => {
+	ipc.handle( 'get-settings', ( event ) => {
+		if ( ! isTrustedSender( event, 'get-settings', policies.PREFERENCES ) ) {
+			return null;
+		}
 		return Settings.toRenderer();
 	} );
 

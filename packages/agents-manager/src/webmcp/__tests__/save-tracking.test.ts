@@ -116,6 +116,34 @@ describe( 'runWithSaveTracking', () => {
 		expect( recordAgentsManagerTracksEvent ).toHaveBeenCalledOnce();
 	} );
 
+	it( 'counts a tool that changes a list the user set', async () => {
+		edit( { categories: [ 1 ] } );
+		await runTool( () => edit( { categories: [ 3 ] } ), { name: 'big-sky/edit-entity-record' } );
+
+		await save();
+
+		expect( recordAgentsManagerTracksEvent ).toHaveBeenCalledOnce();
+	} );
+
+	it( 'leaves out a tool that sends a list the user already set', async () => {
+		edit( { categories: [ 3 ] } );
+		await runTool( () => edit( { categories: [ 3 ] } ), { name: 'big-sky/edit-entity-record' } );
+
+		await save();
+
+		expect( recordAgentsManagerTracksEvent ).not.toHaveBeenCalled();
+	} );
+
+	it( 'leaves out a tool whose list the user put back by hand', async () => {
+		edit( { categories: [ 1 ] } );
+		await runTool( () => edit( { categories: [ 3 ] } ), { name: 'big-sky/edit-entity-record' } );
+		edit( { categories: [ 1 ] } );
+
+		await save();
+
+		expect( recordAgentsManagerTracksEvent ).not.toHaveBeenCalled();
+	} );
+
 	it( 'leaves out a tool whose edit to the record was undone', async () => {
 		await runTool( editBlocks );
 		await runTool( () => edit( { title: 'New' } ), { name: 'big-sky/edit-entity-record' } );
@@ -163,6 +191,10 @@ describe( 'runWithSaveTracking', () => {
 	it.each< [ string, () => unknown ] >( [
 		[ 'an edit no WebMCP tool made', editBlocks ],
 		[ 'an edit made while a read-only tool ran', () => runTool( editBlocks, { readonly: true } ) ],
+		[
+			'an edit made while the editor moved to another page',
+			() => runTool( editBlocks, { name: 'agents-manager/open-page' } ),
+		],
 		[ 'an edit made while a tool failed', () => runTool( editBlocks, { success: false } ) ],
 		[
 			'a record the tool did not change',

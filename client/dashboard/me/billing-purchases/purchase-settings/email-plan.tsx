@@ -177,7 +177,7 @@ export function EmailPlanMailboxCard( { purchase }: { purchase: Purchase } ) {
 	return (
 		<OverviewCard
 			icon={ envelope }
-			title={ _n( 'Mailbox', 'Mailboxes', count ) }
+			title={ 1 === count ? __( 'Mailbox' ) : __( 'Mailboxes' ) }
 			heading={ heading }
 			description={ count === 1 && firstMailbox ? undefined : ( purchase.meta ?? undefined ) }
 			link="/emails"
