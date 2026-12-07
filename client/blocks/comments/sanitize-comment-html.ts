@@ -18,6 +18,9 @@ const CONFIG: Config & { RETURN_DOM_FRAGMENT: true } = {
  */
 export function sanitizeCommentHtml( html: string ): string {
 	const fragment = DOMPurify.sanitize( html, CONFIG );
+	if ( ! fragment ) {
+		return '';
+	}
 	makeEmbedsSafe( null, fragment );
 
 	const container = fragment.ownerDocument.createElement( 'div' );
