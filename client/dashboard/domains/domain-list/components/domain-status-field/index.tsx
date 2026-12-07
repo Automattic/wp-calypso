@@ -1,6 +1,5 @@
 import { DomainStatus, DomainStatusCta } from '@automattic/api-core';
 import {
-	Tooltip,
 	__experimentalHStack as HStack,
 	__experimentalVStack as VStack,
 } from '@wordpress/components';
@@ -12,6 +11,7 @@ import {
 	domainTransferSetupRoute,
 } from '../../../../app/router/domains';
 import { purchaseSettingsRoute } from '../../../../app/router/me';
+import { Infotip } from '../../../../components/infotip';
 import RouterLink from '../../../../components/router-link';
 import { Text } from '../../../../components/text';
 import { useDomainSslDetails } from '../../hooks/use-domain-ssl-details';
@@ -78,36 +78,25 @@ export const DomainStatusField = ( {
 			? __( 'Active' )
 			: value;
 
-	const activationTime = __( 'Can take up to 15 minutes' );
-
 	return (
 		<VStack spacing={ 0 }>
-			<Tooltip text={ isActivating ? activationTime : undefined }>
-				<HStack
-					spacing={ 1 }
-					justify="flex-start"
-					expanded={ false }
-					style={ isActivating ? { cursor: 'pointer' } : undefined }
+			<HStack spacing={ 1 } justify="flex-start" expanded={ false }>
+				<Text
+					intent={ isActivating ? undefined : domain.domain_status.type }
+					variant={ isActivating ? 'muted' : undefined }
 				>
-					<Text
-						intent={ isActivating ? undefined : domain.domain_status.type }
-						variant={ isActivating ? 'muted' : undefined }
+					{ isActivating ? __( 'Activating' ) : label }
+				</Text>
+				{ isActivating && (
+					<Infotip
+						title={ __( 'Activating' ) }
+						description={ __( 'Can take up to 15 minutes' ) }
+						aria-label={ __( 'Activating' ) }
 					>
-						{ isActivating ? __( 'Activating' ) : label }
-					</Text>
-					{ isActivating && (
-						<Text
-							variant="muted"
-							role="img"
-							aria-label={ activationTime }
-							tabIndex={ 0 }
-							style={ { display: 'flex' } }
-						>
-							<Icon icon={ info } />
-						</Text>
-					) }
-				</HStack>
-			</Tooltip>
+						<Icon icon={ info } />
+					</Infotip>
+				) }
+			</HStack>
 			{ ! isActivating && domain.domain_status?.cta && getCtaLink( domain ) }
 		</VStack>
 	);

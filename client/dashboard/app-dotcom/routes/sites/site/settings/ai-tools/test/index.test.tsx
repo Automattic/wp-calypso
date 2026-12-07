@@ -283,7 +283,7 @@ describe( '<AIToolsSettings>', () => {
 		const upgradeBadges = screen.getAllByText( 'Upgrade required' );
 		expect( upgradeBadges ).toHaveLength( 3 );
 		await user.hover( upgradeBadges[ 0 ] );
-		expect( await screen.findByRole( 'tooltip' ) ).toHaveTextContent(
+		expect( await screen.findByRole( 'dialog', { name: 'Upgrade required' } ) ).toHaveTextContent(
 			'Upgrade your plan to enable this setting.'
 		);
 

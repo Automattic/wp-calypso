@@ -21,7 +21,6 @@ import {
 	Button,
 	Icon,
 	ToggleControl,
-	Tooltip,
 } from '@wordpress/components';
 import { createInterpolateElement } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
@@ -36,7 +35,7 @@ import {
 	seen,
 	termDescription,
 } from '@wordpress/icons';
-import { Badge } from '@wordpress/ui';
+import { Badge, Popover } from '@wordpress/ui';
 import { useState } from 'react';
 import { getOrdinaryTools } from '../../../../../../../me/mcp/group-intents';
 import { useMcpTracksAudienceProps } from '../../../../../../../me/mcp/tracks';
@@ -63,6 +62,7 @@ import { withSnackbar } from '../../../../../../app/snackbars/with-snackbar';
 import { Card, CardBody, CardDivider, CardFooter } from '../../../../../../components/card';
 import ClipboardInputControl from '../../../../../../components/clipboard-input-control';
 import ConfirmModal from '../../../../../../components/confirm-modal';
+import { InfotipPopup } from '../../../../../../components/infotip';
 import InlineSupportLink from '../../../../../../components/inline-support-link';
 import Notice from '../../../../../../components/notice';
 import { PageHeader } from '../../../../../../components/page-header';
@@ -120,9 +120,17 @@ const upgradeRequiredBadge = { text: __( 'Upgrade required' ), intent: 'informat
 
 function UpgradeRequiredBadge() {
 	return (
-		<Tooltip text={ upgradeRequiredText } placement="top">
-			<Badge intent={ upgradeRequiredBadge.intent }>{ upgradeRequiredBadge.text }</Badge>
-		</Tooltip>
+		<Badge
+			intent={ upgradeRequiredBadge.intent }
+			infotip={ {
+				popover: Popover,
+				popup: (
+					<InfotipPopup title={ upgradeRequiredBadge.text } description={ upgradeRequiredText } />
+				),
+			} }
+		>
+			{ upgradeRequiredBadge.text }
+		</Badge>
 	);
 }
 

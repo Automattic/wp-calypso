@@ -342,9 +342,15 @@ test( 'links to the latest backup without known threats', async () => {
 		'href',
 		expect.stringContaining( '/backups/1792240000/restore' )
 	);
-	// The backup's date and time are in a tooltip, not the sentence, once the backup's time loads.
-	await userEvent.hover( link );
-	expect( await screen.findByRole( 'tooltip' ) ).toHaveTextContent(
+	// The backup's date and time are in an infotip, not the sentence, once the backup's time loads.
+	await waitFor( () =>
+		expect( screen.getByRole( 'button', { name: 'More info' } ) ).toHaveAttribute(
+			'aria-haspopup',
+			'dialog'
+		)
+	);
+	await userEvent.click( screen.getByRole( 'button', { name: 'More info' } ) );
+	expect( await screen.findByRole( 'dialog', { name: 'More info' } ) ).toHaveTextContent(
 		'Backup from October 17, 2026 at 12:28 PM GMT'
 	);
 	// One sentence with the warning: the link finishes it.

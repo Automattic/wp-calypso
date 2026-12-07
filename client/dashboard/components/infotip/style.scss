@@ -1,0 +1,28 @@
+.dashboard-infotip__trigger {
+	display: inline-flex;
+	align-items: center;
+	gap: var( --wpds-dimension-gap-xs );
+	max-width: 100%;
+	padding: 0;
+	border: 0;
+	border-radius: var( --wpds-border-radius-sm );
+	background: none;
+	color: inherit;
+	font: inherit;
+	text-align: start;
+	cursor: pointer;
+
+	&:focus-visible {
+		outline: var( --wpds-border-width-focus ) solid var( --wpds-color-stroke-focus );
+		outline-offset: 2px;
+	}
+
+	> span {
+		text-decoration: underline dotted;
+	}
+}
+
+.dashboard-infotip__popup {
+	max-width: min( 320px, var( --available-width, 100vw ) );
+	white-space: pre-line;
+}
