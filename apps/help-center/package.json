@@ -60,6 +60,7 @@
 		"@automattic/calypso-typescript-config": "workspace:^",
 		"@automattic/wp-oxc-makepot": "workspace:^",
 		"@types/react": "^19.3.0",
+		"@typescript/native": "npm:typescript@^7.0.2",
 		"@wordpress/dependency-extraction-webpack-plugin": "catalog:",
 		"@wordpress/element": "catalog:",
 		"@wordpress/readable-js-assets-webpack-plugin": "catalog:",
@@ -68,7 +69,7 @@
 		"react": "^18.2.0",
 		"react-dom": "^18.2.0",
 		"redux": "^5.0.1",
-		"typescript": "^6.0.3",
+		"typescript": "npm:@typescript/typescript6@^6.0.2",
 		"vite": "^8.3.8",
 		"vitest": "^5.1.2",
 		"webpack": "^5.111.1"

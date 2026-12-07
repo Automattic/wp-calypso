@@ -276,7 +276,8 @@ __metadata:
   resolution: "@automattic/accessible-focus@workspace:packages/accessible-focus"
   dependencies:
     "@automattic/calypso-typescript-config": "workspace:^"
-    typescript: "npm:^6.0.3"
+    "@typescript/native": "npm:typescript@^7.0.2"
+    typescript: "npm:@typescript/typescript6@^6.0.2"
     vite: "npm:^8.3.8"
     vitest: "npm:^5.1.2"
   languageName: unknown
@@ -343,6 +344,7 @@ __metadata:
     "@testing-library/user-event": "npm:^14.6.13"
     "@types/react": "npm:^18.3.31"
     "@types/react-dom": "npm:^18.3.7"
+    "@typescript/native": "npm:typescript@^7.0.2"
     "@wordpress/abilities": "catalog:"
     "@wordpress/api-fetch": "catalog:"
     "@wordpress/base-styles": "catalog:"
@@ -372,7 +374,7 @@ __metadata:
     react-router-dom: "npm:7.18.5"
     resize-observer-polyfill: "npm:^1.5.1"
     smooch: "npm:^5.7.20"
-    typescript: "npm:^6.0.3"
+    typescript: "npm:@typescript/typescript6@^6.0.2"
     vite: "npm:^8.3.8"
     vitest: "npm:^5.1.2"
     wpcom-proxy-request: "workspace:^"
@@ -386,13 +388,14 @@ __metadata:
     "@automattic/calypso-eslint-config": "workspace:^"
     "@types/react": "npm:^18.0.0 || ^19.0.0"
     "@types/react-dom": "npm:^18.0.0 || ^19.0.0"
+    "@typescript/native": "npm:typescript@^7.0.2"
     "@wordpress/api-fetch": "catalog:"
     autoprefixer: "npm:^10.4.0"
     marked: "npm:^16.4.2"
     postcss: "npm:^8.5.32"
     react: "npm:^18.0.0"
     react-dom: "npm:^18.0.0"
-    typescript: "npm:6.0.3"
+    typescript: "npm:@typescript/typescript6@^6.0.2"
     unified: "npm:^11.0.5"
     vite: "npm:^8.3.8"
     vite-plugin-lib-inject-css: "npm:^2.2.2"
@@ -420,10 +423,11 @@ __metadata:
     "@testing-library/react": "npm:^16.3.3"
     "@types/react": "npm:^18.0.0 || ^19.0.0"
     "@types/react-dom": "npm:^18.0.0 || ^19.0.0"
+    "@typescript/native": "npm:typescript@^7.0.2"
     "@vitejs/plugin-react": "npm:^6.3.0"
     react: "npm:^18.0.0"
     react-dom: "npm:^18.0.0"
-    typescript: "npm:6.0.3"
+    typescript: "npm:@typescript/typescript6@^6.0.2"
     vite: "npm:^8.3.8"
     vitest: "npm:^5.1.2"
   languageName: unknown
@@ -446,6 +450,7 @@ __metadata:
     "@types/node": "npm:^24.19.4"
     "@types/react": "npm:^18.0.0 || ^19.0.0"
     "@types/react-dom": "npm:^18.0.0 || ^19.0.0"
+    "@typescript/native": "npm:typescript@^7.0.2"
     "@vitejs/plugin-react": "npm:^6.3.0"
     "@wordpress/i18n": "catalog:"
     autoprefixer: "npm:^10.4.0"
@@ -460,7 +465,7 @@ __metadata:
     react-markdown: "npm:^10.1.0"
     remark-gfm: "npm:^4.0.1"
     storybook: "npm:^10.6.10"
-    typescript: "npm:6.0.3"
+    typescript: "npm:@typescript/typescript6@^6.0.2"
     unified: "npm:^11.0.5"
     use-debounce: "npm:^10.0.6"
     vite: "npm:^8.3.8"
@@ -489,6 +494,7 @@ __metadata:
     "@testing-library/jest-dom": "npm:^8.0.0"
     "@testing-library/react": "npm:^16.3.3"
     "@types/react": "npm:^18.3.31"
+    "@typescript/native": "npm:typescript@^7.0.2"
     "@wordpress/base-styles": "catalog:"
     "@wordpress/element": "catalog:"
     "@wordpress/i18n": "catalog:"
@@ -499,7 +505,7 @@ __metadata:
     react-dom: "npm:^18.3.1 || ^19.0.0"
     resize-observer-polyfill: "npm:^1.5.1"
     tslib: "npm:^2.8.1"
-    typescript: "npm:^6.0.3"
+    typescript: "npm:@typescript/typescript6@^6.0.2"
     vite: "npm:^8.3.8"
     vitest: "npm:^5.1.2"
     zod: "npm:^3.25.76"
@@ -519,6 +525,7 @@ __metadata:
     "@automattic/languages": "workspace:^"
     "@automattic/number-formatters": "npm:^1.3.3"
     "@automattic/shopping-cart": "workspace:^"
+    "@typescript/native": "npm:typescript@^7.0.2"
     "@wordpress/dataviews": "catalog:"
     "@wordpress/html-entities": "catalog:"
     "@wordpress/i18n": "catalog:"
@@ -530,7 +537,7 @@ __metadata:
     react: "npm:^18.3.1"
     react-dom: "npm:^18.3.1"
     tslib: "npm:^2.8.1"
-    typescript: "npm:^6.0.3"
+    typescript: "npm:@typescript/typescript6@^6.0.2"
     vite: "npm:^8.3.8"
     vitest: "npm:^5.1.2"
   languageName: unknown
@@ -552,6 +559,7 @@ __metadata:
     "@tanstack/react-router": "npm:^1.170.46"
     "@testing-library/dom": "npm:^10.4.2"
     "@testing-library/react": "npm:^16.3.3"
+    "@typescript/native": "npm:typescript@^7.0.2"
     "@wordpress/html-entities": "catalog:"
     deepmerge: "npm:^4.3.1"
     fast-deep-equal: "npm:^3.1.3"
@@ -560,7 +568,7 @@ __metadata:
     react: "npm:^18.3.1"
     react-dom: "npm:^18.3.1"
     tslib: "npm:^2.8.1"
-    typescript: "npm:^6.0.3"
+    typescript: "npm:@typescript/typescript6@^6.0.2"
     vite: "npm:^8.3.8"
     vitest: "npm:^5.1.2"
   peerDependencies:
@@ -635,6 +643,7 @@ __metadata:
     "@automattic/global-styles": "workspace:^"
     "@automattic/i18n-utils": "workspace:^"
     "@tanstack/react-query": "npm:^5.83.0"
+    "@typescript/native": "npm:typescript@^7.0.2"
     "@wordpress/block-editor": "catalog:"
     "@wordpress/compose": "catalog:"
     "@wordpress/data": "catalog:"
@@ -646,7 +655,7 @@ __metadata:
     react: "npm:^18.3.1"
     react-dom: "npm:^18.3.1"
     tslib: "npm:^2.8.1"
-    typescript: "npm:^6.0.3"
+    typescript: "npm:@typescript/typescript6@^6.0.2"
     utility-types: "npm:^3.10.0"
     wpcom-proxy-request: "workspace:^"
   peerDependencies:
@@ -660,8 +669,9 @@ __metadata:
   resolution: "@automattic/browser-data-collector@workspace:packages/browser-data-collector"
   dependencies:
     "@automattic/calypso-typescript-config": "workspace:^"
+    "@typescript/native": "npm:typescript@^7.0.2"
     tslib: "npm:^2.8.1"
-    typescript: "npm:^6.0.3"
+    typescript: "npm:@typescript/typescript6@^6.0.2"
     wpcom-proxy-request: "workspace:^"
   languageName: unknown
   linkType: soft
@@ -672,11 +682,12 @@ __metadata:
   dependencies:
     "@automattic/calypso-typescript-config": "workspace:^"
     "@automattic/load-script": "workspace:^"
+    "@typescript/native": "npm:typescript@^7.0.2"
     cookie: "npm:^0.7.2"
     debug: "npm:^4.4.3"
     hash.js: "npm:^1.1.7"
     tslib: "npm:^2.8.1"
-    typescript: "npm:^6.0.3"
+    typescript: "npm:@typescript/typescript6@^6.0.2"
     vite: "npm:^8.3.8"
     vitest: "npm:^5.1.2"
   languageName: unknown
@@ -730,6 +741,7 @@ __metadata:
     "@babel/core": "npm:^8.1.4"
     "@swc/core": "npm:^1.11.24"
     "@types/webpack-env": "npm:^1.18.8"
+    "@typescript/native": "npm:typescript@^7.0.2"
     "@wordpress/browserslist-config": "catalog:"
     "@wordpress/dependency-extraction-webpack-plugin": "catalog:"
     autoprefixer: "npm:^10.4.21"
@@ -749,7 +761,7 @@ __metadata:
     semver: "npm:^7.8.6"
     terser-webpack-plugin: "npm:^5.6.1"
     thread-loader: "npm:^4.0.4"
-    typescript: "npm:^6.0.3"
+    typescript: "npm:@typescript/typescript6@^6.0.2"
     vite: "npm:^8.3.8"
     vitest: "npm:^5.1.2"
     webpack: "npm:^5.101.0"
@@ -794,9 +806,10 @@ __metadata:
     "@automattic/create-calypso-config": "workspace:^"
     "@types/cookie": "npm:^0.6.0"
     "@types/node": "npm:^24.19.4"
+    "@typescript/native": "npm:typescript@^7.0.2"
     cookie: "npm:^0.7.2"
     tslib: "npm:^2.8.1"
-    typescript: "npm:^6.0.3"
+    typescript: "npm:@typescript/typescript6@^6.0.2"
     vite: "npm:^8.3.8"
     vitest: "npm:^5.1.2"
   languageName: unknown
@@ -828,6 +841,7 @@ __metadata:
     "@types/node": "npm:^24.19.4"
     "@types/react": "npm:^19.3.0"
     "@types/totp-generator": "npm:^0.0.8"
+    "@typescript/native": "npm:typescript@^7.0.2"
     "@wordpress/i18n": "catalog:"
     asana-phrase: "npm:^0.0.8"
     chalk: "npm:^4.1.2"
@@ -836,7 +850,7 @@ __metadata:
     playwright: "npm:1.57.0"
     totp-generator: "npm:^0.0.14"
     tslib: "npm:^2.8.1"
-    typescript: "npm:^6.0.3"
+    typescript: "npm:@typescript/typescript6@^6.0.2"
     vite: "npm:^8.3.8"
     vitest: "npm:^5.1.2"
   languageName: unknown
@@ -853,6 +867,7 @@ __metadata:
     "@tanstack/eslint-plugin-query": "npm:^5.100.0"
     "@typescript-eslint/eslint-plugin": "npm:^8.74.0"
     "@typescript-eslint/parser": "npm:^8.74.0"
+    "@typescript/native": "npm:typescript@^7.0.2"
     "@wordpress/eslint-plugin": "catalog:"
     eslint: "npm:^10.16.0"
     eslint-config-prettier: "npm:^10.1.9"
@@ -867,7 +882,7 @@ __metadata:
     eslint-plugin-wpcalypso: "workspace:^"
     globals: "npm:^14.0.0"
     prettier: "npm:wp-prettier@3.9.6"
-    typescript: "npm:^6.0.3"
+    typescript: "npm:@typescript/typescript6@^6.0.2"
   languageName: unknown
   linkType: soft
 
@@ -886,11 +901,12 @@ __metadata:
   dependencies:
     "@automattic/calypso-typescript-config": "workspace:^"
     "@paypal/react-paypal-js": "npm:^8.7.0"
+    "@typescript/native": "npm:typescript@^7.0.2"
     "@wordpress/i18n": "catalog:"
     "@wordpress/react-i18n": "catalog:"
     react: "npm:^18.3.1"
     react-dom: "npm:^18.3.1"
-    typescript: "npm:^6.0.3"
+    typescript: "npm:@typescript/typescript6@^6.0.2"
   peerDependencies:
     react: ^18.3.1 || ^19.0.0
     react-dom: ^18.3.1 || ^19.0.0
@@ -909,12 +925,13 @@ __metadata:
     "@automattic/shopping-cart": "workspace:^"
     "@automattic/urls": "workspace:^"
     "@types/react": "npm:^19.3.0"
+    "@typescript/native": "npm:typescript@^7.0.2"
     "@wordpress/data": "catalog:"
     i18n-calypso: "workspace:^"
     react: "npm:^18.3.1"
     react-dom: "npm:^18.3.1"
     tslib: "npm:^2.8.1"
-    typescript: "npm:^6.0.3"
+    typescript: "npm:@typescript/typescript6@^6.0.2"
     vite: "npm:^8.3.8"
     vitest: "npm:^5.1.2"
   peerDependencies:
@@ -941,11 +958,12 @@ __metadata:
     "@automattic/calypso-typescript-config": "workspace:^"
     "@automattic/calypso-url": "workspace:^"
     "@sentry/react": "npm:^10.78.0"
+    "@typescript/native": "npm:typescript@^7.0.2"
     jsdom: "npm:^20.0.3"
     react: "npm:^18.3.1"
     react-dom: "npm:^18.3.1"
     tslib: "npm:^2.8.1"
-    typescript: "npm:^6.0.3"
+    typescript: "npm:@typescript/typescript6@^6.0.2"
     vite: "npm:^8.3.8"
     vitest: "npm:^5.1.2"
   peerDependencies:
@@ -966,11 +984,12 @@ __metadata:
     "@storybook/addon-webpack5-compiler-babel": "npm:^4.0.1"
     "@storybook/react-webpack5": "npm:^10.6.10"
     "@types/react": "npm:^19.3.0"
+    "@typescript/native": "npm:typescript@^7.0.2"
     react: "npm:^18.3.1"
     react-dom: "npm:^18.3.1"
     sass-loader: "npm:^16.0.8"
     storybook: "npm:^10.6.10"
-    typescript: "npm:^6.0.3"
+    typescript: "npm:@typescript/typescript6@^6.0.2"
     webpack: "npm:^5.111.1"
   peerDependencies:
     react: ^18.3.1 || ^19.0.0
@@ -986,10 +1005,11 @@ __metadata:
     "@automattic/calypso-typescript-config": "workspace:^"
     "@stripe/react-stripe-js": "npm:^6.6.0"
     "@stripe/stripe-js": "npm:^9.8.0"
+    "@typescript/native": "npm:typescript@^7.0.2"
     debug: "npm:^4.4.3"
     react: "npm:^18.3.1"
     react-dom: "npm:^18.3.1"
-    typescript: "npm:^6.0.3"
+    typescript: "npm:@typescript/typescript6@^6.0.2"
   peerDependencies:
     react: ^18.3.1 || ^19.0.0
     react-dom: ^18.3.1 || ^19.0.0
@@ -1001,9 +1021,10 @@ __metadata:
   resolution: "@automattic/calypso-support-session@workspace:packages/calypso-support-session"
   dependencies:
     "@automattic/calypso-typescript-config": "workspace:^"
+    "@typescript/native": "npm:typescript@^7.0.2"
     debug: "npm:^4.4.3"
     tslib: "npm:^2.8.1"
-    typescript: "npm:^6.0.3"
+    typescript: "npm:@typescript/typescript6@^6.0.2"
     vite: "npm:^8.3.8"
     vitest: "npm:^5.1.2"
   languageName: unknown
@@ -1020,9 +1041,10 @@ __metadata:
   resolution: "@automattic/calypso-url@workspace:packages/calypso-url"
   dependencies:
     "@automattic/calypso-typescript-config": "workspace:^"
+    "@typescript/native": "npm:typescript@^7.0.2"
     jsdom: "npm:^20.0.3"
     photon: "workspace:^"
-    typescript: "npm:^6.0.3"
+    typescript: "npm:@typescript/typescript6@^6.0.2"
     vite: "npm:^8.3.8"
     vitest: "npm:^5.1.2"
   languageName: unknown
@@ -1110,6 +1132,7 @@ __metadata:
     "@types/canvas-confetti": "npm:^1.6.0"
     "@types/node": "npm:^24.19.4"
     "@types/react": "npm:^19.3.0"
+    "@typescript/native": "npm:typescript@^7.0.2"
     "@wordpress/base-styles": "catalog:"
     "@wordpress/components": "catalog:"
     "@wordpress/compose": "catalog:"
@@ -1140,7 +1163,7 @@ __metadata:
     resize-observer-polyfill: "npm:^1.5.1"
     storybook: "npm:^10.6.10"
     tslib: "npm:^2.8.1"
-    typescript: "npm:^6.0.3"
+    typescript: "npm:@typescript/typescript6@^6.0.2"
     utility-types: "npm:^3.10.0"
     vite: "npm:^8.3.8"
     vitest: "npm:^5.1.2"
@@ -1167,6 +1190,7 @@ __metadata:
     "@testing-library/user-event": "npm:^14.6.13"
     "@types/prop-types": "npm:^15.7.15"
     "@types/react": "npm:^19.3.0"
+    "@typescript/native": "npm:typescript@^7.0.2"
     "@wordpress/i18n": "catalog:"
     "@wordpress/react-i18n": "catalog:"
     debug: "npm:^4.4.3"
@@ -1175,7 +1199,7 @@ __metadata:
     react: "npm:^18.3.1"
     react-dom: "npm:^18.3.1"
     storybook: "npm:^10.6.10"
-    typescript: "npm:^6.0.3"
+    typescript: "npm:@typescript/typescript6@^6.0.2"
     vite: "npm:^8.3.8"
     vitest: "npm:^5.1.2"
   peerDependencies:
@@ -1189,9 +1213,10 @@ __metadata:
   resolution: "@automattic/create-calypso-config@workspace:packages/create-calypso-config"
   dependencies:
     "@automattic/calypso-typescript-config": "workspace:^"
+    "@typescript/native": "npm:typescript@^7.0.2"
     cookie: "npm:^0.7.2"
     tslib: "npm:^2.8.1"
-    typescript: "npm:^6.0.3"
+    typescript: "npm:@typescript/typescript6@^6.0.2"
     vite: "npm:^8.3.8"
     vitest: "npm:^5.1.2"
   languageName: unknown
@@ -1217,6 +1242,7 @@ __metadata:
     "@tanstack/react-query": "npm:^5.83.0"
     "@testing-library/dom": "npm:^10.4.2"
     "@testing-library/react": "npm:^16.3.3"
+    "@typescript/native": "npm:typescript@^7.0.2"
     "@wordpress/api-fetch": "catalog:"
     "@wordpress/data-controls": "catalog:"
     "@wordpress/deprecated": "catalog:"
@@ -1234,7 +1260,7 @@ __metadata:
     react-dom: "npm:^18.3.1"
     redux: "npm:^5.0.1"
     tslib: "npm:^2.8.1"
-    typescript: "npm:^6.0.3"
+    typescript: "npm:@typescript/typescript6@^6.0.2"
     utility-types: "npm:^3.10.0"
     vite: "npm:^8.3.8"
     vitest: "npm:^5.1.2"
@@ -1267,6 +1293,7 @@ __metadata:
     "@testing-library/dom": "npm:^10.4.2"
     "@testing-library/jest-dom": "npm:^8.0.0"
     "@testing-library/react": "npm:^16.3.3"
+    "@typescript/native": "npm:typescript@^7.0.2"
     "@wordpress/components": "catalog:"
     "@wordpress/compose": "catalog:"
     "@wordpress/data": "catalog:"
@@ -1287,7 +1314,7 @@ __metadata:
     redux: "npm:^5.0.1"
     storybook: "npm:^10.6.10"
     tslib: "npm:^2.8.1"
-    typescript: "npm:^6.0.3"
+    typescript: "npm:@typescript/typescript6@^6.0.2"
     utility-types: "npm:^3.10.0"
     vite: "npm:^8.3.8"
     vitest: "npm:^5.1.2"
@@ -1311,6 +1338,7 @@ __metadata:
     "@automattic/global-styles": "workspace:^"
     "@automattic/i18n-utils": "workspace:^"
     "@automattic/onboarding": "workspace:^"
+    "@typescript/native": "npm:typescript@^7.0.2"
     "@wordpress/components": "catalog:"
     "@wordpress/compose": "catalog:"
     "@wordpress/data": "catalog:"
@@ -1326,7 +1354,7 @@ __metadata:
     react: "npm:^18.3.1"
     react-dom: "npm:^18.3.1"
     tslib: "npm:^2.8.1"
-    typescript: "npm:^6.0.3"
+    typescript: "npm:@typescript/typescript6@^6.0.2"
   peerDependencies:
     debug: ^4.4.3
     react: ^18.3.1 || ^19.0.0
@@ -1340,7 +1368,8 @@ __metadata:
   resolution: "@automattic/design-types@workspace:packages/design-types"
   dependencies:
     "@automattic/calypso-typescript-config": "workspace:^"
-    typescript: "npm:^6.0.3"
+    "@typescript/native": "npm:typescript@^7.0.2"
+    typescript: "npm:@typescript/typescript6@^6.0.2"
   languageName: unknown
   linkType: soft
 
@@ -1368,6 +1397,7 @@ __metadata:
     "@testing-library/jest-dom": "npm:^8.0.0"
     "@testing-library/react": "npm:^16.3.3"
     "@testing-library/user-event": "npm:^14.6.13"
+    "@typescript/native": "npm:typescript@^7.0.2"
     "@wordpress/base-styles": "catalog:"
     "@wordpress/components": "catalog:"
     "@wordpress/compose": "catalog:"
@@ -1386,7 +1416,7 @@ __metadata:
     react-dom: "npm:^18.3.1"
     resize-observer-polyfill: "npm:^1.5.1"
     storybook: "npm:^10.6.10"
-    typescript: "npm:^6.0.3"
+    typescript: "npm:@typescript/typescript6@^6.0.2"
     vite: "npm:^8.3.8"
     vitest: "npm:^5.1.2"
   peerDependencies:
@@ -1419,6 +1449,7 @@ __metadata:
     "@testing-library/jest-dom": "npm:^8.0.0"
     "@testing-library/react": "npm:^16.3.3"
     "@testing-library/user-event": "npm:^14.6.13"
+    "@typescript/native": "npm:typescript@^7.0.2"
     "@wordpress/components": "catalog:"
     "@wordpress/data": "catalog:"
     "@wordpress/element": "catalog:"
@@ -1438,7 +1469,7 @@ __metadata:
     react-intersection-observer: "npm:^9.4.3"
     resize-observer-polyfill: "npm:^1.5.1"
     storybook: "npm:^10.6.10"
-    typescript: "npm:^6.0.3"
+    typescript: "npm:@typescript/typescript6@^6.0.2"
     use-debounce: "npm:^10.0.6"
     vite: "npm:^8.3.8"
     vitest: "npm:^5.1.2"
@@ -1474,10 +1505,11 @@ __metadata:
     "@automattic/explat-client": "workspace:^"
     "@testing-library/dom": "npm:^10.4.2"
     "@testing-library/react": "npm:^16.3.3"
+    "@typescript/native": "npm:typescript@^7.0.2"
     react: "npm:^18.3.1"
     react-dom: "npm:^18.3.1"
     tslib: "npm:>=2.8.1"
-    typescript: "npm:^6.0.3"
+    typescript: "npm:@typescript/typescript6@^6.0.2"
     vite: "npm:^8.3.8"
     vitest: "npm:^5.1.2"
   peerDependencies:
@@ -1490,8 +1522,9 @@ __metadata:
   resolution: "@automattic/explat-client@workspace:packages/explat-client"
   dependencies:
     "@automattic/calypso-typescript-config": "workspace:^"
+    "@typescript/native": "npm:typescript@^7.0.2"
     tslib: "npm:^2.8.1"
-    typescript: "npm:^6.0.3"
+    typescript: "npm:@typescript/typescript6@^6.0.2"
     vite: "npm:^8.3.8"
     vitest: "npm:^5.1.2"
   languageName: unknown
@@ -1502,8 +1535,9 @@ __metadata:
   resolution: "@automattic/format-currency@workspace:packages/format-currency"
   dependencies:
     "@automattic/calypso-typescript-config": "workspace:^"
+    "@typescript/native": "npm:typescript@^7.0.2"
     tslib: "npm:^2.8.1"
-    typescript: "npm:^6.0.3"
+    typescript: "npm:@typescript/typescript6@^6.0.2"
     vite: "npm:^8.3.8"
     vitest: "npm:^5.1.2"
   languageName: unknown
@@ -1514,7 +1548,8 @@ __metadata:
   resolution: "@automattic/generate-password@workspace:packages/generate-password"
   dependencies:
     "@automattic/calypso-typescript-config": "workspace:^"
-    typescript: "npm:^6.0.3"
+    "@typescript/native": "npm:typescript@^7.0.2"
+    typescript: "npm:@typescript/typescript6@^6.0.2"
     vite: "npm:^8.3.8"
     vitest: "npm:^5.1.2"
   languageName: unknown
@@ -1535,6 +1570,7 @@ __metadata:
     "@automattic/typography": "workspace:^"
     "@tanstack/react-query": "npm:^5.83.0"
     "@types/wordpress__block-library": "npm:^2.6.3"
+    "@typescript/native": "npm:typescript@^7.0.2"
     "@wordpress/block-editor": "catalog:"
     "@wordpress/block-library": "catalog:"
     "@wordpress/blocks": "catalog:"
@@ -1554,7 +1590,7 @@ __metadata:
     react-dom: "npm:^18.3.1"
     react-intersection-observer: "npm:^9.4.3"
     tslib: "npm:^2.8.1"
-    typescript: "npm:^6.0.3"
+    typescript: "npm:@typescript/typescript6@^6.0.2"
     wpcom-proxy-request: "workspace:^"
   peerDependencies:
     debug: ^4.4.3
@@ -1577,13 +1613,14 @@ __metadata:
     "@storybook/react": "npm:^10.6.10"
     "@storybook/react-webpack5": "npm:^10.6.10"
     "@types/react": "npm:^19.3.0"
+    "@typescript/native": "npm:typescript@^7.0.2"
     "@wordpress/compose": "catalog:"
     postcss: "npm:^8.5.32"
     react: "npm:^18.0.0 || ^19.0.0"
     react-dom: "npm:^18.0.0 || ^19.0.0"
     storybook: "npm:^10.6.10"
     tslib: "npm:^2.8.1"
-    typescript: "npm:^6.0.3"
+    typescript: "npm:@typescript/typescript6@^6.0.2"
     vite: "npm:^8.3.8"
     vitest: "npm:^5.1.2"
     webpack: "npm:^5.111.1"
@@ -1611,6 +1648,7 @@ __metadata:
     "@automattic/zendesk-client": "workspace:^"
     "@tanstack/react-query": "npm:^5.83.0"
     "@types/react": "npm:^19.3.0"
+    "@typescript/native": "npm:typescript@^7.0.2"
     "@wordpress/api-fetch": "catalog:"
     "@wordpress/components": "catalog:"
     "@wordpress/compose": "catalog:"
@@ -1631,7 +1669,7 @@ __metadata:
     react: "npm:^18.2.0"
     react-dom: "npm:^18.2.0"
     redux: "npm:^5.0.1"
-    typescript: "npm:^6.0.3"
+    typescript: "npm:@typescript/typescript6@^6.0.2"
     vite: "npm:^8.3.8"
     vitest: "npm:^5.1.2"
     webpack: "npm:^5.111.1"
@@ -1670,6 +1708,7 @@ __metadata:
     "@testing-library/user-event": "npm:^14.6.13"
     "@types/prop-types": "npm:^15.7.15"
     "@types/smooch": "npm:^5.6.0"
+    "@typescript/native": "npm:typescript@^7.0.2"
     "@wordpress/a11y": "catalog:"
     "@wordpress/api-fetch": "catalog:"
     "@wordpress/base-styles": "catalog:"
@@ -1696,7 +1735,7 @@ __metadata:
     smooch: "npm:^5.7.20"
     storybook: "npm:^10.6.10"
     striptags: "npm:^3.2.0"
-    typescript: "npm:^6.0.3"
+    typescript: "npm:@typescript/typescript6@^6.0.2"
     use-debounce: "npm:^10.0.6"
     vite: "npm:^8.3.8"
     vitest: "npm:^5.1.2"
@@ -1722,13 +1761,14 @@ __metadata:
     "@testing-library/jest-dom": "npm:^8.0.0"
     "@testing-library/react": "npm:^16.3.3"
     "@types/react": "npm:^18.3.31"
+    "@typescript/native": "npm:typescript@^7.0.2"
     "@wordpress/compose": "catalog:"
     "@wordpress/i18n": "catalog:"
     jsdom: "npm:^20.0.3"
     react: "npm:^18.3.1"
     react-dom: "npm:^18.3.1"
     tslib: "npm:^2.8.1"
-    typescript: "npm:^6.0.3"
+    typescript: "npm:@typescript/typescript6@^6.0.2"
     vite: "npm:^8.3.8"
     vitest: "npm:^5.1.2"
   peerDependencies:
@@ -1752,6 +1792,7 @@ __metadata:
     "@testing-library/user-event": "npm:^14.6.13"
     "@types/react": "npm:^18.3.31"
     "@types/react-dom": "npm:^18.3.7"
+    "@typescript/native": "npm:typescript@^7.0.2"
     "@wordpress/abilities": "catalog:"
     "@wordpress/api-fetch": "catalog:"
     "@wordpress/base-styles": "catalog:"
@@ -1775,7 +1816,7 @@ __metadata:
     react: "npm:^18.3.1 || ^19.0.0"
     react-dom: "npm:^18.3.1 || ^19.0.0"
     resize-observer-polyfill: "npm:^1.5.1"
-    typescript: "npm:^6.0.3"
+    typescript: "npm:@typescript/typescript6@^6.0.2"
     vite: "npm:^8.3.8"
     vitest: "npm:^5.1.2"
     wpcom-proxy-request: "workspace:^"
@@ -1818,6 +1859,7 @@ __metadata:
     "@testing-library/jest-dom": "npm:^8.0.0"
     "@testing-library/react": "npm:^16.3.3"
     "@types/react": "npm:^19.3.0"
+    "@typescript/native": "npm:typescript@^7.0.2"
     "@wordpress/components": "catalog:"
     "@wordpress/data": "catalog:"
     "@wordpress/i18n": "catalog:"
@@ -1830,7 +1872,7 @@ __metadata:
     react: "npm:^18.3.1"
     react-dom: "npm:^18.3.1"
     tslib: "npm:^2.8.1"
-    typescript: "npm:^6.0.3"
+    typescript: "npm:@typescript/typescript6@^6.0.2"
     vite: "npm:^8.3.8"
     vitest: "npm:^5.1.2"
     webpack: "npm:^5.111.1"
@@ -1857,6 +1899,7 @@ __metadata:
     "@testing-library/react": "npm:^16.3.3"
     "@types/react": "npm:^18.3.31"
     "@types/react-dom": "npm:^18.3.7"
+    "@typescript/native": "npm:typescript@^7.0.2"
     "@wordpress/abilities": "catalog:"
     "@wordpress/block-editor": "catalog:"
     "@wordpress/blocks": "catalog:"
@@ -1869,7 +1912,7 @@ __metadata:
     "@wordpress/icons": "catalog:"
     react: "npm:^18.3.1 || ^19.0.0"
     react-dom: "npm:^18.3.1 || ^19.0.0"
-    typescript: "npm:^6.0.3"
+    typescript: "npm:@typescript/typescript6@^6.0.2"
     vite: "npm:^8.3.8"
     vitest: "npm:^5.1.2"
   peerDependencies:
@@ -1883,8 +1926,9 @@ __metadata:
   resolution: "@automattic/js-utils@workspace:packages/js-utils"
   dependencies:
     "@automattic/calypso-typescript-config": "workspace:^"
+    "@typescript/native": "npm:typescript@^7.0.2"
     tslib: "npm:^2.8.1"
-    typescript: "npm:^6.0.3"
+    typescript: "npm:@typescript/typescript6@^6.0.2"
     vite: "npm:^8.3.8"
     vitest: "npm:^5.1.2"
   languageName: unknown
@@ -1898,6 +1942,7 @@ __metadata:
     "@automattic/languages": "workspace:^"
     "@automattic/search": "workspace:^"
     "@types/react": "npm:^19.3.0"
+    "@typescript/native": "npm:typescript@^7.0.2"
     "@wordpress/base-styles": "catalog:"
     "@wordpress/components": "catalog:"
     "@wordpress/i18n": "catalog:"
@@ -1905,7 +1950,7 @@ __metadata:
     react: "npm:^18.3.1 || ^19.0.0"
     react-dom: "npm:^18.3.1 || ^19.0.0"
     tslib: "npm:^2.8.1"
-    typescript: "npm:^6.0.3"
+    typescript: "npm:@typescript/typescript6@^6.0.2"
   peerDependencies:
     "@wordpress/data": ^11.3.0
     react: ^18.3.1 || ^19.0.0
@@ -1920,12 +1965,13 @@ __metadata:
   dependencies:
     "@automattic/calypso-build": "workspace:^"
     "@automattic/calypso-typescript-config": "workspace:^"
+    "@typescript/native": "npm:typescript@^7.0.2"
     postcss: "npm:^8.5.32"
     react: "npm:^18.3.1"
     react-dom: "npm:^18.3.1"
     redux: "npm:^5.0.1"
     tslib: "npm:^2.8.1"
-    typescript: "npm:^6.0.3"
+    typescript: "npm:@typescript/typescript6@^6.0.2"
     vite: "npm:^8.3.8"
     vitest: "npm:^5.1.2"
     webpack: "npm:^5.111.1"
@@ -1953,6 +1999,7 @@ __metadata:
     "@testing-library/jest-dom": "npm:^8.0.0"
     "@testing-library/react": "npm:^16.3.3"
     "@testing-library/user-event": "npm:^14.6.13"
+    "@typescript/native": "npm:typescript@^7.0.2"
     "@wordpress/api-fetch": "catalog:"
     "@wordpress/base-styles": "catalog:"
     "@wordpress/components": "catalog:"
@@ -1968,7 +2015,7 @@ __metadata:
     social-logos: "npm:^3.4.3"
     storybook: "npm:^10.6.10"
     tslib: "npm:^2.8.1"
-    typescript: "npm:^6.0.3"
+    typescript: "npm:@typescript/typescript6@^6.0.2"
     vite: "npm:^8.3.8"
     vitest: "npm:^5.1.2"
     webpack: "npm:^5.111.1"
@@ -2017,6 +2064,7 @@ __metadata:
     "@testing-library/jest-dom": "npm:^8.0.0"
     "@testing-library/react": "npm:^16.3.3"
     "@types/react": "npm:^19.3.0"
+    "@typescript/native": "npm:typescript@^7.0.2"
     "@wordpress/i18n": "catalog:"
     "@wordpress/react-i18n": "catalog:"
     debug: "npm:^4.4.3"
@@ -2024,7 +2072,7 @@ __metadata:
     jsdom: "npm:^20.0.3"
     react: "npm:^18.3.1 || ^19.0.0"
     react-dom: "npm:^18.3.1"
-    typescript: "npm:^6.0.3"
+    typescript: "npm:@typescript/typescript6@^6.0.2"
     vite: "npm:^8.3.8"
     vitest: "npm:^5.1.2"
   peerDependencies:
@@ -2038,7 +2086,8 @@ __metadata:
   resolution: "@automattic/newsletter-urls@workspace:packages/newsletter-urls"
   dependencies:
     "@automattic/calypso-typescript-config": "workspace:^"
-    typescript: "npm:^6.0.3"
+    "@typescript/native": "npm:typescript@^7.0.2"
+    typescript: "npm:@typescript/typescript6@^6.0.2"
     vite: "npm:^8.3.8"
     vitest: "npm:^5.1.2"
   languageName: unknown
@@ -2165,6 +2214,7 @@ __metadata:
     "@testing-library/user-event": "npm:^14.6.13"
     "@types/react": "npm:^18.3.31"
     "@types/smooch": "npm:^5.6.0"
+    "@typescript/native": "npm:typescript@^7.0.2"
     "@wordpress/api-fetch": "npm:8.3.0"
     "@wordpress/components": "catalog:"
     "@wordpress/data": "catalog:"
@@ -2186,7 +2236,7 @@ __metadata:
     react-router-dom: "npm:7.18.5"
     smooch: "npm:^5.7.20"
     tslib: "npm:^2.8.1"
-    typescript: "npm:^6.0.3"
+    typescript: "npm:@typescript/typescript6@^6.0.2"
     vite: "npm:^8.3.8"
     vitest: "npm:^5.1.2"
     wpcom-proxy-request: "npm:^7.0.5"
@@ -2265,6 +2315,7 @@ __metadata:
   resolution: "@automattic/omnibar@workspace:packages/omnibar"
   dependencies:
     "@automattic/calypso-typescript-config": "workspace:^"
+    "@typescript/native": "npm:typescript@^7.0.2"
     "@wordpress/components": "catalog:"
     "@wordpress/compose": "catalog:"
     "@wordpress/data": "catalog:"
@@ -2274,7 +2325,7 @@ __metadata:
     "@wordpress/ui": "catalog:"
     react: "npm:^18.3.1 || ^19.0.0"
     react-dom: "npm:^18.3.1 || ^19.0.0"
-    typescript: "npm:^6.0.3"
+    typescript: "npm:@typescript/typescript6@^6.0.2"
   peerDependencies:
     react: ^18.3.1 || ^19.0.0
     react-dom: ^18.3.1 || ^19.0.0
@@ -2304,6 +2355,7 @@ __metadata:
     "@testing-library/jest-dom": "npm:^8.0.0"
     "@testing-library/react": "npm:^16.3.3"
     "@testing-library/user-event": "npm:^14.6.13"
+    "@typescript/native": "npm:typescript@^7.0.2"
     "@wordpress/base-styles": "catalog:"
     "@wordpress/components": "catalog:"
     "@wordpress/compose": "catalog:"
@@ -2326,7 +2378,7 @@ __metadata:
     sass-loader: "npm:^16.0.8"
     storybook: "npm:^10.6.10"
     tslib: "npm:^2.8.1"
-    typescript: "npm:^6.0.3"
+    typescript: "npm:@typescript/typescript6@^6.0.2"
     vite: "npm:^8.3.8"
     vitest: "npm:^5.1.2"
     webpack: "npm:^5.111.1"
@@ -2363,6 +2415,7 @@ __metadata:
     "@testing-library/jest-dom": "npm:^8.0.0"
     "@testing-library/react": "npm:^16.3.3"
     "@testing-library/user-event": "npm:^14.6.13"
+    "@typescript/native": "npm:typescript@^7.0.2"
     "@wordpress/components": "catalog:"
     "@wordpress/data": "catalog:"
     "@wordpress/element": "catalog:"
@@ -2383,7 +2436,7 @@ __metadata:
     resize-observer-polyfill: "npm:^1.5.1"
     storybook: "npm:^10.6.10"
     tslib: "npm:^2.8.1"
-    typescript: "npm:^6.0.3"
+    typescript: "npm:@typescript/typescript6@^6.0.2"
     vite: "npm:^8.3.8"
     vitest: "npm:^5.1.2"
     webpack: "npm:^5.111.1"
@@ -2419,6 +2472,7 @@ __metadata:
     "@testing-library/dom": "npm:^10.4.2"
     "@testing-library/jest-dom": "npm:^8.0.0"
     "@testing-library/react": "npm:^16.3.3"
+    "@typescript/native": "npm:typescript@^7.0.2"
     "@wordpress/components": "catalog:"
     clsx: "npm:^2.1.1"
     jsdom: "npm:^20.0.3"
@@ -2428,7 +2482,7 @@ __metadata:
     react-modal: "npm:^3.16.3"
     storybook: "npm:^10.6.10"
     tslib: "npm:^2.8.1"
-    typescript: "npm:^6.0.3"
+    typescript: "npm:@typescript/typescript6@^6.0.2"
     vite: "npm:^8.3.8"
     vitest: "npm:^5.1.2"
     webpack: "npm:^5.111.1"
@@ -2465,6 +2519,7 @@ __metadata:
     "@testing-library/react": "npm:^16.3.3"
     "@testing-library/user-event": "npm:^14.6.13"
     "@types/react": "npm:^19.3.0"
+    "@typescript/native": "npm:typescript@^7.0.2"
     "@wordpress/base-styles": "catalog:"
     "@wordpress/components": "catalog:"
     "@wordpress/compose": "catalog:"
@@ -2481,7 +2536,7 @@ __metadata:
     redux: "npm:^5.0.1"
     storybook: "npm:^10.6.10"
     tslib: "npm:^2.8.1"
-    typescript: "npm:^6.0.3"
+    typescript: "npm:@typescript/typescript6@^6.0.2"
     vite: "npm:^8.3.8"
     vitest: "npm:^5.1.2"
     webpack: "npm:^5.111.1"
@@ -2499,11 +2554,12 @@ __metadata:
     "@testing-library/dom": "npm:^10.4.2"
     "@testing-library/jest-dom": "npm:^8.0.0"
     "@testing-library/react": "npm:^16.3.3"
+    "@typescript/native": "npm:typescript@^7.0.2"
     debug: "npm:^4.4.3"
     jsdom: "npm:^20.0.3"
     react: "npm:^18.3.1 || ^19.0.0"
     react-dom: "npm:^18.3.1 || ^19.0.0"
-    typescript: "npm:^6.0.3"
+    typescript: "npm:@typescript/typescript6@^6.0.2"
     vite: "npm:^8.3.8"
     vitest: "npm:^5.1.2"
   peerDependencies:
@@ -2523,6 +2579,7 @@ __metadata:
     "@testing-library/jest-dom": "npm:^8.0.0"
     "@testing-library/react": "npm:^16.3.3"
     "@testing-library/user-event": "npm:^14.6.13"
+    "@typescript/native": "npm:typescript@^7.0.2"
     "@wordpress/base-styles": "catalog:"
     "@wordpress/components": "catalog:"
     "@wordpress/compose": "catalog:"
@@ -2536,7 +2593,7 @@ __metadata:
     react-dom: "npm:^18.3.1"
     storybook: "npm:^10.6.10"
     tslib: "npm:^2.8.1"
-    typescript: "npm:^6.0.3"
+    typescript: "npm:@typescript/typescript6@^6.0.2"
     vite: "npm:^8.3.8"
     vitest: "npm:^5.1.2"
     webpack: "npm:^5.111.1"
@@ -2558,13 +2615,14 @@ __metadata:
     "@testing-library/dom": "npm:^10.4.2"
     "@testing-library/jest-dom": "npm:^8.0.0"
     "@testing-library/react": "npm:^16.3.3"
+    "@typescript/native": "npm:typescript@^7.0.2"
     "@wordpress/compose": "catalog:"
     "@wordpress/data": "catalog:"
     "@wordpress/react-i18n": "catalog:"
     jsdom: "npm:^20.0.3"
     react: "npm:^18.3.1 || ^19.0.0"
     react-dom: "npm:^18.3.1 || ^19.0.0"
-    typescript: "npm:^6.0.3"
+    typescript: "npm:@typescript/typescript6@^6.0.2"
     vite: "npm:^8.3.8"
     vitest: "npm:^5.1.2"
   peerDependencies:
@@ -2596,12 +2654,13 @@ __metadata:
   dependencies:
     "@automattic/calypso-typescript-config": "workspace:^"
     "@automattic/js-utils": "workspace:^"
+    "@typescript/native": "npm:typescript@^7.0.2"
     "@wordpress/is-shallow-equal": "catalog:"
     "@wordpress/warning": "catalog:"
     redux: "npm:^5.0.1"
     redux-thunk: "npm:^3.1.0"
     tslib: "npm:^2.8.1"
-    typescript: "npm:^6.0.3"
+    typescript: "npm:@typescript/typescript6@^6.0.2"
     vite: "npm:^8.3.8"
     vitest: "npm:^5.1.2"
   languageName: unknown
@@ -2622,6 +2681,7 @@ __metadata:
     "@automattic/viewport": "workspace:^"
     "@automattic/viewport-react": "workspace:^"
     "@types/react": "npm:^19.3.0"
+    "@typescript/native": "npm:typescript@^7.0.2"
     "@wordpress/base-styles": "catalog:"
     "@wordpress/components": "catalog:"
     "@wordpress/data": "catalog:"
@@ -2636,7 +2696,7 @@ __metadata:
     email-validator: "npm:^2.0.4"
     react: "npm:^18.3.1 || ^19.0.0"
     react-dom: "npm:^18.3.1 || ^19.0.0"
-    typescript: "npm:^6.0.3"
+    typescript: "npm:@typescript/typescript6@^6.0.2"
   peerDependencies:
     "@wordpress/data": ^11.3.0
     react: ^18.3.1 || ^19.0.0
@@ -2661,6 +2721,7 @@ __metadata:
     "@testing-library/dom": "npm:^10.4.2"
     "@testing-library/jest-dom": "npm:^8.0.0"
     "@testing-library/react": "npm:^16.3.3"
+    "@typescript/native": "npm:typescript@^7.0.2"
     "@wordpress/api-fetch": "catalog:"
     "@wordpress/components": "catalog:"
     "@wordpress/compose": "catalog:"
@@ -2675,6 +2736,7 @@ __metadata:
     react: "npm:^18.3.1"
     react-dom: "npm:^18.3.1"
     react-router-dom: "npm:7.18.5"
+    typescript: "npm:@typescript/typescript6@^6.0.2"
     vite: "npm:^8.3.8"
     vitest: "npm:^5.1.2"
     wpcom-proxy-request: "workspace:^"
@@ -2712,10 +2774,11 @@ __metadata:
     "@automattic/calypso-support-session": "workspace:^"
     "@automattic/calypso-typescript-config": "workspace:^"
     "@automattic/load-script": "workspace:^"
+    "@typescript/native": "npm:typescript@^7.0.2"
     debug: "npm:^4.4.3"
     jsdom: "npm:^20.0.3"
     tslib: "npm:^2.8.1"
-    typescript: "npm:^6.0.3"
+    typescript: "npm:@typescript/typescript6@^6.0.2"
     vite: "npm:^8.3.8"
     vitest: "npm:^5.1.2"
   peerDependencies:
@@ -2728,8 +2791,9 @@ __metadata:
   resolution: "@automattic/tree-select@workspace:packages/tree-select"
   dependencies:
     "@automattic/calypso-typescript-config": "workspace:^"
+    "@typescript/native": "npm:typescript@^7.0.2"
     tslib: "npm:^2.8.1"
-    typescript: "npm:^6.0.3"
+    typescript: "npm:@typescript/typescript6@^6.0.2"
     vite: "npm:^8.3.8"
     vitest: "npm:^5.1.2"
   languageName: unknown
@@ -2756,6 +2820,7 @@ __metadata:
     "@testing-library/jest-dom": "npm:^8.0.0"
     "@testing-library/react": "npm:^16.3.3"
     "@testing-library/user-event": "npm:^14.6.13"
+    "@typescript/native": "npm:typescript@^7.0.2"
     "@wordpress/base-styles": "npm:15.2.0"
     "@wordpress/element": "catalog:"
     "@wordpress/i18n": "catalog:"
@@ -2777,7 +2842,7 @@ __metadata:
     stylelint: "npm:^17.16.0"
     stylelint-plugin-logical-css: "npm:^2.1.1"
     tsup: "npm:^9.0.0"
-    typescript: "npm:^6.0.3"
+    typescript: "npm:@typescript/typescript6@^6.0.2"
     vite: "npm:^8.3.8"
     vitest: "npm:^5.1.2"
   peerDependencies:
@@ -2791,7 +2856,8 @@ __metadata:
   resolution: "@automattic/urls@workspace:packages/urls"
   dependencies:
     "@automattic/calypso-typescript-config": "workspace:^"
-    typescript: "npm:^6.0.3"
+    "@typescript/native": "npm:typescript@^7.0.2"
+    typescript: "npm:@typescript/typescript6@^6.0.2"
   languageName: unknown
   linkType: soft
 
@@ -2806,6 +2872,7 @@ __metadata:
     "@automattic/calypso-typescript-config": "workspace:^"
     "@automattic/languages": "workspace:^"
     "@typescript-eslint/parser": "npm:^8.74.0"
+    "@typescript/native": "npm:typescript@^7.0.2"
     "@wordpress/api-fetch": "catalog:"
     "@wordpress/block-editor": "catalog:"
     "@wordpress/block-library": "catalog:"
@@ -2830,7 +2897,7 @@ __metadata:
     sass-loader: "npm:^16.0.8"
     stylelint: "npm:^17.16.0"
     stylelint-scss: "npm:^7.5.0"
-    typescript: "npm:^6.0.3"
+    typescript: "npm:@typescript/typescript6@^6.0.2"
     vite: "npm:^8.3.8"
     vitest: "npm:^5.1.2"
     webpack: "npm:^5.111.1"
@@ -2872,8 +2939,9 @@ __metadata:
   resolution: "@automattic/viewport@workspace:packages/viewport"
   dependencies:
     "@automattic/calypso-typescript-config": "workspace:^"
+    "@typescript/native": "npm:typescript@^7.0.2"
     react: "npm:^18.3.1"
-    typescript: "npm:^6.0.3"
+    typescript: "npm:@typescript/typescript6@^6.0.2"
     vite: "npm:^8.3.8"
     vitest: "npm:^5.1.2"
   peerDependencies:
@@ -2990,6 +3058,7 @@ __metadata:
     "@testing-library/react": "npm:^16.3.3"
     "@testing-library/user-event": "npm:^14.6.13"
     "@types/prop-types": "npm:^15.7.15"
+    "@typescript/native": "npm:typescript@^7.0.2"
     "@wordpress/components": "catalog:"
     "@wordpress/data": "catalog:"
     "@wordpress/i18n": "catalog:"
@@ -3000,7 +3069,7 @@ __metadata:
     prop-types: "npm:^15.8.1"
     react: "npm:^18.3.1 || ^19.0.0"
     react-dom: "npm:^18.3.1"
-    typescript: "npm:^6.0.3"
+    typescript: "npm:@typescript/typescript6@^6.0.2"
     vite: "npm:^8.3.8"
     vitest: "npm:^5.1.2"
     webpack: "npm:^5.111.1"
@@ -3023,6 +3092,7 @@ __metadata:
     "@testing-library/dom": "npm:^10.4.2"
     "@testing-library/jest-dom": "npm:^8.0.0"
     "@testing-library/react": "npm:^16.3.3"
+    "@typescript/native": "npm:typescript@^7.0.2"
     "@wordpress/data": "catalog:"
     "@wordpress/i18n": "catalog:"
     "@wordpress/react-i18n": "catalog:"
@@ -3032,7 +3102,7 @@ __metadata:
     jsdom: "npm:^20.0.3"
     react: "npm:^18.3.1 || ^19.0.0"
     react-dom: "npm:^18.3.1 || ^19.0.0"
-    typescript: "npm:^6.0.3"
+    typescript: "npm:@typescript/typescript6@^6.0.2"
     vite: "npm:^8.3.8"
     vitest: "npm:^5.1.2"
   peerDependencies:
@@ -3055,6 +3125,7 @@ __metadata:
     "@testing-library/dom": "npm:^10.4.2"
     "@testing-library/jest-dom": "npm:^8.0.0"
     "@testing-library/react": "npm:^16.3.3"
+    "@typescript/native": "npm:typescript@^7.0.2"
     "@wordpress/api-fetch": "catalog:"
     "@wordpress/components": "catalog:"
     "@wordpress/data": "catalog:"
@@ -3071,7 +3142,7 @@ __metadata:
     react-router-dom: "npm:7.18.5"
     smooch: "npm:^5.7.20"
     tslib: "npm:^2.8.1"
-    typescript: "npm:^6.0.3"
+    typescript: "npm:@typescript/typescript6@^6.0.2"
     vite: "npm:^8.3.8"
     vitest: "npm:^5.1.2"
     wpcom-proxy-request: "workspace:^"
@@ -10170,6 +10241,227 @@ __metadata:
   languageName: node
   linkType: hard
 
+"@typescript/native@npm:typescript@^7.0.2":
+  version: 7.0.2
+  resolution: "typescript@npm:7.0.2"
+  dependencies:
+    "@typescript/typescript-aix-ppc64": "npm:7.0.2"
+    "@typescript/typescript-darwin-arm64": "npm:7.0.2"
+    "@typescript/typescript-darwin-x64": "npm:7.0.2"
+    "@typescript/typescript-freebsd-arm64": "npm:7.0.2"
+    "@typescript/typescript-freebsd-x64": "npm:7.0.2"
+    "@typescript/typescript-linux-arm": "npm:7.0.2"
+    "@typescript/typescript-linux-arm64": "npm:7.0.2"
+    "@typescript/typescript-linux-loong64": "npm:7.0.2"
+    "@typescript/typescript-linux-mips64el": "npm:7.0.2"
+    "@typescript/typescript-linux-ppc64": "npm:7.0.2"
+    "@typescript/typescript-linux-riscv64": "npm:7.0.2"
+    "@typescript/typescript-linux-s390x": "npm:7.0.2"
+    "@typescript/typescript-linux-x64": "npm:7.0.2"
+    "@typescript/typescript-netbsd-arm64": "npm:7.0.2"
+    "@typescript/typescript-netbsd-x64": "npm:7.0.2"
+    "@typescript/typescript-openbsd-arm64": "npm:7.0.2"
+    "@typescript/typescript-openbsd-x64": "npm:7.0.2"
+    "@typescript/typescript-sunos-x64": "npm:7.0.2"
+    "@typescript/typescript-win32-arm64": "npm:7.0.2"
+    "@typescript/typescript-win32-x64": "npm:7.0.2"
+  dependenciesMeta:
+    "@typescript/typescript-aix-ppc64":
+      optional: true
+    "@typescript/typescript-darwin-arm64":
+      optional: true
+    "@typescript/typescript-darwin-x64":
+      optional: true
+    "@typescript/typescript-freebsd-arm64":
+      optional: true
+    "@typescript/typescript-freebsd-x64":
+      optional: true
+    "@typescript/typescript-linux-arm":
+      optional: true
+    "@typescript/typescript-linux-arm64":
+      optional: true
+    "@typescript/typescript-linux-loong64":
+      optional: true
+    "@typescript/typescript-linux-mips64el":
+      optional: true
+    "@typescript/typescript-linux-ppc64":
+      optional: true
+    "@typescript/typescript-linux-riscv64":
+      optional: true
+    "@typescript/typescript-linux-s390x":
+      optional: true
+    "@typescript/typescript-linux-x64":
+      optional: true
+    "@typescript/typescript-netbsd-arm64":
+      optional: true
+    "@typescript/typescript-netbsd-x64":
+      optional: true
+    "@typescript/typescript-openbsd-arm64":
+      optional: true
+    "@typescript/typescript-openbsd-x64":
+      optional: true
+    "@typescript/typescript-sunos-x64":
+      optional: true
+    "@typescript/typescript-win32-arm64":
+      optional: true
+    "@typescript/typescript-win32-x64":
+      optional: true
+  bin:
+    tsc: bin/tsc
+  checksum: 10c0/3dcee51ec8c332492325bcdbf7df48b66668751f127e622ae7d41b6c716eb19184424a45e14f7750f50f340232388b69e6287859155f06a5ce2df76f12cb31cf
+  languageName: node
+  linkType: hard
+
+"@typescript/old@npm:typescript@^6, typescript@npm:6.0.3":
+  version: 6.0.3
+  resolution: "typescript@npm:6.0.3"
+  bin:
+    tsc: bin/tsc
+    tsserver: bin/tsserver
+  checksum: 10c0/4a25ff5045b984370f48f196b3a0120779b1b343d40b9a68d114ea5e5fff099809b2bb777576991a63a5cd59cf7bffd96ff6fe10afcefbcb8bd6fb96ad4b6606
+  languageName: node
+  linkType: hard
+
+"@typescript/typescript-aix-ppc64@npm:7.0.2":
+  version: 7.0.2
+  resolution: "@typescript/typescript-aix-ppc64@npm:7.0.2"
+  conditions: os=aix & cpu=ppc64
+  languageName: node
+  linkType: hard
+
+"@typescript/typescript-darwin-arm64@npm:7.0.2":
+  version: 7.0.2
+  resolution: "@typescript/typescript-darwin-arm64@npm:7.0.2"
+  conditions: os=darwin & cpu=arm64
+  languageName: node
+  linkType: hard
+
+"@typescript/typescript-darwin-x64@npm:7.0.2":
+  version: 7.0.2
+  resolution: "@typescript/typescript-darwin-x64@npm:7.0.2"
+  conditions: os=darwin & cpu=x64
+  languageName: node
+  linkType: hard
+
+"@typescript/typescript-freebsd-arm64@npm:7.0.2":
+  version: 7.0.2
+  resolution: "@typescript/typescript-freebsd-arm64@npm:7.0.2"
+  conditions: os=freebsd & cpu=arm64
+  languageName: node
+  linkType: hard
+
+"@typescript/typescript-freebsd-x64@npm:7.0.2":
+  version: 7.0.2
+  resolution: "@typescript/typescript-freebsd-x64@npm:7.0.2"
+  conditions: os=freebsd & cpu=x64
+  languageName: node
+  linkType: hard
+
+"@typescript/typescript-linux-arm64@npm:7.0.2":
+  version: 7.0.2
+  resolution: "@typescript/typescript-linux-arm64@npm:7.0.2"
+  conditions: os=linux & cpu=arm64
+  languageName: node
+  linkType: hard
+
+"@typescript/typescript-linux-arm@npm:7.0.2":
+  version: 7.0.2
+  resolution: "@typescript/typescript-linux-arm@npm:7.0.2"
+  conditions: os=linux & cpu=arm
+  languageName: node
+  linkType: hard
+
+"@typescript/typescript-linux-loong64@npm:7.0.2":
+  version: 7.0.2
+  resolution: "@typescript/typescript-linux-loong64@npm:7.0.2"
+  conditions: os=linux & cpu=loong64
+  languageName: node
+  linkType: hard
+
+"@typescript/typescript-linux-mips64el@npm:7.0.2":
+  version: 7.0.2
+  resolution: "@typescript/typescript-linux-mips64el@npm:7.0.2"
+  conditions: os=linux & cpu=mips64el
+  languageName: node
+  linkType: hard
+
+"@typescript/typescript-linux-ppc64@npm:7.0.2":
+  version: 7.0.2
+  resolution: "@typescript/typescript-linux-ppc64@npm:7.0.2"
+  conditions: os=linux & cpu=ppc64
+  languageName: node
+  linkType: hard
+
+"@typescript/typescript-linux-riscv64@npm:7.0.2":
+  version: 7.0.2
+  resolution: "@typescript/typescript-linux-riscv64@npm:7.0.2"
+  conditions: os=linux & cpu=riscv64
+  languageName: node
+  linkType: hard
+
+"@typescript/typescript-linux-s390x@npm:7.0.2":
+  version: 7.0.2
+  resolution: "@typescript/typescript-linux-s390x@npm:7.0.2"
+  conditions: os=linux & cpu=s390x
+  languageName: node
+  linkType: hard
+
+"@typescript/typescript-linux-x64@npm:7.0.2":
+  version: 7.0.2
+  resolution: "@typescript/typescript-linux-x64@npm:7.0.2"
+  conditions: os=linux & cpu=x64
+  languageName: node
+  linkType: hard
+
+"@typescript/typescript-netbsd-arm64@npm:7.0.2":
+  version: 7.0.2
+  resolution: "@typescript/typescript-netbsd-arm64@npm:7.0.2"
+  conditions: os=netbsd & cpu=arm64
+  languageName: node
+  linkType: hard
+
+"@typescript/typescript-netbsd-x64@npm:7.0.2":
+  version: 7.0.2
+  resolution: "@typescript/typescript-netbsd-x64@npm:7.0.2"
+  conditions: os=netbsd & cpu=x64
+  languageName: node
+  linkType: hard
+
+"@typescript/typescript-openbsd-arm64@npm:7.0.2":
+  version: 7.0.2
+  resolution: "@typescript/typescript-openbsd-arm64@npm:7.0.2"
+  conditions: os=openbsd & cpu=arm64
+  languageName: node
+  linkType: hard
+
+"@typescript/typescript-openbsd-x64@npm:7.0.2":
+  version: 7.0.2
+  resolution: "@typescript/typescript-openbsd-x64@npm:7.0.2"
+  conditions: os=openbsd & cpu=x64
+  languageName: node
+  linkType: hard
+
+"@typescript/typescript-sunos-x64@npm:7.0.2":
+  version: 7.0.2
+  resolution: "@typescript/typescript-sunos-x64@npm:7.0.2"
+  conditions: os=sunos & cpu=x64
+  languageName: node
+  linkType: hard
+
+"@typescript/typescript-win32-arm64@npm:7.0.2":
+  version: 7.0.2
+  resolution: "@typescript/typescript-win32-arm64@npm:7.0.2"
+  conditions: os=win32 & cpu=arm64
+  languageName: node
+  linkType: hard
+
+"@typescript/typescript-win32-x64@npm:7.0.2":
+  version: 7.0.2
+  resolution: "@typescript/typescript-win32-x64@npm:7.0.2"
+  conditions: os=win32 & cpu=x64
+  languageName: node
+  linkType: hard
+
 "@ungap/structured-clone@npm:^1.0.0, @ungap/structured-clone@npm:^1.3.0":
   version: 1.4.0
   resolution: "@ungap/structured-clone@npm:1.4.0"
@@ -13933,6 +14225,7 @@ __metadata:
     "@types/react": "npm:19.3.0"
     "@types/react-slider": "npm:^1.3.6"
     "@types/redux-mock-store": "npm:1.5.0"
+    "@typescript/native": "npm:typescript@^7.0.2"
     "@vgs/collect-js": "npm:^0.7.2"
     "@vgs/collect-js-react": "npm:^2.1.1"
     "@visx/glyph": "npm:^4.0.0"
@@ -14059,7 +14352,7 @@ __metadata:
     to-title-case: "npm:^1.0.0"
     tracekit: "npm:^0.4.5"
     tus-js-client: "npm:2.3.2"
-    typescript: "npm:^6.0.3"
+    typescript: "npm:@typescript/typescript6@^6.0.2"
     ua-parser-js: "npm:^0.7.22"
     uplot: "npm:^1.6.32"
     uplot-react: "npm:^1.1.4"
@@ -17065,9 +17358,10 @@ __metadata:
     "@automattic/calypso-typescript-config": "workspace:^"
     "@eslint/js": "npm:^10.0.1"
     "@typescript-eslint/parser": "npm:^8.74.0"
+    "@typescript/native": "npm:typescript@^7.0.2"
     eslint: "npm:^10.16.0"
     espree: "npm:^11.2.0"
-    typescript: "npm:^6.0.3"
+    typescript: "npm:@typescript/typescript6@^6.0.2"
     vite: "npm:^8.3.8"
     vitest: "npm:^5.1.2"
   peerDependencies:
@@ -19016,6 +19310,7 @@ __metadata:
     "@testing-library/dom": "npm:^10.4.2"
     "@testing-library/react": "npm:^16.3.3"
     "@types/react": "npm:^18.3.31"
+    "@typescript/native": "npm:typescript@^7.0.2"
     "@wordpress/compose": "catalog:"
     debug: "npm:^4.4.3"
     hash.js: "npm:^1.1.7"
@@ -19024,7 +19319,7 @@ __metadata:
     react-dom: "npm:^18.3.1"
     tannin: "npm:^1.2.0"
     tslib: "npm:^2.8.1"
-    typescript: "npm:^6.0.3"
+    typescript: "npm:@typescript/typescript6@^6.0.2"
     vite: "npm:^8.3.8"
     vitest: "npm:^5.1.2"
   peerDependencies:
@@ -23118,11 +23413,12 @@ __metadata:
   dependencies:
     "@automattic/calypso-typescript-config": "workspace:^"
     "@types/seed-random": "npm:^2.2.4"
+    "@typescript/native": "npm:typescript@^7.0.2"
     crc32: "npm:^0.2.2"
     debug: "npm:^4.4.3"
     seed-random: "npm:^2.2.0"
     tslib: "npm:^2.8.1"
-    typescript: "npm:^6.0.3"
+    typescript: "npm:@typescript/typescript6@^6.0.2"
     vite: "npm:^8.3.8"
     vitest: "npm:^5.1.2"
   languageName: unknown
@@ -27782,23 +28078,35 @@ __metadata:
   languageName: node
   linkType: hard
 
-"typescript@npm:6.0.3, typescript@npm:^6.0.3":
-  version: 6.0.3
-  resolution: "typescript@npm:6.0.3"
+"typescript@npm:@typescript/typescript6@^6.0.2":
+  version: 6.0.2
+  resolution: "@typescript/typescript6@npm:6.0.2"
+  dependencies:
+    "@typescript/old": "npm:typescript@^6"
   bin:
-    tsc: bin/tsc
-    tsserver: bin/tsserver
-  checksum: 10c0/4a25ff5045b984370f48f196b3a0120779b1b343d40b9a68d114ea5e5fff099809b2bb777576991a63a5cd59cf7bffd96ff6fe10afcefbcb8bd6fb96ad4b6606
+    tsc6: bin/tsc6
+  checksum: 10c0/0c6e5c1c3a61b79f2bc61506feb82f8ce54275b2af1aebc3dd9310d7f57b1de2aca40256d018cf736c524152ae4a731f5810ff7cd028d565158d53368e681af2
   languageName: node
   linkType: hard
 
-"typescript@patch:typescript@npm%3A6.0.3#optional!builtin<compat/typescript>, typescript@patch:typescript@npm%3A^6.0.3#optional!builtin<compat/typescript>":
+"typescript@patch:typescript@npm%3A6.0.3#optional!builtin<compat/typescript>":
   version: 6.0.3
   resolution: "typescript@patch:typescript@npm%3A6.0.3#optional!builtin<compat/typescript>::version=6.0.3&hash=5786d5"
   bin:
     tsc: bin/tsc
     tsserver: bin/tsserver
   checksum: 10c0/2f25c74e65663c248fa1ade2b8459d9ce5372ff9dad07067310f132966ebec1d93f6c42f0baf77a6b6a7a91460463f708e6887013aaade22111037457c6b25df
+  languageName: node
+  linkType: hard
+
+"typescript@patch:typescript@npm%3A@typescript/typescript6@^6.0.2#optional!builtin<compat/typescript>":
+  version: 6.0.2
+  resolution: "typescript@patch:@typescript/typescript6@npm%3A6.0.2#optional!builtin<compat/typescript>::version=6.0.2&hash=5786d5"
+  dependencies:
+    "@typescript/old": "npm:typescript@^6"
+  bin:
+    tsc6: bin/tsc6
+  checksum: 10c0/ba91bd03aaf52617b757d8f186f5559587159f7984cc188f51435cf0cd36b7fc750825409db62d7f62ab22e292c41422e2c25b4b763b6a05e1dbde8c2ba93c3f
   languageName: node
   linkType: hard
 
@@ -29075,6 +29383,7 @@ __metadata:
     "@types/superagent": "npm:^4.1.24"
     "@typescript-eslint/eslint-plugin": "npm:^8.74.0"
     "@typescript-eslint/parser": "npm:^8.74.0"
+    "@typescript/native": "npm:typescript@^7.0.2"
     "@vgs/collect-js": "npm:^0.7.2"
     "@vgs/collect-js-react": "npm:^2.1.1"
     "@vitejs/plugin-react": "npm:^6.3.0"
@@ -29158,7 +29467,7 @@ __metadata:
     stylelint-scss: "npm:^7.5.0"
     swiper: "npm:^12.2.0"
     tslib: "npm:^2.8.1"
-    typescript: "npm:6.0.3"
+    typescript: "npm:@typescript/typescript6@^6.0.2"
     vite: "npm:^8.3.8"
     vitest: "npm:^5.1.2"
     vitest-canvas-mock: "npm:^1.2.0"

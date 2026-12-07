@@ -22,6 +22,7 @@
 		"@tanstack/eslint-plugin-query": "^5.100.0",
 		"@typescript-eslint/eslint-plugin": "^8.74.0",
 		"@typescript-eslint/parser": "^8.74.0",
+		"@typescript/native": "npm:typescript@^7.0.2",
 		"@wordpress/eslint-plugin": "catalog:",
 		"eslint": "^10.16.0",
 		"eslint-config-prettier": "^10.1.9",
@@ -36,6 +37,6 @@
 		"eslint-plugin-wpcalypso": "workspace:^",
 		"globals": "^14.0.0",
 		"prettier": "npm:wp-prettier@3.9.6",
-		"typescript": "^6.0.3"
+		"typescript": "npm:@typescript/typescript6@^6.0.2"
 	}
 }

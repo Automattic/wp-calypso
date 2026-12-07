@@ -61,11 +61,12 @@
 		"@testing-library/user-event": "^14.6.13",
 		"@types/prop-types": "^15.7.15",
 		"@types/react": "^19.3.0",
+		"@typescript/native": "npm:typescript@^7.0.2",
 		"jsdom": "^20.0.3",
 		"react": "^18.3.1",
 		"react-dom": "^18.3.1",
 		"storybook": "^10.6.10",
-		"typescript": "^6.0.3",
+		"typescript": "npm:@typescript/typescript6@^6.0.2",
 		"vite": "^8.3.8",
 		"vitest": "^5.1.2"
 	},
