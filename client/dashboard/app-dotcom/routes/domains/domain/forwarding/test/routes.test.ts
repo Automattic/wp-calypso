@@ -5,7 +5,7 @@
 import { screen } from '@testing-library/react';
 import nock from 'nock';
 import { mockPreferences, mockDomain, renderRoute } from '../../../../test-utils/render-route';
-import '../../../../../../domains/domain-forwarding';
+import '..';
 
 describe( '/domains/$domainName/forwarding', () => {
 	beforeEach( () => {

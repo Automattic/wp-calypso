@@ -9,7 +9,7 @@ import {
 	mockDomain,
 	renderRoute,
 } from '../../../../../../test-utils/render-route';
-import '../../../../../../../../domains/domain-glue-records/edit';
+import '..';
 
 describe( '/domains/$domainName/glue-records/edit/$nameServer', () => {
 	beforeEach( () => {

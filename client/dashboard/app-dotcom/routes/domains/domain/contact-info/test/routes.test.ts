@@ -5,8 +5,8 @@
 import { screen } from '@testing-library/react';
 import nock from 'nock';
 import { mockPreferences, mockDomain, renderRoute } from '../../../../test-utils/render-route';
-import '../../../../../../domains/domain-contact-details';
-import '../../../../../../domains/domain-contact-details/error';
+import '..';
+import '../error';
 
 describe( '/domains/$domainName/contact-info', () => {
 	beforeEach( () => {

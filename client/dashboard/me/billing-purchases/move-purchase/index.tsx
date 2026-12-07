@@ -9,7 +9,7 @@ import { Card, CardBody } from '../../../components/card';
 import Notice from '../../../components/notice';
 import { PageHeader } from '../../../components/page-header';
 import PageLayout from '../../../components/page-layout';
-import { SelectSite } from '../../../domains/domain-transfer/select-site';
+import { SelectSite } from '../../../domains/transfer/components/select-site';
 import { getTitleForDisplay, isDotcomPlan } from '../../../utils/purchase';
 import { canSiteReceivePurchase, isPurchaseMovableToAnotherSite } from './eligibility';
 import { SiteTransferReview } from './site-transfer-review';
