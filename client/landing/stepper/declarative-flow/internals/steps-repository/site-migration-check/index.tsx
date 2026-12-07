@@ -4,18 +4,20 @@ import { Step } from '@automattic/onboarding';
 import { __ } from '@wordpress/i18n';
 import clsx from 'clsx';
 import { useTranslate, type TranslateResult } from 'i18n-calypso';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { convertPlatformName } from 'calypso/blocks/import/util';
 import DocumentHead from 'calypso/components/data/document-head';
 import { useAnalyzeUrlQuery } from 'calypso/data/site-profiler/use-analyze-url-query';
 import { useQuery } from 'calypso/landing/stepper/hooks/use-query';
 import { isSiteAddress } from 'calypso/landing/stepper/utils/site-address';
+import { getImporterByKey } from 'calypso/lib/importer/importer-config';
 import { useSelector } from 'calypso/state';
 import { isUserLoggedIn } from 'calypso/state/current-user/selectors';
 import { isSourceUnreachable } from '../site-migration-identify/is-source-unreachable';
 import { SiteMigrationConfirm, type SourceIssue } from './confirm';
 import { formatSourceAddress } from './format-source-address';
 import type { Step as StepType } from '../../types';
+import type { ImporterPlatform } from 'calypso/lib/importer/types';
 
 import './style.scss';
 
@@ -33,6 +35,8 @@ const SiteMigrationCheck: StepType< {
 		copySiteEligibility?: CopySiteEligibility;
 		canUseAsDestination?: boolean;
 		canPickDestination?: boolean;
+		/** The source on the URL is one the static site import takes, rather than a WordPress site. */
+		isStaticSiteImport?: boolean;
 	};
 	submits:
 		| { action: 'back' }
@@ -47,6 +51,13 @@ const SiteMigrationCheck: StepType< {
 				from: string;
 				platform: 'wordpress';
 				host?: string;
+		  }
+		| {
+				action: 'continue';
+				from: string;
+				platform: ImporterPlatform;
+				/** Set when the step handed the source on without showing the confirmation. */
+				skippedConfirmation?: boolean;
 		  };
 } > = ( {
 	navigation,
@@ -60,6 +71,7 @@ const SiteMigrationCheck: StepType< {
 	copySiteEligibility = 'ineligible',
 	canUseAsDestination = false,
 	canPickDestination = true,
+	isStaticSiteImport = false,
 } ) => {
 	const translate = useTranslate();
 	const [ isSubmitting, setIsSubmitting ] = useState( false );
@@ -70,9 +82,17 @@ const SiteMigrationCheck: StepType< {
 	const platform = query.get( 'platform' );
 	const showChoices = query.get( 'isWpcom' ) === 'true';
 	const { protocol, hostname } = getUrlParts( from );
+	const isStaticSource = isStaticSiteImport && !! platform && platform !== 'wordpress';
 	const hasSource =
-		!! hostname && ( protocol === 'http:' || protocol === 'https:' ) && platform === 'wordpress';
+		!! hostname &&
+		( protocol === 'http:' || protocol === 'https:' ) &&
+		( platform === 'wordpress' || isStaticSource );
 	const hasDestination = ! showChoices && ( !! destinationSiteSlug || !! destinationFailed );
+	// A platform the analyzer recognized needs no confirming for a new site, so the step hands it on
+	// to the import. A picked destination, whose content is replaced, or an unrecognized platform
+	// still gets the confirmation.
+	const skipsConfirmation =
+		isStaticSource && platform !== 'unknown' && ! hasDestination && ! isLoadingDestination;
 	const isSameSite = hasDestination && isSiteAddress( from, destinationSiteUrls );
 	// The address step lets a source picked as WordPress through whatever the analyzer found, so
 	// say so here. Detected WordPress sources have already passed these checks.
@@ -106,14 +126,26 @@ const SiteMigrationCheck: StepType< {
 
 	const returnToAddress = () => navigation.submit?.( { action: 'back' } );
 
+	const hasHandedOn = useRef( false );
 	useEffect( () => {
 		if ( ! hasSource ) {
 			navigation.submit?.( { action: 'back' } );
+		} else if ( skipsConfirmation && ! hasHandedOn.current ) {
+			hasHandedOn.current = true;
+			navigation.submit?.( {
+				action: 'continue',
+				from,
+				platform: platform as ImporterPlatform,
+				skippedConfirmation: true,
+			} );
 		}
-	}, [ hasSource, navigation ] );
+	}, [ hasSource, skipsConfirmation, from, platform, navigation ] );
 
 	if ( ! hasSource ) {
 		return null;
+	}
+	if ( skipsConfirmation ) {
+		return <Step.Loading />;
 	}
 	// Wait for the source checks too, so the page doesn't change under the customer when they land.
 	if ( ! showChoices && ( isLoadingDestination || isSubmitting || isCheckingSource ) ) {
@@ -125,6 +157,34 @@ const SiteMigrationCheck: StepType< {
 			leftElement={ <Step.BackButton onClick={ navigation.goBack ?? returnToAddress } /> }
 		/>
 	);
+
+	if ( isStaticSource ) {
+		const importer = getImporterByKey( `importer-type-${ platform }` );
+		return (
+			<SiteMigrationConfirm
+				topBar={ topBar }
+				from={ from }
+				destinationSiteSlug={ destinationSiteSlug }
+				destinationSiteUrl={ destinationSiteUrl }
+				destinationFailed={ destinationFailed }
+				isSameSite={ isSameSite }
+				onChangeSource={ returnToAddress }
+				onContinue={ () =>
+					navigation.submit?.( {
+						action: 'continue',
+						from,
+						platform: platform as ImporterPlatform,
+					} )
+				}
+				onRetryDestination={ onRetryDestination }
+				subTitle={ __( 'We’ll copy its pages, text and images to WordPress.com.' ) }
+				includes={ [ __( 'Pages and navigation' ), __( 'Text and images' ) ] }
+				platformName={ importer?.title }
+				platformIcon={ importer?.icon }
+				showLogos
+			/>
+		);
+	}
 
 	if ( ! showChoices ) {
 		return (
