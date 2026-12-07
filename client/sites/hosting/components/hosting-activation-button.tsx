@@ -7,6 +7,7 @@ import { useState } from 'react';
 import EligibilityWarnings from 'calypso/blocks/eligibility-warnings';
 import QueryEligibility from 'calypso/components/data/query-atat-eligibility';
 import { HostingHeroButton } from 'calypso/components/hosting-hero';
+import { useStartTransfer } from 'calypso/components/transfer-wait/use-start-transfer';
 import { useSelector, useDispatch } from 'calypso/state';
 import { recordTracksEvent } from 'calypso/state/analytics/actions';
 import {
@@ -35,6 +36,7 @@ export default function HostingActivationButton( {
 
 	const siteId = useSelector( getSelectedSiteId );
 	const hasSftpFeature = useSelector( ( state ) => siteHasFeature( state, siteId, FEATURE_SFTP ) );
+	const { startTransfer, isPending } = useStartTransfer( siteId );
 
 	// Resolve eligibility up front so a click can skip the modal when there is
 	// nothing to surface. A cleanly eligible site starts the transfer directly,
@@ -63,8 +65,6 @@ export default function HostingActivationButton( {
 			redirect_to: addQueryArgs( redirectUrl, {
 				hosting_features: 'activated',
 			} ),
-			initiate_transfer_context: 'hosting',
-			initiate_transfer_geo_affinity: options.geo_affinity || '',
 		} );
 		// Only ask the post-transfer step to wait for SFTP if the plan actually grants it.
 		// Personal/Premium plans include `atomic` (so the transfer can run) but not SFTP, so
@@ -72,7 +72,12 @@ export default function HostingActivationButton( {
 		if ( hasSftpFeature ) {
 			params.set( 'feature', FEATURE_SFTP );
 		}
-		page( `/setup/transferring-hosted-site?${ params }` );
+		setShowEligibility( false );
+		startTransfer( {
+			context: 'hosting',
+			geoAffinity: options.geo_affinity,
+			onSuccess: () => page( `/setup/transferring-hosted-site?${ params }` ),
+		} );
 	};
 
 	return (
@@ -81,7 +86,12 @@ export default function HostingActivationButton( {
 			<HostingHeroButton
 				{ ...props }
 				text={ text ?? translate( 'Activate now' ) }
+				isBusy={ isPending }
 				onClick={ () => {
+					if ( isPending ) {
+						return;
+					}
+
 					dispatch( recordTracksEvent( 'calypso_hosting_features_activate_click' ) );
 
 					// Additional event to align analysis across dashboards.
