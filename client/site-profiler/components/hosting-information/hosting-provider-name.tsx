@@ -4,6 +4,7 @@ import InfoPopover from 'calypso/components/info-popover';
 import useHostingProviderName from 'calypso/site-profiler/hooks/use-hosting-provider-name';
 import useHostingProviderURL from 'calypso/site-profiler/hooks/use-hosting-provider-url';
 import VerifiedProvider from '../verified-provider';
+import LikelyHostPopupContent from './likely-host-popup-content';
 import HostingPopupContent from './popup-inline-content';
 import type { HostingProvider } from 'calypso/data/site-profiler/types';
 
@@ -15,6 +16,7 @@ interface Props {
 export default function HostingProviderName( props: Props ) {
 	const { hostingProvider, urlData } = props;
 	const isPopularCdn = ! urlData?.platform_data?.name && !! hostingProvider?.is_cdn;
+	const isLikelyHost = ! urlData?.platform_data?.name && hostingProvider?.confidence === 'likely';
 	const hostingProviderName = useHostingProviderName( hostingProvider, urlData );
 	const hostingProviderHomepage = useHostingProviderURL( 'homepage', hostingProvider, urlData );
 	const hostingProviderLogin = useHostingProviderURL( 'login', hostingProvider, urlData );
@@ -43,6 +45,19 @@ export default function HostingProviderName( props: Props ) {
 					<InfoPopover className="hosting-provider-name__tooltip" position="top">
 						<HostingPopupContent hostingProvider={ hostingProvider } />
 					</InfoPopover>
+				) }
+				{ isLikelyHost && (
+					<>
+						<span className="hosting-provider-name__likely">
+							{
+								/* translators: Shown after a hosting provider name that was inferred, not confirmed. */
+								translate( '(likely)' )
+							}
+						</span>
+						<InfoPopover className="hosting-provider-name__tooltip" position="top">
+							<LikelyHostPopupContent hostingProvider={ hostingProvider } />
+						</InfoPopover>
+					</>
 				) }
 			</>
 		);
