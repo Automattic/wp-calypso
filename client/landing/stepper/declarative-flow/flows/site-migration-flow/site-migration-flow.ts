@@ -852,19 +852,25 @@ const siteMigration: FlowV2< typeof initialize > = {
 						case 'preview_failed':
 							return navigate( paths.plansPath( { from, platform: platformQueryParam } ) );
 						// The copied site is on the preview, so the customer picks a plan to keep it. Plans
-						// tells a static import from a migration by the platform, which a link may leave out.
+						// tells a static import from a migration by the source and platform, which a link
+						// may leave out.
 						case 'finished':
 							return navigate(
 								`${ STEPS.UNIFIED_PLANS.slug }?${ new URLSearchParams(
 									providedDependencies.previewUrl
-										? { platform: platformQueryParam, previewUrl: providedDependencies.previewUrl }
-										: { platform: platformQueryParam }
+										? {
+												from,
+												platform: platformQueryParam,
+												previewUrl: providedDependencies.previewUrl,
+											}
+										: { from, platform: platformQueryParam }
 								) }`
 							);
 						// The move goes on without the page, and plans is for the preview it's copying onto.
 						case 'continue':
 							return navigate(
 								`${ STEPS.UNIFIED_PLANS.slug }?${ new URLSearchParams( {
+									from,
 									platform: platformQueryParam,
 								} ) }`
 							);

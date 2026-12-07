@@ -152,6 +152,20 @@ describe( 'Site migration flow: static site import', () => {
 		} );
 	} );
 
+	it.each( [ '', '&siteId=42' ] )(
+		'requires login before copying the site onto a preview (destination: "%s")',
+		( destination ) => {
+			window.location.pathname = '/setup/site-migration/static-site-import-progress';
+			window.location.search = `?from=example.com&platform=wix${ destination }`;
+
+			expect(
+				siteMigrationFlow
+					.initialize()
+					.find( ( step ) => step.slug === STEPS.STATIC_SITE_IMPORT_PROGRESS.slug )
+			).toMatchObject( { requiresLoggedInUser: true } );
+		}
+	);
+
 	describe( 'plans', () => {
 		it( 'shows the static import grid for a static source, and the migration grid otherwise', () => {
 			const staticPlans = renderStepsProps( `/plans?${ new URLSearchParams( SOURCE ) }` ).plans;
@@ -199,6 +213,45 @@ describe( 'Site migration flow: static site import', () => {
 				path: readingPath,
 				query: { ...query, checkoutExit: '1' },
 			} );
+		} );
+
+		it( 'returns to reading in the visitor’s language after checkout', () => {
+			vi.mocked( useFlowLocale ).mockReturnValue( 'es' );
+			runNavigation( { from: STEPS.UNIFIED_PLANS, dependencies: PLAN, query: SOURCE } );
+
+			const { destination, cancelDestination } =
+				vi.mocked( goToUnifiedCheckout ).mock.calls[ 0 ][ 0 ];
+			expect( parseUrl( destination ).path ).toBe( `${ readingPath }/es` );
+			expect( parseUrl( cancelDestination ).path ).toBe( `${ readingPath }/es` );
+		} );
+
+		it( 'skips plans and checkout for an existing paid destination', () => {
+			vi.mocked( useSite ).mockReturnValue( PAID_SITE );
+			const url = `/plans?${ new URLSearchParams( { ...SOURCE, ...SITE } ) }`;
+			const navigate = vi.fn();
+			renderHookWithProvider(
+				() => siteMigrationFlow.useStepNavigation( STEPS.UNIFIED_PLANS.slug, navigate ),
+				{
+					wrapper: ( { children } ) => (
+						<MemoryRouter initialEntries={ [ url ] }>{ children }</MemoryRouter>
+					),
+				}
+			);
+
+			expect( navigate ).toHaveBeenCalledWith(
+				STEPS.STATIC_SITE_IMPORT_READING.slug,
+				undefined,
+				true
+			);
+			expect( goToCheckout ).not.toHaveBeenCalled();
+			expect( goToUnifiedCheckout ).not.toHaveBeenCalled();
+		} );
+
+		it( 'shows an error when no plan is selected', () => {
+			const destination = runNavigation( { from: STEPS.UNIFIED_PLANS, query: SOURCE } );
+
+			expect( destination ).toMatchDestination( { step: STEPS.ERROR, query: null } );
+			expect( goToUnifiedCheckout ).not.toHaveBeenCalled();
 		} );
 
 		it( 'uses site checkout for an existing free destination', () => {
@@ -266,18 +319,40 @@ describe( 'Site migration flow: static site import', () => {
 			).toBeUndefined();
 		} );
 
-		it( 'offers plans for a static import once the move finishes, even without a platform', () => {
+		it.each( [ { action: 'finished' }, { action: 'continue' } ] )(
+			'offers static import plans for the source on $action, even without a platform',
+			( dependencies ) => {
+				flowState[ STEPS.STATIC_SITE_IMPORT_PROGRESS.slug ] = STARTED;
+				const destination = runNavigation( {
+					from: STEPS.STATIC_SITE_IMPORT_PROGRESS,
+					dependencies,
+					query: { from: SOURCE.from },
+				} );
+
+				expect( destination ).toMatchDestination( {
+					step: STEPS.UNIFIED_PLANS,
+					query: { from: SOURCE.from, platform: 'unknown' },
+				} );
+			}
+		);
+
+		it( 'offers plans with the preview’s share link once the move finishes', () => {
 			flowState[ STEPS.STATIC_SITE_IMPORT_PROGRESS.slug ] = STARTED;
-			const destination = runNavigation( {
-				from: STEPS.STATIC_SITE_IMPORT_PROGRESS,
-				dependencies: { action: 'finished' },
-				query: { from: SOURCE.from },
-			} );
+			const previewUrl = 'https://preview.wpcomstaging.com/?share=abc';
+			const destination = submitProgress( { action: 'finished', previewUrl } );
 
 			expect( destination ).toMatchDestination( {
 				step: STEPS.UNIFIED_PLANS,
-				query: { platform: 'unknown' },
+				query: { ...SOURCE, previewUrl },
 			} );
+		} );
+
+		it( 'keeps the started move without leaving the step', () => {
+			const destination = submitProgress( STARTED );
+
+			expect( destination ).toMatchDestination( { step: STEPS.STATIC_SITE_IMPORT_PROGRESS } );
+			expect( flowState[ STEPS.STATIC_SITE_IMPORT_PROGRESS.slug ] ).toEqual( STARTED );
+			expect( window.location.replace ).not.toHaveBeenCalled();
 		} );
 
 		it( 'continues a WordPress source as a migration', () => {
@@ -364,4 +439,20 @@ describe( 'Site migration flow: static site import', () => {
 			} );
 		} );
 	} );
+
+	it.each( [ STEPS.UNIFIED_PLANS, STEPS.STATIC_SITE_IMPORT_READING ] )(
+		'goes back from $slug to source identification',
+		( step ) => {
+			const destination = runFlowNavigation(
+				siteMigrationFlow,
+				{ from: step, query: { ...SOURCE, ...SITE } },
+				'back'
+			);
+
+			expect( destination ).toMatchDestination( {
+				step: STEPS.SITE_MIGRATION_IDENTIFY,
+				query: { from: SOURCE.from },
+			} );
+		}
+	);
 } );
