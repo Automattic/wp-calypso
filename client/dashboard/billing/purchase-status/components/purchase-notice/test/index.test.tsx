@@ -8,7 +8,15 @@ import nock from 'nock';
 import { vi } from 'vitest';
 import { PurchaseNotice } from '..';
 import { render } from '../../../../../test-utils';
+import { getRenewUrlForPurchases } from '../../../../../utils/purchase';
 import type { Purchase } from '@automattic/api-core';
+
+vi.mock( '../../../../../utils/purchase', async () => ( {
+	...( await vi.importActual< typeof import( '../../../../../utils/purchase' ) >(
+		'../../../../../utils/purchase'
+	) ),
+	getRenewUrlForPurchases: vi.fn( () => '#renew' ),
+} ) );
 
 vi.mock( '@automattic/calypso-config', () => {
 	const fn = vi.fn( () => '' );
@@ -58,7 +66,7 @@ function makePurchase( overrides: Partial< Purchase > = {} ): Purchase {
 	} as Purchase;
 }
 
-function mockRequests() {
+function mockRequests( sitePurchases: Partial< Purchase >[] = [] ) {
 	nock( 'https://public-api.wordpress.com' )
 		.get( '/rest/v1.1/me/preferences' )
 		.query( true )
@@ -66,7 +74,26 @@ function mockRequests() {
 	nock( 'https://public-api.wordpress.com' )
 		.get( '/rest/v1.2/upgrades' )
 		.query( true )
-		.reply( 200, [] );
+		.reply( 200, sitePurchases );
+}
+
+function daysFromNow( days: number ): string {
+	return new Date( Date.now() + days * 24 * 60 * 60 * 1000 ).toISOString();
+}
+
+function makeRenewableDomainPurchase( overrides: Partial< Purchase > = {} ): Purchase {
+	return makePurchase( {
+		product_name: 'Domain Registration',
+		product_slug: 'domain_reg',
+		is_plan: false,
+		is_domain: true,
+		is_domain_registration: true,
+		is_renewable: true,
+		can_explicit_renew: true,
+		subscription_status: 'active',
+		site_slug: 'example.wordpress.com',
+		...overrides,
+	} );
 }
 
 describe( '<PurchaseNotice />', () => {
@@ -162,5 +189,41 @@ describe( '<PurchaseNotice />', () => {
 		render( <PurchaseNotice purchase={ makePurchase() } /> );
 
 		await waitFor( () => expect( window.location.search ).toBe( '?keep=1' ) );
+	} );
+
+	describe( 'other renewable purchases on the site', () => {
+		const currentPurchase = makeRenewableDomainPurchase( {
+			meta: 'example.com',
+			expiry_status: 'auto-renewing',
+			expiry_date: daysFromNow( 300 ),
+		} );
+
+		test( 'renews only the purchases the user owns', async () => {
+			const user = userEvent.setup();
+			nock.cleanAll();
+			mockRequests( [
+				currentPurchase,
+				makeRenewableDomainPurchase( {
+					ID: 2,
+					user_id: 2,
+					meta: 'other-owner.fr',
+					expiry_status: 'manual-renew',
+					expiry_date: daysFromNow( 20 ),
+				} ),
+				makeRenewableDomainPurchase( {
+					ID: 3,
+					meta: 'example.fr',
+					expiry_status: 'manual-renew',
+					expiry_date: daysFromNow( 20 ),
+				} ),
+			] );
+			render( <PurchaseNotice purchase={ currentPurchase } /> );
+
+			await user.click( await screen.findByRole( 'button', { name: 'Renew Now' } ) );
+
+			expect( getRenewUrlForPurchases ).toHaveBeenCalledWith( [
+				expect.objectContaining( { ID: 3 } ),
+			] );
+		} );
 	} );
 } );
