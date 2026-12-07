@@ -20,6 +20,7 @@ import {
 	domainInboundTransferStatusQuery,
 	purchaseQuery,
 	siteUsersWpcomQuery,
+	smsCountryCodesQuery,
 } from '@automattic/api-queries';
 import config from '@automattic/calypso-config';
 import { translationExists } from '@automattic/i18n-utils';
@@ -100,16 +101,18 @@ export const domainsContactInfoRoute = createRoute( {
 		};
 	},
 	loader: async ( { deps: { selectedDomains } } ) => {
-		return {
-			domainDetails: await Promise.all(
+		const [ domainDetails, whoisData ] = await Promise.all( [
+			Promise.all(
 				selectedDomains.map( ( domain ) => queryClient.ensureQueryData( domainQuery( domain ) ) )
 			),
-			whoisData: await Promise.all(
+			Promise.all(
 				selectedDomains.map( ( domain ) =>
 					queryClient.ensureQueryData( domainWhoisQuery( domain ) )
 				)
 			),
-		};
+			queryClient.ensureQueryData( smsCountryCodesQuery() ),
+		] );
+		return { domainDetails, whoisData };
 	},
 } ).lazy( () =>
 	import( '../../app-dotcom/routes/domains/contact-info' ).then( ( d ) =>
@@ -412,6 +415,7 @@ export const domainContactInfoRoute = createRoute( {
 		await Promise.all( [
 			queryClient.ensureQueryData( domainQuery( domainName ) ),
 			queryClient.ensureQueryData( domainWhoisQuery( domainName ) ),
+			queryClient.ensureQueryData( smsCountryCodesQuery() ),
 		] );
 	},
 	component: lazyRouteComponent(
