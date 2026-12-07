@@ -97,44 +97,20 @@ function getEnhancedContext( req, res ) {
 	} );
 }
 
-export function applyMiddlewares( context, ...middlewares ) {
+function applyMiddlewares( context, ...middlewares ) {
 	// This method will run all middlewares chained. Every time a middlware calls
 	// `next`, it will pass the control to the next middleware and so on. But if
 	// at any point a middleware calls `next(error)`, only middlewares that declare
 	// 3 arguments (aka error handlers) will be called from that point.
 	const liftedMiddlewares = middlewares.map( ( middleware ) => ( next, err ) => {
-		let nextCalled = false;
-		const trackedNext = ( ...args ) => {
-			nextCalled = true;
-			return next( ...args );
-		};
-		// A failing middleware must reach the error handlers, or the request never
-		// gets a response. If it had already called `next` or responded, the chain
-		// has moved on, so passing the error along would respond twice: only log it.
-		const handleFailure = ( reason ) => {
-			// The chain reads a falsy value passed to `next` as "no error".
-			const error = reason || new Error( 'Middleware failed without a reason' );
-			if ( nextCalled || context.res?.headersSent ) {
-				logLateFailure( context, error );
-				return;
-			}
-			next( error );
-		};
-		const forwardRejection = ( result ) => {
-			if ( typeof result?.then !== 'function' ) {
-				return result;
-			}
-			return result.then( undefined, handleFailure );
-		};
-
 		try {
 			if ( ! err && middleware.length !== 3 ) {
 				// No errors so far, call next middleware
-				return forwardRejection( middleware( context, trackedNext ) );
+				return middleware( context, next );
 			}
 			if ( err && middleware.length === 3 ) {
 				// There is an error and this middleware can handle errors
-				return forwardRejection( middleware( err, context, trackedNext ) );
+				return middleware( err, context, next );
 			}
 			// At this point we are in either of these scenarios:
 			// * There is an error but this middlware is not an error handler
@@ -142,20 +118,13 @@ export function applyMiddlewares( context, ...middlewares ) {
 			// In both cases this middleware shouldn't run, so we just skip to the next one.
 			next( err );
 		} catch ( error ) {
-			handleFailure( error );
+			// The middleware throw an error, capture it and pass it to the next
+			// middleware in the chain.
+			next( error );
 		}
 	} );
 
 	compose( ...liftedMiddlewares )();
-}
-
-function logLateFailure( context, error ) {
-	const logger = context.res?.req?.logger;
-	if ( logger ) {
-		logger.error( error );
-	} else {
-		debug( 'Middleware failed after calling next or responding', error );
-	}
 }
 
 function compose( ...functions ) {
