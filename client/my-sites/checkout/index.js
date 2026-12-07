@@ -307,7 +307,7 @@ export default function () {
 		clientRender
 	);
 
-	// Buying a plan as a gift for someone else.
+	// Buying a new plan as a gift for someone else.
 	if ( isEnabled( 'checkout/wpcom-gift' ) ) {
 		page(
 			'/checkout/gift/:productSlug',
@@ -319,8 +319,8 @@ export default function () {
 		);
 	}
 
-	// The no-site post-checkout route is for purchases not tied to a site so do
-	// not include the `siteSelection` middleware.
+	// The renewal gift post-checkout route is for purchases not tied to a site
+	// so do not include the `siteSelection` middleware.
 	page( '/checkout/gift/thank-you/:site', giftThankYou, makeLayout, clientRender );
 
 	page(
@@ -526,8 +526,8 @@ export default function () {
 		clientRender
 	);
 
-	// Gift purchases work without a site, so do not include the `siteSelection`
-	// middleware.
+	// Renewal gift purchases work without a site, so do not include the
+	// `siteSelection` middleware.
 	page( '/checkout/:product/gift/:purchaseId', noSite, checkout, makeLayout, clientRender );
 
 	page(
