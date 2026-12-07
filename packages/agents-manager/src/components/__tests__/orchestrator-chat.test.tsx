@@ -2160,7 +2160,7 @@ describe( 'OrchestratorChat', () => {
 			timestamp: 1,
 		};
 
-		const formDataModel = { version: 'v1.0', surfaces: { form: { name: 'Ada' } } };
+		const formDataModel = { version: '1.0', surfaces: { form: { name: 'Ada' } } };
 		const prompt = { ...userMessage, id: 'user-2', timestamp: 2 };
 
 		// The form arrives in a reply, so it isn't restored from history.
@@ -2248,6 +2248,9 @@ describe( 'OrchestratorChat', () => {
 				expect.stringContaining( '"action"' ),
 				expect.objectContaining( { type: 'context' } )
 			);
+			expect( JSON.parse( onSubmit.mock.calls[ 0 ][ 0 ] ) ).toMatchObject( {
+				version: '1.0',
+			} );
 			expect(
 				vi.mocked( recordAgentsManagerTracksEvent ).mock.invocationCallOrder[ recordedCall ]
 			).toBeLessThan( onSubmit.mock.invocationCallOrder[ 0 ] );
@@ -2270,7 +2273,7 @@ describe( 'OrchestratorChat', () => {
 				id: 'new-form-message',
 			};
 
-			const newFormDataModel = { version: 'v1.0', surfaces: { 'new-form': { name: '' } } };
+			const newFormDataModel = { version: '1.0', surfaces: { 'new-form': { name: '' } } };
 
 			// A reply that ends without a streamed message is rebuilt from Agenttic's history, which
 			// gives each user message a new ID.
