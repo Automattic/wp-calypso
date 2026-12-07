@@ -68,6 +68,7 @@ const SiteStream = ( props ) => {
 			listName={ title }
 			showFollowButton={ false }
 			showSiteNameOnCards={ false }
+			showBylineSecondarySiteLink={ false }
 			sidebarTabTitle={ translate( 'Related' ) }
 			streamSidebar={ streamSidebar }
 			useCompactCards

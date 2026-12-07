@@ -56,3 +56,18 @@ describe( 'ReaderFeedHeader icon fallback', () => {
 		expect( screen.queryByRole( 'img', { name: 'site-icon' } ) ).not.toBeInTheDocument();
 	} );
 } );
+
+describe( 'ReaderFeedHeader site title', () => {
+	it( 'marks the site title as an external link that opens in a new tab', () => {
+		render(
+			<ReaderFeedHeader
+				feed={ { name: 'Example Blog', URL: 'https://example.com', site_icon: '', image: '' } }
+			/>
+		);
+
+		const link = screen.getByRole( 'link', { name: 'Example Blog (opens in a new tab)' } );
+		expect( link ).toBeVisible();
+		expect( link ).toHaveAttribute( 'href', 'https://example.com' );
+		expect( link ).toHaveAttribute( 'target', '_blank' );
+	} );
+} );
