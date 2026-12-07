@@ -14,10 +14,11 @@ const formatNumber = ( value: number ) => new Intl.NumberFormat( 'en' ).format( 
 
 const MAP_RADIUS = 3300;
 
+// Placeholder estimates until the real figures are confirmed
 const NETWORK_STATS: { sites: string; postsPerDay: string; monthlyViews: string } = {
 	sites: '160M+',
-	postsPerDay: '',
-	monthlyViews: '',
+	postsPerDay: '2M+',
+	monthlyViews: '20B+',
 };
 
 function MiniMap( { snapshot, paused }: { snapshot: NetworkSnapshot; paused: boolean } ) {
@@ -229,7 +230,7 @@ export function JoinNetwork() {
 							href="/setup/site-migration"
 							onClick={ () => track( 'migrate' ) }
 						>
-							{ translate( 'Move your site to WordPress.com' ) }
+							{ translate( 'Move to WordPress.com' ) }
 						</Button>
 						<Button
 							variant="secondary"
@@ -351,7 +352,7 @@ export function JoinNetwork() {
 						href="/setup/site-migration"
 						onClick={ () => track( 'migrate_footer' ) }
 					>
-						{ translate( 'Move your site to WordPress.com' ) }
+						{ translate( 'Move to WordPress.com' ) }
 					</Button>
 					<Button
 						variant="secondary"

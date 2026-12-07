@@ -155,7 +155,7 @@ function JoinNetworkCta() {
 				href="/setup/site-migration"
 				onClick={ () => track( 'migrate' ) }
 			>
-				{ translate( 'Move your site to WordPress.com' ) }
+				{ translate( 'Move to WordPress.com' ) }
 			</Button>
 			<Button
 				variant="secondary"
