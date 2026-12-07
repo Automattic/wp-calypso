@@ -346,7 +346,8 @@ describe( 'SiteSpec early provisioning step', () => {
 		);
 	} );
 
-	it( 'drops a pick while the design candidates flag is off', async () => {
+	it( 'drops a pick of a user who is not an Automattician while the flag is off', async () => {
+		mockIsAutomattician = false;
 		mockQueryParams = new URLSearchParams( 'build_wow=1&siteSlug=example.wordpress.com' );
 		wpcomPostMock.mockResolvedValue( { blog_id: 123 } );
 
