@@ -34,6 +34,14 @@ function mockSite( mockedSite: Site ) {
 		.reply( 200, mockedSite );
 }
 
+function mockMediaStorage( storageUsedBytes = 100 ) {
+	nock( 'https://public-api.wordpress.com' )
+		.persist()
+		.get( `/rest/v1.1/sites/${ site.ID }/media-storage` )
+		.query( true )
+		.reply( 200, { max_storage_bytes: 1000, storage_used_bytes: storageUsedBytes } );
+}
+
 async function getCard( text: string ) {
 	return waitFor( () => {
 		const card = screen
@@ -78,6 +86,10 @@ describe( '<SiteOverview>', () => {
 	} );
 
 	describe( 'header', () => {
+		beforeEach( () => {
+			mockMediaStorage();
+		} );
+
 		test( 'shows a link to the site’s WP Admin', async () => {
 			mockSite( site );
 
@@ -99,6 +111,7 @@ describe( '<SiteOverview>', () => {
 					me: { billing: { monetizeSubscriptions: true }, security: { sshKey: true }, apps: true },
 				},
 			};
+			mockMediaStorage();
 			mockSite( {
 				...site,
 				jetpack: true,
@@ -119,11 +132,7 @@ describe( '<SiteOverview>', () => {
 		} );
 
 		test( 'shows the migration-completed notice alongside the arbiter’s notice when arriving from a finished migration', async () => {
-			nock( 'https://public-api.wordpress.com' )
-				.persist()
-				.get( `/rest/v1.1/sites/${ site.ID }/media-storage` )
-				.query( true )
-				.reply( 200, { max_storage_bytes: 1000, storage_used_bytes: 2000 } );
+			mockMediaStorage( 2000 );
 			const migratedSite = {
 				...site,
 				site_migration: {
@@ -148,6 +157,10 @@ describe( '<SiteOverview>', () => {
 	} );
 
 	describe( 'cards', () => {
+		beforeEach( () => {
+			mockMediaStorage();
+		} );
+
 		test( 'shows cards for a site with a free plan', async () => {
 			mockSite( {
 				...site,

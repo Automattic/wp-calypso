@@ -1,7 +1,7 @@
 import { queryClient } from '@automattic/api-queries';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { RouterProvider, createMemoryHistory, createRouter } from '@tanstack/react-router';
-import { render } from '@testing-library/react';
+import { act, render } from '@testing-library/react';
 import nock from 'nock';
 import { beforeEach, vi } from 'vitest';
 import { ColorSchemeProvider } from 'calypso/lib/color-scheme/query-provider';
@@ -56,18 +56,21 @@ export async function renderRoute( url: string, { user = defaultUser }: { user?:
 	} );
 	await router.load();
 
-	const result = render(
-		<QueryClientProvider client={ queryClient }>
-			<AppProvider config={ config }>
-				<AnalyticsProvider client={ { recordTracksEvent: vi.fn(), recordPageView: vi.fn() } }>
-					<AuthContext.Provider value={ { user, logout: vi.fn() } }>
-						<ColorSchemeProvider enabled={ config.supports.colorScheme }>
-							<RouterProvider router={ router } />
-						</ColorSchemeProvider>
-					</AuthContext.Provider>
-				</AnalyticsProvider>
-			</AppProvider>
-		</QueryClientProvider>
+	// The page can suspend on a lazy component or a query, so let it settle before returning.
+	const result = await act( async () =>
+		render(
+			<QueryClientProvider client={ queryClient }>
+				<AppProvider config={ config }>
+					<AnalyticsProvider client={ { recordTracksEvent: vi.fn(), recordPageView: vi.fn() } }>
+						<AuthContext.Provider value={ { user, logout: vi.fn() } }>
+							<ColorSchemeProvider enabled={ config.supports.colorScheme }>
+								<RouterProvider router={ router } />
+							</ColorSchemeProvider>
+						</AuthContext.Provider>
+					</AnalyticsProvider>
+				</AppProvider>
+			</QueryClientProvider>
+		)
 	);
 
 	return { ...result, router };
@@ -89,6 +92,18 @@ export function mockSite( site: Site = testSite ) {
 		.get( `/rest/v1.1/sites/${ site.slug }` )
 		.query( true )
 		.reply( 200, site );
+}
+
+export function mockMediaStorage( site: Site = testSite ) {
+	nock( 'https://public-api.wordpress.com' )
+		.persist()
+		.get( `/rest/v1.1/sites/${ site.ID }/media-storage` )
+		.query( true )
+		.reply( 200, {
+			max_storage_bytes: 1000,
+			max_storage_bytes_from_add_ons: 0,
+			storage_used_bytes: 100,
+		} );
 }
 
 export function mockSiteSettings( site: Site = testSite ) {

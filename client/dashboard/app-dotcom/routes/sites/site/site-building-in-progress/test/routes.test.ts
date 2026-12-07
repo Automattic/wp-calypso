@@ -4,6 +4,7 @@
 import { screen, waitFor } from '@testing-library/react';
 import nock from 'nock';
 import {
+	mockMediaStorage,
 	mockPreferences,
 	mockSite,
 	renderRoute,
@@ -61,6 +62,7 @@ describe( '/sites/$siteSlug/site-building-in-progress', () => {
 	} );
 
 	test( 'redirects to /sites/$siteSlug when the site isn’t being built', async () => {
+		mockMediaStorage();
 		mockSite();
 
 		const { router } = await renderRoute( `/sites/${ testSite.slug }/site-building-in-progress` );

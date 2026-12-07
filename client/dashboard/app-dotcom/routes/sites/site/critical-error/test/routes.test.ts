@@ -3,6 +3,7 @@
  */
 import { screen, waitFor } from '@testing-library/react';
 import {
+	mockMediaStorage,
 	mockPreferences,
 	mockSite,
 	renderRoute,
@@ -33,6 +34,7 @@ describe( '/sites/$siteSlug/critical-error', () => {
 	} );
 
 	test( 'redirects to /sites/$siteSlug when the site’s Jetpack has no critical error', async () => {
+		mockMediaStorage();
 		mockSite();
 
 		const { router } = await renderRoute( `/sites/${ testSite.slug }/critical-error` );

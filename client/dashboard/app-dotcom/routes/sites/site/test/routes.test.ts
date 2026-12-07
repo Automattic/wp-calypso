@@ -4,7 +4,8 @@
 
 import { screen, waitFor } from '@testing-library/react';
 import nock from 'nock';
-import { mockPreferences, renderRoute } from '../../../test-utils/render-route';
+import { onTestFinished, vi } from 'vitest';
+import { mockMediaStorage, mockPreferences, renderRoute } from '../../../test-utils/render-route';
 import '../critical-error';
 import '../site-building-in-progress';
 import '../migration-overview';
@@ -39,9 +40,33 @@ function mockSite( mockedSite: Site ) {
 		.reply( 200, mockedSite );
 }
 
+function spyOnLogs() {
+	const error = vi.spyOn( console, 'error' ).mockImplementation( () => {} );
+	const warn = vi.spyOn( console, 'warn' ).mockImplementation( () => {} );
+	onTestFinished( () => {
+		error.mockRestore();
+		warn.mockRestore();
+	} );
+	return { error, warn };
+}
+
+// React logs the error that the route's error page caught, and the router logs its match.
+function expectPermissionErrorLogs( { error, warn }: ReturnType< typeof spyOnLogs > ) {
+	expect( error ).toHaveBeenCalledExactlyOnceWith(
+		expect.any( String ),
+		expect.objectContaining( { name: 'SitePermissionError' } ),
+		expect.any( String ),
+		expect.any( String )
+	);
+	expect( warn ).toHaveBeenCalledExactlyOnceWith(
+		expect.stringContaining( 'Error in route match: /sites/$siteSlug' )
+	);
+}
+
 describe( '/sites/$siteSlug', () => {
 	beforeEach( () => {
 		mockPreferences();
+		mockMediaStorage( site );
 	} );
 
 	test( 'renders', async () => {
@@ -62,10 +87,12 @@ describe( '/sites/$siteSlug', () => {
 
 	test( 'shows a permission error when the user is a member who can’t manage the site', async () => {
 		mockSite( { ...site, capabilities: { manage_options: false } } as unknown as Site );
+		const logs = spyOnLogs();
 
 		await renderRoute( `/sites/${ site.slug }`, { user } );
 
 		expect( await screen.findByText( 'Administrators only' ) ).toBeVisible();
+		expectPermissionErrorLogs( logs );
 	} );
 
 	test( 'redirects to /critical-error when the site’s Jetpack has a critical error', async () => {
@@ -94,6 +121,14 @@ describe( '/sites/$siteSlug', () => {
 
 	test( 'redirects to /site-building-in-progress while the site is being built for the user', async () => {
 		mockSite( { ...site, options: { is_difm_lite_in_progress: true } } as unknown as Site );
+		nock( 'https://public-api.wordpress.com' )
+			.get( `/wpcom/v2/sites/${ site.ID }/do-it-for-me/website-content` )
+			.query( true )
+			.reply( 200, { is_website_content_submitted: true } );
+		nock( 'https://public-api.wordpress.com' )
+			.get( `/rest/v1.2/sites/${ site.ID }/domains` )
+			.query( true )
+			.reply( 200, { domains: [] } );
 
 		const { router } = await renderRoute( `/sites/${ site.slug }`, { user } );
 
@@ -188,28 +223,35 @@ describe( '/sites/$siteSlug', () => {
 		test( 'shows a permission error to the site owner when the transfer failed', async () => {
 			mockSite( ownedSite );
 			mockLatestTransfer().reply( 200, { status: 'error' } );
+			const logs = spyOnLogs();
 
 			await renderRoute( `/sites/${ site.slug }`, { user } );
 
 			expect( await screen.findByText( 'Administrators only' ) ).toBeVisible();
+			expectPermissionErrorLogs( logs );
 		} );
 
 		test( 'shows a permission error to the site owner when the transfer can’t be read', async () => {
 			mockSite( ownedSite );
 			mockLatestTransfer().reply( 403, { code: 'unauthorized', message: 'Not allowed.' } );
+			const logs = spyOnLogs();
 
 			await renderRoute( `/sites/${ site.slug }`, { user } );
 
 			expect( await screen.findByText( 'Administrators only' ) ).toBeVisible();
+			expectPermissionErrorLogs( logs );
 		} );
 
 		test( 'shows a permission error to someone else without asking for the transfer', async () => {
 			mockSite( ownedSite );
 			const transferRequest = mockLatestTransfer().reply( 200, { status: 'active' } );
+			const logs = spyOnLogs();
 
 			await renderRoute( `/sites/${ site.slug }`, { user: { ID: 2 } as User } );
 
 			expect( await screen.findByText( 'Administrators only' ) ).toBeVisible();
+			expectPermissionErrorLogs( logs );
+
 			expect( transferRequest.isDone() ).toBe( false );
 		} );
 	} );

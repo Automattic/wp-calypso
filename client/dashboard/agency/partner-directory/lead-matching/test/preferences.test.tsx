@@ -7,6 +7,7 @@ import userEvent from '@testing-library/user-event';
 import { dispatch, select } from '@wordpress/data';
 import { store as noticesStore } from '@wordpress/notices';
 import nock from 'nock';
+import { onTestFinished, vi } from 'vitest';
 import { render } from '../../../../test-utils';
 import { getEmptyLeadMatchingFormData, getLeadMatchingProfile } from '../form-data';
 import AgencyPartnerDirectoryLeadMatchingPreferences from '../preferences';
@@ -42,9 +43,11 @@ describe( '<AgencyPartnerDirectoryLeadMatchingPreferences>', () => {
 			...completeProfile,
 			contact: { phone: '+442012345678 ext 12', booking_link: '' },
 		} );
+		const consoleError = vi.spyOn( console, 'error' ).mockImplementation( () => {} );
+		onTestFinished( () => consoleError.mockRestore() );
 		nock( API )
 			.get( '/rest/v1.1/meta/sms-country-codes/' )
-			.reply( 500, { code: 'error', message: 'Error' } );
+			.reply( 500, { code: 'error', message: 'Phone lookup failed' } );
 		let savedProfile: AgencyLeadMatchingProfile | undefined;
 		mockLeadMatchingSave( ( body ) => ( savedProfile = body ) );
 
@@ -53,6 +56,13 @@ describe( '<AgencyPartnerDirectoryLeadMatchingPreferences>', () => {
 		expect(
 			await screen.findByText( /phone number field is temporarily unavailable/ )
 		).toBeVisible();
+		// React logs the error that the phone field's error boundary caught.
+		expect( consoleError ).toHaveBeenCalledExactlyOnceWith(
+			expect.any( String ),
+			expect.objectContaining( { message: 'Phone lookup failed' } ),
+			expect.any( String ),
+			expect.any( String )
+		);
 		await user.click( bookingLink );
 		await user.paste( 'booking.example.com/intro?source=A4A' );
 		const serviceLevel = await screen.findByRole( 'combobox', {
