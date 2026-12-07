@@ -9,7 +9,6 @@ vi.mock(
 	'@wordpress/element',
 	async () => await vi.importActual< typeof import( 'react' ) >( 'react' )
 );
-vi.mock( 'i18n-calypso', () => ( { getBrowserSafeLocale: () => 'en' } ) );
 vi.mock( '../../components/credits-answer', () => ( {
 	CreditsAnswer: () => null,
 	CreditsMessage: () => null,

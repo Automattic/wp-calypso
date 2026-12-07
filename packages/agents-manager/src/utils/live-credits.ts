@@ -1,5 +1,5 @@
+import { getWpI18nLocaleSlug } from '@automattic/i18n-utils';
 import { __, sprintf } from '@wordpress/i18n';
-import { getBrowserSafeLocale } from 'i18n-calypso';
 import { ORCHESTRATOR_AGENT_ID, ORCHESTRATOR_AGENT_URL } from '../constants';
 import { getActiveSessionId } from './agent-session';
 import type { CreditsPlanTier, CreditsStatus } from './credits';
@@ -199,11 +199,11 @@ export function parseLiveCreditsStatus(
 	return snapshot && buildLiveCreditsStatus( snapshot );
 }
 
-/** The reset date as the credits UI shows it: month and day in UTC, in the browser's language. */
+/** The reset date as the credits UI shows it: month and day in UTC, in the language of the loaded translations. */
 function formatCreditsResetDate( resetsAt: string ): string {
 	const options: Intl.DateTimeFormatOptions = { month: 'short', day: 'numeric', timeZone: 'UTC' };
 	try {
-		return new Date( resetsAt ).toLocaleDateString( getBrowserSafeLocale() ?? 'en', options );
+		return new Date( resetsAt ).toLocaleDateString( getWpI18nLocaleSlug() || 'en', options );
 	} catch {
 		return new Date( resetsAt ).toLocaleDateString( 'en', options );
 	}

@@ -10,7 +10,8 @@ import { creditSnapshot } from './fixtures/credit-snapshot';
 import { localNumber } from './fixtures/local-number';
 import type { CreditsPlanTier } from '../credits';
 
-vi.mock( 'i18n-calypso', () => ( { getBrowserSafeLocale: () => 'en' } ) );
+const mockLocaleSlug = vi.hoisted( () => vi.fn( () => '' ) );
+vi.mock( '@automattic/i18n-utils', () => ( { getWpI18nLocaleSlug: mockLocaleSlug } ) );
 vi.mock( '@wordpress/i18n', () => ( {
 	__: ( text: string ) => text,
 	_n: ( single: string, plural: string, count: number ) => ( count === 1 ? single : plural ),
@@ -218,6 +219,13 @@ it.each( [
 		plan: 'paid',
 		remaining: 2450,
 		pools: [ { dateLabel: `Resets ${ date } (UTC)` } ],
+	} );
+} );
+it( 'formats the reset date in the language of the loaded translations', () => {
+	mockLocaleSlug.mockReturnValueOnce( 'ja' );
+	const snapshot = { ...creditSnapshot(), resets_at: '2027-01-05T00:00:00Z' };
+	expect( buildLiveCreditsStatus( snapshot ) ).toMatchObject( {
+		pools: [ { dateLabel: 'Resets 1月5日 (UTC)' } ],
 	} );
 } );
 it.each( [ 'wpcom-site-plan-period-v2', 'wpcom-site-monthly-v2', '', null ] )(

@@ -1,10 +1,7 @@
 import { render, screen } from '@testing-library/react';
-import { vi } from 'vitest';
 import { creditSnapshot } from '../../utils/__tests__/fixtures/credit-snapshot';
 import { buildLiveCreditsStatus } from '../../utils/live-credits';
 import { CreditsDetails } from '../credits-details';
-
-vi.mock( 'i18n-calypso', () => ( { getBrowserSafeLocale: () => 'en' } ) );
 
 const status = buildLiveCreditsStatus(
 	creditSnapshot( { credits_limit: 15000, credits_used: 3000, credits_remaining: 12000 } )

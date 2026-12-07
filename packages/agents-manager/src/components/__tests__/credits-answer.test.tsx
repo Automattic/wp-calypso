@@ -4,8 +4,6 @@ import { creditSnapshot } from '../../utils/__tests__/fixtures/credit-snapshot';
 import { buildLiveCreditsStatus } from '../../utils/live-credits';
 import { CreditsAnswer, CreditsMessage } from '../credits-answer';
 
-vi.mock( 'i18n-calypso', () => ( { getBrowserSafeLocale: () => 'en' } ) );
-
 const status = buildLiveCreditsStatus(
 	creditSnapshot( {
 		credits_limit: 15000,

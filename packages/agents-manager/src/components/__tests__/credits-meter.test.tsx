@@ -32,7 +32,6 @@ vi.mock( '@automattic/agenttic-ui', () => ( {
 		/>
 	),
 } ) );
-vi.mock( 'i18n-calypso', () => ( { getBrowserSafeLocale: () => 'en' } ) );
 
 const freeFine: CreditsStatus = {
 	plan: 'free',
