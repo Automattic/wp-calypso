@@ -1,10 +1,13 @@
 /**
  * @vitest-environment jsdom
  */
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { renderHook, waitFor } from '@testing-library/react';
+import { QueryClient, QueryClientProvider, focusManager } from '@tanstack/react-query';
+import { act, renderHook, waitFor } from '@testing-library/react';
 import { vi } from 'vitest';
-import { useDesignCandidatesEnabled } from '../use-design-candidates-enabled';
+import {
+	AUTOMATTICIAN_CHECK_DEADLINE_MS,
+	useDesignCandidatesEnabled,
+} from '../use-design-candidates-enabled';
 import type { ReactNode } from 'react';
 
 let mockFlagOn = false;
@@ -85,5 +88,45 @@ describe( 'useDesignCandidatesEnabled', () => {
 
 		await waitFor( () => expect( result.current.isLoading ).toBe( false ) );
 		expect( result.current.isEnabled ).toBe( false );
+	} );
+
+	it( 'does not check again on window focus after a failed check', async () => {
+		mockIsAutomattician.mockRejectedValueOnce( new Error( 'offline' ) );
+		mockIsAutomattician.mockReturnValue( new Promise( () => {} ) );
+		const { result } = render( true );
+		await waitFor( () => expect( result.current.isLoading ).toBe( false ) );
+
+		await act( async () => {
+			focusManager.setFocused( false );
+			focusManager.setFocused( true );
+			await new Promise( ( resolve ) => setTimeout( resolve, 20 ) );
+		} );
+
+		expect( result.current ).toEqual( { isEnabled: false, isLoading: false } );
+		expect( mockIsAutomattician ).toHaveBeenCalledTimes( 1 );
+		focusManager.setFocused( undefined );
+	} );
+
+	it( 'stops waiting at the deadline, and keeps the picker off after a late answer', async () => {
+		vi.useFakeTimers();
+		try {
+			let answer: ( value: boolean ) => void = () => {};
+			mockIsAutomattician.mockReturnValue( new Promise( ( resolve ) => ( answer = resolve ) ) );
+			const { result } = render( true );
+			expect( result.current ).toEqual( { isEnabled: false, isLoading: true } );
+
+			act( () => {
+				vi.advanceTimersByTime( AUTOMATTICIAN_CHECK_DEADLINE_MS );
+			} );
+			expect( result.current ).toEqual( { isEnabled: false, isLoading: false } );
+
+			await act( async () => {
+				answer( true );
+				await vi.runAllTimersAsync();
+			} );
+			expect( result.current ).toEqual( { isEnabled: false, isLoading: false } );
+		} finally {
+			vi.useRealTimers();
+		}
 	} );
 } );
