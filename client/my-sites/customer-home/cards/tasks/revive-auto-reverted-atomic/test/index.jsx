@@ -22,9 +22,9 @@ vi.mock( 'calypso/my-sites/customer-home/cards/tasks/task', () => ( {
 
 describe( 'hosting reactivation links', () => {
 	it.each( [
-		[ 'forced-opt-out', '/hosting-features/example.com' ],
+		[ 'forced-opt-out', 'https://my.wordpress.com/sites/example.com?activate-hosting=true' ],
 		[ 'forced-opt-in', 'https://my.wordpress.com/sites/example.com?activate-hosting=true' ],
-	] )( 'respects %s', ( preference, expected ) => {
+	] )( 'links directly to Dashboard activation for %s', ( preference, expected ) => {
 		state.preferences.remoteValues = { 'hosting-dashboard-opt-in': { value: preference } };
 		render( <ReviveAutoRevertedAtomic card={ TASK_REACTIVATE_ATOMIC_TRANSFER } /> );
 		expect( screen.getByRole( 'link', { name: 'Activate Hosting Features' } ) ).toHaveAttribute(
