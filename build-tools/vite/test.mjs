@@ -38,8 +38,7 @@ export function testOverlay() {
 			// The pool and memory limit were found in testing to make the suite faster.
 			pool: 'vmForks',
 			vmMemoryLimit: '1.5GB',
-			// Leaves CPU and memory for other work on a developer's machine. More workers are barely faster
-			// and use far more memory. CI sets its own count in bin/unit-test-suite.mjs.
+			// CI overrides this in bin/unit-test-suite.mjs.
 			maxWorkers: '50%',
 			setupFiles: [ path.join( setupDir, 'setup-globals.ts' ) ],
 			taskTitleValueFormatTruncate: 0,

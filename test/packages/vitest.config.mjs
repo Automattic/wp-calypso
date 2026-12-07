@@ -29,7 +29,6 @@ export default defineConfig( {
 		// `forks` pool starts a process per file, which more than doubles the run's time.
 		pool: 'vmForks',
 		vmMemoryLimit: '1.5GB',
-		// The same as in build-tools/vite/test.mjs, which says why.
 		maxWorkers: '50%',
 		setupFiles: [ path.join( import.meta.dirname, 'vitest-setup.ts' ) ],
 		server: {
