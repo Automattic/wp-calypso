@@ -155,7 +155,6 @@
 		"signup/social": true,
 		"signup/social-first": true,
 		"site-indicator": true,
-		"site-profiler/metrics": false,
 		"site-spec": true,
 		"site-spec/build-wow-blocks-first": false,
 		"site-spec/build-wow-streaming": true,

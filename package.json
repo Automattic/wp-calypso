@@ -106,18 +106,18 @@
 		"postinstall": "bash ./bin/postinstall.sh",
 		"reformat-files": "./node_modules/.bin/prettier --ignore-path .prettierignore --write \"**/*.{js,jsx,json,ts,tsx}\"",
 		"start": "node bin/check-node-version.js && node bin/welcome.js && node packages/calypso-doctor/cli.js --once && yarn run build-start && yarn run start-build",
-		"start:vite": "node build-tools/vite/start.mjs development | bunyan -o short",
+		"start:vite": "node build-tools/vite/start.mjs development",
 		"start:debug": "NODE_OPTIONS='--max-old-space-size=8192' SOURCEMAP='eval-source-map' yarn start",
 		"start-mock-wordpress-com": "MOCK_WORDPRESSDOTCOM=1 yarn run start",
-		"start-build": "BROWSERSLIST_ENV=evergreen node build/server.js | bunyan -o short",
+		"start-build": "BROWSERSLIST_ENV=evergreen node build/server.js",
 		"start-jetpack-cloud": "CALYPSO_ENV=jetpack-cloud-development yarn run start",
-		"start-jetpack-cloud:vite": "node build-tools/vite/start.mjs jetpack-cloud-development | bunyan -o short",
+		"start-jetpack-cloud:vite": "node build-tools/vite/start.mjs jetpack-cloud-development",
 		"start-jetpack-cloud-p": "PORT=3001 CALYPSO_ENV=jetpack-cloud-development yarn run build-server && PORT=3001 CALYPSO_ENV=jetpack-cloud-development yarn run start-build",
 		"start-a8c-for-agencies": "CALYPSO_ENV=a8c-for-agencies-development yarn run start",
-		"start-a8c-for-agencies:vite": "node build-tools/vite/start.mjs a8c-for-agencies-development | bunyan -o short",
+		"start-a8c-for-agencies:vite": "node build-tools/vite/start.mjs a8c-for-agencies-development",
 		"start-a8c-for-agencies-p": "PORT=3002 CALYPSO_ENV=a8c-for-agencies-development yarn run build-server && PORT=3002 CALYPSO_ENV=a8c-for-agencies-development yarn run start-build",
 		"start-dashboard": "CALYPSO_ENV=dashboard-development ENTRY_LIMIT=entry-main,entry-stepper,entry-dashboard-dotcom,entry-dashboard-a4a SECTION_LIMIT=signup,checkout,a8c-for-agencies-signup yarn run start",
-		"start-dashboard:vite": "node build-tools/vite/start.mjs dashboard-development | bunyan -o short",
+		"start-dashboard:vite": "node build-tools/vite/start.mjs dashboard-development",
 		"start-dashboard-only": "CALYPSO_ENV=dashboard-development ENTRY_LIMIT=entry-dashboard-dotcom,entry-dashboard-a4a yarn run start",
 		"storybook:start": "storybook dev -c ./.storybook -p 6006",
 		"storybook:build": "storybook build -c ./.storybook",
@@ -259,7 +259,6 @@
 		"@wordpress/stylelint-config": "catalog:",
 		"autoprefixer": "^10.4.21",
 		"babel-loader": "^10.1.1",
-		"bunyan": "^1.8.15",
 		"chalk": "^4.1.2",
 		"chroma-js": "^2.6.0",
 		"dotenv": "^14.3.2",
@@ -421,9 +420,6 @@
 			"built": false
 		},
 		"core-js-pure": {
-			"built": false
-		},
-		"dtrace-provider": {
 			"built": false
 		},
 		"esbuild": {
