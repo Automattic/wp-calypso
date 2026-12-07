@@ -14,7 +14,7 @@ import type { Site, User } from '@automattic/api-core';
 
 const config: AppConfig = {
 	...APP_CONTEXT_DEFAULT_CONFIG,
-	supports: { ...APP_CONTEXT_DEFAULT_CONFIG.supports, sites: true, emails: true },
+	supports: { ...APP_CONTEXT_DEFAULT_CONFIG.supports, sites: true, plugins: true, emails: true },
 };
 
 vi.mock( '@automattic/calypso-config', async ( importOriginal ) => ( {
