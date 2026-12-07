@@ -81,6 +81,9 @@ registered.
    link, past Coming Soon.
 7. Repeat, selecting **Continue while we’re copying** during the move. Confirm it opens plans, and
    **Skip** there opens the preview’s Overview with the move under way.
+   Repeat, picking a plan there instead and checking out. Confirm the Overview shows the move, and
+   when it finishes stays on the Overview with **Your site is ready**, rather than opening the
+   preview’s share link.
 8. Open `/setup/static-site-import-preview?from=<a Squarespace URL>` while logged in. Confirm it
    skips the address step and shows the move’s progress the same way.
 9. Enter a WordPress site’s URL. Confirm the flow continues to `/setup/site-migration`.

@@ -659,6 +659,33 @@ describe( 'StaticSiteImportCard', () => {
 			expect( screen.queryByRole( 'link', { name: /Connect/ } ) ).not.toBeInTheDocument();
 		} );
 
+		test( 'treats a site bought during the move as ready, even while the list still names it a preview', async () => {
+			mockApi()
+				.get( '/wpcom/v2/static-site-import-session/abc123' )
+				.query( true )
+				.reply( 200, session( 'finished', { site_url: 'https://busybears.wordpress.com' } ) );
+			const pendingRequest = mockApi()
+				.get( '/wpcom/v2/wow-funnel/pending' )
+				.query( true )
+				.reply( 200, {
+					pending: false,
+					preview_sites: [ { blog_id: 42, site_slug: site.slug, share_url: shareUrl } ],
+				} );
+
+			function BoughtSiteImport() {
+				const siteImport = useStaticSiteImport( site.ID, search.importSessionId, {
+					couldBePreview: false,
+				} );
+				return siteImport && <StaticSiteImportNotice site={ site } siteImport={ siteImport } />;
+			}
+			render( <BoughtSiteImport /> );
+
+			expect( await screen.findByText( 'Your site is ready' ) ).toBeVisible();
+			expect( screen.queryByText( 'Your preview is ready' ) ).not.toBeInTheDocument();
+			expect( pendingRequest.isDone() ).toBe( false );
+			nock.cleanAll();
+		} );
+
 		test( 'shows no ready notice while it looks up whether the site is a preview', () => {
 			render(
 				<StaticSiteImportNotice
