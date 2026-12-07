@@ -42,7 +42,8 @@ back to the content importer for the destination site.
 
 The source, platform, and entry parameters survive checkout in the return URL. The receipt
 resolves the new destination’s `siteId`. Cancelling site checkout for an existing destination
-returns to plans with the source and destination retained. Once the session starts, Overview
+returns to plans with the source and destination retained. Back returns to `site-migration`'s
+identify step, or to `static-site-import-preview`'s when that flow handed the source over. Once the session starts, Overview
 receives its `importSessionId` so it can resume tracking after a reload.
 
 ## Preview site on leaving checkout

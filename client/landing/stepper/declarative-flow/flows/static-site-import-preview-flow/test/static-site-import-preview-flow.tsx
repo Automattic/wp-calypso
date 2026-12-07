@@ -205,17 +205,36 @@ describe( 'Static site import preview flow', () => {
 			} );
 		} );
 
-		it.each( [
-			[ 'a source the import cannot take', { action: 'continue', ...SOURCE } ],
-			[ 'a skipped identification', { action: 'skip_platform_identification', from: SOURCE.from } ],
-		] )( 'hands %s to the migration flow', ( _name, dependencies ) => {
-			runNavigation( { from: STEPS.SITE_MIGRATION_IDENTIFY, dependencies } );
+		it( 'hands a source the import cannot take to the migration flow', () => {
+			runNavigation( {
+				from: STEPS.SITE_MIGRATION_IDENTIFY,
+				dependencies: { action: 'continue', ...SOURCE },
+			} );
 
 			expect( lastExit() ).toEqual( {
 				path: '/setup/site-migration/site-migration-identify',
 				query: { from: SOURCE.from, ref: 'static-site-import-preview' },
 			} );
 		} );
+
+		it.each( [
+			[ 'the entered source', { from: SOURCE.from }, { from: SOURCE.from, action: 'import' } ],
+			[ 'no source', {}, {} ],
+		] )(
+			'offers the platform list for other ways to move, with %s',
+			( _name, dependencies, query ) => {
+				runNavigation( {
+					from: STEPS.SITE_MIGRATION_IDENTIFY,
+					dependencies: { action: 'skip_platform_identification', ...dependencies },
+				} );
+
+				const url = vi.mocked( window.location.assign ).mock.calls.at( -1 )?.[ 0 ];
+				expect( parseUrl( String( url ) ) ).toEqual( {
+					path: `/setup/site-migration/${ STEPS.IMPORT_LIST.slug }`,
+					query: { ...query, ref: 'static-site-import-preview' },
+				} );
+			}
+		);
 	} );
 
 	it( 'shows the new design on the identify step', () => {

@@ -17,6 +17,9 @@ for this session, not in the URL. Opening the flow with `?from=<source>` (and op
 
 The plans grid is the default one, without Free, since the move needs a paid plan, with **Skip**.
 
+**See other ways to move** on the identify step opens `site-migration`'s platform list with the
+entered address, and Back there returns to this flow's address step.
+
 ## Steps
 
 | Step                          | Screen                                                       |
@@ -53,7 +56,7 @@ shows the move.
 - The session API finds WordPress behind the source: as above, `site-migration`'s check step.
 - The session API refuses the source: the progress step says so and offers help.
 - The server won’t build a preview: the customer goes to `static-site-import`'s plans step to
-  buy a site for the move instead.
+  buy a site for the move instead. Back there returns to this flow's address step.
 - The move fails, stalls, is refused or can’t be read: the flow opens the preview’s Overview,
   which explains what happened and offers what can be done about it.
 - Anything else: the error step.

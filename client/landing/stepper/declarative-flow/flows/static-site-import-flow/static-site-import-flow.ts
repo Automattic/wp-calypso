@@ -5,7 +5,11 @@ import {
 	PLAN_PERSONAL_MONTHLY,
 } from '@automattic/calypso-products';
 import { Onboard } from '@automattic/data-stores';
-import { SITE_MIGRATION_FLOW, STATIC_SITE_IMPORT_FLOW } from '@automattic/onboarding';
+import {
+	SITE_MIGRATION_FLOW,
+	STATIC_SITE_IMPORT_FLOW,
+	STATIC_SITE_IMPORT_PREVIEW_FLOW,
+} from '@automattic/onboarding';
 import { useDispatch } from '@wordpress/data';
 import { __ } from '@wordpress/i18n';
 import { useEffect } from 'react';
@@ -271,7 +275,17 @@ const staticSiteImport: FlowV2< typeof initialize > = {
 			}
 		};
 
-		const goBack = () =>
+		const goBack = () => {
+			// The preview flow hands its source here when it can't build a preview, so Back returns
+			// to its address step rather than starting the move over.
+			if ( urlQueryParams.get( 'ref' ) === STATIC_SITE_IMPORT_PREVIEW_FLOW ) {
+				return window.location.assign(
+					withLocale(
+						`/setup/${ STATIC_SITE_IMPORT_PREVIEW_FLOW }/${ STEPS.SITE_MIGRATION_IDENTIFY.slug }`,
+						locale
+					)
+				);
+			}
 			window.location.assign(
 				addQueryArgs(
 					{
@@ -285,6 +299,7 @@ const staticSiteImport: FlowV2< typeof initialize > = {
 					)
 				)
 			);
+		};
 
 		return { submit, goBack };
 	},
