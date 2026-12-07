@@ -84,14 +84,18 @@ class ReaderFeedHeader extends Component {
 								{ narrowDisplay && siteIconElement }
 
 								<h1>
-									<ExternalLink
-										className="reader-feed-header__site-title-link"
-										href={ siteUrl }
-										icon
-										localizeUrl={ false }
-									>
-										{ siteTitle }
-									</ExternalLink>
+									{ siteTitle && siteUrl ? (
+										<ExternalLink
+											className="reader-feed-header__site-title-link"
+											href={ siteUrl }
+											icon
+											localizeUrl={ false }
+										>
+											{ siteTitle }
+										</ExternalLink>
+									) : (
+										siteTitle
+									) }
 								</h1>
 
 								{ site && (

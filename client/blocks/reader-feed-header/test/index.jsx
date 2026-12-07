@@ -70,4 +70,18 @@ describe( 'ReaderFeedHeader site title', () => {
 		expect( link ).toHaveAttribute( 'href', 'https://example.com' );
 		expect( link ).toHaveAttribute( 'target', '_blank' );
 	} );
+
+	it( 'renders no title link while the feed and site are loading', () => {
+		render( <ReaderFeedHeader /> );
+
+		expect( screen.queryByText( '(opens in a new tab)' ) ).not.toBeInTheDocument();
+		expect( screen.getByRole( 'heading', { level: 1 } ) ).toBeEmptyDOMElement();
+	} );
+
+	it( 'renders the site title as plain text when the feed has no URL', () => {
+		render( <ReaderFeedHeader feed={ { name: 'Example Blog', site_icon: '', image: '' } } /> );
+
+		expect( screen.getByRole( 'heading', { level: 1, name: 'Example Blog' } ) ).toBeVisible();
+		expect( screen.queryByText( '(opens in a new tab)' ) ).not.toBeInTheDocument();
+	} );
 } );
