@@ -1,8 +1,10 @@
+import { uploadStaticSiteImportSessionMutation } from '@automattic/api-queries';
 import { getUrlParts } from '@automattic/calypso-url';
+import { Button } from '@automattic/components';
 import { localizeUrl, useLocale } from '@automattic/i18n-utils';
 import { formatNumber } from '@automattic/number-formatters';
-import { Step } from '@automattic/onboarding';
-import { useQueryClient } from '@tanstack/react-query';
+import { SITE_MIGRATION_FLOW, Step } from '@automattic/onboarding';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Notice, VisuallyHidden } from '@wordpress/components';
 import { useViewportMatch } from '@wordpress/compose';
 import { __ } from '@wordpress/i18n';
@@ -18,13 +20,20 @@ import {
 	useAnalyzeUrlQuery,
 } from 'calypso/data/site-profiler/use-analyze-url-query';
 import { useHostingProviderQuery } from 'calypso/data/site-profiler/use-hosting-provider-query';
+import { isStaticSiteImportEnabled } from 'calypso/landing/stepper/declarative-flow/flows/static-site-import-flow/helpers';
 import { useQuery } from 'calypso/landing/stepper/hooks/use-query';
+import { useSite } from 'calypso/landing/stepper/hooks/use-site';
 import { isSiteAddress } from 'calypso/landing/stepper/utils/site-address';
 import { recordTracksEvent } from 'calypso/lib/analytics/tracks';
 import { urlToDomain } from 'calypso/lib/url';
+import { useSelector } from 'calypso/state';
+import { isUserLoggedIn } from 'calypso/state/current-user/selectors';
+import { uploadExportFile } from 'calypso/state/imports/actions';
+import { appStates, ID_GENERATOR_PREFIX, MAX_FILE_SIZE } from 'calypso/state/imports/constants';
 import { BrandPanel } from '../../components/brand-panel';
 import { useFlowState, type AnyFlowInitialize } from '../../state-manager/store';
 import { createSitePreviewScreenshot } from '../components/site-preview/mshot';
+import { detectUploadKind, type UploadKind } from './detect-upload-kind';
 import { isSourceUnreachable } from './is-source-unreachable';
 import warningIcon from './warning.svg';
 import type { Step as StepType } from '../../types';
@@ -38,6 +47,9 @@ type ConnectionIssue = 'unreachable';
 // How long checking a site stays on screen at least, so a quick answer doesn't flash past.
 const MINIMUM_CHECK_DURATION_MS = 1500;
 
+// The public API allows 20 MiB per request, including multipart framing.
+const MAX_UPLOAD_BYTES = 20 * 1024 * 1024 - 64 * 1024;
+
 interface Props {
 	onComplete: ( siteInfo: Omit< UrlData, 'meta' >, hostingProviderSlug?: string ) => void;
 	onSkip: ( from?: string ) => void;
@@ -47,6 +59,10 @@ interface Props {
 	siteURL: string;
 	onSiteURLChange: ( url: string ) => void;
 	destinationSiteUrls?: string[];
+	isUploading?: boolean;
+	/** Opens the zip picker. The address form offers the upload only when this is set. */
+	onUploadClick?: () => void;
+	uploadError?: string;
 	renderV2?: boolean;
 }
 
@@ -59,6 +75,9 @@ export const Analyzer: FC< Props > = ( {
 	siteURL,
 	onSiteURLChange,
 	destinationSiteUrls = [],
+	isUploading = false,
+	onUploadClick,
+	uploadError,
 	renderV2 = false,
 } ) => {
 	const translate = useTranslate();
@@ -168,11 +187,26 @@ export const Analyzer: FC< Props > = ( {
 			? convertPlatformName( siteInfo.platform )
 			: undefined;
 
-	let platformListLabel = translate( 'Or <button>pick your current platform from a list</button>' );
-	if ( isManualWordPress ) {
-		platformListLabel = translate( 'Or <button>select another platform from the list</button>' );
+	const hideImporterList = hideImporterListLink && ! ( siteURL && hasError );
+	let alternativesLabel = translate( 'Or <button>pick your current platform from a list</button>' );
+	if ( isUploading ) {
+		alternativesLabel = translate( 'Uploading your file…' );
+	} else if ( onUploadClick ) {
+		if ( hideImporterList ) {
+			alternativesLabel = translate( 'Or <upload>upload your site’s files</upload>' );
+		} else if ( isManualWordPress ) {
+			alternativesLabel = translate(
+				'Or <button>select another platform from the list</button> or <upload>upload a file</upload>'
+			);
+		} else {
+			alternativesLabel = translate(
+				'Or <button>pick your current platform from a list</button> or <upload>upload a file</upload>'
+			);
+		}
+	} else if ( isManualWordPress ) {
+		alternativesLabel = translate( 'Or <button>select another platform from the list</button>' );
 	} else if ( renderV2 ) {
-		platformListLabel = translate( '<button>See other ways to move</button>' );
+		alternativesLabel = translate( '<button>See other ways to move</button>' );
 	}
 
 	return (
@@ -245,7 +279,7 @@ export const Analyzer: FC< Props > = ( {
 					} }
 					initialUrl={ get( 'migrationSourceUrl' ) }
 					onInputChange={ () => onSiteURLChange( '' ) }
-					isBusy={ isScanning }
+					isBusy={ isScanning || isUploading }
 					skipInitialChecking
 					onDontHaveSiteAddressClick={ ( url ) => {
 						if ( url && isDestinationUrl( url ) ) {
@@ -261,8 +295,14 @@ export const Analyzer: FC< Props > = ( {
 					} }
 					placeholder={ translate( 'your-existing-site.com' ) }
 					label={ translate( 'Site address' ) }
-					dontHaveSiteAddressLabel={ platformListLabel }
-					hideImporterListLink={ hideImporterListLink && ! ( siteURL && hasError ) }
+					dontHaveSiteAddressLabel={ alternativesLabel }
+					dontHaveSiteAddressLinks={
+						onUploadClick && {
+							upload: <Button borderless onClick={ onUploadClick } />,
+						}
+					}
+					message={ uploadError }
+					hideImporterListLink={ hideImporterList && ! onUploadClick }
 					nextLabelText={ renderV2 ? translate( 'Check my site' ) : translate( 'Continue' ) }
 				/>
 			</div>
@@ -283,6 +323,8 @@ const SiteMigrationIdentify: StepType< {
 				isWpcom?: boolean;
 				staticSiteImportable?: boolean;
 		  }
+		| { action: 'upload_zip'; importSessionId: string; sourceZipName: string }
+		| { action: 'upload_wordpress_file' }
 		| undefined;
 } > = function ( {
 	navigation,
@@ -323,6 +365,114 @@ const SiteMigrationIdentify: StepType< {
 	const urlQueryParams = useQuery();
 
 	const isManualWordPress = urlQueryParams.get( 'manualPlatform' ) === 'wordpress';
+	const loggedIn = useSelector( isUserLoggedIn );
+	const canUpload =
+		flow === SITE_MIGRATION_FLOW &&
+		loggedIn &&
+		!! urlQueryParams.get( 'siteSlug' ) &&
+		isStaticSiteImportEnabled();
+	const fileInput = useRef< HTMLInputElement >( null );
+	const [ uploadError, setUploadError ] = useState< string >();
+	const site = useSite();
+	const [ isDetecting, setIsDetecting ] = useState( false );
+	const { mutate: uploadZip, isPending: isUploadingZip } = useMutation(
+		uploadStaticSiteImportSessionMutation()
+	);
+	// The WordPress importer's own upload, which leaves an import job for its step to continue.
+	const { mutate: uploadWordPressFile, isPending: isUploadingWordPressFile } = useMutation( {
+		mutationFn: ( { siteId, file }: { siteId: number; file: File } ) =>
+			uploadExportFile( siteId, {
+				importStatus: {
+					importerId: `${ ID_GENERATOR_PREFIX }${ Date.now() }`,
+					importStatus: appStates.READY_FOR_UPLOAD,
+					siteId,
+					type: 'wordpress',
+				},
+				file,
+			} ),
+	} );
+	const isUploading = isDetecting || isUploadingZip || isUploadingWordPressFile;
+
+	const handleUpload = async ( file: File ) => {
+		setUploadError( undefined );
+		setIsDetecting( true );
+		let kind: UploadKind;
+		try {
+			kind = await detectUploadKind( file );
+		} finally {
+			setIsDetecting( false );
+		}
+		const track = ( event: 'start' | 'success' | 'error' ) =>
+			recordTracksEvent( `calypso_site_migration_zip_upload_${ event }`, {
+				flow,
+				step: stepName,
+				kind,
+			} );
+		const fail = ( message: string ) => {
+			track( 'error' );
+			setUploadError( message );
+		};
+
+		track( 'start' );
+		if ( kind === 'wpress' ) {
+			return fail(
+				__(
+					'.wpress files can’t be imported. If your site is online, enter its address above. Otherwise, upload a WordPress export file (Tools → Export in its dashboard).'
+				)
+			);
+		}
+		if ( kind === 'wordpress-backup' ) {
+			return fail(
+				__(
+					'This backup holds a WordPress site with a MySQL database, which can’t be imported from a file yet. If your site is online, enter its address above. Otherwise, upload a WordPress export file (Tools → Export in its dashboard).'
+				)
+			);
+		}
+		if ( kind === 'wordpress' ) {
+			if ( ! site?.ID ) {
+				return fail( __( 'We couldn’t upload your file. Try again.' ) );
+			}
+			if ( file.size > MAX_FILE_SIZE ) {
+				return fail( __( 'This file is over 100 MB.' ) );
+			}
+			return uploadWordPressFile(
+				{ siteId: site.ID, file },
+				{
+					onSuccess: () => {
+						track( 'success' );
+						navigation.submit?.( { action: 'upload_wordpress_file' } );
+					},
+					onError: ( error: Error ) =>
+						fail( error.message || __( 'We couldn’t upload your file. Try again.' ) ),
+				}
+			);
+		}
+
+		const sizeError = __(
+			'This zip is over 20 MB. If your site is online, enter its address above instead.'
+		);
+		if ( file.size > MAX_UPLOAD_BYTES ) {
+			return fail( sizeError );
+		}
+		uploadZip( file, {
+			onSuccess: ( session ) => {
+				track( 'success' );
+				navigation.submit?.( {
+					action: 'upload_zip',
+					importSessionId: session.session_id,
+					sourceZipName: file.name,
+				} );
+			},
+			onError: ( error ) => {
+				const tooLarge =
+					( 'status' in error && error.status === 413 ) ||
+					( 'statusCode' in error && error.statusCode === 413 );
+				fail(
+					tooLarge ? sizeError : error.message || __( 'We couldn’t upload your zip. Try again.' )
+				);
+			},
+		} );
+	};
 
 	const [ siteURL, setSiteURL ] = useState( () => {
 		const from = urlQueryParams.get( 'from' ) || '';
@@ -379,6 +529,13 @@ const SiteMigrationIdentify: StepType< {
 
 	const stepContent = (
 		<Analyzer
+			isUploading={ isUploading }
+			onUploadClick={
+				canUpload && ! isChecking && ! connectionIssue
+					? () => fileInput.current?.click()
+					: undefined
+			}
+			uploadError={ uploadError }
 			destinationSiteUrls={ destinationSiteUrls }
 			renderV2={ renderV2 }
 			onComplete={ (
@@ -434,6 +591,22 @@ const SiteMigrationIdentify: StepType< {
 				align={ isTwoColumn ? 'left' : undefined }
 			/>
 			{ stepContent }
+			{ canUpload && (
+				<input
+					ref={ fileInput }
+					type="file"
+					accept=".zip,.xml,.wpress"
+					hidden
+					aria-label={ __( 'Site file' ) }
+					onChange={ ( event ) => {
+						const file = event.currentTarget.files?.[ 0 ];
+						event.currentTarget.value = '';
+						if ( file && ! isUploading ) {
+							handleUpload( file );
+						}
+					} }
+				/>
+			) }
 			{ changeAddress && (
 				<div className="account-template__secondary-actions">
 					<Step.LinkButton onClick={ changeAddress }>

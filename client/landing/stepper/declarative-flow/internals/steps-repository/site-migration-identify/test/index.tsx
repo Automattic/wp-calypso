@@ -1,7 +1,9 @@
 /**
  * @vitest-environment jsdom
  */
+import { createRequire } from 'node:module';
 import { setTimeout as realSetTimeout } from 'timers';
+import config from '@automattic/calypso-config';
 import { act, configure, getConfig, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useViewportMatch } from '@wordpress/compose';
@@ -9,10 +11,12 @@ import nock from 'nock';
 import { MemoryRouter } from 'react-router';
 import { vi } from 'vitest';
 import { useSiteSlug } from 'calypso/landing/stepper/hooks/use-site-slug';
+import { uploadExportFile } from 'calypso/state/imports/actions';
 import SiteMigrationIdentify from '..';
 import { UrlData } from '../../../../../../../blocks/import/types';
 import { StepProps } from '../../../types';
 import { RenderStepOptions, mockStepProps, renderStep } from '../../test/helpers';
+import type superagent from 'superagent';
 
 const mockFlowState = new Map< string, unknown >();
 
@@ -23,6 +27,14 @@ vi.mock( 'calypso/landing/stepper/declarative-flow/internals/state-manager/store
 	} ) ),
 } ) );
 vi.mock( 'calypso/landing/stepper/hooks/use-site-slug' );
+// The importer upload returns the browser's XMLHttpRequest, which Node's transport lacks.
+vi.mock( 'calypso/state/imports/actions', () => ( {
+	uploadExportFile: vi.fn( () => Promise.resolve( {} ) ),
+} ) );
+vi.mock( 'calypso/landing/stepper/hooks/use-site', () => ( {
+	useSite: () => ( { ID: 123 } ),
+	useSiteQuery: () => ( { data: { ID: 123 } } ),
+} ) );
 vi.mock( '@wordpress/compose', async ( importOriginal ) => ( {
 	...( await importOriginal< typeof import( '@wordpress/compose' ) >() ),
 	useViewportMatch: vi.fn( () => false ),
@@ -91,6 +103,167 @@ describe( 'SiteMigrationIdentify', () => {
 		nock.cleanAll();
 		vi.useRealTimers();
 		vi.restoreAllMocks();
+	} );
+
+	describe( 'static site zip upload', () => {
+		const endpoint = '/wpcom/v2/static-site-import-session';
+		const uploadLabel = 'Site file';
+		const sizeMessage =
+			'This zip is over 20 MB. If your site is online, enter its address above instead.';
+		const zip = new File( [ 'zip contents' ], 'my site.zip', { type: 'application/zip' } );
+		const renderUpload = ( query = '?siteSlug=destination.example.com' ) => {
+			const submit = vi.fn();
+			render(
+				{ navigation: { submit } },
+				{
+					initialEntry: `/some-path${ query }`,
+					initialState: { currentUser: { id: 7 } },
+				}
+			);
+			return submit;
+		};
+
+		beforeEach( () => {
+			config.enable( 'migration/non-wordpress-source' );
+			// Node's superagent accepts a Buffer rather than the DOM File passed by wpcom-xhr-request.
+			const require = createRequire( import.meta.url );
+			const transportRequire = createRequire( require.resolve( 'wpcom-xhr-request' ) );
+			const transport: typeof superagent = transportRequire( 'superagent' );
+			const prototype: Pick< superagent.Request, 'attach' > = Object.getPrototypeOf(
+				transport.post( 'https://public-api.wordpress.com' )
+			);
+			const attach = prototype.attach;
+			vi.spyOn( prototype, 'attach' ).mockImplementation( function (
+				this: superagent.Request,
+				field,
+				file
+			) {
+				if ( file instanceof File ) {
+					return attach.call( this, field, Buffer.from( 'zip contents' ), file.name );
+				}
+				return attach.call( this, field, file );
+			} );
+		} );
+		afterEach( () => config.disable( 'migration/non-wordpress-source' ) );
+
+		it( 'requires the feature flag, a destination, and a signed-in customer', () => {
+			const signedOut = render(
+				{},
+				{
+					initialEntry: '/some-path?siteSlug=destination.example.com',
+					initialState: { currentUser: { id: null } },
+				}
+			);
+			expect( screen.queryByRole( 'button', { name: /upload a file/i } ) ).not.toBeInTheDocument();
+			signedOut.unmount();
+			renderUpload( '' );
+			expect( screen.queryByRole( 'button', { name: /upload a file/i } ) ).not.toBeInTheDocument();
+			config.disable( 'migration/non-wordpress-source' );
+			renderUpload();
+			expect( screen.queryByRole( 'button', { name: /upload a file/i } ) ).not.toBeInTheDocument();
+		} );
+
+		it( 'posts only website_zip and hands off the resulting session', async () => {
+			const request = mockApi()
+				.matchHeader( 'content-type', /^multipart\/form-data; boundary=/ )
+				.post( endpoint, ( body ) => {
+					const multipart = String( body );
+					return (
+						/name="website_zip"; filename="my site\.zip"[\s\S]*zip contents/.test( multipart ) &&
+						! multipart.includes( 'name="source_url"' )
+					);
+				} )
+				.query( true )
+				.reply( 200, { session_id: 'zip123', state: 'capture_queued' } );
+			const submit = renderUpload();
+
+			await user.upload( screen.getByLabelText( uploadLabel ), zip );
+
+			await waitFor( () =>
+				expect( submit ).toHaveBeenCalledWith( {
+					action: 'upload_zip',
+					importSessionId: 'zip123',
+					sourceZipName: 'my site.zip',
+				} )
+			);
+			expect( request.isDone() ).toBe( true );
+		} );
+
+		it.each( [
+			[
+				400,
+				{ code: 'static_site_import_bundle_rejected', message: 'No HTML files found.' },
+				'application/json',
+				'No HTML files found.',
+			],
+			[ 413, '<html>Request Entity Too Large</html>', 'text/html', sizeMessage ],
+			[ 413, { message: 'Other message.' }, 'application/json', sizeMessage ],
+		] )(
+			'shows an error for a refused upload (%i, %j) and stays on the step',
+			async ( status, body, type, message ) => {
+				const request = mockApi()
+					.post( endpoint )
+					.query( true )
+					.reply( status, body, { 'content-type': type } );
+				const submit = renderUpload();
+
+				await user.upload( screen.getByLabelText( uploadLabel ), zip );
+
+				expect( await screen.findByRole( 'alert' ) ).toHaveTextContent( message );
+				expect( request.isDone() ).toBe( true );
+				expect( submit ).not.toHaveBeenCalled();
+			}
+		);
+
+		it( 'uploads a WordPress export to the WordPress importer and hands off to it', async () => {
+			const submit = renderUpload();
+			const file = new File( [ '<rss/>' ], 'export.xml', { type: 'text/xml' } );
+
+			await user.upload( screen.getByLabelText( uploadLabel ), file );
+
+			await waitFor( () =>
+				expect( submit ).toHaveBeenCalledWith( { action: 'upload_wordpress_file' } )
+			);
+			expect( uploadExportFile ).toHaveBeenCalledWith( 123, {
+				importStatus: expect.objectContaining( {
+					importStatus: 'importer-ready-for-upload',
+					siteId: 123,
+					type: 'wordpress',
+				} ),
+				file,
+			} );
+		} );
+
+		it( 'explains files no importer reads, without sending them', async () => {
+			const request = mockApi().post( /.*/ ).query( true ).reply( 200, {} );
+			const submit = renderUpload();
+
+			await user.upload(
+				screen.getByLabelText( uploadLabel ),
+				new File( [ 'backup' ], 'site.wpress' )
+			);
+
+			expect( await screen.findByRole( 'alert' ) ).toHaveTextContent(
+				'.wpress files can’t be imported.'
+			);
+			expect( request.isDone() ).toBe( false );
+			expect( submit ).not.toHaveBeenCalled();
+		} );
+
+		it( 'rejects an oversized zip without sending a request or navigating', async () => {
+			const request = mockApi()
+				.post( endpoint )
+				.query( true )
+				.reply( 200, { session_id: 'zip123' } );
+			const submit = renderUpload();
+			const oversizedZip = new File( [ new ArrayBuffer( 20_905_985 ) ], 'large.zip' );
+
+			await user.upload( screen.getByLabelText( uploadLabel ), oversizedZip );
+
+			expect( await screen.findByRole( 'alert' ) ).toHaveTextContent( sizeMessage );
+			expect( request.isDone() ).toBe( false );
+			expect( submit ).not.toHaveBeenCalled();
+		} );
 	} );
 
 	describe( 'renderV2', () => {
