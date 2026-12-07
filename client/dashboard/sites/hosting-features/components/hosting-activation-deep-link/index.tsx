@@ -104,11 +104,12 @@ export default function HostingActivationDeepLink( { site }: { site: Site } ) {
 						style={ { margin: 0, padding: 0, listStyle: 'none' } }
 					>
 						{ [
-							__( 'Deployments' ),
-							__( 'Monitoring' ),
-							__( 'Logs' ),
-							__( 'SFTP/SSH' ),
-							__( 'PHP version' ),
+							__( 'Optimize your site’s performance' ),
+							__( 'Monitor server stats' ),
+							__( 'Access detailed logs' ),
+							__( 'Scan for security threats' ),
+							__( 'Deploy from GitHub' ),
+							__( 'Advanced settings' ),
 						].map( ( feature ) => (
 							<HStack as="li" key={ feature } justify="flex-start" spacing={ 3 }>
 								<Icon icon={ check } size={ 24 } style={ { flexShrink: 0 } } />
