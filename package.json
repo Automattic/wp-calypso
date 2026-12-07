@@ -322,7 +322,6 @@
 		"webpack": "5.111.1",
 		"@types/react": "19.3.3",
 		"@types/react-dom": "19.3.0",
-		"@joshwooding/vite-plugin-react-docgen-typescript@npm:^0.7.0": "0.9.1",
 		"node-abi": "3.35.0",
 		"form-data": "^4.0.6",
 		"dompurify@npm:^3.3.3": "3.5.1",

@@ -22,10 +22,8 @@ export const Default = () => {
 	);
 };
 
-Default.parameters = {
-	viewport: {
-		defaultViewport: 'desktop',
-	},
+Default.globals = {
+	viewport: { value: 'desktop' },
 };
 
 const meta: Meta< typeof Default > = {
@@ -39,8 +37,6 @@ export const Mobile = () => {
 	return <Default />;
 };
 
-Mobile.parameters = {
-	viewport: {
-		defaultViewport: 'mobile1',
-	},
+Mobile.globals = {
+	viewport: { value: 'mobile1' },
 };

@@ -8,9 +8,6 @@ const meta: Meta< typeof Progress > = {
 	title: 'client/dashboard/domains/domain-connection-setup/Progress',
 	component: Progress,
 	tags: [ 'autodocs' ],
-	parameters: {
-		actions: { argTypesRegex: '^on.*' },
-	},
 };
 
 export default meta;

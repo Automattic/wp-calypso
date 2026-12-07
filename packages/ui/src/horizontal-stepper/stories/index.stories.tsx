@@ -291,10 +291,10 @@ export const MobileView: Story = {
 			</div>
 		),
 	],
+	globals: {
+		viewport: { value: 'mobile1' },
+	},
 	parameters: {
-		viewport: {
-			defaultViewport: 'mobile1',
-		},
 		docs: {
 			description: {
 				story: `

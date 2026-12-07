@@ -1,4 +1,5 @@
 import React, { useRef } from 'react';
+import { fn } from 'storybook/test';
 import { AgentUI } from '../AgentUI';
 import { CheckIcon } from '../icons/CheckIcon';
 import { CopyIcon } from '../icons/CopyIcon';
@@ -15,6 +16,15 @@ const meta = {
 		layout: 'padded',
 	},
 	tags: [ 'autodocs' ],
+	args: {
+		onBlur: fn(),
+		onFocus: fn(),
+		onClick: fn(),
+		onExpand: fn(),
+		onStop: fn(),
+		onMouseEnter: fn(),
+		onMouseLeave: fn(),
+	},
 	decorators: [
 		( Story, context ) => (
 			<AgentUI.Container
