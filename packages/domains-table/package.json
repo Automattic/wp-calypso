@@ -70,7 +70,7 @@
 		"i18n-calypso": "workspace:^",
 		"moment": "^2.31.0",
 		"qs": "^6.17.1",
-		"react-intersection-observer": "^9.4.3",
+		"react-intersection-observer": "^9.16.0",
 		"use-debounce": "^10.0.6",
 		"wpcom-proxy-request": "workspace:^"
 	},
