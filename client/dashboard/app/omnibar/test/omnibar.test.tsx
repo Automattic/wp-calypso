@@ -5,9 +5,10 @@
 import { omnibarAgentsManagerEnabledQuery, omnibarSiteIdQuery } from '@automattic/api-queries';
 import { getEmptyResponseCart, getEmptyResponseCartProduct } from '@automattic/shopping-cart';
 import { QueryClient } from '@tanstack/react-query';
-import { screen, waitFor, within } from '@testing-library/react';
+import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import nock from 'nock';
+import { onTestFinished, vi } from 'vitest';
 import { render } from '../../../test-utils';
 import { dashboardLink, wpcomLink } from '../../../utils/link';
 import { APP_CONTEXT_DEFAULT_CONFIG } from '../../context';
@@ -610,5 +611,43 @@ describe( '<Omnibar>', () => {
 			'href',
 			dashboardLink( '/me/account' )
 		);
+	} );
+
+	test( 'opens a menu with the keyboard instead of following its link', async () => {
+		const user = userEvent.setup();
+		mockAdminBar( '/dashboard/admin-bar', dashboardAdminBarNodes );
+		renderOmnibar();
+		const trigger = await screen.findByRole( 'button', { name: 'Howdy, Test User' } );
+		const onClick = vi.fn( ( event: MouseEvent ) => event.defaultPrevented );
+		window.addEventListener( 'click', onClick );
+		onTestFinished( () => window.removeEventListener( 'click', onClick ) );
+
+		act( () => trigger.focus() );
+		await user.keyboard( '{Enter}' );
+
+		await waitFor( () =>
+			expect( screen.getByRole( 'menuitem', { name: /Edit Profile/ } ) ).toHaveFocus()
+		);
+		expect( onClick ).toHaveReturnedWith( true );
+
+		await user.keyboard( '{Escape}' );
+		await waitFor( () => expect( trigger ).toHaveFocus() );
+	} );
+
+	test( 'gives the focus back when the pointer leaves a menu', async () => {
+		const user = userEvent.setup();
+		mockAdminBar( '/dashboard/admin-bar', dashboardAdminBarNodes );
+		const field = document.body.appendChild( document.createElement( 'input' ) );
+		onTestFinished( () => field.remove() );
+		renderOmnibar();
+		const trigger = await screen.findByRole( 'button', { name: 'Howdy, Test User' } );
+		act( () => field.focus() );
+
+		await user.hover( trigger );
+		expect( await screen.findByRole( 'menu' ) ).toBeVisible();
+		await user.unhover( trigger );
+
+		await waitFor( () => expect( screen.queryByRole( 'menu' ) ).not.toBeInTheDocument() );
+		expect( field ).toHaveFocus();
 	} );
 } );

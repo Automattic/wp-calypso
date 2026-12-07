@@ -2315,12 +2315,10 @@ __metadata:
   dependencies:
     "@automattic/calypso-typescript-config": "workspace:^"
     "@typescript/native": "npm:typescript@^7.0.2"
-    "@wordpress/components": "catalog:"
     "@wordpress/compose": "catalog:"
     "@wordpress/data": "catalog:"
     "@wordpress/i18n": "catalog:"
     "@wordpress/icons": "catalog:"
-    "@wordpress/private-apis": "catalog:"
     "@wordpress/ui": "catalog:"
     react: "npm:^18.3.1 || ^19.0.0"
     react-dom: "npm:^18.3.1 || ^19.0.0"
