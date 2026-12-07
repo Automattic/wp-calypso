@@ -2,6 +2,7 @@ import { fetchStripeConfiguration } from '@automattic/api-core';
 import { StripeHookProvider } from '@automattic/calypso-stripe';
 import { CheckoutErrorBoundary } from '@automattic/composite-checkout';
 import { useTranslate } from 'i18n-calypso';
+import CalypsoCheckoutMain from 'calypso/my-sites/checkout/calypso-checkout-main';
 import {
 	getCalypsoCheckoutUrl,
 	getCalypsoPendingPageOrigin,
@@ -12,7 +13,6 @@ import {
 } from 'calypso/my-sites/checkout/calypso-checkout-signup-flow';
 import CalypsoShoppingCartProvider from 'calypso/my-sites/checkout/calypso-shopping-cart-provider';
 import CheckoutQueryClientProvider from 'calypso/my-sites/checkout/checkout-query-client-provider';
-import CheckoutMain from 'calypso/my-sites/checkout/src/components/checkout-main';
 import useCartKey from 'calypso/my-sites/checkout/use-cart-key';
 import { useSelector } from 'calypso/state';
 import {
@@ -53,7 +53,7 @@ function ClientExpressCheckoutContent() {
 	);
 
 	return (
-		<CheckoutMain
+		<CalypsoCheckoutMain
 			cartKey={ cartKey }
 			user={ user }
 			sitelessCheckoutType="a4a"
@@ -62,7 +62,7 @@ function ClientExpressCheckoutContent() {
 			signupFlow={ signupFlow }
 			isGravatarDomain={ isGravatarDomain }
 			redirectTo={ redirectTo }
-			customizedPreviousPath={ EXPRESS_CHECKOUT_REDIRECT_URL }
+			previousPath={ EXPRESS_CHECKOUT_REDIRECT_URL }
 			isLoggedOutCart={ ! userLoggedIn }
 			siteSlug=""
 			siteId={ 0 }

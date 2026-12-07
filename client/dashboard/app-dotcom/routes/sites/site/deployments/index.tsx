@@ -10,7 +10,7 @@ import {
 	useQueryClient,
 	type UseQueryResult,
 } from '@tanstack/react-query';
-import { useParams, useSearch } from '@tanstack/react-router';
+import { useSearch } from '@tanstack/react-router';
 import { Button, Modal } from '@wordpress/components';
 import { filterSortAndPaginate } from '@wordpress/dataviews';
 import { createInterpolateElement } from '@wordpress/element';
@@ -74,8 +74,7 @@ function DeploymentsEmptyState( { view, siteSlug }: { view: View; siteSlug: stri
 	return <DataViewsEmptyStateLayout isBorderless title={ title } description={ description } />;
 }
 
-function DeploymentsList() {
-	const { siteSlug } = useParams( { strict: false } ) as { siteSlug: string };
+function DeploymentsList( { siteSlug }: { siteSlug: string } ) {
 	const currentSearchParams = useSearch( { strict: false } );
 	const { data: site } = useSuspenseQuery( siteBySlugQuery( siteSlug ) );
 	const queryClient = useQueryClient();
@@ -161,6 +160,7 @@ function DeploymentsList() {
 	}, [ deploymentRuns ] );
 
 	const fields = useFields( {
+		siteSlug,
 		repositoryFilter: currentSearchParams?.repository,
 		repositoryOptions,
 		userNameOptions,

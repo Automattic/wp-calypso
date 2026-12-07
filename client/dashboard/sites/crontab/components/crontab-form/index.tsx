@@ -4,7 +4,7 @@ import {
 	siteCrontabUpdateMutation,
 } from '@automattic/api-queries';
 import { useMutation, useSuspenseQuery } from '@tanstack/react-query';
-import { useNavigate, useParams } from '@tanstack/react-router';
+import { useNavigate } from '@tanstack/react-router';
 import { __experimentalVStack as VStack, Button, TextControl } from '@wordpress/components';
 import { DataForm, type Field } from '@wordpress/dataviews';
 import { createInterpolateElement } from '@wordpress/element';
@@ -23,12 +23,12 @@ import { ScheduleField } from './schedule-field';
 import type { Crontab, CrontabFormData } from '@automattic/api-core';
 
 interface CrontabFormProps {
+	siteSlug: string;
 	crontab?: Crontab;
 }
 
-export default function CrontabForm( { crontab }: CrontabFormProps ) {
+export default function CrontabForm( { siteSlug, crontab }: CrontabFormProps ) {
 	const isEditMode = !! crontab;
-	const { siteSlug } = useParams( { strict: false } ) as { siteSlug: string };
 	const { data: site } = useSuspenseQuery( siteBySlugQuery( siteSlug ) );
 	const navigate = useNavigate();
 

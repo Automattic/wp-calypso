@@ -2,6 +2,7 @@
  * @vitest-environment jsdom
  */
 import { useStaticSiteImport } from '@automattic/api-queries';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { renderHook, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import nock from 'nock';
@@ -68,10 +69,10 @@ describe( 'StaticSiteImportCard', () => {
 			.query( true )
 			.reply( 200, session( 'capturing' ) );
 		const approve = mockApi()
-			.post( '/wpcom/v2/static-site-import-session/abc123/approve', ( body ) => {
-				expect( body ).toEqual( { destination_blog_id: 42 } );
-				return true;
-			} )
+			.post(
+				'/wpcom/v2/static-site-import-session/abc123/approve',
+				( body ) => body.destination_blog_id === 42 && body.launch === false
+			)
 			.reply( 200, session( 'queued' ) );
 		mockApi()
 			.get( '/wpcom/v2/static-site-import-session/abc123' )
@@ -663,6 +664,57 @@ describe( 'StaticSiteImportCard', () => {
 			expect( screen.queryByRole( 'link', { name: /Connect/ } ) ).not.toBeInTheDocument();
 		} );
 
+		test( 'shows no ready notice while it looks up whether the site is a preview', () => {
+			render(
+				<StaticSiteImportNotice
+					site={ site }
+					siteImport={ { status: 'finished', isLookingUpPreview: true } }
+					search={ search }
+				/>
+			);
+
+			expect( screen.queryByText( 'Your site is ready' ) ).not.toBeInTheDocument();
+			expect( screen.queryByText( 'Your preview is ready' ) ).not.toBeInTheDocument();
+		} );
+
+		test( 'keeps looking up the preview while a list read before the build refreshes', async () => {
+			mockApi()
+				.get( '/wpcom/v2/static-site-import-session/abc123' )
+				.query( true )
+				.reply( 200, session( 'finished', { site_url: 'https://busybears.wordpress.com' } ) );
+			mockApi()
+				.get( '/wpcom/v2/wow-funnel/pending' )
+				.query( true )
+				.delay( 100 )
+				.reply( 200, {
+					pending: false,
+					preview_sites: [ { blog_id: 42, site_slug: site.slug, share_url: shareUrl } ],
+				} );
+			const queryClient = new QueryClient( {
+				defaultOptions: { queries: { retry: false } },
+			} );
+			queryClient.setQueryData( [ 'wow-funnel', 'pending' ], { pending: false } );
+
+			const { result } = renderHook(
+				() => useStaticSiteImport( site.ID, search.importSessionId, { approve: false } ),
+				{
+					wrapper: ( { children } ) => (
+						<QueryClientProvider client={ queryClient }>{ children }</QueryClientProvider>
+					),
+				}
+			);
+
+			await waitFor( () => expect( result.current?.status ).toBe( 'finished' ) );
+			expect( result.current ).toMatchObject( { isPreview: false, isLookingUpPreview: true } );
+			await waitFor( () =>
+				expect( result.current ).toMatchObject( {
+					isPreview: true,
+					previewUrl: shareUrl,
+					isLookingUpPreview: false,
+				} )
+			);
+		} );
+
 		const moving: StaticSiteImportState = { status: 'moving' };
 		const finishedPreview: StaticSiteImportState = {
 			status: 'finished',
@@ -690,6 +742,39 @@ describe( 'StaticSiteImportCard', () => {
 			await waitFor( () => expect( assign.mock.calls ).toEqual( opens ? [ [ shareUrl ] ] : [] ) );
 			Object.defineProperty( window, 'location', { value: originalLocation } );
 		} );
+		test.each( [
+			{
+				name: 'keeps the progress up while a finished move looks up its preview',
+				last: { status: 'finished', isLookingUpPreview: true },
+				willOpen: true,
+			},
+			{
+				name: 'keeps the progress up while the preview opens',
+				last: finishedPreview,
+				willOpen: true,
+			},
+			{
+				name: 'shows the Overview once a finished move turns out not to be a preview',
+				last: { status: 'finished', isPreview: false },
+				willOpen: false,
+			},
+		] as { name: string; last: StaticSiteImportState; willOpen: boolean }[] )(
+			'$name',
+			( { last, willOpen } ) => {
+				const assign = vi.fn();
+				const originalLocation = window.location;
+				Object.defineProperty( window, 'location', { value: { ...originalLocation, assign } } );
+
+				const { result, rerender } = renderHook(
+					( siteImport ) => useOpenPreviewWhenReady( siteImport ),
+					{ initialProps: moving }
+				);
+				rerender( last );
+
+				expect( result.current ).toBe( willOpen );
+				Object.defineProperty( window, 'location', { value: originalLocation } );
+			}
+		);
 	} );
 
 	test( 'shows a neutral notice, not a failed move, when the move can’t be read', async () => {

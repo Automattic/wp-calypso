@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- Breaking: Require `@wordpress/compose` ^9.2.0 and `@wordpress/i18n` ^7.2.0.
+- Breaking: Require `@wordpress/compose` ^9.3.0 and `@wordpress/i18n` ^7.3.0.
 
 ## 1.3.0
 

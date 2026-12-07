@@ -15,6 +15,7 @@ import {
 	useHelpCenterContext,
 	type HelpCenterRequiredInformation,
 } from '../contexts/HelpCenterContext';
+import { useClearCheckoutSupportVariation } from '../hooks/use-clear-checkout-support-variation';
 import { useGetSupportInteractions } from '../hooks/use-get-support-interactions';
 import { useHasOpenZendeskChat } from '../hooks/use-has-open-zendesk-chat';
 import { HELP_CENTER_STORE } from '../stores';
@@ -35,8 +36,9 @@ const HelpCenter: React.FC< Container > = ( {
 		const helpCenterSelect: HelpCenterSelect = select( HELP_CENTER_STORE );
 		return helpCenterSelect.isHelpCenterShown();
 	}, [] );
-	const { currentUser, site } = useHelpCenterContext();
+	const { currentUser, site, sectionName } = useHelpCenterContext();
 	const { setCurrentUser } = useDispatch( HELP_CENTER_STORE );
+	useClearCheckoutSupportVariation( sectionName );
 	const { data: supportInteractionsOpen, isLoading: isLoadingOpenInteractions } =
 		useGetSupportInteractions( 'zendesk' );
 	const hasOpenZendeskConversations =

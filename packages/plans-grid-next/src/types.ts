@@ -284,6 +284,11 @@ export type GridContextProps = {
 	 * Display availability checkmarks next to features in the features grid.
 	 */
 	showFeatureCheckmarks?: boolean;
+	/**
+	 * Show each plan's monthly AI credits in place of the guided website builder. Relevant to the
+	 * comparison grid's row title; the plans' values come from the grid plans.
+	 */
+	showAiCredits?: boolean;
 };
 
 export type ComparisonGridExternalProps = Omit<

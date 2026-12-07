@@ -41,10 +41,7 @@ function mockPHPVersion( version: string, siteId: number = site.ID ) {
 
 function mockPHPVersionSaved( expectedVersion: string ) {
 	return nock( 'https://public-api.wordpress.com' )
-		.post( `/wpcom/v2/sites/${ site.ID }/hosting/php-version`, ( body ) => {
-			expect( body ).toEqual( { version: expectedVersion } );
-			return true;
-		} )
+		.post( `/wpcom/v2/sites/${ site.ID }/hosting/php-version`, { version: expectedVersion } )
 		.reply( 200 );
 }
 

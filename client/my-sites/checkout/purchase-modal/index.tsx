@@ -24,6 +24,7 @@ import { getCurrentUser } from 'calypso/state/current-user/selectors';
 import { getSiteId } from 'calypso/state/sites/selectors';
 import { setSelectedSiteId } from 'calypso/state/ui/actions';
 import { getSelectedSiteId, getSelectedSiteSlug } from 'calypso/state/ui/selectors';
+import { useCalypsoCheckoutLogOut } from '../calypso-checkout-log-out';
 import { getCalypsoCheckoutUrl } from '../calypso-checkout-return-urls';
 import {
 	useCalypsoCheckoutSignupFlow,
@@ -152,7 +153,7 @@ function PurchaseModalWrapper( props: PurchaseModalProps ) {
 	};
 
 	const { stripe, stripeConfiguration } = useStripe();
-	const reduxDispatch = useDispatch();
+	const logOut = useCalypsoCheckoutLogOut();
 	const { responseCart, updateLocation, replaceProductsInCart, isPendingUpdate, applyCoupon } =
 		useShoppingCart( cartKey );
 	const selectedSiteSlug = useSelector( getSelectedSiteSlug );
@@ -180,7 +181,6 @@ function PurchaseModalWrapper( props: PurchaseModalProps ) {
 			includeGSuiteDetails,
 			isAkismetSitelessCheckout,
 			isJetpackNotAtomic,
-			reduxDispatch,
 			responseCart,
 			siteSlug: selectedSiteSlug ?? '',
 			siteId: selectedSiteId ?? undefined,
@@ -199,7 +199,6 @@ function PurchaseModalWrapper( props: PurchaseModalProps ) {
 			includeGSuiteDetails,
 			stripe,
 			stripeConfiguration,
-			reduxDispatch,
 			selectedSiteSlug,
 			selectedSiteId,
 			responseCart,
@@ -274,9 +273,12 @@ function PurchaseModalWrapper( props: PurchaseModalProps ) {
 			user={ user }
 			sitelessCheckoutType={ undefined }
 			isGiftPurchase={ false }
+			isAgencyPurchase={ false }
 			getCheckoutUrl={ getCalypsoCheckoutUrl }
 			pendingPageOrigin={ null }
 			signupFlow={ signupFlow }
+			onLeave={ handleOnClose }
+			logOut={ logOut }
 		>
 			<CheckoutProvider
 				paymentMethods={ [] }

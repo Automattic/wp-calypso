@@ -8,9 +8,7 @@ import {
 	__experimentalVStack as VStack,
 	__experimentalHStack as HStack,
 } from '@wordpress/components';
-import { useDispatch } from '@wordpress/data';
 import { __, sprintf } from '@wordpress/i18n';
-import { store as noticesStore } from '@wordpress/notices';
 import { useMemo } from 'react';
 import { SettingsPanel, type SettingsOption } from '../../../../components/settings-panel';
 import { useAnalytics } from '../../../app/analytics';
@@ -20,7 +18,6 @@ import { SectionHeader } from '../../../components/section-header';
 
 export const WebSettings = () => {
 	const { recordTracksEvent } = useAnalytics();
-	const { createSuccessNotice } = useDispatch( noticesStore );
 
 	const { data } = useSuspenseQuery( {
 		...userNotificationsSettingsQuery(),
@@ -32,6 +29,14 @@ export const WebSettings = () => {
 	const settings = data?.other.timeline;
 	const { mutate: updateSettings } = useMutation(
 		withSnackbar( userNotificationsSettingsMutation(), {
+			success: ( _data, { settingName } ) =>
+				settingName
+					? sprintf(
+							/* translators: %s is the name of the setting */
+							__( '"%s" settings saved.' ),
+							settingName
+						)
+					: undefined,
 			error: __( 'There was a problem saving your changes. Please, try again.' ),
 		} )
 	);
@@ -53,24 +58,7 @@ export const WebSettings = () => {
 			setting_value: updated.value,
 		} );
 
-		updateSettings(
-			{ data: updatedSettings },
-			{
-				onSuccess: () => {
-					// eslint-disable-next-line no-restricted-syntax -- It names the setting from the change handler, and the mutation variables don't say which one changed.
-					createSuccessNotice(
-						sprintf(
-							/* translators: %s is the name of the setting */
-							__( '"%s" settings saved.' ),
-							updated.label
-						),
-						{
-							type: 'snackbar',
-						}
-					);
-				},
-			}
-		);
+		updateSettings( { data: updatedSettings, settingName: updated.label } );
 	};
 
 	const options = useMemo(

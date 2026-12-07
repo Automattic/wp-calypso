@@ -185,14 +185,15 @@ function SiteOverview( {
 } ) {
 	const { data: site } = useSuspenseQuery( siteBySlugQuery( siteSlug ) );
 	const { supports } = useAppContext();
-	const isLargeViewport = useViewportMatch( breakpoints?.large ?? 'xlarge' );
+	const isLargeViewport = useViewportMatch( breakpoints?.large ?? 'wide' );
 	const isSmallViewport = useViewportMatch( breakpoints?.small ?? 'medium', '<' );
+	const isSingleColumnGrid = useViewportMatch( 'large', '<' );
 	const spacing = isSmallViewport ? SPACING.SMALL : SPACING.DEFAULT;
 	const gap = isSmallViewport ? 'lg' : 'xl';
 	const gridLayout = getGridLayout( {
 		count: 3,
 		isLargeViewport,
-		isSmallViewport,
+		isSmallViewport: isSmallViewport || isSingleColumnGrid,
 	} );
 
 	const { recordTracksEvent } = useAnalytics();
@@ -203,8 +204,11 @@ function SiteOverview( {
 	const isMigrationCompletedNoticeVisible = useShouldShowMigrationCompletedNotice( site );
 	const siteRequiresTwoStep = useSiteRequiresTwoStep( site );
 	const showTwoStepRequiredNotice = supports.me && siteRequiresTwoStep;
-	const siteImport = useStaticSiteImport( site.ID, search.importSessionId );
-	useOpenPreviewWhenReady( siteImport );
+	const siteImport = useStaticSiteImport( site.ID, search.importSessionId, {
+		launch: search.launch,
+	} );
+	const isOpeningPreview = useOpenPreviewWhenReady( siteImport );
+	const showImportProgress = siteImport?.status === 'moving' || isOpeningPreview;
 	const migrationCompletedNotice = isMigrationCompletedNoticeVisible && (
 		<MigrationCompletedNotice key={ site.ID } site={ site } />
 	);
@@ -255,7 +259,7 @@ function SiteOverview( {
 					{ stagingSiteSyncForNotice && (
 						<StagingSiteSyncNotice site={ site } syncState={ stagingSiteSyncForNotice } />
 					) }
-					{ siteImport && siteImport.status !== 'moving' && ! showImportFailed && (
+					{ siteImport && ! showImportProgress && ! showImportFailed && (
 						<StaticSiteImportNotice site={ site } siteImport={ siteImport } search={ search } />
 					) }
 					{ /* With the query string, show the notice even when the arbiter picks another. */ }
@@ -275,7 +279,7 @@ function SiteOverview( {
 				</>
 			}
 		>
-			{ siteImport?.status === 'moving' && (
+			{ siteImport && showImportProgress && (
 				<StaticSiteImportProgress
 					siteImport={ siteImport }
 					search={ search }
@@ -283,7 +287,7 @@ function SiteOverview( {
 				/>
 			) }
 			{ showImportFailed && <StaticSiteImportFailed site={ site } search={ search } /> }
-			{ siteImport?.status !== 'moving' && ! showImportFailed && (
+			{ ! showImportProgress && ! showImportFailed && (
 				<VStack alignment="stretch" spacing={ isSmallViewport ? 5 : 10 }>
 					<Grid { ...gridLayout } gap={ gap }>
 						<SiteOverviewPrimaryCards site={ site } gap={ gap } />

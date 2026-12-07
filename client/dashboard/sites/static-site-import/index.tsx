@@ -27,7 +27,7 @@ import type { Site } from '@automattic/api-core';
 import type { StaticSiteImport } from '@automattic/api-queries';
 
 export type { StaticSiteImportSearch } from './types';
-export { StaticSiteImportProgress } from './moving-card';
+export { StaticSiteImportFullscreenProgress as StaticSiteImportProgress } from './fullscreen-progress';
 
 /**
  * The errors wpcom returns when it refused the handoff. Our team already knows and will email the
@@ -157,21 +157,24 @@ export function StaticSiteImportFailed( {
  * Open a preview site once its move finishes while the customer watches it here. Only after the
  * move was seen in progress, so coming back to a finished preview's Overview stays on it.
  * @param siteImport The site's import, from useStaticSiteImport().
+ * @returns Whether the preview is about to open, so the progress can stay up until it does
+ *          rather than the Overview showing for a moment first.
  */
 export function useOpenPreviewWhenReady( siteImport: StaticSiteImport | null ) {
-	const hasSeenMoving = useRef( false );
+	const [ hasSeenMoving, setHasSeenMoving ] = useState( false );
 	const status = siteImport?.status;
 	const previewUrl = siteImport?.previewUrl;
+	if ( status === 'moving' && ! hasSeenMoving ) {
+		setHasSeenMoving( true );
+	}
+	const isFinishedHere = hasSeenMoving && status === 'finished';
+	const willOpen = isFinishedHere && ( Boolean( previewUrl ) || !! siteImport?.isLookingUpPreview );
 	useEffect( () => {
-		if ( status === 'moving' ) {
-			hasSeenMoving.current = true;
-			return;
-		}
-		if ( hasSeenMoving.current && status === 'finished' && previewUrl ) {
-			hasSeenMoving.current = false;
+		if ( isFinishedHere && previewUrl ) {
 			window.location.assign( previewUrl );
 		}
-	}, [ status, previewUrl ] );
+	}, [ isFinishedHere, previewUrl ] );
+	return willOpen;
 }
 
 /**
@@ -222,7 +225,8 @@ export function StaticSiteImportNotice( {
 	const sourceHost = getStaticSiteImportHost( from );
 	// What the move found that may need our team, already in the reader's language.
 	const reviewNote = siteImport.session?.review_note;
-	const isReady = siteImport.status === 'finished';
+	// Until the lookup answers, a preview would read as a bought site and get its notice.
+	const isReady = siteImport.status === 'finished' && ! siteImport.isLookingUpPreview;
 	const trackingProps = {
 		site_id: site.ID,
 		source_platform: platform,
@@ -308,8 +312,12 @@ export function StaticSiteImportNotice( {
 		);
 	}
 
+	if ( ! isReady ) {
+		return null;
+	}
+
 	// A preview has no plan to connect a domain with: keeping it is the next step.
-	if ( isReady && siteImport.isPreview ) {
+	if ( siteImport.isPreview ) {
 		return (
 			<Notice
 				variant="success"

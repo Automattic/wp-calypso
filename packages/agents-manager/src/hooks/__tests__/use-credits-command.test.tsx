@@ -22,7 +22,6 @@ vi.mock( '@wordpress/i18n', () => ( {
 
 const answerContent = {
 	status: buildLiveCreditsStatus( creditSnapshot() ),
-	resetDate: 'Oct 1',
 	actions: [],
 };
 const reply = { state: 'balance' as const, answer: answerContent };

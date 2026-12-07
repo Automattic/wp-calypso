@@ -35,11 +35,11 @@
 		"@automattic/search": "workspace:^",
 		"@emotion/react": "^11.11.1",
 		"@emotion/styled": "^11.11.0",
-		"@wordpress/compose": "^9.2.0",
-		"@wordpress/react-i18n": "^5.2.0"
+		"@wordpress/compose": "catalog:",
+		"@wordpress/react-i18n": "catalog:"
 	},
 	"peerDependencies": {
-		"@wordpress/data": "^11.2.0",
+		"@wordpress/data": "^11.3.0",
 		"react": "^18.3.1 || ^19.0.0",
 		"react-dom": "^18.3.1 || ^19.0.0",
 		"redux": "^5.0.1"
@@ -49,7 +49,7 @@
 		"@testing-library/dom": "^10.4.2",
 		"@testing-library/jest-dom": "^8.0.0",
 		"@testing-library/react": "^16.3.3",
-		"@wordpress/data": "^11.2.0",
+		"@wordpress/data": "catalog:",
 		"jsdom": "^20.0.3",
 		"react": "^18.3.1 || ^19.0.0",
 		"react-dom": "^18.3.1 || ^19.0.0",

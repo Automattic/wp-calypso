@@ -1,6 +1,7 @@
 import { select, subscribe } from '@wordpress/data';
 import { reportsFailure } from '../utils/ability-completion-broadcast';
 import { recordAgentsManagerTracksEvent } from '../utils/tracks';
+import { OPEN_PAGE_ABILITY_NAME } from './contracts';
 import type { DirtyEntityRecord } from '../abilities/save-changes/callback';
 import type { Ability } from '@wordpress/abilities';
 
@@ -34,6 +35,14 @@ const CORE_STORE = 'core';
 
 const selectCore = () => select( CORE_STORE ) as unknown as CoreSelectors;
 const getRecordId = ( recordRef: RecordRef ) => recordRef.join( ':' );
+
+// Each edit of a list such as `categories` is a new array, so equal items count as the same value.
+const isSameValue = ( a: unknown, b: unknown ) =>
+	a === b ||
+	( Array.isArray( a ) &&
+		Array.isArray( b ) &&
+		a.length === b.length &&
+		a.every( ( item, index ) => item === b[ index ] ) );
 
 function getUnsavedRecords() {
 	const core = selectCore();
@@ -70,7 +79,7 @@ function getNextStatus( { recordRef, field, valueBefore, status }: EditedField )
 
 	if ( field in edits ) {
 		// The value from before the tool is back, so its edit was undone.
-		return edits[ field ] === valueBefore ? 'discarded' : 'unsaved';
+		return isSameValue( edits[ field ], valueBefore ) ? 'discarded' : 'unsaved';
 	}
 
 	switch ( status ) {
@@ -136,7 +145,7 @@ function trackEdits(
 			...recordsBefore.get( recordId )?.edits,
 		};
 		const changedFields = Object.keys( edits ).filter(
-			( field ) => edits[ field ] !== valuesBefore[ field ]
+			( field ) => ! isSameValue( edits[ field ], valuesBefore[ field ] )
 		);
 
 		for ( const field of changedFields ) {
@@ -162,9 +171,12 @@ export async function runWithSaveTracking(
 	ability: Ability,
 	run: () => Promise< unknown >
 ): Promise< unknown > {
-	// The user's own edits during a read-only call don't count, and a page without core-data has
-	// nothing to track.
-	if ( ability.meta?.annotations?.readonly === true || ! select( CORE_STORE ) ) {
+	// The user's own edits during a call that edits nothing don't count, and a page without core-data
+	// has nothing to track.
+	const editsNothing =
+		ability.meta?.annotations?.readonly === true || ability.name === OPEN_PAGE_ABILITY_NAME;
+
+	if ( editsNothing || ! select( CORE_STORE ) ) {
 		return run();
 	}
 
