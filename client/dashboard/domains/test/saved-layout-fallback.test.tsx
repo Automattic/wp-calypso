@@ -1,6 +1,8 @@
 /**
  * @vitest-environment jsdom
  */
+import { domainsQuery, rawUserPreferencesQuery, sitesQuery } from '@automattic/api-queries';
+import { QueryClient } from '@tanstack/react-query';
 import { screen, within } from '@testing-library/react';
 import nock from 'nock';
 import { type Mock, vi } from 'vitest';
@@ -70,6 +72,19 @@ function mockApis( savedView: Partial< View > ) {
 		.reply( 200, { data: { certificate_provisioned: true, is_newly_registered: false } } );
 }
 
+// Like the route loader, settle the page's data before it renders, so the page doesn't suspend
+// and the first test doesn't spend its `find*` timeout on a cold render behind the fallback.
+async function renderDomains(
+	queryClient = new QueryClient( { defaultOptions: { queries: { retry: false } } } )
+) {
+	await Promise.all( [
+		queryClient.ensureQueryData( domainsQuery() ),
+		queryClient.ensureQueryData( sitesQuery() ),
+		queryClient.ensureQueryData( rawUserPreferencesQuery() ),
+	] );
+	return render( <Domains />, { queryClient } );
+}
+
 const SAVED_VIEW: Partial< View > = {
 	titleField: 'domain',
 	sort: { field: 'domain', direction: 'desc' },
@@ -80,7 +95,7 @@ describe( '<Domains> saved layouts', () => {
 	test( 'shows a saved view with an unavailable layout as a table and records it once', async () => {
 		mockApis( { ...SAVED_VIEW, type: 'list' } as Partial< View > );
 
-		const { recordTracksEvent } = render( <Domains /> );
+		const { recordTracksEvent } = await renderDomains();
 
 		const table = await screen.findByRole( 'table' );
 		expect(
@@ -103,7 +118,7 @@ describe( '<Domains> saved layouts', () => {
 	test( 'keeps a saved grid view on the cards', async () => {
 		mockApis( { ...SAVED_VIEW, type: 'grid' } as Partial< View > );
 
-		const { recordTracksEvent } = render( <Domains /> );
+		const { recordTracksEvent } = await renderDomains();
 
 		await screen.findByRole( 'group', { name: 'a-domain.com' } );
 		expect( screen.queryByRole( 'table' ) ).not.toBeInTheDocument();
@@ -116,7 +131,7 @@ describe( '<Domains> saved layouts', () => {
 	test( 'records nothing when the saved layout is available', async () => {
 		mockApis( { ...SAVED_VIEW, type: 'table' } as Partial< View > );
 
-		const { recordTracksEvent } = render( <Domains /> );
+		const { recordTracksEvent } = await renderDomains();
 
 		await screen.findByRole( 'table' );
 		expect( recordTracksEvent ).not.toHaveBeenCalledWith(

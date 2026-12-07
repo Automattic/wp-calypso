@@ -72,10 +72,6 @@ const isDarkFooterPage = ( state: AppState ) => {
 	if ( route === '/plugins' ) {
 		return ! getCurrentQueryArguments( state )?.s;
 	}
-	// Only the v2 profiler is dark, and it's off in production.
-	if ( route.startsWith( '/site-profiler' ) ) {
-		return isEnabled( 'site-profiler/metrics' );
-	}
 	return DARK_FOOTER_ROUTES.some( ( prefix ) => route.startsWith( prefix ) );
 };
 
