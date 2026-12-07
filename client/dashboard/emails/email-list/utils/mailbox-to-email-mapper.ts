@@ -1,6 +1,7 @@
 import { EmailAccount, EmailBox } from '@automattic/api-core';
 import { __ } from '@wordpress/i18n';
 import { accountHasWarningWithSlug } from '../../../utils/email-utils';
+import type { EmailWarningType } from '../../../utils/email-utils';
 import type { Email } from '../../types';
 
 export const mapMailboxToEmail = ( box: EmailBox, emailAccount: EmailAccount ): Email => {
@@ -26,6 +27,10 @@ export const mapMailboxToEmail = ( box: EmailBox, emailAccount: EmailAccount ): 
 			? ( box.warnings ?? [] ).find( ( warning ) => warning.warning_slug === 'deletion_refused' )
 			: undefined;
 
+	// A forward's warnings apply to that forward only, not to the other forwards on the domain.
+	const boxHasWarningWithSlug = ( warningType: EmailWarningType ) =>
+		box.warnings.some( ( warning ) => warning.warning_slug === warningType );
+
 	// A pending deletion wins over any warning, such as the domain being removed.
 	if ( box.status === 'pending_deletion' ) {
 		status = 'pending_deletion';
@@ -40,9 +45,9 @@ export const mapMailboxToEmail = ( box: EmailBox, emailAccount: EmailAccount ): 
 			status = 'domain_not_connected';
 		} else if ( accountHasWarningWithSlug( 'google_pending_tos_acceptance', emailAccount ) ) {
 			status = 'google_pending_tos_acceptance';
-		} else if ( accountHasWarningWithSlug( 'unverified_forwards', emailAccount ) ) {
+		} else if ( boxHasWarningWithSlug( 'unverified_forwards' ) ) {
 			status = 'unverified_forwards';
-		} else if ( accountHasWarningWithSlug( 'domain_activating', emailAccount ) ) {
+		} else if ( boxHasWarningWithSlug( 'domain_activating' ) ) {
 			status = 'domain_activating';
 		} else if ( accountHasWarningWithSlug( 'unused_mailboxes', emailAccount ) ) {
 			status = 'unused_mailboxes';

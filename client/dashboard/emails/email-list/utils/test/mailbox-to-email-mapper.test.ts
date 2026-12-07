@@ -93,4 +93,20 @@ describe( 'mapMailboxToEmail', () => {
 
 		expect( email.status ).toBe( 'unverified_forwards' );
 	} );
+
+	test( 'uses the activating status of a verified forward when another forward on the domain is unverified', () => {
+		const verifiedForward = { ...box, warnings: [ domainActivating ] };
+		const unverifiedForward = {
+			...box,
+			mailbox: 'sales',
+			warnings: [ unverifiedForwards, domainActivating ],
+		};
+		const email = mapMailboxToEmail( verifiedForward, {
+			...account,
+			account_type: EmailProvider.Forwarding,
+			emails: [ verifiedForward, unverifiedForward ],
+		} );
+
+		expect( email.status ).toBe( 'domain_activating' );
+	} );
 } );
