@@ -6,6 +6,7 @@ import getSuperProps from 'calypso/lib/analytics/super-props';
 import loadDevHelpers from 'calypso/lib/load-dev-helpers';
 import { setCurrentUser } from 'calypso/state/current-user/actions';
 import { setRoute } from 'calypso/state/route/actions';
+import { trackNavigationStart } from './bilmur-spa';
 
 const debug = debugFactory( 'calypso' );
 
@@ -80,6 +81,7 @@ const setAnalyticsMiddleware = ( currentUser, reduxStore ) => {
 
 export function setupMiddlewares( currentUser, reduxStore ) {
 	setupContextMiddleware();
+	page( '*', trackNavigationStart );
 	setRouteMiddleware( reduxStore );
 	setAnalyticsMiddleware( currentUser, reduxStore );
 	loadDevHelpers( reduxStore );
