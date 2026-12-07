@@ -225,7 +225,7 @@ function buildLanguageChunks( downloadedLanguages, languageRevisions ) {
 			// Language revisions keep a prefix of the hash to reduce file size. The prefix is the
 			// manifest's cache key, and manifests are cached for years, so it has to be long enough
 			// that two builds never share one.
-			languageRevisionsHashes[ langSlug ] = manifestJsonDataRaw.hash.slice( 0, 12 );
+			languageRevisionsHashes[ langSlug ] = manifestJsonDataRaw.hash.slice( 0, 8 );
 
 			const manifestJsonData = JSON.stringify( manifestJsonDataRaw );
 			const manifestFilepathJson = path.join(
