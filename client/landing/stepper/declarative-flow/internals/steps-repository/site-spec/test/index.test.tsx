@@ -44,6 +44,7 @@ vi.mock( '@automattic/calypso-config', () => {
 } );
 
 vi.mock( 'calypso/landing/stepper/hooks/use-design-candidates-enabled', () => ( {
+	AUTOMATTICIAN_CHECK_DEADLINE_MS: 3000,
 	DESIGN_PICKER_QUERY_ARG: 'design_picker',
 	useDesignCandidatesEnabled: ( requested: boolean ) => {
 		const isFlagEnabled = mockFlags.has( 'site-spec/design-candidates' );

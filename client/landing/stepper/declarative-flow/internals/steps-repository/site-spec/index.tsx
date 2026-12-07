@@ -6,6 +6,7 @@ import { useTranslate } from 'i18n-calypso';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import DocumentHead from 'calypso/components/data/document-head';
 import {
+	AUTOMATTICIAN_CHECK_DEADLINE_MS,
 	DESIGN_PICKER_QUERY_ARG,
 	useDesignCandidatesEnabled,
 } from 'calypso/landing/stepper/hooks/use-design-candidates-enabled';
@@ -176,7 +177,8 @@ const SiteSpec: StepType = function SiteSpec( { navigation } ) {
 	// An Automattician gets the design picker on every build-wow run while the flag is off.
 	// `?design_picker=0` turns it off for one run.
 	const designCandidates = useDesignCandidatesEnabled(
-		shouldBuildWow && queryParams.get( DESIGN_PICKER_QUERY_ARG ) !== '0'
+		shouldBuildWow && queryParams.get( DESIGN_PICKER_QUERY_ARG ) !== '0',
+		AUTOMATTICIAN_CHECK_DEADLINE_MS
 	);
 
 	const ciabSiteCreationPromiseRef = useRef< Promise< number | null > | null >( null );

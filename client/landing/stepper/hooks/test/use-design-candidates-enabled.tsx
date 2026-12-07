@@ -1,7 +1,12 @@
 /**
  * @vitest-environment jsdom
  */
-import { QueryClient, QueryClientProvider, focusManager } from '@tanstack/react-query';
+import {
+	QueryClient,
+	QueryClientProvider,
+	focusManager,
+	onlineManager,
+} from '@tanstack/react-query';
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { vi } from 'vitest';
 import {
@@ -25,9 +30,9 @@ vi.mock( '@automattic/api-queries', () => ( {
 	} ),
 } ) );
 
-const render = ( requested: boolean, retry: number | false = false ) => {
+const render = ( requested: boolean, retry: number | false = false, deadlineMs?: number ) => {
 	const queryClient = new QueryClient( { defaultOptions: { queries: { retry } } } );
-	return renderHook( () => useDesignCandidatesEnabled( requested ), {
+	return renderHook( () => useDesignCandidatesEnabled( requested, deadlineMs ), {
 		wrapper: ( { children }: { children: ReactNode } ) => (
 			<QueryClientProvider client={ queryClient }>{ children }</QueryClientProvider>
 		),
@@ -96,15 +101,18 @@ describe( 'useDesignCandidatesEnabled', () => {
 		const { result } = render( true );
 		await waitFor( () => expect( result.current.isLoading ).toBe( false ) );
 
-		await act( async () => {
-			focusManager.setFocused( false );
-			focusManager.setFocused( true );
-			await new Promise( ( resolve ) => setTimeout( resolve, 20 ) );
-		} );
+		try {
+			await act( async () => {
+				focusManager.setFocused( false );
+				focusManager.setFocused( true );
+				await new Promise( ( resolve ) => setTimeout( resolve, 20 ) );
+			} );
 
-		expect( result.current ).toEqual( { isEnabled: false, isLoading: false } );
-		expect( mockIsAutomattician ).toHaveBeenCalledTimes( 1 );
-		focusManager.setFocused( undefined );
+			expect( result.current ).toEqual( { isEnabled: false, isLoading: false } );
+			expect( mockIsAutomattician ).toHaveBeenCalledTimes( 1 );
+		} finally {
+			focusManager.setFocused( undefined );
+		}
 	} );
 
 	it( 'stops waiting at the deadline, and keeps the picker off after a late answer', async () => {
@@ -112,7 +120,7 @@ describe( 'useDesignCandidatesEnabled', () => {
 		try {
 			let answer: ( value: boolean ) => void = () => {};
 			mockIsAutomattician.mockReturnValue( new Promise( ( resolve ) => ( answer = resolve ) ) );
-			const { result } = render( true );
+			const { result } = render( true, false, AUTOMATTICIAN_CHECK_DEADLINE_MS );
 			expect( result.current ).toEqual( { isEnabled: false, isLoading: true } );
 
 			act( () => {
@@ -125,6 +133,74 @@ describe( 'useDesignCandidatesEnabled', () => {
 				await vi.runAllTimersAsync();
 			} );
 			expect( result.current ).toEqual( { isEnabled: false, isLoading: false } );
+		} finally {
+			vi.useRealTimers();
+		}
+	} );
+
+	it( 'has no deadline when the caller gives none, and keeps a late answer', async () => {
+		vi.useFakeTimers();
+		try {
+			let answer: ( value: boolean ) => void = () => {};
+			mockIsAutomattician.mockReturnValue( new Promise( ( resolve ) => ( answer = resolve ) ) );
+			const { result } = render( true );
+
+			act( () => {
+				vi.advanceTimersByTime( AUTOMATTICIAN_CHECK_DEADLINE_MS * 2 );
+			} );
+			expect( result.current ).toEqual( { isEnabled: false, isLoading: true } );
+
+			await act( async () => {
+				answer( true );
+				await vi.runAllTimersAsync();
+			} );
+			expect( result.current ).toEqual( { isEnabled: true, isLoading: false } );
+		} finally {
+			vi.useRealTimers();
+		}
+	} );
+
+	it( 'waits on a check that starts offline, and a reconnect after the deadline changes nothing', async () => {
+		vi.useFakeTimers();
+		onlineManager.setOnline( false );
+		try {
+			mockIsAutomattician.mockReturnValue( new Promise( () => {} ) );
+			const { result } = render( true, false, AUTOMATTICIAN_CHECK_DEADLINE_MS );
+			expect( result.current ).toEqual( { isEnabled: false, isLoading: true } );
+
+			act( () => {
+				vi.advanceTimersByTime( AUTOMATTICIAN_CHECK_DEADLINE_MS );
+			} );
+			expect( result.current ).toEqual( { isEnabled: false, isLoading: false } );
+
+			await act( async () => {
+				onlineManager.setOnline( true );
+				await vi.runAllTimersAsync();
+			} );
+			expect( result.current ).toEqual( { isEnabled: false, isLoading: false } );
+		} finally {
+			onlineManager.setOnline( true );
+			vi.useRealTimers();
+		}
+	} );
+
+	it( 'keeps a "yes" that arrives before the deadline', async () => {
+		vi.useFakeTimers();
+		try {
+			let answer: ( value: boolean ) => void = () => {};
+			mockIsAutomattician.mockReturnValue( new Promise( ( resolve ) => ( answer = resolve ) ) );
+			const { result } = render( true, false, AUTOMATTICIAN_CHECK_DEADLINE_MS );
+
+			await act( async () => {
+				answer( true );
+				await vi.advanceTimersByTimeAsync( 10 );
+			} );
+			expect( result.current ).toEqual( { isEnabled: true, isLoading: false } );
+
+			act( () => {
+				vi.advanceTimersByTime( AUTOMATTICIAN_CHECK_DEADLINE_MS );
+			} );
+			expect( result.current ).toEqual( { isEnabled: true, isLoading: false } );
 		} finally {
 			vi.useRealTimers();
 		}
