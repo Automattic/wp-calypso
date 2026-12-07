@@ -412,9 +412,9 @@ export class EditorSettingsSidebarComponent {
 	/**
 	 * Sets the month of the schedule picker.
 	 *
-	 * The month control is a native select on stable Gutenberg, while newer
-	 * Gutenberg renders it as a Base UI control, either a listbox trigger or
-	 * a number input.
+	 * The month control is a native select before Gutenberg 24.6 and a Base UI
+	 * Select trigger from 24.6 (WordPress/gutenberg#87079).
+	 * TODO: Drop the native select once stable Gutenberg reaches 24.6.
 	 *
 	 * @param {Locator} editorParent Locator of the editor parent.
 	 * @param {number} month Zero-based month index.
@@ -429,10 +429,6 @@ export class EditorSettingsSidebarComponent {
 			// For month numbers less than 10, pad the digit to be
 			// 2 digits as required by the select.
 			await monthControl.selectOption( ( month + 1 ).toString().padStart( 2, '0' ) );
-			return;
-		}
-		if ( tagName === 'INPUT' ) {
-			await monthControl.fill( ( month + 1 ).toString() );
 			return;
 		}
 
