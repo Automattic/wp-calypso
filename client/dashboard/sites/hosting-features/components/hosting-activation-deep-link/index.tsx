@@ -9,20 +9,30 @@ import { __ } from '@wordpress/i18n';
 import { addQueryArgs } from '@wordpress/url';
 import { useEffect, useState } from 'react';
 import { useConsumeSearchParams } from '../../../../app/hooks/use-consume-search-params';
-import { dashboardLink, wpcomLink } from '../../../../utils/link';
+import { dashboardLink, dashboardOrigins, wpcomLink } from '../../../../utils/link';
 import { hasHostingFeature, hasPlanFeature } from '../../../../utils/site-features';
+import { getUrlOnOrigins } from '../../../../utils/url';
 import { useHostingFeatureActivation } from '../../hooks/use-hosting-feature-activation';
 import type { Site } from '@automattic/api-core';
 
 const ACTIVATE_HOSTING_PARAM = 'activate-hosting';
 
-function DeepLinkedActivationModal( { site, onClose }: { site: Site; onClose: () => void } ) {
+function DeepLinkedActivationModal( {
+	site,
+	onClose,
+	redirectTo,
+}: {
+	site: Site;
+	onClose: () => void;
+	redirectTo?: string;
+} ) {
 	const { isEligibilityPending, openModal, activationModal } = useHostingFeatureActivation( {
 		site,
 		// Plans that allow the transfer without SFTP would leave the flow waiting for it forever.
 		feature: hasPlanFeature( site, HostingFeatures.SFTP ) ? HostingFeatures.SFTP : undefined,
 		tracksFeatureId: 'activate-hosting-deep-link',
 		onClose,
+		redirectTo,
 	} );
 
 	// Open once eligibility is known, so the modal shows its final title and content right away.
@@ -43,14 +53,31 @@ function DeepLinkedActivationModal( { site, onClose }: { site: Site; onClose: ()
 export default function HostingActivationDeepLink( { site }: { site: Site } ) {
 	const [ isRequested, setIsRequested ] = useState( false );
 
-	useConsumeSearchParams( [ ACTIVATE_HOSTING_PARAM ], {
-		onConsume: () =>
-			setIsRequested(
-				! site.is_wpcom_atomic &&
-					! site.jetpack &&
-					! hasHostingFeature( site, HostingFeatures.CACHING )
-			),
-	} );
+	const { redirect_to: requestedRedirect } = useConsumeSearchParams(
+		[ ACTIVATE_HOSTING_PARAM, 'redirect_to' ],
+		{
+			when: ( params ) => params[ ACTIVATE_HOSTING_PARAM ] !== undefined,
+			onConsume: () =>
+				setIsRequested(
+					! site.is_wpcom_atomic &&
+						! site.jetpack &&
+						! hasHostingFeature( site, HostingFeatures.CACHING )
+				),
+		}
+	);
+
+	const redirectTo = requestedRedirect
+		? getUrlOnOrigins(
+				requestedRedirect,
+				[
+					window.location.origin,
+					wpcomLink( '/' ),
+					...dashboardOrigins(),
+					...( site.URL ? [ site.URL ] : [] ),
+				],
+				wpcomLink( '/' )
+			)
+		: undefined;
 
 	if ( ! isRequested ) {
 		return null;
@@ -71,7 +98,12 @@ export default function HostingActivationDeepLink( { site }: { site: Site } ) {
 						__next40pxDefaultSize
 						variant="primary"
 						href={ addQueryArgs( wpcomLink( `/checkout/${ site.slug }/business` ), {
-							redirect_to: dashboardLink( `/sites/${ site.slug }?activate-hosting=true` ),
+							redirect_to: addQueryArgs(
+								dashboardLink( `/sites/${ site.slug }?activate-hosting=true` ),
+								{
+									...( redirectTo && { redirect_to: redirectTo } ),
+								}
+							),
 						} ) }
 					>
 						{ __( 'Upgrade plan' ) }
@@ -81,5 +113,11 @@ export default function HostingActivationDeepLink( { site }: { site: Site } ) {
 		);
 	}
 
-	return <DeepLinkedActivationModal site={ site } onClose={ () => setIsRequested( false ) } />;
+	return (
+		<DeepLinkedActivationModal
+			site={ site }
+			redirectTo={ redirectTo }
+			onClose={ () => setIsRequested( false ) }
+		/>
+	);
 }

@@ -6,6 +6,7 @@ import { convertBytes } from 'calypso/my-sites/backup/backup-contents-page/file-
 import { useSiteMetricsQuery } from 'calypso/sites/monitoring/hooks/use-metrics-query';
 import { useSelector, useDispatch } from 'calypso/state';
 import { recordTracksEvent } from 'calypso/state/analytics/actions';
+import { hasDashboardForcedOptIn } from 'calypso/state/dashboard/selectors';
 import { canCurrentUser } from 'calypso/state/selectors/can-current-user';
 import isAtomicSite from 'calypso/state/selectors/is-site-automated-transfer';
 import siteHasFeature from 'calypso/state/selectors/site-has-feature';
@@ -35,6 +36,7 @@ const getCurrentMonthRangeTimestamps = () => {
 
 export function PlanBandwidth( { siteId }: PlanBandwidthProps ) {
 	const dispatch = useDispatch();
+	const shouldUseDashboard = useSelector( hasDashboardForcedOptIn );
 
 	const selectedSiteData = useSelector( getSelectedSite );
 	const siteSlug = useSelector( ( state ) => getSiteSlug( state, siteId ) );
@@ -108,7 +110,11 @@ export function PlanBandwidth( { siteId }: PlanBandwidthProps ) {
 		if ( isEligibleForAtomic ) {
 			return (
 				<a
-					href={ dashboardLink( `/sites/${ siteSlug }?activate-hosting=true` ) }
+					href={
+						shouldUseDashboard
+							? dashboardLink( `/sites/${ siteSlug }?activate-hosting=true` )
+							: `/hosting-features/${ siteSlug }`
+					}
 					onClick={ () => {
 						dispatch(
 							recordTracksEvent( 'calypso_hosting_overview_activate_hosting_features_click' )

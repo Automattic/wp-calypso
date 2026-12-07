@@ -14,6 +14,7 @@ vi.mock( '@automattic/calypso-config', () => {
 	globalThis.window.configData = {
 		env_id: 'dashboard-horizon',
 		env: 'production',
+		port: 3000,
 		wpcom_url: 'https://wordpress.com',
 		calypso_live_image: '',
 		calypso_live_envs: [],
@@ -92,6 +93,90 @@ describe( '<HostingActivationDeepLink>', () => {
 			)
 		).toBe( 'true' );
 		await waitFor( () => expect( window.location.search ).toBe( '' ) );
+	} );
+
+	test.each( [
+		[
+			'/sites/example.wordpress.com/settings?tab=hosting',
+			'https://wordpress.com/sites/example.wordpress.com/settings?tab=hosting',
+		],
+		[
+			'https://my.wordpress.com/sites/example.wordpress.com/settings',
+			'https://my.wordpress.com/sites/example.wordpress.com/settings',
+		],
+		[ 'https://example.wordpress.com/wp-admin/', 'https://example.wordpress.com/wp-admin/' ],
+		[ 'https://untrusted.example/return', null ],
+		[ '//untrusted.example/return', null ],
+		[ 'javascript:alert(1)', null ],
+	] )(
+		'preserves only an allowed upgrade return destination: %s',
+		async ( redirectTo, expected ) => {
+			window.history.replaceState(
+				null,
+				'',
+				`/?activate-hosting=true&redirect_to=${ encodeURIComponent( redirectTo ) }`
+			);
+			render(
+				<HostingActivationDeepLink
+					site={ {
+						...businessSite,
+						URL: 'https://example.wordpress.com',
+						plan: { ...businessPlan, features: { active: [] } },
+					} }
+				/>
+			);
+			const dialog = await screen.findByRole( 'dialog', { name: 'Unlock all hosting features' } );
+			const checkout = new URL(
+				within( dialog ).getByRole( 'link', { name: 'Upgrade plan' } ).getAttribute( 'href' )!
+			);
+			const returnUrl = new URL( checkout.searchParams.get( 'redirect_to' )! );
+			expect( returnUrl.searchParams.get( 'redirect_to' ) ).toBe( expected );
+			await waitFor( () => expect( window.location.search ).toBe( '' ) );
+		}
+	);
+
+	test( 'passes the consumed return destination to the transfer flow after confirmation', async () => {
+		const user = userEvent.setup();
+		nock( 'https://public-api.wordpress.com' )
+			.get( '/rest/v1/sites/1/automated-transfers/eligibility' )
+			.reply( 200, { is_eligible: true, errors: [], warnings: {} } );
+		window.history.replaceState(
+			null,
+			'',
+			'/?activate-hosting=true&redirect_to=%2Fsites%2Fexample.wordpress.com%2Fsettings'
+		);
+		render( <HostingActivationDeepLink site={ businessSite } /> );
+		const dialog = await screen.findByRole( 'dialog', { name: 'One more step' } );
+		await waitFor( () => expect( window.location.search ).toBe( '' ) );
+		const descriptor = Object.getOwnPropertyDescriptor( window, 'location' )!;
+		let destination = '';
+		Object.defineProperty( window, 'location', {
+			configurable: true,
+			value: {
+				...window.location,
+				set href( url: string ) {
+					destination = url;
+				},
+			},
+		} );
+		try {
+			await user.click(
+				within( dialog ).getByRole( 'button', { name: 'Activate hosting features' } )
+			);
+			expect( new URL( destination ).searchParams.get( 'redirect_to' ) ).toBe(
+				'https://wordpress.com/sites/example.wordpress.com/settings'
+			);
+		} finally {
+			Object.defineProperty( window, 'location', descriptor );
+		}
+	} );
+
+	test( 'leaves an unrelated return parameter alone without an activation request', async () => {
+		window.history.replaceState( null, '', '/?redirect_to=%2Fsites' );
+		const { queryClient } = render( <HostingActivationDeepLink site={ businessSite } /> );
+		await waitFor( () => expect( queryClient.isFetching() ).toBe( 0 ) );
+		expect( window.location.search ).toBe( '?redirect_to=%2Fsites' );
+		expect( screen.queryByRole( 'dialog' ) ).not.toBeInTheDocument();
 	} );
 
 	test.each( [ 'close button', 'Escape' ] )(

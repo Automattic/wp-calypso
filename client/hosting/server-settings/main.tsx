@@ -36,6 +36,7 @@ import { useSelector } from 'calypso/state';
 import { recordTracksEvent } from 'calypso/state/analytics/actions';
 import { transferStates } from 'calypso/state/automated-transfer/constants';
 import { getAutomatedTransferStatus } from 'calypso/state/automated-transfer/selectors';
+import { hasDashboardForcedOptIn } from 'calypso/state/dashboard/selectors';
 import { getAtomicHostingIsLoadingSftpData } from 'calypso/state/selectors/get-atomic-hosting-is-loading-sftp-data';
 import isRequestingSiteFeatures from 'calypso/state/selectors/is-requesting-site-features';
 import isSiteWpcomAtomic from 'calypso/state/selectors/is-site-wpcom-atomic';
@@ -221,6 +222,7 @@ const ServerSettings = ( { fetchUpdatedData }: ServerSettingsProps ) => {
 		dispatch( recordTracksEvent( 'calypso_hosting_configuration_activate_click' ) );
 
 	const siteId = useSelector( getSelectedSiteId );
+	const shouldUseDashboard = useSelector( hasDashboardForcedOptIn );
 
 	const requestingSiteFeatures = useSelector( ( state ) =>
 		isRequestingSiteFeatures( state, siteId )
@@ -305,7 +307,11 @@ const ServerSettings = ( { fetchUpdatedData }: ServerSettingsProps ) => {
 					<TrackComponentView eventName="calypso_hosting_configuration_activate_impression" />
 					<NoticeAction
 						onClick={ clickActivate }
-						href={ dashboardLink( `/sites/${ siteSlug }?activate-hosting=true` ) }
+						href={
+							shouldUseDashboard
+								? dashboardLink( `/sites/${ siteSlug }?activate-hosting=true` )
+								: `/hosting-features/${ siteSlug }`
+						}
 					>
 						{ translate( 'Activate' ) }
 					</NoticeAction>
