@@ -68,11 +68,7 @@ export const siteProfilerReportContext: Callback = ( context, next ) => {
 		<>
 			<Main fullWidthLayout>
 				<BodySectionCssClass bodyClass={ [ 'is-global' ] } />
-				<SiteProfiler
-					routerDomain={ routerDomain }
-					hash={ context.params.hash }
-					routerOrigin={ context.query?.ref }
-				/>
+				<SiteProfiler routerDomain={ routerDomain } />
 			</Main>
 
 			<GlobalFooter isLoggedIn={ isLoggedIn } colorway={ footerColorway } />
