@@ -77,7 +77,9 @@ const WaitForAtomic: StepType = function WaitForAtomic( { navigation, data, flow
 		waitForLatestSiteData,
 	} = useWaitForAtomic( { handleTransferFailure, siteId } );
 
-	const startWaiting = () => {
+	// Only the customer's click on the confirmation starts a transfer. Without it the step only
+	// waits, because what the check above saw in flight can revert before a second check runs.
+	const startWaiting = ( { isConfirmed = false }: { isConfirmed?: boolean } = {} ) => {
 		const setProgress = ( progress: number ) => {
 			if ( isTransferringHostedSiteCreationFlow( flow ) ) {
 				return;
@@ -88,7 +90,9 @@ const WaitForAtomic: StepType = function WaitForAtomic( { navigation, data, flow
 
 		setPendingAction( async () => {
 			setProgress( 10 );
-			await waitForInitiateTransfer();
+			if ( isConfirmed ) {
+				await waitForInitiateTransfer();
+			}
 			setProgress( 25 );
 			if ( isTransferringHostedSiteCreationFlow( flow ) ) {
 				setTransferStatus( null );
@@ -179,7 +183,7 @@ const WaitForAtomic: StepType = function WaitForAtomic( { navigation, data, flow
 							variant="primary"
 							onClick={ () => {
 								setIsAwaitingConfirmation( false );
-								startWaiting();
+								startWaiting( { isConfirmed: true } );
 							} }
 						>
 							{ __( 'Start transfer' ) }

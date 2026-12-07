@@ -68,6 +68,10 @@ export function useHostingFeatureActivation( {
 		Object.values( eligibility.warnings ).flat().length === 0;
 
 	const startTransfer = ( options: { geo_affinity?: string } ) => {
+		if ( isStartingTransfer ) {
+			return;
+		}
+
 		recordTracksEvent( 'calypso_dashboard_hosting_feature_activation_confirm', {
 			feature_id: tracksFeatureId,
 		} );
