@@ -1,5 +1,5 @@
 import { Button } from '@wordpress/components';
-import { chevronLeft } from '@wordpress/icons';
+import { chevronLeft, closeSmall } from '@wordpress/icons';
 import { useTranslate } from 'i18n-calypso';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useSubscribedSites } from 'calypso/reader/data/site-subscriptions';
@@ -274,17 +274,6 @@ export function NetworkExplorer( { snapshot }: { snapshot: NetworkSnapshot } ) {
 		dispatch( recordReaderTracksEvent( 'calypso_reader_discover_network_reset_clicked' ) );
 	};
 
-	const openGhost = () => {
-		setSelectedId( null );
-		setPanelMode( 'details' );
-		setIsPanelOpen( true );
-		dispatch(
-			recordReaderTracksEvent( 'calypso_reader_discover_network_cta_clicked', {
-				action: 'ghost_node',
-			} )
-		);
-	};
-
 	const showView = ( next: 'sites' | 'topics' ) => {
 		setView( next );
 		if ( next === 'topics' ) {
@@ -376,13 +365,6 @@ export function NetworkExplorer( { snapshot }: { snapshot: NetworkSnapshot } ) {
 		suggestions.length > 0 ||
 		panelMode === 'agent';
 	const nodeScale = Math.max( 1, MIN_SCREEN_RADIUS / ( NODE_RADIUS * viewport.k ) );
-	let ghost = { x: bounds.cx, y: bounds.cy };
-	if ( selected ) {
-		ghost = { x: selected.x + 110, y: selected.y - 110 };
-	} else if ( topic ) {
-		ghost = { x: topic.x, y: topic.y };
-	}
-
 	const meshLines = useMemo( () => {
 		const seen = new Set< string >();
 		const lines: Array< { key: string; a: NetworkSite; b: NetworkSite } > = [];
@@ -642,32 +624,6 @@ export function NetworkExplorer( { snapshot }: { snapshot: NetworkSnapshot } ) {
 										</g>
 									);
 								} ) }
-								{ ! isLoggedIn && (
-									<g
-										className="discover-network__ghost"
-										transform={ `translate(${ ghost.x } ${ ghost.y })` }
-										role="button"
-										tabIndex={ 0 }
-										aria-label={ translate( 'Where would your site sit?' ) }
-										onClick={ () => ! dragRef.current?.moved && openGhost() }
-										onKeyDown={ ( event ) => {
-											if ( event.key === 'Enter' || event.key === ' ' ) {
-												event.preventDefault();
-												openGhost();
-											}
-										} }
-									>
-										<g transform={ `scale(${ nodeScale })` }>
-											<circle r={ NODE_RADIUS + 3 } className="discover-network__ghost-ring" />
-											<text y={ 8 } className="discover-network__ghost-plus">
-												+
-											</text>
-											<text y={ NODE_RADIUS + 16 } className="discover-network__node-label">
-												{ translate( 'Your site' ) }
-											</text>
-										</g>
-									</g>
-								) }
 							</>
 						) }
 					</g>
@@ -726,6 +682,17 @@ export function NetworkExplorer( { snapshot }: { snapshot: NetworkSnapshot } ) {
 						>
 							{ isLoggedIn ? translate( 'Go to Blaze' ) : translate( 'Blaze your posts' ) }
 						</Button>
+						<Button
+							className="discover-network__blaze-close"
+							icon={ closeSmall }
+							size="small"
+							label={ translate( 'Close the blazed post view' ) }
+							__next40pxDefaultSize
+							onClick={ () => {
+								setBlazeOn( false );
+								setSelectedId( null );
+							} }
+						/>
 					</div>
 				) }
 				<div className="discover-network__footer">

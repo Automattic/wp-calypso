@@ -85,16 +85,18 @@ function MiniMap( { snapshot }: { snapshot: NetworkSnapshot } ) {
 				) ) }
 			</g>
 			{ ! reduceMotion &&
-				edges.slice( 0, 36 ).map( ( { key, a, b }, i ) => (
-					<circle key={ `t-${ key }` } r={ 16 } className="discover-network-landing__traffic">
-						<animateMotion
-							dur={ `${ 3 + ( i % 5 ) }s` }
-							begin={ `-${ i % 6 }s` }
-							repeatCount="indefinite"
-							path={ `M ${ a.x } ${ a.y } L ${ b.x } ${ b.y }` }
-						/>
-					</circle>
-				) ) }
+				edges
+					.filter( ( _edge, i ) => i % Math.max( 1, Math.floor( edges.length / 60 ) ) === 0 )
+					.map( ( { key, a, b }, i ) => (
+						<circle key={ `t-${ key }` } r={ 16 } className="discover-network-landing__traffic">
+							<animateMotion
+								dur={ `${ 3 + ( i % 5 ) }s` }
+								begin={ `-${ i % 6 }s` }
+								repeatCount="indefinite"
+								path={ `M ${ a.x } ${ a.y } L ${ b.x } ${ b.y }` }
+							/>
+						</circle>
+					) ) }
 			{ blaze && (
 				<g className="discover-network-landing__blaze">
 					<line x1={ blaze.a.x } y1={ blaze.a.y } x2={ blaze.b.x } y2={ blaze.b.y } />
@@ -198,10 +200,12 @@ export function JoinNetwork() {
 			<section className="discover-network-landing__hero">
 				{ data && <MiniMap snapshot={ data } /> }
 				<div className="discover-network-landing__hero-copy">
-					<h1>{ translate( 'Plug your site into the WordPress.com network' ) }</h1>
+					<h1>
+						{ translate( 'Get found by readers who already care about what you\u00A0write' ) }
+					</h1>
 					<p className="discover-network-landing__lede">
 						{ translate(
-							'Every site on WordPress.com is connected to others who write about the same things. Readers follow pathways from one site to the next, so your writing is found by people who already care about it.'
+							'Plug your site into the WordPress.com network. Every site on it is connected to others who write about the same things, and readers follow pathways from one site to the next, so your writing reaches people who are already looking for\u00A0it.'
 						) }
 					</p>
 					<div className="discover-network-landing__actions">
@@ -334,10 +338,10 @@ export function JoinNetwork() {
 					<Button
 						variant="secondary"
 						__next40pxDefaultSize
-						href="/jetpack/connect"
-						onClick={ () => track( 'jetpack_connect' ) }
+						href="/start"
+						onClick={ () => track( 'signup_footer' ) }
 					>
-						{ translate( 'Connect with Jetpack' ) }
+						{ translate( 'Start a new site' ) }
 					</Button>
 				</div>
 			</section>

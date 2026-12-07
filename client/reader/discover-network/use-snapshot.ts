@@ -8,7 +8,7 @@ const loadSnapshot = async (): Promise< NetworkSnapshot > => {
 
 export function useNetworkSnapshot() {
 	return useQuery( {
-		queryKey: [ 'reader', 'discover-network', 'snapshot', 'v3' ],
+		queryKey: [ 'reader', 'discover-network', 'snapshot', 'v4' ],
 		queryFn: loadSnapshot,
 		staleTime: Infinity,
 	} );

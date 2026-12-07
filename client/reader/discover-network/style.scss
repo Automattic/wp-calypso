@@ -634,6 +634,18 @@
 		justify-content: center;
 	}
 
+	.components-button.is-secondary {
+		background: transparent;
+		box-shadow: inset 0 0 0 1px var( --color-text-inverted );
+		color: var( --color-text-inverted );
+
+		&:hover {
+			background: transparent;
+			box-shadow: inset 0 0 0 2px var( --color-text-inverted );
+			color: var( --color-text-inverted );
+		}
+	}
+
 	p {
 		margin-block-end: 24px !important;
 		opacity: 0.8;
@@ -838,6 +850,11 @@
 		overflow: hidden;
 		text-overflow: ellipsis;
 		white-space: nowrap;
+	}
+
+	.components-button.discover-network__blaze-close {
+		min-inline-size: 26px;
+		padding: 0;
 	}
 
 	.components-button {
