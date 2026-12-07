@@ -72,6 +72,7 @@ import { isPlaygroundStoreRun, isPlaygroundStoreVisit } from '../../../utils/pla
 import {
 	getPreselectedPlan,
 	getPreselectedStorageAddOn,
+	isPreselectedFreePlan,
 	shouldSkipPlansStep,
 } from '../../../utils/preselected-plan';
 import { stepsWithRequiredLogin } from '../../../utils/steps-with-required-login';
@@ -705,7 +706,9 @@ const onboarding: FlowV2< typeof initialize > = {
 				return navigate( 'create-site', undefined, false );
 			}
 
-			if ( ! shouldSkipPlans ) {
+			// A domain that needs a paid plan can't stay on a preselected Free plan, so the grid
+			// asks for one, with Free hidden.
+			if ( ! shouldSkipPlans || ( requiresPaidPlan && isPreselectedFreePlan( queryParams ) ) ) {
 				return navigate( 'plans' );
 			}
 
@@ -738,6 +741,14 @@ const onboarding: FlowV2< typeof initialize > = {
 					setDomainCartItem( providedDependencies.domainItem as MinimalRequestCartProduct );
 					setDomainCartItems( providedDependencies.domainCart as MinimalRequestCartProduct[] );
 					setSignupDomainOrigin( providedDependencies.signupDomainOrigin as string );
+
+					// The visitor upgraded from a preselected Free plan in the paid-domain dialog.
+					if ( providedDependencies.planCartItem ) {
+						setPlanCartItem( providedDependencies.planCartItem as MinimalRequestCartProduct );
+						setSignupCompleteFlowName( flowName );
+
+						return navigate( 'create-site', undefined, false );
+					}
 
 					return navigateAfterDomain( {
 						requiresPaidPlan: isConnectedDomainMove(
@@ -1170,7 +1181,7 @@ const onboarding: FlowV2< typeof initialize > = {
 				const preselectedPlan = getPreselectedPlan( query );
 				const storageAddOn = getPreselectedStorageAddOn( query );
 
-				if ( preselectedPlan ) {
+				if ( preselectedPlan && ! isPreselectedFreePlan( query ) ) {
 					setPlanCartItem( { product_slug: preselectedPlan } );
 				}
 

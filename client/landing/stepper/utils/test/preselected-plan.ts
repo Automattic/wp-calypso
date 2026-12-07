@@ -4,10 +4,15 @@
 import {
 	PLAN_ECOMMERCE,
 	PLAN_ECOMMERCE_2_YEARS,
+	PLAN_FREE,
 	PLAN_HOSTING_TRIAL_MONTHLY,
 } from '@automattic/calypso-products';
 import { NEW_HOSTED_SITE_FLOW } from '@automattic/onboarding';
-import { getPreselectedPlan, shouldSkipPlansStep } from '../preselected-plan';
+import {
+	getPreselectedPlan,
+	isPreselectedFreePlan,
+	shouldSkipPlansStep,
+} from '../preselected-plan';
 import type { MinimalRequestCartProduct } from '@automattic/shopping-cart';
 
 const inCart = ( productSlug: string ) =>
@@ -59,6 +64,33 @@ describe( 'shouldSkipPlansStep', () => {
 				NEW_HOSTED_SITE_FLOW
 			)
 		).toBe( false );
+	} );
+} );
+
+describe( 'a preselected Free plan', () => {
+	const query = new URLSearchParams( { plan: PLAN_FREE } );
+
+	it( 'is accepted by onboarding', () => {
+		expect( getPreselectedPlan( query ) ).toBe( PLAN_FREE );
+		expect( isPreselectedFreePlan( query ) ).toBe( true );
+	} );
+
+	// Free never enters the cart: any plan there sends site creation to checkout.
+	it( 'skips the plans step while the cart holds no plan', () => {
+		expect( shouldSkipPlansStep( query, null ) ).toBe( true );
+	} );
+
+	it( 'does not skip when the cart holds a paid plan', () => {
+		expect( shouldSkipPlansStep( query, inCart( 'personal-bundle' ) ) ).toBe( false );
+	} );
+
+	it( 'keeps new-hosted-site on its own rule', () => {
+		expect( isPreselectedFreePlan( query, NEW_HOSTED_SITE_FLOW ) ).toBe( false );
+		expect( shouldSkipPlansStep( query, null, NEW_HOSTED_SITE_FLOW ) ).toBe( false );
+	} );
+
+	it( 'is not reported for a paid plan', () => {
+		expect( isPreselectedFreePlan( new URLSearchParams( 'plan=personal-bundle' ) ) ).toBe( false );
 	} );
 } );
 

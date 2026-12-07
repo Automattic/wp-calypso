@@ -5,6 +5,7 @@ import {
 	PLAN_BUSINESS_MONTHLY,
 	PLAN_ECOMMERCE,
 	PLAN_ECOMMERCE_MONTHLY,
+	PLAN_FREE,
 	PLAN_PERSONAL,
 	PLAN_PERSONAL_2_YEARS,
 	PLAN_PERSONAL_3_YEARS,
@@ -65,13 +66,16 @@ export const REDIRECTED_FLOWS: readonly string[] = [
 	PLANS_FIRST_FLOW,
 	IMPORT_FLOW,
 ];
-export type PreselectablePlan = ( typeof REDIRECTED_PLAN_FLOWS )[ RedirectedPlanFlow ];
+export type PreselectablePlan =
+	( typeof REDIRECTED_PLAN_FLOWS )[ RedirectedPlanFlow ] | typeof PLAN_FREE;
 
-// Plans onboarding will preselect on request. Today exactly what the redirected flows sold;
-// widening it is a deliberate act, because anything here is selectable by typing a URL.
-const PRESELECTABLE_PLANS: ReadonlySet< string > = new Set(
-	Object.values( REDIRECTED_PLAN_FLOWS )
-);
+// Plans onboarding will preselect on request: what the redirected flows sold, plus Free for
+// pricing-grid links that skip the plans step. Widening it is a deliberate act, because
+// anything here is selectable by typing a URL.
+const PRESELECTABLE_PLANS: ReadonlySet< string > = new Set( [
+	...Object.values( REDIRECTED_PLAN_FLOWS ),
+	PLAN_FREE,
+] );
 
 /**
  * Whether onboarding will preselect a plan on request.

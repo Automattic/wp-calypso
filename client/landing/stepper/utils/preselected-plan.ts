@@ -2,6 +2,7 @@ import {
 	isDotComPlan,
 	isFreeHostingTrial,
 	PLAN_ECOMMERCE,
+	PLAN_FREE,
 	PRODUCT_1GB_SPACE,
 } from '@automattic/calypso-products';
 import { AddOns } from '@automattic/data-stores';
@@ -95,5 +96,18 @@ export function shouldSkipPlansStep(
 ): boolean {
 	const plan = getPreselectedPlan( query, flow );
 
+	// Free never enters the cart, since any plan there sends site creation to checkout.
+	if ( isPreselectedFreePlan( query, flow ) ) {
+		return ! planCartItem;
+	}
+
 	return !! plan && planCartItem?.product_slug === plan;
+}
+
+/**
+ * Whether onboarding was asked to preselect Free. The new-hosted-site flow keeps its own
+ * handling of `?plan=`, which never treats Free specially.
+ */
+export function isPreselectedFreePlan( query: URLSearchParams, flow?: string ): boolean {
+	return flow !== NEW_HOSTED_SITE_FLOW && getPreselectedPlan( query, flow ) === PLAN_FREE;
 }
