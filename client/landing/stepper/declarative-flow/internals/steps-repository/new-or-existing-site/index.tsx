@@ -8,6 +8,8 @@ import {
 	HUNDRED_YEAR_PLAN_FLOW,
 	StepContainer,
 	DOMAIN_FLOW,
+	EDUCATION_FLOW,
+	STUDENT_FLOW,
 	Step,
 } from '@automattic/onboarding';
 import { Icon } from '@wordpress/components';
@@ -85,6 +87,28 @@ const useIntentsForFlow = ( flowName: string ): NewOrExistingSiteIntent[] => {
 					actionText: translate( 'Start a new site' ),
 				},
 			];
+		case EDUCATION_FLOW:
+		case STUDENT_FLOW:
+			return [
+				{
+					key: 'new-site',
+					title: translate( 'A new site' ),
+					description: <p>{ translate( 'Pick a domain name and start a new site.' ) }</p>,
+					icon: <NewSiteIcon />,
+					value: 'new-site',
+					actionText: translate( 'Create a new site' ),
+				},
+				{
+					key: 'existing-site',
+					title: translate( 'One of my free sites' ),
+					description: (
+						<p>{ translate( 'Upgrade a free site you already have to the Student plan.' ) }</p>
+					),
+					icon: <WordPressLogo size={ 24 } />,
+					value: 'existing-site',
+					actionText: translate( 'Select a site' ),
+				},
+			];
 		case DOMAIN_FLOW: {
 			const options = [
 				{
@@ -157,6 +181,9 @@ const NewOrExistingSiteStep: StepType< { submits: { newExistingSiteChoice: Choic
 					return translate( 'Start your legacy' );
 				case DOMAIN_FLOW:
 					return translate( 'Choose how to use your domain' );
+				case EDUCATION_FLOW:
+				case STUDENT_FLOW:
+					return translate( 'Where do you want the Student plan?' );
 				default:
 					return null;
 			}

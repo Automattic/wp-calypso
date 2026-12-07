@@ -42,7 +42,7 @@ const siteSettingsPHPRoute = createRoute( {
 		}
 	},
 } ).lazy( () =>
-	import( '../sites/settings-php' ).then( ( d ) =>
+	import( '../app-dotcom/routes/sites/site/settings/php' ).then( ( d ) =>
 		createLazyRoute( 'site-settings-php' )( {
 			component: () => <d.default siteSlug={ siteRoute.useParams().siteSlug } />,
 		} )
@@ -51,6 +51,8 @@ const siteSettingsPHPRoute = createRoute( {
 ```
 
 TanStack's `queryClient.ensureQueryData` checks if data is already cached before fetching, improving performance by avoiding unnecessary requests.
+
+`ensureQueryData` returns the cached data without applying `select`, which only runs in `useQuery` and `useSuspenseQuery`. A truthiness check on it still compiles: `ensureQueryData( isAutomatticianQuery() )` resolves to the teams response, which is always truthy. To decide outside React, apply the selector yourself, as `fetchIsAutomattician()` does.
 
 ### Component-level queries
 
@@ -66,7 +68,5 @@ const { data: currentVersion } = useSuspenseQuery( {
 as well as data that are specific to a component that you want to load dynamically:
 
 ```typescript
-const { data: siteContentSummary, isLoading } = useQuery(
-	siteResetContentSummaryQuery( site.ID )
-);
+const { data: siteContentSummary, isLoading } = useQuery( siteResetContentSummaryQuery( site.ID ) );
 ```

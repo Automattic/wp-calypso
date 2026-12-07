@@ -85,8 +85,8 @@ const AutomatedCopySite: Step = function AutomatedCopySite( { navigation } ) {
 							path: `/sites/${ site.ID }/copy-from-site`,
 							apiNamespace: 'wpcom/v2',
 						} )
-						.catch( () => {
-							throw new Error( __( 'Error copying site' ) );
+						.catch( ( error: unknown ) => {
+							throw new Error( __( 'Error copying site' ), { cause: error } );
 						} );
 					if ( initialization.status === 'failed' ) {
 						recordTransferFailure( {

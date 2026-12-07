@@ -4,8 +4,12 @@ import { formatNumber } from '@automattic/number-formatters';
 import { useSuspenseQuery, useMutation } from '@tanstack/react-query';
 import { Icon, __experimentalVStack as VStack, ToggleControl } from '@wordpress/components';
 import { __, _n, sprintf } from '@wordpress/i18n';
-import { seen, pencil, notAllowed, connection, globe } from '@wordpress/icons';
-import { getOverridesToMatch, groupIntentKey } from '../../../me/mcp/group-intents';
+import { seen, pencil, notAllowed, globe } from '@wordpress/icons';
+import {
+	getOrdinaryTools,
+	getOverridesToMatch,
+	groupIntentKey,
+} from '../../../me/mcp/group-intents';
 import { useMcpTracksAudienceProps } from '../../../me/mcp/tracks';
 import {
 	getAccountMcpAbilities,
@@ -22,8 +26,8 @@ import { PageHeader } from '../../components/page-header';
 import PageLayout from '../../components/page-layout';
 import RouterLinkSummaryButton from '../../components/router-link-summary-button';
 import { SectionHeader } from '../../components/section-header';
-import McpApprovalBypassControl from './approval-bypass';
 import { isWriteTool } from './categories';
+import McpConnectCard from './connect-card';
 
 import './style.scss';
 
@@ -48,7 +52,7 @@ function getReadBadge( tools: Array< [ string, McpAbility ] > ) {
 		return { text: __( 'All enabled' ), intent: 'stable' as const };
 	}
 	if ( enabledCount === 0 ) {
-		return { text: __( 'None enabled' ), intent: 'draft' as const };
+		return { text: __( 'None enabled' ), intent: 'none' as const };
 	}
 	return {
 		/* translators: %1$d is the number of enabled tools, %2$d is the total number of tools */
@@ -66,7 +70,7 @@ function getWriteBadge( tools: Array< [ string, McpAbility ] > ) {
 		return { text: __( 'All enabled' ), intent: 'stable' as const };
 	}
 	if ( enabledCount === 0 ) {
-		return { text: __( 'Disabled' ), intent: 'draft' as const };
+		return { text: __( 'Disabled' ), intent: 'none' as const };
 	}
 	return {
 		/* translators: %1$d is the number of enabled tools, %2$d is the total number of tools */
@@ -103,7 +107,7 @@ function McpComponent() {
 					),
 					intent: 'low' as const,
 				}
-			: { text: __( 'No exceptions' ), intent: 'draft' as const };
+			: { text: __( 'No exceptions' ), intent: 'none' as const };
 
 	const addSiteBadge =
 		enabledSiteIds.length > 0
@@ -115,7 +119,7 @@ function McpComponent() {
 					),
 					intent: 'stable' as const,
 				}
-			: { text: __( 'No sites added' ), intent: 'draft' as const };
+			: { text: __( 'No sites added' ), intent: 'none' as const };
 
 	const readBadge = getReadBadge( readTools );
 	const writeBadge = getWriteBadge( writeTools );
@@ -127,9 +131,14 @@ function McpComponent() {
 		} )
 	);
 
-	const handleMcpToggle = ( enabled: boolean ) => {
-		const overrides = getOverridesToMatch( Object.entries( mcpAbilities ), enabled ) as
-			Record< string, boolean > | undefined;
+	const handleMcpToggle = ( enabled: boolean, source: 'toggle' | 'connect_notice' = 'toggle' ) => {
+		// Turning access on leaves opt-in tools alone. Turning it off includes them:
+		// the server keeps an explicit per-tool choice until it's overwritten.
+		const tools = Object.entries( mcpAbilities );
+		const overrides = getOverridesToMatch(
+			enabled ? getOrdinaryTools( tools ) : tools,
+			enabled
+		) as Record< string, boolean > | undefined;
 
 		const groupIntents: Record< string, boolean > = { read: enabled, write: enabled };
 		if ( ! enabled ) {
@@ -151,6 +160,7 @@ function McpComponent() {
 					recordTracksEvent( 'calypso_dashboard_mcp_account_toggled', {
 						...tracksAudienceProps,
 						enabled,
+						source,
 					} );
 				},
 			}
@@ -168,7 +178,7 @@ function McpComponent() {
 				<PageHeader
 					title={ __( 'AI and MCP' ) }
 					description={ __(
-						'Control how AI assistants interact with your WordPress.com account and sites.'
+						'Control how external AI agents interact with your WordPress.com account and sites.'
 					) }
 					prefix={ <Breadcrumbs length={ 2 } /> }
 				/>
@@ -178,79 +188,71 @@ function McpComponent() {
 				eventName="calypso_dashboard_mcp_view"
 				properties={ tracksAudienceProps }
 			/>
-			<VStack spacing={ 4 }>
-				<Card className="mcp-preferences__access-card">
-					<CardBody>
-						<VStack spacing={ 4 }>
-							<SectionHeader
-								level={ 3 }
-								title={ __( 'External AI agent access' ) }
-								description={ __(
-									'Allow external AI agents to access your WordPress.com account and sites via MCP.'
-								) }
-							/>
-							<ToggleControl
-								__nextHasNoMarginBottom
-								checked={ mcpEnabled }
-								disabled={ mutation.isPending }
-								label={ __( 'Enable MCP access' ) }
-								onChange={ handleMcpToggle }
-							/>
-						</VStack>
-					</CardBody>
-
-					{ mcpEnabled && (
-						<>
-							<CardDivider />
-							<RouterLinkSummaryButton
-								to="/me/preferences/mcp/read"
-								density="medium"
-								title={ __( 'Read' ) }
-								decoration={ <Icon icon={ seen } size={ 24 } /> }
-								badges={ [ readBadge ] }
-							/>
-							<RouterLinkSummaryButton
-								to="/me/preferences/mcp/write"
-								density="medium"
-								title={ __( 'Write' ) }
-								decoration={ <Icon icon={ pencil } size={ 24 } /> }
-								badges={ [ writeBadge ] }
-							/>
-							<RouterLinkSummaryButton
-								to="/me/preferences/mcp/mcp-sites"
-								density="medium"
-								title={ __( 'Site exceptions' ) }
-								decoration={ <Icon icon={ notAllowed } size={ 24 } /> }
-								badges={ [ exceptionBadge ] }
-							/>
-							{ userSettings?.mcp_approval_bypass && (
-								<McpApprovalBypassControl approvalBypass={ userSettings.mcp_approval_bypass } />
+			<McpConnectCard
+				mcpEnabled={ mcpEnabled }
+				addedSiteCount={ enabledSiteIds.length }
+				onTurnOn={ () => handleMcpToggle( true, 'connect_notice' ) }
+				isTurningOn={ mutation.isPending }
+			/>
+			<Card className="mcp-preferences__access-card">
+				<CardBody>
+					<VStack spacing={ 4 }>
+						<SectionHeader
+							level={ 3 }
+							title={ __( 'External AI agent access' ) }
+							description={ __(
+								'Allow external AI agents to access your WordPress.com account and sites via MCP.'
 							) }
-						</>
-					) }
-					{ ! mcpEnabled && (
-						<>
-							<CardDivider />
-							<RouterLinkSummaryButton
-								to="/me/preferences/mcp/mcp-sites"
-								density="medium"
-								title={ __( 'Add to specific sites' ) }
-								decoration={ <Icon icon={ globe } size={ 24 } /> }
-								badges={ [ addSiteBadge ] }
-							/>
-						</>
-					) }
-				</Card>
+						/>
+						<ToggleControl
+							__nextHasNoMarginBottom
+							checked={ mcpEnabled }
+							disabled={ mutation.isPending }
+							label={ __( 'Enable MCP access' ) }
+							onChange={ ( checked ) => handleMcpToggle( checked ) }
+						/>
+					</VStack>
+				</CardBody>
 
 				{ mcpEnabled && (
-					<RouterLinkSummaryButton
-						to="/me/preferences/mcp/setup"
-						title={ __( 'Connect external AI assistant' ) }
-						description={ __( 'Get instructions for connecting your external AI assistant.' ) }
-						decoration={ <Icon icon={ connection } size={ 24 } /> }
-					/>
+					<>
+						<CardDivider />
+						<RouterLinkSummaryButton
+							to="/me/preferences/mcp/read"
+							density="medium"
+							title={ __( 'Read' ) }
+							decoration={ <Icon icon={ seen } size={ 24 } /> }
+							badges={ [ readBadge ] }
+						/>
+						<RouterLinkSummaryButton
+							to="/me/preferences/mcp/write"
+							density="medium"
+							title={ __( 'Write' ) }
+							decoration={ <Icon icon={ pencil } size={ 24 } /> }
+							badges={ [ writeBadge ] }
+						/>
+						<RouterLinkSummaryButton
+							to="/me/preferences/mcp/mcp-sites"
+							density="medium"
+							title={ __( 'Site exceptions' ) }
+							decoration={ <Icon icon={ notAllowed } size={ 24 } /> }
+							badges={ [ exceptionBadge ] }
+						/>
+					</>
 				) }
-			</VStack>
+				{ ! mcpEnabled && (
+					<>
+						<CardDivider />
+						<RouterLinkSummaryButton
+							to="/me/preferences/mcp/mcp-sites"
+							density="medium"
+							title={ __( 'Add to specific sites' ) }
+							decoration={ <Icon icon={ globe } size={ 24 } /> }
+							badges={ [ addSiteBadge ] }
+						/>
+					</>
+				) }
+			</Card>
 		</PageLayout>
 	);
 }

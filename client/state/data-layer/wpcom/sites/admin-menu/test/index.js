@@ -1,7 +1,8 @@
 /**
- * @jest-environment jsdom
+ * @vitest-environment jsdom
  */
 
+import { vi } from 'vitest';
 import { addQueryArgs } from 'calypso/lib/url';
 import { requestAdminMenu, receiveAdminMenu } from 'calypso/state/admin-menu/actions';
 import { http } from 'calypso/state/data-layer/wpcom-http/actions';
@@ -32,7 +33,7 @@ describe( 'handlers', () => {
 	} );
 
 	test( 'should create correct success action on fetch success', () => {
-		const dispatch = jest.fn();
+		const dispatch = vi.fn();
 		const menuData = {};
 		const action = receiveAdminMenu( 73738, menuData );
 		handleSuccess( { siteId: 73738 }, menuData )( dispatch, getState );
@@ -40,8 +41,36 @@ describe( 'handlers', () => {
 		expect( dispatch ).toHaveBeenCalledWith( expect.objectContaining( action ) );
 	} );
 
+	test( 'should keep dashboard URLs and pin them', () => {
+		const dispatch = vi.fn();
+		const menu = [
+			{
+				slug: 'hosting',
+				title: 'Hosting',
+				type: 'menu-item',
+				url: 'https://my.wordpress.com/sites/example.wordpress.com',
+			},
+			{
+				slug: 'lookalike',
+				title: 'Lookalike',
+				type: 'menu-item',
+				url: 'https://my.wordpress.com.example.com/sites/example.wordpress.com',
+			},
+		];
+
+		handleSuccess( { siteId: 73738 }, menu )( dispatch, getState );
+
+		const [ hosting, lookalike ] = dispatch.mock.calls[ 0 ][ 0 ].menu;
+		expect( hosting ).toMatchObject( {
+			url: 'https://my.wordpress.com/sites/example.wordpress.com',
+			group_id: null,
+			reassignable: false,
+		} );
+		expect( lookalike.url ).toBe( '' );
+	} );
+
 	test( 'should sanitize menu URLs', () => {
-		const dispatch = jest.fn();
+		const dispatch = vi.fn();
 		const unsafeMenu = [
 			{
 				icon: 'dashicons-warning',
@@ -101,8 +130,119 @@ describe( 'handlers', () => {
 		expect( dispatch ).toHaveBeenCalledWith( expect.objectContaining( action ) );
 	} );
 
+	test( 'should drop menu item fields the sidebar does not use', () => {
+		const dispatch = vi.fn();
+		const unexpectedFields = {
+			HREF: 'javascript:alert(document.domain)',
+			link: 'https://evil.example/',
+			style: { color: 'red' },
+			onClick: 'alert(1)',
+			dangerouslySetInnerHTML: { __html: '<img src=x onerror=alert(1)>' },
+		};
+		const menu = [
+			{
+				...unexpectedFields,
+				icon: 'dashicons-admin-post',
+				slug: 'posts',
+				title: 'Posts',
+				type: 'menu-item',
+				url: '/posts/example.wordpress.com',
+				count: 2,
+				badge: 'New',
+				inlineText: 'Premium',
+				inlineIcon: 'dashicons-star-filled',
+				itemId: 'core:core:-:edit.php',
+				source: 'core',
+				default_weight: 5,
+				reassignable: true,
+				group_id: null,
+				signal: {
+					...unexpectedFields,
+					count: 2,
+					numeric_badge: null,
+					badge: null,
+					inline_text: null,
+					inline_icon: null,
+					attention: true,
+				},
+				children: [
+					{
+						...unexpectedFields,
+						parent: 'posts',
+						slug: 'all-posts',
+						title: 'All Posts',
+						type: 'submenu-item',
+						url: '/posts/example.wordpress.com',
+						children: [ { slug: 'grandchild', type: 'submenu-item' } ],
+					},
+				],
+			},
+		];
+
+		handleSuccess( { siteId: 73738 }, menu )( dispatch, getState );
+
+		const [ posts ] = dispatch.mock.calls[ 0 ][ 0 ].menu;
+		expect( posts ).toEqual( {
+			icon: 'dashicons-admin-post',
+			slug: 'posts',
+			title: 'Posts',
+			type: 'menu-item',
+			url: '/posts/example.wordpress.com',
+			count: 2,
+			badge: 'New',
+			inlineText: 'Premium',
+			inlineIcon: 'dashicons-star-filled',
+			itemId: 'core:core:-:edit.php',
+			source: 'core',
+			default_weight: 5,
+			reassignable: true,
+			group_id: null,
+			signal: {
+				count: 2,
+				numeric_badge: null,
+				badge: null,
+				inline_text: null,
+				inline_icon: null,
+				attention: true,
+			},
+			children: [
+				{
+					parent: 'posts',
+					slug: 'all-posts',
+					title: 'All Posts',
+					type: 'submenu-item',
+					url: '/posts/example.wordpress.com',
+				},
+			],
+		} );
+	} );
+
+	test( 'should drop menu item fields with unexpected types', () => {
+		const dispatch = vi.fn();
+		const menu = [
+			{
+				slug: 'posts',
+				title: { $$typeof: 'react.element' },
+				type: 'menu-item',
+				url: [ '/posts/example.wordpress.com' ],
+				count: '2',
+				reassignable: 'true',
+				signal: [ 'attention' ],
+				children: 'not-an-array',
+			},
+			'not-an-item',
+		];
+
+		handleSuccess( { siteId: 73738 }, menu )( dispatch, getState );
+
+		expect( dispatch.mock.calls[ 0 ][ 0 ].menu ).toEqual( [
+			{ slug: 'posts', type: 'menu-item', url: '' },
+			null,
+		] );
+	} );
+
 	test( 'should normalize WordPress.com admin shell links', () => {
-		const dispatch = jest.fn();
+		const dispatch = vi.fn();
 		const menu = [
 			{
 				icon: 'dashicons-admin-home',

@@ -1,12 +1,15 @@
 import {
-	CREDITS_LOW_BALANCE,
 	CREDITS_UPGRADE_SOURCE,
 	getCreditsCtaType,
 	getCreditsNoticeMessage,
 	getCreditsPurchaseAction,
 	getCreditsPurchaseLink,
 	getCreditsPurchaseOptions,
+	getCreditsTopUpsNotice,
 	getTopUpCreditsLeft,
+	getTopUpPurchaseLink,
+	isCreditsLow,
+	isCreditsOnTopUps,
 	parseCreditsAccess,
 	parseLiveCreditsStatus,
 } from '@automattic/agents-manager';
@@ -47,11 +50,11 @@ type PaidCreditsStatus = Extract< CreditsStatus, { plan: 'paid' } >;
 
 type SiteCreditsLevel = 'out' | 'low';
 
-export function getSiteCreditsLevel( remaining: number ): SiteCreditsLevel | null {
-	if ( remaining === 0 ) {
+export function getSiteCreditsLevel( status: PaidCreditsStatus ): SiteCreditsLevel | null {
+	if ( status.remaining === 0 ) {
 		return 'out';
 	}
-	return remaining < CREDITS_LOW_BALANCE ? 'low' : null;
+	return isCreditsLow( status ) ? 'low' : null;
 }
 
 const CREDITS_STATE_BY_LEVEL = { out: 'zero', low: 'low' } as const;
@@ -86,13 +89,18 @@ function getSiteCreditsBlogId(): number | null {
 	return getImageStudioSiteType() === 'jetpack' ? null : getImageStudioBlogId();
 }
 
-/** The link carries the session the click event sends as `ai_session_id`. */
-function getSitePurchaseLink( status: PaidCreditsStatus, blogId: number ) {
-	return getCreditsPurchaseLink(
-		status,
-		blogId,
-		getImageStudioSiteType() === 'simple',
-		getSessionId()
+/** The links carry the session the click event sends as `ai_session_id`. */
+function getSitePurchaseOptions(
+	status: PaidCreditsStatus,
+	blogId: number,
+	access: CreditsAccess | undefined
+) {
+	const isSimpleSite = getImageStudioSiteType() === 'simple';
+	const sessionId = getSessionId();
+	return getCreditsPurchaseOptions(
+		getCreditsPurchaseLink( status, blogId, isSimpleSite, sessionId ),
+		getTopUpPurchaseLink( blogId, isSimpleSite, sessionId ),
+		access
 	);
 }
 
@@ -140,6 +148,8 @@ export interface AiCreditsState {
 		status: CreditsStatus;
 		/** Upgrade or Add credits, by the site's plan. Its click joins the notice's events. */
 		action?: CreditsPurchaseAction;
+		/** Add credits, after Upgrade. */
+		secondaryAction?: CreditsPurchaseAction;
 		/** Shown instead of that button to people who can't buy it. */
 		purchaseHint?: string;
 		isOpen: boolean;
@@ -170,6 +180,7 @@ export function useAiCredits( {
 	const [ status, setStatus ] = useState< PaidCreditsStatus | null >( null );
 	const [ isLoading, setIsLoading ] = useState( blogId !== null && ! isRequestSkipped );
 	const [ isLowNoticeDismissed, setIsLowNoticeDismissed ] = useState( false );
+	const [ isTopUpsNoticeDismissed, setIsTopUpsNoticeDismissed ] = useState( false );
 	const [ isMeterOpen, setIsMeterOpen ] = useState( false );
 	// Only a credits check says who may buy; a turn's balance doesn't.
 	const [ access, setAccess ] = useState< CreditsAccess >();
@@ -204,10 +215,7 @@ export function useAiCredits( {
 			if ( blogId === null ) {
 				return;
 			}
-			const purchaseOptions = getCreditsPurchaseOptions(
-				getSitePurchaseLink( next, blogId ),
-				accessRef.current
-			);
+			const purchaseOptions = getSitePurchaseOptions( next, blogId, accessRef.current );
 			trackImageStudioUpgradeNoticeShown( {
 				mode,
 				trigger,
@@ -254,7 +262,7 @@ export function useAiCredits( {
 				return false;
 			}
 			latestStatus.current = next;
-			const level = getSiteCreditsLevel( next.remaining );
+			const level = getSiteCreditsLevel( next );
 			// A known balance running out opens the meter's details once. The first read stays quiet.
 			if ( level === 'out' && shown.current.level !== undefined && shown.current.level !== 'out' ) {
 				openMeter( next, level, 'exhausted' );
@@ -356,30 +364,68 @@ export function useAiCredits( {
 		}
 	} );
 
-	const level = status ? getSiteCreditsLevel( status.remaining ) : null;
-	const { purchaseUrl, purchaseKind, askToUpgrade, purchaseHint } = getCreditsPurchaseOptions(
-		status && blogId !== null ? getSitePurchaseLink( status, blogId ) : undefined,
-		access
-	);
+	const level = status ? getSiteCreditsLevel( status ) : null;
+	const { purchaseUrl, purchaseKind, topUpUrl, askToUpgrade, purchaseHint } =
+		status && blogId !== null ? getSitePurchaseOptions( status, blogId, access ) : {};
 	const purchaseAction = useMemo(
 		() => getCreditsPurchaseAction( { purchaseUrl, purchaseKind } ),
 		[ purchaseUrl, purchaseKind ]
+	);
+	const topUpAction = useMemo(
+		() => getCreditsPurchaseAction( { purchaseUrl: topUpUrl, purchaseKind: 'top_up' } ),
+		[ topUpUrl ]
 	);
 	const isNoticeHidden = level === 'low' && isLowNoticeDismissed;
 
 	// One handler for the notice and the credits popover; `trigger` says which showed the
 	// link. A popover click can report `state: ok`, since the popover opens on a healthy balance.
-	const trackUpgradeClick = useEvent( ( trigger: UpgradeLinkTrigger ) => {
-		// Callers pass it only with a link; this narrows the types.
-		if ( ! status || ! purchaseKind ) {
-			return;
+	const trackUpgradeClick = useEvent(
+		( trigger: UpgradeLinkTrigger, ctaPosition: 'primary' | 'secondary' = 'primary' ) => {
+			const kind = ctaPosition === 'secondary' ? 'top_up' : purchaseKind;
+			// Callers pass it only with a link; this narrows the types.
+			if ( ! status || ! kind ) {
+				return;
+			}
+			trackImageStudioUpgradeNoticeClick( {
+				mode,
+				trigger,
+				ctaPosition,
+				...getNoticeCredits( status, level, { purchaseKind: kind } ),
+			} );
 		}
-		trackImageStudioUpgradeNoticeClick( {
-			mode,
-			trigger,
-			...getNoticeCredits( status, level, { purchaseKind } ),
-		} );
-	} );
+	);
+
+	// The notices' button. A click records what brought the balance to its current level.
+	const noticeAction = useMemo(
+		() =>
+			purchaseAction && {
+				...purchaseAction,
+				onClick: () => trackUpgradeClick( shown.current.trigger ),
+			},
+		[ purchaseAction, trackUpgradeClick ]
+	);
+	const noticeTopUpAction = useMemo(
+		() =>
+			topUpAction && {
+				...topUpAction,
+				onClick: () => trackUpgradeClick( shown.current.trigger, 'secondary' ),
+			},
+		[ topUpAction, trackUpgradeClick ]
+	);
+
+	// Only without a level, so a low balance keeps its own notice and no notice event fires.
+	const topUpsNotice = useMemo( () => {
+		if ( ! status || level || isTopUpsNoticeDismissed || ! isCreditsOnTopUps( status ) ) {
+			return undefined;
+		}
+		return getCreditsTopUpsNotice(
+			status.remaining,
+			askToUpgrade,
+			noticeAction,
+			noticeTopUpAction,
+			() => setIsTopUpsNoticeDismissed( true )
+		);
+	}, [ status, level, isTopUpsNoticeDismissed, askToUpgrade, noticeAction, noticeTopUpAction ] );
 
 	const beforeSubmit = useEvent( () => {
 		if ( ! status || level !== 'out' ) {
@@ -413,6 +459,10 @@ export function useAiCredits( {
 							...purchaseAction,
 							onClick: () => trackUpgradeClick( 'popover' ),
 						},
+						secondaryAction: topUpAction && {
+							...topUpAction,
+							onClick: () => trackUpgradeClick( 'popover', 'secondary' ),
+						},
 						purchaseHint,
 						isOpen: isMeterOpen,
 						onToggle: toggleMeter,
@@ -425,20 +475,22 @@ export function useAiCredits( {
 							message: getCreditsNoticeMessage( level, status.remaining, askToUpgrade ),
 							dismissible: level === 'low',
 							onDismiss: () => setIsLowNoticeDismissed( true ),
-							action: purchaseAction && {
-								...purchaseAction,
-								onClick: () => trackUpgradeClick( shown.current.trigger ),
-							},
+							action: noticeAction,
+							secondaryAction: noticeTopUpAction,
 						}
-					: undefined,
+					: topUpsNotice,
 		} ),
 		[
 			status,
 			level,
 			purchaseAction,
+			topUpAction,
 			askToUpgrade,
 			purchaseHint,
 			isNoticeHidden,
+			noticeAction,
+			noticeTopUpAction,
+			topUpsNotice,
 			isMeterOpen,
 			isLoading,
 			onTaskUpdate,

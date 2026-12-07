@@ -1,5 +1,4 @@
 import fs from 'fs';
-import FormData from 'form-data';
 import { handleActiveThrottles, recordThrottle } from './lib/throttle-flags';
 import { SecretsManager } from './secrets';
 import {
@@ -58,7 +57,7 @@ import type {
 /**
  * Specifies the version of WordPress.com REST API.
  */
-type EndpointVersions = '1' | '1.1' | '1.2' | '1.3' | '1.4' | '2';
+type EndpointVersions = '1' | '1.1' | '1.2' | '1.3' | '1.4' | '2' | '3';
 type EndpointNamespace = 'rest' | 'wpcom' | 'wp';
 
 /**
@@ -206,7 +205,7 @@ export class RestAPIClient {
 			return JSON.parse( responseBody.trim() );
 		} catch ( error ) {
 			console.error( 'Error parsing JSON:', error );
-			throw new Error( `Failed to parse JSON: ${ responseBody }` );
+			throw new Error( `Failed to parse JSON: ${ responseBody }`, { cause: error } );
 		}
 	}
 
@@ -347,7 +346,7 @@ export class RestAPIClient {
 			value
 				.trim()
 				.replace( /^https?:\/\//i, '' )
-				.replace( /\/.*$/, '' )
+				.split( '/' )[ 0 ]
 				.toLowerCase();
 		const targetDomain = normalizeDomain( targetSite.domain );
 
@@ -1234,23 +1233,14 @@ export class RestAPIClient {
 
 		if ( media ) {
 			const data = new FormData();
-			// The request body below is built with `getBuffer()`, which cannot
-			// serialize a stream (it throws on the DelayedStream a read stream
-			// produces). Append the file contents as a Buffer instead, passing the
-			// filename explicitly so form-data still sets the Content-Disposition
-			// filename and the mime-derived Content-Type the stream's path supplied.
-			data.append( 'media[]', fs.readFileSync( media.fullpath ), {
-				filename: media.basename,
-			} );
+			data.append( 'media[]', new Blob( [ fs.readFileSync( media.fullpath ) ] ), media.basename );
 
 			params = {
 				method: 'post',
 				headers: {
-					// Important: include the boundary
 					Authorization: await this.getAuthorizationHeader( 'bearer' ),
-					...data.getHeaders(),
 				},
-				body: Uint8Array.from( data.getBuffer() ),
+				body: data,
 			};
 		}
 		if ( mediaURL ) {
@@ -1378,6 +1368,37 @@ export class RestAPIClient {
 		}
 
 		return menu;
+	}
+
+	/**
+	 * Dismisses a JITM (Just In Time Message) on the site for the user.
+	 *
+	 * A dismissed JITM is skipped when the site's JITMs are next computed, so the
+	 * one with the next highest priority is served in its place.
+	 *
+	 * @param {number} siteID ID of the site.
+	 * @param {string} id ID of the JITM, e.g. `wpcom_free_site_mcp_202610`.
+	 * @param {string} featureClass Feature class of the JITM; dismissals apply to the whole class.
+	 * @throws {Error} If API responded with an error.
+	 */
+	async dismissJITM( siteID: number, id: string, featureClass: string ): Promise< void > {
+		const params: RequestParams = {
+			method: 'post',
+			headers: {
+				Authorization: await this.getAuthorizationHeader( 'bearer' ),
+				'Content-Type': this.getContentTypeHeader( 'json' ),
+			},
+			body: JSON.stringify( { id, feature_class: featureClass } ),
+		};
+
+		const response = await this.sendRequest(
+			this.getRequestURL( '3', `/sites/${ siteID }/jitm`, 'wpcom' ),
+			params
+		);
+
+		if ( response !== true ) {
+			throw new Error( `Failed to dismiss JITM ${ id }: ${ JSON.stringify( response ) }` );
+		}
 	}
 
 	/* Shopping Cart */

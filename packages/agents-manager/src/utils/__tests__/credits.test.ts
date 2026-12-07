@@ -1,3 +1,4 @@
+import { vi } from 'vitest';
 import {
 	type CreditsStatus,
 	buildMockCreditsStatus,
@@ -8,15 +9,16 @@ import {
 	formatPercent,
 	getAgentEnvironment,
 	getCreditsLabel,
+	getCreditsRingPercent,
 	getCreditsToggleLabel,
 	getTopUpCreditsLeft,
-	isCreditsAlert,
 	isCreditsExhausted,
 	isCreditsLow,
+	isCreditsOnTopUps,
 } from '../credits';
 import { localNumber } from './fixtures/local-number';
 
-jest.mock( '@wordpress/i18n', () => ( {
+vi.mock( '@wordpress/i18n', () => ( {
 	__: ( text: string ) => text,
 	_n: ( single: string, plural: string, count: number ) => ( count === 1 ? single : plural ),
 	sprintf: ( format: string, ...args: unknown[] ) => {
@@ -38,7 +40,7 @@ const paid = ( percent: number, remaining = Math.round( 150 * percent ) ): Credi
 	plan: 'paid',
 	percent,
 	remaining,
-	pools: [ { id: 'plan', label: 'Monthly plan', percent } ],
+	pools: [ { id: 'plan', label: 'Monthly plan', percent, total: 15000 } ],
 } );
 
 describe( 'clampPercent', () => {
@@ -61,13 +63,13 @@ describe( 'formatPercent', () => {
 } );
 
 describe( 'credit states', () => {
-	it( 'reads low by percentage on free plans and by amount on paid plans', () => {
-		expect( isCreditsLow( free( 20 ) ) ).toBe( true );
-		expect( isCreditsLow( free( 21 ) ) ).toBe( false );
+	it( 'reads low under a quarter of the allowance on any plan', () => {
+		expect( isCreditsLow( free( 24 ) ) ).toBe( true );
+		expect( isCreditsLow( free( 25 ) ) ).toBe( false );
 		expect( isCreditsLow( free( 0 ) ) ).toBe( false );
-		expect( isCreditsLow( paid( 5 ) ) ).toBe( true );
-		expect( isCreditsLow( paid( 100, 10000 ) ) ).toBe( false );
-		expect( isCreditsLow( paid( 100, 9999 ) ) ).toBe( true );
+		expect( isCreditsLow( paid( 25, 3750 ) ) ).toBe( false );
+		expect( isCreditsLow( paid( 25, 3749 ) ) ).toBe( true );
+		expect( isCreditsLow( { ...paid( 25, 3749 ), pools: [] } ) ).toBe( false );
 		expect( isCreditsLow( paid( 0, 0 ) ) ).toBe( false );
 		expect( isCreditsLow( { ...paid( 0 ), remaining: 25000 } ) ).toBe( false );
 	} );
@@ -81,32 +83,46 @@ describe( 'credit states', () => {
 	} );
 } );
 
-describe( 'isCreditsAlert', () => {
-	it.each( [
-		[ 100, false ],
-		[ 20.01, false ],
-		[ 20, true ],
-		[ 19.99, true ],
-		[ 0.4, true ],
-		[ 0, true ],
-	] )( 'uses the unrounded free share at %s%%', ( percent, isAlert ) => {
-		expect( isCreditsAlert( free( percent ) ) ).toBe( isAlert );
+describe( 'getCreditsRingPercent', () => {
+	it( 'reads the plan pool’s share on paid plans, not the combined share', () => {
+		const demo = buildMockCreditsStatus( 'paid', 50 );
+		expect( demo.percent ).toBe( 50 );
+		expect( getCreditsRingPercent( demo ) ).toBeCloseTo( 46.7, 1 );
+		expect( getCreditsRingPercent( { ...paid( 0 ), remaining: 25000 } ) ).toBe( 0 );
+	} );
+
+	it( 'reads the free pool’s share on free plans', () => {
+		expect( getCreditsRingPercent( free( 80 ) ) ).toBe( 80 );
+	} );
+
+	it( 'falls back to the status’s share without a pool, clamped', () => {
+		expect( getCreditsRingPercent( { ...paid( 30 ), pools: [] } ) ).toBe( 30 );
+		expect( getCreditsRingPercent( { ...paid( 140 ), pools: [] } ) ).toBe( 100 );
+	} );
+} );
+
+describe( 'isCreditsOnTopUps', () => {
+	const planPool = ( remaining?: number ): CreditsStatus => ( {
+		plan: 'paid',
+		percent: 0,
+		remaining: 25000,
+		pools: [ { id: 'plan', label: 'Monthly plan', percent: 0, remaining, total: 15000 } ],
 	} );
 
 	it.each( [
-		[ 25000, false ],
-		[ 10000, false ],
-		[ 9999, true ],
-		[ 800, true ],
-		[ 1, true ],
-		[ 0, true ],
-	] )( 'uses the paid amount at %i credits', ( remaining, isAlert ) => {
-		expect( isCreditsAlert( paid( 100, remaining ) ) ).toBe( isAlert );
+		[ 'a used-up plan pool', planPool( 0 ) ],
+		[ 'a plan pool at 0% with no amount', planPool() ],
+	] )( 'is true with credits left and %s', ( _case, status ) => {
+		expect( isCreditsOnTopUps( status ) ).toBe( true );
 	} );
 
-	it( 'ignores the plan share on paid plans', () => {
-		expect( isCreditsAlert( { ...paid( 10 ), remaining: 205000 } ) ).toBe( false );
-		expect( isCreditsAlert( { ...paid( 0 ), remaining: 25000 } ) ).toBe( false );
+	it.each( [
+		[ 'nothing left at all', paid( 0 ) ],
+		[ 'plan credits left', { ...paid( 1 ), remaining: 25000 } ],
+		[ 'a plan pool with an amount left', planPool( 5 ) ],
+		[ 'a free plan', free( 50 ) ],
+	] )( 'is false with %s', ( _case, status ) => {
+		expect( isCreditsOnTopUps( status ) ).toBe( false );
 	} );
 } );
 
@@ -116,7 +132,7 @@ describe( 'getTopUpCreditsLeft', () => {
 		pools: [ ...paid( 0 ).pools, { id: 'topups', label: 'Top-ups', remaining } ],
 	} );
 
-	it( 'sends the top-ups row’s balance', () => {
+	it( 'sends the top-ups pool’s balance', () => {
 		expect( getTopUpCreditsLeft( withTopUps( 67000 ) ) ).toBe( 67000 );
 	} );
 
@@ -127,7 +143,7 @@ describe( 'getTopUpCreditsLeft', () => {
 	it.each( [
 		[ 'a paid plan', paid( 50 ) ],
 		[ 'a free plan', free( 50 ) ],
-	] )( 'sends none for %s without a top-ups row', ( _plan, status ) => {
+	] )( 'sends none for %s without a top-ups pool', ( _plan, status ) => {
 		expect( getTopUpCreditsLeft( status ) ).toBe( 'none' );
 	} );
 } );
@@ -210,8 +226,8 @@ describe( 'getCreditsToggleLabel', () => {
 	} );
 
 	it( 'leads with the state when credits are low or out', () => {
-		expect( getCreditsToggleLabel( paid( 0, 9999 ) ) ).toBe(
-			`Low on credits: ${ localNumber( 9.9 ) }k credits left`
+		expect( getCreditsToggleLabel( paid( 0, 3749 ) ) ).toBe(
+			`Low on credits: ${ localNumber( 3.7 ) }k credits left`
 		);
 		expect( getCreditsToggleLabel( free( 0.4 ) ) ).toBe(
 			'Low on credits: <1% of free credits left'

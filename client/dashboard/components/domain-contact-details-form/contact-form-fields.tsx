@@ -3,7 +3,6 @@ import { useHasEnTranslation } from '@automattic/i18n-utils';
 import { useSuspenseQuery } from '@tanstack/react-query';
 import {
 	CheckboxControl,
-	ExternalLink,
 	// eslint-disable-next-line wpcalypso/no-unsafe-wp-apis
 	__experimentalHStack as HStack,
 	__experimentalText as Text,
@@ -11,6 +10,7 @@ import {
 import { type Field, type DataFormControlProps } from '@wordpress/dataviews';
 import { createInterpolateElement } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
+import { Link } from '@wordpress/ui';
 import { useEffect, useState } from 'react';
 import InlineSupportLink from '../inline-support-link';
 import Notice from '../notice';
@@ -144,9 +144,13 @@ function OrganizationNotice() {
 function EmailNotice() {
 	const hasEnTranslation = useHasEnTranslation();
 	const icannLink = (
-		<ExternalLink href="https://www.icann.org/resources/pages/contact-verification-2013-05-03-en">
+		<Link
+			href="https://www.icann.org/resources/pages/contact-verification-2013-05-03-en"
+			openInNewTab
+			rel="noopener noreferrer"
+		>
 			ICANN
-		</ExternalLink>
+		</Link>
 	);
 
 	return (

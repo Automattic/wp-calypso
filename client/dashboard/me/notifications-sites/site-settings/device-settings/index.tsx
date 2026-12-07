@@ -11,15 +11,14 @@ import {
 	SelectControl,
 	__experimentalHStack as HStack,
 	__experimentalText as Text,
-	ExternalLink,
 } from '@wordpress/components';
-import { useDispatch } from '@wordpress/data';
 import { createInterpolateElement } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
-import { store as noticesStore } from '@wordpress/notices';
+import { Link } from '@wordpress/ui';
 import { useMemo, useState } from 'react';
 import { SettingsOption, SettingsPanel } from '../../../../../components/settings-panel';
 import { useAnalytics } from '../../../../app/analytics';
+import { withSnackbar } from '../../../../app/snackbars/with-snackbar';
 import { useSiteSettings } from '../../hooks';
 import { getFieldLabel } from '../../utils/translations';
 import { ApplySettingsToAllSitesConfirmationModal } from '../apply-settings-to-all-sites-confirmation-modal';
@@ -28,11 +27,24 @@ export const DevicesSettings = ( { siteId }: { siteId: number } ) => {
 	const { data: blogSettings } = useSiteSettings( siteId );
 	const { data: devices } = useSuspenseQuery( userNotificationsDevicesQuery() );
 	const { mutate: updateSettings, isPending: isUpdating } = useMutation(
-		userNotificationsSettingsMutation()
+		withSnackbar( userNotificationsSettingsMutation(), {
+			success: ( _data, { applyToAll, settingName } ) => {
+				if ( applyToAll ) {
+					return __( 'Settings saved successfully.' );
+				}
+				return settingName
+					? sprintf(
+							/* translators: %s is the name of the setting */
+							__( '"%s" settings saved.' ),
+							settingName
+						)
+					: undefined;
+			},
+			error: __( 'There was a problem saving your changes. Please, try again.' ),
+		} )
 	);
 	const [ isConfirmDialogOpen, setIsConfirmDialogOpen ] = useState( false );
 	const { recordTracksEvent } = useAnalytics();
-	const { createSuccessNotice, createErrorNotice } = useDispatch( noticesStore );
 	const [ selectedDeviceId, setSelectedDeviceId ] = useState< string | undefined >(
 		devices?.[ 0 ]?.device_id
 	);
@@ -57,6 +69,7 @@ export const DevicesSettings = ( { siteId }: { siteId: number } ) => {
 						},
 					],
 				},
+				settingName: item.label,
 			},
 			{
 				onSuccess: () => {
@@ -64,21 +77,6 @@ export const DevicesSettings = ( { siteId }: { siteId: number } ) => {
 						setting_name: item.id,
 						setting_value: item.value,
 						site_id: siteId,
-					} );
-					createSuccessNotice(
-						sprintf(
-							/* translators: %s is the name of the setting */
-							__( '"%s" settings saved.' ),
-							item.label
-						),
-						{
-							type: 'snackbar',
-						}
-					);
-				},
-				onError: () => {
-					createErrorNotice( __( 'There was a problem saving your changes. Please, try again.' ), {
-						type: 'snackbar',
 					} );
 				},
 			}
@@ -159,7 +157,6 @@ export const DevicesSettings = ( { siteId }: { siteId: number } ) => {
 						device_to_be_used_as_template: siteId,
 						site_to_be_used_as_template: siteId,
 					} );
-					createSuccessNotice( __( 'Settings saved successfully.' ), { type: 'snackbar' } );
 					setIsConfirmDialogOpen( false );
 				},
 			}
@@ -182,7 +179,8 @@ export const DevicesSettings = ( { siteId }: { siteId: number } ) => {
 						),
 						{
 							link: (
-								<ExternalLink
+								<Link
+									openInNewTab
 									href={ localizeUrl( 'https://apps.wordpress.com/mobile' ) }
 									children={ null }
 								/>
@@ -212,12 +210,7 @@ export const DevicesSettings = ( { siteId }: { siteId: number } ) => {
 					onChange={ handleChange }
 				/>
 				<HStack spacing={ 4 } alignment="start" justify="flex-start">
-					<Button
-						onClick={ askForConfirmation }
-						variant="primary"
-						isBusy={ isUpdating }
-						disabled={ isUpdating || ! hasDevices }
-					>
+					<Button onClick={ askForConfirmation } variant="primary" disabled={ ! hasDevices }>
 						{ __( 'Apply to all sites' ) }
 					</Button>
 				</HStack>

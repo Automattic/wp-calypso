@@ -1,0 +1,28 @@
+.plugin-icon-wrapper {
+	border-radius: 4px;
+	box-sizing: border-box;
+	overflow: clip;
+	position: relative;
+	width: 48px;
+	height: 48px;
+	flex-shrink: 0;
+
+	&.is-fallback {
+		border: 1px solid var(--wpds-color-stroke-surface-neutral);
+		background: var(--wpds-color-background-surface-neutral-weak);
+
+		svg {
+			color: var(--wpds-color-foreground-content-neutral-weak);
+			fill: var(--wpds-color-foreground-content-neutral-weak);
+			width: 32px;
+			height: 32px;
+		}
+	}
+}
+
+.plugin-icon-fallback {
+	position: absolute;
+	top: 50%;
+	inset-inline-start: 50%;
+	transform: translate(-50%, -50%);
+}

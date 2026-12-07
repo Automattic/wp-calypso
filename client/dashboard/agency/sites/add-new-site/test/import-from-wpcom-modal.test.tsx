@@ -1,10 +1,13 @@
 /**
- * @jest-environment jsdom
+ * @vitest-environment jsdom
  */
 
 import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { dispatch } from '@wordpress/data';
+import { store as noticesStore } from '@wordpress/notices';
 import nock from 'nock';
+import { vi } from 'vitest';
 import Snackbars from '../../../../app/snackbars';
 import { render } from '../../../../test-utils';
 import ImportFromWPCOMModal from '../import-from-wpcom-modal';
@@ -68,7 +71,7 @@ function mockEndpoints( {
 			.reply( 200, { sites: managedSites, total: managedSites.length } );
 	}
 
-	const onClose = jest.fn();
+	const onClose = vi.fn();
 	render(
 		<>
 			<ImportFromWPCOMModal onClose={ onClose } />
@@ -82,6 +85,10 @@ function mockEndpoints( {
 const addButton = () => screen.getByRole( 'button', { name: /^Add/ } );
 
 describe( 'ImportFromWPCOMModal', () => {
+	afterEach( () => {
+		dispatch( noticesStore ).removeAllNotices( 'snackbar' );
+	} );
+
 	test( 'lists the sites the agency can still add', async () => {
 		mockEndpoints( {
 			sites: [
@@ -176,6 +183,30 @@ describe( 'ImportFromWPCOMModal', () => {
 		expect( second.isDone() ).toBe( true );
 	} );
 
+	test( 'reports an error when only some of the sites could be added', async () => {
+		const { onClose } = mockEndpoints( {
+			sites: [ site( { ID: 1, name: 'Alpha' } ), site( { ID: 2, name: 'Beta' } ) ],
+			withSnackbars: true,
+		} );
+		nock( BASE )
+			.post( `/wpcom/v2/agency/${ AGENCY_ID }/sites`, { blog_id: 1 } )
+			.reply( 200, { success: true } );
+		nock( BASE )
+			.post( `/wpcom/v2/agency/${ AGENCY_ID }/sites`, { blog_id: 2 } )
+			.reply( 500, { message: 'Nope' } );
+
+		await screen.findByText( 'Alpha' );
+		await userEvent.click( screen.getByRole( 'checkbox', { name: 'Select all' } ) );
+		await userEvent.click( addButton() );
+
+		const snackbar = await screen.findByRole( 'button', { name: 'Dismiss this notice' } );
+		expect( snackbar ).toHaveTextContent(
+			'Only 1 of 2 sites could be added. Please try the rest again.'
+		);
+		expect( snackbar ).toHaveClass( 'is-error' );
+		expect( onClose ).toHaveBeenCalled();
+	} );
+
 	test( 'selects every site at once', async () => {
 		mockEndpoints( {
 			sites: [ site( { ID: 1, name: 'Alpha' } ), site( { ID: 2, name: 'Beta' } ) ],
@@ -200,8 +231,6 @@ describe( 'ImportFromWPCOMModal', () => {
 	} );
 
 	test( 'reports the server’s reason when the import fails', async () => {
-		// Snackbar needs this, and jsdom has no scrolling.
-		window.scrollTo = jest.fn();
 		mockEndpoints( { withSnackbars: true } );
 		nock( BASE )
 			.post( `/wpcom/v2/agency/${ AGENCY_ID }/sites` )

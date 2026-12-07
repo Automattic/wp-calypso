@@ -1,10 +1,12 @@
 /**
- * @jest-environment jsdom
+ * @vitest-environment jsdom
  */
 import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import nock from 'nock';
 import { MemoryRouter } from 'react-router';
+import { vi } from 'vitest';
+import { startWowFunnelSite } from 'calypso/landing/stepper/utils/wow-funnel-site';
 import { recordSignupComplete } from 'calypso/lib/analytics/signup';
 import {
 	getSignupCompleteFlowName,
@@ -21,27 +23,40 @@ const mockApi = () => nock( 'https://public-api.wordpress.com:443' );
 const sessionResponse = { session_id: 'abc123', state: 'capture_queued' };
 const continueWithSession = { action: 'continue', importSessionId: 'abc123' };
 
-jest.mock( 'calypso/lib/analytics/signup', () => ( {
-	...jest.requireActual( 'calypso/lib/analytics/signup' ),
-	recordSignupComplete: jest.fn(),
+vi.mock( 'calypso/lib/analytics/signup', async () => ( {
+	...( await vi.importActual< typeof import( 'calypso/lib/analytics/signup' ) >(
+		'calypso/lib/analytics/signup'
+	) ),
+	recordSignupComplete: vi.fn(),
 } ) );
-jest.mock( 'calypso/landing/stepper/hooks/use-site-data', () => ( {
+vi.mock( 'calypso/landing/stepper/utils/wow-funnel-site', () => ( {
+	startWowFunnelSite: vi.fn(),
+} ) );
+vi.mock( 'calypso/landing/stepper/hooks/use-site-data', () => ( {
 	useSiteData: () => ( {
 		siteSlug: 'destination.example.com',
 		site: { plan: { product_slug: 'business-bundle' } },
 	} ),
 } ) );
 
-const render = ( query: string, { afterCheckout = true, siteId = '123' } = {} ) => {
-	const url = `/setup/static-site-import-reading?${ query }&siteId=${ siteId }`;
+const render = (
+	query: string,
+	{
+		afterCheckout = true,
+		siteId = '123',
+		props = {},
+	}: { afterCheckout?: boolean; siteId?: string; props?: Record< string, unknown > } = {}
+) => {
+	const url = `/setup/static-site-import-reading?${ query }${ siteId ? `&siteId=${ siteId }` : '' }`;
 	if ( afterCheckout ) {
 		setSignupCompleteFlowName( 'static-site-import' );
 	}
-	const submit = jest.fn();
+	const submit = vi.fn();
 	renderWithProvider(
 		<MemoryRouter basename="/setup" initialEntries={ [ url ] }>
 			<StaticSiteImportReading
 				{ ...mockStepProps( { navigation: { submit }, stepName: 'static-site-import-reading' } ) }
+				{ ...props }
 			/>
 		</MemoryRouter>,
 		{
@@ -57,7 +72,7 @@ describe( 'StaticSiteImportReading', () => {
 
 	beforeEach( () => {
 		nock.cleanAll();
-		jest.clearAllMocks();
+		vi.clearAllMocks();
 		window.localStorage.clear();
 		window.sessionStorage.clear();
 	} );
@@ -88,6 +103,24 @@ describe( 'StaticSiteImportReading', () => {
 		}
 	);
 
+	it( 'shows what the import does to each site and offers the other importers', async () => {
+		const submit = render( 'from=busybearscleaning.com', { afterCheckout: false } );
+
+		expect( screen.getByRole( 'link', { name: /busybearscleaning\.com/ } ) ).toHaveAttribute(
+			'href',
+			'https://busybearscleaning.com'
+		);
+		expect( screen.getByRole( 'link', { name: /destination\.example\.com/ } ) ).toHaveAttribute(
+			'href',
+			'https://destination.example.com'
+		);
+		expect( screen.getByText( 'All of the content on this site will be replaced.' ) ).toBeVisible();
+
+		await userEvent.click( screen.getByRole( 'button', { name: 'Use a different importer' } ) );
+
+		expect( submit ).toHaveBeenCalledWith( { action: 'choose_importer' } );
+	} );
+
 	it( 'does not treat a checkout from another flow as this one', () => {
 		setSignupCompleteFlowName( 'onboarding' );
 		const submit = render( 'from=busybearscleaning.com&newSite=1', { afterCheckout: false } );
@@ -112,6 +145,22 @@ describe( 'StaticSiteImportReading', () => {
 		expect( postedBody ).toEqual( { source_url: 'https://busybearscleaning.com' } );
 		expect( getSignupCompleteFlowName() ).toBeNull();
 		expect( recordSignupComplete ).not.toHaveBeenCalled();
+	} );
+
+	it( 'keeps an HTTP source URL as HTTP', async () => {
+		let postedBody: Record< string, unknown > = {};
+		mockApi()
+			.post( '/wpcom/v2/static-site-import-session', ( body ) => {
+				postedBody = body;
+				return true;
+			} )
+			.query( true )
+			.reply( 200, sessionResponse );
+
+		const submit = render( 'from=http://busybearscleaning.com&platform=wix' );
+
+		await waitFor( () => expect( submit ).toHaveBeenCalledWith( continueWithSession ) );
+		expect( postedBody ).toEqual( { source_url: 'http://busybearscleaning.com' } );
 	} );
 
 	it( 'records the signup and applies the flow’s site settings to a site checkout created', async () => {
@@ -163,15 +212,18 @@ describe( 'StaticSiteImportReading', () => {
 		expect( getSignupCompleteFlowName() ).toBeNull();
 	} );
 
-	it( 'reports the flow as unavailable when the API can’t start a session', async () => {
-		mockApi().post( '/wpcom/v2/static-site-import-session' ).query( true ).reply( 404, {
-			code: 'static_site_import_disabled',
-			message: 'Static site import is not enabled.',
-		} );
+	it.each( [
+		[ 404, 'static_site_import_disabled', 'unavailable' ],
+		[ 409, 'static_site_import_source_is_wordpress', 'migrate' ],
+	] )( 'answers a %d %s error with %s', async ( status, code, action ) => {
+		mockApi()
+			.post( '/wpcom/v2/static-site-import-session' )
+			.query( true )
+			.reply( status, { code, message: code } );
 
 		const submit = render( 'from=busybearscleaning.com' );
 
-		await waitFor( () => expect( submit ).toHaveBeenCalledWith( { action: 'unavailable' } ) );
+		await waitFor( () => expect( submit ).toHaveBeenCalledWith( { action } ) );
 	} );
 
 	it( 'stops at a refused source instead of offering another route', async () => {
@@ -189,5 +241,71 @@ describe( 'StaticSiteImportReading', () => {
 			expect.stringContaining( '/sites/destination.example.com' )
 		);
 		expect( submit ).not.toHaveBeenCalled();
+	} );
+
+	describe( 'after leaving checkout', () => {
+		it.each( [
+			{
+				name: 'builds a preview site for the session and continues to it',
+				preview: () =>
+					Promise.resolve( {
+						funnelSlug: 'preview',
+						funnelKey: 'preview',
+						blogId: 456,
+						siteSlug: 'preview.wpcomstaging.com',
+					} ),
+				expected: {
+					...continueWithSession,
+					previewSiteId: 456,
+					previewSiteSlug: 'preview.wpcomstaging.com',
+					sourceUrl: 'https://busybearscleaning.com',
+				},
+			},
+			{
+				name: 'reports a preview the server would not build',
+				preview: (): Promise< never > => Promise.reject( new Error( 'Not allowed.' ) ),
+				expected: { action: 'preview_failed' },
+			},
+		] )( '$name', async ( { preview, expected } ) => {
+			vi.mocked( startWowFunnelSite ).mockImplementation( preview );
+			mockApi()
+				.post( '/wpcom/v2/static-site-import-session' )
+				.query( true )
+				.reply( 200, sessionResponse );
+
+			const submit = render( 'from=busybearscleaning.com&checkoutExit=1', {
+				afterCheckout: false,
+				siteId: '',
+			} );
+
+			await waitFor( () => expect( submit ).toHaveBeenCalledWith( expected ) );
+			expect( startWowFunnelSite ).toHaveBeenCalledWith( {
+				funnelSlug: 'preview',
+				funnelArgs: { import_session_id: 'abc123' },
+			} );
+		} );
+	} );
+
+	it( 'picks up a move it started before instead of starting another', async () => {
+		const startedImport = {
+			action: 'continue',
+			importSessionId: 'abc123',
+			previewSiteId: 456,
+			previewSiteSlug: 'preview.wpcomstaging.com',
+			sourceUrl: 'https://busybearscleaning.com',
+		};
+		const createSession = mockApi()
+			.post( '/wpcom/v2/static-site-import-session' )
+			.query( true )
+			.reply( 200, sessionResponse );
+		const submit = render( 'from=busybearscleaning.com', {
+			afterCheckout: false,
+			siteId: '',
+			props: { buildPreview: true, startedImport },
+		} );
+
+		await waitFor( () => expect( submit ).toHaveBeenCalledWith( startedImport ) );
+		expect( createSession.isDone() ).toBe( false );
+		expect( startWowFunnelSite ).not.toHaveBeenCalled();
 	} );
 } );

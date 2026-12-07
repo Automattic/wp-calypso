@@ -6,6 +6,7 @@ import { localize } from 'i18n-calypso';
 import PropTypes from 'prop-types';
 import { Component } from 'react';
 import { connect } from 'react-redux';
+import { getDefaultTwoFactorAuthType } from 'calypso/blocks/login/two-factor-authentication/get-default-two-factor-auth-type';
 import EmptyContent from 'calypso/components/empty-content';
 import { LoadingEllipsis } from 'calypso/components/loading-ellipsis';
 import WooCommerceLogo from 'calypso/components/woocommerce-logo';
@@ -18,6 +19,7 @@ import {
 	isWooOAuth2Client,
 } from 'calypso/lib/oauth2-clients';
 import { login } from 'calypso/lib/paths';
+import { isWebAuthnSupported } from 'calypso/lib/webauthn';
 import { recordTracksEventWithClientId as recordTracksEvent } from 'calypso/state/analytics/actions';
 import { getCurrentUser } from 'calypso/state/current-user/selectors';
 import {
@@ -34,6 +36,7 @@ import {
 	getRedirectToOriginal,
 	getRedirectToSanitized,
 	getTwoFactorNotificationSent,
+	getTwoFactorSupportedAuthTypes,
 	isTwoFactorEnabled,
 } from 'calypso/state/login/selectors';
 import { getOAuth2Client } from 'calypso/state/oauth2-clients/selectors';
@@ -43,6 +46,10 @@ import getMagicLoginRequestAuthError from 'calypso/state/selectors/get-magic-log
 import getMagicLoginRequestedAuthSuccessfully from 'calypso/state/selectors/get-magic-login-requested-auth-successfully';
 import getWccomFrom from 'calypso/state/selectors/get-wccom-from';
 import isFetchingMagicLoginAuth from 'calypso/state/selectors/is-fetching-magic-login-auth';
+import {
+	isConfirmSubscriptionRedirect,
+	isDifferentEmail,
+} from '../redirect-logged-in/confirm-subscription';
 import EmailedLoginLinkExpired from './emailed-login-link-expired';
 export class HandleEmailedLinkForm extends Component {
 	static propTypes = {
@@ -66,6 +73,7 @@ export class HandleEmailedLinkForm extends Component {
 		redirectToSanitized: PropTypes.string,
 		twoFactorEnabled: PropTypes.bool,
 		twoFactorNotificationSent: PropTypes.string,
+		twoFactorSupportedAuthTypes: PropTypes.arrayOf( PropTypes.string ),
 		initialQuery: PropTypes.object,
 		oauth2Client: PropTypes.object.isRequired,
 
@@ -98,10 +106,18 @@ export class HandleEmailedLinkForm extends Component {
 		if (
 			this.props.clientId === config( 'wpcom_signup_id' ) &&
 			! this.props.isImmediateLoginAttempt &&
-			! wooDnaConfig( this.props.initialQuery ).isWooDnaFlow()
+			! wooDnaConfig( this.props.initialQuery ).isWooDnaFlow() &&
+			! this.isConfirmSubscriptionAccountMismatch()
 		) {
 			this.handleSubmit();
 		}
+	}
+
+	isConfirmSubscriptionAccountMismatch() {
+		return (
+			isConfirmSubscriptionRedirect( this.props.redirectTo ) &&
+			isDifferentEmail( this.props.currentUser?.email, this.props.emailAddress )
+		);
 	}
 
 	handleSubmit = ( event ) => {
@@ -121,9 +137,6 @@ export class HandleEmailedLinkForm extends Component {
 		this.props.fetchMagicLoginAuthenticate( this.props.token, this.props.redirectToOriginal, flow );
 	};
 
-	// Lifted from `blocks/login`
-	// @TODO move to `state/login/actions` & use both places
-	//
 	// Accepts `props` because `this.props` is not yet updated when called from
 	// `UNSAFE_componentWillUpdate`, which left `twoFactorEnabled` with a stale value.
 	// Users with 2FA enabled who tried to login with a magic link would be
@@ -134,6 +147,7 @@ export class HandleEmailedLinkForm extends Component {
 			redirectToSanitized,
 			twoFactorEnabled,
 			twoFactorNotificationSent,
+			twoFactorSupportedAuthTypes,
 			oauth2Client,
 			wccomFrom,
 		} = props;
@@ -143,8 +157,11 @@ export class HandleEmailedLinkForm extends Component {
 		} else {
 			page(
 				login( {
-					// If no notification is sent, the user is using the authenticator for 2FA by default
-					twoFactorAuthType: twoFactorNotificationSent.replace( 'none', 'authenticator' ),
+					twoFactorAuthType: getDefaultTwoFactorAuthType( {
+						supportedAuthTypes: twoFactorSupportedAuthTypes,
+						notificationSent: twoFactorNotificationSent,
+						isWebAuthnSupportedByBrowser: isWebAuthnSupported(),
+					} ),
 					redirectTo: redirectToSanitized,
 					oauth2ClientId: oauth2Client.id,
 					wccomFrom,
@@ -291,7 +308,9 @@ export class HandleEmailedLinkForm extends Component {
 			);
 		}
 
-		const showLoadingLogo = isFetching || transition || this.state.isRedirecting;
+		const isConfirmSubscriptionMismatch = this.isConfirmSubscriptionAccountMismatch();
+		const showLoadingLogo =
+			isFetching || ( transition && ! isConfirmSubscriptionMismatch ) || this.state.isRedirecting;
 		// transition is a GET parameter for when the user is transitioning from email user to WPCom user
 		if ( showLoadingLogo ) {
 			if ( isWCCOM ) {
@@ -299,6 +318,48 @@ export class HandleEmailedLinkForm extends Component {
 			}
 
 			return <WordPressLogo size={ 72 } className="wpcom-site__logo" />;
+		}
+
+		if ( isConfirmSubscriptionMismatch ) {
+			return (
+				<EmptyContent
+					action={ translate( 'Switch accounts and confirm' ) }
+					actionCallback={ this.handleSubmit }
+					actionDisabled={ this.state.hasSubmitted }
+					className="magic-login__handle-link"
+					line={
+						<>
+							<p>
+								{ translate(
+									'This link confirms the subscription for {{strong}}%(emailAddress)s{{/strong}}, but you’re signed in as {{strong}}%(currentUserEmail)s{{/strong}}.',
+									{
+										args: {
+											emailAddress,
+											currentUserEmail: currentUser.email,
+										},
+										components: { strong: <strong /> },
+									}
+								) }
+							</p>
+							<p>
+								{ translate(
+									'Continuing will sign you out of {{strong}}%(currentUserEmail)s{{/strong}} to confirm the subscription as {{strong}}%(emailAddress)s{{/strong}}. To stay signed in, open this link in a private window.',
+									{
+										args: {
+											emailAddress,
+											currentUserEmail: currentUser.email,
+										},
+										components: { strong: <strong /> },
+									}
+								) }
+							</p>
+						</>
+					}
+					secondaryAction={ translate( 'Cancel' ) }
+					secondaryActionURL="/home"
+					title={ translate( 'You’re signed in to a different account' ) }
+				/>
+			);
 		}
 
 		return (
@@ -333,6 +394,7 @@ const mapState = ( state ) => {
 		isManualRenewalImmediateLoginAttempt: wasManualRenewalImmediateLoginAttempted( state ),
 		twoFactorEnabled: isTwoFactorEnabled( state ),
 		twoFactorNotificationSent: getTwoFactorNotificationSent( state ),
+		twoFactorSupportedAuthTypes: getTwoFactorSupportedAuthTypes( state ),
 		initialQuery: getInitialQueryArguments( state ),
 		isWCCOM: isWooOAuth2Client( oauth2Client ),
 		isA4A: isA4AOAuth2Client( oauth2Client ),

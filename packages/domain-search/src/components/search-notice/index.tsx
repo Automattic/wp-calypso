@@ -1,15 +1,18 @@
 import { DomainAvailability, DomainAvailabilityStatus } from '@automattic/api-core';
-import { useQuery } from '@tanstack/react-query';
+import { isDomainMoveInternal } from '@automattic/calypso-products';
+import { useIsMutating, useQuery } from '@tanstack/react-query';
 import { createInterpolateElement } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
 import { useMemo } from 'react';
 import { getAvailabilityNotice } from '../../helpers/get-availability-notice';
 import { getRootDomain } from '../../helpers/get-root-domain';
+import { isConnectedToOtherAccount } from '../../helpers/is-connected-to-other-account';
 import { isFqdnShownAsSuggestion } from '../../helpers/is-fqdn-shown-as-suggestion';
 import { isSubdomainWithUnavailableRootDomain } from '../../helpers/is-subdomain-with-unavailable-root-domain';
 import { isSupportedPremiumDomain } from '../../helpers/is-supported-premium-domain';
 import { useDomainSearch } from '../../page/context';
 import { DomainSearchNotice } from '../../ui';
+import { ConnectedDomainMoveNotice } from './connected-domain-move-notice';
 
 const AVAILABLE_DOMAIN_STATUSES = [
 	DomainAvailabilityStatus.AVAILABLE,
@@ -62,6 +65,23 @@ const shouldHideAvailabilityNotice = (
 	return false;
 };
 
+/**
+ * Whether a domain connected to another of the user's sites can be moved to the site being
+ * created. Only offered without a current site, where the move goes to the new site, and in
+ * flows that offer moves at all (domain-only flows don't).
+ */
+const isConnectedDomainMoveToNewSite = (
+	availability: DomainAvailability,
+	includeOwnedDomainInSuggestions: boolean,
+	hasCurrentSite: boolean
+): availability is DomainAvailability & { other_site_domain: string } =>
+	includeOwnedDomainInSuggestions &&
+	! hasCurrentSite &&
+	availability.status === DomainAvailabilityStatus.MAPPED_OTHER_SITE_SAME_USER &&
+	!! availability.product_slug &&
+	isDomainMoveInternal( { product_slug: availability.product_slug } ) &&
+	!! availability.other_site_domain;
+
 const shouldReturnGenericMappedMessage = ( availability: DomainAvailability ): boolean => {
 	const isDomainMapped = DomainAvailabilityStatus.MAPPED === availability.mappable;
 
@@ -80,12 +100,26 @@ export const SearchNotice = () => {
 		queries,
 		events,
 		currentSiteUrl,
-		config: { includeOwnedDomainInSuggestions },
+		currentSiteId,
+		config: { includeOwnedDomainInSuggestions, skippable },
 	} = useDomainSearch();
 	const { error: suggestionError } = useQuery( queries.domainSuggestions( query ) );
 	const { data: availability, error: availabilityError } = useQuery(
 		queries.domainAvailability( query )
 	);
+
+	const isMutating = useIsMutating();
+	const { onSearchNoticeSkipClick } = events;
+
+	const movableConnectedDomain =
+		availability &&
+		isConnectedDomainMoveToNewSite(
+			availability,
+			includeOwnedDomainInSuggestions,
+			!! currentSiteUrl || !! currentSiteId
+		)
+			? availability
+			: undefined;
 
 	const notice = useMemo( () => {
 		if (
@@ -113,6 +147,28 @@ export const SearchNotice = () => {
 			};
 		}
 
+		if ( onSearchNoticeSkipClick && skippable && isConnectedToOtherAccount( availability ) ) {
+			return {
+				severity: 'error' as const,
+				message: createInterpolateElement(
+					__(
+						'This domain is already connected to a WordPress.com site. You can <button>skip the domain for now</button> and keep building.'
+					),
+					{
+						button: (
+							<button
+								disabled={ !! isMutating }
+								onClick={ () => {
+									onSearchNoticeSkipClick( query, availability.status );
+									events.onSkip();
+								} }
+							/>
+						),
+					}
+				),
+			};
+		}
+
 		if ( shouldReturnGenericMappedMessage( availability ) ) {
 			return {
 				severity: 'error' as const,
@@ -121,17 +177,31 @@ export const SearchNotice = () => {
 		}
 
 		return getAvailabilityNotice( query, availability, events, currentSiteUrl );
-	}, [ query, availability, events, currentSiteUrl, includeOwnedDomainInSuggestions ] );
+	}, [
+		query,
+		availability,
+		events,
+		currentSiteUrl,
+		includeOwnedDomainInSuggestions,
+		onSearchNoticeSkipClick,
+		skippable,
+		isMutating,
+	] );
 
 	// A failed suggestions request still renders the exact-match card when the FQDN is
-	// available, so its error would contradict the card.
+	// available, or the move offer for a connected domain, so its error would contradict them.
 	const isFqdnShown =
 		!! availability && isFqdnShownAsSuggestion( availability, includeOwnedDomainInSuggestions );
 	const errorMessage =
-		( isFqdnShown ? undefined : suggestionError?.message ) ?? availabilityError?.message;
+		( isFqdnShown || movableConnectedDomain ? undefined : suggestionError?.message ) ??
+		availabilityError?.message;
 
 	if ( errorMessage ) {
 		return <DomainSearchNotice status="error">{ errorMessage }</DomainSearchNotice>;
+	}
+
+	if ( movableConnectedDomain ) {
+		return <ConnectedDomainMoveNotice availability={ movableConnectedDomain } />;
 	}
 
 	if ( ! notice ) {

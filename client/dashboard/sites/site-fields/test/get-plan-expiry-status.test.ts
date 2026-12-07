@@ -1,8 +1,8 @@
 /**
- * @jest-environment jsdom
+ * @vitest-environment jsdom
  */
 import { DotcomPlans, SubscriptionBillPeriod } from '@automattic/api-core';
-import MockDate from 'mockdate';
+import { vi } from 'vitest';
 import { wpcomLink } from '../../../utils/link';
 import { getPlanExpiryStatus } from '../get-plan-expiry-status';
 import type { Purchase, Site } from '@automattic/api-core';
@@ -54,11 +54,11 @@ function makePurchase( overrides: Partial< Purchase > = {} ): Purchase {
 }
 
 beforeEach( () => {
-	MockDate.set( NOW );
+	vi.setSystemTime( NOW );
 } );
 
 afterEach( () => {
-	MockDate.reset();
+	vi.useRealTimers();
 } );
 
 describe( 'getPlanExpiryStatus', () => {

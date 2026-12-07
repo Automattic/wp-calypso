@@ -14,6 +14,7 @@ import {
 	siteJetpackKeysQuery,
 	reinstallMarketplacePluginsQuery,
 	siteBySlugQuery,
+	siteUsersWpcomQuery,
 	productsQuery,
 } from '@automattic/api-queries';
 import config from '@automattic/calypso-config';
@@ -22,7 +23,7 @@ import { useHasEnTranslation } from '@automattic/i18n-utils';
 import { formatCurrency } from '@automattic/number-formatters';
 import { INCOMING_DOMAIN_TRANSFER_STATUSES_IN_PROGRESS } from '@automattic/urls';
 import { useQuery, useMutation, useSuspenseQuery } from '@tanstack/react-query';
-import { Link, useNavigate } from '@tanstack/react-router';
+import { useNavigate } from '@tanstack/react-router';
 import {
 	__experimentalText as Text,
 	__experimentalHStack as HStack,
@@ -33,7 +34,6 @@ import {
 	Button,
 	ToggleControl,
 	Notice,
-	ExternalLink,
 	Icon,
 } from '@wordpress/components';
 import { useViewportMatch } from '@wordpress/compose';
@@ -49,6 +49,8 @@ import {
 	info,
 	check,
 } from '@wordpress/icons';
+import { Link } from '@wordpress/ui';
+import { useState } from 'react';
 import { useAnalytics } from '../../../app/analytics';
 import { useAuth } from '../../../app/auth';
 import Breadcrumbs from '../../../app/breadcrumbs';
@@ -65,6 +67,7 @@ import { withSnackbar } from '../../../app/snackbars/with-snackbar';
 import { ActionList } from '../../../components/action-list';
 import { Card, CardBody } from '../../../components/card';
 import ClipboardInputControl from '../../../components/clipboard-input-control';
+import ConfirmModal from '../../../components/confirm-modal';
 import { useFormattedTime } from '../../../components/formatted-time';
 import Grid from '../../../components/grid';
 import InlineSupportLink from '../../../components/inline-support-link';
@@ -73,9 +76,10 @@ import OverviewCard from '../../../components/overview-card';
 import { PageHeader } from '../../../components/page-header';
 import PageLayout from '../../../components/page-layout';
 import { getPlanExpiryUrgency, hasPlanExpiryNotice } from '../../../components/plan-expiry-notice';
+import RouterLink from '../../../components/router-link';
 import SiteIcon from '../../../components/site-icon';
-import SiteBandwidthStat from '../../../sites/overview-plan-card/site-bandwidth-stat';
-import SiteStorageStat from '../../../sites/overview-plan-card/site-storage-stat';
+import SiteBandwidthStat from '../../../sites/plan/components/plan-card/site-bandwidth-stat';
+import SiteStorageStat from '../../../sites/storage/components/site-storage-stat';
 import { formatDate } from '../../../utils/datetime';
 import { isJetpackCloud } from '../../../utils/jetpack';
 import { wpcomLink } from '../../../utils/link';
@@ -117,7 +121,6 @@ import {
 	getUpgradedPurchaseRedirectUrl,
 } from '../../../utils/site-url';
 import { useIsSplitCancelRemoveEnabled } from '../cancel-purchase/use-is-split-cancel-remove-enabled';
-import { BillingPurchaseInfoPopover } from '../dataviews';
 import { MovePurchaseActionItem } from '../move-purchase/move-purchase-action-item';
 import { PurchasePaymentMethod } from '../purchase-payment-method';
 import AkismetApiKeyCard from './akismet-api-key-card';
@@ -131,6 +134,7 @@ import {
 	isEmailPlanManagementEnabled,
 } from './email-plan';
 import { getCancelButtonCopy, getRemoveButtonCopy } from './get-cancel-remove-copy';
+import { getDisableAutoRenewWarning } from './get-disable-auto-renew-warning';
 import { getPlanChangeAction } from './get-plan-change-action';
 import JetpackLicenseKeyCard from './jetpack-license-key-card';
 import { PurchaseNotice } from './purchase-notice';
@@ -284,9 +288,9 @@ function ProductLink( { purchase }: { purchase: Purchase } ) {
 		const text = __( 'Domain settings' );
 		return (
 			<MetadataItem>
-				<Link to={ domainRoute.to } params={ { domainName: purchase.meta } }>
+				<RouterLink to={ domainRoute.to } params={ { domainName: purchase.meta } }>
 					{ text }
-				</Link>
+				</RouterLink>
 			</MetadataItem>
 		);
 	}
@@ -295,7 +299,7 @@ function ProductLink( { purchase }: { purchase: Purchase } ) {
 		const text = __( 'Email settings' );
 		return (
 			<MetadataItem>
-				<Link to={ emailsRoute.to }>{ text }</Link>
+				<RouterLink to={ emailsRoute.to }>{ text }</RouterLink>
 			</MetadataItem>
 		);
 	}
@@ -925,10 +929,12 @@ function WPComResourceMeters( {
 
 function getFields( {
 	isMutationPending,
+	pendingAutoRenew,
 	user,
 	purchase,
 }: {
 	isMutationPending?: boolean;
+	pendingAutoRenew?: boolean;
 	user: User;
 	purchase: Purchase;
 } ): Field< Purchase >[] {
@@ -953,18 +959,40 @@ function getFields( {
 				const locale = useLocale();
 				const navigate = useNavigate();
 				const { getValue } = field;
-				const helpText = ( () => {
+				const help = ( () => {
 					if (
 						purchase.is_auto_renew_enabled &&
-						Boolean( purchase.renew_date ) &&
+						purchase.renew_date &&
 						isRenewingBeforeExpiration( purchase )
 					) {
-						// translators: %(date)s is a formatted date string
-						return sprintf( __( 'You will be billed on %(date)s' ), {
-							date: formatDate( new Date( purchase.renew_date ?? '' ), locale, {
-								dateStyle: 'long',
-							} ),
+						const renewDate = formatDate( new Date( purchase.renew_date ), locale, {
+							dateStyle: 'long',
 						} );
+						const isRenewingEarly =
+							Boolean( purchase.expiry_date ) &&
+							! purchase.is_hundred_year_domain &&
+							purchase.renew_date !== purchase.expiry_date;
+						if ( ! isRenewingEarly ) {
+							// translators: %(date)s is a formatted date string
+							return sprintf( __( 'You will be billed on %(date)s' ), { date: renewDate } );
+						}
+						return createInterpolateElement(
+							/* translators: <renewDate/> and <expiryDate/> are formatted dates, e.g. "January 5, 2026". inlineSupportLink is a web link. */
+							__(
+								'You will be billed on <renewDate/>. Your subscription is paid through <expiryDate/>, but will be renewed prior to that date. <inlineSupportLink>Learn more</inlineSupportLink>'
+							),
+							{
+								renewDate: <span>{ renewDate }</span>,
+								expiryDate: (
+									<span>
+										{ formatDate( new Date( purchase.expiry_date ), locale, {
+											dateStyle: 'long',
+										} ) }
+									</span>
+								),
+								inlineSupportLink: <InlineSupportLink supportContext="autorenewal" />,
+							}
+						);
 					}
 					if ( ! purchase.is_auto_renew_enabled && purchase.expiry_date ) {
 						const date = formatDate( new Date( purchase.expiry_date ), locale, {
@@ -984,44 +1012,6 @@ function getFields( {
 						);
 					}
 					return undefined;
-				} )();
-				const help = ( () => {
-					if ( ! helpText ) {
-						return helpText;
-					}
-					if (
-						purchase.expiry_date &&
-						purchase.renew_date &&
-						! purchase.is_hundred_year_domain &&
-						purchase.is_auto_renew_enabled &&
-						purchase.renew_date !== purchase.expiry_date &&
-						( purchase.expiry_status === 'active' || purchase.expiry_status === 'auto-renewing' )
-					) {
-						return (
-							<HStack spacing={ 1 } expanded={ false }>
-								<span>{ helpText }</span>
-								<BillingPurchaseInfoPopover>
-									{ createInterpolateElement(
-										/* translators: <expireDate /> is a date and inlineSupportLink is a web link. */
-										__(
-											'Your subscription is paid through <expireDate></expireDate>, but will be renewed prior to that date. <inlineSupportLink>Learn more</inlineSupportLink>'
-										),
-										{
-											expireDate: (
-												<span>
-													{ formatDate( new Date( purchase.expiry_date ), locale, {
-														dateStyle: 'long',
-													} ) }
-												</span>
-											),
-											inlineSupportLink: <InlineSupportLink supportContext="autorenewal" />,
-										}
-									) }
-								</BillingPurchaseInfoPopover>
-							</HStack>
-						);
-					}
-					return helpText;
 				} )();
 				if (
 					! purchase.is_rechargeable &&
@@ -1069,7 +1059,7 @@ function getFields( {
 									? __( 'Re-activate subscription' )
 									: field.label
 							}
-							checked={ getValue( { item: purchase } ) }
+							checked={ pendingAutoRenew ?? getValue( { item: purchase } ) }
 							disabled={ isMutationPending || isAutoRenewToggleDisabled( purchase, user ) }
 							onChange={ ( value: boolean ) => onChange( { is_auto_renew_enabled: value } ) }
 							help={ help }
@@ -1120,27 +1110,72 @@ const form = {
 };
 
 export function ManageSubscriptionCard( { purchase }: { purchase: Purchase } ) {
+	const locale = useLocale();
+	const hasEnTranslation = useHasEnTranslation();
+	const disableAutoRenewWarning = getDisableAutoRenewWarning( purchase, locale, hasEnTranslation );
+	const [ isDisableAutoRenewWarningOpen, setIsDisableAutoRenewWarningOpen ] = useState( false );
 	const {
 		mutate: setAutoRenew,
 		error,
 		isPending: isMutationPending,
-	} = useMutation( userPurchaseSetAutoRenewQuery() );
+		variables: pendingAutoRenew,
+	} = useMutation(
+		withSnackbar( userPurchaseSetAutoRenewQuery(), {
+			success: ( _data, { autoRenew } ) => {
+				if ( autoRenew ) {
+					return __( 'Auto-renew has been enabled.' );
+				}
+				if (
+					disableAutoRenewWarning &&
+					hasEnTranslation(
+						'Auto-renew has been disabled and your scheduled plan change was cancelled.'
+					)
+				) {
+					return __( 'Auto-renew has been disabled and your scheduled plan change was cancelled.' );
+				}
+				return __( 'Auto-renew has been disabled.' );
+			},
+		} )
+	);
 	const { user } = useAuth();
 	const navigate = useNavigate();
 	const isSplitCancelRemoveEnabled = useIsSplitCancelRemoveEnabled();
 
-	// Auto-renew and the payment method are the partner's to manage rather than
-	// the customer's, so the whole card goes for a partner-managed subscription.
-	// The classic purchases page hides its equivalent block for the same reason.
-	if (
-		String( user.ID ) !== String( purchase.user_id ) ||
-		isIncludedWithPlan( purchase ) ||
-		purchase.is_partner_managed
-	) {
+	const disableAutoRenew = () => {
+		if ( isSplitCancelRemoveEnabled ) {
+			navigate( {
+				to: cancelPurchaseRoute.fullPath,
+				params: { purchaseId: purchase.ID },
+				search: { intent: 'auto-renew' as const },
+			} );
+			return;
+		}
+		setAutoRenew( { purchaseId: purchase.ID, autoRenew: false } );
+	};
+
+	if ( String( user.ID ) !== String( purchase.user_id ) ) {
 		return null;
 	}
 
-	const fields = getFields( { isMutationPending, user, purchase } );
+	// Auto-renew and the payment method are the partner's to manage rather than
+	// the customer's, so the whole card goes for a partner-managed subscription.
+	// The classic purchases page hides its equivalent block for the same reason.
+	if ( purchase.is_partner_managed ) {
+		return null;
+	}
+
+	if ( isIncludedWithPlan( purchase ) || isOneTimePurchase( purchase ) ) {
+		return null;
+	}
+
+	// Only the toggle moves ahead of the refetch. The help text and payment method below it wait
+	// for the updated purchase, so the card doesn't show a state the server hasn't confirmed yet.
+	const fields = getFields( {
+		isMutationPending,
+		pendingAutoRenew: isMutationPending ? pendingAutoRenew?.autoRenew : undefined,
+		user,
+		purchase,
+	} );
 	if ( fields.length === 0 && ! error ) {
 		return null;
 	}
@@ -1152,19 +1187,40 @@ export function ManageSubscriptionCard( { purchase }: { purchase: Purchase } ) {
 					fields={ fields }
 					form={ form }
 					onChange={ ( newData ) => {
-						if ( newData.is_auto_renew_enabled !== purchase.is_auto_renew_enabled ) {
-							if ( ! newData.is_auto_renew_enabled && isSplitCancelRemoveEnabled ) {
-								navigate( {
-									to: cancelPurchaseRoute.fullPath,
-									params: { purchaseId: purchase.ID },
-									search: { intent: 'auto-renew' as const },
-								} );
-								return;
-							}
-							setAutoRenew( { purchaseId: purchase.ID, autoRenew: newData.is_auto_renew_enabled } );
+						if ( newData.is_auto_renew_enabled === purchase.is_auto_renew_enabled ) {
+							return;
+						}
+						if ( newData.is_auto_renew_enabled ) {
+							setAutoRenew( { purchaseId: purchase.ID, autoRenew: true } );
+						} else if ( disableAutoRenewWarning ) {
+							setIsDisableAutoRenewWarningOpen( true );
+						} else {
+							disableAutoRenew();
 						}
 					} }
 				/>
+
+				{ disableAutoRenewWarning && (
+					<ConfirmModal
+						isOpen={ isDisableAutoRenewWarningOpen }
+						__experimentalHideHeader={ ! hasEnTranslation( 'Turn off auto-renew?' ) }
+						title={ __( 'Turn off auto-renew?' ) }
+						cancelButtonText={
+							hasEnTranslation( 'Keep auto-renew' ) ? __( 'Keep auto-renew' ) : undefined
+						}
+						confirmButtonProps={ {
+							label: __( 'Turn off auto-renew' ),
+							isDestructive: true,
+						} }
+						onCancel={ () => setIsDisableAutoRenewWarningOpen( false ) }
+						onConfirm={ () => {
+							setIsDisableAutoRenewWarningOpen( false );
+							disableAutoRenew();
+						} }
+					>
+						{ disableAutoRenewWarning }
+					</ConfirmModal>
+				) }
 
 				{ error && (
 					<Notice status="error" isDismissible={ false }>
@@ -1252,9 +1308,9 @@ function DomainRegistrationAgreement( { purchase }: { purchase: Purchase } ) {
 	}
 	return (
 		<MetadataItem>
-			<ExternalLink rel="noreferrer" href={ purchase.domain_registration_agreement_url }>
+			<Link openInNewTab rel="noreferrer" href={ purchase.domain_registration_agreement_url }>
 				{ __( 'Domain Registration Agreement' ) }
-			</ExternalLink>
+			</Link>
 		</MetadataItem>
 	);
 }
@@ -1315,13 +1371,13 @@ function BBEPurchaseDescription( { purchase }: { purchase: Purchase } ) {
 	const extraPageCount = purchase.renewal_price_tier_usage_quantity - tier0.maximum_units;
 
 	const BBESupportLink = (
-		<a
+		<Link
 			href={ `mailto:services+express@wordpress.com?subject=${ encodeURIComponent(
 				`I have a question about my project: ${ purchase.site_slug }`
 			) }` }
 		>
 			{ __( 'Contact us' ) }
-		</a>
+		</Link>
 	);
 
 	return (
@@ -1373,13 +1429,13 @@ function BBEPurchaseDescription( { purchase }: { purchase: Purchase } ) {
 							),
 							{
 								SubmitContent: (
-									<a
+									<Link
 										href={ wpcomLink(
 											`/start/site-content-collection/website-content?siteSlug=${ purchase.site_slug }`
 										) }
 									>
 										{ __( 'Submit content' ) }
-									</a>
+									</Link>
 								),
 								ContactUs: BBESupportLink,
 							}
@@ -1418,7 +1474,7 @@ function DomainTransferInfo( { purchase }: { purchase: Purchase } ) {
 					),
 					{
 						a: (
-							<a
+							<Link
 								href={ wpcomLink(
 									domainManagementEdit( purchase.site_slug, domain.domain, null )
 								) }
@@ -1441,7 +1497,7 @@ function DomainTransferInfo( { purchase }: { purchase: Purchase } ) {
 					__( 'You need to <a>start the domain transfer</a> for your domain.' ),
 					{
 						a: (
-							<a
+							<Link
 								href={ wpcomLink(
 									domainUseMyDomain(
 										purchase.site_slug,
@@ -1462,12 +1518,13 @@ function DomainTransferInfo( { purchase }: { purchase: Purchase } ) {
 			<Text>
 				{ createInterpolateElement( __( 'Transfer failed. Learn the possible <ReasonsWhy />.' ), {
 					LearnMore: (
-						<ExternalLink
+						<Link
+							openInNewTab
 							href={ INCOMING_DOMAIN_TRANSFER_STATUSES_IN_PROGRESS }
 							rel="noopener noreferrer"
 						>
 							{ __( 'reasons why' ) }
-						</ExternalLink>
+						</Link>
 					),
 				} ) }
 			</Text>
@@ -1488,12 +1545,13 @@ function DomainTransferInfo( { purchase }: { purchase: Purchase } ) {
 							</strong>
 						),
 						LearnMore: (
-							<ExternalLink
+							<Link
+								openInNewTab
 								href={ INCOMING_DOMAIN_TRANSFER_STATUSES_IN_PROGRESS }
 								rel="noopener noreferrer"
 							>
 								{ __( 'Learn more' ) }
-							</ExternalLink>
+							</Link>
 						),
 					}
 				) }
@@ -1510,12 +1568,13 @@ function DomainTransferInfo( { purchase }: { purchase: Purchase } ) {
 					),
 					{
 						LearnMore: (
-							<ExternalLink
+							<Link
+								openInNewTab
 								href={ INCOMING_DOMAIN_TRANSFER_STATUSES_IN_PROGRESS }
 								rel="noopener noreferrer"
 							>
 								{ __( 'Learn more' ) }
-							</ExternalLink>
+							</Link>
 						),
 					}
 				) }
@@ -1535,12 +1594,13 @@ function DomainTransferInfo( { purchase }: { purchase: Purchase } ) {
 							</strong>
 						),
 						LearnMore: (
-							<ExternalLink
+							<Link
+								openInNewTab
 								href={ INCOMING_DOMAIN_TRANSFER_STATUSES_IN_PROGRESS }
 								rel="noopener noreferrer"
 							>
 								{ __( 'Learn more' ) }
-							</ExternalLink>
+							</Link>
 						),
 					}
 				) }
@@ -1551,42 +1611,9 @@ function DomainTransferInfo( { purchase }: { purchase: Purchase } ) {
 	return null;
 }
 
-function PurchaseSecondSubtitle( {
-	purchase,
-	site,
-	features,
-}: {
-	purchase: Purchase;
-	site?: Site;
-	features: CancellationFeature[] | null;
-} ) {
+function PurchaseSecondSubtitle( { purchase }: { purchase: Purchase } ) {
 	if ( purchase.is_domain ) {
-		if ( site?.options?.is_domain_only ) {
-			return null;
-		}
-
-		if ( isCentennialPurchase( purchase ) ) {
-			return null;
-		}
-
-		if ( features && features.length > 0 ) {
-			return null;
-		}
-
-		return (
-			<Text variant="muted">
-				{ createInterpolateElement(
-					// translators: SiteUrl is the URL of the site and Domain is the domain name of the site.
-					__(
-						"When used with a paid plan, your custom domain can replace your site's free address, <SiteUrl />, with <Domain />, making it easier to remember and easier to share."
-					),
-					{
-						SiteUrl: <strong>{ purchase.domain }</strong>,
-						Domain: <strong>{ purchase.meta }</strong>,
-					}
-				) }
-			</Text>
-		);
+		return null;
 	}
 
 	if ( purchase.product_slug === DomainProductSlugs.TRANSFER_IN ) {
@@ -1761,6 +1788,15 @@ export default function PurchaseSettings() {
 				link={ supports.sites ? `/sites/${ purchase.site_slug }` : undefined }
 			/>
 		) );
+	const isOwner = String( user.ID ) === String( purchase.user_id );
+	const canSeeSiteUsers = Boolean( site?.capabilities?.manage_options );
+	const { data: siteUsers } = useQuery( {
+		...siteUsersWpcomQuery( site?.ID ?? 0 ),
+		enabled: Boolean( site ) && ! isOwner && canSeeSiteUsers && ! isEmailPlan,
+	} );
+	const otherOwner = siteUsers?.find(
+		( siteUser ) => String( siteUser.ID ) === String( purchase.user_id )
+	);
 	const ownerOrMailboxCard = isEmailPlan ? (
 		<EmailPlanMailboxCard purchase={ purchase } />
 	) : (
@@ -1768,11 +1804,11 @@ export default function PurchaseSettings() {
 			icon={ commentAuthorAvatar }
 			title={ __( 'Owner' ) }
 			heading={
-				String( user.ID ) === String( purchase.user_id )
+				isOwner
 					? user.display_name
-					: __( 'Owned by a different user' )
+					: otherOwner?.name || otherOwner?.login || __( 'Owned by a different user' )
 			}
-			description={ String( user.ID ) === String( purchase.user_id ) ? user.email : undefined }
+			description={ isOwner ? user.email : otherOwner?.email }
 		/>
 	);
 
@@ -1805,7 +1841,7 @@ export default function PurchaseSettings() {
 						}
 					/>
 
-					<PurchaseSecondSubtitle purchase={ purchase } site={ site } features={ features } />
+					<PurchaseSecondSubtitle purchase={ purchase } />
 
 					{ purchase.product_slug === DomainProductSlugs.TRANSFER_IN && (
 						<DomainTransferInfo purchase={ purchase } />
@@ -1868,14 +1904,14 @@ export default function PurchaseSettings() {
 									}
 									if ( isIncluded && purchase.attached_to_purchase_id ) {
 										return (
-											<Link
+											<RouterLink
 												to={ purchaseSettingsRoute.fullPath }
 												params={ { purchaseId: purchase.attached_to_purchase_id } }
 											>
 												{ parentPurchase && ! parentWillRenew
 													? __( 'Expires with plan' )
 													: __( 'Renews with plan' ) }
-											</Link>
+											</RouterLink>
 										);
 									}
 									if ( purchase.is_trial_plan || isAkismetFreeProduct( purchase ) ) {

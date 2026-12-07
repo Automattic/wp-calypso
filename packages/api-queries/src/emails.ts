@@ -5,6 +5,7 @@ import {
 	fetchMailboxes,
 	fetchTitanControlPanelAutoLoginUrl,
 	fetchTitanDkimRecord,
+	fetchTitanDkimStatus,
 } from '@automattic/api-core';
 import { mutationOptions, queryOptions } from '@tanstack/react-query';
 import { userMailboxesQuery } from './me-mailboxes';
@@ -37,6 +38,29 @@ export const titanDkimRecordQuery = ( domain: string ) =>
 		retry: false,
 	} );
 
+/**
+ * Reads the server's cached DKIM checks. A domain without a cached result comes back as
+ * `unknown` while the server checks it in the background.
+ */
+export const titanDkimStatusQuery = () =>
+	queryOptions( {
+		queryKey: [ 'titan-dkim-status' ],
+		queryFn: () => fetchTitanDkimStatus(),
+		refetchOnWindowFocus: false,
+		retry: false,
+	} );
+
+/**
+ * Queues a new check for every domain whose DKIM record is missing. The response is the
+ * cached list, so the new results only show up in a later `titanDkimStatusQuery` fetch. It
+ * isn't written to that query's cache: it could arrive after a newer poll and overwrite it.
+ */
+export const titanDkimStatusRecheckMutation = () =>
+	mutationOptions( {
+		meta: { statId: 'titan-dkim-status-recheck' },
+		mutationFn: () => fetchTitanDkimStatus( { force: true } ),
+	} );
+
 export const createTitanMailboxMutation = () => {
 	return mutationOptions( {
 		meta: { statId: 'titan-mailbox-create' },
@@ -58,6 +82,7 @@ export const createTitanMailboxMutation = () => {
 			} ),
 		onSuccess: () => {
 			queryClient.resetQueries( userMailboxesQuery() );
+			queryClient.invalidateQueries( { queryKey: [ 'mailboxes' ] } );
 		},
 	} );
 };
@@ -74,13 +99,30 @@ export const titanControlPanelAutoLoginUrlMutation = () => {
 	} );
 };
 
+const MAILBOX_DELETION_REFETCH_DELAY = 5000;
+
 export const deleteTitanMailboxMutation = () => {
 	return mutationOptions( {
 		meta: { statId: 'titan-mailbox-delete' },
 		mutationFn: ( vars: { domainName: string; mailbox: string } ) =>
 			deleteTitanMailbox( vars.domainName, vars.mailbox ),
-		onSuccess: () => {
-			queryClient.resetQueries( userMailboxesQuery() );
+		onSuccess: ( _data, vars ) => {
+			// The mailbox is deleted in the background, so show it as pending deletion
+			// now and refetch once the deletion has had time to finish.
+			queryClient.setQueryData( userMailboxesQuery().queryKey, ( accounts ) =>
+				accounts?.map( ( account ) => ( {
+					...account,
+					emails: account.emails.map( ( box ) =>
+						box.domain === vars.domainName && box.mailbox === vars.mailbox
+							? { ...box, status: 'pending_deletion' as const }
+							: box
+					),
+				} ) )
+			);
+			setTimeout( () => {
+				queryClient.invalidateQueries( userMailboxesQuery() );
+			}, MAILBOX_DELETION_REFETCH_DELAY );
+			queryClient.invalidateQueries( { queryKey: [ 'mailboxes' ] } );
 		},
 	} );
 };

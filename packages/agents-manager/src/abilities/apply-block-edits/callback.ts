@@ -1,6 +1,6 @@
 import { __ } from '@wordpress/i18n';
 import { repointBlockId, resolveClientId } from '../../utils/block-ids';
-import { getBlockingMove } from '../../utils/canvas-binding';
+import { createCanvasMoveReader, getBlockingMove } from '../../utils/canvas-binding';
 import {
 	captureCanvas,
 	describeCaptureShape,
@@ -33,7 +33,7 @@ import { recordBigSkyTracksEvent } from '../../utils/tracks';
 import { errorResult } from '../ability-result';
 import { areUpdateEditsAlreadySatisfied } from './already-applied';
 import { applyEdits, type ApplyEditsOptions } from './apply-edits';
-import { getChangeType, getEditedMenuIds } from './change-type';
+import { getChangeType, getEditedMenuIds, getMenuIdShowingNoItems } from './change-type';
 import { hasRequestedBlockEdits, normalizeEdits, type RawBlockEdits } from './normalize-edits';
 import {
 	captureTargets,
@@ -106,7 +106,7 @@ const createAgentMessage = (
 
 type Resolver = Pick< ApplyEditsOptions, 'resolve' | 'onReplaced' >;
 
-// A caller's own map is read first, as the WebMCP adapter's; the rest are the
+// A caller's own map is read first, as WebMCP's; the rest are the
 // page structure's. A replaced block keeps its id for the rest of the call.
 /**
  * What to tell the model about the reference blocks it asked to see.
@@ -184,8 +184,23 @@ function failedResult( error: unknown ): ApplyBlockEditsResultData {
 
 async function applyEditsAction(
 	edits: BlockEdits,
-	{ toolCallId, summary, resolve, onReplaced }: Resolver & { toolCallId?: string; summary?: string }
+	{
+		toolCallId,
+		summary,
+		resolve,
+		onReplaced,
+		getOwnMove,
+	}: Resolver &
+		Pick< ApplyEditsOptions, 'getOwnMove' > & { toolCallId?: string | null; summary?: string }
 ): Promise< { result: ApplyBlockEditsResultData; insertedClientIds: string[] } > {
+	const menuIdShowingNoItems = getMenuIdShowingNoItems( edits, resolve );
+
+	if ( menuIdShowingNoItems !== undefined ) {
+		throw new Error(
+			`Nothing was changed: menu ${ menuIdShowingNoItems } shows no items in the editor, so a block inserted into it would miss the menu. Change its items with the entity record tool instead, sending menu ${ menuIdShowingNoItems } and its final navigationItems.`
+		);
+	}
+
 	const hasBlockEdits = hasRequestedBlockEdits( edits );
 	const hasCustomCss = edits.customCSS !== undefined;
 
@@ -243,7 +258,8 @@ async function applyEditsAction(
 
 				// After a move the page on screen is another one, so it says nothing.
 				const blocksChanged =
-					written && ( !! getBlockingMove() || haveBlocksChanged( before, getPageBlocks() ) );
+					written &&
+					( !! getBlockingMove( getOwnMove ) || haveBlocksChanged( before, getPageBlocks() ) );
 
 				if ( blocksChanged ) {
 					recorder.markWritten( checkpointKeys.BLOCKS );
@@ -270,6 +286,7 @@ async function applyEditsAction(
 					beforeWrite,
 					onReplaced,
 					level,
+					getOwnMove,
 				} ) );
 
 				if ( customCss !== undefined ) {
@@ -348,12 +365,15 @@ export async function applyBlockEditsCallback(
 	const suppliedToolCallId =
 		typeof input.toolCallId === 'string' && input.toolCallId ? input.toolCallId : undefined;
 	const toolCallId =
-		suppliedToolCallId ??
-		getToolCallIdFromConversationHistory( APPLY_BLOCK_EDITS_TOOL_ID ) ??
-		undefined;
+		input.toolCallId === null
+			? null
+			: ( suppliedToolCallId ??
+				getToolCallIdFromConversationHistory( APPLY_BLOCK_EDITS_TOOL_ID ) ??
+				undefined );
 	const summary =
 		typeof input.summary === 'string' && input.summary.trim() ? input.summary.trim() : undefined;
 	const resolver = createResolver( input.reverseMap );
+	const getOwnMove = toolCallId === null ? createCanvasMoveReader() : undefined;
 
 	let edits: BlockEdits | undefined;
 	let result: ApplyBlockEditsResultData;
@@ -371,6 +391,7 @@ export async function applyBlockEditsCallback(
 		( { result, insertedClientIds } = await applyEditsAction( edits, {
 			toolCallId,
 			summary,
+			getOwnMove,
 			...resolver,
 		} ) );
 	} catch ( error ) {
@@ -415,7 +436,7 @@ export async function applyBlockEditsCallback(
 
 	const wholePage = edits?.customCSS !== undefined;
 	const fileParts =
-		! edits || getBlockingMove()
+		! edits || getBlockingMove( getOwnMove )
 			? null
 			: await captureCanvas( {
 					clientIds: [ ...changedClientIds, ...referenceClientIds ],

@@ -1,5 +1,6 @@
-import config, { isCalypsoLive } from '@automattic/calypso-config';
+import config from '@automattic/calypso-config';
 import page from '@automattic/calypso-router';
+import { isCalypsoLiveHostname } from '@automattic/calypso-url';
 import { isEmpty } from '@automattic/js-utils';
 import PropTypes from 'prop-types';
 import validUrl from 'valid-url';
@@ -95,10 +96,30 @@ export const authQueryPropTypes = PropTypes.shape( {
 
 export function addCalypsoEnvQueryArg( url ) {
 	let calypsoEnv = config( 'env_id' );
-	if ( 'object' === typeof window && window.COMMIT_SHA && isCalypsoLive() ) {
+	if (
+		'object' === typeof window &&
+		window.COMMIT_SHA &&
+		isCalypsoLiveHostname( window.location.hostname )
+	) {
 		calypsoEnv = `live-${ COMMIT_SHA }`;
 	}
 	return addQueryArgs( { calypso_env: calypsoEnv }, url );
+}
+
+/**
+ * The site URL that re-issues the authorize secret and sends the user back with the same query.
+ * @param {string} site Site URL.
+ * @param {Object} args
+ * @param {?string} args.from The entry point's `from`.
+ * @param {?string} args.redirectAfterAuth Where to send the user after connecting.
+ * @param {?string} args.skipPricing `skip_pricing` from the authorize URL.
+ * @returns {string} The URL.
+ */
+export function getRetryAuthUrl( site, { from, redirectAfterAuth, skipPricing } = {} ) {
+	return addQueryArgs(
+		{ from, redirect_after_auth: redirectAfterAuth, skip_pricing: skipPricing || undefined },
+		addCalypsoEnvQueryArg( site + REMOTE_PATH_AUTH )
+	);
 }
 
 /**

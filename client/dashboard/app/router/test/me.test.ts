@@ -1,20 +1,30 @@
 /**
- * @jest-environment jsdom
+ * @vitest-environment jsdom
  */
 
 import { queryClient } from '@automattic/api-queries';
 import { createMemoryHistory, createRouter } from '@tanstack/react-router';
 import nock from 'nock';
+import { vi } from 'vitest';
 import { isDashboardBackport } from '../../../utils/is-dashboard-backport';
 import { APP_CONTEXT_DEFAULT_CONFIG, type AppConfig } from '../../context';
-import { createMeRoutes, meRoute, purchaseSettingsIndexRoute } from '../me';
+import {
+	appsRedirectRoute,
+	createMeRoutes,
+	getAppsRedirectRoute,
+	mcpLegacyRedirectRoute,
+	mcpLegacySubpageRedirectRoute,
+	meRoute,
+	purchaseSettingsIndexRoute,
+	purchasesIndexRoute,
+} from '../me';
 import { rootRoute } from '../root';
 
-jest.mock( '../../../utils/is-dashboard-backport', () => ( {
-	isDashboardBackport: jest.fn( () => false ),
+vi.mock( '../../../utils/is-dashboard-backport', () => ( {
+	isDashboardBackport: vi.fn( () => false ),
 } ) );
 
-const mockIsDashboardBackport = jest.mocked( isDashboardBackport );
+const mockIsDashboardBackport = vi.mocked( isDashboardBackport );
 
 const dashboardConfig: AppConfig = {
 	...APP_CONTEXT_DEFAULT_CONFIG,
@@ -66,6 +76,9 @@ function hasRoutePath( routes: unknown[], path: string ): boolean {
 	);
 }
 
+// The notifications screen is a lazy route, so load it up front for the tests that navigate there.
+beforeAll( () => import( '../../../me/notifications' ) );
+
 beforeEach( () => {
 	mockIsDashboardBackport.mockReturnValue( false );
 	queryClient.clear();
@@ -106,6 +119,25 @@ test( 'does not register the appearance route when color scheme is not supported
 			'appearance'
 		)
 	).toBe( false );
+} );
+
+function validatePurchasesSearch( search: Record< string, unknown > ) {
+	const validateSearch = purchasesIndexRoute.options.validateSearch as (
+		search: Record< string, unknown >
+	) => Record< string, unknown >;
+	return validateSearch( search );
+}
+
+test( 'keeps a failed renewal payment filter on the purchases list', () => {
+	expect( validatePurchasesSearch( { renewalPayment: 'failed' } ) ).toEqual(
+		expect.objectContaining( { renewalPayment: 'failed' } )
+	);
+} );
+
+test( 'drops other renewal payment values on the purchases list', () => {
+	expect( validatePurchasesSearch( { renewalPayment: 'ok' } ) ).toEqual(
+		expect.objectContaining( { renewalPayment: undefined } )
+	);
 } );
 
 test( 'loads the purchase settings when the user cannot read media storage', async () => {
@@ -217,8 +249,55 @@ test( 'redirects to reauthorize when the two-step session has expired', async ()
 	const beforeLoad = meRoute.options.beforeLoad as any;
 
 	await expect( beforeLoad( { cause: 'enter' } ) ).rejects.toMatchObject( {
-		isRedirect: true,
-		href: expect.stringContaining( '/me/reauth-required' ),
-		reloadDocument: true,
+		options: {
+			href: expect.stringContaining( '/me/reauth-required' ),
+			reloadDocument: true,
+		},
 	} );
+} );
+
+test.each( [ appsRedirectRoute, getAppsRedirectRoute ] )(
+	'redirects $options.path to the apps landing page',
+	( route ) => {
+		// eslint-disable-next-line @typescript-eslint/no-explicit-any
+		const beforeLoad = route.options.beforeLoad as any;
+
+		expect( () => beforeLoad() ).toThrow(
+			expect.objectContaining( {
+				options: expect.objectContaining( {
+					href: 'https://apps.wordpress.com/',
+					reloadDocument: true,
+				} ),
+			} )
+		);
+	}
+);
+
+function getRedirectTarget( beforeLoad: unknown, args: unknown ) {
+	try {
+		( beforeLoad as ( args: unknown ) => void )( args );
+	} catch ( error ) {
+		return ( error as { options?: { to?: string } } ).options?.to;
+	}
+}
+
+test( 'redirects the legacy /me/mcp path to the AI and MCP screen', () => {
+	expect( getRedirectTarget( mcpLegacyRedirectRoute.options.beforeLoad, {} ) ).toBe(
+		'/me/preferences/mcp'
+	);
+} );
+
+test.each( [
+	[ 'read', '/me/preferences/mcp/read' ],
+	[ 'write', '/me/preferences/mcp/write' ],
+	[ 'mcp-sites', '/me/preferences/mcp/mcp-sites' ],
+	[ 'add-site', '/me/preferences/mcp/mcp-sites' ],
+	[ 'setup', '/me/preferences/mcp/setup' ],
+	[ 'unknown', '/me/preferences/mcp' ],
+] )( 'redirects the legacy /me/mcp/%s path to %s', ( splat, to ) => {
+	expect(
+		getRedirectTarget( mcpLegacySubpageRedirectRoute.options.beforeLoad, {
+			params: { _splat: splat },
+		} )
+	).toBe( to );
 } );

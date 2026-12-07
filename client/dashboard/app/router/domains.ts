@@ -6,6 +6,8 @@ import {
 	domainForwardingQuery,
 	domainGlueRecordsQuery,
 	domainNameServersQuery,
+	domainsQuery,
+	sitesQuery,
 	sslDetailsQuery,
 	mailboxAccountsQuery,
 	siteByIdQuery,
@@ -60,10 +62,10 @@ const domainsRoute = createRoute( {
 export const domainsIndexRoute = createRoute( {
 	getParentRoute: () => domainsRoute,
 	path: '/',
-	loader: async ( { context } ) => {
+	loader: async () => {
 		await Promise.all( [
-			queryClient.ensureQueryData( context.config.queries.domainsQuery() ),
-			queryClient.ensureQueryData( context.config.queries.sitesQuery() ),
+			queryClient.ensureQueryData( domainsQuery() ),
+			queryClient.ensureQueryData( sitesQuery() ),
 			queryClient.ensureQueryData( rawUserPreferencesQuery() ),
 		] );
 	},
@@ -129,7 +131,9 @@ export const domainRoute = createRoute( {
 	getParentRoute: () => rootRoute,
 	path: 'domains/$domainName',
 	errorComponent: lazyRouteComponent( () => import( '../../domains/domain/error' ) ),
-	loader: async ( { params: { domainName }, location } ) => {
+	// The checks run in `beforeLoad` because it runs on every navigation. The loader of a route
+	// that stays matched doesn't run again when moving between its sub-routes.
+	beforeLoad: async ( { params: { domainName }, location, cause } ) => {
 		const domain = await queryClient.ensureQueryData( domainQuery( domainName ) );
 		const isNameServersSubRoute = location.pathname.includes( '/name-servers' );
 		const isTransferSubRoute = location.pathname.includes( '/transfer' );
@@ -150,17 +154,20 @@ export const domainRoute = createRoute( {
 			try {
 				checkDomainTransferPermissions( domain );
 			} catch ( error ) {
-				dispatch( noticesStore ).createWarningNotice(
-					// Snackbars render plain text, so drop the {{strong}} interpolation markup.
-					error instanceof DomainPermissionError
-						? error.message.replace( /{{\/?strong}}/g, '' )
-						: __( 'You do not have permission to transfer this domain.' ),
-					// A fixed id replaces the previous notice instead of stacking one per click.
-					{ type: 'snackbar', id: 'domain-transfer-permission' }
-				);
+				if ( cause !== 'preload' ) {
+					dispatch( noticesStore ).createWarningNotice(
+						// Snackbars render plain text, so drop the {{strong}} interpolation markup.
+						error instanceof DomainPermissionError
+							? error.message.replace( /{{\/?strong}}/g, '' )
+							: __( 'You do not have permission to transfer this domain.' ),
+						// A fixed id replaces the previous notice instead of stacking one per click.
+						{ type: 'snackbar', id: 'domain-transfer-permission' }
+					);
+				}
 				throw dashboardRedirect( {
 					to: '/domains/$domainName',
 					params: { domainName },
+					search: location.search,
 				} );
 			}
 		}
@@ -180,9 +187,9 @@ export const domainRoute = createRoute( {
 		if ( isForwardingSubRoute || isSecuritySubRoute || isGlueRecordsSubRoute ) {
 			checkDomainNotPendingRegistration( domain );
 		}
-
-		return domain;
 	},
+	loader: ( { params: { domainName } } ) =>
+		queryClient.ensureQueryData( domainQuery( domainName ) ),
 	component: Outlet,
 } );
 
@@ -594,7 +601,7 @@ export const domainTransferRoute = createRoute( {
 export const domainTransferIndexRoute = createRoute( {
 	getParentRoute: () => domainTransferRoute,
 	path: '/',
-	loader: async ( { params: { domainName } } ) => {
+	loader: async ( { params: { domainName }, location } ) => {
 		const domain = await queryClient.ensureQueryData( domainQuery( domainName ) );
 
 		const isInboundTransfer = domain.subtype.id === DomainSubtype.DOMAIN_TRANSFER;
@@ -608,6 +615,7 @@ export const domainTransferIndexRoute = createRoute( {
 				throw dashboardRedirect( {
 					to: domainTransferSetupRoute.fullPath,
 					params: { domainName },
+					search: location.search,
 				} );
 			}
 			// If there was a transfer error, the user should see the transfer failed page
@@ -618,7 +626,11 @@ export const domainTransferIndexRoute = createRoute( {
 			DomainTransferStatus.PENDING_REGISTRY !== domain.transfer_status &&
 			DomainTransferStatus.CANCELLED !== domain.transfer_status
 		) {
-			throw dashboardRedirect( { to: domainOverviewRoute.fullPath, params: { domainName } } );
+			throw dashboardRedirect( {
+				to: domainOverviewRoute.fullPath,
+				params: { domainName },
+				search: location.search,
+			} );
 		}
 
 		return domain;

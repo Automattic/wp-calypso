@@ -94,12 +94,14 @@
 
 	svg {
 		fill: var(--studio-gray-70);
+		color: var(--studio-gray-70);
 		padding: 0 4px;
 	}
 
 	button:disabled {
 		svg {
 			fill: var(--wp-components-color-gray-600, #949494);
+			color: var(--wp-components-color-gray-600, #949494);
 		}
 
 		color: var(--wp-components-color-gray-600, #949494);
@@ -130,6 +132,7 @@
 
 				svg {
 					fill: var(--studio-white);
+					color: var(--studio-white);
 				}
 			}
 
@@ -139,6 +142,7 @@
 
 				svg {
 					fill: var(--studio-gray-70);
+					color: var(--studio-gray-70);
 				}
 			}
 		}
@@ -146,7 +150,12 @@
 
 	.conversation-menu__notification-toggle {
 
+		// On wp-admin the Help Center uses WordPress's components, which color the track; components
+		// 45 draws the checked fill and ring from these tokens.
 		.components-form-toggle.is-checked {
+			--wpds-color-background-interactive-brand-strong: #{$help-center-blue};
+			--wpds-color-stroke-interactive-brand: #{$help-center-blue};
+
 			.components-form-toggle__track {
 				background-color: $help-center-blue;
 				border-color: $help-center-blue;

@@ -76,6 +76,7 @@ export const UserMessage = ( {
 		isChatRestricted,
 		isChatLoaded,
 		chat,
+		humanSupportRouting,
 	} = useOdieAssistantContext();
 
 	const { data: currentSupportInteraction } = useCurrentSupportInteraction();
@@ -108,6 +109,11 @@ export const UserMessage = ( {
 			return getConversationLimitReachedMessage().content;
 		}
 
+		// A routing step takes the request even when the chat can't start, so offer a person.
+		if ( humanSupportRouting && ! isErrorMessage ) {
+			return getOdieForwardToZendeskMessage( !! hasRecentOpenConversation );
+		}
+
 		return getDisplayMessage(
 			!! hasRecentOpenConversation,
 			isUserEligibleForPaidSupport,
@@ -133,6 +139,12 @@ export const UserMessage = ( {
 				<>
 					{ showGetSupport && (
 						<GetSupport
+							onShow={ ( destinations ) => {
+								trackEvent( 'chat_get_support_shown', {
+									location: 'user-message',
+									destinations: destinations.join( ',' ),
+								} );
+							} }
 							onClickAdditionalEvent={ ( destination, props ) => {
 								trackEvent( 'chat_get_support', {
 									location: 'user-message',
@@ -147,12 +159,14 @@ export const UserMessage = ( {
 							{ ! interactionHasZendeskEvent( currentSupportInteraction ) && (
 								<BotMessageActions message={ message } />
 							) }
-							<div className="chat-feedback-wrapper">
-								<Sources
-									message={ message }
-									isMessageShowingDisclaimer={ isMessageShowingDisclaimer }
-								/>
-							</div>
+							{ !! message.context?.sources?.length && (
+								<div className="chat-feedback-wrapper">
+									<Sources
+										message={ message }
+										isMessageShowingDisclaimer={ isMessageShowingDisclaimer }
+									/>
+								</div>
+							) }
 						</>
 					) }
 				</>

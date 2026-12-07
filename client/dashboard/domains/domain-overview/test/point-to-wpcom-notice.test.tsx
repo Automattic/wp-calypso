@@ -1,5 +1,5 @@
 /**
- * @jest-environment jsdom
+ * @vitest-environment jsdom
  */
 import { DomainSubtype, DomainTransferStatus, type Domain } from '@automattic/api-core';
 import { domainQuery, queryClient } from '@automattic/api-queries';
@@ -28,9 +28,8 @@ const getMockedDomainData = ( customProps: Partial< Domain > = {} ): Domain =>
 	} ) as Domain;
 
 const interceptPointToWpcom = () =>
-	nock( 'https://public-api.wordpress.com' ).post( '/wpcom/v2/domains/point-to-wpcom', ( body ) => {
-		expect( body ).toEqual( { domain: domainName } );
-		return true;
+	nock( 'https://public-api.wordpress.com' ).post( '/wpcom/v2/domains/point-to-wpcom', {
+		domain: domainName,
 	} );
 
 // The mutation invalidates the shared api-queries query client, so the
@@ -164,7 +163,7 @@ describe( '<PointToWpcomNotice>', () => {
 				1
 			);
 		} );
-		expect( button ).toBeDisabled();
+		expect( button ).toHaveAttribute( 'aria-disabled', 'true' );
 
 		await waitFor( () => {
 			expect( screen.queryByText( NOTICE_TITLE ) ).not.toBeInTheDocument();
@@ -208,7 +207,10 @@ describe( '<PointToWpcomNotice>', () => {
 			);
 		} );
 
-		expect( screen.getByRole( 'button', { name: BUTTON_LABEL } ) ).toBeEnabled();
+		expect( screen.getByRole( 'button', { name: BUTTON_LABEL } ) ).toHaveAttribute(
+			'aria-disabled',
+			'false'
+		);
 		expect( queryClient.getQueryState( domainQuery( domainName ).queryKey )?.isInvalidated ).toBe(
 			false
 		);

@@ -1,17 +1,20 @@
 import { DomainSubtype, EmailBox, isWpError } from '@automattic/api-core';
 import {
 	domainQuery,
+	domainsQuery,
 	mailboxAccountsQuery,
 	productsQuery,
 	queryClient,
 	rawUserPreferencesQuery,
 	siteByIdQuery,
 	siteProductsQuery,
+	titanDkimStatusQuery,
 	userMailboxesQuery,
 } from '@automattic/api-queries';
 import { isEnabled } from '@automattic/calypso-config';
 import { createLazyRoute, createRoute, Outlet } from '@tanstack/react-router';
-import { __, _n } from '@wordpress/i18n';
+import { __ } from '@wordpress/i18n';
+import { hasTitanAccount } from '../../emails/email-list/utils/has-titan-account';
 import { IntervalLength, MailboxProvider, TitanPlanTier } from '../../emails/types';
 import { isTitanPlanTier } from '../../emails/utils/titan-tiers';
 import { accountHasWarningWithSlug } from '../../utils/email-utils';
@@ -39,15 +42,20 @@ export const emailsRoute = createRoute( {
 export const emailsIndexRoute = createRoute( {
 	getParentRoute: () => emailsRoute,
 	path: '/',
-	loader: async ( { context } ) => {
-		await Promise.all( [
+	loader: async () => {
+		const [ accounts ] = await Promise.all( [
 			queryClient.ensureQueryData( userMailboxesQuery() ),
-			queryClient.ensureQueryData( context.config.queries.domainsQuery() ),
+			queryClient.ensureQueryData( domainsQuery() ),
 			queryClient.ensureQueryData( rawUserPreferencesQuery() ),
 		] );
+		// Settles the DKIM notice before first paint. `prefetchQuery` ignores a failed request,
+		// which leaves the page without the notice.
+		if ( hasTitanAccount( accounts ) ) {
+			await queryClient.prefetchQuery( titanDkimStatusQuery() );
+		}
 	},
 } ).lazy( () =>
-	import( '../../emails' ).then( ( d ) =>
+	import( '../../app-dotcom/routes/emails' ).then( ( d ) =>
 		createLazyRoute( 'emails-index' )( {
 			component: d.default,
 		} )
@@ -120,8 +128,8 @@ export const chooseDomainRoute = createRoute( {
 			tier: isTitanPlanTier( search.tier ) ? search.tier : undefined,
 		};
 	},
-	loader: async ( { context } ) => {
-		const domains = await queryClient.ensureQueryData( context.config.queries.domainsQuery() );
+	loader: async () => {
+		const domains = await queryClient.ensureQueryData( domainsQuery() );
 		const hasEmailableDomains = domains.some(
 			( domain ) => domain.subtype.id !== DomainSubtype.DEFAULT_ADDRESS
 		);
@@ -132,7 +140,7 @@ export const chooseDomainRoute = createRoute( {
 		}
 	},
 } ).lazy( () =>
-	import( '../../emails/choose-domain' ).then( ( d ) =>
+	import( '../../app-dotcom/routes/emails/choose-domain' ).then( ( d ) =>
 		createLazyRoute( 'choose-domain' )( {
 			component: d.default,
 		} )
@@ -158,7 +166,7 @@ export const chooseEmailPlanRoute = createRoute( {
 		await queryClient.ensureQueryData( productsQuery() );
 	},
 } ).lazy( () =>
-	import( '../../emails/choose-email-plan' ).then( ( d ) =>
+	import( '../../app-dotcom/routes/emails/choose-email-solution' ).then( ( d ) =>
 		createLazyRoute( 'choose-email-plan' )( {
 			component: d.default,
 		} )
@@ -197,7 +205,7 @@ export const chooseEmailSolutionRoute = createRoute( {
 		await Promise.all( [ products, site ] );
 	},
 } ).lazy( () =>
-	import( '../../emails/choose-email-solution' ).then( ( d ) =>
+	import( '../../app-dotcom/routes/emails/choose-email-solution/domain' ).then( ( d ) =>
 		createLazyRoute( 'choose-email-solution' )( {
 			component: d.default,
 		} )
@@ -254,7 +262,7 @@ export const addMailboxRoute = createRoute( {
 		await Promise.all( [ products, site, mailboxAccounts ] );
 	},
 } ).lazy( () =>
-	import( '../../emails/add-mailbox' ).then( ( d ) =>
+	import( '../../app-dotcom/routes/emails/add-mailbox/domain/provider/interval' ).then( ( d ) =>
 		createLazyRoute( 'add-mailbox' )( {
 			component: d.default,
 		} )
@@ -271,12 +279,17 @@ export const setUpMailboxRoute = createRoute( {
 	} ),
 	getParentRoute: () => emailsRoute,
 	path: 'set-up-mailbox/$domain',
-	beforeLoad: async ( { params: { domain: domainName } } ) => {
+	beforeLoad: async ( { cause, params: { domain: domainName } } ) => {
+		if ( cause === 'preload' ) {
+			return;
+		}
+
 		const domain = await queryClient.ensureQueryData( domainQuery( domainName ) );
 
 		await redirectIfInvalidDomain( domainName );
 
-		const existingMailboxes = await queryClient.ensureQueryData(
+		// Intentional call to `fetchQuery`: stale cached accounts can hide a free mailbox and redirect away.
+		const existingMailboxes = await queryClient.fetchQuery(
 			mailboxAccountsQuery( domain.blog_id, domainName )
 		);
 
@@ -306,7 +319,7 @@ export const setUpMailboxRoute = createRoute( {
 		await Promise.all( [ domain, mailboxAccounts ] );
 	},
 } ).lazy( () =>
-	import( '../../emails/add-mailbox' ).then( ( d ) =>
+	import( '../../app-dotcom/routes/emails/add-mailbox/domain/provider/interval' ).then( ( d ) =>
 		createLazyRoute( 'add-mailbox' )( {
 			component: d.default,
 		} )
@@ -324,7 +337,7 @@ export const addEmailForwarderRoute = createRoute( {
 	getParentRoute: () => emailsRoute,
 	path: 'add-forwarder',
 } ).lazy( () =>
-	import( '../../emails/add-forwarder' ).then( ( d ) =>
+	import( '../../app-dotcom/routes/emails/add-forwarder' ).then( ( d ) =>
 		createLazyRoute( 'add-email-forwarder' )( {
 			component: d.default,
 		} )
@@ -335,17 +348,15 @@ export const mailboxesReadyRoute = createRoute( {
 	head: ( { loaderData }: { loaderData?: { emails: EmailBox[]; status: string } } ) => {
 		let title;
 		if ( loaderData?.status === 'ready' ) {
-			title = _n(
-				'Your mailbox is ready!',
-				'Your mailboxes are ready!',
-				loaderData?.emails.length ?? 0
-			);
+			title =
+				1 === loaderData?.emails.length
+					? __( 'Your mailbox is ready!' )
+					: __( 'Your mailboxes are ready!' );
 		} else {
-			title = _n(
-				'Your mailbox is almost ready!',
-				'Your mailboxes are almost ready!',
-				loaderData?.emails.length ?? 0
-			);
+			title =
+				1 === loaderData?.emails.length
+					? __( 'Your mailbox is almost ready!' )
+					: __( 'Your mailboxes are almost ready!' );
 		}
 		return { meta: [ { title } ] };
 	},
@@ -392,7 +403,7 @@ export const mailboxesReadyRoute = createRoute( {
 		};
 	},
 } ).lazy( () =>
-	import( '../../emails/mailboxes-ready' ).then( ( d ) =>
+	import( '../../app-dotcom/routes/emails/mailboxes-ready/domain' ).then( ( d ) =>
 		createLazyRoute( 'mailboxes-ready' )( {
 			component: d.default,
 		} )

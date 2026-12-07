@@ -1,38 +1,43 @@
-/**
- * @jest-environment jsdom
- */
 import { renderHook } from '@testing-library/react';
 import Smooch from 'smooch';
+import { type Mock, vi } from 'vitest';
 import { useOdieAssistantContext } from '../../context';
 import { useCreateZendeskConversation } from '../use-create-zendesk-conversation';
+import type { Message } from '../../types';
 
 /**
  * Mutable state backing the mocked dependencies. Each test mutates these in
  * `beforeEach` (or inline) to drive the hook through the scenario under test.
  */
-const mockTrackEvent = jest.fn();
-const mockSetChat = jest.fn();
-const mockSubmitUserFields = jest.fn();
-const mockAddEventToInteraction = jest.fn();
-const mockStartNewInteraction = jest.fn();
-const mockGetOdieTransferMessages = jest.fn().mockReturnValue( [] );
+const mockTrackEvent = vi.fn();
+const mockSetChat = vi.fn();
+const mockSubmitUserFields = vi.fn();
+const mockAddEventToInteraction = vi.fn();
+const mockStartNewInteraction = vi.fn();
+const mockGetOdieTransferMessages = vi.fn().mockReturnValue( [] );
 let mockHasReachedLimit = false;
 
-jest.mock( 'smooch', () => ( {
-	__esModule: true,
+vi.mock( 'smooch', () => ( {
 	default: {
-		createConversation: jest.fn(),
-		updateConversation: jest.fn(),
-		loadConversation: jest.fn(),
+		createConversation: vi.fn(),
+		updateConversation: vi.fn(),
+		loadConversation: vi.fn(),
 	},
 } ) );
 
-jest.mock( 'react-router-dom', () => ( {
+vi.mock( 'react-router-dom', () => ( {
 	useLocation: () => ( { search: '', pathname: '/' } ),
-	useNavigate: () => jest.fn(),
+	useNavigate: () => vi.fn(),
 } ) );
 
-jest.mock( '@automattic/zendesk-client', () => ( {
+vi.mock( '@automattic/zendesk-client', () => ( {
+	// Like the real helper: empty values are left out.
+	getTicketFieldMetadata: ( fields: Record< string, unknown > ) =>
+		Object.fromEntries(
+			Object.entries( fields )
+				.filter( ( [ , value ] ) => value !== undefined && value !== null && value !== '' )
+				.map( ( [ id, value ] ) => [ `zen:ticket_field:${ id }`, value ] )
+		),
 	useUpdateZendeskUserFields: () => ( {
 		isPending: false,
 		mutateAsync: mockSubmitUserFields,
@@ -42,32 +47,32 @@ jest.mock( '@automattic/zendesk-client', () => ( {
 	ZENDESK_SOURCE_URL_TICKET_FIELD_ID: 23752099174548,
 } ) );
 
-jest.mock( '../../context', () => ( {
-	useOdieAssistantContext: jest.fn(),
+vi.mock( '../../context', () => ( {
+	useOdieAssistantContext: vi.fn(),
 } ) );
 
-jest.mock( '../../data', () => ( {
+vi.mock( '../../data', () => ( {
 	useManageSupportInteraction: () => ( {
 		addEventToInteraction: mockAddEventToInteraction,
 		startNewInteraction: mockStartNewInteraction,
 	} ),
 } ) );
 
-jest.mock( '../../data/use-current-support-interaction', () => ( {
+vi.mock( '../../data/use-current-support-interaction', () => ( {
 	useCurrentSupportInteraction: () => ( {
 		data: { uuid: 'int-1', bot_slug: 'wpcom-support-chat' },
 	} ),
 } ) );
 
-jest.mock( '../../utils/get-open-live-interactions', () => ( {
+vi.mock( '../../utils/get-open-live-interactions', () => ( {
 	getOpenLiveInteractions: () => ( { hasReachedLimit: mockHasReachedLimit } ),
 } ) );
 
-jest.mock( '../use-open-interaction-status-map', () => ( {
+vi.mock( '../use-open-interaction-status-map', () => ( {
 	useOpenInteractionStatusMap: () => ( {} ),
 } ) );
 
-jest.mock( '../../constants', () => ( {
+vi.mock( '../../constants', () => ( {
 	getErrorTryAgainLaterMessage: () => ( { content: 'try-again', role: 'bot', type: 'message' } ),
 	getOdieTransferMessages: ( ...args: unknown[] ) => mockGetOdieTransferMessages( ...args ),
 	getZendeskChatStartedMetaMessage: () => ( {
@@ -77,7 +82,7 @@ jest.mock( '../../constants', () => ( {
 	} ),
 } ) );
 
-const smoochCreateConversation = Smooch.createConversation as jest.Mock;
+const smoochCreateConversation = Smooch.createConversation as Mock;
 
 const notReadyError = () => new TypeError( 'i(...).createConversation is not a function' );
 
@@ -86,14 +91,14 @@ const lastTrackedProps = ( name: string ) =>
 	mockTrackEvent.mock.calls.filter( ( [ event ] ) => event === name ).at( -1 )?.[ 1 ];
 
 beforeEach( () => {
-	jest.clearAllMocks();
-	jest.useFakeTimers();
+	vi.clearAllMocks();
+	vi.useFakeTimers();
 	mockHasReachedLimit = false;
 	mockSubmitUserFields.mockResolvedValue( undefined );
 	// activeInteractionId === interaction.uuid, so updateConversation is skipped.
 	mockAddEventToInteraction.mockResolvedValue( { uuid: 'int-1' } );
 	mockStartNewInteraction.mockResolvedValue( { uuid: 'int-1' } );
-	( useOdieAssistantContext as jest.Mock ).mockReturnValue( {
+	( useOdieAssistantContext as Mock ).mockReturnValue( {
 		selectedSiteId: 1,
 		selectedSiteURL: 'https://example.com',
 		userFieldMessage: 'help',
@@ -114,7 +119,7 @@ beforeEach( () => {
 } );
 
 afterEach( () => {
-	jest.useRealTimers();
+	vi.useRealTimers();
 } );
 
 describe( 'useCreateZendeskConversation — Smooch-not-ready retry loop', () => {
@@ -131,8 +136,8 @@ describe( 'useCreateZendeskConversation — Smooch-not-ready retry loop', () => 
 		const promise = result.current( { createdFrom: 'automatic_escalation' } );
 
 		// Two backoff intervals of 250ms drive the two retries.
-		await jest.advanceTimersByTimeAsync( 250 );
-		await jest.advanceTimersByTimeAsync( 250 );
+		await vi.advanceTimersByTimeAsync( 250 );
+		await vi.advanceTimersByTimeAsync( 250 );
 
 		await expect( promise ).resolves.toBe( 'conv-1' );
 		expect( smoochCreateConversation ).toHaveBeenCalledTimes( 3 );
@@ -163,7 +168,7 @@ describe( 'useCreateZendeskConversation — Smooch-not-ready retry loop', () => 
 		const promise = result.current( { createdFrom: 'automatic_escalation' } );
 
 		// Past the 10s cap; the loop stops scheduling further retries.
-		await jest.advanceTimersByTimeAsync( 10_500 );
+		await vi.advanceTimersByTimeAsync( 10_500 );
 
 		await expect( promise ).resolves.toBeUndefined();
 
@@ -189,7 +194,7 @@ describe( 'useCreateZendeskConversation — Smooch-not-ready retry loop', () => 
 			ZENDESK_CUSTOM_FIELD_AI_CHAT_ID,
 			ZENDESK_CUSTOM_FIELD_WEBSITE_URL,
 			ZENDESK_SOURCE_URL_TICKET_FIELD_ID,
-		} = jest.requireMock( '@automattic/zendesk-client' );
+		} = await import( '@automattic/zendesk-client' );
 
 		expect( smoochCreateConversation ).toHaveBeenCalledWith( {
 			metadata: expect.objectContaining( {
@@ -253,8 +258,8 @@ describe( 'useCreateZendeskConversation — conversation tags', () => {
 	} );
 
 	it( 'writes the configured tags on the conversation', async () => {
-		const context = ( useOdieAssistantContext as jest.Mock )();
-		( useOdieAssistantContext as jest.Mock ).mockReturnValue( {
+		const context = ( useOdieAssistantContext as Mock )();
+		( useOdieAssistantContext as Mock ).mockReturnValue( {
 			...context,
 			zendeskConversationTags: [ 'woo_support_flow_help_center', 'second_tag' ],
 		} );
@@ -272,8 +277,8 @@ describe( 'useCreateZendeskConversation — conversation tags', () => {
 	it.each( [ 'control', 'human_only', 'hybrid' ] )(
 		'tags a chat from the checkout support experiment with its %s variation',
 		async ( variation ) => {
-			const context = ( useOdieAssistantContext as jest.Mock )();
-			( useOdieAssistantContext as jest.Mock ).mockReturnValue( {
+			const context = ( useOdieAssistantContext as Mock )();
+			( useOdieAssistantContext as Mock ).mockReturnValue( {
 				...context,
 				checkoutSupportVariation: variation,
 			} );
@@ -290,8 +295,8 @@ describe( 'useCreateZendeskConversation — conversation tags', () => {
 	);
 
 	it( 'keeps the configured tags next to the checkout support tags', async () => {
-		const context = ( useOdieAssistantContext as jest.Mock )();
-		( useOdieAssistantContext as jest.Mock ).mockReturnValue( {
+		const context = ( useOdieAssistantContext as Mock )();
+		( useOdieAssistantContext as Mock ).mockReturnValue( {
 			...context,
 			zendeskConversationTags: [ 'woo_support_flow_help_center' ],
 			checkoutSupportVariation: 'hybrid',
@@ -314,6 +319,103 @@ describe( 'useCreateZendeskConversation — conversation tags', () => {
 
 		expect( smoochCreateConversation.mock.calls[ 0 ][ 0 ].metadata ).not.toHaveProperty(
 			'zen:ticket:tags'
+		);
+	} );
+} );
+
+describe( 'useCreateZendeskConversation — first message', () => {
+	const firstMessage = {
+		content: 'My card was declined',
+		role: 'user',
+		type: 'message',
+		metadata: { temporary_id: 'temp-1' },
+	} as Message;
+
+	it( 'starts the conversation with the user’s first message', async () => {
+		smoochCreateConversation.mockResolvedValueOnce( { id: 'conv-1', metadata: {} } );
+		const { result } = renderHook( () => useCreateZendeskConversation() );
+
+		await result.current( { createdFrom: 'direct_url', firstMessage } );
+
+		expect( smoochCreateConversation.mock.lastCall?.[ 0 ].messages ).toEqual( [
+			{ type: 'text', text: 'My card was declined' },
+		] );
+	} );
+
+	it( 'keeps the first message in the chat when the conversation can’t start', async () => {
+		smoochCreateConversation.mockRejectedValueOnce( new Error( 'TypeError: Failed to fetch' ) );
+		const { result } = renderHook( () => useCreateZendeskConversation() );
+
+		await result.current( { createdFrom: 'direct_url', firstMessage } );
+
+		const chat = mockSetChat.mock.lastCall?.[ 0 ];
+		expect( chat.messages.map( ( message: Message ) => message.content ) ).toEqual( [
+			'My card was declined',
+			'try-again',
+		] );
+	} );
+} );
+
+describe( 'useCreateZendeskConversation — what the host knows about the request', () => {
+	const websiteField = 'zen:ticket_field:22054927';
+
+	beforeEach( () => {
+		smoochCreateConversation.mockResolvedValueOnce( { id: 'conv-1', metadata: {} } );
+	} );
+
+	it( 'uses the given site as the Site URL', async () => {
+		const { result } = renderHook( () => useCreateZendeskConversation() );
+		await result.current( {
+			createdFrom: 'automatic_escalation',
+			siteUrl: 'https://store.example',
+		} );
+
+		expect( smoochCreateConversation.mock.calls[ 0 ][ 0 ].metadata[ websiteField ] ).toBe(
+			'https://store.example'
+		);
+		expect( mockSubmitUserFields ).toHaveBeenCalledWith(
+			expect.objectContaining( { messaging_url: 'https://store.example' } )
+		);
+	} );
+
+	it( 'keeps the selected site without one', async () => {
+		const { result } = renderHook( () => useCreateZendeskConversation() );
+		await result.current( { createdFrom: 'automatic_escalation' } );
+
+		expect( smoochCreateConversation.mock.calls[ 0 ][ 0 ].metadata[ websiteField ] ).toBe(
+			'https://example.com'
+		);
+	} );
+
+	it( 'adds the given ticket fields', async () => {
+		const { result } = renderHook( () => useCreateZendeskConversation() );
+		await result.current( {
+			createdFrom: 'automatic_escalation',
+			ticketFields: { 25254766: 'woocommerce_subscriptions', 999: '' },
+		} );
+
+		const { metadata } = smoochCreateConversation.mock.calls[ 0 ][ 0 ];
+		expect( metadata ).toMatchObject( {
+			'zen:ticket_field:25254766': 'woocommerce_subscriptions',
+		} );
+		expect( metadata ).not.toHaveProperty( 'zen:ticket_field:999' );
+	} );
+
+	it( "adds the given tags to the product's tags", async () => {
+		const context = ( useOdieAssistantContext as Mock )();
+		( useOdieAssistantContext as Mock ).mockReturnValue( {
+			...context,
+			zendeskConversationTags: [ 'woo_support_flow_help_center' ],
+		} );
+
+		const { result } = renderHook( () => useCreateZendeskConversation() );
+		await result.current( {
+			createdFrom: 'automatic_escalation',
+			tags: [ 'is_emergency', 'woo_support_flow_help_center' ],
+		} );
+
+		expect( smoochCreateConversation.mock.calls[ 0 ][ 0 ].metadata[ 'zen:ticket:tags' ] ).toBe(
+			'woo_support_flow_help_center,is_emergency'
 		);
 	} );
 } );

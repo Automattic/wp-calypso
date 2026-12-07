@@ -1,8 +1,8 @@
-import { dateI18n } from '@wordpress/date';
+import { buildTimeRangeInSeconds } from '../sites/logs/utils';
 
 /**
- * Creates a full-day time range for activity log filtering, spanning from the start of the
- * first date to the end of the last date in the specified timezone.
+ * Serialize site calendar days, held as browser-local Dates, to the UTC ISO instants
+ * the Backups API expects for the start and end of those days in the site's time zone.
  */
 export function buildTimeRangeForActivityLog(
 	start: Date,
@@ -10,12 +10,10 @@ export function buildTimeRangeForActivityLog(
 	timezoneString?: string,
 	gmtOffset?: number
 ): { after: string; before: string } {
-	const timezoneParam = timezoneString || ( typeof gmtOffset === 'number' ? gmtOffset : undefined );
-	const startYmd = dateI18n( 'Y-m-d', start, timezoneParam );
-	const endYmd = dateI18n( 'Y-m-d', end, timezoneParam );
+	const { startSec, endSec } = buildTimeRangeInSeconds( start, end, timezoneString, gmtOffset );
 
-	const after = `${ startYmd } 00:00:00`;
-	const before = `${ endYmd } 23:59:59`;
-
-	return { after, before };
+	return {
+		after: new Date( startSec * 1000 ).toISOString(),
+		before: new Date( endSec * 1000 ).toISOString(),
+	};
 }

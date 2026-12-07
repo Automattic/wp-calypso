@@ -2,17 +2,18 @@ import {
 	userNotificationsSettingsMutation,
 	userNotificationsSettingsQuery,
 } from '@automattic/api-queries';
+import { isEnabled } from '@automattic/calypso-config';
 import { useMutation, useSuspenseQuery } from '@tanstack/react-query';
 import { __experimentalVStack as VStack } from '@wordpress/components';
-import { useDispatch } from '@wordpress/data';
 import { __, sprintf } from '@wordpress/i18n';
-import { store as noticesStore } from '@wordpress/notices';
 import { useAnalytics } from '../../app/analytics';
 import Breadcrumbs from '../../app/breadcrumbs';
+import { withSnackbar } from '../../app/snackbars/with-snackbar';
 import { PageHeader } from '../../components/page-header';
 import PageLayout from '../../components/page-layout';
 import { Text } from '../../components/text';
 import { AchievementsCard } from './achievements-card';
+import { EmailTrackingCard } from './email-tracking-card';
 import {
 	WPCOM_OPTION_KEYS,
 	WPCOM_TITLES,
@@ -29,10 +30,18 @@ import type { WpcomNotificationSettings } from '@automattic/api-core';
 export default function NotificationsExtras() {
 	const { data } = useSuspenseQuery( userNotificationsSettingsQuery() );
 	const { recordTracksEvent } = useAnalytics();
-	const { createSuccessNotice, createErrorNotice } = useDispatch( noticesStore );
 
 	const { mutate: updateSettings, isPending: isSaving } = useMutation(
-		userNotificationsSettingsMutation()
+		withSnackbar( userNotificationsSettingsMutation(), {
+			success: ( _data, { settingName } ) =>
+				settingName
+					? sprintf(
+							/* translators: %s is the name of the settings */ __( '"%s" settings saved.' ),
+							settingName
+						)
+					: __( 'Subscriptions settings saved.' ),
+			error: __( 'Failed to save subscription settings.' ),
+		} )
 	);
 
 	const extraSettings: WpcomNotificationSettings = data.wpcom;
@@ -63,33 +72,12 @@ export default function NotificationsExtras() {
 				} );
 			} );
 
-			updateSettings(
-				{ data: { wpcom: payload } },
-				{
-					onSuccess: () => {
-						if ( origin === 'single' ) {
-							createSuccessNotice(
-								sprintf(
-									/* translators: %s is the name of the settings */ __( '"%s" settings saved.' ),
-									getSettingsTitle( Object.keys( payload )[ 0 ] )
-								),
-								{ type: 'snackbar' }
-							);
-						}
-
-						if ( origin === 'subscribe-all' || origin === 'unsubscribe-all' ) {
-							createSuccessNotice( __( 'Subscriptions settings saved.' ), {
-								type: 'snackbar',
-							} );
-						}
-					},
-					onError: () => {
-						createErrorNotice( __( 'Failed to save subscription settings.' ), {
-							type: 'snackbar',
-						} );
-					},
-				}
-			);
+			updateSettings( {
+				data: { wpcom: payload },
+				// Subscribe all and Unsubscribe all get the general message.
+				settingName:
+					origin === 'single' ? getSettingsTitle( Object.keys( payload )[ 0 ] ) : undefined,
+			} );
 		};
 
 	return (
@@ -109,6 +97,8 @@ export default function NotificationsExtras() {
 				<OnThisDayCard />
 
 				<AchievementsCard />
+
+				{ isEnabled( 'me/email-tracking-consent' ) && <EmailTrackingCard source="extras" /> }
 
 				<ExtrasToggleCard
 					extraSettings={ extraSettings }

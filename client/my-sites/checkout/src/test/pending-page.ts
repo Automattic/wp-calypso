@@ -1,8 +1,9 @@
 /**
- * @jest-environment jsdom
+ * @vitest-environment jsdom
  */
 // @ts-nocheck - TODO: Fix TypeScript issues
 import page from '@automattic/calypso-router';
+import { vi } from 'vitest';
 import {
 	addUrlToPendingPageRedirect,
 	redirectThroughPending,
@@ -10,16 +11,21 @@ import {
 } from '../lib/pending-page';
 import { SUCCESS, ERROR, FAILURE, UNKNOWN, PROCESSING } from '../types/order-transaction';
 
-jest.mock( '@automattic/calypso-router' );
+vi.mock( '@automattic/calypso-router' );
 
-// This seems to be the default origin for jsdom + Jest.
 const currentWindowOrigin = 'https://example.com';
+
+// What a host that serves the pending page itself gives checkout.
+const returnUrls = {
+	getCheckoutUrl: () => `${ currentWindowOrigin }/checkout/example2.com?coupon=FOO`,
+	pendingPageOrigin: null,
+};
 
 const encodedReceiptPlaceholder = encodeURIComponent( ':receiptId' );
 
 describe( 'addUrlToPendingPageRedirect', () => {
 	beforeAll( () => {
-		jest.spyOn( window, 'scrollTo' ).mockImplementation();
+		vi.spyOn( window, 'scrollTo' ).mockImplementation( () => {} );
 	} );
 
 	it( 'returns a relative URL when in relative mode', () => {
@@ -27,6 +33,7 @@ describe( 'addUrlToPendingPageRedirect', () => {
 		const siteSlug = 'example2.com';
 		const orderId = '12345';
 		const actual = addUrlToPendingPageRedirect( finalUrl, {
+			...returnUrls,
 			siteSlug,
 			orderId,
 			urlType: 'relative',
@@ -43,6 +50,7 @@ describe( 'addUrlToPendingPageRedirect', () => {
 		const siteSlug = 'example2.com';
 		const orderId = '12345';
 		const actual = addUrlToPendingPageRedirect( finalUrl, {
+			...returnUrls,
 			siteSlug,
 			orderId,
 			urlType: 'absolute',
@@ -59,6 +67,7 @@ describe( 'addUrlToPendingPageRedirect', () => {
 		const siteSlug = 'example2.com';
 		const orderId = '12345';
 		const actual = addUrlToPendingPageRedirect( finalUrl, {
+			...returnUrls,
 			siteSlug,
 			orderId,
 		} );
@@ -73,6 +82,7 @@ describe( 'addUrlToPendingPageRedirect', () => {
 		const finalUrl = '/foo/bar/baz';
 		const orderId = '12345';
 		const actual = addUrlToPendingPageRedirect( finalUrl, {
+			...returnUrls,
 			orderId,
 		} );
 		expect( actual ).toEqual(
@@ -87,6 +97,7 @@ describe( 'addUrlToPendingPageRedirect', () => {
 		const orderId = '12345';
 		const fromSiteSlug = 'myJetpack.site';
 		const actual = addUrlToPendingPageRedirect( finalUrl, {
+			...returnUrls,
 			orderId,
 			fromSiteSlug,
 		} );
@@ -101,6 +112,7 @@ describe( 'addUrlToPendingPageRedirect', () => {
 		const finalUrl = '/foo/bar/baz';
 		const siteSlug = 'example2.com';
 		const actual = addUrlToPendingPageRedirect( finalUrl, {
+			...returnUrls,
 			siteSlug,
 		} );
 		expect( actual ).toEqual(
@@ -115,6 +127,7 @@ describe( 'addUrlToPendingPageRedirect', () => {
 		const siteSlug = 'example2.com';
 		const receiptId = 1234;
 		const actual = addUrlToPendingPageRedirect( finalUrl, {
+			...returnUrls,
 			siteSlug,
 			receiptId,
 		} );
@@ -130,6 +143,7 @@ describe( 'addUrlToPendingPageRedirect', () => {
 		const siteSlug = 'no-site';
 		const orderId = '12345';
 		const actual = addUrlToPendingPageRedirect( finalUrl, {
+			...returnUrls,
 			siteSlug,
 			orderId,
 			urlType: 'relative',
@@ -141,10 +155,31 @@ describe( 'addUrlToPendingPageRedirect', () => {
 			) }&receiptId=${ encodedReceiptPlaceholder }&isGravatarDomain=1`
 		);
 	} );
+	it( 'returns an absolute URL on the pending page origin the host gives, even in relative mode', () => {
+		const finalUrl = '/foo/bar/baz';
+		const siteSlug = 'example2.com';
+		const orderId = '12345';
+		const actual = addUrlToPendingPageRedirect( finalUrl, {
+			...returnUrls,
+			pendingPageOrigin: 'https://wordpress.com',
+			siteSlug,
+			orderId,
+			urlType: 'relative',
+		} );
+		expect( actual ).toEqual(
+			`https://wordpress.com/checkout/thank-you/${ siteSlug }/pending/${ orderId }?redirect_to=${ encodeURIComponent(
+				finalUrl
+			) }&receiptId=${ encodedReceiptPlaceholder }`
+		);
+	} );
+
 	it( 'preserves signed Pressable SUCCESS bytes through pending and receipt completion', () => {
 		const successUrl =
 			'https://my.pressable.com/titan_email/checkout_return?agency_id=42&checkout_status=SUCCESS&signature=a%2Bb%2fc%3D';
-		const pendingUrl = addUrlToPendingPageRedirect( successUrl, { fromExternalCheckout: true } );
+		const pendingUrl = addUrlToPendingPageRedirect( successUrl, {
+			...returnUrls,
+			pendingPageOrigin: 'https://wordpress.com',
+		} );
 		const redirectTo = new URL( pendingUrl ).searchParams.get( 'redirect_to' );
 		expect( redirectTo ).toBe( successUrl );
 		expect(
@@ -155,12 +190,13 @@ describe( 'addUrlToPendingPageRedirect', () => {
 
 describe( 'redirectThroughPending', () => {
 	it( 'navigates to a relative URL when source is relative', () => {
-		const redirectSpy = jest.fn();
-		jest.mocked( page ).mockImplementation( redirectSpy );
+		const redirectSpy = vi.fn();
+		vi.mocked( page ).mockImplementation( redirectSpy );
 		const finalUrl = '/foo/bar/baz';
 		const siteSlug = 'example2.com';
 		const orderId = '12345';
 		redirectThroughPending( finalUrl, {
+			...returnUrls,
 			siteSlug,
 			orderId,
 		} );
@@ -182,6 +218,7 @@ describe( 'redirectThroughPending', () => {
 		const siteSlug = 'example2.com';
 		const orderId = '12345';
 		redirectThroughPending( finalUrl, {
+			...returnUrls,
 			siteSlug,
 			orderId,
 		} );
@@ -232,6 +269,26 @@ describe( 'getRedirectFromPendingPage', () => {
 				siteSlug: 'example.com',
 			} )
 		).toEqual( { url: '/checkout/thank-you/example.com/12345#section' } );
+	} );
+
+	it( 'returns a Studio url with the receipt interpolated', () => {
+		expect(
+			getRedirectFromPendingPage( {
+				isLoadingOrder: false,
+				redirectTo: 'https://app.wordpress.studio/purchase-complete?receipt=:receiptId',
+				receiptId: 12345,
+			} )
+		).toEqual( { url: 'https://app.wordpress.studio/purchase-complete?receipt=12345' } );
+	} );
+
+	it( 'falls back to the thank-you page for a host that only starts with a Studio host', () => {
+		expect(
+			getRedirectFromPendingPage( {
+				isLoadingOrder: false,
+				redirectTo: 'https://wordpress.studio.example.com/?receipt=:receiptId',
+				receiptId: 12345,
+			} )
+		).toEqual( { url: '/checkout/thank-you/no-site/12345' } );
 	} );
 
 	it( 'returns a receipt interpolated relative url if there is also a receipt', () => {
@@ -353,7 +410,7 @@ describe( 'getRedirectFromPendingPage', () => {
 		'/\\example.com/home',
 		'/\t/example.com/home',
 		'\\/example.com',
-	] )( 'returns a generic no-site url for the scheme-relative url %p', ( redirectTo ) => {
+	] )( 'returns a generic no-site url for the scheme-relative url %o', ( redirectTo ) => {
 		const actual = getRedirectFromPendingPage( {
 			isLoadingOrder: false,
 			redirectTo,

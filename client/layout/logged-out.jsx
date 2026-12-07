@@ -221,7 +221,7 @@ const LayoutLoggedOut = ( {
 		'is-theme-showcase-modern': isThemeShowcaseModern,
 	};
 
-	let masterbar = null;
+	let masterbar;
 
 	// TODO: figure out how refreshColorScheme is used in the rest of the app, and remove this.
 	useEffect( () => {
@@ -329,7 +329,7 @@ const LayoutLoggedOut = ( {
 						loadFailureFallback={ null }
 						id="notices"
 					/>
-					<div id="primary" className="layout__primary">
+					<div id="primary" className="layout__primary" data-bilmur-route-region="">
 						{ primary }
 					</div>
 					<div id="secondary" className="layout__secondary">

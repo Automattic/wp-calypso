@@ -64,7 +64,12 @@ class ReaderFeedHeader extends Component {
 
 		const siteIconElement = (
 			<a href={ siteUrl } className="reader-feed-header__site-icon">
-				<SiteIcon key="site-icon" size={ narrowDisplay ? 72 : 116 } site={ fakeSite } />
+				<SiteIcon
+					key="site-icon"
+					size={ narrowDisplay ? 72 : 116 }
+					site={ fakeSite }
+					hideSmallIcon
+				/>
 			</a>
 		);
 

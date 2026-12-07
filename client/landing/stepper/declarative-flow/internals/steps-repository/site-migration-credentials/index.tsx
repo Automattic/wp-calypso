@@ -1,4 +1,3 @@
-import config from '@automattic/calypso-config';
 import { localizeUrl, useLocale } from '@automattic/i18n-utils';
 import { Step } from '@automattic/onboarding';
 import { useTranslate } from 'i18n-calypso';
@@ -7,10 +6,7 @@ import { UrlData } from 'calypso/blocks/import/types';
 import DocumentHead from 'calypso/components/data/document-head';
 import { MigrationStatus } from 'calypso/data/site-migration/landing/types';
 import { useUpdateMigrationStatus } from 'calypso/data/site-migration/landing/use-update-migration-status';
-import { useQuery } from 'calypso/landing/stepper/hooks/use-query';
 import { useSiteIdParam } from 'calypso/landing/stepper/hooks/use-site-id-param';
-import { useSiteSlugParam } from 'calypso/landing/stepper/hooks/use-site-slug-param';
-import { useSubmitMigrationTicket } from 'calypso/landing/stepper/hooks/use-submit-migration-ticket';
 import {
 	recordMigrationCredentialsEvent,
 	recordMigrationRequestSubmittedFacebookEvent,
@@ -18,9 +14,9 @@ import {
 import { recordTracksEvent } from 'calypso/lib/analytics/tracks';
 import { useDispatch } from 'calypso/state';
 import { resetSite } from 'calypso/state/sites/actions';
-import { isHostingSupportedForSSHMigration } from '../site-migration-ssh-share-access/utils/hosting-provider-validation';
 import { CredentialsForm } from './components/credentials-form';
 import { NeedHelpLink } from './components/need-help-link';
+import { useRequestMigrationHelp } from './hooks/use-request-migration-help';
 import { ApplicationPasswordsInfo } from './types';
 import type { Step as StepType } from '../../types';
 import type { ImporterPlatform } from 'calypso/lib/importer/types';
@@ -60,66 +56,32 @@ const SiteMigrationCredentials: StepType< {
 			| 'credentials-required'
 			| 'already-wpcom'
 			| 'site-is-not-using-wordpress'
-			| 'redirect-to-ssh'
 			| 'skip';
 		from?: string;
 		platform?: ImporterPlatform;
 		authorizationUrl?: string;
-		hasError?: 'ticket-creation';
-		host?: string;
 	};
 } > = function ( { navigation, flow, stepName } ) {
 	const translate = useTranslate();
 	const siteId = parseInt( useSiteIdParam() ?? '' );
 	const dispatch = useDispatch();
-	const fromUrl = useQuery().get( 'from' ) || '';
 
 	const { mutate: updateMigrationStatus } = useUpdateMigrationStatus( siteId );
 
 	const locale = useLocale();
-	const siteSlugParam = useSiteSlugParam();
-	const siteSlug = siteSlugParam ?? '';
-	const { sendTicketAsync } = useSubmitMigrationTicket( {
-		onSuccess: () => {
-			recordTracksEvent( 'calypso_migration_credentials_ticket_submit_success', {
-				blog_url: siteSlug,
-				from_url: fromUrl,
-			} );
-		},
-		onError: ( error ) => {
-			recordTracksEvent( 'calypso_migration_credentials_ticket_submit_error', {
-				blog_url: siteSlug,
-				from_url: fromUrl,
-				error: error.message,
-			} );
-			navigation.submit?.( {
-				action: 'skip',
-				hasError: 'ticket-creation',
-				from: fromUrl,
-			} );
-		},
+	const { requestHelp, isHelpRequested } = useRequestMigrationHelp( () => {
+		// Reset the site in the state to ensure the correct overview screen is shown.
+		if ( siteId ) {
+			dispatch( resetSite( siteId ) );
+		}
+
+		navigation.submit?.( { action: 'skip' } );
 	} );
 
 	const handleSubmit = (
 		siteInfo?: UrlData | undefined,
-		applicationPasswordsInfo?: ApplicationPasswordsInfo,
-		hostingProviderSlug?: string
+		applicationPasswordsInfo?: ApplicationPasswordsInfo
 	) => {
-		const isSSHMigrationAvailable = config.isEnabled( 'migration/ssh-migration' );
-		const isHostingSupported = isHostingSupportedForSSHMigration( hostingProviderSlug );
-
-		// If SSH migration is available and hosting is supported and locale is English, redirect to SSH flow
-		if ( isSSHMigrationAvailable && isHostingSupported && locale === 'en' ) {
-			if ( siteId ) {
-				dispatch( resetSite( siteId ) );
-			}
-			return navigation.submit?.( {
-				action: 'redirect-to-ssh',
-				from: siteInfo?.url || fromUrl,
-				host: hostingProviderSlug,
-			} );
-		}
-
 		const action = getAction( siteInfo, applicationPasswordsInfo );
 
 		// Fire Google Ads tracking event when credentials are submitted
@@ -137,7 +99,7 @@ const SiteMigrationCredentials: StepType< {
 		} );
 	};
 
-	const handleSkip = async () => {
+	const handleSkip = () => {
 		recordTracksEvent( 'wpcom_support_free_migration_request_click', {
 			path: window.location.pathname,
 			automated_migration: true,
@@ -146,25 +108,7 @@ const SiteMigrationCredentials: StepType< {
 		// Fire Google Ads tracking event when credentials are skipped
 		recordMigrationCredentialsEvent( 'SiteMigrationCredentials' );
 
-		try {
-			await sendTicketAsync( {
-				locale,
-				from_url: fromUrl,
-				blog_url: siteSlug,
-			} );
-
-			// Reset the site in the state to ensure the correct overview screen is shown.
-			if ( siteId ) {
-				dispatch( resetSite( siteId ) );
-			}
-
-			return navigation.submit?.( {
-				action: 'skip',
-			} );
-		} catch ( error ) {
-			// eslint-disable-next-line no-console
-			console.error( 'There was an error submitting the ticket', error );
-		}
+		requestHelp();
 	};
 
 	useEffect( () => {
@@ -178,7 +122,7 @@ const SiteMigrationCredentials: StepType< {
 	const mainForm = <CredentialsForm onSubmit={ handleSubmit } />;
 	const skipButton = (
 		<div className="account-template__top-bar-links">
-			<NeedHelpLink onHelpLinkClicked={ handleSkip } />
+			<NeedHelpLink onHelpLinkClicked={ handleSkip } isBusy={ isHelpRequested } />
 		</div>
 	);
 

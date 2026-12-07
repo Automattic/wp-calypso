@@ -1,3 +1,4 @@
+import { isEnabled } from '@automattic/calypso-config';
 import { isMonthly } from '@automattic/calypso-products';
 import { HelpCenter } from '@automattic/data-stores';
 import { DomainSuggestionBadge } from '@automattic/domain-search';
@@ -60,7 +61,7 @@ import HundredYearPlanStepWrapper from '../hundred-year-plan-step-wrapper';
 import { getSkipSuggestionCopy } from './get-skip-suggestion-copy';
 import { useDomainSearchResultsExperiment } from './results-experiment';
 import type { Step as StepType } from '../../types';
-import type { FreeDomainSuggestion } from '@automattic/api-core';
+import type { DomainAvailabilityStatus, FreeDomainSuggestion } from '@automattic/api-core';
 import type { HelpCenterSelect, OnboardSelect } from '@automattic/data-stores';
 import type { MinimalRequestCartProduct } from '@automattic/shopping-cart';
 
@@ -158,6 +159,10 @@ const DomainSearchStep: StepType< {
 	const { isLoading: isLoadingResultsExperiment, variation: resultsVariation } =
 		useDomainSearchResultsExperiment( flow );
 	const isCustomDomainBannerCopyVariation = resultsVariation === 'custom_domain_banner_copy';
+	// Name Pulse results in onboarding, behind a flag until the A/B test replaces it.
+	// Turn it on with `?flags=domain-search/name-pulse-onboarding`.
+	const showNamePulseSearch =
+		isOnboardingFlow( flow ) && isEnabled( 'domain-search/name-pulse-onboarding' );
 
 	const storedSiteTitle = useSelect(
 		( select ) => ( select( ONBOARD_STORE ) as OnboardSelect ).getSelectedSiteTitle(),
@@ -180,9 +185,10 @@ const DomainSearchStep: StepType< {
 	// eslint-disable-next-line no-nested-ternary
 	const currentSiteId = site?.ID ? site.ID : siteId ? parseInt( siteId, 10 ) : undefined;
 
-	const { query, setQuery, clearQuery } = useQueryHandler( {
+	const { query, setQuery, clearQuery, resetQuery } = useQueryHandler( {
 		initialQuery,
 		currentSiteUrl,
+		persistQuery: ! showNamePulseSearch,
 	} );
 
 	const config = useMemo( () => {
@@ -235,6 +241,7 @@ const DomainSearchStep: StepType< {
 			skipSuggestionPlacement:
 				resultsVariation === 'free_banner_top' ? ( 'top' as const ) : undefined,
 			showSelectCta: resultsVariation === 'tone_down_purchase',
+			showContinueCtaInCart: true,
 			includeDotBlogSubdomain:
 				! isHundredYearPlanFlow( flow ) &&
 				! isHundredYearDomainFlow( flow ) &&
@@ -243,6 +250,7 @@ const DomainSearchStep: StepType< {
 				flow !== LAUNCH_SITE_FLOW,
 			allowedTlds: resolvedAllowedTlds,
 			includeOwnedDomainInSuggestions: true,
+			showNamePulseSearch,
 			allowsUsingOwnDomain:
 				! isAIBuilderFlow( flow ) &&
 				! isAIBuilderOnboardingFlow( flow ) &&
@@ -258,6 +266,7 @@ const DomainSearchStep: StepType< {
 		isWowFunnel,
 		wowSkipCopy,
 		resultsVariation,
+		showNamePulseSearch,
 		tldQuery,
 		query,
 		allowedTldsProp,
@@ -285,7 +294,7 @@ const DomainSearchStep: StepType< {
 				return product;
 			},
 			onQueryChange: setQuery,
-			onQueryClear: clearQuery,
+			onQueryClear: showNamePulseSearch ? resetQuery : clearQuery,
 			onMoveDomainToSiteClick( otherSiteDomain: string, domainName: string ) {
 				if ( dashboard ) {
 					window.location.assign( dashboardLink( `/domains/${ domainName }/transfer/other-site` ) );
@@ -342,7 +351,8 @@ const DomainSearchStep: StepType< {
 				} );
 			},
 			// Omitted (not `undefined`) outside onboarding: the WPCOM wrapper wraps every event
-			// key in a function, which would render the card in other flows.
+			// key in a function, which would render the migrate card and the notice skip link in
+			// other flows.
 			...( isOnboardingFlow( flow ) && {
 				onMigrateSiteClick: () => {
 					recordTracksEvent( 'calypso_domain_search_migrate_site_button_click', {
@@ -350,6 +360,18 @@ const DomainSearchStep: StepType< {
 						flow_name: flow,
 					} );
 					window.location.assign( `/setup/${ SITE_MIGRATION_FLOW }?ref=${ flow }` );
+				},
+				onContactSupportClick: () => {
+					recordTracksEvent( 'calypso_onboarding_help_center_click', { flow, step: 'domains' } );
+					setShowHelpCenter( true );
+				},
+				onSearchNoticeSkipClick: ( domainName: string, status: DomainAvailabilityStatus ) => {
+					recordTracksEvent( 'calypso_domain_search_notice_skip_click', {
+						section: 'signup',
+						flow_name: flow,
+						domain: domainName,
+						availability_status: status,
+					} );
 				},
 			} ),
 			onContinue: ( domainCart: MinimalRequestCartProduct[] ) => {
@@ -380,7 +402,17 @@ const DomainSearchStep: StepType< {
 				} );
 			},
 		};
-	}, [ submit, setQuery, clearQuery, flow, siteSlug, dashboard ] );
+	}, [
+		submit,
+		setQuery,
+		clearQuery,
+		resetQuery,
+		showNamePulseSearch,
+		flow,
+		siteSlug,
+		dashboard,
+		setShowHelpCenter,
+	] );
 
 	// For /setup flows, we want to show the free domain for a year discount for all flows
 	// except if we're in a site context or in the 100-year plan or domain flow
@@ -576,8 +608,8 @@ const DomainSearchStep: StepType< {
 				return;
 			}
 
-			// Matches legacy /start/launch-site, which ignores `source` and also follows a `back_to` on
-			// the site, such as the wp-admin screen the launch started from.
+			// Launching ignores `source` and also follows a `back_to` on the site itself, such as the
+			// wp-admin screen the launch started from.
 			if ( flow === LAUNCH_SITE_FLOW ) {
 				const launchBackTo = getSafeUrl( backTo, site?.URL );
 
@@ -590,8 +622,8 @@ const DomainSearchStep: StepType< {
 
 			const isSafeBackTo = !! getSafeUrl( backTo );
 
-			let backDestination: string | typeof navigation.goBack = '';
-			let backLabelText = '';
+			let backDestination: string | typeof navigation.goBack;
+			let backLabelText;
 
 			if ( 'site' === source && site?.URL ) {
 				backDestination = site.URL;
@@ -688,7 +720,8 @@ const DomainSearchStep: StepType< {
 						rightElement={ getTopBarRightElement() }
 					/>
 				}
-				columnWidth={ 10 }
+				// Name Pulse caps its own width at the design's 1248px, wider than 10 columns (1116px).
+				columnWidth={ showNamePulseSearch ? 12 : 10 }
 				className="step-container-v2--domain-search"
 				heading={
 					// On mobile, once the user has searched the persistent fixed

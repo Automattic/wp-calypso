@@ -1,24 +1,28 @@
 /**
- * @jest-environment jsdom
+ * @vitest-environment jsdom
  */
 // @ts-nocheck - TODO: Fix TypeScript issues
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render } from '@testing-library/react';
 import React from 'react';
 import { Provider } from 'react-redux';
 import { createStore } from 'redux';
 import configureStore from 'redux-mock-store';
+import { vi } from 'vitest';
 import { buildDomainResponse } from 'calypso/landing/stepper/declarative-flow/internals/steps-repository/launchpad/test/lib/fixtures';
 import { whoisType } from 'calypso/lib/domains/whois/constants';
 import EditContactInfoPageContent from '../edit-contact-info-page-content';
 import EditContactInfoPage from '../index';
 
-jest.mock( 'calypso/data/domains/transfers/use-domain-transfer-request-query', () => ( {
+vi.mock( 'calypso/data/domains/transfers/use-domain-transfer-request-query', () => ( {
 	__esModule: true,
 	default: () => ( { data: null } ),
 } ) );
 
-jest.mock( '@automattic/viewport-react', () => ( {
-	...jest.requireActual( '@automattic/viewport-react' ),
+vi.mock( '@automattic/viewport-react', async () => ( {
+	...( await vi.importActual< typeof import( '@automattic/viewport-react' ) >(
+		'@automattic/viewport-react'
+	) ),
 	useDesktopBreakpoint: () => true,
 } ) );
 
@@ -54,9 +58,11 @@ describe( 'EditContactInfoPageContent', () => {
 		const store = createStore( ( state ) => state, initialState );
 
 		return render(
-			<Provider store={ store }>
-				<EditContactInfoPageContent { ...defaultProps } { ...props } />
-			</Provider>
+			<QueryClientProvider client={ new QueryClient() }>
+				<Provider store={ store }>
+					<EditContactInfoPageContent { ...defaultProps } { ...props } />
+				</Provider>
+			</QueryClientProvider>
 		);
 	};
 
@@ -175,9 +181,11 @@ describe( 'EditContactInfoPage', () => {
 		};
 
 		return render(
-			<Provider store={ store }>
-				<EditContactInfoPage { ...defaultProps } { ...props } />
-			</Provider>
+			<QueryClientProvider client={ new QueryClient() }>
+				<Provider store={ store }>
+					<EditContactInfoPage { ...defaultProps } { ...props } />
+				</Provider>
+			</QueryClientProvider>
 		);
 	};
 

@@ -2,7 +2,9 @@ import {
 	bigSkyPluginQuery,
 	sitePostByEmailSettingsMutation,
 	sitePostByEmailSettingsQuery,
+	sitesQuery,
 } from '@automattic/api-queries';
+import { isEnabled } from '@automattic/calypso-config';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { Button, Notice, Spinner, __experimentalVStack as VStack } from '@wordpress/components';
 import { createInterpolateElement } from '@wordpress/element';
@@ -10,7 +12,6 @@ import { __ } from '@wordpress/i18n';
 import { useState } from 'react';
 import { useAnalytics } from '../../app/analytics';
 import { useAuth } from '../../app/auth';
-import { useAppContext } from '../../app/context';
 import { sitePlansRoute } from '../../app/router/sites';
 import { withSnackbar } from '../../app/snackbars/with-snackbar';
 import { Card, CardBody, CardDivider } from '../../components/card';
@@ -18,6 +19,8 @@ import ClipboardInputControl from '../../components/clipboard-input-control';
 import RouterLinkButton from '../../components/router-link-button';
 import { SectionHeader } from '../../components/section-header';
 import { Text } from '../../components/text';
+import { isSelfHostedJetpackConnected } from '../../utils/site-types';
+import { getSitePlanUpgradeUrl } from '../../utils/site-url';
 import {
 	getAgentEmailAddress,
 	getAgentEmailVCardDataUrl,
@@ -31,6 +34,14 @@ function getErrorMessage( error: unknown, fallback: string ): string {
 }
 
 function ViewPlansButton( { site }: { site: Site } ) {
+	if ( ! isEnabled( 'dashboard/plans' ) ) {
+		return (
+			<Button __next40pxDefaultSize variant="primary" href={ getSitePlanUpgradeUrl( site ) }>
+				{ __( 'View plans' ) }
+			</Button>
+		);
+	}
+
 	return (
 		<RouterLinkButton
 			__next40pxDefaultSize
@@ -94,6 +105,17 @@ function WordPressAgentEmailForSite( { site }: { site: Site } ) {
 				<Notice status="error" isDismissible={ false }>
 					{ getErrorMessage( error, __( 'Could not load this site’s email connection.' ) ) }
 				</Notice>
+			</CardBody>
+		);
+	}
+
+	if ( ! isAvailable && isSelfHostedJetpackConnected( site ) ) {
+		return (
+			<CardBody className="wordpress-agent-connection__row">
+				<SectionHeader
+					level={ 3 }
+					title={ __( 'Agent email is only available on sites hosted on WordPress.com.' ) }
+				/>
 			</CardBody>
 		);
 	}
@@ -170,12 +192,11 @@ function WordPressAgentEmailForSite( { site }: { site: Site } ) {
 
 export default function WordPressAgentEmail() {
 	const { recordTracksEvent } = useAnalytics();
-	const { queries } = useAppContext();
-	const sitesQuery = useQuery(
-		queries.sitesQuery( { site_visibility: 'visible', include_a8c_owned: false } )
+	const sitesResult = useQuery(
+		sitesQuery( 'all', { site_visibility: 'visible', include_a8c_owned: false } )
 	);
 	const sites =
-		( sitesQuery.data as Site[] | undefined )?.filter(
+		( sitesResult.data as Site[] | undefined )?.filter(
 			( site ) => site.capabilities?.manage_options !== false
 		) ?? [];
 	const [ selectedSiteId, setSelectedSiteId ] = useState< string | null >( null );
@@ -209,9 +230,9 @@ export default function WordPressAgentEmail() {
 						value={ selectedSite?.ID.toString() ?? '' }
 						onChange={ selectSite }
 						label={ __( 'Select site' ) }
-						isLoading={ sitesQuery.isLoading }
+						isLoading={ sitesResult.isLoading }
 					/>
-					{ ! sitesQuery.isLoading && sites.length === 0 && (
+					{ ! sitesResult.isLoading && sites.length === 0 && (
 						<Notice status="info" isDismissible={ false }>
 							{ __( 'You do not have any sites that can use a WordPress Agent email address.' ) }
 						</Notice>

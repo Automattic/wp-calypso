@@ -6,6 +6,8 @@ import { useCallback, useEffect, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import wpcomRequest, { canAccessWpcomApis } from 'wpcom-proxy-request';
 import {
+	CHECKOUT_SUPPORT_HYBRID_BOT_VERSION,
+	ODIE_NEW_INTERACTIONS_BOT_SLUG,
 	getOdieRateLimitMessage,
 	getOdieEmailFallbackMessage,
 	getOdieErrorMessageNonEligible,
@@ -272,6 +274,14 @@ export const useSendOdieMessage = ( signal: AbortSignal ) => {
 	return useMutation< ReturnedChat, Error, Message >( {
 		mutationFn: async ( message: Message ): Promise< ReturnedChat > => {
 			const chatIdSegment = odieId ? `/${ odieId }` : '';
+			// Odie keeps the version a chat started with, so only a new hybrid chat names it.
+			const requestVersion =
+				version ||
+				( ! odieId &&
+				checkoutSupportVariation === 'hybrid' &&
+				botSlug === ODIE_NEW_INTERACTIONS_BOT_SLUG
+					? CHECKOUT_SUPPORT_HYBRID_BOT_VERSION
+					: undefined );
 
 			const url = window.location.href;
 			const pathname = window.location.pathname;
@@ -295,7 +305,7 @@ export const useSendOdieMessage = ( signal: AbortSignal ) => {
 							signal,
 							body: {
 								message: message.content,
-								...( version && { version } ),
+								...( requestVersion && { version: requestVersion } ),
 								...( sessionId && { session_id: sessionId } ),
 								...( externalChatProvider && {
 									external_chat_provider: externalChatProvider,
@@ -314,7 +324,7 @@ export const useSendOdieMessage = ( signal: AbortSignal ) => {
 					signal,
 					body: {
 						message: message.content,
-						...( version && { version } ),
+						...( requestVersion && { version: requestVersion } ),
 						...( externalChatProvider && { external_chat_provider: externalChatProvider } ),
 						...( externalChatId && { external_chat_id: externalChatId } ),
 						context,
@@ -328,7 +338,7 @@ export const useSendOdieMessage = ( signal: AbortSignal ) => {
 				signal,
 				data: {
 					message: message.content,
-					...( version && { version } ),
+					...( requestVersion && { version: requestVersion } ),
 					...( sessionId && { session_id: sessionId } ),
 					...( externalChatProvider && { external_chat_provider: externalChatProvider } ),
 					...( externalChatId && { external_chat_id: externalChatId } ),
@@ -415,6 +425,9 @@ export const useSendOdieMessage = ( signal: AbortSignal ) => {
 				type: 'message',
 				context: returnedChat.messages[ 0 ].context,
 			};
+			trackEvent( 'bot_reply_received', {
+				forward_to_human_support: !! botMessage.context?.flags?.forward_to_human_support,
+			} );
 			setExperimentVariationName( returnedChat.experiment_name );
 			addMessage( {
 				message: botMessage,
@@ -423,8 +436,11 @@ export const useSendOdieMessage = ( signal: AbortSignal ) => {
 			} );
 		},
 		onSettled: () => {
+			// Match on the chat id alone: `useOdieChat` keys it as a number, after a bot slug with
+			// its own fallbacks.
 			queryClient.invalidateQueries( {
-				queryKey: [ 'odie-chat', currentSupportInteraction?.bot_slug, odieId ],
+				queryKey: [ 'odie-chat' ],
+				predicate: ( { queryKey } ) => !! odieId && String( queryKey[ 2 ] ) === odieId,
 			} );
 		},
 		onError: ( error ) => {

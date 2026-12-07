@@ -1,5 +1,6 @@
 import { isBusiness, isPersonal, isPremium } from '@automattic/calypso-products';
 import {
+	PERSONAL_THEME,
 	PREMIUM_THEME,
 	DOT_ORG_THEME,
 	BUNDLED_THEME,
@@ -65,12 +66,6 @@ function getCheckoutUrl( dependencies, localeSlug, flowName, destination ) {
 		? backDestination
 		: pathToUrl( isDomainOnly ? `/start/${ flowName }/domain-only` : backDestination );
 
-	// Add celebrateLaunch=true for launch-site flow so the celebration modal shows after checkout
-	const isLaunchSiteFlow = flowName === 'launch-site';
-	const finalCheckoutBackUrl = isLaunchSiteFlow
-		? addQueryArgs( { skippedCheckout: 1, celebrateLaunch: 'true' }, checkoutBackUrl )
-		: addQueryArgs( { skippedCheckout: 1 }, checkoutBackUrl );
-
 	const dashboard = getDashboardFromQuery();
 
 	return addQueryArgs(
@@ -80,7 +75,7 @@ function getCheckoutUrl( dependencies, localeSlug, flowName, destination ) {
 			...( dependencies.coupon && { coupon: dependencies.coupon } ),
 			...( isDomainOnly && { isDomainOnly: 1 } ),
 			...( isGravatarDomain && { isGravatarDomain: 1 } ),
-			checkoutBackUrl: finalCheckoutBackUrl,
+			checkoutBackUrl: addQueryArgs( { skippedCheckout: 1 }, checkoutBackUrl ),
 			// Pass the final destination as redirect_to so checkout knows where to go after completion
 			...( destination && { redirect_to: destination } ),
 			...( dashboard && { dashboard } ),
@@ -158,62 +153,6 @@ function getSiteSelectedDestination( dependencies, localeSlug ) {
 	);
 }
 
-/**
- * The wp-admin screen a launch started from, as named by its `ref`.
- * @param {Object} dependencies the signup dependency store
- * @returns {string|null} the screen's URL, or null when the launch didn't start in wp-admin
- */
-function getWpAdminLaunchUrl( dependencies ) {
-	const ref = dependencies.refParameter?.trim() ?? '';
-
-	if ( ref !== 'wp-admin' && ! ref.startsWith( 'wp-admin/' ) ) {
-		return null;
-	}
-
-	return `https://${ dependencies.siteSlug }/${ ref }`;
-}
-
-/**
- * Where the user came from before entering the launch flow, without the arguments that celebrate a
- * successful launch. Use this when the launch did not happen.
- * @param {Object} dependencies the signup dependency store
- * @returns {string} the URL to send the user back to
- */
-export function getLaunchReturnUrl( dependencies ) {
-	return (
-		dependencies.back_to ||
-		getWpAdminLaunchUrl( dependencies ) ||
-		`/home/${ dependencies.siteSlug }`
-	);
-}
-
-/**
- * The query argument that shows the launch celebration on the given page. wp-admin reads
- * `celebrate-launch`, while Calypso reads `celebrateLaunch`.
- * @param {string} url an absolute URL or a Calypso path
- * @returns {Object} the query argument to add
- */
-function getCelebrateLaunchArgs( url ) {
-	const { pathname } = new URL( url, 'https://wordpress.com' );
-
-	return /\/wp-admin(\/|$)/.test( pathname )
-		? { 'celebrate-launch': 'true' }
-		: { celebrateLaunch: 'true' };
-}
-
-function getLaunchDestination( dependencies ) {
-	// `redirect_to` lands the user somewhere other than where they came from once the site is live,
-	// so `back_to` is free to keep meaning "the page the Back button returns to". Likewise, `ref`
-	// names a wp-admin screen that celebrates the launch, while a wp-admin `back_to` can be any
-	// screen.
-	const url =
-		dependencies.redirect_to ||
-		getWpAdminLaunchUrl( dependencies ) ||
-		getLaunchReturnUrl( dependencies );
-
-	return addQueryArgs( getCelebrateLaunchArgs( url ), url );
-}
-
 function getDomainSignupFlowDestination( { designType, siteSlug, flowName } ) {
 	const dashboardType = new URLSearchParams( window.location.search ).get( 'dashboard' );
 
@@ -258,7 +197,9 @@ function getWithThemeDestination( {
 } ) {
 	if (
 		! cartItems &&
-		[ DOT_ORG_THEME, PREMIUM_THEME, MARKETPLACE_THEME, BUNDLED_THEME ].includes( themeType )
+		[ DOT_ORG_THEME, PERSONAL_THEME, PREMIUM_THEME, MARKETPLACE_THEME, BUNDLED_THEME ].includes(
+			themeType
+		)
 	) {
 		return `/setup/site-setup/design-setup?siteSlug=${ siteSlug }`;
 	}
@@ -269,7 +210,7 @@ function getWithThemeDestination( {
 
 	const style = styleVariation ? `&styleVariation=${ styleVariation }` : '';
 
-	if ( [ MARKETPLACE_THEME, PREMIUM_THEME, BUNDLED_THEME ].includes( themeType ) ) {
+	if ( [ MARKETPLACE_THEME, PERSONAL_THEME, PREMIUM_THEME, BUNDLED_THEME ].includes( themeType ) ) {
 		return `/marketplace/thank-you/${ siteSlug }?onboarding=&themes=${ themeParameter }${ style }`;
 	}
 
@@ -308,7 +249,6 @@ const flows = generateFlows( {
 	getRedirectDestination,
 	getSignupDestination,
 	getSiteSelectedDestination,
-	getLaunchDestination,
 	getDomainSignupFlowDestination,
 	getEmailSignupFlowDestination,
 	getWithThemeDestination,

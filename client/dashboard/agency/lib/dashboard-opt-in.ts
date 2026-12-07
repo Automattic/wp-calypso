@@ -1,4 +1,4 @@
-import { isEnabled } from '@automattic/calypso-config';
+import config, { isEnabled } from '@automattic/calypso-config';
 import type { AgencyDashboardOptIn } from '@automattic/api-core';
 
 // Both A4A clients call these, and their `Agency` types differ, so take only what's read.
@@ -28,9 +28,24 @@ export function canSwitchAgencyDashboard( agency: OptInAgency ): boolean {
 }
 
 /**
+ * Whether the agency can open Agency > Classic dashboard. Agencies placed on the new dashboard
+ * can't switch, but still use the page to send feedback.
+ */
+export function canOpenAgencyDashboardPage( agency: OptInAgency ): boolean {
+	return canSwitchAgencyDashboard( agency ) || isOnNewAgencyDashboard( agency );
+}
+
+// Development and horizon keep every agency here, so the dashboard can be tested with any agency.
+const ENVS_WITHOUT_PREVIOUS_DASHBOARD_REDIRECT = [ 'dashboard-development', 'dashboard-horizon' ];
+
+/**
  * Whether the agency has to use the previous dashboard, because only agencies on Billing Dragon
  * can use the Multi-site Dashboard.
  */
 export function needsPreviousAgencyDashboard( agency: OptInAgency ): boolean {
+	if ( ENVS_WITHOUT_PREVIOUS_DASHBOARD_REDIRECT.includes( config( 'env_id' ) ) ) {
+		return false;
+	}
+
 	return isEnabled( 'a4a-dashboard-opt-in' ) && !! agency && ! canUseNewAgencyDashboard( agency );
 }

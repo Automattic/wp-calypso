@@ -1,9 +1,10 @@
 /**
- * @jest-environment jsdom
+ * @vitest-environment jsdom
  */
 
 import { screen, waitFor } from '@testing-library/react';
 import nock from 'nock';
+import { vi } from 'vitest';
 import { render } from '../../../../../../test-utils';
 import BackupRetentionOptionOnCancelPurchase from '../index';
 import type { Purchase } from '@automattic/api-core';
@@ -27,13 +28,14 @@ function makePurchase( overrides: Partial< Purchase > = {} ): Purchase {
  * for a holding site the user is not a member of.
  */
 function interceptSiteRequests() {
-	const onSiteRequest = jest.fn();
+	const onSiteRequest = vi.fn();
 	nock( 'https://public-api.wordpress.com' )
 		.persist()
 		.get( new RegExp( `/sites/${ SITE_ID }(/|\\?|$)` ) )
 		.query( true )
-		.reply( ( uri ) => {
-			onSiteRequest( uri );
+		.reply( ( request: Request ) => {
+			const { pathname, search } = new URL( request.url );
+			onSiteRequest( pathname + search );
 			return [ 403, { error: 'authorization_required', message: 'API calls to this blog...' } ];
 		} );
 	return onSiteRequest;

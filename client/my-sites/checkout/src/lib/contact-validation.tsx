@@ -43,9 +43,10 @@ const debug = debugFactory( 'calypso:composite-checkout:contact-validation' );
 
 const getEmailTakenLoginRedirectMessage = (
 	emailAddress: string,
-	translate: ReturnType< typeof useTranslate >
+	translate: ReturnType< typeof useTranslate >,
+	getCheckoutUrl: () => string
 ) => {
-	const { href, pathname } = window.location;
+	const { href, pathname } = new URL( getCheckoutUrl() );
 
 	// Users with a WP.com account should return to the checkout page
 	// once they are logged in to complete the process. The flow for them is
@@ -87,6 +88,37 @@ const getEmailTakenLoginRedirectMessage = (
 	);
 };
 
+const isEmailTaken = ( emailErrors: Record< string, string > ) =>
+	Object.prototype.hasOwnProperty.call( emailErrors, 'taken' );
+
+const getEmailValidationErrors = ( validationResult: unknown ): TranslateResult[] =>
+	( validationResult as { messages?: { email?: TranslateResult[] } } ).messages?.email ?? [];
+
+export async function validateLoggedOutEmailOnBlur(
+	email: string,
+	translate: ReturnType< typeof useTranslate >,
+	applyDomainContactValidationResults: ( results: ManagedContactDetailsErrors ) => void,
+	getCheckoutUrl: () => string
+): Promise< void > {
+	if ( ! email.includes( '@' ) ) {
+		return;
+	}
+	try {
+		const { validationResult } = await getSignupEmailValidationResult(
+			email,
+			( newEmail: string ) =>
+				getEmailTakenLoginRedirectMessage( newEmail, translate, getCheckoutUrl )
+		);
+		if ( isContactValidationResponse( validationResult ) && ! validationResult.success ) {
+			applyDomainContactValidationResults(
+				formatDomainContactValidationResponse( validationResult )
+			);
+		}
+	} catch ( error ) {
+		debug( 'email validation on blur failed', error );
+	}
+}
+
 async function runContactValidationCheck(
 	contactInfo: ManagedContactDetails,
 	responseCart: ResponseCart
@@ -110,11 +142,12 @@ async function runContactValidationCheck(
 
 async function runLoggedOutEmailValidationCheck(
 	contactInfo: ManagedContactDetails,
-	translate: ReturnType< typeof useTranslate >
+	translate: ReturnType< typeof useTranslate >,
+	getCheckoutUrl: () => string
 ): Promise< { validationResult: unknown; emailErrors: Record< string, string > } > {
 	const email = contactInfo.email?.value ?? '';
 	return getSignupEmailValidationResult( email, ( newEmail: string ) =>
-		getEmailTakenLoginRedirectMessage( newEmail, translate )
+		getEmailTakenLoginRedirectMessage( newEmail, translate, getCheckoutUrl )
 	);
 }
 
@@ -122,11 +155,12 @@ export async function validateContactDetails(
 	contactInfo: ManagedContactDetails,
 	isLoggedOutCart: boolean,
 	responseCart: ResponseCart,
-	showErrorMessageBriefly: ( message: string ) => void,
+	showErrorMessageBriefly: ( message: TranslateResult ) => void,
 	applyDomainContactValidationResults: ( results: ManagedContactDetailsErrors ) => void,
 	clearDomainContactErrorMessages: () => void,
 	translate: ReturnType< typeof useTranslate >,
-	shouldDisplayErrors: boolean
+	shouldDisplayErrors: boolean,
+	getCheckoutUrl: () => string
 ): Promise< boolean > {
 	debug( 'validating contact details; shouldDisplayErrors', shouldDisplayErrors );
 
@@ -163,7 +197,7 @@ export async function validateContactDetails(
 
 	if ( isLoggedOutCart ) {
 		const { validationResult: loggedOutValidationResult, emailErrors } =
-			await runLoggedOutEmailValidationCheck( contactInfo, translate );
+			await runLoggedOutEmailValidationCheck( contactInfo, translate, getCheckoutUrl );
 		if ( shouldDisplayErrors ) {
 			handleContactValidationResult( {
 				translate,
@@ -171,6 +205,9 @@ export async function validateContactDetails(
 				validationResult: loggedOutValidationResult,
 				applyDomainContactValidationResults,
 				clearDomainContactErrorMessages,
+				errorMessage: isEmailTaken( emailErrors )
+					? getEmailValidationErrors( loggedOutValidationResult )[ 0 ]
+					: undefined,
 			} );
 		}
 
@@ -362,9 +399,11 @@ function handleContactValidationResult( {
 	validationResult,
 	applyDomainContactValidationResults,
 	clearDomainContactErrorMessages,
+	errorMessage,
 }: {
 	translate: ReturnType< typeof useTranslate >;
-	showErrorMessage: ( message: string ) => void;
+	showErrorMessage: ( message: TranslateResult ) => void;
+	errorMessage?: TranslateResult;
 	validationResult: unknown;
 	applyDomainContactValidationResults: ( results: ManagedContactDetailsErrors ) => void;
 	clearDomainContactErrorMessages: () => void;
@@ -384,11 +423,12 @@ function handleContactValidationResult( {
 	}
 	if ( validationResult && ! validationResult.success && validationResult.messages ) {
 		showErrorMessage(
-			String(
-				translate(
-					'We could not validate your contact information. Please review and update all the highlighted fields.'
+			errorMessage ??
+				String(
+					translate(
+						'We could not validate your contact information. Please review and update all the highlighted fields.'
+					)
 				)
-			)
 		);
 	}
 	if ( validationResult?.success ) {

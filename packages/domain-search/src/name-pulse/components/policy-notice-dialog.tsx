@@ -1,6 +1,7 @@
 import { useI18n } from '@wordpress/react-i18n';
 import { Button, Dialog } from '@wordpress/ui';
 import { useRef } from 'react';
+import { useDomainSearch } from '../../page/context';
 import type { NamePulsePolicyNotice } from '../hooks/use-name-pulse-cart-toggle';
 
 interface NamePulsePolicyNoticeDialogProps {
@@ -23,6 +24,7 @@ export const NamePulsePolicyNoticeDialog = ( {
 	onClose,
 }: NamePulsePolicyNoticeDialogProps ) => {
 	const { __ } = useI18n();
+	const { config } = useDomainSearch();
 	const popupRef = useRef< HTMLDivElement >( null );
 
 	return (
@@ -30,7 +32,7 @@ export const NamePulsePolicyNoticeDialog = ( {
 			<Dialog.Popup size="small" ref={ popupRef } initialFocus={ popupRef }>
 				<Dialog.Header>
 					<Dialog.Title>{ notice.title }</Dialog.Title>
-					<Dialog.CloseIcon />
+					<Dialog.CloseIconButton />
 				</Dialog.Header>
 				<Dialog.Content>
 					<Dialog.Description>{ notice.message }</Dialog.Description>
@@ -40,7 +42,7 @@ export const NamePulsePolicyNoticeDialog = ( {
 						{ __( 'Cancel' ) }
 					</Dialog.Action>
 					<Button loading={ isPending } onClick={ onConfirm }>
-						{ __( 'Add to cart' ) }
+						{ config.showSelectCta ? __( 'Select' ) : __( 'Add to cart' ) }
 					</Button>
 				</Dialog.Footer>
 			</Dialog.Popup>

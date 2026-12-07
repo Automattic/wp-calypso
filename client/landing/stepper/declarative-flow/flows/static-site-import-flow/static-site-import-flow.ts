@@ -28,7 +28,7 @@ import { useSelector } from 'calypso/state';
 import { isUserLoggedIn } from 'calypso/state/current-user/selectors';
 import { withLocale } from '../../helpers/with-locale';
 import { siteSetupImportListPath } from '../site-migration-flow/paths';
-import { canUseStaticSiteImport } from './helpers';
+import { canUseStaticSiteImport, isCheckoutExitPreview } from './helpers';
 import type { OnboardActions } from '@automattic/data-stores';
 import type {
 	AssertConditionResult,
@@ -69,8 +69,12 @@ function initialize() {
 		return stepsWithRequiredLogin( BASE_STEPS );
 	}
 
-	// A new destination comes from checkout, so reading starts at the public plans step.
-	if ( pathname.includes( `/${ STEPS.STATIC_SITE_IMPORT_READING.slug }` ) ) {
+	// A new destination comes from checkout, so reading starts at the public plans step. Leaving
+	// checkout is the exception: reading builds a preview site for the import instead.
+	if (
+		pathname.includes( `/${ STEPS.STATIC_SITE_IMPORT_READING.slug }` ) &&
+		! isCheckoutExitPreview( query )
+	) {
 		window.location.replace(
 			pathname.replace( STEPS.STATIC_SITE_IMPORT_READING.slug, STEPS.UNIFIED_PLANS.slug ) + search
 		);
@@ -166,6 +170,39 @@ const staticSiteImport: FlowV2< typeof initialize > = {
 
 			switch ( slug ) {
 				case STEPS.STATIC_SITE_IMPORT_READING.slug: {
+					// Past identification, which read this source as static, so the check step
+					// takes the WordPress source on to the migration of this destination.
+					if ( providedDependencies.action === 'migrate' ) {
+						return exitFlow(
+							addQueryArgs(
+								{
+									from,
+									platform: 'wordpress',
+									siteId: hasSite ? String( siteId ) : undefined,
+									siteSlug: hasSite ? siteSlug : undefined,
+								},
+								withLocale(
+									`/setup/${ SITE_MIGRATION_FLOW }/${ STEPS.SITE_MIGRATION_CHECK.slug }`,
+									locale
+								)
+							)
+						);
+					}
+					// Without a preview, leaving checkout goes back to plans as before.
+					if ( providedDependencies.action === 'preview_failed' ) {
+						return navigate( STEPS.UNIFIED_PLANS.slug );
+					}
+					const importListPath = siteSetupImportListPath( {
+						siteId,
+						siteSlug,
+						from,
+						origin: STEPS.SITE_MIGRATION_IDENTIFY.slug,
+						backToFlow: `/${ SITE_MIGRATION_FLOW }/${ STEPS.SITE_MIGRATION_IDENTIFY.slug }`,
+					} );
+					// The customer would rather pick one of the content importers for this site.
+					if ( providedDependencies.action === 'choose_importer' ) {
+						return exitFlow( importListPath );
+					}
 					if ( providedDependencies.action === 'unavailable' ) {
 						if ( ! hasSite ) {
 							return navigate( STEPS.UNIFIED_PLANS.slug );
@@ -173,23 +210,21 @@ const staticSiteImport: FlowV2< typeof initialize > = {
 						if ( isPlatformImportable( platform ) && from ) {
 							return exitFlow( getFullImporterUrl( platform, siteSlug, from ) );
 						}
-						return exitFlow(
-							siteSetupImportListPath( {
-								siteId,
-								siteSlug,
-								from,
-								origin: STEPS.SITE_MIGRATION_IDENTIFY.slug,
-								backToFlow: `/${ SITE_MIGRATION_FLOW }/${ STEPS.SITE_MIGRATION_IDENTIFY.slug }`,
-							} )
-						);
+						return exitFlow( importListPath );
 					}
 
-					const { importSessionId } = providedDependencies;
-					if ( isSiteOnPaidPlan ) {
+					const { importSessionId, previewSiteSlug } = providedDependencies;
+					// A preview is built to take the import, so its Overview tracks it from here.
+					const overviewSlug = previewSiteSlug || ( isSiteOnPaidPlan ? siteSlug : '' );
+					// A site this move's checkout created goes live once the move lands on it. An
+					// existing site keeps the visibility its owner chose.
+					const launch =
+						! previewSiteSlug && urlQueryParams.get( 'newSite' ) === '1' ? true : undefined;
+					if ( overviewSlug ) {
 						return exitFlow(
 							addQueryArgs(
-								{ importSessionId, from, platform },
-								dashboardLink( `/sites/${ siteSlug }` )
+								{ importSessionId, from, platform, launch },
+								dashboardLink( `/sites/${ overviewSlug }` )
 							)
 						);
 					}
@@ -207,8 +242,6 @@ const staticSiteImport: FlowV2< typeof initialize > = {
 						return navigate( STEPS.ERROR.slug, { errorReason: 'no_plan_selected' } );
 					}
 					setPlanCartItem( planCartItem );
-					const cancelDestination = stepUrl( STEPS.UNIFIED_PLANS.slug );
-
 					if ( hasSite ) {
 						return goToCheckout( {
 							flowName: flowPath,
@@ -216,7 +249,7 @@ const staticSiteImport: FlowV2< typeof initialize > = {
 							siteSlug,
 							plan: planCartItem.product_slug,
 							destination: stepUrl( STEPS.STATIC_SITE_IMPORT_READING.slug ),
-							cancelDestination,
+							cancelDestination: stepUrl( STEPS.UNIFIED_PLANS.slug ),
 						} );
 					}
 
@@ -228,7 +261,10 @@ const staticSiteImport: FlowV2< typeof initialize > = {
 						destination: `${ stepUrl( STEPS.STATIC_SITE_IMPORT_READING.slug, {
 							newSite: '1',
 						} ) }&siteId=:siteId`,
-						cancelDestination,
+						// Leaving checkout builds a preview of the import instead of returning to plans.
+						cancelDestination: stepUrl( STEPS.STATIC_SITE_IMPORT_READING.slug, {
+							checkoutExit: '1',
+						} ),
 						siteIntent: Onboard.SiteIntent.SiteMigration,
 					} );
 				}

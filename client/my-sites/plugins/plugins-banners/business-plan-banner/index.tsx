@@ -39,7 +39,7 @@ const BusinessPlanBanner = () => {
 					{ __( 'Get full control and priority support with our Business plan.' ) }
 				</p>
 				<ul className="business-plan-banner__features">
-					<li>{ __( 'Use custom code, with SFTP/SSH, WP-CLI, and GitHub deployments' ) }</li>
+					<li>{ __( 'Test changes safely on a staging site before they go live' ) }</li>
 					<li>{ __( 'Get priority 24/7 support from our expert team' ) }</li>
 					<li>{ __( 'Peace of mind with real-time backups and one-click restores' ) }</li>
 				</ul>
