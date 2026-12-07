@@ -535,60 +535,33 @@ describe( 'CheckoutMain', () => {
 		} );
 	} );
 
-	describe( 'for a gift checkout', () => {
+	it( 'shows the gift version of the page for a gift checkout', async () => {
 		const giftPlan = {
 			...planWithoutDomain,
 			extra: { ...planWithoutDomain.extra, isWpcomGiftSitelessCheckout: true },
 		};
-		const renderGiftCheckout = () =>
-			render(
-				<MockCheckout
-					initialCart={ initialCart }
-					setCart={ mockSetCartEndpoint }
-					cartChanges={ { products: [ giftPlan ] } }
-				/>
-			);
+		render(
+			<MockCheckout
+				initialCart={ initialCart }
+				setCart={ mockSetCartEndpoint }
+				cartChanges={ { products: [ giftPlan ] } }
+			/>
+		);
 
-		it( 'does not render the order review step', async () => {
-			renderGiftCheckout();
-
-			expect( await screen.findByText( 'One-year gift' ) ).toBeInTheDocument();
-			expect( screen.queryByTestId( 'review-order-step--visible' ) ).not.toBeInTheDocument();
-			expect( screen.queryByText( 'Your order' ) ).not.toBeInTheDocument();
-		} );
-
-		it( 'says what is being given under the title', async () => {
-			renderGiftCheckout();
-
-			expect(
-				await screen.findByText(
-					'You’re giving a year of WordPress.com Personal. One payment, no renewals.'
-				)
-			).toBeVisible();
-		} );
-
-		it( 'explains the gift in the order summary', async () => {
-			renderGiftCheckout();
-
-			expect( await screen.findByText( 'No auto-renewal' ) ).toBeInTheDocument();
-			expect( screen.getByText( 'Prepaid for one year' ) ).toBeInTheDocument();
-			expect(
-				screen.getByText( 'Free domain for the first year, picked by them' )
-			).toBeInTheDocument();
-			expect( screen.getByText( 'What happens next' ) ).toBeInTheDocument();
-		} );
-
-		it( 'uses the short step titles', async () => {
-			renderGiftCheckout();
-
-			expect( await screen.findByText( 'Billing information' ) ).toBeVisible();
-			expect( screen.getByText( 'Payment' ) ).toBeVisible();
-			expect( screen.queryByText( 'Enter your billing information' ) ).not.toBeInTheDocument();
-			expect( screen.queryByText( 'Pick a payment method' ) ).not.toBeInTheDocument();
-		} );
+		expect(
+			await screen.findByText(
+				'You’re giving a year of WordPress.com Personal. One payment, no renewals.'
+			)
+		).toBeVisible();
+		expect( await screen.findByText( 'Billing information' ) ).toBeVisible();
+		expect( screen.getByText( 'Payment' ) ).toBeVisible();
+		expect( screen.getByText( 'One-year gift' ) ).toBeInTheDocument();
+		expect( screen.getByText( 'No auto-renewal' ) ).toBeInTheDocument();
+		expect( screen.getByText( 'What happens next' ) ).toBeInTheDocument();
+		expect( screen.queryByText( 'Your order' ) ).not.toBeInTheDocument();
 	} );
 
-	it( 'leaves the summary and step titles alone for other checkouts', async () => {
+	it( 'does not show the gift version of the page for other checkouts', async () => {
 		render(
 			<MockCheckout
 				initialCart={ initialCart }

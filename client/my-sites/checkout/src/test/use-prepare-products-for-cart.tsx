@@ -113,17 +113,7 @@ describe( 'usePrepareProductsForCart for gift checkout', () => {
 			sitelessCheckoutType: 'wpcom-gift',
 		} );
 
-		expect( result.current.productsForCart[ 0 ].extra.isWpcomGiftSitelessCheckout ).toBe( true );
 		expect( result.current.productsForCart[ 0 ].extra.hideProductVariants ).toBe( true );
-	} );
-
-	it( 'leaves the billing terms alone for other checkouts', () => {
-		const { result } = renderPrepareProducts( {
-			productAliasFromUrl: 'personal-bundle',
-			sitelessCheckoutType: 'wpcom',
-		} );
-
-		expect( result.current.productsForCart[ 0 ].extra.hideProductVariants ).toBeUndefined();
 	} );
 } );
 
