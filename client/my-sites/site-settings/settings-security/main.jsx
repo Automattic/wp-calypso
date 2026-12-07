@@ -15,7 +15,6 @@ import FormSecurity from 'calypso/my-sites/site-settings/form-security';
 import JetpackCredentialsBanner from 'calypso/my-sites/site-settings/jetpack-credentials-banner';
 import JetpackDevModeNotice from 'calypso/my-sites/site-settings/jetpack-dev-mode-notice';
 import SiteSettingsNavigation from 'calypso/my-sites/site-settings/navigation';
-import isJetpackSectionEnabledForSite from 'calypso/state/selectors/is-jetpack-section-enabled-for-site';
 import isRewindActive from 'calypso/state/selectors/is-rewind-active';
 import siteHasFeature from 'calypso/state/selectors/site-has-feature';
 import { shouldDisplayJetpackCredentialsBanner } from 'calypso/state/site-settings/jetpack-credentials-banner/selectors';
@@ -27,7 +26,6 @@ export const SiteSettingsSecurity = ( {
 	hasScan,
 	hasSecuritySettings,
 	hasActiveRewind,
-	isJetpackSectionEnabled,
 	shouldDisplayBanner,
 	translate,
 } ) => {
@@ -44,8 +42,7 @@ export const SiteSettingsSecurity = ( {
 		);
 	}
 
-	const showJetpackBanner =
-		isJetpackSectionEnabled && ( hasActiveRewind || hasScan ) && shouldDisplayBanner;
+	const showJetpackBanner = ( hasActiveRewind || hasScan ) && shouldDisplayBanner;
 
 	return (
 		<Main className="settings-security site-settings">
@@ -70,7 +67,6 @@ SiteSettingsSecurity.propTypes = {
 	siteId: PropTypes.number,
 	hasScan: PropTypes.bool,
 	hasActiveRewind: PropTypes.bool,
-	isJetpackSectionEnabled: PropTypes.bool,
 	shouldDisplayBanner: PropTypes.bool,
 	hasSecuritySettings: PropTypes.bool,
 };
@@ -84,7 +80,6 @@ export default connect( ( state ) => {
 		siteId,
 		hasScan: siteHasFeature( state, siteId, WPCOM_FEATURES_SCAN_SELF_SERVE ),
 		hasActiveRewind: isRewindActive( state, siteId ),
-		isJetpackSectionEnabled: isJetpackSectionEnabledForSite( state, siteId ),
 		shouldDisplayBanner: shouldDisplayJetpackCredentialsBanner( state ),
 		hasSecuritySettings: siteHasFeature( state, siteId, FEATURE_SECURITY_SETTINGS ),
 	};
