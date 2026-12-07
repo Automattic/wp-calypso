@@ -140,10 +140,7 @@ describe( '<SiteAIToolsRead>', () => {
 	} );
 
 	test( 'Read and Write inherit site access after one remote group is disabled', () => {
-		queryClient.setQueryData(
-			siteBySlugQuery( undefined as unknown as string ).queryKey,
-			JETPACK_SITE
-		);
+		queryClient.setQueryData( siteBySlugQuery( JETPACK_SITE.slug ).queryKey, JETPACK_SITE );
 		queryClient.setQueryData( userSettingsQuery().queryKey, {
 			mcp_abilities: {
 				site_level_enabled_default: true,
@@ -177,7 +174,9 @@ describe( '<SiteAIToolsRead>', () => {
 			},
 		] );
 
-		const { unmount } = render( <SiteAIToolsRead />, { queryClient } );
+		const { unmount } = render( <SiteAIToolsRead siteSlug={ JETPACK_SITE.slug } />, {
+			queryClient,
+		} );
 		const getGroupToggle = ( name: string ) => {
 			return within( screen.getByRole( 'group', { name } ) ).getByRole( 'checkbox', {
 				name: 'Enable all',
@@ -187,7 +186,7 @@ describe( '<SiteAIToolsRead>', () => {
 		expect( getGroupToggle( 'Mailpoet' ) ).toBeChecked();
 		unmount();
 
-		render( <SiteAIToolsWrite />, { queryClient } );
+		render( <SiteAIToolsWrite siteSlug={ JETPACK_SITE.slug } />, { queryClient } );
 		expect( getGroupToggle( 'Mailpoet' ) ).toBeChecked();
 	} );
 
