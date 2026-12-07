@@ -26,8 +26,9 @@
 
 	p {
 		margin-block-start: 16px;
-		color: var( --color-neutral-100 );
 		letter-spacing: -0.32px;
+		// Balancing, which the heading sets, splits a left-aligned paragraph into ragged short lines.
+		text-wrap: pretty;
 	}
 }
 
