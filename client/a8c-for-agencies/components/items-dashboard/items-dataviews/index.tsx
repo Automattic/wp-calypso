@@ -1,6 +1,6 @@
 import { usePrevious } from '@wordpress/compose';
 import { useTranslate } from 'i18n-calypso';
-import { ReactNode, useRef, useLayoutEffect } from 'react';
+import { ReactNode, Ref, useRef, useLayoutEffect } from 'react';
 import { DataViews } from 'calypso/components/dataviews';
 import { ItemsDataViewsType } from './interfaces';
 
@@ -24,6 +24,7 @@ export type ItemsDataViewsProps = {
 	className?: string;
 	children?: ReactNode;
 	empty?: ReactNode;
+	ref?: Ref< HTMLDivElement >;
 };
 
 const ItemsDataViews = ( {
@@ -32,6 +33,7 @@ const ItemsDataViews = ( {
 	className,
 	children,
 	empty,
+	ref,
 }: ItemsDataViewsProps ) => {
 	const translate = useTranslate();
 	const scrollContainerRef = useRef< HTMLElement >( undefined );
@@ -60,7 +62,7 @@ const ItemsDataViews = ( {
 	}, [ data.dataViewsState.type, data.dataViewsState.page ] );
 
 	return (
-		<div className={ className }>
+		<div className={ className } ref={ ref }>
 			<DataViews
 				data={ data.items ?? [] }
 				view={ data.dataViewsState }
