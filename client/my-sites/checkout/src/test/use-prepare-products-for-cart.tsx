@@ -106,6 +106,27 @@ describe( 'usePrepareProductsForCart for WordPress.com siteless checkout', () =>
 	} );
 } );
 
+describe( 'usePrepareProductsForCart for gift checkout', () => {
+	it( 'hides the other billing terms', () => {
+		const { result } = renderPrepareProducts( {
+			productAliasFromUrl: 'personal-bundle',
+			sitelessCheckoutType: 'wpcom-gift',
+		} );
+
+		expect( result.current.productsForCart[ 0 ].extra.isWpcomGiftSitelessCheckout ).toBe( true );
+		expect( result.current.productsForCart[ 0 ].extra.hideProductVariants ).toBe( true );
+	} );
+
+	it( 'leaves the billing terms alone for other checkouts', () => {
+		const { result } = renderPrepareProducts( {
+			productAliasFromUrl: 'personal-bundle',
+			sitelessCheckoutType: 'wpcom',
+		} );
+
+		expect( result.current.productsForCart[ 0 ].extra.hideProductVariants ).toBeUndefined();
+	} );
+} );
+
 describe( 'usePrepareProductsForCart for siteless renewals', () => {
 	it.each( [ 'akismet', 'marketplace' ] as const )(
 		'renews a %s subscription from the subscription ID alone',

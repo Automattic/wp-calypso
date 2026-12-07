@@ -48,6 +48,7 @@ import { getActivePlanSlug, useCheckoutSite } from '../hooks/use-checkout-site';
 import getAkismetProductFeatures from '../lib/get-akismet-product-features';
 import getJetpackProductFeatures from '../lib/get-jetpack-product-features';
 import getPlanFeatures from '../lib/get-plan-features';
+import { hasWpcomGiftProduct } from '../lib/has-wpcom-gift-product';
 import { useSubmitButtonSlot } from '../lib/submit-button-slot';
 import { CheckIcon } from './check-icon';
 import CheckoutPayButtonFooter from './checkout-pay-button-footer';
@@ -273,6 +274,7 @@ function CheckoutSummaryPriceList() {
 						</span>
 					) }
 				</CheckoutSummaryTotal>
+				{ hasWpcomGiftProduct( responseCart ) && <WpcomGiftSummaryChecklist /> }
 				{ isLargeViewport && (
 					<>
 						<CheckoutSummaryPayButtonSlot
@@ -284,6 +286,26 @@ function CheckoutSummaryPriceList() {
 				) }
 			</CheckoutSummaryAmountWrapper>
 		</>
+	);
+}
+
+function WpcomGiftSummaryChecklist() {
+	const translate = useTranslate();
+	return (
+		<WpcomGiftSummaryChecklistWrapper className="wp-checkout-order-summary__gift-checklist">
+			<CheckoutSummaryFeaturesListItem>
+				<WPCheckoutCheckIcon />
+				{ translate( 'No auto-renewal' ) }
+			</CheckoutSummaryFeaturesListItem>
+			<CheckoutSummaryFeaturesListItem>
+				<WPCheckoutCheckIcon />
+				{ translate( 'Prepaid for one year' ) }
+			</CheckoutSummaryFeaturesListItem>
+			<CheckoutSummaryFeaturesListItem>
+				<WPCheckoutCheckIcon />
+				{ translate( 'Free domain for the first year, picked by them' ) }
+			</CheckoutSummaryFeaturesListItem>
+		</WpcomGiftSummaryChecklistWrapper>
 	);
 }
 
@@ -800,6 +822,10 @@ const CheckoutSummaryFeaturesListWrapper = styled.ul`
 	margin: 0;
 	list-style: none;
 	font-size: 14px;
+`;
+
+const WpcomGiftSummaryChecklistWrapper = styled( CheckoutSummaryFeaturesListWrapper )`
+	margin-top: 16px;
 `;
 
 const WPCheckoutCheckIcon = styled( CheckIcon )`

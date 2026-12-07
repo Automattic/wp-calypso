@@ -333,6 +333,11 @@ const ProductTitleAreaForCostOverridesList = styled.div`
 	}
 `;
 
+const ProductMetaForCostOverridesList = styled.div`
+	color: ${ ( props ) => props.theme.colors.textColorLight };
+	font-size: 12px;
+`;
+
 const SimplifiedSingleProductAndCostOverridesListWrapper = styled(
 	SingleProductAndCostOverridesListWrapper
 )`
@@ -545,6 +550,11 @@ function SingleProductAndCostOverridesList( {
 				) }
 			</ProductTitleAreaForCostOverridesList>
 			{ isA4ATitanInboxProduct( product ) && <A4ATitanInboxMeta product={ product } compact /> }
+			{ product.extra.isWpcomGiftSitelessCheckout && (
+				<ProductMetaForCostOverridesList>
+					{ translate( 'One-year gift' ) }
+				</ProductMetaForCostOverridesList>
+			) }
 			{ ! isCartUpdating && (
 				<LineItemCostOverrides
 					product={ product }
