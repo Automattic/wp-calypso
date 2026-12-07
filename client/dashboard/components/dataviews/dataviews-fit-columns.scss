@@ -1,0 +1,53 @@
+// DataViews gives every table cell a 15ch minimum, and a long title sets the primary column's width,
+// so a table grows wider than its card. Columns here size to their content and the primary column
+// takes the space left, cutting a title or address that doesn't fit with an ellipsis.
+// Remove once DataViews sizes columns itself: WordPress/gutenberg#87226, WordPress/gutenberg#87408.
+.dashboard-dataviews-fit-columns .dataviews-view-table {
+	td > .dataviews-view-table__cell-content-wrapper {
+		min-inline-size: 0;
+	}
+
+	.dataviews-view-table__primary-column-content {
+		flex: 1 1 0;
+		inline-size: 0;
+		min-inline-size: 240px;
+		overflow-wrap: anywhere;
+
+		// Matches the medium breakpoint from Core. Keeps the column clear of the sticky Actions column.
+		@media ( max-width: 782px ) {
+			min-inline-size: 160px;
+		}
+
+		> * {
+			max-inline-size: 100%;
+		}
+	}
+
+	.dataviews-title-field {
+		overflow: hidden;
+
+		> * {
+			min-inline-size: 0;
+		}
+
+		a {
+			overflow: hidden;
+			text-overflow: ellipsis;
+		}
+	}
+
+	// Cut the address, not the link, so the external link icon stays visible.
+	a.dataviews-url-field {
+		display: flex;
+		align-items: center;
+
+		.components-external-link__contents {
+			overflow: hidden;
+			text-overflow: ellipsis;
+		}
+
+		.components-external-link__icon {
+			flex-shrink: 0;
+		}
+	}
+}

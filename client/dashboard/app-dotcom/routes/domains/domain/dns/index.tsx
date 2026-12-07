@@ -20,6 +20,7 @@ import { PerformanceTrackerStop } from '../../../../../app/performance-tracking'
 import { domainDnsAddRoute, domainRoute } from '../../../../../app/router/domains';
 import { withSnackbar } from '../../../../../app/snackbars/with-snackbar';
 import { DataViewsCard } from '../../../../../components/dataviews-card';
+import { DATAVIEWS_FIT_COLUMNS_CLASS_NAME } from '../../../../../components/dataviews/dataviews-fit-columns';
 import InlineSupportLink from '../../../../../components/inline-support-link';
 import Notice from '../../../../../components/notice';
 import { PageHeader } from '../../../../../components/page-header';
@@ -41,8 +42,6 @@ import {
 } from '../../../../../domains/dns/utils/default-records';
 import type { DnsRecord } from '@automattic/api-core';
 import type { ViewTable, View } from '@wordpress/dataviews';
-
-import './style.scss';
 
 function getDnsRecordId( record: DnsRecord ) {
 	return `${ record.id }-${ record.name }`;
@@ -429,7 +428,7 @@ export default function DomainDns() {
 			<DomainDnsNameserversNotice domainName={ domainName } domain={ domain } />
 			{ renderDefaultARecordsNotice() }
 			{ renderDefaultCnameRecordNotice() }
-			<DataViewsCard className="domain-dns-table">
+			<DataViewsCard className={ DATAVIEWS_FIT_COLUMNS_CLASS_NAME }>
 				{ ! isLoading && <PerformanceTrackerStop /> }
 				{ dnsData?.records?.length === 0 && ! isLoading ? (
 					<div style={ { padding: '20px', textAlign: 'center' } }>
