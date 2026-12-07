@@ -8,8 +8,6 @@ const LEVELS = { trace: 10, debug: 20, info: 30, warn: 40, error: 50, fatal: 60 
 const MIN_LEVEL = LEVELS.info;
 
 const PRETTY_LEVELS = {
-	10: [ 'TRACE', 'white' ],
-	20: [ 'DEBUG', 'yellow' ],
 	30: [ ' INFO', 'cyan' ],
 	40: [ ' WARN', 'magenta' ],
 	50: [ 'ERROR', 'red' ],
