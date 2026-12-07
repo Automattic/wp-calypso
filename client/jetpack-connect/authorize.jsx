@@ -268,6 +268,7 @@ export class JetpackAuthorize extends Component {
 			return;
 		}
 
+		// An exit added here that doesn't return to the site has to be added to `returnsToSite()` too.
 		if ( isMobileAppFlow ) {
 			debug( `Redirecting to mobile app ${ mobileAppRedirect }` );
 			window.location.replace( mobileAppRedirect );

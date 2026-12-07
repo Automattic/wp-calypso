@@ -369,11 +369,12 @@ describe( 'JetpackAuthorize', () => {
 			}
 		);
 
-		// Only the Connectors card gets the newer account wording; see disclaimer.jsx.
 		test.each( [
 			[ 'jetpack-connector', 'By connecting your account' ],
-			[ 'jetpack-onboarding', 'By connecting your site' ],
-			[ 'jetpack_premium_analytics_onboarding', 'By connecting your site' ],
+			[ 'jetpack-onboarding', 'By connecting your account' ],
+			[ 'sso', 'By connecting your account' ],
+			[ 'jetpack_premium_analytics_onboarding', 'By connecting your account' ],
+			[ 'banner-44-slide-1-dashboard', 'By connecting your site' ],
 		] )( 'from=%s shows the consent text "%s"', ( from, consent ) => {
 			renderWithRedux(
 				<JetpackAuthorize
