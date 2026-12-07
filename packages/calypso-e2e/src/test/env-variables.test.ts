@@ -96,7 +96,9 @@ describe( 'EnvVariables Tests', function () {
 		test( 'stops validation when the directory is missing', function () {
 			process.env.WPCOM_BLOCK_EDITOR_DIST_DIR = path.join( os.tmpdir(), 'no-such-build-dir' );
 
-			expect( () => envVariables.validate() ).toThrow( 'Invalid WPCOM_BLOCK_EDITOR_DIST_DIR value' );
+			expect( () => envVariables.validate() ).toThrow(
+				'Invalid WPCOM_BLOCK_EDITOR_DIST_DIR value'
+			);
 		} );
 	} );
 

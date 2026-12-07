@@ -664,9 +664,7 @@ export const test = base.extend<
 		const incognitoPage = new IncognitoPage( browser );
 		await incognitoPage.spawn();
 		const flushThrottleWatchers = await watchForThrottle( incognitoPage.getPage().context() );
-		const stopServingBuild = await serveLocalBlockEditorBuild(
-			incognitoPage.getPage().context()
-		);
+		const stopServingBuild = await serveLocalBlockEditorBuild( incognitoPage.getPage().context() );
 		await use( incognitoPage );
 		await stopServingBuild();
 		await flushThrottleWatchers();
