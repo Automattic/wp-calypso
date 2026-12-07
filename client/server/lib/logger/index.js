@@ -15,16 +15,6 @@ const PRETTY_LEVELS = {
 	50: [ 'ERROR', 'red' ],
 	60: [ 'FATAL', 'inverse' ],
 };
-const PRETTY_HIDDEN_FIELDS = new Set( [
-	'name',
-	'hostname',
-	'pid',
-	'level',
-	'msg',
-	'time',
-	'v',
-	'err',
-] );
 
 let logger;
 
@@ -72,37 +62,54 @@ function createRecord( fields, level, args ) {
 	return record;
 }
 
-function prettify( record ) {
-	const [ label, color ] = PRETTY_LEVELS[ record.level ];
-	const time = new Date( record.time ).toISOString().slice( 11 );
-	let line = `${ time } ${ styleText( color, label ) } ${ record.name }: ${ styleText(
-		'cyan',
-		record.msg
-	) }`;
-	const details = Object.entries( record )
-		.filter( ( [ key, value ] ) => ! PRETTY_HIDDEN_FIELDS.has( key ) && value !== undefined )
-		.map( ( [ key, value ] ) => {
-			const text = typeof value === 'string' ? value : JSON.stringify( value );
-			return `${ key }=${ text === '' || /[\s,=()"]/.test( text ) ? JSON.stringify( text ) : text }`;
-		} );
-	if ( details.length ) {
-		line += ` (${ details.join( ', ' ) })`;
+const indent = ( text ) => '    ' + text.split( /\r?\n/ ).join( '\n    ' );
+
+// Prints a parsed record on one line, with long or multiline fields, the message if multiline,
+// and an error's stack in an indented block below. Other error fields show as `err.<field>`.
+function prettify( { name, hostname, pid, level, msg, time, v, err, ...fields } ) {
+	const [ label, color ] = PRETTY_LEVELS[ level ];
+	const details = [];
+	const extras = [];
+	let message = ' ' + styleText( 'cyan', msg );
+	if ( msg.includes( '\n' ) ) {
+		message = '';
+		details.push( indent( styleText( 'cyan', msg ) ) );
 	}
-	if ( record.err?.stack ) {
-		line += '\n' + record.err.stack.replace( /^/gm, '    ' );
+	if ( err?.stack ) {
+		const { message: errMessage, name: errName, stack, ...errFields } = err;
+		details.push( indent( stack ) );
+		for ( const [ key, value ] of Object.entries( errFields ) ) {
+			fields[ `err.${ key }` ] = value;
+		}
+	} else if ( err !== undefined ) {
+		fields.err = err;
 	}
-	return line + os.EOL;
+	for ( const [ key, value ] of Object.entries( fields ) ) {
+		const text = typeof value === 'string' ? value : JSON.stringify( value, null, 2 );
+		if ( text.includes( '\n' ) || text.length > 50 ) {
+			details.push( indent( `${ key }: ${ text }` ) );
+		} else if ( typeof value === 'string' && ( text.includes( ' ' ) || text === '' ) ) {
+			extras.push( `${ key }=${ JSON.stringify( text ) }` );
+		} else {
+			extras.push( `${ key }=${ text }` );
+		}
+	}
+	return (
+		`${ time.slice( 11 ) } ${ styleText( color, label ) } ${ name }:${ message }` +
+		( extras.length ? ` (${ extras.join( ', ' ) })` : '' ) +
+		'\n' +
+		( details.length ? details.join( '\n    --\n' ) + '\n' : '' )
+	);
 }
 
-function createLogger( fields, writers ) {
+function createLogger( fields, write ) {
 	const instance = {
-		child: ( childFields ) => createLogger( { ...fields, ...childFields }, writers ),
+		child: ( childFields ) => createLogger( { ...fields, ...childFields }, write ),
 	};
 	for ( const [ method, level ] of Object.entries( LEVELS ) ) {
 		instance[ method ] = ( ...args ) => {
 			if ( level >= MIN_LEVEL ) {
-				const record = createRecord( fields, level, args );
-				writers.forEach( ( write ) => write( record ) );
+				write( stringify( createRecord( fields, level, args ) ) );
 			}
 		};
 	}
@@ -110,16 +117,15 @@ function createLogger( fields, writers ) {
 }
 
 function createRootLogger() {
-	const writers = [
-		process.env.NODE_ENV === 'development'
-			? ( record ) => process.stdout.write( prettify( record ) )
-			: ( record ) => process.stdout.write( stringify( record ) + os.EOL ),
-	];
-	if ( process.env.CALYPSO_LOGFILE ) {
-		const file = fs.createWriteStream( process.env.CALYPSO_LOGFILE, { flags: 'a' } );
-		writers.push( ( record ) => file.write( stringify( record ) + os.EOL ) );
-	}
-	return createLogger( { name: 'calypso', hostname: os.hostname(), pid: process.pid }, writers );
+	const pretty = process.env.NODE_ENV === 'development';
+	const file =
+		process.env.CALYPSO_LOGFILE &&
+		fs.createWriteStream( process.env.CALYPSO_LOGFILE, { flags: 'a' } );
+	const write = ( json ) => {
+		process.stdout.write( pretty ? prettify( JSON.parse( json ) ) : json + os.EOL );
+		file?.write( json + os.EOL );
+	};
+	return createLogger( { name: 'calypso', hostname: os.hostname(), pid: process.pid }, write );
 }
 
 export const getLogger = () => {
