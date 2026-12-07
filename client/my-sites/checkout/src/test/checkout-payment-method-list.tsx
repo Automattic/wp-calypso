@@ -24,23 +24,6 @@ import { MockCheckout } from './util/mock-checkout';
 
 /* eslint-disable vitest/no-conditional-expect */
 
-// `create-calypso-config` reads this at call time, so it is the one way to turn a
-// flag on for a single test: the module's own config object isn't reachable from
-// here, and `enable()` no-ops while it has no `features`.
-async function withFeatureFlags( flags: string[], run: () => Promise< void > ) {
-	const previous = process.env.ACTIVE_FEATURE_FLAGS;
-	process.env.ACTIVE_FEATURE_FLAGS = [ ...flags, ...( previous?.split( ',' ) ?? [] ) ].join( ',' );
-	try {
-		await run();
-	} finally {
-		if ( previous === undefined ) {
-			delete process.env.ACTIVE_FEATURE_FLAGS;
-		} else {
-			process.env.ACTIVE_FEATURE_FLAGS = previous;
-		}
-	}
-}
-
 vi.mock( 'calypso/state/sites/plans/selectors/get-plans-by-site' );
 vi.mock( 'calypso/lib/analytics/utils/refresh-country-code-cookie-gdpr' );
 vi.mock( 'calypso/state/products-list/selectors/is-marketplace-product' );
@@ -75,16 +58,6 @@ describe( 'Checkout payment methods list', () => {
 		render( <MockCheckout initialCart={ initialCart } setCart={ mockSetCartEndpoint } /> );
 		await waitFor( () => {
 			expect( screen.getByText( 'PayPal' ) ).toBeInTheDocument();
-		} );
-	} );
-
-	it( 'renders the gopay payment method option', async () => {
-		await withFeatureFlags( [ 'checkout/stripe-gopay', 'upgrades/redirect-payments' ], async () => {
-			render( <MockCheckout initialCart={ initialCart } setCart={ mockSetCartEndpoint } /> );
-			await waitFor( () => {
-				// The logo renders its own "GoPay" text node, so there is more than one match.
-				expect( screen.getAllByText( 'GoPay' ).length ).toBeGreaterThan( 0 );
-			} );
 		} );
 	} );
 

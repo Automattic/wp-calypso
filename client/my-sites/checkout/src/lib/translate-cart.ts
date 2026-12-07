@@ -1,4 +1,3 @@
-import config from '@automattic/calypso-config';
 import {
 	isGoogleWorkspaceExtraLicence,
 	isGSuiteOrGoogleWorkspaceProductSlug,
@@ -39,15 +38,6 @@ export function translateResponseCartToWPCOMCart( serverCart: ResponseCart ): WP
 		.map( readWPCOMPaymentMethodClass )
 		.filter( isValueTruthy )
 		.map( translateWpcomPaymentMethodToCheckoutPaymentMethod );
-
-	// GoPay has no WPCOM_Billing_Stripe_Gopay class on the backend yet, so it can
-	// never arrive in allowed_payment_methods. Offer it while the flag is on.
-	if (
-		config.isEnabled( 'checkout/stripe-gopay' ) &&
-		! allowedPaymentMethods.includes( 'stripe-gopay' )
-	) {
-		allowedPaymentMethods.push( 'stripe-gopay' );
-	}
 
 	return {
 		allowedPaymentMethods,

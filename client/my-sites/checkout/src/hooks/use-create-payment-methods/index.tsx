@@ -352,17 +352,9 @@ function useCreateStripeUpi( {
 }
 
 function useCreateStripeGopay(): PaymentMethod | null {
-	// GoPay is a redirect method: it posts to the WPCOM transactions endpoint and
-	// never touches Stripe.js, so Stripe's load state must not gate it.
-	const shouldLoad = isEnabled( 'checkout/stripe-gopay' );
 	return useMemo(
-		() =>
-			shouldLoad
-				? createStripeGopayMethod( {
-						submitButtonContent: <CheckoutSubmitButtonContent />,
-					} )
-				: null,
-		[ shouldLoad ]
+		() => createStripeGopayMethod( { submitButtonContent: <CheckoutSubmitButtonContent /> } ),
+		[]
 	);
 }
 
