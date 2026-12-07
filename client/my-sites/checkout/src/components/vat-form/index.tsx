@@ -8,6 +8,7 @@ import useCountryList, { isVatSupported } from '../../hooks/use-country-list';
 import { vatDetailsInFormStore } from '../../lib/checkout-stores';
 import { useValueStore } from '../../lib/value-store';
 import { useGetVatFormString } from './use-get-string';
+import type { CountryListItem } from '@automattic/wpcom-checkout';
 
 import './style.scss';
 
@@ -17,6 +18,16 @@ import './style.scss';
  */
 export function useSavedVatDetails() {
 	return useVatDetails().vatDetails;
+}
+
+/**
+ * Whether VAT details apply to a country, including a tax country such as
+ * Northern Ireland's XI.
+ */
+export function isVatSupportedForCountry( countries: CountryListItem[], code: string ): boolean {
+	return countries
+		.filter( isVatSupported )
+		.some( ( country ) => country.code === code || country.tax_country_codes.includes( code ) );
 }
 
 export function VatForm( {
@@ -56,10 +67,7 @@ export function VatForm( {
 	const [ isFormActive, setIsFormActive ] = useState< boolean >( false );
 
 	const isVatSupportedFor = useCallback(
-		( code: string ) =>
-			countries
-				.filter( isVatSupported )
-				.some( ( country ) => country.code === code || country.tax_country_codes.includes( code ) ),
+		( code: string ) => isVatSupportedForCountry( countries, code ),
 		[ countries ]
 	);
 

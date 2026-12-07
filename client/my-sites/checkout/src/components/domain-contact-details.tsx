@@ -16,8 +16,9 @@ import {
 	useCheckoutCartKey,
 	useCheckoutUser,
 } from 'calypso/my-sites/checkout/src/hooks/use-checkout-host';
+import useCountryList from 'calypso/my-sites/checkout/src/hooks/use-country-list';
 import { useCheckoutRedesignIdeas } from './checkout-redesign/ideas-context';
-import { VatForm, useSavedVatDetails } from './vat-form';
+import { VatForm, isVatSupportedForCountry, useSavedVatDetails } from './vat-form';
 import type { DomainContactDetails as DomainContactDetailsData } from '@automattic/shopping-cart';
 import type { DomainContactDetailsErrors } from '@automattic/wpcom-checkout';
 
@@ -50,8 +51,13 @@ export default function DomainContactDetails( {
 	const getIsFieldDisabled = () => isDisabled;
 	const { hasRedesignCopy } = useCheckoutRedesignIdeas();
 	// Saved VAT details only reach the cart through the VatForm, which sits in
-	// the business section here, so that section opens for them.
+	// the business section here, so that section opens for them where they apply.
 	const vatDetails = useSavedVatDetails();
+	const countries = useCountryList();
+	const hasSavedVatForCountry =
+		Boolean( vatDetails.id ) &&
+		!! contactDetails.countryCode &&
+		isVatSupportedForCountry( countries, contactDetails.countryCode );
 	const needsAlternateEmailForGSuite = needsOnlyGoogleAppsDetails;
 	const tlds = getAllTopLevelTlds( domainNames );
 
@@ -71,7 +77,7 @@ export default function DomainContactDetails( {
 				isUserEmailVerified={ user?.email_verified ?? false }
 				emailOnly={ emailOnly }
 				isOrganizationBehindLink={ hasRedesignCopy }
-				isBusinessOpen={ hasRedesignCopy && Boolean( vatDetails.id ) }
+				isBusinessOpen={ hasRedesignCopy && hasSavedVatForCountry }
 				isStackedLayout={ hasRedesignCopy }
 				businessFields={
 					hasRedesignCopy && (
