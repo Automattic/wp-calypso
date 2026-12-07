@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useCheckoutCartKey } from 'calypso/my-sites/checkout/src/hooks/use-checkout-host';
 import { formatTotal } from './cart-cards/prices';
 import { Flash } from './flash';
-import { useRenewalGroups } from './summary-renewals';
+import { useRenewalGroups, useRenewalsIncludeTax } from './summary-renewals';
 
 /**
  * Wide screens: while Due today, or the first renewal, is below the window's
@@ -18,6 +18,7 @@ export function PinnedTotals() {
 	const cartKey = useCheckoutCartKey();
 	const { responseCart } = useShoppingCart( cartKey );
 	const groups = useRenewalGroups();
+	const includesTax = useRenewalsIncludeTax();
 	const barRef = useRef< HTMLButtonElement >( null );
 	const [ isDueHidden, setIsDueHidden ] = useState( false );
 	const [ isNextHidden, setIsNextHidden ] = useState( false );
@@ -69,9 +70,11 @@ export function PinnedTotals() {
 		moreDates > 0
 			? translate( 'See all' )
 			: next &&
-				translate( '%(amount)s plus tax', {
-					args: { amount: formatTotal( next.amount, responseCart.currency ) },
-				} );
+				( includesTax
+					? formatTotal( next.amount, responseCart.currency )
+					: translate( '%(amount)s plus tax', {
+							args: { amount: formatTotal( next.amount, responseCart.currency ) },
+						} ) );
 
 	return (
 		<div className="checkout-redesign-pinned-totals">

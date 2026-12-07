@@ -8,6 +8,8 @@ import { useI18n } from '@wordpress/react-i18n';
 import { useCheckoutCartKey } from 'calypso/my-sites/checkout/src/hooks/use-checkout-host';
 import { usePayFlash } from './checkout-redesign/flash';
 import { useCheckoutRedesignIdeas } from './checkout-redesign/ideas-context';
+import { useIsTaxPending } from './checkout-redesign/use-form-tax-location';
+import type { ReactNode } from 'react';
 
 const CreditCardPayButtonWrapper = styled.span`
 	display: inline-flex;
@@ -63,18 +65,7 @@ export function CheckoutSubmitButtonContent( { last4 }: { last4?: string } = {} 
 	}
 
 	if ( hasTotalOnPay ) {
-		return (
-			<span>
-				{ payFlash }
-				{ sprintf(
-					/* translators: %s is the amount to pay, e.g. "$48.00" */
-					__( 'Pay %s now' ),
-					formatCurrency( responseCart.total_cost_integer, responseCart.currency, {
-						isSmallestUnit: true,
-					} )
-				) }
-			</span>
-		);
+		return <PayTotalLabel payFlash={ payFlash } />;
 	}
 
 	return (
@@ -82,5 +73,36 @@ export function CheckoutSubmitButtonContent( { last4 }: { last4?: string } = {} 
 			<StyledMaterialIcon icon="credit_card" />
 			{ payNowLabel }
 		</CreditCardPayButtonWrapper>
+	);
+}
+
+/**
+ * Pay with what it charges, once the total includes tax for the address in
+ * the form. Until then, Pay alone: the total may still change.
+ */
+function PayTotalLabel( { payFlash }: { payFlash: ReactNode } ) {
+	const { __ } = useI18n();
+	const cartKey = useCheckoutCartKey();
+	const { responseCart } = useShoppingCart( cartKey );
+	const { isOnePage } = useCheckoutRedesignIdeas();
+	const isTaxPending = useIsTaxPending();
+
+	// On one page Pay is pressed before the details are checked; elsewhere
+	// it's only reached after, so the total is already the one to pay.
+	if ( isOnePage && isTaxPending ) {
+		return <span>{ __( 'Pay now' ) }</span>;
+	}
+
+	return (
+		<span>
+			{ payFlash }
+			{ sprintf(
+				/* translators: %s is the amount to pay, e.g. "$48.00" */
+				__( 'Pay %s now' ),
+				formatCurrency( responseCart.total_cost_integer, responseCart.currency, {
+					isSmallestUnit: true,
+				} )
+			) }
+		</span>
 	);
 }

@@ -20,6 +20,21 @@ describe( 'getRenewals', () => {
 		expect( renewal.date ).toEqual( new Date( 2027, 10, 30 ) );
 	} );
 
+	it( 'adds the item’s tax rate once the tax is known', () => {
+		const plan = {
+			...getEmptyResponseCartProduct(),
+			product_slug: 'personal-bundle',
+			product_name: 'WordPress.com Personal',
+			months_per_bill_period: 12,
+			volume: 1,
+			item_original_cost_integer: 4800,
+			item_subtotal_integer: 4800,
+			item_tax_rate: 0.0625,
+		};
+		expect( getRenewals( [ plan ], today )[ 0 ].amount ).toBe( 4800 );
+		expect( getRenewals( [ plan ], today, true )[ 0 ].amount ).toBe( 5100 );
+	} );
+
 	it( 'names a domain by its name and counts its years', () => {
 		const domain = {
 			...getEmptyResponseCartProduct(),

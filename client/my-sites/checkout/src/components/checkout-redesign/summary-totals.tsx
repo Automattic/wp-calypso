@@ -19,6 +19,7 @@ import { formatTotal } from './cart-cards/prices';
 import { Flash } from './flash';
 import { InfoTip } from './info-tip';
 import { SummaryRenewals } from './summary-renewals';
+import { useIsTaxPending } from './use-form-tax-location';
 import type { ResponseCartProduct } from '@automattic/shopping-cart';
 
 /**
@@ -36,6 +37,11 @@ export function SummaryTotals( { isCompact = false }: { isCompact?: boolean } ) 
 	const { currency } = responseCart;
 
 	const taxLineItems = getTaxBreakdownLineItemsFromCart( responseCart );
+	// The line items drop a whole amount's cents; here every amount keeps them.
+	const taxAmounts = responseCart.total_tax_breakdown?.length
+		? responseCart.total_tax_breakdown.map( ( item ) => item.tax_collected_integer )
+		: [ responseCart.total_tax_integer ];
+	const isTaxPending = useIsTaxPending();
 	const creditsLineItem = getCreditsLineItemFromCart( responseCart );
 	const saving =
 		getSubtotalBeforeDiscounts( responseCart, monthlyPrices ) - responseCart.sub_total_integer;
@@ -140,15 +146,17 @@ export function SummaryTotals( { isCompact = false }: { isCompact?: boolean } ) 
 						<dd className="is-discount">−{ formatTotal( coupon.amount, currency ) }</dd>
 					</div>
 				) }
-				{ taxLineItems.map( ( taxLineItem ) => (
+				{ taxLineItems.map( ( taxLineItem, index ) => (
 					<div key={ taxLineItem.id } className="is-tax">
 						<dt>{ taxLineItem.label }</dt>
 						<dd>
-							<Flash value={ taxLineItem.formattedAmount }>{ taxLineItem.formattedAmount }</Flash>
+							<Flash value={ taxLineItem.formattedAmount }>
+								{ formatTotal( taxAmounts[ index ] ?? 0, currency ) }
+							</Flash>
 						</dd>
 					</div>
 				) ) }
-				{ isBillingInfoEmpty( responseCart ) && (
+				{ ( isBillingInfoEmpty( responseCart ) || ( ! taxLineItems.length && isTaxPending ) ) && (
 					<div className="is-tax">
 						<dt>{ translate( 'Tax' ) }</dt>
 						<dd>{ translate( 'To be calculated' ) }</dd>

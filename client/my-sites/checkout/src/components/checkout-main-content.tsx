@@ -112,7 +112,10 @@ import {
 	vatDetailsInFormStore,
 } from '../lib/checkout-stores';
 import { validateContactDetails } from '../lib/contact-validation';
-import { updateCartContactDetailsForCheckout } from '../lib/update-cart-contact-details-for-checkout';
+import {
+	getCartLocationFromContactDetails,
+	updateCartContactDetailsForCheckout,
+} from '../lib/update-cart-contact-details-for-checkout';
 import { useValueStore } from '../lib/value-store';
 import { CheckoutMoneyBackGuarantee } from './CheckoutMoneyBackGuarantee';
 import AcceptTermsOfServiceCheckbox from './accept-terms-of-service-checkbox';
@@ -142,7 +145,11 @@ import {
 	useStepScreens,
 	WalletDetailsFirst,
 	Reveal,
-	useCartCountryFromForm,
+	useCartLocationFromForm,
+	TotalChangedNotice,
+	totalChangedStore,
+	didPayChangeTotal,
+	recordCartTaxSource,
 } from './checkout-redesign';
 import { CheckoutSidebarPlanUpsell } from './checkout-sidebar-plan-upsell';
 import DIFMOfferRequestNotice from './difm-offer-request-notice';
@@ -162,7 +169,7 @@ import {
 import WPContactForm from './wp-contact-form';
 import WPContactFormSummary from './wp-contact-form-summary';
 import { LogInToCorrectAccountButton, WrongAccountRenewal } from './wrong-account-renewal';
-import type { StepScreens, CheckoutRedesignVariant } from './checkout-redesign';
+import type { StepScreens, CheckoutRedesignVariant, ContactTotalChange } from './checkout-redesign';
 import type { OnChangeItemVariant } from './item-variation-picker';
 import type {
 	CheckoutPageErrorCallback,
@@ -714,8 +721,22 @@ export default function CheckoutMainContent( {
 
 	const updateCachedContactDetails = useUpdateCachedContactDetails();
 
+	// On one page, Pay checks the details just before paying: the totals the
+	// cart had before and after that, to stop if the shopper hasn't seen it.
+	const contactTotalChangeRef = useRef< ContactTotalChange | null >( null );
+
 	const validateForm = async () => {
 		setIsSubmitted( true );
+		const contactTotalChange = contactTotalChangeRef.current;
+		contactTotalChangeRef.current = null;
+		totalChangedStore.set( false );
+		if (
+			redesignIdeas.isOnePage &&
+			didPayChangeTotal( contactTotalChange, responseCart.total_cost_integer )
+		) {
+			totalChangedStore.set( true );
+			return false;
+		}
 		if ( hasMarketplaceProduct && ! is3PDAccountConsentAccepted ) {
 			return false;
 		}
@@ -744,11 +765,15 @@ export default function CheckoutMainContent( {
 	const isPhoneSummaryCard = redesignIdeas.hasPhoneSummaryCard && ! isLargeViewport;
 	const isTermPickPending = useValueStore( termPickPendingStore );
 	const isContactStepCompleting = useValueStore( contactStepCompletingStore );
-	useCartCountryFromForm( redesignIdeas.isOnePage );
-	// One page (Variant 1): wallets wait for the details first. Elsewhere Pay is as it is.
+	useCartLocationFromForm( redesignIdeas.isOnePage );
+	// One page (Variant 1): wallets wait for the details first, and Pay says when
+	// checking them changed the total. Elsewhere Pay is as it is.
 	const wrapPay = ( submit: ReactNode ) =>
 		redesignIdeas.isOnePage ? (
-			<WalletDetailsFirst store={ stepGroupStore }>{ submit }</WalletDetailsFirst>
+			<>
+				<TotalChangedNotice />
+				<WalletDetailsFirst store={ stepGroupStore }>{ submit }</WalletDetailsFirst>
+			</>
 		) : (
 			submit
 		);
@@ -1172,13 +1197,28 @@ export default function CheckoutMainContent( {
 
 										// When the contact details change, update the cart's tax location to match.
 										try {
-											await updateCartContactDetailsForCheckout(
+											const updatedCart = await updateCartContactDetailsForCheckout(
 												countriesList,
 												responseCart,
 												updateLocation,
 												contactInfo,
 												vatDetailsInForm
 											);
+											const sentLocation = getCartLocationFromContactDetails(
+												countriesList,
+												responseCart,
+												contactInfo,
+												vatDetailsInForm
+											);
+											if ( updatedCart && sentLocation ) {
+												recordCartTaxSource( sentLocation, updatedCart );
+											}
+											contactTotalChangeRef.current = updatedCart
+												? {
+														before: responseCart.total_cost_integer,
+														after: updatedCart.total_cost_integer,
+													}
+												: null;
 										} catch {
 											// If updating the cart fails, we should not continue. No need
 											// to do anything else, though, because CartMessages will

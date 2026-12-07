@@ -6,6 +6,7 @@ import { useState } from 'react';
 import { useCheckoutCartKey } from 'calypso/my-sites/checkout/src/hooks/use-checkout-host';
 import { formatTotal } from './cart-cards/prices';
 import { Flash } from './flash';
+import { useFormTaxLocation } from './use-form-tax-location';
 import type { ResponseCartProduct } from '@automattic/shopping-cart';
 
 // Listing each item under its date adds up to this many lines at most;
@@ -23,9 +24,13 @@ interface Renewal {
 /**
  * When each item next renews and at what, from the cart: the end of what's
  * bought today (its term, times its years for a domain), at its price before
- * any first-term discount.
+ * any first-term discount, with its tax rate added when `withTax` is set.
  */
-export function getRenewals( products: ResponseCartProduct[], today = new Date() ): Renewal[] {
+export function getRenewals(
+	products: ResponseCartProduct[],
+	today = new Date(),
+	withTax = false
+): Renewal[] {
 	return products.flatMap( ( product ) => {
 		const months = product.months_per_bill_period;
 		if (
@@ -59,7 +64,11 @@ export function getRenewals( products: ResponseCartProduct[], today = new Date()
 				isDomain: isDomainProduct( product ),
 				date,
 				months,
-				amount: product.item_original_cost_integer,
+				amount: withTax
+					? Math.round(
+							product.item_original_cost_integer * ( 1 + ( product.item_tax_rate ?? 0 ) )
+						)
+					: product.item_original_cost_integer,
 			},
 		];
 	} );
@@ -73,19 +82,35 @@ export interface RenewalGroup {
 }
 
 /**
+ * Whether renewals can be shown with tax: the cart's tax comes from the
+ * complete address in the form, and gives each item its rate.
+ */
+export function useRenewalsIncludeTax(): boolean {
+	const cartKey = useCheckoutCartKey();
+	const { responseCart } = useShoppingCart( cartKey );
+	const { isCurrent } = useFormTaxLocation();
+	return (
+		isCurrent &&
+		responseCart.products.every( ( product ) => typeof product.item_tax_rate === 'number' )
+	);
+}
+
+/**
  * The cart's renewals grouped by the date they fall on, soonest first, each
  * with its total and how often it repeats when that's the same for all.
  */
+
 export function useRenewalGroups(): RenewalGroup[] {
 	const locale = useLocale();
 	const cartKey = useCheckoutCartKey();
 	const { responseCart } = useShoppingCart( cartKey );
+	const withTax = useRenewalsIncludeTax();
 	const formatDate = ( date: Date ) =>
 		new Intl.DateTimeFormat( locale, { month: 'short', day: 'numeric', year: 'numeric' } ).format(
 			date
 		);
 	const groups: ( RenewalGroup & { time: number } )[] = [];
-	for ( const renewal of getRenewals( responseCart.products ) ) {
+	for ( const renewal of getRenewals( responseCart.products, undefined, withTax ) ) {
 		const date = formatDate( renewal.date );
 		const group = groups.find( ( item ) => item.date === date );
 		if ( group ) {
@@ -109,7 +134,7 @@ export function useRenewalGroups(): RenewalGroup[] {
 
 /**
  * Renewals: every charge after today, grouped by date, each with how often it
- * repeats, its total and what renews then. Amounts are before tax.
+ * repeats, its total and what renews then, with tax once the address is in.
  */
 export function SummaryRenewals() {
 	const translate = useTranslate();
@@ -117,6 +142,7 @@ export function SummaryRenewals() {
 	const { responseCart } = useShoppingCart( cartKey );
 	const [ isOpen, setIsOpen ] = useState( false );
 	const groups = useRenewalGroups();
+	const includesTax = useRenewalsIncludeTax();
 	if ( ! groups.length ) {
 		return null;
 	}
@@ -214,7 +240,11 @@ export function SummaryRenewals() {
 					</li>
 				) ) }
 			</ul>
-			<p>{ translate( 'Amounts are before tax. Cancel anytime.' ) }</p>
+			<p>
+				{ includesTax
+					? translate( 'Amounts include tax. Cancel anytime.' )
+					: translate( 'Amounts are before tax. Cancel anytime.' ) }
+			</p>
 		</section>
 	);
 }

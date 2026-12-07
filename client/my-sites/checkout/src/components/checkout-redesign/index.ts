@@ -27,5 +27,8 @@ export type {
 	CheckoutRedesignVariant,
 } from './variant';
 export { WalletDetailsFirst } from './wallet-details-first';
-export { useCartCountryFromForm } from './use-cart-country-from-form';
+export { didPayChangeTotal, TotalChangedNotice, totalChangedStore } from './total-changed-notice';
+export type { ContactTotalChange } from './total-changed-notice';
+export { useCartLocationFromForm } from './use-cart-location-from-form';
+export { recordCartTaxSource, useFormTaxLocation, useIsTaxPending } from './use-form-tax-location';
 export { Reveal } from './reveal';

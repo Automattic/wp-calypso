@@ -82,7 +82,8 @@ export interface ManagedContactDetailsFormFieldsProps {
 	businessFields?: React.ReactNode;
 	/**
 	 * Open the business section even without an organization, e.g. for saved
-	 * VAT details, so the fields in it (and what they send) are there.
+	 * VAT details, so the fields in it (and what they send) are there. It
+	 * can't be closed then: saved VAT details can't be removed in checkout.
 	 */
 	isBusinessOpen?: boolean;
 	/**
@@ -449,6 +450,7 @@ export class ManagedContactDetailsFormFields extends Component<
 						__next40pxDefaultSize
 						variant="link"
 						aria-expanded={ isOrganizationOpen }
+						disabled={ isOrganizationOpen && !! this.props.isBusinessOpen }
 						onClick={ () => {
 							// Closing clears it, so an organization isn't sent while hidden.
 							if ( isOrganizationOpen ) {
