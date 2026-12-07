@@ -4,17 +4,16 @@ import {
 	FlexBlock,
 	__experimentalHStack as HStack,
 	__experimentalVStack as VStack,
-	__experimentalInputControlPrefixWrapper as InputControlPrefixWrapper,
-	privateApis,
 } from '@wordpress/components';
 import { useDebounce, useViewportMatch } from '@wordpress/compose';
 import { DataForm } from '@wordpress/dataviews';
 import { __ } from '@wordpress/i18n';
-import { __dangerousOptInToUnstableAPIsOnlyForCoreModules } from '@wordpress/private-apis';
+import { InputLayout, ValidatedInputControl } from '@wordpress/ui';
 import { useMemo, useRef, useState, useCallback } from 'react';
 import { useAnalytics } from '../../../../app/analytics';
 import { withSnackbar } from '../../../../app/snackbars/with-snackbar';
 import { reloadWithFlashMessage } from '../../../../components/flash-message';
+import { getDescriptionProps } from '../../utils/field-description';
 import {
 	validateUsernameInternal,
 	isUsernameValid,
@@ -39,12 +38,6 @@ interface UsernameSectionProps {
 
 type UsernameFormData = { user_login?: string };
 
-const { unlock } = __dangerousOptInToUnstableAPIsOnlyForCoreModules(
-	'I acknowledge private features are not for use in themes or plugins and doing so will break in the next version of WordPress.',
-	'@wordpress/components'
-);
-const { ValidatedInputControl } = unlock( privateApis );
-
 const UsernameEdit = ( {
 	data,
 	field,
@@ -52,19 +45,16 @@ const UsernameEdit = ( {
 	validity,
 }: DataFormControlProps< UsernameFormData > ) => (
 	<ValidatedInputControl
-		__next40pxDefaultSize
 		id="username-input"
 		autoCapitalize="off"
 		autoComplete="username"
 		autoCorrect="off"
-		prefix={ <InputControlPrefixWrapper>@</InputControlPrefixWrapper> }
+		prefix={ <InputLayout.Slot>@</InputLayout.Slot> }
 		customValidity={ validity?.custom }
 		label={ field.label }
-		help={ field.description }
+		{ ...getDescriptionProps( field ) }
 		value={ field.getValue( { item: data } ) ?? '' }
-		onChange={ ( value?: string ) =>
-			onChange( field.setValue( { item: data, value: value ?? '' } ) )
-		}
+		onValueChange={ ( value ) => onChange( field.setValue( { item: data, value } ) ) }
 		disabled={ field.isDisabled( { item: data, field } ) }
 	/>
 );
