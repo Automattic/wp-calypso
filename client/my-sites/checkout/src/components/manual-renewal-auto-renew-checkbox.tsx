@@ -46,10 +46,12 @@ export function ManualRenewalAutoRenewCheckbox() {
 	const hasEnTranslation = useHasEnTranslation();
 	const { responseCart, replaceProductInCart, isPendingUpdate } = useShoppingCart( cartKey );
 	// Without the checkbox, the server keeps turning auto-renew back on as it did
-	// before, so it can wait for its strings to be translated.
+	// before, so it can wait for its strings to be translated. That includes the
+	// notice the pending page shows after a renewal that leaves auto-renew off.
 	const isTranslated = [
 		'Turn on auto-renew',
 		'We will attempt to renew it automatically before it expires.',
+		'Success! You renewed %(productName)s. {{a}}Learn more about renewals{{/a}}',
 	].every( ( text ) => hasEnTranslation( text ) );
 	// A gift renews someone else's subscription, so its auto-renew is not ours to change.
 	const renewals =
