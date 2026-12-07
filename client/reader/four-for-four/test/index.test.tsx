@@ -107,17 +107,14 @@ function mockStatus(
 function mockReview( verdict: string, held?: Promise< void > ) {
 	return nock( API )
 		.post( '/wpcom/v2/read/four-for-four/review' )
-		.reply( async () => {
+		.reply( 200, async () => {
 			await held;
-			return [
-				200,
-				{
-					verdict,
-					language: verdict === 'not_english' ? 'es' : 'en',
-					category: verdict === 'not_personal_blog' ? 'commercial' : 'personal',
-					is_cached: false,
-				},
-			];
+			return {
+				verdict,
+				language: verdict === 'not_english' ? 'es' : 'en',
+				category: verdict === 'not_personal_blog' ? 'commercial' : 'personal',
+				is_cached: false,
+			};
 		} );
 }
 
@@ -133,20 +130,17 @@ function mockFollow( blogId: number, held?: Promise< void > ) {
 			'/rest/v1.1/read/following/mine/new',
 			( body ) => body.url === `https://site${ blogId }.wordpress.com/feed/`
 		)
-		.reply( async () => {
+		.reply( 200, async () => {
 			await held;
-			return [
-				200,
-				{
-					subscribed: true,
-					subscription: {
-						ID: 500 + blogId,
-						blog_ID: blogId,
-						feed_ID: blogId * 10,
-						URL: `https://site${ blogId }.wordpress.com/feed/`,
-					},
+			return {
+				subscribed: true,
+				subscription: {
+					ID: 500 + blogId,
+					blog_ID: blogId,
+					feed_ID: blogId * 10,
+					URL: `https://site${ blogId }.wordpress.com/feed/`,
 				},
-			];
+			};
 		} );
 }
 
@@ -382,13 +376,10 @@ describe( 'FourForFour', () => {
 			nock( API )
 				.persist()
 				.post( '/wpcom/v2/read/four-for-four/review' )
-				.reply( async () => {
+				.reply( 200, async () => {
 					reviewRequests++;
 					await reviewResponse.promise;
-					return [
-						200,
-						{ verdict: 'pass', language: 'en', category: 'personal', is_cached: false },
-					];
+					return { verdict: 'pass', language: 'en', category: 'personal', is_cached: false };
 				} );
 			const queryClient = createQueryClient();
 
@@ -542,9 +533,9 @@ describe( 'FourForFour', () => {
 			const firstResponse = Promise.withResolvers< void >();
 			const first = nock( API )
 				.post( '/wpcom/v2/read/four-for-four/progress', { blog_ids: [ 2 ] } )
-				.reply( async () => {
+				.reply( 200, async () => {
 					await firstResponse.promise;
-					return [ 200, { status: 'opted_in', blog_id: 1, followed_blog_ids: [ 2 ] } ];
+					return { status: 'opted_in', blog_id: 1, followed_blog_ids: [ 2 ] };
 				} );
 			const second = nock( API )
 				.post( '/wpcom/v2/read/four-for-four/progress', { blog_ids: [ 3 ] } )
