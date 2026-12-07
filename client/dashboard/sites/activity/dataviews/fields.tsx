@@ -77,7 +77,6 @@ export function useActivityFields( {
 	const isLargeScreen = useViewportMatch( 'huge', '>=' );
 	const dateTimeLabel = getDateTimeLabel( { timezoneString, gmtOffset, isLargeScreen } );
 	const localIsUTC = gmtOffset === 0;
-	// Inaccessible Jetpack sites can't open the backup detail route.
 	const canManageBackups = ! site.__inaccessible_jetpack_error;
 
 	return useMemo( () => {

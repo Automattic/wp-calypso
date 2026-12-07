@@ -8,8 +8,6 @@ export function ManageBackupLink( { activity, site }: { activity: Activity; site
 	const { recordTracksEvent } = useAnalytics();
 
 	return (
-		// A path rather than a route object: the agency dashboard registers
-		// its own backups route at the same path.
 		<RouterLink
 			to={ `/sites/${ site.slug }/backups/${ activity.rewindId }` }
 			onClick={ () => {
