@@ -1,18 +1,20 @@
 import { DotcomFeatures, HostingFeatures } from '@automattic/api-core';
+import {
+	Button,
+	Modal,
+	__experimentalText as Text,
+	__experimentalVStack as VStack,
+} from '@wordpress/components';
+import { __ } from '@wordpress/i18n';
+import { addQueryArgs } from '@wordpress/url';
 import { useEffect, useState } from 'react';
 import { useConsumeSearchParams } from '../../../../app/hooks/use-consume-search-params';
+import { dashboardLink, wpcomLink } from '../../../../utils/link';
 import { hasHostingFeature, hasPlanFeature } from '../../../../utils/site-features';
 import { useHostingFeatureActivation } from '../../hooks/use-hosting-feature-activation';
 import type { Site } from '@automattic/api-core';
 
 const ACTIVATE_HOSTING_PARAM = 'activate-hosting';
-
-function canActivateHosting( site: Site ) {
-	return (
-		hasPlanFeature( site, DotcomFeatures.ATOMIC ) &&
-		! hasHostingFeature( site, HostingFeatures.CACHING )
-	);
-}
 
 function DeepLinkedActivationModal( { site, onClose }: { site: Site; onClose: () => void } ) {
 	const { isEligibilityPending, openModal, activationModal } = useHostingFeatureActivation( {
@@ -42,11 +44,41 @@ export default function HostingActivationDeepLink( { site }: { site: Site } ) {
 	const [ isRequested, setIsRequested ] = useState( false );
 
 	useConsumeSearchParams( [ ACTIVATE_HOSTING_PARAM ], {
-		onConsume: () => setIsRequested( canActivateHosting( site ) ),
+		onConsume: () =>
+			setIsRequested(
+				! site.is_wpcom_atomic &&
+					! site.jetpack &&
+					! hasHostingFeature( site, HostingFeatures.CACHING )
+			),
 	} );
 
 	if ( ! isRequested ) {
 		return null;
+	}
+
+	if ( site.plan?.expired || ! hasPlanFeature( site, DotcomFeatures.ATOMIC ) ) {
+		return (
+			<Modal
+				title={ __( 'Unlock all hosting features' ) }
+				onRequestClose={ () => setIsRequested( false ) }
+				size="medium"
+			>
+				<VStack spacing={ 4 }>
+					<Text>
+						{ __( 'Upgrade to the Business plan to unlock a range of powerful hosting features.' ) }
+					</Text>
+					<Button
+						__next40pxDefaultSize
+						variant="primary"
+						href={ addQueryArgs( wpcomLink( `/checkout/${ site.slug }/business` ), {
+							redirect_to: dashboardLink( `/sites/${ site.slug }?activate-hosting=true` ),
+						} ) }
+					>
+						{ __( 'Upgrade plan' ) }
+					</Button>
+				</VStack>
+			</Modal>
+		);
 	}
 
 	return <DeepLinkedActivationModal site={ site } onClose={ () => setIsRequested( false ) } />;
