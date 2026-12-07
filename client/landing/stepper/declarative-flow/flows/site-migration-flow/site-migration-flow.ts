@@ -22,7 +22,6 @@ import {
 } from 'calypso/landing/stepper/declarative-flow/internals/steps-repository/processing-step/constants';
 import { type CopySiteEligibility } from 'calypso/landing/stepper/declarative-flow/internals/steps-repository/site-migration-check';
 import { type SiteMigrationCheckoutReturnSubmits } from 'calypso/landing/stepper/declarative-flow/internals/steps-repository/site-migration-checkout-return';
-import { type SiteMigrationIdentifyAction } from 'calypso/landing/stepper/declarative-flow/internals/steps-repository/site-migration-identify';
 import { AssertConditionState } from 'calypso/landing/stepper/declarative-flow/internals/types';
 import { goToImporter } from 'calypso/landing/stepper/declarative-flow/migration/helpers';
 import { useIsSiteAdmin } from 'calypso/landing/stepper/hooks/use-is-site-admin';
@@ -536,38 +535,94 @@ const siteMigration: FlowV2< typeof initialize > = {
 		const submit: SubmitHandler< typeof initialize > = ( submittedStep ) => {
 			const { slug, providedDependencies } = submittedStep;
 			switch ( slug ) {
-				case STEPS.SITE_MIGRATION_IDENTIFY.slug:
-				case STEPS.SITE_MIGRATION_CHECK.slug: {
-					const { from, platform, action, host, isWpcom, staticSiteImportable } =
-						providedDependencies as {
-							from: string;
-							platform: ImporterPlatform;
-							action:
-								| SiteMigrationIdentifyAction
-								| 'back'
-								| 'select-existing-site'
-								| 'copy-site'
-								| 'transfer-domain'
-								| 'get-access'
-								| 'use-as-destination';
-							host?: string;
-							isWpcom?: boolean;
-							staticSiteImportable?: boolean;
-						};
-					if ( slug === STEPS.SITE_MIGRATION_IDENTIFY.slug && ! get( 'migrationArrivalChecked' ) ) {
+				case STEPS.SITE_MIGRATION_IDENTIFY.slug: {
+					if ( ! providedDependencies ) {
+						return;
+					}
+					const { action, from, host, isWpcom, staticSiteImportable } = providedDependencies;
+					const platform = providedDependencies.platform as ImporterPlatform;
+					if ( ! get( 'migrationArrivalChecked' ) ) {
 						queryClient.setQueryData< Partial< FlowStateManifest > >( queryKey, ( state ) => ( {
 							...state,
 							migrationArrivalChecked: true,
 						} ) );
 					}
-					const { hostname, protocol } = getUrlParts( from || '' );
-					if (
-						slug === STEPS.SITE_MIGRATION_CHECK.slug &&
-						flowContext.isWPcomSource &&
-						platform === 'wordpress' &&
-						hostname &&
-						( protocol === 'http:' || protocol === 'https:' )
-					) {
+					if ( action === 'skip_platform_identification' ) {
+						if ( from || urlQueryParams.get( 'manualPlatform' ) === 'wordpress' ) {
+							replace( paths.identifyPath( { from: from || '' } ) );
+						}
+						return navigate(
+							paths.importListPath(
+								freshQuery( { from: from || '', action: from ? 'import' : '' } )
+							)
+						);
+					}
+					// The step always submits the analyzed URL with `continue`.
+					if ( ! from ) {
+						return;
+					}
+
+					recordTracksEvent( 'calypso_site_migration_hosting_detected', {
+						hosting_provider: host || 'unknown',
+						is_english_locale: locale === 'en',
+					} );
+
+					if ( platform === 'wordpress' ) {
+						return navigate(
+							paths.siteCheckPath( { from, platform, host: host ?? '', isWpcom: !! isWpcom } )
+						);
+					}
+
+					const hasDestinationSite = hasSite( siteId, siteSlug );
+					if ( staticSiteImportable && canUseStaticSiteImport( platform, from ) ) {
+						return exitFlow(
+							addQueryArgs(
+								{
+									from,
+									platform,
+									siteId: hasDestinationSite ? siteId : undefined,
+									siteSlug: hasDestinationSite ? siteSlug : undefined,
+								},
+								withLocale(
+									`/setup/${ STATIC_SITE_IMPORT_FLOW }/${ STEPS.UNIFIED_PLANS.slug }`,
+									locale
+								)
+							)
+						);
+					}
+
+					if ( hasDestinationSite ) {
+						return exitToImporter( {
+							platform,
+							from,
+							siteId,
+							siteSlug,
+							backTo: STEPS.SITE_MIGRATION_IDENTIFY.slug,
+						} );
+					}
+
+					if ( shouldPickDestination ) {
+						return navigate( paths.sitePickerPath( { from, platform, host } ) );
+					}
+
+					return navigate( paths.siteCreationPath( { from, platform, host } ) );
+				}
+
+				case STEPS.SITE_MIGRATION_CHECK.slug: {
+					if ( providedDependencies.action === 'back' ) {
+						if ( isSiteAddress( flowContext.from || '', getSiteAddresses( siteSlug, site ) ) ) {
+							clearSavedSourceAddress();
+							return replace( paths.identifyPath( { from: '', host: '' } ) );
+						}
+						return replace( STEPS.SITE_MIGRATION_IDENTIFY.slug );
+					}
+
+					const { action, from } = providedDependencies;
+					if ( flowContext.isWPcomSource ) {
+						const { hostname, protocol } = getUrlParts( from );
+						if ( ! hostname || ( protocol !== 'http:' && protocol !== 'https:' ) ) {
+							return replace( STEPS.SITE_MIGRATION_IDENTIFY.slug );
+						}
 						if ( action === 'use-as-destination' ) {
 							if ( ! copySourceSite || ! canUseAsMigrationDestination( copySourceSite ) ) {
 								return;
@@ -593,104 +648,19 @@ const siteMigration: FlowV2< typeof initialize > = {
 								localizeUrl( 'https://wordpress.com/support/account-recovery/' )
 							);
 						}
-					}
-					if (
-						slug === STEPS.SITE_MIGRATION_CHECK.slug &&
-						action === 'back' &&
-						isSiteAddress( flowContext.from || '', getSiteAddresses( siteSlug, site ) )
-					) {
-						clearSavedSourceAddress();
-						return replace( paths.identifyPath( { from: '', host: '' } ) );
-					}
-					if (
-						slug === STEPS.SITE_MIGRATION_CHECK.slug &&
-						( action === 'back' ||
-							! from ||
-							platform !== 'wordpress' ||
-							isWpcom ||
-							flowContext.isWPcomSource )
-					) {
 						return replace( STEPS.SITE_MIGRATION_IDENTIFY.slug );
 					}
-					const hasDestinationSite = hasSite( siteId, siteSlug );
-					if ( action === 'skip_platform_identification' ) {
-						if ( from || urlQueryParams.get( 'manualPlatform' ) === 'wordpress' ) {
-							replace( paths.identifyPath( { from: from || '' } ) );
-						}
-						return navigate(
-							paths.importListPath(
-								freshQuery( { from: from || '', action: from ? 'import' : '' } )
-							)
-						);
+
+					if ( ! from ) {
+						return replace( STEPS.SITE_MIGRATION_IDENTIFY.slug );
 					}
-
-					// Track hosting provider detection
-					const recordHostingDetected = () =>
-						recordTracksEvent( 'calypso_site_migration_hosting_detected', {
-							hosting_provider: host || 'unknown',
-							is_english_locale: locale === 'en',
-						} );
-
-					if (
-						slug === STEPS.SITE_MIGRATION_IDENTIFY.slug &&
-						action === 'continue' &&
-						platform === 'wordpress' &&
-						from
-					) {
-						recordHostingDetected();
-						return navigate(
-							paths.siteCheckPath( { from, platform, host: host ?? '', isWpcom: !! isWpcom } )
-						);
+					if ( action === 'select-existing-site' ) {
+						return navigate( paths.sitePickerPath( { from, siteId: '', siteSlug: '' } ) );
 					}
-					if ( slug === STEPS.SITE_MIGRATION_CHECK.slug ) {
-						if ( action === 'select-existing-site' ) {
-							return navigate( paths.sitePickerPath( { from, siteId: '', siteSlug: '' } ) );
-						}
-						if ( hasDestinationSite ) {
-							return showWordpressDestination( siteId, siteSlug, from );
-						}
-						return navigate( paths.plansPath( { from } ) );
+					if ( hasSite( siteId, siteSlug ) ) {
+						return showWordpressDestination( siteId, siteSlug, from );
 					}
-					recordHostingDetected();
-
-					if ( staticSiteImportable && canUseStaticSiteImport( platform, from ) ) {
-						return exitFlow(
-							addQueryArgs(
-								{
-									from,
-									platform,
-									siteId: hasDestinationSite ? siteId : undefined,
-									siteSlug: hasDestinationSite ? siteSlug : undefined,
-								},
-								withLocale(
-									`/setup/${ STATIC_SITE_IMPORT_FLOW }/${ STEPS.UNIFIED_PLANS.slug }`,
-									locale
-								)
-							)
-						);
-					}
-
-					if ( hasDestinationSite ) {
-						if ( platform !== 'wordpress' ) {
-							return exitToImporter( {
-								platform,
-								from,
-								siteId,
-								siteSlug,
-								backTo: STEPS.SITE_MIGRATION_IDENTIFY.slug,
-							} );
-						}
-
-						return navigate(
-							paths.siteCheckPath( { from, platform, host: host ?? '', isWpcom: !! isWpcom } )
-						);
-					}
-
-					if ( shouldPickDestination ) {
-						return navigate( paths.sitePickerPath( { from, platform, host } ) );
-					}
-
-					return navigate( paths.siteCreationPath( { from, platform, host } ) );
+					return navigate( paths.plansPath( { from } ) );
 				}
 
 				case STEPS.IMPORT_LIST.slug: {
