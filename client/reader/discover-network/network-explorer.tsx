@@ -91,14 +91,15 @@ export function NetworkExplorer( { snapshot }: { snapshot: NetworkSnapshot } ) {
 		}
 		const category = health ?? source.cats[ 0 ];
 		const linked = new Set( source.links );
+		const reach = ( site: NetworkSite ) => Math.hypot( site.x - source.x, site.y - source.y );
 		const audience = snapshot.sites
 			.filter(
 				( site ) =>
 					site.id !== source.id && ( linked.has( site.id ) || site.cats.includes( category ) )
 			)
-			.sort( ( a, b ) => Number( linked.has( b.id ) ) - Number( linked.has( a.id ) ) )
+			.sort( ( a, b ) => reach( a ) - reach( b ) )
 			.slice( 0, 45 );
-		const teaser = audience[ 0 ];
+		const teaser = audience[ Math.floor( audience.length * 0.85 ) ];
 		return teaser ? { source, audience, category, teaser } : null;
 	}, [ snapshot ] );
 	const [ blazeOn, setBlazeOn ] = useState( false );
@@ -534,8 +535,8 @@ export function NetworkExplorer( { snapshot }: { snapshot: NetworkSnapshot } ) {
 												( blaze.source.y + blaze.teaser.y ) / 2
 											}) scale(${ nodeScale })` }
 										>
-											<rect x="-30" y="-10" width="60" height="20" rx="10" />
-											<text y="4">{ translate( 'Blazed' ) }</text>
+											<rect x="-36" y="-12" width="72" height="24" rx="12" />
+											<text y="5">{ translate( 'Blazed' ) }</text>
 										</g>
 									</g>
 								) }

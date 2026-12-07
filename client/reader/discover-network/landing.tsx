@@ -1,6 +1,6 @@
 import { Button } from '@wordpress/components';
 import { useTranslate } from 'i18n-calypso';
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import DocumentHead from 'calypso/components/data/document-head';
 import Main from 'calypso/components/main';
 import { useDispatch } from 'calypso/state';
@@ -14,11 +14,12 @@ const formatNumber = ( value: number ) => new Intl.NumberFormat( 'en' ).format( 
 
 const MAP_RADIUS = 2600;
 
-function MiniMap( { snapshot }: { snapshot: NetworkSnapshot } ) {
+function MiniMap( { snapshot, paused }: { snapshot: NetworkSnapshot; paused: boolean } ) {
 	const translate = useTranslate();
 	const reduceMotion =
 		typeof window !== 'undefined' &&
 		!! window.matchMedia?.( '(prefers-reduced-motion: reduce)' ).matches;
+	const still = reduceMotion || paused;
 
 	const map = useMemo( () => {
 		const hubs = Object.values( snapshot.hubs );
@@ -68,7 +69,9 @@ function MiniMap( { snapshot }: { snapshot: NetworkSnapshot } ) {
 
 	return (
 		<svg
-			className="discover-network-landing__map"
+			className={
+				paused ? 'discover-network-landing__map is-paused' : 'discover-network-landing__map'
+			}
 			viewBox={ `${ cx - MAP_RADIUS * 2.6 * 0.6 } ${ cy - MAP_RADIUS } ${ MAP_RADIUS * 2.6 } ${ MAP_RADIUS * 2 }` }
 			preserveAspectRatio="xMidYMid slice"
 			role="img"
@@ -84,7 +87,7 @@ function MiniMap( { snapshot }: { snapshot: NetworkSnapshot } ) {
 					<line key={ key } x1={ a.x } y1={ a.y } x2={ b.x } y2={ b.y } />
 				) ) }
 			</g>
-			{ ! reduceMotion &&
+			{ ! still &&
 				edges
 					.filter( ( _edge, i ) => i % Math.max( 1, Math.floor( edges.length / 60 ) ) === 0 )
 					.map( ( { key, a, b }, i ) => (
@@ -100,7 +103,7 @@ function MiniMap( { snapshot }: { snapshot: NetworkSnapshot } ) {
 			{ blaze && (
 				<g className="discover-network-landing__blaze">
 					<line x1={ blaze.a.x } y1={ blaze.a.y } x2={ blaze.b.x } y2={ blaze.b.y } />
-					{ ! reduceMotion &&
+					{ ! still &&
 						[ 0, 1, 2 ].map( ( n ) => (
 							<circle key={ n } r={ 22 }>
 								<animateMotion
@@ -191,6 +194,8 @@ export function JoinNetwork() {
 			.sort( ( a, b ) => b.count - a.count );
 	}, [ data ] );
 
+	const [ isPaused, setIsPaused ] = useState( false );
+
 	const followers =
 		data?.sites.reduce( ( total, site ) => total + ( site.followers ?? 0 ), 0 ) ?? 0;
 
@@ -198,7 +203,7 @@ export function JoinNetwork() {
 		<Main fullWidthLayout className="discover-network-landing">
 			<DocumentHead title={ translate( 'Join the WordPress.com network' ) } />
 			<section className="discover-network-landing__hero">
-				{ data && <MiniMap snapshot={ data } /> }
+				{ data && <MiniMap snapshot={ data } paused={ isPaused } /> }
 				<div className="discover-network-landing__hero-copy">
 					<h1>
 						{ translate( 'Get found by readers who already care about what you\u00A0write' ) }
@@ -226,7 +231,7 @@ export function JoinNetwork() {
 							{ translate( 'Start a new site' ) }
 						</Button>
 						<Button
-							variant="tertiary"
+							variant="link"
 							__next40pxDefaultSize
 							href="/discover-our-network"
 							onClick={ () => track( 'explore' ) }
@@ -253,6 +258,18 @@ export function JoinNetwork() {
 						</div>
 					) }
 				</div>
+				{ data && (
+					<Button
+						className="discover-network-landing__pause"
+						variant="secondary"
+						size="compact"
+						__next40pxDefaultSize
+						aria-pressed={ isPaused }
+						onClick={ () => setIsPaused( ! isPaused ) }
+					>
+						{ isPaused ? translate( 'Play motion' ) : translate( 'Pause motion' ) }
+					</Button>
+				) }
 			</section>
 
 			<section>

@@ -456,6 +456,13 @@
 	gap: 12px;
 }
 
+.discover-network-landing__pause {
+	position: absolute;
+	inset-block-end: 16px;
+	inset-inline-end: 16px;
+	z-index: 2;
+}
+
 .discover-network-landing__map {
 	position: absolute;
 	inset: 0;
@@ -475,6 +482,10 @@
 	.discover-network-landing__traffic {
 		fill: var( --color-primary );
 		opacity: 0.7;
+	}
+
+	&.is-paused .discover-network-landing__blaze line {
+		animation: none;
 	}
 
 	.discover-network-landing__ring {
@@ -669,13 +680,9 @@
 
 	&.is-campaign {
 		line {
-			stroke-width: 2.5px;
-			stroke-dasharray: 10 6;
-			opacity: 0.9;
-		}
-
-		circle {
-			r: 12;
+			stroke-width: 1.5px;
+			stroke-dasharray: 5 5;
+			opacity: 0.75;
 		}
 	}
 
@@ -716,7 +723,7 @@
 
 	text {
 		fill: var( --color-text-inverted );
-		font-size: 11px;
+		font-size: 0.75rem;
 		font-weight: 600;
 		text-anchor: middle;
 	}
