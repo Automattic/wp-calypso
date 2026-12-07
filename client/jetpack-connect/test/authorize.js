@@ -19,6 +19,12 @@ import { OFFER_RESET_FLOW_TYPES } from '../flow-types';
 import { isCalypsoStartedConnection } from '../persistence-utils';
 
 const noop = () => {};
+// The plugin names in the features list, in the order it shows them.
+const getPluginNames = () =>
+	Array.from(
+		document.querySelectorAll( '.connect-screen-features-section__card-title' ),
+		( title ) => title.textContent
+	);
 const CLIENT_ID = 98765;
 const SITE_SLUG = 'an.example.site';
 const DEFAULT_PROPS = deepFreeze( {
@@ -118,7 +124,7 @@ describe( 'JetpackAuthorize', () => {
 				container.querySelector( '.connect-screen-brand-header__logo-image' )
 			).toHaveAttribute( 'src', 'jetpack-connect.svg' );
 			expect( screen.getByText( /connecting your account lets you migrate/ ) ).toBeVisible();
-			expect( screen.getByRole( 'article', { name: 'WordPress.com migration' } ) ).toBeVisible();
+			expect( screen.getByText( 'WordPress.com migration' ) ).toBeVisible();
 		} );
 		test( 'passes migration context to secondary-admin copy', () => {
 			renderWithRedux(
@@ -213,11 +219,8 @@ describe( 'JetpackAuthorize', () => {
 			'jetpack-connect-woo.svg'
 		);
 
-		// Features section renders one card per top-priority family. Cards
-		// no longer render H3 titles — the brand name lives on each card's
-		// accessible label instead.
-		expect( screen.getByRole( 'article', { name: 'WooCommerce' } ) ).toBeInTheDocument();
-		expect( screen.getByRole( 'article', { name: 'Jetpack' } ) ).toBeInTheDocument();
+		// Features section lists one plugin per top-priority family.
+		expect( getPluginNames() ).toEqual( [ 'WooCommerce', 'Jetpack' ] );
 		// Each card describes its plugin in one line.
 		expect(
 			screen.getByText(
@@ -229,15 +232,10 @@ describe( 'JetpackAuthorize', () => {
 				'Real-time backups, security scanning, downtime monitoring, speed optimizations and visitor stats.'
 			)
 		).toBeVisible();
-		// No A4A in the plugin set, so the hero layout is NOT applied —
-		// Woo + Jetpack share the default 2-up grid.
-		expect(
-			container.querySelector( '.connect-screen-features-section.has-hero-card' )
-		).not.toBeInTheDocument();
 	} );
 
-	test( 'features section gives A4A its own row with Woo standing alone beneath when only those two plugins are active', () => {
-		const { container } = renderWithRedux(
+	test( 'features section lists A4A before Woo when only those two plugins are active', () => {
+		renderWithRedux(
 			<JetpackAuthorize
 				{ ...DEFAULT_PROPS }
 				authQuery={ {
@@ -249,25 +247,11 @@ describe( 'JetpackAuthorize', () => {
 			/>
 		);
 
-		// 2-card-with-A4A scenario: both cards render, but the wrapper opts
-		// into the hero layout so A4A claims the top row full-width and
-		// Woo stands alone in the row below.
-		expect(
-			screen.getByRole( 'article', { name: 'Automattic for Agencies' } )
-		).toBeInTheDocument();
-		expect( screen.getByRole( 'article', { name: 'WooCommerce' } ) ).toBeInTheDocument();
-		const section = container.querySelector(
-			'.connect-screen-features-section.has-2-card.has-hero-card'
-		);
-		expect( section ).toBeInTheDocument();
-		const cards = section.querySelectorAll( '.connect-screen-features-section__card' );
-		expect( cards.length ).toBe( 2 );
-		expect( cards[ 0 ] ).toHaveAttribute( 'aria-label', 'Automattic for Agencies' );
-		expect( cards[ 1 ] ).toHaveAttribute( 'aria-label', 'WooCommerce' );
+		expect( getPluginNames() ).toEqual( [ 'Automattic for Agencies', 'WooCommerce' ] );
 	} );
 
-	test( 'features section stacks A4A on top with Woo + Jetpack underneath when all three families are present', () => {
-		const { container } = renderWithRedux(
+	test( 'features section lists A4A, Woo and Jetpack in that order when all three families are present', () => {
+		renderWithRedux(
 			<JetpackAuthorize
 				{ ...DEFAULT_PROPS }
 				authQuery={ {
@@ -279,23 +263,7 @@ describe( 'JetpackAuthorize', () => {
 			/>
 		);
 
-		// All three families now earn a featured card. A4A is rendered
-		// first so the layout can stack it full-width on top, with Woo
-		// and Jetpack sharing the row below.
-		expect(
-			screen.getByRole( 'article', { name: 'Automattic for Agencies' } )
-		).toBeInTheDocument();
-		expect( screen.getByRole( 'article', { name: 'WooCommerce' } ) ).toBeInTheDocument();
-		expect( screen.getByRole( 'article', { name: 'Jetpack' } ) ).toBeInTheDocument();
-		// `has-hero-card` is set whenever A4A leads the cards, even though
-		// the existing `has-3-card` CSS already produces the hero look in
-		// the 3-card scenario. The class stays harmless here and keeps the
-		// "A4A is the lead" signal explicit.
-		const cards = container.querySelectorAll(
-			'.connect-screen-features-section.has-3-card.has-hero-card .connect-screen-features-section__card'
-		);
-		expect( cards.length ).toBe( 3 );
-		expect( cards[ 0 ] ).toHaveAttribute( 'aria-label', 'Automattic for Agencies' );
+		expect( getPluginNames() ).toEqual( [ 'Automattic for Agencies', 'WooCommerce', 'Jetpack' ] );
 	} );
 
 	test( 'features section uses the per-plugin override for a single individual Jetpack plugin', () => {
@@ -311,10 +279,9 @@ describe( 'JetpackAuthorize', () => {
 			/>
 		);
 
-		// The single-plugin override gives the card an accessible label that
-		// matches the Boost-specific copy, even though all Jetpack-family
-		// cards share the same Jetpack logo.
-		expect( screen.getByRole( 'article', { name: 'Jetpack Boost' } ) ).toBeInTheDocument();
+		// The single-plugin override names Boost, even though all
+		// Jetpack-family cards share the Jetpack mark.
+		expect( getPluginNames() ).toEqual( [ 'Jetpack Boost' ] );
 	} );
 
 	describe( 'unified connection screen', () => {
@@ -342,7 +309,7 @@ describe( 'JetpackAuthorize', () => {
 			expect( screen.getByRole( 'heading', { level: 1 } ) ).toHaveTextContent(
 				'Connect your account'
 			);
-			expect( screen.getByRole( 'article', { name: 'Jetpack' } ) ).toBeInTheDocument();
+			expect( getPluginNames() ).toEqual( [ 'Jetpack' ] );
 			expect( screen.getByText( 'Connect account' ) ).toBeInTheDocument();
 		} );
 
@@ -365,7 +332,7 @@ describe( 'JetpackAuthorize', () => {
 					container.querySelector( '.jetpack-connect__authorize-form-wrapper--connector' )
 				).not.toBeInTheDocument();
 				expect( container.querySelector( '.jetpack-connect__logged-in-card' ) ).toBeInTheDocument();
-				expect( screen.queryByRole( 'article' ) ).not.toBeInTheDocument();
+				expect( getPluginNames() ).toHaveLength( 0 );
 			}
 		);
 
@@ -475,7 +442,7 @@ describe( 'JetpackAuthorize', () => {
 			expect(
 				screen.getByText( 'This connection on an.example.site allows Jetpack to:' )
 			).toBeInTheDocument();
-			expect( screen.queryByRole( 'article' ) ).not.toBeInTheDocument();
+			expect( getPluginNames() ).toHaveLength( 0 );
 		} );
 	} );
 
@@ -501,11 +468,11 @@ describe( 'JetpackAuthorize', () => {
 					/>
 				);
 
-				// Secondary admin card renders with its single management-voice bullet.
-				// The "/track every change/" substring is unique to the card bullet —
+				// Secondary admin card renders with its management-voice line.
+				// The "/track every change/" substring is unique to the card line —
 				// the secondary subtitle also mentions "activity log", so a looser
 				// regex would match two elements.
-				expect( screen.getByRole( 'article', { name: 'Jetpack' } ) ).toBeInTheDocument();
+				expect( getPluginNames() ).toEqual( [ 'Jetpack' ] );
 				expect( screen.getByText( /track every change/ ) ).toBeInTheDocument();
 
 				// The blocking "already connected by other user" notice is NOT shown.
@@ -534,7 +501,7 @@ describe( 'JetpackAuthorize', () => {
 			);
 
 			// No feature cards rendered.
-			expect( screen.queryByRole( 'article' ) ).not.toBeInTheDocument();
+			expect( getPluginNames() ).toHaveLength( 0 );
 
 			// Simple non-admin subtitle is shown.
 			expect(

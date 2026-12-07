@@ -1129,15 +1129,14 @@ export class JetpackAuthorize extends Component {
 
 			// Non-admin secondary connections show no cards — SSO is the
 			// sole benefit and the subtitle already communicates it.
-			let featureCardsResult;
+			let cards;
 			if ( isSecondary && ! isAdmin ) {
-				featureCardsResult = { cards: [], heroFirstCard: false };
+				cards = [];
 			} else if ( isSecondary ) {
-				featureCardsResult = getSecondaryAdminFeatureCards( authQuery.connectorPlugins );
+				cards = getSecondaryAdminFeatureCards( authQuery.connectorPlugins );
 			} else {
-				featureCardsResult = getConnectorFeatureCards( authQuery.connectorPlugins );
+				cards = getConnectorFeatureCards( authQuery.connectorPlugins );
 			}
-			const { cards, heroFirstCard } = featureCardsResult;
 
 			return (
 				<>
@@ -1151,9 +1150,7 @@ export class JetpackAuthorize extends Component {
 					/>
 					{ this.renderUseDifferentAccountLink() }
 
-					{ cards.length > 0 && (
-						<FeaturesSection cards={ cards } heroFirstCard={ heroFirstCard } />
-					) }
+					{ cards.length > 0 && <FeaturesSection cards={ cards } /> }
 					{ this.renderNotices() }
 					{ this.renderStateAction() }
 				</>
