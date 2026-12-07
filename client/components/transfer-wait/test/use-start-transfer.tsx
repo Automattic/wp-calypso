@@ -40,6 +40,22 @@ describe( 'useStartTransfer', () => {
 		expect( initiate.isDone() ).toBe( true );
 	} );
 
+	it( 'still continues when the button that started the transfer is gone before it answers', async () => {
+		// Classic Calypso swaps the button for progress copy as soon as its own status poll sees the
+		// new transfer, which can happen before the start request answers.
+		nock( 'https://public-api.wordpress.com' )
+			.post( '/rest/v1.1/sites/1/automated-transfers/initiate' )
+			.delay( 50 )
+			.reply( 200, { transfer_id: 42 } );
+		const onSuccess = vi.fn();
+		const { result, unmount } = renderStartTransfer();
+
+		act( () => result.current.startTransfer( { context: 'hosting', onSuccess } ) );
+		unmount();
+
+		await waitFor( () => expect( onSuccess ).toHaveBeenCalled() );
+	} );
+
 	it( 'stays put and says so when the transfer does not start', async () => {
 		nock( 'https://public-api.wordpress.com' )
 			.post( '/rest/v1.1/sites/1/automated-transfers/initiate' )
