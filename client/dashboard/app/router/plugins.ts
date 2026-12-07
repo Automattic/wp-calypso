@@ -61,7 +61,7 @@ export const pluginsManageIndexRoute = createRoute( {
 	getParentRoute: () => pluginsManageRoute,
 	path: '/',
 } ).lazy( () =>
-	import( '../../plugins/manage' ).then( ( d ) =>
+	import( '../../app-dotcom/routes/plugins/manage' ).then( ( d ) =>
 		createLazyRoute( 'plugins-manage' )( {
 			component: d.default,
 		} )
@@ -93,7 +93,7 @@ export const pluginsScheduledUpdatesIndexRoute = createRoute( {
 	getParentRoute: () => pluginsScheduledUpdatesRoute,
 	path: '/',
 } ).lazy( () =>
-	import( '../../plugins/scheduled-updates' ).then( ( d ) =>
+	import( '../../app-dotcom/routes/plugins/scheduled-updates' ).then( ( d ) =>
 		createLazyRoute( 'plugins-scheduled-updates' )( {
 			component: d.default,
 		} )
@@ -114,7 +114,7 @@ export const pluginsScheduledUpdatesNewRoute = createRoute( {
 		queryClient.prefetchQuery( sitesQuery() );
 	},
 } ).lazy( () =>
-	import( '../../plugins/scheduled-updates/new' ).then( ( d ) =>
+	import( '../../app-dotcom/routes/plugins/scheduled-updates/new' ).then( ( d ) =>
 		createLazyRoute( 'plugins-scheduled-updates-new' )( {
 			component: d.default,
 		} )
@@ -135,7 +135,7 @@ export const pluginsScheduledUpdatesEditRoute = createRoute( {
 		queryClient.prefetchQuery( sitesQuery() );
 	},
 } ).lazy( () =>
-	import( '../../plugins/scheduled-updates/edit' ).then( ( d ) =>
+	import( '../../app-dotcom/routes/plugins/scheduled-updates/edit/schedule' ).then( ( d ) =>
 		createLazyRoute( 'plugins-scheduled-updates-edit' )( {
 			component: d.default,
 		} )

@@ -134,7 +134,6 @@
 		"autosize": "^4.0.4",
 		"body-parser": "^1.20.9",
 		"browser-filesaver": "^1.1.1",
-		"bunyan": "^1.8.15",
 		"chalk": "^4.1.2",
 		"circular-dependency-plugin": "^5.2.2",
 		"clipboard": "^2.0.11",
