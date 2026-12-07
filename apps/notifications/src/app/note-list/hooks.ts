@@ -78,7 +78,13 @@ export function useNoteListFocusOnNoteClose( {
 		const previousNoteId = previousNoteIdRef.current;
 		const previousNotes = previousNotesRef.current;
 		previousNoteIdRef.current = selectedNoteId;
-		previousNotesRef.current = notes;
+		// Keep the last list that held the open note, in case a refresh drops it before it closes.
+		if (
+			selectedNoteId === undefined ||
+			notes.some( ( note ) => String( note.id ) === selectedNoteId )
+		) {
+			previousNotesRef.current = notes;
+		}
 		if ( previousNoteId === undefined || selectedNoteId !== undefined ) {
 			return;
 		}

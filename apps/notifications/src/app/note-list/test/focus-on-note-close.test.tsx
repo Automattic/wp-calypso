@@ -1,7 +1,7 @@
 /**
  * @vitest-environment jsdom
  */
-import { render } from '@testing-library/react';
+import { act, render } from '@testing-library/react';
 import { Provider } from 'react-redux';
 import { vi } from 'vitest';
 import { init as initStore } from '../../../panel/state';
@@ -53,7 +53,7 @@ const openThenClose = (
 	beforeClose: () => void = noop
 ) => {
 	const view = render( noteList( store, filterName, noteId ) );
-	beforeClose();
+	act( beforeClose );
 	view.rerender( noteList( store, filterName, undefined ) );
 	return view;
 };
@@ -103,8 +103,7 @@ describe( 'NoteList focus when the open note closes', () => {
 		expect( row( container, 801 ) ).toHaveFocus();
 	} );
 
-	// The server's next Unread list, fetched while the note is open, no longer has the note: the tab
-	// keeps it only while it is open.
+	// A refresh while the note is open drops it from the Unread list, which keeps it only while it is open.
 	it( 'moves the focus to the next row when the closed note was read on the Unread tab', () => {
 		const store = initStore();
 		store.dispatch(
@@ -154,6 +153,26 @@ describe( 'NoteList focus when the open note closes', () => {
 		} );
 
 		expect( getByRole( 'tabpanel' ) ).toHaveFocus();
+	} );
+
+	it( 'moves the focus to the next row when a refresh dropped the closed note while it was open', () => {
+		const store = initStore();
+		store.dispatch(
+			actions.notes.addNotes( [
+				makeNote( 803, 'Newest' ),
+				makeNote( 802, 'Removed' ),
+				makeNote( 801, 'Oldest' ),
+			] )
+		);
+		store.dispatch( actions.notes.setFilteredNoteIds( 'unread', [ 803, 802, 801 ] ) );
+		store.dispatch( actions.ui.loadedNotes() );
+
+		const { container } = openThenClose( store, 'unread' as FilterName, '802', () => {
+			store.dispatch( actions.notes.removeNotes( [ 802 ] ) );
+			store.dispatch( actions.notes.setFilteredNoteIds( 'unread', [ 803, 801 ] ) );
+		} );
+
+		expect( row( container, 801 ) ).toHaveFocus();
 	} );
 
 	it( 'leaves the focus alone when it is somewhere else on the page', () => {
