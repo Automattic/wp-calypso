@@ -80,6 +80,5 @@ export const WithoutActions: Story = {
 export const Dismissible: Story = {
 	args: {
 		...defaultArgs,
-		onClose: () => {},
 	},
 };

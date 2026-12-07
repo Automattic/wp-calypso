@@ -53,15 +53,10 @@ const meta = {
 		onExpand: fn(),
 		onClose: fn(),
 		onStop: fn(),
-		onSuggestionClick: fn(),
-		onSuggestionsRendered: fn(),
-		onInputChange: fn(),
 		onFreeDragEnd: fn(),
 		onResize: fn(),
 		onResizeEnd: fn(),
-		onInputLimitExceeded: fn(),
 		onChatPositionChange: fn(),
-		onTypingStatusChange: fn(),
 	},
 	argTypes: {
 		variant: {

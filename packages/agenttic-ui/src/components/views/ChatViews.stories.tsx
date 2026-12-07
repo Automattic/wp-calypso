@@ -64,15 +64,10 @@ const meta = {
 		onExpand: fn(),
 		onClose: fn(),
 		onStop: fn(),
-		onSuggestionClick: fn(),
-		onSuggestionsRendered: fn(),
-		onInputChange: fn(),
 		onFreeDragEnd: fn(),
 		onResize: fn(),
 		onResizeEnd: fn(),
-		onInputLimitExceeded: fn(),
 		onChatPositionChange: fn(),
-		onTypingStatusChange: fn(),
 	},
 	// Decorators removed - stories use direct props
 } satisfies Meta< typeof Chat >;
