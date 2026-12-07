@@ -12,7 +12,8 @@ const status = buildLiveCreditsStatus(
 		credits_available: 72000,
 		top_up_credits_purchased: 100000,
 		top_up_credits_remaining: 60000,
-	} )
+	} ),
+	'en'
 );
 const personal = buildLiveCreditsStatus(
 	creditSnapshot( {
@@ -23,7 +24,8 @@ const personal = buildLiveCreditsStatus(
 		upgrade_plan_tier: 'premium',
 		upgrade_credits_limit: 30000,
 		upgrade_plan_name: 'Premium',
-	} )
+	} ),
+	'en'
 );
 const upgrade = {
 	kind: 'upgrade' as const,
@@ -83,7 +85,8 @@ describe( 'CreditsAnswer', () => {
 
 	it( 'leaves out the top-ups row once they are used up', () => {
 		const usedUp = buildLiveCreditsStatus(
-			creditSnapshot( { top_up_credits_purchased: 1000, top_up_credits_remaining: 0 } )
+			creditSnapshot( { top_up_credits_purchased: 1000, top_up_credits_remaining: 0 } ),
+			'en'
 		);
 		render( <CreditsAnswer { ...answer } status={ usedUp } /> );
 
@@ -101,7 +104,8 @@ describe( 'CreditsAnswer', () => {
 				credits_available: 77800,
 				top_up_credits_purchased: null,
 				top_up_credits_remaining: 67000,
-			} )
+			} ),
+			'en'
 		);
 		render( <CreditsAnswer { ...answer } status={ unknownTopUps } /> );
 
@@ -116,7 +120,8 @@ describe( 'CreditsAnswer', () => {
 				credits_remaining: 0,
 				credits_available: 0,
 				exhausted: true,
-			} )
+			} ),
+			'en'
 		);
 		render( <CreditsAnswer { ...answer } status={ exhausted } /> );
 
@@ -159,7 +164,8 @@ describe( 'CreditsAnswer', () => {
 				upgrade_plan_tier: 'business',
 				upgrade_credits_limit: 100000,
 				upgrade_plan_name: 'Creator',
-			} )
+			} ),
+			'en'
 		);
 		render( <CreditsAnswer { ...answer } status={ premium } actions={ [ upgrade ] } /> );
 
@@ -176,7 +182,8 @@ describe( 'CreditsAnswer', () => {
 				credits_limit: 10000,
 				upgrade_plan_tier: 'premium',
 				upgrade_credits_limit: 30000,
-			} )
+			} ),
+			'en'
 		);
 		render(
 			<CreditsAnswer { ...answer } status={ unnamed } actions={ [ upgrade, addCredits ] } />

@@ -2,7 +2,6 @@
 
 ## Unreleased
 
-- Added: Export `getWpI18nLocaleSlug`, the locale slug of the translations loaded in `@wordpress/i18n`.
 - Breaking: Require `@wordpress/compose` ^9.3.0 and `@wordpress/i18n` ^7.3.0.
 
 ## 1.3.0

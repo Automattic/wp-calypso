@@ -4,7 +4,8 @@ import { buildLiveCreditsStatus } from '../../utils/live-credits';
 import { CreditsDetails } from '../credits-details';
 
 const status = buildLiveCreditsStatus(
-	creditSnapshot( { credits_limit: 15000, credits_used: 3000, credits_remaining: 12000 } )
+	creditSnapshot( { credits_limit: 15000, credits_used: 3000, credits_remaining: 12000 } ),
+	'en'
 );
 const link = {
 	label: 'Upgrade',

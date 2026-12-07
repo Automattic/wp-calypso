@@ -10,7 +10,6 @@ export {
 	withLocale,
 	useIsEnglishLocale,
 	useHasEnTranslation,
-	getWpI18nLocaleSlug,
 } from './locale-context';
 export * from './locales';
 export { default as guessTimezone } from './guess-timezone';

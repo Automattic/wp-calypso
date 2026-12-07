@@ -16,6 +16,7 @@ import {
 import { getSiteCreditsLevel, useAiCredits } from './use-ai-credits';
 import type { AuthProvider, TaskUpdate } from '@automattic/agenttic-client';
 
+vi.mock( '@automattic/i18n-utils', () => ( { useLocale: () => 'en' } ) );
 vi.mock( '@wordpress/i18n', async () => ( {
 	__: ( str: string ) => str,
 	_n: ( single: string, plural: string, count: number ) => ( count === 1 ? single : plural ),
@@ -142,7 +143,8 @@ describe( 'getSiteCreditsLevel', () => {
 	] )( '$name', ( { remaining, level } ) => {
 		const status = parseLiveCreditsStatus(
 			planSnapshot( remaining, { credits_limit: 10_000, credits_used: 10_000 - remaining } ),
-			BLOG_ID
+			BLOG_ID,
+			'en'
 		);
 		expect( status?.plan === 'paid' && getSiteCreditsLevel( status ) ).toBe( level );
 	} );

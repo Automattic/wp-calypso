@@ -13,6 +13,7 @@ import {
 	parseCreditsAccess,
 	parseLiveCreditsStatus,
 } from '@automattic/agents-manager';
+import { useLocale } from '@automattic/i18n-utils';
 import { useEvent } from '@wordpress/compose';
 import { useEffect, useMemo, useRef, useState } from '@wordpress/element';
 import { getSessionId } from '../utils/session';
@@ -175,6 +176,7 @@ export function useAiCredits( {
 	authProvider?: AuthProvider;
 } ): AiCreditsState {
 	const [ blogId ] = useState( getSiteCreditsBlogId );
+	const locale = useLocale();
 	// TODO: Remove the dev mode check before AI credits reach customers (FORNO-538).
 	const [ isRequestSkipped ] = useState( () => getImageStudioIsDevMode() === false );
 	const [ status, setStatus ] = useState< PaidCreditsStatus | null >( null );
@@ -257,7 +259,7 @@ export function useAiCredits( {
 			if ( blogId === null ) {
 				return false;
 			}
-			const next = parseLiveCreditsStatus( snapshot, blogId );
+			const next = parseLiveCreditsStatus( snapshot, blogId, locale );
 			if ( next?.plan !== 'paid' ) {
 				return false;
 			}

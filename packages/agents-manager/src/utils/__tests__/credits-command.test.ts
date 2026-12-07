@@ -23,7 +23,8 @@ const withTopUps = ( remaining: number ) =>
 			credits_available: 3200,
 			top_up_credits_purchased: 1000,
 			top_up_credits_remaining: remaining,
-		} )
+		} ),
+		'en'
 	);
 
 describe( 'isCreditsCommand', () => {
@@ -46,7 +47,7 @@ describe( 'getTopUpCreditsRemaining', () => {
 
 	it.each( [
 		[ 'used up', withTopUps( 0 ) ],
-		[ 'never bought', buildLiveCreditsStatus( creditSnapshot() ) ],
+		[ 'never bought', buildLiveCreditsStatus( creditSnapshot(), 'en' ) ],
 	] )( 'hides top-ups that are %s', ( _name, status ) => {
 		expect( getTopUpCreditsRemaining( status ) ).toBeUndefined();
 	} );

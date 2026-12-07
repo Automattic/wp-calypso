@@ -20,7 +20,7 @@ vi.mock( '@wordpress/i18n', () => ( {
 } ) );
 
 const answerContent = {
-	status: buildLiveCreditsStatus( creditSnapshot() ),
+	status: buildLiveCreditsStatus( creditSnapshot(), 'en' ),
 	actions: [],
 };
 const reply = { state: 'balance' as const, answer: answerContent };

@@ -501,7 +501,8 @@ describe( 'CreditsMeter', () => {
 						...overrides,
 					} ),
 					123
-				)!
+				)!,
+				'en'
 			);
 		const topUps = {
 			credits_available: 77800,
