@@ -196,9 +196,6 @@ export function JoinNetwork() {
 
 	const [ isPaused, setIsPaused ] = useState( false );
 
-	const followers =
-		data?.sites.reduce( ( total, site ) => total + ( site.followers ?? 0 ), 0 ) ?? 0;
-
 	return (
 		<Main fullWidthLayout className="discover-network-landing">
 			<DocumentHead title={ translate( 'Join the WordPress.com network' ) } />
@@ -210,7 +207,7 @@ export function JoinNetwork() {
 					</h1>
 					<p className="discover-network-landing__lede">
 						{ translate(
-							'Plug your site into the WordPress.com network. Every site on it is connected to others who write about the same things, and readers follow pathways from one site to the next, so your writing reaches people who are already looking for\u00A0it.'
+							'Join sites that readers already find through the people and topics they follow.'
 						) }
 					</p>
 					<div className="discover-network-landing__actions">
@@ -242,19 +239,13 @@ export function JoinNetwork() {
 					{ data && (
 						<div className="discover-network-landing__stats">
 							<div>
-								<strong>{ formatNumber( data.sites.length ) }</strong>
-								<span>{ translate( 'sites on the map' ) }</span>
+								<strong>{ translate( '8M+' ) }</strong>
+								<span>{ translate( 'active sites on WordPress.com' ) }</span>
 							</div>
 							<div>
-								<strong>{ formatNumber( data.categories.length ) }</strong>
-								<span>{ translate( 'topics' ) }</span>
+								<strong>{ formatNumber( data.sites.length ) }</strong>
+								<span>{ translate( 'of them on this map' ) }</span>
 							</div>
-							{ followers > 0 && (
-								<div>
-									<strong>{ formatNumber( followers ) }</strong>
-									<span>{ translate( 'followers across them' ) }</span>
-								</div>
-							) }
 						</div>
 					) }
 				</div>

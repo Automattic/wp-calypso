@@ -418,7 +418,7 @@
 		content: '';
 		position: absolute;
 		inset: 0;
-		background: linear-gradient( to right, var( --studio-gray-0 ) 25%, transparent 70% );
+		background: linear-gradient( to right, var( --studio-gray-0 ) 40%, transparent 80% );
 		pointer-events: none;
 
 		@media ( max-width: 800px ) {
@@ -459,7 +459,7 @@
 .discover-network-landing__pause {
 	position: absolute;
 	inset-block-end: 16px;
-	inset-inline-end: 16px;
+	inset-inline-end: 88px;
 	z-index: 2;
 }
 
