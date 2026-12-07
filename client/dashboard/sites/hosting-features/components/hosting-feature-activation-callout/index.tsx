@@ -23,8 +23,13 @@ export default function ActivationCallout( {
 	tracksFeatureId,
 }: ActivationCalloutProps ) {
 	const { recordTracksEvent } = useAnalytics();
-	const { canStartTransferDirectly, startTransfer, openModal, activationModal } =
-		useHostingFeatureActivation( { site, feature, tracksFeatureId } );
+	const {
+		canStartTransferDirectly,
+		isStartingTransfer,
+		startTransfer,
+		openModal,
+		activationModal,
+	} = useHostingFeatureActivation( { site, feature, tracksFeatureId } );
 
 	useEffect( () => {
 		recordTracksEvent( 'calypso_dashboard_hosting_feature_activation_impression', {
@@ -62,7 +67,13 @@ export default function ActivationCallout( {
 				</>
 			}
 			actions={
-				<Button variant="primary" size="compact" onClick={ handleClick }>
+				<Button
+					variant="primary"
+					size="compact"
+					isBusy={ isStartingTransfer }
+					disabled={ isStartingTransfer }
+					onClick={ handleClick }
+				>
 					{ __( 'Activate' ) }
 				</Button>
 			}
