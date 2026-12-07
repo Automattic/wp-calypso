@@ -1,0 +1,70 @@
+import { isPostKeyLike } from '@automattic/api-core';
+import {
+	__experimentalHStack as HStack,
+	__experimentalVStack as VStack,
+} from '@wordpress/components';
+import { useTranslate } from 'i18n-calypso';
+import { useMemo } from 'react';
+import ReaderAuthorLink from 'calypso/blocks/reader-author-link';
+import UserAvatar from 'calypso/blocks/user-avatar';
+import { useCachedPosts } from 'calypso/reader/data/post/cache';
+import { isAuthorNameBlocked } from 'calypso/reader/lib/author-name-blocklist';
+
+interface SidebarAuthor {
+	ID?: number;
+	name: string;
+	wpcom_login: string;
+	avatar_URL?: string;
+}
+
+interface FeedSidebarAuthorsProps {
+	streamItems?: Array< Record< string, unknown > >;
+}
+
+export function FeedSidebarAuthors( { streamItems = [] }: FeedSidebarAuthorsProps ) {
+	const translate = useTranslate();
+	const postKeys = useMemo(
+		() =>
+			streamItems.filter( isPostKeyLike ).map( ( { blogId, feedId, postId } ) => ( {
+				blogId,
+				feedId,
+				postId,
+			} ) ),
+		[ streamItems ]
+	);
+	const posts = useCachedPosts( postKeys );
+
+	const authors: SidebarAuthor[] = [];
+	const seenLogins = new Set< string >();
+	for ( const post of posts ) {
+		const author = post?.author as Partial< SidebarAuthor > | undefined;
+		const login = author?.wpcom_login;
+		const name = author?.name;
+		if ( ! login || ! name || isAuthorNameBlocked( name ) || seenLogins.has( login ) ) {
+			continue;
+		}
+		seenLogins.add( login );
+		authors.push( { ...author, name, wpcom_login: login } );
+	}
+
+	if ( ! authors.length ) {
+		return null;
+	}
+
+	return (
+		<div className="reader-feed-sidebar-authors">
+			<h2>{ translate( 'Authors' ) }</h2>
+			<VStack spacing={ 3 }>
+				{ authors.map( ( author ) => (
+					<HStack key={ author.wpcom_login } justify="flex-start" spacing={ 3 }>
+						<UserAvatar user={ author } size={ 32 } />
+						<VStack spacing={ 0 }>
+							<ReaderAuthorLink author={ author }>{ author.name }</ReaderAuthorLink>
+							<span className="reader-feed-sidebar-authors__login">@{ author.wpcom_login }</span>
+						</VStack>
+					</HStack>
+				) ) }
+			</VStack>
+		</div>
+	);
+}
