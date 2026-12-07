@@ -5,7 +5,7 @@
 import { screen } from '@testing-library/react';
 import nock from 'nock';
 import { mockPreferences, renderRoute } from '../../../test-utils/render-route';
-import '../../../../../emails/add-forwarder';
+import '..';
 
 describe( '/emails/add-forwarder', () => {
 	beforeEach( () => {

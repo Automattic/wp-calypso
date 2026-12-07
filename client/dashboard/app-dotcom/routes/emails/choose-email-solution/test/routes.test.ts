@@ -6,7 +6,7 @@ import config from '@automattic/calypso-config';
 import { screen } from '@testing-library/react';
 import nock from 'nock';
 import { mockPreferences, renderRoute } from '../../../test-utils/render-route';
-import '../../../../../emails/choose-email-plan';
+import '..';
 
 describe( '/emails/choose-email-solution', () => {
 	beforeEach( () => {

@@ -5,7 +5,7 @@
 import { screen } from '@testing-library/react';
 import nock from 'nock';
 import { mockPreferences, renderRoute, testSite } from '../../../../test-utils/render-route';
-import '../../../../../../emails/choose-email-solution';
+import '..';
 
 describe( '/emails/choose-email-solution/$domain', () => {
 	beforeEach( () => {

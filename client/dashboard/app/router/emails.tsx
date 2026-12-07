@@ -14,8 +14,8 @@ import {
 import { isEnabled } from '@automattic/calypso-config';
 import { createLazyRoute, createRoute, Outlet } from '@tanstack/react-router';
 import { __ } from '@wordpress/i18n';
+import { hasTitanAccount } from '../../emails/email-list/utils/has-titan-account';
 import { IntervalLength, MailboxProvider, TitanPlanTier } from '../../emails/types';
-import { hasTitanAccount } from '../../emails/utils/has-titan-account';
 import { isTitanPlanTier } from '../../emails/utils/titan-tiers';
 import { accountHasWarningWithSlug } from '../../utils/email-utils';
 import { dashboardRedirect } from './redirect';
@@ -55,7 +55,7 @@ export const emailsIndexRoute = createRoute( {
 		}
 	},
 } ).lazy( () =>
-	import( '../../emails' ).then( ( d ) =>
+	import( '../../app-dotcom/routes/emails' ).then( ( d ) =>
 		createLazyRoute( 'emails-index' )( {
 			component: d.default,
 		} )
@@ -140,7 +140,7 @@ export const chooseDomainRoute = createRoute( {
 		}
 	},
 } ).lazy( () =>
-	import( '../../emails/choose-domain' ).then( ( d ) =>
+	import( '../../app-dotcom/routes/emails/choose-domain' ).then( ( d ) =>
 		createLazyRoute( 'choose-domain' )( {
 			component: d.default,
 		} )
@@ -166,7 +166,7 @@ export const chooseEmailPlanRoute = createRoute( {
 		await queryClient.ensureQueryData( productsQuery() );
 	},
 } ).lazy( () =>
-	import( '../../emails/choose-email-plan' ).then( ( d ) =>
+	import( '../../app-dotcom/routes/emails/choose-email-solution' ).then( ( d ) =>
 		createLazyRoute( 'choose-email-plan' )( {
 			component: d.default,
 		} )
@@ -205,7 +205,7 @@ export const chooseEmailSolutionRoute = createRoute( {
 		await Promise.all( [ products, site ] );
 	},
 } ).lazy( () =>
-	import( '../../emails/choose-email-solution' ).then( ( d ) =>
+	import( '../../app-dotcom/routes/emails/choose-email-solution/domain' ).then( ( d ) =>
 		createLazyRoute( 'choose-email-solution' )( {
 			component: d.default,
 		} )
@@ -262,7 +262,7 @@ export const addMailboxRoute = createRoute( {
 		await Promise.all( [ products, site, mailboxAccounts ] );
 	},
 } ).lazy( () =>
-	import( '../../emails/add-mailbox' ).then( ( d ) =>
+	import( '../../app-dotcom/routes/emails/add-mailbox/domain/provider/interval' ).then( ( d ) =>
 		createLazyRoute( 'add-mailbox' )( {
 			component: d.default,
 		} )
@@ -319,7 +319,7 @@ export const setUpMailboxRoute = createRoute( {
 		await Promise.all( [ domain, mailboxAccounts ] );
 	},
 } ).lazy( () =>
-	import( '../../emails/add-mailbox' ).then( ( d ) =>
+	import( '../../app-dotcom/routes/emails/add-mailbox/domain/provider/interval' ).then( ( d ) =>
 		createLazyRoute( 'add-mailbox' )( {
 			component: d.default,
 		} )
@@ -337,7 +337,7 @@ export const addEmailForwarderRoute = createRoute( {
 	getParentRoute: () => emailsRoute,
 	path: 'add-forwarder',
 } ).lazy( () =>
-	import( '../../emails/add-forwarder' ).then( ( d ) =>
+	import( '../../app-dotcom/routes/emails/add-forwarder' ).then( ( d ) =>
 		createLazyRoute( 'add-email-forwarder' )( {
 			component: d.default,
 		} )
@@ -403,7 +403,7 @@ export const mailboxesReadyRoute = createRoute( {
 		};
 	},
 } ).lazy( () =>
-	import( '../../emails/mailboxes-ready' ).then( ( d ) =>
+	import( '../../app-dotcom/routes/emails/mailboxes-ready/domain' ).then( ( d ) =>
 		createLazyRoute( 'mailboxes-ready' )( {
 			component: d.default,
 		} )
