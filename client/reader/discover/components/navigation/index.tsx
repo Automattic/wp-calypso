@@ -1,4 +1,3 @@
-import config from '@automattic/calypso-config';
 import { addLocaleToPathLocaleInFront, useLocale } from '@automattic/i18n-utils';
 import { translate, TranslateResult } from 'i18n-calypso';
 import SectionNav from 'calypso/components/section-nav';
@@ -69,15 +68,11 @@ const DiscoverNavigation = ( { selectedTab }: Props ) => {
 			} ),
 			path: '/discover/latest',
 		},
-		...( config.isEnabled( 'reader/discover-network' )
-			? [
-					{
-						slug: NETWORK_TAB,
-						title: translate( 'Network' ),
-						path: '/discover-our-network',
-					},
-				]
-			: [] ),
+		{
+			slug: NETWORK_TAB,
+			title: translate( 'Network' ),
+			path: '/discover-our-network',
+		},
 	];
 
 	// Add localization to paths if needed.
