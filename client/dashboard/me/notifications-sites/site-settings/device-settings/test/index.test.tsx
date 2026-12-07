@@ -8,30 +8,21 @@ import {
 	UserNotificationDevice,
 	UserNotificationSettings,
 } from '@automattic/api-core';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import nock from 'nock';
-import { Suspense } from 'react';
 import { DevicesSettings } from '..';
 import Snackbars from '../../../../../app/snackbars';
+import { render } from '../../../../../test-utils';
 import { getFieldLabel } from '../../../utils/translations';
 
-const Wrapper = ( { children }: { children: React.ReactNode } ) => {
-	const queryClient = new QueryClient( {
-		defaultOptions: {
-			queries: {
-				retry: false,
-			},
-		},
-	} );
-	return (
-		<QueryClientProvider client={ queryClient }>
+const renderWithSnackbars = ( ui: React.ReactElement ) =>
+	render(
+		<>
 			<Snackbars />
-			<Suspense fallback={ <p> Loading... </p> }>{ children }</Suspense>
-		</QueryClientProvider>
+			{ ui }
+		</>
 	);
-};
 
 const notificationSnackBar = () => {
 	//Snackbar requires a custom matcher because it's aria-live is not supported by the testing library
@@ -163,9 +154,7 @@ describe( 'DevicesSettings', () => {
 		mockGetDevicesApiAndReply( devices );
 		mockGetSettingsApiAndReply( devicesSettings );
 
-		render( <DevicesSettings siteId={ 1 } />, {
-			wrapper: Wrapper,
-		} );
+		renderWithSnackbars( <DevicesSettings siteId={ 1 } /> );
 
 		expect( await screen.findByRole( 'option', { name: 'Device 1' } ) ).toBeVisible();
 		expect( await screen.findByRole( 'option', { name: 'Device 2' } ) ).toBeVisible();
@@ -191,9 +180,7 @@ describe( 'DevicesSettings', () => {
 		mockGetDevicesApiAndReply( devices );
 		mockGetSettingsApiAndReply( devicesSettings );
 
-		render( <DevicesSettings siteId={ blogId } />, {
-			wrapper: Wrapper,
-		} );
+		renderWithSnackbars( <DevicesSettings siteId={ blogId } /> );
 
 		expect(
 			await screen.findByRole( 'checkbox', { name: getFieldLabel( 'comment_like' ) } )
@@ -234,9 +221,7 @@ describe( 'DevicesSettings', () => {
 		mockGetDevicesApiAndReply( devices );
 		mockGetSettingsApiAndReply( devicesSettings );
 
-		render( <DevicesSettings siteId={ 1 } />, {
-			wrapper: Wrapper,
-		} );
+		renderWithSnackbars( <DevicesSettings siteId={ 1 } /> );
 
 		// Checked for device 1
 		expect(
@@ -275,9 +260,7 @@ describe( 'DevicesSettings', () => {
 		mockGetSettingsApiAndReply( blogSettings );
 		mockGetDevicesApiAndReply( devices );
 
-		render( <DevicesSettings siteId={ blogId } />, {
-			wrapper: Wrapper,
-		} );
+		renderWithSnackbars( <DevicesSettings siteId={ blogId } /> );
 
 		await userEvent.click( await screen.findByRole( 'button', { name: 'Apply to all sites' } ) );
 
@@ -326,9 +309,7 @@ describe( 'DevicesSettings', () => {
 		//sends the whole blog settings to object + the applyToAll query
 		const updatedSettingsApi = mockUpdateSettingsApiAndReply( blogSettings, expectedQuery );
 
-		render( <DevicesSettings siteId={ blogId } />, {
-			wrapper: Wrapper,
-		} );
+		renderWithSnackbars( <DevicesSettings siteId={ blogId } /> );
 
 		await userEvent.click( await screen.findByRole( 'button', { name: 'Apply to all sites' } ) );
 
@@ -387,9 +368,7 @@ describe( 'DevicesSettings', () => {
 			],
 		} );
 
-		render( <DevicesSettings siteId={ blogId } />, {
-			wrapper: Wrapper,
-		} );
+		renderWithSnackbars( <DevicesSettings siteId={ blogId } /> );
 
 		await userEvent.click(
 			await screen.findByRole( 'checkbox', { name: getFieldLabel( 'comment_like' ) } )

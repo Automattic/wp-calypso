@@ -3,29 +3,20 @@
  */
 
 import { InputUserNotificationSettings, UserNotificationSettings } from '@automattic/api-core';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { render, screen, waitFor } from '@testing-library/react';
+import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import nock from 'nock';
-import { Suspense } from 'react';
 import { WebSettings } from '..';
 import Snackbars from '../../../../app/snackbars';
+import { render } from '../../../../test-utils';
 
-const Wrapper = ( { children }: { children: React.ReactNode } ) => {
-	const queryClient = new QueryClient( {
-		defaultOptions: {
-			queries: {
-				retry: false,
-			},
-		},
-	} );
-	return (
-		<QueryClientProvider client={ queryClient }>
+const renderWithSnackbars = ( ui: React.ReactElement ) =>
+	render(
+		<>
 			<Snackbars />
-			<Suspense fallback={ <p> Loading... </p> }>{ children }</Suspense>
-		</QueryClientProvider>
+			{ ui }
+		</>
 	);
-};
 
 const notificationSnackBar = () => {
 	//Snackbar requires a custom matcher because it's aria-live is not supported by the testing library
@@ -62,9 +53,7 @@ describe( 'WebSettings', () => {
 			},
 		} );
 
-		render( <WebSettings />, {
-			wrapper: Wrapper,
-		} );
+		renderWithSnackbars( <WebSettings /> );
 
 		await waitFor( () => {
 			expect( screen.getByRole( 'checkbox', { name: 'Likes on my comments' } ) ).not.toBeChecked();
@@ -96,9 +85,7 @@ describe( 'WebSettings', () => {
 			},
 		} );
 
-		render( <WebSettings />, {
-			wrapper: Wrapper,
-		} );
+		renderWithSnackbars( <WebSettings /> );
 
 		await userEvent.click(
 			await screen.findByRole( 'checkbox', { name: 'Likes on my comments' } )
