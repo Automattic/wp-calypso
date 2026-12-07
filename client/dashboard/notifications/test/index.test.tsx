@@ -301,6 +301,26 @@ describe( '<Notifications>', () => {
 		).not.toBeInTheDocument();
 	} );
 
+	test( 'keeps the list behind the open note on a narrow screen, for its focus to return to', async () => {
+		setNarrowScreen( true );
+		const user = userEvent.setup();
+		await renderHandedOffNote( '42' );
+
+		await screen.findByRole( 'button', { name: 'Close note 42' } );
+		const hiddenListButton = screen.getByRole( 'button', {
+			name: 'Open a note from all',
+			hidden: true,
+		} );
+		expect( hiddenListButton ).not.toBeVisible();
+
+		await user.click( screen.getByRole( 'button', { name: 'Close note 42' } ) );
+
+		expect( await screen.findByRole( 'button', { name: 'Open a note from all' } ) ).toBe(
+			hiddenListButton
+		);
+		expect( hiddenListButton ).toBeVisible();
+	} );
+
 	test( 'closes the open note', async () => {
 		const user = userEvent.setup();
 		await renderHandedOffNote( '42' );
