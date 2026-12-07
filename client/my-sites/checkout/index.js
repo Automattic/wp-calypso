@@ -1,3 +1,4 @@
+import { isEnabled } from '@automattic/calypso-config';
 import page from '@automattic/calypso-router';
 import {
 	makeLayout,
@@ -18,6 +19,7 @@ import {
 	checkoutUnifiedSiteless,
 	checkoutWpcomSiteless,
 	checkoutStudioSiteless,
+	checkoutGiftSiteless,
 	checkoutA4ASiteless,
 	checkoutA4AAgencySiteless,
 	checkoutA4AAgencySite,
@@ -304,6 +306,18 @@ export default function () {
 		makeLayout,
 		clientRender
 	);
+
+	// Buying a plan as a gift for someone else.
+	if ( isEnabled( 'checkout/wpcom-gift' ) ) {
+		page(
+			'/checkout/gift/:productSlug',
+			setLocaleMiddleware(),
+			noSite,
+			checkoutGiftSiteless,
+			makeLayout,
+			clientRender
+		);
+	}
 
 	// The no-site post-checkout route is for purchases not tied to a site so do
 	// not include the `siteSelection` middleware.
