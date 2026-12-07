@@ -30,16 +30,6 @@ class ActivityLogSwitch extends Component {
 	getMainButton() {
 		const { siteId, siteSlug, translate } = this.props;
 		switch ( this.props.failureReason ) {
-			case 'vp_can_transfer':
-				return (
-					<Button
-						primary
-						href={ `/start/rewind-switch/?siteId=${ siteId }&siteSlug=${ siteSlug }` }
-					>
-						{ translate( 'Switch now' ) }
-					</Button>
-				);
-
 			case 'missing_plan':
 				return (
 					<Button primary href={ `/plans/${ siteSlug }` }>

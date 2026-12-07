@@ -66,7 +66,7 @@
 	"devDependencies": {
 		"@automattic/calypso-color-schemes": "workspace:^",
 		"@automattic/calypso-typescript-config": "workspace:^",
-		"@types/react": "^19.3.0",
+		"@types/react": "^19.3.3",
 		"@typescript/native": "npm:typescript@^7.0.2",
 		"@wordpress/data": "catalog:",
 		"react": "^18.3.1 || ^19.0.0",
