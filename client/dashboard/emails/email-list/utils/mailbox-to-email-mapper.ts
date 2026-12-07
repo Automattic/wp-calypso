@@ -42,6 +42,8 @@ export const mapMailboxToEmail = ( box: EmailBox, emailAccount: EmailAccount ): 
 			status = 'google_pending_tos_acceptance';
 		} else if ( accountHasWarningWithSlug( 'unverified_forwards', emailAccount ) ) {
 			status = 'unverified_forwards';
+		} else if ( accountHasWarningWithSlug( 'domain_activating', emailAccount ) ) {
+			status = 'domain_activating';
 		} else if ( accountHasWarningWithSlug( 'unused_mailboxes', emailAccount ) ) {
 			status = 'unused_mailboxes';
 		}
