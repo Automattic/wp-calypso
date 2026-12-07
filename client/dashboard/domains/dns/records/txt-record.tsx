@@ -1,6 +1,6 @@
 import { TextareaControl } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
-import { getNormalizedName } from '../utils';
+import { getNormalizedName } from '../utils/records';
 import { hostnameValidator, stringLengthValidator, ttlValidator } from './validators';
 import type { DnsRecordFormData, DnsRecordConfig } from './dns-record-configs';
 import type { DnsRecordType } from '@automattic/api-core';

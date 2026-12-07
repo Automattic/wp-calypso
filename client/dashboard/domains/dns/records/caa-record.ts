@@ -1,5 +1,5 @@
 import { __ } from '@wordpress/i18n';
-import { getNormalizedName } from '../utils';
+import { getNormalizedName } from '../utils/records';
 import {
 	hostnameValidator,
 	numberRangeValidator,

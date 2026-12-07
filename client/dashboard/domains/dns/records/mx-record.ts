@@ -1,5 +1,5 @@
 import { __ } from '@wordpress/i18n';
-import { getFieldWithDot, getNormalizedName } from '../utils';
+import { getFieldWithDot, getNormalizedName } from '../utils/records';
 import {
 	domainValidator,
 	hostnameValidator,

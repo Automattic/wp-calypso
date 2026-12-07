@@ -8,7 +8,7 @@ import userEvent from '@testing-library/user-event';
 import nock from 'nock';
 import { vi } from 'vitest';
 import SiteDomains from '..';
-import { SITE_CONTEXT_VIEW } from '../../../../../../domains/dataviews/views';
+import { SITE_CONTEXT_VIEW } from '../../../../../../domains/domain-list/dataviews/views';
 import { render } from '../../../../../../test-utils';
 import type { Site, User } from '@automattic/api-core';
 import type { QueryClient } from '@tanstack/react-query';
