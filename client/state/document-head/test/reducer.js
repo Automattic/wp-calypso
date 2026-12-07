@@ -114,5 +114,42 @@ describe( 'reducer', () => {
 
 			expect( newState ).toEqual( expectedState );
 		} );
+
+		test( 'should replace an alternate link with the same hrefLang', () => {
+			const state = deepFreeze( [
+				{ rel: 'alternate', hrefLang: 'en', href: 'https://wordpress.com/themes?=a' },
+				{ rel: 'alternate', hrefLang: 'es', href: 'https://wordpress.com/es/themes?=a' },
+			] );
+			const newState = link( state, {
+				type: DOCUMENT_HEAD_LINK_SET,
+				link: [
+					{ rel: 'alternate', hrefLang: 'en', href: 'https://wordpress.com/themes' },
+					{ rel: 'alternate', hrefLang: 'es', href: 'https://wordpress.com/es/themes' },
+				],
+			} );
+
+			expect( newState ).toEqual( [
+				{ rel: 'alternate', hrefLang: 'en', href: 'https://wordpress.com/themes' },
+				{ rel: 'alternate', hrefLang: 'es', href: 'https://wordpress.com/es/themes' },
+			] );
+		} );
+
+		test( 'should keep alternate links without hrefLang', () => {
+			const feedLink = {
+				rel: 'alternate',
+				type: 'application/rss+xml',
+				href: 'https://example.com/feed',
+			};
+			const state = deepFreeze( [ feedLink ] );
+			const newState = link( state, {
+				type: DOCUMENT_HEAD_LINK_SET,
+				link: { rel: 'alternate', hrefLang: 'en', href: 'https://wordpress.com/themes' },
+			} );
+
+			expect( newState ).toEqual( [
+				feedLink,
+				{ rel: 'alternate', hrefLang: 'en', href: 'https://wordpress.com/themes' },
+			] );
+		} );
 	} );
 } );
