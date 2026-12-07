@@ -7,7 +7,7 @@ import {
 	PLAN_FREE,
 	PLAN_HOSTING_TRIAL_MONTHLY,
 } from '@automattic/calypso-products';
-import { NEW_HOSTED_SITE_FLOW } from '@automattic/onboarding';
+import { DOMAIN_FLOW, NEW_HOSTED_SITE_FLOW, ONBOARDING_FLOW } from '@automattic/onboarding';
 import {
 	getPreselectedPlan,
 	isPreselectedFreePlan,
@@ -72,25 +72,33 @@ describe( 'a preselected Free plan', () => {
 
 	it( 'is accepted by onboarding', () => {
 		expect( getPreselectedPlan( query ) ).toBe( PLAN_FREE );
-		expect( isPreselectedFreePlan( query ) ).toBe( true );
+		expect( isPreselectedFreePlan( query, ONBOARDING_FLOW ) ).toBe( true );
 	} );
 
 	// Free never enters the cart: any plan there sends site creation to checkout.
 	it( 'skips the plans step while the cart holds no plan', () => {
-		expect( shouldSkipPlansStep( query, null ) ).toBe( true );
+		expect( shouldSkipPlansStep( query, null, ONBOARDING_FLOW ) ).toBe( true );
 	} );
 
 	it( 'does not skip when the cart holds a paid plan', () => {
-		expect( shouldSkipPlansStep( query, inCart( 'personal-bundle' ) ) ).toBe( false );
+		expect( shouldSkipPlansStep( query, inCart( 'personal-bundle' ), ONBOARDING_FLOW ) ).toBe(
+			false
+		);
 	} );
 
-	it( 'keeps new-hosted-site on its own rule', () => {
-		expect( isPreselectedFreePlan( query, NEW_HOSTED_SITE_FLOW ) ).toBe( false );
-		expect( shouldSkipPlansStep( query, null, NEW_HOSTED_SITE_FLOW ) ).toBe( false );
+	// Other flows share the domain step and step counter, so a stray `plan=free_plan` must not
+	// change their steps.
+	it( 'is ignored outside onboarding', () => {
+		for ( const flow of [ NEW_HOSTED_SITE_FLOW, DOMAIN_FLOW, undefined ] ) {
+			expect( isPreselectedFreePlan( query, flow ) ).toBe( false );
+			expect( shouldSkipPlansStep( query, null, flow ) ).toBe( false );
+		}
 	} );
 
 	it( 'is not reported for a paid plan', () => {
-		expect( isPreselectedFreePlan( new URLSearchParams( 'plan=personal-bundle' ) ) ).toBe( false );
+		expect(
+			isPreselectedFreePlan( new URLSearchParams( 'plan=personal-bundle' ), ONBOARDING_FLOW )
+		).toBe( false );
 	} );
 } );
 

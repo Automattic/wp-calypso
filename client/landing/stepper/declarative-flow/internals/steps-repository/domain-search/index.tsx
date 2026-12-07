@@ -14,7 +14,6 @@ import {
 	isNewsletterFlow,
 	isOnboardingFlow,
 	LAUNCH_SITE_FLOW,
-	ONBOARDING_FLOW,
 	SITE_MIGRATION_FLOW,
 	Step,
 	StepContainer,
@@ -287,8 +286,7 @@ const DomainSearchStep: StepType< {
 	const { submit } = navigation;
 
 	// A preselected Free plan skips the plans grid, so its paid-domain warning shows here.
-	const isFreePlanPreselected =
-		flow === ONBOARDING_FLOW && isPreselectedFreePlan( queryParams, flow );
+	const isFreePlanPreselected = isPreselectedFreePlan( queryParams, flow );
 	const [ pendingDomainCart, setPendingDomainCart ] = useState<
 		MinimalRequestCartProduct[] | null
 	>( null );

@@ -473,6 +473,30 @@ describe( 'onboarding flow domains navigation', () => {
 
 		expect( navigate ).toHaveBeenCalledWith( 'plans' );
 	} );
+
+	// Free keeps a registered move but no new registration, which nothing would ever check out.
+	it( 'drops a paid registration when a registered move stays on a preselected Free plan', () => {
+		const registration = { product_slug: 'dotcom_domain', meta: 'new.com' };
+		const registeredMove = { product_slug: 'domain_move_internal', meta: 'owned.com' };
+		const navigate = submitDomains( 'plan=free_plan', undefined, registration, {
+			domainCart: [ registration, registeredMove ],
+		} );
+
+		expect( mockSetDomainCartItems ).toHaveBeenCalledWith( [ registeredMove ] );
+		expect( mockSetDomainCartItem ).toHaveBeenCalledWith( registeredMove );
+		expect( navigate ).toHaveBeenCalledWith( 'create-site', undefined, false );
+	} );
+
+	it( 'keeps the whole domain cart when the visitor upgrades', () => {
+		const registration = { product_slug: 'dotcom_domain', meta: 'new.com' };
+		const registeredMove = { product_slug: 'domain_move_internal', meta: 'owned.com' };
+		submitDomains( 'plan=free_plan', undefined, registration, {
+			domainCart: [ registration, registeredMove ],
+			planCartItem: { product_slug: 'personal-bundle' },
+		} );
+
+		expect( mockSetDomainCartItems ).toHaveBeenCalledWith( [ registration, registeredMove ] );
+	} );
 } );
 
 describe( 'onboarding flow plans navigation', () => {

@@ -7,7 +7,7 @@ import {
 } from '@automattic/calypso-products';
 import { AddOns } from '@automattic/data-stores';
 import { getAddOn } from '@automattic/data-stores/src/add-ons/add-ons-list';
-import { NEW_HOSTED_SITE_FLOW } from '@automattic/onboarding';
+import { NEW_HOSTED_SITE_FLOW, ONBOARDING_FLOW } from '@automattic/onboarding';
 import { isPreselectablePlan, supportsStorageAddOn } from 'calypso/lib/signup/legacy-plan-flows';
 import { isPlaygroundStoreRun } from './playground-woo-intent';
 import type { MinimalRequestCartProduct } from '@automattic/shopping-cart';
@@ -104,10 +104,7 @@ export function shouldSkipPlansStep(
 	return !! plan && planCartItem?.product_slug === plan;
 }
 
-/**
- * Whether onboarding was asked to preselect Free. The new-hosted-site flow keeps its own
- * handling of `?plan=`, which never treats Free specially.
- */
+/** Whether onboarding was asked to preselect Free. Other flows don't treat Free specially. */
 export function isPreselectedFreePlan( query: URLSearchParams, flow?: string ): boolean {
-	return flow !== NEW_HOSTED_SITE_FLOW && getPreselectedPlan( query, flow ) === PLAN_FREE;
+	return flow === ONBOARDING_FLOW && getPreselectedPlan( query, flow ) === PLAN_FREE;
 }

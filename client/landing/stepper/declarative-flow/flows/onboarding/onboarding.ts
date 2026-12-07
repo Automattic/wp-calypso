@@ -494,7 +494,7 @@ const onboarding: FlowV2< typeof initialize > = {
 				[]
 			);
 		const queryParams = useQuery();
-		const shouldSkipPlans = shouldSkipPlansStep( queryParams, planCartItem );
+		const shouldSkipPlans = shouldSkipPlansStep( queryParams, planCartItem, ONBOARDING_FLOW );
 		const coupon = queryParams.get( 'coupon' );
 		const refParameter = queryParams.get( 'ref' );
 		// A site-selected purchase finishes in this flow, but lands and completes as that flow.
@@ -708,7 +708,10 @@ const onboarding: FlowV2< typeof initialize > = {
 
 			// A domain that needs a paid plan can't stay on a preselected Free plan, so the grid
 			// asks for one, with Free hidden.
-			if ( ! shouldSkipPlans || ( requiresPaidPlan && isPreselectedFreePlan( queryParams ) ) ) {
+			if (
+				! shouldSkipPlans ||
+				( requiresPaidPlan && isPreselectedFreePlan( queryParams, ONBOARDING_FLOW ) )
+			) {
 				return navigate( 'plans' );
 			}
 
@@ -720,7 +723,7 @@ const onboarding: FlowV2< typeof initialize > = {
 		const submit: SubmitHandler< typeof initialize > = async ( submittedStep ) => {
 			const { slug, providedDependencies } = submittedStep;
 			switch ( slug ) {
-				case 'domains':
+				case 'domains': {
 					if ( ! providedDependencies ) {
 						throw new Error( 'No provided dependencies found' );
 					}
@@ -736,10 +739,29 @@ const onboarding: FlowV2< typeof initialize > = {
 						return navigate( useMyDomainURL as typeof currentStepSlug );
 					}
 
-					setSiteUrl( providedDependencies.siteUrl as string );
+					let siteUrl = providedDependencies.siteUrl as string;
+					let domainItem = providedDependencies.domainItem as MinimalRequestCartProduct | undefined;
+					let domainCart = providedDependencies.domainCart as MinimalRequestCartProduct[];
+
+					// Staying on a preselected Free plan keeps only what Free allows, as the plans step does.
+					if (
+						! providedDependencies.planCartItem &&
+						isPreselectedFreePlan( queryParams, ONBOARDING_FLOW ) &&
+						domainCart?.length
+					) {
+						const freePlanDomainCart = getFreePlanDomainCartItems( domainCart );
+
+						if ( freePlanDomainCart.length && freePlanDomainCart.length !== domainCart.length ) {
+							domainCart = freePlanDomainCart;
+							domainItem = freePlanDomainCart[ 0 ];
+							siteUrl = domainItem.meta ?? siteUrl;
+						}
+					}
+
+					setSiteUrl( siteUrl );
 					setDomain( providedDependencies.suggestion as DomainSuggestion );
-					setDomainCartItem( providedDependencies.domainItem as MinimalRequestCartProduct );
-					setDomainCartItems( providedDependencies.domainCart as MinimalRequestCartProduct[] );
+					setDomainCartItem( domainItem );
+					setDomainCartItems( domainCart );
 					setSignupDomainOrigin( providedDependencies.signupDomainOrigin as string );
 
 					// The visitor upgraded from a preselected Free plan in the paid-domain dialog.
@@ -755,6 +777,7 @@ const onboarding: FlowV2< typeof initialize > = {
 							providedDependencies.domainItem as MinimalRequestCartProduct | undefined
 						),
 					} );
+				}
 				case 'use-my-domain': {
 					const modeDestination = getUseMyDomainModeDestination( providedDependencies );
 					if ( modeDestination ) {
@@ -1181,7 +1204,7 @@ const onboarding: FlowV2< typeof initialize > = {
 				const preselectedPlan = getPreselectedPlan( query );
 				const storageAddOn = getPreselectedStorageAddOn( query );
 
-				if ( preselectedPlan && ! isPreselectedFreePlan( query ) ) {
+				if ( preselectedPlan && ! isPreselectedFreePlan( query, ONBOARDING_FLOW ) ) {
 					setPlanCartItem( { product_slug: preselectedPlan } );
 				}
 
