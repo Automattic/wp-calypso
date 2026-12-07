@@ -1,5 +1,4 @@
 import page from '@automattic/calypso-router';
-import { isHttpUrl } from '@automattic/calypso-url';
 import {
 	HorizontalBarList,
 	HorizontalBarListItem,
@@ -14,7 +13,7 @@ import { useState, useCallback } from 'react';
 import titlecase from 'to-title-case';
 import { gaRecordEvent } from 'calypso/lib/analytics/ga';
 import OpenLink from './action-link';
-import { openStatsExternalUrl } from './open-stats-external-url';
+import { isHttpUrl, openStatsExternalUrl } from './open-stats-external-url';
 import StatsListActions from './stats-list-actions';
 import StatsListCountryFlag from './stats-list-country-flag';
 import StatsListVideoThumbnail from './stats-list-video-thumbnail';

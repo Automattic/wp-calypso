@@ -1,5 +1,5 @@
 import page from '@automattic/calypso-router';
-import { isHttpUrl, isSameOrigin } from '@automattic/calypso-url';
+import { isSameOrigin } from '@automattic/calypso-url';
 import { logmeinUrl } from 'calypso/lib/logmein';
 import scrollToAnchor from 'calypso/lib/scroll-to-anchor';
 
@@ -43,9 +43,18 @@ function getScrollableContainer( node: HTMLElement ): HTMLElement | undefined {
 	return undefined;
 }
 
+// Blocks `javascript:`, `data:` and other schemes that would run script on our origin.
+function hasHttpProtocol( path: string ): boolean {
+	try {
+		const { protocol } = new URL( path, window.location.href );
+		return protocol === 'http:' || protocol === 'https:';
+	} catch {
+		return false;
+	}
+}
+
 export function navigate( path: string, openInNewTab = false, forceReload = false ): void {
-	// Blocks `javascript:`, `data:` and other schemes that would run script on our origin.
-	if ( ! isHttpUrl( path ) ) {
+	if ( ! hasHttpProtocol( path ) ) {
 		return;
 	}
 
