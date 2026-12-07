@@ -53,8 +53,10 @@ export const Default = () => {
 	);
 };
 
-Default.globals = {
-	viewport: { value: 'desktop' },
+Default.parameters = {
+	viewport: {
+		defaultViewport: 'desktop',
+	},
 };
 
 const meta: Meta< typeof Default > = {
@@ -68,6 +70,8 @@ export const Mobile = () => {
 	return <Default />;
 };
 
-Mobile.globals = {
-	viewport: { value: 'mobile1' },
+Mobile.parameters = {
+	viewport: {
+		defaultViewport: 'mobile1',
+	},
 };

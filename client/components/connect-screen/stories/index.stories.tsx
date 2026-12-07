@@ -386,8 +386,10 @@ export const LoginPageWrapperSocialTwoColumnMobile: StoryObj< typeof LoginPageWr
 			socialButtons={ <SocialButtonsPanel /> }
 		/>
 	),
-	globals: {
-		viewport: { value: 'mobile1' },
+	parameters: {
+		viewport: {
+			defaultViewport: 'mobile1',
+		},
 	},
 };
 

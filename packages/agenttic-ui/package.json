@@ -34,7 +34,7 @@
 		"lint:fix": "eslint src --fix",
 		"test": "vitest run",
 		"prepublishOnly": "yarn run build",
-		"storybook": "storybook dev -p 6006",
+		"storybook": "storybook dev -p 6006 --open",
 		"build-storybook": "storybook build -o storybook-static",
 		"i18n:download-json": "./scripts/download-translation-files.js"
 	},

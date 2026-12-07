@@ -119,7 +119,7 @@
 		"start-dashboard": "CALYPSO_ENV=dashboard-development ENTRY_LIMIT=entry-main,entry-stepper,entry-dashboard-dotcom,entry-dashboard-a4a SECTION_LIMIT=signup,checkout,a8c-for-agencies-signup yarn run start",
 		"start-dashboard:vite": "node build-tools/vite/start.mjs dashboard-development | bunyan -o short",
 		"start-dashboard-only": "CALYPSO_ENV=dashboard-development ENTRY_LIMIT=entry-dashboard-dotcom,entry-dashboard-a4a yarn run start",
-		"storybook:start": "storybook dev -c ./.storybook -p 6006",
+		"storybook:start": "storybook dev -c ./.storybook -p 6006 --open",
 		"storybook:build": "storybook build -c ./.storybook",
 		"check:docker-workspace-copy-globs": "node bin/check-docker-workspace-copy-globs.mjs",
 		"test": "run-s -s test-client test-dashboard test-packages test-server test-build-tools",
