@@ -23,15 +23,7 @@ interface FeedSidebarAuthorsProps {
 
 export function FeedSidebarAuthors( { streamItems = [] }: FeedSidebarAuthorsProps ) {
 	const translate = useTranslate();
-	const postKeys = useMemo(
-		() =>
-			streamItems.filter( isPostKeyLike ).map( ( { blogId, feedId, postId } ) => ( {
-				blogId,
-				feedId,
-				postId,
-			} ) ),
-		[ streamItems ]
-	);
+	const postKeys = useMemo( () => streamItems.filter( isPostKeyLike ), [ streamItems ] );
 	const posts = useCachedPosts( postKeys );
 
 	const authors: SidebarAuthor[] = [];
