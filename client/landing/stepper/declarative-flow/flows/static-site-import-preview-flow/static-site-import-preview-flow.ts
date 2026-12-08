@@ -35,6 +35,9 @@ const STEPS_LIST = [
 const normalizeSource = ( source = '' ) =>
 	source.trim() ? addSchemeIfMissing( source.trim(), 'https' ).replace( /\/+$/, '' ) : '';
 
+/** Set on the progress step's URL once the customer skipped plans while the move runs. */
+const SKIPPED_PLANS_ARG = 'skippedPlans';
+
 /** A source named on the flow's URL. */
 const getSource = ( query: URLSearchParams ) => query.get( 'from' )?.trim() || '';
 
@@ -75,6 +78,7 @@ const staticSiteImportPreview: FlowV2< typeof initialize > = {
 	useStepsProps() {
 		const { get } = useFlowState< typeof initialize >();
 		const { from } = useSource();
+		const query = useQuery();
 		const started = get( STEPS.STATIC_SITE_IMPORT_PROGRESS.slug );
 		return {
 			[ STEPS.SITE_MIGRATION_IDENTIFY.slug ]: {
@@ -96,6 +100,7 @@ const staticSiteImportPreview: FlowV2< typeof initialize > = {
 					normalizeSource( started.sourceUrl ) === normalizeSource( from )
 						? started
 						: undefined,
+				offersDashboard: query.has( SKIPPED_PLANS_ARG ) || undefined,
 			},
 		};
 	},
@@ -165,6 +170,14 @@ const staticSiteImportPreview: FlowV2< typeof initialize > = {
 			return exitFlow( overviewUrl( started.previewSiteSlug, started.importSessionId ) );
 		};
 
+		/** The preview's homepage through its share link, which gets past Coming Soon, or else its Overview. */
+		const openPreview = ( previewUrl?: string | null ) => {
+			if ( previewUrl && /^https:\/\//i.test( previewUrl ) ) {
+				return window.location.replace( previewUrl );
+			}
+			return goToPreviewOverview();
+		};
+
 		const goToWordPressMigration = ( source: string, host?: string, isWpcom?: boolean ) =>
 			exitFlow(
 				siteMigrationUrl( STEPS.SITE_MIGRATION_CHECK.slug, {
@@ -209,12 +222,17 @@ const staticSiteImportPreview: FlowV2< typeof initialize > = {
 				}
 
 				case STEPS.UNIFIED_PLANS.slug: {
-					// The preview already holds the copied site: skipping opens its homepage through the share
-					// link, which gets past Coming Soon, or its Overview without one.
 					if ( providedDependencies?.action === 'skip_plan' ) {
+						// The preview already holds the copied site.
 						const previewUrl = query.get( 'previewUrl' );
-						if ( previewUrl && /^https:\/\//i.test( previewUrl ) ) {
-							return window.location.replace( previewUrl );
+						if ( previewUrl ) {
+							return openPreview( previewUrl );
+						}
+						// While the move runs, skipping goes back to watching it, with a way on to the dashboard.
+						if ( startedMove() ) {
+							return navigate(
+								`${ STEPS.STATIC_SITE_IMPORT_PROGRESS.slug }?${ SKIPPED_PLANS_ARG }=1`
+							);
 						}
 						return goToPreviewOverview();
 					}
@@ -259,8 +277,12 @@ const staticSiteImportPreview: FlowV2< typeof initialize > = {
 									)
 								)
 							);
-						// The copied site is on the preview, so the customer picks a plan to keep it.
+						// The copied site is on the preview, so the customer picks a plan to keep it, unless
+						// they already skipped plans.
 						case 'finished':
+							if ( query.has( SKIPPED_PLANS_ARG ) ) {
+								return openPreview( providedDependencies.previewUrl );
+							}
 							return navigate(
 								providedDependencies.previewUrl
 									? `${ STEPS.UNIFIED_PLANS.slug }?${ new URLSearchParams( {
@@ -271,6 +293,8 @@ const staticSiteImportPreview: FlowV2< typeof initialize > = {
 						// The move goes on without the page, and plans is for the preview it's copying onto.
 						case 'continue':
 							return navigate( STEPS.UNIFIED_PLANS.slug );
+						case 'dashboard':
+							return goToPreviewOverview();
 					}
 					// The preview's Overview shows how a move ended, and what can be done next.
 					return goToPreviewOverview();

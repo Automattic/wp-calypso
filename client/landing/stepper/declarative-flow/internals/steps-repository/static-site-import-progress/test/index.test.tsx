@@ -39,7 +39,11 @@ const STARTED: StaticSiteImportProgressStartedImport = {
 
 const MOVE = { from: 'source.example.com', startedImport: STARTED };
 
-type Props = { from?: string; startedImport?: StaticSiteImportProgressStartedImport };
+type Props = {
+	from?: string;
+	startedImport?: StaticSiteImportProgressStartedImport;
+	offersDashboard?: boolean;
+};
 
 const render = ( siteImport: StaticSiteImport | null, props: Props = MOVE ) => {
 	vi.mocked( useStaticSiteImport ).mockReturnValue( siteImport );
@@ -125,6 +129,15 @@ describe( 'StaticSiteImportProgressStep', () => {
 		await userEvent.click( screen.getByRole( 'button', { name: 'Continue while we’re copying' } ) );
 
 		expect( submit ).toHaveBeenCalledWith( { action: 'continue' } );
+	} );
+
+	it( 'submits to go to the dashboard once plans were skipped', async () => {
+		const submit = render( { status: 'moving' }, { ...MOVE, offersDashboard: true } );
+
+		await userEvent.click( screen.getByRole( 'button', { name: 'Go to dashboard' } ) );
+
+		expect( submit ).toHaveBeenCalledWith( { action: 'dashboard' } );
+		expect( screen.getByRole( 'button', { name: 'Continue while we’re copying' } ) ).toBeVisible();
 	} );
 
 	it( 'shows the stages and the window before the move has any progress', () => {

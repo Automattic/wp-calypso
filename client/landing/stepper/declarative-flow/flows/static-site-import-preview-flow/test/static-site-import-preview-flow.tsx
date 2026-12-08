@@ -135,6 +135,13 @@ describe( 'Static site import preview flow', () => {
 			} );
 		} );
 
+		it( 'offers the dashboard once plans were skipped', () => {
+			identify();
+
+			expect( renderProgressProps( '/progress?skippedPlans=1' ).offersDashboard ).toBe( true );
+			expect( renderProgressProps( '/progress' ).offersDashboard ).toBeUndefined();
+		} );
+
 		it( 'starts a new move for another source', () => {
 			identify();
 			flowState[ STEPS.STATIC_SITE_IMPORT_PROGRESS.slug ] = {
@@ -346,12 +353,40 @@ describe( 'Static site import preview flow', () => {
 				expect( goToCheckout ).not.toHaveBeenCalled();
 			} );
 
-			it( 'opens the preview’s Overview when plans are skipped without a share link', () => {
+			it( 'goes back to the move when plans are skipped while it runs', () => {
+				const destination = runNavigation( {
+					from: STEPS.UNIFIED_PLANS,
+					dependencies: { action: 'skip_plan' },
+				} );
+
+				expect( destination ).toMatchDestination( {
+					step: STEPS.STATIC_SITE_IMPORT_PROGRESS,
+					query: { skippedPlans: '1' },
+				} );
+				expect( window.location.replace ).not.toHaveBeenCalled();
+				expect( goToCheckout ).not.toHaveBeenCalled();
+			} );
+
+			it( 'opens the preview’s Overview from the move', () => {
 				identify();
-				runNavigation( { from: STEPS.UNIFIED_PLANS, dependencies: { action: 'skip_plan' } } );
+				submitProgress( { action: 'dashboard' } );
 
 				expect( lastExit() ).toEqual( overviewExit( SOURCE ) );
-				expect( goToCheckout ).not.toHaveBeenCalled();
+			} );
+
+			it( 'opens the preview’s homepage once the move finishes, if plans were skipped', () => {
+				runNavigation( {
+					from: STEPS.STATIC_SITE_IMPORT_PROGRESS,
+					dependencies: {
+						action: 'finished',
+						previewUrl: 'https://preview.wpcomstaging.com/?share=abc',
+					},
+					query: { skippedPlans: '1' },
+				} );
+
+				expect( window.location.replace ).toHaveBeenLastCalledWith(
+					'https://preview.wpcomstaging.com/?share=abc'
+				);
 			} );
 
 			it( 'opens the preview’s Overview for a move that stopped', () => {

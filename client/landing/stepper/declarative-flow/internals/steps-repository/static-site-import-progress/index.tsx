@@ -37,6 +37,8 @@ export type StaticSiteImportProgressStepSubmits =
 	| { action: 'finished'; previewUrl?: string }
 	/** The customer goes on to plans while the move runs. */
 	| { action: 'continue' }
+	/** The customer leaves the move for the preview's Overview, which goes on showing it. */
+	| { action: 'dashboard' }
 	| { action: 'stopped' }
 	| { action: 'migrate' }
 	| { action: 'unavailable' }
@@ -63,9 +65,16 @@ const StaticSiteImportProgressStep: StepType< {
 		from?: string;
 		/** A move this step started before, such as before going back, to show instead of starting another. */
 		startedImport?: StaticSiteImportProgressStartedImport;
+		/** Offers the preview's Overview, such as for a customer who skipped plans while the move runs. */
+		offersDashboard?: boolean;
 	};
 	submits: StaticSiteImportProgressStepSubmits;
-} > = function StaticSiteImportProgressStep( { navigation, from, startedImport } ) {
+} > = function StaticSiteImportProgressStep( {
+	navigation,
+	from,
+	startedImport,
+	offersDashboard,
+} ) {
 	const { __ } = useI18n();
 	const { setShowHelpCenter } = useDispatch( HELP_CENTER_STORE );
 	const [ started, setStarted ] = useState( startedImport );
@@ -229,15 +238,26 @@ const StaticSiteImportProgressStep: StepType< {
 							isFinished={ isFinished }
 							isPreview
 						/>
-						<Step.PrimaryButton
-							className="static-site-import-progress-step__continue"
-							disabled={ ! started?.previewSiteSlug || ( isFinished && hasSeenMoving ) }
-							onClick={ () =>
-								submit( isFinished ? { action: 'finished', previewUrl } : { action: 'continue' } )
-							}
-						>
-							{ isFinished ? __( 'Continue' ) : __( 'Continue while we’re copying' ) }
-						</Step.PrimaryButton>
+						<VStack spacing={ 3 }>
+							<Step.PrimaryButton
+								className="static-site-import-progress-step__continue"
+								disabled={ ! started?.previewSiteSlug || ( isFinished && hasSeenMoving ) }
+								onClick={ () =>
+									submit( isFinished ? { action: 'finished', previewUrl } : { action: 'continue' } )
+								}
+							>
+								{ isFinished ? __( 'Continue' ) : __( 'Continue while we’re copying' ) }
+							</Step.PrimaryButton>
+							{ offersDashboard && (
+								<Step.SecondaryButton
+									className="static-site-import-progress-step__continue"
+									disabled={ ! started?.previewSiteSlug }
+									onClick={ () => submit( { action: 'dashboard' } ) }
+								>
+									{ __( 'Go to dashboard' ) }
+								</Step.SecondaryButton>
+							) }
+						</VStack>
 					</VStack>
 					<aside className="static-site-import-progress-step__panel">
 						<StaticSiteImportPreviewWindow session={ siteImport?.session } sourceUrl={ from } />
