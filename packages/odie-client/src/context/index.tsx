@@ -4,14 +4,13 @@ import { createContext, useCallback, useContext, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom';
 import {
 	HELP_CENTER_STORE,
-	ODIE_CALL_AN_HE_BOT_SLUG,
 	ODIE_DEFAULT_BOT_SLUG_LEGACY,
 	ODIE_NEW_INTERACTIONS_BOT_SLUG,
 	ODIE_NEW_LOGGED_OUT_INTERACTIONS_BOT_SLUG,
 } from '../constants';
 import { useCurrentSupportInteraction } from '../data/use-current-support-interaction';
 import { useGetCombinedChat } from '../hooks';
-import { isOdieAllowedBot, getIsRequestingHumanSupport, isCallAnHESampledUser } from '../utils';
+import { isOdieAllowedBot, getIsRequestingHumanSupport } from '../utils';
 import type {
 	Chat,
 	HumanSupportRequest,
@@ -92,7 +91,6 @@ export const OdieAssistantProvider: React.FC< OdieAssistantProviderProps > = ( {
 	forceEmailSupport = false,
 	isChatRestricted = false,
 	launcherContext,
-	sectionName,
 	aiDisclosureLine,
 	children,
 } ) => {
@@ -105,22 +103,14 @@ export const OdieAssistantProvider: React.FC< OdieAssistantProviderProps > = ( {
 					? ( store.getOdieBotNameSlug() as OdieAllowedBots )
 					: newInteractionsBotSlug;
 
-				// Chats started on checkout stay on the normal bot, for every user.
-				const replacedBotSlug =
-					isCallAnHESampledUser( currentUser ) &&
-					sectionName !== 'checkout' &&
-					odieBotNameSlug === ODIE_NEW_INTERACTIONS_BOT_SLUG
-						? ODIE_CALL_AN_HE_BOT_SLUG
-						: odieBotNameSlug;
-
 				return {
-					dynamicNewInteractionsBotSlug: replacedBotSlug,
+					dynamicNewInteractionsBotSlug: odieBotNameSlug,
 					isMinimized: store.getIsMinimized(),
 					isChatLoaded: store.getIsChatLoaded(),
 					checkoutSupportVariation: store.getCheckoutSupportVariation(),
 				};
 			},
-			[ newInteractionsBotSlug, currentUser, sectionName ]
+			[ newInteractionsBotSlug ]
 		);
 
 	const navigate = useNavigate();
@@ -147,7 +137,7 @@ export const OdieAssistantProvider: React.FC< OdieAssistantProviderProps > = ( {
 	);
 
 	// The bot an event belongs to: the chat's own once there is one, since the bot for new chats
-	// can differ from it (a store override, or the user being sampled for a pilot).
+	// can differ from it (a store override, or an older chat on another bot).
 	const { data: currentSupportInteraction } = useCurrentSupportInteraction();
 	const botNameSlug = currentSupportInteraction
 		? currentSupportInteraction.bot_slug || ODIE_DEFAULT_BOT_SLUG_LEGACY
