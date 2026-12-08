@@ -302,6 +302,14 @@ describe( 'StaticSiteImportProgressStep', () => {
 				'href',
 				expect.stringMatching( /\/sites$/ )
 			);
+			// The site stays in view, holding still, as on the other errors that stop a copy starting.
+			expect( document.querySelector( '.static-site-import-snapshot__host' ) ).toHaveTextContent(
+				'source.example.com'
+			);
+			expect( document.querySelector( '.static-site-import-snapshot' ) ).not.toHaveClass(
+				'is-copying'
+			);
+			expect( document.querySelector( '.static-site-import-colliding-cards' ) ).toBeNull();
 			expect( submit ).not.toHaveBeenCalled();
 
 			await userEvent.click( screen.getByRole( 'button', { name: 'Choose a plan' } ) );

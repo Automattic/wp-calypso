@@ -69,7 +69,7 @@
 	max-width: min( 640px, calc( ( 100vh - 160px ) * 4 / 3 ) );
 }
 
-.static-site-import-progress-step__continue {
+.static-site-import-progress-step__primary {
 	width: 100%;
 	justify-content: center;
 }
@@ -96,4 +96,16 @@
 	to {
 		transform: translateY( calc( 100% + 24px ) );
 	}
+}
+
+.static-site-import-progress-step.is-error .step-container-v2__heading p {
+	margin-block-start: 12px;
+}
+
+// The main action spans the column, and any other sits under it as a link.
+.static-site-import-progress-step__actions {
+	display: flex;
+	flex-direction: column;
+	align-items: flex-start;
+	gap: 16px;
 }

@@ -10,14 +10,11 @@ import {
 import { HelpCenter } from '@automattic/data-stores';
 import { Step } from '@automattic/onboarding';
 import { useMutation } from '@tanstack/react-query';
-import {
-	__experimentalHStack as HStack,
-	__experimentalVStack as VStack,
-} from '@wordpress/components';
+import { __experimentalVStack as VStack } from '@wordpress/components';
 import { useDispatch } from '@wordpress/data';
 import { sprintf } from '@wordpress/i18n';
 import { useI18n } from '@wordpress/react-i18n';
-import { useEffect, useEffectEvent, useRef, useState } from 'react';
+import { useEffect, useEffectEvent, useRef, useState, type ReactNode } from 'react';
 import DocumentHead from 'calypso/components/data/document-head';
 import { dashboardLink } from 'calypso/dashboard/utils/link';
 import {
@@ -63,6 +60,39 @@ const isRefusedError = ( error: unknown ) =>
 // The server found WordPress behind the source, which a site migration moves whole.
 const isWordPressSourceError = ( error: unknown ) =>
 	getStaticSiteImportErrorCode( error ) === 'static_site_import_source_is_wordpress';
+
+/** A move that couldn't start, laid out like the copy: the reason on the left, the site on the right. */
+function StaticSiteImportErrorScreen( {
+	title,
+	subText,
+	from,
+	children,
+}: {
+	title: string;
+	subText: string;
+	from?: string;
+	children: ReactNode;
+} ) {
+	return (
+		<>
+			<DocumentHead title={ title } />
+			<Step.WideLayout
+				className="static-site-import-progress-step is-error"
+				topBar={ <Step.TopBar /> }
+			>
+				<div className="static-site-import-progress-step__split">
+					<VStack spacing={ 8 } className="static-site-import-progress-step__main">
+						<Step.Heading align="left" text={ title } subText={ subText } />
+						<div className="static-site-import-progress-step__actions">{ children }</div>
+					</VStack>
+					<aside className="static-site-import-progress-step__panel">
+						<StaticSiteImportPreviewWindow sourceUrl={ from } isStopped />
+					</aside>
+				</div>
+			</Step.WideLayout>
+		</>
+	);
+}
 
 const StaticSiteImportProgressStep: StepType< {
 	accepts: {
@@ -216,33 +246,23 @@ const StaticSiteImportProgressStep: StepType< {
 		// Proposed wording and actions, for Ilona to confirm: Figma's E7 frame (2044:43518) has this
 		// heading and layout, but its text and actions are placeholders.
 		return (
-			<>
-				<DocumentHead title={ __( 'We couldn’t set up your preview site' ) } />
-				<Step.WideLayout className="static-site-import-progress-step" topBar={ <Step.TopBar /> }>
-					<div className="static-site-import-progress-step__split">
-						<VStack spacing={ 8 } className="static-site-import-progress-step__main">
-							<Step.Heading
-								align="left"
-								text={ __( 'We couldn’t set up your preview site' ) }
-								subText={ __(
-									'You’ve reached the limit of free preview sites on your account. Delete a preview site you no longer need, then come back to copy your site. Or choose a plan to copy it now.'
-								) }
-							/>
-							<HStack justify="flex-start" spacing={ 4 }>
-								<Step.PrimaryButton href={ dashboardLink( '/sites' ) }>
-									{ __( 'Go to your sites' ) }
-								</Step.PrimaryButton>
-								<Step.SecondaryButton onClick={ () => submit( { action: 'preview_failed' } ) }>
-									{ __( 'Choose a plan' ) }
-								</Step.SecondaryButton>
-							</HStack>
-						</VStack>
-						<aside className="static-site-import-progress-step__panel">
-							<StaticSiteImportPreviewWindow sourceUrl={ from } />
-						</aside>
-					</div>
-				</Step.WideLayout>
-			</>
+			<StaticSiteImportErrorScreen
+				title={ __( 'We couldn’t set up your preview site' ) }
+				subText={ __(
+					'You’ve reached the limit of free preview sites on your account. Delete a preview site you no longer need, then come back to copy your site. Or choose a plan to copy it now.'
+				) }
+				from={ from }
+			>
+				<Step.PrimaryButton
+					className="static-site-import-progress-step__primary"
+					href={ dashboardLink( '/sites' ) }
+				>
+					{ __( 'Go to your sites' ) }
+				</Step.PrimaryButton>
+				<Step.LinkButton onClick={ () => submit( { action: 'preview_failed' } ) }>
+					{ __( 'Choose a plan' ) }
+				</Step.LinkButton>
+			</StaticSiteImportErrorScreen>
 		);
 	}
 
@@ -277,7 +297,7 @@ const StaticSiteImportProgressStep: StepType< {
 							isPreview
 						/>
 						<Step.PrimaryButton
-							className="static-site-import-progress-step__continue"
+							className="static-site-import-progress-step__primary"
 							disabled={ ! started?.previewSiteSlug || ( isFinished && hasSeenMoving ) }
 							onClick={ () =>
 								submit( isFinished ? { action: 'finished', previewUrl } : { action: 'continue' } )
