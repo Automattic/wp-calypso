@@ -1,5 +1,5 @@
 import { createRoot, hydrateRoot } from 'react-dom/client';
-import { withNavigationComplete } from 'calypso/lib/bilmur-spa/main-app';
+import { withNavigationComplete } from 'calypso/lib/bilmur-spa/calypso-router';
 
 // The classic Calypso app mounts into a single, long-lived `#wpcom` container.
 // `createRoot`/`hydrateRoot` must be called exactly once per container; every

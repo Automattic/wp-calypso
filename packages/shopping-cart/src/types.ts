@@ -954,6 +954,13 @@ export interface ResponseCartProductExtra {
 	 */
 	purchaseType?: string;
 
+	/**
+	 * On a manual renewal of a subscription with auto-renew off, whether the
+	 * customer chose to turn auto-renew back on. The server treats a missing
+	 * value as `true`.
+	 */
+	manual_renewal_enable_auto_renew?: boolean;
+
 	afterPurchaseUrl?: string;
 	isJetpackCheckout?: boolean;
 	isAkismetSitelessCheckout?: boolean;

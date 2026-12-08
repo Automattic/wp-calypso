@@ -220,7 +220,8 @@ export function useCredits( {
 	onShowCredits,
 }: UseCreditsOptions ): UseCreditsResult {
 	const { agentConfig: contextAgentConfig, siteKey, site } = useAgentsManagerContext();
-	// The language the chat's own strings are in, so the server names the upgrade plan in it too.
+	// The language the chat's own strings are in, so the server names the upgrade plan in it too,
+	// and the reset date is in it.
 	const locale = useLocale();
 	// The chat renders only once its agent is configured.
 	const agentConfig = contextAgentConfig!;
@@ -482,7 +483,7 @@ export function useCredits( {
 			// A zero a read can't confirm must not block Send; the server enforces the limit.
 			if (
 				balanceRef.current?.scope === scope &&
-				isCreditsExhausted( buildLiveCreditsStatus( balanceRef.current.snapshot ) )
+				isCreditsExhausted( buildLiveCreditsStatus( balanceRef.current.snapshot, locale ) )
 			) {
 				invalidateBalance();
 			} else {
@@ -675,11 +676,11 @@ export function useCredits( {
 		}
 
 		if ( siteId ) {
-			return snapshot ? buildLiveCreditsStatus( snapshot ) : undefined;
+			return snapshot ? buildLiveCreditsStatus( snapshot, locale ) : undefined;
 		}
 
 		return isMockEnabled && seed ? buildMockCreditsStatus( seed.plan, percent ) : undefined;
-	}, [ enabled, siteId, snapshot, isMockEnabled, seed, percent ] );
+	}, [ enabled, siteId, snapshot, locale, isMockEnabled, seed, percent ] );
 
 	const isExhausted = status ? isCreditsExhausted( status ) : false;
 	const showLowNotice = status && isCreditsLow( status ) && ! isLowNoticeDismissed;
@@ -1190,7 +1191,7 @@ export function useCredits( {
 				? {
 						state: 'stale',
 						answer: {
-							status: buildLiveCreditsStatus( lastKnown ),
+							status: buildLiveCreditsStatus( lastKnown, locale ),
 							actions: [],
 						},
 					}
@@ -1198,7 +1199,7 @@ export function useCredits( {
 		}
 
 		return { state: 'loading' };
-	}, [ enabled, siteId, scope, creditsAnswer, failedOutcome, lastKnown ] );
+	}, [ enabled, siteId, scope, creditsAnswer, failedOutcome, lastKnown, locale ] );
 
 	return useMemo(
 		() => ( {

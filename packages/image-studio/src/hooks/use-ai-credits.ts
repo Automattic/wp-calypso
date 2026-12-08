@@ -13,6 +13,7 @@ import {
 	parseCreditsAccess,
 	parseLiveCreditsStatus,
 } from '@automattic/agents-manager';
+import { useLocale } from '@automattic/i18n-utils';
 import { useEvent } from '@wordpress/compose';
 import { useEffect, useMemo, useRef, useState } from '@wordpress/element';
 import { getSessionId } from '../utils/session';
@@ -183,9 +184,18 @@ export function useAiCredits( {
 	authProvider?: AuthProvider;
 } ): AiCreditsState {
 	const [ blogId ] = useState( getSiteCreditsBlogId );
+	const locale = useLocale();
 	// An absent value asks the endpoint, since an Atomic site's PHP can't tell.
 	const [ isRequestSkipped ] = useState( () => getImageStudioIsMetered() === false );
-	const [ status, setStatus ] = useState< PaidCreditsStatus | null >( null );
+	// The balance as it arrived, so the status built from it follows the language.
+	const [ balance, setBalance ] = useState< unknown >( null );
+	const status = useMemo( () => {
+		if ( balance === null || blogId === null ) {
+			return null;
+		}
+		const parsed = parseLiveCreditsStatus( balance, blogId, locale );
+		return parsed?.plan === 'paid' ? parsed : null;
+	}, [ balance, blogId, locale ] );
 	const [ isLoading, setIsLoading ] = useState( blogId !== null && ! isRequestSkipped );
 	const [ isLowNoticeDismissed, setIsLowNoticeDismissed ] = useState( false );
 	const [ isTopUpsNoticeDismissed, setIsTopUpsNoticeDismissed ] = useState( false );
@@ -268,7 +278,7 @@ export function useAiCredits( {
 			if ( blogId === null ) {
 				return false;
 			}
-			const next = parseLiveCreditsStatus( snapshot, blogId );
+			const next = parseLiveCreditsStatus( snapshot, blogId, locale );
 			if ( next?.plan !== 'paid' ) {
 				return false;
 			}
@@ -288,7 +298,7 @@ export function useAiCredits( {
 				}
 				shown.current = { level, trigger };
 			}
-			setStatus( next );
+			setBalance( snapshot );
 			return true;
 		}
 	);

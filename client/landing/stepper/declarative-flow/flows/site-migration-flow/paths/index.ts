@@ -47,7 +47,6 @@ export const siteCreationPath = buildPathHelper<
 			platform: ImporterPlatform;
 			host?: string;
 			action?: string;
-			how?: string;
 		};
 	},
 	typeof STEPS.SITE_CREATION_STEP.slug
@@ -60,7 +59,6 @@ export const sitePickerPath = buildPathHelper<
 			platform?: ImporterPlatform;
 			host?: string;
 			action?: string;
-			how?: string;
 			siteId?: number | '';
 			siteSlug?: string;
 		};
@@ -78,21 +76,6 @@ export const plansPath = buildPathHelper<
 	},
 	typeof STEPS.UNIFIED_PLANS.slug
 >( STEPS.UNIFIED_PLANS.slug );
-
-export const howToMigratePath = buildPathHelper<
-	{
-		queryParams: {
-			from?: string | null;
-			siteSlug: string;
-			siteId?: number | string;
-			platform?: ImporterPlatform;
-			host?: string;
-			action?: string;
-			how?: string;
-		};
-	},
-	typeof STEPS.SITE_MIGRATION_HOW_TO_MIGRATE.slug
->( STEPS.SITE_MIGRATION_HOW_TO_MIGRATE.slug );
 
 export const siteCheckPath = buildPathHelper<
 	{
@@ -137,19 +120,6 @@ export const credentialsPath = buildPathHelper<
 	},
 	typeof STEPS.SITE_MIGRATION_CREDENTIALS.slug
 >( STEPS.SITE_MIGRATION_CREDENTIALS.slug );
-
-export const upgradePlanPath = buildPathHelper<
-	{
-		queryParams: {
-			siteId?: number | string;
-			siteSlug?: string;
-			from?: string | null;
-			how?: string;
-			host?: string;
-		};
-	},
-	typeof STEPS.SITE_MIGRATION_UPGRADE_PLAN.slug
->( STEPS.SITE_MIGRATION_UPGRADE_PLAN.slug );
 
 export const alreadyWpcomPath = buildPathHelper<
 	{
@@ -225,7 +195,6 @@ export const identifyPath = buildPathHelper<
 			host?: string;
 			isWpcom?: '';
 			action?: string;
-			how?: string;
 			start?: string;
 		};
 	},
@@ -237,11 +206,10 @@ export const importListPath = buildPathHelper<
 		queryParams: {
 			from: string;
 			platform: ImporterPlatform;
-			manualPlatform?: '';
+			manualPlatform?: 'wordpress' | '';
 			host: string;
 			isWpcom: '';
 			action: string;
-			how: string;
 		};
 	},
 	typeof STEPS.IMPORT_LIST.slug
@@ -270,3 +238,50 @@ export const calypsoOverviewPath = buildPathHelper< {
 	queryParams: { ref: string };
 	params: { siteSlug: string };
 } >( '/overview/:siteSlug' );
+
+/**
+ * Where an old step URL now goes, if anywhere: identify, keeping the language and the query.
+ */
+export function legacyStepRedirect( { pathname, search, hash }: Location ) {
+	const step = pathname.match( /^\/setup\/[^/]+\/([^/]+)/ )?.[ 1 ];
+	const toIdentify = ( query: string ) =>
+		pathname.replace( `/${ step }`, `/${ STEPS.SITE_MIGRATION_IDENTIFY.slug }` ) + query + hash;
+	const query = new URLSearchParams( search );
+
+	// Landing pages (e.g. /move) analyze the URL themselves and deep link WordPress sources to the
+	// site picker; send them through the site checks and plans instead. Remove once landing pages
+	// link to identify directly (see README).
+	if (
+		step === 'sitePicker' &&
+		query.get( 'start' ) === 'true' &&
+		query.get( 'platform' ) === 'wordpress' &&
+		query.get( 'from' ) &&
+		! query.get( 'sessionId' )
+	) {
+		return toIdentify( search );
+	}
+
+	// The migration key instructions step was removed.
+	if ( step === 'site-migration-instructions' ) {
+		return toIdentify( search );
+	}
+
+	// The old "how do you want to migrate" and upgrade steps were removed. Leftover links check
+	// their source from the start of the flow, keeping the destination they carried.
+	if (
+		step === 'site-migration-how-to-migrate' ||
+		step === 'site-migration-upgrade-plan' ||
+		step === 'site-migration-import-or-migrate'
+	) {
+		query.delete( 'how' );
+		if ( query.get( 'action' ) === 'migrate' ) {
+			query.delete( 'action' );
+		}
+		if ( query.get( 'from' ) ) {
+			query.set( 'start', 'true' );
+		}
+		return toIdentify( `?${ query }` );
+	}
+
+	return undefined;
+}

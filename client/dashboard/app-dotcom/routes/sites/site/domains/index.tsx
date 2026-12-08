@@ -19,7 +19,7 @@ import { PageHeader } from '../../../../../components/page-header';
 import PageLayout from '../../../../../components/page-layout';
 import { usePendingPrimaryDomain } from '../../../../../components/pending-primary-domain-notice';
 import RouterLink from '../../../../../components/router-link';
-import AddDomainButton from '../../../../../domains/add-domain-button';
+import AddDomainButton from '../../../../../domains/domain-list/components/add-domain-button';
 import {
 	DOMAINS_TABLE_CLASS_NAME,
 	DomainCardsLayout,
@@ -34,7 +34,7 @@ import {
 	useBulkActionsProgressNotice,
 	useDomainsListLayouts,
 	withDomainsListDefaultLayout,
-} from '../../../../../domains/dataviews';
+} from '../../../../../domains/domain-list/dataviews';
 import { SitesNoticeArbiter } from '../../../../../sites/components/notice-arbiter';
 import ChangePrimaryDomainModal from '../../../../../sites/domains/components/change-primary-domain-modal';
 import ExpiredDomainNotice from '../../../../../sites/domains/components/expired-domain-notice';

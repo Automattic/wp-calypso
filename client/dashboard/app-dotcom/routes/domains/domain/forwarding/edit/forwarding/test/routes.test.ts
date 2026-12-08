@@ -9,7 +9,7 @@ import {
 	mockDomain,
 	renderRoute,
 } from '../../../../../../test-utils/render-route';
-import '../../../../../../../../domains/domain-forwarding/edit';
+import '..';
 
 describe( '/domains/$domainName/forwarding/edit/$forwardingId', () => {
 	beforeEach( () => {

@@ -26,9 +26,10 @@ const AUTOMATIC_RENEWAL_SUPPORT_URL =
 	'https://wordpress.com/support/manage-purchases/automatic-renewal/';
 
 /**
- * Manually renewing also turns auto-renew back on, which the toast says so the
- * user is not surprised by the next charge. "Attempt to" keeps it accurate when
- * the payment method cannot be charged again.
+ * Checkout lets the customer choose whether a manual renewal turns auto-renew
+ * back on. When it is on, the toast says so the user is not surprised by the
+ * next charge. "Attempt to" keeps it accurate when the payment method cannot be
+ * charged again.
  */
 export function getRenewalSuccessMessage( purchase: Purchase, locale: string ): string {
 	const productName = getTitleForDisplay( purchase );

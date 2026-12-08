@@ -4,8 +4,8 @@
 
 import { screen } from '@testing-library/react';
 import { mockPreferences, mockDomain, renderRoute } from '../../../test-utils/render-route';
-import '../../../../../domains/domain-overview';
-import '../../../../../domains/domain/error';
+import '..';
+import '../error';
 
 describe( '/domains/$domainName', () => {
 	beforeEach( () => {

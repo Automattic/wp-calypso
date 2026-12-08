@@ -5,7 +5,7 @@
 import { screen } from '@testing-library/react';
 import nock from 'nock';
 import { mockPreferences, mockDomain, renderRoute } from '../../../../../test-utils/render-route';
-import '../../../../../../../domains/domain-transfer/transfer-domain-to-other-user';
+import '..';
 
 describe( '/domains/$domainName/transfer/other-user', () => {
 	beforeEach( () => {

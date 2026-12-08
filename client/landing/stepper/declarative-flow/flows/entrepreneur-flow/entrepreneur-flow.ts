@@ -5,7 +5,6 @@ import { useDispatch } from '@wordpress/data';
 import { addQueryArgs } from '@wordpress/url';
 import { useEffect, useState } from 'react';
 import { anonIdCache, useCachedAnswers } from 'calypso/data/segmentaton-survey';
-import { HOW_TO_MIGRATE_OPTIONS } from 'calypso/landing/stepper/constants';
 import { useEntrepreneurAdminDestination } from 'calypso/landing/stepper/hooks/use-entrepreneur-admin-destination';
 import { useSiteData } from 'calypso/landing/stepper/hooks/use-site-data';
 import { useSelector } from 'calypso/state';
@@ -88,13 +87,11 @@ const entrepreneurFlow: Flow = {
 						providedDependencies.isMigrationFlow
 					) {
 						const migrationFlowUrl = addQueryArgs(
-							`/setup/${ SITE_MIGRATION_FLOW }/${ STEPS.SITE_CREATION_STEP.slug }`,
+							`/setup/${ SITE_MIGRATION_FLOW }/${ STEPS.SITE_MIGRATION_IDENTIFY.slug }`,
 							{
 								siteSlug: siteSlug || siteSlugDependency,
 								siteId: siteId || siteIdDependency,
 								ref: 'entrepreneur-signup',
-								how: HOW_TO_MIGRATE_OPTIONS.DO_IT_FOR_ME,
-								action: 'migrate',
 							}
 						);
 
@@ -133,16 +130,13 @@ const entrepreneurFlow: Flow = {
 
 					if ( providedDependencies?.pluginsInstalled ) {
 						if ( isMigrationFlow ) {
-							// The trial site already exists, so skip the migration flow's site creation step.
-							// The trial plan has no `install-plugins` feature, so send the user to the
-							// upgrade step. After checkout, `how=difm` routes them to the credentials step.
+							// The trial site is the destination, so the migration flow starts with it picked.
 							const migrationFlowUrl = addQueryArgs(
-								`/setup/${ SITE_MIGRATION_FLOW }/${ STEPS.SITE_MIGRATION_UPGRADE_PLAN.slug }`,
+								`/setup/${ SITE_MIGRATION_FLOW }/${ STEPS.SITE_MIGRATION_IDENTIFY.slug }`,
 								{
 									siteSlug: siteSlug || siteSlugDependency,
 									siteId: siteId || siteIdDependency,
 									ref: 'entrepreneur-signup',
-									how: HOW_TO_MIGRATE_OPTIONS.DO_IT_FOR_ME,
 								}
 							);
 

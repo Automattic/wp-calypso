@@ -85,8 +85,15 @@ export default function Notifications() {
 							isMarkAsUnreadEnabled={ config.isEnabled( 'notifications/mark-as-unread' ) }
 							tracksSurface="dashboard_page"
 							renderLayout={ ( { list, detail } ) => {
+								// A narrow screen hides the list behind the open note instead of unmounting it, so
+								// the list can put the focus back on the note's row when the note closes.
 								const listPane = (
-									<div className="dashboard-notifications-inbox__list">{ list }</div>
+									<div
+										className="dashboard-notifications-inbox__list"
+										hidden={ isSmallViewport && !! detail }
+									>
+										{ list }
+									</div>
 								);
 								const detailPane = detail && (
 									<div className="dashboard-notifications-inbox__detail">{ detail }</div>
@@ -111,7 +118,8 @@ export default function Notifications() {
 												{ detailPane && (
 													<VisuallyHidden as="h1">{ __( 'Notifications' ) }</VisuallyHidden>
 												) }
-												{ detailPane || listPane }
+												{ listPane }
+												{ detailPane }
 											</>
 										) : (
 											<div className="dashboard-notifications-inbox__panes">

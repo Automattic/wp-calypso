@@ -38,6 +38,10 @@ $pane-height: calc( 100vh - var( --masterbar-height ) - 2 * var( --page-layout-b
 	min-height: 0;
 }
 
+.dashboard-notifications-inbox__list[hidden] {
+	display: none;
+}
+
 .dashboard-notifications-inbox__panes .dashboard-notifications-inbox__list {
 	border-inline-end: 1px solid var( --dashboard-surface__border-color, #{$gray-200} );
 }

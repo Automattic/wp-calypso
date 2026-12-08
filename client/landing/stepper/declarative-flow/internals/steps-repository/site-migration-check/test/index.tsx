@@ -418,10 +418,10 @@ describe( 'SiteMigrationCheck', () => {
 					copySiteEligibility={ copySiteEligibility }
 					canUseAsDestination
 					destinationFailed
+					isWPcomSource
 				/>,
 				{
-					initialEntry:
-						'/site-migration-check?from=https://cotrim.dev/&platform=wordpress&isWpcom=true',
+					initialEntry: '/site-migration-check?from=https://cotrim.dev/&platform=wordpress',
 				}
 			);
 			const choices = screen.getAllByRole( 'button', {
@@ -470,17 +470,15 @@ describe( 'SiteMigrationCheck', () => {
 	);
 
 	it( 'includes the source path on the WordPress.com choices screen', () => {
-		renderStep( <SiteMigrationCheck { ...mockStepProps() } />, {
-			initialEntry:
-				'/site-migration-check?from=https://example.com/shop/&platform=wordpress&isWpcom=true',
+		renderStep( <SiteMigrationCheck { ...mockStepProps() } isWPcomSource />, {
+			initialEntry: '/site-migration-check?from=https://example.com/shop/&platform=wordpress',
 		} );
 		expect( screen.getByText( 'example.com/shop/' ) ).toBeVisible();
 	} );
 
 	it( 'does not offer migration into a site that has not been validated as a destination', () => {
-		renderStep( <SiteMigrationCheck { ...mockStepProps() } />, {
-			initialEntry:
-				'/site-migration-check?from=https://example.com&platform=wordpress&isWpcom=true',
+		renderStep( <SiteMigrationCheck { ...mockStepProps() } isWPcomSource />, {
+			initialEntry: '/site-migration-check?from=https://example.com&platform=wordpress',
 		} );
 		expect(
 			screen.queryByRole( 'button', { name: /Move your external site here/ } )
@@ -488,10 +486,12 @@ describe( 'SiteMigrationCheck', () => {
 	} );
 
 	it( 'explains why an ineligible site can’t be copied', () => {
-		renderStep( <SiteMigrationCheck { ...mockStepProps() } copySiteEligibility="ineligible" />, {
-			initialEntry:
-				'/site-migration-check?from=https://cotrim.dev/&platform=wordpress&isWpcom=true',
-		} );
+		renderStep(
+			<SiteMigrationCheck { ...mockStepProps() } copySiteEligibility="ineligible" isWPcomSource />,
+			{
+				initialEntry: '/site-migration-check?from=https://cotrim.dev/&platform=wordpress',
+			}
+		);
 		const link = screen.getByRole( 'link', { name: /Make a copy of your site/ } );
 		expect( link ).toHaveTextContent( 'This site isn’t eligible to be copied. Learn more' );
 		expect( link ).toHaveAttribute( 'href', 'https://wordpress.com/support/copy-a-site/' );
@@ -504,10 +504,10 @@ describe( 'SiteMigrationCheck', () => {
 			<SiteMigrationCheck
 				{ ...mockStepProps( { navigation: { submit } } ) }
 				copySiteEligibility="loading"
+				isWPcomSource
 			/>,
 			{
-				initialEntry:
-					'/site-migration-check?from=https://cotrim.dev/&platform=wordpress&isWpcom=true',
+				initialEntry: '/site-migration-check?from=https://cotrim.dev/&platform=wordpress',
 			}
 		);
 		const button = screen.getByRole( 'button', { name: /Make a copy of your site/ } );

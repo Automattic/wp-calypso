@@ -16,10 +16,10 @@ import {
 import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { vi } from 'vitest';
+import DomainSidebar from '..';
 import { AnalyticsProvider } from '../../../app/analytics';
 import { setTransientQueryParamsAtPathname } from '../../../app/transient-query-params';
-import { useActions } from '../../dataviews/actions';
-import DomainSidebar from '../index';
+import { useActions } from '../../domain-list/dataviews/actions';
 import type { DomainSummary, Site } from '@automattic/api-core';
 
 vi.mock( '../../../app/router/domains', async () => {

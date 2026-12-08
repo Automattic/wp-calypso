@@ -9,7 +9,6 @@ vi.mock(
 	'@wordpress/element',
 	async () => await vi.importActual< typeof import( 'react' ) >( 'react' )
 );
-vi.mock( 'i18n-calypso', () => ( { getBrowserSafeLocale: () => 'en' } ) );
 vi.mock( '../../components/credits-answer', () => ( {
 	CreditsAnswer: () => null,
 	CreditsMessage: () => null,
@@ -21,7 +20,7 @@ vi.mock( '@wordpress/i18n', () => ( {
 } ) );
 
 const answerContent = {
-	status: buildLiveCreditsStatus( creditSnapshot() ),
+	status: buildLiveCreditsStatus( creditSnapshot(), 'en' ),
 	actions: [],
 };
 const reply = { state: 'balance' as const, answer: answerContent };

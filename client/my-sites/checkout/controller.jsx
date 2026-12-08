@@ -157,6 +157,10 @@ export function checkoutStudioSiteless( context, next ) {
 	} );
 }
 
+export function checkoutGiftSiteless( context, next ) {
+	sitelessCheckout( context, next, { sitelessCheckoutType: 'wpcom-gift' } );
+}
+
 export function checkoutRenewalBySubscriptionId( context, next ) {
 	const { subscriptionId } = context.params;
 	const state = context.store.getState();
