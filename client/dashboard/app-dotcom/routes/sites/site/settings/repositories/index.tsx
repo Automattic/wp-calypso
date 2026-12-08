@@ -1,4 +1,4 @@
-import { CodeDeploymentData, HostingFeatures } from '@automattic/api-core';
+import { CodeDeploymentData, HostingFeatures, isWpError } from '@automattic/api-core';
 import {
 	siteBySlugQuery,
 	codeDeploymentsQuery,
@@ -120,7 +120,11 @@ function RepositoriesList( { siteSlug }: { siteSlug: string } ) {
 	// The installations request fails when the WordPress.com app is not installed
 	// on the user's GitHub account. Repositories connected by someone else, or
 	// before the app was removed, can't be listed until it is installed again.
-	if ( ! isLoading && githubInstallationsError ) {
+	const needsGithubApp =
+		isWpError( githubInstallationsError ) &&
+		[ 401, 403 ].includes( githubInstallationsError.status );
+
+	if ( ! isLoading && needsGithubApp ) {
 		return (
 			<DataViewsEmptyStateLayout
 				isCompact
