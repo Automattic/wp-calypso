@@ -572,9 +572,11 @@ export const HTML_PREVIEW_RUNTIME = String.raw`
       if (!moving || presentation!=='building') { page.featured.add(node.id);return; }
       if (!hasSectionContent(node)) return;
       const section=page.sections.get(node.id);
-      const remaining=Math.max(0,1200-(performance.now()-(section?.changedAt || 0)));
+      // Direct streams a section in place, and its drafts are never ready until
+      // the final render, so its sections show as they arrive instead of after they settle.
+      const remaining=early?0:Math.max(0,1200-(performance.now()-(section?.changedAt || 0)));
       // A heading can precede its body by several snapshots. Readiness releases intentional heading-only sections.
-      const composed=page.ready || hasSectionContent(node,true);
+      const composed=page.ready || early || hasSectionContent(node,true);
       node.style.visibility='hidden';hidden.add(node);
       if (composed && !remaining) {
         page.featured.add(node.id);selected.push({page,node});

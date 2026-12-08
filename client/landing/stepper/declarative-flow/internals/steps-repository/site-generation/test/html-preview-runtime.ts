@@ -790,6 +790,35 @@ describe( 'homepage section presentation', () => {
 		expect( flights() ).toHaveLength( 1 );
 	} );
 
+	it( 'features a Direct section as it streams, without waiting for it to settle', async () => {
+		send( { type: 'config', active: true, generating: true, complete: false, early: true } );
+		render( 1, first );
+		await vi.advanceTimersByTimeAsync( 20 );
+		expect( flights() ).toHaveLength( 1 );
+		render( 2, first.replace( 'Real generated content', 'Still streaming content' ) );
+		await vi.advanceTimersByTimeAsync( 1500 );
+		expect( flights() ).toHaveLength( 1 );
+	} );
+
+	it( 'features a heading-only Direct section without a ready page', async () => {
+		send( { type: 'config', active: true, generating: true, complete: false, early: true } );
+		render(
+			1,
+			'<main class="site"><section id="welcome"><h1>A meaningful first homepage with only a heading</h1></section><section id="decoration"></section></main>'
+		);
+		await vi.advanceTimersByTimeAsync( 20 );
+		expect( flights() ).toHaveLength( 1 );
+	} );
+
+	it( 'still settles a Fast section before featuring it', async () => {
+		send( { type: 'config', active: true, generating: true, complete: false, early: false } );
+		render( 1, first );
+		await vi.advanceTimersByTimeAsync( 20 );
+		expect( flights() ).toHaveLength( 0 );
+		await vi.advanceTimersByTimeAsync( 1300 );
+		expect( flights() ).toHaveLength( 1 );
+	} );
+
 	it( 'shows waiting sections immediately when the host completes', async () => {
 		render( 1, first );
 		send( { type: 'config', active: true, generating: true, complete: false } );
