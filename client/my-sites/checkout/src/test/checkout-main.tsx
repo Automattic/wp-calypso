@@ -553,9 +553,11 @@ describe( 'CheckoutMain', () => {
 				'You’re giving a year of WordPress.com Personal. One payment, no renewals.'
 			)
 		).toBeVisible();
-		expect( await screen.findByText( 'Billing information' ) ).toBeVisible();
+		expect( await screen.findByText( 'Gift details' ) ).toBeVisible();
+		expect( screen.getByText( 'Billing information' ) ).toBeVisible();
 		expect( screen.getByText( 'Payment' ) ).toBeVisible();
 		expect( screen.getByText( 'One-year gift' ) ).toBeInTheDocument();
+		expect( screen.getByText( 'Change plan' ) ).toBeInTheDocument();
 		expect( screen.getByText( 'No auto-renewal' ) ).toBeInTheDocument();
 		expect( screen.getByText( 'What happens next' ) ).toBeInTheDocument();
 		expect( screen.queryByText( 'Your order' ) ).not.toBeInTheDocument();
@@ -578,6 +580,30 @@ describe( 'CheckoutMain', () => {
 		expect( await screen.findByLabelText( 'Remove coupon' ) ).toBeInTheDocument();
 	} );
 
+	it( 'does not continue past the gift details with an invalid recipient email', async () => {
+		const user = userEvent.setup();
+		const giftPlan = {
+			...planWithoutDomain,
+			extra: { ...planWithoutDomain.extra, isWpcomGiftSitelessCheckout: true },
+		};
+		render(
+			<MockCheckout
+				initialCart={ initialCart }
+				setCart={ mockSetCartEndpoint }
+				cartChanges={ { products: [ giftPlan ] } }
+			/>
+		);
+
+		await user.type( await screen.findByLabelText( 'Your name' ), 'Ana' );
+		await user.type( screen.getByLabelText( 'Your email' ), 'ana@example.com' );
+		await user.type( screen.getByLabelText( 'Their name' ), 'Lena' );
+		await user.type( screen.getByLabelText( 'Their email' ), 'lena' );
+		await user.click( screen.getByLabelText( 'Continue with the entered gift details' ) );
+
+		expect( await screen.findByText( 'Please enter a valid email address.' ) ).toBeVisible();
+		expect( screen.getByText( 'For Lena' ) ).toBeInTheDocument();
+	} );
+
 	it( 'does not show the gift version of the page for other checkouts', async () => {
 		render(
 			<MockCheckout
@@ -589,6 +615,7 @@ describe( 'CheckoutMain', () => {
 
 		expect( await screen.findByText( 'Enter your billing information' ) ).toBeVisible();
 		expect( screen.queryByText( 'One-year gift' ) ).not.toBeInTheDocument();
+		expect( screen.queryByText( 'Gift details' ) ).not.toBeInTheDocument();
 		expect( screen.queryByText( 'No auto-renewal' ) ).not.toBeInTheDocument();
 		expect( screen.queryByText( 'What happens next' ) ).not.toBeInTheDocument();
 	} );

@@ -81,9 +81,37 @@ export const resolvedRenewalDataStore = createValueStore< {
 	sitelessCheckoutType: SitelessCheckoutType;
 } | null >( null );
 
+export interface WpcomGiftDetails {
+	buyerName: string;
+	buyerEmail: string;
+	recipientName: string;
+	recipientEmail: string;
+	message: string;
+}
+
+/**
+ * The gift details entered in the gift checkout form.
+ */
+export const wpcomGiftDetailsStore = createValueStore< WpcomGiftDetails >( {
+	buyerName: '',
+	buyerEmail: '',
+	recipientName: '',
+	recipientEmail: '',
+	message: '',
+} );
+
+export function useWpcomGiftDetails(): WpcomGiftDetails {
+	return useValueStore( wpcomGiftDetailsStore );
+}
+
+export function updateWpcomGiftDetails( changes: Partial< WpcomGiftDetails > ): void {
+	wpcomGiftDetailsStore.set( { ...wpcomGiftDetailsStore.get(), ...changes } );
+}
+
 export function resetCheckoutStores(): void {
 	contactDetailsStore.reset();
 	vatDetailsInFormStore.reset();
 	recaptchaClientIdStore.reset();
 	resolvedRenewalDataStore.reset();
+	wpcomGiftDetailsStore.reset();
 }

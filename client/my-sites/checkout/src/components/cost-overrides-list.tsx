@@ -31,12 +31,14 @@ import styled from '@emotion/styled';
 import { useTranslate } from 'i18n-calypso';
 import {
 	useCheckoutCartKey,
+	useCheckoutLeave,
 	useCheckoutSignupFlow,
 } from 'calypso/my-sites/checkout/src/hooks/use-checkout-host';
 import useEquivalentMonthlyTotals, {
 	getSimulatedCostBeforeDiscounts,
 } from 'calypso/my-sites/checkout/utils/use-equivalent-monthly-totals';
 import { getAffiliateCouponLabel } from '../../utils';
+import { useWpcomGiftDetails } from '../lib/checkout-stores';
 import { CheckIcon } from './check-icon';
 import type { Theme } from '@automattic/composite-checkout';
 import type {
@@ -338,6 +340,14 @@ const ProductMetaForCostOverridesList = styled.div`
 	font-size: 12px;
 `;
 
+const ChangeGiftPlanButton = styled( Button )< { theme?: Theme } >`
+	width: auto;
+	margin-top: 8px;
+	color: ${ ( props ) => props.theme.colors.textColorLight };
+	font-size: 12px;
+	text-decoration: underline;
+`;
+
 const SimplifiedSingleProductAndCostOverridesListWrapper = styled(
 	SingleProductAndCostOverridesListWrapper
 )`
@@ -517,6 +527,8 @@ function SingleProductAndCostOverridesList( {
 	const translate = useTranslate();
 	const costOverridesList = filterCostOverridesForLineItem( product, translate );
 	const label = getLabel( product );
+	const giftRecipientName = useWpcomGiftDetails().recipientName.trim();
+	const onLeave = useCheckoutLeave();
 
 	const monthlyPrices = useEquivalentMonthlyTotals( [ product ] );
 
@@ -552,7 +564,20 @@ function SingleProductAndCostOverridesList( {
 			{ isA4ATitanInboxProduct( product ) && <A4ATitanInboxMeta product={ product } compact /> }
 			{ product.extra.isWpcomGiftSitelessCheckout && (
 				<ProductMetaForCostOverridesList>
-					{ translate( 'One-year gift' ) }
+					<div>{ translate( 'One-year gift' ) }</div>
+					{ giftRecipientName && (
+						<div>
+							{ translate( 'For %(recipientName)s', {
+								args: { recipientName: giftRecipientName },
+							} ) }
+						</div>
+					) }
+					<ChangeGiftPlanButton
+						buttonType="text-button"
+						onClick={ () => onLeave( { step: 'plans', hasClearedCart: false } ) }
+					>
+						{ translate( 'Change plan' ) }
+					</ChangeGiftPlanButton>
 				</ProductMetaForCostOverridesList>
 			) }
 			{ ! isCartUpdating && (

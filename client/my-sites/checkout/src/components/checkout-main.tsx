@@ -52,6 +52,7 @@ import {
 	recaptchaClientIdStore,
 	resolvedRenewalDataStore,
 	useContactDetails,
+	useWpcomGiftDetails,
 } from '../lib/checkout-stores';
 import existingCardProcessor from '../lib/existing-card-processor';
 import existingPayPalPPCPProcessor from '../lib/existing-paypal-ppcp-processor';
@@ -69,6 +70,7 @@ import upiProcessor from '../lib/upi-processor';
 import { useValueStore } from '../lib/value-store';
 import weChatProcessor from '../lib/we-chat-processor';
 import webPayProcessor from '../lib/web-pay-processor';
+import { addWpcomGiftDetailsToCart } from '../lib/wpcom-gift-details';
 import { CheckoutLoadingPlaceholder } from './checkout-loading-placeholder';
 import CheckoutMainContent from './checkout-main-content';
 import { OnChangeItemVariant } from './item-variation-picker';
@@ -478,6 +480,7 @@ export default function CheckoutMain( {
 		( allowedPaymentMethods.includes( 'card' ) && isLoadingStoredCards );
 
 	const contactDetails = useContactDetails();
+	const wpcomGiftDetails = useWpcomGiftDetails();
 	const recaptchaClientId = useValueStore( recaptchaClientIdStore );
 
 	const paymentMethods = arePaymentMethodsLoading
@@ -546,7 +549,7 @@ export default function CheckoutMain( {
 			getThankYouUrl,
 			includeDomainDetails,
 			includeGSuiteDetails,
-			responseCart,
+			responseCart: addWpcomGiftDetailsToCart( responseCart, wpcomGiftDetails ),
 			siteId: updatedSiteId,
 			onSiteCreated: setCreatedSiteId,
 			siteSlug: updatedSiteSlug,
@@ -566,6 +569,7 @@ export default function CheckoutMain( {
 			includeDomainDetails,
 			includeGSuiteDetails,
 			responseCart,
+			wpcomGiftDetails,
 			updatedSiteId,
 			stripe,
 			stripeConfiguration,
