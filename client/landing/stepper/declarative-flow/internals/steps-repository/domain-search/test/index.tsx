@@ -2,7 +2,6 @@
  * @vitest-environment jsdom
  */
 import { DomainAvailabilityStatus } from '@automattic/api-core';
-import { isEnabled } from '@automattic/calypso-config';
 import {
 	AI_SITE_BUILDER_ONBOARDING_FLOW,
 	DOMAIN_FLOW,
@@ -16,22 +15,17 @@ import { recordTracksEvent } from 'calypso/lib/analytics/tracks';
 import { useSite } from '../../../../../hooks/use-site';
 import { renderStep } from '../../test/helpers';
 import DomainSearchStep from '../index';
+import { useNamePulseExperiment } from '../name-pulse-experiment';
 import type { ReactNode } from 'react';
 
 vi.mock( '../../../../../hooks/use-site', () => ( { useSite: vi.fn() } ) );
-vi.mock( '@automattic/calypso-config', async () => {
-	const actual = await vi.importActual< typeof import( '@automattic/calypso-config' ) >(
-		'@automattic/calypso-config'
-	);
-	const config = Object.assign( vi.fn( actual.default ), actual.default, {
-		isEnabled: vi.fn( actual.isEnabled ),
-	} );
-	return { ...actual, default: config, isEnabled: config.isEnabled };
-} );
 vi.mock( 'calypso/state/dashboard/selectors', () => ( { hasDashboardOptIn: () => false } ) );
 vi.mock( 'calypso/lib/analytics/tracks', () => ( { recordTracksEvent: vi.fn() } ) );
 vi.mock( '../results-experiment', () => ( {
 	useDomainSearchResultsExperiment: () => ( { isLoading: false, variation: 'control' } ),
+} ) );
+vi.mock( '../name-pulse-experiment', () => ( {
+	useNamePulseExperiment: vi.fn( () => ( { isLoading: false, variation: 'control' } ) ),
 } ) );
 
 vi.mock( 'calypso/components/domains/wpcom-domain-search', () => ( {
@@ -42,7 +36,7 @@ vi.mock( 'calypso/components/domains/wpcom-domain-search', () => ( {
 		events,
 	}: {
 		isFirstDomainFreeForFirstYear: boolean;
-		config: { showNamePulseSearch?: boolean };
+		config: { showNamePulseSearch?: boolean; showSelectCta?: boolean };
 		slots: { BeforeResults: () => ReactNode; BeforeFullCartItems: () => ReactNode };
 		events: {
 			onSearchNoticeSkipClick?: ( domainName: string, status: DomainAvailabilityStatus ) => void;
@@ -51,6 +45,7 @@ vi.mock( 'calypso/components/domains/wpcom-domain-search', () => ( {
 		<div>
 			{ isFirstDomainFreeForFirstYear && <span>first year free pricing</span> }
 			<span>{ config.showNamePulseSearch ? 'name pulse results' : 'classic results' }</span>
+			{ config.showSelectCta && <span>select cta</span> }
 			<slots.BeforeResults />
 			<slots.BeforeFullCartItems />
 			{ events.onSearchNoticeSkipClick && (
@@ -114,47 +109,51 @@ describe( 'DomainSearchStep free domain promo', () => {
 	} );
 } );
 
-describe( 'DomainSearchStep Name Pulse flag', () => {
-	let actualIsEnabled: typeof isEnabled;
-	beforeAll( async () => {
-		( { isEnabled: actualIsEnabled } = await vi.importActual<
-			typeof import( '@automattic/calypso-config' )
-		>( '@automattic/calypso-config' ) );
-	} );
-	const setFlag = ( on: boolean ) =>
-		vi
-			.mocked( isEnabled )
-			.mockImplementation( ( name: string ) =>
-				name === 'domain-search/name-pulse-onboarding' ? on : actualIsEnabled( name )
-			);
+describe( 'DomainSearchStep Name Pulse experiment', () => {
+	const assignTo = ( variation: ReturnType< typeof useNamePulseExperiment >[ 'variation' ] ) =>
+		vi.mocked( useNamePulseExperiment ).mockReturnValue( { isLoading: false, variation } );
 
 	beforeEach( () => {
 		vi.mocked( useSite ).mockReturnValue( site as ReturnType< typeof useSite > );
 	} );
 
 	afterEach( () => {
-		vi.mocked( isEnabled ).mockImplementation( actualIsEnabled );
+		assignTo( 'control' );
 	} );
 
-	it( 'keeps the classic results in onboarding while the flag is off', () => {
-		setFlag( false );
+	it( 'shows the classic results in control', () => {
+		assignTo( 'control' );
 		renderDomainSearch( ONBOARDING_FLOW );
 
 		expect( screen.getByText( 'classic results' ) ).toBeVisible();
+		expect( screen.queryByText( 'select cta' ) ).not.toBeInTheDocument();
 	} );
 
-	it( 'shows Name Pulse in onboarding when the flag is on', () => {
-		setFlag( true );
+	it( 'shows Name Pulse with the cart buttons in the name_pulse variation', () => {
+		assignTo( 'name_pulse' );
 		renderDomainSearch( ONBOARDING_FLOW );
 
 		expect( screen.getByText( 'name pulse results' ) ).toBeVisible();
+		expect( screen.queryByText( 'select cta' ) ).not.toBeInTheDocument();
 	} );
 
-	it( 'keeps the classic results in other flows when the flag is on', () => {
-		setFlag( true );
-		renderDomainSearch( LAUNCH_SITE_FLOW );
+	it( 'shows Name Pulse with the Select buttons in the name_pulse_select variation', () => {
+		assignTo( 'name_pulse_select' );
+		renderDomainSearch( ONBOARDING_FLOW );
 
-		expect( screen.getByText( 'classic results' ) ).toBeVisible();
+		expect( screen.getByText( 'name pulse results' ) ).toBeVisible();
+		expect( screen.getByText( 'select cta' ) ).toBeVisible();
+	} );
+
+	it( 'holds the search while the assignment loads', () => {
+		vi.mocked( useNamePulseExperiment ).mockReturnValue( {
+			isLoading: true,
+			variation: 'control',
+		} );
+		renderDomainSearch( ONBOARDING_FLOW );
+
+		expect( screen.queryByText( 'classic results' ) ).not.toBeInTheDocument();
+		expect( screen.queryByText( 'name pulse results' ) ).not.toBeInTheDocument();
 	} );
 } );
 
