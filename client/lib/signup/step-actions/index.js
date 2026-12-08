@@ -36,6 +36,7 @@ import { fetchSitesAndUser } from 'calypso/lib/signup/step-actions/fetch-sites-a
 import getToSAcceptancePayload from 'calypso/lib/tos-acceptance-tracking';
 import wpcom from 'calypso/lib/wp';
 import { cartManagerClient } from 'calypso/my-sites/checkout/cart-manager-client';
+import { logStashLoadErrorEvent } from 'calypso/my-sites/checkout/src/lib/analytics';
 import flows from 'calypso/signup/config/flows';
 import steps from 'calypso/signup/config/steps';
 import { getTitanEmailItem, isTitanTier } from 'calypso/signup/steps/emails/titan-email-item';
@@ -673,11 +674,16 @@ export function addDomainToCart(
 // Looking up the cart key from the slug is one more request that can fail, so use the site ID
 // when it's known. `fetchSitesAndUser` puts the site in Redux.
 async function getCartKey( state, siteSlug, siteId ) {
-	return (
-		Number( siteId ) ||
-		getSiteId( state, siteSlug ) ||
-		cartManagerClient.getCartKeyForSiteSlug( siteSlug )
-	);
+	return Number( siteId ) || getSiteId( state, siteSlug ) || lookUpCartKey( siteSlug );
+}
+
+async function lookUpCartKey( siteSlug ) {
+	try {
+		return await cartManagerClient.getCartKeyForSiteSlug( siteSlug );
+	} catch ( error ) {
+		logStashLoadErrorEvent( 'cart_key_lookup_error', error, { site_slug: siteSlug } );
+		throw error;
+	}
 }
 
 function processItemCart(

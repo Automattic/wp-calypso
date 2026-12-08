@@ -1,3 +1,4 @@
+import { logToLogstash } from '@automattic/api-core';
 import config from '@automattic/calypso-config';
 import { getUrlParts } from '@automattic/calypso-url';
 import { normalizeNewSiteResponse, RawNewSiteSuccessResponse, Site } from '@automattic/data-stores';
@@ -360,6 +361,22 @@ async function getCartKey(
 	return cartManagerClient.getCartKeyForSiteSlug( siteSlug );
 }
 
+// Logged like checkout's fatal errors, whose tag and severity a backend status check alerts on.
+function logCartKeyLookupError( siteSlug: string, error: unknown ): void {
+	logToLogstash( {
+		feature: 'calypso_client',
+		message: 'composite checkout load error',
+		severity: config( 'env_id' ) === 'production' ? 'error' : 'debug',
+		extra: {
+			env: config( 'env_id' ),
+			type: 'cart_key_lookup_error',
+			message: error instanceof Error ? error.message : String( error ),
+			site_slug: siteSlug,
+		},
+		tags: [ 'checkout-error-boundary' ],
+	} ).catch( () => {} );
+}
+
 // Like a failed cart action, a failed lookup throws only when the caller asks for errors.
 async function getCartKeyOrThrow(
 	cartManagerClient: ShoppingCartManagerClient,
@@ -370,6 +387,7 @@ async function getCartKeyOrThrow(
 		return await getCartKey( cartManagerClient, siteSlug, options.cartKey );
 	} catch ( error ) {
 		debug( 'cart key lookup had an error', error );
+		logCartKeyLookupError( siteSlug, error );
 		if ( options.throwOnError ) {
 			throw error;
 		}

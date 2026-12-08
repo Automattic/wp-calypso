@@ -11,6 +11,7 @@ import {
 import { DIFM_FLOW, DIFM_FLOW_STORE } from '@automattic/onboarding';
 import nock from 'nock';
 import { vi } from 'vitest';
+import { logToLogstash } from 'calypso/lib/logstash';
 import { cartManagerClient } from 'calypso/my-sites/checkout/cart-manager-client';
 import flows from 'calypso/signup/config/flows';
 import {
@@ -244,6 +245,15 @@ describe( 'addPlanToCart()', () => {
 		expect( reduxStore.dispatch ).toHaveBeenCalledWith(
 			expect.objectContaining( {
 				notice: expect.objectContaining( { text: 'request timed out' } ),
+			} )
+		);
+		expect( logToLogstash ).toHaveBeenCalledWith(
+			expect.objectContaining( {
+				tags: [ 'checkout-error-boundary' ],
+				extra: expect.objectContaining( {
+					type: 'cart_key_lookup_error',
+					site_slug: 'example.wordpress.com',
+				} ),
 			} )
 		);
 	} );
