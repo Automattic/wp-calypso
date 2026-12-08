@@ -177,12 +177,18 @@ describe( '<SshCard>', () => {
 		site_ids: [],
 		...overrides,
 	} );
-	const siteSshKey = ( user_login: string, name: string, label?: string ) => ( {
+	const siteSshKey = (
+		user_login: string,
+		name: string,
+		label?: string,
+		overrides: { managed_by?: 'studio'; expires_at?: string } = {}
+	) => ( {
 		user_login,
 		name,
 		label,
 		sha256: `SHA256:${ user_login }-${ name }`,
 		attached_at: '2026-10-02T00:00:00Z',
+		...overrides,
 	} );
 
 	const renderCard = ( {
@@ -216,6 +222,28 @@ describe( '<SshCard>', () => {
 		expect( await screen.findByText( 'Personal laptop' ) ).toBeVisible();
 		expect( screen.getByText( 'CI deploys (otheruser)' ) ).toBeVisible();
 		expect( screen.getByText( 'default (otheruser)' ) ).toBeVisible();
+	} );
+
+	test( 'marks attached Studio keys and their expiry', async () => {
+		renderCard( {
+			userSshKeys: [],
+			siteSshKeys: [
+				siteSshKey( 'testuser', 'laptop', 'Personal laptop' ),
+				siteSshKey( 'testuser', 'studio', 'Studio on MacBook', {
+					managed_by: 'studio',
+					expires_at: '2999-01-15T10:00:00Z',
+				} ),
+				siteSshKey( 'otheruser', 'studio', 'Studio on desktop', {
+					managed_by: 'studio',
+					expires_at: '2026-01-15T10:00:00Z',
+				} ),
+			],
+		} );
+
+		expect( await screen.findByText( 'Studio on MacBook' ) ).toBeVisible();
+		expect( screen.getAllByText( 'Studio' ) ).toHaveLength( 2 );
+		expect( screen.getByText( /^Expires on January 15, 2999 at / ) ).toBeVisible();
+		expect( screen.getByText( 'Expired' ) ).toBeVisible();
 	} );
 
 	test( 'lets the user attach keys that are not attached yet', async () => {

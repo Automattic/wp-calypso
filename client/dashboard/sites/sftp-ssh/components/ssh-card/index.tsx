@@ -36,6 +36,7 @@ import ClipboardInputControl from '../../../../components/clipboard-input-contro
 import InlineSupportLink from '../../../../components/inline-support-link';
 import RouterLinkButton from '../../../../components/router-link-button';
 import { SectionHeader } from '../../../../components/section-header';
+import { SshKeyExpiryBadge, SshKeyStudioBadge } from '../../../../components/ssh-key-badges';
 import { isDashboardBackport } from '../../../../utils/is-dashboard-backport';
 import { reauthRequiredLink } from '../../../../utils/link';
 import { getSshKeyLabel, hasReachedSshKeyLimit, isSshKeyExpired } from '../../../../utils/ssh';
@@ -83,16 +84,20 @@ const SshKeyCard = ( {
 							<Text>{ title }</Text>
 							<Text variant="muted">{ siteSshKey.sha256 }</Text>
 						</VStack>
-						<Badge intent="informational" style={ { height: '24px' } }>
-							{ sprintf(
-								/* translators: %s is when the SSH key was attached. */
-								__( 'Attached on %s' ),
-								new Intl.DateTimeFormat( userLocale, {
-									dateStyle: 'long',
-									timeStyle: 'medium',
-								} ).format( new Date( siteSshKey.attached_at ) )
-							) }
-						</Badge>
+						<HStack spacing={ 2 } justify="flex-start" wrap>
+							<SshKeyStudioBadge sshKey={ siteSshKey } />
+							<Badge intent="informational" style={ { height: '24px' } }>
+								{ sprintf(
+									/* translators: %s is when the SSH key was attached. */
+									__( 'Attached on %s' ),
+									new Intl.DateTimeFormat( userLocale, {
+										dateStyle: 'long',
+										timeStyle: 'medium',
+									} ).format( new Date( siteSshKey.attached_at ) )
+								) }
+							</Badge>
+							<SshKeyExpiryBadge sshKey={ siteSshKey } />
+						</HStack>
 					</VStack>
 					<Button
 						icon={ trash }
