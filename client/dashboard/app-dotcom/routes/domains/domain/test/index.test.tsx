@@ -5,6 +5,7 @@ import { DomainSubtype, type Domain } from '@automattic/api-core';
 import { domainQuery, siteByIdQuery } from '@automattic/api-queries';
 import { QueryClient } from '@tanstack/react-query';
 import { screen } from '@testing-library/react';
+import nock from 'nock';
 import { vi } from 'vitest';
 import DomainOverview from '..';
 import { render } from '../../../../../test-utils';
@@ -36,6 +37,14 @@ test( 'shows an SSL problem in the header without opening advanced settings', as
 		slug: 'example.wordpress.com',
 		site_migration: {},
 	} as never );
+	nock( 'https://public-api.wordpress.com' )
+		.get( '/wpcom/v2/sites/123/emails/accounts/example.com/mailboxes' )
+		.query( true )
+		.reply( 200, { accounts: [] } );
+	nock( 'https://public-api.wordpress.com' )
+		.get( '/wpcom/v2/domains/diagnostics/example.com/' )
+		.query( true )
+		.reply( 200, {} );
 
 	render( <DomainOverview />, { queryClient } );
 

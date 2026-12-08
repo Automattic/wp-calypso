@@ -49,14 +49,23 @@ const mockDomain = ( name: string ) => ( {
 	tags: [],
 } );
 
+const site = {
+	ID: 1,
+	name: 'Test Site',
+	slug: 'test-site.wordpress.com',
+	site_owner: 1,
+	site_migration: {},
+};
+
 function mockApis( savedView: Partial< View > ) {
 	const scope = nock( 'https://public-api.wordpress.com' ).persist();
 	scope
 		.get( '/rest/v1.2/me/sites' )
 		.query( true )
-		.reply( 200, {
-			sites: [ { ID: 1, name: 'Test Site', slug: 'test-site.wordpress.com', site_owner: 1 } ],
-		} );
+		.reply( 200, { sites: [ site ] } );
+	scope.get( `/rest/v1.1/sites/${ site.slug }` ).query( true ).reply( 200, site );
+	scope.get( '/wpcom/v2/domains/bulk-actions' ).query( true ).reply( 200, {} );
+	scope.get( '/rest/v1.2/upgrades' ).query( true ).reply( 200, [] );
 	scope
 		.get( '/rest/v1.2/all-domains' )
 		.query( true )

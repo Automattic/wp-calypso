@@ -1,30 +1,17 @@
 /**
  * @vitest-environment jsdom
  */
-import { domainMappingStatusQuery, domainQuery, queryClient } from '@automattic/api-queries';
-import { QueryClientProvider } from '@tanstack/react-query';
-import { RouterProvider, createMemoryHistory, createRouter } from '@tanstack/react-router';
-import { render, screen } from '@testing-library/react';
+import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { dispatch } from '@wordpress/data';
 import { store as noticesStore } from '@wordpress/notices';
 import nock from 'nock';
-import { vi } from 'vitest';
-import { AnalyticsProvider } from '../../../../../../app/analytics';
-import { AUTH_QUERY_KEY, AuthContext } from '../../../../../../app/auth';
-import { APP_CONTEXT_DEFAULT_CONFIG, AppProvider } from '../../../../../../app/context';
-import { createRouteTree } from '../../../../../../app/router';
-import { defaultUser } from '../../../../../../test-utils';
-import type { AppConfig } from '../../../../../../app/context';
+import { mockDomain, renderRoute } from '../../../../test-utils/render-route';
+import '..';
 import type { Domain, DomainMappingSetupInfo, DomainMappingStatus } from '@automattic/api-core';
 
 const API = 'https://public-api.wordpress.com';
 const DOMAIN_NAME = 'example.com';
-
-const config: AppConfig = {
-	...APP_CONTEXT_DEFAULT_CONFIG,
-	supports: { ...APP_CONTEXT_DEFAULT_CONFIG.supports, domains: true },
-};
 
 const domain = {
 	domain: DOMAIN_NAME,
@@ -59,39 +46,25 @@ const setupInfo = {
 	reseller: null,
 } as DomainMappingSetupInfo;
 
-// The page reads its params from the real route, and the app's root renders the snackbars.
-async function renderConnectionSetup( status: Partial< DomainMappingStatus > = {} ) {
-	queryClient.setQueryData( AUTH_QUERY_KEY, defaultUser );
-	queryClient.setQueryData( domainQuery( DOMAIN_NAME ).queryKey, domain );
-	queryClient.setQueryData( domainMappingStatusQuery( DOMAIN_NAME ).queryKey, {
-		...mappingStatus,
-		...status,
-	} );
+function renderConnectionSetup( status: Partial< DomainMappingStatus > = {} ) {
+	mockDomain( domain );
 	nock( API )
+		.persist()
+		.get( `/rest/v1.1/domains/${ DOMAIN_NAME }/mapping-status` )
+		.query( true )
+		.reply( 200, { ...mappingStatus, ...status } );
+	nock( API )
+		.persist()
 		.get( `/rest/v1.1/domains/${ DOMAIN_NAME }/mapping-setup-info/${ domain.blog_id }` )
 		.query( true )
-		.reply( 200, setupInfo )
-		.persist();
-	const router = createRouter( {
-		routeTree: createRouteTree( config ),
-		history: createMemoryHistory( {
-			initialEntries: [ `/domains/${ DOMAIN_NAME }/domain-connection-setup` ],
-		} ),
-		context: { config },
-	} );
-	await router.load();
+		.reply( 200, setupInfo );
+	nock( API )
+		.persist()
+		.get( `/wpcom/v2/domains/propagation-status/${ DOMAIN_NAME }/` )
+		.query( true )
+		.reply( 200, { propagation_status: [], last_updated: '2026-01-01T00:00:00+00:00' } );
 
-	render(
-		<QueryClientProvider client={ queryClient }>
-			<AppProvider config={ config }>
-				<AnalyticsProvider client={ { recordTracksEvent: vi.fn(), recordPageView: vi.fn() } }>
-					<AuthContext.Provider value={ { user: defaultUser, logout: vi.fn() } }>
-						<RouterProvider router={ router } />
-					</AuthContext.Provider>
-				</AnalyticsProvider>
-			</AppProvider>
-		</QueryClientProvider>
-	);
+	renderRoute( `/domains/${ DOMAIN_NAME }/domain-connection-setup` );
 }
 
 function mockModeUpdateFailure() {
@@ -114,15 +87,13 @@ async function completeSetupSteps() {
 }
 
 describe( '<DomainConnection>', () => {
-	afterEach( () => {
-		queryClient.clear();
-		nock.cleanAll();
+	beforeEach( () => {
 		dispatch( noticesStore ).removeAllNotices( 'snackbar' );
 	} );
 
 	test( 'says when the connection can’t be verified', async () => {
 		mockModeUpdateFailure();
-		await renderConnectionSetup();
+		renderConnectionSetup();
 
 		await completeSetupSteps();
 		await userEvent.click( screen.getByRole( 'button', { name: 'Verify Connection' } ) );
@@ -135,7 +106,7 @@ describe( '<DomainConnection>', () => {
 
 	test( 'says when the connection can’t be restarted', async () => {
 		mockModeUpdateFailure();
-		await renderConnectionSetup( { mode: 'suggested' } );
+		renderConnectionSetup( { mode: 'suggested' } );
 
 		await userEvent.click( await screen.findByRole( 'button', { name: 'Restart connection' } ) );
 
