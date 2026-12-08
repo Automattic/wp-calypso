@@ -10,7 +10,7 @@ import { updateLaunchpadSettings } from '@automattic/launchpad';
 import { StepContainer, isSiteSetupFlow, Step } from '@automattic/onboarding';
 import { useSelect, useDispatch } from '@wordpress/data';
 import { useTranslate } from 'i18n-calypso';
-import { useEffect, useCallback } from 'react';
+import { useEffect, useCallback, useRef, useState } from 'react';
 import { useQueryProductsList } from 'calypso/components/data/query-products-list';
 import { useQuerySiteFeatures } from 'calypso/components/data/query-site-features';
 import { useQuerySitePurchases } from 'calypso/components/data/query-site-purchases';
@@ -33,6 +33,7 @@ import {
 	recordSelectedDesign,
 } from '../../analytics/record-design';
 import { getCategorizationOptions } from './categories';
+import { consumeDesignCheckoutIntent } from './checkout-intent';
 import { STEP_NAME } from './constants';
 import useIsUpdatedBadgeDesign from './hooks/use-is-updated-badge-design';
 import useRecipe from './hooks/use-recipe';
@@ -88,7 +89,11 @@ const UnifiedDesignPickerStep: StepType< {
 	const { site, siteSlug, siteId, siteSlugOrId } = useSiteData();
 	const { data: siteActiveTheme } = useActiveThemeQuery( site?.ID ?? 0, !! site?.ID );
 	const { setPendingAction } = useDispatch( ONBOARD_STORE );
-	const isComingFromTheUpgradeScreen = queryParams.get( 'continue' ) === '1';
+	const checkoutIntentToken = queryParams.get( 'continue' );
+	const [ checkoutReturn, setCheckoutReturn ] = useState< 'none' | 'checking' | 'confirmed' >(
+		checkoutIntentToken ? 'checking' : 'none'
+	);
+	const hasCheckedCheckoutIntent = useRef( false );
 	const isComingFromSuccessfulImport = queryParams.get( 'comingFromSuccessfulImport' ) === '1';
 
 	const isPremiumThemeAvailable = Boolean(
@@ -333,10 +338,32 @@ const UnifiedDesignPickerStep: StepType< {
 	const isUsingStepContainerV2 = shouldUseStepContainerV2( flow );
 
 	useEffect( () => {
-		if ( isComingFromTheUpgradeScreen ) {
+		if ( hasCheckedCheckoutIntent.current || checkoutReturn !== 'checking' ) {
+			return;
+		}
+		if ( ! site?.ID || isLoadingDesigns || ( isPreviewingDesign && ! selectedDesign ) ) {
+			return;
+		}
+		hasCheckedCheckoutIntent.current = true;
+		setCheckoutReturn(
+			consumeDesignCheckoutIntent( site.ID, selectedDesign?.slug, checkoutIntentToken )
+				? 'confirmed'
+				: 'none'
+		);
+	}, [
+		checkoutReturn,
+		site?.ID,
+		isLoadingDesigns,
+		isPreviewingDesign,
+		selectedDesign,
+		checkoutIntentToken,
+	] );
+
+	useEffect( () => {
+		if ( checkoutReturn === 'confirmed' ) {
 			pickDesign();
 		}
-	}, [ isComingFromTheUpgradeScreen, pickDesign ] );
+	}, [ checkoutReturn, pickDesign ] );
 
 	// ********** Main render logic
 
@@ -344,7 +371,7 @@ const UnifiedDesignPickerStep: StepType< {
 	const isSiteLoading = ! site;
 	const isLoading = isSiteLoading || isLoadingDesigns;
 
-	if ( isLoading || isComingFromTheUpgradeScreen ) {
+	if ( isLoading || checkoutReturn !== 'none' ) {
 		return isUsingStepContainerV2 ? <Step.Loading /> : <Loading />;
 	}
 
