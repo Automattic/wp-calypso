@@ -82,6 +82,11 @@ beforeAll( () => import( '../../../app-dotcom/routes/me/notifications' ) );
 beforeEach( () => {
 	mockIsDashboardBackport.mockReturnValue( false );
 	queryClient.clear();
+	nock( 'https://public-api.wordpress.com' )
+		.persist()
+		.get( '/rest/v1.2/me/sites' )
+		.query( true )
+		.reply( 200, { sites: [] } );
 } );
 
 test( 'registers the appearance route in the Dashboard backport so deep links can redirect', () => {
