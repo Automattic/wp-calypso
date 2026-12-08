@@ -242,8 +242,6 @@ export default function CrontabSettings( { siteSlug }: { siteSlug: string } ) {
 		},
 	];
 
-	const hasFilterOrSearch = ( view.filters && view.filters.length > 0 ) || view.search;
-
 	return (
 		<PageLayout
 			size="small"
@@ -306,16 +304,14 @@ export default function CrontabSettings( { siteSlug }: { siteSlug: string } ) {
 							defaultLayouts={ { table: {} } }
 							paginationInfo={ paginationInfo }
 							empty={
-								hasFilterOrSearch ? (
+								view.search ? (
 									<DataViewsEmptyStateLayout
 										isBorderless
 										isCompact
 										title={ __( 'No scheduled jobs match your search' ) }
 										description={ __( 'Try a different search term.' ) }
 									/>
-								) : (
-									<p>{ __( 'No jobs scheduled.' ) }</p>
-								)
+								) : undefined
 							}
 						/>
 					</DataViewsCard>

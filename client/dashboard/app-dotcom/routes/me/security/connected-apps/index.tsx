@@ -17,7 +17,7 @@ import { useIntlCollator } from '../../../../../app/locale';
 import { withSnackbar } from '../../../../../app/snackbars/with-snackbar';
 import ConfirmModal from '../../../../../components/confirm-modal';
 import { DataViewsCard } from '../../../../../components/dataviews-card';
-import EmptyState from '../../../../../components/empty-state';
+import { DataViewsEmptyStateLayout } from '../../../../../components/dataviews-empty-state-layout';
 import InlineSupportLink from '../../../../../components/inline-support-link';
 import { PageHeader } from '../../../../../components/page-header';
 import PageLayout from '../../../../../components/page-layout';
@@ -157,17 +157,12 @@ export default function SecurityConnectedApps() {
 				/>
 			}
 		>
-			{ ! isLoading && totalItems === 0 ? (
-				<EmptyState.Wrapper isCompact>
-					<EmptyState>
-						<EmptyState.Header>
-							<EmptyState.Title>{ __( 'No connected applications' ) }</EmptyState.Title>
-							<EmptyState.Description>
-								{ __( 'Applications you connect to your account will appear here.' ) }
-							</EmptyState.Description>
-						</EmptyState.Header>
-					</EmptyState>
-				</EmptyState.Wrapper>
+			{ totalItems === 0 ? (
+				<DataViewsEmptyStateLayout
+					isCompact
+					title={ __( 'No connected applications' ) }
+					description={ __( 'Applications you connect to your account will appear here.' ) }
+				/>
 			) : (
 				<DataViewsCard>
 					<DataViews< ConnectedApplication >

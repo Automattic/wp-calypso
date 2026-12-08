@@ -107,7 +107,7 @@ function RepositoriesList( { siteSlug }: { siteSlug: string } ) {
 
 	const isLoading = isLoadingDeployments || isLoadingInstallations;
 
-	if ( ! isLoading && hasLoadedDeployments && deployments.length === 0 ) {
+	if ( hasLoadedDeployments && deployments.length === 0 ) {
 		return (
 			<DataViewsEmptyStateLayout
 				isCompact
@@ -163,9 +163,7 @@ function RepositoriesList( { siteSlug }: { siteSlug: string } ) {
 							title={ __( 'No repositories match your search' ) }
 							description={ __( 'Try a different search term.' ) }
 						/>
-					) : (
-						<p>{ __( 'No repositories connected' ) }</p>
-					)
+					) : undefined
 				}
 				onChangeSelection={ ( selection ) => {
 					if ( selection.length > 0 ) {

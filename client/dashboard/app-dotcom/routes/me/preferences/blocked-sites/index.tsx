@@ -11,7 +11,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react
 import Breadcrumbs from '../../../../../app/breadcrumbs';
 import { withSnackbar } from '../../../../../app/snackbars/with-snackbar';
 import { DataViewsCard } from '../../../../../components/dataviews-card';
-import EmptyState from '../../../../../components/empty-state';
+import { DataViewsEmptyStateLayout } from '../../../../../components/dataviews-empty-state-layout';
 import InlineSupportLink from '../../../../../components/inline-support-link';
 import { PageHeader } from '../../../../../components/page-header';
 import PageLayout from '../../../../../components/page-layout';
@@ -63,9 +63,8 @@ export default function BlockedSites() {
 	const dataviewsRef = useRef< HTMLDivElement | null >( null );
 
 	const [ view, setView ] = useState< View >( DEFAULT_VIEW );
-	const { data, isLoading, fetchNextPage, hasNextPage, isFetchingNextPage } = useInfiniteQuery(
-		blockedSitesInfiniteQuery( DEFAULT_PER_PAGE )
-	);
+	const { data, isLoading, isSuccess, fetchNextPage, hasNextPage, isFetchingNextPage } =
+		useInfiniteQuery( blockedSitesInfiniteQuery( DEFAULT_PER_PAGE ) );
 
 	const [ renderedData, setRenderedData ] = useState( data );
 	const isRefetchedData =
@@ -191,17 +190,12 @@ export default function BlockedSites() {
 				/>
 			}
 		>
-			{ ! isLoading && sites.length === 0 ? (
-				<EmptyState.Wrapper isCompact>
-					<EmptyState>
-						<EmptyState.Header>
-							<EmptyState.Title>{ __( 'No blocked sites' ) }</EmptyState.Title>
-							<EmptyState.Description>
-								{ __( 'Sites you block in the Reader will appear here.' ) }
-							</EmptyState.Description>
-						</EmptyState.Header>
-					</EmptyState>
-				</EmptyState.Wrapper>
+			{ isSuccess && sites.length === 0 ? (
+				<DataViewsEmptyStateLayout
+					isCompact
+					title={ __( 'No blocked sites' ) }
+					description={ __( 'Sites you block in the Reader will appear here.' ) }
+				/>
 			) : (
 				<DataViewsCard ref={ ref }>
 					<DataViews< BlockedSite >
