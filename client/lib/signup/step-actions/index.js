@@ -669,7 +669,9 @@ export function addDomainToCart(
 // fails, so use the site ID when it's known. `fetchSitesAndUser` puts the site in Redux.
 async function getCartKey( state, siteSlug, siteId ) {
 	return (
-		siteId || getSiteId( state, siteSlug ) || cartManagerClient.getCartKeyForSiteSlug( siteSlug )
+		Number( siteId ) ||
+		getSiteId( state, siteSlug ) ||
+		cartManagerClient.getCartKeyForSiteSlug( siteSlug )
 	);
 }
 
