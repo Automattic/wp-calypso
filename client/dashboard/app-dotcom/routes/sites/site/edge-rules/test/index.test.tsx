@@ -331,7 +331,7 @@ describe( '<EdgeRules>', () => {
 		);
 	} );
 
-	test( 'shows an error and keeps Suspend all available when the rules fail to load', async () => {
+	test( 'shows an error, keeps Suspend all available and disables Add rule when the rules fail to load', async () => {
 		mockSite();
 		api()
 			.get( `/wpcom/v2/sites/${ site.ID }/hosting/edge-rules` )
@@ -343,6 +343,10 @@ describe( '<EdgeRules>', () => {
 
 		expect( await screen.findByText( 'We couldn’t load your edge rules.' ) ).toBeVisible();
 		expect( screen.getByRole( 'button', { name: 'Suspend all' } ) ).not.toHaveAttribute(
+			'aria-disabled',
+			'true'
+		);
+		expect( screen.getByRole( 'button', { name: 'Add rule' } ) ).toHaveAttribute(
 			'aria-disabled',
 			'true'
 		);

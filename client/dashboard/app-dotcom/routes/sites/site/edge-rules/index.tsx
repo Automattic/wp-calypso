@@ -119,7 +119,7 @@ function EdgeRulesList( { site }: { site: Site } ) {
 							) }
 							<Button
 								variant="primary"
-								disabled={ isLoading || isQuotaFull }
+								disabled={ isLoading || !! error || isQuotaFull }
 								accessibleWhenDisabled
 								aria-describedby={ isQuotaFull ? 'edge-rules-quota' : undefined }
 								onClick={ () => navigate( { to: `/sites/${ site.slug }/edge-rules/add` } ) }

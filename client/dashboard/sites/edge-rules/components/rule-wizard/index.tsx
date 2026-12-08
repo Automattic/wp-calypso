@@ -255,7 +255,9 @@ export default function RuleWizard( { site, rule }: { site: Site; rule?: EdgeRul
 			? [
 					{
 						label: __( 'What it does' ),
-						value: sentence,
+						value: hasErrors( getRequiredFieldErrors( data, keyedFields ) )
+							? __( 'Not set up yet' )
+							: sentence,
 						step: 2,
 						stepLabel: __( 'Change the rule’s settings' ),
 					},

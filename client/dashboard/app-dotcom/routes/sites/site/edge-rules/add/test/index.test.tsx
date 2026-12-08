@@ -284,6 +284,12 @@ describe( '<AddEdgeRule>', () => {
 
 		expect( screen.getByLabelText( 'Cookie name' ) ).toBeVisible();
 		expect( screen.getByLabelText( 'How' ) ).toHaveValue( 'eq' );
+		expect( screen.getByText( 'Not set up yet' ) ).toBeVisible();
+
+		await user.type( screen.getByLabelText( 'Cookie name' ), 'session' );
+		await user.type( screen.getByLabelText( 'Value' ), 'abc' );
+		expect( screen.queryByText( 'Not set up yet' ) ).not.toBeInTheDocument();
+		await user.clear( screen.getByLabelText( 'Cookie name' ) );
 
 		await user.selectOptions( screen.getByLabelText( 'How' ), 'exists' );
 		expect( screen.queryByLabelText( 'Value' ) ).not.toBeInTheDocument();
