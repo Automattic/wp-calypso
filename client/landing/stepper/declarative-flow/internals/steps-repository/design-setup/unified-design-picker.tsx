@@ -341,7 +341,16 @@ const UnifiedDesignPickerStep: StepType< {
 		if ( hasCheckedCheckoutIntent.current || checkoutReturn !== 'checking' ) {
 			return;
 		}
-		if ( ! site?.ID || isLoadingDesigns || ( isPreviewingDesign && ! selectedDesign ) ) {
+		// The selection restored from storage can be another tab's, so wait for the URL's design.
+		const urlThemeSlug = queryParams.get( 'theme' );
+		const selectedThemeSlug = selectedDesign?.is_virtual
+			? selectedDesign.recipe?.slug
+			: selectedDesign?.slug;
+		if (
+			! site?.ID ||
+			isLoadingDesigns ||
+			( urlThemeSlug && selectedThemeSlug !== urlThemeSlug )
+		) {
 			return;
 		}
 		hasCheckedCheckoutIntent.current = true;
@@ -354,7 +363,7 @@ const UnifiedDesignPickerStep: StepType< {
 		checkoutReturn,
 		site?.ID,
 		isLoadingDesigns,
-		isPreviewingDesign,
+		queryParams,
 		selectedDesign,
 		checkoutIntentToken,
 	] );

@@ -229,5 +229,24 @@ describe( 'UnifiedDesignPickerStep', () => {
 				);
 			} );
 		} );
+
+		it( 'picks the design the user went to checkout for when another tab selected a different one', async () => {
+			dispatch( ONBOARD_STORE ).setSelectedDesign( { slug: 'twentytwentyfour', title: 'Other' } );
+			const token = createDesignCheckoutIntent( MOCKED_SITE.ID, 'assembler' );
+
+			renderComponent(
+				<UnifiedDesignPickerStep flow="site-setup" navigation={ navigation } />,
+				{},
+				`${ url }&continue=${ token }`
+			);
+
+			await waitFor( () => {
+				expect( navigation.submit ).toHaveBeenCalledWith(
+					expect.objectContaining( {
+						selectedDesign: expect.objectContaining( { slug: 'assembler' } ),
+					} )
+				);
+			} );
+		} );
 	} );
 } );
