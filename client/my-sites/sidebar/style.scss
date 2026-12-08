@@ -432,7 +432,7 @@ $font-size: rem(14px);
 		}
 
 		.calypso-notice {
-			/* stylelint-disable-next-line declaration-property-value-allowed-list */
+			/* stylelint-disable-next-line scales/font-weights */
 			font-weight: 300;
 
 			&.is-compact {
@@ -655,7 +655,7 @@ $font-size: rem(14px);
 
 				.button {
 					width: 100%;
-					/* stylelint-disable-next-line declaration-property-value-allowed-list */
+					/* stylelint-disable-next-line scales/font-sizes */
 					font-size: 0.8125rem;
 					line-height: 20px;
 					cursor: pointer;

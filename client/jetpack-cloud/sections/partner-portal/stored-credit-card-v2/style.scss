@@ -13,7 +13,7 @@
 	.stored-credit-card-v2__card-content {
 		padding-inline: 24px;
 		height: 220px;
-		border-radius: 18px; /* stylelint-disable-line declaration-property-value-allowed-list */
+		border-radius: 18px; /* stylelint-disable-line scales/radii */
 		color: var(--studio-white);
 		background: url(calypso/assets/images/jetpack/credit-card-1.svg) no-repeat;
 	}

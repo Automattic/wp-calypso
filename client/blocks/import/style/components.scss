@@ -58,7 +58,7 @@
 		margin-bottom: 1em;
 
 		@include break-small {
-			font-size: 1.125rem; /* stylelint-disable-line declaration-property-value-allowed-list */
+			font-size: 1.125rem; /* stylelint-disable-line scales/font-sizes */
 			/* stylelint-disable-next-line declaration-property-unit-allowed-list */
 			line-height: 1.4444em;
 		}

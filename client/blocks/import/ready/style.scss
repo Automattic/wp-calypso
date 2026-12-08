@@ -23,7 +23,7 @@
 		.import__preview-wrapper {
 			background: var( --studio-white );
 			border: 1px solid rgba( 0, 0, 0, 0.12 );
-			border-radius: 6px; /* stylelint-disable-line declaration-property-value-allowed-list */
+			border-radius: 6px; /* stylelint-disable-line scales/radii */
 			overflow: hidden;
 			position: relative;
 
@@ -152,7 +152,7 @@
 	}
 
 	.import__details-footer {
-		font-weight: 300; /* stylelint-disable-line declaration-property-value-allowed-list */
+		font-weight: 300; /* stylelint-disable-line scales/font-weights */
 		font-size: 0.875em;
 		color: var( --studio-gray-80 );
 	}

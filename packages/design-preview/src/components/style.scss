@@ -39,7 +39,7 @@ $design-preview-sidebar-width: 311px;
 		height: calc(100vh - 120px);
 		overflow: scroll;
 		border: 10px solid var(--color-print);
-		border-radius: 40px; /* stylelint-disable-line declaration-property-value-allowed-list */
+		border-radius: 40px; /* stylelint-disable-line scales/radii */
 		margin-bottom: 70px;
 		margin-top: 0;
 
@@ -49,7 +49,7 @@ $design-preview-sidebar-width: 311px;
 		}
 
 		.design-preview__screenshot {
-			border-radius: 30px; /* stylelint-disable-line declaration-property-value-allowed-list */
+			border-radius: 30px; /* stylelint-disable-line scales/radii */
 			min-width: 100%;
 		}
 	}

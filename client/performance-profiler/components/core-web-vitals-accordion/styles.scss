@@ -26,16 +26,16 @@ $blueberry-color: #3858e9;
 			}
 
 			&:last-child {
-				/* stylelint-disable-next-line declaration-property-value-allowed-list */
+				/* stylelint-disable-next-line scales/radii */
 				border-bottom-right-radius: 6px;
-				/* stylelint-disable-next-line declaration-property-value-allowed-list */
+				/* stylelint-disable-next-line scales/radii */
 				border-bottom-left-radius: 6px;
 			}
 
 			&:nth-child(1) {
-				/* stylelint-disable-next-line declaration-property-value-allowed-list */
+				/* stylelint-disable-next-line scales/radii */
 				border-top-left-radius: 6px;
-				/* stylelint-disable-next-line declaration-property-value-allowed-list */
+				/* stylelint-disable-next-line scales/radii */
 				border-top-right-radius: 6px;
 			}
 
@@ -83,16 +83,16 @@ $blueberry-color: #3858e9;
 		}
 
 		+ .card.foldable-card {
-			/* stylelint-disable-next-line declaration-property-value-allowed-list */
+			/* stylelint-disable-next-line scales/radii */
 			border-top-left-radius: 6px !important;
-			/* stylelint-disable-next-line declaration-property-value-allowed-list */
+			/* stylelint-disable-next-line scales/radii */
 			border-top-right-radius: 6px !important;
 
 			border-top: 1px solid var(--studio-gray-5) !important;
 		}
 
 		&.foldable-card {
-			/* stylelint-disable-next-line declaration-property-value-allowed-list */
+			/* stylelint-disable-next-line scales/radii */
 			border-radius: 6px;
 			&.is-expanded {
 				margin-bottom: 24px;

@@ -2,7 +2,7 @@
 	margin-right: 16px;
 
 	.site-icon {
-		border-radius: 10px; /* stylelint-disable-line declaration-property-value-allowed-list */
+		border-radius: 10px; /* stylelint-disable-line scales/radii */
 		&.is-blank {
 			background: transparent;
 			.wpcom-favicon {

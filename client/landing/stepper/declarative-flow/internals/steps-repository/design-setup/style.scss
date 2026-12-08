@@ -62,7 +62,7 @@ $container-padding-large: 48px;
 				@include onboarding-font-recoleta;
 				color: $gray-100;
 				letter-spacing: 0.2px;
-				font-size: 2.15rem; /* stylelint-disable-line declaration-property-value-allowed-list */
+				font-size: 2.15rem; /* stylelint-disable-line scales/font-sizes */
 				font-weight: 400;
 				padding: 0;
 				text-align: center;
@@ -234,7 +234,7 @@ $container-padding-large: 48px;
 			.web-preview__frame {
 				border: 1px solid rgba(0, 0, 0, 0.12);
 				border-top-width: 0;
-				/* stylelint-disable-next-line declaration-property-value-allowed-list */
+				/* stylelint-disable-next-line scales/radii */
 				border-radius: 0 0 6px 6px;
 				box-sizing: border-box;
 			}
@@ -536,7 +536,7 @@ $container-padding-large: 48px;
 		.web-preview__inner {
 			.web-preview__placeholder {
 				border: 1px solid rgba(0, 0, 0, 0.12);
-				/* stylelint-disable-next-line declaration-property-value-allowed-list */
+				/* stylelint-disable-next-line scales/radii */
 				border-radius: 0 0 6px 6px;
 				border-width: 0 1px 1px;
 				box-sizing: border-box;

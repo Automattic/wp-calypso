@@ -82,7 +82,7 @@
 
 .legacy-contact-print__key {
 	font-family: ui-monospace, monospace;
-	// stylelint-disable-next-line declaration-property-value-allowed-list -- off-scale size chosen so the 49-char access key fits on one line
+	// stylelint-disable-next-line scales/font-sizes -- off-scale size chosen so the 49-char access key fits on one line
 	font-size: 1.2rem;
 	font-weight: 600;
 	line-height: 1.4;

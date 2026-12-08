@@ -467,7 +467,7 @@ $x-dropdown-item-line-height: 19px;
 	opacity: 0;
 	left: -60px;
 	background: #fff;
-	border-radius: 9px; /* stylelint-disable-line declaration-property-value-allowed-list */
+	border-radius: 9px; /* stylelint-disable-line scales/radii */
 	box-shadow: 0 9px 48px rgb( 16 21 23 / 25% );
 	width: 210px;
 	pointer-events: none;
@@ -539,7 +539,7 @@ $x-menu-width-narrow: 408px;
 $x-menu-width-wide: 480px;
 
 $x-menu-outer-offset: 12px;
-$x-menu-border-radius: 9px; /* stylelint-disable-line declaration-property-value-allowed-list */
+$x-menu-border-radius: 9px; /* stylelint-disable-line scales/radii */
 
 $x-menu-item-font-size-narrow: 13px;
 $x-menu-item-font-size-wide: 14px;

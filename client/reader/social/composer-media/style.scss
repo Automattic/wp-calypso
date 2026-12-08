@@ -19,7 +19,7 @@
 	// 6px matches the surrounding compose surfaces (`.social-compose-pill`,
 	// `.social-compose-fab`, `.quick-post`) instead of the design-system
 	// scale.
-	/* stylelint-disable-next-line declaration-property-value-allowed-list */
+	/* stylelint-disable-next-line scales/radii */
 	border-radius: 6px;
 	overflow: hidden;
 }

@@ -125,7 +125,7 @@ body.is-section-reader {
 	.reader-sidebar__title-action.components-button {
 		width: 36px;
 		height: 36px;
-		border-radius: 6px; /* stylelint-disable-line declaration-property-value-allowed-list */
+		border-radius: 6px; /* stylelint-disable-line scales/radii */
 		color: var( --color-sidebar-submenu-text );
 
 		&:hover,
@@ -239,7 +239,7 @@ body.is-section-reader {
 		position: relative;
 		flex-shrink: 0;
 		top: 1px;
-		font-size: 0.67rem; /* stylelint-disable-line declaration-property-value-allowed-list */
+		font-size: 0.67rem; /* stylelint-disable-line scales/font-sizes */
 		font-weight: normal;
 		box-sizing: border-box;
 		padding: 4px 6px;
@@ -274,7 +274,7 @@ body.is-section-reader {
 
 	.sidebar__menu-item-last-updated {
 		display: block;
-		font-size: 0.67rem; /* stylelint-disable-line declaration-property-value-allowed-list */
+		font-size: 0.67rem; /* stylelint-disable-line scales/font-sizes */
 		font-style: italic;
 		color: var( --color-sidebar-text-alternative );
 	}

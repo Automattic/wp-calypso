@@ -180,7 +180,7 @@ body.is-section-mailboxes.theme-default.color-scheme {
 			.mailbox-selection-list__icon-circle {
 				align-items: center;
 				background: #3197a7;
-				border-radius: 999px; /* stylelint-disable-line declaration-property-value-allowed-list */
+				border-radius: 999px; /* stylelint-disable-line scales/radii */
 				color: var(--studio-white);
 				display: flex;
 				font-size: $font-title-small;

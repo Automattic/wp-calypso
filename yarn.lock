@@ -28436,6 +28436,7 @@ __metadata:
     postcss-custom-properties: "npm:^12.1.11"
     postcss-rtlcss: "npm:^6.0.0"
     postcss-scss: "npm:^4.0.9"
+    postcss-value-parser: "npm:^4.2.0"
     prettier: "npm:wp-prettier@3.9.6"
     react: "npm:19.3.1"
     react-dom: "npm:19.3.1"

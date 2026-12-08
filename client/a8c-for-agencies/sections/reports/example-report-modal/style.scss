@@ -34,7 +34,7 @@ $report-header-background-color: #b9e4fe;
 	background: var( --color-surface );
 	max-width: 800px;
 	margin: 0 auto;
-	/* stylelint-disable-next-line declaration-property-value-allowed-list */
+	/* stylelint-disable-next-line scales/radii */
 	border-radius: 12px;
 	overflow: hidden;
 }

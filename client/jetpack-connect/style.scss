@@ -589,7 +589,7 @@ body:not( .is-jetpack-sso-partner-branded--woo ) {
 	}
 
 	.jetpack-connect__activate-product-text {
-		/* stylelint-disable-next-line declaration-property-value-allowed-list */
+		/* stylelint-disable-next-line scales/font-sizes */
 		font-size: 0.9rem;
 	}
 
@@ -1267,7 +1267,7 @@ body:not( .is-jetpack-sso-partner-branded--woo ) {
 		background-color: var( --color-surface );
 		background-size: 84%;
 		background-position: 50% 45%;
-		border-radius: 1px; /* stylelint-disable-line declaration-property-value-allowed-list */
+		border-radius: 1px; /* stylelint-disable-line scales/radii */
 	}
 
 	.payment-logo.is-apple-pay {
@@ -1774,7 +1774,7 @@ body:not( .is-jetpack-sso-partner-branded--woo ) {
 		}
 
 		.calypso-notice__content {
-			font-size: 0.8125rem; /* stylelint-disable-line declaration-property-value-allowed-list */
+			font-size: 0.8125rem; /* stylelint-disable-line scales/font-sizes */
 			line-height: 16px;
 			padding: 17px 8px;
 		}

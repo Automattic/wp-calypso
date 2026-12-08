@@ -1,5 +1,5 @@
 {
-	"extends": ["../../stylelint.config.mjs"],
+	"extends": ["../../.stylelintrc"],
 	"rules": {
 		"property-disallowed-list": [
 			[

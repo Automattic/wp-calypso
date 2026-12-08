@@ -3,7 +3,7 @@
 
 .reader-recommended-follows-dialog {
 	--feed-height: 90px;
-	border-radius: 6px; /* stylelint-disable-line declaration-property-value-allowed-list */
+	border-radius: 6px; /* stylelint-disable scales/radii */
 
 	overflow-y: hidden;
 	.dialog__action-buttons-close {
@@ -164,7 +164,7 @@
 			@include placeholder();
 			background-color: var(--color-neutral-0);
 			height: 60px;
-			border-radius: 6px; /* stylelint-disable-line declaration-property-value-allowed-list */
+			border-radius: 6px;
 		}
 
 		.is-placeholder.placeholder-title {

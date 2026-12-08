@@ -380,6 +380,7 @@ body.is-section-login {
 	}
 }
 
+/* stylelint-disable scales/font-weights */
 .layout.is-section-login.is-grav-powered-client {
 	padding-bottom: $image-height;
 	min-height: calc( 100% - #{$image-height} );
@@ -474,7 +475,6 @@ body.is-section-login {
 			'Helvetica Neue',
 			sans-serif;
 		font-size: 32px;
-		// stylelint-disable-next-line declaration-property-value-allowed-list
 		font-weight: 900;
 		line-height: 1.2;
 		text-align: left;

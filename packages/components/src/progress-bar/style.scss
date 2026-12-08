@@ -4,7 +4,7 @@
 	position: relative;
 	height: 9px;
 	background-color: var(--color-neutral-10);
-	/* stylelint-disable-next-line declaration-property-value-allowed-list */
+	/* stylelint-disable-next-line scales/radii */
 	border-radius: 4.5px;
 
 	&.is-compact {
@@ -19,7 +19,7 @@
 	left: 0;
 	height: 100%;
 	background-color: var(--studio-blue-50);
-	/* stylelint-disable-next-line declaration-property-value-allowed-list */
+	/* stylelint-disable-next-line scales/radii */
 	border-radius: 4.5px;
 	transition: width 200ms;
 

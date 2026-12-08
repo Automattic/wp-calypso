@@ -170,7 +170,7 @@
 	min-width: 20px;
 	max-height: 20px;
 	border: 2px solid var(--studio-black);
-	border-radius: 12px; /* stylelint-disable-line declaration-property-value-allowed-list */
+	border-radius: 12px; /* stylelint-disable-line scales/radii */
 	text-align: center;
 
 	@include license-product-card-block__select-button;

@@ -32,7 +32,7 @@
 	// and the search / stream input radii. The fully-rounded `999px`
 	// idiom (Bluesky / X) is unique in `client/reader/` and reads as
 	// out-of-place next to the surrounding cards.
-	/* stylelint-disable-next-line declaration-property-value-allowed-list */
+	/* stylelint-disable-next-line scales/radii */
 	border-radius: 6px;
 	cursor: pointer;
 	text-align: start;
@@ -102,7 +102,7 @@
 	gap: 6px;
 	// 6px matches `.social-compose-pill` and the rest of the
 	// Reader's compose surfaces (search, stream input, `.quick-post`).
-	/* stylelint-disable-next-line declaration-property-value-allowed-list */
+	/* stylelint-disable-next-line scales/radii */
 	border-radius: 6px;
 	box-shadow: 0 4px 12px rgba(0, 0, 0, 0.18);
 	// `.main` sits at z-index 20 in Calypso's global stacking scheme
@@ -295,7 +295,7 @@
 	gap: 6px;
 	padding-block: 4px;
 	padding-inline: 12px;
-	border-radius: 9999px; /* stylelint-disable-line declaration-property-value-allowed-list */
+	border-radius: 9999px; /* stylelint-disable-line scales/radii */
 	border: 1px solid var( --color-border-subtle );
 	background: var( --color-surface );
 	color: var( --color-text );

@@ -15,6 +15,7 @@
 	}
 }
 
+/* stylelint-disable scales/font-weights */
 .grav-powered-magic-login {
 	max-width: 480px;
 	font-size: 14px;
@@ -192,7 +193,6 @@
 			'Helvetica Neue',
 			sans-serif;
 		font-size: 32px;
-		// stylelint-disable-next-line declaration-property-value-allowed-list
 		font-weight: 900;
 		line-height: 1.2;
 		text-align: left;
@@ -495,3 +495,4 @@
 		border: none;
 	}
 }
+/* stylelint-enable scales/font-weights */

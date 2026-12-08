@@ -1,5 +1,5 @@
 export default {
-	extends: [ '../../stylelint.config.mjs' ],
+	extends: [ '../../.stylelintrc' ],
 	plugins: [ 'stylelint-plugin-logical-css' ],
 	rules: {
 		'declaration-property-max-values': {

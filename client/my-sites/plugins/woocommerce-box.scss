@@ -51,7 +51,7 @@ $c-gray-100: #101517 !default;
 	background: $c-woocommerce-purple-5;
 	border: 1px solid $c-woocommerce-purple-10;
 	border-left-width: 1px !important;
-	border-radius: 5px; /* stylelint-disable-line declaration-property-value-allowed-list */
+	border-radius: 5px; /* stylelint-disable-line scales/radii */
 	color: $c-woocommerce-purple-90;
 	margin: 2em 0;
 	padding: 20px;

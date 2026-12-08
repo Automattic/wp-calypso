@@ -73,7 +73,7 @@ $recoleta-font-family: 'Recoleta', serif;
 			margin-bottom: 8px;
 
 			@media ( max-width: $breakpoint-mobile ) {
-				font-size: 1.125rem; /* stylelint-disable-line declaration-property-value-allowed-list */
+				font-size: 1.125rem; /* stylelint-disable-line scales/font-sizes */
 			}
 		}
 
