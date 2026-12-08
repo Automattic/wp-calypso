@@ -6,7 +6,7 @@ const STORAGE_KEY = 'social_connect_handoff';
 export interface SocialConnectHandoff {
 	email: string;
 	service: string;
-	access_token: string;
+	access_token?: string;
 	id_token?: string | null;
 }
 
