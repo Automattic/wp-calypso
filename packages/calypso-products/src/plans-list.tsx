@@ -690,7 +690,6 @@ const getPlanFreeDetails = (): IncompleteWPcomPlan => ( {
 			FEATURE_PAGES,
 			FEATURE_USERS,
 			FEATURE_POST_EDITS_HISTORY,
-			FEATURE_NEWSLETTERS_RSS,
 			FEATURE_SECURITY_BRUTE_FORCE,
 			FEATURE_SMART_REDIRECTS,
 			FEATURE_ALWAYS_ONLINE,
@@ -718,7 +717,6 @@ const getPlanFreeDetails = (): IncompleteWPcomPlan => ( {
 			FEATURE_PAGES,
 			FEATURE_USERS,
 			FEATURE_POST_EDITS_HISTORY,
-			FEATURE_NEWSLETTERS_RSS,
 			FEATURE_SECURITY_BRUTE_FORCE,
 			FEATURE_SMART_REDIRECTS,
 			FEATURE_ALWAYS_ONLINE,
@@ -743,6 +741,7 @@ const getPlanFreeDetails = (): IncompleteWPcomPlan => ( {
 	},
 	get2023PlanComparisonJetpackFeatureOverride: () => {
 		return [
+			FEATURE_NEWSLETTERS_RSS,
 			FEATURE_PAID_SUBSCRIBERS_JP,
 			FEATURE_DONATIONS_AND_TIPS_JP,
 			FEATURE_PREMIUM_CONTENT_JP,
@@ -759,6 +758,7 @@ const getPlanFreeDetails = (): IncompleteWPcomPlan => ( {
 	// Experimental: Exclude payment features for Free plan in experiment variants
 	get2023PlanComparisonJetpackFeatureOverrideForExperiment: () => {
 		return [
+			FEATURE_NEWSLETTERS_RSS,
 			FEATURE_PAID_SUBSCRIBERS_JP,
 			FEATURE_PREMIUM_CONTENT_JP,
 			FEATURE_STATS_JP,
@@ -1247,7 +1247,6 @@ const getPlanEcommerceDetails = (): IncompleteWPcomPlan => ( {
 			FEATURE_STYLE_CUSTOMIZATION_FONTS_COLORS,
 			FEATURE_STYLE_CUSTOMIZATION,
 			FEATURE_GUIDED_WEBSITE_BUILDER,
-			FEATURE_VIDEO_UPLOADS,
 			FEATURE_AI_ASSISTANT,
 			FEATURE_BUILT_IN_SITE_ASSISTANT,
 			FEATURE_CONNECT_AI_AGENTS,
@@ -1272,6 +1271,7 @@ const getPlanEcommerceDetails = (): IncompleteWPcomPlan => ( {
 		FEATURE_DONATIONS_AND_TIPS_JP,
 		FEATURE_PAYMENT_BUTTONS_JP,
 		FEATURE_PAYPAL_JP,
+		FEATURE_VIDEO_UPLOADS,
 	],
 	getStorageFeature: ( showLegacyStorageFeature ) => {
 		if ( showLegacyStorageFeature ) {
@@ -2097,7 +2097,6 @@ const getPlanBusinessDetails = (): IncompleteWPcomPlan => ( {
 			FEATURE_STYLE_CUSTOMIZATION_FONTS_COLORS,
 			FEATURE_STYLE_CUSTOMIZATION,
 			FEATURE_GUIDED_WEBSITE_BUILDER,
-			FEATURE_VIDEO_UPLOADS,
 			FEATURE_AI_ASSISTANT,
 			FEATURE_BUILT_IN_SITE_ASSISTANT,
 			FEATURE_CONNECT_AI_AGENTS,
@@ -2142,6 +2141,7 @@ const getPlanBusinessDetails = (): IncompleteWPcomPlan => ( {
 			FEATURE_DONATIONS_AND_TIPS_JP,
 			FEATURE_PAYMENT_BUTTONS_JP,
 			FEATURE_PAYPAL_JP,
+			FEATURE_VIDEO_UPLOADS,
 		];
 	},
 	getPlanComparisonFeatureLabels: ( { isExperimentVariant } = {} ) => {
