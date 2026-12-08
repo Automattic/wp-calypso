@@ -64,7 +64,7 @@ function CopyGiftLinkButton( { claimUrl }: { claimUrl: string } ) {
 				{ hasCopied ? translate( 'Copied!' ) : translate( 'Copy gift link' ) }
 			</Button>
 			{ hasFailed && (
-				<Text as="p" size={ 14 }>
+				<Text as="p" size={ 14 } role="alert">
 					{ translate( 'We couldn’t copy the link. You can copy it from here: %(giftLink)s', {
 						args: { giftLink: claimUrl },
 					} ) }
