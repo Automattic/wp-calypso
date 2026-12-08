@@ -1,7 +1,15 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { logBuildWowEvent, requestBuildWowSite } from 'calypso/landing/stepper/utils/build-wow';
+import {
+	logBuildWowEvent,
+	requestBuildWowSite,
+	requestPreviewBuild,
+} from 'calypso/landing/stepper/utils/build-wow';
 import { pollForBuildWowStatus } from './build-status-poller';
-import { getEditorUrlFromStatus } from './editor-url';
+import {
+	getEditorUrlFromStatus,
+	getPreviewUrlFromStatus,
+	getSiteGenerationUrl,
+} from './editor-url';
 import { getBuildWowApiOverride } from './poller';
 import { isStreamInfoEqual } from './stream/types';
 import type { BuildWowUi } from './build-status-poller';
@@ -104,20 +112,24 @@ function getStepsFromServer(
 
 export function useSiteGeneration( {
 	siteIdentifier,
+	ref,
 	source,
 	specId,
 	graph,
 	designCandidate,
+	isPreview = false,
 	completionDelayMs = 0,
 	steps,
 }: {
 	siteIdentifier: string | null;
+	ref?: string | null;
 	source?: string | null;
 	specId?: string | null;
 	/** Graph the build was queued with, so a retry rebuilds on the same one. */
 	graph?: BuildWowGraph;
 	/** The design candidate the build continues, so a retry continues it too. */
 	designCandidate?: string;
+	isPreview?: boolean;
 	completionDelayMs?: number;
 	steps: Array< Pick< SiteGenerationStep, 'id' | 'label' > >;
 } ): SiteGenerationState {
@@ -163,7 +175,8 @@ export function useSiteGeneration( {
 				const isLocalBuild = Boolean( getBuildWowApiOverride() );
 				const destination = isLocalBuild
 					? null
-					: getEditorUrlFromStatus( response.site_editor_url, source );
+					: ( getPreviewUrlFromStatus( response.preview_url ) ??
+						getEditorUrlFromStatus( response.site_editor_url, source ) );
 				if ( ! isLocalBuild && ! destination ) {
 					setFailure( { reason: 'editor-unavailable' } );
 					return;
@@ -244,6 +257,26 @@ export function useSiteGeneration( {
 			spec_id: specId,
 		} );
 		try {
+			if ( isPreview ) {
+				const response = await requestPreviewBuild( specId, graph, designCandidate );
+				if ( ! response.blog_id || response.blog_id <= 0 || response.state === 'failed' ) {
+					throw new Error( response.reason_code || 'The build could not be started.' );
+				}
+				clearStoredStepTimer( siteIdentifier );
+				window.location.replace(
+					getSiteGenerationUrl( {
+						siteId: response.blog_id,
+						siteSlug: response.site_slug,
+						specId,
+						ref,
+						source,
+						graph,
+						designCandidate,
+						preview: true,
+					} )
+				);
+				return;
+			}
 			await requestBuildWowSite( siteIdentifier, specId, graph, undefined, designCandidate );
 			clearStoredStepTimer( siteIdentifier );
 			setStreamInfo( null );
@@ -264,7 +297,7 @@ export function useSiteGeneration( {
 			isRetryingRef.current = false;
 			setIsRetryingBuild( false );
 		}
-	}, [ siteIdentifier, specId, graph, designCandidate ] );
+	}, [ siteIdentifier, ref, source, specId, graph, designCandidate, isPreview ] );
 
 	let failureReason: SiteGenerationFailureReason | undefined;
 	if ( ! hasRequiredParameters ) {

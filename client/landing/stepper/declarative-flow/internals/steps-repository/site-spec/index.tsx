@@ -34,8 +34,10 @@ import {
 	isBuildWowRunForSite,
 	logBuildWowEvent,
 	getDesignCandidate,
+	PREVIEW_BUILD_FLAG,
 	rememberBuildWowInterview,
 	requestBuildWowSite,
+	requestPreviewBuild,
 } from 'calypso/landing/stepper/utils/build-wow';
 import {
 	getWowFunnelDest,
@@ -54,6 +56,7 @@ import {
 	type SiteSpecConfig,
 } from 'calypso/lib/site-spec/utils';
 import wpcom from 'calypso/lib/wp';
+import { getSiteGenerationUrl } from '../site-generation/editor-url';
 import { buildEarlyProvisionDestination } from './early-provisioning';
 import type { Step as StepType } from '../../types';
 import './style.scss';
@@ -173,6 +176,7 @@ const SiteSpec: StepType = function SiteSpec( { navigation } ) {
 		siteSlug: queryParams.get( 'siteSlug' ),
 		siteId: queryParams.get( 'siteId' ),
 	} );
+	const isPreviewBuildEnabled = config.isEnabled( PREVIEW_BUILD_FLAG );
 	const designCandidates = useDesignCandidatesEnabled(
 		shouldBuildWow && queryParams.get( DESIGN_PICKER_QUERY_ARG ) === '1'
 	);
@@ -343,7 +347,7 @@ const SiteSpec: StepType = function SiteSpec( { navigation } ) {
 				return;
 			}
 
-			if ( ! buildWowSiteIdentifier ) {
+			if ( ! buildWowSiteIdentifier && ! isPreviewBuildEnabled ) {
 				logBuildWowEvent( 'spec_confirm_missing_site', { spec_id: specId } );
 				failBuildWow( 'build_wow_missing_site', 'No target site was given for the build.' );
 				return;
@@ -371,6 +375,36 @@ const SiteSpec: StepType = function SiteSpec( { navigation } ) {
 					design_candidate: designCandidate ?? null,
 				} );
 
+				const ref = queryParams.get( 'ref' );
+				const source = queryParams.get( 'source' );
+
+				if ( ! buildWowSiteIdentifier ) {
+					const response = await requestPreviewBuild( specId, graph, designCandidate );
+					responseBlogId = response.blog_id;
+
+					if ( ! response.blog_id || response.blog_id <= 0 || response.state === 'failed' ) {
+						failBuildWow(
+							'build_wow_request_failed',
+							response.reason_code || 'The build could not be started.'
+						);
+						return;
+					}
+
+					window.location.replace(
+						getSiteGenerationUrl( {
+							siteId: response.blog_id,
+							siteSlug: response.site_slug,
+							specId,
+							ref,
+							source,
+							graph,
+							designCandidate,
+							preview: true,
+						} )
+					);
+					return;
+				}
+
 				const response = await requestBuildWowSite(
 					buildWowSiteIdentifier,
 					specId,
@@ -394,9 +428,6 @@ const SiteSpec: StepType = function SiteSpec( { navigation } ) {
 					},
 					response.blog_id
 				);
-
-				const ref = queryParams.get( 'ref' );
-				const source = queryParams.get( 'source' );
 
 				logBuildWowEvent(
 					'site_generation_redirect',
@@ -432,12 +463,19 @@ const SiteSpec: StepType = function SiteSpec( { navigation } ) {
 				failBuildWow( 'build_wow_request_failed', message );
 			}
 		},
-		[ buildWowSiteIdentifier, failBuildWow, queryParams, designCandidates.isEnabled ]
+		[
+			buildWowSiteIdentifier,
+			failBuildWow,
+			isPreviewBuildEnabled,
+			queryParams,
+			designCandidates.isEnabled,
+		]
 	);
 
 	// Without a target site nothing can be built, so there is no point loading the widget
 	// and letting the customer finish an interview that cannot be confirmed.
-	const isBuildWowMissingSite = activeFlow === 'build-wow' && ! buildWowSiteIdentifier;
+	const isBuildWowMissingSite =
+		activeFlow === 'build-wow' && ! buildWowSiteIdentifier && ! isPreviewBuildEnabled;
 
 	useEffect( () => {
 		if ( isBuildWowMissingSite ) {
@@ -455,13 +493,13 @@ const SiteSpec: StepType = function SiteSpec( { navigation } ) {
 	}, [ activeFlow, buildWowSpecId, buildWowSiteIdentifier ] );
 
 	useEffect( () => {
-		if ( activeFlow === 'build-wow' && buildWowSiteIdentifier && ! isBuildWowRun ) {
+		if ( activeFlow === 'build-wow' && ! isBuildWowMissingSite && ! isBuildWowRun ) {
 			logBuildWowEvent( 'spec_page_unmarked_arrival', {
 				site_identifier: buildWowSiteIdentifier,
 				has_spec_id: !! queryParams.get( 'spec_id' ),
 			} );
 		}
-	}, [ activeFlow, buildWowSiteIdentifier, isBuildWowRun, queryParams ] );
+	}, [ activeFlow, buildWowSiteIdentifier, isBuildWowMissingSite, isBuildWowRun, queryParams ] );
 
 	// Start the Atomic transfer while the customer is still in the interview, so the build
 	// doesn't wait on it after confirm. Entries that skipped the post-checkout chooser (the
