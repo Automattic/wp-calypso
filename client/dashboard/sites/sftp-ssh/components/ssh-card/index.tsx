@@ -38,7 +38,7 @@ import RouterLinkButton from '../../../../components/router-link-button';
 import { SectionHeader } from '../../../../components/section-header';
 import { isDashboardBackport } from '../../../../utils/is-dashboard-backport';
 import { reauthRequiredLink } from '../../../../utils/link';
-import { getSshKeyLabel, MAX_SSH_KEYS } from '../../../../utils/ssh';
+import { getSshKeyLabel, hasReachedSshKeyLimit, isSshKeyExpired } from '../../../../utils/ssh';
 import type { SftpUser, SiteSshKey, UserSshKey } from '@automattic/api-core';
 import type { DataFormControlProps, Field } from '@wordpress/dataviews';
 
@@ -201,6 +201,7 @@ export default function SshCard( {
 		() =>
 			( userSshKeys ?? [] ).filter(
 				( userSshKey: UserSshKey ) =>
+					! isSshKeyExpired( userSshKey ) &&
 					! siteSshKeys?.some(
 						( siteSshKey: SiteSshKey ) =>
 							siteSshKey.user_login === user.username && siteSshKey.name === userSshKey.name
@@ -214,7 +215,7 @@ export default function SshCard( {
 		? sshKey
 		: ( unattachedUserSshKeys[ 0 ]?.name ?? '' );
 	const showAttachSshKey = ! hasUserSshKeys || unattachedUserSshKeys.length > 0;
-	const showAddSshKey = ( userSshKeys?.length ?? 0 ) < MAX_SSH_KEYS;
+	const showAddSshKey = ! hasReachedSshKeyLimit( userSshKeys ?? [] );
 
 	const handleCopy = ( label?: React.ReactNode ) => {
 		if ( ! label ) {

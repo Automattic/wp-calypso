@@ -162,7 +162,11 @@ describe( '<SshCard>', () => {
 		await waitFor( () => expect( stagingSshKeysRequest.isDone() ).toBe( true ) );
 	} );
 
-	const userSshKey = ( name: string, label?: string ) => ( {
+	const userSshKey = (
+		name: string,
+		label?: string,
+		overrides: { managed_by?: 'studio'; expires_at?: string } = {}
+	) => ( {
 		name,
 		label,
 		key: 'ssh-ed25519 AAAA',
@@ -171,6 +175,7 @@ describe( '<SshCard>', () => {
 		created_at: '2026-10-01T00:00:00Z',
 		updated_at: '2026-10-01T00:00:00Z',
 		site_ids: [],
+		...overrides,
 	} );
 	const siteSshKey = ( user_login: string, name: string, label?: string ) => ( {
 		user_login,
@@ -275,5 +280,45 @@ describe( '<SshCard>', () => {
 		expect(
 			screen.queryByRole( 'button', { name: 'Attach SSH key to site' } )
 		).not.toBeInTheDocument();
+	} );
+
+	test( 'does not offer expired keys to attach', async () => {
+		renderCard( {
+			userSshKeys: [
+				userSshKey( 'laptop', 'Personal laptop' ),
+				userSshKey( 'studio', 'Studio on MacBook', {
+					managed_by: 'studio',
+					expires_at: '2026-01-15T10:00:00Z',
+				} ),
+			],
+			siteSshKeys: [],
+		} );
+
+		await screen.findByRole( 'combobox', { name: 'SSH key' } );
+		expect( screen.getAllByRole( 'option' ).map( ( option ) => option.textContent ) ).toEqual( [
+			'Personal laptop',
+		] );
+	} );
+
+	test( 'does not count Studio keys toward the limit', async () => {
+		renderCard( {
+			userSshKeys: [
+				...Array.from( { length: 9 }, ( _, index ) => userSshKey( `key-${ index }` ) ),
+				userSshKey( 'studio', 'Studio on MacBook', { managed_by: 'studio' } ),
+			],
+			siteSshKeys: [],
+		} );
+
+		expect( await screen.findByRole( 'link', { name: /Add new SSH key/ } ) ).toBeVisible();
+	} );
+
+	test( 'hides adding keys at the limit', async () => {
+		renderCard( {
+			userSshKeys: Array.from( { length: 10 }, ( _, index ) => userSshKey( `key-${ index }` ) ),
+			siteSshKeys: [],
+		} );
+
+		await screen.findByRole( 'button', { name: 'Attach SSH key to site' } );
+		expect( screen.queryByRole( 'link', { name: /Add new SSH key/ } ) ).not.toBeInTheDocument();
 	} );
 } );
