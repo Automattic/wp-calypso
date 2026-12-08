@@ -33,6 +33,10 @@ if ( isJsdom ) {
 			}
 		};
 	}
+
+	// ExPlat waits up to 5 seconds for the cookie that Tracks sets before it requests an experiment.
+	// Without it, only a slow test makes that request.
+	document.cookie = 'tk_ai=test-anonymous-id';
 }
 
 // nock patches `http` and `fetch` on import. Vitest runs no `beforeAll` or `afterAll` in a file
