@@ -544,6 +544,18 @@ describe( 'responsive page composition', () => {
 		expect( home.x ).toBeCloseTo( ( 1090 - 1040 * 0.23375 ) / 2 );
 	} );
 
+	it.each( [
+		[ true, '/page-2/' ],
+		[ false, '/page-1/' ],
+	] )( 'stacks companion pages in roster order only in Direct (early %s)', ( early, upper ) => {
+		sizeScene( 1090, 800 );
+		addPages( 2 );
+		send( { type: 'routes', routes: [ '/', '/page-2/', '/page-1/' ] } );
+		send( { type: 'config', active: false, generating: false, complete: false, early } );
+		const [ , pageOne, pageTwo ] = positions();
+		expect( pageOne.y < pageTwo.y ? '/page-1/' : '/page-2/' ).toBe( upper );
+	} );
+
 	it( 'keeps the finished mobile homepage readable with companion pages below', () => {
 		sizeScene( 350, 700 );
 		addPages( 6 );

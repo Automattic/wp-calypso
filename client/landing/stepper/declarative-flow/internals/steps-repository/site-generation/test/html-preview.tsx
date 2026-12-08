@@ -1188,3 +1188,78 @@ describe( 'a page that loses its content', () => {
 		expect( result[ 1 ] ).toContain( 'Preview omitted' );
 	} );
 } );
+
+describe( 'page order', () => {
+	async function roster( mode: string ) {
+		const port = {
+			onmessage: null as ( ( event: MessageEvent ) => void ) | null,
+			postMessage: vi.fn(),
+			start: vi.fn(),
+			close: vi.fn(),
+		};
+		const previousChannel = global.MessageChannel;
+		global.MessageChannel = class {
+			port1 = port;
+			port2 = {};
+		} as unknown as typeof MessageChannel;
+		const contentWindow = vi
+			.spyOn( HTMLIFrameElement.prototype, 'contentWindow', 'get' )
+			.mockReturnValue( { postMessage: vi.fn() } as unknown as Window );
+		global.fetch = vi.fn().mockReturnValue( new Promise( () => {} ) );
+		const plan: StreamPlan = {
+			status: 'completed',
+			title: null,
+			direction: null,
+			palette: null,
+			typography: null,
+			images: null,
+			pages: [ 'home', 'about', 'community', 'pastries' ].map( ( slug ) => ( {
+				slug,
+				title: slug,
+				sections: [],
+			} ) ),
+		};
+		const previews = Object.fromEntries(
+			[ '/pastries/', '/', '/community/', '/about/' ].map( ( route ) => [
+				route,
+				{ ...reference, route },
+			] )
+		);
+		const { unmount } = render(
+			<BuildHtmlPreview
+				stream={ {
+					...stream,
+					info: { ...stream.info, graph: 'dsl', mode },
+					state: { ...stream.state, plan, previews },
+				} }
+				isActive
+				isGenerating
+				isComplete={ false }
+			/>
+		);
+		const iframe = await screen.findByTitle( 'Site preview' );
+		const channel = new DOMParser()
+			.parseFromString( iframe.getAttribute( 'srcdoc' )!, 'text/html' )
+			.querySelector( 'script' )!.dataset.channel!;
+		act( () => iframe.dispatchEvent( new Event( 'load' ) ) );
+		await act( async () =>
+			port.onmessage?.( new MessageEvent( 'message', { data: { v: 1, channel, type: 'ready' } } ) )
+		);
+		const routes = port.postMessage.mock.calls
+			.map( ( [ message ] ) => message )
+			.filter( ( message ) => message.type === 'routes' )
+			.at( -1 )?.routes;
+		unmount();
+		contentWindow.mockRestore();
+		global.MessageChannel = previousChannel;
+		return routes;
+	}
+
+	it( 'sends Direct pages in plan order', async () => {
+		expect( await roster( 'direct' ) ).toEqual( [ '/', '/about/', '/community/', '/pastries/' ] );
+	} );
+
+	it( 'sends Fast pages in the order they arrived', async () => {
+		expect( await roster( 'fast' ) ).toEqual( [ '/', '/pastries/', '/community/', '/about/' ] );
+	} );
+} );

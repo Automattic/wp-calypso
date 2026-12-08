@@ -172,6 +172,7 @@ function PreviewScene( {
 		// Direct names its pages only when its plan completes, and its own slugs
 		// can differ from the confirmed ones, so until then any public page shows.
 		// The completed plan decides, and a page it leaves out goes.
+		const planned = Array.from( titles.keys() );
 		const isProvisional = isDirect && stream.state.plan?.status !== 'completed';
 		for ( const preview of Object.values( stream.state.previews ) ) {
 			if (
@@ -185,7 +186,17 @@ function PreviewScene( {
 		return Object.values( stream.state.previews )
 			.filter( ( preview ) => preview.route === '/' || titles.has( preview.route ) )
 			.slice( 0, 24 )
-			.sort( ( a, b ) => Number( b.route === '/' ) - Number( a.route === '/' ) )
+			.sort( ( a, b ) => {
+				const home = Number( b.route === '/' ) - Number( a.route === '/' );
+				if ( home || ! isDirect ) {
+					return home;
+				}
+				// Direct pages arrive in any order, so they keep the plan's order,
+				// and pages it has not named yet follow by address.
+				const rank = ( route: string ) =>
+					planned.includes( route ) ? planned.indexOf( route ) : planned.length;
+				return rank( a.route ) - rank( b.route ) || a.route.localeCompare( b.route );
+			} )
 			.map( ( reference ) => ( {
 				reference,
 				title: reference.route === '/' ? __( 'Homepage' ) : titles.get( reference.route )!,

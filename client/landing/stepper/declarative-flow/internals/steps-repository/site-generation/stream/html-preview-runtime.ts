@@ -440,6 +440,8 @@ export const HTML_PREVIEW_RUNTIME = String.raw`
     const width=viewport.clientWidth,height=viewport.clientHeight;
     if (!width || !height) return Promise.resolve();
     const companions=Array.from(pages.values()).filter(page => page.route!=='/' && page.meaningful && page.revealed);
+    // Direct pages arrive in any order; the host's roster keeps them where they belong.
+    if (early) companions.sort((a,b)=>rosterRank(a.route)-rosterRank(b.route));
     const narrow=width<620, top=24, bottom=28, gap=narrow?16:24, rowGap=16;
     const usable=Math.max(1,height-top-bottom);
     const companionHeight=narrow && companions.length?Math.min(170,usable*.25):0;
@@ -853,7 +855,8 @@ export const HTML_PREVIEW_RUNTIME = String.raw`
     pages.forEach(page=>{page.polishing=false;page.fadeTimer=null;});
     flush();
   }
-  let roster='';
+  let roster='', rosterOrder=[];
+  function rosterRank(route) { const index=rosterOrder.indexOf(route); return index===-1?rosterOrder.length:index; }
   function receive(event) {
     const data=event.data;
     if (!data || data.v!==1 || data.channel!==channel || typeof data.type!=='string') return;
@@ -866,7 +869,7 @@ export const HTML_PREVIEW_RUNTIME = String.raw`
     } else if(data.type==='assets')addAssets(data.assets);
     else if(data.type==='config')config(data);
     else if(data.type==='focus' && typeof data.route==='string' && data.route.length<=200 && /^\/[^\s?#\\]*$/.test(data.route))focusPage(data.route);
-    else if(data.type==='routes' && Array.isArray(data.routes) && data.routes.length<=24){if(data.routes.some(route=>typeof route!=='string'||!/^\/[^\s?#\\]*$/.test(route)||route.length>200))return;const signature=data.routes.slice().sort().join('\n');if(signature===roster)return;roster=signature;const removed=Array.from(pages.keys()).some(route=>!data.routes.includes(route));if(removed)cancelMotion();pages.forEach(page=>{if(!data.routes.includes(page.route))removePage(page);});pending.forEach((_,route)=>{if(!data.routes.includes(route))pending.delete(route);});if(pruneResources(true))pressure=false;emitStatus();if(!presenting)layout(false).then(()=>{advancePresentation();checkCompletion();});}
+    else if(data.type==='routes' && Array.isArray(data.routes) && data.routes.length<=24){if(data.routes.some(route=>typeof route!=='string'||!/^\/[^\s?#\\]*$/.test(route)||route.length>200))return;const reordered=data.routes.join('\n')!==rosterOrder.join('\n');rosterOrder=data.routes.slice();const signature=data.routes.slice().sort().join('\n');if(signature===roster){if(early && reordered && !presenting)layout(false);return;}roster=signature;const removed=Array.from(pages.keys()).some(route=>!data.routes.includes(route));if(removed)cancelMotion();pages.forEach(page=>{if(!data.routes.includes(page.route))removePage(page);});pending.forEach((_,route)=>{if(!data.routes.includes(route))pending.delete(route);});if(pruneResources(true))pressure=false;emitStatus();if(!presenting)layout(false).then(()=>{advancePresentation();checkCompletion();});}
   }
   function connect(event) {
     if(event.source!==parent || event.origin!==parentOrigin || !event.data || event.data.v!==1 || event.data.channel!==channel || event.data.type!=='connect' || event.ports.length!==1 || port)return;
