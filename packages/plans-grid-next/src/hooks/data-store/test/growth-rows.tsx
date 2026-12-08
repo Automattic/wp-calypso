@@ -3,8 +3,10 @@
  */
 
 import {
+	FEATURE_NEWSLETTERS_RSS,
 	FEATURE_PODCAST_FEED,
 	FEATURE_PODCASTING,
+	FEATURE_VIDEO_UPLOADS,
 	PLAN_BUSINESS,
 	PLAN_ECOMMERCE,
 	PLAN_FREE,
@@ -68,6 +70,29 @@ describe.each( VARIANTS )( 'podcasting rows with the %s', ( _, intent, isExperim
 		expect( slugs[ PLAN_PERSONAL ] ).not.toContain( FEATURE_PODCASTING );
 		[ PLAN_PREMIUM, PLAN_BUSINESS, PLAN_ECOMMERCE ].forEach( ( planSlug ) =>
 			expect( slugs[ planSlug ] ).toContain( FEATURE_PODCASTING )
+		);
+	} );
+} );
+
+describe.each( VARIANTS )( 'newsletter row with the %s', ( _, intent ) => {
+	it( 'ticks the newsletter on every plan', () => {
+		const slugs = planFeatureSlugs( intent );
+
+		LINEUP.forEach( ( planSlug ) =>
+			expect( slugs[ planSlug ] ).toContain( FEATURE_NEWSLETTERS_RSS )
+		);
+	} );
+} );
+
+describe( 'VideoPress row with the differentiation lists', () => {
+	it( 'ticks VideoPress on Business and Commerce only', () => {
+		const slugs = planFeatureSlugs();
+
+		[ PLAN_FREE, PLAN_PERSONAL, PLAN_PREMIUM ].forEach( ( planSlug ) =>
+			expect( slugs[ planSlug ] ).not.toContain( FEATURE_VIDEO_UPLOADS )
+		);
+		[ PLAN_BUSINESS, PLAN_ECOMMERCE ].forEach( ( planSlug ) =>
+			expect( slugs[ planSlug ] ).toContain( FEATURE_VIDEO_UPLOADS )
 		);
 	} );
 } );

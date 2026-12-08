@@ -775,7 +775,7 @@ const FEATURES_LIST: FeatureList = {
 		getSlug: () => FEATURE_VIDEO_UPLOADS,
 		getTitle: ( params ) =>
 			params?.isExperimentVariant
-				? i18n.translate( 'Use VideoPress with 250GB dedicated storage' )
+				? i18n.translate( 'VideoPress with 250GB dedicated storage' )
 				: i18n.translate( 'VideoPress support' ),
 		getDescription: ( params ) =>
 			params?.isExperimentVariant
