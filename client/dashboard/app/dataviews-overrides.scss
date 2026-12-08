@@ -118,7 +118,7 @@ a.dataviews-url-field {
 		flex: 1 1 0;
 		inline-size: 0;
 		min-inline-size: 240px;
-		overflow-wrap: anywhere;
+		white-space: nowrap;
 
 		// Matches the medium breakpoint from Core. Keeps the column clear of the sticky Actions column.
 		@media ( max-width: 782px ) {
@@ -127,6 +127,8 @@ a.dataviews-url-field {
 
 		> * {
 			max-inline-size: 100%;
+			overflow: hidden;
+			text-overflow: ellipsis;
 		}
 	}
 
