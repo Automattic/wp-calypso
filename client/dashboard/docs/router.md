@@ -34,10 +34,9 @@ If a loader throws, the route renders the error page instead of the screen. Only
 
 To add a new route to the dashboard:
 
-1. Create a new component for the route in an appropriate directory.
-2. Export a named `Route` component from the module (using `createLazyRoute`).
-3. Import the new route in the router configuration file and complete the route configuration (e.g., `app/router/index.ts`).
-4. Define loaders for any data requirements.
+1. Create the screen as the default export of `index.tsx` in the `app-dotcom/routes/` folder that follows the route's URL, as [Directory Structure](./directory-structure.md#app-config-and-screens) describes.
+2. Create the route in its section's file in `app/router/` (e.g., `app/router/sites.tsx`), lazy-loading the screen and passing it its params, as in [Reading Params and Search Params](#reading-params-and-search-params), and add it to that file's `create…Routes()` list.
+3. Define loaders for any data requirements.
 
 ## Reading Params and Search Params
 
@@ -67,7 +66,7 @@ export const sitePlansRoute = createRoute( {
 
 Don't call `useParams( { strict: false } )`: its type is a cast, and it returns `{}` in component tests, whose router has no `$siteSlug` route.
 
-The app's sidebars render outside any route's component, and only while their section's route matches, so they read that route's params from its route object. Code in `domains/`, `emails/`, `me/`, `plugins/`, `notifications/` and `agency/` was written before this rule and still reads route objects. Don't copy it.
+The app's sidebars render outside any route's component, and only while their section's route matches, so they read that route's params from its route object. The screens under `app-dotcom/routes/domains/`, `emails/`, `me/` and `plugins/`, and some code in `domains/`, `billing/`, `notifications/` and `agency/`, were written before this rule and still read route objects. Don't copy it.
 
 ## Authorization and Protection
 

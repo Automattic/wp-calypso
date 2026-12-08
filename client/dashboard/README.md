@@ -13,6 +13,7 @@ This dashboard uses TanStack Query and TanStack Router.
 ## Documentation
 
 - [Running Dev Server](./docs/dev-server.md) - running the development server
+- [Directory Structure](./docs/directory-structure.md) - where screens, feature code and shared code live
 - [Router and Routes](./docs/router.md) - the routing system based on @tanstack/react-router
 - [Data Library and Layer](./docs/data-library.md) - the data fetching and state management approach
 - [UI Components](./docs/ui-components.md) - the component architecture and design principles
