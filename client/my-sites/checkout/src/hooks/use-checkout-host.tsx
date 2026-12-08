@@ -66,6 +66,7 @@ interface CheckoutHost extends CheckoutReturnUrls {
 	isGiftPurchase: boolean;
 	isAgencyPurchase: boolean;
 	signupFlow: CheckoutSignupFlow | null;
+	canChangePlan: boolean;
 	onLeave: ( request: CheckoutLeaveRequest ) => void;
 	logOut: ( redirectTo: string ) => void;
 }
@@ -104,6 +105,7 @@ export function CheckoutHostProvider( {
 	getCheckoutUrl,
 	pendingPageOrigin,
 	signupFlow,
+	canChangePlan,
 	onLeave,
 	logOut,
 	children,
@@ -116,6 +118,7 @@ export function CheckoutHostProvider( {
 		isGiftPurchase: boolean | undefined;
 		isAgencyPurchase: boolean | undefined;
 		signupFlow: CheckoutSignupFlow | null;
+		canChangePlan?: boolean;
 		onLeave: ( request: CheckoutLeaveRequest ) => void;
 		logOut: ( redirectTo: string ) => void;
 	}
@@ -131,6 +134,7 @@ export function CheckoutHostProvider( {
 			getCheckoutUrl,
 			pendingPageOrigin,
 			signupFlow,
+			canChangePlan: canChangePlan ?? false,
 			onLeave,
 			logOut,
 		} ),
@@ -144,6 +148,7 @@ export function CheckoutHostProvider( {
 			getCheckoutUrl,
 			pendingPageOrigin,
 			signupFlow,
+			canChangePlan,
 			onLeave,
 			logOut,
 		]
@@ -234,6 +239,14 @@ export function useIsGiftCheckout(): boolean {
  */
 export function useIsAgencyPurchase(): boolean {
 	return useCheckoutHost().isAgencyPurchase;
+}
+
+/**
+ * Returns whether leaving checkout with `step: 'plans'` takes the buyer
+ * somewhere they can pick another plan.
+ */
+export function useCanChangePlan(): boolean {
+	return useCheckoutHost().canChangePlan;
 }
 
 /**

@@ -52,6 +52,8 @@ import {
 	recaptchaClientIdStore,
 	resolvedRenewalDataStore,
 	useContactDetails,
+	useWpcomGiftDetails,
+	wpcomGiftDetailsStore,
 } from '../lib/checkout-stores';
 import existingCardProcessor from '../lib/existing-card-processor';
 import existingPayPalPPCPProcessor from '../lib/existing-paypal-ppcp-processor';
@@ -69,6 +71,10 @@ import upiProcessor from '../lib/upi-processor';
 import { useValueStore } from '../lib/value-store';
 import weChatProcessor from '../lib/we-chat-processor';
 import webPayProcessor from '../lib/web-pay-processor';
+import {
+	addWpcomGiftDetailsToCart,
+	restoreWpcomGiftDetailsAfterLogin,
+} from '../lib/wpcom-gift-details';
 import { CheckoutLoadingPlaceholder } from './checkout-loading-placeholder';
 import CheckoutMainContent from './checkout-main-content';
 import { OnChangeItemVariant } from './item-variation-picker';
@@ -129,6 +135,8 @@ export interface CheckoutMainProps extends CheckoutReturnUrls {
 	signupFlow: CheckoutSignupFlow | null;
 	/** Whether checkout shows Gravatar's branding, for a Gravatar domain purchase. */
 	isGravatarDomain: boolean;
+	/** Whether leaving with `step: 'plans'` goes somewhere the buyer can pick another plan. */
+	canChangePlan?: boolean;
 	/** Takes the buyer wherever they go when they leave without paying (see `useCheckoutLeave()`). */
 	onLeave: ( request: CheckoutLeaveRequest ) => void;
 	/** Logs the buyer out, then sends them to `redirectTo` (see `useCheckoutLogOut()`). */
@@ -165,6 +173,7 @@ export default function CheckoutMain( {
 	pendingPageOrigin,
 	signupFlow,
 	isGravatarDomain,
+	canChangePlan,
 	onLeave,
 	logOut,
 }: CheckoutMainProps ) {
@@ -314,6 +323,14 @@ export default function CheckoutMain( {
 		resolvedRenewalDataStore.set( { sitelessCheckoutType: resolvedSitelessCheckoutType } );
 		return () => resolvedRenewalDataStore.reset();
 	}, [ isRenewalBySubscriptionId, isInitialCartLoading, resolvedSitelessCheckoutType ] );
+
+	useEffect( () => {
+		if ( isUserComingFromLoginForm ) {
+			restoreWpcomGiftDetailsAfterLogin();
+		}
+	}, [ isUserComingFromLoginForm ] );
+
+	useEffect( () => () => wpcomGiftDetailsStore.reset(), [] );
 
 	const checkoutFlow = useCheckoutFlowTrackKey( {
 		hasJetpackSiteSlug: !! jetpackSiteSlug,
@@ -478,6 +495,7 @@ export default function CheckoutMain( {
 		( allowedPaymentMethods.includes( 'card' ) && isLoadingStoredCards );
 
 	const contactDetails = useContactDetails();
+	const wpcomGiftDetails = useWpcomGiftDetails();
 	const recaptchaClientId = useValueStore( recaptchaClientIdStore );
 
 	const paymentMethods = arePaymentMethodsLoading
@@ -546,7 +564,7 @@ export default function CheckoutMain( {
 			getThankYouUrl,
 			includeDomainDetails,
 			includeGSuiteDetails,
-			responseCart,
+			responseCart: addWpcomGiftDetailsToCart( responseCart, wpcomGiftDetails ),
 			siteId: updatedSiteId,
 			onSiteCreated: setCreatedSiteId,
 			siteSlug: updatedSiteSlug,
@@ -566,6 +584,7 @@ export default function CheckoutMain( {
 			includeDomainDetails,
 			includeGSuiteDetails,
 			responseCart,
+			wpcomGiftDetails,
 			updatedSiteId,
 			stripe,
 			stripeConfiguration,
@@ -872,6 +891,7 @@ export default function CheckoutMain( {
 			getCheckoutUrl={ getCheckoutUrl }
 			pendingPageOrigin={ pendingPageOrigin }
 			signupFlow={ signupFlow }
+			canChangePlan={ canChangePlan }
 			onLeave={ onLeave }
 			logOut={ logOut }
 		>

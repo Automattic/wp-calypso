@@ -102,11 +102,13 @@ import {
 	contactDetailsActions,
 	useContactDetails,
 	vatDetailsInFormStore,
+	wpcomGiftDetailsStore,
 } from '../lib/checkout-stores';
 import { validateContactDetails } from '../lib/contact-validation';
 import { hasWpcomGiftProduct } from '../lib/has-wpcom-gift-product';
 import { updateCartContactDetailsForCheckout } from '../lib/update-cart-contact-details-for-checkout';
 import { useValueStore } from '../lib/value-store';
+import { getWpcomGiftDetailsErrors } from '../lib/wpcom-gift-details';
 import { CheckoutMoneyBackGuarantee } from './CheckoutMoneyBackGuarantee';
 import AcceptTermsOfServiceCheckbox from './accept-terms-of-service-checkbox';
 import badge14Src from './assets/icons/badge-14.svg';
@@ -131,6 +133,7 @@ import {
 } from './wp-checkout-order-summary';
 import WPContactForm from './wp-contact-form';
 import WPContactFormSummary from './wp-contact-form-summary';
+import { WpcomGiftDetailsForm, WpcomGiftDetailsSummary } from './wpcom-gift-details-form';
 import WpcomGiftNextSteps from './wpcom-gift-next-steps';
 import { LogInToCorrectAccountButton, WrongAccountRenewal } from './wrong-account-renewal';
 import type { OnChangeItemVariant } from './item-variation-picker';
@@ -538,15 +541,16 @@ export default function CheckoutMainContent( {
 		hasDomainRegistration( responseCart ) || hasTransferProduct( responseCart );
 	const isGSuiteInCart = hasGoogleApps( responseCart );
 	const isWpcomGiftCheckout = hasWpcomGiftProduct( responseCart );
-	const giftSubtitle = isWpcomGiftCheckout
-		? translate( 'You’re giving a year of %(planName)s. One payment, no renewals.', {
-				args: {
-					planName:
-						responseCart.products.find( ( product ) => product.extra.isWpcomGiftSitelessCheckout )
-							?.product_name ?? '',
-				},
-			} )
-		: undefined;
+	const giftSubtitle =
+		isWpcomGiftCheckout && ! isInitialCartLoading
+			? translate( 'You’re giving a year of %(planName)s. One payment, no renewals.', {
+					args: {
+						planName:
+							responseCart.products.find( ( product ) => product.extra.isWpcomGiftSitelessCheckout )
+								?.product_name ?? '',
+					},
+				} )
+			: undefined;
 
 	const contactDetailsType = getContactDetailsType( responseCart );
 
@@ -579,6 +583,8 @@ export default function CheckoutMainContent( {
 	// shopper has not seen. This is not form status, because `LOADING` replaces the
 	// whole step group (unmounting the contact form doing the prefill).
 	const [ isContactPrefillPending, setIsContactPrefillPending ] = useState( false );
+
+	const [ shouldShowGiftDetailsErrors, setShouldShowGiftDetailsErrors ] = useState( false );
 
 	// The "Summary" view is displayed in the sidebar at desktop (wide) widths
 	// and before the first step at mobile (smaller) widths. At smaller widths it
@@ -919,6 +925,39 @@ export default function CheckoutMainContent( {
 								/>
 							}
 							formStatus={ formStatus }
+						/>
+					) }
+
+					{ isWpcomGiftCheckout && (
+						<CheckoutStep
+							className="checkout-gift-details-step"
+							stepId="gift-details"
+							onPageLoadError={ onPageLoadError }
+							isCompleteCallback={ () => {
+								const details = wpcomGiftDetailsStore.get();
+								const errors = getWpcomGiftDetailsErrors( details, translate );
+								const isValid = Object.keys( errors ).length === 0;
+								if ( ! isValid && shouldShowContactDetailsValidationErrorsRef.current ) {
+									setShouldShowGiftDetailsErrors( true );
+								}
+								if ( isValid && isLoggedOutCart ) {
+									contactDetailsActions.prefillEmail( details.buyerEmail.trim() );
+								}
+								return isValid;
+							} }
+							activeStepContent={
+								<WpcomGiftDetailsForm shouldShowErrors={ shouldShowGiftDetailsErrors } />
+							}
+							completeStepContent={ <WpcomGiftDetailsSummary /> }
+							titleContent={ String( translate( 'Gift details' ) ) }
+							editButtonText={ String( translate( 'Edit' ) ) }
+							editButtonAriaLabel={ String( translate( 'Edit the gift details' ) ) }
+							nextStepButtonText={ String( translate( 'Continue' ) ) }
+							nextStepButtonAriaLabel={ String(
+								translate( 'Continue with the entered gift details' )
+							) }
+							validatingButtonText={ validatingButtonText }
+							validatingButtonAriaLabel={ validatingButtonText }
 						/>
 					) }
 

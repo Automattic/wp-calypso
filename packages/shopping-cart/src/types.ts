@@ -972,6 +972,11 @@ export interface ResponseCartProductExtra {
 	 */
 	isStudioSitelessCheckout?: boolean;
 	isWpcomGiftSitelessCheckout?: boolean;
+	gift_buyer_name?: string;
+	gift_buyer_email?: string;
+	gift_recipient_name?: string;
+	gift_recipient_email?: string;
+	gift_message?: string;
 	isA4ASitelessCheckout?: boolean;
 	isA4ADevSiteCheckout?: boolean;
 	referral_id?: number;
