@@ -99,7 +99,7 @@ const EDITOR = { can_buy_credits: false, can_upgrade: false };
 const UPGRADE_URL =
 	'https://wordpress.com/plans/123?source=wp_ai_credits&ai_session_id=image-studio-session';
 const ADD_CREDITS_URL =
-	'https://wordpress.com/checkout/123/ai-credits-lifetime:-q-100000?source=wp_ai_credits&ai_session_id=image-studio-session&redirect_to=https%3A%2F%2Fwordpress.com%2Fhome%2F123&cancel_to=https%3A%2F%2Fwordpress.com%2Fhome%2F123';
+	'https://wordpress.com/checkout/123/ai-credits-lifetime:-q-100000?source=wp_ai_credits&ai_session_id=image-studio-session&redirect_to=https%3A%2F%2Fwordpress.com%2Fhome%2F123%3Fai-open%3Dtrue&cancel_to=https%3A%2F%2Fwordpress.com%2Fhome%2F123%3Fai-open%3Dtrue';
 /** The purchase link; the meter and the notice each add a click handler that records the click. */
 const upgradeButton = {
 	label: 'Upgrade',
@@ -392,8 +392,7 @@ describe( 'useAiCredits', () => {
 	} );
 
 	describe( 'return address', () => {
-		const POST_RETURN = 'https://wordpress.com/post/123/42';
-		const HOME_RETURN = 'https://wordpress.com/home/123';
+		const POST_RETURN = 'https://wordpress.com/post/123/42?ai-open=true';
 		const returnsOf = ( href = '' ) => {
 			const { searchParams } = new URL( href );
 			return {
@@ -412,7 +411,7 @@ describe( 'useAiCredits', () => {
 		it.each( [
 			{ where: 'the open post on a Simple site', siteType: 'simple', returnUrl: POST_RETURN },
 			{ where: 'the open post on a site named wpcom', siteType: 'wpcom', returnUrl: POST_RETURN },
-			{ where: 'home on an Atomic site', siteType: 'atomic', returnUrl: HOME_RETURN },
+			{ where: 'the open post on an Atomic site', siteType: 'atomic', returnUrl: POST_RETURN },
 		] as const )( 'returns Add credits to $where', async ( { siteType, returnUrl } ) => {
 			window.imageStudioData = { blogId: BLOG_ID, siteType };
 			respondWith( { ai_credits: planSnapshot( 0, { plan_tier: 'business' } ), ...PLAN_BUYER } );

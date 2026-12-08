@@ -1,6 +1,7 @@
 import { __, sprintf } from '@wordpress/i18n';
-import { ORCHESTRATOR_AGENT_ID, ORCHESTRATOR_AGENT_URL } from '../constants';
+import { OPEN_CHAT_URL_PARAM, ORCHESTRATOR_AGENT_ID, ORCHESTRATOR_AGENT_URL } from '../constants';
 import { getActiveSessionId } from './agent-session';
+import { CALYPSO_HOSTS } from './session-handoff';
 import type { CreditsPlanTier, CreditsStatus } from './credits';
 import type { UseAgentChatConfig } from '@automattic/agenttic-client';
 import type { AgentsManagerSite } from '@automattic/data-stores';
@@ -285,13 +286,49 @@ const CREDITS_PURCHASE_KIND_BY_TIER: Record< CreditsPlanTier, CreditsPurchaseKin
 	commerce: 'top_up',
 };
 
-// Copied from `getWPComRedirectToURL` in Jetpack's projects/js-packages/ai-client/src/hooks/use-ai-checkout/index.ts.
-function getCreditsReturnUrl( siteFragment: string, isSimpleSite: boolean ): string {
-	const postId = new URLSearchParams( window.location.search ).get( 'post' );
-	if ( isSimpleSite && postId !== null ) {
-		return `https://wordpress.com/post/${ siteFragment }/${ encodeURIComponent( postId ) }`;
+/** The address with the chat open on arrival, without checkout's `plan_upgraded`, which would show Jetpack's upgrade notice again. */
+function getReturnUrl( href: string ): string {
+	const url = new URL( href );
+	url.searchParams.delete( 'plan_upgraded' );
+	url.searchParams.set( OPEN_CHAT_URL_PARAM, 'true' );
+	return url.href;
+}
+
+/** The Calypso route that opens the same editor in wp-admin, or else the site's home. */
+function getCalypsoReturnUrl( siteFragment: string, page: URL ): string {
+	const postId = page.searchParams.get( 'post' );
+	if ( postId !== null ) {
+		return getReturnUrl(
+			`https://wordpress.com/post/${ siteFragment }/${ encodeURIComponent( postId ) }`
+		);
 	}
-	return `https://wordpress.com/home/${ siteFragment }`;
+	if ( page.pathname.endsWith( '/wp-admin/site-editor.php' ) ) {
+		return getReturnUrl( `https://wordpress.com/site-editor/${ siteFragment }${ page.search }` );
+	}
+	return getReturnUrl( `https://wordpress.com/home/${ siteFragment }` );
+}
+
+/**
+ * Returns checkout to the page Add credits was clicked on. `cancel_to` takes only Calypso and
+ * Dashboard pages, while `checkoutBackUrl` and `redirect_to` also take the site's own host, so a
+ * wp-admin page elsewhere, or a site given by ID, returns through Calypso.
+ */
+function getCreditsReturnQuery(
+	site: string | number,
+	siteFragment: string
+): { redirect_to: string; cancel_to: string; checkoutBackUrl?: string } {
+	const page = new URL( window.location.href );
+	if ( CALYPSO_HOSTS.includes( page.hostname ) ) {
+		const returnUrl = getReturnUrl( page.href );
+		return { redirect_to: returnUrl, cancel_to: returnUrl };
+	}
+
+	const calypsoReturnUrl = getCalypsoReturnUrl( siteFragment, page );
+	if ( page.hostname === site && page.pathname.startsWith( '/wp-admin/' ) ) {
+		const returnUrl = getReturnUrl( page.href );
+		return { redirect_to: returnUrl, cancel_to: calypsoReturnUrl, checkoutBackUrl: returnUrl };
+	}
+	return { redirect_to: calypsoReturnUrl, cancel_to: calypsoReturnUrl };
 }
 
 /** An empty ID, or the Tracks standard's `none` for a missing one, names no session. */
@@ -302,16 +339,13 @@ function getAiSessionQuery( aiSessionId?: string ): { ai_session_id?: string } {
 /** The checkout for one credits pack, which any site can buy whatever its plan. */
 export function getTopUpPurchaseLink(
 	site: string | number,
-	isSimpleSite: boolean,
 	aiSessionId?: string
 ): CreditsPurchaseLink {
 	const siteFragment = encodeURIComponent( site );
-	const returnUrl = getCreditsReturnUrl( siteFragment, isSimpleSite );
 	const query = new URLSearchParams( {
 		source: CREDITS_UPGRADE_SOURCE,
 		...getAiSessionQuery( aiSessionId ),
-		redirect_to: returnUrl,
-		cancel_to: returnUrl,
+		...getCreditsReturnQuery( site, siteFragment ),
 	} );
 	return {
 		kind: 'top_up',
@@ -322,13 +356,12 @@ export function getTopUpPurchaseLink(
 /**
  * The plans page or the credits pack checkout, by the site's plan. Calypso's
  * plans and checkout routes take the site's domain or its ID. Add credits returns to
- * the post open in a Simple site's editor, or else the site's home. Pass the
+ * the page it was clicked on, with the chat open. Pass the
  * `ai_session_id` the chat's click event sends, so checkout can save it on the purchase.
  */
 export function getCreditsPurchaseLink(
 	status: CreditsStatus,
 	site: string | number,
-	isSimpleSite: boolean,
 	aiSessionId?: string
 ): CreditsPurchaseLink | undefined {
 	const kind = status.planTier && CREDITS_PURCHASE_KIND_BY_TIER[ status.planTier ];
@@ -347,7 +380,7 @@ export function getCreditsPurchaseLink(
 		return { kind, url: `https://wordpress.com/plans/${ encodeURIComponent( site ) }?${ query }` };
 	}
 
-	return getTopUpPurchaseLink( site, isSimpleSite, aiSessionId );
+	return getTopUpPurchaseLink( site, aiSessionId );
 }
 
 /** The site's domain when it is the one the authenticated balance belongs to. */
@@ -376,14 +409,7 @@ export function getLiveCreditsPurchaseLink(
 	site?: AgentsManagerSite | null
 ): CreditsPurchaseLink | undefined {
 	const domain = getLiveCreditsSiteDomain( siteId, site );
-	return domain
-		? getCreditsPurchaseLink(
-				status,
-				domain,
-				window._currentSiteType === 'simple',
-				getActiveSessionId()
-			)
-		: undefined;
+	return domain ? getCreditsPurchaseLink( status, domain, getActiveSessionId() ) : undefined;
 }
 
 /** The credits pack checkout, bound to the balance's site as `getLiveCreditsPurchaseLink()` is. */
@@ -392,7 +418,5 @@ export function getLiveCreditsTopUpLink(
 	site?: AgentsManagerSite | null
 ): CreditsPurchaseLink | undefined {
 	const domain = getLiveCreditsSiteDomain( siteId, site );
-	return domain
-		? getTopUpPurchaseLink( domain, window._currentSiteType === 'simple', getActiveSessionId() )
-		: undefined;
+	return domain ? getTopUpPurchaseLink( domain, getActiveSessionId() ) : undefined;
 }

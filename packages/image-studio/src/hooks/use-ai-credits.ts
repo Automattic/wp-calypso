@@ -99,11 +99,10 @@ function getSitePurchaseOptions(
 	blogId: number,
 	access: CreditsAccess | undefined
 ) {
-	const isSimpleSite = getImageStudioSiteType() === 'simple';
 	const sessionId = getSessionId();
 	return getCreditsPurchaseOptions(
-		getCreditsPurchaseLink( status, blogId, isSimpleSite, sessionId ),
-		getTopUpPurchaseLink( blogId, isSimpleSite, sessionId ),
+		getCreditsPurchaseLink( status, blogId, sessionId ),
+		getTopUpPurchaseLink( blogId, sessionId ),
 		access
 	);
 }
