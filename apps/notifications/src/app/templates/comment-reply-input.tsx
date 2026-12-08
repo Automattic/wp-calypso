@@ -16,10 +16,11 @@ import { bumpStat } from '../../panel/rest-client/bump-stat';
 import { wpcom } from '../../panel/rest-client/wpcom';
 import actions from '../../panel/state/actions';
 import Suggestions from '../../panel/suggestions';
+import { getReplyAfterPaste } from '../../shared/paste-links';
 import { useAppContext } from '../context';
 import HotkeyContainer from './container-hotkey';
 import type { Note } from '../types';
-import type { FormEvent } from 'react';
+import type { ClipboardEvent, FormEvent } from 'react';
 
 const debug = debugModule( 'notifications:reply' );
 
@@ -146,6 +147,19 @@ const CommentReplyInput = ( { note, defaultValue }: { note: Note; defaultValue: 
 		}
 	};
 
+	const handlePaste = ( event: ClipboardEvent< HTMLTextAreaElement > ) => {
+		const reply = getReplyAfterPaste( event );
+		if ( ! reply ) {
+			return;
+		}
+
+		event.preventDefault();
+		handleChange( reply.value );
+
+		const element = event.currentTarget;
+		setTimeout( () => element.setSelectionRange( reply.caret, reply.caret ), 0 );
+	};
+
 	const handleFocus = () => {
 		dispatch( actions.ui.disableKeyboardShortcuts() );
 	};
@@ -221,6 +235,7 @@ const CommentReplyInput = ( { note, defaultValue }: { note: Note; defaultValue: 
 							onFocus={ handleFocus }
 							onBlur={ handleBlur }
 							onChange={ handleChange }
+							onPaste={ handlePaste }
 						/>
 						<IconButton
 							ref={ submitButtonRef }
