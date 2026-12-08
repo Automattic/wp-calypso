@@ -138,6 +138,8 @@ function PreviewScene( {
 	const connected = useRef( false );
 	const loader = useRef< ReturnType< typeof createPreviewAssetLoader > | null >( null );
 	const documents = useRef( new Map< string, DocumentPacket >() );
+	// The epoch of the last page each route showed with real content.
+	const meaningfulEpochs = useRef( new Map< string, string >() );
 	const pendingAssets = useRef( new Map< string, LoadedPreviewAsset >() );
 	const sentAssets = useRef( new Set< string >() );
 	const loadingAssets = useRef( new Set< string >() );
@@ -237,6 +239,17 @@ function PreviewScene( {
 			if ( references.current.get( reference.route )?.epoch !== reference.epoch ) {
 				return;
 			}
+			// Direct can send a page with less than it showed before, such as an
+			// oversized page the Engine leaves out. Keep what was shown instead.
+			if ( document.meaningful ) {
+				meaningfulEpochs.current.set( reference.route, reference.epoch );
+			} else if (
+				isDirect &&
+				! ready &&
+				meaningfulEpochs.current.get( reference.route ) === reference.epoch
+			) {
+				return;
+			}
 			const old = documents.current.get( reference.route );
 			if (
 				old?.html === document.html &&
@@ -257,7 +270,7 @@ function PreviewScene( {
 			documents.current.set( reference.route, packet );
 			post( 'render', packet );
 		},
-		[ post ]
+		[ isDirect, post ]
 	);
 	// The runtime takes ownership of the bytes it is sent, so a copy is kept first.
 	const captureImage = useCallback( ( source: string, loaded: LoadedPreviewAsset ) => {

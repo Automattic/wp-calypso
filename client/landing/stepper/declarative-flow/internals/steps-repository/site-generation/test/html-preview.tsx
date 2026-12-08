@@ -1102,3 +1102,89 @@ it( 'waits for fetched readiness and refetches when ready changes without an HTM
 	} );
 	await waitFor( () => expect( result.current.ready ).toBe( true ) );
 } );
+
+describe( 'a page that loses its content', () => {
+	const full =
+		'<html><body><main class="site"><section id="welcome"><h1>A real homepage</h1><p>Enough actual content for a meaningful homepage preview.</p></section></main></body></html>';
+	const omitted = '<html><body>Preview omitted: HTML was 300000 bytes.</body></html>';
+
+	async function renders( mode: string, next: { html: string; ready?: boolean } ) {
+		const port = {
+			onmessage: null as ( ( event: MessageEvent ) => void ) | null,
+			postMessage: vi.fn(),
+			start: vi.fn(),
+			close: vi.fn(),
+		};
+		const previousChannel = global.MessageChannel;
+		global.MessageChannel = class {
+			port1 = port;
+			port2 = {};
+		} as unknown as typeof MessageChannel;
+		const contentWindow = vi
+			.spyOn( HTMLIFrameElement.prototype, 'contentWindow', 'get' )
+			.mockReturnValue( { postMessage: vi.fn() } as unknown as Window );
+		global.fetch = vi
+			.fn()
+			.mockResolvedValueOnce( { ok: true, json: async () => ( { ...payload, html: full } ) } )
+			.mockResolvedValue( { ok: true, json: async () => ( { ...payload, ...next } ) } );
+		const view = ( documentId: string ) => ( {
+			...stream,
+			info: { ...stream.info, graph: 'dsl', mode },
+			state: { ...stream.state, previews: { '/': { ...reference, documentId } } },
+		} );
+		const { rerender, unmount } = render(
+			<BuildHtmlPreview
+				stream={ view( 'a'.repeat( 64 ) ) }
+				isActive
+				isGenerating
+				isComplete={ false }
+			/>
+		);
+		const iframe = await screen.findByTitle( 'Site preview' );
+		const channel = new DOMParser()
+			.parseFromString( iframe.getAttribute( 'srcdoc' )!, 'text/html' )
+			.querySelector( 'script' )!.dataset.channel!;
+		act( () => iframe.dispatchEvent( new Event( 'load' ) ) );
+		await act( async () =>
+			port.onmessage?.( new MessageEvent( 'message', { data: { v: 1, channel, type: 'ready' } } ) )
+		);
+		const rendered = () =>
+			port.postMessage.mock.calls
+				.map( ( [ message ] ) => message )
+				.filter( ( message ) => message.type === 'render' );
+		await waitFor( () => expect( rendered() ).toHaveLength( 1 ) );
+		rerender(
+			<BuildHtmlPreview
+				stream={ view( 'b'.repeat( 64 ) ) }
+				isActive
+				isGenerating
+				isComplete={ false }
+			/>
+		);
+		await waitFor( () => expect( global.fetch ).toHaveBeenCalledTimes( 2 ) );
+		await act( async () => {} );
+		const result = rendered().map( ( message ) => message.html as string );
+		unmount();
+		contentWindow.mockRestore();
+		global.MessageChannel = previousChannel;
+		return result;
+	}
+
+	it( 'keeps a Direct page that showed content when its next revision has none', async () => {
+		const result = await renders( 'direct', { html: omitted } );
+		expect( result ).toHaveLength( 1 );
+		expect( result[ 0 ] ).toContain( 'A real homepage' );
+	} );
+
+	it( 'shows a Direct page without content once it is ready', async () => {
+		const result = await renders( 'direct', { html: omitted, ready: true } );
+		expect( result ).toHaveLength( 2 );
+		expect( result[ 1 ] ).toContain( 'Preview omitted' );
+	} );
+
+	it( 'shows every Fast revision, with or without content', async () => {
+		const result = await renders( 'fast', { html: omitted } );
+		expect( result ).toHaveLength( 2 );
+		expect( result[ 1 ] ).toContain( 'Preview omitted' );
+	} );
+} );
