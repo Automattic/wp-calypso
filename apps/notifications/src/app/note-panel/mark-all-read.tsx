@@ -29,6 +29,10 @@ export const UNREAD_IDS_LIMIT = 200;
 // About two screens of rows. Above it, most of what's marked hasn't been seen, so the link asks first.
 export const CONFIRM_ABOVE = 20;
 
+// Each link's count, to list the unread notes again after any of them marks them all as read. The
+// Dashboard can show the panel's link over the page's.
+const unreadCounts = new Set< () => Promise< void > >();
+
 const getNewestNoteKey = ( state: unknown ) => {
 	const [ newestNote ] = getAllNotes( state ) as Note[];
 	return newestNote && `${ newestNote.id }:${ newestNote.timestamp }`;
@@ -77,6 +81,13 @@ function useUnreadCount() {
 		}
 	}, [ newestNoteKey, refresh ] );
 
+	useEffect( () => {
+		unreadCounts.add( refresh );
+		return () => {
+			unreadCounts.delete( refresh );
+		};
+	}, [ refresh ] );
+
 	const count = useSelector( ( state ) => {
 		const ids = new Set( unreadIds );
 		( getAllNotes( state ) as Note[] ).forEach( ( note ) => {
@@ -92,7 +103,6 @@ function useUnreadCount() {
 	return {
 		count: newestNoteKey && isCounted ? count : 0,
 		hasMore: countedNoteKey !== newestNoteKey || unreadIds.length >= UNREAD_IDS_LIMIT,
-		refresh,
 	};
 }
 
@@ -108,7 +118,7 @@ type MarkAllAsReadProps = {
 export default function MarkAllAsRead( { onFocusLost }: MarkAllAsReadProps ) {
 	const { client } = useAppContext();
 	const dispatch = useDispatch< ThunkDispatch< unknown, unknown, UnknownAction > >();
-	const { count, hasMore, refresh } = useUnreadCount();
+	const { count, hasMore } = useUnreadCount();
 	const [ isBusy, setIsBusy ] = useState( false );
 	const [ hasError, setHasError ] = useState( false );
 	const [ isConfirming, setIsConfirming ] = useState( false );
@@ -129,7 +139,7 @@ export default function MarkAllAsRead( { onFocusLost }: MarkAllAsReadProps ) {
 
 		const isMarked = await dispatch( markAllRead( client ) );
 		if ( isMarked ) {
-			await refresh();
+			await Promise.all( [ ...unreadCounts ].map( ( refreshCount ) => refreshCount() ) );
 		} else {
 			refocusRef.current = false;
 		}
@@ -175,9 +185,15 @@ export default function MarkAllAsRead( { onFocusLost }: MarkAllAsReadProps ) {
 		cancel();
 	};
 
-	// Esc cancels as it's pressed, so that Enter on Mark all as read during the exit animation does nothing.
 	const handleModalKeyDown = ( event: KeyboardEvent< HTMLDivElement > ) => {
-		if ( event.key === 'Escape' && ! event.defaultPrevented && ! event.nativeEvent.isComposing ) {
+		if ( event.key !== 'Escape' ) {
+			// The panel's shortcuts listen on the window and would act behind the modal. The modal
+			// stops Escape itself, after this.
+			event.stopPropagation();
+			return;
+		}
+		// Esc cancels as it's pressed, so that Enter on Mark all as read during the exit animation does nothing.
+		if ( ! event.defaultPrevented && ! event.nativeEvent.isComposing ) {
 			cancel();
 		}
 	};

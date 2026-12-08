@@ -50,6 +50,11 @@ vi.mock( '../../panel/rest-client', () => ( {
 } ) );
 vi.mock( '../../panel/rest-client/wpcom', () => ( {
 	init: vi.fn(),
+	// More unread notes than Mark all as read marks without asking first.
+	listNotes: async () => ( {
+		notes: Array.from( { length: 21 }, ( _, index ) => ( { id: index + 1 } ) ),
+	} ),
+	markAllAsRead: vi.fn( async () => ( { success: true, count: 21 } ) ),
 	markReadStatus: vi.fn(),
 	markPostAsSeen: vi.fn(),
 } ) );
@@ -229,6 +234,23 @@ describe( 'Notifications iframe app', () => {
 	);
 
 	it(
+		'asks first, and marks them all from the modal without closing the panel, when the host turns Mark all as read on',
+		async () => {
+			const user = userEvent.setup();
+			await openPanel( 'view-settings,mark-all-as-read' );
+			const { markAllAsRead } = await import( '../../panel/rest-client/wpcom' );
+
+			await user.click( await screen.findByRole( 'button', { name: 'Mark 21 as read' } ) );
+			const dialog = screen.getByRole( 'dialog' );
+			await user.click( within( dialog ).getByRole( 'button', { name: 'Mark all as read' } ) );
+
+			await waitFor( () => expect( markAllAsRead ).toHaveBeenCalledTimes( 1 ) );
+			expect( host.received ).not.toContain( 'togglePanel' );
+		},
+		TEST_TIMEOUT
+	);
+
+	it(
 		'has neither button when the host names neither feature',
 		async () => {
 			const user = userEvent.setup();
@@ -238,6 +260,9 @@ describe( 'Notifications iframe app', () => {
 
 			expect( screen.queryByRole( 'button', { name: 'Open full view' } ) ).not.toBeInTheDocument();
 			expect( screen.queryByRole( 'button', { name: 'Mark as unread' } ) ).not.toBeInTheDocument();
+			expect(
+				screen.queryByRole( 'button', { name: /^Mark .* as read$/ } )
+			).not.toBeInTheDocument();
 		},
 		TEST_TIMEOUT
 	);

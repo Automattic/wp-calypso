@@ -275,6 +275,28 @@ describe( 'MarkAllAsRead', () => {
 		await waitFor( () => expect( onFocusLost ).toHaveBeenCalledTimes( 1 ) );
 	} );
 
+	// The Dashboard can show the panel's link over the page's.
+	it( 'counts again in every link once one of them marks everything as read', async () => {
+		const user = userEvent.setup();
+		serverUnreadIds = range( 12 );
+		store.dispatch( actions.notes.addNotes( [ makeNote( 1 ), makeNote( 2 ) ] ) );
+		render(
+			<Provider store={ store }>
+				<AppProvider client={ client } locale="en">
+					<MarkAllAsRead />
+					<MarkAllAsRead />
+				</AppProvider>
+			</Provider>
+		);
+
+		await waitFor( () =>
+			expect( screen.getAllByRole( 'button', { name: 'Mark 12 as read' } ) ).toHaveLength( 2 )
+		);
+		await user.click( screen.getAllByRole( 'button', { name: 'Mark 12 as read' } )[ 0 ] );
+
+		await waitFor( () => expect( screen.queryByRole( 'button' ) ).not.toBeInTheDocument() );
+	} );
+
 	it( 'cannot be clicked twice while the request is in flight', async () => {
 		const user = userEvent.setup();
 		let finish: ( response: unknown ) => void = () => {};
@@ -388,6 +410,26 @@ describe( 'MarkAllAsRead', () => {
 					has_more: false,
 				}
 			);
+		} );
+
+		it( 'keeps the keys pressed in it from the page’s keyboard shortcuts, except Escape', async () => {
+			const user = userEvent.setup();
+			const keys: string[] = [];
+			const recordKey = ( event: globalThis.KeyboardEvent ) => keys.push( event.key );
+			window.addEventListener( 'keydown', recordKey );
+			renderLink();
+
+			await user.click( await findLink( `Mark ${ count } as read` ) );
+			await user.keyboard( 'ln{ArrowDown}' );
+
+			expect( keys ).toEqual( [] );
+
+			await user.keyboard( '{Escape}' );
+			await waitFor( () => expect( screen.queryByRole( 'dialog' ) ).not.toBeInTheDocument() );
+			await user.keyboard( 'l' );
+
+			window.removeEventListener( 'keydown', recordKey );
+			expect( keys ).toEqual( [ 'l' ] );
 		} );
 
 		it( 'records one cancel when the modal is closed twice', async () => {

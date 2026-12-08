@@ -1,6 +1,7 @@
 import { act, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { vi } from 'vitest';
+import { listNotes } from '../../panel/rest-client/wpcom';
 import { store, init as initState } from '../../panel/state';
 import actions from '../../panel/state/actions';
 import NotificationApp from '../index';
@@ -101,6 +102,7 @@ describe( 'NotificationApp', () => {
 	beforeEach( () => {
 		initState();
 		commentRequests.length = 0;
+		vi.mocked( listNotes ).mockClear();
 	} );
 
 	it( 'closes the open note when the tab changes', async () => {
@@ -263,5 +265,49 @@ describe( 'NotificationApp', () => {
 		await user.click( within( pane ).getByRole( 'button', { name: 'Mark comment as spam' } ) );
 
 		expect( commentRequests ).toEqual( [] );
+	} );
+
+	describe( 'Mark N as read', () => {
+		it.each( [
+			[ 'shows', true ],
+			[ 'leaves out', false ],
+		] )( '%s the link under the tabs as the host says', async ( _, isMarkAllAsReadEnabled ) => {
+			store.dispatch( actions.notes.addNotes( [ makeNote( 801, 'First comment' ) ] ) );
+			store.dispatch( actions.ui.loadedNotes() );
+			render( <NotificationApp wpcom={ {} } isMarkAllAsReadEnabled={ isMarkAllAsReadEnabled } /> );
+
+			await screen.findByRole( 'button', { name: 'First comment' } );
+			const link = await screen
+				.findByRole( 'button', { name: 'Mark 1 as read' } )
+				.catch( () => null );
+
+			expect( !! link ).toBe( isMarkAllAsReadEnabled );
+			expect( listNotes ).toHaveBeenCalledTimes( isMarkAllAsReadEnabled ? 1 : 0 );
+		} );
+
+		it( 'turns the panel’s shortcuts off while it asks first', async () => {
+			const user = userEvent.setup();
+			const ids = Array.from( { length: 21 }, ( _, index ) => 801 + index );
+			vi.mocked( listNotes ).mockResolvedValueOnce( { notes: ids.map( ( id ) => ( { id } ) ) } );
+			store.dispatch( actions.notes.addNotes( [ makeNote( 801, 'First comment' ) ] ) );
+			store.dispatch( actions.ui.loadedNotes() );
+			render( <NotificationApp wpcom={ {} } isMarkAllAsReadEnabled /> );
+
+			await user.click( await screen.findByRole( 'button', { name: 'Mark 21 as read' } ) );
+			const dialog = screen.getByRole( 'dialog' );
+			await user.keyboard( 'l' );
+			await user.keyboard( 'n' );
+
+			// The modal hides the rest of the page from assistive technology.
+			expect(
+				screen.getByRole( 'tab', { name: 'All', selected: true, hidden: true } )
+			).toBeInTheDocument();
+			expect( dialog ).toBeInTheDocument();
+
+			await user.click( within( dialog ).getByRole( 'button', { name: 'Cancel' } ) );
+			await user.keyboard( 'l' );
+
+			expect( screen.getByRole( 'tab', { name: 'Likes', selected: true } ) ).toBeVisible();
+		} );
 	} );
 } );
