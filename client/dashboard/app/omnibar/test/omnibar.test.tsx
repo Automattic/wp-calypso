@@ -650,4 +650,21 @@ describe( '<Omnibar>', () => {
 		await waitFor( () => expect( screen.queryByRole( 'menu' ) ).not.toBeInTheDocument() );
 		expect( field ).toHaveFocus();
 	} );
+
+	test( 'leaves the page clickable while the pointer rests on a menu', async () => {
+		// Some clicks don't move the pointer first, such as those of E2E tests and voice control.
+		const user = userEvent.setup( { skipHover: true } );
+		mockAdminBar( '/dashboard/admin-bar', dashboardAdminBarNodes );
+		const pageButton = document.body.appendChild( document.createElement( 'button' ) );
+		const onClick = vi.fn();
+		pageButton.addEventListener( 'click', onClick );
+		onTestFinished( () => pageButton.remove() );
+		renderOmnibar();
+
+		await user.hover( await screen.findByRole( 'button', { name: 'Howdy, Test User' } ) );
+		expect( await screen.findByRole( 'menu' ) ).toBeVisible();
+		await user.click( pageButton );
+
+		expect( onClick ).toHaveBeenCalledTimes( 1 );
+	} );
 } );

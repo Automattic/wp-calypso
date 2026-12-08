@@ -11,6 +11,15 @@ import './omnibar-menu.scss';
  */
 const AreItemsTabbableContext = createContext( false );
 
+/** Lets the pointer cut the corner between a trigger and its menu. */
+const HOVER_CLOSE_DELAY = 150;
+
+/**
+ * The last focused element outside the menus. They share it, because the pointer can move the
+ * focus from one menu to the next.
+ */
+let focusBeforeMenus: HTMLElement | null = null;
+
 function useOnView( onView?: () => void ) {
 	const hasViewed = useRef( false );
 
@@ -127,9 +136,12 @@ export function OmnibarMenu( { node, className }: { node: OmnibarNode; className
 		.filter( Boolean )
 		.join( ' ' );
 	const pressedWithRef = useRef< string >( undefined );
-	const focusBeforeHoverRef = useRef< HTMLElement | null >( null );
+	const closeTimeoutRef = useRef< ReturnType< typeof setTimeout > >( undefined );
 	const popupRef = useRef< HTMLDivElement >( null );
+	const [ isOpen, setIsOpen ] = useState( false );
 	const [ isOpenedByHover, setIsOpenedByHover ] = useState( false );
+
+	useEffect( () => () => clearTimeout( closeTimeoutRef.current ), [] );
 
 	if ( ! node.children?.length ) {
 		const isLink = !! node.href && ! node.disabled;
@@ -169,29 +181,62 @@ export function OmnibarMenu( { node, className }: { node: OmnibarNode; className
 		}
 	};
 
+	// The trigger's `openOnHover` would make the rest of the page ignore the pointer until it moves
+	// off the menu, so clicks that don't move it first would fail.
+	const handleTriggerPointerEnter = ( event: React.PointerEvent ) => {
+		if ( event.pointerType !== 'mouse' ) {
+			return;
+		}
+		clearTimeout( closeTimeoutRef.current );
+		if ( ! isOpen ) {
+			setIsOpenedByHover( true );
+			setIsOpen( true );
+		}
+	};
+
+	const handlePointerLeave = ( event: React.PointerEvent ) => {
+		if ( event.pointerType === 'mouse' ) {
+			clearTimeout( closeTimeoutRef.current );
+			closeTimeoutRef.current = setTimeout( () => setIsOpen( false ), HOVER_CLOSE_DELAY );
+		}
+	};
+
+	const handlePopupFocus = ( { relatedTarget }: React.FocusEvent ) => {
+		if ( ! relatedTarget?.closest( '[role="menu"]' ) ) {
+			focusBeforeMenus = relatedTarget as HTMLElement | null;
+		}
+	};
+
+	// A menu takes the focus even when it opens on hover. Give it back, unless it has moved on. The
+	// body has the focus if the menu is already gone.
+	const getFinalFocus = () => {
+		if ( ! isOpenedByHover ) {
+			return true;
+		}
+		const { activeElement, body } = document;
+		const isFocusInMenu = activeElement === body || popupRef.current?.contains( activeElement );
+		return ( isFocusInMenu && focusBeforeMenus ) || false;
+	};
+
 	return (
 		<Menu.Root
 			modal={ false }
+			open={ isOpen }
 			onOpenChange={ ( open, { reason } ) => {
-				if ( ! open ) {
+				// A mouse closes the menu by leaving it.
+				if ( ! open && reason === 'trigger-press' && pressedWithRef.current === 'mouse' ) {
 					return;
 				}
-				const isHover = reason === 'trigger-hover';
-				setIsOpenedByHover( isHover );
-				focusBeforeHoverRef.current = isHover ? ( document.activeElement as HTMLElement ) : null;
-			} }
-			onOpenChangeComplete={ ( open ) => {
-				// Opening the menu moved the focus into it, and it doesn't return it after a hover.
-				const { activeElement, body } = document;
-				if ( ! open && ( activeElement === body || popupRef.current?.contains( activeElement ) ) ) {
-					focusBeforeHoverRef.current?.focus( { preventScroll: true } );
+				if ( open ) {
+					setIsOpenedByHover( false );
 				}
+				setIsOpen( open );
 			} }
 		>
 			<Menu.Trigger
-				openOnHover
-				delay={ 0 }
 				nativeButton={ ! node.href }
+				onPointerEnter={ handleTriggerPointerEnter }
+				onPointerLeave={ handlePointerLeave }
 				onPointerDown={ ( event ) => {
 					pressedWithRef.current = event.pointerType;
 				} }
@@ -216,6 +261,10 @@ export function OmnibarMenu( { node, className }: { node: OmnibarNode; className
 			/>
 			<Menu.Popup
 				ref={ popupRef }
+				finalFocus={ getFinalFocus }
+				onFocus={ handlePopupFocus }
+				onPointerEnter={ () => clearTimeout( closeTimeoutRef.current ) }
+				onPointerLeave={ handlePointerLeave }
 				className="omnibar__popover"
 				width="content"
 				positioner={ <Menu.Positioner sideOffset={ 0 } collisionPadding={ 0 } /> }
