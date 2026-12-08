@@ -9,7 +9,7 @@ import {
 	mockUserSettings,
 	renderRoute,
 } from '../../../../../../../test-utils/render-route';
-import '../../../../../../../../../me/billing-purchases/change-payment-method';
+import '..';
 
 // The screen loads Stripe.js, which jsdom would otherwise try to load from js.stripe.com.
 vi.mock( '@stripe/stripe-js', () => ( { loadStripe: vi.fn( async () => null ) } ) );

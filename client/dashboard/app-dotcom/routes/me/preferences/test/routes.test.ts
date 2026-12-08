@@ -4,7 +4,7 @@
 
 import { screen } from '@testing-library/react';
 import { mockPreferences, mockUserSettings, renderRoute } from '../../../test-utils/render-route';
-import '../../../../../me/preferences';
+import '..';
 
 describe( '/me/preferences', () => {
 	beforeEach( () => {
