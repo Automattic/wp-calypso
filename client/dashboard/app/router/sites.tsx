@@ -61,15 +61,11 @@ import {
 	prefetchApmAccess,
 } from '../../sites/apm/utils/backend-access';
 import { validateDeploymentsSearch } from '../../sites/deployments/utils/deployments-search';
-import {
-	canManageSite,
-	canSwitchWordPressVersion,
-	canTransferSite,
-	canViewHundredYearPlanSettings,
-	isSiteMember,
-} from '../../sites/features';
+import { canViewHundredYearPlanSettings } from '../../sites/hundred-year-plan/utils';
 import { VALUES_SEVERITY } from '../../sites/logs/dataviews/constants';
 import { validatePerformanceFrontendSearch } from '../../sites/performance/frontend-search';
+import { canTransferSite } from '../../sites/site-actions/utils';
+import { canSwitchWordPressVersion } from '../../sites/wordpress-version/utils';
 import { validateDataViewsSearch } from '../../utils/dataviews-search';
 import { validateDateRangeSearch } from '../../utils/date-range-search';
 import {
@@ -83,7 +79,7 @@ import {
 } from '../../utils/site-features';
 import { isInJetpackCriticalErrorState } from '../../utils/site-jetpack-critical-error';
 import { getSiteDisplayName } from '../../utils/site-name';
-import { SitePermissionError } from '../../utils/site-permissions';
+import { canManageSite, isSiteMember, SitePermissionError } from '../../utils/site-permissions';
 import {
 	getSiteMigrationState,
 	isAssistedWordPressMigration,

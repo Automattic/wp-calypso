@@ -95,12 +95,10 @@ import {
 	prefetchApmAccess,
 } from '../../sites/apm/utils/backend-access';
 import { validateDeploymentsSearch } from '../../sites/deployments/utils/deployments-search';
-import {
-	canSwitchWordPressVersion,
-	canTransferSite,
-	canViewHundredYearPlanSettings,
-} from '../../sites/features';
+import { canViewHundredYearPlanSettings } from '../../sites/hundred-year-plan/utils';
 import { validatePerformanceFrontendSearch } from '../../sites/performance/frontend-search';
+import { canTransferSite } from '../../sites/site-actions/utils';
+import { canSwitchWordPressVersion } from '../../sites/wordpress-version/utils';
 import { validateDateRangeSearch } from '../../utils/date-range-search';
 import { a4aLink } from '../../utils/link';
 import { hasHostingFeature, hasPlanFeature } from '../../utils/site-features';
