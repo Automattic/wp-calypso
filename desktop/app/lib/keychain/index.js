@@ -1,15 +1,16 @@
-const { safeStorage } = require( 'electron' );
-const ElectronStore = require( 'electron-store' );
+import { safeStorage } from 'electron';
+import ElectronStore from 'electron-store';
 
 const keychainService = 'WordPress.com';
-const encoding = 'utf8';
+// Encrypted bytes aren't valid UTF-8, so they're stored as base64 to survive the JSON file.
+const encoding = 'base64';
 
 const store = new ElectronStore( {
 	name: keychainService,
 	watch: true,
 } );
 
-async function write( key, value ) {
+export async function write( key, value ) {
 	if ( ! safeStorage.isEncryptionAvailable() ) {
 		throw new Error( 'Encryption is not avaialble.' );
 	}
@@ -18,7 +19,7 @@ async function write( key, value ) {
 	store.set( key, buffer.toString( encoding ) );
 }
 
-async function read( key ) {
+export async function read( key ) {
 	if ( store.has( key ) ) {
 		const buffer = store.get( key );
 		return safeStorage.decryptString( Buffer.from( buffer, encoding ) );
@@ -26,11 +27,11 @@ async function read( key ) {
 	throw new Error( 'Requested value not found.' );
 }
 
-async function clear() {
+export async function clear() {
 	store.clear();
 }
 
-module.exports = {
+export default {
 	clear,
 	write,
 	read,
