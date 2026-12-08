@@ -4,13 +4,14 @@ import { RouterProvider, createMemoryHistory, createRouter } from '@tanstack/rea
 import { render } from '@testing-library/react';
 import nock from 'nock';
 import { beforeEach, vi } from 'vitest';
+import { ColorSchemeProvider } from 'calypso/lib/color-scheme/query-provider';
 import { AnalyticsProvider } from '../../../app/analytics';
 import { AUTH_QUERY_KEY, AuthContext } from '../../../app/auth';
 import { APP_CONTEXT_DEFAULT_CONFIG, AppProvider } from '../../../app/context';
 import { createRouteTree } from '../../../app/router';
 import { defaultUser } from '../../../test-utils';
 import type { AppConfig } from '../../../app/context';
-import type { Domain, Site, User } from '@automattic/api-core';
+import type { Domain, Purchase, Site, User, UserSettings } from '@automattic/api-core';
 
 const config: AppConfig = {
 	...APP_CONTEXT_DEFAULT_CONFIG,
@@ -20,6 +21,14 @@ const config: AppConfig = {
 		domains: true,
 		plugins: true,
 		emails: true,
+		reader: true,
+		me: {
+			billing: { monetizeSubscriptions: true },
+			security: { sshKey: true },
+			apps: true,
+		},
+		colorScheme: true,
+		darkMode: true,
 	},
 };
 
@@ -52,7 +61,9 @@ export async function renderRoute( url: string, { user = defaultUser }: { user?:
 			<AppProvider config={ config }>
 				<AnalyticsProvider client={ { recordTracksEvent: vi.fn(), recordPageView: vi.fn() } }>
 					<AuthContext.Provider value={ { user, logout: vi.fn() } }>
-						<RouterProvider router={ router } />
+						<ColorSchemeProvider enabled={ config.supports.colorScheme }>
+							<RouterProvider router={ router } />
+						</ColorSchemeProvider>
 					</AuthContext.Provider>
 				</AnalyticsProvider>
 			</AppProvider>
@@ -116,4 +127,49 @@ export function mockDomain( domain: Domain = testDomain ) {
 		.get( `/rest/v1.2/domain-details/${ domain.domain }/` )
 		.query( true )
 		.reply( 200, domain );
+}
+
+export function mockUserSettings( settings: Partial< UserSettings > = {} ) {
+	nock( 'https://public-api.wordpress.com' )
+		.persist()
+		.get( '/rest/v1.1/me/settings' )
+		.query( true )
+		.reply( 200, {
+			user_login: defaultUser.username,
+			display_name: 'Test User',
+			user_email: defaultUser.email,
+			language: 'en',
+			...settings,
+		} );
+}
+
+export const testPurchase = {
+	ID: 123,
+	blog_id: testSite.ID,
+	site_slug: testSite.slug,
+	domain: testSite.slug,
+	user_id: defaultUser.ID,
+	product_id: 1003,
+	product_name: 'WordPress.com Premium',
+	product_slug: 'value_bundle',
+	product_type: 'bundle',
+	bill_period_days: 365,
+	is_plan: true,
+	is_cancelable: true,
+	is_removable: true,
+	is_attached_to_holding_site: false,
+	can_disable_auto_renew: true,
+	is_auto_renew_enabled: true,
+	subscription_status: 'active',
+	currency_code: 'USD',
+	expiry_date: '2027-04-06T00:00:00+00:00',
+	expiry_status: 'auto-renewing',
+} as unknown as Purchase;
+
+export function mockPurchase( purchase: Purchase = testPurchase ) {
+	nock( 'https://public-api.wordpress.com' )
+		.persist()
+		.get( `/rest/v1.2/upgrades/${ purchase.ID }` )
+		.query( true )
+		.reply( 200, purchase );
 }
