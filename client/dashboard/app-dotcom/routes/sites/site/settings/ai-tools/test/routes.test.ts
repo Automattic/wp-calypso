@@ -37,7 +37,7 @@ describe( '/sites/$siteSlug/settings/ai-tools', () => {
 	test( 'renders', async () => {
 		mockSite();
 
-		await renderRoute( `/sites/${ testSite.slug }/settings/ai-tools` );
+		renderRoute( `/sites/${ testSite.slug }/settings/ai-tools` );
 
 		expect( await screen.findByRole( 'heading', { name: 'AI tools' } ) ).toBeVisible();
 	} );

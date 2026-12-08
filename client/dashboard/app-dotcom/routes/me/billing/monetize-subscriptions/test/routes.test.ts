@@ -12,7 +12,7 @@ describe( '/me/billing/monetize-subscriptions', () => {
 	} );
 
 	test( 'renders', async () => {
-		await renderRoute( '/me/billing/monetize-subscriptions' );
+		renderRoute( '/me/billing/monetize-subscriptions' );
 
 		expect(
 			await screen.findByRole( 'heading', { name: 'Memberships & donations' } )

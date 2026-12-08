@@ -32,7 +32,7 @@ describe( '/sites/$siteSlug/plans', () => {
 	test( 'renders', async () => {
 		config.enable( 'dashboard/plans' );
 
-		await renderRoute( `/sites/${ testSite.slug }/plans` );
+		renderRoute( `/sites/${ testSite.slug }/plans` );
 
 		expect( await screen.findByRole( 'heading', { name: 'Choose your plan' } ) ).toBeVisible();
 	} );
@@ -41,7 +41,7 @@ describe( '/sites/$siteSlug/plans', () => {
 		mockMediaStorage();
 		config.disable( 'dashboard/plans' );
 
-		const { router } = await renderRoute( `/sites/${ testSite.slug }/plans` );
+		const { router } = renderRoute( `/sites/${ testSite.slug }/plans` );
 
 		await waitFor( () =>
 			expect( router.state.location.pathname ).toBe( `/sites/${ testSite.slug }` )

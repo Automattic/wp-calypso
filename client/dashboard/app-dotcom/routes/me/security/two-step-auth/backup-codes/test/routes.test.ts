@@ -19,7 +19,7 @@ describe( '/me/security/two-step-auth/backup-codes', () => {
 	} );
 
 	test( 'renders', async () => {
-		await renderRoute( '/me/security/two-step-auth/backup-codes' );
+		renderRoute( '/me/security/two-step-auth/backup-codes' );
 
 		expect( await screen.findByRole( 'heading', { name: 'Backup codes' } ) ).toBeVisible();
 	} );

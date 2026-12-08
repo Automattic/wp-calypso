@@ -17,7 +17,7 @@ describe( '/me/preferences/reader', () => {
 	} );
 
 	test( 'renders', async () => {
-		await renderRoute( '/me/preferences/reader' );
+		renderRoute( '/me/preferences/reader' );
 
 		expect( await screen.findByRole( 'heading', { name: 'Reader' } ) ).toBeVisible();
 	} );

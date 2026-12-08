@@ -25,7 +25,7 @@ describe( '/me/notifications/comments', () => {
 	} );
 
 	test( 'renders', async () => {
-		await renderRoute( '/me/notifications/comments' );
+		renderRoute( '/me/notifications/comments' );
 
 		expect( await screen.findByRole( 'heading', { name: 'Comments' } ) ).toBeVisible();
 	} );

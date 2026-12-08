@@ -23,7 +23,7 @@ describe( '/me/preferences/mcp/mcp-sites', () => {
 	} );
 
 	test( 'renders', async () => {
-		await renderRoute( '/me/preferences/mcp/mcp-sites' );
+		renderRoute( '/me/preferences/mcp/mcp-sites' );
 
 		expect(
 			await screen.findByRole( 'heading', { name: 'Manage MCP access by site' } )

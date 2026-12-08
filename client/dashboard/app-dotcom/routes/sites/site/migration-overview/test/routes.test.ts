@@ -25,7 +25,7 @@ describe( '/sites/$siteSlug/migration-overview', () => {
 			site_migration: { migration_status: 'migration-started-diy' },
 		} as unknown as Site );
 
-		await renderRoute( `/sites/${ testSite.slug }/migration-overview` );
+		renderRoute( `/sites/${ testSite.slug }/migration-overview` );
 
 		expect(
 			await screen.findByRole( 'heading', { name: 'Your migration is underway' } )
@@ -36,7 +36,7 @@ describe( '/sites/$siteSlug/migration-overview', () => {
 		mockMediaStorage();
 		mockSite();
 
-		const { router } = await renderRoute( `/sites/${ testSite.slug }/migration-overview` );
+		const { router } = renderRoute( `/sites/${ testSite.slug }/migration-overview` );
 
 		await waitFor( () =>
 			expect( router.state.location.pathname ).toBe( `/sites/${ testSite.slug }` )

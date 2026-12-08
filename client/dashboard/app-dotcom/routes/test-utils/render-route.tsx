@@ -1,7 +1,7 @@
 import { queryClient } from '@automattic/api-queries';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { RouterProvider, createMemoryHistory, createRouter } from '@tanstack/react-router';
-import { act, render } from '@testing-library/react';
+import { render } from '@testing-library/react';
 import nock from 'nock';
 import { beforeEach, vi } from 'vitest';
 import { ColorSchemeProvider } from 'calypso/lib/color-scheme/query-provider';
@@ -46,7 +46,7 @@ beforeEach( () => {
 	queryClient.clear();
 } );
 
-export async function renderRoute( url: string, { user = defaultUser }: { user?: User } = {} ) {
+export function renderRoute( url: string, { user = defaultUser }: { user?: User } = {} ) {
 	queryClient.setQueryData( AUTH_QUERY_KEY, user );
 
 	const router = createRouter( {
@@ -54,23 +54,19 @@ export async function renderRoute( url: string, { user = defaultUser }: { user?:
 		history: createMemoryHistory( { initialEntries: [ url ] } ),
 		context: { config },
 	} );
-	await router.load();
 
-	// The page can suspend on a lazy component or a query, so let it settle before returning.
-	const result = await act( async () =>
-		render(
-			<QueryClientProvider client={ queryClient }>
-				<AppProvider config={ config }>
-					<AnalyticsProvider client={ { recordTracksEvent: vi.fn(), recordPageView: vi.fn() } }>
-						<AuthContext.Provider value={ { user, logout: vi.fn() } }>
-							<ColorSchemeProvider enabled={ config.supports.colorScheme }>
-								<RouterProvider router={ router } />
-							</ColorSchemeProvider>
-						</AuthContext.Provider>
-					</AnalyticsProvider>
-				</AppProvider>
-			</QueryClientProvider>
-		)
+	const result = render(
+		<QueryClientProvider client={ queryClient }>
+			<AppProvider config={ config }>
+				<AnalyticsProvider client={ { recordTracksEvent: vi.fn(), recordPageView: vi.fn() } }>
+					<AuthContext.Provider value={ { user, logout: vi.fn() } }>
+						<ColorSchemeProvider enabled={ config.supports.colorScheme }>
+							<RouterProvider router={ router } />
+						</ColorSchemeProvider>
+					</AuthContext.Provider>
+				</AnalyticsProvider>
+			</AppProvider>
+		</QueryClientProvider>
 	);
 
 	return { ...result, router };

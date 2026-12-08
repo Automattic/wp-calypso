@@ -35,7 +35,7 @@ describe( '/sites/$siteSlug/domains', () => {
 	} );
 
 	test( 'renders', async () => {
-		await renderRoute( `/sites/${ testSite.slug }/domains`, { user } );
+		renderRoute( `/sites/${ testSite.slug }/domains`, { user } );
 
 		expect( await screen.findByRole( 'heading', { name: 'Domains' } ) ).toBeVisible();
 	} );

@@ -19,7 +19,7 @@ describe( '/me/security/two-step-auth/sms', () => {
 	} );
 
 	test( 'renders', async () => {
-		await renderRoute( '/me/security/two-step-auth/sms' );
+		renderRoute( '/me/security/two-step-auth/sms' );
 
 		expect( await screen.findByRole( 'heading', { name: 'Set up using SMS' } ) ).toBeVisible();
 	} );

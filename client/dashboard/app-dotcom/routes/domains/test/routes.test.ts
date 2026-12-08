@@ -22,7 +22,7 @@ describe( '/domains', () => {
 	} );
 
 	test( 'renders', async () => {
-		await renderRoute( '/domains' );
+		renderRoute( '/domains' );
 
 		expect( await screen.findByRole( 'heading', { name: 'Domains' } ) ).toBeVisible();
 	} );

@@ -25,7 +25,7 @@ describe( '/me/security', () => {
 	} );
 
 	test( 'renders', async () => {
-		await renderRoute( '/me/security' );
+		renderRoute( '/me/security' );
 
 		expect( await screen.findByRole( 'heading', { name: 'Security' } ) ).toBeVisible();
 	} );

@@ -17,7 +17,7 @@ describe( '/me/security/connected-apps', () => {
 	} );
 
 	test( 'renders', async () => {
-		await renderRoute( '/me/security/connected-apps' );
+		renderRoute( '/me/security/connected-apps' );
 
 		expect(
 			await screen.findByRole( 'heading', { name: 'Connected applications' } )

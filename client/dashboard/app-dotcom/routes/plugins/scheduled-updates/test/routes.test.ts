@@ -21,7 +21,7 @@ describe( '/plugins/scheduled-updates', () => {
 	} );
 
 	test( 'renders', async () => {
-		await renderRoute( '/plugins/scheduled-updates' );
+		renderRoute( '/plugins/scheduled-updates' );
 
 		expect( await screen.findByRole( 'heading', { name: 'Scheduled updates' } ) ).toBeVisible();
 	} );

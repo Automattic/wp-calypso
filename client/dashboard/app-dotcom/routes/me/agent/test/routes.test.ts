@@ -23,7 +23,7 @@ describe( '/me/agent', () => {
 	} );
 
 	test( 'renders', async () => {
-		await renderRoute( '/me/agent' );
+		renderRoute( '/me/agent' );
 
 		expect( await screen.findByRole( 'heading', { name: 'WordPress Agent' } ) ).toBeVisible();
 	} );

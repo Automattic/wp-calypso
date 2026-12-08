@@ -16,7 +16,7 @@ describe( '/me/billing/payment-methods/add', () => {
 	} );
 
 	test( 'renders', async () => {
-		await renderRoute( '/me/billing/payment-methods/add' );
+		renderRoute( '/me/billing/payment-methods/add' );
 
 		expect( await screen.findByRole( 'heading', { name: 'Add payment method' } ) ).toBeVisible();
 	} );

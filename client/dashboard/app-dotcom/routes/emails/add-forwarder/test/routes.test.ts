@@ -21,7 +21,7 @@ describe( '/emails/add-forwarder', () => {
 	} );
 
 	test( 'renders', async () => {
-		await renderRoute( '/emails/add-forwarder' );
+		renderRoute( '/emails/add-forwarder' );
 
 		expect( await screen.findByRole( 'heading', { name: 'Add email forwarder' } ) ).toBeVisible();
 	} );

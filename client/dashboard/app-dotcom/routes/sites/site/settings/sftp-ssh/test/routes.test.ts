@@ -22,7 +22,7 @@ describe( '/sites/$siteSlug/settings/sftp-ssh', () => {
 	test( 'renders', async () => {
 		mockSite();
 
-		await renderRoute( `/sites/${ testSite.slug }/settings/sftp-ssh` );
+		renderRoute( `/sites/${ testSite.slug }/settings/sftp-ssh` );
 
 		expect( await screen.findByRole( 'heading', { name: 'SFTP/SSH' } ) ).toBeVisible();
 	} );

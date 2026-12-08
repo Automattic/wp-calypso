@@ -24,7 +24,7 @@ describe( '/sites/$siteSlug/settings/defensive-mode', () => {
 		mockSiteSettings();
 		mockSite();
 
-		await renderRoute( `/sites/${ testSite.slug }/settings/defensive-mode` );
+		renderRoute( `/sites/${ testSite.slug }/settings/defensive-mode` );
 
 		expect( await screen.findByRole( 'heading', { name: 'Defensive mode' } ) ).toBeVisible();
 	} );
@@ -52,7 +52,7 @@ describe( '/sites/$siteSlug/settings/defensive-mode', () => {
 				enabled_until: Date.UTC( 2026, 0, 15, 9, 0 ) / 1000,
 			} );
 
-		await renderRoute( `/sites/${ testSite.slug }/settings/defensive-mode` );
+		renderRoute( `/sites/${ testSite.slug }/settings/defensive-mode` );
 
 		expect(
 			await screen.findByText(

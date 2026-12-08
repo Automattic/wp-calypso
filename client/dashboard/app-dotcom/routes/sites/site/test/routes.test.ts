@@ -72,7 +72,7 @@ describe( '/sites/$siteSlug', () => {
 	test( 'renders', async () => {
 		mockSite( site );
 
-		await renderRoute( `/sites/${ site.slug }`, { user } );
+		renderRoute( `/sites/${ site.slug }`, { user } );
 
 		expect( await screen.findByRole( 'heading', { name: 'Test Site' } ) ).toBeVisible();
 	} );
@@ -80,7 +80,7 @@ describe( '/sites/$siteSlug', () => {
 	test( 'shows the not found page when the user is not a member of the site', async () => {
 		mockSite( { ...site, capabilities: undefined } as unknown as Site );
 
-		await renderRoute( `/sites/${ site.slug }`, { user } );
+		renderRoute( `/sites/${ site.slug }`, { user } );
 
 		expect( await screen.findByRole( 'heading', { name: '404 Not Found' } ) ).toBeVisible();
 	} );
@@ -89,7 +89,7 @@ describe( '/sites/$siteSlug', () => {
 		mockSite( { ...site, capabilities: { manage_options: false } } as unknown as Site );
 		const logs = spyOnLogs();
 
-		await renderRoute( `/sites/${ site.slug }`, { user } );
+		renderRoute( `/sites/${ site.slug }`, { user } );
 
 		expect( await screen.findByText( 'Administrators only' ) ).toBeVisible();
 		expectPermissionErrorLogs( logs );
@@ -102,7 +102,7 @@ describe( '/sites/$siteSlug', () => {
 			options: { jetpack_recovery_mode_status: { recovery_mode_email_last_sent: 100 } },
 		} as unknown as Site );
 
-		const { router } = await renderRoute( `/sites/${ site.slug }`, { user } );
+		const { router } = renderRoute( `/sites/${ site.slug }`, { user } );
 
 		await waitFor( () =>
 			expect( router.state.location.pathname ).toBe( `/sites/${ site.slug }/critical-error` )
@@ -112,7 +112,7 @@ describe( '/sites/$siteSlug', () => {
 	test( 'redirects to /trial-ended when the site’s trial has ended', async () => {
 		mockSite( { ...site, was_hosting_trial: true } as Site );
 
-		const { router } = await renderRoute( `/sites/${ site.slug }`, { user } );
+		const { router } = renderRoute( `/sites/${ site.slug }`, { user } );
 
 		await waitFor( () =>
 			expect( router.state.location.pathname ).toBe( `/sites/${ site.slug }/trial-ended` )
@@ -130,7 +130,7 @@ describe( '/sites/$siteSlug', () => {
 			.query( true )
 			.reply( 200, { domains: [] } );
 
-		const { router } = await renderRoute( `/sites/${ site.slug }`, { user } );
+		const { router } = renderRoute( `/sites/${ site.slug }`, { user } );
 
 		await waitFor( () =>
 			expect( router.state.location.pathname ).toBe(
@@ -145,7 +145,7 @@ describe( '/sites/$siteSlug', () => {
 			site_migration: { type: 'wordpress', status_v2: 'pending' },
 		} as unknown as Site );
 
-		const { router } = await renderRoute( `/sites/${ site.slug }`, { user } );
+		const { router } = renderRoute( `/sites/${ site.slug }`, { user } );
 
 		await waitFor( () =>
 			expect( router.state.location.pathname ).toBe( `/sites/${ site.slug }/migration-overview` )
@@ -155,7 +155,7 @@ describe( '/sites/$siteSlug', () => {
 	test( 'redirects self-hosted Jetpack sites from other site pages to /sites/$siteSlug', async () => {
 		mockSite( { ...site, jetpack_connection: true } as Site );
 
-		const { router } = await renderRoute( `/sites/${ site.slug }/settings`, { user } );
+		const { router } = renderRoute( `/sites/${ site.slug }/settings`, { user } );
 
 		await waitFor( () => expect( router.state.location.pathname ).toBe( `/sites/${ site.slug }` ) );
 	} );
@@ -171,8 +171,9 @@ describe( '/sites/$siteSlug', () => {
 				.query( true )
 				.reply( 200, { session_id: 'abc123', state: 'capturing' } );
 
-			await renderRoute( `/sites/${ site.slug }?importSessionId=abc123`, { user } );
+			renderRoute( `/sites/${ site.slug }?importSessionId=abc123`, { user } );
 
+			expect( await screen.findByRole( 'heading', { name: 'Test Site' } ) ).toBeVisible();
 			expect( sessionRequest.isDone() ).toBe( true );
 		} );
 
@@ -182,7 +183,7 @@ describe( '/sites/$siteSlug', () => {
 				.query( true )
 				.reply( 403, { code: 'static_site_import_session_forbidden', message: 'Not yours.' } );
 
-			await renderRoute( `/sites/${ site.slug }?importSessionId=abc123`, { user } );
+			renderRoute( `/sites/${ site.slug }?importSessionId=abc123`, { user } );
 
 			expect( await screen.findByRole( 'heading', { name: 'Test Site' } ) ).toBeVisible();
 		} );
@@ -206,7 +207,7 @@ describe( '/sites/$siteSlug', () => {
 			mockSite( ownedSite );
 			mockLatestTransfer().reply( 200, { status: 'active' } );
 
-			await renderRoute( `/sites/${ site.slug }`, { user } );
+			renderRoute( `/sites/${ site.slug }`, { user } );
 
 			expect( await screen.findByRole( 'heading', { name: 'Test Site' } ) ).toBeVisible();
 		} );
@@ -215,7 +216,7 @@ describe( '/sites/$siteSlug', () => {
 			mockSite( ownedSite );
 			mockLatestTransfer().reply( 200, { status: 'completed' } );
 
-			await renderRoute( `/sites/${ site.slug }`, { user } );
+			renderRoute( `/sites/${ site.slug }`, { user } );
 
 			expect( await screen.findByRole( 'heading', { name: 'Test Site' } ) ).toBeVisible();
 		} );
@@ -225,7 +226,7 @@ describe( '/sites/$siteSlug', () => {
 			mockLatestTransfer().reply( 200, { status: 'error' } );
 			const logs = spyOnLogs();
 
-			await renderRoute( `/sites/${ site.slug }`, { user } );
+			renderRoute( `/sites/${ site.slug }`, { user } );
 
 			expect( await screen.findByText( 'Administrators only' ) ).toBeVisible();
 			expectPermissionErrorLogs( logs );
@@ -236,7 +237,7 @@ describe( '/sites/$siteSlug', () => {
 			mockLatestTransfer().reply( 403, { code: 'unauthorized', message: 'Not allowed.' } );
 			const logs = spyOnLogs();
 
-			await renderRoute( `/sites/${ site.slug }`, { user } );
+			renderRoute( `/sites/${ site.slug }`, { user } );
 
 			expect( await screen.findByText( 'Administrators only' ) ).toBeVisible();
 			expectPermissionErrorLogs( logs );
@@ -247,7 +248,7 @@ describe( '/sites/$siteSlug', () => {
 			const transferRequest = mockLatestTransfer().reply( 200, { status: 'active' } );
 			const logs = spyOnLogs();
 
-			await renderRoute( `/sites/${ site.slug }`, { user: { ID: 2 } as User } );
+			renderRoute( `/sites/${ site.slug }`, { user: { ID: 2 } as User } );
 
 			expect( await screen.findByText( 'Administrators only' ) ).toBeVisible();
 			expectPermissionErrorLogs( logs );

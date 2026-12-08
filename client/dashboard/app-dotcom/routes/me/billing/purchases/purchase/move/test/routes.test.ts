@@ -23,7 +23,7 @@ describe( '/me/billing/purchases/$purchaseId/move', () => {
 	} );
 
 	test( 'renders', async () => {
-		await renderRoute( '/me/billing/purchases/123/move' );
+		renderRoute( '/me/billing/purchases/123/move' );
 
 		expect( await screen.findByRole( 'heading', { name: 'Move to another site' } ) ).toBeVisible();
 	} );

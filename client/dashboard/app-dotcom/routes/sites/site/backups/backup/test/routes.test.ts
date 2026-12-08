@@ -33,7 +33,7 @@ describe( '/sites/$siteSlug/backups/$rewindId', () => {
 			plan: { features: { active: [ HostingFeatures.BACKUPS_SELF_SERVE ] } },
 		} as unknown as Site );
 
-		await renderRoute( `/sites/${ testSite.slug }/backups/123` );
+		renderRoute( `/sites/${ testSite.slug }/backups/123` );
 
 		expect( await screen.findByRole( 'heading', { name: 'Backups' } ) ).toBeVisible();
 	} );

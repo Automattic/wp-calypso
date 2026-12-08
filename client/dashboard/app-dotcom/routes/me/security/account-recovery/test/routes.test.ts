@@ -23,7 +23,7 @@ describe( '/me/security/account-recovery', () => {
 	} );
 
 	test( 'renders', async () => {
-		await renderRoute( '/me/security/account-recovery' );
+		renderRoute( '/me/security/account-recovery' );
 
 		expect( await screen.findByRole( 'heading', { name: 'Account recovery' } ) ).toBeVisible();
 	} );

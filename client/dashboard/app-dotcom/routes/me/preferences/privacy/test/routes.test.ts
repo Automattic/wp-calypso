@@ -12,7 +12,7 @@ describe( '/me/preferences/privacy', () => {
 	} );
 
 	test( 'renders', async () => {
-		await renderRoute( '/me/preferences/privacy' );
+		renderRoute( '/me/preferences/privacy' );
 
 		expect( await screen.findByRole( 'heading', { name: 'Privacy' } ) ).toBeVisible();
 	} );

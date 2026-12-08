@@ -17,7 +17,7 @@ describe( '/me/preferences/defaults', () => {
 	} );
 
 	test( 'renders', async () => {
-		await renderRoute( '/me/preferences/defaults' );
+		renderRoute( '/me/preferences/defaults' );
 
 		expect( await screen.findByRole( 'heading', { name: 'Account defaults' } ) ).toBeVisible();
 	} );

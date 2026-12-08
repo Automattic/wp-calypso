@@ -23,7 +23,7 @@ describe( '/me/preferences/mcp/write', () => {
 	} );
 
 	test( 'renders', async () => {
-		await renderRoute( '/me/preferences/mcp/write' );
+		renderRoute( '/me/preferences/mcp/write' );
 
 		expect( await screen.findByRole( 'heading', { name: 'Write' } ) ).toBeVisible();
 	} );

@@ -46,7 +46,7 @@ describe( '/sites/$siteSlug/trial-ended', () => {
 				},
 			} );
 
-		await renderRoute( `/sites/${ testSite.slug }/trial-ended` );
+		renderRoute( `/sites/${ testSite.slug }/trial-ended` );
 
 		expect(
 			await screen.findByRole( 'heading', { name: 'Your free trial has ended' } )
@@ -57,7 +57,7 @@ describe( '/sites/$siteSlug/trial-ended', () => {
 		mockMediaStorage();
 		mockSite();
 
-		const { router } = await renderRoute( `/sites/${ testSite.slug }/trial-ended` );
+		const { router } = renderRoute( `/sites/${ testSite.slug }/trial-ended` );
 
 		await waitFor( () =>
 			expect( router.state.location.pathname ).toBe( `/sites/${ testSite.slug }` )

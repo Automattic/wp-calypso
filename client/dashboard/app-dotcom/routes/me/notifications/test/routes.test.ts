@@ -12,7 +12,7 @@ describe( '/me/notifications', () => {
 	} );
 
 	test( 'renders', async () => {
-		await renderRoute( '/me/notifications' );
+		renderRoute( '/me/notifications' );
 
 		expect( await screen.findByRole( 'heading', { name: 'Notifications' } ) ).toBeVisible();
 	} );

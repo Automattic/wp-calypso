@@ -31,7 +31,7 @@ describe( '/emails/mailboxes-ready/$domain', () => {
 	} );
 
 	test( 'renders', async () => {
-		await renderRoute( '/emails/mailboxes-ready/example.com?mailboxes=hello' );
+		renderRoute( '/emails/mailboxes-ready/example.com?mailboxes=hello' );
 
 		expect(
 			await screen.findByRole( 'heading', { name: 'Your mailbox is ready!' } )

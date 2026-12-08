@@ -18,7 +18,7 @@ describe( '/domains/$domainName/diagnostics', () => {
 	} );
 
 	test( 'renders', async () => {
-		await renderRoute( '/domains/example.com/diagnostics' );
+		renderRoute( '/domains/example.com/diagnostics' );
 
 		expect( await screen.findByRole( 'heading', { name: 'Diagnostics' } ) ).toBeVisible();
 	} );

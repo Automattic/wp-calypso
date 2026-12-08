@@ -38,7 +38,7 @@ describe( '/me/billing/history/$receiptId', () => {
 	} );
 
 	test( 'renders', async () => {
-		await renderRoute( '/me/billing/history/123' );
+		renderRoute( '/me/billing/history/123' );
 
 		expect( await screen.findByRole( 'heading', { name: 'Receipt' } ) ).toBeVisible();
 	} );

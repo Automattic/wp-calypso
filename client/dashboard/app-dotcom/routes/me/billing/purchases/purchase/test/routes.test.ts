@@ -21,7 +21,7 @@ describe( '/me/billing/purchases/$purchaseId', () => {
 	} );
 
 	test( 'renders', async () => {
-		await renderRoute( '/me/billing/purchases/123' );
+		renderRoute( '/me/billing/purchases/123' );
 
 		expect(
 			await screen.findByRole( 'heading', { level: 1, name: 'WordPress.com Premium Plan' } )

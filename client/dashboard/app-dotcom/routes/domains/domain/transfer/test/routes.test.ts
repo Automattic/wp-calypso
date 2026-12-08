@@ -13,7 +13,7 @@ describe( '/domains/$domainName/transfer', () => {
 	} );
 
 	test( 'renders', async () => {
-		await renderRoute( '/domains/example.com/transfer' );
+		renderRoute( '/domains/example.com/transfer' );
 
 		expect( await screen.findByRole( 'heading', { name: 'Transfer' } ) ).toBeVisible();
 	} );

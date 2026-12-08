@@ -17,7 +17,7 @@ describe( '/me/account', () => {
 	} );
 
 	test( 'renders', async () => {
-		await renderRoute( '/me/account' );
+		renderRoute( '/me/account' );
 
 		expect( await screen.findByRole( 'heading', { name: 'Account' } ) ).toBeVisible();
 	} );

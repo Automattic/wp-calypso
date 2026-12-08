@@ -12,7 +12,7 @@ describe( '/me/billing/payment-methods', () => {
 	} );
 
 	test( 'renders', async () => {
-		await renderRoute( '/me/billing/payment-methods' );
+		renderRoute( '/me/billing/payment-methods' );
 
 		expect( await screen.findByRole( 'heading', { name: 'Payment methods' } ) ).toBeVisible();
 	} );

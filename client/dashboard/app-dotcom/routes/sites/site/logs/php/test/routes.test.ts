@@ -27,7 +27,7 @@ describe( '/sites/$siteSlug/logs/php', () => {
 			plan: { features: { active: [ HostingFeatures.LOGS ] } },
 		} as unknown as Site );
 
-		await renderRoute( `/sites/${ testSite.slug }/logs/php` );
+		renderRoute( `/sites/${ testSite.slug }/logs/php` );
 
 		expect( await screen.findByRole( 'heading', { name: 'PHP errors' } ) ).toBeVisible();
 	} );

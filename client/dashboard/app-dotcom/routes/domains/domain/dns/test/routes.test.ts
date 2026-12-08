@@ -18,7 +18,7 @@ describe( '/domains/$domainName/dns', () => {
 	} );
 
 	test( 'renders', async () => {
-		await renderRoute( '/domains/example.com/dns' );
+		renderRoute( '/domains/example.com/dns' );
 
 		expect( await screen.findByRole( 'heading', { name: 'DNS records' } ) ).toBeVisible();
 	} );

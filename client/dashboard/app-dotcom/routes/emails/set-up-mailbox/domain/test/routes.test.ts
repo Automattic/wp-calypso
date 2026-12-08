@@ -42,7 +42,7 @@ describe( '/emails/set-up-mailbox/$domain', () => {
 	} );
 
 	test( 'renders', async () => {
-		await renderRoute( '/emails/set-up-mailbox/example.com' );
+		renderRoute( '/emails/set-up-mailbox/example.com' );
 
 		expect( await screen.findByRole( 'heading', { name: 'Set Up Mailbox' } ) ).toBeVisible();
 	} );

@@ -23,7 +23,7 @@ describe( '/me/security/two-step-auth/app', () => {
 	} );
 
 	test( 'renders', async () => {
-		await renderRoute( '/me/security/two-step-auth/app' );
+		renderRoute( '/me/security/two-step-auth/app' );
 
 		expect( await screen.findByRole( 'heading', { name: 'Set up using an app' } ) ).toBeVisible();
 	} );

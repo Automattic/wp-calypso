@@ -27,7 +27,7 @@ describe( '/sites/$siteSlug/logs/activity', () => {
 			plan: { features: { active: [ HostingFeatures.ACTIVITY_LOG ] } },
 		} as unknown as Site );
 
-		await renderRoute( `/sites/${ testSite.slug }/logs/activity` );
+		renderRoute( `/sites/${ testSite.slug }/logs/activity` );
 
 		expect( await screen.findByRole( 'heading', { name: 'Activity' } ) ).toBeVisible();
 	} );
