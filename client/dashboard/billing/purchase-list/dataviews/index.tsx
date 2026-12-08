@@ -33,7 +33,10 @@ import {
 	ReceivedGiftBadge,
 } from '../../components/gift-purchase';
 import { PurchasePaymentMethod } from '../../payment-methods/components/purchase-payment-method';
-import { PurchaseExpiryStatus } from '../../purchase-status/components/purchase-expiry-status';
+import {
+	PurchaseNextRenewal,
+	getNextRenewalDate,
+} from '../../purchase-status/components/purchase-expiry-status';
 import { PurchaseProduct } from '../components/purchase-product';
 import type { StoredPaymentMethod, Purchase, Site } from '@automattic/api-core';
 import type { SortDirection, View, Fields } from '@wordpress/dataviews';
@@ -57,8 +60,8 @@ export const DEFAULT_VIEW: View = {
 	showLevels: false,
 	fields: DESKTOP_FIELDS,
 	sort: {
-		field: 'site',
-		direction: 'desc' as SortDirection,
+		field: 'status',
+		direction: 'asc' as SortDirection,
 	},
 	layout: {
 		density: 'balanced',
@@ -387,7 +390,7 @@ export function getFields( {
 								{ isGiftedPlanPurchase( item ) ? (
 									<GiftPurchaseStatusBadge purchase={ item } />
 								) : (
-									<PurchaseExpiryStatus purchase={ item } isSiteMissing={ ! site } />
+									<PurchaseNextRenewal purchase={ item } isSiteMissing={ ! site } />
 								) }
 							</div>
 						) }
@@ -489,26 +492,19 @@ export function getFields( {
 		},
 		{
 			id: 'status',
-			label: __( 'Renewal/expiry' ),
-			type: 'text',
-			enableGlobalSearch: true,
+			label: __( 'Next renewal' ),
+			type: 'date',
 			enableSorting: true,
 			enableHiding: false,
 			filterBy: false,
-			getValue: ( { item }: { item: Purchase } ) => {
-				// Include date in value to sort similar expiries together.
-				return item.expiry_date + ' ' + item.expiry_status;
-			},
+			getValue: ( { item }: { item: Purchase } ) => getNextRenewalDate( item ),
+			sort: sortDatesWithUndatedLast,
 			render: ( { item }: { item: Purchase } ) => {
 				const site = sites.find( ( site ) => site.ID === item.blog_id );
-				return (
-					<div>
-						{ isGiftedPlanPurchase( item ) ? (
-							<GiftPurchaseStatusBadge purchase={ item } />
-						) : (
-							<PurchaseExpiryStatus purchase={ item } isSiteMissing={ ! site } />
-						) }
-					</div>
+				return isGiftedPlanPurchase( item ) ? (
+					<GiftPurchaseStatusBadge purchase={ item } />
+				) : (
+					<PurchaseNextRenewal purchase={ item } isSiteMissing={ ! site } />
 				);
 			},
 		},
@@ -549,6 +545,18 @@ export function getFields( {
 			},
 		},
 	];
+}
+
+// DataViews passes the field's values here, not the items, despite its types.
+// Its own date sort would compare `NaN` for a purchase with no date, which
+// scatters those through the list; keep them at the end in either direction.
+function sortDatesWithUndatedLast( a: unknown, b: unknown, direction: SortDirection ) {
+	const timeA = a ? new Date( a as string ).getTime() : NaN;
+	const timeB = b ? new Date( b as string ).getTime() : NaN;
+	if ( isNaN( timeA ) || isNaN( timeB ) ) {
+		return Number( isNaN( timeA ) ) - Number( isNaN( timeB ) );
+	}
+	return direction === 'asc' ? timeA - timeB : timeB - timeA;
 }
 
 export const getItemId = ( purchase: Purchase ) => {

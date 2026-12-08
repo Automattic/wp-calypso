@@ -5,7 +5,12 @@ import { SubscriptionBillPeriod } from '@automattic/api-core';
 import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { vi } from 'vitest';
-import { PurchaseExpiryStatus, getPurchaseExpiryStatusText } from '..';
+import {
+	PurchaseExpiryStatus,
+	PurchaseNextRenewal,
+	getNextRenewalDate,
+	getPurchaseExpiryStatusText,
+} from '..';
 import { render } from '../../../../../test-utils';
 import type { Purchase } from '@automattic/api-core';
 
@@ -274,5 +279,100 @@ describe( 'getPurchaseExpiryStatusText()', () => {
 
 		expect( screen.getByText( text ) ).toBeVisible();
 		expect( renewLink() ).not.toBeInTheDocument();
+	} );
+} );
+
+describe( 'getNextRenewalDate()', () => {
+	test.each( [
+		[
+			'the renewal date for a purchase that renews before it expires',
+			{ expiry_status: 'auto-renewing', renew_date: '2026-03-01', expiry_date: '2026-03-31' },
+			'2026-03-01',
+		],
+		[
+			'the retry date for a failed renewal',
+			{
+				expiry_status: 'expired',
+				renew_date: '2026-02-26',
+				expiry_date: '2026-02-20',
+				is_past_first_auto_renew_attempt_date: true,
+				might_still_auto_renew: true,
+			},
+			'2026-02-26',
+		],
+		[ 'the expiry date for one that won’t renew', { renew_date: undefined }, '2026-04-10' ],
+		[ 'nothing for one included with a plan', { expiry_status: 'included' }, undefined ],
+		[ 'nothing for a one-time purchase', { expiry_status: 'one-time-purchase' }, undefined ],
+		[ 'nothing for one a partner manages', { partner_name: 'Host' }, undefined ],
+		[
+			'nothing for a plan bought as a gift',
+			{ is_plan: true, is_attached_to_holding_site: true },
+			undefined,
+		],
+	] )( 'gives %s', ( _label, overrides, expected ) => {
+		const purchase = createPurchase( {
+			expiry_date: '2026-04-10',
+			...( overrides as Partial< Purchase > ),
+		} );
+
+		expect( getNextRenewalDate( purchase ) ).toBe( expected );
+	} );
+} );
+
+describe( '<PurchaseNextRenewal>', () => {
+	beforeEach( () => vi.setSystemTime( NOW ) );
+	afterEach( () => vi.useRealTimers() );
+
+	test( 'puts the renewal date on its own line, above the price', () => {
+		render(
+			<PurchaseNextRenewal
+				purchase={ createPurchase( {
+					expiry_status: 'active',
+					renew_date: '2026-11-03T00:00:00+00:00',
+					expiry_date: '2026-12-03T00:00:00+00:00',
+					price_integer: 12600,
+					currency_code: 'USD',
+				} ) }
+			/>
+		);
+
+		expect( screen.getByText( 'November 3, 2026' ) ).toBeVisible();
+		expect( screen.getByText( /renews yearly at \$126/i ) ).toBeVisible();
+		expect( screen.queryByText( /on november 3/i ) ).not.toBeInTheDocument();
+	} );
+
+	test( 'says outright that auto-renew is off for an expiring purchase', () => {
+		render(
+			<PurchaseNextRenewal
+				purchase={ createPurchase( {
+					expiry_date: '2026-03-10T12:00:00+00:00',
+					is_auto_renew_enabled: false,
+				} ) }
+			/>
+		);
+
+		expect( screen.getByText( 'March 10, 2026' ) ).toBeVisible();
+		expect( screen.getByText( /expires in 14 days \(auto-renew is off\)/i ) ).toBeVisible();
+	} );
+
+	test( 'says only that it expires when auto-renew is on but cannot be charged', () => {
+		render(
+			<PurchaseNextRenewal
+				purchase={ createPurchase( {
+					expiry_date: daysFromNow( 120 ),
+					is_auto_renew_enabled: true,
+				} ) }
+			/>
+		);
+
+		expect( screen.getByText( 'Expires' ) ).toBeVisible();
+		expect( screen.queryByText( /auto-renew is off/i ) ).not.toBeInTheDocument();
+	} );
+
+	test( 'shows no date for a purchase included with a plan', () => {
+		render( <PurchaseNextRenewal purchase={ createPurchase( { expiry_status: 'included' } ) } /> );
+
+		expect( screen.getByText( 'Included with Plan' ) ).toBeVisible();
+		expect( screen.queryByText( /2026|2027/ ) ).not.toBeInTheDocument();
 	} );
 } );
