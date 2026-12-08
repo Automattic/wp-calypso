@@ -14,6 +14,8 @@ const answers: SignupData = {
 	managedSites: '21-50',
 	servicesOffered: [ 'ecommerce_development', 'other' ],
 	servicesOther: 'Accessibility audits',
+	productsOffered: [ 'WooCommerce', 'Jetpack' ],
+	aiUsage: 'exploring',
 	challenges: [ 'better_hosting', 'more_leads' ],
 };
 
@@ -29,7 +31,7 @@ describe( 'toSignupPayload', () => {
 			agencySize: '6-10',
 			managedSites: '21-50',
 			servicesOffered: [ 'ecommerce_development', 'other' ],
-			productsOffered: [],
+			productsOffered: [ 'WooCommerce', 'Jetpack' ],
 			productsToOffer: [],
 			country: 'US',
 			city: '',

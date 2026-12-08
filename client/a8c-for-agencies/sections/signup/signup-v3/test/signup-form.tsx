@@ -49,6 +49,11 @@ vi.mock(
 	() => ( { useGetSupportedSMSCountries: () => [] } )
 );
 
+// The IP lookup says New Zealand, so the location starts filled in.
+vi.mock( 'calypso/data/geo/use-geolocation-query', () => ( {
+	useGeoLocationQuery: () => ( { data: { country_short: 'nz' } } ),
+} ) );
+
 vi.mock( 'calypso/components/data/query-countries/sms', () => ( {
 	__esModule: true,
 	default: () => null,
@@ -66,6 +71,11 @@ async function fillAgency( user: ReturnType< typeof userEvent.setup > ) {
 	await user.type( screen.getByRole( 'textbox', { name: 'Agency name' } ), 'Big Red Jelly' );
 	await user.type( screen.getByRole( 'textbox', { name: 'Business URL' } ), 'bigredjelly.com' );
 	await user.selectOptions( screen.getByRole( 'combobox', { name: 'Agency location' } ), 'NZ' );
+	await user.click( screen.getByRole( 'button', { name: 'Continue' } ) );
+}
+
+async function fillServices( user: ReturnType< typeof userEvent.setup > ) {
+	await screen.findByRole( 'heading', { name: 'What does your agency do?' } );
 	await user.click( screen.getByRole( 'checkbox', { name: 'Ecommerce' } ) );
 	await user.click( screen.getByRole( 'button', { name: 'Continue' } ) );
 }
@@ -105,17 +115,18 @@ describe( 'SignupForm', () => {
 		).toBeVisible();
 	} );
 
-	it( 'submits all three steps as one signup, goals in the order picked', async () => {
+	it( 'submits all four steps as one signup, goals in the order picked', async () => {
 		const user = userEvent.setup();
 		renderWithProvider( <SignupForm /> );
 
 		await fillAboutYou( user );
 		await fillAgency( user );
+		await fillServices( user );
 		await screen.findByRole( 'heading', { name: 'What are your goals?' } );
 
 		await user.click( screen.getByRole( 'button', { name: /I need better hosting/ } ) );
 		await user.click( screen.getByRole( 'button', { name: /I need more leads/ } ) );
-		await user.click( screen.getByRole( 'button', { name: 'Finish sign up' } ) );
+		await user.click( screen.getByRole( 'button', { name: 'Continue' } ) );
 
 		expect( submitSignup ).toHaveBeenCalledTimes( 1 );
 		expect( submitSignup ).toHaveBeenCalledWith(
@@ -140,10 +151,11 @@ describe( 'SignupForm', () => {
 
 		await fillAboutYou( user );
 		await fillAgency( user );
+		await fillServices( user );
 		await screen.findByRole( 'heading', { name: 'What are your goals?' } );
 		await user.click( screen.getByRole( 'button', { name: /I need more leads/ } ) );
-		await user.click( screen.getByRole( 'button', { name: 'Finish sign up' } ) );
-		await user.click( screen.getByRole( 'button', { name: 'Finish sign up' } ) );
+		await user.click( screen.getByRole( 'button', { name: 'Continue' } ) );
+		await user.click( screen.getByRole( 'button', { name: 'Continue' } ) );
 
 		expect( submitSignup ).toHaveBeenCalledTimes( 2 );
 	} );
@@ -159,7 +171,6 @@ describe( 'SignupForm', () => {
 			'facebook.com/bigredjelly'
 		);
 		await user.selectOptions( screen.getByRole( 'combobox', { name: 'Agency location' } ), 'NZ' );
-		await user.click( screen.getByRole( 'checkbox', { name: 'Ecommerce' } ) );
 		await user.click( screen.getByRole( 'button', { name: 'Continue' } ) );
 
 		expect( await screen.findByText( /Please enter a valid site URL/ ) ).toBeVisible();
@@ -177,14 +188,42 @@ describe( 'SignupForm', () => {
 
 		await fillAboutYou( user );
 		await fillAgency( user );
-		await user.click( await screen.findByRole( 'button', { name: 'Create a new agency anyway' } ) );
+		await user.click( await screen.findByRole( 'button', { name: 'Create anyway' } ) );
+		await fillServices( user );
 		await screen.findByRole( 'heading', { name: 'What are your goals?' } );
 		await user.click( screen.getByRole( 'button', { name: /I need more leads/ } ) );
-		await user.click( screen.getByRole( 'button', { name: 'Finish sign up' } ) );
+		await user.click( screen.getByRole( 'button', { name: 'Continue' } ) );
 
 		expect( submitSignup ).toHaveBeenCalledWith(
 			expect.objectContaining( { skip_hubspot: true, bypass_duplicate_check: true } )
 		);
+	} );
+
+	it( 'preselects the agency location from the IP lookup', async () => {
+		const user = userEvent.setup();
+		renderWithProvider( <SignupForm /> );
+
+		await fillAboutYou( user );
+		expect( await screen.findByRole( 'combobox', { name: 'Agency location' } ) ).toHaveValue(
+			'NZ'
+		);
+	} );
+
+	it( 'caps the goals at three picks', async () => {
+		const user = userEvent.setup();
+		renderWithProvider( <SignupForm /> );
+
+		await fillAboutYou( user );
+		await fillAgency( user );
+		await fillServices( user );
+		await screen.findByRole( 'heading', { name: 'What are your goals?' } );
+		await user.click( screen.getByRole( 'button', { name: /I need more leads/ } ) );
+		await user.click( screen.getByRole( 'button', { name: /recurring revenue/ } ) );
+		await user.click( screen.getByRole( 'button', { name: /better hosting/ } ) );
+
+		expect( screen.getByRole( 'button', { name: /optimize my operations/ } ) ).toBeDisabled();
+		await user.click( screen.getByRole( 'button', { name: /better hosting/ } ) );
+		expect( screen.getByRole( 'button', { name: /optimize my operations/ } ) ).toBeEnabled();
 	} );
 
 	it( 'needs at least one goal', async () => {
@@ -193,8 +232,9 @@ describe( 'SignupForm', () => {
 
 		await fillAboutYou( user );
 		await fillAgency( user );
+		await fillServices( user );
 		await screen.findByRole( 'heading', { name: 'What are your goals?' } );
-		await user.click( screen.getByRole( 'button', { name: 'Finish sign up' } ) );
+		await user.click( screen.getByRole( 'button', { name: 'Continue' } ) );
 
 		expect( screen.getByRole( 'alert' ) ).toHaveTextContent( 'Select at least one goal' );
 		expect( submitSignup ).not.toHaveBeenCalled();

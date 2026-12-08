@@ -16,7 +16,10 @@ const FALLBACK_AGENCY_COUNT = 10000;
 // Mirrors the contact form's count, rounded down so the copy reads as a stable "over N,000".
 function useAgencyCountLabel() {
 	const { data } = useQuery( agencyProgramStatsQuery() );
-	const count = data ? Math.floor( data.active_agencies / 1000 ) * 1000 : FALLBACK_AGENCY_COUNT;
+	// Falls back when the stats are missing or malformed, so it never shows "NaN+".
+	const count = Number.isFinite( data?.active_agencies )
+		? Math.floor( data!.active_agencies / 1000 ) * 1000
+		: FALLBACK_AGENCY_COUNT;
 	return formatNumber( count );
 }
 

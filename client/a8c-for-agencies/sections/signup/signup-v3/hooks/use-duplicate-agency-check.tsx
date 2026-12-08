@@ -126,8 +126,13 @@ export default function useDuplicateAgencyCheck(
 					</p>
 					{ showInternalFlags && (
 						<InternalFlagsBox signupContext={ signupContext } use="duplicate-check">
-							<Button variant="link" onClick={ bypass }>
-								{ translate( 'Create a new agency anyway' ) }
+							<Button
+								className="a4a-signup-v3-internal-flags-action"
+								__next40pxDefaultSize
+								variant="primary"
+								onClick={ bypass }
+							>
+								{ translate( 'Create anyway' ) }
 							</Button>
 						</InternalFlagsBox>
 					) }

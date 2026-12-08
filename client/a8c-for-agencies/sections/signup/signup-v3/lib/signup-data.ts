@@ -3,7 +3,7 @@
  * the agency signup API already takes (`AgencyDetailsSignupPayload`).
  *
  * Some answers have no field in that payload yet: the ranked goals, what
- * "Other" services means, and the agency logo. They stay in the form until the
+ * "Other" services means, how the agency uses AI, and the agency logo. They stay in the form until the
  * API can take them.
  */
 import type { AgencyDetailsSignupPayload } from '../../types';
@@ -28,6 +28,10 @@ export type SignupData = {
 	servicesOffered: string[];
 	// What "Other" means, typed when Other is ticked.
 	servicesOther: string;
+	// Automattic products already used with clients; "None" means not yet.
+	productsOffered: string[];
+	// How the agency uses AI today (no API field yet).
+	aiUsage: string;
 	// The goals, in priority order (first = top).
 	challenges: string[];
 	challengesOther: string;
@@ -48,14 +52,16 @@ export const EMPTY_SIGNUP_DATA: SignupData = {
 	managedSites: '1-5',
 	servicesOffered: [],
 	servicesOther: '',
+	productsOffered: [],
+	aiUsage: '',
 	challenges: [],
 	challengesOther: '',
 };
 
 /**
  * The payload for `useSubmitSignup`. The address fields the API expects are
- * sent empty, as signup-v2 does. The products questions were dropped from this
- * flow, so they go as empty lists.
+ * sent empty, as signup-v2 does. Products already used go in productsOffered;
+ * the "plan to offer more" question was dropped, so productsToOffer is empty.
  */
 export function toSignupPayload(
 	data: SignupData,
@@ -73,7 +79,7 @@ export function toSignupPayload(
 		agencySize: data.agencySize,
 		managedSites: data.managedSites,
 		servicesOffered: data.servicesOffered,
-		productsOffered: [],
+		productsOffered: data.productsOffered,
 		productsToOffer: [],
 		country: data.country,
 		city: '',

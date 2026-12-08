@@ -6,6 +6,11 @@
  * With `ranked`, `value` keeps click order and each selected row shows its
  * position (1, 2, 3…), so the order people pick in becomes their priority.
  * Rows stay where they are, and only the numbers show the order.
+ *
+ * With `max`, unpicked rows switch off once that many are picked.
+ *
+ * An option's `icon` draws itself in at the row's end when it's picked: line
+ * icons trace their strokes, filled ones (sparkles) pop in piece by piece.
  */
 import { TextareaControl } from '@wordpress/components';
 import { Icon, check } from '@wordpress/icons';
@@ -22,7 +27,13 @@ type Props = {
 	onOtherTextChange?: ( text: string ) => void;
 	otherPlaceholder?: string;
 	ranked?: boolean;
+	max?: number;
 };
+
+// Every path measures 1 long, so one stroke-dash animation in CSS draws any
+// icon's lines in, whatever their real length.
+const normalizePathLengths = ( node: HTMLSpanElement | null ) =>
+	node?.querySelectorAll( 'path' ).forEach( ( path ) => path.setAttribute( 'pathLength', '1' ) );
 
 export default function ChoiceCards( {
 	options,
@@ -33,8 +44,11 @@ export default function ChoiceCards( {
 	onOtherTextChange,
 	otherPlaceholder,
 	ranked = false,
+	max,
 }: Props ) {
 	const translate = useTranslate();
+
+	const isFull = max !== undefined && value.length >= max;
 
 	const toggle = ( optionValue: string ) =>
 		onChange(
@@ -49,6 +63,7 @@ export default function ChoiceCards( {
 				const rank = value.indexOf( option.value ) + 1;
 				const isSelected = rank > 0;
 				const isExpanded = !! option.isOther && isSelected && !! onOtherTextChange;
+				const isOff = isFull && ! isSelected;
 
 				return (
 					<div
@@ -57,8 +72,12 @@ export default function ChoiceCards( {
 					>
 						<button
 							type="button"
-							className={ clsx( 'a4a-choice-card', { 'is-selected': isSelected } ) }
+							className={ clsx( 'a4a-choice-card', {
+								'is-selected': isSelected,
+								'is-off': isOff,
+							} ) }
 							aria-pressed={ isSelected }
+							disabled={ isOff }
 							aria-expanded={ option.isOther ? isExpanded : undefined }
 							onClick={ () => toggle( option.value ) }
 						>
@@ -79,6 +98,15 @@ export default function ChoiceCards( {
 									<span className="a4a-choice-card-description">{ option.description }</span>
 								) }
 							</span>
+							{ option.icon && (
+								<span
+									className="a4a-choice-card-icon"
+									aria-hidden="true"
+									ref={ normalizePathLengths }
+								>
+									<Icon icon={ option.icon } size={ 24 } />
+								</span>
+							) }
 						</button>
 
 						{ isExpanded && (

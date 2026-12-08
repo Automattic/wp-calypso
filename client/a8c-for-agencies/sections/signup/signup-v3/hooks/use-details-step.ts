@@ -26,8 +26,8 @@ export default function useDetailsStep(
 		( field: DetailsField ) => ( e: ChangeEvent< HTMLInputElement | HTMLSelectElement > ) =>
 			update( field, e.target.value as never );
 
-	const handleSubmit = async ( e: FormEvent ) => {
-		e.preventDefault();
+	const handleSubmit = async ( e?: FormEvent ) => {
+		e?.preventDefault();
 		if ( ! ( await validate( data ) ) ) {
 			return;
 		}

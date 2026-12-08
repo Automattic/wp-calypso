@@ -2,31 +2,27 @@
  * Step 2 of signup-v3: the agency itself. Continuing checks for an agency with
  * the same URL first (see `useDuplicateAgencyCheck`).
  */
-import { Button, CheckboxControl } from '@wordpress/components';
 import { useTranslate } from 'i18n-calypso';
+import { useEffect } from 'react';
 import Form from 'calypso/a8c-for-agencies/components/form';
 import FormField from 'calypso/a8c-for-agencies/components/form/field';
-import FormFooter from 'calypso/a8c-for-agencies/components/form/footer';
 import { useCountriesAndStates } from 'calypso/a8c-for-agencies/sections/signup/agency-details-form/hooks/use-countries-and-states';
 import FormSelect from 'calypso/components/forms/form-select';
 import FormTextInput from 'calypso/components/forms/form-text-input';
+import { useGeoLocationQuery } from 'calypso/data/geo/use-geolocation-query';
 import AgencyLogoField from '../components/agency-logo-field';
-import AutoGrowTextarea from '../components/auto-grow-textarea';
 import useDetailsStep from '../hooks/use-details-step';
 import useDuplicateAgencyCheck, { InternalFlags } from '../hooks/use-duplicate-agency-check';
-import {
-	AGENCY_SIZE_OPTIONS,
-	MANAGED_SITES_OPTIONS,
-	getServicesOfferedOptions,
-} from '../lib/options';
+import useStepAction, { type StepActionProps } from '../hooks/use-step-action';
+import { AGENCY_SIZE_OPTIONS, MANAGED_SITES_OPTIONS } from '../lib/options';
 import type { DetailsField } from '../hooks/use-agency-details-validation';
 import type { SignupContext } from '../hooks/use-signup-context';
 import type { SignupData } from '../lib/signup-data';
 import type { MutableRefObject } from 'react';
 
-const REQUIRED_FIELDS: DetailsField[] = [ 'agencyName', 'agencyUrl', 'country', 'servicesOffered' ];
+const REQUIRED_FIELDS: DetailsField[] = [ 'agencyName', 'agencyUrl', 'country' ];
 
-type Props = {
+type Props = StepActionProps & {
 	initialData: SignupData;
 	onContinue: ( data: SignupData, flags: InternalFlags ) => void;
 	// Filled in with this step's current answers, so going back to an
@@ -44,6 +40,8 @@ export default function AboutAgencyStep( {
 	onContinue,
 	draftRef,
 	signupContext,
+	submitRef,
+	onBusyChange,
 }: Props ) {
 	const translate = useTranslate();
 	const { countryOptions } = useCountriesAndStates();
@@ -57,7 +55,21 @@ export default function AboutAgencyStep( {
 		REQUIRED_FIELDS,
 		check
 	);
+	useStepAction( { submitRef, onBusyChange }, handleSubmit, isBusy );
 	draftRef.current = () => data;
+
+	// Preselect the country from the visitor's IP (no browser prompt), only
+	// while the field is still empty. They can change it.
+	const { data: geo } = useGeoLocationQuery();
+	const geoCountry = geo?.country_short?.toUpperCase();
+	const hasGeoCountry = countryOptions.some( ( option ) => option.value === geoCountry );
+	useEffect( () => {
+		if ( geoCountry && hasGeoCountry && ! data.country ) {
+			update( 'country', geoCountry );
+		}
+		// Only when the lookup lands, so clearing the field later sticks.
+		// eslint-disable-next-line react-hooks/exhaustive-deps
+	}, [ geoCountry, hasGeoCountry ] );
 
 	const textField = ( field: 'agencyUrl', label: string ) => (
 		<FormField error={ errors[ field ] } label={ label } labelFor={ field }>
@@ -154,54 +166,6 @@ export default function AboutAgencyStep( {
 						) ) }
 					</FormSelect>
 				</FormField>
-
-				<div className="a4a-signup-v3-full-row">
-					<FormField error={ errors.servicesOffered } label={ translate( 'Services you offer' ) }>
-						<ul className="a4a-signup-v3-checklist">
-							{ getServicesOfferedOptions().map( ( option ) => (
-								<li key={ option.value }>
-									<CheckboxControl
-										__nextHasNoMarginBottom
-										label={ option.label }
-										checked={ data.servicesOffered.includes( option.value ) }
-										onChange={ ( checked ) =>
-											update(
-												'servicesOffered',
-												checked
-													? [ ...data.servicesOffered, option.value ]
-													: data.servicesOffered.filter( ( v ) => v !== option.value )
-											)
-										}
-									/>
-								</li>
-							) ) }
-						</ul>
-						{ data.servicesOffered.includes( 'other' ) && (
-							<AutoGrowTextarea
-								className="a4a-signup-v3-services-other"
-								aria-label={ translate( 'Other services' ) }
-								placeholder={ translate( 'What else do you offer?' ) }
-								value={ data.servicesOther }
-								onChange={ ( value ) => update( 'servicesOther', value ) }
-								focusOnMount
-							/>
-						) }
-					</FormField>
-				</div>
-
-				<FormFooter>
-					<div className="a4a-signup-v3-step-actions">
-						<Button
-							__next40pxDefaultSize
-							variant="primary"
-							onClick={ handleSubmit }
-							isBusy={ isBusy }
-							disabled={ isBusy }
-						>
-							{ translate( 'Continue' ) }
-						</Button>
-					</div>
-				</FormFooter>
 			</Form>
 			{ dialogs }
 		</div>

@@ -2,6 +2,8 @@
  * Answer options for signup-v3. Role and service values match signup-v2's, so
  * the agency API and HubSpot read them the same way.
  */
+import { sparkles } from '@automattic/components/src/icons';
+import { currencyDollar, dashboard, globe, megaphone, tip } from '@wordpress/icons';
 import { translate } from 'i18n-calypso';
 
 export type ChoiceOption = {
@@ -10,6 +12,8 @@ export type ChoiceOption = {
 	description?: string;
 	// Expands into a free-text field when selected.
 	isOther?: boolean;
+	// Animates in at the row's end once picked (the goals list).
+	icon?: JSX.Element;
 };
 
 export const getUserTypeOptions = (): ChoiceOption[] => [
@@ -36,29 +40,50 @@ export const getServicesOfferedOptions = (): ChoiceOption[] => [
 	{ value: 'other', label: translate( 'Other' ), isOther: true },
 ];
 
-// Step 3: what the agency needs help with.
+// Values match signup-v2's products question, so the agency API and HubSpot
+// read them the same way. Leaving them all unticked means none.
+
+export const getProductsOfferedOptions = (): ChoiceOption[] => [
+	{ value: 'WordPress.com', label: translate( 'WordPress.com' ) },
+	{ value: 'WooCommerce', label: translate( 'WooCommerce' ) },
+	{ value: 'Jetpack', label: translate( 'Jetpack' ) },
+	{ value: 'Pressable', label: translate( 'Pressable' ) },
+	{ value: 'WordPress VIP', label: translate( 'WordPress VIP' ) },
+];
+
+export const getAiUsageOptions = (): ChoiceOption[] => [
+	{ value: 'not_yet', label: translate( 'Not using it yet' ) },
+	{ value: 'exploring', label: translate( 'Trying it out' ) },
+	{ value: 'some_client_work', label: translate( 'Using it in some client work' ) },
+	{ value: 'core_to_work', label: translate( 'It’s part of how we work' ) },
+];
+
+// The goals step: what the agency wants from the program. Labels only, so the
+// list stays short enough to scan.
+export const MAX_GOALS = 3;
+
 export const getChallengeOptions = (): ChoiceOption[] => [
-	{
-		value: 'more_leads',
-		label: translate( 'I need more leads for my business' ),
-		description: translate( 'Get listed in Automattic directories and receive qualified leads.' ),
-	},
+	{ value: 'more_leads', label: translate( 'I need more leads for my business' ), icon: megaphone },
 	{
 		value: 'passive_income',
-		label: translate( 'I want to earn passive income' ),
-		description: translate( 'Earn recurring commissions on referrals and WooPayments.' ),
+		label: translate( 'I want to earn recurring revenue' ),
+		icon: currencyDollar,
 	},
-	{
-		value: 'better_hosting',
-		label: translate( 'I need better hosting' ),
-		description: translate( 'Exclusive pricing, reliable uptime, and free migrations.' ),
-	},
+	{ value: 'better_hosting', label: translate( 'I need better hosting' ), icon: globe },
 	{
 		value: 'optimize_operations',
 		label: translate( 'I want to optimize my operations and tooling' ),
-		description: translate(
-			'Discover how to use Automattic tools to drive more impact for clients.'
-		),
+		icon: dashboard,
+	},
+	{
+		value: 'ai_client_work',
+		label: translate( 'I want to get ahead of AI in my client work' ),
+		icon: sparkles,
+	},
+	{
+		value: 'adapt_services',
+		label: translate( 'I want to adapt my services as AI changes what clients expect' ),
+		icon: tip,
 	},
 	{ value: 'other', label: translate( 'Other' ), isOther: true },
 ];

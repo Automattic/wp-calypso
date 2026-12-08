@@ -205,6 +205,7 @@ $a4a-font-base: 'https://s2.wp.com/wp-content/themes/a8c/the-one-theme/assets/fo
 	border-radius: 12px;
 	box-shadow: 0 24px 64px rgba( 0, 10, 60, 0.35 );
 	box-sizing: border-box;
+	position: relative;
 	// Height is set in signup-form.tsx, so step changes animate.
 	transition: height 0.45s cubic-bezier( 0.65, 0, 0.35, 1 );
 
@@ -514,6 +515,34 @@ $a4a-font-base: 'https://s2.wp.com/wp-content/themes/a8c/the-one-theme/assets/fo
 		}
 	}
 
+	// Fields use Calypso's stock inputs. Only what keeps them consistent:
+	// selects fill their column like text inputs, and the phone row's
+	// fieldsets match the FormField spacing used everywhere else.
+	.form-select {
+		width: 100%;
+		margin: 0;
+	}
+
+	.form-fieldset {
+		display: flex;
+		flex-direction: column;
+		gap: 8px;
+		min-width: 0;
+		margin: 0;
+	}
+
+	// Block labels, so the label's own line height sets the gap to the
+	// input, not the 24px body line around an inline label.
+	.a4a-form__section-field-label {
+		display: block;
+	}
+
+	.form-phone-input label {
+		@include body-medium;
+		margin: 0;
+		font-weight: 500;
+	}
+
 	.a4a-form__heading-description {
 		font-family: var( --a4a-signup-font-sans );
 		font-size: 1.0625rem;
@@ -522,49 +551,6 @@ $a4a-font-base: 'https://s2.wp.com/wp-content/themes/a8c/the-one-theme/assets/fo
 
 		@include break-xlarge {
 			font-size: 0.9375rem;
-		}
-	}
-
-	.a4a-form__section-field {
-		gap: 8px;
-	}
-
-	.a4a-form__section-field-label,
-	.a4a-form__section-field-required,
-	.form-phone-input label {
-		font-family: var( --a4a-signup-font-sans );
-		font-size: 0.875rem;
-		font-weight: 500;
-		color: var( --a4a-signup-black );
-	}
-
-	.form-fieldset {
-		margin: 0;
-	}
-
-	// Text inputs and selects.
-	input[type='text'].form-text-input,
-	input[type='email'].form-text-input,
-	input[type='tel'].form-text-input,
-	input[type='url'].form-text-input,
-	.form-select {
-		width: 100%;
-		min-height: 40px;
-		font-family: var( --a4a-signup-font-sans );
-		font-size: 0.875rem;
-		color: var( --a4a-signup-black );
-		background-color: var( --a4a-signup-white );
-		border: 1px solid var( --a4a-signup-border );
-		border-radius: 4px;
-
-		&::placeholder {
-			color: var( --a4a-signup-gray-5 );
-		}
-
-		&:focus {
-			border-color: var( --a4a-signup-accent-1 );
-			box-shadow: 0 0 0 1px var( --a4a-signup-accent-1 );
-			outline: none;
 		}
 	}
 }
@@ -592,50 +578,29 @@ $a4a-font-base: 'https://s2.wp.com/wp-content/themes/a8c/the-one-theme/assets/fo
 	> .a4a-form__footer {
 		grid-column: 1 / -1;
 	}
-
-	// Lighter fields: softer labels and hairline borders.
-	.a4a-form__section-field {
-		gap: 8px;
-	}
-
-	.a4a-form__section-field-label,
-	.form-phone-input label {
-		font-size: 0.8125rem;
-		font-weight: 500;
-		color: var( --a4a-signup-gray-3 );
-	}
-
-	input[type='text'].form-text-input,
-	input[type='email'].form-text-input,
-	input[type='tel'].form-text-input,
-	.form-textarea,
-	.form-select {
-		border-color: var( --a4a-signup-gray-2 );
-
-		&:hover {
-			border-color: var( --a4a-signup-border );
-		}
-	}
-
-	input[type='text'].form-text-input:focus,
-	input[type='email'].form-text-input:focus,
-	input[type='tel'].form-text-input:focus,
-	.form-textarea:focus,
-	.form-select:focus {
-		border-color: var( --a4a-signup-accent-1 );
-	}
 }
 
-// Continue button and agreement copy share one row.
-.a4a-signup-v3 .a4a-signup-v3-details-footer {
+// The one Continue button, pinned to the card's bottom edge so it rides the
+// height animation between steps. The agreement copy sits beside it on step 1.
+.a4a-signup-v3 .a4a-signup-v3-actions {
+	position: absolute;
+	right: var( --a4a-signup-card-padding );
+	bottom: var( --a4a-signup-card-padding );
+	left: var( --a4a-signup-card-padding );
 	display: flex;
 	align-items: center;
 	gap: 24px;
-	margin-block-start: 8px;
 
 	.a4a-signup-v3-tos {
 		max-width: 300px;
+		margin: 0;
 	}
+}
+
+.a4a-signup-v3-phone {
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
 }
 
 .a4a-signup-v3-phone .form-phone-input {
@@ -661,68 +626,87 @@ $a4a-font-base: 'https://s2.wp.com/wp-content/themes/a8c/the-one-theme/assets/fo
 	color: var( --a4a-signup-gray-3 );
 }
 
-// Multi-select list (the goals step): one bordered group with hairlines
-// between rows, like a standard settings list. Ranked lists show the pick
-// order in the marker.
+// Multi-select list (the goals step): a plain checklist, matching the
+// services checkboxes. Ranked lists show the pick order in the box.
 .a4a-choice-cards {
 	display: grid;
-	gap: 0;
 	overflow: hidden;
 	border: 1px solid var( --a4a-signup-gray-2 );
 	border-radius: 8px;
 }
 
+// Hairlines between rows. The group holds the row and its "Other" field.
 .a4a-choice-card-group {
-	position: relative;
-	background-color: var( --a4a-signup-white );
+	transition: background-color 0.15s ease;
 
 	+ .a4a-choice-card-group {
 		border-block-start: 1px solid var( --a4a-signup-gray-2 );
+	}
+
+	&.is-expanded {
+		background-color: var( --a4a-signup-selected );
 	}
 }
 
 .a4a-choice-card {
 	display: flex;
 	align-items: flex-start;
-	gap: 12px;
+	gap: 10px;
 	width: 100%;
 	margin: 0;
-	padding: 14px 16px;
+	padding: 12px 16px;
 	font: inherit;
 	text-align: start;
 	color: var( --a4a-signup-black );
-	background-color: var( --a4a-signup-white );
+	background: none;
 	border: 0;
 	cursor: pointer;
 	transition: background-color 0.15s ease;
 
-	&:hover {
+	&:hover:not( .is-off ) {
 		background-color: var( --a4a-signup-gray-light );
 	}
 
-	&:focus-visible {
-		position: relative;
-		outline: 2px solid var( --a4a-signup-accent-1 );
-		outline-offset: -2px;
+	&.is-selected,
+	&.is-selected:hover {
+		background-color: var( --a4a-signup-selected );
 	}
 
-	&.is-selected {
-		background-color: var( --a4a-signup-selected );
+	&:focus {
+		outline: none;
+
+		.a4a-choice-card-check {
+			box-shadow:
+				0 0 0 2px var( --a4a-signup-white ),
+				0 0 0 4px var( --a4a-signup-accent-1 );
+		}
+	}
+
+	// Past the pick limit: unpicked rows switch off until one is unpicked.
+	&.is-off {
+		color: var( --a4a-signup-gray-5 );
+		cursor: default;
+
+		.a4a-choice-card-check {
+			opacity: 0.5;
+		}
 	}
 }
 
-// A standard 20px control, lined up with the first line of the label.
+// Same size and border as the services checkboxes.
 .a4a-choice-card-check {
 	display: flex;
 	flex-shrink: 0;
 	align-items: center;
 	justify-content: center;
-	width: 20px;
-	height: 20px;
-	margin-block-start: 0;
-	border: 1.5px solid var( --a4a-signup-border );
+	width: 16px;
+	height: 16px;
+	// Lined up with the label's first line (20px tall).
+	margin-block-start: 2px;
+	border: 1px solid #c3c4c7;
 	border-radius: 4px;
 	background-color: var( --a4a-signup-white );
+	box-sizing: border-box;
 	transition:
 		background-color 0.15s ease,
 		border-color 0.15s ease;
@@ -742,7 +726,7 @@ $a4a-font-base: 'https://s2.wp.com/wp-content/themes/a8c/the-one-theme/assets/fo
 // Ranked lists are multi-select, so the marker stays a checkbox (square),
 // showing the pick order in place of a tick.
 .a4a-choice-card-check.is-ranked {
-	font-size: 0.6875rem;
+	font-size: 0.625rem;
 	font-weight: 600;
 	line-height: 1;
 	color: var( --a4a-signup-white );
@@ -760,8 +744,7 @@ $a4a-font-base: 'https://s2.wp.com/wp-content/themes/a8c/the-one-theme/assets/fo
 }
 
 .a4a-choice-card-label {
-	font-size: 0.9375rem;
-	font-weight: 500;
+	font-size: 0.875rem;
 	line-height: 20px;
 }
 
@@ -771,10 +754,87 @@ $a4a-font-base: 'https://s2.wp.com/wp-content/themes/a8c/the-one-theme/assets/fo
 	color: var( --a4a-signup-gray-3 );
 }
 
-// "Other" opens a text field inside its row.
+// A picked goal's icon draws itself in at the row's end: line icons trace
+// their strokes (paths are normalized to length 1 in choice-cards.tsx), and
+// filled ones pop in piece by piece. Unpicking fades it out.
+.a4a-choice-card-icon {
+	display: flex;
+	flex-shrink: 0;
+	// Centered on the label's first line (20px).
+	margin-block: -2px;
+	margin-inline-start: auto;
+	color: var( --a4a-signup-accent-1 );
+	fill: currentColor;
+	opacity: 0;
+	transition: opacity 0.15s ease;
+
+	path {
+		stroke-dasharray: 1;
+		transform-box: fill-box;
+		transform-origin: center;
+	}
+}
+
+.a4a-choice-card.is-selected .a4a-choice-card-icon {
+	opacity: 1;
+	transition: none;
+
+	// Lines trace on, one path after another.
+	svg[stroke] path {
+		animation: 0.6s cubic-bezier( 0.4, 0, 0.2, 1 ) both a4a-goal-draw;
+
+		&:nth-of-type( 2 ) {
+			animation-delay: 0.15s;
+		}
+
+		&:nth-of-type( 3 ) {
+			animation-delay: 0.3s;
+		}
+	}
+
+	// Filled icons (sparkles): each piece pops in turn.
+	svg:not( [stroke] ) path {
+		animation: 0.45s cubic-bezier( 0.3, 0, 0.2, 1.4 ) both a4a-goal-pop;
+
+		&:nth-of-type( 2 ) {
+			animation-delay: 0.12s;
+		}
+
+		&:nth-of-type( 3 ) {
+			animation-delay: 0.24s;
+		}
+	}
+
+	@media ( prefers-reduced-motion: reduce ) {
+		path {
+			animation: none !important;
+		}
+	}
+}
+
+@keyframes a4a-goal-draw {
+	from {
+		stroke-dashoffset: 1;
+	}
+	to {
+		stroke-dashoffset: 0;
+	}
+}
+
+@keyframes a4a-goal-pop {
+	from {
+		opacity: 0;
+		transform: scale( 0 );
+	}
+	to {
+		opacity: 1;
+		transform: none;
+	}
+}
+
+// "Other" opens a text field under its label, inside the picked row.
 .a4a-signup-v3 .a4a-choice-card-other {
-	padding: 0 16px 14px 48px;
-	background-color: var( --a4a-signup-selected );
+	padding: 0 16px 12px 42px;
 
 	textarea.components-textarea-control__input {
 		width: 100%;
@@ -1185,6 +1245,20 @@ $a4a-font-base: 'https://s2.wp.com/wp-content/themes/a8c/the-one-theme/assets/fo
 }
 
 // Services, as a two-column checklist.
+// Single-choice answers in the same two-column grid as the checklists.
+// RadioControl's Stack sets its gap inline, hence the !important.
+.a4a-signup-v3-radio-grid .components-radio-control__group-wrapper {
+	display: grid;
+	grid-template-columns: repeat( auto-fill, minmax( 200px, 1fr ) );
+	gap: 12px 24px !important;
+	margin-block-start: 4px;
+
+	// RadioControl labels default to 13px; checkbox labels are 14px.
+	.components-radio-control__label {
+		font-size: 14px;
+	}
+}
+
 .a4a-signup-v3-checklist {
 	display: grid;
 	grid-template-columns: repeat( auto-fill, minmax( 200px, 1fr ) );
@@ -1196,6 +1270,16 @@ $a4a-font-base: 'https://s2.wp.com/wp-content/themes/a8c/the-one-theme/assets/fo
 	.components-checkbox-control__label {
 		font-size: 0.875rem;
 	}
+}
+
+// The A4A theme turns off Gutenberg's checkbox focus ring and only shows a
+// pale glow on :focus-visible, which a mouse click never triggers
+// (a8c-for-agencies/style.scss). Radios keep Gutenberg's ring on :focus, so
+// put the same ring back on checkboxes, on :focus, to match.
+.theme-a8c-for-agencies .a4a-signup-v3 .components-checkbox-control__input[type='checkbox']:focus {
+	outline: 2px solid var( --a4a-signup-accent-1 );
+	outline-offset: 2px;
+	box-shadow: none;
 }
 
 // One line tall, grows as you type (components/auto-grow-textarea.tsx).
@@ -1218,6 +1302,11 @@ $a4a-font-base: 'https://s2.wp.com/wp-content/themes/a8c/the-one-theme/assets/fo
 	padding: 16px;
 	border-radius: 4px;
 	background-color: var( --a4a-signup-gray-1 );
+
+	// A primary button at its own width, not stretched by the column.
+	.a4a-signup-v3-internal-flags-action {
+		align-self: flex-start;
+	}
 }
 
 .a4a-signup-v3 .a4a-signup-v3-internal-flags-reason,

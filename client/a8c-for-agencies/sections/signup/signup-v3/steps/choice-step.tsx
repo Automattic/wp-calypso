@@ -1,13 +1,12 @@
 /**
- * Step 3 of signup-v3: one multi-select question as a list, ending with an
+ * The goals step of signup-v3: one multi-select question as a list, ending with an
  * "Other" option that expands into a text field.
  */
-import { Button } from '@wordpress/components';
 import { useTranslate } from 'i18n-calypso';
 import { useState } from 'react';
 import Form from 'calypso/a8c-for-agencies/components/form';
-import FormFooter from 'calypso/a8c-for-agencies/components/form/footer';
 import ChoiceCards from '../components/choice-cards';
+import useStepAction, { type StepActionProps } from '../hooks/use-step-action';
 import type { ChoiceOption } from '../lib/options';
 import type { MutableRefObject, ReactNode } from 'react';
 
@@ -16,20 +15,21 @@ export type ChoiceStepAnswer = {
 	otherText: string;
 };
 
-type Props = {
+type Props = StepActionProps & {
 	title: string;
 	description: string;
 	options: ChoiceOption[];
 	initialValue: string[];
 	initialOtherText: string;
 	otherPlaceholder?: string;
-	ctaLabel: string;
-	// Small text shown above the buttons.
+	// Small text shown above the Continue button.
 	footerNote?: string;
 	// Shown above the footer note (the internal flags on the last step).
 	beforeFooter?: ReactNode;
 	// Selected options keep click order and show their rank.
 	ranked?: boolean;
+	// The most options that can be picked.
+	max?: number;
 	// Blocks Continue until at least one option is selected.
 	required?: boolean;
 	onContinue: ( answer: ChoiceStepAnswer ) => void;
@@ -47,14 +47,16 @@ export default function ChoiceStep( {
 	initialValue,
 	initialOtherText,
 	otherPlaceholder,
-	ctaLabel,
 	footerNote,
 	beforeFooter,
 	ranked,
+	max,
 	required = false,
 	onContinue,
 	isBusy = false,
 	draftRef,
+	submitRef,
+	onBusyChange,
 }: Props ) {
 	const translate = useTranslate();
 	const [ value, setValue ] = useState< string[] >( initialValue );
@@ -75,6 +77,7 @@ export default function ChoiceStep( {
 		}
 		onContinue( answer() );
 	};
+	useStepAction( { submitRef, onBusyChange }, handleContinue, isBusy );
 
 	return (
 		<Form className="a4a-signup-v3-step" title={ title } description={ description }>
@@ -90,6 +93,7 @@ export default function ChoiceStep( {
 				onOtherTextChange={ setOtherText }
 				otherPlaceholder={ otherPlaceholder }
 				ranked={ ranked }
+				max={ max }
 			/>
 
 			{ showRequiredError && (
@@ -101,21 +105,6 @@ export default function ChoiceStep( {
 			{ beforeFooter }
 
 			{ footerNote && <p className="a4a-signup-v3-step-note">{ footerNote }</p> }
-
-			<FormFooter>
-				<div className="a4a-signup-v3-step-actions">
-					<Button
-						__next40pxDefaultSize
-						variant="primary"
-						onClick={ handleContinue }
-						// Busy but never disabled, as in signup-v2: a failed submit only shows
-						// a notice, so clicking again has to retry.
-						isBusy={ isBusy }
-					>
-						{ ctaLabel }
-					</Button>
-				</div>
-			</FormFooter>
 		</Form>
 	);
 }

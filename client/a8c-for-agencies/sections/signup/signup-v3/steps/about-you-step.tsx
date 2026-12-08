@@ -1,30 +1,34 @@
 /**
  * Step 1 of signup-v3: who's signing up.
  */
-import { Button, ExternalLink } from '@wordpress/components';
 import clsx from 'clsx';
 import { useTranslate } from 'i18n-calypso';
 import Form from 'calypso/a8c-for-agencies/components/form';
 import FormField from 'calypso/a8c-for-agencies/components/form/field';
-import FormFooter from 'calypso/a8c-for-agencies/components/form/footer';
 import QuerySmsCountries from 'calypso/components/data/query-countries/sms';
 import FormPhoneInput from 'calypso/components/forms/form-phone-input';
 import FormSelect from 'calypso/components/forms/form-select';
 import FormTextInput from 'calypso/components/forms/form-text-input';
 import { useGetSupportedSMSCountries } from 'calypso/jetpack-cloud/sections/agency-dashboard/downtime-monitoring/contact-editor/hooks';
 import useDetailsStep from '../hooks/use-details-step';
+import useStepAction, { type StepActionProps } from '../hooks/use-step-action';
 import { getUserTypeOptions } from '../lib/options';
 import type { DetailsField } from '../hooks/use-agency-details-validation';
 import type { SignupData } from '../lib/signup-data';
 
 const REQUIRED_FIELDS: DetailsField[] = [ 'firstName', 'lastName', 'email', 'phoneNumber' ];
 
-type Props = {
+type Props = StepActionProps & {
 	initialData: SignupData;
 	onContinue: ( data: SignupData ) => void;
 };
 
-export default function AboutYouStep( { initialData, onContinue }: Props ) {
+export default function AboutYouStep( {
+	initialData,
+	onContinue,
+	submitRef,
+	onBusyChange,
+}: Props ) {
 	const translate = useTranslate();
 	const smsCountries = useGetSupportedSMSCountries();
 	const { data, errors, update, onFieldChange, handleSubmit, formRef, isBusy } = useDetailsStep(
@@ -32,6 +36,7 @@ export default function AboutYouStep( { initialData, onContinue }: Props ) {
 		REQUIRED_FIELDS,
 		onContinue
 	);
+	useStepAction( { submitRef, onBusyChange }, handleSubmit, isBusy );
 
 	const textField = ( field: 'firstName' | 'lastName' | 'email', label: string, type = 'text' ) => (
 		<FormField error={ errors[ field ] } label={ label } labelFor={ field }>
@@ -51,7 +56,7 @@ export default function AboutYouStep( { initialData, onContinue }: Props ) {
 			<Form
 				className="a4a-signup-v3-step a4a-signup-v3-details"
 				title={ translate( 'First, tell us about you' ) }
-				description={ translate( 'Signing up is free and takes less than a minute.' ) }
+				description={ translate( 'Signing up is free and only takes a few minutes.' ) }
 			>
 				{ textField( 'firstName', translate( 'First name' ) ) }
 				{ textField( 'lastName', translate( 'Last name' ) ) }
@@ -99,35 +104,6 @@ export default function AboutYouStep( { initialData, onContinue }: Props ) {
 						</FormSelect>
 					</FormField>
 				</div>
-
-				<FormFooter>
-					<div className="a4a-signup-v3-details-footer">
-						<Button
-							__next40pxDefaultSize
-							variant="primary"
-							onClick={ handleSubmit }
-							isBusy={ isBusy }
-							disabled={ isBusy }
-						>
-							{ translate( 'Continue' ) }
-						</Button>
-						<p className="a4a-signup-v3-tos">
-							{ translate(
-								'By continuing, you agree to the {{link}}Automattic for Agencies Platform Agreement{{/link}}.',
-								{
-									components: {
-										link: (
-											<ExternalLink
-												href="https://automattic.com/for-agencies/platform-agreement/"
-												children={ null }
-											/>
-										),
-									},
-								}
-							) }
-						</p>
-					</div>
-				</FormFooter>
 			</Form>
 		</div>
 	);
