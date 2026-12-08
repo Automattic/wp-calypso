@@ -22,7 +22,7 @@ other reviewers.
 Untrusted values: URL query and hash params (`redirect_to`, `return_to`, `next`, `back`, any value a link
 can carry), `postMessage` data, REST API fields that hold user-written content (post titles and bodies,
 comments, site names, descriptions, Reader feed content, theme and plugin metadata), third-party API
-responses, and PR text that a workflow reads.
+responses, AI model output and agent tool or MCP responses, and PR text that a workflow reads.
 
 ## How to decide
 
@@ -31,6 +31,8 @@ responses, and PR text that a workflow reads.
 2. Look for the guard on that path. A correct guard in any standard form means no finding.
 3. Judge only the post-change code. If the diff adds the guard, there is no finding unless the guard is
    wrong or incomplete.
+4. React escaping, same-origin policy, CSP, `SameSite` cookies and the browser's implicit `noopener` on
+   `target="_blank"` links are real controls. Check whether one already blocks the path before you report.
 
 ## Checks
 
@@ -42,6 +44,8 @@ HTML from content or a third party must go through a sanitizer first: DOMPurify 
 or the repo's helpers. For URLs, the helpers are `safeProtocolUrl` (`client/lib/safe-protocol-url`),
 `cssSafeUrl` (`client/lib/css-safe-url`), `safeImageUrl` (`@automattic/calypso-url`) and `uriTransformer`
 (`packages/agents-manager`). A string that only our own code or translators write is not attacker-controlled.
+Model output rendered as Markdown or HTML (Agents Manager, Agenttic, Help Center chat, Jetpack AI) is
+untrusted too: links and images in it need the same URL checks.
 
 **Open redirects.** A redirect or navigation to a URL taken from the request (`window.location.href =`,
 `location.assign`, `location.replace`, `window.open`, a server `res.redirect`, a router navigation to an
@@ -50,21 +54,35 @@ absolute URL) must check the destination with `isAllowedRedirectUrl` or `isSameO
 `startsWith( 'https://wordpress.com' )` without a trailing `/` and regexes on the raw string can be bypassed.
 
 **postMessage.** A `message` listener must check `event.origin` against an exact allowed origin before it
-trusts `event.data`. Sending with target origin `'*'` leaks the payload to any embedding or embedded page
+trusts `event.data`, and `event.source` when several frames share that origin. Substring, prefix and
+unanchored-regex origin checks don't count. Sending with target origin `'*'` leaks the payload to any embedding or embedded page
 when it carries tokens, user data or site data.
 
 **Tokens and personal data.** Tokens, nonces, cookies, emails, phone numbers, addresses and payment data
 must not reach `console.*`, Sentry, Logstash, Tracks properties or URLs. Dashboard queries persist to
 `localStorage` by default: a query whose response carries personal, billing or secret data needs
-`meta: { persist: false }` (see `packages/api-queries/AGENTS.md`). A new `localStorage` or `sessionStorage`
-write of a token is a finding unless it replaces an equivalent store.
+`meta: { persist: false }` (see `packages/api-queries/AGENTS.md`). Storing a token is not a finding by
+itself: report stored tokens or private data only when something with less authority can read them, or
+when they survive logout or an account switch and get used by the next user.
 
 **Windows and frames.** `window.open` to a URL we don't control needs `noopener` (and `noreferrer` when the
-URL can carry a token). An `<iframe>` showing untrusted content needs a `sandbox` without both
+URL can carry a token); `<a target="_blank">` gets `noopener` from the browser. An `<iframe>` showing untrusted content needs a `sandbox` without both
 `allow-scripts` and `allow-same-origin`.
 
 **Code execution.** `eval`, `new Function`, string `setTimeout`/`setInterval`, and loading a script from a
-URL that isn't a fixed trusted host.
+URL that isn't a fixed trusted host. A deep merge or path assignment that takes keys from a URL, message
+or API response can pollute `Object.prototype`; report it only with a reachable use of the polluted value.
+
+**Login and authorization flows.** In `client/login/**` and `client/jetpack-connect/**`: OAuth and
+connection flows keep `state` bound to the session and check `redirect_uri` exactly; magic-link and
+social login can't be completed by an attacker in a victim's browser.
+
+**AI agents.** Model output that triggers an agent tool action (Agents Manager abilities, MCP tools) runs
+with the user's authority. Flag content from a page, post or third party that can make the agent take an
+action the user didn't ask for, or put another user's data into the model's context.
+
+**Service worker.** In `client/lib/service-worker/**`: a cached response that holds one user's data must
+not be served after logout or an account switch, and the worker's script and imports come only from our origin.
 
 **Node server.** In `client/server/**`: redirects built from request input, request input reaching a
 filesystem path or an outbound request URL (SSRF), user values written into server-rendered HTML or inline
@@ -74,7 +92,8 @@ filesystem path or an outbound request URL (SSRF), user values written into serv
 code with secrets in scope; `${{ github.event.* }}` (titles, bodies, branch names, comments) interpolated
 into `run:`; third-party actions not pinned to a commit SHA; `permissions` wider than the job needs. In
 `package.json`: new `postinstall`/`prepare` scripts, and dependencies pulled from a URL or git ref instead
-of the registry.
+of the registry. A lower-trust job's cache or artifact must not be restored and run by a job with secrets.
+Permissions wider than needed are hardening (`low`) unless untrusted input reaches the privileged action.
 
 ## Not findings
 

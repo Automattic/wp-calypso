@@ -76,7 +76,10 @@
 					"req.headers",
 					"res.redirect",
 					"fetch(",
-					"writefile"
+					"writefile",
+					"redirect_uri",
+					"event.source",
+					"caches."
 				],
 				"always_paths": [
 					"**/.github/workflows/**",
@@ -84,7 +87,10 @@
 					"**/package.json",
 					"client/server/**",
 					".teamcity/**",
-					".yarn/patches/**"
+					".yarn/patches/**",
+					"client/login/**",
+					"client/jetpack-connect/**",
+					"client/lib/service-worker/**"
 				],
 				"signal_types": [
 					"md",
