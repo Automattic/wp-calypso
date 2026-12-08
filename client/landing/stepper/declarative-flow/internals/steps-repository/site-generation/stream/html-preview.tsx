@@ -47,6 +47,28 @@ export function isDirectStream( info: Pick< BuildWowStreamInfo, 'graph' | 'mode'
 	return info.graph === 'dsl' && info.mode === 'direct';
 }
 
+// Feature pages the plan never lists as pages: showing them only until the
+// plan completes would make them vanish while they are still delivered.
+const FEATURE_ROUTES = [ '/blog/', '/shop/', '/cart/', '/checkout/', '/my-account/' ];
+
+/** A top-level public page, never a template, a nested route or a feature page. */
+function isProvisionalDirectRoute( route: string ): boolean {
+	return (
+		/^\/[a-z0-9_-]+\/$/.test( route ) &&
+		! route.startsWith( '/_' ) &&
+		! FEATURE_ROUTES.includes( route )
+	);
+}
+
+/** A readable title for a page the plan has not named yet: `/our-story/` is "Our story". */
+export function humanizeRoute( route: string ): string {
+	const words = route
+		.replace( /^\/+|\/+$/g, '' )
+		.replace( /[-_]+/g, ' ' )
+		.trim();
+	return words ? words.charAt( 0 ).toUpperCase() + words.slice( 1 ) : route;
+}
+
 // A full runtime declines assets; each one is offered again only when capacity
 // or the route roster changes, and at most this many times.
 const MAX_ASSET_REJECTIONS = 3;
@@ -142,6 +164,7 @@ function PreviewScene( {
 	const [ frame, setFrame ] = useState< ReturnType< typeof createPreviewFrame > | null >( null );
 	const [ unavailable, setUnavailable ] = useState( false );
 	const [ failures, setFailures ] = useState< Record< string, boolean > >( {} );
+	const isDirect = isDirectStream( stream.info );
 	const routes = useMemo( () => {
 		const titles = new Map< string, string >();
 		for ( const page of stream.state.plan?.pages ?? [] ) {
@@ -151,6 +174,19 @@ function PreviewScene( {
 			}
 			titles.set( slug === 'home' ? '/' : `/${ slug }/`, page.title );
 		}
+		// Direct names its pages only when its plan completes, and its own slugs
+		// can differ from the confirmed ones, so until then any public page shows.
+		// The completed plan decides, and a page it leaves out goes.
+		const isProvisional = isDirect && stream.state.plan?.status !== 'completed';
+		for ( const preview of Object.values( stream.state.previews ) ) {
+			if (
+				isProvisional &&
+				! titles.has( preview.route ) &&
+				isProvisionalDirectRoute( preview.route )
+			) {
+				titles.set( preview.route, humanizeRoute( preview.route ) );
+			}
+		}
 		return Object.values( stream.state.previews )
 			.filter( ( preview ) => preview.route === '/' || titles.has( preview.route ) )
 			.slice( 0, 24 )
@@ -159,12 +195,11 @@ function PreviewScene( {
 				reference,
 				title: reference.route === '/' ? __( 'Homepage' ) : titles.get( reference.route )!,
 			} ) );
-	}, [ stream.state.previews, stream.state.plan?.pages ] );
+	}, [ isDirect, stream.state.previews, stream.state.plan?.pages, stream.state.plan?.status ] );
 	const references = useRef( new Map< string, StreamPreview >() );
 	references.current = new Map(
 		routes.map( ( route ) => [ route.reference.route, route.reference ] )
 	);
-	const isDirect = isDirectStream( stream.info );
 	const config = useRef( {} );
 	config.current = {
 		active: isActive,

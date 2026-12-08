@@ -2,7 +2,7 @@
 
 import { act, render, renderHook, screen, waitFor } from '@testing-library/react';
 import { vi } from 'vitest';
-import { BuildHtmlPreview, isDirectStream } from '../stream/html-preview';
+import { BuildHtmlPreview, humanizeRoute, isDirectStream } from '../stream/html-preview';
 import { htmlPreviewDocument, preparePreviewDocument } from '../stream/html-preview-document';
 import { createPreviewFrame, isPreviewFrameStatus } from '../stream/html-preview-frame';
 import * as previewAssetLoader from '../stream/preview-asset-loader';
@@ -334,10 +334,9 @@ describe( 'Direct pages before homepage readiness', () => {
 	// A Direct journal holds documents for planned pages, a discarded draft, and
 	// template and listing routes. Only the plan decides which of them show.
 	const previews = Object.fromEntries(
-		[ '/', '/community/', '/pastries/', '/_templates/single/', '/blog/' ].map( ( route ) => [
-			route,
-			{ ...reference, route },
-		] )
+		[ '/', '/community/', '/pastries/', '/_templates/single/', '/blog/', '/shop/' ].map(
+			( route ) => [ route, { ...reference, route } ]
+		)
 	);
 	const confirmed: StreamPlan = {
 		status: 'developing',
@@ -400,13 +399,67 @@ describe( 'Direct pages before homepage readiness', () => {
 	}
 
 	it.each( [
-		{ graph: 'dsl', mode: 'direct' },
 		{ graph: 'dsl', mode: 'fast' },
 		{ graph: 'dsl', mode: 'standard' },
 		{ graph: 'dsl', mode: undefined },
 		{ graph: 'blocks-first', mode: undefined },
 	] )( 'loads only the pages the plan confirms (%o)', async ( info ) => {
 		expect( await requestedRoutes( info, confirmed ) ).toEqual( new Set( [ '/', '/community/' ] ) );
+	} );
+
+	it( 'loads only the pages a completed Direct plan names', async () => {
+		expect(
+			await requestedRoutes(
+				{ graph: 'dsl', mode: 'direct' },
+				{ ...confirmed, status: 'completed' }
+			)
+		).toEqual( new Set( [ '/', '/community/' ] ) );
+	} );
+
+	it.each( [ null, confirmed ] )(
+		'loads every public Direct page before the plan completes, never a template or feature page (plan %#)',
+		async ( plan ) => {
+			expect( await requestedRoutes( { graph: 'dsl', mode: 'direct' }, plan ) ).toEqual(
+				new Set( [ '/', '/community/', '/pastries/' ] )
+			);
+		}
+	);
+
+	it( 'drops a provisional Direct page the completed plan leaves out', async () => {
+		const signals = new Map< string, AbortSignal >();
+		global.fetch = vi.fn().mockImplementation( ( url: string, init: RequestInit ) => {
+			const route = new URL( url ).searchParams.get( 'route' ) ?? '';
+			signals.set( route, init.signal as AbortSignal );
+			return new Promise( () => {} );
+		} );
+		const view = ( plan: StreamPlan ) => ( {
+			...stream,
+			info: { ...stream.info, graph: 'dsl', mode: 'direct' },
+			state: { ...stream.state, plan, previews },
+		} );
+		const { rerender } = render(
+			<BuildHtmlPreview isActive isGenerating isComplete={ false } stream={ view( confirmed ) } />
+		);
+		await waitFor( () => expect( signals.has( '/pastries/' ) ).toBe( true ) );
+		rerender(
+			<BuildHtmlPreview
+				isActive
+				isGenerating
+				isComplete={ false }
+				stream={ view( { ...confirmed, status: 'completed' } ) }
+			/>
+		);
+		expect( signals.get( '/pastries/' )?.aborted ).toBe( true );
+		expect( signals.has( '/blog/' ) ).toBe( false );
+		expect( signals.get( '/community/' )?.aborted ).toBe( false );
+	} );
+
+	it.each( [
+		[ '/our-story/', 'Our story' ],
+		[ '/faq_page/', 'Faq page' ],
+		[ '/blog/', 'Blog' ],
+	] )( 'titles an unnamed Direct page %s as %s', ( route, title ) => {
+		expect( humanizeRoute( route ) ).toBe( title );
 	} );
 
 	it( "starts a fresh scene on a retry, without the earlier attempt's pages", async () => {
@@ -455,12 +508,12 @@ describe( 'Direct pages before homepage readiness', () => {
 		expect( requested ).not.toContain( '/community/' );
 	} );
 
-	it.each( [
-		{ graph: 'dsl', mode: 'direct' },
-		{ graph: 'dsl', mode: 'fast' },
-	] )( 'waits for a plan before loading any inner page (%o)', async ( info ) => {
-		expect( await requestedRoutes( info, null ) ).toEqual( new Set( [ '/' ] ) );
-	} );
+	it.each( [ { graph: 'dsl', mode: 'fast' } ] )(
+		'waits for a plan before loading any inner page (%o)',
+		async ( info ) => {
+			expect( await requestedRoutes( info, null ) ).toEqual( new Set( [ '/' ] ) );
+		}
+	);
 } );
 
 it( 'keeps the first non-home route from becoming the homepage', async () => {
