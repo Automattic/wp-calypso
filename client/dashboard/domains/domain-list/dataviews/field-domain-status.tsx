@@ -91,7 +91,6 @@ export const DomainStatusField = ( {
 					<Text
 						intent={ isActivating ? undefined : domain.domain_status.type }
 						variant={ isActivating ? 'muted' : undefined }
-						truncate
 					>
 						{ isActivating ? __( 'Activating' ) : label }
 					</Text>

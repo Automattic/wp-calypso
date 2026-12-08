@@ -31,11 +31,7 @@ export const DomainExpiryField = ( {
 		domain.subtype.id === DomainSubtype.DOMAIN_CONNECTION &&
 		domain.domain_status.id === DomainStatus.CONNECTION_ERROR
 	) {
-		return (
-			<Text intent={ domain.domain_status.type } truncate>
-				{ domain.domain_status.label }
-			</Text>
-		);
+		return <Text intent={ domain.domain_status.type }>{ domain.domain_status.label }</Text>;
 	}
 
 	if ( domain.expiry === null ) {
@@ -69,7 +65,7 @@ export const DomainExpiryField = ( {
 
 	return (
 		<VStack justify="flex-start" alignment="left" spacing={ 0 }>
-			<Text intent={ domain.expired ? 'error' : undefined } truncate>
+			<Text intent={ domain.expired ? 'error' : undefined }>
 				{ domain.expired
 					? sprintf(
 							/* translators: %s is the date the domain expired, e.g. September 4, 2026. */
@@ -78,11 +74,7 @@ export const DomainExpiryField = ( {
 						)
 					: value }
 			</Text>
-			{ ! domain.expired && renewLabel && (
-				<Text variant="muted" truncate>
-					{ renewLabel }
-				</Text>
-			) }
+			{ ! domain.expired && renewLabel && <Text variant="muted">{ renewLabel }</Text> }
 		</VStack>
 	);
 };

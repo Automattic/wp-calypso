@@ -335,7 +335,7 @@ export function getLicenseFields( {
 } ): Field< JetpackLicense >[] {
 	const statusLabels = getLicenseStatusLabels();
 	const renderDate = ( value: string | null ) => (
-		<Text truncate>{ value ? formatDate( parseDateAsUTC( value ), locale ) : '—' }</Text>
+		<Text>{ value ? formatDate( parseDateAsUTC( value ), locale ) : '—' }</Text>
 	);
 
 	return [

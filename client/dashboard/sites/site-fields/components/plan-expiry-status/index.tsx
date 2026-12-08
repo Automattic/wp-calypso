@@ -67,7 +67,7 @@ export function PlanExpiryStatus( { site }: { site: Site } ) {
 				eventName="calypso_dashboard_sites_plan_renew_nag_impression"
 				properties={ eventProperties }
 			/>
-			<Text intent={ status.intent } title={ status.href ? undefined : status.title } truncate>
+			<Text intent={ status.intent } title={ status.href ? undefined : status.title }>
 				{ status.href ? (
 					<Link
 						openInNewTab
