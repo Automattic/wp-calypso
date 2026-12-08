@@ -4,6 +4,7 @@ import { useLocale } from '../../../app/locale';
 import { Card } from '../../../components/card';
 import { Text } from '../../../components/text';
 import { formatDate } from '../../../utils/datetime';
+import PreviewDrawing from './preview-drawings';
 import { TEAM } from './welcome-panel';
 
 const DAY = 24 * 60 * 60 * 1000;
@@ -129,6 +130,7 @@ export default function CallCard( {
 					{ body }
 					<div className="a4a-home-call__action">{ action }</div>
 				</div>
+				{ state === 'none' && <PreviewDrawing id="call" className="a4a-home-call__drawing" /> }
 			</div>
 		</Card>
 	);

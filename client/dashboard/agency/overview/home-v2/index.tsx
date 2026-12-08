@@ -176,15 +176,6 @@ export default function HomeV2( {
 					createdAt={ createdAt }
 					recordTracksEvent={ recordTracksEvent }
 				/>
-				{ isPending && (
-					<WaitCards
-						stage="pending"
-						firstName={ firstName }
-						onScheduleCall={ onScheduleCall }
-						isSchedulingCall={ isSchedulingCall }
-						onItemClick={ track }
-					/>
-				) }
 				{ showWelcome && (
 					<WaitCards
 						stage="approved"
@@ -207,8 +198,17 @@ export default function HomeV2( {
 
 			{ isPending && (
 				<>
+					{ /* The welcome and the tour are the tour modal's job, which opens after signup. */ }
+					<div className="a4a-home-v2__pending">
+						<CallCard
+							state={ callState }
+							onScheduleCall={ onScheduleCall }
+							isSchedulingCall={ isSchedulingCall }
+							onItemClick={ track }
+						/>
+						<PreviewCards items={ previews } />
+					</div>
 					<LibraryRow libraryHref={ links.library } onItemClick={ track } />
-					<PreviewCards items={ previews } />
 				</>
 			) }
 

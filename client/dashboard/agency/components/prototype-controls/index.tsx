@@ -47,9 +47,16 @@ const PRESETS: {
 	id: Exclude< PresetId, 'custom' >;
 	label: string;
 	overrides: PrototypeOverrides;
+	/** A just-signed-up agency: the welcome tour opens, as it does after signup. */
+	opensTour?: boolean;
 }[] = [
 	{ id: 'real', label: 'Real account', overrides: {} },
-	{ id: 'day-one', label: 'Day 1, in review', overrides: { ...NEW, approvalStatus: 'pending' } },
+	{
+		id: 'day-one',
+		label: 'Day 1, in review',
+		overrides: { ...NEW, approvalStatus: 'pending' },
+		opensTour: true,
+	},
 	{
 		id: 'approved-new',
 		label: 'Approved, week 1',
@@ -365,9 +372,12 @@ function PrototypeControls() {
 								role="radio"
 								aria-checked={ state.preset === preset.id }
 								className={ state.preset === preset.id ? 'is-active' : undefined }
-								onClick={ () =>
-									applyOverrides( { ...preset.overrides, role: state.overrides.role }, preset.id )
-								}
+								onClick={ () => {
+									applyOverrides( { ...preset.overrides, role: state.overrides.role }, preset.id );
+									if ( preset.opensTour ) {
+										window.location.hash = 'onboarding-tour-overview';
+									}
+								} }
 							>
 								{ preset.label }
 							</button>

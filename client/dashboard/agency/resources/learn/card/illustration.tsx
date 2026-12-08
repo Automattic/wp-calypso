@@ -1,6 +1,6 @@
 import { useId } from 'react';
 import type { AgencyEnablementResource, AgencyResourceContentType } from '@automattic/api-core';
-import type { ComponentType } from 'react';
+import type { ComponentType, ReactNode } from 'react';
 
 import './illustration.scss';
 
@@ -261,8 +261,26 @@ export default function ResourceIllustration( {
 			: resource.content_type && ILLUSTRATIONS[ resource.content_type ] ) || OnePagerIllustration;
 
 	return (
+		<LineDrawing className="dashboard-resource-illustration">
+			<Illustration />
+		</LineDrawing>
+	);
+}
+
+/**
+ * The frame every A4A line drawing shares: a 56 by 56 box centred on 56,36, round 1.2 strokes
+ * in `currentColor`, decorative to screen readers.
+ */
+export function LineDrawing( {
+	className,
+	children,
+}: {
+	className?: string;
+	children: ReactNode;
+} ) {
+	return (
 		<svg
-			className="dashboard-resource-illustration"
+			className={ className }
 			viewBox="28 8 56 56"
 			fill="none"
 			stroke="currentColor"
@@ -272,7 +290,7 @@ export default function ResourceIllustration( {
 			aria-hidden="true"
 			focusable="false"
 		>
-			<Illustration />
+			{ children }
 		</svg>
 	);
 }

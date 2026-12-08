@@ -43,16 +43,13 @@ $close-inset: $grid-unit-10;
 	translate: 0 $close-inset;
 }
 
-// The field behind every drawing: a soft glow in the A4A blues (set inline) under a grain
-// tile. The field is its own stacking context, so the drawing layers sit behind it.
+// The field behind every drawing: a flat tint with one white circle that the drawing sits on.
 .a4a-onboarding-tour-field {
 	position: relative;
 	overflow: hidden;
 	isolation: isolate;
 	block-size: 200px;
 	background-color: var( --dashboard-marketplace-referral__tint-color );
-	background-position: center;
-	background-size: cover;
 
 	@include break-medium {
 		block-size: 260px;
@@ -61,15 +58,21 @@ $close-inset: $grid-unit-10;
 	&::before {
 		content: '';
 		position: absolute;
-		inset: 0;
-		background-image: url( data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20width%3D%27160%27%20height%3D%27160%27%3E%3Cfilter%20id%3D%27n%27%3E%3CfeTurbulence%20type%3D%27fractalNoise%27%20baseFrequency%3D%270.9%27%20numOctaves%3D%273%27%20stitchTiles%3D%27stitch%27%2F%3E%3CfeColorMatrix%20values%3D%270%200%200%200%200.008%200%200%200%200%200.251%200%200%200%200%200.894%200%200%200%200.6%200%27%2F%3E%3C%2Ffilter%3E%3Crect%20width%3D%27100%25%27%20height%3D%27100%25%27%20filter%3D%27url%28%23n%29%27%2F%3E%3C%2Fsvg%3E );
+		inset-block-start: 50%;
+		inset-inline-start: 50%;
 		z-index: -2;
-		opacity: 0.3;
-		pointer-events: none;
+		inline-size: 168px;
+		aspect-ratio: 1;
+		border-radius: 50%;
+		background: $white;
+		transform: translate( -50%, -50% );
+
+		@include break-medium {
+			inline-size: 220px;
+		}
 	}
 }
 
-// White cards on a transparent canvas; the shadow follows the cards' own corners.
 .a4a-onboarding-tour-drawing {
 	position: absolute;
 	inset: 0;
@@ -78,8 +81,6 @@ $close-inset: $grid-unit-10;
 	block-size: 100%;
 	object-fit: contain;
 	opacity: 0;
-	filter: drop-shadow( 0 10px 24px rgba( $black, 0.1 ) )
-		drop-shadow( 0 1px 3px rgba( $black, 0.06 ) );
 	transition: opacity 0.2s ease-out;
 
 	&.is-visible {

@@ -17,7 +17,6 @@ import { Notice } from '../../components/notice';
 import PageDots from '../../components/page-dots';
 import { Text } from '../../components/text';
 import NewTabLabel from '../components/new-tab-label';
-import glow from './images/tour/glow.jpg';
 import { PATTERNS, TEAM } from './partner-team';
 import { getOnboardingTourSections } from './sections';
 import WelcomeVideo from './welcome-video';
@@ -254,10 +253,7 @@ export default function OnboardingTourModal( {
 							} }
 						/>
 					</div>
-					<div
-						className="a4a-onboarding-tour-field"
-						style={ { backgroundImage: `url(${ glow })` } }
-					>
+					<div className="a4a-onboarding-tour-field">
 						{ sections.map( ( section ) => (
 							<img
 								key={ section.id }

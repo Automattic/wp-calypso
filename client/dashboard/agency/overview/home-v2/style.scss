@@ -380,6 +380,19 @@ button.a4a-home-tier-bar__segment.is-selected .a4a-home-tier-bar__segment-meta >
 	box-shadow: none;
 	border: 1px dashed var(--color-gray-200, #dcdcde);
 	background: transparent;
+
+	.components-card__body {
+		padding: 24px;
+	}
+}
+
+// The line drawing over each card's text, in the A4A blue, like the Library's.
+.a4a-home-preview-card__drawing {
+	display: block;
+	width: 96px;
+	height: 96px;
+	margin: -8px 0 8px -12px;
+	color: #0240e4;
 }
 
 // Tiles in a row share a height, with their buttons on one line at the bottom.
@@ -904,6 +917,18 @@ button.a4a-home-tier-bar__segment {
 	max-width: 560px;
 }
 
+// The phone: beside the text when the card is wide, under it when the card is a column.
+.a4a-home-call__drawing {
+	flex: none;
+	width: 120px;
+	height: 120px;
+	color: #0240e4;
+
+	@container (min-width: 600px) {
+		margin-inline-start: auto;
+	}
+}
+
 .a4a-home-call__notes {
 	margin: 0;
 	padding-inline-start: 20px;
@@ -963,4 +988,65 @@ button.a4a-home-tier-bar__segment {
 
 .a4a-home-earn__action {
 	margin-top: auto;
+}
+
+// What approval opens: as many across as fit.
+.a4a-home-preview__grid {
+	grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
+}
+
+// In review, once Home is 800 wide (a laptop window): the call on the left, what approval opens in two by two on the
+// right, with the call lined up with the cards rather than their heading.
+.a4a-home-v2__pending {
+	display: flex;
+	flex-direction: column;
+	gap: 24px;
+
+	@container a4a-home (min-width: 800px) {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+		grid-template-rows: auto 1fr;
+		gap: 12px 16px;
+
+		// As tall as the two rows of cards, with its content in the middle.
+		.a4a-home-call {
+			display: flex;
+			flex-direction: column;
+			grid-area: 2 / 1;
+		}
+
+		// The card's own content wrapper sits between it and the body.
+		.a4a-home-call > div:first-child {
+			display: flex;
+			flex: 1;
+			flex-direction: column;
+		}
+
+		.a4a-home-call__body {
+			flex: 1;
+			justify-content: center;
+		}
+
+		.a4a-home-call__text {
+			flex: none;
+		}
+
+		.a4a-home-preview {
+			display: contents;
+
+			> * {
+				grid-column: 2;
+				margin: 0;
+			}
+		}
+
+		.a4a-home-preview__grid {
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+		}
+	}
+}
+
+// Home's width, for layouts that depend on the room it has rather than the window.
+.a4a-home-v2 {
+	container: a4a-home / inline-size;
 }

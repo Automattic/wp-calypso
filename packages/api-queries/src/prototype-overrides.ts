@@ -116,7 +116,16 @@ export function applyAgencyOverrides( agency: Agency | null ): Agency | null {
 	if ( ! agency || ! Object.keys( o ).length ) {
 		return agency;
 	}
-	const next: Agency = { ...agency };
+	// Every scenario is an agency that signed up on the new dashboard, so it has no move to be
+	// welcomed to: new sign-ups are forced in with no source.
+	const next: Agency = {
+		...agency,
+		dashboard_opt_in: {
+			value: 'forced-opt-in',
+			updated_at: agency.dashboard_opt_in?.updated_at ?? '',
+			source: '',
+		},
+	};
 	if ( o.role ) {
 		const real = agency.user?.capabilities ?? [];
 		const owner = Array.from( new Set( [ ...real, ...ALL_CAPABILITIES ] ) );
