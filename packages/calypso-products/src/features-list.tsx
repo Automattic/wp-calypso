@@ -351,6 +351,8 @@ import {
 	FEATURE_PROFESSIONAL_EMAIL_FREE_YEAR,
 	FEATURE_BLAZE_AD_CREDITS,
 	FEATURE_UPLOAD_VIDEO,
+	FEATURE_PODCAST_FEED,
+	FEATURE_PODCASTING,
 	FEATURE_STATS_BASIC_20250206,
 	FEATURE_STATS_ADVANCED_20250206,
 	FEATURE_SUPPORT,
@@ -2744,6 +2746,27 @@ const FEATURES_LIST: FeatureList = {
 				: i18n.translate(
 						'Upload video files like mp4 and display them beautifully in 4K resolution, with picture-in-picture, subtitles, and without intrusive ads.'
 					),
+	},
+	[ FEATURE_PODCAST_FEED ]: {
+		getSlug: () => FEATURE_PODCAST_FEED,
+		getTitle: () => i18n.translate( 'Basic podcast tools' ),
+		getDescription: () =>
+			i18n.translate(
+				'Publish your posts as a podcast feed and submit it to Apple Podcasts, Spotify and other directories. Uploading audio files needs a paid plan.'
+			),
+		// Phone width shows no tooltips, so repeat it there: Free sites can't upload audio.
+		getCompareTitle: () =>
+			i18n.translate(
+				'Publish your posts as a podcast feed and submit it to Apple Podcasts, Spotify and other directories. Uploading audio files needs a paid plan.'
+			),
+	},
+	[ FEATURE_PODCASTING ]: {
+		getSlug: () => FEATURE_PODCASTING,
+		getTitle: () => i18n.translate( 'Podcast dashboard and stats' ),
+		getDescription: () =>
+			i18n.translate(
+				'Manage episodes from the podcast dashboard, see podcast stats and add the Podcast Episode block.'
+			),
 	},
 	// For the copy request dated 20250207 in pcNC1U-1vN-p2
 	[ FEATURE_STATS_BASIC_20250206 ]: {
