@@ -2,9 +2,9 @@
  * @vitest-environment jsdom
  */
 
-import { screen, waitFor } from '@testing-library/react';
+import { screen } from '@testing-library/react';
 import nock from 'nock';
-import { mockUserSettings, renderRoute } from '../../../../../test-utils/render-route';
+import { mockSites, mockUserSettings, renderRoute } from '../../../../../test-utils/render-route';
 import '..';
 
 describe( '/me/billing/history/$receiptId', () => {
@@ -45,9 +45,12 @@ describe( '/me/billing/history/$receiptId', () => {
 	} );
 
 	test( 'redirects a non-numeric receipt ID to the billing history', async () => {
+		mockSites();
+
 		const { router } = renderRoute( '/me/billing/history/purchases' );
 
-		await waitFor( () => expect( router.state.location.pathname ).toBe( '/me/billing/history' ) );
+		expect( await screen.findByRole( 'heading', { name: 'Billing history' } ) ).toBeVisible();
+		expect( router.state.location.pathname ).toBe( '/me/billing/history' );
 	} );
 
 	test( 'shows not found for a receipt the API does not return', async () => {

@@ -217,6 +217,10 @@ describe( '<PurchaseNotice />', () => {
 					expiry_date: daysFromNow( 20 ),
 				} ),
 			] );
+			nock( 'https://public-api.wordpress.com' )
+				.get( `/rest/v1.1/sites/${ currentPurchase.site_slug }` )
+				.query( true )
+				.reply( 200, { ID: currentPurchase.blog_id, slug: currentPurchase.site_slug } );
 			render( <PurchaseNotice purchase={ currentPurchase } /> );
 
 			await user.click( await screen.findByRole( 'button', { name: 'Renew Now' } ) );
