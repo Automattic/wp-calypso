@@ -1,7 +1,7 @@
 import { __experimentalHStack as HStack, Button, Dropdown } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
 import { chevronUpDown } from '@wordpress/icons';
-import { canManageSite } from '../../../features';
+import { canManageSite } from '../../../../utils/site-permissions';
 import useStagingSite from '../../hooks/use-staging-site';
 import Environment from '../environment';
 import EnvironmentSwitcherDropdown from './environment-switcher-dropdown';
