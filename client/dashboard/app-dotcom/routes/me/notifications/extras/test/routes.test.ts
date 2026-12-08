@@ -9,7 +9,7 @@ import {
 	mockUserSettings,
 	renderRoute,
 } from '../../../../test-utils/render-route';
-import '../../../../../../me/notifications-extras';
+import '..';
 
 describe( '/me/notifications/extras', () => {
 	beforeEach( () => {

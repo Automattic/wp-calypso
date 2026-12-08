@@ -4,7 +4,7 @@
 
 import { screen } from '@testing-library/react';
 import { mockUserSettings, renderRoute } from '../../../../test-utils/render-route';
-import '../../../../../../me/security-social-logins';
+import '..';
 
 describe( '/me/security/social-logins', () => {
 	beforeEach( () => {

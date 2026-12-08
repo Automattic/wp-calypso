@@ -3,6 +3,7 @@ import { useSuspenseQuery } from '@tanstack/react-query';
 import { __experimentalVStack as VStack, __experimentalText as Text } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
 import { getSiteLevelEnabled } from '../../../../../../../../me/mcp/utils';
+import McpSetupInstructions from '../../../../../../../account/mcp/components/mcp-setup-instructions';
 import Breadcrumbs from '../../../../../../../app/breadcrumbs';
 import { Card, CardBody } from '../../../../../../../components/card';
 import ComponentViewTracker from '../../../../../../../components/component-view-tracker';
@@ -10,7 +11,6 @@ import { PageHeader } from '../../../../../../../components/page-header';
 import PageLayout from '../../../../../../../components/page-layout';
 import RouterLinkButton from '../../../../../../../components/router-link-button';
 import { SectionHeader } from '../../../../../../../components/section-header';
-import McpSetupInstructions from '../../../../../../../me/mcp/setup/instructions';
 
 function SiteAIToolsSetup( { siteSlug }: { siteSlug: string } ) {
 	const { data: site } = useSuspenseQuery( siteBySlugQuery( siteSlug ) );

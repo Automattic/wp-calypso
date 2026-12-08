@@ -8,7 +8,7 @@ import {
 	mockUserSettings,
 	renderRoute,
 } from '../../../../test-utils/render-route';
-import '../../../../../../me/reader';
+import '..';
 
 describe( '/me/preferences/reader', () => {
 	beforeEach( () => {

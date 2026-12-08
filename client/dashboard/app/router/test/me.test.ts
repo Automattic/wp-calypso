@@ -77,7 +77,7 @@ function hasRoutePath( routes: unknown[], path: string ): boolean {
 }
 
 // The notifications screen is a lazy route, so load it up front for the tests that navigate there.
-beforeAll( () => import( '../../../me/notifications' ) );
+beforeAll( () => import( '../../../app-dotcom/routes/me/notifications' ) );
 
 beforeEach( () => {
 	mockIsDashboardBackport.mockReturnValue( false );

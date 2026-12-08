@@ -4,7 +4,7 @@
 
 import { screen } from '@testing-library/react';
 import { mockUserSettings, renderRoute } from '../../../../test-utils/render-route';
-import '../../../../../../me/language';
+import '..';
 
 describe( '/me/preferences/language', () => {
 	beforeEach( () => {

@@ -51,6 +51,8 @@ import {
 	isSiteMcpToolEnabled,
 	mergeSiteMcpAbilities,
 } from '../../../../../../../me/mcp/utils';
+import McpConnectCard from '../../../../../../account/mcp/components/mcp-connect-card';
+import { isWriteTool } from '../../../../../../account/mcp/utils/categories';
 import { useAnalytics } from '../../../../../../app/analytics';
 import Breadcrumbs from '../../../../../../app/breadcrumbs';
 import { useHelpCenter } from '../../../../../../app/help-center';
@@ -68,8 +70,6 @@ import { SectionHeader } from '../../../../../../components/section-header';
 import SummaryButton from '../../../../../../components/summary-button';
 import { SummaryButtonList } from '../../../../../../components/summary-button-list';
 import { ThemedIllustration } from '../../../../../../components/themed-illustration';
-import { isWriteTool } from '../../../../../../me/mcp/categories';
-import McpConnectCard from '../../../../../../me/mcp/connect-card';
 import { collectNamespaces } from '../../../../../../sites/ai-tools/components/remote-abilities-section';
 import upsellIllustrationDarkUrl from '../../../../../../sites/ai-tools/components/upsell-illustration/upsell-illustration-dark.svg';
 import upsellIllustrationUrl from '../../../../../../sites/ai-tools/components/upsell-illustration/upsell-illustration.svg';
