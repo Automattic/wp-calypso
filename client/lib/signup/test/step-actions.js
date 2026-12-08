@@ -193,6 +193,34 @@ describe( 'addPlanToCart()', () => {
 			} ),
 		] );
 	} );
+
+	test( 'adds the items to the cart of the site in Redux without looking up the cart key', async () => {
+		const addProductsToCart = vi.fn().mockResolvedValue( {} );
+		const getCartKeyForSiteSlug = vi.spyOn( cartManagerClient, 'getCartKeyForSiteSlug' );
+		const forCartKey = vi.spyOn( cartManagerClient, 'forCartKey' ).mockReturnValue( {
+			actions: { addProductsToCart },
+		} );
+		const reduxStore = {
+			getState: () => ( {
+				currentUser: { id: null },
+				productsList: { items: {} },
+				sites: { items: { 456: { ID: 456, URL: 'https://example.wordpress.com' } } },
+			} ),
+			dispatch: vi.fn(),
+		};
+		const dependencies = {
+			siteSlug: 'example.wordpress.com',
+			emailItem: { product_slug: 'wp_titan_mail_premium_monthly', meta: 'example.com' },
+		};
+
+		await new Promise( ( resolve ) =>
+			addPlanToCart( resolve, dependencies, { cartItems: [] }, reduxStore )
+		);
+
+		expect( forCartKey ).toHaveBeenCalledWith( 456 );
+		expect( getCartKeyForSiteSlug ).not.toHaveBeenCalled();
+		expect( addProductsToCart ).toHaveBeenCalled();
+	} );
 } );
 
 describe( 'isPlanFulfilled()', () => {
