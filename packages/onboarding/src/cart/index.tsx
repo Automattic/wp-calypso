@@ -1,6 +1,6 @@
 import config from '@automattic/calypso-config';
 import { getUrlParts } from '@automattic/calypso-url';
-import { NewSiteSuccessResponse, Site } from '@automattic/data-stores';
+import { normalizeNewSiteResponse, RawNewSiteSuccessResponse, Site } from '@automattic/data-stores';
 import { SiteGoal } from '@automattic/data-stores/src/onboard';
 import { getTld, isFreeSubdomainQuery } from '@automattic/domain-search';
 import { guessTimezone, getLanguage } from '@automattic/i18n-utils';
@@ -220,7 +220,7 @@ export const createSite = async (
 	// second signup in the same browser invalidates that JWT while the token stays good. The gate
 	// polls /me through the shared client, so it reports the account verified right up to the
 	// moment this request answers authorization_required.
-	const siteCreationResponse: NewSiteSuccessResponse = await wpcom.req.post(
+	const rawSiteCreationResponse: RawNewSiteSuccessResponse = await wpcom.req.post(
 		{
 			path: '/sites/new',
 			apiVersion: '1.1',
@@ -262,10 +262,11 @@ export const createSite = async (
 		}
 	);
 
-	if ( ! siteCreationResponse.success ) {
+	if ( ! rawSiteCreationResponse.success ) {
 		// TODO ebuccelli: Manage siteCreationResponse.errors
 		return;
 	}
+	const siteCreationResponse = normalizeNewSiteResponse( rawSiteCreationResponse );
 
 	// TODO - This is a temporary fix to ensure garden site URLs use HTTPS.
 	// Ensure garden site URLs use HTTPS
