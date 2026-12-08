@@ -11,7 +11,10 @@ import { render } from '../../../../../test-utils';
 import type { Site } from '@automattic/api-core';
 
 vi.mock( '@automattic/calypso-config', () => {
-	globalThis.window.configData = { env_id: 'dashboard-horizon' };
+	globalThis.window.configData = {
+		env_id: 'dashboard-horizon',
+		wpcom_url: 'https://wordpress.com',
+	};
 	return import( '../../../../../../../packages/calypso-config/src' );
 } );
 
@@ -51,6 +54,41 @@ describe( '<HostingActivationDeepLink>', () => {
 
 		await waitFor( () => expect( window.location.search ).toBe( '' ) );
 		expect( screen.queryByRole( 'dialog' ) ).not.toBeInTheDocument();
+	} );
+
+	test( 'still opens the wait page when the modal is closed before the transfer starts', async () => {
+		const user = userEvent.setup();
+		nock( 'https://public-api.wordpress.com' )
+			.get( '/rest/v1/sites/1/automated-transfers/eligibility' )
+			.reply( 200, { is_eligible: true, errors: [], warnings: {} } );
+		nock( 'https://public-api.wordpress.com' )
+			.post( '/rest/v1.1/sites/1/automated-transfers/initiate' )
+			.delay( 100 )
+			.reply( 200, { transfer_id: 42 } );
+		window.history.replaceState( null, '', '/?activate-hosting=true' );
+		render( <HostingActivationDeepLink site={ businessSite } /> );
+
+		const dialog = await screen.findByRole( 'dialog', { name: 'One more step' } );
+		await waitFor( () => expect( window.location.search ).toBe( '' ) );
+		const originalLocation = window.location;
+		Object.defineProperty( window, 'location', {
+			writable: true,
+			value: new URL( originalLocation.href ),
+		} );
+
+		try {
+			await user.click(
+				within( dialog ).getByRole( 'button', { name: 'Activate hosting features' } )
+			);
+			await user.click( within( dialog ).getByRole( 'button', { name: 'Close' } ) );
+			await waitFor( () => expect( screen.queryByRole( 'dialog' ) ).not.toBeInTheDocument() );
+
+			await waitFor( () =>
+				expect( window.location.href ).toContain( '/setup/transferring-hosted-site' )
+			);
+		} finally {
+			Object.defineProperty( window, 'location', { writable: true, value: originalLocation } );
+		}
 	} );
 
 	test.each( [ 'close button', 'Escape' ] )(

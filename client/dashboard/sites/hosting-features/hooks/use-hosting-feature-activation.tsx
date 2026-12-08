@@ -38,15 +38,31 @@ export function useHostingFeatureActivation( {
 	const [ isModalOpen, setIsModalOpen ] = useState( false );
 	const isBackport = isDashboardBackport();
 	const openModal = useCallback( () => setIsModalOpen( true ), [] );
+	const initiateMutation = withSnackbar( siteAtomicTransferInitiateMutation( site.ID ), {
+		error: __( 'We couldn’t start moving your site. Please try again.' ),
+	} );
+	// The callbacks live on the mutation, not on `mutate()`, because TanStack Query drops the latter
+	// once the component unmounts, and closing the deep-linked modal unmounts this hook.
 	const {
 		mutate: initiateTransfer,
 		isPending,
 		isSuccess,
-	} = useMutation(
-		withSnackbar( siteAtomicTransferInitiateMutation( site.ID ), {
-			error: __( 'We couldn’t start moving your site. Please try again.' ),
-		} )
-	);
+	} = useMutation( {
+		...initiateMutation,
+		onSuccess: async ( ...args ) => {
+			await initiateMutation.onSuccess?.( ...args );
+			recordTracksEvent( 'calypso_automated_transfer_initiate_success', { context: 'hosting' } );
+			window.location.href = addQueryArgs( wpcomLink( '/setup/transferring-hosted-site' ), {
+				siteId: String( site.ID ),
+				...( feature && { feature } ),
+				redirect_to: redirectToDashboardLink( { supportBackport: true } ),
+				dashboard: getCurrentDashboard(),
+			} );
+		},
+		onError: () => {
+			recordTracksEvent( 'calypso_automated_transfer_initiate_failure', { context: 'hosting' } );
+		},
+	} );
 	// Stays busy after success too, until the redirect below unloads the page.
 	const isStartingTransfer = isPending || isSuccess;
 
@@ -82,27 +98,7 @@ export function useHostingFeatureActivation( {
 		// The transfer starts here, from the customer's click, because the page that waits for it
 		// doesn't start one that a link asks for without confirming first.
 		recordTracksEvent( 'calypso_automated_transfer_initiate_transfer', { context: 'hosting' } );
-		initiateTransfer(
-			{ context: 'hosting', geo_affinity: options.geo_affinity },
-			{
-				onSuccess: () => {
-					recordTracksEvent( 'calypso_automated_transfer_initiate_success', {
-						context: 'hosting',
-					} );
-					window.location.href = addQueryArgs( wpcomLink( '/setup/transferring-hosted-site' ), {
-						siteId: String( site.ID ),
-						...( feature && { feature } ),
-						redirect_to: redirectToDashboardLink( { supportBackport: true } ),
-						dashboard: getCurrentDashboard(),
-					} );
-				},
-				onError: () => {
-					recordTracksEvent( 'calypso_automated_transfer_initiate_failure', {
-						context: 'hosting',
-					} );
-				},
-			}
-		);
+		initiateTransfer( { context: 'hosting', geo_affinity: options.geo_affinity } );
 	};
 
 	const closeModal = () => {
