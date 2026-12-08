@@ -3,12 +3,13 @@
  */
 
 import { screen } from '@testing-library/react';
-import { mockUserSettings, renderRoute } from '../../../../test-utils/render-route';
+import { mockSites, mockUserSettings, renderRoute } from '../../../../test-utils/render-route';
 import '..';
 
 describe( '/me/notifications/sites', () => {
 	beforeEach( () => {
 		mockUserSettings();
+		mockSites();
 	} );
 
 	test( 'renders', async () => {

@@ -24,6 +24,7 @@ describe( '/me/billing/history/$receiptId', () => {
 				cc_num: 'XXXX',
 			} );
 		nock( 'https://public-api.wordpress.com' )
+			.persist()
 			.get( '/rest/v1.3/me/billing-history/past' )
 			.query( true )
 			.reply( 200, { billing_history: [] } );

@@ -54,6 +54,56 @@ beforeEach( () => {
 	queryClient.clear();
 } );
 
+/**
+ * Replies to the requests that the routes above the pages make. nock uses the first mock that
+ * matches, so a test can mock any of these itself before it renders.
+ */
+function mockParentRoutes() {
+	const api = nock( 'https://public-api.wordpress.com' ).persist();
+
+	// The root route.
+	api
+		.get( '/rest/v1.2/me/sites' )
+		.query( ( query ) => query.fields === 'jetpack,URL' )
+		.reply( 200, { sites: [] } );
+	api.get( '/rest/v1.1/me/preferences' ).query( true ).reply( 200, { calypso_preferences: {} } );
+
+	// The site route.
+	api
+		.get( /^\/wpcom\/v2\/sites\/\d+\/admin-menu\/$/ )
+		.query( true )
+		.reply( 200, [] );
+	api
+		.get( /^\/wpcom\/v2\/sites\/\d+\/admin-bar$/ )
+		.query( true )
+		.reply( 200, { nodes: [] } );
+	api
+		.get( '/rest/v1.2/upgrades' )
+		.query( ( query ) => 'site' in query )
+		.reply( 200, [] );
+	api
+		.get( /^\/wpcom\/v2\/sites\/\d+\/atomic\/transfers\/latest$/ )
+		.query( true )
+		.reply( 404, { code: 'no_transfer', message: 'The site was never transferred.' } );
+
+	// The site settings route.
+	api
+		.get( /^\/rest\/v1.4\/sites\/\d+\/plans$/ )
+		.query( true )
+		.reply( 200, {
+			plans: { 1: { current_plan: true, original_price: { amount: 0 }, cost_overrides: [] } },
+		} );
+
+	// The domain routes.
+	api.get( '/rest/v1.2/all-domains' ).query( true ).reply( 200, { domains: [] } );
+
+	// The account routes.
+	api
+		.get( '/rest/v1.1/me/two-step' )
+		.query( true )
+		.reply( 200, { two_step_reauthorization_required: false } );
+}
+
 interface RenderRouteOptions {
 	user?: User;
 	onCaughtError?: RenderOptions[ 'onCaughtError' ];
@@ -64,6 +114,7 @@ export function renderRoute(
 	{ user = defaultUser, onCaughtError }: RenderRouteOptions = {}
 ) {
 	queryClient.setQueryData( AUTH_QUERY_KEY, user );
+	mockParentRoutes();
 
 	const router = createRouter( {
 		routeTree: createRouteTree( config ),
@@ -100,11 +151,13 @@ export const testSite = {
 } as unknown as Site;
 
 export function mockSite( site: Site = testSite ) {
-	nock( 'https://public-api.wordpress.com' )
-		.persist()
-		.get( `/rest/v1.1/sites/${ site.slug }` )
-		.query( true )
-		.reply( 200, site );
+	for ( const idOrSlug of [ site.ID, site.slug ] ) {
+		nock( 'https://public-api.wordpress.com' )
+			.persist()
+			.get( `/rest/v1.1/sites/${ idOrSlug }` )
+			.query( true )
+			.reply( 200, site );
+	}
 }
 
 export function mockMediaStorage(
@@ -121,6 +174,35 @@ export function mockMediaStorage(
 			storage_used_bytes: 100,
 			...mediaStorage,
 		} );
+}
+
+/** Replies to the requests of the site overview, which other site pages redirect to. */
+export function mockSiteOverview( site: Site = testSite ) {
+	mockMediaStorage( site );
+
+	const api = nock( 'https://public-api.wordpress.com' ).persist();
+	api
+		.get( `/wpcom/v2/sites/${ site.ID }/activity` )
+		.query( true )
+		.reply( 200, { current: { orderedItems: [] } } );
+	api
+		.get( `/wpcom/v2/sites/${ site.ID }/hosting/metrics` )
+		.query( true )
+		.reply( 200, { data: { periods: [] } } );
+	api
+		.get( `/wpcom/v2/agency/blog/${ site.ID }` )
+		.query( true )
+		.reply( 404, { code: 'not_found', message: 'The site has no agency.' } );
+	api.get( '/wpcom/v2/wow-funnel/pending' ).query( true ).reply( 200, { pending: false } );
+	api.get( '/rest/v1.1/domains/suggestions' ).query( true ).reply( 200, [] );
+}
+
+export function mockSites( sites: Site[] = [ testSite ] ) {
+	nock( 'https://public-api.wordpress.com' )
+		.persist()
+		.get( '/rest/v1.2/me/sites' )
+		.query( ( query ) => query.fields !== 'jetpack,URL' )
+		.reply( 200, { sites } );
 }
 
 export function mockSiteSettings( site: Site = testSite ) {
