@@ -24,7 +24,9 @@ function mockFeedbackPreference( feedback: Record< string, unknown > = {} ) {
 	nock( API )
 		.persist()
 		.get( '/rest/v1.1/me/preferences' )
-		.reply( 200, { calypso_preferences: { 'a4a-feedback': feedback } } );
+		.reply( 200, { calypso_preferences: { 'a4a-feedback': feedback } } )
+		.post( '/rest/v1.1/me/preferences' )
+		.reply( 200, ( request: Request ) => request.json() );
 }
 
 // The agency site list, which the site page needs before it can open a site.
@@ -65,6 +67,7 @@ describe( '<ProvisioningSiteNotices>', () => {
 
 	test( 'reports a site that is still being created', async () => {
 		mockAgencySites( [ provisionedSite( 7, 'provisioning' ) ] );
+		mockFeedbackPreference();
 		trackProvisioningSite( 7 );
 
 		render( <ProvisioningSiteNotices /> );
@@ -74,6 +77,8 @@ describe( '<ProvisioningSiteNotices>', () => {
 
 	test( 'links to the site once it reports ready', async () => {
 		mockAgencySites( [ provisionedSite( 7, 'active' ) ] );
+		mockAgencySiteList( { hasSite: false } );
+		mockFeedbackPreference();
 		trackProvisioningSite( 7 );
 
 		render( <ProvisioningSiteNotices /> );
@@ -92,6 +97,7 @@ describe( '<ProvisioningSiteNotices>', () => {
 	test( 'opens the site in the dashboard once the agency site list has it', async () => {
 		mockAgencySites( [ provisionedSite( 7, 'active' ) ] );
 		mockAgencySiteList( { hasSite: true } );
+		mockFeedbackPreference();
 		trackProvisioningSite( 7 );
 
 		render( <ProvisioningSiteNotices /> );
@@ -162,6 +168,8 @@ describe( '<ProvisioningSiteNotices>', () => {
 
 	test( 'stops reporting a site once the notice is dismissed', async () => {
 		mockAgencySites( [ provisionedSite( 7, 'active' ) ] );
+		mockAgencySiteList( { hasSite: false } );
+		mockFeedbackPreference();
 		trackProvisioningSite( 7 );
 
 		render( <ProvisioningSiteNotices /> );
@@ -174,6 +182,7 @@ describe( '<ProvisioningSiteNotices>', () => {
 	test( 'gives up on a site that never reports ready', async () => {
 		vi.useFakeTimers( { shouldAdvanceTime: true } );
 		mockAgencySites( [ provisionedSite( 7, 'provisioning' ) ] );
+		mockFeedbackPreference();
 		trackProvisioningSite( 7 );
 
 		render( <ProvisioningSiteNotices /> );
@@ -193,6 +202,8 @@ describe( '<ProvisioningSiteNotices>', () => {
 	test( 'keeps reporting a site that reported ready before the TTL passed', async () => {
 		vi.useFakeTimers( { shouldAdvanceTime: true } );
 		mockAgencySites( [ provisionedSite( 7, 'active' ) ] );
+		mockAgencySiteList( { hasSite: false } );
+		mockFeedbackPreference();
 		trackProvisioningSite( 7 );
 
 		render( <ProvisioningSiteNotices /> );
@@ -217,6 +228,7 @@ describe( '<ProvisioningSiteNotices>', () => {
 		const scope = nock( API )
 			.get( '/wpcom/v2/agency/1/sites' )
 			.reply( 200, { error: 'unauthorized' } );
+		mockFeedbackPreference();
 		trackProvisioningSite( 7 );
 
 		render( <ProvisioningSiteNotices /> );

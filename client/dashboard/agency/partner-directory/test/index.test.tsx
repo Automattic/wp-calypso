@@ -60,6 +60,7 @@ function mockPreferences( preferences: Record< string, unknown > = {} ) {
 describe( '<AgencyPartnerDirectory>', () => {
 	test( 'invites the agency to apply when no application was submitted', async () => {
 		mockAgency( null );
+		mockPreferences();
 
 		render( <AgencyPartnerDirectory /> );
 
@@ -74,6 +75,7 @@ describe( '<AgencyPartnerDirectory>', () => {
 			feedback_url: '',
 			is_published: false,
 		} );
+		mockPreferences();
 
 		render( <AgencyPartnerDirectory /> );
 
@@ -179,6 +181,7 @@ describe( '<AgencyPartnerDirectory>', () => {
 			feedback_url: '',
 			is_published: true,
 		} );
+		mockPreferences();
 
 		render( <AgencyPartnerDirectory /> );
 
