@@ -24,6 +24,7 @@ let mockQueryParams = new URLSearchParams();
 const STREAMING_ONLY = [ 'site-spec/build-wow-streaming' ];
 let mockFlags = new Set( STREAMING_ONLY );
 let mockIsAutomattician = false;
+const mockDesignCandidatesDeadlines: Array< number | undefined > = [];
 let mockIsAutomatticianLoading = false;
 
 vi.mock( '@automattic/calypso-config', () => {
@@ -44,8 +45,10 @@ vi.mock( '@automattic/calypso-config', () => {
 } );
 
 vi.mock( 'calypso/landing/stepper/hooks/use-design-candidates-enabled', () => ( {
+	AUTOMATTICIAN_CHECK_DEADLINE_MS: 3000,
 	DESIGN_PICKER_QUERY_ARG: 'design_picker',
-	useDesignCandidatesEnabled: ( requested: boolean ) => {
+	useDesignCandidatesEnabled: ( requested: boolean, deadlineMs?: number ) => {
+		mockDesignCandidatesDeadlines.push( deadlineMs );
 		const isFlagEnabled = mockFlags.has( 'site-spec/design-candidates' );
 		const isLoading = requested && ! isFlagEnabled && mockIsAutomatticianLoading;
 		return {
@@ -170,6 +173,7 @@ describe( 'SiteSpec early provisioning step', () => {
 		mockFlags = new Set( STREAMING_ONLY );
 		mockIsAutomattician = false;
 		mockIsAutomatticianLoading = false;
+		mockDesignCandidatesDeadlines.length = 0;
 		mockQueryParams = new URLSearchParams( 'early_provision_site=1&source=vega' );
 		Object.defineProperty( window, 'location', {
 			value: { href: '' },
@@ -346,7 +350,8 @@ describe( 'SiteSpec early provisioning step', () => {
 		);
 	} );
 
-	it( 'drops a pick while the design candidates flag is off', async () => {
+	it( 'drops a pick of a user who is not an Automattician while the flag is off', async () => {
+		mockIsAutomattician = false;
 		mockQueryParams = new URLSearchParams( 'build_wow=1&siteSlug=example.wordpress.com' );
 		wpcomPostMock.mockResolvedValue( { blog_id: 123 } );
 
@@ -453,6 +458,70 @@ describe( 'SiteSpec early provisioning step', () => {
 			spec_id: 'spec-user',
 			stream_events: true,
 		} );
+	} );
+
+	it( 'turns on the picker for an Automattician without the URL parameter', () => {
+		mockIsAutomattician = true;
+		mockQueryParams = new URLSearchParams( 'build_wow=1&siteSlug=example.wordpress.com' );
+
+		renderSiteSpec();
+		expect( getBuildWowSiteSpecConfig ).toHaveBeenCalledWith(
+			expect.objectContaining( { designPicker: true } )
+		);
+	} );
+
+	it( 'keeps the picker off for an Automattician who opts out with design_picker=0', async () => {
+		mockIsAutomattician = true;
+		mockQueryParams = new URLSearchParams(
+			'build_wow=1&siteSlug=example.wordpress.com&design_picker=0'
+		);
+		wpcomPostMock.mockResolvedValue( { blog_id: 123 } );
+
+		renderSiteSpec();
+		const siteSpecOptions = mockUseSiteSpec.mock.calls[ 0 ][ 0 ];
+		expect( getBuildWowSiteSpecConfig ).toHaveBeenCalledWith(
+			expect.objectContaining( { designPicker: false } )
+		);
+		await act( async () => {
+			await siteSpecOptions.onSpecConfirm( { spec_id: 'spec-out', designCandidateId: '2' } );
+		} );
+		expect( wpcomPostMock ).toHaveBeenLastCalledWith( expect.anything(), {
+			spec_id: 'spec-out',
+			stream_events: true,
+		} );
+	} );
+
+	it( 'gives the Automattician check a deadline when the interview starts', () => {
+		mockQueryParams = new URLSearchParams( 'build_wow=1&siteSlug=example.wordpress.com' );
+
+		renderSiteSpec();
+		expect( mockDesignCandidatesDeadlines.at( -1 ) ).toBe( 3000 );
+	} );
+
+	it( 'waits for the Automattician check with no deadline when the URL carries a pick', async () => {
+		arriveFromCheckout();
+		mockQueryParams = new URLSearchParams(
+			'build_wow=1&siteSlug=example.wordpress.com&spec_id=spec-url&design_candidate=3'
+		);
+		wpcomPostMock.mockResolvedValue( { blog_id: 123 } );
+
+		await act( async () => {
+			renderSiteSpec();
+		} );
+		expect( mockDesignCandidatesDeadlines.at( -1 ) ).toBeUndefined();
+	} );
+
+	it( 'keeps the deadline for a carried spec without a valid pick', async () => {
+		arriveFromCheckout();
+		mockQueryParams = new URLSearchParams(
+			'build_wow=1&siteSlug=example.wordpress.com&spec_id=spec-url&design_candidate=9'
+		);
+		wpcomPostMock.mockResolvedValue( { blog_id: 123 } );
+
+		await act( async () => {
+			renderSiteSpec();
+		} );
+		expect( mockDesignCandidatesDeadlines.at( -1 ) ).toBe( 3000 );
 	} );
 
 	it( 'drops an invalid pick', async () => {

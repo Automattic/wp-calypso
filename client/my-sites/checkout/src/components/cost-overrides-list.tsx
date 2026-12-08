@@ -333,6 +333,11 @@ const ProductTitleAreaForCostOverridesList = styled.div`
 	}
 `;
 
+const ProductMetaForCostOverridesList = styled.div`
+	color: ${ ( props ) => props.theme.colors.textColorLight };
+	font-size: 12px;
+`;
+
 const SimplifiedSingleProductAndCostOverridesListWrapper = styled(
 	SingleProductAndCostOverridesListWrapper
 )`
@@ -545,6 +550,11 @@ function SingleProductAndCostOverridesList( {
 				) }
 			</ProductTitleAreaForCostOverridesList>
 			{ isA4ATitanInboxProduct( product ) && <A4ATitanInboxMeta product={ product } compact /> }
+			{ product.extra.isWpcomGiftSitelessCheckout && (
+				<ProductMetaForCostOverridesList>
+					{ translate( 'One-year gift' ) }
+				</ProductMetaForCostOverridesList>
+			) }
 			{ ! isCartUpdating && (
 				<LineItemCostOverrides
 					product={ product }
@@ -737,9 +747,11 @@ function MergedProductAndCostOverridesList( {
 export function ProductsAndCostOverridesList( {
 	responseCart,
 	isCartUpdating,
+	removeCoupon,
 }: {
 	responseCart: ResponseCart;
 	isCartUpdating?: boolean;
+	removeCoupon?: RemoveCouponFromCart;
 } ) {
 	// Bundle grouping is gated behind the `domain-bundling` feature flag. When off,
 	// every product renders on its own line exactly as before.
@@ -780,7 +792,7 @@ export function ProductsAndCostOverridesList( {
 					/>
 				);
 			} ) }
-			<CouponCostOverride responseCart={ responseCart } />
+			<CouponCostOverride responseCart={ responseCart } removeCoupon={ removeCoupon } />
 		</ProductsAndCostOverridesListWrapper>
 	);
 }

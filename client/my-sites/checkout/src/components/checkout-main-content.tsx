@@ -104,6 +104,7 @@ import {
 	vatDetailsInFormStore,
 } from '../lib/checkout-stores';
 import { validateContactDetails } from '../lib/contact-validation';
+import { hasWpcomGiftProduct } from '../lib/has-wpcom-gift-product';
 import { updateCartContactDetailsForCheckout } from '../lib/update-cart-contact-details-for-checkout';
 import { useValueStore } from '../lib/value-store';
 import { CheckoutMoneyBackGuarantee } from './CheckoutMoneyBackGuarantee';
@@ -130,6 +131,7 @@ import {
 } from './wp-checkout-order-summary';
 import WPContactForm from './wp-contact-form';
 import WPContactFormSummary from './wp-contact-form-summary';
+import WpcomGiftNextSteps from './wpcom-gift-next-steps';
 import { LogInToCorrectAccountButton, WrongAccountRenewal } from './wrong-account-renewal';
 import type { OnChangeItemVariant } from './item-variation-picker';
 import type {
@@ -280,6 +282,10 @@ const ContactFormTitle = () => {
 		);
 	}
 
+	if ( hasWpcomGiftProduct( responseCart ) ) {
+		return <>{ String( translate( 'Billing information' ) ) }</>;
+	}
+
 	return (
 		<>
 			{ ! isActive && isComplete
@@ -342,6 +348,14 @@ function CheckoutSidebarNudge( {
 		return (
 			<CheckoutSidebarNudgeWrapper>
 				<CheckoutNextSteps responseCart={ responseCart } />
+			</CheckoutSidebarNudgeWrapper>
+		);
+	}
+
+	if ( hasWpcomGiftProduct( responseCart ) ) {
+		return (
+			<CheckoutSidebarNudgeWrapper>
+				<WpcomGiftNextSteps />
 			</CheckoutSidebarNudgeWrapper>
 		);
 	}
@@ -523,6 +537,16 @@ export default function CheckoutMainContent( {
 	const areThereDomainProductsInCart =
 		hasDomainRegistration( responseCart ) || hasTransferProduct( responseCart );
 	const isGSuiteInCart = hasGoogleApps( responseCart );
+	const isWpcomGiftCheckout = hasWpcomGiftProduct( responseCart );
+	const giftSubtitle = isWpcomGiftCheckout
+		? translate( 'You’re giving a year of %(planName)s. One payment, no renewals.', {
+				args: {
+					planName:
+						responseCart.products.find( ( product ) => product.extra.isWpcomGiftSitelessCheckout )
+							?.product_name ?? '',
+				},
+			} )
+		: undefined;
 
 	const contactDetailsType = getContactDetailsType( responseCart );
 
@@ -847,13 +871,21 @@ export default function CheckoutMainContent( {
 				{ isStepContainerV2 ? (
 					<Step.Heading
 						text={ translate( 'Checkout' ) }
+						subText={ giftSubtitle }
 						align="left"
 						size={ ! isLargeViewport ? 'small' : undefined }
 					/>
 				) : (
-					<WPCheckoutTitle className="checkout__main-title">
-						{ translate( 'Checkout' ) }
-					</WPCheckoutTitle>
+					<>
+						<WPCheckoutTitle className="checkout__main-title">
+							{ translate( 'Checkout' ) }
+						</WPCheckoutTitle>
+						{ giftSubtitle && (
+							<WPCheckoutSubtitle className="checkout__main-subtitle">
+								{ giftSubtitle }
+							</WPCheckoutSubtitle>
+						) }
+					</>
 				) }
 				<CheckoutStepGroup
 					store={ stepGroupStore }
@@ -864,29 +896,31 @@ export default function CheckoutMainContent( {
 					<PerformanceTrackerStop />
 					{ infoMessage }
 
-					<CheckoutStepBody
-						onError={ onReviewError }
-						className="wp-checkout__review-order-step"
-						stepId="review-order-step"
-						isStepActive={ false }
-						isStepComplete
-						titleContent={ <OrderReviewTitle /> }
-						completeStepContent={
-							<WPCheckoutOrderReview
-								removeProductFromCart={ removeProductFromCart }
-								replaceProductInCart={ replaceProductInCart }
-								addProductsToCart={ addProductsToCart }
-								couponFieldStateProps={ couponFieldStateProps }
-								removeCouponAndClearField={ removeCouponAndClearField }
-								isCouponFieldVisible={ isCouponFieldVisible }
-								setCouponFieldVisible={ setCouponFieldVisible }
-								onChangeSelection={ changeSelection }
-								siteUrl={ siteUrl }
-								createUserAndSiteBeforeTransaction={ createUserAndSiteBeforeTransaction }
-							/>
-						}
-						formStatus={ formStatus }
-					/>
+					{ ! isWpcomGiftCheckout && (
+						<CheckoutStepBody
+							onError={ onReviewError }
+							className="wp-checkout__review-order-step"
+							stepId="review-order-step"
+							isStepActive={ false }
+							isStepComplete
+							titleContent={ <OrderReviewTitle /> }
+							completeStepContent={
+								<WPCheckoutOrderReview
+									removeProductFromCart={ removeProductFromCart }
+									replaceProductInCart={ replaceProductInCart }
+									addProductsToCart={ addProductsToCart }
+									couponFieldStateProps={ couponFieldStateProps }
+									removeCouponAndClearField={ removeCouponAndClearField }
+									isCouponFieldVisible={ isCouponFieldVisible }
+									setCouponFieldVisible={ setCouponFieldVisible }
+									onChangeSelection={ changeSelection }
+									siteUrl={ siteUrl }
+									createUserAndSiteBeforeTransaction={ createUserAndSiteBeforeTransaction }
+								/>
+							}
+							formStatus={ formStatus }
+						/>
+					) }
 
 					{ contactDetailsType !== 'none' && (
 						<CheckoutStep
@@ -1032,6 +1066,7 @@ export default function CheckoutMainContent( {
 						/>
 					) }
 					<PaymentMethodStep
+						{ ...( isWpcomGiftCheckout && { titleContent: String( translate( 'Payment' ) ) } ) }
 						activeStepHeader={
 							<PaymentMethodFilter
 								areStoredCardsFiltered={ areStoredCardsFiltered }
@@ -1988,6 +2023,17 @@ const WPCheckoutTitle = styled.div`
 	font-family: 'Recoleta', serif;
 	font-weight: ${ ( props ) => props.theme.weights.bold };
 	line-height: 1em;
+	padding: 0 24px;
+
+	@media ( ${ ( props ) => props.theme.breakpoints.tabletUp } ) {
+		padding: 0;
+	}
+`;
+
+const WPCheckoutSubtitle = styled.p`
+	color: ${ ( props ) => props.theme.colors.textColorLight };
+	font-size: 16px;
+	margin: 12px 0 0;
 	padding: 0 24px;
 
 	@media ( ${ ( props ) => props.theme.breakpoints.tabletUp } ) {
