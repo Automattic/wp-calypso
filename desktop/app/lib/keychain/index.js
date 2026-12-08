@@ -13,8 +13,11 @@ function getFile() {
 function load() {
 	try {
 		return JSON.parse( fs.readFileSync( getFile(), 'utf8' ) );
-	} catch {
-		return {};
+	} catch ( error ) {
+		if ( error.code === 'ENOENT' || error instanceof SyntaxError ) {
+			return {};
+		}
+		throw error;
 	}
 }
 
