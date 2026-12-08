@@ -2,9 +2,9 @@
 
 Moves a site built on another platform (Wix, Squarespace, and similar) to WordPress.com.
 
-The `site-migration` flow identifies the source without requiring an account and hands
-non-WordPress sources here with `from` and `platform` when the URL analyzer reports
-`static_site_importable`: a working site that is neither WordPress nor a parked domain. Parked
+The `site-migration` flow identifies the source without requiring an account and, when the URL
+analyzer reports `static_site_importable` (a working site that is neither WordPress nor a parked
+domain), shows its confirmation before handing the source here with `from` and `platform`. Parked
 and unhealthy sites keep the previous behavior. Landing pages such as `/move` link to
 the plans step directly using the same analyzer field.
 Opening this flow without a supported source sends the user to that identify step.
@@ -26,13 +26,16 @@ move to our migrations team.
 
 An existing destination requires authentication. Paid destinations skip plans and checkout;
 free destinations use site checkout to buy a plan before starting the import session.
-The reading step asks for confirmation before importing into an existing destination unless
-this tab just came back from checkout in this flow. The confirmation shows the source and the
-destination side by side (the same comparison as `site-migration`'s check step), says that the
-import replaces all of the destination's content (delivery restores the built site over it,
-keeping only users), and offers **Use a different importer**, which exits to the
-content importer list for that destination. When unified checkout created the site
-(`newSite=1`), the step also records the signup and applies the flow’s site settings.
+Every import into an existing destination is confirmed on `site-migration`'s check step, which
+shows the source over the destination, says the import replaces all of the
+destination's content (delivery restores the built site over it, keeping only users).
+**Replace and continue** marks the import as confirmed for this tab. The reading step, which
+starts the import, sends anything without that mark or a return from this flow's checkout to the
+check step first, keeping the query (an `importSessionId` resumes after confirming). Plans don't
+ask, so a reload there stays put. The reading step clears the mark as it starts, so a reload
+confirms again. When unified
+checkout created the site (`newSite=1`), the step also records the signup and applies the
+flow’s site settings.
 
 If the session API refuses the source, the reading step says so and stops there. If it finds
 WordPress behind the source (`static_site_import_source_is_wordpress`), for example a site the
@@ -83,10 +86,10 @@ its previous behavior.
    or gives a general note for a site inspection rated moderate or complex.
 7. Repeat with an existing destination: a free site requires checkout and a paid site skips it.
    For a paid site, open its Overview, choose **Import Site**, and enter a Wix or Squarespace URL:
-   confirm the source and destination show side by side, **Import into this site** starts the
-   import, and **Use a different importer** opens the importer list for that site.
-   Confirm that a direct reading link shows the destination and requires clicking **Import into
-   this site**, even with `newSite=1` or an existing `importSessionId` in the URL.
+   confirm `site-migration`'s check step shows the source over the destination,
+   and **Replace and continue** starts the import. Confirm that a direct reading link with a destination
+   redirects to that check step, even with `newSite=1` or an existing `importSessionId` in the URL,
+   and that reloading plans for a free destination stays on plans.
 
 ## Owned by
 

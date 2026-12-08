@@ -190,7 +190,7 @@ export const identifyPath = buildPathHelper<
 			from: string | null;
 			siteId?: number | '';
 			siteSlug?: string;
-			platform?: ImporterPlatform;
+			platform?: ImporterPlatform | '';
 			manualPlatform?: 'wordpress' | '';
 			host?: string;
 			isWpcom?: '';
@@ -205,7 +205,7 @@ export const importListPath = buildPathHelper<
 	{
 		queryParams: {
 			from: string;
-			platform: ImporterPlatform;
+			platform: ImporterPlatform | '';
 			manualPlatform?: 'wordpress' | '';
 			host: string;
 			isWpcom: '';
@@ -249,7 +249,7 @@ export function legacyStepRedirect( { pathname, search, hash }: Location ) {
 	const query = new URLSearchParams( search );
 
 	// Landing pages (e.g. /move) analyze the URL themselves and deep link WordPress sources to the
-	// site picker; send them through the site checks and plans instead. Remove once landing pages
+	// site picker; identify hands what they found on to the confirmation. Remove once landing pages
 	// link to identify directly (see README).
 	if (
 		step === 'sitePicker' &&
@@ -278,6 +278,7 @@ export function legacyStepRedirect( { pathname, search, hash }: Location ) {
 			query.delete( 'action' );
 		}
 		if ( query.get( 'from' ) ) {
+			query.delete( 'platform' );
 			query.set( 'start', 'true' );
 		}
 		return toIdentify( `?${ query }` );
