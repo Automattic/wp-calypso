@@ -44,6 +44,7 @@ describe( '/sites/$siteSlug/settings/defensive-mode', () => {
 			.query( true )
 			.reply( 200, JSON.stringify( 'bur' ), { 'Content-Type': 'application/json' } );
 		nock( 'https://public-api.wordpress.com' )
+			.persist()
 			.get( `/wpcom/v2/sites/${ testSite.ID }/hosting/edge-cache/defensive-mode` )
 			.query( true )
 			.reply( 200, {

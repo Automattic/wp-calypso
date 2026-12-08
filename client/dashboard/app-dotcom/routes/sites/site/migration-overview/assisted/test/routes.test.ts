@@ -2,6 +2,7 @@
  * @vitest-environment jsdom
  */
 import { screen, waitFor } from '@testing-library/react';
+import nock from 'nock';
 import {
 	mockPreferences,
 	mockSite,
@@ -16,6 +17,10 @@ import type { Site } from '@automattic/api-core';
 describe( '/sites/$siteSlug/migration-overview/assisted', () => {
 	beforeEach( () => {
 		mockPreferences();
+		nock( 'https://public-api.wordpress.com' )
+			.get( `/wpcom/v2/sites/${ testSite.ID }/wordpress-migration/status` )
+			.query( true )
+			.reply( 200, {} );
 	} );
 
 	test( 'renders', async () => {

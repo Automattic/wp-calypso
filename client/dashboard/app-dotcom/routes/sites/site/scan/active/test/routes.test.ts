@@ -21,6 +21,7 @@ describe( '/sites/$siteSlug/scan/active', () => {
 		mockPreferences();
 		mockSiteSettings();
 		nock( 'https://public-api.wordpress.com' )
+			.persist()
 			.get( `/wpcom/v2/sites/${ testSite.ID }/scan` )
 			.query( true )
 			.reply( 200, { state: 'idle', threats: [] } );

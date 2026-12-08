@@ -21,6 +21,14 @@ describe( '/domains/contact-info', () => {
 			.get( '/rest/v1.1/meta/sms-country-codes/' )
 			.query( true )
 			.reply( 200, [] );
+		nock( 'https://public-api.wordpress.com' )
+			.get( '/rest/v1.1/domains/supported-countries' )
+			.query( true )
+			.reply( 200, [] );
+		nock( 'https://public-api.wordpress.com' )
+			.get( /^\/rest\/v1.1\/domains\/supported-states\// )
+			.query( true )
+			.reply( 200, [] );
 	} );
 
 	test( 'renders', async () => {

@@ -6,6 +6,7 @@ import config from '@automattic/calypso-config';
 import { screen } from '@testing-library/react';
 import {
 	mockPurchase,
+	mockSites,
 	mockUserSettings,
 	renderRoute,
 } from '../../../../../../test-utils/render-route';
@@ -16,6 +17,7 @@ describe( '/me/billing/purchases/$purchaseId/move', () => {
 		config.enable( 'purchases/site-transfer' );
 		mockUserSettings();
 		mockPurchase();
+		mockSites();
 	} );
 
 	afterEach( () => {

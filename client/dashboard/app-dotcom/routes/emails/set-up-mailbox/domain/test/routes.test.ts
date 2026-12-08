@@ -39,6 +39,10 @@ describe( '/emails/set-up-mailbox/$domain', () => {
 					},
 				],
 			} );
+		nock( 'https://public-api.wordpress.com' )
+			.get( `/rest/v1.1/sites/${ testSite.ID }/products` )
+			.query( true )
+			.reply( 200, {} );
 	} );
 
 	test( 'renders', async () => {
