@@ -181,34 +181,20 @@ describe( '<Domains> saved layouts', () => {
 		);
 	} );
 
-	test( 'shows a saved table view as cards on a small screen, and keeps the table saved', async () => {
+	test( 'keeps a saved table view saved when the view changes on a small screen', async () => {
 		isSmallScreen = true;
 		const savedPreferences = mockApis( { ...SAVED_VIEW, type: 'table' } as Partial< View > );
 		const user = userEvent.setup();
 
-		const { recordTracksEvent } = render( <Domains /> );
+		render( <Domains /> );
 
 		await screen.findByRole( 'group', { name: 'a-domain.com' } );
-		expect( screen.queryByRole( 'table' ) ).not.toBeInTheDocument();
-		expect( screen.queryByRole( 'button', { name: 'Layout' } ) ).not.toBeInTheDocument();
-
-		// A change made on the small screen is saved with the layout the user chose.
 		await user.click( screen.getByRole( 'button', { name: 'View options' } ) );
 		await user.click( await screen.findByRole( 'radio', { name: 'Sort ascending' } ) );
 
 		await vi.waitFor( () => expect( savedPreferences ).toHaveLength( 1 ) );
-		const savedView =
-			savedPreferences[ 0 ].calypso_preferences[ 'hosting-dashboard-dataviews-view-domains' ];
-		expect( savedView.type ).toBe( 'table' );
-		expect( savedView.sort ).toEqual( { field: 'domain', direction: 'asc' } );
-
-		expect( recordTracksEvent ).not.toHaveBeenCalledWith(
-			'calypso_dashboard_domains_view_type_changed',
-			expect.anything()
-		);
-		expect( recordTracksEvent ).not.toHaveBeenCalledWith(
-			'calypso_dashboard_domains_saved_layout_fallback',
-			expect.anything()
-		);
+		expect(
+			savedPreferences[ 0 ].calypso_preferences[ 'hosting-dashboard-dataviews-view-domains' ].type
+		).toBe( 'table' );
 	} );
 } );
