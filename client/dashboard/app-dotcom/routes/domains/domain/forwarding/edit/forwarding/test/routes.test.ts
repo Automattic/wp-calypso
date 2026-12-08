@@ -34,7 +34,7 @@ describe( '/domains/$domainName/forwarding/edit/$forwardingId', () => {
 	} );
 
 	test( 'renders', async () => {
-		await renderRoute( '/domains/example.com/forwarding/edit/1' );
+		renderRoute( '/domains/example.com/forwarding/edit/1' );
 
 		expect(
 			await screen.findByRole( 'heading', { name: 'Edit domain forwarding' } )

@@ -17,7 +17,7 @@ describe( '/me/billing/purchases', () => {
 	} );
 
 	test( 'renders', async () => {
-		await renderRoute( '/me/billing/purchases' );
+		renderRoute( '/me/billing/purchases' );
 
 		expect( await screen.findByRole( 'heading', { name: 'Active upgrades' } ) ).toBeVisible();
 	} );

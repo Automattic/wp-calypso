@@ -4,6 +4,7 @@
 import { screen, waitFor } from '@testing-library/react';
 import nock from 'nock';
 import {
+	mockMediaStorage,
 	mockPreferences,
 	mockSite,
 	renderRoute,
@@ -38,7 +39,7 @@ describe( '/sites/$siteSlug/site-building-in-progress', () => {
 		test( 'renders', async () => {
 			mockWebsiteContent( true );
 
-			await renderRoute( `/sites/${ testSite.slug }/site-building-in-progress` );
+			renderRoute( `/sites/${ testSite.slug }/site-building-in-progress` );
 
 			expect(
 				await screen.findByRole( 'heading', { name: 'Your content submission was successful!' } )
@@ -52,7 +53,7 @@ describe( '/sites/$siteSlug/site-building-in-progress', () => {
 				.query( true )
 				.reply( 200, [] );
 
-			await renderRoute( `/sites/${ testSite.slug }/site-building-in-progress` );
+			renderRoute( `/sites/${ testSite.slug }/site-building-in-progress` );
 
 			expect(
 				await screen.findByRole( 'heading', { name: 'Website content not submitted' } )
@@ -61,9 +62,10 @@ describe( '/sites/$siteSlug/site-building-in-progress', () => {
 	} );
 
 	test( 'redirects to /sites/$siteSlug when the site isn’t being built', async () => {
+		mockMediaStorage();
 		mockSite();
 
-		const { router } = await renderRoute( `/sites/${ testSite.slug }/site-building-in-progress` );
+		const { router } = renderRoute( `/sites/${ testSite.slug }/site-building-in-progress` );
 
 		await waitFor( () =>
 			expect( router.state.location.pathname ).toBe( `/sites/${ testSite.slug }` )

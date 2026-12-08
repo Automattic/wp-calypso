@@ -23,7 +23,7 @@ describe( '/me/preferences/mcp', () => {
 	} );
 
 	test( 'renders', async () => {
-		await renderRoute( '/me/preferences/mcp' );
+		renderRoute( '/me/preferences/mcp' );
 
 		expect( await screen.findByRole( 'heading', { name: 'AI and MCP' } ) ).toBeVisible();
 	} );

@@ -18,7 +18,7 @@ describe( '/domains/$domainName/transfer/other-site', () => {
 	} );
 
 	test( 'renders', async () => {
-		await renderRoute( '/domains/example.com/transfer/other-site' );
+		renderRoute( '/domains/example.com/transfer/other-site' );
 
 		expect(
 			await screen.findByRole( 'heading', { name: 'Attach to another site' } )

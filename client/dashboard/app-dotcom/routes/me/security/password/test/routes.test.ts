@@ -12,7 +12,7 @@ describe( '/me/security/password', () => {
 	} );
 
 	test( 'renders', async () => {
-		await renderRoute( '/me/security/password' );
+		renderRoute( '/me/security/password' );
 
 		expect( await screen.findByRole( 'heading', { name: 'Password' } ) ).toBeVisible();
 	} );

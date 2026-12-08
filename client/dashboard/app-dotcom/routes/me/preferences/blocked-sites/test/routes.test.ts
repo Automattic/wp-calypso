@@ -12,7 +12,7 @@ describe( '/me/preferences/blocked-sites', () => {
 	} );
 
 	test( 'renders', async () => {
-		await renderRoute( '/me/preferences/blocked-sites' );
+		renderRoute( '/me/preferences/blocked-sites' );
 
 		expect( await screen.findByRole( 'heading', { name: 'Blocked sites' } ) ).toBeVisible();
 	} );

@@ -36,7 +36,7 @@ describe( '/sites/$siteSlug/settings/crontab/$cronId/edit', () => {
 	test( 'renders', async () => {
 		mockSite();
 
-		await renderRoute( `/sites/${ testSite.slug }/settings/crontab/1/edit` );
+		renderRoute( `/sites/${ testSite.slug }/settings/crontab/1/edit` );
 
 		expect( await screen.findByRole( 'heading', { name: 'Edit scheduled job' } ) ).toBeVisible();
 	} );

@@ -37,7 +37,7 @@ describe( '/sites/$siteSlug/migration-overview/share-access', () => {
 			site_migration: { type: 'assisted-wordpress', status_v2: 'pending' },
 		} as unknown as Site );
 
-		await renderRoute( `/sites/${ testSite.slug }/migration-overview/share-access` );
+		renderRoute( `/sites/${ testSite.slug }/migration-overview/share-access` );
 
 		expect(
 			await screen.findByRole( 'heading', { name: 'Authorize access to your WordPress site' } )
@@ -50,9 +50,7 @@ describe( '/sites/$siteSlug/migration-overview/share-access', () => {
 			site_migration: { type: 'wordpress', status_v2: 'pending' },
 		} as unknown as Site );
 
-		const { router } = await renderRoute(
-			`/sites/${ testSite.slug }/migration-overview/share-access`
-		);
+		const { router } = renderRoute( `/sites/${ testSite.slug }/migration-overview/share-access` );
 
 		await waitFor( () =>
 			expect( router.state.location.pathname ).toBe(

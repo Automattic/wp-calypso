@@ -8,6 +8,7 @@ import { AuthContext } from './app/auth';
 import { AppProvider, APP_CONTEXT_DEFAULT_CONFIG } from './app/context';
 import type { AppConfig } from './app/context';
 import type { User } from '@automattic/api-core';
+import type { RenderOptions as TestingLibraryRenderOptions } from '@testing-library/react';
 
 export const defaultUser = {
 	ID: 1,
@@ -55,6 +56,8 @@ interface RenderOptions {
 	user?: User;
 	queryClient?: QueryClient;
 	config?: AppConfig;
+	/** Handles errors that an error boundary catches, instead of React logging them. */
+	onCaughtError?: TestingLibraryRenderOptions[ 'onCaughtError' ];
 }
 
 export function render( ui: React.ReactElement, options: RenderOptions = {} ): RenderResult {
@@ -62,6 +65,7 @@ export function render( ui: React.ReactElement, options: RenderOptions = {} ): R
 		user = defaultUser,
 		queryClient: providedClient,
 		config = APP_CONTEXT_DEFAULT_CONFIG,
+		onCaughtError,
 	} = options;
 	const queryClient =
 		providedClient ??
@@ -84,7 +88,8 @@ export function render( ui: React.ReactElement, options: RenderOptions = {} ): R
 					</AuthContext.Provider>
 				</AnalyticsProvider>
 			</AppProvider>
-		</QueryClientProvider>
+		</QueryClientProvider>,
+		{ onCaughtError }
 	);
 
 	return {

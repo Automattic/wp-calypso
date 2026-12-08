@@ -37,7 +37,7 @@ describe( '/sites/$siteSlug/settings/ai-tools/write', () => {
 	test( 'renders', async () => {
 		mockSite();
 
-		await renderRoute( `/sites/${ testSite.slug }/settings/ai-tools/write` );
+		renderRoute( `/sites/${ testSite.slug }/settings/ai-tools/write` );
 
 		expect( await screen.findByRole( 'heading', { name: 'Write' } ) ).toBeVisible();
 	} );

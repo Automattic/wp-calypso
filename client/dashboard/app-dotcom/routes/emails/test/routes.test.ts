@@ -21,7 +21,7 @@ describe( '/emails', () => {
 	} );
 
 	test( 'renders', async () => {
-		await renderRoute( '/emails' );
+		renderRoute( '/emails' );
 
 		expect( await screen.findByRole( 'heading', { name: 'Emails' } ) ).toBeVisible();
 	} );

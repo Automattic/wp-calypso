@@ -32,7 +32,7 @@ describe( '/sites/$siteSlug/scan/active', () => {
 			plan: { features: { active: [ HostingFeatures.SCAN_SELF_SERVE ] } },
 		} as unknown as Site );
 
-		await renderRoute( `/sites/${ testSite.slug }/scan/active` );
+		renderRoute( `/sites/${ testSite.slug }/scan/active` );
 
 		expect( await screen.findByRole( 'heading', { name: 'Active threats' } ) ).toBeVisible();
 	} );

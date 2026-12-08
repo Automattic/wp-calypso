@@ -21,7 +21,7 @@ describe( '/me/billing/purchases/$purchaseId/payment-method/change', () => {
 	} );
 
 	test( 'renders', async () => {
-		await renderRoute( '/me/billing/purchases/123/payment-method/change' );
+		renderRoute( '/me/billing/purchases/123/payment-method/change' );
 
 		expect( await screen.findByRole( 'heading', { name: 'Add payment method' } ) ).toBeVisible();
 	} );

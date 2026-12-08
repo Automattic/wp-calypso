@@ -21,7 +21,7 @@ describe( '/plugins/manage', () => {
 	} );
 
 	test( 'renders', async () => {
-		await renderRoute( '/plugins/manage' );
+		renderRoute( '/plugins/manage' );
 
 		expect( await screen.findByRole( 'heading', { name: 'Manage plugins' } ) ).toBeVisible();
 	} );

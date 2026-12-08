@@ -26,7 +26,7 @@ describe( '/me/notifications/extras', () => {
 	} );
 
 	test( 'renders', async () => {
-		await renderRoute( '/me/notifications/extras' );
+		renderRoute( '/me/notifications/extras' );
 
 		expect( await screen.findByRole( 'heading', { name: 'Extras' } ) ).toBeVisible();
 	} );

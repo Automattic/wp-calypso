@@ -22,7 +22,7 @@ describe( '/plugins/scheduled-updates/edit/$scheduleId', () => {
 	} );
 
 	test( 'renders', async () => {
-		await renderRoute( '/plugins/scheduled-updates/edit/1' );
+		renderRoute( '/plugins/scheduled-updates/edit/1' );
 
 		expect( await screen.findByRole( 'heading', { name: 'Edit schedule' } ) ).toBeVisible();
 	} );

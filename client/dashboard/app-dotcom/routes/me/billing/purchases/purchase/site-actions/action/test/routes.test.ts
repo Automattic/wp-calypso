@@ -29,7 +29,7 @@ describe( '/me/billing/purchases/$purchaseId/site-actions/$action', () => {
 	} );
 
 	test( 'renders', async () => {
-		await renderRoute( '/me/billing/purchases/123/site-actions/cancel' );
+		renderRoute( '/me/billing/purchases/123/site-actions/cancel' );
 
 		expect( await screen.findByRole( 'heading', { name: 'Cancel subscriptions' } ) ).toBeVisible();
 	} );

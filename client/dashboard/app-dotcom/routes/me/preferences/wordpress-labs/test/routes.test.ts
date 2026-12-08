@@ -23,7 +23,7 @@ describe( '/me/preferences/wordpress-labs', () => {
 	} );
 
 	test( 'renders', async () => {
-		await renderRoute( '/me/preferences/wordpress-labs' );
+		renderRoute( '/me/preferences/wordpress-labs' );
 
 		expect(
 			await screen.findByRole( 'heading', { level: 1, name: 'WordPress Labs' } )

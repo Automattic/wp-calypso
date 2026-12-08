@@ -26,7 +26,7 @@ describe( '/emails/choose-email-solution/$domain', () => {
 	} );
 
 	test( 'renders', async () => {
-		await renderRoute( '/emails/choose-email-solution/example.com' );
+		renderRoute( '/emails/choose-email-solution/example.com' );
 
 		expect(
 			await screen.findByRole( 'heading', { name: 'Choose an email solution' } )
