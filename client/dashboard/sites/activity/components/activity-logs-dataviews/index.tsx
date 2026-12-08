@@ -207,12 +207,22 @@ function SiteActivityLogsDataViews( {
 		<DataViewsEmptyStateLayout
 			isBorderless
 			title={ __( 'No results' ) }
-			description={ sprintf(
-				// translators: %1$s and %2$s are dates, e.g. "Jan 1, 2026".
-				__( 'No activity was logged between %1$s and %2$s.' ),
-				formatDate( dateRange.start, locale ),
-				formatDate( dateRange.end, locale )
-			) }
+			description={
+				searchTerm
+					? sprintf(
+							// translators: %1$s is a search term, %2$s and %3$s are dates, e.g. "Jan 1, 2026".
+							__( 'No post activity matching “%1$s” was logged between %2$s and %3$s.' ),
+							searchTerm,
+							formatDate( dateRange.start, locale ),
+							formatDate( dateRange.end, locale )
+						)
+					: sprintf(
+							// translators: %1$s and %2$s are dates, e.g. "Jan 1, 2026".
+							__( 'No activity was logged between %1$s and %2$s.' ),
+							formatDate( dateRange.start, locale ),
+							formatDate( dateRange.end, locale )
+						)
+			}
 		/>
 	);
 
@@ -238,7 +248,7 @@ function SiteActivityLogsDataViews( {
 				config={
 					hasActivityLogsAccess ? undefined : { perPageSizes: [ ACTIVITY_LOGS_DEFAULT_PAGE_SIZE ] }
 				} // Disable changing perPage if no access
-				search={ false }
+				searchLabel={ __( 'Search posts by ID, title or author' ) }
 				defaultLayouts={ { table: {} } }
 				onChangeView={ onChangeView }
 				onReset={ resetView }
