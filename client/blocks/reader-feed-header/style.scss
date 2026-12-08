@@ -84,10 +84,6 @@
 	}
 }
 
-.reader-feed-header .reader-site-icon-picker {
-	margin-inline-end: 24px;
-}
-
 .reader-feed-header__follow-button-and-settings {
 	display: flex;
 	gap: 8px;
@@ -125,6 +121,11 @@
 	@include breakpoint-deprecated( "<660px" ) {
 		font-size: $font-body;
 	}
+}
+
+.reader-feed-header__add-site-icon {
+	display: inline-block;
+	margin-bottom: 12px;
 }
 
 .reader-feed-header__follow-and-settings {

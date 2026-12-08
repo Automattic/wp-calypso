@@ -6,7 +6,7 @@ import { localize } from 'i18n-calypso';
 import PropTypes from 'prop-types';
 import { Component } from 'react';
 import BlogStickers from 'calypso/blocks/blog-stickers';
-import { ReaderSiteIconOrPicker } from 'calypso/blocks/reader-site-icon-picker';
+import ReaderAddSiteIconLink from 'calypso/blocks/reader-add-site-icon-link';
 import SiteIcon from 'calypso/blocks/site-icon';
 import AutoDirection from 'calypso/components/auto-direction';
 import QueryUserSettings from 'calypso/components/data/query-user-settings';
@@ -63,13 +63,15 @@ class ReaderFeedHeader extends Component {
 			};
 		}
 
-		const siteIconSize = narrowDisplay ? 72 : 116;
 		const siteIconElement = (
-			<ReaderSiteIconOrPicker siteId={ site?.ID } size={ siteIconSize }>
-				<a href={ siteUrl } className="reader-feed-header__site-icon">
-					<SiteIcon key="site-icon" size={ siteIconSize } site={ fakeSite } hideSmallIcon />
-				</a>
-			</ReaderSiteIconOrPicker>
+			<a href={ siteUrl } className="reader-feed-header__site-icon">
+				<SiteIcon
+					key="site-icon"
+					size={ narrowDisplay ? 72 : 116 }
+					site={ fakeSite }
+					hideSmallIcon
+				/>
+			</a>
 		);
 
 		return (
@@ -97,6 +99,11 @@ class ReaderFeedHeader extends Component {
 							</div>
 
 							<div className="reader-feed-header__description">{ description }</div>
+
+							<ReaderAddSiteIconLink
+								siteId={ site?.ID }
+								className="reader-feed-header__add-site-icon"
+							/>
 
 							{ followerCount && (
 								<div className="reader-feed-header__follow-count">

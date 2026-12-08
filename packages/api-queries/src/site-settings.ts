@@ -3,11 +3,9 @@ import {
 	fetchSiteSettings,
 	isWpError,
 	updateSiteSettings,
-	uploadAndSetSiteIcon,
 } from '@automattic/api-core';
-import { queryOptions, mutationOptions, type QueryClient } from '@tanstack/react-query';
+import { queryOptions, mutationOptions } from '@tanstack/react-query';
 import { queryClient } from './query-client';
-import { readSiteQuery } from './read-site';
 import { siteQueryFilter } from './site';
 import type { SiteSettings } from '@automattic/api-core';
 
@@ -56,20 +54,6 @@ export const siteSettingsMutation = ( siteId: number ) =>
 				};
 			} );
 			queryClient.invalidateQueries( siteQueryFilter( siteId ) );
-		},
-	} );
-
-// Takes the caller's client: Calypso's Reader caches its queries in its own client, not this
-// package's shared one.
-export const siteIconMutation = ( siteId: number, client: QueryClient ) =>
-	mutationOptions( {
-		meta: { statId: 'site-icon-update' },
-		mutationFn: ( file: File ) => uploadAndSetSiteIcon( siteId, file ),
-		onSuccess: () => {
-			client.invalidateQueries( siteQueryFilter( siteId ) );
-			client.invalidateQueries( { queryKey: siteSettingsQuery( siteId ).queryKey } );
-			// The Reader's site header reads the icon from here, and caches it for a day.
-			client.invalidateQueries( { queryKey: readSiteQuery( siteId ).queryKey } );
 		},
 	} );
 

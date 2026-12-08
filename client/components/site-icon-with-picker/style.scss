@@ -1,7 +1,7 @@
 @import "@wordpress/base-styles/breakpoints";
 @import "@wordpress/base-styles/mixins";
 
-$icon-size: var(--site-icon-with-picker-size, 80px);
+$icon-size: 80px;
 $icon-border-radius: 50%;
 
 .site-icon-with-picker__background {
