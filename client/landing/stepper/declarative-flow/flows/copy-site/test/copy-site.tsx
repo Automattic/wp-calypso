@@ -417,7 +417,26 @@ describe( 'copy site failure handling', () => {
 	it.each( [
 		[ ProcessingResult.FAILURE, 'error' ],
 		[ ProcessingResult.NO_ACTION, 'automated-copy' ],
-	] )( 'routes processing result %s to %s instead of home', async ( processingResult, step ) => {
+	] )(
+		'routes processing result %s to %s instead of the Overview',
+		async ( processingResult, step ) => {
+			const { result } = renderHookWithProvider(
+				() => copySite.useStepNavigation( 'processing-copy', navigate ),
+				{
+					wrapper: ( { children }: { children: React.ReactNode } ) => (
+						<MemoryRouter>{ children }</MemoryRouter>
+					),
+				}
+			);
+			await act( async () => {
+				await result.current.submit( { processingResult } );
+			} );
+			expect( navigate ).toHaveBeenCalledWith( step );
+			expect( window.location.assign ).not.toHaveBeenCalled();
+		}
+	);
+
+	it( 'hands a finished copy over to the site’s Overview in the dashboard', async () => {
 		const { result } = renderHookWithProvider(
 			() => copySite.useStepNavigation( 'processing-copy', navigate ),
 			{
@@ -427,10 +446,18 @@ describe( 'copy site failure handling', () => {
 			}
 		);
 		await act( async () => {
-			await result.current.submit( { processingResult } );
+			await result.current.submit( {
+				processingResult: ProcessingResult.SUCCESS,
+				siteSlug: destinationSlug,
+			} );
 		} );
-		expect( navigate ).toHaveBeenCalledWith( step );
-		expect( window.location.assign ).not.toHaveBeenCalled();
+		expect( navigate ).not.toHaveBeenCalled();
+		const redirect = new URL(
+			vi.mocked( window.location.assign ).mock.calls[ 0 ][ 0 ] as string,
+			'https://wordpress.com'
+		);
+		expect( redirect.pathname ).toMatch( new RegExp( `/sites/${ destinationSlug }$` ) );
+		expect( redirect.searchParams.get( 'copy' ) ).toBe( 'completed' );
 	} );
 
 	it( 'keeps the error screen accessible without source information', async () => {

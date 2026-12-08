@@ -70,6 +70,7 @@ import {
 } from '../../sites/features';
 import { VALUES_SEVERITY } from '../../sites/logs/dataviews/constants';
 import { validatePerformanceFrontendSearch } from '../../sites/performance/frontend-search';
+import { mayBeCopiedSite } from '../../sites/site-copy/utils';
 import { validateDataViewsSearch } from '../../utils/dataviews-search';
 import { validateDateRangeSearch } from '../../utils/date-range-search';
 import {
@@ -106,6 +107,7 @@ import type { SiteDomainsSearch } from '../../app-dotcom/routes/sites/site/domai
 import type { SitePlansSearch } from '../../app-dotcom/routes/sites/site/plans';
 import type { DifmOfferSearch } from '../../sites/difm/components/difm-offer-card/thank-you';
 import type { MigrationCompletedSearch } from '../../sites/migration/components/migration-completed-notice';
+import type { SiteCopyCompletedSearch } from '../../sites/site-copy/components/site-copy-completed-notice';
 import type { StaticSiteImportSearch } from '../../sites/static-site-import';
 import type { AppConfig } from '../context';
 import type { DifmWebsiteContentResponse, Site, User } from '@automattic/api-core';
@@ -284,7 +286,10 @@ export const siteOverviewRoute = createRoute( {
 	path: '/',
 	validateSearch: (
 		search
-	): StaticSiteImportSearch & DifmOfferSearch & MigrationCompletedSearch => {
+	): StaticSiteImportSearch &
+		DifmOfferSearch &
+		MigrationCompletedSearch &
+		SiteCopyCompletedSearch => {
 		const asString = ( value: unknown ) => ( typeof value === 'string' ? value : undefined );
 		return {
 			importSessionId: asString( search.importSessionId ),
@@ -298,6 +303,7 @@ export const siteOverviewRoute = createRoute( {
 					: undefined,
 			source: asString( search.source ),
 			migration: search.migration === 'completed' ? 'completed' : undefined,
+			copy: search.copy === 'completed' ? 'completed' : undefined,
 		};
 	},
 	loaderDeps: ( { search: { importSessionId } } ) => ( { importSessionId } ),
@@ -327,6 +333,12 @@ export const siteOverviewRoute = createRoute( {
 			queryClient.ensureQueryData( siteMediaStorageQuery( site.ID ) ).catch( () => {
 				// Error gets logged at ErrorBoundary.
 			} ),
+
+			// The copy completed notice reads the transfer, and it shouldn't pop in.
+			mayBeCopiedSite( site ) &&
+				queryClient.ensureQueryData( siteLatestAtomicTransferQuery( site.ID ) ).catch( () => {
+					// Without the transfer, the notice stays hidden.
+				} ),
 
 			// A move's progress and notices start from where the session is, not from scratch.
 			importSessionId &&

@@ -6,6 +6,7 @@ import { useDispatch } from '@wordpress/data';
 import { __ } from '@wordpress/i18n';
 import { addQueryArgs, getQueryArgs } from '@wordpress/url';
 import { useMatch } from 'react-router';
+import { dashboardLink } from 'calypso/dashboard/utils/link';
 import { useQuery } from 'calypso/landing/stepper/hooks/use-query';
 import { ONBOARD_STORE, SITE_STORE } from 'calypso/landing/stepper/stores';
 import { SIGNUP_DOMAIN_ORIGIN } from 'calypso/lib/analytics/signup';
@@ -197,7 +198,11 @@ const copySite: Flow = {
 						return navigate( 'error' );
 					}
 					clearSignupDestinationCookie();
-					return window.location.assign( `/home/${ providedDependencies?.siteSlug }` );
+					return window.location.assign(
+						addQueryArgs( dashboardLink( `/sites/${ providedDependencies?.siteSlug }` ), {
+							copy: 'completed',
+						} )
+					);
 				}
 			}
 			return providedDependencies;
