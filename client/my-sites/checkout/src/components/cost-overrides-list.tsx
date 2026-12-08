@@ -30,6 +30,7 @@ import {
 import styled from '@emotion/styled';
 import { useTranslate } from 'i18n-calypso';
 import {
+	useCanChangePlan,
 	useCheckoutCartKey,
 	useCheckoutLeave,
 	useCheckoutSignupFlow,
@@ -529,6 +530,7 @@ function SingleProductAndCostOverridesList( {
 	const label = getLabel( product );
 	const giftRecipientName = useWpcomGiftDetails().recipientName.trim();
 	const onLeave = useCheckoutLeave();
+	const canChangePlan = useCanChangePlan();
 
 	const monthlyPrices = useEquivalentMonthlyTotals( [ product ] );
 
@@ -572,12 +574,14 @@ function SingleProductAndCostOverridesList( {
 							} ) }
 						</div>
 					) }
-					<ChangeGiftPlanButton
-						buttonType="text-button"
-						onClick={ () => onLeave( { step: 'plans', hasClearedCart: false } ) }
-					>
-						{ translate( 'Change plan' ) }
-					</ChangeGiftPlanButton>
+					{ canChangePlan && (
+						<ChangeGiftPlanButton
+							buttonType="text-button"
+							onClick={ () => onLeave( { step: 'plans', hasClearedCart: false } ) }
+						>
+							{ translate( 'Change plan' ) }
+						</ChangeGiftPlanButton>
+					) }
 				</ProductMetaForCostOverridesList>
 			) }
 			{ ! isCartUpdating && (

@@ -557,7 +557,7 @@ describe( 'CheckoutMain', () => {
 		expect( screen.getByText( 'Billing information' ) ).toBeVisible();
 		expect( screen.getByText( 'Payment' ) ).toBeVisible();
 		expect( screen.getByText( 'One-year gift' ) ).toBeInTheDocument();
-		expect( screen.getByText( 'Change plan' ) ).toBeInTheDocument();
+		expect( screen.queryByText( 'Change plan' ) ).not.toBeInTheDocument();
 		expect( screen.getByText( 'No auto-renewal' ) ).toBeInTheDocument();
 		expect( screen.getByText( 'What happens next' ) ).toBeInTheDocument();
 		expect( screen.queryByText( 'Your order' ) ).not.toBeInTheDocument();
@@ -578,6 +578,23 @@ describe( 'CheckoutMain', () => {
 		);
 
 		expect( await screen.findByLabelText( 'Remove coupon' ) ).toBeInTheDocument();
+	} );
+
+	it( 'offers to change the gift plan when the buyer can go back to the plans', async () => {
+		const giftPlan = {
+			...planWithoutDomain,
+			extra: { ...planWithoutDomain.extra, isWpcomGiftSitelessCheckout: true },
+		};
+		render(
+			<MockCheckout
+				initialCart={ initialCart }
+				setCart={ mockSetCartEndpoint }
+				cartChanges={ { products: [ giftPlan ] } }
+				additionalProps={ { canChangePlan: true } }
+			/>
+		);
+
+		expect( await screen.findByText( 'Change plan' ) ).toBeInTheDocument();
 	} );
 
 	it( 'does not continue past the gift details with an invalid recipient email', async () => {

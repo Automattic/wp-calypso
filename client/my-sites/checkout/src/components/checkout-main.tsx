@@ -131,6 +131,8 @@ export interface CheckoutMainProps extends CheckoutReturnUrls {
 	signupFlow: CheckoutSignupFlow | null;
 	/** Whether checkout shows Gravatar's branding, for a Gravatar domain purchase. */
 	isGravatarDomain: boolean;
+	/** Whether leaving with `step: 'plans'` goes somewhere the buyer can pick another plan. */
+	canChangePlan?: boolean;
 	/** Takes the buyer wherever they go when they leave without paying (see `useCheckoutLeave()`). */
 	onLeave: ( request: CheckoutLeaveRequest ) => void;
 	/** Logs the buyer out, then sends them to `redirectTo` (see `useCheckoutLogOut()`). */
@@ -167,6 +169,7 @@ export default function CheckoutMain( {
 	pendingPageOrigin,
 	signupFlow,
 	isGravatarDomain,
+	canChangePlan,
 	onLeave,
 	logOut,
 }: CheckoutMainProps ) {
@@ -876,6 +879,7 @@ export default function CheckoutMain( {
 			getCheckoutUrl={ getCheckoutUrl }
 			pendingPageOrigin={ pendingPageOrigin }
 			signupFlow={ signupFlow }
+			canChangePlan={ canChangePlan }
 			onLeave={ onLeave }
 			logOut={ logOut }
 		>
