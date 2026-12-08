@@ -11,6 +11,7 @@ import {
 	createSofortMethod,
 	createAlipayMethod,
 	createStripeUpiMethod,
+	createStripeGopayMethod,
 	isValueTruthy,
 	translateCheckoutPaymentMethodToWpcomPaymentMethod,
 	type StoredPaymentMethod,
@@ -350,6 +351,13 @@ function useCreateStripeUpi( {
 	);
 }
 
+function useCreateStripeGopay(): PaymentMethod | null {
+	return useMemo(
+		() => createStripeGopayMethod( { submitButtonContent: <CheckoutSubmitButtonContent /> } ),
+		[]
+	);
+}
+
 function useCreateStripeWallet( {
 	isStripeLoading,
 	stripeLoadingError,
@@ -514,6 +522,8 @@ export default function useCreatePaymentMethods( {
 		stripeLoadingError,
 	} );
 
+	const stripeGopayMethod = useCreateStripeGopay();
+
 	const stripeWalletMethod = useCreateStripeWallet( {
 		isStripeLoading,
 		stripeLoadingError,
@@ -541,6 +551,7 @@ export default function useCreatePaymentMethods( {
 		applePayMethod,
 		googlePayMethod,
 		stripeUpiMethod,
+		stripeGopayMethod,
 		...cardAndPayPalMethods,
 		idealMethod,
 		blikMethod,
