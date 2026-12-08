@@ -49,6 +49,7 @@ const TEXT_CONTAINERS = [
 	'TITLE',
 	'XMP',
 ];
+const TABLE_TAG = /<\/?(?:table|caption|colgroup|col|thead|tbody|tfoot|tr|td|th)[\s/>]/i;
 // Whitespace, and invisible characters that don't join or hold words together.
 const SPACE = /[\s\u200b\ufeff]/;
 
@@ -253,6 +254,12 @@ function canInsertMarkup( value: string, start: number, end: number ) {
 		return false;
 	}
 
+	// Inside table markup the parser moves misplaced content out of the table, so
+	// a link could survive the checks below but land somewhere else.
+	if ( TABLE_TAG.test( value ) ) {
+		return false;
+	}
+
 	if ( ! /[<>&]/.test( value ) ) {
 		return true;
 	}
@@ -325,12 +332,8 @@ export function getReplyAfterPaste(
 ): { pasted: string; value: string; caret: number } | null {
 	const { value, selectionStart, selectionEnd } = event.currentTarget;
 
-	if ( ! canInsertMarkup( value, selectionStart, selectionEnd ) ) {
-		return null;
-	}
-
 	const pasted = getPastedTextWithLinks( event.clipboardData );
-	if ( pasted === null ) {
+	if ( pasted === null || ! canInsertMarkup( value, selectionStart, selectionEnd ) ) {
 		return null;
 	}
 

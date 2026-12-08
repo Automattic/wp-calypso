@@ -234,6 +234,13 @@ describe( 'getReplyAfterPaste', () => {
 		[ 'inside a typed iframe', '<iframe>before  after</iframe>', 15, 15 ],
 		[ 'inside a typed select', '<select>before  after</select>', 15, 15 ],
 		[ 'inside typed SVG', '<svg><text>before  after</text></svg>', 18, 18 ],
+		[
+			'between typed table rows',
+			'<table><tr><td>first</td></tr><tr><td>second</td></tr></table>',
+			30,
+			30,
+		],
+		[ 'inside a typed table cell', '<table><tr><td>first </td></tr></table>', 21, 21 ],
 		[ 'right after a bare <', 'a <', 3, 3 ],
 		[ 'right after an ampersand', 'Q&', 2, 2 ],
 	] )( 'leaves the paste to the browser %s', ( _case, value, start, end ) => {

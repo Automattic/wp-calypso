@@ -202,7 +202,7 @@ describe( 'CommentReplyInput', () => {
 			} );
 		} );
 
-		it( 'uses the browser text editing when it is there, so undo works', async () => {
+		it( 'inserts through the browser text editing when it is there', async () => {
 			const user = userEvent.setup();
 			renderReplyInput();
 			const textarea = screen.getByPlaceholderText< HTMLTextAreaElement >( 'Reply to Jane' );
@@ -250,6 +250,34 @@ describe( 'CommentReplyInput', () => {
 			await user.click( screen.getByRole( 'listitem' ) );
 
 			expect( textarea ).toHaveValue( `hi @al${ linked }` );
+		} );
+
+		it( 'does not use an open suggestion for a mention the paste added', async () => {
+			const user = userEvent.setup();
+			renderReplyInput();
+			act( () => {
+				store.dispatch(
+					actions.suggestions.storeSuggestions( 10, [
+						{ ID: 1, user_login: 'alice', display_name: 'Alice', name: 'alice' },
+					] )
+				);
+			} );
+			const textarea = screen.getByPlaceholderText< HTMLTextAreaElement >( 'Reply to Jane' );
+
+			await user.type( textarea, 'hi @al' );
+			fireEvent.paste( textarea, {
+				clipboardData: {
+					getData: ( type: string ) =>
+						( {
+							'text/plain': 'this thread @bob',
+							'text/html': '<a href="https://t.example/p1">this thread</a> @bob',
+						} )[ type ] ?? '',
+				},
+			} );
+			await user.click( screen.getByRole( 'listitem' ) );
+
+			expect( textarea ).toHaveValue( `hi @al${ linked } @bob` );
+			expect( screen.queryByRole( 'listitem' ) ).not.toBeInTheDocument();
 		} );
 
 		it( 'leaves a paste without links to the browser', () => {

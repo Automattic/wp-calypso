@@ -197,6 +197,7 @@ class Suggestions extends Component {
 			return;
 		}
 
+		const rawQuery = this.getRawQueryText( target );
 		const query = this.getQueryText( target );
 		const matcher = queryMatcher( query );
 		const suggestions = this.props.suggestions
@@ -205,6 +206,7 @@ class Suggestions extends Component {
 
 		this.setState( {
 			suggestionsQuery: query,
+			suggestionsRawQuery: rawQuery,
 			suggestionsVisible: typeof query === 'string',
 			selectedSuggestionId: suggestions.length > 0 ? suggestions[ 0 ].ID : null,
 			suggestions,
@@ -214,11 +216,12 @@ class Suggestions extends Component {
 	handleSuggestionClick = ( suggestion ) => this.insertSuggestion( suggestion );
 
 	// Reads the mention at the caret again: the text can have changed since the
-	// last key, for example after a paste from the context menu.
+	// list was built, for example after a paste from the context menu. A list
+	// built for another mention is closed without inserting.
 	insertSuggestion = ( suggestion ) => {
 		const query = this.getRawQueryText( this.props.getContextEl() );
 
-		if ( query !== null ) {
+		if ( query !== null && query === this.state.suggestionsRawQuery ) {
 			this.props.onInsertSuggestion( suggestion, query );
 		}
 
