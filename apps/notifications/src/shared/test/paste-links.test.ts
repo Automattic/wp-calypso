@@ -94,6 +94,18 @@ describe( 'getPastedTextWithLinks', () => {
 		).toBe( 'Q&amp;A: &amp;copy &amp;#60 see <a href="https://x.example/">it</a> AT&amp;' );
 	} );
 
+	it( 'keeps text whose style only sets a custom property', () => {
+		expect(
+			getPastedTextWithLinks(
+				clipboard( {
+					'text/plain': 'shown docs',
+					'text/html':
+						'<span style="--display:none">shown</span> <a href="https://docs.example/">docs</a>',
+				} )
+			)
+		).toBe( 'shown <a href="https://docs.example/">docs</a>' );
+	} );
+
 	it( 'leaves out hidden text and links inside SVG', () => {
 		expect(
 			getPastedTextWithLinks(
@@ -219,6 +231,9 @@ describe( 'getReplyAfterPaste', () => {
 		[ 'inside a comment', '<!-- note --> x', 7, 7 ],
 		[ 'inside an open link', '<a href="https://x.example/">see ', 33, 33 ],
 		[ 'inside a typed link', '<a href="https://x.example/">see</a>', 31, 31 ],
+		[ 'inside a typed iframe', '<iframe>before  after</iframe>', 15, 15 ],
+		[ 'inside a typed select', '<select>before  after</select>', 15, 15 ],
+		[ 'inside typed SVG', '<svg><text>before  after</text></svg>', 18, 18 ],
 		[ 'right after a bare <', 'a <', 3, 3 ],
 		[ 'right after an ampersand', 'Q&', 2, 2 ],
 	] )( 'leaves the paste to the browser %s', ( _case, value, start, end ) => {

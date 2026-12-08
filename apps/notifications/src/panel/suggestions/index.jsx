@@ -106,8 +106,8 @@ class Suggestions extends Component {
 		}
 	}
 
-	getQueryText( element ) {
-		if ( ! element.value ) {
+	getRawQueryText( element ) {
+		if ( ! element?.value ) {
 			return null;
 		}
 
@@ -115,11 +115,15 @@ class Suggestions extends Component {
 
 		const match = suggestionMatcher.exec( textBeforeCaret );
 
-		if ( ! match ) {
+		return match ? match[ 1 ] : null;
+	}
+
+	getQueryText( element ) {
+		const suggestion = this.getRawQueryText( element );
+
+		if ( suggestion === null ) {
 			return null;
 		}
-
-		const [ , suggestion ] = match;
 
 		// Escape any regex metacharacters so the suggestion can be safely used in a pattern.
 		if ( suggestion && reHasRegExpChars.test( suggestion ) ) {
@@ -182,8 +186,7 @@ class Suggestions extends Component {
 				return;
 			}
 
-			this.props.onInsertSuggestion( this.getSuggestionById(), this.state.suggestionsQuery );
-			return this.setState( { suggestionsVisible: false } );
+			return this.insertSuggestion( this.getSuggestionById() );
 		}
 
 		if ( KEY_ESC === keyCode || KEY_SPACE === keyCode ) {
@@ -208,8 +211,17 @@ class Suggestions extends Component {
 		} );
 	};
 
-	handleSuggestionClick = ( suggestion ) => {
-		this.props.onInsertSuggestion( suggestion, this.state.suggestionsQuery );
+	handleSuggestionClick = ( suggestion ) => this.insertSuggestion( suggestion );
+
+	// Reads the mention at the caret again: the text can have changed since the
+	// last key, for example after a paste from the context menu.
+	insertSuggestion = ( suggestion ) => {
+		const query = this.getRawQueryText( this.props.getContextEl() );
+
+		if ( query !== null ) {
+			this.props.onInsertSuggestion( suggestion, query );
+		}
+
 		this.setState( { suggestionsVisible: false } );
 	};
 

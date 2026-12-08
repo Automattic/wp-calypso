@@ -202,6 +202,56 @@ describe( 'CommentReplyInput', () => {
 			} );
 		} );
 
+		it( 'uses the browser text editing when it is there, so undo works', async () => {
+			const user = userEvent.setup();
+			renderReplyInput();
+			const textarea = screen.getByPlaceholderText< HTMLTextAreaElement >( 'Reply to Jane' );
+			await user.type( textarea, 'See ' );
+
+			const execCommand = vi.fn( ( _command: string, _ui: boolean, text: string ) => {
+				const { value, selectionStart, selectionEnd } = textarea;
+				const next = value.slice( 0, selectionStart ) + text + value.slice( selectionEnd );
+				Object.getOwnPropertyDescriptor( HTMLTextAreaElement.prototype, 'value' )?.set?.call(
+					textarea,
+					next
+				);
+				textarea.dispatchEvent( new Event( 'input', { bubbles: true } ) );
+				return true;
+			} );
+			document.execCommand = execCommand;
+
+			try {
+				pasteLinks( textarea );
+			} finally {
+				Reflect.deleteProperty( document, 'execCommand' );
+			}
+
+			expect( execCommand ).toHaveBeenCalledWith( 'insertText', false, linked );
+			expect( textarea ).toHaveValue( `See ${ linked }` );
+			expect( repliesCache.getItem( 'reply_1' )[ 0 ] ).toBe( `See ${ linked }` );
+		} );
+
+		it( 'does not let an open mention suggestion eat into a pasted link', async () => {
+			const user = userEvent.setup();
+			renderReplyInput();
+			act( () => {
+				store.dispatch(
+					actions.suggestions.storeSuggestions( 10, [
+						{ ID: 1, user_login: 'alice', display_name: 'Alice', name: 'alice' },
+					] )
+				);
+			} );
+			const textarea = screen.getByPlaceholderText< HTMLTextAreaElement >( 'Reply to Jane' );
+
+			await user.type( textarea, 'hi @al' );
+			expect( screen.getByRole( 'listitem' ) ).toBeVisible();
+			// A paste from the context menu: no key is released afterwards.
+			pasteLinks( textarea );
+			await user.click( screen.getByRole( 'listitem' ) );
+
+			expect( textarea ).toHaveValue( `hi @al${ linked }` );
+		} );
+
 		it( 'leaves a paste without links to the browser', () => {
 			renderReplyInput();
 			const textarea = screen.getByPlaceholderText( 'Reply to Jane' );

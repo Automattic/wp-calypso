@@ -162,6 +162,11 @@ const CommentReplyInput = ( { note, defaultValue }: { note: Note; defaultValue: 
 			return;
 		}
 
+		if ( reply.value === value ) {
+			element.setSelectionRange( reply.caret, reply.caret );
+			return;
+		}
+
 		pendingCaretRef.current = reply.caret;
 		handleChange( reply.value );
 	};

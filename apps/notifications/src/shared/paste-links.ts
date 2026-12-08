@@ -35,9 +35,22 @@ const BLOCK_ELEMENTS = [
 	'TR',
 	'UL',
 ];
-const TEXT_CONTAINERS = [ 'SCRIPT', 'STYLE', 'TEXTAREA', 'TITLE', 'NOSCRIPT', 'XMP', 'A' ];
-// Whitespace, and invisible characters that don't join others (unlike ZWJ and ZWNJ).
-const SPACE = /[\s\u200b\u2060\ufeff]/;
+// Elements whose content is text even when it looks like markup, and links, which can't nest.
+const TEXT_CONTAINERS = [
+	'A',
+	'IFRAME',
+	'NOEMBED',
+	'NOFRAMES',
+	'NOSCRIPT',
+	'PLAINTEXT',
+	'SCRIPT',
+	'STYLE',
+	'TEXTAREA',
+	'TITLE',
+	'XMP',
+];
+// Whitespace, and invisible characters that don't join or hold words together.
+const SPACE = /[\s\u200b\ufeff]/;
 
 type LinkRange = { href: string; rawHref: string; start: number; end: number };
 
@@ -87,7 +100,7 @@ function isSkipped( element: Element ) {
 		element.namespaceURI !== HTML_NAMESPACE ||
 		SKIPPED_ELEMENTS.includes( element.nodeName ) ||
 		element.hasAttribute( 'hidden' ) ||
-		/display\s*:\s*none/i.test( element.getAttribute( 'style' ) ?? '' )
+		( element as HTMLElement ).style?.display === 'none'
 	);
 }
 
@@ -244,31 +257,63 @@ function canInsertMarkup( value: string, start: number, end: number ) {
 		return true;
 	}
 
-	// Parse the draft with a marker in place of the selection, and look for it in plain text.
+	const after = value.slice( end );
 	const marker = `x${ Math.random().toString( 36 ).slice( 2 ) }x`;
-	const fragment = parseHtml( before + marker + value.slice( end ) );
+
+	return (
+		isMarkerInPlainText( parseHtml( before + marker + after ), marker ) &&
+		isMarkerLinkInPlainText(
+			parseHtml( `${ before }<a href="#${ marker }">x</a>${ after }` ),
+			marker
+		)
+	);
+}
+
+function isInPlainText( node: Node ) {
+	for ( let parent = node.parentElement; parent; parent = parent.parentElement ) {
+		if ( parent.namespaceURI !== HTML_NAMESPACE || TEXT_CONTAINERS.includes( parent.nodeName ) ) {
+			return false;
+		}
+	}
+	return true;
+}
+
+/**
+ * Whether the marker, put in the draft as text, is one piece of plain text: not
+ * in a tag, attribute, comment, or inside a link or an element that holds raw text.
+ */
+function isMarkerInPlainText( fragment: DocumentFragment | null, marker: string ) {
 	if ( ! fragment ) {
 		return false;
 	}
 
 	const walker = document.createTreeWalker( fragment, NodeFilter.SHOW_TEXT );
-	let found = 0;
-	let inText = false;
+	const nodes = [];
 	for ( let node = walker.nextNode(); node; node = walker.nextNode() ) {
 		if ( node.textContent?.includes( marker ) ) {
-			found++;
-			let parent = node.parentElement;
-			inText = true;
-			while ( parent ) {
-				if ( TEXT_CONTAINERS.includes( parent.nodeName ) ) {
-					inText = false;
-				}
-				parent = parent.parentElement;
-			}
+			nodes.push( node );
 		}
 	}
 
-	return found === 1 && inText;
+	return nodes.length === 1 && isInPlainText( nodes[ 0 ] );
+}
+
+/**
+ * Whether a marker link, put in the draft as markup, comes out as an HTML link
+ * where links can go (a select, for example, drops it).
+ */
+function isMarkerLinkInPlainText( fragment: DocumentFragment | null, marker: string ) {
+	if ( ! fragment ) {
+		return false;
+	}
+
+	const links = Array.from( fragment.querySelectorAll( 'a' ) ).filter(
+		( link ) => link.getAttribute( 'href' ) === `#${ marker }`
+	);
+
+	return (
+		links.length === 1 && links[ 0 ].namespaceURI === HTML_NAMESPACE && isInPlainText( links[ 0 ] )
+	);
 }
 
 /**
