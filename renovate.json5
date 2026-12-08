@@ -142,7 +142,6 @@
 				'cross-env',
 				'electron',
 				'electron-builder',
-				'electron-store',
 				'electron-updater',
 				'js-yaml',
 				'winston',
