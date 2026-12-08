@@ -61,11 +61,13 @@ function mockSiteAndSettings( {
 } = {} ) {
 	if ( inaccessibleJetpack ) {
 		nock( API_BASE )
+			.persist()
 			.get( `/rest/v1.1/sites/${ slug }` )
 			.query( ( query ) => query.force !== 'wpcom' )
 			.reply( 403, { error: 'unauthorized', message: 'The Jetpack site is inaccessible.' } );
 	}
 	nock( API_BASE )
+		.persist()
 		.get( `/rest/v1.1/sites/${ slug }` )
 		.query( true )
 		.reply( 200, {
@@ -78,6 +80,11 @@ function mockSiteAndSettings( {
 	nock( API_BASE )
 		.get( `/rest/v1.4/sites/${ siteId }/settings` )
 		.reply( 200, { settings: { gmt_offset: gmtOffset, timezone_string: timezoneString } } );
+	nock( API_BASE )
+		.persist()
+		.get( '/rest/v1.2/upgrades' )
+		.query( { site: siteId } )
+		.reply( 200, [] );
 }
 
 function mockPhpLogs( logs: unknown[], siteId = mockSiteId ) {
@@ -195,6 +202,10 @@ describe( '<SiteLogs>', () => {
 	} );
 
 	test( 'does not show the custom error log notice on the Web server log', async () => {
+		nock( API_BASE )
+			.get( `/wpcom/v2/sites/${ mockSiteId }/hosting/logs` )
+			.query( true )
+			.reply( 200, { data: { total_results: 0, logs: [], scroll_id: null } } );
 		render( <SiteLogs logType={ LogType.SERVER } siteSlug="test-site" /> );
 
 		// Wait for the page to settle on a stable element before asserting absence.
@@ -204,6 +215,7 @@ describe( '<SiteLogs>', () => {
 	} );
 
 	test( 'auto-refresh is blocked for non-last-7 range and shows warning notice', async () => {
+		mockPhpLogs( [] );
 		render( <SiteLogs logType={ LogType.PHP } siteSlug="test-site" /> );
 
 		// Open the picker and choose a preset which isn't auto-refresh compatible

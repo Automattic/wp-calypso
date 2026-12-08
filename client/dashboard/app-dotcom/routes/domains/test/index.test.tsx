@@ -55,6 +55,7 @@ const site = {
 	slug: 'test-site.wordpress.com',
 	URL: 'https://test-site.wordpress.com',
 	site_owner: 1,
+	site_migration: {},
 };
 
 const mockDomain = ( index: number, overrides = {} ) => ( {
@@ -86,7 +87,10 @@ function mockApis( domains: unknown[], preferences = {} ) {
 		.get( '/rest/v1.2/me/sites' )
 		.query( true )
 		.reply( 200, { sites: [ site ] } );
+	scope.get( `/rest/v1.1/sites/${ site.slug }` ).query( true ).reply( 200, site );
 	scope.get( '/rest/v1.2/all-domains' ).query( true ).reply( 200, { domains } );
+	scope.get( '/wpcom/v2/domains/bulk-actions' ).query( true ).reply( 200, {} );
+	scope.get( '/rest/v1.2/upgrades' ).query( true ).reply( 200, [] );
 	scope
 		.get( '/rest/v1.1/me/preferences' )
 		.query( true )
