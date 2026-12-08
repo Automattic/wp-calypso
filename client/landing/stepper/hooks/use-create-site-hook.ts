@@ -91,7 +91,7 @@ export const createSite = async ( {
 	];
 
 	if ( cartItems.length > 0 ) {
-		await addProductsToCart( siteSlug, flowName, cartItems );
+		await addProductsToCart( siteSlug, flowName, cartItems, { cartKey: Number( siteId ) } );
 	}
 
 	return siteDetails;
@@ -139,7 +139,9 @@ export const useCreateSite = () => {
 				// If the site already exists, we need to fill the cart with the domain and plan items.
 				// Because the user may have changed their mind about the domain or plan.
 				if ( cartItems.length > 0 ) {
-					await addProductsToCart( createdSite.siteSlug, flowName, cartItems );
+					await addProductsToCart( createdSite.siteSlug, flowName, cartItems, {
+						cartKey: Number( createdSite.siteId ),
+					} );
 				}
 				return createdSite;
 			}
