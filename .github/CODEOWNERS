@@ -29,10 +29,6 @@
 /packages/api-queries/src/site-staging-sync.ts @Automattic/yolo
 /packages/api-queries/src/site-staging-sites.ts @Automattic/yolo
 /packages/api-core/src/site-staging-site @Automattic/yolo
-/client/dashboard/utils/site-staging-site.ts @Automattic/yolo @Automattic/lego
-/client/dashboard/sites/staging-site-sync-dropdown @Automattic/yolo @Automattic/lego
-/client/dashboard/sites/staging-site-sync-modal @Automattic/yolo @Automattic/lego
-/client/dashboard/sites/staging-site-delete-modal @Automattic/yolo @Automattic/lego
 /client/dashboard/sites/staging-site @Automattic/yolo @Automattic/lego
 
 # Staging sites - interim dashboard
@@ -48,10 +44,12 @@
 /packages/api-core/src/me-ssh @Automattic/yolo
 /packages/api-queries/src/me-ssh.ts @Automattic/yolo
 /client/dashboard/sites/deployments @Automattic/yolo @Automattic/lego
-/client/dashboard/sites/deployments-list @Automattic/yolo @Automattic/lego
-/client/dashboard/sites/settings-repositories @Automattic/yolo @Automattic/lego
-/client/dashboard/sites/settings-crontab @Automattic/yolo @Automattic/lego
-/client/dashboard/sites/settings-sftp-ssh @Automattic/yolo @Automattic/lego
+/client/dashboard/sites/crontab @Automattic/yolo @Automattic/lego
+/client/dashboard/sites/sftp-ssh @Automattic/yolo @Automattic/lego
+/client/dashboard/app-dotcom/routes/sites/site/deployments @Automattic/yolo @Automattic/lego
+/client/dashboard/app-dotcom/routes/sites/site/settings/repositories @Automattic/yolo @Automattic/lego
+/client/dashboard/app-dotcom/routes/sites/site/settings/crontab @Automattic/yolo @Automattic/lego
+/client/dashboard/app-dotcom/routes/sites/site/settings/sftp-ssh @Automattic/yolo @Automattic/lego
 /client/dashboard/account/ssh-keys @Automattic/yolo @Automattic/lego
 /client/dashboard/app-dotcom/routes/me/security/ssh-key @Automattic/yolo @Automattic/lego
 

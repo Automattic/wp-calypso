@@ -1,7 +1,8 @@
-# app-dotcom/routes — Experimental
+# app-dotcom/routes
 
-This directory is a prototype of a new layout for the dashboard's routes, screens and route tests. The layout isn't adopted yet, and the code here may change or be removed.
+Dotcom's screens, in folders that follow the URL. See [docs/directory-structure.md](../../docs/directory-structure.md#app-config-and-screens) for what a route folder holds.
 
-- Don't add routes, screens or tests here unless the task is about this layout.
-- Dotcom's routes still live in `client/dashboard/app/router/`, and its screens in the feature areas (`client/dashboard/sites/` and others). Put new work there.
-- Don't import from this directory outside it.
+- Put a new screen in the folder that follows its URL, and the components, hooks and utils it's built from in a feature area. Don't add `components/`, `hooks/` or `utils/` folders here.
+- The routes themselves still live in `client/dashboard/app/router/`, which lazy-loads each screen from here.
+- A screen takes its path params and search params as props and never reads a route object. See [Reading Params and Search Params](../../docs/router.md#reading-params-and-search-params).
+- A4A (`app/router/agency.tsx` and `agency/sites/`) and Classic (`client/sites/v2/` and `client/my-sites/purchases/v2/`) render some of these screens through their own routes. Before changing a screen's props or moving it, search for its path there and update them in the same change.

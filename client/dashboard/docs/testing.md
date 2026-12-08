@@ -50,8 +50,8 @@ A test verifies behavior a user can see or use, not how the code is built: what 
 
 Follow these tests as examples:
 
-- [`sites/test/index.test.tsx`](../sites/test/index.test.tsx): assertions on a DataViews list.
-- [`sites/overview/test/index.test.tsx`](../sites/overview/test/index.test.tsx): assertions on the cards and sections of a screen.
+- [`app-dotcom/routes/sites/test/index.test.tsx`](../app-dotcom/routes/sites/test/index.test.tsx): assertions on a DataViews list.
+- [`app-dotcom/routes/sites/site/test/index.test.tsx`](../app-dotcom/routes/sites/site/test/index.test.tsx): assertions on the cards and sections of a screen.
 - [`app-dotcom/routes/sites/site/settings/php/test/index.test.tsx`](../app-dotcom/routes/sites/site/settings/php/test/index.test.tsx): submitting a form.
 - [`app/survicate/test/use-visit-counter.test.tsx`](../app/survicate/test/use-visit-counter.test.tsx): a hook.
 - [`domains/domain-list/dataviews/test/field-domain-name.test.tsx`](../domains/domain-list/dataviews/test/field-domain-name.test.tsx): a component that needs the real route tree.
