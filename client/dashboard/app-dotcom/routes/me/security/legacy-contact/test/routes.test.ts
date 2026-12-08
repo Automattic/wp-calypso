@@ -23,7 +23,7 @@ describe( '/me/security/legacy-contact', () => {
 	} );
 
 	test( 'renders', async () => {
-		await renderRoute( '/me/security/legacy-contact' );
+		renderRoute( '/me/security/legacy-contact' );
 
 		expect( await screen.findByRole( 'heading', { name: 'Legacy contact' } ) ).toBeVisible();
 	} );

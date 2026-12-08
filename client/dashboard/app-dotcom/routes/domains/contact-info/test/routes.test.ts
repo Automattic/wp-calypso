@@ -24,7 +24,7 @@ describe( '/domains/contact-info', () => {
 	} );
 
 	test( 'renders', async () => {
-		await renderRoute( '/domains/contact-info?selected=example.com' );
+		renderRoute( '/domains/contact-info?selected=example.com' );
 
 		expect(
 			await screen.findByRole( 'heading', { name: 'Domain contact details' } )

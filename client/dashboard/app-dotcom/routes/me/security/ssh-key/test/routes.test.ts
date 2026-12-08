@@ -17,7 +17,7 @@ describe( '/me/security/ssh-key', () => {
 	} );
 
 	test( 'renders', async () => {
-		await renderRoute( '/me/security/ssh-key' );
+		renderRoute( '/me/security/ssh-key' );
 
 		expect( await screen.findByRole( 'heading', { name: 'SSH keys' } ) ).toBeVisible();
 	} );

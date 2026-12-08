@@ -18,7 +18,7 @@ describe( '/domains/$domainName/forwarding', () => {
 	} );
 
 	test( 'renders', async () => {
-		await renderRoute( '/domains/example.com/forwarding' );
+		renderRoute( '/domains/example.com/forwarding' );
 
 		expect( await screen.findByRole( 'heading', { name: 'Domain forwarding' } ) ).toBeVisible();
 	} );

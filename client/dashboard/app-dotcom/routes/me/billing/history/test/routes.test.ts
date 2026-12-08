@@ -17,7 +17,7 @@ describe( '/me/billing/history', () => {
 	} );
 
 	test( 'renders', async () => {
-		await renderRoute( '/me/billing/history' );
+		renderRoute( '/me/billing/history' );
 
 		expect( await screen.findByRole( 'heading', { name: 'Billing history' } ) ).toBeVisible();
 	} );

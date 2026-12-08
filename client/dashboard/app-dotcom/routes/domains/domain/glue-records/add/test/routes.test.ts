@@ -18,7 +18,7 @@ describe( '/domains/$domainName/glue-records/add', () => {
 	} );
 
 	test( 'renders', async () => {
-		await renderRoute( '/domains/example.com/glue-records/add' );
+		renderRoute( '/domains/example.com/glue-records/add' );
 
 		expect( await screen.findByRole( 'heading', { name: 'Add glue record' } ) ).toBeVisible();
 	} );

@@ -12,7 +12,7 @@ describe( '/me/preferences/language', () => {
 	} );
 
 	test( 'renders', async () => {
-		await renderRoute( '/me/preferences/language' );
+		renderRoute( '/me/preferences/language' );
 
 		expect( await screen.findByRole( 'heading', { name: 'Language' } ) ).toBeVisible();
 	} );

@@ -7,6 +7,7 @@ import userEvent from '@testing-library/user-event';
 import { dispatch, select } from '@wordpress/data';
 import { store as noticesStore } from '@wordpress/notices';
 import nock from 'nock';
+import { vi } from 'vitest';
 import { render } from '../../../../test-utils';
 import { getEmptyLeadMatchingFormData, getLeadMatchingProfile } from '../form-data';
 import AgencyPartnerDirectoryLeadMatchingPreferences from '../preferences';
@@ -42,17 +43,22 @@ describe( '<AgencyPartnerDirectoryLeadMatchingPreferences>', () => {
 			...completeProfile,
 			contact: { phone: '+442012345678 ext 12', booking_link: '' },
 		} );
+		const onCaughtError = vi.fn();
 		nock( API )
 			.get( '/rest/v1.1/meta/sms-country-codes/' )
-			.reply( 500, { code: 'error', message: 'Error' } );
+			.reply( 500, { code: 'error', message: 'Phone lookup failed' } );
 		let savedProfile: AgencyLeadMatchingProfile | undefined;
 		mockLeadMatchingSave( ( body ) => ( savedProfile = body ) );
 
-		render( <AgencyPartnerDirectoryLeadMatchingPreferences /> );
+		render( <AgencyPartnerDirectoryLeadMatchingPreferences />, { onCaughtError } );
 		const bookingLink = await screen.findByRole( 'textbox', { name: 'Booking link (optional)' } );
 		expect(
 			await screen.findByText( /phone number field is temporarily unavailable/ )
 		).toBeVisible();
+		expect( onCaughtError ).toHaveBeenCalledExactlyOnceWith(
+			expect.objectContaining( { message: 'Phone lookup failed' } ),
+			expect.anything()
+		);
 		await user.click( bookingLink );
 		await user.paste( 'booking.example.com/intro?source=A4A' );
 		const serviceLevel = await screen.findByRole( 'combobox', {

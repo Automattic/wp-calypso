@@ -32,7 +32,7 @@ describe( '/plugins/manage/$pluginId', () => {
 	} );
 
 	test( 'renders', async () => {
-		await renderRoute( '/plugins/manage/zeta' );
+		renderRoute( '/plugins/manage/zeta' );
 
 		expect( await screen.findByRole( 'heading', { name: 'Zeta Plugin' } ) ).toBeVisible();
 	} );

@@ -13,7 +13,7 @@ describe( '/me/preferences', () => {
 	} );
 
 	test( 'renders', async () => {
-		await renderRoute( '/me/preferences' );
+		renderRoute( '/me/preferences' );
 
 		expect( await screen.findByRole( 'heading', { name: 'Preferences' } ) ).toBeVisible();
 	} );

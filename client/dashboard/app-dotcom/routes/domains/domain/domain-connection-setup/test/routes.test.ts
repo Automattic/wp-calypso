@@ -23,7 +23,7 @@ describe( '/domains/$domainName/domain-connection-setup', () => {
 	} );
 
 	test( 'renders', async () => {
-		await renderRoute( '/domains/example.com/domain-connection-setup' );
+		renderRoute( '/domains/example.com/domain-connection-setup' );
 
 		expect(
 			await screen.findByRole( 'heading', { name: 'Connect your domain name' } )

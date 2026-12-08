@@ -19,7 +19,7 @@ describe( '/me/security/two-step-auth', () => {
 	} );
 
 	test( 'renders', async () => {
-		await renderRoute( '/me/security/two-step-auth' );
+		renderRoute( '/me/security/two-step-auth' );
 
 		expect(
 			await screen.findByRole( 'heading', { name: 'Two-step authentication' } )

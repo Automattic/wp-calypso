@@ -25,7 +25,7 @@ describe( '/emails/choose-domain', () => {
 	} );
 
 	test( 'renders', async () => {
-		await renderRoute( '/emails/choose-domain' );
+		renderRoute( '/emails/choose-domain' );
 
 		expect( await screen.findByRole( 'heading', { name: 'Choose a domain' } ) ).toBeVisible();
 	} );

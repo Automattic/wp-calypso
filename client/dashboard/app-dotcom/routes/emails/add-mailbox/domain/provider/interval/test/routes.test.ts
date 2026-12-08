@@ -36,7 +36,7 @@ describe( '/emails/add-mailbox/$domain/$provider/$interval', () => {
 	} );
 
 	test( 'renders', async () => {
-		await renderRoute( '/emails/add-mailbox/example.com/titan/annually' );
+		renderRoute( '/emails/add-mailbox/example.com/titan/annually' );
 
 		expect(
 			await screen.findByRole( 'heading', { name: 'Add Professional Email' } )

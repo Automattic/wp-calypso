@@ -22,7 +22,7 @@ describe( '/sites/$siteSlug/settings/wpcom-login', () => {
 	test( 'renders', async () => {
 		mockSite();
 
-		await renderRoute( `/sites/${ testSite.slug }/settings/wpcom-login` );
+		renderRoute( `/sites/${ testSite.slug }/settings/wpcom-login` );
 
 		expect( await screen.findByRole( 'heading', { name: 'WordPress.com login' } ) ).toBeVisible();
 	} );

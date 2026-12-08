@@ -12,7 +12,7 @@ describe( '/me/billing/monetize-subscriptions/$subscriptionId', () => {
 	} );
 
 	test( 'renders', async () => {
-		await renderRoute( '/me/billing/monetize-subscriptions/123' );
+		renderRoute( '/me/billing/monetize-subscriptions/123' );
 
 		expect( await screen.findByRole( 'heading', { name: 'Product details' } ) ).toBeVisible();
 	} );

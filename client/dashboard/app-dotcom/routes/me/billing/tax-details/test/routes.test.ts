@@ -25,7 +25,7 @@ describe( '/me/billing/tax-details', () => {
 	} );
 
 	test( 'renders', async () => {
-		await renderRoute( '/me/billing/tax-details' );
+		renderRoute( '/me/billing/tax-details' );
 
 		expect( await screen.findByRole( 'heading', { name: 'Tax details' } ) ).toBeVisible();
 	} );

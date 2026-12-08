@@ -26,7 +26,7 @@ describe( '/sites/$siteSlug/deployments', () => {
 			plan: { features: { active: [ HostingFeatures.DEPLOYMENT ] } },
 		} as unknown as Site );
 
-		await renderRoute( `/sites/${ testSite.slug }/deployments` );
+		renderRoute( `/sites/${ testSite.slug }/deployments` );
 
 		expect( await screen.findByRole( 'heading', { name: 'Deployments' } ) ).toBeVisible();
 	} );

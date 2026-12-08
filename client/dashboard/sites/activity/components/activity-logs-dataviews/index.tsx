@@ -19,7 +19,6 @@ import { DataViews, DataViewsEmptyStateLayout } from '../../../../components/dat
 import { formatDate } from '../../../../utils/datetime';
 import { getActivityLogHiddenGroups, hasHostingFeature } from '../../../../utils/site-features';
 import { buildTimeRangeInSeconds } from '../../../logs/utils';
-import { useActivityActions } from '../../dataviews/actions';
 import { useActivityFields } from '../../dataviews/fields';
 import { extractActivityLogTypeValues } from '../../dataviews/filters';
 import { DEFAULT_VIEW } from '../../dataviews/views';
@@ -143,11 +142,9 @@ function SiteActivityLogsDataViews( {
 	const activityLogTypes = groupCountsData?.groups;
 	const fields = useActivityFields(
 		timezoneString
-			? { adminUrl, gmtOffset, timezoneString, activityLogTypes, knownThreatsPage }
-			: { adminUrl, gmtOffset, activityLogTypes, knownThreatsPage }
+			? { site, adminUrl, gmtOffset, timezoneString, activityLogTypes, knownThreatsPage }
+			: { site, adminUrl, gmtOffset, activityLogTypes, knownThreatsPage }
 	);
-
-	const actions = useActivityActions( { isLoading: isFetching, site } );
 
 	const onChangeView = ( next: View ) => {
 		const nextFilters = next.filters;
@@ -243,7 +240,6 @@ function SiteActivityLogsDataViews( {
 				paginationInfo={ paginationInfo }
 				fields={ fields as Field< Activity >[] }
 				view={ view }
-				actions={ actions }
 				getItemId={ ( item ) => item.activityId.toString() }
 				config={
 					hasActivityLogsAccess ? undefined : { perPageSizes: [ ACTIVITY_LOGS_DEFAULT_PAGE_SIZE ] }

@@ -12,7 +12,7 @@ describe( '/me/billing', () => {
 	} );
 
 	test( 'renders', async () => {
-		await renderRoute( '/me/billing' );
+		renderRoute( '/me/billing' );
 
 		expect( await screen.findByRole( 'heading', { name: 'Billing' } ) ).toBeVisible();
 	} );

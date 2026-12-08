@@ -23,7 +23,7 @@ describe( '/me/preferences/mcp/read', () => {
 	} );
 
 	test( 'renders', async () => {
-		await renderRoute( '/me/preferences/mcp/read' );
+		renderRoute( '/me/preferences/mcp/read' );
 
 		expect( await screen.findByRole( 'heading', { name: 'Read' } ) ).toBeVisible();
 	} );

@@ -24,7 +24,7 @@ describe( '/sites/$siteSlug/migration-overview/assisted', () => {
 			site_migration: { type: 'wordpress', status_v2: 'pending' },
 		} as unknown as Site );
 
-		await renderRoute( `/sites/${ testSite.slug }/migration-overview/assisted` );
+		renderRoute( `/sites/${ testSite.slug }/migration-overview/assisted` );
 
 		expect(
 			await screen.findByRole( 'heading', { name: 'Let our team migrate your site' } )
@@ -37,7 +37,7 @@ describe( '/sites/$siteSlug/migration-overview/assisted', () => {
 			site_migration: { type: 'assisted-wordpress', status_v2: 'pending' },
 		} as unknown as Site );
 
-		const { router } = await renderRoute( `/sites/${ testSite.slug }/migration-overview/assisted` );
+		const { router } = renderRoute( `/sites/${ testSite.slug }/migration-overview/assisted` );
 
 		await waitFor( () =>
 			expect( router.state.location.pathname ).toBe(

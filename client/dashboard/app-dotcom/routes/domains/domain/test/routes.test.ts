@@ -14,7 +14,7 @@ describe( '/domains/$domainName', () => {
 	} );
 
 	test( 'renders', async () => {
-		await renderRoute( '/domains/example.com' );
+		renderRoute( '/domains/example.com' );
 
 		expect( await screen.findByRole( 'heading', { level: 1 } ) ).toHaveTextContent( 'example.com' );
 	} );
