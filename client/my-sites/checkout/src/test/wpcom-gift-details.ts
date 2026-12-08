@@ -2,7 +2,12 @@
  * @vitest-environment jsdom
  */
 import { getEmptyResponseCart, getEmptyResponseCartProduct } from '@automattic/shopping-cart';
-import { resetCheckoutStores, wpcomGiftDetailsStore } from '../lib/checkout-stores';
+import {
+	contactDetailsActions,
+	contactDetailsStore,
+	resetCheckoutStores,
+	wpcomGiftDetailsStore,
+} from '../lib/checkout-stores';
 import { createTransactionEndpointCartFromResponseCart } from '../lib/translate-cart';
 import {
 	addWpcomGiftDetailsToCart,
@@ -70,5 +75,29 @@ describe( 'saveWpcomGiftDetailsForLogin and restoreWpcomGiftDetailsAfterLogin', 
 		restoreWpcomGiftDetailsAfterLogin();
 
 		expect( wpcomGiftDetailsStore.get().recipientName ).toBe( '' );
+	} );
+} );
+
+describe( 'contactDetailsActions.prefillEmail', () => {
+	beforeEach( () => {
+		resetCheckoutStores();
+	} );
+
+	it( 'replaces an earlier prefill after the billing step has been validated', () => {
+		contactDetailsActions.prefillEmail( 'ana@example.com' );
+		contactDetailsActions.touchContactFields();
+
+		contactDetailsActions.prefillEmail( 'ana.maria@example.com' );
+
+		expect( contactDetailsStore.get().email?.value ).toBe( 'ana.maria@example.com' );
+	} );
+
+	it( 'keeps an email the buyer typed in the billing step', () => {
+		contactDetailsActions.prefillEmail( 'ana@example.com' );
+		contactDetailsActions.updateEmail( 'billing@example.com' );
+
+		contactDetailsActions.prefillEmail( 'ana.maria@example.com' );
+
+		expect( contactDetailsStore.get().email?.value ).toBe( 'billing@example.com' );
 	} );
 } );

@@ -531,6 +531,7 @@ function SingleProductAndCostOverridesList( {
 	const giftRecipientName = useWpcomGiftDetails().recipientName.trim();
 	const onLeave = useCheckoutLeave();
 	const canChangePlan = useCanChangePlan();
+	const { formStatus } = useFormStatus();
 
 	const monthlyPrices = useEquivalentMonthlyTotals( [ product ] );
 
@@ -577,6 +578,7 @@ function SingleProductAndCostOverridesList( {
 					{ canChangePlan && (
 						<ChangeGiftPlanButton
 							buttonType="text-button"
+							disabled={ formStatus !== FormStatus.READY }
 							onClick={ () => onLeave( { step: 'plans', hasClearedCart: false } ) }
 						>
 							{ translate( 'Change plan' ) }

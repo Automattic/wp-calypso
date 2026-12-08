@@ -29,6 +29,8 @@ function updateContactDetails(
 	contactDetailsStore.set( updater( contactDetailsStore.get() ) );
 }
 
+let lastPrefilledEmail = '';
+
 export const contactDetailsActions = {
 	updateTaxFields: ( newDetails: ManagedContactDetails ) =>
 		updateContactDetails( ( details ) => updaters.updateTaxFields( details, newDetails ) ),
@@ -42,11 +44,14 @@ export const contactDetailsActions = {
 		updateContactDetails( ( details ) => updaters.updateEmail( details, email ) ),
 
 	prefillEmail: ( email: string ) =>
-		updateContactDetails( ( details ) =>
-			details.email?.isTouched
-				? details
-				: { ...details, email: { value: email, isTouched: false, errors: [] } }
-		),
+		updateContactDetails( ( details ) => {
+			const currentEmail = details.email?.value ?? '';
+			if ( currentEmail && currentEmail !== lastPrefilledEmail ) {
+				return details;
+			}
+			lastPrefilledEmail = email;
+			return { ...details, email: { value: email, isTouched: false, errors: [] } };
+		} ),
 
 	touchContactFields: () => updateContactDetails( updaters.touchContactFields ),
 
@@ -117,6 +122,7 @@ export function updateWpcomGiftDetails( changes: Partial< WpcomGiftDetails > ): 
 
 export function resetCheckoutStores(): void {
 	contactDetailsStore.reset();
+	lastPrefilledEmail = '';
 	vatDetailsInFormStore.reset();
 	recaptchaClientIdStore.reset();
 	resolvedRenewalDataStore.reset();
