@@ -109,6 +109,10 @@ function mockBackups(
 		.get( `/rest/v1.4/sites/${ siteId }/settings` )
 		.query( true )
 		.reply( 200, { settings: { timezone_string: 'UTC', gmt_offset: 0 } } );
+	nock( API_BASE )
+		.persist()
+		.post( `/wpcom/v2/sites/${ siteId }/rewind/backup/ls` )
+		.reply( 200, { ok: true, error: '', contents: {} } );
 	// The clean backup's "Backup complete" entry, a few minutes after its period.
 	nock( API_BASE )
 		.persist()
@@ -132,6 +136,14 @@ function mockBackups(
 			totalItems: 1,
 			totalPages: 1,
 		} );
+}
+
+function mockRestoreStatus() {
+	nock( API_BASE )
+		.persist()
+		.get( `/rest/v1/activity-log/${ siteId }/rewind/42/restore-status` )
+		.query( true )
+		.reply( 200, { restore_status: { status: 'queued', percent: 0 } } );
 }
 
 const renderForm = () =>
@@ -200,7 +212,8 @@ test( 'keeps the unacknowledged Restore now focusable but inert', async () => {
 	const restoreScope = nock( API_BASE )
 		.post( new RegExp( `/activity-log/${ siteId }/rewind/to/` ) )
 		.query( true )
-		.reply( 200, {} );
+		.reply( 200, { restore_id: '42' } );
+	mockRestoreStatus();
 	mockBackups( { known_threats: knownThreats( 3 ) } );
 	render(
 		<SiteBackupRestoreForm
@@ -423,6 +436,7 @@ test( 'granular form requires the acknowledgement before restoring selected file
 		.post( new RegExp( `/activity-log/${ siteId }/rewind/to/` ) )
 		.query( true )
 		.reply( 200, { restore_id: '42' } );
+	mockRestoreStatus();
 	mockBackups( { known_threats: knownThreats( 3 ) } );
 	render(
 		<SiteBackupGranularRestoreForm
