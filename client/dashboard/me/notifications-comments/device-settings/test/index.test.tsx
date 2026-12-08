@@ -7,29 +7,20 @@ import {
 	UserNotificationDevice,
 	UserNotificationSettings,
 } from '@automattic/api-core';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { render, screen, waitFor } from '@testing-library/react';
+import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import nock from 'nock';
-import { Suspense } from 'react';
 import { DevicesSettings } from '..';
 import Snackbars from '../../../../app/snackbars';
+import { render } from '../../../../test-utils';
 
-const Wrapper = ( { children }: { children: React.ReactNode } ) => {
-	const queryClient = new QueryClient( {
-		defaultOptions: {
-			queries: {
-				retry: false,
-			},
-		},
-	} );
-	return (
-		<QueryClientProvider client={ queryClient }>
+const renderWithSnackbars = ( ui: React.ReactElement ) =>
+	render(
+		<>
 			<Snackbars />
-			<Suspense fallback={ <p> Loading... </p> }>{ children }</Suspense>
-		</QueryClientProvider>
+			{ ui }
+		</>
 	);
-};
 
 const notificationSnackBar = () => {
 	//Snackbar requires a custom matcher because it's aria-live is not supported by the testing library
@@ -75,9 +66,7 @@ describe( 'DevicesSettings', () => {
 			},
 		} );
 
-		render( <DevicesSettings />, {
-			wrapper: Wrapper,
-		} );
+		renderWithSnackbars( <DevicesSettings /> );
 
 		await waitFor( () => {
 			expect( screen.getByRole( 'option', { name: 'No devices found' } ) ).toBeVisible();
@@ -125,9 +114,7 @@ describe( 'DevicesSettings', () => {
 			},
 		} );
 
-		render( <DevicesSettings />, {
-			wrapper: Wrapper,
-		} );
+		renderWithSnackbars( <DevicesSettings /> );
 
 		await waitFor( () => {
 			expect( screen.getByText( 'Device 1' ) ).toBeInTheDocument();
@@ -162,9 +149,7 @@ describe( 'DevicesSettings', () => {
 			},
 		} );
 
-		render( <DevicesSettings />, {
-			wrapper: Wrapper,
-		} );
+		renderWithSnackbars( <DevicesSettings /> );
 
 		await waitFor( () => {
 			expect( screen.getByRole( 'checkbox', { name: 'Likes on my comments' } ) ).toBeChecked();
@@ -212,9 +197,7 @@ describe( 'DevicesSettings', () => {
 			},
 		} );
 
-		render( <DevicesSettings />, {
-			wrapper: Wrapper,
-		} );
+		renderWithSnackbars( <DevicesSettings /> );
 
 		// Device 1 should not have likes on my comments
 		await waitFor( () => {
@@ -274,9 +257,7 @@ describe( 'DevicesSettings', () => {
 			},
 		} );
 
-		render( <DevicesSettings />, {
-			wrapper: Wrapper,
-		} );
+		renderWithSnackbars( <DevicesSettings /> );
 
 		// Starts unchecked
 		expect(

@@ -322,7 +322,6 @@ export default defineConfig( [
 			'me/billing-purchases/cancel-purchase/test/index.test.tsx',
 			'me/billing-purchases/purchase-settings/test/purchase-notice.test.tsx',
 			'me/billing-purchases/test/purchase-removed-notice.test.tsx',
-			'me/notifications-emails/subscription-settings/test/index.test.tsx',
 			'sites/activity/components/activity-logs-dataviews/test/index.test.tsx',
 			'sites/migration/components/started-difm-content-info/test/index.test.tsx',
 			'sites/staging-site/components/staging-site-delete-modal/test/index.test.tsx',

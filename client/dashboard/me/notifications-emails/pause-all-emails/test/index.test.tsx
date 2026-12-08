@@ -1,10 +1,9 @@
 /** @vitest-environment jsdom */
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { render, screen, waitFor } from '@testing-library/react';
+import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import nock from 'nock';
-import { PropsWithChildren, Suspense } from 'react';
 import Snackbars from '../../../../app/snackbars';
+import { render } from '../../../../test-utils';
 import { PauseAllEmails } from '../index';
 
 const notificationSnackBar = () => {
@@ -29,23 +28,21 @@ const pauseCheckbox = () => {
 	return screen.findByRole( 'checkbox', { name: /Pause all emails/ } );
 };
 
-describe( 'PauseAllEmails', () => {
-	const Wrapper = ( { children }: PropsWithChildren ) => {
-		const queryClient = new QueryClient();
-		return (
-			<QueryClientProvider client={ queryClient }>
-				<Snackbars />
-				<Suspense>{ children }</Suspense>
-			</QueryClientProvider>
-		);
-	};
+const renderWithSnackbars = ( ui: React.ReactElement ) =>
+	render(
+		<>
+			<Snackbars />
+			{ ui }
+		</>
+	);
 
+describe( 'PauseAllEmails', () => {
 	test( 'renders unchecked when all emails are not blocked', async () => {
 		nock( 'https://public-api.wordpress.com:443' ).get( '/rest/v1.1/me/settings' ).reply( 200, {
 			subscription_delivery_email_blocked: false,
 		} );
 
-		render( <PauseAllEmails />, { wrapper: Wrapper } );
+		renderWithSnackbars( <PauseAllEmails /> );
 
 		await waitFor( async () => {
 			expect( await pauseCheckbox() ).not.toBeChecked();
@@ -57,7 +54,7 @@ describe( 'PauseAllEmails', () => {
 			subscription_delivery_email_blocked: true,
 		} );
 
-		render( <PauseAllEmails />, { wrapper: Wrapper } );
+		renderWithSnackbars( <PauseAllEmails /> );
 		expect( await pauseCheckbox() ).toBeChecked();
 	} );
 
@@ -66,7 +63,7 @@ describe( 'PauseAllEmails', () => {
 			subscription_delivery_email_blocked: false,
 		} );
 
-		render( <PauseAllEmails />, { wrapper: Wrapper } );
+		renderWithSnackbars( <PauseAllEmails /> );
 		await userEvent.click( await pauseCheckbox() );
 		await userEvent.click( await saveButton() );
 
@@ -99,7 +96,7 @@ describe( 'PauseAllEmails', () => {
 			.post( '/rest/v1.1/me/settings' )
 			.reply( 200, updatedSettings );
 
-		render( <PauseAllEmails />, { wrapper: Wrapper } );
+		renderWithSnackbars( <PauseAllEmails /> );
 
 		await userEvent.click( await pauseCheckbox() );
 		await userEvent.click( await saveButton() );
@@ -131,7 +128,7 @@ describe( 'PauseAllEmails', () => {
 			.post( '/rest/v1.1/me/settings' )
 			.reply( 200, updatedSettings );
 
-		render( <PauseAllEmails />, { wrapper: Wrapper } );
+		renderWithSnackbars( <PauseAllEmails /> );
 
 		await userEvent.click( await pauseCheckbox() );
 		await userEvent.click( await saveButton() );

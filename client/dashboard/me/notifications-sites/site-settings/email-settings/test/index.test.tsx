@@ -7,30 +7,21 @@ import {
 	NotificationSettings,
 	UserNotificationSettings,
 } from '@automattic/api-core';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import nock from 'nock';
-import { Suspense } from 'react';
 import { EmailSettings } from '..';
 import Snackbars from '../../../../../app/snackbars';
+import { render } from '../../../../../test-utils';
 import { getFieldLabel } from '../../../utils/translations';
 
-const Wrapper = ( { children }: { children: React.ReactNode } ) => {
-	const queryClient = new QueryClient( {
-		defaultOptions: {
-			queries: {
-				retry: false,
-			},
-		},
-	} );
-	return (
-		<QueryClientProvider client={ queryClient }>
+const renderWithSnackbars = ( ui: React.ReactElement ) =>
+	render(
+		<>
 			<Snackbars />
-			<Suspense fallback={ <p> Loading... </p> }>{ children }</Suspense>
-		</QueryClientProvider>
+			{ ui }
+		</>
 	);
-};
 
 const notificationSnackBar = () => {
 	//Snackbar requires a custom matcher because it's aria-live is not supported by the testing library
@@ -109,9 +100,7 @@ describe( 'EmailSettings', () => {
 			} )
 		);
 
-		render( <EmailSettings siteId={ 1 } />, {
-			wrapper: Wrapper,
-		} );
+		renderWithSnackbars( <EmailSettings siteId={ 1 } /> );
 
 		expect(
 			await screen.findByRole( 'checkbox', { name: getFieldLabel( 'comment_like' ) } )
@@ -145,9 +134,7 @@ describe( 'EmailSettings', () => {
 			],
 		} );
 
-		render( <EmailSettings siteId={ blogId } />, {
-			wrapper: Wrapper,
-		} );
+		renderWithSnackbars( <EmailSettings siteId={ blogId } /> );
 
 		await userEvent.click(
 			await screen.findByRole( 'checkbox', { name: getFieldLabel( 'comment_like' ) } )
@@ -171,9 +158,7 @@ describe( 'EmailSettings', () => {
 
 		mockGetSettingsApiAndReply( settings );
 
-		render( <EmailSettings siteId={ blogId } />, {
-			wrapper: Wrapper,
-		} );
+		renderWithSnackbars( <EmailSettings siteId={ blogId } /> );
 
 		await userEvent.click( await screen.findByRole( 'button', { name: 'Apply to all sites' } ) );
 		const modal = await screen.findByRole( 'dialog', { name: 'Apply to all sites?' } );
@@ -212,9 +197,7 @@ describe( 'EmailSettings', () => {
 			expectedQuery
 		);
 
-		render( <EmailSettings siteId={ blogId } />, {
-			wrapper: Wrapper,
-		} );
+		renderWithSnackbars( <EmailSettings siteId={ blogId } /> );
 
 		await userEvent.click( await screen.findByRole( 'button', { name: 'Apply to all sites' } ) );
 

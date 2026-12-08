@@ -32,12 +32,15 @@ function createTestRouter( ui: React.ReactElement ) {
 	} );
 
 	// The router resolves its first matches after mounting. Seed them so the UI
-	// renders synchronously, as tests query it right after `render()`.
+	// renders synchronously, as tests query it right after `render()`. Seed the
+	// resolved location too, or the router loads the same matches again on mount
+	// and updates state after a synchronous test has ended.
 	router.stores.setMatches(
 		router
 			.matchRoutes( router.latestLocation )
 			.map( ( match ) => ( { ...match, status: 'success' as const } ) )
 	);
+	router.stores.resolvedLocation.set( router.latestLocation );
 
 	return router;
 }
