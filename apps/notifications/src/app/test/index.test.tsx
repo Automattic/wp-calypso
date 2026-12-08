@@ -5,6 +5,7 @@ import { listNotes } from '../../panel/rest-client/wpcom';
 import { store, init as initState } from '../../panel/state';
 import actions from '../../panel/state/actions';
 import NotificationApp from '../index';
+import type { Mock } from 'vitest';
 
 vi.mock( '../../panel/rest-client', () => ( {
 	default: vi.fn( function () {
@@ -285,29 +286,50 @@ describe( 'NotificationApp', () => {
 			expect( listNotes ).toHaveBeenCalledTimes( isMarkAllAsReadEnabled ? 1 : 0 );
 		} );
 
-		it( 'turns the panel’s shortcuts off while it asks first', async () => {
-			const user = userEvent.setup();
-			const ids = Array.from( { length: 21 }, ( _, index ) => 801 + index );
-			vi.mocked( listNotes ).mockResolvedValueOnce( { notes: ids.map( ( id ) => ( { id } ) ) } );
-			store.dispatch( actions.notes.addNotes( [ makeNote( 801, 'First comment' ) ] ) );
-			store.dispatch( actions.ui.loadedNotes() );
-			render( <NotificationApp wpcom={ {} } isMarkAllAsReadEnabled /> );
+		it.each( [
+			[
+				'l',
+				'switch tabs',
+				() => expect( screen.getByRole( 'tab', { name: 'Likes', selected: true } ) ).toBeVisible(),
+			],
+			[
+				'n',
+				'close the panel',
+				( closePanel: Mock ) => expect( closePanel ).toHaveBeenCalledTimes( 1 ),
+			],
+		] )(
+			'keeps `%s` from acting behind it while it asks first (would %s)',
+			async ( key, _, expectActed ) => {
+				const user = userEvent.setup();
+				const closePanel = vi.fn();
+				const ids = Array.from( { length: 21 }, ( _, index ) => 801 + index );
+				vi.mocked( listNotes ).mockResolvedValueOnce( { notes: ids.map( ( id ) => ( { id } ) ) } );
+				store.dispatch( actions.notes.addNotes( [ makeNote( 801, 'First comment' ) ] ) );
+				store.dispatch( actions.ui.loadedNotes() );
+				render(
+					<NotificationApp
+						wpcom={ {} }
+						isMarkAllAsReadEnabled
+						actionHandlers={ { CLOSE_PANEL: [ closePanel ] } }
+					/>
+				);
 
-			await user.click( await screen.findByRole( 'button', { name: 'Mark 21 as read' } ) );
-			const dialog = screen.getByRole( 'dialog' );
-			await user.keyboard( 'l' );
-			await user.keyboard( 'n' );
+				await user.click( await screen.findByRole( 'button', { name: 'Mark 21 as read' } ) );
+				const dialog = screen.getByRole( 'dialog' );
+				await user.keyboard( key );
 
-			// The modal hides the rest of the page from assistive technology.
-			expect(
-				screen.getByRole( 'tab', { name: 'All', selected: true, hidden: true } )
-			).toBeInTheDocument();
-			expect( dialog ).toBeInTheDocument();
+				// The modal hides the rest of the page from assistive technology.
+				expect(
+					screen.getByRole( 'tab', { name: 'All', selected: true, hidden: true } )
+				).toBeInTheDocument();
+				expect( closePanel ).not.toHaveBeenCalled();
+				expect( dialog ).toBeInTheDocument();
 
-			await user.click( within( dialog ).getByRole( 'button', { name: 'Cancel' } ) );
-			await user.keyboard( 'l' );
+				await user.click( within( dialog ).getByRole( 'button', { name: 'Cancel' } ) );
+				await user.keyboard( key );
 
-			expect( screen.getByRole( 'tab', { name: 'Likes', selected: true } ) ).toBeVisible();
-		} );
+				expectActed( closePanel );
+			}
+		);
 	} );
 } );

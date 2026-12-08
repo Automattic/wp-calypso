@@ -103,6 +103,7 @@ function useUnreadCount() {
 	return {
 		count: newestNoteKey && isCounted ? count : 0,
 		hasMore: countedNoteKey !== newestNoteKey || unreadIds.length >= UNREAD_IDS_LIMIT,
+		refresh,
 	};
 }
 
@@ -118,7 +119,7 @@ type MarkAllAsReadProps = {
 export default function MarkAllAsRead( { onFocusLost }: MarkAllAsReadProps ) {
 	const { client } = useAppContext();
 	const dispatch = useDispatch< ThunkDispatch< unknown, unknown, UnknownAction > >();
-	const { count, hasMore } = useUnreadCount();
+	const { count, hasMore, refresh } = useUnreadCount();
 	const [ isBusy, setIsBusy ] = useState( false );
 	const [ hasError, setHasError ] = useState( false );
 	const [ isConfirming, setIsConfirming ] = useState( false );
@@ -139,7 +140,9 @@ export default function MarkAllAsRead( { onFocusLost }: MarkAllAsReadProps ) {
 
 		const isMarked = await dispatch( markAllRead( client ) );
 		if ( isMarked ) {
-			await Promise.all( [ ...unreadCounts ].map( ( refreshCount ) => refreshCount() ) );
+			// The other links count again in the background, so that a slow answer for them doesn't keep this one busy.
+			unreadCounts.forEach( ( refreshCount ) => refreshCount !== refresh && refreshCount() );
+			await refresh();
 		} else {
 			refocusRef.current = false;
 		}
@@ -186,14 +189,16 @@ export default function MarkAllAsRead( { onFocusLost }: MarkAllAsReadProps ) {
 	};
 
 	const handleModalKeyDown = ( event: KeyboardEvent< HTMLDivElement > ) => {
-		if ( event.key !== 'Escape' ) {
+		// Like the modal, ignore keys that finish a word in an input method.
+		const isComposing = event.nativeEvent.isComposing || event.keyCode === 229;
+		if ( event.key !== 'Escape' || isComposing ) {
 			// The panel's shortcuts listen on the window and would act behind the modal. The modal
 			// stops Escape itself, after this.
 			event.stopPropagation();
 			return;
 		}
 		// Esc cancels as it's pressed, so that Enter on Mark all as read during the exit animation does nothing.
-		if ( ! event.defaultPrevented && ! event.nativeEvent.isComposing ) {
+		if ( ! event.defaultPrevented ) {
 			cancel();
 		}
 	};
