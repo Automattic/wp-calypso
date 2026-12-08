@@ -316,6 +316,28 @@ describe( 'StaticSiteImportProgressStep', () => {
 			expect( submit ).toHaveBeenCalledWith( { action: 'preview_failed' } );
 		} );
 
+		it( 'names an unpaid subdirectory site by its address', async () => {
+			mockApi()
+				.post( '/wpcom/v2/static-site-import-session' )
+				.query( true )
+				.reply( 200, { session_id: 'abc123', state: 'capture_queued' } );
+			vi.mocked( startWowFunnelSite ).mockRejectedValue(
+				new WowFunnelPendingSiteError( {
+					blogId: 111,
+					siteSlug: 'example.com::blog',
+					funnelSlug: 'blueprint',
+					funnelArgs: { blueprint_slug: 'punk' },
+				} )
+			);
+			render( null, { from: 'source.example.com' } );
+
+			expect( await screen.findByText( /example\.com\/blog\b/ ) ).toBeVisible();
+			expect( screen.getByRole( 'link', { name: 'Go to that site' } ) ).toHaveAttribute(
+				'href',
+				expect.stringContaining( '/sites/example.com::blog' )
+			);
+		} );
+
 		it( 'submits a WordPress source to migrate', async () => {
 			mockApi()
 				.post( '/wpcom/v2/static-site-import-session' )

@@ -137,7 +137,8 @@ const StaticSiteImportProgressStep: StepType< {
 					navigation.submit?.( result );
 				} catch ( error ) {
 					if ( error instanceof WowFunnelPendingSiteError ) {
-						return setPendingSiteSlug( error.pending.siteSlug );
+						setPendingSiteSlug( error.pending.siteSlug );
+						return;
 					}
 					submit( { action: 'preview_failed' } );
 				}
