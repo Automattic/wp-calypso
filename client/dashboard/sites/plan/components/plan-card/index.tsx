@@ -10,8 +10,11 @@ import {
 	Icon,
 	Tooltip,
 } from '@wordpress/components';
+import { useDispatch } from '@wordpress/data';
+import { createInterpolateElement } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
 import { wordpress } from '@wordpress/icons';
+import { store as noticesStore } from '@wordpress/notices';
 import { Link } from '@wordpress/ui';
 import { useAnalytics } from '../../../../app/analytics';
 import { useAppContext } from '../../../../app/context';
@@ -35,6 +38,7 @@ import { getPreviewLaunchUrl, useSiteIsPreview } from '../../../site-fields/plan
 import SiteStorageStat from '../../../storage/components/site-storage-stat';
 import SiteBandwidthStat from './site-bandwidth-stat';
 import type { Purchase, Site } from '@automattic/api-core';
+import type { MouseEvent } from 'react';
 import './style.scss';
 
 function getJetpackProductsDescription( products: typeof JETPACK_PRODUCTS ) {
@@ -227,19 +231,60 @@ function WpcomStagingSitePlanCard( { site }: { site: Site } ) {
 
 // A preview reads as a Free site, but it is not one to upgrade: it is deleted unless a plan is
 // bought for it, on the date the server gives.
-function PreviewPlanCard( { site, expiresAt }: { site: Site; expiresAt: Date } ) {
+function PreviewPlanCard( {
+	site,
+	expiresAt,
+	shareUrl,
+}: {
+	site: Site;
+	expiresAt: Date;
+	shareUrl?: string;
+} ) {
 	const locale = useLocale();
+	const { createSuccessNotice } = useDispatch( noticesStore );
+	const { recordTracksEvent } = useAnalytics();
+	const deletionDate = formatDate( expiresAt, locale, { dateStyle: 'long' } );
 
 	return (
 		<OverviewCard
 			title={ __( 'Plan' ) }
 			icon={ wordpress }
 			heading={ __( 'Preview' ) }
-			description={ sprintf(
-				/* translators: %s: the date the preview site is deleted, e.g. "December 16, 2026" */
-				__( 'Choose a plan to keep your site. Without one, it is deleted on %s.' ),
-				formatDate( expiresAt, locale, { dateStyle: 'long' } )
-			) }
+			description={
+				shareUrl
+					? createInterpolateElement(
+							sprintf(
+								/* translators: %s: the date the preview site is deleted, e.g. "December 16, 2026" */
+								__( 'Choose a plan by %s to keep your site. <copyLink>Copy share link</copyLink>' ),
+								deletionDate
+							),
+							{
+								copyLink: (
+									<Button
+										style={ { fontSize: 'inherit' } }
+										variant="link"
+										onClick={ ( event: MouseEvent< HTMLButtonElement > ) => {
+											// The button sits inside the card's link: don't follow it or count a card click.
+											event.preventDefault();
+											event.stopPropagation();
+											navigator.clipboard.writeText( shareUrl );
+											recordTracksEvent(
+												'calypso_dashboard_site_overview_preview_share_link_copy'
+											);
+											createSuccessNotice( __( 'Copied the share link to clipboard.' ), {
+												type: 'snackbar',
+											} );
+										} }
+									/>
+								),
+							}
+						)
+					: sprintf(
+							/* translators: %s: the date the preview site is deleted, e.g. "December 16, 2026" */
+							__( 'Choose a plan by %s to keep your site.' ),
+							deletionDate
+						)
+			}
 			externalLink={ getPreviewLaunchUrl( site ) }
 			tracksId="site-overview-plan"
 			bottom={ <SitePlanStats site={ site } /> }
@@ -274,7 +319,7 @@ export default function PlanCard( { site }: { site: Site } ) {
 	const purchase = purchases?.find( ( sitePurchase ) => sitePurchase.ID === plan?.id );
 
 	// Until this answers, a preview would read as a Free site.
-	const { isLoading: isLoadingPreview, expiresAt } = useSiteIsPreview( site );
+	const { isLoading: isLoadingPreview, expiresAt, shareUrl } = useSiteIsPreview( site );
 
 	const isLoading = isLoadingPlan || isLoadingPurchases || isLoadingPreview;
 
@@ -291,7 +336,7 @@ export default function PlanCard( { site }: { site: Site } ) {
 	}
 
 	if ( expiresAt ) {
-		return <PreviewPlanCard site={ site } expiresAt={ expiresAt } />;
+		return <PreviewPlanCard site={ site } expiresAt={ expiresAt } shareUrl={ shareUrl } />;
 	}
 
 	return (
