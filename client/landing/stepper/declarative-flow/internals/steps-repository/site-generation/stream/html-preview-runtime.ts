@@ -130,15 +130,18 @@ export const HTML_PREVIEW_RUNTIME = String.raw`
   // Content shown with motion off (reduced motion, completion) counts as seen, so
   // turning motion back on never replays it. Content that arrived while the
   // preview was inactive or hidden was never seen and flies once it is shown.
+  // One section per page flies at a time and the others show in place, so a
+  // backlog never holds the homepage's next update behind a queue of flights.
   function earlyArrivals(moving) {
     const selected=[];
     if (!active || document.hidden) return selected;
     pages.forEach(page=>{
       if (page.route==='/' || !page.revealed || page.position.hidden) return;
+      let flying=false;
       (anchors(page.root) || []).forEach(node=>{
         if (page.flown.has(node.id) || !hasSectionContent(node)) return;
         page.flown.add(node.id);
-        if (moving) selected.push({page:page,node:node});
+        if (moving && !flying) { flying=true; selected.push({page:page,node:node}); }
       });
     });
     return selected;

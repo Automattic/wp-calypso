@@ -943,14 +943,15 @@ describe( 'homepage section presentation', () => {
 			const companion = document.querySelectorAll< HTMLElement >( '.preview-page' )[ 1 ];
 			expect( scene.dataset.presentation ).toBe( 'building' );
 			expect( companion.hidden ).toBe( false );
-			// The homepage hero and both community sections, each once.
-			expect( flights() ).toHaveLength( 3 );
+			// The homepage hero and the first community section; the second shows in place.
+			expect( flights() ).toHaveLength( 2 );
+			expect( roots[ 1 ].querySelector< HTMLElement >( '#events' )!.style.visibility ).toBe( '' );
 			sendCommunity( 2, community( events + volunteers ) );
 			await vi.advanceTimersByTimeAsync( 2000 );
-			expect( flights() ).toHaveLength( 4 );
+			expect( flights() ).toHaveLength( 3 );
 			sendCommunity( 3, community( events + volunteers ) );
 			await vi.advanceTimersByTimeAsync( 2000 );
-			expect( flights() ).toHaveLength( 4 );
+			expect( flights() ).toHaveLength( 3 );
 			expect( roots[ 1 ].querySelector< HTMLElement >( '#volunteers' )!.style.visibility ).toBe(
 				''
 			);
@@ -1029,12 +1030,28 @@ describe( 'homepage section presentation', () => {
 			expect( flights() ).toHaveLength( 0 );
 			send( { type: 'config', active: true, generating: true, complete: false, early: true } );
 			await vi.advanceTimersByTimeAsync( 8000 );
-			// The homepage hero and both community sections, each once.
-			expect( flights() ).toHaveLength( 3 );
+			// The homepage hero and one community section; the other shows in place.
+			expect( flights() ).toHaveLength( 2 );
 			send( { type: 'config', active: false, generating: true, complete: false, early: true } );
 			send( { type: 'config', active: true, generating: true, complete: false, early: true } );
 			await vi.advanceTimersByTimeAsync( 8000 );
-			expect( flights() ).toHaveLength( 3 );
+			expect( flights() ).toHaveLength( 2 );
+		} );
+
+		it( 'flies one new section per Direct page at a time and shows the rest in place', async () => {
+			const extra = ( id: string ) =>
+				`<section id="${ id }"><h2>Section ${ id }</h2><p>More community content arrives here.</p></section>`;
+			send( { type: 'config', active: true, generating: true, complete: false, early: true } );
+			render( 1, first );
+			await vi.advanceTimersByTimeAsync( 3000 );
+			const before = flights().length;
+			sendCommunity( 1, community( [ 'a', 'b', 'c', 'd', 'e' ].map( extra ).join( '' ) ) );
+			await vi.advanceTimersByTimeAsync( 3000 );
+			expect( flights().length - before ).toBe( 1 );
+			const page = roots.find( ( root ) => root.querySelector( '#gathering' ) )!;
+			for ( const id of [ 'gathering', 'a', 'b', 'c', 'd', 'e' ] ) {
+				expect( page.querySelector< HTMLElement >( `#${ id }` )!.style.visibility ).toBe( '' );
+			}
 		} );
 
 		it.each( [ 'inactive', 'hidden' ] )(
