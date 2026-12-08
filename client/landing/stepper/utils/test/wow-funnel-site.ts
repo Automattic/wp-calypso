@@ -201,6 +201,10 @@ describe( 'startWowFunnelSite when the server holds a pending site', () => {
 		await expect(
 			startWowFunnelSite( { funnelSlug: 'blueprint', funnelArgs: { blueprint_slug: 'coachava' } } )
 		).rejects.toThrow( 'another setup' );
+		// A flow can then say why it can't build a site, and point to the one standing in the way.
+		await expect(
+			startWowFunnelSite( { funnelSlug: 'blueprint', funnelArgs: { blueprint_slug: 'coachava' } } )
+		).rejects.toMatchObject( { pending: { blogId: 111, siteSlug: 'site-111.wordpress.com' } } );
 		expect( window.sessionStorage.getItem( 'wow-funnel-created-site' ) ).toBeNull();
 	} );
 } );

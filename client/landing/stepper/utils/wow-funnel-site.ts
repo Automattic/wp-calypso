@@ -62,6 +62,21 @@ export type PendingWowFunnelSite = {
 };
 
 /**
+ * Thrown when the server refuses to build a funnel site because the customer's one unpaid site
+ * belongs to a different run, so a flow can say why and point to that site.
+ */
+export class WowFunnelPendingSiteError extends Error {
+	pending: PendingWowFunnelSite;
+
+	constructor( pending: PendingWowFunnelSite ) {
+		// Shown to the customer on the error step, so a sentence, translated.
+		super( __( 'You already have an unfinished site from another setup.' ) );
+		this.name = 'WowFunnelPendingSiteError';
+		this.pending = pending;
+	}
+}
+
+/**
  * Ask the server whether this customer already has an unpaid funnel site.
  *
  * The server drops its own pointer as it reads it, so an empty answer means the previous site is
@@ -285,8 +300,7 @@ async function createSiteOrAdoptPending( {
 			blog_id: pending.blogId,
 			pending_funnel: pending.funnelSlug,
 		} );
-		// Shown to the customer on the error step, so a sentence, translated.
-		throw new Error( __( 'You already have an unfinished site from another setup.' ) );
+		throw new WowFunnelPendingSiteError( pending );
 	}
 
 	if ( pending ) {

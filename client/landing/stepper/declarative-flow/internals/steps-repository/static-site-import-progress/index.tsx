@@ -16,7 +16,11 @@ import { sprintf } from '@wordpress/i18n';
 import { useI18n } from '@wordpress/react-i18n';
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import DocumentHead from 'calypso/components/data/document-head';
-import { startWowFunnelSite } from 'calypso/landing/stepper/utils/wow-funnel-site';
+import { dashboardLink } from 'calypso/dashboard/utils/link';
+import {
+	WowFunnelPendingSiteError,
+	startWowFunnelSite,
+} from 'calypso/landing/stepper/utils/wow-funnel-site';
 import { addSchemeIfMissing } from 'calypso/lib/url';
 import type { Step as StepType } from '../../types';
 
@@ -69,6 +73,8 @@ const StaticSiteImportProgressStep: StepType< {
 	const { __ } = useI18n();
 	const { setShowHelpCenter } = useDispatch( HELP_CENTER_STORE );
 	const [ started, setStarted ] = useState( startedImport );
+	// The customer's one unpaid site, when it's what stops a preview being built for this move.
+	const [ pendingSiteSlug, setPendingSiteSlug ] = useState< string >();
 	const { mutate: createSession, error: sessionError } = useMutation(
 		createStaticSiteImportSessionMutation()
 	);
@@ -126,7 +132,10 @@ const StaticSiteImportProgressStep: StepType< {
 					setStarted( result );
 					// The flow keeps the move, so going back to this step shows it again.
 					navigation.submit?.( result );
-				} catch {
+				} catch ( error ) {
+					if ( error instanceof WowFunnelPendingSiteError ) {
+						return setPendingSiteSlug( error.pending.siteSlug );
+					}
 					submit( { action: 'preview_failed' } );
 				}
 			},
@@ -194,6 +203,39 @@ const StaticSiteImportProgressStep: StepType< {
 					<Step.PrimaryButton onClick={ () => setShowHelpCenter( true ) }>
 						{ __( 'Get help' ) }
 					</Step.PrimaryButton>
+				</Step.CenteredColumnLayout>
+			</>
+		);
+	}
+
+	if ( pendingSiteSlug ) {
+		// Site slugs use `::` for subdirectory sites.
+		const pendingSiteName = pendingSiteSlug.replace( /::/g, '/' );
+		return (
+			<>
+				<DocumentHead title={ __( 'You already have an unfinished site' ) } />
+				<Step.CenteredColumnLayout
+					columnWidth={ 6 }
+					topBar={ <Step.TopBar /> }
+					heading={
+						<Step.Heading
+							text={ __( 'You already have an unfinished site' ) }
+							subText={ sprintf(
+								/* translators: %s: the address of the customer's unfinished site, e.g. example.wordpress.com. */
+								__(
+									'We can make one free preview at a time, and %s is still waiting for a plan. Choose a plan to copy your site now, or finish that site first.'
+								),
+								pendingSiteName
+							) }
+						/>
+					}
+				>
+					<Step.PrimaryButton onClick={ () => submit( { action: 'preview_failed' } ) }>
+						{ __( 'Choose a plan' ) }
+					</Step.PrimaryButton>
+					<Step.SecondaryButton href={ dashboardLink( `/sites/${ pendingSiteSlug }` ) }>
+						{ __( 'Go to that site' ) }
+					</Step.SecondaryButton>
 				</Step.CenteredColumnLayout>
 			</>
 		);

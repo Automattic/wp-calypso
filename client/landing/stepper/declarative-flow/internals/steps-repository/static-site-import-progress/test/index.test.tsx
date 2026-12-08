@@ -7,7 +7,10 @@ import userEvent from '@testing-library/user-event';
 import nock from 'nock';
 import { MemoryRouter } from 'react-router';
 import { vi } from 'vitest';
-import { startWowFunnelSite } from 'calypso/landing/stepper/utils/wow-funnel-site';
+import {
+	WowFunnelPendingSiteError,
+	startWowFunnelSite,
+} from 'calypso/landing/stepper/utils/wow-funnel-site';
 import documentHeadReducer from 'calypso/state/document-head/reducer';
 import uiReducer from 'calypso/state/ui/reducer';
 import { renderWithProvider } from 'calypso/test-helpers/testing-library';
@@ -23,7 +26,10 @@ vi.mock( '@automattic/api-queries', async () => ( {
 	useStaticSiteImport: vi.fn(),
 } ) );
 
-vi.mock( 'calypso/landing/stepper/utils/wow-funnel-site', () => ( {
+vi.mock( 'calypso/landing/stepper/utils/wow-funnel-site', async () => ( {
+	...( await vi.importActual< typeof import( 'calypso/landing/stepper/utils/wow-funnel-site' ) >(
+		'calypso/landing/stepper/utils/wow-funnel-site'
+	) ),
 	startWowFunnelSite: vi.fn(),
 } ) );
 
@@ -274,6 +280,40 @@ describe( 'StaticSiteImportProgressStep', () => {
 			const submit = render( null, { from: 'source.example.com' } );
 
 			await waitFor( () => expect( submit ).toHaveBeenCalledWith( { action: 'preview_failed' } ) );
+		} );
+
+		it( 'says why when the customer’s unpaid site stops a preview being built', async () => {
+			mockApi()
+				.post( '/wpcom/v2/static-site-import-session' )
+				.query( true )
+				.reply( 200, { session_id: 'abc123', state: 'capture_queued' } );
+			vi.mocked( startWowFunnelSite ).mockRejectedValue(
+				new WowFunnelPendingSiteError( {
+					blogId: 111,
+					siteSlug: 'unfinished.wordpress.com',
+					funnelSlug: 'blueprint',
+					funnelArgs: { blueprint_slug: 'punk' },
+				} )
+			);
+			const submit = render( null, { from: 'source.example.com' } );
+
+			expect(
+				await screen.findByRole( 'heading', { name: 'You already have an unfinished site' } )
+			).toBeVisible();
+			expect(
+				screen.getByText(
+					'We can make one free preview at a time, and unfinished.wordpress.com is still waiting for a plan. Choose a plan to copy your site now, or finish that site first.'
+				)
+			).toBeVisible();
+			expect( screen.getByRole( 'link', { name: 'Go to that site' } ) ).toHaveAttribute(
+				'href',
+				expect.stringContaining( '/sites/unfinished.wordpress.com' )
+			);
+			expect( submit ).not.toHaveBeenCalled();
+
+			await userEvent.click( screen.getByRole( 'button', { name: 'Choose a plan' } ) );
+
+			expect( submit ).toHaveBeenCalledWith( { action: 'preview_failed' } );
 		} );
 
 		it( 'submits a WordPress source to migrate', async () => {
