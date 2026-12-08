@@ -267,7 +267,7 @@ export function getSiteLevelEnabled( userSettings, siteId ) {
 	const siteEntry = mcpSites.find( ( site ) => site.blog_id === parseInt( siteId ) );
 
 	if ( typeof siteEntry?.site_level_enabled === 'boolean' ) {
-		return siteEntry.site_level_enabled === true;
+		return siteEntry.site_level_enabled;
 	}
 
 	return mcpAbilities?.site_level_enabled_default === true;

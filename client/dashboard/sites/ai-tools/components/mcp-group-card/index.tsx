@@ -9,7 +9,7 @@ import {
 } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
 import { chevronDown, chevronUp } from '@wordpress/icons';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { Card, CardBody, CardDivider } from '../../../../components/card';
 import type { ReactNode } from 'react';
 
@@ -46,6 +46,7 @@ export default function McpGroupCard( {
 	children?: ReactNode;
 } ) {
 	const location = useLocation();
+	const titleId = useId();
 	const hash = ( location.hash ?? '' ).replace( /^#/, '' );
 	const [ isOpen, setIsOpen ] = useState( false );
 	const open = isOpen || forceOpen;
@@ -75,12 +76,12 @@ export default function McpGroupCard( {
 	);
 
 	return (
-		<Card id={ id } role="group" aria-label={ title }>
+		<Card id={ id } role="group" aria-labelledby={ titleId }>
 			<CardBody>
 				<VStack spacing={ 2 }>
 					<HStack justify="space-between" alignment="center" spacing={ 4 }>
 						<VStack spacing={ 1 } style={ { flex: 1, minWidth: 0 } }>
-							<Heading level={ 3 } weight={ 600 } size={ 14 }>
+							<Heading id={ titleId } level={ 3 } weight={ 600 } size={ 14 }>
 								{ title }
 							</Heading>
 							{ description && (
