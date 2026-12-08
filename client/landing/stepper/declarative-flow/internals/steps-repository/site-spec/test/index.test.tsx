@@ -668,6 +668,7 @@ describe( 'SiteSpec early provisioning step', () => {
 	} );
 
 	describe( 'preview build', () => {
+		const getLoggedEvents = () => logToLogstashMock.mock.calls.map( ( [ event ] ) => event );
 		const replaceMock = vi.fn();
 
 		beforeEach( () => {
@@ -716,10 +717,11 @@ describe( 'SiteSpec early provisioning step', () => {
 					stream_events: true,
 				}
 			);
-			expect( wpcomPostMock ).not.toHaveBeenCalledWith(
-				expect.objectContaining( { path: '/big-sky/preview-build' } ),
-				expect.anything()
-			);
+			const redirect = new URL( window.location.href, 'https://wordpress.com' );
+			expect( redirect.pathname ).toBe( '/setup/ai-site-builder-spec/site-generation' );
+			expect( redirect.searchParams.get( 'siteSlug' ) ).toBe( 'example.wordpress.com' );
+			expect( redirect.searchParams.has( 'preview' ) ).toBe( false );
+			expect( replaceMock ).not.toHaveBeenCalled();
 		} );
 
 		it( 'starts a preview build when the spec is confirmed without a target site', async () => {
@@ -796,6 +798,27 @@ describe( 'SiteSpec early provisioning step', () => {
 			expect( redirect.searchParams.get( 'preview' ) ).toBe( '1' );
 			expect( redirect.searchParams.get( 'ref' ) ).toBe( 'site-card' );
 			expect( redirect.searchParams.get( 'source' ) ).toBe( 'site-overview' );
+			expect( getLoggedEvents() ).toEqual(
+				expect.arrayContaining( [
+					expect.objectContaining( {
+						blog_id: 4242,
+						properties: expect.objectContaining( {
+							type: 'build_wow_spec_confirm_response',
+							spec_id: 'spec-preview',
+							site_identifier: 'stub4242.wordpress.com',
+							build_status: 'building',
+						} ),
+					} ),
+					expect.objectContaining( {
+						blog_id: 4242,
+						properties: expect.objectContaining( {
+							type: 'build_wow_site_generation_redirect',
+							spec_id: 'spec-preview',
+							site_identifier: 'stub4242.wordpress.com',
+						} ),
+					} ),
+				] )
+			);
 		} );
 
 		it( 'starts one preview build for a repeated confirm', async () => {
@@ -852,6 +875,15 @@ describe( 'SiteSpec early provisioning step', () => {
 			expect( replaceMock ).not.toHaveBeenCalled();
 			expect( window.location.href ).toBe( '' );
 			expect( window.sessionStorage.getItem( 'wpcom_build_wow_interview_site' ) ).toBeNull();
+			expect( getLoggedEvents() ).toContainEqual(
+				expect.objectContaining( {
+					properties: expect.objectContaining( {
+						type: 'build_wow_spec_confirm_error',
+						spec_id: 'spec-1',
+						error: 'Preview site unavailable',
+					} ),
+				} )
+			);
 		} );
 
 		it( 'sends a preview build response without a blog id to the error step', async () => {
@@ -911,6 +943,26 @@ describe( 'SiteSpec early provisioning step', () => {
 			expect( replaceMock ).not.toHaveBeenCalled();
 			expect( window.location.href ).toBe( '' );
 			expect( window.sessionStorage.getItem( 'wpcom_build_wow_interview_site' ) ).toBeNull();
+			expect( getLoggedEvents() ).toEqual(
+				expect.arrayContaining( [
+					expect.objectContaining( {
+						blog_id: 4242,
+						properties: expect.objectContaining( {
+							type: 'build_wow_spec_confirm_response',
+							spec_id: 'spec-1',
+							build_status: 'failed',
+						} ),
+					} ),
+					expect.objectContaining( {
+						blog_id: 4242,
+						properties: expect.objectContaining( {
+							type: 'build_wow_spec_confirm_error',
+							spec_id: 'spec-1',
+							error: 'build_not_started',
+						} ),
+					} ),
+				] )
+			);
 		} );
 
 		it( 'sends nothing on load for a no-site build_wow link this browser did not come from', async () => {

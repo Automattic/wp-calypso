@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
+	isPreviewBuildStarted,
 	logBuildWowEvent,
 	requestBuildWowSite,
 	requestPreviewBuild,
@@ -175,7 +176,7 @@ export function useSiteGeneration( {
 				const isLocalBuild = Boolean( getBuildWowApiOverride() );
 				const destination = isLocalBuild
 					? null
-					: ( getPreviewUrlFromStatus( response.preview_url ) ??
+					: ( ( isPreview ? getPreviewUrlFromStatus( response.preview_url ) : null ) ??
 						getEditorUrlFromStatus( response.site_editor_url, source ) );
 				if ( ! isLocalBuild && ! destination ) {
 					setFailure( { reason: 'editor-unavailable' } );
@@ -244,7 +245,15 @@ export function useSiteGeneration( {
 			clearTimeout( redirectTimer );
 			stopStatusPolling();
 		};
-	}, [ buildAttempt, source, failure, fallbackStartedAt, generationTimeoutMs, siteIdentifier ] );
+	}, [
+		buildAttempt,
+		source,
+		failure,
+		fallbackStartedAt,
+		generationTimeoutMs,
+		siteIdentifier,
+		isPreview,
+	] );
 
 	const retryBuild = useCallback( async () => {
 		if ( ! siteIdentifier || ! specId || isRetryingRef.current ) {
@@ -256,13 +265,15 @@ export function useSiteGeneration( {
 			site_identifier: siteIdentifier,
 			spec_id: specId,
 		} );
+		let redirecting = false;
 		try {
 			if ( isPreview ) {
 				const response = await requestPreviewBuild( specId, graph, designCandidate );
-				if ( ! response.blog_id || response.blog_id <= 0 || response.state === 'failed' ) {
+				if ( ! isPreviewBuildStarted( response ) ) {
 					throw new Error( response.reason_code || 'The build could not be started.' );
 				}
 				clearStoredStepTimer( siteIdentifier );
+				redirecting = true;
 				window.location.replace(
 					getSiteGenerationUrl( {
 						siteId: response.blog_id,
@@ -294,8 +305,10 @@ export function useSiteGeneration( {
 				error: error instanceof Error ? error.message : String( error ),
 			} );
 		} finally {
-			isRetryingRef.current = false;
-			setIsRetryingBuild( false );
+			if ( ! redirecting ) {
+				isRetryingRef.current = false;
+				setIsRetryingBuild( false );
+			}
 		}
 	}, [ siteIdentifier, ref, source, specId, graph, designCandidate, isPreview ] );
 

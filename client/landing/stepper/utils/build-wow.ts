@@ -71,6 +71,12 @@ export type PreviewBuildResponse = {
 	reason_code?: string;
 };
 
+export function isPreviewBuildStarted(
+	response: PreviewBuildResponse
+): response is PreviewBuildResponse & { blog_id: number } {
+	return Boolean( response.blog_id && response.blog_id > 0 && response.state !== 'failed' );
+}
+
 type SiteResponse = {
 	is_wpcom_atomic?: boolean;
 	options?: {

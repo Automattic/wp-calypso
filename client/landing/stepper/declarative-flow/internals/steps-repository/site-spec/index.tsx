@@ -32,6 +32,7 @@ import {
 	getBuildWowGraph,
 	getBuildWowSiteIdentifier,
 	isBuildWowRunForSite,
+	isPreviewBuildStarted,
 	logBuildWowEvent,
 	getDesignCandidate,
 	PREVIEW_BUILD_FLAG,
@@ -381,27 +382,44 @@ const SiteSpec: StepType = function SiteSpec( { navigation } ) {
 				if ( ! buildWowSiteIdentifier ) {
 					const response = await requestPreviewBuild( specId, graph, designCandidate );
 					responseBlogId = response.blog_id;
+					const destination = isPreviewBuildStarted( response )
+						? getSiteGenerationUrl( {
+								siteId: response.blog_id,
+								siteSlug: response.site_slug,
+								specId,
+								ref,
+								source,
+								graph,
+								designCandidate,
+								preview: true,
+							} )
+						: null;
 
-					if ( ! response.blog_id || response.blog_id <= 0 || response.state === 'failed' ) {
-						failBuildWow(
-							'build_wow_request_failed',
-							response.reason_code || 'The build could not be started.'
-						);
-						return;
+					logBuildWowEvent(
+						'spec_confirm_response',
+						{
+							spec_id: specId,
+							site_identifier: response.site_slug ?? null,
+							elapsed_ms: elapsedMs(),
+							build_status: response.state,
+						},
+						response.blog_id
+					);
+
+					if ( ! destination ) {
+						throw new Error( response.reason_code || 'The build could not be started.' );
 					}
 
-					window.location.replace(
-						getSiteGenerationUrl( {
-							siteId: response.blog_id,
-							siteSlug: response.site_slug,
-							specId,
-							ref,
-							source,
-							graph,
-							designCandidate,
-							preview: true,
-						} )
+					logBuildWowEvent(
+						'site_generation_redirect',
+						{
+							spec_id: specId,
+							site_identifier: response.site_slug ?? null,
+							elapsed_ms: elapsedMs(),
+						},
+						response.blog_id
 					);
+					window.location.replace( destination );
 					return;
 				}
 

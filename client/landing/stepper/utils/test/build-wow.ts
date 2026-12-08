@@ -7,6 +7,7 @@ import {
 	getBuildWowSiteIdentifier,
 	getBuildWowSiteSpecUrl,
 	isBuildWowSiteEditorReady,
+	isPreviewBuildStarted,
 	requestBuildWowSite,
 	requestPreviewBuild,
 } from '../build-wow';
@@ -267,6 +268,32 @@ describe( 'build-wow utilities', () => {
 			expect( post.mock.calls[ 1 ][ 1 ] ).toEqual( { spec_id: 'spec-2' } );
 			expect( 'graph' in post.mock.calls[ 1 ][ 1 ] ).toBe( false );
 			expect( 'design_candidate' in post.mock.calls[ 1 ][ 1 ] ).toBe( false );
+		} );
+
+		it.each( [
+			[
+				'missing blog_id',
+				{ site_slug: 'stub4242.wordpress.com', state: 'building', reason_code: '' },
+			],
+			[
+				'failed state',
+				{
+					blog_id: 4242,
+					site_slug: 'stub4242.wordpress.com',
+					state: 'failed',
+					reason_code: 'build_not_started',
+				},
+			],
+		] )( 'reports whether a preview build started (%s)', ( _label, notStarted ) => {
+			expect(
+				isPreviewBuildStarted( {
+					blog_id: 4242,
+					site_slug: 'stub4242.wordpress.com',
+					state: 'building',
+					reason_code: '',
+				} )
+			).toBe( true );
+			expect( isPreviewBuildStarted( notStarted ) ).toBe( false );
 		} );
 	} );
 } );

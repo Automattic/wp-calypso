@@ -21,11 +21,20 @@ vi.mock( '../poller', async () => ( {
 	getBuildWowApiOverride: vi.fn( () => null ),
 } ) );
 
-const requestPreviewBuildMock = vi.hoisted( () => vi.fn() );
+const { requestPreviewBuildMock, actualIsPreviewBuildStarted } = await vi.hoisted( async () => {
+	const actual = await vi.importActual<
+		typeof import( 'calypso/landing/stepper/utils/build-wow' )
+	>( 'calypso/landing/stepper/utils/build-wow' );
+	return {
+		requestPreviewBuildMock: vi.fn(),
+		actualIsPreviewBuildStarted: actual.isPreviewBuildStarted,
+	};
+} );
 
 vi.mock( 'calypso/landing/stepper/utils/build-wow', () => ( {
 	logBuildWowEvent: vi.fn(),
 	requestBuildWowSite: vi.fn(),
+	isPreviewBuildStarted: actualIsPreviewBuildStarted,
 	requestPreviewBuild: requestPreviewBuildMock,
 } ) );
 
@@ -832,6 +841,7 @@ describe( 'useSiteGeneration', () => {
 			renderHook( () =>
 				useSiteGeneration( {
 					siteIdentifier: '4242',
+					isPreview: true,
 					steps: STEPS,
 				} )
 			);
@@ -877,6 +887,7 @@ describe( 'useSiteGeneration', () => {
 			const { result } = renderHook( () =>
 				useSiteGeneration( {
 					siteIdentifier: '4242',
+					isPreview: true,
 					steps: STEPS,
 				} )
 			);
@@ -921,6 +932,7 @@ describe( 'useSiteGeneration', () => {
 				useSiteGeneration( {
 					siteIdentifier: '4242',
 					source: 'sites-dashboard',
+					isPreview: true,
 					steps: STEPS,
 				} )
 			);
@@ -957,6 +969,7 @@ describe( 'useSiteGeneration', () => {
 			const { result } = renderHook( () =>
 				useSiteGeneration( {
 					siteIdentifier: 'amber-brook',
+					isPreview: true,
 					steps: STEPS,
 				} )
 			);
@@ -1036,6 +1049,129 @@ describe( 'useSiteGeneration', () => {
 			expect( redirect.searchParams.get( 'ref' ) ).toBe( 'site-card' );
 			expect( redirect.searchParams.get( 'source' ) ).toBe( 'site-overview' );
 			expect( redirect.searchParams.get( 'preview' ) ).toBe( '1' );
+		} finally {
+			Object.defineProperty( window, 'location', {
+				value: originalLocation,
+				configurable: true,
+			} );
+		}
+	} );
+
+	it( 'sends one preview build for a repeated retry', async () => {
+		const replaceMock = vi.fn();
+		Object.defineProperty( window, 'location', {
+			value: { ...originalLocation, replace: replaceMock },
+			configurable: true,
+		} );
+		requestPreviewBuildMock.mockResolvedValue( {
+			blog_id: 9001,
+			site_slug: 'retry9001.wordpress.com',
+			state: 'building',
+			reason_code: '',
+		} );
+
+		try {
+			const { result } = renderHook( () =>
+				useSiteGeneration( {
+					siteIdentifier: '4242',
+					specId: 'spec-1',
+					isPreview: true,
+					steps: STEPS,
+				} )
+			);
+
+			act( () => {
+				statusPollMock.mock.calls[ 0 ][ 0 ].onFailed( 'failed:generation_failed', {
+					state: 'failed',
+					can_retry: true,
+				} );
+			} );
+
+			await act( async () => {
+				result.current.retryBuild?.();
+			} );
+			expect( result.current.isRetryingBuild ).toBe( true );
+
+			await act( async () => {
+				result.current.retryBuild?.();
+			} );
+
+			expect( requestPreviewBuildMock ).toHaveBeenCalledTimes( 1 );
+			expect( replaceMock ).toHaveBeenCalledTimes( 1 );
+		} finally {
+			Object.defineProperty( window, 'location', {
+				value: originalLocation,
+				configurable: true,
+			} );
+		}
+	} );
+
+	it.each( [
+		[ true, 'https://example.wordpress.com/?share=abc123' ],
+		[ false, 'https://custom-domain.com/wp-admin/site-editor.php?source=sites-dashboard' ],
+	] )( 'uses preview_url only on a preview build (isPreview=%s)', ( isPreview, expectedUrl ) => {
+		Object.defineProperty( window, 'location', {
+			value: { ...originalLocation, assign: vi.fn() },
+			configurable: true,
+		} );
+
+		try {
+			renderHook( () =>
+				useSiteGeneration( {
+					siteIdentifier: '4242',
+					source: 'sites-dashboard',
+					isPreview,
+					steps: STEPS,
+				} )
+			);
+
+			const { onReady } = statusPollMock.mock.calls[ 0 ][ 0 ];
+			act( () => {
+				onReady( {
+					build_status: 'live',
+					preview_url: 'https://example.wordpress.com/?share=abc123',
+					site_editor_url: 'https://custom-domain.com/wp-admin/site-editor.php',
+				} );
+			} );
+
+			expect( window.location.assign ).toHaveBeenCalledTimes( 1 );
+			expect( window.location.assign ).toHaveBeenCalledWith( expectedUrl );
+		} finally {
+			Object.defineProperty( window, 'location', {
+				value: originalLocation,
+				configurable: true,
+			} );
+		}
+	} );
+
+	it( 'goes to the preview page over the editor when both are valid', () => {
+		Object.defineProperty( window, 'location', {
+			value: { ...originalLocation, assign: vi.fn() },
+			configurable: true,
+		} );
+
+		try {
+			renderHook( () =>
+				useSiteGeneration( {
+					siteIdentifier: '4242',
+					isPreview: true,
+					steps: STEPS,
+				} )
+			);
+
+			const { onReady } = statusPollMock.mock.calls[ 0 ][ 0 ];
+			act( () => {
+				onReady( {
+					build_status: 'live',
+					preview_url: 'https://example.wordpress.com/?share=abc123',
+					site_editor_url: 'https://custom-domain.com/wp-admin/site-editor.php',
+				} );
+			} );
+
+			expect( window.location.assign ).toHaveBeenCalledTimes( 1 );
+			expect( window.location.assign ).toHaveBeenCalledWith(
+				'https://example.wordpress.com/?share=abc123'
+			);
 		} finally {
 			Object.defineProperty( window, 'location', {
 				value: originalLocation,
