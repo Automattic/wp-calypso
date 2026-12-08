@@ -106,14 +106,11 @@ a.dataviews-url-field {
 	color: var( --wpds-color-foreground-content-neutral-weak );
 }
 
-// DataViews gives every table cell a 15ch minimum, and a long title sets the primary column's width,
-// so a table grows wider than its card. Columns size to their content and the primary column
-// takes the space left, cutting a title or address that doesn't fit with an ellipsis.
+// DataViews lets a long title set the primary column's width, so a table grows wider than its card.
+// The primary column takes the space the other columns leave, cutting a title or address that
+// doesn't fit with an ellipsis. The other cells keep DataViews' 15ch minimum, so short values
+// such as "Plan expired" stay on one line.
 .dataviews-view-table {
-	td > .dataviews-view-table__cell-content-wrapper {
-		min-inline-size: 0;
-	}
-
 	.dataviews-view-table__primary-column-content {
 		flex: 1 1 0;
 		inline-size: 0;
