@@ -39,6 +39,8 @@ export type StaticSiteImportProgressStepSubmits =
 	| { action: 'continue' }
 	| { action: 'stopped' }
 	| { action: 'migrate' }
+	/** The customer would rather move another address. */
+	| { action: 'change_source' }
 	| { action: 'unavailable' }
 	| { action: 'preview_failed' };
 
@@ -69,9 +71,11 @@ const StaticSiteImportProgressStep: StepType< {
 	const { __ } = useI18n();
 	const { setShowHelpCenter } = useDispatch( HELP_CENTER_STORE );
 	const [ started, setStarted ] = useState( startedImport );
-	const { mutate: createSession, error: sessionError } = useMutation(
-		createStaticSiteImportSessionMutation()
-	);
+	const {
+		mutate: createSession,
+		error: sessionError,
+		reset: resetSession,
+	} = useMutation( createStaticSiteImportSessionMutation() );
 	const siteId = started?.previewSiteId ?? 0;
 	const importSessionId = started?.importSessionId;
 	// The preview was built for this move, which already names it as the destination.
@@ -130,19 +134,24 @@ const StaticSiteImportProgressStep: StepType< {
 					submit( { action: 'preview_failed' } );
 				}
 			},
-			onError: ( error ) =>
-				! isRefusedError( error ) &&
-				submit( { action: isWordPressSourceError( error ) ? 'migrate' : 'unavailable' } ),
+			onError: ( error ) => isWordPressSourceError( error ) && submit( { action: 'migrate' } ),
 		} );
 	} );
 
 	const hasStarted = useRef( false );
+	const [ attempt, setAttempt ] = useState( 0 );
 	useEffect( () => {
 		if ( ! startedImport && ! hasStarted.current ) {
 			hasStarted.current = true;
 			start();
 		}
-	}, [ startedImport ] );
+	}, [ startedImport, attempt ] );
+
+	const tryAgain = () => {
+		resetSession();
+		hasStarted.current = false;
+		setAttempt( ( count ) => count + 1 );
+	};
 
 	useEffect( () => {
 		if ( ! started ) {
@@ -194,6 +203,35 @@ const StaticSiteImportProgressStep: StepType< {
 					<Step.PrimaryButton onClick={ () => setShowHelpCenter( true ) }>
 						{ __( 'Get help' ) }
 					</Step.PrimaryButton>
+				</Step.CenteredColumnLayout>
+			</>
+		);
+	}
+
+	// The customer can fix a source the move couldn't start from, so the step says so rather than
+	// leaving the flow. Once a preview exists, its Overview explains any other stop.
+	if ( sessionError && ! isWordPressSourceError( sessionError ) ) {
+		return (
+			<>
+				<DocumentHead title={ __( 'We couldn’t copy your site' ) } />
+				<Step.CenteredColumnLayout
+					columnWidth={ 8 }
+					topBar={ <Step.TopBar /> }
+					heading={
+						<Step.Heading
+							text={ __( 'We couldn’t copy your site' ) }
+							subText={ __(
+								'It may be offline, behind a login, or blocking automated visitors. Nothing has changed on your site.'
+							) }
+						/>
+					}
+				>
+					<Step.PrimaryButton onClick={ tryAgain }>
+						{ __( 'Try again' ) }
+					</Step.PrimaryButton>
+					<Step.SecondaryButton onClick={ () => submit( { action: 'change_source' } ) }>
+						{ __( 'Change address' ) }
+					</Step.SecondaryButton>
 				</Step.CenteredColumnLayout>
 			</>
 		);

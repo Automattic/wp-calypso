@@ -300,6 +300,49 @@ describe( 'StaticSiteImportProgressStep', () => {
 			expect( submit ).not.toHaveBeenCalled();
 		} );
 
+		it.each( [
+			[ 500, 'http_request_failed' ],
+			[ 404, 'static_site_import_disabled' ],
+		] )( 'says a %d %s error stopped the copy, and tries again', async ( status, code ) => {
+			mockApi()
+				.post( '/wpcom/v2/static-site-import-session' )
+				.query( true )
+				.reply( status, { code, message: code } );
+			mockApi()
+				.post( '/wpcom/v2/static-site-import-session' )
+				.query( true )
+				.reply( 200, { session_id: 'abc123', state: 'capture_queued' } );
+			vi.mocked( startWowFunnelSite ).mockResolvedValue( {
+				blogId: 456,
+				siteSlug: 'preview.wpcomstaging.com',
+				funnelSlug: 'preview',
+				funnelKey: 'key',
+			} );
+			const submit = render( { status: 'moving' }, { from: 'source.example.com' } );
+
+			expect(
+				await screen.findByRole( 'heading', { name: 'We couldn’t copy your site' } )
+			).toBeVisible();
+			expect( submit ).not.toHaveBeenCalled();
+
+			await userEvent.click( screen.getByRole( 'button', { name: 'Try again' } ) );
+
+			await waitFor( () => expect( submit ).toHaveBeenCalledWith( STARTED ) );
+			expect( screen.getByRole( 'heading', { name: 'Copying your site' } ) ).toBeVisible();
+		} );
+
+		it( 'submits to change the address after a copy that couldn’t start', async () => {
+			mockApi()
+				.post( '/wpcom/v2/static-site-import-session' )
+				.query( true )
+				.reply( 500, { code: 'http_request_failed' } );
+			const submit = render( null, { from: 'source.example.com' } );
+
+			await userEvent.click( await screen.findByRole( 'button', { name: 'Change address' } ) );
+
+			expect( submit ).toHaveBeenCalledWith( { action: 'change_source' } );
+		} );
+
 		it( 'submits as unavailable without a source', () => {
 			const submit = render( null, {} );
 
