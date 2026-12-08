@@ -79,20 +79,31 @@ social login can't be completed by an attacker in a victim's browser.
 
 **AI agents.** Model output that triggers an agent tool action (Agents Manager abilities, MCP tools) runs
 with the user's authority. Flag content from a page, post or third party that can make the agent take an
-action the user didn't ask for, or put another user's data into the model's context.
+action the user didn't ask for, or put another user's data into the model's context. Tool arguments the
+model writes are untrusted when they reach a URL, navigation or API call. A confirmation step must show
+and run the exact action, and conversations or agent memory must not carry over to another account.
 
 **Service worker.** In `client/lib/service-worker/**`: a cached response that holds one user's data must
 not be served after logout or an account switch, and the worker's script and imports come only from our origin.
 
 **Node server.** In `client/server/**`: redirects built from request input, request input reaching a
 filesystem path or an outbound request URL (SSRF), user values written into server-rendered HTML or inline
-`<script>` without escaping, and caching a response that holds one user's data for others.
+`<script>` without escaping, and caching a response that holds one user's data for others. Also: absolute
+URLs or redirects built from the `Host` or `X-Forwarded-*` headers, a cached response that varies on a
+header or param the cache key leaves out, request input written into a response header, a page that can
+change state losing its `frame-ancestors` or `X-Frame-Options` protection (`client/server/pages/frame-options.js`),
+and a regex or parser on request input that can take super-linear time.
 
 **CI and dependencies.** In workflows: `pull_request_target` or `workflow_run` jobs that check out or run PR
 code with secrets in scope; `${{ github.event.* }}` (titles, bodies, branch names, comments) interpolated
 into `run:`; third-party actions not pinned to a commit SHA; `permissions` wider than the job needs. In
 `package.json`: new `postinstall`/`prepare` scripts, and dependencies pulled from a URL or git ref instead
-of the registry. A lower-trust job's cache or artifact must not be restored and run by a job with secrets.
+of the registry, or an `@automattic/*` name that could resolve from the public registry instead of the
+workspace. A lower-trust job's cache or artifact must not be restored and run by a job with secrets.
+
+**Secrets in the bundle.** Anything in `config/*.json`, `process.env` reads that webpack inlines, or code
+under `client/`, `packages/` or `apps/` ships to every visitor. A private API key, client secret or
+signing key there is a finding; public client IDs and publishable keys are not.
 Permissions wider than needed are hardening (`low`) unless untrusted input reaches the privileged action.
 
 ## Not findings

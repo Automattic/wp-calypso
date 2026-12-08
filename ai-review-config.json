@@ -79,7 +79,10 @@
 					"writefile",
 					"redirect_uri",
 					"event.source",
-					"caches."
+					"caches.",
+					"process.env",
+					"x-forwarded",
+					"client_secret"
 				],
 				"always_paths": [
 					"**/.github/workflows/**",
