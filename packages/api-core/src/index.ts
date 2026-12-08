@@ -46,6 +46,7 @@ export * from './domain-whois';
 export * from './domains';
 export * from './emails';
 export * from './geo';
+export * from './gifts';
 export * from './hosting-github';
 export * from './hosting-update-schedules';
 export * from './jetpack-agency-licenses';
