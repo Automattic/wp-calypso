@@ -1,6 +1,7 @@
 import { domainsQuery, siteBySlugQuery, siteRedirectQuery } from '@automattic/api-queries';
 import { useQueryClient, useSuspenseQuery } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
+import { useViewportMatch } from '@wordpress/compose';
 import { createInterpolateElement } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
 import { useCallback, useMemo, useState } from 'react';
@@ -47,6 +48,7 @@ import {
 } from '../../../../../utils/domain';
 import type { DataViewsSearch } from '../../../../../utils/dataviews-search';
 import type { DomainSummary } from '@automattic/api-core';
+import type { View } from '@wordpress/dataviews';
 
 function getDomainId( domain: DomainSummary ) {
 	return `${ domain.domain }-${ domain.blog_id }`;
@@ -111,24 +113,25 @@ function SiteDomains( {
 		queryParams: search,
 		sanitizeFields: sanitizeDomainFields,
 	} );
+	const view = sanitizeDomainsListPageSize( persistentView );
 	const {
-		view,
-		getViewToSave,
 		layouts,
 		recordLayoutChoice,
 		resetView: resetViewAndLayoutChoice,
 	} = useDomainsListLayouts( {
 		slug: 'site-domains',
 		domainCount: siteDomains.length,
-		view: sanitizeDomainsListPageSize( persistentView ),
+		view,
 		resetView,
 	} );
-	const isCardsLayout = view.type === 'grid';
+	const isNarrow = useViewportMatch( 'medium', '<' );
+	const shownView = isNarrow ? ( { ...view, type: 'grid' } as View ) : view;
+	const isCardsLayout = shownView.type === 'grid';
 
 	const actions = useActions( {
 		site,
 		sites,
-		layout: view.type,
+		layout: shownView.type,
 		onChangePrimaryDomain: canChangePrimaryDomain ? openChangePrimaryDomain : undefined,
 	} );
 
@@ -143,7 +146,7 @@ function SiteDomains( {
 
 	const { data: filteredData, paginationInfo } = filterSortAndPaginateDomains(
 		siteDomains,
-		view,
+		shownView,
 		fields
 	);
 
@@ -197,17 +200,17 @@ function SiteDomains( {
 					data={ filteredData || [] }
 					fields={ fields }
 					onChangeView={ ( nextView ) => {
-						recordLayoutChoice( view, nextView );
-						updateView( getViewToSave( nextView ) );
+						recordLayoutChoice( shownView, nextView );
+						updateView( isNarrow ? ( { ...nextView, type: view.type } as View ) : nextView );
 					} }
 					onReset={ resetViewAndLayoutChoice }
-					view={ view }
+					view={ shownView }
 					// The cards render their own actions.
 					actions={ isCardsLayout || ! hasEligibleActions ? [] : tableActions }
 					search
 					paginationInfo={ paginationInfo }
 					getItemId={ getDomainId }
-					defaultLayouts={ layouts }
+					defaultLayouts={ isNarrow ? { grid: layouts.grid } : layouts }
 					config={ DOMAINS_LIST_CONFIG }
 				>
 					{ isCardsLayout ? (
@@ -215,7 +218,7 @@ function SiteDomains( {
 							data={ filteredData }
 							fields={ fields }
 							actions={ actions }
-							view={ view }
+							view={ shownView }
 							site={ site }
 						/>
 					) : undefined }
