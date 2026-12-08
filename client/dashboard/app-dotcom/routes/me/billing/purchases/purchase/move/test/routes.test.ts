@@ -9,7 +9,7 @@ import {
 	mockUserSettings,
 	renderRoute,
 } from '../../../../../../test-utils/render-route';
-import '../../../../../../../../me/billing-purchases/move-purchase';
+import '..';
 
 describe( '/me/billing/purchases/$purchaseId/move', () => {
 	beforeEach( () => {

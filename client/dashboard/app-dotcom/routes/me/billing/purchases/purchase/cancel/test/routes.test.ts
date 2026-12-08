@@ -11,7 +11,7 @@ import {
 	testPurchase,
 	testSite,
 } from '../../../../../../test-utils/render-route';
-import '../../../../../../../../me/billing-purchases/cancel-purchase';
+import '..';
 
 describe( '/me/billing/purchases/$purchaseId/cancel', () => {
 	beforeEach( () => {

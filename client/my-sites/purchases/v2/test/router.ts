@@ -25,8 +25,9 @@ vi.mock( 'calypso/dashboard/utils/jetpack', () => ( {
  * Re-homing the three section routes moves their descendants too, and those
  * descendants derive their paths from the tree rather than from anything this
  * module spells out. Every link, redirect and `useParams()` call in
- * `client/dashboard/me/billing-purchases` reads these routes directly, so a
- * Dashboard-side rename would silently take the site-level URLs with it.
+ * `client/dashboard/billing` and `client/dashboard/app-dotcom/routes/me/billing`
+ * reads these routes directly, so a Dashboard-side rename would silently take
+ * the site-level URLs with it.
  */
 describe( 'site-level purchases backport router', () => {
 	it.each( [

@@ -4,7 +4,7 @@ This is the new hosting dashboard for WordPress.com.
 
 ## Sub-area Guides
 
-- **me/billing-purchases/** — Billing & purchase management (cancel flows, payment methods, DataViews)
+- **billing/** — Billing & purchase management (cancel flows, payment methods, DataViews)
 - **sites/** — `/sites/*` pages (single-notice invariant for on-load banners)
 
 ## Conventions

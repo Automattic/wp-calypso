@@ -11,7 +11,7 @@ import {
 	renderRoute,
 	testPurchase,
 } from '../../../../../../../test-utils/render-route';
-import '../../../../../../../../../me/billing-purchases/site-level-actions';
+import '..';
 
 describe( '/me/billing/purchases/$purchaseId/site-actions/$action', () => {
 	beforeEach( () => {

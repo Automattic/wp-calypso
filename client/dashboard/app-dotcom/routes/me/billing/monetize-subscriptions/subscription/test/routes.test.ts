@@ -4,7 +4,7 @@
 
 import { screen } from '@testing-library/react';
 import { mockUserSettings, renderRoute } from '../../../../../test-utils/render-route';
-import '../../../../../../../me/billing-monetize-subscriptions/monetize-subscription';
+import '..';
 
 describe( '/me/billing/monetize-subscriptions/$subscriptionId', () => {
 	beforeEach( () => {
