@@ -22,9 +22,9 @@ Consider a lighter, less abstracted way of writing tests, without page objects. 
 The unit tests run on [Vitest](https://vitest.dev/):
 
 ```bash
-yarn test-dashboard                      # Run every Dashboard test
-yarn test-dashboard client/dashboard/me  # Run the tests whose paths match
-yarn test-dashboard:watch                # Re-run the tests affected by each change
+yarn test-dashboard                           # Run every Dashboard test
+yarn test-dashboard client/dashboard/account  # Run the tests whose paths match
+yarn test-dashboard:watch                     # Re-run the tests affected by each change
 ```
 
 Vitest's globals (`describe`, `test`, `expect`) are available without an import; import `vi` from `vitest`.

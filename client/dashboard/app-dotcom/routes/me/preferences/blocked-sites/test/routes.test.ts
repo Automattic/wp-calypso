@@ -4,7 +4,7 @@
 
 import { screen } from '@testing-library/react';
 import { mockUserSettings, renderRoute } from '../../../../test-utils/render-route';
-import '../../../../../../me/blocked-sites';
+import '..';
 
 describe( '/me/preferences/blocked-sites', () => {
 	beforeEach( () => {

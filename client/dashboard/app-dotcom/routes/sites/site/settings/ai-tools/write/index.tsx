@@ -33,6 +33,7 @@ import {
 	isSiteMcpToolEnabled,
 	mergeSiteMcpAbilities,
 } from '../../../../../../../../me/mcp/utils';
+import { isWriteTool, sortTools } from '../../../../../../../account/mcp/utils/categories';
 import { useAnalytics } from '../../../../../../../app/analytics';
 import Breadcrumbs from '../../../../../../../app/breadcrumbs';
 import { useLocale } from '../../../../../../../app/locale';
@@ -42,7 +43,6 @@ import { Card, CardBody } from '../../../../../../../components/card';
 import ComponentViewTracker from '../../../../../../../components/component-view-tracker';
 import { PageHeader } from '../../../../../../../components/page-header';
 import PageLayout from '../../../../../../../components/page-layout';
-import { isWriteTool, sortTools } from '../../../../../../../me/mcp/categories';
 import McpGroupCard from '../../../../../../../sites/ai-tools/components/mcp-group-card';
 import RemoteAbilitiesSection, {
 	collectNamespaces,
@@ -51,7 +51,7 @@ import RemoteAbilitiesSection, {
 } from '../../../../../../../sites/ai-tools/components/remote-abilities-section';
 import type { McpAbility, McpGroupDescriptor } from '@automattic/api-core';
 
-import '../../../../../../../me/mcp/toolbar.scss';
+import '../../../../../../../account/mcp/toolbar.scss';
 
 const TOOL_CATEGORY = 'write' as const;
 

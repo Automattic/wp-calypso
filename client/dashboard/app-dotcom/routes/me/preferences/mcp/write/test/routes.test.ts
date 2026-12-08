@@ -6,7 +6,7 @@ import config from '@automattic/calypso-config';
 import { screen } from '@testing-library/react';
 import nock from 'nock';
 import { mockUserSettings, renderRoute } from '../../../../../test-utils/render-route';
-import '../../../../../../../me/mcp/write';
+import '..';
 
 describe( '/me/preferences/mcp/write', () => {
 	beforeEach( () => {

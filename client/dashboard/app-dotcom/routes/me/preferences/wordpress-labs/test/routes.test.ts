@@ -9,7 +9,7 @@ import {
 	mockUserSettings,
 	renderRoute,
 } from '../../../../test-utils/render-route';
-import '../../../../../../me/wordpress-labs';
+import '..';
 
 describe( '/me/preferences/wordpress-labs', () => {
 	beforeEach( () => {

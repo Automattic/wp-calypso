@@ -5,7 +5,7 @@
 import { screen } from '@testing-library/react';
 import nock from 'nock';
 import { mockUserSettings, renderRoute } from '../../../../../test-utils/render-route';
-import '../../../../../../../me/security-two-step-auth-app';
+import '..';
 
 describe( '/me/security/two-step-auth/app', () => {
 	beforeEach( () => {
