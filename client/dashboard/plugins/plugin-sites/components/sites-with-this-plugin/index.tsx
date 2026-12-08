@@ -201,12 +201,12 @@ export const SitesWithThisPlugin = ( {
 
 					const { autoupdate } = getAllowedPluginActions( item, pluginSlug );
 					if ( ! autoupdate ) {
-						return <Text>{ __( 'Auto-managed' ) }</Text>;
+						return <Text truncate>{ __( 'Auto-managed' ) }</Text>;
 					}
 
 					if ( ! update && version ) {
 						return (
-							<Text>
+							<Text truncate>
 								{ sprintf(
 									// translators: %s is the version number of the plugin.
 									__( '%s (current)' ),

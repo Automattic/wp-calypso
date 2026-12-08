@@ -515,7 +515,7 @@ function PaymentMethodExpiry( { paymentMethod }: { paymentMethod: StoredPaymentM
 	if ( 'card_type' in paymentMethod && paymentMethod.card_type ) {
 		return (
 			<VStack>
-				<Text>
+				<Text truncate>
 					{ sprintf(
 						// translators: %(date)s: a formatted credit card expiration date, eg: 10/25
 						__( 'Expires %(date)s' ),

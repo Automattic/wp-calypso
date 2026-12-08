@@ -1,4 +1,6 @@
 .site-plan-expiry-status__renew-link {
+	white-space: nowrap;
+
 	// The parent carries the warning and error colors, which the external
 	// link's own brand color would otherwise override in every state.
 	&,
