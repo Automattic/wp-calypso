@@ -780,6 +780,7 @@ function createItemToAddToCart( {
 			isWpcomSitelessCheckout: isWpcomSitelessCheckoutType( sitelessCheckoutType ),
 			isStudioSitelessCheckout: sitelessCheckoutType === 'studio',
 			isWpcomGiftSitelessCheckout: sitelessCheckoutType === 'wpcom-gift',
+			...( sitelessCheckoutType === 'wpcom-gift' && { hideProductVariants: true } ),
 			isAkismetSitelessCheckout: sitelessCheckoutType === 'akismet',
 			isJetpackCheckout: sitelessCheckoutType === 'jetpack',
 			jetpackSiteSlug,

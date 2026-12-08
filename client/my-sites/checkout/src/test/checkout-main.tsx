@@ -535,6 +535,64 @@ describe( 'CheckoutMain', () => {
 		} );
 	} );
 
+	it( 'shows the gift version of the page for a gift checkout', async () => {
+		const giftPlan = {
+			...planWithoutDomain,
+			extra: { ...planWithoutDomain.extra, isWpcomGiftSitelessCheckout: true },
+		};
+		render(
+			<MockCheckout
+				initialCart={ initialCart }
+				setCart={ mockSetCartEndpoint }
+				cartChanges={ { products: [ giftPlan ] } }
+			/>
+		);
+
+		expect(
+			await screen.findByText(
+				'You’re giving a year of WordPress.com Personal. One payment, no renewals.'
+			)
+		).toBeVisible();
+		expect( await screen.findByText( 'Billing information' ) ).toBeVisible();
+		expect( screen.getByText( 'Payment' ) ).toBeVisible();
+		expect( screen.getByText( 'One-year gift' ) ).toBeInTheDocument();
+		expect( screen.getByText( 'No auto-renewal' ) ).toBeInTheDocument();
+		expect( screen.getByText( 'What happens next' ) ).toBeInTheDocument();
+		expect( screen.queryByText( 'Your order' ) ).not.toBeInTheDocument();
+	} );
+
+	it( 'lets a gift checkout remove its coupon from the summary', async () => {
+		const giftPlan = {
+			...planWithoutDomain,
+			extra: { ...planWithoutDomain.extra, isWpcomGiftSitelessCheckout: true },
+		};
+		render(
+			<MockCheckout
+				initialCart={ initialCart }
+				setCart={ mockSetCartEndpoint }
+				cartChanges={ { products: [ giftPlan ] } }
+				additionalProps={ { couponCode: 'MYCOUPONCODE', coupon_savings_total_integer: 10 } }
+			/>
+		);
+
+		expect( await screen.findByLabelText( 'Remove coupon' ) ).toBeInTheDocument();
+	} );
+
+	it( 'does not show the gift version of the page for other checkouts', async () => {
+		render(
+			<MockCheckout
+				initialCart={ initialCart }
+				setCart={ mockSetCartEndpoint }
+				cartChanges={ { products: [ planWithoutDomain ] } }
+			/>
+		);
+
+		expect( await screen.findByText( 'Enter your billing information' ) ).toBeVisible();
+		expect( screen.queryByText( 'One-year gift' ) ).not.toBeInTheDocument();
+		expect( screen.queryByText( 'No auto-renewal' ) ).not.toBeInTheDocument();
+		expect( screen.queryByText( 'What happens next' ) ).not.toBeInTheDocument();
+	} );
+
 	it( 'adds the product to the siteless cart when the url has an akismet product', async () => {
 		const cartChanges = { products: [] };
 		const additionalProps = {
