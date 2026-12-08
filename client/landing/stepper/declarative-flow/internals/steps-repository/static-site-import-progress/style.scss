@@ -97,3 +97,11 @@
 		transform: translateY( calc( 100% + 24px ) );
 	}
 }
+
+.static-site-import-progress-step__actions {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: center;
+	gap: 10px;
+}

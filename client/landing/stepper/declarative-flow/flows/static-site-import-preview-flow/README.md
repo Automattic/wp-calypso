@@ -54,7 +54,9 @@ shows the move.
 - The session API refuses the source: the progress step says so and offers help.
 - The session API can't start a move from the source for any other reason: the progress step
   says so, with **Try again** and **Change address**, which goes back to the address step. These
-  are problems the customer can fix, so they stay in the flow.
+  are problems the customer can fix, so they stay in the flow. When the import service itself
+  failed (a 5xx or no response) or is switched off, the step says the problem is on our side and
+  offers **Get help** in place of **Change address**.
 - The server won’t build a preview: the customer goes to `static-site-import`'s plans step to
   buy a site for the move instead.
 - The move fails, stalls, is refused or can’t be read: the flow opens the preview’s Overview,

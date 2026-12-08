@@ -1,6 +1,7 @@
 import { getStaticSiteImportErrorCode, getStaticSiteImportHost } from '@automattic/api-core';
 import {
 	createStaticSiteImportSessionMutation,
+	isPermanentStaticSiteImportError,
 	useStaticSiteImport,
 } from '@automattic/api-queries';
 import {
@@ -58,6 +59,12 @@ const isRefusedError = ( error: unknown ) =>
 // The server found WordPress behind the source, which a site migration moves whole.
 const isWordPressSourceError = ( error: unknown ) =>
 	getStaticSiteImportErrorCode( error ) === 'static_site_import_source_is_wordpress';
+
+// The import service failed or is switched off, rather than refusing this source, so another
+// address wouldn't help.
+const isServiceError = ( error: unknown ) =>
+	! isPermanentStaticSiteImportError( error ) ||
+	getStaticSiteImportErrorCode( error ) === 'static_site_import_disabled';
 
 const StaticSiteImportProgressStep: StepType< {
 	accepts: {
@@ -211,6 +218,7 @@ const StaticSiteImportProgressStep: StepType< {
 	// The customer can fix a source the move couldn't start from, so the step says so rather than
 	// leaving the flow. Once a preview exists, its Overview explains any other stop.
 	if ( sessionError && ! isWordPressSourceError( sessionError ) ) {
+		const isServiceProblem = isServiceError( sessionError );
 		return (
 			<>
 				<DocumentHead title={ __( 'We couldn’t copy your site' ) } />
@@ -220,18 +228,28 @@ const StaticSiteImportProgressStep: StepType< {
 					heading={
 						<Step.Heading
 							text={ __( 'We couldn’t copy your site' ) }
-							subText={ __(
-								'It may be offline, behind a login, or blocking automated visitors. Nothing has changed on your site.'
-							) }
+							subText={
+								isServiceProblem
+									? __( 'Something went wrong on our side. Nothing has changed on your site.' )
+									: __(
+											'It may be offline, behind a login, or blocking automated visitors. Nothing has changed on your site.'
+										)
+							}
 						/>
 					}
 				>
-					<Step.PrimaryButton onClick={ tryAgain }>
-						{ __( 'Try again' ) }
-					</Step.PrimaryButton>
-					<Step.SecondaryButton onClick={ () => submit( { action: 'change_source' } ) }>
-						{ __( 'Change address' ) }
-					</Step.SecondaryButton>
+					<div className="static-site-import-progress-step__actions">
+						<Step.PrimaryButton onClick={ tryAgain }>{ __( 'Try again' ) }</Step.PrimaryButton>
+						{ isServiceProblem ? (
+							<Step.SecondaryButton onClick={ () => setShowHelpCenter( true ) }>
+								{ __( 'Get help' ) }
+							</Step.SecondaryButton>
+						) : (
+							<Step.SecondaryButton onClick={ () => submit( { action: 'change_source' } ) }>
+								{ __( 'Change address' ) }
+							</Step.SecondaryButton>
+						) }
+					</div>
 				</Step.CenteredColumnLayout>
 			</>
 		);
