@@ -226,18 +226,27 @@ export function mergeSiteMcpAbilities( accountAbilities, siteAbilities ) {
 }
 
 /**
- * An opt-in tool with no site overrides is enabled only if site access is on and
- * it was enabled at account level.
+ * With no site overrides the server resolves each tool from the account, except that a
+ * site with MCP switched on grants its ordinary read tools by itself.
  * @param {import('@automattic/api-core').McpAbility} tool
  * @param {boolean} hasSiteAbilityOverrides
  * @param {boolean} defaultEnabled
+ * @param {boolean} [siteGrants] - The site's own switch turns this tool on
  * @returns {boolean}
  */
-export function isSiteMcpToolEnabled( tool, hasSiteAbilityOverrides, defaultEnabled ) {
+export function isSiteMcpToolEnabled(
+	tool,
+	hasSiteAbilityOverrides,
+	defaultEnabled,
+	siteGrants = false
+) {
 	if ( hasSiteAbilityOverrides ) {
 		return tool.enabled;
 	}
-	return defaultEnabled && ( ! requiresOptIn( tool ) || tool.enabled );
+	if ( siteGrants && ! requiresOptIn( tool ) ) {
+		return true;
+	}
+	return defaultEnabled && tool.enabled;
 }
 
 /**

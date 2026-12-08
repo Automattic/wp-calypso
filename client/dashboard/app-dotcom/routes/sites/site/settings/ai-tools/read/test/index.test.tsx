@@ -36,6 +36,9 @@ const OPT_IN_TOOL = {
 	},
 };
 
+// Saved off for the site, so the page starts with every ordinary tool off.
+const TOOLS_OFF = { 'wpcom-mcp/posts-list': false, 'wpcom-mcp/pages-list': false };
+
 function seed(
 	extraAccountTools: Record< string, unknown > = {},
 	siteAbilities: Record< string, boolean > = {},
@@ -207,7 +210,7 @@ describe( '<SiteAIToolsRead>', () => {
 
 	test( 'the page-level Enable all saves every tool and remote group on the page', async () => {
 		const user = userEvent.setup();
-		seed();
+		seed( {}, TOOLS_OFF );
 		render( <SiteAIToolsRead siteSlug={ JETPACK_SITE.slug } />, { queryClient } );
 
 		const saveScope = mockPageSave();
@@ -224,14 +227,10 @@ describe( '<SiteAIToolsRead>', () => {
 		{ scope: 'namespace', toggleIndex: 2, expected: false, individual: true },
 	] )( '$scope Enable all preserves the saved subscriber choice', async ( row ) => {
 		const user = userEvent.setup();
-		seed(
-			{},
-			{},
-			{
-				'read:jetpack-stats': true,
-				'read:jetpack-stats/get-subscribers': row.individual,
-			}
-		);
+		seed( {}, TOOLS_OFF, {
+			'read:jetpack-stats': true,
+			'read:jetpack-stats/get-subscribers': row.individual,
+		} );
 		const statsAbilities = [
 			[ 'get-subscribers', 'List remote subscribers' ],
 			[ 'get-views', 'Get views' ],
@@ -335,7 +334,7 @@ describe( '<SiteAIToolsRead>', () => {
 
 	test( 'the page-level Enable all leaves an opt-in tool off', async () => {
 		const user = userEvent.setup();
-		seed( OPT_IN_TOOL );
+		seed( OPT_IN_TOOL, TOOLS_OFF );
 		render( <SiteAIToolsRead siteSlug={ JETPACK_SITE.slug } />, { queryClient } );
 
 		// Same body as without the opt-in tool: it gets no site value, so it keeps its account state.
@@ -382,5 +381,12 @@ describe( '<SiteAIToolsRead>', () => {
 
 		// The page-level toggle is on only when the site's unsaved ability counts as on too.
 		expect( screen.getAllByRole( 'checkbox', { name: 'Enable all' } )[ 0 ] ).toBeChecked();
+	} );
+
+	test( 'a site with MCP switched on shows read tools on even when the account has them off', () => {
+		seed();
+		render( <SiteAIToolsRead siteSlug={ JETPACK_SITE.slug } />, { queryClient } );
+
+		expect( screen.getAllByRole( 'checkbox', { name: 'Enable all' } )[ 1 ] ).toBeChecked();
 	} );
 } );

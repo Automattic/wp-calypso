@@ -1,4 +1,9 @@
-import { getGroupDescriptors, getGroupIntents, getSiteLevelEnabled } from '../utils';
+import {
+	getGroupDescriptors,
+	getGroupIntents,
+	getSiteLevelEnabled,
+	isSiteMcpToolEnabled,
+} from '../utils';
 
 describe( 'client/me/mcp/utils', () => {
 	describe( 'getGroupDescriptors', () => {
@@ -60,6 +65,28 @@ describe( 'client/me/mcp/utils', () => {
 				},
 			};
 			expect( getSiteLevelEnabled( userSettings, 123 ) ).toBe( expected );
+		} );
+	} );
+
+	describe( 'isSiteMcpToolEnabled', () => {
+		const ordinary = ( enabled ) => ( { enabled } );
+		const optIn = ( enabled ) => ( { enabled, requires_opt_in: true } );
+
+		it.each( [
+			[ 'follows the account when the account tool is off', ordinary( false ), true, false, false ],
+			[ 'follows the account when the account tool is on', ordinary( true ), true, false, true ],
+			[ 'is off when site access is off by default', ordinary( true ), false, false, false ],
+			[ 'is on when the site itself grants the tool', ordinary( false ), false, true, true ],
+			[ 'keeps an opt-in tool on its account state', optIn( false ), true, true, false ],
+		] )(
+			'with nothing saved for the site, %s',
+			( _, tool, defaultEnabled, siteGrants, expected ) => {
+				expect( isSiteMcpToolEnabled( tool, false, defaultEnabled, siteGrants ) ).toBe( expected );
+			}
+		);
+
+		it( 'uses the merged value once the site has saved tools', () => {
+			expect( isSiteMcpToolEnabled( ordinary( true ), true, false ) ).toBe( true );
 		} );
 	} );
 } );

@@ -42,6 +42,7 @@ import { getOrdinaryTools } from '../../../../../../../me/mcp/group-intents';
 import { useMcpTracksAudienceProps } from '../../../../../../../me/mcp/tracks';
 import {
 	getAccountMcpAbilities,
+	getEnabledSiteIds,
 	getSiteContextToolIds,
 	getSiteLevelEnabled,
 	getSiteMcpAbilities,
@@ -287,10 +288,9 @@ export default function AIToolsSettings( { siteSlug }: { siteSlug: string } ) {
 			)
 		: accountAbilities;
 	const mcpAbilities = mergeSiteMcpAbilities( siteAccountAbilities, siteAbilities );
-	// When there are no site-specific overrides, use site_level_enabled_default as the effective
-	// state. True when account MCP is on for sites, false when disabled. The site default never
-	// turns on an opt-in tool, so it keeps its account state.
+	// With no site-specific overrides, each tool follows the account while site access is on.
 	const hasSiteAbilityOverrides = Object.keys( siteAbilities ).length > 0;
+	const siteGrantsReads = getEnabledSiteIds( userSettings || {} ).includes( site.ID );
 	const defaultToolEnabled = userSettings?.mcp_abilities?.site_level_enabled_default ?? false;
 	const availableTools = ( Object.entries( mcpAbilities ) as Array< [ string, McpAbility ] > )
 		.filter( ( [ , tool ] ) => tool.visible !== false )
@@ -298,7 +298,12 @@ export default function AIToolsSettings( { siteSlug }: { siteSlug: string } ) {
 			toolId,
 			{
 				...tool,
-				enabled: isSiteMcpToolEnabled( tool, hasSiteAbilityOverrides, defaultToolEnabled ),
+				enabled: isSiteMcpToolEnabled(
+					tool,
+					hasSiteAbilityOverrides,
+					defaultToolEnabled,
+					siteGrantsReads && ! isWriteTool( toolId, tool )
+				),
 			},
 		] );
 	const readTools = availableTools.filter( ( [ toolId, tool ] ) => ! isWriteTool( toolId, tool ) );

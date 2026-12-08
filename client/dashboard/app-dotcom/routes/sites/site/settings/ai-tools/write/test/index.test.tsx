@@ -1,0 +1,107 @@
+/**
+ * @vitest-environment jsdom
+ */
+
+import {
+	queryClient,
+	siteAbilitiesQuery,
+	siteBySlugQuery,
+	userSettingsQuery,
+} from '@automattic/api-queries';
+import '@testing-library/jest-dom';
+import { screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import nock from 'nock';
+import SiteAIToolsWrite from '..';
+import { render } from '../../../../../../../../test-utils';
+import type { Site, UserSettings } from '@automattic/api-core';
+
+const JETPACK_SITE = {
+	ID: 789,
+	slug: 'remote-jetpack.example.com',
+	name: 'Remote Jetpack',
+	jetpack: true,
+} as unknown as Site;
+
+const writeTool = ( title: string ) => ( {
+	enabled: false,
+	readonly: false,
+	visible: true,
+	title,
+	description: title,
+	group: 'content-authoring',
+} );
+
+// A Read-only account on a site with nothing saved: site access is on, every write tool is off.
+function seedReadOnlyAccount() {
+	queryClient.setQueryData( siteBySlugQuery( JETPACK_SITE.slug ).queryKey, JETPACK_SITE );
+	queryClient.setQueryData( userSettingsQuery().queryKey, {
+		mcp_abilities: {
+			account: {
+				'wpcom-mcp/posts-create': writeTool( 'Create posts' ),
+				'wpcom-mcp/pages-create': writeTool( 'Create pages' ),
+			},
+			site_level_enabled_default: true,
+			groups: [
+				{
+					name: 'content-authoring',
+					label: 'Content Authoring',
+					description: 'Create and manage content.',
+					order: 1,
+				},
+			],
+			sites: [],
+		},
+	} as unknown as UserSettings );
+	queryClient.setQueryData( siteAbilitiesQuery( JETPACK_SITE.ID, 'en_US' ).queryKey, [
+		{ name: 'jetpack-forms/update-form', label: 'Update form', meta: { annotations: {} } },
+	] );
+}
+
+beforeEach( () => {
+	queryClient.clear();
+	queryClient.setDefaultOptions( {
+		queries: {
+			retry: false,
+			refetchOnMount: false,
+			refetchOnWindowFocus: false,
+			staleTime: Infinity,
+		},
+		mutations: { retry: false },
+	} );
+} );
+
+describe( '<SiteAIToolsWrite>', () => {
+	test( 'shows every switch off for a Read-only account on a site with nothing saved', () => {
+		seedReadOnlyAccount();
+		render( <SiteAIToolsWrite siteSlug={ JETPACK_SITE.slug } />, { queryClient } );
+
+		// Page, WordPress.com group and site-published group, in document order.
+		const toggles = screen.getAllByRole( 'checkbox', { name: 'Enable all' } );
+		expect( toggles ).toHaveLength( 3 );
+		toggles.forEach( ( toggle ) => expect( toggle ).not.toBeChecked() );
+	} );
+
+	test( 'the first tool switched on saves the other tools at their account state', async () => {
+		const user = userEvent.setup();
+		seedReadOnlyAccount();
+		render( <SiteAIToolsWrite siteSlug={ JETPACK_SITE.slug } />, { queryClient } );
+
+		const saveScope = nock( 'https://public-api.wordpress.com' )
+			.post( '/rest/v1.1/me/settings', {
+				mcp_abilities: {
+					sites: [
+						{
+							blog_id: JETPACK_SITE.ID,
+							abilities: { 'wpcom-mcp/posts-create': true, 'wpcom-mcp/pages-create': false },
+						},
+					],
+				},
+			} )
+			.reply( 200, {} );
+		await user.click( screen.getAllByRole( 'button', { name: 'Show operations' } )[ 0 ] );
+		await user.click( screen.getByRole( 'checkbox', { name: 'Create posts' } ) );
+
+		await waitFor( () => expect( saveScope.isDone() ).toBe( true ) );
+	} );
+} );
