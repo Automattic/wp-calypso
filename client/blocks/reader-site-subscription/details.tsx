@@ -6,7 +6,7 @@ import { Button } from '@wordpress/components';
 import { Badge, Stack } from '@wordpress/ui';
 import { fixMe, useTranslate } from 'i18n-calypso';
 import { useEffect, useMemo, useState } from 'react';
-import ReaderAddSiteIconLink from 'calypso/blocks/reader-add-site-icon-link';
+import { ReaderAddSiteIconLink } from 'calypso/blocks/reader-add-site-icon-link';
 import { SiteIcon } from 'calypso/blocks/site-icon';
 import FormattedHeader from 'calypso/components/formatted-header';
 import SubscriptionPeriodLabel from 'calypso/components/subscription-period-label';

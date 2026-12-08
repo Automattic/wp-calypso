@@ -6,7 +6,7 @@ import { localize } from 'i18n-calypso';
 import PropTypes from 'prop-types';
 import { Component } from 'react';
 import BlogStickers from 'calypso/blocks/blog-stickers';
-import ReaderAddSiteIconLink from 'calypso/blocks/reader-add-site-icon-link';
+import { ReaderAddSiteIconLink } from 'calypso/blocks/reader-add-site-icon-link';
 import SiteIcon from 'calypso/blocks/site-icon';
 import AutoDirection from 'calypso/components/auto-direction';
 import QueryUserSettings from 'calypso/components/data/query-user-settings';

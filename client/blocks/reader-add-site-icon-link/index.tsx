@@ -16,7 +16,7 @@ interface ReaderAddSiteIconLinkProps {
 /**
  * Links a site manager whose site has no icon to the Site Icon field in wp-admin's General settings.
  */
-export default function ReaderAddSiteIconLink( { siteId, className }: ReaderAddSiteIconLinkProps ) {
+export function ReaderAddSiteIconLink( { siteId, className }: ReaderAddSiteIconLinkProps ) {
 	const translate = useTranslate();
 	const recordTracksEvent = useRecordReaderTracksEvent();
 	const href = useSelector( ( state ) => {

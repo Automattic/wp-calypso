@@ -3,7 +3,7 @@
  */
 import { screen } from '@testing-library/react';
 import { renderWithProvider } from 'calypso/test-helpers/testing-library';
-import ReaderAddSiteIconLink from '../index';
+import { ReaderAddSiteIconLink } from '../index';
 
 const SITE_ID = 123;
 
@@ -12,7 +12,7 @@ function stateFor( {
 	icon,
 }: {
 	canManage: boolean;
-	icon?: { media_id?: number; img: string };
+	icon?: { media_id?: number; img?: string };
 } ) {
 	return {
 		currentUser: { capabilities: { [ SITE_ID ]: { manage_options: canManage } } },
@@ -49,23 +49,12 @@ describe( 'ReaderAddSiteIconLink', () => {
 		expect( screen.queryByRole( 'link', { name: 'Add a site icon' } ) ).not.toBeInTheDocument();
 	} );
 
-	it( 'shows nothing when the site already has its own icon', () => {
+	it.each( [
+		[ 'a media id but no image yet, as after a site icon save', { media_id: 77 } ],
+		[ 'an image but no media id, as with older blavatars', { img: 'https://example.com/b.png' } ],
+	] )( 'shows nothing when the site has an icon with %s', ( _, icon ) => {
 		renderWithProvider( <ReaderAddSiteIconLink siteId={ SITE_ID } />, {
-			initialState: stateFor( {
-				canManage: true,
-				icon: { media_id: 77, img: 'https://example.com/icon.png' },
-			} ),
-		} );
-
-		expect( screen.queryByRole( 'link', { name: 'Add a site icon' } ) ).not.toBeInTheDocument();
-	} );
-
-	it( 'shows nothing when the site has an icon image but no media id', () => {
-		renderWithProvider( <ReaderAddSiteIconLink siteId={ SITE_ID } />, {
-			initialState: stateFor( {
-				canManage: true,
-				icon: { img: 'https://example.com/blavatar.png' },
-			} ),
+			initialState: stateFor( { canManage: true, icon } ),
 		} );
 
 		expect( screen.queryByRole( 'link', { name: 'Add a site icon' } ) ).not.toBeInTheDocument();
