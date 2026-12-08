@@ -11,9 +11,9 @@ import { Modal, Button, __experimentalVStack as VStack } from '@wordpress/compon
 import { __, _n, sprintf } from '@wordpress/i18n';
 import { useId, useState } from 'react';
 import { useExperiment } from 'calypso/lib/explat';
+import { recoveryEmailMatchesAccountEmail } from '../../account/account-recovery/utils';
 import ComponentViewTracker from '../../components/component-view-tracker';
 import { Text } from '../../components/text';
-import { recoveryEmailMatchesAccountEmail } from '../../me/security-account-recovery/utils';
 import { useAnalytics } from '../analytics';
 import { getInterstitialCopy } from './copy';
 import heroIllustration from './hero-illustration.png';

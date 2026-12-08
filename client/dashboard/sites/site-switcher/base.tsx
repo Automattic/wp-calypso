@@ -8,8 +8,8 @@ import useBuildCurrentRouteLink from '../../app/hooks/use-build-current-route-li
 import SiteIcon from '../../components/site-icon';
 import Switcher from '../../components/switcher';
 import { getSiteDisplayName } from '../../utils/site-name';
+import { canManageSite } from '../../utils/site-permissions';
 import { getSiteDisplayUrl } from '../../utils/site-url';
-import { canManageSite } from '../features';
 import type { SiteSwitcherProps } from './types';
 import type { SwitcherProps } from '../../components/switcher';
 import type { Site } from '@automattic/api-core';

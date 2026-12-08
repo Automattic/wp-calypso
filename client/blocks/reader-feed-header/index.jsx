@@ -1,5 +1,5 @@
 import { safeImageUrl } from '@automattic/calypso-url';
-import { Card } from '@automattic/components';
+import { Card, ExternalLink } from '@automattic/components';
 import { formatNumber } from '@automattic/number-formatters';
 import clsx from 'clsx';
 import { localize } from 'i18n-calypso';
@@ -85,9 +85,18 @@ class ReaderFeedHeader extends Component {
 								{ narrowDisplay && siteIconElement }
 
 								<h1>
-									<a className="reader-feed-header__site-title-link" href={ siteUrl }>
-										{ siteTitle }
-									</a>
+									{ siteTitle && siteUrl ? (
+										<ExternalLink
+											className="reader-feed-header__site-title-link"
+											href={ siteUrl }
+											icon
+											localizeUrl={ false }
+										>
+											{ siteTitle }
+										</ExternalLink>
+									) : (
+										siteTitle
+									) }
 								</h1>
 
 								{ site && (

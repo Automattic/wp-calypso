@@ -171,14 +171,13 @@ function renderActivityLogsDataViews(
 			setAutoRefresh={ vi.fn() }
 			logType="activity"
 			hasActivityLogsAccess
-			searchParams={ {} }
 		/>
 	);
 }
 
-test( 'clicking backup action navigates to backup detail page', async () => {
+test( 'links a backup row to its backup detail page', async () => {
 	const user = userEvent.setup();
-	renderActivityLogsDataViews();
+	const { recordTracksEvent } = renderActivityLogsDataViews();
 
 	await waitFor(
 		() => {
@@ -187,12 +186,15 @@ test( 'clicking backup action navigates to backup detail page', async () => {
 		{ timeout: 5000 }
 	);
 
-	const backupButton = screen.getByRole( 'button', { name: /Manage backup/i } );
-	await user.click( backupButton );
+	const backupLink = screen.getByRole( 'link', { name: /Manage backup/i } );
+	expect( backupLink ).toHaveAttribute( 'href', '/sites/test-site/backups/rewind-123' );
 
-	expect( mockNavigate ).toHaveBeenCalledWith( {
-		to: '/sites/test-site/backups/rewind-123',
-	} );
+	await user.click( backupLink );
+
+	expect( recordTracksEvent ).toHaveBeenCalledWith(
+		'calypso_dashboard_sites_logs_activity_restore_point_click',
+		{ activity_id: 'activity-1', rewind_id: 'rewind-123', site_id: mockSiteId }
+	);
 } );
 
 test( 'shows the empty state describing the date range when there are no activities', async () => {

@@ -2,6 +2,7 @@ import { getStaticSiteImportHost } from '@automattic/api-core';
 import { sitePurchasesQuery, staticSiteImportHandoffMutation } from '@automattic/api-queries';
 import { useLocale } from '@automattic/i18n-utils';
 import { useMutation, useQuery } from '@tanstack/react-query';
+import { useSearch } from '@tanstack/react-router';
 import {
 	Button,
 	__experimentalHStack as HStack,
@@ -78,13 +79,8 @@ function useMoveHandoff( site: Site, search: StaticSiteImportSearch ) {
 }
 
 /** Takes the place of the progress card when a move fails. */
-export function StaticSiteImportFailed( {
-	site,
-	search,
-}: {
-	site: Site;
-	search: StaticSiteImportSearch;
-} ) {
+export function StaticSiteImportFailed( { site }: { site: Site } ) {
+	const search = useSearch( { strict: false } ) as StaticSiteImportSearch;
 	const { handoff, requestHandoff, canRequestHandoff } = useMoveHandoff( site, search );
 	const sourceHost = getStaticSiteImportHost( search.from );
 	const { data: planPurchase } = useQuery( {
@@ -211,21 +207,21 @@ function getReadyMessage( sourceHost: string, isHidden: boolean ) {
 export function StaticSiteImportNotice( {
 	site,
 	siteImport,
-	search,
 }: {
 	site: Site;
 	siteImport: StaticSiteImport;
-	search: StaticSiteImportSearch;
 } ) {
 	const { recordTracksEvent } = useAnalytics();
 	const { setShowHelpCenter } = useHelpCenter();
 	const [ isDismissed, setIsDismissed ] = useState( false );
+	const search = useSearch( { strict: false } ) as StaticSiteImportSearch;
 	const { from, platform } = search;
 	const { handoff, requestHandoff, canRequestHandoff } = useMoveHandoff( site, search );
 	const sourceHost = getStaticSiteImportHost( from );
 	// What the move found that may need our team, already in the reader's language.
 	const reviewNote = siteImport.session?.review_note;
-	const isReady = siteImport.status === 'finished';
+	// Until the lookup answers, a preview would read as a bought site and get its notice.
+	const isReady = siteImport.status === 'finished' && ! siteImport.isLookingUpPreview;
 	const trackingProps = {
 		site_id: site.ID,
 		source_platform: platform,
@@ -311,8 +307,12 @@ export function StaticSiteImportNotice( {
 		);
 	}
 
+	if ( ! isReady ) {
+		return null;
+	}
+
 	// A preview has no plan to connect a domain with: keeping it is the next step.
-	if ( isReady && siteImport.isPreview ) {
+	if ( siteImport.isPreview ) {
 		return (
 			<Notice
 				variant="success"

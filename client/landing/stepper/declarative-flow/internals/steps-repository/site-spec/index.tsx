@@ -6,6 +6,7 @@ import { useTranslate } from 'i18n-calypso';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import DocumentHead from 'calypso/components/data/document-head';
 import {
+	AUTOMATTICIAN_CHECK_DEADLINE_MS,
 	DESIGN_PICKER_QUERY_ARG,
 	useDesignCandidatesEnabled,
 } from 'calypso/landing/stepper/hooks/use-design-candidates-enabled';
@@ -173,8 +174,14 @@ const SiteSpec: StepType = function SiteSpec( { navigation } ) {
 		siteSlug: queryParams.get( 'siteSlug' ),
 		siteId: queryParams.get( 'siteId' ),
 	} );
+	// An Automattician gets the design picker on every build-wow run while the flag is off.
+	// `?design_picker=0` turns it off for one run. A carried spec with a picked design starts the
+	// build with no interview, so the step waits for the answer and does not drop the pick.
+	const hasCarriedPick =
+		!! buildWowSpecId && !! getDesignCandidate( queryParams.get( 'design_candidate' ) );
 	const designCandidates = useDesignCandidatesEnabled(
-		shouldBuildWow && queryParams.get( DESIGN_PICKER_QUERY_ARG ) === '1'
+		shouldBuildWow && queryParams.get( DESIGN_PICKER_QUERY_ARG ) !== '0',
+		hasCarriedPick ? undefined : AUTOMATTICIAN_CHECK_DEADLINE_MS
 	);
 
 	const ciabSiteCreationPromiseRef = useRef< Promise< number | null > | null >( null );

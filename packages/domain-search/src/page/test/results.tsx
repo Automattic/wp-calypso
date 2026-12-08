@@ -1821,7 +1821,37 @@ describe( 'ResultsPage', () => {
 			expect( screen.queryByTitle( 'flowers.info' ) ).not.toBeInTheDocument();
 		} );
 
-		it( 'keeps best-alternative when the bundle primary is not a featured suggestion', async () => {
+		it( 'renders the bundle card when the primary is a regular suggestion', async () => {
+			mockGetSuggestionsQuery( { params: { query: 'flowers' }, suggestions: flowersSuggestions } );
+			mockGetBundleSuggestionQuery( {
+				params: { query: 'flowers' },
+				bundleSuggestion: {
+					...flowersBundle,
+					domains: [
+						{ ...flowersBundle.domains[ 0 ], domain: 'flowers.org' },
+						{ ...flowersBundle.domains[ 1 ], domain: 'flowers.net' },
+					],
+				},
+			} );
+
+			render(
+				<TestDomainSearch config={ { showBundleSuggestions: true } } query="flowers">
+					<ResultsPage />
+				</TestDomainSearch>
+			);
+
+			expect( await findBundleCta() ).toBeInTheDocument();
+			expect( screen.getByTitle( 'flowers.com' ) ).toHaveTextContent( 'Recommended' );
+			expect( screen.queryByText( 'Best alternative' ) ).not.toBeInTheDocument();
+
+			const regularList = screen.getByTitle( 'flowers.org' ).closest( '[role="list"]' );
+			const regularTitles = Array.from(
+				regularList?.querySelectorAll( '[role="listitem"][title]' ) ?? []
+			).map( ( element ) => element.getAttribute( 'title' ) );
+			expect( regularTitles ).toEqual( [ 'flowers.net', 'flowers.org' ] );
+		} );
+
+		it( 'keeps best-alternative when the bundle primary is not in the list', async () => {
 			mockGetSuggestionsQuery( { params: { query: 'flowers' }, suggestions: flowersSuggestions } );
 			mockGetBundleSuggestionQuery( {
 				params: { query: 'flowers' },
@@ -2037,7 +2067,7 @@ describe( 'ResultsPage', () => {
 			expect( await screen.findByTitle( 'tulips.net' ) ).toBeInTheDocument();
 		} );
 
-		it( 'hides the card when the bundle primary is not a featured suggestion', async () => {
+		it( 'hides the card when the bundle primary is not in the list', async () => {
 			mockTakenTulipsDotCom();
 			mockGetBundleSuggestionQuery( {
 				params: { query: 'tulips.com' },

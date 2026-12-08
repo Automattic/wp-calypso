@@ -2,6 +2,7 @@ import { useCalypsoCheckoutLeave } from './calypso-checkout-leave';
 import { useCalypsoCheckoutLogOut } from './calypso-checkout-log-out';
 import CheckoutMain, { type CheckoutMainProps } from './src/components/checkout-main';
 import { getCheckoutSiteSlug } from './src/lib/get-checkout-site-slug';
+import useValidCheckoutBackUrl from './use-valid-checkout-back-url';
 
 /**
  * Renders `CheckoutMain` with the `onLeave` and `logOut` of a Calypso host (see
@@ -11,17 +12,29 @@ import { getCheckoutSiteSlug } from './src/lib/get-checkout-site-slug';
 export default function CalypsoCheckoutMain( {
 	previousPath,
 	...props
-}: Omit< CheckoutMainProps, 'onLeave' | 'logOut' > & {
+}: Omit< CheckoutMainProps, 'onLeave' | 'logOut' | 'canChangePlan' > & {
 	/** Where leaving checkout goes instead of the previous route, like an A4A page. */
 	previousPath?: string;
 } ) {
+	const siteSlug = getCheckoutSiteSlug( props );
 	const onLeave = useCalypsoCheckoutLeave( {
 		cartKey: props.cartKey,
-		siteSlug: getCheckoutSiteSlug( props ),
+		siteSlug,
 		siteId: props.siteId,
 		sitelessCheckoutType: props.sitelessCheckoutType,
 		previousPath,
 	} );
+	const checkoutBackUrl = useValidCheckoutBackUrl( siteSlug, {
+		siteId: props.siteId,
+		sitelessCheckoutType: props.sitelessCheckoutType,
+	} );
 	const logOut = useCalypsoCheckoutLogOut();
-	return <CheckoutMain { ...props } onLeave={ onLeave } logOut={ logOut } />;
+	return (
+		<CheckoutMain
+			{ ...props }
+			canChangePlan={ Boolean( checkoutBackUrl ) }
+			onLeave={ onLeave }
+			logOut={ logOut }
+		/>
+	);
 }

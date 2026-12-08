@@ -11,14 +11,14 @@ Non-WordPress sources use the existing importer and static-site import routes. B
 - `/setup/site-migration/site-migration-identify?from=<url>&start=true`: hands over an address the user already submitted elsewhere, such as a landing page. Identify checks it once on arrival; going back to identify shows the address form.
 - Landing pages built with landpack's `url-analyzer` block (e.g. `/move`) currently run their own analysis and link WordPress sources to `sitePicker?from=<url>&platform=wordpress&start=true`. `initialize` rewrites those to identify. Point the block at identify and drop its routing and this rewrite.
 - Leftover links to the removed `site-migration-instructions` step (the legacy migration key workflow) are rewritten to identify by `initialize`, keeping their query string.
+- Leftover links to the removed `site-migration-how-to-migrate`, `site-migration-upgrade-plan` and `site-migration-import-or-migrate` steps are rewritten to identify by `initialize`. They keep their destination and source, drop `how` and `action=migrate`, and get `start=true` when they carry a source, so identify checks it on arrival.
+- `how` (`difm`, `myself`) and `action=migrate` are no longer read; such links run the regular flow. `action=import` still sends sources to the importers.
 
 ## Handoff
 
 - New destination: choose a plan → unified checkout, which creates the site → checkout return → configure → site migration page.
 - Eligible existing destination: confirm replacement → configure → site migration page.
 - Existing destination needing an upgrade: choose a plan → configure → checkout → site migration page.
-
-Choosing "I'll do it myself" on how-to-migrate continues to the site checks when the source is WordPress and a destination is known; otherwise it starts over at identify.
 
 Configure saves only `source_url`. It resets migration state, so it runs after an explicit continuation, never merely opening a result or plans page. The checkout return step configures only for the tab that went to checkout (the signup flow name `goToUnifiedCheckout` records, cleared on first use); a reload or later visit goes straight to the site's migration page. MSD owns choosing the source connection and starting the migration; this router does not call the run endpoint. Configure failures use the shared Stepper error screen.
 
@@ -38,6 +38,7 @@ Checkout for an existing destination returns to its migration page in MSD, and c
 10. Select WordPress manually and enter a WordPress.com source. Verify the WordPress.com choices still appear. A different detected platform or failed analysis must retain the manual WordPress selection. On the confirm screen, an unreachable source (`https://no-such-host.invalid`) or another platform (`wix.com`) shows **Is this a WordPress site?** with a warning and **My site is WordPress, continue**, without the page changing after it loads.
 11. On the WordPress.com choices screen, select the top option to migrate into this site from elsewhere. The option requires a resolved Simple or Atomic site with management access, excluding staging and deleted sites; it stays hidden while loading or if lookup fails. Verify address entry opens empty, the entered WordPress.com site becomes the destination (replacing any earlier selection), and the next source is analyzed afresh. Continue with an external WordPress source and verify the confirm screen shows that destination before configuring a migration.
 12. With a selected destination, enter its current or default address as the source. Verify the form explains that this is the destination and does not analyze or continue. Check HTTP/HTTPS, `www`, and trailing paths, then enter a different source and verify the error clears and checking continues.
+13. Open `/setup/site-migration/site-migration-how-to-migrate?siteSlug=<site>&siteId=<id>&from=<wordpress-url>&how=difm` and verify it lands on identify, checks the source, and opens the confirm screen with that destination. Without `from`, verify it shows the address form. Repeat with `site-migration-upgrade-plan`.
 
 ## Owned by
 

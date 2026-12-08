@@ -31,7 +31,7 @@ describe( '/sites/$siteSlug/edge-rules', () => {
 			plan: { features: { active: [ HostingFeatures.EDGE_RULES ] } },
 		} as unknown as Site );
 
-		await renderRoute( `/sites/${ testSite.slug }/edge-rules` );
+		renderRoute( `/sites/${ testSite.slug }/edge-rules` );
 
 		expect(
 			await screen.findByRole( 'heading', {

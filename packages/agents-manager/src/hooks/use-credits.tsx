@@ -78,6 +78,9 @@ interface MockCreditsSeed {
 const MOCK_COST_PER_MESSAGE = 5;
 const TOP_UP_CONFIRMATION_DURATION = 5000;
 
+/** A 5xx, a network error or an unreadable answer is read again after each of these, so a metered site doesn't look unmetered. */
+const RETRY_DELAYS_MS = [ 2000, 5000, 15000 ];
+
 /**
  * Isolated demo source for contexts without live site credits: `?am_credits=55&am_plan=free`
  * seeds the balance. Read once when the chat mounts, so the editor's router
@@ -111,13 +114,11 @@ function isTerminalUpdate( update: TaskUpdate ): boolean {
 }
 
 // What a read needs for the whole visit; whether the chat is open or busy is checked per read.
-// TODO: Remove the dev mode check before AI credits reach customers (FORNO-538).
+// An absent `isMetered` asks the endpoint, since an Atomic site's PHP can't tell.
 function canReadBalance< Scope extends { siteId?: number; authProvider?: AuthProvider } >(
 	scope: Scope
 ): scope is Scope & { siteId: number; authProvider: AuthProvider } {
-	return (
-		!! scope.siteId && !! scope.authProvider && getAgentsManagerInlineData()?.isDevMode !== false
-	);
+	return !! scope.siteId && !! scope.authProvider && ! isKnownUnmetered();
 }
 
 /** Whether the host says the site has no AI credits. Absent means the balance read decides. */
@@ -204,9 +205,10 @@ export type CreditsCommandReply =
  * the chat was hidden isn't drawn again until the opening read, or a turn that
  * ends while it shows, confirms it, since credits bought in another tab would
  * otherwise greet the user as a stale zero.
- * While AI credits are only on internal test sites, pages the host says aren't
- * in dev mode don't ask, since nearly every site answers 404; a balance a turn
- * reports still shows.
+ * Pages the host says aren't metered don't ask; a balance a turn reports still
+ * shows. A 5xx, a network error or an unreadable answer keeps the balance shown, except a
+ * zero, which it drops, and is read again a few times; a 404
+ * means the site has no AI credits.
  */
 export function useCredits( {
 	creditsVisit,
@@ -218,7 +220,8 @@ export function useCredits( {
 	onShowCredits,
 }: UseCreditsOptions ): UseCreditsResult {
 	const { agentConfig: contextAgentConfig, siteKey, site } = useAgentsManagerContext();
-	// The language the chat's own strings are in, so the server names the upgrade plan in it too.
+	// The language the chat's own strings are in, so the server names the upgrade plan in it too,
+	// and the reset date is in it.
 	const locale = useLocale();
 	// The chat renders only once its agent is configured.
 	const agentConfig = contextAgentConfig!;
@@ -235,6 +238,9 @@ export function useCredits( {
 	// visits, so it's only compared within one.
 	const validTerminalRevision = useRef( 0 );
 	const balanceRequest = useRef< AbortController | undefined >( undefined );
+	const retry = useRef< { attempt: number; timer?: ReturnType< typeof setTimeout > } >( {
+		attempt: 0,
+	} );
 
 	const [ balance, setBalance ] = useState< {
 		scope: typeof scope;
@@ -246,6 +252,8 @@ export function useCredits( {
 		 */
 		isUnconfirmed?: boolean;
 	} >();
+	const balanceRef = useRef( balance );
+	balanceRef.current = balance;
 
 	// How the last balance read ended when it left no balance: no credits on the site, or a failure.
 	const [ readOutcome, setReadOutcome ] = useState< {
@@ -457,6 +465,7 @@ export function useCredits( {
 			return;
 		}
 
+		clearTimeout( retry.current.timer );
 		const { authProvider } = scope;
 		const controller = new AbortController();
 		balanceRequest.current = controller;
@@ -467,6 +476,28 @@ export function useCredits( {
 			currentScope.current === scope &&
 			validTerminalRevision.current === revision &&
 			! processingRef.current;
+
+		const retryLater = () => {
+			setReadOutcome( { scope, outcome: 'failed' } );
+
+			// A zero a read can't confirm must not block Send; the server enforces the limit.
+			if (
+				balanceRef.current?.scope === scope &&
+				isCreditsExhausted( buildLiveCreditsStatus( balanceRef.current.snapshot, locale ) )
+			) {
+				invalidateBalance();
+			} else {
+				setBalance( ( current ) =>
+					current?.scope === scope ? { ...current, isFromTurn: false } : current
+				);
+			}
+
+			const delay = RETRY_DELAYS_MS[ retry.current.attempt++ ];
+
+			if ( delay !== undefined ) {
+				retry.current.timer = setTimeout( () => void refreshBalance(), delay );
+			}
+		};
 
 		try {
 			const headers = await authProvider();
@@ -488,6 +519,13 @@ export function useCredits( {
 				return;
 			}
 
+			if ( response.status >= 500 ) {
+				retryLater();
+				return;
+			}
+
+			retry.current.attempt = 0;
+
 			// A failed read keeps the last answer; checkout still enforces it.
 			if ( data ) {
 				setUpgradeAccess( { scope, ...parseCreditsAccess( data ) } );
@@ -505,8 +543,7 @@ export function useCredits( {
 			}
 		} catch {
 			if ( isCurrent() ) {
-				setReadOutcome( { scope, outcome: 'failed' } );
-				invalidateBalance();
+				retryLater();
 			}
 		} finally {
 			if ( balanceRequest.current === controller ) {
@@ -527,6 +564,7 @@ export function useCredits( {
 			return;
 		}
 
+		const pendingRetry = retry.current;
 		void refreshBalance();
 		const onFocus = () => {
 			if ( document.visibilityState !== 'hidden' ) {
@@ -540,6 +578,8 @@ export function useCredits( {
 		return () => {
 			balanceRequest.current?.abort();
 			balanceRequest.current = undefined;
+			clearTimeout( pendingRetry.timer );
+			pendingRetry.attempt = 0;
 			window.removeEventListener( 'focus', onFocus );
 			window.removeEventListener( 'online', onFocus );
 			document.removeEventListener( 'visibilitychange', onFocus );
@@ -636,11 +676,11 @@ export function useCredits( {
 		}
 
 		if ( siteId ) {
-			return snapshot ? buildLiveCreditsStatus( snapshot ) : undefined;
+			return snapshot ? buildLiveCreditsStatus( snapshot, locale ) : undefined;
 		}
 
 		return isMockEnabled && seed ? buildMockCreditsStatus( seed.plan, percent ) : undefined;
-	}, [ enabled, siteId, snapshot, isMockEnabled, seed, percent ] );
+	}, [ enabled, siteId, snapshot, locale, isMockEnabled, seed, percent ] );
 
 	const isExhausted = status ? isCreditsExhausted( status ) : false;
 	const showLowNotice = status && isCreditsLow( status ) && ! isLowNoticeDismissed;
@@ -1003,8 +1043,8 @@ export function useCredits( {
 		? ( liveRefusalNotice ?? heldRefusalNotice )
 		: undefined;
 
-	// A turn's balance doesn't say who may buy. A read that finishes sets who may buy or drops the
-	// balance, so it ends the wait; a cancelled read changes neither.
+	// A turn's balance doesn't say who may buy. A read that finishes sets who may buy, drops the
+	// balance or fails, so it ends the wait; a cancelled read changes none of them.
 	const isAwaitingAccess =
 		balance?.scope === scope && balance.isFromTurn && ! access && canReadBalance( scope );
 
@@ -1130,7 +1170,7 @@ export function useCredits( {
 
 	// Live balances only: a mock balance, or a read that can't run, has nothing true to say.
 	const creditsCommand = useMemo< CreditsCommandReply | undefined >( () => {
-		if ( ! enabled || ! siteId || ! canReadBalance( scope ) ) {
+		if ( ! enabled || ! siteId || ! scope.authProvider ) {
 			return undefined;
 		}
 
@@ -1151,7 +1191,7 @@ export function useCredits( {
 				? {
 						state: 'stale',
 						answer: {
-							status: buildLiveCreditsStatus( lastKnown ),
+							status: buildLiveCreditsStatus( lastKnown, locale ),
 							actions: [],
 						},
 					}
@@ -1159,7 +1199,7 @@ export function useCredits( {
 		}
 
 		return { state: 'loading' };
-	}, [ enabled, siteId, scope, creditsAnswer, failedOutcome, lastKnown ] );
+	}, [ enabled, siteId, scope, creditsAnswer, failedOutcome, lastKnown, locale ] );
 
 	return useMemo(
 		() => ( {

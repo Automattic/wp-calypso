@@ -298,6 +298,7 @@ export function createSiteWithCart( callback, dependencies, stepData, reduxStore
 			};
 
 			processItemCart( providedDependencies, newCartItems, callback, reduxStore, siteSlug, {
+				siteId,
 				isFreeThemePreselected,
 				themeSlugWithRepo,
 				themeStyleVariation,
@@ -586,7 +587,7 @@ async function addExternalManagedThemeToCart(
 	const cartItems = [ planCartItem, externalManagedThemeProduct ];
 
 	dispatch( setIsLoadingCart( true ) );
-	const cartKey = await cartManagerClient.getCartKeyForSiteSlug( siteSlug );
+	const cartKey = await getCartKey( state, siteSlug );
 	cartManagerClient
 		.forCartKey( cartKey )
 		.actions.addProductsToCart( cartItems )
@@ -663,13 +664,21 @@ export function addDomainToCart(
 	processItemCart( providedDependencies, newCartItems, callback, reduxStore, slug );
 }
 
+// Looking up the cart key from the slug falls back to the cart of no site when the request
+// fails, so use the site ID when it's known. `fetchSitesAndUser` puts the site in Redux.
+async function getCartKey( state, siteSlug, siteId ) {
+	return (
+		siteId || getSiteId( state, siteSlug ) || cartManagerClient.getCartKeyForSiteSlug( siteSlug )
+	);
+}
+
 function processItemCart(
 	providedDependencies,
 	newCartItems,
 	callback,
 	reduxStore,
 	siteSlug,
-	{ isFreeThemePreselected, themeSlugWithRepo, themeStyleVariation, lastKnownFlow } = {}
+	{ siteId, isFreeThemePreselected, themeSlugWithRepo, themeStyleVariation, lastKnownFlow } = {}
 ) {
 	const addToCartAndProceed = async () => {
 		debug( 'preparing to add cart items (if any) from', newCartItems );
@@ -680,7 +689,7 @@ function processItemCart(
 
 		if ( newCartItemsToAdd.length ) {
 			debug( 'adding products to cart', newCartItemsToAdd );
-			const cartKey = await cartManagerClient.getCartKeyForSiteSlug( siteSlug );
+			const cartKey = await getCartKey( reduxStore.getState(), siteSlug, siteId );
 			cartManagerClient
 				.forCartKey( cartKey )
 				.actions.addProductsToCart( newCartItemsToAdd )

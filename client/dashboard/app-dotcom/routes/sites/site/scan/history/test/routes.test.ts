@@ -32,7 +32,7 @@ describe( '/sites/$siteSlug/scan/history', () => {
 			plan: { features: { active: [ HostingFeatures.SCAN_SELF_SERVE ] } },
 		} as unknown as Site );
 
-		await renderRoute( `/sites/${ testSite.slug }/scan/history` );
+		renderRoute( `/sites/${ testSite.slug }/scan/history` );
 
 		expect( await screen.findByRole( 'heading', { name: 'History' } ) ).toBeVisible();
 	} );

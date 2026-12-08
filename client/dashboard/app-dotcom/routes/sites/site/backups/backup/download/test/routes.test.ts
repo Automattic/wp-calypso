@@ -33,7 +33,7 @@ describe( '/sites/$siteSlug/backups/$rewindId/download', () => {
 			plan: { features: { active: [ HostingFeatures.BACKUPS_SELF_SERVE ] } },
 		} as unknown as Site );
 
-		await renderRoute( `/sites/${ testSite.slug }/backups/123/download` );
+		renderRoute( `/sites/${ testSite.slug }/backups/123/download` );
 
 		expect( await screen.findByRole( 'heading', { name: 'Download backup' } ) ).toBeVisible();
 	} );

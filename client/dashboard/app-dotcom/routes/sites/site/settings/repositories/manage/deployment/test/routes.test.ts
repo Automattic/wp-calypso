@@ -27,7 +27,7 @@ describe( '/sites/$siteSlug/settings/repositories/manage/$deploymentId', () => {
 	test( 'renders', async () => {
 		mockSite();
 
-		await renderRoute( `/sites/${ testSite.slug }/settings/repositories/manage/1` );
+		renderRoute( `/sites/${ testSite.slug }/settings/repositories/manage/1` );
 
 		expect( await screen.findByRole( 'heading', { name: 'Configure Repository' } ) ).toBeVisible();
 	} );

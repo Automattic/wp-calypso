@@ -3,6 +3,7 @@
  */
 
 import { type Mock, vi } from 'vitest';
+import type * as BilmurSpaCalypsoRouter from '../calypso-router';
 import type * as BilmurSpaMainApp from '../main-app';
 import type * as BilmurSpaModule from '../module';
 import type { Context } from '@automattic/calypso-router';
@@ -29,6 +30,7 @@ vi.mock( 'calypso/sections-filter', () => ( {
 
 describe( 'bilmur-spa main app', () => {
 	let lib: typeof BilmurSpaMainApp;
+	let trackNavigationComplete: ( typeof BilmurSpaCalypsoRouter )[ 'trackNavigationComplete' ];
 	let loadBilmurSpa: ( typeof BilmurSpaModule )[ 'loadBilmurSpa' ];
 	let module: { init: Mock; startNavigation: Mock; completeNavigation: Mock };
 	let importModule: Mock;
@@ -44,7 +46,7 @@ describe( 'bilmur-spa main app', () => {
 
 	// What rendering the route's layout does once it's in the DOM.
 	function commit( context: Context ) {
-		lib.trackNavigationComplete( context.bilmurNavigationKey );
+		trackNavigationComplete( context.bilmurNavigationKey );
 	}
 
 	async function loadAndCommitPageLoad() {
@@ -56,6 +58,7 @@ describe( 'bilmur-spa main app', () => {
 		// The library keeps its state at the module level.
 		vi.resetModules();
 		lib = await import( '../main-app' );
+		( { trackNavigationComplete } = await import( '../calypso-router' ) );
 		( { loadBilmurSpa } = await import( '../module' ) );
 		module = { init: vi.fn(), startNavigation: vi.fn(), completeNavigation: vi.fn() };
 		importModule = vi.fn().mockResolvedValue( module );

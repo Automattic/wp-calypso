@@ -10,11 +10,17 @@ This functionality is behind the `bilmur-spa` feature flag. When the flag is ena
 
 ## Main app
 
-`main-app.tsx` handles the integration with the main app:
+The main app's integration is in two files. `calypso-router.tsx` has what any client that routes with `@automattic/calypso-router` and renders through `calypso/controller/web-util` can use:
 
-- `trackNavigationStart` is a route middleware that signals the start of each navigation, which gets named after the section it leads to.
+- `createNavigationStartMiddleware( getRouteName )` creates the route middleware that signals the start of each navigation, named by `getRouteName`.
 - `withNavigationComplete()` wraps the layouts that routes render, and signals the navigation as complete.
 - `#primary` is the route region (the region of the document where routes get rendered), marked with `data-bilmur-route-region` in both layouts.
+
+`main-app.ts` has the main app's middleware, `trackNavigationStart`, which names a navigation after the section it leads to.
+
+## Login
+
+Login is built from the same router, `render()` and logged-out layout as the main app, so it shares `calypso-router.tsx` with it. `client/landing/login/bilmur-spa.ts` has its middleware, which names a navigation after the path it leads to, without its locale (e.g. `/log-in/authenticator`), since Login has no sections to tell its screens apart.
 
 ## Dashboard
 
@@ -41,7 +47,7 @@ To start a development server with `bilmur-spa` enabled, and with beacons sent t
 ENABLE_FEATURES=bilmur-spa yarn start
 ```
 
-`yarn start` serves the Dashboard and Stepper too. To serve the Dashboard alone:
+`yarn start` serves the Dashboard, Stepper and Login too. To serve the Dashboard alone:
 
 ```bash
 ENABLE_FEATURES=bilmur-spa yarn start-dashboard

@@ -33,7 +33,7 @@ describe( '/sites/$siteSlug/backups', () => {
 			plan: { features: { active: [ HostingFeatures.BACKUPS_SELF_SERVE ] } },
 		} as unknown as Site );
 
-		await renderRoute( `/sites/${ testSite.slug }/backups` );
+		renderRoute( `/sites/${ testSite.slug }/backups` );
 
 		expect( await screen.findByRole( 'heading', { name: 'Backups' } ) ).toBeVisible();
 	} );

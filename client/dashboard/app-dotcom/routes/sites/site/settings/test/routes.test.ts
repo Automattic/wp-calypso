@@ -22,7 +22,7 @@ describe( '/sites/$siteSlug/settings', () => {
 	test( 'renders', async () => {
 		mockSite();
 
-		await renderRoute( `/sites/${ testSite.slug }/settings` );
+		renderRoute( `/sites/${ testSite.slug }/settings` );
 
 		expect( await screen.findByRole( 'heading', { name: 'Settings' } ) ).toBeVisible();
 		expect( screen.getByRole( 'heading', { name: 'General' } ) ).toBeVisible();

@@ -38,7 +38,7 @@ describe( '/sites', () => {
 			.query( true )
 			.reply( 200, { sites } );
 
-		await renderRoute( '/sites', { user: { site_count: 2 } as User } );
+		renderRoute( '/sites', { user: { site_count: 2 } as User } );
 
 		expect( await screen.findByRole( 'heading', { name: 'Sites' } ) ).toBeVisible();
 	} );

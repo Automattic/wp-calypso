@@ -22,7 +22,7 @@ describe( '/sites/$siteSlug/settings/repositories/connect', () => {
 	test( 'renders', async () => {
 		mockSite();
 
-		await renderRoute( `/sites/${ testSite.slug }/settings/repositories/connect` );
+		renderRoute( `/sites/${ testSite.slug }/settings/repositories/connect` );
 
 		expect( await screen.findByRole( 'heading', { name: 'Connect Repository' } ) ).toBeVisible();
 	} );

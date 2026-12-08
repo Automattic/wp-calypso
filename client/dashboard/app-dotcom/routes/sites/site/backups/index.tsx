@@ -4,7 +4,6 @@ import { useSuspenseQuery } from '@tanstack/react-query';
 import { useRouter } from '@tanstack/react-router';
 import { useMemo } from 'react';
 import {
-	siteBackupsRoute,
 	siteBackupsIndexRoute,
 	siteBackupDetailRoute,
 	siteBackupRestoreRoute,
@@ -20,7 +19,6 @@ import { hasHostingFeature } from '../../../../../utils/site-features';
 function BackupsListPage( { siteSlug, rewindId }: { siteSlug: string; rewindId?: string } ) {
 	const router = useRouter();
 	const { data: site } = useSuspenseQuery( siteBySlugQuery( siteSlug ) );
-	const searchParams = siteBackupsRoute.useSearch();
 
 	const navigation = useMemo< BackupsNavigation >( () => {
 		const listRoute = {
@@ -65,7 +63,6 @@ function BackupsListPage( { siteSlug, rewindId }: { siteSlug: string; rewindId?:
 			site={ site }
 			navigation={ navigation }
 			rewindId={ rewindId }
-			searchParams={ searchParams }
 			hasBackups={ hasHostingFeature( site, HostingFeatures.BACKUPS_SELF_SERVE ) }
 			extraNotices={ <SitesNoticeArbiter /> }
 		/>

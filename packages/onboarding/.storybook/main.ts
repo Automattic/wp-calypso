@@ -3,10 +3,6 @@ const config = storybookDefaultConfig();
 
 export default {
 	...config,
-	typescript: {
-		...config.typescript,
-		reactDocgen: 'react-docgen-typescript',
-	},
 	core: {
 		...config.core,
 		disableTelemetry: true,

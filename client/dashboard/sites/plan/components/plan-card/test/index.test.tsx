@@ -5,6 +5,7 @@
 
 import { screen } from '@testing-library/react';
 import nock from 'nock';
+import { vi } from 'vitest';
 import { APP_CONTEXT_DEFAULT_CONFIG } from '../../../../../app/context';
 import { render } from '../../../../../test-utils';
 import PlanCard from '../index';
@@ -17,6 +18,14 @@ const site = {
 	is_wpcom_atomic: true,
 	plan: { product_slug: 'business-bundle', product_name_short: 'Business' },
 } as unknown as Site;
+
+function mockMediaStorage() {
+	return nock( 'https://public-api.wordpress.com' )
+		.get( `/rest/v1.1/sites/${ site.ID }/media-storage` )
+		.query( true );
+}
+
+const mediaStorage = { max_storage_bytes: 1000, storage_used_bytes: 100 };
 
 describe( '<PlanCard>', () => {
 	test( 'links the plan and purchases to WordPress.com when the app has no billing routes', async () => {
@@ -36,6 +45,7 @@ describe( '<PlanCard>', () => {
 			.get( '/rest/v1.2/upgrades' )
 			.query( { site: site.ID } )
 			.reply( 200, [ { ID: '456' } ] );
+		mockMediaStorage().reply( 200, mediaStorage );
 
 		render( <PlanCard site={ site } />, { config: withoutBillingRoutes } );
 
@@ -71,6 +81,7 @@ describe( '<PlanCard>', () => {
 					},
 				],
 			} );
+		mockMediaStorage().reply( 200, mediaStorage );
 
 		render( <PlanCard site={ preview } /> );
 
@@ -84,13 +95,18 @@ describe( '<PlanCard>', () => {
 	} );
 
 	test( 'shows the storage as unavailable when the user cannot read media storage', async () => {
-		nock( 'https://public-api.wordpress.com' )
-			.get( `/rest/v1.1/sites/${ site.ID }/media-storage` )
-			.query( true )
-			.reply( 403, { error: 'unauthorized', message: 'User cannot view media storage limits' } );
+		const onCaughtError = vi.fn();
+		mockMediaStorage().reply( 403, {
+			error: 'unauthorized',
+			message: 'User cannot view media storage limits',
+		} );
 
-		render( <PlanCard site={ site } /> );
+		render( <PlanCard site={ site } />, { onCaughtError } );
 
 		expect( await screen.findByText( 'Information unavailable' ) ).toBeVisible();
+		expect( onCaughtError ).toHaveBeenCalledExactlyOnceWith(
+			expect.objectContaining( { message: 'User cannot view media storage limits' } ),
+			expect.anything()
+		);
 	} );
 } );

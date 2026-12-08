@@ -24,7 +24,7 @@ describe( '/sites/$siteSlug/settings/transfer-site', () => {
 	test( 'renders', async () => {
 		mockSite( { ...testSite, site_owner: defaultUser.ID } as Site );
 
-		await renderRoute( `/sites/${ testSite.slug }/settings/transfer-site` );
+		renderRoute( `/sites/${ testSite.slug }/settings/transfer-site` );
 
 		expect( await screen.findByRole( 'heading', { name: 'Transfer site' } ) ).toBeVisible();
 	} );

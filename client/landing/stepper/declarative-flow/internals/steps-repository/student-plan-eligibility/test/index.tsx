@@ -374,7 +374,7 @@ describe( 'StudentPlanEligibility', () => {
 			expect( screen.getByText( 'student@gmail.com' ).tagName ).toBe( 'STRONG' );
 			expect(
 				screen.getByRole( 'link', { name: 'Update the email on my account' } )
-			).toHaveAttribute( 'href', '/me/account' );
+			).toHaveAttribute( 'href', expect.stringMatching( /^https?:\/\/my\.[^/]+\/me\/account$/ ) );
 			expect(
 				screen.getByRole( 'link', { name: 'Ask your teacher to apply for your whole class' } )
 			).toHaveAttribute( 'href', 'https://wordpress.com/education/' );
