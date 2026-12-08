@@ -5,14 +5,14 @@ import { useViewportMatch } from '@wordpress/compose';
 import { __ } from '@wordpress/i18n';
 import { Suspense, lazy, useEffect, useState } from 'react';
 import wpcom from 'calypso/lib/wp';
-import { useAnalytics } from '../app/analytics';
-import { useConsumeSearchParams } from '../app/hooks/use-consume-search-params';
-import { useLocale } from '../app/locale';
-import { notificationsRoute } from '../app/router/notifications';
-import { Card } from '../components/card';
-import EmptyState from '../components/empty-state';
-import { Notice, NoticeActionLink } from '../components/notice';
-import PageLayout from '../components/page-layout';
+import { useAnalytics } from '../../../app/analytics';
+import { useConsumeSearchParams } from '../../../app/hooks/use-consume-search-params';
+import { useLocale } from '../../../app/locale';
+import { notificationsRoute } from '../../../app/router/notifications';
+import { Card } from '../../../components/card';
+import EmptyState from '../../../components/empty-state';
+import { Notice, NoticeActionLink } from '../../../components/notice';
+import PageLayout from '../../../components/page-layout';
 
 import './style.scss';
 
