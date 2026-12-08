@@ -70,7 +70,7 @@ import {
 } from '../../sites/features';
 import { VALUES_SEVERITY } from '../../sites/logs/dataviews/constants';
 import { validatePerformanceFrontendSearch } from '../../sites/performance/frontend-search';
-import { mayBeCopiedSite } from '../../sites/site-copy/utils';
+import { ensureSiteCopyCompletedNoticeData } from '../../sites/site-copy/utils';
 import { validateDataViewsSearch } from '../../utils/dataviews-search';
 import { validateDateRangeSearch } from '../../utils/date-range-search';
 import {
@@ -334,11 +334,7 @@ export const siteOverviewRoute = createRoute( {
 				// Error gets logged at ErrorBoundary.
 			} ),
 
-			// The copy completed notice reads the transfer, and it shouldn't pop in.
-			mayBeCopiedSite( site ) &&
-				queryClient.ensureQueryData( siteLatestAtomicTransferQuery( site.ID ) ).catch( () => {
-					// Without the transfer, the notice stays hidden.
-				} ),
+			ensureSiteCopyCompletedNoticeData( site ),
 
 			// A move's progress and notices start from where the session is, not from scratch.
 			importSessionId &&

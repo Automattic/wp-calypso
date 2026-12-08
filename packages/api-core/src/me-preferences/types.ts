@@ -93,8 +93,8 @@ export interface UserPreferences {
 	'a4a-library-read-resources'?: number[];
 	/** The `completed_at` of the migration whose completed notice the user dismissed for a site. */
 	[ key: `site-migration-completed-notice-dismissed-${ number }` ]: number | undefined;
-	/** The Atomic transfer of the copy whose completed notice the user dismissed for a site. */
-	[ key: `site-copy-completed-notice-dismissed-${ number }` ]: number | undefined;
+	/** Set when the user dismisses the copy completed notice for a site, which is only ever copied into once. */
+	[ key: `site-copy-completed-notice-dismissed-${ number }` ]: boolean | undefined;
 	/** The places outside the agency dashboard the agency asked not to be warned about again. */
 	'a4a-crossover-dismissed'?: string[];
 }

@@ -538,6 +538,25 @@ describe( 'backend copy progress', () => {
 		expect( wpcom.req.post ).not.toHaveBeenCalled();
 	} );
 
+	it( 'finishes without polling the transfer once the backend reports the copy completed', async () => {
+		vi.mocked( wpcom.req.get ).mockResolvedValue( {
+			...started,
+			status: 'completed',
+			completed_at: 1765201997,
+		} );
+		const action = await renderProgress();
+		const outcome = action();
+		await act( async () => vi.advanceTimersByTimeAsync( 3000 ) );
+		await expect( outcome ).resolves.toEqual( {
+			finishedWaitingForCopy: true,
+			siteSlug: destinationSlug,
+		} );
+		expect( select( ONBOARD_STORE ).getProgress() ).toBe( 100 );
+		expect( wpcomRequest ).not.toHaveBeenCalledWith(
+			expect.objectContaining( { path: transferPath } )
+		);
+	} );
+
 	it.each( [ 'initialization failed', 'status request failed' ] )(
 		'propagates %s through the pending action',
 		async ( scenario ) => {

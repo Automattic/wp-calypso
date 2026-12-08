@@ -1,5 +1,5 @@
 import {
-	siteLatestAtomicTransferQuery,
+	siteCopyInitializationQuery,
 	userPreferenceMutation,
 	userPreferenceQuery,
 } from '@automattic/api-queries';
@@ -8,8 +8,10 @@ import { __ } from '@wordpress/i18n';
 import { useState } from 'react';
 import { useAnalytics } from '../../../../app/analytics';
 import Notice, { NoticeActionLinkButton } from '../../../../components/notice';
-import { parseDateAsUTC } from '../../../../utils/datetime';
-import { mayBeCopiedSite } from '../../utils';
+import {
+	mayShowSiteCopyCompletedNotice,
+	siteCopyCompletedNoticeDismissedPreference,
+} from '../../utils';
 import type { Site } from '@automattic/api-core';
 
 export interface SiteCopyCompletedSearch {
@@ -17,48 +19,27 @@ export interface SiteCopyCompletedSearch {
 	copy?: 'completed';
 }
 
-const WEEK_IN_MS = 7 * 24 * 60 * 60 * 1000;
-
-/**
- * The Atomic transfer that copied the site, while the copy is recent enough to announce.
- */
-function useRecentCopyTransfer( site: Site ) {
-	const isCopiedSite = mayBeCopiedSite( site );
-	const { data: transfer } = useQuery( {
-		...siteLatestAtomicTransferQuery( site.ID ),
-		enabled: isCopiedSite,
-	} );
-
-	if ( ! isCopiedSite || transfer?.status !== 'completed' ) {
-		return undefined;
-	}
-
-	// Sites copied before the Overview had this notice shouldn't get it now.
-	if ( Date.now() - parseDateAsUTC( transfer.created_at ).getTime() > WEEK_IN_MS ) {
-		return undefined;
-	}
-
-	return transfer;
-}
-
 /**
  * Whether we should show the copy completed notice for a site.
  */
 export function useShouldShowSiteCopyCompletedNotice( site: Site ) {
-	const { data: dismissedTransferId } = useSuspenseQuery(
-		userPreferenceQuery( `site-copy-completed-notice-dismissed-${ site.ID }` )
+	const { data: isDismissed } = useSuspenseQuery(
+		userPreferenceQuery( siteCopyCompletedNoticeDismissedPreference( site ) )
 	);
-	const transfer = useRecentCopyTransfer( site );
+	const mayShow = mayShowSiteCopyCompletedNotice( site, Boolean( isDismissed ) );
+	const { data: copy } = useQuery( {
+		...siteCopyInitializationQuery( site.ID ),
+		enabled: mayShow,
+	} );
 
-	return !! transfer && dismissedTransferId !== transfer.atomic_transfer_id;
+	return mayShow && copy?.status === 'completed';
 }
 
 export function SiteCopyCompletedNotice( { site }: { site: Site } ) {
 	const { recordTracksEvent } = useAnalytics();
 	const { mutate: updateDismissed } = useMutation(
-		userPreferenceMutation( `site-copy-completed-notice-dismissed-${ site.ID }` )
+		userPreferenceMutation( siteCopyCompletedNoticeDismissedPreference( site ) )
 	);
-	const transfer = useRecentCopyTransfer( site );
 	const [ isDismissed, setIsDismissed ] = useState( false );
 
 	if ( isDismissed ) {
@@ -74,7 +55,7 @@ export function SiteCopyCompletedNotice( { site }: { site: Site } ) {
 					site_id: site.ID,
 				} );
 				setIsDismissed( true );
-				updateDismissed( transfer?.atomic_transfer_id );
+				updateDismissed( true );
 			} }
 			actions={
 				<NoticeActionLinkButton
