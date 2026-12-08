@@ -1,7 +1,7 @@
 # Checkout — WordPress.com Purchase Flow
 
 Customer-facing checkout UI. Related billing areas:
-`client/me/purchases/` (Classic), `client/dashboard/me/billing-purchases/` (Dashboard).
+`client/me/purchases/` (Classic), `client/dashboard/billing/` (Dashboard).
 
 ## Project Knowledge
 
@@ -153,7 +153,7 @@ Two surfaces with opposite fates:
 1. Payment method component (`src/payment-methods/{name}.tsx`) and its test.
 2. Processor function (`src/lib/{name}-processor.ts`) and its registration in `checkout-main.tsx`.
 3. Create hook (`use-create-{name}.ts`) and its registration(s) in `use-create-payment-methods/index.tsx`.
-4. **Both directions** of the class↔slug mapping in `packages/wpcom-checkout/src/translate-payment-method-names.ts` AND the dashboard copy at `client/dashboard/me/billing-purchases/payment-methods/translate-payment-method-names.ts`.
+4. **Both directions** of the class↔slug mapping in `packages/wpcom-checkout/src/translate-payment-method-names.ts` AND the dashboard copy at `client/dashboard/billing/payment-methods/utils/translate-payment-method-names.ts`.
 5. Checkout-time UI: the `client/lib/checkout/validation.js` branch, `client/lib/cart-values` label, `payment-logo` name/style/svg, any `country-specific-payment-fields` reference.
 6. Feature flag in `config/*.json` and any dedicated client package (Razorpay had `@automattic/calypso-razorpay`; most methods have none).
 

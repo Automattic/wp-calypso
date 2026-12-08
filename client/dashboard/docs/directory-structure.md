@@ -4,7 +4,7 @@
 
 - `app/`: the shell
 - `app-dotcom/`, `app-a4a/`: app config and routes
-- `sites/`, `domains/`, `emails/`, `account/`, `plugins/`, `agency/`, `agency-client/`: feature areas
+- `sites/`, `domains/`, `emails/`, `account/`, `billing/`, `plugins/`, `agency/`, `agency-client/`: feature areas
 - `components/`, `hooks/`, `utils/`, `types/`, `images/`: shared code
 - `docs/`, `eslint-rules/`: documentation and lint rules
 

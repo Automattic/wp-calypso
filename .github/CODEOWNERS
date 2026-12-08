@@ -70,12 +70,9 @@
 /packages/composite-checkout/ @Automattic/shilling
 /packages/shopping-cart/ @Automattic/shilling
 /packages/wpcom-checkout/ @Automattic/shilling
-/client/dashboard/me/billing/ @Automattic/shilling @Automattic/lego
-/client/dashboard/me/billing-history/ @Automattic/shilling @Automattic/lego
-/client/dashboard/me/billing-monetize-subscriptions/ @Automattic/shilling @Automattic/lego
-/client/dashboard/me/billing-payment-methods/ @Automattic/shilling @Automattic/lego
-/client/dashboard/me/billing-purchases/ @Automattic/shilling @Automattic/lego
-/client/dashboard/me/billing-tax-details/ @Automattic/shilling @Automattic/lego
+/client/dashboard/billing/ @Automattic/shilling @Automattic/lego
+/client/dashboard/app-dotcom/routes/me/billing/ @Automattic/shilling @Automattic/lego
+/client/dashboard/emails/email-plans/components/email-plan @Automattic/shilling @Automattic/lego
 /client/dashboard/sites/plans.ts @Automattic/shilling @Automattic/lego
 /client/dashboard/utils/payment-method.ts @Automattic/shilling @Automattic/lego
 /client/dashboard/utils/purchase.ts @Automattic/shilling @Automattic/lego
