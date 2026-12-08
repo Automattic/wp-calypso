@@ -114,8 +114,6 @@ a.dataviews-url-field {
 		min-inline-size: 0;
 	}
 
-	// Text sets `text-wrap: pretty`, whose shorthand also resets `text-wrap-mode` to `wrap` and
-	// undoes the cell's `white-space: nowrap`, so short values wrap once the 15ch minimum is gone.
 	.dataviews-view-table__cell-content-wrapper .components-text {
 		text-wrap-mode: inherit;
 	}
