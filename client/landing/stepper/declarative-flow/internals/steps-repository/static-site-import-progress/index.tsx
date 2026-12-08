@@ -65,15 +65,15 @@ const StaticSiteImportProgressStep: StepType< {
 		from?: string;
 		/** A move this step started before, such as before going back, to show instead of starting another. */
 		startedImport?: StaticSiteImportProgressStartedImport;
-		/** Offers the preview's Overview, such as for a customer who skipped plans while the move runs. */
-		offersDashboard?: boolean;
+		/** The customer skipped plans, so the step offers the preview's Overview and moves on once the move finishes. */
+		hasSkippedPlans?: boolean;
 	};
 	submits: StaticSiteImportProgressStepSubmits;
 } > = function StaticSiteImportProgressStep( {
 	navigation,
 	from,
 	startedImport,
-	offersDashboard,
+	hasSkippedPlans,
 } ) {
 	const { __ } = useI18n();
 	const { setShowHelpCenter } = useDispatch( HELP_CENTER_STORE );
@@ -161,7 +161,8 @@ const StaticSiteImportProgressStep: StepType< {
 			return submit( { action: 'stopped' } );
 		}
 		if ( isFinished ) {
-			if ( ! hasSeenMoving ) {
+			// A customer who skipped plans already chose the preview, however long ago the move finished.
+			if ( ! hasSeenMoving && ! hasSkippedPlans ) {
 				return;
 			}
 			if ( previewUrl || hasShareLinkWaitEnded ) {
@@ -184,6 +185,7 @@ const StaticSiteImportProgressStep: StepType< {
 		previewUrl,
 		hasShareLinkWaitEnded,
 		hasSeenMoving,
+		hasSkippedPlans,
 	] );
 
 	if ( isRefusedError( sessionError ) ) {
@@ -247,7 +249,7 @@ const StaticSiteImportProgressStep: StepType< {
 							>
 								{ isFinished ? __( 'Continue' ) : __( 'Continue while we’re copying' ) }
 							</Step.PrimaryButton>
-							{ offersDashboard && (
+							{ hasSkippedPlans && (
 								<Step.SecondaryButton
 									disabled={ ! started?.previewSiteSlug }
 									onClick={ () => submit( { action: 'dashboard' } ) }

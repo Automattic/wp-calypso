@@ -42,7 +42,7 @@ const MOVE = { from: 'source.example.com', startedImport: STARTED };
 type Props = {
 	from?: string;
 	startedImport?: StaticSiteImportProgressStartedImport;
-	offersDashboard?: boolean;
+	hasSkippedPlans?: boolean;
 };
 
 const render = ( siteImport: StaticSiteImport | null, props: Props = MOVE ) => {
@@ -132,7 +132,7 @@ describe( 'StaticSiteImportProgressStep', () => {
 	} );
 
 	it( 'submits to go to the dashboard once plans were skipped', async () => {
-		const submit = render( { status: 'moving' }, { ...MOVE, offersDashboard: true } );
+		const submit = render( { status: 'moving' }, { ...MOVE, hasSkippedPlans: true } );
 
 		await userEvent.click( screen.getByRole( 'button', { name: 'Go to dashboard' } ) );
 
@@ -228,6 +228,17 @@ describe( 'StaticSiteImportProgressStep', () => {
 
 		await userEvent.click( screen.getByRole( 'button', { name: 'Continue' } ) );
 
+		expect( submit ).toHaveBeenCalledWith( { action: 'finished', previewUrl } );
+	} );
+
+	it( 'submits a move that had finished before the step opened, once plans were skipped', () => {
+		const previewUrl = 'https://preview.wpcomstaging.com/?share=abc';
+		const submit = render(
+			{ status: 'finished', isPreview: true, previewUrl },
+			{ ...MOVE, hasSkippedPlans: true }
+		);
+
+		expect( submit ).toHaveBeenCalledTimes( 1 );
 		expect( submit ).toHaveBeenCalledWith( { action: 'finished', previewUrl } );
 	} );
 

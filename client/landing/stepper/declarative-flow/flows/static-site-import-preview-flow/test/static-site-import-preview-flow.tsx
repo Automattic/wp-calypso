@@ -138,8 +138,8 @@ describe( 'Static site import preview flow', () => {
 		it( 'offers the dashboard once plans were skipped', () => {
 			identify();
 
-			expect( renderProgressProps( '/progress?skippedPlans=1' ).offersDashboard ).toBe( true );
-			expect( renderProgressProps( '/progress' ).offersDashboard ).toBeUndefined();
+			expect( renderProgressProps( '/progress?skippedPlans=1' ).hasSkippedPlans ).toBe( true );
+			expect( renderProgressProps( '/progress' ).hasSkippedPlans ).toBeUndefined();
 		} );
 
 		it( 'starts a new move for another source', () => {
@@ -401,6 +401,17 @@ describe( 'Static site import preview flow', () => {
 				expect( window.location.replace ).toHaveBeenLastCalledWith(
 					'https://preview.wpcomstaging.com/?share=abc'
 				);
+			} );
+
+			it( 'opens the preview’s Overview once the move finishes without a share link, if plans were skipped', () => {
+				identify();
+				runNavigation( {
+					from: STEPS.STATIC_SITE_IMPORT_PROGRESS,
+					dependencies: { action: 'finished' },
+					query: { skippedPlans: '1' },
+				} );
+
+				expect( lastExit() ).toEqual( overviewExit( SOURCE ) );
 			} );
 
 			it( 'opens the preview’s Overview for a move that stopped', () => {

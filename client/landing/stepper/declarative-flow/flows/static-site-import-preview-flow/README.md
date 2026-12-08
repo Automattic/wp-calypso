@@ -43,8 +43,9 @@ show as soon as the step opens, before the session exists. The window shows two 
 until the first page is copied, then the list of pages, with a check on each copied one. When the move finishes, or the customer selects **Continue while
 we’re copying**, the flow offers plans, and checkout buys the plan for the preview, which then
 opens its Overview. Skipping plans before the move finishes goes back to the progress step, which
-then also offers **Go to dashboard**: the preview’s Overview, which shows the move. If the move
-finishes there, the flow opens the preview’s homepage, as skipping plans then would. Skipping plans
+then also offers **Go to dashboard**: the preview’s Overview, which shows the move. Once the move
+finishes, even while the customer was on plans, the flow opens the preview’s homepage from there,
+as skipping plans then would. Skipping plans
 after the move finished opens the preview’s homepage through its share link, or its Overview
 without one.
 
@@ -85,7 +86,8 @@ registered.
 7. Repeat, selecting **Continue while we’re copying** during the move. Confirm it opens plans, and
    **Skip** there returns to **Copying your site**, now with **Go to dashboard**. Confirm that
    button opens the preview’s Overview with the move under way, and that waiting for the move to
-   finish instead opens the preview’s homepage through its share link.
+   finish instead opens the preview’s homepage through its share link. Repeat, staying on plans
+   until the move finishes before selecting **Skip**. Confirm it opens the preview’s homepage.
 8. Open `/setup/static-site-import-preview?from=<a Squarespace URL>` while logged in. Confirm it
    skips the address step and shows the move’s progress the same way.
 9. Enter a WordPress site’s URL. Confirm the flow continues to `/setup/site-migration`.

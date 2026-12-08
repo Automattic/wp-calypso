@@ -103,7 +103,7 @@ const staticSiteImportPreview: FlowV2< typeof initialize > = {
 					normalizeSource( started.sourceUrl ) === normalizeSource( from )
 						? started
 						: undefined,
-				offersDashboard: query.has( SKIPPED_PLANS_ARG ) || undefined,
+				hasSkippedPlans: query.has( SKIPPED_PLANS_ARG ) || undefined,
 			},
 		};
 	},
