@@ -6,7 +6,6 @@ import { Button } from '@wordpress/components';
 import { Badge, Stack } from '@wordpress/ui';
 import { fixMe, useTranslate } from 'i18n-calypso';
 import { useEffect, useMemo, useState } from 'react';
-import { ReaderAddSiteIconLink } from 'calypso/blocks/reader-add-site-icon-link';
 import { SiteIcon } from 'calypso/blocks/site-icon';
 import FormattedHeader from 'calypso/components/formatted-header';
 import SubscriptionPeriodLabel from 'calypso/components/subscription-period-label';
@@ -36,6 +35,7 @@ const SiteSubscriptionDetails = ( {
 	deliveryMethods,
 	url,
 	paymentDetails,
+	renderSiteIconAction,
 }: SiteSubscriptionDetailsProps ) => {
 	const translate = useTranslate();
 	const [ notice, setNotice ] = useState< NoticeState | null >( null );
@@ -238,7 +238,7 @@ const SiteSubscriptionDetails = ( {
 						handleViewFeedButtonClicked( 'subscription-site-icon' );
 					} }
 				/>
-				<ReaderAddSiteIconLink siteId={ blogId } />
+				{ renderSiteIconAction?.( blogId ) }
 				<FormattedHeader
 					brandFont
 					headerText={ siteTitle }

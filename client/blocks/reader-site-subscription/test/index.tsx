@@ -46,19 +46,19 @@ const mockSiteSubscriptionContext = (
 
 const renderReaderSiteSubscription = (
 	siteSubscriptionContextValue: SiteSubscriptionContextProps,
+	props: React.ComponentProps< typeof ReaderSiteSubscription > = {},
 	storeValue = {
 		ui: {
 			selectedSiteId: 123,
 		},
 		sites: { items: [] },
 		siteSettings: { items: [] },
-		currentUser: { capabilities: {} },
 	},
 	client = queryClient
 ) => {
 	const store = mockStore( storeValue );
 	act( () => {
-		render( <ReaderSiteSubscription />, {
+		render( <ReaderSiteSubscription { ...props } />, {
 			wrapper: ( props ) => {
 				return (
 					<Provider store={ store }>
@@ -94,6 +94,7 @@ describe( 'ReaderSiteSubscription', () => {
 					},
 				},
 			} ),
+			undefined,
 			undefined,
 			client
 		);
@@ -158,6 +159,14 @@ describe( 'ReaderSiteSubscription', () => {
 		expect( siteLink ).toHaveAttribute( 'target', '_blank' );
 		expect( screen.getByRole( 'img', { name: '(opens in a new tab)' } ) ).toBeInTheDocument();
 		expect( screen.getByRole( 'button', { name: 'Unsubscribe' } ) ).toBeEnabled();
+	} );
+
+	it( 'renders the site icon action the caller passes for the blog', () => {
+		renderReaderSiteSubscription( mockSiteSubscriptionContext(), {
+			renderSiteIconAction: ( blogId ) => <span>Icon action for { blogId }</span>,
+		} );
+
+		expect( screen.getByText( 'Icon action for 123' ) ).toBeInTheDocument();
 	} );
 
 	it( 'The "View feed" button should navigate to the expected path', async () => {

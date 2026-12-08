@@ -7,6 +7,7 @@ import { canCurrentUser } from 'calypso/state/selectors/can-current-user';
 import getSiteIconId from 'calypso/state/selectors/get-site-icon-id';
 import getSiteIconUrl from 'calypso/state/selectors/get-site-icon-url';
 import getSiteAdminUrl from 'calypso/state/sites/selectors/get-site-admin-url';
+import isRequestingSites from 'calypso/state/sites/selectors/is-requesting-sites';
 
 interface ReaderAddSiteIconLinkProps {
 	siteId?: number;
@@ -21,6 +22,11 @@ export function ReaderAddSiteIconLink( { siteId, className }: ReaderAddSiteIconL
 	const recordTracksEvent = useRecordReaderTracksEvent();
 	const href = useSelector( ( state ) => {
 		if ( ! siteId || canCurrentUser( state, siteId, 'manage_options' ) !== true ) {
+			return null;
+		}
+		// Sites come from a persisted cache, so wait for the fresh list: an icon added in
+		// wp-admin since the last visit would otherwise flash the link and record a stale view.
+		if ( isRequestingSites( state ) ) {
 			return null;
 		}
 		// Some icons, such as older blavatars, have an image but no media id.
