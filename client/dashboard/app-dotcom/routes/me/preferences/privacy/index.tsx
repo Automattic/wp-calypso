@@ -1,9 +1,9 @@
 import config from '@automattic/calypso-config';
 import { __experimentalVStack as VStack } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
-import { EmailTrackingCard } from '../../../../../account/notification-extras/components/email-tracking-card';
 import DoNotSellCard from '../../../../../account/privacy/components/do-not-sell-card';
 import DpaCard from '../../../../../account/privacy/components/dpa-card';
+import { EmailTrackingCard } from '../../../../../account/privacy/components/email-tracking-card';
 import UsageInformationCard from '../../../../../account/privacy/components/usage-information-card';
 import Breadcrumbs from '../../../../../app/breadcrumbs';
 import { PageHeader } from '../../../../../components/page-header';

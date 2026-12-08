@@ -5,7 +5,7 @@
 import { screen } from '@testing-library/react';
 import nock from 'nock';
 import { mockUserSettings, renderRoute } from '../../../../test-utils/render-route';
-import '../../../../../../me/billing-tax-details';
+import '..';
 
 describe( '/me/billing/tax-details', () => {
 	beforeEach( () => {

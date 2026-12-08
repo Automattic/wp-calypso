@@ -5,7 +5,7 @@
 import { screen } from '@testing-library/react';
 import { vi } from 'vitest';
 import { mockUserSettings, renderRoute } from '../../../../../test-utils/render-route';
-import '../../../../../../../me/billing-purchases/add-payment-method';
+import '..';
 
 // The screen loads Stripe.js, which jsdom would otherwise try to load from js.stripe.com.
 vi.mock( '@stripe/stripe-js', () => ( { loadStripe: vi.fn( async () => null ) } ) );

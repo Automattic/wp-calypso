@@ -39,13 +39,13 @@ import { localizeUrl } from '@automattic/i18n-utils';
 import { createRoute, createLazyRoute, Outlet } from '@tanstack/react-router';
 import { __, _x } from '@wordpress/i18n';
 import { getAppSetupTitle, getSMSSetupTitle } from '../../account/two-step-auth/title';
-import { getMonetizeSubscriptionsPageTitle } from '../../me/billing-monetize-subscriptions/title';
+import { getMonetizeSubscriptionsPageTitle } from '../../billing/memberships/title';
 import {
 	SITE_ACTION_TITLES,
 	getEligiblePurchases,
 	isSiteAction,
 	type SiteAction,
-} from '../../me/billing-purchases/site-level-actions/constants';
+} from '../../billing/site-level-actions/constants';
 import { isDashboardBackport } from '../../utils/is-dashboard-backport';
 import {
 	getTitleForDisplay,
@@ -165,7 +165,7 @@ export const billingIndexRoute = createRoute( {
 	getParentRoute: () => billingRoute,
 	path: '/',
 } ).lazy( () =>
-	import( '../../me/billing' ).then( ( d ) =>
+	import( '../../app-dotcom/routes/me/billing' ).then( ( d ) =>
 		createLazyRoute( 'billing' )( {
 			component: d.default,
 		} )
@@ -205,7 +205,7 @@ export const billingHistoryIndexRoute = createRoute( {
 		};
 	},
 } ).lazy( () =>
-	import( '../../me/billing-history' ).then( ( d ) =>
+	import( '../../app-dotcom/routes/me/billing/history' ).then( ( d ) =>
 		createLazyRoute( 'billing-history' )( {
 			component: d.default,
 		} )
@@ -231,7 +231,7 @@ export const receiptRoute = createRoute( {
 	},
 	path: '$receiptId',
 } ).lazy( () =>
-	import( '../../me/billing-history/receipt' ).then( ( d ) =>
+	import( '../../app-dotcom/routes/me/billing/history/receipt' ).then( ( d ) =>
 		createLazyRoute( 'billing-history-receipt' )( {
 			component: d.default,
 		} )
@@ -281,7 +281,7 @@ export const purchasesIndexRoute = createRoute( {
 		};
 	},
 } ).lazy( () =>
-	import( '../../me/billing-purchases' ).then( ( d ) =>
+	import( '../../app-dotcom/routes/me/billing/purchases' ).then( ( d ) =>
 		createLazyRoute( 'purchases' )( {
 			component: d.default,
 		} )
@@ -366,7 +366,7 @@ export const purchaseSettingsIndexRoute = createRoute( {
 		}
 	},
 } ).lazy( () =>
-	import( '../../me/billing-purchases/purchase-settings' ).then( ( d ) =>
+	import( '../../app-dotcom/routes/me/billing/purchases/purchase' ).then( ( d ) =>
 		createLazyRoute( 'purchases-purchase-settings' )( {
 			component: d.default,
 		} )
@@ -393,10 +393,11 @@ export const changePaymentMethodRoute = createRoute( {
 		};
 	},
 } ).lazy( () =>
-	import( '../../me/billing-purchases/change-payment-method' ).then( ( d ) =>
-		createLazyRoute( 'purchases-purchase-settings-change-payment-method' )( {
-			component: d.default,
-		} )
+	import( '../../app-dotcom/routes/me/billing/purchases/purchase/payment-method/change' ).then(
+		( d ) =>
+			createLazyRoute( 'purchases-purchase-settings-change-payment-method' )( {
+				component: d.default,
+			} )
 	)
 );
 
@@ -412,7 +413,7 @@ export const movePurchaseRoute = createRoute( {
 	getParentRoute: () => purchaseSettingsRoute,
 	path: 'move',
 } ).lazy( () =>
-	import( '../../me/billing-purchases/move-purchase' ).then( ( d ) =>
+	import( '../../app-dotcom/routes/me/billing/purchases/purchase/move' ).then( ( d ) =>
 		createLazyRoute( 'purchases-purchase-settings-move' )( {
 			component: d.default,
 		} )
@@ -442,7 +443,7 @@ export const paymentMethodsIndexRoute = createRoute( {
 		);
 	},
 } ).lazy( () =>
-	import( '../../me/billing-payment-methods' ).then( ( d ) =>
+	import( '../../app-dotcom/routes/me/billing/payment-methods' ).then( ( d ) =>
 		createLazyRoute( 'payment-methods' )( {
 			component: d.default,
 		} )
@@ -460,7 +461,7 @@ export const addPaymentMethodRoute = createRoute( {
 	getParentRoute: () => paymentMethodsRoute,
 	path: 'add',
 } ).lazy( () =>
-	import( '../../me/billing-purchases/add-payment-method' ).then( ( d ) =>
+	import( '../../app-dotcom/routes/me/billing/payment-methods/add' ).then( ( d ) =>
 		createLazyRoute( 'purchases-purchase-settings-add-payment-method' )( {
 			component: d.default,
 		} )
@@ -540,7 +541,7 @@ export const cancelPurchaseRoute = createRoute( {
 		return { purchase, intent };
 	},
 } ).lazy( () =>
-	import( '../../me/billing-purchases/cancel-purchase' ).then( ( d ) =>
+	import( '../../app-dotcom/routes/me/billing/purchases/purchase/cancel' ).then( ( d ) =>
 		createLazyRoute( 'cancel-purchase' )( {
 			component: d.default,
 		} )
@@ -600,8 +601,8 @@ export const siteActionsRoute = createRoute( {
 		return { action };
 	},
 } ).lazy( () =>
-	import( '../../me/billing-purchases/site-level-actions' ).then( ( d ) =>
-		createLazyRoute( 'site-level-actions' )( { component: d.default } )
+	import( '../../app-dotcom/routes/me/billing/purchases/purchase/site-actions/action' ).then(
+		( d ) => createLazyRoute( 'site-level-actions' )( { component: d.default } )
 	)
 );
 
@@ -624,7 +625,7 @@ export const monetizeSubscriptionsIndexRoute = createRoute( {
 		queryClient.prefetchQuery( monetizeSubscriptionsQuery() );
 	},
 } ).lazy( () =>
-	import( '../../me/billing-monetize-subscriptions' ).then( ( d ) =>
+	import( '../../app-dotcom/routes/me/billing/monetize-subscriptions' ).then( ( d ) =>
 		createLazyRoute( 'monetize-subscriptions' )( {
 			component: d.default,
 		} )
@@ -642,7 +643,7 @@ export const monetizeSubscriptionRoute = createRoute( {
 	getParentRoute: () => monetizeSubscriptionsRoute,
 	path: '$subscriptionId',
 } ).lazy( () =>
-	import( '../../me/billing-monetize-subscriptions/monetize-subscription' ).then( ( d ) =>
+	import( '../../app-dotcom/routes/me/billing/monetize-subscriptions/subscription' ).then( ( d ) =>
 		createLazyRoute( 'monetize-subscription' )( {
 			component: d.default,
 		} )
@@ -667,7 +668,7 @@ export const taxDetailsRoute = createRoute( {
 		] );
 	},
 } ).lazy( () =>
-	import( '../../me/billing-tax-details' ).then( ( d ) =>
+	import( '../../app-dotcom/routes/me/billing/tax-details' ).then( ( d ) =>
 		createLazyRoute( 'tax-details' )( {
 			component: d.default,
 		} )

@@ -10,7 +10,7 @@ import {
 	mockUserSettings,
 	renderRoute,
 } from '../../../../../test-utils/render-route';
-import '../../../../../../../me/billing-purchases/purchase-settings';
+import '..';
 
 describe( '/me/billing/purchases/$purchaseId', () => {
 	beforeEach( () => {

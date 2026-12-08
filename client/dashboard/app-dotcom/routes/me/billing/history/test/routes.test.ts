@@ -8,7 +8,7 @@ import {
 	mockUserSettings,
 	renderRoute,
 } from '../../../../test-utils/render-route';
-import '../../../../../../me/billing-history';
+import '..';
 
 describe( '/me/billing/history', () => {
 	beforeEach( () => {
