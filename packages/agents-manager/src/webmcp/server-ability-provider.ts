@@ -1,18 +1,17 @@
 import apiFetch from '@wordpress/api-fetch';
 import { addQueryArgs } from '@wordpress/url';
 import { isRecord } from '../utils/is-record';
-import { isWebMcpServerAbilityName } from './contracts';
+import { GET_SITE_INFO_ABILITY_NAME, isWebMcpServerAbilityName } from './contracts';
 import type { ToolProvider } from '../extension-types';
 import type { Ability } from '@wordpress/abilities';
 
 // A tool's result reaches the browser agent's AI provider, and page edits never need the admin email.
-const SITE_INFO_ABILITY_NAME = 'core/get-site-info';
 const ADMIN_EMAIL_FIELD = 'admin_email';
 
 function withoutAdminEmailField( ability: Ability ): Ability {
 	const fields = ability.input_schema?.properties?.fields;
 
-	if ( ability.name !== SITE_INFO_ABILITY_NAME || ! Array.isArray( fields?.items?.enum ) ) {
+	if ( ability.name !== GET_SITE_INFO_ABILITY_NAME || ! Array.isArray( fields?.items?.enum ) ) {
 		return ability;
 	}
 
@@ -119,7 +118,7 @@ export function withServerAbilities( toolProvider: ToolProvider ): ToolProvider 
 				} ),
 			} );
 
-			if ( name === SITE_INFO_ABILITY_NAME && isRecord( result ) ) {
+			if ( name === GET_SITE_INFO_ABILITY_NAME && isRecord( result ) ) {
 				const { [ ADMIN_EMAIL_FIELD ]: adminEmail, ...siteInfo } = result;
 
 				return siteInfo;
