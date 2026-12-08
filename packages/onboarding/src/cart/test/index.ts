@@ -133,6 +133,25 @@ describe( 'cart helpers', () => {
 		expect( mockCartActions.replaceProductsInCart ).toHaveBeenCalled();
 	} );
 
+	test( 'addProductsToCart rejects without adding when the cart key lookup fails and throwOnError is passed', async () => {
+		const lookupError = new Error( 'request timed out' );
+		mockGetCartKeyForSiteSlug.mockRejectedValueOnce( lookupError );
+
+		await expect(
+			addProductsToCart( 'example.wordpress.com', 'domain', cartItems, { throwOnError: true } )
+		).rejects.toBe( lookupError );
+		expect( mockForCartKey ).not.toHaveBeenCalled();
+	} );
+
+	test( 'replaceProductsInCart resolves without replacing when the cart key lookup fails and no options are passed', async () => {
+		mockGetCartKeyForSiteSlug.mockRejectedValueOnce( new Error( 'request timed out' ) );
+
+		await expect(
+			replaceProductsInCart( 'example.wordpress.com', cartItems )
+		).resolves.toBeUndefined();
+		expect( mockForCartKey ).not.toHaveBeenCalled();
+	} );
+
 	// The cart manager retries a failed cart fetch twice before it rejects the add. The flow's retry
 	// runs on the same page and must still settle.
 	test( 'addProductsToCart settles on a retry after the first cart fetch failed', async () => {

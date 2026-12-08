@@ -221,6 +221,32 @@ describe( 'addPlanToCart()', () => {
 		expect( getCartKeyForSiteSlug ).not.toHaveBeenCalled();
 		expect( addProductsToCart ).toHaveBeenCalled();
 	} );
+
+	test( 'fails the step without adding the items when the cart key lookup fails', async () => {
+		const lookupError = new Error( 'request timed out' );
+		vi.spyOn( cartManagerClient, 'getCartKeyForSiteSlug' ).mockRejectedValue( lookupError );
+		const forCartKey = vi.spyOn( cartManagerClient, 'forCartKey' );
+		const reduxStore = {
+			getState: () => ( { currentUser: { id: null }, productsList: { items: {} } } ),
+			dispatch: vi.fn(),
+		};
+		const dependencies = {
+			siteSlug: 'example.wordpress.com',
+			emailItem: { product_slug: 'wp_titan_mail_premium_monthly', meta: 'example.com' },
+		};
+
+		const error = await new Promise( ( resolve ) =>
+			addPlanToCart( resolve, dependencies, { cartItems: [] }, reduxStore )
+		);
+
+		expect( error ).toBe( lookupError );
+		expect( forCartKey ).not.toHaveBeenCalled();
+		expect( reduxStore.dispatch ).toHaveBeenCalledWith(
+			expect.objectContaining( {
+				notice: expect.objectContaining( { text: 'request timed out' } ),
+			} )
+		);
+	} );
 } );
 
 describe( 'isPlanFulfilled()', () => {

@@ -341,9 +341,9 @@ async function doesCartAnswer( cartKey: CartKey ): Promise< boolean > {
 	return false;
 }
 
-// The lookup of a cart key from a site slug can time out and return `no-site`, which sends the
-// items to the cart of no site. A caller that knows the site ID passes it to skip the lookup.
-// When the cart of that key does not answer, the helper falls back to the lookup.
+// The lookup of a cart key from a site slug can fail or time out. A caller that knows the site ID
+// passes it to skip the lookup. When the cart of that key does not answer, the helper falls back
+// to the lookup.
 async function getCartKey(
 	cartManagerClient: ShoppingCartManagerClient,
 	siteSlug: string,
@@ -358,6 +358,23 @@ async function getCartKey(
 		return cartKey;
 	}
 	return cartManagerClient.getCartKeyForSiteSlug( siteSlug );
+}
+
+// Like a failed cart action, a failed lookup throws only when the caller asks for errors.
+async function getCartKeyOrThrow(
+	cartManagerClient: ShoppingCartManagerClient,
+	siteSlug: string,
+	options: CartHelperOptions
+): Promise< CartKey | undefined > {
+	try {
+		return await getCartKey( cartManagerClient, siteSlug, options.cartKey );
+	} catch ( error ) {
+		debug( 'cart key lookup had an error', error );
+		if ( options.throwOnError ) {
+			throw error;
+		}
+		return undefined;
+	}
 }
 
 // The server lower-cases the domain in a cart item's meta, so the comparison ignores case.
@@ -536,7 +553,10 @@ export async function replaceProductsInCart(
 	options: CartHelperOptions = {}
 ) {
 	const cartManagerClient = createCartManagerClient();
-	const cartKey = await getCartKey( cartManagerClient, siteSlug, options.cartKey );
+	const cartKey = await getCartKeyOrThrow( cartManagerClient, siteSlug, options );
+	if ( cartKey === undefined ) {
+		return;
+	}
 
 	try {
 		const updatedCart = await cartManagerClient
@@ -575,7 +595,10 @@ export async function addProductsToCart(
 
 		debug( 'adding products to cart', cartItems );
 		const cartManagerClient = createCartManagerClient();
-		const cartKey = await getCartKey( cartManagerClient, siteSlug, options.cartKey );
+		const cartKey = await getCartKeyOrThrow( cartManagerClient, siteSlug, options );
+		if ( cartKey === undefined ) {
+			return;
+		}
 
 		try {
 			const updatedCart = await cartManagerClient
