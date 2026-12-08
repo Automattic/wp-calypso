@@ -20,7 +20,7 @@ import {
 	AI_SITE_BUILDER_FLOW,
 } from '../';
 import wpcomRequest from '../wpcom-request';
-import { createCartManagerClient, wpcomGetCart } from './create-cart-manager-client';
+import sharedCartManagerClient, { wpcomGetCart } from './create-cart-manager-client';
 import type { DomainSuggestion } from '@automattic/api-core';
 import type {
 	CartKey,
@@ -530,14 +530,13 @@ export async function replaceProductsInCart(
 	cartItems: MinimalRequestCartProduct[],
 	options: CartHelperOptions = {}
 ) {
-	const cartManagerClient = createCartManagerClient();
-	const cartKey = await getCartKeyOrThrow( cartManagerClient, siteSlug, options );
+	const cartKey = await getCartKeyOrThrow( sharedCartManagerClient, siteSlug, options );
 	if ( cartKey === undefined ) {
 		return;
 	}
 
 	try {
-		const updatedCart = await cartManagerClient
+		const updatedCart = await sharedCartManagerClient
 			.forCartKey( cartKey )
 			.actions.replaceProductsInCart( cartItems );
 
@@ -547,7 +546,7 @@ export async function replaceProductsInCart(
 		if ( options.throwOnError ) {
 			const errorToThrow = await getCartErrorToThrow(
 				error,
-				cartManagerClient,
+				sharedCartManagerClient,
 				cartKey,
 				cartItems,
 				{ isReplace: true }
@@ -572,14 +571,13 @@ export async function addProductsToCart(
 		);
 
 		debug( 'adding products to cart', cartItems );
-		const cartManagerClient = createCartManagerClient();
-		const cartKey = await getCartKeyOrThrow( cartManagerClient, siteSlug, options );
+		const cartKey = await getCartKeyOrThrow( sharedCartManagerClient, siteSlug, options );
 		if ( cartKey === undefined ) {
 			return;
 		}
 
 		try {
-			const updatedCart = await cartManagerClient
+			const updatedCart = await sharedCartManagerClient
 				.forCartKey( cartKey )
 				.actions.addProductsToCart( cartItemsToAdd );
 
@@ -589,7 +587,7 @@ export async function addProductsToCart(
 			if ( options.throwOnError ) {
 				const errorToThrow = await getCartErrorToThrow(
 					error,
-					cartManagerClient,
+					sharedCartManagerClient,
 					cartKey,
 					cartItemsToAdd,
 					{ isReplace: false }
