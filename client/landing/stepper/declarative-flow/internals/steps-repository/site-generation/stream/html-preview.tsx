@@ -4,11 +4,11 @@ import { IMAGE_MIMES, preparePreviewDocument } from './html-preview-document';
 import { BuildHtmlPreviewFallback } from './html-preview-fallback';
 import { createPreviewFrame, isPreviewFrameStatus } from './html-preview-frame';
 import { createPreviewAssetLoader } from './preview-asset-loader';
+import { isDirectStream } from './types';
 import { useBuildHtmlPreview } from './use-build-html-preview';
 import type { PreparedPreviewDocument, PreviewAsset } from './html-preview-document';
 import type { LoadedPreviewAsset } from './preview-asset-loader';
 import type { StreamPreview } from './reducer';
-import type { BuildWowStreamInfo } from './types';
 import type { BuildWowStreamView } from './use-build-wow-stream';
 
 import './html-preview.scss';
@@ -38,14 +38,7 @@ type DocumentPacket = {
 
 type RoutePreview = { reference: StreamPreview; title: string };
 
-/**
- * Direct composes inner pages alongside the homepage, so only its runs show a
- * planned page before the homepage is ready. Every other graph and mode, and a
- * run that names none, keeps the homepage-first presentation.
- */
-export function isDirectStream( info: Pick< BuildWowStreamInfo, 'graph' | 'mode' > ): boolean {
-	return info.graph === 'dsl' && info.mode === 'direct';
-}
+export { isDirectStream };
 
 // Feature pages the plan never lists as pages: showing them only until the
 // plan completes would make them vanish while they are still delivered.

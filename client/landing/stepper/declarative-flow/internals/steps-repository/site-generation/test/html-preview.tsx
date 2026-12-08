@@ -8,7 +8,7 @@ import { createPreviewFrame, isPreviewFrameStatus } from '../stream/html-preview
 import * as previewAssetLoader from '../stream/preview-asset-loader';
 import { applyStreamEvent, initialStreamState, stateFromSnapshot } from '../stream/reducer';
 import { parseStreamInfo } from '../stream/types';
-import { useBuildHtmlPreview } from '../stream/use-build-html-preview';
+import { STALLED_DIRECT_LOAD_MS, useBuildHtmlPreview } from '../stream/use-build-html-preview';
 import type { StreamPlan, StreamPreview } from '../stream/reducer';
 import type { BuildWowStreamView } from '../stream/use-build-wow-stream';
 
@@ -76,6 +76,137 @@ it( 'keeps the previous document during an update, but clears it on page, epoch 
 	expect( result.current.html ).toBeNull();
 	rerender( { ref: reference, view: { ...stream, info: { ...stream.info, runId: 'run-2' } } } );
 	expect( result.current.html ).toBeNull();
+} );
+
+describe( 'loading a revised page', () => {
+	type Pending = { signal: AbortSignal; resolve: ( value: unknown ) => void };
+	function deferredFetch() {
+		const calls: Pending[] = [];
+		global.fetch = vi.fn().mockImplementation(
+			( _url: string, init: RequestInit ) =>
+				new Promise( ( resolve ) => {
+					calls.push( { signal: init.signal as AbortSignal, resolve } );
+				} )
+		);
+		return calls;
+	}
+	const respond = ( call: Pending, html: string ) =>
+		act( async () => {
+			call.resolve( { ok: true, json: async () => ( { ...payload, html } ) } );
+		} );
+	const direct = { ...stream, info: { ...stream.info, graph: 'dsl', mode: 'direct' } };
+	const revised = { ...reference, documentId: 'b'.repeat( 64 ) };
+
+	it( 'restarts a Fast load on every revision', async () => {
+		const calls = deferredFetch();
+		const fast = { ...stream, info: { ...stream.info, graph: 'dsl', mode: 'fast' } };
+		const { rerender } = renderHook( ( ref ) => useBuildHtmlPreview( ref, fast ), {
+			initialProps: reference,
+		} );
+		await waitFor( () => expect( calls ).toHaveLength( 1 ) );
+		rerender( revised );
+		await waitFor( () => expect( calls ).toHaveLength( 2 ) );
+		expect( calls[ 0 ].signal.aborted ).toBe( true );
+	} );
+
+	it( 'finishes a Direct load across revisions, then loads the newest once', async () => {
+		const calls = deferredFetch();
+		const { result, rerender } = renderHook( ( ref ) => useBuildHtmlPreview( ref, direct ), {
+			initialProps: reference,
+		} );
+		await waitFor( () => expect( calls ).toHaveLength( 1 ) );
+		rerender( revised );
+		rerender( { ...reference, documentId: 'c'.repeat( 64 ) } );
+		await act( async () => {} );
+		expect( calls ).toHaveLength( 1 );
+		expect( calls[ 0 ].signal.aborted ).toBe( false );
+		await respond( calls[ 0 ], '<p>first</p>' );
+		expect( result.current.html ).toBe( '<p>first</p>' );
+		await waitFor( () => expect( calls ).toHaveLength( 2 ) );
+		await respond( calls[ 1 ], '<p>newest</p>' );
+		expect( result.current.html ).toBe( '<p>newest</p>' );
+		await act( async () => {} );
+		expect( calls ).toHaveLength( 2 );
+	} );
+
+	it( 'loads a Direct revision at once when no load is running', async () => {
+		const calls = deferredFetch();
+		const { rerender } = renderHook( ( ref ) => useBuildHtmlPreview( ref, direct ), {
+			initialProps: reference,
+		} );
+		await waitFor( () => expect( calls ).toHaveLength( 1 ) );
+		await respond( calls[ 0 ], '<p>first</p>' );
+		rerender( revised );
+		await waitFor( () => expect( calls ).toHaveLength( 2 ) );
+	} );
+
+	it( 'gives up a stalled Direct load for a newer revision after a deadline', async () => {
+		vi.useFakeTimers();
+		const calls = deferredFetch();
+		const { rerender } = renderHook( ( ref ) => useBuildHtmlPreview( ref, direct ), {
+			initialProps: reference,
+		} );
+		await act( async () => {} );
+		expect( calls ).toHaveLength( 1 );
+		rerender( revised );
+		await act( async () => {
+			await vi.advanceTimersByTimeAsync( STALLED_DIRECT_LOAD_MS - 1000 );
+		} );
+		expect( calls ).toHaveLength( 1 );
+		await act( async () => {
+			await vi.advanceTimersByTimeAsync( 1000 );
+		} );
+		expect( calls[ 0 ].signal.aborted ).toBe( true );
+		expect( calls ).toHaveLength( 2 );
+		expect( calls[ 1 ].signal.aborted ).toBe( false );
+	} );
+
+	it( 'never gives up a stalled Direct load without a newer revision', async () => {
+		vi.useFakeTimers();
+		const calls = deferredFetch();
+		renderHook( () => useBuildHtmlPreview( reference, direct ) );
+		await act( async () => {
+			await vi.advanceTimersByTimeAsync( STALLED_DIRECT_LOAD_MS * 3 );
+		} );
+		expect( calls ).toHaveLength( 1 );
+		expect( calls[ 0 ].signal.aborted ).toBe( false );
+	} );
+
+	it( 'skips loading a Direct revision the finished load already returned', async () => {
+		const calls = deferredFetch();
+		const { result, rerender } = renderHook( ( ref ) => useBuildHtmlPreview( ref, direct ), {
+			initialProps: reference,
+		} );
+		await waitFor( () => expect( calls ).toHaveLength( 1 ) );
+		rerender( revised );
+		await act( async () => {
+			calls[ 0 ].resolve( {
+				ok: true,
+				json: async () => ( {
+					...payload,
+					document_id: revised.documentId,
+					html: '<p>newest</p>',
+				} ),
+			} );
+		} );
+		expect( result.current.html ).toBe( '<p>newest</p>' );
+		await act( async () => {} );
+		expect( calls ).toHaveLength( 1 );
+	} );
+
+	it( 'still cancels a Direct load when the page or epoch changes', async () => {
+		const calls = deferredFetch();
+		const { rerender } = renderHook( ( ref ) => useBuildHtmlPreview( ref, direct ), {
+			initialProps: reference,
+		} );
+		await waitFor( () => expect( calls ).toHaveLength( 1 ) );
+		rerender( { ...reference, epoch: '1:2' } );
+		await waitFor( () => expect( calls ).toHaveLength( 2 ) );
+		expect( calls[ 0 ].signal.aborted ).toBe( true );
+		rerender( { ...reference, epoch: '1:2', route: '/about/' } );
+		await waitFor( () => expect( calls ).toHaveLength( 3 ) );
+		expect( calls[ 1 ].signal.aborted ).toBe( true );
+	} );
 } );
 
 it.each( [
