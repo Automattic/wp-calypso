@@ -11,7 +11,7 @@ import {
 	PLAN_WOO_HOSTED_FREE_TRIAL_MONTHLY,
 } from '@automattic/calypso-products';
 import { getUrlParts } from '@automattic/calypso-url';
-import { Site } from '@automattic/data-stores';
+import { normalizeNewSiteResponse, Site } from '@automattic/data-stores';
 import { isBlankCanvasDesign } from '@automattic/design-picker';
 import { guessTimezone, getLanguage } from '@automattic/i18n-utils';
 import { pick, isEmpty } from '@automattic/js-utils';
@@ -287,9 +287,10 @@ export function createSiteWithCart( callback, dependencies, stepData, reduxStore
 				return;
 			}
 
-			const parsedBlogURL = getUrlParts( response.blog_details.url );
+			const { blog_details: blogDetails } = normalizeNewSiteResponse( response );
+			const parsedBlogURL = getUrlParts( blogDetails.url );
 			const siteSlug = parsedBlogURL.hostname;
-			const siteId = response.blog_details.blogid;
+			const siteId = blogDetails.blogid;
 			const providedDependencies = {
 				siteId,
 				siteSlug,

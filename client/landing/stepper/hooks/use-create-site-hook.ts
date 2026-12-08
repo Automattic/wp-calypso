@@ -1,4 +1,5 @@
 import config from '@automattic/calypso-config';
+import { normalizeNewSiteResponse } from '@automattic/data-stores';
 import { getLanguage } from '@automattic/i18n-utils';
 import { addProductsToCart, getNewSiteParams, setThemeOnSite } from '@automattic/onboarding';
 import { useMutation } from '@tanstack/react-query';
@@ -10,7 +11,7 @@ import {
 } from '../declarative-flow/internals/state-manager/store';
 import { getFlowFromURL } from '../utils/get-flow-from-url';
 import type { DomainSuggestion } from '@automattic/api-core';
-import type { NewSiteSuccessResponse, Site } from '@automattic/data-stores';
+import type { RawNewSiteSuccessResponse, Site } from '@automattic/data-stores';
 import type { SiteGoal } from '@automattic/data-stores/src/onboard';
 import type { MinimalRequestCartProduct } from '@automattic/shopping-cart';
 
@@ -58,7 +59,7 @@ export const createSite = async ( {
 
 	const locale = getLocaleSlug();
 
-	const siteCreationResponse: NewSiteSuccessResponse = await wpcom.req.post(
+	const rawSiteCreationResponse: RawNewSiteSuccessResponse = await wpcom.req.post(
 		{
 			path: '/sites/new',
 			apiVersion: '1.1',
@@ -74,9 +75,10 @@ export const createSite = async ( {
 		}
 	);
 
-	const parsedBlogURL = new URL( siteCreationResponse?.blog_details.url );
+	const siteCreationResponse = normalizeNewSiteResponse( rawSiteCreationResponse );
+	const parsedBlogURL = new URL( siteCreationResponse.blog_details.url );
 	const siteSlug = parsedBlogURL.hostname;
-	const siteId = siteCreationResponse?.blog_details.blogid;
+	const siteId = siteCreationResponse.blog_details.blogid;
 	const siteDetails = {
 		siteId,
 		siteSlug,

@@ -1,4 +1,5 @@
 import config from '@automattic/calypso-config';
+import { normalizeNewSiteResponse } from '@automattic/data-stores/src/site/utils';
 import { Step } from '@automattic/onboarding';
 import { useDispatch } from '@wordpress/data';
 import { addQueryArgs } from '@wordpress/url';
@@ -57,6 +58,7 @@ import {
 import wpcom from 'calypso/lib/wp';
 import { buildEarlyProvisionDestination } from './early-provisioning';
 import type { Step as StepType } from '../../types';
+import type { RawNewSiteSuccessResponse } from '@automattic/data-stores';
 import './style.scss';
 
 // How long the Simple build waits for the blueprint lookup before it runs the interview
@@ -269,9 +271,9 @@ const SiteSpec: StepType = function SiteSpec( { navigation } ) {
 							trigger_backend_build: false,
 						},
 					}
-				) ) as { blog_details: { blogid: number } };
+				) ) as RawNewSiteSuccessResponse;
 
-				return response?.blog_details?.blogid ?? null;
+				return normalizeNewSiteResponse( response ).blog_details.blogid;
 			} catch ( error ) {
 				// eslint-disable-next-line no-console
 				console.error( 'Failed to create garden site:', error );

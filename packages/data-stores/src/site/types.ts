@@ -22,6 +22,14 @@ export interface NewSiteSuccessResponse {
 	is_signup_sandbox?: boolean;
 }
 
+/**
+ * The success response as `/sites/new` sends it, with the blog ID as a numeric string. Convert it
+ * with `normalizeNewSiteResponse()`.
+ */
+export type RawNewSiteSuccessResponse = Omit< NewSiteSuccessResponse, 'blog_details' > & {
+	blog_details: Omit< NewSiteBlogDetails, 'blogid' > & { blogid: string };
+};
+
 export interface NewSiteErrorResponse {
 	error: string;
 	status: number;
