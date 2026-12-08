@@ -26,7 +26,9 @@ vi.mock( 'electron', () => ( {
 describe( 'keychain', () => {
 	afterAll( () => fs.rmSync( userData, { recursive: true } ) );
 
-	it( 'reads back the value it wrote', async () => {
+	it( 'reads back the value it wrote over a damaged file', async () => {
+		fs.writeFileSync( path.join( userData, 'WordPress.com.json' ), '{"broken' );
+
 		await keychain.write( 'wp_api_sec', 'user%7Ctoken' );
 
 		expect( await keychain.read( 'wp_api_sec' ) ).toBe( 'user%7Ctoken' );
