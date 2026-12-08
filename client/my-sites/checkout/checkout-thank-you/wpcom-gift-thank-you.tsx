@@ -29,6 +29,7 @@ import './wpcom-gift-thank-you.scss';
 function CopyGiftLinkButton( { claimUrl }: { claimUrl: string } ) {
 	const translate = useTranslate();
 	const [ hasCopied, setHasCopied ] = useState( false );
+	const [ hasFailed, setHasFailed ] = useState( false );
 
 	useEffect( () => {
 		if ( ! hasCopied ) {
@@ -38,20 +39,38 @@ function CopyGiftLinkButton( { claimUrl }: { claimUrl: string } ) {
 		return () => clearTimeout( timer );
 	}, [ hasCopied ] );
 
+	const copyLink = () => {
+		if ( ! navigator.clipboard ) {
+			setHasFailed( true );
+			return;
+		}
+		navigator.clipboard.writeText( claimUrl ).then(
+			() => {
+				setHasCopied( true );
+				setHasFailed( false );
+			},
+			() => setHasFailed( true )
+		);
+	};
+
 	return (
-		<Button
-			__next40pxDefaultSize
-			className="wpcom-gift-thank-you__copy-button"
-			variant="primary"
-			onClick={ () => {
-				navigator.clipboard?.writeText( claimUrl ).then(
-					() => setHasCopied( true ),
-					() => {}
-				);
-			} }
-		>
-			{ hasCopied ? translate( 'Copied!' ) : translate( 'Copy gift link' ) }
-		</Button>
+		<VStack spacing={ 3 }>
+			<Button
+				__next40pxDefaultSize
+				className="wpcom-gift-thank-you__copy-button"
+				variant="primary"
+				onClick={ copyLink }
+			>
+				{ hasCopied ? translate( 'Copied!' ) : translate( 'Copy gift link' ) }
+			</Button>
+			{ hasFailed && (
+				<Text as="p" size={ 14 }>
+					{ translate( 'We couldn’t copy the link. You can copy it from here: %(giftLink)s', {
+						args: { giftLink: claimUrl },
+					} ) }
+				</Text>
+			) }
+		</VStack>
 	);
 }
 
@@ -78,7 +97,11 @@ function WpcomGiftThankYouContent( { receipt }: { receipt?: ReceiptData } ) {
 	let description: ReactNode = translate(
 		'They can claim it whenever they’re ready. No checkout, no payment details.'
 	);
-	if ( gift ) {
+	if ( gift?.is_claimed ) {
+		description = translate( '%(recipientName)s has claimed your gift.', {
+			args: { recipientName: gift.recipient_name },
+		} );
+	} else if ( gift ) {
 		const args = { recipientEmail: gift.recipient_email, recipientName: gift.recipient_name };
 		description = gift.has_message
 			? translate(
@@ -112,11 +135,13 @@ function WpcomGiftThankYouContent( { receipt }: { receipt?: ReceiptData } ) {
 						<CopyGiftLinkButton claimUrl={ gift.claim_url } />
 					) }
 				</VStack>
-				<Text as="p" size={ 14 } variant="muted">
-					{ translate(
-						'Want to hand it over yourself? Your confirmation email has the same gift link, so you can share it any time.'
-					) }
-				</Text>
+				{ ! gift?.is_claimed && (
+					<Text as="p" size={ 14 } variant="muted">
+						{ translate(
+							'Want to hand it over yourself? Your confirmation email has the same gift link, so you can share it any time.'
+						) }
+					</Text>
+				) }
 			</VStack>
 			<Card className="wpcom-gift-thank-you__status">
 				<CardBody>

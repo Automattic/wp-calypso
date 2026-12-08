@@ -103,6 +103,17 @@ describe( 'WpcomGiftThankYou', () => {
 		expect( await navigator.clipboard.readText() ).toBe( gift.claim_url );
 	} );
 
+	it( 'shows the gift link when it can’t be copied', async () => {
+		const user = userEvent.setup();
+		vi.spyOn( navigator.clipboard, 'writeText' ).mockRejectedValue( new Error( 'denied' ) );
+		mockGift( 200, gift );
+		renderPage();
+
+		await user.click( await screen.findByRole( 'button', { name: 'Copy gift link' } ) );
+
+		expect( await screen.findByText( new RegExp( gift.claim_url ) ) ).toBeVisible();
+	} );
+
 	it( 'still thanks the buyer when the gift can’t be loaded', async () => {
 		const request = mockGift( 404, { code: 'gift_not_found' } );
 		renderPage();
@@ -131,6 +142,8 @@ describe( 'WpcomGiftThankYou', () => {
 		expect( await screen.findByText( 'Claimed' ) ).toBeVisible();
 		expect( screen.queryByText( 'Sent' ) ).not.toBeInTheDocument();
 		expect( screen.queryByRole( 'button', { name: 'Copy gift link' } ) ).not.toBeInTheDocument();
+		expect( screen.getByText( 'Ada has claimed your gift.' ) ).toBeVisible();
+		expect( screen.queryByText( /can claim it/ ) ).not.toBeInTheDocument();
 	} );
 
 	it( 'shows only the WordPress.com logo in the header', async () => {

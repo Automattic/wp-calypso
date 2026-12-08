@@ -7,7 +7,9 @@
 
 .wpcom-gift-thank-you {
 	display: grid;
+	grid-template-columns: minmax(0, 1fr);
 	gap: 36px;
+	overflow-wrap: anywhere;
 	align-items: start;
 	padding: 32px 24px;
 
@@ -46,5 +48,4 @@
 
 .wpcom-gift-thank-you__status-value {
 	min-inline-size: 0;
-	overflow-wrap: anywhere;
 }
