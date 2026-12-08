@@ -2,7 +2,7 @@
  * @vitest-environment jsdom
  */
 
-import { screen } from '@testing-library/react';
+import { screen, waitFor } from '@testing-library/react';
 import nock from 'nock';
 import { mockUserSettings, renderRoute } from '../../../../../test-utils/render-route';
 import '..';
@@ -41,5 +41,22 @@ describe( '/me/billing/history/$receiptId', () => {
 		renderRoute( '/me/billing/history/123' );
 
 		expect( await screen.findByRole( 'heading', { name: 'Receipt' } ) ).toBeVisible();
+	} );
+
+	test( 'redirects a non-numeric receipt ID to the billing history', async () => {
+		const { router } = renderRoute( '/me/billing/history/purchases' );
+
+		await waitFor( () => expect( router.state.location.pathname ).toBe( '/me/billing/history' ) );
+	} );
+
+	test( 'shows not found for a receipt the API does not return', async () => {
+		nock( 'https://public-api.wordpress.com' )
+			.get( '/rest/v1.2/me/billing-history/receipt/456' )
+			.query( true )
+			.reply( 404, { error: 'unknown_receipt', message: 'Receipt not found.' } );
+
+		renderRoute( '/me/billing/history/456' );
+
+		expect( await screen.findByRole( 'heading', { name: '404 Not Found' } ) ).toBeVisible();
 	} );
 } );
