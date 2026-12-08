@@ -146,6 +146,9 @@ describe( '<HostingActivationDeepLink>', () => {
 		nock( 'https://public-api.wordpress.com' )
 			.get( '/rest/v1/sites/1/automated-transfers/eligibility' )
 			.reply( 200, { is_eligible: true, errors: [], warnings: {} } );
+		nock( 'https://public-api.wordpress.com' )
+			.post( '/rest/v1.1/sites/1/automated-transfers/initiate' )
+			.reply( 200, { transfer_id: 42 } );
 		window.history.replaceState(
 			null,
 			'',
@@ -159,9 +162,39 @@ describe( '<HostingActivationDeepLink>', () => {
 			await user.click(
 				within( dialog ).getByRole( 'button', { name: 'Activate hosting features' } )
 			);
+			await waitFor( () => expect( assign ).toHaveBeenCalled() );
 			expect( new URL( assign.mock.calls[ 0 ][ 0 ] ).searchParams.get( 'redirect_to' ) ).toBe(
 				'https://wordpress.com/sites/example.wordpress.com/settings'
 			);
+		} finally {
+			assign.mockRestore();
+		}
+	} );
+
+	test( 'still opens the wait page when the modal is closed before the transfer starts', async () => {
+		const user = userEvent.setup();
+		nock( 'https://public-api.wordpress.com' )
+			.get( '/rest/v1/sites/1/automated-transfers/eligibility' )
+			.reply( 200, { is_eligible: true, errors: [], warnings: {} } );
+		nock( 'https://public-api.wordpress.com' )
+			.post( '/rest/v1.1/sites/1/automated-transfers/initiate' )
+			.delay( 100 )
+			.reply( 200, { transfer_id: 42 } );
+		window.history.replaceState( null, '', '/?activate-hosting=true' );
+		render( <HostingActivationDeepLink site={ businessSite } /> );
+
+		const dialog = await screen.findByRole( 'dialog', { name: 'One more step' } );
+		await waitFor( () => expect( window.location.search ).toBe( '' ) );
+		const assign = vi.spyOn( browserLocation, 'assign' ).mockImplementation( () => {} );
+		try {
+			await user.click(
+				within( dialog ).getByRole( 'button', { name: 'Activate hosting features' } )
+			);
+			await user.click( within( dialog ).getByRole( 'button', { name: 'Close' } ) );
+			await waitFor( () => expect( screen.queryByRole( 'dialog' ) ).not.toBeInTheDocument() );
+
+			await waitFor( () => expect( assign ).toHaveBeenCalled() );
+			expect( assign.mock.calls[ 0 ][ 0 ] ).toContain( '/setup/transferring-hosted-site' );
 		} finally {
 			assign.mockRestore();
 		}
