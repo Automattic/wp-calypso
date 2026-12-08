@@ -24,6 +24,7 @@ vi.mock( '../hooks/use-open-interaction-status-map', () => ( {
 	useOpenLiveInteractions: () => ( { mostRecentSupportInteractionId: null, openCount: 0 } ),
 } ) );
 vi.mock( '../hooks/use-refresh-chat-on-focus', () => ( { useRefreshChatOnFocus: vi.fn() } ) );
+vi.mock( '../hooks/use-track-chat-panel-closed', () => ( { useTrackChatPanelClosed: vi.fn() } ) );
 vi.mock( '../components/message/messages-container', () => ( {
 	MessagesContainer: () => <div>Messages</div>,
 } ) );
@@ -89,6 +90,7 @@ describe( 'OdieAssistant AI disclosure line', () => {
 
 		expect( mockSendMessageButtonProps ).toHaveBeenLastCalledWith( {
 			aiDisclosureId: screen.getByText( LINE ).id,
+			inputHint: null,
 		} );
 	} );
 
@@ -113,6 +115,7 @@ describe( 'OdieAssistant AI disclosure line', () => {
 		expect( screen.getByText( LINE ) ).toBeInTheDocument();
 		expect( mockSendMessageButtonProps ).toHaveBeenLastCalledWith( {
 			aiDisclosureId: screen.getByText( LINE ).id,
+			inputHint: null,
 		} );
 	} );
 

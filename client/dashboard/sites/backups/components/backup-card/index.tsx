@@ -1,5 +1,5 @@
 import { HostingFeatures } from '@automattic/api-core';
-import { siteActivityLogQuery } from '@automattic/api-queries';
+import { siteActivityLogQuery, siteSettingsQuery } from '@automattic/api-queries';
 import { useQuery } from '@tanstack/react-query';
 import { __, sprintf } from '@wordpress/i18n';
 import { backup } from '@wordpress/icons';
@@ -7,11 +7,12 @@ import { useFormattedTime } from '../../../../components/formatted-time';
 import OverviewCard from '../../../../components/overview-card';
 import { TextBlur } from '../../../../components/text-blur';
 import { useTimeSince } from '../../../../components/time-since';
+import { getSiteTimeZone } from '../../../../utils/datetime';
 import { getBackupUrl } from '../../../../utils/site-backup';
 import { isSimple } from '../../../../utils/site-types';
 import JetpackConnectionWarningCard from '../../../components/jetpack-connection-warning-card';
-import HostingFeatureGatedWithOverviewCard from '../../../hosting-feature-gated-with-overview-card';
-import type { Site, SiteActivityLog } from '@automattic/api-core';
+import HostingFeatureGatedWithOverviewCard from '../../../hosting-features/components/hosting-feature-gated-with-overview-card';
+import type { Site, SiteActivityLog, SiteSettings } from '@automattic/api-core';
 
 const CARD_PROPS = {
 	icon: backup,
@@ -28,16 +29,36 @@ const SUCCESSFUL_BACKUP_ACTIVITIES = [
 
 const FAILED_BACKUP_ACTIVITIES = [ 'rewind__backup_error', 'rewind__backup_only_error' ];
 
+/**
+ * Options for the time since a backup, which falls back to the backup's date
+ * once it's a week old: in the site's time zone, as on the Backups screens.
+ */
+function getTimeSinceFormatOptions(
+	siteSettings?: SiteSettings
+): Intl.DateTimeFormatOptions | undefined {
+	const timeZone = getSiteTimeZone(
+		siteSettings?.timezone_string || undefined,
+		siteSettings?.gmt_offset
+	);
+	return timeZone ? { dateStyle: 'medium', timeZone } : undefined;
+}
+
 function BackupCardFailed( {
+	siteId,
 	backupUrl,
 	backup,
 	isLoading,
 }: {
+	siteId: number;
 	backupUrl: string;
 	backup?: SiteActivityLog;
 	isLoading: boolean;
 } ) {
-	const timeSinceLastSuccessful = useTimeSince( backup?.published ?? new Date( 0 ).toISOString() );
+	const { data: siteSettings } = useQuery( siteSettingsQuery( siteId ) );
+	const timeSinceLastSuccessful = useTimeSince(
+		backup?.published ?? new Date( 0 ).toISOString(),
+		getTimeSinceFormatOptions( siteSettings )
+	);
 
 	const description = backup
 		? sprintf(
@@ -63,20 +84,37 @@ function BackupCardFailed( {
 }
 
 function BackupCardSuccess( {
+	siteId,
 	backupUrl,
 	lastBackup,
 }: {
+	siteId: number;
 	backupUrl: string;
 	lastBackup: SiteActivityLog;
 } ) {
-	const timeSinceLastBackup = useTimeSince( lastBackup.published );
-	const formattedLastBackupTime = useFormattedTime( lastBackup.published, { timeStyle: 'short' } );
+	const { data: siteSettings, isLoading, isError } = useQuery( siteSettingsQuery( siteId ) );
+	const timeSinceLastBackup = useTimeSince(
+		lastBackup.published,
+		getTimeSinceFormatOptions( siteSettings )
+	);
+	const formattedLastBackupTime = useFormattedTime(
+		lastBackup.published,
+		{ timeStyle: 'short', timeZoneName: 'longOffset' },
+		siteSettings?.timezone_string || undefined,
+		siteSettings?.gmt_offset
+	);
 
 	return (
 		<OverviewCard
 			{ ...CARD_PROPS }
 			heading={ timeSinceLastBackup }
-			description={ formattedLastBackupTime }
+			description={
+				isError ? undefined : (
+					<TextBlur isBlurred={ isLoading } length={ 30 }>
+						{ formattedLastBackupTime }
+					</TextBlur>
+				)
+			}
 			link={ backupUrl }
 			intent="success"
 		/>
@@ -117,6 +155,7 @@ export function BackupCardContent( { siteId, backupUrl }: { siteId: number; back
 	if ( FAILED_BACKUP_ACTIVITIES.includes( lastBackup.name ) ) {
 		return (
 			<BackupCardFailed
+				siteId={ siteId }
 				backupUrl={ backupUrl }
 				backup={ lastSuccessfulBackup }
 				isLoading={ isLoadingLastSuccessfulBackup }
@@ -124,7 +163,7 @@ export function BackupCardContent( { siteId, backupUrl }: { siteId: number; back
 		);
 	}
 
-	return <BackupCardSuccess backupUrl={ backupUrl } lastBackup={ lastBackup } />;
+	return <BackupCardSuccess siteId={ siteId } backupUrl={ backupUrl } lastBackup={ lastBackup } />;
 }
 
 export default function BackupCard( { site }: { site: Site } ) {

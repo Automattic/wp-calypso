@@ -4,6 +4,7 @@ import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useViewportMatch } from '@wordpress/compose';
 import { vi } from 'vitest';
+import { DomainPriceRule } from '../../../hooks/use-suggestion';
 import { DomainSearchContext, useDomainSearchContextValue } from '../../../page/context';
 import { buildAvailability } from '../../../test-helpers/factories/availability';
 import { buildCart } from '../../../test-helpers/factories/cart';
@@ -12,6 +13,7 @@ import { queryClient } from '../../../test-helpers/renderer';
 import { NamePulseDomainStatus, type NamePulseDomainResult } from '../../helpers';
 import { NamePulseResultSetContext } from '../../hooks/use-name-pulse-result-set';
 import { NamePulseResultRow, type NamePulseResultRowVariant } from '../result-row';
+import type { PriceRulesConfig } from '../../../hooks/use-suggestion';
 import type { DomainAvailability } from '@automattic/api-core';
 
 vi.mock( '@wordpress/compose', async () => ( {
@@ -76,18 +78,33 @@ const buildPremiumAvailability = ( domainName: string, isSupported: boolean ) =>
 
 const notUsed = () => Promise.reject( new Error( 'not used' ) );
 
+interface RenderRowOptions {
+	priceRules?: PriceRulesConfig;
+	onSuggestionRender?: () => void;
+	onContactSupportClick?: ( domainName: string ) => void;
+}
+
 const renderRow = (
 	result: NamePulseDomainResult,
 	domainAvailability: ( domainName: string ) => Promise< DomainAvailability > = notUsed,
 	cart = buildCart(),
-	variant?: NamePulseResultRowVariant
+	variant?: NamePulseResultRowVariant,
+	{ priceRules, onSuggestionRender, onContactSupportClick }: RenderRowOptions = {}
 ) => {
 	const fetcher = vi.fn( domainAvailability );
+	const resultSet = { id: 'set-1', rendered: new Map() };
 
 	const Wrapper = () => {
 		const contextValue = useDomainSearchContextValue( {
 			cart,
-			config: { showNamePulseSearch: true },
+			events: {
+				...( onSuggestionRender && { onSuggestionRender } ),
+				...( onContactSupportClick && { onContactSupportClick } ),
+			},
+			config: {
+				showNamePulseSearch: true,
+				...( priceRules ? { priceRules } : {} ),
+			},
 		} );
 
 		return (
@@ -100,7 +117,14 @@ const renderRow = (
 						domainAvailability: fetcher,
 					} ) }
 				>
-					<NamePulseResultRow result={ result } group="exact" position={ 0 } variant={ variant } />
+					<NamePulseResultSetContext.Provider value={ resultSet }>
+						<NamePulseResultRow
+							result={ result }
+							group="exact"
+							position={ 0 }
+							variant={ variant }
+						/>
+					</NamePulseResultSetContext.Provider>
 				</DomainSearchContext.Provider>
 			</QueryClientProvider>
 		);
@@ -273,6 +297,80 @@ describe( 'NamePulseResultRow', () => {
 		expect( screen.queryByText( '$35' ) ).not.toBeInTheDocument();
 	} );
 
+	it( 'offers support in a dialog when the cart button of a premium exact match over the price limit is clicked', async () => {
+		const onAddItem = vi.fn();
+		renderRow(
+			buildPremiumResult(),
+			async ( domainName ) => ( {
+				...buildPremiumAvailability( domainName, true ),
+				is_price_limit_exceeded: true,
+			} ),
+			buildCart( { onAddItem } )
+		);
+
+		expect( await screen.findByText( '$3,500' ) ).toBeInTheDocument();
+		expect( screen.queryByText( 'Premium' ) ).not.toBeInTheDocument();
+
+		const cartButton = screen.getByRole( 'button', { name: 'Add to cart' } );
+		await userEvent.click( cartButton );
+
+		const dialog = await screen.findByRole( 'dialog', { name: 'icecream.co' } );
+		expect( within( dialog ).getByRole( 'link', { name: 'Contact support' } ) ).toHaveAttribute(
+			'href',
+			'https://wordpress.com/help/contact'
+		);
+		expect( onAddItem ).not.toHaveBeenCalled();
+
+		await userEvent.click( within( dialog ).getByRole( 'button', { name: 'Cancel' } ) );
+
+		await waitFor( () => expect( screen.queryByRole( 'dialog' ) ).not.toBeInTheDocument() );
+		expect( cartButton ).toHaveFocus();
+	} );
+
+	it( 'opens support in place from the dialog when the page provides it', async () => {
+		const onContactSupportClick = vi.fn();
+		renderRow(
+			buildPremiumResult(),
+			async ( domainName ) => ( {
+				...buildPremiumAvailability( domainName, true ),
+				is_price_limit_exceeded: true,
+			} ),
+			buildCart(),
+			undefined,
+			{ onContactSupportClick }
+		);
+
+		expect( await screen.findByText( '$3,500' ) ).toBeInTheDocument();
+		await userEvent.click( screen.getByRole( 'button', { name: 'Add to cart' } ) );
+		const dialog = await screen.findByRole( 'dialog', { name: 'icecream.co' } );
+
+		expect( within( dialog ).queryByRole( 'link' ) ).not.toBeInTheDocument();
+		await userEvent.click( within( dialog ).getByRole( 'button', { name: 'Contact support' } ) );
+
+		expect( onContactSupportClick ).toHaveBeenCalledWith( 'icecream.co' );
+		await waitFor( () => expect( screen.queryByRole( 'dialog' ) ).not.toBeInTheDocument() );
+	} );
+
+	it( 'offers support in a dialog when a premium suggestion turns out to be over the price limit', async () => {
+		const onAddItem = vi.fn();
+		const { fetcher } = renderRow(
+			buildPremiumResult( { domain_name: 'gelato.io', suffix: 'io', source: 'keyword' } ),
+			async ( domainName ) => ( {
+				...buildPremiumAvailability( domainName, true ),
+				tld: 'io',
+				is_price_limit_exceeded: true,
+			} ),
+			buildCart( { onAddItem } )
+		);
+
+		await userEvent.click( screen.getByRole( 'button', { name: 'Add to cart' } ) );
+
+		const dialog = await screen.findByRole( 'dialog', { name: 'gelato.io' } );
+		expect( within( dialog ).getByRole( 'link', { name: 'Contact support' } ) ).toBeVisible();
+		expect( fetcher ).toHaveBeenCalledWith( 'gelato.io' );
+		expect( onAddItem ).not.toHaveBeenCalled();
+	} );
+
 	it( 'prices a premium suggestion from the suggestions response, without a per-domain check', () => {
 		const { fetcher } = renderRow(
 			buildPremiumResult( {
@@ -330,6 +428,63 @@ describe( 'NamePulseResultRow', () => {
 
 			expect( document.querySelector( '.name-pulse-row--card' ) ).not.toBeInTheDocument();
 			expect( document.querySelector( '.name-pulse-row__price--card' ) ).not.toBeInTheDocument();
+		} );
+	} );
+
+	describe( 'free first year', () => {
+		const priceRules = { freeForFirstYear: true };
+
+		it( 'strikes through the price, shows $0 with the renewal price and reports it to Tracks', () => {
+			const onSuggestionRender = vi.fn();
+
+			renderRow(
+				buildResult( {
+					cost: '$24.00',
+					raw_price: 24,
+					sale_cost: 12,
+					renew_cost: '$30',
+					currency_code: 'USD',
+				} ),
+				notUsed,
+				buildCart(),
+				'row',
+				{ priceRules, onSuggestionRender }
+			);
+
+			const price = document.querySelector( '.name-pulse-row__price' ) as HTMLElement;
+
+			expect( within( price ).getByText( '$24' ).tagName ).toBe( 'S' );
+			expect( within( price ).getByText( '$0' ) ).toBeVisible();
+			expect( within( price ).getByText( /For first year\./ ) ).toHaveTextContent(
+				'For first year. $30/year renewal.'
+			);
+			expect( within( price ).queryByText( '$12' ) ).not.toBeInTheDocument();
+			expect( onSuggestionRender ).toHaveBeenCalledWith(
+				expect.objectContaining( { price_rule: DomainPriceRule.FREE_FOR_FIRST_YEAR } ),
+				undefined,
+				expect.anything()
+			);
+		} );
+
+		it( 'keeps the price of a premium name', () => {
+			renderRow(
+				buildResult( {
+					domain_name: 'icecream.co',
+					suffix: 'co',
+					source: 'keyword',
+					cost: '$350.00',
+					raw_price: 350,
+					currency_code: 'USD',
+					is_premium: true,
+				} ),
+				notUsed,
+				buildCart(),
+				'row',
+				{ priceRules }
+			);
+
+			expect( screen.getByText( '$350' ) ).toBeVisible();
+			expect( screen.queryByText( '$0' ) ).not.toBeInTheDocument();
 		} );
 	} );
 

@@ -1,22 +1,25 @@
 /**
- * @jest-environment jsdom
+ * @vitest-environment jsdom
  */
 import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { type Mock, vi } from 'vitest';
 import { useAnalyzeUrlQuery } from 'calypso/data/site-profiler/use-analyze-url-query';
 import { isUserLoggedIn } from 'calypso/state/current-user/selectors';
 import SiteMigrationCheck from '..';
 import { mockStepProps, renderStep } from '../../test/helpers';
 
-jest.mock( 'calypso/state/current-user/selectors', () => ( {
-	...jest.requireActual( 'calypso/state/current-user/selectors' ),
-	isUserLoggedIn: jest.fn(),
+vi.mock( 'calypso/state/current-user/selectors', async () => ( {
+	...( await vi.importActual< typeof import( 'calypso/state/current-user/selectors' ) >(
+		'calypso/state/current-user/selectors'
+	) ),
+	isUserLoggedIn: vi.fn(),
 } ) );
-jest.mock( 'calypso/data/site-profiler/use-analyze-url-query', () => ( {
-	useAnalyzeUrlQuery: jest.fn( () => ( { data: undefined, error: null } ) ),
+vi.mock( 'calypso/data/site-profiler/use-analyze-url-query', () => ( {
+	useAnalyzeUrlQuery: vi.fn( () => ( { data: undefined, error: null } ) ),
 } ) );
 
-jest.mock( '../../../components/site-preview-panel', () => ( {
+vi.mock( '../../../components/site-preview-panel', () => ( {
 	SitePreviewPanel: ( { children }: { children: React.ReactNode } ) => <aside>{ children }</aside>,
 	SiteWindow: ( {
 		url,
@@ -40,16 +43,16 @@ jest.mock( '../../../components/site-preview-panel', () => ( {
 
 describe( 'SiteMigrationCheck', () => {
 	beforeEach( () => {
-		jest.mocked( isUserLoggedIn ).mockReturnValue( true );
-		jest.mocked( useAnalyzeUrlQuery ).mockReturnValue( {
+		vi.mocked( isUserLoggedIn ).mockReturnValue( true );
+		vi.mocked( useAnalyzeUrlQuery ).mockReturnValue( {
 			data: undefined,
 			error: null,
 		} as unknown as ReturnType< typeof useAnalyzeUrlQuery > );
 	} );
 
 	const renderDestination = ( needsUpgrade = false ) => {
-		const submit = jest.fn();
-		const goBack = jest.fn();
+		const submit = vi.fn();
+		const goBack = vi.fn();
 		renderStep(
 			<SiteMigrationCheck
 				{ ...mockStepProps( { navigation: { submit, goBack } } ) }
@@ -74,7 +77,7 @@ describe( 'SiteMigrationCheck', () => {
 		expect( screen.queryByText( 'What we’ll copy over' ) ).not.toBeInTheDocument();
 	};
 
-	const expectChangeLinks = async ( submit: jest.Mock, from = 'https://example.com' ) => {
+	const expectChangeLinks = async ( submit: Mock, from = 'https://example.com' ) => {
 		await userEvent.click( screen.getByRole( 'button', { name: 'Change the destination site' } ) );
 		expect( submit ).toHaveBeenLastCalledWith( {
 			action: 'select-existing-site',
@@ -102,8 +105,8 @@ describe( 'SiteMigrationCheck', () => {
 	} );
 
 	it( 'offers another site or a retry when the destination can’t be loaded', async () => {
-		const submit = jest.fn();
-		const retry = jest.fn();
+		const submit = vi.fn();
+		const retry = vi.fn();
 		renderStep(
 			<SiteMigrationCheck
 				{ ...mockStepProps( { navigation: { submit } } ) }
@@ -151,7 +154,7 @@ describe( 'SiteMigrationCheck', () => {
 			/>,
 			{ initialEntry: `/site-migration-check?from=${ from }&platform=wordpress` }
 		);
-		const route = screen.getByText( 'From your WordPress site' ).closest( 'div' )?.parentElement;
+		const route = screen.getByText( 'From' ).closest( 'div' )?.parentElement;
 		expect( route ).toHaveClass( 'site-migration-confirm__route' );
 		expect( route?.classList.contains( 'site-migration-confirm__route--side-by-side' ) ).toBe(
 			isSideBySide
@@ -167,7 +170,7 @@ describe( 'SiteMigrationCheck', () => {
 			error: unknown;
 			isLoading?: boolean;
 		} ) =>
-			jest
+			vi
 				.mocked( useAnalyzeUrlQuery )
 				.mockReturnValue( result as unknown as ReturnType< typeof useAnalyzeUrlQuery > );
 
@@ -182,7 +185,7 @@ describe( 'SiteMigrationCheck', () => {
 
 		it( 'warns that the source couldn’t be reached but still continues', async () => {
 			analysis( { data: undefined, error: { code: 'http_request_failed' } as never } );
-			const submit = jest.fn();
+			const submit = vi.fn();
 			renderStep( <SiteMigrationCheck { ...mockStepProps( { navigation: { submit } } ) } />, {
 				initialEntry: manualEntry,
 			} );
@@ -207,7 +210,7 @@ describe( 'SiteMigrationCheck', () => {
 
 		it( 'warns that a source looks like another platform but still continues', async () => {
 			analysis( { data: { url: 'https://example.com', platform: 'wix' }, error: null } );
-			const submit = jest.fn();
+			const submit = vi.fn();
 			renderStep( <SiteMigrationCheck { ...mockStepProps( { navigation: { submit } } ) } />, {
 				initialEntry: manualEntry,
 			} );
@@ -259,7 +262,7 @@ describe( 'SiteMigrationCheck', () => {
 			expect( screen.getByRole( 'alert' ) ).toHaveTextContent(
 				'We couldn’t confirm this is a WordPress site'
 			);
-			expect( screen.getByText( 'From your WordPress site' ) ).toBeVisible();
+			expect( screen.getByText( 'From' ) ).toBeVisible();
 			expect(
 				screen.getByRole( 'button', { name: 'My site is WordPress, continue' } )
 			).toBeVisible();
@@ -281,7 +284,7 @@ describe( 'SiteMigrationCheck', () => {
 	} );
 
 	it( 'keeps a signed-out visitor’s source Change link only while a warning shows', () => {
-		jest.mocked( isUserLoggedIn ).mockReturnValue( false );
+		vi.mocked( isUserLoggedIn ).mockReturnValue( false );
 		const { unmount } = renderStep(
 			<SiteMigrationCheck { ...mockStepProps() } canPickDestination={ false } />,
 			{ initialEntry: '/site-migration-check?from=https://example.com&platform=wordpress' }
@@ -289,7 +292,7 @@ describe( 'SiteMigrationCheck', () => {
 		expect( screen.queryByRole( 'button', { name: /^Change/ } ) ).not.toBeInTheDocument();
 		unmount();
 
-		jest.mocked( useAnalyzeUrlQuery ).mockReturnValue( {
+		vi.mocked( useAnalyzeUrlQuery ).mockReturnValue( {
 			data: undefined,
 			error: { code: 'http_request_failed' },
 		} as unknown as ReturnType< typeof useAnalyzeUrlQuery > );
@@ -333,7 +336,7 @@ describe( 'SiteMigrationCheck', () => {
 	it.each( [ false, true ] )(
 		'blocks a source that resolves to the destination (needs upgrade: %s)',
 		async ( needsUpgrade ) => {
-			const submit = jest.fn();
+			const submit = vi.fn();
 			renderStep(
 				<SiteMigrationCheck
 					{ ...mockStepProps( { navigation: { submit } } ) }
@@ -356,19 +359,24 @@ describe( 'SiteMigrationCheck', () => {
 		}
 	);
 
-	it( 'shows the supplied site and waits for Continue', async () => {
-		const submit = jest.fn();
+	it.each( [
+		[ 'https://example.com/', 'example.com' ],
+		[ 'https://example.com/shop/?ref=migration#home', 'example.com/shop/' ],
+	] )( 'shows the supplied site (%s) and waits for Continue', async ( from, address ) => {
+		const submit = vi.fn();
 		renderStep( <SiteMigrationCheck { ...mockStepProps( { navigation: { submit } } ) } />, {
-			initialEntry:
-				'/site-migration-check?from=https://example.com&platform=wordpress&host=bluehost',
+			initialEntry: `/site-migration-check?from=${ encodeURIComponent(
+				from
+			) }&platform=wordpress&host=bluehost`,
 		} );
 
 		expect( screen.getByRole( 'heading', { name: 'We can copy your whole site' } ) ).toBeVisible();
 		expect( screen.getByText( 'A new WordPress.com site' ) ).toBeVisible();
 		expect( screen.getByText( 'What we’ll copy over' ) ).toBeVisible();
-		expect( screen.getByRole( 'img', { name: 'Preview of example.com' } ) ).toHaveAttribute(
+		expect( screen.getByText( address ) ).toBeVisible();
+		expect( screen.getByRole( 'img', { name: `Preview of ${ address }` } ) ).toHaveAttribute(
 			'data-url',
-			'https://example.com'
+			from
 		);
 		expect( screen.queryByText( /will be replaced/ ) ).not.toBeInTheDocument();
 		expect( submit ).not.toHaveBeenCalled();
@@ -376,7 +384,7 @@ describe( 'SiteMigrationCheck', () => {
 		await userEvent.click( screen.getByRole( 'button', { name: 'Continue' } ) );
 		expect( submit ).toHaveBeenCalledWith( {
 			action: 'continue',
-			from: 'https://example.com',
+			from,
 			platform: 'wordpress',
 			host: 'bluehost',
 		} );
@@ -390,7 +398,7 @@ describe( 'SiteMigrationCheck', () => {
 		'?from=javascript:alert(1)&platform=wordpress',
 		'?from=https://example.com&platform=wix',
 	] )( 'returns to address entry instead of rendering an invalid source: %s', ( query ) => {
-		const submit = jest.fn();
+		const submit = vi.fn();
 		renderStep( <SiteMigrationCheck { ...mockStepProps( { navigation: { submit } } ) } />, {
 			initialEntry: `/site-migration-check${ query }`,
 		} );
@@ -403,17 +411,17 @@ describe( 'SiteMigrationCheck', () => {
 		'shows WordPress.com actions despite a failed destination with copy eligibility %s',
 		async ( copySiteEligibility ) => {
 			const canCopySite = copySiteEligibility === 'eligible';
-			const submit = jest.fn();
+			const submit = vi.fn();
 			renderStep(
 				<SiteMigrationCheck
 					{ ...mockStepProps( { navigation: { submit } } ) }
 					copySiteEligibility={ copySiteEligibility }
 					canUseAsDestination
 					destinationFailed
+					isWPcomSource
 				/>,
 				{
-					initialEntry:
-						'/site-migration-check?from=https://cotrim.dev/&platform=wordpress&isWpcom=true',
+					initialEntry: '/site-migration-check?from=https://cotrim.dev/&platform=wordpress',
 				}
 			);
 			const choices = screen.getAllByRole( 'button', {
@@ -461,10 +469,16 @@ describe( 'SiteMigrationCheck', () => {
 		}
 	);
 
+	it( 'includes the source path on the WordPress.com choices screen', () => {
+		renderStep( <SiteMigrationCheck { ...mockStepProps() } isWPcomSource />, {
+			initialEntry: '/site-migration-check?from=https://example.com/shop/&platform=wordpress',
+		} );
+		expect( screen.getByText( 'example.com/shop/' ) ).toBeVisible();
+	} );
+
 	it( 'does not offer migration into a site that has not been validated as a destination', () => {
-		renderStep( <SiteMigrationCheck { ...mockStepProps() } />, {
-			initialEntry:
-				'/site-migration-check?from=https://example.com&platform=wordpress&isWpcom=true',
+		renderStep( <SiteMigrationCheck { ...mockStepProps() } isWPcomSource />, {
+			initialEntry: '/site-migration-check?from=https://example.com&platform=wordpress',
 		} );
 		expect(
 			screen.queryByRole( 'button', { name: /Move your external site here/ } )
@@ -472,10 +486,12 @@ describe( 'SiteMigrationCheck', () => {
 	} );
 
 	it( 'explains why an ineligible site can’t be copied', () => {
-		renderStep( <SiteMigrationCheck { ...mockStepProps() } copySiteEligibility="ineligible" />, {
-			initialEntry:
-				'/site-migration-check?from=https://cotrim.dev/&platform=wordpress&isWpcom=true',
-		} );
+		renderStep(
+			<SiteMigrationCheck { ...mockStepProps() } copySiteEligibility="ineligible" isWPcomSource />,
+			{
+				initialEntry: '/site-migration-check?from=https://cotrim.dev/&platform=wordpress',
+			}
+		);
 		const link = screen.getByRole( 'link', { name: /Make a copy of your site/ } );
 		expect( link ).toHaveTextContent( 'This site isn’t eligible to be copied. Learn more' );
 		expect( link ).toHaveAttribute( 'href', 'https://wordpress.com/support/copy-a-site/' );
@@ -483,15 +499,15 @@ describe( 'SiteMigrationCheck', () => {
 	} );
 
 	it( 'shows a disabled copy action while eligibility is loading', async () => {
-		const submit = jest.fn();
+		const submit = vi.fn();
 		renderStep(
 			<SiteMigrationCheck
 				{ ...mockStepProps( { navigation: { submit } } ) }
 				copySiteEligibility="loading"
+				isWPcomSource
 			/>,
 			{
-				initialEntry:
-					'/site-migration-check?from=https://cotrim.dev/&platform=wordpress&isWpcom=true',
+				initialEntry: '/site-migration-check?from=https://cotrim.dev/&platform=wordpress',
 			}
 		);
 		const button = screen.getByRole( 'button', { name: /Make a copy of your site/ } );

@@ -30,9 +30,6 @@ vi.mock( '@automattic/calypso-analytics', () => ( {
 	recordTracksEvent: vi.fn(),
 	recordTracksPageViewWithPageParams: vi.fn(),
 } ) );
-vi.mock( '@automattic/charts', () => ( {
-	GlobalChartsProvider: ( { children }: PropsWithChildren ) => children,
-} ) );
 vi.mock( '../router', () => ( { getRouter: vi.fn() } ) );
 vi.mock( '../survicate', () => ( {
 	useSurvicate: vi.fn(),
@@ -47,6 +44,9 @@ vi.mock( '../i18n', () => ( {
 } ) );
 vi.mock( 'calypso/lib/color-scheme/with-color-scheme', () => ( {
 	withColorScheme: ( element: ReactNode ) => element,
+} ) );
+vi.mock( '../theme-provider', () => ( {
+	DashboardThemeProvider: ( { children }: PropsWithChildren ) => children,
 } ) );
 
 async function renderTracker(

@@ -24,24 +24,6 @@ process.env.NODE_ENV ??= 'development';
 process.env.BROWSERSLIST_ENV ??= 'evergreen';
 process.env.CALYPSO_BUNDLER = 'vite';
 
-// Checks the `engines.node` range: the major version in `.nvmrc`, at or above its minor and patch.
-function checkNodeVersion() {
-	const wanted = fs.readFileSync( path.join( root, '.nvmrc' ), 'utf8' ).trim().replace( /^v/, '' );
-	const [ major, minor, patch ] = wanted.split( '.' ).map( Number );
-	const [ actualMajor, actualMinor, actualPatch ] = process.versions.node
-		.split( '.' )
-		.map( Number );
-	const satisfied =
-		actualMajor === major &&
-		( actualMinor > minor || ( actualMinor === minor && actualPatch >= patch ) );
-	if ( ! satisfied ) {
-		console.error(
-			`Calypso needs Node ^${ wanted } (see .nvmrc), but this is ${ process.version }.`
-		);
-		process.exit( 1 );
-	}
-}
-
 function run( command, args ) {
 	const { status } = spawnSync( command, args, { cwd: root, stdio: 'inherit' } );
 	if ( status !== 0 ) {
@@ -49,7 +31,7 @@ function run( command, args ) {
 	}
 }
 
-checkNodeVersion();
+run( process.execPath, [ 'bin/check-node-version.js' ] );
 
 // Builds the workspace packages unless they're built already.
 if (

@@ -701,9 +701,9 @@ export class FullPostView extends Component {
 		return (
 			<button
 				type="button"
-				className="reader-full-post__seen-button"
-				title={ label }
+				className="reader-full-post__seen-button tooltip"
 				aria-label={ label }
+				data-tooltip={ label }
 				onClick={ post.is_seen ? this.markAsUnseen : this.markAsSeen }
 			>
 				<Gridicon icon={ post.is_seen ? 'not-visible' : 'visible' } size={ 18 } />

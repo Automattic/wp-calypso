@@ -15,6 +15,7 @@ const wpcomPreset: HelpCenterFeatureConfig = {
 		skipSupportStatus: false,
 		zendeskIntegrationKey: null,
 		zendeskConversationTags: [],
+		humanSupportRouting: null,
 	},
 	home: {
 		recentConversations: true,
@@ -46,6 +47,7 @@ const a4aPreset: HelpCenterFeatureConfig = {
 		skipSupportStatus: false,
 		zendeskIntegrationKey: null,
 		zendeskConversationTags: [],
+		humanSupportRouting: null,
 	},
 	home: {
 		recentConversations: false,
@@ -82,6 +84,8 @@ const wooPreset: HelpCenterFeatureConfig = {
 		zendeskIntegrationKey: 'woo',
 		// Routes the conversation to the Woo queue (Zendesk trigger, WOOPUBR-2382).
 		zendeskConversationTags: [ 'woo_support_flow_help_center' ],
+		// Decides between chat, a ticket, the email form and the forums when a merchant asks for a person.
+		humanSupportRouting: 'woo',
 	},
 	home: {
 		recentConversations: true,

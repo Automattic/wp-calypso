@@ -22,9 +22,9 @@ Consider a lighter, less abstracted way of writing tests, without page objects. 
 The unit tests run on [Vitest](https://vitest.dev/):
 
 ```bash
-yarn test-dashboard                      # Run every Dashboard test
-yarn test-dashboard client/dashboard/me  # Run the tests whose paths match
-yarn test-dashboard:watch                # Re-run the tests affected by each change
+yarn test-dashboard                           # Run every Dashboard test
+yarn test-dashboard client/dashboard/account  # Run the tests whose paths match
+yarn test-dashboard:watch                     # Re-run the tests affected by each change
 ```
 
 Vitest's globals (`describe`, `test`, `expect`) are available without an import; import `vi` from `vitest`.
@@ -50,11 +50,11 @@ A test verifies behavior a user can see or use, not how the code is built: what 
 
 Follow these tests as examples:
 
-- [`sites/test/index.test.tsx`](../sites/test/index.test.tsx): assertions on a DataViews list.
-- [`sites/overview/test/index.test.tsx`](../sites/overview/test/index.test.tsx): assertions on the cards and sections of a screen.
+- [`app-dotcom/routes/sites/test/index.test.tsx`](../app-dotcom/routes/sites/test/index.test.tsx): assertions on a DataViews list.
+- [`app-dotcom/routes/sites/site/test/index.test.tsx`](../app-dotcom/routes/sites/site/test/index.test.tsx): assertions on the cards and sections of a screen.
 - [`app-dotcom/routes/sites/site/settings/php/test/index.test.tsx`](../app-dotcom/routes/sites/site/settings/php/test/index.test.tsx): submitting a form.
 - [`app/survicate/test/use-visit-counter.test.tsx`](../app/survicate/test/use-visit-counter.test.tsx): a hook.
-- [`domains/dataviews/test/field-domain-name.test.tsx`](../domains/dataviews/test/field-domain-name.test.tsx): a component that needs the real route tree.
+- [`domains/domain-list/dataviews/test/field-domain-name.test.tsx`](../domains/domain-list/dataviews/test/field-domain-name.test.tsx): a component that needs the real route tree.
 
 ### File Naming and Structure
 
@@ -70,10 +70,11 @@ Render with the `render()` function from `client/dashboard/test-utils.tsx`, not 
 
 If the component uses `useSuspenseQuery()`, it shows nothing until its data loads. Wait for an element that shows once it has, such as the heading, with a `findBy` query before asserting anything else.
 
-`render()` only registers a root route, so `useParams()` and `useSearch()` return nothing and links built from the app's route objects (e.g. `pluginRoute.fullPath`) don't resolve. Pick the setup by what the code needs:
+`render()` only registers a root route, so `useParams()` returns nothing and links built from the app's route objects (e.g. `pluginRoute.fullPath`) don't resolve. `useSearch( { strict: false } )` returns the search of the URL the test starts at. Pick the setup by what the code needs (see [Reading Params and Search Params](./router.md#reading-params-and-search-params)):
 
-- It only reads a param or search value: pass the value in as a prop and test the component with `render()`.
-- It reads or writes route search, or builds links from route objects: build the real route tree and a test router, as `domains/dataviews/test/field-domain-name.test.tsx` does, instead of mocking the router (see [Mocking Modules](#mocking-modules)).
+- A screen: pass its params and search in as props.
+- A component that reads search: set the URL with `window.history.replaceState( {}, '', '/?search=foo' )` before `render()`, as `sites/static-site-import/test/index.test.tsx` does. To change its props after the first render, render a wrapper with state instead of calling `rerender()`, which renders it without the router.
+- Code that builds links from route objects: build the real route tree and a test router, as `domains/domain-list/dataviews/test/field-domain-name.test.tsx` does, instead of mocking the router (see [Mocking Modules](#mocking-modules)).
 
 Under `render()`, a component's first render sees the router as `idle`, so `useConsumeSearchParams` consumes on mount. A route's component mounts while its navigation is still `pending`, unless it suspends first. To get that in a test, seed the query cache so the component doesn't suspend, render a wrapper that shows it once `state.location.pathname` changes, then navigate with `await act( async () => router.history.push( … ) )`. A `usePersistentView` list suspends on the user's preferences, so seed `rawUserPreferencesQuery()` too: with only the request mocked, the list mounts after the navigation settles.
 
@@ -118,6 +119,8 @@ import nock from 'nock';
 
 Note: `nock.cleanAll()` is already called globally after each test, so you don't need `afterEach( () => nock.cleanAll() )` in your test files.
 
+Don't end a test while a request it started is still running: wait for the response, for example with `waitFor`. nock answers a request a moment after it starts, so a request a test leaves behind can take the next test's mock, and that test fails instead.
+
 **URL path rules:**
 
 - `apiNamespace: 'wpcom/v2'` → path starts with `/wpcom/v2/…`
@@ -136,10 +139,7 @@ nock( 'https://public-api.wordpress.com' )
 
 ```tsx
 const scope = nock( 'https://public-api.wordpress.com' )
-	.post( '/rest/v1.1/me/preferences', ( body ) => {
-		// optionally inspect the request body
-		return true;
-	} )
+	.post( '/rest/v1.1/me/preferences' )
 	.reply( 200, { calypso_preferences: {} } );
 
 // …trigger the mutation…
@@ -159,7 +159,7 @@ nock( 'https://public-api.wordpress.com' )
 
 **Tips:**
 
-- Avoid `nock.delay()` — it leaves open handles that keep the test run from exiting.
+- To check a pending state, prefer holding the reply on a promise the test resolves over `nock.delay()`, as [`site-visibility/test/index.test.tsx`](../app-dotcom/routes/sites/site/settings/site-visibility/test/index.test.tsx) does. `.delay()` keeps the request pending only for a fixed time, so the assertion races the timer.
 - Use `scope.isDone()` to assert the request was actually made.
 - Before asserting that asynchronous UI is absent, wait for the relevant query result or data-dependent UI to settle. `scope.isDone()` only proves the request matched; React may still show its initial state. To test that something disappears, first observe it, trigger the change, then wait for it to clear.
 - Use `.query( true )` when you don't care about specific query string values.
@@ -167,28 +167,34 @@ nock( 'https://public-api.wordpress.com' )
 
 #### Asserting the request body
 
-Assert the request body inside nock's body callback using `expect` matchers, then use
-`scope.isDone()` to verify the request was actually made.
+Record the request body in the reply, then assert on it once `scope.isDone()` shows the request
+was made. Don't assert inside a body-matcher function (`.post( path, ( body ) => … )`): nock runs
+those for other requests to the same host too, so a failing `expect` there breaks an unrelated
+request instead of failing the test. When the test can name every field the request sends, pass
+the body as an object instead (`.post( path, { version: '8.3' } )`): nock matches it exactly
+without throwing, though a mismatch leaves the request unmatched rather than showing a diff.
 
 ```tsx
+let body: unknown;
 const scope = nock( 'https://public-api.wordpress.com' )
-	.post( '/rest/v1.1/me/preferences', ( body ) => {
-		expect( body ).toEqual(
-			expect.objectContaining( {
-				my_key: 'strict string check',
-				some_string: expect.any( String ),
-				pi: expect.closeTo( 3.14 ),
-			} )
-		);
-		return true;
-	} )
-	.reply( 200, { calypso_preferences: {} } );
+	.post( '/rest/v1.1/me/preferences' )
+	.reply( 200, async ( request: Request ) => {
+		body = await request.json();
+		return { calypso_preferences: {} };
+	} );
 
 // …trigger the mutation…
 
 await waitFor( () => {
 	expect( scope.isDone() ).toBe( true );
 } );
+expect( body ).toEqual(
+	expect.objectContaining( {
+		my_key: 'strict string check',
+		some_string: expect.any( String ),
+		pi: expect.closeTo( 3.14 ),
+	} )
+);
 ```
 
 ### Mocking Query Cache Data

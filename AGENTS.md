@@ -14,7 +14,7 @@ CRITICAL: This is a **public repository**. Never put an internal link or hostnam
 
 - **Calypso** — the classic WordPress.com hosting dashboard, sharing data using Redux and split via Webpack section chunks.
   - client/my-sites — per-site management; deprecated in favor of the Dashboard client
-  - client/my-sites/checkout — checkout flow
+  - client/my-sites/checkout — checkout flow; being decoupled from Calypso so it can move, see its AGENTS.md before adding dependencies
   - client/me/purchases — redirects to the Dashboard billing screens, plus purchase helpers shared by other sections
   - client/landing/stepper — onboarding/signup flows (site creation, domain purchase, migration wizards)
   - client/reader — WordPress.com Reader: feed streams, discover, conversations, likes, lists, following management
@@ -22,7 +22,7 @@ CRITICAL: This is a **public repository**. Never put an internal link or hostnam
 - **Jetpack Cloud** (client/jetpack-cloud) — reuses Calypso shared infra (client/state, client/components).
 - **A8C for Agencies** (client/a8c-for-agencies) — reuses Calypso shared infra.
 - **Dashboard** (client/dashboard) — the new multi-site dashboard. Self-contained: does not reuse Calypso client code. Has its own components, data fetching (TanStack Query), and routing (TanStack Router).
-  - client/dashboard/me/billing-purchases — billing & purchase management
+  - client/dashboard/billing — billing & purchase management
 
 ## Packages
 
@@ -66,18 +66,16 @@ If `yarn start` fails with `Ineffective mark-compacts near heap limit Allocation
 # JavaScript tests
 yarn test                                       # Run unit tests for client, Dashboard, packages, server, and build-tools (CI also runs apps)
 yarn test-build-tools                           # Run unit tests for build-tools
-yarn test-client                                # Run client unit tests still on Jest, except the Dashboard
-yarn test-client:vitest [path]                  # Run client unit tests that have moved to Vitest
+yarn test-client [path]                         # Run client unit tests, except the Dashboard (on Vitest)
 yarn test-dashboard [path]                      # Run Dashboard unit tests (on Vitest)
 yarn test-apps                                  # Run apps unit tests
 yarn test-packages [path]                       # Run packages unit tests on Vitest
 yarn workspace @automattic/<package> test       # Run a package's own tests, e.g. for packages with a vitest.config
 yarn test-server                                # Run server unit tests
-yarn test-server:coverage                       # Run server unit tests with coverage info
 
 yarn test-client:watch                          # Run unit tests for client in watch mode
 yarn test-client <path_to_test_directory>       # Run client unit tests from a specific directory
-yarn test-client --testNamePattern="<TestName>" # Run a specific client unit test
+yarn test-client -t "<TestName>"                # Run a specific client unit test
 yarn test-dashboard:watch                       # Run Dashboard unit tests in watch mode
 
 # E2E tests - refer to: test/e2e/AGENTS.md

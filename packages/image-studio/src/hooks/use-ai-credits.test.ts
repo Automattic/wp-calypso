@@ -2,6 +2,7 @@
  * Tests for useAiCredits and its reader of the `ai_credits` snapshot that
  * WordPress.com sends for sites on AI credits.
  */
+import { parseLiveCreditsStatus } from '@automattic/agents-manager';
 import { recordTracksEvent } from '@automattic/calypso-analytics';
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { type Mock, vi } from 'vitest';
@@ -15,6 +16,8 @@ import {
 import { getSiteCreditsLevel, useAiCredits } from './use-ai-credits';
 import type { AuthProvider, TaskUpdate } from '@automattic/agenttic-client';
 
+const mockUseLocale = vi.hoisted( () => vi.fn( () => 'en' ) );
+vi.mock( '@automattic/i18n-utils', () => ( { useLocale: mockUseLocale } ) );
 vi.mock( '@wordpress/i18n', async () => ( {
 	__: ( str: string ) => str,
 	_n: ( single: string, plural: string, count: number ) => ( count === 1 ? single : plural ),
@@ -42,9 +45,9 @@ vi.mock( '../utils/tracking', async () => ( {
 	getImageStudioSiteType: (
 		await vi.importActual< typeof import( '../utils/tracking' ) >( '../utils/tracking' )
 	).getImageStudioSiteType,
-	getImageStudioIsDevMode: (
+	getImageStudioIsMetered: (
 		await vi.importActual< typeof import( '../utils/tracking' ) >( '../utils/tracking' )
-	).getImageStudioIsDevMode,
+	).getImageStudioIsMetered,
 	trackImageStudioCreditsMeterOpened: vi.fn(),
 	trackImageStudioUpgradeNoticeShown: vi.fn(),
 	trackImageStudioUpgradeNoticeClick: vi.fn(),
@@ -92,8 +95,6 @@ const withPacks = ( planRemaining: number, packsRemaining: number ) =>
 const PLAN_BUYER = { can_buy_credits: true, can_upgrade: true };
 const SECOND_ADMIN = { can_buy_credits: true, can_upgrade: false };
 const EDITOR = { can_buy_credits: false, can_upgrade: false };
-const PLAN_OWNER_HINT =
-	'This plan was purchased by a different WordPress.com account. To manage this plan, log in to that account or contact the account owner.';
 
 const UPGRADE_URL =
 	'https://wordpress.com/plans/123?source=wp_ai_credits&ai_session_id=image-studio-session';
@@ -108,6 +109,7 @@ const upgradeButton = {
 };
 const upgradeAction = { ...upgradeButton, onClick: expect.any( Function ) };
 const addCreditsButton = { ...upgradeButton, label: 'Add credits', href: ADD_CREDITS_URL };
+const addCreditsAction = { ...addCreditsButton, onClick: expect.any( Function ) };
 
 /** The credit details sent with the notice events, so they join the Agent's credits events. */
 const noticeCredits = ( state: 'low' | 'zero', creditsLeft: number ) => ( {
@@ -130,16 +132,22 @@ const meterDetails = ( state: 'ok' | 'low' | 'zero', creditsLeft: number ) => ( 
 const meterAt = ( percent: number, isOpen = false ) => ( {
 	status: expect.objectContaining( { plan: 'paid', percent } ),
 	action: upgradeAction,
+	secondaryAction: addCreditsAction,
 	isOpen,
 	onToggle: expect.any( Function ),
 } );
 
 describe( 'getSiteCreditsLevel', () => {
 	it.each( [
-		{ name: 'low below 10,000', remaining: 9_999, level: 'low' },
-		{ name: 'nothing from 10,000', remaining: 10_000, level: null },
+		{ name: 'low below a quarter of the allowance', remaining: 2_499, level: 'low' },
+		{ name: 'nothing from a quarter of the allowance', remaining: 2_500, level: null },
 	] )( '$name', ( { remaining, level } ) => {
-		expect( getSiteCreditsLevel( remaining ) ).toBe( level );
+		const status = parseLiveCreditsStatus(
+			planSnapshot( remaining, { credits_limit: 10_000, credits_used: 10_000 - remaining } ),
+			BLOG_ID,
+			'en'
+		);
+		expect( status?.plan === 'paid' && getSiteCreditsLevel( status ) ).toBe( level );
 	} );
 } );
 
@@ -201,6 +209,7 @@ describe( 'useAiCredits', () => {
 	beforeEach( () => {
 		vi.clearAllMocks();
 		vi.mocked( getSessionId ).mockReturnValue( SESSION_ID );
+		mockUseLocale.mockReturnValue( 'en' );
 		fetchMock = vi.fn();
 		window.fetch = fetchMock;
 		window.imageStudioData = { blogId: BLOG_ID, siteType: 'simple' };
@@ -242,6 +251,7 @@ describe( 'useAiCredits', () => {
 					dismissible: false,
 					onDismiss: expect.any( Function ),
 					action: upgradeAction,
+					secondaryAction: addCreditsAction,
 				},
 				isLimitReached: true,
 				isLoading: false,
@@ -258,7 +268,16 @@ describe( 'useAiCredits', () => {
 		expect( trackImageStudioUpgradeNoticeClick ).toHaveBeenCalledWith( {
 			mode: ImageStudioMode.Edit,
 			trigger: 'open',
+			ctaPosition: 'primary',
 			...noticeCredits( 'zero', 0 ),
+		} );
+		result.current.notice?.secondaryAction?.onClick?.();
+		expect( trackImageStudioUpgradeNoticeClick ).toHaveBeenLastCalledWith( {
+			mode: ImageStudioMode.Edit,
+			trigger: 'open',
+			ctaPosition: 'secondary',
+			...noticeCredits( 'zero', 0 ),
+			ctaType: 'top_up',
 		} );
 
 		let canSubmit = true;
@@ -286,7 +305,16 @@ describe( 'useAiCredits', () => {
 		expect( trackImageStudioUpgradeNoticeClick ).toHaveBeenCalledWith( {
 			mode: ImageStudioMode.Edit,
 			trigger: 'popover',
+			ctaPosition: 'primary',
 			...noticeCredits( 'zero', 0 ),
+		} );
+		result.current.meter?.secondaryAction?.onClick?.();
+		expect( trackImageStudioUpgradeNoticeClick ).toHaveBeenLastCalledWith( {
+			mode: ImageStudioMode.Edit,
+			trigger: 'popover',
+			ctaPosition: 'secondary',
+			...noticeCredits( 'zero', 0 ),
+			ctaType: 'top_up',
 		} );
 	} );
 
@@ -300,6 +328,7 @@ describe( 'useAiCredits', () => {
 		expect( trackImageStudioUpgradeNoticeClick ).toHaveBeenCalledWith( {
 			mode: ImageStudioMode.Generate,
 			trigger: 'popover',
+			ctaPosition: 'primary',
 			meter: 'site_credits',
 			state: 'ok',
 			planTier: 'premium',
@@ -336,6 +365,22 @@ describe( 'useAiCredits', () => {
 			trigger: 'open',
 			...noticeCredits( 'low', 6_000 ),
 		} );
+	} );
+
+	it( 'shows the reset date in the new language when the language changes, without asking again', async () => {
+		respondWith( {
+			ai_credits: planSnapshot( 30_000, { resets_at: '2027-01-05T00:00:00Z' } ),
+			...PLAN_BUYER,
+		} );
+		const { result, rerender } = renderCredits();
+		await waitFor( () => expect( result.current.meter ).toBeDefined() );
+		expect( result.current.meter?.status.pools[ 0 ].dateLabel ).toBe( 'Resets Jan 5 (UTC)' );
+
+		mockUseLocale.mockReturnValue( 'ja' );
+		rerender( { mode: ImageStudioMode.Generate, authProvider } );
+
+		expect( result.current.meter?.status.pools[ 0 ].dateLabel ).toBe( 'Resets 1月5日 (UTC)' );
+		expect( fetchMock ).toHaveBeenCalledTimes( 1 );
 	} );
 
 	it( 'uses the singular for the last credit', async () => {
@@ -518,6 +563,7 @@ describe( 'useAiCredits', () => {
 		expect( trackImageStudioUpgradeNoticeClick ).toHaveBeenCalledWith( {
 			mode: ImageStudioMode.Edit,
 			trigger: 'open',
+			ctaPosition: 'primary',
 			...credits,
 		} );
 
@@ -525,6 +571,7 @@ describe( 'useAiCredits', () => {
 		expect( trackImageStudioUpgradeNoticeClick ).toHaveBeenLastCalledWith( {
 			mode: ImageStudioMode.Edit,
 			trigger: 'popover',
+			ctaPosition: 'primary',
 			...credits,
 		} );
 	} );
@@ -621,6 +668,7 @@ describe( 'useAiCredits', () => {
 			expect( trackImageStudioUpgradeNoticeClick ).toHaveBeenCalledWith( {
 				mode: ImageStudioMode.Edit,
 				trigger: 'open',
+				ctaPosition: 'primary',
 				meter: 'site_credits',
 				state: 'ok',
 				planTier: 'business',
@@ -671,15 +719,26 @@ describe( 'useAiCredits', () => {
 	} );
 
 	describe( 'for people who can’t upgrade the plan', () => {
+		it( 'offers an admin Add credits alone when another account bought the plan', async () => {
+			respondWith( { ai_credits: planSnapshot( 0 ), ...SECOND_ADMIN } );
+			const { result } = renderCredits( ImageStudioMode.Edit );
+			await waitFor( () => expect( result.current.notice ).toBeDefined() );
+
+			expect( result.current.notice?.message ).toBe( 'You’ve used all your site credits.' );
+			expect( result.current.notice?.action ).toEqual( addCreditsAction );
+			expect( result.current.notice?.secondaryAction ).toBeUndefined();
+			expect( result.current.meter?.action ).toEqual( addCreditsAction );
+			expect( result.current.meter?.secondaryAction ).toBeUndefined();
+			expect( result.current.meter?.purchaseHint ).toBeUndefined();
+			expect( trackImageStudioUpgradeNoticeShown ).toHaveBeenCalledWith( {
+				mode: ImageStudioMode.Edit,
+				trigger: 'open',
+				...noticeCredits( 'zero', 0 ),
+				ctaType: 'top_up',
+			} );
+		} );
+
 		it.each( [
-			{
-				who: 'an admin who didn’t buy the plan',
-				flags: SECOND_ADMIN,
-				zero: 'You’ve used all your site credits. Ask the plan owner to upgrade.',
-				low: '6k credits left. Ask the plan owner to upgrade.',
-				purchaseHint: PLAN_OWNER_HINT,
-				ctaType: 'contact_plan_owner',
-			},
 			{
 				who: 'someone who can’t buy',
 				flags: EDITOR,
@@ -727,14 +786,8 @@ describe( 'useAiCredits', () => {
 			}
 		);
 
-		it.each( [
-			{ name: 'sends no flags', flags: {} },
-			{
-				name: 'can’t tell who bought the plan',
-				flags: { can_buy_credits: true, can_upgrade: null },
-			},
-		] )( 'offers neither Upgrade nor guidance when the server $name', async ( { flags } ) => {
-			respondWith( { ai_credits: planSnapshot( 0 ), ...flags } );
+		it( 'offers neither Upgrade nor guidance when the server sends no flags', async () => {
+			respondWith( { ai_credits: planSnapshot( 0 ) } );
 			const { result } = renderCredits();
 			await waitFor( () => expect( result.current.notice ).toBeDefined() );
 
@@ -1032,9 +1085,9 @@ describe( 'useAiCredits', () => {
 		consoleError.mockRestore();
 	} );
 
-	describe( 'while the page says it isn’t in dev mode', () => {
+	describe( 'while the page says the site isn’t metered', () => {
 		beforeEach( () => {
-			window.imageStudioData = { blogId: BLOG_ID, siteType: 'simple', isDevMode: false };
+			window.imageStudioData = { blogId: BLOG_ID, siteType: 'simple', isMetered: false };
 		} );
 
 		it( 'doesn’t ask or hold suggestions back, even before the credentials arrive', async () => {
@@ -1085,7 +1138,7 @@ describe( 'useAiCredits', () => {
 		it( 'keeps the choice it made on opening until it opens again', async () => {
 			respondWith( { ai_credits: planSnapshot( 30_000 ), ...PLAN_BUYER } );
 			const first = renderCredits();
-			window.imageStudioData = { blogId: BLOG_ID, siteType: 'simple', isDevMode: true };
+			window.imageStudioData = { blogId: BLOG_ID, siteType: 'simple', isMetered: true };
 			first.rerender( { mode: ImageStudioMode.Generate, authProvider } );
 			await act( async () => {} );
 			expect( fetchMock ).not.toHaveBeenCalled();
@@ -1099,18 +1152,15 @@ describe( 'useAiCredits', () => {
 	} );
 
 	it.each( [
-		[ 'doesn’t ask outside dev mode', { isDevMode: false }, 0 ],
+		[ 'doesn’t ask when the page says the site isn’t metered', { isMetered: false }, 0 ],
 		[
-			'doesn’t ask outside dev mode, even for an Automattician',
-			{ isDevMode: false, isA11n: true },
+			'doesn’t ask when the site isn’t metered, even for an Automattician',
+			{ isMetered: false, isA11n: true },
 			0,
 		],
+		[ 'asks when the page says the site is metered', { isMetered: true }, 1 ],
+		[ 'asks outside dev mode', { isDevMode: false }, 1 ],
 		[ 'asks in dev mode', { isDevMode: true }, 1 ],
-		[
-			'asks in dev mode for someone who isn’t an Automattician',
-			{ isDevMode: true, isA11n: false },
-			1,
-		],
 		[ 'asks when the page leaves the flag out', {}, 1 ],
 	] )( '%s', async ( _name, flags, requests ) => {
 		window.imageStudioData = { blogId: BLOG_ID, siteType: 'simple', ...flags };
@@ -1137,6 +1187,97 @@ describe( 'useAiCredits', () => {
 		const { result } = renderCredits();
 
 		expect( fetchMock ).not.toHaveBeenCalled();
+		expect( stateOf( result ) ).toEqual( NOTHING );
+	} );
+
+	it( 'tries again after a 5xx, and shows the meter when the retry works', async () => {
+		vi.useFakeTimers();
+		fetchMock
+			.mockResolvedValueOnce( { ok: false, status: 503, json: async () => ( {} ) } )
+			.mockResolvedValueOnce( {
+				ok: true,
+				json: async () => ( { ai_credits: planSnapshot( 30_000 ), ...PLAN_BUYER } ),
+			} );
+
+		const { result } = renderCredits();
+		await act( async () => {} );
+		expect( fetchMock ).toHaveBeenCalledTimes( 1 );
+		expect( result.current.meter ).toBeUndefined();
+
+		await act( async () => {
+			vi.advanceTimersByTime( 2000 );
+		} );
+
+		expect( fetchMock ).toHaveBeenCalledTimes( 2 );
+		expect( result.current.meter ).toEqual( meterAt( 75 ) );
+	} );
+
+	it( 'drops a pending retry when another check starts', async () => {
+		vi.useFakeTimers();
+		fetchMock
+			.mockResolvedValueOnce( { ok: false, status: 503, json: async () => ( {} ) } )
+			.mockResolvedValueOnce( {
+				ok: true,
+				json: async () => ( { ai_credits: planSnapshot( 30_000 ), ...PLAN_BUYER } ),
+			} );
+
+		const { result } = renderCredits();
+		await act( async () => {} );
+		await act( async () => {
+			window.dispatchEvent( new Event( 'focus' ) );
+		} );
+		expect( fetchMock ).toHaveBeenCalledTimes( 2 );
+		expect( result.current.meter ).toEqual( meterAt( 75 ) );
+
+		await act( async () => {
+			vi.advanceTimersByTime( 60000 );
+		} );
+
+		expect( fetchMock ).toHaveBeenCalledTimes( 2 );
+	} );
+
+	it( 'drops a pending retry when the modal closes', async () => {
+		vi.useFakeTimers();
+		fetchMock.mockResolvedValue( { ok: false, status: 503, json: async () => ( {} ) } );
+
+		const { unmount } = renderCredits();
+		await act( async () => {} );
+		unmount();
+		await act( async () => {
+			vi.advanceTimersByTime( 60000 );
+		} );
+
+		expect( fetchMock ).toHaveBeenCalledTimes( 1 );
+	} );
+
+	it( 'tries again after a network error, a limited number of times', async () => {
+		vi.useFakeTimers();
+		const consoleError = vi.spyOn( console, 'error' ).mockImplementation( () => {} );
+		fetchMock.mockRejectedValue( new Error( 'offline' ) );
+
+		renderCredits();
+		await act( async () => {} );
+		for ( const delay of [ 2000, 5000, 15000, 60000 ] ) {
+			await act( async () => {
+				vi.advanceTimersByTime( delay );
+			} );
+		}
+
+		expect( fetchMock ).toHaveBeenCalledTimes( 4 );
+		consoleError.mockRestore();
+	} );
+
+	it( 'stays silent and doesn’t try again after a 404', async () => {
+		vi.useFakeTimers();
+		fetchMock.mockResolvedValue( { ok: false, status: 404, json: async () => ( {} ) } );
+
+		const { result } = renderCredits();
+		await act( async () => {} );
+		await act( async () => {
+			vi.advanceTimersByTime( 60000 );
+		} );
+
+		expect( fetchMock ).toHaveBeenCalledTimes( 1 );
 		expect( stateOf( result ) ).toEqual( NOTHING );
 	} );
 
@@ -1520,8 +1661,8 @@ describe( 'useAiCredits', () => {
 				auth: authProvider,
 			},
 			{
-				name: 'the page isn’t in dev mode',
-				data: { blogId: BLOG_ID, siteType: 'simple', isDevMode: false },
+				name: 'the page says the site isn’t metered',
+				data: { blogId: BLOG_ID, siteType: 'simple', isMetered: false },
 				auth: authProvider,
 			},
 			{

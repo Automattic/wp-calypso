@@ -1,7 +1,8 @@
 /**
- * @jest-environment jsdom
+ * @vitest-environment jsdom
  */
 
+import { type Mock, vi } from 'vitest';
 import type * as BilmurSpaModule from '../module';
 
 const ONE_WEEK = 1000 * 60 * 60 * 24 * 7;
@@ -10,7 +11,7 @@ let mockFeatures: string[];
 let mockBeaconOrigin: string;
 let mockModuleUrl: string;
 
-jest.mock( '@automattic/calypso-config', () => {
+vi.mock( '@automattic/calypso-config', () => {
 	const config = ( key: string ) => ( key === 'bilmur_spa_url' ? mockModuleUrl : mockBeaconOrigin );
 	config.isEnabled = ( feature: string ) => mockFeatures.includes( feature );
 	return { __esModule: true, default: config };
@@ -18,15 +19,15 @@ jest.mock( '@automattic/calypso-config', () => {
 
 describe( 'bilmur-spa module', () => {
 	let lib: typeof BilmurSpaModule;
-	let module: { init: jest.Mock };
-	let importModule: jest.Mock;
+	let module: { init: Mock; setRouteRegion: Mock };
+	let importModule: Mock;
 
 	beforeEach( async () => {
 		// The library keeps its state at the module level.
-		jest.resetModules();
+		vi.resetModules();
 		lib = await import( '../module' );
-		module = { init: jest.fn() };
-		importModule = jest.fn().mockResolvedValue( module );
+		module = { init: vi.fn(), setRouteRegion: vi.fn() };
+		importModule = vi.fn().mockResolvedValue( module );
 		mockFeatures = [ 'bilmur-spa' ];
 		mockBeaconOrigin = '';
 		mockModuleUrl = 'https://example.com/bilmur-spa.min.js';
@@ -34,16 +35,18 @@ describe( 'bilmur-spa module', () => {
 	} );
 
 	afterEach( () => {
-		jest.useRealTimers();
+		vi.useRealTimers();
 		document.head.innerHTML = '';
 	} );
 
-	it( 'imports the module with a weekly cache buster and initializes it', async () => {
-		jest.useFakeTimers().setSystemTime( 3 * ONE_WEEK + 1000 );
+	it( 'imports the module with manual and weekly cache busters and initializes it', async () => {
+		vi.useFakeTimers().setSystemTime( 3 * ONE_WEEK + 1000 );
 
 		await lib.loadBilmurSpa( importModule );
 
-		expect( importModule ).toHaveBeenCalledWith( 'https://example.com/bilmur-spa.min.js?w=3' );
+		expect( importModule ).toHaveBeenCalledWith(
+			expect.stringMatching( /^https:\/\/example\.com\/bilmur-spa\.min\.js\?i=\d+&w=3$/ )
+		);
 		expect( module.init ).toHaveBeenCalledWith( { beaconOrigin: undefined } );
 	} );
 
@@ -53,7 +56,7 @@ describe( 'bilmur-spa module', () => {
 		await lib.loadBilmurSpa( importModule );
 
 		expect( importModule ).toHaveBeenCalledWith(
-			expect.stringContaining( `${ window.location.origin }/wp-content/js/bilmur-spa.min.js?w=` )
+			expect.stringContaining( `${ window.location.origin }/wp-content/js/bilmur-spa.min.js?i=` )
 		);
 	} );
 
@@ -79,6 +82,19 @@ describe( 'bilmur-spa module', () => {
 		await lib.loadBilmurSpa( importModule );
 
 		expect( module.init ).toHaveBeenCalledWith( { beaconOrigin: window.location.origin } );
+	} );
+
+	it( 'passes on a route region that was set before the module loaded, and every one after', async () => {
+		const [ before, after ] = [
+			document.createElement( 'main' ),
+			document.createElement( 'main' ),
+		];
+
+		lib.setRouteRegion( before );
+		await lib.loadBilmurSpa( importModule );
+		lib.setRouteRegion( after );
+
+		expect( module.setRouteRegion.mock.calls ).toEqual( [ [ before ], [ after ] ] );
 	} );
 
 	it( 'leaves the app alone when the module fails to load', async () => {

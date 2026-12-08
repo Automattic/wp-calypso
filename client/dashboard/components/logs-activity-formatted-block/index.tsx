@@ -9,12 +9,13 @@
  * 		'Updated ',
  * 		{ type: 'post', text: 'Hello World', siteId: 123, postId: 456 },
  * 	],
- * 	meta: { activity: 'activity-log', intent: 'view' },
+ * 	meta: { activity: 'activity-log', intent: 'view', adminUrl: 'https://example.com/wp-admin/' },
  * });
- * // Renders: Updated <a href="/reader/blogs/123/posts/456">Hello World</a>
+ * // Renders: Updated <a href="https://example.com/wp-admin/post.php?post=456&action=edit">Hello World</a>
  */
-import { ExternalLink } from '@wordpress/components';
-import { Fragment, type MouseEvent, type ReactNode } from 'react';
+import { Link as UILink } from '@wordpress/ui';
+import { addQueryArgs } from '@wordpress/url';
+import { createContext, Fragment, useContext, type MouseEvent, type ReactNode } from 'react';
 import isA8CForAgencies from '../../../lib/a8c-for-agencies/is-a8c-for-agencies';
 import isJetpackCloud from '../../../lib/jetpack/is-jetpack-cloud';
 import { isDashboardBackport } from '../../utils/is-dashboard-backport';
@@ -47,6 +48,12 @@ const isWordPressDotComUrl = ( url?: string | null ) =>
 
 const getWpcomHref = ( url: string ) => ( url.startsWith( '/' ) ? wpcomLink( url ) : url );
 
+const getAdminHref = (
+	adminUrl: string | undefined,
+	path: string,
+	args?: Record< string, string | number >
+) => ( adminUrl ? addQueryArgs( `${ adminUrl.replace( /\/?$/, '/' ) }${ path }`, args ) : null );
+
 const Link: BlockRenderer = ( { content, children, onClick, meta } ) => {
 	const { url, activity, section, intent } = content;
 
@@ -59,7 +66,8 @@ const Link: BlockRenderer = ( { content, children, onClick, meta } ) => {
 	}
 
 	return (
-		<ExternalLink
+		<UILink
+			openInNewTab
 			href={ getWpcomHref( url ) }
 			onClick={ onClick }
 			data-activity={ activity ?? meta.activity }
@@ -67,7 +75,7 @@ const Link: BlockRenderer = ( { content, children, onClick, meta } ) => {
 			data-intent={ intent ?? meta.intent }
 		>
 			{ children }
-		</ExternalLink>
+		</UILink>
 	);
 };
 
@@ -77,70 +85,97 @@ const FilePath = ( { children }: { children: ReactNode } ) => (
 	</div>
 );
 
-const Post: BlockRenderer = ( { content, children, onClick } ) => {
+const Post: BlockRenderer = ( { content, children, onClick, meta } ) => {
 	if ( isJetpackCloud() || isA8CForAgencies() ) {
 		return <Fragment>{ children }</Fragment>;
 	}
 
-	const { siteId, postId, isTrashed } = content;
+	const { postId } = content;
+	const href = postId
+		? getAdminHref( meta.adminUrl, 'post.php', { post: postId, action: 'edit' } )
+		: null;
 
-	if ( ! siteId ) {
+	if ( ! href ) {
 		return <Fragment>{ children }</Fragment>;
 	}
 
-	const href = isTrashed
-		? `/posts/${ siteId }/trash`
-		: `/reader/blogs/${ siteId }/posts/${ postId }`;
-
 	return (
-		<a href={ wpcomLink( href ) } onClick={ onClick }>
+		<UILink openInNewTab href={ href } onClick={ onClick }>
 			{ children }
-		</a>
+		</UILink>
 	);
 };
 
-const Comment: BlockRenderer = ( { content, children, onClick } ) => {
+const Media: BlockRenderer = ( { content, children, onClick, meta } ) => {
 	if ( isJetpackCloud() || isA8CForAgencies() ) {
 		return <Fragment>{ children }</Fragment>;
 	}
 
-	const { siteId, postId, commentId } = content;
+	const { mediaId, activity, intent, section } = content;
+	const href = mediaId ? getAdminHref( meta.adminUrl, 'upload.php', { item: mediaId } ) : null;
 
-	if ( ! siteId || ! postId || ! commentId ) {
+	if ( ! href ) {
 		return <Fragment>{ children }</Fragment>;
 	}
 
 	return (
-		<a
-			href={ wpcomLink( `/reader/blogs/${ siteId }/posts/${ postId }#comment-${ commentId }` ) }
+		<UILink
+			openInNewTab
+			href={ href }
 			onClick={ onClick }
+			data-activity={ activity ?? meta.activity }
+			data-section={ section ?? meta.section ?? 'media' }
+			data-intent={ intent ?? meta.intent ?? 'edit' }
 		>
 			{ children }
-		</a>
+		</UILink>
+	);
+};
+
+const Comment: BlockRenderer = ( { content, children, onClick, meta } ) => {
+	if ( isJetpackCloud() || isA8CForAgencies() ) {
+		return <Fragment>{ children }</Fragment>;
+	}
+
+	const { commentId } = content;
+	const href = commentId
+		? getAdminHref( meta.adminUrl, 'comment.php', { action: 'editcomment', c: commentId } )
+		: null;
+
+	if ( ! href ) {
+		return <Fragment>{ children }</Fragment>;
+	}
+
+	return (
+		<UILink openInNewTab href={ href } onClick={ onClick }>
+			{ children }
+		</UILink>
 	);
 };
 
 const Person: BlockRenderer = ( { content, children, onClick, meta } ) => {
 	if ( isJetpackCloud() || isA8CForAgencies() ) {
-		return <strong>{ children }</strong>;
+		return <Fragment>{ children }</Fragment>;
 	}
 
-	const { siteId, name, activity, intent, section } = content;
+	const { userId, activity, intent, section } = content;
+	const href = userId ? getAdminHref( meta.adminUrl, 'user-edit.php', { user_id: userId } ) : null;
 
-	if ( ! siteId || ! name ) {
-		return <strong>{ children }</strong>;
+	if ( ! href ) {
+		return <Fragment>{ children }</Fragment>;
 	}
 
 	return (
-		<a
-			href={ wpcomLink( `/people/edit/${ siteId }/${ name }` ) }
+		<UILink
+			openInNewTab
+			href={ href }
 			onClick={ onClick }
 			data-activity={ activity ?? meta.activity }
 			data-section={ section ?? meta.section ?? 'users' }
 			data-intent={ intent ?? meta.intent ?? 'edit' }
 		>
-			<strong>{ children }</strong>
-		</a>
+			{ children }
+		</UILink>
 	);
 };
 
@@ -149,19 +184,16 @@ const Plugin: BlockRenderer = ( { content, children, onClick, meta } ) => {
 		return <Fragment>{ children }</Fragment>;
 	}
 
-	const { siteSlug, pluginSlug, activity, section, intent } = content;
+	const { pluginSlug, activity, section, intent } = content;
+	const href = pluginSlug ? getAdminHref( meta.adminUrl, 'plugins.php', { s: pluginSlug } ) : null;
 
-	if ( ! siteSlug || ! pluginSlug ) {
+	if ( ! href ) {
 		return <Fragment>{ children }</Fragment>;
 	}
 
-	const url = `/plugins/${ pluginSlug }/${ siteSlug }`;
-	const isBackport = isDashboardBackport();
-	const href = isBackport ? url : wpcomLink( url );
-	const Component = isBackport ? 'a' : ExternalLink;
-
 	return (
-		<Component
+		<UILink
+			openInNewTab
 			href={ href }
 			onClick={ onClick }
 			data-activity={ activity ?? meta.activity }
@@ -169,57 +201,55 @@ const Plugin: BlockRenderer = ( { content, children, onClick, meta } ) => {
 			data-intent={ intent ?? meta.intent ?? 'view' }
 		>
 			{ children }
-		</Component>
+		</UILink>
 	);
 };
 
 const Theme: BlockRenderer = ( { content, children, onClick, meta } ) => {
-	const { themeUri, themeSlug, siteSlug, activity, intent, section } = content;
-
-	if ( ! themeUri ) {
+	if ( isJetpackCloud() || isA8CForAgencies() ) {
 		return <Fragment>{ children }</Fragment>;
 	}
 
-	if ( /wordpress\.com/.test( themeUri ) ) {
-		if ( isJetpackCloud() || isA8CForAgencies() ) {
-			return <Fragment>{ children }</Fragment>;
-		}
+	const { themeSlug, activity, intent, section } = content;
+	const href = themeSlug ? getAdminHref( meta.adminUrl, 'themes.php', { theme: themeSlug } ) : null;
 
-		if ( ! themeSlug || ! siteSlug ) {
-			return <Fragment>{ children }</Fragment>;
-		}
-
-		return (
-			<a
-				href={ wpcomLink( `/theme/${ themeSlug }/${ siteSlug }` ) }
-				onClick={ onClick }
-				data-activity={ activity ?? meta.activity }
-				data-section={ section ?? meta.section ?? 'themes' }
-				data-intent={ intent ?? meta.intent ?? 'view' }
-			>
-				{ children }
-			</a>
-		);
+	if ( ! href ) {
+		return <Fragment>{ children }</Fragment>;
 	}
 
 	return (
-		<a
-			href={ themeUri }
-			target="_blank"
-			rel="noopener noreferrer"
+		<UILink
+			openInNewTab
+			href={ href }
 			onClick={ onClick }
 			data-activity={ activity ?? meta.activity }
 			data-section={ section ?? meta.section ?? 'themes' }
 			data-intent={ intent ?? meta.intent ?? 'view' }
 		>
 			{ children }
-		</a>
+		</UILink>
 	);
 };
 
-const Backup: BlockRenderer = ( { content, children, onClick, meta } ) => {
-	const { url, siteSlug, activity, intent, section } = content;
+// Outside the dashboard app itself, backup ranges keep opening the Backup page.
+const isInDashboardApp = () =>
+	! isDashboardBackport() && ! isJetpackCloud() && ! isA8CForAgencies();
 
+/**
+ * Whether backup ranges open the backup's details. The dashboard provides it from its `AppConfig`;
+ * classic Calypso also renders these blocks, so this module must not import the dashboard app.
+ */
+export const BackupDetailsLinksContext = createContext( false );
+
+// A component rather than a plain renderer, because renderers are called as functions and can't use hooks.
+function BackupBlock( { content, children, onClick, meta }: Parameters< BlockRenderer >[ 0 ] ) {
+	const backupDetailsLinks = useContext( BackupDetailsLinksContext );
+	const { url, siteSlug, rewindId, activity, intent, section } = content;
+
+	const backupDetailsPath =
+		! url && siteSlug && rewindId && backupDetailsLinks && isInDashboardApp()
+			? `/sites/${ siteSlug }/backups/${ rewindId }`
+			: null;
 	const href = url ?? ( siteSlug ? `/backup/${ siteSlug }` : null );
 
 	if ( ! href ) {
@@ -227,17 +257,19 @@ const Backup: BlockRenderer = ( { content, children, onClick, meta } ) => {
 	}
 
 	return (
-		<a
-			href={ getWpcomHref( href ) }
+		<UILink
+			href={ backupDetailsPath ?? getWpcomHref( href ) }
 			onClick={ onClick }
 			data-activity={ activity ?? meta.activity }
 			data-section={ section ?? meta.section ?? 'backups' }
 			data-intent={ intent ?? meta.intent ?? 'view' }
 		>
 			{ children }
-		</a>
+		</UILink>
 	);
-};
+}
+
+const Backup: BlockRenderer = ( args ) => <BackupBlock { ...args } />;
 
 const blockTypeMapping: Record< string, BlockRenderer > = {
 	b: ( { children } ) => <Strong>{ children }</Strong>,
@@ -249,6 +281,7 @@ const blockTypeMapping: Record< string, BlockRenderer > = {
 	link: Link,
 	filepath: ( { children } ) => <FilePath>{ children }</FilePath>,
 	post: Post,
+	media: Media,
 	comment: Comment,
 	person: Person,
 	plugin: Plugin,

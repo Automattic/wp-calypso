@@ -1,11 +1,11 @@
 /**
- * @jest-environment jsdom
+ * @vitest-environment jsdom
  */
 import { SITE_MIGRATION_FLOW } from '@automattic/onboarding';
 import { waitFor } from '@testing-library/react';
 import React, { useEffect, useState } from 'react';
 import { MemoryRouter, useNavigate } from 'react-router';
-import { HOW_TO_MIGRATE_OPTIONS } from 'calypso/landing/stepper/constants';
+import { type Mock, vi } from 'vitest';
 import { STEPS } from 'calypso/landing/stepper/declarative-flow/internals/steps';
 import { ProcessingResult } from 'calypso/landing/stepper/declarative-flow/internals/steps-repository/processing-step/constants';
 import { renderWithProvider } from 'calypso/test-helpers/testing-library';
@@ -15,7 +15,7 @@ import type { StepperStep } from 'calypso/landing/stepper/declarative-flow/inter
 const SITE_ID = 123;
 const SITE_SLUG = 'ecom-example.wordpress.com';
 
-jest.mock( 'calypso/landing/stepper/hooks/use-site-data', () => ( {
+vi.mock( 'calypso/landing/stepper/hooks/use-site-data', () => ( {
 	useSiteData: () => ( {
 		site: null,
 		siteId: SITE_ID,
@@ -24,9 +24,9 @@ jest.mock( 'calypso/landing/stepper/hooks/use-site-data', () => ( {
 	} ),
 } ) );
 
-jest.mock( 'calypso/data/segmentaton-survey', () => ( {
-	anonIdCache: { store: jest.fn(), get: jest.fn(), clear: jest.fn(), pop: jest.fn() },
-	useCachedAnswers: () => ( { clearAnswers: jest.fn() } ),
+vi.mock( 'calypso/data/segmentaton-survey', () => ( {
+	anonIdCache: { store: vi.fn(), get: vi.fn(), clear: vi.fn(), pop: vi.fn() },
+	useCachedAnswers: () => ( { clearAnswers: vi.fn() } ),
 } ) );
 
 /**
@@ -62,7 +62,7 @@ describe( 'Entrepreneur Flow', () => {
 
 	beforeAll( () => {
 		Object.defineProperty( window, 'location', {
-			value: { ...originalLocation, assign: jest.fn(), replace: jest.fn() },
+			value: { ...originalLocation, assign: vi.fn(), replace: vi.fn() },
 			writable: true,
 			configurable: true,
 		} );
@@ -77,10 +77,10 @@ describe( 'Entrepreneur Flow', () => {
 	} );
 
 	beforeEach( () => {
-		jest.clearAllMocks();
+		vi.clearAllMocks();
 	} );
 
-	it( 'sends a migrating user to the site-migration upgrade step for the trial site once WooCommerce is installed', async () => {
+	it( 'sends a migrating user to the start of the site-migration flow with the trial site once WooCommerce is installed', async () => {
 		renderWithProvider(
 			<MemoryRouter initialEntries={ [ `/${ entrepreneurFlow.name }/start` ] }>
 				<SurveyThenProcessing />
@@ -93,19 +93,17 @@ describe( 'Entrepreneur Flow', () => {
 		} );
 
 		const destination = new URL(
-			( window.location.assign as jest.Mock ).mock.calls[ 0 ][ 0 ],
+			( window.location.assign as Mock ).mock.calls[ 0 ][ 0 ],
 			'https://wordpress.com'
 		);
 
 		expect( destination.pathname ).toBe(
-			`/setup/${ SITE_MIGRATION_FLOW }/${ STEPS.SITE_MIGRATION_UPGRADE_PLAN.slug }`
+			`/setup/${ SITE_MIGRATION_FLOW }/${ STEPS.SITE_MIGRATION_IDENTIFY.slug }`
 		);
-		expect( destination.pathname ).not.toContain( STEPS.SITE_CREATION_STEP.slug );
 		expect( Object.fromEntries( destination.searchParams ) ).toEqual( {
 			siteSlug: SITE_SLUG,
 			siteId: String( SITE_ID ),
 			ref: 'entrepreneur-signup',
-			how: HOW_TO_MIGRATE_OPTIONS.DO_IT_FOR_ME,
 		} );
 	} );
 } );

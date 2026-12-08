@@ -1,5 +1,5 @@
 /**
- * @jest-environment jsdom
+ * @vitest-environment jsdom
  */
 /* eslint-disable react/no-danger -- the point of these tests is to feed the component raw post markup. */
 import { render, waitFor } from '@testing-library/react';
@@ -662,6 +662,48 @@ describe( 'EmbedContainer', () => {
 			expect( JSON.parse( galleriesAtInit[ 0 ] ) ).toEqual( [ { caption: '' } ] );
 			// The slideshow after it still got sanitized, and the trigger still ran.
 			expect( JSON.parse( galleriesAtInit[ 1 ] )[ 0 ].caption ).toBe( 'A harbour' );
+		} );
+	} );
+
+	describe( 'carousels', () => {
+		const renderCarousel = async ( block, slides ) => {
+			const container = renderContent(
+				`<div class="${ block }"><div class="swiper-wrapper">${ slides }</div></div>`
+			);
+			await waitFor( () => expect( container.querySelector( '.carousel-slide' ) ).not.toBeNull() );
+			return container.querySelectorAll( '.carousel-slide' );
+		};
+
+		it( 'renders each slide with its content', async () => {
+			const slides = await renderCarousel(
+				'wp-block-jetpack-slideshow',
+				'<li class="wp-block-jetpack-slideshow_slide"><figure>' +
+					'<img src="https://example.com/1.jpg" alt="Harbour"><figcaption>The harbour</figcaption>' +
+					'</figure></li>' +
+					'<li class="wp-block-jetpack-slideshow_slide"><figure>' +
+					'<img src="https://example.com/2.jpg" alt="Beach"></figure></li>'
+			);
+
+			expect( slides ).toHaveLength( 2 );
+			expect( slides[ 0 ].className ).toBe( 'carousel-slide wp-block-jetpack-slideshow_slide' );
+			expect( slides[ 0 ].querySelector( 'img' ).getAttribute( 'src' ) ).toBe(
+				'https://example.com/1.jpg'
+			);
+			expect( slides[ 0 ].querySelector( 'figcaption' ).textContent ).toBe( 'The harbour' );
+			expect( slides[ 1 ].querySelector( 'img' ).getAttribute( 'alt' ) ).toBe( 'Beach' );
+		} );
+
+		// The contents of a raw-text element are a text node, which innerHTML serializes without
+		// escaping: a slide rebuilt from that string would turn the text into live elements.
+		it.each( [
+			[ 'wp-block-jetpack-slideshow', 'xmp' ],
+			[ 'wp-block-newspack-blocks-carousel', 'noembed' ],
+		] )( 'keeps the text of a %s slide that is a <%s> as text', async ( block, tag ) => {
+			const markup = '<img src="x" onerror="window.__xss = 1">';
+			const [ slide ] = await renderCarousel( block, `<${ tag }>${ markup }</${ tag }>` );
+
+			expect( slide.querySelector( 'img' ) ).toBeNull();
+			expect( slide.textContent ).toBe( markup );
 		} );
 	} );
 } );

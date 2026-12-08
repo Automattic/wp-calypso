@@ -4,14 +4,15 @@
 
 import { screen, waitFor } from '@testing-library/react';
 import nock from 'nock';
-import { mockPreferences, renderRoute } from '../../../test-utils/render-route';
-import '../../../../../sites/critical-error';
-import '../../../../../sites/difm-lite-in-progress';
-import '../../../../../sites/migration-overview';
+import { onTestFinished, vi } from 'vitest';
+import { mockMediaStorage, mockPreferences, renderRoute } from '../../../test-utils/render-route';
+import '../critical-error';
+import '../site-building-in-progress';
+import '../migration-overview';
 import '..';
-import '../../../../../sites/site';
-import '../../../../../sites/site/error';
-import '../../../../../sites/trial-ended';
+import '../layout';
+import '../error';
+import '../trial-ended';
 import type { Site, User } from '@automattic/api-core';
 
 const user = { ID: 1, site_count: 1 } as User;
@@ -39,15 +40,40 @@ function mockSite( mockedSite: Site ) {
 		.reply( 200, mockedSite );
 }
 
+function renderWithPermissionError( viewer: User = user ) {
+	const onCaughtError = vi.fn();
+	// The router always warns about a route that threw, except in production.
+	const routerWarning = vi.spyOn( console, 'warn' ).mockImplementation( () => {} );
+	onTestFinished( () => routerWarning.mockRestore() );
+
+	renderRoute( `/sites/${ site.slug }`, { user: viewer, onCaughtError } );
+
+	return { onCaughtError, routerWarning };
+}
+
+function expectOnlyPermissionError( {
+	onCaughtError,
+	routerWarning,
+}: ReturnType< typeof renderWithPermissionError > ) {
+	expect( onCaughtError ).toHaveBeenCalledExactlyOnceWith(
+		expect.objectContaining( { name: 'SitePermissionError' } ),
+		expect.anything()
+	);
+	expect( routerWarning ).toHaveBeenCalledExactlyOnceWith(
+		expect.stringContaining( 'Error in route match: /sites/$siteSlug' )
+	);
+}
+
 describe( '/sites/$siteSlug', () => {
 	beforeEach( () => {
 		mockPreferences();
+		mockMediaStorage( site );
 	} );
 
 	test( 'renders', async () => {
 		mockSite( site );
 
-		await renderRoute( `/sites/${ site.slug }`, { user } );
+		renderRoute( `/sites/${ site.slug }`, { user } );
 
 		expect( await screen.findByRole( 'heading', { name: 'Test Site' } ) ).toBeVisible();
 	} );
@@ -55,7 +81,7 @@ describe( '/sites/$siteSlug', () => {
 	test( 'shows the not found page when the user is not a member of the site', async () => {
 		mockSite( { ...site, capabilities: undefined } as unknown as Site );
 
-		await renderRoute( `/sites/${ site.slug }`, { user } );
+		renderRoute( `/sites/${ site.slug }`, { user } );
 
 		expect( await screen.findByRole( 'heading', { name: '404 Not Found' } ) ).toBeVisible();
 	} );
@@ -63,9 +89,10 @@ describe( '/sites/$siteSlug', () => {
 	test( 'shows a permission error when the user is a member who can’t manage the site', async () => {
 		mockSite( { ...site, capabilities: { manage_options: false } } as unknown as Site );
 
-		await renderRoute( `/sites/${ site.slug }`, { user } );
+		const errors = renderWithPermissionError();
 
 		expect( await screen.findByText( 'Administrators only' ) ).toBeVisible();
+		expectOnlyPermissionError( errors );
 	} );
 
 	test( 'redirects to /critical-error when the site’s Jetpack has a critical error', async () => {
@@ -75,7 +102,7 @@ describe( '/sites/$siteSlug', () => {
 			options: { jetpack_recovery_mode_status: { recovery_mode_email_last_sent: 100 } },
 		} as unknown as Site );
 
-		const { router } = await renderRoute( `/sites/${ site.slug }`, { user } );
+		const { router } = renderRoute( `/sites/${ site.slug }`, { user } );
 
 		await waitFor( () =>
 			expect( router.state.location.pathname ).toBe( `/sites/${ site.slug }/critical-error` )
@@ -85,7 +112,7 @@ describe( '/sites/$siteSlug', () => {
 	test( 'redirects to /trial-ended when the site’s trial has ended', async () => {
 		mockSite( { ...site, was_hosting_trial: true } as Site );
 
-		const { router } = await renderRoute( `/sites/${ site.slug }`, { user } );
+		const { router } = renderRoute( `/sites/${ site.slug }`, { user } );
 
 		await waitFor( () =>
 			expect( router.state.location.pathname ).toBe( `/sites/${ site.slug }/trial-ended` )
@@ -94,8 +121,16 @@ describe( '/sites/$siteSlug', () => {
 
 	test( 'redirects to /site-building-in-progress while the site is being built for the user', async () => {
 		mockSite( { ...site, options: { is_difm_lite_in_progress: true } } as unknown as Site );
+		nock( 'https://public-api.wordpress.com' )
+			.get( `/wpcom/v2/sites/${ site.ID }/do-it-for-me/website-content` )
+			.query( true )
+			.reply( 200, { is_website_content_submitted: true } );
+		nock( 'https://public-api.wordpress.com' )
+			.get( `/rest/v1.2/sites/${ site.ID }/domains` )
+			.query( true )
+			.reply( 200, { domains: [] } );
 
-		const { router } = await renderRoute( `/sites/${ site.slug }`, { user } );
+		const { router } = renderRoute( `/sites/${ site.slug }`, { user } );
 
 		await waitFor( () =>
 			expect( router.state.location.pathname ).toBe(
@@ -110,7 +145,7 @@ describe( '/sites/$siteSlug', () => {
 			site_migration: { type: 'wordpress', status_v2: 'pending' },
 		} as unknown as Site );
 
-		const { router } = await renderRoute( `/sites/${ site.slug }`, { user } );
+		const { router } = renderRoute( `/sites/${ site.slug }`, { user } );
 
 		await waitFor( () =>
 			expect( router.state.location.pathname ).toBe( `/sites/${ site.slug }/migration-overview` )
@@ -120,7 +155,7 @@ describe( '/sites/$siteSlug', () => {
 	test( 'redirects self-hosted Jetpack sites from other site pages to /sites/$siteSlug', async () => {
 		mockSite( { ...site, jetpack_connection: true } as Site );
 
-		const { router } = await renderRoute( `/sites/${ site.slug }/settings`, { user } );
+		const { router } = renderRoute( `/sites/${ site.slug }/settings`, { user } );
 
 		await waitFor( () => expect( router.state.location.pathname ).toBe( `/sites/${ site.slug }` ) );
 	} );
@@ -136,8 +171,9 @@ describe( '/sites/$siteSlug', () => {
 				.query( true )
 				.reply( 200, { session_id: 'abc123', state: 'capturing' } );
 
-			await renderRoute( `/sites/${ site.slug }?importSessionId=abc123`, { user } );
+			renderRoute( `/sites/${ site.slug }?importSessionId=abc123`, { user } );
 
+			expect( await screen.findByRole( 'heading', { name: 'Test Site' } ) ).toBeVisible();
 			expect( sessionRequest.isDone() ).toBe( true );
 		} );
 
@@ -147,7 +183,7 @@ describe( '/sites/$siteSlug', () => {
 				.query( true )
 				.reply( 403, { code: 'static_site_import_session_forbidden', message: 'Not yours.' } );
 
-			await renderRoute( `/sites/${ site.slug }?importSessionId=abc123`, { user } );
+			renderRoute( `/sites/${ site.slug }?importSessionId=abc123`, { user } );
 
 			expect( await screen.findByRole( 'heading', { name: 'Test Site' } ) ).toBeVisible();
 		} );
@@ -171,7 +207,7 @@ describe( '/sites/$siteSlug', () => {
 			mockSite( ownedSite );
 			mockLatestTransfer().reply( 200, { status: 'active' } );
 
-			await renderRoute( `/sites/${ site.slug }`, { user } );
+			renderRoute( `/sites/${ site.slug }`, { user } );
 
 			expect( await screen.findByRole( 'heading', { name: 'Test Site' } ) ).toBeVisible();
 		} );
@@ -180,7 +216,7 @@ describe( '/sites/$siteSlug', () => {
 			mockSite( ownedSite );
 			mockLatestTransfer().reply( 200, { status: 'completed' } );
 
-			await renderRoute( `/sites/${ site.slug }`, { user } );
+			renderRoute( `/sites/${ site.slug }`, { user } );
 
 			expect( await screen.findByRole( 'heading', { name: 'Test Site' } ) ).toBeVisible();
 		} );
@@ -189,27 +225,31 @@ describe( '/sites/$siteSlug', () => {
 			mockSite( ownedSite );
 			mockLatestTransfer().reply( 200, { status: 'error' } );
 
-			await renderRoute( `/sites/${ site.slug }`, { user } );
+			const errors = renderWithPermissionError();
 
 			expect( await screen.findByText( 'Administrators only' ) ).toBeVisible();
+			expectOnlyPermissionError( errors );
 		} );
 
 		test( 'shows a permission error to the site owner when the transfer can’t be read', async () => {
 			mockSite( ownedSite );
 			mockLatestTransfer().reply( 403, { code: 'unauthorized', message: 'Not allowed.' } );
 
-			await renderRoute( `/sites/${ site.slug }`, { user } );
+			const errors = renderWithPermissionError();
 
 			expect( await screen.findByText( 'Administrators only' ) ).toBeVisible();
+			expectOnlyPermissionError( errors );
 		} );
 
 		test( 'shows a permission error to someone else without asking for the transfer', async () => {
 			mockSite( ownedSite );
 			const transferRequest = mockLatestTransfer().reply( 200, { status: 'active' } );
 
-			await renderRoute( `/sites/${ site.slug }`, { user: { ID: 2 } as User } );
+			const errors = renderWithPermissionError( { ID: 2 } as User );
 
 			expect( await screen.findByText( 'Administrators only' ) ).toBeVisible();
+			expectOnlyPermissionError( errors );
+
 			expect( transferRequest.isDone() ).toBe( false );
 		} );
 	} );

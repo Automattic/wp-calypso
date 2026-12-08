@@ -44,6 +44,11 @@ export const STEPS = {
 		asyncComponent: () => import( './steps-repository/education-student-validation' ),
 	},
 
+	EDUCATION_SITE_PICKER: {
+		slug: 'education-site-picker',
+		asyncComponent: () => import( './steps-repository/education-site-picker' ),
+	},
+
 	STUDENT_PLAN_ELIGIBILITY: {
 		slug: 'student-plan-eligibility',
 		asyncComponent: () => import( './steps-repository/student-plan-eligibility' ),
@@ -254,16 +259,6 @@ export const STEPS = {
 			import( './steps-repository/site-migration-other-platform-detected-import' ),
 	},
 
-	SITE_MIGRATION_HOW_TO_MIGRATE: {
-		slug: 'site-migration-how-to-migrate',
-		asyncComponent: () => import( './steps-repository/site-migration-how-to-migrate' ),
-	},
-
-	SITE_MIGRATION_UPGRADE_PLAN: {
-		slug: 'site-migration-upgrade-plan',
-		asyncComponent: () => import( './steps-repository/site-migration-upgrade-plan' ),
-	},
-
 	SITE_MIGRATION_ALREADY_WPCOM: {
 		slug: 'already-wpcom',
 		asyncComponent: () => import( './steps-repository/site-migration-already-wpcom' ),
@@ -286,6 +281,14 @@ export const STEPS = {
 		asyncComponent: () =>
 			import(
 				/* webpackChunkName: 'async-step-static-site-import-progress' */ './steps-repository/static-site-import-progress'
+			),
+	},
+
+	CONFIDENCE_STEP: {
+		slug: 'confidence-step',
+		asyncComponent: () =>
+			import(
+				/* webpackChunkName: 'async-step-confidence-step' */ './steps-repository/confidence-step'
 			),
 	},
 

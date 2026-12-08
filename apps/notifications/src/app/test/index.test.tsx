@@ -1,9 +1,11 @@
 import { act, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { vi } from 'vitest';
+import { listNotes } from '../../panel/rest-client/wpcom';
 import { store, init as initState } from '../../panel/state';
 import actions from '../../panel/state/actions';
 import NotificationApp from '../index';
+import type { Mock } from 'vitest';
 
 vi.mock( '../../panel/rest-client', () => ( {
 	default: vi.fn( function () {
@@ -101,6 +103,7 @@ describe( 'NotificationApp', () => {
 	beforeEach( () => {
 		initState();
 		commentRequests.length = 0;
+		vi.mocked( listNotes ).mockClear();
 	} );
 
 	it( 'closes the open note when the tab changes', async () => {
@@ -203,6 +206,46 @@ describe( 'NotificationApp', () => {
 		}
 	);
 
+	it( 'leaves typing in a field outside it alone, such as the command palette’s search', async () => {
+		const user = userEvent.setup();
+		store.dispatch(
+			actions.notes.addNotes( [
+				makePendingComment( 802, 'Eve' ),
+				makePendingComment( 801, 'Ben' ),
+			] )
+		);
+		store.dispatch( actions.ui.loadedNotes() );
+		render(
+			<>
+				<input aria-label="Search commands" />
+				<NotificationApp wpcom={ {} } />
+			</>
+		);
+		const search = screen.getByRole( 'textbox', { name: 'Search commands' } );
+		const dispatch = vi.spyOn( store, 'dispatch' );
+
+		// With no note open: the tab letters, `n`, `i` and the list's Down arrow.
+		await user.type( search, 'lucas ni{ArrowDown}' );
+
+		expect( search ).toHaveValue( 'lucas ni' );
+		expect( search ).toHaveFocus();
+		expect( screen.getByRole( 'tab', { name: 'All', selected: true } ) ).toBeVisible();
+		expect( dispatch ).not.toHaveBeenCalledWith( actions.ui.closePanel() );
+		expect( dispatch ).not.toHaveBeenCalledWith( actions.ui.toggleShortcutsPopover() );
+		dispatch.mockRestore();
+
+		// With a note open: its actions, and moving to the next note or back to the list.
+		await user.click( await screen.findByRole( 'button', { name: /^Ben commented/ } ) );
+		const pane = document.querySelector( '.wpnc-app__detail-pane' ) as HTMLElement;
+		await user.clear( search );
+		await user.type( search, 'last jk{ArrowDown}{ArrowRight}' );
+
+		expect( search ).toHaveValue( 'last jk' );
+		expect( commentRequests ).toEqual( [] );
+		expect( pane ).toHaveClass( 'is-open' );
+		expect( pane ).toHaveTextContent( 'Ben’s comment' );
+	} );
+
 	it( 'ignores a click, or Enter, on a closed note’s buttons while it slides out', async () => {
 		const user = userEvent.setup();
 		store.dispatch( actions.notes.addNotes( [ makePendingComment( 801, 'Ben' ) ] ) );
@@ -223,5 +266,70 @@ describe( 'NotificationApp', () => {
 		await user.click( within( pane ).getByRole( 'button', { name: 'Mark comment as spam' } ) );
 
 		expect( commentRequests ).toEqual( [] );
+	} );
+
+	describe( 'Mark N as read', () => {
+		it.each( [
+			[ 'shows', true ],
+			[ 'leaves out', false ],
+		] )( '%s the link under the tabs as the host says', async ( _, isMarkAllAsReadEnabled ) => {
+			store.dispatch( actions.notes.addNotes( [ makeNote( 801, 'First comment' ) ] ) );
+			store.dispatch( actions.ui.loadedNotes() );
+			render( <NotificationApp wpcom={ {} } isMarkAllAsReadEnabled={ isMarkAllAsReadEnabled } /> );
+
+			await screen.findByRole( 'button', { name: 'First comment' } );
+			const link = await screen
+				.findByRole( 'button', { name: 'Mark 1 as read' } )
+				.catch( () => null );
+
+			expect( !! link ).toBe( isMarkAllAsReadEnabled );
+			expect( listNotes ).toHaveBeenCalledTimes( isMarkAllAsReadEnabled ? 1 : 0 );
+		} );
+
+		it.each( [
+			[
+				'l',
+				'switch tabs',
+				() => expect( screen.getByRole( 'tab', { name: 'Likes', selected: true } ) ).toBeVisible(),
+			],
+			[
+				'n',
+				'close the panel',
+				( closePanel: Mock ) => expect( closePanel ).toHaveBeenCalledTimes( 1 ),
+			],
+		] )(
+			'keeps `%s` from acting behind it while it asks first (would %s)',
+			async ( key, _, expectActed ) => {
+				const user = userEvent.setup();
+				const closePanel = vi.fn();
+				const ids = Array.from( { length: 21 }, ( _, index ) => 801 + index );
+				vi.mocked( listNotes ).mockResolvedValueOnce( { notes: ids.map( ( id ) => ( { id } ) ) } );
+				store.dispatch( actions.notes.addNotes( [ makeNote( 801, 'First comment' ) ] ) );
+				store.dispatch( actions.ui.loadedNotes() );
+				render(
+					<NotificationApp
+						wpcom={ {} }
+						isMarkAllAsReadEnabled
+						actionHandlers={ { CLOSE_PANEL: [ closePanel ] } }
+					/>
+				);
+
+				await user.click( await screen.findByRole( 'button', { name: 'Mark 21 as read' } ) );
+				const dialog = screen.getByRole( 'dialog' );
+				await user.keyboard( key );
+
+				// The modal hides the rest of the page from assistive technology.
+				expect(
+					screen.getByRole( 'tab', { name: 'All', selected: true, hidden: true } )
+				).toBeInTheDocument();
+				expect( closePanel ).not.toHaveBeenCalled();
+				expect( dialog ).toBeInTheDocument();
+
+				await user.click( within( dialog ).getByRole( 'button', { name: 'Cancel' } ) );
+				await user.keyboard( key );
+
+				expectActed( closePanel );
+			}
+		);
 	} );
 } );

@@ -11,9 +11,9 @@ import {
 	getDefaultView,
 	recordViewChanges,
 	sanitizeFields,
-} from 'calypso/dashboard/sites/dataviews';
-import { canManageSite } from 'calypso/dashboard/sites/features';
-import { useSiteListQuery } from 'calypso/dashboard/sites/hooks/use-site-list-query';
+} from 'calypso/dashboard/sites/site-list/dataviews';
+import { useSiteListQuery } from 'calypso/dashboard/sites/site-list/hooks/use-site-list-query';
+import { canManageSite } from 'calypso/dashboard/utils/site-permissions';
 import { recordTracksEvent } from 'calypso/lib/analytics/tracks';
 import { useSelector } from 'calypso/state';
 import { getCurrentUserSiteCount } from 'calypso/state/current-user/selectors';

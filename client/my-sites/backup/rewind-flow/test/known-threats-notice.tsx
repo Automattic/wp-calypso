@@ -1,13 +1,17 @@
 /**
- * @jest-environment jsdom
+ * @vitest-environment jsdom
  */
 
-import { screen } from '@testing-library/react';
+import { act, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { speak } from '@wordpress/a11y';
 import nock from 'nock';
 import { useState } from 'react';
+import { applyMiddleware, createStore } from 'redux';
+import { thunk } from 'redux-thunk';
+import { type Mock, vi } from 'vitest';
 import { recordTracksEvent } from 'calypso/state/analytics/actions/record';
+import initialReducer from 'calypso/state/reducer';
 import siteHasFeature from 'calypso/state/selectors/site-has-feature';
 import { renderWithProvider } from 'calypso/test-helpers/testing-library';
 import BackupGranularRestoreFlow from '../granular-restore';
@@ -17,63 +21,74 @@ import KnownThreatsNotice, {
 } from '../known-threats-notice';
 import BackupRestoreFlow from '../restore';
 
-jest.mock( 'calypso/state/selectors/site-has-feature' );
-jest.mock( '@wordpress/a11y', () => ( {
-	...jest.requireActual( '@wordpress/a11y' ),
-	speak: jest.fn(),
+vi.mock( 'calypso/state/selectors/site-has-feature' );
+vi.mock( '@wordpress/a11y', async () => ( {
+	...( await vi.importActual< typeof import( '@wordpress/a11y' ) >( '@wordpress/a11y' ) ),
+	speak: vi.fn(),
 } ) );
-jest.mock( 'calypso/state/analytics/actions/record', () => ( {
-	recordTracksEvent: jest.fn( () => ( { type: 'TEST_NOOP' } ) ),
+vi.mock( 'calypso/state/analytics/actions/record', async ( importOriginal ) => ( {
+	...( await importOriginal< typeof import( 'calypso/state/analytics/actions/record' ) >() ),
+	recordTracksEvent: vi.fn( () => ( { type: 'TEST_NOOP' } ) ),
 } ) );
-jest.mock( 'calypso/state/selectors/get-rewind-state', () => {
+vi.mock( 'calypso/state/selectors/get-rewind-state', () => {
 	// The same object every time, as the real selector returns from the store.
-	const rewindState = { state: 'active', canAutoconfigure: false };
+	const rewindState = { state: 'active' };
 	return { __esModule: true, default: () => rewindState };
 } );
 function mockSelector( value: unknown ) {
-	return { __esModule: true, default: () => value };
+	return () => value;
 }
-jest.mock( 'calypso/state/jetpack/credentials/selectors', () => ( {
+vi.mock( 'calypso/state/jetpack/credentials/selectors', () => ( {
 	areJetpackCredentialsInvalid: () => false,
 	hasJetpackCredentials: () => true,
 } ) );
-jest.mock( 'calypso/state/rewind/preflight/hooks', () => ( {
-	usePreflightStatusQuery: () => ( { refetch: jest.fn() } ),
-	useEnqueuePreflightCheck: () => ( { mutate: jest.fn() } ),
+vi.mock( 'calypso/state/rewind/preflight/hooks', () => ( {
+	usePreflightStatusQuery: () => ( { refetch: vi.fn() } ),
+	useEnqueuePreflightCheck: () => ( { mutate: vi.fn() } ),
 } ) );
-jest.mock( 'calypso/state/rewind/preflight/selectors', () => ( {
+vi.mock( 'calypso/state/rewind/preflight/selectors', () => ( {
 	getPreflightStatus: () => null,
 } ) );
-jest.mock( 'calypso/state/rewind/selectors', () => ( { getInProgressBackupForSite: () => null } ) );
-jest.mock( 'calypso/state/selectors/get-does-rewind-need-credentials', () =>
-	mockSelector( false )
-);
-jest.mock( 'calypso/state/selectors/get-in-progress-rewind-status', () => mockSelector( null ) );
-jest.mock( 'calypso/state/selectors/get-is-restore-in-progress', () => mockSelector( false ) );
-jest.mock( 'calypso/state/selectors/get-restore-progress', () => mockSelector( null ) );
-jest.mock( 'calypso/state/selectors/is-site-automated-transfer', () => mockSelector( true ) );
-jest.mock( 'calypso/blocks/jetpack-review-prompt', () => () => null );
-jest.mock( 'calypso/components/data/query-jetpack-credentials-status', () => () => null );
-jest.mock( 'calypso/components/data/query-rewind-backups', () => () => null );
-jest.mock( 'calypso/components/data/query-rewind-restore-status', () => () => null );
-jest.mock( 'calypso/components/data/query-rewind-state', () => () => null );
-jest.mock(
-	'calypso/my-sites/backup/backup-contents-page/file-browser/file-browser-context',
-	() => ( {
-		useFileBrowserContext: () => ( {
-			fileBrowserState: {
-				getCheckList: () => ( {
-					includeList: [ { id: 'f1', path: '/wp-content/a.php' } ],
-					excludeList: [],
-					totalItems: 1,
-				} ),
-				getSelectedList: () => [ { id: 'f1', type: 'file', path: '/wp-content/a.php' } ],
-			},
-		} ),
-	} )
-);
-jest.mock( 'calypso/state/ui/selectors', () => ( {
-	...jest.requireActual( 'calypso/state/ui/selectors' ),
+vi.mock( 'calypso/state/rewind/selectors', () => ( { getInProgressBackupForSite: () => null } ) );
+vi.mock( 'calypso/state/selectors/get-does-rewind-need-credentials', () => ( {
+	default: mockSelector( false ),
+} ) );
+vi.mock( 'calypso/state/selectors/get-in-progress-rewind-status', () => ( {
+	default: mockSelector( null ),
+} ) );
+vi.mock( 'calypso/state/selectors/get-is-restore-in-progress', () => ( {
+	default: mockSelector( false ),
+} ) );
+let mockRestoreProgress: unknown = null;
+vi.mock( 'calypso/state/selectors/get-restore-progress', () => ( {
+	default: () => mockRestoreProgress,
+} ) );
+vi.mock( 'calypso/state/selectors/is-site-automated-transfer', () => ( {
+	default: mockSelector( true ),
+} ) );
+vi.mock( 'calypso/blocks/jetpack-review-prompt', () => ( { default: () => null } ) );
+vi.mock( 'calypso/components/data/query-jetpack-credentials-status', () => ( {
+	default: () => null,
+} ) );
+vi.mock( 'calypso/components/data/query-rewind-backups', () => ( { default: () => null } ) );
+vi.mock( 'calypso/components/data/query-rewind-restore-status', () => ( { default: () => null } ) );
+vi.mock( 'calypso/components/data/query-rewind-state', () => ( { default: () => null } ) );
+vi.mock( 'calypso/my-sites/backup/backup-contents-page/file-browser/file-browser-context', () => ( {
+	useFileBrowserContext: () => ( {
+		fileBrowserState: {
+			getCheckList: () => ( {
+				includeList: [ { id: 'f1', path: '/wp-content/a.php' } ],
+				excludeList: [],
+				totalItems: 1,
+			} ),
+			getSelectedList: () => [ { id: 'f1', type: 'file', path: '/wp-content/a.php' } ],
+		},
+	} ),
+} ) );
+vi.mock( 'calypso/state/ui/selectors', async () => ( {
+	...( await vi.importActual< typeof import( 'calypso/state/ui/selectors' ) >(
+		'calypso/state/ui/selectors'
+	) ),
 	getSelectedSiteSlug: () => 'example.wordpress.com',
 } ) );
 
@@ -168,13 +183,13 @@ function Harness( { onChange }: { onChange?: ( value: boolean ) => void } ) {
 
 describe( 'KnownThreatsNotice', () => {
 	beforeEach( () => {
-		( siteHasFeature as jest.Mock ).mockReturnValue( true );
+		( siteHasFeature as Mock ).mockReturnValue( true );
 	} );
 	afterEach( () => nock.cleanAll() );
 
 	it( 'shows the warning and a checkbox that reports changes', async () => {
 		mockList( counts( 3 ) );
-		const onChange = jest.fn();
+		const onChange = vi.fn();
 		renderWithProvider( <Harness onChange={ onChange } /> );
 
 		expect( await screen.findByText( NOTICE ) ).toBeVisible();
@@ -208,7 +223,7 @@ describe( 'KnownThreatsNotice', () => {
 
 	it( 'renders nothing and reports false before VaultPress ships', async () => {
 		const scope = mockList();
-		const onChange = jest.fn();
+		const onChange = vi.fn();
 		const { container } = renderWithProvider( <Harness onChange={ onChange } /> );
 		await new Promise( ( resolve ) => setTimeout( resolve, 50 ) );
 		expect( scope.isDone() ).toBe( true );
@@ -219,7 +234,7 @@ describe( 'KnownThreatsNotice', () => {
 
 	it( 'renders nothing on errors', async () => {
 		nock( BASE ).get( LIST_PATH ).query( true ).reply( 500, {} );
-		const onChange = jest.fn();
+		const onChange = vi.fn();
 		const { container } = renderWithProvider( <Harness onChange={ onChange } /> );
 		await new Promise( ( resolve ) => setTimeout( resolve, 50 ) );
 		expect( container ).toBeEmptyDOMElement();
@@ -310,7 +325,7 @@ describe( 'KnownThreatsNotice', () => {
 	} );
 
 	it( 'has no expander and no details request without Scan, but keeps the checkbox', async () => {
-		( siteHasFeature as jest.Mock ).mockReturnValue( false );
+		( siteHasFeature as Mock ).mockReturnValue( false );
 		mockList( counts( 3 ) );
 		const details = nock( BASE ).get( THREATS_PATH ).query( true ).reply( 200, threatsBody );
 		renderWithProvider( <Harness /> );
@@ -356,8 +371,9 @@ describe( 'getKnownThreatsTracksProps', () => {
 
 describe( 'BackupRestoreFlow known threats gating', () => {
 	beforeEach( () => {
-		( siteHasFeature as jest.Mock ).mockReturnValue( true );
-		( recordTracksEvent as jest.Mock ).mockClear();
+		mockRestoreProgress = null;
+		( siteHasFeature as Mock ).mockReturnValue( true );
+		( recordTracksEvent as Mock ).mockClear();
 	} );
 	afterEach( () => nock.cleanAll() );
 
@@ -415,12 +431,63 @@ describe( 'BackupRestoreFlow known threats gating', () => {
 			} )
 		);
 	} );
+
+	it( 'returns to the confirm screen with the box unticked after threats_not_acknowledged', async () => {
+		mockList( counts( 3 ) );
+		const store = createStore(
+			( state: ReturnType< typeof initialReducer > | undefined, action: { type: string } ) =>
+				action.type === 'TEST_PROGRESS_CHANGED'
+					? Object.assign( {}, state )
+					: initialReducer( state, action ),
+			undefined,
+			applyMiddleware( thunk )
+		);
+		renderWithProvider(
+			<BackupRestoreFlow
+				backup={ {} }
+				backupDisplayDate="October 1, 2026"
+				rewindId="200.5"
+				siteId={ SITE_ID }
+				siteUrl="https://example.wordpress.com"
+			/>,
+			{ store }
+		);
+
+		await screen.findByText( NOTICE );
+		await userEvent.click( screen.getByRole( 'checkbox', { name: CHECKBOX } ) );
+		await userEvent.click( screen.getByRole( 'button', { name: 'Restore now' } ) );
+		expect( screen.queryByRole( 'button', { name: 'Restore now' } ) ).not.toBeInTheDocument();
+
+		mockRestoreProgress = { status: 'failed', errorCode: 'threats_not_acknowledged' };
+		act( () => {
+			store.dispatch( { type: 'TEST_PROGRESS_CHANGED' } );
+		} );
+
+		const restoreButton = await screen.findByRole( 'button', { name: 'Restore now' } );
+		expect( restoreButton ).toBeVisible();
+		expect( restoreButton ).toHaveAttribute( 'aria-disabled', 'true' );
+		const checkbox = screen.getByRole( 'checkbox', { name: CHECKBOX } );
+		expect( checkbox ).not.toBeChecked();
+		await waitFor( () => expect( checkbox ).toHaveFocus() );
+
+		// The refusal is explained next to the checkbox, tied to it, and said aloud.
+		const refusal =
+			"The restore didn't start because this backup is known to contain security threats. To restore it anyway, check the box.";
+		expect( screen.getByText( refusal ) ).toBeVisible();
+		expect( checkbox ).toHaveAccessibleDescription( refusal );
+		expect( speak ).toHaveBeenCalledWith( refusal, 'assertive' );
+
+		await userEvent.click( checkbox );
+		expect( screen.queryByText( refusal ) ).not.toBeInTheDocument();
+		expect( checkbox ).not.toHaveAccessibleDescription();
+	} );
 } );
 
 describe( 'BackupGranularRestoreFlow known threats gating', () => {
 	beforeEach( () => {
-		( siteHasFeature as jest.Mock ).mockReturnValue( true );
-		( recordTracksEvent as jest.Mock ).mockClear();
+		mockRestoreProgress = null;
+		( siteHasFeature as Mock ).mockReturnValue( true );
+		( recordTracksEvent as Mock ).mockClear();
 	} );
 	afterEach( () => nock.cleanAll() );
 
@@ -475,6 +542,140 @@ describe( 'BackupGranularRestoreFlow known threats gating', () => {
 				known_threats_shown: true,
 				known_threats_acknowledged: true,
 			} )
+		);
+	} );
+	it( 'sends the acknowledgement and returns to the box after threats_not_acknowledged', async () => {
+		mockList( counts( 3 ) );
+		const actions: { type: string; acknowledgeThreats?: boolean }[] = [];
+		const store = createStore(
+			(
+				state: ReturnType< typeof initialReducer > | undefined,
+				action: { type: string; acknowledgeThreats?: boolean }
+			) => {
+				actions.push( action );
+				return action.type === 'TEST_PROGRESS_CHANGED'
+					? Object.assign( {}, state )
+					: initialReducer( state, action );
+			},
+			undefined,
+			applyMiddleware( thunk )
+		);
+		renderWithProvider(
+			<BackupGranularRestoreFlow
+				backupDisplayDate="October 1, 2026"
+				rewindId="200.5"
+				siteId={ SITE_ID }
+				siteUrl="https://example.wordpress.com"
+			/>,
+			{ store }
+		);
+
+		await screen.findByText( NOTICE );
+		await userEvent.click( screen.getByRole( 'checkbox', { name: CHECKBOX } ) );
+		await userEvent.click( screen.getByRole( 'button', { name: 'Restore now' } ) );
+		expect( screen.queryByRole( 'button', { name: 'Restore now' } ) ).not.toBeInTheDocument();
+		expect( actions ).toContainEqual(
+			expect.objectContaining( { type: 'REWIND_GRANULAR_RESTORE', acknowledgeThreats: true } )
+		);
+
+		mockRestoreProgress = { status: 'failed', errorCode: 'threats_not_acknowledged' };
+		act( () => {
+			store.dispatch( { type: 'TEST_PROGRESS_CHANGED' } );
+		} );
+
+		const restoreButton = await screen.findByRole( 'button', { name: 'Restore now' } );
+		expect( restoreButton ).toHaveAttribute( 'aria-disabled', 'true' );
+		const checkbox = screen.getByRole( 'checkbox', { name: CHECKBOX } );
+		expect( checkbox ).not.toBeChecked();
+		await waitFor( () => expect( checkbox ).toHaveFocus() );
+
+		const refusal =
+			"The restore didn't start because this backup is known to contain security threats. To restore it anyway, check the box.";
+		expect( screen.getByText( refusal ) ).toBeVisible();
+		expect( checkbox ).toHaveAccessibleDescription( refusal );
+		expect( speak ).toHaveBeenCalledWith( refusal, 'assertive' );
+
+		await userEvent.click( checkbox );
+		expect( screen.queryByText( refusal ) ).not.toBeInTheDocument();
+	} );
+} );
+
+describe( 'known threats refusal the lookup missed', () => {
+	beforeEach( () => {
+		mockRestoreProgress = null;
+		( siteHasFeature as Mock ).mockReturnValue( true );
+	} );
+	afterEach( () => nock.cleanAll() );
+
+	it.each( [
+		[
+			'BackupRestoreFlow',
+			'REWIND_RESTORE',
+			<BackupRestoreFlow
+				backup={ {} }
+				backupDisplayDate="October 1, 2026"
+				rewindId="200.5"
+				siteId={ SITE_ID }
+				siteUrl="https://example.wordpress.com"
+			/>,
+		],
+		[
+			'BackupGranularRestoreFlow',
+			'REWIND_GRANULAR_RESTORE',
+			<BackupGranularRestoreFlow
+				backupDisplayDate="October 1, 2026"
+				rewindId="200.5"
+				siteId={ SITE_ID }
+				siteUrl="https://example.wordpress.com"
+			/>,
+		],
+	] )( '%s asks for the acknowledgement and sends it on retry', async ( _, type, flow ) => {
+		const scope = mockList( counts( 0 ) );
+		const actions: { type: string; acknowledgeThreats?: boolean }[] = [];
+		const store = createStore(
+			(
+				state: ReturnType< typeof initialReducer > | undefined,
+				action: { type: string; acknowledgeThreats?: boolean }
+			) => {
+				actions.push( action );
+				return action.type === 'TEST_PROGRESS_CHANGED'
+					? Object.assign( {}, state )
+					: initialReducer( state, action );
+			},
+			undefined,
+			applyMiddleware( thunk )
+		);
+		renderWithProvider( flow, { store } );
+
+		await waitFor( () => expect( scope.isDone() ).toBe( true ) );
+		await act( () => new Promise( ( resolve ) => setTimeout( resolve, 50 ) ) );
+		expect( screen.queryByRole( 'checkbox', { name: CHECKBOX } ) ).not.toBeInTheDocument();
+		await userEvent.click( screen.getByRole( 'button', { name: 'Restore now' } ) );
+		expect( actions ).toContainEqual(
+			expect.objectContaining( { type, acknowledgeThreats: false } )
+		);
+
+		mockRestoreProgress = {
+			status: 'failed',
+			errorCode: 'threats_not_acknowledged',
+			knownThreats: counts( 3 ),
+		};
+		act( () => {
+			store.dispatch( { type: 'TEST_PROGRESS_CHANGED' } );
+		} );
+
+		const checkbox = await screen.findByRole( 'checkbox', { name: CHECKBOX } );
+		expect( screen.getByText( NOTICE ) ).toBeVisible();
+		await waitFor( () => expect( checkbox ).toHaveFocus() );
+		const restoreButton = screen.getByRole( 'button', { name: 'Restore now' } );
+		expect( restoreButton ).toHaveAttribute( 'aria-disabled', 'true' );
+
+		// The retry's request clears the refusal from the store.
+		mockRestoreProgress = null;
+		await userEvent.click( checkbox );
+		await userEvent.click( restoreButton );
+		expect( actions ).toContainEqual(
+			expect.objectContaining( { type, acknowledgeThreats: true } )
 		);
 	} );
 } );

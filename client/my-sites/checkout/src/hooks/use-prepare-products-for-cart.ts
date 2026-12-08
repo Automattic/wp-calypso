@@ -5,11 +5,14 @@ import debugFactory from 'debug';
 import { useTranslate } from 'i18n-calypso';
 import { useEffect, useMemo, useReducer } from 'react';
 import { getCartProductByBillingIntentId } from 'calypso/data/marketplace/use-marketplace-billing-intents';
-import useCartKey from '../../use-cart-key';
 import getCartFromLocalStorage from '../lib/get-cart-from-local-storage';
 import { isWpcomSitelessCheckoutType } from '../lib/is-wpcom-siteless-checkout-type';
 import useStripProductsFromUrl from './use-strip-products-from-url';
-import type { RequestCartProduct, RequestCartProductExtra } from '@automattic/shopping-cart';
+import type {
+	CartKey,
+	RequestCartProduct,
+	RequestCartProductExtra,
+} from '@automattic/shopping-cart';
 import type { SitelessCheckoutType } from '@automattic/wpcom-checkout';
 
 const debug = debugFactory( 'calypso:use-prepare-products-for-cart' );
@@ -40,6 +43,7 @@ const initialPreparedProductsState: PreparedProductsForCart = {
  * it produces.
  */
 export default function usePrepareProductsForCart( {
+	cartKey,
 	productAliasFromUrl,
 	purchaseId: originalPurchaseId,
 	siteSlug,
@@ -51,8 +55,8 @@ export default function usePrepareProductsForCart( {
 	source,
 	aiSessionId,
 	isGiftPurchase,
-	hostingIntent,
 }: {
+	cartKey: CartKey;
 	productAliasFromUrl: string | null | undefined;
 	purchaseId: string | number | null | undefined;
 	siteSlug: string | undefined;
@@ -64,7 +68,6 @@ export default function usePrepareProductsForCart( {
 	source?: string;
 	aiSessionId?: string;
 	isGiftPurchase?: boolean;
-	hostingIntent?: string | undefined;
 } ): PreparedProductsForCart {
 	const [ state, dispatch ] = useReducer( preparedProductsReducer, initialPreparedProductsState );
 
@@ -116,7 +119,6 @@ export default function usePrepareProductsForCart( {
 		jetpackPurchaseToken,
 		source,
 		aiSessionId,
-		hostingIntent,
 	} );
 	useAddProductFromBillingIntent( {
 		intentId: productAliasFromUrl,
@@ -124,6 +126,7 @@ export default function usePrepareProductsForCart( {
 		addHandler,
 	} );
 	useAddRenewalItems( {
+		cartKey,
 		originalPurchaseId,
 		sitelessCheckoutType, // Akismet products can renew independently of a site
 		productAlias: productAliasFromUrl,
@@ -155,6 +158,7 @@ export default function usePrepareProductsForCart( {
 		sitelessCheckoutType === 'a4a' ||
 		sitelessCheckoutType === 'unified' ||
 		isWpcomSitelessCheckoutType( sitelessCheckoutType ) ||
+		sitelessCheckoutType === 'wpcom-gift' ||
 		isGiftPurchase
 	);
 	useStripProductsFromUrl( siteSlug, doNotStripProducts );
@@ -241,7 +245,8 @@ function chooseAddHandler( {
 		sitelessCheckoutType === 'jetpack' ||
 		sitelessCheckoutType === 'akismet' ||
 		sitelessCheckoutType === 'unified' ||
-		isWpcomSitelessCheckoutType( sitelessCheckoutType )
+		isWpcomSitelessCheckoutType( sitelessCheckoutType ) ||
+		sitelessCheckoutType === 'wpcom-gift'
 	) {
 		return 'addProductFromSlug';
 	}
@@ -390,6 +395,7 @@ function useAddProductsFromLocalStorage( {
 }
 
 function useAddRenewalItems( {
+	cartKey,
 	originalPurchaseId,
 	sitelessCheckoutType,
 	productAlias,
@@ -397,6 +403,7 @@ function useAddRenewalItems( {
 	addHandler,
 	isGiftPurchase,
 }: {
+	cartKey: CartKey;
 	originalPurchaseId: string | number | null | undefined;
 	sitelessCheckoutType: SitelessCheckoutType;
 	productAlias: string | null | undefined;
@@ -405,7 +412,6 @@ function useAddRenewalItems( {
 	isGiftPurchase?: boolean;
 } ) {
 	const translate = useTranslate();
-	const cartKey = useCartKey();
 
 	useEffect( () => {
 		if ( addHandler !== 'addRenewalItems' ) {
@@ -533,7 +539,6 @@ function useAddProductFromSlug( {
 	jetpackPurchaseToken,
 	source,
 	aiSessionId,
-	hostingIntent,
 }: {
 	productAliasFromUrl: string | undefined | null;
 	dispatch: ( action: PreparedProductsAction ) => void;
@@ -543,7 +548,6 @@ function useAddProductFromSlug( {
 	jetpackPurchaseToken?: string;
 	source?: string;
 	aiSessionId?: string;
-	hostingIntent?: string | undefined;
 } ) {
 	const translate = useTranslate();
 
@@ -598,7 +602,6 @@ function useAddProductFromSlug( {
 				jetpackPurchaseToken,
 				source,
 				aiSessionId,
-				hostingIntent,
 			} )
 		);
 		debug( 'preparing products that were requested in url', productAliasFromUrl, cartProducts );
@@ -612,7 +615,6 @@ function useAddProductFromSlug( {
 		dispatch,
 		jetpackSiteSlug,
 		jetpackPurchaseToken,
-		hostingIntent,
 		source,
 		aiSessionId,
 	] );
@@ -741,7 +743,6 @@ function createItemToAddToCart( {
 	jetpackPurchaseToken,
 	source,
 	aiSessionId,
-	hostingIntent,
 }: {
 	productSlug: string;
 	productAlias: string;
@@ -750,7 +751,6 @@ function createItemToAddToCart( {
 	jetpackPurchaseToken?: string;
 	source?: string;
 	aiSessionId?: string;
-	hostingIntent?: string | undefined;
 } ): RequestCartProduct {
 	// Allow setting meta (theme name or domain name) from products in the URL by
 	// using a colon between the product slug and the meta.
@@ -779,6 +779,8 @@ function createItemToAddToCart( {
 			isUnifiedSitelessCheckout: sitelessCheckoutType === 'unified',
 			isWpcomSitelessCheckout: isWpcomSitelessCheckoutType( sitelessCheckoutType ),
 			isStudioSitelessCheckout: sitelessCheckoutType === 'studio',
+			isWpcomGiftSitelessCheckout: sitelessCheckoutType === 'wpcom-gift',
+			...( sitelessCheckoutType === 'wpcom-gift' && { hideProductVariants: true } ),
 			isAkismetSitelessCheckout: sitelessCheckoutType === 'akismet',
 			isJetpackCheckout: sitelessCheckoutType === 'jetpack',
 			jetpackSiteSlug,
@@ -786,7 +788,6 @@ function createItemToAddToCart( {
 			context: 'calypstore',
 			source: source ?? undefined,
 			ai_session_id: aiSessionId || undefined,
-			hosting_intent: hostingIntent,
 			...( TITAN_MAIL_PRODUCT_SLUGS.includes( productSlug )
 				? { new_quantity: getTitanNewQuantity( quantity ) }
 				: {} ),

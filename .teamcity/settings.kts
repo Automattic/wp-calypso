@@ -700,8 +700,10 @@ object CheckCodeStyle : BuildType({
 			name = "Run linters"
 			executionMode = BuildStep.ExecutionMode.RUN_ON_FAILURE
 			scriptContent = """
-				# Lint files
-				yarn run eslint --format checkstyle --output-file "./checkstyle_results/eslint/results.xml" .
+				# Lint files. ESLint exits 1 on lint errors, which the inspection
+				# metric judges, and 2+ when it could not lint: fail on those, or
+				# the build passes with 0 errors and becomes the metric's anchor.
+				yarn run eslint --format checkstyle --output-file "./checkstyle_results/eslint/results.xml" . || [ ${'$'}? -eq 1 ]
 			"""
 		}
 	}
@@ -728,7 +730,6 @@ object CheckCodeStyle : BuildType({
 
 	failureConditions {
 		executionTimeoutMin = 20
-		nonZeroExitCode = false
 		failOnMetricChange {
 			metric = BuildFailureOnMetric.MetricType.INSPECTION_ERROR_COUNT
 			units = BuildFailureOnMetric.MetricUnit.DEFAULT_UNIT

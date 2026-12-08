@@ -12,6 +12,7 @@ import {
 	CheckoutStep,
 	CheckoutStepGroup,
 	CheckoutStepBody,
+	createCheckoutStepGroupStore,
 	useFormStatus,
 	useIsStepActive,
 	useIsStepComplete,
@@ -32,6 +33,7 @@ import {
 	getContactDetailsType,
 	ContactDetailsType,
 	RestorableProductsProvider,
+	translateCheckoutPaymentMethodToWpcomPaymentMethod,
 } from '@automattic/wpcom-checkout';
 import { css, keyframes } from '@emotion/react';
 import { useViewportMatch } from '@wordpress/compose';
@@ -75,21 +77,22 @@ import { usePresalesChat } from 'calypso/lib/presales-chat';
 import { areVatDetailsSame } from 'calypso/me/purchases/vat-info/are-vat-details-same';
 import useVatDetails from 'calypso/me/purchases/vat-info/use-vat-details';
 import { CheckoutOrderBanner } from 'calypso/my-sites/checkout/src/components/checkout-order-banner';
-import useValidCheckoutBackUrl from 'calypso/my-sites/checkout/src/hooks/use-valid-checkout-back-url';
-import { leaveCheckout } from 'calypso/my-sites/checkout/src/lib/leave-checkout';
+import {
+	useCheckoutCartKey,
+	useCheckoutLeave,
+	useCheckoutReturnUrls,
+	useCheckoutSignupFlow,
+	useCheckoutSiteId,
+} from 'calypso/my-sites/checkout/src/hooks/use-checkout-host';
 import {
 	SubmitButtonSlotContext,
 	useSubmitButtonSlot,
 } from 'calypso/my-sites/checkout/src/lib/submit-button-slot';
 import { prepareDomainContactValidationRequest } from 'calypso/my-sites/checkout/src/types/wpcom-store-state';
-import useCartKey from 'calypso/my-sites/checkout/use-cart-key';
 import SitePreview from 'calypso/my-sites/customer-home/cards/features/site-preview';
 import useOneDollarOfferTrack from 'calypso/my-sites/plans/hooks/use-onedollar-offer-track';
-import { useDispatch as useReduxDispatch, useSelector } from 'calypso/state';
+import { useDispatch as useReduxDispatch } from 'calypso/state';
 import { errorNotice, removeNotice } from 'calypso/state/notices/actions';
-import getPreviousRoute from 'calypso/state/selectors/get-previous-route';
-import { getIsOnboardingAffiliateFlow } from 'calypso/state/signup/flow/selectors';
-import { getSelectedSiteId } from 'calypso/state/ui/selectors';
 import { useUpdateCachedContactDetails } from '../hooks/use-cached-contact-details';
 import { useCheckoutHelpCenter } from '../hooks/use-checkout-help-center';
 import { siteHasPaidPlan, useCheckoutSite } from '../hooks/use-checkout-site';
@@ -101,6 +104,7 @@ import {
 	vatDetailsInFormStore,
 } from '../lib/checkout-stores';
 import { validateContactDetails } from '../lib/contact-validation';
+import { hasWpcomGiftProduct } from '../lib/has-wpcom-gift-product';
 import { updateCartContactDetailsForCheckout } from '../lib/update-cart-contact-details-for-checkout';
 import { useValueStore } from '../lib/value-store';
 import { CheckoutMoneyBackGuarantee } from './CheckoutMoneyBackGuarantee';
@@ -113,9 +117,9 @@ import CheckoutNextSteps from './checkout-next-steps';
 import { CheckoutSidebarPlanUpsell } from './checkout-sidebar-plan-upsell';
 import DIFMOfferRequestNotice from './difm-offer-request-notice';
 import { EmptyCart, shouldShowEmptyCartPage } from './empty-cart';
-import { handleProgressStepSelect } from './handle-progress-step-select';
 import JetpackAkismetCheckoutSidebarPlanUpsell from './jetpack-akismet-checkout-sidebar-plan-upsell';
 import { LeaveCheckoutModal, useCheckoutLeaveModal } from './leave-checkout-modal';
+import { ManualRenewalAutoRenewCheckbox } from './manual-renewal-auto-renew-checkbox';
 import { NonRenewableDomain, SearchForNewDomainButton } from './non-renewable-domain';
 import BeforeSubmitCheckoutHeader from './payment-method-step';
 import { PaymentMethodFilter } from './payment-methods-filter';
@@ -127,6 +131,7 @@ import {
 } from './wp-checkout-order-summary';
 import WPContactForm from './wp-contact-form';
 import WPContactFormSummary from './wp-contact-form-summary';
+import WpcomGiftNextSteps from './wpcom-gift-next-steps';
 import { LogInToCorrectAccountButton, WrongAccountRenewal } from './wrong-account-renewal';
 import type { OnChangeItemVariant } from './item-variation-picker';
 import type {
@@ -240,7 +245,7 @@ const ContactFormTitle = () => {
 	const translate = useTranslate();
 	const isActive = useIsStepActive();
 	const isComplete = useIsStepComplete();
-	const cartKey = useCartKey();
+	const cartKey = useCheckoutCartKey();
 	const { responseCart } = useShoppingCart( cartKey );
 	const contactDetailsType = getContactDetailsType( responseCart );
 
@@ -275,6 +280,10 @@ const ContactFormTitle = () => {
 						) }
 			</>
 		);
+	}
+
+	if ( hasWpcomGiftProduct( responseCart ) ) {
+		return <>{ String( translate( 'Billing information' ) ) }</>;
 	}
 
 	return (
@@ -315,13 +324,13 @@ function CheckoutSidebarNudge( {
 	addItemToCart: ( item: MinimalRequestCartProduct ) => void;
 	areThereDomainProductsInCart: boolean;
 } ) {
-	const cartKey = useCartKey();
+	const cartKey = useCheckoutCartKey();
 	const { responseCart } = useShoppingCart( cartKey );
 	const isWcMobile = isWcMobileApp();
 	const isDIFMInCart = hasDIFMProduct( responseCart );
 	const hasMonthlyProduct = responseCart?.products?.some( isMonthlyProduct );
 	const isPurchaseRenewal = responseCart?.products?.some?.( ( product ) => product.is_renewal );
-	const selectedSiteId = useSelector( getSelectedSiteId );
+	const selectedSiteId = useCheckoutSiteId();
 	const { data: site } = useCheckoutSite( selectedSiteId );
 
 	const domainWithoutPlanInCartOrSite =
@@ -339,6 +348,14 @@ function CheckoutSidebarNudge( {
 		return (
 			<CheckoutSidebarNudgeWrapper>
 				<CheckoutNextSteps responseCart={ responseCart } />
+			</CheckoutSidebarNudgeWrapper>
+		);
+	}
+
+	if ( hasWpcomGiftProduct( responseCart ) ) {
+		return (
+			<CheckoutSidebarNudgeWrapper>
+				<WpcomGiftNextSteps />
 			</CheckoutSidebarNudgeWrapper>
 		);
 	}
@@ -418,7 +435,6 @@ export default function CheckoutMainContent( {
 	isWrongAccountRenewal,
 	isNonRenewableDomain,
 	isInitialCartLoading,
-	customizedPreviousPath,
 	loadingHeader,
 	onStepChanged,
 	onFormSubmittingChange,
@@ -445,12 +461,11 @@ export default function CheckoutMainContent( {
 	isWrongAccountRenewal: boolean;
 	isNonRenewableDomain: boolean;
 	isInitialCartLoading: boolean;
-	customizedPreviousPath?: string;
 	loadingHeader?: ReactNode;
 	showSitePreview?: boolean;
 } ) {
 	const translate = useTranslate();
-	const cartKey = useCartKey();
+	const cartKey = useCheckoutCartKey();
 	const {
 		responseCart,
 		applyCoupon,
@@ -462,7 +477,7 @@ export default function CheckoutMainContent( {
 		couponStatus,
 	} = useShoppingCart( cartKey );
 
-	const leaveModalProps = useCheckoutLeaveModal( { siteUrl: siteUrl ?? '' } );
+	const leaveModalProps = useCheckoutLeaveModal();
 	const blackbox = useBlackboxProtection( {
 		feature: 'blackbox-userless-checkout',
 		flow: 'signup',
@@ -480,39 +495,26 @@ export default function CheckoutMainContent( {
 		[ submitButtonSlotEl ]
 	);
 
-	const searchParams = new URLSearchParams( window.location.search );
-	const isOnboardingFlowCheckout = searchParams.get( 'flow' ) === ONBOARDING_FLOW;
+	const signupFlow = useCheckoutSignupFlow();
+	const isOnboardingFlowCheckout = signupFlow?.name === ONBOARDING_FLOW;
 	const showProgress = useShowOnboardingProgress( isOnboardingFlowCheckout );
-	const forceCheckoutBackUrlDomains = useValidCheckoutBackUrl(
-		siteUrl ?? '',
-		undefined,
-		'checkoutBackUrlDomains'
-	);
+	const { getCheckoutUrl } = useCheckoutReturnUrls();
 	const isDIFMInCart = hasDIFMProduct( responseCart );
-	const isSignupCheckout = searchParams.get( 'signup' ) === '1';
-	// The flow that redirected to checkout may pass a step indicator via the
-	// `steps_current` / `steps_total` query params. Checkout has no per-flow
-	// knowledge — any flow can opt in by including the params. Mobile-only.
+	const isSignupCheckout = signupFlow?.isSignup ?? false;
+	// The flow that sent the buyer to checkout may say which of its steps this is.
+	// Checkout has no per-flow knowledge: any flow can opt in. Mobile-only.
 	const isMobileViewport = useViewportMatch( 'small', '<' );
-	const stepsCurrent = Number( searchParams.get( 'steps_current' ) );
-	const stepsTotal = Number( searchParams.get( 'steps_total' ) );
-	const hasStepCount =
-		Number.isInteger( stepsCurrent ) &&
-		stepsCurrent > 0 &&
-		Number.isInteger( stepsTotal ) &&
-		stepsTotal > 0 &&
-		stepsCurrent <= stepsTotal;
-	const stepCounter =
-		isMobileViewport && hasStepCount ? { current: stepsCurrent, total: stepsTotal } : null;
+	const flowSteps = signupFlow?.steps ?? null;
+	const stepCounter = isMobileViewport ? flowSteps : null;
 	// The flow reports how many steps its visit had. Onboarding sends one fewer when the plan
 	// arrived preselected, so the grid was never among them.
 	const shouldHidePlansStep =
 		( isOnboardingFlowCheckout || showProgress ) &&
-		hasStepCount &&
-		stepsTotal < ONBOARDING_STEPPER_TOTAL;
-	const selectedSiteId = useSelector( getSelectedSiteId );
+		!! flowSteps &&
+		flowSteps.total < ONBOARDING_STEPPER_TOTAL;
+	const selectedSiteId = useCheckoutSiteId();
 	const wpcomDomain = useSiteDomains( selectedSiteId ?? undefined ).find(
-		( { isWPCOMDomain, isWpcomStagingDomain } ) => isWPCOMDomain || isWpcomStagingDomain
+		( domain ) => domain.wpcom_domain || domain.is_wpcom_staging_domain
 	);
 
 	// Only show the site preview for WPCOM domains that have a site connected to the site id
@@ -524,7 +526,7 @@ export default function CheckoutMainContent( {
 
 	const presalesChatKey = getPresalesChatKey( responseCart );
 	const isPresalesChatEnabled =
-		! useSelector( getIsOnboardingAffiliateFlow ) &&
+		signupFlow?.affiliateFlow !== 'onboarding-affiliate' &&
 		responseCart?.products?.length > 0 &&
 		presalesChatKey !== 'wpcom';
 	usePresalesChat( presalesChatKey, isPresalesChatEnabled );
@@ -535,6 +537,16 @@ export default function CheckoutMainContent( {
 	const areThereDomainProductsInCart =
 		hasDomainRegistration( responseCart ) || hasTransferProduct( responseCart );
 	const isGSuiteInCart = hasGoogleApps( responseCart );
+	const isWpcomGiftCheckout = hasWpcomGiftProduct( responseCart );
+	const giftSubtitle = isWpcomGiftCheckout
+		? translate( 'You’re giving a year of %(planName)s. One payment, no renewals.', {
+				args: {
+					planName:
+						responseCart.products.find( ( product ) => product.extra.isWpcomGiftSitelessCheckout )
+							?.product_name ?? '',
+				},
+			} )
+		: undefined;
 
 	const contactDetailsType = getContactDetailsType( responseCart );
 
@@ -601,18 +613,18 @@ export default function CheckoutMainContent( {
 		? String( translate( 'Updating cart…' ) )
 		: String( translate( 'Please wait…' ) );
 
-	const forceCheckoutBackUrl = useValidCheckoutBackUrl( siteUrl, siteId );
-	const previousPath = useSelector( getPreviousRoute );
-	const goToPreviousPage = () =>
-		leaveCheckout( {
-			siteSlug: siteUrl,
-			forceCheckoutBackUrl,
-			previousPath: customizedPreviousPath || previousPath,
-			tracksEvent: 'calypso_checkout_composite_empty_cart_clicked',
-		} );
+	const onLeave = useCheckoutLeave();
+	const goToPreviousPage = () => {
+		recordTracksEvent( 'calypso_checkout_composite_empty_cart_clicked' );
+		onLeave( { hasClearedCart: false } );
+	};
 
 	const { transactionStatus } = useTransactionStatus();
 	const paymentMethod = usePaymentMethod();
+	// A ref so the contact step's async callback reads the current method, not a stale one.
+	const paymentMethodIdRef = useRef( paymentMethod?.id );
+	paymentMethodIdRef.current = paymentMethod?.id;
+	const [ stepGroupStore ] = useState( createCheckoutStepGroupStore );
 
 	const hasMarketplaceProduct =
 		useDoesCartHaveMarketplaceProductRequiringConfirmation( responseCart );
@@ -651,7 +663,9 @@ export default function CheckoutMainContent( {
 	const isStepContainerV2 = useInitialIsInStepContainerV2FlowContext();
 	const isLargeViewport = useViewportMatch( 'large', '>=' );
 
-	const { helpCenterButtonCopy, helpCenterButtonLink, toggleHelpCenter } = useCheckoutHelpCenter();
+	const { helpCenterButtonCopy, helpCenterButtonLink, toggleHelpCenter } = useCheckoutHelpCenter( {
+		isCheckout: true,
+	} );
 
 	const {
 		touchContactFields,
@@ -839,7 +853,7 @@ export default function CheckoutMainContent( {
 		) : null;
 	const portaledSubmitButtonHeader = (
 		<>
-			{ isLargeViewport ? null : <SubmitButtonHeader /> }
+			{ isLargeViewport ? <ManualRenewalAutoRenewCheckbox /> : <SubmitButtonHeader /> }
 			{ blackboxChallengeHeader }
 		</>
 	);
@@ -857,15 +871,24 @@ export default function CheckoutMainContent( {
 				{ isStepContainerV2 ? (
 					<Step.Heading
 						text={ translate( 'Checkout' ) }
+						subText={ giftSubtitle }
 						align="left"
 						size={ ! isLargeViewport ? 'small' : undefined }
 					/>
 				) : (
-					<WPCheckoutTitle className="checkout__main-title">
-						{ translate( 'Checkout' ) }
-					</WPCheckoutTitle>
+					<>
+						<WPCheckoutTitle className="checkout__main-title">
+							{ translate( 'Checkout' ) }
+						</WPCheckoutTitle>
+						{ giftSubtitle && (
+							<WPCheckoutSubtitle className="checkout__main-subtitle">
+								{ giftSubtitle }
+							</WPCheckoutSubtitle>
+						) }
+					</>
 				) }
 				<CheckoutStepGroup
+					store={ stepGroupStore }
 					loadingHeader={ loadingHeader }
 					onStepChanged={ onStepChanged }
 					scrollToStepOnForwardNavigation={ ! isLargeViewport }
@@ -873,29 +896,31 @@ export default function CheckoutMainContent( {
 					<PerformanceTrackerStop />
 					{ infoMessage }
 
-					<CheckoutStepBody
-						onError={ onReviewError }
-						className="wp-checkout__review-order-step"
-						stepId="review-order-step"
-						isStepActive={ false }
-						isStepComplete
-						titleContent={ <OrderReviewTitle /> }
-						completeStepContent={
-							<WPCheckoutOrderReview
-								removeProductFromCart={ removeProductFromCart }
-								replaceProductInCart={ replaceProductInCart }
-								addProductsToCart={ addProductsToCart }
-								couponFieldStateProps={ couponFieldStateProps }
-								removeCouponAndClearField={ removeCouponAndClearField }
-								isCouponFieldVisible={ isCouponFieldVisible }
-								setCouponFieldVisible={ setCouponFieldVisible }
-								onChangeSelection={ changeSelection }
-								siteUrl={ siteUrl }
-								createUserAndSiteBeforeTransaction={ createUserAndSiteBeforeTransaction }
-							/>
-						}
-						formStatus={ formStatus }
-					/>
+					{ ! isWpcomGiftCheckout && (
+						<CheckoutStepBody
+							onError={ onReviewError }
+							className="wp-checkout__review-order-step"
+							stepId="review-order-step"
+							isStepActive={ false }
+							isStepComplete
+							titleContent={ <OrderReviewTitle /> }
+							completeStepContent={
+								<WPCheckoutOrderReview
+									removeProductFromCart={ removeProductFromCart }
+									replaceProductInCart={ replaceProductInCart }
+									addProductsToCart={ addProductsToCart }
+									couponFieldStateProps={ couponFieldStateProps }
+									removeCouponAndClearField={ removeCouponAndClearField }
+									isCouponFieldVisible={ isCouponFieldVisible }
+									setCouponFieldVisible={ setCouponFieldVisible }
+									onChangeSelection={ changeSelection }
+									siteUrl={ siteUrl }
+									createUserAndSiteBeforeTransaction={ createUserAndSiteBeforeTransaction }
+								/>
+							}
+							formStatus={ formStatus }
+						/>
+					) }
 
 					{ contactDetailsType !== 'none' && (
 						<CheckoutStep
@@ -920,7 +945,8 @@ export default function CheckoutMainContent( {
 									applyDomainContactValidationResults,
 									clearDomainContactErrorMessages,
 									translate,
-									shouldDisplayValidationErrors
+									shouldDisplayValidationErrors,
+									getCheckoutUrl
 								);
 								if ( validationResponse ) {
 									// When the contact details change, update the VAT details on the server.
@@ -975,10 +1001,29 @@ export default function CheckoutMainContent( {
 										prepareDomainContactValidationRequest( contactInfo )
 									);
 
+									// This callback also runs when the contact step isn't active: clicking
+									// Edit on a later step after every step is complete re-validates this
+									// one first. To avoid recording an extra "first step complete" event
+									// when the user didn't actually go back and touch the first step, we
+									// skip recording calypso_checkout_composite_first_step_complete unless
+									// the contact step is actually active. (It might make sense to do that
+									// for calypso_checkout_composite_step_complete too, but for backwards
+									// compatibility reasons we currently aren't.)
+									const isContactStepActive =
+										stepGroupStore.state.activeStepNumber ===
+										stepGroupStore.actions.getStepNumberFromId( 'contact-form' );
 									recordTracksEvent( 'calypso_checkout_composite_step_complete', {
 										step: 1,
 										step_name: 'contact-form',
 									} );
+									if ( isContactStepActive ) {
+										recordTracksEvent( 'calypso_checkout_composite_first_step_complete', {
+											payment_method:
+												translateCheckoutPaymentMethodToWpcomPaymentMethod(
+													paymentMethodIdRef.current ?? ''
+												) || '',
+										} );
+									}
 								}
 								return validationResponse;
 							} }
@@ -1021,6 +1066,7 @@ export default function CheckoutMainContent( {
 						/>
 					) }
 					<PaymentMethodStep
+						{ ...( isWpcomGiftCheckout && { titleContent: String( translate( 'Payment' ) ) } ) }
 						activeStepHeader={
 							<PaymentMethodFilter
 								areStoredCardsFiltered={ areStoredCardsFiltered }
@@ -1108,14 +1154,7 @@ export default function CheckoutMainContent( {
 								currentStep="checkout"
 								shouldHidePlansStep={ shouldHidePlansStep }
 								isStepSelectDisabled={ leaveModalProps.isLeaveDisabled }
-								onStepSelect={ ( step ) =>
-									handleProgressStepSelect( step, {
-										forceCheckoutBackUrlDomains,
-										forceCheckoutBackUrl,
-										clickStepBack: leaveModalProps.clickStepBack,
-										clickClose: leaveModalProps.clickClose,
-									} )
-								}
+								onStepSelect={ leaveModalProps.clickStepBack }
 							/>
 						) : undefined
 					}
@@ -1585,7 +1624,7 @@ function CheckoutTermsAndCheckboxes( {
 	isSubmitted: boolean;
 	isLargeViewport: boolean;
 } ) {
-	const cartKey = useCartKey();
+	const cartKey = useCheckoutCartKey();
 	const { responseCart } = useShoppingCart( cartKey );
 	const has100YearPlan = cartHas100YearPlan( responseCart );
 	const hasMarketplaceProduct =
@@ -1597,6 +1636,7 @@ function CheckoutTermsAndCheckboxes( {
 
 	return (
 		<CheckoutTermsAndCheckboxesWrapper className="checkout-terms-and-checkboxes">
+			{ ! isLargeViewport && <ManualRenewalAutoRenewCheckbox /> }
 			{
 				// Keep the inline legal block above the consent checkbox so
 				// "I have read and agree to all of the above" still refers to
@@ -1665,7 +1705,7 @@ function useDoesCartHaveMarketplaceProductRequiringConfirmation(
 }
 
 const JetpackCheckoutSeals = () => {
-	const cartKey = useCartKey();
+	const cartKey = useCheckoutCartKey();
 	const { responseCart } = useShoppingCart( cartKey );
 	const translate = useTranslate();
 	const show7DayGuarantee = responseCart?.products?.every( isMonthlyProduct );
@@ -1983,6 +2023,17 @@ const WPCheckoutTitle = styled.div`
 	font-family: 'Recoleta', serif;
 	font-weight: ${ ( props ) => props.theme.weights.bold };
 	line-height: 1em;
+	padding: 0 24px;
+
+	@media ( ${ ( props ) => props.theme.breakpoints.tabletUp } ) {
+		padding: 0;
+	}
+`;
+
+const WPCheckoutSubtitle = styled.p`
+	color: ${ ( props ) => props.theme.colors.textColorLight };
+	font-size: 16px;
+	margin: 12px 0 0;
 	padding: 0 24px;
 
 	@media ( ${ ( props ) => props.theme.breakpoints.tabletUp } ) {

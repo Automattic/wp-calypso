@@ -5,17 +5,16 @@ import {
 } from '@automattic/api-core';
 import { formatCurrency, formatNumber } from '@automattic/number-formatters';
 import {
-	ExternalLink,
 	__experimentalHStack as HStack,
 	__experimentalText as Text,
 	__experimentalVStack as VStack,
 } from '@wordpress/components';
 import { createInterpolateElement } from '@wordpress/element';
 import { __, _n, sprintf } from '@wordpress/i18n';
-import { Badge } from '@wordpress/ui';
+import { Badge, Link } from '@wordpress/ui';
 import { Text as DashboardText } from '../../../components/text';
 import { TextBlur } from '../../../components/text-blur';
-import { DEFAULT_PER_PAGE } from '../../../sites/dataviews/views';
+import { DEFAULT_PER_PAGE } from '../../../sites/site-list/dataviews/views';
 import { formatDate, parseDateAsUTC } from '../../../utils/datetime';
 import { crossoverLinkProps } from '../../crossover/store';
 import {
@@ -164,9 +163,9 @@ export function SiteCell( {
 	}
 	if ( isPressableLicense( license ) && ! license.revoked_at ) {
 		return isAgencyOwner ? (
-			<ExternalLink { ...crossoverLinkProps( 'pressable', () => onManageSite( license ) ) }>
+			<Link openInNewTab { ...crossoverLinkProps( 'pressable', () => onManageSite( license ) ) }>
 				{ __( 'Manage in Pressable' ) }
-			</ExternalLink>
+			</Link>
 		) : (
 			<Text variant="muted">{ __( 'Managed by agency owner' ) }</Text>
 		);
@@ -177,7 +176,9 @@ export function SiteCell( {
 	return (
 		<TextBlur isBlurred={ isResolvingSite } length={ SITE_PLACEHOLDER_LENGTH }>
 			{ license.siteurl ? (
-				<ExternalLink href={ license.siteurl }>{ getSiteHostname( license.siteurl ) }</ExternalLink>
+				<Link openInNewTab href={ license.siteurl }>
+					{ getSiteHostname( license.siteurl ) }
+				</Link>
 			) : (
 				<Text variant="muted">
 					{ isProvisioning ? __( 'Being created…' ) : __( 'Not assigned' ) }
@@ -221,24 +222,41 @@ export function RenewalCell( { license, locale }: { license: JetpackLicense; loc
 	const badges = getRenewalBadges( license );
 	const labels = getRenewalBadgeLabels();
 	return (
-		<HStack justify="flex-start" spacing={ 2 } expanded={ false } wrap>
-			<DashboardText
-				intent={ badges.includes( 'expired' ) ? 'error' : undefined }
-				style={ { whiteSpace: 'nowrap' } }
-			>
-				{ formatDate( parseDateAsUTC( expiry ), locale, { dateStyle: 'medium', timeZone: 'UTC' } ) }
-			</DashboardText>
-			{ badges.length > 0 && (
-				<HStack justify="flex-start" spacing={ 2 } expanded={ false }>
-					{ badges.map( ( badge ) => (
-						<Badge key={ badge } intent={ RENEWAL_BADGE_INTENT[ badge ] }>
-							{ labels[ badge ] }
-						</Badge>
-					) ) }
-				</HStack>
-			) }
-		</HStack>
+		<VStack spacing={ 0 }>
+			<HStack justify="flex-start" spacing={ 2 } expanded={ false } wrap>
+				<DashboardText
+					intent={ badges.includes( 'expired' ) ? 'error' : undefined }
+					style={ { whiteSpace: 'nowrap' } }
+				>
+					{ formatDate( parseDateAsUTC( expiry ), locale, {
+						dateStyle: 'medium',
+						timeZone: 'UTC',
+					} ) }
+				</DashboardText>
+				{ badges.length > 0 && (
+					<HStack justify="flex-start" spacing={ 2 } expanded={ false }>
+						{ badges.map( ( badge ) => (
+							<Badge key={ badge } intent={ RENEWAL_BADGE_INTENT[ badge ] }>
+								{ labels[ badge ] }
+							</Badge>
+						) ) }
+					</HStack>
+				) }
+			</HStack>
+			<BillingTermLine license={ license } />
+		</VStack>
 	);
+}
+
+function BillingTermLine( { license }: { license: JetpackLicense } ) {
+	const unit = license.subscription?.billing_interval_unit;
+	if ( unit === 'year' ) {
+		return <Text variant="muted">{ __( 'Yearly' ) }</Text>;
+	}
+	if ( unit === 'month' ) {
+		return <Text variant="muted">{ __( 'Monthly' ) }</Text>;
+	}
+	return null;
 }
 
 function TitanTrialLine( { license, locale }: { license: JetpackLicense; locale: string } ) {

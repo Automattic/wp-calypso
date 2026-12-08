@@ -1,7 +1,7 @@
 # Checkout — WordPress.com Purchase Flow
 
 Customer-facing checkout UI. Related billing areas:
-`client/me/purchases/` (Classic), `client/dashboard/me/billing-purchases/` (Dashboard).
+`client/me/purchases/` (Classic), `client/dashboard/billing/` (Dashboard).
 
 ## Project Knowledge
 
@@ -18,7 +18,6 @@ client/my-sites/checkout/
 │   ├── hooks/use-create-payment-methods/  # Generates PaymentMethod[] from cart + server config
 │   └── lib/
 │       ├── checkout-stores.ts           # Checkout form state (contact details, VAT, reCAPTCHA id)
-│       ├── leave-checkout.ts            # navigate() trap — see pitfall #6
 │       └── *-processor.ts              # One per payment method (13 files)
 ├── get-thank-you-page-url/          # 800+ lines, exhaustive tests — see pitfall #5
 └── checkout-thank-you/              # Post-purchase pages (8+ variants)
@@ -41,7 +40,16 @@ The sidebar/summary view is NOT a step — visibility is manually managed via
 
 ### Checkout State
 
-- **Redux** — global state (site, user, notices)
+- **Host context** (`src/hooks/use-checkout-host.tsx`) — what the page hosting checkout
+  decides: the cart key (`useCheckoutCartKey()`), the site (`useCheckoutSiteId()`), the
+  logged-in user (`useCheckoutUser()`), the kind of checkout (`useCheckoutSitelessType()`,
+  `useIsGiftCheckout()`, `useIsAgencyPurchase()`), what the flow that sent the buyer said
+  (`useCheckoutSignupFlow()`), where to send the buyer back to (`useCheckoutReturnUrls()`;
+  processors get the same values in their options), what happens when the buyer leaves
+  (`useCheckoutLeave()`) and how to log them out (`useCheckoutLogOut()`).
+  See [Decoupling from the host page](#decoupling-from-the-host-page-in-progress).
+- **Redux** — legacy, being removed from core checkout: notices and the empty cart's route
+  history. Don't add new uses.
 - **Checkout stores** (`checkout-stores.ts`) — module-level value stores (`value-store.ts`)
   for checkout-specific form state: contact details (including touched fields and domain
   validation errors; read with `useContactDetails()`, changed with `contactDetailsActions`),
@@ -49,6 +57,47 @@ The sidebar/summary view is NOT a step — visibility is manually managed via
   `resetCheckoutStores()` in `beforeEach`. Don't use `@wordpress/data` for new state.
 - **`useFormStatus()`** from `composite-checkout` — LOADING, READY, SUBMITTING
 - **`useTransactionStatus()`** — NOT_STARTED, PENDING, COMPLETE, REDIRECTING, ERROR
+
+### Decoupling from the host page (in progress)
+
+Checkout is being made movable, so that it can render in a modal on another page or inside
+the Dashboard, which can't import `calypso/*` (SHILL-2838). It's being done in slices, so
+the old and new patterns both exist for now. New code must follow the new ones and must not
+add coupling that a later slice would have to undo.
+
+"Core checkout" means what `CheckoutMain` renders: `src/` and the components it pulls in.
+The route controller (`controller.jsx`, `index.js`), the checkout masterbar, the thank-you
+and pending pages and the stepper are hosts or neighbours of checkout, not core checkout.
+
+In core checkout:
+
+- **Get host facts from the host.** Use the hooks from `CheckoutHostProvider`, not
+  `useCartKey()`, `getSelectedSite*`, `getCurrentUser` or `isUserLoggedIn`. If checkout needs
+  something new from its host, add it to `CheckoutHostProvider` and have every host provide it:
+  `CheckoutMain` props (filled in by the controller and the other pages that render it),
+  `PurchaseModal` and `CalypsoCheckoutHostProvider`.
+- **Don't read the URL.** Don't use `window.location` (path, query arguments, origin) or the
+  route to decide what checkout shows or does. Prefer what the cart says (its products,
+  `gift_details`, a renewal's siteless type), then a host value. For a URL to come back to
+  (a cancel URL, a login redirect) or the pending page, use `getCheckoutUrl()` and
+  `pendingPageOrigin` from the host. Parsing the route belongs in the controller or
+  `CalypsoCheckoutHostProvider`. Existing URL reads are being replaced.
+- **Don't add Redux.** No new `calypso/state` selectors, dispatches or `connect()`. Fetch data
+  with `@automattic/api-queries`, and keep checkout state in checkout stores or React state.
+  Notices, the empty cart's `getPreviousPath`, `jetpack-pro-redirect-modal` and the
+  post-purchase cache refresh are still Redux; don't add new uses while they're replaced.
+- **Don't import other Calypso sections.** No new imports from `landing/stepper`, `signup`,
+  `customer-home`, `plans-features-main`, `me/purchases`, `my-sites/email` or
+  `calypso/dashboard`. Anything checkout needs from them should move into checkout or a
+  package. Don't add new uses of `@automattic/calypso-products` either (see
+  `packages/calypso-products/AGENTS.md`): read product data from the cart or the API.
+- **Don't navigate the window from new code.** Leaving checkout is the host's job: call
+  `onLeave` from `useCheckoutLeave()` and let the host decide where the buyer goes (Calypso's
+  is `useCalypsoCheckoutLeave()` in `calypso-checkout-leave.ts`). Going on after a purchase
+  will become the host's job too; until then, use the existing post-purchase callback instead
+  of setting `window.location` or calling `page()`.
+- **Don't assume a full page.** Checkout may end up in a modal: don't add new `100vh` sizing,
+  `.is-section-checkout` rules or dependencies on the layout or masterbar.
 
 ### Payment Processing
 
@@ -104,7 +153,7 @@ Two surfaces with opposite fates:
 1. Payment method component (`src/payment-methods/{name}.tsx`) and its test.
 2. Processor function (`src/lib/{name}-processor.ts`) and its registration in `checkout-main.tsx`.
 3. Create hook (`use-create-{name}.ts`) and its registration(s) in `use-create-payment-methods/index.tsx`.
-4. **Both directions** of the class↔slug mapping in `packages/wpcom-checkout/src/translate-payment-method-names.ts` AND the dashboard copy at `client/dashboard/me/billing-purchases/payment-methods/translate-payment-method-names.ts`.
+4. **Both directions** of the class↔slug mapping in `packages/wpcom-checkout/src/translate-payment-method-names.ts` AND the dashboard copy at `client/dashboard/billing/payment-methods/utils/translate-payment-method-names.ts`.
 5. Checkout-time UI: the `client/lib/checkout/validation.js` branch, `client/lib/cart-values` label, `payment-logo` name/style/svg, any `country-specific-payment-fields` reference.
 6. Feature flag in `config/*.json` and any dedicated client package (Razorpay had `@automattic/calypso-razorpay`; most methods have none).
 
@@ -138,7 +187,7 @@ Two surfaces with opposite fates:
 
 6. **`navigate()` silently fails for `/setup/` routes** — `navigate()` uses
    `page.show()` which doesn't work for Stepper routes. Use `window.location.href`
-   for cross-origin or setup redirects. See `src/lib/leave-checkout.ts`.
+   for cross-origin or setup redirects. See `calypso-checkout-leave.ts`.
 
 7. **3DS challenges not guaranteed** — Stripe 3D Secure may or may not trigger.
    Processors must handle both paths (direct success and challenge flow).

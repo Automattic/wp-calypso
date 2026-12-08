@@ -1,4 +1,4 @@
-import { useEffect, useId } from 'react';
+import { useEffect, useId, useState } from 'react';
 import { AiDisclosureLine } from './components/ai-disclosure-line';
 import { ClosedConversationFooter } from './components/closed-conversation-footer';
 import { MessagesContainer } from './components/message/messages-container';
@@ -8,6 +8,7 @@ import { useCurrentSupportInteraction } from './data/use-current-support-interac
 import { useIsPendingDirectChat } from './hooks/use-is-pending-direct-chat';
 import { useOpenLiveInteractions } from './hooks/use-open-interaction-status-map';
 import { useRefreshChatOnFocus } from './hooks/use-refresh-chat-on-focus';
+import { useTrackChatPanelClosed } from './hooks/use-track-chat-panel-closed';
 import {
 	hasCSATMessage,
 	interactionHasEnded,
@@ -20,7 +21,10 @@ import './style.scss';
 export const OdieAssistant: React.FC = () => {
 	const { trackEvent, currentUser, chat, aiDisclosureLine } = useOdieAssistantContext();
 	const aiDisclosureId = useId();
+	// What the routing step shows in the message box while it waits on the user.
+	const [ inputHint, setInputHint ] = useState< string | null >( null );
 	useRefreshChatOnFocus();
+	useTrackChatPanelClosed();
 	const { data: currentSupportInteraction, isLoading: isLoadingInteraction } =
 		useCurrentSupportInteraction();
 	const chatHasCSATMessage = hasCSATMessage( chat );
@@ -67,7 +71,7 @@ export const OdieAssistant: React.FC = () => {
 				<AiDisclosureLine id={ aiDisclosureId } line={ aiDisclosureLine } />
 			) }
 			<div className="chat-box-message-container" id="odie-messages-container">
-				<MessagesContainer currentUser={ currentUser } />
+				<MessagesContainer currentUser={ currentUser } setInputHint={ setInputHint } />
 			</div>
 			{ ! isChatPending &&
 				( showClosedConversationFooter ? (
@@ -78,12 +82,17 @@ export const OdieAssistant: React.FC = () => {
 				) : (
 					<OdieSendMessageButton
 						aiDisclosureId={ showAiDisclosureLine ? aiDisclosureId : undefined }
+						inputHint={ inputHint }
 					/>
 				) ) }
 		</div>
 	);
 };
 export { GetSupport } from './components/message/get-support';
+export {
+	isOnWooCommerceCom,
+	isWooCommerceComLink,
+} from './components/message/utils/is-woocommerce-com-link';
 export { useCheckoutSupportVariation } from './hooks/use-checkout-support-variation';
 
 export default OdieAssistantProvider;

@@ -6,6 +6,7 @@ import { useTranslate } from 'i18n-calypso';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import DocumentHead from 'calypso/components/data/document-head';
 import {
+	AUTOMATTICIAN_CHECK_DEADLINE_MS,
 	DESIGN_PICKER_QUERY_ARG,
 	useDesignCandidatesEnabled,
 } from 'calypso/landing/stepper/hooks/use-design-candidates-enabled';
@@ -31,8 +32,10 @@ import {
 import {
 	getBuildWowGraph,
 	getBuildWowSiteIdentifier,
+	isBuildWowRunForSite,
 	logBuildWowEvent,
 	getDesignCandidate,
+	rememberBuildWowInterview,
 	requestBuildWowSite,
 } from 'calypso/landing/stepper/utils/build-wow';
 import {
@@ -154,13 +157,31 @@ const SiteSpec: StepType = function SiteSpec( { navigation } ) {
 	const atomicProvisionSpecId = shouldProvisionAtomicSite
 		? ( queryParams.get( 'spec_id' ) ?? '' )
 		: '';
-	const buildWowSpecId = shouldBuildWow ? ( queryParams.get( 'spec_id' ) ?? '' ) : '';
+	// Read once, on arrival: the interview below leaves its own mark, which must not turn a
+	// spec this page was not sent into one it confirms.
+	const [ isBuildWowRun ] = useState(
+		() =>
+			shouldBuildWow &&
+			isBuildWowRunForSite( {
+				siteSlug: queryParams.get( 'siteSlug' ),
+				siteId: queryParams.get( 'siteId' ),
+			} )
+	);
+	// A spec carried on the URL is confirmed on arrival, so it is only honoured on a run
+	// this browser started; otherwise the customer gets the interview and confirms in it.
+	const buildWowSpecId = isBuildWowRun ? ( queryParams.get( 'spec_id' ) ?? '' ) : '';
 	const buildWowSiteIdentifier = getBuildWowSiteIdentifier( {
 		siteSlug: queryParams.get( 'siteSlug' ),
 		siteId: queryParams.get( 'siteId' ),
 	} );
+	// An Automattician gets the design picker on every build-wow run while the flag is off.
+	// `?design_picker=0` turns it off for one run. A carried spec with a picked design starts the
+	// build with no interview, so the step waits for the answer and does not drop the pick.
+	const hasCarriedPick =
+		!! buildWowSpecId && !! getDesignCandidate( queryParams.get( 'design_candidate' ) );
 	const designCandidates = useDesignCandidatesEnabled(
-		shouldBuildWow && queryParams.get( DESIGN_PICKER_QUERY_ARG ) === '1'
+		shouldBuildWow && queryParams.get( DESIGN_PICKER_QUERY_ARG ) !== '0',
+		hasCarriedPick ? undefined : AUTOMATTICIAN_CHECK_DEADLINE_MS
 	);
 
 	const ciabSiteCreationPromiseRef = useRef< Promise< number | null > | null >( null );
@@ -432,14 +453,33 @@ const SiteSpec: StepType = function SiteSpec( { navigation } ) {
 		}
 	}, [ isBuildWowMissingSite, failBuildWow ] );
 
+	// The interview is the customer's own act, so a spec it confirms and hands back here
+	// is honoured even though the signup marks are gone by then.
+	useEffect( () => {
+		if ( activeFlow === 'build-wow' && ! buildWowSpecId && buildWowSiteIdentifier ) {
+			rememberBuildWowInterview( buildWowSiteIdentifier );
+		}
+	}, [ activeFlow, buildWowSpecId, buildWowSiteIdentifier ] );
+
+	useEffect( () => {
+		if ( activeFlow === 'build-wow' && buildWowSiteIdentifier && ! isBuildWowRun ) {
+			logBuildWowEvent( 'spec_page_unmarked_arrival', {
+				site_identifier: buildWowSiteIdentifier,
+				has_spec_id: !! queryParams.get( 'spec_id' ),
+			} );
+		}
+	}, [ activeFlow, buildWowSiteIdentifier, isBuildWowRun, queryParams ] );
+
 	// Start the Atomic transfer while the customer is still in the interview, so the build
 	// doesn't wait on it after confirm. Entries that skipped the post-checkout chooser (the
 	// sites dashboard's "Create with AI") have not asked for it yet. A failure is left to
-	// the confirm request, which asks again and routes its error.
+	// the confirm request, which asks again and routes its error. Only on a run this
+	// browser started: the transfer re-tags the site, so a link must not start it.
 	const hasStartedBuildWowTransferRef = useRef( false );
 	useEffect( () => {
 		if (
 			activeFlow !== 'build-wow' ||
+			! isBuildWowRun ||
 			buildWowSpecId ||
 			! buildWowSiteIdentifier ||
 			hasStartedBuildWowTransferRef.current
@@ -460,7 +500,7 @@ const SiteSpec: StepType = function SiteSpec( { navigation } ) {
 					error: error instanceof Error ? error.message : String( error ),
 				} );
 			} );
-	}, [ activeFlow, buildWowSpecId, buildWowSiteIdentifier ] );
+	}, [ activeFlow, isBuildWowRun, buildWowSpecId, buildWowSiteIdentifier ] );
 
 	useEffect( () => {
 		if (

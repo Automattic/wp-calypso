@@ -1,11 +1,12 @@
 /**
- * @jest-environment jsdom
+ * @vitest-environment jsdom
  */
 
 import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import deepFreeze from 'deep-freeze';
 import { translate } from 'i18n-calypso';
+import { vi } from 'vitest';
 import documentHeadReducer from 'calypso/state/document-head/reducer';
 import * as isUserConnectedActions from 'calypso/state/jetpack-connect/actions/is-user-connected';
 import purchasesReducer from 'calypso/state/purchases/reducer';
@@ -75,8 +76,8 @@ const DEFAULT_PROPS = deepFreeze( {
 
 const APPROVE_SSO_CLIENT_ID = 99821;
 
-jest.mock( '../persistence-utils', () => ( {
-	...jest.requireActual( '../persistence-utils' ),
+vi.mock( '../persistence-utils', async () => ( {
+	...( await vi.importActual( '../persistence-utils' ) ),
 	isSsoApproved: ( clientId ) => clientId === APPROVE_SSO_CLIENT_ID,
 } ) );
 
@@ -94,7 +95,7 @@ function renderWithRedux( ui ) {
 let windowOpenSpy;
 
 beforeEach( () => {
-	windowOpenSpy = jest.spyOn( global.window, 'open' ).mockImplementation( jest.fn() );
+	windowOpenSpy = vi.spyOn( global.window, 'open' ).mockImplementation( vi.fn() );
 } );
 
 afterEach( () => {
@@ -598,7 +599,7 @@ describe( 'JetpackAuthorize', () => {
 		let authorizeMock;
 
 		beforeEach( () => {
-			authorizeMock = jest.fn();
+			authorizeMock = vi.fn();
 		} );
 
 		test( 'should authorize if isSso', () => {
@@ -851,7 +852,7 @@ describe( 'JetpackAuthorize', () => {
 		} );
 
 		test( 'should check the user connection again when the authorize step restarts', () => {
-			const isUserConnectedSpy = jest
+			const isUserConnectedSpy = vi
 				.spyOn( isUserConnectedActions, 'isUserConnected' )
 				.mockReturnValue( { type: 'TEST_IS_USER_CONNECTED' } );
 
@@ -1049,13 +1050,15 @@ describe( 'JetpackAuthorize', () => {
 			expect( windowOpenSpy ).toHaveBeenCalledWith( redirectAfterAuth, expect.any( String ) );
 		} );
 
-		test( 'a standard entry-point name without a return URL falls back to the plans page', async () => {
-			await approve( {
-				authQuery: { from: 'jetpack_premium_analytics_onboarding', redirectAfterAuth: null },
-			} );
+		test.each( [
+			[ 'a standard entry-point name', { from: 'jetpack_premium_analytics_onboarding' } ],
+			[ 'SSO without its approval cookie', { from: 'sso' } ],
+			[ 'a site with a paid product', { from: 'my-jetpack' }, { siteHasJetpackPaidProduct: true } ],
+		] )( '%s without a return URL goes to wp-admin', async ( _, authQuery, props = {} ) => {
+			await approve( { ...props, authQuery: { ...authQuery, redirectAfterAuth: null } } );
 
 			expect( windowOpenSpy ).toHaveBeenCalledWith(
-				`${ JPC_PATH_PLANS }/${ SITE_SLUG }`,
+				`http://${ SITE_SLUG }/wp-admin/`,
 				expect.any( String )
 			);
 		} );
@@ -1090,7 +1093,7 @@ describe( 'JetpackAuthorize', () => {
 
 		test( 'should redirect to url that returns from props.logoutUser', async () => {
 			const redirectTo = 'http://www.example.com/redirect';
-			const logoutUser = jest.fn().mockResolvedValue( {
+			const logoutUser = vi.fn().mockResolvedValue( {
 				redirect_to: redirectTo,
 			} );
 			renderWithRedux(
@@ -1152,6 +1155,34 @@ describe( 'JetpackAuthorize', () => {
 		} );
 	} );
 
+	describe( 'return URL', () => {
+		test( 'SSO returns to the site after connecting without a return URL', () => {
+			const authQuery = {
+				...DEFAULT_PROPS.authQuery,
+				from: 'sso',
+				clientId: APPROVE_SSO_CLIENT_ID,
+				redirectAfterAuth: null,
+				siteUrl: `http://${ SITE_SLUG }/`,
+			};
+			const { rerender } = renderWithRedux(
+				<JetpackAuthorize { ...DEFAULT_PROPS } authQuery={ authQuery } />
+			);
+
+			rerender(
+				<JetpackAuthorize
+					{ ...DEFAULT_PROPS }
+					authQuery={ authQuery }
+					authorizationData={ { ...DEFAULT_PROPS.authorizationData, authorizeSuccess: true } }
+				/>
+			);
+
+			expect( windowOpenSpy ).toHaveBeenCalledWith(
+				`http://${ SITE_SLUG }/wp-admin/`,
+				expect.any( String )
+			);
+		} );
+	} );
+
 	describe( 'Tracks', () => {
 		const authQuery = {
 			...DEFAULT_PROPS.authQuery,
@@ -1160,7 +1191,7 @@ describe( 'JetpackAuthorize', () => {
 		};
 
 		test( "the screen views carry the site's plugins", () => {
-			const recordTracksEvent = jest.fn();
+			const recordTracksEvent = vi.fn();
 			renderWithRedux(
 				<JetpackAuthorize
 					{ ...DEFAULT_PROPS }
@@ -1178,7 +1209,7 @@ describe( 'JetpackAuthorize', () => {
 		} );
 
 		test( 'the approve click carries from, site and plugins', async () => {
-			const recordTracksEvent = jest.fn();
+			const recordTracksEvent = vi.fn();
 			renderWithRedux(
 				<JetpackAuthorize
 					{ ...DEFAULT_PROPS }
@@ -1200,7 +1231,7 @@ describe( 'JetpackAuthorize', () => {
 		} );
 
 		test( 'leaves plugins out when the site sent none', async () => {
-			const recordTracksEvent = jest.fn();
+			const recordTracksEvent = vi.fn();
 			renderWithRedux(
 				<JetpackAuthorize
 					{ ...DEFAULT_PROPS }
@@ -1281,7 +1312,7 @@ describe( 'JetpackAuthorize', () => {
 		} );
 
 		test( 'authorizes on its own when the site sends the user back', () => {
-			const authorize = jest.fn();
+			const authorize = vi.fn();
 			renderWithRedux(
 				<JetpackAuthorize { ...DEFAULT_PROPS } authorize={ authorize } calypsoStartedConnection />
 			);

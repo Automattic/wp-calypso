@@ -4,7 +4,7 @@ import clsx from 'clsx';
 import { useCallback, useEffect, useState, type MouseEvent, type TransitionEvent } from 'react';
 import { Provider } from 'react-redux';
 import repliesCache from '../panel/comment-replies-cache';
-import { modifierKeyIsActive } from '../panel/helpers/input';
+import { isTyping, modifierKeyIsActive } from '../panel/helpers/input';
 import { logError } from '../panel/helpers/log-error';
 import { store } from '../panel/state';
 import actions from '../panel/state/actions';
@@ -18,6 +18,7 @@ import ErrorBoundary from './error-boundary';
 import Note from './note';
 import { useNoteNavigation } from './note/hooks';
 import NotePanel from './note-panel';
+import { markPanelMounted } from './panel-mounted';
 import { useTracksSurface, type TracksSurface } from './use-tracks-surface';
 import type { FilterName } from './types';
 
@@ -56,9 +57,11 @@ const defaultHandlers = {
 const NotificationContent = ( {
 	isDismissible,
 	constrainTabbing,
+	isMarkAllAsReadEnabled,
 }: {
 	isDismissible: boolean;
 	constrainTabbing: boolean;
+	isMarkAllAsReadEnabled: boolean;
 } ) => {
 	const [ filterName, setFilterName ] = useState< FilterName >( 'all' );
 	const [ selectedNoteId, setSelectedNoteId ] = useState< string | undefined >( undefined );
@@ -141,6 +144,7 @@ const NotificationContent = ( {
 			<div className="wpnc-app__list-pane">
 				<NotePanel
 					isDismissible={ isDismissible }
+					showMarkAllAsRead={ isMarkAllAsReadEnabled }
 					filterName={ filterName }
 					setFilterName={ changeFilter }
 					selectedNoteId={ selectedNoteId }
@@ -157,6 +161,7 @@ const NotificationApp = ( {
 	constrainTabbing = false,
 	isViewSettingsEnabled = false,
 	isMarkAsUnreadEnabled = false,
+	isMarkAllAsReadEnabled = false,
 	onOpenFullView,
 	tracksSurface,
 	actionHandlers = {},
@@ -167,6 +172,8 @@ const NotificationApp = ( {
 	constrainTabbing?: boolean;
 	isViewSettingsEnabled?: boolean;
 	isMarkAsUnreadEnabled?: boolean;
+	/** Offers to mark every unread notification as read, under the tabs. */
+	isMarkAllAsReadEnabled?: boolean;
 	onOpenFullView?: ( view: FullView ) => void;
 	/** Where the host shows the panel, added to the Tracks events the panel records. */
 	tracksSurface?: TracksSurface;
@@ -202,6 +209,8 @@ const NotificationApp = ( {
 
 	useEffect( () => {
 		store.dispatch( actions.ui.enableKeyboardShortcuts() );
+
+		return markPanelMounted();
 	}, [] );
 
 	useEffect( () => {
@@ -230,7 +239,7 @@ const NotificationApp = ( {
 			if ( ! getKeyboardShortcutsEnabled( store.getState() ) ) {
 				return;
 			}
-			if ( modifierKeyIsActive( event ) ) {
+			if ( modifierKeyIsActive( event ) || isTyping( event ) ) {
 				return;
 			}
 			switch ( event.key ) {
@@ -268,6 +277,7 @@ const NotificationApp = ( {
 					<NotificationContent
 						isDismissible={ isDismissible }
 						constrainTabbing={ constrainTabbing }
+						isMarkAllAsReadEnabled={ isMarkAllAsReadEnabled }
 					/>
 				</AppProvider>
 			</Provider>

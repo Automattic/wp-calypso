@@ -4,9 +4,10 @@
 
 import { screen, waitFor } from '@testing-library/react';
 import nock from 'nock';
+import SiteOverview from '..';
 import { APP_CONTEXT_DEFAULT_CONFIG } from '../../../../../app/context';
 import { render } from '../../../../../test-utils';
-import SiteOverview from '../index';
+import { mockMediaStorage } from '../../../test-utils/render-route';
 import type { AppConfig } from '../../../../../app/context';
 import type { Site, User } from '@automattic/api-core';
 
@@ -78,6 +79,10 @@ describe( '<SiteOverview>', () => {
 	} );
 
 	describe( 'header', () => {
+		beforeEach( () => {
+			mockMediaStorage( site );
+		} );
+
 		test( 'shows a link to the site’s WP Admin', async () => {
 			mockSite( site );
 
@@ -99,6 +104,7 @@ describe( '<SiteOverview>', () => {
 					me: { billing: { monetizeSubscriptions: true }, security: { sshKey: true }, apps: true },
 				},
 			};
+			mockMediaStorage( site );
 			mockSite( {
 				...site,
 				jetpack: true,
@@ -119,11 +125,7 @@ describe( '<SiteOverview>', () => {
 		} );
 
 		test( 'shows the migration-completed notice alongside the arbiter’s notice when arriving from a finished migration', async () => {
-			nock( 'https://public-api.wordpress.com' )
-				.persist()
-				.get( `/rest/v1.1/sites/${ site.ID }/media-storage` )
-				.query( true )
-				.reply( 200, { max_storage_bytes: 1000, storage_used_bytes: 2000 } );
+			mockMediaStorage( site, { storage_used_bytes: 2000 } );
 			const migratedSite = {
 				...site,
 				site_migration: {
@@ -148,6 +150,10 @@ describe( '<SiteOverview>', () => {
 	} );
 
 	describe( 'cards', () => {
+		beforeEach( () => {
+			mockMediaStorage( site );
+		} );
+
 		test( 'shows cards for a site with a free plan', async () => {
 			mockSite( {
 				...site,

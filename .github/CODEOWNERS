@@ -29,10 +29,6 @@
 /packages/api-queries/src/site-staging-sync.ts @Automattic/yolo
 /packages/api-queries/src/site-staging-sites.ts @Automattic/yolo
 /packages/api-core/src/site-staging-site @Automattic/yolo
-/client/dashboard/utils/site-staging-site.ts @Automattic/yolo @Automattic/lego
-/client/dashboard/sites/staging-site-sync-dropdown @Automattic/yolo @Automattic/lego
-/client/dashboard/sites/staging-site-sync-modal @Automattic/yolo @Automattic/lego
-/client/dashboard/sites/staging-site-delete-modal @Automattic/yolo @Automattic/lego
 /client/dashboard/sites/staging-site @Automattic/yolo @Automattic/lego
 
 # Staging sites - interim dashboard
@@ -48,11 +44,14 @@
 /packages/api-core/src/me-ssh @Automattic/yolo
 /packages/api-queries/src/me-ssh.ts @Automattic/yolo
 /client/dashboard/sites/deployments @Automattic/yolo @Automattic/lego
-/client/dashboard/sites/deployments-list @Automattic/yolo @Automattic/lego
-/client/dashboard/sites/settings-repositories @Automattic/yolo @Automattic/lego
-/client/dashboard/sites/settings-crontab @Automattic/yolo @Automattic/lego
-/client/dashboard/sites/settings-sftp-ssh @Automattic/yolo @Automattic/lego
-/client/dashboard/me/security-ssh-key @Automattic/yolo @Automattic/lego
+/client/dashboard/sites/crontab @Automattic/yolo @Automattic/lego
+/client/dashboard/sites/sftp-ssh @Automattic/yolo @Automattic/lego
+/client/dashboard/app-dotcom/routes/sites/site/deployments @Automattic/yolo @Automattic/lego
+/client/dashboard/app-dotcom/routes/sites/site/settings/repositories @Automattic/yolo @Automattic/lego
+/client/dashboard/app-dotcom/routes/sites/site/settings/crontab @Automattic/yolo @Automattic/lego
+/client/dashboard/app-dotcom/routes/sites/site/settings/sftp-ssh @Automattic/yolo @Automattic/lego
+/client/dashboard/account/ssh-keys @Automattic/yolo @Automattic/lego
+/client/dashboard/app-dotcom/routes/me/security/ssh-key @Automattic/yolo @Automattic/lego
 
 # Domain search: Name Pulse
 /packages/api-core/src/name-pulse @Automattic/yolo
@@ -69,13 +68,9 @@
 /packages/composite-checkout/ @Automattic/shilling
 /packages/shopping-cart/ @Automattic/shilling
 /packages/wpcom-checkout/ @Automattic/shilling
-/client/dashboard/me/billing/ @Automattic/shilling @Automattic/lego
-/client/dashboard/me/billing-history/ @Automattic/shilling @Automattic/lego
-/client/dashboard/me/billing-monetize-subscriptions/ @Automattic/shilling @Automattic/lego
-/client/dashboard/me/billing-payment-methods/ @Automattic/shilling @Automattic/lego
-/client/dashboard/me/billing-purchases/ @Automattic/shilling @Automattic/lego
-/client/dashboard/me/billing-tax-details/ @Automattic/shilling @Automattic/lego
-/client/dashboard/sites/plans.ts @Automattic/shilling @Automattic/lego
+/client/dashboard/billing/ @Automattic/shilling @Automattic/lego
+/client/dashboard/app-dotcom/routes/me/billing/ @Automattic/shilling @Automattic/lego
+/client/dashboard/emails/email-plans/components/email-plan @Automattic/shilling @Automattic/lego
 /client/dashboard/utils/payment-method.ts @Automattic/shilling @Automattic/lego
 /client/dashboard/utils/purchase.ts @Automattic/shilling @Automattic/lego
 /client/dashboard/utils/site-plan.ts @Automattic/shilling @Automattic/lego
@@ -107,9 +102,7 @@
 /client/layout/community-translator @Automattic/i18n
 /client/lib/i18n-utils @Automattic/i18n
 /client/state/i18n @Automattic/i18n
-/packages/babel-plugin-i18n-calypso @Automattic/i18n
 /packages/i18n-calypso @Automattic/i18n
-/packages/i18n-calypso-cli @Automattic/i18n
 /packages/i18n-utils @Automattic/i18n
 /packages/language-picker @Automattic/i18n
 /packages/languages @Automattic/i18n

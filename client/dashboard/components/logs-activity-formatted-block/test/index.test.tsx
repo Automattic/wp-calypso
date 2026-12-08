@@ -5,7 +5,7 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { type MockedFunction, vi } from 'vitest';
-import { renderFormattedContent, createFormattedBlock } from '../';
+import { BackupDetailsLinksContext, renderFormattedContent, createFormattedBlock } from '../';
 import isA8CForAgencies from '../../../../lib/a8c-for-agencies/is-a8c-for-agencies';
 import isJetpackCloud from '../../../../lib/jetpack/is-jetpack-cloud';
 import { isDashboardBackport } from '../../../utils/is-dashboard-backport';
@@ -23,22 +23,31 @@ const mockedIsDashboardBackport = isDashboardBackport as MockedFunction<
 	typeof isDashboardBackport
 >;
 
+const adminUrl = 'https://example.com/wp-admin/';
+
 const renderFormatted = (
 	items: ActivityBlockContent | ActivityBlockContent[],
 	{
 		onClick = () => null,
 		meta = {},
-	}: { onClick?: ( event: unknown ) => void | null; meta?: ActivityBlockMeta } = {}
+		backupDetailsLinks = false,
+	}: {
+		onClick?: ( event: unknown ) => void | null;
+		meta?: ActivityBlockMeta;
+		backupDetailsLinks?: boolean;
+	} = {}
 ) => {
 	const arrayItems = Array.isArray( items ) ? items : [ items ];
 	return render(
-		<div data-testid="formatted-content">
-			{ renderFormattedContent( {
-				items: arrayItems,
-				onClick,
-				meta,
-			} ) }
-		</div>
+		<BackupDetailsLinksContext.Provider value={ backupDetailsLinks }>
+			<div data-testid="formatted-content">
+				{ renderFormattedContent( {
+					items: arrayItems,
+					onClick,
+					meta,
+				} ) }
+			</div>
+		</BackupDetailsLinksContext.Provider>
 	);
 };
 
@@ -142,37 +151,74 @@ describe( 'Link blocks', () => {
 	);
 } );
 
+describe( 'Backup blocks', () => {
+	const backup = {
+		type: 'backup',
+		text: 'October 17, 1:38 pm',
+		siteSlug: 'example.com',
+		rewindId: '1792244435.274',
+		children: [ 'October 17, 1:38 pm' ],
+	};
+
+	beforeEach( () => {
+		mockedIsJetpackCloud.mockReturnValue( false );
+		mockedIsA8CForAgencies.mockReturnValue( false );
+	} );
+
+	test( "opens the backup's details in a dashboard that links to them", () => {
+		mockedIsDashboardBackport.mockReturnValue( false );
+		renderFormatted( backup, { backupDetailsLinks: true } );
+
+		expect( screen.getByRole( 'link', { name: 'October 17, 1:38 pm' } ) ).toHaveAttribute(
+			'href',
+			'/sites/example.com/backups/1792244435.274'
+		);
+	} );
+
+	test.each( [
+		[ 'a dashboard that does not link to backup details', false, false ],
+		[ 'a dashboard backport', true, true ],
+	] )( 'opens the Backup page in %s', ( _label, isBackport, backupDetailsLinks ) => {
+		mockedIsDashboardBackport.mockReturnValue( isBackport );
+		renderFormatted( backup, { backupDetailsLinks } );
+
+		expect( screen.getByRole( 'link', { name: 'October 17, 1:38 pm' } ) ).toHaveAttribute(
+			'href',
+			expect.stringMatching( /\/backup\/example\.com$/ )
+		);
+	} );
+} );
+
 describe( 'Post blocks', () => {
 	beforeEach( () => {
 		mockedIsJetpackCloud.mockReturnValue( false );
 		mockedIsA8CForAgencies.mockReturnValue( false );
 	} );
 
-	test( 'links to the trash page when post is trashed', () => {
-		renderFormatted( {
-			type: 'post',
-			siteId: 1,
-			postId: 10,
-			isTrashed: true,
-			children: [ 'Trashed post' ],
-		} );
+	test( 'links to the wp-admin post editor', () => {
+		renderFormatted(
+			{
+				type: 'post',
+				siteId: 1,
+				postId: 10,
+				children: [ 'Published post' ],
+			},
+			{ meta: { adminUrl } }
+		);
 
 		const link = screen.getByRole( 'link' );
-		expect( link ).toHaveAttribute( 'href', 'https://wordpress.com/posts/1/trash' );
-		expect( link ).toHaveTextContent( 'Trashed post' );
+		expect( link ).toHaveAttribute(
+			'href',
+			'https://example.com/wp-admin/post.php?post=10&action=edit'
+		);
+		expect( link ).toHaveAttribute( 'target', '_blank' );
 	} );
 
-	test( 'links to the reader post when not trashed', () => {
-		renderFormatted( {
-			type: 'post',
-			siteId: 1,
-			postId: 10,
-			isTrashed: false,
-			children: [ 'Published post' ],
-		} );
+	test( 'renders plain text when the admin URL is unknown', () => {
+		renderFormatted( { type: 'post', siteId: 1, postId: 10, children: [ 'Plain post' ] } );
 
-		const link = screen.getByRole( 'link' );
-		expect( link ).toHaveAttribute( 'href', 'https://wordpress.com/reader/blogs/1/posts/10' );
+		expect( screen.queryByRole( 'link' ) ).not.toBeInTheDocument();
+		expect( screen.getByText( 'Plain post' ) ).toBeVisible();
 	} );
 
 	test.each( [
@@ -182,15 +228,60 @@ describe( 'Post blocks', () => {
 		mockedIsJetpackCloud.mockReturnValue( isJetpack );
 		mockedIsA8CForAgencies.mockReturnValue( isA4A );
 
-		renderFormatted( {
-			type: 'post',
-			siteId: 1,
-			postId: 10,
-			children: [ 'Plain post' ],
-		} );
+		renderFormatted(
+			{
+				type: 'post',
+				siteId: 1,
+				postId: 10,
+				children: [ 'Plain post' ],
+			},
+			{ meta: { adminUrl } }
+		);
 
 		expect( screen.queryByRole( 'link' ) ).not.toBeInTheDocument();
 		expect( screen.getByText( 'Plain post' ) ).toBeInTheDocument();
+	} );
+} );
+
+describe( 'Media blocks', () => {
+	beforeEach( () => {
+		mockedIsJetpackCloud.mockReturnValue( false );
+		mockedIsA8CForAgencies.mockReturnValue( false );
+	} );
+
+	test( 'links to the wp-admin media item', () => {
+		renderFormatted(
+			{ type: 'media', siteId: 1, mediaId: 42, children: [ 'photo.jpg' ] },
+			{ meta: { adminUrl } }
+		);
+
+		const link = screen.getByRole( 'link' );
+		expect( link ).toHaveAttribute( 'href', 'https://example.com/wp-admin/upload.php?item=42' );
+		expect( link ).toHaveAttribute( 'target', '_blank' );
+		expect( link ).toHaveAttribute( 'data-section', 'media' );
+	} );
+
+	test( 'renders plain text when the admin URL is unknown', () => {
+		renderFormatted( { type: 'media', siteId: 1, mediaId: 42, children: [ 'photo.jpg' ] } );
+
+		expect( screen.queryByRole( 'link' ) ).not.toBeInTheDocument();
+		expect( screen.getByText( 'photo.jpg' ) ).toBeVisible();
+	} );
+
+	test.each( [
+		[ 'Jetpack Cloud', true, false ],
+		[ 'A4A', false, true ],
+	] )( 'renders plain text inside %s', ( _, isJetpack, isA4A ) => {
+		mockedIsJetpackCloud.mockReturnValue( isJetpack );
+		mockedIsA8CForAgencies.mockReturnValue( isA4A );
+
+		renderFormatted(
+			{ type: 'media', siteId: 1, mediaId: 42, children: [ 'photo.jpg' ] },
+			{ meta: { adminUrl } }
+		);
+
+		expect( screen.queryByRole( 'link' ) ).not.toBeInTheDocument();
+		expect( screen.getByText( 'photo.jpg' ) ).toBeVisible();
 	} );
 } );
 
@@ -200,20 +291,31 @@ describe( 'Comment blocks', () => {
 		mockedIsA8CForAgencies.mockReturnValue( false );
 	} );
 
-	test( 'links to the comment anchor on Calypso', () => {
-		renderFormatted( {
-			type: 'comment',
-			siteId: 'site',
-			postId: 'post',
-			commentId: 'comment',
-			children: [ 'A comment' ],
-		} );
+	test( 'links to the wp-admin comment editor', () => {
+		renderFormatted(
+			{
+				type: 'comment',
+				siteId: 'site',
+				postId: 'post',
+				commentId: 5,
+				children: [ 'A comment' ],
+			},
+			{ meta: { adminUrl } }
+		);
 
 		const link = screen.getByRole( 'link' );
 		expect( link ).toHaveAttribute(
 			'href',
-			'https://wordpress.com/reader/blogs/site/posts/post#comment-comment'
+			'https://example.com/wp-admin/comment.php?action=editcomment&c=5'
 		);
+		expect( link ).toHaveAttribute( 'target', '_blank' );
+	} );
+
+	test( 'renders plain text when the admin URL is unknown', () => {
+		renderFormatted( { type: 'comment', commentId: 5, children: [ 'A comment' ] } );
+
+		expect( screen.queryByRole( 'link' ) ).not.toBeInTheDocument();
+		expect( screen.getByText( 'A comment' ) ).toBeVisible();
 	} );
 
 	test.each( [
@@ -223,13 +325,16 @@ describe( 'Comment blocks', () => {
 		mockedIsJetpackCloud.mockReturnValue( isJetpack );
 		mockedIsA8CForAgencies.mockReturnValue( isA4A );
 
-		renderFormatted( {
-			type: 'comment',
-			siteId: 'site',
-			postId: 'post',
-			commentId: 'comment',
-			children: [ 'A comment' ],
-		} );
+		renderFormatted(
+			{
+				type: 'comment',
+				siteId: 'site',
+				postId: 'post',
+				commentId: 'comment',
+				children: [ 'A comment' ],
+			},
+			{ meta: { adminUrl } }
+		);
 
 		expect( screen.queryByRole( 'link' ) ).not.toBeInTheDocument();
 		expect( screen.getByText( 'A comment' ) ).toBeInTheDocument();
@@ -242,85 +347,48 @@ describe( 'Person blocks', () => {
 		mockedIsA8CForAgencies.mockReturnValue( false );
 	} );
 
-	test( 'links to the people editor on Calypso', () => {
-		renderFormatted( {
-			type: 'person',
-			siteId: 'site_id',
-			name: 'tony',
-			children: [ 'Tony Stark' ],
-		} );
+	test( 'links to the wp-admin user editor', () => {
+		renderFormatted(
+			{
+				type: 'person',
+				siteId: 'site_id',
+				userId: 3,
+				name: 'tony',
+				children: [ 'Tony Stark' ],
+			},
+			{ meta: { adminUrl } }
+		);
 
 		const link = screen.getByRole( 'link' );
-		expect( link ).toHaveAttribute( 'href', 'https://wordpress.com/people/edit/site_id/tony' );
-		expect( link.querySelector( 'strong' ) ).toHaveTextContent( 'Tony Stark' );
-	} );
-
-	test.each( [
-		[ 'Jetpack Cloud', true, false ],
-		[ 'A4A', false, true ],
-	] )( 'renders bold text without link inside %s', ( _, isJetpack, isA4A ) => {
-		mockedIsJetpackCloud.mockReturnValue( isJetpack );
-		mockedIsA8CForAgencies.mockReturnValue( isA4A );
-
-		renderFormatted( {
-			type: 'person',
-			siteId: 'site_id',
-			name: 'tony',
-			children: [ 'Tony Stark' ],
-		} );
-
-		expect( screen.queryByRole( 'link' ) ).not.toBeInTheDocument();
-		const strong = screen.getByText( 'Tony Stark' );
-		expect( strong.tagName ).toBe( 'STRONG' );
-	} );
-} );
-
-describe( 'Plugin blocks', () => {
-	beforeEach( () => {
-		mockedIsJetpackCloud.mockReturnValue( false );
-		mockedIsA8CForAgencies.mockReturnValue( false );
-		mockedIsDashboardBackport.mockReturnValue( false );
-	} );
-
-	test( 'renders an external link when not in the backport', () => {
-		renderFormatted( {
-			type: 'plugin',
-			pluginSlug: 'plugin-slug',
-			siteSlug: 'site-slug',
-			children: [ 'A plugin' ],
-		} );
-
-		const link = screen.getByRole( 'link' );
-		expect( link.getAttribute( 'href' ) ).toMatch( /\/plugins\/plugin-slug\/site-slug$/ );
+		expect( link ).toHaveAttribute(
+			'href',
+			'https://example.com/wp-admin/user-edit.php?user_id=3'
+		);
 		expect( link ).toHaveAttribute( 'target', '_blank' );
-		expect( link ).not.toHaveAttribute( 'rel' );
+		expect( link ).toHaveTextContent( 'Tony Stark' );
+		expect( link.querySelector( 'strong' ) ).not.toBeInTheDocument();
 	} );
 
-	test( 'renders a regular link when in the backport', () => {
-		mockedIsDashboardBackport.mockReturnValue( true );
-
+	test( 'renders plain text when the admin URL is unknown', () => {
 		renderFormatted( {
-			type: 'plugin',
-			pluginSlug: 'plugin-slug',
-			siteSlug: 'site-slug',
-			children: [ 'A plugin' ],
-		} );
-
-		const link = screen.getByRole( 'link' );
-		expect( link.getAttribute( 'href' ) ).toMatch( /\/plugins\/plugin-slug\/site-slug$/ );
-		expect( link ).not.toHaveAttribute( 'target' );
-		expect( link ).not.toHaveAttribute( 'rel' );
-	} );
-
-	test( 'renders plain text when siteSlug is missing', () => {
-		renderFormatted( {
-			type: 'plugin',
-			pluginSlug: 'plugin-slug',
-			children: [ 'A plugin' ],
+			type: 'person',
+			siteId: 'site_id',
+			userId: 3,
+			children: [ 'Tony Stark' ],
 		} );
 
 		expect( screen.queryByRole( 'link' ) ).not.toBeInTheDocument();
-		expect( screen.getByText( 'A plugin' ) ).toBeInTheDocument();
+		expect( screen.getByText( 'Tony Stark' ) ).toBeVisible();
+	} );
+
+	test( 'renders plain text when the user ID is unknown', () => {
+		renderFormatted(
+			{ type: 'person', siteId: 'site_id', name: 'tony', children: [ 'Tony Stark' ] },
+			{ meta: { adminUrl } }
+		);
+
+		expect( screen.queryByRole( 'link' ) ).not.toBeInTheDocument();
+		expect( screen.getByText( 'Tony Stark' ) ).toBeVisible();
 	} );
 
 	test.each( [
@@ -330,6 +398,70 @@ describe( 'Plugin blocks', () => {
 		mockedIsJetpackCloud.mockReturnValue( isJetpack );
 		mockedIsA8CForAgencies.mockReturnValue( isA4A );
 
+		renderFormatted(
+			{
+				type: 'person',
+				siteId: 'site_id',
+				userId: 3,
+				children: [ 'Tony Stark' ],
+			},
+			{ meta: { adminUrl } }
+		);
+
+		expect( screen.queryByRole( 'link' ) ).not.toBeInTheDocument();
+		expect( screen.getByText( 'Tony Stark' ) ).toBeVisible();
+	} );
+} );
+
+describe( 'Plugin blocks', () => {
+	beforeEach( () => {
+		mockedIsJetpackCloud.mockReturnValue( false );
+		mockedIsA8CForAgencies.mockReturnValue( false );
+	} );
+
+	test( 'links to the wp-admin plugins screen, searching for the plugin', () => {
+		renderFormatted(
+			{
+				type: 'plugin',
+				pluginSlug: 'plugin-slug',
+				siteSlug: 'site-slug',
+				children: [ 'A plugin' ],
+			},
+			{ meta: { adminUrl } }
+		);
+
+		const link = screen.getByRole( 'link' );
+		expect( link ).toHaveAttribute(
+			'href',
+			'https://example.com/wp-admin/plugins.php?s=plugin-slug'
+		);
+		expect( link ).toHaveAttribute( 'target', '_blank' );
+		expect( link ).not.toHaveAttribute( 'rel' );
+	} );
+
+	test( 'adds a trailing slash to the admin URL', () => {
+		renderFormatted(
+			{ type: 'plugin', pluginSlug: 'plugin-slug', children: [ 'A plugin' ] },
+			{ meta: { adminUrl: 'https://example.com/wp-admin' } }
+		);
+
+		expect( screen.getByRole( 'link' ) ).toHaveAttribute(
+			'href',
+			'https://example.com/wp-admin/plugins.php?s=plugin-slug'
+		);
+	} );
+
+	test( 'renders plain text when the plugin slug is unknown', () => {
+		renderFormatted(
+			{ type: 'plugin', siteSlug: 'site-slug', children: [ 'A plugin' ] },
+			{ meta: { adminUrl } }
+		);
+
+		expect( screen.queryByRole( 'link' ) ).not.toBeInTheDocument();
+		expect( screen.getByText( 'A plugin' ) ).toBeVisible();
+	} );
+
+	test( 'renders plain text when the admin URL is unknown', () => {
 		renderFormatted( {
 			type: 'plugin',
 			pluginSlug: 'plugin-slug',
@@ -338,7 +470,28 @@ describe( 'Plugin blocks', () => {
 		} );
 
 		expect( screen.queryByRole( 'link' ) ).not.toBeInTheDocument();
-		expect( screen.getByText( 'A plugin' ) ).toBeInTheDocument();
+		expect( screen.getByText( 'A plugin' ) ).toBeVisible();
+	} );
+
+	test.each( [
+		[ 'Jetpack Cloud', true, false ],
+		[ 'A4A', false, true ],
+	] )( 'renders plain text inside %s', ( _, isJetpack, isA4A ) => {
+		mockedIsJetpackCloud.mockReturnValue( isJetpack );
+		mockedIsA8CForAgencies.mockReturnValue( isA4A );
+
+		renderFormatted(
+			{
+				type: 'plugin',
+				pluginSlug: 'plugin-slug',
+				siteSlug: 'site-slug',
+				children: [ 'A plugin' ],
+			},
+			{ meta: { adminUrl } }
+		);
+
+		expect( screen.queryByRole( 'link' ) ).not.toBeInTheDocument();
+		expect( screen.getByText( 'A plugin' ) ).toBeVisible();
 	} );
 } );
 
@@ -348,58 +501,86 @@ describe( 'Theme blocks', () => {
 		mockedIsA8CForAgencies.mockReturnValue( false );
 	} );
 
-	test( 'renders wrapped Calypso link for wordpress.com themes', () => {
+	test( 'links wordpress.com themes to the wp-admin themes screen', () => {
+		renderFormatted(
+			{
+				type: 'theme',
+				themeUri: 'https://wordpress.com/themes/example',
+				themeSlug: 'example',
+				siteSlug: 'site-slug',
+				children: [ 'Theme name' ],
+			},
+			{ meta: { adminUrl } }
+		);
+
+		const link = screen.getByRole( 'link' );
+		expect( link ).toHaveAttribute(
+			'href',
+			'https://example.com/wp-admin/themes.php?theme=example'
+		);
+		expect( link ).toHaveAttribute( 'target', '_blank' );
+	} );
+
+	test( 'renders plain text for wordpress.com themes when the admin URL is unknown', () => {
 		renderFormatted( {
 			type: 'theme',
 			themeUri: 'https://wordpress.com/themes/example',
 			themeSlug: 'example',
-			siteSlug: 'site-slug',
 			children: [ 'Theme name' ],
 		} );
 
-		const link = screen.getByRole( 'link' );
-		expect( link ).toHaveAttribute( 'href', 'https://wordpress.com/theme/example/site-slug' );
+		expect( screen.queryByRole( 'link' ) ).not.toBeInTheDocument();
+		expect( screen.getByText( 'Theme name' ) ).toBeVisible();
 	} );
 
 	test.each( [
 		[ 'Jetpack Cloud', true, false ],
 		[ 'A4A', false, true ],
-	] )( 'renders plain text for wordpress.com themes inside %s', ( _, isJetpack, isA4A ) => {
+	] )( 'renders plain text inside %s', ( _, isJetpack, isA4A ) => {
 		mockedIsJetpackCloud.mockReturnValue( isJetpack );
 		mockedIsA8CForAgencies.mockReturnValue( isA4A );
 
-		renderFormatted( {
-			type: 'theme',
-			themeUri: 'https://wordpress.com/themes/example',
-			themeSlug: 'example',
-			siteSlug: 'site-slug',
-			children: [ 'Theme name' ],
-		} );
+		renderFormatted(
+			{
+				type: 'theme',
+				themeUri: 'https://wordpress.com/themes/example',
+				themeSlug: 'example',
+				siteSlug: 'site-slug',
+				children: [ 'Theme name' ],
+			},
+			{ meta: { adminUrl } }
+		);
 
 		expect( screen.queryByRole( 'link' ) ).not.toBeInTheDocument();
 		expect( screen.getByText( 'Theme name' ) ).toBeInTheDocument();
 	} );
 
-	test( 'renders external themes with target and rel attributes', () => {
-		renderFormatted( {
-			type: 'theme',
-			themeUri: 'https://example.com/theme',
-			themeSlug: 'example',
-			siteSlug: 'site-slug',
-			children: [ 'External theme' ],
-		} );
+	test( 'links external themes to the wp-admin themes screen too', () => {
+		renderFormatted(
+			{
+				type: 'theme',
+				themeUri: 'https://example.com/theme',
+				themeSlug: 'external',
+				children: [ 'External theme' ],
+			},
+			{ meta: { adminUrl } }
+		);
 
-		const link = screen.getByRole( 'link' );
-		expect( link ).toHaveAttribute( 'href', 'https://example.com/theme' );
-		expect( link ).toHaveAttribute( 'target', '_blank' );
-		expect( link ).toHaveAttribute( 'rel', 'noopener noreferrer' );
+		expect( screen.getByRole( 'link' ) ).toHaveAttribute(
+			'href',
+			'https://example.com/wp-admin/themes.php?theme=external'
+		);
 	} );
 
-	test( 'renders text when themeUri is missing', () => {
-		renderFormatted( {
-			type: 'theme',
-			children: [ 'No link theme' ],
-		} );
+	test( 'renders plain text when the theme slug is unknown', () => {
+		renderFormatted(
+			{
+				type: 'theme',
+				themeUri: 'https://example.com/theme',
+				children: [ 'No link theme' ],
+			},
+			{ meta: { adminUrl } }
+		);
 
 		expect( screen.queryByRole( 'link' ) ).not.toBeInTheDocument();
 		expect( screen.getByText( 'No link theme' ) ).toBeInTheDocument();

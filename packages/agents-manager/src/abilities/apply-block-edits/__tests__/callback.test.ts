@@ -1,6 +1,6 @@
 import { vi } from 'vitest';
 import { repointBlockId, resolveClientId } from '../../../utils/block-ids';
-import { getBlockingMove } from '../../../utils/canvas-binding';
+import { createCanvasMoveReader, getBlockingMove } from '../../../utils/canvas-binding';
 import {
 	captureCanvas,
 	describeMeasuredLayout,
@@ -23,7 +23,7 @@ import { recordBigSkyTracksEvent } from '../../../utils/tracks';
 import { areUpdateEditsAlreadySatisfied } from '../already-applied';
 import { applyEdits } from '../apply-edits';
 import { applyBlockEditsCallback } from '../callback';
-import { getChangeType, getEditedMenuIds } from '../change-type';
+import { getChangeType, getEditedMenuIds, getMenuIdShowingNoItems } from '../change-type';
 import { hasRequestedBlockEdits, isCssOnly, normalizeEdits } from '../normalize-edits';
 import {
 	captureTargets,
@@ -36,7 +36,10 @@ vi.mock( '../../../utils/block-ids', () => ( {
 	repointBlockId: vi.fn(),
 	resolveClientId: vi.fn(),
 } ) );
-vi.mock( '../../../utils/canvas-binding', () => ( { getBlockingMove: vi.fn() } ) );
+vi.mock( '../../../utils/canvas-binding', () => ( {
+	createCanvasMoveReader: vi.fn(),
+	getBlockingMove: vi.fn(),
+} ) );
 // The capture and the canvas measurements are stubbed; the sentences describing
 // what came back are pure and stay real, so the assertions here exercise them.
 vi.mock( '../../../utils/canvas-capture', async () => ( {
@@ -75,6 +78,7 @@ vi.mock( '../../../utils/navigation-menu', () => ( { getMenuIdAround: vi.fn() } 
 vi.mock( '../change-type', () => ( {
 	getChangeType: vi.fn(),
 	getEditedMenuIds: vi.fn(),
+	getMenuIdShowingNoItems: vi.fn(),
 } ) );
 vi.mock( '../normalize-edits', () => ( {
 	hasRequestedBlockEdits: vi.fn(),
@@ -112,6 +116,7 @@ beforeEach( () => {
 	vi.resetAllMocks();
 	vi.spyOn( console, 'error' ).mockImplementation( () => {} );
 	vi.mocked( isEditorPage ).mockReturnValue( true );
+	vi.mocked( createCanvasMoveReader ).mockReturnValue( () => null );
 	vi.mocked( resolveClientId ).mockImplementation( ( id ) => `resolved-${ id }` );
 	vi.mocked( getPageBlocks ).mockReturnValue( {
 		blocks: [ paragraph( 'Old' ) ],
@@ -338,6 +343,20 @@ describe( 'applyBlockEditsCallback', () => {
 		expect( withCheckpoint ).not.toHaveBeenCalled();
 	} );
 
+	it( 'refuses an insert into a saved menu that shows no items, before any write', async () => {
+		vi.mocked( getMenuIdShowingNoItems ).mockReturnValue( 19 );
+
+		const { result } = await applyBlockEditsCallback( input );
+
+		expect( result ).toEqual(
+			expect.objectContaining( {
+				success: false,
+				error: expect.stringContaining( 'menu 19 shows no items' ),
+			} )
+		);
+		expect( withCheckpoint ).not.toHaveBeenCalled();
+	} );
+
 	// Decided before the menus are looked at: a satisfied edit inside one has nothing to undo either.
 	it( 'reports no changes for a satisfied update inside a menu, capturing nothing', async () => {
 		vi.mocked( areUpdateEditsAlreadySatisfied ).mockReturnValue( true );
@@ -477,6 +496,26 @@ describe( 'applyBlockEditsCallback', () => {
 		// The page on screen is another one, so only the writes decide.
 		expect( haveBlocksChanged ).not.toHaveBeenCalled();
 		expect( recorder.markWritten.mock.calls ).toEqual( written ? [ [ 'blocks' ] ] : [] );
+	} );
+
+	it( 'checks a call no chat made against its own canvas throughout', async () => {
+		const getOwnMove = () => null;
+		vi.mocked( createCanvasMoveReader ).mockReturnValue( getOwnMove );
+
+		await applyBlockEditsCallback( { ...input, toolCallId: null } );
+
+		expect( applyEdits ).toHaveBeenCalledWith(
+			expect.anything(),
+			expect.objectContaining( { getOwnMove } )
+		);
+		expect( vi.mocked( getBlockingMove ).mock.calls ).toEqual( [ [ getOwnMove ], [ getOwnMove ] ] );
+	} );
+
+	// Big Sky's site build sends no id, unlike WebMCP's `null`.
+	it( 'checks a call with no id against the page the chat last saw', async () => {
+		await applyBlockEditsCallback( { updates: [ update ] } );
+
+		expect( vi.mocked( getBlockingMove ).mock.calls ).toEqual( [ [ undefined ], [ undefined ] ] );
 	} );
 
 	it( 'takes an input that is not an object as an empty request', async () => {

@@ -53,6 +53,7 @@ export const GetSupport: React.FC< GetSupportProps > = ( {
 		isChatLoaded,
 		forceEmailSupport: contextForceEmailSupport,
 		humanSupportRouting,
+		pendingHumanSupportRequest,
 	} = useOdieAssistantContext();
 
 	const { mostRecentSupportInteractionId, hasReachedLimit: isConversationLimitReached } =
@@ -66,15 +67,21 @@ export const GetSupport: React.FC< GetSupportProps > = ( {
 		isUserEligibleForPaidSupport || contextIsUserEligibleForPaidSupport || !! humanSupportRouting;
 	const isEmailForced = forceEmailSupport || contextForceEmailSupport;
 	const hasZendeskAccess = canConnectToZendesk || contextCanConnectToZendesk;
+	// A routing step takes the request even when the chat can't start, since it can send it
+	// somewhere else. The email form would skip the step.
+	const offersEmail =
+		! humanSupportRouting && ( isEmailForced || ( ! isChatLoaded && ! forceAIConversation ) );
 
-	// Hidden when the user is already talking to a human or transferring to Zendesk.
-	const isHidden = chat.provider !== 'odie' || chat.status === 'transfer';
+	// Hidden when the user is already talking to a human or transferring to Zendesk, or when a
+	// routing step has the request: asking again would only start the step over.
+	const isHidden =
+		chat.provider !== 'odie' || chat.status === 'transfer' || !! pendingHumanSupportRequest;
 
 	const getButtonConfig = (): ButtonConfig[] => {
 		const buttons: ButtonConfig[] = [];
 
 		if ( isPaidUser ) {
-			if ( isEmailForced || ( ! isChatLoaded && ! forceAIConversation ) ) {
+			if ( offersEmail ) {
 				buttons.push( {
 					destination: 'email',
 					text: __( 'Send an email', __i18n_text_domain__ ),
@@ -133,7 +140,7 @@ export const GetSupport: React.FC< GetSupportProps > = ( {
 							navigate( '/odie?' + params.toString() );
 						},
 					} );
-				} else if ( hasZendeskAccess ) {
+				} else if ( hasZendeskAccess || humanSupportRouting ) {
 					buttons.push( {
 						destination: 'chat',
 						text: supportInteraction

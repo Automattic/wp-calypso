@@ -1,8 +1,9 @@
 import { useEffect, useRef } from 'react';
 import { useSelector } from 'react-redux';
-import { modifierKeyIsActive } from '../../panel/helpers/input';
+import { isTyping, modifierKeyIsActive } from '../../panel/helpers/input';
 import getHiddenNoteIds from '../../panel/state/selectors/get-hidden-note-ids';
 import getKeyboardShortcutsEnabled from '../../panel/state/selectors/get-keyboard-shortcuts-enabled';
+import { useAppContext } from '../context';
 import type { Note } from '../types';
 
 import './style.scss';
@@ -21,32 +22,32 @@ function focusToNote( noteListRef: React.RefObject< HTMLObjectElement | null >, 
 }
 
 /**
- * Returns the given note, or the nearest visible one when it has been hidden.
+ * Returns the given note, or the nearest one around it in `notes` that is still listed.
  */
 function findNoteToFocus(
 	notes: Note[],
 	noteId: Note[ 'id' ],
-	hiddenNoteIds: Record< Note[ 'id' ], boolean >
+	isListed: ( note: Note ) => boolean
 ): Note | undefined {
 	const noteIndex = notes.findIndex( ( note ) => note.id === noteId );
 	if ( noteIndex < 0 ) {
 		return undefined;
 	}
 
-	if ( hiddenNoteIds[ noteId ] !== true ) {
+	if ( isListed( notes[ noteIndex ] ) ) {
 		return notes[ noteIndex ];
 	}
 
-	// Find the nearest visible note forwards.
+	// Find the nearest listed note forwards.
 	for ( let i = noteIndex + 1; i < notes.length; i++ ) {
-		if ( hiddenNoteIds[ notes[ i ].id ] !== true ) {
+		if ( isListed( notes[ i ] ) ) {
 			return notes[ i ];
 		}
 	}
 
-	// Find the nearest visible note backwards.
+	// Find the nearest listed note backwards.
 	for ( let i = noteIndex - 1; i >= 0; i-- ) {
-		if ( hiddenNoteIds[ notes[ i ].id ] !== true ) {
+		if ( isListed( notes[ i ] ) ) {
 			return notes[ i ];
 		}
 	}
@@ -55,8 +56,9 @@ function findNoteToFocus(
 }
 
 /**
- * Moves focus back to the closed note's row, or the nearest visible one if it was hidden,
- * when a note closes while focus is in the detail pane.
+ * Moves focus back to the closed note's row when a note closes while focus is in the detail pane.
+ * When the row has left the list, such as a note moved to the trash or one read on the Unread tab,
+ * focus goes to the nearest row still listed, or to the tab's panel when none is.
  */
 export function useNoteListFocusOnNoteClose( {
 	noteListRef,
@@ -69,22 +71,48 @@ export function useNoteListFocusOnNoteClose( {
 } ) {
 	const hiddenNoteIds = useSelector( getHiddenNoteIds );
 	const previousNoteIdRef = useRef( selectedNoteId );
+	// The list as it was while the note was open, which still holds a row that closing removed.
+	const previousNotesRef = useRef( notes );
 
 	useEffect( () => {
 		const previousNoteId = previousNoteIdRef.current;
+		const previousNotes = previousNotesRef.current;
 		previousNoteIdRef.current = selectedNoteId;
+		// Keep the last list that held the open note, in case a refresh drops it before it closes.
+		if (
+			selectedNoteId === undefined ||
+			notes.some( ( note ) => String( note.id ) === selectedNoteId )
+		) {
+			previousNotesRef.current = notes;
+		}
 		if ( previousNoteId === undefined || selectedNoteId !== undefined ) {
 			return;
 		}
 
 		const { activeElement } = document;
-		if ( activeElement === document.body || activeElement?.closest( '.wpnc-app__detail-pane' ) ) {
-			const closedNoteId = Number( previousNoteId );
-			const noteIdToFocus = hiddenNoteIds[ closedNoteId ]
-				? findNoteToFocus( notes, closedNoteId, hiddenNoteIds )?.id
-				: closedNoteId;
-			getNoteRow( noteListRef, noteIdToFocus )?.focus( { preventScroll: true } );
+		if ( activeElement !== document.body && ! activeElement?.closest( '.wpnc-app__detail-pane' ) ) {
+			return;
 		}
+
+		const closedNoteId = Number( previousNoteId );
+		const listedNoteIds = new Set(
+			notes.filter( ( note ) => hiddenNoteIds[ note.id ] !== true ).map( ( note ) => note.id )
+		);
+		const wasListed = previousNotes.some( ( note ) => note.id === closedNoteId );
+		const noteToFocus = findNoteToFocus(
+			wasListed ? previousNotes : notes,
+			closedNoteId,
+			( note ) => listedNoteIds.has( note.id )
+		);
+		const row = getNoteRow( noteListRef, noteToFocus?.id );
+		if ( ! row ) {
+			noteListRef.current?.closest< HTMLElement >( '[role="tabpanel"]' )?.focus();
+			return;
+		}
+
+		row.focus( { preventScroll: true } );
+		// The row may be out of view, after moving to later notes from the open one.
+		row.scrollIntoView?.( { block: 'nearest' } );
 	}, [ selectedNoteId, noteListRef, notes, hiddenNoteIds ] );
 }
 
@@ -99,7 +127,9 @@ export function useNoteListNavigationKeyboardShortcuts( {
 	selectedNoteId: string | undefined;
 	setSelectedNoteId: ( noteId: string | undefined ) => void;
 } ) {
-	const areKeyboardShortcutsEnabled = useSelector( getKeyboardShortcutsEnabled );
+	const { hasNavigationShortcuts } = useAppContext();
+	const areKeyboardShortcutsEnabled =
+		useSelector( getKeyboardShortcutsEnabled ) && hasNavigationShortcuts;
 
 	useEffect( () => {
 		const stopEvent = ( event: KeyboardEvent ) => {
@@ -111,7 +141,7 @@ export function useNoteListNavigationKeyboardShortcuts( {
 			if ( ! areKeyboardShortcutsEnabled ) {
 				return;
 			}
-			if ( modifierKeyIsActive( event ) ) {
+			if ( modifierKeyIsActive( event ) || isTyping( event ) ) {
 				return;
 			}
 

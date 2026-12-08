@@ -4,19 +4,20 @@ import { useParams, useRouter } from '@tanstack/react-router';
 import { useMemo } from 'react';
 import {
 	agencySiteRoute,
-	agencySiteBackupsRoute,
 	agencySiteBackupsIndexRoute,
 	agencySiteBackupDetailRoute,
 	agencySiteBackupRestoreRoute,
 	agencySiteBackupDownloadRoute,
 } from '../../../app/router/agency';
-import { BackupsPage, type BackupsNavigation } from '../../../sites/backups/backups-page';
+import {
+	BackupsPage,
+	type BackupsNavigation,
+} from '../../../sites/backups/components/backups-page';
 
 export default function AgencySiteBackupsListPage() {
 	const { siteSlug } = agencySiteRoute.useParams();
 	const router = useRouter();
 	const { data: site } = useSuspenseQuery( siteBySlugQuery( siteSlug ) );
-	const searchParams = agencySiteBackupsRoute.useSearch();
 
 	const routeParams = useParams( { strict: false, shouldThrow: false } ) as
 		{ rewindId?: string } | undefined;
@@ -60,12 +61,5 @@ export default function AgencySiteBackupsListPage() {
 		};
 	}, [ router, siteSlug ] );
 
-	return (
-		<BackupsPage
-			site={ site }
-			navigation={ navigation }
-			rewindId={ rewindId }
-			searchParams={ searchParams }
-		/>
-	);
+	return <BackupsPage site={ site } navigation={ navigation } rewindId={ rewindId } />;
 }

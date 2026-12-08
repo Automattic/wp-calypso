@@ -7,7 +7,7 @@ import type {
 	ResponseCartProduct,
 } from '@automattic/shopping-cart';
 
-const wpcomGetCart = ( cartKey: CartKey ) => {
+export const wpcomGetCart = ( cartKey: CartKey ) => {
 	let source;
 	try {
 		source = window?.location?.pathname;
@@ -28,7 +28,11 @@ const wpcomSetCart = ( cartKey: CartKey, cartData: RequestCart ) =>
 		body: cartData,
 	} );
 
-export default createShoppingCartManagerClient( {
-	getCart: wpcomGetCart,
-	setCart: wpcomSetCart,
-} );
+// A cart manager that saw a failed cart fetch keeps its queued actions and never syncs again. A
+// flow that retries on the same page would then wait forever, so each cart change gets a new
+// client instead of one client for the page.
+export const createCartManagerClient = () =>
+	createShoppingCartManagerClient( {
+		getCart: wpcomGetCart,
+		setCart: wpcomSetCart,
+	} );

@@ -14,6 +14,7 @@ import { useSelector } from 'calypso/state';
 import { isUserLoggedIn } from 'calypso/state/current-user/selectors';
 import { isSourceUnreachable } from '../site-migration-identify/is-source-unreachable';
 import { SiteMigrationConfirm, type SourceIssue } from './confirm';
+import { formatSourceAddress } from './format-source-address';
 import type { Step as StepType } from '../../types';
 
 import './style.scss';
@@ -32,6 +33,7 @@ const SiteMigrationCheck: StepType< {
 		copySiteEligibility?: CopySiteEligibility;
 		canUseAsDestination?: boolean;
 		canPickDestination?: boolean;
+		isWPcomSource?: boolean;
 	};
 	submits:
 		| { action: 'back' }
@@ -59,6 +61,7 @@ const SiteMigrationCheck: StepType< {
 	copySiteEligibility = 'ineligible',
 	canUseAsDestination = false,
 	canPickDestination = true,
+	isWPcomSource: showChoices = false,
 } ) => {
 	const translate = useTranslate();
 	const [ isSubmitting, setIsSubmitting ] = useState( false );
@@ -67,7 +70,6 @@ const SiteMigrationCheck: StepType< {
 	const from = query.get( 'from' ) || '';
 	const host = query.get( 'host' ) || undefined;
 	const platform = query.get( 'platform' );
-	const showChoices = query.get( 'isWpcom' ) === 'true';
 	const { protocol, hostname } = getUrlParts( from );
 	const hasSource =
 		!! hostname && ( protocol === 'http:' || protocol === 'https:' ) && platform === 'wordpress';
@@ -130,7 +132,6 @@ const SiteMigrationCheck: StepType< {
 			<SiteMigrationConfirm
 				topBar={ topBar }
 				from={ from }
-				hostname={ hostname }
 				destinationSiteSlug={ destinationSiteSlug }
 				destinationSiteUrl={ destinationSiteUrl }
 				destinationFailed={ destinationFailed }
@@ -231,7 +232,7 @@ const SiteMigrationCheck: StepType< {
 				}
 			>
 				<div className="site-migration-check__summary">
-					<span>{ hostname }</span>
+					<span>{ formatSourceAddress( from ) }</span>
 					<Step.LinkButton href={ from } target="_blank" rel="noopener noreferrer">
 						{ translate( 'WordPress site ↗' ) }
 					</Step.LinkButton>

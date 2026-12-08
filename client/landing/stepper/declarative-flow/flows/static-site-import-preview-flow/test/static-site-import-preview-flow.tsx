@@ -1,18 +1,21 @@
 /**
- * @jest-environment jsdom
+ * @vitest-environment jsdom
  */
 // @ts-nocheck - the flow test helpers are untyped
 import config from '@automattic/calypso-config';
 import { MemoryRouter } from 'react-router';
+import { type Mock, vi } from 'vitest';
 import { useFlowState } from 'calypso/landing/stepper/declarative-flow/internals/state-manager/store';
 import { STEPS } from 'calypso/landing/stepper/declarative-flow/internals/steps';
 import { runFlowNavigation } from 'calypso/landing/stepper/declarative-flow/test/helpers';
 import { useFlowLocale } from 'calypso/landing/stepper/hooks/use-flow-locale';
+import { goToCheckout } from 'calypso/landing/stepper/utils/checkout';
 import { renderHookWithProvider } from 'calypso/test-helpers/testing-library';
 import staticSiteImportPreviewFlow from '../static-site-import-preview-flow';
 
-jest.mock( 'calypso/landing/stepper/hooks/use-flow-locale' );
-jest.mock( 'calypso/landing/stepper/declarative-flow/internals/state-manager/store' );
+vi.mock( 'calypso/landing/stepper/hooks/use-flow-locale' );
+vi.mock( 'calypso/landing/stepper/declarative-flow/internals/state-manager/store' );
+vi.mock( 'calypso/landing/stepper/utils/checkout' );
 
 const originalLocation = window.location;
 
@@ -23,10 +26,11 @@ const SOURCE = { from: 'source.example.com', platform: 'wix' };
 const IDENTIFIED = { action: 'continue', ...SOURCE, staticSiteImportable: true };
 
 const STARTED = {
-	action: 'continue',
+	action: 'started',
 	importSessionId: 'abc123',
 	previewSiteId: 456,
 	previewSiteSlug: 'preview.wpcomstaging.com',
+	sourceUrl: 'https://source.example.com',
 };
 
 const overviewExit = ( source ) => ( {
@@ -36,8 +40,15 @@ const overviewExit = ( source ) => ( {
 
 let flowState: Record< string, unknown >;
 
+const PLAN = { cartItems: [ { product_slug: 'personal-bundle' } ] };
+
+const parseUrl = ( url: string ) => {
+	const [ path, query = '' ] = url.split( '?' );
+	return { path, query: Object.fromEntries( new URLSearchParams( query ) ) };
+};
+
 const lastExit = () => {
-	const url = String( ( window.location.replace as jest.Mock ).mock.calls.at( -1 )?.[ 0 ] ?? '' );
+	const url = String( ( window.location.replace as Mock ).mock.calls.at( -1 )?.[ 0 ] ?? '' );
 	const [ path, query = '' ] = url.split( '?' );
 	return { path, query: Object.fromEntries( new URLSearchParams( query ) ) };
 };
@@ -47,7 +58,7 @@ const slugs = ( steps ) => steps.map( ( step ) => step.slug );
 describe( 'Static site import preview flow', () => {
 	beforeAll( () => {
 		Object.defineProperty( window, 'location', {
-			value: { ...originalLocation, assign: jest.fn(), replace: jest.fn() },
+			value: { ...originalLocation, assign: vi.fn(), replace: vi.fn() },
 		} );
 	} );
 
@@ -58,12 +69,14 @@ describe( 'Static site import preview flow', () => {
 	beforeEach( () => {
 		config.enable( 'migration/non-wordpress-source' );
 		window.location.search = '';
-		jest.clearAllMocks();
-		jest.mocked( useFlowLocale ).mockReturnValue( 'en' );
+		window.location.pathname = '/setup/static-site-import-preview';
+		vi.clearAllMocks();
+		vi.mocked( useFlowLocale ).mockReturnValue( 'en' );
 		flowState = {};
-		jest.mocked( useFlowState ).mockReturnValue( {
+		vi.mocked( useFlowState ).mockReturnValue( {
 			get: ( key ) => flowState[ key ],
-			set: jest.fn( ( key, value ) => ( flowState[ key ] = value ) ),
+			set: vi.fn( ( key, value ) => ( flowState[ key ] = value ) ),
+			sessionId: 'flow-session',
 		} );
 	} );
 
@@ -75,68 +88,61 @@ describe( 'Static site import preview flow', () => {
 
 			expect( slugs( steps ) ).toEqual( [
 				STEPS.SITE_MIGRATION_IDENTIFY.slug,
-				STEPS.STATIC_SITE_IMPORT_READING.slug,
 				STEPS.STATIC_SITE_IMPORT_PROGRESS.slug,
+				STEPS.UNIFIED_PLANS.slug,
 				STEPS.ERROR.slug,
 			] );
 			expect( steps.every( ( step ) => step.requiresLoggedInUser ) ).toBe( true );
 		} );
 
-		it( 'skips identification for a source on the URL', () => {
+		it( 'starts at the progress step for a source on the URL', () => {
 			window.location.search = '?from=source.example.com';
 
-			expect( slugs( staticSiteImportPreviewFlow.initialize() ) ).toEqual( [
-				STEPS.STATIC_SITE_IMPORT_READING.slug,
-				STEPS.STATIC_SITE_IMPORT_PROGRESS.slug,
-				STEPS.ERROR.slug,
-			] );
+			expect( slugs( staticSiteImportPreviewFlow.initialize() )[ 0 ] ).toBe(
+				STEPS.STATIC_SITE_IMPORT_PROGRESS.slug
+			);
 		} );
 	} );
 
-	describe( 'reading step props', () => {
-		const renderReadingProps = ( url: string ) =>
+	describe( 'progress step props', () => {
+		const renderProgressProps = ( url: string ) =>
 			renderHookWithProvider( () => staticSiteImportPreviewFlow.useStepsProps(), {
 				wrapper: ( { children } ) => (
 					<MemoryRouter initialEntries={ [ url ] }>{ children }</MemoryRouter>
 				),
-			} ).result.current[ STEPS.STATIC_SITE_IMPORT_READING.slug ];
+			} ).result.current[ STEPS.STATIC_SITE_IMPORT_PROGRESS.slug ];
 
-		it( 'builds a preview of the identified source', () => {
+		it( 'moves the identified source', () => {
 			identify();
 
-			expect( renderReadingProps( '/reading' ) ).toEqual( {
-				buildPreview: true,
-				sourceUrl: SOURCE.from,
-			} );
+			expect( renderProgressProps( '/progress' ) ).toEqual( { from: SOURCE.from } );
 		} );
 
-		it( 'builds a preview of the source on the URL', () => {
-			expect( renderReadingProps( '/reading?from=url.example.com' ) ).toEqual( {
-				buildPreview: true,
-				sourceUrl: 'url.example.com',
+		it( 'moves the source on the URL', () => {
+			expect( renderProgressProps( '/progress?from=url.example.com' ) ).toEqual( {
+				from: 'url.example.com',
 			} );
 		} );
 
 		it( 'picks up the move it started for the same source, on going back', () => {
 			identify();
 			const started = { ...STARTED, sourceUrl: 'https://source.example.com/' };
-			flowState[ STEPS.STATIC_SITE_IMPORT_READING.slug ] = started;
+			flowState[ STEPS.STATIC_SITE_IMPORT_PROGRESS.slug ] = started;
 
-			expect( renderReadingProps( '/reading' ) ).toEqual( {
-				buildPreview: true,
-				sourceUrl: SOURCE.from,
+			expect( renderProgressProps( '/progress' ) ).toEqual( {
+				from: SOURCE.from,
 				startedImport: started,
 			} );
 		} );
 
 		it( 'starts a new move for another source', () => {
 			identify();
-			flowState[ STEPS.STATIC_SITE_IMPORT_READING.slug ] = {
+			flowState[ STEPS.STATIC_SITE_IMPORT_PROGRESS.slug ] = {
 				...STARTED,
 				sourceUrl: 'https://other.example.com',
 			};
 
-			expect( renderReadingProps( '/reading' ).startedImport ).toBeUndefined();
+			expect( renderProgressProps( '/progress' ).startedImport ).toBeUndefined();
 		} );
 	} );
 
@@ -149,7 +155,7 @@ describe( 'Static site import preview flow', () => {
 			} );
 
 		it( 'stores the source on the URL in the flow state', () => {
-			renderSideEffect( '/reading?from=url.example.com&platform=squarespace' );
+			renderSideEffect( '/identify?from=url.example.com&platform=squarespace' );
 
 			expect( flowState[ STEPS.SITE_MIGRATION_IDENTIFY.slug ] ).toEqual( {
 				action: 'continue',
@@ -159,7 +165,7 @@ describe( 'Static site import preview flow', () => {
 		} );
 
 		it( 'stores nothing without a source on the URL', () => {
-			renderSideEffect( '/reading' );
+			renderSideEffect( '/identify' );
 
 			expect( flowState ).toEqual( {} );
 		} );
@@ -172,7 +178,7 @@ describe( 'Static site import preview flow', () => {
 				dependencies: IDENTIFIED,
 			} );
 
-			expect( destination ).toMatchDestination( { step: STEPS.STATIC_SITE_IMPORT_READING } );
+			expect( destination ).toMatchDestination( { step: STEPS.STATIC_SITE_IMPORT_PROGRESS } );
 			expect( destination.query.toString() ).toBe( '' );
 			expect( flowState[ STEPS.SITE_MIGRATION_IDENTIFY.slug ] ).toEqual( IDENTIFIED );
 		} );
@@ -212,35 +218,42 @@ describe( 'Static site import preview flow', () => {
 		} );
 	} );
 
-	describe( 'reading step', () => {
-		it( 'keeps the started move and shows its progress', () => {
+	it( 'shows the new design on the identify step', () => {
+		const props = renderHookWithProvider( () => staticSiteImportPreviewFlow.useStepsProps(), {
+			wrapper: ( { children } ) => (
+				<MemoryRouter initialEntries={ [ '/site-migration-identify' ] }>{ children }</MemoryRouter>
+			),
+		} ).result.current;
+
+		expect( props[ STEPS.SITE_MIGRATION_IDENTIFY.slug ] ).toEqual( { renderV2: true } );
+	} );
+
+	it( 'offers Skip on plans', () => {
+		const props = renderHookWithProvider( () => staticSiteImportPreviewFlow.useStepsProps(), {
+			wrapper: ( { children } ) => (
+				<MemoryRouter initialEntries={ [ '/plans' ] }>{ children }</MemoryRouter>
+			),
+		} ).result.current;
+
+		expect( props[ STEPS.UNIFIED_PLANS.slug ].skippable ).toBe( true );
+	} );
+
+	describe( 'progress step', () => {
+		const submitProgress = ( dependencies ) =>
+			runNavigation( { from: STEPS.STATIC_SITE_IMPORT_PROGRESS, dependencies } );
+
+		it( 'keeps the started move without leaving the step', () => {
 			identify();
-			const destination = runNavigation( {
-				from: STEPS.STATIC_SITE_IMPORT_READING,
-				dependencies: STARTED,
-			} );
+			const destination = submitProgress( STARTED );
 
 			expect( destination ).toMatchDestination( { step: STEPS.STATIC_SITE_IMPORT_PROGRESS } );
-			expect( flowState[ STEPS.STATIC_SITE_IMPORT_READING.slug ] ).toEqual( STARTED );
+			expect( flowState[ STEPS.STATIC_SITE_IMPORT_PROGRESS.slug ] ).toEqual( STARTED );
 			expect( window.location.replace ).not.toHaveBeenCalled();
-		} );
-
-		it( 'opens the preview’s Overview when the preview’s ID is unknown', () => {
-			identify();
-			runNavigation( {
-				from: STEPS.STATIC_SITE_IMPORT_READING,
-				dependencies: { ...STARTED, previewSiteId: undefined },
-			} );
-
-			expect( lastExit() ).toEqual( overviewExit( SOURCE ) );
 		} );
 
 		it( 'continues a WordPress source as a migration', () => {
 			identify();
-			runNavigation( {
-				from: STEPS.STATIC_SITE_IMPORT_READING,
-				dependencies: { action: 'migrate' },
-			} );
+			submitProgress( { action: 'migrate' } );
 
 			expect( lastExit() ).toEqual( {
 				path: '/setup/site-migration/site-migration-check',
@@ -250,10 +263,7 @@ describe( 'Static site import preview flow', () => {
 
 		it( 'offers plans when no preview can be built', () => {
 			identify();
-			runNavigation( {
-				from: STEPS.STATIC_SITE_IMPORT_READING,
-				dependencies: { action: 'preview_failed' },
-			} );
+			submitProgress( { action: 'preview_failed' } );
 
 			expect( lastExit() ).toEqual( {
 				path: '/setup/static-site-import/plans',
@@ -261,93 +271,108 @@ describe( 'Static site import preview flow', () => {
 			} );
 		} );
 
-		it.each( [
-			[ 'the import is unavailable', { action: 'unavailable' } ],
-			[ 'no preview came back', { action: 'continue', importSessionId: 'abc123' } ],
-		] )( 'shows the error step when %s', ( _name, dependencies ) => {
-			const destination = runNavigation( {
-				from: STEPS.STATIC_SITE_IMPORT_READING,
-				dependencies,
-			} );
+		it( 'shows the error step when the import is unavailable', () => {
+			const destination = submitProgress( { action: 'unavailable' } );
 
 			expect( destination ).toMatchDestination( { step: STEPS.ERROR } );
 			expect( window.location.replace ).not.toHaveBeenCalled();
 		} );
-	} );
 
-	describe( 'progress step', () => {
-		beforeEach( () => {
-			flowState[ STEPS.STATIC_SITE_IMPORT_READING.slug ] = STARTED;
-		} );
-
-		it( 'passes the started move to the step', () => {
-			identify();
-			const props = renderHookWithProvider( () => staticSiteImportPreviewFlow.useStepsProps(), {
-				wrapper: ( { children } ) => (
-					<MemoryRouter initialEntries={ [ '/progress' ] }>{ children }</MemoryRouter>
-				),
-			} ).result.current[ STEPS.STATIC_SITE_IMPORT_PROGRESS.slug ];
-
-			expect( props ).toEqual( {
-				siteId: 456,
-				importSessionId: 'abc123',
-				...SOURCE,
-			} );
-		} );
-
-		it( 'passes a saved site ID as a number', () => {
-			flowState[ STEPS.STATIC_SITE_IMPORT_READING.slug ] = {
-				...STARTED,
-				previewSiteId: '456',
-			} as unknown as typeof STARTED;
-			identify();
-			const props = renderHookWithProvider( () => staticSiteImportPreviewFlow.useStepsProps(), {
-				wrapper: ( { children } ) => (
-					<MemoryRouter initialEntries={ [ '/progress' ] }>{ children }</MemoryRouter>
-				),
-			} ).result.current[ STEPS.STATIC_SITE_IMPORT_PROGRESS.slug ];
-
-			expect( props.siteId ).toBe( 456 );
-		} );
-
-		it( 'opens the finished preview at its share link', () => {
-			const previewUrl = 'https://preview.example/?share=x';
-			runNavigation( {
-				from: STEPS.STATIC_SITE_IMPORT_PROGRESS,
-				dependencies: { action: 'finished', previewUrl },
+		describe( 'once the move started', () => {
+			beforeEach( () => {
+				flowState[ STEPS.STATIC_SITE_IMPORT_PROGRESS.slug ] = STARTED;
 			} );
 
-			expect( window.location.replace ).toHaveBeenCalledWith( previewUrl );
-		} );
+			it( 'offers plans once the move finishes', () => {
+				const destination = submitProgress( { action: 'finished' } );
 
-		it( 'opens the preview’s Overview for a finished move without a share link', () => {
-			identify();
-			runNavigation( {
-				from: STEPS.STATIC_SITE_IMPORT_PROGRESS,
-				dependencies: { action: 'finished' },
+				expect( destination ).toMatchDestination( { step: STEPS.UNIFIED_PLANS } );
+				expect( window.location.replace ).not.toHaveBeenCalled();
 			} );
 
-			expect( lastExit() ).toEqual( overviewExit( SOURCE ) );
-		} );
+			it( 'offers plans while the move runs', () => {
+				const destination = submitProgress( { action: 'continue' } );
 
-		it( 'opens the preview’s Overview for a move that stopped', () => {
-			identify();
-			runNavigation( {
-				from: STEPS.STATIC_SITE_IMPORT_PROGRESS,
-				dependencies: { action: 'stopped' },
+				expect( destination ).toMatchDestination( { step: STEPS.UNIFIED_PLANS } );
+				expect( window.location.replace ).not.toHaveBeenCalled();
 			} );
 
-			expect( lastExit() ).toEqual( overviewExit( SOURCE ) );
+			it( 'checks out the plan for the preview, then opens its Overview', () => {
+				identify();
+				runNavigation( { from: STEPS.UNIFIED_PLANS, dependencies: PLAN } );
+
+				const { destination, cancelDestination, ...options } =
+					vi.mocked( goToCheckout ).mock.calls[ 0 ][ 0 ];
+				expect( options ).toEqual( {
+					flowName: 'static-site-import-preview',
+					stepName: STEPS.UNIFIED_PLANS.slug,
+					siteSlug: 'preview.wpcomstaging.com',
+					plan: 'personal-bundle',
+				} );
+				const { query, ...overview } = overviewExit( SOURCE );
+				expect( parseUrl( destination ) ).toEqual( {
+					...overview,
+					query: { ...SOURCE, importSessionId: 'abc123' },
+				} );
+				expect( query.ref ).toBe( 'static-site-import-preview' );
+				expect( cancelDestination ).toBe(
+					'/setup/static-site-import-preview/plans?sessionId=flow-session'
+				);
+			} );
+
+			it( 'offers plans with the preview’s share link once the move finishes', () => {
+				const destination = submitProgress( {
+					action: 'finished',
+					previewUrl: 'https://preview.wpcomstaging.com/?share=abc',
+				} );
+
+				expect( destination ).toMatchDestination( {
+					step: STEPS.UNIFIED_PLANS,
+					query: { previewUrl: 'https://preview.wpcomstaging.com/?share=abc' },
+				} );
+			} );
+
+			it( 'opens the preview’s homepage through its share link when plans are skipped', () => {
+				identify();
+				runNavigation( {
+					from: STEPS.UNIFIED_PLANS,
+					dependencies: { action: 'skip_plan' },
+					query: { previewUrl: 'https://preview.wpcomstaging.com/?share=abc' },
+				} );
+
+				expect( window.location.replace ).toHaveBeenLastCalledWith(
+					'https://preview.wpcomstaging.com/?share=abc'
+				);
+				expect( goToCheckout ).not.toHaveBeenCalled();
+			} );
+
+			it( 'opens the preview’s Overview when plans are skipped without a share link', () => {
+				identify();
+				runNavigation( { from: STEPS.UNIFIED_PLANS, dependencies: { action: 'skip_plan' } } );
+
+				expect( lastExit() ).toEqual( overviewExit( SOURCE ) );
+				expect( goToCheckout ).not.toHaveBeenCalled();
+			} );
+
+			it( 'opens the preview’s Overview for a move that stopped', () => {
+				identify();
+				submitProgress( { action: 'stopped' } );
+
+				expect( lastExit() ).toEqual( overviewExit( SOURCE ) );
+			} );
 		} );
 
 		it( 'shows the error step without a started move', () => {
-			delete flowState[ STEPS.STATIC_SITE_IMPORT_READING.slug ];
-			const destination = runNavigation( {
-				from: STEPS.STATIC_SITE_IMPORT_PROGRESS,
-				dependencies: { action: 'stopped' },
-			} );
+			const destination = submitProgress( { action: 'stopped' } );
 
 			expect( destination ).toMatchDestination( { step: STEPS.ERROR } );
+		} );
+
+		it( 'shows the error step for a plan without a started move', () => {
+			const destination = runNavigation( { from: STEPS.UNIFIED_PLANS, dependencies: PLAN } );
+
+			expect( destination ).toMatchDestination( { step: STEPS.ERROR } );
+			expect( goToCheckout ).not.toHaveBeenCalled();
 		} );
 	} );
 } );

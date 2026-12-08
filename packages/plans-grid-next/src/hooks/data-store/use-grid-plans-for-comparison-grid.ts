@@ -20,6 +20,7 @@ const useGridPlansForComparisonGrid = ( {
 	isDisplayingPlansNeededForFeature,
 	isSubdomainNotGenerated,
 	selectedFeature,
+	plansWithSelectedFeature,
 	selectedPlan,
 	showLegacyStorageFeature,
 	siteId,
@@ -30,6 +31,7 @@ const useGridPlansForComparisonGrid = ( {
 	reflectStorageSelectionInPlanPrices,
 	usePlansGridRedesignNewDescription,
 	showBillingDescriptionForIncreasedRenewalPrice,
+	showAiCredits,
 }: UseGridPlansParams ): GridPlan[] | null => {
 	const gridPlans = useGridPlans( {
 		allFeaturesList,
@@ -40,6 +42,7 @@ const useGridPlansForComparisonGrid = ( {
 		isDisplayingPlansNeededForFeature,
 		isSubdomainNotGenerated,
 		selectedFeature,
+		plansWithSelectedFeature,
 		selectedPlan,
 		siteId,
 		showLegacyStorageFeature,
@@ -59,6 +62,7 @@ const useGridPlansForComparisonGrid = ( {
 		intent,
 		selectedFeature,
 		showLegacyStorageFeature,
+		showAiCredits,
 	} );
 
 	return useMemo( () => {

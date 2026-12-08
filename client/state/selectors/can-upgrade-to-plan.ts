@@ -11,7 +11,7 @@ import isSiteAutomatedTransfer from 'calypso/state/selectors/is-site-automated-t
 import isSiteWpcomAtomic from 'calypso/state/selectors/is-site-wpcom-atomic';
 import { getCurrentPlan, getSitePlan } from 'calypso/state/sites/plans/selectors';
 import { isJetpackSite } from 'calypso/state/sites/selectors';
-import type { SitePlanData } from 'calypso/my-sites/checkout/src/hooks/product-variants';
+import type { SitePlanData } from 'calypso/state/sites/plans/types';
 import type { AppState } from 'calypso/types';
 
 /**

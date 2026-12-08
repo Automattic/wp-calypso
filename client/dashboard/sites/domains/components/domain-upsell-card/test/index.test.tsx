@@ -7,8 +7,8 @@ import userEvent from '@testing-library/user-event';
 import { select } from '@wordpress/data';
 import { store as noticesStore } from '@wordpress/notices';
 import nock from 'nock';
+import DomainUpsellCard from '..';
 import { render } from '../../../../../test-utils';
-import DomainUpsellCard from '../index';
 import type { DomainSuggestion, Site } from '@automattic/api-core';
 
 const site = {
@@ -49,7 +49,7 @@ function mockCart( updatedCart: object = {} ) {
 		.reply( 200, cart );
 	return nock( 'https://public-api.wordpress.com' )
 		.post( `/rest/v1.1/me/shopping-cart/${ site.ID }`, ( body ) =>
-			body.products.some(
+			body?.products?.some(
 				( product: { product_slug: string; meta: string } ) =>
 					product.product_slug === 'domain_reg' && product.meta === 'example.com'
 			)

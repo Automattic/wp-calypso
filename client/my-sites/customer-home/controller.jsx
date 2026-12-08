@@ -93,14 +93,23 @@ export async function maybeRedirect( context, next ) {
 	}
 
 	const { verified, courseSlug, from, celebrateLaunch, legacyHome } = getQueryArgs() || {};
+	const siteId = getSelectedSiteId( state );
+
+	// Launches celebrate on the wp-admin dashboard. Links from before that, such as an old checkout
+	// redirect, still come here and must celebrate there too, whatever the site's setup.
+	if ( celebrateLaunch === 'true' ) {
+		const redirectUrl = getAdminDashboardUrl( state, siteId, celebrateLaunch );
+		if ( redirectUrl ) {
+			window.location.replace( redirectUrl );
+			return;
+		}
+	}
 
 	// The courseSlug is to display pages with onboarding videos for learning,
 	// so we should not redirect the page to launchpad.
 	if ( courseSlug ) {
 		return next();
 	}
-
-	const siteId = getSelectedSiteId( state );
 
 	if ( isSiteBigSkyTrial( state, siteId ) ) {
 		const siteUrl = getSiteUrl( state, siteId );
