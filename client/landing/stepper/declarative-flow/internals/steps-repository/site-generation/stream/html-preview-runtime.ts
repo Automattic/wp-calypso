@@ -415,7 +415,9 @@ export const HTML_PREVIEW_RUNTIME = String.raw`
     if (stable && nextIds) {
       const oldSet=new Set(oldIds || []);
       anchors(page.root).forEach(node => { if (!oldSet.has(node.id)) arrivals.push({page:page,node:node}); });
-    } else if (active && !complete && !document.hidden && !media.matches) {
+    } else if (active && !complete && !document.hidden && !media.matches && !(early && nextIds && oldIds && nextIds.every(id=>oldIds.includes(id)))) {
+      // A Direct page drops a section for a revision or settles its order while
+      // it streams; that moves known content and is not worth a fade.
       run(page.host,[{opacity:.55},{opacity:1}],{duration:180});
     }
   }

@@ -819,6 +819,33 @@ describe( 'homepage section presentation', () => {
 		expect( flights() ).toHaveLength( 1 );
 	} );
 
+	describe.each( [
+		[ true, 0 ],
+		[ false, 1 ],
+	] )( 'a page whose known sections change (early %s)', ( early, fades ) => {
+		const details =
+			'<section id="details"><h2>More content</h2><p>A second real section.</p></section>';
+		const welcome =
+			'<section id="welcome"><h1>A meaningful first homepage</h1><p>Real generated content, available before images or later sections.</p></section>';
+		it.each( [
+			[ 'drops one', `<main class="site">${ welcome }</main>` ],
+			[ 'reorders them', `<main class="site">${ details }${ welcome }</main>` ],
+		] )( 'fades only outside Direct when it %s', async ( _change, next ) => {
+			send( { type: 'config', active: true, generating: true, complete: false, early } );
+			render( 1, `<main class="site">${ welcome }${ details }</main>` );
+			await vi.advanceTimersByTimeAsync( 6000 );
+			const fade = () =>
+				animate.mock.calls.filter(
+					( call ) =>
+						( ( call as unknown[] )[ 0 ] as Keyframe[] | undefined )?.[ 0 ]?.opacity === 0.55
+				).length;
+			const before = fade();
+			render( 2, next );
+			await vi.advanceTimersByTimeAsync( 100 );
+			expect( fade() - before ).toBe( fades );
+		} );
+	} );
+
 	it( 'shows waiting sections immediately when the host completes', async () => {
 		render( 1, first );
 		send( { type: 'config', active: true, generating: true, complete: false } );
