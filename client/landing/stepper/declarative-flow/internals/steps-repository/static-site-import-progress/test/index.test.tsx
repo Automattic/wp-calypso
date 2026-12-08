@@ -131,13 +131,33 @@ describe( 'StaticSiteImportProgressStep', () => {
 		expect( submit ).toHaveBeenCalledWith( { action: 'continue' } );
 	} );
 
-	it( 'submits to go to the dashboard once plans were skipped', async () => {
+	it( 'offers only the dashboard, as the main action, once plans were skipped', async () => {
 		const submit = render( { status: 'moving' }, { ...MOVE, hasSkippedPlans: true } );
 
-		await userEvent.click( screen.getByRole( 'button', { name: 'Go to dashboard' } ) );
+		const dashboard = screen.getByRole( 'button', { name: 'Go to dashboard' } );
+		expect( screen.getAllByRole( 'button' ) ).toEqual( [ dashboard ] );
+		expect( dashboard ).toHaveClass( 'is-primary' );
+
+		await userEvent.click( dashboard );
 
 		expect( submit ).toHaveBeenCalledWith( { action: 'dashboard' } );
-		expect( screen.getByRole( 'button', { name: 'Continue while we’re copying' } ) ).toBeVisible();
+	} );
+
+	it( 'offers only the dashboard while waiting for the share link once plans were skipped', () => {
+		vi.useFakeTimers();
+		try {
+			const submit = render(
+				{ status: 'finished', isPreview: true },
+				{ ...MOVE, hasSkippedPlans: true }
+			);
+
+			expect( submit ).not.toHaveBeenCalled();
+			expect( screen.getAllByRole( 'button' ) ).toEqual( [
+				screen.getByRole( 'button', { name: 'Go to dashboard' } ),
+			] );
+		} finally {
+			vi.useRealTimers();
+		}
 	} );
 
 	it( 'shows the stages and the window before the move has any progress', () => {

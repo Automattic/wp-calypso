@@ -65,7 +65,7 @@ const StaticSiteImportProgressStep: StepType< {
 		from?: string;
 		/** A move this step started before, such as before going back, to show instead of starting another. */
 		startedImport?: StaticSiteImportProgressStartedImport;
-		/** The customer skipped plans, so the step offers the preview's Overview and moves on once the move finishes. */
+		/** The customer skipped plans, so the step offers only the preview's Overview and moves on once the move finishes. */
 		hasSkippedPlans?: boolean;
 	};
 	submits: StaticSiteImportProgressStepSubmits;
@@ -241,21 +241,24 @@ const StaticSiteImportProgressStep: StepType< {
 							isPreview
 						/>
 						<VStack spacing={ 3 } className="static-site-import-progress-step__actions">
-							<Step.PrimaryButton
-								disabled={ ! started?.previewSiteSlug || ( isFinished && hasSeenMoving ) }
-								onClick={ () =>
-									submit( isFinished ? { action: 'finished', previewUrl } : { action: 'continue' } )
-								}
-							>
-								{ isFinished ? __( 'Continue' ) : __( 'Continue while we’re copying' ) }
-							</Step.PrimaryButton>
-							{ hasSkippedPlans && (
-								<Step.SecondaryButton
+							{ hasSkippedPlans ? (
+								<Step.PrimaryButton
 									disabled={ ! started?.previewSiteSlug }
 									onClick={ () => submit( { action: 'dashboard' } ) }
 								>
 									{ __( 'Go to dashboard' ) }
-								</Step.SecondaryButton>
+								</Step.PrimaryButton>
+							) : (
+								<Step.PrimaryButton
+									disabled={ ! started?.previewSiteSlug || ( isFinished && hasSeenMoving ) }
+									onClick={ () =>
+										submit(
+											isFinished ? { action: 'finished', previewUrl } : { action: 'continue' }
+										)
+									}
+								>
+									{ isFinished ? __( 'Continue' ) : __( 'Continue while we’re copying' ) }
+								</Step.PrimaryButton>
 							) }
 						</VStack>
 					</VStack>
