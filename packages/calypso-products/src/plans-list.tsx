@@ -482,6 +482,8 @@ import {
 	FEATURE_PROFESSIONAL_EMAIL_FREE_YEAR,
 	FEATURE_BLAZE_AD_CREDITS,
 	FEATURE_UPLOAD_VIDEO,
+	FEATURE_PODCAST_FEED,
+	FEATURE_PODCASTING,
 	FEATURE_STATS_BASIC_20250206,
 	FEATURE_STATS_ADVANCED_20250206,
 	FEATURE_SUPPORT,
@@ -751,6 +753,7 @@ const getPlanFreeDetails = (): IncompleteWPcomPlan => ( {
 			FEATURE_SITE_ACTIVITY_LOG_JP,
 			FEATURE_UNLTD_SOCIAL_MEDIA_JP,
 			FEATURE_ES_SEARCH_JP,
+			FEATURE_PODCAST_FEED,
 		];
 	},
 	// Experimental: Exclude payment features for Free plan in experiment variants
@@ -764,6 +767,7 @@ const getPlanFreeDetails = (): IncompleteWPcomPlan => ( {
 			FEATURE_SITE_ACTIVITY_LOG_JP,
 			FEATURE_UNLTD_SOCIAL_MEDIA_JP,
 			FEATURE_ES_SEARCH_JP,
+			FEATURE_PODCAST_FEED,
 		];
 	},
 	getStorageFeature: () => FEATURE_1GB_STORAGE,
@@ -1858,6 +1862,7 @@ const getPlanPremiumDetails = (): IncompleteWPcomPlan => ( {
 		return [
 			FEATURE_PAYPAL_JP,
 			FEATURE_UPLOAD_VIDEO,
+			FEATURE_PODCASTING,
 			isEnabled( 'stats/paid-wpcom-v3' ) ? FEATURE_STATS_COMMERCIAL : FEATURE_STATS_PAID,
 			FEATURE_ADVANCED_FORM_FEATURES_JP,
 		];
@@ -1868,6 +1873,7 @@ const getPlanPremiumDetails = (): IncompleteWPcomPlan => ( {
 		return [
 			FEATURE_PAYPAL_JP,
 			FEATURE_UPLOAD_VIDEO,
+			FEATURE_PODCASTING,
 			isEnabled( 'stats/paid-wpcom-v3' ) ? FEATURE_STATS_COMMERCIAL : FEATURE_STATS_PAID,
 			FEATURE_DONATIONS_AND_TIPS_JP,
 			FEATURE_PAYMENT_BUTTONS_JP,
