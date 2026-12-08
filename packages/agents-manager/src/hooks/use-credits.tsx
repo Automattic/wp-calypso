@@ -1008,7 +1008,8 @@ export function useCredits( {
 			addCreditsAction && {
 				...addCreditsAction,
 				onClick: () => recordTopUpClick( shown, 'refusal' ),
-			}
+			},
+			askToUpgrade === 'production-site' ? purchaseHint : undefined
 		);
 	}, [
 		isRefusedForCredits,
@@ -1020,6 +1021,8 @@ export function useCredits( {
 		recordPurchaseClick,
 		recordTopUpClick,
 		hasTurnOutput,
+		askToUpgrade,
+		purchaseHint,
 	] );
 
 	// An unknown balance keeps this refusal's last notice, as a failed read keeps the last answer.

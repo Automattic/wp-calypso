@@ -3191,6 +3191,29 @@ describe( 'refusal code', () => {
 			);
 		} );
 
+		it( 'says on the card and the composer’s notice that a staging site shares its production site’s credits', async () => {
+			fetchMock.mockResolvedValueOnce( {
+				ok: true,
+				json: async () => ( {
+					ai_credits: low( 'business' ),
+					can_buy_credits: false,
+					can_upgrade: false,
+					is_staging: true,
+				} ),
+			} );
+			const { result } = renderCredits();
+			await flush();
+			await refuse( { ...exhausted( true ), plan_tier: 'business' } );
+
+			expect( result.current.refusalNotice?.message ).toBe(
+				'Credits are shared with your production site.'
+			);
+			expect( result.current.refusalNotice?.action ).toBeUndefined();
+			expect( result.current.notice?.message ).toBe(
+				'You’ve used all your site credits. Credits are shared with your production site.'
+			);
+		} );
+
 		it( 'offers the card’s Add credits to an admin who didn’t buy a Personal plan', async () => {
 			const { result } = await openThenRefuse( 'personal', true, false );
 			expect( result.current.refusalNotice?.message ).toBe( 'Add credits to keep working.' );
