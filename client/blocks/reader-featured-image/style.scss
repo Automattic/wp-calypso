@@ -1,6 +1,6 @@
 .reader-featured-image {
 	align-items: center;
-	/* stylelint-disable-next-line scales/radii */
+	/* stylelint-disable-next-line declaration-property-value-allowed-list */
 	border-radius: 6px;
 	cursor: pointer;
 	display: flex;
@@ -8,7 +8,7 @@
 	max-height: 300px;
 	overflow-y: hidden;
 	img {
-		/* stylelint-disable-next-line scales/radii */
+		/* stylelint-disable-next-line declaration-property-value-allowed-list */
 		border-radius: 6px;
 		object-fit: contain;
 	}

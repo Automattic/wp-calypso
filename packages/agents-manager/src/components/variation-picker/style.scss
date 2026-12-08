@@ -48,7 +48,7 @@
 		// inside measures and scales.
 		aspect-ratio: 200 / 80;
 		outline: var( --color-muted ) solid 1px;
-		/* stylelint-disable-next-line scales/radii */
+		/* stylelint-disable-next-line declaration-property-value-allowed-list */
 		border-radius: 6px;
 		overflow: hidden;
 	}

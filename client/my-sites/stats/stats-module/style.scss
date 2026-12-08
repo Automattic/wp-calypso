@@ -567,7 +567,7 @@ ul.module-header-actions {
 
 .stats__module--insights-unified {
 	.card.section-header {
-		border-radius: 5px 5px 0 0; /* stylelint-disable-line scales/radii */
+		border-radius: 5px 5px 0 0; /* stylelint-disable-line declaration-property-value-allowed-list */
 		box-shadow: none;
 		border: 1px solid var(--studio-gray-5);
 		border-bottom: 0;
@@ -576,7 +576,7 @@ ul.module-header-actions {
 	}
 
 	.card.section-header + .card {
-		border-radius: 0 0 5px 5px; /* stylelint-disable-line scales/radii */
+		border-radius: 0 0 5px 5px; /* stylelint-disable-line declaration-property-value-allowed-list */
 		box-shadow: none;
 		border: 1px solid var(--studio-gray-5);
 		border-top: 0;
@@ -591,7 +591,7 @@ ul.module-header-actions {
 .stats__module--unified {
 	.card {
 		&:first-child {
-			border-radius: 5px 5px 0 0; /* stylelint-disable-line scales/radii */
+			border-radius: 5px 5px 0 0; /* stylelint-disable-line declaration-property-value-allowed-list */
 			box-shadow: none;
 			border: 1px solid var(--studio-gray-5);
 			border-bottom: 0;
@@ -600,14 +600,14 @@ ul.module-header-actions {
 		}
 
 		&:last-child {
-			border-radius: 0 0 5px 5px; /* stylelint-disable-line scales/radii */
+			border-radius: 0 0 5px 5px; /* stylelint-disable-line declaration-property-value-allowed-list */
 			box-shadow: none;
 			border: 1px solid var(--studio-gray-5);
 			border-top: 0;
 		}
 
 		&:first-child:last-child {
-			border-radius: 5px; /* stylelint-disable-line scales/radii */
+			border-radius: 5px; /* stylelint-disable-line declaration-property-value-allowed-list */
 		}
 	}
 
@@ -680,13 +680,13 @@ ul.module-header-actions {
 
 	.stats-tabs,
 	.stats-tab:last-child {
-		border-radius: 0 0 5px 5px; /* stylelint-disable-line scales/radii */
+		border-radius: 0 0 5px 5px; /* stylelint-disable-line declaration-property-value-allowed-list */
 	}
 }
 
 .stats-content-promo {
 	.promo-card-block {
-		border-radius: 5px; /* stylelint-disable-line scales/radii */
+		border-radius: 5px; /* stylelint-disable-line declaration-property-value-allowed-list */
 		margin: 0;
 	}
 }

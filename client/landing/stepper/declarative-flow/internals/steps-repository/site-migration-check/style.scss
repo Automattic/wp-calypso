@@ -109,7 +109,7 @@
 
 	.site-migration-check__choice-arrow {
 		flex: none;
-		/* stylelint-disable-next-line scales/font-sizes */
+		/* stylelint-disable-next-line declaration-property-value-allowed-list */
 		font-size: 1.375rem;
 		line-height: 1.09;
 		color: var( --color-neutral-50 );

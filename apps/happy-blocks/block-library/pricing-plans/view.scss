@@ -87,7 +87,7 @@ $dark-blueberry-color: #2145e6;
 	&__tabs {
 		display: flex;
 		background: $studio-gray-0;
-		/* stylelint-disable-next-line scales/radii */
+		/* stylelint-disable-next-line declaration-property-value-allowed-list */
 		border-radius: 6px;
 		padding: 4px;
 		width: fit-content;
@@ -102,7 +102,7 @@ $dark-blueberry-color: #2145e6;
 			font-size: 0.875rem;
 			line-height: 20px;
 			border: 0.5px solid $studio-gray-0;
-			/* stylelint-disable-next-line scales/radii */
+			/* stylelint-disable-next-line declaration-property-value-allowed-list */
 			border-radius: 5px;
 			margin: 0;
 
@@ -114,7 +114,7 @@ $dark-blueberry-color: #2145e6;
 				background: $white;
 				border: 0.5px solid rgba(0, 0, 0, 0.04);
 				box-shadow: 0 3px 8px rgba(0, 0, 0, 0.12), 0 3px 1px rgba(0, 0, 0, 0.04);
-				/* stylelint-disable-next-line scales/radii */
+				/* stylelint-disable-next-line declaration-property-value-allowed-list */
 				border-radius: 5px;
 				z-index: 1;
 			}

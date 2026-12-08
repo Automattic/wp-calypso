@@ -241,7 +241,6 @@
 		"@eslint/compat": "^2.1.1",
 		"@eslint/markdown": "^9.0.0",
 		"@pmmmwh/react-refresh-webpack-plugin": "0.5.15",
-		"@signal-noise/stylelint-scales": "^2.0.3",
 		"@storybook/react": "^11.0.2",
 		"@tanstack/eslint-plugin-query": "^5.100.0",
 		"@testing-library/dom": "^10.4.2",

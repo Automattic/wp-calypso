@@ -493,7 +493,7 @@
 		height: 22px;
 		background: var( --color-light-backdrop );
 		box-sizing: border-box;
-		border-radius: 12px; /* stylelint-disable-line scales/radii */
+		border-radius: 12px; /* stylelint-disable-line declaration-property-value-allowed-list */
 		@include body-small;
 		vertical-align: middle;
 		color: var( --color-accent-80 );

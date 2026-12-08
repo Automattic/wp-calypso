@@ -33,7 +33,7 @@
 }
 
 .email-signup-titan-card__title {
-	font-size: 1.375rem; /* stylelint-disable-line scales/font-sizes */
+	font-size: 1.375rem; /* stylelint-disable-line declaration-property-value-allowed-list */
 	line-height: 30px;
 	max-width: 100%;
 	padding-right: 0.2em;
@@ -41,7 +41,7 @@
 	word-break: break-all;
 
 	@include break-mobile {
-		font-size: 1.625rem; /* stylelint-disable-line scales/font-sizes */
+		font-size: 1.625rem; /* stylelint-disable-line declaration-property-value-allowed-list */
 	}
 
 	@include breakpoint-deprecated( ">480px" ) {

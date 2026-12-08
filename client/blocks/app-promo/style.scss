@@ -27,7 +27,7 @@
 	}
 
 	.app-promo__subheader {
-		/* stylelint-disable-next-line scales/font-sizes */
+		/* stylelint-disable-next-line declaration-property-value-allowed-list */
 		font-size: 0.9375rem; //typography-exception
 		line-height: 1.3;
 		color: var(--color-text-subtle);

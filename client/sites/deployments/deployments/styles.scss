@@ -143,7 +143,7 @@ $brand-text: "SF Pro Text", $sans;
 	justify-content: center;
 	align-items: center;
 	gap: 4px;
-	/* stylelint-disable-next-line scales/radii */
+	/* stylelint-disable-next-line declaration-property-value-allowed-list */
 	border-radius: 12px;
 	cursor: pointer;
 

@@ -6,7 +6,7 @@
 /* cyrillic-ext */
 @font-face {
 	font-family: Inter;
-	/* stylelint-disable-next-line scales/font-weights */
+	/* stylelint-disable-next-line declaration-property-value-allowed-list */
 	font-weight: 100 900;
 	font-display: swap;
 	font-style: normal;
@@ -18,7 +18,7 @@
 
 @font-face {
 	font-family: Inter;
-	/* stylelint-disable-next-line scales/font-weights */
+	/* stylelint-disable-next-line declaration-property-value-allowed-list */
 	font-weight: 100 900;
 	font-display: swap;
 	font-style: italic;

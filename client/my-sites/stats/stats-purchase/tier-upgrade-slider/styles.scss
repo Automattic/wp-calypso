@@ -29,7 +29,7 @@ $track-height: 4px;
 	background-color: $slider-bg-color;
 
 	border: 1px solid var(--gray-gray-5);
-	border-radius: 5px; // stylelint-disable-line scales/radii
+	border-radius: 5px; // stylelint-disable-line declaration-property-value-allowed-list
 	padding: 16px;
 
 	// Make sure the icon size is not affected by the slider thumb size.

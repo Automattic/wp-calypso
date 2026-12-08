@@ -71,7 +71,7 @@
 	}
 
 	&.has-density-low {
-		/* stylelint-disable-next-line scales/radii */
+		/* stylelint-disable-next-line declaration-property-value-allowed-list */
 		border-radius: 7px;
 		border: 1px solid var(--wpds-color-stroke-surface-neutral, #{$gray-200});
 		background-color: var(--wpds-color-background-surface-neutral-strong, #fff);

@@ -380,7 +380,7 @@ body.is-section-login {
 	}
 }
 
-/* stylelint-disable scales/font-weights */
+/* stylelint-disable declaration-property-value-allowed-list */
 .layout.is-section-login.is-grav-powered-client {
 	padding-bottom: $image-height;
 	min-height: calc( 100% - #{$image-height} );

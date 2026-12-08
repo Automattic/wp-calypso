@@ -8,7 +8,7 @@
 		align-items: flex-start;
 		padding: 16px;
 		border: 1px solid #e0e0e0;
-		/* stylelint-disable-next-line scales/radii */
+		/* stylelint-disable-next-line declaration-property-value-allowed-list */
 		border-radius: 6px;
 		background-color: var(--studio-white);
 
@@ -65,7 +65,7 @@
 		font-weight: 600;
 		line-height: 1.4;
 		// Full pill shape; no fixed radius scale value produces this.
-		/* stylelint-disable-next-line scales/radii */
+		/* stylelint-disable-next-line declaration-property-value-allowed-list */
 		border-radius: 999px;
 		background-color: #f0f0f0;
 		color: #1e1e1e;

@@ -17,7 +17,7 @@
 	transition: 0.3s opacity, 0.3s background-color, 0s visibility 0.3s;
 
 	border: 6px solid var(--color-primary-dark);
-	border-radius: 6px; /* stylelint-disable-line scales/radii */
+	border-radius: 6px; /* stylelint-disable-line declaration-property-value-allowed-list */
 
 	background-color: color-mix(in srgb, var(--color-primary) 80%, transparent);
 

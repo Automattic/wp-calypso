@@ -115,7 +115,7 @@ $edu-card-half-width: clamp( 260px, 20vw, 410px );
 			font-size: 2.25rem;
 
 			@include mixins.break-large {
-				font-size: 3.75rem; /* stylelint-disable-line scales/font-sizes */
+				font-size: 3.75rem; /* stylelint-disable-line declaration-property-value-allowed-list */
 			}
 		}
 

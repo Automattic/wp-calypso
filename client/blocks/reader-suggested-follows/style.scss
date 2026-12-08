@@ -3,7 +3,7 @@
 
 .reader-recommended-follows-dialog {
 	--feed-height: 90px;
-	border-radius: 6px; /* stylelint-disable scales/radii */
+	border-radius: 6px; /* stylelint-disable declaration-property-value-allowed-list */
 
 	overflow-y: hidden;
 	.dialog__action-buttons-close {

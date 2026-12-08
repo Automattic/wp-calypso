@@ -35,7 +35,7 @@ $color-dark-blue: #163d98;
 	.gravatar-step-wrapper__header {
 		font-family: $font-title;
 		font-size: 24px;
-		/* stylelint-disable-next-line scales/font-weights */
+		/* stylelint-disable-next-line declaration-property-value-allowed-list */
 		font-weight: 900;
 		line-height: 1.2;
 		margin: 32px 0 24px;

@@ -29,7 +29,7 @@ $blueberry-color: #3858e9;
 	border-bottom: 1px solid var(--gutenberg-gray-100, #f0f0f0);
 
 	&.active {
-		/* stylelint-disable-next-line scales/radii */
+		/* stylelint-disable-next-line declaration-property-value-allowed-list */
 		border-radius: 6px;
 		border-color: transparent;
 
@@ -95,7 +95,7 @@ $blueberry-color: #3858e9;
 .metric-tab-bar__performance,
 .metric-tab-bar__tab-container {
 	border: 1px solid var(--studio-gray-5);
-	/* stylelint-disable-next-line scales/radii */
+	/* stylelint-disable-next-line declaration-property-value-allowed-list */
 	border-radius: 6px;
 	background: var(--studio-white);
 }

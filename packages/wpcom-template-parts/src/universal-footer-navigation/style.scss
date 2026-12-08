@@ -871,7 +871,7 @@
 	font-display: swap;
 	font-family: inter-variable-web;
 	font-style: normal;
-	/* stylelint-disable-next-line scales/font-weights -- variable font range */
+	/* stylelint-disable-next-line declaration-property-value-allowed-list -- variable font range */
 	font-weight: 100 900;
 	src: url( https://wordpress.com/i/fonts/inter-4.0/InterVariable.woff2 ) format( 'woff2' );
 }
@@ -1208,7 +1208,7 @@
 		min-height: 48px;
 		box-sizing: border-box;
 		border: 1px solid var(--lp-footer-control-border-color);
-		/* stylelint-disable-next-line scales/radii -- Matches the footer design. */
+		/* stylelint-disable-next-line declaration-property-value-allowed-list -- Matches the footer design. */
 		border-radius: 5px;
 		color: rgb(var(--lp-footer-primary-color-rgb));
 		font-size: 13px;
@@ -1233,7 +1233,7 @@
 
 	.lp-footer-apps .lp-mobile-badge__link {
 		display: block;
-		/* stylelint-disable-next-line scales/radii -- Matches the footer design. */
+		/* stylelint-disable-next-line declaration-property-value-allowed-list -- Matches the footer design. */
 		border-radius: 6px;
 	}
 

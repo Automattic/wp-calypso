@@ -12,7 +12,7 @@
 
 	&__progress-step {
 		@include onboarding-font-recoleta;
-		/* stylelint-disable-next-line scales/font-sizes */
+		/* stylelint-disable-next-line declaration-property-value-allowed-list */
 		font-size: 1.625rem;
 		line-height: 40px;
 		text-align: center;

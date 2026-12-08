@@ -46,13 +46,13 @@
 
 	.progress-bar {
 		height: 100%;
-		border-radius: 12px; /* stylelint-disable-line scales/radii */
+		border-radius: 12px; /* stylelint-disable-line declaration-property-value-allowed-list */
 		background-color: var(--studio-gray-0);
 
 		.progress-bar__progress {
 			// Unless we're 100% full, the left side of the bar
 			// is rounded and the right side is flat
-			/* stylelint-disable-next-line scales/radii */
+			/* stylelint-disable-next-line declaration-property-value-allowed-list */
 			border-radius: 12px 0 0 12px;
 
 			// We always expect some amount of used storage,
@@ -90,7 +90,7 @@
 			.progress-bar__progress {
 				max-width: initial;
 				background-color: var(--studio-red-40);
-				border-radius: 12px; /* stylelint-disable-line scales/radii */
+				border-radius: 12px; /* stylelint-disable-line declaration-property-value-allowed-list */
 			}
 		}
 	}
