@@ -41,6 +41,13 @@ export const contactDetailsActions = {
 	updateEmail: ( email: string ) =>
 		updateContactDetails( ( details ) => updaters.updateEmail( details, email ) ),
 
+	prefillEmail: ( email: string ) =>
+		updateContactDetails( ( details ) =>
+			details.email?.isTouched
+				? details
+				: { ...details, email: { value: email, isTouched: false, errors: [] } }
+		),
+
 	touchContactFields: () => updateContactDetails( updaters.touchContactFields ),
 
 	applyDomainContactValidationResults: ( errors: ManagedContactDetailsErrors ) =>

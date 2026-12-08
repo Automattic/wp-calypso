@@ -933,10 +933,14 @@ export default function CheckoutMainContent( {
 							stepId="gift-details"
 							onPageLoadError={ onPageLoadError }
 							isCompleteCallback={ () => {
-								const errors = getWpcomGiftDetailsErrors( wpcomGiftDetailsStore.get(), translate );
+								const details = wpcomGiftDetailsStore.get();
+								const errors = getWpcomGiftDetailsErrors( details, translate );
 								const isValid = Object.keys( errors ).length === 0;
 								if ( ! isValid && shouldShowContactDetailsValidationErrorsRef.current ) {
 									setShouldShowGiftDetailsErrors( true );
+								}
+								if ( isValid && isLoggedOutCart ) {
+									contactDetailsActions.prefillEmail( details.buyerEmail.trim() );
 								}
 								return isValid;
 							} }

@@ -1,6 +1,14 @@
+/**
+ * @vitest-environment jsdom
+ */
 import { getEmptyResponseCart, getEmptyResponseCartProduct } from '@automattic/shopping-cart';
+import { resetCheckoutStores, wpcomGiftDetailsStore } from '../lib/checkout-stores';
 import { createTransactionEndpointCartFromResponseCart } from '../lib/translate-cart';
-import { addWpcomGiftDetailsToCart } from '../lib/wpcom-gift-details';
+import {
+	addWpcomGiftDetailsToCart,
+	restoreWpcomGiftDetailsAfterLogin,
+	saveWpcomGiftDetailsForLogin,
+} from '../lib/wpcom-gift-details';
 
 const giftDetails = {
 	buyerName: 'Ana',
@@ -42,5 +50,25 @@ describe( 'addWpcomGiftDetailsToCart', () => {
 		const cart = getCart( {} );
 
 		expect( addWpcomGiftDetailsToCart( cart, giftDetails ) ).toEqual( cart );
+	} );
+} );
+
+describe( 'saveWpcomGiftDetailsForLogin and restoreWpcomGiftDetailsAfterLogin', () => {
+	beforeEach( () => {
+		window.sessionStorage.clear();
+		resetCheckoutStores();
+	} );
+
+	it( 'restores saved gift details once after login and removes them from sessionStorage', () => {
+		saveWpcomGiftDetailsForLogin( giftDetails );
+
+		restoreWpcomGiftDetailsAfterLogin();
+
+		expect( wpcomGiftDetailsStore.get() ).toEqual( giftDetails );
+
+		resetCheckoutStores();
+		restoreWpcomGiftDetailsAfterLogin();
+
+		expect( wpcomGiftDetailsStore.get().recipientName ).toBe( '' );
 	} );
 } );

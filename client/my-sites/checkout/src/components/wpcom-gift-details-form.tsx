@@ -1,3 +1,4 @@
+import { FormStatus, useFormStatus, useIsStepActive } from '@automattic/composite-checkout';
 import { formatNumber } from '@automattic/number-formatters';
 import { Field } from '@automattic/wpcom-checkout';
 import styled from '@emotion/styled';
@@ -13,6 +14,7 @@ import {
 	WPCOM_GIFT_MESSAGE_MAX_LENGTH,
 	getWpcomGiftDetailsErrors,
 } from '../lib/wpcom-gift-details';
+import { Label, LabelText } from '../payment-methods/credit-card/form-layout-components';
 import { SummaryDetails, SummaryLine } from './summary-details';
 
 const GiftDetailsIntro = styled.p`
@@ -56,13 +58,6 @@ const GiftMessageHeader = styled.div`
 	align-items: baseline;
 	justify-content: space-between;
 	gap: 16px;
-	margin-bottom: 8px;
-`;
-
-const GiftMessageLabel = styled.label`
-	color: ${ ( props ) => props.theme.colors.textColor };
-	font-size: 14px;
-	font-weight: ${ ( props ) => props.theme.weights.bold };
 `;
 
 const GiftMessageTextarea = styled.textarea< { isError: boolean } >`
@@ -77,6 +72,11 @@ const GiftMessageTextarea = styled.textarea< { isError: boolean } >`
 	line-height: 1.5;
 	padding: 7px 14px;
 	resize: vertical;
+
+	:disabled {
+		background: ${ ( props ) => props.theme.colors.disabledField };
+		color: var( --studio-gray-20 );
+	}
 `;
 
 const GiftMessageDescription = styled.p< { isError: boolean } >`
@@ -96,13 +96,19 @@ export function WpcomGiftDetailsForm( { shouldShowErrors }: { shouldShowErrors: 
 	const translate = useTranslate();
 	const user = useCheckoutUser();
 	const details = useWpcomGiftDetails();
+	const { formStatus } = useFormStatus();
+	const isStepActive = useIsStepActive();
+	const isDisabled = ! isStepActive || formStatus !== FormStatus.READY;
 	const errors = shouldShowErrors ? getWpcomGiftDetailsErrors( details, translate ) : {};
 	const charactersLeft = WPCOM_GIFT_MESSAGE_MAX_LENGTH - details.message.length;
 
 	useEffect( () => {
 		const { buyerName, buyerEmail } = wpcomGiftDetailsStore.get();
 		if ( user && ! buyerName && ! buyerEmail ) {
-			updateWpcomGiftDetails( { buyerName: user.display_name, buyerEmail: user.email } );
+			updateWpcomGiftDetails( {
+				buyerName: user.display_name ?? '',
+				buyerEmail: user.email ?? '',
+			} );
 		}
 	}, [ user ] );
 
@@ -118,6 +124,7 @@ export function WpcomGiftDetailsForm( { shouldShowErrors }: { shouldShowErrors: 
 			value={ details[ name ] }
 			onChange={ ( value ) => updateWpcomGiftDetails( { [ name ]: value } ) }
 			autoComplete={ autoComplete }
+			disabled={ isDisabled }
 			isError={ Boolean( errors[ name ] ) }
 			errorMessage={ errors[ name ] }
 		/>
@@ -144,9 +151,9 @@ export function WpcomGiftDetailsForm( { shouldShowErrors }: { shouldShowErrors: 
 			</GiftDetailsSection>
 			<GiftMessageSection>
 				<GiftMessageHeader>
-					<GiftMessageLabel htmlFor="gift-message">
-						{ translate( 'Personal message' ) }
-					</GiftMessageLabel>
+					<Label htmlFor="gift-message">
+						<LabelText>{ translate( 'Personal message' ) }</LabelText>
+					</Label>
 					<GiftMessageCounter>
 						{ translate(
 							'%(charactersLeft)s character left',
@@ -162,6 +169,7 @@ export function WpcomGiftDetailsForm( { shouldShowErrors }: { shouldShowErrors: 
 					id="gift-message"
 					value={ details.message }
 					maxLength={ WPCOM_GIFT_MESSAGE_MAX_LENGTH }
+					disabled={ isDisabled }
 					isError={ Boolean( errors.message ) }
 					aria-describedby="gift-message-description"
 					onChange={ ( event ) => updateWpcomGiftDetails( { message: event.target.value } ) }
@@ -183,12 +191,12 @@ export function WpcomGiftDetailsSummary() {
 		<SummaryDetails>
 			<SummaryLine>
 				{ translate( 'From: %(name)s (%(email)s)', {
-					args: { name: buyerName, email: buyerEmail },
+					args: { name: buyerName.trim(), email: buyerEmail.trim() },
 				} ) }
 			</SummaryLine>
 			<SummaryLine>
 				{ translate( 'To: %(name)s (%(email)s)', {
-					args: { name: recipientName, email: recipientEmail },
+					args: { name: recipientName.trim(), email: recipientEmail.trim() },
 				} ) }
 			</SummaryLine>
 		</SummaryDetails>

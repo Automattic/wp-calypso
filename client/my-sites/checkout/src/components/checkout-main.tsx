@@ -53,6 +53,7 @@ import {
 	resolvedRenewalDataStore,
 	useContactDetails,
 	useWpcomGiftDetails,
+	wpcomGiftDetailsStore,
 } from '../lib/checkout-stores';
 import existingCardProcessor from '../lib/existing-card-processor';
 import existingPayPalPPCPProcessor from '../lib/existing-paypal-ppcp-processor';
@@ -70,7 +71,10 @@ import upiProcessor from '../lib/upi-processor';
 import { useValueStore } from '../lib/value-store';
 import weChatProcessor from '../lib/we-chat-processor';
 import webPayProcessor from '../lib/web-pay-processor';
-import { addWpcomGiftDetailsToCart } from '../lib/wpcom-gift-details';
+import {
+	addWpcomGiftDetailsToCart,
+	restoreWpcomGiftDetailsAfterLogin,
+} from '../lib/wpcom-gift-details';
 import { CheckoutLoadingPlaceholder } from './checkout-loading-placeholder';
 import CheckoutMainContent from './checkout-main-content';
 import { OnChangeItemVariant } from './item-variation-picker';
@@ -319,6 +323,14 @@ export default function CheckoutMain( {
 		resolvedRenewalDataStore.set( { sitelessCheckoutType: resolvedSitelessCheckoutType } );
 		return () => resolvedRenewalDataStore.reset();
 	}, [ isRenewalBySubscriptionId, isInitialCartLoading, resolvedSitelessCheckoutType ] );
+
+	useEffect( () => {
+		if ( isUserComingFromLoginForm ) {
+			restoreWpcomGiftDetailsAfterLogin();
+		}
+	}, [ isUserComingFromLoginForm ] );
+
+	useEffect( () => () => wpcomGiftDetailsStore.reset(), [] );
 
 	const checkoutFlow = useCheckoutFlowTrackKey( {
 		hasJetpackSiteSlug: !! jetpackSiteSlug,

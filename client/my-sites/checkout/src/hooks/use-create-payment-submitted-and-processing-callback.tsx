@@ -17,8 +17,6 @@ import { clearPurchases } from 'calypso/state/purchases/actions';
 import { getCalypsoQueryClient } from 'calypso/state/query-client';
 import { requestSite } from 'calypso/state/sites/actions';
 import { fetchSiteFeatures } from 'calypso/state/sites/features/actions';
-import { wpcomGiftDetailsStore } from '../lib/checkout-stores';
-import { hasWpcomGiftProduct } from '../lib/has-wpcom-gift-product';
 import normalizeTransactionResponse from '../lib/normalize-transaction-response';
 import { absoluteRedirectThroughPending, redirectThroughPending } from '../lib/pending-page';
 import { recordCompletedPurchaseAnalytics } from '../lib/record-completed-purchase-analytics';
@@ -150,10 +148,6 @@ export default function useCreatePaymentSubmittedAndProcessingCallback( {
 					? transactionResult.receipt_id
 					: undefined;
 			debug( 'transactionResult was', transactionResult );
-
-			if ( hasWpcomGiftProduct( responseCart ) ) {
-				wpcomGiftDetailsStore.reset();
-			}
 
 			reduxDispatch( clearPurchases() );
 			// Help Center reads support status from Calypso's QueryClient, not checkout's.

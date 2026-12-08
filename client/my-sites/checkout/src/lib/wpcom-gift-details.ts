@@ -1,11 +1,12 @@
 import emailValidator from 'email-validator';
-import type { WpcomGiftDetails } from './checkout-stores';
+import { updateWpcomGiftDetails, type WpcomGiftDetails } from './checkout-stores';
 import type { ResponseCart } from '@automattic/shopping-cart';
 import type { LocalizeProps } from 'i18n-calypso';
 
 export const WPCOM_GIFT_NAME_MAX_LENGTH = 100;
 export const WPCOM_GIFT_EMAIL_MAX_LENGTH = 100;
 export const WPCOM_GIFT_MESSAGE_MAX_LENGTH = 600;
+const WPCOM_GIFT_LOGIN_STORAGE_KEY = 'wpcom_gift_checkout_details';
 
 export type WpcomGiftDetailsErrors = Partial< Record< keyof WpcomGiftDetails, string > >;
 
@@ -73,4 +74,36 @@ export function addWpcomGiftDetailsToCart(
 				: product
 		),
 	};
+}
+
+export function saveWpcomGiftDetailsForLogin( details: WpcomGiftDetails ): void {
+	const hasAnyDetail = Object.values( details ).some( ( value ) => value.trim().length > 0 );
+	if ( ! hasAnyDetail ) {
+		return;
+	}
+	try {
+		window.sessionStorage.setItem( WPCOM_GIFT_LOGIN_STORAGE_KEY, JSON.stringify( details ) );
+	} catch {
+		// Storage may be unavailable in restricted browsing modes.
+	}
+}
+
+export function restoreWpcomGiftDetailsAfterLogin(): void {
+	try {
+		const raw = window.sessionStorage.getItem( WPCOM_GIFT_LOGIN_STORAGE_KEY );
+		if ( ! raw ) {
+			return;
+		}
+		window.sessionStorage.removeItem( WPCOM_GIFT_LOGIN_STORAGE_KEY );
+		const parsed = JSON.parse( raw ) as Partial< WpcomGiftDetails >;
+		updateWpcomGiftDetails( {
+			buyerName: typeof parsed.buyerName === 'string' ? parsed.buyerName : '',
+			buyerEmail: typeof parsed.buyerEmail === 'string' ? parsed.buyerEmail : '',
+			recipientName: typeof parsed.recipientName === 'string' ? parsed.recipientName : '',
+			recipientEmail: typeof parsed.recipientEmail === 'string' ? parsed.recipientEmail : '',
+			message: typeof parsed.message === 'string' ? parsed.message : '',
+		} );
+	} catch {
+		// Ignore unavailable storage or malformed data.
+	}
 }
