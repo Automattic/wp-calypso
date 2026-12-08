@@ -62,32 +62,32 @@ import {
 } from '../../sites/apm/utils/backend-access';
 import { validateDeploymentsSearch } from '../../sites/deployments/utils/deployments-search';
 import { canViewHundredYearPlanSettings } from '../../sites/hundred-year-plan/utils';
+import { isInJetpackCriticalErrorState } from '../../sites/jetpack-critical-error/utils';
 import { VALUES_SEVERITY } from '../../sites/logs/dataviews/constants';
 import { validatePerformanceFrontendSearch } from '../../sites/performance/frontend-search';
 import { canTransferSite } from '../../sites/site-actions/utils';
-import { canSwitchWordPressVersion } from '../../sites/wordpress-version/utils';
-import { validateDataViewsSearch } from '../../utils/dataviews-search';
-import { validateDateRangeSearch } from '../../utils/date-range-search';
 import {
 	isAwaitingAtomicTransfer,
 	mayBeAwaitingAtomicTransfer,
-} from '../../utils/site-atomic-transfers';
+} from '../../sites/utils/atomic-transfers';
+import { getSiteTypeFeatureSupports } from '../../sites/utils/type-feature-support';
+import { canSwitchWordPressVersion } from '../../sites/wordpress-version/utils';
+import { validateDataViewsSearch } from '../../utils/dataviews-search';
+import { validateDateRangeSearch } from '../../utils/date-range-search';
 import {
 	getActivityLogHiddenGroups,
 	hasHostingFeature,
 	hasPlanFeature,
 } from '../../utils/site-features';
-import { isInJetpackCriticalErrorState } from '../../utils/site-jetpack-critical-error';
 import { getSiteDisplayName } from '../../utils/site-name';
 import { canManageSite, isSiteMember, SitePermissionError } from '../../utils/site-permissions';
+import { hasSiteTrialEnded } from '../../utils/site-plan';
 import {
 	getSiteMigrationState,
 	isAssistedWordPressMigration,
 	isWordPressMigration,
 	shouldShowMigrationOverview,
 } from '../../utils/site-status';
-import { hasSiteTrialEnded } from '../../utils/site-trial';
-import { getSiteTypeFeatureSupports } from '../../utils/site-type-feature-support';
 import { isSelfHostedJetpackConnected } from '../../utils/site-types';
 import { userHasNoLiveSites } from '../../utils/user';
 import { AUTH_QUERY_KEY } from '../auth';

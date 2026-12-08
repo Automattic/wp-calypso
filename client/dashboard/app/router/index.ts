@@ -16,7 +16,7 @@ import { createPluginsRoutes } from './plugins';
 import { dashboardRedirect } from './redirect';
 import { rootRoute } from './root';
 import { createSitesRoutes } from './sites';
-import type { SiteTypeFeature } from '../../utils/site-type-feature-support';
+import type { SiteTypeFeature } from '../../sites/utils/type-feature-support';
 import type { AppConfig } from '../context';
 import type { AgencyCapability } from '@automattic/api-core';
 import type { ErrorInfo } from 'react';

@@ -1,4 +1,4 @@
-import { isAwaitingAtomicTransfer } from '../site-atomic-transfers';
+import { isAwaitingAtomicTransfer } from '../atomic-transfers';
 import type { AtomicTransfer, Site } from '@automattic/api-core';
 
 const OWNER_ID = 7;

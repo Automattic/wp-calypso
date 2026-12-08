@@ -19,7 +19,7 @@ import PageLayout from '../../../../../components/page-layout';
 import UpsellCTAButton from '../../../../../components/upsell-cta-button';
 import SiteDeleteModal from '../../../../../sites/site-actions/components/site-delete-modal';
 import { redirectToDashboardLink, wpcomLink } from '../../../../../utils/link';
-import { wasEcommerceTrial } from '../../../../../utils/site-trial';
+import { wasEcommerceTrial } from '../../../../../utils/site-plan';
 import type { Site } from '@automattic/api-core';
 import './style.scss';
 

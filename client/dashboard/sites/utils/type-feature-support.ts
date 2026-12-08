@@ -1,4 +1,4 @@
-import { isSelfHostedJetpackConnected, isSimple } from './site-types';
+import { isSelfHostedJetpackConnected, isSimple } from '../../utils/site-types';
 import type { Site } from '@automattic/api-core';
 
 export type SiteTypeFeatureSupports = {

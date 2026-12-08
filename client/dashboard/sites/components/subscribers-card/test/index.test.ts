@@ -1,4 +1,4 @@
-import { getSiteSubscribersUrl } from '../site-subscribers';
+import { getSiteSubscribersUrl } from '..';
 import type { Site } from '@automattic/api-core';
 
 const ADMIN_URL = 'https://example.com/wp-admin/';
