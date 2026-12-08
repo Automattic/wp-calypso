@@ -1,0 +1,50 @@
+@import "@wordpress/base-styles/breakpoints";
+@import "@wordpress/base-styles/mixins";
+
+.checkout-thank-you.is-redesign-v2.is-wpcom-gift.main {
+	max-inline-size: 1280px;
+}
+
+.wpcom-gift-thank-you {
+	display: grid;
+	gap: 36px;
+	align-items: start;
+	padding: 32px 24px;
+
+	@include break-large {
+		grid-template-columns: minmax(0, 4fr) minmax(0, 5fr) 304px;
+		padding-block: 64px;
+	}
+}
+
+.wpcom-gift-thank-you__image {
+	inline-size: 100%;
+	border-radius: 8px;
+}
+
+.wpcom-gift-thank-you__copy-button {
+	justify-content: center;
+
+	@include break-large {
+		align-self: flex-start;
+	}
+}
+
+.wpcom-gift-thank-you__status {
+	@include break-large {
+		margin-inline-start: 24px;
+	}
+}
+
+.wpcom-gift-thank-you__status-dot {
+	flex-shrink: 0;
+	inline-size: 10px;
+	block-size: 10px;
+	border-radius: 50%;
+	background: currentColor;
+}
+
+.wpcom-gift-thank-you__status-value {
+	min-inline-size: 0;
+	overflow-wrap: anywhere;
+}
