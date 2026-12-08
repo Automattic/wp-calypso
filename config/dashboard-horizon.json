@@ -42,6 +42,7 @@
 		"mcp-settings": true,
 		"me/email-tracking-consent": true,
 		"me/legacy-contact": true,
+		"notifications/mark-all-as-read": true,
 		"notifications/subscriber-alerts": true,
 		"notifications/subscriber-alerts-default-on": true,
 		"notifications/view-settings": true,
