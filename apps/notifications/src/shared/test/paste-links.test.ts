@@ -82,6 +82,58 @@ describe( 'getPastedTextWithLinks', () => {
 		).toBe( 'Use &lt;b&gt; & &amp;lt; in <a href="https://x.example/">&lt;/a&gt;</a> this' );
 	} );
 
+	it( 'escapes character references with or without a semicolon, and a final ampersand', () => {
+		expect(
+			getPastedTextWithLinks(
+				clipboard( {
+					'text/plain': 'Q&A: &copy &#60 see it AT&',
+					'text/html':
+						'Q&amp;A: &amp;copy &amp;#60 see <a href="https://x.example/">it</a> AT&amp;',
+				} )
+			)
+		).toBe( 'Q&amp;A: &amp;copy &amp;#60 see <a href="https://x.example/">it</a> AT&amp;' );
+	} );
+
+	it( 'leaves out hidden text and links inside SVG', () => {
+		expect(
+			getPastedTextWithLinks(
+				clipboard( {
+					'text/plain': 'see docs',
+					'text/html':
+						'<span hidden>secret</span><span style="display: none">x</span>see <a href="https://docs.example/">docs<svg><a href="https://svg.example/"><text>!</text></a></svg></a>',
+				} )
+			)
+		).toBe( 'see <a href="https://docs.example/">docs</a>' );
+	} );
+
+	it( 'uses textarea line breaks for Windows line endings', () => {
+		expect(
+			getPastedTextWithLinks(
+				clipboard( {
+					'text/plain': 'one\r\ntwo',
+					'text/html': '<p>one</p><p><a href="https://two.example/">two</a></p>',
+				} )
+			)
+		).toBe( 'one\n<a href="https://two.example/">two</a>' );
+	} );
+
+	it.each( [
+		[
+			'the words break differently',
+			{ 'text/plain': 'a bc', 'text/html': '<a href="https://e.example/">ab</a> c' },
+		],
+		[
+			'the HTML has no break where the plain text has one',
+			{ 'text/plain': 'see\ndocs', 'text/html': 'see<a href="https://e.example/">docs</a>' },
+		],
+		[
+			'joiners differ',
+			{ 'text/plain': 'a\u200db', 'text/html': '<a href="https://e.example/">ab</a>' },
+		],
+	] )( 'leaves the paste to the browser when %s', ( _case, data ) => {
+		expect( getPastedTextWithLinks( clipboard( data ) ) ).toBeNull();
+	} );
+
 	it( 'escapes the link address', () => {
 		expect(
 			getPastedTextWithLinks(
@@ -155,6 +207,7 @@ describe( 'getReplyAfterPaste', () => {
 		const linked = '<a href="https://t.example/">this thread</a>';
 
 		expect( paste( 'See X please', 4, 5 ) ).toEqual( {
+			pasted: linked,
 			value: `See ${ linked } please`,
 			caret: 4 + linked.length,
 		} );
@@ -162,10 +215,20 @@ describe( 'getReplyAfterPaste', () => {
 
 	it.each( [
 		[ 'inside a typed tag', '<b class=', 9, 9 ],
-		[ 'when the selection ends inside a typed tag', 'x <b>', 0, 3 ],
+		[ 'inside a quoted attribute', '<span title="> x < y">z</span>', 15, 15 ],
+		[ 'inside a comment', '<!-- note --> x', 7, 7 ],
 		[ 'inside an open link', '<a href="https://x.example/">see ', 33, 33 ],
+		[ 'inside a typed link', '<a href="https://x.example/">see</a>', 31, 31 ],
+		[ 'right after a bare <', 'a <', 3, 3 ],
+		[ 'right after an ampersand', 'Q&', 2, 2 ],
 	] )( 'leaves the paste to the browser %s', ( _case, value, start, end ) => {
 		expect( paste( value, start, end ) ).toBeNull();
+	} );
+
+	it( 'pastes inside typed bold text', () => {
+		expect( paste( '<b>x </b>', 5 )?.value ).toBe(
+			'<b>x <a href="https://t.example/">this thread</a></b>'
+		);
 	} );
 
 	it( 'pastes after a closed link', () => {

@@ -14,10 +14,11 @@ const KEY_DOWN = 40;
 /**
  * This pattern looks for a any non-space-character
  * string prefixed with an `@` which either starts
- * at the beginning of a line or after a space
+ * at the beginning of a line or after a space.
+ * It stops at markup, such as the end of a pasted link.
  * @type {RegExp} matches @mentions
  */
-const suggestionMatcher = /(?:^|\s)@([^\s]*)$/i;
+const suggestionMatcher = /(?:^|\s)@([^\s<>]*)$/i;
 
 /**
  * Matches characters that carry special meaning inside a regular expression,

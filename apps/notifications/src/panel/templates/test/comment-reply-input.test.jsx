@@ -53,6 +53,24 @@ describe( 'CommentReplyInput (legacy panel)', () => {
 		expect( reply ).toHaveBeenCalledWith( linked, expect.any( Function ) );
 	} );
 
+	it( 'replaces a selection in the middle and puts the caret after the paste', async () => {
+		renderReplyInput();
+		const textarea = screen.getByPlaceholderText( 'Reply to Jane' );
+
+		fireEvent.change( textarea, { target: { value: 'See X today' } } );
+		textarea.setSelectionRange( 4, 5 );
+		paste( textarea, {
+			'text/plain': 'this thread',
+			'text/html': '<a href="https://t.example/p1">this thread</a>',
+		} );
+
+		expect( textarea ).toHaveValue( `See ${ linked } today` );
+		await waitFor( () => {
+			expect( textarea.selectionStart ).toBe( `See ${ linked }`.length );
+			expect( textarea.selectionEnd ).toBe( `See ${ linked }`.length );
+		} );
+	} );
+
 	it( 'leaves a paste without links to the browser', () => {
 		renderReplyInput();
 		const textarea = screen.getByPlaceholderText( 'Reply to Jane' );

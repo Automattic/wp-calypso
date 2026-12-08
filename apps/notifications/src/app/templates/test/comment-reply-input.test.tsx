@@ -186,6 +186,22 @@ describe( 'CommentReplyInput', () => {
 			expect( add ).toHaveBeenCalledWith( linked, expect.any( Function ) );
 		} );
 
+		it( 'replaces a selection in the middle and puts the caret after the paste', async () => {
+			const user = userEvent.setup();
+			renderReplyInput();
+			const textarea = screen.getByPlaceholderText< HTMLTextAreaElement >( 'Reply to Jane' );
+
+			await user.type( textarea, 'See X today' );
+			textarea.setSelectionRange( 4, 5 );
+			pasteLinks( textarea );
+
+			expect( textarea ).toHaveValue( `See ${ linked } today` );
+			await waitFor( () => {
+				expect( textarea.selectionStart ).toBe( `See ${ linked }`.length );
+				expect( textarea.selectionEnd ).toBe( `See ${ linked }`.length );
+			} );
+		} );
+
 		it( 'leaves a paste without links to the browser', () => {
 			renderReplyInput();
 			const textarea = screen.getByPlaceholderText( 'Reply to Jane' );
