@@ -41,13 +41,13 @@ export function ActivityEvent( {
 				className="site-activity-logs__event-content"
 			>
 				<strong className="site-activity-logs__event-title">{ activityTitle }</strong>
+				{ action }
 				{ ( formattedContent || badge ) && (
 					<span>
 						{ formattedContent }
 						{ badge && <span className="site-activity-logs__event-badge">{ badge }</span> }
 					</span>
 				) }
-				{ action }
 			</HStack>
 		</HStack>
 	);
