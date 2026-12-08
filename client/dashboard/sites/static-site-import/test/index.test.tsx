@@ -57,6 +57,9 @@ const session = ( state: string, extra = {} ) => ( {
 
 const mockApi = () => nock( 'https://public-api.wordpress.com' );
 
+const mockNoPreviewSites = () =>
+	mockApi().get( '/wpcom/v2/wow-funnel/pending' ).query( true ).reply( 200, { pending: false } );
+
 function StaticSiteImport() {
 	const siteImport = useStaticSiteImport( site.ID, search.importSessionId );
 	if ( ! siteImport ) {
@@ -479,6 +482,7 @@ describe( 'StaticSiteImportCard', () => {
 	} );
 
 	test( 'offers to connect the kept domain and preview the site once it is ready', async () => {
+		mockNoPreviewSites();
 		mockApi()
 			.get( '/wpcom/v2/static-site-import-session/abc123' )
 			.query( true )
@@ -539,6 +543,10 @@ describe( 'StaticSiteImportCard', () => {
 	} );
 
 	describe( 'Tracks', () => {
+		beforeEach( () => {
+			mockNoPreviewSites();
+		} );
+
 		const finished = () =>
 			mockApi()
 				.get( '/wpcom/v2/static-site-import-session/abc123' )
@@ -834,6 +842,7 @@ describe( 'StaticSiteImportCard', () => {
 	} );
 
 	test( 'trusts the move over a stale approval error once it finishes', async () => {
+		mockNoPreviewSites();
 		mockApi()
 			.get( '/wpcom/v2/static-site-import-session/abc123' )
 			.query( true )

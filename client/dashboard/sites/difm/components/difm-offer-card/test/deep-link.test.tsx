@@ -48,6 +48,13 @@ afterEach( () => {
 } );
 
 describe( 'DifmOfferDeepLink', () => {
+	beforeEach( () => {
+		nock( 'https://public-api.wordpress.com' )
+			.get( '/rest/v1.1/products/' )
+			.query( true )
+			.reply( 200, {} );
+	} );
+
 	test( 'opens the offer with the linking source, and clears the params', async () => {
 		assignExperiment( 'no_time_to_build' );
 		window.history.replaceState( null, '', '/?difmOffer=open&source=site-setup' );

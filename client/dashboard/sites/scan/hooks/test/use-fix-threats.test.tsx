@@ -70,9 +70,9 @@ describe( 'useFixThreats', () => {
 	} );
 
 	describe( 'startFix', () => {
-		test( 'should set isFixing to true when startFix is called', () => {
+		test( 'should set isFixing to true when startFix is called', async () => {
 			mockFixRequest();
-			mockFixStatus();
+			const statusRequest = mockFixStatus();
 
 			const { result } = renderHook( () => useFixThreats( mockSiteId, mockThreatIds ), {
 				wrapper: TestWrapper,
@@ -81,6 +81,7 @@ describe( 'useFixThreats', () => {
 			act( () => result.current.startFix() );
 
 			expect( result.current.isFixing ).toBe( true );
+			await waitFor( () => expect( statusRequest.isDone() ).toBe( true ) );
 		} );
 
 		test( 'should call mutation with correct threat IDs', async () => {
