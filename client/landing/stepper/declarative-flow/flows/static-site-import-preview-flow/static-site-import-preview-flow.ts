@@ -245,8 +245,7 @@ const staticSiteImportPreview: FlowV2< typeof initialize > = {
 							return set( STEPS.STATIC_SITE_IMPORT_PROGRESS.slug, providedDependencies );
 						case 'migrate':
 							return goToWordPressMigration( from );
-						// The customer can name another source, so the flow asks for one in place of the one on
-						// the URL.
+						// The empty `from` keeps the address step from checking the old source again on arrival.
 						case 'change_source':
 						case 'unavailable':
 							return navigate( `${ STEPS.SITE_MIGRATION_IDENTIFY.slug }?from=` );

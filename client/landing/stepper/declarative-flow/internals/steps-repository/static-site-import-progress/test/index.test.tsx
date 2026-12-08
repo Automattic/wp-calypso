@@ -2,8 +2,10 @@
  * @vitest-environment jsdom
  */
 import { useStaticSiteImport } from '@automattic/api-queries';
+import { HelpCenter } from '@automattic/data-stores';
 import { act, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { select } from '@wordpress/data';
 import nock from 'nock';
 import { MemoryRouter } from 'react-router';
 import { vi } from 'vitest';
@@ -336,6 +338,51 @@ describe( 'StaticSiteImportProgressStep', () => {
 				expect( screen.getByRole( 'heading', { name: 'Copying your site' } ) ).toBeVisible();
 			}
 		);
+
+		it( 'says the copy failed on our side when the request gets no answer', async () => {
+			mockApi()
+				.post( '/wpcom/v2/static-site-import-session' )
+				.query( true )
+				.replyWithError( 'socket hang up' );
+			const submit = render( null, { from: 'source.example.com' } );
+
+			expect(
+				await screen.findByRole( 'heading', { name: 'We couldn’t copy your site' } )
+			).toBeVisible();
+			expect( screen.getByText( /Something went wrong on our side/ ) ).toBeVisible();
+			expect( screen.getByRole( 'button', { name: 'Get help' } ) ).toBeVisible();
+			expect( submit ).not.toHaveBeenCalled();
+		} );
+
+		it( 'opens the Help Center after the copy failed on our side', async () => {
+			mockApi()
+				.post( '/wpcom/v2/static-site-import-session' )
+				.query( true )
+				.reply( 500, { code: 'internal_server_error' } );
+			render( null, { from: 'source.example.com' } );
+
+			await userEvent.click( await screen.findByRole( 'button', { name: 'Get help' } ) );
+
+			expect( select( HelpCenter.register() ).isHelpCenterShown() ).toBe( true );
+		} );
+
+		it( 'says the copy failed again when trying again fails too', async () => {
+			mockApi()
+				.post( '/wpcom/v2/static-site-import-session' )
+				.query( true )
+				.times( 2 )
+				.reply( 500, { code: 'internal_server_error' } );
+			const submit = render( null, { from: 'source.example.com' } );
+
+			await userEvent.click( await screen.findByRole( 'button', { name: 'Try again' } ) );
+
+			await waitFor( () => expect( nock.isDone() ).toBe( true ) );
+			expect(
+				await screen.findByRole( 'heading', { name: 'We couldn’t copy your site' } )
+			).toBeVisible();
+			expect( startWowFunnelSite ).not.toHaveBeenCalled();
+			expect( submit ).not.toHaveBeenCalled();
+		} );
 
 		it( 'submits to change the address after the source couldn’t be copied', async () => {
 			mockApi()

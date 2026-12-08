@@ -215,8 +215,7 @@ const StaticSiteImportProgressStep: StepType< {
 		);
 	}
 
-	// The customer can fix a source the move couldn't start from, so the step says so rather than
-	// leaving the flow. Once a preview exists, its Overview explains any other stop.
+	// No preview exists yet for the dashboard to explain this, so the step offers what can be done.
 	if ( sessionError && ! isWordPressSourceError( sessionError ) ) {
 		const isServiceProblem = isServiceError( sessionError );
 		return (
