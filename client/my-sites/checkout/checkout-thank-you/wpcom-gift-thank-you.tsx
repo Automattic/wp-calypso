@@ -97,11 +97,16 @@ function WpcomGiftThankYouContent( { receipt }: { receipt?: ReceiptData } ) {
 	let description: ReactNode = translate(
 		'They can claim it whenever they’re ready. No checkout, no payment details.'
 	);
+	let heading: ReactNode = translate( 'Your gift is on its way.' );
 	if ( gift?.is_claimed ) {
-		description = translate( '%(recipientName)s has claimed your gift.', {
+		heading = translate( '%(recipientName)s has claimed your gift.', {
 			args: { recipientName: gift.recipient_name },
 		} );
+		description = null;
 	} else if ( gift ) {
+		heading = translate( 'Your gift is on its way to %(recipientName)s.', {
+			args: { recipientName: gift.recipient_name },
+		} );
 		const args = { recipientEmail: gift.recipient_email, recipientName: gift.recipient_name };
 		description = gift.has_message
 			? translate(
@@ -121,15 +126,13 @@ function WpcomGiftThankYouContent( { receipt }: { receipt?: ReceiptData } ) {
 				<VStack spacing={ 8 }>
 					<VStack spacing={ 5 }>
 						<Heading className="wp-brand-font" level={ 1 } size={ 40 } weight={ 400 }>
-							{ gift
-								? translate( 'Your gift is on its way to %(recipientName)s.', {
-										args: { recipientName: gift.recipient_name },
-									} )
-								: translate( 'Your gift is on its way.' ) }
+							{ heading }
 						</Heading>
-						<Text as="p" size={ 18 }>
-							{ description }
-						</Text>
+						{ description && (
+							<Text as="p" size={ 18 }>
+								{ description }
+							</Text>
+						) }
 					</VStack>
 					{ gift?.claim_url && ! gift.is_claimed && (
 						<CopyGiftLinkButton claimUrl={ gift.claim_url } />

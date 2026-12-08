@@ -142,7 +142,8 @@ describe( 'WpcomGiftThankYou', () => {
 		expect( await screen.findByText( 'Claimed' ) ).toBeVisible();
 		expect( screen.queryByText( 'Sent' ) ).not.toBeInTheDocument();
 		expect( screen.queryByRole( 'button', { name: 'Copy gift link' } ) ).not.toBeInTheDocument();
-		expect( screen.getByText( 'Ada has claimed your gift.' ) ).toBeVisible();
+		expect( screen.getByRole( 'heading', { name: 'Ada has claimed your gift.' } ) ).toBeVisible();
+		expect( screen.queryByText( /on its way/ ) ).not.toBeInTheDocument();
 		expect( screen.queryByText( /can claim it/ ) ).not.toBeInTheDocument();
 	} );
 
