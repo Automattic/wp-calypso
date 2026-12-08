@@ -302,6 +302,24 @@ describe( 'StaticSiteImportProgressStep', () => {
 			expect( submit ).not.toHaveBeenCalled();
 		} );
 
+		it( 'keeps the site in view, holding still, when the copy can’t start', async () => {
+			mockApi()
+				.post( '/wpcom/v2/static-site-import-session' )
+				.query( true )
+				.reply( 400, { code: 'rest_invalid_param' } );
+			render( null, { from: 'source.example.com' } );
+
+			await screen.findByRole( 'heading', { name: 'We couldn’t copy your site' } );
+
+			expect( document.querySelector( '.static-site-import-snapshot__host' ) ).toHaveTextContent(
+				'source.example.com'
+			);
+			expect( document.querySelector( '.static-site-import-snapshot' ) ).not.toHaveClass(
+				'is-copying'
+			);
+			expect( document.querySelector( '.static-site-import-colliding-cards' ) ).toBeNull();
+		} );
+
 		it.each( [
 			[ 500, 'internal_server_error', 'Something went wrong on our side', 'Get help' ],
 			[ 404, 'static_site_import_disabled', 'Something went wrong on our side', 'Get help' ],
