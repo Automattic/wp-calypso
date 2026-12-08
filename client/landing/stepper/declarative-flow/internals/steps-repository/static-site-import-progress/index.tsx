@@ -21,7 +21,7 @@ import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import DocumentHead from 'calypso/components/data/document-head';
 import { dashboardLink } from 'calypso/dashboard/utils/link';
 import {
-	WowFunnelPendingSiteError,
+	WowFunnelPreviewLimitError,
 	startWowFunnelSite,
 } from 'calypso/landing/stepper/utils/wow-funnel-site';
 import { addSchemeIfMissing } from 'calypso/lib/url';
@@ -76,8 +76,8 @@ const StaticSiteImportProgressStep: StepType< {
 	const { __ } = useI18n();
 	const { setShowHelpCenter } = useDispatch( HELP_CENTER_STORE );
 	const [ started, setStarted ] = useState( startedImport );
-	// The customer's one unpaid site, when it's what stops a preview being built for this move.
-	const [ pendingSiteSlug, setPendingSiteSlug ] = useState< string >();
+	// The customer already has as many preview sites as their account allows, so none was built.
+	const [ hasReachedPreviewLimit, setHasReachedPreviewLimit ] = useState( false );
 	const { mutate: createSession, error: sessionError } = useMutation(
 		createStaticSiteImportSessionMutation()
 	);
@@ -136,8 +136,8 @@ const StaticSiteImportProgressStep: StepType< {
 					// The flow keeps the move, so going back to this step shows it again.
 					navigation.submit?.( result );
 				} catch ( error ) {
-					if ( error instanceof WowFunnelPendingSiteError ) {
-						setPendingSiteSlug( error.pending.siteSlug );
+					if ( error instanceof WowFunnelPreviewLimitError ) {
+						setHasReachedPreviewLimit( true );
 						return;
 					}
 					submit( { action: 'preview_failed' } );
@@ -212,37 +212,36 @@ const StaticSiteImportProgressStep: StepType< {
 		);
 	}
 
-	if ( pendingSiteSlug ) {
-		// Site slugs use `::` for subdirectory sites.
-		const pendingSiteName = pendingSiteSlug.replace( /::/g, '/' );
+	if ( hasReachedPreviewLimit ) {
+		// Proposed wording and actions, for Ilona to confirm: Figma's E7 frame (2044:43518) has this
+		// heading and layout, but its text and actions are placeholders.
 		return (
 			<>
-				<DocumentHead title={ __( 'You already have an unfinished site' ) } />
-				<Step.CenteredColumnLayout
-					columnWidth={ 6 }
-					topBar={ <Step.TopBar /> }
-					heading={
-						<Step.Heading
-							text={ __( 'You already have an unfinished site' ) }
-							subText={ sprintf(
-								/* translators: %s: the address of the customer's unfinished site, e.g. example.wordpress.com. */
-								__(
-									'We can make one free preview at a time, and %s is still waiting for a plan. Choose a plan to copy your site now, or finish that site first.'
-								),
-								pendingSiteName
-							) }
-						/>
-					}
-				>
-					<HStack justify="center" spacing={ 4 }>
-						<Step.PrimaryButton onClick={ () => submit( { action: 'preview_failed' } ) }>
-							{ __( 'Choose a plan' ) }
-						</Step.PrimaryButton>
-						<Step.SecondaryButton href={ dashboardLink( `/sites/${ pendingSiteSlug }` ) }>
-							{ __( 'Go to that site' ) }
-						</Step.SecondaryButton>
-					</HStack>
-				</Step.CenteredColumnLayout>
+				<DocumentHead title={ __( 'We couldn’t set up your preview site' ) } />
+				<Step.WideLayout className="static-site-import-progress-step" topBar={ <Step.TopBar /> }>
+					<div className="static-site-import-progress-step__split">
+						<VStack spacing={ 8 } className="static-site-import-progress-step__main">
+							<Step.Heading
+								align="left"
+								text={ __( 'We couldn’t set up your preview site' ) }
+								subText={ __(
+									'You’ve reached the limit of free preview sites on your account. Delete a preview site you no longer need, then come back to copy your site. Or choose a plan to copy it now.'
+								) }
+							/>
+							<HStack justify="flex-start" spacing={ 4 }>
+								<Step.PrimaryButton href={ dashboardLink( '/sites' ) }>
+									{ __( 'Go to your sites' ) }
+								</Step.PrimaryButton>
+								<Step.SecondaryButton onClick={ () => submit( { action: 'preview_failed' } ) }>
+									{ __( 'Choose a plan' ) }
+								</Step.SecondaryButton>
+							</HStack>
+						</VStack>
+						<aside className="static-site-import-progress-step__panel">
+							<StaticSiteImportPreviewWindow sourceUrl={ from } />
+						</aside>
+					</div>
+				</Step.WideLayout>
 			</>
 		);
 	}

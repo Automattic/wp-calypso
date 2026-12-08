@@ -62,17 +62,14 @@ export type PendingWowFunnelSite = {
 };
 
 /**
- * Thrown when the server refuses to build a funnel site because the customer's one unpaid site
- * belongs to a different run, so a flow can say why and point to that site.
+ * Thrown when the server refuses to build a preview site because the customer already has as many
+ * standing previews as their account allows, so a flow can say why.
  */
-export class WowFunnelPendingSiteError extends Error {
-	pending: PendingWowFunnelSite;
-
-	constructor( pending: PendingWowFunnelSite ) {
+export class WowFunnelPreviewLimitError extends Error {
+	constructor() {
 		// Shown to the customer on the error step, so a sentence, translated.
-		super( __( 'You already have an unfinished site from another setup.' ) );
-		this.name = 'WowFunnelPendingSiteError';
-		this.pending = pending;
+		super( __( 'You’ve reached the limit of free preview sites on your account.' ) );
+		this.name = 'WowFunnelPreviewLimitError';
 	}
 }
 
@@ -288,6 +285,12 @@ async function createSiteOrAdoptPending( {
 		return site;
 	}
 
+	// The preview funnel counts its own standing sites and never uses the pending site below.
+	if ( ( creationError as { error?: string } )?.error === 'preview_site_limit_reached' ) {
+		logWowFunnelEvent( 'start_site_preview_limit', { funnel: funnelSlug } );
+		throw new WowFunnelPreviewLimitError();
+	}
+
 	const pending = await fetchPendingWowFunnelSite();
 
 	// Only the run that built the site may take it over. A different run would carry on over a site
@@ -300,7 +303,8 @@ async function createSiteOrAdoptPending( {
 			blog_id: pending.blogId,
 			pending_funnel: pending.funnelSlug,
 		} );
-		throw new WowFunnelPendingSiteError( pending );
+		// Shown to the customer on the error step, so a sentence, translated.
+		throw new Error( __( 'You already have an unfinished site from another setup.' ) );
 	}
 
 	if ( pending ) {

@@ -8,7 +8,7 @@ import nock from 'nock';
 import { MemoryRouter } from 'react-router';
 import { vi } from 'vitest';
 import {
-	WowFunnelPendingSiteError,
+	WowFunnelPreviewLimitError,
 	startWowFunnelSite,
 } from 'calypso/landing/stepper/utils/wow-funnel-site';
 import documentHeadReducer from 'calypso/state/document-head/reducer';
@@ -282,60 +282,31 @@ describe( 'StaticSiteImportProgressStep', () => {
 			await waitFor( () => expect( submit ).toHaveBeenCalledWith( { action: 'preview_failed' } ) );
 		} );
 
-		it( 'says why when the customer’s unpaid site stops a preview being built', async () => {
+		it( 'says why when the customer has too many preview sites', async () => {
 			mockApi()
 				.post( '/wpcom/v2/static-site-import-session' )
 				.query( true )
 				.reply( 200, { session_id: 'abc123', state: 'capture_queued' } );
-			vi.mocked( startWowFunnelSite ).mockRejectedValue(
-				new WowFunnelPendingSiteError( {
-					blogId: 111,
-					siteSlug: 'unfinished.wordpress.com',
-					funnelSlug: 'blueprint',
-					funnelArgs: { blueprint_slug: 'punk' },
-				} )
-			);
+			vi.mocked( startWowFunnelSite ).mockRejectedValue( new WowFunnelPreviewLimitError() );
 			const submit = render( null, { from: 'source.example.com' } );
 
 			expect(
-				await screen.findByRole( 'heading', { name: 'You already have an unfinished site' } )
+				await screen.findByRole( 'heading', { name: 'We couldn’t set up your preview site' } )
 			).toBeVisible();
 			expect(
 				screen.getByText(
-					'We can make one free preview at a time, and unfinished.wordpress.com is still waiting for a plan. Choose a plan to copy your site now, or finish that site first.'
+					'You’ve reached the limit of free preview sites on your account. Delete a preview site you no longer need, then come back to copy your site. Or choose a plan to copy it now.'
 				)
 			).toBeVisible();
-			expect( screen.getByRole( 'link', { name: 'Go to that site' } ) ).toHaveAttribute(
+			expect( screen.getByRole( 'link', { name: 'Go to your sites' } ) ).toHaveAttribute(
 				'href',
-				expect.stringContaining( '/sites/unfinished.wordpress.com' )
+				expect.stringMatching( /\/sites$/ )
 			);
 			expect( submit ).not.toHaveBeenCalled();
 
 			await userEvent.click( screen.getByRole( 'button', { name: 'Choose a plan' } ) );
 
 			expect( submit ).toHaveBeenCalledWith( { action: 'preview_failed' } );
-		} );
-
-		it( 'names an unpaid subdirectory site by its address', async () => {
-			mockApi()
-				.post( '/wpcom/v2/static-site-import-session' )
-				.query( true )
-				.reply( 200, { session_id: 'abc123', state: 'capture_queued' } );
-			vi.mocked( startWowFunnelSite ).mockRejectedValue(
-				new WowFunnelPendingSiteError( {
-					blogId: 111,
-					siteSlug: 'example.com::blog',
-					funnelSlug: 'blueprint',
-					funnelArgs: { blueprint_slug: 'punk' },
-				} )
-			);
-			render( null, { from: 'source.example.com' } );
-
-			expect( await screen.findByText( /example\.com\/blog\b/ ) ).toBeVisible();
-			expect( screen.getByRole( 'link', { name: 'Go to that site' } ) ).toHaveAttribute(
-				'href',
-				expect.stringContaining( '/sites/example.com::blog' )
-			);
 		} );
 
 		it( 'submits a WordPress source to migrate', async () => {
