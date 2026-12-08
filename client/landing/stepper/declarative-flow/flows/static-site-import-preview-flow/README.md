@@ -44,7 +44,9 @@ until the first page is copied, then the list of pages, with a check on each cop
 we’re copying**, the flow offers plans, and checkout buys the plan for the preview, which then
 opens its Overview. Skipping plans before the move finishes goes back to the progress step, which
 then also offers **Go to dashboard**: the preview’s Overview, which shows the move. If the move
-finishes there, the flow opens the preview’s homepage, as skipping plans then would.
+finishes there, the flow opens the preview’s homepage, as skipping plans then would. Skipping plans
+after the move finished opens the preview’s homepage through its share link, or its Overview
+without one.
 
 ## Failures
 

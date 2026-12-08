@@ -293,7 +293,10 @@ describe( 'Static site import preview flow', () => {
 			it( 'offers plans once the move finishes', () => {
 				const destination = submitProgress( { action: 'finished' } );
 
-				expect( destination ).toMatchDestination( { step: STEPS.UNIFIED_PLANS } );
+				expect( destination ).toMatchDestination( {
+					step: STEPS.UNIFIED_PLANS,
+					query: { moveFinished: '1' },
+				} );
 				expect( window.location.replace ).not.toHaveBeenCalled();
 			} );
 
@@ -351,6 +354,17 @@ describe( 'Static site import preview flow', () => {
 					'https://preview.wpcomstaging.com/?share=abc'
 				);
 				expect( goToCheckout ).not.toHaveBeenCalled();
+			} );
+
+			it( 'opens the preview’s Overview when plans are skipped after the move finished without a share link', () => {
+				identify();
+				runNavigation( {
+					from: STEPS.UNIFIED_PLANS,
+					dependencies: { action: 'skip_plan' },
+					query: { moveFinished: '1' },
+				} );
+
+				expect( lastExit() ).toEqual( overviewExit( SOURCE ) );
 			} );
 
 			it( 'goes back to the move when plans are skipped while it runs', () => {

@@ -238,9 +238,8 @@ const StaticSiteImportProgressStep: StepType< {
 							isFinished={ isFinished }
 							isPreview
 						/>
-						<VStack spacing={ 3 }>
+						<VStack spacing={ 3 } className="static-site-import-progress-step__actions">
 							<Step.PrimaryButton
-								className="static-site-import-progress-step__continue"
 								disabled={ ! started?.previewSiteSlug || ( isFinished && hasSeenMoving ) }
 								onClick={ () =>
 									submit( isFinished ? { action: 'finished', previewUrl } : { action: 'continue' } )
@@ -250,7 +249,6 @@ const StaticSiteImportProgressStep: StepType< {
 							</Step.PrimaryButton>
 							{ offersDashboard && (
 								<Step.SecondaryButton
-									className="static-site-import-progress-step__continue"
 									disabled={ ! started?.previewSiteSlug }
 									onClick={ () => submit( { action: 'dashboard' } ) }
 								>

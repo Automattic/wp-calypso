@@ -38,6 +38,9 @@ const normalizeSource = ( source = '' ) =>
 /** Set on the progress step's URL once the customer skipped plans while the move runs. */
 const SKIPPED_PLANS_ARG = 'skippedPlans';
 
+/** Set on the plans step's URL once the move finished, with or without the preview's share link. */
+const MOVE_FINISHED_ARG = 'moveFinished';
+
 /** A source named on the flow's URL. */
 const getSource = ( query: URLSearchParams ) => query.get( 'from' )?.trim() || '';
 
@@ -224,9 +227,8 @@ const staticSiteImportPreview: FlowV2< typeof initialize > = {
 				case STEPS.UNIFIED_PLANS.slug: {
 					if ( providedDependencies?.action === 'skip_plan' ) {
 						// The preview already holds the copied site.
-						const previewUrl = query.get( 'previewUrl' );
-						if ( previewUrl ) {
-							return openPreview( previewUrl );
+						if ( query.has( MOVE_FINISHED_ARG ) || query.get( 'previewUrl' ) ) {
+							return openPreview( query.get( 'previewUrl' ) );
 						}
 						// While the move runs, skipping goes back to watching it, with a way on to the dashboard.
 						if ( startedMove() ) {
@@ -284,11 +286,12 @@ const staticSiteImportPreview: FlowV2< typeof initialize > = {
 								return openPreview( providedDependencies.previewUrl );
 							}
 							return navigate(
-								providedDependencies.previewUrl
-									? `${ STEPS.UNIFIED_PLANS.slug }?${ new URLSearchParams( {
-											previewUrl: providedDependencies.previewUrl,
-										} ) }`
-									: STEPS.UNIFIED_PLANS.slug
+								`${ STEPS.UNIFIED_PLANS.slug }?${ new URLSearchParams( {
+									[ MOVE_FINISHED_ARG ]: '1',
+									...( providedDependencies.previewUrl && {
+										previewUrl: providedDependencies.previewUrl,
+									} ),
+								} ) }`
 							);
 						// The move goes on without the page, and plans is for the preview it's copying onto.
 						case 'continue':

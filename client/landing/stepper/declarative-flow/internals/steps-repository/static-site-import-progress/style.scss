@@ -69,7 +69,7 @@
 	max-width: min( 640px, calc( ( 100vh - 160px ) * 4 / 3 ) );
 }
 
-.static-site-import-progress-step__continue {
+.static-site-import-progress-step__actions .components-button {
 	width: 100%;
 	justify-content: center;
 }
