@@ -10,7 +10,10 @@ import {
 import { HelpCenter } from '@automattic/data-stores';
 import { Step } from '@automattic/onboarding';
 import { useMutation } from '@tanstack/react-query';
-import { __experimentalVStack as VStack } from '@wordpress/components';
+import {
+	__experimentalHStack as HStack,
+	__experimentalVStack as VStack,
+} from '@wordpress/components';
 import { useDispatch } from '@wordpress/data';
 import { sprintf } from '@wordpress/i18n';
 import { useI18n } from '@wordpress/react-i18n';
@@ -230,12 +233,14 @@ const StaticSiteImportProgressStep: StepType< {
 						/>
 					}
 				>
-					<Step.PrimaryButton onClick={ () => submit( { action: 'preview_failed' } ) }>
-						{ __( 'Choose a plan' ) }
-					</Step.PrimaryButton>
-					<Step.SecondaryButton href={ dashboardLink( `/sites/${ pendingSiteSlug }` ) }>
-						{ __( 'Go to that site' ) }
-					</Step.SecondaryButton>
+					<HStack justify="center" spacing={ 4 }>
+						<Step.PrimaryButton onClick={ () => submit( { action: 'preview_failed' } ) }>
+							{ __( 'Choose a plan' ) }
+						</Step.PrimaryButton>
+						<Step.SecondaryButton href={ dashboardLink( `/sites/${ pendingSiteSlug }` ) }>
+							{ __( 'Go to that site' ) }
+						</Step.SecondaryButton>
+					</HStack>
 				</Step.CenteredColumnLayout>
 			</>
 		);
