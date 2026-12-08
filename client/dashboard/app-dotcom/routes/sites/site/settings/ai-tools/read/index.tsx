@@ -25,6 +25,7 @@ import {
 	getEnabledSiteIds,
 	getGroupDescriptors,
 	getSiteContextToolIds,
+	getSiteGrantedReads,
 	getSiteMcpAbilities,
 	getSiteRemoteGroups,
 	getSiteLevelEnabled,
@@ -167,20 +168,10 @@ export default function SiteAIToolsRead( { siteSlug }: { siteSlug: string } ) {
 		} )
 	);
 
-	// The first save also stores the tools the site's own switch grants: once the site has a saved
-	// value, unsaved tools show their account state.
-	const buildAbilities = ( overrides: Record< string, boolean > ): Record< string, boolean > => {
-		if ( hasSiteAbilityOverrides ) {
-			return overrides;
-		}
-		const granted: Record< string, boolean > = {};
-		ordinaryTools.forEach( ( [ id, tool ] ) => {
-			if ( tool.enabled && ! ( mergedAbilities[ id ] as McpAbility ).enabled ) {
-				granted[ id ] = true;
-			}
-		} );
-		return { ...granted, ...overrides };
-	};
+	const buildAbilities = ( overrides: Record< string, boolean > ): Record< string, boolean > => ( {
+		...getSiteGrantedReads( mergedAbilities, hasSiteAbilityOverrides, siteGrantsReads ),
+		...overrides,
+	} );
 
 	const handleToolChange = ( toolId: string, enabled: boolean ) => {
 		mutation.mutate( {

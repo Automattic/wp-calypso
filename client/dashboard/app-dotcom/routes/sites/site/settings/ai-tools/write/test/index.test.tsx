@@ -33,13 +33,14 @@ const writeTool = ( title: string ) => ( {
 } );
 
 // A Read-only account on a site with nothing saved: site access is on, every write tool is off.
-function seedReadOnlyAccount() {
+function seedReadOnlyAccount( sites: unknown[] = [] ) {
 	queryClient.setQueryData( siteBySlugQuery( JETPACK_SITE.slug ).queryKey, JETPACK_SITE );
 	queryClient.setQueryData( userSettingsQuery().queryKey, {
 		mcp_abilities: {
 			account: {
 				'wpcom-mcp/posts-create': writeTool( 'Create posts' ),
 				'wpcom-mcp/pages-create': writeTool( 'Create pages' ),
+				'wpcom-mcp/posts-list': { ...writeTool( 'List posts' ), readonly: true },
 			},
 			site_level_enabled_default: true,
 			groups: [
@@ -50,7 +51,7 @@ function seedReadOnlyAccount() {
 					order: 1,
 				},
 			],
-			sites: [],
+			sites,
 		},
 	} as unknown as UserSettings );
 	queryClient.setQueryData( siteAbilitiesQuery( JETPACK_SITE.ID, 'en_US' ).queryKey, [
@@ -94,6 +95,29 @@ describe( '<SiteAIToolsWrite>', () => {
 						{
 							blog_id: JETPACK_SITE.ID,
 							abilities: { 'wpcom-mcp/posts-create': true },
+						},
+					],
+				},
+			} )
+			.reply( 200, {} );
+		await user.click( screen.getAllByRole( 'button', { name: 'Show operations' } )[ 0 ] );
+		await user.click( screen.getByRole( 'checkbox', { name: 'Create posts' } ) );
+
+		await waitFor( () => expect( saveScope.isDone() ).toBe( true ) );
+	} );
+
+	test( 'the first save on a site with MCP switched on also saves the read tools the site grants', async () => {
+		const user = userEvent.setup();
+		seedReadOnlyAccount( [ { blog_id: JETPACK_SITE.ID, site_level_enabled: true } ] );
+		render( <SiteAIToolsWrite siteSlug={ JETPACK_SITE.slug } />, { queryClient } );
+
+		const saveScope = nock( 'https://public-api.wordpress.com' )
+			.post( '/rest/v1.1/me/settings', {
+				mcp_abilities: {
+					sites: [
+						{
+							blog_id: JETPACK_SITE.ID,
+							abilities: { 'wpcom-mcp/posts-list': true, 'wpcom-mcp/posts-create': true },
 						},
 					],
 				},

@@ -250,6 +250,28 @@ export function isSiteMcpToolEnabled(
 }
 
 /**
+ * The read tools a site's first save stores as on, so the grant of the site's own MCP switch
+ * keeps showing once the site has saved tools.
+ * @param {Record<string, Object>} tools - The site's tools, keyed by ID
+ * @param {boolean} hasSiteAbilityOverrides
+ * @param {boolean} siteGrantsReads - The site's own MCP switch is stored on
+ * @returns {Record<string, boolean>}
+ */
+export function getSiteGrantedReads( tools, hasSiteAbilityOverrides, siteGrantsReads ) {
+	if ( hasSiteAbilityOverrides || ! siteGrantsReads ) {
+		return {};
+	}
+	return Object.fromEntries(
+		Object.entries( tools )
+			.filter(
+				( [ , tool ] ) =>
+					tool.visible !== false && tool.readonly !== false && ! requiresOptIn( tool )
+			)
+			.map( ( [ id ] ) => [ id, true ] )
+	);
+}
+
+/**
  * Get site IDs where site-level MCP access is explicitly disabled.
  * These appear as exceptions when the account default is enabled.
  * @param {Object} userSettings - The user settings object

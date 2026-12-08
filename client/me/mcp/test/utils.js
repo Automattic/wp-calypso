@@ -1,6 +1,7 @@
 import {
 	getGroupDescriptors,
 	getGroupIntents,
+	getSiteGrantedReads,
 	getSiteLevelEnabled,
 	isSiteMcpToolEnabled,
 } from '../utils';
@@ -92,6 +93,25 @@ describe( 'client/me/mcp/utils', () => {
 
 		it( 'uses the merged value once the site has saved tools', () => {
 			expect( isSiteMcpToolEnabled( read( true ), true, false ) ).toBe( true );
+		} );
+	} );
+
+	describe( 'getSiteGrantedReads', () => {
+		const tools = {
+			read: { enabled: false, readonly: true },
+			write: { enabled: false, readonly: false },
+			'opt-in': { enabled: false, readonly: true, requires_opt_in: true },
+			hidden: { enabled: false, readonly: true, visible: false },
+		};
+
+		it.each( [
+			[ 'the ordinary read tools when the site grants reads', false, true, { read: true } ],
+			[ 'nothing once the site has saved tools', true, true, {} ],
+			[ 'nothing when the site does not grant reads', false, false, {} ],
+		] )( 'returns %s', ( _, hasSiteAbilityOverrides, siteGrantsReads, expected ) => {
+			expect( getSiteGrantedReads( tools, hasSiteAbilityOverrides, siteGrantsReads ) ).toEqual(
+				expected
+			);
 		} );
 	} );
 } );

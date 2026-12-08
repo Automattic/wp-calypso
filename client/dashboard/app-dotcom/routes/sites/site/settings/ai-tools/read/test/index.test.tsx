@@ -392,26 +392,61 @@ describe( '<SiteAIToolsRead>', () => {
 		expect( screen.getByRole( 'checkbox', { name: 'List posts' } ) ).toBeChecked();
 	} );
 
-	test( 'the first tool switched off also saves the read tools the site grants, without opt-in tools', async () => {
+	const firstSave = async ( expectedAbilities: Record< string, boolean > ) => {
 		const user = userEvent.setup();
-		seed( OPT_IN_TOOL );
 		render( <SiteAIToolsRead siteSlug={ JETPACK_SITE.slug } />, { queryClient } );
-
 		const saveScope = nock( 'https://public-api.wordpress.com' )
 			.post( '/rest/v1.1/me/settings', {
-				mcp_abilities: {
-					sites: [
-						{
-							blog_id: JETPACK_SITE.ID,
-							abilities: { 'wpcom-mcp/posts-list': false, 'wpcom-mcp/pages-list': true },
-						},
-					],
-				},
+				mcp_abilities: { sites: [ { blog_id: JETPACK_SITE.ID, abilities: expectedAbilities } ] },
 			} )
 			.reply( 200, {} );
 		await user.click( screen.getAllByRole( 'button', { name: 'Show operations' } )[ 0 ] );
 		await user.click( screen.getByRole( 'checkbox', { name: 'List posts' } ) );
+		return saveScope;
+	};
+	const turnAccountReadsOn = ( sites?: unknown[] ) => {
+		const key = userSettingsQuery().queryKey;
+		const { mcp_abilities: abilities } = queryClient.getQueryData( key ) as unknown as {
+			mcp_abilities: {
+				account: Record< string, { requires_opt_in?: boolean } >;
+				sites: unknown[];
+			};
+		};
+		const account = Object.fromEntries(
+			Object.entries( abilities.account ).map( ( [ id, tool ] ) => [
+				id,
+				{ ...tool, enabled: ! tool.requires_opt_in },
+			] )
+		);
+		queryClient.setQueryData( key, {
+			mcp_abilities: {
+				...abilities,
+				account,
+				site_level_enabled_default: true,
+				sites: sites ?? abilities.sites,
+			},
+		} as unknown as UserSettings );
+	};
 
+	test.each( [ false, true ] )(
+		'the first save on a site with MCP switched on also saves the read tools the site grants (account reads on: %s)',
+		async ( accountReadsOn ) => {
+			seed( OPT_IN_TOOL );
+			if ( accountReadsOn ) {
+				turnAccountReadsOn();
+			}
+			const saveScope = await firstSave( {
+				'wpcom-mcp/posts-list': false,
+				'wpcom-mcp/pages-list': true,
+			} );
+			await waitFor( () => expect( saveScope.isDone() ).toBe( true ) );
+		}
+	);
+
+	test( 'the first save on a site with nothing saved and no stored switch saves only the changed tool', async () => {
+		seed();
+		turnAccountReadsOn( [] );
+		const saveScope = await firstSave( { 'wpcom-mcp/posts-list': false } );
 		await waitFor( () => expect( saveScope.isDone() ).toBe( true ) );
 	} );
 } );
