@@ -39,7 +39,7 @@
 		"build": "tsc --build ./tsconfig.json ./tsconfig-cjs.json && copy-assets",
 		"prepack": "yarn run clean && yarn run build",
 		"watch": "tsc --build ./tsconfig.json --watch",
-		"storybook:start": "storybook dev -p 26840"
+		"storybook:start": "storybook dev -p 26840 --open"
 	},
 	"dependencies": {
 		"@wordpress/components": "catalog:",
@@ -56,7 +56,7 @@
 		"@automattic/calypso-color-schemes": "workspace:^",
 		"@automattic/calypso-storybook": "workspace:^",
 		"@automattic/calypso-typescript-config": "workspace:^",
-		"@storybook/react": "^10.6.10",
+		"@storybook/react": "^11.0.2",
 		"@testing-library/dom": "^10.4.2",
 		"@testing-library/jest-dom": "^8.0.0",
 		"@testing-library/react": "^16.3.3",
@@ -65,7 +65,7 @@
 		"postcss": "^8.5.34",
 		"react": "^18.3.1 || ^19.0.0",
 		"react-dom": "^18.3.1 || ^19.0.0",
-		"storybook": "^10.6.10",
+		"storybook": "^11.0.2",
 		"typescript": "npm:@typescript/typescript6@^6.0.2",
 		"vite": "^8.3.8",
 		"vitest": "^5.1.2",

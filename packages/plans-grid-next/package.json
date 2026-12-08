@@ -49,7 +49,7 @@
 		"prepare": "yarn run build",
 		"prepack": "yarn run clean && yarn run build",
 		"watch": "tsc --build ./tsconfig.json --watch",
-		"storybook:start": "yarn msw init && storybook dev -p 26839"
+		"storybook:start": "yarn msw init && storybook dev -p 26839 --open"
 	},
 	"dependencies": {
 		"@automattic/calypso-analytics": "workspace:^",
@@ -87,7 +87,7 @@
 		"@automattic/calypso-storybook": "workspace:^",
 		"@automattic/calypso-typescript-config": "workspace:^",
 		"@automattic/shopping-cart": "workspace:^",
-		"@storybook/react": "^10.6.10",
+		"@storybook/react": "^11.0.2",
 		"@tanstack/react-query": "^5.83.0",
 		"@testing-library/dom": "^10.4.2",
 		"@testing-library/jest-dom": "^8.0.0",
@@ -102,7 +102,7 @@
 		"react-dom": "^18.3.1 || ^19.0.0",
 		"react-redux": "^9.3.1",
 		"resize-observer-polyfill": "^1.5.1",
-		"storybook": "^10.6.10",
+		"storybook": "^11.0.2",
 		"typescript": "npm:@typescript/typescript6@^6.0.2",
 		"vite": "^8.3.8",
 		"vitest": "^5.1.2",
