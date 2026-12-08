@@ -66,7 +66,7 @@ export const sitePlansRoute = createRoute( {
 
 Don't call `useParams( { strict: false } )`: its type is a cast, and it returns `{}` in component tests, whose router has no `$siteSlug` route.
 
-The app's sidebars render outside any route's component, and only while their section's route matches, so they read that route's params from its route object. The screens under `app-dotcom/routes/domains/`, `emails/`, `me/` and `plugins/`, and some code in `domains/`, `billing/`, `notifications/` and `agency/`, were written before this rule and still read route objects. Don't copy it.
+The app's sidebars render outside any route's component, and only while their section's route matches, so they read that route's params from its route object. The screens under `app-dotcom/routes/domains/`, `emails/`, `me/`, `notifications/` and `plugins/`, and some code in `domains/`, `billing/` and `agency/`, were written before this rule and still read route objects. Don't copy it.
 
 ## Authorization and Protection
 

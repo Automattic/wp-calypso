@@ -8,7 +8,7 @@
 - `components/`, `hooks/`, `utils/`, `types/`, `images/`: shared code
 - `docs/`, `eslint-rules/`: documentation and lint rules
 
-`agency/`, `agency-client/` and `notifications/` predate this structure and haven't been moved into it yet. Don't copy their layout.
+`agency/` and `agency-client/` predate this structure and haven't been moved into it yet. Don't copy their layout.
 
 ## App shell
 
