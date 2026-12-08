@@ -275,7 +275,9 @@ function CheckoutSummaryPriceList() {
 						</span>
 					) }
 				</CheckoutSummaryTotal>
-				{ hasWpcomGiftProduct( responseCart ) && <WpcomGiftSummaryChecklist /> }
+				{ hasWpcomGiftProduct( responseCart ) && formStatus !== FormStatus.LOADING && (
+					<WpcomGiftSummaryChecklist />
+				) }
 				{ isLargeViewport && (
 					<>
 						<CheckoutSummaryPayButtonSlot

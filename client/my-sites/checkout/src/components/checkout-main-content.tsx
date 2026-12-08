@@ -541,15 +541,16 @@ export default function CheckoutMainContent( {
 		hasDomainRegistration( responseCart ) || hasTransferProduct( responseCart );
 	const isGSuiteInCart = hasGoogleApps( responseCart );
 	const isWpcomGiftCheckout = hasWpcomGiftProduct( responseCart );
-	const giftSubtitle = isWpcomGiftCheckout
-		? translate( 'You’re giving a year of %(planName)s. One payment, no renewals.', {
-				args: {
-					planName:
-						responseCart.products.find( ( product ) => product.extra.isWpcomGiftSitelessCheckout )
-							?.product_name ?? '',
-				},
-			} )
-		: undefined;
+	const giftSubtitle =
+		isWpcomGiftCheckout && ! isInitialCartLoading
+			? translate( 'You’re giving a year of %(planName)s. One payment, no renewals.', {
+					args: {
+						planName:
+							responseCart.products.find( ( product ) => product.extra.isWpcomGiftSitelessCheckout )
+								?.product_name ?? '',
+					},
+				} )
+			: undefined;
 
 	const contactDetailsType = getContactDetailsType( responseCart );
 

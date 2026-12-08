@@ -565,7 +565,7 @@ function SingleProductAndCostOverridesList( {
 				) }
 			</ProductTitleAreaForCostOverridesList>
 			{ isA4ATitanInboxProduct( product ) && <A4ATitanInboxMeta product={ product } compact /> }
-			{ product.extra.isWpcomGiftSitelessCheckout && (
+			{ product.extra.isWpcomGiftSitelessCheckout && formStatus !== FormStatus.LOADING && (
 				<ProductMetaForCostOverridesList>
 					<div>{ translate( 'One-year gift' ) }</div>
 					{ giftRecipientName && (
