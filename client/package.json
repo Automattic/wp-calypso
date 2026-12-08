@@ -156,7 +156,6 @@
 		"dompurify": "3.5.1",
 		"dotenv": "^14.3.2",
 		"draft-js": "patch:draft-js@npm%3A0.11.7#~/.yarn/patches/draft-js-npm-0.11.7-ea66f83002.patch",
-		"duplicate-package-checker-webpack-plugin": "^3.0.0",
 		"email-validator": "^2.0.4",
 		"express": "^4.22.3",
 		"express-async-handler": "^1.1.4",

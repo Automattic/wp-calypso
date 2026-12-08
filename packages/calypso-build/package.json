@@ -50,7 +50,6 @@
 		"browserslist": "^4.29.6",
 		"css-loader": "^7.1.5",
 		"css-minimizer-webpack-plugin": "^8.0.0",
-		"duplicate-package-checker-webpack-plugin": "^3.0.0",
 		"mini-css-extract-plugin": "^2.10.2",
 		"postcss-custom-properties": "^12.1.11",
 		"postcss-loader": "^8.2.1",
