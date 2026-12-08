@@ -19,9 +19,7 @@ import {
 } from '@wordpress/dataviews';
 import { __, sprintf } from '@wordpress/i18n';
 import { link, linkOff, trash } from '@wordpress/icons';
-import clsx from 'clsx';
 import { Dispatch, SetStateAction, useCallback, useMemo, useState } from 'react';
-import { DATAVIEWS_FIT_COLUMNS_CLASS_NAME } from '../../../../components/dataviews/dataviews-fit-columns';
 import { SiteLink } from '../../../../components/site-link';
 import { Name } from '../../../../components/site-name';
 import { URL } from '../../../../components/site-url';
@@ -282,7 +280,7 @@ export const SitesWithThisPlugin = ( {
 	}, [ updateCount, view, setView ] );
 
 	return (
-		<div className={ clsx( 'sites-with-this-plugin', DATAVIEWS_FIT_COLUMNS_CLASS_NAME ) }>
+		<div className="sites-with-this-plugin">
 			<DataViews
 				isLoading={ isLoading }
 				data={ data }

@@ -10,7 +10,6 @@ import { useResizeObserver } from '@wordpress/compose';
 import { filterSortAndPaginate } from '@wordpress/dataviews';
 import { createInterpolateElement } from '@wordpress/element';
 import { __, _n, sprintf } from '@wordpress/i18n';
-import clsx from 'clsx';
 import { useEffect, useMemo, useState } from 'react';
 import { useAnalytics } from '../../../../../app/analytics';
 import Breadcrumbs from '../../../../../app/breadcrumbs';
@@ -36,7 +35,6 @@ import {
 import { useOtherUsersSitePurchases } from '../../../../../billing/purchase-list/hooks/use-other-users-site-purchases';
 import { DataViews } from '../../../../../components/dataviews';
 import { DataViewsCard } from '../../../../../components/dataviews-card';
-import { DATAVIEWS_FIT_COLUMNS_CLASS_NAME } from '../../../../../components/dataviews/dataviews-fit-columns';
 import Notice from '../../../../../components/notice';
 import { PageHeader } from '../../../../../components/page-header';
 import PageLayout from '../../../../../components/page-layout';
@@ -217,9 +215,7 @@ export default function PurchasesList() {
 				</Notice>
 			) }
 			<div ref={ ref }>
-				<DataViewsCard
-					className={ clsx( 'purchases-list__wrapper', DATAVIEWS_FIT_COLUMNS_CLASS_NAME ) }
-				>
+				<DataViewsCard className="purchases-list__wrapper">
 					{ ! isLoading && <PerformanceTrackerStop /> }
 					<DataViews
 						isLoading={ isLoading }

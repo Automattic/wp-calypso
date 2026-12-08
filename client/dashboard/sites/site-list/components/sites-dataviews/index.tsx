@@ -3,7 +3,6 @@ import { useAnalytics } from '../../../../app/analytics';
 import { PerformanceTrackerStop } from '../../../../app/performance-tracking';
 import { DataViews } from '../../../../components/dataviews';
 import { DataViewsCard } from '../../../../components/dataviews-card';
-import { DATAVIEWS_FIT_COLUMNS_CLASS_NAME } from '../../../../components/dataviews/dataviews-fit-columns';
 import { GuidedTourContextProvider, GuidedTourStep } from '../../../../components/guided-tour';
 import { SiteLink } from '../../../../components/site-link';
 import { DEFAULT_LAYOUTS, DEFAULT_CONFIG } from '../../dataviews/views';
@@ -37,7 +36,7 @@ export function SitesDataViews( {
 	return (
 		<>
 			{ ! isLoading && <PerformanceTrackerStop /> }
-			<DataViewsCard className={ DATAVIEWS_FIT_COLUMNS_CLASS_NAME }>
+			<DataViewsCard>
 				<DataViews< Site >
 					getItemId={ ( item ) => item.ID.toString() }
 					data={ sites }
