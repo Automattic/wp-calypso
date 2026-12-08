@@ -26,8 +26,11 @@
 
 	p {
 		margin-block-start: 16px;
+		color: var( --color-neutral-100 );
 		letter-spacing: -0.32px;
-		// Balancing, which the heading sets, splits a left-aligned paragraph into ragged short lines.
+		// The heading's balancing makes the lines short and even; the design fills each line.
+		// Firefox doesn't support `pretty` yet, so it falls back to `wrap`.
+		text-wrap: wrap;
 		text-wrap: pretty;
 	}
 }
