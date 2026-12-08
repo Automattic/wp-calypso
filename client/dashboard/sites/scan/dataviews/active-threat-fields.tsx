@@ -13,6 +13,8 @@ import { getThreatIcon, sortSeverity } from '../utils';
 import type { Threat } from '@automattic/api-core';
 import type { Field } from '@wordpress/dataviews';
 
+import './style.scss';
+
 export function getFields( timezoneString?: string, gmtOffset?: number ): Field< Threat >[] {
 	return [
 		{
@@ -35,7 +37,7 @@ export function getFields( timezoneString?: string, gmtOffset?: number ): Field<
 			label: __( 'Threat' ),
 			getValue: ( { item } ) => item.title,
 			render: ( { item } ) => (
-				<HStack spacing={ 2 } justify="flex-start">
+				<HStack spacing={ 2 } justify="flex-start" className="site-scan-threat-title">
 					<Icon
 						className="site-scan-threats__type-icon"
 						icon={ getThreatIcon( item ) }

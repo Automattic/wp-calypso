@@ -13,6 +13,8 @@ import type { Threat } from '@automattic/api-core';
 import type { Field } from '@wordpress/dataviews';
 import type { ComponentProps } from 'react';
 
+import './style.scss';
+
 const getStatusLabel = ( status: string ): string => {
 	switch ( status ) {
 		case 'fixed':
@@ -86,7 +88,7 @@ export function getFields( timezoneString?: string, gmtOffset?: number ): Field<
 			label: __( 'Details' ),
 			getValue: ( { item } ) => item.title,
 			render: ( { item } ) => (
-				<HStack spacing={ 2 } justify="flex-start">
+				<HStack spacing={ 2 } justify="flex-start" className="site-scan-threat-title">
 					<Icon
 						className="site-scan-threats__type-icon"
 						icon={ getThreatIcon( item ) }

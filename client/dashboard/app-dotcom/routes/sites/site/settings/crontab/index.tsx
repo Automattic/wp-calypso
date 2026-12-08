@@ -38,6 +38,8 @@ import { hasHostingFeature } from '../../../../../../utils/site-features';
 import type { Crontab } from '@automattic/api-core';
 import type { View } from '@wordpress/dataviews';
 
+import './style.scss';
+
 const metaIconStyle = { flexShrink: 0 } as const;
 
 function CrontabCreatedInfo( { item }: { item: Crontab } ) {
@@ -167,7 +169,7 @@ export default function CrontabSettings( { siteSlug }: { siteSlug: string } ) {
 				const description = formatScheduleDescription( requestedSchedule, item.schedule, locale );
 
 				return (
-					<div>
+					<div className="crontab-schedule">
 						<Text>{ label }</Text>{ ' ' }
 						<Text variant="muted" size={ 12 }>
 							({ description })
