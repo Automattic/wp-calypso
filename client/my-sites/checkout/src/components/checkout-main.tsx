@@ -29,6 +29,7 @@ import {
 	CheckoutHostProvider,
 	type CheckoutReturnUrls,
 	type CheckoutLeaveRequest,
+	type CheckoutQuantityChange,
 	type CheckoutSignupFlow,
 } from '../hooks/use-checkout-host';
 import { isJetpackNotAtomicSite, useCheckoutSite } from '../hooks/use-checkout-site';
@@ -135,12 +136,20 @@ export interface CheckoutMainProps extends CheckoutReturnUrls {
 	signupFlow: CheckoutSignupFlow | null;
 	/** Whether checkout shows Gravatar's branding, for a Gravatar domain purchase. */
 	isGravatarDomain: boolean;
-	/** Whether leaving with `step: 'plans'` goes somewhere the buyer can pick another plan. */
+	/**
+	 * Whether leaving with `step: 'plans'` goes somewhere the buyer can pick another plan
+	 * (see `useCanChangePlan()`). Defaults to `false`.
+	 */
 	canChangePlan?: boolean;
 	/** Takes the buyer wherever they go when they leave without paying (see `useCheckoutLeave()`). */
 	onLeave: ( request: CheckoutLeaveRequest ) => void;
 	/** Logs the buyer out, then sends them to `redirectTo` (see `useCheckoutLogOut()`). */
 	logOut: ( redirectTo: string ) => void;
+	/**
+	 * Called with the product in the cart and its quantity when the cart loads and after each
+	 * change, even if they're the same (see `useCheckoutQuantityChange()`).
+	 */
+	onQuantityChange: ( change: CheckoutQuantityChange ) => void;
 }
 
 export default function CheckoutMain( {
@@ -176,6 +185,7 @@ export default function CheckoutMain( {
 	canChangePlan,
 	onLeave,
 	logOut,
+	onQuantityChange,
 }: CheckoutMainProps ) {
 	const translate = useTranslate();
 
@@ -261,7 +271,6 @@ export default function CheckoutMain( {
 		cartKey,
 		productAliasFromUrl,
 		purchaseId,
-		siteSlug: updatedSiteSlug,
 		sitelessCheckoutType,
 		isLoggedOutCart,
 		isNoSiteCart,
@@ -896,6 +905,7 @@ export default function CheckoutMain( {
 			canChangePlan={ canChangePlan }
 			onLeave={ onLeave }
 			logOut={ logOut }
+			onQuantityChange={ onQuantityChange }
 		>
 			<Step.StepContainerV2Provider value={ stepContainerV2Context }>
 				{ /* Waits for the cart when the path depends on it: a later path change records a second view. */ }

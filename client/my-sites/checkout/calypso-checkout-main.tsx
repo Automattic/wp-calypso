@@ -1,18 +1,21 @@
 import { useCalypsoCheckoutLeave } from './calypso-checkout-leave';
 import { useCalypsoCheckoutLogOut } from './calypso-checkout-log-out';
+import { useCalypsoCheckoutQuantityChange } from './calypso-checkout-quantity-change';
 import CheckoutMain, { type CheckoutMainProps } from './src/components/checkout-main';
 import { getCheckoutSiteSlug } from './src/lib/get-checkout-site-slug';
 import useValidCheckoutBackUrl from './use-valid-checkout-back-url';
 
 /**
- * Renders `CheckoutMain` with the `onLeave` and `logOut` of a Calypso host (see
- * `useCalypsoCheckoutLeave()` and `useCalypsoCheckoutLogOut()`). Render it inside the shopping cart and query
- * client providers.
+ * Renders `CheckoutMain` with the `onLeave`, `logOut` and `onQuantityChange` of
+ * a Calypso host (see `useCalypsoCheckoutLeave()`, `useCalypsoCheckoutLogOut()`
+ * and `useCalypsoCheckoutQuantityChange()`). It sets `canChangePlan` when
+ * checkout has a valid back URL (see `useValidCheckoutBackUrl()`). Render it
+ * inside the shopping cart and query client providers.
  */
 export default function CalypsoCheckoutMain( {
 	previousPath,
 	...props
-}: Omit< CheckoutMainProps, 'onLeave' | 'logOut' | 'canChangePlan' > & {
+}: Omit< CheckoutMainProps, 'onLeave' | 'logOut' | 'canChangePlan' | 'onQuantityChange' > & {
 	/** Where leaving checkout goes instead of the previous route, like an A4A page. */
 	previousPath?: string;
 } ) {
@@ -29,12 +32,14 @@ export default function CalypsoCheckoutMain( {
 		sitelessCheckoutType: props.sitelessCheckoutType,
 	} );
 	const logOut = useCalypsoCheckoutLogOut();
+	const onQuantityChange = useCalypsoCheckoutQuantityChange( props.sitelessCheckoutType );
 	return (
 		<CheckoutMain
 			{ ...props }
 			canChangePlan={ Boolean( checkoutBackUrl ) }
 			onLeave={ onLeave }
 			logOut={ logOut }
+			onQuantityChange={ onQuantityChange }
 		/>
 	);
 }

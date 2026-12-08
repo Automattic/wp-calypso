@@ -45,8 +45,10 @@ The sidebar/summary view is NOT a step — visibility is manually managed via
   logged-in user (`useCheckoutUser()`), the kind of checkout (`useCheckoutSitelessType()`,
   `useIsGiftCheckout()`, `useIsAgencyPurchase()`), what the flow that sent the buyer said
   (`useCheckoutSignupFlow()`), where to send the buyer back to (`useCheckoutReturnUrls()`;
-  processors get the same values in their options), what happens when the buyer leaves
-  (`useCheckoutLeave()`) and how to log them out (`useCheckoutLogOut()`).
+  processors get the same values in their options), whether they can go back to pick another
+  plan (`useCanChangePlan()`), what happens when the buyer leaves
+  (`useCheckoutLeave()`), how to log them out (`useCheckoutLogOut()`) and what to do when a
+  quantity changes (`useCheckoutQuantityChange()`).
   See [Decoupling from the host page](#decoupling-from-the-host-page-in-progress).
 - **Redux** — legacy, being removed from core checkout: notices and the empty cart's route
   history. Don't add new uses.
@@ -96,6 +98,10 @@ In core checkout:
   is `useCalypsoCheckoutLeave()` in `calypso-checkout-leave.ts`). Going on after a purchase
   will become the host's job too; until then, use the existing post-purchase callback instead
   of setting `window.location` or calling `page()`.
+- **Don't change the page's URL.** The address belongs to the host, so don't call
+  `history.replaceState` or `pushState`. Tell the host what changed, like
+  `onQuantityChange` from `useCheckoutQuantityChange()`, and let it update its own URL
+  (Calypso's is `useCalypsoCheckoutQuantityChange()`).
 - **Don't assume a full page.** Checkout may end up in a modal: don't add new `100vh` sizing,
   `.is-section-checkout` rules or dependencies on the layout or masterbar.
 

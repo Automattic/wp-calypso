@@ -106,6 +106,7 @@ function renderCheckbox( {
 				signupFlow={ null }
 				onLeave={ () => {} }
 				logOut={ () => {} }
+				onQuantityChange={ () => {} }
 			>
 				<ThemeProvider theme={ checkoutTheme }>
 					<ManualRenewalAutoRenewCheckbox />

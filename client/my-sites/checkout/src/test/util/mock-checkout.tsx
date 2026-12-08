@@ -100,6 +100,7 @@ export function MockCheckout( {
 							isGravatarDomain={ false }
 							onLeave={ () => {} }
 							logOut={ () => {} }
+							onQuantityChange={ () => {} }
 							{ ...additionalProps }
 						/>
 					</StripeHookProvider>
