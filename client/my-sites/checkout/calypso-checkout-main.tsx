@@ -8,8 +8,9 @@ import useValidCheckoutBackUrl from './use-valid-checkout-back-url';
 /**
  * Renders `CheckoutMain` with the `onLeave`, `logOut` and `onQuantityChange` of
  * a Calypso host (see `useCalypsoCheckoutLeave()`, `useCalypsoCheckoutLogOut()`
- * and `useCalypsoCheckoutQuantityChange()`). Render it inside the shopping cart
- * and query client providers.
+ * and `useCalypsoCheckoutQuantityChange()`). It sets `canChangePlan` when
+ * checkout has a valid back URL (see `useValidCheckoutBackUrl()`). Render it
+ * inside the shopping cart and query client providers.
  */
 export default function CalypsoCheckoutMain( {
 	previousPath,

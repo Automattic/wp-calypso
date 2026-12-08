@@ -59,7 +59,7 @@ export interface CheckoutLeaveRequest {
 }
 
 /**
- * A product in the cart that has a new quantity, like when the buyer picks a
+ * The product in the cart and its quantity, like after the buyer picks a
  * number of sites for Akismet.
  */
 export interface CheckoutQuantityChange {
@@ -89,8 +89,9 @@ const CheckoutHostContext = createContext< CheckoutHost | null >( null );
  * the cart, the site the purchase is for, the logged-in user, what kind of
  * checkout this is (its siteless type, and whether it's a gift or an agency's
  * own purchase), the flow that sent the buyer (see `CheckoutSignupFlow`), the
- * URLs to send the buyer back to (see `CheckoutReturnUrls`), what happens when
- * the buyer leaves (see `useCheckoutLeave()`), how to log them out (see
+ * URLs to send the buyer back to (see `CheckoutReturnUrls`), whether the buyer
+ * can go back to pick another plan (see `useCanChangePlan()`), what happens
+ * when the buyer leaves (see `useCheckoutLeave()`), how to log them out (see
  * `useCheckoutLogOut()`) and what to do when a quantity changes (see
  * `useCheckoutQuantityChange()`).
  *
@@ -259,7 +260,12 @@ export function useIsAgencyPurchase(): boolean {
 
 /**
  * Returns whether leaving checkout with `step: 'plans'` takes the buyer
- * somewhere they can pick another plan.
+ * somewhere they can pick another plan. It's `false` unless the host says so:
+ * Calypso says so when checkout has a valid back URL (see
+ * `useValidCheckoutBackUrl()`).
+ *
+ * Check this before offering a way to change the plan, like the "Change plan"
+ * button in the order summary.
  */
 export function useCanChangePlan(): boolean {
 	return useCheckoutHost().canChangePlan;
@@ -314,8 +320,11 @@ export function useCheckoutLogOut(): ( redirectTo: string ) => void {
 }
 
 /**
- * Returns the host's function to call when a product in the cart gets a new
- * quantity.
+ * Returns the host's function to call with the product in the cart and its
+ * quantity. Checkout calls it when the cart loads and after every change to
+ * the cart, so it can get the same product and quantity again, or a product
+ * without a quantity (`null`) after the buyer switches products. The host
+ * should treat each call as the cart as it is now, not as a change.
  *
  * The host decides what that changes outside checkout: Calypso puts the new
  * quantity in the URL of Akismet checkout, whose cart isn't saved, so that

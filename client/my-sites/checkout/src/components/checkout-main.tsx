@@ -136,13 +136,19 @@ export interface CheckoutMainProps extends CheckoutReturnUrls {
 	signupFlow: CheckoutSignupFlow | null;
 	/** Whether checkout shows Gravatar's branding, for a Gravatar domain purchase. */
 	isGravatarDomain: boolean;
-	/** Whether leaving with `step: 'plans'` goes somewhere the buyer can pick another plan. */
+	/**
+	 * Whether leaving with `step: 'plans'` goes somewhere the buyer can pick another plan
+	 * (see `useCanChangePlan()`). Defaults to `false`.
+	 */
 	canChangePlan?: boolean;
 	/** Takes the buyer wherever they go when they leave without paying (see `useCheckoutLeave()`). */
 	onLeave: ( request: CheckoutLeaveRequest ) => void;
 	/** Logs the buyer out, then sends them to `redirectTo` (see `useCheckoutLogOut()`). */
 	logOut: ( redirectTo: string ) => void;
-	/** Called when a product in the cart gets a new quantity (see `useCheckoutQuantityChange()`). */
+	/**
+	 * Called with the product in the cart and its quantity when the cart loads and after each
+	 * change, even if they're the same (see `useCheckoutQuantityChange()`).
+	 */
 	onQuantityChange: ( change: CheckoutQuantityChange ) => void;
 }
 

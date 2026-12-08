@@ -45,7 +45,8 @@ The sidebar/summary view is NOT a step — visibility is manually managed via
   logged-in user (`useCheckoutUser()`), the kind of checkout (`useCheckoutSitelessType()`,
   `useIsGiftCheckout()`, `useIsAgencyPurchase()`), what the flow that sent the buyer said
   (`useCheckoutSignupFlow()`), where to send the buyer back to (`useCheckoutReturnUrls()`;
-  processors get the same values in their options), what happens when the buyer leaves
+  processors get the same values in their options), whether they can go back to pick another
+  plan (`useCanChangePlan()`), what happens when the buyer leaves
   (`useCheckoutLeave()`), how to log them out (`useCheckoutLogOut()`) and what to do when a
   quantity changes (`useCheckoutQuantityChange()`).
   See [Decoupling from the host page](#decoupling-from-the-host-page-in-progress).
