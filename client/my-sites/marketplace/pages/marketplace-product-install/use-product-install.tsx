@@ -824,6 +824,11 @@ export function useProductInstall( {
 		automatedTransferStatus,
 		durableTransferCompleted,
 		isTransferredUpload,
+		installAuthorized:
+			directInstallationAllowed ||
+			marketplaceInstallationInProgress ||
+			atomicFlow ||
+			hasCurrentTransferAttempt,
 		reinstallSlug,
 		halted: !! error,
 	} );
