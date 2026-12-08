@@ -83,7 +83,7 @@ export default function SiteAIToolsRead( { siteSlug }: { siteSlug: string } ) {
 		: accountAbilities;
 	const mergedAbilities = mergeSiteMcpAbilities( siteAccountAbilities, siteAbilities );
 
-	// With no site-specific overrides, each tool follows the account while site access is on.
+	// With nothing saved for the site, a tool follows the account while sites are on by default.
 	const hasSiteAbilityOverrides = Object.keys( siteAbilities ).length > 0;
 	const siteGrantsReads = getEnabledSiteIds( userSettings || {} ).includes( site.ID );
 	const defaultToolEnabled =
@@ -167,17 +167,19 @@ export default function SiteAIToolsRead( { siteSlug }: { siteSlug: string } ) {
 		} )
 	);
 
-	// When there are no existing overrides, save the shown state of the other tools alongside the
-	// change so later edits have a full baseline. Opt-in tools are left out: nobody turned them on.
+	// The first save also stores the tools the site's own switch grants: once the site has a saved
+	// value, unsaved tools show their account state.
 	const buildAbilities = ( overrides: Record< string, boolean > ): Record< string, boolean > => {
 		if ( hasSiteAbilityOverrides ) {
 			return overrides;
 		}
-		const defaults: Record< string, boolean > = {};
+		const granted: Record< string, boolean > = {};
 		ordinaryTools.forEach( ( [ id, tool ] ) => {
-			defaults[ id ] = tool.enabled;
+			if ( tool.enabled && ! ( mergedAbilities[ id ] as McpAbility ).enabled ) {
+				granted[ id ] = true;
+			}
 		} );
-		return { ...defaults, ...overrides };
+		return { ...granted, ...overrides };
 	};
 
 	const handleToolChange = ( toolId: string, enabled: boolean ) => {

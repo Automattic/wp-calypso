@@ -82,7 +82,7 @@ describe( '<SiteAIToolsWrite>', () => {
 		toggles.forEach( ( toggle ) => expect( toggle ).not.toBeChecked() );
 	} );
 
-	test( 'the first tool switched on saves the other tools at their account state', async () => {
+	test( 'the first tool switched on saves only that tool', async () => {
 		const user = userEvent.setup();
 		seedReadOnlyAccount();
 		render( <SiteAIToolsWrite siteSlug={ JETPACK_SITE.slug } />, { queryClient } );
@@ -93,7 +93,7 @@ describe( '<SiteAIToolsWrite>', () => {
 					sites: [
 						{
 							blog_id: JETPACK_SITE.ID,
-							abilities: { 'wpcom-mcp/posts-create': true, 'wpcom-mcp/pages-create': false },
+							abilities: { 'wpcom-mcp/posts-create': true },
 						},
 					],
 				},

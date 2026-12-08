@@ -383,10 +383,35 @@ describe( '<SiteAIToolsRead>', () => {
 		expect( screen.getAllByRole( 'checkbox', { name: 'Enable all' } )[ 0 ] ).toBeChecked();
 	} );
 
-	test( 'a site with MCP switched on shows read tools on even when the account has them off', () => {
+	test( 'a site with MCP switched on shows read tools on even when the account has them off', async () => {
+		const user = userEvent.setup();
 		seed();
 		render( <SiteAIToolsRead siteSlug={ JETPACK_SITE.slug } />, { queryClient } );
 
-		expect( screen.getAllByRole( 'checkbox', { name: 'Enable all' } )[ 1 ] ).toBeChecked();
+		await user.click( screen.getAllByRole( 'button', { name: 'Show operations' } )[ 0 ] );
+		expect( screen.getByRole( 'checkbox', { name: 'List posts' } ) ).toBeChecked();
+	} );
+
+	test( 'the first tool switched off also saves the read tools the site grants, without opt-in tools', async () => {
+		const user = userEvent.setup();
+		seed( OPT_IN_TOOL );
+		render( <SiteAIToolsRead siteSlug={ JETPACK_SITE.slug } />, { queryClient } );
+
+		const saveScope = nock( 'https://public-api.wordpress.com' )
+			.post( '/rest/v1.1/me/settings', {
+				mcp_abilities: {
+					sites: [
+						{
+							blog_id: JETPACK_SITE.ID,
+							abilities: { 'wpcom-mcp/posts-list': false, 'wpcom-mcp/pages-list': true },
+						},
+					],
+				},
+			} )
+			.reply( 200, {} );
+		await user.click( screen.getAllByRole( 'button', { name: 'Show operations' } )[ 0 ] );
+		await user.click( screen.getByRole( 'checkbox', { name: 'List posts' } ) );
+
+		await waitFor( () => expect( saveScope.isDone() ).toBe( true ) );
 	} );
 } );

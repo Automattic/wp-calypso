@@ -69,24 +69,29 @@ describe( 'client/me/mcp/utils', () => {
 	} );
 
 	describe( 'isSiteMcpToolEnabled', () => {
-		const ordinary = ( enabled ) => ( { enabled } );
-		const optIn = ( enabled ) => ( { enabled, requires_opt_in: true } );
+		const read = ( enabled ) => ( { enabled, readonly: true } );
+		const write = ( enabled ) => ( { enabled, readonly: false } );
+		const optIn = ( enabled ) => ( { enabled, readonly: true, requires_opt_in: true } );
 
 		it.each( [
-			[ 'follows the account when the account tool is off', ordinary( false ), true, false, false ],
-			[ 'follows the account when the account tool is on', ordinary( true ), true, false, true ],
-			[ 'is off when site access is off by default', ordinary( true ), false, false, false ],
-			[ 'is on when the site itself grants the tool', ordinary( false ), false, true, true ],
-			[ 'keeps an opt-in tool on its account state', optIn( false ), true, true, false ],
+			[ 'follows the account when the account tool is off', write( false ), true, false, false ],
+			[ 'follows the account when the account tool is on', write( true ), true, false, true ],
+			[ 'is off when sites are off by default', write( true ), false, false, false ],
+			[ 'shows a read tool on when the site grants reads', read( false ), false, true, true ],
+			[ 'never grants a write tool', write( false ), true, true, false ],
+			[ 'keeps an opt-in tool off when the account has it off', optIn( false ), true, true, false ],
+			[ 'keeps an opt-in tool on when the account has it on', optIn( true ), true, true, true ],
 		] )(
 			'with nothing saved for the site, %s',
-			( _, tool, defaultEnabled, siteGrants, expected ) => {
-				expect( isSiteMcpToolEnabled( tool, false, defaultEnabled, siteGrants ) ).toBe( expected );
+			( _, tool, defaultEnabled, siteGrantsReads, expected ) => {
+				expect( isSiteMcpToolEnabled( tool, false, defaultEnabled, siteGrantsReads ) ).toBe(
+					expected
+				);
 			}
 		);
 
 		it( 'uses the merged value once the site has saved tools', () => {
-			expect( isSiteMcpToolEnabled( ordinary( true ), true, false ) ).toBe( true );
+			expect( isSiteMcpToolEnabled( read( true ), true, false ) ).toBe( true );
 		} );
 	} );
 } );

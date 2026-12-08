@@ -82,7 +82,7 @@ export default function SiteAIToolsWrite( { siteSlug }: { siteSlug: string } ) {
 		: accountAbilities;
 	const mergedAbilities = mergeSiteMcpAbilities( siteAccountAbilities, siteAbilities );
 
-	// With no site-specific overrides, each tool follows the account while site access is on.
+	// With nothing saved for the site, a tool follows the account while sites are on by default.
 	const hasSiteAbilityOverrides = Object.keys( siteAbilities ).length > 0;
 	const defaultToolEnabled =
 		( userSettings as any )?.mcp_abilities?.site_level_enabled_default ?? false;
@@ -160,26 +160,13 @@ export default function SiteAIToolsWrite( { siteSlug }: { siteSlug: string } ) {
 		} )
 	);
 
-	// When there are no existing overrides, save the shown state of the other tools alongside the
-	// change so later edits have a full baseline. Opt-in tools are left out: nobody turned them on.
-	const buildAbilities = ( overrides: Record< string, boolean > ): Record< string, boolean > => {
-		if ( hasSiteAbilityOverrides ) {
-			return overrides;
-		}
-		const defaults: Record< string, boolean > = {};
-		ordinaryTools.forEach( ( [ id, tool ] ) => {
-			defaults[ id ] = tool.enabled;
-		} );
-		return { ...defaults, ...overrides };
-	};
-
 	const handleToolChange = ( toolId: string, enabled: boolean ) => {
 		mutation.mutate( {
 			mcp_abilities: {
 				sites: [
 					{
 						blog_id: site.ID,
-						abilities: buildAbilities( { [ toolId ]: enabled } ),
+						abilities: { [ toolId ]: enabled },
 					},
 				],
 			},
@@ -199,7 +186,7 @@ export default function SiteAIToolsWrite( { siteSlug }: { siteSlug: string } ) {
 				sites: [
 					{
 						blog_id: site.ID,
-						abilities: buildAbilities( overrides ),
+						abilities: overrides,
 					},
 				],
 			},
@@ -219,7 +206,7 @@ export default function SiteAIToolsWrite( { siteSlug }: { siteSlug: string } ) {
 					sites: [
 						{
 							blog_id: site.ID,
-							abilities: buildAbilities( overrides ),
+							abilities: overrides,
 							...( remoteKeys.length > 0 && {
 								remote_groups: Object.fromEntries( remoteKeys.map( ( key ) => [ key, enabled ] ) ),
 							} ),

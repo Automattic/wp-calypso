@@ -524,6 +524,26 @@ describe( '<AIToolsSettings>', () => {
 		}
 	);
 
+	test( 'a site with MCP switched on and nothing saved counts read tools as on and write tools at their account state', () => {
+		seedQueries( '', true, jetpackSite, true, true );
+		const tool = { enabled: false, visible: true, title: 'Tool', description: 'Tool' };
+		queryClient.setQueryData( userSettingsQuery().queryKey, {
+			mcp_abilities: {
+				account: {
+					'wpcom-mcp/posts-list': { ...tool, readonly: true },
+					'wpcom-mcp/posts-create': { ...tool, readonly: false },
+				},
+				sites: [ { blog_id: jetpackSite.ID, site_level_enabled: true } ],
+			},
+		} as unknown as UserSettings );
+		queryClient.setQueryData( siteAbilitiesQuery( jetpackSite.ID, 'en_US' ).queryKey, [] );
+
+		render( <AIToolsSettings siteSlug={ jetpackSite.slug } />, { queryClient } );
+
+		expect( screen.getByText( 'All enabled' ) ).toBeVisible();
+		expect( screen.getByText( 'Disabled' ) ).toBeVisible();
+	} );
+
 	test( 'manages the WordPress Agent email address on an Atomic site', async () => {
 		const user = userEvent.setup();
 		mockClipboard();

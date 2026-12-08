@@ -288,7 +288,7 @@ export default function AIToolsSettings( { siteSlug }: { siteSlug: string } ) {
 			)
 		: accountAbilities;
 	const mcpAbilities = mergeSiteMcpAbilities( siteAccountAbilities, siteAbilities );
-	// With no site-specific overrides, each tool follows the account while site access is on.
+	// With nothing saved for the site, a tool follows the account while sites are on by default.
 	const hasSiteAbilityOverrides = Object.keys( siteAbilities ).length > 0;
 	const siteGrantsReads = getEnabledSiteIds( userSettings || {} ).includes( site.ID );
 	const defaultToolEnabled = userSettings?.mcp_abilities?.site_level_enabled_default ?? false;
@@ -302,7 +302,7 @@ export default function AIToolsSettings( { siteSlug }: { siteSlug: string } ) {
 					tool,
 					hasSiteAbilityOverrides,
 					defaultToolEnabled,
-					siteGrantsReads && ! isWriteTool( toolId, tool )
+					siteGrantsReads
 				),
 			},
 		] );
@@ -314,7 +314,7 @@ export default function AIToolsSettings( { siteSlug }: { siteSlug: string } ) {
 		tools.filter( ( [ , tool ] ) => tool.enabled ).length;
 
 	// The badges span the site-published abilities on the subpages too, so "All
-	// enabled" can't appear while those groups are still off (their default).
+	// enabled" can't appear while any of those is off.
 	const localeSlug = useLocale();
 	const wpLocale = languages.find( ( { langSlug } ) => langSlug === localeSlug )?.wpLocale;
 	const savedRemoteGroups = getSiteRemoteGroups( userSettings || {}, site.ID );
