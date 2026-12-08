@@ -67,6 +67,7 @@ describe( '<WpcomSection>', () => {
 	} );
 
 	test( 'shows when the selected sites are already in the cart', async () => {
+		mockDevSiteModal();
 		sessionStorage.setItem( 'a4a-marketplace-slider-wpcom-quantity', '4' );
 		const onAddToCart = vi.fn();
 		const onOpenCart = vi.fn();
