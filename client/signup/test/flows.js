@@ -2,6 +2,7 @@
  * @vitest-environment jsdom
  */
 import { vi } from 'vitest';
+import { consumeDirectInstallToken } from 'calypso/my-sites/marketplace/pages/marketplace-product-install/direct-install-token';
 import flows from 'calypso/signup/config/flows';
 import mockedFlows from './fixtures/flows';
 
@@ -154,6 +155,40 @@ describe( 'Signup Flows Configuration', () => {
 			],
 		] )( 'with %s', ( _label, dependencies, expected ) => {
 			expect( getDestination( dependencies ) ).toBe( expected );
+		} );
+	} );
+
+	describe( 'with-plugin destination', () => {
+		beforeAll( () => {
+			vi.restoreAllMocks();
+		} );
+		beforeEach( () => {
+			window.sessionStorage.clear();
+		} );
+
+		const getDestination = ( dependencies ) =>
+			flows.getFlows()[ 'with-plugin' ].destination( dependencies );
+
+		test( 'sends a free plugin to its installation page with a stored direct-install token', () => {
+			const destination = new URL(
+				getDestination( { siteSlug: 'example.com', pluginParameter: 'mailpoet' } ),
+				'https://wordpress.com'
+			);
+
+			expect( destination.pathname ).toBe( '/marketplace/plugin/mailpoet/install/example.com' );
+			const token = destination.searchParams.get( 'directInstall' );
+			expect( token ).not.toBe( '1' );
+			expect( consumeDirectInstallToken( token ) ).toBe( true );
+		} );
+
+		test( 'sends a plugin with a billing period to the thank-you page', () => {
+			expect(
+				getDestination( {
+					siteSlug: 'example.com',
+					pluginParameter: 'sensei-pro',
+					pluginBillingPeriod: 'ANNUALLY',
+				} )
+			).toBe( '/marketplace/thank-you/example.com?plugins=sensei-pro' );
 		} );
 	} );
 
