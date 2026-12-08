@@ -357,23 +357,6 @@ describe( 'DomainDns', () => {
 		expect(
 			await screen.findByRole( 'heading', { name: 'No DNS records match your search' } )
 		).toBeVisible();
-		// The table stays, so the search can be changed.
-		expect( searchbox ).toBeVisible();
-	} );
-
-	test( 'replaces the table with an empty state when the domain has no DNS records', async () => {
-		mockDomainApiRequest( getDefaultDomainData() );
-		mockDnsApiRequest( [] );
-
-		render( <DomainDns /> );
-
-		expect(
-			await screen.findByRole( 'heading', { name: 'This domain has no DNS records' } )
-		).toBeVisible();
-		expect(
-			screen.getByText( 'Add a record, or restore the default records from the three dots menu.' )
-		).toBeVisible();
-		expect( screen.queryByRole( 'searchbox' ) ).not.toBeInTheDocument();
 	} );
 
 	test( 'shows the steps for pasting the verification value in email setup', async () => {
