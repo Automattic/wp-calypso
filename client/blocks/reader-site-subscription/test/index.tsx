@@ -162,11 +162,11 @@ describe( 'ReaderSiteSubscription', () => {
 	} );
 
 	it( 'renders the site icon action the caller passes for the blog', () => {
-		renderReaderSiteSubscription( mockSiteSubscriptionContext(), {
+		renderReaderSiteSubscription( mockSiteSubscriptionContext( { blog_ID: 456 } ), {
 			renderSiteIconAction: ( blogId ) => <span>Icon action for { blogId }</span>,
 		} );
 
-		expect( screen.getByText( 'Icon action for 123' ) ).toBeInTheDocument();
+		expect( screen.getByText( 'Icon action for 456' ) ).toBeVisible();
 	} );
 
 	it( 'The "View feed" button should navigate to the expected path', async () => {
