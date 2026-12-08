@@ -4,6 +4,7 @@
 
 import { screen } from '@testing-library/react';
 import {
+	mockMediaStorage,
 	mockPreferences,
 	mockPurchase,
 	mockSite,
@@ -18,6 +19,7 @@ describe( '/me/billing/purchases/$purchaseId', () => {
 		mockUserSettings();
 		mockPurchase();
 		mockSite();
+		mockMediaStorage();
 	} );
 
 	test( 'renders', async () => {

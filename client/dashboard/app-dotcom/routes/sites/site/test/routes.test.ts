@@ -40,25 +40,26 @@ function mockSite( mockedSite: Site ) {
 		.reply( 200, mockedSite );
 }
 
-function spyOnLogs() {
-	const error = vi.spyOn( console, 'error' ).mockImplementation( () => {} );
-	const warn = vi.spyOn( console, 'warn' ).mockImplementation( () => {} );
-	onTestFinished( () => {
-		error.mockRestore();
-		warn.mockRestore();
-	} );
-	return { error, warn };
+function renderWithPermissionError( viewer: User = user ) {
+	const onCaughtError = vi.fn();
+	// The router always warns about a route that threw, except in production.
+	const routerWarning = vi.spyOn( console, 'warn' ).mockImplementation( () => {} );
+	onTestFinished( () => routerWarning.mockRestore() );
+
+	renderRoute( `/sites/${ site.slug }`, { user: viewer, onCaughtError } );
+
+	return { onCaughtError, routerWarning };
 }
 
-// React logs the error that the route's error page caught, and the router logs its match.
-function expectPermissionErrorLogs( { error, warn }: ReturnType< typeof spyOnLogs > ) {
-	expect( error ).toHaveBeenCalledExactlyOnceWith(
-		expect.any( String ),
+function expectOnlyPermissionError( {
+	onCaughtError,
+	routerWarning,
+}: ReturnType< typeof renderWithPermissionError > ) {
+	expect( onCaughtError ).toHaveBeenCalledExactlyOnceWith(
 		expect.objectContaining( { name: 'SitePermissionError' } ),
-		expect.any( String ),
-		expect.any( String )
+		expect.anything()
 	);
-	expect( warn ).toHaveBeenCalledExactlyOnceWith(
+	expect( routerWarning ).toHaveBeenCalledExactlyOnceWith(
 		expect.stringContaining( 'Error in route match: /sites/$siteSlug' )
 	);
 }
@@ -87,12 +88,11 @@ describe( '/sites/$siteSlug', () => {
 
 	test( 'shows a permission error when the user is a member who can’t manage the site', async () => {
 		mockSite( { ...site, capabilities: { manage_options: false } } as unknown as Site );
-		const logs = spyOnLogs();
 
-		renderRoute( `/sites/${ site.slug }`, { user } );
+		const errors = renderWithPermissionError();
 
 		expect( await screen.findByText( 'Administrators only' ) ).toBeVisible();
-		expectPermissionErrorLogs( logs );
+		expectOnlyPermissionError( errors );
 	} );
 
 	test( 'redirects to /critical-error when the site’s Jetpack has a critical error', async () => {
@@ -224,34 +224,31 @@ describe( '/sites/$siteSlug', () => {
 		test( 'shows a permission error to the site owner when the transfer failed', async () => {
 			mockSite( ownedSite );
 			mockLatestTransfer().reply( 200, { status: 'error' } );
-			const logs = spyOnLogs();
 
-			renderRoute( `/sites/${ site.slug }`, { user } );
+			const errors = renderWithPermissionError();
 
 			expect( await screen.findByText( 'Administrators only' ) ).toBeVisible();
-			expectPermissionErrorLogs( logs );
+			expectOnlyPermissionError( errors );
 		} );
 
 		test( 'shows a permission error to the site owner when the transfer can’t be read', async () => {
 			mockSite( ownedSite );
 			mockLatestTransfer().reply( 403, { code: 'unauthorized', message: 'Not allowed.' } );
-			const logs = spyOnLogs();
 
-			renderRoute( `/sites/${ site.slug }`, { user } );
+			const errors = renderWithPermissionError();
 
 			expect( await screen.findByText( 'Administrators only' ) ).toBeVisible();
-			expectPermissionErrorLogs( logs );
+			expectOnlyPermissionError( errors );
 		} );
 
 		test( 'shows a permission error to someone else without asking for the transfer', async () => {
 			mockSite( ownedSite );
 			const transferRequest = mockLatestTransfer().reply( 200, { status: 'active' } );
-			const logs = spyOnLogs();
 
-			renderRoute( `/sites/${ site.slug }`, { user: { ID: 2 } as User } );
+			const errors = renderWithPermissionError( { ID: 2 } as User );
 
 			expect( await screen.findByText( 'Administrators only' ) ).toBeVisible();
-			expectPermissionErrorLogs( logs );
+			expectOnlyPermissionError( errors );
 
 			expect( transferRequest.isDone() ).toBe( false );
 		} );

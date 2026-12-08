@@ -5,7 +5,7 @@
 
 import { screen } from '@testing-library/react';
 import nock from 'nock';
-import { onTestFinished, vi } from 'vitest';
+import { vi } from 'vitest';
 import { APP_CONTEXT_DEFAULT_CONFIG } from '../../../../../app/context';
 import { render } from '../../../../../test-utils';
 import PlanCard from '../index';
@@ -95,22 +95,18 @@ describe( '<PlanCard>', () => {
 	} );
 
 	test( 'shows the storage as unavailable when the user cannot read media storage', async () => {
-		const consoleError = vi.spyOn( console, 'error' ).mockImplementation( () => {} );
-		onTestFinished( () => consoleError.mockRestore() );
+		const onCaughtError = vi.fn();
 		mockMediaStorage().reply( 403, {
 			error: 'unauthorized',
 			message: 'User cannot view media storage limits',
 		} );
 
-		render( <PlanCard site={ site } /> );
+		render( <PlanCard site={ site } />, { onCaughtError } );
 
 		expect( await screen.findByText( 'Information unavailable' ) ).toBeVisible();
-		// React logs the error that the stat's error boundary caught.
-		expect( consoleError ).toHaveBeenCalledExactlyOnceWith(
-			expect.any( String ),
+		expect( onCaughtError ).toHaveBeenCalledExactlyOnceWith(
 			expect.objectContaining( { message: 'User cannot view media storage limits' } ),
-			expect.any( String ),
-			expect.any( String )
+			expect.anything()
 		);
 	} );
 } );

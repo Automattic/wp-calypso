@@ -11,7 +11,15 @@ import { APP_CONTEXT_DEFAULT_CONFIG, AppProvider } from '../../../app/context';
 import { createRouteTree } from '../../../app/router';
 import { defaultUser } from '../../../test-utils';
 import type { AppConfig } from '../../../app/context';
-import type { Domain, Purchase, Site, User, UserSettings } from '@automattic/api-core';
+import type {
+	Domain,
+	Purchase,
+	Site,
+	SiteMediaStorage,
+	User,
+	UserSettings,
+} from '@automattic/api-core';
+import type { RenderOptions } from '@testing-library/react';
 
 const config: AppConfig = {
 	...APP_CONTEXT_DEFAULT_CONFIG,
@@ -46,7 +54,15 @@ beforeEach( () => {
 	queryClient.clear();
 } );
 
-export function renderRoute( url: string, { user = defaultUser }: { user?: User } = {} ) {
+interface RenderRouteOptions {
+	user?: User;
+	onCaughtError?: RenderOptions[ 'onCaughtError' ];
+}
+
+export function renderRoute(
+	url: string,
+	{ user = defaultUser, onCaughtError }: RenderRouteOptions = {}
+) {
 	queryClient.setQueryData( AUTH_QUERY_KEY, user );
 
 	const router = createRouter( {
@@ -66,7 +82,8 @@ export function renderRoute( url: string, { user = defaultUser }: { user?: User 
 					</AuthContext.Provider>
 				</AnalyticsProvider>
 			</AppProvider>
-		</QueryClientProvider>
+		</QueryClientProvider>,
+		{ onCaughtError }
 	);
 
 	return { ...result, router };
@@ -90,7 +107,10 @@ export function mockSite( site: Site = testSite ) {
 		.reply( 200, site );
 }
 
-export function mockMediaStorage( site: Site = testSite ) {
+export function mockMediaStorage(
+	site: Site = testSite,
+	mediaStorage: Partial< SiteMediaStorage > = {}
+) {
 	nock( 'https://public-api.wordpress.com' )
 		.persist()
 		.get( `/rest/v1.1/sites/${ site.ID }/media-storage` )
@@ -99,6 +119,7 @@ export function mockMediaStorage( site: Site = testSite ) {
 			max_storage_bytes: 1000,
 			max_storage_bytes_from_add_ons: 0,
 			storage_used_bytes: 100,
+			...mediaStorage,
 		} );
 }
 
