@@ -309,10 +309,60 @@ describe( '<PersonalDetailsSection>', () => {
 			);
 		} );
 
+		test( 'offers to create a matching site, off by default', async () => {
+			const user = userEvent.setup();
+			mockUserSettings( settings );
+			mockIsAutomattician( false );
+			mockValidateUsername( 'newusername', {
+				none: 'Keep your current URL',
+				new: 'Create a matching blog address',
+			} );
+
+			render( <PersonalDetailsSection /> );
+
+			const usernameInput = await screen.findByRole( 'textbox', { name: 'Username' } );
+			await user.clear( usernameInput );
+			await user.type( usernameInput, 'newusername' );
+
+			const toggle = await screen.findByRole(
+				'checkbox',
+				{ name: 'Create a new site with the new username: https://newusername.wordpress.com' },
+				{ timeout: 2000 }
+			);
+			expect( toggle ).not.toBeChecked();
+
+			await user.click( toggle );
+			expect( toggle ).toBeChecked();
+
+			await user.click( toggle );
+			expect( toggle ).not.toBeChecked();
+		} );
+
+		test( 'does not offer a matching site when one cannot be created', async () => {
+			const user = userEvent.setup();
+			mockUserSettings( settings );
+			mockIsAutomattician( false );
+			mockValidateUsername( 'newusername' );
+
+			render( <PersonalDetailsSection /> );
+
+			const usernameInput = await screen.findByRole( 'textbox', { name: 'Username' } );
+			await user.clear( usernameInput );
+			await user.type( usernameInput, 'newusername' );
+			await user.tab();
+
+			expect(
+				await screen.findByText( 'Nice username!', undefined, { timeout: 2000 } )
+			).toBeVisible();
+			expect(
+				screen.queryByRole( 'checkbox', { name: /Create a new site with the new username/ } )
+			).not.toBeInTheDocument();
+		} );
+
 		async function openConfirmationDialog( {
 			allowedActions,
-			chooseAction,
-		}: { allowedActions?: Record< string, string >; chooseAction?: string } = {} ) {
+			createMatchingSite = false,
+		}: { allowedActions?: Record< string, string >; createMatchingSite?: boolean } = {} ) {
 			mockUserSettings( settings );
 			mockIsAutomattician( false );
 			mockValidateUsername( 'newusername', allowedActions );
@@ -342,8 +392,12 @@ describe( '<PersonalDetailsSection>', () => {
 				expect( screen.getByRole( 'button', { name: 'Change username' } ) ).toBeEnabled();
 			} );
 
-			if ( chooseAction ) {
-				await user.click( screen.getByRole( 'radio', { name: chooseAction } ) );
+			if ( createMatchingSite ) {
+				await user.click(
+					screen.getByRole( 'checkbox', {
+						name: 'Create a new site with the new username: https://newusername.wordpress.com',
+					} )
+				);
 			}
 
 			await user.click( screen.getByRole( 'button', { name: 'Change username' } ) );
@@ -392,13 +446,13 @@ describe( '<PersonalDetailsSection>', () => {
 			} );
 		} );
 
-		test( 'records the matching blog address choice', async () => {
+		test( 'creates a matching site when the toggle is on', async () => {
 			const { user, recordTracksEvent, dialog } = await openConfirmationDialog( {
 				allowedActions: {
 					none: 'Keep your current URL',
 					new: 'Create a matching blog address',
 				},
-				chooseAction: 'Create a matching blog address',
+				createMatchingSite: true,
 			} );
 
 			expect( recordTracksEvent ).toHaveBeenCalledWith(
@@ -420,6 +474,30 @@ describe( '<PersonalDetailsSection>', () => {
 					'calypso_dashboard_me_username_change_success',
 					{ action: 'new' }
 				);
+			} );
+		} );
+
+		test( 'changes only the username when the matching site toggle is off', async () => {
+			const { user, recordTracksEvent, dialog } = await openConfirmationDialog( {
+				allowedActions: {
+					none: 'Keep your current URL',
+					new: 'Create a matching blog address',
+				},
+			} );
+
+			expect( recordTracksEvent ).toHaveBeenCalledWith(
+				'calypso_dashboard_me_username_change_attempt',
+				{ action: 'none' }
+			);
+
+			const scope = nock( 'https://public-api.wordpress.com' )
+				.post( '/rest/v1.1/me/username', { username: 'newusername', action: 'none' } )
+				.reply( 200, { success: true } );
+
+			await user.click( within( dialog ).getByRole( 'button', { name: 'Change username' } ) );
+
+			await waitFor( () => {
+				expect( scope.isDone() ).toBe( true );
 			} );
 		} );
 

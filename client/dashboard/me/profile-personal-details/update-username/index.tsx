@@ -2,13 +2,13 @@ import { updateUsernameMutation } from '@automattic/api-queries';
 import { useMutation } from '@tanstack/react-query';
 import {
 	Button,
-	RadioControl,
+	ToggleControl,
 	__experimentalVStack as VStack,
 	__experimentalInputControlPrefixWrapper as InputControlPrefixWrapper,
 	privateApis,
 } from '@wordpress/components';
 import { DataForm } from '@wordpress/dataviews';
-import { __ } from '@wordpress/i18n';
+import { __, sprintf } from '@wordpress/i18n';
 import { __dangerousOptInToUnstableAPIsOnlyForCoreModules } from '@wordpress/private-apis';
 import { useMemo } from 'react';
 import { ButtonStack } from '../../../components/button-stack';
@@ -74,7 +74,7 @@ const usernameConfirmForm: Form = {
 /*
 	Form that appears when trying to update your username:
 		- Input field to confirm new username
-		- Radio button options to create a new site with the new username
+		- Toggle to create a new site with the new username
 		- Submit/cancel buttons
 */
 export default function UsernameUpdateForm( {
@@ -117,8 +117,7 @@ export default function UsernameUpdateForm( {
 		[ isConfirmEmpty ]
 	);
 
-	const actions = getAllowedActions( validationResult );
-	const showRadioOptions = Object.keys( actions ).length > 1;
+	const canCreateMatchingSite = 'new' in getAllowedActions( validationResult );
 
 	if ( ! hasUsernameChange || ! usernameToConfirm ) {
 		return null;
@@ -161,18 +160,17 @@ export default function UsernameUpdateForm( {
 				onChange={ ( edits ) => onConfirmChange( edits.username_confirm ?? '' ) }
 			/>
 
-			{ showRadioOptions && (
-				<VStack spacing={ 3 }>
-					<RadioControl
-						label={ __( 'Would you like a matching blog address too?' ) }
-						selected={ usernameAction }
-						options={ Object.entries( actions ).map( ( [ value, label ] ) => ( {
-							value,
-							label,
-						} ) ) }
-						onChange={ ( value ) => onActionChange( value || 'none' ) }
-					/>
-				</VStack>
+			{ canCreateMatchingSite && (
+				<ToggleControl
+					__nextHasNoMarginBottom
+					label={ sprintf(
+						/* translators: %s is the address of the new site, e.g. https://example.wordpress.com */
+						__( 'Create a new site with the new username: %s' ),
+						`https://${ usernameToConfirm.toLowerCase() }.wordpress.com`
+					) }
+					checked={ usernameAction === 'new' }
+					onChange={ ( isChecked ) => onActionChange( isChecked ? 'new' : 'none' ) }
+				/>
 			) }
 
 			<ButtonStack justify="flex-start">
