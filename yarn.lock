@@ -8455,18 +8455,6 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@signal-noise/stylelint-scales@npm:^2.0.3":
-  version: 2.0.3
-  resolution: "@signal-noise/stylelint-scales@npm:2.0.3"
-  dependencies:
-    css-global-keywords: "npm:^1.0.1"
-    font-family: "npm:^0.2.0"
-    parse-css-font: "npm:^4.0.0"
-    postcss-values-parser: "npm:^6.0.1"
-  checksum: 10c0/09b948c7615b3fc2b946a3ee59ac4772861abce98ce1509030c239355f389d61efa97a10154dbd8a207ed0d65784ed2b8b00d7b46db359b1c87f9dc2c5eb6dea
-  languageName: node
-  linkType: hard
-
 "@sinclair/typebox@npm:^0.34.0":
   version: 0.34.52
   resolution: "@sinclair/typebox@npm:0.34.52"
@@ -14981,52 +14969,10 @@ __metadata:
   languageName: node
   linkType: hard
 
-"css-font-size-keywords@npm:^1.0.0":
-  version: 1.0.0
-  resolution: "css-font-size-keywords@npm:1.0.0"
-  checksum: 10c0/afc3e296a20e533da5fe84e1436914b5ec789d2db851b856688a1aa80f88c2ee408580a8a0a1e0581cc0952b65bfb37a769c841df185c7b1d95198c563996465
-  languageName: node
-  linkType: hard
-
-"css-font-stretch-keywords@npm:^1.0.1":
-  version: 1.0.1
-  resolution: "css-font-stretch-keywords@npm:1.0.1"
-  checksum: 10c0/9f5c405c99962f2bf77ed79f9f137ac7eecbc2e0f64cfe448277af9924ec2717214369d0e9a02b4520e3e0812b6a5289fad36911678a13f5505e972889cb27a9
-  languageName: node
-  linkType: hard
-
-"css-font-style-keywords@npm:^1.0.1":
-  version: 1.0.1
-  resolution: "css-font-style-keywords@npm:1.0.1"
-  checksum: 10c0/431bb7ee0346302abc9c94a74df0c20b8f5173ef8b29284c571bbba4eec4e22a461dcb6a7d0ae764f9b02f9a7a185612193906122c744af96eb6e4be72e646d2
-  languageName: node
-  linkType: hard
-
-"css-font-weight-keywords@npm:^1.0.0":
-  version: 1.0.0
-  resolution: "css-font-weight-keywords@npm:1.0.0"
-  checksum: 10c0/99fbf6ca55ca86cbb083786f6ca83d47c0284eab1a96929b71401a50969e18a901474ffe8b1a895226f9bbde461c77d88ca50fcc871ce8a8926a2d2ba65bb847
-  languageName: node
-  linkType: hard
-
 "css-functions-list@npm:^3.3.3":
   version: 3.3.3
   resolution: "css-functions-list@npm:3.3.3"
   checksum: 10c0/7b9e5dd94e0178b2edb0f3263de5ae7942e56ab0b73420d4adb8fea003367e1dbc94fe8ea300bf732d1423f7eafb523e695136f0a4e6ae4f0abec66848219ee6
-  languageName: node
-  linkType: hard
-
-"css-global-keywords@npm:^1.0.1":
-  version: 1.0.1
-  resolution: "css-global-keywords@npm:1.0.1"
-  checksum: 10c0/c49de806fa532fda2c2ba5b27b3443a2ad3d7b05a0a80d9eeae81231a67b7fa09b772dc87226d82a62b8a429141001a62f9eb3b78a4ad8ee85551beb65215a48
-  languageName: node
-  linkType: hard
-
-"css-list-helpers@npm:^2.0.0":
-  version: 2.0.0
-  resolution: "css-list-helpers@npm:2.0.0"
-  checksum: 10c0/5a86b54ee8c78c190d2c5aafbf93b541ea36fe361d51bad69c6fc8666d0d71c31eb36dda7d0ddb4debf63581f5d6385c55522ebe1030c2fd4f47d5cccc480e35
   languageName: node
   linkType: hard
 
@@ -15106,13 +15052,6 @@ __metadata:
     domutils: "npm:^3.2.2"
     nth-check: "npm:^2.1.1"
   checksum: 10c0/2f63e954b8a9475f25ea3ff23d20c556a99e464113e7dff53711bc63e5b579f17ebc82fe49d6443aa65f656e25f97e2b32b9e8143181fe22758536730b6999ca
-  languageName: node
-  linkType: hard
-
-"css-system-font-keywords@npm:^1.0.0":
-  version: 1.0.0
-  resolution: "css-system-font-keywords@npm:1.0.0"
-  checksum: 10c0/8eb3c1d70f70f4727d273cfdc37c53cb0e312286c070f9ec1cf24b7c2602cf8b128f2a127004f1f9feca45848442ad99c22875a440457a238fcd3b9307c8f0ce
   languageName: node
   linkType: hard
 
@@ -17552,13 +17491,6 @@ __metadata:
   languageName: node
   linkType: hard
 
-"font-family@npm:^0.2.0":
-  version: 0.2.0
-  resolution: "font-family@npm:0.2.0"
-  checksum: 10c0/0cf274db53ff02d775ab7c4a0c0be3000612ee041dc48f1f1f6e6a865005f65e3901339f51cdbfe25f5fbbb7e775dde73deca5e1752d0704de9bd182ef72d69e
-  languageName: node
-  linkType: hard
-
 "for-each@npm:^0.3.3, for-each@npm:^0.3.5":
   version: 0.3.5
   resolution: "for-each@npm:0.3.5"
@@ -19433,13 +19365,6 @@ __metadata:
   version: 0.1.0
   resolution: "is-unicode-supported@npm:0.1.0"
   checksum: 10c0/00cbe3455c3756be68d2542c416cab888aebd5012781d6819749fefb15162ff23e38501fe681b3d751c73e8ff561ac09a5293eba6f58fdf0178462ce6dcb3453
-  languageName: node
-  linkType: hard
-
-"is-url-superb@npm:^4.0.0":
-  version: 4.0.0
-  resolution: "is-url-superb@npm:4.0.0"
-  checksum: 10c0/354ea8246d5b5a828e41bb4ed66c539a7b74dc878ee4fa84b148df312b14b08118579d64f0893b56a0094e3b4b1e6082d2fbe2e3792998d7edffde1c0f3dfdd9
   languageName: node
   linkType: hard
 
@@ -22506,21 +22431,6 @@ __metadata:
   languageName: node
   linkType: hard
 
-"parse-css-font@npm:^4.0.0":
-  version: 4.0.0
-  resolution: "parse-css-font@npm:4.0.0"
-  dependencies:
-    css-font-size-keywords: "npm:^1.0.0"
-    css-font-stretch-keywords: "npm:^1.0.1"
-    css-font-style-keywords: "npm:^1.0.1"
-    css-font-weight-keywords: "npm:^1.0.0"
-    css-list-helpers: "npm:^2.0.0"
-    css-system-font-keywords: "npm:^1.0.0"
-    unquote: "npm:^1.1.1"
-  checksum: 10c0/4fb6ee7658dc20891c26464c71cc3e5caf495ec88e22d948a35445cfce1f6b2c1a7a5f0537007869e23f8fa7d1d468e1f4bde0859231866f56445506a8c8c0f0
-  languageName: node
-  linkType: hard
-
 "parse-entities@npm:^4.0.0":
   version: 4.0.1
   resolution: "parse-entities@npm:4.0.1"
@@ -23454,19 +23364,6 @@ __metadata:
   languageName: node
   linkType: hard
 
-"postcss-values-parser@npm:^6.0.1":
-  version: 6.0.1
-  resolution: "postcss-values-parser@npm:6.0.1"
-  dependencies:
-    color-name: "npm:^1.1.4"
-    is-url-superb: "npm:^4.0.0"
-    quote-unquote: "npm:^1.0.0"
-  peerDependencies:
-    postcss: ^8.2.9
-  checksum: 10c0/8506326a4b5e242b98fb791153be920eb32b55778b4e2338b5f890ed60743fa7a5181f87e6c1af06a28bc3b3e98afdd409dcfc58bb2a4bad651965a3fd67be11
-  languageName: node
-  linkType: hard
-
 "postcss@npm:*, postcss@npm:^8.2.4, postcss@npm:^8.4.21, postcss@npm:^8.4.40, postcss@npm:^8.5.26, postcss@npm:^8.5.32, postcss@npm:^8.5.33, postcss@npm:^8.5.34":
   version: 8.5.34
   resolution: "postcss@npm:8.5.34"
@@ -23744,13 +23641,6 @@ __metadata:
   version: 5.1.1
   resolution: "quick-lru@npm:5.1.1"
   checksum: 10c0/a24cba5da8cec30d70d2484be37622580f64765fb6390a928b17f60cd69e8dbd32a954b3ff9176fa1b86d86ff2ba05252fae55dc4d40d0291c60412b0ad096da
-  languageName: node
-  linkType: hard
-
-"quote-unquote@npm:^1.0.0":
-  version: 1.0.0
-  resolution: "quote-unquote@npm:1.0.0"
-  checksum: 10c0/eba86bb7f68ada486f5608c5c71cc155235f0408b8a0a180436cdf2457ae86f56a17de6b0bc5a1b7ae5f27735b3b789662cdf7f3b8195ac816cd0289085129ec
   languageName: node
   linkType: hard
 
@@ -27499,13 +27389,6 @@ __metadata:
   languageName: node
   linkType: hard
 
-"unquote@npm:^1.1.1":
-  version: 1.1.1
-  resolution: "unquote@npm:1.1.1"
-  checksum: 10c0/de59fb48cbaadc636002c6563dcb6b1bce95c91ebecb92addbc9bb47982cb03e7d8a8371c9617267b9e5746bbcb4403394139bc1310106b9ac4c26790ed57859
-  languageName: node
-  linkType: hard
-
 "unrs-resolver@npm:^1.7.11":
   version: 1.12.2
   resolution: "unrs-resolver@npm:1.12.2"
@@ -28468,7 +28351,6 @@ __metadata:
     "@eslint/markdown": "npm:^9.0.0"
     "@gravatar-com/quick-editor": "npm:^0.8.0"
     "@pmmmwh/react-refresh-webpack-plugin": "npm:0.5.15"
-    "@signal-noise/stylelint-scales": "npm:^2.0.3"
     "@storybook/react": "npm:^11.0.2"
     "@tanstack/eslint-plugin-query": "npm:^5.100.0"
     "@tanstack/react-virtual": "npm:^3.13.0"
@@ -28554,6 +28436,7 @@ __metadata:
     postcss-custom-properties: "npm:^12.1.11"
     postcss-rtlcss: "npm:^6.0.0"
     postcss-scss: "npm:^4.0.9"
+    postcss-value-parser: "npm:^4.2.0"
     prettier: "npm:wp-prettier@3.9.6"
     react: "npm:19.3.1"
     react-dom: "npm:19.3.1"
