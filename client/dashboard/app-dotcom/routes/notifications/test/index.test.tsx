@@ -11,11 +11,11 @@ import {
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { vi, type Mock } from 'vitest';
-import { AnalyticsProvider } from '../../app/analytics';
-import { AuthContext } from '../../app/auth';
-import { APP_CONTEXT_DEFAULT_CONFIG, AppProvider } from '../../app/context';
-import { createNotificationsRoutes } from '../../app/router/notifications';
-import { rootRoute } from '../../app/router/root';
+import { AnalyticsProvider } from '../../../../app/analytics';
+import { AuthContext } from '../../../../app/auth';
+import { APP_CONTEXT_DEFAULT_CONFIG, AppProvider } from '../../../../app/context';
+import { createNotificationsRoutes } from '../../../../app/router/notifications';
+import { rootRoute } from '../../../../app/router/root';
 import type { User } from '@automattic/api-core';
 import type { ReactNode } from 'react';
 
