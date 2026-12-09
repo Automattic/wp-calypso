@@ -53,8 +53,9 @@ export function checkLocalBlockEditorBuildServed(): void {
 	const message = 'No wpcom-block-editor file was served from the local build';
 	// The E2E builds ignore the runner's exit code so muted tests can pass, so a
 	// buildProblem is what fails the TeamCity build.
+	const teamcityPrefix = '##' + 'teamcity';
 	console.log(
-		`##teamcity[buildProblem description='${ message }' identity='wpcom_block_editor_not_served']`
+		`${ teamcityPrefix }[buildProblem description='${ message }' identity='wpcom_block_editor_not_served']`
 	);
 	throw new Error( `${ message }: the tests ran on the widgets.wp.com copy.` );
 }
