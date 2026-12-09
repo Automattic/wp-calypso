@@ -2,7 +2,7 @@
 
 The Reader is the WordPress.com feed reader: following sites, discovering content, managing subscriptions, likes and conversations.
 
-Routes are listed in [README.md](./README.md).
+Most routes are listed in [README.md](./README.md). The social ones live under `connections/`, `atmosphere/`, `mastodon/` and `fediverse/`; `client/sections.js` has the full list.
 
 ## Linear issues
 
@@ -26,7 +26,9 @@ Reach for the idiomatic TanStack Query answer before hand-rolling effects, refet
 - Loading, error and empty UI: the query's own `isPending`/`isError`/`data`.
 - Comment any deliberate departure from the idiomatic pattern.
 
-A read hook that wraps `useQuery` takes an optional second argument for query config (`enabled`, `refetchOnMount`), typed as a plain object, rather than a `null` id to disable it. A `Pick< UseQueryOptions >` type breaks the `useQuery` overload; see `client/reader/data/site-subscriptions/use-site-subscriptions.ts` for the shape.
+A read hook that wraps `useQuery` takes an optional second argument for query config (`enabled`, `refetchOnMount`), typed as a plain object, rather than a `null` id to disable it. Spread it into the query, then AND the caller's `enabled` with any condition the hook needs. A `Pick< UseQueryOptions >` type breaks the `useQuery` overload; `useIsPostSaved()` in `client/reader/data/saved-posts/use-saved-post-keys.ts` has the shape.
+
+For post reads, use `usePost()`, and `useCachedPost()`/`useCachedPosts()` only for a deliberate cache-only read such as a stream list. A new query that produces Reader posts goes through `usePostQuery()`/`usePostsQuery()`, so normalization and the canonical post cache stay in one place. [`client/reader/data/post/README.md`](./data/post/README.md) explains both.
 
 ### Mutation factories must accept the consumer's `QueryClient`
 
@@ -37,6 +39,7 @@ Calypso boots its own `QueryClient` (`client/state/query-client.ts`, injected in
 For a new optimistic mutation that patches React Query caches:
 
 - Scope the patcher to the right key namespace. Mastodon status IDs are local to a connection's home instance, so filter by `connectionId` (and pass `cancelQueries` a `predicate`), or one account's patch lands on another's posts.
+- Await `cancelQueries` without a `try`/`catch`. In this repo's TanStack Query (5.83) it ends in `.catch( noop )` and can't reject, so older code that wraps it is dead code, not a model.
 - Add a `default:` arm to error-message switches. Exhaustiveness checks keep them complete today, but a widened error type would otherwise return `undefined` and show an empty notice.
 - `encodeURIComponent` any wire ID put in a URL path, even when today's validator says it's URL-safe.
 - Keep connection-scoped state explicit: pass the connection down panel, provider, button. Don't read "the current connection" from Redux.
@@ -53,7 +56,18 @@ Build Reader URLs with the helpers in `client/reader/route/index.js` (`getPostUr
 
 Changes to these reach other surfaces, so check their other users: `client/state/reader/`, `client/blocks/reader-post-card/`, `client/blocks/reader-full-post/`, `client/components/post-excerpt/`.
 
+## New code
+
+Much of the Reader still uses patterns new code should not copy, so don't take a neighboring file as the model:
+
+- Use `useSelector`/`useDispatch`, not the `connect` HOC.
+- Translate with `useTranslate()` from `i18n-calypso`, not the `localize` HOC. The Reader keeps `i18n-calypso` over the `@wordpress/i18n` default in `client/AGENTS.md`, since nearly all Reader strings already use it.
+- Name Tracks events `calypso_reader_*` and send them with the `recordReaderTracksEvent` action, not the deprecated `recordTrack()` from `client/reader/stats`.
+- Use `@wordpress/components`, not `@automattic/components`.
+- Write new components as TypeScript function components with named exports and tests. Don't export their prop types; consumers use `React.ComponentProps< typeof Component >`.
+
 ## Tests
 
 - Render Redux-dependent components with `renderWithProvider` from `calypso/test-helpers/testing-library`.
 - Mock HTTP with `nock` and test the real component, rather than mocking components.
+- Find elements with ARIA queries (`getByRole`, `getByLabelText`), not CSS selectors or test IDs, and drive input through `const user = userEvent.setup()`.
