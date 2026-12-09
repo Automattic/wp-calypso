@@ -16,7 +16,8 @@ export function translationChunkScripts( languagesDir ) {
 	return async ( req, res, next ) => {
 		const name = req.path.match( /^\/([^/]+)\.js$/ )?.[ 1 ];
 		const locale = name && LOCALE_SLUGS.find( ( slug ) => name.startsWith( `${ slug }-` ) );
-		if ( ! locale ) {
+		// `<locale>-v1.1.json` is the full locale file, not a chunk.
+		if ( ! locale || name.endsWith( '-v1.1' ) ) {
 			return next();
 		}
 

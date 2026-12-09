@@ -16,6 +16,7 @@ describe( 'translation chunk scripts middleware', () => {
 		nock.enableNetConnect( 'localhost' );
 		const dir = fs.mkdtempSync( path.join( os.tmpdir(), 'translation-chunks-' ) );
 		fs.writeFileSync( path.join( dir, 'pt-br-main.min.json' ), '{"Hello":["Olá"]}' );
+		fs.writeFileSync( path.join( dir, 'pt-br-v1.1.json' ), '{}' );
 
 		const app = express();
 		app.use( '/languages', translationChunkScripts( dir ) );
@@ -37,7 +38,8 @@ describe( 'translation chunk scripts middleware', () => {
 		);
 	} );
 
-	it( 'falls through when the chunk has no JSON file', async () => {
+	it( 'falls through when the chunk has no JSON file, or the file is the full locale', async () => {
 		expect( ( await fetch( `${ base }/pt-br-missing.min.js` ) ).status ).toBe( 404 );
+		expect( ( await fetch( `${ base }/pt-br-v1.1.js` ) ).status ).toBe( 404 );
 	} );
 } );
