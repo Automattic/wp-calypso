@@ -1,3 +1,17 @@
+// What needs doing and the AI agent spot share a row, half each, and stack on narrow screens.
+.dashboard-home__spotlight {
+	display: grid;
+	grid-template-columns: repeat( 2, minmax( 0, 1fr ) );
+	gap: 24px;
+	align-items: start;
+}
+
+@media ( max-width: 900px ) {
+	.dashboard-home__spotlight {
+		grid-template-columns: minmax( 0, 1fr );
+	}
+}
+
 .dashboard-home__sites-header {
 	display: flex;
 	align-items: baseline;

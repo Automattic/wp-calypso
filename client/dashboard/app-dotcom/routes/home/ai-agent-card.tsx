@@ -13,12 +13,6 @@ const BENEFITS = () => [
 	__( 'Create images without leaving WordPress' ),
 ];
 
-const STEPS = () => [
-	__( 'Turn on AI agent access for a site' ),
-	__( 'Add the connection to your AI agent' ),
-	__( 'Choose what it can read, and what it can change' ),
-];
-
 /**
  * Home's feature spot for connecting an AI agent. It says what you can do, how setup goes, and who
  * stays in control, then sends you to the site's AI tools settings. Shown with the MCP settings.
@@ -31,61 +25,54 @@ export function AiAgentCard( { siteSlug }: { siteSlug?: string } ) {
 	return (
 		<Card className="dashboard-home-agent">
 			<CardBody>
-				<div className="dashboard-home-agent__layout">
-					<VStack spacing={ 5 } className="dashboard-home-agent__copy">
-						<span className="dashboard-home-agent__eyebrow">{ __( 'AI agent' ) }</span>
-						<h2 className="dashboard-home-agent__title">
-							{ __( 'Let your AI agent work on your sites' ) }
-						</h2>
-						<p className="dashboard-home-agent__summary">
-							{ __(
-								'Connect the AI agent you already use. It can read your sites and make changes you allow, from your own chat.'
-							) }
-						</p>
-						<ul className="dashboard-home-agent__benefits">
-							{ BENEFITS().map( ( benefit ) => (
-								<li key={ benefit }>
-									<svg viewBox="0 0 16 16" aria-hidden="true">
-										<path d="M3.5 8.5 6.75 11.5 12.5 5" />
-									</svg>
-									{ benefit }
-								</li>
-							) ) }
-						</ul>
-						{ siteSlug ? (
-							<RouterLinkButton
-								variant="primary"
-								to="/sites/$siteSlug/settings/ai-tools"
-								params={ { siteSlug } }
-							>
-								{ __( 'Set up AI agent' ) }
-							</RouterLinkButton>
-						) : (
-							<RouterLinkButton variant="primary" to="/sites">
-								{ __( 'Choose a site' ) }
-							</RouterLinkButton>
+				<VStack spacing={ 5 }>
+					<span className="dashboard-home-agent__eyebrow">{ __( 'AI agent' ) }</span>
+					<h2 className="dashboard-home-agent__title">
+						{ __( 'Let your AI agent work on your sites' ) }
+					</h2>
+					<p className="dashboard-home-agent__summary">
+						{ __(
+							'Connect the AI agent you already use. It can read your sites and make changes you allow, from your own chat.'
 						) }
-					</VStack>
-
-					<div className="dashboard-home-agent__visual">
-						<div className="dashboard-home-agent__chat" aria-hidden="true">
-							<p className="dashboard-home-agent__you">
-								{ __( 'Change my homepage headline and draft a post about our new menu.' ) }
-							</p>
-							<p className="dashboard-home-agent__agent">
-								{ __( 'Done. The headline is updated and the draft is saved in Posts.' ) }
-							</p>
-						</div>
-						<ol className="dashboard-home-agent__steps">
-							{ STEPS().map( ( step, index ) => (
-								<li key={ step }>
-									<span>{ index + 1 }</span>
-									{ step }
-								</li>
-							) ) }
-						</ol>
+					</p>
+					<ul className="dashboard-home-agent__benefits">
+						{ BENEFITS().map( ( benefit ) => (
+							<li key={ benefit }>
+								<svg viewBox="0 0 16 16" aria-hidden="true">
+									<path d="M3.5 8.5 6.75 11.5 12.5 5" />
+								</svg>
+								{ benefit }
+							</li>
+						) ) }
+					</ul>
+					<div className="dashboard-home-agent__terminal" aria-hidden="true">
+						<div className="dashboard-home-agent__terminal-bar">{ __( 'Your AI agent' ) }</div>
+						<pre className="dashboard-home-agent__terminal-body">
+							<span className="dashboard-home-agent__terminal-prompt">&gt; </span>
+							{ __( 'Update my homepage headline and draft a post about our new menu' ) }
+							{ '\n\n' }
+							<span className="dashboard-home-agent__terminal-ok">✓ </span>
+							{ __( 'Homepage headline updated' ) }
+							{ '\n' }
+							<span className="dashboard-home-agent__terminal-ok">✓ </span>
+							{ __( 'Draft “Our new menu” saved in Posts' ) }
+						</pre>
 					</div>
-				</div>
+					{ siteSlug ? (
+						<RouterLinkButton
+							variant="primary"
+							className="dashboard-home-agent__cta"
+							to="/sites/$siteSlug/settings/ai-tools"
+							params={ { siteSlug } }
+						>
+							{ __( 'Connect' ) }
+						</RouterLinkButton>
+					) : (
+						<RouterLinkButton variant="primary" className="dashboard-home-agent__cta" to="/sites">
+							{ __( 'Choose' ) }
+						</RouterLinkButton>
+					) }
+				</VStack>
 			</CardBody>
 		</Card>
 	);

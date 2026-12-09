@@ -1,5 +1,5 @@
 import { DomainSubtype } from '@automattic/api-core';
-import { domainsQuery, sitesQuery } from '@automattic/api-queries';
+import { domainsQuery, sitesQuery, userPurchasesQuery } from '@automattic/api-queries';
 import { useQuery } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
 import { __experimentalVStack as VStack } from '@wordpress/components';
@@ -32,10 +32,23 @@ function Home() {
 	const { user } = useAuth();
 	const { data: sites = [], isLoading: isLoadingSites } = useQuery( sitesQuery() );
 	const { data: domains, isLoading: isLoadingDomains } = useQuery( domainsQuery() );
+	const { data: purchases } = useQuery( userPurchasesQuery() );
 	const firstName = user.display_name?.split( ' ' )[ 0 ];
 
 	const freeSiteCount = sites.filter( ( site ) => site.plan?.is_free ).length;
 	const expiredSites = sites.filter( ( site ) => site.plan?.expired );
+	// Sites someone started but never launched are still hidden from the public.
+	const unlaunchedSites = sites.filter(
+		( site ) =>
+			site.launch_status === 'unlaunched' &&
+			! site.is_deleted &&
+			! site.is_wpcom_staging_site &&
+			! site.is_a4a_dev_site
+	);
+	// Active, but it lapses unless renewed, and will not renew by itself.
+	const expiringPurchaseCount = ( Array.isArray( purchases ) ? purchases : [] ).filter(
+		( purchase ) => purchase.expiry_status === 'expiring'
+	).length;
 
 	// The free address every site comes with is not a domain someone owns, so it isn't counted.
 	const domainList = ( Array.isArray( domains ) ? domains : [] ).filter(
@@ -61,42 +74,99 @@ function Home() {
 				<EmailVerificationNotice />
 				<OfferBanner />
 
-				<ActionList title={ __( 'Needs your attention' ) }>
-					{ expiredSites.slice( 0, 3 ).map( ( site ) => (
-						<ActionList.ActionItem
-							key={ site.ID }
-							title={
-								/* translators: %s is the name of a site */
-								sprintf( __( 'The plan on %s has expired' ), getSiteDisplayName( site ) )
-							}
-							description={ __( 'Renew it to switch its features back on.' ) }
-							actions={
-								<RouterLinkButton
-									variant="primary"
-									to="/sites/$siteSlug/offers"
-									params={ { siteSlug: site.slug } }
-								>
-									{ __( 'Renew' ) }
-								</RouterLinkButton>
-							}
-						/>
-					) ) }
-					{ expiringCount > 0 && (
-						<ActionList.ActionItem
-							title={ sprintf(
-								/* translators: %d is a number of domains */
-								_n( '%d domain is expiring soon', '%d domains are expiring soon', expiringCount ),
-								expiringCount
-							) }
-							description={ __( 'Renew them so your sites stay reachable.' ) }
-							actions={
-								<RouterLinkButton variant="secondary" to="/domains">
-									{ __( 'View domains' ) }
-								</RouterLinkButton>
-							}
-						/>
-					) }
-				</ActionList>
+				<div className="dashboard-home__spotlight">
+					<ActionList title={ __( 'Needs your attention' ) }>
+						{ expiredSites.slice( 0, 3 ).map( ( site ) => (
+							<ActionList.ActionItem
+								key={ site.ID }
+								title={
+									/* translators: %s is the name of a site */
+									sprintf( __( 'The plan on %s has expired' ), getSiteDisplayName( site ) )
+								}
+								description={ __( 'Renew it to switch its features back on.' ) }
+								actions={
+									<RouterLinkButton
+										variant="primary"
+										to="/sites/$siteSlug/offers"
+										params={ { siteSlug: site.slug } }
+									>
+										{ __( 'Renew' ) }
+									</RouterLinkButton>
+								}
+							/>
+						) ) }
+						{ unlaunchedSites.length > 0 && (
+							<ActionList.ActionItem
+								title={
+									unlaunchedSites.length === 1
+										? sprintf(
+												/* translators: %s is the name of a site */
+												__( '%s hasn’t launched yet' ),
+												getSiteDisplayName( unlaunchedSites[ 0 ] )
+											)
+										: sprintf(
+												/* translators: %d is a number of sites */
+												__( '%d sites haven’t launched yet' ),
+												unlaunchedSites.length
+											)
+								}
+								description={ __( 'Until you launch, nobody else can see them.' ) }
+								actions={
+									unlaunchedSites.length === 1 ? (
+										<RouterLinkButton
+											variant="primary"
+											to="/sites/$siteSlug/settings/site-visibility"
+											params={ { siteSlug: unlaunchedSites[ 0 ].slug } }
+										>
+											{ __( 'Launch' ) }
+										</RouterLinkButton>
+									) : (
+										<RouterLinkButton variant="secondary" to="/sites">
+											{ __( 'Review' ) }
+										</RouterLinkButton>
+									)
+								}
+							/>
+						) }
+						{ expiringPurchaseCount > 0 && (
+							<ActionList.ActionItem
+								title={ sprintf(
+									/* translators: %d is a number of subscriptions */
+									_n(
+										'%d subscription is about to lapse',
+										'%d subscriptions are about to lapse',
+										expiringPurchaseCount
+									),
+									expiringPurchaseCount
+								) }
+								description={ __(
+									'They won’t renew on their own. Renew them to keep what they include.'
+								) }
+								actions={
+									<RouterLinkButton variant="secondary" to="/me/billing/purchases">
+										{ __( 'Renew' ) }
+									</RouterLinkButton>
+								}
+							/>
+						) }
+						{ expiringCount > 0 && (
+							<ActionList.ActionItem
+								title={ sprintf(
+									/* translators: %d is a number of domains */
+									_n( '%d domain is expiring soon', '%d domains are expiring soon', expiringCount ),
+									expiringCount
+								) }
+								description={ __( 'Renew them so your sites stay reachable.' ) }
+								actions={
+									<RouterLinkButton variant="secondary" to="/domains">
+										{ __( 'Review' ) }
+									</RouterLinkButton>
+								}
+							/>
+						) }
+					</ActionList>
+					<AiAgentCard siteSlug={ sites[ 0 ]?.slug } />
+				</div>
 
 				<Grid templateColumns="repeat( auto-fill, minmax( 240px, 1fr ) )" gap="xl">
 					<OverviewCard
@@ -155,8 +225,6 @@ function Home() {
 						link="/plugins/manage"
 					/>
 				</Grid>
-
-				<AiAgentCard siteSlug={ sites[ 0 ]?.slug } />
 
 				{ sites.length > 0 && (
 					<section className="dashboard-home__sites">

@@ -29,7 +29,12 @@ function Offers() {
 			header={
 				<PageHeader
 					title={ __( 'Offers' ) }
-					description={ __( 'Every discount and promotion available to you, in one place.' ) }
+					description={
+						<>
+							{ __( 'Every discount and promotion available to you, in one place.' ) }
+							<OffersEmailOptIn />
+						</>
+					}
 				/>
 			}
 		>
@@ -52,7 +57,6 @@ function Offers() {
 							</button>
 						) ) }
 					</div>
-					<OffersEmailOptIn />
 				</div>
 				<div className="dashboard-offers__grid">
 					{ offers.map( ( offer ) => (
