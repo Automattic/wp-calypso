@@ -295,10 +295,6 @@ const siteMigration: FlowV2< typeof initialize > = {
 					( isLoggedIn && ( pickableSiteCount === null || pickableSiteCount > 0 ) ),
 			},
 			plans: {
-				headerText: __( 'Ready to migrate' ),
-				subHeaderText: hasDestination
-					? __( 'Choose a plan to upgrade your site and continue the migration.' )
-					: __( 'Choose a plan for your new site. Every paid plan includes the migration.' ),
 				isInSignup: ! hasDestination,
 				defaultInterval: 'yearly',
 				skippable: canSkipToPreview() && ! isPreviewUnavailable,

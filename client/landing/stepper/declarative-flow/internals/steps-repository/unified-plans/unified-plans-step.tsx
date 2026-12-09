@@ -768,7 +768,7 @@ function UnifiedPlansStep( {
 
 		return (
 			<>
-				{ flowName === SITE_MIGRATION_FLOW && <DocumentHead title={ headerText } /> }
+				{ flowName === SITE_MIGRATION_FLOW && <DocumentHead title={ getHeaderText() } /> }
 				{ /*
 				 * The layout mounts hidden (CSS: visibility:hidden + position:absolute) so
 				 * PlansFeaturesMain's data-fetching hooks run immediately. Step.Loading
