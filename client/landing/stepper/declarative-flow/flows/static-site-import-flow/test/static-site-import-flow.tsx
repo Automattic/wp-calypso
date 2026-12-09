@@ -465,4 +465,20 @@ describe( 'Static site import flow', () => {
 			} );
 		}
 	);
+
+	it( 'goes back from plans to the address step of the preview flow that handed it over', () => {
+		runFlowNavigation(
+			staticSiteImportFlow,
+			{
+				from: STEPS.UNIFIED_PLANS,
+				query: { ...SOURCE, platform: 'wix', ref: 'static-site-import-preview' },
+			},
+			'back'
+		);
+
+		expect( lastExit() ).toEqual( {
+			path: '/setup/static-site-import-preview/site-migration-identify',
+			query: {},
+		} );
+	} );
 } );

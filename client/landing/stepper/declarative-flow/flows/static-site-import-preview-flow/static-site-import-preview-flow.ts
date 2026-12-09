@@ -202,6 +202,19 @@ const staticSiteImportPreview: FlowV2< typeof initialize > = {
 						return navigate( STEPS.STATIC_SITE_IMPORT_PROGRESS.slug );
 					}
 
+					// Other ways to move are the platform list, which Back returns from to this address.
+					if ( action === 'skip_platform_identification' ) {
+						return window.location.assign(
+							addQueryArgs(
+								{ ref: STATIC_SITE_IMPORT_PREVIEW_FLOW },
+								siteMigrationUrl( STEPS.IMPORT_LIST.slug, {
+									from: source || undefined,
+									action: source ? 'import' : undefined,
+								} )
+							)
+						);
+					}
+
 					// Parked, unhealthy and unrecognized sources take the regular migration paths.
 					return exitFlow(
 						siteMigrationUrl( STEPS.SITE_MIGRATION_IDENTIFY.slug, { from: source || undefined } )
