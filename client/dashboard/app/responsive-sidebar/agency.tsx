@@ -1,5 +1,6 @@
 import { agencyQuery, activeAgencyQuery } from '@automattic/api-queries';
 import { useQuery, useSuspenseQuery } from '@tanstack/react-query';
+import { useRouterState } from '@tanstack/react-router';
 import { __ } from '@wordpress/i18n';
 import { home, globe, people, tag, trendingUp, currencyDollar } from '@wordpress/icons';
 import { getFeatureName as getAmplifyFeatureName } from '../../agency/amplify/constants';
@@ -200,8 +201,9 @@ export function AgencySidebarPromo() {
 	const { supports } = useAppContext();
 	const { recordTracksEvent } = useAnalytics();
 	const { data: agency } = useQuery( { ...agencyQuery(), enabled: !! supports.agency } );
+	const pathname = useRouterState( { select: ( state ) => state.location.pathname } );
 	if ( ! supports.agency || ! agency || agency.isClientUser ) {
 		return null;
 	}
-	return <SidebarPromo recordTracksEvent={ recordTracksEvent } />;
+	return <SidebarPromo pathname={ pathname } recordTracksEvent={ recordTracksEvent } />;
 }

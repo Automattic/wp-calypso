@@ -1,0 +1,11 @@
+// WordPress blue, with a white mark, reads on both light and dark sidebars.
+.a4a-sidebar-promo-card.is-wordpress-mcp {
+	--a4a-sidebar-promo-icon-color-on-light: #fff;
+	--a4a-sidebar-promo-icon-background-on-light: #3858e9;
+	--a4a-sidebar-promo-icon-color-on-dark: #fff;
+	--a4a-sidebar-promo-icon-background-on-dark: #3858e9;
+
+	.a4a-sidebar-promo-card__icon svg {
+		fill: currentColor;
+	}
+}
