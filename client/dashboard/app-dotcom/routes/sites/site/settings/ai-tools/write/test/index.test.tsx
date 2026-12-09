@@ -33,7 +33,7 @@ const writeTool = ( title: string ) => ( {
 } );
 
 // An account with every tool off, on a site with nothing saved.
-function seedReadOnlyAccount( sites: unknown[] = [] ) {
+function seedReadOnlyAccount( sites: unknown[] = [], groupIntents?: Record< string, boolean > ) {
 	queryClient.setQueryData( siteBySlugQuery( JETPACK_SITE.slug ).queryKey, JETPACK_SITE );
 	queryClient.setQueryData( userSettingsQuery().queryKey, {
 		mcp_abilities: {
@@ -52,6 +52,7 @@ function seedReadOnlyAccount( sites: unknown[] = [] ) {
 				},
 			],
 			sites,
+			...( groupIntents && { group_intents: groupIntents } ),
 		},
 	} as unknown as UserSettings );
 	queryClient.setQueryData( siteAbilitiesQuery( JETPACK_SITE.ID, 'en_US' ).queryKey, [
@@ -87,6 +88,28 @@ describe( '<SiteAIToolsWrite>', () => {
 		expect( toggles ).toHaveLength( 3 );
 		toggles.forEach( ( toggle ) => expect( toggle ).not.toBeChecked() );
 	} );
+
+	test.each( [
+		{ writeIntent: undefined, groupOn: true },
+		{ writeIntent: false, groupOn: false },
+	] )(
+		'unsaved site-published abilities on a site with every write tool saved on are on unless the account turned Write off (write: $writeIntent)',
+		( { writeIntent, groupOn } ) => {
+			seedReadOnlyAccount(
+				[
+					{
+						blog_id: JETPACK_SITE.ID,
+						abilities: { 'wpcom-mcp/posts-create': true, 'wpcom-mcp/pages-create': true },
+					},
+				],
+				writeIntent === undefined ? undefined : { write: writeIntent }
+			);
+			render( <SiteAIToolsWrite siteSlug={ JETPACK_SITE.slug } />, { queryClient } );
+
+			const toggles = screen.getAllByRole( 'checkbox', { name: 'Enable all' } );
+			expect( toggles[ 2 ] ).toHaveProperty( 'checked', groupOn );
+		}
+	);
 
 	test( 'the first tool switched on saves only that tool', async () => {
 		const user = userEvent.setup();
