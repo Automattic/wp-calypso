@@ -7,6 +7,9 @@ const log = makeLogger( 'desktop:session' );
 /*
  * Module constants
  */
+const PUBLIC_API_URL = 'https://public-api.wordpress.com';
+// Electron reports cookie domains with a leading dot and no scheme.
+const PUBLIC_API_COOKIE_DOMAIN = '.public-api.wordpress.com';
 
 class SessionManager extends EventEmitter {
 	constructor() {
@@ -17,6 +20,7 @@ class SessionManager extends EventEmitter {
 		log.info( 'Initializing session manager...' );
 
 		this.loggedIn = false;
+		this.connectedWith = null;
 		this.window = window;
 
 		// Check for existing cookies
@@ -35,16 +39,8 @@ class SessionManager extends EventEmitter {
 			await keychainWrite( 'wordpress_logged_in', decodeURIComponent( wordpress_logged_in.value ) );
 		}
 
-		const wp_api_sec = await getCookie( window, 'https://public-api.wordpress.com', 'wp_api_sec' );
-		if ( this.loggedIn && wp_api_sec ) {
-			await keychainWrite( 'wp_api_sec', decodeURIComponent( wp_api_sec.value ) );
-			this.emit( 'api:connect' );
-		}
-
-		const wp_api = await getCookie( window, null, 'wp_api' );
-		// FIXME: For some reason unable to filter this cookie by domain 'https://public-api.wordpress.com'
-		if ( this.loggedIn && wp_api ) {
-			await keychainWrite( 'wp_api', decodeURIComponent( wp_api.value ) );
+		if ( this.loggedIn ) {
+			await this.saveApiCookies();
 		}
 
 		// Listen for auth events
@@ -59,48 +55,46 @@ class SessionManager extends EventEmitter {
 
 				// Listen for logged in/out events
 				if ( cookie.name === 'wordpress_logged_in' && cookie.domain === '.wordpress.com' ) {
-					if ( removed && this.loggedIn ) {
-						log.info( `'wordpress_logged_in' cookie was removed, emitting 'logged-out' event...` );
-
-						this.loggedIn = false;
-						this.emit( 'logged-out' );
-						try {
-							await keychain.clear();
-						} catch ( e ) {
-							log.error( 'Failed to clear keychain: ', e );
-						}
-					} else {
-						log.info( `Got 'wordpress_logged_in' cookie, emitting 'logged-in' event...` );
-
-						this.loggedIn = true;
-
-						this.emit( 'logged-in', { wordpress_logged_in: wordpress_logged_in } );
-						log.debug( `Logged in with cookie 'wordpress_logged_in': `, wordpress_logged_in );
-
-						await keychainWrite( 'wordpress_logged_in', decodeURIComponent( cookie.value ) );
-					}
-
-					// Listen for wp_api_sec cookie (Pinghub)
-					if (
-						cookie.name === 'wp_api_sec' &&
-						cookie.domain === 'https://public-api.wordpress.com'
-					) {
-						if ( removed ) {
-							this.emit( 'api:disconnect' );
-						} else if ( this.loggedIn ) {
-							await keychainWrite( 'wp_api_sec', decodeURIComponent( cookie.value ) );
-							this.emit( 'api:connect' );
-						}
-					}
-
-					// Listen for wp_api cookie (Notifications REST API)
-					// FIXME: For some reason unable to filter this cookie by domain 'https://public-api.wordpress.com'
-					if ( cookie.name === 'wp_api' ) {
+					if ( removed ) {
 						if ( this.loggedIn ) {
-							log.info( 'wp_api: ', cookie.value, cookie.domain );
-							await keychainWrite( 'wp_api', decodeURIComponent( cookie.value ) );
+							log.info(
+								`'wordpress_logged_in' cookie was removed, emitting 'logged-out' event...`
+							);
+
+							this.loggedIn = false;
+							this.emit( 'logged-out' );
+							this.connectedWith = null;
+							this.emit( 'api:disconnect' );
+							try {
+								await keychain.clear();
+							} catch ( e ) {
+								log.error( 'Failed to clear keychain: ', e );
+							}
 						}
+						return;
 					}
+
+					log.info( `Got 'wordpress_logged_in' cookie, emitting 'logged-in' event...` );
+
+					this.loggedIn = true;
+					this.emit( 'logged-in' );
+
+					await keychainWrite( 'wordpress_logged_in', decodeURIComponent( cookie.value ) );
+					// The API cookies may have been set before the login cookie.
+					await this.saveApiCookies();
+					return;
+				}
+
+				// wp_api_sec authenticates Pinghub; wp_api the notifications REST API.
+				// Their removal is ignored: wp_api_sec expires after two days while the session stays valid,
+				// and signing out disconnects through the login cookie.
+				if (
+					! removed &&
+					this.loggedIn &&
+					( cookie.name === 'wp_api_sec' || cookie.name === 'wp_api' ) &&
+					cookie.domain === PUBLIC_API_COOKIE_DOMAIN
+				) {
+					await this.saveApiCookies();
 				}
 			}
 		);
@@ -108,6 +102,26 @@ class SessionManager extends EventEmitter {
 
 	isLoggedIn() {
 		return this.loggedIn;
+	}
+
+	// Saves both API cookies, and connects Pinghub once both are present and whenever wp_api_sec changes.
+	async saveApiCookies() {
+		const wp_api_sec = await getCookie( this.window, PUBLIC_API_URL, 'wp_api_sec' );
+		// wp_api is scoped to the REST proxy's path, so it isn't visible from the site root.
+		const wp_api = await getCookie(
+			this.window,
+			`${ PUBLIC_API_URL }/wp-admin/rest-proxy/`,
+			'wp_api'
+		);
+		if ( ! wp_api_sec || ! wp_api ) {
+			return;
+		}
+		await keychainWrite( 'wp_api_sec', decodeURIComponent( wp_api_sec.value ) );
+		await keychainWrite( 'wp_api', decodeURIComponent( wp_api.value ) );
+		if ( wp_api_sec.value !== this.connectedWith ) {
+			this.connectedWith = wp_api_sec.value;
+			this.emit( 'api:connect' );
+		}
 	}
 }
 
