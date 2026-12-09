@@ -25,8 +25,7 @@ function StatsSparklineNodeContent( { siteId, label }: { siteId: number; label: 
  * The site's own "View all stats" link, which opens Stats on the same 7 days.
  */
 function getViewAllHref( adminBarNode: AdminBarNode ) {
-	const html = ( adminBarNode.meta as { html?: string } | undefined )?.html;
-	const doc = new DOMParser().parseFromString( html || '', 'text/html' );
+	const doc = new DOMParser().parseFromString( adminBarNode.meta?.html || '', 'text/html' );
 	return (
 		doc.querySelector( '.jp-stats-admin-bar-panel__footer a[href]' )?.getAttribute( 'href' ) ||
 		adminBarNode.href

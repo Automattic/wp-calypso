@@ -1,5 +1,5 @@
 import { siteDailyVisitsQuery } from '@automattic/api-queries';
-import { formatNumber } from '@automattic/number-formatters';
+import { formatNumber, formatNumberCompact } from '@automattic/number-formatters';
 import { useSuspenseQuery } from '@tanstack/react-query';
 import { __, _n, sprintf } from '@wordpress/i18n';
 import { area, curveMonotoneX, line } from 'd3-shape';
@@ -89,11 +89,15 @@ export function SevenDayPanel( { siteId }: { siteId: number } ) {
 			<dl className="omnibar__stats-panel-metrics">
 				<div>
 					<dt>{ __( 'Views' ) }</dt>
-					<dd>{ formatNumber( sum( data.views ) ) }</dd>
+					<dd title={ formatNumber( sum( data.views ) ) }>
+						{ formatNumberCompact( sum( data.views ) ) }
+					</dd>
 				</div>
 				<div>
 					<dt>{ __( 'Visitors' ) }</dt>
-					<dd>{ formatNumber( sum( data.visitors ) ) }</dd>
+					<dd title={ formatNumber( sum( data.visitors ) ) }>
+						{ formatNumberCompact( sum( data.visitors ) ) }
+					</dd>
 				</div>
 			</dl>
 		</div>

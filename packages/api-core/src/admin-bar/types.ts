@@ -12,6 +12,7 @@ export interface AdminBarNode {
 		route?: string;
 		target?: string;
 		rel?: string;
+		html?: string;
 	};
 }
 

@@ -116,7 +116,7 @@ describe( '<Omnibar> stats sparkline node', () => {
 		await user.hover( trigger );
 
 		expect( await screen.findByText( 'Last 7 days' ) ).toBeVisible();
-		expect( screen.getByText( 'Views' ).nextSibling ).toHaveTextContent( /^1,234$/ );
+		expect( screen.getByText( 'Views' ).nextSibling ).toHaveTextContent( /^1.2K$/ );
 		expect( screen.getByText( 'Visitors' ).nextSibling ).toHaveTextContent( /^35$/ );
 		expect( screen.getByRole( 'menuitem', { name: 'View all stats' } ) ).toHaveAttribute(
 			'href',
