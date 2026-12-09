@@ -4,18 +4,19 @@ import { JETPACK_CONTACT_SUPPORT, JETPACK_SUPPORT } from '@automattic/urls';
 import { useDisplayCartMessages } from '@automattic/wpcom-checkout';
 import { useTranslate } from 'i18n-calypso';
 import { useCallback, useMemo } from 'react';
-import { NON_RENEWABLE_DOMAIN_ERROR_CODE } from 'calypso/my-sites/checkout/src/hooks/use-has-non-renewable-domain-error';
-import { WRONG_ACCOUNT_RENEWAL_ERROR_CODE } from 'calypso/my-sites/checkout/src/hooks/use-has-wrong-account-renewal-error';
-import useCartKey from 'calypso/my-sites/checkout/use-cart-key';
-import { useDispatch, useSelector } from 'calypso/state';
-import { errorNotice, successNotice, removeNotice } from 'calypso/state/notices/actions';
-import { getSelectedSiteSlug } from 'calypso/state/ui/selectors';
-import type { ResponseCartMessage } from '@automattic/shopping-cart';
-import type { CalypsoDispatch } from 'calypso/state/types';
+import { NON_RENEWABLE_DOMAIN_ERROR_CODE } from '../hooks/use-has-non-renewable-domain-error';
+import { WRONG_ACCOUNT_RENEWAL_ERROR_CODE } from '../hooks/use-has-wrong-account-renewal-error';
+import type { CheckoutNotices } from '../hooks/use-checkout-host';
+import type { CartKey, ResponseCartMessage } from '@automattic/shopping-cart';
 import type { TranslateResult } from 'i18n-calypso';
 
-function CartMessage( { message }: { message: ResponseCartMessage } ) {
-	const selectedSiteSlug = useSelector( getSelectedSiteSlug );
+function CartMessage( {
+	message,
+	selectedSiteSlug,
+}: {
+	message: ResponseCartMessage;
+	selectedSiteSlug: string | null | undefined;
+} ) {
 	const translate = useTranslate();
 
 	const getPrettyMessage = useMemo(
@@ -25,9 +26,24 @@ function CartMessage( { message }: { message: ResponseCartMessage } ) {
 	return <>{ getPrettyMessage( message ) }</>;
 }
 
+/**
+ * Shows the errors and confirmations that the cart endpoint returns, like an
+ * invalid coupon, as notices.
+ *
+ * Render it once for each page that changes the cart, inside the shopping cart
+ * provider: checkout relies on it to tell the buyer when a change to the cart
+ * fails. Calypso renders it in `CalypsoShoppingCartProvider`.
+ */
 export default function CartMessages( {
+	cartKey,
+	siteSlug,
+	notices,
 	shouldShowPersistentErrors,
 }: {
+	cartKey: CartKey;
+	/** The site the cart is for, to link to in some messages. */
+	siteSlug: string | null | undefined;
+	notices: CheckoutNotices;
 	/**
 	 * Persistent errors like "Purchases are disabled for this site" are returned
 	 * during cart fetch (regular cart errors are transient and only are returned
@@ -37,22 +53,20 @@ export default function CartMessages( {
 	 */
 	shouldShowPersistentErrors?: boolean;
 } ): null {
-	const cartKey = useCartKey();
 	const { responseCart: cart, isLoading: isLoadingCart } = useShoppingCart( cartKey );
-	const reduxDispatch = useDispatch();
 
 	const showErrorMessages = useCallback(
 		( messages: ResponseCartMessage[] ) => {
-			showMessages( messages.filter( hasNoScreenOfItsOwn ), reduxDispatch, 'error' );
+			showMessages( messages.filter( hasNoScreenOfItsOwn ), notices, siteSlug, 'error' );
 		},
-		[ reduxDispatch ]
+		[ notices, siteSlug ]
 	);
 
 	const showSuccessMessages = useCallback(
 		( messages: ResponseCartMessage[] ) => {
-			showMessages( messages, reduxDispatch, 'success' );
+			showMessages( messages, notices, siteSlug, 'success' );
 		},
-		[ reduxDispatch ]
+		[ notices, siteSlug ]
 	);
 
 	useDisplayCartMessages( {
@@ -218,21 +232,21 @@ export function getNoticeIdForMessage( message: ResponseCartMessage ): string {
 
 function showMessages(
 	messages: ResponseCartMessage[],
-	reduxDispatch: CalypsoDispatch,
+	notices: CheckoutNotices,
+	selectedSiteSlug: string | null | undefined,
 	messageType: 'error' | 'success'
 ): void {
-	const messageActionCreator = messageType === 'error' ? errorNotice : successNotice;
 	// Remove previous messages that match the codes we are about to display
-	messages.map( ( message ) => {
-		reduxDispatch( removeNotice( getNoticeIdForMessage( message ) ) );
+	messages.forEach( ( message ) => {
+		notices.removeNotice( getNoticeIdForMessage( message ) );
 	} );
 
-	messages.map( ( message ) => {
-		reduxDispatch(
-			messageActionCreator( <CartMessage message={ message } />, {
-				isPersistent: messageType === 'error',
-				id: getNoticeIdForMessage( message ),
-			} )
-		);
+	messages.forEach( ( message ) => {
+		notices.showNotice( {
+			id: getNoticeIdForMessage( message ),
+			status: messageType,
+			content: <CartMessage message={ message } selectedSiteSlug={ selectedSiteSlug } />,
+			isPersistent: messageType === 'error',
+		} );
 	} );
 }

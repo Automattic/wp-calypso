@@ -11,9 +11,8 @@ import { sprintf } from '@wordpress/i18n';
 import { useI18n } from '@wordpress/react-i18n';
 import debugFactory from 'debug';
 import i18n from 'i18n-calypso';
-import { useDispatch } from 'react-redux';
 import { recordTracksEvent } from 'calypso/lib/analytics/tracks';
-import { errorNotice } from 'calypso/state/notices/actions';
+import { useCheckoutNotices } from '../../hooks/use-checkout-host';
 import { useVgsFormSubmit } from '../../hooks/use-vgs-form-submit';
 import { useVgsFormValidation } from '../../hooks/use-vgs-form-validation';
 import { logStashEvent } from '../../lib/analytics';
@@ -61,7 +60,7 @@ export default function CreditCardPayButton( {
 	const cardNumberElement = elements?.getElement( CardNumberElement ) ?? undefined;
 
 	const [ displayFieldsError, setDisplayFieldsError ] = useState( '' );
-	const reduxDispatch = useDispatch();
+	const { showNotice } = useCheckoutNotices();
 	useEffect( () => {
 		if ( displayFieldsError ) {
 			// The invalid fields live in the payment step, which may be scrolled
@@ -71,10 +70,10 @@ export default function CreditCardPayButton( {
 			document
 				.getElementById( PAYMENT_METHOD_STEP_ID )
 				?.scrollIntoView?.( { behavior: 'smooth', block: 'start' } );
-			reduxDispatch( errorNotice( displayFieldsError, { ariaLive: 'assertive', role: 'alert' } ) );
+			showNotice( { status: 'error', content: displayFieldsError, isUrgent: true } );
 			setDisplayFieldsError( '' );
 		}
-	}, [ displayFieldsError, reduxDispatch ] );
+	}, [ displayFieldsError, showNotice ] );
 	// This must be typed as optional because it's injected by cloning the
 	// element in CheckoutSubmitButton, but the uncloned element does not have
 	// this prop yet.

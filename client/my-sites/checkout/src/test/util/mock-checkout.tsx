@@ -24,6 +24,7 @@ import {
 } from './index';
 import type { Site, User } from '@automattic/api-core';
 import type { CartKey, SetCart, ResponseCart } from '@automattic/shopping-cart';
+import type { CheckoutNotices } from 'calypso/my-sites/checkout/src/hooks/use-checkout-host';
 
 function seedTestSite( client: QueryClient, site?: Partial< Site > ) {
 	const { queryKey } = siteByIdQuery( siteId );
@@ -60,6 +61,7 @@ export function MockCheckout( {
 	site,
 	cartKey = siteId,
 	user = null,
+	notices = { showNotice: () => {}, removeNotice: () => {} },
 }: {
 	initialCart: ResponseCart;
 	cartChanges?: Partial< ResponseCart >;
@@ -69,6 +71,7 @@ export function MockCheckout( {
 	site?: Partial< Site >;
 	cartKey?: CartKey;
 	user?: User | null;
+	notices?: CheckoutNotices;
 } ) {
 	const reduxStore = createTestReduxStore();
 	const [ queryClient ] = useState( () =>
@@ -101,6 +104,7 @@ export function MockCheckout( {
 							onLeave={ () => {} }
 							logOut={ () => {} }
 							onQuantityChange={ () => {} }
+							notices={ notices }
 							{ ...additionalProps }
 						/>
 					</StripeHookProvider>
