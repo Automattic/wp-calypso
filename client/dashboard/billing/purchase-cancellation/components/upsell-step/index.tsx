@@ -4,6 +4,7 @@ import { Button, __experimentalVStack as VStack } from '@wordpress/components';
 import { createInterpolateElement } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
 import * as React from 'react';
+import { useEffect } from 'react';
 import { useHelpCenter } from '../../../../app/help-center';
 import { ButtonStack } from '../../../../components/button-stack';
 import { SectionHeader } from '../../../../components/section-header';
@@ -19,6 +20,7 @@ type UpsellProps = {
 	acceptButtonUrl?: string;
 	declineButtonText?: string;
 	onAccept?: () => void;
+	onAcceptClick?: () => void;
 	onDecline?: () => void;
 	isBusy?: boolean;
 };
@@ -35,7 +37,10 @@ function Upsell( { ...props }: UpsellProps ) {
 					variant="primary"
 					isDestructive={ props.intent === 'remove' }
 					href={ props.acceptButtonUrl }
-					onClick={ props.onAccept }
+					onClick={ () => {
+						props.onAcceptClick?.();
+						props.onAccept?.();
+					} }
 					isBusy={ props.isBusy }
 				>
 					{ props.acceptButtonText }
@@ -123,6 +128,31 @@ export default function UpsellStep( {
 	const thePlan = plans?.find( ( plan ) => purchase.product_slug === plan.product_slug );
 	const planName = thePlan?.product_name ?? '';
 
+	useEffect( () => {
+		if ( upsell ) {
+			props.recordEvent?.( 'calypso_cancellation_solution_cards_view', {
+				solution_ids: upsell,
+				cancellation_reason: props.cancellationReason,
+			} );
+		}
+		// eslint-disable-next-line react-hooks/exhaustive-deps
+	}, [] );
+
+	const recordAcceptClick = () => {
+		props.recordEvent?.( 'calypso_cancellation_solution_card_click', {
+			solution_id: upsell,
+			cancellation_reason: props.cancellationReason,
+		} );
+	};
+
+	const onDecline = () => {
+		props.recordEvent?.( 'calypso_cancellation_solution_cards_decline', {
+			solution_ids: upsell,
+			cancellation_reason: props.cancellationReason,
+		} );
+		props.onDeclineUpsell?.();
+	};
+
 	switch ( upsell ) {
 		case 'live-chat:plans':
 		case 'live-chat:plugins':
@@ -155,7 +185,8 @@ export default function UpsellStep( {
 					} }
 					intent={ props.intent }
 					declineButtonText={ props.declineButtonText }
-					onDecline={ props.onDeclineUpsell }
+					onAcceptClick={ recordAcceptClick }
+					onDecline={ onDecline }
 					isBusy={ cancellationInProgress }
 				>
 					{ hasEnTranslation(
@@ -193,7 +224,8 @@ export default function UpsellStep( {
 					} }
 					intent={ props.intent }
 					declineButtonText={ props.declineButtonText }
-					onDecline={ props.onDeclineUpsell }
+					onAcceptClick={ recordAcceptClick }
+					onDecline={ onDecline }
 					isBusy={ cancellationInProgress }
 				>
 					{ __(
@@ -226,7 +258,8 @@ export default function UpsellStep( {
 					} }
 					intent={ props.intent }
 					declineButtonText={ props.declineButtonText }
-					onDecline={ props.onDeclineUpsell }
+					onAcceptClick={ recordAcceptClick }
+					onDecline={ onDecline }
 					isBusy={ cancellationInProgress }
 				>
 					{ createInterpolateElement(
@@ -254,7 +287,8 @@ export default function UpsellStep( {
 					acceptButtonUrl={ getCancelFlowPlanChangeUrl( purchase, 'downgrade-monthly' ) }
 					intent={ props.intent }
 					declineButtonText={ props.declineButtonText }
-					onDecline={ props.onDeclineUpsell }
+					onAcceptClick={ recordAcceptClick }
+					onDecline={ onDecline }
 					isBusy={ cancellationInProgress }
 				>
 					<>
@@ -304,7 +338,8 @@ export default function UpsellStep( {
 					acceptButtonUrl={ getCancelFlowPlanChangeUrl( purchase, 'downgrade-personal' ) }
 					intent={ props.intent }
 					declineButtonText={ props.declineButtonText }
-					onDecline={ props.onDeclineUpsell }
+					onAcceptClick={ recordAcceptClick }
+					onDecline={ onDecline }
 					isBusy={ cancellationInProgress }
 				>
 					<>
@@ -337,7 +372,8 @@ export default function UpsellStep( {
 					onAccept={ () => props.onClickFreeMonthOffer?.() }
 					intent={ props.intent }
 					declineButtonText={ props.declineButtonText }
-					onDecline={ props.onDeclineUpsell }
+					onAcceptClick={ recordAcceptClick }
+					onDecline={ onDecline }
 					isBusy={ cancellationInProgress }
 				>
 					{ getFreeMonthOfferText( planName ) }

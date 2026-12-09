@@ -158,6 +158,30 @@ describe( '<SolutionsCardsUpsellStep />', () => {
 		} );
 	} );
 
+	test( 'fires decline event with the visible card IDs on No, thanks', async () => {
+		const user = userEvent.setup();
+		const recordEvent = vi.fn();
+		const onDeclineUpsell = vi.fn();
+
+		render(
+			<SolutionsCardsUpsellStep
+				cancellationReason="noLongerNeedSite"
+				purchase={ purchase }
+				closeDialog={ vi.fn() }
+				onDeclineUpsell={ onDeclineUpsell }
+				recordEvent={ recordEvent }
+			/>
+		);
+
+		await user.click( screen.getByRole( 'button', { name: 'No, thanks' } ) );
+
+		expect( recordEvent ).toHaveBeenCalledWith( 'calypso_cancellation_solution_cards_decline', {
+			solution_ids: 'change-plan,speak-with-support',
+			cancellation_reason: 'noLongerNeedSite',
+		} );
+		expect( onDeclineUpsell ).toHaveBeenCalledTimes( 1 );
+	} );
+
 	test( 'does not throw when recordEvent is not provided', async () => {
 		const user = userEvent.setup();
 

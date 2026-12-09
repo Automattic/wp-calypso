@@ -194,6 +194,7 @@ function SurveyContent( {
 				<EducationContentStep
 					cancellationReason={ questionOneText }
 					onDecline={ isLastStep ? onSubmit : clickNext }
+					recordEvent={ recordEvent }
 					siteSlug={ siteSlug }
 					type={ upsell }
 				/>

@@ -13,7 +13,7 @@ import {
 	published,
 	video,
 } from '@wordpress/icons';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import * as React from 'react';
 import imgConnectDomain from 'calypso/assets/images/cancellation/connect-domain.webp';
 import imgLoadingTime from 'calypso/assets/images/cancellation/loading-time.webp';
@@ -71,6 +71,7 @@ type EducationalContentStepProps = {
 	siteSlug: string;
 	onDecline?: () => void;
 	cancellationReason?: string;
+	recordEvent?: ( name: string, properties?: Record< string, unknown > ) => void;
 };
 
 export default function EducationalContentStep( {
@@ -80,6 +81,22 @@ export default function EducationalContentStep( {
 }: EducationalContentStepProps ) {
 	const { setShowHelpCenter, setSubject } = useHelpCenter();
 	const hasEnTranslation = useHasEnTranslation();
+
+	useEffect( () => {
+		props.recordEvent?.( 'calypso_cancellation_solution_cards_view', {
+			solution_ids: type,
+			cancellation_reason: props.cancellationReason,
+		} );
+		// eslint-disable-next-line react-hooks/exhaustive-deps
+	}, [] );
+
+	const onDecline = () => {
+		props.recordEvent?.( 'calypso_cancellation_solution_cards_decline', {
+			solution_ids: type,
+			cancellation_reason: props.cancellationReason,
+		} );
+		props.onDecline?.();
+	};
 
 	const onRequestHelpClick = () => {
 		const initialMessage =
@@ -96,7 +113,7 @@ export default function EducationalContentStep( {
 				<Content
 					image={ imgLoadingTime }
 					title={ __( 'Loading times best practices' ) }
-					onDecline={ props.onDecline }
+					onDecline={ onDecline }
 				>
 					<p>
 						{ __(
@@ -162,7 +179,7 @@ export default function EducationalContentStep( {
 				<Content
 					image={ imgConnectDomain }
 					title={ __( 'Connect a domain guidelines' ) }
-					onDecline={ props.onDecline }
+					onDecline={ onDecline }
 				>
 					<p>
 						{ createInterpolateElement(
@@ -237,7 +254,7 @@ export default function EducationalContentStep( {
 				<Content
 					image={ imgSEO }
 					title={ __( 'Improve your SEO guidelines' ) }
-					onDecline={ props.onDecline }
+					onDecline={ onDecline }
 				>
 					<p>
 						{ __(
