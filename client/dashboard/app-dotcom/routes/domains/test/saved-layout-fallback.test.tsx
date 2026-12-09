@@ -66,7 +66,7 @@ beforeAll( () => {
 		( query: string ) =>
 			( {
 				get matches() {
-					return isSmallScreen && query.includes( 'max-width: 782px' );
+					return isSmallScreen && query.includes( 'max-width: 1080px' );
 				},
 				media: query,
 				addListener: vi.fn(),

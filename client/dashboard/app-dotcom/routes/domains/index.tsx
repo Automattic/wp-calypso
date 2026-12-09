@@ -75,7 +75,7 @@ function Domains() {
 		recordLayoutChoice,
 		resetView: resetViewAndLayoutChoice,
 	} = useDomainsListLayouts( { slug: 'domains', domainCount: domains.length, view, resetView } );
-	const isNarrow = useViewportMatch( 'medium', '<' );
+	const isNarrow = useViewportMatch( 'xlarge', '<' );
 	const shownView = isNarrow ? ( { ...view, type: 'grid' } as View ) : view;
 
 	const actions = useActions( { sites, layout: shownView.type } );
