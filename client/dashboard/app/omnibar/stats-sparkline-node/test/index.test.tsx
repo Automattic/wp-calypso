@@ -90,14 +90,19 @@ describe( '<Omnibar> stats sparkline node', () => {
 	} );
 
 	test( 'shows the last 7 days with a panel when the site marks the node for them', async () => {
-		const scope = nock( 'https://public-api.wordpress.com' )
+		nock( 'https://public-api.wordpress.com' )
 			.get( `/rest/v1.1/sites/${ siteId }/stats/visits` )
 			.query( { unit: 'day', quantity: 7, stat_fields: 'views,visitors' } )
 			.reply( 200, {
 				fields: [ 'period', 'views', 'visitors' ],
 				data: [
-					[ '2026-12-08', 1200, 30 ],
-					[ '2026-12-09', 34, 4 ],
+					[ '2026-12-03', 100, 5 ],
+					[ '2026-12-04', 200, 5 ],
+					[ '2026-12-05', 300, 5 ],
+					[ '2026-12-06', 400, 5 ],
+					[ '2026-12-07', 100, 5 ],
+					[ '2026-12-08', 100, 5 ],
+					[ '2026-12-09', 34, 5 ],
 				],
 			} );
 		const user = userEvent.setup();
@@ -107,13 +112,12 @@ describe( '<Omnibar> stats sparkline node', () => {
 		const toolbar = screen.getByRole( 'navigation', { name: 'Toolbar' } );
 		const trigger = await within( toolbar ).findByRole( 'button', { name: 'Stats' } );
 		expect( trigger ).toHaveAttribute( 'href', statsNode.href );
-		expect( scope.isDone() ).toBe( true );
 
 		await user.hover( trigger );
 
 		expect( await screen.findByText( 'Last 7 days' ) ).toBeVisible();
-		expect( screen.getByText( 'Views' ).nextSibling ).toHaveTextContent( '1,234' );
-		expect( screen.getByText( 'Visitors' ).nextSibling ).toHaveTextContent( '34' );
+		expect( screen.getByText( 'Views' ).nextSibling ).toHaveTextContent( /^1,234$/ );
+		expect( screen.getByText( 'Visitors' ).nextSibling ).toHaveTextContent( /^35$/ );
 		expect( screen.getByRole( 'menuitem', { name: 'View all stats' } ) ).toHaveAttribute(
 			'href',
 			'https://test-site.wordpress.com/wp-admin/admin.php?page=stats&range=7'

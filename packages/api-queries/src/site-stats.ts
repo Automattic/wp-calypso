@@ -99,9 +99,7 @@ export const siteDailyVisitsQuery = ( siteId: number, days: number ) =>
 				if ( index === -1 ) {
 					throw new Error( `Missing stats column: ${ name }` );
 				}
-				// A site with less history gets fewer rows; count the missing days as 0.
-				const values = data.map( ( row ) => Number( row[ index ] ) || 0 );
-				return [ ...Array( days ).fill( 0 ), ...values ].slice( -days );
+				return data.map( ( row ) => Number( row[ index ] ) || 0 );
 			};
 			return { views: column( 'views' ), visitors: column( 'visitors' ) };
 		},
