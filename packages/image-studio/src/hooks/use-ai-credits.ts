@@ -5,11 +5,9 @@ import {
 	getCreditsPurchaseAction,
 	getCreditsPurchaseLink,
 	getCreditsPurchaseOptions,
-	getCreditsTopUpsNotice,
 	getTopUpCreditsLeft,
 	getTopUpPurchaseLink,
 	isCreditsLow,
-	isCreditsOnTopUps,
 	parseCreditsAccess,
 	parseLiveCreditsStatus,
 } from '@automattic/agents-manager';
@@ -198,7 +196,6 @@ export function useAiCredits( {
 	}, [ balance, blogId, locale ] );
 	const [ isLoading, setIsLoading ] = useState( blogId !== null && ! isRequestSkipped );
 	const [ isLowNoticeDismissed, setIsLowNoticeDismissed ] = useState( false );
-	const [ isTopUpsNoticeDismissed, setIsTopUpsNoticeDismissed ] = useState( false );
 	const [ isMeterOpen, setIsMeterOpen ] = useState( false );
 	// Only a credits check says who may buy; a turn's balance doesn't.
 	const [ access, setAccess ] = useState< CreditsAccess >();
@@ -446,20 +443,6 @@ export function useAiCredits( {
 		[ topUpAction, trackUpgradeClick ]
 	);
 
-	// Only without a level, so a low balance keeps its own notice and no notice event fires.
-	const topUpsNotice = useMemo( () => {
-		if ( ! status || level || isTopUpsNoticeDismissed || ! isCreditsOnTopUps( status ) ) {
-			return undefined;
-		}
-		return getCreditsTopUpsNotice(
-			status.remaining,
-			askToUpgrade,
-			noticeAction,
-			noticeTopUpAction,
-			() => setIsTopUpsNoticeDismissed( true )
-		);
-	}, [ status, level, isTopUpsNoticeDismissed, askToUpgrade, noticeAction, noticeTopUpAction ] );
-
 	const beforeSubmit = useEvent( () => {
 		if ( ! status || level !== 'out' ) {
 			return true;
@@ -511,7 +494,7 @@ export function useAiCredits( {
 							action: noticeAction,
 							secondaryAction: noticeTopUpAction,
 						}
-					: topUpsNotice,
+					: undefined,
 		} ),
 		[
 			status,
@@ -523,7 +506,6 @@ export function useAiCredits( {
 			isNoticeHidden,
 			noticeAction,
 			noticeTopUpAction,
-			topUpsNotice,
 			isMeterOpen,
 			isLoading,
 			onTaskUpdate,

@@ -49,7 +49,7 @@ Someone who can't buy gets `askToUpgrade: 'site-admin'` and a `purchaseHint` for
 ## Top-ups
 
 - `isCreditsOnTopUps( status )` says a paid site's plan credits are used up while top-ups remain. Plan credits are spent first, so the combined balance is then the top-ups left, even when the snapshot's top-up fields were unreadable.
-- Image Studio uses `getCreditsTopUpsNotice( remaining, askToUpgrade, action, secondaryAction, onDismiss )` to show “Now using top-ups: 25k left.”, with the purchase buttons or who to ask, and a close button, when plan credits run out and the combined balance is healthy. Closing it lasts until the modal opens again.
+- `getCreditsTopUpsNotice( remaining, askToUpgrade, action, secondaryAction, onDismiss )` builds a “Now using top-ups: 25k left.” notice. Neither the chat nor Image Studio shows it: once plan credits run out, both stay quiet until the combined balance is low, and the ring and popover show the top-ups left.
 - The Agent composer confirms a top-up for five seconds when a balance update reports more purchased credits than the last update for the same visit that could read them. While the confirmation offers Continue (after a credits refusal whose question can be resent), the five seconds start when the next turn starts or the thread is emptied. It shows the amount added without a purchase link, and announces it to screen readers each time the composer shows it, for example on reopening the chat. The composer shows its low-credit warning when the combined balance is below the usual threshold, even during the confirmation. The meter and popover still show the top-up balance.
 
 ## Refusals
