@@ -32,8 +32,9 @@ function pick( object, keys ) {
  */
 function translationChunks( languagesDir ) {
 	let indexPromise = null;
-	// A parsed locale file takes about 2 MB; raise `max` if more locales than this are busy at once.
-	const localeCache = new Lru( { max: 20 } );
+	// A parsed locale takes up to 7.5 MB of heap (about 100 MB for 16 large ones), and a miss
+	// blocks for about 20 ms to parse it. 16 matches the locales `magnificent_non_en_locales` lists.
+	const localeCache = new Lru( { max: 16 } );
 
 	function cached( load, clear ) {
 		const promise = load();
