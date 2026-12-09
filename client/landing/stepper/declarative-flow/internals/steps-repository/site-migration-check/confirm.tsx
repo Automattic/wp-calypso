@@ -126,9 +126,9 @@ export const SiteMigrationConfirm = ( {
 	} else if ( destinationFailed ) {
 		problem = 'destination-failed';
 	}
-	// Nothing gets replaced until there's a destination we can use.
+	// Nothing gets replaced until there's a destination we can use and a source we can copy.
 	const isDestinationBlocked = problem === 'same-site' || problem === 'destination-failed';
-	const willReplace = hasDestination && ! isDestinationBlocked;
+	const willReplace = hasDestination && ! isDestinationBlocked && problem !== 'refused';
 
 	let platform = source.platform;
 	if ( problem === 'unreachable' ) {

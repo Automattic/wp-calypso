@@ -37,6 +37,11 @@ describe( 'static-site-import flow', () => {
 			'/setup/site-migration/site-migration-identify?from=example.com&platform=wordpress&start=true',
 		],
 		[
+			'a localized link without a step',
+			'/setup/static-site-import/es?from=example.com&platform=wix',
+			'/setup/site-migration/site-migration-identify/es?from=example.com&platform=wix&start=true&staticSiteImportable=true',
+		],
+		[
 			'a localized link',
 			'/setup/static-site-import/plans/es?from=example.com',
 			'/setup/site-migration/site-migration-identify/es?from=example.com&start=true',

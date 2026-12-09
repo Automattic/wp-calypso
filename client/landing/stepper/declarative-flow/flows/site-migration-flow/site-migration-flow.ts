@@ -375,16 +375,21 @@ const siteMigration: FlowV2< typeof initialize > = {
 		const shouldPickDestination = ! isLoggedIn || userHasOtherWPComSites;
 		const entryPoint = get( 'flow' )?.entryPoint;
 		const siteCanInstallPlugins = canInstallPlugins( site );
-		const migrationPageUrl = ( destinationSlug: string ) =>
+		const dashboardUrl = ( path: string, args?: Record< string, unknown > ) =>
 			addQueryArgs(
 				{
 					ref: entryPoint || urlQueryParams.get( 'ref' ) || SITE_MIGRATION_FLOW,
 					source: urlQueryParams.get( 'source' ),
 					sessionId,
 					flags: urlQueryParams.get( 'flags' ),
+					...args,
 				},
-				dashboardLink( `/sites/${ destinationSlug }/migration-overview` )
+				dashboardLink( path )
 			);
+		const migrationPageUrl = ( destinationSlug: string ) =>
+			dashboardUrl( `/sites/${ destinationSlug }/migration-overview` );
+		// Trying an import again leaves its error out of history, so Back from the Overview skips it.
+		const isRetry = !! urlQueryParams.get( 'importIssue' );
 		const showDestination = ( destinationId: number, destinationSlug: string, from: string ) => {
 			if ( currentStep !== STEPS.SITE_MIGRATION_CHECK.slug ) {
 				// The picker is a detour from the site checks, so it doesn't stay in history. A new
@@ -417,14 +422,18 @@ const siteMigration: FlowV2< typeof initialize > = {
 					siteId: destinationId,
 					siteSlug: destinationSlug,
 					importIssue: '',
-				} )
+				} ),
+				undefined,
+				isRetry
 			);
 		};
 		// Setting up builds a new site, which the customer just chose over plans.
 		const migrateIntoPreview = ( from: string ) => {
 			markMoveIntent( { flow: SITE_MIGRATION_FLOW, from, destination: 'preview' } );
 			return navigate(
-				paths.preparePath( { from, siteId: '', siteSlug: '', preview: '1', importIssue: '' } )
+				paths.preparePath( { from, siteId: '', siteSlug: '', preview: '1', importIssue: '' } ),
+				undefined,
+				isRetry
 			);
 		};
 		const exitFlow = ( to: string, replace = false ) => {
@@ -767,17 +776,13 @@ const siteMigration: FlowV2< typeof initialize > = {
 						);
 					}
 					if ( result.importSessionId ) {
-						return exitFlow(
-							addQueryArgs(
-								{
-									importSessionId: result.importSessionId,
-									from: flowContext.from,
-									platform: flowContext.platform,
-									launch: result.launch,
-								},
-								dashboardLink( `/sites/${ result.siteSlug }` )
-							),
-							true
+						return window.location.replace(
+							dashboardUrl( `/sites/${ result.siteSlug }`, {
+								importSessionId: result.importSessionId,
+								from: flowContext.from,
+								platform: flowContext.platform,
+								launch: result.launch,
+							} )
 						);
 					}
 					// The prepare step only passes through, so Back from MSD shouldn't land on it.

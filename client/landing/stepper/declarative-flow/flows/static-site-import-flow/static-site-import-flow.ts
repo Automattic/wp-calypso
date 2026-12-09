@@ -1,3 +1,4 @@
+import { getLocaleFromPath } from '@automattic/i18n-utils';
 import { SITE_MIGRATION_FLOW, STATIC_SITE_IMPORT_FLOW } from '@automattic/onboarding';
 import { STEPS } from 'calypso/landing/stepper/declarative-flow/internals/steps';
 import { withLocale } from '../../helpers/with-locale';
@@ -12,8 +13,7 @@ import type { ImporterPlatform } from 'calypso/lib/importer/types';
  */
 function initialize() {
 	const { pathname, search } = window.location;
-	// `/setup/static-site-import/<step>/<locale>`
-	const locale = pathname.split( '/' )[ 4 ] ?? '';
+	const locale = getLocaleFromPath( pathname ) ?? '';
 	const query = new URLSearchParams( search );
 	query.set( 'start', 'true' );
 	// A site-migration session that handed the source here already checked its arrival.

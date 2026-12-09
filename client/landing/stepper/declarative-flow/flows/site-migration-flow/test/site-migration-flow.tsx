@@ -2105,7 +2105,13 @@ describe( 'Site Migration Flow', () => {
 				it( 'opens the site’s Overview for an import', () => {
 					runNavigation( {
 						from: STEPS.SITE_MIGRATION_PREPARE,
-						query: { from: context.from, platform: 'wix', siteId: String( newSite.siteId ) },
+						query: {
+							from: context.from,
+							platform: 'wix',
+							siteId: String( newSite.siteId ),
+							ref: 'move-lp',
+							flags: 'migration/preview-sites',
+						},
 						dependencies: {
 							action: 'continue',
 							siteSlug: newSite.siteSlug,
@@ -2120,6 +2126,8 @@ describe( 'Site Migration Flow', () => {
 							from: context.from,
 							platform: 'wix',
 							launch: 'true',
+							ref: 'move-lp',
+							flags: 'migration/preview-sites',
 						},
 					} );
 				} );
@@ -2134,6 +2142,49 @@ describe( 'Site Migration Flow', () => {
 						step: STEPS.SITE_MIGRATION_CHECK,
 						query: { from: context.from, ...newSite, importIssue: 'refused' },
 					} );
+				} );
+
+				it( 'explains on the confirmation an import already moving elsewhere', () => {
+					const result = runNavigation( {
+						from: STEPS.SITE_MIGRATION_PREPARE,
+						query: { from: context.from, platform: 'wix', siteId: String( newSite.siteId ) },
+						dependencies: { action: 'import-issue', issue: 'moving', ...newSite },
+					} );
+					expect( result ).toMatchDestination( {
+						step: STEPS.SITE_MIGRATION_CHECK,
+						query: { from: context.from, ...newSite, importIssue: 'moving' },
+					} );
+					expect( window.location.replace ).not.toHaveBeenCalled();
+				} );
+
+				it( 'leaves the import’s error out of history when trying again', () => {
+					vi.spyOn( config, 'isEnabled' ).mockImplementation(
+						( flag ) => flag === 'migration/preview-sites'
+					);
+					const { result } = renderNavigation(
+						[
+							'/setup/previous-page',
+							`/setup/site-migration/site-migration-check?${ new URLSearchParams( {
+								from: context.from,
+								platform: 'wix',
+								preview: '1',
+								importIssue: 'moving',
+							} ) }`,
+						],
+						1
+					);
+					act( () =>
+						result.current.navigation.submit( {
+							action: 'continue',
+							from: context.from,
+							platform: 'wix',
+						} )
+					);
+					expect( result.current.location.pathname ).toBe(
+						'/site-migration/site-migration-prepare'
+					);
+					act( () => result.current.back() );
+					expect( result.current.location.pathname ).toBe( '/previous-page' );
 				} );
 
 				it.each( [

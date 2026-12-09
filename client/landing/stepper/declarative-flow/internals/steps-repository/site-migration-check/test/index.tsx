@@ -599,10 +599,18 @@ describe( 'SiteMigrationCheck', () => {
 
 		it( 'explains a refused import and offers another address instead of Continue', async () => {
 			const submit = vi.fn();
-			renderStep( <SiteMigrationCheck { ...mockStepProps( { navigation: { submit } } ) } />, {
-				initialEntry:
-					'/site-migration-check?from=https://example.com/&platform=wix&importIssue=refused',
-			} );
+			renderStep(
+				<SiteMigrationCheck
+					{ ...mockStepProps( { navigation: { submit } } ) }
+					destinationSiteSlug="destination.wordpress.com"
+					destinationSiteUrl="https://destination.wordpress.com"
+				/>,
+				{
+					initialEntry:
+						'/site-migration-check?from=https://example.com/&platform=wix&importIssue=refused',
+				}
+			);
+			expect( screen.queryByText( /will be replaced/ ) ).not.toBeInTheDocument();
 			expect( screen.getByRole( 'heading', { name: 'We can’t copy this site' } ) ).toBeVisible();
 			expect( screen.getByText( 'Its content isn’t allowed on WordPress.com' ) ).toBeVisible();
 			expect( screen.queryByRole( 'button', { name: 'Copy my site' } ) ).not.toBeInTheDocument();

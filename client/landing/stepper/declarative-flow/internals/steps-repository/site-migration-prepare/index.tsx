@@ -290,10 +290,11 @@ const SiteMigrationPrepare: StepType< {
 		);
 	}
 
+	const title = isStaticSource ? __( 'Checking your site' ) : __( 'Setting up your site' );
 	return (
 		<>
-			<DocumentHead title={ __( 'Checking your site' ) } />
-			<Step.Loading title={ __( 'Checking your site' ) } />
+			<DocumentHead title={ title } />
+			<Step.Loading title={ title } />
 		</>
 	);
 };
