@@ -1,11 +1,13 @@
 .offers-proto {
 	position: fixed;
-	inset-block-end: 16px;
-	inset-inline-start: 16px;
+	// Halfway down the right edge, clear of the corner badges.
+	inset-block-start: 50%;
+	inset-inline-end: 16px;
+	transform: translateY( -50% );
 	// Above the modal overlay (100000), so the settings stay reachable while the splash is open.
 	z-index: 100010;
 	display: grid;
-	justify-items: start;
+	justify-items: end;
 	gap: 8px;
 }
 
@@ -13,7 +15,7 @@
 	display: grid;
 	gap: 14px;
 	width: 320px;
-	max-height: calc( 100vh - 96px );
+	max-height: calc( 100vh - 160px );
 	padding: 16px;
 	overflow: auto;
 	border: 1px solid var( --wpds-color-stroke-surface-neutral );
