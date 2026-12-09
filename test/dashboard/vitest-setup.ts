@@ -123,8 +123,9 @@ if ( isJsdom ) {
 }
 
 // jsdom logs an error when a link is clicked, because it can't really navigate. Yes, we know, so
-// prevent that log. Listen on the window, after React's handlers, because some of them, such as
-// TanStack Router's, ignore a click whose default is already prevented.
+// prevent that log. See https://github.com/jsdom/jsdom/issues/2112.
+// Listen on the window, after React's handlers, because some of them, such as TanStack Router's,
+// ignore a click whose default is already prevented.
 if ( isJsdom ) {
 	window.addEventListener( 'click', ( event ) => {
 		const link = event.target instanceof Element && event.target.closest( 'a[href]' );
