@@ -43,6 +43,7 @@ import { useMcpTracksAudienceProps } from '../../../../../../../me/mcp/tracks';
 import {
 	getAccountMcpAbilities,
 	getEnabledSiteIds,
+	getGroupIntents,
 	getSiteContextToolIds,
 	getSiteLevelEnabled,
 	getSiteMcpAbilities,
@@ -328,8 +329,10 @@ export default function AIToolsSettings( { siteSlug }: { siteSlug: string } ) {
 	// back to counting their keys.
 	const remoteCounts = ( category: 'read' | 'write' ) => {
 		const ordinaryTools = category === 'read' ? ordinaryReadTools : ordinaryWriteTools;
+		// The server refuses published abilities of a category the account turned off.
 		const defaultEnabled =
 			isMcpEnabled &&
+			getGroupIntents( userSettings || {} )[ category ] !== false &&
 			ordinaryTools.length > 0 &&
 			enabledToolCount( ordinaryTools ) === ordinaryTools.length;
 		let total = 0;

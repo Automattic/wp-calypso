@@ -32,7 +32,7 @@ const writeTool = ( title: string ) => ( {
 	group: 'content-authoring',
 } );
 
-// A Read-only account on a site with nothing saved: site access is on, every write tool is off.
+// An account with every tool off, on a site with nothing saved.
 function seedReadOnlyAccount( sites: unknown[] = [] ) {
 	queryClient.setQueryData( siteBySlugQuery( JETPACK_SITE.slug ).queryKey, JETPACK_SITE );
 	queryClient.setQueryData( userSettingsQuery().queryKey, {

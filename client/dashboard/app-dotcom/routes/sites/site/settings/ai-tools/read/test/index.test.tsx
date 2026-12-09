@@ -392,6 +392,31 @@ describe( '<SiteAIToolsRead>', () => {
 		expect( screen.getByRole( 'checkbox', { name: 'List posts' } ) ).toBeChecked();
 	} );
 
+	test.each( [
+		{ readIntent: undefined, groupOn: true },
+		{ readIntent: false, groupOn: false },
+	] )(
+		'unsaved site-published abilities on a site with MCP switched on are on unless the account turned Read off (read: $readIntent)',
+		( { readIntent, groupOn } ) => {
+			seed();
+			const key = userSettingsQuery().queryKey;
+			const settings = queryClient.getQueryData( key ) as unknown as {
+				mcp_abilities: Record< string, unknown >;
+			};
+			queryClient.setQueryData( key, {
+				mcp_abilities: {
+					...settings.mcp_abilities,
+					group_intents: readIntent === undefined ? {} : { read: readIntent },
+				},
+			} as unknown as UserSettings );
+			render( <SiteAIToolsRead siteSlug={ JETPACK_SITE.slug } />, { queryClient } );
+
+			const group = screen.getByRole( 'group', { name: 'Jetpack Forms' } );
+			const toggle = within( group ).getByRole( 'checkbox', { name: 'Enable all' } );
+			expect( toggle ).toHaveProperty( 'checked', groupOn );
+		}
+	);
+
 	const firstSave = async ( expectedAbilities: Record< string, boolean > ) => {
 		const user = userEvent.setup();
 		render( <SiteAIToolsRead siteSlug={ JETPACK_SITE.slug } />, { queryClient } );

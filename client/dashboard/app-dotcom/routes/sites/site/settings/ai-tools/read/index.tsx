@@ -24,6 +24,7 @@ import {
 	getAccountMcpAbilities,
 	getEnabledSiteIds,
 	getGroupDescriptors,
+	getGroupIntents,
 	getSiteContextToolIds,
 	getSiteGrantedReads,
 	getSiteMcpAbilities,
@@ -151,9 +152,11 @@ export default function SiteAIToolsRead( { siteSlug }: { siteSlug: string } ) {
 
 	// Site-published abilities with no saved choice follow the user's MCP access:
 	// on when MCP is on for this site and every tool of this category is enabled,
-	// leaving out opt-in tools.
+	// leaving out opt-in tools. The server refuses them when the account turned Read off.
 	const remoteDefaultEnabled =
-		getSiteLevelEnabled( userSettings || {}, site.ID ) && allOrdinaryEnabled;
+		getSiteLevelEnabled( userSettings || {}, site.ID ) &&
+		getGroupIntents( userSettings || {} ).read !== false &&
+		allOrdinaryEnabled;
 
 	const pageAllEnabled =
 		allOrdinaryEnabled &&
