@@ -4,7 +4,6 @@ import { useState } from 'react';
 import { PageHeader } from '../../../components/page-header';
 import PageLayout from '../../../components/page-layout';
 import { OfferCard } from '../../../offers/components/offer-card';
-import { OffersEmailOptIn } from '../../../offers/components/offers-email-opt-in';
 import { getCategoryLabels, getOffers } from '../../../offers/data';
 import { useOffersPrototype } from '../../../offers/store';
 import type { OfferCategory } from '../../../offers/types';
@@ -29,12 +28,7 @@ function Offers() {
 			header={
 				<PageHeader
 					title={ __( 'Offers' ) }
-					description={
-						<>
-							{ __( 'Every discount and promotion available to you, in one place.' ) }
-							<OffersEmailOptIn />
-						</>
-					}
+					description={ __( 'Every discount and promotion available to you, in one place.' ) }
 				/>
 			}
 		>
