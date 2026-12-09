@@ -43,7 +43,7 @@ To ensure you have the required files, you need to build or run a development en
 3. Use source code references from `public/calypso-strings.pot` together with `public/chunks-map.json` to map the original strings that are included in a chunk. Then use original strings map to build translation chunks for each downloaded language.
 4. For each downloaded language, build a language manifest file that includes the locale data and a set of all translated chunks.
 
-Translation chunks and language manifest files are built as JSON, intended to be used when fetching in runtime, and JS, when loaded as script tag on the page.
+Translation chunks and language manifest files are built as JSON, intended to be used when fetching in runtime. Language manifest files are also built as JS, when loaded as script tag on the page; Calypso's server builds the JS form of a translation chunk from its JSON file on request.
 
 ## Using translation chunks
 
