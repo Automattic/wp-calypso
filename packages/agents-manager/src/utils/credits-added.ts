@@ -1,5 +1,5 @@
 import { _n, sprintf } from '@wordpress/i18n';
-import { isCreditAmount } from './live-credits';
+import { parseCreditSnapshot } from './live-credits';
 import type { NoticeConfig } from '@automattic/agenttic-ui';
 
 /** How long the confirmation shows after a top-up appears in the balance. */
@@ -16,13 +16,12 @@ export function getCreditsAdded( previous?: number, purchased?: number ): number
 		: undefined;
 }
 
-/** The top-up credits bought so far in a raw balance, or undefined when it doesn't say or the parser would reject it. */
-export function getTopUpCreditsPurchased( snapshot: unknown ): number | undefined {
-	const purchased =
-		snapshot && typeof snapshot === 'object'
-			? ( snapshot as { top_up_credits_purchased?: unknown } ).top_up_credits_purchased
-			: undefined;
-	return isCreditAmount( purchased ) ? purchased : undefined;
+/**
+ * The top-up credits bought so far in a raw balance, read through the balance parser as the chat
+ * reads it. Undefined when the balance doesn't say, or the parser drops the balance or its top-ups.
+ */
+export function getTopUpCreditsPurchased( snapshot: unknown, siteId: number ): number | undefined {
+	return parseCreditSnapshot( snapshot, siteId )?.top_up_credits_purchased ?? undefined;
 }
 
 /** The confirmation after a top-up, as the chat and Image Studio show it. */

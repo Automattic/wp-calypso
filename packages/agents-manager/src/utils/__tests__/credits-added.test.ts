@@ -16,21 +16,46 @@ describe( 'getCreditsAdded', () => {
 } );
 
 describe( 'getTopUpCreditsPurchased', () => {
-	it( 'reads the total from a raw balance', () => {
-		expect( getTopUpCreditsPurchased( { top_up_credits_purchased: 100_000 } ) ).toBe( 100_000 );
+	const SITE_ID = 123;
+	/** A Business site with 0 plan credits and 25,000 of 100,000 top-up credits left. */
+	const balance = ( overrides: Record< string, unknown > = {} ) => ( {
+		schema_version: 1,
+		policy_id: 'wpcom-site-plan-period-v1',
+		cost_version: 'provider-cost-v1',
+		accounting_mode: 'provider_cost',
+		reason: 'wpcom_site_plan',
+		eligible: true,
+		preview: true,
+		enforcement: 'site_allowance',
+		blog_id: SITE_ID,
+		plan_tier: 'business',
+		credits_limit: 100_000,
+		credits_used: 100_000,
+		credits_remaining: 0,
+		credits_available: 25_000,
+		exhausted: false,
+		blocked: false,
+		resets_at: '2026-11-01T00:00:00Z',
+		top_up_credits_purchased: 100_000,
+		top_up_credits_used: 75_000,
+		top_up_credits_remaining: 25_000,
+		...overrides,
+	} );
+
+	it( 'reads the total from a balance the parser accepts', () => {
+		expect( getTopUpCreditsPurchased( balance(), SITE_ID ) ).toBe( 100_000 );
 	} );
 
 	it.each( [
-		null,
-		'text',
-		{},
-		{ top_up_credits_purchased: null },
-		{ top_up_credits_purchased: '5' },
-		{ top_up_credits_purchased: 1.5 },
-		{ top_up_credits_purchased: -1 },
-		{ top_up_credits_purchased: Number.MAX_SAFE_INTEGER + 2 },
-	] )( 'is undefined when the balance does not say: %j', ( snapshot ) => {
-		expect( getTopUpCreditsPurchased( snapshot ) ).toBeUndefined();
+		[ 'no balance', null ],
+		[ 'another site’s balance', balance( { blog_id: 456 } ) ],
+		[ 'no total', balance( { top_up_credits_purchased: null } ) ],
+		[ 'a fraction', balance( { top_up_credits_purchased: 1.5 } ) ],
+		[ 'a negative total', balance( { top_up_credits_purchased: -1 } ) ],
+		[ 'an unsafe integer', balance( { top_up_credits_purchased: Number.MAX_SAFE_INTEGER + 2 } ) ],
+		[ 'top-ups that don’t add up', balance( { top_up_credits_remaining: 30_000 } ) ],
+	] )( 'is undefined for %s', ( _, snapshot ) => {
+		expect( getTopUpCreditsPurchased( snapshot, SITE_ID ) ).toBeUndefined();
 	} );
 } );
 

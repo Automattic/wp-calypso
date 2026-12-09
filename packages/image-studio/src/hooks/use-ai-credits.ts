@@ -304,7 +304,7 @@ export function useAiCredits( {
 				}
 				shown.current = { level, trigger };
 			}
-			const purchased = getTopUpCreditsPurchased( snapshot ) ?? lastTopUpsPurchased.current;
+			const purchased = getTopUpCreditsPurchased( snapshot, blogId ) ?? lastTopUpsPurchased.current;
 			const added = getCreditsAdded( lastTopUpsPurchased.current, purchased );
 			if ( added ) {
 				setCreditsAdded( { amount: added } );

@@ -675,6 +675,20 @@ describe( 'useAiCredits', () => {
 			expect( result.current.announcement ).toBeUndefined();
 		} );
 
+		it( 'ignores a rise in top-ups that don’t add up, as the balance parser drops them', async () => {
+			respondWith( { ai_credits: withBought( 100_000, 25_000 ), ...PLAN_BUYER } );
+			const { result } = renderCredits();
+			await waitFor( () => expect( result.current.meter?.status ).toBeDefined() );
+
+			act( () => {
+				result.current.onTaskUpdate(
+					finalUpdate( { ...withBought( 200_000, 125_000 ), top_up_credits_remaining: 1 } )
+				);
+			} );
+			expect( result.current.notice ).toBeUndefined();
+			expect( result.current.announcement ).toBeUndefined();
+		} );
+
 		it( 'gives way to the low notice when the balance is still low', async () => {
 			respondWith( { ai_credits: withBought( 100_000, 1_000 ), ...PLAN_BUYER } );
 			const { result } = renderCredits();
@@ -1590,7 +1604,11 @@ describe( 'useAiCredits', () => {
 
 		it( 'shows credits bought in checkout’s tab once the page has focus again', async () => {
 			respondWith( {
-				ai_credits: planSnapshot( 0, { plan_tier: 'business', top_up_credits_purchased: 0 } ),
+				ai_credits: {
+					...withPacks( 0, 0 ),
+					top_up_credits_purchased: 0,
+					top_up_credits_used: 0,
+				},
 				...PLAN_BUYER,
 			} );
 			const { result } = renderCredits();
