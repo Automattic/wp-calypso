@@ -53,25 +53,27 @@ export default function Notifications() {
 	return (
 		<PageLayout size="large">
 			<div className="dashboard-notifications-page">
-				<Notice
-					title={ __( 'This page is a work in progress' ) }
-					actions={
-						<NoticeActionLink
-							href={ FEEDBACK_URL }
-							openInNewTab
-							rel="noopener noreferrer"
-							onClick={ () =>
-								recordTracksEvent( 'calypso_dashboard_notifications_inbox_feedback_click' )
-							}
-						>
-							{ __( 'Leave feedback' ) }
-						</NoticeActionLink>
-					}
-				>
-					{ __(
-						'Some things are missing and others may change. Your feedback helps us shape it.'
-					) }
-				</Notice>
+				{ config.isEnabled( 'dashboard/notifications-feedback-notice' ) && (
+					<Notice
+						title={ __( 'This page is a work in progress' ) }
+						actions={
+							<NoticeActionLink
+								href={ FEEDBACK_URL }
+								openInNewTab
+								rel="noopener noreferrer"
+								onClick={ () =>
+									recordTracksEvent( 'calypso_dashboard_notifications_inbox_feedback_click' )
+								}
+							>
+								{ __( 'Leave feedback' ) }
+							</NoticeActionLink>
+						}
+					>
+						{ __(
+							'Some things are missing and others may change. Your feedback helps us shape it.'
+						) }
+					</Notice>
+				) }
 				<div className="dashboard-notifications-page__inbox">
 					<Suspense fallback={ null }>
 						<NotificationsInbox
