@@ -1,3 +1,4 @@
+import { isWriteTool } from './categories';
 import { requiresOptIn } from './group-intents';
 
 /**
@@ -243,7 +244,7 @@ export function isSiteMcpToolEnabled(
 	if ( hasSiteAbilityOverrides ) {
 		return tool.enabled;
 	}
-	if ( siteGrantsReads && tool.readonly !== false && ! requiresOptIn( tool ) ) {
+	if ( siteGrantsReads && ! isWriteTool( tool ) && ! requiresOptIn( tool ) ) {
 		return true;
 	}
 	return defaultEnabled && tool.enabled;
@@ -264,8 +265,7 @@ export function getSiteGrantedReads( tools, hasSiteAbilityOverrides, siteGrantsR
 	return Object.fromEntries(
 		Object.entries( tools )
 			.filter(
-				( [ , tool ] ) =>
-					tool.visible !== false && tool.readonly !== false && ! requiresOptIn( tool )
+				( [ , tool ] ) => tool.visible !== false && ! isWriteTool( tool ) && ! requiresOptIn( tool )
 			)
 			.map( ( [ id ] ) => [ id, true ] )
 	);

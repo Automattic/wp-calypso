@@ -73,6 +73,7 @@ describe( 'client/me/mcp/utils', () => {
 		const read = ( enabled ) => ( { enabled, readonly: true } );
 		const write = ( enabled ) => ( { enabled, readonly: false } );
 		const optIn = ( enabled ) => ( { enabled, readonly: true, requires_opt_in: true } );
+		const oldShapeWrite = { enabled: false, annotations: { readonly: false } };
 
 		it.each( [
 			[ 'follows the account when the account tool is off', write( false ), true, false, false ],
@@ -80,6 +81,7 @@ describe( 'client/me/mcp/utils', () => {
 			[ 'is off when sites are off by default', write( true ), false, false, false ],
 			[ 'shows a read tool on when the site grants reads', read( false ), false, true, true ],
 			[ 'never grants a write tool', write( false ), true, true, false ],
+			[ 'never grants a write tool in the old shape', oldShapeWrite, true, true, false ],
 			[ 'keeps an opt-in tool off when the account has it off', optIn( false ), true, true, false ],
 			[ 'keeps an opt-in tool on when the account has it on', optIn( true ), true, true, true ],
 		] )(
@@ -100,6 +102,7 @@ describe( 'client/me/mcp/utils', () => {
 		const tools = {
 			read: { enabled: false, readonly: true },
 			write: { enabled: false, readonly: false },
+			'old-shape-write': { enabled: false, annotations: { readonly: false } },
 			'opt-in': { enabled: false, readonly: true, requires_opt_in: true },
 			hidden: { enabled: false, readonly: true, visible: false },
 		};
