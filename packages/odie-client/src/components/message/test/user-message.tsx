@@ -154,7 +154,9 @@ describe( 'Images in messages', () => {
 		renderMessage( { content, role: 'bot', type: 'message' } );
 
 		expect( screen.getAllByRole( 'link' ) ).toHaveLength( 1 );
-		expect( screen.getByRole( 'link', { name: '[Image: x]' } ) ).toHaveAttribute( 'href', href );
+		const link = screen.getByRole( 'link', { name: '[Image: x]' } );
+		expect( link ).toHaveAttribute( 'href', href );
+		expect( link ).toHaveAttribute( 'target', '_blank' );
 		expect( screen.queryByRole( 'img' ) ).not.toBeInTheDocument();
 	} );
 

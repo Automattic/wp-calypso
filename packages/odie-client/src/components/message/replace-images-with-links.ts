@@ -14,13 +14,13 @@ type HastNode = {
  * the label alone, because a link can't contain another link.
  */
 export const replaceImagesWithLinks = () => ( tree: HastNode ) => {
-	const visit = ( node: HastNode, isInsideLink: boolean ) => {
+	const visit = ( node: HastNode, link: HastNode | undefined ) => {
 		if ( ! node.children ) {
 			return;
 		}
 		node.children = node.children.map( ( child ) => {
 			if ( child.type !== 'element' || child.tagName !== 'img' ) {
-				visit( child, isInsideLink || child.tagName === 'a' );
+				visit( child, child.tagName === 'a' ? child : link );
 				return child;
 			}
 
@@ -34,9 +34,14 @@ export const replaceImagesWithLinks = () => ( tree: HastNode ) => {
 								__( '[Image: %s]', __i18n_text_domain__ ),
 								alt
 							)
-						: __( '[Image]', __i18n_text_domain__ ),
+						: /* translators: Stands in for an image that has no description. The text links to the image. */
+							__( '[Image]', __i18n_text_domain__ ),
 			};
-			if ( isInsideLink || typeof src !== 'string' || ! src ) {
+			if ( link ) {
+				link.properties = { ...link.properties, target: '_blank' };
+				return label;
+			}
+			if ( typeof src !== 'string' || ! src ) {
 				return label;
 			}
 			return {
@@ -47,5 +52,5 @@ export const replaceImagesWithLinks = () => ( tree: HastNode ) => {
 			};
 		} );
 	};
-	visit( tree, false );
+	visit( tree, undefined );
 };
