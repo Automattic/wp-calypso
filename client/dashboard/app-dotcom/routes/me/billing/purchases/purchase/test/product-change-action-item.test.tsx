@@ -3,6 +3,7 @@
  */
 
 import { screen } from '@testing-library/react';
+import nock from 'nock';
 import { render } from '../../../../../../../test-utils';
 import { ProductChangeActionItem } from '../index';
 import type { Purchase } from '@automattic/api-core';
@@ -29,6 +30,14 @@ function makePlan( overrides: Partial< Purchase > = {} ): Purchase {
 }
 
 describe( '<ProductChangeActionItem />', () => {
+	beforeEach( () => {
+		nock( 'https://public-api.wordpress.com' )
+			.persist()
+			.get( '/rest/v1.1/products/' )
+			.query( true )
+			.reply( 200, {} );
+	} );
+
 	test( 'offers to change plan when the plan can be downgraded', () => {
 		render(
 			<ProductChangeActionItem purchase={ makePlan( { is_plan_type_downgradable: true } ) } />
