@@ -22,7 +22,7 @@ class WPNotificationsAPI extends EventEmitter {
 
 		this.pingTimeout = setTimeout( () => {
 			log.info( 'Websocket heartbeat timed out, attempting to reconnect...' );
-			this.connect();
+			this.reconnect();
 			// heartbeat timeout: server ping interval + conservative assumption of latency.
 		}, pingMs + 1000 );
 	}
@@ -55,12 +55,13 @@ class WPNotificationsAPI extends EventEmitter {
 
 		ws.on( 'open', () => {
 			log.info( 'Websocket connected' );
-			this.retryMs = minRetryMs;
 			this.heartbeat();
 		} );
 
 		ws.on( 'ping', () => {
 			log.debug( 'Websocket ping' );
+			// A ping, unlike `open`, shows the server kept the connection.
+			this.retryMs = minRetryMs;
 			this.heartbeat();
 		} );
 
@@ -70,10 +71,7 @@ class WPNotificationsAPI extends EventEmitter {
 			// The server closes the socket from time to time. A socket the app closed itself is no longer current.
 			if ( this.ws === ws ) {
 				log.info( `Reconnecting websocket in ${ this.retryMs }ms` );
-				this.retryTimeout = setTimeout(
-					() => this.connect().catch( ( e ) => log.error( 'Failed to reconnect websocket: ', e ) ),
-					this.retryMs
-				);
+				this.retryTimeout = setTimeout( () => this.reconnect(), this.retryMs );
 				this.retryMs = Math.min( this.retryMs * 2, maxRetryMs );
 			}
 		} );
@@ -99,6 +97,10 @@ class WPNotificationsAPI extends EventEmitter {
 				log.error( `Failed to fetch note with id: ${ noteId }: `, e );
 			}
 		} );
+	}
+
+	reconnect() {
+		this.connect().catch( ( e ) => log.error( 'Failed to reconnect websocket: ', e ) );
 	}
 
 	async markNoteAsRead( noteId, callback ) {
