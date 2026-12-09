@@ -75,9 +75,7 @@ describe( '<PurchaseExpiryStatus>', () => {
 		const user = userEvent.setup();
 		const { recordTracksEvent } = render( <PurchaseExpiryStatus purchase={ createPurchase() } /> );
 
-		const link = screen.getByRole( 'link' );
-		link.addEventListener( 'click', ( event ) => event.preventDefault() );
-		await user.click( link );
+		await user.click( screen.getByRole( 'link' ) );
 
 		expect( recordTracksEvent ).toHaveBeenCalledWith( 'calypso_purchases_renew_now_click', {
 			product_slug: 'business-bundle',

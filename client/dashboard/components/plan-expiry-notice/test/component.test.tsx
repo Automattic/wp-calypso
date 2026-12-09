@@ -80,9 +80,7 @@ test( 'a re-render with an equal but new eventProperties object does not re-fire
 
 test( 'clicks name the cta beside the action', async () => {
 	const { recordTracksEvent } = renderNotice();
-	const link = screen.getByRole( 'link', { name: 'Renew now' } );
-	link.addEventListener( 'click', ( event ) => event.preventDefault() );
-	await userEvent.click( link );
+	await userEvent.click( screen.getByRole( 'link', { name: 'Renew now' } ) );
 	expect( recordTracksEvent ).toHaveBeenCalledWith(
 		'calypso_purchases_plan_expiry_notice_click',
 		expect.objectContaining( { action: 'renew', cta: 'primary' } )

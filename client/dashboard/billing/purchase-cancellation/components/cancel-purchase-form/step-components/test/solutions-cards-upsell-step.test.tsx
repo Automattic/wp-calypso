@@ -361,8 +361,9 @@ describe( '<SolutionsCardsUpsellStep />', () => {
 				'https://savvycal.com/CustomerExperience/WordPress-Onboarding'
 			);
 
-			const windowClick = vi.fn( ( event: MouseEvent ) => event.defaultPrevented );
-			window.addEventListener( 'click', windowClick, { once: true } );
+			// The test setup prevents the default of every link click on the window, so check before that.
+			const documentClick = vi.fn( ( event: MouseEvent ) => event.defaultPrevented );
+			document.addEventListener( 'click', documentClick, { once: true } );
 			await user.click( link );
 
 			expect( open ).toHaveBeenCalledWith(
@@ -370,7 +371,7 @@ describe( '<SolutionsCardsUpsellStep />', () => {
 				'_blank'
 			);
 			// This tab stays on the cancel flow.
-			expect( windowClick ).toHaveReturnedWith( true );
+			expect( documentClick ).toHaveReturnedWith( true );
 			expect( recordEvent ).toHaveBeenCalledWith( 'calypso_cancellation_solution_card_click', {
 				solution_id: 'book-expert-session',
 				cancellation_reason: 'inadequateOnboarding',

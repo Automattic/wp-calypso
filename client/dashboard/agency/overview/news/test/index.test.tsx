@@ -117,9 +117,7 @@ describe( '<NewsCard>', () => {
 		// The row and its chevron are both toggles named after the headline; click the row.
 		const [ row ] = await screen.findAllByRole( 'button', { name: /Free Pressable\shosting/ } );
 		await user.click( row );
-		const link = screen.getByRole( 'link', { name: 'View promo details' } );
-		link.addEventListener( 'click', ( event ) => event.preventDefault() );
-		await user.click( link );
+		await user.click( screen.getByRole( 'link', { name: 'View promo details' } ) );
 
 		expect( recordTracksEvent ).toHaveBeenCalledWith( 'calypso_a4a_overview_news_item_open', {
 			placement: 'overview',

@@ -140,7 +140,6 @@ describe( 'DomainOverviewSettings', () => {
 			expect( searchParams.get( 'dashboard' ) ).toBeTruthy();
 			expect( searchParams.get( 'back_to' ) ).toBeTruthy();
 
-			row.addEventListener( 'click', ( event ) => event.preventDefault() );
 			await userEvent.click( row );
 
 			expect( recordTracksEvent ).toHaveBeenCalledWith(

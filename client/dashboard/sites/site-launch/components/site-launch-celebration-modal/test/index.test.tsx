@@ -284,9 +284,7 @@ describe( '<SiteLaunchCelebrationModal>', () => {
 			} as Partial< Site > );
 			const { recordTracksEvent } = render( <SiteLaunchCelebrationModal site={ mockSite } /> );
 
-			const link = await screen.findByRole( 'link', { name: 'Get your domain' } );
-			link.addEventListener( 'click', ( event ) => event.preventDefault() );
-			await user.click( link );
+			await user.click( await screen.findByRole( 'link', { name: 'Get your domain' } ) );
 
 			expect( recordTracksEvent ).toHaveBeenCalledWith(
 				'calypso_launchpad_celebration_modal_upsell_clicked',

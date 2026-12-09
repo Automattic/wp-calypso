@@ -122,6 +122,18 @@ if ( isJsdom ) {
 	window.scrollTo = function () {};
 }
 
+// jsdom logs an error when a link is clicked, because it can't really navigate. Yes, we know, so
+// prevent that log. Listen on the window, after React's handlers, because some of them, such as
+// TanStack Router's, ignore a click whose default is already prevented.
+if ( isJsdom ) {
+	window.addEventListener( 'click', ( event ) => {
+		const link = event.target instanceof Element && event.target.closest( 'a[href]' );
+		if ( link && ! link.getAttribute( 'href' )?.startsWith( '#' ) ) {
+			event.preventDefault();
+		}
+	} );
+}
+
 // @wordpress/dataviews' infinite-scroll hook needs IntersectionObserver, which jsdom lacks.
 testGlobals.IntersectionObserver = class IntersectionObserver {
 	root = null;

@@ -507,7 +507,6 @@ describe( '<SiteOverview>', () => {
 				const connect = await screen.findByRole( 'link', {
 					name: 'Connect busybearscleaning.com',
 				} );
-				connect.addEventListener( 'click', ( event ) => event.preventDefault() );
 				await userEvent.click( connect );
 				expect( recordTracksEvent ).toHaveBeenCalledWith(
 					'calypso_dashboard_static_site_import_ready_notice_click',
