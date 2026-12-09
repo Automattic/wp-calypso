@@ -260,7 +260,7 @@ const webpackConfig = {
 			// extraction lists `wp-date`; it reads `window.wp.date`, which Calypso never sets.
 			// Bundling the import would add moment and moment-timezone to every entry.
 			{
-				test: /[\\/]node_modules[\\/]@automattic[\\/]number-formatters[\\/]/,
+				include: findPackage( '@automattic/number-formatters' ),
 				resolve: { alias: { '@wordpress/date': false } },
 			},
 			TranspileConfig.loader( {
