@@ -7,14 +7,10 @@ import {
 } from '@automattic/api-queries';
 import { formatNumber } from '@automattic/number-formatters';
 import { useQuery } from '@tanstack/react-query';
-import { Link } from '@tanstack/react-router';
-import {
-	__experimentalHStack as HStack,
-	__experimentalVStack as VStack,
-} from '@wordpress/components';
+import { __experimentalVStack as VStack } from '@wordpress/components';
 import { useResizeObserver } from '@wordpress/compose';
 import { __ } from '@wordpress/i18n';
-import { Badge, Link as UILink } from '@wordpress/ui';
+import { Link as UILink } from '@wordpress/ui';
 import { useInView } from 'react-intersection-observer';
 import { useAnalytics } from '../../app/analytics';
 import ComponentViewTracker from '../../components/component-view-tracker';
@@ -22,16 +18,12 @@ import SiteIcon from '../../components/site-icon';
 import { Text } from '../../components/text';
 import { TextBlur } from '../../components/text-blur';
 import TimeSince from '../../components/time-since';
-import { isDashboardBackport } from '../../utils/is-dashboard-backport';
 import { wpcomLink } from '../../utils/link';
-import { getSiteBadge } from '../../utils/site-badge';
 import { hasHostingFeature, hasJetpackModule } from '../../utils/site-features';
-import { canManageSite } from '../../utils/site-permissions';
 import { useAiLaunchpad } from '../hooks/use-ai-launchpad';
 import SitePreview from '../site-preview/components/site-preview';
 import { getStorageUsagePercent } from '../storage/utils';
 import { getVisibilityLabels } from '../visibility/utils';
-import { addTransientViewPropertiesToQueryParams } from './dashboard-v1-sync';
 import {
 	PlanAwaitingCheckout,
 	PlanPreview,
@@ -39,143 +31,11 @@ import {
 	useSiteIsPreview,
 } from './plan-awaiting-checkout';
 import { PlanExpiryStatus } from './plan-expiry-status';
-import { useIsSiteUnreachable } from './site-unreachable-status';
-import type { SiteBadge, SiteBlockingStatus, SiteVisibility } from '../../types';
+import type { SiteBlockingStatus, SiteVisibility } from '../../types';
 import type { Site, WowFunnelPendingSite } from '@automattic/api-core';
-import type { ComponentProps } from 'react';
 
 export function IneligibleIndicator() {
 	return <Text color="#CCCCCC">-</Text>;
-}
-
-function getSiteManagementUrl( site: Site ) {
-	if ( canManageSite( site ) ) {
-		const path = `/sites/${ site.slug }`;
-
-		if ( isDashboardBackport() ) {
-			return addTransientViewPropertiesToQueryParams( path );
-		}
-
-		return path;
-	}
-	return site.options?.admin_url;
-}
-
-export const titleFieldTextOverflowStyles = {
-	overflowX: 'hidden',
-	textOverflow: 'ellipsis',
-	whiteSpace: 'nowrap',
-} as const;
-
-export function SiteLink( {
-	site,
-	expanded,
-	...props
-}: ComponentProps< typeof Link > & { site: Site; expanded?: boolean } ) {
-	return (
-		<Link
-			{ ...props }
-			to={ getSiteManagementUrl( site ) }
-			disabled={ site.is_deleted }
-			style={ {
-				width: expanded ? '100%' : 'auto',
-				minWidth: 'unset',
-				textDecoration: 'none',
-				...props.style,
-			} }
-		/>
-	);
-}
-
-export function Name( { site, value }: { site: Site; value: string } ) {
-	const { ref, inView } = useInView( { triggerOnce: true, fallbackInView: true } );
-	const isUnreachable = useIsSiteUnreachable( site, inView );
-
-	return (
-		<div ref={ ref }>
-			<NameRenderer
-				badges={ [ getSiteBadge( site ), isUnreachable ? 'unreachable' : null ] }
-				muted={ site.is_deleted }
-				value={ value }
-			/>
-		</div>
-	);
-}
-
-export function NameRenderer( {
-	badges,
-	muted,
-	value,
-}: {
-	badges: SiteBadge[];
-	muted: boolean;
-	value: string;
-} ) {
-	const renderBadge = ( badge: SiteBadge ) => {
-		switch ( badge ) {
-			case 'redirect':
-				return <Badge intent="draft">{ __( 'Redirect' ) }</Badge>;
-			case 'staging':
-				return <Badge intent="draft">{ __( 'Staging' ) }</Badge>;
-			case 'trial':
-				return <Badge intent="draft">{ __( 'Trial' ) }</Badge>;
-			case 'p2':
-				return <Badge intent="draft">{ __( 'P2' ) }</Badge>;
-			case 'deleted':
-				return <Badge intent="high">{ __( 'Deleted' ) }</Badge>;
-			case 'difm_lite_in_progress':
-				return <Badge intent="draft">{ __( 'Express service' ) }</Badge>;
-			case 'migration_pending':
-				return <Badge intent="low">{ __( 'Migration pending' ) }</Badge>;
-			case 'migration_started':
-				return <Badge intent="informational">{ __( 'Migration started' ) }</Badge>;
-			case 'unreachable':
-				return <Badge intent="high">{ __( 'Unreachable' ) }</Badge>;
-			default:
-				return null;
-		}
-	};
-
-	return (
-		<HStack justify="flex-start" alignment="center" spacing={ 1 }>
-			{ muted ? (
-				<Text variant="muted">{ value }</Text>
-			) : (
-				<span style={ titleFieldTextOverflowStyles }>{ value }</span>
-			) }
-			{ badges.map(
-				( badge ) =>
-					badge && (
-						<span key={ badge } style={ { flexShrink: 0 } }>
-							{ renderBadge( badge ) }
-						</span>
-					)
-			) }
-		</HStack>
-	);
-}
-
-export function URL( { site, value }: { site: Site; value: string } ) {
-	return site.is_deleted ? (
-		<Text variant="muted">{ value }</Text>
-	) : (
-		<UILink
-			openInNewTab
-			className="dataviews-url-field"
-			style={ titleFieldTextOverflowStyles }
-			href={ site.URL }
-		>
-			{ value }
-		</UILink>
-	);
-}
-
-export function SiteIconLink( props: ComponentProps< typeof SiteIcon > ) {
-	return (
-		<SiteLink site={ props.site } style={ { flexShrink: 0 } }>
-			<SiteIcon { ...props } />
-		</SiteLink>
-	);
 }
 
 export function Preview( { site }: { site: Site } ) {

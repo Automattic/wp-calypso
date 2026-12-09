@@ -20,7 +20,9 @@ import {
 import { __, sprintf } from '@wordpress/i18n';
 import { link, linkOff, trash } from '@wordpress/icons';
 import { Dispatch, SetStateAction, useCallback, useMemo, useState } from 'react';
-import { Name, SiteLink, URL } from '../../../../sites/site-fields';
+import { SiteLink } from '../../../../components/site-link';
+import { Name } from '../../../../components/site-name';
+import { URL } from '../../../../components/site-url';
 import { getSiteDisplayName } from '../../../../utils/site-name';
 import { getSiteDisplayUrl } from '../../../../utils/site-url';
 import { SiteWithPluginData } from '../../../hooks/use-plugin';
