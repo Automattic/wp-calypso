@@ -88,6 +88,7 @@ test( 'cancels setup only after explicit confirmation and refreshes the migratio
 	expect( cancel.isDone() ).toBe( false );
 	dialog = await openDialog();
 	const refresh = mockApi()
+		.persist()
 		.get( base + '/status' )
 		.query( true )
 		.reply( 503 );

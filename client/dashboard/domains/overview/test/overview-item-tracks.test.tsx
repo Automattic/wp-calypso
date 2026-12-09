@@ -1,8 +1,13 @@
 /**
  * @vitest-environment jsdom
  */
-import { DomainSubtype, type Domain } from '@automattic/api-core';
-import { domainQuery, mailboxAccountsQuery, siteByIdQuery } from '@automattic/api-queries';
+import { DomainSubtype, type Domain, type Purchase } from '@automattic/api-core';
+import {
+	domainQuery,
+	mailboxAccountsQuery,
+	purchaseQuery,
+	siteByIdQuery,
+} from '@automattic/api-queries';
 import { QueryClient } from '@tanstack/react-query';
 import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -43,6 +48,7 @@ function renderSeeded( ui: React.ReactElement ) {
 		site_migration: {},
 	} as never );
 	queryClient.setQueryData( mailboxAccountsQuery( domain.blog_id, domain.domain ).queryKey, [] );
+	queryClient.setQueryData( purchaseQuery( 456 ).queryKey, { ID: 456 } as Purchase );
 	return render( ui, { queryClient } );
 }
 

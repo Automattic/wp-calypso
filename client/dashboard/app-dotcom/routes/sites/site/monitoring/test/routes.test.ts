@@ -4,6 +4,7 @@
 
 import { HostingFeatures } from '@automattic/api-core';
 import { screen } from '@testing-library/react';
+import nock from 'nock';
 import {
 	mockPreferences,
 	mockSite,
@@ -19,6 +20,11 @@ describe( '/sites/$siteSlug/monitoring', () => {
 	beforeEach( () => {
 		mockPreferences();
 		mockSiteSettings();
+		nock( 'https://public-api.wordpress.com' )
+			.persist()
+			.get( `/wpcom/v2/sites/${ testSite.ID }/hosting/metrics` )
+			.query( true )
+			.reply( 200, { data: { periods: [] } } );
 	} );
 
 	test( 'renders', async () => {

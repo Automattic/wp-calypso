@@ -6,8 +6,8 @@ import {
 	DIFM_OFFER_FORCED_ARM,
 	isEligibleForDifmOffer,
 	normalizeDifmOfferVariation,
-} from '../../../utils/difm-offer';
-import type { DifmOfferEligibilityInput, DifmOfferResult } from '../../../utils/difm-offer';
+} from '../utils';
+import type { DifmOfferEligibilityInput, DifmOfferResult } from '../utils';
 
 /**
  * Takes plain values rather than a site object so that callers holding either the

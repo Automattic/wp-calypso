@@ -28,11 +28,7 @@ function mockMediaStorage() {
 const mediaStorage = { max_storage_bytes: 1000, storage_used_bytes: 100 };
 
 describe( '<PlanCard>', () => {
-	test( 'links the plan and purchases to WordPress.com when the app has no billing routes', async () => {
-		const withoutBillingRoutes: AppConfig = {
-			...APP_CONTEXT_DEFAULT_CONFIG,
-			supports: { ...APP_CONTEXT_DEFAULT_CONFIG.supports, me: false },
-		};
+	beforeEach( () => {
 		nock( 'https://public-api.wordpress.com' )
 			.get( `/rest/v1.4/sites/${ site.ID }/plans` )
 			.query( true )
@@ -45,6 +41,17 @@ describe( '<PlanCard>', () => {
 			.get( '/rest/v1.2/upgrades' )
 			.query( { site: site.ID } )
 			.reply( 200, [ { ID: '456' } ] );
+		nock( 'https://public-api.wordpress.com' )
+			.get( `/wpcom/v2/sites/${ site.ID }/hosting/metrics` )
+			.query( true )
+			.reply( 200, { data: { periods: [] } } );
+	} );
+
+	test( 'links the plan and purchases to WordPress.com when the app has no billing routes', async () => {
+		const withoutBillingRoutes: AppConfig = {
+			...APP_CONTEXT_DEFAULT_CONFIG,
+			supports: { ...APP_CONTEXT_DEFAULT_CONFIG.supports, me: false },
+		};
 		mockMediaStorage().reply( 200, mediaStorage );
 
 		render( <PlanCard site={ site } />, { config: withoutBillingRoutes } );

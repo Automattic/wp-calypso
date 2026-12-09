@@ -4,7 +4,7 @@
 import { screen, waitFor } from '@testing-library/react';
 import nock from 'nock';
 import {
-	mockMediaStorage,
+	mockSiteOverview,
 	mockPreferences,
 	mockSite,
 	renderRoute,
@@ -54,7 +54,7 @@ describe( '/sites/$siteSlug/trial-ended', () => {
 	} );
 
 	test( 'redirects to /sites/$siteSlug when the site’s trial hasn’t ended', async () => {
-		mockMediaStorage();
+		mockSiteOverview();
 		mockSite();
 
 		const { router } = renderRoute( `/sites/${ testSite.slug }/trial-ended` );

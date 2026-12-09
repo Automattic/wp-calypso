@@ -1,6 +1,7 @@
 /** @vitest-environment jsdom */
 import { queryClient, sitesQuery, userSettingsQuery } from '@automattic/api-queries';
 import { screen } from '@testing-library/react';
+import nock from 'nock';
 import { vi } from 'vitest';
 import McpMcpSites from '..';
 import { render } from '../../../../../../../test-utils';
@@ -92,6 +93,11 @@ beforeEach( () => {
 		},
 		mutations: { retry: false },
 	} );
+	nock( 'https://public-api.wordpress.com' )
+		.persist()
+		.get( '/rest/v1.2/read/teams' )
+		.query( true )
+		.reply( 200, { number: 0, teams: [] } );
 } );
 
 describe( '<McpMcpSites> Manage link', () => {

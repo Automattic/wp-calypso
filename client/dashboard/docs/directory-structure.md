@@ -2,62 +2,58 @@
 
 ## Top Level
 
-- `app/`: the shell
-- `app-dotcom/`, `app-a4a/`: app config, and dotcom's screens
-- `sites/`, `domains/`, `emails/`, `account/`, `billing/`, `plugins/`, `agency/`, `agency-client/`: feature areas
-- `components/`, `hooks/`, `utils/`, `types/`, `images/`: shared code
-- `docs/`, `eslint-rules/`: documentation and lint rules
+- `app/`: the shell, with what every page needs and no area owns. Routes live in `app/router/` and lazy-load each screen.
+- `app-dotcom/`, `app-a4a/`: each app's config and the parts of the shell that differ between apps, so shared code reads a config property instead of checking which app it's in.
+- `sites/`, `domains/`, `emails/`, `account/`, `billing/`, `plugins/`, `agency/`, `agency-client/`: areas.
+- `components/`, `hooks/`, `utils/`, `types/`, `images/`: code shared across areas.
 
-`agency/` and `agency-client/` predate this structure and haven't been moved into it yet. Don't copy their layout.
+`agency/` and `agency-client/` predate this layout. Don't copy them.
 
-## App shell
+## Screens
 
-`app/` holds what every page needs and no single feature owns: routing, layout, auth, analytics, snackbars, the omnibar, the sidebars and similar services. It sits outside the feature areas so that all of them can use it without depending on each other.
+Dotcom's screens live in `app-dotcom/routes/`, in folders that follow the URL, with a route parameter's folder named for the thing it identifies. A route folder holds only:
 
-## App config and screens
-
-`app-dotcom/` and `app-a4a/` hold each app's config and the parts of the shell that differ between apps, such as A4A's omnibar and help center, so shared code can read a config property instead of checking which app it's in.
-
-`app-dotcom/routes/` holds dotcom's screens, in folders that follow the URL. A folder named after a route parameter uses the thing's name: `site/` for `$siteSlug`, `domain/` for `$domainName`. The screen for `/sites/$siteSlug/settings/php` is `app-dotcom/routes/sites/site/settings/php/index.tsx`. A route folder holds only:
-
-- `index.tsx`: the screen for the folder's URL
-- `layout.tsx`: the route's layout component, when it has one
-- `error.tsx`: the route's error component, when it has one
+- `index.tsx`: the screen
+- `layout.tsx`, `error.tsx`: the route's layout and error components, when it has them
 - `style.scss`: the screen's stylesheet, when only that screen uses it
 - `test/`: `index.test.tsx` for the screen and `routes.test.ts` for the route's wiring
 - the folders of the URLs below it
 
-Everything a screen is built from lives in a feature area. Routes still live in `app/router/`, which lazy-loads each screen.
+Everything else a screen uses lives in an area.
 
-## Feature areas
+## Areas
 
-A feature area groups code by what it's about, and holds no screens. Inside an area, group code into sub-features named for a concept, not for a URL or a menu. Settings is a menu, so each settings page is its own sub-feature: the PHP settings code is in `sites/php-version/`, not `sites/settings/php/`.
+Areas hold the building blocks screens are made of: one folder per feature, named for the concept rather than a URL or a menu.
 
-- **A concept with its own page** gets a sub-feature, even when its page's summary is the only code left in it, such as `sites/defensive-mode/components/defensive-mode-summary/`. A concept with several pages has one sub-feature: the Deployments page and the repositories settings are both in `sites/deployments/`.
-- **A single component with no page** that is the only code for its concept goes in the area's `components/`, such as `sites/components/email-block-notice/`, with any hook or util that only it uses in its `index.tsx`. When the concept gets a second component, hook or util, or a page, give it a sub-feature and move them all there.
+```text
+<area>/
+├── <feature>/
+│   ├── components/<component>/   index.tsx, style.scss, test/ and single-file helpers
+│   ├── hooks/                    one file per hook
+│   ├── dataviews/                one file per DataViews config, named for the list when there's more than one
+│   ├── utils.ts or utils/        one file per topic in utils/, not both
+│   └── types.ts, constants.ts
+└── components/, hooks/, …        what the area's features share, in the same layout
+```
 
-Keep it to two levels, area then sub-feature, so paths stay short and predictable. The deepest path is `sites/backups/components/backup-card/index.tsx`. A sub-feature has only the folders and files it needs, and an area has the same ones for what its sub-features share:
+A feature has only the parts it needs, and no other folders.
 
-- `components/`: one folder per component, holding its `index.tsx`, `style.scss`, `test/` and single-file helpers. No category folders such as `cards/`, `modals/` or `lib/`.
-- `hooks/`: one file per hook.
-- `dataviews/`: a list's DataViews config, such as its fields and its default view, one file each. When a sub-feature has more than one list, name the files for the list, such as `deployment-fields.tsx` and `repository-views.ts`.
-- `utils.ts`: its utils. When it grows into several large groups, split it into a `utils/` folder with one file per group, named for what the group is about, such as `sites/apm/utils/timeframe.ts`. Don't keep both.
-- `types.ts`, `constants.ts`: its types and constants.
+A concept that's only one component goes in the area's `components/` until it grows.
 
-When a folder passes about 30 entries, split the sub-feature into siblings.
+Put code at the narrowest scope that uses it, in the area that owns its data rather than the one that shows it.
 
-Put code at the narrowest scope that uses it (one sub-feature, then the area, then the shared top-level folders) and in the area that owns its data rather than the one whose page shows it.
+## Import order
 
-Imports go one way, down this list, so areas don't end up depending on each other in circles:
+Imports go down this list, never up. The `dashboard/import-order` lint rule enforces it.
 
 1. `app-a4a/`
 2. `app-dotcom/`
 3. `agency/`, `agency-client/`
 4. `plugins/`
-5. `billing/`
-6. `sites/`
+5. `sites/`
+6. `billing/`
 7. `domains/`, `emails/`
 8. `account/`
-9. `components/`, `hooks/`, `utils/`, `types/`
+9. `components/`, `hooks/`, `utils/`, `types/`, `images/`
 
-`app/` sits outside the list: everything may import its services, and only the shell files that put areas together, such as the sidebars and the omnibar, import areas back. A few imports still go up the list. Don't add more.
+Anything may import `app/`. In `app/`, only the shell files that put areas together import areas.

@@ -1,3 +1,4 @@
+import { isWpError } from '@automattic/api-core';
 import {
 	accountRecoveryQuery,
 	allowedPaymentMethodsQuery,
@@ -36,7 +37,7 @@ import {
 } from '@automattic/api-queries';
 import { isEnabled } from '@automattic/calypso-config';
 import { localizeUrl } from '@automattic/i18n-utils';
-import { createRoute, createLazyRoute, Outlet } from '@tanstack/react-router';
+import { createRoute, createLazyRoute, notFound, Outlet } from '@tanstack/react-router';
 import { __, _x } from '@wordpress/i18n';
 import { getAppSetupTitle, getSMSSetupTitle } from '../../account/two-step-auth/title';
 import { getMonetizeSubscriptionsPageTitle } from '../../billing/memberships/title';
@@ -222,8 +223,16 @@ export const receiptRoute = createRoute( {
 	} ),
 	getParentRoute: () => billingHistoryRoute,
 	loader: async ( { params: { receiptId } } ) => {
+		if ( ! /^[1-9]\d*$/.test( receiptId ) ) {
+			throw dashboardRedirect( { to: billingHistoryRoute.fullPath, replace: true } );
+		}
 		await Promise.all( [
-			queryClient.ensureQueryData( receiptQuery( parseInt( receiptId ) ) ),
+			queryClient.ensureQueryData( receiptQuery( parseInt( receiptId ) ) ).catch( ( error ) => {
+				if ( isWpError( error ) && error.statusCode === 404 ) {
+					throw notFound();
+				}
+				throw error;
+			} ),
 			queryClient.ensureQueryData( userReceiptsQuery() ),
 			queryClient.ensureQueryData( userTaxDetailsQuery() ),
 			queryClient.ensureQueryData( countryListQuery() ),

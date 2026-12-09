@@ -4,6 +4,7 @@ import { getSelectedSiteId } from 'calypso/state/ui/selectors';
 import { AGENCY_CHECKOUT_PATH } from './agency-checkout/lib/agency-checkout-params';
 import { useCalypsoCheckoutLeave } from './calypso-checkout-leave';
 import { useCalypsoCheckoutLogOut } from './calypso-checkout-log-out';
+import { useCalypsoCheckoutQuantityChange } from './calypso-checkout-quantity-change';
 import { getCalypsoCheckoutUrl, getCalypsoPendingPageOrigin } from './calypso-checkout-return-urls';
 import { useCalypsoCheckoutSignupFlow } from './calypso-checkout-signup-flow';
 import { CheckoutHostProvider } from './src/hooks/use-checkout-host';
@@ -74,6 +75,7 @@ export default function CalypsoCheckoutHostProvider( {
 	const logOut = useCalypsoCheckoutLogOut();
 	const { pathname } = window.location;
 	const sitelessCheckoutType = getSitelessCheckoutTypeFromPath( pathname );
+	const onQuantityChange = useCalypsoCheckoutQuantityChange( sitelessCheckoutType );
 	const hostProps: HostProps = {
 		cartKey,
 		siteId,
@@ -88,6 +90,7 @@ export default function CalypsoCheckoutHostProvider( {
 		pendingPageOrigin: getCalypsoPendingPageOrigin( sitelessCheckoutType ),
 		signupFlow,
 		logOut,
+		onQuantityChange,
 	};
 	if ( canLeave ) {
 		return (

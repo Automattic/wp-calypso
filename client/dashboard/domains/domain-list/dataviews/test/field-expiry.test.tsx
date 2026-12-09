@@ -3,6 +3,7 @@
  */
 import { DomainStatus, DomainSubtype } from '@automattic/api-core';
 import { screen } from '@testing-library/react';
+import nock from 'nock';
 import { render } from '../../../../test-utils';
 import { DomainExpiryField } from '../field-expiry';
 import type { DomainSummary } from '@automattic/api-core';
@@ -21,6 +22,14 @@ const getMockedDomain = ( customProps: Partial< DomainSummary > = {} ): DomainSu
 	} ) as DomainSummary;
 
 describe( '<DomainExpiryField>', () => {
+	beforeEach( () => {
+		nock( 'https://public-api.wordpress.com' )
+			.persist()
+			.get( '/rest/v1.2/upgrades' )
+			.query( true )
+			.reply( 200, [] );
+	} );
+
 	test( 'offers "Turn on auto-renew" for an active domain with auto-renew off', () => {
 		render(
 			<DomainExpiryField

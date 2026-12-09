@@ -18,12 +18,12 @@ import { PageHeader } from '../../../../components/page-header';
 import PageLayout from '../../../../components/page-layout';
 import RouterLinkButton from '../../../../components/router-link-button';
 import SiteIcon from '../../../../components/site-icon';
+import { SiteLink } from '../../../../components/site-link';
 import { useDeleteSchedules } from '../../../../plugins/scheduled-updates/hooks/use-delete-schedules';
 import { useScheduledUpdates } from '../../../../plugins/scheduled-updates/hooks/use-scheduled-updates';
 import { useToggleScheduleActive } from '../../../../plugins/scheduled-updates/hooks/use-toggle-schedule-active';
 import { ScheduledUpdateRow } from '../../../../plugins/scheduled-updates/types';
 import { prepareScheduleName } from '../../../../plugins/scheduled-updates/utils';
-import { SiteLink } from '../../../../sites/site-fields';
 import { formatDate } from '../../../../utils/datetime';
 
 // Create stable mapping for unique schedule names with invisible suffixes

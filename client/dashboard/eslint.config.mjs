@@ -4,7 +4,7 @@ import { defineConfig } from 'eslint/config';
 import jest from 'eslint-plugin-jest';
 import reactPlugin from 'eslint-plugin-react';
 import parent from '../eslint.config.mjs';
-import dashboardTests from './eslint-rules/index.mjs';
+import dashboardRules from './eslint-rules/index.mjs';
 
 const snackbarMetaRestriction = {
 	// Spreading an api-queries factory and then setting `meta` replaces the
@@ -25,6 +25,7 @@ export default defineConfig( [
 	...parent,
 	{
 		name: 'calypso/dashboard',
+		plugins: { dashboard: dashboardRules },
 		rules: {
 			'wpcalypso/no-conditional-text-nodes-with-siblings': 'error',
 			'wpcalypso/no-return-text-nodes': 'error',
@@ -237,6 +238,7 @@ export default defineConfig( [
 				},
 			],
 			'@tanstack/query/exhaustive-deps': 'error',
+			'dashboard/import-order': 'error',
 			'no-restricted-syntax': [ 'error', snackbarMetaRestriction, handWrittenNoticeRestriction ],
 		},
 	},
@@ -263,7 +265,7 @@ export default defineConfig( [
 	{
 		name: 'calypso/dashboard/vitest',
 		files: [ '**/test/**/*.{js,jsx,ts,tsx}', 'test-utils.tsx' ],
-		plugins: { vitest, 'dashboard-tests': dashboardTests },
+		plugins: { vitest, 'dashboard-tests': dashboardRules },
 		rules: {
 			...Object.fromEntries(
 				Object.keys( jest.rules ).map( ( rule ) => [ `jest/${ rule }`, 'off' ] )

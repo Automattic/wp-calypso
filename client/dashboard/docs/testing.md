@@ -72,7 +72,7 @@ If the component uses `useSuspenseQuery()`, it shows nothing until its data load
 
 `render()` only registers a root route, so `useParams()` returns nothing and links built from the app's route objects (e.g. `pluginRoute.fullPath`) don't resolve. `useSearch( { strict: false } )` returns the search of the URL the test starts at. Pick the setup by what the code needs (see [Reading Params and Search Params](./router.md#reading-params-and-search-params)):
 
-- A screen: pass its params and search in as props.
+- A site screen: pass its params and search in as props.
 - A component that reads search: set the URL with `window.history.replaceState( {}, '', '/?search=foo' )` before `render()`, as `sites/static-site-import/test/index.test.tsx` does. To change its props after the first render, render a wrapper with state instead of calling `rerender()`, which renders it without the router.
 - Code that builds links from route objects: build the real route tree and a test router, as `domains/domain-list/dataviews/test/field-domain-name.test.tsx` does, instead of mocking the router (see [Mocking Modules](#mocking-modules)).
 
@@ -119,7 +119,15 @@ import nock from 'nock';
 
 Note: `nock.cleanAll()` is already called globally after each test, so you don't need `afterEach( () => nock.cleanAll() )` in your test files.
 
-Don't end a test while a request it started is still running: wait for the response, for example with `waitFor`. nock answers a request a moment after it starts, so a request a test leaves behind can take the next test's mock, and that test fails instead.
+A test fails when it makes a request that it doesn't mock, even if its assertions pass, and the error lists the requests. Otherwise the request would fail without a trace, and the test could pass while part of the component shows its failed state. When a test fails this way:
+
+- Mock the request, with a reply like the API's. A reply that lacks a field the app reads can crash the component.
+- If you already mock it, the component probably requests it again: a mock replies once, so add `.persist()`. Otherwise compare the URL, including the API version, with the one in the error.
+- If you seed the query cache instead, set `staleTime: Infinity` on the test's `QueryClient`, or the component requests the data again.
+
+nock uses the first mock that matches, so one with `.persist()` in `beforeEach` wins over one in the test. Put defaults that a test may need to change in the function that renders the component, after the test's own mocks.
+
+Don't end a test while a request it started is still running: wait for the response, for example with `waitFor`. nock answers a request a moment after it starts, so a request a test leaves behind can take the next test's mock, and that test fails instead. It also fails when it has no such mock, so fix the first failure in a file first.
 
 **URL path rules:**
 

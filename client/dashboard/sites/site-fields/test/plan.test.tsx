@@ -80,7 +80,7 @@ function makePurchase( overrides: Partial< Purchase > = {} ): Purchase {
 
 function render( ui: React.ReactElement, purchases: Purchase[] = [] ) {
 	const queryClient = new QueryClient( {
-		defaultOptions: { queries: { retry: false } },
+		defaultOptions: { queries: { retry: false, staleTime: Infinity } },
 	} );
 	queryClient.setQueryData( [ 'upgrades' ], purchases );
 

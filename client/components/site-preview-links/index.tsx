@@ -4,7 +4,7 @@ import styled from '@emotion/styled';
 import { ToggleControl } from '@wordpress/components';
 import { useTranslate } from 'i18n-calypso';
 import { useEffect, useState } from 'react';
-import SitePreviewLink from 'calypso/dashboard/components/site-preview-link';
+import SitePreviewLink from 'calypso/dashboard/sites/site-preview/components/site-preview-link';
 import { useDispatch } from 'calypso/state';
 import { successNotice, errorNotice } from 'calypso/state/notices/actions';
 import { useCreateSitePreviewLink } from './use-create-site-preview-link';

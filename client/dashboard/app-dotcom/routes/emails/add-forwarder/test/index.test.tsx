@@ -118,6 +118,9 @@ describe( '<AddEmailForwarder>', () => {
 				subtype: { id: DomainSubtype.DOMAIN_REGISTRATION, label: 'Domain Registration' },
 			} );
 		nock( 'https://public-api.wordpress.com' )
+			.get( `/rest/v1.1/domains/${ DOMAIN }/dns` )
+			.reply( 200, { records: [] } );
+		nock( 'https://public-api.wordpress.com' )
 			.post( `/rest/v1.1/domains/${ DOMAIN }/email/new` )
 			.reply( 400, { error: 'destination_failed', message: 'The destination was rejected.' } );
 		const user = userEvent.setup();

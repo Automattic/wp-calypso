@@ -13,8 +13,8 @@ import { store as noticesStore } from '@wordpress/notices';
 import { withSnackbar } from '../../../../app/snackbars/with-snackbar';
 import { Card, CardBody } from '../../../../components/card';
 import { SectionHeader } from '../../../../components/section-header';
-import SitePreviewLink from '../../../../components/site-preview-link';
 import { hasPlanFeature } from '../../../../utils/site-features';
+import SitePreviewLink from '../site-preview-link';
 import type { Site } from '@automattic/api-core';
 import type { Field } from '@wordpress/dataviews';
 

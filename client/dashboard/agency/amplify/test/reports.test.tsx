@@ -43,6 +43,11 @@ function renderList( reports: AmplifyReport[] ) {
 		.query( true )
 		.reply( 200, { sites: [], total: 0 } )
 		.persist();
+	nock( 'https://s0.wp.com' )
+		.persist()
+		.head( /^\/mshots\/v1\// )
+		.query( true )
+		.reply( 200 );
 
 	return render(
 		<>

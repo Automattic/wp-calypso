@@ -54,6 +54,7 @@ const purchase = {
 
 function mockSiteRequests() {
 	nock( 'https://public-api.wordpress.com' )
+		.persist()
 		.get( '/rest/v1.2/upgrades' )
 		.query( { site: purchase.blog_id } )
 		.reply( 200, [] )
@@ -69,6 +70,12 @@ function mockSiteRequests() {
 		.get( `/rest/v1.2/sites/${ purchase.blog_id }/domains` )
 		.query( true )
 		.reply( 200, { domains: [] } )
+		.get( `/wpcom/v2/sites/${ purchase.blog_id }/rewind/policies` )
+		.query( true )
+		.reply( 200, { policies: null } )
+		.get( `/wpcom/v2/sites/${ purchase.blog_id }/rewind/size` )
+		.query( true )
+		.reply( 200, { ok: true, error: '', size: 0, days_of_backups_saved: 0 } )
 		.get( '/wpcom/v2/cancellation-offers' )
 		.query( true )
 		.reply( 200, [] );

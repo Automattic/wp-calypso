@@ -3,7 +3,7 @@ import page from '@automattic/calypso-router';
 import { Outlet, createRootRouteWithContext, createRoute } from '@tanstack/react-router';
 import { getSiteDisplayName } from 'calypso/dashboard/utils/site-name';
 import { canManageSite } from 'calypso/dashboard/utils/site-permissions';
-import { hasSiteTrialEnded } from 'calypso/dashboard/utils/site-trial';
+import { hasSiteTrialEnded } from 'calypso/dashboard/utils/site-plan';
 import Root from './components/root';
 import type { Site } from '@automattic/api-core';
 import type { RootRouterContext } from 'calypso/dashboard/app/router/root';
