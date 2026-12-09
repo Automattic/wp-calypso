@@ -6,7 +6,7 @@ import { __ } from '@wordpress/i18n';
 import { useMemo, useState, useCallback } from 'react';
 import { DataViewsCard } from '../../../../components/dataviews';
 import SiteIcon from '../../../../components/site-icon';
-import { titleFieldTextOverflowStyles } from '../../../../components/site-name';
+import { Text } from '../../../../components/text';
 import { canManageSite } from '../../../../utils/site-permissions';
 import { getSiteDisplayUrl } from '../../../../utils/site-url';
 import type { Site } from '@automattic/api-core';
@@ -82,9 +82,7 @@ export function SelectSite( { attachedSiteId, filter, onSiteSelect }: SelectSite
 				getValue: ( { item } ) => getSiteDisplayUrl( item ),
 				enableGlobalSearch: true,
 				// Keep a long address on one line, ending in an ellipsis.
-				render: ( { item } ) => (
-					<span style={ titleFieldTextOverflowStyles }>{ getSiteDisplayUrl( item ) }</span>
-				),
+				render: ( { item } ) => <Text truncate>{ getSiteDisplayUrl( item ) }</Text>,
 			},
 		],
 		[]
