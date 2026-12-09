@@ -98,7 +98,15 @@ export default function EducationalContentStep( {
 		props.onDecline?.();
 	};
 
+	const recordClick = () => {
+		props.recordEvent?.( 'calypso_cancellation_solution_card_click', {
+			solution_id: type,
+			cancellation_reason: props.cancellationReason,
+		} );
+	};
+
 	const onRequestHelpClick = () => {
+		recordClick();
 		const initialMessage =
 			"User is contacting us from pre-cancellation form. Cancellation reason they've given: " +
 			props.cancellationReason;
@@ -164,6 +172,7 @@ export default function EducationalContentStep( {
 										link: (
 											<Button
 												href={ localizeUrl( 'https://wordpress.com/support/site-speed/' ) }
+												onClick={ recordClick }
 												variant="link"
 											/>
 										),
@@ -192,6 +201,7 @@ export default function EducationalContentStep( {
 										href={ localizeUrl(
 											'https://wordpress.com/support/domains/connect-existing-domain/#steps-to-connect-a-domain'
 										) }
+										onClick={ recordClick }
 										variant="link"
 									/>
 								),
@@ -223,6 +233,7 @@ export default function EducationalContentStep( {
 													href={ localizeUrl(
 														'https://wordpress.com/support/domains/connect-existing-domain/'
 													) }
+													onClick={ recordClick }
 													variant="link"
 												/>
 											),
@@ -239,6 +250,7 @@ export default function EducationalContentStep( {
 													href={ localizeUrl(
 														'https://wordpress.com/support/domains/connect-existing-domain/'
 													) }
+													onClick={ recordClick }
 													variant="link"
 												/>
 											),

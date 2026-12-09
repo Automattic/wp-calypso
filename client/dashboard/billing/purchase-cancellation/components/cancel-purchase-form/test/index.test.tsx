@@ -548,7 +548,7 @@ describe( '<CancelPurchaseForm />', () => {
 		expect( onSubmit ).toHaveBeenCalledTimes( 1 );
 	} );
 
-	test( 'records the loading time guide view and decline as solution card events', async () => {
+	test( 'records the loading time guide view, click and decline as solution card events', async () => {
 		const user = userEvent.setup();
 		const recordEvent = vi.fn();
 		const onSubmit = vi.fn();
@@ -571,13 +571,20 @@ describe( '<CancelPurchaseForm />', () => {
 			cancellation_reason: 'tooSlow',
 		} );
 
+		await user.click( screen.getByRole( 'link', { name: 'here' } ) );
+
+		expect( recordEvent ).toHaveBeenCalledWith( 'calypso_cancellation_solution_card_click', {
+			solution_id: 'education:loading-time',
+			cancellation_reason: 'tooSlow',
+		} );
+
 		await user.click( screen.getByRole( 'button', { name: 'Cancel my current plan' } ) );
 
 		expect( recordEvent ).toHaveBeenCalledWith( 'calypso_cancellation_solution_cards_decline', {
 			solution_ids: 'education:loading-time',
 			cancellation_reason: 'tooSlow',
 		} );
-		expect( recordEvent ).toHaveBeenCalledTimes( 2 );
+		expect( recordEvent ).toHaveBeenCalledTimes( 3 );
 		expect( onSubmit ).toHaveBeenCalledTimes( 1 );
 	} );
 } );
