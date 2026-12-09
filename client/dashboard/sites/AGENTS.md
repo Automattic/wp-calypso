@@ -54,4 +54,4 @@
 
 ## Site actions
 
-An action on a site that is only a confirmation modal, such as leaving, resetting, deleting or restoring the site, or disconnecting a Jetpack site, goes in `sites/site-actions/components/`, next to the Danger zone and the Site actions list that open most of them. An action with its own screen, or with several parts used from different places, is a sub-feature named for it, with the noun first: `sites/site-transfer`, `sites/site-launch`.
+An action on a site that is only a confirmation modal, such as leaving, resetting, deleting or restoring the site, or disconnecting a Jetpack site, goes in `sites/site-actions/components/`, next to the Danger zone and the Site actions list that open most of them. An action with its own screen, or with several parts used from different places, is a feature named for it, with the noun first: `sites/site-transfer`, `sites/site-launch`.
