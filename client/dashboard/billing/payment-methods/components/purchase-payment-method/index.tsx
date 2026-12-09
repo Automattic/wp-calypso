@@ -10,6 +10,8 @@ import {
 	mightStillAutoRenew,
 	isA4ABillingDragonPurchase,
 	isOneTimePurchase,
+	isGiftedPlanPurchase,
+	isReceivedGiftStillPrepaid,
 } from '../../../../utils/purchase';
 import { PaymentMethodImage } from '../payment-method-image';
 import type { Purchase } from '@automattic/api-core';
@@ -26,6 +28,14 @@ export function PurchasePaymentMethod( {
 	showUpdateButton?: boolean;
 } ) {
 	const navigate = useNavigate();
+	if ( isGiftedPlanPurchase( purchase ) ) {
+		return __( 'None kept. No renewal' );
+	}
+
+	if ( isReceivedGiftStillPrepaid( purchase ) ) {
+		return __( 'None' );
+	}
+
 	if ( purchase.expiry_status === 'included' ) {
 		return __( 'Included with Plan' );
 	}
