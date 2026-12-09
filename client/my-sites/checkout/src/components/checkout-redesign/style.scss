@@ -19,6 +19,9 @@ $checkout-redesign-ease: cubic-bezier( 0.4, 0, 0.2, 1 );
 	--checkout-redesign-pane: var( --studio-gray-0 );
 
 	color: $gray-900;
+	// Most of the redesign's text is in spans and divs, which the global
+	// `text-wrap: pretty` on headings and paragraphs doesn't reach.
+	text-wrap: pretty;
 
 	// Page title: WPCheckoutTitle (checkout-main-content.tsx).
 	.checkout__main-title {
@@ -536,6 +539,7 @@ $checkout-redesign-ease: cubic-bezier( 0.4, 0, 0.2, 1 );
 .checkout-redesign-saved-card__title {
 	color: $gray-900;
 	font-weight: 500;
+	text-wrap: balance;
 }
 
 // "Edit" on the billing line, laid over the tile's corner from beside it.
