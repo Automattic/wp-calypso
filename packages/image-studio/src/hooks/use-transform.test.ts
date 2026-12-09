@@ -204,6 +204,27 @@ describe( 'useTransform', () => {
 		expect( mockSetImageStudioAiProcessing ).toHaveBeenCalledTimes( 1 );
 	} );
 
+	it( 'deletes the new attachment when navigation switches files during the request', async () => {
+		mockApiFetch.mockImplementation( async () => {
+			mockSelectorState.originalAttachmentId = 20;
+			return { id: 99, source_url: 'https://example.com/edited.png' };
+		} );
+
+		const { result } = renderHook( () => useTransform() );
+		await result.current.applyImageTransform( { type: 'rotate', direction: 'right' } );
+
+		expect( mockDeleteEntityRecord ).toHaveBeenCalledWith(
+			'postType',
+			'attachment',
+			99,
+			{ force: true },
+			{ throwOnError: true }
+		);
+		expect( mockSetDraftIds ).not.toHaveBeenCalled();
+		expect( mockUpdateImageStudioCanvas ).not.toHaveBeenCalled();
+		expect( mockSetImageStudioAiProcessing ).toHaveBeenCalledTimes( 1 );
+	} );
+
 	it( 'leaves a reopened session alone and deletes the new attachment', async () => {
 		let resolveRequest: ( value: unknown ) => void = () => {};
 		mockApiFetch.mockReturnValue( new Promise( ( resolve ) => ( resolveRequest = resolve ) ) );
@@ -239,6 +260,21 @@ describe( 'useTransform', () => {
 			'error'
 		);
 	} );
+
+	it.each( [ 'rest_cannot_edit_file_type', 'rest_unknown_image_file_type' ] )(
+		'explains that the format is unsupported when core returns %s',
+		async ( code ) => {
+			mockApiFetch.mockRejectedValue( { code } );
+
+			const { result } = renderHook( () => useTransform() );
+			await result.current.applyImageTransform( { type: 'rotate', direction: 'right' } );
+
+			expect( mockAddNotice ).toHaveBeenCalledWith(
+				"This image format can't be rotated or flipped.",
+				'error'
+			);
+		}
+	);
 
 	it( 'shows an error notice when there is no attachment to edit', async () => {
 		mockSelectorState.attachmentId = null;

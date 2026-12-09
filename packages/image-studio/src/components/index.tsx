@@ -8,6 +8,7 @@ import {
 	VisuallyHidden,
 } from '@wordpress/components';
 import { useMediaQuery, withInstanceId } from '@wordpress/compose';
+import { store as coreStore } from '@wordpress/core-data';
 import { useDispatch, useSelect } from '@wordpress/data';
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
@@ -30,8 +31,14 @@ import { useSaveShortcut } from '../hooks/use-save-shortcut';
 import { useTransform } from '../hooks/use-transform';
 import { useUnsavedChangesConfirmation } from '../hooks/use-unsaved-changes-confirmation';
 import { type ImageStudioActions, store as imageStudioStore } from '../store';
-import { ImageStudioMode, type ImageStudioProps, ToolbarOption } from '../types';
+import {
+	ImageStudioMode,
+	type ImageStudioProps,
+	type MediaAttachment,
+	ToolbarOption,
+} from '../types';
 import { defaultAgentConfigFactory } from '../utils/agent-config';
+import { canEditImageMimeType } from '../utils/image-edit-modifiers';
 import { trackImageStudioError, trackImageStudioPromptSent } from '../utils/tracking';
 import AnnotationCanvas from './annotation-canvas';
 import { AspectRatioPicker } from './aspect-ratio-picker';
@@ -46,6 +53,13 @@ import { ImageStudioNotice } from './notice';
 import { ImageStudioAltTextSidebar } from './sidebar';
 import { StylePicker } from './style-picker';
 import './style.scss';
+
+// Revert also edits the canvas without the agent, so it gets the same non-AI loading state.
+const selectIsTransforming = ( selectors: {
+	getIsImageStudioAiProcessingSource: ( source: string ) => boolean;
+} ) =>
+	selectors.getIsImageStudioAiProcessingSource( 'transform' ) ||
+	selectors.getIsImageStudioAiProcessingSource( 'revert' );
 
 function ImageStudioAgentChat( {
 	agentConfig: agentConfigProp,
@@ -89,7 +103,7 @@ function ImageStudioAgentChat( {
 	}, [] );
 
 	const isTransforming = useSelect( ( select ) => {
-		return select( imageStudioStore ).getIsImageStudioAiProcessingSource( 'transform' );
+		return selectIsTransforming( select( imageStudioStore ) );
 	}, [] );
 
 	useEffect( () => {
@@ -163,6 +177,9 @@ function ImageStudioAgentChat( {
 	useErrorNotice( agentError, addNotice, mode );
 
 	const isProcessing = agentChatProps.isProcessing || isAnnotationSaving || isAiProcessing;
+	// A rotate or flip shows the canvas spinner instead of "Thinking…"; the input stays disabled below.
+	const isChatProcessing =
+		agentChatProps.isProcessing || isAnnotationSaving || ( isAiProcessing && ! isTransforming );
 
 	const progressPhase = ( agentChatProps as unknown as { progressPhase?: string } ).progressPhase;
 	const isFinalizingPhase = progressPhase === 'uploading';
@@ -189,14 +206,14 @@ function ImageStudioAgentChat( {
 				className="image-studio-agent agenttic dark"
 				onSubmit={ handleSubmit }
 				onStop={ agentChatProps.abortCurrentRequest }
-				isProcessing={ isProcessing }
+				isProcessing={ isChatProcessing }
 				thinkingMessage={ agentChatProps.progressMessage ?? undefined }
 				inputValue={ inputValue }
 				onInputChange={ setInputValue }
 				onSuggestionClick={ handleSuggestionClick }
 				maxInputLength={ 1000 }
 				notice={ creditsNotice }
-				beforeSubmit={ creditsBeforeSubmit }
+				beforeSubmit={ () => ! isTransforming && creditsBeforeSubmit() }
 				trailingActions={
 					creditsMeter && (
 						<CreditsMeter
@@ -285,6 +302,7 @@ const ImageStudioContent = withInstanceId(
 	} ) => {
 		const {
 			isAiProcessing,
+			isTransforming,
 			isAnnotationSaving,
 			displayImageUrl,
 			originalImageUrl,
@@ -292,6 +310,7 @@ const ImageStudioContent = withInstanceId(
 			attachmentId,
 			isCurrentAttachmentAnnotated,
 			isCurrentAttachmentTransformed,
+			isTransformSupported,
 			hasUnsavedChanges,
 			originalAttachmentId,
 			isSidebarOpen,
@@ -300,8 +319,17 @@ const ImageStudioContent = withInstanceId(
 			const currentAttachmentId = selectors.getImageStudioAttachmentId();
 			const annotatedAttachmentIds = selectors.getAnnotatedAttachmentIds();
 			const transformedAttachmentIds = selectors.getTransformedAttachmentIds();
+			const editableAttachmentId = currentAttachmentId ?? selectors.getOriginalAttachmentId();
+			const editableAttachment = editableAttachmentId
+				? ( select( coreStore ).getEntityRecord(
+						'postType',
+						'attachment',
+						editableAttachmentId
+					) as MediaAttachment | undefined )
+				: undefined;
 			return {
 				isAiProcessing: selectors.getImageStudioAiProcessing(),
+				isTransforming: selectIsTransforming( selectors ),
 				displayImageUrl: selectors.getImageStudioCurrentImageUrl(),
 				originalImageUrl: selectors.getImageStudioOriginalImageUrl(),
 				isAnnotationMode: selectors.getIsAnnotationMode(),
@@ -311,6 +339,7 @@ const ImageStudioContent = withInstanceId(
 					currentAttachmentId !== null && annotatedAttachmentIds.includes( currentAttachmentId ),
 				isCurrentAttachmentTransformed:
 					currentAttachmentId !== null && transformedAttachmentIds.includes( currentAttachmentId ),
+				isTransformSupported: canEditImageMimeType( editableAttachment?.mime_type ),
 				hasUnsavedChanges: selectors.getHasUnsavedChanges(),
 				originalAttachmentId: selectors.getOriginalAttachmentId(),
 				isSidebarOpen: selectors.getIsSidebarOpen(),
@@ -427,7 +456,7 @@ const ImageStudioContent = withInstanceId(
 
 		const imageUrl = useImageUrl( originalImageUrl );
 		const finalDisplayUrl = displayImageUrl || imageUrl;
-		const showProcessingOverlay = isAiProcessing;
+		const showProcessingOverlay = isAiProcessing && ! isTransforming;
 		const isAiProcessed = ! isAnnotationSaving && ! isAiProcessing && !! displayImageUrl;
 
 		// Enable save keyboard shortcut (Cmd+S / Ctrl+S)
@@ -555,6 +584,7 @@ const ImageStudioContent = withInstanceId(
 							onAnnotationUndo={ handleAnnotationUndo }
 							onAnnotationRedo={ handleAnnotationRedo }
 							onTransform={ applyImageTransform }
+							isTransformSupported={ isTransformSupported }
 							// Any close from Header flows into the same confirmation logic
 							onClose={ handleRequestClose }
 							hasPendingAnnotations={ hasAnnotations }
@@ -572,6 +602,7 @@ const ImageStudioContent = withInstanceId(
 								imageUrl={ finalDisplayUrl }
 								image={ imageNode }
 								isAiProcessing={ isAiProcessing }
+								isTransforming={ isTransforming }
 								isAnnotationSaving={ isAnnotationSaving }
 								isAiProcessed={ isAiProcessed }
 								overlay={ annotationOverlay }
@@ -579,6 +610,7 @@ const ImageStudioContent = withInstanceId(
 								canvasControls={ canvasControls }
 								attachmentId={ attachmentId }
 								isCurrentAttachmentAnnotated={ isCurrentAttachmentAnnotated }
+								isCurrentAttachmentTransformed={ isCurrentAttachmentTransformed }
 								originalAttachmentId={ originalAttachmentId }
 							/>
 						) : (

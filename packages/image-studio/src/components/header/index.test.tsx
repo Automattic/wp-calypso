@@ -27,8 +27,9 @@ vi.mock( '@wordpress/data', () => ( {
 	useSelect: vi.fn(),
 } ) );
 
-vi.mock( '@wordpress/components', () => ( {
-	Button: ( {
+vi.mock( '@wordpress/components', async () => {
+	const { useState } = await import( 'react' );
+	const MockButton = ( {
 		children,
 		text,
 		icon,
@@ -39,22 +40,84 @@ vi.mock( '@wordpress/components', () => ( {
 		showTooltip,
 		accessibleWhenDisabled,
 		disabled,
+		description,
 		...props
-	}: any ) => (
+	}: any ) => {
 		// Mirrors @wordpress/components: accessibleWhenDisabled keeps the button
-		// focusable and clickable, marking it only with aria-disabled.
-		<button
-			{ ...props }
-			aria-label={ label }
-			aria-pressed={ isPressed }
-			disabled={ accessibleWhenDisabled ? undefined : disabled }
-			aria-disabled={ accessibleWhenDisabled && disabled ? true : undefined }
-		>
-			{ children || text }
-		</button>
-	),
-	Icon: ( { icon }: any ) => <span>{ icon }</span>,
-} ) );
+		// focusable and clickable, marking it only with aria-disabled. An explicit
+		// aria-label wins over label, and description becomes aria-describedby.
+		const name = props[ 'aria-label' ] || label;
+		const descriptionId = description ? `${ name.replace( /\W+/g, '-' ) }-description` : undefined;
+		return (
+			<>
+				<button
+					{ ...props }
+					aria-label={ name }
+					aria-describedby={ descriptionId }
+					aria-pressed={ isPressed }
+					disabled={ accessibleWhenDisabled ? undefined : disabled }
+					aria-disabled={ accessibleWhenDisabled && disabled ? true : undefined }
+				>
+					{ children || text }
+				</button>
+				{ description && <span id={ descriptionId }>{ description }</span> }
+			</>
+		);
+	};
+
+	return {
+		Button: MockButton,
+		DropdownMenu: ( {
+			label,
+			controls = [],
+			toggleProps = {},
+			menuProps = {},
+		}: {
+			label?: string;
+			controls?: Array< { title: string; isDisabled?: boolean; onClick?: () => void } >;
+			toggleProps?: Record< string, unknown > & { disabled?: boolean };
+			menuProps?: Record< string, unknown > & { 'aria-label'?: string };
+		} ) => {
+			const [ isOpen, setIsOpen ] = useState( false );
+			const { disabled, ...restToggleProps } = toggleProps;
+			return (
+				<div>
+					<MockButton
+						{ ...restToggleProps }
+						label={ label }
+						disabled={ disabled }
+						aria-haspopup="true"
+						aria-expanded={ isOpen }
+						onClick={ () => {
+							if ( disabled ) {
+								return;
+							}
+							setIsOpen( ( open ) => ! open );
+						} }
+					/>
+					{ isOpen && (
+						<div role="menu" aria-label={ menuProps[ 'aria-label' ] || label }>
+							{ controls.map( ( control ) => (
+								<button
+									key={ control.title }
+									role="menuitem"
+									disabled={ control.isDisabled }
+									onClick={ () => {
+										setIsOpen( false );
+										control.onClick?.();
+									} }
+								>
+									{ control.title }
+								</button>
+							) ) }
+						</div>
+					) }
+				</div>
+			);
+		},
+		Icon: ( { icon }: any ) => <span>{ icon }</span>,
+	};
+} );
 
 vi.mock( '@wordpress/i18n', () => ( {
 	__: ( text: string ) => text,
@@ -384,7 +447,7 @@ describe( 'Header', () => {
 
 			expect( screen.getByLabelText( 'Select an area of the image to edit' ) ).toBeDisabled();
 			expect( screen.getByLabelText( 'View or edit information about the image' ) ).toBeDisabled();
-			expect( screen.getByLabelText( 'Rotate left' ) ).toBeDisabled();
+			expect( screen.getByRole( 'button', { name: 'Rotate & flip' } ) ).toBeDisabled();
 		} );
 
 		it.each( [
@@ -400,10 +463,29 @@ describe( 'Header', () => {
 				<Header { ...defaultProps } mode={ ImageStudioMode.Edit } onTransform={ onTransform } />
 			);
 
-			await user.click( screen.getByLabelText( label ) );
+			await user.click( screen.getByRole( 'button', { name: 'Rotate & flip' } ) );
+			await user.click( screen.getByRole( 'menuitem', { name: label } ) );
 
 			expect( onTransform ).toHaveBeenCalledWith( transform );
 			expect( mockTrackImageStudioToolClick ).toHaveBeenCalledWith( toolName );
+		} );
+
+		it( 'disables rotate and flip with an explanation when the format cannot be edited', () => {
+			render(
+				<Header { ...defaultProps } mode={ ImageStudioMode.Edit } isTransformSupported={ false } />
+			);
+
+			const button = screen.getByRole( 'button', { name: 'Rotate & flip' } );
+			expect( button ).toHaveAttribute( 'aria-disabled', 'true' );
+			expect( button ).toHaveAccessibleDescription(
+				"This image format can't be rotated or flipped."
+			);
+		} );
+
+		it( 'disables rotate and flip while saving', () => {
+			render( <Header { ...defaultProps } mode={ ImageStudioMode.Edit } isSaving /> );
+
+			expect( screen.getByRole( 'button', { name: 'Rotate & flip' } ) ).toBeDisabled();
 		} );
 
 		it( 'disables rotate and flip in annotation mode', () => {
@@ -427,14 +509,7 @@ describe( 'Header', () => {
 				/>
 			);
 
-			for ( const label of [
-				'Rotate left',
-				'Rotate right',
-				'Flip horizontally',
-				'Flip vertically',
-			] ) {
-				expect( screen.getByLabelText( label ) ).toBeDisabled();
-			}
+			expect( screen.getByRole( 'button', { name: 'Rotate & flip' } ) ).toBeDisabled();
 		} );
 
 		it( 'shows pressed state for active toolbar option', () => {

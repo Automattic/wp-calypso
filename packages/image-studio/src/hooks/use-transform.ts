@@ -72,9 +72,7 @@ export function useTransform() {
 				return;
 			}
 
-			// Core copies metadata from the source attachment; send the canvas values so unsaved
-			// sidebar edits, including cleared fields, carry over. An empty title would blank the
-			// new attachment's title instead of falling back, so title is only sent when set.
+			// An empty title would blank the new attachment's title, so it is only sent when set.
 			const canvasMetadata = selectors.getCanvasMetadata();
 			const metadata = canvasMetadata
 				? {
@@ -85,8 +83,12 @@ export function useTransform() {
 					}
 				: {};
 
-			// Image Studio is closing or was closed while the request ran.
-			const isSessionOver = () => ! isMountedRef.current || getSelectors().getIsExitConfirmed();
+			const fileId = selectors.getOriginalAttachmentId();
+			// Image Studio is closing, was closed or moved to another file while the request ran.
+			const isSessionOver = () =>
+				! isMountedRef.current ||
+				getSelectors().getIsExitConfirmed() ||
+				getSelectors().getOriginalAttachmentId() !== fileId;
 
 			isTransformingRef.current = true;
 			setImageStudioAiProcessing( { source: 'transform', value: true } );
@@ -105,7 +107,7 @@ export function useTransform() {
 					throw new Error( 'Image edit succeeded but returned no image.' );
 				}
 
-				// Exit cleanup has already run or is running, so nothing else would delete this.
+				// Exit cleanup or the file switch has already reset the drafts, so nothing else would delete this.
 				if ( isSessionOver() ) {
 					try {
 						await deleteEntityRecord(
@@ -138,23 +140,30 @@ export function useTransform() {
 					attachmentId,
 				} );
 				if ( ! isSessionOver() ) {
+					const errorCode = ( error as { code?: string } )?.code;
 					// Core accepts the flip modifier from WordPress 6.9.
-					const isFlipUnsupported =
-						transform.type === 'flip' &&
-						( error as { code?: string } )?.code === 'rest_invalid_param';
-					addNotice(
-						isFlipUnsupported
-							? __(
-									"This site's WordPress version can't flip images. Update WordPress to flip.",
-									__i18n_text_domain__
-								)
-							: __( 'Could not edit the image. Please try again.', __i18n_text_domain__ ),
-						'error'
+					const isFlipUnsupported = transform.type === 'flip' && errorCode === 'rest_invalid_param';
+					// Core returns the second code for any file its image editor can't load, not only unsupported formats.
+					const isFormatUnsupported =
+						errorCode === 'rest_cannot_edit_file_type' ||
+						errorCode === 'rest_unknown_image_file_type';
+					let message: string = __(
+						'Could not edit the image. Please try again.',
+						__i18n_text_domain__
 					);
+					if ( isFlipUnsupported ) {
+						message = __(
+							"This site's WordPress version can't flip images. Update WordPress to flip.",
+							__i18n_text_domain__
+						);
+					} else if ( isFormatUnsupported ) {
+						message = __( "This image format can't be rotated or flipped.", __i18n_text_domain__ );
+					}
+					addNotice( message, 'error' );
 				}
 			} finally {
 				isTransformingRef.current = false;
-				// After a close, the store may belong to a newer session with its own processing state.
+				// After a close or file switch, the store may belong to a newer session with its own processing state.
 				if ( ! isSessionOver() ) {
 					setImageStudioAiProcessing( { source: 'transform', value: false } );
 				}

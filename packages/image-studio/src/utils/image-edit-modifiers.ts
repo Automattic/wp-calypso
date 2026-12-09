@@ -35,3 +35,23 @@ export function getImageEditModifiers( transform: ImageTransform ): ImageEditMod
 			];
 	}
 }
+
+/**
+ * MIME types the edit route accepts. Core rejects others with `rest_cannot_edit_file_type`.
+ */
+export const IMAGE_EDIT_SUPPORTED_MIME_TYPES: readonly string[] = [
+	'image/jpeg',
+	'image/png',
+	'image/gif',
+	'image/webp',
+	'image/avif',
+	'image/heic',
+];
+
+/**
+ * @param mimeType - The attachment's MIME type, if known.
+ * @returns Whether the edit route can edit the attachment. An unknown type is left to the server.
+ */
+export function canEditImageMimeType( mimeType?: string | null ): boolean {
+	return ! mimeType || IMAGE_EDIT_SUPPORTED_MIME_TYPES.includes( mimeType );
+}
