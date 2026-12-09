@@ -43,7 +43,7 @@
 		"checkout/redesign-2026-qa": false,
 		"checkout/stripe-upi": true,
 		"checkout/support-routing": true,
-		"checkout/wpcom-gift": false,
+		"checkout/wpcom-gift": true,
 		"ciab/allow-domain-features": true,
 		"ciab/custom-branding": true,
 		"cookie-banner": true,
