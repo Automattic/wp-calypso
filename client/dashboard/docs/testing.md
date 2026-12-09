@@ -72,7 +72,7 @@ If the component uses `useSuspenseQuery()`, it shows nothing until its data load
 
 `render()` only registers a root route, so `useParams()` returns nothing and links built from the app's route objects (e.g. `pluginRoute.fullPath`) don't resolve. `useSearch( { strict: false } )` returns the search of the URL the test starts at. Pick the setup by what the code needs (see [Reading Params and Search Params](./router.md#reading-params-and-search-params)):
 
-- A screen: pass its params and search in as props.
+- A site screen: pass its params and search in as props.
 - A component that reads search: set the URL with `window.history.replaceState( {}, '', '/?search=foo' )` before `render()`, as `sites/static-site-import/test/index.test.tsx` does. To change its props after the first render, render a wrapper with state instead of calling `rerender()`, which renders it without the router.
 - Code that builds links from route objects: build the real route tree and a test router, as `domains/domain-list/dataviews/test/field-domain-name.test.tsx` does, instead of mocking the router (see [Mocking Modules](#mocking-modules)).
 
