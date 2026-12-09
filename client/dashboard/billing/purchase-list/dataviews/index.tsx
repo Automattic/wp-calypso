@@ -52,8 +52,8 @@ export const MOBILE_FIELDS: string[] = [];
 // each page, so they move as you page through the list. The product column
 // takes the rest.
 export const COLUMN_STYLES: Record< string, ColumnStyle > = {
-	status: { width: '30%' },
-	'payment-method': { width: '20%' },
+	status: { width: '35%' },
+	'payment-method': { width: '15%' },
 };
 
 export const DEFAULT_VIEW: View = {
@@ -254,7 +254,7 @@ function PurchasePaymentMethodCell( {
 
 	return (
 		<HStack justify="flex-start" spacing={ 1 }>
-			<PurchasePaymentMethod purchase={ purchase } isSiteMissing={ isSiteMissing } />
+			<PurchasePaymentMethod purchase={ purchase } isSiteMissing={ isSiteMissing } compact />
 			{ isBackupMethodAvailable && mightStillAutoRenew( purchase ) && (
 				<BackupPaymentMethodNotice />
 			) }

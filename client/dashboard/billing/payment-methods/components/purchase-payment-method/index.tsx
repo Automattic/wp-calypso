@@ -22,10 +22,17 @@ export function PurchasePaymentMethod( {
 	purchase,
 	isSiteMissing,
 	showUpdateButton,
+	compact = false,
 }: {
 	purchase: Purchase;
 	isSiteMissing?: boolean;
 	showUpdateButton?: boolean;
+
+	/**
+	 * Show only a card's last four digits, for a narrow column like the
+	 * purchases list's.
+	 */
+	compact?: boolean;
 } ) {
 	const navigate = useNavigate();
 	if ( isGiftedPlanPurchase( purchase ) ) {
@@ -78,11 +85,17 @@ export function PurchasePaymentMethod( {
 			? purchase.payment_card_display_brand
 			: purchase.payment_card_type || purchase.payment_card_processor || '';
 
-		const maskedCardNumber = sprintf(
-			/** Translators: %s is last four digits of card number */
-			_x( '**** **** **** %s', 'Long-form masked credit card number.' ),
-			purchase.payment_details ?? ''
-		);
+		const maskedCardNumber = compact
+			? sprintf(
+					/** Translators: %s is last four digits of card number */
+					_x( '**** %s', 'Masked credit card number' ),
+					purchase.payment_details ?? ''
+				)
+			: sprintf(
+					/** Translators: %s is last four digits of card number */
+					_x( '**** **** **** %s', 'Long-form masked credit card number.' ),
+					purchase.payment_details ?? ''
+				);
 
 		return (
 			<HStack className="purchase-payment-method__wrapper">

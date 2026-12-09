@@ -36,4 +36,25 @@ describe( 'PurchasePaymentMethod', () => {
 
 		expect( screen.queryByRole( 'link', { name: 'Add payment method' } ) ).not.toBeInTheDocument();
 	} );
+
+	test.each( [
+		[ 'the full masked card number by default', false, '**** **** **** 4242' ],
+		[ 'only the last four digits when compact', true, '**** 4242' ],
+	] )( 'a card shows %s', ( _label, compact, expected ) => {
+		render(
+			<PurchasePaymentMethod
+				purchase={ makePurchase( {
+					is_rechargeable: true,
+					might_still_auto_renew: true,
+					payment_type: 'credit_card',
+					payment_card_id: '1',
+					payment_card_type: 'visa',
+					payment_details: '4242',
+				} ) }
+				compact={ compact }
+			/>
+		);
+
+		expect( screen.getByText( expected ) ).toBeVisible();
+	} );
 } );
