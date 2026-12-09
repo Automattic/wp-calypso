@@ -64,6 +64,9 @@ import {
 	purchaseSettingsRoute,
 } from '../../../../../../app/router/me';
 import { withSnackbar } from '../../../../../../app/snackbars/with-snackbar';
+import GiftPurchaseSettings, {
+	ReceivedGiftBadge,
+} from '../../../../../../billing/components/gift-purchase';
 import { useIsSplitCancelRemoveEnabled } from '../../../../../../billing/hooks/use-is-split-cancel-remove-enabled';
 import AkismetApiKeyCard from '../../../../../../billing/license-keys/components/akismet-api-key-card';
 import JetpackLicenseKeyCard from '../../../../../../billing/license-keys/components/jetpack-license-key-card';
@@ -131,6 +134,9 @@ import {
 	isExpiredWithNoAutoRenewAttemptsLeft,
 	isRemoved,
 	isManageableByUser,
+	isGiftedPlanPurchase,
+	isReceivedGiftPurchase,
+	isReceivedGiftStillPrepaid,
 	isExpiredOrRemoved,
 	mightStillAutoRenew,
 	isWithinRefundWindowDowngradeEligible,
@@ -1022,7 +1028,7 @@ function getFields( {
 				if (
 					! purchase.is_rechargeable &&
 					! purchase.is_iap_purchase &&
-					isAutoRenewToggleDisabled( purchase, user )
+					( isAutoRenewToggleDisabled( purchase, user ) || isReceivedGiftStillPrepaid( purchase ) )
 				) {
 					if ( String( user.ID ) !== String( purchase.user_id ) ) {
 						return null;
@@ -1031,7 +1037,13 @@ function getFields( {
 						<div className="purchase-settings__action-item-standalone">
 							<ActionList.ActionItem
 								title={ field.label }
-								description={ __( 'Auto-renew needs a payment method.' ) }
+								description={
+									isReceivedGiftStillPrepaid( purchase )
+										? __(
+												'Your gift is prepaid, so you only need a payment method if you want it to renew.'
+											)
+										: __( 'Auto-renew needs a payment method.' )
+								}
 								actions={
 									<Button
 										variant="secondary"
@@ -1266,6 +1278,19 @@ function PurchasePriceCard( { purchase }: { purchase: Purchase } ) {
 				icon={ currencyDollar }
 				title={ __( 'Price' ) }
 				heading={ __( 'Free Trial' ) }
+			/>
+		);
+	}
+	if ( isReceivedGiftStillPrepaid( purchase ) ) {
+		return (
+			<OverviewCard
+				icon={ currencyDollar }
+				title={ __( 'Price' ) }
+				heading={ sprintf(
+					// translators: %s is the name of the person who bought the plan as a gift
+					__( 'Paid by %s' ),
+					purchase.wpcom_gift_buyer_name
+				) }
 			/>
 		);
 	}
@@ -1687,12 +1712,20 @@ function PurchaseSubtitle( { purchase }: { purchase: Purchase } ) {
 }
 
 export default function PurchaseSettings() {
+	const { purchaseId } = purchaseSettingsRoute.useParams();
+	const { data: purchase } = useSuspenseQuery( purchaseQuery( parseInt( purchaseId ) ) );
+
+	if ( isGiftedPlanPurchase( purchase ) ) {
+		return <GiftPurchaseSettings purchase={ purchase } />;
+	}
+
+	return <PurchaseSettingsContent purchase={ purchase } />;
+}
+
+function PurchaseSettingsContent( { purchase }: { purchase: Purchase } ) {
 	const { user } = useAuth();
 	const hasEnTranslation = useHasEnTranslation();
 	const { supports } = useAppContext();
-	const params = purchaseSettingsRoute.useParams();
-	const purchaseId = params.purchaseId;
-	const { data: purchase } = useSuspenseQuery( purchaseQuery( parseInt( purchaseId ) ) );
 	const { data: site } = useQuery( {
 		...siteBySlugQuery( purchase.site_slug ?? '' ),
 		enabled: Boolean( purchase.site_slug ) && ! purchase.is_attached_to_holding_site,
@@ -1818,6 +1851,11 @@ export default function PurchaseSettings() {
 		/>
 	);
 
+	const title =
+		purchase.is_domain && isCentennial && purchase.meta
+			? purchase.meta
+			: getTitleForDisplay( purchase );
+
 	return (
 		<PageLayout
 			size="small"
@@ -1826,9 +1864,14 @@ export default function PurchaseSettings() {
 					<PageHeader
 						prefix={ <Breadcrumbs length={ 3 } /> }
 						title={
-							purchase.is_domain && isCentennial && purchase.meta
-								? purchase.meta
-								: getTitleForDisplay( purchase )
+							isReceivedGiftPurchase( purchase ) ? (
+								<HStack as="span" spacing={ 2 } justify="flex-start" expanded={ false } wrap>
+									<span>{ title }</span>
+									<ReceivedGiftBadge purchase={ purchase } />
+								</HStack>
+							) : (
+								title
+							)
 						}
 						actions={
 							shouldShowHeaderActions && (
