@@ -54,7 +54,7 @@ export default function DesktopLoginFinalize( props: Props ) {
 		<WpcomLoginForm
 			log={ username }
 			authorization={ 'Bearer ' + accessToken }
-			redirectTo={ `${ window.location.origin }/home` }
+			redirectTo={ window.location.href }
 			rememberMe
 		/>
 	);
