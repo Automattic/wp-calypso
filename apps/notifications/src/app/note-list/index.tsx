@@ -15,6 +15,7 @@ import getIsLoading from '../../panel/state/selectors/get-is-loading';
 import hasLoadFailed from '../../panel/state/selectors/has-load-failed';
 import { getFilters } from '../../panel/templates/filters';
 import { useAppContext } from '../context';
+import { getLocalNoteOpenHandler, useLocalNotes } from '../local-notes';
 import { getFields, SelectedNoteIdContext } from './dataviews';
 import { useNoteListFocusOnNoteClose, useNoteListNavigationKeyboardShortcuts } from './hooks';
 import LoadError from './load-error';
@@ -77,8 +78,12 @@ const NoteList = ( {
 	openNoteOnArrowKeys = false,
 }: NoteListProps ) => {
 	const filter = getFilters()[ filterName ];
-	const isAllTab = filterName === 'all';
-	const allNotes = useSelector( ( state ) => getAllNotes( state ) || [] ) as Note[];
+	// A host's local tab lists notes the host supplies, so it behaves like All: no server list.
+	const isLocalFilter = !! ( filter as { isLocal?: boolean } ).isLocal;
+	const isAllTab = filterName === 'all' || isLocalFilter;
+	const storeNotes = useSelector( ( state ) => getAllNotes( state ) || [] ) as Note[];
+	const localNotes = useLocalNotes();
+	const allNotes = useMemo( () => [ ...localNotes, ...storeNotes ], [ localNotes, storeNotes ] );
 	// This tab's cached id list, keyed by tab name, or undefined until its first
 	// fetch. A tab never reads the previous tab's list.
 	const cachedNoteIds = useSelector( ( state ) => getFilteredNoteIds( state, filterName ) ) as
@@ -135,8 +140,8 @@ const NoteList = ( {
 
 	// Drive the client's active tab; it refetches (or shows the cached list) on change.
 	useEffect( () => {
-		client?.setFilter( filterName );
-	}, [ client, filterName ] );
+		client?.setFilter( isLocalFilter ? 'all' : filterName );
+	}, [ client, filterName, isLocalFilter ] );
 
 	const isModifierClickRef = useRef( false );
 	const isArrowKeyNavigationRef = useRef( false );
@@ -161,6 +166,14 @@ const NoteList = ( {
 			if ( note ) {
 				window.open( note.url, '_blank', 'noopener,noreferrer' );
 			}
+			return;
+		}
+
+		// A note the host supplied decides for itself what opening it does.
+		const chosen = visibleNotes.find( ( { id } ) => id.toString() === noteId );
+		const openLocal = chosen && getLocalNoteOpenHandler( chosen.type );
+		if ( chosen && openLocal ) {
+			openLocal( chosen );
 			return;
 		}
 
@@ -203,7 +216,7 @@ const NoteList = ( {
 	// extra: DataViews then asks for the first unloaded note.
 	// Pass the rendered tab: the client's own `filterName` lags a render behind
 	// a switch, which would answer for the previous tab and stall scroll.
-	const hasMoreNotes = client?.hasMoreNotes( filterName ) ?? false;
+	const hasMoreNotes = ( ! isLocalFilter && client?.hasMoreNotes( filterName ) ) ?? false;
 	const effectivePaginationInfo = hasMoreNotes
 		? { ...paginationInfo, totalItems: paginationInfo.totalItems + 2 }
 		: paginationInfo;

@@ -294,3 +294,19 @@ $wpnc-slide-easing: cubic-bezier(0.33, 0, 0, 1);
 .wpnc-app__mark-all-read-error {
 	margin: 8px 16px;
 }
+
+// A count a host's local tab shows beside its title, such as the number of new offers.
+.wpnc-app__tab-count {
+	display: inline-grid;
+	place-items: center;
+	min-width: 18px;
+	height: 18px;
+	margin-inline-start: 6px;
+	padding-inline: 5px;
+	border-radius: 8px;
+	background: var(--wpds-color-background-interactive-brand-strong, #3858e9);
+	color: var(--wpds-color-foreground-interactive-brand-strong-on, #fff);
+	font-size: 11px;
+	font-weight: 600;
+	line-height: 1;
+}

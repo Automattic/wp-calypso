@@ -7,6 +7,11 @@ import clsx from 'clsx';
 import { Suspense, lazy, useCallback, useEffect, useRef, useState } from 'react';
 import wpcom from 'calypso/lib/wp';
 import { Text } from '../../components/text';
+import {
+	useOffersNotification,
+	useOffersNotificationSync,
+} from '../../offers/components/offers-notification';
+import { offersPrototypeActions } from '../../offers/store';
 import { dashboardLink } from '../../utils/link';
 import { useAnalytics } from '../analytics';
 import { useAuth } from '../auth';
@@ -65,6 +70,10 @@ export default function Notifications( {
 	const [ isOpen, setIsOpen ] = useState( false );
 	const [ hasUnseenNotifications, setHasUnseenNotifications ] = useState( user.has_unseen_notes );
 	const unseenCountRef = useRef< number | undefined >( user.has_unseen_notes ? undefined : 0 );
+	// The offers prototype's notification counts as one more unseen note.
+	const { isLit: isOfferLit } = useOffersNotification();
+	const isOfferLitRef = useRef( isOfferLit );
+	isOfferLitRef.current = isOfferLit;
 	const { recordTracksEvent } = useAnalytics();
 	const isViewSettingsEnabled = config.isEnabled( 'notifications/view-settings' );
 	const isMarkAsUnreadEnabled = config.isEnabled( 'notifications/mark-as-unread' );
@@ -72,13 +81,21 @@ export default function Notifications( {
 	const onNotificationCount = useCallback( ( count: number ) => {
 		unseenCountRef.current = count;
 		setHasUnseenNotifications( count > 0 );
-		omnibarEvents.notificationsUnseenCount.emit( count );
+		omnibarEvents.notificationsUnseenCount.emit( count + ( isOfferLitRef.current ? 1 : 0 ) );
 	}, [] );
+
+	// Light the bell when the offer arrives and put it out once the offer has been seen.
+	useEffect( () => {
+		omnibarEvents.notificationsUnseenCount.emit(
+			( hasUnseenNotifications ? 1 : 0 ) + ( isOfferLit ? 1 : 0 )
+		);
+	}, [ isOfferLit, hasUnseenNotifications ] );
 	useSubscriberAlerts( onNotificationCount, isViewSettingsEnabled );
 
 	const handleToggle = useCallback(
 		( willOpen: boolean ) => {
 			if ( willOpen ) {
+				offersPrototypeActions.markNotificationSeen();
 				setShowHelpCenter( false, undefined, true );
 				recordTracksEvent( 'calypso_notification_open', {
 					surface: TRACKS_SURFACE,
@@ -155,6 +172,9 @@ export default function Notifications( {
 		handleToggle( false );
 	};
 
+	// The offer note in the panel opens the offer and closes the panel behind it.
+	useOffersNotificationSync( handleClose );
+
 	const openInNewTab = ( store: unknown, { href }: LinkAction ) => {
 		window.open( href, '_blank', 'noopener' );
 	};
@@ -175,7 +195,9 @@ export default function Notifications( {
 			( store: unknown, { newNoteCount }: { newNoteCount: number } ) => {
 				unseenCountRef.current = newNoteCount;
 				setHasUnseenNotifications( newNoteCount > 0 );
-				omnibarEvents.notificationsUnseenCount.emit( newNoteCount );
+				omnibarEvents.notificationsUnseenCount.emit(
+					newNoteCount + ( isOfferLitRef.current ? 1 : 0 )
+				);
 			},
 		],
 		VIEW_SETTINGS: [
@@ -266,7 +288,7 @@ export default function Notifications( {
 				anchor ? null : (
 					<Button
 						className={ clsx( className, 'dashboard-notifications__icon', {
-							'is-unread': hasUnseenNotifications,
+							'is-unread': hasUnseenNotifications || isOfferLit,
 						} ) }
 						onClick={ onToggle }
 						aria-expanded={ isOpen }

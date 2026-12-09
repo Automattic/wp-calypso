@@ -1,0 +1,88 @@
+.offers-proto {
+	position: fixed;
+	inset-block-end: 16px;
+	inset-inline-start: 16px;
+	// Above the modal overlay (100000), so the settings stay reachable while the splash is open.
+	z-index: 100010;
+	display: grid;
+	justify-items: start;
+	gap: 8px;
+}
+
+.offers-proto__panel {
+	display: grid;
+	gap: 14px;
+	width: 320px;
+	max-height: calc( 100vh - 96px );
+	padding: 16px;
+	overflow: auto;
+	border: 1px solid var( --wpds-color-stroke-surface-neutral );
+	border-radius: 16px;
+	background: var( --wpds-color-background-surface-neutral-strong );
+	box-shadow: 0 20px 50px -16px rgb( 0 0 0 / 45% );
+	color: var( --wpds-color-foreground-content-neutral );
+}
+
+.offers-proto__intro {
+	margin: 0;
+	color: var( --wpds-color-foreground-content-neutral-weak );
+	font-size: 12px;
+}
+
+.offers-proto__group {
+	display: grid;
+	gap: 10px;
+	margin: 0;
+	padding: 0;
+	border: 0;
+
+	legend {
+		margin-block-end: 8px;
+		padding: 0;
+		font-size: 11px;
+		font-weight: 700;
+		letter-spacing: 0.1em;
+		text-transform: uppercase;
+	}
+
+	.components-base-control,
+	.components-toggle-control .components-base-control__field {
+		margin: 0;
+	}
+}
+
+.offers-proto__row {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 6px;
+
+	span {
+		margin-inline-end: 4px;
+		font-size: 12px;
+	}
+}
+
+.offers-proto__ranking {
+	display: grid;
+	gap: 8px;
+	margin: 8px 0 0;
+	padding: 0;
+	list-style: none;
+
+	li {
+		display: grid;
+		gap: 2px;
+		font-size: 12px;
+	}
+
+	span {
+		color: #50575e;
+	}
+
+	em {
+		color: #008a20;
+		font-style: normal;
+		font-weight: 700;
+	}
+}

@@ -1,0 +1,111 @@
+.offers-banner {
+	position: relative;
+	display: grid;
+	min-height: 220px;
+	overflow: hidden;
+	border-radius: 8px;
+	background: var( --offers-bg );
+	color: var( --offers-fg );
+	isolation: isolate;
+}
+
+// The ad sits on the right half and runs to the edge.
+.offers-banner__visual {
+	position: absolute;
+	inset-block: 0;
+	inset-inline-end: 0;
+	width: 46%;
+}
+
+.offers-banner__content {
+	position: relative;
+	display: grid;
+	align-content: center;
+	justify-items: start;
+	gap: 12px;
+	width: 56%;
+	padding: clamp( 20px, 2.6vw, 32px );
+	padding-inline-end: 16px;
+}
+
+.offers-banner__headline {
+	margin: 0;
+	color: var( --offers-fg );
+	font-family: var( --dashboard-h1__font-family, Georgia, serif );
+	font-size: clamp( 26px, 2.6vw, 34px );
+	font-weight: 400;
+	letter-spacing: -0.02em;
+	line-height: 1.1;
+	text-wrap: balance;
+}
+
+.offers-banner__summary {
+	max-width: 440px;
+	margin: 0;
+	color: var( --offers-fg );
+	font-size: 15px;
+	line-height: 1.45;
+}
+
+.offers-banner__actions {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 14px 22px;
+}
+
+.offers-banner__link.components-button.is-link {
+	color: var( --offers-fg );
+	font-weight: 700;
+	text-decoration: underline;
+	text-underline-offset: 4px;
+
+	&:hover,
+	&:focus {
+		color: var( --offers-fg );
+		opacity: 0.75;
+	}
+}
+
+.components-button.offers-banner__dismiss {
+	position: absolute;
+	z-index: 1;
+	inset-block-start: 12px;
+	inset-inline-end: 12px;
+	min-width: 36px;
+	height: 36px;
+	padding: 0;
+	border-radius: 50%;
+	background: var( --offers-bg );
+	color: var( --offers-fg );
+
+	&:hover:not( :disabled ),
+	&:focus:not( :disabled ) {
+		background: var( --offers-bg );
+		color: var( --offers-fg );
+		opacity: 0.8;
+	}
+
+	svg {
+		fill: currentcolor;
+	}
+}
+
+@media ( max-width: 900px ) {
+	.offers-banner {
+		min-height: 0;
+	}
+
+	.offers-banner__visual {
+		position: relative;
+		inset: auto;
+		width: auto;
+		height: 180px;
+		order: -1;
+	}
+
+	.offers-banner__content {
+		width: auto;
+		padding-inline-end: clamp( 24px, 4vw, 44px );
+	}
+}

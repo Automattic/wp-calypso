@@ -118,6 +118,15 @@ const mention = badge(
 	</>
 );
 
+const offer = badge(
+	<path
+		d="M5 9.2V5.6c0-.3.3-.6.6-.6h3.6c.2 0 .4.1.5.2l3.1 3.1c.2.2.2.6 0 .8l-3.5 3.5c-.2.2-.6.2-.8 0L5.2 9.7c-.1-.1-.2-.3-.2-.5Z"
+		strokeWidth="1.15"
+		strokeLinejoin="round"
+		stroke="white"
+	/>
+);
+
 const byNoticon: { [ key in string ]: JSX.Element } = {
 	'\uf814': mention,
 	'\uf300': comment,
@@ -133,6 +142,9 @@ const byNoticon: { [ key in string ]: JSX.Element } = {
 // sends; anything else unmatched, such as stats and reblogs, gets info.
 // Replies arrive with the comment icon, so they're told apart by their parent.
 export const getTypeIcon = ( note: Note ): JSX.Element => {
+	if ( 'offer' === note.type ) {
+		return offer;
+	}
 	if ( 'new_post' === note.type ) {
 		return post;
 	}

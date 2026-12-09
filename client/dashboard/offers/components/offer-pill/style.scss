@@ -1,0 +1,21 @@
+// Shared by every offer surface: the small label that sits above a headline.
+.offers-pill {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	padding: 0;
+	border: 0;
+	background: none;
+	color: var( --offers-fg );
+	font-size: 12px;
+	font-weight: 700;
+	letter-spacing: 0.1em;
+	line-height: 1;
+	text-transform: uppercase;
+}
+
+@media ( prefers-reduced-motion: reduce ) {
+	.offers-pill::before {
+		animation: none;
+	}
+}

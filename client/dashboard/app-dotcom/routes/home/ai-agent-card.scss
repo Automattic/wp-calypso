@@ -1,0 +1,128 @@
+.dashboard-home-agent__layout {
+	display: grid;
+	grid-template-columns: minmax( 0, 1.1fr ) minmax( 0, 1fr );
+	gap: 32px;
+	align-items: center;
+}
+
+.dashboard-home-agent__eyebrow {
+	color: var( --wpds-color-foreground-content-neutral-weak );
+	font-size: 11px;
+	font-weight: 600;
+	letter-spacing: 0.12em;
+	text-transform: uppercase;
+}
+
+.dashboard-home-agent__title {
+	margin: 0;
+	font-family: var( --dashboard-h1__font-family );
+	font-size: 28px;
+	font-weight: 400;
+	letter-spacing: -0.01em;
+	line-height: 1.15;
+	text-wrap: balance;
+}
+
+.dashboard-home-agent__summary {
+	margin: 0;
+	color: var( --wpds-color-foreground-content-neutral-weak );
+	font-size: 14px;
+	line-height: 1.5;
+}
+
+.dashboard-home-agent__benefits {
+	display: grid;
+	gap: 10px;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+
+	li {
+		display: flex;
+		align-items: flex-start;
+		gap: 10px;
+		font-size: 14px;
+	}
+
+	svg {
+		flex: none;
+		width: 18px;
+		height: 18px;
+		margin-block-start: 1px;
+		fill: none;
+		stroke: #008a20;
+		stroke-linecap: round;
+		stroke-linejoin: round;
+		stroke-width: 2;
+	}
+}
+
+.dashboard-home-agent__visual {
+	display: grid;
+	gap: 16px;
+	padding: 20px;
+	border-radius: 8px;
+	background: var( --wpds-color-background-surface-neutral );
+}
+
+.dashboard-home-agent__chat {
+	display: grid;
+	gap: 10px;
+
+	p {
+		max-width: 88%;
+		margin: 0;
+		padding: 10px 14px;
+		border-radius: 8px;
+		font-size: 13px;
+		line-height: 1.4;
+	}
+}
+
+.dashboard-home-agent__you {
+	justify-self: end;
+	background: #3858e9;
+	color: #fff;
+}
+
+.dashboard-home-agent__agent {
+	justify-self: start;
+	border: 1px solid var( --wpds-color-stroke-surface-neutral );
+	background: var( --wpds-color-background-surface-neutral-strong );
+}
+
+.dashboard-home-agent__steps {
+	display: grid;
+	gap: 8px;
+	margin: 0;
+	padding: 0;
+	border-block-start: 1px solid var( --wpds-color-stroke-surface-neutral );
+	padding-block-start: 14px;
+	list-style: none;
+
+	li {
+		display: flex;
+		align-items: center;
+		gap: 10px;
+		font-size: 13px;
+	}
+
+	span {
+		display: grid;
+		flex: none;
+		place-items: center;
+		width: 22px;
+		height: 22px;
+		border-radius: 50%;
+		background: var( --wpds-color-background-interactive-brand-strong, #3858e9 );
+		color: #fff;
+		font-size: 12px;
+		font-weight: 600;
+	}
+}
+
+@media ( max-width: 900px ) {
+	.dashboard-home-agent__layout {
+		grid-template-columns: minmax( 0, 1fr );
+	}
+}

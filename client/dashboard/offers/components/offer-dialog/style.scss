@@ -1,0 +1,156 @@
+.offers-dialog__overlay {
+	background: rgb( 6 10 28 / 72% );
+	backdrop-filter: blur( 6px );
+}
+
+.components-modal__frame.offers-dialog {
+	width: min( 920px, calc( 100vw - 32px ) );
+	max-width: none;
+	max-height: calc( 100vh - 32px );
+	overflow: hidden;
+	border-radius: 8px;
+	box-shadow: 0 24px 60px -20px rgb( 0 0 0 / 50% );
+	animation: offers-dialog-in 0.45s cubic-bezier( 0.2, 0.9, 0.3, 1.1 ) both;
+
+	.components-modal__content {
+		margin: 0;
+		padding: 0;
+		overflow: auto;
+	}
+}
+
+.offers-dialog__layout {
+	display: grid;
+	grid-template-columns: minmax( 0, 0.85fr ) minmax( 0, 1.15fr );
+	min-height: 520px;
+	background: var( --offers-bg );
+	color: var( --offers-fg );
+}
+
+.offers-dialog__media {
+	position: relative;
+	display: grid;
+	place-items: center;
+	min-height: 220px;
+}
+
+.offers-dialog__body {
+	position: relative;
+	display: grid;
+	align-content: center;
+	justify-items: start;
+	gap: 16px;
+	padding: clamp( 28px, 4vw, 48px );
+	background: var( --offers-bg );
+}
+
+.components-button.offers-dialog__close {
+	position: absolute;
+	inset-block-start: 14px;
+	inset-inline-end: 14px;
+	min-width: 36px;
+	height: 36px;
+	padding: 0;
+	border-radius: 50%;
+	background: color-mix( in srgb, var( --offers-fg ) 14%, transparent );
+	color: var( --offers-fg );
+
+	&:hover:not( :disabled ),
+	&:focus:not( :disabled ) {
+		background: color-mix( in srgb, var( --offers-fg ) 26%, transparent );
+		color: var( --offers-fg );
+	}
+
+	svg {
+		fill: currentcolor;
+	}
+}
+
+.offers-dialog__headline {
+	margin: 0;
+	color: var( --offers-fg );
+	font-family: var( --dashboard-h1__font-family, Georgia, serif );
+	font-size: clamp( 30px, 4vw, 44px );
+	font-weight: 400;
+	letter-spacing: -0.02em;
+	line-height: 1.1;
+	text-wrap: balance;
+}
+
+.offers-dialog__summary {
+	margin: 0;
+	color: var( --offers-fg );
+	font-size: 16px;
+	line-height: 1.5;
+}
+
+.offers-dialog__countdown {
+	display: grid;
+	gap: 8px;
+}
+
+.offers-dialog__actions {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 14px 22px;
+	margin-block-start: 4px;
+}
+
+.components-button.offers-dialog__later.is-link {
+	color: var( --offers-fg );
+	font-weight: 600;
+	text-decoration: underline;
+	text-underline-offset: 4px;
+
+	&:hover,
+	&:focus {
+		color: var( --offers-fg );
+	}
+}
+
+.offers-dialog__fineprint {
+	margin: 0;
+	color: var( --offers-fg );
+	font-size: 12px;
+	opacity: 0.8;
+}
+
+@media ( max-width: 760px ) {
+	.offers-dialog__layout {
+		grid-template-columns: minmax( 0, 1fr );
+		min-height: 0;
+	}
+
+	.offers-dialog__media {
+		min-height: 190px;
+	}
+}
+
+@keyframes offers-dialog-in {
+	from {
+		opacity: 0;
+		scale: 0.94;
+		translate: 0 18px;
+	}
+}
+
+@media ( prefers-reduced-motion: reduce ) {
+	.components-modal__frame.offers-dialog {
+		animation: none;
+	}
+}
+
+// Pin every text colour. The modal sits in a portal, so nothing outside it should decide these.
+.components-modal__frame.offers-dialog .offers-dialog__layout {
+	color: var( --offers-fg );
+
+	.offers-dialog__headline,
+	.offers-dialog__summary,
+	.offers-perks,
+	.offers-perks li,
+	.offers-countdown {
+		color: var( --offers-fg );
+		-webkit-text-fill-color: var( --offers-fg );
+	}
+}
