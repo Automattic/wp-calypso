@@ -27,7 +27,7 @@ import { login } from 'calypso/lib/paths';
 import { useDispatch, useSelector } from 'calypso/state';
 import { getCurrentUserCurrencyCode } from 'calypso/state/currency-code/selectors';
 import { redirectToLogout } from 'calypso/state/current-user/actions';
-import { getCurrentUserEmail } from 'calypso/state/current-user/selectors';
+import { getCurrentUserEmail, getCurrentUserId } from 'calypso/state/current-user/selectors';
 import { GiftBanner } from './gift-attached-notice';
 import type { Site, WpcomGiftClaim } from '@automattic/api-core';
 
@@ -36,10 +36,13 @@ const NEW_SITE = 'new';
 type TargetSite = { ID: number; slug: string };
 type CreatedSite = TargetSite & { name: string };
 
-function getSitesThatCanTakeGift( sites: Site[] ): Site[] {
+function getSitesThatCanTakeGift( sites: Site[], userId: number | null | undefined ): Site[] {
 	return sites
 		.filter(
 			( site ) =>
+				userId !== null &&
+				userId !== undefined &&
+				site.site_owner === userId &&
 				site.capabilities?.manage_options &&
 				site.plan?.is_free &&
 				! site.is_wpcom_atomic &&
@@ -114,12 +117,10 @@ export default function GiftClaimChooseSite( {
 	const translate = useTranslate();
 	const dispatch = useDispatch();
 	const queryClient = useQueryClient();
+	const userId = useSelector( getCurrentUserId );
 	const email = useSelector( getCurrentUserEmail );
 	const currencyCode = useSelector( getCurrentUserCurrencyCode );
-	const { data: allSites, isLoading: isLoadingSites } = useQuery( {
-		...sitesQuery(),
-		retry: false,
-	} );
+	const { data: allSites, isLoading: isLoadingSites } = useQuery( sitesQuery() );
 	const [ selectedOption, setSelectedOption ] = useState( NEW_SITE );
 	const [ siteName, setSiteName ] = useState( '' );
 	const [ createdSite, setCreatedSite ] = useState< CreatedSite >();
@@ -127,8 +128,10 @@ export default function GiftClaimChooseSite( {
 	const reusableSite = createdSite?.name === newSiteName ? createdSite : undefined;
 	const sites = useMemo(
 		() =>
-			getSitesThatCanTakeGift( allSites ?? [] ).filter( ( site ) => site.ID !== reusableSite?.ID ),
-		[ allSites, reusableSite?.ID ]
+			getSitesThatCanTakeGift( allSites ?? [], userId ).filter(
+				( site ) => site.ID !== reusableSite?.ID
+			),
+		[ allSites, reusableSite?.ID, userId ]
 	);
 	const {
 		mutate: createNewSite,

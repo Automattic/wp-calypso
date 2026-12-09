@@ -1,4 +1,9 @@
-import { claimWpcomGift, fetchWpcomGift, fetchWpcomGiftClaim } from '@automattic/api-core';
+import {
+	claimWpcomGift,
+	fetchWpcomGift,
+	fetchWpcomGiftClaim,
+	isWpError,
+} from '@automattic/api-core';
 import { mutationOptions, queryOptions } from '@tanstack/react-query';
 
 export const wpcomGiftQuery = ( blogId: number ) =>
@@ -15,7 +20,8 @@ export const wpcomGiftClaimQuery = ( blogId: number, key: string ) =>
 		queryKey: [ 'gifts', blogId, 'claim', key ],
 		queryFn: () => fetchWpcomGiftClaim( blogId, key ),
 		enabled: blogId > 0 && !! key,
-		retry: false,
+		retry: ( failureCount, error ) =>
+			! ( isWpError( error ) && error.status >= 400 && error.status < 500 ) && failureCount < 3,
 		meta: { persist: false },
 	} );
 

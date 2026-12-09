@@ -36,6 +36,7 @@ const makeSite = ( ID: number, slug: string, overrides: Record< string, unknown 
 	ID,
 	slug,
 	name: slug,
+	site_owner: 1,
 	capabilities: { manage_options: true },
 	plan: { is_free: true },
 	jetpack: false,
@@ -156,6 +157,14 @@ describe( 'GiftClaim', () => {
 		);
 		loggedIn.unmount();
 
+		mockGift( 404, { code: 'gift_not_found' } );
+		const notFound = renderPage();
+		expect(
+			await screen.findByRole( 'heading', { name: 'We couldn’t find this gift.' } )
+		).toBeVisible();
+		expect( replace ).not.toHaveBeenCalled();
+		notFound.unmount();
+
 		renderWithProvider( <GiftClaim /> );
 		expect( screen.getByRole( 'heading', { name: 'We couldn’t find this gift.' } ) ).toBeVisible();
 	} );
@@ -165,6 +174,7 @@ describe( 'GiftClaim', () => {
 		await renderChooseSite( [
 			pottery,
 			makeSite( 13, 'not-owned.wordpress.com', { capabilities: { manage_options: false } } ),
+			makeSite( 22, 'shared-admin.wordpress.com', { site_owner: 2 } ),
 			makeSite( 14, 'paid.wordpress.com', { plan: { is_free: false } } ),
 			makeSite( 15, 'atomic.wpcomstaging.com', { is_wpcom_atomic: true } ),
 			makeSite( 16, 'jetpack.example.com', { jetpack: true } ),
