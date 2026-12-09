@@ -27,7 +27,6 @@ function mockCopy( status: SiteCopyInitialization[ 'status' ] = 'completed' ) {
 			status,
 			transfer_id: status === 'not_started' ? null : 42,
 			error_code: null,
-			completed_at: status === 'completed' ? Math.floor( Date.now() / 1000 ) : null,
 		} );
 }
 

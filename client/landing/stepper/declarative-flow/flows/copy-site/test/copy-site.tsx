@@ -542,7 +542,6 @@ describe( 'backend copy progress', () => {
 		vi.mocked( wpcom.req.get ).mockResolvedValue( {
 			...started,
 			status: 'completed',
-			completed_at: 1765201997,
 		} );
 		const action = await renderProgress();
 		const outcome = action();
