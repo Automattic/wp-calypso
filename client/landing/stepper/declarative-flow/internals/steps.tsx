@@ -268,14 +268,6 @@ export const STEPS = {
 		asyncComponent: () => import( './steps-repository/site-migration-support-instructions' ),
 	},
 
-	STATIC_SITE_IMPORT_READING: {
-		slug: 'static-site-import-reading',
-		asyncComponent: () =>
-			import(
-				/* webpackChunkName: 'async-step-static-site-import' */ './steps-repository/static-site-import-reading'
-			),
-	},
-
 	STATIC_SITE_IMPORT_PROGRESS: {
 		slug: 'static-site-import-progress',
 		asyncComponent: () =>

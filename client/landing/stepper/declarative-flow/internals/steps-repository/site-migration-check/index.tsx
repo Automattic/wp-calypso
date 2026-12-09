@@ -1,6 +1,8 @@
 import { getUrlParts } from '@automattic/calypso-url';
+import { HelpCenter } from '@automattic/data-stores';
 import { localizeUrl } from '@automattic/i18n-utils';
 import { Step } from '@automattic/onboarding';
+import { useDispatch } from '@wordpress/data';
 import { __ } from '@wordpress/i18n';
 import clsx from 'clsx';
 import { useTranslate, type TranslateResult } from 'i18n-calypso';
@@ -8,7 +10,10 @@ import { useEffect, useState } from 'react';
 import { convertPlatformName } from 'calypso/blocks/import/util';
 import DocumentHead from 'calypso/components/data/document-head';
 import { useAnalyzeUrlQuery } from 'calypso/data/site-profiler/use-analyze-url-query';
-import { canUseStaticSiteImport } from 'calypso/landing/stepper/declarative-flow/flows/static-site-import-flow/helpers';
+import {
+	canUseStaticSiteImport,
+	STATIC_IMPORT_ISSUES,
+} from 'calypso/landing/stepper/declarative-flow/migration/static-import';
 import { useQuery } from 'calypso/landing/stepper/hooks/use-query';
 import { isSiteAddress } from 'calypso/landing/stepper/utils/site-address';
 import { getImporterByKey } from 'calypso/lib/importer/importer-config';
@@ -34,6 +39,8 @@ const describePlatform = ( platform?: ImporterPlatform | null ): PlatformInfo =>
 	const name = importer?.title ?? convertPlatformName( platform );
 	return { name: name !== 'Unknown' ? name : undefined, icon: importer?.icon };
 };
+
+const HELP_CENTER_STORE = HelpCenter.register();
 
 const SiteMigrationCheck: StepType< {
 	accepts: {
@@ -80,6 +87,7 @@ const SiteMigrationCheck: StepType< {
 	isWPcomSource: showChoices = false,
 } ) => {
 	const translate = useTranslate();
+	const { setShowHelpCenter } = useDispatch( HELP_CENTER_STORE );
 	const [ isSubmitting, setIsSubmitting ] = useState( false );
 	const query = useQuery();
 	// Links can carry a bare domain (`from=example.com`), which the address step and SSI accept too.
@@ -110,6 +118,13 @@ const SiteMigrationCheck: StepType< {
 	const source: MigrationSource = isStaticSource
 		? { kind: 'static', platform: describePlatform( platform ) }
 		: { kind: 'wordpress', platform: describePlatform( 'wordpress' ) };
+	// The flow sends a static source back here when its import couldn't start.
+	const importIssue = STATIC_IMPORT_ISSUES.find(
+		( issue ) => issue === query.get( 'importIssue' )
+	);
+	if ( isStaticSource && importIssue ) {
+		source.issue = { type: importIssue };
+	}
 	if ( isManualWordPress && ( sourceInfo || sourceError ) ) {
 		if ( isSourceUnreachable( sourceInfo, sourceError ) ) {
 			source.issue = { type: 'unreachable' };
@@ -179,6 +194,7 @@ const SiteMigrationCheck: StepType< {
 					} );
 				} }
 				onRetryDestination={ onRetryDestination }
+				onContactSupport={ () => setShowHelpCenter( true ) }
 			/>
 		);
 	}

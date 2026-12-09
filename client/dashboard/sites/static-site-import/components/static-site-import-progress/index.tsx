@@ -32,6 +32,32 @@ export function StaticSiteImportProgress( {
 } ) {
 	const search = useSearch( { strict: false } ) as StaticSiteImportSearch;
 	const sourceHost = getStaticSiteImportHost( search.from );
+	let description;
+	if ( isPreview ) {
+		description = sourceHost
+			? sprintf(
+					/* translators: %s: the domain of the site being copied, e.g. example.com. */
+					__(
+						'We’re copying %s into a private preview on WordPress.com. Your current site stays live and unchanged.'
+					),
+					sourceHost
+				)
+			: __(
+					'We’re copying your site into a private preview on WordPress.com. Your current site stays live and unchanged.'
+				);
+	} else {
+		description = sourceHost
+			? sprintf(
+					/* translators: %s: the domain of the site being copied, e.g. example.com. */
+					__(
+						'We’re copying %s onto your WordPress.com site. Your current site stays live and unchanged.'
+					),
+					sourceHost
+				)
+			: __(
+					'We’re copying your site onto your WordPress.com site. Your current site stays live and unchanged.'
+				);
+	}
 
 	return createPortal(
 		<div className="static-site-import-fullscreen">
@@ -48,19 +74,7 @@ export function StaticSiteImportProgress( {
 						<Heading level={ 1 } className="static-site-import-fullscreen__title">
 							{ __( 'Copying your site' ) }
 						</Heading>
-						<Text className="static-site-import-fullscreen__description">
-							{ sourceHost
-								? sprintf(
-										/* translators: %s: the domain of the site being copied, e.g. example.com. */
-										__(
-											'We’re copying %s into a private preview on WordPress.com. Your current site stays live and unchanged.'
-										),
-										sourceHost
-									)
-								: __(
-										'We’re copying your site into a private preview on WordPress.com. Your current site stays live and unchanged.'
-									) }
-						</Text>
+						<Text className="static-site-import-fullscreen__description">{ description }</Text>
 					</VStack>
 					<StaticSiteImportStageProgress
 						session={ siteImport.session }

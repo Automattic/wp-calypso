@@ -1,26 +1,44 @@
-import { isWpError } from '@automattic/api-core';
-import { siteWordPressMigrationConfigureMutation } from '@automattic/api-queries';
+import { getStaticSiteImportErrorCode, isWpError } from '@automattic/api-core';
+import {
+	createStaticSiteImportSessionMutation,
+	siteWordPressMigrationConfigureMutation,
+} from '@automattic/api-queries';
 import { HelpCenter, Onboard, Visibility } from '@automattic/data-stores';
-import { SITE_MIGRATION_FLOW, Step } from '@automattic/onboarding';
+import { SITE_MIGRATION_FLOW, STATIC_SITE_IMPORT_FLOW, Step } from '@automattic/onboarding';
 import { useMutation } from '@tanstack/react-query';
 import { useDispatch } from '@wordpress/data';
 import { useI18n } from '@wordpress/react-i18n';
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import DocumentHead from 'calypso/components/data/document-head';
 import { consumeMoveIntent } from 'calypso/landing/stepper/declarative-flow/migration/move-intent';
+import {
+	canUseStaticSiteImport,
+	type StaticImportIssue,
+} from 'calypso/landing/stepper/declarative-flow/migration/static-import';
 import { useQuery } from 'calypso/landing/stepper/hooks/use-query';
 import { useSiteQuery } from 'calypso/landing/stepper/hooks/use-site';
+import { getSiteAddresses, isSiteAddress } from 'calypso/landing/stepper/utils/site-address';
 import { createWowFunnelSite } from 'calypso/landing/stepper/utils/wow-funnel-site';
 import { recordSignupComplete, SIGNUP_DOMAIN_ORIGIN } from 'calypso/lib/analytics/signup';
+import { addSchemeIfMissing } from 'calypso/lib/url';
 import wpcom from 'calypso/lib/wp';
 import { getSignupIsNewUserAndClear } from 'calypso/signup/storageUtils';
 import { useSelector } from 'calypso/state';
 import { getCurrentUserId } from 'calypso/state/current-user/selectors';
 import type { Step as StepType } from '../../types';
+import type { ImporterPlatform } from 'calypso/lib/importer/types';
 
 export type SiteMigrationPrepareSubmits =
-	| { action: 'continue'; siteSlug: string }
+	/** A static source's import names its session, which the site's Overview shows. */
+	| { action: 'continue'; siteSlug: string; importSessionId?: string; launch?: boolean }
 	| { action: 'confirm'; siteId?: number; siteSlug?: string }
+	/** A static source's import couldn't start, which the confirmation explains. */
+	| {
+			action: 'import-issue';
+			issue: StaticImportIssue | 'wordpress';
+			siteId?: number;
+			siteSlug?: string;
+	  }
 	| { action: 'preview-unavailable' }
 	| { action: 'site-unavailable' };
 
@@ -31,10 +49,25 @@ const HELP_CENTER_STORE = HelpCenter.register();
 // A migration that's already running, or that our team took over, is on its page.
 const isConflict = ( error: unknown ) => isWpError( error ) && error.statusCode === 409;
 
+const getImportIssue = ( error: unknown ): StaticImportIssue | 'wordpress' => {
+	switch ( getStaticSiteImportErrorCode( error ) ) {
+		// The server found WordPress behind the source, which a site migration moves whole.
+		case 'static_site_import_source_is_wordpress':
+			return 'wordpress';
+		case 'static_site_import_source_refused':
+			return 'refused';
+		default:
+			return 'unavailable';
+	}
+};
+
 /**
  * Sets the migration up on its destination, whichever way the customer got here: a paid site they
  * confirmed, a return from checkout, or skipping plans for a preview site, which it builds. Setting
  * up resets a migration, so it takes this tab's move intent first (see `move-intent.ts`).
+ *
+ * A static source is imported rather than migrated: this starts its import session, which the site's
+ * Overview names the destination of.
  */
 const SiteMigrationPrepare: StepType< {
 	submits: SiteMigrationPrepareSubmits;
@@ -45,6 +78,10 @@ const SiteMigrationPrepare: StepType< {
 	const siteId = Number( query.get( 'siteId' ) );
 	const { data: site, isError } = useSiteQuery( siteId || undefined );
 	const siteSlug = site?.slug;
+	const isStaticSource = canUseStaticSiteImport(
+		query.get( 'platform' ) as ImporterPlatform | null,
+		query.get( 'from' )
+	);
 	const userId = useSelector( getCurrentUserId );
 	const hasStarted = useRef( false );
 	const [ target, setTarget ] = useState< Target >();
@@ -63,22 +100,70 @@ const SiteMigrationPrepare: StepType< {
 		},
 	} );
 
+	const { mutateAsync: createImportSession } = useMutation(
+		createStaticSiteImportSessionMutation()
+	);
+
+	/**
+	 * Starts a static source's import, or sends the customer back to the confirmation with why it
+	 * couldn't. The server hands back this customer's live import of the same source rather than
+	 * starting another, and one already going to another site keeps going there.
+	 */
+	const startImport = async ( from: string, slug?: string ) => {
+		let issue: StaticImportIssue | 'wordpress';
+		try {
+			const session = await createImportSession( addSchemeIfMissing( from.trim(), 'https' ) );
+			if (
+				! session.site_url ||
+				( slug && isSiteAddress( session.site_url, getSiteAddresses( slug, site ) ) )
+			) {
+				return session.session_id;
+			}
+			issue = 'moving';
+		} catch ( error ) {
+			issue = getImportIssue( error );
+		}
+		navigation.submit?.( {
+			action: 'import-issue',
+			issue,
+			siteId: slug ? siteId : undefined,
+			siteSlug: slug,
+		} );
+	};
+
 	const start = useEffectEvent( async ( slug?: string ) => {
 		const intent = consumeMoveIntent( SITE_MIGRATION_FLOW, query );
 		if ( intent?.destination === 'preview' ) {
+			// An import's session comes first: the preview funnel delivers it as soon as the site is built.
+			const importSessionId = isStaticSource ? await startImport( intent.from ) : undefined;
+			if ( isStaticSource && ! importSessionId ) {
+				return;
+			}
+			let preview;
 			try {
 				// A new preview every time: taking over one this customer already has could replace a
 				// migration that's still running on it.
-				const preview = await createWowFunnelSite( {
-					funnelSlug: 'preview',
-					funnelArgs: { source: 'migration' },
-					// The migrated site gets the post-migration launchpad, not the AI one.
-					aiLaunchpadEnabled: false,
-				} );
-				return setTarget( { ...preview, from: intent.from } );
+				preview = await createWowFunnelSite(
+					importSessionId
+						? { funnelSlug: 'preview', funnelArgs: { import_session_id: importSessionId } }
+						: {
+								funnelSlug: 'preview',
+								funnelArgs: { source: 'migration' },
+								// The migrated site gets the post-migration launchpad, not the AI one.
+								aiLaunchpadEnabled: false,
+							}
+				);
 			} catch {
 				return navigation.submit?.( { action: 'preview-unavailable' } );
 			}
+			if ( importSessionId ) {
+				return navigation.submit?.( {
+					action: 'continue',
+					siteSlug: preview.siteSlug,
+					importSessionId,
+				} );
+			}
+			return setTarget( { ...preview, from: intent.from } );
 		}
 		if ( ! slug ) {
 			// A preview's URL without its intent, such as in a tab a sign-in email opened: confirm
@@ -94,6 +179,8 @@ const SiteMigrationPrepare: StepType< {
 			return navigation.submit?.( { action: 'confirm', siteId, siteSlug: slug } );
 		}
 		if ( intent.destination === 'new' ) {
+			// A static import's signup keeps its own intent, so it can still be told apart.
+			const signupIntent = isStaticSource ? STATIC_SITE_IMPORT_FLOW : SITE_MIGRATION_FLOW;
 			recordSignupComplete(
 				{
 					flow: SITE_MIGRATION_FLOW,
@@ -102,8 +189,8 @@ const SiteMigrationPrepare: StepType< {
 					hasCartItems: true,
 					planProductSlug: site?.plan?.product_slug,
 					domainProductSlug: undefined,
-					intent: SITE_MIGRATION_FLOW,
-					startingPoint: SITE_MIGRATION_FLOW,
+					intent: signupIntent,
+					startingPoint: signupIntent,
 					signupDomainOrigin: SIGNUP_DOMAIN_ORIGIN.NOT_SET,
 					framework: 'stepper',
 					theme: undefined,
@@ -132,6 +219,19 @@ const SiteMigrationPrepare: StepType< {
 					{ site_intent: Onboard.SiteIntent.SiteMigration }
 				),
 			] );
+		}
+		if ( isStaticSource ) {
+			const importSessionId = await startImport( intent.from, slug );
+			if ( ! importSessionId ) {
+				return;
+			}
+			return navigation.submit?.( {
+				action: 'continue',
+				siteSlug: slug,
+				importSessionId,
+				// A site checkout created for this move goes live once the move lands on it.
+				launch: intent.destination === 'new' || undefined,
+			} );
 		}
 		setTarget( { siteId, siteSlug: slug, from: intent.from } );
 	} );
@@ -192,8 +292,8 @@ const SiteMigrationPrepare: StepType< {
 
 	return (
 		<>
-			<DocumentHead title={ __( 'Setting up your migration' ) } />
-			<Step.Loading title={ __( 'Setting up your migration' ) } />
+			<DocumentHead title={ __( 'Checking your site' ) } />
+			<Step.Loading title={ __( 'Checking your site' ) } />
 		</>
 	);
 };
