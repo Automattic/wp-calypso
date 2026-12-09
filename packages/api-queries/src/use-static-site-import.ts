@@ -49,11 +49,17 @@ const PREVIEW_URL_MAX_POLLS = 10;
  *                            move already is, through the funnel, so asking again only risks an error.
  * @param options.launch      Whether the site goes live once the move lands on it: true for a site
  *                            this move's checkout created.
+ * @param options.couldBePreview Whether the site could still be an unpaid preview: false once it has
+ *                            a paid plan, whatever the preview list still says.
  */
 export function useStaticSiteImport(
 	siteId: number,
 	sessionId?: string,
-	{ approve: shouldApprove = true, launch = false }: { approve?: boolean; launch?: boolean } = {}
+	{
+		approve: shouldApprove = true,
+		launch = false,
+		couldBePreview = true,
+	}: { approve?: boolean; launch?: boolean; couldBePreview?: boolean } = {}
 ): StaticSiteImport | null {
 	const {
 		data: session,
@@ -89,6 +95,7 @@ export function useStaticSiteImport(
 
 	// Only a finished move can be a preview with a share link, and the lookup is per user, not per site.
 	const isFinished = Boolean( sessionId ) && session?.state === 'finished';
+	const shouldLookUpPreview = isFinished && couldBePreview;
 
 	// A site the move launches goes live as its move finishes, so the site read while it ran is out of date.
 	const queryClient = useQueryClient();
@@ -103,7 +110,7 @@ export function useStaticSiteImport(
 		isFetching: isFetchingPending,
 	} = useQuery( {
 		...wowFunnelPendingQuery(),
-		enabled: isFinished,
+		enabled: shouldLookUpPreview,
 		staleTime: 0,
 		refetchInterval: ( query ) => {
 			const preview = query.state.data?.preview_sites?.find( ( p ) => p.blog_id === siteId );
@@ -112,14 +119,14 @@ export function useStaticSiteImport(
 				: false;
 		},
 	} );
-	const preview = isFinished
+	const preview = shouldLookUpPreview
 		? pending?.preview_sites?.find( ( p ) => p.blog_id === siteId )
 		: undefined;
 	const pendingPolls =
 		queryClient.getQueryState( wowFunnelPendingQuery().queryKey )?.dataUpdateCount ?? 0;
 	// A list read before the build landed may not name this site yet, so a refresh still counts.
 	const isLookingUpPreview =
-		isFinished &&
+		shouldLookUpPreview &&
 		! preview?.share_url &&
 		( isPendingLoading ||
 			isFetchingPending ||

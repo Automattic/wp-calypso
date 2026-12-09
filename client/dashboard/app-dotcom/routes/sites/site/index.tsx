@@ -207,6 +207,8 @@ function SiteOverview( {
 	const showTwoStepRequiredNotice = supports.me && siteRequiresTwoStep;
 	const siteImport = useStaticSiteImport( site.ID, search.importSessionId, {
 		launch: search.launch,
+		// A plan bought during the move keeps the site, so it no longer opens as a preview.
+		couldBePreview: Boolean( site.plan?.is_free ),
 	} );
 	const isOpeningPreview = useOpenPreviewWhenReady( siteImport );
 	const showImportProgress = siteImport?.status === 'moving' || isOpeningPreview;
