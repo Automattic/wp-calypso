@@ -270,20 +270,23 @@
 }
 
 .step-container-v2:has( .site-migration-identify--v2 ) {
-	// The placeholder names the field, so its label is for screen readers only.
-	.import__capture .form-label {
-		@include hide-content-accessibly;
-	}
-
 	.import__capture .action-buttons__importer-list {
-		margin-block-start: 32px;
-
 		button {
 			color: var( --color-link );
 			font-weight: 400;
 			text-decoration: underline;
 			text-underline-offset: 3px;
 		}
+	}
+
+	.brand-panel__headline {
+		margin-bottom: 8px;
+		line-height: 1;
+	}
+
+	// Two lines, however wide the panel.
+	.brand-panel__description {
+		max-width: 26em;
 	}
 }
 
