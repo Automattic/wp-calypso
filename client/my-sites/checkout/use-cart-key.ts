@@ -19,11 +19,8 @@ export default function useCartKey(): ReturnType< typeof getCartKey > {
 	const currentUrlPath = window.location.pathname;
 	const searchParams = new URLSearchParams( window.location.search );
 	const jetpackPurchaseToken = searchParams.has( 'purchasetoken' );
-	const jetpackPurchaseNonce = searchParams.has( 'purchaseNonce' );
 	const isJetpackCheckout =
-		currentUrlPath.includes( '/checkout/jetpack' ) &&
-		isLoggedOutCart &&
-		( !! jetpackPurchaseToken || !! jetpackPurchaseNonce );
+		currentUrlPath.includes( '/checkout/jetpack' ) && isLoggedOutCart && jetpackPurchaseToken;
 	const isAkismetSitelessCheckout =
 		currentUrlPath.includes( '/checkout/akismet' ) && isLoggedOutCart;
 	const isMarketplaceSitelessCheckout =

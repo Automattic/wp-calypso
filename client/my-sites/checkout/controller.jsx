@@ -343,7 +343,6 @@ export function checkout( context, next ) {
 		context.pathname.includes( '/checkout/no-site' ) &&
 		( isLoggedOut || ! hasSite || isDomainOnlyFlow );
 	const jetpackPurchaseToken = context.query.purchasetoken;
-	const jetpackPurchaseNonce = context.query.purchaseNonce;
 	const isUserComingFromLoginForm = context.query?.flow === 'coming_from_login';
 	// TODO: The only thing that we really need to check for here is whether or not the user is logged out.
 	// A siteless Jetpack purchase (logged in or out) will be handled by checkoutJetpackSiteless
@@ -490,7 +489,7 @@ export function checkout( context, next ) {
 				sitelessCheckoutType={ sitelessCheckoutType }
 				isGiftPurchase={ isGiftPurchase }
 				jetpackSiteSlug={ jetpackSiteSlug }
-				jetpackPurchaseToken={ jetpackPurchaseToken || jetpackPurchaseNonce }
+				jetpackPurchaseToken={ jetpackPurchaseToken }
 				isUserComingFromLoginForm={ isUserComingFromLoginForm }
 			/>
 		</>
@@ -543,6 +542,22 @@ export function redirectMyJetpack( context, next ) {
 	}
 
 	next();
+}
+
+/**
+ * Middleware to send a Jetpack checkout link for a site that has no purchase
+ * token to the site's normal checkout, which handles login and site selection.
+ * @param   {Object}   context Context object
+ * @param   {Function} next    Calls next middleware
+ * @returns {void}
+ */
+export function redirectJetpackSiteCheckoutWithoutPurchaseToken( context, next ) {
+	if ( context.query.purchasetoken ) {
+		next();
+		return;
+	}
+
+	page.redirect( context.path.replace( '/checkout/jetpack/', '/checkout/' ) );
 }
 
 export function redirectJetpackLegacyPlans( context, next ) {

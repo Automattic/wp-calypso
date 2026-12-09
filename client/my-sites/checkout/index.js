@@ -36,6 +36,7 @@ import {
 	giftThankYou,
 	wpcomGiftThankYou,
 	redirectJetpackLegacyPlans,
+	redirectJetpackSiteCheckoutWithoutPurchaseToken,
 	redirectMyJetpack,
 	redirectToSupportSession,
 	upsellNudge,
@@ -154,6 +155,7 @@ export default function () {
 	page(
 		`/checkout/jetpack/:siteSlug/:productSlug`,
 		setLocaleMiddleware(),
+		redirectJetpackSiteCheckoutWithoutPurchaseToken,
 		checkout,
 		makeLayout,
 		clientRender
