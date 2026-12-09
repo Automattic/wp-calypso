@@ -107,6 +107,7 @@ import {
 import { useBlackboxTestKeyForCollect } from './blackbox-test-key';
 import { snoozeAccountRecoveryInterstitial } from './dashboard-helpers';
 import { getAccount } from './get-account';
+import { serveLocalBlockEditorBuild } from './wpcom-block-editor-build';
 
 // ID and feature class of the "Set up ChatGPT" sidebar campaign, live until 2026-11-24.
 const SIDEBAR_CAMPAIGN_JITM = 'wpcom_free_site_mcp_202610';
@@ -524,9 +525,11 @@ export const test = base.extend<
 		}
 
 		const flushThrottleWatchers = await watchForThrottle( page.context() );
+		const stopServingBuild = await serveLocalBlockEditorBuild( page.context() );
 
 		await use( page );
 
+		await stopServingBuild();
 		await flushThrottleWatchers();
 	},
 	...( Object.fromEntries(
@@ -661,7 +664,9 @@ export const test = base.extend<
 		const incognitoPage = new IncognitoPage( browser );
 		await incognitoPage.spawn();
 		const flushThrottleWatchers = await watchForThrottle( incognitoPage.getPage().context() );
+		const stopServingBuild = await serveLocalBlockEditorBuild( incognitoPage.getPage().context() );
 		await use( incognitoPage );
+		await stopServingBuild();
 		await flushThrottleWatchers();
 		await incognitoPage.close();
 	},
