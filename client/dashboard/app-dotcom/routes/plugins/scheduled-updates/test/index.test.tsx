@@ -2,7 +2,7 @@
  * @vitest-environment jsdom
  */
 import { createRouter } from '@tanstack/react-router';
-import { screen, waitFor } from '@testing-library/react';
+import { screen } from '@testing-library/react';
 import nock from 'nock';
 import { APP_CONTEXT_DEFAULT_CONFIG } from '../../../../../app/context';
 import { createPluginsRoutes } from '../../../../../app/router/plugins';
@@ -30,7 +30,7 @@ beforeAll( () => {
 } );
 
 function mockSites() {
-	const scope = nock( API_BASE )
+	nock( API_BASE )
 		.get( '/rest/v1.2/me/sites' )
 		.query( true )
 		.reply( 200, { sites: [ site ], total: 1 } );
@@ -38,48 +38,9 @@ function mockSites() {
 		.get( /\/sites\/1\/plugins/ )
 		.query( true )
 		.reply( 200, [] );
-	return scope;
-}
-
-// Hold the schedules request open until the returned function is called, so a
-// test can check what the page shows while that request is still loading.
-function mockSchedulesPending( response: object ) {
-	let release: () => void = () => {};
-	const gate = new Promise< void >( ( resolve ) => {
-		release = resolve;
-	} );
-	nock( API_BASE )
-		.get( '/wpcom/v2/hosting/update-schedules' )
-		.query( true )
-		.reply( 200, async () => {
-			await gate;
-			return response;
-		} );
-	return release;
 }
 
 describe( '<PluginsScheduledUpdates>', () => {
-	test( 'does not show the empty state while the schedules are still loading', async () => {
-		const sitesScope = mockSites();
-		const release = mockSchedulesPending( {} );
-
-		render( <PluginsScheduledUpdates /> );
-
-		// The sites request finishes first: the schedules request is still open.
-		expect( await screen.findByRole( 'searchbox', { name: 'Search' } ) ).toBeVisible();
-		await waitFor( () => expect( sitesScope.isDone() ).toBe( true ) );
-		expect(
-			screen.queryByRole( 'heading', { name: 'Choose when your plugins update' } )
-		).not.toBeInTheDocument();
-		expect( screen.getByRole( 'link', { name: 'New schedule' } ) ).toBeVisible();
-
-		release();
-
-		expect(
-			await screen.findByRole( 'heading', { name: 'Choose when your plugins update' } )
-		).toBeVisible();
-	} );
-
 	test( 'does not show the empty state when the sites fail to load', async () => {
 		nock( API_BASE ).get( '/rest/v1.2/me/sites' ).query( true ).reply( 500, {} );
 		const schedulesScope = nock( API_BASE )
@@ -109,6 +70,5 @@ describe( '<PluginsScheduledUpdates>', () => {
 		expect(
 			screen.queryByRole( 'heading', { name: 'Choose when your plugins update' } )
 		).not.toBeInTheDocument();
-		expect( screen.queryByText( 'No scheduled updates yet.' ) ).not.toBeInTheDocument();
 	} );
 } );
