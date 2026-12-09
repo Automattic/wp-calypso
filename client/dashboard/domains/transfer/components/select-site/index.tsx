@@ -81,7 +81,6 @@ export function SelectSite( { attachedSiteId, filter, onSiteSelect }: SelectSite
 				label: 'URL',
 				getValue: ( { item } ) => getSiteDisplayUrl( item ),
 				enableGlobalSearch: true,
-				// Keep a long address on one line, ending in an ellipsis.
 				render: ( { item } ) => <Text truncate>{ getSiteDisplayUrl( item ) }</Text>,
 			},
 		],
