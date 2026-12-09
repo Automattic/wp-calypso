@@ -210,6 +210,7 @@ describe( '<CancelPurchase />', () => {
 		} );
 
 		test( 'records the exposure with the purchase details for a reason with options', async () => {
+			nock( 'https://wpcom.zendesk.com' ).get( '/embeddable/config' ).reply( 200, {} );
 			const user = userEvent.setup();
 			const { recordTracksEvent } = renderRemoveFlow();
 
@@ -247,6 +248,7 @@ describe( '<CancelPurchase />', () => {
 		} );
 
 		test( 'records the exposure when the downgrade offer has a plan', async () => {
+			nock( 'https://wpcom.zendesk.com' ).get( '/embeddable/config' ).reply( 200, {} );
 			const user = userEvent.setup();
 			const { recordTracksEvent } = renderRemoveFlow( {
 				purchase: { ...purchase, product_id: 1003 } as Purchase,
