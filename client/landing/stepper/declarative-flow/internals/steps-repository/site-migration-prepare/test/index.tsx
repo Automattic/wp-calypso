@@ -160,6 +160,7 @@ describe( 'SiteMigrationPrepare', () => {
 			expect( createWowFunnelSite ).toHaveBeenCalledWith( {
 				funnelSlug: 'preview',
 				funnelArgs: { source: 'migration' },
+				aiLaunchpadEnabled: false,
 			} );
 			expect( wpcom.req.post ).toHaveBeenCalledWith( {
 				...configureRequest,

@@ -222,40 +222,58 @@ export async function createWowFunnelSite( {
 	funnelArgs,
 	siteTitle,
 	fromWfm,
+	// A run that imports an existing site, such as a blueprint, keeps the regular landing.
+	aiLaunchpadEnabled = funnelSlug !== 'blueprint',
 }: {
 	funnelSlug: string;
 	funnelArgs?: Record< string, string >;
 	siteTitle?: string;
 	fromWfm?: boolean;
+	aiLaunchpadEnabled?: boolean;
 } ): Promise< { siteId: number; siteSlug: string } > {
-	const site = await createSite(
-		ONBOARDING_FLOW,
-		'', // themeSlugWithRepo — default theme.
-		Visibility.PublicNotIndexed, // coming soon.
-		siteTitle ?? '',
-		'#113AF5', // accent — backend requires a value.
-		false, // useThemeHeadstart.
-		null, // partnerBundle.
-		undefined, // storedSiteUrl — empty so the server generates an arbitrary subdomain.
-		undefined, // domainItem.
-		undefined, // sourceSlug.
-		undefined, // siteIntent.
-		undefined, // siteGoals.
-		null, // gardenName.
-		null, // gardenPartnerName.
-		undefined, // specId.
-		undefined, // ref.
-		undefined, // provisionTarget.
-		// A blueprint run imports an existing site, so it keeps the regular landing.
-		funnelSlug !== 'blueprint', // aiLaunchpadEnabled.
-		funnelSlug,
-		funnelArgs,
-		fromWfm
-	);
-	if ( ! site ) {
-		throw new Error( 'Failed to create WoW funnel site' );
+	try {
+		const site = await createSite(
+			ONBOARDING_FLOW,
+			'', // themeSlugWithRepo — default theme.
+			Visibility.PublicNotIndexed, // coming soon.
+			siteTitle ?? '',
+			'#113AF5', // accent — backend requires a value.
+			false, // useThemeHeadstart.
+			null, // partnerBundle.
+			undefined, // storedSiteUrl — empty so the server generates an arbitrary subdomain.
+			undefined, // domainItem.
+			undefined, // sourceSlug.
+			undefined, // siteIntent.
+			undefined, // siteGoals.
+			null, // gardenName.
+			null, // gardenPartnerName.
+			undefined, // specId.
+			undefined, // ref.
+			undefined, // provisionTarget.
+			aiLaunchpadEnabled,
+			funnelSlug,
+			funnelArgs,
+			fromWfm
+		);
+		// /sites/new returns the blog ID as a string.
+		const siteId = Number( site?.siteId );
+		if ( ! site || ! ( siteId > 0 ) ) {
+			throw new Error( 'Failed to create WoW funnel site' );
+		}
+		return { siteId, siteSlug: site.siteSlug };
+	} catch ( error ) {
+		// Callers show their own message, so this is where the server's reason is kept: the preview
+		// limit, the rate limit, or a failure.
+		const { error: code, statusCode } = ( error ?? {} ) as { error?: string; statusCode?: number };
+		logWowFunnelEvent( 'create_site_error', {
+			funnel: funnelSlug,
+			source: funnelArgs?.source,
+			code,
+			status: statusCode,
+			error: error instanceof Error ? error.message : String( error ),
+		} );
+		throw error;
 	}
-	return site;
 }
 
 /**

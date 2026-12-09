@@ -72,6 +72,8 @@ const SiteMigrationPrepare: StepType< {
 				const preview = await createWowFunnelSite( {
 					funnelSlug: 'preview',
 					funnelArgs: { source: 'migration' },
+					// The migrated site gets the post-migration launchpad, not the AI one.
+					aiLaunchpadEnabled: false,
 				} );
 				return setTarget( { ...preview, from: intent.from } );
 			} catch {
