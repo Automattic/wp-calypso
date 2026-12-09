@@ -758,15 +758,17 @@ class CancelPurchaseForm extends Component< CancelPurchaseFormProps, CancelPurch
 					>
 						{ translate( 'Complete removal' ) }
 					</GutenbergButton>
-					<GutenbergButton
-						isDestructive
-						variant="tertiary"
-						isBusy={ isCancelling }
-						disabled={ isCancelling }
-						onClick={ this.onSubmit }
-					>
-						{ translate( 'Skip and remove' ) }
-					</GutenbergButton>
+					{ surveyStep !== ATOMIC_REVERT_STEP && (
+						<GutenbergButton
+							isDestructive
+							variant="tertiary"
+							isBusy={ isCancelling }
+							disabled={ isCancelling }
+							onClick={ this.onSubmit }
+						>
+							{ translate( 'Skip and remove' ) }
+						</GutenbergButton>
+					) }
 				</>
 			);
 		}
