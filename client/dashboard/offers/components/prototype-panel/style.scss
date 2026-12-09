@@ -1,28 +1,93 @@
+// A rail docked to the left edge. Closed it is a thin strip with a vertical label, open it is a
+// settings column, and the app moves over to make room for either.
+:root {
+	--offers-proto-width: 40px;
+}
+
+:root.offers-proto-docked--open {
+	--offers-proto-width: 360px;
+}
+
 .offers-proto {
 	position: fixed;
-	// Halfway down the right edge, clear of the corner badges.
-	inset-block-start: 50%;
-	inset-inline-end: 16px;
-	transform: translateY( -50% );
+	inset-block: 0;
+	inset-inline-start: 0;
 	// Above the modal overlay (100000), so the settings stay reachable while the splash is open.
 	z-index: 100010;
-	display: grid;
-	justify-items: end;
+	display: flex;
+	flex-direction: column;
+	width: var( --offers-proto-width );
+	box-sizing: border-box;
+	border-inline-end: 1px solid var( --wpds-color-stroke-surface-neutral, #ddd );
+	background: #f1f1f1;
+	color: var( --wpds-color-foreground-content-neutral, #1e1e1e );
+}
+
+.offers-proto__toggle {
+	display: flex;
+	flex: none;
+	flex-direction: column;
+	align-items: center;
+	gap: 14px;
+	padding: 20px 0;
+	border: 0;
+	background: transparent;
+	color: inherit;
+	cursor: pointer;
+	font: inherit;
+
+	&:focus-visible {
+		outline: 2px solid var( --wp-admin-theme-color, #3858e9 );
+		outline-offset: -2px;
+	}
+}
+
+.offers-proto__chevron {
+	font-size: 22px;
+	line-height: 1;
+}
+
+.offers-proto__label {
+	font-size: 15px;
+	font-weight: 500;
+	writing-mode: vertical-rl;
+}
+
+.offers-proto.is-open .offers-proto__toggle {
+	flex-direction: row;
+	justify-content: flex-start;
 	gap: 8px;
+	padding: 14px 16px;
+}
+
+.offers-proto.is-open .offers-proto__label {
+	writing-mode: horizontal-tb;
 }
 
 .offers-proto__panel {
 	display: grid;
+	flex: 1;
+	align-content: start;
 	gap: 14px;
-	width: 320px;
-	max-height: calc( 100vh - 160px );
-	padding: 16px;
-	overflow: auto;
-	border: 1px solid var( --wpds-color-stroke-surface-neutral );
-	border-radius: 16px;
-	background: var( --wpds-color-background-surface-neutral-strong );
-	box-shadow: 0 20px 50px -16px rgb( 0 0 0 / 45% );
-	color: var( --wpds-color-foreground-content-neutral );
+	min-height: 0;
+	padding: 4px 16px 24px;
+	overflow-y: auto;
+}
+
+// The app sits to the right of the rail. The top bar and the sidebar are pinned to the viewport,
+// so they are moved over too.
+:root.offers-proto-docked {
+	body {
+		padding-inline-start: var( --offers-proto-width );
+	}
+
+	#wpcom-omnibar {
+		inset-inline-start: var( --offers-proto-width );
+	}
+
+	.dashboard-root__body > .dashboard-responsive-sidebar__sidebar {
+		inset-inline-start: var( --offers-proto-width );
+	}
 }
 
 .offers-proto__intro {

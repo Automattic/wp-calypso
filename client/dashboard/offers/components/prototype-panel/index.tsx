@@ -1,6 +1,6 @@
 import { Button, RadioControl, SelectControl, ToggleControl } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { getOffer, getOffers } from '../../data';
 import { useAccountOffers } from '../../hooks/use-offer-status';
 import { offersPrototypeActions, useOffersPrototype } from '../../store';
@@ -16,6 +16,14 @@ import './style.scss';
 export function OffersPrototypePanel() {
 	const [ isOpen, setIsOpen ] = useState( false );
 	const state = useOffersPrototype();
+
+	// Docked to the left edge, the app moves over to make room instead of sitting under it.
+	useEffect( () => {
+		const root = document.documentElement;
+		root.classList.add( 'offers-proto-docked' );
+		root.classList.toggle( 'offers-proto-docked--open', isOpen );
+		return () => root.classList.remove( 'offers-proto-docked', 'offers-proto-docked--open' );
+	}, [ isOpen ] );
 	const ranked = useAccountOffers().slice( 0, 4 );
 
 	const surfaces: { key: OfferSurface; label: string; help: string }[] = [
@@ -34,9 +42,23 @@ export function OffersPrototypePanel() {
 	];
 
 	return (
-		<div className="offers-proto">
+		<aside
+			className={ isOpen ? 'offers-proto is-open' : 'offers-proto' }
+			aria-label={ __( 'Offers prototype' ) }
+		>
+			<button
+				type="button"
+				className="offers-proto__toggle"
+				aria-expanded={ isOpen }
+				onClick={ () => setIsOpen( ( open ) => ! open ) }
+			>
+				<span className="offers-proto__chevron" aria-hidden="true">
+					{ isOpen ? '‹' : '›' }
+				</span>
+				<span className="offers-proto__label">{ __( 'Prototype' ) }</span>
+			</button>
 			{ isOpen && (
-				<div className="offers-proto__panel" role="region" aria-label={ __( 'Offers prototype' ) }>
+				<div className="offers-proto__panel">
 					<p className="offers-proto__intro">
 						{ __( 'Local only. Placeholder offers, nothing is sent or billed.' ) }
 					</p>
@@ -183,14 +205,6 @@ export function OffersPrototypePanel() {
 					</fieldset>
 				</div>
 			) }
-			<Button
-				className="offers-proto__toggle"
-				variant="primary"
-				aria-expanded={ isOpen }
-				onClick={ () => setIsOpen( ( open ) => ! open ) }
-			>
-				{ isOpen ? __( 'Hide offers prototype' ) : __( 'Offers prototype' ) }
-			</Button>
-		</div>
+		</aside>
 	);
 }
