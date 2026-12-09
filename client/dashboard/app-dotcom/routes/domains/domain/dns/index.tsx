@@ -377,31 +377,6 @@ export default function DomainDns() {
 		);
 	};
 
-	const renderEmpty = () => {
-		if ( view.search ) {
-			return (
-				<DataViewsEmptyStateLayout
-					isBorderless
-					isCompact
-					title={ __( 'No DNS records match your search' ) }
-					description={ __( 'Try a different search term.' ) }
-				/>
-			);
-		}
-		if ( view.filters?.length ) {
-			return (
-				<DataViewsEmptyStateLayout
-					isBorderless
-					isCompact
-					title={ __( 'No DNS records match your filters' ) }
-					description={ __( 'Try different filters, or reset them.' ) }
-				/>
-			);
-		}
-		// Nothing was searched or filtered, so the records could not be loaded.
-		return undefined;
-	};
-
 	return (
 		<PageLayout
 			size="small"
@@ -475,7 +450,24 @@ export default function DomainDns() {
 						getItemId={ getDnsRecordId }
 						isLoading={ isLoading }
 						defaultLayouts={ DEFAULT_LAYOUTS }
-						empty={ renderEmpty() }
+						empty={
+							view.search || view.filters?.length ? (
+								<DataViewsEmptyStateLayout
+									isBorderless
+									isCompact
+									title={
+										view.search
+											? __( 'No DNS records match your search' )
+											: __( 'No DNS records match your filters' )
+									}
+									description={
+										view.search
+											? __( 'Try a different search term.' )
+											: __( 'Try different filters, or reset them.' )
+									}
+								/>
+							) : undefined
+						}
 					/>
 				</DataViewsCard>
 			) }
