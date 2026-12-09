@@ -16,6 +16,7 @@ export interface ActivityBlockNode {
 	name?: string;
 	userId?: number | string;
 	siteSlug?: string;
+	rewindId?: string;
 	pluginSlug?: string;
 	themeUri?: string;
 	themeSlug?: string;

@@ -52,7 +52,7 @@
 		"react-redux": "^9.3.1",
 		"redux": "^5.0.1",
 		"redux-thunk": "^3.1.0",
-		"webpack-bundle-analyzer": "^5.4.0",
+		"webpack-bundle-analyzer": "^5.4.3",
 		"wpcom": "workspace:^",
 		"wpcom-proxy-request": "workspace:^"
 	},
@@ -64,12 +64,12 @@
 		"@automattic/wp-oxc-makepot": "workspace:^",
 		"@testing-library/dom": "^10.4.2",
 		"@testing-library/react": "^16.3.3",
-		"@testing-library/user-event": "^14.6.13",
+		"@testing-library/user-event": "^14.6.14",
 		"html-webpack-plugin": "^5.6.8",
-		"postcss": "^8.5.32",
+		"postcss": "^8.5.34",
 		"postcss-custom-properties": "^12.1.11",
 		"vite": "^8.3.8",
 		"vitest": "^5.1.2",
-		"webpack": "^5.111.1"
+		"webpack": "^5.113.0"
 	}
 }

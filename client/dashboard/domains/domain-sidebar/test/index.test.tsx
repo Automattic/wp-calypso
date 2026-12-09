@@ -2,7 +2,7 @@
  * @vitest-environment jsdom
  */
 import { DomainSubtype } from '@automattic/api-core';
-import { domainQuery, siteByIdQuery } from '@automattic/api-queries';
+import { domainQuery, siteByIdQuery, userPurchasesQuery } from '@automattic/api-queries';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import {
 	Outlet,
@@ -11,15 +11,16 @@ import {
 	createRootRoute,
 	createRoute,
 	createRouter,
+	useParams,
 	useRouterState,
 } from '@tanstack/react-router';
 import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { vi } from 'vitest';
+import DomainSidebar from '..';
 import { AnalyticsProvider } from '../../../app/analytics';
 import { setTransientQueryParamsAtPathname } from '../../../app/transient-query-params';
-import { useActions } from '../../dataviews/actions';
-import DomainSidebar from '../index';
+import { useActions } from '../../domain-list/dataviews/actions';
 import type { DomainSummary, Site } from '@automattic/api-core';
 
 vi.mock( '../../../app/router/domains', async () => {
@@ -57,12 +58,11 @@ function ViewSettings( { siteList }: { siteList?: Site } ) {
 function renderAt( url: string ) {
 	const rootRoute = createRootRoute( {
 		component: function Root() {
+			const { domainName } = useParams( { strict: false } );
 			const pathname = useRouterState( { select: ( state ) => state.location.pathname } );
 			return (
 				<>
-					{ pathname.startsWith( '/domains/' ) && ! pathname.endsWith( '/no-sidebar' ) && (
-						<DomainSidebar />
-					) }
+					{ domainName && ! pathname.endsWith( '/no-sidebar' ) && <DomainSidebar /> }
 					<Outlet />
 				</>
 			);
@@ -88,6 +88,7 @@ function renderAt( url: string ) {
 		domain: 'other.com',
 	} as never );
 	queryClient.setQueryData( siteByIdQuery( site.ID ).queryKey, site );
+	queryClient.setQueryData( userPurchasesQuery().queryKey, [] );
 
 	render(
 		<QueryClientProvider client={ queryClient }>

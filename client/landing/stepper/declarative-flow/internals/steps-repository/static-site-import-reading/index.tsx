@@ -1,18 +1,19 @@
 import { getStaticSiteImportErrorCode } from '@automattic/api-core';
 import { createStaticSiteImportSessionMutation } from '@automattic/api-queries';
-import { getUrlParts } from '@automattic/calypso-url';
 import { HelpCenter, Onboard, Visibility } from '@automattic/data-stores';
 import { STATIC_SITE_IMPORT_FLOW, Step } from '@automattic/onboarding';
 import { useMutation } from '@tanstack/react-query';
 import { useDispatch } from '@wordpress/data';
-import { sprintf } from '@wordpress/i18n';
 import { useI18n } from '@wordpress/react-i18n';
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import DocumentHead from 'calypso/components/data/document-head';
 import { dashboardLink } from 'calypso/dashboard/utils/link';
-import { isCheckoutExitPreview } from 'calypso/landing/stepper/declarative-flow/flows/static-site-import-flow/helpers';
-import { SiteComparison } from 'calypso/landing/stepper/declarative-flow/internals/components/site-comparison';
+import {
+	clearImportConfirmed,
+	isImportConfirmed,
+	isCheckoutExitPreview,
+} from 'calypso/landing/stepper/declarative-flow/flows/static-site-import-flow/helpers';
 import { useSiteData } from 'calypso/landing/stepper/hooks/use-site-data';
 import { startWowFunnelSite } from 'calypso/landing/stepper/utils/wow-funnel-site';
 import { recordSignupComplete, SIGNUP_DOMAIN_ORIGIN } from 'calypso/lib/analytics/signup';
@@ -28,8 +29,6 @@ import { useSelector } from 'calypso/state';
 import { getCurrentUserId } from 'calypso/state/current-user/selectors';
 import type { Step as StepType } from '../../types';
 
-import './style.scss';
-
 export type StaticSiteImportReadingSubmits =
 	| {
 			action: 'continue';
@@ -39,8 +38,8 @@ export type StaticSiteImportReadingSubmits =
 			/** The source the move is copying, so a flow can tell it apart from another source's. */
 			sourceUrl?: string;
 	  }
+	| { action: 'confirm' }
 	| { action: 'migrate' }
-	| { action: 'choose_importer' }
 	| { action: 'unavailable' }
 	| { action: 'preview_failed' };
 
@@ -91,10 +90,7 @@ const StaticSiteImportReading: StepType< StaticSiteImportReadingProps > =
 			() => siteId > 0 && getSignupCompleteFlowName() === STATIC_SITE_IMPORT_FLOW
 		);
 		const isNewSite = isCheckoutReturn && searchParams.get( 'newSite' ) === '1';
-		const [ hasConfirmed, setHasConfirmed ] = useState( false );
-		// A preview site is built to take the import, so there is nothing to confirm.
 		const isPreview = Boolean( buildPreview ) || isCheckoutExitPreview( searchParams );
-		const needsConfirmation = ! isPreview && ! isCheckoutReturn && ! hasConfirmed;
 
 		const { mutate: createSession, error } = useMutation( createStaticSiteImportSessionMutation() );
 
@@ -106,11 +102,20 @@ const StaticSiteImportReading: StepType< StaticSiteImportReadingProps > =
 			if ( ! sessionId && ! sourceUrl ) {
 				return submit( { action: 'unavailable' } );
 			}
+			// Importing replaces an existing destination's content, so it starts only once this tab
+			// confirmed it, or came back from this flow's checkout. A link, reload or history entry
+			// asks first.
+			const hasDestination = Boolean( siteId || searchParams.get( 'siteSlug' ) );
+			if ( hasDestination && ! isCheckoutReturn && ! isImportConfirmed( searchParams ) ) {
+				return submit( { action: 'confirm' } );
+			}
 
 			if ( isCheckoutReturn ) {
 				clearSignupCompleteFlowName();
 				clearSignupDestinationCookie();
 			}
+			// The confirmation covers this import only, so a reload asks again.
+			clearImportConfirmed();
 
 			if ( isNewSite ) {
 				recordSignupComplete(
@@ -190,11 +195,11 @@ const StaticSiteImportReading: StepType< StaticSiteImportReadingProps > =
 		} );
 		const hasStarted = useRef( false );
 		useEffect( () => {
-			if ( ! needsConfirmation && ! hasStarted.current ) {
+			if ( ! hasStarted.current ) {
 				hasStarted.current = true;
 				start();
 			}
-		}, [ needsConfirmation ] );
+		}, [] );
 
 		if ( isRefusedError( error ) ) {
 			return (
@@ -218,66 +223,6 @@ const StaticSiteImportReading: StepType< StaticSiteImportReadingProps > =
 								{ __( 'Go to your site' ) }
 							</Step.SecondaryButton>
 						) }
-					</Step.CenteredColumnLayout>
-				</>
-			);
-		}
-
-		if ( needsConfirmation ) {
-			return (
-				<>
-					<DocumentHead title={ __( 'Import into this site' ) } />
-					<Step.CenteredColumnLayout
-						className="static-site-import-reading__confirmation"
-						columnWidth={ 6 }
-						topBar={
-							<Step.TopBar leftElement={ <Step.BackButton onClick={ navigation.goBack } /> } />
-						}
-						heading={
-							<Step.Heading
-								text={
-									siteSlug
-										? sprintf(
-												// translators: %s is the destination site's domain.
-												__( 'Import into %s?' ),
-												siteSlug
-											)
-										: __( 'Import into this site?' )
-								}
-								subText={ __( 'Importing replaces this site’s content and design.' ) }
-							/>
-						}
-					>
-						{ sourceUrl && siteSlug && (
-							<SiteComparison
-								source={ {
-									heading: __( 'Source' ),
-									url: sourceUrl,
-									address: getUrlParts( sourceUrl ).hostname || sourceUrl,
-									previewLabel: __( 'Source site to be copied' ),
-									description: __(
-										'The content on this site will be copied. No changes will be made to the site itself.'
-									),
-								} }
-								destination={ {
-									heading: __( 'Destination' ),
-									url: site?.URL || `https://${ siteSlug }`,
-									address: siteSlug,
-									previewLabel: __( 'Current destination site' ),
-									description: __( 'All of the content on this site will be replaced.' ),
-								} }
-							/>
-						) }
-						<div className="static-site-import-reading__actions">
-							<Step.PrimaryButton onClick={ () => setHasConfirmed( true ) }>
-								{ __( 'Import into this site' ) }
-							</Step.PrimaryButton>
-							<Step.LinkButton
-								onClick={ () => navigation.submit?.( { action: 'choose_importer' } ) }
-							>
-								{ __( 'Use a different importer' ) }
-							</Step.LinkButton>
-						</div>
 					</Step.CenteredColumnLayout>
 				</>
 			);

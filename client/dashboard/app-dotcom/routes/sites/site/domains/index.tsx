@@ -7,7 +7,7 @@ import { useCallback, useMemo, useState } from 'react';
 import { useAuth } from '../../../../../app/auth';
 import { usePersistentView } from '../../../../../app/hooks/use-persistent-view';
 import { PerformanceTrackerStop } from '../../../../../app/performance-tracking';
-import { siteDomainsRoute, siteSettingsRedirectRoute } from '../../../../../app/router/sites';
+import { siteSettingsRedirectRoute } from '../../../../../app/router/sites';
 import {
 	DataViews,
 	DataViewsActionModal,
@@ -19,7 +19,7 @@ import { PageHeader } from '../../../../../components/page-header';
 import PageLayout from '../../../../../components/page-layout';
 import { usePendingPrimaryDomain } from '../../../../../components/pending-primary-domain-notice';
 import RouterLink from '../../../../../components/router-link';
-import AddDomainButton from '../../../../../domains/add-domain-button';
+import AddDomainButton from '../../../../../domains/domain-list/components/add-domain-button';
 import {
 	DOMAINS_TABLE_CLASS_NAME,
 	DomainCardsLayout,
@@ -34,7 +34,7 @@ import {
 	useBulkActionsProgressNotice,
 	useDomainsListLayouts,
 	withDomainsListDefaultLayout,
-} from '../../../../../domains/dataviews';
+} from '../../../../../domains/domain-list/dataviews';
 import { SitesNoticeArbiter } from '../../../../../sites/components/notice-arbiter';
 import ChangePrimaryDomainModal from '../../../../../sites/domains/components/change-primary-domain-modal';
 import ExpiredDomainNotice from '../../../../../sites/domains/components/expired-domain-notice';
@@ -45,13 +45,24 @@ import {
 	isPendingPrimaryDomain,
 	isPrimaryDomainCandidate,
 } from '../../../../../utils/domain';
+import type { DataViewsSearch } from '../../../../../utils/dataviews-search';
 import type { DomainSummary } from '@automattic/api-core';
 
 function getDomainId( domain: DomainSummary ) {
 	return `${ domain.domain }-${ domain.blog_id }`;
 }
 
-function SiteDomains( { siteSlug }: { siteSlug: string } ) {
+export type SiteDomainsSearch = DataViewsSearch & {
+	action?: 'change-site-address';
+};
+
+function SiteDomains( {
+	siteSlug,
+	search = {},
+}: {
+	siteSlug: string;
+	search?: SiteDomainsSearch;
+} ) {
 	const queryClient = useQueryClient();
 	const { user } = useAuth();
 	const { data: site } = useSuspenseQuery( siteBySlugQuery( siteSlug ) );
@@ -88,7 +99,6 @@ function SiteDomains( { siteSlug }: { siteSlug: string } ) {
 
 	const sites = useMemo( () => [ site ], [ site ] );
 
-	const searchParams = siteDomainsRoute.useSearch();
 	const navigate = useNavigate();
 
 	const {
@@ -98,7 +108,7 @@ function SiteDomains( { siteSlug }: { siteSlug: string } ) {
 	} = usePersistentView( {
 		slug: 'site-domains',
 		defaultView: withDomainsListDefaultLayout( SITE_CONTEXT_VIEW, siteDomains.length ),
-		queryParams: searchParams,
+		queryParams: search,
 		sanitizeFields: sanitizeDomainFields,
 	} );
 	const view = sanitizeDomainsListPageSize( persistentView );
@@ -124,7 +134,7 @@ function SiteDomains( { siteSlug }: { siteSlug: string } ) {
 	const tableActions = useMemo( () => getTableActions( actions ), [ actions ] );
 
 	const deepLinkedAction = useDeepLinkedDataViewsAction( {
-		queryParams: searchParams,
+		queryParams: search,
 		navigate,
 		actions,
 		items: siteDomains,

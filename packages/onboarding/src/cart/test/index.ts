@@ -1,3 +1,4 @@
+import { logToLogstash } from '@automattic/api-core';
 import { Visibility } from '@automattic/data-stores';
 import {
 	CartActionConnectionError,
@@ -22,6 +23,10 @@ const mockForCartKey = vi.hoisted( () =>
 	vi.fn( () => ( { actions: mockCartActions, getState: mockGetCartState } ) )
 );
 
+vi.mock( '@automattic/api-core', async ( importOriginal ) => ( {
+	...( await importOriginal< typeof import( '@automattic/api-core' ) >() ),
+	logToLogstash: vi.fn( async () => {} ),
+} ) );
 vi.mock( 'calypso/lib/wp', () => ( { default: { req: { post: vi.fn() } } } ) );
 vi.mock( '../../wpcom-request', () => ( { default: vi.fn() } ) );
 vi.mock( '../create-cart-manager-client', () => ( {
@@ -131,6 +136,43 @@ describe( 'cart helpers', () => {
 			replaceProductsInCart( 'example.wordpress.com', cartItems )
 		).resolves.toBeUndefined();
 		expect( mockCartActions.replaceProductsInCart ).toHaveBeenCalled();
+	} );
+
+	test( 'addProductsToCart rejects without adding when the cart key lookup fails and throwOnError is passed', async () => {
+		const lookupError = new Error( 'request timed out' );
+		mockGetCartKeyForSiteSlug.mockRejectedValueOnce( lookupError );
+
+		await expect(
+			addProductsToCart( 'example.wordpress.com', 'domain', cartItems, { throwOnError: true } )
+		).rejects.toBe( lookupError );
+		expect( mockForCartKey ).not.toHaveBeenCalled();
+	} );
+
+	test( 'replaceProductsInCart resolves without replacing when the cart key lookup fails and no options are passed', async () => {
+		mockGetCartKeyForSiteSlug.mockRejectedValueOnce( new Error( 'request timed out' ) );
+
+		await expect(
+			replaceProductsInCart( 'example.wordpress.com', cartItems )
+		).resolves.toBeUndefined();
+		expect( mockForCartKey ).not.toHaveBeenCalled();
+	} );
+
+	test( 'logs a failed cart key lookup as a checkout fatal error', async () => {
+		mockGetCartKeyForSiteSlug.mockRejectedValueOnce( new Error( 'request timed out' ) );
+
+		await addProductsToCart( 'example.wordpress.com', 'domain', cartItems );
+
+		expect( logToLogstash ).toHaveBeenCalledWith(
+			expect.objectContaining( {
+				feature: 'calypso_client',
+				tags: [ 'checkout-error-boundary' ],
+				extra: expect.objectContaining( {
+					type: 'cart_key_lookup_error',
+					message: 'request timed out',
+					site_slug: 'example.wordpress.com',
+				} ),
+			} )
+		);
 	} );
 
 	// The cart manager retries a failed cart fetch twice before it rejects the add. The flow's retry

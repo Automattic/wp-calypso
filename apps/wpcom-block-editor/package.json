@@ -58,10 +58,10 @@
 		"@automattic/calypso-eslint-config": "workspace:^",
 		"@automattic/data-stores": "workspace:^",
 		"@wordpress/dependency-extraction-webpack-plugin": "catalog:",
-		"postcss": "^8.5.32",
+		"postcss": "^8.5.34",
 		"vite": "^8.3.8",
 		"vitest": "^5.1.2",
-		"webpack": "^5.111.1",
-		"webpack-bundle-analyzer": "^5.4.0"
+		"webpack": "^5.113.0",
+		"webpack-bundle-analyzer": "^5.4.3"
 	}
 }

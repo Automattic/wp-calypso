@@ -14,6 +14,7 @@ const languages = require( '@automattic/languages' );
 const parse = require( 'gettext-parser' ).po.parse;
 const { hideBin } = require( 'yargs/helpers' );
 const yargs = require( 'yargs/yargs' );
+const { findModuleReference } = require( './find-module-reference' );
 
 /**
  * Wraps translations with the code needed to inject them in a WP context. This allows us to enqueue the translations via HTTPS (not via filesystem).
@@ -104,19 +105,6 @@ const THOUSANDS_SEPARATOR_TRANSLATION = 'number_format_thousands_sep';
 // assigning `__proto__` would mutate the prototype rather than add a key, so all
 // three are skipped defensively.
 const PICK_BLOCKED_KEYS = new Set( [ '__proto__', 'constructor', 'prototype' ] );
-
-// Get module reference
-function getModuleReference( ref ) {
-	// References need to be relative to the root of the project
-	ref = ref.replace( /^\.\.\/\.\.\//, '' );
-
-	// Rewrite ref from `packages/` to match references in POT
-	if ( ref.indexOf( 'packages/' ) === 0 ) {
-		return ref.replace( '/dist/esm/', '/src/' ).replace( /\.\w+/, '' );
-	}
-
-	return ref;
-}
 
 function cleanUp() {
 	if ( verbose ) {
@@ -236,16 +224,15 @@ function buildLanguages( downloadedLanguages, languageRevisions ) {
 
 		const chunksMap = require( resolve( process.cwd(), chunksMapPattern ) );
 
+		const references = Object.keys( translationsByRef );
+
 		// Get only the strings that are relevant to the modules for the app
 		const allModulesReferences = Object.values( chunksMap ).flat();
 		const allModulesStrings = [
 			...new Set(
 				allModulesReferences
 					.map( ( modulePath ) => {
-						modulePath = getModuleReference( modulePath );
-						const key = /\.\w+/.test( modulePath )
-							? modulePath
-							: Object.keys( translationsByRef ).find( ( ref ) => ref.indexOf( modulePath ) === 0 );
+						const key = findModuleReference( modulePath, references );
 
 						if ( ! key ) {
 							return [];

@@ -45,9 +45,10 @@
 		"@automattic/calypso-eslint-config": "workspace:^",
 		"@automattic/calypso-typescript-config": "workspace:^",
 		"@typescript-eslint/parser": "^8.74.0",
+		"@typescript/native": "npm:typescript@^7.0.2",
 		"eslint": "^10.16.0",
 		"espree": "^11.2.0",
-		"typescript": "^6.0.3",
+		"typescript": "npm:@typescript/typescript6@^6.0.2",
 		"vite": "^8.3.8",
 		"vitest": "^5.1.2"
 	}

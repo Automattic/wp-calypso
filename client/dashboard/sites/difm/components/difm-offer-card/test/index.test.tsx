@@ -62,6 +62,10 @@ function mockPreferences( preferences: Record< string, string > = {} ) {
 describe( 'DIFMOfferCard', () => {
 	beforeEach( () => {
 		mockPreferences();
+		nock( 'https://public-api.wordpress.com' )
+			.get( '/rest/v1.1/products/' )
+			.query( true )
+			.reply( 200, {} );
 	} );
 
 	afterEach( () => {

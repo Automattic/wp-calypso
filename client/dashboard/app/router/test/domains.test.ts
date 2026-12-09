@@ -26,11 +26,17 @@ afterEach( () => {
 function seedDomain() {
 	queryClient.setQueryData( domainQuery( 'example.com' ).queryKey, {
 		domain: 'example.com',
+		blog_id: 1,
 		subtype: { id: DomainSubtype.DOMAIN_REGISTRATION },
 		current_user_is_owner: true,
 		can_update_contact_info: true,
 	} as never );
 	queryClient.setQueryData( domainWhoisQuery( 'example.com' ).queryKey, [] as never );
+	nock( 'https://public-api.wordpress.com' )
+		.persist()
+		.get( '/wpcom/v2/sites/1/emails/accounts/example.com/mailboxes' )
+		.query( true )
+		.reply( 200, { accounts: [] } );
 	nock( 'https://public-api.wordpress.com' ).persist().get( /.*/ ).reply( 200, {} );
 }
 

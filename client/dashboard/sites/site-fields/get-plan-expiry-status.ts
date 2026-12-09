@@ -9,8 +9,8 @@ import {
 	getExpiringSoonCopy,
 	getExpiringSoonRenewalTitle,
 } from '../../utils/purchase-expiry-copy';
+import { isSitePlanTrial } from '../../utils/site-plan';
 import { getSitePlanUpgradeUrl } from '../../utils/site-url';
-import { isSitePlanTrial } from '../plans';
 import type { Purchase, Site } from '@automattic/api-core';
 
 export type PlanExpiryCta = 'renew' | 'upgrade';

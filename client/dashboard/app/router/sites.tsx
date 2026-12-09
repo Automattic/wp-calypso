@@ -60,14 +60,13 @@ import {
 	hasBackendAccess,
 	prefetchApmAccess,
 } from '../../sites/apm/utils/backend-access';
-import {
-	canManageSite,
-	canSwitchWordPressVersion,
-	canTransferSite,
-	canViewHundredYearPlanSettings,
-	isSiteMember,
-} from '../../sites/features';
+import { validateDeploymentsSearch } from '../../sites/deployments/utils/deployments-search';
+import { canViewHundredYearPlanSettings } from '../../sites/hundred-year-plan/utils';
 import { VALUES_SEVERITY } from '../../sites/logs/dataviews/constants';
+import { validatePerformanceFrontendSearch } from '../../sites/performance/frontend-search';
+import { canTransferSite } from '../../sites/site-actions/utils';
+import { canSwitchWordPressVersion } from '../../sites/wordpress-version/utils';
+import { validateDataViewsSearch } from '../../utils/dataviews-search';
 import { validateDateRangeSearch } from '../../utils/date-range-search';
 import {
 	isAwaitingAtomicTransfer,
@@ -80,7 +79,7 @@ import {
 } from '../../utils/site-features';
 import { isInJetpackCriticalErrorState } from '../../utils/site-jetpack-critical-error';
 import { getSiteDisplayName } from '../../utils/site-name';
-import { SitePermissionError } from '../../utils/site-permissions';
+import { canManageSite, isSiteMember, SitePermissionError } from '../../utils/site-permissions';
 import {
 	getSiteMigrationState,
 	isAssistedWordPressMigration,
@@ -98,6 +97,9 @@ import {
 	redirectIfTwoStepReauthRequired,
 } from './redirect';
 import { rootRoute } from './root';
+import type { SitesSearch } from '../../app-dotcom/routes/sites';
+import type { SiteDomainsSearch } from '../../app-dotcom/routes/sites/site/domains';
+import type { SitePlansSearch } from '../../app-dotcom/routes/sites/site/plans';
 import type { DifmOfferSearch } from '../../sites/difm/components/difm-offer-card/thank-you';
 import type { MigrationCompletedSearch } from '../../sites/migration/components/migration-completed-notice';
 import type { StaticSiteImportSearch } from '../../sites/static-site-import';
@@ -115,6 +117,11 @@ export const sitesRoute = createRoute( {
 	} ),
 	getParentRoute: () => rootRoute,
 	path: 'sites',
+	validateSearch: ( search ): SitesSearch => ( {
+		...validateDataViewsSearch( search ),
+		restored: search.restored ? true : undefined,
+		is_deleted: typeof search.is_deleted === 'boolean' ? search.is_deleted : undefined,
+	} ),
 	loader: async () => {
 		const user = queryClient.getQueryData< User >( AUTH_QUERY_KEY );
 		await Promise.all( [
@@ -389,6 +396,7 @@ export const siteDeploymentsRoute = createRoute( {
 export const siteDeploymentsListRoute = createRoute( {
 	getParentRoute: () => siteDeploymentsRoute,
 	path: '/',
+	validateSearch: validateDeploymentsSearch,
 	loader: async ( { params: { siteSlug } } ) => {
 		const site = await queryClient.ensureQueryData( siteBySlugQuery( siteSlug ) );
 		queryClient.prefetchQuery( codeDeploymentsQuery( site.ID ) );
@@ -396,7 +404,12 @@ export const siteDeploymentsListRoute = createRoute( {
 } ).lazy( () =>
 	import( '../../app-dotcom/routes/sites/site/deployments' ).then( ( d ) =>
 		createLazyRoute( 'site-deployments-list' )( {
-			component: () => <d.default siteSlug={ siteRoute.useParams().siteSlug } />,
+			component: () => (
+				<d.default
+					siteSlug={ siteRoute.useParams().siteSlug }
+					search={ siteDeploymentsListRoute.useSearch() }
+				/>
+			),
 		} )
 	)
 );
@@ -686,7 +699,13 @@ export const siteBackupDownloadRoute = createRoute( {
 		createLazyRoute( 'site-backup-download' )( {
 			component: () => {
 				const { siteSlug, rewindId } = siteBackupDownloadRoute.useParams();
-				return <d.default siteSlug={ siteSlug } rewindId={ rewindId } />;
+				return (
+					<d.default
+						siteSlug={ siteSlug }
+						rewindId={ rewindId }
+						search={ siteBackupDownloadRoute.useSearch() }
+					/>
+				);
 			},
 		} )
 	)
@@ -705,7 +724,8 @@ export const siteDomainsRoute = createRoute( {
 	path: 'domains',
 	// Deep link for Calypso's domain management page, which has no dashboard
 	// equivalent for the free address and redirects here instead.
-	validateSearch: ( search ): { action?: 'change-site-address' } => ( {
+	validateSearch: ( search ): SiteDomainsSearch => ( {
+		...validateDataViewsSearch( search ),
 		action: search.action === 'change-site-address' ? 'change-site-address' : undefined,
 	} ),
 	loader: async ( { params: { siteSlug } } ) => {
@@ -720,7 +740,12 @@ export const siteDomainsRoute = createRoute( {
 } ).lazy( () =>
 	import( '../../app-dotcom/routes/sites/site/domains' ).then( ( d ) =>
 		createLazyRoute( 'site-domains' )( {
-			component: () => <d.default siteSlug={ siteRoute.useParams().siteSlug } />,
+			component: () => (
+				<d.default
+					siteSlug={ siteRoute.useParams().siteSlug }
+					search={ siteDomainsRoute.useSearch() }
+				/>
+			),
 		} )
 	)
 );
@@ -756,10 +781,16 @@ export const sitePerformanceIndexRoute = createRoute( {
 export const sitePerformanceFrontendRoute = createRoute( {
 	getParentRoute: () => sitePerformanceRoute,
 	path: 'frontend',
+	validateSearch: validatePerformanceFrontendSearch,
 } ).lazy( () =>
 	import( '../../app-dotcom/routes/sites/site/performance/frontend' ).then( ( d ) =>
 		createLazyRoute( 'site-performance-frontend' )( {
-			component: () => <d.default siteSlug={ siteRoute.useParams().siteSlug } />,
+			component: () => (
+				<d.default
+					siteSlug={ siteRoute.useParams().siteSlug }
+					search={ sitePerformanceFrontendRoute.useSearch() }
+				/>
+			),
 		} )
 	)
 );
@@ -1988,6 +2019,9 @@ export const sitePlansRoute = createRoute( {
 	} ),
 	getParentRoute: () => siteRoute,
 	path: 'plans',
+	validateSearch: ( search ): SitePlansSearch => ( {
+		redirect_to: typeof search.redirect_to === 'string' ? search.redirect_to : undefined,
+	} ),
 	beforeLoad: async ( { cause, params: { siteSlug } } ) => {
 		if ( cause === 'preload' ) {
 			return;
@@ -2003,7 +2037,12 @@ export const sitePlansRoute = createRoute( {
 } ).lazy( () =>
 	import( '../../app-dotcom/routes/sites/site/plans' ).then( ( d ) =>
 		createLazyRoute( 'site-plans' )( {
-			component: () => <d.default siteSlug={ siteRoute.useParams().siteSlug } />,
+			component: () => (
+				<d.default
+					siteSlug={ siteRoute.useParams().siteSlug }
+					search={ sitePlansRoute.useSearch() }
+				/>
+			),
 		} )
 	)
 );

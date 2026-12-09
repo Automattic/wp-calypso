@@ -1,3 +1,4 @@
+import { isEnabled } from '@automattic/calypso-config';
 import page from '@automattic/calypso-router';
 import {
 	makeLayout,
@@ -18,6 +19,7 @@ import {
 	checkoutUnifiedSiteless,
 	checkoutWpcomSiteless,
 	checkoutStudioSiteless,
+	checkoutGiftSiteless,
 	checkoutA4ASiteless,
 	checkoutA4AAgencySiteless,
 	checkoutA4AAgencySite,
@@ -31,6 +33,7 @@ import {
 	licensingThankYouAutoActivationCompleted,
 	jetpackCheckoutThankYou,
 	giftThankYou,
+	wpcomGiftThankYou,
 	redirectJetpackLegacyPlans,
 	redirectMyJetpack,
 	redirectToSupportSession,
@@ -305,8 +308,20 @@ export default function () {
 		clientRender
 	);
 
-	// The no-site post-checkout route is for purchases not tied to a site so do
-	// not include the `siteSelection` middleware.
+	// Buying a new plan as a gift for someone else.
+	if ( isEnabled( 'checkout/wpcom-gift' ) ) {
+		page(
+			'/checkout/gift/:productSlug',
+			setLocaleMiddleware(),
+			noSite,
+			checkoutGiftSiteless,
+			makeLayout,
+			clientRender
+		);
+	}
+
+	// The renewal gift post-checkout route is for purchases not tied to a site
+	// so do not include the `siteSelection` middleware.
 	page( '/checkout/gift/thank-you/:site', giftThankYou, makeLayout, clientRender );
 
 	page(
@@ -322,6 +337,17 @@ export default function () {
 		refreshUserSession, // Load user session into state in userless checkout
 		redirectLoggedOut,
 		checkoutPending,
+		makeLayout,
+		clientRender
+	);
+
+	// Before the `:site` route, which would read `wpcom-gift` as a site.
+	page(
+		'/checkout/thank-you/wpcom-gift/:receiptId?',
+		refreshUserSession, // Load user session into state in userless checkout
+		redirectLoggedOut,
+		noSite,
+		wpcomGiftThankYou,
 		makeLayout,
 		clientRender
 	);
@@ -512,8 +538,8 @@ export default function () {
 		clientRender
 	);
 
-	// Gift purchases work without a site, so do not include the `siteSelection`
-	// middleware.
+	// Renewal gift purchases work without a site, so do not include the
+	// `siteSelection` middleware.
 	page( '/checkout/:product/gift/:purchaseId', noSite, checkout, makeLayout, clientRender );
 
 	page(

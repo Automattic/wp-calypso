@@ -53,7 +53,7 @@
 		"build": "tsc --build ./tsconfig.json ./tsconfig-cjs.json && yarn run -T copy-assets && cp -R styles dist",
 		"prepack": "yarn run clean && yarn run build",
 		"watch": "tsc --build ./tsconfig.json --watch",
-		"storybook:start": "storybook dev -p 26838",
+		"storybook:start": "storybook dev -p 26838 --open",
 		"update-tlds": "node ./bin/update-tlds.mjs"
 	},
 	"dependencies": {
@@ -91,12 +91,13 @@
 		"@automattic/calypso-typescript-config": "workspace:^",
 		"@automattic/typography": "workspace:^",
 		"@automattic/viewport": "workspace:^",
-		"@storybook/addon-a11y": "^10.6.10",
-		"@storybook/react": "^10.6.10",
+		"@storybook/addon-a11y": "^11.0.2",
+		"@storybook/react": "^11.0.2",
 		"@testing-library/dom": "^10.4.2",
 		"@testing-library/jest-dom": "^8.0.0",
 		"@testing-library/react": "^16.3.3",
-		"@testing-library/user-event": "^14.6.13",
+		"@testing-library/user-event": "^14.6.14",
+		"@typescript/native": "npm:typescript@^7.0.2",
 		"@wordpress/base-styles": "catalog:",
 		"@wordpress/element": "catalog:",
 		"@wordpress/i18n": "catalog:",
@@ -104,10 +105,10 @@
 		"react-dom": "^18.3.1",
 		"redux": "^5.0.1",
 		"sass-loader": "^16.0.8",
-		"storybook": "^10.6.10",
-		"typescript": "^6.0.3",
+		"storybook": "^11.0.2",
+		"typescript": "npm:@typescript/typescript6@^6.0.2",
 		"vite": "^8.3.8",
 		"vitest": "^5.1.2",
-		"webpack": "^5.111.1"
+		"webpack": "^5.113.0"
 	}
 }

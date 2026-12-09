@@ -1,5 +1,5 @@
 import { type MockedFunction, vi } from 'vitest';
-import { getHelpCenterRouterHistory, isHelpCenterShown } from '../resolvers';
+import { getHelpCenterRouterHistory, getIsMinimized, isHelpCenterShown } from '../resolvers';
 import { getPersistedPreference } from '../utils';
 import type { HelpCenterThunkProps } from '../types';
 
@@ -203,6 +203,22 @@ describe( 'Help Center resolvers', () => {
 		route.current = '/';
 		resolvePreference( routerHistory );
 		await resolution;
+
+		expect( dispatch ).not.toHaveBeenCalled();
+	} );
+
+	it( 'does not minimize a Help Center un-minimized before the saved state loaded', async () => {
+		mockGetPersistedPreference.mockResolvedValue( true );
+		const dispatch = vi.fn();
+		const select = {
+			// Like a launcher that un-minimizes and opens the Help Center as soon as the store exists.
+			getIsMinimized: vi.fn( () => false ),
+		};
+
+		await getIsMinimized()( {
+			dispatch,
+			select,
+		} as unknown as HelpCenterThunkProps );
 
 		expect( dispatch ).not.toHaveBeenCalled();
 	} );

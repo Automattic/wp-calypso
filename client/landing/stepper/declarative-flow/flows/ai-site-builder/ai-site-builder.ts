@@ -326,9 +326,12 @@ const aiSiteBuilder: FlowV2< typeof initialize > = {
 					}
 
 					if ( providedDependencies.domainItem && siteSlugFromSiteData ) {
-						addProductsToCart( siteSlugFromSiteData, AI_SITE_BUILDER_FLOW, [
-							providedDependencies.domainItem as MinimalRequestCartProduct,
-						] ).then( ( res ) => {
+						addProductsToCart(
+							siteSlugFromSiteData,
+							AI_SITE_BUILDER_FLOW,
+							[ providedDependencies.domainItem as MinimalRequestCartProduct ],
+							{ cartKey: siteIdFromSiteData }
+						).then( ( res ) => {
 							// eslint-disable-next-line no-console
 							console.log( 'ADD TO CART', res );
 						} );
@@ -347,9 +350,12 @@ const aiSiteBuilder: FlowV2< typeof initialize > = {
 					const { cartItems } = providedDependencies;
 
 					if ( cartItems && cartItems[ 0 ] && siteSlugFromSiteData ) {
-						await addProductsToCart( siteSlugFromSiteData, AI_SITE_BUILDER_FLOW, [
-							cartItems[ 0 ],
-						] );
+						await addProductsToCart(
+							siteSlugFromSiteData,
+							AI_SITE_BUILDER_FLOW,
+							[ cartItems[ 0 ] ],
+							{ cartKey: siteIdFromSiteData }
+						);
 					}
 
 					// Flow is plan => domain and we are on plans: go to domains

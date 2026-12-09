@@ -9,11 +9,12 @@ import {
 	userSettingsQuery,
 } from '@automattic/api-queries';
 import '@testing-library/jest-dom';
-import { screen, waitFor } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import nock from 'nock';
 import SiteAIToolsRead from '..';
 import { render } from '../../../../../../../../test-utils';
+import SiteAIToolsWrite from '../../write';
 import type { Site, UserSettings } from '@automattic/api-core';
 
 const JETPACK_SITE = {
@@ -127,6 +128,11 @@ beforeEach( () => {
 		},
 		mutations: { retry: false },
 	} );
+	nock( 'https://public-api.wordpress.com' )
+		.persist()
+		.get( '/rest/v1.2/read/teams' )
+		.query( true )
+		.reply( 200, { number: 0, teams: [] } );
 } );
 
 describe( '<SiteAIToolsRead>', () => {
@@ -136,6 +142,57 @@ describe( '<SiteAIToolsRead>', () => {
 
 		expect( screen.getByRole( 'heading', { name: 'Content Authoring' } ) ).toBeVisible();
 		expect( screen.queryByRole( 'heading', { name: 'Site' } ) ).not.toBeInTheDocument();
+	} );
+
+	test( 'Read and Write inherit site access after one remote group is disabled', () => {
+		queryClient.setQueryData( siteBySlugQuery( JETPACK_SITE.slug ).queryKey, JETPACK_SITE );
+		queryClient.setQueryData( userSettingsQuery().queryKey, {
+			mcp_abilities: {
+				site_level_enabled_default: true,
+				account: {
+					'wpcom-mcp/posts-list': { enabled: true, readonly: true, visible: true },
+					'wpcom-mcp/posts-create': { enabled: true, readonly: false, visible: true },
+				},
+				sites: [
+					{
+						blog_id: JETPACK_SITE.ID,
+						remote_groups: { 'read:jetpack-stats': false },
+					},
+				],
+			},
+		} as unknown as UserSettings );
+		queryClient.setQueryData( siteAbilitiesQuery( JETPACK_SITE.ID, 'en_US' ).queryKey, [
+			{
+				name: 'jetpack-stats/get-views',
+				label: 'Get views',
+				meta: { annotations: { readonly: true } },
+			},
+			{
+				name: 'mailpoet/get-subscribers',
+				label: 'Get subscribers',
+				meta: { annotations: { readonly: true } },
+			},
+			{
+				name: 'mailpoet/send-email',
+				label: 'Send email',
+				meta: { annotations: {} },
+			},
+		] );
+
+		const { unmount } = render( <SiteAIToolsRead siteSlug={ JETPACK_SITE.slug } />, {
+			queryClient,
+		} );
+		const getGroupToggle = ( name: string ) => {
+			return within( screen.getByRole( 'group', { name } ) ).getByRole( 'checkbox', {
+				name: 'Enable all',
+			} );
+		};
+		expect( getGroupToggle( 'Jetpack Stats' ) ).not.toBeChecked();
+		expect( getGroupToggle( 'Mailpoet' ) ).toBeChecked();
+		unmount();
+
+		render( <SiteAIToolsWrite siteSlug={ JETPACK_SITE.slug } />, { queryClient } );
+		expect( getGroupToggle( 'Mailpoet' ) ).toBeChecked();
 	} );
 
 	test( 'a tool anchor in the URL opens its group and keeps the other tools visible', () => {

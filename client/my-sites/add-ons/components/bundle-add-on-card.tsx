@@ -17,10 +17,8 @@ interface Props {
 
 const BundleAddOnCard = ( { addOnMeta, siteId, highlightFeatured }: Props ) => {
 	const purchaseStatus = useAddOnPurchaseStatus( { selectedSiteId: siteId, addOnMeta } );
-	const { state, install, error, hasTimedOut } = useBundlePluginInstall(
-		siteId,
-		addOnMeta.pluginSlug
-	);
+	const { state, install, error, hasTimedOut, hasTransferFailed, hasTransferTimedOut } =
+		useBundlePluginInstall( siteId, addOnMeta.pluginSlug );
 
 	const onInstall = () => {
 		recordTracksEvent( 'calypso_add_ons_bundle_install_click', {
@@ -30,10 +28,16 @@ const BundleAddOnCard = ( { addOnMeta, siteId, highlightFeatured }: Props ) => {
 	};
 
 	let notice: ReactNode = null;
-	if ( error ) {
+	if ( state === 'unknown' ) {
+		notice = __( 'We could not load the plugins of your site. Reload the page to try again.' );
+	} else if ( error ) {
 		notice = error.message || __( 'The installation failed. Please try again.' );
 	} else if ( hasTimedOut ) {
 		notice = __( 'The installation is taking longer than expected. Check again in a few minutes.' );
+	} else if ( hasTransferFailed ) {
+		notice = __( 'We could not prepare your site for this extension. Please try again.' );
+	} else if ( hasTransferTimedOut ) {
+		notice = __( 'Your site is still being prepared. Check again in a few minutes.' );
 	}
 
 	return (
@@ -43,7 +47,7 @@ const BundleAddOnCard = ( { addOnMeta, siteId, highlightFeatured }: Props ) => {
 			billing={ __( 'Powered by WooCommerce' ) }
 		>
 			<div className="add-ons-card__bundle-footer">
-				{ notice && state === 'not-installed' && (
+				{ notice && ( state === 'not-installed' || state === 'unknown' ) && (
 					<Notice status="error" isDismissible={ false }>
 						{ notice }
 					</Notice>

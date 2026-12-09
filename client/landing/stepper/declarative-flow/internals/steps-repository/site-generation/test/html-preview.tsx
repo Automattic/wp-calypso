@@ -2,14 +2,14 @@
 
 import { act, render, renderHook, screen, waitFor } from '@testing-library/react';
 import { vi } from 'vitest';
-import { BuildHtmlPreview } from '../stream/html-preview';
+import { BuildHtmlPreview, humanizeRoute, isDirectStream } from '../stream/html-preview';
 import { htmlPreviewDocument, preparePreviewDocument } from '../stream/html-preview-document';
 import { createPreviewFrame, isPreviewFrameStatus } from '../stream/html-preview-frame';
 import * as previewAssetLoader from '../stream/preview-asset-loader';
 import { applyStreamEvent, initialStreamState, stateFromSnapshot } from '../stream/reducer';
 import { parseStreamInfo } from '../stream/types';
-import { useBuildHtmlPreview } from '../stream/use-build-html-preview';
-import type { StreamPreview } from '../stream/reducer';
+import { STALLED_DIRECT_LOAD_MS, useBuildHtmlPreview } from '../stream/use-build-html-preview';
+import type { StreamPlan, StreamPreview } from '../stream/reducer';
 import type { BuildWowStreamView } from '../stream/use-build-wow-stream';
 
 const reference: StreamPreview = {
@@ -76,6 +76,137 @@ it( 'keeps the previous document during an update, but clears it on page, epoch 
 	expect( result.current.html ).toBeNull();
 	rerender( { ref: reference, view: { ...stream, info: { ...stream.info, runId: 'run-2' } } } );
 	expect( result.current.html ).toBeNull();
+} );
+
+describe( 'loading a revised page', () => {
+	type Pending = { signal: AbortSignal; resolve: ( value: unknown ) => void };
+	function deferredFetch() {
+		const calls: Pending[] = [];
+		global.fetch = vi.fn().mockImplementation(
+			( _url: string, init: RequestInit ) =>
+				new Promise( ( resolve ) => {
+					calls.push( { signal: init.signal as AbortSignal, resolve } );
+				} )
+		);
+		return calls;
+	}
+	const respond = ( call: Pending, html: string ) =>
+		act( async () => {
+			call.resolve( { ok: true, json: async () => ( { ...payload, html } ) } );
+		} );
+	const direct = { ...stream, info: { ...stream.info, graph: 'dsl', mode: 'direct' } };
+	const revised = { ...reference, documentId: 'b'.repeat( 64 ) };
+
+	it( 'restarts a Fast load on every revision', async () => {
+		const calls = deferredFetch();
+		const fast = { ...stream, info: { ...stream.info, graph: 'dsl', mode: 'fast' } };
+		const { rerender } = renderHook( ( ref ) => useBuildHtmlPreview( ref, fast ), {
+			initialProps: reference,
+		} );
+		await waitFor( () => expect( calls ).toHaveLength( 1 ) );
+		rerender( revised );
+		await waitFor( () => expect( calls ).toHaveLength( 2 ) );
+		expect( calls[ 0 ].signal.aborted ).toBe( true );
+	} );
+
+	it( 'finishes a Direct load across revisions, then loads the newest once', async () => {
+		const calls = deferredFetch();
+		const { result, rerender } = renderHook( ( ref ) => useBuildHtmlPreview( ref, direct ), {
+			initialProps: reference,
+		} );
+		await waitFor( () => expect( calls ).toHaveLength( 1 ) );
+		rerender( revised );
+		rerender( { ...reference, documentId: 'c'.repeat( 64 ) } );
+		await act( async () => {} );
+		expect( calls ).toHaveLength( 1 );
+		expect( calls[ 0 ].signal.aborted ).toBe( false );
+		await respond( calls[ 0 ], '<p>first</p>' );
+		expect( result.current.html ).toBe( '<p>first</p>' );
+		await waitFor( () => expect( calls ).toHaveLength( 2 ) );
+		await respond( calls[ 1 ], '<p>newest</p>' );
+		expect( result.current.html ).toBe( '<p>newest</p>' );
+		await act( async () => {} );
+		expect( calls ).toHaveLength( 2 );
+	} );
+
+	it( 'loads a Direct revision at once when no load is running', async () => {
+		const calls = deferredFetch();
+		const { rerender } = renderHook( ( ref ) => useBuildHtmlPreview( ref, direct ), {
+			initialProps: reference,
+		} );
+		await waitFor( () => expect( calls ).toHaveLength( 1 ) );
+		await respond( calls[ 0 ], '<p>first</p>' );
+		rerender( revised );
+		await waitFor( () => expect( calls ).toHaveLength( 2 ) );
+	} );
+
+	it( 'gives up a stalled Direct load for a newer revision after a deadline', async () => {
+		vi.useFakeTimers();
+		const calls = deferredFetch();
+		const { rerender } = renderHook( ( ref ) => useBuildHtmlPreview( ref, direct ), {
+			initialProps: reference,
+		} );
+		await act( async () => {} );
+		expect( calls ).toHaveLength( 1 );
+		rerender( revised );
+		await act( async () => {
+			await vi.advanceTimersByTimeAsync( STALLED_DIRECT_LOAD_MS - 1000 );
+		} );
+		expect( calls ).toHaveLength( 1 );
+		await act( async () => {
+			await vi.advanceTimersByTimeAsync( 1000 );
+		} );
+		expect( calls[ 0 ].signal.aborted ).toBe( true );
+		expect( calls ).toHaveLength( 2 );
+		expect( calls[ 1 ].signal.aborted ).toBe( false );
+	} );
+
+	it( 'never gives up a stalled Direct load without a newer revision', async () => {
+		vi.useFakeTimers();
+		const calls = deferredFetch();
+		renderHook( () => useBuildHtmlPreview( reference, direct ) );
+		await act( async () => {
+			await vi.advanceTimersByTimeAsync( STALLED_DIRECT_LOAD_MS * 3 );
+		} );
+		expect( calls ).toHaveLength( 1 );
+		expect( calls[ 0 ].signal.aborted ).toBe( false );
+	} );
+
+	it( 'skips loading a Direct revision the finished load already returned', async () => {
+		const calls = deferredFetch();
+		const { result, rerender } = renderHook( ( ref ) => useBuildHtmlPreview( ref, direct ), {
+			initialProps: reference,
+		} );
+		await waitFor( () => expect( calls ).toHaveLength( 1 ) );
+		rerender( revised );
+		await act( async () => {
+			calls[ 0 ].resolve( {
+				ok: true,
+				json: async () => ( {
+					...payload,
+					document_id: revised.documentId,
+					html: '<p>newest</p>',
+				} ),
+			} );
+		} );
+		expect( result.current.html ).toBe( '<p>newest</p>' );
+		await act( async () => {} );
+		expect( calls ).toHaveLength( 1 );
+	} );
+
+	it( 'still cancels a Direct load when the page or epoch changes', async () => {
+		const calls = deferredFetch();
+		const { rerender } = renderHook( ( ref ) => useBuildHtmlPreview( ref, direct ), {
+			initialProps: reference,
+		} );
+		await waitFor( () => expect( calls ).toHaveLength( 1 ) );
+		rerender( { ...reference, epoch: '1:2' } );
+		await waitFor( () => expect( calls ).toHaveLength( 2 ) );
+		expect( calls[ 0 ].signal.aborted ).toBe( true );
+		rerender( { ...reference, epoch: '1:2', route: '/about/' } );
+		await waitFor( () => expect( calls ).toHaveLength( 3 ) );
+		expect( calls[ 1 ].signal.aborted ).toBe( true );
+	} );
 } );
 
 it.each( [
@@ -328,6 +459,192 @@ it( 'loads the homepage and named companion routes concurrently without a picker
 		expect.anything()
 	);
 	expect( screen.queryByRole( 'combobox' ) ).not.toBeInTheDocument();
+} );
+
+describe( 'Direct pages before homepage readiness', () => {
+	// A Direct journal holds documents for planned pages, a discarded draft, and
+	// template and listing routes. Only the plan decides which of them show.
+	const previews = Object.fromEntries(
+		[ '/', '/community/', '/pastries/', '/_templates/single/', '/blog/', '/shop/' ].map(
+			( route ) => [ route, { ...reference, route } ]
+		)
+	);
+	const confirmed: StreamPlan = {
+		status: 'developing',
+		title: null,
+		direction: null,
+		palette: null,
+		typography: null,
+		images: null,
+		pages: [
+			{ slug: 'home', title: 'Home', sections: [] },
+			{ slug: 'community', title: 'Our community', sections: [] },
+		],
+	};
+
+	it.each( [
+		[ { graph: 'dsl', mode: 'direct' }, true ],
+		[ { graph: 'dsl', mode: 'fast' }, false ],
+		[ { graph: 'dsl', mode: 'standard' }, false ],
+		[ { graph: 'dsl', mode: undefined }, false ],
+		[ { graph: 'dsl', mode: 'Direct' }, false ],
+		[ { graph: 'blocks-first', mode: 'direct' }, false ],
+		[ { graph: undefined, mode: 'direct' }, false ],
+		[ { graph: undefined, mode: undefined }, false ],
+	] )( 'treats only a DSL run in Direct mode as Direct (%o)', ( info, expected ) => {
+		expect( isDirectStream( info ) ).toBe( expected );
+	} );
+
+	async function requestedRoutes(
+		info: Partial< BuildWowStreamView[ 'info' ] >,
+		plan: StreamPlan | null
+	) {
+		global.fetch = vi.fn().mockImplementation( async ( url: string ) => ( {
+			ok: true,
+			json: async () => ( { ...payload, route: new URL( url ).searchParams.get( 'route' ) } ),
+		} ) );
+		render(
+			<BuildHtmlPreview
+				isActive
+				isGenerating
+				isComplete={ false }
+				stream={ {
+					...stream,
+					info: { ...stream.info, ...info },
+					state: { ...stream.state, plan, previews },
+				} }
+			/>
+		);
+		await waitFor( () =>
+			expect( global.fetch ).toHaveBeenCalledWith(
+				stream.info.previewUrl + '?run_id=run-1&route=%2F',
+				expect.anything()
+			)
+		);
+		await act( async () => {} );
+		return new Set(
+			vi
+				.mocked( global.fetch )
+				.mock.calls.map( ( [ url ] ) => new URL( url as string ).searchParams.get( 'route' ) )
+		);
+	}
+
+	it.each( [
+		{ graph: 'dsl', mode: 'fast' },
+		{ graph: 'dsl', mode: 'standard' },
+		{ graph: 'dsl', mode: undefined },
+		{ graph: 'blocks-first', mode: undefined },
+	] )( 'loads only the pages the plan confirms (%o)', async ( info ) => {
+		expect( await requestedRoutes( info, confirmed ) ).toEqual( new Set( [ '/', '/community/' ] ) );
+	} );
+
+	it( 'loads only the pages a completed Direct plan names', async () => {
+		expect(
+			await requestedRoutes(
+				{ graph: 'dsl', mode: 'direct' },
+				{ ...confirmed, status: 'completed' }
+			)
+		).toEqual( new Set( [ '/', '/community/' ] ) );
+	} );
+
+	it.each( [ null, confirmed ] )(
+		'loads every public Direct page before the plan completes, never a template or feature page (plan %#)',
+		async ( plan ) => {
+			expect( await requestedRoutes( { graph: 'dsl', mode: 'direct' }, plan ) ).toEqual(
+				new Set( [ '/', '/community/', '/pastries/' ] )
+			);
+		}
+	);
+
+	it( 'drops a provisional Direct page the completed plan leaves out', async () => {
+		const signals = new Map< string, AbortSignal >();
+		global.fetch = vi.fn().mockImplementation( ( url: string, init: RequestInit ) => {
+			const route = new URL( url ).searchParams.get( 'route' ) ?? '';
+			signals.set( route, init.signal as AbortSignal );
+			return new Promise( () => {} );
+		} );
+		const view = ( plan: StreamPlan ) => ( {
+			...stream,
+			info: { ...stream.info, graph: 'dsl', mode: 'direct' },
+			state: { ...stream.state, plan, previews },
+		} );
+		const { rerender } = render(
+			<BuildHtmlPreview isActive isGenerating isComplete={ false } stream={ view( confirmed ) } />
+		);
+		await waitFor( () => expect( signals.has( '/pastries/' ) ).toBe( true ) );
+		rerender(
+			<BuildHtmlPreview
+				isActive
+				isGenerating
+				isComplete={ false }
+				stream={ view( { ...confirmed, status: 'completed' } ) }
+			/>
+		);
+		expect( signals.get( '/pastries/' )?.aborted ).toBe( true );
+		expect( signals.has( '/blog/' ) ).toBe( false );
+		expect( signals.get( '/community/' )?.aborted ).toBe( false );
+	} );
+
+	it.each( [
+		[ '/our-story/', 'Our story' ],
+		[ '/faq_page/', 'Faq page' ],
+		[ '/blog/', 'Blog' ],
+	] )( 'titles an unnamed Direct page %s as %s', ( route, title ) => {
+		expect( humanizeRoute( route ) ).toBe( title );
+	} );
+
+	it( "starts a fresh scene on a retry, without the earlier attempt's pages", async () => {
+		global.fetch = vi.fn().mockImplementation( async ( url: string ) => ( {
+			ok: true,
+			json: async () => ( { ...payload, route: new URL( url ).searchParams.get( 'route' ) } ),
+		} ) );
+		const direct = { ...stream.info, graph: 'dsl', mode: 'direct' };
+		const view = ( prepare: number, routes: string[] ) => ( {
+			...stream,
+			info: direct,
+			state: {
+				...stream.state,
+				phases: { prepare },
+				plan: confirmed,
+				previews: Object.fromEntries(
+					routes.map( ( route ) => [ route, { ...reference, route, epoch: `${ prepare }:0` } ] )
+				),
+			},
+		} );
+		const { rerender } = render(
+			<BuildHtmlPreview
+				isActive
+				isGenerating
+				isComplete={ false }
+				stream={ view( 1, [ '/', '/community/' ] ) }
+			/>
+		);
+		const first = await screen.findByTitle( 'Site preview' );
+		await waitFor( () =>
+			expect( global.fetch ).toHaveBeenCalledWith(
+				stream.info.previewUrl + '?run_id=run-1&route=%2Fcommunity%2F',
+				expect.anything()
+			)
+		);
+		vi.mocked( global.fetch ).mockClear();
+		rerender(
+			<BuildHtmlPreview isActive isGenerating isComplete={ false } stream={ view( 2, [ '/' ] ) } />
+		);
+		const second = await screen.findByTitle( 'Site preview' );
+		expect( second ).not.toBe( first );
+		await act( async () => {} );
+		const requested = vi
+			.mocked( global.fetch )
+			.mock.calls.map( ( [ url ] ) => new URL( url as string ).searchParams.get( 'route' ) );
+		expect( requested ).not.toContain( '/community/' );
+	} );
+
+	it.each( [ { graph: 'dsl', mode: 'fast' } ] )(
+		'waits for a plan before loading any inner page (%o)',
+		async ( info ) => {
+			expect( await requestedRoutes( info, null ) ).toEqual( new Set( [ '/' ] ) );
+		}
+	);
 } );
 
 it( 'keeps the first non-home route from becoming the homepage', async () => {
@@ -784,4 +1101,165 @@ it( 'waits for fetched readiness and refetches when ready changes without an HTM
 		resolve( { ok: true, json: async () => ( { ...payload, ready: true } ) } );
 	} );
 	await waitFor( () => expect( result.current.ready ).toBe( true ) );
+} );
+
+describe( 'a page that loses its content', () => {
+	const full =
+		'<html><body><main class="site"><section id="welcome"><h1>A real homepage</h1><p>Enough actual content for a meaningful homepage preview.</p></section></main></body></html>';
+	const omitted = '<html><body>Preview omitted: HTML was 300000 bytes.</body></html>';
+
+	async function renders( mode: string, next: { html: string; ready?: boolean } ) {
+		const port = {
+			onmessage: null as ( ( event: MessageEvent ) => void ) | null,
+			postMessage: vi.fn(),
+			start: vi.fn(),
+			close: vi.fn(),
+		};
+		const previousChannel = global.MessageChannel;
+		global.MessageChannel = class {
+			port1 = port;
+			port2 = {};
+		} as unknown as typeof MessageChannel;
+		const contentWindow = vi
+			.spyOn( HTMLIFrameElement.prototype, 'contentWindow', 'get' )
+			.mockReturnValue( { postMessage: vi.fn() } as unknown as Window );
+		global.fetch = vi
+			.fn()
+			.mockResolvedValueOnce( { ok: true, json: async () => ( { ...payload, html: full } ) } )
+			.mockResolvedValue( { ok: true, json: async () => ( { ...payload, ...next } ) } );
+		const view = ( documentId: string ) => ( {
+			...stream,
+			info: { ...stream.info, graph: 'dsl', mode },
+			state: { ...stream.state, previews: { '/': { ...reference, documentId } } },
+		} );
+		const { rerender, unmount } = render(
+			<BuildHtmlPreview
+				stream={ view( 'a'.repeat( 64 ) ) }
+				isActive
+				isGenerating
+				isComplete={ false }
+			/>
+		);
+		const iframe = await screen.findByTitle( 'Site preview' );
+		const channel = new DOMParser()
+			.parseFromString( iframe.getAttribute( 'srcdoc' )!, 'text/html' )
+			.querySelector( 'script' )!.dataset.channel!;
+		act( () => iframe.dispatchEvent( new Event( 'load' ) ) );
+		await act( async () =>
+			port.onmessage?.( new MessageEvent( 'message', { data: { v: 1, channel, type: 'ready' } } ) )
+		);
+		const rendered = () =>
+			port.postMessage.mock.calls
+				.map( ( [ message ] ) => message )
+				.filter( ( message ) => message.type === 'render' );
+		await waitFor( () => expect( rendered() ).toHaveLength( 1 ) );
+		rerender(
+			<BuildHtmlPreview
+				stream={ view( 'b'.repeat( 64 ) ) }
+				isActive
+				isGenerating
+				isComplete={ false }
+			/>
+		);
+		await waitFor( () => expect( global.fetch ).toHaveBeenCalledTimes( 2 ) );
+		await act( async () => {} );
+		const result = rendered().map( ( message ) => message.html as string );
+		unmount();
+		contentWindow.mockRestore();
+		global.MessageChannel = previousChannel;
+		return result;
+	}
+
+	it( 'keeps a Direct page that showed content when its next revision has none', async () => {
+		const result = await renders( 'direct', { html: omitted } );
+		expect( result ).toHaveLength( 1 );
+		expect( result[ 0 ] ).toContain( 'A real homepage' );
+	} );
+
+	it( 'shows a Direct page without content once it is ready', async () => {
+		const result = await renders( 'direct', { html: omitted, ready: true } );
+		expect( result ).toHaveLength( 2 );
+		expect( result[ 1 ] ).toContain( 'Preview omitted' );
+	} );
+
+	it( 'shows every Fast revision, with or without content', async () => {
+		const result = await renders( 'fast', { html: omitted } );
+		expect( result ).toHaveLength( 2 );
+		expect( result[ 1 ] ).toContain( 'Preview omitted' );
+	} );
+} );
+
+describe( 'page order', () => {
+	async function roster( mode: string ) {
+		const port = {
+			onmessage: null as ( ( event: MessageEvent ) => void ) | null,
+			postMessage: vi.fn(),
+			start: vi.fn(),
+			close: vi.fn(),
+		};
+		const previousChannel = global.MessageChannel;
+		global.MessageChannel = class {
+			port1 = port;
+			port2 = {};
+		} as unknown as typeof MessageChannel;
+		const contentWindow = vi
+			.spyOn( HTMLIFrameElement.prototype, 'contentWindow', 'get' )
+			.mockReturnValue( { postMessage: vi.fn() } as unknown as Window );
+		global.fetch = vi.fn().mockReturnValue( new Promise( () => {} ) );
+		const plan: StreamPlan = {
+			status: 'completed',
+			title: null,
+			direction: null,
+			palette: null,
+			typography: null,
+			images: null,
+			pages: [ 'home', 'about', 'community', 'pastries' ].map( ( slug ) => ( {
+				slug,
+				title: slug,
+				sections: [],
+			} ) ),
+		};
+		const previews = Object.fromEntries(
+			[ '/pastries/', '/', '/community/', '/about/' ].map( ( route ) => [
+				route,
+				{ ...reference, route },
+			] )
+		);
+		const { unmount } = render(
+			<BuildHtmlPreview
+				stream={ {
+					...stream,
+					info: { ...stream.info, graph: 'dsl', mode },
+					state: { ...stream.state, plan, previews },
+				} }
+				isActive
+				isGenerating
+				isComplete={ false }
+			/>
+		);
+		const iframe = await screen.findByTitle( 'Site preview' );
+		const channel = new DOMParser()
+			.parseFromString( iframe.getAttribute( 'srcdoc' )!, 'text/html' )
+			.querySelector( 'script' )!.dataset.channel!;
+		act( () => iframe.dispatchEvent( new Event( 'load' ) ) );
+		await act( async () =>
+			port.onmessage?.( new MessageEvent( 'message', { data: { v: 1, channel, type: 'ready' } } ) )
+		);
+		const routes = port.postMessage.mock.calls
+			.map( ( [ message ] ) => message )
+			.filter( ( message ) => message.type === 'routes' )
+			.at( -1 )?.routes;
+		unmount();
+		contentWindow.mockRestore();
+		global.MessageChannel = previousChannel;
+		return routes;
+	}
+
+	it( 'sends Direct pages in plan order', async () => {
+		expect( await roster( 'direct' ) ).toEqual( [ '/', '/about/', '/community/', '/pastries/' ] );
+	} );
+
+	it( 'sends Fast pages in the order they arrived', async () => {
+		expect( await roster( 'fast' ) ).toEqual( [ '/', '/pastries/', '/community/', '/about/' ] );
+	} );
 } );

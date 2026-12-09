@@ -17,8 +17,8 @@ import QueryProducts from 'calypso/components/data/query-products-list';
 import QuerySitePlans from 'calypso/components/data/query-site-plans';
 import FormattedHeader from 'calypso/components/formatted-header';
 import { withLocalizedMoment } from 'calypso/components/localized-moment';
-import { getSolutionsForReason } from 'calypso/dashboard/me/billing-purchases/cancel-purchase/get-solutions-for-reason';
-import { useIsSplitCancelRemoveEnabled } from 'calypso/dashboard/me/billing-purchases/cancel-purchase/use-is-split-cancel-remove-enabled';
+import { useIsSplitCancelRemoveEnabled } from 'calypso/dashboard/billing/hooks/use-is-split-cancel-remove-enabled';
+import { getSolutionsForReason } from 'calypso/dashboard/billing/purchase-cancellation/utils/get-solutions-for-reason';
 import {
 	isAgencyPartnerType,
 	isExpiredOrRemoved,

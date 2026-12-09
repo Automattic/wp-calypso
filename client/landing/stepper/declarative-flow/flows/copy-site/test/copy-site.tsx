@@ -9,6 +9,7 @@ import { dispatch, select, useSelect } from '@wordpress/data';
 import { MemoryRouter } from 'react-router';
 import { vi } from 'vitest';
 import AutomatedCopySite from 'calypso/landing/stepper/declarative-flow/internals/steps-repository/automated-copy-site';
+import { ProcessingResult } from 'calypso/landing/stepper/declarative-flow/internals/steps-repository/processing-step/constants';
 import { AssertConditionState } from 'calypso/landing/stepper/declarative-flow/internals/types';
 import { useSite } from 'calypso/landing/stepper/hooks/use-site';
 import { useSiteCopy } from 'calypso/landing/stepper/hooks/use-site-copy';
@@ -75,7 +76,7 @@ const destination = { ID: 2, URL: `https://${ destinationSlug }` };
 const locationDescriptor = Object.getOwnPropertyDescriptor( window, 'location' )!;
 const navigate = vi.fn();
 
-function renderAssertions( source = sourceSlug ) {
+function renderAssertions( source = sourceSlug, step = 'domains' ) {
 	return renderHookWithProvider(
 		() => {
 			useSelect( ( select ) => select( SITE_STORE ).getSite( destinationSlug ), [] );
@@ -84,8 +85,9 @@ function renderAssertions( source = sourceSlug ) {
 		{
 			wrapper: ( { children }: { children: React.ReactNode } ) => (
 				<MemoryRouter
+					basename="/setup"
 					initialEntries={ [
-						`/setup/copy-site/automated-copy?sourceSlug=${ source }&siteSlug=${ destinationSlug }`,
+						`/setup/copy-site/${ step }?sourceSlug=${ source }&siteSlug=${ destinationSlug }`,
 					] }
 				>
 					{ children }
@@ -118,8 +120,9 @@ function renderEntry( features = {}, mountCopyStep = false ) {
 	}
 	const ui = (
 		<MemoryRouter
+			basename="/setup"
 			initialEntries={ [
-				`/setup/copy-site/automated-copy?sourceSlug=${ sourceSlug }&siteSlug=${ destinationSlug }`,
+				`/setup/copy-site/${ mountCopyStep ? 'automated-copy' : 'domains' }?sourceSlug=${ sourceSlug }&siteSlug=${ destinationSlug }`,
 			] }
 		>
 			<Entry />
@@ -155,6 +158,71 @@ beforeEach( () => {
 	);
 	vi.mocked( wpcom.req.post ).mockResolvedValue( undefined );
 } );
+
+it.each( [ 'domains', 'use-my-domain' ] as const )(
+	'prepares the selected plan for site creation when entering directly through %s',
+	async ( step ) => {
+		vi.mocked( wpcomRequest ).mockResolvedValue( source );
+		vi.mocked( wpcom.req.get ).mockResolvedValue( { active: [ WPCOM_FEATURES_COPY_SITE ] } );
+		const queryClient = new QueryClient();
+		queryClient.setQueryData( [ 'purchases' ], [] );
+		const { result } = renderHookWithProvider(
+			() => ( {
+				site: useSite( sourceSlug ),
+				navigation: copySite.useStepNavigation( step, navigate ),
+			} ),
+			{
+				queryClient,
+				wrapper: ( { children }: { children: React.ReactNode } ) => (
+					<MemoryRouter
+						initialEntries={ [ `/?sourceSlug=${ sourceSlug }&plan=business-bundle-monthly` ] }
+					>
+						{ children }
+					</MemoryRouter>
+				),
+				initialState: { currentUser: { id: 123 } },
+			}
+		);
+		await waitFor( () => expect( result.current.site?.ID ).toBe( source.ID ) );
+		await act( async () => {
+			await result.current.navigation.submit( {} );
+		} );
+		expect( select( ONBOARD_STORE ).getPlanCartItem() ).toEqual( {
+			product_slug: 'business-bundle-monthly',
+		} );
+		expect( navigate ).toHaveBeenCalledWith( 'create-site', { sourceSlug } );
+	}
+);
+
+it.each( [ true, false ] )(
+	'opens checkout only when the saved plan is tagged (%s)',
+	async ( tagged ) => {
+		vi.mocked( wpcom.req.get ).mockResolvedValueOnce( {
+			products: [
+				{ product_slug: 'business-bundle', extra: tagged ? { signup_flow: 'copy-site' } : {} },
+			],
+		} );
+		const { result } = renderHookWithProvider(
+			() => copySite.useStepNavigation( 'processing', navigate ),
+			{
+				wrapper: ( { children }: { children: React.ReactNode } ) => (
+					<MemoryRouter initialEntries={ [ `/?sourceSlug=${ sourceSlug }&plan=business-bundle` ] }>
+						{ children }
+					</MemoryRouter>
+				),
+			}
+		);
+		await act( async () => {
+			await result.current.submit( { siteSlug: destinationSlug } );
+		} );
+		expect( navigate.mock.calls ).toEqual( tagged ? [] : [ [ 'error' ] ] );
+		expect(
+			vi
+				.mocked( window.location.assign )
+				.mock.calls.map( ( [ redirect ] ) => new URL( redirect, 'https://wordpress.com' ).pathname )
+		).toEqual( tagged ? [ `/checkout/${ destinationSlug }` ] : [] );
+	}
+);
 
 describe( 'copy site source validation', () => {
 	it( 'rejects a missing source without validating the destination as the source', async () => {
@@ -245,10 +313,12 @@ describe( 'copy site source validation', () => {
 } );
 
 describe( 'copy site failure handling', () => {
-	it( 'waits for the destination lookup and starts the copy when it succeeds', async () => {
+	it( 'waits for the destination lookup without needing source access after checkout', async () => {
 		const request = Promise.withResolvers< typeof destination >();
 		vi.mocked( wpcomRequest ).mockImplementation( ( { path } ) =>
-			path === `/sites/${ destinationSlug }` ? request.promise : Promise.resolve( source )
+			path === `/sites/${ destinationSlug }`
+				? request.promise
+				: Promise.reject( new Error( 'Source unavailable' ) )
 		);
 		vi.mocked( wpcom.req.get ).mockResolvedValue( { active: [ WPCOM_FEATURES_COPY_SITE ] } );
 		renderEntry( {}, true );
@@ -257,17 +327,14 @@ describe( 'copy site failure handling', () => {
 		);
 		expect( window.location.assign ).not.toHaveBeenCalled();
 		expect( wpcom.req.post ).not.toHaveBeenCalled();
+		expect( navigate ).not.toHaveBeenCalled();
 		await act( async () => request.resolve( destination ) );
-		await waitFor( () =>
-			expect( wpcom.req.post ).toHaveBeenCalledWith( {
-				path: '/sites/2/copy-from-site',
-				apiNamespace: 'wpcom/v2',
-				body: { source_blog_id: source.ID },
-			} )
-		);
-		expect( wpcom.req.post ).toHaveBeenCalledTimes( 1 );
-		expect( navigate ).toHaveBeenCalledWith( 'processing-copy' );
+		await waitFor( () => expect( navigate ).toHaveBeenCalledWith( 'processing-copy' ) );
+		expect( wpcom.req.post ).not.toHaveBeenCalled();
 		expect( window.location.assign ).not.toHaveBeenCalled();
+		expect( wpcomRequest ).not.toHaveBeenCalledWith(
+			expect.objectContaining( { path: `/sites/${ sourceSlug }` } )
+		);
 	} );
 
 	it( 'ignores completion of an older feature request after switching sites', async () => {
@@ -345,5 +412,155 @@ describe( 'copy site failure handling', () => {
 				.mocked( wpcomRequest )
 				.mock.calls.filter( ( [ request ] ) => request.path === `/sites/${ destinationSlug }` )
 		).toHaveLength( 1 );
+	} );
+
+	it.each( [
+		[ ProcessingResult.FAILURE, 'error' ],
+		[ ProcessingResult.NO_ACTION, 'automated-copy' ],
+	] )( 'routes processing result %s to %s instead of home', async ( processingResult, step ) => {
+		const { result } = renderHookWithProvider(
+			() => copySite.useStepNavigation( 'processing-copy', navigate ),
+			{
+				wrapper: ( { children }: { children: React.ReactNode } ) => (
+					<MemoryRouter>{ children }</MemoryRouter>
+				),
+			}
+		);
+		await act( async () => {
+			await result.current.submit( { processingResult } );
+		} );
+		expect( navigate ).toHaveBeenCalledWith( step );
+		expect( window.location.assign ).not.toHaveBeenCalled();
+	} );
+
+	it( 'keeps the error screen accessible without source information', async () => {
+		vi.mocked( wpcomRequest ).mockResolvedValue( destination );
+		const { result } = renderAssertions( '', 'error' );
+		await waitFor( () => expect( result.current?.state ).toBe( AssertConditionState.SUCCESS ) );
+		expect( window.location.assign ).not.toHaveBeenCalled();
+		expect( wpcom.req.get ).not.toHaveBeenCalled();
+	} );
+} );
+
+describe( 'backend copy progress', () => {
+	const transferPath = '/sites/2/atomic/transfers/latest';
+	const initializationPath = '/sites/2/copy-from-site';
+	const started = { status: 'started', transfer_id: 42, error_code: null };
+
+	beforeEach( () => {
+		vi.mocked( wpcom.req.get ).mockResolvedValue( started );
+		vi.mocked( wpcomRequest ).mockImplementation( ( { path } ) =>
+			Promise.resolve(
+				path === transferPath ? { atomic_transfer_id: 42, status: 'completed' } : destination
+			)
+		);
+	} );
+
+	afterEach( () => vi.useRealTimers() );
+
+	const renderProgress = async () => {
+		renderWithProvider(
+			<MemoryRouter
+				basename="/setup"
+				initialEntries={ [ `/setup/copy-site/automated-copy?siteSlug=${ destinationSlug }` ] }
+			>
+				<AutomatedCopySite
+					flow="copy-site"
+					stepName="automated-copy"
+					navigation={ { submit: vi.fn(), exitFlow: vi.fn() } }
+				/>
+			</MemoryRouter>
+		);
+		await waitFor( () => expect( select( ONBOARD_STORE ).getPendingAction() ).toBeDefined() );
+		vi.useFakeTimers();
+		return select( ONBOARD_STORE ).getPendingAction()!;
+	};
+
+	it( 'waits for backend initialization and completes only the matching transfer without a POST', async () => {
+		vi.mocked( wpcom.req.get )
+			.mockResolvedValueOnce( { ...started, status: 'not_started', transfer_id: null } )
+			.mockResolvedValueOnce( { ...started, status: 'initializing', transfer_id: null } );
+		let transferRequests = 0;
+		vi.mocked( wpcomRequest ).mockImplementation( ( { path } ) => {
+			if ( path === transferPath ) {
+				return Promise.resolve( {
+					atomic_transfer_id: ++transferRequests === 1 ? '41' : '42',
+					status: 'completed',
+				} );
+			}
+			return Promise.resolve( destination );
+		} );
+		const action = await renderProgress();
+		const outcome = action();
+		await act( async () => vi.advanceTimersByTimeAsync( 6000 ) );
+		expect( transferRequests ).toBe( 0 );
+		await act( async () => vi.advanceTimersByTimeAsync( 3000 ) );
+		expect( transferRequests ).toBe( 1 );
+		expect( select( ONBOARD_STORE ).getProgress() ).toBe( 0 );
+		await act( async () => vi.advanceTimersByTimeAsync( 3000 ) );
+		expect( select( ONBOARD_STORE ).getProgress() ).toBe( 100 );
+		await expect( outcome ).resolves.toEqual( {
+			finishedWaitingForCopy: true,
+			siteSlug: destinationSlug,
+		} );
+		expect( wpcom.req.get ).toHaveBeenCalledTimes( 3 );
+		expect( wpcom.req.get ).toHaveBeenCalledWith( {
+			path: initializationPath,
+			apiNamespace: 'wpcom/v2',
+		} );
+		expect( wpcom.req.post ).not.toHaveBeenCalled();
+	} );
+
+	it.each( [ 'initialization failed', 'status request failed' ] )(
+		'propagates %s through the pending action',
+		async ( scenario ) => {
+			if ( scenario === 'initialization failed' ) {
+				vi.mocked( wpcom.req.get ).mockResolvedValue( {
+					status: 'failed',
+					transfer_id: null,
+					error_code: 'rest_cannot_view',
+				} );
+			} else {
+				vi.mocked( wpcom.req.get ).mockRejectedValue( new Error( 'Status unavailable' ) );
+			}
+			const action = await renderProgress();
+			await Promise.all( [
+				expect( action() ).rejects.toThrow( 'Error copying site' ),
+				act( async () => vi.advanceTimersByTimeAsync( 3000 ) ),
+			] );
+			expect( wpcom.req.post ).not.toHaveBeenCalled();
+			expect( wpcomRequest ).not.toHaveBeenCalledWith(
+				expect.objectContaining( { path: transferPath } )
+			);
+		}
+	);
+
+	it( 'times out while initialization has not started', async () => {
+		vi.mocked( wpcom.req.get ).mockResolvedValue( {
+			...started,
+			status: 'not_started',
+			transfer_id: null,
+		} );
+		const action = await renderProgress();
+		await Promise.all( [
+			expect( action() ).rejects.toThrow( 'Setting up your site is taking longer than expected.' ),
+			act( async () => vi.advanceTimersByTimeAsync( 303000 ) ),
+		] );
+		expect( wpcom.req.post ).not.toHaveBeenCalled();
+	} );
+
+	it( 'reports a matching transfer that reverted before the first poll', async () => {
+		vi.mocked( wpcomRequest ).mockImplementation( ( { path } ) =>
+			Promise.resolve(
+				path === transferPath ? { atomic_transfer_id: 42, status: 'reverted' } : destination
+			)
+		);
+		const action = await renderProgress();
+		await Promise.all( [
+			expect( action() ).rejects.toThrow(
+				"We stopped setting up your site because the upgrade didn't go through."
+			),
+			act( async () => vi.advanceTimersByTimeAsync( 3000 ) ),
+		] );
 	} );
 } );

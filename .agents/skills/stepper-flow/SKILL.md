@@ -278,12 +278,6 @@ Before browser testing, verify the generated code compiles:
 cd /path/to/wp-calypso && yarn typecheck-client 2>&1 | tail -20
 ```
 
-If `yarn typecheck-client` crashes with a V8 out-of-memory trace (long `InterpreterEntryTrampoline` stack), re-run with a larger heap and filter for actual errors:
-
-```bash
-NODE_OPTIONS="--max-old-space-size=8192" yarn typecheck-client 2>&1 | grep -E "(error TS|<flow-name>)" | head -30
-```
-
 If there are TypeScript errors in the generated files, fix them before continuing.
 Pre-existing errors elsewhere in the codebase (e.g. unrelated `Cannot find module` errors) are not a blocker — only fix errors that point at files you just created.
 Do not proceed to Phase 6 if the type check fails on your files.

@@ -4,7 +4,6 @@
 
 import '@testing-library/jest-dom';
 import { HostingFeatures } from '@automattic/api-core';
-import { useSearch } from '@tanstack/react-router';
 import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import nock from 'nock';
@@ -128,9 +127,6 @@ const summaryTestCases: ReadonlyArray< readonly [ string, string ] > = [
 ];
 
 vi.mock( '../../../../../../app/router/sites', () => ( {
-	siteBackupsRoute: {
-		useSearch: () => ( {} ),
-	},
 	siteBackupsIndexRoute: {
 		fullPath: '/sites/$siteSlug/backups/',
 	},
@@ -191,6 +187,18 @@ function renderBackupsListPage(
 		.query( true )
 		.reply( 200, { calypso_preferences: {} } );
 
+	nock( API_BASE )
+		.persist()
+		.get( `/wpcom/v2/sites/${ mockSiteId }/rewind/backups` )
+		.query( true )
+		.reply( 200, [] );
+
+	nock( API_BASE )
+		.persist()
+		.get( `/wpcom/v3/sites/${ mockSiteId }/rewind/backups` )
+		.query( true )
+		.reply( 200, { ok: true, totalPages: 1, backups: [] } );
+
 	return render( page );
 }
 
@@ -205,13 +213,11 @@ test.each( summaryTestCases )(
 	}
 );
 
-// Exercise the shared page with live router search, used by both site and agency wrappers.
+// Exercise the shared page, which reads live router search, as both site and agency wrappers render it.
 function RoutedBackupsPage() {
-	const searchParams = useSearch( { strict: false } );
 	return (
 		<BackupsPage
 			site={ mockSite }
-			searchParams={ searchParams }
 			navigation={ {
 				listPath: '/',
 				selectBackup: () => {},

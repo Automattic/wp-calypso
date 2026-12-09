@@ -7,6 +7,7 @@ import nock from 'nock';
 import SiteOverview from '..';
 import { APP_CONTEXT_DEFAULT_CONFIG } from '../../../../../app/context';
 import { render } from '../../../../../test-utils';
+import { mockMediaStorage, mockSiteOverview } from '../../../test-utils/render-route';
 import type { AppConfig } from '../../../../../app/context';
 import type { Site, User } from '@automattic/api-core';
 
@@ -29,6 +30,7 @@ const site = {
 
 function mockSite( mockedSite: Site ) {
 	nock( 'https://public-api.wordpress.com' )
+		.persist()
 		.get( `/rest/v1.1/sites/${ mockedSite.slug }` )
 		.query( true )
 		.reply( 200, mockedSite );
@@ -59,11 +61,13 @@ describe( '<SiteOverview>', () => {
 			.reply( 200, { calypso_preferences: {} } );
 
 		nock( 'https://public-api.wordpress.com' )
+			.persist()
 			.get( '/rest/v1.2/all-domains' )
 			.query( true )
 			.reply( 200, { domains: [] } );
 
 		nock( 'https://public-api.wordpress.com' )
+			.persist()
 			.get( `/rest/v1.4/sites/${ site.ID }/plans` )
 			.query( true )
 			.reply( 200, {
@@ -75,9 +79,32 @@ describe( '<SiteOverview>', () => {
 					},
 				},
 			} );
+
+		const api = nock( 'https://public-api.wordpress.com' ).persist();
+		api.get( '/rest/v1.1/products/' ).query( true ).reply( 200, {} );
+		api.get( '/rest/v1.2/upgrades' ).query( { site: site.ID } ).reply( 200, [] );
+		api.get( `/wp/v2/sites/${ site.ID }/themes` ).query( true ).reply( 200, [] );
+		api
+			.get( `/wpcom/v2/sites/${ site.ID }/launchpad` )
+			.query( true )
+			.reply( 200, { checklist: [] } );
+		api.get( `/wpcom/v2/sites/${ site.ID }/preview-links` ).query( true ).reply( 200, [] );
+		api
+			.get( `/wpcom/v2/sites/${ site.ID }/scan` )
+			.query( true )
+			.reply( 200, { state: 'idle', threats: [] } );
+		api.get( `/wpcom/v2/sites/${ site.ID }/site-profiler/pages` ).query( true ).reply( 200, [] );
+		api
+			.get( `/wpcom/v2/sites/${ site.ID }/staging-site/sync-state` )
+			.query( true )
+			.reply( 200, {} );
 	} );
 
 	describe( 'header', () => {
+		beforeEach( () => {
+			mockSiteOverview( site );
+		} );
+
 		test( 'shows a link to the site’s WP Admin', async () => {
 			mockSite( site );
 
@@ -99,6 +126,7 @@ describe( '<SiteOverview>', () => {
 					me: { billing: { monetizeSubscriptions: true }, security: { sshKey: true }, apps: true },
 				},
 			};
+			mockSiteOverview( site );
 			mockSite( {
 				...site,
 				jetpack: true,
@@ -119,11 +147,8 @@ describe( '<SiteOverview>', () => {
 		} );
 
 		test( 'shows the migration-completed notice alongside the arbiter’s notice when arriving from a finished migration', async () => {
-			nock( 'https://public-api.wordpress.com' )
-				.persist()
-				.get( `/rest/v1.1/sites/${ site.ID }/media-storage` )
-				.query( true )
-				.reply( 200, { max_storage_bytes: 1000, storage_used_bytes: 2000 } );
+			mockMediaStorage( site, { storage_used_bytes: 2000 } );
+			mockSiteOverview( site );
 			const migratedSite = {
 				...site,
 				site_migration: {
@@ -148,6 +173,10 @@ describe( '<SiteOverview>', () => {
 	} );
 
 	describe( 'cards', () => {
+		beforeEach( () => {
+			mockSiteOverview( site );
+		} );
+
 		test( 'shows cards for a site with a free plan', async () => {
 			mockSite( {
 				...site,

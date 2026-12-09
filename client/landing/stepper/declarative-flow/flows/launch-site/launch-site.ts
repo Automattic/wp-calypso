@@ -429,7 +429,9 @@ const launchSiteFlow: FlowV2< typeof initialize > = {
 
 			try {
 				if ( cartItems ) {
-					await addProductsToCart( launchParams.siteSlug, LAUNCH_SITE_FLOW, cartItems );
+					await addProductsToCart( launchParams.siteSlug, LAUNCH_SITE_FLOW, cartItems, {
+						cartKey: siteId,
+					} );
 				}
 			} catch {
 				// Checkout opens on whatever made it into the cart.

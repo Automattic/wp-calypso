@@ -53,6 +53,7 @@ function SaveProfile() {
 
 function renderOverview( agency = makeAgency(), withSave = false ) {
 	nock( API ).get( '/wpcom/v2/agency' ).query( true ).reply( 200, [ agency ] );
+	nock( API ).get( '/wpcom/v2/agency/123/announcements' ).query( true ).reply( 200, [] ).persist();
 	nock( API )
 		.get( '/rest/v1.1/me/preferences' )
 		.query( true )
@@ -120,7 +121,8 @@ test( 'requires a qualifying tier and saved agency availability for the native c
 	nock( API )
 		.get( matchingPath )
 		.query( true )
-		.reply( 200, { agency_id: 123, lead_matching_profile: incompleteProfile } );
+		.reply( 200, { agency_id: 123, lead_matching_profile: incompleteProfile } )
+		.persist();
 	renderOverview();
 	expect( await screen.findByRole( 'link', { name: 'Finish preferences' } ) ).toBeVisible();
 
