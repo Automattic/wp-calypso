@@ -3,7 +3,7 @@
  */
 import { DotcomPlans, SubscriptionBillPeriod } from '@automattic/api-core';
 import { vi } from 'vitest';
-import { wpcomLink } from '../../../utils/link';
+import { wpcomLink } from '../../../../utils/link';
 import { getPlanExpiryStatus } from '../get-plan-expiry-status';
 import type { Purchase, Site } from '@automattic/api-core';
 
