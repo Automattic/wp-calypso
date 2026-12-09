@@ -1,0 +1,87 @@
+@import '@wordpress/base-styles/breakpoints';
+@import '@wordpress/base-styles/mixins';
+
+.gift-claim.main {
+	max-inline-size: 1040px;
+}
+
+.gift-claim__banner {
+	padding: 12px 16px;
+	border: 1px dashed var( --color-neutral-20 );
+	border-radius: 4px;
+	background: var( --color-neutral-0 );
+}
+
+.gift-claim__content {
+	display: grid;
+	grid-template-columns: minmax( 0, 1fr );
+	gap: 36px;
+	overflow-wrap: anywhere;
+	align-items: start;
+	padding: 32px 24px;
+
+	@include break-large {
+		padding-block: 64px;
+	}
+}
+
+.gift-claim__claimed {
+	max-inline-size: 600px;
+	margin-inline: auto;
+	padding: 64px 24px;
+	overflow-wrap: anywhere;
+}
+
+.gift-claim__claimed-icon {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	inline-size: 56px;
+	block-size: 56px;
+	border-radius: 50%;
+	background: var( --color-neutral-5 );
+}
+
+.gift-claim__choose-site {
+	max-inline-size: 570px;
+	margin-inline: auto;
+	padding: 64px 24px;
+	overflow-wrap: anywhere;
+}
+
+.gift-claim__sites .components-radio-control__option {
+	position: relative;
+	padding: 16px;
+	border: 1px solid var( --color-neutral-10 );
+	border-radius: 4px;
+
+	&:has( :checked ) {
+		border-color: var( --color-primary );
+	}
+}
+
+.gift-claim__sites .components-radio-control__label {
+	font-size: 16px;
+	font-weight: 600;
+}
+
+.gift-claim__sites .components-radio-control__label::after {
+	content: '';
+	position: absolute;
+	inset: 0;
+}
+
+.gift-claim__checklist {
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.gift-claim__due-today {
+	padding-block-start: 24px;
+	border-block-start: 1px solid var( --color-neutral-5 );
+}
+
+.gift-claim__apply {
+	justify-content: center;
+}
