@@ -39,7 +39,7 @@ const mockSites = [
 // Enough sites for two pages of ten.
 const manySites = Array.from( { length: 12 }, ( _, index ) => ( {
 	ID: 100 + index,
-	name: `Paged Site ${ index + 1 }`,
+	name: `Paged Site ${ String( index + 1 ).padStart( 2, '0' ) }`,
 	slug: `paged${ index + 1 }.wordpress.com`,
 	URL: `https://paged${ index + 1 }.wordpress.com`,
 	capabilities: { manage_options: true },
@@ -119,7 +119,7 @@ describe( '<SelectSite> with more than one page of sites', () => {
 		const user = userEvent.setup();
 		render( <SelectSite onSiteSelect={ vi.fn() } /> );
 
-		await screen.findByText( 'Paged Site 1' );
+		await screen.findByText( 'Paged Site 01' );
 		expect( screen.getByText( 'Paged Site 10' ) ).toBeVisible();
 		expect( screen.queryByText( 'Paged Site 11' ) ).not.toBeInTheDocument();
 
@@ -127,14 +127,14 @@ describe( '<SelectSite> with more than one page of sites', () => {
 
 		await screen.findByText( 'Paged Site 11' );
 		expect( screen.getByText( 'Paged Site 12' ) ).toBeVisible();
-		expect( screen.queryByText( 'Paged Site 1' ) ).not.toBeInTheDocument();
+		expect( screen.queryByText( 'Paged Site 01' ) ).not.toBeInTheDocument();
 	} );
 
 	test( 'goes back to page 1 when the search changes', async () => {
 		const user = userEvent.setup();
 		render( <SelectSite onSiteSelect={ vi.fn() } /> );
 
-		await screen.findByText( 'Paged Site 1' );
+		await screen.findByText( 'Paged Site 01' );
 		await user.click( screen.getByRole( 'button', { name: 'Next page' } ) );
 		await screen.findByText( 'Paged Site 11' );
 
@@ -142,7 +142,7 @@ describe( '<SelectSite> with more than one page of sites', () => {
 		await user.type( screen.getByRole( 'searchbox' ), 'Paged Site' );
 
 		await waitFor( () => {
-			expect( screen.getByText( 'Paged Site 1' ) ).toBeVisible();
+			expect( screen.getByText( 'Paged Site 01' ) ).toBeVisible();
 			expect( screen.queryByText( 'Paged Site 11' ) ).not.toBeInTheDocument();
 		} );
 	} );
