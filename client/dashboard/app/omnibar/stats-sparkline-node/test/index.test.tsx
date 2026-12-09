@@ -33,19 +33,33 @@ function mockHourlyViews( status: number, body?: object ) {
 		.reply( status, body );
 }
 
-const sevenDayStatsNode = {
+const dailyStatsNode = {
 	...statsNode,
 	title: '<span id="jetpack-stats-admin-bar-chart"></span><span>Stats</span>',
 	meta: {
 		menu_title: 'Stats',
-		class: 'menupop jp-stats-admin-bar--seven-day',
-		html: '<div class="ab-sub-wrapper"><ul class="ab-submenu jp-stats-admin-bar-panel__footer"><li><a class="ab-item" href="https://test-site.wordpress.com/wp-admin/admin.php?page=stats&amp;range=7">View all stats</a></li></ul></div>',
+		class: 'menupop',
+		jetpack_stats_chart: {
+			days: 7,
+			url: 'https://test-site.wordpress.com/wp-admin/admin.php?page=stats&range=7',
+		},
 	},
 } as AdminBarNode;
 
+// Stands in for the app's resolver, so a link that skips it keeps the site's URL.
+const resolveHref = ( href: string ) => href.replace( 'https://test-site.wordpress.com', '' );
+
+function mockDailyVisits( status: number, body?: object, times = 1 ) {
+	return nock( 'https://public-api.wordpress.com' )
+		.get( `/rest/v1.1/sites/${ siteId }/stats/visits` )
+		.query( { unit: 'day', quantity: 7, stat_fields: 'views,visitors' } )
+		.times( times )
+		.reply( status, body );
+}
+
 function StatsSparklineNodeOmnibar( { node = statsNode }: { node?: AdminBarNode } ) {
 	const { siteNodes } = buildOmnibarNodesFromAdminBarNodes( [ node ], {
-		stats: createStatsSparklineNodeBuilder( { siteId } ),
+		stats: createStatsSparklineNodeBuilder( { siteId, resolveHref } ),
 	} );
 	return <Omnibar nodes={ { site: { id: 'site-name', title: 'Test Site' }, siteNodes } } />;
 }
@@ -89,38 +103,62 @@ describe( '<Omnibar> stats sparkline node', () => {
 		).not.toBeInTheDocument();
 	} );
 
-	test( 'shows the last 7 days with a panel when the site marks the node for them', async () => {
-		nock( 'https://public-api.wordpress.com' )
-			.get( `/rest/v1.1/sites/${ siteId }/stats/visits` )
-			.query( { unit: 'day', quantity: 7, stat_fields: 'views,visitors' } )
-			.reply( 200, {
-				fields: [ 'period', 'views', 'visitors' ],
-				data: [
-					[ '2026-12-03', 100, 5 ],
-					[ '2026-12-04', 200, 5 ],
-					[ '2026-12-05', 300, 5 ],
-					[ '2026-12-06', 400, 5 ],
-					[ '2026-12-07', 100, 5 ],
-					[ '2026-12-08', 100, 5 ],
-					[ '2026-12-09', 34, 5 ],
-				],
-			} );
+	test( 'shows the days the site asks for, with a panel', async () => {
+		mockDailyVisits( 200, {
+			fields: [ 'period', 'views', 'visitors' ],
+			data: [
+				[ '2026-12-03', 100, 5 ],
+				[ '2026-12-04', 200, 5 ],
+				[ '2026-12-05', 300, 5 ],
+				[ '2026-12-06', 400, 5 ],
+				[ '2026-12-07', 100, 5 ],
+				[ '2026-12-08', 100, 5 ],
+				[ '2026-12-09', 34, 5 ],
+			],
+		} );
 		const user = userEvent.setup();
 
-		render( <StatsSparklineNodeOmnibar node={ sevenDayStatsNode } /> );
+		render( <StatsSparklineNodeOmnibar node={ dailyStatsNode } /> );
 
 		const toolbar = screen.getByRole( 'navigation', { name: 'Toolbar' } );
-		const trigger = await within( toolbar ).findByRole( 'button', { name: 'Stats' } );
+		const trigger = await within( toolbar ).findByRole( 'button', {
+			name: 'Stats for the last 7 days',
+		} );
 		expect( trigger ).toHaveAttribute( 'href', statsNode.href );
 
 		await user.hover( trigger );
 
 		expect( await screen.findByText( 'Last 7 days' ) ).toBeVisible();
-		expect( screen.getByText( 'Views' ).nextSibling ).toHaveTextContent( /^1.2K$/ );
+		expect( ( await screen.findByText( 'Views' ) ).nextSibling ).toHaveTextContent( /^1.2K$/ );
 		expect( screen.getByText( 'Visitors' ).nextSibling ).toHaveTextContent( /^35$/ );
 		expect( screen.getByRole( 'menuitem', { name: 'View all stats' } ) ).toHaveAttribute(
 			'href',
-			'https://test-site.wordpress.com/wp-admin/admin.php?page=stats&range=7'
+			'/wp-admin/admin.php?page=stats&range=7'
+		);
+	} );
+
+	test( 'keeps the Stats entry and its link when the days fail to load', async () => {
+		// Opening the panel retries the failed request once.
+		mockDailyVisits( 500, undefined, 2 );
+		const user = userEvent.setup();
+
+		const { queryClient } = render( <StatsSparklineNodeOmnibar node={ dailyStatsNode } /> );
+
+		const toolbar = screen.getByRole( 'navigation', { name: 'Toolbar' } );
+		const trigger = within( toolbar ).getByRole( 'button', { name: 'Stats for the last 7 days' } );
+		await waitFor( () =>
+			expect( queryClient.getQueryState( [ 'site', siteId, 'daily-visits', 7 ] )?.status ).toBe(
+				'error'
+			)
+		);
+		expect( trigger ).toHaveTextContent( 'Stats' );
+
+		await user.hover( trigger );
+
+		expect( await screen.findByText( 'Stats are unavailable right now.' ) ).toBeVisible();
+		expect( screen.getByRole( 'menuitem', { name: 'View all stats' } ) ).toHaveAttribute(
+			'href',
+			'/wp-admin/admin.php?page=stats&range=7'
 		);
 	} );
 } );
