@@ -270,6 +270,10 @@
 }
 
 .step-container-v2:has( .site-migration-identify--v2 ) {
+	.account-template {
+		gap: 30px;
+	}
+
 	.import__capture .action-buttons__importer-list {
 		button {
 			color: var( --color-link );
@@ -277,16 +281,6 @@
 			text-decoration: underline;
 			text-underline-offset: 3px;
 		}
-	}
-
-	.brand-panel__headline {
-		margin-bottom: 8px;
-		line-height: 1;
-	}
-
-	// Two lines, however wide the panel.
-	.brand-panel__description {
-		max-width: 26em;
 	}
 }
 

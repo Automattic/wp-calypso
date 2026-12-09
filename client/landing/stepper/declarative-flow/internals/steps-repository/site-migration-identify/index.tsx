@@ -508,6 +508,7 @@ const SiteMigrationIdentify: StepType< {
 						{ content }
 					</Step.CenteredColumnLayout>
 					<BrandPanel
+						className="brand-panel--migration"
 						description={ translate(
 							'From Barbara’s business to Sam’s blog, your site will be in good company.'
 						) }

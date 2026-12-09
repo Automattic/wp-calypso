@@ -295,6 +295,7 @@ const siteMigration: FlowV2< typeof initialize > = {
 		return {
 			importList: {
 				allowAutomaticDetection: true,
+				renderV2: true,
 			},
 			'site-migration-identify': {
 				destinationSiteUrls,
