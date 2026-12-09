@@ -185,7 +185,7 @@ $content-block-padding: 32px;
 	font-size: 2rem;
 	font-weight: var( --dashboard-h1__font-weight );
 	line-height: 1.25;
-	text-wrap: balance;
+	text-wrap: pretty;
 
 	@include break-large {
 		font-size: 2.75rem;

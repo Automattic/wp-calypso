@@ -131,6 +131,11 @@
 	.brand-panel__description {
 		max-width: 26em;
 	}
+
+	// Still, so it doesn't compete with the form.
+	.brand-panel__column {
+		animation: none;
+	}
 }
 
 // The panel is at its narrowest here, so the copy steps down to keep the headline on two lines.

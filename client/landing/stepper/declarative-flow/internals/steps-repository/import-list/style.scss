@@ -10,7 +10,8 @@
 	gap: 32px;
 
 	// Fill the first line, as the design does, rather than evening out the two.
-	.step-container-v2__heading h1 {
+	.step-container-v2__heading h1,
+	.step-container-v2__heading p {
 		text-wrap: pretty;
 	}
 
