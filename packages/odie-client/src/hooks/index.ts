@@ -1,6 +1,7 @@
 export { useAutoScroll } from './use-auto-scroll';
 export { useSendChatMessage } from './use-send-chat-message';
 export { useZendeskMessageListener } from './use-zendesk-message-listener';
+export { useMarkChatAsRead } from './use-mark-chat-as-read';
 export { useCreateZendeskConversation } from './use-create-zendesk-conversation';
 export { useRequestHumanSupport } from './use-request-human-support';
 export { useGetCombinedChat } from './use-get-combined-chat';
