@@ -96,5 +96,8 @@ describe( 'SessionManager', () => {
 		expect( apiConnect ).toHaveBeenCalledTimes( 1 );
 		expect( keychain.write ).toHaveBeenCalledWith( 'wp_api_sec', 'sec' );
 		expect( keychain.write ).toHaveBeenCalledWith( 'wp_api', 'api' );
+
+		await onCookieChanged( {}, apiSecCookie, 'expired', true );
+		expect( apiDisconnect ).not.toHaveBeenCalled();
 	} );
 } );

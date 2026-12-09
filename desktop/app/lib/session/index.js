@@ -63,7 +63,8 @@ class SessionManager extends EventEmitter {
 
 							this.loggedIn = false;
 							this.emit( 'logged-out' );
-							this.disconnectApi();
+							this.connectedWith = null;
+							this.emit( 'api:disconnect' );
 							try {
 								await keychain.clear();
 							} catch ( e ) {
@@ -85,17 +86,15 @@ class SessionManager extends EventEmitter {
 				}
 
 				// wp_api_sec authenticates Pinghub; wp_api the notifications REST API.
+				// Their removal is ignored: wp_api_sec expires after two days while the session stays valid,
+				// and signing out disconnects through the login cookie.
 				if (
+					! removed &&
+					this.loggedIn &&
 					( cookie.name === 'wp_api_sec' || cookie.name === 'wp_api' ) &&
 					cookie.domain === PUBLIC_API_COOKIE_DOMAIN
 				) {
-					if ( removed ) {
-						if ( cookie.name === 'wp_api_sec' ) {
-							this.disconnectApi();
-						}
-					} else if ( this.loggedIn ) {
-						await this.saveApiCookies();
-					}
+					await this.saveApiCookies();
 				}
 			}
 		);
@@ -123,11 +122,6 @@ class SessionManager extends EventEmitter {
 			this.connectedWith = wp_api_sec.value;
 			this.emit( 'api:connect' );
 		}
-	}
-
-	disconnectApi() {
-		this.connectedWith = null;
-		this.emit( 'api:disconnect' );
 	}
 }
 
