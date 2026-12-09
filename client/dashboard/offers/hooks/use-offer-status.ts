@@ -54,6 +54,13 @@ function describeSite( site: Site ): OfferSite {
 	};
 }
 
+/** The first site on the account whose plan has expired, for the renew offer to be about. */
+export function useExpiredSite(): OfferSite | undefined {
+	const { data: sites } = useQuery( { ...sitesQuery(), enabled: isOffersPrototypeEnabled() } );
+	const expired = sites?.find( ( site ) => site.plan?.expired && ! site.is_deleted );
+	return expired ? describeSite( expired ) : undefined;
+}
+
 /** Every offer that could suit the account's sites, best first. Empty until the sites load. */
 export function useAccountOffers(): AccountOffer[] {
 	// Only the prototype uses this, and only when it has no offer picked by hand.

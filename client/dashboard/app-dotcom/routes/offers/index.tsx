@@ -5,6 +5,7 @@ import { PageHeader } from '../../../components/page-header';
 import PageLayout from '../../../components/page-layout';
 import { OfferCard } from '../../../offers/components/offer-card';
 import { getCategoryLabels, getOffers } from '../../../offers/data';
+import { useExpiredSite } from '../../../offers/hooks/use-offer-status';
 import { useOffersPrototype } from '../../../offers/store';
 import type { OfferCategory } from '../../../offers/types';
 
@@ -14,6 +15,7 @@ import './style.scss';
 function Offers() {
 	const { featuredOfferId } = useOffersPrototype();
 	const [ filter, setFilter ] = useState< OfferCategory | 'all' >( 'all' );
+	const expiredSite = useExpiredSite();
 	const labels = getCategoryLabels();
 	const filters: { value: OfferCategory | 'all'; label: string }[] = [
 		{ value: 'all', label: __( 'All' ) },
@@ -58,6 +60,7 @@ function Offers() {
 							key={ offer.id }
 							offerId={ offer.id }
 							isFeatured={ offer.id === featuredOfferId }
+							site={ offer.creative === 'renew' ? expiredSite : undefined }
 						/>
 					) ) }
 				</div>

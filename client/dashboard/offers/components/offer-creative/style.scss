@@ -428,3 +428,28 @@
 	letter-spacing: 0.08em;
 	text-transform: uppercase;
 }
+
+.offers-creative__renew-offer {
+	display: flex;
+	align-items: baseline;
+	gap: 2cqmin;
+	padding: 4.4cqmin 5cqmin;
+	border-block-start: 1px solid rgb( 16 21 23 / 10% );
+
+	b {
+		font-size: 12cqmin;
+		font-weight: 700;
+		line-height: 1;
+	}
+
+	span {
+		font-size: 6cqmin;
+		font-weight: 600;
+	}
+
+	small {
+		margin-inline-start: auto;
+		color: #50575e;
+		font-size: 4.6cqmin;
+	}
+}

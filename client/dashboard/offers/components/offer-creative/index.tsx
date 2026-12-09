@@ -162,7 +162,7 @@ function Storage( { offer }: { offer: CreativeOffer } ) {
 }
 
 /** The site whose plan has lapsed, and the plan that expired on it. */
-function Renew( { site }: { site?: OfferSite } ) {
+function Renew( { offer, site }: { offer: CreativeOffer; site?: OfferSite } ) {
 	const name = site?.name ?? __( 'Your site' );
 	return (
 		<div className="offers-creative__card offers-creative__renew">
@@ -176,6 +176,11 @@ function Renew( { site }: { site?: OfferSite } ) {
 			<div className="offers-creative__renew-plan">
 				<span>{ site?.planName ?? __( 'Your plan' ) }</span>
 				<span className="offers-creative__renew-chip">{ __( 'Expired' ) }</span>
+			</div>
+			<div className="offers-creative__renew-offer">
+				<b>{ offer.discountLabel }</b>
+				<span>{ offer.discountNote }</span>
+				<small>{ __( 'on renewal' ) }</small>
 			</div>
 		</div>
 	);
@@ -219,7 +224,7 @@ export function OfferCreative( {
 			content = <Storage offer={ offer } />;
 			break;
 		case 'renew':
-			content = <Renew site={ site } />;
+			content = <Renew offer={ offer } site={ site } />;
 			break;
 	}
 	return (
