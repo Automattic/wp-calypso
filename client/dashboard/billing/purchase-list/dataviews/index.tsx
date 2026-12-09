@@ -45,7 +45,7 @@ import type { ReactNode, ComponentProps, ReactElement } from 'react';
 import './style.scss';
 
 export const WIDE_FIELDS = [ 'status', 'payment-method' ];
-export const DESKTOP_FIELDS = [ 'status' ];
+export const DESKTOP_FIELDS = WIDE_FIELDS;
 export const MOBILE_FIELDS: string[] = [];
 
 // Without fixed widths, the table sizes its columns from the longest cell on
