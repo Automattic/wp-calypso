@@ -25,7 +25,7 @@ export const sitesSchema = {
 					type: 'object',
 					properties: {
 						// Drops state saved with an admin_url that withSafeAdminUrl() would not keep.
-						admin_url: { type: 'string', pattern: '^(https?://|$)' },
+						admin_url: { type: [ 'string', 'null' ], pattern: '^(https?://|$)' },
 					},
 				},
 				meta: { type: 'object' },

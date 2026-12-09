@@ -534,6 +534,7 @@ describe( 'reducer', () => {
 		test.each( [
 			[ 'ftp://example.com/wp-admin/', false ],
 			[ 'https://example.com/wp-admin/', true ],
+			[ null, true ],
 		] )( 'keeps persisted state with admin_url %s: %s', ( adminUrl, isKept ) => {
 			const original = deepFreeze( {
 				2916284: {
