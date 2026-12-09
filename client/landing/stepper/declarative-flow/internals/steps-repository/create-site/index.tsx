@@ -27,6 +27,7 @@ import {
 	isNewSiteMigrationFlow,
 	setThemeOnSite,
 } from '@automattic/onboarding';
+import { CartActionResponseError } from '@automattic/shopping-cart';
 import { useQueryClient } from '@tanstack/react-query';
 import { useDispatch, useSelect } from '@wordpress/data';
 import { useI18n } from '@wordpress/react-i18n';
@@ -64,6 +65,7 @@ import {
 	getEarlyCreatedSiteId,
 	pollForAtomicProvisioning,
 } from './early-provisioning';
+import { getRequestedSiteName } from './requested-site-name';
 import type { FlowStateManifest } from '../../state-manager/stepper-state-manifest';
 import type { Step as StepType } from '../../types';
 import type { OnboardSelect } from '@automattic/data-stores';
@@ -155,6 +157,27 @@ function runOnce< T >( requestedName: string, run: () => Promise< T > ): Promise
 	result.then( forget, forget );
 
 	return result;
+}
+
+// Checkout opens the site's cart, so a run that could not fill it must not carry on to an empty
+// checkout. A failure to reach the cart is often over by the next request, so it is retried once
+// before the processing step reports it. The server's refusal of an item would only come back.
+async function addProductsToSiteCart(
+	siteSlug: string,
+	flow: string,
+	cartItems: MinimalRequestCartProduct[],
+	cartKey?: number
+): Promise< void > {
+	const options = { throwOnError: true, ...( cartKey !== undefined && { cartKey } ) };
+
+	try {
+		await addProductsToCart( siteSlug, flow, cartItems, options );
+	} catch ( error ) {
+		if ( error instanceof CartActionResponseError ) {
+			throw error;
+		}
+		await addProductsToCart( siteSlug, flow, cartItems, options );
+	}
 }
 
 // The domain search records the site a moved domain is on now. The move call needs it.
@@ -310,7 +333,7 @@ const CreateSite: StepType = function CreateSite( { navigation, flow, data } ) {
 			// Only some flows store the site ID, so the stored ID can belong to an earlier signup in
 			// this tab. The slug always belongs to this signup, so the cart key comes from the slug.
 			if ( manageFlowCartItems.length > 0 && slug ) {
-				await addProductsToCart( slug, flow, manageFlowCartItems );
+				await addProductsToSiteCart( slug, flow, manageFlowCartItems );
 			}
 
 			const signupCompleteSiteId = getSignupCompleteSiteID();
@@ -361,9 +384,12 @@ const CreateSite: StepType = function CreateSite( { navigation, flow, data } ) {
 				...mergedDomainCartItems,
 			];
 			if ( funnelCartItems.length > 0 ) {
-				await addProductsToCart( funnelSite.siteSlug, flow, funnelCartItems, {
-					cartKey: funnelSite.blogId,
-				} );
+				await addProductsToSiteCart(
+					funnelSite.siteSlug,
+					flow,
+					funnelCartItems,
+					funnelSite.blogId
+				);
 			}
 
 			return {
@@ -437,7 +463,7 @@ const CreateSite: StepType = function CreateSite( { navigation, flow, data } ) {
 		// from. Nothing scopes this record to a single run, so a later signup must be able to tell
 		// that the site on file is not the one it is asking for — and an unnamed request, which
 		// /sites/new answers with a name of its own choosing, matches nothing outside a migration session.
-		const requestedName = siteUrl || domainItem?.domain_name || '';
+		const requestedName = getRequestedSiteName( siteUrl, domainItem );
 		return runOnce( requestedName, async () => {
 			const canReuseUnnamedSite = flow === SITE_MIGRATION_FLOW && !! flowState.sessionId;
 			const recordedSite = canReuseUnnamedSite
@@ -502,10 +528,13 @@ const CreateSite: StepType = function CreateSite( { navigation, flow, data } ) {
 			];
 
 			if ( additionalCartItems.length > 0 ) {
-				await addProductsToCart( site.siteSlug, flow, additionalCartItems, {
+				await addProductsToSiteCart(
+					site.siteSlug,
+					flow,
+					additionalCartItems,
 					// /sites/new sends the blog ID as a string, and the cart helper takes only a number.
-					cartKey: Number( site.siteId ),
-				} );
+					Number( site.siteId )
+				);
 			}
 
 			await moveDomainsToSite( freePlanDomainMoves, site.siteId, flow );
