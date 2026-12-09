@@ -62,6 +62,7 @@ function mockApi( {
 	mockSite( mockedSite );
 
 	nock( 'https://public-api.wordpress.com' )
+		.persist()
 		.get( `/wpcom/v2/sites/${ site.ID }/hosting/wp-version` )
 		.query( true )
 		.reply( 200, JSON.stringify( version ), { 'Content-Type': 'application/json' } );
@@ -83,14 +84,17 @@ function mockApi( {
 		.get( `/rest/v1.1/jetpack-blogs/${ site.ID }/rest-api/` )
 		.query( ( query ) => query.path === '/wpcomsh/v1/wordpress-versions' )
 		.reply( 200, { data: { latest: '6.8.1', beta: '7.0-RC2' } } );
+
+	nock( 'https://public-api.wordpress.com' )
+		.persist()
+		.get( `/wpcom/v2/sites/${ site.ID }/rewind/backups` )
+		.query( true )
+		.reply( 200, [] );
 }
 
 function mockWordPressVersionSaved( expectedVersion: string ) {
 	return nock( 'https://public-api.wordpress.com' )
-		.post( `/wpcom/v2/sites/${ site.ID }/hosting/wp-version`, ( body ) => {
-			expect( body ).toMatchObject( { version: expectedVersion } );
-			return true;
-		} )
+		.post( `/wpcom/v2/sites/${ site.ID }/hosting/wp-version`, { version: expectedVersion } )
 		.reply( 200 );
 }
 
@@ -159,10 +163,7 @@ describe( '<WordPressSettings>', () => {
 				.post( `/wpcom/v2/sites/${ site.ID }/hosting/wp-version` )
 				.reply( 200 );
 			const optOutScope = nock( 'https://public-api.wordpress.com' )
-				.post( `/wpcom/v2/sites/${ site.ID }/hosting/wp-version/prerelease`, ( body ) => {
-					expect( body ).toEqual( { opted_out: true } );
-					return true;
-				} )
+				.post( `/wpcom/v2/sites/${ site.ID }/hosting/wp-version/prerelease`, { opted_out: true } )
 				.reply( 200, { opted_out: true, auto_enrollable: true } );
 
 			await renderSettings();
@@ -278,6 +279,9 @@ describe( '<WordPressSettings>', () => {
 	describe( 'callouts', () => {
 		test( 'shows the activation callout to a Simple site on a paid plan', async () => {
 			mockSite( { ...premiumSite, is_wpcom_atomic: false } as Site );
+			nock( 'https://public-api.wordpress.com' )
+				.get( `/rest/v1/sites/${ site.ID }/automated-transfers/eligibility` )
+				.reply( 200, { is_eligible: false, errors: [], warnings: {} } );
 
 			render( <WordPressSettings siteSlug={ site.slug } /> );
 			await screen.findByRole( 'heading', { name: 'WordPress' } );

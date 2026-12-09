@@ -372,22 +372,24 @@ export async function findCartKeyFromSiteSlug(
 	// immediately. Try up to three sequential attempts, each capped at 1s.
 	// An abandoned attempt cannot be aborted (the transport exposes no abort
 	// API) and is left to idle out.
+	//
+	// A failure rejects rather than resolving to 'no-site', since callers would
+	// otherwise add products to the cart of no site instead of the site's.
 	for ( let attempt = 1; attempt <= 3; attempt++ ) {
 		try {
 			const cart = await withTimeout( getCart( slug as CartKey ), 1000 );
 			return cart.cart_key;
 		} catch ( error ) {
 			if ( error !== timedOut ) {
-				// Same failure semantics as before the retry existed.
-				return 'no-site';
+				throw error;
 			}
 			debug( `findCartKeyFromSiteSlug attempt ${ attempt } timed out` );
 		}
 	}
-	return 'no-site';
+	throw timedOut;
 }
 
-function withTimeout< T >( promise: Promise< T >, ms: number ): Promise< T > {
+export function withTimeout< T >( promise: Promise< T >, ms: number ): Promise< T > {
 	return new Promise< T >( ( resolve, reject ) => {
 		const timer = setTimeout( () => reject( timedOut ), ms );
 		promise.then(

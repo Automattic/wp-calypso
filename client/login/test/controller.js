@@ -1,5 +1,19 @@
+/**
+ * @vitest-environment jsdom
+ */
 import page from '@automattic/calypso-router';
+import { combineReducers, createStore } from 'redux';
 import { vi } from 'vitest';
+import {
+	storeSocialConnectHandoff,
+	takeSocialConnectHandoff,
+} from 'calypso/lib/login/social-connect-handoff-storage';
+import loginReducer from 'calypso/state/login/reducer';
+import {
+	getSocialAccountIsLinking,
+	getSocialAccountLinkAuthInfo,
+	getSocialAccountLinkEmail,
+} from 'calypso/state/login/selectors';
 import { getOAuth2Client } from 'calypso/state/oauth2-clients/selectors';
 import { redirectJetpack, login } from '../controller';
 
@@ -161,5 +175,62 @@ describe( 'login', () => {
 
 		expect( getOAuth2Client ).toHaveBeenCalledWith( state, '1234' );
 		expect( next ).toHaveBeenCalled();
+	} );
+} );
+
+describe( 'login social connect handoff', () => {
+	const createLoginStore = () => createStore( combineReducers( { login: loginReducer } ) );
+	const createContext = ( store, query = {} ) => ( {
+		path: '/log-in',
+		params: {},
+		query,
+		store,
+	} );
+
+	beforeEach( () => {
+		window.sessionStorage.clear();
+	} );
+
+	// A link can carry any tokens, so they say nothing about which social account
+	// this browser asked to connect.
+	it.each( [
+		[ 'google', { service: 'google', access_token: 'link-access', id_token: 'link-id' } ],
+		[ 'github', { service: 'github', access_token: 'link-access', id_token: 'x' } ],
+	] )( 'does not start linking a %s account the URL names', async ( service, tokens ) => {
+		const store = createLoginStore();
+
+		await login(
+			createContext( store, { email_address: 'victim@example.com', ...tokens } ),
+			vi.fn()
+		);
+
+		expect( getSocialAccountLinkAuthInfo( store.getState() ) ).toBeNull();
+		expect( getSocialAccountIsLinking( store.getState() ) ).toBe( false );
+	} );
+
+	it( 'starts linking the account that signup stored, once', async () => {
+		const authInfo = { service: 'google', access_token: 'own-access', id_token: 'own-id' };
+		storeSocialConnectHandoff( { email: 'user@example.com', ...authInfo } );
+		const store = createLoginStore();
+
+		await login( createContext( store, { email_address: 'user@example.com' } ), vi.fn() );
+
+		expect( getSocialAccountLinkAuthInfo( store.getState() ) ).toEqual( authInfo );
+		expect( getSocialAccountLinkEmail( store.getState() ) ).toBe( 'user@example.com' );
+
+		const laterStore = createLoginStore();
+		await login( createContext( laterStore ), vi.fn() );
+
+		expect( getSocialAccountIsLinking( laterStore.getState() ) ).toBe( false );
+	} );
+
+	it( 'leaves a stored handoff alone on the server', async () => {
+		storeSocialConnectHandoff( { email: 'user@example.com', service: 'google', id_token: 'id' } );
+		const store = createLoginStore();
+
+		await login( { ...createContext( store ), isServerSide: true }, vi.fn() );
+
+		expect( getSocialAccountIsLinking( store.getState() ) ).toBe( false );
+		expect( takeSocialConnectHandoff() ).not.toBeNull();
 	} );
 } );

@@ -8,9 +8,6 @@ const meta: Meta< typeof SummaryButtonList > = {
 	title: 'client/dashboard/SummaryButtonList',
 	component: SummaryButtonList,
 	tags: [ 'autodocs' ],
-	parameters: {
-		actions: { argTypesRegex: '^on.*' },
-	},
 	decorators: [
 		( Story ) => (
 			<div style={ { maxWidth: '600px', margin: '0 auto' } }>

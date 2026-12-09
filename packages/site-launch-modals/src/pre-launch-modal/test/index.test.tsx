@@ -25,6 +25,14 @@ describe( '<PreLaunchModal>', () => {
 		expect( screen.getByRole( 'button', { name: 'Yes, launch site!' } ) ).toBeVisible();
 	} );
 
+	test( 'decodes HTML entities in the site name', () => {
+		render(
+			<PreLaunchModal { ...baseProps } siteName="Salt &amp; Summit" isLaunching={ false } />
+		);
+
+		expect( screen.getByText( 'Salt & Summit' ) ).toBeVisible();
+	} );
+
 	test( 'shows the launching state instead of the confirmation while launching', () => {
 		render( <PreLaunchModal { ...baseProps } isLaunching /> );
 

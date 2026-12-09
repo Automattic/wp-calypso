@@ -439,9 +439,12 @@ export const ODIE_DEFAULT_BOT_SLUG_LEGACY = 'wpcom-support-chat';
 export const ODIE_NEW_INTERACTIONS_BOT_SLUG = 'wpcom-workflow-support_chat';
 
 /**
- * Help Center bot for the Call an HE pilot. Sampled users start new chats on it, see isCallAnHESampledUser.
+ * The version of ODIE_NEW_INTERACTIONS_BOT_SLUG for the checkout support experiment's hybrid group,
+ * which offers a Happiness Engineer sooner. Odie reads the version from the experiment's hybrid
+ * variation, but that variation's value is `hybrid`, which isn't a version, so Odie falls back to
+ * the default bot. It must stay a published version: Odie fails a chat that asks for one it can't use.
  */
-export const ODIE_CALL_AN_HE_BOT_SLUG = 'wpcom-workflow-support_chat_call_an_he';
+export const CHECKOUT_SUPPORT_HYBRID_BOT_VERSION = '7.2.5';
 
 export { ODIE_NEW_LOGGED_OUT_INTERACTIONS_BOT_SLUG } from './presales-constants';
 
@@ -449,5 +452,4 @@ export const ODIE_ALLOWED_BOTS = [
 	ODIE_DEFAULT_BOT_SLUG_LEGACY,
 	ODIE_NEW_INTERACTIONS_BOT_SLUG,
 	'automattic-chat-support_a4a',
-	ODIE_CALL_AN_HE_BOT_SLUG,
 ];

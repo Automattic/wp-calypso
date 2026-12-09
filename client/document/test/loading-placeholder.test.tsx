@@ -5,7 +5,7 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { vi } from 'vitest';
 import Document from '../index';
-import { getBilmurUrl, isBilmurEnabled, isBilmurSpaEnabled } from '../utils/bilmur';
+import { getBilmurUrl, getCalypsoApp, isBilmurEnabled, isBilmurSpaEnabled } from '../utils/bilmur';
 import type { ComponentProps } from 'react';
 
 vi.mock( '../utils/bilmur' );
@@ -168,6 +168,7 @@ describe( 'Document bilmur', () => {
 	it( 'renders the configuration in an element of its own, apart from the script', () => {
 		vi.mocked( isBilmurEnabled ).mockReturnValue( true );
 		vi.mocked( getBilmurUrl ).mockReturnValue( bilmurUrl );
+		vi.mocked( getCalypsoApp ).mockReturnValue( 'main' );
 
 		const html = renderToStaticMarkup( <Document { ...baseProps } sectionName="reader" /> );
 		const container = document.createElement( 'div' );
@@ -180,7 +181,7 @@ describe( 'Document bilmur', () => {
 		expect( { ...config?.dataset } ).toEqual( {
 			provider: 'wordpress.com',
 			service: 'calypso',
-			customproperties: '{"route_name": "reader"}',
+			customproperties: '{"route_name": "reader", "calypso_app": "main"}',
 			siteTz: 'Etc/UTC',
 		} );
 		expect( script?.hasAttribute( 'defer' ) ).toBe( true );

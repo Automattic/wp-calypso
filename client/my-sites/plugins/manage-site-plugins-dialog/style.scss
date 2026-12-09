@@ -4,10 +4,8 @@
 
 .manage-site-plugins-dialog__container {
 	width: 900px;
-
-	@media screen and ( max-width: 1040px ) {
-		width: auto;
-	}
+	max-width: 100%;
+	box-sizing: border-box;
 
 	.plugin-action .components-toggle-control .components-base-control__field {
 		margin-bottom: 0;
@@ -15,20 +13,23 @@
 
 	.manage-site-plugins-dialog__finish-button {
 		float: right;
-
-		@media screen and ( max-width: 1040px ) {
-			margin-top: 16px;
-		}
+		margin-top: 16px;
 	}
 
 	.plugin-details-v2__title {
 		color: var( --studio-gray-100 );
 		font-size: $font-title-small;
-		padding: 16px 48px;
+		padding: 16px 24px;
 	}
 
 	.dataviews-wrapper {
 		border-radius: 8px;
+		padding-block-end: 0;
+	}
+
+	.plugin-common-table__table td,
+	.plugin-common-table__table th {
+		padding-inline: 24px;
 	}
 }
 

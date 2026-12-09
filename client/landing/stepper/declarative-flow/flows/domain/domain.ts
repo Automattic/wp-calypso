@@ -33,6 +33,7 @@ import { useQuery } from '../../../hooks/use-query';
 import { useSiteData } from '../../../hooks/use-site-data';
 import { ONBOARD_STORE } from '../../../stores';
 import { stepsWithRequiredLogin } from '../../../utils/steps-with-required-login';
+import { getUseMyDomainModeDestination } from '../../helpers/get-use-my-domain-mode-destination';
 import { STEPS } from '../../internals/steps';
 import {
 	getProcessingErrorReason,
@@ -213,7 +214,7 @@ const domain: FlowV2< typeof initialize > = {
 							).href,
 						} )
 					);
-				case STEPS.USE_MY_DOMAIN.slug:
+				case STEPS.USE_MY_DOMAIN.slug: {
 					// Handle ownership verification completed
 					if (
 						providedDependencies &&
@@ -232,18 +233,13 @@ const domain: FlowV2< typeof initialize > = {
 						return;
 					}
 
-					if (
-						providedDependencies &&
-						'mode' in providedDependencies &&
-						providedDependencies.mode &&
-						providedDependencies.domain
-					) {
-						const destination = addQueryArgs( 'use-my-domain', {
-							...getQueryArgs( window.location.href ),
-							step: providedDependencies.mode,
-							initialQuery: providedDependencies.domain,
-						} );
-						return navigate( destination as typeof currentStepSlug );
+					const modeDestination = getUseMyDomainModeDestination( providedDependencies );
+					if ( modeDestination ) {
+						return navigate(
+							modeDestination.destination as typeof currentStepSlug,
+							undefined,
+							modeDestination.replace
+						);
 					}
 
 					// Handle skip to plan when user needs paid plan for ownership verification
@@ -304,9 +300,12 @@ const domain: FlowV2< typeof initialize > = {
 						}
 
 						setPendingAction( async () => {
-							await addProductsToCart( siteSlug, this.name, [
-								providedDependencies.domainCartItem,
-							] );
+							await addProductsToCart(
+								siteSlug,
+								this.name,
+								[ providedDependencies.domainCartItem ],
+								{ throwOnError: true, cartKey: site?.ID }
+							);
 
 							return {
 								siteSlug,
@@ -324,6 +323,7 @@ const domain: FlowV2< typeof initialize > = {
 					setDomainCartItems( [ providedDependencies.domainCartItem ] );
 
 					return navigate( STEPS.NEW_OR_EXISTING_SITE.slug );
+				}
 
 				case STEPS.NEW_OR_EXISTING_SITE.slug:
 					if ( providedDependencies.newExistingSiteChoice === 'domain' ) {
@@ -383,12 +383,16 @@ const domain: FlowV2< typeof initialize > = {
 							}
 
 							if ( isCiab ) {
-								await replaceProductsInCart( providedDependencies.siteSlug, domainCartItems );
+								await replaceProductsInCart( providedDependencies.siteSlug, domainCartItems, {
+									throwOnError: true,
+									cartKey: providedDependencies.site.ID,
+								} );
 							} else {
 								await addProductsToCart(
 									providedDependencies.siteSlug,
 									this.name,
-									domainCartItems
+									domainCartItems,
+									{ throwOnError: true, cartKey: providedDependencies.site.ID }
 								);
 							}
 						}
@@ -422,9 +426,15 @@ const domain: FlowV2< typeof initialize > = {
 							];
 
 							if ( isCiab ) {
-								await replaceProductsInCart( siteSlug, aggregatedCartItems );
+								await replaceProductsInCart( siteSlug, aggregatedCartItems, {
+									throwOnError: true,
+									cartKey: site?.ID,
+								} );
 							} else {
-								await addProductsToCart( siteSlug, this.name, aggregatedCartItems );
+								await addProductsToCart( siteSlug, this.name, aggregatedCartItems, {
+									throwOnError: true,
+									cartKey: site?.ID,
+								} );
 							}
 
 							return {
@@ -484,9 +494,13 @@ const domain: FlowV2< typeof initialize > = {
 						// replace the location to delete processing step from history.
 						window.location.replace( destination );
 					} else {
-						return navigate( STEPS.ERROR.slug, {
-							errorReason: getProcessingErrorReason( providedDependencies.processingResult ),
-						} );
+						// Replaced so Back skips processing. Pushed, Back re-runs the pending action,
+						// which fails again and pushes the error step again.
+						return navigate(
+							STEPS.ERROR.slug,
+							{ errorReason: getProcessingErrorReason( providedDependencies.processingResult ) },
+							true
+						);
 					}
 					return;
 				}

@@ -95,7 +95,7 @@ export default class Input extends Component {
 				<FormTextInput
 					aria-invalid={ this.props.isError }
 					aria-describedby={ validationId }
-					placeholder={ this.props.placeholder ? this.props.placeholder : this.props.label }
+					placeholder={ this.props.placeholder ?? this.props.label }
 					id={ this.props.name }
 					value={ this.props.value }
 					name={ this.props.name }
@@ -103,6 +103,7 @@ export default class Input extends Component {
 					autoComplete={ this.props.autoComplete }
 					disabled={ this.props.disabled }
 					maxLength={ this.props.maxLength }
+					inputMode={ this.props.inputMode }
 					onBlur={ this.props.onBlur }
 					onChange={ this.props.onChange }
 					onClick={ this.recordFieldClick }

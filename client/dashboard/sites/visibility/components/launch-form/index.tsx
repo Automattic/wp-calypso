@@ -6,8 +6,6 @@ import { __experimentalText as Text, __experimentalVStack as VStack } from '@wor
 import { createInterpolateElement } from '@wordpress/element';
 import { __, _n, sprintf } from '@wordpress/i18n';
 import { Link } from '@wordpress/ui';
-import { MARKETPLACE_REFERRAL_CHECKOUT_ROUTE } from '../../../../agency/marketplace/paths';
-import { getSiteLaunchCheckoutUrl } from '../../../../agency/marketplace/products/lib/checkout-url';
 import { useAppContext } from '../../../../app/context';
 import Notice, {
 	NoticeActionLinkButton,
@@ -85,7 +83,7 @@ export function LaunchAgencyDevelopmentSiteForm( { site }: { site: Site } ) {
 	const location = useLocation();
 	// This form is shared with the WordPress.com dashboard, which has no agency
 	// routes. There the buttons keep opening the checkouts on agencies.automattic.com.
-	const hasAgencyCheckouts = !! useAppContext().supports.agency;
+	const { agencyCheckouts } = useAppContext();
 	const { data, isError } = useQuery( siteAgencyBlogQuery( site.ID ) );
 	const isBillingTypeBD = data?.billing_system === 'billingdragon';
 	const billingMessage = getAgencyBillingMessage( data ?? undefined, isError, isBillingTypeBD );
@@ -103,8 +101,8 @@ export function LaunchAgencyDevelopmentSiteForm( { site }: { site: Site } ) {
 						tracksContext="agency_site_settings"
 						{ ...( isBillingTypeBD
 							? {
-									launchUrl: hasAgencyCheckouts
-										? getSiteLaunchCheckoutUrl( site.slug )
+									launchUrl: agencyCheckouts
+										? agencyCheckouts.getSiteLaunchUrl( site.slug )
 										: a4aLink(
 												`/marketplace/checkout/${ site.slug }/a4a_wp_bundle_business_yearly`
 											),
@@ -112,10 +110,10 @@ export function LaunchAgencyDevelopmentSiteForm( { site }: { site: Site } ) {
 							: { LaunchModal: AgencyDevelopmentSiteLaunchModal } ) }
 					/>
 					{ shouldShowReferClientButton &&
-						( hasAgencyCheckouts ? (
+						( agencyCheckouts ? (
 							<RouterNoticeActionLinkButton
 								variant="outline"
-								to={ MARKETPLACE_REFERRAL_CHECKOUT_ROUTE }
+								to={ agencyCheckouts.referralRoute }
 								search={ {
 									referral_blog_id: site.ID,
 									from: location.pathname + location.searchStr,

@@ -43,6 +43,11 @@ function renderList( reports: AmplifyReport[] ) {
 		.query( true )
 		.reply( 200, { sites: [], total: 0 } )
 		.persist();
+	nock( 'https://s0.wp.com' )
+		.persist()
+		.head( /^\/mshots\/v1\// )
+		.query( true )
+		.reply( 200 );
 
 	return render(
 		<>
@@ -133,8 +138,9 @@ describe( '<AmplifyReportsList>', () => {
 		nock( API )
 			// `wpcom.req.put()` sends a POST.
 			.post( `/wpcom/v2/agency/${ AGENCY_ID }/amplify/reports/1` )
-			.reply( ( _uri, _body, callback ) => {
-				archived.then( () => callback( null, [ 200, { ...completedReport, archived: true } ] ) );
+			.reply( async () => {
+				await archived;
+				return [ 200, { ...completedReport, archived: true } ];
 			} );
 		const user = userEvent.setup();
 

@@ -27,6 +27,7 @@ import {
 	siteByIdQuery,
 	siteBySlugQuery,
 	siteCrontabsQuery,
+	siteEdgeRulesQuery,
 	siteCurrentPlanQuery,
 	siteDefensiveModeSettingsQuery,
 	siteEdgeCacheStatusQuery,
@@ -63,6 +64,7 @@ import {
 } from '../../agency/amplify/constants';
 import { isReferralCheckoutUrl } from '../../agency/earn/referrals/lib/referral-checkout-url';
 import {
+	canOpenAgencyDashboardPage,
 	canSwitchAgencyDashboard,
 	needsPreviousAgencyDashboard,
 } from '../../agency/lib/dashboard-opt-in';
@@ -92,16 +94,16 @@ import {
 	hasBackendAccess,
 	prefetchApmAccess,
 } from '../../sites/apm/utils/backend-access';
-import {
-	canSwitchWordPressVersion,
-	canTransferSite,
-	canViewHundredYearPlanSettings,
-} from '../../sites/features';
+import { validateDeploymentsSearch } from '../../sites/deployments/utils/deployments-search';
+import { canViewHundredYearPlanSettings } from '../../sites/hundred-year-plan/utils';
+import { validatePerformanceFrontendSearch } from '../../sites/performance/utils';
+import { canTransferSite } from '../../sites/site-actions/utils';
+import { getSiteTypeFeatureSupports } from '../../sites/utils/type-feature-support';
+import { canSwitchWordPressVersion } from '../../sites/wordpress-version/utils';
 import { validateDateRangeSearch } from '../../utils/date-range-search';
 import { a4aLink } from '../../utils/link';
 import { hasHostingFeature, hasPlanFeature } from '../../utils/site-features';
 import { getSiteDisplayName } from '../../utils/site-name';
-import { getSiteTypeFeatureSupports } from '../../utils/site-type-feature-support';
 import { AUTH_QUERY_KEY } from '../auth';
 import {
 	dashboardRedirect,
@@ -976,10 +978,13 @@ export const agencyTeamRoute = createRoute( {
 	)
 );
 
-// `/agency/dashboard` – which dashboard the agency uses; only the owner can change it
+// `/agency/dashboard` – which dashboard the agency uses; only the owner can change it. Agencies
+// that can't switch see only the feedback form here.
 export const agencyDashboardOptInRoute = createRoute( {
-	head: () => ( {
-		meta: [ { title: __( 'Classic dashboard' ) } ],
+	head: ( { loaderData }: { loaderData?: { canSwitch: boolean } } ) => ( {
+		meta: [
+			{ title: loaderData?.canSwitch === false ? __( 'Feedback' ) : __( 'Classic dashboard' ) },
+		],
 	} ),
 	getParentRoute: () => agencyRoute,
 	path: 'agency/dashboard',
@@ -989,10 +994,13 @@ export const agencyDashboardOptInRoute = createRoute( {
 		}
 
 		const agency = await queryClient.ensureQueryData( activeAgencyQuery() );
-		if ( ! canSwitchAgencyDashboard( agency ) ) {
+		if ( ! canOpenAgencyDashboardPage( agency ) ) {
 			throw redirectAsNotAllowed( { to: '/overview' } );
 		}
 	},
+	loader: async () => ( {
+		canSwitch: canSwitchAgencyDashboard( await queryClient.ensureQueryData( activeAgencyQuery() ) ),
+	} ),
 } ).lazy( () =>
 	import( '../../agency/dashboard-opt-in' ).then( ( d ) =>
 		createLazyRoute( 'agency-dashboard-opt-in' )( {
@@ -1523,9 +1531,9 @@ const agencySitePerformanceRoute = createRoute( {
 	path: 'performance',
 	loader: () => prefetchApmAccess(),
 } ).lazy( () =>
-	import( '../../agency/sites/site/performance' ).then( ( d ) =>
+	import( '../../app-dotcom/routes/sites/site/performance/layout' ).then( ( d ) =>
 		createLazyRoute( 'agency-site-performance' )( {
-			component: d.default,
+			component: () => <d.default siteSlug={ agencySiteRoute.useParams().siteSlug } />,
 		} )
 	)
 );
@@ -1541,10 +1549,16 @@ const agencySitePerformanceIndexRoute = createRoute( {
 export const agencySitePerformanceFrontendRoute = createRoute( {
 	getParentRoute: () => agencySitePerformanceRoute,
 	path: 'frontend',
+	validateSearch: validatePerformanceFrontendSearch,
 } ).lazy( () =>
 	import( '../../app-dotcom/routes/sites/site/performance/frontend' ).then( ( d ) =>
 		createLazyRoute( 'agency-site-performance-frontend' )( {
-			component: () => <d.default siteSlug={ agencySiteRoute.useParams().siteSlug } />,
+			component: () => (
+				<d.default
+					siteSlug={ agencySiteRoute.useParams().siteSlug }
+					search={ agencySitePerformanceFrontendRoute.useSearch() }
+				/>
+			),
 		} )
 	)
 );
@@ -1692,9 +1706,29 @@ export const agencySiteMonitoringRoute = createRoute( {
 	getParentRoute: () => agencySiteRoute,
 	path: 'monitoring',
 } ).lazy( () =>
-	import( '../../agency/sites/site/monitoring' ).then( ( d ) =>
+	import( '../../app-dotcom/routes/sites/site/monitoring' ).then( ( d ) =>
 		createLazyRoute( 'agency-site-monitoring' )( {
-			component: d.default,
+			component: () => <d.default siteSlug={ agencySiteRoute.useParams().siteSlug } />,
+		} )
+	)
+);
+
+// `/sites/$siteSlug/edge-rules` – gated on the Edge rules hosting feature inside the page
+const agencySiteEdgeRulesRoute = createRoute( {
+	staticData: { requiresSiteTypeSupport: 'edgeRules' },
+	head: () => ( { meta: [ { title: __( 'Edge rules' ) } ] } ),
+	getParentRoute: () => agencySiteRoute,
+	path: 'edge-rules',
+	loader: async ( { params: { siteSlug } } ) => {
+		const site = await queryClient.ensureQueryData( siteBySlugQuery( siteSlug ) );
+		if ( hasHostingFeature( site, HostingFeatures.EDGE_RULES ) ) {
+			queryClient.prefetchQuery( siteEdgeRulesQuery( site.ID ) );
+		}
+	},
+} ).lazy( () =>
+	import( '../../app-dotcom/routes/sites/site/edge-rules' ).then( ( d ) =>
+		createLazyRoute( 'agency-site-edge-rules' )( {
+			component: () => <d.default siteSlug={ agencySiteRoute.useParams().siteSlug } />,
 		} )
 	)
 );
@@ -1708,7 +1742,7 @@ const agencySiteDeploymentsRoute = createRoute( {
 } ).lazy( () =>
 	import( '../../app-dotcom/routes/sites/site/deployments/layout' ).then( ( d ) =>
 		createLazyRoute( 'agency-site-deployments' )( {
-			component: d.default,
+			component: () => <d.default siteSlug={ agencySiteRoute.useParams().siteSlug } />,
 		} )
 	)
 );
@@ -1716,6 +1750,7 @@ const agencySiteDeploymentsRoute = createRoute( {
 const agencySiteDeploymentsListRoute = createRoute( {
 	getParentRoute: () => agencySiteDeploymentsRoute,
 	path: '/',
+	validateSearch: validateDeploymentsSearch,
 	loader: async ( { params: { siteSlug } } ) => {
 		const site = await queryClient.ensureQueryData( siteBySlugQuery( siteSlug ) );
 		queryClient.prefetchQuery( codeDeploymentsQuery( site.ID ) );
@@ -1723,7 +1758,12 @@ const agencySiteDeploymentsListRoute = createRoute( {
 } ).lazy( () =>
 	import( '../../app-dotcom/routes/sites/site/deployments' ).then( ( d ) =>
 		createLazyRoute( 'agency-site-deployments-list' )( {
-			component: d.default,
+			component: () => (
+				<d.default
+					siteSlug={ agencySiteRoute.useParams().siteSlug }
+					search={ agencySiteDeploymentsListRoute.useSearch() }
+				/>
+			),
 		} )
 	)
 );
@@ -1867,7 +1907,7 @@ const agencySiteSettingsAIToolsReadRoute = createRoute( {
 } ).lazy( () =>
 	import( '../../app-dotcom/routes/sites/site/settings/ai-tools/read' ).then( ( d ) =>
 		createLazyRoute( 'agency-site-settings-ai-tools-read' )( {
-			component: d.default,
+			component: () => <d.default siteSlug={ agencySiteRoute.useParams().siteSlug } />,
 		} )
 	)
 );
@@ -1886,7 +1926,7 @@ const agencySiteSettingsAIToolsWriteRoute = createRoute( {
 } ).lazy( () =>
 	import( '../../app-dotcom/routes/sites/site/settings/ai-tools/write' ).then( ( d ) =>
 		createLazyRoute( 'agency-site-settings-ai-tools-write' )( {
-			component: d.default,
+			component: () => <d.default siteSlug={ agencySiteRoute.useParams().siteSlug } />,
 		} )
 	)
 );
@@ -1905,7 +1945,7 @@ const agencySiteSettingsAIToolsSetupRoute = createRoute( {
 } ).lazy( () =>
 	import( '../../app-dotcom/routes/sites/site/settings/ai-tools/setup' ).then( ( d ) =>
 		createLazyRoute( 'agency-site-settings-ai-tools-setup' )( {
-			component: d.default,
+			component: () => <d.default siteSlug={ agencySiteRoute.useParams().siteSlug } />,
 		} )
 	)
 );
@@ -2117,7 +2157,7 @@ const agencySiteSettingsCrontabAddRoute = createRoute( {
 } ).lazy( () =>
 	import( '../../app-dotcom/routes/sites/site/settings/crontab/add' ).then( ( d ) =>
 		createLazyRoute( 'agency-site-settings-crontab-add' )( {
-			component: d.default,
+			component: () => <d.default siteSlug={ agencySiteRoute.useParams().siteSlug } />,
 		} )
 	)
 );
@@ -2136,7 +2176,10 @@ const agencySiteSettingsCrontabEditRoute = createRoute( {
 } ).lazy( () =>
 	import( '../../app-dotcom/routes/sites/site/settings/crontab/cron/edit' ).then( ( d ) =>
 		createLazyRoute( 'agency-site-settings-crontab-edit' )( {
-			component: d.default,
+			component: () => {
+				const { siteSlug, cronId } = agencySiteSettingsCrontabEditRoute.useParams();
+				return <d.default siteSlug={ siteSlug } cronId={ cronId } />;
+			},
 		} )
 	)
 );
@@ -2159,7 +2202,7 @@ const agencySiteSettingsRepositoriesIndexRoute = createRoute( {
 } ).lazy( () =>
 	import( '../../app-dotcom/routes/sites/site/settings/repositories' ).then( ( d ) =>
 		createLazyRoute( 'agency-site-settings-repositories' )( {
-			component: d.default,
+			component: () => <d.default siteSlug={ agencySiteRoute.useParams().siteSlug } />,
 		} )
 	)
 );
@@ -2174,7 +2217,7 @@ const agencySiteSettingsRepositoriesConnectRoute = createRoute( {
 } ).lazy( () =>
 	import( '../../app-dotcom/routes/sites/site/settings/repositories/connect' ).then( ( d ) =>
 		createLazyRoute( 'agency-site-settings-repositories-connect' )( {
-			component: d.default,
+			component: () => <d.default siteSlug={ agencySiteRoute.useParams().siteSlug } />,
 		} )
 	)
 );
@@ -2194,7 +2237,10 @@ const agencySiteSettingsRepositoriesManageRoute = createRoute( {
 	import( '../../app-dotcom/routes/sites/site/settings/repositories/manage/deployment' ).then(
 		( d ) =>
 			createLazyRoute( 'agency-site-settings-repositories-manage' )( {
-				component: d.default,
+				component: () => {
+					const { siteSlug, deploymentId } = agencySiteSettingsRepositoriesManageRoute.useParams();
+					return <d.default siteSlug={ siteSlug } deploymentId={ deploymentId } />;
+				},
 			} )
 	)
 );
@@ -2480,6 +2526,7 @@ export const createAgencyRoutes = () => [
 			] ),
 			agencySiteMonitoringRoute,
 			agencySiteLogsRoute.addChildren( [ agencySiteLogsIndexRoute, agencySiteActivityRoute ] ),
+			...( isEnabled( 'hosting/edge-rules' ) ? [ agencySiteEdgeRulesRoute ] : [] ),
 			agencySiteDeploymentsRoute.addChildren( [ agencySiteDeploymentsListRoute ] ),
 			agencySiteSettingsRoute.addChildren( [
 				agencySiteSettingsIndexRoute,

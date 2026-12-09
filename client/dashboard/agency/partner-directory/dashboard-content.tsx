@@ -7,7 +7,7 @@ import {
 	__experimentalVStack as VStack,
 } from '@wordpress/components';
 import { useViewportMatch } from '@wordpress/compose';
-import { sprintf, _n, __ } from '@wordpress/i18n';
+import { sprintf, __ } from '@wordpress/i18n';
 import { Link } from '@wordpress/ui';
 import { withSnackbar } from '../../app/snackbars/with-snackbar';
 import ActionList from '../../components/action-list';
@@ -202,11 +202,11 @@ export default function PartnerDirectoryDashboardContent( {
 		return (
 			<VStack spacing={ 8 }>
 				<SectionHeader
-					title={ _n(
-						'Congratulations! Your agency is now listed in our Partner Directory.',
-						'Congratulations! Your agency is now listed in our Partner Directories.',
-						approvedCount
-					) }
+					title={
+						1 === approvedCount
+							? __( 'Congratulations! Your agency is now listed in our Partner Directory.' )
+							: __( 'Congratulations! Your agency is now listed in our Partner Directories.' )
+					}
 				/>
 				<Card>
 					<CardBody>

@@ -70,6 +70,8 @@ const renderMessage = (
 		isUserEligibleForPaidSupport = true,
 		forceEmailSupport = false,
 		isChatLoaded = true,
+		canConnectToZendesk = true,
+		humanSupportRouting = null as { Step: () => null } | null,
 		trackEvent = vi.fn(),
 	} = {}
 ) => {
@@ -77,10 +79,11 @@ const renderMessage = (
 	( useOdieAssistantContext as Mock ).mockReturnValue( {
 		chat: { provider: 'odie', status: 'loaded', messages: [ shownMessage ] },
 		isUserEligibleForPaidSupport,
-		canConnectToZendesk: true,
+		canConnectToZendesk,
 		forceEmailSupport,
 		isChatRestricted: false,
 		isChatLoaded,
+		humanSupportRouting,
 		trackEvent,
 	} );
 
@@ -104,6 +107,26 @@ describe( 'UserMessage support options', () => {
 			location: 'user-message',
 			destinations: 'forum',
 		} );
+	} );
+} );
+
+describe( 'UserMessage with a routing step', () => {
+	beforeEach( () => {
+		mockHasReachedLimit = false;
+	} );
+
+	/** The button opens the routing step, so text about email or cookies would send users astray. */
+	it( 'offers a person when third-party cookies keep the chat from loading', () => {
+		renderMessage( getOdieZendeskConnectionErrorMessage(), {
+			canConnectToZendesk: false,
+			isChatLoaded: false,
+			humanSupportRouting: { Step: () => null },
+		} );
+
+		expect(
+			screen.getByText( 'Would you like to continue your conversation with a support agent?' )
+		).toBeVisible();
+		expect( screen.getByRole( 'button', { name: 'Get support' } ) ).toBeVisible();
 	} );
 } );
 

@@ -59,7 +59,7 @@ export function WordPressMigration( { site }: { site: Site } ) {
 	// Whatever was last read stays on screen through a failed refresh, so these only cover a migration never read.
 	const isUnreadable = ! migration && !! error;
 	const isForbidden = isUnreadable && isWpError( error ) && error.statusCode === 403;
-	const sourceHost = getSourceHost( migration?.source_url );
+	const sourceAddress = getSourceAddress( migration?.source_url );
 	const cancel = useMutation( siteWordPressMigrationCancelMutation( site.ID ) );
 	const canCancel = ! error && migration?.can_cancel === true;
 	const cancelAction = canCancel && (
@@ -212,7 +212,7 @@ export function WordPressMigration( { site }: { site: Site } ) {
 				<Connect
 					note={ note }
 					site={ site }
-					sourceHost={ sourceHost }
+					sourceAddress={ sourceAddress }
 					failure={ connectionFailure ?? backToSetupFailure }
 				/>
 			) }
@@ -220,7 +220,7 @@ export function WordPressMigration( { site }: { site: Site } ) {
 				<Running
 					phase={ migration.phase }
 					progress={ migration.progress }
-					sourceHost={ sourceHost }
+					sourceAddress={ sourceAddress }
 					notificationEmails={ migration.notification_emails }
 				/>
 			) }
@@ -275,9 +275,10 @@ export function WordPressMigration( { site }: { site: Site } ) {
 	);
 }
 
-function getSourceHost( sourceUrl?: string | null ) {
+function getSourceAddress( sourceUrl?: string | null ) {
 	try {
-		return new URL( sourceUrl ?? '' ).hostname.replace( /^www\./, '' );
+		const { hostname, pathname } = new URL( sourceUrl ?? '' );
+		return hostname.replace( /^www\./, '' ) + ( pathname === '/' ? '' : pathname );
 	} catch {
 		return '';
 	}

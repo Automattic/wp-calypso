@@ -1,0 +1,206 @@
+import { isDomainTransfer } from '@automattic/calypso-products';
+import { useLocale } from '@automattic/i18n-utils';
+import { LineItemExpiryDates } from '@automattic/wpcom-checkout';
+import { globe } from '@wordpress/icons';
+import { useTranslate } from 'i18n-calypso';
+import { useGetProductVariants } from 'calypso/my-sites/checkout/src/hooks/product-variants';
+import { InfoTip } from '../info-tip';
+import { Reveal } from '../reveal';
+import { useRowsWithLeaving } from '../rows-with-leaving';
+import { getDomainDeal } from './domain-deal';
+import { DomainSearchRow } from './domain-search-row';
+import { BreakAtDots, CartCard, CartItem } from './item';
+import { formatPrice, getDomainLengthDueToday } from './prices';
+import { getRenewalUntil } from './renewal-line';
+import { TermSelect } from './term-select';
+import type { OnChangeItemVariant } from '../../item-variation-picker';
+import type { ResponseCartProduct } from '@automattic/shopping-cart';
+import type { ReactNode } from 'react';
+
+/** Every domain in the cart as a row in one card. */
+export function DomainsCard( {
+	products,
+	onChangeSelection,
+	getRemove,
+	isDisabled,
+	planName,
+	planDomain,
+	siteId,
+}: {
+	planName?: string;
+	/** The domain the cart's plan makes free for its first year, at any length but 100 years. */
+	planDomain?: string;
+	/** The site the cart is for, when there is one: the search adds to its cart. */
+	siteId?: number;
+	products: ResponseCartProduct[];
+	onChangeSelection?: OnChangeItemVariant;
+	getRemove: ( product: ResponseCartProduct ) => ReactNode;
+	isDisabled: boolean;
+} ) {
+	const rows = useRowsWithLeaving( products, ( product ) => product.meta );
+	// With more than one domain the plan's free year could go to, the cart
+	// decides after a change which one gets it (the dearest, sales included),
+	// so a length can only be priced before the free year.
+	const canTakeFreeYear = ( product: ResponseCartProduct ) =>
+		!! planDomain &&
+		( !! product.is_domain_registration || isDomainTransfer( product ) ) &&
+		! product.is_renewal &&
+		! product.is_gift_purchase;
+	const isFreeYearUnsettled = products.filter( canTakeFreeYear ).length > 1;
+
+	return (
+		<CartCard>
+			{ rows.map( ( { product, isLeaving, isNew } ) => (
+				// Added rows grow in and removed ones fold away.
+				<Reveal key={ product.meta } show={ ! isLeaving } appear={ isNew }>
+					<DomainRow
+						product={ product }
+						onChangeSelection={ onChangeSelection }
+						remove={ getRemove( product ) }
+						isDisabled={ isDisabled || isLeaving }
+						planName={ planName }
+						isPlanDomain={ !! planDomain && planDomain === product.meta }
+						isFreeYearUnsettled={ isFreeYearUnsettled && canTakeFreeYear( product ) }
+					/>
+				</Reveal>
+			) ) }
+			{ siteId && <DomainSearchRow siteId={ siteId } isFirst={ rows.length === 0 } /> }
+		</CartCard>
+	);
+}
+
+function DomainRow( {
+	product,
+	onChangeSelection,
+	remove,
+	isDisabled,
+	planName,
+	isPlanDomain,
+	isFreeYearUnsettled,
+}: {
+	isPlanDomain: boolean;
+	/** The plan's free year could end up on this domain or another one. */
+	isFreeYearUnsettled: boolean;
+	product: ResponseCartProduct;
+	onChangeSelection?: OnChangeItemVariant;
+	remove: ReactNode;
+	isDisabled: boolean;
+	planName?: string;
+} ) {
+	const translate = useTranslate();
+	const variants = useGetProductVariants( product );
+	const currency = product.currency;
+	const price = product.item_subtotal_integer;
+	const regular = product.item_original_subtotal_integer;
+	const renewal = product.item_original_cost_integer;
+	const locale = useLocale();
+	// A gift or a renewal is bought as it is: no deal, no length to pick, and
+	// a renewal says what it buys, as today's line items do.
+	const isGiftOrRenewal = !! product.is_gift_purchase || !! product.is_renewal;
+	const renewalUntil = getRenewalUntil( product, locale, translate );
+	const deal = isGiftOrRenewal ? undefined : getDomainDeal( product );
+
+	const isInCart = ( variant: ( typeof variants )[ number ] ) =>
+		variant.productId === product.product_id && ( variant.volume ?? 1 ) === ( product.volume ?? 1 );
+	// Each length with its price. When the plan's domain is the only one that
+	// could take the free year, that's what it costs today; otherwise it's the
+	// cart's own price for the length. A sale the cart confirms on the length in
+	// the cart says so.
+	const isPricedToday = isPlanDomain && ! isFreeYearUnsettled;
+	const lengthOption = ( variant: ( typeof variants )[ number ] ) => {
+		const length = variant.variantLabel.noun;
+		if ( deal === 'sale' && isInCart( variant ) ) {
+			return translate( '%(length)s, %(price)s on sale', {
+				args: { length, price: formatPrice( price, currency ) },
+				comment:
+					'A domain registration length in a menu at its sale price, e.g. "1 year, €2.10 on sale"',
+			} );
+		}
+		const due = isPricedToday
+			? getDomainLengthDueToday( variant, variants, true )
+			: variant.priceInteger;
+		return due === 0
+			? translate( '%(length)s, free', {
+					args: { length },
+					comment: 'A domain registration length in a menu, free today, e.g. "1 year, free"',
+				} )
+			: translate( '%(length)s, %(price)s', {
+					args: { length, price: formatPrice( due, currency ) },
+					comment:
+						'A domain registration length in a menu and what it costs today, e.g. "2 years, €13"',
+				} );
+	};
+	let note: ReactNode;
+	if ( deal === 'included' ) {
+		note = translate( 'Included with your plan' );
+	} else if ( deal === 'free-connection' ) {
+		note = translate( 'Free with your plan' );
+	} else if ( deal === 'free-first-year' ) {
+		note = (
+			<>
+				{ translate( 'Free for the first year' ) }
+				{ planName && (
+					<InfoTip label={ String( translate( 'Why is this free?' ) ) }>
+						{ translate( 'This domain is free for the first year with the %(plan)s plan.', {
+							args: { plan: planName },
+						} ) }
+					</InfoTip>
+				) }
+			</>
+		);
+	} else if ( deal === 'sale' ) {
+		note = translate( 'On sale for the first year' );
+	}
+
+	let line: ReactNode = null;
+	if ( renewalUntil ) {
+		line = (
+			<>
+				{ renewalUntil }
+				{ /* Today's check against renewing by mistake, far from expiry. */ }
+				<LineItemExpiryDates product={ product } />
+			</>
+		);
+	} else if ( product.is_gift_purchase ) {
+		line = translate( 'Gift' );
+	} else if ( isDomainTransfer( product ) ) {
+		line = product.extra?.premium
+			? translate( 'Premium domain, transfer to WordPress.com' )
+			: translate( 'Transfer to WordPress.com' );
+	} else if ( renewal > 0 ) {
+		const components = { price: <strong>{ formatPrice( renewal, currency ) }</strong> };
+		// Premium as today's line items say it: it explains the price.
+		line = product.extra?.premium
+			? translate( 'Premium domain, renews at {{price/}}/year', { components } )
+			: translate( 'Renews at {{price/}}/year', { components } );
+	}
+
+	return (
+		<CartItem
+			icon={ globe }
+			name={ <BreakAtDots text={ product.meta } /> }
+			was={ regular > price ? formatPrice( regular, currency ) : undefined }
+			price={ formatPrice( price, currency ) }
+			line={ line }
+			remove={ remove }
+			note={ note }
+			select={
+				! isGiftOrRenewal &&
+				! product.extra?.hideProductVariants &&
+				variants.length > 1 &&
+				onChangeSelection && (
+					<TermSelect
+						product={ product }
+						variants={ variants }
+						label={ String(
+							translate( 'Registration length for %(domain)s', { args: { domain: product.meta } } )
+						) }
+						optionLabel={ lengthOption }
+						onChangeSelection={ onChangeSelection }
+						isDisabled={ isDisabled }
+					/>
+				)
+			}
+		/>
+	);
+}

@@ -35,6 +35,7 @@ describe( 'useFixThreats', () => {
 
 	function mockFixStatus( threats: FixThreatsStatusResponse[ 'threats' ] | null = {} ) {
 		return nock( 'https://public-api.wordpress.com' )
+			.persist()
 			.get( `/wpcom/v2/sites/${ mockSiteId }/alerts/fix` )
 			.query( { 'threat_ids[]': mockThreatIds.map( String ) } )
 			.reply( 200, { ok: true, threats } );
@@ -70,9 +71,9 @@ describe( 'useFixThreats', () => {
 	} );
 
 	describe( 'startFix', () => {
-		test( 'should set isFixing to true when startFix is called', () => {
+		test( 'should set isFixing to true when startFix is called', async () => {
 			mockFixRequest();
-			mockFixStatus();
+			const statusRequest = mockFixStatus();
 
 			const { result } = renderHook( () => useFixThreats( mockSiteId, mockThreatIds ), {
 				wrapper: TestWrapper,
@@ -81,6 +82,7 @@ describe( 'useFixThreats', () => {
 			act( () => result.current.startFix() );
 
 			expect( result.current.isFixing ).toBe( true );
+			await waitFor( () => expect( statusRequest.isDone() ).toBe( true ) );
 		} );
 
 		test( 'should call mutation with correct threat IDs', async () => {

@@ -1,5 +1,5 @@
-import parseActivityLogEntryContent from '../../components/logs-activity-formatted-block/api-core-parser';
-import type { ActivityMediaDetails, Activity } from '../../components/logs-activity/types';
+import parseActivityLogEntryContent from './components/logs-activity-formatted-block/api-core-parser';
+import type { ActivityMediaDetails, Activity } from './types';
 import type { ActivityLogEntry } from '@automattic/api-core';
 
 const parseTimestamp = ( published?: string ): number => {
@@ -56,8 +56,9 @@ export const transformActivityLogEntry = ( entry: ActivityLogEntry ): Activity =
 		published,
 		is_rewindable,
 		rewind_id,
+		object,
 	} = entry;
-	const descriptionItems = parseActivityLogEntryContent( content );
+	const descriptionItems = parseActivityLogEntryContent( content, object );
 	const textDescription = content?.text ?? '';
 
 	return {

@@ -4,6 +4,8 @@
 import page from '@automattic/calypso-router';
 import { type Mock, vi } from 'vitest';
 import { makeLayout, redirectLoggedOut, render as clientRender } from 'calypso/controller';
+import { giftClaim } from 'calypso/gift-claim';
+import { recordSiftScienceUser } from 'calypso/lib/siftscience';
 import { noSite } from 'calypso/my-sites/controller';
 import {
 	checkoutAkismetSiteless,
@@ -29,6 +31,14 @@ vi.mock( 'calypso/controller', () =>
 	} )
 );
 
+vi.mock( '@automattic/calypso-config', async ( importOriginal ) => {
+	const actual = await importOriginal< typeof import( '@automattic/calypso-config' ) >();
+	return {
+		...actual,
+		isEnabled: ( flag: string ) => flag === 'checkout/wpcom-gift' || actual.isEnabled( flag ),
+	};
+} );
+vi.mock( 'calypso/gift-claim' );
 vi.mock( 'calypso/lib/siftscience' );
 vi.mock( 'calypso/my-sites/controller' );
 vi.mock( 'calypso/my-sites/email/paths' );
@@ -116,6 +126,49 @@ describe( 'checkout routes', () => {
 		expect( studentIndex ).toBeGreaterThanOrEqual( 0 );
 		expect( genericIndex ).toBeGreaterThanOrEqual( 0 );
 		expect( studentIndex ).toBeLessThan( genericIndex );
+	} );
+
+	it( 'registers the gift claim page without redirectLoggedOut', () => {
+		registerCheckoutRoutes();
+
+		expect( page ).toHaveBeenCalledWith(
+			expect.arrayContaining( [ '/checkout/gift/claim/:blogId/:key' ] ),
+			giftClaim,
+			makeLayout,
+			clientRender
+		);
+	} );
+
+	// Otherwise `claim` is read as a product slug, or the route falls through to the
+	// logged-out redirect at the end.
+	it.each( [ '/checkout/gift/:productSlug', '/checkout/:domainOrProduct', '/checkout*' ] )(
+		'registers the gift claim page ahead of %s',
+		( path ) => {
+			registerCheckoutRoutes();
+
+			const calls = ( page as unknown as Mock ).mock.calls;
+			const claimIndex = calls.findIndex(
+				( [ route ] ) => Array.isArray( route ) && route.includes( '/checkout/gift/claim/*' )
+			);
+			const otherIndex = calls.findLastIndex( ( [ route ] ) => route === path );
+
+			expect( claimIndex ).toBeGreaterThanOrEqual( 0 );
+			expect( otherIndex ).toBeGreaterThan( claimIndex );
+		}
+	);
+
+	it( 'registers the gift claim page ahead of Sift', () => {
+		registerCheckoutRoutes();
+
+		const calls = ( page as unknown as Mock ).mock.calls;
+		const claimIndex = calls.findIndex(
+			( [ route ] ) => Array.isArray( route ) && route.includes( '/checkout/gift/claim/*' )
+		);
+		const siftIndex = calls.findIndex( ( [ , handler ] ) => handler === recordSiftScienceUser );
+
+		expect( siftIndex ).toBeGreaterThanOrEqual( 0 );
+		expect( claimIndex ).toBeGreaterThanOrEqual( 0 );
+		expect( claimIndex ).toBeLessThan( siftIndex );
 	} );
 
 	describe( 'siteless renewals by subscription ID', () => {

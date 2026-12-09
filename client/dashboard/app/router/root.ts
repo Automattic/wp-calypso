@@ -1,19 +1,34 @@
 import { agencyQuery, jetpackSiteUrlsQuery, queryClient } from '@automattic/api-queries';
 import { createRootRouteWithContext } from '@tanstack/react-router';
+import {
+	AgencyAccountMismatchError,
+	startSignupRedirect,
+} from '../../agency/lib/signup-redirect-loop';
 import { TEAM_ACCEPT_INVITE_ROUTE } from '../../agency/team/paths';
 import { a4aLink } from '../../utils/link';
 import Root from '../root';
 import NotFoundRoot from '../root/error';
 import { dashboardRedirect } from './redirect';
+import RootError from './root-error';
 import type { AppConfig } from '../context';
 
 export type RootRouterContext = {
 	config: AppConfig;
 };
 
+async function loadAgency() {
+	const agency = await queryClient.ensureQueryData( agencyQuery() );
+	if ( agency.isClientUser || agency.hasAgency ) {
+		return agency;
+	}
+	// A cached "no agency" answer can predate signing up, so check it again before acting on it.
+	return queryClient.fetchQuery( { ...agencyQuery(), staleTime: 0 } );
+}
+
 export const rootRoute = createRootRouteWithContext< RootRouterContext >()( {
 	component: Root,
 	notFoundComponent: NotFoundRoot,
+	errorComponent: RootError,
 	beforeLoad: async ( { cause, context, location } ) => {
 		if ( cause === 'preload' ) {
 			return;
@@ -33,8 +48,11 @@ export const rootRoute = createRootRouteWithContext< RootRouterContext >()( {
 			// An invited user only becomes an agency member once they accept.
 			const isTeamInvitePath = location.pathname === TEAM_ACCEPT_INVITE_ROUTE;
 			if ( ! isSignupPath && ! isTeamInvitePath ) {
-				const agency = await queryClient.ensureQueryData( agencyQuery() );
+				const agency = await loadAgency();
 				if ( ! agency.isClientUser && ! agency.hasAgency ) {
+					if ( ! startSignupRedirect() ) {
+						throw new AgencyAccountMismatchError();
+					}
 					throw dashboardRedirect( {
 						href: a4aLink( '/signup' ),
 						reloadDocument: true,

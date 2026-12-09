@@ -1,10 +1,10 @@
 import { siteScanHistoryQuery } from '@automattic/api-queries';
 import { useQuery } from '@tanstack/react-query';
+import { useSearch } from '@tanstack/react-router';
 import { filterSortAndPaginate } from '@wordpress/dataviews';
 import { __, sprintf } from '@wordpress/i18n';
 import { usePersistentView } from '../../../../app/hooks/use-persistent-view';
 import { PerformanceTrackerStop } from '../../../../app/performance-tracking';
-import { siteScanHistoryRoute } from '../../../../app/router/sites';
 import { DataViews, DataViewsEmptyStateLayout } from '../../../../components/dataviews';
 import { getActions } from '../../dataviews/scan-history-actions';
 import { getFields } from '../../dataviews/scan-history-fields';
@@ -51,7 +51,7 @@ export function ScanHistoryDataViews( {
 	const { data: scanHistory, isLoading } = useQuery( siteScanHistoryQuery( site.ID ) );
 	const threats = scanHistory?.threats || [];
 
-	const searchParams = siteScanHistoryRoute.useSearch();
+	const searchParams = useSearch( { strict: false } );
 	const { view, updateView, resetView } = usePersistentView( {
 		slug: 'site-scan-history',
 		defaultView,

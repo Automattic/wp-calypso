@@ -22,6 +22,7 @@ import { goToCheckout, goToUnifiedCheckout } from 'calypso/landing/stepper/utils
 import { clearSignupDestinationCookie } from 'calypso/signup/storageUtils';
 import { isUserLoggedIn } from 'calypso/state/current-user/selectors';
 import { renderHookWithProvider, renderWithProvider } from 'calypso/test-helpers/testing-library';
+import { markImportConfirmed } from '../helpers';
 import staticSiteImportFlow from '../static-site-import-flow';
 const originalLocation = window.location;
 
@@ -142,6 +143,18 @@ describe( 'Static site import flow', () => {
 			}
 		);
 
+		it.each( [ plansPath, readingPath ] )(
+			'opens an existing destination’s import without redirecting (%s)',
+			( path ) => {
+				// The reading step asks for the confirmation, so a reload of plans stays on plans.
+				window.location.pathname = path;
+				window.location.search = '?from=example.com&platform=wix&siteId=42&importSessionId=abc';
+
+				expect( staticSiteImportFlow.initialize() ).not.toBe( false );
+				expect( window.location.replace ).not.toHaveBeenCalled();
+			}
+		);
+
 		it( 'reads the site onto a preview, after login, for a customer who left checkout', () => {
 			window.location.pathname = readingPath;
 			window.location.search = '?from=example.com&platform=unknown&checkoutExit=1';
@@ -189,6 +202,7 @@ describe( 'Static site import flow', () => {
 			'requires authentication for $slug with an existing destination',
 			( step ) => {
 				window.location.search += '&siteId=42';
+				markImportConfirmed( { from: SOURCE.from, siteId: 42 } );
 				const navigate = renderStep( step.slug );
 
 				expect( screen.queryByText( 'Import step' ) ).not.toBeInTheDocument();
@@ -320,6 +334,22 @@ describe( 'Static site import flow', () => {
 				path: expect.stringMatching( /\/sites\/destination\.example\.com$/ ),
 				query: { ...SOURCE, importSessionId: 'abc123', ref: 'static-site-import' },
 			} );
+			expect( lastExit().query ).not.toHaveProperty( 'launch' );
+		} );
+
+		it( 'asks to launch a site this move’s checkout created', () => {
+			vi.mocked( useSite ).mockReturnValue( PAID_SITE );
+
+			runNavigation( {
+				from: STEPS.STATIC_SITE_IMPORT_READING,
+				dependencies: { action: 'continue', importSessionId: 'abc123' },
+				query: { ...SOURCE, siteId: SITE.siteId, newSite: '1' },
+			} );
+
+			expect( lastExit() ).toMatchObject( {
+				path: expect.stringMatching( /\/sites\/destination\.example\.com$/ ),
+				query: { ...SOURCE, importSessionId: 'abc123', launch: 'true' },
+			} );
 		} );
 
 		it( 'sends a customer who left checkout to their preview site’s overview', () => {
@@ -362,6 +392,25 @@ describe( 'Static site import flow', () => {
 			} );
 		} );
 
+		it( 'sends an import this tab hasn’t confirmed to the migration flow’s confirmation', () => {
+			runNavigation( {
+				from: STEPS.STATIC_SITE_IMPORT_READING,
+				dependencies: { action: 'confirm' },
+				query: { ...SOURCE, ...SITE, importSessionId: 'abc123' },
+			} );
+
+			expect( lastExit() ).toEqual( {
+				path: '/setup/site-migration/site-migration-check',
+				query: {
+					...SOURCE,
+					siteId: String( SITE.siteId ),
+					siteSlug: SITE.siteSlug,
+					importSessionId: 'abc123',
+					ref: 'static-site-import',
+				},
+			} );
+		} );
+
 		it( 'continues a WordPress source as a migration into the destination', () => {
 			runNavigation( {
 				from: STEPS.STATIC_SITE_IMPORT_READING,
@@ -381,21 +430,21 @@ describe( 'Static site import flow', () => {
 			} );
 		} );
 
-		it.each( [
-			{ action: 'unavailable', path: '/setup/site-setup/importerWix' },
-			{ action: 'choose_importer', path: `/setup/site-setup/${ STEPS.IMPORT_LIST.slug }` },
-		] )( 'exits to the content importers on $action', ( { action, path } ) => {
-			runNavigation( {
-				from: STEPS.STATIC_SITE_IMPORT_READING,
-				dependencies: { action },
-				query: { ...SOURCE, platform: 'wix', ...SITE },
-			} );
+		it.each( [ { action: 'unavailable', path: '/setup/site-setup/importerWix' } ] )(
+			'exits to the content importers on $action',
+			( { action, path } ) => {
+				runNavigation( {
+					from: STEPS.STATIC_SITE_IMPORT_READING,
+					dependencies: { action },
+					query: { ...SOURCE, platform: 'wix', ...SITE },
+				} );
 
-			expect( lastExit() ).toMatchObject( {
-				path,
-				query: { from: SOURCE.from, siteSlug: SITE.siteSlug },
-			} );
-		} );
+				expect( lastExit() ).toMatchObject( {
+					path,
+					query: { from: SOURCE.from, siteSlug: SITE.siteSlug },
+				} );
+			}
+		);
 	} );
 
 	it.each( [

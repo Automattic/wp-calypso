@@ -4,10 +4,11 @@ import {
 	createCodeDeploymentMutation,
 } from '@automattic/api-queries';
 import { useSuspenseQuery, useQuery, useMutation } from '@tanstack/react-query';
-import { useNavigate, useParams } from '@tanstack/react-router';
+import { useNavigate } from '@tanstack/react-router';
 import { __, sprintf } from '@wordpress/i18n';
 import { useAnalytics } from '../../../../../../../app/analytics';
 import Breadcrumbs from '../../../../../../../app/breadcrumbs';
+import { withSnackbar } from '../../../../../../../app/snackbars/with-snackbar';
 import { Card, CardBody } from '../../../../../../../components/card';
 import { PageHeader } from '../../../../../../../components/page-header';
 import PageLayout from '../../../../../../../components/page-layout';
@@ -18,8 +19,7 @@ import {
 } from '../../../../../../../sites/deployments/utils/deployment-tracks';
 import type { ConnectRepositoryFormData } from '../../../../../../../sites/deployments/components/connect-repository-form';
 
-export default function ConnectRepository() {
-	const { siteSlug } = useParams( { strict: false } ) as { siteSlug: string };
+export default function ConnectRepository( { siteSlug }: { siteSlug: string } ) {
 	const { data: site } = useSuspenseQuery( siteBySlugQuery( siteSlug ) );
 	const { data: installations = [] } = useQuery( githubInstallationsQuery() );
 	const navigate = useNavigate();
@@ -29,7 +29,15 @@ export default function ConnectRepository() {
 		navigate( { to: `/sites/${ siteSlug }/settings/repositories` } );
 	};
 
-	const createMutationOptions = createCodeDeploymentMutation( site.ID );
+	const createMutationOptions = withSnackbar( createCodeDeploymentMutation( site.ID ), {
+		success: __( 'Repository connected successfully.' ),
+		error: ( error ) =>
+			sprintf(
+				// translators: %(reason)s: why connecting the repository failed.
+				__( 'Failed to connect repository: %(reason)s' ),
+				{ reason: error.message }
+			),
+	} );
 	const createMutation = useMutation( {
 		...createMutationOptions,
 		onSuccess: ( data, variables, context ) => {
@@ -72,6 +80,7 @@ export default function ConnectRepository() {
 			<Card>
 				<CardBody>
 					<ConnectRepositoryForm
+						siteSlug={ siteSlug }
 						formTitle={ __( 'Set up connection' ) }
 						formDescription={ __(
 							'Choose your GitHub account and repository to connect with WordPress.com.'
@@ -80,14 +89,6 @@ export default function ConnectRepository() {
 						mutation={ createMutation }
 						initialValues={ initialValues }
 						submitText={ __( 'Connect Repository' ) }
-						successMessage={ __( 'Repository connected successfully.' ) }
-						errorMessage={ ( reason ) =>
-							sprintf(
-								// translators: %(reason)s: why connecting the repository failed.
-								__( 'Failed to connect repository: %(reason)s' ),
-								{ reason }
-							)
-						}
 					/>
 				</CardBody>
 			</Card>

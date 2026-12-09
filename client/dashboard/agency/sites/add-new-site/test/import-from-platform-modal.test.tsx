@@ -38,16 +38,15 @@ async function startImportAndCreateSite(
 	const create = nock( API )
 		.post( '/wpcom/v2/static-site-import-session', { source_url: 'https://example.wixsite.com' } )
 		.reply( 200, { session_id: SESSION_ID, state: 'capture_queued' } );
+	let body: unknown;
 	const provision = nock( API )
-		.post( '/wpcom/v2/agency/1/sites/provision-dev-site', ( body ) => {
-			expect( body ).toMatchObject( {
-				site_name: 'ramblingthoughts',
-				import_session_id: SESSION_ID,
-			} );
-			return true;
-		} )
-		.reply( 200, { site: { id: 456 }, license: {}, provision: {} } );
+		.post( '/wpcom/v2/agency/1/sites/provision-dev-site' )
+		.reply( 200, async ( request: Request ) => {
+			body = await request.json();
+			return { site: { id: 456 }, license: {}, provision: {} };
+		} );
 	const sessionRead = nock( API )
+		.persist()
 		.get( `/wpcom/v2/static-site-import-session/${ SESSION_ID }` )
 		.reply( ...sessionReply );
 	render( <ImportFromPlatformModal onClose={ onClose } /> );
@@ -65,6 +64,10 @@ async function startImportAndCreateSite(
 	);
 	await user.click( screen.getByRole( 'button', { name: 'Create site' } ) );
 	await waitFor( () => expect( provision.isDone() ).toBe( true ) );
+	expect( body ).toMatchObject( {
+		site_name: 'ramblingthoughts',
+		import_session_id: SESSION_ID,
+	} );
 
 	return { user, sessionRead };
 }

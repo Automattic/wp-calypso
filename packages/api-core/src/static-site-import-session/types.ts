@@ -165,6 +165,8 @@ export interface StaticSiteImportSession {
 export interface ApproveStaticSiteImportSessionParams {
 	sessionId: string;
 	destinationBlogId: number;
+	/** Launch the site once the move lands on it. */
+	launch?: boolean;
 }
 
 export interface StaticSiteImportHandoffParams {

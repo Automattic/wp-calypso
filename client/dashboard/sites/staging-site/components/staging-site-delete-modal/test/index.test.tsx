@@ -56,27 +56,25 @@ const mockStagingSiteWithoutProductionId = createMockSite( {
 	wpcom_production_blog_id: undefined,
 } );
 
-function mockProductionSite() {
-	return nock( 'https://public-api.wordpress.com' )
-		.get( '/rest/v1.1/sites/1' )
-		.query( true )
-		.reply( 200, {
-			ID: 1,
-			slug: 'production-site',
-			name: 'Production Site',
-		} );
+function mockProductionSite( { syncStatus = 'completed' } = {} ) {
+	nock( 'https://public-api.wordpress.com' ).get( '/rest/v1.1/sites/1' ).query( true ).reply( 200, {
+		ID: 1,
+		slug: 'production-site',
+		name: 'Production Site',
+	} );
+	nock( 'https://public-api.wordpress.com' )
+		.get( '/wpcom/v2/sites/1/staging-site/sync-state' )
+		.reply( 200, { status: syncStatus } );
 }
 
-function mockStagingSiteDelete( status = 200, body: object = {} ) {
+// The deletion replies once `until` resolves, so a test can check the pending state first.
+function mockStagingSiteDelete( status = 200, body: object = {}, until?: Promise< void > ) {
 	return nock( 'https://public-api.wordpress.com:443' )
 		.delete( '/wpcom/v2/sites/1/staging-site/2' )
-		.reply( status, body );
-}
-
-function mockSyncState( status: string ) {
-	return nock( 'https://public-api.wordpress.com:443' )
-		.get( '/wpcom/v2/sites/1/staging-site/sync-state' )
-		.reply( 200, { status } );
+		.reply( async () => {
+			await until;
+			return [ status, body ];
+		} );
 }
 
 const getButton = ( name: string ) => screen.getByRole( 'button', { name } );
@@ -143,7 +141,8 @@ describe( 'StagingSiteDeleteModal', () => {
 	describe( 'Loading State', () => {
 		test( 'disables buttons when mutation is pending', async () => {
 			const user = userEvent.setup();
-			mockStagingSiteDelete();
+			const { promise: released, resolve: release } = Promise.withResolvers< void >();
+			mockStagingSiteDelete( 200, {}, released );
 			mockProductionSite();
 			render( <StagingSiteDeleteModal site={ mockStagingSite } onClose={ vi.fn() } /> );
 			await waitFor( () => expect( getButton( 'Delete staging site' ) ).toBeEnabled() );
@@ -152,6 +151,7 @@ describe( 'StagingSiteDeleteModal', () => {
 
 			expect( getButton( 'Cancel' ) ).toBeDisabled();
 			expect( getButton( 'Delete staging site' ) ).toBeDisabled();
+			release();
 		} );
 	} );
 
@@ -210,8 +210,7 @@ describe( 'StagingSiteDeleteModal', () => {
 
 	describe( 'Sync In Progress Warning', () => {
 		test( 'shows warning notice when a sync is in progress', async () => {
-			mockProductionSite();
-			mockSyncState( 'backing_up' );
+			mockProductionSite( { syncStatus: 'backing_up' } );
 			render( <StagingSiteDeleteModal site={ mockStagingSite } onClose={ vi.fn() } /> );
 
 			expect(
@@ -222,8 +221,7 @@ describe( 'StagingSiteDeleteModal', () => {
 		} );
 
 		test( 'does not show warning notice when no sync is in progress', async () => {
-			mockProductionSite();
-			mockSyncState( 'completed' );
+			mockProductionSite( { syncStatus: 'completed' } );
 			render( <StagingSiteDeleteModal site={ mockStagingSite } onClose={ vi.fn() } /> );
 			await waitFor( () => expect( getButton( 'Delete staging site' ) ).toBeEnabled() );
 

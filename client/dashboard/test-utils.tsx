@@ -8,6 +8,7 @@ import { AuthContext } from './app/auth';
 import { AppProvider, APP_CONTEXT_DEFAULT_CONFIG } from './app/context';
 import type { AppConfig } from './app/context';
 import type { User } from '@automattic/api-core';
+import type { RenderOptions as TestingLibraryRenderOptions } from '@testing-library/react';
 
 export const defaultUser = {
 	ID: 1,
@@ -32,12 +33,15 @@ function createTestRouter( ui: React.ReactElement ) {
 	} );
 
 	// The router resolves its first matches after mounting. Seed them so the UI
-	// renders synchronously, as tests query it right after `render()`.
+	// renders synchronously, as tests query it right after `render()`. Seed the
+	// resolved location too, or the router loads the same matches again on mount
+	// and updates state after a synchronous test has ended.
 	router.stores.setMatches(
 		router
 			.matchRoutes( router.latestLocation )
 			.map( ( match ) => ( { ...match, status: 'success' as const } ) )
 	);
+	router.stores.resolvedLocation.set( router.latestLocation );
 
 	return router;
 }
@@ -52,6 +56,8 @@ interface RenderOptions {
 	user?: User;
 	queryClient?: QueryClient;
 	config?: AppConfig;
+	/** Handles errors that an error boundary catches, instead of React logging them. */
+	onCaughtError?: TestingLibraryRenderOptions[ 'onCaughtError' ];
 }
 
 export function render( ui: React.ReactElement, options: RenderOptions = {} ): RenderResult {
@@ -59,6 +65,7 @@ export function render( ui: React.ReactElement, options: RenderOptions = {} ): R
 		user = defaultUser,
 		queryClient: providedClient,
 		config = APP_CONTEXT_DEFAULT_CONFIG,
+		onCaughtError,
 	} = options;
 	const queryClient =
 		providedClient ??
@@ -81,7 +88,8 @@ export function render( ui: React.ReactElement, options: RenderOptions = {} ): R
 					</AuthContext.Provider>
 				</AnalyticsProvider>
 			</AppProvider>
-		</QueryClientProvider>
+		</QueryClientProvider>,
+		{ onCaughtError }
 	);
 
 	return {

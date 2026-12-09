@@ -3,12 +3,13 @@ import config from '@automattic/calypso-config';
 import { StripeHookProvider } from '@automattic/calypso-stripe';
 import { CheckoutErrorBoundary } from '@automattic/composite-checkout';
 import { useTranslate } from 'i18n-calypso';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { logToLogstash } from 'calypso/lib/logstash';
 import Recaptcha from 'calypso/signup/recaptcha';
 import { useSelector } from 'calypso/state';
 import { getCurrentUser, getCurrentUserLocale } from 'calypso/state/current-user/selectors';
 import { getSelectedSiteId } from 'calypso/state/ui/selectors';
+import CalypsoCheckoutMain from './calypso-checkout-main';
 import { getCalypsoCheckoutUrl, getCalypsoPendingPageOrigin } from './calypso-checkout-return-urls';
 import {
 	useCalypsoCheckoutSignupFlow,
@@ -16,7 +17,7 @@ import {
 } from './calypso-checkout-signup-flow';
 import CalypsoShoppingCartProvider from './calypso-shopping-cart-provider';
 import CheckoutQueryClientProvider from './checkout-query-client-provider';
-import CheckoutMain from './src/components/checkout-main';
+import { getCheckoutRedesignPreview } from './src/components/checkout-redesign';
 import { logStashLoadErrorEvent } from './src/lib/analytics';
 import useCartKey from './use-cart-key';
 import type { SitelessCheckoutType } from '@automattic/wpcom-checkout';
@@ -79,6 +80,10 @@ export default function CheckoutMainWrapper( {
 	const locale = useSelector( getCurrentUserLocale );
 	const selectedSiteId = useSelector( getSelectedSiteId ) ?? undefined;
 	const cartKey = useCartKey();
+	// The host reads the redesign preview from its URL; checkout doesn't.
+	const [ checkoutRedesignPreview ] = useState( () =>
+		getCheckoutRedesignPreview( window.location.search )
+	);
 	const signupFlow = useCalypsoCheckoutSignupFlow();
 	const isGravatarDomain = useCalypsoIsGravatarDomain();
 	const user = useSelector( getCurrentUser );
@@ -125,7 +130,8 @@ export default function CheckoutMainWrapper( {
 							fetchStripeConfiguration={ fetchStripeConfiguration }
 							locale={ locale }
 						>
-							<CheckoutMain
+							<CalypsoCheckoutMain
+								checkoutRedesignPreview={ checkoutRedesignPreview }
 								cartKey={ cartKey }
 								user={ user }
 								siteSlug={ siteSlug }

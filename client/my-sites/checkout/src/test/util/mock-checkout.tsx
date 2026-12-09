@@ -98,6 +98,9 @@ export function MockCheckout( {
 							pendingPageOrigin={ null }
 							signupFlow={ null }
 							isGravatarDomain={ false }
+							onLeave={ () => {} }
+							logOut={ () => {} }
+							onQuantityChange={ () => {} }
 							{ ...additionalProps }
 						/>
 					</StripeHookProvider>

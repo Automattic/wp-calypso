@@ -5,8 +5,8 @@ import { DotcomPlans, SubscriptionBillPeriod } from '@automattic/api-core';
 import { QueryClient } from '@tanstack/react-query';
 import { waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import MockDate from 'mockdate';
 import nock from 'nock';
+import { vi } from 'vitest';
 import { render as testUtilsRender } from '../../../test-utils';
 import { wpcomLink } from '../../../utils/link';
 import { Plan } from '../index';
@@ -80,7 +80,7 @@ function makePurchase( overrides: Partial< Purchase > = {} ): Purchase {
 
 function render( ui: React.ReactElement, purchases: Purchase[] = [] ) {
 	const queryClient = new QueryClient( {
-		defaultOptions: { queries: { retry: false } },
+		defaultOptions: { queries: { retry: false, staleTime: Infinity } },
 	} );
 	queryClient.setQueryData( [ 'upgrades' ], purchases );
 
@@ -100,11 +100,11 @@ function renderPlan( { site, purchases }: { site: Site; purchases?: Purchase[] }
 }
 
 beforeEach( () => {
-	MockDate.set( NOW );
+	vi.setSystemTime( NOW );
 } );
 
 afterEach( () => {
-	MockDate.reset();
+	vi.useRealTimers();
 } );
 
 describe( '<Plan>', () => {

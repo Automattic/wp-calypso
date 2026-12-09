@@ -59,12 +59,24 @@ export type AppConfig = {
 		domainOnlySites: boolean;
 		colorScheme: boolean;
 		darkMode: boolean;
+		/** Opens a backup's details at `/sites/$siteSlug/backups/$rewindId` from an Activity Log backup range. */
+		backupDetailsLinks: boolean;
 	};
 	components: {
 		/** Replaces the WordPress.com omnibar, whose nodes come from the admin bar endpoint. */
 		omnibar?: React.FC< { user?: User } >;
 		/** Replaces the WordPress.com Help Center panel, which the omnibar's help node toggles. */
 		helpCenter?: React.FC;
+	};
+	/**
+	 * The checkouts for an agency's development sites, when the app serves them
+	 * itself. Without them, shared screens open the checkouts on agencies.automattic.com.
+	 */
+	agencyCheckouts?: {
+		/** The URL of the checkout that buys the plan that launches the site. */
+		getSiteLaunchUrl: ( siteSlug: string ) => string;
+		/** The route of the checkout that refers the site to a client. */
+		referralRoute: string;
 	};
 };
 
@@ -90,6 +102,7 @@ export const APP_CONTEXT_DEFAULT_CONFIG: AppConfig = {
 		domainOnlySites: false,
 		colorScheme: false,
 		darkMode: false,
+		backupDetailsLinks: false,
 	},
 	components: {},
 };

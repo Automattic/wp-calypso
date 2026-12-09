@@ -3,6 +3,7 @@ import { Icon } from '@wordpress/components';
 import { __, sprintf } from '@wordpress/i18n';
 import { FormattedTime } from '../../../components/formatted-time';
 import { gridiconToWordPressIcon } from '../../../utils/gridicons';
+import { getDateTimeLabel } from '../../logs/utils';
 import { KnownThreatsBadge } from '../components/known-threats-badge';
 import type {
 	ActivityLogEntry,
@@ -10,6 +11,8 @@ import type {
 	BackupsKnownThreatsPage,
 } from '@automattic/api-core';
 import type { Field, Operator } from '@wordpress/dataviews';
+
+import './fields.scss';
 
 const getActivityLogTypeSlugFromName = ( name?: string ): string => {
 	if ( ! name ) {
@@ -78,7 +81,8 @@ export function getFields(
 		},
 		{
 			id: 'date',
-			label: __( 'Date' ),
+			// The list is too narrow for a time zone name, so this always uses the UTC offset.
+			label: getDateTimeLabel( { timezoneString, gmtOffset, isLargeScreen: false } ),
 			getValue: ( { item } ) => {
 				return item.published || item.last_published;
 			},

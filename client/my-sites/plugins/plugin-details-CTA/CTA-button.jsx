@@ -14,6 +14,7 @@ import EligibilityWarnings from 'calypso/blocks/eligibility-warnings';
 import { navigate } from 'calypso/lib/navigate';
 import { getProductSlugByPeriodVariation } from 'calypso/lib/plugins/utils';
 import { addQueryArgs } from 'calypso/lib/url';
+import { createDirectInstallToken } from 'calypso/my-sites/marketplace/pages/marketplace-product-install/direct-install-token';
 import useAtomicSiteHasEquivalentFeatureToPlugin from 'calypso/my-sites/plugins/use-atomic-site-has-equivalent-feature-to-plugin';
 import { recordGoogleEvent, recordTracksEvent } from 'calypso/state/analytics/actions';
 import { getCurrentUserId } from 'calypso/state/current-user/selectors';
@@ -324,12 +325,12 @@ export function onClickInstallPlugin( {
 				productSlug,
 				intervalType: ( isMarketplaceProduct && variationPeriod ) || 'yearly',
 				// A paid plugin is in the cart, so checkout works out where to land — even if the user
-				// removes it before paying. A free plugin isn't, so name its installation page, and
-				// directInstall it: the state that normally authorizes the install is lost on the way
-				// out of Calypso.
+				// removes it before paying. A free plugin isn't, so name its installation page. The state
+				// that normally authorizes the install is lost on the way out of Calypso, so pass a
+				// single-use token (directInstall) that this tab stored instead.
 				redirectTo: isMarketplaceProduct
 					? undefined
-					: addQueryArgs( { directInstall: 1 }, installPluginURL ),
+					: addQueryArgs( { directInstall: createDirectInstallToken() }, installPluginURL ),
 				cancelTo: window.location.pathname + window.location.search,
 			} ),
 			false,

@@ -98,13 +98,10 @@ function mockJetpackPostByEmailMutation(
 	activeSite = site
 ) {
 	return nock( 'https://public-api.wordpress.com' )
-		.post( `/rest/v1.1/jetpack-blogs/${ activeSite.ID }/rest-api/`, ( body ) => {
-			expect( body.path ).toBe( '/jetpack/v4/settings/' );
-			expect( body.json ).toBe( true );
-			expect( JSON.parse( body.body ) ).toEqual( {
-				post_by_email_address: action,
-			} );
-			return true;
+		.post( `/rest/v1.1/jetpack-blogs/${ activeSite.ID }/rest-api/`, {
+			path: '/jetpack/v4/settings/',
+			body: JSON.stringify( { post_by_email_address: action } ),
+			json: true,
 		} )
 		.query( true )
 		.reply( 200, {
@@ -199,6 +196,22 @@ beforeEach( () => {
 		},
 	} );
 	mockClipboard();
+	nock( 'https://public-api.wordpress.com' )
+		.persist()
+		.get( '/rest/v1.2/read/teams' )
+		.query( true )
+		.reply( 200, { number: 0, teams: [] } );
+	for ( const activeSite of [ site, simpleSite, jetpackSite ] ) {
+		nock( 'https://public-api.wordpress.com' )
+			.persist()
+			.get( `/rest/v1.1/sites/${ activeSite.slug }` )
+			.query( true )
+			.reply( 200, activeSite );
+	}
+	nock( 'https://public-api.wordpress.com' )
+		.get( `/rest/v1.1/jetpack-blogs/${ site.ID }/rest-api/` )
+		.query( ( query ) => query.path === '/wp-abilities/v1/abilities' )
+		.reply( 200, { data: [] } );
 } );
 
 describe( 'getAgentEmailAddress', () => {
@@ -241,12 +254,13 @@ describe( 'getAgentEmailVCard', () => {
 } );
 
 describe( '<AIToolsSettings>', () => {
-	test( 'keeps WordPress Agent gated while showing MCP settings when the Agent is unavailable', async () => {
+	test( 'shows MCP cards above the gated WordPress Agent when the Agent is unavailable', async () => {
 		const user = userEvent.setup();
 		queryClient.setQueryData( siteAbilitiesQuery( site.ID, 'en_US' ).queryKey, [] );
 		const { container } = renderAIToolsSettings( '', false, site, false, true );
 
-		expect( screen.getByText( 'Your dream site is just a prompt away' ) ).toBeVisible();
+		const agentUpsell = screen.getByText( 'Your dream site is just a prompt away' );
+		expect( agentUpsell ).toBeVisible();
 		expect( screen.getByRole( 'button', { name: 'Upgrade plan' } ) ).toBeEnabled();
 		expect( container.querySelectorAll( '.ai-tools-settings__locked-card' ) ).toHaveLength( 3 );
 
@@ -279,11 +293,25 @@ describe( '<AIToolsSettings>', () => {
 		expect( telegramButton ).toHaveClass( 'dashboard-summary-button' );
 		expect( telegramButton ).toHaveAttribute( 'aria-disabled', 'true' );
 
-		expect( screen.getByRole( 'heading', { name: 'External AI agent access' } ) ).toBeVisible();
+		const connectHeading = screen.getByRole( 'heading', {
+			name: 'Connect your AI tool to this site',
+		} );
+		const accessHeading = screen.getByRole( 'heading', { name: 'External AI agent access' } );
+		const agentHeading = screen.getByRole( 'heading', { name: 'WordPress Agent' } );
+		expect( connectHeading.compareDocumentPosition( accessHeading ) ).toBe(
+			Node.DOCUMENT_POSITION_FOLLOWING
+		);
+		expect( accessHeading.compareDocumentPosition( agentUpsell ) ).toBe(
+			Node.DOCUMENT_POSITION_FOLLOWING
+		);
+		expect( agentUpsell.compareDocumentPosition( agentHeading ) ).toBe(
+			Node.DOCUMENT_POSITION_FOLLOWING
+		);
 		expect(
 			screen.getByRole( 'checkbox', { name: 'Enable MCP access for this site' } )
 		).toBeEnabled();
-		expect( screen.getByRole( 'heading', { name: 'Connect an external AI agent' } ) ).toBeVisible();
+		expect( connectHeading ).toBeVisible();
+		expect( accessHeading ).toBeVisible();
 		expect( screen.getByRole( 'link', { name: 'ChatGPT' } ) ).toBeVisible();
 		expect( screen.getByRole( 'link', { name: 'Claude' } ) ).toBeVisible();
 		expect( screen.getByRole( 'link', { name: /^Read/ } ) ).toBeVisible();
@@ -294,7 +322,9 @@ describe( '<AIToolsSettings>', () => {
 	test( 'shows the MCP connector and access toggle while access is off on a Free site', () => {
 		renderAIToolsSettings( '', false, simpleSite, false );
 
-		expect( screen.getByRole( 'heading', { name: 'Connect an external AI agent' } ) ).toBeVisible();
+		expect(
+			screen.getByRole( 'heading', { name: 'Connect your AI tool to this site' } )
+		).toBeVisible();
 		expect( screen.getByRole( 'link', { name: 'ChatGPT' } ) ).toBeVisible();
 		expect( screen.getByText( 'MCP access is off for this site' ) ).toBeVisible();
 		expect(
@@ -313,7 +343,9 @@ describe( '<AIToolsSettings>', () => {
 		).toBeEnabled();
 		expect( screen.getByRole( 'link', { name: /^Read/ } ) ).toBeVisible();
 		expect( screen.getByRole( 'link', { name: /^Write/ } ) ).toBeVisible();
-		expect( screen.getByRole( 'heading', { name: 'Connect an external AI agent' } ) ).toBeVisible();
+		expect(
+			screen.getByRole( 'heading', { name: 'Connect your AI tool to this site' } )
+		).toBeVisible();
 		expect( screen.getByRole( 'link', { name: 'Manual setup' } ) ).toHaveAttribute(
 			'href',
 			`/sites/${ site.slug }/settings/ai-tools/setup`
@@ -349,15 +381,16 @@ describe( '<AIToolsSettings>', () => {
 				},
 			} );
 			const scope = nock( 'https://public-api.wordpress.com' )
-				.post( '/rest/v1.1/me/settings', ( body ) => {
-					expect( body.mcp_abilities.sites ).toEqual( [
-						{
-							blog_id: site.ID,
-							site_level_enabled: ! initiallyEnabled,
-							abilities: initiallyEnabled ? {} : { 'wpcom-mcp/posts-list': true },
-						},
-					] );
-					return true;
+				.post( '/rest/v1.1/me/settings', {
+					mcp_abilities: {
+						sites: [
+							{
+								blog_id: site.ID,
+								site_level_enabled: ! initiallyEnabled,
+								abilities: initiallyEnabled ? {} : { 'wpcom-mcp/posts-list': true },
+							},
+						],
+					},
 				} )
 				.reply( 200, settings );
 			const { unmount } = render( <AIToolsSettings siteSlug={ site.slug } />, { queryClient } );
@@ -372,18 +405,17 @@ describe( '<AIToolsSettings>', () => {
 	);
 
 	test( 'shows the connect card while MCP is off, and turns MCP on for this site', async () => {
+		let body: unknown;
 		const save = nock( 'https://public-api.wordpress.com' )
-			.post( '/rest/v1.1/me/settings', ( body ) => {
-				expect( body.mcp_abilities.sites ).toEqual( [
-					expect.objectContaining( { blog_id: site.ID, site_level_enabled: true } ),
-				] );
-				return true;
-			} )
-			.reply( 200, {} );
+			.post( '/rest/v1.1/me/settings' )
+			.reply( 200, async ( request: Request ) => {
+				body = await request.json();
+				return {};
+			} );
 		renderAIToolsSettings( '', true, site, true, false );
 
 		expect(
-			await screen.findByRole( 'heading', { name: 'Connect an external AI agent' } )
+			await screen.findByRole( 'heading', { name: 'Connect your AI tool to this site' } )
 		).toBeVisible();
 		expect( screen.getByText( 'MCP access is off for this site' ) ).toBeVisible();
 		expect( screen.queryByRole( 'link', { name: 'Manual setup' } ) ).not.toBeInTheDocument();
@@ -391,6 +423,11 @@ describe( '<AIToolsSettings>', () => {
 		await userEvent.click( screen.getByRole( 'button', { name: 'Turn on MCP access' } ) );
 
 		await waitFor( () => expect( save.isDone() ).toBe( true ) );
+		expect( body ).toMatchObject( {
+			mcp_abilities: {
+				sites: [ { blog_id: site.ID, site_level_enabled: true } ],
+			},
+		} );
 	} );
 
 	test( 'counts site-published groups in the badges so they cannot claim All enabled while those are off', () => {

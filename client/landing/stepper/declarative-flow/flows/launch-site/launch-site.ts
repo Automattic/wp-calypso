@@ -46,6 +46,7 @@ import {
 import { useSelector } from 'calypso/state';
 import { isUserLoggedIn } from 'calypso/state/current-user/selectors';
 import { getProductsList } from 'calypso/state/products-list/selectors/get-products-list';
+import { getUseMyDomainModeDestination } from '../../helpers/get-use-my-domain-mode-destination';
 import { STEPS } from '../../internals/steps';
 import { ProcessingResult } from '../../internals/steps-repository/processing-step/constants';
 import { getLaunchSiteSteps } from './get-launch-site-steps';
@@ -346,15 +347,19 @@ const launchSiteFlow: FlowV2< typeof initialize > = {
 				// WordPress.com refuses to launch a preview site nobody has bought: buying its plan at
 				// checkout launches it, so with a plan in the cart the flow goes on to checkout. Without
 				// one, such as Free picked, the refusal stands, and the plans are offered again.
-				await launchSite( siteId ).catch( ( error ) => {
-					const isBuyingPlan =
-						stepSlugs.includes( STEPS.UNIFIED_PLANS.slug ) && !! getPlanCartItem();
-					if ( error?.error !== 'preview_site_unpaid' || ! isBuyingPlan ) {
-						throw error;
+				const launched = await launchSite( siteId ).then(
+					() => true,
+					( error ) => {
+						const isBuyingPlan =
+							stepSlugs.includes( STEPS.UNIFIED_PLANS.slug ) && !! getPlanCartItem();
+						if ( error?.error !== 'preview_site_unpaid' || ! isBuyingPlan ) {
+							throw error;
+						}
+						return false;
 					}
-				} );
+				);
 
-				return { siteSlug: launchParams.siteSlug };
+				return { siteSlug: launchParams.siteSlug, launched };
 			} );
 
 			return navigate( STEPS.PROCESSING.slug );
@@ -384,6 +389,13 @@ const launchSiteFlow: FlowV2< typeof initialize > = {
 		const getLaunchDomainItems = () =>
 			stepSlugs.includes( STEPS.DOMAIN_SEARCH.slug ) ? getDomainItems() : [];
 
+		// Checkout reads `source` from its URL only for the products its URL names, and the launch
+		// flow fills the cart before it gets there, so the attribution travels on each item instead.
+		const withCheckoutSource = ( item: MinimalRequestCartProduct ) =>
+			launchParams.checkoutSource
+				? { ...item, extra: { ...item.extra, source: launchParams.checkoutSource } }
+				: item;
+
 		const getLaunchCartItems = () => {
 			const domainItems = getLaunchDomainItems();
 			const hasPlansStep = stepSlugs.includes( STEPS.UNIFIED_PLANS.slug );
@@ -394,11 +406,11 @@ const launchSiteFlow: FlowV2< typeof initialize > = {
 				...domainItems.map( addPrivacyIfSupported ),
 				...( planCartItem ? [ planCartItem ] : [] ),
 				...productCartItems,
-			];
+			].map( withCheckoutSource );
 		};
 
 		// The site is already live, so nothing here may keep the user from moving on.
-		const finishLaunch = async () => {
+		const finishLaunch = async ( launched: boolean ) => {
 			const launchDestination = getLaunchDestination( launchParams );
 			let cartItems: MinimalRequestCartProduct[] | null;
 			let mappingDomain: string | null = null;
@@ -417,7 +429,9 @@ const launchSiteFlow: FlowV2< typeof initialize > = {
 
 			try {
 				if ( cartItems ) {
-					await addProductsToCart( launchParams.siteSlug, LAUNCH_SITE_FLOW, cartItems );
+					await addProductsToCart( launchParams.siteSlug, LAUNCH_SITE_FLOW, cartItems, {
+						cartKey: siteId,
+					} );
 				}
 			} catch {
 				// Checkout opens on whatever made it into the cart.
@@ -443,7 +457,9 @@ const launchSiteFlow: FlowV2< typeof initialize > = {
 			setSignupCompleteSlug( launchParams.siteSlug );
 			setSignupCompleteFlowName( LAUNCH_SITE_FLOW );
 
-			return window.location.replace( getLaunchCheckoutUrl( launchParams, destination ) );
+			return window.location.replace(
+				getLaunchCheckoutUrl( launchParams, destination, { launched } )
+			);
 		};
 
 		const submit: SubmitHandler< typeof initialize > = ( submittedStep ) => {
@@ -471,14 +487,13 @@ const launchSiteFlow: FlowV2< typeof initialize > = {
 				}
 
 				case STEPS.USE_MY_DOMAIN.slug: {
-					if ( providedDependencies && 'mode' in providedDependencies ) {
-						const destination = addQueryArgs( STEPS.USE_MY_DOMAIN.slug, {
-							...getQueryArgs( window.location.href ),
-							step: providedDependencies.mode,
-							initialQuery: providedDependencies.domain,
-						} );
-
-						return navigate( destination as typeof currentStepSlug );
+					const modeDestination = getUseMyDomainModeDestination( providedDependencies );
+					if ( modeDestination ) {
+						return navigate(
+							modeDestination.destination as typeof currentStepSlug,
+							undefined,
+							modeDestination.replace
+						);
 					}
 
 					setSignupDomainOrigin( SIGNUP_DOMAIN_ORIGIN.USE_YOUR_DOMAIN );
@@ -539,7 +554,11 @@ const launchSiteFlow: FlowV2< typeof initialize > = {
 						return launch();
 					}
 
-					return finishLaunch();
+					const isLaunchRefused =
+						providedDependencies?.processingResult === ProcessingResult.SUCCESS &&
+						providedDependencies.launched === false;
+
+					return finishLaunch( ! isLaunchRefused );
 				}
 			}
 		};

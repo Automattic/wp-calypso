@@ -127,8 +127,16 @@ function MySitesSidebarUnifiedBodyContent( {
 					sidebarCollapsed={ sidebarIsCollapsed }
 					shouldOpenExternalLinksInCurrentTab={ shouldOpenExternalLinksInCurrentTab }
 					isUnifiedSiteSidebarVisible={ isUnifiedSiteSidebarVisible }
-					{ ...item }
-				/>
+					count={ item.count }
+					slug={ item.slug }
+					title={ item.title }
+					icon={ item.icon }
+					inlineText={ item.inlineText }
+					itemId={ item.itemId }
+					reassignable={ item.reassignable }
+				>
+					{ item.children }
+				</MySitesSidebarUnifiedMenu>
 			);
 		}
 
@@ -139,7 +147,18 @@ function MySitesSidebarUnifiedBodyContent( {
 				shouldOpenExternalLinksInCurrentTab={ shouldOpenExternalLinksInCurrentTab }
 				showTooltip={ !! isGlobalSidebarCollapsed }
 				trackClickEvent={ onMenuItemClick }
-				{ ...item }
+				badge={ item.badge }
+				count={ item.count }
+				icon={ item.icon }
+				inlineIcon={ item.inlineIcon }
+				slug={ item.slug }
+				title={ item.title }
+				url={ item.url }
+				signal={ item.signal }
+				itemId={ item.itemId }
+				reassignable={ item.reassignable }
+				forceExternalLink={ item.forceExternalLink }
+				forceChevronIcon={ item.forceChevronIcon }
 			/>
 		);
 	};

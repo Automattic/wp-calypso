@@ -22,7 +22,7 @@ describe( '/sites/$siteSlug/settings/crontab', () => {
 	test( 'renders', async () => {
 		mockSite();
 
-		await renderRoute( `/sites/${ testSite.slug }/settings/crontab` );
+		renderRoute( `/sites/${ testSite.slug }/settings/crontab` );
 
 		expect( await screen.findByRole( 'heading', { name: 'Cron' } ) ).toBeVisible();
 	} );

@@ -7,7 +7,7 @@ import { __ } from '@wordpress/i18n';
 import { send } from '@wordpress/icons';
 import { IconButton } from '@wordpress/ui';
 import debugModule from 'debug';
-import { useRef, useState, useEffect, useCallback } from 'react';
+import { useRef, useState, useEffect, useLayoutEffect, useCallback } from 'react';
 import { useDispatch } from 'react-redux';
 import repliesCache from '../../panel/comment-replies-cache';
 import { reportRequestError } from '../../panel/helpers/log-error';
@@ -16,10 +16,11 @@ import { bumpStat } from '../../panel/rest-client/bump-stat';
 import { wpcom } from '../../panel/rest-client/wpcom';
 import actions from '../../panel/state/actions';
 import Suggestions from '../../panel/suggestions';
+import { getReplyAfterPaste, insertIntoTextarea } from '../../shared/paste-links';
 import { useAppContext } from '../context';
 import HotkeyContainer from './container-hotkey';
 import type { Note } from '../types';
-import type { FormEvent } from 'react';
+import type { ClipboardEvent, FormEvent } from 'react';
 
 const debug = debugModule( 'notifications:reply' );
 
@@ -63,6 +64,7 @@ const CommentReplyInput = ( { note, defaultValue }: { note: Note; defaultValue: 
 	const [ isSubmitting, setIsSubmitting ] = useState( false );
 	const isSubmittingRef = useRef( false );
 	const retryCountRef = useRef( 0 );
+	const pendingCaretRef = useRef< number | null >( null );
 
 	isSubmittingRef.current = isSubmitting;
 
@@ -146,6 +148,36 @@ const CommentReplyInput = ( { note, defaultValue }: { note: Note; defaultValue: 
 		}
 	};
 
+	const handlePaste = ( event: ClipboardEvent< HTMLTextAreaElement > ) => {
+		const reply = getReplyAfterPaste( event );
+		if ( ! reply ) {
+			return;
+		}
+
+		event.preventDefault();
+		const element = event.currentTarget;
+
+		if ( insertIntoTextarea( element, reply.pasted, reply.value ) ) {
+			handleChange( element.value );
+			return;
+		}
+
+		if ( reply.value === value ) {
+			element.setSelectionRange( reply.caret, reply.caret );
+			return;
+		}
+
+		pendingCaretRef.current = reply.caret;
+		handleChange( reply.value );
+	};
+
+	useLayoutEffect( () => {
+		if ( pendingCaretRef.current !== null ) {
+			replyInputRef.current?.setSelectionRange( pendingCaretRef.current, pendingCaretRef.current );
+			pendingCaretRef.current = null;
+		}
+	}, [ value ] );
+
 	const handleFocus = () => {
 		dispatch( actions.ui.disableKeyboardShortcuts() );
 	};
@@ -221,6 +253,7 @@ const CommentReplyInput = ( { note, defaultValue }: { note: Note; defaultValue: 
 							onFocus={ handleFocus }
 							onBlur={ handleBlur }
 							onChange={ handleChange }
+							onPaste={ handlePaste }
 						/>
 						<IconButton
 							ref={ submitButtonRef }
