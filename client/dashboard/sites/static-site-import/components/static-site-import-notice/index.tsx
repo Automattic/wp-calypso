@@ -1,177 +1,21 @@
 import { getStaticSiteImportHost } from '@automattic/api-core';
-import { sitePurchasesQuery, staticSiteImportHandoffMutation } from '@automattic/api-queries';
-import { useLocale } from '@automattic/i18n-utils';
-import { useMutation, useQuery } from '@tanstack/react-query';
 import { useSearch } from '@tanstack/react-router';
-import {
-	Button,
-	__experimentalHStack as HStack,
-	__experimentalHeading as Heading,
-	__experimentalText as Text,
-	__experimentalVStack as VStack,
-} from '@wordpress/components';
+import { __experimentalVStack as VStack } from '@wordpress/components';
 import { __, sprintf } from '@wordpress/i18n';
-import { Icon, caution } from '@wordpress/icons';
 import { addQueryArgs } from '@wordpress/url';
 import { useEffect, useRef, useState } from 'react';
-import { useAnalytics } from '../../app/analytics';
-import { useHelpCenter } from '../../app/help-center';
-import { getCurrentDashboard } from '../../app/routing';
-import { Card, CardBody } from '../../components/card';
-import Notice, { NoticeActionButton, NoticeActionLinkButton } from '../../components/notice';
-import { getAddSiteDomainUrl } from '../../utils/domain-url';
-import { redirectToDashboardLink, wpcomLink } from '../../utils/link';
-import { getPreviewPlansUrl } from '../utils/wow-funnel';
-import { withJetpackSso } from './utils';
-import type { StaticSiteImportSearch } from './types';
+import { useAnalytics } from '../../../../app/analytics';
+import { useHelpCenter } from '../../../../app/help-center';
+import { getCurrentDashboard } from '../../../../app/routing';
+import Notice, { NoticeActionButton, NoticeActionLinkButton } from '../../../../components/notice';
+import { getAddSiteDomainUrl } from '../../../../utils/domain-url';
+import { redirectToDashboardLink, wpcomLink } from '../../../../utils/link';
+import { getPreviewPlansUrl } from '../../../utils/wow-funnel';
+import { useMoveHandoff } from '../../hooks/use-move-handoff';
+import { getHandoffErrorMessage, withJetpackSso } from '../../utils';
+import type { StaticSiteImportSearch } from '../../types';
 import type { Site } from '@automattic/api-core';
 import type { StaticSiteImport } from '@automattic/api-queries';
-
-export type { StaticSiteImportSearch } from './types';
-export { StaticSiteImportFullscreenProgress as StaticSiteImportProgress } from './fullscreen-progress';
-
-/**
- * The errors wpcom returns when it refused the handoff. Our team already knows and will email the
- * customer, so asking them to try again would only be refused again.
- */
-const HANDOFF_REFUSED_CODES = [ 'migration_request_not_submitted', 'too_many_requests' ];
-
-function getHandoffErrorCode( error: unknown ) {
-	const code = ( error as { code?: unknown } | null | undefined )?.code;
-	return typeof code === 'string' ? code : undefined;
-}
-
-/** Why the handoff didn't reach our team. */
-function getHandoffErrorMessage( error: unknown ) {
-	switch ( getHandoffErrorCode( error ) ) {
-		case 'migration_request_not_submitted':
-			return __(
-				'We couldn’t submit your migration request automatically. Our team has been notified and will reach out by email.'
-			);
-		case 'too_many_requests':
-			return __(
-				'You’ve already sent us several migration requests today. Our team will follow up by email on the ones we’ve received. If you need to add details, just reply to that email.'
-			);
-		default:
-			return __( 'We couldn’t reach our team. Please try again.' );
-	}
-}
-
-/**
- * Hands the move to our migrations team: files a ticket for the Non-WP Migrations queue, which
- * emails the customer to finish the move.
- */
-function useMoveHandoff( site: Site, search: StaticSiteImportSearch ) {
-	const locale = useLocale();
-	const handoff = useMutation( staticSiteImportHandoffMutation() );
-	const requestHandoff = () =>
-		handoff.mutate( {
-			blogUrl: site.slug,
-			fromUrl: search.from ?? '',
-			locale,
-			importSessionId: search.importSessionId,
-		} );
-	// Offer the handoff only while it can still reach our team.
-	const canRequestHandoff =
-		! handoff.isSuccess &&
-		! HANDOFF_REFUSED_CODES.includes( getHandoffErrorCode( handoff.error ) ?? '' );
-	return { handoff, requestHandoff, canRequestHandoff };
-}
-
-/** Takes the place of the progress card when a move fails. */
-export function StaticSiteImportFailed( { site }: { site: Site } ) {
-	const search = useSearch( { strict: false } ) as StaticSiteImportSearch;
-	const { handoff, requestHandoff, canRequestHandoff } = useMoveHandoff( site, search );
-	const sourceHost = getStaticSiteImportHost( search.from );
-	const { data: planPurchase } = useQuery( {
-		...sitePurchasesQuery( site.ID ),
-		select: ( purchases ) => purchases.find( ( purchase ) => purchase.is_plan ),
-	} );
-	// Cancelling the plan is where the refund happens; the classic path forwards to
-	// whichever dashboard the customer uses. Without a plan there's nothing to refund.
-	const refundUrl = planPurchase
-		? wpcomLink( `/me/purchases/${ site.slug }/${ planPurchase.ID }/cancel` )
-		: undefined;
-
-	return (
-		<Card>
-			<CardBody>
-				<VStack spacing={ 6 }>
-					<HStack justify="flex-start" spacing={ 2 }>
-						<Icon
-							icon={ caution }
-							size={ 24 }
-							style={ { color: 'var(--dashboard__foreground-color-error)' } }
-						/>
-						<Heading level={ 2 } size={ 20 } weight={ 600 }>
-							{ __( 'Your move stopped' ) }
-						</Heading>
-					</HStack>
-					<Text>
-						{ sourceHost
-							? sprintf(
-									/* translators: %s: the address of the site being moved, e.g. example.com. */
-									__( 'Nothing is lost, and %s is still online.' ),
-									sourceHost
-								)
-							: __( 'Nothing is lost, and your current site is still online.' ) }
-					</Text>
-					{ handoff.isError && (
-						<Notice variant="error">{ getHandoffErrorMessage( handoff.error ) }</Notice>
-					) }
-					{ handoff.isSuccess ? (
-						<Notice variant="success" title={ __( 'Our team has your move' ) }>
-							{ __( 'We’ll email you to finish moving your site.' ) }
-						</Notice>
-					) : (
-						<HStack justify="flex-start" spacing={ 4 } wrap>
-							{ canRequestHandoff && (
-								<Button
-									__next40pxDefaultSize
-									variant="primary"
-									isBusy={ handoff.isPending }
-									disabled={ handoff.isPending }
-									onClick={ requestHandoff }
-								>
-									{ __( 'Let our team move it' ) }
-								</Button>
-							) }
-							{ refundUrl && (
-								<Button variant="link" href={ refundUrl }>
-									{ __( 'Get a refund' ) }
-								</Button>
-							) }
-						</HStack>
-					) }
-				</VStack>
-			</CardBody>
-		</Card>
-	);
-}
-
-/**
- * Open a preview site once its move finishes while the customer watches it here. Only after the
- * move was seen in progress, so coming back to a finished preview's Overview stays on it.
- * @param siteImport The site's import, from useStaticSiteImport().
- * @returns Whether the preview is about to open, so the progress can stay up until it does
- *          rather than the Overview showing for a moment first.
- */
-export function useOpenPreviewWhenReady( siteImport: StaticSiteImport | null ) {
-	const [ hasSeenMoving, setHasSeenMoving ] = useState( false );
-	const status = siteImport?.status;
-	const previewUrl = siteImport?.previewUrl;
-	if ( status === 'moving' && ! hasSeenMoving ) {
-		setHasSeenMoving( true );
-	}
-	const isFinishedHere = hasSeenMoving && status === 'finished';
-	const willOpen = isFinishedHere && ( Boolean( previewUrl ) || !! siteImport?.isLookingUpPreview );
-	useEffect( () => {
-		if ( isFinishedHere && previewUrl ) {
-			window.location.assign( previewUrl );
-		}
-	}, [ isFinishedHere, previewUrl ] );
-	return willOpen;
-}
 
 /**
  * What the ready notice says about the moved site: live, or kept hidden until its owner launches it.
