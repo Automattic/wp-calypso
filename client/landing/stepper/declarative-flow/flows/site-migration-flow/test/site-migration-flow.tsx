@@ -1098,6 +1098,7 @@ describe( 'Site Migration Flow', () => {
 						platform: 'wordpress',
 						how: 'difm',
 						action: 'migrate',
+						importSessionId: 'abc123',
 					},
 				} );
 
@@ -1107,6 +1108,8 @@ describe( 'Site Migration Flow', () => {
 						siteId: 123,
 						siteSlug: 'example.wordpress.com',
 						from: 'https://site-to-be-migrated.com',
+						// A new destination starts a new import.
+						importSessionId: '',
 					},
 				} );
 			} );
@@ -1515,6 +1518,25 @@ describe( 'Site Migration Flow', () => {
 				} );
 			} );
 
+			it.each( [ 'wordpress', 'wix' ] )(
+				'drops an import started for another address (%s)',
+				( platform ) => {
+					vi.spyOn( config, 'isEnabled' ).mockImplementation(
+						( flag ) => flag === 'migration/non-wordpress-source'
+					);
+					const from = 'https://other-source.example.com';
+					const destination = runNavigation( {
+						from: STEPS.SITE_MIGRATION_IDENTIFY,
+						query: { importSessionId: 'abc123' },
+						dependencies: { action: 'continue', from, platform, staticSiteImportable: true },
+					} );
+					expect( destination ).toMatchDestination( {
+						step: STEPS.SITE_MIGRATION_CHECK,
+						query: { from, platform, importSessionId: '' },
+					} );
+				}
+			);
+
 			describe( 'signed out', () => {
 				it( 'defers the destination to PICK_SITE, as the account’s sites are unknown', () => {
 					vi.mocked( isUserLoggedIn ).mockReturnValue( false );
@@ -1844,13 +1866,13 @@ describe( 'Site Migration Flow', () => {
 				source: 'sites-dashboard',
 				flags: 'migration/non-wordpress-source',
 			};
-			let recoveryClient: QueryClient;
+			let queryClient: QueryClient;
 			beforeEach( () => {
 				vi.spyOn( config, 'isEnabled' ).mockReturnValue( false );
-				recoveryClient = new QueryClient();
-				vi.mocked( useQueryClient ).mockReturnValue( recoveryClient );
+				queryClient = new QueryClient();
+				vi.mocked( useQueryClient ).mockReturnValue( queryClient );
 				vi.mocked( useFlowState().get ).mockImplementation(
-					( key ) => recoveryClient.getQueryData( useFlowState().queryKey )?.[ key ]
+					( key ) => queryClient.getQueryData( useFlowState().queryKey )?.[ key ]
 				);
 
 				vi.mocked( goToCheckout ).mockClear();
@@ -2125,7 +2147,7 @@ describe( 'Site Migration Flow', () => {
 				expect( goToCheckout ).not.toHaveBeenCalled();
 			} );
 
-			it( 'does not configure a destination that is also the source', () => {
+			it( 'doesn’t commit to a destination that is also the source', () => {
 				const destination = { siteId: 123, siteSlug: 'example.wordpress.com' };
 				vi.spyOn( siteData, 'useSiteData' ).mockReturnValue( {
 					...destination,
@@ -2140,7 +2162,7 @@ describe( 'Site Migration Flow', () => {
 					dependencies: { ...context, action: 'continue' },
 				} );
 				expect( result.step ).not.toBe( STEPS.SITE_MIGRATION_PREPARE.slug );
-				expect( window.location.assign ).not.toHaveBeenCalled();
+				expect( storedMoveIntent() ).toBeNull();
 				expect( goToCheckout ).not.toHaveBeenCalled();
 			} );
 
@@ -2225,17 +2247,29 @@ describe( 'Site Migration Flow', () => {
 				expect( window.location.assign ).not.toHaveBeenCalled();
 			} );
 
+			it( 'drops an import started for another destination', () => {
+				const result = runNavigation( {
+					from: STEPS.PICK_SITE,
+					query: { ...context, importSessionId: 'abc123' },
+					dependencies: { action: 'select-site', site: { ID: 123, slug: 'example.wordpress.com' } },
+				} );
+				expect( result ).toMatchDestination( {
+					step: STEPS.SITE_MIGRATION_CHECK,
+					query: { siteId: 123, siteSlug: 'example.wordpress.com', importSessionId: '' },
+				} );
+			} );
+
 			describe( 'saved source address', () => {
 				const savedAddress = 'source.wordpress.com';
 				const destination = { siteId: 123, siteSlug: 'example.wordpress.com' };
 				const renderIdentify = ( query: URLSearchParams ) =>
 					renderStep( <SiteMigrationIdentify { ...mockStepProps() } />, {
 						initialEntry: `/site-migration/site-migration-identify?${ query }`,
-						queryClient: recoveryClient,
+						queryClient: queryClient,
 					} );
 
 				beforeEach( () => {
-					recoveryClient.setQueryData( useFlowState().queryKey, {
+					queryClient.setQueryData( useFlowState().queryKey, {
 						migrationSourceUrl: savedAddress,
 					} );
 				} );

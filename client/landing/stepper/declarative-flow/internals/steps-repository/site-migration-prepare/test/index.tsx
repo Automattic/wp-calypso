@@ -10,6 +10,7 @@ import { recordSignupComplete } from 'calypso/lib/analytics/signup';
 import wpcom from 'calypso/lib/wp';
 import {
 	clearSignupCompleteFlowName,
+	clearSignupDestinationCookie,
 	getSignupCompleteFlowName,
 } from 'calypso/signup/storageUtils';
 import SiteMigrationPrepare from '..';
@@ -80,6 +81,7 @@ describe( 'SiteMigrationPrepare', () => {
 		await waitFor( () => expect( submit ).toHaveBeenCalledWith( continued ) );
 		expect( wpcom.req.post ).toHaveBeenCalledWith( configureRequest );
 		expect( clearSignupCompleteFlowName ).toHaveBeenCalled();
+		expect( clearSignupDestinationCookie ).toHaveBeenCalled();
 		expect( recordSignupComplete ).toHaveBeenCalledWith(
 			expect.objectContaining( {
 				flow,
@@ -107,6 +109,8 @@ describe( 'SiteMigrationPrepare', () => {
 			expect( wpcom.req.post ).toHaveBeenCalledWith( configureRequest );
 			expect( wpcom.req.post ).toHaveBeenCalledTimes( 1 );
 			expect( recordSignupComplete ).not.toHaveBeenCalled();
+			// Checkout's markers route later purchases, so its return clears them.
+			expect( clearSignupDestinationCookie ).toHaveBeenCalledTimes( checkoutFlow ? 1 : 0 );
 		}
 	);
 

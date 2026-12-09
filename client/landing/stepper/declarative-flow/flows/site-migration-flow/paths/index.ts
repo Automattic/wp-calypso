@@ -86,6 +86,8 @@ export const siteCheckPath = buildPathHelper<
 			isWpcom?: boolean;
 			siteId?: number;
 			siteSlug?: string;
+			/** An import SSI started for a source and destination; blank once either changes. */
+			importSessionId?: '';
 		};
 	},
 	typeof STEPS.SITE_MIGRATION_CHECK.slug

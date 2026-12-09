@@ -329,30 +329,21 @@ const siteMigration: FlowV2< typeof initialize > = {
 				},
 				dashboardLink( `/sites/${ destinationSlug }/migration-overview` )
 			);
-		// The prepare step's URL, which checkout returns to with the same query.
-		const prepareUrl = ( destinationId: number, destinationSlug: string, from: string ) =>
-			addQueryArgs(
-				{
-					...Object.fromEntries( urlQueryParams ),
-					from,
-					siteId: destinationId,
-					siteSlug: destinationSlug,
-				},
-				`/setup/${ flowPath }/${ STEPS.SITE_MIGRATION_PREPARE.slug }`
-			);
 		const showWordpressDestination = (
 			destinationId: number,
 			destinationSlug: string,
 			from: string
 		) => {
 			if ( currentStep !== STEPS.SITE_MIGRATION_CHECK.slug ) {
-				// The picker is a detour from the site checks, so it doesn't stay in history.
+				// The picker is a detour from the site checks, so it doesn't stay in history. A new
+				// destination starts a new import.
 				return navigate(
 					paths.siteCheckPath( {
 						from,
 						siteId: destinationId,
 						siteSlug: destinationSlug,
 						isWpcom: false,
+						importSessionId: '',
 					} ),
 					undefined,
 					currentStep === STEPS.PICK_SITE.slug
@@ -478,13 +469,19 @@ const siteMigration: FlowV2< typeof initialize > = {
 						is_english_locale: locale === 'en',
 					} );
 
-					// WordPress and static sources go on to the confirmation.
+					// WordPress and static sources go on to the confirmation. A new address starts a new import.
 					if (
 						platform === 'wordpress' ||
 						( staticSiteImportable && canUseStaticSiteImport( platform, from ) )
 					) {
 						return navigate(
-							paths.siteCheckPath( { from, platform, host: host ?? '', isWpcom: !! isWpcom } )
+							paths.siteCheckPath( {
+								from,
+								platform,
+								host: host ?? '',
+								isWpcom: !! isWpcom,
+								importSessionId: '',
+							} )
 						);
 					}
 
@@ -614,7 +611,8 @@ const siteMigration: FlowV2< typeof initialize > = {
 				}
 
 				case STEPS.UNIFIED_PLANS.slug: {
-					if ( ! flowContext.isSelfHostedMigration ) {
+					const { from } = flowContext;
+					if ( ! flowContext.isSelfHostedMigration || ! from ) {
 						return navigate( STEPS.SITE_MIGRATION_IDENTIFY.slug );
 					}
 					const planCartItem = providedDependencies?.cartItems?.[ 0 ];
@@ -622,17 +620,16 @@ const siteMigration: FlowV2< typeof initialize > = {
 						return;
 					}
 					if ( hasSite( siteId, siteSlug ) ) {
-						markMoveIntent( {
-							flow: SITE_MIGRATION_FLOW,
-							from: flowContext.from!,
-							destination: siteId,
-						} );
+						markMoveIntent( { flow: SITE_MIGRATION_FLOW, from, destination: siteId } );
 						return goToCheckout( {
 							flowName: flowPath,
 							stepName: STEPS.UNIFIED_PLANS.slug,
 							siteSlug,
 							plan: planCartItem.product_slug,
-							destination: prepareUrl( siteId, siteSlug, flowContext.from! ),
+							destination: addQueryArgs(
+								{ ...Object.fromEntries( urlQueryParams ), siteId, siteSlug },
+								`/setup/${ flowPath }/${ STEPS.SITE_MIGRATION_PREPARE.slug }`
+							),
 							cancelDestination: addQueryArgs(
 								Object.fromEntries( urlQueryParams ),
 								`/setup/${ flowPath }/${ STEPS.UNIFIED_PLANS.slug }`
@@ -644,11 +641,7 @@ const siteMigration: FlowV2< typeof initialize > = {
 					const flowQuery = Object.fromEntries( urlQueryParams );
 					delete flowQuery.siteId;
 					delete flowQuery.siteSlug;
-					markMoveIntent( {
-						flow: SITE_MIGRATION_FLOW,
-						from: flowContext.from!,
-						destination: 'new',
-					} );
+					markMoveIntent( { flow: SITE_MIGRATION_FLOW, from, destination: 'new' } );
 					return goToUnifiedCheckout( {
 						flowName: flowPath,
 						plan: planCartItem.product_slug,
@@ -806,7 +799,13 @@ const siteMigration: FlowV2< typeof initialize > = {
 					}
 
 					return replace(
-						paths.siteCheckPath( { from: flowContext.from, siteId, siteSlug, isWpcom: false } )
+						paths.siteCheckPath( {
+							from: flowContext.from,
+							siteId,
+							siteSlug,
+							isWpcom: false,
+							importSessionId: '',
+						} )
 					);
 				}
 

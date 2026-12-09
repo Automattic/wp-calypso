@@ -40,27 +40,24 @@ const SiteMigrationPrepare: StepType< {
 	const { setShowHelpCenter } = useDispatch( HELP_CENTER_STORE );
 	const query = useQuery();
 	const siteId = Number( query.get( 'siteId' ) );
-	const from = query.get( 'from' );
 	const { data: site, isError } = useSiteQuery( siteId || undefined );
 	const siteSlug = site?.slug;
 	const userId = useSelector( getCurrentUserId );
 	const hasStarted = useRef( false );
-	const { mutate: configure, error: configureError } = useMutation(
-		siteWordPressMigrationConfigureMutation( siteId )
-	);
+	const {
+		mutate: configure,
+		error: configureError,
+		variables: lastAttempt,
+	} = useMutation( siteWordPressMigrationConfigureMutation( siteId ) );
 
-	const runConfigure = ( slug: string ) =>
-		configure(
-			{ source_url: from! },
-			{
-				onSuccess: () => navigation.submit?.( { action: 'continue', siteSlug: slug } ),
-				onError: ( error ) => {
-					if ( isConflict( error ) ) {
-						navigation.submit?.( { action: 'continue', siteSlug: slug } );
-					}
-				},
+	// Leaving the step is the same whether it's set up, or already running or with our team.
+	const leaveTo = ( slug: string ) => ( {
+		onSettled: ( _data: unknown, error: unknown ) => {
+			if ( ! error || isConflict( error ) ) {
+				navigation.submit?.( { action: 'continue', siteSlug: slug } );
 			}
-		);
+		},
+	} );
 
 	const start = useEffectEvent( async ( slug: string ) => {
 		const intent = consumeMoveIntent( SITE_MIGRATION_FLOW, query );
@@ -107,7 +104,7 @@ const SiteMigrationPrepare: StepType< {
 				),
 			] );
 		}
-		runConfigure( slug );
+		configure( { source_url: intent.from }, leaveTo( slug ) );
 	} );
 
 	useEffect( () => {
@@ -123,7 +120,7 @@ const SiteMigrationPrepare: StepType< {
 		}
 	}, [ siteId, isError, siteSlug, navigation ] );
 
-	if ( configureError && ! isConflict( configureError ) && siteSlug ) {
+	if ( configureError && ! isConflict( configureError ) && lastAttempt && siteSlug ) {
 		return (
 			<>
 				<DocumentHead title={ __( 'We couldn’t prepare your site' ) } />
@@ -137,7 +134,7 @@ const SiteMigrationPrepare: StepType< {
 						/>
 					}
 				>
-					<Step.PrimaryButton onClick={ () => runConfigure( siteSlug ) }>
+					<Step.PrimaryButton onClick={ () => configure( lastAttempt, leaveTo( siteSlug ) ) }>
 						{ __( 'Try again' ) }
 					</Step.PrimaryButton>
 					<Step.SecondaryButton onClick={ () => setShowHelpCenter( true ) }>

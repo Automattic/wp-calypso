@@ -18,9 +18,9 @@ Non-WordPress sources use the existing importer and static-site import routes. B
 
 ## Handoff
 
-- Static source (identified as `static_site_importable`): confirm → the `static-site-import` flow's plans step, with the destination when there is one.
-  Every WordPress destination goes through one prepare step (`site-migration-prepare`), which configures the migration and opens the site's migration page:
+Every WordPress destination goes through one prepare step (`site-migration-prepare`), which configures the migration and opens the site's migration page:
 
+- Static source (identified as `static_site_importable`): confirm → the `static-site-import` flow's plans step, with the destination when there is one.
 - New destination: choose a plan → unified checkout, which creates the site → prepare → site migration page.
 - Eligible existing destination: confirm replacement → prepare → site migration page.
 - Existing destination needing an upgrade: choose a plan → checkout → prepare → site migration page.
@@ -35,7 +35,7 @@ Checkout for an existing destination returns to the prepare step, and cancelling
 2. Enter a WordPress source. Verify the loading, unreachable, HTTP, and already-on-WordPress.com states as appropriate.
 3. Without a destination, **Continue** opens plans; select a plan to create a site. To use an existing site instead, use **Change** on the destination. It's hidden for an account with no sites.
 4. Verify the confirm screen: the source (black WordPress logo, "On its current host") over **A new WordPress.com site**, with **Use existing site** only when signed in with sites to pick; with a picked destination, its address ("Your existing WordPress.com site") and **Change** link. The panel shows the source alone (new site) or the source over the destination it replaces. **Replace and continue** configures an eligible destination and opens plans for an ineligible one. **Use existing site** and **Change** open the picker, whose **create a new one** returns to the confirm screen for a new site. The source gets a **Change** link back to address entry only with a problem to fix (unreachable, not WordPress, same site).
-5. In a test account, continue and verify one configure request containing only the source URL, followed by checkout or the destination's migration page. Do not use a destination with an active migration: configure resets migration state.
+5. In a test account, after **Replace and continue** or checkout, verify one configure request containing only the source URL, then the destination's migration page. Do not use a destination with an active migration: configure resets migration state.
 6. Verify a configure failure shows **Try again** on the prepare step, which retries it, and that opening or refreshing results/plans does not configure. For a Free destination, verify nothing is configured until checkout completes: abandoning checkout leaves the site untouched.
 7. Cancel checkout for an existing Free destination and verify plans retains it; cancelling unified checkout for a new site returns to plans with no site created. Verify Back from the confirm screen after picking a site skips the picker, returning to the confirm screen as it was and then to address entry.
 8. Verify non-WordPress sources retain their existing routes. Open `/setup/site-migration/site-migration-instructions?siteSlug=<site>&siteId=<id>` and verify it lands on identify with the query string kept.

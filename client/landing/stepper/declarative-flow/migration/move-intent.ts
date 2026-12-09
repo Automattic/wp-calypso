@@ -20,8 +20,9 @@ type MoveIntent = {
 	destination: number | 'new';
 };
 
-export type ConsumedMoveIntent = {
-	siteId: number;
+type ConsumedMoveIntent = {
+	/** The source, as the URL gives it. */
+	from: string;
 	/** Checkout created the destination for this move. */
 	isNewSite: boolean;
 };
@@ -52,7 +53,7 @@ const takeMoveIntent = (): Partial< MoveIntent > | null => {
 
 /**
  * Whether this tab is back from this flow's checkout. Checkout reads the markers it was sent with
- * to route later purchases, so they're cleared here either way.
+ * to route later purchases, so they're cleared on this flow's return whether or not an intent matches.
  */
 const takeCheckoutReturn = ( flow: string ) => {
 	const isCheckoutReturn = getSignupCompleteFlowName() === flow;
@@ -83,10 +84,10 @@ export const consumeMoveIntent = (
 		return null;
 	}
 	if ( intent.destination === siteId ) {
-		return { siteId, isNewSite: false };
+		return { from, isNewSite: false };
 	}
 	if ( intent.destination === 'new' && isCheckoutReturn ) {
-		return { siteId, isNewSite: true };
+		return { from, isNewSite: true };
 	}
 	return null;
 };

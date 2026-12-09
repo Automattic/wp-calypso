@@ -28,7 +28,10 @@ describe( 'move intent', () => {
 	it( 'covers the destination it was marked for, once', () => {
 		markMoveIntent( { flow, from: 'example.com/', destination: 123 } );
 		const url = query( { from: 'https://example.com', siteId: '123' } );
-		expect( consumeMoveIntent( flow, url ) ).toEqual( { siteId: 123, isNewSite: false } );
+		expect( consumeMoveIntent( flow, url ) ).toEqual( {
+			from: 'https://example.com',
+			isNewSite: false,
+		} );
 		expect( consumeMoveIntent( flow, url ) ).toBeNull();
 	} );
 
@@ -57,7 +60,7 @@ describe( 'move intent', () => {
 		markMoveIntent( { flow, from: 'https://example.com', destination: 'new' } );
 		expect(
 			consumeMoveIntent( flow, query( { from: 'https://example.com', siteId: '456' } ) )
-		).toEqual( { siteId: 456, isNewSite: true } );
+		).toEqual( { from: 'https://example.com', isNewSite: true } );
 		expect( clearSignupCompleteFlowName ).toHaveBeenCalled();
 		expect( clearSignupDestinationCookie ).toHaveBeenCalled();
 	} );
