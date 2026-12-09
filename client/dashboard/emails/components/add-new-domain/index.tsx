@@ -9,7 +9,8 @@ import { __ } from '@wordpress/i18n';
 import { Icon, plus } from '@wordpress/icons';
 import { useAnalytics } from '../../../app/analytics';
 import { domainsIndexRoute } from '../../../app/router/domains';
-import './style.css';
+
+import './style.scss';
 
 export type AddNewDomainOrigin = 'choose-domain' | 'add-forwarder' | 'emails';
 

@@ -40,8 +40,8 @@ import { isEnabled } from '@automattic/calypso-config';
 import { localizeUrl } from '@automattic/i18n-utils';
 import { createRoute, createLazyRoute, notFound, Outlet } from '@tanstack/react-router';
 import { __, _x } from '@wordpress/i18n';
-import { getAppSetupTitle, getSMSSetupTitle } from '../../account/two-step-auth/title';
-import { getMonetizeSubscriptionsPageTitle } from '../../billing/memberships/title';
+import { getAppSetupTitle, getSMSSetupTitle } from '../../account/two-step-auth/utils/setup-titles';
+import { getMonetizeSubscriptionsPageTitle } from '../../billing/memberships/utils';
 import {
 	SITE_ACTION_TITLES,
 	getEligiblePurchases,

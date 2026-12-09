@@ -6,6 +6,7 @@
 - `app-dotcom/`, `app-a4a/`: each app's config and the parts of the shell that differ between apps, so shared code reads a config property instead of checking which app it's in.
 - `sites/`, `domains/`, `emails/`, `account/`, `billing/`, `plugins/`, `agency/`, `agency-client/`: areas.
 - `components/`, `hooks/`, `utils/`, `types/`, `images/`: code shared across areas.
+- `docs/`, `eslint-rules/`, `test-utils.tsx`, `section.ts` and the config files: the Dashboard's docs, its lint rules, its test helpers, and constants Calypso's server reads.
 
 `agency/` and `agency-client/` predate this layout. Don't copy them.
 
@@ -16,7 +17,7 @@ Dotcom's screens live in `app-dotcom/routes/`, in folders that follow the URL, w
 - `index.tsx`: the screen
 - `layout.tsx`, `error.tsx`: the route's layout and error components, when it has them
 - `style.scss`: the screen's stylesheet, when only that screen uses it
-- `test/`: `index.test.tsx` for the screen and `routes.test.ts` for the route's wiring
+- `test/`: `index.test.tsx` for the screen, `layout.test.tsx` for the layout and `routes.test.ts` for the route's wiring
 - the folders of the URLs below it
 
 Everything else a screen uses lives in an area.
@@ -28,15 +29,22 @@ Areas hold the building blocks screens are made of: one folder per feature, name
 ```text
 <area>/
 ├── <feature>/
-│   ├── components/<component>/   index.tsx, style.scss, test/ and single-file helpers
+│   ├── components/<component>/   index.tsx, style.scss, test/, helper subcomponents and other single-file helpers, images included
 │   ├── hooks/                    one file per hook
-│   ├── dataviews/                one file per DataViews config, named for the list when there's more than one
+│   ├── dataviews/                one file per DataViews or DataForm config, named for the list or form when there's more than one
 │   ├── utils.ts or utils/        one file per topic in utils/, not both
+│   ├── images/                   images that a screen or more than one component shows
+│   ├── test/                     tests of the feature's own files, such as utils.ts
 │   └── types.ts, constants.ts
-└── components/, hooks/, …        what the area's features share, in the same layout
+├── components/, hooks/, …        what the area's features share, in the same layout
+└── variables.scss                Sass values that stylesheets in more than one feature share
 ```
 
 A feature has only the parts it needs, and no other folders.
+
+A component that renders no markup of its own uses `index.ts` instead of `index.tsx`.
+
+A helper subcomponent that needs styles imports its own stylesheet, named after it: `<subcomponent>.tsx` imports `<subcomponent>.scss`.
 
 A concept that's only one component goes in the area's `components/` until it grows.
 

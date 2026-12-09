@@ -297,6 +297,18 @@ describe( 'desktopLoginFinalize', () => {
 		expect( props.error ).toBeTruthy();
 	} );
 
+	it( 'leaves the stored state for the browser when rendering on the server', () => {
+		storeDesktopLoginState( state );
+		const context = { hash: {}, isServerSide: true };
+		const next = vi.fn();
+
+		desktopLoginFinalize( context, next );
+
+		expect( next ).toHaveBeenCalled();
+		expect( context.primary ).toBeUndefined();
+		expect( finalize( { access_token: 'token', state } ).accessToken ).toBe( 'token' );
+	} );
+
 	it( 'passes an error returned by the authorization on', () => {
 		storeDesktopLoginState( state );
 

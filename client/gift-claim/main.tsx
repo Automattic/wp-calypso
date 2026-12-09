@@ -30,16 +30,14 @@ function GiftClaimNotFound() {
 	const translate = useTranslate();
 
 	return (
-		<div className="gift-claim__content">
-			<VStack spacing={ 5 } alignment="topLeft">
-				<Heading className="wp-brand-font" level={ 1 } size={ 40 } weight={ 400 }>
-					{ translate( 'We couldn’t find this gift.' ) }
-				</Heading>
-				<Text as="p" size={ 18 }>
-					{ translate( 'The link may be incomplete. Try opening it again from your gift email.' ) }
-				</Text>
-			</VStack>
-		</div>
+		<VStack className="gift-claim__status" spacing={ 5 } alignment="center">
+			<Heading className="wp-brand-font" level={ 1 } size={ 40 } weight={ 400 } align="center">
+				{ translate( 'We couldn’t find this gift.' ) }
+			</Heading>
+			<Text as="p" size={ 18 } align="center">
+				{ translate( 'The link may be incomplete. Try opening it again from your gift email.' ) }
+			</Text>
+		</VStack>
 	);
 }
 
@@ -49,7 +47,7 @@ function GiftClaimClaimed( { gift, loginUrl }: { gift: WpcomGiftClaim; loginUrl:
 	const args = { productName: gift.product_name, buyerName: gift.buyer_name };
 
 	return (
-		<VStack className="gift-claim__claimed" spacing={ 8 } alignment="center">
+		<VStack className="gift-claim__status" spacing={ 8 } alignment="center">
 			<VStack spacing={ 5 } alignment="center">
 				<span className="gift-claim__claimed-icon">
 					<Icon icon={ check } />

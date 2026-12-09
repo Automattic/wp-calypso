@@ -5,7 +5,7 @@ import { CollapsibleCard } from '../../../../components/collapsible-card';
 import { IconList } from '../../../../components/icon-list';
 import { SectionHeader } from '../../../../components/section-header';
 
-import '../../style.scss';
+import './style.scss';
 
 interface DomainConnectionNextStep {
 	id: string;

@@ -10,6 +10,8 @@ import creditCardVisaImage from './images/cc-visa.svg';
 import payPalImage from './images/paypal.svg';
 import upiImage from './images/upi.svg';
 
+import './style.scss';
+
 export type PaymentMethodType =
 	| 'amex'
 	| 'cb'

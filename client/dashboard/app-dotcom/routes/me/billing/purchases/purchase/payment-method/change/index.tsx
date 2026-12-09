@@ -23,8 +23,6 @@ import { useCreateAssignablePaymentMethods } from '../../../../../../../../billi
 import { PageHeader } from '../../../../../../../../components/page-header';
 import PageLayout from '../../../../../../../../components/page-layout';
 
-import '../../../../../../../../billing/style.scss';
-
 function ChangePaymentMethod() {
 	const { purchaseId } = changePaymentMethodRoute.useParams();
 	const { redirect_to } = changePaymentMethodRoute.useSearch();

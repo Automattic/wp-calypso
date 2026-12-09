@@ -11,7 +11,6 @@ import { __ } from '@wordpress/i18n';
 import { addQueryArgs } from '@wordpress/url';
 import { useState } from 'react';
 import { getCurrentDashboard } from '../../../../app/routing';
-import { SectionHeader } from '../../../../components/section-header';
 import SummaryButton from '../../../../components/summary-button';
 import { SummaryButtonList } from '../../../../components/summary-button-list';
 import { redirectToDashboardLink, wpcomLink } from '../../../../utils/link';
@@ -26,8 +25,7 @@ import { shouldShowTransferInAction } from '../../../utils/domain-actions';
 import { useTrackOverviewItem } from '../../hooks/use-track-overview-item';
 import DomainEmailsSettingsSummary from '../domain-emails-summary';
 import DomainSiteSettingsSummary from '../domain-site-summary';
-
-import '../../style.scss';
+import { OverviewSectionHeader } from '../overview-section-header';
 
 function getStorageKey( domainName: string ) {
 	return `dashboard-domain-overview-show-advanced:${ domainName }`;
@@ -205,10 +203,8 @@ export default function DomainOverviewSettings( {
 
 	return (
 		<VStack spacing={ 3 }>
-			<SectionHeader
+			<OverviewSectionHeader
 				title={ __( 'Settings' ) }
-				level={ 3 }
-				className="domain-overview-section-header"
 				actions={
 					advancedButtonListItems.length > 0 && (
 						<Button

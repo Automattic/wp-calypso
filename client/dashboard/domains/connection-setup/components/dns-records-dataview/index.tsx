@@ -12,7 +12,7 @@ import { DataViewsCard } from '../../../../components/dataviews';
 import { useDnsRecordNames } from '../../hooks/use-dns-record-names';
 import { matchCurrentToTargetValues } from '../../utils/match-records';
 
-import '../dns-records-table/style.scss';
+import './style.scss';
 
 const baseSuggestedView: Pick< ViewTable, 'type' | 'page' | 'perPage' > = {
 	type: 'table',
@@ -173,7 +173,7 @@ export default function DNSRecordsDataView( {
 	);
 
 	return (
-		<DataViewsCard className="dns-records-table">
+		<DataViewsCard className="dns-records-dataview">
 			<DataViews< DNSRecord >
 				data={ records }
 				fields={ fields }

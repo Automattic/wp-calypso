@@ -16,11 +16,13 @@ import { Card, CardBody } from '../../../../components/card';
 import InlineSupportLink from '../../../../components/inline-support-link';
 import Notice from '../../../../components/notice';
 import RouterLinkSummaryButton from '../../../../components/router-link-summary-button';
-import { isMappingVerificationSuccess } from '../../utils';
+import { isMappingVerificationSuccess } from '../../utils/mapping-verification';
 import DnsRecordsTable from '../dns-records-table';
 import DomainPropagationStatus from '../domain-propagation-status';
 import VerificationInProgressNextSteps from '../verification-in-progress-next-steps';
 import type { DomainMappingSetupInfo, DomainMappingStatus } from '@automattic/api-core';
+
+import './style.scss';
 
 type DomainConnectionStatus = 'connected' | 'verifying';
 

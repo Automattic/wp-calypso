@@ -13,7 +13,7 @@ import { createElement } from 'react';
 import { vi } from 'vitest';
 import BackupsListPage from '..';
 import { siteBackupsRoute } from '../../../../../../app/router/sites';
-import { buildRealRoutes, renderAtPath } from '../../../../../../sites/backups/test/render-at-path';
+import { buildRealRoutes, renderAtPath } from '../../../../../../app/router/test/render-at-path';
 import type { ActivityLogEntry, Site } from '@automattic/api-core';
 
 const API_BASE = 'https://public-api.wordpress.com';

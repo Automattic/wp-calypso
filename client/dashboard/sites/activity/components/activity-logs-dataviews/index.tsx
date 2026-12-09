@@ -225,7 +225,7 @@ function SiteActivityLogsDataViews( {
 
 	if ( isLoadingActivityLogQuery || isLoadingGroupCountsQuery ) {
 		return (
-			<div className="site-logs-loading">
+			<div className="activity-logs-loading">
 				<Spinner />
 			</div>
 		);

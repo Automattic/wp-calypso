@@ -1,5 +1,6 @@
 import { Metrics } from '@automattic/api-core';
 import { __ } from '@wordpress/i18n';
+import type { SitePerformanceFrontendSearch } from './types';
 import type { SitePerformanceReport } from '@automattic/api-core';
 
 export type Valuation = 'good' | 'needsImprovement' | 'bad';
@@ -186,3 +187,13 @@ export const getAvailableMetrics = ( report: SitePerformanceReport ): Metrics[] 
 		shouldDisplayMetric( key, report )
 	);
 };
+
+export function validatePerformanceFrontendSearch(
+	search: Record< string, unknown >
+): SitePerformanceFrontendSearch {
+	const pageId = Number( search.page_id );
+	return {
+		page_id: Number.isInteger( pageId ) && pageId >= 0 ? pageId : undefined,
+		url: typeof search.url === 'string' ? search.url : undefined,
+	};
+}
