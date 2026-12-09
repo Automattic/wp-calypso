@@ -15,19 +15,20 @@ describe( 'offers prototype store', () => {
 		resetOffersPrototypeStoreForTests();
 	} );
 
-	test( 'starts as a brand-new visitor with every surface on', () => {
+	test( 'starts as a brand-new visitor with every surface on but the splash', () => {
 		const state = getOffersPrototypeState();
 		expect( state.surfaces ).toEqual( {
 			home: true,
 			offersPage: true,
 			notification: true,
-			splash: true,
+			splash: false,
 		} );
 		expect( state.splashSeen ).toBe( false );
 		expect( state.notificationSeen ).toBe( false );
 	} );
 
 	test( 'picking an offer by hand takes over and shows the splash again with it', () => {
+		offersPrototypeActions.setSurface( 'splash', true );
 		offersPrototypeActions.replaySplash();
 		offersPrototypeActions.closeDialog();
 		expect( getOffersPrototypeState().splashSeen ).toBe( true );

@@ -25,6 +25,7 @@ describe( 'offer surfaces', () => {
 	} );
 
 	test( 'does not repeat the splash offer on Home, while it is open or after it closes', () => {
+		offersPrototypeActions.setSurface( 'splash', true );
 		const { unmount } = render( <OfferBanner /> );
 		expect( screen.queryByRole( 'region' ) ).not.toBeInTheDocument();
 		unmount();
@@ -61,6 +62,7 @@ describe( 'offer surfaces', () => {
 	} );
 
 	test( 'opens the splash on a first visit and not after it has been seen', () => {
+		offersPrototypeActions.setSurface( 'splash', true );
 		const { unmount } = render( <OfferDialog /> );
 		expect( screen.getByRole( 'dialog' ) ).toBeInTheDocument();
 		unmount();

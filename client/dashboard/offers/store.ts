@@ -8,12 +8,12 @@ import type { BannerMode, OfferDialogSource, OfferSurface, OffersPrototypeState 
  * server.
  */
 
-const STORAGE_KEY = 'msd_offers_prototype_v2';
+const STORAGE_KEY = 'msd_offers_prototype_v3';
 const HOUR_MS = 60 * 60 * 1000;
 
 export function createInitialState( now = Date.now() ): OffersPrototypeState {
 	return {
-		surfaces: { home: true, offersPage: true, notification: true, splash: true },
+		surfaces: { home: true, offersPage: true, notification: true, splash: false },
 		featuredOfferId: DEFAULT_FEATURED_OFFER_ID,
 		deadlines: Object.fromEntries(
 			getOffers().map( ( offer ) => [ offer.id, now + offer.durationHours * HOUR_MS ] )
