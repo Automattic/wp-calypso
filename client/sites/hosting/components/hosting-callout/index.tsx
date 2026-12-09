@@ -1,4 +1,4 @@
-import { Site } from '@automattic/api-core';
+import { DotcomFeatures, Site } from '@automattic/api-core';
 import { siteLatestAtomicTransferQuery, siteByIdQuery } from '@automattic/api-queries';
 import page from '@automattic/calypso-router';
 import { useQuery } from '@tanstack/react-query';
@@ -125,7 +125,7 @@ export function HostingUpsellCallout( { siteSlug }: { siteSlug: string } ) {
 			description={
 				<>
 					<Text as="p" variant="muted">
-						{ __( 'Upgrade to the Business plan to unlock a range of powerful hosting features.' ) }
+						{ __( 'Upgrade your plan to unlock a range of powerful hosting features.' ) }
 					</Text>
 					<ul style={ { listStyle: 'none', margin: 0 } }>
 						<Text as="li" variant="muted">
@@ -151,7 +151,12 @@ export function HostingUpsellCallout( { siteSlug }: { siteSlug: string } ) {
 					text={ __( 'Upgrade plan' ) }
 					variant="primary"
 					size="compact"
-					href={ `/checkout/${ siteSlug }/business` }
+					href={ addQueryArgs( '/setup/plan-upgrade', {
+						siteSlug,
+						feature: DotcomFeatures.SFTP,
+						redirect_to: window.location.pathname,
+						cancel_to: window.location.pathname,
+					} ) }
 				/>
 			}
 		/>

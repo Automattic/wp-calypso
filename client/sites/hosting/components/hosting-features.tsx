@@ -1,7 +1,8 @@
-import { FEATURE_SFTP, getPlan, PLAN_BUSINESS } from '@automattic/calypso-products';
+import { FEATURE_SFTP } from '@automattic/calypso-products';
 import page from '@automattic/calypso-router';
 import { useHasEnTranslation } from '@automattic/i18n-utils';
 import { Spinner } from '@wordpress/components';
+import { addQueryArgs } from '@wordpress/url';
 import { translate } from 'i18n-calypso';
 import { useRef, useEffect } from 'react';
 import { HostingCard, HostingCardGrid } from 'calypso/components/hosting-card';
@@ -100,7 +101,12 @@ const HostingFeatures = ( { path, showAsTools }: HostingFeaturesProps ) => {
 		}
 	}, [ isSiteAtomic, isPlanExpired, redirectUrl ] );
 
-	const upgradeLink = `https://wordpress.com/checkout/${ encodeURIComponent( siteSlug ) }/business`;
+	const upgradeLink = addQueryArgs( '/setup/plan-upgrade', {
+		siteSlug,
+		feature: FEATURE_SFTP,
+		redirect_to: document.location.pathname,
+		cancel_to: document.location.pathname,
+	} );
 	const promoCards = [
 		{
 			title: translate( 'Deployments' ),
@@ -199,36 +205,9 @@ const HostingFeatures = ( { path, showAsTools }: HostingFeaturesProps ) => {
 		'Your plan includes all the advanced tools listed below. Click "Activate now" to begin.'
 	);
 
-	const unlockDescription = hasEnTranslation(
-		'Upgrade to the %(planName)s plan or higher to get access to all hosting features'
-	)
-		? // translators: %(planName)s is a plan name. E.g. Business plan.
-			translate(
-				'Upgrade to the %(planName)s plan or higher to get access to all hosting features',
-				{
-					args: {
-						planName: getPlan( PLAN_BUSINESS )?.getTitle() ?? '',
-					},
-				}
-			)
-		: // translators: %(planName)s is a plan name. E.g. Business plan.
-			translate(
-				'Upgrade to the %(planName)s plan or higher to get access to all developer tools',
-				{
-					args: {
-						planName: getPlan( PLAN_BUSINESS )?.getTitle() ?? '',
-					},
-				}
-			);
+	const unlockDescription = translate( 'Upgrade your plan to activate hosting features.' );
 
-	const unlockDescriptionAsTools = translate(
-		'Upgrade to the %(planName)s plan or higher to get access to all advanced tools',
-		{
-			args: {
-				planName: getPlan( PLAN_BUSINESS )?.getTitle() ?? '',
-			},
-		}
-	);
+	const unlockDescriptionAsTools = translate( 'Upgrade your plan to activate advanced tools.' );
 
 	let title;
 	let description;
@@ -258,9 +237,7 @@ const HostingFeatures = ( { path, showAsTools }: HostingFeaturesProps ) => {
 					dispatch( recordTracksEvent( 'calypso_hosting_features_upgrade_plan_click' ) )
 				}
 			>
-				{ translate( 'Upgrade to %(planName)s', {
-					args: { planName: getPlan( PLAN_BUSINESS )?.getTitle() ?? '' },
-				} ) }
+				{ translate( 'Upgrade plan' ) }
 			</HostingHeroButton>
 		);
 	}

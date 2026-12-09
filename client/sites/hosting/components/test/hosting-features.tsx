@@ -9,6 +9,7 @@ const mockDispatch = vi.fn();
 let mockTransferStatus = 'completed';
 let mockIsSiteAtomic = false;
 let mockSiteId = 1;
+let mockHasSftp = true;
 
 vi.mock( 'calypso/landing/stepper/hooks/use-site-transfer-status-query', () => ( {
 	useSiteTransferStatusQuery: () => ( {
@@ -24,7 +25,7 @@ vi.mock( 'calypso/state', () => ( {
 vi.mock( 'calypso/state/selectors/is-site-wpcom-atomic', () => ( {
 	default: () => mockIsSiteAtomic,
 } ) );
-vi.mock( 'calypso/state/selectors/site-has-feature', () => ( { default: () => true } ) );
+vi.mock( 'calypso/state/selectors/site-has-feature', () => ( { default: () => mockHasSftp } ) );
 vi.mock( 'calypso/state/sites/selectors', () => ( {
 	getSiteSlug: () => 'example.wordpress.com',
 } ) );
@@ -57,8 +58,22 @@ describe( 'HostingFeatures', () => {
 		mockTransferStatus = 'completed';
 		mockIsSiteAtomic = false;
 		mockSiteId = 1;
+		mockHasSftp = true;
 	} );
 	afterEach( () => vi.useRealTimers() );
+
+	it( 'lets a site without hosting features pick any plan that includes them', () => {
+		mockTransferStatus = 'none';
+		mockHasSftp = false;
+		render( <HostingFeatures /> );
+		const upgrade = new URL(
+			screen.getByRole( 'link', { name: 'Upgrade plan' } ).getAttribute( 'href' ) ?? '',
+			'https://wordpress.com'
+		);
+		expect( upgrade.pathname ).toBe( '/setup/plan-upgrade' );
+		expect( upgrade.searchParams.get( 'siteSlug' ) ).toBe( 'example.wordpress.com' );
+		expect( upgrade.searchParams.get( 'feature' ) ).toBe( 'sftp' );
+	} );
 
 	// The bug: Redux owns the redirect's condition and nothing here refreshed it, so a successful
 	// transfer parked the user on the activating spinner until they reloaded by hand.
