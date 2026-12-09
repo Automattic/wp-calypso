@@ -66,7 +66,12 @@ const handler = async ( dispatch, action, getState ) => {
 			// A failed load is usually the page navigating away mid-load; webpack retries it on the next site action.
 			const automatedTransfer = await import(
 				/* webpackChunkName: "async-load-calypso-state-lib-automated-transfer-middleware" */ 'calypso/state/lib/automated-transfer-middleware'
-			).catch( () => null );
+			).catch( ( error ) => {
+				if ( error?.name !== 'ChunkLoadError' ) {
+					throw error;
+				}
+				return null;
+			} );
 			automatedTransfer?.fetchAutomatedTransferStatusForSelectedSite( dispatch, getState );
 			return;
 		}
