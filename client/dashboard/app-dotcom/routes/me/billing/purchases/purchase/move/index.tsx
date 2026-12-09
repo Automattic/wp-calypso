@@ -10,7 +10,6 @@ import {
 	canSiteReceivePurchase,
 	isPurchaseMovableToAnotherSite,
 } from '../../../../../../../billing/move-purchase/utils/eligibility';
-import { Card, CardBody } from '../../../../../../../components/card';
 import Notice from '../../../../../../../components/notice';
 import { PageHeader } from '../../../../../../../components/page-header';
 import PageLayout from '../../../../../../../components/page-layout';
@@ -57,15 +56,11 @@ export default function MovePurchase() {
 		}
 
 		return (
-			<Card>
-				<CardBody>
-					<SelectSite
-						attachedSiteId={ purchase.blog_id }
-						filter={ siteFilter }
-						onSiteSelect={ setTargetSite }
-					/>
-				</CardBody>
-			</Card>
+			<SelectSite
+				attachedSiteId={ purchase.blog_id }
+				filter={ siteFilter }
+				onSiteSelect={ setTargetSite }
+			/>
 		);
 	};
 
