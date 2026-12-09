@@ -38,7 +38,7 @@ describe( '<SidebarPromo>', () => {
 		expect( screen.getByText( 'WordPress MCP' ) ).toBeInTheDocument();
 		expect( screen.getByText( 'Free' ) ).toBeInTheDocument();
 		expect( screen.queryByText( 'Spacefast' ) ).not.toBeInTheDocument();
-		expect( screen.getByRole( 'link', { name: /Setup now/ } ) ).toHaveAttribute(
+		expect( screen.getByRole( 'link', { name: /Set up now/ } ) ).toHaveAttribute(
 			'href',
 			WORDPRESS_MCP_SETUP_URL
 		);
@@ -55,7 +55,7 @@ describe( '<SidebarPromo>', () => {
 		const recordTracksEvent = vi.fn();
 		render( <SidebarPromo pathname="/sites" recordTracksEvent={ recordTracksEvent } /> );
 
-		fireEvent.click( screen.getByRole( 'link', { name: /Setup now/ } ) );
+		fireEvent.click( screen.getByRole( 'link', { name: /Set up now/ } ) );
 
 		expect( recordTracksEvent ).toHaveBeenCalledWith( 'calypso_a4a_wordpress_mcp_promo_click', {
 			placement: 'sidebar',

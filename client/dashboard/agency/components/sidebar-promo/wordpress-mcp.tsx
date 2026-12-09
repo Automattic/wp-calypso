@@ -38,7 +38,7 @@ export default function WordPressMcpSidebarPromo( {
 			description={ __(
 				'Manage all of your client sites with AI. Connect Claude or ChatGPT in minutes.'
 			) }
-			cta={ { label: __( 'Setup now' ), href: localizeUrl( WORDPRESS_MCP_SETUP_URL ) } }
+			cta={ { label: __( 'Set up now' ), href: localizeUrl( WORDPRESS_MCP_SETUP_URL ) } }
 			onView={ onView }
 			onClick={ () =>
 				recordTracksEvent( 'calypso_a4a_wordpress_mcp_promo_click', { placement: 'sidebar' } )
