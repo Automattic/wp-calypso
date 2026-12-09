@@ -11,10 +11,6 @@
 	line-height: 1.2;
 	text-decoration: none;
 
-	svg {
-		fill: currentcolor;
-	}
-
 	&:hover,
 	&:focus-visible {
 		color: var( --offers-ink );

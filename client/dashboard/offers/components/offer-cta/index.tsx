@@ -1,4 +1,3 @@
-import { Icon, arrowRight } from '@wordpress/icons';
 import clsx from 'clsx';
 import { getOfferHref } from '../../utils';
 import type { Offer } from '../../types';
@@ -40,8 +39,7 @@ export function OfferCta( {
 			rel="noopener noreferrer"
 			onClick={ onClick }
 		>
-			<span>{ offer.ctaLabel }</span>
-			<Icon icon={ arrowRight } size={ 22 } />
+			{ offer.ctaLabel }
 		</a>
 	);
 }
