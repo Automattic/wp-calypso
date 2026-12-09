@@ -14,7 +14,7 @@ module.exports = function ( { view } ) {
 		// We intercept those links here, and start the oauth authentication flow.
 		if ( isDesktopStartLoginUrl( url, config.baseURL() ) ) {
 			event.preventDefault();
-			startAuthentication( url );
+			startAuthentication( view, url );
 			return;
 		}
 
@@ -26,7 +26,7 @@ module.exports = function ( { view } ) {
 	} );
 };
 
-function startAuthentication( startUrl ) {
+function startAuthentication( view, startUrl ) {
 	let state;
 	try {
 		state = new URL( startUrl ).searchParams.get( 'state' );
@@ -37,7 +37,10 @@ function startAuthentication( startUrl ) {
 	// The login page creates the `state` and keeps a copy, so that both the app and the
 	// page can check that a returned token belongs to a login started here.
 	if ( ! startLoginAttempt( state ) ) {
+		// A login page loaded before the site added a `state` to its start link. Reload it,
+		// so that the next click works.
 		log.info( 'Not starting the login: the start URL has no valid state' );
+		void view.webContents.loadURL( config.loginURL() );
 		return;
 	}
 
