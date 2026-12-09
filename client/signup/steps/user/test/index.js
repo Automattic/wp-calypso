@@ -2,15 +2,19 @@
  * @vitest-environment jsdom
  */
 
+import config from '@automattic/calypso-config';
+import page from '@automattic/calypso-router';
+import nock from 'nock';
 import { createElement } from 'react';
 import { vi } from 'vitest';
+import SignupForm from 'calypso/blocks/signup-form';
 import { renderWithProvider } from 'calypso/test-helpers/testing-library';
 import { UserStep as User } from '../';
 
 const noop = () => {};
 const translate = ( string ) => string;
 
-vi.mock( 'calypso/blocks/signup-form', () => import( 'calypso/components/empty-component' ) );
+vi.mock( 'calypso/blocks/signup-form', () => ( { default: vi.fn( () => null ) } ) );
 vi.mock( 'calypso/signup/step-wrapper', () => import( 'calypso/components/empty-component' ) );
 vi.mock( 'calypso/signup/utils', () => ( {
 	getFlowSteps: ( flow ) => {
@@ -116,6 +120,79 @@ describe( '#signupStep User', () => {
 			);
 		} );
 	} );
+
+	describe( 'gift claim', () => {
+		const originalIsEnabled = config.isEnabled;
+		const renderGiftStep = ( redirectTo, { query = {}, userLoggedIn = false } = {} ) =>
+			renderWithProvider(
+				createElement( User, {
+					flowName: 'account',
+					saveSignupStep: noop,
+					translate,
+					userLoggedIn,
+					initialContext: {
+						canonicalPath: '/start/account',
+						query: { redirect_to: redirectTo, ...query },
+					},
+				} ),
+				{ initialPath: '/start/account' }
+			);
+
+		beforeEach( () => {
+			vi.mocked( SignupForm ).mockClear();
+			vi.spyOn( config, 'isEnabled' ).mockImplementation( ( flag ) =>
+				flag === 'checkout/wpcom-gift' ? true : originalIsEnabled( flag )
+			);
+		} );
+
+		afterEach( () => {
+			nock.cleanAll();
+			vi.restoreAllMocks();
+		} );
+
+		test( 'renders gift banner, subheading, relative login redirect, and email prefill', async () => {
+			nock( 'https://public-api.wordpress.com' )
+				.get( '/wpcom/v2/gifts/123/claim' )
+				.query( { key: 'a1B2c3' } )
+				.reply( 200, {
+					buyer_name: 'Grace',
+					product_name: 'WordPress.com Premium',
+					is_claimed: false,
+				} );
+			const { container, getByRole, findByText } = renderGiftStep(
+				`${ window.location.origin }/gift/claim/123/a1B2c3`,
+				{ query: { email_address: 'ada+gift@example.com' } }
+			);
+
+			expect( getSubHeaderEl( container ) ).toHaveTextContent(
+				'You need a WordPress.com account to claim your gift. It’s free.'
+			);
+			expect( await findByText( /WordPress\.com Premium, 1 year from Grace/ ) ).toBeVisible();
+
+			const login = new URL( getByRole( 'link', { name: 'Log in' } ).href );
+			expect( login.searchParams.get( 'redirect_to' ) ).toBe( '/gift/claim/123/a1B2c3' );
+			expect( login.searchParams.get( 'email_address' ) ).toBe( 'ada+gift@example.com' );
+			expect( vi.mocked( SignupForm ).mock.calls[ 0 ][ 0 ] ).toEqual(
+				expect.objectContaining( { redirectToAfterLoginUrl: '/gift/claim/123/a1B2c3' } )
+			);
+		} );
+
+		test( 'redirects a logged-in user to /gift/claim/:blogId/:key and ignores disabled flag', () => {
+			const replace = vi.spyOn( page, 'replace' ).mockReturnValue( {} );
+			const loggedIn = renderGiftStep( '/gift/claim/123/a1B2c3', { userLoggedIn: true } );
+			expect( replace ).toHaveBeenCalledWith( '/gift/claim/123/a1B2c3' );
+			expect( loggedIn.container ).toBeEmptyDOMElement();
+			loggedIn.unmount();
+
+			vi.spyOn( config, 'isEnabled' ).mockImplementation( ( flag ) =>
+				flag === 'checkout/wpcom-gift' ? false : originalIsEnabled( flag )
+			);
+			expect(
+				renderGiftStep( '/gift/claim/123/a1B2c3' ).queryByText( /claim your gift/ )
+			).not.toBeInTheDocument();
+		} );
+	} );
+
 	describe( 'top bar logo', () => {
 		const renderUserStep = ( flowName ) =>
 			renderWithProvider( createElement( User, { flowName, saveSignupStep: noop, translate } ), {

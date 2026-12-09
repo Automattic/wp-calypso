@@ -416,6 +416,12 @@ const sections = [
 		enableLoggedOut: true,
 	},
 	{
+		name: 'gift-claim',
+		paths: [ '/gift/claim' ],
+		module: 'calypso/gift-claim',
+		enableLoggedOut: true,
+	},
+	{
 		name: 'earn',
 		paths: [ '/earn', '/ads' ],
 		module: 'calypso/my-sites/earn',
