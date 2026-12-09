@@ -2,11 +2,13 @@ import { HelpCenterSelect } from '@automattic/data-stores';
 import { useGetUnreadConversations } from '@automattic/odie-client/src/data';
 import { isZendeskIntroMessage } from '@automattic/odie-client/src/utils/csat';
 import {
+	addUnreadReplyToDocumentTitle,
 	useLoadZendeskMessaging,
 	useAuthenticateZendeskMessaging,
 	fetchMessagingAuth,
 	getSmoochIntegrationId,
 	isTestModeEnvironment,
+	removeUnreadRepliesFromDocumentTitle,
 	useCanConnectToZendeskMessaging,
 } from '@automattic/zendesk-client';
 import { useQueryClient, QueryClient } from '@tanstack/react-query';
@@ -83,6 +85,16 @@ const playNotificationSound = () => {
 	oscillator.stop( audioContext.currentTime + duration );
 };
 
+const conversationReadListener = (
+	{ role }: ConversationReadEventPayload,
+	{ conversation }: ConversationData
+) => {
+	// The customer read the chat, in this tab or another one.
+	if ( role === 'user' ) {
+		removeUnreadRepliesFromDocumentTitle( conversation.id );
+	}
+};
+
 const HelpCenterSmooch: React.FC< {
 	enableAuth: boolean;
 	hasOpenZendeskChat?: boolean;
@@ -157,11 +169,14 @@ const HelpCenterSmooch: React.FC< {
 				if ( areSoundNotificationsEnabled ) {
 					playNotificationSound();
 				}
+				// A page that is only the Help Center blinks its title instead of counting the replies in it.
 				if ( blinksTitle ) {
 					blinkTitleWhileAway(
 						/* translators: Title of the browser tab or window while a message from support waits to be seen. */
 						__( 'New message from support', __i18n_text_domain__ )
 					);
+				} else {
+					addUnreadReplyToDocumentTitle( data.conversation.id );
 				}
 			}
 
@@ -311,6 +326,7 @@ const HelpCenterSmooch: React.FC< {
 				getClientId( allConversations, getSmoochIntegrationId( zendeskIntegrationKey ) )
 			);
 			Smooch.on( 'message:received', getUnreadListener );
+			Smooch.on( 'conversation:read', conversationReadListener );
 			Smooch.on( 'message:sent', clientIdListener );
 			Smooch.on( 'disconnected', disconnectedListener );
 			Smooch.on( 'reconnecting', reconnectingListener );
@@ -321,6 +337,7 @@ const HelpCenterSmooch: React.FC< {
 
 		return () => {
 			Smooch?.off?.( 'message:received', getUnreadListener );
+			Smooch?.off?.( 'conversation:read', conversationReadListener );
 			Smooch?.off?.( 'message:sent', clientIdListener );
 			Smooch?.off?.( 'disconnected', disconnectedListener );
 			Smooch?.off?.( 'reconnecting', reconnectingListener );
