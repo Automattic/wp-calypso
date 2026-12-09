@@ -28,9 +28,9 @@ import { wpcomLink } from '../../utils/link';
 import { getSiteBadge } from '../../utils/site-badge';
 import { hasHostingFeature, hasJetpackModule } from '../../utils/site-features';
 import { canManageSite } from '../../utils/site-permissions';
-import { getStorageUsagePercent } from '../../utils/site-storage';
 import { useAiLaunchpad } from '../hooks/use-ai-launchpad';
 import SitePreview from '../site-preview/components/site-preview';
+import { getStorageUsagePercent } from '../storage/utils';
 import { getVisibilityLabels } from '../visibility/utils';
 import {
 	PlanAwaitingCheckout,

@@ -1,4 +1,4 @@
-import { formatStorage, getStorageUsagePercent } from '../site-storage';
+import { formatStorage, getStorageUsagePercent } from '../utils';
 
 const KB = 1024;
 const MB = KB * 1024;

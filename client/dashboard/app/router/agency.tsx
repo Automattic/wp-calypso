@@ -98,12 +98,12 @@ import { validateDeploymentsSearch } from '../../sites/deployments/utils/deploym
 import { canViewHundredYearPlanSettings } from '../../sites/hundred-year-plan/utils';
 import { validatePerformanceFrontendSearch } from '../../sites/performance/frontend-search';
 import { canTransferSite } from '../../sites/site-actions/utils';
+import { getSiteTypeFeatureSupports } from '../../sites/utils/type-feature-support';
 import { canSwitchWordPressVersion } from '../../sites/wordpress-version/utils';
 import { validateDateRangeSearch } from '../../utils/date-range-search';
 import { a4aLink } from '../../utils/link';
 import { hasHostingFeature, hasPlanFeature } from '../../utils/site-features';
 import { getSiteDisplayName } from '../../utils/site-name';
-import { getSiteTypeFeatureSupports } from '../../utils/site-type-feature-support';
 import { AUTH_QUERY_KEY } from '../auth';
 import {
 	dashboardRedirect,

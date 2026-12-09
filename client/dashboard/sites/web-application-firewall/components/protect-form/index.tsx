@@ -10,7 +10,7 @@ import { withSnackbar } from '../../../../app/snackbars/with-snackbar';
 import { ButtonStack } from '../../../../components/button-stack';
 import { Card, CardBody } from '../../../../components/card';
 import { SectionHeader } from '../../../../components/section-header';
-import { isJetpackModuleActivated } from '../../../../utils/site-jetpack-modules';
+import { isJetpackModuleActivated } from '../../../utils/jetpack-modules';
 
 const fields = [
 	{

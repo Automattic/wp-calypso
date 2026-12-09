@@ -21,13 +21,13 @@ import PageLayout from '../../../../../components/page-layout';
 import RouterLink from '../../../../../components/router-link';
 import { SectionHeader } from '../../../../../components/section-header';
 import { Text } from '../../../../../components/text';
-import { hasHostingFeature } from '../../../../../utils/site-features';
 import {
 	getJetpackCriticalErrorMessage,
 	getJetpackRecoverySessionErrors,
 	isInJetpackCriticalErrorState,
-} from '../../../../../utils/site-jetpack-critical-error';
-import { siteTypeSupportsFeature } from '../../../../../utils/site-type-feature-support';
+} from '../../../../../sites/jetpack-critical-error/utils';
+import { siteTypeSupportsFeature } from '../../../../../sites/utils/type-feature-support';
+import { hasHostingFeature } from '../../../../../utils/site-features';
 import type { JetpackRecoverySessionError } from '@automattic/api-core';
 import type { ReactElement, ReactNode } from 'react';
 

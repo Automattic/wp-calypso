@@ -2,7 +2,7 @@ import { siteByIdQuery } from '@automattic/api-queries';
 import page from '@automattic/calypso-router';
 import { useQuery } from '@tanstack/react-query';
 import { useEffect } from 'react';
-import { isAtomicTransferredSite } from 'calypso/dashboard/utils/site-atomic-transfers';
+import { isAtomicTransferredSite } from 'calypso/dashboard/sites/utils/atomic-transfers';
 import { useInterval } from 'calypso/lib/interval';
 import { useSelector, useDispatch } from 'calypso/state';
 import { transferCompleteStates } from 'calypso/state/automated-transfer/constants';
