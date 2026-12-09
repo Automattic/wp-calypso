@@ -8,9 +8,9 @@ import { dispatch, select } from '@wordpress/data';
 import { store as noticesStore } from '@wordpress/notices';
 import nock from 'nock';
 import { vi } from 'vitest';
-import Snackbars from '../../../app/snackbars';
-import { render } from '../../../test-utils';
-import SiteChangeAddressContent from '../content';
+import SiteChangeAddressContent from '..';
+import Snackbars from '../../../../../app/snackbars';
+import { render } from '../../../../../test-utils';
 import type { DomainSummary, Site } from '@automattic/api-core';
 
 let mockHasEnTranslation = true;
