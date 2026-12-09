@@ -2285,6 +2285,26 @@ describe( 'credits Tracks events', () => {
 		}
 	);
 
+	it( 'records no role on a staging site, where nobody can buy', async () => {
+		fetchMock.mockResolvedValueOnce( {
+			ok: true,
+			json: async () => ( {
+				ai_credits: low( 'business' ),
+				can_buy_credits: false,
+				can_upgrade: false,
+				is_staging: true,
+			} ),
+		} );
+		renderCredits( freshScope() );
+		await flush();
+		expect( creditsEvents() ).toEqual( [
+			[
+				'calypso_agents_manager_credits_notice_shown',
+				expect.objectContaining( { user_role: 'none', cta_type: 'none', ref: 'none' } ),
+			],
+		] );
+	} );
+
 	it.each( [ 'business', 'commerce' ] as const )(
 		'records the Add credits call to action on %s',
 		async ( plan_tier ) => {
@@ -3188,6 +3208,29 @@ describe( 'refusal code', () => {
 			expect( result.current.refusalNotice?.action ).toBeUndefined();
 			expect( result.current.notice?.message ).toBe(
 				'You’ve used all your site credits. Ask a site admin to add more.'
+			);
+		} );
+
+		it( 'says on the card and the composer’s notice that a staging site shares its production site’s credits', async () => {
+			fetchMock.mockResolvedValueOnce( {
+				ok: true,
+				json: async () => ( {
+					ai_credits: low( 'business' ),
+					can_buy_credits: false,
+					can_upgrade: false,
+					is_staging: true,
+				} ),
+			} );
+			const { result } = renderCredits();
+			await flush();
+			await refuse( { ...exhausted( true ), plan_tier: 'business' } );
+
+			expect( result.current.refusalNotice?.message ).toBe(
+				'Credits are shared with your production site.'
+			);
+			expect( result.current.refusalNotice?.action ).toBeUndefined();
+			expect( result.current.notice?.message ).toBe(
+				'You’ve used all your site credits. Credits are shared with your production site.'
 			);
 		} );
 
