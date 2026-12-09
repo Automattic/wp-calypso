@@ -24,13 +24,13 @@ import Breadcrumbs from '../../../../../../app/breadcrumbs';
 import { useIntlLocale } from '../../../../../../app/locale';
 import { receiptRoute, taxDetailsRoute } from '../../../../../../app/router/me';
 import { withSnackbar } from '../../../../../../app/snackbars/with-snackbar';
+import DomainTransactionVolumeSummary from '../../../../../../billing/receipts/components/domain-transaction-volume-summary';
 import {
 	formatReceiptAmount,
 	formatReceiptTaxAmount,
 	groupDomainProducts,
 	getTransactionTermLabel,
 	renderTransactionQuantitySummary,
-	DomainTransactionVolumeSummary,
 	transactionIncludesTax,
 	isTransactionJetpackSearch10kTier,
 	renderJetpackSearch10kTierBreakdown,

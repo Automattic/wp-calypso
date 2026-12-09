@@ -2,12 +2,12 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { RouterProvider, createMemoryHistory, createRouter } from '@tanstack/react-router';
 import { render } from '@testing-library/react';
 import { vi } from 'vitest';
-import { AnalyticsProvider } from '../../../app/analytics';
-import { AuthContext } from '../../../app/auth';
-import { AppProvider, APP_CONTEXT_DEFAULT_CONFIG } from '../../../app/context';
-import { createAgencyRoutes } from '../../../app/router/agency';
-import { rootRoute } from '../../../app/router/root';
-import { createSitesRoutes } from '../../../app/router/sites';
+import { AnalyticsProvider } from '../../analytics';
+import { AuthContext } from '../../auth';
+import { AppProvider, APP_CONTEXT_DEFAULT_CONFIG } from '../../context';
+import { createAgencyRoutes } from '../agency';
+import { rootRoute } from '../root';
+import { createSitesRoutes } from '../sites';
 import type { User } from '@automattic/api-core';
 import type { AnyRoute } from '@tanstack/react-router';
 

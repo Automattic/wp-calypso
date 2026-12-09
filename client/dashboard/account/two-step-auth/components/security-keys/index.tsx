@@ -18,7 +18,7 @@ import { ActionList } from '../../../../components/action-list';
 import ConfirmModal from '../../../../components/confirm-modal';
 import InlineSupportLink from '../../../../components/inline-support-link';
 import { SectionHeader } from '../../../../components/section-header';
-import { isWebAuthnSupported } from '../../utils';
+import { isWebAuthnSupported } from '../../utils/webauthn';
 import EnhancedSecurity from '../enhanced-security';
 import RegisterKey from '../register-key';
 import type { UserTwoStepAuthSecurityKeys } from '@automattic/api-core';

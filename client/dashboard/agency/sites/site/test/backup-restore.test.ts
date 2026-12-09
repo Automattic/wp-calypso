@@ -8,7 +8,7 @@ import { createRootRoute, createRoute } from '@tanstack/react-router';
 import { screen } from '@testing-library/react';
 import nock from 'nock';
 import { vi } from 'vitest';
-import { buildRealRoutes, renderAtPath } from '../../../../sites/backups/test/render-at-path';
+import { buildRealRoutes, renderAtPath } from '../../../../app/router/test/render-at-path';
 import AgencySiteBackupRestore from '../backup-restore';
 import type { Site } from '@automattic/api-core';
 

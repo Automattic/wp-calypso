@@ -1,7 +1,7 @@
 import { __ } from '@wordpress/i18n';
 import { getFieldWithDot, getNormalizedName } from '../utils/records';
-import { domainValidator, ttlValidator } from './validators';
-import type { DnsRecordFormData, DnsRecordConfig } from './dns-record-configs';
+import { domainValidator, ttlValidator } from '../utils/validators';
+import type { DnsRecordFormData, DnsRecordConfig } from '../types';
 import type { DnsRecordType } from '@automattic/api-core';
 
 export const AliasRecordConfig: DnsRecordConfig = {

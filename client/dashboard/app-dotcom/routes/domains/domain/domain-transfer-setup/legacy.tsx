@@ -15,13 +15,13 @@ import Progress from '../../../../../domains/connection-setup/components/progres
 import {
 	transferLockedDomainStepsDefinition,
 	transferUnlockedDomainStepsDefinition,
-} from '../../../../../domains/connection-setup/steps-map';
+} from '../../../../../domains/connection-setup/constants';
 import {
 	DomainTransferStepsMap,
 	StepName,
 	type StepNameValue,
 } from '../../../../../domains/connection-setup/types';
-import { getProgressStepList } from '../../../../../domains/connection-setup/utils';
+import { getProgressStepList } from '../../../../../domains/connection-setup/utils/progress-step-list';
 
 export default function DomainTransferSetup() {
 	const { domainName } = domainTransferSetupRoute.useParams();

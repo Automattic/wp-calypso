@@ -1,6 +1,9 @@
 import { DomainConnectionSetupMode } from '@automattic/api-core';
 import { __ } from '@wordpress/i18n';
-import { TransferStart, TransferLogin, TransferUnlock, TransferAuthCode } from './steps';
+import { TransferAuthCode } from './components/transfer-auth-code';
+import { TransferLogin } from './components/transfer-login';
+import { TransferStart } from './components/transfer-start';
+import { TransferUnlock } from './components/transfer-unlock';
 import { StepName, StepType, DomainTransferStepsMap } from './types';
 
 export const transferLockedDomainStepsDefinition: DomainTransferStepsMap = {

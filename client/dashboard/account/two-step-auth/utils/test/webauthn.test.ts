@@ -1,7 +1,7 @@
 /**
  * @vitest-environment jsdom
  */
-import { getSecurityKeyHostname } from '../utils';
+import { getSecurityKeyHostname } from '../webauthn';
 
 /**
  * Regression guard for the WebAuthn passkey rp-id fix (#112611).
