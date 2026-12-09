@@ -86,15 +86,17 @@ export const siteCheckPath = buildPathHelper<
 			isWpcom?: boolean;
 			siteId?: number;
 			siteSlug?: string;
+			/** An import SSI started for a source and destination; blank once either changes. */
+			importSessionId?: '';
 		};
 	},
 	typeof STEPS.SITE_MIGRATION_CHECK.slug
 >( STEPS.SITE_MIGRATION_CHECK.slug );
 
-export const errorPath = buildPathHelper<
-	{ queryParams: { siteId: number; siteSlug: string } },
-	typeof STEPS.ERROR.slug
->( STEPS.ERROR.slug );
+export const preparePath = buildPathHelper<
+	{ queryParams: { from: string; siteId: number; siteSlug: string } },
+	typeof STEPS.SITE_MIGRATION_PREPARE.slug
+>( STEPS.SITE_MIGRATION_PREPARE.slug );
 
 export const processingPath = buildPathHelper<
 	{
