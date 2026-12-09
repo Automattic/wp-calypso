@@ -70,6 +70,11 @@ beforeEach( () => {
 		},
 		mutations: { retry: false },
 	} );
+	nock( 'https://public-api.wordpress.com' )
+		.persist()
+		.get( '/rest/v1.2/read/teams' )
+		.query( true )
+		.reply( 200, { number: 0, teams: [] } );
 } );
 
 describe( '<SiteAIToolsWrite>', () => {
