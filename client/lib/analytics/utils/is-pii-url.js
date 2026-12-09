@@ -18,8 +18,8 @@ const forbiddenPiiPatterns = [
 	'last-name=',
 	'address-1=',
 	'phone=',
-	'/checkout/gift/claim/',
-	'%2Fcheckout%2Fgift%2Fclaim%2F',
+	'/gift/claim/',
+	'%2Fgift%2Fclaim%2F',
 ];
 
 const forbiddenPiiPatternsEnc = forbiddenPiiPatterns.map( ( pattern ) => {
