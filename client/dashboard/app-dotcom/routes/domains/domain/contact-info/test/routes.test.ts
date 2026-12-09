@@ -31,6 +31,9 @@ describe( '/domains/$domainName/contact-info', () => {
 			.get( /^\/rest\/v1.1\/domains\/supported-states\// )
 			.query( true )
 			.reply( 200, [] );
+		nock( 'https://public-api.wordpress.com' )
+			.post( '/rest/v1.1/me/domain-contact-information/validate' )
+			.reply( 200, { success: true } );
 	} );
 
 	test( 'renders', async () => {

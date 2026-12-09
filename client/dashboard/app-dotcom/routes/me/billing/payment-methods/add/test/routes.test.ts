@@ -22,6 +22,10 @@ describe( '/me/billing/payment-methods/add', () => {
 				public_key: 'test',
 				processor_id: 'test',
 			} );
+		nock( 'https://public-api.wordpress.com' )
+			.get( '/rest/v1.1/domains/supported-countries' )
+			.query( true )
+			.reply( 200, [] );
 	} );
 
 	test( 'renders', async () => {
