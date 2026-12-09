@@ -26,6 +26,9 @@ describe( 'getTopUpCreditsPurchased', () => {
 		{},
 		{ top_up_credits_purchased: null },
 		{ top_up_credits_purchased: '5' },
+		{ top_up_credits_purchased: 1.5 },
+		{ top_up_credits_purchased: -1 },
+		{ top_up_credits_purchased: Number.MAX_SAFE_INTEGER + 2 },
 	] )( 'is undefined when the balance does not say: %j', ( snapshot ) => {
 		expect( getTopUpCreditsPurchased( snapshot ) ).toBeUndefined();
 	} );

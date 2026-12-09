@@ -52,7 +52,8 @@ function isUtcTimestamp( value: unknown ): value is string {
 	);
 }
 
-function isCreditAmount( value: unknown ): value is number {
+/** A credit amount the balance can hold: a non-negative safe integer. */
+export function isCreditAmount( value: unknown ): value is number {
 	return typeof value === 'number' && Number.isSafeInteger( value ) && value >= 0;
 }
 
