@@ -12,9 +12,11 @@ vi.mock( '@automattic/calypso-router', () => ( {
 } ) );
 
 describe( 'redirectJetpackSiteCheckoutWithoutPurchaseToken', () => {
-	const buildContext = ( query, querystring ) => ( {
+	const buildContext = ( query, querystring, prefix = '/checkout/jetpack' ) => ( {
 		query,
-		path: `/checkout/jetpack/example.com/jetpack_backup_t1_yearly?${ querystring }`,
+		querystring,
+		params: { siteSlug: 'example.com', productSlug: 'jetpack_backup_t1_yearly' },
+		path: `${ prefix }/example.com/jetpack_backup_t1_yearly${ querystring ? '?' : '' }${ querystring }`,
 	} );
 
 	beforeEach( () => {
@@ -49,4 +51,29 @@ describe( 'redirectJetpackSiteCheckoutWithoutPurchaseToken', () => {
 			expect( next ).not.toHaveBeenCalled();
 		}
 	);
+
+	it( 'sends a link with a differently cased path to the site checkout', () => {
+		const next = vi.fn();
+
+		redirectJetpackSiteCheckoutWithoutPurchaseToken(
+			buildContext( { unlinked: '1' }, 'unlinked=1', '/checkout/Jetpack' ),
+			next
+		);
+
+		expect( page.redirect ).toHaveBeenCalledWith(
+			'/checkout/example.com/jetpack_backup_t1_yearly?unlinked=1'
+		);
+		expect( next ).not.toHaveBeenCalled();
+	} );
+
+	it( 'sends a link without a query string to the site checkout without a trailing question mark', () => {
+		const next = vi.fn();
+
+		redirectJetpackSiteCheckoutWithoutPurchaseToken( buildContext( {}, '' ), next );
+
+		expect( page.redirect ).toHaveBeenCalledWith(
+			'/checkout/example.com/jetpack_backup_t1_yearly'
+		);
+		expect( next ).not.toHaveBeenCalled();
+	} );
 } );

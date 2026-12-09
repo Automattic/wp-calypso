@@ -557,7 +557,9 @@ export function redirectJetpackSiteCheckoutWithoutPurchaseToken( context, next )
 		return;
 	}
 
-	page.redirect( context.path.replace( '/checkout/jetpack/', '/checkout/' ) );
+	const { siteSlug, productSlug } = context.params;
+	const newPath = `/checkout/${ siteSlug }/${ productSlug }`;
+	page.redirect( context.querystring ? `${ newPath }?${ context.querystring }` : newPath );
 }
 
 export function redirectJetpackLegacyPlans( context, next ) {
