@@ -155,7 +155,7 @@ describe( 'route', function () {
 				);
 			} );
 			test( 'should return false for the gift claim page', function () {
-				expect( route.getSiteFragment( '/gift/claim/75806534/abc123' ) ).toEqual( false );
+				expect( route.getSiteFragment( '/checkout/gift/claim/75806534/abc123' ) ).toEqual( false );
 			} );
 			test( 'should return the correct site fragment on the checkout thank you page', function () {
 				expect(

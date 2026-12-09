@@ -21,7 +21,7 @@ vi.mock( 'calypso/components/data/document-head', () => ( { default: () => null 
 
 const api = 'https://public-api.wordpress.com';
 const claimKey = 'a1B2c3D4e5F6g7H8i9J0k1L2m3N4o5P6';
-const claimPath = `/gift/claim/123/${ claimKey }`;
+const claimPath = `/checkout/gift/claim/123/${ claimKey }`;
 
 const gift: WpcomGiftClaim = {
 	buyer_name: 'Grace',

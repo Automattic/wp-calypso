@@ -6,6 +6,7 @@ import {
 	render as clientRender,
 	setLocaleMiddleware,
 } from 'calypso/controller';
+import { giftClaim } from 'calypso/gift-claim';
 import { recordSiftScienceUser } from 'calypso/lib/siftscience';
 import { STUDENT_CHECKOUT_PATH } from 'calypso/lib/signup/student-flow-redirect';
 import { loggedInSiteSelection, noSite, siteSelection } from 'calypso/my-sites/controller';
@@ -304,6 +305,14 @@ export default function () {
 		redirectLoggedOut,
 		noSite,
 		checkoutStudioSiteless,
+		makeLayout,
+		clientRender
+	);
+
+	// Before the gift checkout route, which would read `claim` as a product slug.
+	page(
+		[ '/checkout/gift/claim/:blogId/:key', '/checkout/gift/claim', '/checkout/gift/claim/*' ],
+		giftClaim,
 		makeLayout,
 		clientRender
 	);

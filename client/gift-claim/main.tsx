@@ -143,7 +143,7 @@ export default function GiftClaim( {
 			/>
 			<Main className="gift-claim">
 				<DocumentHead title={ translate( 'Claim your gift' ) } />
-				<PageViewTracker path="/gift/claim/:blog_id/:key" title="Gift Claim" />
+				<PageViewTracker path="/checkout/gift/claim/:blog_id/:key" title="Gift Claim" />
 				{ content }
 			</Main>
 		</>

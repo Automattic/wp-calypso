@@ -1,14 +1,16 @@
 import config from '@automattic/calypso-config';
-import page, { type Callback } from '@automattic/calypso-router';
-import { makeLayout, render as clientRender } from 'calypso/controller';
+import { setSectionMiddleware } from 'calypso/controller';
 import GiftClaim from './main';
+import type { Callback } from '@automattic/calypso-router';
 
-const giftClaim: Callback = ( context, next ) => {
+export const giftClaim: Callback = ( context, next ) => {
 	const { blogId = '', key = '' } = context.params;
 	const isValid =
 		config.isEnabled( 'checkout/wpcom-gift' ) &&
 		/^[1-9]\d*$/.test( blogId ) &&
 		/^[a-zA-Z0-9]+$/.test( key );
+
+	setSectionMiddleware( { name: 'gift-claim' } )( context );
 
 	context.primary = isValid ? (
 		<GiftClaim blogId={ Number( blogId ) } claimKey={ key } />
@@ -16,8 +18,4 @@ const giftClaim: Callback = ( context, next ) => {
 		<GiftClaim />
 	);
 	next();
-};
-
-export default () => {
-	page( [ '/gift/claim/:blogId/:key', '/gift/claim*' ], giftClaim, makeLayout, clientRender );
 };
