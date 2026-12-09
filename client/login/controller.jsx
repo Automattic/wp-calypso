@@ -118,6 +118,11 @@ export function desktopLogin( context, next ) {
 }
 
 export function desktopLoginFinalize( context, next ) {
+	// The login state lives in the browser, so it is only checked there.
+	if ( context.isServerSide ) {
+		return next();
+	}
+
 	const { hash } = context;
 	// Only finish a login in the Desktop app, and when a `state` comes back, only if it matches
 	// the one stored when the login started. Desktop app releases from before the app sent
