@@ -38,9 +38,9 @@ describe( 'PurchasePaymentMethod', () => {
 	} );
 
 	test.each( [
-		[ 'the full masked card number by default', false, '**** **** **** 4242' ],
-		[ 'only the last four digits when compact', true, '**** 4242' ],
-	] )( 'a card shows %s', ( _label, compact, expected ) => {
+		[ 'the full masked card number by default', {}, '**** **** **** 4242' ],
+		[ 'only the last four digits when compact', { compact: true }, '**** 4242' ],
+	] )( 'a card shows %s', ( _label, props, expected ) => {
 		render(
 			<PurchasePaymentMethod
 				purchase={ makePurchase( {
@@ -51,7 +51,7 @@ describe( 'PurchasePaymentMethod', () => {
 					payment_card_type: 'visa',
 					payment_details: '4242',
 				} ) }
-				compact={ compact }
+				{ ...props }
 			/>
 		);
 

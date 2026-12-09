@@ -384,6 +384,23 @@ describe( '<PurchaseNextRenewal>', () => {
 		expect( screen.queryByText( /auto-renew is disabled/i ) ).not.toBeInTheDocument();
 	} );
 
+	test( 'puts the retry date of a failed renewal on its own line', () => {
+		render(
+			<PurchaseNextRenewal
+				purchase={ createPurchase( {
+					expiry_status: 'auto-renewing',
+					is_past_first_auto_renew_attempt_date: true,
+					might_still_auto_renew: true,
+					renew_date: daysFromNow( 3 ),
+				} ) }
+			/>
+		);
+
+		expect( screen.getByText( 'February 27, 2026' ) ).toBeVisible();
+		expect( screen.getByText( 'Payment failed, we’ll retry' ) ).toBeVisible();
+		expect( screen.queryByText( /retrying on/i ) ).not.toBeInTheDocument();
+	} );
+
 	test( 'shows no date for a purchase included with a plan', () => {
 		render( <PurchaseNextRenewal purchase={ createPurchase( { expiry_status: 'included' } ) } /> );
 

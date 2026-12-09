@@ -476,7 +476,10 @@ function getFailedRenewalCopy(
 		return null;
 	}
 
-	if ( purchase.renew_date && ! omitDate ) {
+	if (
+		purchase.renew_date &&
+		! ( omitDate && hasEnTranslation( 'Payment failed, we’ll retry' ) )
+	) {
 		return hasEnTranslation( 'Payment failed, retrying on %(date)s' )
 			? {
 					intent: 'error',
