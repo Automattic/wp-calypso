@@ -414,15 +414,15 @@ describe( 'index', () => {
 			expect( normalized.content ).toBe( '<div><img align="right">some content</div>' );
 		} );
 
-		test( 'leaves galleries intact', () => {
+		test( 'keeps gallery sizing but not style elements', () => {
 			const post = {
 				content:
 					'<div class="gallery" style="width: 100000px"><style>.gallery{}</style><div style="width:100px">some content</div></div>',
 			};
 			const normalized = withContentDOM( [ removeStyles ] )( post );
 			expect( normalized.content ).toBe(
-				'<div class="gallery" style="width: 100000px">' +
-					'<style>.gallery{}</style><div style="width:100px">some content</div></div>'
+				'<div class="gallery" style="width: 100000px;">' +
+					'<div style="width: 100px;">some content</div></div>'
 			);
 		} );
 
@@ -446,15 +446,15 @@ describe( 'index', () => {
 			};
 			const normalized = withContentDOM( [ removeStyles ] )( post );
 			expect( normalized.content ).toBe(
-				'<blockquote class="instagram-media" style="background:#FFF;">' +
-					'<div style="padding:8px;">' +
-					'<p style="margin:8px 0 0 0;"> <a style="color:#000;"></a></p>' +
+				'<blockquote class="instagram-media" style="background: #FFF;">' +
+					'<div style="padding: 8px;">' +
+					'<p style="margin: 8px 0 0 0;"> <a style="color: #000;"></a></p>' +
 					'</div>' +
 					'</blockquote>'
 			);
 		} );
 
-		test( 'preserves all styles on elements with text-transform', () => {
+		test( 'keeps text styles on elements with text-transform', () => {
 			const post = {
 				content:
 					'<div style="color: red; text-transform: uppercase; font-size: 16px;">Hello World</div>',
@@ -465,7 +465,7 @@ describe( 'index', () => {
 			);
 		} );
 
-		test( 'preserves all styles on multiple elements with text-transform', () => {
+		test( 'keeps text styles on multiple elements with text-transform', () => {
 			const post = {
 				content:
 					'<p style="text-transform: capitalize; color: blue;">First</p><span style="text-transform: lowercase; font-weight: bold;">Second</span>',
@@ -474,6 +474,43 @@ describe( 'index', () => {
 			expect( normalized.content ).toBe(
 				'<p style="text-transform: capitalize; color: blue;">First</p><span style="text-transform: lowercase; font-weight: bold;">Second</span>'
 			);
+		} );
+
+		test.each( [
+			[
+				'positioning',
+				'text-transform:none;position:fixed;inset:0;z-index:100000;transform:scale(2);posi\\74ion:fixed;color:#000',
+				'text-transform: none; color: #000;',
+			],
+			[
+				'values that move text out of place',
+				'text-transform:none;margin-top:-500px;margin-left:calc(cos(180deg) * 50px);margin-bottom:8px;text-indent:2em;letter-spacing:-40px;word-spacing:calc(cos(180deg) * 9px);vertical-align:1000px;vertical-align:middle;box-shadow:0 0 0 999px #fff',
+				'text-transform: none; margin-bottom: 8px; text-indent: 2em; vertical-align: middle;',
+			],
+			[
+				'backgrounds that load an image',
+				'text-transform:none;background:url(https://example.org/x.png);background-image:image-set("x.png" 1x);background:u\\72l(x.png)',
+				'text-transform: none;',
+			],
+			[
+				'color and gradient backgrounds',
+				'text-transform:uppercase;color:#fff;background:linear-gradient(135deg,rgb(6,147,227) 0%,#9b51e0 100%);background-color:#000',
+				'text-transform: uppercase; color: #fff; background: linear-gradient(135deg,rgb(6,147,227) 0%,#9b51e0 100%); background-color: #000;',
+			],
+		] )( 'keeps only allowed declarations from %s', ( _, style, expected ) => {
+			const normalized = withContentDOM( [ removeStyles ] )( {
+				content: `<p style='${ style }'>Text</p>`,
+			} );
+			expect( normalized.content ).toBe( `<p style="${ expected }">Text</p>` );
+			// The rule also runs on its own output until that stops changing.
+			expect( withContentDOM( [ removeStyles ] )( normalized ).content ).toBe( normalized.content );
+		} );
+
+		test( 'ignores text-transform named in another property', () => {
+			const normalized = withContentDOM( [ removeStyles ] )( {
+				content: '<p style="transition:text-transform 1s;color:red">Text</p>',
+			} );
+			expect( normalized.content ).toBe( '<p>Text</p>' );
 		} );
 
 		test( 'removes style attribute when no text-transform is present', () => {

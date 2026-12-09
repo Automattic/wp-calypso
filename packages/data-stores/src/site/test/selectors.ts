@@ -31,6 +31,8 @@ beforeAll( () => {
 beforeEach( () => {
 	( wpcomRequest as Mock ).mockReset();
 	dispatch( store ).reset();
+	// `reset()` keeps resolver results, so a selector an earlier test resolved wouldn't fetch again.
+	dispatch( store ).invalidateResolutionForStore();
 } );
 
 describe( 'getBundledPluginSlug', () => {

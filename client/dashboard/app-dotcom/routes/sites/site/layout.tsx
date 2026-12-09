@@ -4,20 +4,21 @@ import { notFound, Outlet } from '@tanstack/react-router';
 import { __ } from '@wordpress/i18n';
 import { Suspense } from 'react';
 import { useAuth } from '../../../../app/auth';
-import { siteRoute } from '../../../../app/router/sites';
 import FlashMessage from '../../../../components/flash-message';
-import { canManageSite, isSiteMember } from '../../../../sites/features';
 import SiteLaunchCelebrationModal from '../../../../sites/site-launch/components/site-launch-celebration-modal';
 import StagingSiteSyncMonitor from '../../../../sites/staging-site/components/staging-site-sync-monitor';
 import { hasStagingSite } from '../../../../sites/staging-site/utils';
 import {
 	isAwaitingAtomicTransfer,
 	mayBeAwaitingAtomicTransfer,
-} from '../../../../utils/site-atomic-transfers';
-import { SitePermissionError } from '../../../../utils/site-permissions';
+} from '../../../../sites/utils/atomic-transfers';
+import {
+	canManageSite,
+	isSiteMember,
+	SitePermissionError,
+} from '../../../../utils/site-permissions';
 
-function Site() {
-	const { siteSlug } = siteRoute.useParams();
+function Site( { siteSlug }: { siteSlug: string } ) {
 	const { data: site, isError, error } = useSuspenseQuery( siteBySlugQuery( siteSlug ) );
 
 	const { user } = useAuth();

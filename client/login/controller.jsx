@@ -1,6 +1,7 @@
 import config from '@automattic/calypso-config';
 import page from '@automattic/calypso-router';
 import { getUrlParts } from '@automattic/calypso-url';
+import { takeSocialConnectHandoff } from 'calypso/lib/login/social-connect-handoff-storage';
 import { isGravPoweredOAuth2Client } from 'calypso/lib/oauth2-clients';
 import { DesktopLoginStart, DesktopLoginFinalize } from 'calypso/login/desktop-login';
 import { SOCIAL_HANDOFF_CONNECT_ACCOUNT } from 'calypso/state/action-types';
@@ -12,6 +13,7 @@ import { LocalizedMagicLogin } from './magic-login';
 import HandleEmailedLinkForm from './magic-login/handle-emailed-link-form';
 import HandleEmailedLinkFormJetpackConnect from './magic-login/handle-emailed-link-form-jetpack-connect';
 import QrCodeLoginPage from './qr-code-login-page';
+import { isConfirmSubscriptionRedirect } from './redirect-logged-in/confirm-subscription';
 import WPLogin from './wp-login';
 
 const enhanceContextWithLogin = ( context ) => {
@@ -23,25 +25,10 @@ const enhanceContextWithLogin = ( context ) => {
 	} = context;
 
 	// Process a social login handoff from /start/user.
-	if ( query?.email_address && query?.service && query?.access_token && query?.id_token ) {
-		context.store.dispatch( {
-			type: SOCIAL_HANDOFF_CONNECT_ACCOUNT,
-			email: query.email_address,
-			authInfo: {
-				service: query.service,
-				access_token: query.access_token,
-				id_token: query.id_token,
-			},
-		} );
-
-		// Remove state-related data from URL but leave 'email_address'.
-		if ( ! isServerSide ) {
-			const params = new URLSearchParams( new URL( window.location.href ).search );
-			params.delete( 'service' );
-			params.delete( 'access_token' );
-			params.delete( 'id_token' );
-			page.redirect( window.location.pathname + '?' + params.toString() );
-		}
+	const handoff = isServerSide ? null : takeSocialConnectHandoff();
+	if ( handoff ) {
+		const { email, ...authInfo } = handoff;
+		context.store.dispatch( { type: SOCIAL_HANDOFF_CONNECT_ACCOUNT, email, authInfo } );
 	}
 
 	const previousHash = context.state || {};
@@ -224,15 +211,16 @@ export function magicLoginUse( context, next ) {
 		// redirect_to isn't always given, the URL constructor will throw in this case
 	}
 	const transition = isTransition === 'true';
+	const isJetpack = context.path.includes( '/jetpack' );
+	const isSubscriptionConfirmation = ! isJetpack && isConfirmSubscriptionRedirect( redirect_to );
 
 	const flow =
-		redirect_to?.includes( 'jetpack/connect' ) || path?.includes( 'jetpack/link/use' )
+		! isSubscriptionConfirmation &&
+		( redirect_to?.includes( 'jetpack/connect' ) || path?.includes( 'jetpack/link/use' ) )
 			? 'jetpack'
 			: null;
 
 	const PrimaryComponent = getHandleEmailedLinkFormComponent( flow );
-
-	const isJetpack = context.path.includes( '/jetpack' );
 
 	context.primary = (
 		<PrimaryComponent

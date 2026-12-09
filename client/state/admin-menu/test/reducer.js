@@ -119,6 +119,31 @@ describe( 'reducer', () => {
 						title: 'Hello world',
 					},
 				],
+				{
+					12345: [
+						{
+							title: 'Menu Item',
+							type: 'menu-item',
+							HREF: 'javascript:alert(1)',
+						},
+					],
+				},
+				{
+					12345: [
+						{
+							title: 'Menu Item',
+							type: 'menu-item',
+							children: [
+								{
+									title: 'Child Menu',
+									type: 'submenu-item',
+									parent: 'menu-item',
+									link: 'https://example.com',
+								},
+							],
+						},
+					],
+				},
 			] )(
 				'loads default state when persisted state fails schema validation',
 				( persistedState ) => {

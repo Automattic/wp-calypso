@@ -17,6 +17,7 @@ import { download } from '@wordpress/icons';
 import { format } from 'date-fns';
 import { useState } from 'react';
 import { useAnalytics } from '../../../../app/analytics';
+import { csvEscape } from '../../../../utils/csv';
 import type { FilterType } from '@automattic/api-core';
 
 import '../../style.scss';
@@ -46,13 +47,6 @@ type DownloadLogsResult = DownloadLogsSuccess | DownloadLogsError;
 type LogEntry = PHPLogFromEndpoint | ServerLogFromEndpoint;
 
 type ProgressCallback = ( progress: number ) => void;
-
-function csvEscape( value: unknown ): string {
-	const str = value == null ? '' : String( value );
-	const needsQuotes = /[",\n]/.test( str );
-	const escaped = str.replace( /"/g, '""' );
-	return needsQuotes ? `"${ escaped }"` : escaped;
-}
 
 /**
  * Exponential backoff with jitter
@@ -135,7 +129,7 @@ async function downloadSiteLogsOnce( args: {
 
 				if ( rows.length === 0 && batch.length > 0 ) {
 					const headers = Object.keys( batch[ 0 ] ).filter( ( k ) => k !== 'atomic_site_id' );
-					rows.push( headers.join( ',' ) + '\n' );
+					rows.push( headers.map( csvEscape ).join( ',' ) + '\n' );
 				}
 
 				for ( const entry of batch ) {

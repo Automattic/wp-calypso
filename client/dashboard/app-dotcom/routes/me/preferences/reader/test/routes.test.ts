@@ -1,0 +1,24 @@
+/**
+ * @vitest-environment jsdom
+ */
+
+import { screen } from '@testing-library/react';
+import {
+	mockPreferences,
+	mockUserSettings,
+	renderRoute,
+} from '../../../../test-utils/render-route';
+import '..';
+
+describe( '/me/preferences/reader', () => {
+	beforeEach( () => {
+		mockPreferences();
+		mockUserSettings();
+	} );
+
+	test( 'renders', async () => {
+		renderRoute( '/me/preferences/reader' );
+
+		expect( await screen.findByRole( 'heading', { name: 'Reader' } ) ).toBeVisible();
+	} );
+} );

@@ -24,6 +24,7 @@ let mockQueryParams = new URLSearchParams();
 const STREAMING_ONLY = [ 'site-spec/build-wow-streaming' ];
 let mockFlags = new Set( STREAMING_ONLY );
 let mockIsAutomattician = false;
+const mockDesignCandidatesDeadlines: Array< number | undefined > = [];
 let mockIsAutomatticianLoading = false;
 
 vi.mock( '@automattic/calypso-config', () => {
@@ -44,8 +45,10 @@ vi.mock( '@automattic/calypso-config', () => {
 } );
 
 vi.mock( 'calypso/landing/stepper/hooks/use-design-candidates-enabled', () => ( {
+	AUTOMATTICIAN_CHECK_DEADLINE_MS: 3000,
 	DESIGN_PICKER_QUERY_ARG: 'design_picker',
-	useDesignCandidatesEnabled: ( requested: boolean ) => {
+	useDesignCandidatesEnabled: ( requested: boolean, deadlineMs?: number ) => {
+		mockDesignCandidatesDeadlines.push( deadlineMs );
 		const isFlagEnabled = mockFlags.has( 'site-spec/design-candidates' );
 		const isLoading = requested && ! isFlagEnabled && mockIsAutomatticianLoading;
 		return {
@@ -159,12 +162,18 @@ describe( 'SiteSpec early provisioning step', () => {
 			<SiteSpec navigation={ navigation } stepName="site-spec" flow="ai-site-builder-spec" />
 		);
 
+	// What the checkout and the post-checkout chooser leave behind: the page acts on load
+	// only for a site this browser was sent here for.
+	const arriveFromCheckout = () =>
+		window.sessionStorage.setItem( 'wpcom_signup_complete_site_slug', 'example.wordpress.com' );
+
 	beforeEach( () => {
 		vi.clearAllMocks();
 		window.sessionStorage.clear();
 		mockFlags = new Set( STREAMING_ONLY );
 		mockIsAutomattician = false;
 		mockIsAutomatticianLoading = false;
+		mockDesignCandidatesDeadlines.length = 0;
 		mockQueryParams = new URLSearchParams( 'early_provision_site=1&source=vega' );
 		Object.defineProperty( window, 'location', {
 			value: { href: '' },
@@ -341,7 +350,8 @@ describe( 'SiteSpec early provisioning step', () => {
 		);
 	} );
 
-	it( 'drops a pick while the design candidates flag is off', async () => {
+	it( 'drops a pick of a user who is not an Automattician while the flag is off', async () => {
+		mockIsAutomattician = false;
 		mockQueryParams = new URLSearchParams( 'build_wow=1&siteSlug=example.wordpress.com' );
 		wpcomPostMock.mockResolvedValue( { blog_id: 123 } );
 
@@ -403,6 +413,7 @@ describe( 'SiteSpec early provisioning step', () => {
 	} );
 
 	it( 'waits for the Automattician check before it confirms a carried spec', async () => {
+		arriveFromCheckout();
 		mockIsAutomatticianLoading = true;
 		mockQueryParams = new URLSearchParams(
 			'build_wow=1&siteSlug=example.wordpress.com&spec_id=spec-url&design_candidate=3&design_picker=1'
@@ -449,6 +460,70 @@ describe( 'SiteSpec early provisioning step', () => {
 		} );
 	} );
 
+	it( 'turns on the picker for an Automattician without the URL parameter', () => {
+		mockIsAutomattician = true;
+		mockQueryParams = new URLSearchParams( 'build_wow=1&siteSlug=example.wordpress.com' );
+
+		renderSiteSpec();
+		expect( getBuildWowSiteSpecConfig ).toHaveBeenCalledWith(
+			expect.objectContaining( { designPicker: true } )
+		);
+	} );
+
+	it( 'keeps the picker off for an Automattician who opts out with design_picker=0', async () => {
+		mockIsAutomattician = true;
+		mockQueryParams = new URLSearchParams(
+			'build_wow=1&siteSlug=example.wordpress.com&design_picker=0'
+		);
+		wpcomPostMock.mockResolvedValue( { blog_id: 123 } );
+
+		renderSiteSpec();
+		const siteSpecOptions = mockUseSiteSpec.mock.calls[ 0 ][ 0 ];
+		expect( getBuildWowSiteSpecConfig ).toHaveBeenCalledWith(
+			expect.objectContaining( { designPicker: false } )
+		);
+		await act( async () => {
+			await siteSpecOptions.onSpecConfirm( { spec_id: 'spec-out', designCandidateId: '2' } );
+		} );
+		expect( wpcomPostMock ).toHaveBeenLastCalledWith( expect.anything(), {
+			spec_id: 'spec-out',
+			stream_events: true,
+		} );
+	} );
+
+	it( 'gives the Automattician check a deadline when the interview starts', () => {
+		mockQueryParams = new URLSearchParams( 'build_wow=1&siteSlug=example.wordpress.com' );
+
+		renderSiteSpec();
+		expect( mockDesignCandidatesDeadlines.at( -1 ) ).toBe( 3000 );
+	} );
+
+	it( 'waits for the Automattician check with no deadline when the URL carries a pick', async () => {
+		arriveFromCheckout();
+		mockQueryParams = new URLSearchParams(
+			'build_wow=1&siteSlug=example.wordpress.com&spec_id=spec-url&design_candidate=3'
+		);
+		wpcomPostMock.mockResolvedValue( { blog_id: 123 } );
+
+		await act( async () => {
+			renderSiteSpec();
+		} );
+		expect( mockDesignCandidatesDeadlines.at( -1 ) ).toBeUndefined();
+	} );
+
+	it( 'keeps the deadline for a carried spec without a valid pick', async () => {
+		arriveFromCheckout();
+		mockQueryParams = new URLSearchParams(
+			'build_wow=1&siteSlug=example.wordpress.com&spec_id=spec-url&design_candidate=9'
+		);
+		wpcomPostMock.mockResolvedValue( { blog_id: 123 } );
+
+		await act( async () => {
+			renderSiteSpec();
+		} );
+		expect( mockDesignCandidatesDeadlines.at( -1 ) ).toBe( 3000 );
+	} );
+
 	it( 'drops an invalid pick', async () => {
 		mockFlags = new Set( [ ...STREAMING_ONLY, 'site-spec/design-candidates' ] );
 		mockQueryParams = new URLSearchParams( 'build_wow=1&siteSlug=example.wordpress.com' );
@@ -466,6 +541,7 @@ describe( 'SiteSpec early provisioning step', () => {
 	} );
 
 	it( 'confirms a carried spec with the design from the build URL', async () => {
+		arriveFromCheckout();
 		mockFlags = new Set( [ ...STREAMING_ONLY, 'site-spec/design-candidates' ] );
 		mockQueryParams = new URLSearchParams(
 			'build_wow=1&siteSlug=example.wordpress.com&spec_id=spec-url&design_candidate=3'
@@ -485,6 +561,7 @@ describe( 'SiteSpec early provisioning step', () => {
 	} );
 
 	it( 'builds on the requested graph and carries it to site generation for retries', async () => {
+		arriveFromCheckout();
 		mockQueryParams = new URLSearchParams(
 			'build_wow=1&siteSlug=example.wordpress.com&spec_id=spec-dsl&graph=dsl'
 		);
@@ -518,6 +595,7 @@ describe( 'SiteSpec early provisioning step', () => {
 	} );
 
 	it( 'confirms a spec carried from entry without loading the interview widget', async () => {
+		arriveFromCheckout();
 		mockQueryParams = new URLSearchParams(
 			'build_wow=1&siteSlug=example.wordpress.com&spec_id=spec-entry'
 		);
@@ -559,6 +637,7 @@ describe( 'SiteSpec early provisioning step', () => {
 	} );
 
 	it( 'starts the Atomic transfer when the interview opens, before any spec is confirmed', async () => {
+		arriveFromCheckout();
 		mockQueryParams = new URLSearchParams(
 			'build_wow=1&siteSlug=example.wordpress.com&source=sites-dashboard'
 		);
@@ -577,7 +656,59 @@ describe( 'SiteSpec early provisioning step', () => {
 		expect( window.location.href ).toBe( '' );
 	} );
 
+	// A link naming any site the user manages, with or without a spec, must not start that
+	// site's transfer or build on load; the interview is what the customer gets.
+	it( 'sends nothing on load for a build_wow link this browser did not come from', async () => {
+		mockQueryParams = new URLSearchParams(
+			'build_wow=1&siteSlug=example.wordpress.com&spec_id=spec-planted'
+		);
+
+		await act( async () => {
+			renderSiteSpec();
+		} );
+
+		expect( wpcomPostMock ).not.toHaveBeenCalled();
+		expect( mockUseSiteSpec ).toHaveBeenCalled();
+		expect( window.location.href ).toBe( '' );
+		expect( logToLogstashMock ).toHaveBeenCalledWith(
+			expect.objectContaining( {
+				properties: expect.objectContaining( {
+					type: 'build_wow_spec_page_unmarked_arrival',
+					site_identifier: 'example.wordpress.com',
+					has_spec_id: true,
+				} ),
+			} )
+		);
+	} );
+
+	it( 'confirms the spec the widget hands back once the interview opened here', async () => {
+		arriveFromCheckout();
+		mockQueryParams = new URLSearchParams( 'build_wow=1&siteSlug=example.wordpress.com' );
+		wpcomPostMock.mockResolvedValue( { blog_id: 123 } );
+		let view: ReturnType< typeof renderSiteSpec > | undefined;
+		await act( async () => {
+			view = renderSiteSpec();
+		} );
+		view?.unmount();
+		wpcomPostMock.mockClear();
+
+		// The widget navigates back with the spec; by then the signup mark may be gone.
+		window.sessionStorage.removeItem( 'wpcom_signup_complete_site_slug' );
+		mockQueryParams = new URLSearchParams(
+			'build_wow=1&siteSlug=example.wordpress.com&spec_id=spec-widget'
+		);
+		await act( async () => {
+			renderSiteSpec();
+		} );
+
+		expect( wpcomPostMock ).toHaveBeenCalledWith(
+			expect.objectContaining( { path: '/sites/example.wordpress.com/big-sky/build-wow' } ),
+			{ spec_id: 'spec-widget', stream_events: true }
+		);
+	} );
+
 	it( 'keeps the interview open when the early transfer request fails', async () => {
+		arriveFromCheckout();
 		mockQueryParams = new URLSearchParams( 'build_wow=1&siteSlug=example.wordpress.com' );
 		wpcomPostMock.mockRejectedValue( new Error( 'Forbidden' ) );
 

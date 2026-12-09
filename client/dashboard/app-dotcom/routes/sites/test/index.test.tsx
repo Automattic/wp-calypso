@@ -34,11 +34,23 @@ const sites = [
 	} as Site,
 ];
 
-function mockSites() {
+function mockSites(
+	listedSites: Site[] = sites,
+	query: true | ( ( query: Record< string, unknown > ) => boolean ) = true
+) {
 	nock( 'https://public-api.wordpress.com' )
+		.persist()
 		.get( '/rest/v1.3/me/sites' )
-		.query( true )
-		.reply( 200, { sites, total: sites.length } );
+		.query( query )
+		.reply( 200, { sites: listedSites, total: listedSites.length } );
+
+	for ( const site of listedSites ) {
+		nock( 'https://public-api.wordpress.com' )
+			.persist()
+			.get( `/rest/v1.1/sites/${ site.ID }` )
+			.query( true )
+			.reply( 200, site );
+	}
 }
 
 function mockPreferences( preferences: Record< string, unknown > = {} ) {
@@ -55,6 +67,14 @@ describe( '<Sites>', () => {
 			.get( '/rest/v1.2/read/teams' )
 			.query( true )
 			.reply( 200, { teams: [] } );
+		nock( 'https://public-api.wordpress.com' )
+			.get( '/rest/v1.2/upgrades' )
+			.query( true )
+			.reply( 200, [] );
+		nock( 'https://public-api.wordpress.com' )
+			.get( '/wpcom/v2/experiments/0.1.0/assignments/calypso' )
+			.query( true )
+			.reply( 200, { variations: {}, ttl: 3600 } );
 	} );
 
 	describe( 'header', () => {
@@ -138,10 +158,7 @@ describe( '<Sites>', () => {
 
 		test( 'requests deleted sites as well when the is_deleted query param is set', async () => {
 			const deletedSite = { ...sites[ 1 ], ID: 3, name: 'My Deleted Site', is_deleted: true };
-			nock( 'https://public-api.wordpress.com' )
-				.get( '/rest/v1.3/me/sites' )
-				.query( ( query ) => query.site_visibility === 'all' )
-				.reply( 200, { sites: [ sites[ 0 ], deletedSite ], total: 2 } );
+			mockSites( [ sites[ 0 ], deletedSite ], ( query ) => query.site_visibility === 'all' );
 
 			render( <Sites search={ { is_deleted: true } } />, { user: { site_count: 2 } as User } );
 
@@ -151,42 +168,34 @@ describe( '<Sites>', () => {
 
 		test( 'requests hidden sites as well when the restored query param is set', async () => {
 			const hiddenSite = { ...sites[ 1 ], ID: 3, name: 'My Hidden Site' };
-			nock( 'https://public-api.wordpress.com' )
-				.get( '/rest/v1.3/me/sites' )
-				.query( ( query ) => query.site_visibility === 'all' )
-				.reply( 200, { sites: [ sites[ 0 ], hiddenSite ], total: 2 } );
+			mockSites( [ sites[ 0 ], hiddenSite ], ( query ) => query.site_visibility === 'all' );
 
-			render( <Sites search={ { restored: 1 } } />, { user: { site_count: 2 } as User } );
+			render( <Sites search={ { restored: true } } />, { user: { site_count: 2 } as User } );
 
 			expect( await screen.findByText( 'My Hidden Site' ) ).toBeVisible();
 		} );
 
 		test( 'links a WordPress.com site by its unmapped address when a Jetpack site shares its domain', async () => {
-			nock( 'https://public-api.wordpress.com' )
-				.get( '/rest/v1.3/me/sites' )
-				.query( true )
-				.reply( 200, {
-					sites: [
-						{
-							ID: 10,
-							name: 'Jetpack Site',
-							slug: 'shared-domain.com',
-							URL: 'https://shared-domain.com',
-							jetpack: true,
-							site_migration: {},
-							capabilities: { manage_options: true },
-						},
-						{
-							ID: 20,
-							name: 'WordPress.com Site',
-							slug: 'shared-domain.com',
-							URL: 'https://shared-domain.com',
-							site_migration: {},
-							capabilities: { manage_options: true },
-							options: { unmapped_url: 'https://wpcomsite.wordpress.com' },
-						},
-					],
-				} );
+			mockSites( [
+				{
+					ID: 10,
+					name: 'Jetpack Site',
+					slug: 'shared-domain.com',
+					URL: 'https://shared-domain.com',
+					jetpack: true,
+					site_migration: {},
+					capabilities: { manage_options: true },
+				} as Site,
+				{
+					ID: 20,
+					name: 'WordPress.com Site',
+					slug: 'shared-domain.com',
+					URL: 'https://shared-domain.com',
+					site_migration: {},
+					capabilities: { manage_options: true },
+					options: { unmapped_url: 'https://wpcomsite.wordpress.com' },
+				} as Site,
+			] );
 
 			const { queryClient } = render( <Sites />, {
 				user: { site_count: 2 } as User,
@@ -211,6 +220,7 @@ describe( '<Sites>', () => {
 				.get( '/rest/v1.3/me/sites' )
 				.query( ( query ) => query.site_visibility === 'deleted' )
 				.reply( 200, { sites: [], total: deletedSiteCount } );
+			mockSites( [] );
 		}
 
 		beforeEach( () => {

@@ -30,7 +30,7 @@ describe( '<ReferralModeBand>', () => {
 		nock( API )
 			.persist()
 			.post( '/rest/v1.1/me/preferences' )
-			.reply( 200, ( _uri, body ) => body as nock.Body );
+			.reply( 200, ( request: Request ) => request.json() );
 		render( <ReferralModeBand kind="products" />, { queryClient } );
 
 		expect( await screen.findByText( 'Send your client a payment request' ) ).toBeVisible();

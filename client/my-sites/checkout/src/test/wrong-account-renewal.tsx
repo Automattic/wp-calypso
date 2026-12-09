@@ -6,24 +6,18 @@ import { getEmptyResponseCart } from '@automattic/shopping-cart';
 import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { vi } from 'vitest';
-import { redirectToLogout } from 'calypso/state/current-user/actions';
 import { renderWithProvider, renderHookWithProvider } from 'calypso/test-helpers/testing-library';
 import {
 	LogInToCorrectAccountButton,
 	WrongAccountRenewal,
 } from '../components/wrong-account-renewal';
+import { CheckoutHostProvider } from '../hooks/use-checkout-host';
 import {
 	useHasWrongAccountRenewalError,
 	WRONG_ACCOUNT_RENEWAL_ERROR_CODE,
 } from '../hooks/use-has-wrong-account-renewal-error';
+import type { User } from '@automattic/api-core';
 import type { ResponseCart } from '@automattic/shopping-cart';
-
-vi.mock( 'calypso/state/current-user/actions', async () => ( {
-	...( await vi.importActual< typeof import( 'calypso/state/current-user/actions' ) >(
-		'calypso/state/current-user/actions'
-	) ),
-	redirectToLogout: vi.fn( () => ( { type: 'REDIRECT_TO_LOGOUT_MOCK' } ) ),
-} ) );
 
 function getCartWithErrorCodes( codes: string[] ): ResponseCart {
 	return {
@@ -38,20 +32,34 @@ function getCartWithErrorCodes( codes: string[] ): ResponseCart {
  * Both components are rendered inside checkout, so they rely on its theme and
  * form state the same way every other step of the page does.
  */
-function CheckoutWrapper( { children }: { children: React.ReactNode } ) {
+function CheckoutWrapper( {
+	children,
+	logOut = () => {},
+}: {
+	children: React.ReactNode;
+	logOut?: ( redirectTo: string ) => void;
+} ) {
 	return (
-		<CheckoutProvider paymentMethods={ [] } paymentProcessors={ {} }>
-			{ children }
-		</CheckoutProvider>
+		<CheckoutHostProvider
+			cartKey="no-site"
+			siteId={ null }
+			user={ { ID: 12345, username: 'wrongaccount' } as User }
+			sitelessCheckoutType={ undefined }
+			isGiftPurchase={ false }
+			isAgencyPurchase={ false }
+			getCheckoutUrl={ () => window.location.href }
+			pendingPageOrigin={ null }
+			signupFlow={ null }
+			onLeave={ () => {} }
+			logOut={ logOut }
+			onQuantityChange={ () => {} }
+		>
+			<CheckoutProvider paymentMethods={ [] } paymentProcessors={ {} }>
+				{ children }
+			</CheckoutProvider>
+		</CheckoutHostProvider>
 	);
 }
-
-const stateWithUser = {
-	currentUser: {
-		id: 12345,
-		user: { ID: 12345, username: 'wrongaccount' },
-	},
-};
 
 describe( 'useHasWrongAccountRenewalError', () => {
 	it( 'is false for a cart with no errors', () => {
@@ -96,8 +104,7 @@ describe( 'WrongAccountRenewal', () => {
 		renderWithProvider(
 			<CheckoutWrapper>
 				<WrongAccountRenewal />
-			</CheckoutWrapper>,
-			{ initialState: stateWithUser }
+			</CheckoutWrapper>
 		);
 		expect(
 			screen.getByText( 'This subscription belongs to a different account' )
@@ -109,16 +116,16 @@ describe( 'WrongAccountRenewal', () => {
 describe( 'LogInToCorrectAccountButton', () => {
 	it( 'logs the customer out and sends them to log in again, returning here afterwards', async () => {
 		const user = userEvent.setup();
+		const logOut = vi.fn();
 		renderWithProvider(
-			<CheckoutWrapper>
+			<CheckoutWrapper logOut={ logOut }>
 				<LogInToCorrectAccountButton />
-			</CheckoutWrapper>,
-			{ initialState: stateWithUser }
+			</CheckoutWrapper>
 		);
 
 		await user.click( screen.getByRole( 'button', { name: 'Log in to the right account' } ) );
 
-		expect( redirectToLogout ).toHaveBeenCalledWith(
+		expect( logOut ).toHaveBeenCalledWith(
 			`/log-in?redirect_to=${ encodeURIComponent( window.location.href ) }`
 		);
 	} );

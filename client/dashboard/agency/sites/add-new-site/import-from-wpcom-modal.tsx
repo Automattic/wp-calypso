@@ -13,10 +13,8 @@ import {
 	__experimentalVStack as VStack,
 	__experimentalText as Text,
 } from '@wordpress/components';
-import { useDispatch } from '@wordpress/data';
 import { DataViewsPicker, filterSortAndPaginate } from '@wordpress/dataviews';
 import { __, _n, sprintf } from '@wordpress/i18n';
-import { store as noticesStore } from '@wordpress/notices';
 import { useMemo, useState } from 'react';
 import { useAnalytics } from '../../../app/analytics';
 import { useIntlLocale } from '../../../app/locale';
@@ -25,7 +23,8 @@ import { ButtonStack } from '../../../components/button-stack';
 import { DataViewsCard, DataViewsEmptyStateLayout } from '../../../components/dataviews';
 import Notice from '../../../components/notice';
 import SiteIcon from '../../../components/site-icon';
-import { Name, URL } from '../../../sites/site-fields';
+import { Name } from '../../../components/site-name';
+import { URL } from '../../../components/site-url';
 import { formatDate } from '../../../utils/datetime';
 import { getSiteDisplayName } from '../../../utils/site-name';
 import { getSiteDisplayUrl } from '../../../utils/site-url';
@@ -100,7 +99,6 @@ export default function ImportFromWPCOMModal( { onClose }: ImportFromWPCOMModalP
 	const { recordTracksEvent } = useAnalytics();
 	const queryClient = useQueryClient();
 	const locale = useIntlLocale();
-	const { createErrorNotice } = useDispatch( noticesStore );
 
 	const {
 		data: agency,
@@ -130,8 +128,10 @@ export default function ImportFromWPCOMModal( { onClose }: ImportFromWPCOMModalP
 
 	const importSites = useMutation(
 		withSnackbar( agencySitesImportMutation( agencyId ), {
-			success: ( { imported, failed } ) =>
-				failed.length ? undefined : getImportNotice( imported.length, failed.length ),
+			success: ( { imported, failed } ) => {
+				const message = getImportNotice( imported.length, failed.length );
+				return failed.length ? { status: 'error', message } : message;
+			},
 			error: { source: 'server' },
 		} )
 	);
@@ -198,7 +198,7 @@ export default function ImportFromWPCOMModal( { onClose }: ImportFromWPCOMModalP
 		} );
 
 		importSites.mutate( blogIds, {
-			onSuccess: ( { imported, failed } ) => {
+			onSuccess: () => {
 				// Invalidating here rather than in the mutation factory keeps this
 				// timing hack out of the shared data layer, and reads whichever
 				// QueryClient is in context.
@@ -212,20 +212,13 @@ export default function ImportFromWPCOMModal( { onClose }: ImportFromWPCOMModalP
 				refreshSites();
 				setTimeout( refreshSites, SITE_INDEXING_DELAY_MS );
 
-				if ( failed.length ) {
-					// eslint-disable-next-line no-restricted-syntax -- It reports a failure that the response returns on success.
-					createErrorNotice( getImportNotice( imported.length, failed.length ), {
-						type: 'snackbar',
-					} );
-				}
-
 				onClose();
 			},
 		} );
 	};
 
 	// Closing mid-import drops the mutation's callbacks with it, so the list
-	// would never refresh and nobody would hear how it went.
+	// would never refresh.
 	const isImporting = importSites.isPending;
 
 	return (

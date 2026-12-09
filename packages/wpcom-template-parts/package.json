@@ -42,9 +42,10 @@
 		"@automattic/color-studio": "^4.1.0",
 		"@automattic/components": "workspace:^",
 		"@automattic/i18n-utils": "workspace:^",
-		"@wordpress/i18n": "^7.2.0",
-		"@wordpress/react-i18n": "^5.2.0",
-		"@wordpress/url": "^5.2.0",
+		"@wordpress/data": "catalog:",
+		"@wordpress/i18n": "catalog:",
+		"@wordpress/react-i18n": "catalog:",
+		"@wordpress/url": "catalog:",
 		"clsx": "^2.1.1",
 		"i18n-calypso": "workspace:^"
 	},
@@ -52,18 +53,17 @@
 		"@automattic/calypso-typescript-config": "workspace:^",
 		"@automattic/languages": "workspace:^",
 		"@testing-library/dom": "^10.4.2",
-		"@testing-library/jest-dom": "^7.0.1",
+		"@testing-library/jest-dom": "^8.0.0",
 		"@testing-library/react": "^16.3.3",
-		"@wordpress/data": "^11.2.0",
+		"@typescript/native": "npm:typescript@^7.0.2",
 		"jsdom": "^20.0.3",
 		"react": "^18.3.1 || ^19.0.0",
 		"react-dom": "^18.3.1 || ^19.0.0",
-		"typescript": "^6.0.3",
+		"typescript": "npm:@typescript/typescript6@^6.0.2",
 		"vite": "^8.3.8",
 		"vitest": "^5.1.2"
 	},
 	"peerDependencies": {
-		"@wordpress/data": "^11.2.0",
 		"react": "^18.3.1 || ^19.0.0",
 		"react-dom": "^18.3.1 || ^19.0.0"
 	}

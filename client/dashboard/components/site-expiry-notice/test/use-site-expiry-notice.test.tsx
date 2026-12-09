@@ -4,8 +4,8 @@
 
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { renderHook, waitFor } from '@testing-library/react';
-import MockDate from 'mockdate';
 import nock from 'nock';
+import { vi } from 'vitest';
 import {
 	NOW,
 	OWNER_ID,
@@ -87,8 +87,8 @@ function renderNotice( options: Partial< SiteExpiryNoticeOptions > = {} ) {
 	return { ...rendered, queryClient, waitForSettled };
 }
 
-beforeEach( () => MockDate.set( NOW ) );
-afterEach( () => MockDate.reset() );
+beforeEach( () => vi.setSystemTime( NOW ) );
+afterEach( () => vi.useRealTimers() );
 
 describe( 'useSiteExpiryNotice: purchase states', () => {
 	test( 'is null while loading and null with no plan and no revert', async () => {

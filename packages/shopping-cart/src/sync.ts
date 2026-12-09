@@ -2,11 +2,13 @@ import debugFactory from 'debug';
 import {
 	convertResponseCartToRequestCart,
 	convertRawResponseCartToResponseCart,
+	withTimeout,
 } from './cart-functions';
 import { cartKeysThatDoNotAllowFetch } from './cart-keys';
 import { getEmptyResponseCart } from './empty-carts';
 import type {
 	RequestCart,
+	ResponseCart,
 	ShoppingCartState,
 	ShoppingCartAction,
 	CartSyncManager,
@@ -19,6 +21,18 @@ import type { Dispatch } from 'react';
 const debug = debugFactory( 'shopping-cart:sync' );
 const emptyCart = getEmptyResponseCart();
 const getEmptyCart = () => Promise.resolve( emptyCart );
+
+// Fetching the cart is safe to repeat and usually fails for a temporary
+// reason, like a dropped connection, so it is retried after these delays
+// before the failure is reported.
+const fetchRetryDelaysMs = [ 1000, 3000 ];
+
+// The cart endpoint occasionally never responds, while sending the same
+// request again succeeds, so an attempt that takes longer than this is
+// abandoned and retried. A late response to it is ignored.
+const fetchTimeoutMs = 5000;
+
+const wait = ( ms: number ) => new Promise( ( resolve ) => setTimeout( resolve, ms ) );
 
 export function createCartSyncManager(
 	cartKey: CartKey,
@@ -34,6 +48,17 @@ export function createCartSyncManager(
 		}
 		return getCart( cartKey );
 	};
+	const getServerCartWithRetries = (
+		retryDelaysMs: number[] = fetchRetryDelaysMs
+	): Promise< ResponseCart > =>
+		withTimeout( getServerCart(), fetchTimeoutMs ).catch( ( error ) => {
+			const [ delayMs, ...remainingDelaysMs ] = retryDelaysMs;
+			if ( delayMs === undefined ) {
+				throw error;
+			}
+			debug( `error while fetching cart; retrying in ${ delayMs }ms`, error );
+			return wait( delayMs ).then( () => getServerCartWithRetries( remainingDelaysMs ) );
+		} );
 
 	return {
 		syncPendingCartToServer(
@@ -64,7 +89,7 @@ export function createCartSyncManager(
 		fetchInitialCartFromServer( dispatch: Dispatch< ShoppingCartAction > ): void {
 			debug( 'fetching initial cart from server' );
 
-			getServerCart()
+			getServerCartWithRetries()
 				.then( ( response ) => {
 					debug( 'initialized cart is', response );
 					const initialResponseCart = convertRawResponseCartToResponseCart( response );

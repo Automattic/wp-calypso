@@ -13,8 +13,13 @@ import { SUCCESS, ERROR, FAILURE, UNKNOWN, PROCESSING } from '../types/order-tra
 
 vi.mock( '@automattic/calypso-router' );
 
-// This seems to be the default origin for jsdom + Jest.
 const currentWindowOrigin = 'https://example.com';
+
+// What a host that serves the pending page itself gives checkout.
+const returnUrls = {
+	getCheckoutUrl: () => `${ currentWindowOrigin }/checkout/example2.com?coupon=FOO`,
+	pendingPageOrigin: null,
+};
 
 const encodedReceiptPlaceholder = encodeURIComponent( ':receiptId' );
 
@@ -28,6 +33,7 @@ describe( 'addUrlToPendingPageRedirect', () => {
 		const siteSlug = 'example2.com';
 		const orderId = '12345';
 		const actual = addUrlToPendingPageRedirect( finalUrl, {
+			...returnUrls,
 			siteSlug,
 			orderId,
 			urlType: 'relative',
@@ -44,6 +50,7 @@ describe( 'addUrlToPendingPageRedirect', () => {
 		const siteSlug = 'example2.com';
 		const orderId = '12345';
 		const actual = addUrlToPendingPageRedirect( finalUrl, {
+			...returnUrls,
 			siteSlug,
 			orderId,
 			urlType: 'absolute',
@@ -60,6 +67,7 @@ describe( 'addUrlToPendingPageRedirect', () => {
 		const siteSlug = 'example2.com';
 		const orderId = '12345';
 		const actual = addUrlToPendingPageRedirect( finalUrl, {
+			...returnUrls,
 			siteSlug,
 			orderId,
 		} );
@@ -74,6 +82,7 @@ describe( 'addUrlToPendingPageRedirect', () => {
 		const finalUrl = '/foo/bar/baz';
 		const orderId = '12345';
 		const actual = addUrlToPendingPageRedirect( finalUrl, {
+			...returnUrls,
 			orderId,
 		} );
 		expect( actual ).toEqual(
@@ -88,6 +97,7 @@ describe( 'addUrlToPendingPageRedirect', () => {
 		const orderId = '12345';
 		const fromSiteSlug = 'myJetpack.site';
 		const actual = addUrlToPendingPageRedirect( finalUrl, {
+			...returnUrls,
 			orderId,
 			fromSiteSlug,
 		} );
@@ -102,6 +112,7 @@ describe( 'addUrlToPendingPageRedirect', () => {
 		const finalUrl = '/foo/bar/baz';
 		const siteSlug = 'example2.com';
 		const actual = addUrlToPendingPageRedirect( finalUrl, {
+			...returnUrls,
 			siteSlug,
 		} );
 		expect( actual ).toEqual(
@@ -116,6 +127,7 @@ describe( 'addUrlToPendingPageRedirect', () => {
 		const siteSlug = 'example2.com';
 		const receiptId = 1234;
 		const actual = addUrlToPendingPageRedirect( finalUrl, {
+			...returnUrls,
 			siteSlug,
 			receiptId,
 		} );
@@ -131,6 +143,7 @@ describe( 'addUrlToPendingPageRedirect', () => {
 		const siteSlug = 'no-site';
 		const orderId = '12345';
 		const actual = addUrlToPendingPageRedirect( finalUrl, {
+			...returnUrls,
 			siteSlug,
 			orderId,
 			urlType: 'relative',
@@ -142,10 +155,31 @@ describe( 'addUrlToPendingPageRedirect', () => {
 			) }&receiptId=${ encodedReceiptPlaceholder }&isGravatarDomain=1`
 		);
 	} );
+	it( 'returns an absolute URL on the pending page origin the host gives, even in relative mode', () => {
+		const finalUrl = '/foo/bar/baz';
+		const siteSlug = 'example2.com';
+		const orderId = '12345';
+		const actual = addUrlToPendingPageRedirect( finalUrl, {
+			...returnUrls,
+			pendingPageOrigin: 'https://wordpress.com',
+			siteSlug,
+			orderId,
+			urlType: 'relative',
+		} );
+		expect( actual ).toEqual(
+			`https://wordpress.com/checkout/thank-you/${ siteSlug }/pending/${ orderId }?redirect_to=${ encodeURIComponent(
+				finalUrl
+			) }&receiptId=${ encodedReceiptPlaceholder }`
+		);
+	} );
+
 	it( 'preserves signed Pressable SUCCESS bytes through pending and receipt completion', () => {
 		const successUrl =
 			'https://my.pressable.com/titan_email/checkout_return?agency_id=42&checkout_status=SUCCESS&signature=a%2Bb%2fc%3D';
-		const pendingUrl = addUrlToPendingPageRedirect( successUrl, { fromExternalCheckout: true } );
+		const pendingUrl = addUrlToPendingPageRedirect( successUrl, {
+			...returnUrls,
+			pendingPageOrigin: 'https://wordpress.com',
+		} );
 		const redirectTo = new URL( pendingUrl ).searchParams.get( 'redirect_to' );
 		expect( redirectTo ).toBe( successUrl );
 		expect(
@@ -162,6 +196,7 @@ describe( 'redirectThroughPending', () => {
 		const siteSlug = 'example2.com';
 		const orderId = '12345';
 		redirectThroughPending( finalUrl, {
+			...returnUrls,
 			siteSlug,
 			orderId,
 		} );
@@ -183,6 +218,7 @@ describe( 'redirectThroughPending', () => {
 		const siteSlug = 'example2.com';
 		const orderId = '12345';
 		redirectThroughPending( finalUrl, {
+			...returnUrls,
 			siteSlug,
 			orderId,
 		} );
@@ -253,6 +289,29 @@ describe( 'getRedirectFromPendingPage', () => {
 				receiptId: 12345,
 			} )
 		).toEqual( { url: '/checkout/thank-you/no-site/12345' } );
+	} );
+
+	it( 'returns the gift thank-you url with the receipt interpolated', () => {
+		const actual = getRedirectFromPendingPage( {
+			isLoadingOrder: false,
+			redirectTo: '/checkout/thank-you/wpcom-gift/:receiptId',
+			receiptId: 12345,
+		} );
+		expect( actual ).toEqual( { url: '/checkout/thank-you/wpcom-gift/12345' } );
+	} );
+
+	it( 'returns the gift thank-you url with the receipt from a successful order', () => {
+		const actual = getRedirectFromPendingPage( {
+			isLoadingOrder: false,
+			redirectTo: '/checkout/thank-you/wpcom-gift/:receiptId',
+			transaction: {
+				orderId: 1,
+				userId: 1,
+				receiptId: 12345,
+				processingStatus: SUCCESS,
+			},
+		} );
+		expect( actual ).toEqual( { url: '/checkout/thank-you/wpcom-gift/12345' } );
 	} );
 
 	it( 'returns a receipt interpolated relative url if there is also a receipt', () => {

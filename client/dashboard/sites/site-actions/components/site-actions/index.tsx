@@ -5,7 +5,7 @@ import { useAuth } from '../../../../app/auth';
 import { ActionList } from '../../../../components/action-list';
 import { SectionHeader } from '../../../../components/section-header';
 import { wpcomLink } from '../../../../utils/link';
-import { canViewSiteActions, canDuplicateSite } from '../../../features';
+import { canViewSiteActions, canDuplicateSite } from '../../utils';
 import type { Site } from '@automattic/api-core';
 
 const DuplicateSite = ( { site }: { site: Site } ) => {

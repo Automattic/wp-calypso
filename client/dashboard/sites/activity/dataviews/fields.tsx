@@ -4,12 +4,17 @@ import { useViewportMatch } from '@wordpress/compose';
 import { __ } from '@wordpress/i18n';
 import { useMemo } from 'react';
 import { useLocale } from '../../../app/locale';
-import { ActivityActor } from '../../../components/logs-activity/activity-actor';
-import { ActivityEvent } from '../../../components/logs-activity/activity-event';
-import { Activity } from '../../../components/logs-activity/types';
 import { KnownThreatsBadge } from '../../backups/components/known-threats-badge';
 import { formatDateCell, getDateTimeLabel } from '../../logs/utils';
-import type { ActivityLogGroupCountResponse, BackupsKnownThreatsPage } from '@automattic/api-core';
+import { ActivityActor } from '../components/activity-actor';
+import { ActivityEvent } from '../components/activity-event';
+import { Activity } from '../types';
+import { ManageBackupLink } from './manage-backup-link';
+import type {
+	ActivityLogGroupCountResponse,
+	BackupsKnownThreatsPage,
+	Site,
+} from '@automattic/api-core';
 import type { Field, Operator } from '@wordpress/dataviews';
 
 export type ActivityLogTypeOption = {
@@ -17,7 +22,10 @@ export type ActivityLogTypeOption = {
 	label: string;
 };
 
-type UseActivityFieldsArgs =
+type UseActivityFieldsArgs = {
+	site: Site;
+	adminUrl?: string;
+} & (
 	| {
 			timezoneString: string;
 			gmtOffset?: number;
@@ -29,7 +37,8 @@ type UseActivityFieldsArgs =
 			gmtOffset: number;
 			activityLogTypes?: ActivityLogGroupCountResponse[ 'groups' ] | undefined;
 			knownThreatsPage?: BackupsKnownThreatsPage;
-	  };
+	  }
+);
 
 const getActivityLogTypeSlugFromName = ( name?: string ): string => {
 	if ( ! name ) {
@@ -57,6 +66,8 @@ const isBackupCompleteRow = ( item: Activity ): boolean =>
 	item.activityIsRewindable && /^rewind__backup(_only)?_complete/.test( item.activityName ?? '' );
 
 export function useActivityFields( {
+	site,
+	adminUrl,
 	timezoneString,
 	gmtOffset,
 	activityLogTypes,
@@ -66,6 +77,7 @@ export function useActivityFields( {
 	const isLargeScreen = useViewportMatch( 'huge', '>=' );
 	const dateTimeLabel = getDateTimeLabel( { timezoneString, gmtOffset, isLargeScreen } );
 	const localIsUTC = gmtOffset === 0;
+	const canManageBackups = ! site.__inaccessible_jetpack_error;
 
 	return useMemo( () => {
 		const activityLogTypeElements: ActivityLogTypeOption[] = Object.entries(
@@ -135,10 +147,15 @@ export function useActivityFields( {
 					return (
 						<ActivityEvent
 							activity={ item }
+							adminUrl={ adminUrl }
 							badge={
 								knownThreats && isFlagged( knownThreats ) ? (
 									<KnownThreatsBadge count={ knownThreats.flagged } showWarning />
 								) : null
+							}
+							action={
+								canManageBackups &&
+								item.activityIsRewindable && <ManageBackupLink activity={ item } site={ site } />
 							}
 						/>
 					);
@@ -171,6 +188,8 @@ export function useActivityFields( {
 			},
 		];
 	}, [
+		site,
+		canManageBackups,
 		timezoneString,
 		gmtOffset,
 		locale,
@@ -178,5 +197,6 @@ export function useActivityFields( {
 		activityLogTypes,
 		localIsUTC,
 		knownThreatsPage,
+		adminUrl,
 	] );
 }

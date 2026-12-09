@@ -1,0 +1,233 @@
+@import '@wordpress/base-styles/colors';
+@import '@wordpress/base-styles/variables';
+
+.domain-search-inline {
+	position: relative;
+}
+
+.domain-search-inline__field {
+	align-items: center;
+	background: $white;
+	border: 1px solid $gray-400;
+	border-radius: $radius-small;
+	box-sizing: border-box;
+	color: $gray-700;
+	display: flex;
+	gap: 8px;
+	height: 40px;
+	padding: 0 8px 0 12px;
+
+	&:focus-within {
+		border-color: var( --wp-admin-theme-color, #3858e9 );
+		color: $gray-900;
+	}
+
+	svg {
+		fill: currentColor;
+		flex-shrink: 0;
+	}
+
+	// The magnifier is drawn in strokes, in grey until the field has focus.
+	.domain-search-inline__search-icon {
+		color: var( --studio-gray-50 );
+		fill: none;
+	}
+
+	&:focus-within .domain-search-inline__search-icon {
+		color: inherit;
+	}
+
+	// Typed as the field's input, so it outranks a host page's text-input rules.
+	input[type='text'],
+	input[type='text']:focus {
+		background: transparent;
+		border: 0;
+		box-shadow: none;
+		color: $gray-900;
+		flex: 1 0 0;
+		font-size: $font-size-medium;
+		height: 100%;
+		min-width: 0;
+		outline: none;
+		padding: 0;
+
+		&::placeholder {
+			color: $gray-700;
+		}
+	}
+}
+
+.domain-search-inline__clear {
+	background: none;
+	border: 0;
+	color: inherit;
+	cursor: pointer;
+	display: flex;
+	padding: 0;
+}
+
+// The results float over what's under the field, as a dropdown does.
+.domain-search-inline__results {
+	background: $white;
+	border-radius: $radius-small;
+	box-shadow:
+		0 0 0 1px rgba( $black, 0.1 ),
+		0 4px 16px rgba( $black, 0.08 );
+	inset-inline: 0;
+	list-style: none;
+	margin: 4px 0 0;
+	max-height: 340px;
+	overflow-y: auto;
+	padding: 0;
+	position: absolute;
+	top: 100%;
+	z-index: 10;
+}
+
+.domain-search-inline__row,
+.domain-search-inline__placeholder {
+	align-items: center;
+	box-sizing: border-box;
+	display: flex;
+	gap: 12px;
+	justify-content: space-between;
+	min-height: 44px;
+	padding: 10px 12px;
+
+	& + & {
+		border-block-start: 1px solid $gray-100;
+	}
+}
+
+.domain-search-inline__row {
+	cursor: pointer;
+	transition: background 120ms;
+
+	&[data-active] {
+		background: $gray-100;
+	}
+
+	&[aria-disabled='true'] {
+		cursor: default;
+	}
+}
+
+.domain-search-inline__placeholder::before {
+	animation: domain-search-inline-shimmer 1.2s ease-in-out infinite alternate;
+	background: $gray-100;
+	border-radius: $radius-small;
+	content: '';
+	height: 12px;
+	width: 50%;
+}
+
+@keyframes domain-search-inline-shimmer {
+	to {
+		opacity: 0.4;
+	}
+}
+
+.domain-search-inline__name {
+	display: flex;
+	flex-direction: column;
+	min-width: 0;
+}
+
+.domain-search-inline__name-line {
+	align-items: center;
+	display: flex;
+	gap: 8px;
+	min-width: 0;
+}
+
+.domain-search-inline__domain {
+	color: $gray-900;
+	font-size: $font-size-medium;
+	line-height: 20px;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+
+	strong {
+		font-weight: 500;
+	}
+
+	.is-unavailable & {
+		color: $gray-700;
+
+		strong {
+			font-weight: 400;
+		}
+	}
+}
+
+.domain-search-inline__sale {
+	// The domain search page's warning badge colours, set on .domain-search there.
+	background: var( --domain-search-warning-badge-background-color, #f9edb4 );
+	border-radius: 4px;
+	box-shadow: inset 0 0 0 1px var( --domain-search-warning-badge-border-color, #f4df7b );
+	color: $gray-900;
+	flex-shrink: 0;
+	font-size: $font-size-x-small;
+	font-weight: 500;
+	line-height: 16px;
+	padding: 1px 6px;
+}
+
+.domain-search-inline__exact {
+	color: var( --domain-search-promotional-price-color, #048015 );
+	font-size: $font-size-x-small;
+	font-weight: 500;
+	line-height: 16px;
+}
+
+.domain-search-inline__error {
+	color: $alert-red;
+	font-size: $font-size-x-small;
+	line-height: 16px;
+}
+
+.domain-search-inline__price {
+	align-items: flex-end;
+	display: flex;
+	flex-direction: column;
+	flex-shrink: 0;
+	font-size: $font-size-medium;
+	line-height: 20px;
+}
+
+.domain-search-inline__amount {
+	align-items: baseline;
+	display: flex;
+	gap: 6px;
+
+	s {
+		color: $gray-700;
+		font-size: $font-size-small;
+	}
+
+	span {
+		color: $gray-900;
+		font-weight: 500;
+	}
+
+	[data-sale] {
+		color: var( --domain-search-promotional-price-color, #048015 );
+	}
+}
+
+.domain-search-inline__per {
+	color: $gray-700;
+	font-size: $font-size-x-small;
+	line-height: 16px;
+}
+
+.domain-search-inline__unavailable {
+	background: $gray-100;
+	border-radius: $radius-small;
+	color: $gray-700;
+	font-size: $font-size-x-small;
+	font-weight: 500;
+	line-height: 16px;
+	padding: 2px 8px;
+}

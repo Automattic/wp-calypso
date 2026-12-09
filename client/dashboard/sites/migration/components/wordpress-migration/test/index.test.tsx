@@ -112,6 +112,7 @@ describe( 'WordPressMigration', () => {
 		Object.assign( window, { _sva: { invokeEvent } } );
 		const started = { ...running, started_at: '2026-11-05T10:00:00+00:00' };
 		mockApi().get( statusPath ).query( true ).reply( 200, started );
+		mockApi().get( configurePath ).query( true ).reply( 200, configuration ).persist();
 
 		const { unmount } = render( <WordPressMigration site={ site } />, { queryClient } );
 		expect( await screen.findByRole( 'heading', { name: 'Migrating example.com' } ) ).toBeVisible();
@@ -126,6 +127,20 @@ describe( 'WordPressMigration', () => {
 		render( <WordPressMigration site={ site } />, { queryClient } );
 		expect( await screen.findByRole( 'heading', { name: 'Migrating example.com' } ) ).toBeVisible();
 		expect( invokeEvent ).toHaveBeenCalledTimes( 1 );
+	} );
+
+	test( 'includes the source path in the in-progress heading', async () => {
+		mockApi()
+			.get( statusPath )
+			.query( true )
+			.reply( 200, { ...running, source_url: 'https://www.example.com/shop/' } );
+		mockApi().get( configurePath ).query( true ).reply( 200, configuration );
+
+		render( <WordPressMigration site={ site } />, { queryClient } );
+
+		expect(
+			await screen.findByRole( 'heading', { name: 'Migrating example.com/shop/' } )
+		).toBeVisible();
 	} );
 
 	test( 'walks through connecting the source, then follows the migration once it starts', async () => {
@@ -185,13 +200,43 @@ describe( 'WordPressMigration', () => {
 		expect( run.isDone() ).toBe( true );
 	} );
 
+	test.each( [
+		[ 'https://www.example.com/shop/', 'example.com/shop/' ],
+		[ 'https://www.example.com/', 'example.com' ],
+	] )( 'shows the source address in the prompt for %s', async ( sourceUrl, label ) => {
+		mockApi()
+			.get( statusPath )
+			.query( true )
+			.reply( 200, migration( 'not_started', { source_url: sourceUrl } ) );
+		mockApi()
+			.get( configurePath )
+			.query( true )
+			.reply( 200, { ...configuration, source_url: sourceUrl } );
+
+		render( <WordPressMigration site={ site } />, { queryClient } );
+		await userEvent.click( await screen.findByRole( 'button', { name: /Having trouble/ } ) );
+
+		expect(
+			screen.getByText(
+				( _, element ) =>
+					element?.textContent ===
+					`Is ${ label } not the site you’re migrating from? Change the address`
+			)
+		).toBeVisible();
+	} );
+
 	test( 'tells people who connected the plugin to start the migration', async () => {
-		mockApi().get( statusPath ).query( true ).reply( 200, migration( 'not_started' ) );
+		const sourceUrl = 'https://www.example.com/shop/';
+		mockApi()
+			.get( statusPath )
+			.query( true )
+			.reply( 200, migration( 'not_started', { source_url: sourceUrl } ) );
 		mockApi()
 			.get( configurePath )
 			.query( true )
 			.reply( 200, {
 				...configuration,
+				source_url: sourceUrl,
 				available_source_connections: [
 					{ ...configuration.available_source_connections[ 0 ], connected: true },
 				],
@@ -200,7 +245,9 @@ describe( 'WordPressMigration', () => {
 		render( <WordPressMigration site={ site } />, { queryClient } );
 
 		expect( await screen.findByText( 'Plugin installed and connected' ) ).toBeVisible();
-		expect( screen.getByRole( 'heading', { name: 'Ready to migrate example.com' } ) ).toBeVisible();
+		expect(
+			screen.getByRole( 'heading', { name: 'Ready to migrate example.com/shop/' } )
+		).toBeVisible();
 		expect( screen.queryByRole( 'link', { name: /Install the plugin/ } ) ).not.toBeInTheDocument();
 		expect( screen.queryByText( /install and activate/ ) ).not.toBeVisible();
 		expect(
@@ -324,6 +371,7 @@ describe( 'WordPressMigration', () => {
 
 	test( 'sends an address that may not be the site being migrated to changing it, or back to setup', async () => {
 		mockApi().get( statusPath ).query( true ).reply( 200, wrongAddress( 'source_not_wordpress' ) );
+		mockApi().get( configurePath ).query( true ).reply( 200, configuration );
 
 		render( <WordPressMigration site={ site } />, { queryClient } );
 
@@ -363,6 +411,7 @@ describe( 'WordPressMigration', () => {
 		'names the way back and what was fixed after %s %j',
 		async ( code, data, changeLabel, runLabel ) => {
 			mockApi().get( statusPath ).query( true ).reply( 200, wrongAddress( code, data ) );
+			mockApi().get( configurePath ).query( true ).reply( 200, configuration );
 
 			render( <WordPressMigration site={ site } />, { queryClient } );
 
@@ -468,6 +517,7 @@ describe( 'WordPressMigration', () => {
 			],
 		} );
 		mockApi().get( statusPath ).query( true ).reply( 200, paused );
+		mockApi().get( configurePath ).query( true ).reply( 200, configuration );
 
 		render( <WordPressMigration site={ site } />, { queryClient } );
 
@@ -501,6 +551,7 @@ describe( 'WordPressMigration', () => {
 					],
 				} )
 			);
+		mockApi().get( configurePath ).query( true ).reply( 200, configuration );
 
 		render( <WordPressMigration site={ site } />, { queryClient } );
 
@@ -619,6 +670,7 @@ describe( 'WordPressMigration', () => {
 					],
 				} )
 			);
+		mockApi().get( configurePath ).query( true ).reply( 200, configuration );
 
 		render( <WordPressMigration site={ site } />, { queryClient } );
 
@@ -642,6 +694,7 @@ describe( 'WordPressMigration', () => {
 			],
 		} );
 		mockApi().get( statusPath ).query( true ).reply( 200, failed );
+		mockApi().get( configurePath ).query( true ).reply( 200, configuration );
 
 		render( <WordPressMigration site={ site } />, { queryClient } );
 
@@ -729,6 +782,7 @@ describe( 'WordPressMigration', () => {
 			.query( true )
 			.reply( 200, { ...running, notification_emails: [] } )
 			.persist();
+		mockApi().get( configurePath ).query( true ).reply( 200, configuration );
 
 		render( <WordPressMigration site={ site } />, { queryClient } );
 
@@ -743,6 +797,7 @@ describe( 'WordPressMigration', () => {
 
 	test( 'catches up with the migration when a run is refused', async () => {
 		mockApi().get( statusPath ).query( true ).reply( 200, migration( 'paused' ) );
+		mockApi().get( configurePath ).query( true ).reply( 200, configuration );
 
 		render( <WordPressMigration site={ site } />, { queryClient } );
 
@@ -758,6 +813,7 @@ describe( 'WordPressMigration', () => {
 
 	test( 'says so when the migration can’t be loaded, and loads it on another try', async () => {
 		mockApi().get( statusPath ).query( true ).reply( 404, { code: 'rest_no_route' } );
+		mockApi().get( configurePath ).query( true ).reply( 200, configuration );
 
 		render( <WordPressMigration site={ site } />, { queryClient } );
 
@@ -778,6 +834,7 @@ describe( 'WordPressMigration', () => {
 				toNotFake: [ 'nextTick', 'setImmediate', 'queueMicrotask' ],
 			} );
 			mockApi().get( statusPath ).query( true ).reply( 200, migration( status ) ).persist();
+			mockApi().get( configurePath ).query( true ).reply( 200, configuration );
 			await queryClient.ensureQueryData( siteWordPressMigrationStatusQuery( site.ID ) );
 
 			const { router } = render( <WordPressMigration site={ site } />, { queryClient } );
@@ -811,6 +868,7 @@ describe( 'WordPressMigration', () => {
 						: { migration_status: 'migration-cancelled-diy' },
 			} as unknown as Site;
 			mockApi().get( statusPath ).query( true ).reply( 200, migration( status ) );
+			mockApi().get( configurePath ).query( true ).reply( 200, configuration );
 
 			const { router } = render( <WordPressMigration site={ unlockedSite } />, { queryClient } );
 
@@ -825,6 +883,7 @@ describe( 'WordPressMigration', () => {
 
 	test( 'still says a migration is underway for a status it doesn’t know', async () => {
 		mockApi().get( statusPath ).query( true ).reply( 200, migration( 'assisted' ) );
+		mockApi().get( configurePath ).query( true ).reply( 200, configuration );
 
 		render( <WordPressMigration site={ site } />, { queryClient } );
 
@@ -836,6 +895,7 @@ describe( 'WordPressMigration', () => {
 
 	test( 'tells people who can’t manage the migration that one is underway', async () => {
 		mockApi().get( statusPath ).query( true ).reply( 403, { code: 'rest_forbidden' } );
+		mockApi().get( configurePath ).query( true ).reply( 200, configuration );
 
 		render( <WordPressMigration site={ site } />, { queryClient } );
 

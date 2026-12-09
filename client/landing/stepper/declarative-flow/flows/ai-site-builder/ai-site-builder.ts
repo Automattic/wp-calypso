@@ -16,6 +16,7 @@ import { stepsWithRequiredLogin } from '../../../utils/steps-with-required-login
 import { STEPS } from '../../internals/steps';
 import { EARLY_PROVISION_TARGET_WPCOM_ATOMIC } from '../../internals/steps-repository/create-site/early-provisioning';
 import { ProcessingResult } from '../../internals/steps-repository/processing-step/constants';
+import { createSiteLaunchIntent } from '../../internals/steps-repository/site-launch/intent';
 import { FlowV2, SubmitHandler } from '../../internals/types';
 
 const SiteIntent = Onboard.SiteIntent;
@@ -131,15 +132,15 @@ const aiSiteBuilder: FlowV2< typeof initialize > = {
 				return;
 			}
 			const bigSkyUrl = `${ site.URL }/wp-admin/site-editor.php?canvas=edit&p=%2F`;
-			const siteLaunchUrl = addQueryArgs( '/setup/ai-site-builder/site-launch', {
-				siteId: siteIdFromSiteData,
-				checkout: 'success',
-			} );
 			window.location.assign(
 				addQueryArgs( `/checkout/${ encodeURIComponent( siteSlugFromSiteData || '' ) }`, {
 					redirect_to:
 						queryParams.get( 'redirect' ) === 'site-launch'
-							? siteLaunchUrl
+							? addQueryArgs( '/setup/ai-site-builder/site-launch', {
+									siteId: siteIdFromSiteData,
+									checkout: 'success',
+									launch_intent: createSiteLaunchIntent( site.ID ),
+								} )
 							: addQueryArgs( bigSkyUrl, {
 									checkout: 'success',
 								} ),
@@ -325,9 +326,12 @@ const aiSiteBuilder: FlowV2< typeof initialize > = {
 					}
 
 					if ( providedDependencies.domainItem && siteSlugFromSiteData ) {
-						addProductsToCart( siteSlugFromSiteData, AI_SITE_BUILDER_FLOW, [
-							providedDependencies.domainItem as MinimalRequestCartProduct,
-						] ).then( ( res ) => {
+						addProductsToCart(
+							siteSlugFromSiteData,
+							AI_SITE_BUILDER_FLOW,
+							[ providedDependencies.domainItem as MinimalRequestCartProduct ],
+							{ cartKey: siteIdFromSiteData }
+						).then( ( res ) => {
 							// eslint-disable-next-line no-console
 							console.log( 'ADD TO CART', res );
 						} );
@@ -346,9 +350,12 @@ const aiSiteBuilder: FlowV2< typeof initialize > = {
 					const { cartItems } = providedDependencies;
 
 					if ( cartItems && cartItems[ 0 ] && siteSlugFromSiteData ) {
-						await addProductsToCart( siteSlugFromSiteData, AI_SITE_BUILDER_FLOW, [
-							cartItems[ 0 ],
-						] );
+						await addProductsToCart(
+							siteSlugFromSiteData,
+							AI_SITE_BUILDER_FLOW,
+							[ cartItems[ 0 ] ],
+							{ cartKey: siteIdFromSiteData }
+						);
 					}
 
 					// Flow is plan => domain and we are on plans: go to domains

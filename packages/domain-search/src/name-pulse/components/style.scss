@@ -36,6 +36,14 @@ html:has( .name-pulse-search-input ) {
 	overflow: hidden;
 	gap: 1px;
 
+	// Rows need two columns from a wider window than cards do: their name, price
+	// and cart button share one line. `:where()` keeps `--single` and `--pair` winning.
+	@media ( max-width: #{ $break-wide - 1px } ) {
+		&:where( :not( .name-pulse-grid--cards ) ) {
+			grid-template-columns: repeat( 2, minmax( 0, 1fr ) );
+		}
+	}
+
 	@media ( max-width: #{ $break-large - 1px } ) {
 		grid-template-columns: repeat( 2, minmax( 0, 1fr ) );
 	}
@@ -201,6 +209,14 @@ html:has( .name-pulse-search-input ) {
 		gap: 0.125rem;
 	}
 
+	&__regular-price {
+		margin-inline-end: 0.25rem;
+	}
+
+	&__renewal-price {
+		white-space: nowrap;
+	}
+
 	&__cart.components-button {
 		color: $gray-900;
 		border: 1px solid var( --domain-search-border-color );
@@ -213,9 +229,10 @@ html:has( .name-pulse-search-input ) {
 	}
 
 	// The error CTA is `aria-disabled` so it stays hoverable for its tooltip; the
-	// attribute has to be matched to beat the faded disabled color.
+	// attribute has to be matched to beat the gray disabled colors.
 	&__cart--error.components-button.is-primary[aria-disabled='true'] {
 		color: $white;
+		background: var( --wpds-color-background-interactive-error-strong, #{$alert-red} );
 	}
 
 	&__skeleton {
@@ -448,13 +465,36 @@ html:has( .name-pulse-search-input ) {
 		margin: 0;
 		padding-block: 2px;
 		overflow-wrap: anywhere;
+
+		// The classic notices Name Pulse reuses bring plain links and buttons.
+		button:not( .components-button ) {
+			color: inherit;
+			background: none;
+			border: none;
+			padding: 0;
+			margin: 0;
+			cursor: pointer;
+			text-decoration: underline;
+			font-size: inherit;
+			line-height: inherit;
+		}
+
+		a:not( .components-button ) {
+			color: inherit;
+			text-decoration: underline;
+			font-size: inherit;
+			line-height: inherit;
+		}
 	}
 
 	&__action {
 		margin: 0;
 		padding-block: 2px;
 		padding-inline-start: 4px;
+	}
 
+	&__message,
+	&__action {
 		.components-button.is-link {
 			color: inherit;
 			font-size: inherit;
@@ -479,4 +519,17 @@ html:has( .name-pulse-search-input ) {
 			padding-inline-start: 0;
 		}
 	}
+}
+
+// Calypso's global `a:visited` color outranks the link's own, which leaves
+// the label the color of the button once the contact page has been visited.
+.name-pulse-restricted-premium-dialog__support:visited {
+	color: var( --wp-ui-button-foreground-color );
+}
+
+.name-pulse-premium-badge__popup {
+	max-width: min(
+		var( --wpds-dimension-surface-width-sm, 320px ),
+		var( --available-width, 100vw )
+	);
 }

@@ -18,7 +18,8 @@ import debugFactory from 'debug';
 import { useTranslate } from 'i18n-calypso';
 import { useEffect, useState } from 'react';
 import { PayPalLogo } from 'calypso/dashboard/components/paypal-logo';
-import useCheckoutCartKey from 'calypso/my-sites/checkout/src/hooks/use-checkout-cart-key';
+import { useCheckoutRedesignIdeas } from 'calypso/my-sites/checkout/src/components/checkout-redesign/ideas-context';
+import { useCheckoutCartKey } from 'calypso/my-sites/checkout/src/hooks/use-checkout-host';
 import { PaymentMethodLogos } from '../components/payment-method-logos';
 import { convertErrorToString, logStashEvent } from '../lib/analytics';
 
@@ -108,6 +109,8 @@ function PayPalSubmitButton( {
 	const translate = useTranslate();
 	const togglePaymentMethod = useTogglePaymentMethod();
 	const [ forceReRender, setForceReRender ] = useState< number >( 0 );
+	// The redesign's payment buttons are all 48px tall with 2px corners, as Pay is.
+	const { hasCartCards: isRedesign } = useCheckoutRedesignIdeas();
 	const cartKey = useCheckoutCartKey();
 	const { responseCart } = useShoppingCart( cartKey );
 
@@ -261,7 +264,11 @@ function PayPalSubmitButton( {
 		<PayPalButtons
 			forceReRender={ [ forceReRender ] }
 			disabled={ disabled }
-			style={ { layout: 'horizontal' } }
+			style={
+				isRedesign
+					? { layout: 'horizontal', height: 48, borderRadius: 2 }
+					: { layout: 'horizontal' }
+			}
 			fundingSource="paypal"
 			createOrder={ createOrder }
 			onApprove={ onApprove }

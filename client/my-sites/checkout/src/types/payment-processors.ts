@@ -1,11 +1,11 @@
+import type { CheckoutReturnUrls } from '../hooks/use-checkout-host';
 import type { GetThankYouUrl } from '../hooks/use-get-thank-you-url';
 import type { StripeConfiguration } from '@automattic/calypso-stripe';
 import type { ResponseCart } from '@automattic/shopping-cart';
 import type { ManagedContactDetails } from '@automattic/wpcom-checkout';
 import type { Stripe } from '@stripe/stripe-js';
-import type { CalypsoDispatch } from 'calypso/state/types';
 
-export interface PaymentProcessorOptions {
+export interface PaymentProcessorOptions extends CheckoutReturnUrls {
 	includeDomainDetails: boolean;
 	includeGSuiteDetails: boolean;
 	isAkismetSitelessCheckout: boolean;
@@ -13,11 +13,15 @@ export interface PaymentProcessorOptions {
 	createUserAndSiteBeforeTransaction: boolean;
 	stripe: Stripe | null;
 	stripeConfiguration: StripeConfiguration | null;
-	reduxDispatch: CalypsoDispatch;
 	responseCart: ResponseCart;
 	getThankYouUrl: GetThankYouUrl;
 	siteSlug: string | undefined;
 	siteId: number | undefined;
+	/**
+	 * Called with the ID of the site created along with the account in a
+	 * logged-out checkout, before the transaction is submitted.
+	 */
+	onSiteCreated?: ( siteId: number ) => void;
 	contactDetails: ManagedContactDetails | undefined;
 	recaptchaClientId?: number;
 	/**

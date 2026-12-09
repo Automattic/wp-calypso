@@ -3,21 +3,18 @@ import { siteBySlugQuery } from '@automattic/api-queries';
 import { useSuspenseQuery } from '@tanstack/react-query';
 import { __ } from '@wordpress/i18n';
 import { shield } from '@wordpress/icons';
-import { siteRoute } from '../../../../../app/router/sites';
 import { ThemedIllustration } from '../../../../../components/themed-illustration';
+import { SitesNoticeArbiter } from '../../../../../sites/components/notice-arbiter';
 import TimeMismatchNotice, {
 	useShouldShowTimeMismatchNotice,
-} from '../../../../../components/time-mismatch-notice';
-import { SitesNoticeArbiter } from '../../../../../sites/components/notice-arbiter';
+} from '../../../../../sites/components/time-mismatch-notice';
 import { useSiteTimezone } from '../../../../../sites/hooks/use-site-timezone';
 import HostingFeatureGatedWithCallout from '../../../../../sites/hosting-features/components/hosting-feature-gated-with-callout';
 import { ScanContent } from '../../../../../sites/scan/components/scan-content';
 import illustrationDarkUrl from '../../../../../sites/scan/components/upsell-illustration/upsell-illustration-dark.svg';
 import illustrationUrl from '../../../../../sites/scan/components/upsell-illustration/upsell-illustration.svg';
 
-function SiteScan( { scanTab }: { scanTab: 'active' | 'history' } ) {
-	const { siteSlug } = siteRoute.useParams();
-
+function SiteScan( { siteSlug, scanTab }: { siteSlug: string; scanTab: 'active' | 'history' } ) {
 	const { data: site } = useSuspenseQuery( siteBySlugQuery( siteSlug ) );
 
 	const settingsUrl = site.options?.admin_url

@@ -11,7 +11,7 @@
 	flex-direction: column;
 	gap: 24px;
 	width: 100%;
-	max-width: 440px;
+	max-width: 432px;
 	margin-inline: auto;
 	container-type: inline-size;
 	@include body-large();
@@ -44,49 +44,86 @@
 	border-block-end: 1px solid var( --color-neutral-5 );
 }
 
-// The label and address on the left, the Change link beside them.
+// The logo, then the address over a line on its state, then the Change link.
 .site-migration-confirm__site {
 	display: grid;
-	grid-template-columns: minmax( 0, 1fr ) auto;
+	grid-template-columns: auto minmax( 0, 1fr ) auto;
 	column-gap: 16px;
+	align-items: center;
 
 	> * {
+		grid-column: 2;
+	}
+
+	.site-migration-confirm__logo {
 		grid-column: 1;
+		grid-row: 1 / span 2;
+	}
+
+	.site-migration-confirm__address {
+		align-self: end;
+	}
+
+	.site-migration-confirm__label,
+	.site-migration-confirm__error,
+	.site-migration-confirm__warning {
+		align-self: start;
 	}
 
 	.site-migration-confirm__change {
-		grid-column: 2;
+		grid-column: 3;
 		grid-row: 1 / span 2;
 		align-self: start;
 	}
 }
 
-// Side by side when the layout has room.
-@container ( min-width: 428px ) {
-	.site-migration-confirm__route--side-by-side {
-		display: grid;
-		// Each site only as wide as its text, so the arrow sits midway between them.
-		grid-template-columns: minmax( 0, max-content ) auto minmax( 0, max-content );
-		justify-content: start;
-		column-gap: 16px;
-		align-items: start;
+.site-migration-confirm__logo {
+	display: flex;
+	overflow: hidden;
+	border-radius: 8px;
 
-		.site-migration-confirm__site {
-			display: flex;
-			flex-direction: column;
-			align-items: flex-start;
+	&:has( .wix-logo ) {
+		background-color: var( --studio-black );
+	}
+
+	.importer__service-icon {
+		min-width: 40px;
+		width: 40px;
+		height: 40px;
+		padding: 2px;
+		border-radius: 8px;
+
+		// The wordmark alone, centered: its ".com" is clipped away.
+		&.wix-logo {
+			padding: 0;
+			background-color: transparent;
+			clip-path: inset( 0 41% 0 0 );
+			transform: translateX( 8px );
 		}
 
-		.site-migration-confirm__change {
-			margin-block-start: 4px;
+		&.wordpress {
+			padding: 6px;
+			background-color: var( --color-wordpress-com );
 		}
+	}
+}
 
-		.site-migration-confirm__arrow {
-			// Level with the addresses, below their labels.
-			margin-block-start: 20px;
-			margin-inline-start: 0;
-			transform: rotate( -90deg );
-		}
+// A WordPress source in black, apart from the blue WordPress.com it's moving to.
+.site-migration-confirm__logo--source .importer__service-icon.wordpress {
+	background-color: var( --studio-black );
+}
+
+.site-migration-confirm__logo--generic {
+	box-sizing: border-box;
+	width: 40px;
+	height: 40px;
+	align-items: center;
+	justify-content: center;
+	background-color: var( --color-neutral-70 );
+	color: var( --color-text-inverted );
+
+	svg {
+		fill: currentColor;
 	}
 }
 
@@ -96,8 +133,14 @@
 }
 
 .site-migration-confirm__address {
-	// Breaks before dots first (see wrappableAddress), anywhere only when a part is still too long.
-	overflow-wrap: anywhere;
+	min-width: 0;
+}
+
+// One line, as wide as there's room for; TruncatedAddress cuts the middle to fit it.
+.site-migration-confirm__truncated {
+	display: block;
+	overflow: hidden;
+	white-space: nowrap;
 }
 
 .site-migration-confirm__warning,
@@ -119,12 +162,12 @@
 }
 
 .site-migration-confirm__arrow {
-	// The arrow sits 7px inside its 24px box, so pull it back to line up with the text.
-	margin-inline-start: -6px;
+	// Centered under the 40px logos.
+	margin-inline-start: 8px;
 	color: var( --color-neutral-60 );
 }
 
-.site-migration-confirm__includes ul {
+.site-migration-confirm__reasons ul {
 	margin: 8px 0 0;
 	list-style: none;
 

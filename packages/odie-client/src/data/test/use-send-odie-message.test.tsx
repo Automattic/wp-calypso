@@ -136,6 +136,10 @@ describe( 'useSendOdieMessage – checkout support variation', () => {
 		} );
 	} );
 
+	afterEach( () => {
+		mockCurrentSupportInteraction = undefined;
+	} );
+
 	it( 'sends the variation in the request context', async () => {
 		mockContext( { checkoutSupportVariation: 'hybrid' } );
 
@@ -155,6 +159,39 @@ describe( 'useSendOdieMessage – checkout support variation', () => {
 
 		expect( body.context ).not.toHaveProperty( 'checkoutSupportVariation' );
 	} );
+
+	// Without the version, Odie ran hybrid chats on the default bot, the one control gets. Asking
+	// another bot for it, or switching a chat that started on another version, would break the chat.
+	it.each( [
+		{ chat: "hybrid's new chat", variation: 'hybrid', expected: '7.2.5' },
+		{ chat: "control's new chat", variation: 'control', expected: undefined },
+		{
+			chat: "hybrid's new chat with another bot",
+			variation: 'hybrid',
+			botSlug: 'wpcom-plan-support',
+			expected: undefined,
+		},
+		{ chat: "hybrid's ongoing chat", variation: 'hybrid', odieId: '123', expected: undefined },
+	] )(
+		'asks for bot version $expected in $chat',
+		async ( { variation, botSlug, odieId, expected } ) => {
+			mockContext( {
+				checkoutSupportVariation: variation,
+				...( botSlug && { newInteractionsBotSlug: botSlug } ),
+			} );
+			if ( odieId ) {
+				mockCurrentSupportInteraction = {
+					uuid: 'interaction-1',
+					bot_slug: 'wpcom-workflow-support_chat',
+					events: [ { event_source: 'odie', event_external_id: odieId } ],
+				} as SupportInteraction;
+			}
+
+			const body = await sendMessage();
+
+			expect( body.version ).toBe( expected );
+		}
+	);
 } );
 
 describe( 'useSendOdieMessage – the reply event', () => {

@@ -101,6 +101,22 @@ describe( 'Newsletter Flow', () => {
 			);
 		} );
 
+		it( 'celebrates a launch from the Launchpad on the site’s Dashboard', () => {
+			runNavigation( {
+				from: STEPS.PROCESSING,
+				dependencies: {
+					processingResult: ProcessingResult.SUCCESS,
+					siteId: 123,
+					siteSlug: 'example.wordpress.com',
+					goToHome: true,
+				},
+			} );
+
+			expect( window.location.replace ).toHaveBeenCalledWith(
+				'https://example.wordpress.com/wp-admin/?celebrate-launch=true'
+			);
+		} );
+
 		it( 'sends a site without the AI Launchpad to its home', async () => {
 			mockSite( { admin_url: ADMIN_URL } );
 

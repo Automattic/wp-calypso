@@ -26,7 +26,7 @@ describe( '/sites/$siteSlug/settings/subscription-gifting', () => {
 			plan: { features: { active: [ 'subscription-gifting' ] } },
 		} as unknown as Site );
 
-		await renderRoute( `/sites/${ testSite.slug }/settings/subscription-gifting` );
+		renderRoute( `/sites/${ testSite.slug }/settings/subscription-gifting` );
 
 		expect(
 			await screen.findByRole( 'heading', { name: 'Accept a gift subscription' } )

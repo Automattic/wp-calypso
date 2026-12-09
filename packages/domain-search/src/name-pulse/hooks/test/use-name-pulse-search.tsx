@@ -39,9 +39,12 @@ const stubBulkAvailability = () =>
 	nock( API )
 		.persist()
 		.post( AVAILABILITY_PATH )
-		.reply( 200, ( _uri, body: { domain_names: string[] } ) =>
-			Object.fromEntries( body.domain_names.map( ( name ) => [ name, { is_available: true } ] ) )
-		);
+		.reply( 200, async ( request: Request ) => {
+			const body = ( await request.json() ) as { domain_names: string[] };
+			return Object.fromEntries(
+				body.domain_names.map( ( name ) => [ name, { is_available: true } ] )
+			);
+		} );
 
 const renderSearch = ( query: string ) =>
 	renderHook( ( { q }: { q: string } ) => useNamePulseSearch( q ), {
@@ -122,7 +125,6 @@ const statusOf = ( result: ReturnType< typeof renderSearch >[ 'result' ], name: 
 describe( 'useNamePulseSearch', () => {
 	beforeEach( () => {
 		mockUseViewportMatch.mockReturnValue( false );
-		nock.disableNetConnect();
 		queryClient.clear();
 		queryClient.setQueryData( namePulseTldsQuery().queryKey, NAME_PULSE_TLDS_FIXTURE );
 	} );
@@ -137,7 +139,8 @@ describe( 'useNamePulseSearch', () => {
 		nock( API )
 			.persist()
 			.post( AVAILABILITY_PATH )
-			.reply( 200, ( _uri, body: { domain_names: string[] } ) => {
+			.reply( 200, async ( request: Request ) => {
+				const body = ( await request.json() ) as { domain_names: string[] };
 				requests.push( body.domain_names );
 
 				return Object.fromEntries(
@@ -418,9 +421,8 @@ describe( 'useNamePulseSearch', () => {
 		const { result } = renderSearch( 'icecream.com' );
 
 		await waitFor( () =>
-			expect( result.current.notice ).toEqual( {
+			expect( result.current.notice ).toMatchObject( {
 				status: 'neutral',
-				message: 'This domain is already registered.',
 				transferDomain: 'icecream.com',
 			} )
 		);

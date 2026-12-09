@@ -53,25 +53,24 @@
 			// separate PRs would install a pair it doesn't ask for.
 			groupName: 'TanStack Router packages',
 			matchPackageNames: [ '@tanstack/history', '@tanstack/react-router', '@tanstack/router-core' ],
-			reviewers: [ 'team:@automattic/lego' ],
+			reviewers: [ 'team:lego' ],
 		},
 		{
 			// react-store depends on an exact store version. react-router only accepts a
 			// range of react-store, so store updates stay out of the router group.
 			groupName: 'TanStack Store packages',
 			matchPackageNames: [ '@tanstack/react-store', '@tanstack/store' ],
-			reviewers: [ 'team:@automattic/lego' ],
+			reviewers: [ 'team:lego' ],
 		},
 		{
 			// Each A2UI package accepts only the same minor of the others, so separate PRs fail install.
 			groupName: 'A2UI packages',
 			matchPackageNames: [ '@a2ui/**' ],
-			reviewers: [ 'team:@automattic/agent' ],
+			reviewers: [ 'team:lighthouse' ],
 		},
 		{
 			groupName: 'webpack packages',
 			matchPackageNames: [
-				'html-loader',
 				'postcss-loader',
 				'css-loader',
 				'/webpack/',
@@ -82,7 +81,6 @@
 		},
 		{
 			matchPackageNames: [
-				'html-loader',
 				'postcss-loader',
 				'css-loader',
 				'/webpack/',
@@ -144,20 +142,19 @@
 				'cross-env',
 				'electron',
 				'electron-builder',
-				'electron-store',
 				'electron-updater',
 				'js-yaml',
 				'winston',
 				'ws',
 			],
 			additionalBranchPrefix: 'desktop-',
-			reviewers: [ 'team:@automattic/yolo' ],
+			reviewers: [ 'team:yolo' ],
 		},
 		{
 			matchFileNames: [ 'desktop/**' ],
 			matchManagers: [ 'bundler', 'ruby-version' ],
 			additionalBranchPrefix: 'desktop-',
-			reviewers: [ 'team:@automattic/yolo' ],
+			reviewers: [ 'team:yolo' ],
 		},
 		// Packages only Agents Manager and agenttic use. Packages shared with other
 		// workspaces, or updated in a repo-wide group such as Storybook's, stay out,
@@ -171,18 +168,16 @@
 			matchPackageNames: [
 				'@mdx-js/react',
 				'@radix-ui/react-popover',
-				'@radix-ui/react-scroll-area',
 				'@radix-ui/react-slot',
 				'@radix-ui/react-tooltip',
 				'class-variance-authority',
 				'fast-average-color',
 				'history',
-				'react-textarea-autosize',
 				'remark-gfm',
 				'unified',
 				'vite-plugin-lib-inject-css',
 			],
-			reviewers: [ 'team:@automattic/agent' ],
+			reviewers: [ 'team:agent' ],
 		},
 	],
 	ignoreDeps: [
@@ -243,7 +238,7 @@
 
 	// --- Metadata settings for git ---
 	labels: [ 'Framework', 'Task', 'dependencies' ],
-	reviewers: [ 'team:@automattic/calypso-dependency-updates' ],
+	reviewers: [ 'team:calypso-dependency-updates' ],
 	branchPrefix: 'renovate/',
 	semanticCommits: 'enabled',
 	semanticCommitType: 'chore',
