@@ -384,7 +384,7 @@ const SiteMigrationIdentify: StepType< {
 	const contentRef = useRef< HTMLDivElement >( null );
 	const [ isReturningToAddress, setIsReturningToAddress ] = useState( false );
 	const changeAddress =
-		isCheckSlow || connectionIssue
+		( isChecking && isCheckSlow ) || connectionIssue
 			? () => {
 					setSiteURL( '' );
 					setIsReturningToAddress( true );
