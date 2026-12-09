@@ -23,7 +23,7 @@ billing/                                 # Screens live in app-dotcom/routes/me/
 ├── receipts/                            # Billing history DataViews and receipt helpers
 ├── memberships/                         # Monetize subscriptions DataViews
 ├── tax-details/                         # Tax details form
-└── hooks/                               # Used by several sub-features
+└── hooks/                               # Used by several features
 
 app-dotcom/routes/me/billing/
 ├── purchases/index.tsx                  # Purchase list

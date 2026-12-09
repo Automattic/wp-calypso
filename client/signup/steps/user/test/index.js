@@ -160,7 +160,7 @@ describe( '#signupStep User', () => {
 					is_claimed: false,
 				} );
 			const { container, getByRole, findByText } = renderGiftStep(
-				`${ window.location.origin }/gift/claim/123/a1B2c3`,
+				`${ window.location.origin }/checkout/gift/claim/123/a1B2c3`,
 				{ query: { email_address: 'ada+gift@example.com' } }
 			);
 
@@ -170,17 +170,17 @@ describe( '#signupStep User', () => {
 			expect( await findByText( /WordPress\.com Premium, 1 year from Grace/ ) ).toBeVisible();
 
 			const login = new URL( getByRole( 'link', { name: 'Log in' } ).href );
-			expect( login.searchParams.get( 'redirect_to' ) ).toBe( '/gift/claim/123/a1B2c3' );
+			expect( login.searchParams.get( 'redirect_to' ) ).toBe( '/checkout/gift/claim/123/a1B2c3' );
 			expect( login.searchParams.get( 'email_address' ) ).toBe( 'ada+gift@example.com' );
 			expect( vi.mocked( SignupForm ).mock.calls[ 0 ][ 0 ] ).toEqual(
-				expect.objectContaining( { redirectToAfterLoginUrl: '/gift/claim/123/a1B2c3' } )
+				expect.objectContaining( { redirectToAfterLoginUrl: '/checkout/gift/claim/123/a1B2c3' } )
 			);
 		} );
 
-		test( 'redirects a logged-in user to /gift/claim/:blogId/:key and ignores disabled flag', () => {
+		test( 'redirects a logged-in user to /checkout/gift/claim/:blogId/:key and ignores disabled flag', () => {
 			const replace = vi.spyOn( page, 'replace' ).mockReturnValue( {} );
-			const loggedIn = renderGiftStep( '/gift/claim/123/a1B2c3', { userLoggedIn: true } );
-			expect( replace ).toHaveBeenCalledWith( '/gift/claim/123/a1B2c3' );
+			const loggedIn = renderGiftStep( '/checkout/gift/claim/123/a1B2c3', { userLoggedIn: true } );
+			expect( replace ).toHaveBeenCalledWith( '/checkout/gift/claim/123/a1B2c3' );
 			expect( loggedIn.container ).toBeEmptyDOMElement();
 			loggedIn.unmount();
 
@@ -188,7 +188,7 @@ describe( '#signupStep User', () => {
 				flag === 'checkout/wpcom-gift' ? false : originalIsEnabled( flag )
 			);
 			expect(
-				renderGiftStep( '/gift/claim/123/a1B2c3' ).queryByText( /claim your gift/ )
+				renderGiftStep( '/checkout/gift/claim/123/a1B2c3' ).queryByText( /claim your gift/ )
 			).not.toBeInTheDocument();
 		} );
 	} );

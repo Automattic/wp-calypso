@@ -6,6 +6,7 @@ import {
 	render as clientRender,
 	setLocaleMiddleware,
 } from 'calypso/controller';
+import { giftClaim } from 'calypso/gift-claim';
 import { recordSiftScienceUser } from 'calypso/lib/siftscience';
 import { STUDENT_CHECKOUT_PATH } from 'calypso/lib/signup/student-flow-redirect';
 import { loggedInSiteSelection, noSite, siteSelection } from 'calypso/my-sites/controller';
@@ -49,6 +50,15 @@ import {
 } from './controller';
 
 export default function () {
+	// Before every other checkout route: the claim key in the URL must not reach Sift, and
+	// the gift checkout route would read `claim` as a product slug.
+	page(
+		[ '/checkout/gift/claim/:blogId/:key', '/checkout/gift/claim', '/checkout/gift/claim/*' ],
+		giftClaim,
+		makeLayout,
+		clientRender
+	);
+
 	page( '/checkout*', recordSiftScienceUser );
 
 	// Jetpack siteless checkout works logged-out, so do not include redirectLoggedOut or siteSelection.

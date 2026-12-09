@@ -16,7 +16,7 @@ vi.mock( 'calypso/blocks/login/two-factor-authentication/two-factor-content', ()
 vi.mock( 'calypso/components/data/document-head', () => ( { default: () => null } ) );
 vi.mock( 'calypso/components/locale-suggestions', () => ( { default: () => null } ) );
 
-const claimPath = '/gift/claim/123/a1B2c3';
+const claimPath = '/checkout/gift/claim/123/a1B2c3';
 const giftSubHeading = 'Log in to your WordPress.com account to claim your gift.';
 
 const renderLogin = ( { query = {}, twoFactorAuthType, signupUrl } = {} ) => {
@@ -77,7 +77,8 @@ describe( 'Login for a gift claim', () => {
 
 	test( 'renders the gift banner, subheading, and signup link, and drops subheading on 2FA', async () => {
 		mockGift();
-		const signupUrl = '/start/account?redirect_to=%2Fgift%2Fclaim%2F123%2Fa1B2c3&ref=gift-claim';
+		const signupUrl =
+			'/start/account?redirect_to=%2Fcheckout%2Fgift%2Fclaim%2F123%2Fa1B2c3&ref=gift-claim';
 		const { container, unmount } = renderLogin( {
 			query: { redirect_to: window.location.origin + claimPath, signup_url: signupUrl },
 			signupUrl,

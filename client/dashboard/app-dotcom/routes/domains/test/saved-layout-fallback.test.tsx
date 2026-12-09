@@ -4,6 +4,7 @@
 import { domainsQuery, rawUserPreferencesQuery, sitesQuery } from '@automattic/api-queries';
 import { QueryClient } from '@tanstack/react-query';
 import { screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import nock from 'nock';
 import { type Mock, vi } from 'vitest';
 import Domains from '..';
@@ -57,6 +58,29 @@ const site = {
 	site_migration: {},
 };
 
+// Media queries are read once and cached, so the answer has to change behind the same object.
+let isSmallScreen = false;
+
+beforeAll( () => {
+	vi.mocked( window.matchMedia ).mockImplementation(
+		( query: string ) =>
+			( {
+				get matches() {
+					return isSmallScreen && query.includes( 'max-width: 1080px' );
+				},
+				media: query,
+				addListener: vi.fn(),
+				removeListener: vi.fn(),
+				addEventListener: vi.fn(),
+				removeEventListener: vi.fn(),
+			} ) as unknown as MediaQueryList
+	);
+} );
+
+afterEach( () => {
+	isSmallScreen = false;
+} );
+
 function mockApis( savedView: Partial< View > ) {
 	const scope = nock( 'https://public-api.wordpress.com' ).persist();
 	scope
@@ -80,6 +104,13 @@ function mockApis( savedView: Partial< View > ) {
 		.get( /\/wpcom\/v2\/domains\/ssl\/.*/ )
 		.query( true )
 		.reply( 200, { data: { certificate_provisioned: true, is_newly_registered: false } } );
+
+	const savedPreferences: Record< string, Record< string, Partial< View > > >[] = [];
+	scope.post( '/rest/v1.1/me/preferences' ).reply( 200, async ( request: Request ) => {
+		savedPreferences.push( await request.json() );
+		return { calypso_preferences: {} };
+	} );
+	return savedPreferences;
 }
 
 // Like the route loader, settle the page's data before it renders, so the page doesn't suspend
@@ -148,5 +179,22 @@ describe( '<Domains> saved layouts', () => {
 			'calypso_dashboard_domains_saved_layout_fallback',
 			expect.anything()
 		);
+	} );
+
+	test( 'keeps a saved table view saved when the view changes on a small screen', async () => {
+		isSmallScreen = true;
+		const savedPreferences = mockApis( { ...SAVED_VIEW, type: 'table' } as Partial< View > );
+		const user = userEvent.setup();
+
+		render( <Domains /> );
+
+		await screen.findByRole( 'group', { name: 'a-domain.com' } );
+		await user.click( screen.getByRole( 'button', { name: 'View options' } ) );
+		await user.click( await screen.findByRole( 'radio', { name: 'Sort ascending' } ) );
+
+		await vi.waitFor( () => expect( savedPreferences ).toHaveLength( 1 ) );
+		expect(
+			savedPreferences[ 0 ].calypso_preferences[ 'hosting-dashboard-dataviews-view-domains' ].type
+		).toBe( 'table' );
 	} );
 } );

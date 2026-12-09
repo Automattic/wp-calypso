@@ -3,6 +3,8 @@ import { formatNumber } from '@automattic/number-formatters';
 import { __ } from '@wordpress/i18n';
 import { useMemo } from 'react';
 import SiteIcon from '../../../components/site-icon';
+import { Name } from '../../../components/site-name';
+import { URL } from '../../../components/site-url';
 import { Text } from '../../../components/text';
 import TimeSince from '../../../components/time-since';
 import { getSiteDisplayName } from '../../../utils/site-name';
@@ -15,10 +17,8 @@ import {
 	AsyncEngagementStat,
 	LastBackup,
 	MediaStorage,
-	Name,
 	Plan,
 	Preview,
-	URL,
 	Uptime,
 	Visibility,
 } from '../../site-fields';

@@ -24,8 +24,6 @@ export function getSiteFragment( path: URLString ): SiteSlug | SiteId | false {
 		0 === basePath.indexOf( '/checkout/thank-you/no-site/' ) ||
 		// Avoid confusing the receipt ID for the site ID on the gift thank-you page.
 		0 === basePath.indexOf( '/checkout/thank-you/wpcom-gift/' ) ||
-		// Avoid confusing the gift holding site ID for the site ID on the gift claim page.
-		0 === basePath.indexOf( '/gift/claim/' ) ||
 		// Avoid confusing the subscription ID for the site ID in gifting checkouts.
 		( basePath.includes( '/gift/' ) && basePath.startsWith( '/checkout/' ) ) ||
 		// Avoid confusing the subscription ID for the site ID in Akismet checkouts.
