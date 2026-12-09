@@ -1,6 +1,6 @@
+import { WordPressLogo } from '@automattic/components/src/logos/wordpress-logo';
 import { localizeUrl } from '@automattic/i18n-utils';
 import { __ } from '@wordpress/i18n';
-import { Icon, wordpress } from '@wordpress/icons';
 import { useCallback } from 'react';
 import SidebarPromoCard from './sidebar-promo-card';
 import type { SidebarPromoTone } from './sidebar-promo-card';
@@ -32,7 +32,7 @@ export default function WordPressMcpSidebarPromo( {
 			id="wordpress-mcp"
 			className="is-wordpress-mcp"
 			tone={ tone }
-			icon={ <Icon icon={ wordpress } size={ 20 } /> }
+			icon={ <WordPressLogo size={ 20 } className="a4a-sidebar-promo-card__wordpress-logo" /> }
 			title={ __( 'WordPress MCP' ) }
 			badge={ __( 'Free' ) }
 			description={ __(
