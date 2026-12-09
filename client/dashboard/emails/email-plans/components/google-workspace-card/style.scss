@@ -1,0 +1,4 @@
+// Negative margin so the CTA overlaps its row instead of inflating it.
+.google-workspace-card-action {
+	margin-block: -10px;
+}

@@ -7,6 +7,8 @@ import { getSubtitleForDisplay, isGiftedPlanPurchase } from '../../../../utils/p
 import { GiftPurchaseRecipient } from '../../../components/gift-purchase';
 import type { Purchase, Site } from '@automattic/api-core';
 
+import './style.scss';
+
 export function PurchaseProduct( { purchase, site }: { purchase: Purchase; site?: Site } ) {
 	if ( isGiftedPlanPurchase( purchase ) ) {
 		return <GiftPurchaseRecipient purchase={ purchase } />;

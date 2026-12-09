@@ -28,7 +28,7 @@ Areas hold the building blocks screens are made of: one folder per feature, name
 ```text
 <area>/
 ├── <feature>/
-│   ├── components/<component>/   index.tsx, style.scss, test/ and single-file helpers
+│   ├── components/<component>/   index.tsx, style.scss, test/, helper subcomponents and other single-file helpers
 │   ├── hooks/                    one file per hook
 │   ├── dataviews/                one file per DataViews config, named for the list when there's more than one
 │   ├── utils.ts or utils/        one file per topic in utils/, not both
@@ -37,6 +37,8 @@ Areas hold the building blocks screens are made of: one folder per feature, name
 ```
 
 A feature has only the parts it needs, and no other folders.
+
+A helper subcomponent that needs styles imports its own stylesheet, named after it: `<subcomponent>.tsx` imports `<subcomponent>.scss`.
 
 A concept that's only one component goes in the area's `components/` until it grows.
 

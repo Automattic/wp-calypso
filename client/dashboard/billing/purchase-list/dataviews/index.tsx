@@ -38,7 +38,7 @@ import type { StoredPaymentMethod, Purchase, Site } from '@automattic/api-core';
 import type { SortDirection, View, Fields } from '@wordpress/dataviews';
 import type { ReactNode, ComponentProps, ReactElement } from 'react';
 
-import '../../style.scss';
+import './style.scss';
 
 export const WIDE_FIELDS = [ 'status', 'payment-method' ];
 export const DESKTOP_FIELDS = [ 'status' ];

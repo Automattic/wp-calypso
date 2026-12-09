@@ -7,6 +7,8 @@ import { ATOMIC_REVERT_STEP } from '../cancel-purchase-form/steps';
 import type { CancelPurchaseState } from '../../types';
 import type { Purchase, AtomicTransfer } from '@automattic/api-core';
 
+import './style.scss';
+
 interface CancelButtonProps {
 	purchase: Purchase;
 	displayVariant: DisplayVariant;

@@ -22,8 +22,6 @@ import PageLayout from '../../../../../components/page-layout';
 import DomainConnectionSetup from '../../../../../domains/connection-setup/components/domain-connection-setup';
 import DomainConnectionVerification from '../../../../../domains/connection-setup/components/domain-connection-verification';
 
-import '../../../../../domains/connection-setup/style.scss';
-
 export default function DomainConnection() {
 	const { recordTracksEvent } = useAnalytics();
 	const { domainName } = domainRoute.useParams();

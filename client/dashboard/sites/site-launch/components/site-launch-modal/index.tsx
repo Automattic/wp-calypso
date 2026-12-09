@@ -9,7 +9,7 @@ import { getSitePlanDisplayName } from '../../../../utils/site-plan';
 import SitePreview from '../../../site-preview/components/site-preview';
 import type { Site } from '@automattic/api-core';
 
-import './styles.scss';
+import './style.scss';
 
 const PREVIEW_BASE_WIDTH = 1200;
 

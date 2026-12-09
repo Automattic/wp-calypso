@@ -15,14 +15,14 @@
 	// loading. A loading iframe paints an opaque viewport, so the placeholder
 	// must sit on top rather than behind it.
 	&::before {
-		content: "";
+		content: '';
 		position: absolute;
 		inset: 0;
 		z-index: 1;
 		background-color: var( --wpds-color-background-surface-neutral-weak );
 	}
 
-	&[data-preview-loaded="true"]::before {
+	&[data-preview-loaded='true']::before {
 		display: none;
 	}
 }

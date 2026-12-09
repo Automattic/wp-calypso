@@ -12,8 +12,6 @@ import RouterLinkButton from '../../../../components/router-link-button';
 import { Text } from '../../../../components/text';
 import type { Purchase } from '@automattic/api-core';
 
-import '../../style.scss';
-
 interface DomainRemovalWarningStepProps {
 	purchase: Purchase;
 	onContinue: () => void;

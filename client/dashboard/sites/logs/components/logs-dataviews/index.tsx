@@ -33,8 +33,9 @@ import {
 import { LogsDownloader } from '../logs-downloader';
 import type { Site } from '@automattic/api-core';
 import type { Action } from '@wordpress/dataviews';
-import '../../dataviews/style.scss';
 import type { Dispatch, SetStateAction } from 'react';
+
+import './style.scss';
 
 export type SiteLogsDataViewsProps = {
 	dateRange: { start: Date; end: Date };
