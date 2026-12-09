@@ -6,15 +6,15 @@ import { useCallback, useEffect, useRef } from 'react';
 import DevToolSection from './dev-tool-section';
 import WordPressMcpIllustration from './wordpress-mcp-illustration';
 
-const MCP_DOCS_URL = 'https://developer.wordpress.com/docs/mcp/';
-const MCP_DOCS_SOURCE = 'a4a-dev-tools';
+const MCP_SETTINGS_URL = 'https://my.wordpress.com/me/preferences/mcp';
+const MCP_SETTINGS_SOURCE = 'a4a-dev-tools';
 
 interface WordPressMcpDevToolSectionProps {
 	recordTracksEvent: ( eventName: string, properties?: Record< string, unknown > ) => void;
 }
 
 /**
- * Static card on the Developer tools page that points agencies to the WordPress MCP docs.
+ * Static card on the Developer tools page that points agencies to their WordPress.com MCP settings.
  */
 export default function WordPressMcpDevToolSection( {
 	recordTracksEvent,
@@ -54,7 +54,7 @@ export default function WordPressMcpDevToolSection( {
 			] }
 			cta={ {
 				label: __( 'Connect your AI agent' ),
-				href: addQueryArgs( MCP_DOCS_URL, { utm_source: MCP_DOCS_SOURCE } ),
+				href: addQueryArgs( MCP_SETTINGS_URL, { utm_source: MCP_SETTINGS_SOURCE } ),
 				onClick,
 			} }
 			media={ <WordPressMcpIllustration /> }

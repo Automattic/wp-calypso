@@ -13,7 +13,7 @@ const API = 'https://public-api.wordpress.com';
 describe( '<WordPressMcpDevToolSection>', () => {
 	afterEach( () => nock.cleanAll() );
 
-	test( 'shows the card, links to the docs, and records one view and each click with the agency ID', async () => {
+	test( 'shows the card, links to the MCP settings, and records one view and each click with the agency ID', async () => {
 		const recordTracksEvent = vi.fn();
 		nock( API )
 			.get( '/wpcom/v2/agency' )
@@ -28,7 +28,7 @@ describe( '<WordPressMcpDevToolSection>', () => {
 		const link = screen.getByRole( 'link', { name: /Connect your AI agent/ } );
 		expect( link ).toHaveAttribute(
 			'href',
-			'https://developer.wordpress.com/docs/mcp/?utm_source=a4a-dev-tools'
+			'https://my.wordpress.com/me/preferences/mcp?utm_source=a4a-dev-tools'
 		);
 		expect( link ).toHaveAttribute( 'target', '_blank' );
 
