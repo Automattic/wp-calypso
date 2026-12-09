@@ -81,6 +81,7 @@ export default function WPContactForm( {
 	isLoggedOutCart,
 	setShouldShowContactDetailsValidationErrors,
 	setIsPrefillPending,
+	stayEditableWhileCartUpdates = false,
 }: {
 	countriesList: CountryListItem[];
 	shouldShowContactDetailsValidationErrors: boolean;
@@ -88,12 +89,21 @@ export default function WPContactForm( {
 	isLoggedOutCart: boolean;
 	setShouldShowContactDetailsValidationErrors: ( allowed: boolean ) => void;
 	setIsPrefillPending?: ( isPending: boolean ) => void;
+	/**
+	 * Keep the fields editable while the cart updates (VALIDATING). The details
+	 * only reach the cart when the step completes, and Pay already waits for
+	 * READY, so only loading and submitting need to lock them.
+	 */
+	stayEditableWhileCartUpdates?: boolean;
 } ) {
 	const translate = useTranslate();
 	const contactInfo = useContactDetails();
 	const { formStatus } = useFormStatus();
 	const isStepActive = useIsStepActive();
-	const isDisabled = ! isStepActive || formStatus !== FormStatus.READY;
+	const isBusy = stayEditableWhileCartUpdates
+		? formStatus === FormStatus.LOADING || formStatus === FormStatus.SUBMITTING
+		: formStatus !== FormStatus.READY;
+	const isDisabled = ! isStepActive || isBusy;
 
 	const hasCompleted = usePrefillCheckoutContactForm( {
 		setShouldShowContactDetailsValidationErrors,

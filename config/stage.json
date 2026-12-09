@@ -34,6 +34,8 @@
 		"calypso/domains-dataviews": true,
 		"calypso/write-on-flow": true,
 		"catch-js-errors": true,
+		"checkout/redesign-2026": false,
+		"checkout/redesign-2026-qa": false,
 		"checkout/stripe-upi": true,
 		"checkout/support-routing": true,
 		"checkout/wpcom-gift": true,

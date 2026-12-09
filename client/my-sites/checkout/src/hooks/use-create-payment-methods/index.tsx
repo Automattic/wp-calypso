@@ -64,6 +64,7 @@ export function useCreateCreditCard( {
 	initialUseForAllSubscriptions,
 	allowUseForAllSubscriptions,
 	hasExistingCardMethods,
+	shouldHideCardholderName,
 }: {
 	currency: string | null;
 	isStripeLoading: boolean;
@@ -74,8 +75,22 @@ export function useCreateCreditCard( {
 	initialUseForAllSubscriptions?: boolean;
 	allowUseForAllSubscriptions?: boolean;
 	hasExistingCardMethods?: boolean;
+	shouldHideCardholderName?: boolean;
 } ): PaymentMethod | null {
 	const shouldLoadStripeMethod = ! isStripeLoading && ! stripeLoadingError;
+	// The name from the contact details only. When there isn't one (a
+	// billing-only cart has no name fields), the card form asks for it, as
+	// today's checkout does.
+	const getCardholderName = useMemo(
+		() =>
+			shouldHideCardholderName && ! shouldUseEbanx
+				? () => {
+						const { firstName, lastName } = contactDetailsStore.get();
+						return [ firstName?.value, lastName?.value ].filter( Boolean ).join( ' ' );
+					}
+				: undefined,
+		[ shouldHideCardholderName, shouldUseEbanx ]
+	);
 	const stripePaymentMethodStore = useMemo(
 		() =>
 			createCreditCardPaymentMethodStore( {
@@ -96,6 +111,7 @@ export function useCreateCreditCard( {
 						submitButtonContent,
 						allowUseForAllSubscriptions,
 						hasExistingCardMethods,
+						getCardholderName,
 					} )
 				: null,
 		[
@@ -107,6 +123,7 @@ export function useCreateCreditCard( {
 			submitButtonContent,
 			allowUseForAllSubscriptions,
 			hasExistingCardMethods,
+			getCardholderName,
 		]
 	);
 	return stripeMethod;
@@ -407,6 +424,7 @@ export default function useCreatePaymentMethods( {
 	stripeConfiguration,
 	stripe,
 	storedCards,
+	shouldHideCardholderName,
 }: {
 	cartKey: CartKey;
 	contactDetailsType: ContactDetailsType;
@@ -416,6 +434,7 @@ export default function useCreatePaymentMethods( {
 	stripeConfiguration: StripeConfiguration | null;
 	stripe: Stripe | null;
 	storedCards: StoredPaymentMethod[];
+	shouldHideCardholderName?: boolean;
 } ): PaymentMethod[] {
 	const { responseCart } = useShoppingCart( cartKey );
 	const { currency } = responseCart;
@@ -497,6 +516,7 @@ export default function useCreatePaymentMethods( {
 		allowUseForAllSubscriptions,
 		submitButtonContent: <CheckoutSubmitButtonContent />,
 		hasExistingCardMethods,
+		shouldHideCardholderName,
 	} );
 
 	const freePaymentMethod = useCreateFree();
