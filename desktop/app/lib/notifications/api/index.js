@@ -19,7 +19,6 @@ class WPNotificationsAPI extends EventEmitter {
 
 		this.pingTimeout = setTimeout( () => {
 			log.info( 'Websocket heartbeat timed out, attempting to reconnect...' );
-			this.ws.terminate();
 			this.connect();
 			// heartbeat timeout: server ping interval + conservative assumption of latency.
 		}, pingMs + 1000 );

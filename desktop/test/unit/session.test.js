@@ -32,13 +32,14 @@ describe( 'SessionManager', () => {
 	let apiConnect;
 	let apiDisconnect;
 	let jar;
+	let cookies;
 
 	beforeEach( async () => {
 		vi.clearAllMocks();
 		sessionManager.removeAllListeners();
 
 		jar = { wordpress_logged_in: loggedInCookie };
-		const cookies = {
+		cookies = {
 			get: vi.fn( ( { name } ) => Promise.resolve( jar[ name ] ? [ jar[ name ] ] : [] ) ),
 			on: vi.fn( ( event, listener ) => ( onCookieChanged = listener ) ),
 		};
@@ -96,6 +97,10 @@ describe( 'SessionManager', () => {
 		expect( apiConnect ).toHaveBeenCalledTimes( 1 );
 		expect( keychain.write ).toHaveBeenCalledWith( 'wp_api_sec', 'sec' );
 		expect( keychain.write ).toHaveBeenCalledWith( 'wp_api', 'api' );
+		expect( cookies.get ).toHaveBeenCalledWith( {
+			url: 'https://public-api.wordpress.com/wp-admin/rest-proxy/',
+			name: 'wp_api',
+		} );
 
 		await onCookieChanged( {}, apiSecCookie, 'expired', true );
 		expect( apiDisconnect ).not.toHaveBeenCalled();
