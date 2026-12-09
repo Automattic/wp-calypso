@@ -28,13 +28,13 @@ import { PaymentMethodDeleteDialog } from '../../../../../billing/payment-method
 import { PaymentMethodDetails } from '../../../../../billing/payment-methods/components/payment-method-details';
 import { PaymentMethodEditDialog } from '../../../../../billing/payment-methods/components/payment-method-edit-dialog';
 import { PaymentMethodImage } from '../../../../../billing/payment-methods/components/payment-method-image';
+import { isCreditCard } from '../../../../../billing/payment-methods/utils/payment-method';
 import { DataViewsCard } from '../../../../../components/dataviews';
 import { PageHeader } from '../../../../../components/page-header';
 import PageLayout from '../../../../../components/page-layout';
 import { Text } from '../../../../../components/text';
 import { adjustDataViewFieldsForWidth } from '../../../../../utils/dataviews-width';
 import { formatCreditCardExpiry } from '../../../../../utils/datetime';
-import { isCreditCard } from '../../../../../utils/payment-method';
 import type { StoredPaymentMethod } from '@automattic/api-core';
 import type { View, Fields, SortDirection, Action } from '@wordpress/dataviews';
 

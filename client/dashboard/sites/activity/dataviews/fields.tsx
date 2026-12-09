@@ -4,11 +4,11 @@ import { useViewportMatch } from '@wordpress/compose';
 import { __ } from '@wordpress/i18n';
 import { useMemo } from 'react';
 import { useLocale } from '../../../app/locale';
-import { ActivityActor } from '../../../components/logs-activity/activity-actor';
-import { ActivityEvent } from '../../../components/logs-activity/activity-event';
-import { Activity } from '../../../components/logs-activity/types';
 import { KnownThreatsBadge } from '../../backups/components/known-threats-badge';
 import { formatDateCell, getDateTimeLabel } from '../../logs/utils';
+import { ActivityActor } from '../components/activity-actor';
+import { ActivityEvent } from '../components/activity-event';
+import { Activity } from '../types';
 import { ManageBackupLink } from './manage-backup-link';
 import type {
 	ActivityLogGroupCountResponse,

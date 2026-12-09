@@ -11,7 +11,6 @@ import jetpackIcon from 'calypso/assets/images/icons/jetpack-icon.svg';
 import passportIcon from 'calypso/assets/images/icons/passport-icon.svg';
 import { useAuth } from '../../../app/auth';
 import { paymentMethodsRoute, purchaseSettingsRoute } from '../../../app/router/me';
-import { PurchaseExpiryStatus } from '../../../components/purchase-expiry-status';
 import RouterLink from '../../../components/router-link';
 import SiteIcon from '../../../components/site-icon';
 import {
@@ -27,6 +26,7 @@ import {
 	getTitleForListDisplay,
 } from '../../../utils/purchase';
 import { PurchasePaymentMethod } from '../../payment-methods/components/purchase-payment-method';
+import { PurchaseExpiryStatus } from '../../purchase-status/components/purchase-expiry-status';
 import { PurchaseProduct } from '../components/purchase-product';
 import type { StoredPaymentMethod, Purchase, Site } from '@automattic/api-core';
 import type { SortDirection, View, Fields } from '@wordpress/dataviews';

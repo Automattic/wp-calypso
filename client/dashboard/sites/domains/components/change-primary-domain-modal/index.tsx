@@ -18,7 +18,7 @@ import { ButtonStack } from '../../../../components/button-stack';
 import { Notice } from '../../../../components/notice';
 import { Text } from '../../../../components/text';
 import { isSubdomain } from '../../../../utils/domain';
-import { getPrimaryDomainErrorMessage } from '../../../../utils/primary-domain-error';
+import { getPrimaryDomainErrorMessage } from '../../utils';
 import PrimaryAddressIllustration from './primary-address-illustration';
 import type { DomainSummary, Site } from '@automattic/api-core';
 import './style.scss';
