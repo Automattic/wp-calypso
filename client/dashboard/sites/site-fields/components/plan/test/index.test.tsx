@@ -7,9 +7,9 @@ import { waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import nock from 'nock';
 import { vi } from 'vitest';
-import { render as testUtilsRender } from '../../../test-utils';
-import { wpcomLink } from '../../../utils/link';
-import { Plan } from '../index';
+import { Plan } from '..';
+import { render as testUtilsRender } from '../../../../../test-utils';
+import { wpcomLink } from '../../../../../utils/link';
 import type { Purchase, Site } from '@automattic/api-core';
 
 const NOW = '2026-02-24T12:00:00Z';

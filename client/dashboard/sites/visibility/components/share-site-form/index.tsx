@@ -5,7 +5,7 @@ import { store as noticesStore } from '@wordpress/notices';
 import { Card, CardBody } from '../../../../components/card';
 import ClipboardInputControl from '../../../../components/clipboard-input-control';
 import { SectionHeader } from '../../../../components/section-header';
-import { useSiteIsPreview } from '../../../site-fields/plan-awaiting-checkout';
+import { useSiteIsPreview } from '../../../hooks/use-site-is-preview';
 import SitePreviewLinks from '../../../site-preview/components/site-preview-links';
 import type { Site } from '@automattic/api-core';
 

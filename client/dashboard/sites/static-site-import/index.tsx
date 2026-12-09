@@ -21,7 +21,7 @@ import { Card, CardBody } from '../../components/card';
 import Notice, { NoticeActionButton, NoticeActionLinkButton } from '../../components/notice';
 import { getAddSiteDomainUrl } from '../../utils/domain-url';
 import { redirectToDashboardLink, wpcomLink } from '../../utils/link';
-import { getPreviewPlansUrl } from '../site-fields/plan-awaiting-checkout';
+import { getPreviewPlansUrl } from '../utils/wow-funnel';
 import { withJetpackSso } from './utils';
 import type { StaticSiteImportSearch } from './types';
 import type { Site } from '@automattic/api-core';
