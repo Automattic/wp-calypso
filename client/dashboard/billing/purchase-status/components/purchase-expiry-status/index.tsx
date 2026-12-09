@@ -339,8 +339,24 @@ export function PurchaseNextRenewal( {
 			<div>
 				<PurchaseExpiryStatus purchase={ purchase } isSiteMissing={ isSiteMissing } omitDate />
 			</div>
+			{ isUrgentExpiry( status ) && status.note && <div>{ status.note }</div> }
 		</VStack>
 	);
+}
+
+/**
+ * Why an expiring purchase won't renew, in the words its settings page uses,
+ * or null where this locale has no translation for them yet. An expiring
+ * purchase with auto-renew on is one with no payment method to charge.
+ */
+function getWontRenewReason(
+	purchase: Purchase,
+	hasEnTranslation: ( single: string ) => boolean
+): string | null {
+	if ( ! purchase.is_auto_renew_enabled ) {
+		return hasEnTranslation( 'Auto-renew is disabled' ) ? __( 'Auto-renew is disabled' ) : null;
+	}
+	return hasEnTranslation( 'Needs payment method' ) ? __( 'Needs payment method' ) : null;
 }
 
 interface DescribeOptions {
@@ -428,6 +444,9 @@ interface UrgentExpiry {
 	copy: ExpiryStatusCopy;
 	hasExpired: boolean;
 	untranslatedFallbackText?: React.ReactNode;
+
+	/** Why it won't renew, for a caller that shows it on a line of its own. */
+	note?: string;
 }
 
 function isUrgentExpiry( status: React.ReactNode | UrgentExpiry ): status is UrgentExpiry {
@@ -749,17 +768,10 @@ function describePurchaseExpiry(
 
 	if ( isExpiring( purchase ) && ! isAkismetFreeProduct( purchase ) ) {
 		const copy = getExpiringSoonCopy( new Date( purchase.expiry_date ) );
-		// Expiry and auto-renew being off go together, but saying so outright is
-		// what tells the viewer why it won't renew. An expiring purchase can still
-		// have auto-renew on, when it has no payment method to charge.
-		const shouldNoteAutoRenewOff = ! purchase.is_auto_renew_enabled;
+		const reason = omitDate ? getWontRenewReason( purchase, hasEnTranslation ) : null;
 
-		if ( ! copy && shouldNoteAutoRenewOff && shouldOmitDate( 'Expires (auto-renew is off)' ) ) {
-			return __( 'Expires (auto-renew is off)' );
-		}
-
-		if ( ! copy && shouldOmitDate( 'Expires' ) ) {
-			return __( 'Expires' );
+		if ( ! copy && reason ) {
+			return reason;
 		}
 
 		if ( ! copy ) {
@@ -787,20 +799,13 @@ function describePurchaseExpiry(
 			}
 		);
 
-		if (
-			copy.text &&
-			shouldNoteAutoRenewOff &&
-			shouldOmitDate( '%(expiryStatus)s (auto-renew is off)' )
-		) {
-			const text = sprintf(
-				// translators: %(expiryStatus)s is how soon a subscription expires, e.g. "Expires in 29 days"
-				__( '%(expiryStatus)s (auto-renew is off)' ),
-				{ expiryStatus: copy.text }
-			);
-			return { kind: 'urgent', copy: { ...copy, text }, hasExpired: false };
-		}
-
-		return { kind: 'urgent', copy, hasExpired: false, untranslatedFallbackText };
+		return {
+			kind: 'urgent',
+			copy,
+			hasExpired: false,
+			untranslatedFallbackText,
+			...( reason && ! purchase.is_auto_renew_enabled && { note: reason } ),
+		};
 	}
 	if ( isExpiredOrRemoved( purchase ) && 'concierge-session' === purchase.product_slug ) {
 		if ( shouldOmitDate( 'Session used' ) ) {

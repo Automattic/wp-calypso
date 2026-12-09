@@ -341,7 +341,21 @@ describe( '<PurchaseNextRenewal>', () => {
 		expect( screen.queryByText( /on november 3/i ) ).not.toBeInTheDocument();
 	} );
 
-	test( 'says outright that auto-renew is off for an expiring purchase', () => {
+	test( 'says auto-renew is disabled instead of repeating the expiry date', () => {
+		render(
+			<PurchaseNextRenewal
+				purchase={ createPurchase( {
+					expiry_date: daysFromNow( 120 ),
+					is_auto_renew_enabled: false,
+				} ) }
+			/>
+		);
+
+		expect( screen.getByText( 'Auto-renew is disabled' ) ).toBeVisible();
+		expect( screen.queryByText( /expires/i ) ).not.toBeInTheDocument();
+	} );
+
+	test( 'adds that auto-renew is disabled under a purchase expiring soon', () => {
 		render(
 			<PurchaseNextRenewal
 				purchase={ createPurchase( {
@@ -352,10 +366,11 @@ describe( '<PurchaseNextRenewal>', () => {
 		);
 
 		expect( screen.getByText( 'March 10, 2026' ) ).toBeVisible();
-		expect( screen.getByText( /expires in 14 days \(auto-renew is off\)/i ) ).toBeVisible();
+		expect( screen.getByText( /expires in 14 days/i ) ).toBeVisible();
+		expect( screen.getByText( 'Auto-renew is disabled' ) ).toBeVisible();
 	} );
 
-	test( 'says only that it expires when auto-renew is on but cannot be charged', () => {
+	test( 'says it needs a payment method when auto-renew is on but it still expires', () => {
 		render(
 			<PurchaseNextRenewal
 				purchase={ createPurchase( {
@@ -365,8 +380,8 @@ describe( '<PurchaseNextRenewal>', () => {
 			/>
 		);
 
-		expect( screen.getByText( 'Expires' ) ).toBeVisible();
-		expect( screen.queryByText( /auto-renew is off/i ) ).not.toBeInTheDocument();
+		expect( screen.getByText( 'Needs payment method' ) ).toBeVisible();
+		expect( screen.queryByText( /auto-renew is disabled/i ) ).not.toBeInTheDocument();
 	} );
 
 	test( 'shows no date for a purchase included with a plan', () => {
