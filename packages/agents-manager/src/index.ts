@@ -57,6 +57,13 @@ export {
 	getCreditsTopUpsNotice,
 	parseCreditsAccess,
 } from './utils/credits-access';
+// The confirmation after a top-up, so other chats detect it and say it the same way
+export {
+	CREDITS_ADDED_NOTICE_DURATION,
+	getCreditsAdded,
+	getCreditsAddedNotice,
+	getTopUpCreditsPurchased,
+} from './utils/credits-added';
 export type { CreditsStatus } from './utils/credits';
 export type { CreditsPurchaseKind, CreditsPurchaseLink } from './utils/live-credits';
 export type {

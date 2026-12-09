@@ -36,6 +36,9 @@ vi.mock( '@automattic/agents-manager', async () => ( {
 	...( await vi.importActual<
 		typeof import( '@automattic/agents-manager/src/utils/credits-access' )
 	>( '@automattic/agents-manager/src/utils/credits-access' ) ),
+	...( await vi.importActual<
+		typeof import( '@automattic/agents-manager/src/utils/credits-added' )
+	>( '@automattic/agents-manager/src/utils/credits-added' ) ),
 } ) );
 
 vi.mock( '../utils/tracking', async () => ( {
@@ -627,6 +630,61 @@ describe( 'useAiCredits', () => {
 			expect( trackImageStudioCreditsMeterOpened ).toHaveBeenCalledWith(
 				expect.objectContaining( { trigger: 'exhausted', state: 'zero', topUpCreditsLeft: 0 } )
 			);
+		} );
+	} );
+
+	describe( 'the top-up confirmation', () => {
+		/** A Business site with 0 plan credits and `bought` top-up credits, `left` of them unspent. */
+		const withBought = ( bought: number, left: number ) => ( {
+			...withPacks( 0, left ),
+			credits_available: left,
+			top_up_credits_purchased: bought,
+			top_up_credits_used: bought - left,
+		} );
+
+		it( 'stays quiet on the first balance, which only sets the baseline', async () => {
+			respondWith( { ai_credits: withBought( 100_000, 25_000 ), ...PLAN_BUYER } );
+			const { result } = renderCredits();
+			await waitFor( () => expect( result.current.meter?.status ).toBeDefined() );
+
+			expect( result.current.notice ).toBeUndefined();
+			expect( result.current.announcement ).toBeUndefined();
+		} );
+
+		it( 'says how many credits a top-up added for 5 seconds, as the Agent’s chat does', async () => {
+			respondWith( { ai_credits: withBought( 100_000, 25_000 ), ...PLAN_BUYER } );
+			const { result } = renderCredits();
+			await waitFor( () => expect( result.current.meter?.status ).toBeDefined() );
+			vi.useFakeTimers();
+
+			act( () => {
+				result.current.onTaskUpdate( finalUpdate( withBought( 200_000, 125_000 ) ) );
+			} );
+			expect( result.current.notice ).toEqual( {
+				message: '100,000 credits added',
+				status: 'success',
+				action: undefined,
+			} );
+			expect( result.current.announcement ).toBe( '100,000 credits added' );
+			expect( trackImageStudioUpgradeNoticeShown ).not.toHaveBeenCalled();
+
+			act( () => {
+				vi.advanceTimersByTime( 5000 );
+			} );
+			expect( result.current.notice ).toBeUndefined();
+			expect( result.current.announcement ).toBeUndefined();
+		} );
+
+		it( 'gives way to the low notice when the balance is still low', async () => {
+			respondWith( { ai_credits: withBought( 100_000, 1_000 ), ...PLAN_BUYER } );
+			const { result } = renderCredits();
+			await waitFor( () => expect( result.current.notice ).toBeDefined() );
+
+			act( () => {
+				result.current.onTaskUpdate( finalUpdate( withBought( 105_000, 6_000 ) ) );
+			} );
+			expect( result.current.notice?.message ).toBe( '6k credits left.' );
+			expect( result.current.announcement ).toBeUndefined();
 		} );
 	} );
 
@@ -1531,7 +1589,10 @@ describe( 'useAiCredits', () => {
 		} );
 
 		it( 'shows credits bought in checkout’s tab once the page has focus again', async () => {
-			respondWith( { ai_credits: planSnapshot( 0, { plan_tier: 'business' } ), ...PLAN_BUYER } );
+			respondWith( {
+				ai_credits: planSnapshot( 0, { plan_tier: 'business', top_up_credits_purchased: 0 } ),
+				...PLAN_BUYER,
+			} );
 			const { result } = renderCredits();
 			await waitFor( () => expect( result.current.isLimitReached ).toBe( true ) );
 
@@ -1539,7 +1600,7 @@ describe( 'useAiCredits', () => {
 			await returnToPage( [ 'focus' ] );
 
 			await waitFor( () => expect( result.current.isLimitReached ).toBe( false ) );
-			expect( result.current.notice ).toBeUndefined();
+			expect( result.current.notice?.message ).toBe( '100,000 credits added' );
 			expect( result.current.meter?.status ).toMatchObject( { remaining: 100_000 } );
 			expect( result.current.beforeSubmit() ).toBe( true );
 		} );

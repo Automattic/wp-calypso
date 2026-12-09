@@ -1,11 +1,15 @@
 import {
+	CREDITS_ADDED_NOTICE_DURATION,
 	CREDITS_UPGRADE_SOURCE,
+	getCreditsAdded,
+	getCreditsAddedNotice,
 	getCreditsCtaType,
 	getCreditsNoticeMessage,
 	getCreditsPurchaseAction,
 	getCreditsPurchaseLink,
 	getCreditsPurchaseOptions,
 	getTopUpCreditsLeft,
+	getTopUpCreditsPurchased,
 	getTopUpPurchaseLink,
 	isCreditsLow,
 	parseCreditsAccess,
@@ -142,6 +146,8 @@ async function fetchSiteCredits(
 
 export interface AiCreditsState {
 	notice: NoticeConfig | undefined;
+	/** For a live region: the top-up confirmation, while no other credits notice shows. */
+	announcement?: string;
 	/** Out of credits. Callers hide suggestions, which cost credits to load. */
 	isLimitReached: boolean;
 	/** Callers hold suggestions back while true, so chips don't flash before a notice. */
@@ -196,6 +202,9 @@ export function useAiCredits( {
 	}, [ balance, blogId, locale ] );
 	const [ isLoading, setIsLoading ] = useState( blogId !== null && ! isRequestSkipped );
 	const [ isLowNoticeDismissed, setIsLowNoticeDismissed ] = useState( false );
+	// The top-up confirmation, as the Agent's chat shows it. The first balance only sets the baseline.
+	const [ creditsAdded, setCreditsAdded ] = useState< { amount: number } >();
+	const lastTopUpsPurchased = useRef< number | undefined >( undefined );
 	const [ isMeterOpen, setIsMeterOpen ] = useState( false );
 	// Only a credits check says who may buy; a turn's balance doesn't.
 	const [ access, setAccess ] = useState< CreditsAccess >();
@@ -295,6 +304,12 @@ export function useAiCredits( {
 				}
 				shown.current = { level, trigger };
 			}
+			const purchased = getTopUpCreditsPurchased( snapshot ) ?? lastTopUpsPurchased.current;
+			const added = getCreditsAdded( lastTopUpsPurchased.current, purchased );
+			if ( added ) {
+				setCreditsAdded( { amount: added } );
+			}
+			lastTopUpsPurchased.current = purchased;
 			setBalance( snapshot );
 			return true;
 		}
@@ -443,6 +458,23 @@ export function useAiCredits( {
 		[ topUpAction, trackUpgradeClick ]
 	);
 
+	useEffect( () => {
+		if ( ! creditsAdded ) {
+			return;
+		}
+		const timer = setTimeout(
+			() => setCreditsAdded( ( current ) => ( current === creditsAdded ? undefined : current ) ),
+			CREDITS_ADDED_NOTICE_DURATION
+		);
+		return () => clearTimeout( timer );
+	}, [ creditsAdded ] );
+
+	const creditsAddedNotice = useMemo(
+		() => ( creditsAdded ? getCreditsAddedNotice( creditsAdded.amount ) : undefined ),
+		[ creditsAdded ]
+	);
+	const hasLevelNotice = !! status && !! level && ! isNoticeHidden;
+
 	const beforeSubmit = useEvent( () => {
 		if ( ! status || level !== 'out' ) {
 			return true;
@@ -494,7 +526,8 @@ export function useAiCredits( {
 							action: noticeAction,
 							secondaryAction: noticeTopUpAction,
 						}
-					: undefined,
+					: creditsAddedNotice,
+			announcement: hasLevelNotice ? undefined : creditsAddedNotice?.message,
 		} ),
 		[
 			status,
@@ -504,6 +537,8 @@ export function useAiCredits( {
 			askToUpgrade,
 			purchaseHint,
 			isNoticeHidden,
+			hasLevelNotice,
+			creditsAddedNotice,
 			noticeAction,
 			noticeTopUpAction,
 			isMeterOpen,
