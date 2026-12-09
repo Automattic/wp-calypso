@@ -321,7 +321,7 @@ export default defineConfig( [
 			'app/test/layout.test.tsx',
 			'billing/purchase-cancellation/components/cancel-purchase-form/test/index.test.tsx',
 			'billing/purchase-status/components/purchase-notice/test/index.test.tsx',
-			'domains/domain-sidebar/test/index.test.tsx',
+			'domains/components/domain-sidebar/test/index.test.tsx',
 			'domains/overview/components/actions/test/index.test.tsx',
 			'domains/overview/test/overview-item-tracks.test.tsx',
 			'sites/activity/components/activity-logs-dataviews/test/index.test.tsx',

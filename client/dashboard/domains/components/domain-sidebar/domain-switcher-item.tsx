@@ -1,8 +1,8 @@
 import { __experimentalHStack as HStack, Button, Icon } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
 import { chevronUpDown, globe } from '@wordpress/icons';
-import { SidebarMenuSwitcherItem } from '../../components/sidebar';
-import { Text } from '../../components/text';
+import { SidebarMenuSwitcherItem } from '../../../components/sidebar';
+import { Text } from '../../../components/text';
 import DomainSwitcher from '../domain-switcher';
 import type { Domain } from '@automattic/api-core';
 

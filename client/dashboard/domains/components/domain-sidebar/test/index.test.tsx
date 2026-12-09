@@ -18,12 +18,12 @@ import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { vi } from 'vitest';
 import DomainSidebar from '..';
-import { AnalyticsProvider } from '../../../app/analytics';
-import { setTransientQueryParamsAtPathname } from '../../../app/transient-query-params';
-import { useActions } from '../../domain-list/dataviews/actions';
+import { AnalyticsProvider } from '../../../../app/analytics';
+import { setTransientQueryParamsAtPathname } from '../../../../app/transient-query-params';
+import { useActions } from '../../../domain-list/dataviews/actions';
 import type { DomainSummary, Site } from '@automattic/api-core';
 
-vi.mock( '../../../app/router/domains', async () => {
+vi.mock( '../../../../app/router/domains', async () => {
 	const { useParams } =
 		await vi.importActual< typeof import( '@tanstack/react-router' ) >( '@tanstack/react-router' );
 	return {
@@ -32,11 +32,11 @@ vi.mock( '../../../app/router/domains', async () => {
 		domainTransferRoute: { fullPath: '/domains/$domainName/transfer' },
 	};
 } );
-vi.mock( '../../../app/router/sites', () => ( {
+vi.mock( '../../../../app/router/sites', () => ( {
 	siteOverviewRoute: { fullPath: '/sites/$siteSlug' },
 	siteDomainsRoute: { fullPath: '/sites/$siteSlug/domains' },
 } ) );
-vi.mock( '../../../app/router/emails', () => ( { emailsRoute: { fullPath: '/emails' } } ) );
+vi.mock( '../../../../app/router/emails', () => ( { emailsRoute: { fullPath: '/emails' } } ) );
 vi.mock( '../domain-switcher-item', () => ( { default: () => null } ) );
 
 const domain = {
