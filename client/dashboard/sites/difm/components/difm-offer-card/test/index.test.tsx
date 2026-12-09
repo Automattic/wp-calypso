@@ -7,7 +7,7 @@ import userEvent from '@testing-library/user-event';
 import nock from 'nock';
 import { vi } from 'vitest';
 import { render } from '../../../../../test-utils';
-import { DIFM_OFFER_EXPERIMENT } from '../../../../../utils/difm-offer';
+import { DIFM_OFFER_EXPERIMENT } from '../../../utils';
 import DIFMOfferCard from '../index';
 import type { Site } from '@automattic/api-core';
 

@@ -7,10 +7,7 @@ import config from '@automattic/calypso-config';
 import { renderHook } from '@testing-library/react';
 import { vi } from 'vitest';
 import { useExperiment } from 'calypso/lib/explat';
-import {
-	DIFM_OFFER_EXPERIMENT,
-	DIFM_OFFER_FORCE_TREATMENT_FLAG,
-} from '../../../../utils/difm-offer';
+import { DIFM_OFFER_EXPERIMENT, DIFM_OFFER_FORCE_TREATMENT_FLAG } from '../../utils';
 import { useDifmOffer } from '../use-difm-offer';
 
 vi.mock( 'calypso/lib/explat', () => ( {

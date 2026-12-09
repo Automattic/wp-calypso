@@ -9,7 +9,7 @@ import { useMemo, type JSX } from 'react';
 import { receiptRoute } from '../../../app/router/me';
 import { withSnackbar } from '../../../app/snackbars/with-snackbar';
 import { isAkismetPro500Plan } from '../../../utils/akismet';
-import { getTaxName } from '../../../utils/tax';
+import { getTaxName } from '../../tax-details/utils';
 import {
 	formatReceiptAmount,
 	formatReceiptTaxAmount,

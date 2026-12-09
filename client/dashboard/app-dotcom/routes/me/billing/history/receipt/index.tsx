@@ -36,13 +36,13 @@ import {
 	renderJetpackSearch10kTierBreakdown,
 	doesIntroductoryOfferHaveDifferentTermLengthThanProduct,
 } from '../../../../../../billing/receipts/utils';
+import { getTaxName } from '../../../../../../billing/tax-details/utils';
 import { Card, CardBody } from '../../../../../../components/card';
 import Divider from '../../../../../../components/divider';
 import { PageHeader } from '../../../../../../components/page-header';
 import PageLayout from '../../../../../../components/page-layout';
 import RouterLink from '../../../../../../components/router-link';
 import { isAkismetPro500Plan } from '../../../../../../utils/akismet';
-import { getTaxName } from '../../../../../../utils/tax';
 import type {
 	Receipt,
 	ReceiptItem,

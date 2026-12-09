@@ -54,8 +54,8 @@ Imports go one way, down this list, so areas don't end up depending on each othe
 2. `app-dotcom/`
 3. `agency/`, `agency-client/`
 4. `plugins/`
-5. `billing/`
-6. `sites/`
+5. `sites/`
+6. `billing/`
 7. `domains/`, `emails/`
 8. `account/`
 9. `components/`, `hooks/`, `utils/`, `types/`

@@ -1,9 +1,6 @@
 import { __, sprintf } from '@wordpress/i18n';
 import { formatDate } from '../../../utils/datetime';
-import {
-	getScheduledChangeTargetName,
-	isScheduledTermChange,
-} from '../../../utils/downgrade-target-name';
+import { getScheduledChangeTargetName, isScheduledTermChange } from './downgrade-target-name';
 import type { Purchase } from '@automattic/api-core';
 
 /**
