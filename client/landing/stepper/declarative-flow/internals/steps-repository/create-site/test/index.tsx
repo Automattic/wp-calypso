@@ -220,11 +220,11 @@ describe( 'create-site', () => {
 			},
 		} ) );
 		await runStep( { flow: 'site-migration' } );
-		const handoff = { from: 'https://source.example.com' };
-		flowStateStore.migrationHandoff = handoff;
+		const sourceUrl = 'https://source.example.com';
+		flowStateStore.migrationSourceUrl = sourceUrl;
 		await pendingAction!();
 		expect( createSite ).toHaveBeenCalledTimes( 1 );
-		expect( flowStateStore.migrationHandoff ).toEqual( handoff );
+		expect( flowStateStore.migrationSourceUrl ).toEqual( sourceUrl );
 	} );
 
 	// Nothing scopes the record to one run — the onboarding flow doesn't declare

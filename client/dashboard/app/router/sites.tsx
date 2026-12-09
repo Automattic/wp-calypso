@@ -102,7 +102,7 @@ import type { SiteDomainsSearch } from '../../app-dotcom/routes/sites/site/domai
 import type { SitePlansSearch } from '../../app-dotcom/routes/sites/site/plans';
 import type { DifmOfferSearch } from '../../sites/difm/components/difm-offer-card/thank-you';
 import type { MigrationCompletedSearch } from '../../sites/migration/components/migration-completed-notice';
-import type { StaticSiteImportSearch } from '../../sites/static-site-import';
+import type { StaticSiteImportSearch } from '../../sites/static-site-import/types';
 import type { AppConfig } from '../context';
 import type { DifmWebsiteContentResponse, Site, User } from '@automattic/api-core';
 import type { AnyRoute } from '@tanstack/react-router';
