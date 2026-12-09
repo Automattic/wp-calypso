@@ -18,11 +18,9 @@ import { Icon, seen } from '@wordpress/icons';
 import { useState, useMemo, useCallback, type ReactNode } from 'react';
 import { usePersistentView } from '../../../../../app/hooks/use-persistent-view';
 import { PerformanceTrackerStop } from '../../../../../app/performance-tracking';
-import {
-	DataViews,
-	DataViewsCard,
-	DataViewsEmptyStateLayout,
-} from '../../../../../components/dataviews';
+import { DataViews } from '../../../../../components/dataviews';
+import { DataViewsCard } from '../../../../../components/dataviews-card';
+import { DataViewsEmptyStateLayout } from '../../../../../components/dataviews-empty-state-layout';
 import InlineSupportLink from '../../../../../components/inline-support-link';
 import { PageHeader } from '../../../../../components/page-header';
 import PageLayout from '../../../../../components/page-layout';

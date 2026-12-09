@@ -10,7 +10,7 @@ import Breadcrumbs from '../../../../../app/breadcrumbs';
 import { purchasesRoute } from '../../../../../app/router/me';
 import { useMonetizeFieldDefinitions } from '../../../../../billing/memberships/dataviews';
 import { getMonetizeSubscriptionsPageTitle } from '../../../../../billing/memberships/utils';
-import { DataViewsCard } from '../../../../../components/dataviews';
+import { DataViewsCard } from '../../../../../components/dataviews-card';
 import { PageHeader } from '../../../../../components/page-header';
 import PageLayout from '../../../../../components/page-layout';
 import RouterLinkButton from '../../../../../components/router-link-button';

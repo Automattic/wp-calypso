@@ -1,6 +1,6 @@
 import { __ } from '@wordpress/i18n';
 import { CancelIntent, DisplayVariant } from '../../../utils/purchase';
-import { CANCELLATION_OFFER_STEP } from '../components/cancel-purchase-form/steps';
+import { CANCELLATION_OFFER_STEP } from '../constants';
 import { getCancellationHeading } from './get-confirmation-copy';
 import type { Purchase } from '@automattic/api-core';
 

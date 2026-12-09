@@ -10,7 +10,7 @@ import { __ } from '@wordpress/i18n';
 import { store as noticesStore } from '@wordpress/notices';
 import { useId, useState } from 'react';
 import { Card, CardBody, CardFooter } from '../../../components/card';
-import { DataViewsActionModal } from '../../../components/dataviews';
+import { DataViewsActionModal } from '../../../components/dataviews-action-modal';
 import Grid from '../../../components/grid';
 import { Text } from '../../../components/text';
 import { PrimaryDomainBadge, useDomainNameNote } from './field-domain-name';

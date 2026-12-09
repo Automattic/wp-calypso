@@ -9,12 +9,12 @@ import { useAuth } from '../../../../../app/auth';
 import { usePersistentView } from '../../../../../app/hooks/use-persistent-view';
 import { PerformanceTrackerStop } from '../../../../../app/performance-tracking';
 import { siteSettingsRedirectRoute } from '../../../../../app/router/sites';
+import { DataViews } from '../../../../../components/dataviews';
 import {
-	DataViews,
 	DataViewsActionModal,
-	DataViewsCard,
 	useDeepLinkedDataViewsAction,
-} from '../../../../../components/dataviews';
+} from '../../../../../components/dataviews-action-modal';
+import { DataViewsCard } from '../../../../../components/dataviews-card';
 import { Notice } from '../../../../../components/notice';
 import { PageHeader } from '../../../../../components/page-header';
 import PageLayout from '../../../../../components/page-layout';

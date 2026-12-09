@@ -12,20 +12,21 @@ import { createInterpolateElement } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
 import Breadcrumbs from '../../../../../../app/breadcrumbs';
 import { usePersistentView } from '../../../../../../app/hooks/use-persistent-view';
-import { DataViews, DataViewsCard } from '../../../../../../components/dataviews';
+import { DataViews } from '../../../../../../components/dataviews';
+import { DataViewsCard } from '../../../../../../components/dataviews-card';
 import { PageHeader } from '../../../../../../components/page-header';
 import PageLayout from '../../../../../../components/page-layout';
 import { ThemedIllustration } from '../../../../../../components/themed-illustration';
 import { DisconnectRepositoryModalContent } from '../../../../../../sites/deployments/components/disconnect-repository-modal-content';
 import GithubIcon from '../../../../../../sites/deployments/components/github-icon';
 import { TriggerDeploymentModalForm } from '../../../../../../sites/deployments/components/trigger-deployment-modal-form';
-import illustrationDarkUrl from '../../../../../../sites/deployments/components/upsell-illustration/upsell-illustration-dark.svg';
-import illustrationUrl from '../../../../../../sites/deployments/components/upsell-illustration/upsell-illustration.svg';
 import { useRepositoryFields } from '../../../../../../sites/deployments/dataviews/repository-fields';
 import {
 	DEFAULT_VIEW,
 	DEFAULT_LAYOUTS,
 } from '../../../../../../sites/deployments/dataviews/repository-views';
+import illustrationDarkUrl from '../../../../../../sites/deployments/images/upsell-illustration-dark.svg';
+import illustrationUrl from '../../../../../../sites/deployments/images/upsell-illustration.svg';
 import HostingFeatureGatedWithCallout from '../../../../../../sites/hosting-features/components/hosting-feature-gated-with-callout';
 import { hasHostingFeature } from '../../../../../../utils/site-features';
 import type { RenderModalProps, Action } from '@wordpress/dataviews';

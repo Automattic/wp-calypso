@@ -8,14 +8,14 @@ import userEvent from '@testing-library/user-event';
 import nock from 'nock';
 import { vi } from 'vitest';
 import { render } from '../../../../../test-utils';
-import CancelPurchaseForm from '../index';
 import {
 	ATOMIC_REVERT_STEP,
 	FEEDBACK_STEP,
 	NEXT_ADVENTURE_STEP,
 	REMOVE_PLAN_STEP,
 	UPSELL_STEP,
-} from '../steps';
+} from '../../../constants';
+import CancelPurchaseForm from '../index';
 import type { PlanProduct, Purchase } from '@automattic/api-core';
 
 const mockNavigate = vi.fn();

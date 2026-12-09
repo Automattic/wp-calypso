@@ -71,8 +71,8 @@ import SummaryButton from '../../../../../../components/summary-button';
 import { SummaryButtonList } from '../../../../../../components/summary-button-list';
 import { ThemedIllustration } from '../../../../../../components/themed-illustration';
 import { collectNamespaces } from '../../../../../../sites/ai-tools/components/remote-abilities-section';
-import upsellIllustrationDarkUrl from '../../../../../../sites/ai-tools/components/upsell-illustration/upsell-illustration-dark.svg';
-import upsellIllustrationUrl from '../../../../../../sites/ai-tools/components/upsell-illustration/upsell-illustration.svg';
+import upsellIllustrationDarkUrl from '../../../../../../sites/ai-tools/images/upsell-illustration-dark.svg';
+import upsellIllustrationUrl from '../../../../../../sites/ai-tools/images/upsell-illustration.svg';
 import UpsellCallout from '../../../../../../sites/hosting-features/components/hosting-feature-upsell-callout';
 import {
 	getAgentEmailAddress,
