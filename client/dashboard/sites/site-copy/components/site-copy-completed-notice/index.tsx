@@ -68,7 +68,9 @@ export function SiteCopyCompletedNotice( { site }: { site: Site } ) {
 				</NoticeActionLinkButton>
 			}
 		>
-			{ __( 'Now it’s time to choose a name and customize a few settings to make it unique.' ) }
+			{ __(
+				'Your new site has the same content as the original. Changes you make here won’t affect the original site.'
+			) }
 		</Notice>
 	);
 }
