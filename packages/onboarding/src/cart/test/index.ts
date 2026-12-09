@@ -214,7 +214,7 @@ describe( 'cart helpers', () => {
 		}
 	} );
 
-	// The lookup of the site slug can time out and return `no-site`, so a known site ID must skip it.
+	// The lookup of the site slug can time out, so a known site ID must skip it.
 	test( 'addProductsToCart uses the cart key it receives and does not look up the site slug', async () => {
 		await addProductsToCart( 'example.wordpress.com', 'domain', cartItems, { cartKey: 456 } );
 
@@ -222,70 +222,28 @@ describe( 'cart helpers', () => {
 		expect( mockForCartKey ).toHaveBeenCalledWith( 456 );
 	} );
 
+	// On a slow connection, the cart can take longer to answer than a short time limit allows. The
+	// cart manager has its own limit and retries for that cart, so the helper must not wait on the
+	// cart before it hands the key to the manager.
+	test( 'addProductsToCart uses the cart key it receives without fetching that cart first', async () => {
+		mockGetServerCart.mockReturnValue( new Promise( () => {} ) );
+
+		try {
+			await addProductsToCart( 'example.wordpress.com', 'domain', cartItems, { cartKey: 456 } );
+
+			expect( mockGetServerCart ).not.toHaveBeenCalled();
+			expect( mockGetCartKeyForSiteSlug ).not.toHaveBeenCalled();
+			expect( mockForCartKey ).toHaveBeenCalledWith( 456 );
+		} finally {
+			mockGetServerCart.mockReset();
+		}
+	} );
+
 	test( 'replaceProductsInCart uses the cart key it receives and does not look up the site slug', async () => {
 		await replaceProductsInCart( 'example.wordpress.com', cartItems, { cartKey: 456 } );
 
 		expect( mockGetCartKeyForSiteSlug ).not.toHaveBeenCalled();
 		expect( mockForCartKey ).toHaveBeenCalledWith( 456 );
-	} );
-
-	// Right after site creation the cart endpoint can hang, and the cart manager's request has no
-	// time limit. A hung request must not stop the flow.
-	describe( 'when the cart of the cart key does not answer', () => {
-		beforeEach( () => vi.useFakeTimers() );
-
-		afterEach( () => {
-			vi.useRealTimers();
-			mockGetServerCart.mockReset();
-		} );
-
-		test( 'addProductsToCart uses the cart key when a later attempt answers', async () => {
-			mockGetServerCart
-				.mockReturnValueOnce( new Promise( () => {} ) )
-				.mockResolvedValue( { products: [] } );
-
-			const result = addProductsToCart( 'example.wordpress.com', 'domain', cartItems, {
-				cartKey: 456,
-			} );
-			await vi.advanceTimersByTimeAsync( 1000 );
-			await result;
-
-			expect( mockGetServerCart ).toHaveBeenCalledTimes( 2 );
-			expect( mockGetCartKeyForSiteSlug ).not.toHaveBeenCalled();
-			expect( mockForCartKey ).toHaveBeenCalledWith( 456 );
-		} );
-
-		test( 'addProductsToCart uses the cart key when an attempt answers after its time limit', async () => {
-			mockGetServerCart
-				.mockReturnValueOnce(
-					new Promise( ( resolve ) => setTimeout( () => resolve( { products: [] } ), 1350 ) )
-				)
-				.mockReturnValue( new Promise( () => {} ) );
-
-			const result = addProductsToCart( 'example.wordpress.com', 'domain', cartItems, {
-				cartKey: 456,
-			} );
-			await vi.advanceTimersByTimeAsync( 1350 );
-			await result;
-
-			expect( mockGetServerCart ).toHaveBeenCalledTimes( 2 );
-			expect( mockGetCartKeyForSiteSlug ).not.toHaveBeenCalled();
-			expect( mockForCartKey ).toHaveBeenCalledWith( 456 );
-		} );
-
-		test( 'addProductsToCart looks up the site slug when no attempt answers', async () => {
-			mockGetServerCart.mockReturnValue( new Promise( () => {} ) );
-
-			const result = addProductsToCart( 'example.wordpress.com', 'domain', cartItems, {
-				cartKey: 456,
-			} );
-			await vi.advanceTimersByTimeAsync( 3000 );
-			await result;
-
-			expect( mockGetServerCart ).toHaveBeenCalledTimes( 3 );
-			expect( mockGetCartKeyForSiteSlug ).toHaveBeenCalledWith( 'example.wordpress.com' );
-			expect( mockForCartKey ).toHaveBeenCalledWith( 123 );
-		} );
 	} );
 
 	test( 'addProductsToCart looks up the site slug when it receives no cart key', async () => {
