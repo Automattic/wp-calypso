@@ -72,6 +72,7 @@ describe( 'WPOrderReviewLineItems', () => {
 				onLeave={ () => {} }
 				logOut={ () => {} }
 				onQuantityChange={ () => {} }
+				notices={ { showNotice: () => {}, removeNotice: () => {} } }
 			>
 				<CheckoutProvider paymentMethods={ [] } paymentProcessors={ {} }>
 					<RestorableProductsProvider>

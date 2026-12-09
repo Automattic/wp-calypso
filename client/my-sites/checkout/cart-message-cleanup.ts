@@ -1,21 +1,25 @@
 import { useShoppingCart } from '@automattic/shopping-cart';
 import { useEffect, useRef } from 'react';
-import { getNoticeIdForMessage } from 'calypso/my-sites/checkout/cart/cart-messages';
-import useCartKey from 'calypso/my-sites/checkout/use-cart-key';
-import { useDispatch } from 'calypso/state';
-import { removeNotice } from 'calypso/state/notices/actions';
+import { useCalypsoCheckoutNotices } from './calypso-checkout-notices';
+import { getNoticeIdForMessage } from './src/components/cart-messages';
+import useCartKey from './use-cart-key';
 
+/**
+ * Removes the cart's error notices (see `CartMessages`) and clears its
+ * messages when the page that renders it goes away, so they don't stay on
+ * the next page.
+ */
 export default function CartMessageCleanup(): null {
 	const cartKey = useCartKey();
 	const { clearMessages, responseCart } = useShoppingCart( cartKey );
-	const dispatch = useDispatch();
-	const dispatchRef = useRef( dispatch );
+	const { removeNotice } = useCalypsoCheckoutNotices();
+	const removeNoticeRef = useRef( removeNotice );
 	const noticeIds = useRef( new Set< string >() );
 	const clearMessagesCallbacks = useRef( new Set< typeof clearMessages >() );
 
 	useEffect( () => {
-		dispatchRef.current = dispatch;
-	}, [ dispatch ] );
+		removeNoticeRef.current = removeNotice;
+	}, [ removeNotice ] );
 
 	useEffect( () => {
 		clearMessagesCallbacks.current.add( clearMessages );
@@ -36,7 +40,7 @@ export default function CartMessageCleanup(): null {
 
 		return () => {
 			currentNoticeIds.forEach( ( noticeId ) => {
-				dispatchRef.current( removeNotice( noticeId ) );
+				removeNoticeRef.current( noticeId );
 			} );
 
 			currentClearMessagesCallbacks.forEach( ( clearMessagesCallback ) => {
