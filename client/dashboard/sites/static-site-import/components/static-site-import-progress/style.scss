@@ -195,7 +195,7 @@ $content-block-padding: 32px;
 }
 
 .static-site-import-fullscreen__description {
-	text-wrap: balance;
+	text-wrap: pretty;
 
 	@include break-large {
 		font-size: 1rem;
