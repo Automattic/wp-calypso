@@ -361,7 +361,6 @@ describe( '<SolutionsCardsUpsellStep />', () => {
 				'https://savvycal.com/CustomerExperience/WordPress-Onboarding'
 			);
 
-			// The test setup prevents the default of every link click on the window, so check before that.
 			const documentClick = vi.fn( ( event: MouseEvent ) => event.defaultPrevented );
 			document.addEventListener( 'click', documentClick, { once: true } );
 			await user.click( link );
