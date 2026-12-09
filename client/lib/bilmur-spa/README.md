@@ -4,7 +4,7 @@ This library wraps `bilmur-spa.min.js`, a Single Page Application-friendly versi
 
 `bilmur-spa.min.js` is built to be used as a library, not as a standalone script. It's served as an ES module, and it's the consumers' responsibility to import it, initialise it, and notify when navigations start and end, as well as what to name them. `bilmur-spa.min.js` then combines this information with browser-based measurements to beacon a number of performance metrics for the explicitly-declared soft navigation.
 
-In Calypso, this library (`lib/bilmur-spa`) wraps `bilmur-spa.min.js`, importing it at runtime (it's not bundled) and handling communication with it. Clients should call `loadBilmurSpa()` at boot and use `startNavigation()` and `completeNavigation()` to signal when navigations start and end.
+In Calypso, this library (`lib/bilmur-spa`) wraps `bilmur-spa.min.js`, importing it at runtime (it's not bundled) and handling communication with it. Clients should call `loadBilmurSpa()` at boot and use `startNavigation()` and `completeNavigation()` to signal when navigations start and end. `setRouteName()` renames a navigation that has started, when a better name is only available later.
 
 This functionality is behind the `bilmur-spa` feature flag. When the flag is enabled, the standalone `bilmur` script is no longer loaded, but the same `<meta id="bilmur">` configuration tag is still added to the page, for `bilmur-spa.min.js` to read. Another flag, `bilmur_spa_beacon_origin`, sets the origin to which to send the beacons, which is helpful to prevent them from reaching production when testing in a development environment.
 
@@ -12,11 +12,11 @@ This functionality is behind the `bilmur-spa` feature flag. When the flag is ena
 
 The main app's integration is in two files. `calypso-router.tsx` has what any client that routes with `@automattic/calypso-router` and renders through `calypso/controller/web-util` can use:
 
-- `createNavigationStartMiddleware( getRouteName )` creates the route middleware that signals the start of each navigation, named by `getRouteName`.
+- `createNavigationStartMiddleware( getRouteName, getMatchedRouteName )` creates the route middleware that signals the start of each navigation, named by `getRouteName`. `getMatchedRouteName` is optional, and renames the navigation once a route renders.
 - `withNavigationComplete()` wraps the layouts that routes render, and signals the navigation as complete.
 - `#primary` is the route region (the region of the document where routes get rendered), marked with `data-bilmur-route-region` in both layouts.
 
-`main-app.ts` has the main app's middleware, `trackNavigationStart`, which names a navigation after the section it leads to.
+`main-app.ts` has the main app's middleware, `trackNavigationStart`. Section names are initially drawn from the section alone (e.g. `/reader/*`). Once the section loads and a specific pattern gets matched, the pattern gets used instead (e.g. `/reader/feeds/:feed_id`), so any navigation that reports after this point will use the better name. Locales are left out of the route name in both cases.
 
 ## Login
 
