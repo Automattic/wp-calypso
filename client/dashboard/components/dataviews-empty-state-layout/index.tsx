@@ -1,3 +1,6 @@
+import { __experimentalVStack as VStack } from '@wordpress/components';
+import { EmptyState as DesignSystemEmptyState } from '@wordpress/ui';
+import { Card, CardBody } from '../card';
 import EmptyState from '../empty-state';
 import type { ReactNode } from 'react';
 
@@ -20,8 +23,28 @@ export function DataViewsEmptyStateLayout( {
 	isCompact,
 	children,
 }: DataViewsEmptyStateLayoutProps ) {
+	if ( isCompact ) {
+		return (
+			<Card isBorderless={ isBorderless }>
+				<CardBody>
+					<VStack alignment="center">
+						<DesignSystemEmptyState.Root>
+							<DesignSystemEmptyState.Title>{ title }</DesignSystemEmptyState.Title>
+							<DesignSystemEmptyState.Description>
+								{ description }
+							</DesignSystemEmptyState.Description>
+							{ !! children && (
+								<DesignSystemEmptyState.Actions>{ children }</DesignSystemEmptyState.Actions>
+							) }
+						</DesignSystemEmptyState.Root>
+					</VStack>
+				</CardBody>
+			</Card>
+		);
+	}
+
 	return (
-		<EmptyState.Wrapper isBorderless={ isBorderless } isCompact={ isCompact }>
+		<EmptyState.Wrapper isBorderless={ isBorderless }>
 			<EmptyState>
 				<EmptyState.Header>
 					<EmptyState.Title>{ title }</EmptyState.Title>

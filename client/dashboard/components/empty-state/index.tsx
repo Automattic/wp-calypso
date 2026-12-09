@@ -41,7 +41,6 @@ function EmptyStateWrapper( {
 
 	const className = clsx( 'dashboard-empty-state__wrapper', {
 		'is-compact': isCompact,
-		'is-borderless': isBorderless,
 	} );
 
 	return (
@@ -73,7 +72,7 @@ function EmptyStateDescription( { children }: { children: ReactNode } ) {
 
 function EmptyStateHeader( { children }: { children: ReactNode } ) {
 	return (
-		<VStack spacing={ 2 } alignment="center" className="dashboard-empty-state__header">
+		<VStack spacing={ 2 } alignment="center">
 			{ children }
 		</VStack>
 	);
