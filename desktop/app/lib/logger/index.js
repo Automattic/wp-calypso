@@ -16,6 +16,7 @@ const path = require( 'path' );
 const { createLogger, format, transports } = require( 'winston' );
 const state = require( '../../lib/state' );
 const namespaces = require( './namespaces' );
+const { redactTokens } = require( './redact' );
 
 /**
  * Module variables
@@ -48,7 +49,7 @@ module.exports = ( namespace, options ) => {
 		format.printf( ( info ) => {
 			const { timestamp, level, message } = info;
 			const stack = info.stack ? `\n${ info.stack }` : '';
-			return `[${ timestamp }] [${ namespace }] [${ level }] ${ message }` + stack;
+			return redactTokens( `[${ timestamp }] [${ namespace }] [${ level }] ${ message }` + stack );
 		} )
 	);
 

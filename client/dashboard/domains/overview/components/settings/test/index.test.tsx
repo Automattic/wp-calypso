@@ -5,6 +5,7 @@ import { DomainSubtype, DomainTransferStatus, type Domain } from '@automattic/ap
 import { isSupportSession } from '@automattic/calypso-support-session';
 import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import nock from 'nock';
 import { useState } from 'react';
 import { type Mock, vi } from 'vitest';
 import DomainOverviewSettings from '..';
@@ -13,6 +14,24 @@ import { render } from '../../../../../test-utils';
 vi.mock( '@automattic/calypso-support-session', () => ( {
 	isSupportSession: vi.fn( () => false ),
 } ) );
+
+beforeEach( () => {
+	nock( 'https://public-api.wordpress.com' )
+		.persist()
+		.get( '/rest/v1.1/sites/123' )
+		.query( true )
+		.reply( 200, {
+			ID: 123,
+			name: 'My site',
+			slug: 'example.wordpress.com',
+			site_migration: {},
+		} );
+	nock( 'https://public-api.wordpress.com' )
+		.persist()
+		.get( /^\/wpcom\/v2\/sites\/123\/emails\/accounts\/[^/]+\/mailboxes$/ )
+		.query( true )
+		.reply( 200, { accounts: [] } );
+} );
 
 afterEach( () => {
 	( isSupportSession as Mock ).mockReturnValue( false );
@@ -225,6 +244,28 @@ describe( 'DomainOverviewSettings', () => {
 
 		await userEvent.click( screen.getByRole( 'button', { name: 'example.com' } ) );
 		expect( await screen.findByText( GLUE ) ).toBeVisible();
+	} );
+
+	const trackedClick = ( item: string ) => [
+		'calypso_dashboard_domain_overview_item_click',
+		{ item, subtype: DomainSubtype.DOMAIN_REGISTRATION, domain: 'example.com' },
+	];
+
+	test( 'tracks a click on the email row', async () => {
+		const { recordTracksEvent } = renderDomainSettings();
+
+		await userEvent.click( await screen.findByRole( 'link', { name: /Professional email/ } ) );
+
+		expect( recordTracksEvent ).toHaveBeenCalledWith( ...trackedClick( 'emails' ) );
+	} );
+
+	test( 'tracks a row activated with the keyboard', async () => {
+		const { recordTracksEvent } = renderDomainSettings();
+
+		( await screen.findByRole( 'link', { name: /DNS records/ } ) ).focus();
+		await userEvent.keyboard( '{Enter}' );
+
+		expect( recordTracksEvent ).toHaveBeenCalledWith( ...trackedClick( 'dns' ) );
 	} );
 
 	test( 'hides the toggle when there are no advanced rows', async () => {

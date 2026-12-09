@@ -13,7 +13,6 @@ import Breadcrumbs from '../../../../../../app/breadcrumbs';
 import { domainRoute, domainTransferToOtherSiteRoute } from '../../../../../../app/router/domains';
 import { withSnackbar } from '../../../../../../app/snackbars/with-snackbar';
 import { ButtonStack } from '../../../../../../components/button-stack';
-import { Card, CardBody } from '../../../../../../components/card';
 import { PageHeader } from '../../../../../../components/page-header';
 import PageLayout from '../../../../../../components/page-layout';
 import { SelectSite } from '../../../../../../domains/transfer/components/select-site';
@@ -72,19 +71,13 @@ export default function DomainTransferToOtherSite() {
 				/>
 			}
 		>
-			<Card>
-				<CardBody>
-					<VStack spacing={ 10 }>
-						<SelectSite
-							attachedSiteId={ domain?.blog_id }
-							onSiteSelect={ ( site ) => {
-								setSelectedSite( site );
-								setIsConfirmDialogOpen( true );
-							} }
-						/>
-					</VStack>
-				</CardBody>
-			</Card>
+			<SelectSite
+				attachedSiteId={ domain?.blog_id }
+				onSiteSelect={ ( site ) => {
+					setSelectedSite( site );
+					setIsConfirmDialogOpen( true );
+				} }
+			/>
 			{ !! selectedSite && isConfirmDialogOpen && (
 				<Modal
 					size="medium"

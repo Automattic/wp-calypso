@@ -50,6 +50,11 @@ const signatureCatalog = [ signature1, signature11, premium1, premium2 ];
 const legacyCatalog = [ standard1, enterprise4 ];
 
 function renderSection( props: Partial< React.ComponentProps< typeof PressableSection > > = {} ) {
+	nock( API )
+		.persist()
+		.get( '/rest/v1.1/me/preferences' )
+		.query( true )
+		.reply( 200, { calypso_preferences: {} } );
 	return render(
 		<PressableSection
 			products={ signatureCatalog }

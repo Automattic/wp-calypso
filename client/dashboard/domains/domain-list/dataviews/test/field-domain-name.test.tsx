@@ -6,6 +6,7 @@ import config from '@automattic/calypso-config';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { RouterProvider, createRootRoute, createRoute, createRouter } from '@tanstack/react-router';
 import { render, screen } from '@testing-library/react';
+import nock from 'nock';
 import { vi } from 'vitest';
 import { AnalyticsProvider } from '../../../../app/analytics';
 import { APP_CONTEXT_DEFAULT_CONFIG } from '../../../../app/context';
@@ -113,6 +114,10 @@ describe( '<DomainNameField>', () => {
 
 	test( 'links a non-transfer domain to the domain overview route even with the transfer redesign enabled', async () => {
 		config.enable( 'domain-transfer-redesign' );
+		nock( 'https://public-api.wordpress.com' )
+			.get( '/wpcom/v2/domains/ssl/example.com/' )
+			.query( true )
+			.reply( 200, { data: { certificate_provisioned: true } } );
 
 		renderField(
 			getMockedDomain( {

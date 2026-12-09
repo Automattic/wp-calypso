@@ -71,8 +71,6 @@
 /client/dashboard/billing/ @Automattic/shilling @Automattic/lego
 /client/dashboard/app-dotcom/routes/me/billing/ @Automattic/shilling @Automattic/lego
 /client/dashboard/emails/email-plans/components/email-plan @Automattic/shilling @Automattic/lego
-/client/dashboard/sites/plans.ts @Automattic/shilling @Automattic/lego
-/client/dashboard/utils/payment-method.ts @Automattic/shilling @Automattic/lego
 /client/dashboard/utils/purchase.ts @Automattic/shilling @Automattic/lego
 /client/dashboard/utils/site-plan.ts @Automattic/shilling @Automattic/lego
 

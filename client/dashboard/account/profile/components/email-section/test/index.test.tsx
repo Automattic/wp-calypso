@@ -94,6 +94,7 @@ describe( '<EmailSection>', () => {
 	} );
 
 	test( 'flags the field when the account email is bouncing', async () => {
+		mockPreferences();
 		mockAccountRecovery( { email: 'recovery@othersite.com', email_validated: true } );
 
 		render(
@@ -111,6 +112,7 @@ describe( '<EmailSection>', () => {
 	} );
 
 	test( 'flags the field when the value returns to a bouncing account email', async () => {
+		mockPreferences();
 		mockAccountRecovery( { email: 'recovery@othersite.com', email_validated: true } );
 
 		function ResettableEmailSection() {
@@ -138,7 +140,8 @@ describe( '<EmailSection>', () => {
 	} );
 
 	test( 'drops the bouncing message once a different address is typed', async () => {
-		mockAccountRecovery( { email: 'recovery@othersite.com', email_validated: true } );
+		mockPreferences();
+		mockAccountRecovery( { email: 'recovery@othersite.com', email_validated: true } ).persist();
 
 		render(
 			<EmailSection
@@ -158,6 +161,7 @@ describe( '<EmailSection>', () => {
 	} );
 
 	test( 'hides the bouncing message when the account email is fine', async () => {
+		mockPreferences();
 		mockAccountRecovery( { email: 'recovery@othersite.com', email_validated: true } );
 
 		render(
@@ -177,7 +181,8 @@ describe( '<EmailSection>', () => {
 
 describe( '<EmailSection> TLD validation', () => {
 	test( 'reports the field invalid and names the domain when the TLD is not real', async () => {
-		mockAccountRecovery( { email: 'recovery@othersite.com', email_validated: true } );
+		mockPreferences();
+		mockAccountRecovery( { email: 'recovery@othersite.com', email_validated: true } ).persist();
 		const onValidationChange = vi.fn();
 
 		render(
@@ -199,7 +204,8 @@ describe( '<EmailSection> TLD validation', () => {
 	} );
 
 	test( 'drops the custom-domain warning once the TLD stops being real', async () => {
-		mockAccountRecovery( { email: '', phone: null } );
+		mockPreferences();
+		mockAccountRecovery( { email: '', phone: null } ).persist();
 
 		render( <EditableEmailSection initialValue="user@mycompany.com" /> );
 		expect( await screen.findByText( RECOVERY_WARNING ) ).toBeVisible();
@@ -212,7 +218,8 @@ describe( '<EmailSection> TLD validation', () => {
 	} );
 
 	test( 'reports the field valid for a known TLD', async () => {
-		mockAccountRecovery( { email: 'recovery@othersite.com', email_validated: true } );
+		mockPreferences();
+		mockAccountRecovery( { email: 'recovery@othersite.com', email_validated: true } ).persist();
 		const onValidationChange = vi.fn();
 
 		render(

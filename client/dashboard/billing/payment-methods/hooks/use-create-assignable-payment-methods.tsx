@@ -3,16 +3,14 @@ import { useStripe } from '@automattic/calypso-stripe';
 import { useQuery } from '@tanstack/react-query';
 import { __ } from '@wordpress/i18n';
 import { useMemo } from 'react';
-import {
-	useCreateExistingCards,
-	useCreatePayPalExpress,
-	useCreateCreditCard,
-	useCreateExistingPayPalPPCP,
-	isValueTruthy,
-	translateCheckoutPaymentMethodToWpcomPaymentMethod,
-} from '..';
 import getPaymentMethodIdFromPayment from '../utils/get-payment-method-id-from-payment';
+import { isValueTruthy } from '../utils/is-value-truthy';
 import { PaymentMethodSelectorSubmitButtonContent } from '../utils/payment-method-selector-submit-button-content';
+import { translateCheckoutPaymentMethodToWpcomPaymentMethod } from '../utils/translate-payment-method-names';
+import { useCreateCreditCard } from './use-create-credit-card';
+import { useCreateExistingPayPalPPCP } from './use-create-existing-paypal-ppcp';
+import { useCreateExistingCards } from './use-create-payment-methods';
+import { useCreatePayPalExpress } from './use-create-paypal-express';
 import type { Purchase } from '@automattic/api-core';
 import type { PaymentMethod } from '@automattic/composite-checkout';
 

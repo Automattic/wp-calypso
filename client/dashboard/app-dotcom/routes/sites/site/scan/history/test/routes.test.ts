@@ -21,9 +21,15 @@ describe( '/sites/$siteSlug/scan/history', () => {
 		mockPreferences();
 		mockSiteSettings();
 		nock( 'https://public-api.wordpress.com' )
+			.persist()
 			.get( `/wpcom/v2/sites/${ testSite.ID }/scan` )
 			.query( true )
 			.reply( 200, { state: 'idle', threats: [] } );
+		nock( 'https://public-api.wordpress.com' )
+			.persist()
+			.get( `/wpcom/v2/sites/${ testSite.ID }/scan/history` )
+			.query( true )
+			.reply( 200, { threats: [] } );
 	} );
 
 	test( 'renders', async () => {

@@ -1,0 +1,2391 @@
+@import '@wordpress/base-styles/colors';
+@import '@wordpress/base-styles/variables';
+@import '@wordpress/base-styles/breakpoints';
+@import '@wordpress/base-styles/mixins';
+
+// Motion: 200ms on Material's standard easing.
+$checkout-redesign-ease: cubic-bezier( 0.4, 0, 0.2, 1 );
+
+// Scoped to two classes so it outranks checkout's own Emotion rules without `!important`.
+
+.checkout-wrapper.checkout-redesign {
+	// The page and pane from the palette (the design's #fcfcfc and #f7f7f7 are
+	// a step off).
+	// The design's #fcfcfc page.
+	--checkout-redesign-page: var(
+		--wpds-color-background-surface-neutral,
+		var( --color-main-background )
+	);
+	--checkout-redesign-pane: var( --studio-gray-0 );
+
+	color: $gray-900;
+
+	// Page title: WPCheckoutTitle (checkout-main-content.tsx).
+	.checkout__main-title {
+		color: var( --studio-gray-100 );
+		font-size: 2rem;
+		font-weight: 400;
+		line-height: 40px;
+
+		@include break-large {
+			font-size: 2.75rem;
+			line-height: 52px;
+		}
+	}
+
+	// Order summary pane: WPCheckoutSidebarContent. The wrapper is already at
+	// least as tall as the window; its row stretches to fill it, so the pane
+	// runs to the bottom on a short page too.
+	@include break-large {
+		align-content: stretch;
+
+		.checkout-sidebar-content {
+			background: var( --studio-gray-0 );
+		}
+	}
+
+	// Summary card: WPCheckoutOrderSummary. In the design the summary sits on
+	// the pane itself, with no card around it.
+	.checkout__summary-card {
+		background: transparent;
+		border: 0;
+		border-radius: 0;
+		padding: 0;
+	}
+
+	// Variant 1's page: two equal halves, the 560px form at the right of the
+	// left one and the 424px summary at the left of the grey one.
+	@include break-large {
+		&.is-faster-to-pay {
+			grid-template-columns:
+				minmax( 0, 1fr ) minmax( 0, 648px ) minmax( 0, 648px )
+				minmax( 0, 1fr );
+		}
+
+		&.is-faster-to-pay .checkout-main-content {
+			max-width: 648px;
+		}
+
+		// The title 44px under the header and 24px over the first section; the
+		// summary level with that section.
+		&.is-faster-to-pay .checkout__main-title {
+			margin-block: 20px -8px;
+		}
+
+		// The grey pane runs to the top, behind the transparent header, with
+		// its left edge a 1px line at 3% black, as the design draws it.
+		&.is-faster-to-pay .checkout-sidebar-content {
+			background: var( --checkout-redesign-pane );
+			box-shadow: inset 1px 0 0 rgba( $black, 0.03 );
+			padding: calc( var( --masterbar-checkout-height, 72px ) + 120px ) 24px 64px 64px;
+
+			> *,
+			.checkout__summary-body {
+				max-width: 424px;
+				width: 100%;
+			}
+		}
+	}
+
+	// Variant 1's spacing around Pay, measured from the design: 34px above it,
+	// 24px to the money-back line and 24px to the legal text.
+	&.is-faster-to-pay .checkout-steps__submit-button-wrapper {
+		padding-block-start: 34px;
+	}
+
+	// The form sits on the page's own colour does; checkout's
+	// steps and Pay area are white boxes otherwise.
+	&:is( .is-faster-to-pay, .is-price-clarity ) .checkout__step-wrapper,
+	&:is( .is-faster-to-pay, .is-price-clarity ) .checkout-steps__submit-button-wrapper {
+		background: transparent;
+	}
+
+	&:is( .is-faster-to-pay, .is-price-clarity ) .checkout-pay-button-footer {
+		gap: 24px;
+		margin-block-start: 24px;
+
+		// The processor's address follows the legal line 10px down.
+		.checkout-processor-notice {
+			margin-block-start: -14px;
+		}
+	}
+
+	// Variant 1 lines everything up on the form's left edge.
+	&:is( .is-faster-to-pay, .is-price-clarity ) .checkout-steps__submit-button-wrapper,
+	&:is( .is-faster-to-pay, .is-price-clarity ) .checkout__coupon-area {
+		padding-inline-start: 0;
+	}
+
+	.wp-checkout-order-summary__section-title {
+		color: $gray-900;
+		font-size: $font-size-x-large;
+		font-weight: 500;
+		line-height: 24px;
+	}
+
+	.wp-checkout-order-summary__line-item,
+	.wp-checkout-order-summary__subtotal,
+	.wp-checkout-order-summary__subtotal-section {
+		color: $gray-900;
+		font-size: $font-size-medium;
+		font-weight: 400;
+		line-height: 20px;
+	}
+
+	.wp-checkout-order-summary__total {
+		color: $gray-900;
+		font-size: $font-size-x-large;
+		font-weight: 500;
+		line-height: 26px;
+	}
+
+	// Step headings: CheckoutStep's header (composite-checkout). The design has
+	// section headings without step numbers.
+	.checkout-step__header h2,
+	.checkout-step__header h2 > span {
+		color: $gray-900;
+		font-size: $font-size-x-large;
+		font-weight: 500;
+		line-height: 24px;
+	}
+
+	.checkout-step__stepper {
+		display: none;
+	}
+
+	.checkout-steps__step-complete-content,
+	.checkout-steps__step-content {
+		padding-inline-start: 0;
+	}
+
+	// Cart line items: LineItem (wpcom-checkout).
+	.checkout-line-item {
+		color: $gray-900;
+		font-size: $font-size-medium;
+		line-height: 20px;
+	}
+
+	.checkout-line-item__title {
+		font-size: 1rem;
+		font-weight: 500;
+		line-height: 24px;
+	}
+
+	.checkout-line-item__remove-product {
+		font-size: $font-size-medium;
+		line-height: 20px;
+	}
+
+	// Buttons: composite-checkout's Button, including Pay.
+	.checkout-button.is-status-primary {
+		border-radius: $radius-small;
+		font-size: $font-size-large;
+		font-weight: 500;
+		height: 48px;
+		padding-block: 0;
+		position: relative;
+	}
+
+	// The contact step's line under its heading (Variant 1's wording).
+	.checkout-redesign-contact-note {
+		color: $gray-700;
+		font-size: 0.875rem;
+		line-height: 20px;
+		margin: 0 0 24px;
+	}
+
+	// Contact fields: ContactDetailsFormFields, in the design's look.
+	.contact-details-form-fields .form-label {
+		color: $gray-900;
+		font-size: 0.875rem;
+		font-weight: 500;
+		line-height: 20px;
+		margin-block-end: 8px;
+	}
+
+	.contact-details-form-fields__field {
+		margin-block-end: 16px;
+	}
+
+	// "Buying for a business?": the organization with its ownership notice
+	// under it, then the tax ID and, in the UK, the Northern Ireland box.
+	.contact-details-form-fields__business {
+		display: flex;
+		flex-direction: column;
+		gap: 12px;
+		margin-block-end: 16px;
+
+		.contact-details-form-fields__row > * {
+			flex: 1 1 0;
+			min-width: 0;
+		}
+	}
+
+	.contact-details-form-fields__business-tax {
+		display: flex;
+		flex-direction: column;
+		gap: 12px;
+
+		// No VAT where the country has none, and no gap for it either.
+		&:empty {
+			display: none;
+		}
+	}
+
+	// Both variants mark required fields with an asterisk, and
+	// drop the reminder under Email.
+	&:is( .is-faster-to-pay, .is-price-clarity ) {
+		// Variant 1's page is the design's off-white, under the grey pane.
+		background: var( --checkout-redesign-page );
+
+		// Focus: a field's edge turns blue; buttons
+		// and links get a 2px blue outline.
+		.form-text-input:focus,
+		.form-select:focus,
+		.StripeElement--focus {
+			border-color: var( --studio-wordpress-blue-50 );
+			box-shadow: none;
+			outline: none;
+		}
+
+		button:focus-visible,
+		a:focus-visible {
+			outline: 2px solid var( --studio-wordpress-blue-50 );
+			outline-offset: 1px;
+		}
+
+		// Checkout outlines whatever takes focus, clicks included; here the
+		// ring is for the keyboard only (a picked tile already has its blue edge).
+		*:focus:not( :focus-visible ) {
+			outline: none;
+		}
+
+		.contact-details-form-fields__field:is(
+				.first-name,
+				.last-name,
+				.email,
+				.address-1,
+				.city,
+				.state,
+				.postal-code,
+				.phone
+			)
+			.form-label::after {
+			color: $gray-700;
+			content: '*';
+			margin-inline-start: 2px;
+		}
+
+		// The design's rhythm: 16px between fields, 16px between columns, 12px in
+		// the city row, every label the same, the phone full width.
+		.contact-details-form-fields {
+			.contact-details-form-fields__row {
+				gap: 16px;
+			}
+
+			.custom-form-fieldsets__address-fields {
+				gap: 12px;
+			}
+
+			.contact-details-form-fields__field,
+			.contact-details-form-fields__country {
+				margin: 0 0 16px;
+			}
+
+			.contact-details-form-fields__country label {
+				color: $gray-900;
+				font-size: 0.875rem;
+				font-weight: 500;
+				line-height: 20px;
+				margin: 0 0 8px;
+			}
+
+			.contact-details-form-fields__phone {
+				flex: 1 1 100%;
+				margin-block-end: 16px;
+
+				.contact-details-form-fields__field {
+					margin: 0;
+				}
+
+				.form-setting-explanation {
+					color: $gray-700;
+					font-size: $font-size-small;
+					font-style: normal;
+					line-height: 16px;
+					margin: 8px 0 0;
+				}
+			}
+
+			// "+ Add Address Line 2" small links under a field.
+			.form__hidden-input {
+				font-size: $font-size-medium;
+				line-height: 20px;
+				margin: -8px 0 16px;
+			}
+
+			.form__hidden-input a {
+				color: var( --wp-admin-theme-color, var( --studio-wordpress-blue-50 ) );
+				font-weight: 400;
+				margin: 0;
+				text-decoration: underline;
+				text-underline-offset: from-font;
+			}
+
+			// Under "Not buying for a business": the organization 16px below the
+			// link (its box is 15px to the design's 20px, so 21px), its notice and
+			// the tax ID 12px apart, and nothing more before Payment.
+			.contact-details-form-fields__business {
+				margin: 21px 0 0;
+
+				.contact-details-form-fields__field {
+					margin: 0;
+				}
+			}
+
+			.contact-details-form-fields__optional {
+				color: $gray-700;
+				font-weight: 400;
+			}
+
+			// The tax ID (wpcom-checkout's Field) as one 40px field like the
+			// organization's, its country prefix inside the edge.
+			label[for$='-vat-id'] {
+				color: $gray-900;
+				line-height: 20px;
+			}
+
+			div:has( > .field__overlay-prefix ) {
+				background: var( --studio-white );
+				border: 1px solid var( --studio-gray-10 );
+				border-radius: $radius-small;
+				box-sizing: border-box;
+				height: 40px;
+				outline: none;
+
+				&:focus-within {
+					border-color: var( --studio-wordpress-blue-50 );
+				}
+
+				input {
+					background: transparent;
+					border: 0;
+					font-size: 0.875rem;
+					height: 38px;
+					padding: 0 12px 0 8px;
+				}
+			}
+
+			.field__overlay-prefix {
+				color: $gray-700;
+				font-size: 0.875rem;
+				padding-inline-start: 12px;
+			}
+		}
+
+		.contact-details-form-fields__contact-details,
+		.checkout-steps__step-content > div:has( > .contact-details-form-fields ) {
+			margin-block-end: 0;
+		}
+
+		// Phone only: the summary folded to one line, "Order summary ⌄" and the
+		// total, in the design's look (the bar is CheckoutSummaryTitleLink).
+		.checkout__summary-button {
+			background: var( --studio-gray-0 );
+			border-block: 1px solid $gray-100;
+		}
+
+		.checkout__summary-title {
+			min-height: 56px;
+			padding: 0 16px;
+		}
+
+		.checkout__summary-title > span:first-child {
+			color: var( --studio-wordpress-blue-50 );
+			font-size: $font-size-large;
+			font-weight: 500;
+			gap: 6px;
+			line-height: 20px;
+
+			svg {
+				fill: currentColor;
+				transition: transform 200ms $checkout-redesign-ease;
+			}
+		}
+
+		.wp-checkout__total-price {
+			color: $gray-900;
+			font-size: 1rem;
+			font-weight: 600;
+			line-height: 24px;
+		}
+	}
+
+	// Fields: Calypso form inputs inside the contact and tax forms (the cart
+	// cards' 32px length select sizes itself).
+	.form-text-input,
+	.form-select:not( .checkout-redesign-cart-cards__select ) {
+		border-color: var( --studio-gray-10 );
+		border-radius: $radius-small;
+		font-size: $font-size-medium;
+		min-height: 40px;
+	}
+}
+
+// A failed payment: PaymentErrorRecovery, at the top of the payment step.
+.checkout-redesign-payment-error {
+	background: var( --studio-red-0 );
+	border-inline-start: 3px solid var( --studio-red-50 );
+	color: $gray-900;
+	display: grid;
+	font-size: $font-size-medium;
+	gap: 10px;
+	line-height: 20px;
+	margin-block-end: 16px;
+	padding: 12px 16px;
+
+	p {
+		margin: 0;
+	}
+
+	strong {
+		font-weight: 600;
+	}
+}
+
+.checkout-redesign-payment-error__reason {
+	color: var( --studio-gray-60 );
+}
+
+.checkout-redesign-payment-error__actions {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px;
+}
+
+// Payment tabs: PaymentTabs, the payment step in Variant 1.
+.checkout-redesign-payment-tabs {
+	display: flex;
+	flex-direction: column;
+	gap: 16px;
+	padding-block-start: 8px;
+}
+
+.checkout-redesign-payment-tabs__group {
+	display: flex;
+	flex-direction: column;
+	// A saved card 16px above the tiles.
+	gap: 16px;
+}
+
+// A saved card: "Visa ending in 4242" in ink with the brand's mark
+// after it, then the name, expiry and billing place in slate.
+.checkout-redesign-saved-card {
+	align-items: flex-start;
+	display: flex;
+	gap: 12px;
+	text-align: start;
+	width: 100%;
+}
+
+// "Visa ending in 4242" with the brand's mark after it, on one line when they fit.
+.checkout-redesign-saved-card__title-row {
+	align-items: center;
+	display: flex;
+	flex-wrap: wrap;
+	gap: 4px 12px;
+}
+
+.checkout-redesign-saved-card__mark {
+	align-items: center;
+	display: flex;
+	flex-shrink: 0;
+	height: 20px;
+	// The logo sits 2px low in its own box: centred on the title line.
+	transform: translateY( -2px );
+
+	> *,
+	.payment-logos {
+		display: flex;
+		margin: 0;
+		position: static;
+	}
+
+	// The mark at the design's 36px wide, whichever brand it is.
+	svg,
+	img {
+		height: auto;
+		margin: 0;
+		max-width: 36px;
+		position: static;
+	}
+}
+
+.checkout-redesign-saved-card__text {
+	color: var( --studio-gray-50 );
+	// Room for "Edit" on the billing line.
+	padding-inline-end: 40px;
+	display: flex;
+	flex-direction: column;
+	font-size: $font-size-medium;
+	font-weight: 400;
+	line-height: 20px;
+	min-width: 0;
+}
+
+.checkout-redesign-saved-card__title {
+	color: $gray-900;
+	font-weight: 500;
+}
+
+// "Edit" on the billing line, laid over the tile's corner from beside it.
+.checkout-redesign-payment-tabs__saved,
+.checkout-redesign-payment-list__row {
+	position: relative;
+}
+
+// The saved card's tile fills its wrapper, as it filled the column before.
+.checkout-redesign-payment-tabs__saved > .checkout-redesign-payment-tabs__tile {
+	width: 100%;
+}
+
+// Top right, level with the card's first line, where the contact details'
+// Edit sits, so every saved box has its Edit in the same place.
+.checkout-redesign-saved-card__edit {
+	inset-block-start: 12px;
+	inset-inline-end: 14px;
+	position: absolute;
+
+	.payment-method-tax-info {
+		display: block;
+		line-height: 20px;
+	}
+
+	.payment-method-tax-info__edit-button {
+		color: var( --studio-gray-50 );
+		display: block;
+		font-size: $font-size-medium;
+		line-height: 20px;
+		min-height: 0;
+		padding: 0;
+
+		&:hover {
+			color: var( --studio-gray-100 );
+		}
+	}
+}
+
+.checkout-redesign-payment-tabs__tiles {
+	display: grid;
+	gap: 12px;
+	grid-auto-columns: minmax( 0, 1fr );
+	grid-auto-flow: column;
+}
+
+.checkout-redesign-payment-tabs__tile {
+	align-items: flex-start;
+	background: var( --studio-white );
+	border: 0;
+	border-radius: 4px;
+	box-shadow: inset 0 0 0 1px $gray-400;
+	box-sizing: border-box;
+	color: var( --studio-gray-50 );
+	cursor: pointer;
+	display: flex;
+	flex-direction: column;
+	font-size: 0.875rem;
+	gap: 8px;
+	justify-content: space-between;
+	line-height: 20px;
+	min-height: 72px;
+	min-width: 0;
+	padding: 12px 14px;
+	text-align: start;
+	transition:
+		box-shadow 200ms $checkout-redesign-ease,
+		color 200ms $checkout-redesign-ease,
+		opacity 200ms $checkout-redesign-ease;
+
+	// A method the shopper's country adds or takes away fades in or out
+	// instead of popping, after the methods offered everywhere.
+	&.is-arriving {
+		@starting-style {
+			opacity: 0;
+		}
+	}
+
+	&.is-leaving {
+		opacity: 0;
+		pointer-events: none;
+	}
+
+	&[aria-checked='true'] {
+		box-shadow: inset 0 0 0 1px var( --studio-wordpress-blue-50 );
+		color: $gray-900;
+		font-weight: 500;
+	}
+
+	&:focus-visible {
+		outline: 2px solid var( --studio-wordpress-blue-50 );
+		outline-offset: 2px;
+	}
+
+	&:disabled {
+		cursor: default;
+	}
+
+	&.is-saved {
+		min-height: 0;
+	}
+}
+
+.checkout-redesign-payment-tabs__mark {
+	align-items: center;
+	display: flex;
+	height: 20px;
+	margin-inline-start: -3px;
+}
+
+// A method's own label (logo and name), with the logo over the name as in the tiles.
+.checkout-redesign-payment-tabs__label {
+	align-items: flex-start;
+	display: flex;
+	flex: 1 1 auto;
+	flex-direction: column-reverse;
+	gap: 8px;
+	// Fills the tile, as the card mark and name do: every name on the bottom
+	// line and every logo on the top one.
+	justify-content: space-between;
+	line-height: 20px;
+	width: 100%;
+
+	.payment-logos {
+		align-items: center;
+		display: flex;
+		height: 20px;
+		margin: 0;
+	}
+
+	.is-saved & {
+		flex-direction: row;
+		justify-content: space-between;
+
+		.payment-logos,
+		.payment-logos svg {
+			position: static;
+		}
+	}
+}
+
+// Every method's form on the panel, drawn as the card's is: 14px ink labels
+// 8px above 40px white fields, fields 16px apart, at the panel's edges.
+// Each form brings its own wrapper from today's list: the redirect methods'
+// (iDEAL, Bancontact, EPS, P24, Sofort, BLIK, UPI) pad and rule a line, and
+// Ebanx's card form (`vgs-credit-card-form-fields`) pads its sides.
+.checkout-redesign-payment-tabs__fields:not( .is-card ),
+.checkout-redesign-payment-list__fields:not( .is-card ) {
+	> div {
+		padding: 0;
+
+		&::after {
+			display: none;
+		}
+	}
+}
+
+.checkout-redesign-payment-tabs__fields,
+.checkout-redesign-payment-list__fields {
+	.vgs-credit-card-form-fields > div {
+		padding: 0;
+	}
+
+	// Ebanx's cardholder name, with its hint, 16px above the card number.
+	.vgs-credit-card-form-fields .credit-card-fields-inner-wrapper > :first-child {
+		margin-block-end: 16px;
+	}
+
+	label:not( :has( input[type='checkbox'] ) ),
+	.form-label {
+		color: $gray-900;
+		font-size: $font-size-medium;
+		font-weight: 500;
+		line-height: 20px;
+		margin: 0 0 8px;
+	}
+
+	input:is( [type='text'], [type='email'], [type='tel'] ),
+	select,
+	[class*='vgs-collect-iframe'] {
+		background-color: var( --studio-white );
+		border-color: var( --studio-gray-10 );
+		border-radius: $radius-small;
+		box-sizing: border-box;
+		font-size: $font-size-medium;
+		height: 40px;
+	}
+
+	// Ebanx's Brazil fields: the same 16px between fields, each full width.
+	.checkout__checkout-field {
+		margin: 0 0 16px;
+		width: 100%;
+	}
+
+	// "+ Add Address Line 2", 16px above the next field.
+	.checkout__country-payment-fields .form__hidden-input {
+		margin-block-end: 16px;
+	}
+
+	.checkout__country-payment-fields > :last-child {
+		margin-block-end: 0;
+	}
+}
+
+// Every method's fields on their own panel, set apart as the secure part of
+// the page: the card's, and any other method's (iDEAL's name, BLIK's code).
+.checkout-redesign-payment-tabs__fields {
+	// As designed: a 1% black tint with a 6% black edge, over the page.
+	background: rgba( $black, 0.01 );
+	border: 1px solid rgba( $black, 0.06 );
+	border-radius: 4px;
+	padding: 16px;
+}
+
+.checkout-redesign-payment-tabs__fields.is-card,
+.checkout-redesign-payment-list__fields.is-card {
+	// The card form inside: CreditCardFields (payment-methods/credit-card),
+	// with the design's 40px white fields and no picture of the back of the card.
+	.credit-card-form-fields > div {
+		padding: 0;
+	}
+
+	.StripeElement {
+		background: var( --studio-white );
+		border-color: var( --studio-gray-10 );
+		border-radius: $radius-small;
+		height: 40px;
+		padding: 11px 12px;
+	}
+
+	// "Card number" with "Secure and encrypted" on its right.
+	.credit-card-fields-inner-wrapper label > span:first-child {
+		align-items: center;
+		display: flex;
+		justify-content: space-between;
+		line-height: 20px;
+	}
+
+	// With the name field hidden, the card number is the first row.
+	.credit-card-fields-inner-wrapper > :first-child {
+		margin-block-start: 0;
+	}
+
+	.number .StripeElement {
+		padding-inline-end: 132px;
+	}
+
+	svg[aria-labelledby='cvv-image-title'] {
+		display: none;
+	}
+
+	div:has( > div > .cvv ) {
+		grid-template-columns: 1fr;
+	}
+
+	// Expiry and security code 16px apart, and the form's words in ink
+	// (labels and the checkbox's).
+	div:has( > div .cvv ) {
+		column-gap: 16px;
+	}
+
+	.credit-card-form-fields,
+	.credit-card-fields-inner-wrapper label > span:first-child {
+		color: $gray-900;
+	}
+}
+
+// The summary's totals: SummaryTotals, under the cart cards in Variant 1.
+.checkout-redesign-totals {
+	color: $gray-900;
+	display: flex;
+	flex-direction: column;
+	gap: 16px;
+	transition: opacity 200ms cubic-bezier( 0.4, 0, 0.2, 1 );
+
+	&[data-loading] {
+		opacity: 0.5;
+	}
+}
+
+.checkout-redesign-totals__lines {
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+	margin: 0;
+
+	div {
+		display: flex;
+		font-size: $font-size-medium;
+		justify-content: space-between;
+		line-height: 20px;
+	}
+
+	dt {
+		font-weight: 400;
+	}
+
+	dd {
+		margin: 0;
+	}
+
+	// Tax in slate, label and amount.
+	.is-tax {
+		color: var( --studio-gray-50 );
+	}
+}
+
+.checkout-redesign-totals__due {
+	border-block-start: 1px solid $gray-200;
+	display: flex;
+	color: var( --studio-gray-100 );
+	// The design's 18px, between the scale's 16 and 20.
+	font-size: 1.125rem; /* stylelint-disable-line scales/font-sizes */
+	font-weight: 500;
+	justify-content: space-between;
+	line-height: 26px;
+	padding-block-start: 16px;
+}
+
+.checkout-redesign-totals__saving {
+	color: var( --studio-green-60 );
+	font-size: $font-size-medium;
+	line-height: 20px;
+	margin: -12px 0 0;
+}
+
+// Renewals: SummaryRenewals, under the totals.
+.checkout-redesign-renewals {
+	border-block-start: 1px solid $gray-200;
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+	padding-block-start: 16px;
+
+	h3 {
+		font-size: $font-size-medium;
+		font-weight: 500;
+		line-height: 20px;
+		margin: 0;
+	}
+
+	ul {
+		display: flex;
+		flex-direction: column;
+		gap: 12px;
+		list-style: none;
+		margin: 0;
+	}
+
+	p {
+		color: var( --studio-gray-50 );
+		font-size: $font-size-small;
+		line-height: 18px;
+		margin: 4px 0 0;
+	}
+}
+
+.checkout-redesign-renewals__row {
+	display: flex;
+	font-size: $font-size-medium;
+	gap: 12px;
+	justify-content: space-between;
+	line-height: 20px;
+}
+
+.checkout-redesign-renewals__item {
+	color: var( --studio-gray-50 );
+	font-size: $font-size-small;
+	line-height: 18px;
+}
+
+.checkout-redesign-renewals__head {
+	align-items: baseline;
+	display: flex;
+	gap: 12px;
+	justify-content: space-between;
+
+	button {
+		background: none;
+		border: 0;
+		color: var( --studio-gray-50 );
+		cursor: pointer;
+		font-size: $font-size-medium;
+		line-height: 20px;
+		padding: 0;
+		text-decoration: underline;
+		text-underline-offset: from-font;
+
+		&:hover {
+			color: var( --studio-gray-100 );
+		}
+	}
+}
+
+.checkout-redesign-card-secure {
+	align-items: center;
+	color: var( --studio-gray-50 );
+	display: inline-flex;
+	font-size: $font-size-small;
+	font-weight: 400;
+	gap: 4px;
+	line-height: 16px;
+
+	svg {
+		fill: currentColor;
+	}
+}
+
+.checkout-redesign-card-brands {
+	align-items: center;
+	display: flex;
+	gap: 4px;
+	inset-block: 0;
+	inset-inline-end: 12px;
+	pointer-events: none;
+	position: absolute;
+
+	svg {
+		height: 14px;
+		width: auto;
+	}
+}
+
+// Reveal (reveal.tsx): it animates the height itself, opening and closing.
+.checkout-redesign-reveal-box {
+	flex-shrink: 0;
+	// A flex item won't shrink below its content without this.
+	min-height: 0;
+
+	// Clipped only while it grows open or folds shut, so an (i) tip inside
+	// can reach past it the rest of the time.
+	&[data-animating] {
+		overflow: clip;
+		overflow-clip-margin: 4px;
+	}
+
+	// Opening: grows from nothing to its own height, whatever that turns out to be.
+	&[data-animate-open] {
+		height: calc-size( auto, size );
+		transition:
+			height 200ms $checkout-redesign-ease,
+			margin-block-start 200ms $checkout-redesign-ease,
+			opacity 200ms $checkout-redesign-ease;
+
+		@starting-style {
+			height: 0;
+			margin-block-start: var( --checkout-redesign-reveal-gap );
+			opacity: 0;
+		}
+	}
+}
+
+// Flash: a changed value gets a brief highlighter mark, reaching 3px past the text.
+@keyframes checkout-redesign-flash {
+	0%,
+	35% {
+		background-color: rgba( 240, 214, 120, 0.32 );
+		box-shadow: 0 0 0 3px rgba( 240, 214, 120, 0.32 );
+	}
+
+	100% {
+		background-color: rgba( 240, 214, 120, 0 );
+		box-shadow: 0 0 0 3px rgba( 240, 214, 120, 0 );
+	}
+}
+
+@keyframes checkout-redesign-flash-strong {
+	0%,
+	35% {
+		background-color: rgba( 240, 214, 120, 0.45 );
+		box-shadow: 0 0 0 3px rgba( 240, 214, 120, 0.45 );
+	}
+
+	100% {
+		background-color: rgba( 240, 214, 120, 0 );
+		box-shadow: 0 0 0 3px rgba( 240, 214, 120, 0 );
+	}
+}
+
+.checkout-redesign-flash[data-flash] {
+	animation: checkout-redesign-flash 2000ms ease-out;
+	border-radius: $radius-small;
+}
+
+.checkout-redesign-flash[data-flash='strong'] {
+	animation-name: checkout-redesign-flash-strong;
+}
+
+// PayFlash: a ring that swells and fades around Pay, twice.
+@keyframes checkout-redesign-pay-flash {
+	0% {
+		box-shadow: 0 0 0 0 color-mix( in srgb, var( --studio-wordpress-blue-50 ) 45%, transparent );
+	}
+
+	100% {
+		box-shadow: 0 0 0 8px transparent;
+	}
+}
+
+.checkout-redesign-pay-flash {
+	animation: checkout-redesign-pay-flash 900ms ease-out 2;
+	border-radius: $radius-small;
+	inset: 0;
+	pointer-events: none;
+	position: absolute;
+}
+
+@media ( prefers-reduced-motion: reduce ) {
+	.checkout-redesign-reveal-box[data-animate-open] {
+		transition: none;
+	}
+
+	.checkout-redesign-pay-flash {
+		animation: none;
+	}
+
+	.checkout-redesign-flash[data-flash] {
+		animation: none;
+	}
+}
+
+// InfoTip: an (i) with a dark tip above it on hover or focus.
+.checkout-redesign-info-tip {
+	display: inline-flex;
+	margin-inline-start: 4px;
+	position: relative;
+	vertical-align: -3px;
+
+	button {
+		align-items: center;
+		background: none;
+		border: 0;
+		color: inherit;
+		cursor: help;
+		display: inline-flex;
+		height: 16px;
+		justify-content: center;
+		padding: 0;
+		width: 16px;
+	}
+
+	[role='tooltip'] {
+		background: $gray-900;
+		border-radius: 4px;
+		bottom: calc( 100% + 8px );
+		color: var( --studio-white );
+		display: flex;
+		flex-direction: column;
+		font-size: $font-size-small;
+		gap: 2px;
+		inset-inline-end: -8px;
+		line-height: 16px;
+		opacity: 0;
+		padding: 8px 10px;
+		pointer-events: none;
+		position: absolute;
+		text-align: start;
+		transform: translate( var( --checkout-redesign-tip-shift, 0px ), 4px );
+		transition:
+			opacity 120ms ease-out,
+			transform 120ms ease-out,
+			visibility 120ms;
+		visibility: hidden;
+		// Narrow screens: room for the icon's distance from the edge, so it stays on screen.
+		width: min( 232px, calc( 100vw - 140px ) );
+		z-index: 50;
+	}
+
+	button:hover + [role='tooltip'],
+	button:focus-visible + [role='tooltip'] {
+		opacity: 1;
+		transform: translate( var( --checkout-redesign-tip-shift, 0px ), 0 );
+		visibility: visible;
+	}
+}
+
+.checkout-redesign-info-tip__row {
+	display: flex;
+	gap: 12px;
+	justify-content: space-between;
+}
+
+// Phone only: the bar pinned to the bottom with the total and Pay.
+@media (max-width: #{ $break-large - 1 }) {
+	.checkout-wrapper.checkout-redesign.is-faster-to-pay .checkout-steps__submit-button-wrapper {
+		background: var( --studio-white );
+		border-block-start: 1px solid $gray-100;
+		padding: 12px 16px 16px;
+	}
+
+	// The opened summary: 16px sides phone layout.
+	.checkout-wrapper.checkout-redesign.is-faster-to-pay .checkout__summary-body {
+		padding: 0 16px 24px;
+	}
+
+	// Every input and select at 16px on phones: below that, iOS Safari zooms
+	// the page when a field takes focus.
+	.checkout-wrapper.checkout-redesign .form-text-input,
+	.checkout-wrapper.checkout-redesign .form-select,
+	.checkout-wrapper.checkout-redesign .checkout-redesign-cart-cards__select.form-select,
+	.checkout-wrapper.checkout-redesign .domain-search-inline__field input[type='text'] {
+		font-size: 1rem;
+	}
+
+	// Phones: a length or term menu spans the card, with its notes under it.
+	.checkout-wrapper.checkout-redesign .checkout-redesign-cart-cards__item-choice {
+		.checkout-redesign-cart-cards__select.form-select {
+			flex: 1 1 100%;
+			max-width: none;
+			width: 100%;
+		}
+	}
+
+	// 32px between the folded summary and the form phone layout.
+	.checkout-wrapper.checkout-redesign.is-faster-to-pay .checkout-main-content {
+		margin-block-start: 32px;
+	}
+}
+
+// Phone only: the line above Pay in the pinned bar (PayBarTotal).
+.checkout-redesign-pay-bar {
+	align-items: baseline;
+	display: flex;
+	gap: 12px;
+	justify-content: space-between;
+	margin-block-end: 12px;
+}
+
+.checkout-redesign-pay-bar__due {
+	align-items: baseline;
+	display: flex;
+	gap: 6px;
+
+	strong {
+		color: var( --studio-black );
+		font-size: 1rem;
+		font-weight: 600;
+		line-height: 24px;
+	}
+
+	span {
+		color: var( --studio-gray-50 );
+		font-size: $font-size-small;
+		line-height: 16px;
+	}
+}
+
+.checkout-redesign-pay-bar__next {
+	color: var( --studio-gray-50 );
+	font-size: $font-size-small;
+	line-height: 16px;
+	text-align: end;
+}
+
+// Phone only: "Checkout" above the folded summary, and the order in one line under it.
+.checkout-wrapper.checkout-redesign .checkout-redesign-phone-title {
+	background: var( --studio-white );
+	font-size: 2rem;
+	line-height: 40px;
+	margin: 0;
+	padding: 24px 16px;
+}
+
+.checkout-redesign-order-line {
+	background: var( --studio-gray-0 );
+	border-block-end: 1px solid $gray-100;
+	color: var( --studio-gray-50 );
+	font-size: $font-size-medium;
+	line-height: 18px;
+	margin: 0;
+	padding: 0 16px 14px;
+
+	@include break-large {
+		display: none;
+	}
+}
+
+// The bar's own bottom line moves under the order line.
+.checkout-wrapper.checkout-redesign.is-faster-to-pay
+	.checkout__summary-button:has( + .checkout-redesign-order-line ) {
+	border-block-end: 0;
+}
+
+// A method's logo on its tile (PayPal and the wallets): grey, and optically
+// the size of the card mark beside it.
+.checkout-redesign-payment-tabs__tiles .payment-logos {
+	filter: grayscale( 1 );
+
+	svg,
+	img {
+		height: 13px;
+		width: auto;
+	}
+
+	// EPS's mark carries a small "Online-Überweisung" line under it, so it's
+	// drawn as tall as the card mark for its letters to match the others.
+	img[src$='eps.svg'],
+	&.stripe-upi__logo svg {
+		height: 24px;
+	}
+}
+
+// Pix's mark is a 24px square by itself; a touch smaller, it sits with the
+// other marks' weight.
+.checkout-redesign-payment-tabs__tiles .pix__logo {
+	width: 20px;
+}
+
+// "14-day money back guarantee" under Pay: MoneyBackLine.
+.checkout-redesign-money-back {
+	align-items: center;
+	color: var( --studio-gray-60 );
+	display: flex;
+	font-size: 0.875rem;
+	gap: 8px;
+	line-height: 20px;
+	margin: 0;
+
+	svg {
+		flex-shrink: 0;
+	}
+}
+
+// An applied coupon in the totals: its code, the share it takes off and ×.
+.checkout-redesign-totals__lines .checkout-redesign-totals__coupon {
+	align-items: center;
+	color: var( --studio-gray-50 );
+	display: flex;
+	gap: 4px;
+
+	button {
+		align-items: center;
+		background: none;
+		border: 0;
+		border-radius: $radius-small;
+		color: inherit;
+		cursor: pointer;
+		display: flex;
+		height: 20px;
+		justify-content: center;
+		padding: 0;
+		width: 20px;
+
+		&:hover {
+			color: var( --studio-gray-100 );
+		}
+
+		svg {
+			fill: currentColor;
+		}
+	}
+}
+
+.checkout-redesign-totals__lines .is-discount {
+	color: var( --studio-green-60 );
+}
+
+// "Have a coupon?" under the totals, and the field it opens (the design's).
+.checkout-redesign-coupon {
+	margin-block-start: 16px;
+}
+
+.checkout-redesign-coupon__link {
+	background: none;
+	border: 0;
+	display: block;
+	color: var( --studio-gray-50 );
+	cursor: pointer;
+	font-size: $font-size-medium;
+	line-height: 20px;
+	padding: 0;
+	text-decoration: underline;
+	text-underline-offset: from-font;
+
+	&:hover {
+		color: var( --studio-gray-100 );
+	}
+}
+
+.checkout-redesign-coupon__field {
+	align-items: center;
+	background: var( --studio-white );
+	border: 1px solid var( --studio-gray-10 );
+	border-radius: $radius-small;
+	box-sizing: border-box;
+	display: flex;
+	gap: 8px;
+	height: 40px;
+	margin: 0;
+	padding: 0 3px 0 12px;
+	transition: border-color 120ms ease-out;
+
+	&:focus-within {
+		border-color: var( --wp-admin-theme-color, var( --studio-wordpress-blue-50 ) );
+	}
+
+	&[data-error],
+	&[data-error]:focus-within {
+		border-color: $alert-red;
+	}
+
+	input[type='text'],
+	input[type='text']:focus {
+		background: transparent;
+		border: 0;
+		box-shadow: none;
+		color: $gray-900;
+		flex: 1 0 0;
+		font-size: 0.875rem;
+		height: 100%;
+		line-height: 20px;
+		min-width: 0;
+		outline: none;
+		padding: 0;
+	}
+}
+
+.checkout-redesign-coupon__clear {
+	align-items: center;
+	background: none;
+	border: 0;
+	border-radius: $radius-medium;
+	color: var( --studio-gray-50 );
+	cursor: pointer;
+	display: flex;
+	flex-shrink: 0;
+	height: 24px;
+	justify-content: center;
+	padding: 0;
+	width: 24px;
+
+	svg {
+		fill: currentColor;
+	}
+}
+
+.checkout-redesign-coupon__apply {
+	background: var( --wp-admin-theme-color, var( --studio-wordpress-blue-50 ) );
+	border: 1px solid transparent;
+	border-radius: $radius-small;
+	color: var( --studio-white );
+	cursor: pointer;
+	flex-shrink: 0;
+	font-size: 0.875rem;
+	font-weight: 500;
+	height: 32px;
+	line-height: 20px;
+	padding: 0 14px;
+	transition:
+		background 120ms ease-out,
+		color 120ms ease-out;
+
+	&:disabled {
+		background: var( --studio-gray-0 );
+		border-color: $gray-200;
+		color: var( --studio-gray-30 );
+		cursor: default;
+	}
+}
+
+.checkout-redesign-coupon__error {
+	color: $alert-red;
+	font-size: $font-size-medium;
+	line-height: 20px;
+	margin: 8px 0 0;
+}
+
+@media ( prefers-reduced-motion: reduce ) {
+	.checkout-redesign-coupon__field,
+	.checkout-redesign-coupon__apply {
+		transition: none;
+	}
+}
+
+// Phones: the small underlined links get a 44px tall hit area, 8px wider on
+// each side, without changing how they look (tap areas).
+@media (max-width: #{ $break-large - 1 }) {
+	.checkout-wrapper.checkout-redesign:is( .is-faster-to-pay, .is-price-clarity ) {
+		.checkout-redesign-cart-cards__remove,
+		.checkout-redesign-cart-cards__nudge .components-button.is-link,
+		.checkout-redesign-cart-cards__card .components-notice .components-button.is-link,
+		.checkout-redesign-coupon__link,
+		.checkout-redesign-renewals__head button,
+		.checkout-step__edit-button {
+			position: relative;
+
+			&::after {
+				content: '';
+				height: 44px;
+				inset-inline: -8px;
+				position: absolute;
+				top: 50%;
+				transform: translateY( -50% );
+			}
+		}
+	}
+}
+
+// Wide screens: Due today, and the next renewal, at the window's foot while
+// they're out of view. A zero-height sticky anchor, last in the summary.
+.checkout-redesign-pinned-totals {
+	bottom: 0;
+	height: 0;
+	position: sticky;
+	z-index: 3;
+
+	> button {
+		backdrop-filter: blur( 12px );
+		background: color-mix( in srgb, var( --checkout-redesign-pane ) 82%, transparent );
+		border: 0;
+		border-block-start: 1px solid rgba( $black, 0.08 );
+		bottom: 0;
+		box-sizing: border-box;
+		color: inherit;
+		cursor: pointer;
+		display: flex;
+		flex-direction: column;
+		gap: 4px;
+		inset-inline: -16px;
+		opacity: 0;
+		padding: 12px 16px 16px;
+		pointer-events: none;
+		position: absolute;
+		text-align: start;
+		transform: translateY( 4px );
+		transition:
+			opacity 150ms ease-out,
+			transform 150ms ease-out;
+
+		&[data-shown] {
+			opacity: 1;
+			pointer-events: auto;
+			transform: none;
+		}
+	}
+}
+
+.checkout-redesign-pinned-totals__due,
+.checkout-redesign-pinned-totals__next {
+	align-items: center;
+	display: flex;
+	gap: 12px;
+	justify-content: space-between;
+}
+
+.checkout-redesign-pinned-totals__due {
+	color: var( --studio-gray-100 );
+	font-size: $font-size-large;
+	font-weight: 500;
+	line-height: 22px;
+
+	> span:last-child {
+		align-items: center;
+		display: flex;
+		gap: 6px;
+	}
+
+	svg {
+		fill: var( --studio-gray-50 );
+		flex-shrink: 0;
+	}
+}
+
+.checkout-redesign-pinned-totals__next {
+	color: var( --studio-gray-50 );
+	font-size: $font-size-medium;
+	line-height: 20px;
+
+	> span:last-child {
+		margin-inline-end: 22px;
+		white-space: nowrap;
+	}
+
+	[data-link] {
+		text-decoration: underline;
+		text-underline-offset: from-font;
+	}
+}
+
+@media ( prefers-reduced-motion: reduce ) {
+	.checkout-redesign-pinned-totals > button {
+		transition: none;
+	}
+}
+
+// Phones, Variant 1: "Checkout", then the order summary as one slim card that
+// opens to a receipt, the cart cards in the page, 24px between sections and
+// 18px section headings (order summary at the top, tighter type).
+@media (max-width: #{ $break-large - 1 }) {
+	.checkout-wrapper.checkout-redesign.is-faster-to-pay {
+		.checkout-sidebar-content:has( .checkout-redesign-phone-summary ) {
+			background: var( --checkout-redesign-page );
+			min-width: 0;
+			padding: 16px 16px 0;
+
+			.checkout-redesign-phone-title {
+				background: none;
+				padding: 0 0 16px;
+			}
+		}
+
+		// Not sticky: it scrolls away with the page does.
+		.checkout-redesign-phone-summary {
+			background: var( --studio-white );
+			border-radius: 8px;
+			position: static;
+			box-shadow: 0 0 0 1px rgba( $black, 0.1 );
+			overflow: hidden;
+
+			.checkout__summary-button {
+				background: none;
+				border: 0;
+				min-height: 48px;
+				padding: 0;
+			}
+
+			// Checkout caps the title and the receipt at 600px; in the card they
+			// span it, 16px in from its edge at every width.
+			.checkout__summary-title {
+				gap: 12px;
+				max-width: none;
+				min-height: 48px;
+				padding: 0 16px;
+			}
+
+			.checkout__summary-title > span:first-child {
+				align-items: center;
+				color: $gray-900;
+				display: flex;
+				font-size: 0.875rem;
+				font-weight: 500;
+				gap: 4px;
+				line-height: 20px;
+
+				svg {
+					fill: currentColor;
+					height: 16px;
+					width: 16px;
+				}
+			}
+
+			// The total stays in the open card (checkout hides it once open).
+			.wp-checkout__total-price {
+				color: $gray-900;
+				display: block;
+				font-size: 0.875rem;
+				font-weight: 600;
+				line-height: 20px;
+			}
+
+			// Always in the page, so the receipt in it can grow open and fold
+			// shut (Reveal); its rule and padding go with the receipt.
+			.checkout__summary-body {
+				display: block;
+				margin: 0 16px;
+				max-width: none;
+				padding: 0;
+				width: auto;
+			}
+
+			.checkout__summary-body .checkout-redesign-receipt {
+				border-block-start: 1px solid $gray-100;
+				padding: 16px 0;
+			}
+		}
+
+		.checkout-redesign-phone-cards {
+			display: flex;
+			flex-direction: column;
+			gap: 16px;
+			margin-block-start: 24px;
+		}
+
+		// 32px from the cards to Contact information, as between the steps.
+		.checkout-redesign-phone-cards .checkout-redesign-cart-cards {
+			margin-block-end: 0;
+		}
+
+		.checkout-main-content {
+			margin-block-start: 32px;
+		}
+
+		// 16px sides and 24px between sections phone layout.
+		.checkout-step {
+			padding: 0 16px 24px;
+		}
+
+		.checkout-redesign-phone-totals,
+		.checkout__step-wrapper > .checkout-pay-button-footer {
+			align-self: stretch;
+			box-sizing: border-box;
+			padding: 0 16px;
+		}
+
+		.checkout-step__header h2,
+		.checkout-step__header h2 > span {
+			// The design's 18px, between the scale's 16 and 20.
+			font-size: 1.125rem; /* stylelint-disable-line scales/font-sizes */
+			line-height: 24px;
+		}
+	}
+}
+
+// The phone summary card's receipt: each item with its prices,
+// what it renews at and any first-year note, then the compact totals.
+.checkout-redesign-receipt {
+	ul {
+		list-style: none;
+		margin: 0;
+	}
+
+	li {
+		display: flex;
+		flex-direction: column;
+
+		& + li {
+			border-block-start: 1px solid $gray-100;
+			margin-block-start: 10px;
+			padding-block-start: 10px;
+		}
+	}
+}
+
+.checkout-redesign-receipt__head {
+	align-items: baseline;
+	color: var( --studio-gray-100 );
+	display: flex;
+	font-size: 0.875rem;
+	font-weight: 500;
+	gap: 12px;
+	justify-content: space-between;
+	line-height: 20px;
+}
+
+.checkout-redesign-receipt__price {
+	align-items: baseline;
+	display: flex;
+	gap: 8px;
+	white-space: nowrap;
+
+	s {
+		color: var( --studio-gray-30 );
+		font-size: $font-size-small;
+		font-weight: 400;
+	}
+}
+
+.checkout-redesign-receipt__line,
+.checkout-redesign-receipt__note {
+	font-size: $font-size-small;
+	line-height: 16px;
+}
+
+.checkout-redesign-receipt__line {
+	color: var( --studio-gray-50 );
+
+	strong {
+		color: var( --studio-gray-100 );
+		font-weight: 400;
+	}
+}
+
+.checkout-redesign-receipt__note {
+	color: var( --studio-green-60 );
+}
+
+// The totals in the receipt: 12px inside light rules, Due today at 15px.
+.checkout-redesign-totals.is-compact {
+	border-block-start: 1px solid $gray-100;
+	gap: 12px;
+	margin-block-start: 16px;
+	padding-block-start: 12px;
+
+	.checkout-redesign-totals__due {
+		border-block-start-color: $gray-100;
+		font-size: $font-size-large;
+		font-weight: 600;
+		line-height: 20px;
+		padding-block-start: 12px;
+	}
+
+	.checkout-redesign-totals__saving {
+		margin-block-start: -8px;
+	}
+
+	.checkout-redesign-renewals {
+		border-block-start-color: $gray-100;
+		margin-block-start: 4px;
+		padding-block-start: 12px;
+	}
+}
+
+// Phones: a saved card in its own box, then the other payment methods as one
+// list of radios 16px under it, the chosen one's fields inside its row
+// (payment methods as a list).
+.checkout-redesign-payment-list-group {
+	display: flex;
+	flex-direction: column;
+	gap: 16px;
+	padding-block-start: 8px;
+}
+
+.checkout-redesign-payment-list {
+	background: var( --studio-white );
+	// The design's list: the tiles' #CCC edge and 4px corners.
+	border: 1px solid $gray-400;
+	border-radius: $radius-medium;
+}
+
+.checkout-redesign-payment-list > * + * {
+	border-block-start: 1px solid $gray-300;
+}
+
+.checkout-redesign-payment-list__option {
+	align-items: center;
+	cursor: pointer;
+	display: flex;
+	gap: 12px;
+	min-height: 48px;
+	padding: 0 16px;
+
+	input[type='radio'] {
+		appearance: none;
+		background: var( --studio-white );
+		border: 1px solid $gray-400;
+		border-radius: 50%;
+		flex-shrink: 0;
+		height: 16px;
+		margin: 0;
+		width: 16px;
+
+		&:checked {
+			border: 4px solid var( --studio-wordpress-blue-50 );
+		}
+	}
+}
+
+.checkout-redesign-payment-list__name {
+	align-items: center;
+	color: $gray-900;
+	display: flex;
+	flex: 1 1 auto;
+	font-size: $font-size-large;
+	gap: 12px;
+	justify-content: space-between;
+	line-height: 20px;
+	min-width: 0;
+	padding-block: 14px;
+
+	// A method's own label: its name, with its logo (or a saved card's lock) on the right.
+	// A method's own label: its name, then its mark. (A saved card lays
+	// itself out: mark, then its lines.)
+	> :first-child:not( .checkout-redesign-saved-card ) {
+		align-items: flex-start;
+		display: flex;
+		flex: 1 1 auto;
+		flex-direction: column;
+		min-width: 0;
+	}
+
+	.payment-logos,
+	.payment-logos svg {
+		position: static;
+	}
+
+	.payment-logos {
+		filter: grayscale( 1 );
+		flex-shrink: 0;
+		justify-content: flex-end;
+		margin: 0;
+
+		svg,
+		img {
+			height: 13px;
+			width: auto;
+		}
+	}
+
+	[data-selected] & {
+		font-weight: 500;
+	}
+}
+
+.checkout-redesign-payment-list__fields {
+	display: flex;
+	flex-direction: column;
+	gap: 16px;
+	padding: 0 16px 20px;
+}
+
+// Phones with the summary card: Pay sits in the page after the totals, with
+// the money-back and legal lines under it phone layout; no bar
+// pinned to the bottom of the screen.
+@media (max-width: #{ $break-large - 1 }) {
+	.checkout-wrapper.checkout-redesign.is-faster-to-pay:has( .checkout-redesign-phone-summary ) {
+		.checkout-steps__submit-button-wrapper {
+			background: none;
+			border: 0;
+			box-shadow: none;
+			padding: 24px 16px;
+			position: static;
+		}
+
+		.checkout__step-wrapper--last-step {
+			margin-block-end: 0;
+		}
+
+		// Contact details and payment are 32px apart.
+		.checkout-step.checkout-contact-form-step {
+			padding-block-end: 32px;
+		}
+	}
+}
+
+// The checkout header sits outside the wrapper; the body class
+// (BodySectionCssClass, set while a redesign arm is on) lets it go
+// transparent, so the page and the grey pane show through it.
+body.is-checkout-redesign .masterbar.masterbar--is-checkout {
+	background: transparent;
+	border-block-end: 0;
+	box-shadow: none;
+	// The masterbar eases `all`, and its `max-width: 100vw` is in pixels, so
+	// resizing the window slid "Need help?" after the page. Only the fade stays.
+	transition-property: opacity;
+}
+
+// Variant 1's contact details once they're filled in: one white
+// box 16px under the heading (the name in ink, the rest in slate) with Edit
+// inside its top-right corner; the line about why we ask shows while editing.
+.checkout-wrapper.checkout-redesign.is-faster-to-pay .checkout-contact-form-step.is-complete {
+	.checkout-step__header {
+		position: relative;
+	}
+
+	.checkout-steps__step-complete-content {
+		.checkout-redesign-contact-note {
+			display: none;
+		}
+
+		> div:has( ul ) {
+			background: var( --studio-white );
+			border-radius: 4px;
+			box-shadow: inset 0 0 0 1px $gray-400;
+			box-sizing: border-box;
+			display: flex;
+			flex-direction: column;
+			gap: 0;
+			margin-block-start: 16px;
+			padding: 12px 14px;
+		}
+
+		> div:has( ul ) > div,
+		ul {
+			margin: 0;
+			padding: 0;
+		}
+
+		li {
+			color: var( --studio-gray-50 );
+			font-size: $font-size-medium;
+			line-height: 20px;
+			margin: 0;
+			min-height: 0;
+		}
+
+		> div:has( ul ) > div:first-child li:first-child {
+			color: $gray-900;
+			font-weight: 500;
+		}
+	}
+
+	.checkout-step__edit-button {
+		color: var( --studio-gray-50 );
+		font-size: $font-size-medium;
+		// Inside the box's top-right corner: 16px gap and 12px padding below the heading.
+		inset-block-start: calc( 100% + 28px );
+		inset-inline-end: 14px;
+		line-height: 20px;
+		position: absolute;
+	}
+}
+
+// Variant 2's page: two equal halves, the 480px form ending 64px
+// short of the middle and the 384px summary starting 64px past it, both 48px
+// under the header. One step shows at a time, under the tracker.
+@include break-large {
+	.checkout-wrapper.checkout-redesign.is-price-clarity {
+		grid-template-columns:
+			minmax( 0, 1fr ) minmax( 0, 648px ) minmax( 0, 648px )
+			minmax( 0, 1fr );
+
+		.checkout-main-content {
+			max-width: 544px;
+			padding-inline: 0 64px;
+		}
+
+		.checkout-sidebar-content {
+			background: var( --checkout-redesign-pane );
+			box-shadow: inset 1px 0 0 rgba( $black, 0.03 );
+			padding: calc( var( --masterbar-checkout-height, 72px ) + 48px ) 24px 64px 64px;
+
+			> *,
+			.checkout__summary-body {
+				max-width: 384px;
+				width: 100%;
+			}
+		}
+
+		.checkout__main-title {
+			margin-block: 24px 0;
+		}
+	}
+}
+
+.checkout-wrapper.checkout-redesign.is-price-clarity {
+	background: var( --checkout-redesign-page );
+
+	// One step on screen: the others, and their own Continue buttons, give
+	// way to the summary's button.
+	.checkout-step:not( .is-active ),
+	.checkout-next-step-button {
+		display: none;
+	}
+
+	// Moving between steps eases: the new one rises 8px into place, as the design's
+	// (not on the first screen).
+	.checkout-redesign-has-moved .checkout-step.is-active {
+		animation: checkout-redesign-step-in 240ms $checkout-redesign-ease;
+
+		@media ( prefers-reduced-motion: reduce ) {
+			animation: none;
+		}
+	}
+
+	// The summary holds its place 48px from the top while the steps scroll.
+	.checkout__summary-area {
+		top: 48px;
+	}
+
+	// In the design's card the saved card sits 16px under the heading.
+	.checkout-redesign-payment-list-group {
+		padding-block-start: 16px;
+	}
+
+	// In the design's card the contact line sits 12px under its heading.
+	.checkout-redesign-contact-note {
+		margin-block-start: 4px;
+	}
+
+	// The order step is the cart's cards, with no heading of their own and
+	// nothing under them (the summary follows on a phone).
+	.checkout-redesign-order-step .checkout-step__header {
+		display: none;
+	}
+
+	.checkout-redesign-order-step .checkout-redesign-cart-cards {
+		margin-block-end: 0;
+	}
+
+	// The contact details and payment sit in a white card, their heading in it.
+	.checkout-step.is-active:not( .checkout-redesign-order-step ) {
+		background: var( --studio-white );
+		border-radius: $radius-large;
+		// The design's edge is a ring outside the card, so the content keeps its 16px.
+		box-shadow: 0 0 0 1px rgba( $black, 0.1 );
+		margin-block-start: 32px;
+		padding: 16px;
+	}
+}
+
+// The steps across the top: StepTracker.
+.checkout-redesign-tracker {
+	margin-block-start: 32px;
+
+	ol {
+		align-items: center;
+		display: flex;
+		gap: 16px;
+		list-style: none;
+		margin: 0;
+		padding: 0;
+	}
+
+	button,
+	li > span {
+		align-items: center;
+		background: none;
+		border: 0;
+		color: var( --studio-gray-100 );
+		display: flex;
+		font-size: 0.875rem;
+		gap: 8px;
+		line-height: 20px;
+		padding: 0;
+	}
+
+	button {
+		cursor: pointer;
+	}
+}
+
+.checkout-redesign-tracker__line {
+	display: none;
+}
+
+.checkout-redesign-tracker__dot {
+	align-items: center;
+	background: var( --studio-wordpress-blue-50 );
+	border-radius: $radius-round;
+	box-sizing: border-box;
+	color: var( --studio-white );
+	display: flex;
+	flex-shrink: 0;
+	font-size: $font-size-small;
+	font-weight: 500;
+	height: 20px;
+	justify-content: center;
+	transition:
+		background-color 200ms $checkout-redesign-ease,
+		color 200ms $checkout-redesign-ease,
+		border-color 200ms $checkout-redesign-ease;
+	width: 20px;
+
+	svg {
+		fill: currentColor;
+	}
+
+	.is-done & {
+		background: var( --studio-green-40 );
+	}
+
+	.is-next & {
+		background: var( --studio-white );
+		border: 1px solid var( --studio-gray-5 );
+		color: var( --studio-gray-50 );
+	}
+}
+
+.checkout-redesign-tracker__label {
+	transition: color 200ms $checkout-redesign-ease;
+	white-space: nowrap;
+
+	.is-current & {
+		font-weight: 500;
+	}
+
+	.is-next & {
+		color: var( --studio-gray-50 );
+	}
+}
+
+// Variant 2's summary: SummaryRows.
+.checkout-redesign-summary-rows {
+	display: flex;
+	flex-direction: column;
+	gap: 16px;
+}
+
+.checkout-redesign-summary-rows__title {
+	color: $gray-900;
+	font-size: $font-size-x-large;
+	font-weight: 500;
+	line-height: 30px;
+	margin: 0;
+}
+
+.checkout-redesign-summary-rows__card {
+	background: var( --studio-white );
+	border: 1px solid rgba( $black, 0.12 );
+	border-radius: $radius-large;
+	box-sizing: border-box;
+	padding: 16px;
+
+	&.is-totals {
+		display: flex;
+		flex-direction: column;
+		gap: 16px;
+		margin-block-start: 8px;
+		padding-block-end: 24px;
+
+		// Alone (the phone's order step): no space for the items above it.
+		&:first-child {
+			margin-block-start: 0;
+		}
+	}
+
+	// One 20px line: the smaller struck price on the shared baseline would
+	// otherwise add half a pixel, as the design notes.
+	.checkout-redesign-receipt__head {
+		height: 20px;
+
+		// A long name stays on its line, as in the cart cards.
+		> span:first-child {
+			min-width: 0;
+			overflow: hidden;
+			text-overflow: ellipsis;
+			white-space: nowrap;
+		}
+	}
+
+	// 12px either side of an 8% rule between rows. The space and the rule
+	// belong to the row under them, so a row folds away with all of it.
+	.checkout-redesign-order-items__item {
+		display: flex;
+		flex-direction: column;
+		position: relative;
+	}
+
+	.checkout-redesign-order-items > * + * .checkout-redesign-order-items__item {
+		padding-block-start: 25px;
+
+		&::before {
+			border-block-start: 1px solid rgba( $black, 0.08 );
+			content: '';
+			inset-block-start: 12px;
+			inset-inline: 0;
+			position: absolute;
+		}
+	}
+}
+
+// Phones: each summary row with its product's 36px tile, level with the name
+// and 12px from it (its 6px corners are between the scale's 4 and 8).
+.checkout-redesign-order-items__item.has-icon {
+	align-items: flex-start;
+	flex-direction: row;
+	gap: 12px;
+
+	.checkout-redesign-cart-cards__tile {
+		border-color: rgba( $black, 0.12 );
+		height: 36px;
+		width: 36px;
+	}
+}
+
+.checkout-redesign-order-items__text {
+	display: flex;
+	flex: 1;
+	flex-direction: column;
+	min-width: 0;
+}
+
+// In the totals card the coupon follows the button by the card's own 16px.
+.checkout-redesign-summary-rows__card .checkout-redesign-coupon {
+	margin-block-start: 0;
+}
+
+// The summary is narrower than Variant 1's form: the legal line wraps by
+// itself does, without its break.
+.checkout-wrapper.checkout-redesign.is-price-clarity .checkout-pay-button-footer br {
+	display: none;
+}
+
+// 24px between the totals' last line and the button.
+.checkout-redesign-summary-rows__action:not( :empty ) {
+	margin-block-start: 8px;
+
+	.checkout-steps__submit-button-wrapper {
+		padding: 0;
+	}
+}
+
+@keyframes checkout-redesign-step-in {
+	from {
+		opacity: 0;
+		transform: translateY( 8px );
+	}
+}
+
+// Variant 2 between Calypso's phone breakpoint and 1200px, the design's "compact"
+// width: the columns keep 32px from the middle instead of 64.
+@media (min-width: #{ $break-large }) and (max-width: 1199px) {
+	.checkout-wrapper.checkout-redesign.is-price-clarity {
+		// At least 32px from the window's left edge, as the design's compact
+		// layout; the form stays 480px wide where there's room.
+		.checkout-main-content {
+			max-width: 544px;
+			padding-inline: 32px;
+		}
+
+		.checkout-sidebar-content {
+			padding-inline-start: 32px;
+		}
+	}
+}
+
+// Variant 1 in one column: the title, the summary card and the cart cards in
+// the steps' 600px column, so everything shares one edge up to 959px.
+@media (max-width: #{ $break-large - 1 }) {
+	.checkout-wrapper.checkout-redesign.is-faster-to-pay {
+		.checkout__main-title,
+		.checkout-redesign-phone-summary,
+		.checkout-redesign-phone-cards {
+			margin-inline: auto;
+			max-width: 600px;
+		}
+
+		.checkout-redesign-cart-cards {
+			gap: 16px;
+		}
+	}
+}
+
+// Variant 2 on a phone: 16px sides, the step under "Your cart"
+// and the step count, then the summary open under the step with the step's
+// button in its totals; 24px between them.
+@media (max-width: #{ $break-large - 1 }) {
+	.checkout-wrapper.checkout-redesign.is-price-clarity {
+		// One column no wider than the screen, however long a name in it.
+		grid-template-columns: minmax( 0, 1fr );
+		grid-template-areas:
+			'main-content'
+			'sidebar-content';
+
+		.checkout-main-content {
+			margin-block-start: var( --masterbar-checkout-height, 72px );
+			padding: 16px 16px 0;
+		}
+
+		.checkout__main-title {
+			margin: 0;
+			padding: 0;
+		}
+
+		// The button is in the summary, not in a bar pinned to the screen, so
+		// there's no room to keep for one under the steps.
+		.checkout__step-wrapper--last-step {
+			margin-block-end: 0;
+		}
+
+		.checkout-sidebar-content {
+			background: var( --checkout-redesign-page );
+			margin-block-start: 0;
+			padding: 24px 16px;
+		}
+
+		.checkout__summary-button {
+			display: none;
+		}
+
+		.checkout__summary-body {
+			padding: 0;
+		}
+
+		.checkout-redesign-tracker.is-compact {
+			margin-block-start: 24px;
+		}
+
+		// The legal text under the summary card, 24px down phone.
+		.checkout-pay-button-footer.is-legal {
+			margin-block-start: 24px;
+		}
+
+		// The design's 18px section heading on phones, between the scale's 16 and 20.
+		.checkout-redesign-summary-rows__title {
+			font-size: 1.125rem; /* stylelint-disable-line scales/font-sizes */
+			line-height: 24px;
+		}
+
+		.checkout-step.is-active,
+		.checkout-step.is-active:not( .checkout-redesign-order-step ) {
+			margin-block-start: 24px;
+		}
+
+		.checkout__step-wrapper,
+		.checkout-step {
+			padding: 0;
+		}
+
+		.checkout-step.is-active:not( .checkout-redesign-order-step ) {
+			padding: 16px;
+		}
+	}
+}
+
+// Phones: "Step 1 of 3" and the step's name.
+.checkout-redesign-tracker.is-compact {
+	color: var( --studio-gray-50 );
+	display: flex;
+	font-size: $font-size-medium;
+	gap: 16px;
+	line-height: 20px;
+	margin-block-end: 0;
+}
+
+.checkout-redesign-tracker__current {
+	color: $gray-900;
+	font-weight: 500;
+}
+
+// Tick: a changed price fades out, then the new one fades in.
+.checkout-redesign-tick {
+	display: inline-block;
+
+	&.is-out {
+		opacity: 0;
+		transition: opacity 80ms $checkout-redesign-ease;
+	}
+
+	&.is-in {
+		animation: checkout-redesign-tick-in 200ms $checkout-redesign-ease;
+	}
+
+	@media ( prefers-reduced-motion: reduce ) {
+		&.is-out,
+		&.is-in {
+			animation: none;
+			transition: none;
+		}
+	}
+}
+
+@keyframes checkout-redesign-tick-in {
+	from {
+		opacity: 0;
+	}
+}
+
+// The phone field's country picker, as the design's: 16px in from the edge,
+// the flag and a small grey chevron, and no rule before the number.
+.checkout-wrapper.checkout-redesign .phone-input {
+	.phone-input__select-container {
+		width: 68px;
+	}
+
+	.phone-input__select-inner-container {
+		border-inline-end: 0;
+	}
+
+	.phone-input__flag-container {
+		align-items: center;
+		gap: 4px;
+		justify-content: flex-start;
+		padding: 0 0 0 16px;
+	}
+
+	.phone-input__flag-selector-icon {
+		color: var( --studio-gray-30 );
+		margin: 0;
+	}
+
+	.form-text-input.phone-input__number-input {
+		padding-inline-start: 72px;
+	}
+}
+
+// PayPal's own button sits inline in its wrapper (PayPal insists), which
+// leaves a line's descender below it; in a flex wrapper it's exactly the
+// 48px Pay is.
+.checkout-wrapper.checkout-redesign .checkout-submit-button div:has( > .paypal-buttons ) {
+	display: flex;
+	flex-direction: column;
+}

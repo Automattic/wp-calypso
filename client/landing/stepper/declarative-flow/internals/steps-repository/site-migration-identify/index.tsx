@@ -282,6 +282,8 @@ const SiteMigrationIdentify: StepType< {
 				host?: string;
 				isWpcom?: boolean;
 				staticSiteImportable?: boolean;
+				/** Set when a link handed over a source someone else already looked up. */
+				identifiedBy?: 'link';
 		  }
 		| undefined;
 } > = function ( {
@@ -306,6 +308,7 @@ const SiteMigrationIdentify: StepType< {
 				host?: string;
 				isWpcom?: boolean;
 				staticSiteImportable?: boolean;
+				identifiedBy?: 'link';
 			}
 		) => {
 			// If we have a URL of the source, we send requests to the mShots API to create screenshots
@@ -323,6 +326,30 @@ const SiteMigrationIdentify: StepType< {
 	const urlQueryParams = useQuery();
 
 	const isManualWordPress = urlQueryParams.get( 'manualPlatform' ) === 'wordpress';
+
+	// A landing page that already looked the source up hands over what it found, so it goes straight on.
+	const [ handedOver ] = useState( () => {
+		const from = urlQueryParams.get( 'from' ) || '';
+		const platform = urlQueryParams.get( 'platform' );
+		if ( ! checkOnArrival || isManualWordPress || ! platform || getUrlValidationError( from ) ) {
+			return undefined;
+		}
+		return {
+			from,
+			platform,
+			host: urlQueryParams.get( 'host' ) || undefined,
+			isWpcom: urlQueryParams.get( 'isWpcom' ) === 'true',
+			staticSiteImportable: urlQueryParams.get( 'staticSiteImportable' ) === 'true',
+			identifiedBy: 'link' as const,
+		};
+	} );
+	const hasHandedOver = useRef( false );
+	useEffect( () => {
+		if ( handedOver && ! hasHandedOver.current ) {
+			hasHandedOver.current = true;
+			handleSubmit( 'continue', handedOver );
+		}
+	}, [ handedOver, handleSubmit ] );
 
 	const [ siteURL, setSiteURL ] = useState( () => {
 		const from = urlQueryParams.get( 'from' ) || '';
@@ -375,6 +402,10 @@ const SiteMigrationIdentify: StepType< {
 		subTitle = translate(
 			'It may be offline, behind a login, or blocking automated visitors. Nothing has changed on your site.'
 		);
+	}
+
+	if ( handedOver ) {
+		return <Step.Loading />;
 	}
 
 	const stepContent = (

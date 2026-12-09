@@ -4,8 +4,8 @@ import { useQuery } from '@tanstack/react-query';
 import { useInView } from 'react-intersection-observer';
 import { TextBlur } from '../../../../components/text-blur';
 import { hasHostingFeature } from '../../../../utils/site-features';
-import { canViewPHPVersion } from '../../../features';
-import { IneligibleIndicator } from '../../../site-fields';
+import { IneligibleIndicator } from '../../../site-fields/components/ineligible-indicator';
+import { canViewPHPVersion } from '../../utils';
 import type { Site } from '@automattic/api-core';
 
 export function PHPVersion( { site }: { site: Site } ) {

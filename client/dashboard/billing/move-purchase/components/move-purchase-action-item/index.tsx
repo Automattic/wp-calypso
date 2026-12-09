@@ -7,8 +7,8 @@ import { useAnalytics } from '../../../../app/analytics';
 import { useAuth } from '../../../../app/auth';
 import { movePurchaseRoute } from '../../../../app/router/me';
 import { ActionList } from '../../../../components/action-list';
-import { canManageSite } from '../../../../sites/features';
 import { isDotcomPlan } from '../../../../utils/purchase';
+import { canManageSite } from '../../../../utils/site-permissions';
 import {
 	canSiteReceivePurchase,
 	isPurchaseMovableToAnotherSite,

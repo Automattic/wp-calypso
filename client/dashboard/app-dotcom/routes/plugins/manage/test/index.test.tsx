@@ -104,7 +104,7 @@ function mockApiEndpoints( {
 				} )
 		);
 	} else {
-		sitesScope.reply( 200, { sites } );
+		sitesScope.reply( 200, { sites } ).persist();
 	}
 
 	const pluginsScope = nock( 'https://public-api.wordpress.com' )
@@ -119,7 +119,7 @@ function mockApiEndpoints( {
 				} )
 		);
 	} else {
-		pluginsScope.reply( pluginsStatus, { sites: plugins } );
+		pluginsScope.reply( pluginsStatus, { sites: plugins } ).persist();
 	}
 
 	nock( 'https://public-api.wordpress.com' )
@@ -129,9 +129,21 @@ function mockApiEndpoints( {
 		.persist();
 
 	nock( 'https://public-api.wordpress.com' )
-		.get( /\/wpcom\/v2\/marketplace\/search/ )
+		.get( '/rest/v1.3/marketplace/search' )
 		.query( true )
 		.reply( 200, { data: { results: [] } } )
+		.persist();
+
+	nock( 'https://public-api.wordpress.com' )
+		.get( `/rest/v1.1/sites/${ pluginSite.ID }` )
+		.query( true )
+		.reply( 200, { ...pluginSite, site_migration: {} } )
+		.persist();
+
+	nock( 'https://public-api.wordpress.com' )
+		.get( /^\/rest\/v1.2\/sites\/\d+\/plugins\/[\w-]+$/ )
+		.query( true )
+		.reply( 200, {} )
 		.persist();
 
 	nock( 'https://api.wordpress.org' )

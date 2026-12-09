@@ -1674,13 +1674,33 @@ describe( 'getThankYouPageUrl', () => {
 		expect( url ).toBe( '/checkout/thank-you/no-site/12342424241' );
 	} );
 
-	it( 'redirects to the siteless thank you page for a gift checkout', () => {
-		const url = getThankYouPageUrl( {
-			...defaultArgs,
-			receiptId: 12342424241,
-			sitelessCheckoutType: 'wpcom-gift',
+	describe( 'for a gift checkout', () => {
+		it( 'redirects to the gift thank you page', () => {
+			const url = getThankYouPageUrl( {
+				...defaultArgs,
+				receiptId: 12342424241,
+				sitelessCheckoutType: 'wpcom-gift',
+			} );
+			expect( url ).toBe( '/checkout/thank-you/wpcom-gift/12342424241' );
 		} );
-		expect( url ).toBe( '/checkout/thank-you/no-site/12342424241' );
+
+		it( 'redirects to the gift thank you page with a placeholder receipt id when there is no receipt yet', () => {
+			const url = getThankYouPageUrl( {
+				...defaultArgs,
+				sitelessCheckoutType: 'wpcom-gift',
+			} );
+			expect( url ).toBe( '/checkout/thank-you/wpcom-gift/:receiptId' );
+		} );
+
+		it( 'redirects to the redirectTo url when there is one', () => {
+			const url = getThankYouPageUrl( {
+				...defaultArgs,
+				receiptId: 12342424241,
+				redirectTo: '/home',
+				sitelessCheckoutType: 'wpcom-gift',
+			} );
+			expect( url ).toBe( '/home' );
+		} );
 	} );
 
 	it( 'redirects to the jetpack checkout thank you with `no_product` when jetpack checkout arg is set and the cart is empty', () => {

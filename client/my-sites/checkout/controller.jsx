@@ -53,6 +53,7 @@ import GiftThankYou from './checkout-thank-you/gift/gift-thank-you';
 import HundredYearThankYou from './checkout-thank-you/hundred-year-thank-you';
 import JetpackCheckoutThankYou from './checkout-thank-you/jetpack-checkout-thank-you';
 import CheckoutPending from './checkout-thank-you/pending';
+import WpcomGiftThankYou from './checkout-thank-you/wpcom-gift-thank-you';
 import StudioReturn from './studio-return';
 import {
 	buildStudioCancelTo,
@@ -892,6 +893,20 @@ export function giftThankYou( context, next ) {
 		</CheckoutQueryClientProvider>
 	);
 	next( context );
+}
+
+export function wpcomGiftThankYou( context, next ) {
+	const receiptId = Number( context.params.receiptId );
+
+	setSectionMiddleware( { name: 'checkout-thank-you' } )( context );
+
+	context.primary = (
+		<CheckoutQueryClientProvider>
+			<WpcomGiftThankYou receiptId={ Number.isInteger( receiptId ) ? receiptId : undefined } />
+		</CheckoutQueryClientProvider>
+	);
+
+	next();
 }
 
 export function transferDomainToAnyUser( context, next ) {

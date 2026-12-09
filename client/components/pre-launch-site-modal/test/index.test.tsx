@@ -41,12 +41,9 @@ vi.mock( '@automattic/api-queries', async () => ( {
 	} ),
 } ) );
 
-vi.mock( 'calypso/dashboard/sites/plans', () => ( {
-	isSitePlanPaid: () => mockIsPaid,
-} ) );
-
 vi.mock( 'calypso/dashboard/utils/site-plan', () => ( {
 	getSitePlanDisplayName: () => 'Business',
+	isSitePlanPaid: () => mockIsPaid,
 } ) );
 
 vi.mock( 'calypso/dashboard/sites/site-preview/components/site-preview', () => ( {

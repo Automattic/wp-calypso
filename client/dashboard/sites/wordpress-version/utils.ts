@@ -1,6 +1,16 @@
+import { HostingFeatures } from '@automattic/api-core';
+import { isEnabled } from '@automattic/calypso-config';
 import { __ } from '@wordpress/i18n';
-import { canSwitchWordPressVersion } from '../features';
+import { hasHostingFeature } from '../../utils/site-features';
 import type { Site } from '@automattic/api-core';
+
+export function canSwitchWordPressVersion( site: Site ) {
+	if ( isEnabled( 'dashboard/wp-beta-program' ) ) {
+		// Atomic-only API.
+		return site.is_wpcom_atomic && hasHostingFeature( site, HostingFeatures.BACKUPS );
+	}
+	return site.is_wpcom_staging_site;
+}
 
 function getWordPressVersionTagName( versionTag: string ) {
 	if ( versionTag === 'latest' ) {

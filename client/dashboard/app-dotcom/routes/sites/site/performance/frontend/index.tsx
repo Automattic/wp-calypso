@@ -14,8 +14,10 @@ import ReportLoading from '../../../../../../sites/performance/components/report
 import ReportNoPagesNotice from '../../../../../../sites/performance/components/report-no-pages-notice';
 import Subtitle from '../../../../../../sites/performance/components/subtitle';
 import { useSitePerformanceData } from '../../../../../../sites/performance/hooks/use-site-performance-data';
-import type { SitePerformanceFrontendSearch } from '../../../../../../sites/performance/frontend-search';
-import type { DeviceToggleType } from '../../../../../../sites/performance/types';
+import type {
+	DeviceToggleType,
+	SitePerformanceFrontendSearch,
+} from '../../../../../../sites/performance/types';
 import type { SitePerformancePage } from '@automattic/api-core';
 
 const getPageFromID = ( pages: SitePerformancePage[] | undefined, pageId: number ) => {

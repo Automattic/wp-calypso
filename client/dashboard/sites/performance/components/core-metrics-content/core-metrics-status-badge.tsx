@@ -1,5 +1,5 @@
 import { Badge } from '@wordpress/ui';
-import { getStatusIntent, getStatusText, Valuation } from '../../../../utils/site-performance';
+import { getStatusIntent, getStatusText, Valuation } from '../../utils';
 
 const badgeIntent = {
 	error: 'high',

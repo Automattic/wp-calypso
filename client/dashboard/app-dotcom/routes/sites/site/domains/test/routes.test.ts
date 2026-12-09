@@ -32,6 +32,15 @@ describe( '/sites/$siteSlug/domains', () => {
 			.get( '/wpcom/v2/domains/bulk-actions' )
 			.query( true )
 			.reply( 200, {} );
+		nock( 'https://public-api.wordpress.com' )
+			.persist()
+			.get( '/rest/v1.2/upgrades' )
+			.query( true )
+			.reply( 200, [] );
+		nock( 'https://public-api.wordpress.com' )
+			.get( '/wpcom/v2/domains/bulk-actions' )
+			.query( true )
+			.reply( 200, {} );
 	} );
 
 	test( 'renders', async () => {

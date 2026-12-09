@@ -110,8 +110,6 @@ import type {
 } from '@automattic/api-core';
 import type { ChangeEvent } from 'react';
 
-import '../../../../../../../billing/purchase-cancellation/style.scss';
-
 type TopNoticeArgs = {
 	surveyShown?: boolean;
 	showDomainOptionsStep?: boolean;

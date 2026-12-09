@@ -6,6 +6,7 @@ import page from '@automattic/calypso-router';
 import { vi } from 'vitest';
 import { navigate } from 'calypso/lib/navigate';
 import { IntervalLength } from 'calypso/my-sites/marketplace/components/billing-interval-switcher/constants';
+import { consumeDirectInstallToken } from 'calypso/my-sites/marketplace/pages/marketplace-product-install/direct-install-token';
 import { onClickInstallPlugin } from '../CTA-button';
 
 // The module is a callable config function carrying isEnabled; keep it callable.
@@ -45,6 +46,7 @@ const upgradeFlowArgs = () =>
 describe( 'onClickInstallPlugin', () => {
 	beforeEach( () => {
 		vi.clearAllMocks();
+		window.sessionStorage.clear();
 		window.history.replaceState( {}, '', '/plugins/sensei-pro/example.wordpress.com' );
 	} );
 
@@ -71,11 +73,16 @@ describe( 'onClickInstallPlugin', () => {
 		it( 'sends a free plugin back to an installation that can run without the queued state', () => {
 			clickUpgradeAndActivate( freePlugin );
 
-			expect( upgradeFlowArgs() ).toMatchObject( {
-				intervalType: 'yearly',
-				redirect_to: '/marketplace/plugin/givewp/install/example.wordpress.com?directInstall=1',
-			} );
+			expect( upgradeFlowArgs() ).toMatchObject( { intervalType: 'yearly' } );
 			expect( upgradeFlowArgs() ).not.toHaveProperty( 'products' );
+
+			const redirectTo = new URL( upgradeFlowArgs().redirect_to, 'https://example.com' );
+			expect( redirectTo.pathname ).toBe(
+				'/marketplace/plugin/givewp/install/example.wordpress.com'
+			);
+			const token = redirectTo.searchParams.get( 'directInstall' );
+			expect( token ).not.toBe( '1' );
+			expect( consumeDirectInstallToken( token ) ).toBe( true );
 		} );
 	} );
 

@@ -172,6 +172,18 @@ const staticSiteImport: FlowV2< typeof initialize > = {
 				case STEPS.STATIC_SITE_IMPORT_READING.slug: {
 					// Past identification, which read this source as static, so the check step
 					// takes the WordPress source on to the migration of this destination.
+					// The migration flow's confirmation sends a confirmed import back here.
+					if ( providedDependencies.action === 'confirm' ) {
+						return exitFlow(
+							addQueryArgs(
+								Object.fromEntries( urlQueryParams ),
+								withLocale(
+									`/setup/${ SITE_MIGRATION_FLOW }/${ STEPS.SITE_MIGRATION_CHECK.slug }`,
+									locale
+								)
+							)
+						);
+					}
 					if ( providedDependencies.action === 'migrate' ) {
 						return exitFlow(
 							addQueryArgs(
@@ -199,10 +211,6 @@ const staticSiteImport: FlowV2< typeof initialize > = {
 						origin: STEPS.SITE_MIGRATION_IDENTIFY.slug,
 						backToFlow: `/${ SITE_MIGRATION_FLOW }/${ STEPS.SITE_MIGRATION_IDENTIFY.slug }`,
 					} );
-					// The customer would rather pick one of the content importers for this site.
-					if ( providedDependencies.action === 'choose_importer' ) {
-						return exitFlow( importListPath );
-					}
 					if ( providedDependencies.action === 'unavailable' ) {
 						if ( ! hasSite ) {
 							return navigate( STEPS.UNIFIED_PLANS.slug );

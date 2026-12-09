@@ -40,8 +40,6 @@ import { useForwardingAddresses } from '../../../../emails/email-forwarding/hook
 import { wpcomLink } from '../../../../utils/link';
 import type { Field } from '@wordpress/dataviews';
 
-import '../style.scss';
-
 const SUPPORT_CONTACT_URL = wpcomLink( '/support/contact' );
 
 export interface FormData {

@@ -74,6 +74,7 @@ export function createCreditCardMethod( {
 	submitButtonContent,
 	allowUseForAllSubscriptions,
 	hasExistingCardMethods,
+	getCardholderName,
 }: {
 	currency: string | null;
 	store: CardStoreType;
@@ -82,6 +83,10 @@ export function createCreditCardMethod( {
 	submitButtonContent: ReactNode;
 	allowUseForAllSubscriptions?: boolean;
 	hasExistingCardMethods?: boolean | undefined;
+	/**
+	 * Hides the cardholder name field and fills the name from this instead.
+	 */
+	getCardholderName?: () => string;
 } ): PaymentMethod {
 	return {
 		id: 'card',
@@ -96,6 +101,7 @@ export function createCreditCardMethod( {
 				shouldUseEbanx={ shouldUseEbanx }
 				shouldShowTaxFields={ shouldShowTaxFields }
 				allowUseForAllSubscriptions={ allowUseForAllSubscriptions }
+				shouldHideCardholderName={ !! getCardholderName }
 			/>
 		),
 		submitButton: (
@@ -103,6 +109,7 @@ export function createCreditCardMethod( {
 				store={ store }
 				shouldUseEbanx={ shouldUseEbanx }
 				submitButtonContent={ submitButtonContent }
+				getCardholderName={ getCardholderName }
 			/>
 		),
 		inactiveContent: <CreditCardSummary store={ store } />,

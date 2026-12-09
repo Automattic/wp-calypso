@@ -25,10 +25,10 @@ import {
 	SidebarMenuItem,
 } from '../../../components/sidebar';
 import { UnreleasedBadge } from '../../../components/unreleased-badge';
-import { siteTypeSupportsFeature } from '../../../utils/site-type-feature-support';
+import { siteTypeSupportsFeature } from '../../../sites/utils/type-feature-support';
 import { isTeamMemberWithoutSiteAccess } from '../site/access';
 import AgencySiteSwitcherItem from './site-switcher-item';
-import type { SiteTypeFeature } from '../../../utils/site-type-feature-support';
+import type { SiteTypeFeature } from '../../../sites/utils/type-feature-support';
 
 export default function AgencySiteSidebar() {
 	const { siteSlug } = agencySiteRoute.useParams();

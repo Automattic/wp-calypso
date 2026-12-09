@@ -15,7 +15,8 @@ import {
 	getSocialAccountLinkEmail,
 } from 'calypso/state/login/selectors';
 import { getOAuth2Client } from 'calypso/state/oauth2-clients/selectors';
-import { redirectJetpack, login } from '../controller';
+import { redirectJetpack, login, desktopLoginFinalize } from '../controller';
+import { storeDesktopLoginState } from '../desktop-login/state';
 
 vi.mock( 'calypso/state/oauth2-clients/actions', async () => ( {
 	...( await vi.importActual( 'calypso/state/oauth2-clients/actions' ) ),
@@ -232,5 +233,84 @@ describe( 'login social connect handoff', () => {
 
 		expect( getSocialAccountIsLinking( store.getState() ) ).toBe( false );
 		expect( takeSocialConnectHandoff() ).not.toBeNull();
+	} );
+} );
+
+describe( 'desktopLoginFinalize', () => {
+	const state = '0123456789abcdef0123456789abcdef';
+
+	const finalize = ( hash ) => {
+		const context = { hash };
+		const next = vi.fn();
+		desktopLoginFinalize( context, next );
+		expect( next ).toHaveBeenCalled();
+		return context.primary.props;
+	};
+
+	beforeEach( () => {
+		window.electron = {};
+		window.sessionStorage.clear();
+	} );
+
+	afterEach( () => {
+		delete window.electron;
+	} );
+
+	it( 'passes the token on when the state matches the stored one', () => {
+		storeDesktopLoginState( state );
+
+		expect( finalize( { access_token: 'token', state } ) ).toEqual( {
+			error: undefined,
+			accessToken: 'token',
+		} );
+	} );
+
+	it( 'accepts a stored state only once', () => {
+		storeDesktopLoginState( state );
+		finalize( { access_token: 'token', state } );
+
+		expect( finalize( { access_token: 'token', state } ).accessToken ).toBeUndefined();
+	} );
+
+	it( 'passes the token on when no state is returned, for older Desktop app releases', () => {
+		storeDesktopLoginState( state );
+
+		expect( finalize( { access_token: 'token' } ) ).toEqual( {
+			error: undefined,
+			accessToken: 'token',
+		} );
+	} );
+
+	it.each( [
+		[ 'the state does not match', { access_token: 'token', state: 'other' }, state ],
+		[ 'no state was stored', { access_token: 'token', state }, null ],
+	] )( 'refuses the token when %s', ( _, hash, storedState ) => {
+		if ( storedState ) {
+			storeDesktopLoginState( storedState );
+		}
+
+		const props = finalize( hash );
+
+		expect( props.accessToken ).toBeUndefined();
+		expect( props.error ).toBeTruthy();
+	} );
+
+	it( 'refuses the token outside the Desktop app', () => {
+		delete window.electron;
+		storeDesktopLoginState( state );
+
+		const props = finalize( { access_token: 'token', state } );
+
+		expect( props.accessToken ).toBeUndefined();
+		expect( props.error ).toBeTruthy();
+	} );
+
+	it( 'passes an error returned by the authorization on', () => {
+		storeDesktopLoginState( state );
+
+		expect( finalize( { error: 'access_denied', state } ) ).toEqual( {
+			error: 'access_denied',
+			accessToken: undefined,
+		} );
 	} );
 } );

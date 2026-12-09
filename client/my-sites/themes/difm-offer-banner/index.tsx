@@ -1,10 +1,10 @@
 import { useState } from 'react';
 import Banner from 'calypso/components/banner';
 import { AnalyticsProvider } from 'calypso/dashboard/app/analytics';
-import DifmOfferModal from 'calypso/dashboard/components/difm-offer-modal';
+import DifmOfferModal from 'calypso/dashboard/sites/difm/components/difm-offer-modal';
 import { useDifmOffer } from 'calypso/dashboard/sites/difm/hooks/use-difm-offer';
 import { useDifmOfferEngagementTracking } from 'calypso/dashboard/sites/difm/hooks/use-difm-offer-engagement-tracking';
-import { getDifmOfferCopy } from 'calypso/dashboard/utils/difm-offer';
+import { getDifmOfferCopy } from 'calypso/dashboard/sites/difm/utils';
 import { useAnalyticsClient } from 'calypso/sites/v2/hooks/use-analytics-client';
 import { useDispatch, useSelector } from 'calypso/state';
 import { recordTracksEvent } from 'calypso/state/analytics/actions';

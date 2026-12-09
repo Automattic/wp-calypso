@@ -6,7 +6,7 @@ import { useResizeObserver } from '@wordpress/compose';
 import { __ } from '@wordpress/i18n';
 import { Badge, Link as UILink } from '@wordpress/ui';
 import { useInView } from 'react-intersection-observer';
-import { titleFieldTextOverflowStyles } from '../../../sites/site-fields';
+import { titleFieldTextOverflowStyles } from '../../../components/site-name';
 import SitePreview from '../../../sites/site-preview/components/site-preview';
 import { getSiteVisibility, getVisibilityLabels } from '../../../sites/visibility/utils';
 import AgencySiteIcon from '../site-icon';
