@@ -5,6 +5,7 @@
 import { screen } from '@testing-library/react';
 import {
 	mockPreferences,
+	mockSites,
 	mockUserSettings,
 	renderRoute,
 } from '../../../../test-utils/render-route';
@@ -14,6 +15,7 @@ describe( '/me/preferences/defaults', () => {
 	beforeEach( () => {
 		mockPreferences();
 		mockUserSettings();
+		mockSites();
 	} );
 
 	test( 'renders', async () => {

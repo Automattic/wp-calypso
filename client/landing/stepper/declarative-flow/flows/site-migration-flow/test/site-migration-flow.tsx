@@ -13,6 +13,7 @@ import nock from 'nock';
 import { MemoryRouter, useLocation, useNavigate, useNavigationType } from 'react-router';
 import { type Mock, type MockInstance, vi } from 'vitest';
 import { dashboardLink } from 'calypso/dashboard/utils/link';
+import { isImportConfirmed } from 'calypso/landing/stepper/declarative-flow/flows/static-site-import-flow/helpers';
 import { useFlowNavigation } from 'calypso/landing/stepper/declarative-flow/internals/hooks/use-flow-navigation';
 import { useStepNavigationWithTracking } from 'calypso/landing/stepper/declarative-flow/internals/hooks/use-step-navigation-with-tracking';
 import { useFlowState } from 'calypso/landing/stepper/declarative-flow/internals/state-manager/store';
@@ -154,6 +155,7 @@ describe( 'Site Migration Flow', () => {
 				await vi.importActual< typeof import( '@tanstack/react-query' ) >( '@tanstack/react-query' )
 			).useQueryClient
 		);
+		window.sessionStorage.clear();
 		// These cases cover the flag-off path for non-WordPress sources. The hand-off to the
 		// static-site import flow has its own cases below and enables the flag itself.
 		config.disable( 'migration/non-wordpress-source' );
@@ -379,7 +381,7 @@ describe( 'Site Migration Flow', () => {
 			const query = new URLSearchParams( result.current.location.search );
 			expect( query.get( 'siteSlug' ) ).toBe( 'destination.example.com' );
 			expect( query.get( 'siteId' ) ).toBe( '456' );
-			expect( query.get( 'platform' ) ).toBe( 'unknown' );
+			expect( query.get( 'platform' ) ).toBe( '' );
 			for ( const key of [ 'from', 'manualPlatform', 'host', 'isWpcom', 'action', 'start' ] ) {
 				expect( query.get( key ) ).toBe( '' );
 			}
@@ -435,7 +437,7 @@ describe( 'Site Migration Flow', () => {
 				act( () => result.current.navigation.submit( { action: 'skip_platform_identification' } ) );
 				expect( result.current.location.pathname ).toBe( '/site-migration/importList' );
 				const query = new URLSearchParams( result.current.location.search );
-				expect( query.get( 'platform' ) ).toBe( 'unknown' );
+				expect( query.get( 'platform' ) ).toBe( '' );
 				for ( const key of [ 'from', 'host', 'isWpcom', 'action' ] ) {
 					expect( query.get( key ) ).toBe( '' );
 				}
@@ -599,6 +601,34 @@ describe( 'Site Migration Flow', () => {
 			expect( result.current.navigationType ).toBe( 'REPLACE' );
 		} );
 
+		it( 'sends Back on a directly opened confirmation to address entry, not the page before', () => {
+			vi.spyOn( window.history, 'length', 'get' ).mockReturnValue( 2 );
+			const search = '?from=https%3A%2F%2Fwordpress.org%2F&platform=wordpress&start=true';
+			window.location.search = search;
+			const { result } = renderNavigation( [
+				`/setup/site-migration/site-migration-check${ search }`,
+			] );
+			act( () => result.current.navigation.goBack?.() );
+			expect( result.current.location.pathname ).toBe( '/site-migration/site-migration-identify' );
+			expect( result.current.navigationType ).toBe( 'REPLACE' );
+		} );
+
+		it( 'goes back through history from a confirmation identify led to', () => {
+			vi.spyOn( window.history, 'length', 'get' ).mockReturnValue( 3 );
+			const search = '?from=https%3A%2F%2Fwordpress.org%2F&platform=wordpress&start=true';
+			window.location.search = search;
+			const { result } = renderNavigation(
+				[
+					`/setup/site-migration/site-migration-identify${ search }`,
+					`/setup/site-migration/site-migration-check${ search }`,
+				],
+				1
+			);
+			act( () => result.current.navigation.goBack?.() );
+			expect( result.current.location.pathname ).toBe( '/site-migration/site-migration-identify' );
+			expect( result.current.navigationType ).toBe( 'POP' );
+		} );
+
 		it( 'replaces a direct result entry with address entry when there is no history', () => {
 			vi.spyOn( window.history, 'length', 'get' ).mockReturnValue( 1 );
 			const search = '?from=https%3A%2F%2Fwordpress.org%2F&platform=wordpress&sessionId=abc';
@@ -656,7 +686,7 @@ describe( 'Site Migration Flow', () => {
 				replaceState = vi.spyOn( window.history, 'replaceState' ).mockImplementation( () => {} );
 			} );
 
-			it( 'rewrites WordPress sources to the site checks in place', () => {
+			it( 'rewrites WordPress sources to identify in place, keeping the query', () => {
 				Object.assign( window.location, {
 					pathname: '/setup/site-migration/sitePicker',
 					search: landingPageSearch,
@@ -863,7 +893,7 @@ describe( 'Site Migration Flow', () => {
 					for ( const [ key, value ] of Object.entries( retained ) ) {
 						expect( query.get( key ) ).toBe( value );
 					}
-					expect( query.get( 'platform' ) ).toBe( 'unknown' );
+					expect( query.get( 'platform' ) ).toBe( '' );
 					expect( query.get( 'manualPlatform' ) ).toBe( 'wordpress' );
 					for ( const key of Object.keys( stale ).filter( ( key ) => key !== 'platform' ) ) {
 						expect( query.get( key ) ).toBe( '' );
@@ -914,10 +944,7 @@ describe( 'Site Migration Flow', () => {
 						'https://example.com'
 					);
 					let expectedPath = '/site-migration/sitePicker';
-					if ( staticSiteImport ) {
-						expectedPath = '/setup/static-site-import/plans';
-					}
-					if ( platform === 'wordpress' ) {
+					if ( staticSiteImport || platform === 'wordpress' ) {
 						expectedPath = '/site-migration/site-migration-check';
 					}
 					expect( destination.pathname ).toBe( expectedPath );
@@ -1556,15 +1583,38 @@ describe( 'Site Migration Flow', () => {
 					);
 				} );
 
-				it( 'hands a non-WordPress source to the static-site import flow', () => {
+				it.each( [ 'wix', 'squarespace', 'medium', 'substack' ] )(
+					'confirms an importable %s source first',
+					async ( platform ) => {
+						const destination = runNavigation( {
+							from: STEPS.SITE_MIGRATION_IDENTIFY,
+							dependencies: {
+								action: 'continue',
+								platform,
+								from: 'https://site-to-be-migrated.com',
+								staticSiteImportable: true,
+							},
+						} );
+
+						await waitFor( () => {
+							expect( destination ).toMatchDestination( {
+								step: STEPS.SITE_MIGRATION_CHECK,
+								query: { from: 'https://site-to-be-migrated.com', platform },
+							} );
+						} );
+						expect( window.location.assign ).not.toHaveBeenCalled();
+					}
+				);
+
+				it( 'hands a confirmed static source to the static-site import flow', () => {
 					runNavigation( {
-						from: STEPS.SITE_MIGRATION_IDENTIFY,
+						from: STEPS.SITE_MIGRATION_CHECK,
 						dependencies: {
 							action: 'continue',
 							platform: 'wix',
-							staticSiteImportable: true,
 							from: 'https://site-to-be-migrated.com',
 						},
+						query: { from: 'https://site-to-be-migrated.com', platform: 'wix' },
 					} );
 
 					expect( window.location.assign ).toMatchURL( {
@@ -1577,13 +1627,13 @@ describe( 'Site Migration Flow', () => {
 					vi.mocked( isUserLoggedIn ).mockReturnValue( false );
 					vi.mocked( useLocale ).mockReturnValue( 'es' );
 					runNavigation( {
-						from: STEPS.SITE_MIGRATION_IDENTIFY,
+						from: STEPS.SITE_MIGRATION_CHECK,
 						dependencies: {
 							action: 'continue',
 							platform: 'wix',
-							staticSiteImportable: true,
 							from: 'https://source.example.com',
 						},
+						query: { from: 'https://source.example.com', platform: 'wix' },
 					} );
 					expect( window.location.assign ).toMatchURL( {
 						path: '/setup/static-site-import/plans/es',
@@ -1593,14 +1643,19 @@ describe( 'Site Migration Flow', () => {
 
 				it( 'carries the destination site along', () => {
 					runNavigation( {
-						from: STEPS.SITE_MIGRATION_IDENTIFY,
+						from: STEPS.SITE_MIGRATION_CHECK,
 						dependencies: {
 							action: 'continue',
 							platform: 'wix',
-							staticSiteImportable: true,
 							from: 'https://site-to-be-migrated.com',
 						},
-						query: { siteId: 123, siteSlug: 'example.wordpress.com' },
+						query: {
+							from: 'https://site-to-be-migrated.com',
+							platform: 'wix',
+							siteId: 123,
+							siteSlug: 'example.wordpress.com',
+							importSessionId: 'abc123',
+						},
 					} );
 
 					expect( window.location.assign ).toMatchURL( {
@@ -1610,29 +1665,129 @@ describe( 'Site Migration Flow', () => {
 							platform: 'wix',
 							siteId: '123',
 							siteSlug: 'example.wordpress.com',
+							importSessionId: 'abc123',
 						},
+					} );
+					expect(
+						isImportConfirmed(
+							new URLSearchParams( { from: 'https://site-to-be-migrated.com', siteId: '123' } )
+						)
+					).toBe( true );
+				} );
+
+				it( 'confirms no import without a destination', () => {
+					runNavigation( {
+						from: STEPS.SITE_MIGRATION_CHECK,
+						dependencies: {
+							action: 'continue',
+							platform: 'wix',
+							from: 'https://site-to-be-migrated.com',
+						},
+						query: { from: 'https://site-to-be-migrated.com', platform: 'wix' },
+					} );
+					expect( window.sessionStorage.length ).toBe( 0 );
+				} );
+
+				it( 'routes a source a link handed over to the confirmation', async () => {
+					const destination = runNavigation( {
+						from: STEPS.SITE_MIGRATION_IDENTIFY,
+						dependencies: {
+							action: 'continue',
+							identifiedBy: 'link',
+							platform: 'wix',
+							from: 'https://site-to-be-migrated.com/',
+							staticSiteImportable: true,
+						},
+						query: { from: 'https://site-to-be-migrated.com/' },
+					} );
+
+					await waitFor( () => {
+						expect( destination ).toMatchDestination( {
+							step: STEPS.SITE_MIGRATION_CHECK,
+							query: { from: 'https://site-to-be-migrated.com/', platform: 'wix' },
+						} );
 					} );
 				} );
 
-				it.each( [ 'squarespace', 'medium', 'substack' ] )(
-					'sends importable %s sources to static site import plans',
-					( platform ) => {
-						runNavigation( {
-							from: STEPS.SITE_MIGRATION_IDENTIFY,
-							dependencies: {
-								action: 'continue',
-								platform,
-								from: 'https://site-to-be-migrated.com',
-								staticSiteImportable: true,
-							},
-						} );
+				it.each( [
+					[
+						'a WordPress source',
+						{ platform: 'wordpress' },
+						{ platform: 'wordpress', isWpcom: 'false' },
+					],
+					[
+						'a WordPress.com source',
+						{ platform: 'wordpress', isWpcom: true },
+						{ isWpcom: 'true' },
+					],
+				] )( 'routes %s a link handed over to the confirmation', async ( _, found, query ) => {
+					const destination = runNavigation( {
+						from: STEPS.SITE_MIGRATION_IDENTIFY,
+						dependencies: {
+							action: 'continue',
+							identifiedBy: 'link',
+							from: 'https://site-to-be-migrated.com/',
+							host: 'bluehost',
+							...found,
+						},
+						query: { from: 'https://site-to-be-migrated.com/' },
+					} );
 
-						expect( window.location.assign ).toMatchURL( {
-							path: '/setup/static-site-import/plans',
-							query: { from: 'https://site-to-be-migrated.com', platform },
+					await waitFor( () => {
+						expect( destination ).toMatchDestination( {
+							step: STEPS.SITE_MIGRATION_CHECK,
+							query: { from: 'https://site-to-be-migrated.com/', host: 'bluehost', ...query },
 						} );
-					}
-				);
+					} );
+				} );
+
+				it( 'keeps the address step behind a handed-over source, so Back returns to it', () => {
+					runNavigation( {
+						from: STEPS.SITE_MIGRATION_IDENTIFY,
+						dependencies: {
+							action: 'continue',
+							identifiedBy: 'link',
+							platform: 'medium',
+							from: 'https://site-to-be-migrated.com',
+						},
+						query: {
+							from: 'https://site-to-be-migrated.com',
+							siteId: 123,
+							siteSlug: 'example.wordpress.com',
+						},
+					} );
+
+					expect( window.location.assign ).toMatchURL( {
+						path: '/setup/site-setup/importerMedium',
+						query: { from: 'https://site-to-be-migrated.com' },
+					} );
+					expect( window.location.replace ).not.toHaveBeenCalled();
+				} );
+
+				it( 'sends an address without a platform to the address step to look up', async () => {
+					const state = vi.mocked( useFlowState )();
+					const setQueryData = vi.spyOn( QueryClient.prototype, 'setQueryData' );
+					const destination = runNavigation( {
+						from: STEPS.SITE_MIGRATION_CHECK,
+						dependencies: { action: 'identify', from: 'https://site-to-be-migrated.com/' },
+						query: { from: 'https://site-to-be-migrated.com/' },
+					} );
+
+					await waitFor( () => {
+						expect( destination ).toMatchDestination( {
+							step: STEPS.SITE_MIGRATION_IDENTIFY,
+							query: { from: 'https://site-to-be-migrated.com/', start: 'true' },
+						} );
+					} );
+					// Identify checks the address again on arrival, even after an earlier arrival check.
+					const arrivalWrite = setQueryData.mock.calls.find(
+						( [ key ] ) => key === state.queryKey
+					);
+					const updater = arrivalWrite?.[ 1 ] as ( previous: object ) => object;
+					expect( updater( { migrationArrivalChecked: true } ) ).toEqual( {
+						migrationArrivalChecked: false,
+					} );
+				} );
 
 				it.each( [
 					[ 'wix', 'importerWix' ],
@@ -3046,7 +3201,7 @@ describe( 'freshQuery', () => {
 	it( 'blanks the flow’s own params', () => {
 		expect( freshQuery() ).toEqual( {
 			from: '',
-			platform: 'unknown',
+			platform: '',
 			manualPlatform: '',
 			host: '',
 			isWpcom: '',
@@ -3058,7 +3213,7 @@ describe( 'freshQuery', () => {
 	it( 'keeps the params it is given', () => {
 		expect( freshQuery( { from: 'https://example.com', manualPlatform: 'wordpress' } ) ).toEqual( {
 			from: 'https://example.com',
-			platform: 'unknown',
+			platform: '',
 			manualPlatform: 'wordpress',
 			host: '',
 			isWpcom: '',

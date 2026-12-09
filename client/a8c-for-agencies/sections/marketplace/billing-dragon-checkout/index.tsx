@@ -100,7 +100,6 @@ function BillingDragonCheckoutContent( {
 		cartKey,
 		productAliasFromUrl: planSlug,
 		purchaseId: null,
-		siteSlug,
 		sitelessCheckoutType: 'a4a',
 	} );
 

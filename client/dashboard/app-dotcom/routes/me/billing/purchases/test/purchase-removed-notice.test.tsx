@@ -67,6 +67,7 @@ function mockRequests( purchases: Partial< Purchase >[] = [], purchasesDelay = 0
 		.reply( 200, purchases );
 	nock( API ).get( '/rest/v1.2/upgrades' ).query( { type: 'transferred' } ).reply( 200, [] );
 	nock( API ).get( '/rest/v1.2/me/sites' ).query( true ).reply( 200, { sites: [] } );
+	nock( API ).get( '/rest/v1.2/me/payment-methods' ).query( true ).reply( 200, [] );
 	nock( API )
 		.get( '/rest/v1.1/me/preferences' )
 		.query( true )

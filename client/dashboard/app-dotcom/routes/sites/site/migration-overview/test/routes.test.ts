@@ -3,7 +3,7 @@
  */
 import { screen, waitFor } from '@testing-library/react';
 import {
-	mockMediaStorage,
+	mockSiteOverview,
 	mockPreferences,
 	mockSite,
 	renderRoute,
@@ -33,7 +33,7 @@ describe( '/sites/$siteSlug/migration-overview', () => {
 	} );
 
 	test( 'redirects to /sites/$siteSlug when the site isn’t being migrated', async () => {
-		mockMediaStorage();
+		mockSiteOverview();
 		mockSite();
 
 		const { router } = renderRoute( `/sites/${ testSite.slug }/migration-overview` );

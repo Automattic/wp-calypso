@@ -7,7 +7,6 @@ import { Text } from '../../../components/text';
 import TimeSince from '../../../components/time-since';
 import { getSiteDisplayName } from '../../../utils/site-name';
 import { getSitePlanDisplayName } from '../../../utils/site-plan';
-import { getSiteProviderName, DEFAULT_PROVIDER_NAME } from '../../../utils/site-provider';
 import { getSiteBlockingStatus } from '../../../utils/site-status';
 import { isSelfHostedJetpackConnected } from '../../../utils/site-types';
 import { getSiteDisplayUrl } from '../../../utils/site-url';
@@ -23,6 +22,7 @@ import {
 	Uptime,
 	Visibility,
 } from '../../site-fields';
+import { getSiteProviderName, DEFAULT_PROVIDER_NAME } from '../../utils/provider';
 import { getSiteVisibility, getVisibilityLabels } from '../../visibility/utils';
 import { getFormattedWordPressVersion } from '../../wordpress-version/utils';
 import type { Site } from '@automattic/api-core';

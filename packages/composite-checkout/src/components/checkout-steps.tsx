@@ -85,6 +85,13 @@ const CheckoutStepGroupContext = createContext< CheckoutStepGroupStore >( {
 	subscription: new SubscriptionManager(),
 } );
 
+/**
+ * When true, the last step stays open beside the active step, no step shows its
+ * own "Continue" button, and the submit button validates the active step before
+ * submitting. The steps read as one page.
+ */
+const CheckoutStepGroupOnePageContext = createContext( false );
+
 export function createCheckoutStepGroupStore(): CheckoutStepGroupStore {
 	const state = createCheckoutStepGroupState();
 	const subscription = new SubscriptionManager();
@@ -426,6 +433,7 @@ export const CheckoutStepGroupInner = ( {
 	const { state, actions } = useContext( CheckoutStepGroupContext );
 	const { activeStepNumber, stepCompleteStatus } = state;
 	const { setTotalSteps } = actions;
+	const isOnePage = useContext( CheckoutStepGroupOnePageContext );
 
 	setTotalSteps( totalSteps );
 
@@ -447,7 +455,9 @@ export const CheckoutStepGroupInner = ( {
 				if ( isElementAStep( child ) ) {
 					stepNumber = nextStepNumber || 0;
 					nextStepNumber = stepNumber === totalSteps ? 0 : stepNumber + 1;
-					const isStepActive = areStepsActive && activeStepNumber === stepNumber;
+					const isStepActive =
+						areStepsActive &&
+						( activeStepNumber === stepNumber || ( isOnePage && stepNumber === totalSteps ) );
 					const isStepComplete = !! stepCompleteStatus[ stepNumber ];
 					return (
 						<CheckoutSingleStepDataContext.Provider
@@ -606,6 +616,7 @@ export const CheckoutStep = ( {
 		CheckoutSingleStepDataContext
 	);
 	const { formStatus, setFormValidating, setFormReady } = useFormStatus();
+	const isOnePage = useContext( CheckoutStepGroupOnePageContext );
 	const makeStepActive = useMakeStepActive();
 	const setThisStepCompleteStatus = ( newStatus: boolean ) =>
 		setStepCompleteStatus( { [ stepNumber ]: newStatus } );
@@ -657,7 +668,9 @@ export const CheckoutStep = ( {
 			titleContent={ titleContent }
 			goToThisStep={ areStepsActive ? goToThisStep : undefined }
 			goToNextStep={
-				nextStepNumber && nextStepNumber > 0 ? getStepCompleteCallback( stepNumber ) : undefined
+				! isOnePage && nextStepNumber && nextStepNumber > 0
+					? getStepCompleteCallback( stepNumber )
+					: undefined
 			}
 			activeStepContent={
 				<>
@@ -749,7 +762,8 @@ function CheckoutStepArea( {
 	const { state, actions } = useContext( CheckoutStepGroupContext );
 	const { activeStepNumber, totalSteps } = state;
 	const { setHasUserInteractedWithSteps } = actions;
-	const isThereAnotherNumberedStep = activeStepNumber < totalSteps;
+	const isOnePage = useContext( CheckoutStepGroupOnePageContext );
+	const isThereAnotherNumberedStep = ! isOnePage && activeStepNumber < totalSteps;
 
 	// Native (not React) listeners on purpose: a submit button rendered into this
 	// group but portaled elsewhere in the DOM would still bubble its React events
@@ -822,7 +836,8 @@ export function CheckoutFormSubmit( {
 	} = state;
 	const { getStepCompleteCallback, setStepCompleteStatus, makeStepActive } = actions;
 	const { formStatus } = useFormStatus();
-	const isThereAnotherNumberedStep = activeStepNumber < totalSteps;
+	const isOnePage = useContext( CheckoutStepGroupOnePageContext );
+	const isThereAnotherNumberedStep = ! isOnePage && activeStepNumber < totalSteps;
 	const areAllStepsComplete = Object.values( stepCompleteStatus ).every(
 		( isComplete ) => isComplete === true
 	);
@@ -1525,8 +1540,14 @@ export function CheckoutStepGroup( {
 	scrollToStepOnForwardNavigation,
 	loadingContent,
 	loadingHeader,
+	isOnePage = false,
 }: PropsWithChildren< {
 	areStepsActive?: boolean;
+	/**
+	 * Keeps the last step open beside the active one and removes every
+	 * "Continue" button, so the submit button completes the form.
+	 */
+	isOnePage?: boolean;
 	stepAreaHeader?: ReactNode;
 	store?: CheckoutStepGroupStore;
 	onStepChanged?: StepChangedCallback;
@@ -1543,12 +1564,14 @@ export function CheckoutStepGroup( {
 			onStepChanged={ onStepChanged }
 			scrollToStepOnForwardNavigation={ scrollToStepOnForwardNavigation }
 		>
-			{ stepAreaHeader }
-			<CheckoutStepArea>
-				<CheckoutStepGroupInner areStepsActive={ areStepsActive }>
-					{ children }
-				</CheckoutStepGroupInner>
-			</CheckoutStepArea>
+			<CheckoutStepGroupOnePageContext.Provider value={ isOnePage }>
+				{ stepAreaHeader }
+				<CheckoutStepArea>
+					<CheckoutStepGroupInner areStepsActive={ areStepsActive }>
+						{ children }
+					</CheckoutStepGroupInner>
+				</CheckoutStepArea>
+			</CheckoutStepGroupOnePageContext.Provider>
 		</CheckoutStepGroupWrapper>
 	);
 }

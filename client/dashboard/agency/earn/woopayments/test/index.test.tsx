@@ -21,6 +21,11 @@ function mockAgency() {
 		.query( true )
 		.reply( 200, [ { id: AGENCY_ID, approval_status: 'approved' } ] )
 		.persist();
+	nock( API )
+		.get( '/wpcom/v2/jetpack-agency/sites' )
+		.query( true )
+		.reply( 200, { sites: [], total: 0 } )
+		.persist();
 }
 
 function mockLicenses( items: unknown[] = [] ) {

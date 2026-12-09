@@ -2,10 +2,10 @@
  * @vitest-environment jsdom
  */
 import { screen, waitFor } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
 import nock from 'nock';
 import { MemoryRouter } from 'react-router';
 import { vi } from 'vitest';
+import { markImportConfirmed } from 'calypso/landing/stepper/declarative-flow/flows/static-site-import-flow/helpers';
 import { startWowFunnelSite } from 'calypso/landing/stepper/utils/wow-funnel-site';
 import { recordSignupComplete } from 'calypso/lib/analytics/signup';
 import {
@@ -80,54 +80,45 @@ describe( 'StaticSiteImportReading', () => {
 	it.each( [
 		'from=busybearscleaning.com',
 		'from=busybearscleaning.com&newSite=1',
-		'importSessionId=abc123',
+		'from=busybearscleaning.com&importSessionId=abc123',
+	] )( 'starts an import this tab confirmed for the destination (%s)', async ( query ) => {
+		const createSession = mockApi()
+			.post( '/wpcom/v2/static-site-import-session' )
+			.query( true )
+			.reply( 200, sessionResponse );
+		markImportConfirmed( { from: 'busybearscleaning.com', siteId: 123 } );
+		const submit = render( query, { afterCheckout: false } );
+
+		await waitFor( () => expect( submit ).toHaveBeenCalledWith( continueWithSession ) );
+		expect( createSession.isDone() ).toBe( ! query.includes( 'importSessionId' ) );
+		expect( recordSignupComplete ).not.toHaveBeenCalled();
+		// A reload has to confirm again.
+		expect( window.sessionStorage.getItem( 'static-site-import-confirmed' ) ).toBeNull();
+	} );
+
+	it.each( [
+		[ 'unconfirmed', () => {} ],
+		[
+			'confirmed for another destination',
+			() => markImportConfirmed( { from: 'busybearscleaning.com', siteId: 7 } ),
+		],
 	] )(
-		'waits for confirmation on a destination the user did not just buy for (%s)',
-		async ( query ) => {
+		'asks for the confirmation before importing into an existing site, %s',
+		async ( _, setUp ) => {
 			const createSession = mockApi()
 				.post( '/wpcom/v2/static-site-import-session' )
 				.query( true )
 				.reply( 200, sessionResponse );
-			const submit = render( query, { afterCheckout: false } );
+			setUp();
+			const submit = render( 'from=busybearscleaning.com&importSessionId=abc123', {
+				afterCheckout: false,
+			} );
 
-			expect(
-				screen.getByRole( 'heading', { name: 'Import into destination.example.com?' } )
-			).toBeVisible();
-			expect( submit ).not.toHaveBeenCalled();
-
-			await userEvent.click( screen.getByRole( 'button', { name: 'Import into this site' } ) );
-
-			await waitFor( () => expect( submit ).toHaveBeenCalledWith( continueWithSession ) );
-			expect( createSession.isDone() ).toBe( ! query.includes( 'importSessionId' ) );
-			expect( recordSignupComplete ).not.toHaveBeenCalled();
+			await waitFor( () => expect( submit ).toHaveBeenCalledWith( { action: 'confirm' } ) );
+			expect( submit ).toHaveBeenCalledTimes( 1 );
+			expect( createSession.isDone() ).toBe( false );
 		}
 	);
-
-	it( 'shows what the import does to each site and offers the other importers', async () => {
-		const submit = render( 'from=busybearscleaning.com', { afterCheckout: false } );
-
-		expect( screen.getByRole( 'link', { name: /busybearscleaning\.com/ } ) ).toHaveAttribute(
-			'href',
-			'https://busybearscleaning.com'
-		);
-		expect( screen.getByRole( 'link', { name: /destination\.example\.com/ } ) ).toHaveAttribute(
-			'href',
-			'https://destination.example.com'
-		);
-		expect( screen.getByText( 'All of the content on this site will be replaced.' ) ).toBeVisible();
-
-		await userEvent.click( screen.getByRole( 'button', { name: 'Use a different importer' } ) );
-
-		expect( submit ).toHaveBeenCalledWith( { action: 'choose_importer' } );
-	} );
-
-	it( 'does not treat a checkout from another flow as this one', () => {
-		setSignupCompleteFlowName( 'onboarding' );
-		const submit = render( 'from=busybearscleaning.com&newSite=1', { afterCheckout: false } );
-
-		expect( screen.getByRole( 'button', { name: 'Import into this site' } ) ).toBeVisible();
-		expect( submit ).not.toHaveBeenCalled();
-	} );
 
 	it( 'starts a session for the HTTPS source URL after checkout for an existing site', async () => {
 		let postedBody: Record< string, unknown > = {};
@@ -196,9 +187,10 @@ describe( 'StaticSiteImportReading', () => {
 
 		const submit = render( 'newSite=1&importSessionId=abc123' );
 		await waitFor( () => expect( submit ).toHaveBeenCalledWith( continueWithSession ) );
-		render( 'newSite=1&importSessionId=abc123', { afterCheckout: false } );
+		const reloadSubmit = render( 'newSite=1&importSessionId=abc123', { afterCheckout: false } );
 
-		expect( screen.getByRole( 'button', { name: 'Import into this site' } ) ).toBeVisible();
+		// The checkout return is spent, so a reload asks for the confirmation.
+		await waitFor( () => expect( reloadSubmit ).toHaveBeenCalledWith( { action: 'confirm' } ) );
 		expect( recordSignupComplete ).toHaveBeenCalledTimes( 1 );
 	} );
 

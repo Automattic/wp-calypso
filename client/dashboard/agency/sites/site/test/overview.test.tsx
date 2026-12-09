@@ -31,7 +31,9 @@ vi.mock( '../../../../app/router/agency', async () => ( {
 } ) );
 
 function renderOverview( { role, manageOptions }: { role: string; manageOptions: boolean } ) {
-	const queryClient = new QueryClient( { defaultOptions: { queries: { retry: false } } } );
+	const queryClient = new QueryClient( {
+		defaultOptions: { queries: { retry: false, staleTime: Infinity } },
+	} );
 	queryClient.setQueryData( siteBySlugQuery( SITE_SLUG ).queryKey, {
 		ID: 1,
 		slug: SITE_SLUG,
@@ -58,9 +60,25 @@ describe( '<AgencySiteOverview>', () => {
 	} );
 
 	test( 'shows the site to the agency owner', async () => {
-		nock( API )
+		const api = nock( API ).persist();
+		api
 			.get( '/rest/v1.1/sites/1/media-storage' )
 			.reply( 200, { max_storage_bytes: 1000, storage_used_bytes: 100 } );
+		api
+			.get( '/rest/v1.4/sites/1/plans' )
+			.query( true )
+			.reply( 200, {
+				plans: { 1: { current_plan: true, original_price: { amount: 0 }, cost_overrides: [] } },
+			} );
+		api.get( '/rest/v1.2/upgrades' ).query( { site: 1 } ).reply( 200, [] );
+		api
+			.get( '/wpcom/v2/agency/blog/1' )
+			.query( true )
+			.reply( 404, { code: 'not_found', message: 'The site has no agency.' } );
+		api
+			.get( '/wpcom/v2/sites/1/activity' )
+			.query( true )
+			.reply( 200, { current: { orderedItems: [] } } );
 		renderOverview( { role: 'a4a_administrator', manageOptions: false } );
 
 		expect( await screen.findByRole( 'heading', { level: 1 } ) ).toBeVisible();

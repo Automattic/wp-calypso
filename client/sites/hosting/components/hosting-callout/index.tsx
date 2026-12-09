@@ -11,7 +11,7 @@ import HostingFeatureList from 'calypso/dashboard/sites/hosting-features/compone
 import {
 	isAtomicTransferInProgress,
 	isAtomicTransferredSite,
-} from 'calypso/dashboard/utils/site-atomic-transfers';
+} from 'calypso/dashboard/sites/utils/atomic-transfers';
 import { useDispatch } from 'calypso/state';
 import { recordTracksEvent } from 'calypso/state/analytics/actions';
 import { requestSite } from 'calypso/state/sites/actions';

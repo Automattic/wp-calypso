@@ -33,6 +33,7 @@ import {
 	licensingThankYouAutoActivationCompleted,
 	jetpackCheckoutThankYou,
 	giftThankYou,
+	wpcomGiftThankYou,
 	redirectJetpackLegacyPlans,
 	redirectMyJetpack,
 	redirectToSupportSession,
@@ -336,6 +337,17 @@ export default function () {
 		refreshUserSession, // Load user session into state in userless checkout
 		redirectLoggedOut,
 		checkoutPending,
+		makeLayout,
+		clientRender
+	);
+
+	// Before the `:site` route, which would read `wpcom-gift` as a site.
+	page(
+		'/checkout/thank-you/wpcom-gift/:receiptId?',
+		refreshUserSession, // Load user session into state in userless checkout
+		redirectLoggedOut,
+		noSite,
+		wpcomGiftThankYou,
 		makeLayout,
 		clientRender
 	);

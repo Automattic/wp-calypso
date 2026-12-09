@@ -9,8 +9,8 @@ import { __ } from '@wordpress/i18n';
 import { useMemo } from 'react';
 import { usePersistentView } from '../../../../app/hooks/use-persistent-view';
 import { DataViews, DataViewsCard } from '../../../../components/dataviews';
-import { buildTimeRangeForActivityLog } from '../../../../utils/site-activity-log';
 import { getFields } from '../../dataviews/fields';
+import { buildTimeRangeForActivityLog } from '../../utils';
 import type { ActivityLogEntry } from '@automattic/api-core';
 import type { View } from '@wordpress/dataviews';
 

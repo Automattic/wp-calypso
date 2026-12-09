@@ -30,6 +30,10 @@ beforeEach( () => {
 		.get( `/rest/v1.1/sites/${ site.slug }` )
 		.query( true )
 		.reply( 200, site );
+	nock( 'https://public-api.wordpress.com' )
+		.get( '/rest/v1.2/all-domains' )
+		.query( true )
+		.reply( 200, { domains: [] } );
 } );
 afterEach( () => mockCandidate.mockReturnValue( null ) );
 

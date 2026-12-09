@@ -12,6 +12,7 @@ describe( '/domains/$domainName/dns', () => {
 		mockPreferences();
 		mockDomain();
 		nock( 'https://public-api.wordpress.com' )
+			.persist()
 			.get( '/rest/v1.1/domains/example.com/dns' )
 			.query( true )
 			.reply( 200, { records: [] } );

@@ -10,6 +10,7 @@ import {
 } from '@tanstack/react-router';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import nock from 'nock';
 import { vi, type Mock } from 'vitest';
 import { AnalyticsProvider } from '../../../../app/analytics';
 import { AuthContext } from '../../../../app/auth';
@@ -88,6 +89,12 @@ function setNarrowScreen( isNarrow: boolean ) {
 const recordTracksEvent = vi.fn();
 
 async function renderRouter( history: RouterHistory ) {
+	nock( 'https://public-api.wordpress.com' )
+		.persist()
+		.get( '/rest/v1.2/me/sites' )
+		.query( true )
+		.reply( 200, { sites: [] } );
+
 	const router = createRouter( {
 		routeTree: rootRoute.addChildren( createNotificationsRoutes() ),
 		history,

@@ -196,6 +196,22 @@ beforeEach( () => {
 		},
 	} );
 	mockClipboard();
+	nock( 'https://public-api.wordpress.com' )
+		.persist()
+		.get( '/rest/v1.2/read/teams' )
+		.query( true )
+		.reply( 200, { number: 0, teams: [] } );
+	for ( const activeSite of [ site, simpleSite, jetpackSite ] ) {
+		nock( 'https://public-api.wordpress.com' )
+			.persist()
+			.get( `/rest/v1.1/sites/${ activeSite.slug }` )
+			.query( true )
+			.reply( 200, activeSite );
+	}
+	nock( 'https://public-api.wordpress.com' )
+		.get( `/rest/v1.1/jetpack-blogs/${ site.ID }/rest-api/` )
+		.query( ( query ) => query.path === '/wp-abilities/v1/abilities' )
+		.reply( 200, { data: [] } );
 } );
 
 describe( 'getAgentEmailAddress', () => {

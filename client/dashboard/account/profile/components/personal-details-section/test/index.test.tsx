@@ -10,7 +10,7 @@ import { store as noticesStore } from '@wordpress/notices';
 import nock from 'nock';
 import { vi } from 'vitest';
 import Snackbars from '../../../../../app/snackbars';
-import { render } from '../../../../../test-utils';
+import { render as testUtilsRender } from '../../../../../test-utils';
 import PersonalDetailsSection from '../index';
 import type { User, UserSettings } from '@automattic/api-core';
 
@@ -62,7 +62,8 @@ function mockIsAutomattician( isAutomattician: boolean ) {
 function mockReminderPreferences() {
 	return nock( 'https://public-api.wordpress.com' )
 		.get( '/rest/v1.1/me/preferences' )
-		.reply( 200, { calypso_preferences: { 'account-email-recovery-snoozed-until': 0 } } );
+		.reply( 200, { calypso_preferences: { 'account-email-recovery-snoozed-until': 0 } } )
+		.persist();
 }
 
 function mockAccountRecovery( {
@@ -77,6 +78,13 @@ function mockAccountRecovery( {
 			phone,
 			phone_validated: false,
 		} );
+}
+
+// nock uses the first mock that matches, so a test can mock the account recovery itself.
+function render( ...args: Parameters< typeof testUtilsRender > ) {
+	mockReminderPreferences();
+	mockAccountRecovery().persist();
+	return testUtilsRender( ...args );
 }
 
 describe( '<PersonalDetailsSection>', () => {
@@ -554,7 +562,6 @@ describe( '<PersonalDetailsSection>', () => {
 		} );
 
 		test( 'warns when the account email uses a custom domain and no recovery method is set', async () => {
-			mockReminderPreferences();
 			mockUserSettings( {
 				...settings,
 				user_email: 'jane@mycustomdomain.com',
@@ -568,7 +575,6 @@ describe( '<PersonalDetailsSection>', () => {
 		} );
 
 		test( 'shows a CTA linking to the account recovery settings page', async () => {
-			mockReminderPreferences();
 			mockUserSettings( {
 				...settings,
 				user_email: 'jane@mycustomdomain.com',
@@ -584,7 +590,6 @@ describe( '<PersonalDetailsSection>', () => {
 		} );
 
 		test( 'warns when the backup email is unverified', async () => {
-			mockReminderPreferences();
 			mockUserSettings( {
 				...settings,
 				user_email: 'jane@mycustomdomain.com',
@@ -598,7 +603,6 @@ describe( '<PersonalDetailsSection>', () => {
 		} );
 
 		test( 'warns when the backup phone is unverified', async () => {
-			mockReminderPreferences();
 			mockUserSettings( {
 				...settings,
 				user_email: 'jane@mycustomdomain.com',
@@ -633,7 +637,6 @@ describe( '<PersonalDetailsSection>', () => {
 		} );
 
 		test( 'warns for a subdomain of a free email provider', async () => {
-			mockReminderPreferences();
 			mockUserSettings( {
 				...settings,
 				user_email: 'jane@mail.gmail.com',

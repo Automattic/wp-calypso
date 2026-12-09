@@ -29,7 +29,9 @@ const completeLaunchSiteTask = async ( task: Task, flow: string, context: TaskCo
 		// If user selected products during onboarding, update cart and redirect to checkout
 		if ( onboardingCartItems.length ) {
 			setProgressTitle( __( 'Directing to checkout' ) );
-			await replaceProductsInCart( siteSlug as string, onboardingCartItems );
+			await replaceProductsInCart( siteSlug as string, onboardingCartItems, {
+				cartKey: site.ID,
+			} );
 			goToCheckout( {
 				flowName: flow ?? '',
 				stepName: 'launchpad',

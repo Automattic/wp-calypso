@@ -131,7 +131,11 @@ export function PurchaseNotice( { purchase }: { purchase: Purchase } ) {
 		enabled: Boolean( purchase.site_slug ) && ! purchase.is_attached_to_holding_site,
 	} );
 	const isDomainWithoutSite = Boolean( site?.options?.is_domain_only && purchase.is_domain );
-	const renewableSitePurchases = sitePurchases?.filter( needsToRenewSoon );
+	// Site admins also get other users' purchases on the site, which checkout won't renew for them.
+	const renewableSitePurchases = sitePurchases?.filter(
+		( sitePurchase ) =>
+			String( sitePurchase.user_id ) === String( user.ID ) && needsToRenewSoon( sitePurchase )
+	);
 
 	const { data: isDismissedPersisted } = useSuspenseQuery(
 		userPreferenceQuery( `cancellation-offer-accepted-notice-dismissed-${ purchase.ID }` )

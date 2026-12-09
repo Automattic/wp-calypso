@@ -630,10 +630,12 @@ describe( 'launch-site flow', () => {
 
 			await submit( STEPS.PROCESSING.slug, launched ).result;
 
-			expect( addProductsToCart ).toHaveBeenCalledWith( 'example.wordpress.com', 'launch-site', [
-				{ ...domainItem, extra: { privacy: true } },
-				planItem,
-			] );
+			expect( addProductsToCart ).toHaveBeenCalledWith(
+				'example.wordpress.com',
+				'launch-site',
+				[ { ...domainItem, extra: { privacy: true } }, planItem ],
+				{ cartKey: undefined }
+			);
 
 			const url = new URL( replaced(), 'http://localhost/' );
 			expect( url.pathname ).toBe( '/checkout/example.wordpress.com' );
@@ -674,10 +676,12 @@ describe( 'launch-site flow', () => {
 
 			await submit( STEPS.PROCESSING.slug, launched ).result;
 
-			expect( addProductsToCart ).toHaveBeenCalledWith( 'example.wordpress.com', 'launch-site', [
-				planItem,
-				storageItem,
-			] );
+			expect( addProductsToCart ).toHaveBeenCalledWith(
+				'example.wordpress.com',
+				'launch-site',
+				[ planItem, storageItem ],
+				{ cartKey: undefined }
+			);
 		} );
 
 		it( 'tags every cart item with checkout_source, which checkout records on the purchase', async () => {
@@ -688,11 +692,16 @@ describe( 'launch-site flow', () => {
 
 			await submit( STEPS.PROCESSING.slug, launched ).result;
 
-			expect( addProductsToCart ).toHaveBeenCalledWith( 'example.wordpress.com', 'launch-site', [
-				{ ...domainItem, extra: { privacy: true, source: 'wpcom-mcp-preview-site' } },
-				{ ...planItem, extra: { source: 'wpcom-mcp-preview-site' } },
-				{ ...storageItem, extra: { feature_slug: 'storage', source: 'wpcom-mcp-preview-site' } },
-			] );
+			expect( addProductsToCart ).toHaveBeenCalledWith(
+				'example.wordpress.com',
+				'launch-site',
+				[
+					{ ...domainItem, extra: { privacy: true, source: 'wpcom-mcp-preview-site' } },
+					{ ...planItem, extra: { source: 'wpcom-mcp-preview-site' } },
+					{ ...storageItem, extra: { feature_slug: 'storage', source: 'wpcom-mcp-preview-site' } },
+				],
+				{ cartKey: undefined }
+			);
 		} );
 
 		it( 'keeps the chosen domain through a refresh, which only persists the single item', async () => {
@@ -700,9 +709,12 @@ describe( 'launch-site flow', () => {
 
 			await submit( STEPS.PROCESSING.slug, launched ).result;
 
-			expect( addProductsToCart ).toHaveBeenCalledWith( 'example.wordpress.com', 'launch-site', [
-				{ ...domainItem, extra: { privacy: true } },
-			] );
+			expect( addProductsToCart ).toHaveBeenCalledWith(
+				'example.wordpress.com',
+				'launch-site',
+				[ { ...domainItem, extra: { privacy: true } } ],
+				{ cartKey: undefined }
+			);
 		} );
 
 		it( 'still goes to checkout when the cart cannot be updated', async () => {
@@ -735,9 +747,12 @@ describe( 'launch-site flow', () => {
 
 			await submit( STEPS.PROCESSING.slug, launched ).result;
 
-			expect( addProductsToCart ).toHaveBeenCalledWith( 'example.wordpress.com', 'launch-site', [
-				{ ...domainItem, extra: { privacy: true } },
-			] );
+			expect( addProductsToCart ).toHaveBeenCalledWith(
+				'example.wordpress.com',
+				'launch-site',
+				[ { ...domainItem, extra: { privacy: true } } ],
+				{ cartKey: undefined }
+			);
 		} );
 
 		it( 'never lands on another host through a redirect_to that only looks like a path', async () => {
@@ -753,9 +768,12 @@ describe( 'launch-site flow', () => {
 
 			await submit( STEPS.PROCESSING.slug, launched ).result;
 
-			expect( addProductsToCart ).toHaveBeenCalledWith( 'example.wordpress.com', 'launch-site', [
-				transferItem,
-			] );
+			expect( addProductsToCart ).toHaveBeenCalledWith(
+				'example.wordpress.com',
+				'launch-site',
+				[ transferItem ],
+				{ cartKey: undefined }
+			);
 		} );
 
 		it( 'waits for the cart before going to checkout', async () => {
@@ -827,10 +845,12 @@ describe( 'launch-site flow', () => {
 
 				await submit( STEPS.PROCESSING.slug, launched ).result;
 
-				expect( addProductsToCart ).toHaveBeenCalledWith( 'example.wordpress.com', 'launch-site', [
-					mappingItem,
-					planItem,
-				] );
+				expect( addProductsToCart ).toHaveBeenCalledWith(
+					'example.wordpress.com',
+					'launch-site',
+					[ mappingItem, planItem ],
+					{ cartKey: 1 }
+				);
 				expect( checkoutParam( 'redirect_to' ) ).toBe( setupUrl );
 			} );
 

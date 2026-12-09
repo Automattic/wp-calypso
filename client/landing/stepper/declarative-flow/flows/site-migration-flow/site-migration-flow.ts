@@ -8,7 +8,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useDispatch } from '@wordpress/data';
 import { useI18n } from '@wordpress/react-i18n';
 import { useEffect, useRef } from 'react';
-import { useNavigate } from 'react-router';
+import { useLocation, useNavigate } from 'react-router';
 import { dashboardLink } from 'calypso/dashboard/utils/link';
 import { useFlowState } from 'calypso/landing/stepper/declarative-flow/internals/state-manager/store';
 import { STEPS } from 'calypso/landing/stepper/declarative-flow/internals/steps';
@@ -46,7 +46,7 @@ import {
 	isUserLoggedIn,
 } from 'calypso/state/current-user/selectors';
 import { withLocale } from '../../helpers/with-locale';
-import { canUseStaticSiteImport } from '../static-site-import-flow/helpers';
+import { canUseStaticSiteImport, markImportConfirmed } from '../static-site-import-flow/helpers';
 import * as paths from './paths';
 import type { FlowStateManifest } from '../../internals/state-manager/stepper-state-manifest';
 import type {
@@ -156,7 +156,7 @@ export function readFlowContext( query: URLSearchParams ) {
 
 type FlowQuery = {
 	from: string;
-	platform: ImporterPlatform;
+	platform: ImporterPlatform | '';
 	manualPlatform: 'wordpress' | '';
 	host: string;
 	isWpcom: '';
@@ -165,11 +165,12 @@ type FlowQuery = {
 };
 
 /**
- * Blanks the flow's own query params, which Stepper otherwise carries from step to step.
+ * Blanks the flow's own query params, which Stepper otherwise carries from step to step. A blank
+ * `platform` means nothing looked the source up yet; `unknown` is a lookup that couldn't name it.
  */
 export const freshQuery = ( query: Partial< FlowQuery > = {} ): FlowQuery => ( {
 	from: '',
-	platform: 'unknown',
+	platform: '',
 	manualPlatform: '',
 	host: '',
 	isWpcom: '',
@@ -300,6 +301,7 @@ const siteMigration: FlowV2< typeof initialize > = {
 	useStepNavigation( currentStep, navigate: NavigateV2< typeof BASE_STEPS > ) {
 		const { __ } = useI18n();
 		const navigateHistory = useNavigate();
+		const location = useLocation();
 		const { clearSiteSetupError, setSiteSetupError } = useDispatch( SITE_STORE );
 		const handoffStarted = useRef( false );
 		const handoffVersion = useRef( 0 );
@@ -532,6 +534,23 @@ const siteMigration: FlowV2< typeof initialize > = {
 				migrationSourceUrl: undefined,
 			} ) );
 
+		// Whether identify already checked a `start=true` link's address, so it doesn't again.
+		const setArrivalChecked = ( migrationArrivalChecked: boolean ) =>
+			queryClient.setQueryData< Partial< FlowStateManifest > >( queryKey, ( state ) => ( {
+				...state,
+				migrationArrivalChecked,
+			} ) );
+
+		// From the confirmation to the address form, which doesn't check the link's address again.
+		const returnToAddress = () => {
+			setArrivalChecked( true );
+			if ( isSiteAddress( flowContext.from || '', getSiteAddresses( siteSlug, site ) ) ) {
+				clearSavedSourceAddress();
+				return replace( paths.identifyPath( { from: '', host: '' } ) );
+			}
+			return replace( STEPS.SITE_MIGRATION_IDENTIFY.slug );
+		};
+
 		const submit: SubmitHandler< typeof initialize > = ( submittedStep ) => {
 			const { slug, providedDependencies } = submittedStep;
 			switch ( slug ) {
@@ -542,10 +561,7 @@ const siteMigration: FlowV2< typeof initialize > = {
 					const { action, from, host, isWpcom, staticSiteImportable } = providedDependencies;
 					const platform = providedDependencies.platform as ImporterPlatform;
 					if ( ! get( 'migrationArrivalChecked' ) ) {
-						queryClient.setQueryData< Partial< FlowStateManifest > >( queryKey, ( state ) => ( {
-							...state,
-							migrationArrivalChecked: true,
-						} ) );
+						setArrivalChecked( true );
 					}
 					if ( action === 'skip_platform_identification' ) {
 						if ( from || urlQueryParams.get( 'manualPlatform' ) === 'wordpress' ) {
@@ -567,31 +583,17 @@ const siteMigration: FlowV2< typeof initialize > = {
 						is_english_locale: locale === 'en',
 					} );
 
-					if ( platform === 'wordpress' ) {
+					// WordPress and static sources go on to the confirmation.
+					if (
+						platform === 'wordpress' ||
+						( staticSiteImportable && canUseStaticSiteImport( platform, from ) )
+					) {
 						return navigate(
 							paths.siteCheckPath( { from, platform, host: host ?? '', isWpcom: !! isWpcom } )
 						);
 					}
 
-					const hasDestinationSite = hasSite( siteId, siteSlug );
-					if ( staticSiteImportable && canUseStaticSiteImport( platform, from ) ) {
-						return exitFlow(
-							addQueryArgs(
-								{
-									from,
-									platform,
-									siteId: hasDestinationSite ? siteId : undefined,
-									siteSlug: hasDestinationSite ? siteSlug : undefined,
-								},
-								withLocale(
-									`/setup/${ STATIC_SITE_IMPORT_FLOW }/${ STEPS.UNIFIED_PLANS.slug }`,
-									locale
-								)
-							)
-						);
-					}
-
-					if ( hasDestinationSite ) {
+					if ( hasSite( siteId, siteSlug ) ) {
 						return exitToImporter( {
 							platform,
 							from,
@@ -610,11 +612,15 @@ const siteMigration: FlowV2< typeof initialize > = {
 
 				case STEPS.SITE_MIGRATION_CHECK.slug: {
 					if ( providedDependencies.action === 'back' ) {
-						if ( isSiteAddress( flowContext.from || '', getSiteAddresses( siteSlug, site ) ) ) {
-							clearSavedSourceAddress();
-							return replace( paths.identifyPath( { from: '', host: '' } ) );
-						}
-						return replace( STEPS.SITE_MIGRATION_IDENTIFY.slug );
+						return returnToAddress();
+					}
+
+					// Only an address: the address step looks the source up.
+					if ( providedDependencies.action === 'identify' ) {
+						setArrivalChecked( false );
+						return replace(
+							paths.identifyPath( freshQuery( { from: providedDependencies.from, start: 'true' } ) )
+						);
 					}
 
 					const { action, from } = providedDependencies;
@@ -653,6 +659,29 @@ const siteMigration: FlowV2< typeof initialize > = {
 
 					if ( ! from ) {
 						return replace( STEPS.SITE_MIGRATION_IDENTIFY.slug );
+					}
+					if ( action === 'continue' && providedDependencies.platform !== 'wordpress' ) {
+						const hasDestinationSite = hasSite( siteId, siteSlug );
+						// The import replaces the destination's content, which the customer just confirmed.
+						if ( hasDestinationSite ) {
+							markImportConfirmed( { from, siteId, siteSlug } );
+						}
+						return exitFlow(
+							addQueryArgs(
+								{
+									from,
+									platform: providedDependencies.platform,
+									siteId: hasDestinationSite ? siteId : undefined,
+									siteSlug: hasDestinationSite ? siteSlug : undefined,
+									// An import already started for this pair resumes instead of starting over.
+									importSessionId: urlQueryParams.get( 'importSessionId' ) || undefined,
+								},
+								withLocale(
+									`/setup/${ STATIC_SITE_IMPORT_FLOW }/${ STEPS.UNIFIED_PLANS.slug }`,
+									locale
+								)
+							)
+						);
 					}
 					if ( action === 'select-existing-site' ) {
 						return navigate( paths.sitePickerPath( { from, siteId: '', siteSlug: '' } ) );
@@ -1006,7 +1035,8 @@ const siteMigration: FlowV2< typeof initialize > = {
 			window.history.length > 1 &&
 			( currentStep === STEPS.SITE_MIGRATION_IDENTIFY.slug ||
 				currentStep === STEPS.IMPORT_LIST.slug ||
-				currentStep === STEPS.SITE_MIGRATION_CHECK.slug ||
+				// Opened directly, the confirmation has no address step behind it, so its Back goes there.
+				( currentStep === STEPS.SITE_MIGRATION_CHECK.slug && location.key !== 'default' ) ||
 				( flowContext.isManualImport &&
 					( currentStep === STEPS.PICK_SITE.slug ||
 						currentStep === STEPS.SITE_CREATION_STEP.slug ) ) ||
@@ -1014,6 +1044,8 @@ const siteMigration: FlowV2< typeof initialize > = {
 					( currentStep === STEPS.UNIFIED_PLANS.slug || currentStep === STEPS.PICK_SITE.slug ) ) )
 		) {
 			goBack = () => navigateHistory( -1 );
+		} else if ( currentStep === STEPS.SITE_MIGRATION_CHECK.slug ) {
+			goBack = returnToAddress;
 		} else if ( currentStep === STEPS.IMPORT_LIST.slug ) {
 			goBack = () => replace( STEPS.SITE_MIGRATION_IDENTIFY.slug );
 		} else if (

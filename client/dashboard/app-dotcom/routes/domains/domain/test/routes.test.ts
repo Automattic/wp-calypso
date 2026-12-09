@@ -3,7 +3,14 @@
  */
 
 import { screen } from '@testing-library/react';
-import { mockPreferences, mockDomain, renderRoute } from '../../../test-utils/render-route';
+import nock from 'nock';
+import {
+	mockDomain,
+	mockPreferences,
+	mockSite,
+	renderRoute,
+	testSite,
+} from '../../../test-utils/render-route';
 import '..';
 import '../error';
 
@@ -11,6 +18,15 @@ describe( '/domains/$domainName', () => {
 	beforeEach( () => {
 		mockPreferences();
 		mockDomain();
+		mockSite();
+		nock( 'https://public-api.wordpress.com' )
+			.get( `/wpcom/v2/sites/${ testSite.ID }/emails/accounts/example.com/mailboxes` )
+			.query( true )
+			.reply( 200, { accounts: [] } );
+		nock( 'https://public-api.wordpress.com' )
+			.get( '/wpcom/v2/domains/diagnostics/example.com/' )
+			.query( true )
+			.reply( 200, {} );
 	} );
 
 	test( 'renders', async () => {

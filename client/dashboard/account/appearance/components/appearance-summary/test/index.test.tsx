@@ -79,7 +79,7 @@ function renderPreferencesAppearance( {
 beforeEach( () => {
 	queryClient.clear();
 	queryClient.setDefaultOptions( {
-		queries: { retry: false },
+		queries: { retry: false, staleTime: Infinity },
 	} );
 	mockIsDashboardBackport.mockReturnValue( false );
 } );
