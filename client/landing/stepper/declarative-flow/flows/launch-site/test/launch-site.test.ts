@@ -908,7 +908,36 @@ describe( 'launch-site flow', () => {
 					( fetchShoppingCart as Mock ).mockReturnValueOnce( unanswered() );
 
 					const { result } = submit( STEPS.PROCESSING.slug, launched );
-					await vi.advanceTimersByTimeAsync( 1000 );
+					await vi.advanceTimersByTimeAsync( 5000 );
+					await result;
+
+					expect( fetchShoppingCart ).toHaveBeenCalledTimes( 2 );
+					expect( checkoutParam( 'redirect_to' ) ).toBe( setupUrl );
+				} );
+
+				// On a slow connection, the cart can answer after more than a second.
+				it( 'waits longer than a second for the cart', async () => {
+					( fetchShoppingCart as Mock ).mockReturnValueOnce(
+						new Promise( ( resolve ) => setTimeout( () => resolve( mockCart ), 2000 ) )
+					);
+
+					const { result } = submit( STEPS.PROCESSING.slug, launched );
+					await vi.advanceTimersByTimeAsync( 2000 );
+					await result;
+
+					expect( fetchShoppingCart ).toHaveBeenCalledTimes( 1 );
+					expect( checkoutParam( 'redirect_to' ) ).toBe( setupUrl );
+				} );
+
+				it( 'lands on the connection setup when an attempt answers after its time limit', async () => {
+					( fetchShoppingCart as Mock )
+						.mockReturnValueOnce(
+							new Promise( ( resolve ) => setTimeout( () => resolve( mockCart ), 6000 ) )
+						)
+						.mockReturnValueOnce( unanswered() );
+
+					const { result } = submit( STEPS.PROCESSING.slug, launched );
+					await vi.advanceTimersByTimeAsync( 6000 );
 					await result;
 
 					expect( fetchShoppingCart ).toHaveBeenCalledTimes( 2 );
@@ -922,7 +951,7 @@ describe( 'launch-site flow', () => {
 						.mockReturnValueOnce( unanswered() );
 
 					const { result } = submit( STEPS.PROCESSING.slug, launched );
-					await vi.advanceTimersByTimeAsync( 3000 );
+					await vi.advanceTimersByTimeAsync( 15000 );
 					await result;
 
 					expect( fetchShoppingCart ).toHaveBeenCalledTimes( 3 );
