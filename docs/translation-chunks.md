@@ -40,12 +40,10 @@ To ensure you have the required files, you need to build or run a development en
 
 1. Downloads language revisions from - <https://widgets.wp.com/languages/calypso/lang-revisions.json>. It's used later for cache busting purposes.
 2. Download language translations for all supported languages from <https://widgets.wp.com/languages/calypso/>.
-3. Use source code references from `public/calypso-strings.pot` together with `public/chunks-map.json` to map the original strings that are included in a chunk. The map is saved as `public/languages/translation-chunks-index.json`.
+3. Use source code references from `public/calypso-strings.pot` together with `public/chunks-map.json` to map the original strings that are included in a chunk. Then use original strings map to build translation chunks for each downloaded language.
 4. For each downloaded language, build a language manifest file that includes the locale data and a set of all translated chunks.
 
-Language manifest files are built as JSON, intended to be used when fetching in runtime, and JS, when loaded as script tag on the page.
-
-Translation chunk files aren't written at build time. The server builds each `/calypso/languages/{localeSlug}-{chunk}.json` or `.js` on request from the strings index and the downloaded language file (`client/server/middleware/translation-chunks.js`), in the same two formats.
+Translation chunks and language manifest files are built as JSON, intended to be used when fetching in runtime, and JS, when loaded as script tag on the page.
 
 ## Using translation chunks
 
@@ -63,7 +61,7 @@ It contains the locale data and an array of translated chunks filenames. It is u
 
 #### Translation chunk files
 
-Translation chunk file is resolved by either having `window.i18nTranslationChunks[chunk]` when it's loaded by using a script tag and the `.js` format, or by fetching the `.json` file from `public/languages/{localeSlug}-{chunk}.json`.
+Translation chunk file is resolved by either having `window.i18nTranslationChunks[chunk]` when it's loaded by using a script tag and the `.js` format, or by fetching the `.json` file from `public/languages/{localeSlug}-{chunk}.json`. The build writes only the `.json` file: Calypso's server builds the `.js` form from it on request.
 
 It contains the translation strings that specific chunk includes and is used with `i18n.addTranslations` from `i18n-calypso` to extend translations in runtime.
 
