@@ -336,7 +336,7 @@ const siteMigration: FlowV2< typeof initialize > = {
 				skippable: canSkipToPreview() && ! isPreviewUnavailable,
 				// Skipping leaves a free destination as it is and moves the source onto a new preview.
 				skipLabel: site?.plan?.is_free
-					? __( 'Skip for now, migrate into a preview site' )
+					? __( 'Skip for now, copy into a preview site' )
 					: __( 'Skip for now' ),
 			},
 		};
@@ -745,9 +745,7 @@ const siteMigration: FlowV2< typeof initialize > = {
 					if ( result.action === 'preview-unavailable' ) {
 						reduxDispatch(
 							errorNotice(
-								__(
-									'We couldn’t create a preview site. Choose a plan to continue your migration.'
-								),
+								__( 'We couldn’t create a preview site. Choose a plan to move your site.' ),
 								{ id: PREVIEW_UNAVAILABLE_NOTICE, displayOnNextPage: true }
 							)
 						);

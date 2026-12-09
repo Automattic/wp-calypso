@@ -1235,7 +1235,7 @@ describe( 'Site Migration Flow', () => {
 
 			it.each( [
 				[ 'no destination', undefined, 'Skip for now' ],
-				[ 'a free destination', { is_free: true }, 'Skip for now, migrate into a preview site' ],
+				[ 'a free destination', { is_free: true }, 'Skip for now, copy into a preview site' ],
 				[ 'a paid destination', { is_free: false }, 'Skip for now' ],
 			] )( 'offers to skip plans for a preview site, with %s', ( _, plan, skipLabel ) => {
 				vi.spyOn( siteData, 'useSiteData' ).mockReturnValue( {

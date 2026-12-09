@@ -221,9 +221,7 @@ export const SiteMigrationConfirm = ( {
 							comment: 'The platform the site seems to be built on, e.g. Wix.',
 						} )
 					: translate( 'We couldn’t confirm this is a WordPress site' ),
-				description: translate(
-					'We can only copy active WordPress sites using this migration tool.'
-				),
+				description: translate( 'We can only copy active WordPress sites this way.' ),
 			};
 			sourceDetail = {
 				text: platform.name

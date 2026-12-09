@@ -224,7 +224,7 @@ const SiteMigrationCheck: StepType< {
 		choices.unshift( {
 			action: 'use-as-destination',
 			title: __( 'Move your external site here' ),
-			description: __( 'Choose the site you want to migrate into this WordPress.com site.' ),
+			description: __( 'Choose the site you want to copy into this WordPress.com site.' ),
 		} );
 	}
 

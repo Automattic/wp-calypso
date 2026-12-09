@@ -197,7 +197,7 @@ export const Analyzer: FC< Props > = ( {
 						</Notice>
 						<p>
 							{ translate(
-								'Check the address and try again. If your site is down, our team can take a look and help you migrate it once it’s back.'
+								'Check the address and try again. If your site is down, our team can take a look and help you move it once it’s back.'
 							) }
 						</p>
 						<div className="site-migration-identify__actions">
@@ -220,7 +220,7 @@ export const Analyzer: FC< Props > = ( {
 					>
 						<span role="alert">
 							{ __(
-								'This is your destination site. Enter the address of the site you want to migrate from.'
+								'This is your destination site. Enter the address of the site you want to copy.'
 							) }
 						</span>
 					</Notice>
