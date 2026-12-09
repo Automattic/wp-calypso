@@ -34,6 +34,7 @@ import {
 	userSettingsQuery,
 	userTaxDetailsQuery,
 	userTransferredPurchasesQuery,
+	wpcomGiftQuery,
 } from '@automattic/api-queries';
 import { isEnabled } from '@automattic/calypso-config';
 import { localizeUrl } from '@automattic/i18n-utils';
@@ -55,6 +56,7 @@ import {
 	getRenewUrlForPurchases,
 	hasQueryableSite,
 	isDotcomPlan,
+	isGiftedPlanPurchase,
 	CANCEL_FLOW_TYPE,
 	type CancelIntent,
 } from '../../utils/purchase';
@@ -306,6 +308,21 @@ export const purchaseSettingsRoute = createRoute( {
 		],
 	} ),
 	getParentRoute: () => purchasesRoute,
+	beforeLoad: async ( { location, params: { purchaseId } } ) => {
+		if ( location.pathname.replace( /\/$/, '' ) === `/me/billing/purchases/${ purchaseId }` ) {
+			return;
+		}
+		const purchase = await queryClient
+			.ensureQueryData( purchaseQuery( parseInt( purchaseId ) ) )
+			.catch( () => undefined );
+		if ( purchase && isGiftedPlanPurchase( purchase ) ) {
+			throw dashboardRedirect( {
+				to: purchaseSettingsRoute.fullPath,
+				params: { purchaseId },
+				replace: true,
+			} );
+		}
+	},
 	loader: async ( { params: { purchaseId } } ) => {
 		const purchase = await queryClient.ensureQueryData( purchaseQuery( parseInt( purchaseId ) ) );
 		return {
@@ -349,6 +366,11 @@ export const purchaseSettingsIndexRoute = createRoute( {
 	path: '/',
 	loader: async ( { params: { purchaseId } } ) => {
 		const purchase = await queryClient.ensureQueryData( purchaseQuery( parseInt( purchaseId ) ) );
+
+		if ( isGiftedPlanPurchase( purchase ) ) {
+			await queryClient.ensureQueryData( wpcomGiftQuery( purchase.blog_id ) ).catch( () => {} );
+			return;
+		}
 
 		// Preload site and storage data for wpcom plans
 		if ( purchase.site_slug && purchase.blog_id && ! purchase.is_attached_to_holding_site ) {

@@ -3,7 +3,7 @@ import { Link } from '@tanstack/react-router';
 import { __experimentalHStack as HStack, Icon, Popover, Button } from '@wordpress/components';
 import { createInterpolateElement } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
-import { brush, cloud, code, envelope, globe, info, plugins } from '@wordpress/icons';
+import { brush, cloud, code, envelope, globe, info, plugins, wordpress } from '@wordpress/icons';
 import { Link as UILink } from '@wordpress/ui';
 import { useState } from 'react';
 import akismetIcon from 'calypso/assets/images/icons/akismet-icon.svg';
@@ -24,7 +24,13 @@ import {
 	isTitanMail,
 	isGSuiteOrGoogleWorkspaceProductSlug,
 	getTitleForListDisplay,
+	isGiftedPlanPurchase,
 } from '../../../utils/purchase';
+import {
+	GiftPurchaseStatusBadge,
+	GiftPurchaseTitle,
+	ReceivedGiftBadge,
+} from '../../components/gift-purchase';
 import { PurchasePaymentMethod } from '../../payment-methods/components/purchase-payment-method';
 import { PurchaseExpiryStatus } from '../../purchase-status/components/purchase-expiry-status';
 import { PurchaseProduct } from '../components/purchase-product';
@@ -158,6 +164,10 @@ function PurchaseItemSiteIcon( { site, purchase }: { site?: Site; purchase: Purc
 
 	if ( isStorageUpgrade( purchase ) ) {
 		return <ProductIcon icon={ cloud } label={ __( 'Storage icon' ) } />;
+	}
+
+	if ( isGiftedPlanPurchase( purchase ) ) {
+		return <ProductIcon icon={ wordpress } label={ __( 'WordPress.com icon' ) } />;
 	}
 
 	if ( ! site ) {
@@ -341,8 +351,13 @@ export function getFields( {
 				return (
 					<HStack justify="flex-start" spacing={ 1 }>
 						<PurchaseSettingLink purchase={ item } disabled={ isTransferred }>
-							{ getTitleForListDisplay( item, false ) }
+							{ isGiftedPlanPurchase( item ) ? (
+								<GiftPurchaseTitle purchase={ item } />
+							) : (
+								getTitleForListDisplay( item, false )
+							) }
 						</PurchaseSettingLink>
+						<ReceivedGiftBadge purchase={ item } />
 						<OwnerInfo purchase={ item } isTransferredOwnership={ isTransferred } />
 					</HStack>
 				);
@@ -368,7 +383,11 @@ export function getFields( {
 						<PurchaseProduct purchase={ item } site={ site } />
 						{ ! visibleFields?.includes( 'status' ) && (
 							<div className="billing-purchase__inline-status">
-								<PurchaseExpiryStatus purchase={ item } isSiteMissing={ ! site } />
+								{ isGiftedPlanPurchase( item ) ? (
+									<GiftPurchaseStatusBadge purchase={ item } />
+								) : (
+									<PurchaseExpiryStatus purchase={ item } isSiteMissing={ ! site } />
+								) }
 							</div>
 						) }
 					</>
@@ -483,7 +502,11 @@ export function getFields( {
 				const site = sites.find( ( site ) => site.ID === item.blog_id );
 				return (
 					<div>
-						<PurchaseExpiryStatus purchase={ item } isSiteMissing={ ! site } />
+						{ isGiftedPlanPurchase( item ) ? (
+							<GiftPurchaseStatusBadge purchase={ item } />
+						) : (
+							<PurchaseExpiryStatus purchase={ item } isSiteMissing={ ! site } />
+						) }
 					</div>
 				);
 			},
