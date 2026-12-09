@@ -19,13 +19,14 @@ class WPNotificationsAPI extends EventEmitter {
 
 		this.pingTimeout = setTimeout( () => {
 			log.info( 'Websocket heartbeat timed out, attempting to reconnect...' );
-			this.ws.terminate();
 			this.connect();
 			// heartbeat timeout: server ping interval + conservative assumption of latency.
 		}, pingMs + 1000 );
 	}
 
 	async connect( cookie ) {
+		this.disconnect();
+
 		// If a cookie value was not explicitly passed in, let's try to fetch it from the keychain
 		if ( ! cookie ) {
 			cookie = await keychain.read( 'wp_api_sec' );
