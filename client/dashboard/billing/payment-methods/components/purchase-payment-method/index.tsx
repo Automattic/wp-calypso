@@ -14,7 +14,7 @@ import {
 import { PaymentMethodImage } from '../payment-method-image';
 import type { Purchase } from '@automattic/api-core';
 
-import '../../../style.scss';
+import './style.scss';
 
 export function PurchasePaymentMethod( {
 	purchase,

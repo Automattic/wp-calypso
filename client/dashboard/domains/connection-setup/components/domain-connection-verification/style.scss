@@ -1,11 +1,8 @@
-@import "@wordpress/base-styles/colors";
-@import "@wordpress/base-styles/variables";
-
 .dashboard-domain-connection-verification {
 	&--connected {
 		.dashboard-domain-connection-verification__icon {
-			color: var(--dashboard__background-color-success);
-			fill: var(--dashboard__background-color-success);
+			color: var( --dashboard__background-color-success );
+			fill: var( --dashboard__background-color-success );
 		}
 	}
 
@@ -18,15 +15,5 @@
 		text-decoration: underline;
 		text-underline-offset: 0.2em;
 		text-decoration-thickness: from-font;
-	}
-}
-
-.verification-in-progress-next-steps {
-	// Line the icons and titles up with the summary buttons above this card.
-	.icon-list-item {
-		padding-block: $grid-unit-10;
-	}
-	.icon-list-item__decoration {
-		margin-inline-end: $grid-unit-10;
 	}
 }

@@ -6,6 +6,8 @@ import RouterLinkButton from '../../../../components/router-link-button';
 import { getSubtitleForDisplay } from '../../../../utils/purchase';
 import type { Purchase, Site } from '@automattic/api-core';
 
+import './style.scss';
+
 export function PurchaseProduct( { purchase, site }: { purchase: Purchase; site?: Site } ) {
 	if ( purchase.is_attached_to_holding_site ) {
 		return null;

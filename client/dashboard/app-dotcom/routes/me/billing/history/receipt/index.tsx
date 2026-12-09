@@ -49,7 +49,8 @@ import type {
 	ReceiptItemCostOverride,
 	TaxCustomerInfo,
 } from '@automattic/api-core';
-import '../../../../../../billing/receipts/style.scss';
+
+import './style.scss';
 
 export interface IntroductoryOfferTerms {
 	enabled: boolean;

@@ -12,8 +12,6 @@ import { PaymentMethodSelector } from '../../../../../../billing/payment-methods
 import { PageHeader } from '../../../../../../components/page-header';
 import PageLayout from '../../../../../../components/page-layout';
 
-import '../../../../../../billing/style.scss';
-
 function AddPaymentMethod() {
 	const navigate = useNavigate();
 

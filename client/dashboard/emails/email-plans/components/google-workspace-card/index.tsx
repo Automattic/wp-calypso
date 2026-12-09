@@ -14,6 +14,8 @@ import GoogleLogo from '../../../../images/google-logo.svg';
 import { IntervalLength } from '../../../types';
 import type { Product } from '@automattic/api-core';
 
+import './style.scss';
+
 export function GoogleWorkspaceCard( {
 	product,
 	interval,

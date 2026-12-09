@@ -12,6 +12,8 @@ import type {
 } from '@automattic/api-core';
 import type { Field, Operator } from '@wordpress/dataviews';
 
+import './fields.scss';
+
 const getActivityLogTypeSlugFromName = ( name?: string ): string => {
 	if ( ! name ) {
 		return '';

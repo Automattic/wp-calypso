@@ -34,7 +34,7 @@ import { formatDate } from '../../../../utils/datetime';
 import { getDomainTypeLabel, isTldInMaintenance } from '../../../../utils/domain';
 import { getRenewalUrlFromPurchase } from '../../../../utils/purchase';
 
-import '../../../../domains/overview/style.scss';
+import './style.scss';
 
 export default function DomainOverview() {
 	const locale = useLocale();

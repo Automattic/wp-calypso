@@ -22,6 +22,8 @@ import DomainPropagationStatus from '../domain-propagation-status';
 import VerificationInProgressNextSteps from '../verification-in-progress-next-steps';
 import type { DomainMappingSetupInfo, DomainMappingStatus } from '@automattic/api-core';
 
+import './style.scss';
+
 type DomainConnectionStatus = 'connected' | 'verifying';
 
 interface DomainConnectionVerificationProps {

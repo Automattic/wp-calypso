@@ -35,6 +35,8 @@ import TosText from '../tos-text';
 import type { Purchase } from '@automattic/api-core';
 import type { PaymentMethod } from '@automattic/composite-checkout';
 
+import './style.scss';
+
 /**
  * Adding a payment method and reassigning one to an existing subscription are
  * different user intents that happen to share this component, so they get
