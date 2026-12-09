@@ -295,7 +295,15 @@ test.describe(
 
 				enableCode = new TOTPClient( totpSecret ).getToken();
 				await page.getByPlaceholder( '123456' ).fill( enableCode );
+				const enableResponsePromise = page.waitForResponse(
+					( response ) =>
+						response.url().includes( '/me/two-step/validate' ) &&
+						response.request().method() === 'POST' &&
+						response.ok()
+				);
 				await page.getByRole( 'button', { name: 'Enable' } ).click();
+				const enableResponse = await enableResponsePromise;
+				expect( ( await enableResponse.json() ).code ).toBe( 200 );
 			} );
 
 			await test.step( 'Then two-step authentication is enabled', async function () {
