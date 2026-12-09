@@ -32,7 +32,7 @@ const gift: WpcomGift = {
 	recipient_name: 'Ada',
 	recipient_email: 'ada@example.com',
 	has_message: true,
-	claim_url: 'https://wordpress.com/gift/claim/abc',
+	claim_url: 'https://wordpress.com/checkout/gift/claim/123/abc',
 	is_claimed: false,
 };
 

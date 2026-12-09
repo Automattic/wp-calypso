@@ -1,4 +1,4 @@
-const GIFT_CLAIM_PATH = /^\/gift\/claim\/([1-9]\d*)\/([a-zA-Z0-9]+)$/;
+const GIFT_CLAIM_PATH = /^\/checkout\/gift\/claim\/([1-9]\d*)\/([a-zA-Z0-9]+)$/;
 
 export type GiftClaimTarget = {
 	blogId: number;
@@ -6,7 +6,7 @@ export type GiftClaimTarget = {
 };
 
 export function getGiftClaimPath( { blogId, claimKey }: GiftClaimTarget ) {
-	return `/gift/claim/${ blogId }/${ claimKey }`;
+	return `/checkout/gift/claim/${ blogId }/${ claimKey }`;
 }
 
 export function parseGiftClaimPath( url: unknown ): GiftClaimTarget | null {
