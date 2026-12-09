@@ -15,13 +15,14 @@ describe( '/plugins/scheduled-updates', () => {
 			.query( true )
 			.reply( 200, {} );
 		nock( 'https://public-api.wordpress.com' )
+			.persist()
 			.get( '/rest/v1.2/me/sites' )
 			.query( true )
 			.reply( 200, { sites: [] } );
 	} );
 
 	test( 'renders', async () => {
-		await renderRoute( '/plugins/scheduled-updates' );
+		renderRoute( '/plugins/scheduled-updates' );
 
 		expect( await screen.findByRole( 'heading', { name: 'Scheduled updates' } ) ).toBeVisible();
 	} );

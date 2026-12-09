@@ -22,7 +22,7 @@ describe( '/domains/$domainName/transfer/other-user', () => {
 	} );
 
 	test( 'renders', async () => {
-		await renderRoute( '/domains/example.com/transfer/other-user' );
+		renderRoute( '/domains/example.com/transfer/other-user' );
 
 		expect(
 			await screen.findByRole( 'heading', { name: 'Transfer to another user' } )

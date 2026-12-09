@@ -20,7 +20,7 @@ describe( '/domains/$domainName/dns/edit', () => {
 	} );
 
 	test( 'renders', async () => {
-		await renderRoute( '/domains/example.com/dns/edit?recordId=A-1' );
+		renderRoute( '/domains/example.com/dns/edit?recordId=A-1' );
 
 		expect( await screen.findByRole( 'heading', { name: 'Edit DNS record' } ) ).toBeVisible();
 	} );

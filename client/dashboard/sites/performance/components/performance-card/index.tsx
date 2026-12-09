@@ -7,15 +7,11 @@ import { addQueryArgs } from '@wordpress/url';
 import OverviewCard from '../../../../components/overview-card';
 import { useTimeSince } from '../../../../components/time-since';
 import { isDashboardBackport } from '../../../../utils/is-dashboard-backport';
-import {
-	getPerformanceStatus,
-	getStatusIntent,
-	getStatusText,
-} from '../../../../utils/site-performance';
 import { getSiteVisibilityURL } from '../../../../utils/site-url';
 import JetpackConnectionWarningCard from '../../../components/jetpack-connection-warning-card';
 import HostingFeatureGatedWithOverviewCard from '../../../hosting-features/components/hosting-feature-gated-with-overview-card';
 import { useSitePerformanceData } from '../../hooks/use-site-performance-data';
+import { getPerformanceStatus, getStatusIntent, getStatusText } from '../../utils';
 import type { SitePerformanceReport, Site } from '@automattic/api-core';
 
 const CARD_PROPS = {

@@ -5,16 +5,9 @@ import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { type Mock, vi } from 'vitest';
 import { useAnalyzeUrlQuery } from 'calypso/data/site-profiler/use-analyze-url-query';
-import { isUserLoggedIn } from 'calypso/state/current-user/selectors';
 import SiteMigrationCheck from '..';
 import { mockStepProps, renderStep } from '../../test/helpers';
 
-vi.mock( 'calypso/state/current-user/selectors', async () => ( {
-	...( await vi.importActual< typeof import( 'calypso/state/current-user/selectors' ) >(
-		'calypso/state/current-user/selectors'
-	) ),
-	isUserLoggedIn: vi.fn(),
-} ) );
 vi.mock( 'calypso/data/site-profiler/use-analyze-url-query', () => ( {
 	useAnalyzeUrlQuery: vi.fn( () => ( { data: undefined, error: null } ) ),
 } ) );
@@ -43,7 +36,6 @@ vi.mock( '../../../components/site-preview-panel', () => ( {
 
 describe( 'SiteMigrationCheck', () => {
 	beforeEach( () => {
-		vi.mocked( isUserLoggedIn ).mockReturnValue( true );
 		vi.mocked( useAnalyzeUrlQuery ).mockReturnValue( {
 			data: undefined,
 			error: null,
@@ -53,7 +45,7 @@ describe( 'SiteMigrationCheck', () => {
 	const renderDestination = ( needsUpgrade = false ) => {
 		const submit = vi.fn();
 		const goBack = vi.fn();
-		renderStep(
+		const { container } = renderStep(
 			<SiteMigrationCheck
 				{ ...mockStepProps( { navigation: { submit, goBack } } ) }
 				destinationSiteSlug="destination.wordpress.com"
@@ -62,7 +54,7 @@ describe( 'SiteMigrationCheck', () => {
 			/>,
 			{ initialEntry: '/site-migration-check?from=https://example.com&platform=wordpress' }
 		);
-		return { submit, goBack };
+		return { submit, goBack, container };
 	};
 
 	const expectSourceAndDestination = () => {
@@ -74,7 +66,7 @@ describe( 'SiteMigrationCheck', () => {
 		}
 		expect( screen.getByText( 'Everything on this site will be replaced.' ) ).toBeVisible();
 		expect( screen.getByText( 'example.com today: this is what we’ll copy' ) ).toBeVisible();
-		expect( screen.queryByText( 'What we’ll copy over' ) ).not.toBeInTheDocument();
+		expect( screen.queryByText( 'Why move to WordPress.com' ) ).not.toBeInTheDocument();
 	};
 
 	const expectChangeLinks = async ( submit: Mock, from = 'https://example.com' ) => {
@@ -85,16 +77,39 @@ describe( 'SiteMigrationCheck', () => {
 			platform: 'wordpress',
 			host: undefined,
 		} );
-		await userEvent.click( screen.getByRole( 'button', { name: 'Change the site to copy' } ) );
-		expect( submit ).toHaveBeenLastCalledWith( { action: 'back' } );
 	};
 
 	it( 'replaces and continues for a destination that needs a plan first', async () => {
-		const { submit } = renderDestination( true );
-		expect( screen.getByRole( 'heading', { name: 'We can copy your whole site' } ) ).toBeVisible();
-		expect( screen.getByText( 'To your existing WordPress.com site' ) ).toBeVisible();
+		const { submit, container } = renderDestination( true );
+		expect( screen.getByRole( 'heading', { name: 'Ready to copy' } ) ).toBeVisible();
+		expect( screen.getByText( 'On its current host' ) ).toBeVisible();
+		expect( screen.getByText( 'Your existing WordPress.com site' ) ).toBeVisible();
+		expect(
+			container.querySelectorAll(
+				'.site-migration-confirm__logo .importer__service-icon.wordpress'
+			)
+		).toHaveLength( 2 );
 		expectSourceAndDestination();
-		expect( screen.queryByRole( 'button', { name: 'Continue' } ) ).not.toBeInTheDocument();
+		expect( screen.queryByRole( 'button', { name: 'Copy my site' } ) ).not.toBeInTheDocument();
+		await userEvent.click( screen.getByRole( 'button', { name: 'Replace and continue' } ) );
+		expect( submit ).toHaveBeenCalledWith( {
+			action: 'continue',
+			from: 'https://example.com',
+			platform: 'wordpress',
+			host: undefined,
+		} );
+	} );
+
+	it( 'reads a link’s bare domain as an https address', async () => {
+		const submit = vi.fn();
+		renderStep(
+			<SiteMigrationCheck
+				{ ...mockStepProps( { navigation: { submit } } ) }
+				destinationSiteSlug="destination.wordpress.com"
+				needsUpgrade
+			/>,
+			{ initialEntry: '/site-migration-check?from=example.com&platform=wordpress' }
+		);
 		await userEvent.click( screen.getByRole( 'button', { name: 'Replace and continue' } ) );
 		expect( submit ).toHaveBeenCalledWith( {
 			action: 'continue',
@@ -124,41 +139,52 @@ describe( 'SiteMigrationCheck', () => {
 		expect(
 			screen.queryByRole( 'img', { name: 'Preview of destination.wordpress.com' } )
 		).not.toBeInTheDocument();
-		expect( screen.getByRole( 'heading', { name: 'We can copy your whole site' } ) ).toBeVisible();
+		expect( screen.getByRole( 'heading', { name: 'Ready to copy' } ) ).toBeVisible();
 		expect( screen.queryByRole( 'button', { name: /continue/i } ) ).not.toBeInTheDocument();
 		await userEvent.click( screen.getByRole( 'button', { name: 'Try again' } ) );
 		expect( retry ).toHaveBeenCalledTimes( 1 );
 		await expectChangeLinks( submit );
 	} );
 
-	it( 'leaves out the destination’s Change link when there are no sites to pick', () => {
+	it( 'stacks a WordPress source over a new site, offering an existing one', async () => {
+		const submit = vi.fn();
+		const { container } = renderStep(
+			<SiteMigrationCheck { ...mockStepProps( { navigation: { submit } } ) } />,
+			{ initialEntry: '/site-migration-check?from=https://example.com&platform=wordpress' }
+		);
+		expect(
+			container.querySelector( '.site-migration-confirm__logo--source .wordpress' )
+		).toBeTruthy();
+		expect( screen.getByText( 'On its current host' ) ).toBeVisible();
+		expect( screen.getByText( 'A new WordPress.com site' ) ).toBeVisible();
+		expect( screen.getByText( 'Automatically created' ) ).toBeVisible();
+		expect( screen.getByText( 'What you build belongs to you' ) ).toBeVisible();
+		expect( screen.queryByRole( 'button', { name: /^Change/ } ) ).not.toBeInTheDocument();
+		await userEvent.click( screen.getByRole( 'button', { name: 'Use existing site' } ) );
+		expect( submit ).toHaveBeenCalledWith( {
+			action: 'select-existing-site',
+			from: 'https://example.com',
+			platform: 'wordpress',
+			host: undefined,
+		} );
+	} );
+
+	it( 'shows a long address whole until it can measure the room for it', () => {
+		renderStep( <SiteMigrationCheck { ...mockStepProps() } />, {
+			initialEntry:
+				'/site-migration-check?from=https://shop.example-of-a-long-name.co.uk&platform=wordpress',
+		} );
+		expect( screen.getByText( 'shop.example-of-a-long-name.co.uk' ) ).toHaveClass(
+			'site-migration-confirm__truncated'
+		);
+	} );
+
+	it( 'offers no existing site when there are none to pick', () => {
 		renderStep( <SiteMigrationCheck { ...mockStepProps() } canPickDestination={ false } />, {
 			initialEntry: '/site-migration-check?from=https://example.com&platform=wordpress',
 		} );
 		expect( screen.getByText( 'A new WordPress.com site' ) ).toBeVisible();
-		expect( screen.getByRole( 'button', { name: 'Change the site to copy' } ) ).toBeVisible();
-		expect(
-			screen.queryByRole( 'button', { name: 'Change the destination site' } )
-		).not.toBeInTheDocument();
-	} );
-
-	it.each( [
-		[ 'puts a new site beside a short source', 'https://example.com', false, true ],
-		[ 'stacks a long source', 'https://calebmigrationtestingreprint.com', false, false ],
-		[ 'stacks a picked destination', 'https://example.com', true, false ],
-	] )( '%s', ( _, from, hasDestination, isSideBySide ) => {
-		renderStep(
-			<SiteMigrationCheck
-				{ ...mockStepProps() }
-				destinationSiteSlug={ hasDestination ? 'destination.wordpress.com' : undefined }
-			/>,
-			{ initialEntry: `/site-migration-check?from=${ from }&platform=wordpress` }
-		);
-		const route = screen.getByText( 'From' ).closest( 'div' )?.parentElement;
-		expect( route ).toHaveClass( 'site-migration-confirm__route' );
-		expect( route?.classList.contains( 'site-migration-confirm__route--side-by-side' ) ).toBe(
-			isSideBySide
-		);
+		expect( screen.queryByRole( 'button', { name: 'Use existing site' } ) ).not.toBeInTheDocument();
 	} );
 
 	describe( 'a source picked as WordPress by hand', () => {
@@ -177,9 +203,7 @@ describe( 'SiteMigrationCheck', () => {
 		it( 'waits for the source checks before showing the page', () => {
 			analysis( { data: undefined, error: null, isLoading: true } );
 			renderStep( <SiteMigrationCheck { ...mockStepProps() } />, { initialEntry: manualEntry } );
-			expect(
-				screen.queryByRole( 'heading', { name: 'We can copy your whole site' } )
-			).not.toBeInTheDocument();
+			expect( screen.queryByRole( 'heading', { name: 'Ready to copy' } ) ).not.toBeInTheDocument();
 			expect( screen.queryByRole( 'button', { name: /continue/i } ) ).not.toBeInTheDocument();
 		} );
 
@@ -196,7 +220,7 @@ describe( 'SiteMigrationCheck', () => {
 				'data-unavailable',
 				'true'
 			);
-			expect( screen.getByText( 'What we’ll copy over' ) ).toBeVisible();
+			expect( screen.getByText( 'Why move to WordPress.com' ) ).toBeVisible();
 			await userEvent.click(
 				screen.getByRole( 'button', { name: 'My site is WordPress, continue' } )
 			);
@@ -211,12 +235,18 @@ describe( 'SiteMigrationCheck', () => {
 		it( 'warns that a source looks like another platform but still continues', async () => {
 			analysis( { data: { url: 'https://example.com', platform: 'wix' }, error: null } );
 			const submit = vi.fn();
-			renderStep( <SiteMigrationCheck { ...mockStepProps( { navigation: { submit } } ) } />, {
-				initialEntry: manualEntry,
-			} );
+			const { container } = renderStep(
+				<SiteMigrationCheck { ...mockStepProps( { navigation: { submit } } ) } />,
+				{ initialEntry: manualEntry }
+			);
 			expect( screen.getByRole( 'heading', { name: 'Is this a WordPress site?' } ) ).toBeVisible();
 			expect( screen.getByRole( 'alert' ) ).toHaveTextContent( 'This looks like a Wix site' );
-			expect( screen.getByText( 'From · Wix' ) ).toBeVisible();
+			expect( screen.getByText( 'Looks like Wix' ) ).toHaveClass(
+				'site-migration-confirm__warning'
+			);
+			expect(
+				container.querySelector( '.site-migration-confirm__logo--source .wix-logo' )
+			).toBeTruthy();
 			await userEvent.click(
 				screen.getByRole( 'button', { name: 'My site is WordPress, continue' } )
 			);
@@ -256,17 +286,21 @@ describe( 'SiteMigrationCheck', () => {
 			).not.toBeInTheDocument();
 		} );
 
-		it( 'warns when the platform couldn’t be told', () => {
-			analysis( { data: { url: 'https://example.com', platform: 'unknown' }, error: null } );
-			renderStep( <SiteMigrationCheck { ...mockStepProps() } />, { initialEntry: manualEntry } );
-			expect( screen.getByRole( 'alert' ) ).toHaveTextContent(
-				'We couldn’t confirm this is a WordPress site'
-			);
-			expect( screen.getByText( 'From' ) ).toBeVisible();
-			expect(
-				screen.getByRole( 'button', { name: 'My site is WordPress, continue' } )
-			).toBeVisible();
-		} );
+		it.each( [ 'unknown', 'webflow' ] )(
+			'warns when the platform couldn’t be named (%s)',
+			( platform ) => {
+				analysis( { data: { url: 'https://example.com', platform }, error: null } );
+				renderStep( <SiteMigrationCheck { ...mockStepProps() } />, { initialEntry: manualEntry } );
+				expect( screen.getByRole( 'alert' ) ).toHaveTextContent(
+					'We couldn’t confirm this is a WordPress site'
+				);
+				expect( screen.getByText( 'Not confirmed as WordPress' ) ).toBeVisible();
+				expect( screen.queryByText( /Unknown/ ) ).not.toBeInTheDocument();
+				expect(
+					screen.getByRole( 'button', { name: 'My site is WordPress, continue' } )
+				).toBeVisible();
+			}
+		);
 
 		it( 'doesn’t check a source that was detected as WordPress', () => {
 			analysis( { data: { url: 'https://example.com', platform: 'wix' }, error: null } );
@@ -279,12 +313,11 @@ describe( 'SiteMigrationCheck', () => {
 				Infinity
 			);
 			expect( screen.queryByRole( 'alert' ) ).not.toBeInTheDocument();
-			expect( screen.getByText( 'What we’ll copy over' ) ).toBeVisible();
+			expect( screen.getByText( 'Why move to WordPress.com' ) ).toBeVisible();
 		} );
 	} );
 
-	it( 'keeps a signed-out visitor’s source Change link only while a warning shows', () => {
-		vi.mocked( isUserLoggedIn ).mockReturnValue( false );
+	it( 'keeps the source Change link only while a warning shows', () => {
 		const { unmount } = renderStep(
 			<SiteMigrationCheck { ...mockStepProps() } canPickDestination={ false } />,
 			{ initialEntry: '/site-migration-check?from=https://example.com&platform=wordpress' }
@@ -303,22 +336,25 @@ describe( 'SiteMigrationCheck', () => {
 		expect( screen.getByRole( 'button', { name: 'Change the site to copy' } ) ).toBeVisible();
 	} );
 
-	it( 'waits for destination eligibility before offering Continue', () => {
+	it( 'waits for destination eligibility before offering Copy my site', () => {
 		renderStep( <SiteMigrationCheck { ...mockStepProps() } isLoadingDestination />, {
 			initialEntry: '/site-migration-check?from=https://example.com&platform=wordpress',
 		} );
-		for ( const name of [ 'Continue', 'Replace and continue' ] ) {
+		for ( const name of [ 'Copy my site', 'Replace and continue' ] ) {
 			expect( screen.queryByRole( 'button', { name } ) ).not.toBeInTheDocument();
 		}
 	} );
 
 	it( 'offers another destination or submits replacement once for an eligible site', async () => {
 		const { submit, goBack } = renderDestination();
-		expect( screen.getByRole( 'heading', { name: 'We can copy your whole site' } ) ).toBeVisible();
+		expect( screen.getByRole( 'heading', { name: 'Ready to copy' } ) ).toBeVisible();
 		expectSourceAndDestination();
 		await userEvent.click( screen.getByRole( 'button', { name: 'Back' } ) );
 		expect( goBack ).toHaveBeenCalledTimes( 1 );
 		expect( submit ).not.toHaveBeenCalled();
+		expect(
+			screen.queryByRole( 'button', { name: 'Change the site to copy' } )
+		).not.toBeInTheDocument();
 		await expectChangeLinks( submit );
 		await userEvent.click( screen.getByRole( 'button', { name: 'Replace and continue' } ) );
 		expect( submit ).toHaveBeenLastCalledWith( {
@@ -327,7 +363,7 @@ describe( 'SiteMigrationCheck', () => {
 			platform: 'wordpress',
 			host: undefined,
 		} );
-		expect( submit ).toHaveBeenCalledTimes( 3 );
+		expect( submit ).toHaveBeenCalledTimes( 2 );
 		expect(
 			screen.queryByRole( 'button', { name: 'Replace and continue' } )
 		).not.toBeInTheDocument();
@@ -349,7 +385,7 @@ describe( 'SiteMigrationCheck', () => {
 			expect( screen.getByRole( 'heading', { name: 'Pick two different sites' } ) ).toBeVisible();
 			expect( screen.getByRole( 'alert' ) ).toHaveTextContent( 'You picked the same site twice' );
 			expect( screen.getByText( 'Same as the destination' ) ).toBeVisible();
-			for ( const name of [ 'Continue', 'Replace and continue' ] ) {
+			for ( const name of [ 'Copy my site', 'Replace and continue' ] ) {
 				expect( screen.queryByRole( 'button', { name } ) ).not.toBeInTheDocument();
 			}
 			expect( screen.queryByText( /will be replaced/ ) ).not.toBeInTheDocument();
@@ -362,7 +398,7 @@ describe( 'SiteMigrationCheck', () => {
 	it.each( [
 		[ 'https://example.com/', 'example.com' ],
 		[ 'https://example.com/shop/?ref=migration#home', 'example.com/shop/' ],
-	] )( 'shows the supplied site (%s) and waits for Continue', async ( from, address ) => {
+	] )( 'shows the supplied site (%s) and waits for Copy my site', async ( from, address ) => {
 		const submit = vi.fn();
 		renderStep( <SiteMigrationCheck { ...mockStepProps( { navigation: { submit } } ) } />, {
 			initialEntry: `/site-migration-check?from=${ encodeURIComponent(
@@ -370,9 +406,9 @@ describe( 'SiteMigrationCheck', () => {
 			) }&platform=wordpress&host=bluehost`,
 		} );
 
-		expect( screen.getByRole( 'heading', { name: 'We can copy your whole site' } ) ).toBeVisible();
+		expect( screen.getByRole( 'heading', { name: 'Ready to copy' } ) ).toBeVisible();
 		expect( screen.getByText( 'A new WordPress.com site' ) ).toBeVisible();
-		expect( screen.getByText( 'What we’ll copy over' ) ).toBeVisible();
+		expect( screen.getByText( 'Why move to WordPress.com' ) ).toBeVisible();
 		expect( screen.getByText( address ) ).toBeVisible();
 		expect( screen.getByRole( 'img', { name: `Preview of ${ address }` } ) ).toHaveAttribute(
 			'data-url',
@@ -381,7 +417,7 @@ describe( 'SiteMigrationCheck', () => {
 		expect( screen.queryByText( /will be replaced/ ) ).not.toBeInTheDocument();
 		expect( submit ).not.toHaveBeenCalled();
 
-		await userEvent.click( screen.getByRole( 'button', { name: 'Continue' } ) );
+		await userEvent.click( screen.getByRole( 'button', { name: 'Copy my site' } ) );
 		expect( submit ).toHaveBeenCalledWith( {
 			action: 'continue',
 			from,
@@ -396,7 +432,7 @@ describe( 'SiteMigrationCheck', () => {
 	it.each( [
 		'',
 		'?from=javascript:alert(1)&platform=wordpress',
-		'?from=https://example.com&platform=wix',
+		'?from=https://wordpress.com&platform=wix',
 	] )( 'returns to address entry instead of rendering an invalid source: %s', ( query ) => {
 		const submit = vi.fn();
 		renderStep( <SiteMigrationCheck { ...mockStepProps( { navigation: { submit } } ) } />, {
@@ -418,10 +454,10 @@ describe( 'SiteMigrationCheck', () => {
 					copySiteEligibility={ copySiteEligibility }
 					canUseAsDestination
 					destinationFailed
+					isWPcomSource
 				/>,
 				{
-					initialEntry:
-						'/site-migration-check?from=https://cotrim.dev/&platform=wordpress&isWpcom=true',
+					initialEntry: '/site-migration-check?from=https://cotrim.dev/&platform=wordpress',
 				}
 			);
 			const choices = screen.getAllByRole( 'button', {
@@ -461,7 +497,7 @@ describe( 'SiteMigrationCheck', () => {
 				} );
 			}
 			expect( screen.queryByText( 'Site preview' ) ).not.toBeInTheDocument();
-			expect( screen.queryByRole( 'button', { name: 'Continue' } ) ).not.toBeInTheDocument();
+			expect( screen.queryByRole( 'button', { name: 'Copy my site' } ) ).not.toBeInTheDocument();
 			for ( const name of [ 'Back', 'Not the site you meant? Enter a different URL' ] ) {
 				await userEvent.click( screen.getByRole( 'button', { name } ) );
 				expect( submit ).toHaveBeenLastCalledWith( { action: 'back' } );
@@ -470,17 +506,15 @@ describe( 'SiteMigrationCheck', () => {
 	);
 
 	it( 'includes the source path on the WordPress.com choices screen', () => {
-		renderStep( <SiteMigrationCheck { ...mockStepProps() } />, {
-			initialEntry:
-				'/site-migration-check?from=https://example.com/shop/&platform=wordpress&isWpcom=true',
+		renderStep( <SiteMigrationCheck { ...mockStepProps() } isWPcomSource />, {
+			initialEntry: '/site-migration-check?from=https://example.com/shop/&platform=wordpress',
 		} );
 		expect( screen.getByText( 'example.com/shop/' ) ).toBeVisible();
 	} );
 
 	it( 'does not offer migration into a site that has not been validated as a destination', () => {
-		renderStep( <SiteMigrationCheck { ...mockStepProps() } />, {
-			initialEntry:
-				'/site-migration-check?from=https://example.com&platform=wordpress&isWpcom=true',
+		renderStep( <SiteMigrationCheck { ...mockStepProps() } isWPcomSource />, {
+			initialEntry: '/site-migration-check?from=https://example.com&platform=wordpress',
 		} );
 		expect(
 			screen.queryByRole( 'button', { name: /Move your external site here/ } )
@@ -488,10 +522,12 @@ describe( 'SiteMigrationCheck', () => {
 	} );
 
 	it( 'explains why an ineligible site can’t be copied', () => {
-		renderStep( <SiteMigrationCheck { ...mockStepProps() } copySiteEligibility="ineligible" />, {
-			initialEntry:
-				'/site-migration-check?from=https://cotrim.dev/&platform=wordpress&isWpcom=true',
-		} );
+		renderStep(
+			<SiteMigrationCheck { ...mockStepProps() } copySiteEligibility="ineligible" isWPcomSource />,
+			{
+				initialEntry: '/site-migration-check?from=https://cotrim.dev/&platform=wordpress',
+			}
+		);
 		const link = screen.getByRole( 'link', { name: /Make a copy of your site/ } );
 		expect( link ).toHaveTextContent( 'This site isn’t eligible to be copied. Learn more' );
 		expect( link ).toHaveAttribute( 'href', 'https://wordpress.com/support/copy-a-site/' );
@@ -504,10 +540,10 @@ describe( 'SiteMigrationCheck', () => {
 			<SiteMigrationCheck
 				{ ...mockStepProps( { navigation: { submit } } ) }
 				copySiteEligibility="loading"
+				isWPcomSource
 			/>,
 			{
-				initialEntry:
-					'/site-migration-check?from=https://cotrim.dev/&platform=wordpress&isWpcom=true',
+				initialEntry: '/site-migration-check?from=https://cotrim.dev/&platform=wordpress',
 			}
 		);
 		const button = screen.getByRole( 'button', { name: /Make a copy of your site/ } );
@@ -518,5 +554,56 @@ describe( 'SiteMigrationCheck', () => {
 		).not.toBeInTheDocument();
 		await userEvent.click( button );
 		expect( submit ).not.toHaveBeenCalled();
+	} );
+
+	describe( 'arriving with only an address', () => {
+		it( 'sends it to the address step to look it up, behind Stepper’s loader', () => {
+			const submit = vi.fn();
+			renderStep( <SiteMigrationCheck { ...mockStepProps( { navigation: { submit } } ) } />, {
+				initialEntry: '/site-migration-check?from=https://example.com/',
+			} );
+			expect( screen.getByRole( 'progressbar', { name: 'Loading…' } ) ).toBeVisible();
+			expect( submit ).toHaveBeenCalledTimes( 1 );
+			expect( submit ).toHaveBeenCalledWith( {
+				action: 'identify',
+				from: 'https://example.com/',
+				shouldSkipSubmitTracking: true,
+			} );
+		} );
+	} );
+
+	describe( 'a static source', () => {
+		it( 'names its platform and continues to its import', async () => {
+			const submit = vi.fn();
+			renderStep( <SiteMigrationCheck { ...mockStepProps( { navigation: { submit } } ) } />, {
+				initialEntry: '/site-migration-check?from=https://example.com/&platform=wix',
+			} );
+			expect( screen.getByRole( 'heading', { name: 'Ready to copy' } ) ).toBeVisible();
+			expect(
+				screen.getByText(
+					'Your site runs on Wix. We’ll copy its pages, images and design to WordPress.com.'
+				)
+			).toBeVisible();
+			expect( screen.getByText( 'Why move to WordPress.com' ) ).toBeVisible();
+			expect(
+				screen.queryByRole( 'button', { name: 'Change the destination site' } )
+			).not.toBeInTheDocument();
+			await userEvent.click( screen.getByRole( 'button', { name: 'Copy my site' } ) );
+			expect( submit ).toHaveBeenCalledWith( {
+				action: 'continue',
+				from: 'https://example.com/',
+				platform: 'wix',
+				host: undefined,
+			} );
+		} );
+
+		it( 'leaves out a platform it can’t name', () => {
+			renderStep( <SiteMigrationCheck { ...mockStepProps() } />, {
+				initialEntry: '/site-migration-check?from=https://example.com/&platform=unknown',
+			} );
+			expect(
+				screen.getByText( 'We’ll copy its pages, images and design to WordPress.com.' )
+			).toBeVisible();
+		} );
 	} );
 } );

@@ -94,6 +94,12 @@ function mockCatalogFailure( activeSite: Site ) {
 }
 
 function mockRemoteGroupsSave( activeSite: Site, expectedGroups: Record< string, boolean > ) {
+	// Saving loads the catalog again.
+	nock( 'https://public-api.wordpress.com' )
+		.get( `/rest/v1.1/jetpack-blogs/${ activeSite.ID }/rest-api/` )
+		.query( true )
+		.reply( 200, { data: catalog } );
+
 	return nock( 'https://public-api.wordpress.com' )
 		.post( '/rest/v1.1/me/settings', {
 			mcp_abilities: { sites: [ { blog_id: activeSite.ID, remote_groups: expectedGroups } ] },
@@ -142,6 +148,11 @@ beforeEach( () => {
 			retry: false,
 		},
 	} );
+	nock( 'https://public-api.wordpress.com' )
+		.persist()
+		.get( '/rest/v1.2/read/teams' )
+		.query( true )
+		.reply( 200, { number: 0, teams: [] } );
 } );
 
 describe( '<RemoteAbilitiesSection>', () => {
@@ -213,6 +224,7 @@ describe( '<RemoteAbilitiesSection>', () => {
 	} );
 
 	test( 'saved ability-level keys fold into their namespace card instead of creating new cards', () => {
+		mockCatalogFailure( JETPACK_SITE );
 		seed( {
 			remoteGroups: {
 				'write:akismet/check-comment': true,

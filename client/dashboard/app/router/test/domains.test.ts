@@ -17,7 +17,9 @@ vi.mock( '@automattic/calypso-support-session', async ( importOriginal ) => ( {
 	isSupportSession: vi.fn( () => false ),
 } ) );
 
-afterEach( () => {
+afterEach( async () => {
+	// The routes don't wait for all their requests.
+	await vi.waitUntil( () => queryClient.isFetching() === 0 );
 	queryClient.clear();
 	nock.cleanAll();
 	vi.mocked( isSupportSession ).mockReturnValue( false );
@@ -26,11 +28,22 @@ afterEach( () => {
 function seedDomain() {
 	queryClient.setQueryData( domainQuery( 'example.com' ).queryKey, {
 		domain: 'example.com',
+		blog_id: 1,
 		subtype: { id: DomainSubtype.DOMAIN_REGISTRATION },
 		current_user_is_owner: true,
 		can_update_contact_info: true,
 	} as never );
 	queryClient.setQueryData( domainWhoisQuery( 'example.com' ).queryKey, [] as never );
+	nock( 'https://public-api.wordpress.com' )
+		.persist()
+		.get( '/wpcom/v2/sites/1/emails/accounts/example.com/mailboxes' )
+		.query( true )
+		.reply( 200, { accounts: [] } );
+	nock( 'https://public-api.wordpress.com' )
+		.persist()
+		.get( '/rest/v1.2/me/sites' )
+		.query( true )
+		.reply( 200, { sites: [] } );
 	nock( 'https://public-api.wordpress.com' ).persist().get( /.*/ ).reply( 200, {} );
 }
 

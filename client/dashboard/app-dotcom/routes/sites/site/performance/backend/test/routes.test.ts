@@ -46,7 +46,7 @@ describe( '/sites/$siteSlug/performance/backend', () => {
 			},
 		} as unknown as Site );
 
-		const { router } = await renderRoute( `/sites/${ testSite.slug }/performance/backend` );
+		const { router } = renderRoute( `/sites/${ testSite.slug }/performance/backend` );
 
 		expect( await screen.findByRole( 'heading', { name: 'Performance' } ) ).toBeVisible();
 		expect( router.state.location.pathname ).toBe(

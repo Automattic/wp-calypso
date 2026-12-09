@@ -33,6 +33,10 @@ if ( isJsdom ) {
 			}
 		};
 	}
+
+	// ExPlat waits up to 5 seconds for the cookie that Tracks sets before it requests an experiment.
+	// Without it, only a slow test makes that request.
+	document.cookie = 'tk_ai=test-anonymous-id';
 }
 
 // nock patches `http` and `fetch` on import. Vitest runs no `beforeAll` or `afterAll` in a file
@@ -57,9 +61,25 @@ afterAll( async () => {
 	nock.restore();
 } );
 
+const unmockedRequests = new Set< string >();
+nock.emitter.on( 'no match', ( request: Request ) => {
+	unmockedRequests.add( `${ request.method } ${ request.url }` );
+} );
+
 afterEach( () => {
 	nock.cleanAll();
 	vi.clearAllMocks();
+
+	// The app handles a failed request, so without this a test can pass with a request it doesn't mock.
+	const requests = [ ...unmockedRequests ];
+	unmockedRequests.clear();
+	if ( requests.length > 0 ) {
+		throw new Error(
+			`This test made requests that it doesn't mock:\n\n${ requests.join( '\n' ) }\n\n` +
+				"Mock them with nock. If this test doesn't make them, a test before it ended while they were " +
+				'still running. See "Mocking Network Requests" in client/dashboard/docs/testing.md.'
+		);
+	}
 } );
 
 // For ReactDOMServer.

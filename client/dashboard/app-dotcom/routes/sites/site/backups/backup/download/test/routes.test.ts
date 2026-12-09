@@ -25,6 +25,16 @@ describe( '/sites/$siteSlug/backups/$rewindId/download', () => {
 			.get( `/wpcom/v2/sites/${ testSite.ID }/rewind/backups` )
 			.query( true )
 			.reply( 200, [] );
+		nock( 'https://public-api.wordpress.com' )
+			.persist()
+			.get( `/wpcom/v2/sites/${ testSite.ID }/activity/rewindable` )
+			.query( true )
+			.reply( 200, { current: { orderedItems: [] } } );
+		nock( 'https://public-api.wordpress.com' )
+			.persist()
+			.get( `/wpcom/v2/sites/${ testSite.ID }/activity/rewindable/count/group` )
+			.query( true )
+			.reply( 200, { groups: {} } );
 	} );
 
 	test( 'renders', async () => {
@@ -33,7 +43,7 @@ describe( '/sites/$siteSlug/backups/$rewindId/download', () => {
 			plan: { features: { active: [ HostingFeatures.BACKUPS_SELF_SERVE ] } },
 		} as unknown as Site );
 
-		await renderRoute( `/sites/${ testSite.slug }/backups/123/download` );
+		renderRoute( `/sites/${ testSite.slug }/backups/123/download` );
 
 		expect( await screen.findByRole( 'heading', { name: 'Download backup' } ) ).toBeVisible();
 	} );

@@ -18,7 +18,7 @@ describe( '/domains/$domainName/dns/add', () => {
 	} );
 
 	test( 'renders', async () => {
-		await renderRoute( '/domains/example.com/dns/add' );
+		renderRoute( '/domains/example.com/dns/add' );
 
 		expect( await screen.findByRole( 'heading', { name: 'Add a new DNS record' } ) ).toBeVisible();
 	} );

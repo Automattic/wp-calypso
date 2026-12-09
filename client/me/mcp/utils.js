@@ -255,7 +255,7 @@ export function getDisabledSiteIds( userSettings ) {
 
 /**
  * Check if the site-level MCP server is enabled for a specific site.
- * Uses site_level_enabled from the site's entry if present, otherwise
+ * Uses the site entry's site_level_enabled when it is a boolean, otherwise
  * falls back to mcp_abilities.site_level_enabled_default.
  * @param {Object} userSettings - The user settings object
  * @param {string|number} siteId - The site ID
@@ -266,8 +266,8 @@ export function getSiteLevelEnabled( userSettings, siteId ) {
 	const mcpSites = mcpAbilities?.sites || [];
 	const siteEntry = mcpSites.find( ( site ) => site.blog_id === parseInt( siteId ) );
 
-	if ( siteEntry ) {
-		return siteEntry.site_level_enabled === true;
+	if ( typeof siteEntry?.site_level_enabled === 'boolean' ) {
+		return siteEntry.site_level_enabled;
 	}
 
 	return mcpAbilities?.site_level_enabled_default === true;

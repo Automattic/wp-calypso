@@ -60,6 +60,6 @@
 		"@wordpress/readable-js-assets-webpack-plugin": "catalog:",
 		"copy-webpack-plugin": "^14.0.0",
 		"postcss": "^8.5.34",
-		"webpack": "^5.111.1"
+		"webpack": "^5.113.0"
 	}
 }

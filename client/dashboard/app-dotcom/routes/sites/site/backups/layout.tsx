@@ -9,7 +9,6 @@ import { BackupFileBrowserProvider } from '../../../../../sites/backups/componen
 import illustrationDarkUrl from '../../../../../sites/backups/components/upsell-illustration/upsell-illustration-dark.svg';
 import illustrationUrl from '../../../../../sites/backups/components/upsell-illustration/upsell-illustration.svg';
 import HostingFeatureGatedWithCallout from '../../../../../sites/hosting-features/components/hosting-feature-gated-with-callout';
-import '../../../../../sites/backups/style.scss';
 
 function SiteBackups( { siteSlug }: { siteSlug: string } ) {
 	const { data: site } = useSuspenseQuery( siteBySlugQuery( siteSlug ) );

@@ -25,18 +25,23 @@ import type { ReactNode } from 'react';
 
 const debug = debugFactory( 'calypso:credit-card' );
 
+// The name each card form last took from the contact details.
+const namesFromContactDetails = new WeakMap< CardStoreType, string >();
+
 export default function CreditCardPayButton( {
 	disabled,
 	onClick,
 	store,
 	shouldUseEbanx,
 	submitButtonContent,
+	getCardholderName,
 }: {
 	disabled?: boolean;
 	onClick?: ProcessPayment;
 	store: CardStoreType;
 	shouldUseEbanx?: boolean;
 	submitButtonContent: ReactNode;
+	getCardholderName?: () => string;
 } ) {
 	const { __ } = useI18n();
 	const { stripeConfiguration, stripe } = useStripe();
@@ -83,6 +88,16 @@ export default function CreditCardPayButton( {
 		<Button
 			disabled={ disabled }
 			onClick={ async () => {
+				if ( getCardholderName ) {
+					// The card takes the contact's name as it is at this Pay, unless the
+					// shopper has typed a name of their own.
+					const value = store.getState().fields.cardholderName?.value ?? '';
+					if ( ! value || value === namesFromContactDetails.get( store ) ) {
+						const contactName = getCardholderName();
+						store.setFieldValue( 'cardholderName', contactName );
+						namesFromContactDetails.set( store, contactName );
+					}
+				}
 				if ( ! isCreditCardFormValid( store, paymentPartner, __, setDisplayFieldsError ) ) {
 					return;
 				}
@@ -110,7 +125,7 @@ export default function CreditCardPayButton( {
 					}
 					onClick( {
 						stripe,
-						name: cardholderName?.value,
+						name: store.getState().fields.cardholderName?.value,
 						stripeConfiguration,
 						cardNumberElement,
 						paymentPartner,

@@ -13,12 +13,12 @@ import { HostingHero } from 'calypso/components/hosting-hero';
 import { Notice } from 'calypso/dashboard/components/notice';
 import { SectionHeader } from 'calypso/dashboard/components/section-header';
 import { Text } from 'calypso/dashboard/components/text';
-import { hasHostingFeature } from 'calypso/dashboard/utils/site-features';
 import {
 	getJetpackCriticalErrorMessage,
 	getJetpackRecoverySessionErrors,
-} from 'calypso/dashboard/utils/site-jetpack-critical-error';
-import { siteTypeSupportsFeature } from 'calypso/dashboard/utils/site-type-feature-support';
+} from 'calypso/dashboard/sites/jetpack-critical-error/utils';
+import { siteTypeSupportsFeature } from 'calypso/dashboard/sites/utils/type-feature-support';
+import { hasHostingFeature } from 'calypso/dashboard/utils/site-features';
 import { recordTracksEvent } from 'calypso/lib/analytics/tracks';
 import type { JetpackRecoverySessionError } from '@automattic/api-core';
 import type { ReactElement, ReactNode } from 'react';

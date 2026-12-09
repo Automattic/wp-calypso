@@ -7,10 +7,11 @@ export const OPEN_PAGE_ABILITY_NAME = 'agents-manager/open-page';
 export const APPLY_BLOCK_EDITS_ABILITY_NAME = 'big-sky/apply-block-edits';
 export const SHOW_TEMPLATE_ABILITY_NAME = 'big-sky/show-template';
 export const EDIT_ENTITY_RECORD_ABILITY_NAME = 'big-sky/edit-entity-record';
+export const GET_SITE_INFO_ABILITY_NAME = 'core/get-site-info';
 export const WEBMCP_SERVER_ABILITY_NAMES = [
 	'wpcom/get-block-schemas',
 	'wpcom/get-content-guidelines',
-	'core/get-site-info',
+	GET_SITE_INFO_ABILITY_NAME,
 ] as const;
 
 export type WebMcpServerAbilityName = ( typeof WEBMCP_SERVER_ABILITY_NAMES )[ number ];

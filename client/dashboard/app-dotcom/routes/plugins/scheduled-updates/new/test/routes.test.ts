@@ -15,10 +15,14 @@ describe( '/plugins/scheduled-updates/new', () => {
 			.get( '/rest/v1.2/me/sites' )
 			.query( true )
 			.reply( 200, { sites: [] } );
+		nock( 'https://public-api.wordpress.com' )
+			.get( '/wpcom/v2/hosting/update-schedules' )
+			.query( true )
+			.reply( 200, { sites: {} } );
 	} );
 
 	test( 'renders', async () => {
-		await renderRoute( '/plugins/scheduled-updates/new' );
+		renderRoute( '/plugins/scheduled-updates/new' );
 
 		expect( await screen.findByRole( 'heading', { name: 'New schedule' } ) ).toBeVisible();
 	} );

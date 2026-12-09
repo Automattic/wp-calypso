@@ -15,7 +15,7 @@ import { useState } from 'react';
 import { useIntlLocale } from '../../../../app/locale';
 import { getCurrentDashboard } from '../../../../app/routing';
 import { redirectToDashboardLink, wpcomLink } from '../../../../utils/link';
-import { formatStorage } from '../../../../utils/site-storage';
+import { formatStorage } from '../../utils';
 import {
 	getStorageAddOnProduct,
 	getPurchasedStorageAddOn,

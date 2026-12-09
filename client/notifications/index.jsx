@@ -55,6 +55,7 @@ const isDesktop = config.isEnabled( 'desktop' );
 
 const isRedesignEnabled = config.isEnabled( 'notifications/redesign' );
 const isMarkAsUnreadEnabled = config.isEnabled( 'notifications/mark-as-unread' );
+const isMarkAllAsReadEnabled = config.isEnabled( 'notifications/mark-all-as-read' );
 
 let notificationAppModule;
 
@@ -152,6 +153,7 @@ const RedesignedNotifications = ( {
 						locale={ locale }
 						isDismissible={ isMobile }
 						isMarkAsUnreadEnabled={ isMarkAsUnreadEnabled }
+						isMarkAllAsReadEnabled={ isMarkAllAsReadEnabled }
 						tracksSurface={ tracksSurface }
 						actionHandlers={ actionHandlers }
 						wpcom={ wpcom }
@@ -196,6 +198,7 @@ const RedesignedNotifications = ( {
 						locale={ locale }
 						isDismissible={ isMobile }
 						isMarkAsUnreadEnabled={ isMarkAsUnreadEnabled }
+						isMarkAllAsReadEnabled={ isMarkAllAsReadEnabled }
 						tracksSurface={ tracksSurface }
 						actionHandlers={ actionHandlers }
 						wpcom={ wpcom }

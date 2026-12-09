@@ -13,7 +13,7 @@ import { createElement } from 'react';
 import { vi } from 'vitest';
 import BackupsListPage from '..';
 import { siteBackupsRoute } from '../../../../../../app/router/sites';
-import { buildRealRoutes, renderAtPath } from '../../../../../../sites/backups/test/render-at-path';
+import { buildRealRoutes, renderAtPath } from '../../../../../../app/router/test/render-at-path';
 import type { ActivityLogEntry, Site } from '@automattic/api-core';
 
 const API_BASE = 'https://public-api.wordpress.com';
@@ -168,10 +168,12 @@ function renderPage( {
 	latestWithout?: number;
 } ) {
 	nock( API_BASE )
+		.persist()
 		.get( '/rest/v1.1/sites/test-site' )
 		.query( true )
 		.reply( 200, buildSite( withScan ) );
 	nock( API_BASE )
+		.persist()
 		.get( `/rest/v1.4/sites/${ siteId }/settings` )
 		.reply( 200, { settings: { gmt_offset: 0, timezone_string: '' } } );
 	nock( API_BASE )
@@ -193,6 +195,21 @@ function renderPage( {
 		.get( '/rest/v1.1/me/preferences' )
 		.query( true )
 		.reply( 200, { calypso_preferences: {} } );
+	nock( API_BASE )
+		.persist()
+		.get( '/rest/v1.2/upgrades' )
+		.query( { site: siteId } )
+		.reply( 200, [] );
+	nock( API_BASE )
+		.persist()
+		.get( `/wpcom/v2/sites/${ siteId }/activity` )
+		.query( true )
+		.reply( 200, { current: { orderedItems: [] }, totalItems: 0, totalPages: 0 } );
+	nock( API_BASE )
+		.persist()
+		.get( `/wpcom/v2/sites/${ siteId }/rewind/backups` )
+		.query( true )
+		.reply( 200, [] );
 	const listScope = nock( API_BASE )
 		.persist()
 		.get( `/wpcom/v3/sites/${ siteId }/rewind/backups` )
@@ -217,7 +234,7 @@ afterEach( () => {
 	mockSelectedFilesCount = 0;
 } );
 
-// No Activity Log mock, so the clean backup's completion time is unknown.
+// The Activity Log is empty, so the clean backup's completion time is unknown.
 const fallbackRestoreLink = 'latest backup without known threats';
 
 const expectInOrder = ( ...elements: HTMLElement[] ) =>

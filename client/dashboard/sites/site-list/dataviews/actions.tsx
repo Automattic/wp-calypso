@@ -7,10 +7,11 @@ import { useAnalytics } from '../../../app/analytics';
 import { siteDomainsRoute } from '../../../app/router/sites';
 import ComponentViewTracker from '../../../components/component-view-tracker';
 import { isDashboardBackport } from '../../../utils/is-dashboard-backport';
+import { canManageSite } from '../../../utils/site-permissions';
 import { getSiteBlockingStatus } from '../../../utils/site-status';
-import { siteTypeSupportsFeature } from '../../../utils/site-type-feature-support';
 import { isSelfHostedJetpackConnected } from '../../../utils/site-types';
-import { canManageSite, canDisconnectSite, canLeaveSite, canRestoreSite } from '../../features';
+import { canDisconnectSite, canLeaveSite, canRestoreSite } from '../../site-actions/utils';
+import { siteTypeSupportsFeature } from '../../utils/type-feature-support';
 import type { Site } from '@automattic/api-core';
 import type { Action } from '@wordpress/dataviews';
 

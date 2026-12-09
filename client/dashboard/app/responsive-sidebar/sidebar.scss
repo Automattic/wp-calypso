@@ -7,14 +7,15 @@
 	display: flex;
 	flex-direction: column;
 	flex-shrink: 0;
-	gap: $grid-unit-30;
 	width: $sidebar-width;
 	padding: 0;
 	border-inline-end: $border-width solid var( --dashboard-header__border-color );
 	box-sizing: border-box;
 	color: var( --dashboard-menu-item__color );
 	background-color: var( --dashboard-header__background-color );
-	overflow: hidden;
+	// Only scrolls when the navigator hits its minimum height.
+	overflow-x: hidden;
+	overflow-y: auto;
 }
 
 // Desktop: pin to viewport. On mobile, the parent .dashboard-responsive-sidebar
@@ -26,16 +27,24 @@
 	bottom: 0;
 }
 
+// Mobile: fill the fixed drawer, so the navigator scrolls inside it and the
+// promo below stays in view, as on desktop.
+.dashboard-responsive-sidebar > .dashboard-responsive-sidebar__sidebar {
+	height: 100%;
+}
+
 // Without a logo, the first menu item lines up with the page title row
-// instead; the 2px offsets the menu's focus-ring padding.
-.dashboard-responsive-sidebar__sidebar:not( :has( > .dashboard-responsive-sidebar__logo ) ) {
+// instead; the 2px offsets the menu's focus-ring padding. The space sits
+// inside the scrolling menu, so scrolled items run up to the top edge.
+.dashboard-responsive-sidebar__sidebar:not( :has( > .dashboard-responsive-sidebar__logo ) )
+	.dashboard-sidebar-navigator__content {
 	padding-block-start: $grid-unit-30 - 2px;
 }
 
 // Aligns the first menu item with the content area below the page title:
-// 24px top + logo button + 24px flex gap + 2px menu focus-ring padding,
+// 24px top + logo button + 24px bottom + 2px menu focus-ring padding,
 // matching the content column's rhythm defined on .dashboard-page-layout
 // (block padding + page header row + header-to-content gap, 88px total).
 .dashboard-responsive-sidebar__logo {
-	padding: $grid-unit-30 $grid-unit-30 0;
+	padding: $grid-unit-30;
 }
