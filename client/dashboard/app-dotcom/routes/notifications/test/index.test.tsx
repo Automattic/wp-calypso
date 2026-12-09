@@ -29,6 +29,23 @@ type InboxProps = {
 	renderLayout: ( panes: { list: ReactNode; detail: ReactNode } ) => ReactNode;
 };
 
+const feedbackNotice = vi.hoisted( () => ( { isEnabled: true } ) );
+
+vi.mock( '@automattic/calypso-config', async ( importOriginal ) => {
+	const actual = await importOriginal< typeof import( '@automattic/calypso-config' ) >();
+	const isEnabled = ( flag: string ) =>
+		flag === 'dashboard/notifications-feedback-notice'
+			? feedbackNotice.isEnabled
+			: actual.isEnabled( flag );
+	return {
+		...actual,
+		default: Object.assign( ( key: string ) => actual.default( key ), actual.default, {
+			isEnabled,
+		} ),
+		isEnabled,
+	};
+} );
+
 // The inbox starts a notifications client that polls the API and opens a websocket.
 // Like the real one, it leaves closing the open note on a tab change to the page.
 vi.mock( '@automattic/notifications/src/inbox', () => ( {
@@ -138,7 +155,10 @@ function renderHandedOffNote( noteId: string ) {
 describe( '<Notifications>', () => {
 	beforeAll( trackMediaQueryLists );
 
-	afterEach( () => setNarrowScreen( false ) );
+	afterEach( () => {
+		setNarrowScreen( false );
+		feedbackNotice.isEnabled = true;
+	} );
 
 	test( 'shows every notification by default', async () => {
 		await renderNotifications( '/notifications' );
@@ -344,6 +364,15 @@ describe( '<Notifications>', () => {
 		await renderNotifications( '/notifications' );
 
 		expect( await screen.findByText( 'This page is a work in progress' ) ).toBeVisible();
+	} );
+
+	test( 'leaves out the work in progress notice where its flag is off', async () => {
+		feedbackNotice.isEnabled = false;
+		await renderNotifications( '/notifications' );
+
+		expect( await screen.findByRole( 'button', { name: 'Show all' } ) ).toBeVisible();
+		expect( screen.queryByText( 'This page is a work in progress' ) ).not.toBeInTheDocument();
+		expect( screen.queryByRole( 'link', { name: /Leave feedback/ } ) ).not.toBeInTheDocument();
 	} );
 
 	test( 'links to the feedback post in a new tab and records the click', async () => {
