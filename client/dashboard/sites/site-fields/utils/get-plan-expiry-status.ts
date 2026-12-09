@@ -4,13 +4,13 @@ import {
 	getExpiredRenewalTitle,
 	getExpiringSoonCopy,
 	getExpiringSoonRenewalTitle,
-} from '../../billing/purchase-status/utils/purchase-expiry-copy';
-import { getPlanExpiryUrgency } from '../../components/plan-expiry-notice';
-import { formatDate, getCalendarDaysUntil } from '../../utils/datetime';
-import { wpcomLink } from '../../utils/link';
-import { getRenewalUrlFromPurchase } from '../../utils/purchase';
-import { isSitePlanTrial } from '../../utils/site-plan';
-import { getSitePlanUpgradeUrl } from '../../utils/site-url';
+} from '../../../billing/purchase-status/utils/purchase-expiry-copy';
+import { getPlanExpiryUrgency } from '../../../components/plan-expiry-notice';
+import { formatDate, getCalendarDaysUntil } from '../../../utils/datetime';
+import { wpcomLink } from '../../../utils/link';
+import { getRenewalUrlFromPurchase } from '../../../utils/purchase';
+import { isSitePlanTrial } from '../../../utils/site-plan';
+import { getSitePlanUpgradeUrl } from '../../../utils/site-url';
 import type { Purchase, Site } from '@automattic/api-core';
 
 export type PlanExpiryCta = 'renew' | 'upgrade';

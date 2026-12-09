@@ -5,9 +5,9 @@ import { siteBySlugQuery } from '@automattic/api-queries';
 import { QueryClient } from '@tanstack/react-query';
 import { waitFor } from '@testing-library/react';
 import nock from 'nock';
-import { render } from '../../../test-utils';
-import { wpcomLink } from '../../../utils/link';
-import { Visibility } from '../index';
+import { Visibility } from '..';
+import { render } from '../../../../../test-utils';
+import { wpcomLink } from '../../../../../utils/link';
 import type { Site } from '@automattic/api-core';
 
 function createQueryClientWithSite( site: Site ) {

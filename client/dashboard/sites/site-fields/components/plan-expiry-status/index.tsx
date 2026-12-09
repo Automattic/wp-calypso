@@ -3,11 +3,11 @@ import './style.scss';
 import { userPurchasesQuery } from '@automattic/api-queries';
 import { useQuery } from '@tanstack/react-query';
 import { Link } from '@wordpress/ui';
-import { useAnalytics } from '../../app/analytics';
-import { useLocale } from '../../app/locale';
-import ComponentViewTracker from '../../components/component-view-tracker';
-import { Text } from '../../components/text';
-import { getPlanExpiryStatus } from './get-plan-expiry-status';
+import { useAnalytics } from '../../../../app/analytics';
+import { useLocale } from '../../../../app/locale';
+import ComponentViewTracker from '../../../../components/component-view-tracker';
+import { Text } from '../../../../components/text';
+import { getPlanExpiryStatus } from '../../utils/get-plan-expiry-status';
 import type { Purchase, Site } from '@automattic/api-core';
 
 /**
