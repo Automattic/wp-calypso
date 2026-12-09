@@ -6,7 +6,7 @@ Most routes are listed in [README.md](./README.md). The social ones live under `
 
 ## Linear issues
 
-File Reader issues under the **Reader** team (key `READ`), not `LIN`; with the Linear MCP tools pass `team: "Reader"`. A bug gets `labels: ["Bug"]` and a `priority` (1=Urgent … 4=Low).
+File Reader issues under the **Reader** team (key `READ`), not `LIN`; with the Linear MCP tools pass `team: "Reader"`. A bug gets `labels: ["Bug"]` and a `priority` (1=Urgent … 4=Low). Link a PR to its issue with `Closes READ-123` (the ID, not the URL) so the issue closes on merge.
 
 ## Dark mode
 
