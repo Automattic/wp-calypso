@@ -6,12 +6,15 @@ import {
 } from '@automattic/api-core';
 import { mutationOptions, queryOptions } from '@tanstack/react-query';
 
+const retryTransientGiftError = ( failureCount: number, error: Error ) =>
+	! ( isWpError( error ) && error.status >= 400 && error.status < 500 ) && failureCount < 3;
+
 export const wpcomGiftQuery = ( blogId: number ) =>
 	queryOptions( {
 		queryKey: [ 'gifts', blogId ],
 		queryFn: () => fetchWpcomGift( blogId ),
 		enabled: blogId > 0,
-		retry: false,
+		retry: retryTransientGiftError,
 		meta: { persist: false },
 	} );
 
@@ -20,8 +23,7 @@ export const wpcomGiftClaimQuery = ( blogId: number, key: string ) =>
 		queryKey: [ 'gifts', blogId, 'claim', key ],
 		queryFn: () => fetchWpcomGiftClaim( blogId, key ),
 		enabled: blogId > 0 && !! key,
-		retry: ( failureCount, error ) =>
-			! ( isWpError( error ) && error.status >= 400 && error.status < 500 ) && failureCount < 3,
+		retry: retryTransientGiftError,
 		meta: { persist: false },
 	} );
 

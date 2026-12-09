@@ -1,6 +1,3 @@
-@import '@wordpress/base-styles/breakpoints';
-@import '@wordpress/base-styles/mixins';
-
 .layout.is-section-gift-claim .layout__content {
 	--step-container-v2-top-bar-padding: 1rem;
 	--step-container-v2-top-bar-content-height: 24px;
@@ -18,20 +15,7 @@
 	background: var( --color-neutral-0 );
 }
 
-.gift-claim__content {
-	display: grid;
-	grid-template-columns: minmax( 0, 1fr );
-	gap: 36px;
-	overflow-wrap: anywhere;
-	align-items: start;
-	padding: 32px 24px;
-
-	@include break-large {
-		padding-block: 64px;
-	}
-}
-
-.gift-claim__claimed {
+.gift-claim__status {
 	max-inline-size: 600px;
 	margin-inline: auto;
 	padding: 64px 24px;
