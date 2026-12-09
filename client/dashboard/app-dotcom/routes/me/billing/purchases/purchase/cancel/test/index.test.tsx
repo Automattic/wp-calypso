@@ -275,6 +275,7 @@ describe( '<CancelPurchase />', () => {
 	describe( 'cancel options experiment', () => {
 		test( 'asks for the assignment at the survey and holds the reasons until it arrives', async () => {
 			const { request, answer } = holdAssignment();
+			nock( 'https://wpcom.zendesk.com' ).get( '/embeddable/config' ).reply( 200, {} );
 			const user = userEvent.setup();
 			renderRemoveFlow();
 
@@ -294,6 +295,7 @@ describe( '<CancelPurchase />', () => {
 
 		test( 'shows the control survey when the assignment request fails', async () => {
 			const request = mockAssignmentRequest().reply( 500, {} );
+			nock( 'https://public-api.wordpress.com' ).post( '/rest/v1.1/js-error' ).reply( 200, {} );
 			const user = userEvent.setup();
 			renderRemoveFlow();
 			await startSurvey( user );
