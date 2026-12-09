@@ -157,7 +157,7 @@ describe( 'cart helpers', () => {
 		expect( mockForCartKey ).not.toHaveBeenCalled();
 	} );
 
-	test( 'logs a failed cart key lookup as a checkout fatal error', async () => {
+	test( 'logs a failed cart key lookup apart from checkout fatal errors', async () => {
 		mockGetCartKeyForSiteSlug.mockRejectedValueOnce( new Error( 'request timed out' ) );
 
 		await addProductsToCart( 'example.wordpress.com', 'domain', cartItems );
@@ -165,7 +165,8 @@ describe( 'cart helpers', () => {
 		expect( logToLogstash ).toHaveBeenCalledWith(
 			expect.objectContaining( {
 				feature: 'calypso_client',
-				tags: [ 'checkout-error-boundary' ],
+				message: 'calypso_cart_key_lookup_error',
+				tags: [ 'cart-key-lookup' ],
 				extra: expect.objectContaining( {
 					type: 'cart_key_lookup_error',
 					message: 'request timed out',

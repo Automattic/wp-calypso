@@ -361,19 +361,19 @@ async function getCartKey(
 	return cartManagerClient.getCartKeyForSiteSlug( siteSlug );
 }
 
-// Logged like checkout's fatal errors, whose tag and severity a backend status check alerts on.
+// Kept apart from checkout's fatal errors, whose tag and severity a backend status check alerts on.
 function logCartKeyLookupError( siteSlug: string, error: unknown ): void {
 	logToLogstash( {
 		feature: 'calypso_client',
-		message: 'composite checkout load error',
-		severity: config( 'env_id' ) === 'production' ? 'error' : 'debug',
+		message: 'calypso_cart_key_lookup_error',
+		severity: config( 'env_id' ) === 'production' ? 'warning' : 'debug',
 		extra: {
 			env: config( 'env_id' ),
 			type: 'cart_key_lookup_error',
 			message: error instanceof Error ? error.message : String( error ),
 			site_slug: siteSlug,
 		},
-		tags: [ 'checkout-error-boundary' ],
+		tags: [ 'cart-key-lookup' ],
 	} ).catch( () => {} );
 }
 
