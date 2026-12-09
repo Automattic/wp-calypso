@@ -30,29 +30,6 @@ import type { Receipt } from '@automattic/api-core';
 
 const emptyReceipts: Receipt[] = [];
 
-function getEmptyResults( hasSearch: boolean, hasOwnFilters: boolean ) {
-	if ( hasSearch ) {
-		return (
-			<DataViewsEmptyStateLayout
-				isBorderless
-				title={ __( 'No receipts match your search' ) }
-				description={ __( 'Try a different search term.' ) }
-			/>
-		);
-	}
-	if ( hasOwnFilters ) {
-		return (
-			<DataViewsEmptyStateLayout
-				isBorderless
-				title={ __( 'No receipts match your filters' ) }
-				description={ __( 'Try different filters, or reset them.' ) }
-			/>
-		);
-	}
-	// Neither narrowed the list, so the request failed: keep the default message.
-	return undefined;
-}
-
 export default function BillingHistory() {
 	const { supports } = useAppContext();
 	// Hosts without a `me` section embed these screens already scoped to a site,
@@ -109,8 +86,6 @@ export default function BillingHistory() {
 		return filterSortAndPaginateReceipts( receipts, view, fields );
 	}, [ receipts, view, fields ] );
 
-	// A locked filter is set by the surrounding page, so it is part of what the
-	// list is, not of what the user narrowed it down to.
 	const lockedFilters = useMemo(
 		() => view.filters?.filter( ( filter ) => filter.isLocked ) ?? [],
 		[ view.filters ]
@@ -128,7 +103,6 @@ export default function BillingHistory() {
 		);
 		return data.length > 0;
 	}, [ receipts, isSiteLocked, lockedFilters, view, fields ] );
-	// Only a successful response can tell that there is nothing to list.
 	const isEmpty = ! isLoading && hasLoadedReceipts && ! hasReceipts;
 
 	const actions = useActions();
@@ -196,7 +170,23 @@ export default function BillingHistory() {
 							getItemId={ getItemId }
 							paginationInfo={ paginationInfo }
 							isLoading={ isLoading }
-							empty={ getEmptyResults( Boolean( view.search ), hasOwnFilters ) }
+							empty={
+								view.search || hasOwnFilters ? (
+									<DataViewsEmptyStateLayout
+										isBorderless
+										title={
+											view.search
+												? __( 'No receipts match your search' )
+												: __( 'No receipts match your filters' )
+										}
+										description={
+											view.search
+												? __( 'Try a different search term.' )
+												: __( 'Try different filters, or reset them.' )
+										}
+									/>
+								) : undefined
+							}
 						/>
 					</DataViewsCard>
 				) }

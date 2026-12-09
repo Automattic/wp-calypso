@@ -43,29 +43,6 @@ import PageLayout from '../../../../../components/page-layout';
 import RouterLinkButton from '../../../../../components/router-link-button';
 import { adjustDataViewFieldsForWidth } from '../../../../../utils/dataviews-width';
 
-function getEmptyResults( hasSearch: boolean, hasOwnFilters: boolean ) {
-	if ( hasSearch ) {
-		return (
-			<DataViewsEmptyStateLayout
-				isBorderless
-				title={ __( 'No upgrades match your search' ) }
-				description={ __( 'Try a different search term.' ) }
-			/>
-		);
-	}
-	if ( hasOwnFilters ) {
-		return (
-			<DataViewsEmptyStateLayout
-				isBorderless
-				title={ __( 'No upgrades match your filters' ) }
-				description={ __( 'Try different filters, or reset them.' ) }
-			/>
-		);
-	}
-	// Neither narrowed the list, so the request failed: keep the default message.
-	return undefined;
-}
-
 export default function PurchasesList() {
 	const { supports } = useAppContext();
 	// Hosts without a `me` section embed these screens already scoped to a site,
@@ -180,8 +157,6 @@ export default function PurchasesList() {
 		return filterSortAndPaginate( allSubscriptions, view, purchasesDataFields );
 	}, [ allSubscriptions, view, purchasesDataFields ] );
 
-	// A locked filter is set by the surrounding page, so it is part of what the
-	// list is, not of what the user narrowed it down to.
 	const lockedFilters = useMemo(
 		() => view.filters?.filter( ( filter ) => filter.isLocked ) ?? [],
 		[ view.filters ]
@@ -199,8 +174,6 @@ export default function PurchasesList() {
 		);
 		return data.length > 0;
 	}, [ allSubscriptions, isSiteLocked, lockedFilters, view, purchasesDataFields ] );
-	// Only successful responses can tell that there is nothing to list, and the
-	// queries fall back to an empty list when they fail.
 	const hasLoaded =
 		! isLoading &&
 		hasLoadedPurchases &&
@@ -319,7 +292,23 @@ export default function PurchasesList() {
 							defaultLayouts={ { table: {} } }
 							getItemId={ getItemId }
 							paginationInfo={ paginationInfo }
-							empty={ getEmptyResults( Boolean( view.search ), hasOwnFilters ) }
+							empty={
+								view.search || hasOwnFilters ? (
+									<DataViewsEmptyStateLayout
+										isBorderless
+										title={
+											view.search
+												? __( 'No upgrades match your search' )
+												: __( 'No upgrades match your filters' )
+										}
+										description={
+											view.search
+												? __( 'Try a different search term.' )
+												: __( 'Try different filters, or reset them.' )
+										}
+									/>
+								) : undefined
+							}
 						/>
 					</DataViewsCard>
 				) }

@@ -11,7 +11,6 @@ import { DataViews } from '../../../../components/dataviews';
 import { DataViewsEmptyStateLayout } from '../../../../components/dataviews-empty-state-layout';
 import { getActions } from '../../dataviews/active-threat-actions';
 import { getFields } from '../../dataviews/active-threat-fields';
-import { getNoMatchingThreats } from '../no-matching-threats';
 import type { Threat, Site } from '@automattic/api-core';
 import type { View } from '@wordpress/dataviews';
 
@@ -63,10 +62,8 @@ export function ActiveThreatsDataViews( {
 	const actions = useMemo( () => getActions( site, selection.length ), [ site, selection.length ] );
 	const { data: filteredData, paginationInfo } = filterSortAndPaginate( threats, view, fields );
 	const hasFilters = ( view.filters?.length ?? 0 ) > 0;
-	// Known data stays known when a later refetch fails.
 	const hasLoaded = scan !== undefined;
 
-	// Nothing to search or filter: the empty state takes the place of the list.
 	if ( hasLoaded && threats.length === 0 && ! view.search && ! hasFilters ) {
 		return (
 			<>
@@ -87,8 +84,23 @@ export function ActiveThreatsDataViews( {
 					actions={ actions }
 					data={ filteredData }
 					defaultLayouts={ { table: {} } }
-					// A failed first request says nothing about threats: keep the default message.
-					empty={ hasLoaded ? getNoMatchingThreats( view.search, hasFilters ) : undefined }
+					empty={
+						hasLoaded && ( view.search || hasFilters ) ? (
+							<DataViewsEmptyStateLayout
+								isBorderless
+								title={
+									view.search
+										? __( 'No threats match your search' )
+										: __( 'No threats match your filters' )
+								}
+								description={
+									view.search
+										? __( 'Try a different search term.' )
+										: __( 'Try different filters, or reset them.' )
+								}
+							/>
+						) : undefined
+					}
 					fields={ fields }
 					getItemId={ ( item ) => item.id.toString() }
 					isLoading={ isLoading }

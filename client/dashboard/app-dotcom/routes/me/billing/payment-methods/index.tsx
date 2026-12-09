@@ -83,7 +83,6 @@ function getItemId( item: StoredPaymentMethod ): string {
 
 export default function PaymentMethods() {
 	const navigate = useNavigate();
-	// Hosts without a `me` section scope Active upgrades to a site and link to it themselves.
 	const supportsMe = Boolean( useAppContext().supports.me );
 	const [ removeDialogPaymentMethod, setRemoveDialogPaymentMethod ] = useState<
 		StoredPaymentMethod | undefined
@@ -130,7 +129,6 @@ export default function PaymentMethods() {
 		} )
 	);
 	const { recordTracksEvent } = useAnalytics();
-	// Only a successful response can tell that there is nothing to list.
 	const isEmpty = hasLoadedPaymentMethods && paymentMethods.length === 0;
 	const recordActionClick = (
 		paymentMethod: StoredPaymentMethod,
@@ -335,7 +333,6 @@ export default function PaymentMethods() {
 							paginationInfo={ paginationInfo }
 							actions={ actions }
 							empty={
-								// Without a search the list is only empty when the request failed.
 								currentView.search ? (
 									<DataViewsEmptyStateLayout
 										isBorderless
