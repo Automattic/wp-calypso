@@ -1,0 +1,162 @@
+/**
+ * @vitest-environment jsdom
+ */
+import { screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { vi } from 'vitest';
+import { markMoveIntent } from 'calypso/landing/stepper/declarative-flow/migration/move-intent';
+import { useSiteQuery } from 'calypso/landing/stepper/hooks/use-site';
+import { recordSignupComplete } from 'calypso/lib/analytics/signup';
+import wpcom from 'calypso/lib/wp';
+import {
+	clearSignupCompleteFlowName,
+	getSignupCompleteFlowName,
+} from 'calypso/signup/storageUtils';
+import SiteMigrationPrepare from '..';
+import { mockStepProps, renderStep } from '../../test/helpers';
+
+vi.mock( 'calypso/landing/stepper/hooks/use-site', () => ( { useSiteQuery: vi.fn() } ) );
+vi.mock( 'calypso/lib/wp', () =>
+	( ( m ) => ( { ...m, default: m } ) )( { req: { post: vi.fn().mockResolvedValue( {} ) } } )
+);
+vi.mock( 'calypso/lib/analytics/signup', () => ( {
+	recordSignupComplete: vi.fn(),
+	SIGNUP_DOMAIN_ORIGIN: { NOT_SET: 'not-set' },
+} ) );
+vi.mock( 'calypso/signup/storageUtils', () => ( {
+	clearSignupCompleteFlowName: vi.fn(),
+	clearSignupDestinationCookie: vi.fn(),
+	getSignupCompleteFlowName: vi.fn(),
+	getSignupIsNewUserAndClear: vi.fn(),
+} ) );
+
+const flow = 'site-migration';
+const from = 'https://example.com';
+const site = { siteId: 456, siteSlug: 'new-site.wordpress.com' };
+const continued = { action: 'continue', siteSlug: site.siteSlug };
+
+const configureRequest = {
+	path: `/sites/${ site.siteId }/wordpress-migration/configure`,
+	apiNamespace: 'wpcom/v2',
+	body: { source_url: from },
+};
+
+const configureCalls = () =>
+	vi
+		.mocked( wpcom.req.post )
+		.mock.calls.filter(
+			( call: unknown[] ) => ( call[ 0 ] as { path: string } ).path === configureRequest.path
+		);
+
+const apiError = ( status: number ) =>
+	Object.assign( new Error( 'failed' ), { status, statusCode: status, error: 'failed' } );
+
+describe( 'SiteMigrationPrepare', () => {
+	const render = (
+		query = `siteId=456&from=${ encodeURIComponent( from ) }&platform=wordpress`
+	) => {
+		const submit = vi.fn();
+		renderStep( <SiteMigrationPrepare { ...mockStepProps( { navigation: { submit } } ) } />, {
+			initialEntry: `/site-migration-prepare?${ query }`,
+		} );
+		return submit;
+	};
+
+	beforeEach( () => {
+		vi.clearAllMocks();
+		window.sessionStorage.clear();
+		vi.mocked( wpcom.req.post ).mockResolvedValue( {} );
+		vi.mocked( getSignupCompleteFlowName ).mockReturnValue( undefined );
+		vi.mocked( useSiteQuery ).mockReturnValue( {
+			data: { ID: 456, slug: site.siteSlug, plan: { product_slug: 'personal-bundle' } },
+			isError: false,
+		} as unknown as ReturnType< typeof useSiteQuery > );
+	} );
+
+	it( 'sets up the site checkout created for a new destination, recording the signup', async () => {
+		vi.mocked( getSignupCompleteFlowName ).mockReturnValue( flow );
+		markMoveIntent( { flow, from, destination: 'new' } );
+		const submit = render();
+		await waitFor( () => expect( submit ).toHaveBeenCalledWith( continued ) );
+		expect( wpcom.req.post ).toHaveBeenCalledWith( configureRequest );
+		expect( clearSignupCompleteFlowName ).toHaveBeenCalled();
+		expect( recordSignupComplete ).toHaveBeenCalledWith(
+			expect.objectContaining( {
+				flow,
+				siteId: 456,
+				hasCartItems: true,
+				planProductSlug: 'personal-bundle',
+			} ),
+			true
+		);
+		expect( wpcom.req.post ).toHaveBeenCalledWith(
+			{ path: '/sites/456/site-intent', apiNamespace: 'wpcom/v2' },
+			{},
+			{ site_intent: 'site-migration' }
+		);
+		expect( submit ).toHaveBeenCalledTimes( 1 );
+	} );
+
+	it.each( [ undefined, flow ] )(
+		'sets up an existing destination this tab committed to, without recording a signup (checkout: %s)',
+		async ( checkoutFlow ) => {
+			vi.mocked( getSignupCompleteFlowName ).mockReturnValue( checkoutFlow );
+			markMoveIntent( { flow, from, destination: site.siteId } );
+			const submit = render();
+			await waitFor( () => expect( submit ).toHaveBeenCalledWith( continued ) );
+			expect( wpcom.req.post ).toHaveBeenCalledWith( configureRequest );
+			expect( wpcom.req.post ).toHaveBeenCalledTimes( 1 );
+			expect( recordSignupComplete ).not.toHaveBeenCalled();
+		}
+	);
+
+	it.each( [
+		[ 'no intent', () => {} ],
+		[
+			'an intent for another destination',
+			() => markMoveIntent( { flow, from, destination: 789 } ),
+		],
+		[
+			'a new site without a return from checkout',
+			() => markMoveIntent( { flow, from, destination: 'new' } ),
+		],
+	] )( 'asks to confirm the move again with %s', ( _, setUp ) => {
+		setUp();
+		const submit = render();
+		expect( submit ).toHaveBeenCalledWith( { action: 'confirm', ...site } );
+		expect( wpcom.req.post ).not.toHaveBeenCalled();
+		expect( recordSignupComplete ).not.toHaveBeenCalled();
+	} );
+
+	it( 'opens the migration page when one is already running or with our team', async () => {
+		markMoveIntent( { flow, from, destination: site.siteId } );
+		vi.mocked( wpcom.req.post ).mockRejectedValueOnce( apiError( 409 ) );
+		const submit = render();
+		await waitFor( () => expect( submit ).toHaveBeenCalledWith( continued ) );
+		expect( screen.queryByRole( 'button', { name: 'Try again' } ) ).not.toBeInTheDocument();
+	} );
+
+	it( 'offers to try again when setting up fails', async () => {
+		markMoveIntent( { flow, from, destination: site.siteId } );
+		vi.mocked( wpcom.req.post ).mockRejectedValueOnce( apiError( 500 ) );
+		const submit = render();
+		await screen.findByRole( 'button', { name: 'Try again' } );
+		expect( submit ).not.toHaveBeenCalled();
+
+		await userEvent.click( screen.getByRole( 'button', { name: 'Try again' } ) );
+		await waitFor( () => expect( submit ).toHaveBeenCalledWith( continued ) );
+		expect( configureCalls() ).toHaveLength( 2 );
+	} );
+
+	it.each( [
+		[ 'the site can’t be loaded', 'siteId=456', true ],
+		[ 'checkout named no site', `from=${ encodeURIComponent( from ) }`, false ],
+	] )( 'reports it when %s', ( _, query, isError ) => {
+		vi.mocked( useSiteQuery ).mockReturnValue( {
+			data: null,
+			isError,
+		} as unknown as ReturnType< typeof useSiteQuery > );
+		const submit = render( query );
+		expect( submit ).toHaveBeenCalledWith( { action: 'site-unavailable' } );
+	} );
+} );

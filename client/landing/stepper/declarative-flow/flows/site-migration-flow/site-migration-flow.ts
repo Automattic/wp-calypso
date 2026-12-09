@@ -1,4 +1,3 @@
-import { configureWordPressMigration } from '@automattic/api-core';
 import { getUrlParts, isAllowedRedirectUrl } from '@automattic/calypso-url';
 import { Onboard, type SiteDetails } from '@automattic/data-stores';
 import { localizeUrl, useLocale } from '@automattic/i18n-utils';
@@ -7,7 +6,7 @@ import { canInstallPlugins, type SiteExcerptData } from '@automattic/sites';
 import { useQueryClient } from '@tanstack/react-query';
 import { useDispatch } from '@wordpress/data';
 import { useI18n } from '@wordpress/react-i18n';
-import { useEffect, useRef } from 'react';
+import { useEffect } from 'react';
 import { useLocation, useNavigate } from 'react-router';
 import { dashboardLink } from 'calypso/dashboard/utils/link';
 import { useFlowState } from 'calypso/landing/stepper/declarative-flow/internals/state-manager/store';
@@ -21,16 +20,17 @@ import {
 	type ProcessingResult,
 } from 'calypso/landing/stepper/declarative-flow/internals/steps-repository/processing-step/constants';
 import { type CopySiteEligibility } from 'calypso/landing/stepper/declarative-flow/internals/steps-repository/site-migration-check';
-import { type SiteMigrationCheckoutReturnSubmits } from 'calypso/landing/stepper/declarative-flow/internals/steps-repository/site-migration-checkout-return';
+import { type SiteMigrationPrepareSubmits } from 'calypso/landing/stepper/declarative-flow/internals/steps-repository/site-migration-prepare';
 import { AssertConditionState } from 'calypso/landing/stepper/declarative-flow/internals/types';
 import { goToImporter } from 'calypso/landing/stepper/declarative-flow/migration/helpers';
+import { markMoveIntent } from 'calypso/landing/stepper/declarative-flow/migration/move-intent';
 import { useIsSiteAdmin } from 'calypso/landing/stepper/hooks/use-is-site-admin';
 import { useQuery } from 'calypso/landing/stepper/hooks/use-query';
 import { useRecordSignupComplete } from 'calypso/landing/stepper/hooks/use-record-signup-complete';
 import { useSiteQuery } from 'calypso/landing/stepper/hooks/use-site';
 import { useSiteCopy } from 'calypso/landing/stepper/hooks/use-site-copy';
 import { useSiteData } from 'calypso/landing/stepper/hooks/use-site-data';
-import { ONBOARD_STORE, SITE_STORE } from 'calypso/landing/stepper/stores';
+import { ONBOARD_STORE } from 'calypso/landing/stepper/stores';
 import { goToCheckout, goToUnifiedCheckout } from 'calypso/landing/stepper/utils/checkout';
 import { getSiteAddresses, isSiteAddress } from 'calypso/landing/stepper/utils/site-address';
 import { stepsWithRequiredLogin } from 'calypso/landing/stepper/utils/steps-with-required-login';
@@ -71,7 +71,7 @@ const BASE_STEPS = [
 	STEPS.PICK_SITE,
 	STEPS.SITE_CREATION_STEP,
 	STEPS.PROCESSING,
-	STEPS.SITE_MIGRATION_CHECKOUT_RETURN,
+	STEPS.SITE_MIGRATION_PREPARE,
 ];
 
 function initialize() {
@@ -234,7 +234,6 @@ const siteMigration: FlowV2< typeof initialize > = {
 		const flowContext = readFlowContext( query );
 		const checkSourceEligibility = flowContext.isWPcomSource && !! flowContext.sourceHostname;
 		const flowState = useFlowState< typeof initialize >();
-		const handoff = flowState.get( 'migrationHandoff' );
 		const { data: sourceSite, isLoading: isLoadingSource } = useSiteQuery(
 			flowContext.sourceHostname,
 			{ enabled: checkSourceEligibility }
@@ -264,13 +263,6 @@ const siteMigration: FlowV2< typeof initialize > = {
 			sitePicker: {
 				skipConfirmation: flowContext.isSelfHostedMigration,
 			},
-			error: {
-				showRetry:
-					handoff?.from === flowContext.from &&
-					handoff?.siteId === Number( query.get( 'siteId' ) ) &&
-					handoff?.siteSlug === query.get( 'siteSlug' ) &&
-					flowContext.isSelfHostedMigration,
-			},
 			'site-migration-check': {
 				isWPcomSource: flowContext.isWPcomSource,
 				copySiteEligibility,
@@ -299,12 +291,8 @@ const siteMigration: FlowV2< typeof initialize > = {
 		};
 	},
 	useStepNavigation( currentStep, navigate: NavigateV2< typeof BASE_STEPS > ) {
-		const { __ } = useI18n();
 		const navigateHistory = useNavigate();
 		const location = useLocation();
-		const { clearSiteSetupError, setSiteSetupError } = useDispatch( SITE_STORE );
-		const handoffStarted = useRef( false );
-		const handoffVersion = useRef( 0 );
 
 		const flowName = this.name;
 		const { siteId, siteSlug, site } = useSiteData();
@@ -331,23 +319,6 @@ const siteMigration: FlowV2< typeof initialize > = {
 		const shouldPickDestination = ! isLoggedIn || userHasOtherWPComSites;
 		const entryPoint = get( 'flow' )?.entryPoint;
 		const siteCanInstallPlugins = canInstallPlugins( site );
-		const handoff = get( 'migrationHandoff' );
-		const savedHandoff =
-			flowContext.isSelfHostedMigration &&
-			handoff?.from === flowContext.from &&
-			( ! urlQueryParams.has( 'siteId' ) ||
-				urlQueryParams.get( 'siteId' ) === String( handoff.siteId ) ) &&
-			( ! urlQueryParams.has( 'siteSlug' ) ||
-				urlQueryParams.get( 'siteSlug' ) === handoff.siteSlug )
-				? handoff
-				: undefined;
-		const recoveryPlansPath = savedHandoff
-			? paths.plansPath( {
-					from: savedHandoff.from,
-					siteId: savedHandoff.siteId,
-					siteSlug: savedHandoff.siteSlug,
-				} )
-			: undefined;
 		const migrationPageUrl = ( destinationSlug: string ) =>
 			addQueryArgs(
 				{
@@ -358,75 +329,17 @@ const siteMigration: FlowV2< typeof initialize > = {
 				},
 				dashboardLink( `/sites/${ destinationSlug }/migration-overview` )
 			);
-		const configureAndContinue = async (
-			destinationId: number,
-			destinationSlug: string,
-			from: string,
-			shouldGoToCheckout = false,
-			plan?: string
-		) => {
-			if ( handoffStarted.current ) {
-				return;
-			}
-			handoffStarted.current = true;
-			// Preserve the created-site record written after this navigation handler rendered.
-			queryClient.setQueryData< Partial< FlowStateManifest > >( queryKey, ( state ) => ( {
-				...state,
-				migrationHandoff: {
+		// The prepare step's URL, which checkout returns to with the same query.
+		const prepareUrl = ( destinationId: number, destinationSlug: string, from: string ) =>
+			addQueryArgs(
+				{
+					...Object.fromEntries( urlQueryParams ),
+					from,
 					siteId: destinationId,
 					siteSlug: destinationSlug,
-					from,
-					shouldGoToCheckout,
-					plan,
 				},
-			} ) );
-			const version = handoffVersion.current;
-			clearSiteSetupError();
-			try {
-				await configureWordPressMigration( destinationId, { source_url: from } );
-				if ( version !== handoffVersion.current ) {
-					return;
-				}
-				const destination = migrationPageUrl( destinationSlug );
-				if ( shouldGoToCheckout ) {
-					return goToCheckout( {
-						flowName: flowPath,
-						stepName: STEPS.UNIFIED_PLANS.slug,
-						siteSlug: destinationSlug,
-						destination,
-						plan,
-						cancelDestination: addQueryArgs(
-							{
-								...Object.fromEntries( urlQueryParams ),
-								siteId: destinationId,
-								siteSlug: destinationSlug,
-							},
-							`/setup/${ flowPath }/${ STEPS.UNIFIED_PLANS.slug }`
-						),
-					} );
-				}
-				// Checkout's return page only passes through, so Back from MSD shouldn't land on it.
-				if ( currentStep === STEPS.SITE_MIGRATION_CHECKOUT_RETURN.slug ) {
-					return window.location.replace( destination );
-				}
-				window.location.assign( destination );
-			} catch {
-				if ( version === handoffVersion.current ) {
-					handoffStarted.current = false;
-					setSiteSetupError(
-						'migration_configuration_failed',
-						__(
-							'We couldn’t prepare your site for migration. Please try again or contact support.'
-						)
-					);
-					navigate(
-						paths.errorPath( { siteId: destinationId, siteSlug: destinationSlug } ),
-						undefined,
-						true
-					);
-				}
-			}
-		};
+				`/setup/${ flowPath }/${ STEPS.SITE_MIGRATION_PREPARE.slug }`
+			);
 		const showWordpressDestination = (
 			destinationId: number,
 			destinationSlug: string,
@@ -451,30 +364,12 @@ const siteMigration: FlowV2< typeof initialize > = {
 			if ( ! siteCanInstallPlugins ) {
 				return navigate( paths.plansPath( { from } ) );
 			}
-			return configureAndContinue( destinationId, destinationSlug, from );
+			// Setting up replaces the destination's content, which the customer just confirmed.
+			markMoveIntent( { flow: SITE_MIGRATION_FLOW, from, destination: destinationId } );
+			return navigate(
+				paths.preparePath( { from, siteId: destinationId, siteSlug: destinationSlug } )
+			);
 		};
-		const queryString = urlQueryParams.toString();
-		useEffect(
-			() => () => {
-				handoffVersion.current++;
-				handoffStarted.current = false;
-			},
-			[ currentStep, queryString ]
-		);
-
-		useEffect( () => {
-			if (
-				recoveryPlansPath &&
-				! handoffStarted.current &&
-				! urlQueryParams.has( 'siteId' ) &&
-				! urlQueryParams.has( 'siteSlug' ) &&
-				( currentStep === STEPS.UNIFIED_PLANS.slug ||
-					currentStep === STEPS.SITE_CREATION_STEP.slug )
-			) {
-				navigate( recoveryPlansPath, undefined, true );
-			}
-		}, [ currentStep, recoveryPlansPath, navigate, urlQueryParams ] );
-
 		const exitFlow = ( to: string, replace = false ) => {
 			if ( replace ) {
 				return window.location.replace(
@@ -726,22 +621,34 @@ const siteMigration: FlowV2< typeof initialize > = {
 					if ( ! planCartItem ) {
 						return;
 					}
-					const destinationId = siteId || savedHandoff?.siteId || 0;
-					const destinationSlug = siteSlug || savedHandoff?.siteSlug || '';
-					if ( hasSite( destinationId, destinationSlug ) ) {
-						return configureAndContinue(
-							destinationId,
-							destinationSlug,
-							flowContext.from!,
-							true,
-							planCartItem.product_slug
-						);
+					if ( hasSite( siteId, siteSlug ) ) {
+						markMoveIntent( {
+							flow: SITE_MIGRATION_FLOW,
+							from: flowContext.from!,
+							destination: siteId,
+						} );
+						return goToCheckout( {
+							flowName: flowPath,
+							stepName: STEPS.UNIFIED_PLANS.slug,
+							siteSlug,
+							plan: planCartItem.product_slug,
+							destination: prepareUrl( siteId, siteSlug, flowContext.from! ),
+							cancelDestination: addQueryArgs(
+								Object.fromEntries( urlQueryParams ),
+								`/setup/${ flowPath }/${ STEPS.UNIFIED_PLANS.slug }`
+							),
+						} );
 					}
 					// Checkout creates the site, then returns to set the migration up on it. Checkout supplies
 					// the new site's ID, and an empty one from Change would shadow it.
 					const flowQuery = Object.fromEntries( urlQueryParams );
 					delete flowQuery.siteId;
 					delete flowQuery.siteSlug;
+					markMoveIntent( {
+						flow: SITE_MIGRATION_FLOW,
+						from: flowContext.from!,
+						destination: 'new',
+					} );
 					return goToUnifiedCheckout( {
 						flowName: flowPath,
 						plan: planCartItem.product_slug,
@@ -749,9 +656,9 @@ const siteMigration: FlowV2< typeof initialize > = {
 						// The pending page resolves the literal placeholder from the purchase receipt.
 						destination: `${ addQueryArgs(
 							flowQuery,
-							`/setup/${ flowPath }/${ STEPS.SITE_MIGRATION_CHECKOUT_RETURN.slug }`
+							`/setup/${ flowPath }/${ STEPS.SITE_MIGRATION_PREPARE.slug }`
 						) }&siteId=:siteId`,
-						// Empty, so plans doesn't recover a destination configured earlier in the session.
+						// Empty, so plans doesn't pick up a destination chosen earlier in the session.
 						cancelDestination: addQueryArgs(
 							{ ...flowQuery, siteId: '', siteSlug: '' },
 							`/setup/${ flowPath }/${ STEPS.UNIFIED_PLANS.slug }`
@@ -759,14 +666,26 @@ const siteMigration: FlowV2< typeof initialize > = {
 						siteIntent: Onboard.SiteIntent.SiteMigration,
 					} );
 				}
-				case STEPS.SITE_MIGRATION_CHECKOUT_RETURN.slug: {
-					const result = providedDependencies as SiteMigrationCheckoutReturnSubmits;
+				case STEPS.SITE_MIGRATION_PREPARE.slug: {
+					const result = providedDependencies as SiteMigrationPrepareSubmits;
 					if ( result.action === 'site-unavailable' ) {
 						return navigate( STEPS.ERROR.slug, { errorReason: 'site_not_created' } );
 					}
-					if ( result.action === 'configure' && flowContext.from ) {
-						return configureAndContinue( result.siteId, result.siteSlug, flowContext.from );
+					// Without this tab's commitment to the move, ask for it again on the confirmation.
+					if ( result.action === 'confirm' ) {
+						if ( ! flowContext.from ) {
+							return replace( STEPS.SITE_MIGRATION_IDENTIFY.slug );
+						}
+						return replace(
+							paths.siteCheckPath( {
+								from: flowContext.from,
+								siteId: result.siteId,
+								siteSlug: result.siteSlug,
+								isWpcom: false,
+							} )
+						);
 					}
+					// The prepare step only passes through, so Back from MSD shouldn't land on it.
 					return window.location.replace( migrationPageUrl( result.siteSlug ) );
 				}
 				case STEPS.PICK_SITE.slug: {
@@ -839,12 +758,6 @@ const siteMigration: FlowV2< typeof initialize > = {
 				}
 
 				case STEPS.SITE_CREATION_STEP.slug: {
-					if ( recoveryPlansPath ) {
-						if ( handoffStarted.current ) {
-							return;
-						}
-						return replace( recoveryPlansPath );
-					}
 					return replace(
 						paths.processingPath( {
 							from: flowContext.from,
@@ -856,12 +769,6 @@ const siteMigration: FlowV2< typeof initialize > = {
 				}
 
 				case STEPS.PROCESSING.slug: {
-					if ( recoveryPlansPath ) {
-						if ( handoffStarted.current ) {
-							return;
-						}
-						return replace( recoveryPlansPath );
-					}
 					const { siteCreated, siteId, siteSlug, processingResult } = providedDependencies as {
 						siteCreated: boolean;
 						siteId: number;
@@ -901,19 +808,6 @@ const siteMigration: FlowV2< typeof initialize > = {
 					return replace(
 						paths.siteCheckPath( { from: flowContext.from, siteId, siteSlug, isWpcom: false } )
 					);
-				}
-
-				case STEPS.ERROR.slug: {
-					if ( providedDependencies?.action === 'retry' && savedHandoff ) {
-						return configureAndContinue(
-							savedHandoff.siteId,
-							savedHandoff.siteSlug,
-							savedHandoff.from,
-							savedHandoff.shouldGoToCheckout,
-							savedHandoff.plan
-						);
-					}
-					return;
 				}
 
 				case STEPS.SITE_MIGRATION_CREDENTIALS.slug: {

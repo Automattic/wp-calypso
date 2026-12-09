@@ -91,10 +91,10 @@ export const siteCheckPath = buildPathHelper<
 	typeof STEPS.SITE_MIGRATION_CHECK.slug
 >( STEPS.SITE_MIGRATION_CHECK.slug );
 
-export const errorPath = buildPathHelper<
-	{ queryParams: { siteId: number; siteSlug: string } },
-	typeof STEPS.ERROR.slug
->( STEPS.ERROR.slug );
+export const preparePath = buildPathHelper<
+	{ queryParams: { from: string; siteId: number; siteSlug: string } },
+	typeof STEPS.SITE_MIGRATION_PREPARE.slug
+>( STEPS.SITE_MIGRATION_PREPARE.slug );
 
 export const processingPath = buildPathHelper<
 	{

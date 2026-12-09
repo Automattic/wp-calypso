@@ -138,6 +138,9 @@ const renderNavigation = ( initialEntries: string[], initialIndex = 0 ) =>
 		}
 	);
 
+const storedMoveIntent = () =>
+	JSON.parse( window.sessionStorage.getItem( 'migration-move-intent' ) ?? 'null' );
+
 describe( 'Site Migration Flow', () => {
 	beforeAll( () => {
 		Object.defineProperty( window, 'location', {
@@ -1911,7 +1914,7 @@ describe( 'Site Migration Flow', () => {
 				}
 			);
 
-			it( 'sends a new site to unified checkout, which returns to set the migration up', () => {
+			it( 'sends a new site to unified checkout, which returns to the prepare step', () => {
 				vi.mocked( isUserLoggedIn ).mockReturnValue( false );
 				runNavigation( {
 					from: STEPS.UNIFIED_PLANS,
@@ -1934,53 +1937,52 @@ describe( 'Site Migration Flow', () => {
 				);
 				expect( checkout.destination ).toMatch( /&siteId=:siteId$/ );
 				const returnUrl = new URL( checkout.destination, 'https://example.com' );
-				expect( returnUrl.pathname ).toBe( '/setup/site-migration/site-migration-checkout-return' );
+				expect( returnUrl.pathname ).toBe( '/setup/site-migration/site-migration-prepare' );
 				expect( returnUrl.searchParams.get( 'from' ) ).toBe( context.from );
+				expect( storedMoveIntent() ).toEqual( {
+					flow: 'site-migration',
+					from: context.from,
+					destination: 'new',
+				} );
 				expect( returnUrl.searchParams.getAll( 'siteId' ) ).toEqual( [ ':siteId' ] );
 				const cancelUrl = new URL( checkout.cancelDestination, 'https://example.com' );
 				expect( cancelUrl.pathname ).toBe( '/setup/site-migration/plans' );
-				// Empty rather than absent, so plans can't recover an earlier destination.
+				// Empty rather than absent, so plans can't pick up an earlier destination.
 				expect( cancelUrl.searchParams.get( 'siteId' ) ).toBe( '' );
 				expect( cancelUrl.searchParams.get( 'siteSlug' ) ).toBe( '' );
 			} );
 
-			describe( 'returning from unified checkout', () => {
+			describe( 'leaving the prepare step', () => {
 				const newSite = { siteId: 456, siteSlug: 'new-site.wordpress.com' };
 
-				it( 'sets the migration up and leaves the return page out of history', async () => {
-					const configure = nock( 'https://public-api.wordpress.com' )
-						.post( '/wpcom/v2/sites/456/wordpress-migration/configure', {
-							source_url: context.from,
-						} )
-						.reply( 200, {} );
+				it( 'opens the migration page, leaving the prepare step out of history', () => {
 					runNavigation( {
-						from: STEPS.SITE_MIGRATION_CHECKOUT_RETURN,
+						from: STEPS.SITE_MIGRATION_PREPARE,
 						query: { ...context, siteId: String( newSite.siteId ) },
-						dependencies: { action: 'configure', ...newSite },
+						dependencies: { action: 'continue', siteSlug: newSite.siteSlug },
 					} );
-					await waitFor( () => expect( window.location.replace ).toHaveBeenCalledTimes( 1 ) );
-					expect( configure.isDone() ).toBe( true );
 					expect( window.location.replace ).toMatchURL( {
 						path: dashboardLink( `/sites/${ newSite.siteSlug }/migration-overview` ),
 					} );
 					expect( window.location.assign ).not.toHaveBeenCalled();
 				} );
 
-				it( 'goes straight to the migration page on a later visit', () => {
-					runNavigation( {
-						from: STEPS.SITE_MIGRATION_CHECKOUT_RETURN,
+				it( 'sends a move this tab didn’t commit to back to the confirmation', () => {
+					const result = runNavigation( {
+						from: STEPS.SITE_MIGRATION_PREPARE,
 						query: { ...context, siteId: String( newSite.siteId ) },
-						dependencies: { action: 'continue', ...newSite },
+						dependencies: { action: 'confirm', ...newSite },
 					} );
-					expect( window.location.replace ).toMatchURL( {
-						path: dashboardLink( `/sites/${ newSite.siteSlug }/migration-overview` ),
+					expect( result ).toMatchDestination( {
+						step: STEPS.SITE_MIGRATION_CHECK,
+						query: { from: context.from, ...newSite },
 					} );
-					expect( window.location.assign ).not.toHaveBeenCalled();
+					expect( window.location.replace ).not.toHaveBeenCalled();
 				} );
 
 				it( 'reports a site it can’t load', () => {
 					const result = runNavigation( {
-						from: STEPS.SITE_MIGRATION_CHECKOUT_RETURN,
+						from: STEPS.SITE_MIGRATION_PREPARE,
 						query: context,
 						dependencies: { action: 'site-unavailable' },
 					} );
@@ -2081,7 +2083,7 @@ describe( 'Site Migration Flow', () => {
 				);
 			} );
 
-			it( 'configures an eligible destination before handing off to MSD with original entry context', async () => {
+			it( 'confirms an eligible destination and sends it to the prepare step', () => {
 				vi.mocked( useFlowState().get ).mockReturnValue( { entryPoint: 'move-lp' } );
 				const destination = { siteId: 123, siteSlug: 'example.wordpress.com' };
 				vi.spyOn( siteData, 'useSiteData' ).mockReturnValue( {
@@ -2105,25 +2107,21 @@ describe( 'Site Migration Flow', () => {
 					onRetryDestination: expect.any( Function ),
 					canPickDestination: expect.any( Boolean ),
 				} );
-				const configure = nock( 'https://public-api.wordpress.com' )
-					.post( '/wpcom/v2/sites/123/wordpress-migration/configure', { source_url: context.from } )
-					.reply( 200, { source_url: context.from } );
-				runNavigation( {
+				const result = runNavigation( {
 					from: STEPS.SITE_MIGRATION_CHECK,
 					query: { ...context, ...destination },
 					dependencies: { ...context, action: 'continue' },
 				} );
-				await waitFor( () => expect( window.location.assign ).toHaveBeenCalled() );
-				expect( configure.isDone() ).toBe( true );
-				expect( window.location.assign ).toMatchURL( {
-					path: dashboardLink( '/sites/example.wordpress.com/migration-overview' ),
-					query: {
-						ref: 'move-lp',
-						source: context.source,
-						sessionId: '123',
-						flags: context.flags,
-					},
+				expect( result ).toMatchDestination( {
+					step: STEPS.SITE_MIGRATION_PREPARE,
+					query: { from: context.from, siteId: 123, siteSlug: destination.siteSlug },
 				} );
+				expect( storedMoveIntent() ).toEqual( {
+					flow: 'site-migration',
+					from: context.from,
+					destination: 123,
+				} );
+				expect( window.location.assign ).not.toHaveBeenCalled();
 				expect( goToCheckout ).not.toHaveBeenCalled();
 			} );
 
@@ -2136,18 +2134,14 @@ describe( 'Site Migration Flow', () => {
 						plan: { product_name_short: 'Personal', features: { active: [ 'install-plugins' ] } },
 					},
 				} );
-				const configure = nock( 'https://public-api.wordpress.com' )
-					.post( '/wpcom/v2/sites/123/wordpress-migration/configure' )
-					.reply( 200, {} );
-				runNavigation( {
+				const result = runNavigation( {
 					from: STEPS.SITE_MIGRATION_CHECK,
 					query: { ...context, ...destination },
 					dependencies: { ...context, action: 'continue' },
 				} );
-				expect( configure.isDone() ).toBe( false );
+				expect( result.step ).not.toBe( STEPS.SITE_MIGRATION_PREPARE.slug );
 				expect( window.location.assign ).not.toHaveBeenCalled();
 				expect( goToCheckout ).not.toHaveBeenCalled();
-				nock.cleanAll();
 			} );
 
 			it.each( [
@@ -2168,20 +2162,19 @@ describe( 'Site Migration Flow', () => {
 				expect( result.query.get( 'from' ) ).toBe( clearsSource ? '' : null );
 			} );
 
-			it( 'configures an existing destination before checkout after plans and retains it when cancelling', async () => {
+			it( 'sends an existing destination to checkout, which returns to the prepare step, and retains it when cancelling', async () => {
 				const destination = { siteId: 123, siteSlug: 'example.wordpress.com' };
-				const configure = nock( 'https://public-api.wordpress.com' )
-					.post( '/wpcom/v2/sites/123/wordpress-migration/configure', {
-						source_url: context.from,
-					} )
-					.reply( 200, {} );
 				runNavigation( {
 					from: STEPS.UNIFIED_PLANS,
 					query: { ...context, ...destination },
 					dependencies: { cartItems: [ { product_slug: PLAN_BUSINESS_MONTHLY } ] },
 				} );
-				await waitFor( () => expect( goToCheckout ).toHaveBeenCalledTimes( 1 ) );
-				expect( configure.isDone() ).toBe( true );
+				expect( goToCheckout ).toHaveBeenCalledTimes( 1 );
+				expect( storedMoveIntent() ).toEqual( {
+					flow: 'site-migration',
+					from: context.from,
+					destination: 123,
+				} );
 				const checkout = vi.mocked( goToCheckout ).mock.calls[ 0 ][ 0 ];
 				expect( checkout.historyBack ).toBeUndefined();
 				expect( checkout ).toEqual(
@@ -2193,13 +2186,10 @@ describe( 'Site Migration Flow', () => {
 					} )
 				);
 				const returnUrl = new URL( checkout.destination, 'https://example.com' );
-				expect( returnUrl.pathname ).toBe(
-					new URL(
-						dashboardLink( `/sites/${ destination.siteSlug }/migration-overview` ),
-						'https://example.com'
-					).pathname
-				);
-				expect( returnUrl.searchParams.get( 'ref' ) ).toBe( context.ref );
+				expect( returnUrl.pathname ).toBe( '/setup/site-migration/site-migration-prepare' );
+				for ( const [ key, value ] of Object.entries( { ...context, ...destination } ) ) {
+					expect( returnUrl.searchParams.get( key ) ).toBe( String( value ) );
+				}
 				const cancelUrl = new URL( checkout.cancelDestination, 'https://example.com' );
 				expect( cancelUrl.pathname ).toBe( '/setup/site-migration/plans' );
 				for ( const [ key, value ] of Object.entries( { ...context, ...destination } ) ) {
@@ -2221,150 +2211,6 @@ describe( 'Site Migration Flow', () => {
 				window.location.search = '';
 				expect( window.location.assign ).not.toHaveBeenCalled();
 			} );
-
-			it.each( [ STEPS.UNIFIED_PLANS, STEPS.SITE_MIGRATION_CHECK ] )(
-				'recovers a configure failure after $slug with an explicit retry on the same destination',
-				async ( step ) => {
-					const destination = { siteId: 123, siteSlug: 'example.wordpress.com' };
-					vi.spyOn( siteData, 'useSiteData' ).mockReturnValue( {
-						...destination,
-						site: { plan: { features: { active: [ 'install-plugins' ] } } },
-					} );
-					const configure = nock( 'https://public-api.wordpress.com' )
-						.post( '/wpcom/v2/sites/123/wordpress-migration/configure', {
-							source_url: context.from,
-						} )
-						.reply( 503, {} );
-					const query = new URLSearchParams( { ...context, ...destination } );
-					const initial = renderNavigation( [ `/setup/site-migration/${ step.slug }?${ query }` ] );
-					act( () =>
-						initial.result.current.navigation.submit(
-							step === STEPS.UNIFIED_PLANS
-								? { cartItems: [ { product_slug: PLAN_BUSINESS_MONTHLY } ] }
-								: { ...context, action: 'continue' }
-						)
-					);
-					await waitFor( () =>
-						expect( initial.result.current.location.pathname ).toBe( '/site-migration/error' )
-					);
-					expect( configure.isDone() ).toBe( true );
-					expect( initial.result.current.navigationType ).toBe( 'REPLACE' );
-					const errorUrl = `/setup${ initial.result.current.location.pathname }${ initial.result.current.location.search }`;
-					expect(
-						new URLSearchParams( initial.result.current.location.search ).get( 'siteId' )
-					).toBe( '123' );
-					expect( goToCheckout ).not.toHaveBeenCalled();
-					expect( window.location.assign ).not.toHaveBeenCalled();
-					initial.unmount();
-					const retry = nock( 'https://public-api.wordpress.com' )
-						.post( '/wpcom/v2/sites/123/wordpress-migration/configure', {
-							source_url: context.from,
-						} )
-						.reply( 200, {} );
-					const reloaded = renderNavigation( [ errorUrl ] );
-					reloaded.rerender();
-					const { result: stepProps } = renderHookWithProvider(
-						() => siteMigrationFlow.useStepsProps(),
-						{
-							wrapper: ( { children } ) => (
-								<MemoryRouter initialEntries={ [ errorUrl ] }>{ children }</MemoryRouter>
-							),
-						}
-					);
-					expect( stepProps.current.error.showRetry ).toBe( true );
-					expect( retry.isDone() ).toBe( false );
-					act( () => reloaded.result.current.navigation.submit( { action: 'retry' } ) );
-					await waitFor( () =>
-						expect(
-							step === STEPS.UNIFIED_PLANS ? goToCheckout : window.location.assign
-						).toHaveBeenCalledTimes( 1 )
-					);
-					expect( retry.isDone() ).toBe( true );
-					expect( goToCheckout ).toHaveBeenCalledTimes( step === STEPS.UNIFIED_PLANS ? 1 : 0 );
-					expect( window.location.assign ).toHaveBeenCalledTimes(
-						step === STEPS.SITE_MIGRATION_CHECK ? 1 : 0
-					);
-					const checkout = goToCheckout.mock.calls[ 0 ]?.[ 0 ];
-					expect( checkout?.siteSlug ).toBe(
-						step === STEPS.UNIFIED_PLANS ? destination.siteSlug : undefined
-					);
-					expect( checkout?.plan ).toBe(
-						step === STEPS.UNIFIED_PLANS ? PLAN_BUSINESS_MONTHLY : undefined
-					);
-				}
-			);
-
-			it( 'does not configure on mount or reload at processing', () => {
-				const destination = { siteId: 123, siteSlug: 'example.wordpress.com' };
-				recoveryClient.setQueryData( useFlowState().queryKey, {
-					migrationHandoff: { ...destination, from: context.from, shouldGoToCheckout: true },
-				} );
-				const configure = nock( 'https://public-api.wordpress.com' )
-					.post( '/wpcom/v2/sites/123/wordpress-migration/configure' )
-					.reply( 200, {} );
-				const query = new URLSearchParams( { ...context, ...destination } );
-				const mount = () => renderNavigation( [ `/setup/site-migration/processing?${ query }` ] );
-				const first = mount();
-				first.rerender();
-				first.unmount();
-				mount();
-				expect( configure.isDone() ).toBe( false );
-				expect( goToCheckout ).not.toHaveBeenCalled();
-				expect( window.location.assign ).not.toHaveBeenCalled();
-				nock.removeInterceptor( configure.interceptors[ 0 ] );
-			} );
-
-			it.each( [ false, true ] )(
-				'ignores repeat clicks and a late response after leaving (leave: %s)',
-				async ( leave ) => {
-					const destination = { siteId: 123, siteSlug: 'example.wordpress.com' };
-					let respond;
-					const requested = vi.fn();
-					const configure = nock( 'https://public-api.wordpress.com' )
-						.post( '/wpcom/v2/sites/123/wordpress-migration/configure' )
-						.reply(
-							() =>
-								new Promise( ( resolve ) => {
-									requested();
-									respond = () => resolve( [ 200, {} ] );
-								} )
-						);
-					const { result, rerender } = renderHookWithProvider(
-						( { step } ) => siteMigrationFlow.useStepNavigation( step, vi.fn() ),
-						{
-							initialProps: { step: STEPS.UNIFIED_PLANS.slug },
-							wrapper: ( { children } ) => (
-								<MemoryRouter
-									initialEntries={ [
-										`/site-migration/plans?${ new URLSearchParams( { ...context, ...destination } ) }`,
-									] }
-								>
-									{ children }
-								</MemoryRouter>
-							),
-						}
-					);
-					const submission = {
-						slug: STEPS.UNIFIED_PLANS.slug,
-						providedDependencies: { cartItems: [ { product_slug: PLAN_BUSINESS_MONTHLY } ] },
-					};
-					let pending;
-					act( () => {
-						pending = result.current.submit( submission );
-						result.current.submit( submission );
-					} );
-					await waitFor( () => expect( requested ).toHaveBeenCalledTimes( 1 ) );
-					if ( leave ) {
-						rerender( { step: STEPS.SITE_MIGRATION_IDENTIFY.slug } );
-					}
-					await act( async () => {
-						respond();
-						await pending;
-					} );
-					expect( configure.isDone() ).toBe( true );
-					expect( goToCheckout ).toHaveBeenCalledTimes( leave ? 0 : 1 );
-				}
-			);
 
 			it( 'runs legacy assisted migration links through the site checks', () => {
 				const result = runNavigation( {
