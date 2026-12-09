@@ -34,7 +34,6 @@ class SessionManager extends EventEmitter {
 
 			this.loggedIn = true;
 			this.emit( 'logged-in', wordpress_logged_in );
-			log.debug( `Logged in with cookie 'wordpress_logged_in': `, wordpress_logged_in );
 
 			await keychainWrite( 'wordpress_logged_in', decodeURIComponent( wordpress_logged_in.value ) );
 		}
