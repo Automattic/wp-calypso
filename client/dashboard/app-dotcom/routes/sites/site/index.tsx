@@ -35,6 +35,7 @@ import DIFMOfferCard from '../../../../sites/difm/components/difm-offer-card';
 import DifmOfferDeepLink from '../../../../sites/difm/components/difm-offer-card/deep-link';
 import DifmOfferThankYou from '../../../../sites/difm/components/difm-offer-card/thank-you';
 import DomainsCard from '../../../../sites/domains/components/domains-card';
+import HostingActivationDeepLink from '../../../../sites/hosting-features/components/hosting-activation-deep-link';
 import MigrateSiteCard from '../../../../sites/migration/components/migrate-site-card';
 import {
 	MigrationCompletedNotice,
@@ -260,7 +261,7 @@ function SiteOverview( {
 						<StagingSiteSyncNotice site={ site } syncState={ stagingSiteSyncForNotice } />
 					) }
 					{ siteImport && ! showImportProgress && ! showImportFailed && (
-						<StaticSiteImportNotice site={ site } siteImport={ siteImport } search={ search } />
+						<StaticSiteImportNotice site={ site } siteImport={ siteImport } />
 					) }
 					{ /* With the query string, show the notice even when the arbiter picks another. */ }
 					{ search.migration === 'completed' && migrationCompletedNotice }
@@ -282,11 +283,10 @@ function SiteOverview( {
 			{ siteImport && showImportProgress && (
 				<StaticSiteImportProgress
 					siteImport={ siteImport }
-					search={ search }
 					isPreview={ Boolean( site.plan?.is_free ) }
 				/>
 			) }
-			{ showImportFailed && <StaticSiteImportFailed site={ site } search={ search } /> }
+			{ showImportFailed && <StaticSiteImportFailed site={ site } /> }
 			{ ! showImportProgress && ! showImportFailed && (
 				<VStack alignment="stretch" spacing={ isSmallViewport ? 5 : 10 }>
 					<Grid { ...gridLayout } gap={ gap }>
@@ -324,6 +324,7 @@ function SiteOverview( {
 			<FlashMessage id="migration-cancelled" message={ __( 'Migration cancelled.' ) } />
 			<DifmOfferThankYou />
 			<DifmOfferDeepLink site={ site } />
+			<HostingActivationDeepLink site={ site } />
 			<PerformanceTrackerStop />
 		</PageLayout>
 	);

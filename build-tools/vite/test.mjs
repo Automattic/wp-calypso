@@ -1,4 +1,3 @@
-import os from 'node:os';
 import path from 'node:path';
 import { mergeConfig } from 'vitest/config';
 import { CALYPSO_SRC, calypsoBase, root } from './base.mjs';
@@ -36,10 +35,11 @@ export function testOverlay() {
 			environment: 'node',
 			environmentOptions: { jsdom: { url: 'https://example.com' } },
 			globals: true,
-			// The pool, memory limit and worker count were found in testing to make the suite faster.
+			// The pool and memory limit were found in testing to make the suite faster.
 			pool: 'vmForks',
 			vmMemoryLimit: '1.5GB',
-			maxWorkers: Math.max( 2, Math.round( os.availableParallelism() * 1.5 ) ),
+			// CI overrides this in bin/unit-test-suite.mjs.
+			maxWorkers: '50%',
 			setupFiles: [ path.join( setupDir, 'setup-globals.ts' ) ],
 			taskTitleValueFormatTruncate: 0,
 			server: {

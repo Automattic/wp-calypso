@@ -31,6 +31,7 @@ import {
 	CheckoutHostProvider,
 	type CheckoutReturnUrls,
 	type CheckoutLeaveRequest,
+	type CheckoutQuantityChange,
 	type CheckoutSignupFlow,
 } from '../hooks/use-checkout-host';
 import { isJetpackNotAtomicSite, useCheckoutSite } from '../hooks/use-checkout-site';
@@ -54,6 +55,8 @@ import {
 	recaptchaClientIdStore,
 	resolvedRenewalDataStore,
 	useContactDetails,
+	useWpcomGiftDetails,
+	wpcomGiftDetailsStore,
 } from '../lib/checkout-stores';
 import existingCardProcessor from '../lib/existing-card-processor';
 import existingPayPalPPCPProcessor from '../lib/existing-paypal-ppcp-processor';
@@ -71,6 +74,10 @@ import upiProcessor from '../lib/upi-processor';
 import { useValueStore } from '../lib/value-store';
 import weChatProcessor from '../lib/we-chat-processor';
 import webPayProcessor from '../lib/web-pay-processor';
+import {
+	addWpcomGiftDetailsToCart,
+	restoreWpcomGiftDetailsAfterLogin,
+} from '../lib/wpcom-gift-details';
 import { CheckoutLoadingPlaceholder } from './checkout-loading-placeholder';
 import CheckoutMainContent from './checkout-main-content';
 import {
@@ -142,10 +149,20 @@ export interface CheckoutMainProps extends CheckoutReturnUrls {
 	isGravatarDomain: boolean;
 	/** A checkout redesign arm to preview, as the host read it from its URL (outside production). */
 	checkoutRedesignPreview?: CheckoutRedesignPreview | null;
+	/**
+	 * Whether leaving with `step: 'plans'` goes somewhere the buyer can pick another plan
+	 * (see `useCanChangePlan()`). Defaults to `false`.
+	 */
+	canChangePlan?: boolean;
 	/** Takes the buyer wherever they go when they leave without paying (see `useCheckoutLeave()`). */
 	onLeave: ( request: CheckoutLeaveRequest ) => void;
 	/** Logs the buyer out, then sends them to `redirectTo` (see `useCheckoutLogOut()`). */
 	logOut: ( redirectTo: string ) => void;
+	/**
+	 * Called with the product in the cart and its quantity when the cart loads and after each
+	 * change, even if they're the same (see `useCheckoutQuantityChange()`).
+	 */
+	onQuantityChange: ( change: CheckoutQuantityChange ) => void;
 }
 
 export default function CheckoutMain( {
@@ -179,8 +196,10 @@ export default function CheckoutMain( {
 	pendingPageOrigin,
 	signupFlow,
 	isGravatarDomain,
+	canChangePlan,
 	onLeave,
 	logOut,
+	onQuantityChange,
 }: CheckoutMainProps ) {
 	const translate = useTranslate();
 
@@ -266,7 +285,6 @@ export default function CheckoutMain( {
 		cartKey,
 		productAliasFromUrl,
 		purchaseId,
-		siteSlug: updatedSiteSlug,
 		sitelessCheckoutType,
 		isLoggedOutCart,
 		isNoSiteCart,
@@ -328,6 +346,14 @@ export default function CheckoutMain( {
 		resolvedRenewalDataStore.set( { sitelessCheckoutType: resolvedSitelessCheckoutType } );
 		return () => resolvedRenewalDataStore.reset();
 	}, [ isRenewalBySubscriptionId, isInitialCartLoading, resolvedSitelessCheckoutType ] );
+
+	useEffect( () => {
+		if ( isUserComingFromLoginForm ) {
+			restoreWpcomGiftDetailsAfterLogin();
+		}
+	}, [ isUserComingFromLoginForm ] );
+
+	useEffect( () => () => wpcomGiftDetailsStore.reset(), [] );
 
 	const checkoutFlow = useCheckoutFlowTrackKey( {
 		hasJetpackSiteSlug: !! jetpackSiteSlug,
@@ -517,6 +543,7 @@ export default function CheckoutMain( {
 		( allowedPaymentMethods.includes( 'card' ) && isLoadingStoredCards );
 
 	const contactDetails = useContactDetails();
+	const wpcomGiftDetails = useWpcomGiftDetails();
 	const recaptchaClientId = useValueStore( recaptchaClientIdStore );
 
 	const paymentMethods = arePaymentMethodsLoading
@@ -585,7 +612,7 @@ export default function CheckoutMain( {
 			getThankYouUrl,
 			includeDomainDetails,
 			includeGSuiteDetails,
-			responseCart,
+			responseCart: addWpcomGiftDetailsToCart( responseCart, wpcomGiftDetails ),
 			siteId: updatedSiteId,
 			onSiteCreated: setCreatedSiteId,
 			siteSlug: updatedSiteSlug,
@@ -605,6 +632,7 @@ export default function CheckoutMain( {
 			includeDomainDetails,
 			includeGSuiteDetails,
 			responseCart,
+			wpcomGiftDetails,
 			updatedSiteId,
 			stripe,
 			stripeConfiguration,
@@ -649,6 +677,8 @@ export default function CheckoutMain( {
 				genericRedirectProcessor( 'eps', transactionData, dataForProcessor ),
 			'stripe-upi': ( transactionData: unknown ) =>
 				upiProcessor( transactionData, dataForProcessor, translate ),
+			'stripe-gopay': ( transactionData: unknown ) =>
+				genericRedirectProcessor( 'stripe-gopay', transactionData, dataForProcessor ),
 			'stripe-blik': ( transactionData: unknown ) =>
 				blikProcessor( transactionData, dataForProcessor, translate ),
 			'stripe-wallet': ( transactionData: unknown ) =>
@@ -916,8 +946,10 @@ export default function CheckoutMain( {
 			getCheckoutUrl={ getCheckoutUrl }
 			pendingPageOrigin={ pendingPageOrigin }
 			signupFlow={ signupFlow }
+			canChangePlan={ canChangePlan }
 			onLeave={ onLeave }
 			logOut={ logOut }
+			onQuantityChange={ onQuantityChange }
 		>
 			<Step.StepContainerV2Provider value={ stepContainerV2Context }>
 				{ /* Waits for the cart when the path depends on it: a later path change records a second view. */ }

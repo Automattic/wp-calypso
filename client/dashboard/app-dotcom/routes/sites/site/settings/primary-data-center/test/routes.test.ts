@@ -28,7 +28,7 @@ describe( '/sites/$siteSlug/settings/primary-data-center', () => {
 	test( 'renders', async () => {
 		mockSite( { ...testSite, plan: { features: { active: [ 'sftp' ] } } } as unknown as Site );
 
-		await renderRoute( `/sites/${ testSite.slug }/settings/primary-data-center` );
+		renderRoute( `/sites/${ testSite.slug }/settings/primary-data-center` );
 
 		expect( await screen.findByRole( 'heading', { name: 'Primary data center' } ) ).toBeVisible();
 	} );

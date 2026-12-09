@@ -107,13 +107,16 @@ import {
 	termPickPendingStore,
 	useContactDetails,
 	vatDetailsInFormStore,
+	wpcomGiftDetailsStore,
 } from '../lib/checkout-stores';
 import { validateContactDetails } from '../lib/contact-validation';
+import { hasWpcomGiftProduct } from '../lib/has-wpcom-gift-product';
 import {
 	getCartLocationFromContactDetails,
 	updateCartContactDetailsForCheckout,
 } from '../lib/update-cart-contact-details-for-checkout';
 import { useValueStore } from '../lib/value-store';
+import { getWpcomGiftDetailsErrors } from '../lib/wpcom-gift-details';
 import { CheckoutMoneyBackGuarantee } from './CheckoutMoneyBackGuarantee';
 import AcceptTermsOfServiceCheckbox from './accept-terms-of-service-checkbox';
 import badge14Src from './assets/icons/badge-14.svg';
@@ -153,6 +156,7 @@ import DIFMOfferRequestNotice from './difm-offer-request-notice';
 import { EmptyCart, shouldShowEmptyCartPage } from './empty-cart';
 import JetpackAkismetCheckoutSidebarPlanUpsell from './jetpack-akismet-checkout-sidebar-plan-upsell';
 import { LeaveCheckoutModal, useCheckoutLeaveModal } from './leave-checkout-modal';
+import { ManualRenewalAutoRenewCheckbox } from './manual-renewal-auto-renew-checkbox';
 import { NonRenewableDomain, SearchForNewDomainButton } from './non-renewable-domain';
 import BeforeSubmitCheckoutHeader from './payment-method-step';
 import { PaymentMethodFilter } from './payment-methods-filter';
@@ -164,6 +168,8 @@ import {
 } from './wp-checkout-order-summary';
 import WPContactForm from './wp-contact-form';
 import WPContactFormSummary from './wp-contact-form-summary';
+import { WpcomGiftDetailsForm, WpcomGiftDetailsSummary } from './wpcom-gift-details-form';
+import WpcomGiftNextSteps from './wpcom-gift-next-steps';
 import { LogInToCorrectAccountButton, WrongAccountRenewal } from './wrong-account-renewal';
 import type { StepScreens, CheckoutRedesignVariant, ContactTotalChange } from './checkout-redesign';
 import type { OnChangeItemVariant } from './item-variation-picker';
@@ -326,6 +332,10 @@ const ContactFormTitle = () => {
 		);
 	}
 
+	if ( hasWpcomGiftProduct( responseCart ) ) {
+		return <>{ String( translate( 'Billing information' ) ) }</>;
+	}
+
 	return (
 		<>
 			{ ! isActive && isComplete
@@ -388,6 +398,14 @@ function CheckoutSidebarNudge( {
 		return (
 			<CheckoutSidebarNudgeWrapper>
 				<CheckoutNextSteps responseCart={ responseCart } />
+			</CheckoutSidebarNudgeWrapper>
+		);
+	}
+
+	if ( hasWpcomGiftProduct( responseCart ) ) {
+		return (
+			<CheckoutSidebarNudgeWrapper>
+				<WpcomGiftNextSteps />
 			</CheckoutSidebarNudgeWrapper>
 		);
 	}
@@ -605,6 +623,17 @@ export default function CheckoutMainContent( {
 	const areThereDomainProductsInCart =
 		hasDomainRegistration( responseCart ) || hasTransferProduct( responseCart );
 	const isGSuiteInCart = hasGoogleApps( responseCart );
+	const isWpcomGiftCheckout = hasWpcomGiftProduct( responseCart );
+	const giftSubtitle =
+		isWpcomGiftCheckout && ! isInitialCartLoading
+			? translate( 'You’re giving a year of %(planName)s. One payment, no renewals.', {
+					args: {
+						planName:
+							responseCart.products.find( ( product ) => product.extra.isWpcomGiftSitelessCheckout )
+								?.product_name ?? '',
+					},
+				} )
+			: undefined;
 
 	const contactDetailsType = getContactDetailsType( responseCart );
 
@@ -637,6 +666,8 @@ export default function CheckoutMainContent( {
 	// shopper has not seen. This is not form status, because `LOADING` replaces the
 	// whole step group (unmounting the contact form doing the prefill).
 	const [ isContactPrefillPending, setIsContactPrefillPending ] = useState( false );
+
+	const [ shouldShowGiftDetailsErrors, setShouldShowGiftDetailsErrors ] = useState( false );
 
 	// The "Summary" view is displayed in the sidebar at desktop (wide) widths
 	// and before the first step at mobile (smaller) widths. At smaller widths it
@@ -1032,7 +1063,7 @@ export default function CheckoutMainContent( {
 		) : null;
 	const portaledSubmitButtonHeader = (
 		<>
-			{ isLargeViewport ? null : <SubmitButtonHeader /> }
+			{ isLargeViewport ? <ManualRenewalAutoRenewCheckbox /> : <SubmitButtonHeader /> }
 			{ blackboxChallengeHeader }
 		</>
 	);
@@ -1055,14 +1086,24 @@ export default function CheckoutMainContent( {
 				{ isStepContainerV2 ? (
 					<Step.Heading
 						text={ translate( 'Checkout' ) }
+						subText={ giftSubtitle }
 						align="left"
 						size={ ! isLargeViewport ? 'small' : undefined }
 					/>
 				) : (
 					! isPhoneTitleInSummary && (
-						<WPCheckoutTitle className="checkout__main-title">
-							{ redesignIdeas.hasStepScreens ? translate( 'Your cart' ) : translate( 'Checkout' ) }
-						</WPCheckoutTitle>
+						<>
+							<WPCheckoutTitle className="checkout__main-title">
+								{ redesignIdeas.hasStepScreens
+									? translate( 'Your cart' )
+									: translate( 'Checkout' ) }
+							</WPCheckoutTitle>
+							{ giftSubtitle && (
+								<WPCheckoutSubtitle className="checkout__main-subtitle">
+									{ giftSubtitle }
+								</WPCheckoutSubtitle>
+							) }
+						</>
 					)
 				) }
 				{ redesignIdeas.hasStepScreens && (
@@ -1100,7 +1141,7 @@ export default function CheckoutMainContent( {
 						/>
 					) }
 
-					{ ! redesignIdeas.hasCartCards && (
+					{ ! redesignIdeas.hasCartCards && ! isWpcomGiftCheckout && (
 						<CheckoutStepBody
 							onError={ onReviewError }
 							className="wp-checkout__review-order-step"
@@ -1123,6 +1164,39 @@ export default function CheckoutMainContent( {
 								/>
 							}
 							formStatus={ formStatus }
+						/>
+					) }
+
+					{ isWpcomGiftCheckout && (
+						<CheckoutStep
+							className="checkout-gift-details-step"
+							stepId="gift-details"
+							onPageLoadError={ onPageLoadError }
+							isCompleteCallback={ () => {
+								const details = wpcomGiftDetailsStore.get();
+								const errors = getWpcomGiftDetailsErrors( details, translate );
+								const isValid = Object.keys( errors ).length === 0;
+								if ( ! isValid && shouldShowContactDetailsValidationErrorsRef.current ) {
+									setShouldShowGiftDetailsErrors( true );
+								}
+								if ( isValid && isLoggedOutCart ) {
+									contactDetailsActions.prefillEmail( details.buyerEmail.trim() );
+								}
+								return isValid;
+							} }
+							activeStepContent={
+								<WpcomGiftDetailsForm shouldShowErrors={ shouldShowGiftDetailsErrors } />
+							}
+							completeStepContent={ <WpcomGiftDetailsSummary /> }
+							titleContent={ String( translate( 'Gift details' ) ) }
+							editButtonText={ String( translate( 'Edit' ) ) }
+							editButtonAriaLabel={ String( translate( 'Edit the gift details' ) ) }
+							nextStepButtonText={ String( translate( 'Continue' ) ) }
+							nextStepButtonAriaLabel={ String(
+								translate( 'Continue with the entered gift details' )
+							) }
+							validatingButtonText={ validatingButtonText }
+							validatingButtonAriaLabel={ validatingButtonText }
 						/>
 					) }
 
@@ -1290,6 +1364,7 @@ export default function CheckoutMainContent( {
 						/>
 					) }
 					<PaymentMethodStep
+						{ ...( isWpcomGiftCheckout && { titleContent: String( translate( 'Payment' ) ) } ) }
 						activeStepHeader={
 							<>
 								{ redesignIdeas.hasPaymentErrorRecovery && <PaymentErrorRecovery /> }
@@ -1938,6 +2013,7 @@ function CheckoutTermsAndCheckboxes( {
 
 	return (
 		<CheckoutTermsAndCheckboxesWrapper className="checkout-terms-and-checkboxes">
+			{ ! isLargeViewport && <ManualRenewalAutoRenewCheckbox /> }
 			{
 				// Keep the inline legal block above the consent checkbox so
 				// "I have read and agree to all of the above" still refers to
@@ -2326,6 +2402,17 @@ const WPCheckoutTitle = styled.div`
 	font-family: 'Recoleta', serif;
 	font-weight: ${ ( props ) => props.theme.weights.bold };
 	line-height: 1em;
+	padding: 0 24px;
+
+	@media ( ${ ( props ) => props.theme.breakpoints.tabletUp } ) {
+		padding: 0;
+	}
+`;
+
+const WPCheckoutSubtitle = styled.p`
+	color: ${ ( props ) => props.theme.colors.textColorLight };
+	font-size: 16px;
+	margin: 12px 0 0;
 	padding: 0 24px;
 
 	@media ( ${ ( props ) => props.theme.breakpoints.tabletUp } ) {

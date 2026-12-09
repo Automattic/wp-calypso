@@ -71,6 +71,7 @@ describe( 'WPOrderReviewLineItems', () => {
 				signupFlow={ null }
 				onLeave={ () => {} }
 				logOut={ () => {} }
+				onQuantityChange={ () => {} }
 			>
 				<CheckoutProvider paymentMethods={ [] } paymentProcessors={ {} }>
 					<RestorableProductsProvider>

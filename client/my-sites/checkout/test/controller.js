@@ -16,6 +16,7 @@ import {
 	checkoutWpcomSiteless,
 	redirectJetpackLegacyPlans,
 	studentCheckoutRedirect,
+	wpcomGiftThankYou,
 } from '../controller';
 import * as utils from '../utils';
 
@@ -185,5 +186,33 @@ describe( 'studentCheckoutRedirect', () => {
 		studentCheckoutRedirect( { querystring: '' } );
 
 		expect( window.location.replace ).toHaveBeenCalledWith( '/setup/student' );
+	} );
+} );
+
+describe( 'wpcomGiftThankYou', () => {
+	it( 'renders the gift thank-you page for the receipt', () => {
+		const next = vi.fn();
+		const context = {
+			params: { receiptId: '456' },
+			store: mockStore( { currentUser: { id: 7 } } ),
+		};
+
+		wpcomGiftThankYou( context, next );
+
+		expect( context.primary.props.children.props.receiptId ).toBe( 456 );
+		expect( next ).toHaveBeenCalled();
+	} );
+
+	it( 'renders the gift thank-you page without a receipt id', () => {
+		const next = vi.fn();
+		const context = {
+			params: { receiptId: ':receiptId' },
+			store: mockStore( { currentUser: { id: 7 } } ),
+		};
+
+		wpcomGiftThankYou( context, next );
+
+		expect( context.primary.props.children.props.receiptId ).toBeUndefined();
+		expect( next ).toHaveBeenCalled();
 	} );
 } );

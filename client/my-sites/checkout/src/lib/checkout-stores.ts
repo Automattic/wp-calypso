@@ -29,6 +29,8 @@ function updateContactDetails(
 	contactDetailsStore.set( updater( contactDetailsStore.get() ) );
 }
 
+let lastPrefilledEmail = '';
+
 export const contactDetailsActions = {
 	updateTaxFields: ( newDetails: ManagedContactDetails ) =>
 		updateContactDetails( ( details ) => updaters.updateTaxFields( details, newDetails ) ),
@@ -40,6 +42,16 @@ export const contactDetailsActions = {
 
 	updateEmail: ( email: string ) =>
 		updateContactDetails( ( details ) => updaters.updateEmail( details, email ) ),
+
+	prefillEmail: ( email: string ) =>
+		updateContactDetails( ( details ) => {
+			const currentEmail = details.email?.value ?? '';
+			if ( currentEmail && currentEmail !== lastPrefilledEmail ) {
+				return details;
+			}
+			lastPrefilledEmail = email;
+			return { ...details, email: { value: email, isTouched: false, errors: [] } };
+		} ),
 
 	touchContactFields: () => updateContactDetails( updaters.touchContactFields ),
 
@@ -95,11 +107,40 @@ export const termPickPendingStore = createValueStore< boolean >( false );
  */
 export const contactStepCompletingStore = createValueStore< boolean >( false );
 
+export interface WpcomGiftDetails {
+	buyerName: string;
+	buyerEmail: string;
+	recipientName: string;
+	recipientEmail: string;
+	message: string;
+}
+
+/**
+ * The gift details entered in the gift checkout form.
+ */
+export const wpcomGiftDetailsStore = createValueStore< WpcomGiftDetails >( {
+	buyerName: '',
+	buyerEmail: '',
+	recipientName: '',
+	recipientEmail: '',
+	message: '',
+} );
+
+export function useWpcomGiftDetails(): WpcomGiftDetails {
+	return useValueStore( wpcomGiftDetailsStore );
+}
+
+export function updateWpcomGiftDetails( changes: Partial< WpcomGiftDetails > ): void {
+	wpcomGiftDetailsStore.set( { ...wpcomGiftDetailsStore.get(), ...changes } );
+}
+
 export function resetCheckoutStores(): void {
 	contactDetailsStore.reset();
+	lastPrefilledEmail = '';
 	termPickPendingStore.reset();
 	contactStepCompletingStore.reset();
 	vatDetailsInFormStore.reset();
 	recaptchaClientIdStore.reset();
 	resolvedRenewalDataStore.reset();
+	wpcomGiftDetailsStore.reset();
 }

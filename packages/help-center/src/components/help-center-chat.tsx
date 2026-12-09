@@ -41,7 +41,6 @@ export function HelpCenterChat( {
 		newLoggedOutInteractionsBotSlug,
 		newInteractionsBotVersion,
 		launcherContext,
-		sectionName,
 	} = useHelpCenterContext();
 	const featureConfig = useFeatureConfig();
 	const { __ } = useI18n();
@@ -104,7 +103,6 @@ export function HelpCenterChat( {
 			forceEmailSupport={ Boolean( forceEmailSupport ) }
 			isChatRestricted={ Boolean( isChatRestricted ) }
 			launcherContext={ launcherContext }
-			sectionName={ sectionName }
 			aiDisclosureLine={ featureConfig.aiDisclosureLine?.( __ ) }
 		>
 			<div className="help-center__container-chat">

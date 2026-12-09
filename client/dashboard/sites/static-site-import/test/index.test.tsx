@@ -32,6 +32,18 @@ const search = {
 	platform: 'wix',
 };
 
+function setSearch( values: StaticSiteImportSearch ) {
+	const query = new URLSearchParams();
+	for ( const [ key, value ] of Object.entries( values ) ) {
+		if ( value !== undefined ) {
+			query.set( key, value );
+		}
+	}
+	window.history.replaceState( {}, '', `/?${ query }` );
+}
+
+beforeEach( () => setSearch( search ) );
+
 const session = ( state: string, extra = {} ) => ( {
 	session_id: 'abc123',
 	status: 'new',
@@ -45,6 +57,9 @@ const session = ( state: string, extra = {} ) => ( {
 
 const mockApi = () => nock( 'https://public-api.wordpress.com' );
 
+const mockNoPreviewSites = () =>
+	mockApi().get( '/wpcom/v2/wow-funnel/pending' ).query( true ).reply( 200, { pending: false } );
+
 function StaticSiteImport() {
 	const siteImport = useStaticSiteImport( site.ID, search.importSessionId );
 	if ( ! siteImport ) {
@@ -52,14 +67,12 @@ function StaticSiteImport() {
 	}
 	// Mirrors the site Overview: a failed move (unless refused) replaces the progress card.
 	if ( siteImport.status === 'moving' ) {
-		return (
-			<StaticSiteImportProgress siteImport={ siteImport } search={ search } isPreview={ false } />
-		);
+		return <StaticSiteImportProgress siteImport={ siteImport } isPreview={ false } />;
 	}
 	if ( siteImport.status === 'failed' && ! siteImport.isRefused ) {
-		return <StaticSiteImportFailed site={ site } search={ search } />;
+		return <StaticSiteImportFailed site={ site } />;
 	}
-	return <StaticSiteImportNotice site={ site } siteImport={ siteImport } search={ search } />;
+	return <StaticSiteImportNotice site={ site } siteImport={ siteImport } />;
 }
 
 describe( 'StaticSiteImportCard', () => {
@@ -151,13 +164,8 @@ describe( 'StaticSiteImportCard', () => {
 			status: 'moving',
 			session: session( state, extra ) as StaticSiteImportSession,
 		} as StaticSiteImportState;
-		render(
-			<StaticSiteImportProgress
-				siteImport={ siteImport }
-				search={ moveSearch }
-				isPreview={ false }
-			/>
-		);
+		setSearch( moveSearch );
+		render( <StaticSiteImportProgress siteImport={ siteImport } isPreview={ false } /> );
 		const current = screen
 			.getAllByRole( 'listitem' )
 			.filter( ( item ) => item.getAttribute( 'aria-current' ) === 'step' );
@@ -260,11 +268,7 @@ describe( 'StaticSiteImportCard', () => {
 			return (
 				<>
 					<button onClick={ () => setState( 'building' ) }>Move on</button>
-					<StaticSiteImportProgress
-						siteImport={ siteImport }
-						search={ search }
-						isPreview={ false }
-					/>
+					<StaticSiteImportProgress siteImport={ siteImport } isPreview={ false } />
 				</>
 			);
 		}
@@ -342,25 +346,30 @@ describe( 'StaticSiteImportCard', () => {
 		expect( screen.getAllByRole( 'listitem' )[ 1 ] ).toHaveTextContent( '12 pages copied' );
 	} );
 
-	test( 'keeps the colliding cards up until a page is copied, then lists the pages', () => {
-		const siteImportWith = ( captured: boolean ) =>
-			( {
+	test( 'keeps the colliding cards up until a page is copied, then lists the pages', async () => {
+		function Capturing() {
+			const [ captured, setCaptured ] = useState( false );
+			const siteImport = {
 				status: 'moving',
 				session: session( 'capturing', {
 					progress: { pages_total: 2, pages: [ { path: '/', captured } ] },
 					preview_image_url: 'https://example.com/preview.png',
 				} ),
-			} ) as StaticSiteImportState;
-		const props = { search, isPreview: false };
-		const { rerender } = render(
-			<StaticSiteImportProgress { ...props } siteImport={ siteImportWith( false ) } />
-		);
+			} as StaticSiteImportState;
+			return (
+				<>
+					<button onClick={ () => setCaptured( true ) }>Copy a page</button>
+					<StaticSiteImportProgress siteImport={ siteImport } isPreview={ false } />
+				</>
+			);
+		}
+		render( <Capturing /> );
 		const cards = () => document.querySelector( '.static-site-import-colliding-cards' );
 
 		expect( cards() ).toBeInTheDocument();
 		expect( pageList() ).not.toBeInTheDocument();
 
-		rerender( <StaticSiteImportProgress { ...props } siteImport={ siteImportWith( true ) } /> );
+		await userEvent.click( screen.getByRole( 'button', { name: 'Copy a page' } ) );
 
 		expect( cards() ).not.toBeInTheDocument();
 		expect( within( pageList() ).getByText( 'Home page' ) ).toBeVisible();
@@ -455,13 +464,7 @@ describe( 'StaticSiteImportCard', () => {
 			status: 'moving',
 			session: session( 'queued' ) as StaticSiteImportSession,
 		} as StaticSiteImportState;
-		render(
-			<StaticSiteImportProgress
-				siteImport={ siteImport }
-				search={ search }
-				isPreview={ isPreview }
-			/>
-		);
+		render( <StaticSiteImportProgress siteImport={ siteImport } isPreview={ isPreview } /> );
 
 		expect( screen.getAllByRole( 'listitem' )[ 3 ] ).toHaveTextContent( label );
 	} );
@@ -479,6 +482,7 @@ describe( 'StaticSiteImportCard', () => {
 	} );
 
 	test( 'offers to connect the kept domain and preview the site once it is ready', async () => {
+		mockNoPreviewSites();
 		mockApi()
 			.get( '/wpcom/v2/static-site-import-session/abc123' )
 			.query( true )
@@ -505,13 +509,8 @@ describe( 'StaticSiteImportCard', () => {
 	} );
 
 	test( 'offers to get a domain when the old address is missing', () => {
-		render(
-			<StaticSiteImportNotice
-				site={ site }
-				siteImport={ { status: 'finished' } }
-				search={ { ...search, from: undefined } }
-			/>
-		);
+		setSearch( { ...search, from: undefined } );
+		render( <StaticSiteImportNotice site={ site } siteImport={ { status: 'finished' } } /> );
 
 		expect( screen.getByText( 'Your site is ready' ) ).toBeVisible();
 		const getDomain = screen.getByRole( 'link', { name: 'Get a domain' } );
@@ -525,6 +524,7 @@ describe( 'StaticSiteImportCard', () => {
 	} );
 
 	test( 'offers to get a domain when the server names none the customer can connect', () => {
+		setSearch( { ...search, from: 'https://ellenbauer37.wixsite.com/my-site-2' } );
 		render(
 			<StaticSiteImportNotice
 				site={ site }
@@ -532,7 +532,6 @@ describe( 'StaticSiteImportCard', () => {
 					status: 'finished',
 					session: session( 'finished', { connectable_domain: '' } ) as StaticSiteImportSession,
 				} }
-				search={ { ...search, from: 'https://ellenbauer37.wixsite.com/my-site-2' } }
 			/>
 		);
 
@@ -544,6 +543,10 @@ describe( 'StaticSiteImportCard', () => {
 	} );
 
 	describe( 'Tracks', () => {
+		beforeEach( () => {
+			mockNoPreviewSites();
+		} );
+
 		const finished = () =>
 			mockApi()
 				.get( '/wpcom/v2/static-site-import-session/abc123' )
@@ -627,7 +630,7 @@ describe( 'StaticSiteImportCard', () => {
 			} )
 			.reply( 200, { success: true } );
 
-		render( <StaticSiteImportFailed site={ site } search={ search } /> );
+		render( <StaticSiteImportFailed site={ site } /> );
 		await userEvent.click( screen.getByRole( 'button', { name: 'Let our team move it' } ) );
 
 		expect( await screen.findByText( 'Our team has your move' ) ).toBeVisible();
@@ -669,7 +672,6 @@ describe( 'StaticSiteImportCard', () => {
 				<StaticSiteImportNotice
 					site={ site }
 					siteImport={ { status: 'finished', isLookingUpPreview: true } }
-					search={ search }
 				/>
 			);
 
@@ -840,6 +842,7 @@ describe( 'StaticSiteImportCard', () => {
 	} );
 
 	test( 'trusts the move over a stale approval error once it finishes', async () => {
+		mockNoPreviewSites();
 		mockApi()
 			.get( '/wpcom/v2/static-site-import-session/abc123' )
 			.query( true )
@@ -898,7 +901,7 @@ describe( 'StaticSiteImportNotice site state', () => {
 	] )( '%s', ( _, props, copy, href ) => {
 		const target = { ...site, ...props } as unknown as Site;
 
-		render( <StaticSiteImportNotice site={ target } siteImport={ finished } search={ search } /> );
+		render( <StaticSiteImportNotice site={ target } siteImport={ finished } /> );
 
 		expect( screen.getByText( copy, { exact: false } ) ).toBeVisible();
 		expect( screen.getByRole( 'link', { name: /View site/ } ) ).toHaveAttribute( 'href', href );
@@ -917,11 +920,7 @@ describe( 'StaticSiteImportNotice help with the move', () => {
 			} )
 			.reply( 200, { success: true } );
 		const { recordTracksEvent } = render(
-			<StaticSiteImportNotice
-				site={ site }
-				siteImport={ { status: 'finished' } }
-				search={ search }
-			/>
+			<StaticSiteImportNotice site={ site } siteImport={ { status: 'finished' } } />
 		);
 
 		await userEvent.click(
@@ -939,13 +938,7 @@ describe( 'StaticSiteImportNotice help with the move', () => {
 		mockApi()
 			.post( '/wpcom/v2/help/migration-ticket/new' )
 			.reply( 429, { code: 'too_many_requests', message: 'Server message' } );
-		render(
-			<StaticSiteImportNotice
-				site={ site }
-				siteImport={ { status: 'finished' } }
-				search={ search }
-			/>
-		);
+		render( <StaticSiteImportNotice site={ site } siteImport={ { status: 'finished' } } /> );
 
 		await userEvent.click(
 			screen.getByRole( 'button', { name: 'Something not right? Let our team fix it' } )
@@ -966,14 +959,14 @@ describe( 'StaticSiteImportNotice help with the move', () => {
 				review_note: 'We found a store on busybearscleaning.com.',
 			} ) as StaticSiteImportSession,
 		};
-		render( <StaticSiteImportNotice site={ site } siteImport={ finished } search={ search } /> );
+		render( <StaticSiteImportNotice site={ site } siteImport={ finished } /> );
 
 		expect( screen.getByText( 'We found a store on busybearscleaning.com.' ) ).toBeVisible();
 	} );
 
 	test( 'leaves a failed move to the failure card', () => {
 		const { container } = render(
-			<StaticSiteImportNotice site={ site } siteImport={ { status: 'failed' } } search={ search } />
+			<StaticSiteImportNotice site={ site } siteImport={ { status: 'failed' } } />
 		);
 
 		expect( container ).toBeEmptyDOMElement();
@@ -986,7 +979,7 @@ describe( 'StaticSiteImportFailed', () => {
 
 	test( 'says nothing is lost and names the old site', async () => {
 		const purchases = mockApi().get( '/rest/v1.2/upgrades' ).query( true ).reply( 200, [] );
-		render( <StaticSiteImportFailed site={ site } search={ search } /> );
+		render( <StaticSiteImportFailed site={ site } /> );
 		await waitFor( () => expect( purchases.isDone() ).toBe( true ) );
 
 		expect( screen.getByRole( 'heading', { name: 'Your move stopped' } ) ).toBeVisible();
@@ -1005,7 +998,7 @@ describe( 'StaticSiteImportFailed', () => {
 			] );
 		// Its own site, so an earlier test's cached purchases don't answer for it.
 		const paidSite = { ...site, ID: 77, slug: 'paid.wordpress.com' } as unknown as Site;
-		render( <StaticSiteImportFailed site={ paidSite } search={ search } /> );
+		render( <StaticSiteImportFailed site={ paidSite } /> );
 
 		await waitFor( () =>
 			expect( screen.getByRole( 'link', { name: 'Get a refund' } ) ).toHaveAttribute(
@@ -1039,7 +1032,7 @@ describe( 'StaticSiteImportFailed', () => {
 		mockApi()
 			.post( '/wpcom/v2/help/migration-ticket/new' )
 			.reply( 422, { code, message: 'Server message', data: { status: 422 } } );
-		render( <StaticSiteImportFailed site={ site } search={ search } /> );
+		render( <StaticSiteImportFailed site={ site } /> );
 
 		await userEvent.click( screen.getByRole( 'button', { name: 'Let our team move it' } ) );
 
@@ -1052,7 +1045,7 @@ describe( 'StaticSiteImportFailed', () => {
 
 	test( 'offers no refund when the site has no plan to refund', async () => {
 		const purchases = mockApi().get( '/rest/v1.2/upgrades' ).query( true ).reply( 200, [] );
-		render( <StaticSiteImportFailed site={ site } search={ search } /> );
+		render( <StaticSiteImportFailed site={ site } /> );
 		await waitFor( () => expect( purchases.isDone() ).toBe( true ) );
 
 		expect( screen.queryByRole( 'link', { name: 'Get a refund' } ) ).not.toBeInTheDocument();

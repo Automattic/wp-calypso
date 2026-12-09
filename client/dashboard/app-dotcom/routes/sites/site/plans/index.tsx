@@ -2,7 +2,6 @@ import { SubscriptionBillPeriod } from '@automattic/api-core';
 import { sitePlansQuery, siteBySlugQuery } from '@automattic/api-queries';
 import { formatCurrency, getCurrencyObject } from '@automattic/number-formatters';
 import { useQuery, useSuspenseQuery } from '@tanstack/react-query';
-import { useSearch } from '@tanstack/react-router';
 import {
 	__experimentalToggleGroupControl as ToggleGroupControl,
 	__experimentalToggleGroupControlOption as ToggleGroupControlOption,
@@ -18,7 +17,6 @@ import { check, chevronLeft, lineSolid } from '@wordpress/icons';
 import { addQueryArgs } from '@wordpress/url';
 import React, { Fragment, useState } from 'react';
 import { useHelpCenter } from '../../../../../app/help-center';
-import { sitePlansRoute } from '../../../../../app/router/sites';
 import { Card, CardBody } from '../../../../../components/card';
 import InlineSupportLink from '../../../../../components/inline-support-link';
 import { Notice } from '../../../../../components/notice';
@@ -714,8 +712,18 @@ function PlanComparisonSection( {
 	);
 }
 
-export default function SitePlans( { siteSlug }: { siteSlug: string } ) {
-	const { redirect_to } = useSearch( { from: sitePlansRoute.fullPath } );
+export type SitePlansSearch = {
+	redirect_to?: string;
+};
+
+export default function SitePlans( {
+	siteSlug,
+	search = {},
+}: {
+	siteSlug: string;
+	search?: SitePlansSearch;
+} ) {
+	const { redirect_to } = search;
 	const { data: site } = useSuspenseQuery( siteBySlugQuery( siteSlug ) );
 
 	const [ billingInterval, setBillingInterval ] = useState< SubscriptionBillPeriodValue >(

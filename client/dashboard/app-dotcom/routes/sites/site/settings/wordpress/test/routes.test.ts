@@ -22,7 +22,7 @@ describe( '/sites/$siteSlug/settings/wordpress', () => {
 	test( 'renders', async () => {
 		mockSite();
 
-		await renderRoute( `/sites/${ testSite.slug }/settings/wordpress` );
+		renderRoute( `/sites/${ testSite.slug }/settings/wordpress` );
 
 		expect( await screen.findByRole( 'heading', { name: 'WordPress' } ) ).toBeVisible();
 	} );

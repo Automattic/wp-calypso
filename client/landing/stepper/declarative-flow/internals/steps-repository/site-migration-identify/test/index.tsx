@@ -713,7 +713,7 @@ describe( 'SiteMigrationIdentify', () => {
 			mockHost();
 			renderStep(
 				<SiteMigrationIdentify { ...mockStepProps( { navigation: { submit } } ) } checkOnArrival />,
-				{ initialEntry: '/some-path?from=https://example.com&start=true&platform=wordpress' }
+				{ initialEntry: '/some-path?from=https://example.com&start=true' }
 			);
 
 			expect( getInput() ).toBeVisible();
@@ -728,6 +728,65 @@ describe( 'SiteMigrationIdentify', () => {
 					host: 'bluehost',
 				} )
 			);
+		} );
+
+		it( 'passes on what a link already looked up, behind Stepper’s loader', () => {
+			const submit = vi.fn();
+			renderStep(
+				<SiteMigrationIdentify { ...mockStepProps( { navigation: { submit } } ) } checkOnArrival />,
+				{
+					initialEntry:
+						'/some-path?from=https://example.com&start=true&platform=wix&host=wix&staticSiteImportable=true',
+				}
+			);
+
+			expect( screen.getByRole( 'progressbar', { name: 'Loading…' } ) ).toBeVisible();
+			expect( screen.queryByRole( 'textbox' ) ).not.toBeInTheDocument();
+			expect( submit ).toHaveBeenCalledTimes( 1 );
+			expect( submit ).toHaveBeenCalledWith( {
+				action: 'continue',
+				from: 'https://example.com',
+				platform: 'wix',
+				host: 'wix',
+				isWpcom: false,
+				staticSiteImportable: true,
+				identifiedBy: 'link',
+			} );
+		} );
+
+		it( 'passes on a static platform the link’s lookup couldn’t name', () => {
+			const submit = vi.fn();
+			renderStep(
+				<SiteMigrationIdentify { ...mockStepProps( { navigation: { submit } } ) } checkOnArrival />,
+				{
+					initialEntry:
+						'/some-path?from=https://example.com&start=true&platform=unknown&staticSiteImportable=true',
+				}
+			);
+
+			expect( screen.getByRole( 'progressbar', { name: 'Loading…' } ) ).toBeVisible();
+			expect( screen.queryByRole( 'textbox' ) ).not.toBeInTheDocument();
+			expect( submit ).toHaveBeenCalledTimes( 1 );
+			expect( submit ).toHaveBeenCalledWith( {
+				action: 'continue',
+				from: 'https://example.com',
+				platform: 'unknown',
+				host: undefined,
+				isWpcom: false,
+				staticSiteImportable: true,
+				identifiedBy: 'link',
+			} );
+		} );
+
+		it( 'looks up an address with the flow’s blank platform', () => {
+			mockAnalysis( API_RESPONSE_WORDPRESS_PLATFORM );
+			mockHost();
+			renderStep( <SiteMigrationIdentify { ...mockStepProps() } checkOnArrival />, {
+				initialEntry: '/some-path?from=https://example.com&start=true&platform=',
+			} );
+
+			expect( getInput() ).toHaveValue( 'https://example.com' );
+			expect( getInput() ).toHaveAttribute( 'readonly' );
 		} );
 
 		it( 'leaves a handed-over address in the form unless the flow asks for a check', () => {

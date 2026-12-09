@@ -22,7 +22,7 @@ describe( '/sites/$siteSlug/settings/crontab/add', () => {
 	test( 'renders', async () => {
 		mockSite();
 
-		await renderRoute( `/sites/${ testSite.slug }/settings/crontab/add` );
+		renderRoute( `/sites/${ testSite.slug }/settings/crontab/add` );
 
 		expect( await screen.findByRole( 'heading', { name: 'Add scheduled job' } ) ).toBeVisible();
 	} );

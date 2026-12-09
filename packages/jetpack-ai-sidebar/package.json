@@ -41,7 +41,7 @@
 		"test": "vitest run",
 		"lint": "run -T eslint src/",
 		"lint:fix": "run -T eslint src/ --fix",
-		"typecheck": "tsc --build --dry"
+		"typecheck": "tsc --build"
 	},
 	"dependencies": {
 		"@automattic/agenttic-client": "workspace:^",
@@ -64,11 +64,12 @@
 		"@testing-library/dom": "^10.4.2",
 		"@testing-library/jest-dom": "^8.0.0",
 		"@testing-library/react": "^16.3.3",
-		"@types/react": "^18.3.31",
+		"@types/react": "^18.3.32",
 		"@types/react-dom": "^18.3.7",
+		"@typescript/native": "npm:typescript@^7.0.2",
 		"react": "^18.3.1 || ^19.0.0",
 		"react-dom": "^18.3.1 || ^19.0.0",
-		"typescript": "^6.0.3",
+		"typescript": "npm:@typescript/typescript6@^6.0.2",
 		"vite": "^8.3.8",
 		"vitest": "^5.1.2"
 	},

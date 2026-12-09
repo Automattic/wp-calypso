@@ -46,7 +46,7 @@ describe( '/sites/$siteSlug/performance/backend/external-requests', () => {
 			},
 		} as unknown as Site );
 
-		const { router } = await renderRoute(
+		const { router } = renderRoute(
 			`/sites/${ testSite.slug }/performance/backend/external-requests`
 		);
 

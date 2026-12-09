@@ -6,6 +6,7 @@ import { activeAgencyQuery } from '@automattic/api-queries';
 import { QueryClient } from '@tanstack/react-query';
 import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import nock from 'nock';
 import { vi } from 'vitest';
 import { render } from '../../../../test-utils';
 import PressablePremiumGate from '../pressable-premium-gate';
@@ -21,6 +22,11 @@ function renderGate( approvalStatus: Agency[ 'approval_status' ] = 'approved' ) 
 		id: 1,
 		approval_status: approvalStatus,
 	} as Agency );
+	nock( 'https://public-api.wordpress.com' )
+		.persist()
+		.get( '/rest/v1.1/me/preferences' )
+		.query( true )
+		.reply( 200, { calypso_preferences: {} } );
 	return render( <PressablePremiumGate label="Pressable Premium 3" />, { queryClient } );
 }
 

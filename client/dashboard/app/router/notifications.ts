@@ -16,7 +16,7 @@ export const notificationsRoute = createRoute( {
 		filter: typeof search.filter === 'string' ? search.filter : undefined,
 	} ),
 } ).lazy( () =>
-	import( '../../notifications' ).then( ( d ) =>
+	import( '../../app-dotcom/routes/notifications' ).then( ( d ) =>
 		createLazyRoute( 'notifications' )( {
 			component: d.default,
 		} )

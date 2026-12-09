@@ -37,6 +37,7 @@ const expectedTracksProps = {
 const originalLocation = window.location;
 
 function renderModal( onClose = vi.fn() ) {
+	nock( API ).persist().get( '/rest/v1.1/products/' ).query( true ).reply( 200, {} );
 	return render(
 		<DifmOfferModal
 			site={ site }

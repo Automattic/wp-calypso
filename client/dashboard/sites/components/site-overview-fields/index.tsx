@@ -9,8 +9,8 @@ import RouterLink from '../../../components/router-link';
 import { getSiteProviderName, DEFAULT_PROVIDER_NAME } from '../../../utils/site-provider';
 import { isSelfHostedJetpackConnected } from '../../../utils/site-types';
 import { getSiteDisplayUrl } from '../../../utils/site-url';
-import { canViewPHPVersion } from '../../features';
 import { PHPVersion } from '../../php-version/components/php-version-field';
+import { canViewPHPVersion } from '../../php-version/utils';
 import { getFormattedWordPressVersion } from '../../wordpress-version/utils';
 import type { Site } from '@automattic/api-core';
 

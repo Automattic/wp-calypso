@@ -132,6 +132,15 @@ export function parseSnapshot( raw: unknown ): BuildWowStreamSnapshot | null {
 	};
 }
 
+/**
+ * Direct composes inner pages alongside the homepage, so only its runs show a
+ * planned page before the homepage is ready. Every other graph and mode, and a
+ * run that names none, keeps the homepage-first presentation.
+ */
+export function isDirectStream( info: Pick< BuildWowStreamInfo, 'graph' | 'mode' > ): boolean {
+	return info.graph === 'dsl' && info.mode === 'direct';
+}
+
 export function isStreamInfoEqual(
 	a: BuildWowStreamInfo | null,
 	b: BuildWowStreamInfo | null

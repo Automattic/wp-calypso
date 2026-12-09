@@ -31,7 +31,7 @@ describe( '/sites/$siteSlug/settings/site-redirect', () => {
 	test( 'renders', async () => {
 		mockSite();
 
-		await renderRoute( `/sites/${ testSite.slug }/settings/site-redirect` );
+		renderRoute( `/sites/${ testSite.slug }/settings/site-redirect` );
 
 		expect( await screen.findByRole( 'heading', { name: 'Site Redirect' } ) ).toBeVisible();
 	} );
