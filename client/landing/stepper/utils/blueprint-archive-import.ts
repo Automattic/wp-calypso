@@ -1,5 +1,5 @@
 import { addQueryArgs } from '@wordpress/url';
-import { withJetpackSso } from 'calypso/dashboard/utils/site-sso';
+import { withJetpackSso } from 'calypso/dashboard/sites/static-site-import/utils';
 import { logToLogstash } from 'calypso/lib/logstash';
 import wpcom from 'calypso/lib/wp';
 import { transferStates, TransferStates } from 'calypso/state/automated-transfer/constants';

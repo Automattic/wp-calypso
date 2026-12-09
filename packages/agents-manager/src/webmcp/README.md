@@ -13,7 +13,8 @@ older `navigator.modelContext`).
 Add a tool only if it needs the open page: it reads or changes the live page state, or its result
 feeds an edit on the canvas. General site and account operations belong in the WordPress.com MCP
 server. Leave saving and publishing to the user: a tool that saves as a side effect, such as
-`big-sky/editor-navigate`, does not belong here.
+`big-sky/editor-navigate`, does not belong here. Return no personal data the edit doesn't need, such
+as email addresses: a tool's result reaches the browser agent's AI provider.
 
 1. Register a client ability with a callback, in the `@wordpress/abilities` registry or through an
    Agents Manager provider. Report a failure by throwing or returning `success: false`.
@@ -93,6 +94,11 @@ What the code doesn't make obvious:
 - **Save tracking**: a `calypso_agents_manager_webmcp_edits_saved` Tracks event is recorded for each
   record the user saves after a successful call changed it. Autosaves, previews, discarded edits and
   the chat's edits don't count. While WebMCP is dev-mode only, the event always has `is_test: true`.
+- **Call tracking**: every WebMCP tool call, server abilities included, records one
+  `calypso_agents_manager_webmcp_tool_called` event with its `ability_name` and an `outcome` of
+  `success` or `error` (a reported failure, a throw, or an abort before the call runs). It also has
+  `is_test: true` while WebMCP is dev-mode only. A call to a provider ability also records the chat's
+  `calypso_agents_manager_ability_completed`, so count WebMCP calls with this event alone.
 
 ## The tools
 
@@ -122,7 +128,7 @@ No tool saves content: a change stays unsaved until the user saves it, or the ed
 - `big-sky/set-site-logo`: sets the site logo from a media library attachment ID, which the agent gets
   from the WordPress.com MCP media tools.
 - `wpcom/get-block-schemas`, `wpcom/get-content-guidelines` and `core/get-site-info`: read-only server
-  abilities.
+  abilities. Site info leaves out the admin email.
 
 ## Testing
 

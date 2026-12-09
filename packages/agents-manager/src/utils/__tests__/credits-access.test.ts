@@ -242,7 +242,7 @@ describe( 'getCreditsBackNotice', () => {
 describe( 'getCreditsRefusalNotice', () => {
 	it( 'titles the refused message and offers the credits pack as its link', () => {
 		const action = { label: 'Add credits', href: TOP_UP_URL };
-		expect( getCreditsRefusalNotice( 'top_up', action, false ) ).toEqual( {
+		expect( getCreditsRefusalNotice( action, false ) ).toEqual( {
 			icon: false,
 			title: 'Your message wasn’t sent',
 			message: 'Add credits to keep working.',
@@ -251,15 +251,8 @@ describe( 'getCreditsRefusalNotice', () => {
 		} );
 	} );
 
-	it( 'offers the upgrade with matching words', () => {
-		const action = { label: 'Upgrade', href: UPGRADE_URL };
-		expect( getCreditsRefusalNotice( 'upgrade', action, false ).message ).toBe(
-			'Upgrade to keep working.'
-		);
-	} );
-
 	it( 'gives someone who can’t buy the title alone', () => {
-		expect( getCreditsRefusalNotice( 'top_up', undefined, false ) ).toEqual( {
+		expect( getCreditsRefusalNotice( undefined, false ) ).toEqual( {
 			icon: false,
 			title: 'Your message wasn’t sent',
 			message: '',
@@ -270,8 +263,8 @@ describe( 'getCreditsRefusalNotice', () => {
 
 	it( 'titles a turn with output as not completed, with the same words and link', () => {
 		const action = { label: 'Add credits', href: TOP_UP_URL };
-		expect( getCreditsRefusalNotice( 'top_up', action, true ) ).toEqual( {
-			...getCreditsRefusalNotice( 'top_up', action, false ),
+		expect( getCreditsRefusalNotice( action, true ) ).toEqual( {
+			...getCreditsRefusalNotice( action, false ),
 			title: 'Your request didn’t complete',
 		} );
 	} );

@@ -378,8 +378,16 @@ export default function getThankYouPageUrl( {
 		return addQueryArgs( { checkout_type: 'unified' }, '/' );
 	}
 
-	// WordPress.com siteless checkout
-	if ( isWpcomSitelessCheckoutType( sitelessCheckoutType ) ) {
+	if ( sitelessCheckoutType === 'wpcom-gift' && receiptIdOrPlaceholder ) {
+		debug( 'redirecting to WordPress.com gift thank you' );
+		return `/checkout/thank-you/wpcom-gift/${ receiptIdOrPlaceholder }`;
+	}
+
+	// WordPress.com siteless and gift checkout
+	if (
+		isWpcomSitelessCheckoutType( sitelessCheckoutType ) ||
+		sitelessCheckoutType === 'wpcom-gift'
+	) {
 		debug( 'redirecting to siteless WordPress.com thank you' );
 		return receiptIdOrPlaceholder
 			? `/checkout/thank-you/no-site/${ receiptIdOrPlaceholder }`

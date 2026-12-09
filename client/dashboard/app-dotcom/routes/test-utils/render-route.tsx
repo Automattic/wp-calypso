@@ -4,17 +4,40 @@ import { RouterProvider, createMemoryHistory, createRouter } from '@tanstack/rea
 import { render } from '@testing-library/react';
 import nock from 'nock';
 import { beforeEach, vi } from 'vitest';
+import { ColorSchemeProvider } from 'calypso/lib/color-scheme/query-provider';
 import { AnalyticsProvider } from '../../../app/analytics';
 import { AUTH_QUERY_KEY, AuthContext } from '../../../app/auth';
 import { APP_CONTEXT_DEFAULT_CONFIG, AppProvider } from '../../../app/context';
 import { createRouteTree } from '../../../app/router';
 import { defaultUser } from '../../../test-utils';
 import type { AppConfig } from '../../../app/context';
-import type { Site, User } from '@automattic/api-core';
+import type {
+	Domain,
+	Purchase,
+	Site,
+	SiteMediaStorage,
+	User,
+	UserSettings,
+} from '@automattic/api-core';
+import type { RenderOptions } from '@testing-library/react';
 
 const config: AppConfig = {
 	...APP_CONTEXT_DEFAULT_CONFIG,
-	supports: { ...APP_CONTEXT_DEFAULT_CONFIG.supports, sites: true },
+	supports: {
+		...APP_CONTEXT_DEFAULT_CONFIG.supports,
+		sites: true,
+		domains: true,
+		plugins: true,
+		emails: true,
+		reader: true,
+		me: {
+			billing: { monetizeSubscriptions: true },
+			security: { sshKey: true },
+			apps: true,
+		},
+		colorScheme: true,
+		darkMode: true,
+	},
 };
 
 vi.mock( '@automattic/calypso-config', async ( importOriginal ) => ( {
@@ -31,26 +54,87 @@ beforeEach( () => {
 	queryClient.clear();
 } );
 
-export async function renderRoute( url: string, { user = defaultUser }: { user?: User } = {} ) {
+/**
+ * Replies to the requests that the routes above the pages make. nock uses the first mock that
+ * matches, so a test can mock any of these itself before it renders.
+ */
+function mockParentRoutes() {
+	const api = nock( 'https://public-api.wordpress.com' ).persist();
+
+	// The root route.
+	api
+		.get( '/rest/v1.2/me/sites' )
+		.query( ( query ) => query.fields === 'jetpack,URL' )
+		.reply( 200, { sites: [] } );
+	api.get( '/rest/v1.1/me/preferences' ).query( true ).reply( 200, { calypso_preferences: {} } );
+
+	// The site route.
+	api
+		.get( /^\/wpcom\/v2\/sites\/\d+\/admin-menu\/$/ )
+		.query( true )
+		.reply( 200, [] );
+	api
+		.get( /^\/wpcom\/v2\/sites\/\d+\/admin-bar$/ )
+		.query( true )
+		.reply( 200, { nodes: [] } );
+	api
+		.get( '/rest/v1.2/upgrades' )
+		.query( ( query ) => 'site' in query )
+		.reply( 200, [] );
+	api
+		.get( /^\/wpcom\/v2\/sites\/\d+\/atomic\/transfers\/latest$/ )
+		.query( true )
+		.reply( 404, { code: 'no_transfer', message: 'The site was never transferred.' } );
+
+	// The site settings route.
+	api
+		.get( /^\/rest\/v1.4\/sites\/\d+\/plans$/ )
+		.query( true )
+		.reply( 200, {
+			plans: { 1: { current_plan: true, original_price: { amount: 0 }, cost_overrides: [] } },
+		} );
+
+	// The domain routes.
+	api.get( '/rest/v1.2/all-domains' ).query( true ).reply( 200, { domains: [] } );
+
+	// The account routes.
+	api
+		.get( '/rest/v1.1/me/two-step' )
+		.query( true )
+		.reply( 200, { two_step_reauthorization_required: false } );
+}
+
+interface RenderRouteOptions {
+	user?: User;
+	onCaughtError?: RenderOptions[ 'onCaughtError' ];
+}
+
+export function renderRoute(
+	url: string,
+	{ user = defaultUser, onCaughtError }: RenderRouteOptions = {}
+) {
 	queryClient.setQueryData( AUTH_QUERY_KEY, user );
+	mockParentRoutes();
 
 	const router = createRouter( {
 		routeTree: createRouteTree( config ),
 		history: createMemoryHistory( { initialEntries: [ url ] } ),
 		context: { config },
 	} );
-	await router.load();
 
 	const result = render(
 		<QueryClientProvider client={ queryClient }>
 			<AppProvider config={ config }>
 				<AnalyticsProvider client={ { recordTracksEvent: vi.fn(), recordPageView: vi.fn() } }>
 					<AuthContext.Provider value={ { user, logout: vi.fn() } }>
-						<RouterProvider router={ router } />
+						<ColorSchemeProvider enabled={ config.supports.colorScheme }>
+							<RouterProvider router={ router } />
+						</ColorSchemeProvider>
 					</AuthContext.Provider>
 				</AnalyticsProvider>
 			</AppProvider>
-		</QueryClientProvider>
+		</QueryClientProvider>,
+		{ onCaughtError }
 	);
 
 	return { ...result, router };
@@ -67,11 +151,58 @@ export const testSite = {
 } as unknown as Site;
 
 export function mockSite( site: Site = testSite ) {
+	for ( const idOrSlug of [ site.ID, site.slug ] ) {
+		nock( 'https://public-api.wordpress.com' )
+			.persist()
+			.get( `/rest/v1.1/sites/${ idOrSlug }` )
+			.query( true )
+			.reply( 200, site );
+	}
+}
+
+export function mockMediaStorage(
+	site: Site = testSite,
+	mediaStorage: Partial< SiteMediaStorage > = {}
+) {
 	nock( 'https://public-api.wordpress.com' )
 		.persist()
-		.get( `/rest/v1.1/sites/${ site.slug }` )
+		.get( `/rest/v1.1/sites/${ site.ID }/media-storage` )
 		.query( true )
-		.reply( 200, site );
+		.reply( 200, {
+			max_storage_bytes: 1000,
+			max_storage_bytes_from_add_ons: 0,
+			storage_used_bytes: 100,
+			...mediaStorage,
+		} );
+}
+
+/** Replies to the requests of the site overview, which other site pages redirect to. */
+export function mockSiteOverview( site: Site = testSite ) {
+	mockMediaStorage( site );
+
+	const api = nock( 'https://public-api.wordpress.com' ).persist();
+	api
+		.get( `/wpcom/v2/sites/${ site.ID }/activity` )
+		.query( true )
+		.reply( 200, { current: { orderedItems: [] } } );
+	api
+		.get( `/wpcom/v2/sites/${ site.ID }/hosting/metrics` )
+		.query( true )
+		.reply( 200, { data: { periods: [] } } );
+	api
+		.get( `/wpcom/v2/agency/blog/${ site.ID }` )
+		.query( true )
+		.reply( 404, { code: 'not_found', message: 'The site has no agency.' } );
+	api.get( '/wpcom/v2/wow-funnel/pending' ).query( true ).reply( 200, { pending: false } );
+	api.get( '/rest/v1.1/domains/suggestions' ).query( true ).reply( 200, [] );
+}
+
+export function mockSites( sites: Site[] = [ testSite ] ) {
+	nock( 'https://public-api.wordpress.com' )
+		.persist()
+		.get( '/rest/v1.2/me/sites' )
+		.query( ( query ) => query.fields !== 'jetpack,URL' )
+		.reply( 200, { sites } );
 }
 
 export function mockSiteSettings( site: Site = testSite ) {
@@ -88,4 +219,71 @@ export function mockPreferences( preferences: Record< string, unknown > = {} ) {
 		.get( '/rest/v1.1/me/preferences' )
 		.query( true )
 		.reply( 200, { calypso_preferences: preferences } );
+}
+
+export const testDomain = {
+	domain: 'example.com',
+	blog_id: testSite.ID,
+	owner: 'testuser',
+	subtype: { id: 'domain_registration', label: 'Domain Registration' },
+	current_user_is_owner: true,
+	can_manage_dns_records: true,
+	can_manage_name_servers: true,
+	can_update_contact_info: true,
+	can_transfer_to_any_user: true,
+	can_transfer_to_other_site: true,
+	whois_update_unmodifiable_fields: [],
+} as unknown as Domain;
+
+export function mockDomain( domain: Domain = testDomain ) {
+	nock( 'https://public-api.wordpress.com' )
+		.persist()
+		.get( `/rest/v1.2/domain-details/${ domain.domain }/` )
+		.query( true )
+		.reply( 200, domain );
+}
+
+export function mockUserSettings( settings: Partial< UserSettings > = {} ) {
+	nock( 'https://public-api.wordpress.com' )
+		.persist()
+		.get( '/rest/v1.1/me/settings' )
+		.query( true )
+		.reply( 200, {
+			user_login: defaultUser.username,
+			display_name: 'Test User',
+			user_email: defaultUser.email,
+			language: 'en',
+			...settings,
+		} );
+}
+
+export const testPurchase = {
+	ID: 123,
+	blog_id: testSite.ID,
+	site_slug: testSite.slug,
+	domain: testSite.slug,
+	user_id: defaultUser.ID,
+	product_id: 1003,
+	product_name: 'WordPress.com Premium',
+	product_slug: 'value_bundle',
+	product_type: 'bundle',
+	bill_period_days: 365,
+	is_plan: true,
+	is_cancelable: true,
+	is_removable: true,
+	is_attached_to_holding_site: false,
+	can_disable_auto_renew: true,
+	is_auto_renew_enabled: true,
+	subscription_status: 'active',
+	currency_code: 'USD',
+	expiry_date: '2027-04-06T00:00:00+00:00',
+	expiry_status: 'auto-renewing',
+} as unknown as Purchase;
+
+export function mockPurchase( purchase: Purchase = testPurchase ) {
+	nock( 'https://public-api.wordpress.com' )
+		.persist()
+		.get( `/rest/v1.2/upgrades/${ purchase.ID }` )
+		.query( true )
+		.reply( 200, purchase );
 }

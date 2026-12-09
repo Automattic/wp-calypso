@@ -70,7 +70,7 @@ export const domainsIndexRoute = createRoute( {
 		] );
 	},
 } ).lazy( () =>
-	import( '../../domains' ).then( ( d ) =>
+	import( '../../app-dotcom/routes/domains' ).then( ( d ) =>
 		createLazyRoute( 'domains' )( {
 			component: d.default,
 		} )
@@ -112,7 +112,7 @@ export const domainsContactInfoRoute = createRoute( {
 		};
 	},
 } ).lazy( () =>
-	import( '../../domains/domains-contact-details' ).then( ( d ) =>
+	import( '../../app-dotcom/routes/domains/contact-info' ).then( ( d ) =>
 		createLazyRoute( 'domains-contact-info' )( {
 			component: d.default,
 		} )
@@ -130,7 +130,9 @@ export const domainRoute = createRoute( {
 	} ),
 	getParentRoute: () => rootRoute,
 	path: 'domains/$domainName',
-	errorComponent: lazyRouteComponent( () => import( '../../domains/domain/error' ) ),
+	errorComponent: lazyRouteComponent(
+		() => import( '../../app-dotcom/routes/domains/domain/error' )
+	),
 	// The checks run in `beforeLoad` because it runs on every navigation. The loader of a route
 	// that stays matched doesn't run again when moving between its sub-routes.
 	beforeLoad: async ( { params: { domainName }, location, cause } ) => {
@@ -208,7 +210,7 @@ export const domainOverviewRoute = createRoute( {
 		}
 	},
 } ).lazy( () =>
-	import( '../../domains/domain-overview' ).then( ( d ) =>
+	import( '../../app-dotcom/routes/domains/domain' ).then( ( d ) =>
 		createLazyRoute( 'domain-overview' )( {
 			component: d.default,
 		} )
@@ -234,7 +236,7 @@ export const domainDnsIndexRoute = createRoute( {
 	getParentRoute: () => domainDnsRoute,
 	path: '/',
 } ).lazy( () =>
-	import( '../../domains/domain-dns' ).then( ( d ) =>
+	import( '../../app-dotcom/routes/domains/domain/dns' ).then( ( d ) =>
 		createLazyRoute( 'domain-dns' )( {
 			component: d.default,
 		} )
@@ -252,7 +254,7 @@ export const domainDnsAddRoute = createRoute( {
 	getParentRoute: () => domainDnsRoute,
 	path: 'add',
 } ).lazy( () =>
-	import( '../../domains/dns/add' ).then( ( d ) =>
+	import( '../../app-dotcom/routes/domains/domain/dns/add' ).then( ( d ) =>
 		createLazyRoute( 'domain-dns-add' )( {
 			component: d.default,
 		} )
@@ -288,7 +290,7 @@ export const domainDnsEditRoute = createRoute( {
 		};
 	},
 } ).lazy( () =>
-	import( '../../domains/dns/edit' ).then( ( d ) =>
+	import( '../../app-dotcom/routes/domains/domain/dns/edit' ).then( ( d ) =>
 		createLazyRoute( 'domain-dns-edit' )( {
 			component: d.default,
 		} )
@@ -309,7 +311,7 @@ export const domainDiagnosticsRoute = createRoute( {
 		return queryClient.ensureQueryData( domainDiagnosticsQuery( domainName ) );
 	},
 } ).lazy( () =>
-	import( '../../domains/domain-diagnostics' ).then( ( d ) =>
+	import( '../../app-dotcom/routes/domains/domain/diagnostics' ).then( ( d ) =>
 		createLazyRoute( 'domain-diagnostics' )( {
 			component: d.default,
 		} )
@@ -339,7 +341,7 @@ export const domainForwardingIndexRoute = createRoute( {
 	getParentRoute: () => domainForwardingRoute,
 	path: '/',
 } ).lazy( () =>
-	import( '../../domains/domain-forwarding' ).then( ( d ) =>
+	import( '../../app-dotcom/routes/domains/domain/forwarding' ).then( ( d ) =>
 		createLazyRoute( 'domain-forwarding' )( {
 			component: d.default,
 		} )
@@ -363,7 +365,7 @@ export const domainForwardingAddRoute = createRoute( {
 		] );
 	},
 } ).lazy( () =>
-	import( '../../domains/domain-forwarding/add' ).then( ( d ) =>
+	import( '../../app-dotcom/routes/domains/domain/forwarding/add' ).then( ( d ) =>
 		createLazyRoute( 'domain-forwarding-add' )( {
 			component: d.default,
 		} )
@@ -387,7 +389,7 @@ export const domainForwardingEditRoute = createRoute( {
 		] );
 	},
 } ).lazy( () =>
-	import( '../../domains/domain-forwarding/edit' ).then( ( d ) =>
+	import( '../../app-dotcom/routes/domains/domain/forwarding/edit/forwarding' ).then( ( d ) =>
 		createLazyRoute( 'domain-forwarding-edit' )( {
 			component: d.default,
 		} )
@@ -412,9 +414,11 @@ export const domainContactInfoRoute = createRoute( {
 			queryClient.ensureQueryData( domainWhoisQuery( domainName ) ),
 		] );
 	},
-	component: lazyRouteComponent( () => import( '../../domains/domain-contact-details' ) ),
+	component: lazyRouteComponent(
+		() => import( '../../app-dotcom/routes/domains/domain/contact-info' )
+	),
 	errorComponent: lazyRouteComponent(
-		() => import( '../../domains/domain-contact-details/error' )
+		() => import( '../../app-dotcom/routes/domains/domain/contact-info/error' )
 	),
 } );
 
@@ -435,7 +439,7 @@ export const domainContactVerificationRoute = createRoute( {
 		] );
 	},
 } ).lazy( () =>
-	import( '../../domains/domain-contact-verification' ).then( ( d ) =>
+	import( '../../app-dotcom/routes/domains/domain/contact-verification' ).then( ( d ) =>
 		createLazyRoute( 'domain-contact-verification' )( {
 			component: d.default,
 		} )
@@ -454,8 +458,12 @@ export const domainNameServersRoute = createRoute( {
 	path: 'name-servers',
 	loader: ( { params: { domainName } } ) =>
 		queryClient.ensureQueryData( domainNameServersQuery( domainName ) ),
-	component: lazyRouteComponent( () => import( '../../domains/name-servers' ) ),
-	errorComponent: lazyRouteComponent( () => import( '../../domains/name-servers/error' ) ),
+	component: lazyRouteComponent(
+		() => import( '../../app-dotcom/routes/domains/domain/name-servers' )
+	),
+	errorComponent: lazyRouteComponent(
+		() => import( '../../app-dotcom/routes/domains/domain/name-servers/error' )
+	),
 } );
 
 export const domainGlueRecordsRoute = createRoute( {
@@ -471,14 +479,16 @@ export const domainGlueRecordsRoute = createRoute( {
 	loader: ( { params: { domainName } } ) =>
 		queryClient.ensureQueryData( domainGlueRecordsQuery( domainName ) ),
 	component: Outlet,
-	errorComponent: lazyRouteComponent( () => import( '../../domains/domain-glue-records/error' ) ),
+	errorComponent: lazyRouteComponent(
+		() => import( '../../app-dotcom/routes/domains/domain/glue-records/error' )
+	),
 } );
 
 export const domainGlueRecordsIndexRoute = createRoute( {
 	getParentRoute: () => domainGlueRecordsRoute,
 	path: '/',
 } ).lazy( () =>
-	import( '../../domains/domain-glue-records' ).then( ( d ) =>
+	import( '../../app-dotcom/routes/domains/domain/glue-records' ).then( ( d ) =>
 		createLazyRoute( 'domain-glue-records' )( {
 			component: d.default,
 		} )
@@ -496,7 +506,7 @@ export const domainGlueRecordsAddRoute = createRoute( {
 	getParentRoute: () => domainGlueRecordsRoute,
 	path: 'add',
 } ).lazy( () =>
-	import( '../../domains/domain-glue-records/add' ).then( ( d ) =>
+	import( '../../app-dotcom/routes/domains/domain/glue-records/add' ).then( ( d ) =>
 		createLazyRoute( 'domain-glue-records-add' )( {
 			component: d.default,
 		} )
@@ -528,7 +538,7 @@ export const domainGlueRecordsEditRoute = createRoute( {
 	loader: ( { params: { domainName } } ) =>
 		queryClient.ensureQueryData( domainGlueRecordsQuery( domainName ) ),
 } ).lazy( () =>
-	import( '../../domains/domain-glue-records/edit' ).then( ( d ) =>
+	import( '../../app-dotcom/routes/domains/domain/glue-records/edit/name-server' ).then( ( d ) =>
 		createLazyRoute( 'domain-glue-records-edit' )( {
 			component: d.default,
 		} )
@@ -549,7 +559,7 @@ export const domainSecurityRoute = createRoute( {
 		return queryClient.ensureQueryData( sslDetailsQuery( domainName ) );
 	},
 } ).lazy( () =>
-	import( '../../domains/domain-security' ).then( ( d ) =>
+	import( '../../app-dotcom/routes/domains/domain/security' ).then( ( d ) =>
 		createLazyRoute( 'domain-security' )( {
 			component: d.default,
 		} )
@@ -574,12 +584,12 @@ export const domainTransferSetupRoute = createRoute( {
 	},
 } ).lazy( () =>
 	config.isEnabled( 'domain-transfer-redesign' )
-		? import( '../../domains/domain-connection-setup/transfer-setup' ).then( ( d ) =>
+		? import( '../../app-dotcom/routes/domains/domain/domain-transfer-setup' ).then( ( d ) =>
 				createLazyRoute( 'domain-transfer-setup' )( {
 					component: d.default,
 				} )
 			)
-		: import( '../../domains/domain-connection-setup/legacy-transfer-setup' ).then( ( d ) =>
+		: import( '../../app-dotcom/routes/domains/domain/domain-transfer-setup/legacy' ).then( ( d ) =>
 				createLazyRoute( 'domain-transfer-setup' )( {
 					component: d.default,
 				} )
@@ -636,7 +646,7 @@ export const domainTransferIndexRoute = createRoute( {
 		return domain;
 	},
 } ).lazy( () =>
-	import( '../../domains/domain-transfer' ).then( ( d ) =>
+	import( '../../app-dotcom/routes/domains/domain/transfer' ).then( ( d ) =>
 		createLazyRoute( 'domain-transfer' )( {
 			component: d.default,
 		} )
@@ -658,7 +668,7 @@ export const domainTransferToAnyUserRoute = createRoute( {
 		await queryClient.ensureQueryData( domainTransferRequestQuery( domainName, domain.blog_id ) );
 	},
 } ).lazy( () =>
-	import( '../../domains/domain-transfer/transfer-domain-to-any-user' ).then( ( d ) =>
+	import( '../../app-dotcom/routes/domains/domain/transfer/any-user' ).then( ( d ) =>
 		createLazyRoute( 'domain-transfer-to-any-user' )( {
 			component: d.default,
 		} )
@@ -683,7 +693,7 @@ export const domainTransferToOtherUserRoute = createRoute( {
 		] );
 	},
 } ).lazy( () =>
-	import( '../../domains/domain-transfer/transfer-domain-to-other-user' ).then( ( d ) =>
+	import( '../../app-dotcom/routes/domains/domain/transfer/other-user' ).then( ( d ) =>
 		createLazyRoute( 'domain-transfer-to-other-user' )( {
 			component: d.default,
 		} )
@@ -704,7 +714,7 @@ export const domainTransferToOtherSiteRoute = createRoute( {
 		return queryClient.ensureQueryData( domainQuery( domainName ) );
 	},
 } ).lazy( () =>
-	import( '../../domains/domain-transfer/transfer-domain-to-other-site' ).then( ( d ) =>
+	import( '../../app-dotcom/routes/domains/domain/transfer/other-site' ).then( ( d ) =>
 		createLazyRoute( 'domain-transfer-to-other-site' )( {
 			component: d.default,
 		} )
@@ -741,7 +751,7 @@ export const domainConnectionSetupRoute = createRoute( {
 		};
 	},
 } ).lazy( () =>
-	import( '../../domains/domain-connection-setup' ).then( ( d ) =>
+	import( '../../app-dotcom/routes/domains/domain/domain-connection-setup' ).then( ( d ) =>
 		createLazyRoute( 'domain-connection-setup' )( {
 			component: d.default,
 		} )

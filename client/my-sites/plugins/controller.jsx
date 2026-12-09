@@ -28,10 +28,19 @@ import PluginNotFound from './plugin-not-found';
 import PluginBrowser from './plugins-browser';
 import PluginsDashboard from './plugins-dashboard';
 import { RelatedPluginsPage } from './related-plugins-page';
-function renderSinglePlugin( context, siteUrl ) {
-	const pluginSlug = decodeURIComponent( context.params.plugin );
 
-	if ( UNLISTED_PLUGINS.includes( pluginSlug ) ) {
+function decodePluginSlug( context ) {
+	try {
+		return decodeURIComponent( context.params.plugin );
+	} catch {
+		return null;
+	}
+}
+
+function renderSinglePlugin( context, siteUrl ) {
+	const pluginSlug = decodePluginSlug( context );
+
+	if ( pluginSlug === null || UNLISTED_PLUGINS.includes( pluginSlug ) ) {
 		// Render empty view
 		context.primary = createElement( PluginNotFound );
 	} else {
@@ -236,7 +245,12 @@ function plugin( context, next ) {
 
 export function relatedPlugins( context, next ) {
 	const siteUrl = getSiteFragment( context.path );
-	const pluginSlug = decodeURIComponent( context.params.plugin );
+	const pluginSlug = decodePluginSlug( context );
+
+	if ( pluginSlug === null ) {
+		context.primary = createElement( PluginNotFound );
+		return next();
+	}
 
 	context.primary = createElement( RelatedPluginsPage, {
 		path: context.path,

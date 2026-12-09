@@ -23,12 +23,12 @@ export const MIGRATION_STEPS: { label: string; phases: Phase[] }[] = [
 export function Running( {
 	phase,
 	progress,
-	sourceHost,
+	sourceAddress,
 	notificationEmails,
 }: {
 	phase: Phase;
 	progress: WordPressMigrationStatus[ 'progress' ];
-	sourceHost: string;
+	sourceAddress: string;
 	notificationEmails: string[];
 } ) {
 	const { setShowHelpCenter } = useHelpCenter();
@@ -43,7 +43,7 @@ export function Running( {
 			title={ sprintf(
 				/* translators: %s: the domain of the site being migrated, e.g. example.com. */
 				__( 'Migrating %s' ),
-				sourceHost
+				sourceAddress
 			) }
 			decoration={ <StatusIcon status="pending" /> }
 			actions={

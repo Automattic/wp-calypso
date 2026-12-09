@@ -12,7 +12,7 @@ export interface CheckoutReturnUrls {
 	 * Returns the address of the page checkout is on, as it is now: where to
 	 * come back to when a payment is cancelled or after logging in. It's a
 	 * function because the address can change after checkout loads (Calypso
-	 * removes the products from it once they're in the cart).
+	 * puts a new Akismet quantity in it; see `useCheckoutQuantityChange()`).
 	 */
 	getCheckoutUrl: () => string;
 	/**
@@ -58,6 +58,16 @@ export interface CheckoutLeaveRequest {
 	hasClearedCart: boolean;
 }
 
+/**
+ * The product in the cart and its quantity, like after the buyer picks a
+ * number of sites for Akismet.
+ */
+export interface CheckoutQuantityChange {
+	productSlug: string;
+	/** The new quantity, or `null` for a product without one. */
+	quantity: number | null;
+}
+
 interface CheckoutHost extends CheckoutReturnUrls {
 	cartKey: CartKey;
 	siteId: number | null;
@@ -66,8 +76,10 @@ interface CheckoutHost extends CheckoutReturnUrls {
 	isGiftPurchase: boolean;
 	isAgencyPurchase: boolean;
 	signupFlow: CheckoutSignupFlow | null;
+	canChangePlan: boolean;
 	onLeave: ( request: CheckoutLeaveRequest ) => void;
 	logOut: ( redirectTo: string ) => void;
+	onQuantityChange: ( change: CheckoutQuantityChange ) => void;
 }
 
 const CheckoutHostContext = createContext< CheckoutHost | null >( null );
@@ -77,9 +89,11 @@ const CheckoutHostContext = createContext< CheckoutHost | null >( null );
  * the cart, the site the purchase is for, the logged-in user, what kind of
  * checkout this is (its siteless type, and whether it's a gift or an agency's
  * own purchase), the flow that sent the buyer (see `CheckoutSignupFlow`), the
- * URLs to send the buyer back to (see `CheckoutReturnUrls`), what happens when
- * the buyer leaves (see `useCheckoutLeave()`) and how to log them out (see
- * `useCheckoutLogOut()`).
+ * URLs to send the buyer back to (see `CheckoutReturnUrls`), whether the buyer
+ * can go back to pick another plan (see `useCanChangePlan()`), what happens
+ * when the buyer leaves (see `useCheckoutLeave()`), how to log them out (see
+ * `useCheckoutLogOut()`) and what to do when a quantity changes (see
+ * `useCheckoutQuantityChange()`).
  *
  * The host decides these; checkout does not work them out itself. Before,
  * checkout read them from Calypso's Redux store (the selected site and the
@@ -104,8 +118,10 @@ export function CheckoutHostProvider( {
 	getCheckoutUrl,
 	pendingPageOrigin,
 	signupFlow,
+	canChangePlan,
 	onLeave,
 	logOut,
+	onQuantityChange,
 	children,
 }: PropsWithChildren<
 	CheckoutReturnUrls & {
@@ -116,8 +132,10 @@ export function CheckoutHostProvider( {
 		isGiftPurchase: boolean | undefined;
 		isAgencyPurchase: boolean | undefined;
 		signupFlow: CheckoutSignupFlow | null;
+		canChangePlan?: boolean;
 		onLeave: ( request: CheckoutLeaveRequest ) => void;
 		logOut: ( redirectTo: string ) => void;
+		onQuantityChange: ( change: CheckoutQuantityChange ) => void;
 	}
 > ) {
 	const value = useMemo(
@@ -131,8 +149,10 @@ export function CheckoutHostProvider( {
 			getCheckoutUrl,
 			pendingPageOrigin,
 			signupFlow,
+			canChangePlan: canChangePlan ?? false,
 			onLeave,
 			logOut,
+			onQuantityChange,
 		} ),
 		[
 			cartKey,
@@ -144,8 +164,10 @@ export function CheckoutHostProvider( {
 			getCheckoutUrl,
 			pendingPageOrigin,
 			signupFlow,
+			canChangePlan,
 			onLeave,
 			logOut,
+			onQuantityChange,
 		]
 	);
 	return <CheckoutHostContext.Provider value={ value }>{ children }</CheckoutHostContext.Provider>;
@@ -237,6 +259,19 @@ export function useIsAgencyPurchase(): boolean {
 }
 
 /**
+ * Returns whether leaving checkout with `step: 'plans'` takes the buyer
+ * somewhere they can pick another plan. It's `false` unless the host says so:
+ * Calypso says so when checkout has a valid back URL (see
+ * `useValidCheckoutBackUrl()`).
+ *
+ * Check this before offering a way to change the plan, like the "Change plan"
+ * button in the order summary.
+ */
+export function useCanChangePlan(): boolean {
+	return useCheckoutHost().canChangePlan;
+}
+
+/**
  * Returns where checkout sends the buyer back to, as decided by the page
  * hosting checkout (see `CheckoutReturnUrls`).
  *
@@ -282,4 +317,20 @@ export function useCheckoutLeave(): ( request: CheckoutLeaveRequest ) => void {
  */
 export function useCheckoutLogOut(): ( redirectTo: string ) => void {
 	return useCheckoutHost().logOut;
+}
+
+/**
+ * Returns the host's function to call with the product in the cart and its
+ * quantity. Checkout calls it when the cart loads and after every change to
+ * the cart, so it can get the same product and quantity again, or a product
+ * without a quantity (`null`) after the buyer switches products. The host
+ * should treat each call as the cart as it is now, not as a change.
+ *
+ * The host decides what that changes outside checkout: Calypso puts the new
+ * quantity in the URL of Akismet checkout, whose cart isn't saved, so that
+ * reloading the page keeps it. Call this instead of changing the page's URL in
+ * any code that checkout renders.
+ */
+export function useCheckoutQuantityChange(): ( change: CheckoutQuantityChange ) => void {
+	return useCheckoutHost().onQuantityChange;
 }

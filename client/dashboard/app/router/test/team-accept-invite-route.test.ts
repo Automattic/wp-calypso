@@ -89,6 +89,7 @@ describe( 'agencyTeamAcceptInviteRoute', () => {
 	test( 'still sends a user with no agency to signup on other paths', async () => {
 		nock( API_ROOT )
 			.get( '/wpcom/v2/agency' )
+			.times( 2 )
 			.query( true )
 			.reply( 200, { is_client_user: false } );
 

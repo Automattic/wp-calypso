@@ -13,7 +13,7 @@ import { NavigationBlocker } from '../../../../app/navigation-blocker';
 import { withSnackbar } from '../../../../app/snackbars/with-snackbar';
 import { ButtonStack } from '../../../../components/button-stack';
 import { Card, CardBody } from '../../../../components/card';
-import { isJetpackModuleActivated } from '../../../../utils/site-jetpack-modules';
+import { isJetpackModuleActivated } from '../../../utils/jetpack-modules';
 import type { Field } from '@wordpress/dataviews';
 
 type WpcomLoginFormData = {

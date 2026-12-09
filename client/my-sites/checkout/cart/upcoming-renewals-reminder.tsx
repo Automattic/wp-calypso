@@ -8,11 +8,11 @@ import { FunctionComponent, useMemo, useCallback, useState, useEffect, useRef } 
 import { dismissCard } from 'calypso/blocks/dismissible-card/actions';
 import { isCardDismissed } from 'calypso/blocks/dismissible-card/selectors';
 import SectionHeader from 'calypso/components/section-header';
+import { shouldShowExpiringNotice } from 'calypso/dashboard/billing/purchase-status/utils/should-show-expiring-notice';
 import {
 	getPlanExpiryUrgency,
 	hasPlanExpiryNotice,
 } from 'calypso/dashboard/components/plan-expiry-notice/get-plan-expiry-notice';
-import { shouldShowExpiringNotice } from 'calypso/dashboard/me/billing-purchases/purchase-settings/should-show-expiring-notice';
 import { getRelativeDayString } from 'calypso/dashboard/utils/datetime';
 import { EXPIRY_ERROR_DAYS, EXPIRY_WARNING_DAYS } from 'calypso/dashboard/utils/purchase';
 import TrackComponentView from 'calypso/lib/analytics/track-component-view';

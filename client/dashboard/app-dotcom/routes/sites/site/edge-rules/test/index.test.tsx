@@ -99,7 +99,11 @@ describe( '<EdgeRules>', () => {
 
 		render( <EdgeRules siteSlug={ site.slug } />, { queryClient } );
 
-		expect( await screen.findByRole( 'heading', { name: 'Edge rules' } ) ).toBeVisible();
+		expect(
+			await screen.findByRole( 'heading', {
+				name: 'Edge rules (unreleased, not enabled in production)',
+			} )
+		).toBeVisible();
 		expect( await screen.findByText( 'Rules used: 2 of 20' ) ).toBeVisible();
 
 		const groupHeadings = screen

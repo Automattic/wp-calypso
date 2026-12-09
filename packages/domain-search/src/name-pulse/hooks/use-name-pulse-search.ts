@@ -118,7 +118,7 @@ const useNamePulseSuggestions = ( {
  * verdict. Until the TLD list arrives no rows are generated.
  */
 export const useNamePulseSearch = ( query: string ) => {
-	const { queries, filter, config } = useDomainSearch();
+	const { queries, filter, config, events, currentSiteUrl } = useDomainSearch();
 	// The endings picked in the filter, or else the ones the page allows (`?tld=`).
 	const selectedTlds =
 		filter.tlds.length > 0 || ! config.allowedTlds ? filter.tlds : config.allowedTlds;
@@ -306,8 +306,11 @@ export const useNamePulseSearch = ( query: string ) => {
 	}, [ isAiMode, topResults, checkedNames, requestNames ] );
 
 	const notice = useMemo(
-		() => ( isSettled ? getNamePulseNotice( layout, typedDomainAvailability ) : null ),
-		[ isSettled, layout, typedDomainAvailability ]
+		() =>
+			isSettled
+				? getNamePulseNotice( layout, typedDomainAvailability, { events, currentSiteUrl } )
+				: null,
+		[ isSettled, layout, typedDomainAvailability, events, currentSiteUrl ]
 	);
 
 	// Each section drops domains already listed above it. Full lists are compared,

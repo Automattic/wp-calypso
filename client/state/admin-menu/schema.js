@@ -28,14 +28,22 @@ const signalPropsSchema = {
 		inline_icon: { type: [ 'string', 'null' ] },
 		attention: { type: 'boolean' },
 	},
+	additionalProperties: false,
 };
 
+// Keep in sync with the fields `sanitizeMenuItem` keeps in
+// `state/data-layer/wpcom/sites/admin-menu`.
 const commonItemPropsSchema = {
 	slug: { type: 'string' },
 	title: { type: 'string' },
 	type: { type: 'string' },
 	url: { type: 'string' },
+	icon: { type: 'string' },
 	badge: { type: 'string' },
+	count: { type: 'integer' },
+	inlineText: { type: 'string' },
+	inlineIcon: { type: 'string' },
+	parent: { type: 'string' },
 	// Optional: compound item identifier used by customize-mode layout deltas.
 	itemId: { type: 'string' },
 	// Optional: classifier source, e.g. `core`, `plugin`, or `wpcom`.
@@ -59,21 +67,18 @@ const menuItemsSite = {
 		required: [ 'type' ],
 		properties: {
 			...commonItemPropsSchema,
-			icon: { type: 'string' },
 			children: {
 				type: 'array',
 				items: {
 					type: 'object',
 					required: [ 'type', 'parent' ],
-					properties: {
-						...commonItemPropsSchema,
-						parent: { type: 'string' },
-					},
+					properties: commonItemPropsSchema,
+					additionalProperties: false,
 				},
 			},
 		},
+		additionalProperties: false,
 	},
-	additionalProperties: false,
 };
 
 const groupsSite = {

@@ -43,6 +43,10 @@ import { getLaunchDestination } from 'calypso/lib/site-launch/destination';
 import PlansNavigation from 'calypso/my-sites/plans/navigation';
 import P2PlansMain from 'calypso/my-sites/plans/p2-plans-main';
 import PlansFeaturesMain from 'calypso/my-sites/plans-features-main';
+import {
+	getCheckoutAttributionTracksProps,
+	type CheckoutAttribution,
+} from 'calypso/my-sites/plans-features-main/hooks/use-generate-action-callback';
 import { FeatureBreadcrumb } from 'calypso/sites/hooks/breadcrumbs/use-set-feature-breadcrumb';
 import CurrentPlanPanel from 'calypso/sites/plan/components/current-plan-panel';
 import { useSelector } from 'calypso/state';
@@ -72,7 +76,6 @@ import type { PlanSlug } from '@automattic/calypso-products';
 import type { Context } from '@automattic/calypso-router';
 import type { SiteDetails } from '@automattic/data-stores';
 import type { WithShoppingCartProps } from '@automattic/shopping-cart';
-import type { CheckoutAttribution } from 'calypso/my-sites/plans-features-main/hooks/use-generate-action-callback';
 import type { AppState } from 'calypso/types';
 import type { LocalizeProps } from 'i18n-calypso';
 
@@ -443,6 +446,7 @@ class PlansComponent extends Component< Props > {
 					eventProperties={ {
 						current_plan_slug: currentPlanSlug || null,
 						is_site_on_paid_plan: !! ( currentPlanSlug && ! isFreePlan ),
+						...getCheckoutAttributionTracksProps( this.props.checkoutAttribution ),
 					} }
 				/>
 				{ domainFromHomeUpsellFlow && <DomainUpsellDialog domain={ selectedSite.slug } /> }

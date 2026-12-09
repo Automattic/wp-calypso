@@ -140,6 +140,9 @@ import type { MinimalRequestCartProduct } from '@automattic/shopping-cart';
 import type { IAppState } from 'calypso/state/types';
 import './style.scss';
 
+// Matches `CREDITS_UPGRADE_SOURCE` in `@automattic/agents-manager`.
+const AI_CREDITS_UPGRADE_SOURCE = 'wp_ai_credits';
+
 const loadBlackFriday2026Banner = () =>
 	import(
 		/* webpackChunkName: "async-load-calypso-blocks-black-friday-2026-banner" */ 'calypso/blocks/black-friday-2026-banner'
@@ -250,11 +253,6 @@ export interface PlansFeaturesMainProps {
 	deemphasizeFreePlan?: boolean;
 	renderFreePlanCtaInStepContainerV2?: boolean;
 
-	/**
-	 * Shown under the subheader, above the plans grid.
-	 */
-	belowSubheader?: ReactNode;
-
 	selectedThemeType?: string;
 }
 
@@ -305,7 +303,6 @@ const PlansFeaturesMain = ( {
 	showLegacyStorageFeature = false,
 	deemphasizeFreePlan,
 	renderFreePlanCtaInStepContainerV2 = false,
-	belowSubheader,
 	isSpotlightOnCurrentPlan,
 	renderSiblingWhenLoaded,
 	showPlanTypeSelectorDropdown = false,
@@ -591,6 +588,7 @@ const PlansFeaturesMain = ( {
 		// both the prop and the current URL.
 		const redirectTarget = redirectTo ?? getQueryArg( window.location.href, 'redirect_to' );
 		const cancelTarget = getQueryArg( window.location.href, 'cancel_to' );
+		const sourceTarget = getQueryArg( window.location.href, 'source' );
 		const checkoutQuery: Record< string, string > = {};
 		if ( coupon ) {
 			checkoutQuery.coupon = coupon;
@@ -600,6 +598,9 @@ const PlansFeaturesMain = ( {
 		}
 		if ( typeof cancelTarget === 'string' ) {
 			checkoutQuery.cancel_to = cancelTarget;
+		}
+		if ( typeof sourceTarget === 'string' && sourceTarget ) {
+			checkoutQuery.source = sourceTarget;
 		}
 		// Use a full navigation rather than `page()` because this grid can be rendered
 		// inside the Stepper, where the `page` router is not initialized.
@@ -849,6 +850,10 @@ const PlansFeaturesMain = ( {
 
 	const eligibleForFreeHostingTrial = useSelector( isUserEligibleForFreeHostingTrial );
 
+	// The WordPress Agent's Upgrade button opens the plans page with this source when the site runs
+	// out of AI credits, so the grid shows what each plan includes.
+	const showAiCredits = checkoutAttribution?.source === AI_CREDITS_UPGRADE_SOURCE;
+
 	// Prefetch the list of features lost in the downgrade before opening the
 	// confirmation modal. The downgrade button stays in its busy state (the action
 	// callback awaits this) until the data is ready, so the modal opens already
@@ -1034,12 +1039,16 @@ const PlansFeaturesMain = ( {
 		} );
 		const redirectTarget = redirectTo ?? getQueryArg( window.location.href, 'redirect_to' );
 		const cancelTarget = getQueryArg( window.location.href, 'cancel_to' );
+		const sourceTarget = getQueryArg( window.location.href, 'source' );
 		const checkoutQuery: Record< string, string > = {};
 		if ( typeof redirectTarget === 'string' ) {
 			checkoutQuery.redirect_to = redirectTarget;
 		}
 		if ( typeof cancelTarget === 'string' ) {
 			checkoutQuery.cancel_to = cancelTarget;
+		}
+		if ( typeof sourceTarget === 'string' && sourceTarget ) {
+			checkoutQuery.source = sourceTarget;
 		}
 		window.location.href = addQueryArgs(
 			checkoutQuery,
@@ -1129,6 +1138,7 @@ const PlansFeaturesMain = ( {
 		isInSignup,
 		usePlansGridRedesignNewDescription,
 		showBillingDescriptionForIncreasedRenewalPrice: renewalPricingVariation,
+		showAiCredits,
 	} );
 
 	const gridPlansForComparisonGrid = useMemo(
@@ -1169,6 +1179,7 @@ const PlansFeaturesMain = ( {
 		useMcpFeature,
 		showBillingDescriptionForIncreasedRenewalPrice: renewalPricingVariation,
 		hideFreeDomainBadge: isDomainMove,
+		showAiCredits,
 	} );
 
 	// A site-meta intent (e.g. newsletter) can leave nothing to upgrade to once the
@@ -1379,7 +1390,10 @@ const PlansFeaturesMain = ( {
 			return;
 		}
 
-		const masterbarElement = document.querySelector< HTMLDivElement >( 'header.masterbar' );
+		const findMasterbar = () =>
+			document.querySelector< HTMLElement >( 'header.masterbar, #wpcom-omnibar' );
+
+		let masterbarElement = findMasterbar();
 
 		if ( ! masterbarElement ) {
 			return;
@@ -1390,15 +1404,19 @@ const PlansFeaturesMain = ( {
 			return;
 		}
 
-		const observer = new ResizeObserver(
-			( [ masterbar ]: Parameters< ResizeObserverCallback >[ 0 ] ) => {
-				const currentHeight = masterbar.contentRect.height;
+		const observer = new ResizeObserver( () => {
+			if ( masterbarElement && ! masterbarElement.isConnected ) {
+				observer.unobserve( masterbarElement );
+				masterbarElement = findMasterbar();
 
-				if ( currentHeight !== masterbarHeight ) {
-					setMasterbarHeight( currentHeight );
+				if ( masterbarElement ) {
+					observer.observe( masterbarElement );
+					return;
 				}
 			}
-		);
+
+			setMasterbarHeight( masterbarElement?.offsetHeight ?? 0 );
+		} );
 
 		observer.observe( masterbarElement );
 
@@ -1713,7 +1731,6 @@ const PlansFeaturesMain = ( {
 					isPlansGridRedesign={ usePlansGridRedesign }
 					showDifferentiatorHeader={ showPlansGridRedesignDifferentiatorHeader }
 				/>
-				{ belowSubheader }
 				{ ! isPlansGridReady && <Spinner size={ 30 } /> }
 				{ isPlansGridReady && (
 					<>
@@ -1859,6 +1876,7 @@ const PlansFeaturesMain = ( {
 													featureGroupMap={ featureGroupMapForComparisonGrid }
 													enableTermSavingsPriceDisplay={ enableTermSavingsPriceDisplay }
 													showSimplifiedBillingDescription={ isInSignup }
+													showAiCredits={ showAiCredits }
 												/>
 											) }
 											<ComparisonGridToggle

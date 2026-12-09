@@ -172,6 +172,18 @@ const staticSiteImport: FlowV2< typeof initialize > = {
 				case STEPS.STATIC_SITE_IMPORT_READING.slug: {
 					// Past identification, which read this source as static, so the check step
 					// takes the WordPress source on to the migration of this destination.
+					// The migration flow's confirmation sends a confirmed import back here.
+					if ( providedDependencies.action === 'confirm' ) {
+						return exitFlow(
+							addQueryArgs(
+								Object.fromEntries( urlQueryParams ),
+								withLocale(
+									`/setup/${ SITE_MIGRATION_FLOW }/${ STEPS.SITE_MIGRATION_CHECK.slug }`,
+									locale
+								)
+							)
+						);
+					}
 					if ( providedDependencies.action === 'migrate' ) {
 						return exitFlow(
 							addQueryArgs(
@@ -199,10 +211,6 @@ const staticSiteImport: FlowV2< typeof initialize > = {
 						origin: STEPS.SITE_MIGRATION_IDENTIFY.slug,
 						backToFlow: `/${ SITE_MIGRATION_FLOW }/${ STEPS.SITE_MIGRATION_IDENTIFY.slug }`,
 					} );
-					// The customer would rather pick one of the content importers for this site.
-					if ( providedDependencies.action === 'choose_importer' ) {
-						return exitFlow( importListPath );
-					}
 					if ( providedDependencies.action === 'unavailable' ) {
 						if ( ! hasSite ) {
 							return navigate( STEPS.UNIFIED_PLANS.slug );
@@ -216,10 +224,14 @@ const staticSiteImport: FlowV2< typeof initialize > = {
 					const { importSessionId, previewSiteSlug } = providedDependencies;
 					// A preview is built to take the import, so its Overview tracks it from here.
 					const overviewSlug = previewSiteSlug || ( isSiteOnPaidPlan ? siteSlug : '' );
+					// A site this move's checkout created goes live once the move lands on it. An
+					// existing site keeps the visibility its owner chose.
+					const launch =
+						! previewSiteSlug && urlQueryParams.get( 'newSite' ) === '1' ? true : undefined;
 					if ( overviewSlug ) {
 						return exitFlow(
 							addQueryArgs(
-								{ importSessionId, from, platform },
+								{ importSessionId, from, platform, launch },
 								dashboardLink( `/sites/${ overviewSlug }` )
 							)
 						);

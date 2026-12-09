@@ -95,13 +95,36 @@ export const isFetchingSiteDetails: Reducer< boolean | undefined, Action > = (
 	return state;
 };
 
+function toHttpUrl( value: string ): string | undefined {
+	try {
+		const url = new URL( value );
+		return url.protocol === 'http:' || url.protocol === 'https:' ? url.href : undefined;
+	} catch {
+		return undefined;
+	}
+}
+
+// See withSafeAdminUrl() in @automattic/api-core for why. An unsafe value is unset rather than
+// emptied, so that callers' `admin_url ?? fallback` still picks the fallback.
+function withSafeAdminUrl( site: SiteDetails ): SiteDetails {
+	const adminUrl = site.options?.admin_url;
+	if ( ! adminUrl ) {
+		return site;
+	}
+	const safeAdminUrl = toHttpUrl( adminUrl );
+	if ( safeAdminUrl === adminUrl ) {
+		return site;
+	}
+	return { ...site, options: { ...site.options, admin_url: safeAdminUrl } };
+}
+
 export const sites: Reducer< { [ key: number | string ]: SiteDetails | undefined }, Action > = (
 	state = {},
 	action
 ) => {
 	if ( action.type === 'RECEIVE_SITE' ) {
 		if ( action.response ) {
-			return { ...state, [ action.response.ID ]: action.response };
+			return { ...state, [ action.response.ID ]: withSafeAdminUrl( action.response ) };
 		}
 		return state;
 	} else if ( action.type === 'RECEIVE_SITE_FAILED' ) {

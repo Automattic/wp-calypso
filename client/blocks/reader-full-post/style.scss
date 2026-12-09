@@ -175,6 +175,7 @@ $reader-full-post-desktop-min: $reader-full-post-sidebar-width + $reader-full-po
 
 	.comment-button,
 	.like-button,
+	.reader-save-button,
 	.post-edit-button,
 	.reader-full-post__view-original-button,
 	.reader-full-post__seen-button,
@@ -273,7 +274,9 @@ $reader-full-post-desktop-min: $reader-full-post-sidebar-width + $reader-full-po
 	}
 
 	.comment-button.tooltip,
-	.follow-button.tooltip {
+	.follow-button.tooltip,
+	.reader-full-post__view-original-button.tooltip,
+	.reader-full-post__seen-button.tooltip {
 		@include tooltip-base;
 		@include tooltip-top;
 	}
@@ -307,7 +310,6 @@ $reader-full-post-desktop-min: $reader-full-post-sidebar-width + $reader-full-po
 	.comment-button__label,
 	.like-button__label,
 	.post-edit-button__label,
-	.reader-full-post__view-original-button-label,
 	.follow-button__label,
 	.reader-full-post__seen-button {
 		font-size: $font-body-small;
@@ -321,7 +323,6 @@ $reader-full-post-desktop-min: $reader-full-post-sidebar-width + $reader-full-po
 	.comment-button:hover .comment-button__label,
 	.like-button:hover .like-button__label,
 	.post-edit-button:hover .post-edit-button__label,
-	.reader-full-post__view-original-button:hover .reader-full-post__view-original-button-label,
 	.reader-full-post__seen-button:hover {
 		color: var( --color-link );
 	}
@@ -338,6 +339,8 @@ $reader-full-post-desktop-min: $reader-full-post-sidebar-width + $reader-full-po
 	.like-button:hover,
 	.like-button.is-active,
 	.like-button.is-liked,
+	.reader-save-button:hover,
+	.reader-save-button.is-saved,
 	.post-edit-button:hover {
 		border-color: var( --color-primary-10 );
 
@@ -375,15 +378,14 @@ $reader-full-post-desktop-min: $reader-full-post-sidebar-width + $reader-full-po
 		}
 	}
 
-	.post-edit-button:hover {
-		svg {
-			fill: var( --color-link );
-			color: var( --color-link );
-		}
+	.reader-save-button:hover svg,
+	.post-edit-button:hover svg {
+		fill: var( --color-link );
+		color: var( --color-link );
+	}
 
-		.post-edit-button__label {
-			color: var( --color-link );
-		}
+	.post-edit-button:hover .post-edit-button__label {
+		color: var( --color-link );
 	}
 
 	@include ui-mixins.when-dark-theme {
@@ -394,6 +396,7 @@ $reader-full-post-desktop-min: $reader-full-post-sidebar-width + $reader-full-po
 		.like-button:focus,
 		.like-button.is-active,
 		.like-button.is-liked,
+		.reader-save-button.is-saved,
 		.post-edit-button:hover,
 		.post-edit-button:focus {
 			border-color: var( --color-link );
@@ -425,12 +428,6 @@ $reader-full-post-desktop-min: $reader-full-post-sidebar-width + $reader-full-po
 	&:focus-visible {
 		outline: 2px solid var( --studio-blue-50 );
 		outline-offset: 2px;
-	}
-}
-
-@media ( max-width: $break-large ) {
-	.reader-full-post__view-original-button-label {
-		display: none;
 	}
 }
 
@@ -796,6 +793,8 @@ $reader-full-post-desktop-min: $reader-full-post-sidebar-width + $reader-full-po
 
 .reader-full-post__header-site-name-link,
 .reader-full-post__header-site-name-link:visited,
+.reader-full-post__header-author-link,
+.reader-full-post__header-author-link:visited,
 .reader-full-post__header-date-link,
 .reader-full-post__header-date-link:visited {
 	color: var( --color-text-subtle );
@@ -995,6 +994,11 @@ $reader-full-post-desktop-min: $reader-full-post-sidebar-width + $reader-full-po
 				margin-right: 20px;
 				color: var( --color-text-subtle );
 				display: inline-block;
+			}
+			.reader-full-post__header-author-link {
+				display: inline-block;
+				line-height: 1.6;
+				margin-inline-end: 20px;
 			}
 			.reader-full-post__header-date {
 				margin-right: 0;

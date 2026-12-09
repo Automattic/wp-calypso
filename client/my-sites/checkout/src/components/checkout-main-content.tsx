@@ -19,6 +19,7 @@ import {
 	CheckoutErrorBoundary,
 	CheckoutFormSubmit,
 	PaymentMethodStep,
+	PAYMENT_METHOD_STEP_ID,
 	FormStatus,
 	usePaymentMethod,
 	useTransactionStatus,
@@ -37,6 +38,7 @@ import {
 } from '@automattic/wpcom-checkout';
 import { css, keyframes } from '@emotion/react';
 import { useViewportMatch } from '@wordpress/compose';
+import clsx from 'clsx';
 import debugFactory from 'debug';
 import { useTranslate } from 'i18n-calypso';
 import {
@@ -56,6 +58,7 @@ import Loading from 'calypso/components/loading';
 import { ONBOARDING_STEPPER_TOTAL } from 'calypso/landing/stepper/declarative-flow/flows/onboarding/step-counter-config';
 import { OnboardingProgress } from 'calypso/landing/stepper/declarative-flow/internals/steps-repository/components/onboarding-progress';
 import { useShowOnboardingProgress } from 'calypso/landing/stepper/declarative-flow/internals/steps-repository/components/onboarding-progress/use-show-onboarding-progress';
+import BodySectionCssClass from 'calypso/layout/body-section-css-class';
 import { useInitialIsInStepContainerV2FlowContext } from 'calypso/layout/utils';
 import isAkismetCheckout from 'calypso/lib/akismet/is-akismet-checkout';
 import { recordTracksEvent } from 'calypso/lib/analytics/tracks';
@@ -100,12 +103,20 @@ import useCouponFieldState from '../hooks/use-coupon-field-state';
 import useSiteDomains from '../hooks/use-site-domains';
 import {
 	contactDetailsActions,
+	contactStepCompletingStore,
+	termPickPendingStore,
 	useContactDetails,
 	vatDetailsInFormStore,
+	wpcomGiftDetailsStore,
 } from '../lib/checkout-stores';
 import { validateContactDetails } from '../lib/contact-validation';
-import { updateCartContactDetailsForCheckout } from '../lib/update-cart-contact-details-for-checkout';
+import { hasWpcomGiftProduct } from '../lib/has-wpcom-gift-product';
+import {
+	getCartLocationFromContactDetails,
+	updateCartContactDetailsForCheckout,
+} from '../lib/update-cart-contact-details-for-checkout';
 import { useValueStore } from '../lib/value-store';
+import { getWpcomGiftDetailsErrors } from '../lib/wpcom-gift-details';
 import { CheckoutMoneyBackGuarantee } from './CheckoutMoneyBackGuarantee';
 import AcceptTermsOfServiceCheckbox from './accept-terms-of-service-checkbox';
 import badge14Src from './assets/icons/badge-14.svg';
@@ -113,11 +124,39 @@ import badge7Src from './assets/icons/badge-7.svg';
 import badgeGenericSrc from './assets/icons/badge-generic.svg';
 import badgeSecurity from './assets/icons/security.svg';
 import CheckoutNextSteps from './checkout-next-steps';
+import CheckoutPayButtonFooter from './checkout-pay-button-footer';
+import {
+	CartCards,
+	getCheckoutRedesignClassName,
+	getCheckoutRedesignIdeas,
+	PaymentErrorRecovery,
+	OrderOneLine,
+	PayBarTotal,
+	PaymentTabs,
+	OrderReceipt,
+	ORDER_STEP_ID,
+	PinnedTotals,
+	StepScreenAction,
+	StepTracker,
+	SummaryCoupon,
+	SummaryRows,
+	SummaryTotals,
+	useCheckoutRedesignIdeas,
+	useStepScreens,
+	WalletDetailsFirst,
+	Reveal,
+	useCartLocationFromForm,
+	TotalChangedNotice,
+	totalChangedStore,
+	didPayChangeTotal,
+	recordCartTaxSource,
+} from './checkout-redesign';
 import { CheckoutSidebarPlanUpsell } from './checkout-sidebar-plan-upsell';
 import DIFMOfferRequestNotice from './difm-offer-request-notice';
 import { EmptyCart, shouldShowEmptyCartPage } from './empty-cart';
 import JetpackAkismetCheckoutSidebarPlanUpsell from './jetpack-akismet-checkout-sidebar-plan-upsell';
 import { LeaveCheckoutModal, useCheckoutLeaveModal } from './leave-checkout-modal';
+import { ManualRenewalAutoRenewCheckbox } from './manual-renewal-auto-renew-checkbox';
 import { NonRenewableDomain, SearchForNewDomainButton } from './non-renewable-domain';
 import BeforeSubmitCheckoutHeader from './payment-method-step';
 import { PaymentMethodFilter } from './payment-methods-filter';
@@ -129,7 +168,10 @@ import {
 } from './wp-checkout-order-summary';
 import WPContactForm from './wp-contact-form';
 import WPContactFormSummary from './wp-contact-form-summary';
+import { WpcomGiftDetailsForm, WpcomGiftDetailsSummary } from './wpcom-gift-details-form';
+import WpcomGiftNextSteps from './wpcom-gift-next-steps';
 import { LogInToCorrectAccountButton, WrongAccountRenewal } from './wrong-account-renewal';
+import type { StepScreens, CheckoutRedesignVariant, ContactTotalChange } from './checkout-redesign';
 import type { OnChangeItemVariant } from './item-variation-picker';
 import type {
 	CheckoutPageErrorCallback,
@@ -204,8 +246,18 @@ function ConditionalContactDetailsMessage( {
 	contactDetailsType: ContactDetailsType;
 } ) {
 	const translate = useTranslate();
+	const { hasRedesignCopy } = useCheckoutRedesignIdeas();
 	if ( contactDetailsType !== 'domain' ) {
 		return null;
+	}
+	if ( hasRedesignCopy ) {
+		return (
+			<ContactDetailsFormDescription className="checkout-redesign-contact-note">
+				{ translate(
+					'Needed to register your domain. Privacy protection keeps it out of the public record.'
+				) }
+			</ContactDetailsFormDescription>
+		);
 	}
 	return (
 		<ContactDetailsFormDescription>
@@ -245,10 +297,11 @@ const ContactFormTitle = () => {
 	const cartKey = useCheckoutCartKey();
 	const { responseCart } = useShoppingCart( cartKey );
 	const contactDetailsType = getContactDetailsType( responseCart );
+	const { hasRedesignCopy } = useCheckoutRedesignIdeas();
 
 	if ( contactDetailsType === 'domain' ) {
 		const titleText =
-			! isActive && isComplete
+			hasRedesignCopy || ( ! isActive && isComplete )
 				? translate( 'Contact information' )
 				: translate( 'Enter your contact information' );
 
@@ -277,6 +330,10 @@ const ContactFormTitle = () => {
 						) }
 			</>
 		);
+	}
+
+	if ( hasWpcomGiftProduct( responseCart ) ) {
+		return <>{ String( translate( 'Billing information' ) ) }</>;
 	}
 
 	return (
@@ -345,6 +402,14 @@ function CheckoutSidebarNudge( {
 		);
 	}
 
+	if ( hasWpcomGiftProduct( responseCart ) ) {
+		return (
+			<CheckoutSidebarNudgeWrapper>
+				<WpcomGiftNextSteps />
+			</CheckoutSidebarNudgeWrapper>
+		);
+	}
+
 	/**
 	 * TODO !hasMonthlyProduct can likely be removed after Jetpack refactors their sidebar nudge
 	 * to account for monthly products like CheckoutSidebarPlanUpsell does
@@ -378,15 +443,35 @@ function PortaledCheckoutFormSubmit( {
 	submitButtonHeader,
 	disableSubmitButton,
 	disableContinueButton,
+	stepScreens,
 }: {
 	validateForm?: () => Promise< boolean >;
 	submitButtonHeader?: ReactNode;
 	disableSubmitButton?: boolean;
 	disableContinueButton?: boolean;
+	/** Variant 2: the button names the step it goes to, and Pay waits for the payment step. */
+	stepScreens?: { steps: StepScreens; contactLabel: string; submitButtonFooter: ReactNode };
 } ) {
 	const { slotEl } = useSubmitButtonSlot();
 	if ( ! slotEl ) {
 		return null;
+	}
+	if ( stepScreens ) {
+		return createPortal(
+			<StepScreenAction
+				steps={ stepScreens.steps }
+				contactLabel={ stepScreens.contactLabel }
+				submit={
+					<CheckoutFormSubmit
+						validateForm={ validateForm }
+						submitButtonHeader={ submitButtonHeader }
+						submitButtonFooter={ stepScreens.submitButtonFooter }
+						disableSubmitButton={ disableSubmitButton }
+					/>
+				}
+			/>,
+			slotEl
+		);
 	}
 	return createPortal(
 		<CheckoutFormSubmit
@@ -398,6 +483,20 @@ function PortaledCheckoutFormSubmit( {
 		/>,
 		slotEl
 	);
+}
+
+/**
+ * Marks the contact step as completing while `run` validates its details and
+ * sends them to the cart, so the redesign's contact fields lock for exactly
+ * that long (see `stayEditableWhileCartUpdates`).
+ */
+async function whileContactCompletes< T >( run: () => Promise< T > ): Promise< T > {
+	contactStepCompletingStore.set( true );
+	try {
+		return await run();
+	} finally {
+		contactStepCompletingStore.set( false );
+	}
 }
 
 export default function CheckoutMainContent( {
@@ -420,6 +519,7 @@ export default function CheckoutMainContent( {
 	isWrongAccountRenewal,
 	isNonRenewableDomain,
 	isInitialCartLoading,
+	checkoutRedesignVariant,
 	loadingHeader,
 	onStepChanged,
 	onFormSubmittingChange,
@@ -446,6 +546,7 @@ export default function CheckoutMainContent( {
 	isWrongAccountRenewal: boolean;
 	isNonRenewableDomain: boolean;
 	isInitialCartLoading: boolean;
+	checkoutRedesignVariant: CheckoutRedesignVariant;
 	loadingHeader?: ReactNode;
 	showSitePreview?: boolean;
 } ) {
@@ -522,6 +623,17 @@ export default function CheckoutMainContent( {
 	const areThereDomainProductsInCart =
 		hasDomainRegistration( responseCart ) || hasTransferProduct( responseCart );
 	const isGSuiteInCart = hasGoogleApps( responseCart );
+	const isWpcomGiftCheckout = hasWpcomGiftProduct( responseCart );
+	const giftSubtitle =
+		isWpcomGiftCheckout && ! isInitialCartLoading
+			? translate( 'You’re giving a year of %(planName)s. One payment, no renewals.', {
+					args: {
+						planName:
+							responseCart.products.find( ( product ) => product.extra.isWpcomGiftSitelessCheckout )
+								?.product_name ?? '',
+					},
+				} )
+			: undefined;
 
 	const contactDetailsType = getContactDetailsType( responseCart );
 
@@ -554,6 +666,8 @@ export default function CheckoutMainContent( {
 	// shopper has not seen. This is not form status, because `LOADING` replaces the
 	// whole step group (unmounting the contact form doing the prefill).
 	const [ isContactPrefillPending, setIsContactPrefillPending ] = useState( false );
+
+	const [ shouldShowGiftDetailsErrors, setShouldShowGiftDetailsErrors ] = useState( false );
 
 	// The "Summary" view is displayed in the sidebar at desktop (wide) widths
 	// and before the first step at mobile (smaller) widths. At smaller widths it
@@ -600,6 +714,8 @@ export default function CheckoutMainContent( {
 	const paymentMethodIdRef = useRef( paymentMethod?.id );
 	paymentMethodIdRef.current = paymentMethod?.id;
 	const [ stepGroupStore ] = useState( createCheckoutStepGroupStore );
+	const redesignIdeas = getCheckoutRedesignIdeas( checkoutRedesignVariant );
+	const stepScreens = useStepScreens( stepGroupStore, redesignIdeas.hasStepScreens );
 
 	const hasMarketplaceProduct =
 		useDoesCartHaveMarketplaceProductRequiringConfirmation( responseCart );
@@ -621,8 +737,22 @@ export default function CheckoutMainContent( {
 
 	const updateCachedContactDetails = useUpdateCachedContactDetails();
 
+	// On one page, Pay checks the details just before paying: the totals the
+	// cart had before and after that, to stop if the shopper hasn't seen it.
+	const contactTotalChangeRef = useRef< ContactTotalChange | null >( null );
+
 	const validateForm = async () => {
 		setIsSubmitted( true );
+		const contactTotalChange = contactTotalChangeRef.current;
+		contactTotalChangeRef.current = null;
+		totalChangedStore.set( false );
+		if (
+			redesignIdeas.isOnePage &&
+			didPayChangeTotal( contactTotalChange, responseCart.total_cost_integer )
+		) {
+			totalChangedStore.set( true );
+			return false;
+		}
 		if ( hasMarketplaceProduct && ! is3PDAccountConsentAccepted ) {
 			return false;
 		}
@@ -637,6 +767,32 @@ export default function CheckoutMainContent( {
 
 	const isStepContainerV2 = useInitialIsInStepContainerV2FlowContext();
 	const isLargeViewport = useViewportMatch( 'large', '>=' );
+	// Variant 1 on a phone: "Checkout" above the folded summary.
+	const isPhoneTitleInSummary =
+		redesignIdeas.hasRedesignCopy && ! redesignIdeas.hasStepScreens && ! isLargeViewport;
+	// Variant 2 names its second step as the form in it is named.
+	const contactStepLabel = String(
+		contactDetailsType === 'domain'
+			? translate( 'Contact information' )
+			: translate( 'Billing information' )
+	);
+	// Phones, Variant 1: a slim summary card under the title, the cart cards in
+	// the page, and the totals just before Pay (order summary at the top).
+	const isPhoneSummaryCard = redesignIdeas.hasPhoneSummaryCard && ! isLargeViewport;
+	const isTermPickPending = useValueStore( termPickPendingStore );
+	const isContactStepCompleting = useValueStore( contactStepCompletingStore );
+	useCartLocationFromForm( redesignIdeas.isOnePage );
+	// One page (Variant 1): wallets wait for the details first, and Pay says when
+	// checking them changed the total. Elsewhere Pay is as it is.
+	const wrapPay = ( submit: ReactNode ) =>
+		redesignIdeas.isOnePage ? (
+			<>
+				<TotalChangedNotice />
+				<WalletDetailsFirst store={ stepGroupStore }>{ submit }</WalletDetailsFirst>
+			</>
+		) : (
+			submit
+		);
 
 	const { helpCenterButtonCopy, helpCenterButtonLink, toggleHelpCenter } = useCheckoutHelpCenter( {
 		isCheckout: true,
@@ -759,13 +915,26 @@ export default function CheckoutMainContent( {
 			{ isLoading && <LoadingSidebarContent /> }
 			{ ! isLoading && (
 				<>
-					<CheckoutSummaryArea className={ isSummaryVisible ? 'is-visible' : '' }>
+					{ isPhoneTitleInSummary && (
+						<WPCheckoutTitle className="checkout__main-title checkout-redesign-phone-title">
+							{ translate( 'Checkout' ) }
+						</WPCheckoutTitle>
+					) }
+					<CheckoutSummaryArea
+						className={ clsx(
+							// Variant 2 on a phone: the summary stays open under the step.
+							( isSummaryVisible || ( redesignIdeas.hasStepScreens && ! isLargeViewport ) ) &&
+								'is-visible',
+							isPhoneSummaryCard && 'checkout-redesign-phone-summary'
+						) }
+					>
 						<CheckoutErrorBoundary
 							errorMessage={ translate( 'Sorry, there was an error loading this information.' ) }
 							onError={ onSummaryError }
 						>
 							<CheckoutSummaryTitleLink
 								className="checkout__summary-button"
+								aria-expanded={ isPhoneSummaryCard ? isSummaryVisible : undefined }
 								onClick={ () => {
 									const isOpen = ! isSummaryVisible;
 									recordTracksEvent( 'calypso_checkout_summary_toggle', { is_open: isOpen } );
@@ -774,10 +943,12 @@ export default function CheckoutMainContent( {
 							>
 								<CheckoutSummaryTitleContent className="checkout__summary-title">
 									<CheckoutSummaryTitle>
-										{ ! isStepContainerV2 && (
+										{ ! isStepContainerV2 && ! redesignIdeas.hasRedesignCopy && (
 											<CheckoutSummaryTitleIcon icon="info-outline" size={ 20 } />
 										) }
-										{ translate( 'Purchase Details' ) }
+										{ redesignIdeas.hasRedesignCopy
+											? translate( 'Order summary' )
+											: translate( 'Purchase Details' ) }
 										<CheckoutSummaryTitleToggle icon="keyboard_arrow_down" />
 									</CheckoutSummaryTitle>
 									<CheckoutSummaryTitlePrice className="wp-checkout__total-price">
@@ -788,6 +959,10 @@ export default function CheckoutMainContent( {
 									</CheckoutSummaryTitlePrice>
 								</CheckoutSummaryTitleContent>
 							</CheckoutSummaryTitleLink>
+							{ redesignIdeas.hasRedesignCopy &&
+								! redesignIdeas.hasStepScreens &&
+								! isSummaryVisible &&
+								! isPhoneSummaryCard && <OrderOneLine /> }
 
 							<CheckoutSummaryBody className="checkout__summary-body">
 								{ shouldShowSitePreview && (
@@ -798,14 +973,74 @@ export default function CheckoutMainContent( {
 									</div>
 								) }
 
-								<WPCheckoutOrderSummary />
-								<CheckoutSidebarNudge
-									addItemToCart={ addItemToCart }
-									areThereDomainProductsInCart={ areThereDomainProductsInCart }
-								/>
+								{ isPhoneSummaryCard && (
+									// Grows open and folds shut.
+									<Reveal show={ isSummaryVisible }>
+										<OrderReceipt />
+									</Reveal>
+								) }
+								{ redesignIdeas.hasSummaryRows && (
+									<SummaryRows
+										setSlotEl={ setSubmitButtonSlotEl }
+										// On a phone the order step's cards are right above, so its summary is the totals alone.
+										hasItems={ isLargeViewport || stepScreens.activeStepId !== ORDER_STEP_ID }
+										hasIcons={ ! isLargeViewport }
+										coupon={
+											<SummaryCoupon
+												isCouponFieldVisible={ isCouponFieldVisible }
+												setCouponFieldVisible={ setCouponFieldVisible }
+												isPurchaseFree={ isPurchaseFree }
+												couponStatus={ couponStatus }
+												couponFieldStateProps={ couponFieldStateProps }
+											/>
+										}
+									/>
+								) }
+								{ redesignIdeas.hasStepScreens &&
+									! isLargeViewport &&
+									stepScreens.activeStepId === PAYMENT_METHOD_STEP_ID && (
+										<CheckoutPayButtonFooter cart={ responseCart } part="legal" />
+									) }
+								{ redesignIdeas.hasCartCards &&
+									! redesignIdeas.hasStepScreens &&
+									! isPhoneSummaryCard && (
+										<CartCards
+											removeProductFromCart={ removeProductFromCart }
+											onChangeSelection={ changeSelection }
+										/>
+									) }
+								{ ! isPhoneSummaryCard &&
+									! redesignIdeas.hasSummaryRows &&
+									( redesignIdeas.hasPayInForm ? <SummaryTotals /> : <WPCheckoutOrderSummary /> ) }
+								{ redesignIdeas.hasCouponInSummary &&
+									! redesignIdeas.hasSummaryRows &&
+									! isPhoneSummaryCard && (
+										<SummaryCoupon
+											isCouponFieldVisible={ isCouponFieldVisible }
+											setCouponFieldVisible={ setCouponFieldVisible }
+											isPurchaseFree={ isPurchaseFree }
+											couponStatus={ couponStatus }
+											couponFieldStateProps={ couponFieldStateProps }
+										/>
+									) }
+								{ redesignIdeas.hasPinnedTotals && isLargeViewport && <PinnedTotals /> }
+								{ ! redesignIdeas.hasCartCards && (
+									<CheckoutSidebarNudge
+										addItemToCart={ addItemToCart }
+										areThereDomainProductsInCart={ areThereDomainProductsInCart }
+									/>
+								) }
 							</CheckoutSummaryBody>
 						</CheckoutErrorBoundary>
 					</CheckoutSummaryArea>
+					{ isPhoneSummaryCard && (
+						<div className="checkout-redesign-phone-cards">
+							<CartCards
+								removeProductFromCart={ removeProductFromCart }
+								onChangeSelection={ changeSelection }
+							/>
+						</div>
+					) }
 				</>
 			) }
 		</WPCheckoutSidebarContent>
@@ -828,7 +1063,7 @@ export default function CheckoutMainContent( {
 		) : null;
 	const portaledSubmitButtonHeader = (
 		<>
-			{ isLargeViewport ? null : <SubmitButtonHeader /> }
+			{ isLargeViewport ? <ManualRenewalAutoRenewCheckbox /> : <SubmitButtonHeader /> }
 			{ blackboxChallengeHeader }
 		</>
 	);
@@ -840,158 +1075,253 @@ export default function CheckoutMainContent( {
 	);
 	const checkoutMainContent = (
 		<RestorableProductsProvider>
-			<WPCheckoutMainContent className="checkout-main-content">
+			<WPCheckoutMainContent
+				className={ clsx(
+					'checkout-main-content',
+					stepScreens.hasMoved && 'checkout-redesign-has-moved'
+				) }
+			>
 				<CheckoutOrderBanner />
 				<DIFMOfferRequestNotice responseCart={ responseCart } />
 				{ isStepContainerV2 ? (
 					<Step.Heading
 						text={ translate( 'Checkout' ) }
+						subText={ giftSubtitle }
 						align="left"
 						size={ ! isLargeViewport ? 'small' : undefined }
 					/>
 				) : (
-					<WPCheckoutTitle className="checkout__main-title">
-						{ translate( 'Checkout' ) }
-					</WPCheckoutTitle>
+					! isPhoneTitleInSummary && (
+						<>
+							<WPCheckoutTitle className="checkout__main-title">
+								{ redesignIdeas.hasStepScreens
+									? translate( 'Your cart' )
+									: translate( 'Checkout' ) }
+							</WPCheckoutTitle>
+							{ giftSubtitle && (
+								<WPCheckoutSubtitle className="checkout__main-subtitle">
+									{ giftSubtitle }
+								</WPCheckoutSubtitle>
+							) }
+						</>
+					)
+				) }
+				{ redesignIdeas.hasStepScreens && (
+					<StepTracker
+						steps={ stepScreens }
+						contactLabel={ contactStepLabel }
+						isCompact={ ! isLargeViewport }
+					/>
 				) }
 				<CheckoutStepGroup
+					isOnePage={ redesignIdeas.isOnePage }
 					store={ stepGroupStore }
 					loadingHeader={ loadingHeader }
 					onStepChanged={ onStepChanged }
-					scrollToStepOnForwardNavigation={ ! isLargeViewport }
+					scrollToStepOnForwardNavigation={
+						! isLargeViewport && ! redesignIdeas.isOnePage && ! redesignIdeas.hasStepScreens
+					}
 				>
 					<PerformanceTrackerStop />
 					{ infoMessage }
 
-					<CheckoutStepBody
-						onError={ onReviewError }
-						className="wp-checkout__review-order-step"
-						stepId="review-order-step"
-						isStepActive={ false }
-						isStepComplete
-						titleContent={ <OrderReviewTitle /> }
-						completeStepContent={
-							<WPCheckoutOrderReview
-								removeProductFromCart={ removeProductFromCart }
-								replaceProductInCart={ replaceProductInCart }
-								addProductsToCart={ addProductsToCart }
-								couponFieldStateProps={ couponFieldStateProps }
-								removeCouponAndClearField={ removeCouponAndClearField }
-								isCouponFieldVisible={ isCouponFieldVisible }
-								setCouponFieldVisible={ setCouponFieldVisible }
-								onChangeSelection={ changeSelection }
-								siteUrl={ siteUrl }
-								createUserAndSiteBeforeTransaction={ createUserAndSiteBeforeTransaction }
-							/>
-						}
-						formStatus={ formStatus }
-					/>
+					{ redesignIdeas.hasStepScreens && (
+						<CheckoutStep
+							className="checkout-redesign-order-step"
+							stepId={ ORDER_STEP_ID }
+							isCompleteCallback={ () => true }
+							titleContent={ translate( 'Your order' ) }
+							activeStepContent={
+								<CartCards
+									removeProductFromCart={ removeProductFromCart }
+									onChangeSelection={ changeSelection }
+								/>
+							}
+							onPageLoadError={ onPageLoadError }
+						/>
+					) }
+
+					{ ! redesignIdeas.hasCartCards && ! isWpcomGiftCheckout && (
+						<CheckoutStepBody
+							onError={ onReviewError }
+							className="wp-checkout__review-order-step"
+							stepId="review-order-step"
+							isStepActive={ false }
+							isStepComplete
+							titleContent={ <OrderReviewTitle /> }
+							completeStepContent={
+								<WPCheckoutOrderReview
+									removeProductFromCart={ removeProductFromCart }
+									replaceProductInCart={ replaceProductInCart }
+									addProductsToCart={ addProductsToCart }
+									couponFieldStateProps={ couponFieldStateProps }
+									removeCouponAndClearField={ removeCouponAndClearField }
+									isCouponFieldVisible={ isCouponFieldVisible }
+									setCouponFieldVisible={ setCouponFieldVisible }
+									onChangeSelection={ changeSelection }
+									siteUrl={ siteUrl }
+									createUserAndSiteBeforeTransaction={ createUserAndSiteBeforeTransaction }
+								/>
+							}
+							formStatus={ formStatus }
+						/>
+					) }
+
+					{ isWpcomGiftCheckout && (
+						<CheckoutStep
+							className="checkout-gift-details-step"
+							stepId="gift-details"
+							onPageLoadError={ onPageLoadError }
+							isCompleteCallback={ () => {
+								const details = wpcomGiftDetailsStore.get();
+								const errors = getWpcomGiftDetailsErrors( details, translate );
+								const isValid = Object.keys( errors ).length === 0;
+								if ( ! isValid && shouldShowContactDetailsValidationErrorsRef.current ) {
+									setShouldShowGiftDetailsErrors( true );
+								}
+								if ( isValid && isLoggedOutCart ) {
+									contactDetailsActions.prefillEmail( details.buyerEmail.trim() );
+								}
+								return isValid;
+							} }
+							activeStepContent={
+								<WpcomGiftDetailsForm shouldShowErrors={ shouldShowGiftDetailsErrors } />
+							}
+							completeStepContent={ <WpcomGiftDetailsSummary /> }
+							titleContent={ String( translate( 'Gift details' ) ) }
+							editButtonText={ String( translate( 'Edit' ) ) }
+							editButtonAriaLabel={ String( translate( 'Edit the gift details' ) ) }
+							nextStepButtonText={ String( translate( 'Continue' ) ) }
+							nextStepButtonAriaLabel={ String(
+								translate( 'Continue with the entered gift details' )
+							) }
+							validatingButtonText={ validatingButtonText }
+							validatingButtonAriaLabel={ validatingButtonText }
+						/>
+					) }
 
 					{ contactDetailsType !== 'none' && (
 						<CheckoutStep
 							className="checkout-contact-form-step"
 							stepId="contact-form"
 							onPageLoadError={ onPageLoadError }
-							isCompleteCallback={ async () => {
-								// Read from the ref: autocomplete suppresses errors by setting the
-								// flag to `false` immediately before invoking this callback, and the
-								// state update would not yet be visible in this closure.
-								const shouldDisplayValidationErrors =
-									shouldShowContactDetailsValidationErrorsRef.current;
-								// Touch the fields so they display validation errors
-								if ( shouldDisplayValidationErrors ) {
-									touchContactFields();
-								}
-								const validationResponse = await validateContactDetails(
-									contactInfo,
-									isLoggedOutCart,
-									responseCart,
-									showErrorMessageBriefly,
-									applyDomainContactValidationResults,
-									clearDomainContactErrorMessages,
-									translate,
-									shouldDisplayValidationErrors,
-									getCheckoutUrl
-								);
-								if ( validationResponse ) {
-									// When the contact details change, update the VAT details on the server.
-									try {
-										if (
-											! isLoggedOutCart &&
-											vatDetailsInForm.id &&
-											! areVatDetailsSame( vatDetailsInForm, vatDetailsFromServer )
-										) {
-											await setVatDetails( vatDetailsInForm );
-										}
-									} catch ( error ) {
-										reduxDispatch( removeNotice( 'vat_info_notice' ) );
-										if ( shouldDisplayValidationErrors ) {
-											const vatError = error as { error?: string; message: string };
-											// `invalid_vat` means the VAT ID could not be validated right now
-											// (service down/busy), so the shopper can still finish without one.
-											const vatErrorMessage =
-												vatError.error === 'invalid_vat'
-													? `${ vatError.message } ${ translate(
-															'You can uncheck “Add VAT details” to finish your purchase now without a VAT ID.',
-															{ textOnly: true }
-														) }`
-													: vatError.message;
-											reduxDispatch( errorNotice( vatErrorMessage, { id: 'vat_info_notice' } ) );
-										}
-										return false;
+							isCompleteCallback={ () =>
+								whileContactCompletes( async () => {
+									// Read from the ref: autocomplete suppresses errors by setting the
+									// flag to `false` immediately before invoking this callback, and the
+									// state update would not yet be visible in this closure.
+									const shouldDisplayValidationErrors =
+										shouldShowContactDetailsValidationErrorsRef.current;
+									// Touch the fields so they display validation errors
+									if ( shouldDisplayValidationErrors ) {
+										touchContactFields();
 									}
-									reduxDispatch( removeNotice( 'vat_info_notice' ) );
-
-									// When the contact details change, update the cart's tax location to match.
-									try {
-										await updateCartContactDetailsForCheckout(
-											countriesList,
-											responseCart,
-											updateLocation,
-											contactInfo,
-											vatDetailsInForm
-										);
-									} catch {
-										// If updating the cart fails, we should not continue. No need
-										// to do anything else, though, because CartMessages will
-										// display the error.
-										return false;
-									}
-
-									// When the contact details change, update the cached contact details on
-									// the server. This can fail if validation fails but we will silently
-									// ignore failures here because the validation call will handle them better
-									// than this will.
-									updateCachedContactDetails(
-										prepareDomainContactValidationRequest( contactInfo )
+									const validationResponse = await validateContactDetails(
+										contactInfo,
+										isLoggedOutCart,
+										responseCart,
+										showErrorMessageBriefly,
+										applyDomainContactValidationResults,
+										clearDomainContactErrorMessages,
+										translate,
+										shouldDisplayValidationErrors,
+										getCheckoutUrl
 									);
+									if ( validationResponse ) {
+										// When the contact details change, update the VAT details on the server.
+										try {
+											if (
+												! isLoggedOutCart &&
+												vatDetailsInForm.id &&
+												! areVatDetailsSame( vatDetailsInForm, vatDetailsFromServer )
+											) {
+												await setVatDetails( vatDetailsInForm );
+											}
+										} catch ( error ) {
+											reduxDispatch( removeNotice( 'vat_info_notice' ) );
+											if ( shouldDisplayValidationErrors ) {
+												const vatError = error as { error?: string; message: string };
+												// `invalid_vat` means the VAT ID could not be validated right now
+												// (service down/busy), so the shopper can still finish without one.
+												const vatErrorMessage =
+													vatError.error === 'invalid_vat'
+														? `${ vatError.message } ${ translate(
+																'You can uncheck “Add VAT details” to finish your purchase now without a VAT ID.',
+																{ textOnly: true }
+															) }`
+														: vatError.message;
+												reduxDispatch( errorNotice( vatErrorMessage, { id: 'vat_info_notice' } ) );
+											}
+											return false;
+										}
+										reduxDispatch( removeNotice( 'vat_info_notice' ) );
 
-									// This callback also runs when the contact step isn't active: clicking
-									// Edit on a later step after every step is complete re-validates this
-									// one first. To avoid recording an extra "first step complete" event
-									// when the user didn't actually go back and touch the first step, we
-									// skip recording calypso_checkout_composite_first_step_complete unless
-									// the contact step is actually active. (It might make sense to do that
-									// for calypso_checkout_composite_step_complete too, but for backwards
-									// compatibility reasons we currently aren't.)
-									const isContactStepActive =
-										stepGroupStore.state.activeStepNumber ===
-										stepGroupStore.actions.getStepNumberFromId( 'contact-form' );
-									recordTracksEvent( 'calypso_checkout_composite_step_complete', {
-										step: 1,
-										step_name: 'contact-form',
-									} );
-									if ( isContactStepActive ) {
-										recordTracksEvent( 'calypso_checkout_composite_first_step_complete', {
-											payment_method:
-												translateCheckoutPaymentMethodToWpcomPaymentMethod(
-													paymentMethodIdRef.current ?? ''
-												) || '',
+										// When the contact details change, update the cart's tax location to match.
+										try {
+											const updatedCart = await updateCartContactDetailsForCheckout(
+												countriesList,
+												responseCart,
+												updateLocation,
+												contactInfo,
+												vatDetailsInForm
+											);
+											const sentLocation = getCartLocationFromContactDetails(
+												countriesList,
+												responseCart,
+												contactInfo,
+												vatDetailsInForm
+											);
+											if ( updatedCart && sentLocation ) {
+												recordCartTaxSource( sentLocation, updatedCart );
+											}
+											contactTotalChangeRef.current = updatedCart
+												? {
+														before: responseCart.total_cost_integer,
+														after: updatedCart.total_cost_integer,
+													}
+												: null;
+										} catch {
+											// If updating the cart fails, we should not continue. No need
+											// to do anything else, though, because CartMessages will
+											// display the error.
+											return false;
+										}
+
+										// When the contact details change, update the cached contact details on
+										// the server. This can fail if validation fails but we will silently
+										// ignore failures here because the validation call will handle them better
+										// than this will.
+										updateCachedContactDetails(
+											prepareDomainContactValidationRequest( contactInfo )
+										);
+
+										// This callback also runs when the contact step isn't active: clicking
+										// Edit on a later step after every step is complete re-validates this
+										// one first. To avoid recording an extra "first step complete" event
+										// when the user didn't actually go back and touch the first step, we
+										// skip recording calypso_checkout_composite_first_step_complete unless
+										// the contact step is actually active. (It might make sense to do that
+										// for calypso_checkout_composite_step_complete too, but for backwards
+										// compatibility reasons we currently aren't.)
+										const isContactStepActive =
+											stepGroupStore.state.activeStepNumber ===
+											stepGroupStore.actions.getStepNumberFromId( 'contact-form' );
+										recordTracksEvent( 'calypso_checkout_composite_step_complete', {
+											step: 1,
+											step_name: 'contact-form',
 										} );
+										if ( isContactStepActive ) {
+											recordTracksEvent( 'calypso_checkout_composite_first_step_complete', {
+												payment_method:
+													translateCheckoutPaymentMethodToWpcomPaymentMethod(
+														paymentMethodIdRef.current ?? ''
+													) || '',
+											} );
+										}
 									}
-								}
-								return validationResponse;
-							} }
+									return validationResponse;
+								} )
+							}
 							activeStepContent={
 								<>
 									<ConditionalContactDetailsMessage contactDetailsType={ contactDetailsType } />
@@ -1006,6 +1336,9 @@ export default function CheckoutMainContent( {
 											setShouldShowContactDetailsValidationErrors
 										}
 										setIsPrefillPending={ setIsContactPrefillPending }
+										stayEditableWhileCartUpdates={
+											checkoutRedesignVariant !== 'control' && ! isContactStepCompleting
+										}
 									/>
 								</>
 							}
@@ -1031,12 +1364,26 @@ export default function CheckoutMainContent( {
 						/>
 					) }
 					<PaymentMethodStep
+						{ ...( isWpcomGiftCheckout && { titleContent: String( translate( 'Payment' ) ) } ) }
 						activeStepHeader={
-							<PaymentMethodFilter
-								areStoredCardsFiltered={ areStoredCardsFiltered }
-								isBusinessCardsFilterEmpty={ isBusinessCardsFilterEmpty }
-							/>
+							<>
+								{ redesignIdeas.hasPaymentErrorRecovery && <PaymentErrorRecovery /> }
+								<PaymentMethodFilter
+									areStoredCardsFiltered={ areStoredCardsFiltered }
+									isBusinessCardsFilterEmpty={ isBusinessCardsFilterEmpty }
+								/>
+							</>
 						}
+						{ ...( redesignIdeas.hasPaymentTabs && {
+							titleContent: translate( 'Payment method' ),
+							activeStepContent: (
+								<PaymentTabs
+									isList={ redesignIdeas.hasPaymentList && ! isLargeViewport }
+									onPageLoadError={ onPageLoadError }
+									waitForPaymentMethodIds={ [ 'apple-pay', 'google-pay', 'stripe-wallet' ] }
+								/>
+							),
+						} ) }
 						canEditStep={ canEditPaymentStep() }
 						editButtonText={ String( translate( 'Edit' ) ) }
 						editButtonAriaLabel={ String( translate( 'Edit the payment method' ) ) }
@@ -1059,13 +1406,28 @@ export default function CheckoutMainContent( {
 						} }
 					/>
 
-					<CouponFieldArea
-						isCouponFieldVisible={ isCouponFieldVisible }
-						setCouponFieldVisible={ setCouponFieldVisible }
-						isPurchaseFree={ isPurchaseFree }
-						couponStatus={ couponStatus }
-						couponFieldStateProps={ couponFieldStateProps }
-					/>
+					{ ! redesignIdeas.hasCouponInSummary && (
+						<CouponFieldArea
+							isCouponFieldVisible={ isCouponFieldVisible }
+							setCouponFieldVisible={ setCouponFieldVisible }
+							isPurchaseFree={ isPurchaseFree }
+							couponStatus={ couponStatus }
+							couponFieldStateProps={ couponFieldStateProps }
+						/>
+					) }
+
+					{ isPhoneSummaryCard && (
+						<div className="checkout-redesign-phone-totals">
+							<SummaryTotals />
+							<SummaryCoupon
+								isCouponFieldVisible={ isCouponFieldVisible }
+								setCouponFieldVisible={ setCouponFieldVisible }
+								isPurchaseFree={ isPurchaseFree }
+								couponStatus={ couponStatus }
+								couponFieldStateProps={ couponFieldStateProps }
+							/>
+						</div>
+					) }
 
 					<CheckoutTermsAndCheckboxes
 						is3PDAccountConsentAccepted={ is3PDAccountConsentAccepted }
@@ -1074,21 +1436,59 @@ export default function CheckoutMainContent( {
 						setIs100YearPlanTermsAccepted={ setIs100YearPlanTermsAccepted }
 						isSubmitted={ isSubmitted }
 						isLargeViewport={ isLargeViewport }
+						hasTermsUnderPay={ redesignIdeas.hasPayInForm || redesignIdeas.hasStepScreens }
 					/>
-					{ isLargeViewport ? (
+					{ redesignIdeas.hasPayInForm && ! isLargeViewport && ! isPhoneSummaryCard && (
+						<CheckoutPayButtonFooter cart={ responseCart } />
+					) }
+					{ ( isLargeViewport || redesignIdeas.hasStepScreens ) && ! redesignIdeas.hasPayInForm ? (
 						<PortaledCheckoutFormSubmit
 							validateForm={ validateForm }
-							submitButtonHeader={ portaledSubmitButtonHeader }
-							disableSubmitButton={ blackbox.isSubmitBlocked }
+							submitButtonHeader={
+								redesignIdeas.hasStepScreens ? blackboxChallengeHeader : portaledSubmitButtonHeader
+							}
+							disableSubmitButton={ blackbox.isSubmitBlocked || isTermPickPending }
 							disableContinueButton={ isContactPrefillPending }
+							stepScreens={
+								redesignIdeas.hasStepScreens
+									? {
+											steps: stepScreens,
+											contactLabel: contactStepLabel,
+											submitButtonFooter: (
+												<CheckoutPayButtonFooter
+													cart={ responseCart }
+													part={ isLargeViewport ? 'all' : 'assurance' }
+												/>
+											),
+										}
+									: undefined
+							}
 						/>
 					) : (
-						<CheckoutFormSubmit
-							validateForm={ validateForm }
-							submitButtonHeader={ mobileSubmitButtonHeader }
-							submitButtonFooter={ mobileSubmitButtonFooter }
-							disableSubmitButton={ blackbox.isSubmitBlocked }
-						/>
+						wrapPay(
+							<CheckoutFormSubmit
+								validateForm={ validateForm }
+								submitButtonHeader={
+									redesignIdeas.hasPayInForm && ! isLargeViewport ? (
+										<>
+											{ ! isPhoneSummaryCard && <PayBarTotal /> }
+											{ /* Pay waits for the challenge to report in, so it must always render. */ }
+											{ blackboxChallengeHeader }
+										</>
+									) : (
+										mobileSubmitButtonHeader
+									)
+								}
+								submitButtonFooter={
+									redesignIdeas.hasPayInForm
+										? ( isLargeViewport || isPhoneSummaryCard ) && (
+												<CheckoutPayButtonFooter cart={ responseCart } />
+											)
+										: mobileSubmitButtonFooter
+								}
+								disableSubmitButton={ blackbox.isSubmitBlocked || isTermPickPending }
+							/>
+						)
 					) }
 				</CheckoutStepGroup>
 			</WPCheckoutMainContent>
@@ -1098,7 +1498,17 @@ export default function CheckoutMainContent( {
 	if ( ! isStepContainerV2 ) {
 		return (
 			<SubmitButtonSlotContext.Provider value={ submitButtonSlotValue }>
-				<WPCheckoutWrapper className="checkout-wrapper" isLargeViewport={ isLargeViewport }>
+				<WPCheckoutWrapper
+					className={ clsx(
+						'checkout-wrapper',
+						getCheckoutRedesignClassName( checkoutRedesignVariant )
+					) }
+					isLargeViewport={ isLargeViewport }
+				>
+					{ getCheckoutRedesignClassName( checkoutRedesignVariant ) && (
+						// Lets the redesign's stylesheet reach the header, which sits outside the wrapper.
+						<BodySectionCssClass bodyClass={ [ 'is-checkout-redesign' ] } />
+					) }
 					{ checkoutSummary }
 					{ checkoutMainContent }
 				</WPCheckoutWrapper>
@@ -1580,6 +1990,7 @@ function CheckoutTermsAndCheckboxes( {
 	setIs100YearPlanTermsAccepted,
 	isSubmitted,
 	isLargeViewport,
+	hasTermsUnderPay = false,
 }: {
 	is3PDAccountConsentAccepted: boolean;
 	setIs3PDAccountConsentAccepted: ( isAccepted: boolean ) => void;
@@ -1587,6 +1998,8 @@ function CheckoutTermsAndCheckboxes( {
 	setIs100YearPlanTermsAccepted: ( isAccepted: boolean ) => void;
 	isSubmitted: boolean;
 	isLargeViewport: boolean;
+	/** The line under Pay opens the terms in a modal (Variant 1), so they needn't repeat here. */
+	hasTermsUnderPay?: boolean;
 } ) {
 	const cartKey = useCheckoutCartKey();
 	const { responseCart } = useShoppingCart( cartKey );
@@ -1600,13 +2013,16 @@ function CheckoutTermsAndCheckboxes( {
 
 	return (
 		<CheckoutTermsAndCheckboxesWrapper className="checkout-terms-and-checkboxes">
+			{ ! isLargeViewport && <ManualRenewalAutoRenewCheckbox /> }
 			{
 				// Keep the inline legal block above the consent checkbox so
 				// "I have read and agree to all of the above" still refers to
 				// something visible. On desktop without a consent checkbox the
 				// same text is reachable via the sidebar's Read more modal;
 				// mobile has no sidebar modal, so always render it inline.
-				( ! isLargeViewport || needsConsentCheckbox ) && <BeforeSubmitCheckoutHeader />
+				( ( ! isLargeViewport && ! hasTermsUnderPay ) || needsConsentCheckbox ) && (
+					<BeforeSubmitCheckoutHeader />
+				)
 			}
 
 			{ hasMarketplaceProduct && (
@@ -1986,6 +2402,17 @@ const WPCheckoutTitle = styled.div`
 	font-family: 'Recoleta', serif;
 	font-weight: ${ ( props ) => props.theme.weights.bold };
 	line-height: 1em;
+	padding: 0 24px;
+
+	@media ( ${ ( props ) => props.theme.breakpoints.tabletUp } ) {
+		padding: 0;
+	}
+`;
+
+const WPCheckoutSubtitle = styled.p`
+	color: ${ ( props ) => props.theme.colors.textColorLight };
+	font-size: 16px;
+	margin: 12px 0 0;
 	padding: 0 24px;
 
 	@media ( ${ ( props ) => props.theme.breakpoints.tabletUp } ) {

@@ -2,7 +2,7 @@ import { siteByIdQuery } from '@automattic/api-queries';
 import page from '@automattic/calypso-router';
 import { useQuery } from '@tanstack/react-query';
 import { useEffect } from 'react';
-import { isAtomicTransferredSite } from 'calypso/dashboard/utils/site-atomic-transfers';
+import { isAtomicTransferredSite } from 'calypso/dashboard/sites/utils/atomic-transfers';
 import { useInterval } from 'calypso/lib/interval';
 import { useSelector, useDispatch } from 'calypso/state';
 import { transferCompleteStates } from 'calypso/state/automated-transfer/constants';
@@ -28,6 +28,7 @@ export function useThankYouRedirect( {
 	automatedTransferStatus,
 	durableTransferCompleted,
 	isTransferredUpload,
+	installAuthorized,
 	reinstallSlug = null,
 	halted = false,
 }: {
@@ -45,6 +46,8 @@ export function useThankYouRedirect( {
 	automatedTransferStatus: string | null;
 	durableTransferCompleted: boolean;
 	isTransferredUpload: boolean;
+	/** This visit may install or activate the plugin: it carries an authorization or started the transfer. */
+	installAuthorized: boolean;
 	/** The wordpress.org slug to install if the transfer dropped the plugin; null when there is none. */
 	reinstallSlug?: string | null;
 	/** The wait has been called off — an error screen is up, so nothing here should keep polling. */
@@ -85,7 +88,10 @@ export function useThankYouRedirect( {
 	// drives the transfer (atomicFlow set) — in both, the transfer can complete before the plugin is
 	// activated. It does NOT gate on wporgPlugin.wporg: wordpress.org answers 200 with an empty body
 	// for a marketplace-only slug, which the store normalizes to wporg: true, so that never holds.
-	const isRecoveryFlow = ! isPluginUploadFlow && !! pluginSlug && !! freshSite?.is_wpcom_atomic;
+	// A bare link to this page must not install or activate anything, so the recovery needs the same
+	// authorization as the install itself.
+	const isRecoveryFlow =
+		installAuthorized && ! isPluginUploadFlow && !! pluginSlug && !! freshSite?.is_wpcom_atomic;
 
 	// A zip upload's transfer installs the archive and can report complete before activating it. Until
 	// the plugin list is read again the plugin cannot be seen at all: it was last fetched while the

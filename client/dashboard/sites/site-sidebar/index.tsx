@@ -3,7 +3,10 @@ import { siteBySlugQuery } from '@automattic/api-queries';
 import { isEnabled } from '@automattic/calypso-config';
 import { isSupportSession } from '@automattic/calypso-support-session';
 import { useQuery } from '@tanstack/react-query';
-import { __experimentalVStack as VStack } from '@wordpress/components';
+import {
+	__experimentalHStack as HStack,
+	__experimentalVStack as VStack,
+} from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
 import {
 	backup,
@@ -36,14 +39,15 @@ import {
 	SidebarMenu,
 	SidebarMenuItem,
 } from '../../components/sidebar';
+import { UnreleasedBadge } from '../../components/unreleased-badge';
 import { wpcomLink } from '../../utils/link';
 import { hasHostingFeature } from '../../utils/site-features';
+import { hasSiteTrialEnded } from '../../utils/site-plan';
 import { isSiteMigrationInProgress } from '../../utils/site-status';
-import { hasSiteTrialEnded } from '../../utils/site-trial';
-import { getSiteTypeFeatureSupports } from '../../utils/site-type-feature-support';
 import { isSelfHostedJetpackConnected } from '../../utils/site-types';
-import { canSwitchEnvironment } from '../features';
 import SidebarEnvironmentSwitcher from '../staging-site/components/sidebar-environment-switcher';
+import { canSwitchEnvironment } from '../staging-site/utils';
+import { getSiteTypeFeatureSupports } from '../utils/type-feature-support';
 import SiteSwitcherItem from './site-switcher-item';
 import type { Site } from '@automattic/api-core';
 import type { AnyRoute } from '@tanstack/react-router';
@@ -195,7 +199,10 @@ function SiteMenuSidebar( { site }: { site: Site } ) {
 				isAvailable( siteEdgeRulesRoute ) &&
 				siteTypeSupports.edgeRules && (
 					<SidebarMenuItem icon={ cloud } to={ `/sites/${ siteSlug }/edge-rules` }>
-						{ __( 'Edge rules' ) }
+						<HStack as="span" spacing={ 2 } justify="flex-start" expanded={ false }>
+							<span>{ __( 'Edge rules' ) }</span>
+							<UnreleasedBadge />
+						</HStack>
 					</SidebarMenuItem>
 				) }
 			{ isAvailable( siteDeploymentsRoute ) && siteTypeSupports.deployments && (

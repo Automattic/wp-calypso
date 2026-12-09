@@ -24,6 +24,7 @@ const features =
 	new URLSearchParams( document.location.search ).get( 'features' )?.split( ',' ) ?? [];
 const isViewSettingsEnabled = features.includes( 'view-settings' );
 const isMarkAsUnreadEnabled = features.includes( 'mark-as-unread' );
+const isMarkAllAsReadEnabled = features.includes( 'mark-all-as-read' );
 const isFullViewEnabled = features.includes( 'full-view' );
 
 const FULL_VIEW_URL = 'https://my.wordpress.com/notifications';
@@ -154,12 +155,15 @@ const NotesWrapper = ( { wpcom } ) => {
 				return;
 			}
 			// The panes' own popovers (the Actions menu with its Settings /
-			// Keyboard shortcuts items, and the shortcuts popover) portal to the
-			// iframe body, outside the panes. Treat them as inside, otherwise this
-			// mousedown closes the panel before the menu item's click fires and
-			// those actions appear to do nothing.
+			// Keyboard shortcuts items, and the shortcuts popover) and modals (Mark
+			// all as read asks first in one) portal to the iframe body, outside the
+			// panes. Treat them as inside, otherwise this mousedown closes the panel
+			// before the menu item's or button's click fires and those actions
+			// appear to do nothing.
 			if (
-				event.target.closest( '.wpnc-app__list-pane, .wpnc-app__detail-pane, .components-popover' )
+				event.target.closest(
+					'.wpnc-app__list-pane, .wpnc-app__detail-pane, .components-popover, .components-modal__screen-overlay'
+				)
 			) {
 				return;
 			}
@@ -236,6 +240,7 @@ const NotesWrapper = ( { wpcom } ) => {
 			constrainTabbing
 			isViewSettingsEnabled={ isViewSettingsEnabled }
 			isMarkAsUnreadEnabled={ isMarkAsUnreadEnabled }
+			isMarkAllAsReadEnabled={ isMarkAllAsReadEnabled }
 			onOpenFullView={ isFullViewEnabled ? openFullView : undefined }
 		/>
 	);

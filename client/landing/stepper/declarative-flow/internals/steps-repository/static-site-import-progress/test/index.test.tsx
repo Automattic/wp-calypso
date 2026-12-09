@@ -44,15 +44,30 @@ type Props = { from?: string; startedImport?: StaticSiteImportProgressStartedImp
 const render = ( siteImport: StaticSiteImport | null, props: Props = MOVE ) => {
 	vi.mocked( useStaticSiteImport ).mockReturnValue( siteImport );
 	const submit = vi.fn();
-	renderWithProvider(
+	const ui = () => (
 		<MemoryRouter>
 			<StaticSiteImportProgressStep
 				{ ...mockStepProps( { navigation: { submit }, stepName: 'static-site-import-progress' } ) }
 				{ ...props }
 			/>
-		</MemoryRouter>,
-		{ reducers: { documentHead: documentHeadReducer, ui: uiReducer } }
+		</MemoryRouter>
 	);
+	const { rerender } = renderWithProvider( ui(), {
+		reducers: { documentHead: documentHeadReducer, ui: uiReducer },
+	} );
+	return Object.assign( submit, {
+		/** Updates the move the step follows, as its next poll would. */
+		update( next: StaticSiteImport | null ) {
+			vi.mocked( useStaticSiteImport ).mockReturnValue( next );
+			rerender( ui() );
+		},
+	} );
+};
+
+/** Renders a move the step watches finish. */
+const renderFinishing = ( finished: StaticSiteImport ) => {
+	const submit = render( { status: 'moving' } );
+	submit.update( finished );
 	return submit;
 };
 
@@ -164,7 +179,7 @@ describe( 'StaticSiteImportProgressStep', () => {
 	} );
 
 	it( 'submits a finished move with the preview’s share link', () => {
-		const submit = render( {
+		const submit = renderFinishing( {
 			status: 'finished',
 			isPreview: true,
 			previewUrl: 'https://preview.wpcomstaging.com/?share=abc',
@@ -180,7 +195,7 @@ describe( 'StaticSiteImportProgressStep', () => {
 	it( 'submits a finished move without a share link once waiting for one ends', () => {
 		vi.useFakeTimers();
 		try {
-			const submit = render( { status: 'finished', isPreview: true } );
+			const submit = renderFinishing( { status: 'finished', isPreview: true } );
 			expect( submit ).not.toHaveBeenCalled();
 
 			act( () => vi.advanceTimersByTime( 30000 ) );
@@ -190,6 +205,17 @@ describe( 'StaticSiteImportProgressStep', () => {
 		} finally {
 			vi.useRealTimers();
 		}
+	} );
+
+	it( 'waits on a move that had finished before the step opened, until the customer continues', async () => {
+		const previewUrl = 'https://preview.wpcomstaging.com/?share=abc';
+		const submit = render( { status: 'finished', isPreview: true, previewUrl } );
+
+		expect( submit ).not.toHaveBeenCalled();
+
+		await userEvent.click( screen.getByRole( 'button', { name: 'Continue' } ) );
+
+		expect( submit ).toHaveBeenCalledWith( { action: 'finished', previewUrl } );
 	} );
 
 	it.each( [

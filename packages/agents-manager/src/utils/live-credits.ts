@@ -1,5 +1,4 @@
 import { __, sprintf } from '@wordpress/i18n';
-import { getBrowserSafeLocale } from 'i18n-calypso';
 import { ORCHESTRATOR_AGENT_ID, ORCHESTRATOR_AGENT_URL } from '../constants';
 import { getActiveSessionId } from './agent-session';
 import type { CreditsPlanTier, CreditsStatus } from './credits';
@@ -31,6 +30,14 @@ export interface CreditSnapshot {
 	/** All-time usage: top-ups never reset. */
 	top_up_credits_used?: number;
 	top_up_credits_remaining?: number | null;
+	/**
+	 * The next plan up with more monthly credits, and that allowance. Both or neither: absent on Business and
+	 * Commerce, since no plan has more credits, and from older snapshots.
+	 */
+	upgrade_plan_tier?: string;
+	upgrade_credits_limit?: number;
+	/** That plan's name in the user's language, e.g. "Premium", when the server can name it. */
+	upgrade_plan_name?: string;
 	exhausted: boolean;
 	blocked: boolean;
 	resets_at: string;
@@ -47,6 +54,32 @@ function isUtcTimestamp( value: unknown ): value is string {
 
 function isCreditAmount( value: unknown ): value is number {
 	return typeof value === 'number' && Number.isSafeInteger( value ) && value >= 0;
+}
+
+/** Drops an upgrade with no more credits than the site has now: the offer sells the upgrade on its credits. */
+function parseUpgrade(
+	snapshot: Record< string, unknown >,
+	limit: number
+): Pick< CreditSnapshot, 'upgrade_plan_tier' | 'upgrade_credits_limit' | 'upgrade_plan_name' > {
+	const {
+		upgrade_plan_tier: planTier,
+		upgrade_credits_limit: credits,
+		upgrade_plan_name: planName,
+	} = snapshot;
+	if (
+		typeof planTier !== 'string' ||
+		! planTier ||
+		! isCreditAmount( credits ) ||
+		credits <= limit
+	) {
+		return {};
+	}
+	const name = typeof planName === 'string' ? planName.trim() : '';
+	return {
+		upgrade_plan_tier: planTier,
+		upgrade_credits_limit: credits,
+		...( name ? { upgrade_plan_name: name } : {} ),
+	};
 }
 
 /**
@@ -125,6 +158,9 @@ export function parseCreditSnapshot( value: unknown, siteId: number ): CreditSna
 		top_up_credits_purchased,
 		top_up_credits_used,
 		top_up_credits_remaining,
+		upgrade_plan_tier,
+		upgrade_credits_limit,
+		upgrade_plan_name,
 		...balance
 	} = snapshot;
 	const isKnownTier =
@@ -136,6 +172,7 @@ export function parseCreditSnapshot( value: unknown, siteId: number ): CreditSna
 		...balance,
 		...( isKnownTier ? { plan_tier: planTier } : {} ),
 		...parseTopUps( snapshot, remaining, available ),
+		...parseUpgrade( snapshot, limit ),
 	} as CreditSnapshot;
 }
 
@@ -155,30 +192,44 @@ export function getLiveCreditSiteId(
 /** The meter's status for a valid allowance snapshot, so other chats can show the same balance. */
 export function parseLiveCreditsStatus(
 	value: unknown,
-	siteId: number
+	siteId: number,
+	locale: string
 ): CreditsStatus | undefined {
 	const snapshot = parseCreditSnapshot( value, siteId );
-	return snapshot && buildLiveCreditsStatus( snapshot );
+	return snapshot && buildLiveCreditsStatus( snapshot, locale );
 }
 
-/** The reset date as the credits UI shows it: month and day in UTC, in the browser's language. */
-export function formatCreditsResetDate( resetsAt: string ): string {
+/** The reset date as the credits UI shows it: month and day in UTC, in the chat's language. */
+function formatCreditsResetDate( resetsAt: string, locale: string ): string {
 	const options: Intl.DateTimeFormatOptions = { month: 'short', day: 'numeric', timeZone: 'UTC' };
 	try {
-		return new Date( resetsAt ).toLocaleDateString( getBrowserSafeLocale() ?? 'en', options );
+		return new Date( resetsAt ).toLocaleDateString( locale, options );
 	} catch {
 		return new Date( resetsAt ).toLocaleDateString( 'en', options );
 	}
 }
 
-export function buildLiveCreditsStatus( snapshot: CreditSnapshot ): CreditsStatus {
+export function buildLiveCreditsStatus( snapshot: CreditSnapshot, locale: string ): CreditsStatus {
 	const percent = ( 100 * snapshot.credits_remaining ) / snapshot.credits_limit;
-	const { top_up_credits_purchased: topUpsPurchased, top_up_credits_remaining: topUpsRemaining } =
-		snapshot;
-	const resetDate = formatCreditsResetDate( snapshot.resets_at );
+	const {
+		top_up_credits_purchased: topUpsPurchased,
+		top_up_credits_remaining: topUpsRemaining,
+		upgrade_plan_tier: upgradePlanTier,
+		upgrade_credits_limit: upgradeCredits,
+		upgrade_plan_name: upgradePlanName,
+	} = snapshot;
+	const resetDate = formatCreditsResetDate( snapshot.resets_at, locale );
 	return {
 		plan: 'paid',
 		...( snapshot.plan_tier ? { planTier: snapshot.plan_tier } : {} ),
+		...( upgradePlanTier && upgradeCredits
+			? {
+					upgrade: {
+						monthlyCredits: upgradeCredits,
+						...( upgradePlanName ? { planName: upgradePlanName } : {} ),
+					},
+				}
+			: {} ),
 		percent,
 		remaining: snapshot.credits_available ?? snapshot.credits_remaining,
 		pools: [
@@ -194,7 +245,7 @@ export function buildLiveCreditsStatus( snapshot: CreditSnapshot ): CreditsStatu
 					resetDate
 				),
 			},
-			// No row for a site that never bought top-ups, or whose purchases are unreadable.
+			// No top-ups pool for a site that never bought top-ups, or whose purchases are unreadable.
 			...( ( topUpsPurchased ?? 0 ) > 0 && typeof topUpsRemaining === 'number'
 				? [
 						{
@@ -215,7 +266,7 @@ export const CREDITS_UPGRADE_SOURCE = 'wp_ai_credits';
 const CREDITS_TOP_UP_PRODUCT = 'ai-credits-lifetime';
 
 /** Credits one Add credits click buys: one pack, with no amount picker. */
-const CREDITS_TOP_UP_AMOUNT = 100000;
+export const CREDITS_TOP_UP_AMOUNT = 100000;
 
 /** A plan upgrade, or a credits pack. Tracks events send it as `cta_type`. */
 export type CreditsPurchaseKind = 'upgrade' | 'top_up';

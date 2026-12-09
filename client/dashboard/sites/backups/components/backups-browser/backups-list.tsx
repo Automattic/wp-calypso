@@ -3,13 +3,14 @@ import {
 	siteBackupsKnownThreatsQuery,
 } from '@automattic/api-queries';
 import { useQuery } from '@tanstack/react-query';
+import { useSearch } from '@tanstack/react-router';
 import { filterSortAndPaginate } from '@wordpress/dataviews';
 import { __ } from '@wordpress/i18n';
 import { useMemo } from 'react';
 import { usePersistentView } from '../../../../app/hooks/use-persistent-view';
 import { DataViews, DataViewsCard } from '../../../../components/dataviews';
-import { buildTimeRangeForActivityLog } from '../../../../utils/site-activity-log';
 import { getFields } from '../../dataviews/fields';
+import { buildTimeRangeForActivityLog } from '../../utils';
 import type { ActivityLogEntry } from '@automattic/api-core';
 import type { View } from '@wordpress/dataviews';
 
@@ -31,7 +32,6 @@ const defaultView: View = {
 
 export function BackupsList( {
 	siteId,
-	searchParams,
 	selectedBackup,
 	setSelectedBackup,
 	dateRange,
@@ -41,7 +41,6 @@ export function BackupsList( {
 	isLoadingActivityLog,
 }: {
 	siteId: number;
-	searchParams?: Record< string, unknown >;
 	selectedBackup: ActivityLogEntry | null;
 	setSelectedBackup: ( backup: ActivityLogEntry | null ) => void;
 	dateRange?: { start: Date; end: Date };
@@ -50,6 +49,7 @@ export function BackupsList( {
 	activityLog: ActivityLogEntry[];
 	isLoadingActivityLog: boolean;
 } ) {
+	const searchParams = useSearch( { strict: false } );
 	const { view, updateView, resetView } = usePersistentView( {
 		slug: 'site-backups',
 		defaultView,

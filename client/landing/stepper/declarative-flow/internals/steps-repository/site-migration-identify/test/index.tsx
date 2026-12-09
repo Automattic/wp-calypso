@@ -4,6 +4,7 @@
 import { setTimeout as realSetTimeout } from 'timers';
 import { act, configure, getConfig, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { useViewportMatch } from '@wordpress/compose';
 import nock from 'nock';
 import { MemoryRouter } from 'react-router';
 import { vi } from 'vitest';
@@ -22,6 +23,10 @@ vi.mock( 'calypso/landing/stepper/declarative-flow/internals/state-manager/store
 	} ) ),
 } ) );
 vi.mock( 'calypso/landing/stepper/hooks/use-site-slug' );
+vi.mock( '@wordpress/compose', async ( importOriginal ) => ( {
+	...( await importOriginal< typeof import( '@wordpress/compose' ) >() ),
+	useViewportMatch: vi.fn( () => false ),
+} ) );
 vi.mock( '../../components/site-preview/mshot', () => ( {
 	createSitePreviewScreenshot: vi.fn(),
 } ) );
@@ -76,6 +81,7 @@ describe( 'SiteMigrationIdentify', () => {
 	afterAll( () => configure( { asyncUtilTimeout, unstable_advanceTimersWrapper: advanceTimers } ) );
 	beforeEach( () => {
 		vi.clearAllMocks();
+		vi.mocked( useViewportMatch ).mockReturnValue( false );
 		mockFlowState.clear();
 		mockFlowState.set( 'flow', { entryPoint: 'goals' } );
 		vi.useFakeTimers( { toNotFake: [ 'nextTick', 'setImmediate' ] } );
@@ -85,6 +91,53 @@ describe( 'SiteMigrationIdentify', () => {
 		nock.cleanAll();
 		vi.useRealTimers();
 		vi.restoreAllMocks();
+	} );
+
+	describe( 'renderV2', () => {
+		const renderV2 = ( props?: Partial< StepProps > ) =>
+			renderStep( <SiteMigrationIdentify { ...mockStepProps( props ) } renderV2 /> );
+
+		it( 'shows the brand panel beside the form on large screens', () => {
+			vi.mocked( useViewportMatch ).mockReturnValue( true );
+			renderV2();
+
+			expect( screen.getByRole( 'heading', { name: "Let's find your site" } ) ).toBeVisible();
+			expect(
+				screen.queryByText( 'Enter your current site address below to get started.' )
+			).not.toBeInTheDocument();
+			expect( screen.getByRole( 'button', { name: 'Check my site' } ) ).toBeVisible();
+			expect( screen.getByText( 'WordPress powers 43% of the web' ) ).toBeVisible();
+		} );
+
+		it( 'keeps a single column without the panel on smaller screens', () => {
+			renderV2();
+
+			expect( screen.getByRole( 'button', { name: 'Check my site' } ) ).toBeVisible();
+			expect( screen.queryByText( 'WordPress powers 43% of the web' ) ).not.toBeInTheDocument();
+		} );
+
+		it( 'opens the platform list from "See other ways to move"', async () => {
+			const submit = vi.fn();
+			renderV2( { navigation: { submit } } );
+
+			await user.click( screen.getByRole( 'button', { name: 'See other ways to move' } ) );
+
+			expect( submit ).toHaveBeenCalledWith( { action: 'skip_platform_identification' } );
+		} );
+
+		it( 'keeps the original design without it, even on large screens', () => {
+			vi.mocked( useViewportMatch ).mockReturnValue( true );
+			render();
+
+			expect(
+				screen.getByText( 'Enter your current site address below to get started.' )
+			).toBeVisible();
+			expect( screen.getByRole( 'button', { name: 'Continue' } ) ).toBeVisible();
+			expect(
+				screen.getByRole( 'button', { name: 'pick your current platform from a list' } )
+			).toBeVisible();
+			expect( screen.queryByText( 'WordPress powers 43% of the web' ) ).not.toBeInTheDocument();
+		} );
 	} );
 
 	it( 'allows retrying failed submissions and restores the form on cached Back', async () => {
@@ -660,7 +713,7 @@ describe( 'SiteMigrationIdentify', () => {
 			mockHost();
 			renderStep(
 				<SiteMigrationIdentify { ...mockStepProps( { navigation: { submit } } ) } checkOnArrival />,
-				{ initialEntry: '/some-path?from=https://example.com&start=true&platform=wordpress' }
+				{ initialEntry: '/some-path?from=https://example.com&start=true' }
 			);
 
 			expect( getInput() ).toBeVisible();
@@ -675,6 +728,65 @@ describe( 'SiteMigrationIdentify', () => {
 					host: 'bluehost',
 				} )
 			);
+		} );
+
+		it( 'passes on what a link already looked up, behind Stepper’s loader', () => {
+			const submit = vi.fn();
+			renderStep(
+				<SiteMigrationIdentify { ...mockStepProps( { navigation: { submit } } ) } checkOnArrival />,
+				{
+					initialEntry:
+						'/some-path?from=https://example.com&start=true&platform=wix&host=wix&staticSiteImportable=true',
+				}
+			);
+
+			expect( screen.getByRole( 'progressbar', { name: 'Loading…' } ) ).toBeVisible();
+			expect( screen.queryByRole( 'textbox' ) ).not.toBeInTheDocument();
+			expect( submit ).toHaveBeenCalledTimes( 1 );
+			expect( submit ).toHaveBeenCalledWith( {
+				action: 'continue',
+				from: 'https://example.com',
+				platform: 'wix',
+				host: 'wix',
+				isWpcom: false,
+				staticSiteImportable: true,
+				identifiedBy: 'link',
+			} );
+		} );
+
+		it( 'passes on a static platform the link’s lookup couldn’t name', () => {
+			const submit = vi.fn();
+			renderStep(
+				<SiteMigrationIdentify { ...mockStepProps( { navigation: { submit } } ) } checkOnArrival />,
+				{
+					initialEntry:
+						'/some-path?from=https://example.com&start=true&platform=unknown&staticSiteImportable=true',
+				}
+			);
+
+			expect( screen.getByRole( 'progressbar', { name: 'Loading…' } ) ).toBeVisible();
+			expect( screen.queryByRole( 'textbox' ) ).not.toBeInTheDocument();
+			expect( submit ).toHaveBeenCalledTimes( 1 );
+			expect( submit ).toHaveBeenCalledWith( {
+				action: 'continue',
+				from: 'https://example.com',
+				platform: 'unknown',
+				host: undefined,
+				isWpcom: false,
+				staticSiteImportable: true,
+				identifiedBy: 'link',
+			} );
+		} );
+
+		it( 'looks up an address with the flow’s blank platform', () => {
+			mockAnalysis( API_RESPONSE_WORDPRESS_PLATFORM );
+			mockHost();
+			renderStep( <SiteMigrationIdentify { ...mockStepProps() } checkOnArrival />, {
+				initialEntry: '/some-path?from=https://example.com&start=true&platform=',
+			} );
+
+			expect( getInput() ).toHaveValue( 'https://example.com' );
+			expect( getInput() ).toHaveAttribute( 'readonly' );
 		} );
 
 		it( 'leaves a handed-over address in the form unless the flow asks for a check', () => {

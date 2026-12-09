@@ -30,17 +30,12 @@ import { useOwnedWpcomSites } from '../use-owned-wpcom-sites';
 import { useTermPricing } from '../use-term-pricing';
 import HostCards from './host-cards';
 import { getHost } from './hosts';
-import {
-	getPressablePlanInfo,
-	getPressablePlanName,
-	hasPressableUpgrade,
-} from './lib/pressable-plans';
+import { getPressablePlanName } from './lib/pressable-plans';
 import { getEffectivePressableOwnership } from './lib/pressable-products';
 import PressableSection from './pressable-section';
 import VipSection from './vip-section';
 import WpcomSection from './wpcom-section';
 import type { HostingSection } from '../paths';
-import type { PressablePlan } from './lib/pressable-plans';
 import type { AgencyAnnouncementLogo, AgencyProduct } from '@automattic/api-core';
 
 import './style.scss';
@@ -135,18 +130,6 @@ export default function MarketplaceHosting( { section }: { section?: HostingSect
 			getPressablePlanName( agencyPressablePlan.name )
 		);
 	}
-
-	const agencyPressablePlanInfo = agencyPressablePlan
-		? getPressablePlanInfo( agencyPressablePlan )
-		: undefined;
-	const isOnTopPressablePlan =
-		!! agencyPressablePlanInfo &&
-		! hasPressableUpgrade(
-			agencyPressablePlanInfo,
-			pressableProducts
-				.map( getPressablePlanInfo )
-				.filter( ( plan ): plan is PressablePlan => !! plan )
-		);
 
 	const handleHostPick = ( picked: HostingSection ) => {
 		recordTracksEvent( 'calypso_a4a_marketplace_hosting_host_click', { host: picked } );
@@ -257,7 +240,6 @@ export default function MarketplaceHosting( { section }: { section?: HostingSect
 				<HostCards
 					owned={ ownedHosting }
 					isReferralMode={ isReferralMode }
-					isOnTopPressablePlan={ isOnTopPressablePlan }
 					onPick={ handleHostPick }
 				/>
 			) }

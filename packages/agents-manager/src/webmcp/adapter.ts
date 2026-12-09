@@ -1,4 +1,6 @@
 import { normalizeAbilityName } from '../abilities/ability-name';
+import { runAndReportOutcome } from '../utils/ability-completion-broadcast';
+import { recordAgentsManagerTracksEvent } from '../utils/tracks';
 import {
 	GET_BLOCK_TREE_ABILITY_NAME,
 	getWebMcpDescription,
@@ -119,11 +121,46 @@ function createAbortError(): Error {
 	return error;
 }
 
+function recordToolCall( abilityName: string, succeeded: boolean ): void {
+	recordAgentsManagerTracksEvent( 'calypso_agents_manager_webmcp_tool_called', {
+		ability_name: abilityName,
+		outcome: succeeded ? 'success' : 'error',
+	} );
+}
+
 function createTool(
 	ability: Ability,
 	toolProvider: ToolProvider,
 	toolCallContext: ToolCallContext
 ): WebMcpTool {
+	const runAbility: WebMcpTool[ 'execute' ] = async ( input, options ) => {
+		// The ability can change before the next sync replaces this tool, e.g. an unflagged one
+		// registered under the same name, or one that now shares its tool name.
+		const { exposed } = selectExposedAbilities( await toolProvider.getAbilities() );
+
+		// Checked after the lookup, so a call cancelled while it was pending never edits.
+		if ( options?.signal?.aborted ) {
+			throw createAbortError();
+		}
+
+		if ( ! exposed.has( ability.name ) ) {
+			throw new Error(
+				`WebMCP tool is no longer available: ${ normalizeAbilityName( ability.name ) }`
+			);
+		}
+
+		const preparedInput = prepareToolInput( ability.name, input, toolCallContext );
+		const result = await runWithSaveTracking( ability, () =>
+			toolProvider.executeAbility( ability.name, preparedInput )
+		);
+
+		if ( ability.name === GET_BLOCK_TREE_ABILITY_NAME ) {
+			rememberBlockClientIds( result, toolCallContext );
+		}
+
+		return result;
+	};
+
 	return {
 		name: normalizeAbilityName( ability.name ),
 		title: ability.label || ability.name,
@@ -142,29 +179,10 @@ function createTool(
 			debugging: ability.meta?.webmcp?.debugging === true,
 		},
 		execute: async ( input, options ) => {
-			// The ability can change before the next sync replaces this tool, e.g. an unflagged one
-			// registered under the same name, or one that now shares its tool name.
-			const { exposed } = selectExposedAbilities( await toolProvider.getAbilities() );
-
-			// Checked after the lookup, so a call cancelled while it was pending never edits.
-			if ( options?.signal?.aborted ) {
-				throw createAbortError();
-			}
-
-			if ( ! exposed.has( ability.name ) ) {
-				throw new Error(
-					`WebMCP tool is no longer available: ${ normalizeAbilityName( ability.name ) }`
-				);
-			}
-
-			const preparedInput = prepareToolInput( ability.name, input ?? {}, toolCallContext );
-			const result = await runWithSaveTracking( ability, () =>
-				toolProvider.executeAbility( ability.name, preparedInput )
+			const result = await runAndReportOutcome(
+				() => runAbility( input ?? {}, options ),
+				( succeeded ) => recordToolCall( ability.name, succeeded )
 			);
-
-			if ( ability.name === GET_BLOCK_TREE_ABILITY_NAME ) {
-				rememberBlockClientIds( result, toolCallContext );
-			}
 
 			return adaptToolResult( ability.name, result );
 		},

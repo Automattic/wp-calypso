@@ -65,9 +65,9 @@ function mockEndpoints( {
 			.reply( 500, { message: 'Nope' } );
 	} else {
 		nock( BASE )
+			.persist()
 			.get( '/wpcom/v2/jetpack-agency/sites' )
 			.query( true )
-			.times( 2 )
 			.reply( 200, { sites: managedSites, total: managedSites.length } );
 	}
 
