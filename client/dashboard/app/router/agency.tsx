@@ -1531,9 +1531,9 @@ const agencySitePerformanceRoute = createRoute( {
 	path: 'performance',
 	loader: () => prefetchApmAccess(),
 } ).lazy( () =>
-	import( '../../agency/sites/site/performance' ).then( ( d ) =>
+	import( '../../app-dotcom/routes/sites/site/performance/layout' ).then( ( d ) =>
 		createLazyRoute( 'agency-site-performance' )( {
-			component: d.default,
+			component: () => <d.default siteSlug={ agencySiteRoute.useParams().siteSlug } />,
 		} )
 	)
 );
@@ -1706,9 +1706,9 @@ export const agencySiteMonitoringRoute = createRoute( {
 	getParentRoute: () => agencySiteRoute,
 	path: 'monitoring',
 } ).lazy( () =>
-	import( '../../agency/sites/site/monitoring' ).then( ( d ) =>
+	import( '../../app-dotcom/routes/sites/site/monitoring' ).then( ( d ) =>
 		createLazyRoute( 'agency-site-monitoring' )( {
-			component: d.default,
+			component: () => <d.default siteSlug={ agencySiteRoute.useParams().siteSlug } />,
 		} )
 	)
 );
