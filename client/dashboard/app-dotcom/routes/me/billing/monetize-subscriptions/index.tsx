@@ -9,7 +9,7 @@ import { useMemo, useState } from 'react';
 import Breadcrumbs from '../../../../../app/breadcrumbs';
 import { purchasesRoute } from '../../../../../app/router/me';
 import { useMonetizeFieldDefinitions } from '../../../../../billing/memberships/dataviews';
-import { getMonetizeSubscriptionsPageTitle } from '../../../../../billing/memberships/title';
+import { getMonetizeSubscriptionsPageTitle } from '../../../../../billing/memberships/utils';
 import { DataViewsCard } from '../../../../../components/dataviews';
 import { PageHeader } from '../../../../../components/page-header';
 import PageLayout from '../../../../../components/page-layout';

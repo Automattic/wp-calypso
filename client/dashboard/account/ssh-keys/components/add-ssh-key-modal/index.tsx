@@ -15,7 +15,7 @@ import { useAnalytics } from '../../../../app/analytics';
 import { withSnackbar } from '../../../../app/snackbars/with-snackbar';
 import { ButtonStack } from '../../../../components/button-stack';
 import { getSshKeyComment, isSshKeyValid, SSH_KEY_LABEL_MAX_LENGTH } from '../../../../utils/ssh';
-import { getInvalidSshKeyMessage, getSshKeyHelpText } from '../../messages';
+import { getInvalidSshKeyMessage, getSshKeyHelpText } from '../../utils';
 
 export default function AddSshKeyModal( {
 	keyCount,

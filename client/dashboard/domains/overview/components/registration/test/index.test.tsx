@@ -4,6 +4,7 @@
 import { DomainSubtype, type Domain, type Purchase } from '@automattic/api-core';
 import { isSupportSession } from '@automattic/calypso-support-session';
 import { screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { type Mock, vi } from 'vitest';
 import DomainOverviewRegistration from '..';
 import { render } from '../../../../../test-utils';
@@ -104,6 +105,20 @@ describe( 'DomainOverviewRegistration', () => {
 
 		await screen.findByText( CONTACT );
 		expect( contactRow() ).toHaveAttribute( 'href', '/domains/example.com/contact-info' );
+	} );
+
+	test.each( [
+		[ 'renew', /Renewal & billing/ ],
+		[ 'contact-details', /Contact details & privacy/ ],
+	] )( 'tracks a click on the %s row', async ( item, name ) => {
+		const { recordTracksEvent } = renderRegistration();
+
+		await userEvent.click( await screen.findByRole( 'link', { name } ) );
+
+		expect( recordTracksEvent ).toHaveBeenCalledWith(
+			'calypso_dashboard_domain_overview_item_click',
+			{ item, subtype: DomainSubtype.DOMAIN_REGISTRATION, domain: 'example.com' }
+		);
 	} );
 
 	test( 'hides the section for a connected domain', async () => {

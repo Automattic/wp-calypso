@@ -5,8 +5,8 @@ import {
 	numberRangeValidator,
 	stringLengthValidator,
 	ttlValidator,
-} from './validators';
-import type { DnsRecordFormData, DnsRecordConfig } from './dns-record-configs';
+} from '../utils/validators';
+import type { DnsRecordFormData, DnsRecordConfig } from '../types';
 import type { DnsRecordType } from '@automattic/api-core';
 
 export const CAARecordConfig: DnsRecordConfig = {

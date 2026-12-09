@@ -10,9 +10,9 @@ import {
 import { __ } from '@wordpress/i18n';
 import { lock } from '@wordpress/icons';
 import { useState } from 'react';
-import { Card, CardBody } from '../../../components/card';
-import Notice from '../../../components/notice';
-import { TransferStepComponentProps } from '../types';
+import { Card, CardBody } from '../../../../components/card';
+import Notice from '../../../../components/notice';
+import { TransferStepComponentProps } from '../../types';
 
 export function TransferUnlock( {
 	onNextStep,

@@ -20,16 +20,16 @@ import { __, sprintf } from '@wordpress/i18n';
 import { store as noticesStore } from '@wordpress/notices';
 import clsx from 'clsx';
 import { useCallback } from 'react';
-import {
-	assignExistingCardProcessor,
-	assignPayPalProcessor,
-	assignExistingPayPalPPCPProcessor,
-	assignNewCardProcessor,
-} from '../..';
 import { useAnalytics } from '../../../../app/analytics';
 import { Card, CardBody } from '../../../../components/card';
 import { Notice } from '../../../../components/notice';
 import { creditCardHasAlreadyExpired, isAkismetProduct } from '../../../../utils/purchase';
+import { assignNewCardProcessor } from '../../utils/assign-new-card-processor';
+import {
+	assignExistingCardProcessor,
+	assignPayPalProcessor,
+	assignExistingPayPalPPCPProcessor,
+} from '../../utils/assignment-processor-functions';
 import getPaymentMethodIdFromPayment from '../../utils/get-payment-method-id-from-payment';
 import TosText from '../tos-text';
 import type { Purchase } from '@automattic/api-core';

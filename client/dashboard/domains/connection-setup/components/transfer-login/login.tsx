@@ -11,10 +11,10 @@ import { createInterpolateElement } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
 import { Link } from '@wordpress/ui';
 import { useState, useEffect } from 'react';
-import { Card, CardBody } from '../../../components/card';
-import InlineSupportLink from '../../../components/inline-support-link';
-import Notice from '../../../components/notice';
-import type { StepComponentProps } from '../types';
+import { Card, CardBody } from '../../../../components/card';
+import InlineSupportLink from '../../../../components/inline-support-link';
+import Notice from '../../../../components/notice';
+import type { StepComponentProps } from '../../types';
 
 export function Login( {
 	domainName,

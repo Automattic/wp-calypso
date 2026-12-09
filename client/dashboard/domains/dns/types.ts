@@ -1,12 +1,3 @@
-import { ARecordConfig } from './a-record';
-import { AAAARecordConfig } from './aaaa-record';
-import { AliasRecordConfig } from './alias-record';
-import { CAARecordConfig } from './caa-record';
-import { CNAMERecordConfig } from './cname-record';
-import { MXRecordConfig } from './mx-record';
-import { NSRecordConfig } from './ns-record';
-import { SRVRecordConfig } from './srv-record';
-import { TXTRecordConfig } from './txt-record';
 import type { DnsRecord, DnsRecordType } from '@automattic/api-core';
 import type { Field } from '@wordpress/dataviews';
 
@@ -40,16 +31,4 @@ export type DnsRecordConfig = {
 	};
 	// Function to transform the form data into the format expected by the DNS endpoint
 	transformData: ( data: DnsRecordFormData, domainName: string, type: DnsRecordType ) => DnsRecord;
-};
-
-export const DNS_RECORD_CONFIGS: Record< DnsRecordType, DnsRecordConfig > = {
-	A: ARecordConfig,
-	AAAA: AAAARecordConfig,
-	ALIAS: AliasRecordConfig,
-	CAA: CAARecordConfig,
-	CNAME: CNAMERecordConfig,
-	MX: MXRecordConfig,
-	NS: NSRecordConfig,
-	SRV: SRVRecordConfig,
-	TXT: TXTRecordConfig,
 };

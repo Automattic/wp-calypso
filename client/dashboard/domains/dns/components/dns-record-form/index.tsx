@@ -4,10 +4,10 @@ import { __ } from '@wordpress/i18n';
 import { useState } from 'react';
 import { ButtonStack } from '../../../../components/button-stack';
 import { Card, CardBody } from '../../../../components/card';
-import { DNS_RECORD_CONFIGS } from '../../records/dns-record-configs';
+import { DNS_RECORD_CONFIGS } from '../../dataviews/dns-record-configs';
 import { getRRsetTtl } from '../../utils/records';
 import RecordTypePicker from '../record-type-picker';
-import type { DnsRecordTypeFormData, DnsRecordFormData } from '../../records/dns-record-configs';
+import type { DnsRecordTypeFormData, DnsRecordFormData } from '../../types';
 import type { DnsRecord, DnsRecordType } from '@automattic/api-core';
 
 interface DNSRecordFormProps {

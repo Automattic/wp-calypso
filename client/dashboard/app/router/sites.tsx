@@ -64,7 +64,7 @@ import { validateDeploymentsSearch } from '../../sites/deployments/utils/deploym
 import { canViewHundredYearPlanSettings } from '../../sites/hundred-year-plan/utils';
 import { isInJetpackCriticalErrorState } from '../../sites/jetpack-critical-error/utils';
 import { VALUES_SEVERITY } from '../../sites/logs/dataviews/constants';
-import { validatePerformanceFrontendSearch } from '../../sites/performance/frontend-search';
+import { validatePerformanceFrontendSearch } from '../../sites/performance/utils';
 import { canTransferSite } from '../../sites/site-actions/utils';
 import {
 	isAwaitingAtomicTransfer,

@@ -31,9 +31,10 @@ Areas hold the building blocks screens are made of: one folder per feature, name
 ├── <feature>/
 │   ├── components/<component>/   index.tsx, style.scss, test/, helper subcomponents and other single-file helpers, images included
 │   ├── hooks/                    one file per hook
-│   ├── dataviews/                one file per DataViews config, named for the list when there's more than one
+│   ├── dataviews/                one file per DataViews or DataForm config, named for the list or form when there's more than one
 │   ├── utils.ts or utils/        one file per topic in utils/, not both
 │   ├── images/                   images that a screen or more than one component shows
+│   ├── test/                     tests of the feature's own files, such as utils.ts
 │   └── types.ts, constants.ts
 ├── components/, hooks/, …        what the area's features share, in the same layout
 └── variables.scss                Sass values that stylesheets in more than one feature share

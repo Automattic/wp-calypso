@@ -96,7 +96,7 @@ import {
 } from '../../sites/apm/utils/backend-access';
 import { validateDeploymentsSearch } from '../../sites/deployments/utils/deployments-search';
 import { canViewHundredYearPlanSettings } from '../../sites/hundred-year-plan/utils';
-import { validatePerformanceFrontendSearch } from '../../sites/performance/frontend-search';
+import { validatePerformanceFrontendSearch } from '../../sites/performance/utils';
 import { canTransferSite } from '../../sites/site-actions/utils';
 import { getSiteTypeFeatureSupports } from '../../sites/utils/type-feature-support';
 import { canSwitchWordPressVersion } from '../../sites/wordpress-version/utils';

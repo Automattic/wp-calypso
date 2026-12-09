@@ -1,7 +1,7 @@
 import { NormalizedField } from '@wordpress/dataviews';
 import { __ } from '@wordpress/i18n';
-import { isRootDomainNameSupported } from '../utils/records';
-import type { DnsRecordFormData } from './dns-record-configs';
+import { isRootDomainNameSupported } from './records';
+import type { DnsRecordFormData } from '../types';
 import type { DnsRecordType } from '@automattic/api-core';
 
 /**

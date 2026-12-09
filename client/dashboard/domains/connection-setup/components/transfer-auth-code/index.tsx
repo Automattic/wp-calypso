@@ -10,9 +10,9 @@ import {
 } from '@wordpress/components';
 import { __, sprintf } from '@wordpress/i18n';
 import { useState } from 'react';
-import { Card, CardBody } from '../../../components/card';
-import Notice from '../../../components/notice';
-import { TransferStepComponentProps } from '../types';
+import { Card, CardBody } from '../../../../components/card';
+import Notice from '../../../../components/notice';
+import { TransferStepComponentProps } from '../../types';
 
 export function TransferAuthCode( { domainName, siteId }: TransferStepComponentProps ) {
 	const [ authCode, setAuthCode ] = useState( '' );
