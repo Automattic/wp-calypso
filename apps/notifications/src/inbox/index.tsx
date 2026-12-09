@@ -10,6 +10,7 @@ import NoteSettingsButton from '../app/note-panel/settings-button';
 import { isPanelMounted } from '../app/panel-mounted';
 import { useTracksSurface, type TracksSurface } from '../app/use-tracks-surface';
 import { store } from '../panel/state';
+import { NOTES_LOADED, NOTES_LOAD_FAILED } from '../panel/state/action-types';
 import { addListeners, removeListeners } from '../panel/state/create-listener-middleware';
 import getAllNotes from '../panel/state/selectors/get-all-notes';
 import { interceptLinks } from '../panel/utils/link-interceptor';
@@ -37,6 +38,8 @@ type NotificationsInboxProps = {
 	isMarkAsUnreadEnabled?: boolean;
 	/** Where the host shows the inbox, added to the Tracks events it records. */
 	tracksSurface?: TracksSurface;
+	/** Called once, when the first load of the notes list ends, with whether it failed. */
+	onFirstLoad?: ( result: 'loaded' | 'failed' ) => void;
 	renderLayout: ( panes: InboxPaneElements ) => ReactNode;
 };
 
@@ -84,6 +87,45 @@ function useInboxClient( wpcom: unknown, locale: string ): boolean {
 	return isReady;
 }
 
+/**
+ * Calls back once with how the first load of the whole list (not a filtered tab) ended. A list
+ * that loaded before the inbox mounted counts as loaded.
+ */
+function useFirstLoadResult(
+	onFirstLoadRef: RefObject< NotificationsInboxProps[ 'onFirstLoad' ] >
+) {
+	const hasReported = useRef( false );
+
+	useEffect( () => {
+		const report = ( result: 'loaded' | 'failed' ) => {
+			if ( ! hasReported.current ) {
+				hasReported.current = true;
+				onFirstLoadRef.current?.( result );
+			}
+		};
+
+		if ( ( getClient() as { listLoaded?: boolean } | undefined )?.listLoaded ) {
+			report( 'loaded' );
+			return;
+		}
+
+		// Filtered tabs tag their load actions with the filter.
+		const isWholeList = ( action: unknown ) => ! ( action as { filter?: unknown } ).filter;
+		const handlers = {
+			[ NOTES_LOADED ]: [
+				( _store: unknown, action: unknown ) => isWholeList( action ) && report( 'loaded' ),
+			],
+			[ NOTES_LOAD_FAILED ]: [
+				( _store: unknown, action: unknown ) => isWholeList( action ) && report( 'failed' ),
+			],
+		};
+		store.dispatch( addListeners( handlers ) );
+		return () => {
+			store.dispatch( removeListeners( handlers ) );
+		};
+	}, [ onFirstLoadRef ] );
+}
+
 const toFilterName = ( name: string | undefined ): FilterName =>
 	( getNotificationTabs().find( ( tab ) => tab.name === name )?.name ?? 'all' ) as FilterName;
 
@@ -94,6 +136,7 @@ function InboxPanes( {
 	selectedNoteId,
 	setSelectedNoteId,
 	onViewSettings,
+	onFirstLoad,
 	renderLayout,
 }: Omit<
 	NotificationsInboxProps,
@@ -110,10 +153,14 @@ function InboxPanes( {
 	);
 
 	const setSelectedNoteIdRef = useRef( setSelectedNoteId );
+	const onFirstLoadRef = useRef( onFirstLoad );
 
 	useEffect( () => {
 		setSelectedNoteIdRef.current = setSelectedNoteId;
-	}, [ setSelectedNoteId ] );
+		onFirstLoadRef.current = onFirstLoad;
+	}, [ setSelectedNoteId, onFirstLoad ] );
+
+	useFirstLoadResult( onFirstLoadRef );
 
 	useEffect( () => {
 		if ( ! selectedNoteId || isSelectedNoteLoaded ) {

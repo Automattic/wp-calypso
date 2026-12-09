@@ -1,4 +1,4 @@
-import calypsoConfig, { isEnabled } from '@automattic/calypso-config';
+import calypsoConfig from '@automattic/calypso-config';
 import { addBreadcrumb, setTag } from '@automattic/calypso-sentry';
 import { createRouter, createRoute } from '@tanstack/react-router';
 import NotFound from '../404';
@@ -106,7 +106,7 @@ export const createRouteTree = ( config: AppConfig ) => {
 		children.push( ...createMeRoutes( config ) );
 	}
 
-	if ( config.supports.notifications && isEnabled( 'dashboard/notifications-inbox' ) ) {
+	if ( config.supports.notifications ) {
 		children.push( ...createNotificationsRoutes() );
 	}
 
