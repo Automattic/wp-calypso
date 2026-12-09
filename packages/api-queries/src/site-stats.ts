@@ -1,4 +1,5 @@
 import {
+	fetchSiteDailyVisits,
 	fetchSiteEngagementStats,
 	fetchSiteEngagementMonthlyStats,
 	fetchSiteHourlyViews,
@@ -80,5 +81,28 @@ export const siteHourlyViewsQuery = ( siteId: number ) =>
 		queryFn: async () => {
 			const { data } = await fetchSiteHourlyViews( siteId );
 			return data.map( ( [ , views ] ) => views );
+		},
+	} );
+
+export interface SiteDailyVisits {
+	views: number[];
+	visitors: number[];
+}
+
+export const siteDailyVisitsQuery = ( siteId: number, days: number ) =>
+	queryOptions( {
+		queryKey: [ 'site', siteId, 'daily-visits', days ],
+		queryFn: async (): Promise< SiteDailyVisits > => {
+			const { fields, data } = await fetchSiteDailyVisits( siteId, days );
+			const column = ( name: string ) => {
+				const index = fields.indexOf( name );
+				if ( index === -1 ) {
+					throw new Error( `Missing stats column: ${ name }` );
+				}
+				// A site with less history gets fewer rows; count the missing days as 0.
+				const values = data.map( ( row ) => Number( row[ index ] ) || 0 );
+				return [ ...Array( days ).fill( 0 ), ...values ].slice( -days );
+			};
+			return { views: column( 'views' ), visitors: column( 'visitors' ) };
 		},
 	} );

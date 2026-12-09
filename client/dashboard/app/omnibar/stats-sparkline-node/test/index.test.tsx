@@ -5,6 +5,7 @@
 import { siteHourlyViewsQuery } from '@automattic/api-queries';
 import { Omnibar, buildOmnibarNodesFromAdminBarNodes } from '@automattic/omnibar';
 import { screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import nock from 'nock';
 import { vi } from 'vitest';
 import { render } from '../../../../test-utils';
@@ -32,8 +33,18 @@ function mockHourlyViews( status: number, body?: object ) {
 		.reply( status, body );
 }
 
-function StatsSparklineNodeOmnibar() {
-	const { siteNodes } = buildOmnibarNodesFromAdminBarNodes( [ statsNode ], {
+const sevenDayStatsNode = {
+	...statsNode,
+	title: '<span id="jetpack-stats-admin-bar-chart"></span><span>Stats</span>',
+	meta: {
+		menu_title: 'Stats',
+		class: 'menupop jp-stats-admin-bar--seven-day',
+		html: '<div class="ab-sub-wrapper"><ul class="ab-submenu jp-stats-admin-bar-panel__footer"><li><a class="ab-item" href="https://test-site.wordpress.com/wp-admin/admin.php?page=stats&amp;range=7">View all stats</a></li></ul></div>',
+	},
+} as AdminBarNode;
+
+function StatsSparklineNodeOmnibar( { node = statsNode }: { node?: AdminBarNode } ) {
+	const { siteNodes } = buildOmnibarNodesFromAdminBarNodes( [ node ], {
 		stats: createStatsSparklineNodeBuilder( { siteId } ),
 	} );
 	return <Omnibar nodes={ { site: { id: 'site-name', title: 'Test Site' }, siteNodes } } />;
@@ -76,5 +87,36 @@ describe( '<Omnibar> stats sparkline node', () => {
 				name: 'Views over 48 hours. Click for more Stats.',
 			} )
 		).not.toBeInTheDocument();
+	} );
+
+	test( 'shows the last 7 days with a panel when the site marks the node for them', async () => {
+		const scope = nock( 'https://public-api.wordpress.com' )
+			.get( `/rest/v1.1/sites/${ siteId }/stats/visits` )
+			.query( { unit: 'day', quantity: 7, stat_fields: 'views,visitors' } )
+			.reply( 200, {
+				fields: [ 'period', 'views', 'visitors' ],
+				data: [
+					[ '2026-12-08', 1200, 30 ],
+					[ '2026-12-09', 34, 4 ],
+				],
+			} );
+		const user = userEvent.setup();
+
+		render( <StatsSparklineNodeOmnibar node={ sevenDayStatsNode } /> );
+
+		const toolbar = screen.getByRole( 'navigation', { name: 'Toolbar' } );
+		const trigger = await within( toolbar ).findByRole( 'button', { name: 'Stats' } );
+		expect( trigger ).toHaveAttribute( 'href', statsNode.href );
+		expect( scope.isDone() ).toBe( true );
+
+		await user.hover( trigger );
+
+		expect( await screen.findByText( 'Last 7 days' ) ).toBeVisible();
+		expect( screen.getByText( 'Views' ).nextSibling ).toHaveTextContent( '1,234' );
+		expect( screen.getByText( 'Visitors' ).nextSibling ).toHaveTextContent( '34' );
+		expect( screen.getByRole( 'menuitem', { name: 'View all stats' } ) ).toHaveAttribute(
+			'href',
+			'https://test-site.wordpress.com/wp-admin/admin.php?page=stats&range=7'
+		);
 	} );
 } );
