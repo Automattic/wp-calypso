@@ -1,6 +1,7 @@
 /**
  * @vitest-environment jsdom
  */
+import { createStaticSiteImportSession } from '@automattic/api-core';
 import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { vi } from 'vitest';
@@ -17,6 +18,10 @@ import {
 import SiteMigrationPrepare from '..';
 import { mockStepProps, renderStep } from '../../test/helpers';
 
+vi.mock( '@automattic/api-core', async ( importOriginal ) => ( {
+	...( await importOriginal< typeof import( '@automattic/api-core' ) >() ),
+	createStaticSiteImportSession: vi.fn(),
+} ) );
 vi.mock( 'calypso/landing/stepper/hooks/use-site', () => ( { useSiteQuery: vi.fn() } ) );
 vi.mock( 'calypso/landing/stepper/utils/wow-funnel-site', () => ( {
 	createWowFunnelSite: vi.fn(),
@@ -53,8 +58,8 @@ const configureCalls = () =>
 			( call: unknown[] ) => ( call[ 0 ] as { path: string } ).path === configureRequest.path
 		);
 
-const apiError = ( status: number ) =>
-	Object.assign( new Error( 'failed' ), { status, statusCode: status, error: 'failed' } );
+const apiError = ( status: number, code = 'failed' ) =>
+	Object.assign( new Error( 'failed' ), { status, statusCode: status, error: code, code } );
 
 describe( 'SiteMigrationPrepare', () => {
 	const render = (
@@ -176,6 +181,118 @@ describe( 'SiteMigrationPrepare', () => {
 				expect( submit ).toHaveBeenCalledWith( { action: 'preview-unavailable' } )
 			);
 			expect( wpcom.req.post ).not.toHaveBeenCalled();
+		} );
+	} );
+
+	describe( 'importing a static source', () => {
+		const query = `siteId=456&from=${ encodeURIComponent( from ) }&platform=wix`;
+		const session = { session_id: 'abc123', site_url: '' };
+
+		beforeEach( () => {
+			vi.mocked( createStaticSiteImportSession ).mockResolvedValue( session as never );
+		} );
+
+		it( 'starts the import on a site checkout created, launching it once the move lands', async () => {
+			vi.mocked( getSignupCompleteFlowName ).mockReturnValue( flow );
+			markMoveIntent( { flow, from, destination: 'new' } );
+			const submit = render( query );
+			await waitFor( () =>
+				expect( submit ).toHaveBeenCalledWith( {
+					...continued,
+					importSessionId: 'abc123',
+					launch: true,
+				} )
+			);
+			expect( createStaticSiteImportSession ).toHaveBeenCalledWith( from );
+			expect( recordSignupComplete ).toHaveBeenCalledWith(
+				expect.objectContaining( { flow, intent: 'static-site-import' } ),
+				true
+			);
+			expect( configureCalls() ).toHaveLength( 0 );
+		} );
+
+		it( 'keeps an import that’s already going to this site', async () => {
+			vi.mocked( createStaticSiteImportSession ).mockResolvedValue( {
+				...session,
+				site_url: `https://${ site.siteSlug }/`,
+			} as never );
+			markMoveIntent( { flow, from, destination: site.siteId } );
+			const submit = render( query );
+			await waitFor( () =>
+				expect( submit ).toHaveBeenCalledWith( {
+					...continued,
+					importSessionId: 'abc123',
+					launch: undefined,
+				} )
+			);
+		} );
+
+		it.each( [
+			[ 'already going to another site', 'moving', () => ( { site_url: 'https://other.com/' } ) ],
+			[
+				'refused',
+				'refused',
+				() => Promise.reject( apiError( 403, 'static_site_import_source_refused' ) ),
+			],
+			[
+				'WordPress behind it',
+				'wordpress',
+				() => Promise.reject( apiError( 409, 'static_site_import_source_is_wordpress' ) ),
+			],
+			[ 'not started', 'unavailable', () => Promise.reject( apiError( 503 ) ) ],
+		] )( 'sends an import %s back to the confirmation', async ( _, issue, respond ) => {
+			vi.mocked( createStaticSiteImportSession ).mockImplementation(
+				async () => ( { ...session, ...( await respond() ) } ) as never
+			);
+			markMoveIntent( { flow, from, destination: site.siteId } );
+			const submit = render( query );
+			await waitFor( () =>
+				expect( submit ).toHaveBeenCalledWith( { action: 'import-issue', issue, ...site } )
+			);
+		} );
+
+		it( 'builds no preview for an import already going to another site', async () => {
+			vi.mocked( createStaticSiteImportSession ).mockResolvedValue( {
+				...session,
+				site_url: 'https://other.com/',
+			} as never );
+			vi.mocked( useSiteQuery ).mockReturnValue( {
+				data: undefined,
+				isError: false,
+			} as unknown as ReturnType< typeof useSiteQuery > );
+			markMoveIntent( { flow, from, destination: 'preview' } );
+			const submit = render( `from=${ encodeURIComponent( from ) }&platform=wix` );
+			await waitFor( () =>
+				expect( submit ).toHaveBeenCalledWith( {
+					action: 'import-issue',
+					issue: 'moving',
+					siteId: undefined,
+					siteSlug: undefined,
+				} )
+			);
+			expect( createWowFunnelSite ).not.toHaveBeenCalled();
+		} );
+
+		it( 'builds a preview that the import is delivered onto', async () => {
+			const preview = { siteId: 789, siteSlug: 'preview.wordpress.com' };
+			vi.mocked( createWowFunnelSite ).mockResolvedValue( preview );
+			vi.mocked( useSiteQuery ).mockReturnValue( {
+				data: undefined,
+				isError: false,
+			} as unknown as ReturnType< typeof useSiteQuery > );
+			markMoveIntent( { flow, from, destination: 'preview' } );
+			const submit = render( `from=${ encodeURIComponent( from ) }&platform=wix` );
+			await waitFor( () =>
+				expect( submit ).toHaveBeenCalledWith( {
+					action: 'continue',
+					siteSlug: preview.siteSlug,
+					importSessionId: 'abc123',
+				} )
+			);
+			expect( createWowFunnelSite ).toHaveBeenCalledWith( {
+				funnelSlug: 'preview',
+				funnelArgs: { import_session_id: 'abc123' },
+			} );
 		} );
 	} );
 

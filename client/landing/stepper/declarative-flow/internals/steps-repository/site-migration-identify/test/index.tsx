@@ -379,7 +379,7 @@ describe( 'SiteMigrationIdentify', () => {
 				await user.clear( getInput() );
 				await checkSite( url );
 				expect( screen.getByRole( 'alert' ) ).toHaveTextContent(
-					'This is your destination site. Enter the address of the site you want to migrate from.'
+					'This is your destination site. Enter the address of the site you want to copy.'
 				);
 				expect( getInput() ).not.toHaveAttribute( 'readonly' );
 				await user.click( screen.getByRole( 'button', { name: 'Continue' } ) );
