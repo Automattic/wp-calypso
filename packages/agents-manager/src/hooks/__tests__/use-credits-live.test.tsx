@@ -2285,6 +2285,26 @@ describe( 'credits Tracks events', () => {
 		}
 	);
 
+	it( 'records no role on a staging site, where nobody can buy', async () => {
+		fetchMock.mockResolvedValueOnce( {
+			ok: true,
+			json: async () => ( {
+				ai_credits: low( 'business' ),
+				can_buy_credits: false,
+				can_upgrade: false,
+				is_staging: true,
+			} ),
+		} );
+		renderCredits( freshScope() );
+		await flush();
+		expect( creditsEvents() ).toEqual( [
+			[
+				'calypso_agents_manager_credits_notice_shown',
+				expect.objectContaining( { user_role: 'none', cta_type: 'none', ref: 'none' } ),
+			],
+		] );
+	} );
+
 	it.each( [ 'business', 'commerce' ] as const )(
 		'records the Add credits call to action on %s',
 		async ( plan_tier ) => {

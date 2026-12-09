@@ -1060,7 +1060,7 @@ export function useCredits( {
 		siteId && status && notice && isNoticeVisible && ! isLowNoticeBehindCreditsBack
 			? getCreditsState( status )
 			: undefined;
-	const userRole = getCreditsUserRole( access?.canBuyCredits );
+	const userRole = getCreditsUserRole( access?.canBuyCredits, access?.isStaging );
 
 	useEffect( () => {
 		if ( ! shownNoticeState || isAwaitingAccess ) {

@@ -79,6 +79,7 @@ Only the composer handles it: the host bridge and Retry send the text as it is. 
 The credits events send these values, so other chats report the same as the dock:
 
 - `getCreditsCtaType( purchaseKind, askToUpgrade? )` gives `cta_type`: a click sends the kind clicked, and `notice_shown` sends the first offer's: `contact_admin` for someone who can't buy, and `none` on a staging site.
+- `getCreditsUserRole( canBuyCredits, isStaging? )` gives `user_role`: `admin` or `non_admin` by `can_buy_credits`, and `none` on a staging site or when the read didn't say.
 - A click also sends `cta_position`: `secondary` for Add credits shown after Upgrade, and `primary` for the first or only offer.
 - `getTopUpCreditsLeft( status )` gives `top_up_credits_left`: the top-up balance, `0` for a used-up pack, or `none` when the site never bought any, or the balance can't read them.
 - `getAgentEnvironment( contextProvider? )` gives `agent_environment`: the `environment` from a chat's `contextProvider`, unchanged, or `none` when it's missing or can't be read.
