@@ -1,19 +1,21 @@
 import { __ } from '@wordpress/i18n';
+import type { CSSProperties } from 'react';
 
+// Sample client sites and plugins. Names are proper names, so they are not translated.
 const SAMPLE_UPDATES = [
 	{ site: 'Harbor Coffee', plugin: 'WooCommerce', versions: '9.3 → 9.4' },
 	{ site: 'Northside Dental', plugin: 'Yoast SEO', versions: '23.1 → 23.2' },
 	{ site: 'Alder & Finch', plugin: 'Jetpack', versions: '13.7 → 13.8' },
 ];
 
-const bubble = {
-	background: '#fff',
-	border: '1px solid rgba( 0, 0, 0, 0.1 )',
-	borderRadius: 12,
+const bubble: CSSProperties = {
+	background: 'var( --wpds-color-background-surface-neutral, #fff )',
+	border: '1px solid var( --wpds-color-stroke-surface-neutral, rgba( 0, 0, 0, 0.1 ) )',
+	borderRadius: 'var( --wpds-border-radius-lg, 12px )',
 	padding: '10px 14px',
 	fontSize: 13,
 	lineHeight: 1.4,
-	color: '#1e1e1e',
+	color: 'var( --wpds-color-foreground-content-neutral, #1e1e1e )',
 };
 
 /**
@@ -39,19 +41,30 @@ export default function WordPressMcpIllustration() {
 		>
 			<div
 				aria-hidden="true"
-				style={ { ...bubble, alignSelf: 'flex-end', background: '#1e1e1e', color: '#fff' } }
+				style={ {
+					...bubble,
+					alignSelf: 'flex-end',
+					background: 'var( --wpds-color-foreground-content-neutral, #1e1e1e )',
+					color: 'var( --wpds-color-background-surface-neutral, #fff )',
+				} }
 			>
-				Update plugins on all client sites and send me a report
+				{ __( 'Update plugins on all client sites and send me a report' ) }
 			</div>
 			<div aria-hidden="true" style={ bubble }>
-				<div style={ { fontWeight: 600, marginBottom: 6 } }>Updated 3 plugins on 3 sites</div>
+				<div style={ { fontWeight: 600, marginBottom: 6 } }>
+					{ __( 'Updated 3 plugins on 3 sites' ) }
+				</div>
 				{ SAMPLE_UPDATES.map( ( { site, plugin, versions } ) => (
 					<div
 						key={ site }
 						style={ { display: 'flex', justifyContent: 'space-between', gap: 8, fontSize: 12 } }
 					>
 						<span>{ `${ site } · ${ plugin }` }</span>
-						<span style={ { color: '#757575' } }>{ versions }</span>
+						<span
+							style={ { color: 'var( --wpds-color-foreground-content-neutral-weak, #757575 )' } }
+						>
+							{ versions }
+						</span>
 					</div>
 				) ) }
 			</div>
@@ -65,18 +78,18 @@ export default function WordPressMcpIllustration() {
 					gap: 8,
 				} }
 			>
-				<span>Client report ready · All sites healthy</span>
+				<span>{ __( 'Client report ready · All sites healthy' ) }</span>
 				<span
 					style={ {
-						background: '#3858e9',
-						color: '#fff',
+						background: 'var( --wpds-color-background-interactive-brand-strong, #3858e9 )',
+						color: 'var( --wpds-color-foreground-interactive-brand-strong, #fff )',
 						borderRadius: 4,
 						padding: '4px 10px',
 						fontSize: 12,
 						whiteSpace: 'nowrap',
 					} }
 				>
-					Send to client
+					{ __( 'Send to client' ) }
 				</span>
 			</div>
 		</div>
