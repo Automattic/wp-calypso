@@ -26,6 +26,8 @@ class WPNotificationsAPI extends EventEmitter {
 	}
 
 	async connect( cookie ) {
+		this.disconnect();
+
 		// If a cookie value was not explicitly passed in, let's try to fetch it from the keychain
 		if ( ! cookie ) {
 			cookie = await keychain.read( 'wp_api_sec' );
