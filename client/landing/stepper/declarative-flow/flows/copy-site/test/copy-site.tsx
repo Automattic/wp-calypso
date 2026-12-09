@@ -457,7 +457,6 @@ describe( 'copy site failure handling', () => {
 			'https://wordpress.com'
 		);
 		expect( redirect.pathname ).toMatch( new RegExp( `/sites/${ destinationSlug }$` ) );
-		expect( redirect.searchParams.get( 'copy' ) ).toBe( 'completed' );
 	} );
 
 	it( 'keeps the error screen accessible without source information', async () => {

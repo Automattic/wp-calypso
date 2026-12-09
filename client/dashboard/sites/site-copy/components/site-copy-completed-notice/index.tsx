@@ -14,11 +14,6 @@ import {
 } from '../../utils';
 import type { Site } from '@automattic/api-core';
 
-export interface SiteCopyCompletedSearch {
-	/** Set by the Copy Site flow when it hands over to the Overview. */
-	copy?: 'completed';
-}
-
 /**
  * Whether we should show the copy completed notice for a site.
  */

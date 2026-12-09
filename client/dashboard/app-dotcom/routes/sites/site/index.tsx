@@ -67,14 +67,11 @@ import VisibilityCard from '../../../../sites/visibility/components/visibility-c
 import { getSiteDisplayName } from '../../../../utils/site-name';
 import { isSelfHostedJetpackConnected } from '../../../../utils/site-types';
 import type { MigrationCompletedSearch } from '../../../../sites/migration/components/migration-completed-notice';
-import type { SiteCopyCompletedSearch } from '../../../../sites/site-copy/components/site-copy-completed-notice';
 import type { StaticSiteImportSearch } from '../../../../sites/static-site-import';
 import type { Site } from '@automattic/api-core';
 import './style.scss';
 
-export type SiteOverviewSearch = StaticSiteImportSearch &
-	MigrationCompletedSearch &
-	SiteCopyCompletedSearch;
+export type SiteOverviewSearch = StaticSiteImportSearch & MigrationCompletedSearch;
 
 type WPBreakpoint = Parameters< typeof useViewportMatch >[ 0 ];
 
@@ -221,9 +218,6 @@ function SiteOverview( {
 		<MigrationCompletedNotice key={ site.ID } site={ site } />
 	);
 	const isSiteCopyCompletedNoticeVisible = useShouldShowSiteCopyCompletedNotice( site );
-	const siteCopyCompletedNotice = isSiteCopyCompletedNoticeVisible && (
-		<SiteCopyCompletedNotice key={ site.ID } site={ site } />
-	);
 
 	const renderActions = () => {
 		if ( ! site.options?.admin_url ) {
@@ -276,7 +270,6 @@ function SiteOverview( {
 					) }
 					{ /* With the query string, show the notice even when the arbiter picks another. */ }
 					{ search.migration === 'completed' && migrationCompletedNotice }
-					{ search.copy === 'completed' && siteCopyCompletedNotice }
 					<SitesNoticeArbiter>
 						{ site.__inaccessible_jetpack_error && (
 							<InaccessibleJetpackNotice
@@ -288,7 +281,9 @@ function SiteOverview( {
 						{ !! getEmailBlock( site ) && <EmailBlockNotice site={ site } /> }
 						{ isStorageWarningVisible && <StorageWarningBanner site={ site } /> }
 						{ search.migration !== 'completed' && migrationCompletedNotice }
-						{ search.copy !== 'completed' && siteCopyCompletedNotice }
+						{ isSiteCopyCompletedNoticeVisible && (
+							<SiteCopyCompletedNotice key={ site.ID } site={ site } />
+						) }
 					</SitesNoticeArbiter>
 				</>
 			}

@@ -199,9 +199,7 @@ const copySite: Flow = {
 					}
 					clearSignupDestinationCookie();
 					return window.location.assign(
-						addQueryArgs( dashboardLink( `/sites/${ providedDependencies?.siteSlug }` ), {
-							copy: 'completed',
-						} )
+						dashboardLink( `/sites/${ providedDependencies?.siteSlug }` )
 					);
 				}
 			}

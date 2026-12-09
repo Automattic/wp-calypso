@@ -103,7 +103,6 @@ import type { SiteDomainsSearch } from '../../app-dotcom/routes/sites/site/domai
 import type { SitePlansSearch } from '../../app-dotcom/routes/sites/site/plans';
 import type { DifmOfferSearch } from '../../sites/difm/components/difm-offer-card/thank-you';
 import type { MigrationCompletedSearch } from '../../sites/migration/components/migration-completed-notice';
-import type { SiteCopyCompletedSearch } from '../../sites/site-copy/components/site-copy-completed-notice';
 import type { StaticSiteImportSearch } from '../../sites/static-site-import';
 import type { AppConfig } from '../context';
 import type { DifmWebsiteContentResponse, Site, User } from '@automattic/api-core';
@@ -282,10 +281,7 @@ export const siteOverviewRoute = createRoute( {
 	path: '/',
 	validateSearch: (
 		search
-	): StaticSiteImportSearch &
-		DifmOfferSearch &
-		MigrationCompletedSearch &
-		SiteCopyCompletedSearch => {
+	): StaticSiteImportSearch & DifmOfferSearch & MigrationCompletedSearch => {
 		const asString = ( value: unknown ) => ( typeof value === 'string' ? value : undefined );
 		return {
 			importSessionId: asString( search.importSessionId ),
@@ -299,7 +295,6 @@ export const siteOverviewRoute = createRoute( {
 					: undefined,
 			source: asString( search.source ),
 			migration: search.migration === 'completed' ? 'completed' : undefined,
-			copy: search.copy === 'completed' ? 'completed' : undefined,
 		};
 	},
 	loaderDeps: ( { search: { importSessionId } } ) => ( { importSessionId } ),
