@@ -37,11 +37,16 @@ function pick( object, keys ) {
 }
 
 // Create languages directory
-// Starts from an empty directory, so a chunk script left by an older build can't shadow the one
-// the server builds from the chunk's JSON file.
 function createLanguagesDir() {
-	fs.rmSync( OUTPUT_PATH, { recursive: true, force: true } );
 	return fs.mkdirSync( OUTPUT_PATH, { recursive: true } );
+}
+
+// A chunk script left by an older build would shadow the one the server builds from the chunk's
+// JSON file, because the static file server answers first.
+function removeChunkScripts() {
+	fs.readdirSync( OUTPUT_PATH )
+		.filter( ( file ) => file.endsWith( '.js' ) && ! file.endsWith( '-language-manifest.js' ) )
+		.forEach( ( file ) => fs.rmSync( path.join( OUTPUT_PATH, file ) ) );
 }
 
 // Get module reference
@@ -110,6 +115,7 @@ async function downloadLanguages( languageRevisions ) {
 // Split language translations into chunks
 function buildLanguageChunks( downloadedLanguages, languageRevisions ) {
 	console.log( 'Building language chunks...' );
+	removeChunkScripts();
 
 	const successfullyDownloadedLanguages = downloadedLanguages.filter( ( { failed } ) => ! failed );
 	const unsuccessfullyDownloadedLanguages = downloadedLanguages.filter( ( { failed } ) => failed );
