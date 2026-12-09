@@ -558,7 +558,7 @@ export function redirectJetpackSiteCheckoutWithoutPurchaseToken( context, next )
 	}
 
 	const { siteSlug, productSlug } = context.params;
-	const newPath = `/checkout/${ siteSlug }/${ productSlug }`;
+	const newPath = `/checkout/${ siteSlug }/${ encodeURIComponent( productSlug ) }`;
 	page.redirect( context.querystring ? `${ newPath }?${ context.querystring }` : newPath );
 }
 
