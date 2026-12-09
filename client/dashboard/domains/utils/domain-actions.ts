@@ -1,4 +1,10 @@
-import { Domain, DomainSubtype, DomainTransferStatus, Purchase } from '@automattic/api-core';
+import {
+	Domain,
+	DomainSubtype,
+	DomainSummary,
+	DomainTransferStatus,
+	Purchase,
+} from '@automattic/api-core';
 import { __ } from '@wordpress/i18n';
 import { isExpiredOrRemoved, isIncludedWithPlan } from '../../utils/purchase';
 
@@ -146,6 +152,10 @@ export const shouldShowTransferInAction = ( domain: Domain ) => {
 		domain.is_eligible_for_inbound_transfer && domain.subtype.id === DomainSubtype.DOMAIN_CONNECTION
 	);
 };
+
+export function isTransferrableToWpcom( domain: DomainSummary ) {
+	return domain.subtype.id === DomainSubtype.DOMAIN_CONNECTION;
+}
 
 // Delete action utils
 export const getDeleteTitle = ( domain: Domain ) => {

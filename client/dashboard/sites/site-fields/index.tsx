@@ -22,7 +22,6 @@ import SiteIcon from '../../components/site-icon';
 import { Text } from '../../components/text';
 import { TextBlur } from '../../components/text-blur';
 import TimeSince from '../../components/time-since';
-import { addTransientViewPropertiesToQueryParams } from '../../utils/dashboard-v1-sync';
 import { isDashboardBackport } from '../../utils/is-dashboard-backport';
 import { wpcomLink } from '../../utils/link';
 import { getSiteBadge } from '../../utils/site-badge';
@@ -32,6 +31,7 @@ import { useAiLaunchpad } from '../hooks/use-ai-launchpad';
 import SitePreview from '../site-preview/components/site-preview';
 import { getStorageUsagePercent } from '../storage/utils';
 import { getVisibilityLabels } from '../visibility/utils';
+import { addTransientViewPropertiesToQueryParams } from './dashboard-v1-sync';
 import {
 	PlanAwaitingCheckout,
 	PlanPreview,

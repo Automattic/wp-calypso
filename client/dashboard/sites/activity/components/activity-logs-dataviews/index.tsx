@@ -24,8 +24,8 @@ import { extractActivityLogTypeValues } from '../../dataviews/filters';
 import { DEFAULT_VIEW } from '../../dataviews/views';
 import { transformActivityLogEntry } from '../../utils';
 import { ActivityLogsCallout } from '../activity-logs-callout';
-import type { Activity } from '../../../../components/logs-activity/types';
 import type { SiteLogsDataViewsProps } from '../../../logs/components/logs-dataviews';
+import type { Activity } from '../../types';
 import './style.scss';
 
 type SiteActivityLogsDataViewsProps = SiteLogsDataViewsProps & {

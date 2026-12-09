@@ -1,7 +1,7 @@
 import { __ } from '@wordpress/i18n';
 import { useAnalytics } from '../../../app/analytics';
 import RouterLink from '../../../components/router-link';
-import type { Activity } from '../../../components/logs-activity/types';
+import type { Activity } from '../types';
 import type { Site } from '@automattic/api-core';
 
 export function ManageBackupLink( { activity, site }: { activity: Activity; site: Site } ) {
