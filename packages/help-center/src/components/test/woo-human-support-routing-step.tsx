@@ -1,12 +1,13 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import apiFetch from '@wordpress/api-fetch';
+import { MemoryRouter } from 'react-router-dom';
 import { vi } from 'vitest';
 import { WooHumanSupportRoutingStep } from '../woo-human-support-routing-step';
 import type { WooHandoff } from '../../data/use-woo-handoff';
 import type { WooHandoffData } from '../../human-routing/woo-handoff';
-import type { HumanSupportRequest } from '@automattic/odie-client';
+import type { HumanSupportRequest, SupportInteractionEvent } from '@automattic/odie-client';
 
 let mockHandoff: { data?: WooHandoff; isPending: boolean };
 let mockIsChatLoaded = true;
@@ -35,8 +36,10 @@ vi.mock( '@automattic/odie-client', () => ( {
 	} ),
 } ) );
 
-// WooCommerce.com's support form endpoints, which file the ticket.
+// WooCommerce.com's support form endpoints, which file the ticket, and the Help Center's endpoints,
+// which WooCommerce.com sends to WordPress.com since it can't reach its APIs directly.
 vi.mock( '@wordpress/api-fetch', () => ( { default: vi.fn() } ) );
+vi.mock( 'wpcom-proxy-request', () => ( { canAccessWpcomApis: () => false } ) );
 
 const ticketRequests = () =>
 	vi
@@ -81,7 +84,8 @@ const startChat = vi.fn();
 const dismiss = vi.fn();
 const setInputHint = vi.fn();
 
-const renderStep = ( humanSupportRequest = request ) => {
+/** The chat's support interaction, which the Help Center opens with its ID in the route. */
+const renderStep = ( humanSupportRequest = request, interactionId: string | null = null ) => {
 	const queryClient = new QueryClient( { defaultOptions: { mutations: { retry: false } } } );
 
 	return render(
@@ -93,11 +97,40 @@ const renderStep = ( humanSupportRequest = request ) => {
 		/>,
 		{
 			wrapper: ( { children } ) => (
-				<QueryClientProvider client={ queryClient }>{ children }</QueryClientProvider>
+				<QueryClientProvider client={ queryClient }>
+					<MemoryRouter
+						initialEntries={ [ interactionId ? `/odie?id=${ interactionId }` : '/odie' ] }
+					>
+						{ children }
+					</MemoryRouter>
+				</QueryClientProvider>
 			),
 		}
 	);
 };
+
+const INTERACTION_ID = '3f1c9a52-woo-chat';
+
+/** Answers the support form's endpoints as before, and the chat's interaction with these events. */
+const mockInteraction = ( events: SupportInteractionEvent[] ) =>
+	vi.mocked( apiFetch ).mockImplementation( ( async ( { path }: { path?: string } ) =>
+		path?.startsWith( `/help-center/support-interactions/${ INTERACTION_ID }` )
+			? {
+					uuid: INTERACTION_ID,
+					status: 'open',
+					environment: 'production',
+					users: [],
+					events: [ { event_source: 'odie', event_external_id: '7873852' }, ...events ],
+				}
+			: { success: true, data: 'Sent' } ) as never );
+
+const interactionEventRequests = () =>
+	vi
+		.mocked( apiFetch )
+		.mock.calls.filter( ( [ options ] ) =>
+			options.path?.startsWith( `/help-center/support-interactions/${ INTERACTION_ID }/events` )
+		)
+		.map( ( [ options ] ) => options.data );
 
 const question = () => screen.getByLabelText( 'What do you need help with?' );
 const continueButton = () => screen.getByRole( 'button', { name: 'Continue' } );
@@ -649,6 +682,46 @@ describe( 'WooHumanSupportRoutingStep', () => {
 			expect( ticketRequests() ).toEqual( [
 				expect.objectContaining( { helpCategory: 'broken', productSlug: 'vendor-extension' } ),
 			] );
+		} );
+	} );
+
+	describe( 'sends one ticket per AI chat', () => {
+		/** Without the record, the chat's next request for a person files a second ticket. */
+		it( "records the ticket on the chat's support interaction", async () => {
+			mockInteraction( [] );
+			renderStep( request, INTERACTION_ID );
+
+			await userEvent.selectOptions( question(), 'start-scale-store' );
+			await userEvent.click( continueButton() );
+
+			await waitFor( () =>
+				expect( interactionEventRequests() ).toEqual( [
+					{
+						event_source: 'help-center',
+						event_external_id: '7873852',
+						event_metadata: '{"type":"woo_ticket","vendor_name":null}',
+					},
+				] )
+			);
+		} );
+
+		/** Support had to merge each extra ticket from the same chat by hand. */
+		it( "shows the chat's earlier ticket instead of sending another", async () => {
+			mockInteraction( [
+				{
+					event_source: 'help-center',
+					event_external_id: '7873852',
+					metadata: { type: 'woo_ticket', vendor_name: null },
+				},
+			] );
+			// The bot's unknown charge goes to a ticket without asking anything.
+			renderStep(
+				{ ...request, flags: { ...request.flags, isUnknownCharge: true } },
+				INTERACTION_ID
+			);
+
+			expect( await screen.findByText( 'Request sent' ) ).toBeInTheDocument();
+			expect( ticketRequests() ).toHaveLength( 0 );
 		} );
 	} );
 

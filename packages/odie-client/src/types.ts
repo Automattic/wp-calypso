@@ -294,6 +294,8 @@ export type SupportInteractionEvent = {
 	event_external_id: string;
 	event_source: SupportProvider;
 	metadata?: object;
+	/** `metadata` as a JSON string, the form it takes when the event is added. */
+	event_metadata?: string;
 	event_order?: number;
 };
 

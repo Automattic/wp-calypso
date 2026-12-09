@@ -6,6 +6,7 @@ import { createInterpolateElement } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
 import { useEffect, useRef, useState } from 'react';
 import { useWooHandoff } from '../data/use-woo-handoff';
+import { useWooSentTicket } from '../data/use-woo-sent-ticket';
 import { getWooTicketErrorMessage, sendWooTicket } from '../data/woo-ticket';
 import { useHelpCenterTracksEvent } from '../hooks/use-help-center-tracks-event';
 import {
@@ -24,6 +25,7 @@ import {
 	WOO_CONTACT_URL,
 	WooHumanSupportRouteOutcome,
 	WooHumanSupportTicket,
+	WooHumanSupportTicketSent,
 } from './woo-human-support-route-outcome';
 import type { WooHumanSupportOutcome, WooTicketStatus } from './woo-human-support-route-outcome';
 import type { HumanRoutingDecision, HumanSupportQuestionType } from '../human-routing/types';
@@ -59,6 +61,7 @@ export function WooHumanSupportRoutingStep( {
 	const wooHandoff = handoff?.merchant ?? null;
 	const recordTracksEvent = useHelpCenterTracksEvent();
 	const { chat, isChatLoaded } = useOdieAssistantContext();
+	const { sentTicket, isLoading: isLoadingSentTicket, recordSentTicket } = useWooSentTicket();
 	const [ ticket, setTicket ] = useState< {
 		plan: WooTicketPlan;
 		rowId: number;
@@ -71,13 +74,16 @@ export function WooHumanSupportRoutingStep( {
 		status: sendStatus,
 		error: sendError,
 	} = useMutation( {
-		mutationFn: ( { plan }: { plan: WooTicketPlan; rowId: number } ) => sendWooTicket( plan ),
-		onSuccess: ( { ssrRefreshed }, { plan, rowId } ) =>
+		mutationFn: ( { plan }: { plan: WooTicketPlan; rowId: number; vendorName: string | null } ) =>
+			sendWooTicket( plan ),
+		onSuccess: ( { ssrRefreshed }, { plan, rowId, vendorName } ) => {
 			recordTracksEvent( 'calypso_helpcenter_human_support_ticket_created', {
 				row_id: rowId,
 				help_category: plan.request.helpCategory,
 				ssr_refreshed: ssrRefreshed,
-			} ),
+			} );
+			recordSentTicket( chat.odieId, vendorName );
+		},
 		onError: ( _error, { plan, rowId } ) =>
 			recordTracksEvent( 'calypso_helpcenter_human_support_ticket_failed', {
 				row_id: rowId,
@@ -122,6 +128,7 @@ export function WooHumanSupportRoutingStep( {
 
 	const canContinue =
 		! isPending &&
+		! isLoadingSentTicket &&
 		!! question &&
 		! needsVerifiedEmail &&
 		( ! showProduct || !! productSlug ) &&
@@ -186,7 +193,7 @@ export function WooHumanSupportRoutingStep( {
 
 			setTicket( { plan, rowId, vendorName, isConfirmed: ! vendorName } );
 			if ( ! vendorName ) {
-				sendTicket( { plan, rowId } );
+				sendTicket( { plan, rowId, vendorName } );
 			}
 			return;
 		}
@@ -200,17 +207,24 @@ export function WooHumanSupportRoutingStep( {
 		);
 	};
 
-	// The support form's block comes first, so wait for the merchant's details before going on.
-	// Runs after every render; continueTo goes on only once.
+	// The support form's block comes first, so wait for the merchant's details before going on, and
+	// for the chat's earlier ticket, if any. Runs after every render; continueTo goes on only once.
 	useEffect( () => {
-		if ( flagsDecision && ! isPending && ! isSupportBlocked ) {
+		if (
+			flagsDecision &&
+			! isPending &&
+			! isLoadingSentTicket &&
+			! isSupportBlocked &&
+			! sentTicket
+		) {
 			continueTo( flagsDecision, { question: null, product: null, hasStore: false } );
 		}
 	} );
 
 	// Writing to the bot instead drops the request and the bot asks for a person again, which reads
 	// as a loop, so the message box points to the questions while they're open.
-	const isAskingQuestions = ! isSupportBlocked && ! ticket && ! outcome && ! flagsDecision;
+	const isAskingQuestions =
+		! isSupportBlocked && ! ticket && ! sentTicket && ! outcome && ! flagsDecision;
 	useEffect( () => {
 		if ( ! isAskingQuestions ) {
 			return;
@@ -289,10 +303,20 @@ export function WooHumanSupportRoutingStep( {
 					// Sends after the vendor question, and again after a failure, refreshing the SSR again.
 					onSend={ () => {
 						setTicket( { ...ticket, isConfirmed: true } );
-						sendTicket( { plan: ticket.plan, rowId: ticket.rowId } );
+						sendTicket( { plan: ticket.plan, rowId: ticket.rowId, vendorName: ticket.vendorName } );
 					} }
 					onCancel={ dismiss }
 				/>
+			</div>
+		);
+	}
+
+	// The chat already sent a ticket, so a person has its request. Show that one instead of sending
+	// another, which support would have to merge by hand.
+	if ( sentTicket ) {
+		return (
+			<div className="help-center-woo-routing-step">
+				<WooHumanSupportTicketSent vendorName={ sentTicket.vendorName } />
 			</div>
 		);
 	}
