@@ -1,3 +1,4 @@
+import config from '@automattic/calypso-config';
 import { getUrlParts, isAllowedRedirectUrl } from '@automattic/calypso-url';
 import { Onboard, type SiteDetails } from '@automattic/data-stores';
 import { localizeUrl, useLocale } from '@automattic/i18n-utils';
@@ -60,6 +61,9 @@ import type {
 
 /** Shown on plans when Skip couldn't build a preview; Skip stays hidden while it is. */
 const PREVIEW_UNAVAILABLE_NOTICE = 'site-migration-preview-unavailable';
+
+/** Skipping plans for a preview site, until its migration page and sign-in are ready for it. */
+const canSkipToPreview = () => config.isEnabled( 'migration/preview-sites' );
 
 const BASE_STEPS = [
 	STEPS.SITE_MIGRATION_IDENTIFY,
@@ -297,7 +301,7 @@ const siteMigration: FlowV2< typeof initialize > = {
 					: __( 'Choose a plan for your new site. Every paid plan includes the migration.' ),
 				isInSignup: ! hasDestination,
 				defaultInterval: 'yearly',
-				skippable: ! isPreviewUnavailable,
+				skippable: canSkipToPreview() && ! isPreviewUnavailable,
 				// Skipping leaves a free destination as it is and moves the source onto a new preview.
 				skipLabel: site?.plan?.is_free
 					? __( 'Skip for now, migrate into a preview site' )
@@ -605,7 +609,7 @@ const siteMigration: FlowV2< typeof initialize > = {
 					if ( hasSite( siteId, siteSlug ) ) {
 						return showWordpressDestination( siteId, siteSlug, from );
 					}
-					if ( urlQueryParams.get( 'preview' ) === '1' ) {
+					if ( canSkipToPreview() && urlQueryParams.get( 'preview' ) === '1' ) {
 						return migrateIntoPreview( from );
 					}
 					return navigate( paths.plansPath( { from } ) );

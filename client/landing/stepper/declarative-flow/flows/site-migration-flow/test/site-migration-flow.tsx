@@ -1204,6 +1204,14 @@ describe( 'Site Migration Flow', () => {
 				);
 			} );
 
+			it( 'offers no Skip while preview sites are off', () => {
+				vi.spyOn( config, 'isEnabled' ).mockReturnValue( false );
+				const { result } = renderHookWithProvider( () => siteMigrationFlow.useStepsProps(), {
+					wrapper: MemoryRouter,
+				} );
+				expect( result.current[ STEPS.UNIFIED_PLANS.slug ].skippable ).toBe( false );
+			} );
+
 			it( 'hides Skip while plans says a preview couldn’t be created', () => {
 				vi.mocked( getNotices ).mockReturnValue( [
 					{ noticeId: 'site-migration-preview-unavailable' },
@@ -2070,6 +2078,9 @@ describe( 'Site Migration Flow', () => {
 				} );
 
 				it( 'builds the preview once its confirmation is accepted', () => {
+					vi.spyOn( config, 'isEnabled' ).mockImplementation(
+						( flag ) => flag === 'migration/preview-sites'
+					);
 					const prepare = runNavigation( {
 						from: STEPS.SITE_MIGRATION_CHECK,
 						query: { from: context.from, platform: 'wordpress', siteId: '', preview: '1' },
@@ -2084,6 +2095,20 @@ describe( 'Site Migration Flow', () => {
 						from: context.from,
 						destination: 'preview',
 					} );
+				} );
+
+				it( 'shows plans for a preview’s confirmation while preview sites are off', () => {
+					vi.spyOn( config, 'isEnabled' ).mockReturnValue( false );
+					const plans = runNavigation( {
+						from: STEPS.SITE_MIGRATION_CHECK,
+						query: { from: context.from, platform: 'wordpress', siteId: '', preview: '1' },
+						dependencies: { action: 'continue', from: context.from, platform: 'wordpress' },
+					} );
+					expect( plans ).toMatchDestination( {
+						step: STEPS.UNIFIED_PLANS,
+						query: { from: context.from },
+					} );
+					expect( storedMoveIntent() ).toBeNull();
 				} );
 
 				it( 'returns to plans with a notice when the preview is refused', () => {
