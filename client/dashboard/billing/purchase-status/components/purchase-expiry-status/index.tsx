@@ -639,12 +639,12 @@ function describePurchaseExpiry(
 		const renewalDate = formatDate( new Date( purchase.renew_date ?? '' ), locale, {
 			dateStyle: 'long',
 		} );
-		if ( targetPlanName && shouldOmitDate( 'Changing to %(plan)s' ) ) {
+		if ( targetPlanName && shouldOmitDate( 'Changing to %(plan)s at renewal' ) ) {
 			return (
 				<span>
 					{ sprintf(
-						// translators: %(plan)s is the plan being downgraded to (e.g. "Personal")
-						__( 'Changing to %(plan)s' ),
+						// translators: %(plan)s is the name of the lower-tier plan the subscription will downgrade to at renewal
+						__( 'Changing to %(plan)s at renewal' ),
 						{ plan: targetPlanName }
 					) }
 				</span>
