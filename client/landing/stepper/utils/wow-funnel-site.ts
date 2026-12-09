@@ -213,6 +213,52 @@ export function adoptWowFunnelSite(
 }
 
 /**
+ * Create a funnel's Simple site, which the server fast-provisions to Atomic. Unlike
+ * startWowFunnelSite(), nothing is remembered or adopted, so every call asks for a new site and a
+ * refusal is the caller's to handle.
+ */
+export async function createWowFunnelSite( {
+	funnelSlug,
+	funnelArgs,
+	siteTitle,
+	fromWfm,
+}: {
+	funnelSlug: string;
+	funnelArgs?: Record< string, string >;
+	siteTitle?: string;
+	fromWfm?: boolean;
+} ): Promise< { siteId: number; siteSlug: string } > {
+	const site = await createSite(
+		ONBOARDING_FLOW,
+		'', // themeSlugWithRepo — default theme.
+		Visibility.PublicNotIndexed, // coming soon.
+		siteTitle ?? '',
+		'#113AF5', // accent — backend requires a value.
+		false, // useThemeHeadstart.
+		null, // partnerBundle.
+		undefined, // storedSiteUrl — empty so the server generates an arbitrary subdomain.
+		undefined, // domainItem.
+		undefined, // sourceSlug.
+		undefined, // siteIntent.
+		undefined, // siteGoals.
+		null, // gardenName.
+		null, // gardenPartnerName.
+		undefined, // specId.
+		undefined, // ref.
+		undefined, // provisionTarget.
+		// A blueprint run imports an existing site, so it keeps the regular landing.
+		funnelSlug !== 'blueprint', // aiLaunchpadEnabled.
+		funnelSlug,
+		funnelArgs,
+		fromWfm
+	);
+	if ( ! site ) {
+		throw new Error( 'Failed to create WoW funnel site' );
+	}
+	return site;
+}
+
+/**
  * Create the funnel's site, or take over the one the throttle refused to duplicate.
  *
  * /sites/new allows one unpaid funnel site per customer, so a create can legitimately fail
@@ -241,30 +287,7 @@ async function createSiteOrAdoptPending( {
 	let site;
 
 	try {
-		site = await createSite(
-			ONBOARDING_FLOW,
-			'', // themeSlugWithRepo — default theme.
-			Visibility.PublicNotIndexed, // coming soon.
-			siteTitle ?? '',
-			'#113AF5', // accent — backend requires a value.
-			false, // useThemeHeadstart.
-			null, // partnerBundle.
-			undefined, // storedSiteUrl — empty so the server generates an arbitrary subdomain.
-			undefined, // domainItem.
-			undefined, // sourceSlug.
-			undefined, // siteIntent.
-			undefined, // siteGoals.
-			null, // gardenName.
-			null, // gardenPartnerName.
-			undefined, // specId.
-			undefined, // ref.
-			undefined, // provisionTarget.
-			// A blueprint run imports an existing site, so it keeps the regular landing.
-			funnelSlug !== 'blueprint', // aiLaunchpadEnabled.
-			funnelSlug,
-			funnelArgs,
-			fromWfm
-		);
+		site = await createWowFunnelSite( { funnelSlug, funnelArgs, siteTitle, fromWfm } );
 	} catch ( error ) {
 		creationError = error;
 	}

@@ -45,6 +45,8 @@ import {
 	getCurrentUserVisibleSiteCount,
 	isUserLoggedIn,
 } from 'calypso/state/current-user/selectors';
+import { errorNotice } from 'calypso/state/notices/actions';
+import { getNotices } from 'calypso/state/notices/selectors';
 import getSiteOption from 'calypso/state/sites/selectors/get-site-option';
 import { renderHookWithProvider } from 'calypso/test-helpers/testing-library';
 import { useRecordSignupComplete } from '../../../../hooks/use-record-signup-complete';
@@ -53,6 +55,11 @@ import type { ReactNode } from 'react';
 // we need to save the original object for later to not affect tests from other files
 const originalLocation = window.location;
 
+vi.mock( 'calypso/state/notices/actions', async ( importOriginal ) => ( {
+	...( await importOriginal< typeof import( 'calypso/state/notices/actions' ) >() ),
+	errorNotice: vi.fn( () => ( { type: 'NOTICE_CREATE_TEST' } ) ),
+} ) );
+vi.mock( 'calypso/state/notices/selectors', () => ( { getNotices: vi.fn( () => [] ) } ) );
 vi.mock( '@tanstack/react-query', async () => ( {
 	...( await vi.importActual< typeof import( '@tanstack/react-query' ) >(
 		'@tanstack/react-query'
@@ -158,6 +165,7 @@ describe( 'Site Migration Flow', () => {
 				await vi.importActual< typeof import( '@tanstack/react-query' ) >( '@tanstack/react-query' )
 			).useQueryClient
 		);
+		vi.mocked( getNotices ).mockReturnValue( [] );
 		window.sessionStorage.clear();
 		// These cases cover the flag-off path for non-WordPress sources. The hand-off to the
 		// static-site import flow has its own cases below and enables the flag itself.
@@ -1196,6 +1204,34 @@ describe( 'Site Migration Flow', () => {
 				);
 			} );
 
+			it( 'hides Skip while plans says a preview couldn’t be created', () => {
+				vi.mocked( getNotices ).mockReturnValue( [
+					{ noticeId: 'site-migration-preview-unavailable' },
+				] as ReturnType< typeof getNotices > );
+				const { result } = renderHookWithProvider( () => siteMigrationFlow.useStepsProps(), {
+					wrapper: MemoryRouter,
+				} );
+				expect( result.current[ STEPS.UNIFIED_PLANS.slug ].skippable ).toBe( false );
+			} );
+
+			it.each( [
+				[ 'no destination', undefined, 'Skip for now' ],
+				[ 'a free destination', { is_free: true }, 'Skip for now, migrate into a preview site' ],
+				[ 'a paid destination', { is_free: false }, 'Skip for now' ],
+			] )( 'offers to skip plans for a preview site, with %s', ( _, plan, skipLabel ) => {
+				vi.spyOn( siteData, 'useSiteData' ).mockReturnValue( {
+					siteId: plan ? 456 : 0,
+					siteSlug: plan ? 'selected.example.com' : '',
+					site: plan ? { URL: 'https://selected.example.com', plan } : undefined,
+				} );
+				const { result } = renderHookWithProvider( () => siteMigrationFlow.useStepsProps(), {
+					wrapper: MemoryRouter,
+				} );
+				expect( result.current[ STEPS.UNIFIED_PLANS.slug ] ).toEqual(
+					expect.objectContaining( { skippable: true, skipLabel } )
+				);
+			} );
+
 			it.each( [
 				[ 'a WordPress.com source', '&isWpcom=true', true ],
 				[ 'a self-hosted source', '', false ],
@@ -1532,7 +1568,7 @@ describe( 'Site Migration Flow', () => {
 					} );
 					expect( destination ).toMatchDestination( {
 						step: STEPS.SITE_MIGRATION_CHECK,
-						query: { from, platform, importSessionId: '' },
+						query: { from, platform, importSessionId: '', preview: '' },
 					} );
 				}
 			);
@@ -1974,6 +2010,25 @@ describe( 'Site Migration Flow', () => {
 				expect( cancelUrl.searchParams.get( 'siteSlug' ) ).toBe( '' );
 			} );
 
+			it( 'skips plans for a preview the prepare step builds, dropping a picked destination', () => {
+				const result = runNavigation( {
+					from: STEPS.UNIFIED_PLANS,
+					query: { ...context, siteId: '123', siteSlug: 'example.wordpress.com' },
+					dependencies: { stepName: 'plans', cartItems: null, action: 'skip_plan' },
+				} );
+				expect( result ).toMatchDestination( {
+					step: STEPS.SITE_MIGRATION_PREPARE,
+					query: { from: context.from, siteId: '', siteSlug: '', preview: '1' },
+				} );
+				expect( storedMoveIntent() ).toEqual( {
+					flow: 'site-migration',
+					from: context.from,
+					destination: 'preview',
+				} );
+				expect( goToCheckout ).not.toHaveBeenCalled();
+				expect( goToUnifiedCheckout ).not.toHaveBeenCalled();
+			} );
+
 			describe( 'leaving the prepare step', () => {
 				const newSite = { siteId: 456, siteSlug: 'new-site.wordpress.com' };
 
@@ -2000,6 +2055,51 @@ describe( 'Site Migration Flow', () => {
 						query: { from: context.from, ...newSite },
 					} );
 					expect( window.location.replace ).not.toHaveBeenCalled();
+				} );
+
+				it( 'confirms a preview again without the intent', () => {
+					const confirm = runNavigation( {
+						from: STEPS.SITE_MIGRATION_PREPARE,
+						query: { from: context.from, siteId: '', siteSlug: '', preview: '1' },
+						dependencies: { action: 'confirm' },
+					} );
+					expect( confirm ).toMatchDestination( {
+						step: STEPS.SITE_MIGRATION_CHECK,
+						query: { from: context.from },
+					} );
+				} );
+
+				it( 'builds the preview once its confirmation is accepted', () => {
+					const prepare = runNavigation( {
+						from: STEPS.SITE_MIGRATION_CHECK,
+						query: { from: context.from, platform: 'wordpress', siteId: '', preview: '1' },
+						dependencies: { action: 'continue', from: context.from, platform: 'wordpress' },
+					} );
+					expect( prepare ).toMatchDestination( {
+						step: STEPS.SITE_MIGRATION_PREPARE,
+						query: { from: context.from, siteId: '', siteSlug: '', preview: '1' },
+					} );
+					expect( storedMoveIntent() ).toEqual( {
+						flow: 'site-migration',
+						from: context.from,
+						destination: 'preview',
+					} );
+				} );
+
+				it( 'returns to plans with a notice when the preview is refused', () => {
+					const result = runNavigation( {
+						from: STEPS.SITE_MIGRATION_PREPARE,
+						query: { ...context, siteId: '' },
+						dependencies: { action: 'preview-unavailable' },
+					} );
+					expect( result ).toMatchDestination( {
+						step: STEPS.UNIFIED_PLANS,
+						query: { preview: '' },
+					} );
+					expect( errorNotice ).toHaveBeenCalledWith( expect.any( String ), {
+						id: 'site-migration-preview-unavailable',
+						displayOnNextPage: true,
+					} );
 				} );
 
 				it( 'reports a site it can’t load', () => {
@@ -2255,7 +2355,12 @@ describe( 'Site Migration Flow', () => {
 				} );
 				expect( result ).toMatchDestination( {
 					step: STEPS.SITE_MIGRATION_CHECK,
-					query: { siteId: 123, siteSlug: 'example.wordpress.com', importSessionId: '' },
+					query: {
+						siteId: 123,
+						siteSlug: 'example.wordpress.com',
+						importSessionId: '',
+						preview: '',
+					},
 				} );
 			} );
 
@@ -3087,6 +3192,7 @@ describe( 'freshQuery', () => {
 			isWpcom: '',
 			action: '',
 			start: '',
+			preview: '',
 		} );
 	} );
 
@@ -3099,6 +3205,7 @@ describe( 'freshQuery', () => {
 			isWpcom: '',
 			action: '',
 			start: '',
+			preview: '',
 		} );
 	} );
 } );

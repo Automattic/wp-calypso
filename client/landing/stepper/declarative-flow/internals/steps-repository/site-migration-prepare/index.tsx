@@ -5,11 +5,12 @@ import { SITE_MIGRATION_FLOW, Step } from '@automattic/onboarding';
 import { useMutation } from '@tanstack/react-query';
 import { useDispatch } from '@wordpress/data';
 import { useI18n } from '@wordpress/react-i18n';
-import { useEffect, useEffectEvent, useRef } from 'react';
+import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import DocumentHead from 'calypso/components/data/document-head';
 import { consumeMoveIntent } from 'calypso/landing/stepper/declarative-flow/migration/move-intent';
 import { useQuery } from 'calypso/landing/stepper/hooks/use-query';
 import { useSiteQuery } from 'calypso/landing/stepper/hooks/use-site';
+import { createWowFunnelSite } from 'calypso/landing/stepper/utils/wow-funnel-site';
 import { recordSignupComplete, SIGNUP_DOMAIN_ORIGIN } from 'calypso/lib/analytics/signup';
 import wpcom from 'calypso/lib/wp';
 import { getSignupIsNewUserAndClear } from 'calypso/signup/storageUtils';
@@ -19,8 +20,11 @@ import type { Step as StepType } from '../../types';
 
 export type SiteMigrationPrepareSubmits =
 	| { action: 'continue'; siteSlug: string }
-	| { action: 'confirm'; siteId: number; siteSlug: string }
+	| { action: 'confirm'; siteId?: number; siteSlug?: string }
+	| { action: 'preview-unavailable' }
 	| { action: 'site-unavailable' };
+
+type Target = { siteId: number; siteSlug: string; from: string };
 
 const HELP_CENTER_STORE = HelpCenter.register();
 
@@ -29,9 +33,8 @@ const isConflict = ( error: unknown ) => isWpError( error ) && error.statusCode 
 
 /**
  * Sets the migration up on its destination, whichever way the customer got here: a paid site they
- * confirmed, or a return from checkout. Setting up resets a migration, so it takes this tab's move
- * intent first (see `move-intent.ts`). Without one, such as after a reload or from a link, the
- * customer confirms the move again.
+ * confirmed, a return from checkout, or skipping plans for a preview site, which it builds. Setting
+ * up resets a migration, so it takes this tab's move intent first (see `move-intent.ts`).
  */
 const SiteMigrationPrepare: StepType< {
 	submits: SiteMigrationPrepareSubmits;
@@ -44,11 +47,12 @@ const SiteMigrationPrepare: StepType< {
 	const siteSlug = site?.slug;
 	const userId = useSelector( getCurrentUserId );
 	const hasStarted = useRef( false );
+	const [ target, setTarget ] = useState< Target >();
 	const {
 		mutate: configure,
 		error: configureError,
 		variables: lastAttempt,
-	} = useMutation( siteWordPressMigrationConfigureMutation( siteId ) );
+	} = useMutation( siteWordPressMigrationConfigureMutation( target?.siteId ?? 0 ) );
 
 	// Leaving the step is the same whether it's set up, or already running or with our team.
 	const leaveTo = ( slug: string ) => ( {
@@ -59,12 +63,35 @@ const SiteMigrationPrepare: StepType< {
 		},
 	} );
 
-	const start = useEffectEvent( async ( slug: string ) => {
+	const start = useEffectEvent( async ( slug?: string ) => {
 		const intent = consumeMoveIntent( SITE_MIGRATION_FLOW, query );
+		if ( intent?.destination === 'preview' ) {
+			try {
+				// A new preview every time: taking over one this customer already has could replace a
+				// migration that's still running on it.
+				const preview = await createWowFunnelSite( {
+					funnelSlug: 'preview',
+					funnelArgs: { source: 'migration' },
+				} );
+				return setTarget( { ...preview, from: intent.from } );
+			} catch {
+				return navigation.submit?.( { action: 'preview-unavailable' } );
+			}
+		}
+		if ( ! slug ) {
+			// A preview's URL without its intent, such as in a tab a sign-in email opened: confirm
+			// again there, which comes straight back for the preview.
+			if ( query.get( 'preview' ) === '1' ) {
+				return navigation.submit?.( { action: 'confirm' } );
+			}
+			// Otherwise checkout named no site, and the customer shouldn't be asked to commit, and pay,
+			// again.
+			return navigation.submit?.( { action: 'site-unavailable' } );
+		}
 		if ( ! intent ) {
 			return navigation.submit?.( { action: 'confirm', siteId, siteSlug: slug } );
 		}
-		if ( intent.isNewSite ) {
+		if ( intent.destination === 'new' ) {
 			recordSignupComplete(
 				{
 					flow: SITE_MIGRATION_FLOW,
@@ -104,14 +131,17 @@ const SiteMigrationPrepare: StepType< {
 				),
 			] );
 		}
-		configure( { source_url: intent.from }, leaveTo( slug ) );
+		setTarget( { siteId, siteSlug: slug, from: intent.from } );
 	} );
 
 	useEffect( () => {
 		if ( hasStarted.current ) {
 			return;
 		}
-		if ( ! siteId || isError ) {
+		if ( ! siteId ) {
+			hasStarted.current = true;
+			start();
+		} else if ( isError ) {
 			hasStarted.current = true;
 			navigation.submit?.( { action: 'site-unavailable' } );
 		} else if ( siteSlug ) {
@@ -120,7 +150,18 @@ const SiteMigrationPrepare: StepType< {
 		}
 	}, [ siteId, isError, siteSlug, navigation ] );
 
-	if ( configureError && ! isConflict( configureError ) && lastAttempt && siteSlug ) {
+	// Configured once the site is known. `useMutation` rebinds to it in its own, earlier effect, so
+	// this one must stay after it.
+	const configureTarget = useEffectEvent( ( { siteSlug: slug, from }: Target ) =>
+		configure( { source_url: from }, leaveTo( slug ) )
+	);
+	useEffect( () => {
+		if ( target ) {
+			configureTarget( target );
+		}
+	}, [ target ] );
+
+	if ( configureError && ! isConflict( configureError ) && lastAttempt && target ) {
 		return (
 			<>
 				<DocumentHead title={ __( 'We couldn’t prepare your site' ) } />
@@ -134,7 +175,9 @@ const SiteMigrationPrepare: StepType< {
 						/>
 					}
 				>
-					<Step.PrimaryButton onClick={ () => configure( lastAttempt, leaveTo( siteSlug ) ) }>
+					<Step.PrimaryButton
+						onClick={ () => configure( lastAttempt, leaveTo( target.siteSlug ) ) }
+					>
 						{ __( 'Try again' ) }
 					</Step.PrimaryButton>
 					<Step.SecondaryButton onClick={ () => setShowHelpCenter( true ) }>

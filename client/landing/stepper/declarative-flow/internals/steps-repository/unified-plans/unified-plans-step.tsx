@@ -210,6 +210,11 @@ export interface UnifiedPlansStepProps {
 	onSkip?: () => void;
 
 	/**
+	 * The Skip button's text, in place of "Skip".
+	 */
+	skipLabel?: string;
+
+	/**
 	 * Whether this step is being used in a signup flow context.
 	 * Defaults to true to preserve existing behavior.
 	 */
@@ -279,6 +284,7 @@ function UnifiedPlansStep( {
 	isInSignup = true,
 	isStepperUpgradeFlow = false,
 	onSkip,
+	skipLabel,
 	selectedFeature,
 }: UnifiedPlansStepProps ) {
 	const [ isContentReady, setIsContentReady ] = useState( ! useStepContainerV2 );
@@ -802,7 +808,9 @@ function UnifiedPlansStep( {
 													{ translate( 'Need help?' ) }
 												</Step.LinkButton>
 											) }
-											{ onSkip && <Step.SkipButton onClick={ onSkip } /> }
+											{ onSkip && (
+												<Step.SkipButton onClick={ onSkip }>{ skipLabel }</Step.SkipButton>
+											) }
 										</>
 									) : undefined
 								}
@@ -869,6 +877,7 @@ function UnifiedPlansStep( {
 						hideBack={ wrapperProps.hideBack }
 						goBack={ wrapperProps.goBack }
 						onSkip={ onSkip }
+						skipLabelText={ skipLabel }
 					/>
 				) : (
 					<AsyncLoad

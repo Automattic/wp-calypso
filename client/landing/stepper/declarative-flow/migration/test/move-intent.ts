@@ -30,7 +30,7 @@ describe( 'move intent', () => {
 		const url = query( { from: 'https://example.com', siteId: '123' } );
 		expect( consumeMoveIntent( flow, url ) ).toEqual( {
 			from: 'https://example.com',
-			isNewSite: false,
+			destination: 'existing',
 		} );
 		expect( consumeMoveIntent( flow, url ) ).toBeNull();
 	} );
@@ -60,7 +60,7 @@ describe( 'move intent', () => {
 		markMoveIntent( { flow, from: 'https://example.com', destination: 'new' } );
 		expect(
 			consumeMoveIntent( flow, query( { from: 'https://example.com', siteId: '456' } ) )
-		).toEqual( { from: 'https://example.com', isNewSite: true } );
+		).toEqual( { from: 'https://example.com', destination: 'new' } );
 		expect( clearSignupCompleteFlowName ).toHaveBeenCalled();
 		expect( clearSignupDestinationCookie ).toHaveBeenCalled();
 	} );
@@ -76,6 +76,25 @@ describe( 'move intent', () => {
 			expect( clearSignupCompleteFlowName ).not.toHaveBeenCalled();
 		}
 	);
+
+	it( 'matches the source however its URL spells it, and returns the URL’s', () => {
+		markMoveIntent( { flow, from: ' example.com/ ', destination: 123 } );
+		expect(
+			consumeMoveIntent( flow, query( { from: 'https://example.com', siteId: '123' } ) )
+		).toEqual( { from: 'https://example.com', destination: 'existing' } );
+	} );
+
+	it( 'covers a preview to build, only while the URL names no site', () => {
+		markMoveIntent( { flow, from: 'https://example.com', destination: 'preview' } );
+		expect( consumeMoveIntent( flow, query( { from: 'https://example.com' } ) ) ).toEqual( {
+			from: 'https://example.com',
+			destination: 'preview',
+		} );
+		markMoveIntent( { flow, from: 'https://example.com', destination: 'preview' } );
+		expect(
+			consumeMoveIntent( flow, query( { from: 'https://example.com', siteId: '123' } ) )
+		).toBeNull();
+	} );
 
 	it( 'clears this flow’s checkout markers even without an intent', () => {
 		vi.mocked( getSignupCompleteFlowName ).mockReturnValue( flow );
