@@ -58,6 +58,6 @@ Imports go one way, down this list, so areas don't end up depending on each othe
 6. `billing/`
 7. `domains/`, `emails/`
 8. `account/`
-9. `components/`, `hooks/`, `utils/`, `types/`
+9. `components/`, `hooks/`, `utils/`, `types/`, `images/`
 
-`app/` sits outside the list: everything may import its services, and only the shell files that put areas together, such as the sidebars and the omnibar, import areas back. A few imports still go up the list. Don't add more.
+`app/` sits outside the list: everything may import its services, and only the shell files that put areas together, such as the sidebars and the omnibar, import areas back. The `dashboard/import-order` lint rule checks the order between the folders in the list.
