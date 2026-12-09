@@ -182,7 +182,7 @@ Use the `SocialAnalyticsProvider` context, not direct `recordReaderTracksEvent` 
 - Subcomponents pass protocol-agnostic props (`post_uri`, `has_embed`, `embed_type`, `is_repost`, `is_reply`, …) without knowing the prefix.
 - Connection identity (`connection_id`) is added by the provider, not threaded through prop drilling.
 
-All Reader Tracks events use the `calypso_reader_*` prefix per `client/reader/AGENTS.md`. Emit them via the `recordReaderTracksEvent` Redux action — `recordTrack()` from `client/reader/stats` is deprecated.
+All Reader Tracks events use the `calypso_reader_*` prefix. Emit them via the `recordReaderTracksEvent` Redux action — `recordTrack()` from `client/reader/stats` is deprecated.
 
 Tracks events emitted from click-destination surfaces gain a `destination` property so dashboards can split by routing behaviour without renaming the events:
 
