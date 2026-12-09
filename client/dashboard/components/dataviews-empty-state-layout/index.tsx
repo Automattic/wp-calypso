@@ -27,7 +27,7 @@ export function DataViewsEmptyStateLayout( {
 				<DesignSystemEmptyState.Title>{ title }</DesignSystemEmptyState.Title>
 				<DesignSystemEmptyState.Description>{ description }</DesignSystemEmptyState.Description>
 			</DesignSystemEmptyState.Root>
-			{ children }
+			{ !! children && <EmptyState.Content>{ children }</EmptyState.Content> }
 		</EmptyState.Wrapper>
 	);
 }
