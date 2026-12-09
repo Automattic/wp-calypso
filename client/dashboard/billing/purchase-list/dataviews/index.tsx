@@ -39,7 +39,7 @@ import {
 } from '../../purchase-status/components/purchase-expiry-status';
 import { PurchaseProduct } from '../components/purchase-product';
 import type { StoredPaymentMethod, Purchase, Site } from '@automattic/api-core';
-import type { SortDirection, View, Fields } from '@wordpress/dataviews';
+import type { ColumnStyle, SortDirection, View, Fields } from '@wordpress/dataviews';
 import type { ReactNode, ComponentProps, ReactElement } from 'react';
 
 import './style.scss';
@@ -47,6 +47,14 @@ import './style.scss';
 export const WIDE_FIELDS = [ 'status', 'payment-method' ];
 export const DESKTOP_FIELDS = [ 'status' ];
 export const MOBILE_FIELDS: string[] = [];
+
+// Without fixed widths, the table sizes its columns from the longest cell on
+// each page, so they move as you page through the list. The product column
+// takes the rest.
+export const COLUMN_STYLES: Record< string, ColumnStyle > = {
+	status: { width: '30%' },
+	'payment-method': { width: '20%' },
+};
 
 export const DEFAULT_VIEW: View = {
 	type: 'table',
@@ -65,6 +73,7 @@ export const DEFAULT_VIEW: View = {
 	},
 	layout: {
 		density: 'balanced',
+		styles: COLUMN_STYLES,
 	},
 };
 
