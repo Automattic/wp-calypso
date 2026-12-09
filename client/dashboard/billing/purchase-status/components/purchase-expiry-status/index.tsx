@@ -330,7 +330,7 @@ export function PurchaseNextRenewal( {
 	const intent = isUrgentExpiry( status ) ? status.copy.intent : undefined;
 
 	return (
-		<VStack spacing={ 0 }>
+		<VStack spacing={ 0 } className="purchase-next-renewal">
 			{ date && (
 				<Text weight={ 500 } intent={ intent }>
 					{ formatDate( new Date( date ), intlLocale, { dateStyle: 'long' } ) }
