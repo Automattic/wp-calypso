@@ -6,6 +6,7 @@ import userEvent from '@testing-library/user-event';
 import { vi } from 'vitest';
 import { markMoveIntent } from 'calypso/landing/stepper/declarative-flow/migration/move-intent';
 import { useSiteQuery } from 'calypso/landing/stepper/hooks/use-site';
+import { createWowFunnelSite } from 'calypso/landing/stepper/utils/wow-funnel-site';
 import { recordSignupComplete } from 'calypso/lib/analytics/signup';
 import wpcom from 'calypso/lib/wp';
 import {
@@ -17,6 +18,9 @@ import SiteMigrationPrepare from '..';
 import { mockStepProps, renderStep } from '../../test/helpers';
 
 vi.mock( 'calypso/landing/stepper/hooks/use-site', () => ( { useSiteQuery: vi.fn() } ) );
+vi.mock( 'calypso/landing/stepper/utils/wow-funnel-site', () => ( {
+	createWowFunnelSite: vi.fn(),
+} ) );
 vi.mock( 'calypso/lib/wp', () =>
 	( ( m ) => ( { ...m, default: m } ) )( { req: { post: vi.fn().mockResolvedValue( {} ) } } )
 );
@@ -124,12 +128,55 @@ describe( 'SiteMigrationPrepare', () => {
 			'a new site without a return from checkout',
 			() => markMoveIntent( { flow, from, destination: 'new' } ),
 		],
+		[
+			'a preview, for a URL naming a site',
+			() => markMoveIntent( { flow, from, destination: 'preview' } ),
+		],
 	] )( 'asks to confirm the move again with %s', ( _, setUp ) => {
 		setUp();
 		const submit = render();
 		expect( submit ).toHaveBeenCalledWith( { action: 'confirm', ...site } );
 		expect( wpcom.req.post ).not.toHaveBeenCalled();
 		expect( recordSignupComplete ).not.toHaveBeenCalled();
+	} );
+
+	describe( 'skipping plans for a preview', () => {
+		const preview = { siteId: 789, siteSlug: 'preview.wordpress.com' };
+		const renderPreview = () => {
+			markMoveIntent( { flow, from, destination: 'preview' } );
+			vi.mocked( useSiteQuery ).mockReturnValue( {
+				data: undefined,
+				isError: false,
+			} as unknown as ReturnType< typeof useSiteQuery > );
+			return render( `from=${ encodeURIComponent( from ) }&platform=wordpress` );
+		};
+
+		it( 'builds a new preview and sets the migration up on it', async () => {
+			vi.mocked( createWowFunnelSite ).mockResolvedValue( preview );
+			const submit = renderPreview();
+			await waitFor( () =>
+				expect( submit ).toHaveBeenCalledWith( { action: 'continue', siteSlug: preview.siteSlug } )
+			);
+			expect( createWowFunnelSite ).toHaveBeenCalledWith( {
+				funnelSlug: 'preview',
+				funnelArgs: { source: 'migration' },
+				aiLaunchpadEnabled: false,
+			} );
+			expect( wpcom.req.post ).toHaveBeenCalledWith( {
+				...configureRequest,
+				path: `/sites/${ preview.siteId }/wordpress-migration/configure`,
+			} );
+			expect( recordSignupComplete ).not.toHaveBeenCalled();
+		} );
+
+		it( 'goes back to plans when the preview is refused', async () => {
+			vi.mocked( createWowFunnelSite ).mockRejectedValue( new Error( 'limit' ) );
+			const submit = renderPreview();
+			await waitFor( () =>
+				expect( submit ).toHaveBeenCalledWith( { action: 'preview-unavailable' } )
+			);
+			expect( wpcom.req.post ).not.toHaveBeenCalled();
+		} );
 	} );
 
 	it( 'opens the migration page when one is already running or with our team', async () => {
@@ -150,6 +197,28 @@ describe( 'SiteMigrationPrepare', () => {
 		await userEvent.click( screen.getByRole( 'button', { name: 'Try again' } ) );
 		await waitFor( () => expect( submit ).toHaveBeenCalledWith( continued ) );
 		expect( configureCalls() ).toHaveLength( 2 );
+	} );
+
+	it( 'sends a preview’s URL without its intent back to the confirmation', () => {
+		vi.mocked( useSiteQuery ).mockReturnValue( {
+			data: undefined,
+			isError: false,
+		} as unknown as ReturnType< typeof useSiteQuery > );
+		const submit = render( `from=${ encodeURIComponent( from ) }&preview=1` );
+		expect( submit ).toHaveBeenCalledWith( { action: 'confirm' } );
+		expect( createWowFunnelSite ).not.toHaveBeenCalled();
+	} );
+
+	it( 'reports a return from this flow’s checkout that named no site', () => {
+		vi.mocked( getSignupCompleteFlowName ).mockReturnValue( flow );
+		markMoveIntent( { flow, from, destination: 'new' } );
+		vi.mocked( useSiteQuery ).mockReturnValue( {
+			data: undefined,
+			isError: false,
+		} as unknown as ReturnType< typeof useSiteQuery > );
+		const submit = render( `from=${ encodeURIComponent( from ) }&siteId=` );
+		expect( submit ).toHaveBeenCalledWith( { action: 'site-unavailable' } );
+		expect( wpcom.req.post ).not.toHaveBeenCalled();
 	} );
 
 	it.each( [

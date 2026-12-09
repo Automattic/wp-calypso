@@ -1,3 +1,4 @@
+import config from '@automattic/calypso-config';
 import { getUrlParts, isAllowedRedirectUrl } from '@automattic/calypso-url';
 import { Onboard, type SiteDetails } from '@automattic/data-stores';
 import { localizeUrl, useLocale } from '@automattic/i18n-utils';
@@ -38,13 +39,15 @@ import { recordTracksEvent } from 'calypso/lib/analytics/tracks';
 import { triggerGuidesForStep } from 'calypso/lib/guides/trigger-guides-for-step';
 import { ImporterPlatform } from 'calypso/lib/importer/types';
 import { addQueryArgs } from 'calypso/lib/url';
-import { useSelector } from 'calypso/state';
+import { useDispatch as useReduxDispatch, useSelector } from 'calypso/state';
 import {
 	getCurrentUserJetpackVisibleSiteCount,
 	getCurrentUserSiteCount,
 	getCurrentUserVisibleSiteCount,
 	isUserLoggedIn,
 } from 'calypso/state/current-user/selectors';
+import { errorNotice } from 'calypso/state/notices/actions';
+import { getNotices } from 'calypso/state/notices/selectors';
 import { withLocale } from '../../helpers/with-locale';
 import { canUseStaticSiteImport, markImportConfirmed } from '../static-site-import-flow/helpers';
 import * as paths from './paths';
@@ -55,6 +58,12 @@ import type {
 	NavigateV2,
 	SubmitHandler,
 } from 'calypso/landing/stepper/declarative-flow/internals/types';
+
+/** Shown on plans when Skip couldn't build a preview; Skip stays hidden while it is. */
+const PREVIEW_UNAVAILABLE_NOTICE = 'site-migration-preview-unavailable';
+
+/** Skipping plans for a preview site, until its migration page and sign-in are ready for it. */
+const canSkipToPreview = () => config.isEnabled( 'migration/preview-sites' );
 
 const BASE_STEPS = [
 	STEPS.SITE_MIGRATION_IDENTIFY,
@@ -162,6 +171,7 @@ type FlowQuery = {
 	isWpcom: '';
 	action: string;
 	start: string;
+	preview: '';
 };
 
 /**
@@ -176,6 +186,7 @@ export const freshQuery = ( query: Partial< FlowQuery > = {} ): FlowQuery => ( {
 	isWpcom: '',
 	action: '',
 	start: '',
+	preview: '',
 	...query,
 } );
 
@@ -230,6 +241,9 @@ const siteMigration: FlowV2< typeof initialize > = {
 				: visibleSiteCount - ( getCurrentUserJetpackVisibleSiteCount( state ) ?? 0 );
 		} );
 		const isLoggedIn = useSelector( isUserLoggedIn );
+		const isPreviewUnavailable = useSelector( ( state ) =>
+			getNotices( state ).some( ( notice ) => notice.noticeId === PREVIEW_UNAVAILABLE_NOTICE )
+		);
 		const query = useQuery();
 		const flowContext = readFlowContext( query );
 		const checkSourceEligibility = flowContext.isWPcomSource && !! flowContext.sourceHostname;
@@ -281,16 +295,19 @@ const siteMigration: FlowV2< typeof initialize > = {
 					( isLoggedIn && ( pickableSiteCount === null || pickableSiteCount > 0 ) ),
 			},
 			plans: {
-				headerText: __( 'Ready to migrate' ),
-				subHeaderText: hasDestination
-					? __( 'Choose a plan to upgrade your site and continue the migration.' )
-					: __( 'Choose a plan for your new site. Every paid plan includes the migration.' ),
 				isInSignup: ! hasDestination,
 				defaultInterval: 'yearly',
+				skippable: canSkipToPreview() && ! isPreviewUnavailable,
+				// Skipping leaves a free destination as it is and moves the source onto a new preview.
+				skipLabel: site?.plan?.is_free
+					? __( 'Skip for now, migrate into a preview site' )
+					: __( 'Skip for now' ),
 			},
 		};
 	},
 	useStepNavigation( currentStep, navigate: NavigateV2< typeof BASE_STEPS > ) {
+		const { __ } = useI18n();
+		const reduxDispatch = useReduxDispatch();
 		const navigateHistory = useNavigate();
 		const location = useLocation();
 
@@ -344,6 +361,7 @@ const siteMigration: FlowV2< typeof initialize > = {
 						siteSlug: destinationSlug,
 						isWpcom: false,
 						importSessionId: '',
+						preview: '',
 					} ),
 					undefined,
 					currentStep === STEPS.PICK_SITE.slug
@@ -360,6 +378,11 @@ const siteMigration: FlowV2< typeof initialize > = {
 			return navigate(
 				paths.preparePath( { from, siteId: destinationId, siteSlug: destinationSlug } )
 			);
+		};
+		// Setting up builds a new site, which the customer just chose over plans.
+		const migrateIntoPreview = ( from: string ) => {
+			markMoveIntent( { flow: SITE_MIGRATION_FLOW, from, destination: 'preview' } );
+			return navigate( paths.preparePath( { from, siteId: '', siteSlug: '', preview: '1' } ) );
 		};
 		const exitFlow = ( to: string, replace = false ) => {
 			if ( replace ) {
@@ -481,6 +504,7 @@ const siteMigration: FlowV2< typeof initialize > = {
 								host: host ?? '',
 								isWpcom: !! isWpcom,
 								importSessionId: '',
+								preview: '',
 							} )
 						);
 					}
@@ -581,6 +605,9 @@ const siteMigration: FlowV2< typeof initialize > = {
 					if ( hasSite( siteId, siteSlug ) ) {
 						return showWordpressDestination( siteId, siteSlug, from );
 					}
+					if ( canSkipToPreview() && urlQueryParams.get( 'preview' ) === '1' ) {
+						return migrateIntoPreview( from );
+					}
 					return navigate( paths.plansPath( { from } ) );
 				}
 
@@ -614,6 +641,9 @@ const siteMigration: FlowV2< typeof initialize > = {
 					const { from } = flowContext;
 					if ( ! flowContext.isSelfHostedMigration || ! from ) {
 						return navigate( STEPS.SITE_MIGRATION_IDENTIFY.slug );
+					}
+					if ( providedDependencies?.action === 'skip_plan' ) {
+						return migrateIntoPreview( from );
 					}
 					const planCartItem = providedDependencies?.cartItems?.[ 0 ];
 					if ( ! planCartItem ) {
@@ -663,6 +693,18 @@ const siteMigration: FlowV2< typeof initialize > = {
 					const result = providedDependencies as SiteMigrationPrepareSubmits;
 					if ( result.action === 'site-unavailable' ) {
 						return navigate( STEPS.ERROR.slug, { errorReason: 'site_not_created' } );
+					}
+					if ( result.action === 'preview-unavailable' ) {
+						reduxDispatch(
+							errorNotice(
+								__(
+									'We couldn’t create a preview site. Choose a plan to continue your migration.'
+								),
+								{ id: PREVIEW_UNAVAILABLE_NOTICE, displayOnNextPage: true }
+							)
+						);
+						// Back on the confirmation shouldn't try the preview again.
+						return replace( paths.plansPath( { from: flowContext.from || '', preview: '' } ) );
 					}
 					// Without this tab's commitment to the move, ask for it again on the confirmation.
 					if ( result.action === 'confirm' ) {
@@ -805,6 +847,7 @@ const siteMigration: FlowV2< typeof initialize > = {
 							siteSlug,
 							isWpcom: false,
 							importSessionId: '',
+							preview: '',
 						} )
 					);
 				}

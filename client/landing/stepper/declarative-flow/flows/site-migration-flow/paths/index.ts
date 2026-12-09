@@ -72,6 +72,7 @@ export const plansPath = buildPathHelper<
 			from: string;
 			siteId?: number;
 			siteSlug?: string;
+			preview?: '';
 		};
 	},
 	typeof STEPS.UNIFIED_PLANS.slug
@@ -88,13 +89,24 @@ export const siteCheckPath = buildPathHelper<
 			siteSlug?: string;
 			/** An import SSI started for a source and destination; blank once either changes. */
 			importSessionId?: '';
+			/** The customer chose a preview, so confirming builds one; blank once the source or destination changes. */
+			preview?: '';
 		};
 	},
 	typeof STEPS.SITE_MIGRATION_CHECK.slug
 >( STEPS.SITE_MIGRATION_CHECK.slug );
 
 export const preparePath = buildPathHelper<
-	{ queryParams: { from: string; siteId: number; siteSlug: string } },
+	{
+		queryParams: {
+			from: string;
+			/** Blank for a preview, which the step builds. */
+			siteId: number | '';
+			siteSlug: string;
+			/** The customer chose a preview, so confirming again builds one rather than opening plans. */
+			preview?: '1';
+		};
+	},
 	typeof STEPS.SITE_MIGRATION_PREPARE.slug
 >( STEPS.SITE_MIGRATION_PREPARE.slug );
 
