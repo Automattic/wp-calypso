@@ -5,6 +5,7 @@ import page from '@automattic/calypso-router';
 import { type Mock, vi } from 'vitest';
 import { makeLayout, redirectLoggedOut, render as clientRender } from 'calypso/controller';
 import { giftClaim } from 'calypso/gift-claim';
+import { recordSiftScienceUser } from 'calypso/lib/siftscience';
 import { noSite } from 'calypso/my-sites/controller';
 import {
 	checkoutAkismetSiteless,
@@ -155,6 +156,20 @@ describe( 'checkout routes', () => {
 			expect( otherIndex ).toBeGreaterThan( claimIndex );
 		}
 	);
+
+	it( 'registers the gift claim page ahead of Sift', () => {
+		registerCheckoutRoutes();
+
+		const calls = ( page as unknown as Mock ).mock.calls;
+		const claimIndex = calls.findIndex(
+			( [ route ] ) => Array.isArray( route ) && route.includes( '/checkout/gift/claim/*' )
+		);
+		const siftIndex = calls.findIndex( ( [ , handler ] ) => handler === recordSiftScienceUser );
+
+		expect( siftIndex ).toBeGreaterThanOrEqual( 0 );
+		expect( claimIndex ).toBeGreaterThanOrEqual( 0 );
+		expect( claimIndex ).toBeLessThan( siftIndex );
+	} );
 
 	describe( 'siteless renewals by subscription ID', () => {
 		it.each( [

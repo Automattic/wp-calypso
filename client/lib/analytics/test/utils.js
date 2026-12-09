@@ -73,6 +73,10 @@ describe( 'isPiiUrl', () => {
 	} );
 
 	test.each( [
+		'/gift/claim/123/a1B2c3',
+		'/start/account?redirect_to=%2Fgift%2Fclaim%2F123%2Fa1B2c3&ref=gift-claim',
+		'/log-in?redirect_to=%2fgift%2fclaim%2f123%2fa1B2c3',
+		'/log-in?signup_url=%2Fstart%2Faccount%3Fredirect_to%3D%252Fgift%252Fclaim%252F123%252Fa1B2c3',
 		'/checkout/gift/claim/123/a1B2c3',
 		'/start/account?redirect_to=%2Fcheckout%2Fgift%2Fclaim%2F123%2Fa1B2c3&ref=gift-claim',
 		'/log-in?redirect_to=%2fcheckout%2fgift%2fclaim%2f123%2fa1B2c3',

@@ -50,6 +50,15 @@ import {
 } from './controller';
 
 export default function () {
+	// Before every other checkout route: the claim key in the URL must not reach Sift, and
+	// the gift checkout route would read `claim` as a product slug.
+	page(
+		[ '/checkout/gift/claim/:blogId/:key', '/checkout/gift/claim', '/checkout/gift/claim/*' ],
+		giftClaim,
+		makeLayout,
+		clientRender
+	);
+
 	page( '/checkout*', recordSiftScienceUser );
 
 	// Jetpack siteless checkout works logged-out, so do not include redirectLoggedOut or siteSelection.
@@ -305,14 +314,6 @@ export default function () {
 		redirectLoggedOut,
 		noSite,
 		checkoutStudioSiteless,
-		makeLayout,
-		clientRender
-	);
-
-	// Before the gift checkout route, which would read `claim` as a product slug.
-	page(
-		[ '/checkout/gift/claim/:blogId/:key', '/checkout/gift/claim', '/checkout/gift/claim/*' ],
-		giftClaim,
 		makeLayout,
 		clientRender
 	);
