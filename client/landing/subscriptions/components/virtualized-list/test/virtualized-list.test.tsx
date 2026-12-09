@@ -11,16 +11,10 @@ const items = Array.from( { length: 100 }, ( _, index ) => `Row ${ index }` );
 describe( 'VirtualizedList', () => {
 	beforeEach( () => {
 		vi.spyOn( window, 'scrollTo' ).mockImplementation( () => {} );
-		// jsdom lays nothing out; give the page's root the window's height, as a browser does.
-		Object.defineProperty( document.documentElement, 'clientHeight', {
-			configurable: true,
-			value: window.innerHeight,
-		} );
 	} );
 
 	afterEach( () => {
 		vi.restoreAllMocks();
-		delete ( document.documentElement as { clientHeight?: number } ).clientHeight;
 		Object.defineProperty( window, 'scrollY', { configurable: true, value: 0 } );
 	} );
 
