@@ -4,6 +4,7 @@ const { writeFile } = require( 'fs' ).promises;
 const path = require( 'path' );
 const languages = require( '@automattic/languages' );
 const parse = require( 'gettext-parser' ).po.parse;
+const { pick, INDEX_FILENAME } = require( '../client/server/middleware/translation-chunks' );
 
 const LANGUAGES_BASE_URL = 'https://widgets.wp.com/languages/calypso';
 const LANGUAGES_REVISIONS_FILENAME = 'lang-revisions.json';
@@ -18,23 +19,6 @@ const DECIMAL_POINT_KEY = 'number_format_decimals';
 const DECIMAL_POINT_TRANSLATION = 'number_format_decimal_point';
 const THOUSANDS_SEPARATOR_KEY = 'number_format_thousands_sep';
 const THOUSANDS_SEPARATOR_TRANSLATION = 'number_format_thousands_sep';
-
-// Prototype-related keys a translated string must never introduce as data:
-// assigning `__proto__` would mutate the prototype rather than add a key, so all
-// three are skipped defensively.
-const PICK_BLOCKED_KEYS = new Set( [ '__proto__', 'constructor', 'prototype' ] );
-
-// Selects the given keys from `object` that are present, excluding the
-// prototype-related keys above.
-function pick( object, keys ) {
-	const result = {};
-	for ( const key of keys ) {
-		if ( ! PICK_BLOCKED_KEYS.has( key ) && Object.hasOwn( object, key ) ) {
-			result[ key ] = object[ key ];
-		}
-	}
-	return result;
-}
 
 // Create languages directory
 function createLanguagesDir() {
@@ -241,27 +225,21 @@ function buildLanguageChunks( downloadedLanguages, languageRevisions ) {
 				ext: '.js',
 			} );
 			fs.writeFileSync( manifestFilepathJs, manifestJsData );
-
-			// Write language translation chunks
-			Object.entries( languageChunks ).forEach( ( [ chunkFilename, chunkTranslations ] ) => {
-				const chunkId = path.basename( chunkFilename, path.extname( chunkFilename ) );
-				const chunkJsonData = JSON.stringify( chunkTranslations );
-				const chunkJsData = `var i18nTranslationChunks = i18nTranslationChunks || {}; i18nTranslationChunks[${ JSON.stringify(
-					chunkId
-				) }] = ${ chunkJsonData }`;
-
-				const chunkFilenameJson = chunkId + '.json';
-				const chunkFilepathJson = path.join( OUTPUT_PATH, `${ langSlug }-${ chunkFilenameJson }` );
-				fs.writeFileSync( chunkFilepathJson, chunkJsonData );
-
-				const chunkFilepathJs = path.format( {
-					...path.parse( chunkFilepathJson ),
-					base: null,
-					ext: '.js',
-				} );
-				fs.writeFileSync( chunkFilepathJs, chunkJsData );
-			} );
 		} );
+
+		// The server builds each `<locale>-<chunk>` file from this index and the locale file.
+		fs.writeFileSync(
+			path.join( OUTPUT_PATH, INDEX_FILENAME ),
+			JSON.stringify( {
+				locales: successfullyDownloadedLanguages.map( ( { langSlug } ) => langSlug ),
+				chunks: Object.fromEntries(
+					Object.entries( chunks ).map( ( [ chunkFilename, stringIds ] ) => [
+						path.basename( chunkFilename, path.extname( chunkFilename ) ),
+						stringIds,
+					] )
+				),
+			} )
+		);
 
 		console.log( 'Updating language revisions...' );
 

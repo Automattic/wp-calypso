@@ -40,10 +40,12 @@ To ensure you have the required files, you need to build or run a development en
 
 1. Downloads language revisions from - <https://widgets.wp.com/languages/calypso/lang-revisions.json>. It's used later for cache busting purposes.
 2. Download language translations for all supported languages from <https://widgets.wp.com/languages/calypso/>.
-3. Use source code references from `public/calypso-strings.pot` together with `public/chunks-map.json` to map the original strings that are included in a chunk. Then use original strings map to build translation chunks for each downloaded language.
+3. Use source code references from `public/calypso-strings.pot` together with `public/chunks-map.json` to map the original strings that are included in a chunk. The map is saved as `public/languages/translation-chunks-index.json`.
 4. For each downloaded language, build a language manifest file that includes the locale data and a set of all translated chunks.
 
-Translation chunks and language manifest files are built as JSON, intended to be used when fetching in runtime, and JS, when loaded as script tag on the page.
+Language manifest files are built as JSON, intended to be used when fetching in runtime, and JS, when loaded as script tag on the page.
+
+Translation chunk files aren't written at build time. The server builds each `/calypso/languages/{localeSlug}-{chunk}.json` or `.js` on request from the strings index and the downloaded language file (`client/server/middleware/translation-chunks.js`), in the same two formats.
 
 ## Using translation chunks
 

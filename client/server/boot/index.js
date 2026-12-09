@@ -13,6 +13,7 @@ import geoipHeaderMiddleware from '../middleware/geoip-header.ts';
 import migrationAuthorization, {
 	migrationAuthorizationPath,
 } from '../middleware/migration-authorization';
+import { translationChunks } from '../middleware/translation-chunks';
 
 /**
  * Returns the server HTTP request handler "app".
@@ -108,7 +109,9 @@ export default function setup() {
 	app.use( pwa() );
 
 	// attach the static file server to serve the `public` dir
-	app.use( '/calypso', express.static( path.resolve( __dirname, '..', '..', '..', 'public' ) ) );
+	const publicDir = path.resolve( __dirname, '..', '..', '..', 'public' );
+	app.use( '/calypso/languages', translationChunks( path.join( publicDir, 'languages' ) ) );
+	app.use( '/calypso', express.static( publicDir ) );
 
 	// loaded when we detect stats blockers - see lib/analytics/index.js
 	app.get( '/nostats.js', function ( request, response ) {
