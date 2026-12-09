@@ -37,7 +37,10 @@ function pick( object, keys ) {
 }
 
 // Create languages directory
+// Starts from an empty directory, so a chunk script left by an older build can't shadow the one
+// the server builds from the chunk's JSON file.
 function createLanguagesDir() {
+	fs.rmSync( OUTPUT_PATH, { recursive: true, force: true } );
 	return fs.mkdirSync( OUTPUT_PATH, { recursive: true } );
 }
 

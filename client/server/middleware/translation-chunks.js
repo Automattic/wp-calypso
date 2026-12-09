@@ -1,11 +1,9 @@
 import { readFile } from 'fs/promises';
 import path from 'path';
-import languages from '@automattic/languages';
+import { getLanguageSlugs } from '@automattic/i18n-utils';
 
 // Longest first, so `pt-br-<chunk>` is read as locale `pt-br`, not `pt`.
-const LOCALE_SLUGS = languages
-	.map( ( { langSlug } ) => langSlug )
-	.sort( ( a, b ) => b.length - a.length );
+const LOCALE_SLUGS = getLanguageSlugs().sort( ( a, b ) => b.length - a.length );
 
 /**
  * Serves `<locale>-<chunk>.js`, the script form of a translation chunk the page loads with a
