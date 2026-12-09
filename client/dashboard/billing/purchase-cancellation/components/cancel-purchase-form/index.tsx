@@ -426,15 +426,17 @@ function StepButtons( {
 				>
 					{ __( 'Complete removal' ) }
 				</Button>
-				<Button
-					isDestructive
-					variant="tertiary"
-					isBusy={ isCancelling }
-					disabled={ isCancelling }
-					onClick={ onSubmit }
-				>
-					{ __( 'Skip and remove' ) }
-				</Button>
+				{ surveyStep !== ATOMIC_REVERT_STEP && (
+					<Button
+						isDestructive
+						variant="tertiary"
+						isBusy={ isCancelling }
+						disabled={ isCancelling }
+						onClick={ onSubmit }
+					>
+						{ __( 'Skip and remove' ) }
+					</Button>
+				) }
 			</ButtonStack>
 		);
 	}
