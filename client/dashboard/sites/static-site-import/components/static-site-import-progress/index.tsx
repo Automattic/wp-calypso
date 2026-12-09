@@ -12,17 +12,17 @@ import {
 } from '@wordpress/components';
 import { __, sprintf } from '@wordpress/i18n';
 import { createPortal } from 'react-dom';
-import { Text } from '../../components/text';
-import type { StaticSiteImportSearch } from './types';
+import { Text } from '../../../../components/text';
+import type { StaticSiteImportSearch } from '../../types';
 import type { StaticSiteImport } from '@automattic/api-queries';
 
-import './fullscreen-progress.scss';
+import './style.scss';
 
 /**
  * Covers the whole window while the site is being moved, as the signup step that started the move
  * does, so leaving signup for the site's Overview keeps the same screen.
  */
-export function StaticSiteImportFullscreenProgress( {
+export function StaticSiteImportProgress( {
 	siteImport,
 	isPreview,
 }: {
