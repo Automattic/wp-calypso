@@ -2,16 +2,16 @@ import { sitesQuery } from '@automattic/api-queries';
 import { useQuery } from '@tanstack/react-query';
 import { __ } from '@wordpress/i18n';
 import { useState } from 'react';
-import { useAnalytics } from '../../app/analytics';
-import { useAuth } from '../../app/auth';
-import useBuildCurrentRouteLink from '../../app/hooks/use-build-current-route-link';
-import SiteIcon from '../../components/site-icon';
-import Switcher from '../../components/switcher';
-import { getSiteDisplayName } from '../../utils/site-name';
-import { canManageSite } from '../../utils/site-permissions';
-import { getSiteDisplayUrl } from '../../utils/site-url';
+import { useAnalytics } from '../../../app/analytics';
+import { useAuth } from '../../../app/auth';
+import useBuildCurrentRouteLink from '../../../app/hooks/use-build-current-route-link';
+import SiteIcon from '../../../components/site-icon';
+import Switcher from '../../../components/switcher';
+import { getSiteDisplayName } from '../../../utils/site-name';
+import { canManageSite } from '../../../utils/site-permissions';
+import { getSiteDisplayUrl } from '../../../utils/site-url';
 import type { SiteSwitcherProps } from './types';
-import type { SwitcherProps } from '../../components/switcher';
+import type { SwitcherProps } from '../../../components/switcher';
 import type { Site } from '@automattic/api-core';
 
 const searchableFields = [

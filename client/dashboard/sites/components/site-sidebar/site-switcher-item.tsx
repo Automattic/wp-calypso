@@ -7,12 +7,12 @@ import { __ } from '@wordpress/i18n';
 import { chevronUpDown } from '@wordpress/icons';
 import { Link } from '@wordpress/ui';
 import { Suspense, lazy } from 'react';
-import { useAnalytics } from '../../app/analytics';
-import { SidebarMenuSwitcherItem } from '../../components/sidebar';
-import SiteIcon from '../../components/site-icon';
-import { Text } from '../../components/text';
-import { getSiteDisplayName } from '../../utils/site-name';
-import { getSiteDisplayUrl } from '../../utils/site-url';
+import { useAnalytics } from '../../../app/analytics';
+import { SidebarMenuSwitcherItem } from '../../../components/sidebar';
+import SiteIcon from '../../../components/site-icon';
+import { Text } from '../../../components/text';
+import { getSiteDisplayName } from '../../../utils/site-name';
+import { getSiteDisplayUrl } from '../../../utils/site-url';
 import type { Site } from '@automattic/api-core';
 
 const SiteSwitcher = lazy( () => import( '../site-switcher' ) );

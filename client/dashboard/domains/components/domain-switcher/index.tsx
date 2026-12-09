@@ -4,9 +4,9 @@ import { useQuery } from '@tanstack/react-query';
 import { Icon } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
 import { globe } from '@wordpress/icons';
-import useBuildCurrentRouteLink from '../../app/hooks/use-build-current-route-link';
-import Switcher from '../../components/switcher';
-import type { SwitcherProps } from '../../components/switcher';
+import useBuildCurrentRouteLink from '../../../app/hooks/use-build-current-route-link';
+import Switcher from '../../../components/switcher';
+import type { SwitcherProps } from '../../../components/switcher';
 import type { Domain, DomainSummary } from '@automattic/api-core';
 
 import './style.scss';

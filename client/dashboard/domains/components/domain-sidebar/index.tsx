@@ -5,18 +5,18 @@ import { __experimentalVStack as VStack } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
 import { category, envelope } from '@wordpress/icons';
 import { useEffect } from 'react';
-import { useAppContext } from '../../app/context';
-import { domainRoute } from '../../app/router/domains';
-import { emailsRoute } from '../../app/router/emails';
+import { useAppContext } from '../../../app/context';
+import { domainRoute } from '../../../app/router/domains';
+import { emailsRoute } from '../../../app/router/emails';
 import {
 	getSnackbarBackButtonNavigateOptions,
 	type SnackbarBackTo,
-} from '../../app/snackbar-back-button';
+} from '../../../app/snackbar-back-button';
 import {
 	getTransientQueryParamsAtPathname,
 	setTransientQueryParamsAtPathname,
-} from '../../app/transient-query-params';
-import { SidebarBackButton, SidebarMenu, SidebarMenuItem } from '../../components/sidebar';
+} from '../../../app/transient-query-params';
+import { SidebarBackButton, SidebarMenu, SidebarMenuItem } from '../../../components/sidebar';
 import DomainSwitcherItem from './domain-switcher-item';
 
 export default function DomainSidebar() {
