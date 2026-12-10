@@ -423,6 +423,9 @@ export function parseYmdLocal( value: string ): Date | null {
  * Format a date as a site calendar day (YYYY-MM-DD).
  */
 export function formatYmd( date: Date, timezoneString?: string, gmtOffset?: number ) {
+	if ( isNaN( date.getTime() ) ) {
+		return '';
+	}
 	const timeZone = timezoneString && getSiteTimeZone( timezoneString );
 	if ( timeZone ) {
 		const parts = new Intl.DateTimeFormat( 'en-US', {

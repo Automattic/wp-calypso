@@ -43,6 +43,10 @@ describe( 'datetime utils (site-time)', () => {
 			expect( formatYmd( date, tz ) ).toBe( dateI18n( 'Y-m-d', date, tz ) );
 		} );
 
+		test( 'returns an empty string for an invalid date', () => {
+			expect( formatYmd( new Date( '' ), 'Europe/Paris' ) ).toBe( '' );
+		} );
+
 		test( 'falls back to gmtOffset when the time zone is unknown', () => {
 			const date = new Date( '2025-09-22T23:30:00Z' );
 			expect( formatYmd( date, 'Not/AZone', 14 ) ).toBe( '2025-09-23' );
