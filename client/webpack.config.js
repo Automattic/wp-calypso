@@ -167,8 +167,8 @@ if ( ! process.env.BROWSERSLIST_ENV ) {
 	process.env.BROWSERSLIST_ENV = browserslistEnv;
 }
 
-let outputFilename = '[name].[contenthash].min.js';
-let outputChunkFilename = '[name].[contenthash].min.js';
+let outputFilename = '[name].[contenthash:12].min.js';
+let outputChunkFilename = '[name].[contenthash:12].min.js';
 
 // we should not use chunkhash in development: https://github.com/webpack/webpack-dev-server/issues/377#issuecomment-241258405
 // also we don't minify so dont name them .min.js
@@ -177,9 +177,12 @@ if ( isDevelopment ) {
 	outputChunkFilename = '[name].js';
 }
 
-const cssFilename = cssNameFromFilename( outputFilename ).replace( '[contenthash]', '[chunkhash]' );
+const cssFilename = cssNameFromFilename( outputFilename ).replace(
+	/\[contenthash:12\]/,
+	'[chunkhash]'
+);
 const cssChunkFilename = cssNameFromFilename( outputChunkFilename ).replace(
-	'[contenthash]',
+	/\[contenthash:12\]/,
 	'[chunkhash]'
 );
 
