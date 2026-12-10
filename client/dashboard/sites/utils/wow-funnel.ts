@@ -1,6 +1,5 @@
 import { addQueryArgs } from '@wordpress/url';
 import { dashboardLink, redirectToDashboardLink, wpcomLink } from '../../utils/link';
-import { isWordPressMigration } from '../../utils/site-status';
 import type { Site, WowFunnelPendingSite } from '@automattic/api-core';
 
 /**
@@ -47,6 +46,31 @@ export function getPreviewLaunchUrl( site: Site ): string {
 }
 
 /**
+ * Where the owner of a preview site buys it from the dashboard: the `launch_url` WordPress.com gives
+ * it, which picks the flow from how the preview was built, or else the launch flow. WordPress.com
+ * builds that URL for production, so it is opened on this environment's WordPress.com, and a flow that
+ * lands somewhere once the plan is paid (the plan upgrade flow) comes back to this dashboard, to the
+ * page it left from on Back.
+ * @param site      The preview.
+ * @param launchUrl The preview's `launch_url`, if the server gave one.
+ * @returns The URL to send the owner to.
+ */
+export function getPreviewBuyUrl( site: Site, launchUrl?: string ): string {
+	if ( ! launchUrl ) {
+		return getPreviewLaunchUrl( site );
+	}
+
+	const { pathname, searchParams } = new URL( launchUrl );
+	const query = Object.fromEntries( searchParams );
+	if ( query.redirect_to ) {
+		query.redirect_to = dashboardLink( new URL( query.redirect_to ).pathname );
+		query.back_to = redirectToDashboardLink();
+	}
+
+	return addQueryArgs( wpcomLink( pathname ), query );
+}
+
+/**
  * Where the owner of a preview site buys it: the plan upgrade flow, offering only the paid plans
  * that keep it, and coming back here when they leave.
  * @param site The preview.
@@ -60,16 +84,6 @@ export function getPreviewPlansUrl( site: Site ): string {
 		back_to: redirectToDashboardLink(),
 		redirect_to: dashboardLink( `/sites/${ site.slug }` ),
 	} );
-}
-
-/**
- * Where the owner of a preview site buys it from the dashboard. A migrated site typically keeps
- * the domain it came with, so it skips the launch flow's domain step and goes straight to plans.
- * @param site The preview.
- * @returns The URL to send the owner to.
- */
-export function getPreviewBuyUrl( site: Site ): string {
-	return isWordPressMigration( site ) ? getPreviewPlansUrl( site ) : getPreviewLaunchUrl( site );
 }
 
 /**

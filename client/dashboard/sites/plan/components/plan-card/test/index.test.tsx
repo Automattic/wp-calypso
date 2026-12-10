@@ -8,6 +8,7 @@ import nock from 'nock';
 import { vi } from 'vitest';
 import { APP_CONTEXT_DEFAULT_CONFIG } from '../../../../../app/context';
 import { render } from '../../../../../test-utils';
+import { dashboardLink, wpcomLink } from '../../../../../utils/link';
 import PlanCard from '../index';
 import type { AppConfig } from '../../../../../app/context';
 import type { Site } from '@automattic/api-core';
@@ -17,7 +18,6 @@ const site = {
 	slug: 'example.com',
 	is_wpcom_atomic: true,
 	plan: { product_slug: 'business-bundle', product_name_short: 'Business' },
-	site_migration: {},
 } as unknown as Site;
 
 function mockMediaStorage() {
@@ -102,12 +102,11 @@ describe( '<PlanCard>', () => {
 		);
 	} );
 
-	test( 'sends a migrated preview straight to plans, without the Free and Enterprise plans', async () => {
+	test( 'links a preview to where WordPress.com says to buy it', async () => {
 		const preview = {
 			...site,
 			slug: 'test.wpcomstaging.com',
 			plan: { is_free: true },
-			site_migration: { type: 'wordpress' },
 		} as Site;
 		nock( 'https://public-api.wordpress.com' )
 			.get( '/wpcom/v2/wow-funnel/pending' )
@@ -118,6 +117,8 @@ describe( '<PlanCard>', () => {
 						blog_id: preview.ID,
 						site_slug: preview.slug,
 						expires_at: Date.UTC( 2026, 11, 16, 12 ) / 1000,
+						launch_url:
+							'https://wordpress.com/setup/plan-upgrade/plans?siteSlug=test.wpcomstaging.com&hide_free_plan=1&hide_enterprise_plan=1&redirect_to=https%3A%2F%2Fmy.wordpress.com%2Fsites%2Ftest.wpcomstaging.com',
 					},
 				],
 			} );
@@ -126,12 +127,18 @@ describe( '<PlanCard>', () => {
 		render( <PlanCard site={ preview } /> );
 
 		await screen.findByText( /deleted on December 16, 2026/ );
-		expect( screen.getByRole( 'link', { name: /Preview/ } ) ).toHaveAttribute(
-			'href',
-			expect.stringMatching(
-				/\/setup\/plan-upgrade\/plans\?siteSlug=test\.wpcomstaging\.com&hide_free_plan=1&hide_enterprise_plan=1/
-			)
+		const link = new URL(
+			screen.getByRole( 'link', { name: /Preview/ } ).getAttribute( 'href' ) ?? ''
 		);
+		// Opened, and landing, on this environment rather than on production.
+		expect( link.origin + link.pathname ).toBe( wpcomLink( '/setup/plan-upgrade/plans' ) );
+		expect( Object.fromEntries( link.searchParams ) ).toEqual( {
+			siteSlug: 'test.wpcomstaging.com',
+			hide_free_plan: '1',
+			hide_enterprise_plan: '1',
+			redirect_to: dashboardLink( '/sites/test.wpcomstaging.com' ),
+			back_to: expect.any( String ),
+		} );
 	} );
 
 	test( 'shows the storage as unavailable when the user cannot read media storage', async () => {
