@@ -1,4 +1,6 @@
 export const DEFAULT_PAGE_SIZE = 20;
+// Fills every row of the plugin grid, which shows one, two or three columns.
+export const PAGINATED_PAGE_SIZE = 24;
 export const DEFAULT_CATEGORY = 'all';
 
 export const SITE_SEARCH_CACHE_KEY = 'wpcom-site-search-wporg-plugins';

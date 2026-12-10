@@ -26,10 +26,10 @@ test( 'renders crawlable links and preserves locale, search, other parameters an
 } );
 
 test( 'omits Previous on page 1 and Next on the last reachable page', () => {
-	const { rerender } = render( <PluginsPagination { ...props } page={ 1 } pages={ 11 } /> );
+	const { rerender } = render( <PluginsPagination { ...props } page={ 1 } pages={ 9 } /> );
 	expect( screen.queryByRole( 'link', { name: 'Previous' } ) ).toBeNull();
-	rerender( <PluginsPagination { ...props } page={ 11 } pages={ 11 } /> );
-	expect( screen.getByText( 'Page 11 of 11' ) ).toBeVisible();
+	rerender( <PluginsPagination { ...props } page={ 9 } pages={ 9 } /> );
+	expect( screen.getByText( 'Page 9 of 9' ) ).toBeVisible();
 	expect( screen.queryByRole( 'link', { name: 'Next' } ) ).toBeNull();
 	expect( screen.getByRole( 'link', { name: 'Previous' } ) ).toHaveAttribute( 'rel', 'prev' );
 } );
