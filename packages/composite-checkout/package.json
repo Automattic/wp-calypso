@@ -20,7 +20,7 @@
 		"build": "tsc --build ./tsconfig.json ./tsconfig-cjs.json",
 		"prepack": "yarn run clean && yarn run build",
 		"watch": "tsc --build ./tsconfig.json --watch",
-		"storybook:start": "storybook dev -p 26835"
+		"storybook:start": "storybook dev -p 26835 --open"
 	},
 	"files": [
 		"dist",
@@ -45,10 +45,10 @@
 	"homepage": "https://github.com/Automattic/wp-calypso/tree/HEAD/packages/composite-checkout#readme",
 	"dependencies": {
 		"@automattic/color-studio": "^4.1.0",
-		"@emotion/react": "^11.11.1",
-		"@emotion/styled": "^11.11.0",
-		"@wordpress/i18n": "^7.2.0",
-		"@wordpress/react-i18n": "^5.2.0",
+		"@emotion/react": "^11.14.0",
+		"@emotion/styled": "^11.14.1",
+		"@wordpress/i18n": "catalog:",
+		"@wordpress/react-i18n": "catalog:",
 		"debug": "^4.4.3",
 		"prop-types": "^15.8.1"
 	},
@@ -58,14 +58,15 @@
 		"@testing-library/dom": "^10.4.2",
 		"@testing-library/jest-dom": "^8.0.0",
 		"@testing-library/react": "^16.3.3",
-		"@testing-library/user-event": "^14.6.13",
+		"@testing-library/user-event": "^14.6.14",
 		"@types/prop-types": "^15.7.15",
-		"@types/react": "^19.3.0",
+		"@types/react": "^19.3.3",
+		"@typescript/native": "npm:typescript@^7.0.2",
 		"jsdom": "^20.0.3",
 		"react": "^18.3.1",
 		"react-dom": "^18.3.1",
-		"storybook": "^10.6.9",
-		"typescript": "^6.0.3",
+		"storybook": "^11.0.2",
+		"typescript": "npm:@typescript/typescript6@^6.0.2",
 		"vite": "^8.3.8",
 		"vitest": "^5.1.2"
 	},

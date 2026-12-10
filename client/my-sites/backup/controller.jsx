@@ -17,6 +17,8 @@ import { setFilter } from 'calypso/state/activity-log/actions';
 import { getCurrentUserLocale } from 'calypso/state/current-user/selectors';
 import { errorNotice, successNotice } from 'calypso/state/notices/actions';
 import getRewindState from 'calypso/state/selectors/get-rewind-state';
+import isSiteAutomatedTransfer from 'calypso/state/selectors/is-site-automated-transfer';
+import getSiteAdminUrl from 'calypso/state/sites/selectors/get-site-admin-url';
 import isJetpackSiteMultiSite from 'calypso/state/sites/selectors/is-jetpack-site-multi-site';
 import getSelectedSiteId from 'calypso/state/ui/selectors/get-selected-site-id';
 import BackupContentsPage from './backup-contents-page';
@@ -68,10 +70,18 @@ export function showUpsellIfNoBackup( context, next ) {
 export function showJetpackIsDisconnected( context, next ) {
 	debug( 'controller: showJetpackIsDisconnected', context.params );
 
+	// Capture the admin URL now: once Jetpack is disconnected, a later sites fetch can drop the
+	// Atomic site from state while it stays selected.
+	const state = context.store.getState();
+	const siteId = getSelectedSiteId( state );
+	const jetpackAdminUrl = isSiteAutomatedTransfer( state, siteId )
+		? getSiteAdminUrl( state, siteId, 'admin.php?page=jetpack' )
+		: null;
+
 	const JetpackConnectionFailed = isJetpackCloud() ? (
 		<BackupUpsell reason="no_connected_jetpack" />
 	) : (
-		<WPCOMBackupUpsell reason="no_connected_jetpack" />
+		<WPCOMBackupUpsell reason="no_connected_jetpack" jetpackAdminUrl={ jetpackAdminUrl } />
 	);
 	context.primary = (
 		<IsJetpackDisconnectedSwitch

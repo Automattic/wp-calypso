@@ -719,6 +719,14 @@ describe( 'NamePulseResults', () => {
 		expect( screen.queryByRole( 'button', { name: /^Skip purchase/ } ) ).not.toBeInTheDocument();
 	} );
 
+	it( 'has no skip card for a search with an ending, as on the classic page', async () => {
+		render( <NamePulseTestSearch query="icecream.com" skippable /> );
+
+		await findExactMatchCard();
+
+		expect( screen.queryByRole( 'button', { name: /^Skip purchase/ } ) ).not.toBeInTheDocument();
+	} );
+
 	it( 'offers to skip with the free subdomain, between the BeforeResults slot and the results', async () => {
 		const user = userEvent.setup();
 		const onSkip = vi.fn();
@@ -786,9 +794,19 @@ describe( 'NamePulseResults', () => {
 
 			return buildFreeSuggestion( { domain_name: `${ freeSuggestionQuery }.wordpress.com` } );
 		};
+		// Only the skip card is under test: holding the results back keeps each keystroke
+		// from rendering and checking a full page of names.
+		const tldsResponse = () => new Promise< string[] >( () => {} );
+		const suggestions = () => new Promise< NamePulseSuggestionsResponse >( () => {} );
 
 		const { rerender } = render(
-			<NamePulseTestSearch query="icecream" skippable freeSuggestion={ freeSuggestion } />
+			<NamePulseTestSearch
+				query="icecream"
+				skippable
+				freeSuggestion={ freeSuggestion }
+				tldsResponse={ tldsResponse }
+				suggestions={ suggestions }
+			/>
 		);
 
 		await screen.findByRole( 'button', {
@@ -796,10 +814,22 @@ describe( 'NamePulseResults', () => {
 		} );
 
 		rerender(
-			<NamePulseTestSearch query="icecreams" skippable freeSuggestion={ freeSuggestion } />
+			<NamePulseTestSearch
+				query="icecreams"
+				skippable
+				freeSuggestion={ freeSuggestion }
+				tldsResponse={ tldsResponse }
+				suggestions={ suggestions }
+			/>
 		);
 		rerender(
-			<NamePulseTestSearch query="icecreamshop" skippable freeSuggestion={ freeSuggestion } />
+			<NamePulseTestSearch
+				query="icecreamshop"
+				skippable
+				freeSuggestion={ freeSuggestion }
+				tldsResponse={ tldsResponse }
+				suggestions={ suggestions }
+			/>
 		);
 
 		expect(
@@ -1129,6 +1159,75 @@ describe( 'NamePulseResults', () => {
 		expect( card.getByText( /For first year\./ ) ).toHaveTextContent(
 			'For first year. $33/year renewal.'
 		);
+	} );
+
+	it( 'offers support in a dialog when the exact-match card of a premium domain over the price limit is added', async () => {
+		const onAddItem = vi.fn();
+		render(
+			<NamePulseTestSearch
+				query="icecream.co"
+				cart={ buildCart( { onAddItem } ) }
+				domainAvailability={ async ( domainName ) =>
+					buildAvailability( {
+						domain_name: domainName,
+						tld: 'co',
+						status: DomainAvailabilityStatus.AVAILABLE_PREMIUM,
+						is_supported_premium_domain: true,
+						is_price_limit_exceeded: true,
+						cost: '$3,500.00',
+						currency_code: 'USD',
+					} )
+				}
+			/>
+		);
+
+		const card = within( await findExactMatchCard() );
+
+		expect( card.queryByText( 'Premium' ) ).not.toBeInTheDocument();
+		expect( card.queryByText( "It's available!" ) ).not.toBeInTheDocument();
+		expect(
+			screen.getByText(
+				"This premium domain is currently not available at WordPress.com. Please contact support if you're interested in this domain."
+			)
+		).toBeInTheDocument();
+		expect( screen.queryByText( 'icecream.co is available.' ) ).not.toBeInTheDocument();
+
+		await userEvent.click( card.getByRole( 'button', { name: 'Add to cart' } ) );
+
+		const dialog = await screen.findByRole( 'dialog', { name: 'icecream.co' } );
+		expect( within( dialog ).getByRole( 'link', { name: 'Contact support' } ) ).toHaveAttribute(
+			'href',
+			'https://wordpress.com/help/contact'
+		);
+		expect( onAddItem ).not.toHaveBeenCalled();
+	} );
+
+	it( 'opens support in place from the exact-match card when the page provides it', async () => {
+		const onContactSupportClick = vi.fn();
+		render(
+			<NamePulseTestSearch
+				query="icecream.co"
+				events={ { onContactSupportClick } }
+				domainAvailability={ async ( domainName ) =>
+					buildAvailability( {
+						domain_name: domainName,
+						tld: 'co',
+						status: DomainAvailabilityStatus.AVAILABLE_PREMIUM,
+						is_supported_premium_domain: true,
+						is_price_limit_exceeded: true,
+						cost: '$3,500.00',
+						currency_code: 'USD',
+					} )
+				}
+			/>
+		);
+
+		const card = within( await findExactMatchCard() );
+		await userEvent.click( card.getByRole( 'button', { name: 'Add to cart' } ) );
+		const dialog = await screen.findByRole( 'dialog', { name: 'icecream.co' } );
+		await userEvent.click( within( dialog ).getByRole( 'button', { name: 'Contact support' } ) );
+
+		expect( onContactSupportClick ).toHaveBeenCalledWith( 'icecream.co' );
 	} );
 
 	it( 'offers to continue from a row in the cart when the flow asks for it', async () => {

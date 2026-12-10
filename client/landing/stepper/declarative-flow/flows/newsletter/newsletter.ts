@@ -10,6 +10,7 @@ import { skipLaunchpad } from 'calypso/landing/stepper/utils/skip-launchpad';
 import { getLaunchpadDestination } from 'calypso/lib/ai-launchpad';
 import { SIGNUP_DOMAIN_ORIGIN } from 'calypso/lib/analytics/signup';
 import { triggerGuidesForStep } from 'calypso/lib/guides/trigger-guides-for-step';
+import { getLaunchDashboardUrl } from 'calypso/lib/site-launch/dashboard-url';
 import {
 	clearSignupDestinationCookie,
 	getSignupCompleteFlowName,
@@ -22,6 +23,7 @@ import { useSiteIdParam } from '../../../hooks/use-site-id-param';
 import { useSiteSlug } from '../../../hooks/use-site-slug';
 import { ONBOARD_STORE, SITE_STORE } from '../../../stores';
 import { stepsWithRequiredLogin } from '../../../utils/steps-with-required-login';
+import { getUseMyDomainModeDestination } from '../../helpers/get-use-my-domain-mode-destination';
 import { STEPS } from '../../internals/steps';
 import {
 	ProcessingResult,
@@ -119,18 +121,13 @@ const newsletter: Flow = {
 				}
 
 				case 'use-my-domain': {
-					if (
-						providedDependencies &&
-						'mode' in providedDependencies &&
-						providedDependencies.mode &&
-						providedDependencies.domain
-					) {
-						const destination = addQueryArgs( 'use-my-domain', {
-							...getQueryArgs( window.location.href ),
-							step: providedDependencies.mode,
-							initialQuery: providedDependencies.domain,
-						} );
-						return navigate( destination as typeof _currentStep );
+					const modeDestination = getUseMyDomainModeDestination( providedDependencies );
+					if ( modeDestination ) {
+						return navigate(
+							modeDestination.destination as typeof _currentStep,
+							undefined,
+							modeDestination.replace
+						);
 					}
 
 					if ( providedDependencies && 'domainCartItem' in providedDependencies ) {
@@ -177,10 +174,7 @@ const newsletter: Flow = {
 
 					if ( providedDependencies?.goToHome && providedDependencies?.siteSlug ) {
 						return window.location.replace(
-							addQueryArgs( `/home/${ siteId ?? providedDependencies?.siteSlug }`, {
-								celebrateLaunch: true,
-								launchpadComplete: true,
-							} )
+							getLaunchDashboardUrl( { siteSlug: providedDependencies.siteSlug as string } )
 						);
 					}
 

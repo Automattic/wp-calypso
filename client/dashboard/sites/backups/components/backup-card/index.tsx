@@ -8,10 +8,10 @@ import OverviewCard from '../../../../components/overview-card';
 import { TextBlur } from '../../../../components/text-blur';
 import { useTimeSince } from '../../../../components/time-since';
 import { getSiteTimeZone } from '../../../../utils/datetime';
-import { getBackupUrl } from '../../../../utils/site-backup';
 import { isSimple } from '../../../../utils/site-types';
 import JetpackConnectionWarningCard from '../../../components/jetpack-connection-warning-card';
 import HostingFeatureGatedWithOverviewCard from '../../../hosting-features/components/hosting-feature-gated-with-overview-card';
+import { getBackupUrl } from '../../utils';
 import type { Site, SiteActivityLog, SiteSettings } from '@automattic/api-core';
 
 const CARD_PROPS = {

@@ -21,7 +21,13 @@ export const sitesSchema = {
 				visible: { type: 'boolean' },
 				is_private: { type: 'boolean' },
 				is_vip: { type: 'boolean' },
-				options: { type: 'object' },
+				options: {
+					type: 'object',
+					properties: {
+						// Drops state saved with an admin_url that withSafeAdminUrl() would not keep.
+						admin_url: { type: [ 'string', 'null' ], pattern: '^(https?://|$)' },
+					},
+				},
 				meta: { type: 'object' },
 				is_multisite: { type: 'boolean' },
 				capabilities: {

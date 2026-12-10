@@ -53,6 +53,7 @@ function SaveProfile() {
 
 function renderOverview( agency = makeAgency(), withSave = false ) {
 	nock( API ).get( '/wpcom/v2/agency' ).query( true ).reply( 200, [ agency ] );
+	nock( API ).get( '/wpcom/v2/agency/123/announcements' ).query( true ).reply( 200, [] ).persist();
 	nock( API )
 		.get( '/rest/v1.1/me/preferences' )
 		.query( true )
@@ -93,7 +94,6 @@ test( 'shows empty and partial saved preferences, then hides after a successful 
 	const { recordTracksEvent } = renderOverview( makeAgency(), true );
 	const link = await screen.findByRole( 'link', { name: 'Set up preferences' } );
 	expect( link ).toHaveAttribute( 'href', '/partner-directory/lead-matching/preferences' );
-	link.addEventListener( 'click', ( event ) => event.preventDefault(), { once: true } );
 	await userEvent.click( link );
 	expect( recordTracksEvent ).toHaveBeenCalledWith( 'calypso_a4a_overview_lead_matching_click', {
 		agency_id: 123,
@@ -120,7 +120,8 @@ test( 'requires a qualifying tier and saved agency availability for the native c
 	nock( API )
 		.get( matchingPath )
 		.query( true )
-		.reply( 200, { agency_id: 123, lead_matching_profile: incompleteProfile } );
+		.reply( 200, { agency_id: 123, lead_matching_profile: incompleteProfile } )
+		.persist();
 	renderOverview();
 	expect( await screen.findByRole( 'link', { name: 'Finish preferences' } ) ).toBeVisible();
 

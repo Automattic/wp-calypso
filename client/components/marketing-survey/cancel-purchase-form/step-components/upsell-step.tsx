@@ -15,7 +15,7 @@ import imgLiveChat from 'calypso/assets/images/cancellation/live-chat.webp';
 import imgMonthlyPayments from 'calypso/assets/images/cancellation/monthly-payments.webp';
 import imgSwitchPlan from 'calypso/assets/images/cancellation/switch-plan.webp';
 import FormattedHeader from 'calypso/components/formatted-header';
-import { useIsSplitCancelRemoveEnabled } from 'calypso/dashboard/me/billing-purchases/cancel-purchase/use-is-split-cancel-remove-enabled';
+import { useIsSplitCancelRemoveEnabled } from 'calypso/dashboard/billing/hooks/use-is-split-cancel-remove-enabled';
 import { useSelector } from 'calypso/state';
 import { getCurrentUserCurrencyCode } from 'calypso/state/currency-code/selectors';
 import type { UpsellType } from '../get-upsell-type';

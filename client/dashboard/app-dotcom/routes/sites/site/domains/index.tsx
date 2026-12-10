@@ -1,29 +1,29 @@
 import { domainsQuery, siteBySlugQuery, siteRedirectQuery } from '@automattic/api-queries';
 import { useQueryClient, useSuspenseQuery } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
+import { useViewportMatch } from '@wordpress/compose';
 import { createInterpolateElement } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
 import { useCallback, useMemo, useState } from 'react';
 import { useAuth } from '../../../../../app/auth';
 import { usePersistentView } from '../../../../../app/hooks/use-persistent-view';
 import { PerformanceTrackerStop } from '../../../../../app/performance-tracking';
-import { siteDomainsRoute, siteSettingsRedirectRoute } from '../../../../../app/router/sites';
+import { siteSettingsRedirectRoute } from '../../../../../app/router/sites';
+import { DataViews } from '../../../../../components/dataviews';
 import {
-	DataViews,
 	DataViewsActionModal,
-	DataViewsCard,
 	useDeepLinkedDataViewsAction,
-} from '../../../../../components/dataviews';
+} from '../../../../../components/dataviews-action-modal';
+import { DataViewsCard } from '../../../../../components/dataviews-card';
 import { Notice } from '../../../../../components/notice';
 import { PageHeader } from '../../../../../components/page-header';
 import PageLayout from '../../../../../components/page-layout';
-import { usePendingPrimaryDomain } from '../../../../../components/pending-primary-domain-notice';
 import RouterLink from '../../../../../components/router-link';
-import AddDomainButton from '../../../../../domains/add-domain-button';
+import AddDomainButton from '../../../../../domains/domain-list/components/add-domain-button';
+import { DomainCardsLayout } from '../../../../../domains/domain-list/components/domain-cards-layout';
+import ExpiredDomainNotice from '../../../../../domains/domain-list/components/expired-domain-notice';
 import {
 	DOMAINS_TABLE_CLASS_NAME,
-	DomainCardsLayout,
-	filterSortAndPaginateDomains,
 	getTableActions,
 	useActions,
 	useFields,
@@ -31,27 +31,40 @@ import {
 	SITE_CONTEXT_VIEW,
 	sanitizeDomainFields,
 	sanitizeDomainsListPageSize,
-	useBulkActionsProgressNotice,
-	useDomainsListLayouts,
 	withDomainsListDefaultLayout,
-} from '../../../../../domains/dataviews';
+} from '../../../../../domains/domain-list/dataviews';
+import { useBulkActionsProgressNotice } from '../../../../../domains/domain-list/hooks/use-bulk-actions-progress-notice';
+import { useDomainsListLayouts } from '../../../../../domains/domain-list/hooks/use-domains-list-layouts';
+import { filterSortAndPaginateDomains } from '../../../../../domains/domain-list/utils/filter-sort-and-paginate';
+import ChangePrimaryDomainModal from '../../../../../domains/primary-domain/components/change-primary-domain-modal';
+import { usePendingPrimaryDomain } from '../../../../../domains/primary-domain/components/pending-primary-domain-notice';
+import PrimaryDomainSelectorNotice from '../../../../../domains/primary-domain/components/primary-domain-selector-notice';
 import { SitesNoticeArbiter } from '../../../../../sites/components/notice-arbiter';
-import ChangePrimaryDomainModal from '../../../../../sites/domains/components/change-primary-domain-modal';
-import ExpiredDomainNotice from '../../../../../sites/domains/components/expired-domain-notice';
-import PrimaryDomainSelectorNotice from '../../../../../sites/domains/components/primary-domain-selector-notice';
 import {
 	canUserSetPrimaryDomain,
 	isDomainRenewable,
 	isPendingPrimaryDomain,
 	isPrimaryDomainCandidate,
 } from '../../../../../utils/domain';
+import type { DataViewsSearch } from '../../../../../utils/dataviews-search';
 import type { DomainSummary } from '@automattic/api-core';
+import type { View } from '@wordpress/dataviews';
 
 function getDomainId( domain: DomainSummary ) {
 	return `${ domain.domain }-${ domain.blog_id }`;
 }
 
-function SiteDomains( { siteSlug }: { siteSlug: string } ) {
+export type SiteDomainsSearch = DataViewsSearch & {
+	action?: 'change-site-address';
+};
+
+function SiteDomains( {
+	siteSlug,
+	search = {},
+}: {
+	siteSlug: string;
+	search?: SiteDomainsSearch;
+} ) {
 	const queryClient = useQueryClient();
 	const { user } = useAuth();
 	const { data: site } = useSuspenseQuery( siteBySlugQuery( siteSlug ) );
@@ -88,7 +101,6 @@ function SiteDomains( { siteSlug }: { siteSlug: string } ) {
 
 	const sites = useMemo( () => [ site ], [ site ] );
 
-	const searchParams = siteDomainsRoute.useSearch();
 	const navigate = useNavigate();
 
 	const {
@@ -98,7 +110,7 @@ function SiteDomains( { siteSlug }: { siteSlug: string } ) {
 	} = usePersistentView( {
 		slug: 'site-domains',
 		defaultView: withDomainsListDefaultLayout( SITE_CONTEXT_VIEW, siteDomains.length ),
-		queryParams: searchParams,
+		queryParams: search,
 		sanitizeFields: sanitizeDomainFields,
 	} );
 	const view = sanitizeDomainsListPageSize( persistentView );
@@ -112,19 +124,21 @@ function SiteDomains( { siteSlug }: { siteSlug: string } ) {
 		view,
 		resetView,
 	} );
-	const isCardsLayout = view.type === 'grid';
+	const isNarrow = useViewportMatch( 'xlarge', '<' );
+	const shownView = isNarrow ? ( { ...view, type: 'grid' } as View ) : view;
+	const isCardsLayout = shownView.type === 'grid';
 
 	const actions = useActions( {
 		site,
 		sites,
-		layout: view.type,
+		layout: shownView.type,
 		onChangePrimaryDomain: canChangePrimaryDomain ? openChangePrimaryDomain : undefined,
 	} );
 
 	const tableActions = useMemo( () => getTableActions( actions ), [ actions ] );
 
 	const deepLinkedAction = useDeepLinkedDataViewsAction( {
-		queryParams: searchParams,
+		queryParams: search,
 		navigate,
 		actions,
 		items: siteDomains,
@@ -132,7 +146,7 @@ function SiteDomains( { siteSlug }: { siteSlug: string } ) {
 
 	const { data: filteredData, paginationInfo } = filterSortAndPaginateDomains(
 		siteDomains,
-		view,
+		shownView,
 		fields
 	);
 
@@ -186,17 +200,17 @@ function SiteDomains( { siteSlug }: { siteSlug: string } ) {
 					data={ filteredData || [] }
 					fields={ fields }
 					onChangeView={ ( nextView ) => {
-						recordLayoutChoice( view, nextView );
-						updateView( nextView );
+						recordLayoutChoice( shownView, nextView );
+						updateView( isNarrow ? ( { ...nextView, type: view.type } as View ) : nextView );
 					} }
 					onReset={ resetViewAndLayoutChoice }
-					view={ view }
+					view={ shownView }
 					// The cards render their own actions.
 					actions={ isCardsLayout || ! hasEligibleActions ? [] : tableActions }
 					search
 					paginationInfo={ paginationInfo }
 					getItemId={ getDomainId }
-					defaultLayouts={ layouts }
+					defaultLayouts={ isNarrow ? { grid: layouts.grid } : layouts }
 					config={ DOMAINS_LIST_CONFIG }
 				>
 					{ isCardsLayout ? (
@@ -204,7 +218,7 @@ function SiteDomains( { siteSlug }: { siteSlug: string } ) {
 							data={ filteredData }
 							fields={ fields }
 							actions={ actions }
-							view={ view }
+							view={ shownView }
 							site={ site }
 						/>
 					) : undefined }

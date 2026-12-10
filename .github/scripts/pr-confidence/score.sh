@@ -7,7 +7,7 @@ MODEL="${PR_CONFIDENCE_MODEL:-claude-sonnet-5-5}"
 DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 MAX_DIFF_CHARS=80000
 
-LOW_CAP_PATHS='^(\.github/workflows/|client/my-sites/checkout/|client/login/|client/server/|client/me/purchases/|client/dashboard/me/billing-purchases/)'
+LOW_CAP_PATHS='^(\.github/workflows/|client/my-sites/checkout/|client/login/|client/server/|client/me/purchases/|client/dashboard/billing/|client/dashboard/app-dotcom/routes/me/billing/)'
 MEDIUM_CAP_PATHS='^(client/(state|components|lib|layout)/|packages/|config/|package\.json$|yarn\.lock$)'
 TEST_PATHS='(\.test\.|\.spec\.|/test/|__tests__/)'
 UNCAPPED_PATHS='(\.test\.|\.spec\.|/test/|__tests__/|\.snap$|\.md$)'

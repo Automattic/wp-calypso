@@ -1,7 +1,22 @@
+/**
+ * @vitest-environment jsdom
+ */
 import page from '@automattic/calypso-router';
+import { combineReducers, createStore } from 'redux';
 import { vi } from 'vitest';
+import {
+	storeSocialConnectHandoff,
+	takeSocialConnectHandoff,
+} from 'calypso/lib/login/social-connect-handoff-storage';
+import loginReducer from 'calypso/state/login/reducer';
+import {
+	getSocialAccountIsLinking,
+	getSocialAccountLinkAuthInfo,
+	getSocialAccountLinkEmail,
+} from 'calypso/state/login/selectors';
 import { getOAuth2Client } from 'calypso/state/oauth2-clients/selectors';
-import { redirectJetpack, login } from '../controller';
+import { redirectJetpack, login, desktopLoginFinalize } from '../controller';
+import { storeDesktopLoginState } from '../desktop-login/state';
 
 vi.mock( 'calypso/state/oauth2-clients/actions', async () => ( {
 	...( await vi.importActual( 'calypso/state/oauth2-clients/actions' ) ),
@@ -161,5 +176,153 @@ describe( 'login', () => {
 
 		expect( getOAuth2Client ).toHaveBeenCalledWith( state, '1234' );
 		expect( next ).toHaveBeenCalled();
+	} );
+} );
+
+describe( 'login social connect handoff', () => {
+	const createLoginStore = () => createStore( combineReducers( { login: loginReducer } ) );
+	const createContext = ( store, query = {} ) => ( {
+		path: '/log-in',
+		params: {},
+		query,
+		store,
+	} );
+
+	beforeEach( () => {
+		window.sessionStorage.clear();
+	} );
+
+	// A link can carry any tokens, so they say nothing about which social account
+	// this browser asked to connect.
+	it.each( [
+		[ 'google', { service: 'google', access_token: 'link-access', id_token: 'link-id' } ],
+		[ 'github', { service: 'github', access_token: 'link-access', id_token: 'x' } ],
+	] )( 'does not start linking a %s account the URL names', async ( service, tokens ) => {
+		const store = createLoginStore();
+
+		await login(
+			createContext( store, { email_address: 'victim@example.com', ...tokens } ),
+			vi.fn()
+		);
+
+		expect( getSocialAccountLinkAuthInfo( store.getState() ) ).toBeNull();
+		expect( getSocialAccountIsLinking( store.getState() ) ).toBe( false );
+	} );
+
+	it( 'starts linking the account that signup stored, once', async () => {
+		const authInfo = { service: 'google', access_token: 'own-access', id_token: 'own-id' };
+		storeSocialConnectHandoff( { email: 'user@example.com', ...authInfo } );
+		const store = createLoginStore();
+
+		await login( createContext( store, { email_address: 'user@example.com' } ), vi.fn() );
+
+		expect( getSocialAccountLinkAuthInfo( store.getState() ) ).toEqual( authInfo );
+		expect( getSocialAccountLinkEmail( store.getState() ) ).toBe( 'user@example.com' );
+
+		const laterStore = createLoginStore();
+		await login( createContext( laterStore ), vi.fn() );
+
+		expect( getSocialAccountIsLinking( laterStore.getState() ) ).toBe( false );
+	} );
+
+	it( 'leaves a stored handoff alone on the server', async () => {
+		storeSocialConnectHandoff( { email: 'user@example.com', service: 'google', id_token: 'id' } );
+		const store = createLoginStore();
+
+		await login( { ...createContext( store ), isServerSide: true }, vi.fn() );
+
+		expect( getSocialAccountIsLinking( store.getState() ) ).toBe( false );
+		expect( takeSocialConnectHandoff() ).not.toBeNull();
+	} );
+} );
+
+describe( 'desktopLoginFinalize', () => {
+	const state = '0123456789abcdef0123456789abcdef';
+
+	const finalize = ( hash ) => {
+		const context = { hash };
+		const next = vi.fn();
+		desktopLoginFinalize( context, next );
+		expect( next ).toHaveBeenCalled();
+		return context.primary.props;
+	};
+
+	beforeEach( () => {
+		window.electron = {};
+		window.sessionStorage.clear();
+	} );
+
+	afterEach( () => {
+		delete window.electron;
+	} );
+
+	it( 'passes the token on when the state matches the stored one', () => {
+		storeDesktopLoginState( state );
+
+		expect( finalize( { access_token: 'token', state } ) ).toEqual( {
+			error: undefined,
+			accessToken: 'token',
+		} );
+	} );
+
+	it( 'accepts a stored state only once', () => {
+		storeDesktopLoginState( state );
+		finalize( { access_token: 'token', state } );
+
+		expect( finalize( { access_token: 'token', state } ).accessToken ).toBeUndefined();
+	} );
+
+	it( 'passes the token on when no state is returned, for older Desktop app releases', () => {
+		storeDesktopLoginState( state );
+
+		expect( finalize( { access_token: 'token' } ) ).toEqual( {
+			error: undefined,
+			accessToken: 'token',
+		} );
+	} );
+
+	it.each( [
+		[ 'the state does not match', { access_token: 'token', state: 'other' }, state ],
+		[ 'no state was stored', { access_token: 'token', state }, null ],
+	] )( 'refuses the token when %s', ( _, hash, storedState ) => {
+		if ( storedState ) {
+			storeDesktopLoginState( storedState );
+		}
+
+		const props = finalize( hash );
+
+		expect( props.accessToken ).toBeUndefined();
+		expect( props.error ).toBeTruthy();
+	} );
+
+	it( 'refuses the token outside the Desktop app', () => {
+		delete window.electron;
+		storeDesktopLoginState( state );
+
+		const props = finalize( { access_token: 'token', state } );
+
+		expect( props.accessToken ).toBeUndefined();
+		expect( props.error ).toBeTruthy();
+	} );
+
+	it( 'leaves the stored state for the browser when rendering on the server', () => {
+		storeDesktopLoginState( state );
+		const context = { hash: {}, isServerSide: true };
+		const next = vi.fn();
+
+		desktopLoginFinalize( context, next );
+
+		expect( next ).toHaveBeenCalled();
+		expect( context.primary ).toBeUndefined();
+		expect( finalize( { access_token: 'token', state } ).accessToken ).toBe( 'token' );
+	} );
+
+	it( 'passes an error returned by the authorization on', () => {
+		storeDesktopLoginState( state );
+
+		expect( finalize( { error: 'access_denied', state } ) ).toEqual( {
+			error: 'access_denied',
+			accessToken: undefined,
+		} );
 	} );
 } );

@@ -1,9 +1,10 @@
+import { getRefusedKnownThreats } from '@automattic/api-core';
 import { siteBackupGranularRestoreMutation } from '@automattic/api-queries';
 import { useMutation } from '@tanstack/react-query';
 import { Button, Panel, __experimentalVStack as VStack } from '@wordpress/components';
 import { createInterpolateElement } from '@wordpress/element';
 import { __, _n } from '@wordpress/i18n';
-import { useCallback, useId, useState } from 'react';
+import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { useFileBrowserContext } from '../../../../../my-sites/backup/backup-contents-page/file-browser/file-browser-context';
 import { withSnackbar } from '../../../../app/snackbars/with-snackbar';
 import { ButtonStack } from '../../../../components/button-stack';
@@ -13,7 +14,7 @@ import KnownThreatsNotice from '../known-threats-notice';
 import FileSectionPanelBody from './file-section-panel-body';
 import WooSubscriptionsNotice from './woo-subscriptions-notice';
 import type { RestoreTrackingProps } from './types';
-import type { Site } from '@automattic/api-core';
+import type { BackupKnownThreats, Site } from '@automattic/api-core';
 
 function SiteBackupGranularRestoreForm( {
 	site,
@@ -32,7 +33,12 @@ function SiteBackupGranularRestoreForm( {
 } ) {
 	const { mutate: restoreMutation, isPending: isRestoreMutationPending } = useMutation(
 		withSnackbar( siteBackupGranularRestoreMutation( siteId ), {
-			error: __( 'Failed to initiate restore. Please try again.' ),
+			error: ( error: Error & { error?: string } ) =>
+				error.error === 'threats_not_acknowledged'
+					? __(
+							'This backup is known to contain security threats. Acknowledge them to restore it.'
+						)
+					: __( 'Failed to initiate restore. Please try again.' ),
 		} )
 	);
 
@@ -42,6 +48,14 @@ function SiteBackupGranularRestoreForm( {
 
 	const [ hasKnownThreats, setHasKnownThreats ] = useState( false );
 	const [ acknowledged, setAcknowledged ] = useState( false );
+	const acknowledgementRef = useRef< HTMLInputElement | null >( null );
+	const shouldFocusAcknowledgementRef = useRef( false );
+	const [ refusedCounts, setRefusedCounts ] = useState< {
+		rewindId: string;
+		knownThreats: BackupKnownThreats;
+	} | null >( null );
+	const refusedKnownThreats =
+		refusedCounts?.rewindId === rewindId ? refusedCounts.knownThreats : null;
 	const handleKnownThreatsChange = useCallback( ( value: boolean ) => {
 		setHasKnownThreats( value );
 		if ( ! value ) {
@@ -60,6 +74,7 @@ function SiteBackupGranularRestoreForm( {
 					includePaths,
 					excludePaths,
 				},
+				acknowledgeThreats: hasKnownThreats && acknowledged,
 			},
 			{
 				onSuccess: ( restoreId ) => {
@@ -68,9 +83,28 @@ function SiteBackupGranularRestoreForm( {
 						known_threats_acknowledged: hasKnownThreats && acknowledged,
 					} );
 				},
+				onError: ( error: Error & { error?: string; data?: { known_threats?: unknown } } ) => {
+					if ( error.error === 'threats_not_acknowledged' ) {
+						setAcknowledged( false );
+						// Shows the checkbox even if the notice's own lookup missed the threats.
+						setRefusedCounts( {
+							rewindId,
+							knownThreats: getRefusedKnownThreats( error.data?.known_threats ),
+						} );
+						shouldFocusAcknowledgementRef.current = true;
+					}
+				},
 			}
 		);
 	};
+
+	// The checkbox may mount only once the refusal has rendered.
+	useEffect( () => {
+		if ( shouldFocusAcknowledgementRef.current && acknowledgementRef.current ) {
+			shouldFocusAcknowledgementRef.current = false;
+			acknowledgementRef.current.focus();
+		}
+	} );
 
 	const awaitingAcknowledgement = hasKnownThreats && ! acknowledged;
 	const isRestoreDisabled = isRestoreMutationPending || awaitingAcknowledgement;
@@ -141,6 +175,8 @@ function SiteBackupGranularRestoreForm( {
 					acknowledged={ acknowledged }
 					onAcknowledgedChange={ setAcknowledged }
 					onKnownThreatsChange={ handleKnownThreatsChange }
+					acknowledgementRef={ acknowledgementRef }
+					refusedKnownThreats={ refusedKnownThreats }
 				/>
 
 				<ButtonStack justify="flex-start">

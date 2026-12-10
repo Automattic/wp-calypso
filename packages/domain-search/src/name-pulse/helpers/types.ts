@@ -29,6 +29,8 @@ export interface NamePulseDomainResult {
 	renew_cost?: string;
 	currency_code?: string;
 	is_premium?: boolean;
+	/** A premium name priced over what can be bought online; support sells it instead. */
+	is_price_limit_exceeded?: boolean;
 	policy_notices?: PolicyNotice[];
 	/** Set once a real-time check has run; bulk zone-file results never overwrite it. */
 	is_realtime?: boolean;

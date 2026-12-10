@@ -4,17 +4,23 @@ This library wraps `bilmur-spa.min.js`, a Single Page Application-friendly versi
 
 `bilmur-spa.min.js` is built to be used as a library, not as a standalone script. It's served as an ES module, and it's the consumers' responsibility to import it, initialise it, and notify when navigations start and end, as well as what to name them. `bilmur-spa.min.js` then combines this information with browser-based measurements to beacon a number of performance metrics for the explicitly-declared soft navigation.
 
-In Calypso, this library (`lib/bilmur-spa`) wraps `bilmur-spa.min.js`, importing it at runtime (it's not bundled) and handling communication with it. Clients should call `loadBilmurSpa()` at boot and use `startNavigation()` and `completeNavigation()` to signal when navigations start and end.
+In Calypso, this library (`lib/bilmur-spa`) wraps `bilmur-spa.min.js`, importing it at runtime (it's not bundled) and handling communication with it. Clients should call `loadBilmurSpa()` at boot and use `startNavigation()` and `completeNavigation()` to signal when navigations start and end. `setRouteName()` renames a navigation that has started, when a better name is only available later.
 
 This functionality is behind the `bilmur-spa` feature flag. When the flag is enabled, the standalone `bilmur` script is no longer loaded, but the same `<meta id="bilmur">` configuration tag is still added to the page, for `bilmur-spa.min.js` to read. Another flag, `bilmur_spa_beacon_origin`, sets the origin to which to send the beacons, which is helpful to prevent them from reaching production when testing in a development environment.
 
 ## Main app
 
-`main-app.tsx` handles the integration with the main app:
+The main app's integration is in two files. `calypso-router.tsx` has what any client that routes with `@automattic/calypso-router` and renders through `calypso/controller/web-util` can use:
 
-- `trackNavigationStart` is a route middleware that signals the start of each navigation, which gets named after the section it leads to.
+- `createNavigationStartMiddleware( getRouteName, getMatchedRouteName )` creates the route middleware that signals the start of each navigation, named by `getRouteName`. `getMatchedRouteName` is optional, and renames the navigation once a route renders.
 - `withNavigationComplete()` wraps the layouts that routes render, and signals the navigation as complete.
 - `#primary` is the route region (the region of the document where routes get rendered), marked with `data-bilmur-route-region` in both layouts.
+
+`main-app.ts` has the main app's middleware, `trackNavigationStart`. Section names are initially drawn from the section alone (e.g. `/reader/*`). Once the section loads and a specific pattern gets matched, the pattern gets used instead (e.g. `/reader/feeds/:feed_id`), so any navigation that reports after this point will use the better name. Locales are left out of the route name in both cases.
+
+## Login
+
+Login is built from the same router, `render()` and logged-out layout as the main app, so it shares `calypso-router.tsx` with it. `client/landing/login/bilmur-spa.ts` has its middleware, which names a navigation after the path it leads to, without its locale (e.g. `/log-in/authenticator`), since Login has no sections to tell its screens apart.
 
 ## Dashboard
 
@@ -22,6 +28,14 @@ This functionality is behind the `bilmur-spa` feature flag. When the flag is ena
 
 - `trackNavigations( router )` subscribes to the router. `onBeforeNavigate` signals the start of a navigation, which gets named after the id of the route it leads to (e.g. `/sites/$siteSlug/settings`), and `onRendered` signals it as complete. Only a change of path counts as a navigation, same as for the Dashboard's page views, since search params hold the state of a page (e.g. its filters).
 - The root route's `<main>` is the route region. It's set through `setRouteRegion()` as its ref, and not with the `data-bilmur-route-region` attribute, because very slow navigations replace the element, and `bilmur-spa.min.js` only looks the attribute up when a navigation starts.
+
+## Stepper
+
+`client/landing/stepper/utils/bilmur-spa.tsx` handles the integration with Stepper:
+
+- `trackNavigationStart()` signals the start of a navigation. `StepRoute` calls it while it renders, since that happens as soon as the router has a new location, before the step's code has loaded. The navigation gets named after its flow and step (e.g. `/setup/onboarding/domains`). Only a change of pathname counts as a navigation, same as for Stepper's page views, since the query string holds the state of a step.
+- `<NavigationComplete>` goes after the step's content in `StepRoute`, and signals the navigation as complete once that content is in the DOM.
+- `#wpcom` is the route region, set through `setRouteRegion()` at boot. Steps and the loading screens between them replace each other at the top of that element, so there's nothing closer to them that stays in place.
 
 ## Developing
 
@@ -33,7 +47,7 @@ To start a development server with `bilmur-spa` enabled, and with beacons sent t
 ENABLE_FEATURES=bilmur-spa yarn start
 ```
 
-`yarn start` serves the Dashboard too. To serve the Dashboard alone:
+`yarn start` serves the Dashboard, Stepper and Login too. To serve the Dashboard alone:
 
 ```bash
 ENABLE_FEATURES=bilmur-spa yarn start-dashboard

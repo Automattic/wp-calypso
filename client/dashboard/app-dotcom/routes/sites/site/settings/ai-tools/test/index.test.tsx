@@ -196,6 +196,22 @@ beforeEach( () => {
 		},
 	} );
 	mockClipboard();
+	nock( 'https://public-api.wordpress.com' )
+		.persist()
+		.get( '/rest/v1.2/read/teams' )
+		.query( true )
+		.reply( 200, { number: 0, teams: [] } );
+	for ( const activeSite of [ site, simpleSite, jetpackSite ] ) {
+		nock( 'https://public-api.wordpress.com' )
+			.persist()
+			.get( `/rest/v1.1/sites/${ activeSite.slug }` )
+			.query( true )
+			.reply( 200, activeSite );
+	}
+	nock( 'https://public-api.wordpress.com' )
+		.get( `/rest/v1.1/jetpack-blogs/${ site.ID }/rest-api/` )
+		.query( ( query ) => query.path === '/wp-abilities/v1/abilities' )
+		.reply( 200, { data: [] } );
 } );
 
 describe( 'getAgentEmailAddress', () => {
@@ -278,7 +294,7 @@ describe( '<AIToolsSettings>', () => {
 		expect( telegramButton ).toHaveAttribute( 'aria-disabled', 'true' );
 
 		const connectHeading = screen.getByRole( 'heading', {
-			name: 'Connect an external AI agent',
+			name: 'Connect your AI tool to this site',
 		} );
 		const accessHeading = screen.getByRole( 'heading', { name: 'External AI agent access' } );
 		const agentHeading = screen.getByRole( 'heading', { name: 'WordPress Agent' } );
@@ -306,7 +322,9 @@ describe( '<AIToolsSettings>', () => {
 	test( 'shows the MCP connector and access toggle while access is off on a Free site', () => {
 		renderAIToolsSettings( '', false, simpleSite, false );
 
-		expect( screen.getByRole( 'heading', { name: 'Connect an external AI agent' } ) ).toBeVisible();
+		expect(
+			screen.getByRole( 'heading', { name: 'Connect your AI tool to this site' } )
+		).toBeVisible();
 		expect( screen.getByRole( 'link', { name: 'ChatGPT' } ) ).toBeVisible();
 		expect( screen.getByText( 'MCP access is off for this site' ) ).toBeVisible();
 		expect(
@@ -325,7 +343,9 @@ describe( '<AIToolsSettings>', () => {
 		).toBeEnabled();
 		expect( screen.getByRole( 'link', { name: /^Read/ } ) ).toBeVisible();
 		expect( screen.getByRole( 'link', { name: /^Write/ } ) ).toBeVisible();
-		expect( screen.getByRole( 'heading', { name: 'Connect an external AI agent' } ) ).toBeVisible();
+		expect(
+			screen.getByRole( 'heading', { name: 'Connect your AI tool to this site' } )
+		).toBeVisible();
 		expect( screen.getByRole( 'link', { name: 'Manual setup' } ) ).toHaveAttribute(
 			'href',
 			`/sites/${ site.slug }/settings/ai-tools/setup`
@@ -395,7 +415,7 @@ describe( '<AIToolsSettings>', () => {
 		renderAIToolsSettings( '', true, site, true, false );
 
 		expect(
-			await screen.findByRole( 'heading', { name: 'Connect an external AI agent' } )
+			await screen.findByRole( 'heading', { name: 'Connect your AI tool to this site' } )
 		).toBeVisible();
 		expect( screen.getByText( 'MCP access is off for this site' ) ).toBeVisible();
 		expect( screen.queryByRole( 'link', { name: 'Manual setup' } ) ).not.toBeInTheDocument();
@@ -501,6 +521,58 @@ describe( '<AIToolsSettings>', () => {
 			render( <AIToolsSettings siteSlug={ jetpackSite.slug } />, { queryClient } );
 
 			expect( screen.getByText( '2 of 3 enabled' ) ).toBeVisible();
+		}
+	);
+
+	test( 'a site with MCP switched on and nothing saved counts read tools as on and write tools at their account state', () => {
+		seedQueries( '', true, jetpackSite, true, true );
+		const tool = { enabled: false, visible: true, title: 'Tool', description: 'Tool' };
+		queryClient.setQueryData( userSettingsQuery().queryKey, {
+			mcp_abilities: {
+				account: {
+					'wpcom-mcp/posts-list': { ...tool, readonly: true },
+					'wpcom-mcp/posts-create': { ...tool, readonly: false },
+				},
+				sites: [ { blog_id: jetpackSite.ID, site_level_enabled: true } ],
+			},
+		} as unknown as UserSettings );
+		queryClient.setQueryData( siteAbilitiesQuery( jetpackSite.ID, 'en_US' ).queryKey, [] );
+
+		render( <AIToolsSettings siteSlug={ jetpackSite.slug } />, { queryClient } );
+
+		expect( screen.getByText( 'All enabled' ) ).toBeVisible();
+		expect( screen.getByText( 'Disabled' ) ).toBeVisible();
+	} );
+
+	test.each( [
+		{ readIntent: undefined, badge: 'All enabled' },
+		{ readIntent: false, badge: '1 of 2 enabled' },
+	] )(
+		'a site with MCP switched on counts unsaved site-published read abilities as on unless the account turned Read off (read: $readIntent)',
+		( { readIntent, badge } ) => {
+			seedQueries( '', true, jetpackSite, true, true );
+			const tool = { enabled: false, visible: true, title: 'Tool', description: 'Tool' };
+			queryClient.setQueryData( userSettingsQuery().queryKey, {
+				mcp_abilities: {
+					account: {
+						'wpcom-mcp/posts-list': { ...tool, readonly: true },
+						'wpcom-mcp/posts-create': { ...tool, readonly: false },
+					},
+					group_intents: readIntent === undefined ? {} : { read: readIntent },
+					sites: [ { blog_id: jetpackSite.ID, site_level_enabled: true } ],
+				},
+			} as unknown as UserSettings );
+			queryClient.setQueryData( siteAbilitiesQuery( jetpackSite.ID, 'en_US' ).queryKey, [
+				{
+					name: 'jetpack-forms/get-form',
+					label: 'Get form',
+					meta: { annotations: { readonly: true } },
+				},
+			] );
+
+			render( <AIToolsSettings siteSlug={ jetpackSite.slug } />, { queryClient } );
+
+			expect( screen.getByText( badge ) ).toBeVisible();
 		}
 	);
 

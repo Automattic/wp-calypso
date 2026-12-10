@@ -5,6 +5,7 @@ import {
 	siteBackupsKnownThreatsQuery,
 } from '@automattic/api-queries';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
+import { useSearch } from '@tanstack/react-router';
 import { __experimentalHStack as HStack, Spinner } from '@wordpress/components';
 import { View, Field, Filter } from '@wordpress/dataviews';
 import { __, sprintf } from '@wordpress/i18n';
@@ -14,26 +15,23 @@ import { useAnalytics } from '../../../../app/analytics';
 import { usePersistentView } from '../../../../app/hooks/use-persistent-view';
 import { useLocale } from '../../../../app/locale';
 import { PerformanceTrackerStop } from '../../../../app/performance-tracking';
-import { DataViews, DataViewsEmptyStateLayout } from '../../../../components/dataviews';
+import { DataViews } from '../../../../components/dataviews';
+import { DataViewsEmptyStateLayout } from '../../../../components/dataviews-empty-state-layout';
 import { formatDate } from '../../../../utils/datetime';
 import { getActivityLogHiddenGroups, hasHostingFeature } from '../../../../utils/site-features';
 import { buildTimeRangeInSeconds } from '../../../logs/utils';
-import { useActivityActions } from '../../dataviews/actions';
 import { useActivityFields } from '../../dataviews/fields';
 import { extractActivityLogTypeValues } from '../../dataviews/filters';
 import { DEFAULT_VIEW } from '../../dataviews/views';
 import { transformActivityLogEntry } from '../../utils';
 import { ActivityLogsCallout } from '../activity-logs-callout';
-import type { Activity } from '../../../../components/logs-activity/types';
 import type { SiteLogsDataViewsProps } from '../../../logs/components/logs-dataviews';
+import type { Activity } from '../../types';
 import './style.scss';
 
 type SiteActivityLogsDataViewsProps = SiteLogsDataViewsProps & {
 	logType: typeof LogType.ACTIVITY;
 	hasActivityLogsAccess: boolean;
-	// View state deep-linked via the URL, read from the active route's search.
-	// Passed in so this component isn't bound to a specific route.
-	searchParams?: Record< string, unknown >;
 };
 
 const ACTIVITY_LOGS_DEFAULT_PAGE_SIZE = 20;
@@ -43,7 +41,6 @@ function SiteActivityLogsDataViews( {
 	site,
 	dateRange,
 	hasActivityLogsAccess,
-	searchParams,
 }: SiteActivityLogsDataViewsProps ) {
 	const { recordTracksEvent } = useAnalytics();
 	const locale = useLocale();
@@ -53,6 +50,7 @@ function SiteActivityLogsDataViews( {
 		[ dateRange.start, dateRange.end, gmtOffset, timezoneString ]
 	);
 
+	const searchParams = useSearch( { strict: false } );
 	const { view, updateView, resetView } = usePersistentView( {
 		slug: 'site-logs-activity',
 		defaultView: DEFAULT_VIEW,
@@ -145,11 +143,9 @@ function SiteActivityLogsDataViews( {
 	const activityLogTypes = groupCountsData?.groups;
 	const fields = useActivityFields(
 		timezoneString
-			? { adminUrl, gmtOffset, timezoneString, activityLogTypes, knownThreatsPage }
-			: { adminUrl, gmtOffset, activityLogTypes, knownThreatsPage }
+			? { site, adminUrl, gmtOffset, timezoneString, activityLogTypes, knownThreatsPage }
+			: { site, adminUrl, gmtOffset, activityLogTypes, knownThreatsPage }
 	);
-
-	const actions = useActivityActions( { isLoading: isFetching, site } );
 
 	const onChangeView = ( next: View ) => {
 		const nextFilters = next.filters;
@@ -209,18 +205,28 @@ function SiteActivityLogsDataViews( {
 		<DataViewsEmptyStateLayout
 			isBorderless
 			title={ __( 'No results' ) }
-			description={ sprintf(
-				// translators: %1$s and %2$s are dates, e.g. "Jan 1, 2026".
-				__( 'No activity was logged between %1$s and %2$s.' ),
-				formatDate( dateRange.start, locale ),
-				formatDate( dateRange.end, locale )
-			) }
+			description={
+				searchTerm
+					? sprintf(
+							// translators: %1$s is a search term, %2$s and %3$s are dates, e.g. "Jan 1, 2026".
+							__( 'No post activity matching “%1$s” was logged between %2$s and %3$s.' ),
+							searchTerm,
+							formatDate( dateRange.start, locale ),
+							formatDate( dateRange.end, locale )
+						)
+					: sprintf(
+							// translators: %1$s and %2$s are dates, e.g. "Jan 1, 2026".
+							__( 'No activity was logged between %1$s and %2$s.' ),
+							formatDate( dateRange.start, locale ),
+							formatDate( dateRange.end, locale )
+						)
+			}
 		/>
 	);
 
 	if ( isLoadingActivityLogQuery || isLoadingGroupCountsQuery ) {
 		return (
-			<div className="site-logs-loading">
+			<div className="activity-logs-loading">
 				<Spinner />
 			</div>
 		);
@@ -235,12 +241,11 @@ function SiteActivityLogsDataViews( {
 				paginationInfo={ paginationInfo }
 				fields={ fields as Field< Activity >[] }
 				view={ view }
-				actions={ actions }
 				getItemId={ ( item ) => item.activityId.toString() }
 				config={
 					hasActivityLogsAccess ? undefined : { perPageSizes: [ ACTIVITY_LOGS_DEFAULT_PAGE_SIZE ] }
 				} // Disable changing perPage if no access
-				search={ false }
+				searchLabel={ __( 'Search posts by ID, title or author' ) }
 				defaultLayouts={ { table: {} } }
 				onChangeView={ onChangeView }
 				onReset={ resetView }

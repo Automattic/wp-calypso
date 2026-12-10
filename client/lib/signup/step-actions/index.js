@@ -11,7 +11,7 @@ import {
 	PLAN_WOO_HOSTED_FREE_TRIAL_MONTHLY,
 } from '@automattic/calypso-products';
 import { getUrlParts } from '@automattic/calypso-url';
-import { Site } from '@automattic/data-stores';
+import { normalizeNewSiteResponse, Site } from '@automattic/data-stores';
 import { isBlankCanvasDesign } from '@automattic/design-picker';
 import { guessTimezone, getLanguage } from '@automattic/i18n-utils';
 import { pick, isEmpty } from '@automattic/js-utils';
@@ -36,6 +36,7 @@ import { fetchSitesAndUser } from 'calypso/lib/signup/step-actions/fetch-sites-a
 import getToSAcceptancePayload from 'calypso/lib/tos-acceptance-tracking';
 import wpcom from 'calypso/lib/wp';
 import { cartManagerClient } from 'calypso/my-sites/checkout/cart-manager-client';
+import { convertErrorToString, logStashEvent } from 'calypso/my-sites/checkout/src/lib/analytics';
 import flows from 'calypso/signup/config/flows';
 import steps from 'calypso/signup/config/steps';
 import { getTitanEmailItem, isTitanTier } from 'calypso/signup/steps/emails/titan-email-item';
@@ -287,9 +288,10 @@ export function createSiteWithCart( callback, dependencies, stepData, reduxStore
 				return;
 			}
 
-			const parsedBlogURL = getUrlParts( response.blog_details.url );
+			const { blog_details: blogDetails } = normalizeNewSiteResponse( response );
+			const parsedBlogURL = getUrlParts( blogDetails.url );
 			const siteSlug = parsedBlogURL.hostname;
-			const siteId = response.blog_details.blogid;
+			const siteId = blogDetails.blogid;
 			const providedDependencies = {
 				siteId,
 				siteSlug,
@@ -298,6 +300,7 @@ export function createSiteWithCart( callback, dependencies, stepData, reduxStore
 			};
 
 			processItemCart( providedDependencies, newCartItems, callback, reduxStore, siteSlug, {
+				siteId,
 				isFreeThemePreselected,
 				themeSlugWithRepo,
 				themeStyleVariation,
@@ -586,12 +589,17 @@ async function addExternalManagedThemeToCart(
 	const cartItems = [ planCartItem, externalManagedThemeProduct ];
 
 	dispatch( setIsLoadingCart( true ) );
-	const cartKey = await cartManagerClient.getCartKeyForSiteSlug( siteSlug );
-	cartManagerClient
-		.forCartKey( cartKey )
-		.actions.addProductsToCart( cartItems )
+	return getCartKey( state, siteSlug )
+		.then( ( cartKey ) =>
+			cartManagerClient.forCartKey( cartKey ).actions.addProductsToCart( cartItems )
+		)
 		.then( () => {
 			callback( undefined, providedDependencies );
+		} )
+		.catch( ( error ) => {
+			debug( 'product add request had an error', error );
+			dispatch( errorNotice( error.message ) );
+			callback( error, providedDependencies );
 		} )
 		.finally( () => {
 			dispatch( setIsLoadingCart( false ) );
@@ -663,15 +671,39 @@ export function addDomainToCart(
 	processItemCart( providedDependencies, newCartItems, callback, reduxStore, slug );
 }
 
+// Looking up the cart key from the slug is one more request that can fail, so use the site ID
+// when it's known. `fetchSitesAndUser` puts the site in Redux.
+async function getCartKey( state, siteSlug, siteId ) {
+	return Number( siteId ) || getSiteId( state, siteSlug ) || lookUpCartKey( siteSlug );
+}
+
+async function lookUpCartKey( siteSlug ) {
+	try {
+		return await cartManagerClient.getCartKeyForSiteSlug( siteSlug );
+	} catch ( error ) {
+		logStashEvent(
+			'calypso_cart_key_lookup_error',
+			{
+				type: 'cart_key_lookup_error',
+				message: convertErrorToString( error ),
+				site_slug: siteSlug,
+				tags: [ 'cart-key-lookup' ],
+			},
+			'warning'
+		);
+		throw error;
+	}
+}
+
 function processItemCart(
 	providedDependencies,
 	newCartItems,
 	callback,
 	reduxStore,
 	siteSlug,
-	{ isFreeThemePreselected, themeSlugWithRepo, themeStyleVariation, lastKnownFlow } = {}
+	{ siteId, isFreeThemePreselected, themeSlugWithRepo, themeStyleVariation, lastKnownFlow } = {}
 ) {
-	const addToCartAndProceed = async () => {
+	const addToCartAndProceed = () => {
 		debug( 'preparing to add cart items (if any) from', newCartItems );
 		const reduxState = reduxStore.getState();
 		const newCartItemsToAdd = newCartItems
@@ -680,10 +712,10 @@ function processItemCart(
 
 		if ( newCartItemsToAdd.length ) {
 			debug( 'adding products to cart', newCartItemsToAdd );
-			const cartKey = await cartManagerClient.getCartKeyForSiteSlug( siteSlug );
-			cartManagerClient
-				.forCartKey( cartKey )
-				.actions.addProductsToCart( newCartItemsToAdd )
+			getCartKey( reduxStore.getState(), siteSlug, siteId )
+				.then( ( cartKey ) =>
+					cartManagerClient.forCartKey( cartKey ).actions.addProductsToCart( newCartItemsToAdd )
+				)
 				.then( ( updatedCart ) => {
 					debug( 'product add request complete', updatedCart );
 					callback( undefined, providedDependencies );

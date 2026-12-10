@@ -9,7 +9,7 @@ import {
 	mockSiteSettings,
 	renderRoute,
 	testSite,
-} from '../../../../../test-utils/render-route';
+} from '../../../../../../../test-utils/render-route';
 import '..';
 import '../../../layout';
 
@@ -22,7 +22,7 @@ describe( '/sites/$siteSlug/settings/static-file-404', () => {
 	test( 'renders', async () => {
 		mockSite();
 
-		await renderRoute( `/sites/${ testSite.slug }/settings/static-file-404` );
+		renderRoute( `/sites/${ testSite.slug }/settings/static-file-404` );
 
 		expect(
 			await screen.findByRole( 'heading', { name: 'Handling requests for nonexistent assets' } )

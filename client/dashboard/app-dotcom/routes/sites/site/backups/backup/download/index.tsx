@@ -5,8 +5,16 @@ import { useCallback } from 'react';
 import { siteBackupDownloadRoute } from '../../../../../../../app/router/sites';
 import { BackupDownloadPage } from '../../../../../../../sites/backups/components/backup-download-page';
 
-function SiteBackupDownload( { siteSlug, rewindId }: { siteSlug: string; rewindId: string } ) {
-	const { downloadId } = siteBackupDownloadRoute.useSearch();
+function SiteBackupDownload( {
+	siteSlug,
+	rewindId,
+	search = {},
+}: {
+	siteSlug: string;
+	rewindId: string;
+	search?: { downloadId?: number };
+} ) {
+	const { downloadId } = search;
 	const { data: site } = useSuspenseQuery( siteBySlugQuery( siteSlug ) );
 	const router = useRouter();
 

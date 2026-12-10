@@ -248,18 +248,26 @@ export function describeRule(
 			const headers = list( input.header );
 			let action: string;
 			if ( input.operation === 'remove' ) {
-				const count = asStrings( input.header ).length;
-				action = isRequest
-					? sprintf(
-							/* translators: %s: one or more HTTP header names */
-							_n( 'Remove the %s request header', 'Remove the %s request headers', count ),
-							headers
-						)
-					: sprintf(
-							/* translators: %s: one or more HTTP header names */
-							_n( 'Remove the %s response header', 'Remove the %s response headers', count ),
-							headers
-						);
+				const isSingle = 1 === asStrings( input.header ).length;
+				if ( isRequest && isSingle ) {
+					action = sprintf(
+						/* translators: %s: an HTTP header name */
+						__( 'Remove the %s request header' ),
+						headers
+					);
+				} else if ( isRequest ) {
+					/* translators: %s: a list of HTTP header names */
+					action = sprintf( __( 'Remove the %s request headers' ), headers );
+				} else if ( isSingle ) {
+					action = sprintf(
+						/* translators: %s: an HTTP header name */
+						__( 'Remove the %s response header' ),
+						headers
+					);
+				} else {
+					/* translators: %s: a list of HTTP header names */
+					action = sprintf( __( 'Remove the %s response headers' ), headers );
+				}
 			} else {
 				action = isRequest
 					? sprintf(
@@ -293,6 +301,27 @@ export function describeRule(
 			return __( 'Block networks known for abusive traffic' );
 		default:
 			return withConditions( rule.rule_name, conditions );
+	}
+}
+
+/**
+ * What a rule type does, for choosing one. Falls back to the catalog's description,
+ * which isn't translated.
+ */
+export function getRuleTypeDescription( ruleKey: string, fallback = '' ): string {
+	switch ( ruleKey ) {
+		case 'managed.redirect':
+			return __( 'Send visitors from one URL to another, such as an old page to its new address.' );
+		case 'managed.cache_bypass':
+			return __(
+				'Never cache matching pages at the edge, so every visitor gets a fresh copy from your site.'
+			);
+		case 'managed.cache_ignore_args':
+			return __(
+				'Cache pages that differ only by tracking parameters, such as utm_source or gclid, as one page.'
+			);
+		default:
+			return fallback;
 	}
 }
 

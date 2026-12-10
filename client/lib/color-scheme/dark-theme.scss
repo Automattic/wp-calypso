@@ -509,11 +509,6 @@ This mixin generates alias variables for a color palette. For example, the
 @mixin color-scheme-dark-theme-dataviews {
 	--wp-dataviews-color-background: var( --dashboard-surface__background-color );
 
-	// DataViews hard-codes a white background on the sticky infinite-scroll toolbar.
-	.dataviews__view-actions--infinite-scroll {
-		background-color: var( --wp-dataviews-color-background );
-	}
-
 	.dataviews-view-table {
 		color: var( --dashboard__text-muted-color );
 
@@ -522,11 +517,11 @@ This mixin generates alias variables for a color palette. For example, the
 		}
 
 		tr {
-			border-top-color: var( --dashboard-surface__border-color );
+			--dataviews-view-table-row-stroke: var( --dashboard-surface__border-color );
 		}
 
-		th.dataviews-view-table__actions-column--stuck::after,
-		td.dataviews-view-table__actions-column--stuck::after {
+		th.dataviews-view-table__actions-column::after,
+		td.dataviews-view-table__actions-column::after {
 			background-color: var( --dashboard-surface__border-color );
 		}
 
@@ -542,19 +537,13 @@ This mixin generates alias variables for a color palette. For example, the
 			color: var( --dashboard__text-color );
 		}
 
-		tr.is-selected,
-		tr.is-selected .dataviews-view-table__actions-column--sticky,
-		&.has-bulk-actions tr.is-selected .dataviews-view-table__actions-column--sticky,
-		&.has-bulk-actions tr.is-selected:hover .dataviews-view-table__actions-column--sticky {
-			background-color: var( --dashboard-item-selected__background-color );
-		}
-
 		tr.is-selected {
+			--dataviews-view-table-row-background: var( --dashboard-item-selected__background-color );
 			color: var( --dashboard__text-color );
 
 			&,
 			& + tr {
-				border-top-color: var( --dashboard-item-selected__border-color );
+				--dataviews-view-table-row-stroke: var( --dashboard-item-selected__border-color );
 			}
 		}
 	}
@@ -778,16 +767,6 @@ This mixin generates alias variables for a color palette. For example, the
 
 		.dataviews-filters__search-widget-listitem-description {
 			color: var( --dashboard-subtle__color );
-		}
-
-		// Scoped to unselected indicators so the accent fill on selected
-		// ones still wins.
-		// Multi-select filters put the attribute on the indicator; single-select ones on the
-		// radio inside it.
-		.dataviews-filters__selection-indicator[data-unchecked],
-		.dataviews-filters__selection-indicator [data-unchecked] {
-			border-color: var( --dashboard-field__border-color );
-			background: var( --dashboard-surface__background-color );
 		}
 	}
 

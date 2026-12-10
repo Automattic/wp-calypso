@@ -9,5 +9,6 @@ export default defineConfig( {
 		exclude: [ '**/fixtures/**', '**/node_modules/**' ],
 		globals: true,
 		pool: 'forks',
+		maxWorkers: '50%',
 	},
 } );

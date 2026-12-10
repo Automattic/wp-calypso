@@ -8,6 +8,9 @@ import userEvent from '@testing-library/user-event';
 import nock from 'nock';
 import { render } from '../../../../test-utils';
 import EarnWooPayments from '../index';
+// Loaded lazily, with the landing page it imports; importing it here keeps its first load out
+// of the `findByRole` timeout.
+import '../landing/learn-more-modal';
 
 const API = 'https://public-api.wordpress.com';
 const AGENCY_ID = 123;
@@ -17,6 +20,11 @@ function mockAgency() {
 		.get( '/wpcom/v2/agency' )
 		.query( true )
 		.reply( 200, [ { id: AGENCY_ID, approval_status: 'approved' } ] )
+		.persist();
+	nock( API )
+		.get( '/wpcom/v2/jetpack-agency/sites' )
+		.query( true )
+		.reply( 200, { sites: [], total: 0 } )
 		.persist();
 }
 

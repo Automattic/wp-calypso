@@ -20,7 +20,6 @@ function SitePerformance( { siteSlug }: { siteSlug: string } ) {
 		<HostingFeatureGatedWithCallout site={ site } fullPage { ...getPerformanceCalloutProps() }>
 			{ site.is_coming_soon || site.is_private ? (
 				<PageLayout
-					size="small"
 					header={
 						<PageHeader
 							description={ createInterpolateElement(

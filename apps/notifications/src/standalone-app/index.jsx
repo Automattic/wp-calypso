@@ -6,6 +6,7 @@ import { setLocale } from 'i18n-calypso';
 import { useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import NotificationApp, { refreshNotes } from '../app';
+import { openFullViewInNewTab } from '../app/open-full-view';
 import { store } from '../panel/state';
 import { SET_IS_SHOWING } from '../panel/state/action-types';
 import actions from '../panel/state/actions';
@@ -24,21 +25,8 @@ const features =
 	new URLSearchParams( document.location.search ).get( 'features' )?.split( ',' ) ?? [];
 const isViewSettingsEnabled = features.includes( 'view-settings' );
 const isMarkAsUnreadEnabled = features.includes( 'mark-as-unread' );
+const isMarkAllAsReadEnabled = features.includes( 'mark-all-as-read' );
 const isFullViewEnabled = features.includes( 'full-view' );
-
-const FULL_VIEW_URL = 'https://my.wordpress.com/notifications';
-
-// Opens in a new tab: the panel sits over pages where a same-tab navigation would lose unsaved work.
-const openFullView = ( { filterName, noteId } ) => {
-	const url = new URL( FULL_VIEW_URL );
-	if ( filterName !== 'all' ) {
-		url.searchParams.set( 'filter', filterName );
-	}
-	if ( noteId ) {
-		url.searchParams.set( 'note', noteId );
-	}
-	window.open( url.href, '_blank', 'noopener' );
-};
 
 const fetchLocale = async ( localeSlug ) => {
 	try {
@@ -154,12 +142,15 @@ const NotesWrapper = ( { wpcom } ) => {
 				return;
 			}
 			// The panes' own popovers (the Actions menu with its Settings /
-			// Keyboard shortcuts items, and the shortcuts popover) portal to the
-			// iframe body, outside the panes. Treat them as inside, otherwise this
-			// mousedown closes the panel before the menu item's click fires and
-			// those actions appear to do nothing.
+			// Keyboard shortcuts items, and the shortcuts popover) and modals (Mark
+			// all as read asks first in one) portal to the iframe body, outside the
+			// panes. Treat them as inside, otherwise this mousedown closes the panel
+			// before the menu item's or button's click fires and those actions
+			// appear to do nothing.
 			if (
-				event.target.closest( '.wpnc-app__list-pane, .wpnc-app__detail-pane, .components-popover' )
+				event.target.closest(
+					'.wpnc-app__list-pane, .wpnc-app__detail-pane, .components-popover, .components-modal__screen-overlay'
+				)
 			) {
 				return;
 			}
@@ -236,7 +227,8 @@ const NotesWrapper = ( { wpcom } ) => {
 			constrainTabbing
 			isViewSettingsEnabled={ isViewSettingsEnabled }
 			isMarkAsUnreadEnabled={ isMarkAsUnreadEnabled }
-			onOpenFullView={ isFullViewEnabled ? openFullView : undefined }
+			isMarkAllAsReadEnabled={ isMarkAllAsReadEnabled }
+			onOpenFullView={ isFullViewEnabled ? openFullViewInNewTab : undefined }
 		/>
 	);
 };

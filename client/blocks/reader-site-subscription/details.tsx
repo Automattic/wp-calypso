@@ -35,6 +35,7 @@ const SiteSubscriptionDetails = ( {
 	deliveryMethods,
 	url,
 	paymentDetails,
+	renderSiteIconAction,
 }: SiteSubscriptionDetailsProps ) => {
 	const translate = useTranslate();
 	const [ notice, setNotice ] = useState< NoticeState | null >( null );
@@ -229,6 +230,7 @@ const SiteSubscriptionDetails = ( {
 				<SiteIcon
 					iconUrl={ siteIcon }
 					size={ 116 }
+					hideSmallIcon
 					alt={ name }
 					href={ feedUrl }
 					title={ translate( 'View feed' ) }
@@ -236,6 +238,7 @@ const SiteSubscriptionDetails = ( {
 						handleViewFeedButtonClicked( 'subscription-site-icon' );
 					} }
 				/>
+				{ renderSiteIconAction?.( blogId ) }
 				<FormattedHeader
 					brandFont
 					headerText={ siteTitle }
