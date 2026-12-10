@@ -3,6 +3,7 @@
 ## Unreleased
 
 - Breaking: `getCartKeyForSiteSlug` rejects when its request fails or times out, instead of resolving to `'no-site'`.
+- `getCartKeyForSiteSlug` gives each of its three attempts 5s instead of 1s, and an attempt that answers after its time limit still counts.
 
 ## v2.0.2
 

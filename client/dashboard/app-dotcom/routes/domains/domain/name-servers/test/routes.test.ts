@@ -9,7 +9,7 @@ import {
 	mockPreferences,
 	mockSite,
 	renderRoute,
-} from '../../../../test-utils/render-route';
+} from '../../../../../../test-utils/render-route';
 import '..';
 import '../error';
 

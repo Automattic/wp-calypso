@@ -2,7 +2,7 @@ import { __ } from '@wordpress/i18n';
 import { Icon, mobile, comment } from '@wordpress/icons';
 import { Notice } from '../../../../components/notice';
 import RouterLinkSummaryButton from '../../../../components/router-link-summary-button';
-import { getAppSetupTitle, getSMSSetupTitle } from '../../title';
+import { getAppSetupTitle, getSMSSetupTitle } from '../../utils/setup-titles';
 
 export default function SecurityTwoStepAuthEmptyState( {
 	isEnforcedByOrganization,

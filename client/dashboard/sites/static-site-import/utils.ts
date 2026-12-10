@@ -1,3 +1,4 @@
+import { __ } from '@wordpress/i18n';
 import { addQueryArgs } from '@wordpress/url';
 
 /**
@@ -44,4 +45,25 @@ export function withJetpackSso( url: string ): string {
 		// Relative, so the redirect cannot be pointed off-site.
 		redirect_to: `${ target.pathname }${ target.search }`,
 	} );
+}
+
+export function getHandoffErrorCode( error: unknown ) {
+	const code = ( error as { code?: unknown } | null | undefined )?.code;
+	return typeof code === 'string' ? code : undefined;
+}
+
+/** Why the handoff didn't reach our team. */
+export function getHandoffErrorMessage( error: unknown ) {
+	switch ( getHandoffErrorCode( error ) ) {
+		case 'migration_request_not_submitted':
+			return __(
+				'We couldn’t submit your migration request automatically. Our team has been notified and will reach out by email.'
+			);
+		case 'too_many_requests':
+			return __(
+				'You’ve already sent us several migration requests today. Our team will follow up by email on the ones we’ve received. If you need to add details, just reply to that email.'
+			);
+		default:
+			return __( 'We couldn’t reach our team. Please try again.' );
+	}
 }

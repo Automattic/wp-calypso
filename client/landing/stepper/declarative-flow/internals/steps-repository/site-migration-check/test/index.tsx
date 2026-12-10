@@ -581,7 +581,7 @@ describe( 'SiteMigrationCheck', () => {
 			expect( screen.getByRole( 'heading', { name: 'Ready to copy' } ) ).toBeVisible();
 			expect(
 				screen.getByText(
-					'Your site runs on Wix. We’ll copy its pages, images and design to WordPress.com.'
+					'Your site runs on Wix. We’ll copy its pages, images and design to WordPress.com. Your current site stays live and unchanged.'
 				)
 			).toBeVisible();
 			expect( screen.getByText( 'Why move to WordPress.com' ) ).toBeVisible();
@@ -597,12 +597,60 @@ describe( 'SiteMigrationCheck', () => {
 			} );
 		} );
 
+		it( 'explains a refused import and offers another address instead of Continue', async () => {
+			const submit = vi.fn();
+			renderStep(
+				<SiteMigrationCheck
+					{ ...mockStepProps( { navigation: { submit } } ) }
+					destinationSiteSlug="destination.wordpress.com"
+					destinationSiteUrl="https://destination.wordpress.com"
+				/>,
+				{
+					initialEntry:
+						'/site-migration-check?from=https://example.com/&platform=wix&importIssue=refused',
+				}
+			);
+			expect( screen.queryByText( /will be replaced/ ) ).not.toBeInTheDocument();
+			expect( screen.getByRole( 'heading', { name: 'We can’t copy this site' } ) ).toBeVisible();
+			expect( screen.getByText( 'Its content isn’t allowed on WordPress.com' ) ).toBeVisible();
+			expect( screen.queryByRole( 'button', { name: 'Copy my site' } ) ).not.toBeInTheDocument();
+			expect( screen.getByRole( 'button', { name: 'Contact us' } ) ).toBeVisible();
+			await userEvent.click( screen.getByRole( 'button', { name: 'Change the address' } ) );
+			expect( submit ).toHaveBeenCalledWith( { action: 'back' } );
+		} );
+
+		it.each( [
+			[ 'unavailable', 'We couldn’t start copying your site', 1 ],
+			[ 'moving', 'We’re already copying this site', 0 ],
+		] )( 'offers to try a %s import again', async ( issue, title, supportButtons ) => {
+			const submit = vi.fn();
+			renderStep( <SiteMigrationCheck { ...mockStepProps( { navigation: { submit } } ) } />, {
+				initialEntry: `/site-migration-check?from=https://example.com/&platform=wix&importIssue=${ issue }`,
+			} );
+			expect( screen.getByText( title ) ).toBeVisible();
+			expect( screen.queryAllByRole( 'button', { name: 'Contact us' } ) ).toHaveLength(
+				supportButtons
+			);
+			await userEvent.click( screen.getByRole( 'button', { name: 'Try again' } ) );
+			expect( submit ).toHaveBeenCalledWith( expect.objectContaining( { action: 'continue' } ) );
+		} );
+
+		it( 'ignores an import issue for a WordPress source', () => {
+			renderStep( <SiteMigrationCheck { ...mockStepProps() } />, {
+				initialEntry:
+					'/site-migration-check?from=https://example.com/&platform=wordpress&importIssue=refused',
+			} );
+			expect( screen.getByRole( 'heading', { name: 'Ready to copy' } ) ).toBeVisible();
+		} );
+
 		it( 'leaves out a platform it can’t name', () => {
 			renderStep( <SiteMigrationCheck { ...mockStepProps() } />, {
 				initialEntry: '/site-migration-check?from=https://example.com/&platform=unknown',
 			} );
 			expect(
-				screen.getByText( 'We’ll copy its pages, images and design to WordPress.com.' )
+				screen.getByText(
+					'We’ll copy its pages, images and design to WordPress.com. Your current site stays live and unchanged.'
+				)
 			).toBeVisible();
 		} );
 	} );

@@ -23,6 +23,10 @@ import { groupToolsByGroup, groupToolsBySubCategory } from '../../../../../../..
 import { getMcpBulkHelp, McpToolToggle } from '../../../../../../../me/mcp/opt-in-controls';
 import { useMcpTracksAudienceProps } from '../../../../../../../me/mcp/tracks';
 import { getGroupDescriptors, getAccountMcpAbilities } from '../../../../../../../me/mcp/utils';
+import {
+	McpToolsPage,
+	McpToolsToolbar,
+} from '../../../../../../account/mcp/components/mcp-tools-page';
 import useAnchorScroll from '../../../../../../account/mcp/hooks/use-anchor-scroll';
 import { isWriteTool } from '../../../../../../account/mcp/utils/categories';
 import { useAnalytics } from '../../../../../../app/analytics';
@@ -34,8 +38,6 @@ import ComponentViewTracker from '../../../../../../components/component-view-tr
 import { PageHeader } from '../../../../../../components/page-header';
 import PageLayout from '../../../../../../components/page-layout';
 import type { McpAbility, McpGroupDescriptor } from '@automattic/api-core';
-
-import '../../../../../../account/mcp/toolbar.scss';
 
 const TOOL_CATEGORY = 'write' as const;
 
@@ -233,8 +235,8 @@ export default function McpWrite() {
 				eventName="calypso_dashboard_mcp_write_view"
 				properties={ tracksAudienceProps }
 			/>
-			<div className="mcp-tools-page" ref={ pageRef }>
-				<div className="mcp-tools-toolbar" ref={ toolbarRef }>
+			<McpToolsPage ref={ pageRef }>
+				<McpToolsToolbar ref={ toolbarRef }>
 					<Card>
 						<CardBody>
 							<ToggleControl
@@ -256,7 +258,7 @@ export default function McpWrite() {
 						} }
 						__nextHasNoMarginBottom
 					/>
-				</div>
+				</McpToolsToolbar>
 
 				{ groups.length > 0 ? (
 					<VStack spacing={ 3 }>
@@ -384,7 +386,7 @@ export default function McpWrite() {
 						</CardBody>
 					</Card>
 				) }
-			</div>
+			</McpToolsPage>
 		</PageLayout>
 	);
 }

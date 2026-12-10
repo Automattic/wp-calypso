@@ -10,7 +10,9 @@ import { useMemo, useState } from 'react';
 import { usePersistentView } from '../../../app/hooks/use-persistent-view';
 import { PerformanceTrackerStop } from '../../../app/performance-tracking';
 import { addEmailForwarderRoute, chooseDomainRoute, emailsRoute } from '../../../app/router/emails';
-import { DataViews, DataViewsCard, DataViewsEmptyStateLayout } from '../../../components/dataviews';
+import { DataViews } from '../../../components/dataviews';
+import { DataViewsCard } from '../../../components/dataviews-card';
+import { DataViewsEmptyStateLayout } from '../../../components/dataviews-empty-state-layout';
 import InlineSupportLink from '../../../components/inline-support-link';
 import { PageHeader } from '../../../components/page-header';
 import PageLayout from '../../../components/page-layout';
@@ -22,7 +24,9 @@ import {
 	EmptyMailboxesSearchStateContent,
 } from '../../../emails/email-list/components/empty-mailboxes-state';
 import UnusedMailboxNotice from '../../../emails/email-list/components/unused-mailbox-notice';
-import { DEFAULT_VIEW, getFields, useActions } from '../../../emails/email-list/dataviews';
+import { useActions } from '../../../emails/email-list/dataviews/actions';
+import { getFields } from '../../../emails/email-list/dataviews/fields';
+import { DEFAULT_VIEW } from '../../../emails/email-list/dataviews/views';
 import { hasTitanAccount } from '../../../emails/email-list/utils/has-titan-account';
 import { mapMailboxToEmail } from '../../../emails/email-list/utils/mailbox-to-email-mapper';
 import type { DomainWithUnusedMailboxes } from '../../../emails/email-list/components/unused-mailbox-notice';

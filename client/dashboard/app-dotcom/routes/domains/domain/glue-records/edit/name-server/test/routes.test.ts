@@ -8,7 +8,7 @@ import {
 	mockPreferences,
 	mockDomain,
 	renderRoute,
-} from '../../../../../../test-utils/render-route';
+} from '../../../../../../../../test-utils/render-route';
 import '..';
 
 describe( '/domains/$domainName/glue-records/edit/$nameServer', () => {

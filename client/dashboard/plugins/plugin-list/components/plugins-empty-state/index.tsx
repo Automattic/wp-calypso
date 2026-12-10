@@ -3,7 +3,7 @@ import { __ } from '@wordpress/i18n';
 import { Icon, plugins, wordpress } from '@wordpress/icons';
 import { addQueryArgs } from '@wordpress/url';
 import { useAnalytics } from '../../../../app/analytics';
-import { DataViewsEmptyStateLayout } from '../../../../components/dataviews';
+import { DataViewsEmptyStateLayout } from '../../../../components/dataviews-empty-state-layout';
 import EmptyState from '../../../../components/empty-state';
 import { wpcomLink } from '../../../../utils/link';
 import type { PluginsEmptyReason } from '../../hooks/use-plugins-empty-reason';

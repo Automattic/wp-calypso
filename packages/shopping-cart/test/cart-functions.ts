@@ -19,7 +19,34 @@ describe( 'findCartKeyFromSiteSlug', () => {
 	it( 'retries a hung request and returns the cart key from the next attempt', async () => {
 		const getCart = vi.fn().mockImplementationOnce( never ).mockResolvedValue( cart );
 		const promise = findCartKeyFromSiteSlug( 'example.wordpress.com', getCart );
-		await vi.advanceTimersByTimeAsync( 1000 );
+		await vi.advanceTimersByTimeAsync( 5000 );
+		await expect( promise ).resolves.toBe( 12345 );
+		expect( getCart ).toHaveBeenCalledTimes( 2 );
+	} );
+
+	// On a slow connection, the cart can answer after more than a second.
+	it( 'waits longer than a second for an attempt', async () => {
+		const getCart = vi
+			.fn()
+			.mockImplementationOnce(
+				() => new Promise( ( resolve ) => setTimeout( () => resolve( cart ), 2000 ) )
+			)
+			.mockImplementation( never );
+		const promise = findCartKeyFromSiteSlug( 'example.wordpress.com', getCart );
+		await vi.advanceTimersByTimeAsync( 2000 );
+		await expect( promise ).resolves.toBe( 12345 );
+		expect( getCart ).toHaveBeenCalledTimes( 1 );
+	} );
+
+	it( 'returns the cart key from an attempt that answers after its time limit', async () => {
+		const getCart = vi
+			.fn()
+			.mockImplementationOnce(
+				() => new Promise( ( resolve ) => setTimeout( () => resolve( cart ), 6000 ) )
+			)
+			.mockImplementation( never );
+		const promise = findCartKeyFromSiteSlug( 'example.wordpress.com', getCart );
+		await vi.advanceTimersByTimeAsync( 6000 );
 		await expect( promise ).resolves.toBe( 12345 );
 		expect( getCart ).toHaveBeenCalledTimes( 2 );
 	} );
@@ -28,7 +55,7 @@ describe( 'findCartKeyFromSiteSlug', () => {
 		const getCart = vi.fn().mockImplementation( never );
 		const promise = findCartKeyFromSiteSlug( 'example.wordpress.com', getCart );
 		const assertion = expect( promise ).rejects.toThrow( 'request timed out' );
-		await vi.advanceTimersByTimeAsync( 3000 );
+		await vi.advanceTimersByTimeAsync( 15000 );
 		await assertion;
 		expect( getCart ).toHaveBeenCalledTimes( 3 );
 	} );
@@ -40,7 +67,7 @@ describe( 'findCartKeyFromSiteSlug', () => {
 			.mockRejectedValue( new Error( 'not found' ) );
 		const promise = findCartKeyFromSiteSlug( 'example.wordpress.com', getCart );
 		const assertion = expect( promise ).rejects.toThrow( 'not found' );
-		await vi.advanceTimersByTimeAsync( 1000 );
+		await vi.advanceTimersByTimeAsync( 5000 );
 		await assertion;
 		expect( getCart ).toHaveBeenCalledTimes( 2 );
 	} );

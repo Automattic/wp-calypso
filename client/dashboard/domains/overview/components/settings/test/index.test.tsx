@@ -246,6 +246,28 @@ describe( 'DomainOverviewSettings', () => {
 		expect( await screen.findByText( GLUE ) ).toBeVisible();
 	} );
 
+	const trackedClick = ( item: string ) => [
+		'calypso_dashboard_domain_overview_item_click',
+		{ item, subtype: DomainSubtype.DOMAIN_REGISTRATION, domain: 'example.com' },
+	];
+
+	test( 'tracks a click on the email row', async () => {
+		const { recordTracksEvent } = renderDomainSettings();
+
+		await userEvent.click( await screen.findByRole( 'link', { name: /Professional email/ } ) );
+
+		expect( recordTracksEvent ).toHaveBeenCalledWith( ...trackedClick( 'emails' ) );
+	} );
+
+	test( 'tracks a row activated with the keyboard', async () => {
+		const { recordTracksEvent } = renderDomainSettings();
+
+		( await screen.findByRole( 'link', { name: /DNS records/ } ) ).focus();
+		await userEvent.keyboard( '{Enter}' );
+
+		expect( recordTracksEvent ).toHaveBeenCalledWith( ...trackedClick( 'dns' ) );
+	} );
+
 	test( 'hides the toggle when there are no advanced rows', async () => {
 		renderDomainSettings( { ...connected, transfer_status: DomainTransferStatus.PENDING_ASYNC } );
 

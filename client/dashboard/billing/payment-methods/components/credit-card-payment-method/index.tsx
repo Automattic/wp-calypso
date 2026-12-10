@@ -23,6 +23,8 @@ import type { StoredPaymentMethodTaxLocation } from '@automattic/api-core';
 import type { PaymentMethod, ProcessPayment } from '@automattic/composite-checkout';
 import type { StripeCardNumberElement } from '@stripe/stripe-js';
 
+import './style.scss';
+
 export interface CreditCardFormData {
 	cardholderName: string;
 	taxLocation: StoredPaymentMethodTaxLocation;

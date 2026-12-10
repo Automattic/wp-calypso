@@ -8,10 +8,12 @@ import { giftClaim } from 'calypso/gift-claim';
 import { recordSiftScienceUser } from 'calypso/lib/siftscience';
 import { noSite } from 'calypso/my-sites/controller';
 import {
+	checkout,
 	checkoutAkismetSiteless,
 	checkoutMarketplaceSiteless,
 	checkoutStudioSiteless,
 	checkoutWpcomSiteless,
+	redirectJetpackSiteCheckoutWithoutPurchaseToken,
 } from '../controller';
 import registerCheckoutRoutes from '../index';
 
@@ -77,6 +79,19 @@ describe( 'checkout routes', () => {
 		expect( wpcomIndex ).toBeGreaterThanOrEqual( 0 );
 		expect( genericIndex ).toBeGreaterThanOrEqual( 0 );
 		expect( wpcomIndex ).toBeLessThan( genericIndex );
+	} );
+
+	it( 'checks the purchase token before the Jetpack checkout for a site', () => {
+		registerCheckoutRoutes();
+
+		expect( page ).toHaveBeenCalledWith(
+			'/checkout/jetpack/:siteSlug/:productSlug',
+			mockLocaleMiddleware,
+			redirectJetpackSiteCheckoutWithoutPurchaseToken,
+			checkout,
+			makeLayout,
+			clientRender
+		);
 	} );
 
 	it( 'guards the Studio checkout route with redirectLoggedOut', () => {

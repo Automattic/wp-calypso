@@ -7,7 +7,7 @@ import { store as noticesStore } from '@wordpress/notices';
 import { useCallback, useState } from 'react';
 import { useAnalytics } from '../../../app/analytics';
 import { useLocale } from '../../../app/locale';
-import { DataViewsCard } from '../../../components/dataviews';
+import { DataViewsCard } from '../../../components/dataviews-card';
 import { PageHeader } from '../../../components/page-header';
 import PageLayout from '../../../components/page-layout';
 import { AgencyNotices } from '../../components/agency-notices';

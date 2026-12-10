@@ -9,7 +9,7 @@ import {
 	mockPurchase,
 	mockUserSettings,
 	renderRoute,
-} from '../../../../../../../test-utils/render-route';
+} from '../../../../../../../../../test-utils/render-route';
 import '..';
 
 // The screen loads Stripe.js, which jsdom would otherwise try to load from js.stripe.com.

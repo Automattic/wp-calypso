@@ -10,7 +10,8 @@ import { DataViews as WPDataViews, filterSortAndPaginate } from '@wordpress/data
 import { __, _n, sprintf } from '@wordpress/i18n';
 import { useMemo } from 'react';
 import { Card } from '../../../components/card';
-import { DataViews, DataViewsEmptyStateLayout } from '../../../components/dataviews';
+import { DataViews } from '../../../components/dataviews';
+import { DataViewsEmptyStateLayout } from '../../../components/dataviews-empty-state-layout';
 import { useResourceFields } from './dataviews/fields';
 import { DEFAULT_LAYOUTS } from './dataviews/views';
 import ResourceGrid from './resource-grid';

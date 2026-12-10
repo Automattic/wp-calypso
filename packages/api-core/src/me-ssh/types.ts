@@ -26,6 +26,11 @@ export interface UserSshKey {
 	created_at: string;
 	updated_at: string;
 	site_ids: number[];
+	/**
+	 * Set for keys that WordPress Studio adds and removes on the user's behalf.
+	 */
+	managed_by?: 'studio';
+	expires_at?: string;
 }
 
 export interface CreateSshKeyArgs {

@@ -1123,6 +1123,21 @@ function wpcomPages( app ) {
 		}
 	);
 
+	// When the notifications panel can't load on a wpcom page (usually because the browser blocks
+	// third-party cookies), the bell sends the user here with this marker. A server redirect, not the
+	// bell's script, decides where they land, so switching it off takes effect at once even though
+	// sites keep serving cached copies of that script.
+	app.get( '/reader/notifications', ( req, res, next ) => {
+		if (
+			! config.isEnabled( 'notifications/no-cookie-full-page' ) ||
+			req.query.notifications_fallback !== '1'
+		) {
+			next();
+			return;
+		}
+		res.redirect( 302, 'https://my.wordpress.com/notifications?notifications_fallback=1' );
+	} );
+
 	// Redirect legacy `/menus` routes to the corresponding Customizer panel
 	// TODO: Move to `my-sites/customize` route defs once that section is isomorphic
 	app.get( [ '/menus', '/menus/:site?' ], ( req, res ) => {

@@ -1,0 +1,14 @@
+.receipt-icon {
+	width: 68px;
+	height: 68px;
+}
+
+.receipt-date {
+	// This text is inside a flexbox (HStack) which has `min-width: 0` set on
+	// all its children, but this overrides the default of `min-width: auto`
+	// and allows elements to shrink beyond their minimum content size. This
+	// causes the text area to shrink slighly and the content overflows its
+	// padding on the right (due to `justify-content: flex-start`). This seems
+	// like a bug in `HStack` to me but for now this fixes it.
+	min-width: max-content;
+}

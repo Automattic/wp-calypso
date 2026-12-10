@@ -271,6 +271,9 @@ export interface Purchase {
 	 */
 	is_attached_to_holding_site: boolean;
 
+	/** Name of the gift buyer once claimed by the current user; null otherwise. */
+	wpcom_gift_buyer_name?: string | null;
+
 	/**
 	 * True if the subscription can be removed by the user (directly removed,
 	 * without a refund). A subscription can still be cancelled (see

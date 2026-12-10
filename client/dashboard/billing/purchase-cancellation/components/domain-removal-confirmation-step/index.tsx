@@ -9,8 +9,6 @@ import { Text } from '../../../../components/text';
 import type { Purchase } from '@automattic/api-core';
 import type { Field } from '@wordpress/dataviews';
 
-import '../../style.scss';
-
 interface DomainRemovalConfirmationStepProps {
 	purchase: Purchase;
 	onConfirm: () => void;

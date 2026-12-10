@@ -94,7 +94,6 @@ test( 'shows empty and partial saved preferences, then hides after a successful 
 	const { recordTracksEvent } = renderOverview( makeAgency(), true );
 	const link = await screen.findByRole( 'link', { name: 'Set up preferences' } );
 	expect( link ).toHaveAttribute( 'href', '/partner-directory/lead-matching/preferences' );
-	link.addEventListener( 'click', ( event ) => event.preventDefault(), { once: true } );
 	await userEvent.click( link );
 	expect( recordTracksEvent ).toHaveBeenCalledWith( 'calypso_a4a_overview_lead_matching_click', {
 		agency_id: 123,

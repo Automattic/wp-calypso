@@ -3,6 +3,7 @@ import { Primitive } from 'utility-types';
 import { STEPS } from 'calypso/landing/stepper/declarative-flow/internals/steps';
 import { ImporterPlatform } from 'calypso/lib/importer/types';
 import { addQueryArgs } from 'calypso/lib/url';
+import type { StaticImportIssue } from 'calypso/landing/stepper/declarative-flow/migration/static-import';
 
 /**
  * Builds a path helper function that can be used to build paths with query params and path params.
@@ -72,6 +73,8 @@ export const plansPath = buildPathHelper<
 			from: string;
 			siteId?: number;
 			siteSlug?: string;
+			preview?: '';
+			importIssue?: '';
 		};
 	},
 	typeof STEPS.UNIFIED_PLANS.slug
@@ -86,15 +89,29 @@ export const siteCheckPath = buildPathHelper<
 			isWpcom?: boolean;
 			siteId?: number;
 			siteSlug?: string;
+			/** Why a static source's import couldn't start; blank once the source or destination changes. */
+			importIssue?: StaticImportIssue | '';
+			/** The customer chose a preview, so confirming builds one; blank once the source or destination changes. */
+			preview?: '';
 		};
 	},
 	typeof STEPS.SITE_MIGRATION_CHECK.slug
 >( STEPS.SITE_MIGRATION_CHECK.slug );
 
-export const errorPath = buildPathHelper<
-	{ queryParams: { siteId: number; siteSlug: string } },
-	typeof STEPS.ERROR.slug
->( STEPS.ERROR.slug );
+export const preparePath = buildPathHelper<
+	{
+		queryParams: {
+			from: string;
+			/** Blank for a preview, which the step builds. */
+			siteId: number | '';
+			siteSlug: string;
+			/** The customer chose a preview, so confirming again builds one rather than opening plans. */
+			preview?: '1';
+			importIssue?: '';
+		};
+	},
+	typeof STEPS.SITE_MIGRATION_PREPARE.slug
+>( STEPS.SITE_MIGRATION_PREPARE.slug );
 
 export const processingPath = buildPathHelper<
 	{

@@ -16,7 +16,7 @@ import { goToCheckout } from 'calypso/landing/stepper/utils/checkout';
 import { stepWithRequiredLogin } from 'calypso/landing/stepper/utils/step-with-required-login';
 import { addQueryArgs, addSchemeIfMissing } from 'calypso/lib/url';
 import { withLocale } from '../../helpers/with-locale';
-import { canUseStaticSiteImport } from '../static-site-import-flow/helpers';
+import { canUseStaticSiteImport } from '../../migration/static-import';
 import type {
 	FlowV2,
 	NavigateV2,
