@@ -10,7 +10,7 @@ import {
 } from '@wordpress/components';
 import { createInterpolateElement } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
-import { useState } from 'react';
+import { useState, type ReactElement } from 'react';
 import { convertAvailabilityToSuggestion } from '../../helpers/convert-availability-to-suggestion';
 import { DomainPriceRule } from '../../hooks/use-suggestion';
 import { useDomainSearch } from '../../page/context';
@@ -151,27 +151,31 @@ export const ConnectedDomainMoveDialog = ( {
 	);
 };
 
+/** The offer to move the domain to the new site; `button` opens the confirmation dialog. */
+export const getConnectedDomainMoveMessage = (
+	availability: ConnectedDomainMoveNoticeProps[ 'availability' ],
+	button: ReactElement
+) =>
+	createInterpolateElement(
+		sprintf(
+			/* translators: %(domain)s is the domain name, %(site)s is the other site domain */
+			__(
+				'<strong>%(domain)s</strong> is already connected to your site %(site)s. Do you want to <button>move it to your new site</button>?'
+			),
+			{ domain: availability.domain_name, site: availability.other_site_domain }
+		),
+		{ strong: <strong />, button }
+	);
+
 export const ConnectedDomainMoveNotice = ( { availability }: ConnectedDomainMoveNoticeProps ) => {
 	const [ isConfirmOpen, setIsConfirmOpen ] = useState( false );
-
-	const domain = availability.domain_name;
-	const site = availability.other_site_domain;
 
 	return (
 		<>
 			<DomainSearchNotice status="info">
-				{ createInterpolateElement(
-					sprintf(
-						/* translators: %(domain)s is the domain name, %(site)s is the other site domain */
-						__(
-							'<strong>%(domain)s</strong> is already connected to your site %(site)s. Do you want to <button>move it to your new site</button>?'
-						),
-						{ domain, site }
-					),
-					{
-						strong: <strong />,
-						button: <button onClick={ () => setIsConfirmOpen( true ) } />,
-					}
+				{ getConnectedDomainMoveMessage(
+					availability,
+					<button onClick={ () => setIsConfirmOpen( true ) } />
 				) }
 			</DomainSearchNotice>
 			<ConnectedDomainMoveDialog

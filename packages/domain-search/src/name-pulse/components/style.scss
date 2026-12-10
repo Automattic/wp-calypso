@@ -500,6 +500,9 @@ html:has( .name-pulse-search-input ) {
 			color: inherit;
 			font-size: inherit;
 			line-height: inherit;
+		}
+
+		.components-button.is-link {
 			text-decoration: underline;
 		}
 	}

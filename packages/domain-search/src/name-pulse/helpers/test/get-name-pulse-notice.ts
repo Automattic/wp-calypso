@@ -112,7 +112,6 @@ describe( 'getNamePulseNotice', () => {
 
 			expect( getNamePulseNotice( layoutFor( 'icecream.com' ), availability, page ) ).toEqual( {
 				status: 'neutral',
-				message: 'This domain is already connected to a WordPress.com site.',
 				move: availability,
 			} );
 		} );

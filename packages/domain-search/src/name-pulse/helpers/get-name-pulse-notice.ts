@@ -17,7 +17,8 @@ export type NamePulseNoticePage = Pick<
 
 export interface NamePulseNotice {
 	status: 'warning' | 'neutral' | 'error';
-	message: ReactNode;
+	/** Unset only for a `move` notice, whose message the notice builds. */
+	message?: ReactNode;
 	/** Set when the domain is registered elsewhere and could be brought over. */
 	transferDomain?: string;
 	/** Set when the domain is connected by another account, so the user can skip it in skippable flows. */
@@ -109,11 +110,7 @@ function fromAvailability(
 			!! page.currentSiteUrl || !! page.currentSiteId
 		)
 	) {
-		return {
-			status: 'neutral',
-			message: __( 'This domain is already connected to a WordPress.com site.' ),
-			move: verdict,
-		};
+		return { status: 'neutral', move: verdict };
 	}
 
 	if ( CONNECTED_TO_WPCOM.includes( verdict.status ) ) {

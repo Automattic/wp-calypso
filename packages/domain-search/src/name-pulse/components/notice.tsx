@@ -1,11 +1,13 @@
 import { useIsMutating } from '@tanstack/react-query';
 import { Button, ExternalLink } from '@wordpress/components';
 import { createInterpolateElement } from '@wordpress/element';
-import { sprintf } from '@wordpress/i18n';
 import { closeSmall } from '@wordpress/icons';
 import { useI18n } from '@wordpress/react-i18n';
 import { useState } from 'react';
-import { ConnectedDomainMoveDialog } from '../../components/search-notice/connected-domain-move-notice';
+import {
+	ConnectedDomainMoveDialog,
+	getConnectedDomainMoveMessage,
+} from '../../components/search-notice/connected-domain-move-notice';
 import type { NamePulseNotice } from '../helpers';
 import type { DomainAvailabilityStatus } from '@automattic/api-core';
 
@@ -36,18 +38,9 @@ export const NamePulseSearchNotice = ( {
 	let content = message;
 
 	if ( move ) {
-		content = createInterpolateElement(
-			sprintf(
-				/* translators: %(domain)s is the domain name, %(site)s is the other site domain */
-				__(
-					'<strong>%(domain)s</strong> is already connected to your site %(site)s. Do you want to <button>move it to your new site</button>?'
-				),
-				{ domain: move.domain_name, site: move.other_site_domain }
-			),
-			{
-				strong: <strong />,
-				button: <Button variant="link" onClick={ () => setIsMoveOpen( true ) } />,
-			}
+		content = getConnectedDomainMoveMessage(
+			move,
+			<Button variant="link" onClick={ () => setIsMoveOpen( true ) } />
 		);
 	} else if ( skip && onSkipClick ) {
 		content = createInterpolateElement(
