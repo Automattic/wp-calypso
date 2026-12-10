@@ -11,6 +11,7 @@ import ReaderSuggestedFollowsDialog from 'calypso/blocks/reader-suggested-follow
 import { SiteIcon } from 'calypso/blocks/site-icon';
 import { areEqualIgnoringWhitespaceAndCase } from 'calypso/lib/string';
 import { useSite } from 'calypso/reader/data/site';
+import { getSiteDomain } from 'calypso/reader/get-helpers';
 import { getPostUrl, getStreamUrl } from 'calypso/reader/route';
 
 const noop = () => {};
@@ -18,8 +19,16 @@ const noop = () => {};
 function AuthorAndSiteFollow( { post, site, onSiteClick, followSource, onFollowToggle } ) {
 	const siteUrl = getStreamUrl( post.feed_ID, post.site_ID );
 	const siteName = ( site && site.title ) || post.site_name;
-	const authorName = post?.author?.name ?? '';
-	const authorAndSiteAreDifferent = ! areEqualIgnoringWhitespaceAndCase( siteName, authorName );
+	const author = post.author;
+	const namesMatch =
+		!! author?.name &&
+		areEqualIgnoringWhitespaceAndCase( String( siteName ), String( author.name ) );
+	const siteDomain =
+		namesMatch && author.wpcom_login
+			? getSiteDomain( { site: { URL: post.site_URL } } )
+			: undefined;
+	const showAuthorLink = !! author?.name && ( ! namesMatch || !! siteDomain );
+	const siteLinkLabel = siteDomain || siteName;
 
 	return (
 		<div className="reader-related-card__meta">
@@ -32,19 +41,19 @@ function AuthorAndSiteFollow( { post, site, onSiteClick, followSource, onFollowT
 			<div className="reader-related-card__byline">
 				<span className="reader-related-card__byline-site">
 					<a href={ siteUrl } onClick={ onSiteClick } className="reader-related-card__link">
-						{ siteName }
+						{ siteLinkLabel }
 					</a>
 				</span>
-				{ authorName && authorAndSiteAreDifferent && (
+				{ showAuthorLink && (
 					<span className="reader-related-card__byline-author">
 						<ReaderAuthorLink
-							author={ post.author }
+							author={ author }
 							siteUrl={ siteUrl }
 							post={ post }
 							onClick={ onSiteClick }
 							className="reader-related-card__link"
 						>
-							{ authorName }
+							{ author.name }
 						</ReaderAuthorLink>
 					</span>
 				) }

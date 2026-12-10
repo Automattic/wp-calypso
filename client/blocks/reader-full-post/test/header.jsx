@@ -25,13 +25,14 @@ const post = {
 	date: '2026-12-01T00:00:00Z',
 	feed_ID: 1,
 	blog_ID: 2,
+	site_URL: 'https://ma.tt',
 };
 
-const renderRecentHeader = ( { author, siteName } ) =>
+const renderRecentHeader = ( { author, siteName, postOverrides } ) =>
 	renderWithProvider(
 		<ReaderFullPostHeader
 			layout="recent"
-			post={ post }
+			post={ { ...post, ...postOverrides } }
 			author={ author }
 			siteName={ siteName }
 			feedId={ 1 }
@@ -53,13 +54,45 @@ describe( 'ReaderFullPostHeader recent layout', () => {
 		);
 	} );
 
-	it( 'hides the author when the author name matches the site name', () => {
+	it( 'links the author to their profile and labels the site link with its domain when names match', () => {
 		renderRecentHeader( {
 			author: { name: 'matt mullenweg', wpcom_login: 'matt' },
 			siteName: 'Matt Mullenweg',
 		} );
 
-		expect( screen.getByRole( 'link', { name: 'Matt Mullenweg' } ) ).toBeVisible();
+		expect( screen.getByRole( 'link', { name: 'matt mullenweg' } ) ).toHaveAttribute(
+			'href',
+			'/reader/users/matt'
+		);
+		const siteLink = screen.getByRole( 'link', { name: 'ma.tt' } );
+		expect( siteLink ).toHaveAttribute( 'href', '/reader/feeds/1' );
+		expect( siteLink ).toHaveClass( 'reader-full-post__header-site-name-link' );
+		expect( screen.queryByRole( 'link', { name: 'Matt Mullenweg' } ) ).not.toBeInTheDocument();
+	} );
+
+	it( 'hides the author when names match and the author has no Reader profile', () => {
+		renderRecentHeader( {
+			author: { name: 'matt mullenweg', URL: 'https://ma.tt' },
+			siteName: 'Matt Mullenweg',
+		} );
+
+		expect( screen.getByRole( 'link', { name: 'Matt Mullenweg' } ) ).toHaveClass(
+			'reader-full-post__header-site-name-link'
+		);
+		expect( screen.queryByRole( 'link', { name: 'matt mullenweg' } ) ).not.toBeInTheDocument();
+		expect( screen.queryByText( 'ma.tt' ) ).not.toBeInTheDocument();
+	} );
+
+	it( 'hides the author when names match and the site has no URL', () => {
+		renderRecentHeader( {
+			author: { name: 'matt mullenweg', wpcom_login: 'matt' },
+			siteName: 'Matt Mullenweg',
+			postOverrides: { site_URL: undefined },
+		} );
+
+		expect( screen.getByRole( 'link', { name: 'Matt Mullenweg' } ) ).toHaveClass(
+			'reader-full-post__header-site-name-link'
+		);
 		const hrefs = screen.getAllByRole( 'link' ).map( ( link ) => link.getAttribute( 'href' ) );
 		expect( hrefs ).not.toContain( '/reader/users/matt' );
 	} );
