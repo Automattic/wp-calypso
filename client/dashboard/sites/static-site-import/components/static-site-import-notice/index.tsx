@@ -1,7 +1,9 @@
 import { getStaticSiteImportHost } from '@automattic/api-core';
 import { useSearch } from '@tanstack/react-router';
 import { __experimentalVStack as VStack } from '@wordpress/components';
+import { useDispatch } from '@wordpress/data';
 import { __, sprintf } from '@wordpress/i18n';
+import { store as noticesStore } from '@wordpress/notices';
 import { addQueryArgs } from '@wordpress/url';
 import { useEffect, useRef, useState } from 'react';
 import { useAnalytics } from '../../../../app/analytics';
@@ -60,7 +62,13 @@ export function StaticSiteImportNotice( {
 	const [ isDismissed, setIsDismissed ] = useState( false );
 	const search = useSearch( { strict: false } ) as StaticSiteImportSearch;
 	const { from, platform } = search;
-	const { handoff, requestHandoff, canRequestHandoff } = useMoveHandoff( site, search );
+	const { createSuccessNotice } = useDispatch( noticesStore );
+	const { handoff, requestHandoff, canRequestHandoff } = useMoveHandoff( site, search, () =>
+		createSuccessNotice(
+			__( 'Our team has your move. We’ll email you to finish moving your site.' ),
+			{ type: 'snackbar' }
+		)
+	);
 	const sourceHost = getStaticSiteImportHost( from );
 	// What the move found that may need our team, already in the reader's language.
 	const reviewNote = siteImport.session?.review_note;
@@ -244,7 +252,7 @@ export function StaticSiteImportNotice( {
 							</NoticeActionLinkButton>
 							{ canRequestHandoff && (
 								<NoticeActionButton
-									variant="minimal"
+									variant="outline"
 									loading={ handoff.isPending }
 									disabled={ handoff.isPending }
 									onClick={ () => {
@@ -252,7 +260,7 @@ export function StaticSiteImportNotice( {
 										requestHandoff();
 									} }
 								>
-									{ __( 'Something not right? Let our team fix it' ) }
+									{ __( 'Let our team fix it' ) }
 								</NoticeActionButton>
 							) }
 						</>
@@ -262,11 +270,6 @@ export function StaticSiteImportNotice( {
 						<span>{ getReadyMessage( sourceHost, isHidden ) }</span>
 						{ reviewNote && <span>{ reviewNote }</span> }
 						{ handoff.isError && <span>{ getHandoffErrorMessage( handoff.error ) }</span> }
-						{ handoff.isSuccess && (
-							<span>
-								{ __( 'Our team has your move. We’ll email you to finish moving your site.' ) }
-							</span>
-						) }
 					</VStack>
 				</Notice>
 			) }
