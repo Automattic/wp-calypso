@@ -11,7 +11,7 @@ import { details } from '@wordpress/icons';
 import { useMemo, useState } from 'react';
 import { useAnalytics } from '../../../app/analytics';
 import { useLocale } from '../../../app/locale';
-import { DataViewsCard } from '../../../components/dataviews';
+import { DataViewsCard } from '../../../components/dataviews-card';
 import { PageHeader } from '../../../components/page-header';
 import PageLayout from '../../../components/page-layout';
 import RouterLinkButton from '../../../components/router-link-button';

@@ -1,18 +1,16 @@
 import { sitesQuery } from '@automattic/api-queries';
 import { useQuery } from '@tanstack/react-query';
-import {
-	SearchControl,
-	__experimentalVStack as VStack,
-	__experimentalHStack as HStack,
-} from '@wordpress/components';
-import { DataViews } from '@wordpress/dataviews';
+import { __experimentalHStack as HStack } from '@wordpress/components';
+import { DataViews, filterSortAndPaginate } from '@wordpress/dataviews';
 import { __ } from '@wordpress/i18n';
-import { useMemo, useState, useCallback, useRef } from 'react';
+import { useMemo, useState, useCallback } from 'react';
+import { DataViewsCard } from '../../../../components/dataviews-card';
 import SiteIcon from '../../../../components/site-icon';
-import { canManageSite } from '../../../../sites/features';
+import { Text } from '../../../../components/text';
+import { canManageSite } from '../../../../utils/site-permissions';
 import { getSiteDisplayUrl } from '../../../../utils/site-url';
 import type { Site } from '@automattic/api-core';
-import type { View } from '@wordpress/dataviews';
+import type { Field, View } from '@wordpress/dataviews';
 import './style.scss';
 
 interface SelectSiteProps {
@@ -34,18 +32,16 @@ export function SelectSite( { attachedSiteId, filter, onSiteSelect }: SelectSite
 			),
 		[ allSites, attachedSiteId, filter ]
 	);
-	const searchInputRef = useRef< HTMLInputElement >( null );
 
-	const perPage = 6;
 	const [ view, setView ] = useState< View >( {
 		type: 'list',
-		perPage,
+		page: 1,
+		perPage: 10,
 		search: '',
+		sort: { field: 'name', direction: 'asc' },
 		fields: [ 'URL' ],
 		titleField: 'name',
 		mediaField: 'icon',
-		infiniteScrollEnabled: true,
-		startPosition: 1,
 	} );
 
 	const [ selection, setSelection ] = useState< string[] >( [] );
@@ -67,49 +63,34 @@ export function SelectSite( { attachedSiteId, filter, onSiteSelect }: SelectSite
 		[ sites, onSiteSelect ]
 	);
 
-	const fields = [
-		{
-			id: 'icon',
-			render: ( { item }: { item: Site } ) => <SiteIcon site={ item } size={ 52 } />,
-		},
-		{
-			id: 'name',
-			label: __( 'Site name' ),
-			render: ( { item }: { item: Site } ) => item.name,
-		},
-		{
-			id: 'URL',
-			label: 'URL',
-			getValue: ( { item }: { item: Site } ) => getSiteDisplayUrl( item ),
-		},
-	];
-
-	// Apply the search filter. All sites are already loaded client-side, so
-	// infinite scroll just reveals more of this in-memory list.
-	const filteredSites = useMemo( () => {
-		if ( ! view.search ) {
-			return sites;
-		}
-		const searchTerm = view.search.toLowerCase();
-		return sites.filter(
-			( site ) =>
-				site.name?.toLowerCase().includes( searchTerm ) ||
-				getSiteDisplayUrl( site ).toLowerCase().includes( searchTerm )
-		);
-	}, [ sites, view.search ] );
-
-	// DataViews drives infinite scroll by advancing `view.startPosition`; hand
-	// it the matching window. `useData` stitches the windows back together.
-	const startPosition = view.startPosition ?? 1;
-	const displayedData = useMemo(
-		() => filteredSites.slice( startPosition - 1, startPosition - 1 + perPage ),
-		[ filteredSites, startPosition, perPage ]
+	const fields: Field< Site >[] = useMemo(
+		() => [
+			{
+				id: 'icon',
+				render: ( { item } ) => <SiteIcon site={ item } />,
+				enableSorting: false,
+			},
+			{
+				id: 'name',
+				label: __( 'Site name' ),
+				getValue: ( { item } ) => item.name ?? '',
+				enableGlobalSearch: true,
+			},
+			{
+				id: 'URL',
+				label: 'URL',
+				getValue: ( { item } ) => getSiteDisplayUrl( item ),
+				enableGlobalSearch: true,
+				render: ( { item } ) => <Text truncate>{ getSiteDisplayUrl( item ) }</Text>,
+			},
+		],
+		[]
 	);
 
-	const paginationInfo = {
-		totalItems: filteredSites.length,
-		totalPages: Math.ceil( filteredSites.length / perPage ) || 1,
-	};
+	const { data, paginationInfo } = useMemo(
+		() => filterSortAndPaginate( sites, view, fields ),
+		[ sites, view, fields ]
+	);
 
 	const getEmptyStateMessage = () => {
 		if ( isLoading ) {
@@ -122,38 +103,31 @@ export function SelectSite( { attachedSiteId, filter, onSiteSelect }: SelectSite
 	};
 
 	return (
-		<div className="domain-transfer-select-site">
-			<VStack spacing={ 4 }>
-				<HStack>
-					<SearchControl
-						__nextHasNoMarginBottom
-						ref={ searchInputRef }
-						size="compact"
-						value={ view.search }
-						onChange={ ( search ) => {
-							// Reset the scroll window to the top for the new result set.
-							setView( { ...view, search, startPosition: 1 } );
-							setSelection( [] );
-							// Keep focus on search input after filtering
-							setTimeout( () => searchInputRef.current?.focus(), 0 );
-						} }
-					/>
+		<DataViewsCard className="domain-transfer-select-site">
+			<DataViews
+				data={ data }
+				fields={ fields }
+				view={ view }
+				paginationInfo={ paginationInfo }
+				getItemId={ ( site: Site ) => site.ID.toString() }
+				defaultLayouts={ { list: {} } }
+				onChangeView={ ( newView ) => {
+					// A site picked and then cancelled should not stay highlighted on another page.
+					if ( newView.page !== view.page || newView.search !== view.search ) {
+						setSelection( [] );
+					}
+					setView( newView );
+				} }
+				selection={ selection }
+				onChangeSelection={ handleSelectionChange }
+				empty={ <p>{ getEmptyStateMessage() }</p> }
+			>
+				<HStack className="dataviews__view-actions" alignment="top" justify="flex-start">
+					<DataViews.Search />
 				</HStack>
-				<DataViews
-					data={ displayedData }
-					fields={ fields }
-					view={ view }
-					paginationInfo={ paginationInfo }
-					getItemId={ ( site: Site ) => site.ID.toString() }
-					defaultLayouts={ { list: {} } }
-					onChangeView={ setView }
-					selection={ selection }
-					onChangeSelection={ handleSelectionChange }
-					empty={ <p>{ getEmptyStateMessage() }</p> }
-				>
-					<DataViews.Layout />
-				</DataViews>
-			</VStack>
-		</div>
+				<DataViews.Layout />
+				<DataViews.Footer />
+			</DataViews>
+		</DataViewsCard>
 	);
 }

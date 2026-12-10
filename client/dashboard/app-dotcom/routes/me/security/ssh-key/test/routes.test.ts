@@ -4,8 +4,8 @@
 
 import { screen } from '@testing-library/react';
 import nock from 'nock';
-import { mockUserSettings, renderRoute } from '../../../../test-utils/render-route';
-import '../../../../../../me/security-ssh-key';
+import { mockUserSettings, renderRoute } from '../../../../../../test-utils/render-route';
+import '..';
 
 describe( '/me/security/ssh-key', () => {
 	beforeEach( () => {
@@ -17,7 +17,7 @@ describe( '/me/security/ssh-key', () => {
 	} );
 
 	test( 'renders', async () => {
-		await renderRoute( '/me/security/ssh-key' );
+		renderRoute( '/me/security/ssh-key' );
 
 		expect( await screen.findByRole( 'heading', { name: 'SSH keys' } ) ).toBeVisible();
 	} );

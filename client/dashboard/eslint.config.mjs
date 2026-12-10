@@ -4,7 +4,7 @@ import { defineConfig } from 'eslint/config';
 import jest from 'eslint-plugin-jest';
 import reactPlugin from 'eslint-plugin-react';
 import parent from '../eslint.config.mjs';
-import dashboardTests from './eslint-rules/index.mjs';
+import dashboardRules from './eslint-rules/index.mjs';
 
 const snackbarMetaRestriction = {
 	// Spreading an api-queries factory and then setting `meta` replaces the
@@ -25,6 +25,7 @@ export default defineConfig( [
 	...parent,
 	{
 		name: 'calypso/dashboard',
+		plugins: { dashboard: dashboardRules },
 		rules: {
 			'wpcalypso/no-conditional-text-nodes-with-siblings': 'error',
 			'wpcalypso/no-return-text-nodes': 'error',
@@ -237,6 +238,7 @@ export default defineConfig( [
 				},
 			],
 			'@tanstack/query/exhaustive-deps': 'error',
+			'dashboard/import-order': 'error',
 			'no-restricted-syntax': [ 'error', snackbarMetaRestriction, handWrittenNoticeRestriction ],
 		},
 	},
@@ -262,8 +264,8 @@ export default defineConfig( [
 	},
 	{
 		name: 'calypso/dashboard/vitest',
-		files: [ '**/test/**/*.{js,jsx,ts,tsx}', 'test-utils.tsx' ],
-		plugins: { vitest, 'dashboard-tests': dashboardTests },
+		files: [ '**/test/**/*.{js,jsx,ts,tsx}', 'test-utils/**/*.{ts,tsx}' ],
+		plugins: { vitest, 'dashboard-tests': dashboardRules },
 		rules: {
 			...Object.fromEntries(
 				Object.keys( jest.rules ).map( ( rule ) => [ `jest/${ rule }`, 'off' ] )
@@ -306,22 +308,19 @@ export default defineConfig( [
 			'app-dotcom/routes/domains/domain/forwarding/test/index.test.tsx',
 			'app-dotcom/routes/domains/domain/glue-records/test/index.test.tsx',
 			'app-dotcom/routes/domains/domain/test/index.test.tsx',
-			'app-dotcom/routes/domains/domain/test/overview-header.test.tsx',
 			'app-dotcom/routes/domains/test/index.test.tsx',
-			'app-dotcom/routes/domains/test/saved-layout-fallback.test.tsx',
 			'app-dotcom/routes/emails/test/index.test.tsx',
+			'app-dotcom/routes/me/billing/purchases/purchase/cancel/test/index.test.tsx',
+			'app-dotcom/routes/me/billing/purchases/test/index.test.tsx',
 			'app-dotcom/routes/sites/site/backups/test/index.test.tsx',
 			'app-dotcom/routes/sites/site/domains/test/index.test.tsx',
 			'app-dotcom/routes/sites/site/settings/repositories/connect/test/index.test.tsx',
 			'app-dotcom/routes/sites/site/settings/repositories/manage/deployment/test/index.test.tsx',
 			'app/test/layout.test.tsx',
-			'domains/domain-sidebar/test/index.test.tsx',
-			'domains/overview/components/actions/test/index.test.tsx',
-			'domains/overview/test/overview-item-tracks.test.tsx',
-			'me/billing-purchases/cancel-purchase/cancel-purchase-form/test/index.test.tsx',
-			'me/billing-purchases/cancel-purchase/test/index.test.tsx',
-			'me/billing-purchases/purchase-settings/test/purchase-notice.test.tsx',
-			'me/billing-purchases/test/purchase-removed-notice.test.tsx',
+			'billing/purchase-cancellation/components/cancel-purchase-form/test/index.test.tsx',
+			'billing/purchase-status/components/purchase-notice/test/index.test.tsx',
+			'domains/components/domain-sidebar/test/index.test.tsx',
+			'domains/overview/components/danger-zone/test/index.test.tsx',
 			'sites/activity/components/activity-logs-dataviews/test/index.test.tsx',
 			'sites/migration/components/started-difm-content-info/test/index.test.tsx',
 			'sites/staging-site/components/staging-site-delete-modal/test/index.test.tsx',

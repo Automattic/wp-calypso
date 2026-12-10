@@ -1,9 +1,11 @@
 import { DataViews, Field, View, filterSortAndPaginate, type Action } from '@wordpress/dataviews';
 import { __ } from '@wordpress/i18n';
 import { useMemo, useState } from 'react';
-import { DataViewsCard } from '../../../../components/dataviews';
+import { DataViewsCard } from '../../../../components/dataviews-card';
 import SiteIcon from '../../../../components/site-icon';
-import { Name, URL, SiteLink } from '../../../../sites/site-fields';
+import { SiteLink } from '../../../../components/site-link';
+import { Name } from '../../../../components/site-name';
+import { URL } from '../../../../components/site-url';
 import { getSiteDisplayName } from '../../../../utils/site-name';
 import { getSiteDisplayUrl } from '../../../../utils/site-url';
 import { useEligibleSites } from '../../hooks/use-eligible-sites';

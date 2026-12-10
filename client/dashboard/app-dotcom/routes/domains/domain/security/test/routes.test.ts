@@ -4,7 +4,11 @@
 
 import { screen } from '@testing-library/react';
 import nock from 'nock';
-import { mockPreferences, mockDomain, renderRoute } from '../../../../test-utils/render-route';
+import {
+	mockPreferences,
+	mockDomain,
+	renderRoute,
+} from '../../../../../../test-utils/render-route';
 import '..';
 
 describe( '/domains/$domainName/security', () => {
@@ -18,7 +22,7 @@ describe( '/domains/$domainName/security', () => {
 	} );
 
 	test( 'renders', async () => {
-		await renderRoute( '/domains/example.com/security' );
+		renderRoute( '/domains/example.com/security' );
 
 		expect( await screen.findByRole( 'heading', { name: 'Security' } ) ).toBeVisible();
 	} );

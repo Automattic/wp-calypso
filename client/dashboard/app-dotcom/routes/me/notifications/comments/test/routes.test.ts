@@ -4,8 +4,8 @@
 
 import { screen } from '@testing-library/react';
 import nock from 'nock';
-import { mockUserSettings, renderRoute } from '../../../../test-utils/render-route';
-import '../../../../../../me/notifications-comments';
+import { mockUserSettings, renderRoute } from '../../../../../../test-utils/render-route';
+import '..';
 
 describe( '/me/notifications/comments', () => {
 	beforeEach( () => {
@@ -25,7 +25,7 @@ describe( '/me/notifications/comments', () => {
 	} );
 
 	test( 'renders', async () => {
-		await renderRoute( '/me/notifications/comments' );
+		renderRoute( '/me/notifications/comments' );
 
 		expect( await screen.findByRole( 'heading', { name: 'Comments' } ) ).toBeVisible();
 	} );

@@ -7,7 +7,8 @@ import { getUtcOffsetDisplay } from '../../../../utils/datetime';
 import { formatLogDateTimeForDisplay, formatLogDetailValue, toSeverityIntent } from '../../utils';
 import type { PHPLog, PHPData } from '@automattic/api-core';
 import type { Field } from '@wordpress/dataviews';
-import '../style.scss';
+
+import './style.scss';
 
 export default function DetailsModalPHP( {
 	item,
@@ -90,7 +91,7 @@ export default function DetailsModalPHP( {
 	];
 
 	return (
-		<VStack spacing={ 3 } className="site-logs-details-modal">
+		<VStack spacing={ 3 } className="site-logs-details-modal-php">
 			<DataForm
 				data={ data }
 				fields={ fields }

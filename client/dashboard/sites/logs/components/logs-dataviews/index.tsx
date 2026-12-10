@@ -14,7 +14,8 @@ import { useMemo, useEffect, useCallback, useRef, useLayoutEffect, useState } fr
 import { useAnalytics } from '../../../../app/analytics';
 import { usePersistentView } from '../../../../app/hooks/use-persistent-view';
 import { PerformanceTrackerStop } from '../../../../app/performance-tracking';
-import { DataViews, DataViewsEmptyStateLayout } from '../../../../components/dataviews';
+import { DataViews } from '../../../../components/dataviews';
+import { DataViewsEmptyStateLayout } from '../../../../components/dataviews-empty-state-layout';
 import { useActions } from '../../dataviews/actions';
 import { useFields } from '../../dataviews/fields';
 import {
@@ -33,8 +34,9 @@ import {
 import { LogsDownloader } from '../logs-downloader';
 import type { Site } from '@automattic/api-core';
 import type { Action } from '@wordpress/dataviews';
-import '../../dataviews/style.scss';
 import type { Dispatch, SetStateAction } from 'react';
+
+import './style.scss';
 
 export type SiteLogsDataViewsProps = {
 	dateRange: { start: Date; end: Date };
@@ -324,6 +326,7 @@ function SiteLogsDataViews( {
 	const emptyState = (
 		<DataViewsEmptyStateLayout
 			isBorderless
+			isCompact
 			title={ __( 'No results' ) }
 			description={
 				logType === LogType.PHP

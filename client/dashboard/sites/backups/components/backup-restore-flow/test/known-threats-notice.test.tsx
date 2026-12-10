@@ -10,6 +10,7 @@ import userEvent from '@testing-library/user-event';
 import { speak } from '@wordpress/a11y';
 import nock from 'nock';
 import { vi } from 'vitest';
+import Snackbars from '../../../../../app/snackbars';
 import { render } from '../../../../../test-utils';
 import SiteBackupRestoreForm from '../form';
 import SiteBackupGranularRestoreForm from '../granular-form';
@@ -19,23 +20,26 @@ const API_BASE = 'https://public-api.wordpress.com';
 const siteId = 123;
 const rewindId = '1792244435.274';
 
-vi.mock( '@wordpress/react-i18n', () =>
-	( ( m ) => ( { ...m, default: m } ) )( {
+vi.mock( '@wordpress/react-i18n', () => ( {
+	default: ( ( m ) => ( { ...m, default: m } ) )( {
 		useI18n: vi.fn(),
-	} )
-);
+	} ),
+} ) );
 
 vi.mock( '@wordpress/a11y', async () => ( {
 	...( await vi.importActual< typeof import( '@wordpress/a11y' ) >( '@wordpress/a11y' ) ),
 	speak: vi.fn(),
 } ) );
 
+const mockCreateErrorNotice = vi.fn();
+
 vi.mock( '@wordpress/data', () => ( {
 	useDispatch: () => ( {
 		createSuccessNotice: vi.fn(),
-		createErrorNotice: vi.fn(),
+		createErrorNotice: mockCreateErrorNotice,
 	} ),
 	useRegistry: () => ( {} ),
+	useSelect: () => [],
 	combineReducers: vi.fn(),
 	createReduxStore: vi.fn(),
 	register: vi.fn(),
@@ -105,6 +109,10 @@ function mockBackups(
 		.get( `/rest/v1.4/sites/${ siteId }/settings` )
 		.query( true )
 		.reply( 200, { settings: { timezone_string: 'UTC', gmt_offset: 0 } } );
+	nock( API_BASE )
+		.persist()
+		.post( `/wpcom/v2/sites/${ siteId }/rewind/backup/ls` )
+		.reply( 200, { ok: true, error: '', contents: {} } );
 	// The clean backup's "Backup complete" entry, a few minutes after its period.
 	nock( API_BASE )
 		.persist()
@@ -130,16 +138,27 @@ function mockBackups(
 		} );
 }
 
+function mockRestoreStatus() {
+	return nock( API_BASE )
+		.persist()
+		.get( `/rest/v1/activity-log/${ siteId }/rewind/42/restore-status` )
+		.query( true )
+		.reply( 200, { restore_status: { status: 'queued', percent: 0 } } );
+}
+
 const renderForm = () =>
 	render(
-		<SiteBackupRestoreForm
-			site={ site }
-			restoreLinkTo="/sites/$siteSlug/backups/$rewindId/restore"
-			siteId={ siteId }
-			rewindId={ rewindId }
-			restorePointDate="Oct 16"
-			onRestoreInitiate={ vi.fn() }
-		/>
+		<>
+			<SiteBackupRestoreForm
+				site={ site }
+				restoreLinkTo="/sites/$siteSlug/backups/$rewindId/restore"
+				siteId={ siteId }
+				rewindId={ rewindId }
+				restorePointDate="Oct 16"
+				onRestoreInitiate={ vi.fn() }
+			/>
+			<Snackbars />
+		</>
 	);
 
 const restoreButton = () => screen.getByRole( 'button', { name: 'Restore now' } );
@@ -147,7 +166,10 @@ const restoreButton = () => screen.getByRole( 'button', { name: 'Restore now' } 
 afterEach( () => {
 	nock.cleanAll();
 	vi.mocked( speak ).mockClear();
+	mockCreateErrorNotice.mockClear();
 } );
+
+const restorePath = `/rest/v1/activity-log/${ siteId }/rewind/to/${ rewindId }`;
 
 test( 'disables Restore now until the box is ticked', async () => {
 	const user = userEvent.setup();
@@ -190,7 +212,8 @@ test( 'keeps the unacknowledged Restore now focusable but inert', async () => {
 	const restoreScope = nock( API_BASE )
 		.post( new RegExp( `/activity-log/${ siteId }/rewind/to/` ) )
 		.query( true )
-		.reply( 200, {} );
+		.reply( 200, { restore_id: '42' } );
+	const statusScope = mockRestoreStatus();
 	mockBackups( { known_threats: knownThreats( 3 ) } );
 	render(
 		<SiteBackupRestoreForm
@@ -214,6 +237,7 @@ test( 'keeps the unacknowledged Restore now focusable but inert', async () => {
 	await user.click( screen.getByRole( 'checkbox', { name: /I understand/ } ) );
 	await user.click( restoreButton() );
 	await waitFor( () => expect( restoreScope.isDone() ).toBe( true ) );
+	await waitFor( () => expect( statusScope.isDone() ).toBe( true ) );
 } );
 
 test( 'announces the warning once when it appears', async () => {
@@ -413,6 +437,7 @@ test( 'granular form requires the acknowledgement before restoring selected file
 		.post( new RegExp( `/activity-log/${ siteId }/rewind/to/` ) )
 		.query( true )
 		.reply( 200, { restore_id: '42' } );
+	const statusScope = mockRestoreStatus();
 	mockBackups( { known_threats: knownThreats( 3 ) } );
 	render(
 		<SiteBackupGranularRestoreForm
@@ -457,6 +482,7 @@ test( 'granular form requires the acknowledgement before restoring selected file
 			known_threats_acknowledged: true,
 		} )
 	);
+	await waitFor( () => expect( statusScope.isDone() ).toBe( true ) );
 } );
 
 test( 'renders no link when the caller supplies no restore route', async () => {
@@ -474,3 +500,203 @@ test( 'renders no link when the caller supplies no restore route', async () => {
 	expect( await screen.findByText( /contains 3 known/ ) ).toBeVisible();
 	expect( screen.queryByRole( 'link', { name: /^Restore .+ instead$/ } ) ).not.toBeInTheDocument();
 } );
+
+describe( 'always sends acknowledge_threats, true only when acknowledged', () => {
+	test( 'sends it after the box is ticked', async () => {
+		const user = userEvent.setup();
+		mockBackups( { known_threats: knownThreats( 3 ) } );
+		const scope = nock( API_BASE )
+			.post( restorePath, ( body ) => {
+				expect( body ).toEqual( expect.objectContaining( { acknowledge_threats: true } ) );
+				return true;
+			} )
+			.reply( 200, { restore_id: '42' } );
+		const statusScope = mockRestoreStatus();
+		renderForm();
+
+		await user.click( await screen.findByRole( 'checkbox', { name: /I understand/ } ) );
+		await user.click( restoreButton() );
+
+		await waitFor( () => expect( scope.isDone() ).toBe( true ) );
+		await waitFor( () => expect( statusScope.isDone() ).toBe( true ) );
+	} );
+
+	test( 'sends false for backups without known threats', async () => {
+		const user = userEvent.setup();
+		mockBackups( { known_threats: knownThreats( 0 ) } );
+		const scope = nock( API_BASE )
+			.post( restorePath, ( body ) => {
+				expect( body.acknowledge_threats ).toBe( false );
+				return true;
+			} )
+			.reply( 200, { restore_id: '42' } );
+		const statusScope = mockRestoreStatus();
+		renderForm();
+
+		await act( () => new Promise( ( resolve ) => setTimeout( resolve, 200 ) ) );
+		await user.click( restoreButton() );
+
+		await waitFor( () => expect( scope.isDone() ).toBe( true ) );
+		await waitFor( () => expect( statusScope.isDone() ).toBe( true ) );
+	} );
+} );
+
+test( 'shows the known-threats message on threats_not_acknowledged', async () => {
+	const user = userEvent.setup();
+	mockBackups( { known_threats: knownThreats( 3 ) } );
+	nock( API_BASE ).post( restorePath ).reply( 409, {
+		error: 'threats_not_acknowledged',
+		message: 'This backup contains known threats.',
+	} );
+	renderForm();
+
+	const checkbox = await screen.findByRole( 'checkbox', { name: /I understand/ } );
+	await user.click( checkbox );
+	await user.click( restoreButton() );
+
+	await waitFor( () =>
+		expect( mockCreateErrorNotice ).toHaveBeenCalledWith(
+			'This backup is known to contain security threats. Acknowledge them to restore it.',
+			expect.anything()
+		)
+	);
+	expect( checkbox ).not.toBeChecked();
+	expect( restoreButton() ).toHaveAttribute( 'aria-disabled', 'true' );
+	await waitFor( () => expect( checkbox ).toHaveFocus() );
+} );
+
+test( 'keeps the generic message for other restore errors', async () => {
+	const user = userEvent.setup();
+	mockBackups( { known_threats: knownThreats( 3 ) } );
+	nock( API_BASE ).post( restorePath ).reply( 500, { error: 'server_error', message: 'Oops' } );
+	renderForm();
+
+	const checkbox = await screen.findByRole( 'checkbox', { name: /I understand/ } );
+	await user.click( checkbox );
+	await user.click( restoreButton() );
+
+	await waitFor( () =>
+		expect( mockCreateErrorNotice ).toHaveBeenCalledWith(
+			'Failed to initiate restore. Please try again.',
+			expect.anything()
+		)
+	);
+	expect( checkbox ).toBeChecked();
+} );
+
+const renderGranularForm = () =>
+	render(
+		<>
+			<SiteBackupGranularRestoreForm
+				site={ site }
+				siteId={ siteId }
+				rewindId={ rewindId }
+				restorePointDate="Oct 16"
+				onRestoreInitiate={ vi.fn() }
+			/>
+			<Snackbars />
+		</>
+	);
+
+const granularRestoreButton = () => screen.getByRole( 'button', { name: 'Restore selected file' } );
+
+test( 'granular form sends acknowledge_threats after the box is ticked', async () => {
+	const user = userEvent.setup();
+	mockBackups( { known_threats: knownThreats( 3 ) } );
+	const scope = nock( API_BASE )
+		.post( restorePath, ( body ) => {
+			expect( body ).toEqual(
+				expect.objectContaining( { types: 'paths', acknowledge_threats: true } )
+			);
+			return true;
+		} )
+		.reply( 200, { restore_id: '42' } );
+	const statusScope = mockRestoreStatus();
+	renderGranularForm();
+
+	await user.click( await screen.findByRole( 'checkbox', { name: /I understand/ } ) );
+	await user.click( granularRestoreButton() );
+
+	await waitFor( () => expect( scope.isDone() ).toBe( true ) );
+	await waitFor( () => expect( statusScope.isDone() ).toBe( true ) );
+} );
+
+test( 'granular form sends acknowledge_threats false for backups without known threats', async () => {
+	const user = userEvent.setup();
+	mockBackups( { known_threats: knownThreats( 0 ) } );
+	const scope = nock( API_BASE )
+		.post( restorePath, ( body ) => {
+			expect( body.acknowledge_threats ).toBe( false );
+			return true;
+		} )
+		.reply( 200, { restore_id: '42' } );
+	const statusScope = mockRestoreStatus();
+	renderGranularForm();
+
+	await act( () => new Promise( ( resolve ) => setTimeout( resolve, 200 ) ) );
+	await user.click( granularRestoreButton() );
+
+	await waitFor( () => expect( scope.isDone() ).toBe( true ) );
+	await waitFor( () => expect( statusScope.isDone() ).toBe( true ) );
+} );
+
+test( 'granular form shows the known-threats message on threats_not_acknowledged', async () => {
+	const user = userEvent.setup();
+	mockBackups( { known_threats: knownThreats( 3 ) } );
+	nock( API_BASE ).post( restorePath ).reply( 409, {
+		error: 'threats_not_acknowledged',
+		message: 'This backup contains known threats.',
+	} );
+	renderGranularForm();
+
+	const checkbox = await screen.findByRole( 'checkbox', { name: /I understand/ } );
+	await user.click( checkbox );
+	await user.click( granularRestoreButton() );
+
+	await waitFor( () =>
+		expect( mockCreateErrorNotice ).toHaveBeenCalledWith(
+			'This backup is known to contain security threats. Acknowledge them to restore it.',
+			expect.anything()
+		)
+	);
+	expect( checkbox ).not.toBeChecked();
+	expect( granularRestoreButton() ).toHaveAttribute( 'aria-disabled', 'true' );
+	await waitFor( () => expect( checkbox ).toHaveFocus() );
+} );
+
+test.each( [
+	[ 'form', renderForm, restoreButton ],
+	[ 'granular form', renderGranularForm, granularRestoreButton ],
+] )(
+	'%s asks for the acknowledgement when refused for threats its own lookup missed',
+	async ( _, renderRestoreForm, getRestoreButton ) => {
+		const user = userEvent.setup();
+		mockBackups( { known_threats: knownThreats( 0 ) } );
+		nock( API_BASE )
+			.post( restorePath, ( body ) => ! body.acknowledge_threats )
+			.reply( 409, {
+				error: 'threats_not_acknowledged',
+				message: 'This backup contains known threats.',
+				data: { known_threats: knownThreats( 3 ), backup_period: 1792244301 },
+			} );
+		const acknowledgedScope = nock( API_BASE )
+			.post( restorePath, ( body ) => body.acknowledge_threats === true )
+			.reply( 200, { restore_id: '42' } );
+		const statusScope = mockRestoreStatus();
+		renderRestoreForm();
+
+		await act( () => new Promise( ( resolve ) => setTimeout( resolve, 200 ) ) );
+		expect( screen.queryByRole( 'checkbox', { name: /I understand/ } ) ).not.toBeInTheDocument();
+		await user.click( getRestoreButton() );
+
+		const checkbox = await screen.findByRole( 'checkbox', { name: /I understand/ } );
+		expect( screen.getByText( /contains 3 known security threats/ ) ).toBeVisible();
+		await waitFor( () => expect( checkbox ).toHaveFocus() );
+		expect( getRestoreButton() ).toHaveAttribute( 'aria-disabled', 'true' );
+
+		await user.click( checkbox );
+		await user.click( getRestoreButton() );
+		await waitFor( () => expect( acknowledgedScope.isDone() ).toBe( true ) );
+		await waitFor( () => expect( statusScope.isDone() ).toBe( true ) );
+	}
+);

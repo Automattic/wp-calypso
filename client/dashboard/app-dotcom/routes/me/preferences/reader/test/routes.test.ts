@@ -7,8 +7,8 @@ import {
 	mockPreferences,
 	mockUserSettings,
 	renderRoute,
-} from '../../../../test-utils/render-route';
-import '../../../../../../me/reader';
+} from '../../../../../../test-utils/render-route';
+import '..';
 
 describe( '/me/preferences/reader', () => {
 	beforeEach( () => {
@@ -17,7 +17,7 @@ describe( '/me/preferences/reader', () => {
 	} );
 
 	test( 'renders', async () => {
-		await renderRoute( '/me/preferences/reader' );
+		renderRoute( '/me/preferences/reader' );
 
 		expect( await screen.findByRole( 'heading', { name: 'Reader' } ) ).toBeVisible();
 	} );

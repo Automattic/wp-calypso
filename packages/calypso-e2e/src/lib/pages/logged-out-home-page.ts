@@ -55,14 +55,16 @@ export class LoggedOutHomePage {
 
 	/**
 	 * Clicks the header's "Get started", opening the collapsed header menu first on mobile.
+	 * Does not wait for onboarding to load, since its navigation can take longer to commit
+	 * than the click's action timeout: callers wait for what they expect it to show.
 	 * returns {Promise<void>}
 	 */
 	async clickHeaderGetStarted(): Promise< void > {
 		if ( envVariables.VIEWPORT_NAME === 'mobile' ) {
 			await this.menuMenuItem.click();
-			await this.navigationMenuGetStartedLink.click();
+			await this.navigationMenuGetStartedLink.click( { noWaitAfter: true } );
 		} else {
-			await this.getStartedMenuItem.click();
+			await this.getStartedMenuItem.click( { noWaitAfter: true } );
 		}
 	}
 

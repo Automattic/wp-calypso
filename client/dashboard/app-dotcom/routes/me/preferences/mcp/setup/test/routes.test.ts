@@ -5,8 +5,8 @@
 import config from '@automattic/calypso-config';
 import { screen } from '@testing-library/react';
 import nock from 'nock';
-import { mockUserSettings, renderRoute } from '../../../../../test-utils/render-route';
-import '../../../../../../../me/mcp/setup';
+import { mockUserSettings, renderRoute } from '../../../../../../../test-utils/render-route';
+import '..';
 
 describe( '/me/preferences/mcp/setup', () => {
 	beforeEach( () => {
@@ -23,7 +23,7 @@ describe( '/me/preferences/mcp/setup', () => {
 	} );
 
 	test( 'renders', async () => {
-		await renderRoute( '/me/preferences/mcp/setup' );
+		renderRoute( '/me/preferences/mcp/setup' );
 
 		expect( await screen.findByRole( 'heading', { name: 'Connect AI agent' } ) ).toBeVisible();
 	} );

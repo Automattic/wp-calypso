@@ -8,8 +8,8 @@ import {
 	mockPreferences,
 	mockUserSettings,
 	renderRoute,
-} from '../../../../test-utils/render-route';
-import '../../../../../../me/notifications-extras';
+} from '../../../../../../test-utils/render-route';
+import '..';
 
 describe( '/me/notifications/extras', () => {
 	beforeEach( () => {
@@ -26,7 +26,7 @@ describe( '/me/notifications/extras', () => {
 	} );
 
 	test( 'renders', async () => {
-		await renderRoute( '/me/notifications/extras' );
+		renderRoute( '/me/notifications/extras' );
 
 		expect( await screen.findByRole( 'heading', { name: 'Extras' } ) ).toBeVisible();
 	} );

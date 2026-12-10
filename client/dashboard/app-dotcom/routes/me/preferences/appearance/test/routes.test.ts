@@ -8,8 +8,8 @@ import {
 	mockPreferences,
 	mockUserSettings,
 	renderRoute,
-} from '../../../../test-utils/render-route';
-import '../../../../../../me/appearance';
+} from '../../../../../../test-utils/render-route';
+import '..';
 
 describe( '/me/preferences/appearance', () => {
 	beforeEach( () => {
@@ -23,7 +23,7 @@ describe( '/me/preferences/appearance', () => {
 	} );
 
 	test( 'renders', async () => {
-		await renderRoute( '/me/preferences/appearance' );
+		renderRoute( '/me/preferences/appearance' );
 
 		expect( await screen.findByRole( 'heading', { name: 'Appearance' } ) ).toBeVisible();
 	} );

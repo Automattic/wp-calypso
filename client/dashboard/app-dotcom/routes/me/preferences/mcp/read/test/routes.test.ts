@@ -5,8 +5,8 @@
 import config from '@automattic/calypso-config';
 import { screen } from '@testing-library/react';
 import nock from 'nock';
-import { mockUserSettings, renderRoute } from '../../../../../test-utils/render-route';
-import '../../../../../../../me/mcp/read';
+import { mockUserSettings, renderRoute } from '../../../../../../../test-utils/render-route';
+import '..';
 
 describe( '/me/preferences/mcp/read', () => {
 	beforeEach( () => {
@@ -23,7 +23,7 @@ describe( '/me/preferences/mcp/read', () => {
 	} );
 
 	test( 'renders', async () => {
-		await renderRoute( '/me/preferences/mcp/read' );
+		renderRoute( '/me/preferences/mcp/read' );
 
 		expect( await screen.findByRole( 'heading', { name: 'Read' } ) ).toBeVisible();
 	} );

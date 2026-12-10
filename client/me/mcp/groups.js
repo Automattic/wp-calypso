@@ -9,7 +9,7 @@
  */
 
 import { __ } from '@wordpress/i18n';
-import { SUB_CATEGORY_ORDER, getSubCategory } from '../../dashboard/me/mcp/categories';
+import { SUB_CATEGORY_ORDER, getSubCategory } from '../../dashboard/account/mcp/utils/categories';
 
 // Flat priority list of all known sub-categories across all display categories.
 // Used to order sub-groups within an expanded group card consistently.

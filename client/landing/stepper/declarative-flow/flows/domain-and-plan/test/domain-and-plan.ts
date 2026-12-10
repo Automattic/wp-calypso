@@ -224,9 +224,12 @@ describe( 'domain-and-plan flow use-my-domain navigation', () => {
 		await submitUseMyDomain( { domainCartItem: TRANSFER_CART_ITEM } );
 
 		expect( mockSetDomainCartItem ).toHaveBeenCalledWith( TRANSFER_CART_ITEM );
-		expect( addProductsToCart ).toHaveBeenCalledWith( 'example.wordpress.com', 'domain-and-plan', [
-			TRANSFER_CART_ITEM,
-		] );
+		expect( addProductsToCart ).toHaveBeenCalledWith(
+			'example.wordpress.com',
+			'domain-and-plan',
+			[ TRANSFER_CART_ITEM ],
+			{ cartKey: 123 }
+		);
 		expect( window.location.assign ).toHaveBeenCalledWith(
 			`/checkout/example.wordpress.com?redirect_to=${ encodeURIComponent(
 				'/home/example.wordpress.com'
@@ -251,9 +254,12 @@ describe( 'domain-and-plan flow use-my-domain navigation', () => {
 		const { navigate } = await submitUseMyDomain( { domainCartItem: MAPPING_CART_ITEM } );
 
 		expect( navigate ).not.toHaveBeenCalled();
-		expect( addProductsToCart ).toHaveBeenCalledWith( 'example.wordpress.com', 'domain-and-plan', [
-			MAPPING_CART_ITEM,
-		] );
+		expect( addProductsToCart ).toHaveBeenCalledWith(
+			'example.wordpress.com',
+			'domain-and-plan',
+			[ MAPPING_CART_ITEM ],
+			{ cartKey: 123 }
+		);
 		expect( window.location.assign ).toHaveBeenCalledWith(
 			expect.stringContaining( '/checkout/example.wordpress.com' )
 		);
@@ -358,10 +364,12 @@ describe( 'domain-and-plan flow post-checkout destination', () => {
 
 		await submitStep( 'plans', { goToCheckout: true } );
 
-		expect( addProductsToCart ).toHaveBeenCalledWith( 'example.wordpress.com', 'domain-and-plan', [
-			PLAN_CART_ITEM,
-			MAPPING_CART_ITEM,
-		] );
+		expect( addProductsToCart ).toHaveBeenCalledWith(
+			'example.wordpress.com',
+			'domain-and-plan',
+			[ PLAN_CART_ITEM, MAPPING_CART_ITEM ],
+			{ cartKey: 123 }
+		);
 		expect( window.location.assign ).toHaveBeenCalledWith(
 			`/checkout/example.wordpress.com?redirect_to=${ encodeURIComponent(
 				'/domains/mapping/example.wordpress.com/setup/example.com?firstVisit=true'

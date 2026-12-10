@@ -34,6 +34,13 @@ function mockTestEndpoints( options: TestOptions ) {
 	};
 
 	const scope = nock( 'https://public-api.wordpress.com' )
+		.persist()
+		.get( '/rest/v1.1/products/' )
+		.query( true )
+		.reply( 200, {} )
+		.get( '/rest/v1.2/upgrades' )
+		.query( { site: siteId } )
+		.reply( 200, [] )
 		.get( `/rest/v1.1/sites/${ siteId }/media-storage` )
 		.query( true )
 		.reply( 200, mediaStorage )
@@ -67,6 +74,7 @@ test( 'warning banner when storage is low, and no banner when storage is not low
 		expect( screen.queryByText( 'Your site is low on storage' ) ).toBeInTheDocument()
 	);
 
+	nock.cleanAll();
 	mockTestEndpoints( {
 		storage_used_bytes: 100,
 		max_storage_bytes: 1000,

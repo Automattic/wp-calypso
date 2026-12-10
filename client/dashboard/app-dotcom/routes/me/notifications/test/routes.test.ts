@@ -3,8 +3,8 @@
  */
 
 import { screen } from '@testing-library/react';
-import { mockUserSettings, renderRoute } from '../../../test-utils/render-route';
-import '../../../../../me/notifications';
+import { mockUserSettings, renderRoute } from '../../../../../test-utils/render-route';
+import '..';
 
 describe( '/me/notifications', () => {
 	beforeEach( () => {
@@ -12,7 +12,7 @@ describe( '/me/notifications', () => {
 	} );
 
 	test( 'renders', async () => {
-		await renderRoute( '/me/notifications' );
+		renderRoute( '/me/notifications' );
 
 		expect( await screen.findByRole( 'heading', { name: 'Notifications' } ) ).toBeVisible();
 	} );

@@ -5,8 +5,13 @@
 import config from '@automattic/calypso-config';
 import { screen } from '@testing-library/react';
 import nock from 'nock';
-import { mockUserSettings, renderRoute } from '../../../test-utils/render-route';
-import '../../../../../me/agent';
+import {
+	mockSites,
+	mockUserSettings,
+	renderRoute,
+	testSite,
+} from '../../../../../test-utils/render-route';
+import '..';
 
 describe( '/me/agent', () => {
 	beforeEach( () => {
@@ -16,6 +21,15 @@ describe( '/me/agent', () => {
 			.get( '/rest/v1.2/read/teams' )
 			.query( true )
 			.reply( 200, { number: 0, teams: [] } );
+		mockSites();
+		nock( 'https://public-api.wordpress.com' )
+			.get( '/wpcom/v2/wordpress-agent/slack/connections' )
+			.query( true )
+			.reply( 200, { connections: [] } );
+		nock( 'https://public-api.wordpress.com' )
+			.get( `/rest/v1.1/sites/${ testSite.ID }/big-sky-plugin` )
+			.query( true )
+			.reply( 200, {} );
 	} );
 
 	afterEach( () => {
@@ -23,7 +37,7 @@ describe( '/me/agent', () => {
 	} );
 
 	test( 'renders', async () => {
-		await renderRoute( '/me/agent' );
+		renderRoute( '/me/agent' );
 
 		expect( await screen.findByRole( 'heading', { name: 'WordPress Agent' } ) ).toBeVisible();
 	} );

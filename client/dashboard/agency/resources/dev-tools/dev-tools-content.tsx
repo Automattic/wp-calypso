@@ -5,18 +5,22 @@ import githubImage from './images/github-deployments.webp';
 import jurassicImage from './images/jurassic-ninja.webp';
 import studioImage from './images/studio.webp';
 import playgroundImage from './images/wordpress-playground.webp';
+import WordPressMcpDevToolSection from './wordpress-mcp-section';
+import type { RecordTracksEvent } from '../../tiers/types';
 
 // At most two per row, each at least 420px wide; one per row when that doesn't fit.
 const TWO_UP_COLUMNS =
 	'repeat( auto-fit, minmax( min( 100%, max( 420px, calc( ( 100% - var( --wpds-dimension-gap-xl, 24px ) ) / 2 ) ) ), 1fr ) )';
 
 interface DevToolsContentProps {
-	recordTracksEvent: ( eventName: string ) => void;
+	recordTracksEvent: RecordTracksEvent;
 }
 
 export default function DevToolsContent( { recordTracksEvent }: DevToolsContentProps ) {
 	return (
 		<Grid templateColumns={ TWO_UP_COLUMNS } gap="xl">
+			<WordPressMcpDevToolSection recordTracksEvent={ recordTracksEvent } />
+
 			<DevToolSection
 				name={ __( 'WordPress Studio' ) }
 				badge={ __( 'Build' ) }

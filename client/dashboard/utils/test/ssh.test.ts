@@ -1,4 +1,10 @@
-import { getSshKeyComment, isSshKeyValid } from '../ssh';
+import {
+	getSshKeyComment,
+	hasReachedSshKeyLimit,
+	isSshKeyExpired,
+	isSshKeyValid,
+	MAX_SSH_KEYS,
+} from '../ssh';
 
 describe( 'isSshKeyValid', () => {
 	test.each( [
@@ -44,4 +50,33 @@ describe( 'getSshKeyComment', () => {
 			expect( getSshKeyComment( key ) ).toBe( '' );
 		}
 	);
+} );
+
+describe( 'isSshKeyExpired', () => {
+	const now = new Date( '2026-12-08T12:00:00Z' ).getTime();
+
+	test( 'is false for a key without an expiry date', () => {
+		expect( isSshKeyExpired( {}, now ) ).toBe( false );
+	} );
+
+	test( 'is false for a key that expires later', () => {
+		expect( isSshKeyExpired( { expires_at: '2026-12-09T12:00:00+00:00' }, now ) ).toBe( false );
+	} );
+
+	test( 'is true for a key whose expiry date has passed', () => {
+		expect( isSshKeyExpired( { expires_at: '2026-12-07T12:00:00+00:00' }, now ) ).toBe( true );
+	} );
+} );
+
+describe( 'hasReachedSshKeyLimit', () => {
+	const userKeys = Array.from( { length: MAX_SSH_KEYS - 1 }, () => ( {} ) );
+
+	test( 'counts keys the user added', () => {
+		expect( hasReachedSshKeyLimit( userKeys ) ).toBe( false );
+		expect( hasReachedSshKeyLimit( [ ...userKeys, {} ] ) ).toBe( true );
+	} );
+
+	test( 'leaves Studio keys out', () => {
+		expect( hasReachedSshKeyLimit( [ ...userKeys, { managed_by: 'studio' } ] ) ).toBe( false );
+	} );
 } );

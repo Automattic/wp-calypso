@@ -1,4 +1,5 @@
 import config from '@automattic/calypso-config';
+import { normalizeNewSiteResponse } from '@automattic/data-stores/src/site/utils';
 import { Step } from '@automattic/onboarding';
 import { useDispatch } from '@wordpress/data';
 import { addQueryArgs } from '@wordpress/url';
@@ -6,6 +7,7 @@ import { useTranslate } from 'i18n-calypso';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import DocumentHead from 'calypso/components/data/document-head';
 import {
+	AUTOMATTICIAN_CHECK_DEADLINE_MS,
 	DESIGN_PICKER_QUERY_ARG,
 	useDesignCandidatesEnabled,
 } from 'calypso/landing/stepper/hooks/use-design-candidates-enabled';
@@ -60,6 +62,7 @@ import wpcom from 'calypso/lib/wp';
 import { getSiteGenerationUrl } from '../site-generation/editor-url';
 import { buildEarlyProvisionDestination } from './early-provisioning';
 import type { Step as StepType } from '../../types';
+import type { RawNewSiteSuccessResponse } from '@automattic/data-stores';
 import './style.scss';
 
 // How long the Simple build waits for the blueprint lookup before it runs the interview
@@ -178,8 +181,14 @@ const SiteSpec: StepType = function SiteSpec( { navigation } ) {
 		siteId: queryParams.get( 'siteId' ),
 	} );
 	const isPreviewBuildEnabled = config.isEnabled( PREVIEW_BUILD_FLAG );
+	// An Automattician gets the design picker on every build-wow run while the flag is off.
+	// `?design_picker=0` turns it off for one run. A carried spec with a picked design starts the
+	// build with no interview, so the step waits for the answer and does not drop the pick.
+	const hasCarriedPick =
+		!! buildWowSpecId && !! getDesignCandidate( queryParams.get( 'design_candidate' ) );
 	const designCandidates = useDesignCandidatesEnabled(
-		shouldBuildWow && queryParams.get( DESIGN_PICKER_QUERY_ARG ) === '1'
+		shouldBuildWow && queryParams.get( DESIGN_PICKER_QUERY_ARG ) !== '0',
+		hasCarriedPick ? undefined : AUTOMATTICIAN_CHECK_DEADLINE_MS
 	);
 
 	const ciabSiteCreationPromiseRef = useRef< Promise< number | null > | null >( null );
@@ -267,9 +276,9 @@ const SiteSpec: StepType = function SiteSpec( { navigation } ) {
 							trigger_backend_build: false,
 						},
 					}
-				) ) as { blog_details: { blogid: number } };
+				) ) as RawNewSiteSuccessResponse;
 
-				return response?.blog_details?.blogid ?? null;
+				return normalizeNewSiteResponse( response ).blog_details.blogid;
 			} catch ( error ) {
 				// eslint-disable-next-line no-console
 				console.error( 'Failed to create garden site:', error );

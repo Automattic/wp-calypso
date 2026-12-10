@@ -3,16 +3,23 @@
  */
 
 import { screen } from '@testing-library/react';
-import { mockUserSettings, renderRoute } from '../../../../test-utils/render-route';
-import '../../../../../../me/notifications-sites';
+import {
+	mockSite,
+	mockSites,
+	mockUserSettings,
+	renderRoute,
+} from '../../../../../../test-utils/render-route';
+import '..';
 
 describe( '/me/notifications/sites', () => {
 	beforeEach( () => {
 		mockUserSettings();
+		mockSites();
+		mockSite();
 	} );
 
 	test( 'renders', async () => {
-		await renderRoute( '/me/notifications/sites' );
+		renderRoute( '/me/notifications/sites' );
 
 		expect( await screen.findByRole( 'heading', { name: 'Sites' } ) ).toBeVisible();
 	} );

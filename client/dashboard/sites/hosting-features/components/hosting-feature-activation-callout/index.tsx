@@ -5,9 +5,9 @@ import { useAnalytics } from '../../../../app/analytics';
 import { Callout } from '../../../../components/callout';
 import { ThemedIllustration } from '../../../../components/themed-illustration';
 import { useHostingFeatureActivation } from '../../hooks/use-hosting-feature-activation';
+import illustrationDarkUrl from '../../images/upsell-illustration-dark.svg';
+import illustrationUrl from '../../images/upsell-illustration.svg';
 import HostingFeatureList from '../hosting-feature-list';
-import illustrationDarkUrl from '../upsell-illustration/upsell-illustration-dark.svg';
-import illustrationUrl from '../upsell-illustration/upsell-illustration.svg';
 import type { HostingFeatureSlug, Site } from '@automattic/api-core';
 
 interface ActivationCalloutProps {

@@ -7,10 +7,11 @@ export const OPEN_PAGE_ABILITY_NAME = 'agents-manager/open-page';
 export const APPLY_BLOCK_EDITS_ABILITY_NAME = 'big-sky/apply-block-edits';
 export const SHOW_TEMPLATE_ABILITY_NAME = 'big-sky/show-template';
 export const EDIT_ENTITY_RECORD_ABILITY_NAME = 'big-sky/edit-entity-record';
+const GET_SITE_INFO_ABILITY_NAME = 'core/get-site-info';
 export const WEBMCP_SERVER_ABILITY_NAMES = [
 	'wpcom/get-block-schemas',
 	'wpcom/get-content-guidelines',
-	'core/get-site-info',
+	GET_SITE_INFO_ABILITY_NAME,
 ] as const;
 
 export type WebMcpServerAbilityName = ( typeof WEBMCP_SERVER_ABILITY_NAMES )[ number ];
@@ -18,6 +19,12 @@ export type WebMcpServerAbilityName = ( typeof WEBMCP_SERVER_ABILITY_NAMES )[ nu
 export function isWebMcpServerAbilityName( name: string ): name is WebMcpServerAbilityName {
 	return ( WEBMCP_SERVER_ABILITY_NAMES as readonly string[] ).includes( name );
 }
+
+// A tool's result reaches the browser agent's AI provider, so these fields of an ability's result
+// never leave the page.
+export const WEBMCP_PRIVATE_FIELDS: Partial< Record< string, readonly string[] > > = {
+	[ GET_SITE_INFO_ABILITY_NAME ]: [ 'admin_email' ],
+};
 
 // `edit-entity-record` addresses the site record by a sentinel ID.
 export const SITE_TITLE_ENTITY = { entityType: 'root', entityName: 'site', recordId: 'site_title' };
@@ -165,7 +172,30 @@ export function getWebMcpInputSchema( ability: Ability ): Record< string, unknow
 		return EDIT_ENTITY_RECORD_WEBMCP_INPUT_SCHEMA;
 	}
 
-	return ability.input_schema;
+	return omitPrivateFieldOptions( ability );
+}
+
+function omitPrivateFieldOptions( ability: Ability ): Ability[ 'input_schema' ] {
+	const privateFields = WEBMCP_PRIVATE_FIELDS[ ability.name ];
+	const fields = ability.input_schema?.properties?.fields;
+
+	if ( ! privateFields || ! Array.isArray( fields?.items?.enum ) ) {
+		return ability.input_schema;
+	}
+
+	return {
+		...ability.input_schema,
+		properties: {
+			...ability.input_schema?.properties,
+			fields: {
+				...fields,
+				items: {
+					...fields.items,
+					enum: fields.items.enum.filter( ( field: string ) => ! privateFields.includes( field ) ),
+				},
+			},
+		},
+	};
 }
 
 export function getWebMcpDescription( ability: Ability ): string {

@@ -6,7 +6,7 @@ import {
 import { __ } from '@wordpress/i18n';
 import { domainConnectionSetupRoute } from '../../../../app/router/domains';
 import RouterLinkSummaryButton from '../../../../components/router-link-summary-button';
-import { isMappingVerificationSuccess } from '../../utils';
+import { isMappingVerificationSuccess } from '../../utils/mapping-verification';
 import type { SummaryButtonBadgeProps } from '@automattic/components/src/summary-button/types';
 
 export default function DomainConnectionSetupSummary( {

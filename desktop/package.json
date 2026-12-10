@@ -1,6 +1,6 @@
 {
 	"name": "WordPressDesktop",
-	"version": "8.2.6",
+	"version": "8.2.7",
 	"repository": {
 		"type": "git",
 		"url": "https://github.com/Automattic/wp-calypso/",
@@ -44,12 +44,11 @@
 		"semver": "^7.8.6",
 		"vite": "^8.3.8",
 		"vitest": "^5.1.2",
-		"webpack": "^5.111.1",
-		"webpack-cli": "^7.2.3",
+		"webpack": "^5.113.0",
+		"webpack-cli": "^7.3.1",
 		"winston": "^3.3.3"
 	},
 	"dependencies": {
-		"electron-store": "^8.1.0",
 		"electron-updater": "6.8.11",
 		"ws": "^8.23.1"
 	}

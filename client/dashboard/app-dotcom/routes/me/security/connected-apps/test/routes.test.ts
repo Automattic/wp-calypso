@@ -4,8 +4,8 @@
 
 import { screen } from '@testing-library/react';
 import nock from 'nock';
-import { mockUserSettings, renderRoute } from '../../../../test-utils/render-route';
-import '../../../../../../me/security-connected-apps';
+import { mockUserSettings, renderRoute } from '../../../../../../test-utils/render-route';
+import '..';
 
 describe( '/me/security/connected-apps', () => {
 	beforeEach( () => {
@@ -17,7 +17,7 @@ describe( '/me/security/connected-apps', () => {
 	} );
 
 	test( 'renders', async () => {
-		await renderRoute( '/me/security/connected-apps' );
+		renderRoute( '/me/security/connected-apps' );
 
 		expect(
 			await screen.findByRole( 'heading', { name: 'Connected applications' } )

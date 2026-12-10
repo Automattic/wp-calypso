@@ -7,7 +7,6 @@ import {
 	getCreditsRefusalNotice,
 	getCreditsPurchaseAction,
 	getCreditsPurchaseOptions,
-	getCreditsTopUpsNotice,
 	parseCreditsAccess,
 } from '../credits-access';
 
@@ -26,12 +25,19 @@ const SITE_ADMIN_HINT = {
 	askToUpgrade: 'site-admin',
 	purchaseHint: 'Ask a site admin to add more.',
 } as const;
+const PRODUCTION_SITE_HINT = {
+	askToUpgrade: 'production-site',
+	purchaseHint: 'Credits are shared with your production site.',
+} as const;
 
 describe( 'parseCreditsAccess', () => {
-	it( 'reads both flags from the balance response', () => {
-		expect( parseCreditsAccess( { can_buy_credits: true, can_upgrade: false } ) ).toEqual( {
-			canBuyCredits: true,
+	it( 'reads the flags from the balance response', () => {
+		expect(
+			parseCreditsAccess( { can_buy_credits: false, can_upgrade: false, is_staging: true } )
+		).toStrictEqual( {
+			canBuyCredits: false,
 			canUpgrade: false,
+			isStaging: true,
 		} );
 	} );
 
@@ -86,6 +92,16 @@ describe( 'getCreditsPurchaseOptions', () => {
 		] )( 'offers nothing when the server gives %s', ( _case, access ) => {
 			expect( getCreditsPurchaseOptions( UPGRADE, TOP_UP, access ) ).toEqual( {} );
 		} );
+
+		it( 'says a staging site shares its production site’s credits, even for a buyer', () => {
+			expect(
+				getCreditsPurchaseOptions( UPGRADE, TOP_UP, {
+					canBuyCredits: true,
+					canUpgrade: true,
+					isStaging: true,
+				} )
+			).toStrictEqual( PRODUCTION_SITE_HINT );
+		} );
 	} );
 
 	describe( 'on a plan that sells a credits pack', () => {
@@ -138,6 +154,7 @@ describe( 'getCreditsCtaType', () => {
 		[ 'top_up', 'top_up', undefined ],
 		[ 'upgrade', 'upgrade', 'site-admin' ],
 		[ 'contact_admin', undefined, 'site-admin' ],
+		[ 'none', undefined, 'production-site' ],
 		[ 'none', undefined, undefined ],
 	] as const )( 'reports %s', ( ctaType, purchaseKind, askToUpgrade ) => {
 		expect( getCreditsCtaType( purchaseKind, askToUpgrade ) ).toBe( ctaType );
@@ -152,6 +169,11 @@ describe( 'getCreditsNoticeMessage', () => {
 			'site-admin',
 			'You’ve used all your site credits. Ask a site admin to add more.',
 		],
+		[
+			'a staging site',
+			'production-site',
+			'You’ve used all your site credits. Credits are shared with your production site.',
+		],
 	] as const )( 'tells %s the credits are all used', ( _who, askToUpgrade, message ) => {
 		expect( getCreditsNoticeMessage( 'out', 0, askToUpgrade ) ).toBe( message );
 	} );
@@ -159,6 +181,11 @@ describe( 'getCreditsNoticeMessage', () => {
 	it.each( [
 		[ 'the plan buyer', undefined, '6k credits left.' ],
 		[ 'someone who can’t buy', 'site-admin', '6k credits left. Ask a site admin to add more.' ],
+		[
+			'a staging site',
+			'production-site',
+			'6k credits left. Credits are shared with your production site.',
+		],
 	] as const )( 'tells %s how many credits are left', ( _who, askToUpgrade, message ) => {
 		expect( getCreditsNoticeMessage( 'low', 6_000, askToUpgrade ) ).toBe( message );
 	} );
@@ -168,20 +195,6 @@ describe( 'getCreditsNoticeMessage', () => {
 			'1 credit left. Ask a site admin to add more.'
 		);
 	} );
-
-	it.each( [
-		[ 'the plan buyer', undefined, 'Now using top-ups: 25k left.' ],
-		[
-			'someone who can’t buy',
-			'site-admin',
-			'Now using top-ups: 25k left. Ask a site admin to add more.',
-		],
-	] as const )(
-		'tells %s top-ups are paying, and how many are left',
-		( _who, askToUpgrade, message ) => {
-			expect( getCreditsNoticeMessage( 'top_ups', 25_000, askToUpgrade ) ).toBe( message );
-		}
-	);
 } );
 
 describe( 'getCreditsOutNotice', () => {
@@ -204,21 +217,6 @@ describe( 'getCreditsOutNotice', () => {
 			action: undefined,
 			secondaryAction: undefined,
 			dismissible: false,
-		} );
-	} );
-} );
-
-describe( 'getCreditsTopUpsNotice', () => {
-	it( 'can be closed, with the purchase action', () => {
-		const action = { label: 'Upgrade', href: UPGRADE_URL };
-		const onDismiss = vi.fn();
-		expect( getCreditsTopUpsNotice( 25_000, undefined, action, undefined, onDismiss ) ).toEqual( {
-			icon: false,
-			message: 'Now using top-ups: 25k left.',
-			action,
-			secondaryAction: undefined,
-			dismissible: true,
-			onDismiss,
 		} );
 	} );
 } );

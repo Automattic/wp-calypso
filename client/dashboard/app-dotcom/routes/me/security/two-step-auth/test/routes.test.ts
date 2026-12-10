@@ -4,8 +4,8 @@
 
 import { screen } from '@testing-library/react';
 import nock from 'nock';
-import { mockUserSettings, renderRoute } from '../../../../test-utils/render-route';
-import '../../../../../../me/security-two-step-auth';
+import { mockUserSettings, renderRoute } from '../../../../../../test-utils/render-route';
+import '..';
 
 describe( '/me/security/two-step-auth', () => {
 	beforeEach( () => {
@@ -19,7 +19,7 @@ describe( '/me/security/two-step-auth', () => {
 	} );
 
 	test( 'renders', async () => {
-		await renderRoute( '/me/security/two-step-auth' );
+		renderRoute( '/me/security/two-step-auth' );
 
 		expect(
 			await screen.findByRole( 'heading', { name: 'Two-step authentication' } )

@@ -6,16 +6,18 @@ import config from '@automattic/calypso-config';
 import { screen } from '@testing-library/react';
 import {
 	mockPurchase,
+	mockSites,
 	mockUserSettings,
 	renderRoute,
-} from '../../../../../../test-utils/render-route';
-import '../../../../../../../../me/billing-purchases/move-purchase';
+} from '../../../../../../../../test-utils/render-route';
+import '..';
 
 describe( '/me/billing/purchases/$purchaseId/move', () => {
 	beforeEach( () => {
 		config.enable( 'purchases/site-transfer' );
 		mockUserSettings();
 		mockPurchase();
+		mockSites();
 	} );
 
 	afterEach( () => {
@@ -23,7 +25,7 @@ describe( '/me/billing/purchases/$purchaseId/move', () => {
 	} );
 
 	test( 'renders', async () => {
-		await renderRoute( '/me/billing/purchases/123/move' );
+		renderRoute( '/me/billing/purchases/123/move' );
 
 		expect( await screen.findByRole( 'heading', { name: 'Move to another site' } ) ).toBeVisible();
 	} );

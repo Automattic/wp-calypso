@@ -27,11 +27,14 @@ describe( 'useBrandedAccountLayout', () => {
 		mockUseViewportMatch.mockReturnValue( false );
 	} );
 
-	it( 'applies to onboarding from 600 px', () => {
-		const { result } = renderHook( () => useBrandedAccountLayout( 'onboarding' ) );
+	it.each( [ 'onboarding', 'site-migration', 'static-site-import', 'static-site-import-preview' ] )(
+		'applies to %s from 600 px',
+		( flow ) => {
+			const { result } = renderHook( () => useBrandedAccountLayout( flow ) );
 
-		expect( result.current ).toBe( true );
-	} );
+			expect( result.current ).toBe( true );
+		}
+	);
 
 	it( 'leaves out other flows', () => {
 		const { result } = renderHook( () => useBrandedAccountLayout( 'hosting-start' ) );

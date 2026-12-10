@@ -196,6 +196,22 @@ beforeEach( () => {
 		},
 	} );
 	mockClipboard();
+	nock( 'https://public-api.wordpress.com' )
+		.persist()
+		.get( '/rest/v1.2/read/teams' )
+		.query( true )
+		.reply( 200, { number: 0, teams: [] } );
+	for ( const activeSite of [ site, simpleSite, jetpackSite ] ) {
+		nock( 'https://public-api.wordpress.com' )
+			.persist()
+			.get( `/rest/v1.1/sites/${ activeSite.slug }` )
+			.query( true )
+			.reply( 200, activeSite );
+	}
+	nock( 'https://public-api.wordpress.com' )
+		.get( `/rest/v1.1/jetpack-blogs/${ site.ID }/rest-api/` )
+		.query( ( query ) => query.path === '/wp-abilities/v1/abilities' )
+		.reply( 200, { data: [] } );
 } );
 
 describe( 'getAgentEmailAddress', () => {
@@ -505,6 +521,58 @@ describe( '<AIToolsSettings>', () => {
 			render( <AIToolsSettings siteSlug={ jetpackSite.slug } />, { queryClient } );
 
 			expect( screen.getByText( '2 of 3 enabled' ) ).toBeVisible();
+		}
+	);
+
+	test( 'a site with MCP switched on and nothing saved counts read tools as on and write tools at their account state', () => {
+		seedQueries( '', true, jetpackSite, true, true );
+		const tool = { enabled: false, visible: true, title: 'Tool', description: 'Tool' };
+		queryClient.setQueryData( userSettingsQuery().queryKey, {
+			mcp_abilities: {
+				account: {
+					'wpcom-mcp/posts-list': { ...tool, readonly: true },
+					'wpcom-mcp/posts-create': { ...tool, readonly: false },
+				},
+				sites: [ { blog_id: jetpackSite.ID, site_level_enabled: true } ],
+			},
+		} as unknown as UserSettings );
+		queryClient.setQueryData( siteAbilitiesQuery( jetpackSite.ID, 'en_US' ).queryKey, [] );
+
+		render( <AIToolsSettings siteSlug={ jetpackSite.slug } />, { queryClient } );
+
+		expect( screen.getByText( 'All enabled' ) ).toBeVisible();
+		expect( screen.getByText( 'Disabled' ) ).toBeVisible();
+	} );
+
+	test.each( [
+		{ readIntent: undefined, badge: 'All enabled' },
+		{ readIntent: false, badge: '1 of 2 enabled' },
+	] )(
+		'a site with MCP switched on counts unsaved site-published read abilities as on unless the account turned Read off (read: $readIntent)',
+		( { readIntent, badge } ) => {
+			seedQueries( '', true, jetpackSite, true, true );
+			const tool = { enabled: false, visible: true, title: 'Tool', description: 'Tool' };
+			queryClient.setQueryData( userSettingsQuery().queryKey, {
+				mcp_abilities: {
+					account: {
+						'wpcom-mcp/posts-list': { ...tool, readonly: true },
+						'wpcom-mcp/posts-create': { ...tool, readonly: false },
+					},
+					group_intents: readIntent === undefined ? {} : { read: readIntent },
+					sites: [ { blog_id: jetpackSite.ID, site_level_enabled: true } ],
+				},
+			} as unknown as UserSettings );
+			queryClient.setQueryData( siteAbilitiesQuery( jetpackSite.ID, 'en_US' ).queryKey, [
+				{
+					name: 'jetpack-forms/get-form',
+					label: 'Get form',
+					meta: { annotations: { readonly: true } },
+				},
+			] );
+
+			render( <AIToolsSettings siteSlug={ jetpackSite.slug } />, { queryClient } );
+
+			expect( screen.getByText( badge ) ).toBeVisible();
 		}
 	);
 

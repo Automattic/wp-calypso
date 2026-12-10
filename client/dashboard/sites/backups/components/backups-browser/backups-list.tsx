@@ -8,9 +8,10 @@ import { filterSortAndPaginate } from '@wordpress/dataviews';
 import { __ } from '@wordpress/i18n';
 import { useMemo } from 'react';
 import { usePersistentView } from '../../../../app/hooks/use-persistent-view';
-import { DataViews, DataViewsCard } from '../../../../components/dataviews';
-import { buildTimeRangeForActivityLog } from '../../../../utils/site-activity-log';
+import { DataViews } from '../../../../components/dataviews';
+import { DataViewsCard } from '../../../../components/dataviews-card';
 import { getFields } from '../../dataviews/fields';
+import { buildTimeRangeForActivityLog } from '../../utils';
 import type { ActivityLogEntry } from '@automattic/api-core';
 import type { View } from '@wordpress/dataviews';
 

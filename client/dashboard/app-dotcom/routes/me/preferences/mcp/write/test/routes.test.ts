@@ -5,8 +5,8 @@
 import config from '@automattic/calypso-config';
 import { screen } from '@testing-library/react';
 import nock from 'nock';
-import { mockUserSettings, renderRoute } from '../../../../../test-utils/render-route';
-import '../../../../../../../me/mcp/write';
+import { mockUserSettings, renderRoute } from '../../../../../../../test-utils/render-route';
+import '..';
 
 describe( '/me/preferences/mcp/write', () => {
 	beforeEach( () => {
@@ -23,7 +23,7 @@ describe( '/me/preferences/mcp/write', () => {
 	} );
 
 	test( 'renders', async () => {
-		await renderRoute( '/me/preferences/mcp/write' );
+		renderRoute( '/me/preferences/mcp/write' );
 
 		expect( await screen.findByRole( 'heading', { name: 'Write' } ) ).toBeVisible();
 	} );

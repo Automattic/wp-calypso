@@ -3,8 +3,8 @@
  */
 
 import { screen } from '@testing-library/react';
-import { mockUserSettings, renderRoute } from '../../../../test-utils/render-route';
-import '../../../../../../me/language';
+import { mockUserSettings, renderRoute } from '../../../../../../test-utils/render-route';
+import '..';
 
 describe( '/me/preferences/language', () => {
 	beforeEach( () => {
@@ -12,7 +12,7 @@ describe( '/me/preferences/language', () => {
 	} );
 
 	test( 'renders', async () => {
-		await renderRoute( '/me/preferences/language' );
+		renderRoute( '/me/preferences/language' );
 
 		expect( await screen.findByRole( 'heading', { name: 'Language' } ) ).toBeVisible();
 	} );
