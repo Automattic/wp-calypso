@@ -18,6 +18,10 @@ import './style.scss';
 
 const debug = debugFactory( 'notifications:standalone-app' );
 
+if ( location.pathname.endsWith( '/rtl.html' ) ) {
+	document.documentElement.dir = 'rtl';
+}
+
 const localePattern = /[&?]locale=([\w_-]+)/;
 const match = localePattern.exec( document.location.search );
 const locale = match ? match[ 1 ] : 'en';
@@ -104,13 +108,39 @@ const ACTION_HANDLERS = {
 	],
 };
 
+const PANE_WIDTH = 448;
+const FRAME_GUTTER = 8;
+
 const NotesWrapper = ( { wpcom, featuresPromise } ) => {
 	useEnableWpCompatOverlaySlot();
 	const [ isShowing, setIsShowing ] = useState( false );
 	const [ isVisible, setIsVisible ] = useState( document.visibilityState === 'visible' );
 	const [ features, setFeatures ] = useState( hostFeatures ?? {} );
-	const [ isFullPageOverlay, setIsFullPageOverlay ] = useState( false );
-	const isMobileViewport = useViewportMatch( 'small', '<' );
+	const [ viewport, setViewport ] = useState( null );
+	const [ detailOpen, setDetailOpen ] = useState( false );
+	const iframeIsMobile = useViewportMatch( 'small', '<' );
+	const isMobileViewport = viewport ? viewport.width < 600 : iframeIsMobile;
+	const sideBySide = viewport ? viewport.width >= 960 : undefined;
+
+	useEffect( () => {
+		if ( ! viewport ) {
+			return;
+		}
+
+		const root = document.documentElement;
+		root.classList.toggle( 'notes-frame-inset', ! isMobileViewport );
+		return () => root.classList.remove( 'notes-frame-inset' );
+	}, [ viewport, isMobileViewport ] );
+
+	useEffect( () => {
+		if ( ! viewport ) {
+			return;
+		}
+
+		const panes = isShowing && detailOpen && sideBySide ? 2 : 1;
+		const width = isMobileViewport ? viewport.width : panes * PANE_WIDTH + 2 * FRAME_GUTTER;
+		sendMessage( { action: 'panelWidth', width: Math.min( viewport.width, width ) } );
+	}, [ viewport, sideBySide, detailOpen, isMobileViewport, isShowing ] );
 
 	useEffect( () => {
 		featuresPromise?.then( setFeatures );
@@ -185,15 +215,30 @@ const NotesWrapper = ( { wpcom, featuresPromise } ) => {
 	}, [ isShowing ] );
 
 	useEffect( () => {
-		const handleMessages = ( { action, hidden, showing } ) => {
-			if ( action === 'overlayReady' ) {
-				setIsFullPageOverlay( true );
+		const handleMessages = ( { action, hidden, showing, width, height } ) => {
+			if ( action === 'confirmationReady' ) {
+				window.dispatchEvent( new Event( 'notesConfirmationReady' ) );
+			}
+			if (
+				action === 'resize' &&
+				Number.isFinite( width ) &&
+				width > 0 &&
+				Number.isFinite( height ) &&
+				height > 0
+			) {
+				document.documentElement.dataset.modalExpansion = 'true';
+				setViewport( ( previous ) =>
+					previous?.width === width && previous?.height === height ? previous : { width, height }
+				);
 			}
 
 			debug( 'message received', { action, hidden, showing } );
 
 			if ( 'togglePanel' === action ) {
 				setIsShowing( !! showing );
+				if ( ! showing ) {
+					setDetailOpen( false );
+				}
 			}
 
 			if ( 'toggleVisibility' === action ) {
@@ -216,17 +261,21 @@ const NotesWrapper = ( { wpcom, featuresPromise } ) => {
 		const handleVisibilityChange = () => setIsVisible( document.visibilityState === 'visible' );
 
 		document.addEventListener( 'visibilitychange', handleVisibilityChange );
+		const handleModal = ( event ) => sendMessage( { action: 'confirmation', open: event.detail } );
+		window.addEventListener( 'notesConfirmation', handleModal );
 		const onMessage = receiveMessage( handleMessages );
 		window.addEventListener( 'message', onMessage );
 
 		// Let the host know the iframe has booted and is ready to be toggled.
-		sendMessage( { action: 'iFrameReady', supportsFullPageOverlay: true } );
+		sendMessage( { action: 'iFrameReady', supportsModalExpansion: true } );
 
 		sendMessage( { action: 'widescreen', widescreen: true } );
 
 		return () => {
 			document.removeEventListener( 'visibilitychange', handleVisibilityChange );
 			window.removeEventListener( 'message', onMessage );
+			window.removeEventListener( 'notesConfirmation', handleModal );
+			delete document.documentElement.dataset.modalExpansion;
 		};
 	}, [] );
 
@@ -235,18 +284,17 @@ const NotesWrapper = ( { wpcom, featuresPromise } ) => {
 	}
 
 	return (
-		<>
-			{ isFullPageOverlay && <div className="wpnc-overlay-backdrop" aria-hidden="true" /> }
-			<NotificationApp
-				actionHandlers={ ACTION_HANDLERS }
-				locale={ locale }
-				wpcom={ wpcom }
-				isDismissible={ isFullPageOverlay || isMobileViewport }
-				constrainTabbing
-				features={ features }
-				onOpenFullView={ openFullViewInNewTab }
-			/>
-		</>
+		<NotificationApp
+			actionHandlers={ ACTION_HANDLERS }
+			onDetailOpenChange={ setDetailOpen }
+			sideBySide={ sideBySide }
+			locale={ locale }
+			wpcom={ wpcom }
+			isDismissible={ !! viewport || isMobileViewport }
+			constrainTabbing={ viewport ? isMobileViewport : true }
+			features={ features }
+			onOpenFullView={ openFullViewInNewTab }
+		/>
 	);
 };
 
