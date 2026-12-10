@@ -146,12 +146,18 @@ describe( '<SslCertificate>', () => {
 
 	test( 'offers no retry or error details for an expired domain with a failed certificate', async () => {
 		renderCertificate(
-			{ certificate_status: 'failed', last_error: lastError, next_attempt: null },
+			{
+				certificate_status: 'failed',
+				last_error: lastError,
+				next_attempt: null,
+				failure_reasons: [ { ...lastError, records: [] } ],
+			},
 			{ ssl_status: 'failed', expired: true }
 		);
 
 		expect( await screen.findByText( 'SSL disabled' ) ).toBeVisible();
 		expect( screen.queryByText( 'Last error:' ) ).not.toBeInTheDocument();
+		expect( screen.queryByText( lastError.message ) ).not.toBeInTheDocument();
 		expect(
 			screen.queryByRole( 'button', { name: 'Provision certificate' } )
 		).not.toBeInTheDocument();
