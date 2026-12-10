@@ -67,6 +67,8 @@ const NamePulseTestSearch = ( {
 	freeSuggestion = async ( freeSuggestionQuery ) =>
 		buildFreeSuggestion( { domain_name: `${ freeSuggestionQuery }.wordpress.com` } ),
 	priceRules,
+	includeOwnedDomainInSuggestions = false,
+	getDomainManagementUrl,
 }: {
 	query: string;
 	slots?: DomainSearchProps[ 'slots' ];
@@ -86,6 +88,8 @@ const NamePulseTestSearch = ( {
 	allowedTlds?: string[];
 	freeSuggestion?: ( freeSuggestionQuery: string ) => Promise< FreeDomainSuggestion >;
 	priceRules?: PriceRulesConfig;
+	includeOwnedDomainInSuggestions?: boolean;
+	getDomainManagementUrl?: ( domainName: string ) => string;
 } ) => {
 	const contextValue = useDomainSearchContextValue( {
 		cart,
@@ -101,6 +105,8 @@ const NamePulseTestSearch = ( {
 			allowedTlds,
 			showContinueCtaInCart,
 			showSelectCta,
+			includeOwnedDomainInSuggestions,
+			getDomainManagementUrl,
 			...( priceRules ? { priceRules } : {} ),
 		},
 	} );
@@ -595,6 +601,75 @@ describe( 'NamePulseResults', () => {
 			DomainAvailabilityStatus.MAPPED
 		);
 		expect( onSkip ).toHaveBeenCalled();
+	} );
+
+	it( 'offers to move a typed domain connected to another of the user’s sites to the new site', async () => {
+		const user = userEvent.setup();
+		const cart = buildCart( { onAddItem: vi.fn( async () => {} ) } );
+
+		render(
+			<NamePulseTestSearch
+				query="icecream.net"
+				cart={ cart }
+				includeOwnedDomainInSuggestions
+				domainAvailability={ async ( domainName ) =>
+					buildAvailability( {
+						domain_name: domainName,
+						status: DomainAvailabilityStatus.MAPPED_OTHER_SITE_SAME_USER,
+						product_slug: 'domain_move_internal',
+						other_site_domain: 'mysite.wordpress.com',
+						tld: 'net',
+					} )
+				}
+			/>
+		);
+
+		const notice = await findNotice();
+		expect( notice ).toHaveTextContent(
+			'icecream.net is already connected to your site mysite.wordpress.com. Do you want to move it to your new site?'
+		);
+
+		await user.click(
+			within( notice ).getByRole( 'button', { name: 'move it to your new site' } )
+		);
+		const dialog = await screen.findByRole( 'dialog', {
+			name: 'Move icecream.net to your new site?',
+		} );
+		await user.click( within( dialog ).getByRole( 'button', { name: 'Use this domain' } ) );
+
+		await waitFor( () =>
+			expect( cart.onAddItem ).toHaveBeenCalledWith(
+				expect.objectContaining( {
+					domain_name: 'icecream.net',
+					product_slug: 'domain_move_internal',
+				} )
+			)
+		);
+	} );
+
+	it( 'links a typed domain the user already owns to where they manage it, in a new tab', async () => {
+		render(
+			<NamePulseTestSearch
+				query="icecream.net"
+				getDomainManagementUrl={ ( domainName ) =>
+					`https://my.wordpress.com/domains/${ domainName }`
+				}
+				domainAvailability={ async ( domainName ) =>
+					buildAvailability( {
+						domain_name: domainName,
+						status: DomainAvailabilityStatus.REGISTERED_OTHER_SITE_SAME_USER,
+						tld: 'net',
+					} )
+				}
+			/>
+		);
+
+		const notice = await findNotice();
+		expect( notice ).toHaveTextContent( 'You already own this domain.' );
+
+		const link = within( notice ).getByRole( 'link', { name: /Manage domain/ } );
+		expect( link ).toHaveAttribute( 'href', 'https://my.wordpress.com/domains/icecream.net' );
+		expect( link ).toHaveAttribute( 'target', '_blank' );
 	} );
 
 	it( 'keeps a typed domain that is taken out of Top results, leaving it in the grid', async () => {

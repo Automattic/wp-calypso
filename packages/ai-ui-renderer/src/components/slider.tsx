@@ -1,14 +1,13 @@
-import { createComponentImplementation } from '@a2ui/react';
 import { useId, useState } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
 import { Fieldset, Input, Stack } from '@wordpress/ui';
 import clsx from 'clsx';
 import { z } from 'zod';
 import { useFieldProps } from '../hooks/use-field-props';
-import { useInputValue } from '../hooks/use-input-value';
+import { createInputImplementation, useInputValue } from '../hooks/use-input-value';
 import { ChecksSchema, NumberValueSchema, StringValueSchema } from '../utils/schemas';
 
-export const Slider = createComponentImplementation(
+export const Slider = createInputImplementation(
 	{
 		name: 'Slider',
 		schema: z.object( {
@@ -20,14 +19,10 @@ export const Slider = createComponentImplementation(
 			'@checks': ChecksSchema,
 		} ),
 	},
-	( { props, context } ) => {
+	( { props } ) => {
 		const id = useId();
 		const [ numberDraft, setNumberDraft ] = useState< string | null >( null );
-		const [ value, setValue ] = useInputValue(
-			props.value ?? props.min ?? 0,
-			props.setValue,
-			context
-		);
+		const [ value, setValue ] = useInputValue( props.value, props.setValue, props.min ?? 0 );
 		const { fieldProps, touch } = useFieldProps( props.validationErrors );
 		const { className, description, ...controlProps } = fieldProps;
 		const min = props.min ?? 0;
