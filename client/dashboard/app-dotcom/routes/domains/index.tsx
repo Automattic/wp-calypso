@@ -15,17 +15,14 @@ import { DataViewsEmptyStateLayout } from '../../../components/dataviews-empty-s
 import { PageHeader } from '../../../components/page-header';
 import PageLayout from '../../../components/page-layout';
 import AddDomainButton from '../../../domains/domain-list/components/add-domain-button';
+import { BulkActionsProgressNotice } from '../../../domains/domain-list/components/bulk-actions-progress-notice';
+import { DomainCardsLayout } from '../../../domains/domain-list/components/domain-cards-layout';
 import EmptyDomainsStateActions from '../../../domains/domain-list/components/empty-domains-state-actions';
 import { EmptyDomainsStateUpsell } from '../../../domains/domain-list/components/empty-domains-state-upsell';
 import {
-	BulkActionsProgressNotice,
 	DOMAINS_TABLE_CLASS_NAME,
-	DomainCardsLayout,
-	filterSortAndPaginateDomains,
-	getDomainId,
 	getTableActions,
 	useActions,
-	useDomainsListLayouts,
 	useFields,
 	DOMAINS_LIST_CONFIG,
 	DOMAINS_LIST_DEFAULT_VIEW,
@@ -35,6 +32,9 @@ import {
 	sanitizeDomainsListPageSize,
 	withDomainsListDefaultLayout,
 } from '../../../domains/domain-list/dataviews';
+import { useDomainsListLayouts } from '../../../domains/domain-list/hooks/use-domains-list-layouts';
+import { filterSortAndPaginateDomains } from '../../../domains/domain-list/utils/filter-sort-and-paginate';
+import { getDomainId } from '../../../domains/domain-list/utils/get-domain-id';
 import type { DomainSummary } from '@automattic/api-core';
 import type { View } from '@wordpress/dataviews';
 
