@@ -31,7 +31,7 @@ export function StaticSiteImportFailed( { site }: { site: Site } ) {
 
 	return (
 		<Notice
-			variant="error"
+			variant="warning"
 			title={ __( 'Your move stopped' ) }
 			actions={
 				hasActions && (
