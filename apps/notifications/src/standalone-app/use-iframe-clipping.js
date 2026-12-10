@@ -4,7 +4,11 @@ import { sendMessage } from '../standalone/messaging';
 const PANES = '.wpnc-app__list-pane, .wpnc-app__detail-pane';
 const POPOVERS =
 	'.components-popover__content, .wpnc__keyboard-shortcuts-popover, [role="tooltip"]';
+const SURFACES = `${ PANES }, ${ POPOVERS }`;
 const PADDING = 8;
+const isAnimating = ( element ) =>
+	element.getAnimations?.().some( ( animation ) => animation.playState === 'running' );
+const toInset = ( distance ) => Math.max( 0, Math.floor( distance ) - PADDING );
 
 export function getPanelInsets() {
 	if ( document.querySelector( '.components-modal__screen-overlay' ) ) {
@@ -14,47 +18,42 @@ export function getPanelInsets() {
 	if ( ! app ) {
 		return null;
 	}
+	const viewport = { top: 0, left: 0, right: innerWidth, bottom: innerHeight };
 	const appRect = app.getBoundingClientRect();
-	const rects = [ ...document.querySelectorAll( `${ PANES }, ${ POPOVERS }` ) ]
-		.filter( ( element ) => {
-			if ( element.matches( '.wpnc-app__detail-pane:not(.is-open)' ) ) {
-				return element.getAnimations?.().some( ( animation ) => animation.playState === 'running' );
-			}
-			return true;
-		} )
-		.map( ( element ) => {
-			const rect = element.getBoundingClientRect();
-			const container = element.matches( PANES )
-				? appRect
-				: { left: 0, top: 0, right: innerWidth, bottom: innerHeight };
-			return {
-				left: Math.max( rect.left, container.left ),
-				top: Math.max( rect.top, container.top ),
-				right: Math.min( rect.right, container.right ),
-				bottom: Math.min( rect.bottom, container.bottom ),
-			};
-		} )
-		.filter( ( rect ) => rect.right > rect.left && rect.bottom > rect.top );
-	if ( ! rects.length ) {
-		return null;
+	let top = innerHeight;
+	let left = innerWidth;
+	let right = 0;
+	let bottom = 0;
+
+	for ( const element of document.querySelectorAll( SURFACES ) ) {
+		if ( element.matches( '.wpnc-app__detail-pane:not(.is-open)' ) && ! isAnimating( element ) ) {
+			continue;
+		}
+		const rect = element.getBoundingClientRect();
+		const container = element.matches( PANES ) ? appRect : viewport;
+		const visible = {
+			top: Math.max( rect.top, container.top ),
+			left: Math.max( rect.left, container.left ),
+			right: Math.min( rect.right, container.right ),
+			bottom: Math.min( rect.bottom, container.bottom ),
+		};
+		if ( visible.right <= visible.left || visible.bottom <= visible.top ) {
+			continue;
+		}
+		top = Math.min( top, visible.top );
+		left = Math.min( left, visible.left );
+		right = Math.max( right, visible.right );
+		bottom = Math.max( bottom, visible.bottom );
 	}
-	const x = Math.max(
-		0,
-		Math.floor( Math.min( ...rects.map( ( rect ) => rect.left ) ) - PADDING )
-	);
-	const y = Math.max( 0, Math.floor( Math.min( ...rects.map( ( rect ) => rect.top ) ) - PADDING ) );
-	return {
-		top: y,
-		left: x,
-		right: Math.max(
-			0,
-			innerWidth - Math.ceil( Math.max( ...rects.map( ( rect ) => rect.right ) ) + PADDING )
-		),
-		bottom: Math.max(
-			0,
-			innerHeight - Math.ceil( Math.max( ...rects.map( ( rect ) => rect.bottom ) ) + PADDING )
-		),
-	};
+
+	return right > left && bottom > top
+		? {
+				top: toInset( top ),
+				left: toInset( left ),
+				right: toInset( innerWidth - right ),
+				bottom: toInset( innerHeight - bottom ),
+			}
+		: null;
 }
 
 export default function useIframeClipping( showing ) {
@@ -65,33 +64,22 @@ export default function useIframeClipping( showing ) {
 		let frame = 0;
 		let lastInsets = '';
 		const measure = () => {
-			frame = 0;
+			cancelAnimationFrame( frame );
 			const insets = getPanelInsets();
 			const key = JSON.stringify( insets );
 			if ( insets && key !== lastInsets ) {
 				lastInsets = key;
 				sendMessage( { action: 'panelInsets', ...insets } );
 			}
-			if (
-				[ ...document.querySelectorAll( `${ PANES }, ${ POPOVERS }` ) ].some( ( element ) =>
-					element.getAnimations?.().some( ( animation ) => animation.playState === 'running' )
-				)
-			) {
+			if ( [ ...document.querySelectorAll( SURFACES ) ].some( isAnimating ) ) {
 				frame = requestAnimationFrame( measure );
 			}
 		};
-		const schedule = () => {
-			if ( ! frame ) {
-				frame = requestAnimationFrame( measure );
-			}
-		};
-		const resize = new ResizeObserver( schedule );
+		const resize = new ResizeObserver( measure );
 		const refresh = () => {
 			resize.disconnect();
-			document
-				.querySelectorAll( `${ PANES }, ${ POPOVERS }` )
-				.forEach( ( el ) => resize.observe( el ) );
-			cancelAnimationFrame( frame );
+			document.querySelectorAll( SURFACES ).forEach( ( el ) => resize.observe( el ) );
+			// Fully clipped frames may throttle animation frames before content appears.
 			measure();
 		};
 		const mutations = new MutationObserver( refresh );
@@ -101,15 +89,15 @@ export default function useIframeClipping( showing ) {
 			attributes: true,
 			attributeFilter: [ 'class', 'style', 'hidden' ],
 		} );
-		window.addEventListener( 'resize', schedule );
-		document.addEventListener( 'scroll', schedule, true );
+		window.addEventListener( 'resize', measure );
+		document.addEventListener( 'scroll', measure, true );
 		refresh();
 		return () => {
 			cancelAnimationFrame( frame );
 			resize.disconnect();
 			mutations.disconnect();
-			window.removeEventListener( 'resize', schedule );
-			document.removeEventListener( 'scroll', schedule, true );
+			window.removeEventListener( 'resize', measure );
+			document.removeEventListener( 'scroll', measure, true );
 		};
 	}, [ showing ] );
 }

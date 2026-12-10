@@ -58,3 +58,13 @@ test( 'retains an exiting detail only while its slide is running', () => {
 	animation.playState = 'finished';
 	expect( getPanelInsets() ).toEqual( { top: 0, left: 736, right: 0, bottom: 0 } );
 } );
+
+test( 'rounds fractional bounds outward and preserves all four insets', () => {
+	vi.mocked( document.querySelector( '.wpnc-app' )!.getBoundingClientRect ).mockReturnValue(
+		rectangle( 100.25, 40.5, 1100.5, 750.25 )
+	);
+	vi.mocked(
+		document.querySelector( '.wpnc-app__list-pane' )!.getBoundingClientRect
+	).mockReturnValue( rectangle( 700.25, 40.5, 1100.5, 750.25 ) );
+	expect( getPanelInsets() ).toEqual( { top: 32, left: 692, right: 91, bottom: 41 } );
+} );
