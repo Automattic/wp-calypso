@@ -48,9 +48,8 @@ export default function SslAutoProvisionNotice( { domain }: { domain: Domain } )
 	} );
 
 	const isProvisioned = autoProvision.data?.status === 'certificate_provisioned';
-	const autoProvisionedAt = isProvisioned
-		? autoProvision.data?.data?.auto_provisioned_at
-		: sslDetails?.auto_provisioned_at;
+	const provisionedAt = isProvisioned ? autoProvision.data?.data?.auto_provisioned_at : undefined;
+	const autoProvisionedAt = provisionedAt ?? sslDetails?.auto_provisioned_at;
 	const hasSuccess = isProvisioned || !! autoProvisionedAt;
 
 	const { data: dismissedAt, isPending: isDismissedAtPending } = useQuery( {
