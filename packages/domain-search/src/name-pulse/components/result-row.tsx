@@ -1,16 +1,18 @@
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useIsMutating, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Button, Tooltip, __experimentalText as Text } from '@wordpress/components';
 import { useViewportMatch } from '@wordpress/compose';
+import { createInterpolateElement } from '@wordpress/element';
 import { sprintf } from '@wordpress/i18n';
-import { caution, cart as cartIcon } from '@wordpress/icons';
+import { arrowRight, caution, cart as cartIcon, plus } from '@wordpress/icons';
 import { useI18n } from '@wordpress/react-i18n';
-import { Badge } from '@wordpress/ui';
 import clsx from 'clsx';
-import { useEffect, useMemo } from 'react';
+import { useEffect, useMemo, type ReactNode } from 'react';
+import { DomainPriceRule } from '../../hooks/use-suggestion';
 import { useDomainSearch } from '../../page/context';
 import { DomainSearchTrademarkClaimsModal } from '../../ui';
 import {
 	formatNamePulsePrice,
+	getNamePulsePriceRule,
 	getNamePulseSalePrice,
 	NamePulseDomainStatus,
 	toNamePulseRealtimeVerdict,
@@ -28,6 +30,8 @@ import {
 } from '../hooks/use-name-pulse-result-set';
 import { setNamePulseVerdict } from '../hooks/use-name-pulse-verdicts';
 import { NamePulsePolicyNoticeDialog } from './policy-notice-dialog';
+import { NamePulsePremiumBadge } from './premium-badge';
+import { NamePulseRestrictedPremiumDialog } from './restricted-premium-dialog';
 
 export type NamePulseResultRowVariant = 'row' | 'card';
 
@@ -41,9 +45,11 @@ interface NamePulseResultRowProps {
 const Price = ( {
 	result,
 	variant,
+	priceRule,
 }: {
 	result: NamePulseDomainResult;
 	variant: NamePulseResultRowVariant;
+	priceRule: DomainPriceRule;
 } ) => {
 	const { __ } = useI18n();
 	const { cost, raw_price: rawPrice, currency_code: currencyCode } = result;
@@ -56,15 +62,29 @@ const Price = ( {
 		return null;
 	}
 
-	const salePrice = getNamePulseSalePrice( result );
+	const isFreeForFirstYear = priceRule === DomainPriceRule.FREE_FOR_FIRST_YEAR && !! currencyCode;
+	const salePrice = isFreeForFirstYear
+		? formatNamePulsePrice( 0, currencyCode )
+		: getNamePulseSalePrice( result );
 	const isSale = !! salePrice;
-	const renewal =
-		isSale &&
-		sprintf(
+	let renewal: ReactNode = null;
+
+	if ( isFreeForFirstYear && result.renew_cost ) {
+		renewal = createInterpolateElement(
+			sprintf(
+				// translators: %(price)s is the price of the domain.
+				__( 'For first year. <span>%(price)s/year renewal.</span>' ),
+				{ price: result.renew_cost }
+			),
+			{ span: <span className="name-pulse-row__renewal-price" /> }
+		);
+	} else if ( isSale && ! isFreeForFirstYear ) {
+		renewal = sprintf(
 			// translators: %(price)s is the domain renewal price.
 			__( '%(price)s/year renewal' ),
 			{ price: yearlyPrice }
 		);
+	}
 
 	// A card has room for the whole offer on one line: the regular price struck
 	// through, the sale price, and the renewal price after it.
@@ -83,9 +103,11 @@ const Price = ( {
 				>
 					{ salePrice ?? yearlyPrice }
 				</Text>
-				<Text size={ 11 } lineHeight="20px">
-					{ isSale ? __( '/first year' ) : __( '/year' ) }
-				</Text>
+				{ ! isFreeForFirstYear && (
+					<Text size={ 11 } lineHeight="20px">
+						{ isSale ? __( '/first year' ) : __( '/year' ) }
+					</Text>
+				) }
 				{ renewal && (
 					<Text size={ 11 } lineHeight="20px" variant="muted">
 						{ renewal }
@@ -98,15 +120,22 @@ const Price = ( {
 	return (
 		<span className={ clsx( 'name-pulse-row__price', isSale && 'name-pulse-row__price--sale' ) }>
 			<span className="name-pulse-row__price-line">
+				{ isFreeForFirstYear && (
+					<Text as="s" variant="muted" className="name-pulse-row__regular-price">
+						{ yearlyPrice }
+					</Text>
+				) }
 				<Text
 					weight={ 600 }
 					color={ isSale ? 'var( --domain-search-promotional-price-color )' : undefined }
 				>
 					{ salePrice ?? yearlyPrice }
 				</Text>
-				<Text size={ 12 } variant="muted">
-					{ isSale ? __( '/first year' ) : __( '/year' ) }
-				</Text>
+				{ ! isFreeForFirstYear && (
+					<Text size={ 12 } variant="muted">
+						{ isSale ? __( '/first year' ) : __( '/year' ) }
+					</Text>
+				) }
 			</span>
 			{ renewal && (
 				<Text size={ 12 } variant="muted">
@@ -124,7 +153,7 @@ export const NamePulseResultRow = ( {
 	variant = 'row',
 }: NamePulseResultRowProps ) => {
 	const { __ } = useI18n();
-	const { queries, events } = useDomainSearch();
+	const { queries, events, config } = useDomainSearch();
 	const resultSet = useNamePulseResultSet();
 	const queryClient = useQueryClient();
 	// Below wide desktop the row is too narrow to truncate without losing most of
@@ -165,6 +194,7 @@ export const NamePulseResultRow = ( {
 
 	const row = realtimeVerdict ? { ...result, ...realtimeVerdict } : result;
 	const { status, is_premium: isPremium } = row;
+	const priceRule = getNamePulsePriceRule( row, config.priceRules );
 
 	const isWaiting = status === NamePulseDomainStatus.WAITING;
 	const isUnknown = status === NamePulseDomainStatus.UNKNOWN;
@@ -175,7 +205,10 @@ export const NamePulseResultRow = ( {
 	// A failed check leaves the row on its badge alone: no price, and no skeleton
 	// waiting for one that is not coming.
 	const isPremiumPriceMissing = needsPremiumPrice && ! realtimeVerdict;
-	const showPremiumBadge = isAvailable && isPremium;
+	// Bought through support rather than online, as on the classic page. Rare enough
+	// to go without a badge: the cart button explains it in a dialog instead.
+	const isRestrictedPremium = !! row.is_price_limit_exceeded;
+	const showPremiumBadge = isAvailable && isPremium && ! isRestrictedPremium;
 	// TLDs with special requirements are rarely registered, so the requirements
 	// stay off the row and are confirmed in a dialog before the name goes to the cart.
 	const {
@@ -190,7 +223,25 @@ export const NamePulseResultRow = ( {
 		isPolicyNoticeOpen,
 		confirmPolicyNotice,
 		closePolicyNotice,
+		isRestrictedNoticeOpen,
+		closeRestrictedNotice,
 	} = useNamePulseCartToggle( row, position, getRendered, row.policy_notices );
+	const isMutating = !! useIsMutating();
+	const showContinue = inCart && !! config.showContinueCtaInCart;
+	let cartButtonLabel: string = __( 'Add to cart' );
+	let cartButtonIcon = cartIcon;
+	let cartButtonPressed: boolean | 'mixed' | undefined = inCart;
+
+	if ( showContinue ) {
+		cartButtonLabel = __( 'Continue' );
+		cartButtonIcon = arrowRight;
+		cartButtonPressed = 'mixed';
+	} else if ( inCart ) {
+		cartButtonLabel = __( 'Remove from cart' );
+	} else if ( config.showSelectCta ) {
+		cartButtonLabel = __( 'Select' );
+		cartButtonIcon = plus;
+	}
 
 	// Reported once per result set, when the row has a verdict, taken names included.
 	useEffect( () => {
@@ -202,7 +253,7 @@ export const NamePulseResultRow = ( {
 
 		const report = recordNamePulseRender( { ...resultSet, id }, renderKey, group, position );
 		events.onSuggestionRender(
-			toNamePulseTracksSuggestion( row, position ),
+			toNamePulseTracksSuggestion( row, position, priceRule ),
 			undefined,
 			getNamePulseRenderTracksProps( row, report )
 		);
@@ -256,7 +307,7 @@ export const NamePulseResultRow = ( {
 				) }
 				{ showPremiumBadge && (
 					<span className="name-pulse-row__badges">
-						<Badge intent="informational">{ __( 'Premium' ) }</Badge>
+						<NamePulsePremiumBadge />
 					</span>
 				) }
 			</span>
@@ -273,7 +324,9 @@ export const NamePulseResultRow = ( {
 						aria-label={ __( 'Checking price…' ) }
 					/>
 				) }
-				{ isAvailable && ! isPremiumPriceMissing && <Price result={ row } variant={ variant } /> }
+				{ isAvailable && ! isPremiumPriceMissing && (
+					<Price result={ row } variant={ variant } priceRule={ priceRule } />
+				) }
 				{ error && (
 					<Tooltip delay={ 0 } text={ error.message } placement="top">
 						<Button
@@ -289,17 +342,29 @@ export const NamePulseResultRow = ( {
 						/>
 					</Tooltip>
 				) }
+				{ /* One button for adding and continuing, so it keeps focus when the
+				     result goes to the cart or turns out restricted. */ }
 				{ isAvailable && ! error && (
 					<Button
 						className="name-pulse-row__cart"
-						icon={ cartIcon }
-						label={ inCart ? __( 'Remove from cart' ) : __( 'Add to cart' ) }
+						icon={ cartButtonIcon }
+						label={ cartButtonLabel }
 						variant={ inCart ? 'primary' : undefined }
 						size="compact"
-						isBusy={ isPending }
-						disabled={ isPending }
-						aria-pressed={ inCart }
-						onClick={ toggleCart }
+						isPressed={ showContinue }
+						isBusy={ ! showContinue && isPending }
+						disabled={ showContinue ? isMutating : isPending }
+						accessibleWhenDisabled={ showContinue }
+						aria-pressed={ cartButtonPressed }
+						aria-haspopup={ isRestrictedPremium ? 'dialog' : undefined }
+						onClick={ () => {
+							if ( showContinue ) {
+								events.onContinue();
+								return;
+							}
+
+							toggleCart();
+						} }
 					/>
 				) }
 			</span>
@@ -310,6 +375,16 @@ export const NamePulseResultRow = ( {
 					isPending={ isPending }
 					onConfirm={ confirmPolicyNotice }
 					onClose={ closePolicyNotice }
+				/>
+			) }
+			{ isRestrictedPremium && (
+				<NamePulseRestrictedPremiumDialog
+					domainName={ domainName }
+					open={ isRestrictedNoticeOpen }
+					onClose={ closeRestrictedNotice }
+					onContactSupport={
+						events.onContactSupportClick && ( () => events.onContactSupportClick?.( domainName ) )
+					}
 				/>
 			) }
 			{ trademarkClaimsNoticeInfo && (

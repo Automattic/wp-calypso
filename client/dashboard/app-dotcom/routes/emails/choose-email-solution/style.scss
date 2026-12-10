@@ -1,0 +1,76 @@
+@import '@wordpress/base-styles/colors';
+@import '@wordpress/base-styles/variables';
+@import '@wordpress/base-styles/mixins';
+@import '@automattic/color-studio/dist/color-variables';
+
+.email-providers {
+	border: 1px solid var( --dashboard-surface__border-color, #{$gray-200} );
+	border-radius: 8px;
+	display: flex;
+	flex-direction: column;
+	background-color: var( --dashboard-surface__background-color, #fff );
+
+	@include break-small {
+		flex-direction: row;
+	}
+}
+
+.email-provider {
+	padding: 20px;
+	justify-content: flex-start;
+
+	&:not( :first-child ) {
+		border-top: 1px solid var( --dashboard-surface__border-color, #{$gray-200} );
+
+		@include break-small {
+			border-top: none;
+			border-inline-start: 1px solid var( --dashboard-surface__border-color, #{$gray-200} );
+		}
+	}
+}
+
+.email-provider-logo {
+	margin-inline-start: -2px;
+}
+
+.email-provider-name {
+	font-family: Recoleta, sans-serif;
+}
+
+.email-provider-trial {
+	padding: 0 10px;
+	border-radius: 3px;
+	background-color: $studio-green-10;
+	color: $studio-green-90;
+	font-size: 12px;
+	line-height: 20px;
+	font-weight: 500;
+	width: fit-content;
+}
+
+.email-provider-action {
+	justify-content: center;
+}
+
+.choose-email-solution-narrow {
+	width: 100%;
+	max-width: 660px;
+	margin-inline: auto;
+}
+
+.choose-email-solution-wide {
+	width: 100%;
+	max-width: 1032px;
+	margin-inline: auto;
+}
+
+.email-provider-features {
+	padding: 0;
+	margin: 0;
+	line-height: 28px;
+	list-style: none;
+}
+
+.email-provider-powered-by {
+	width: 145px;
+}

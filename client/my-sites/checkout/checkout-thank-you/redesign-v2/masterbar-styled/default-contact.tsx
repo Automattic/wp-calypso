@@ -56,7 +56,9 @@ export function DefaultMasterbarContact() {
 }
 
 function DefaultMasterbarContactContent() {
-	const { helpCenterButtonCopy, helpCenterButtonLink, toggleHelpCenter } = useCheckoutHelpCenter();
+	const { helpCenterButtonCopy, helpCenterButtonLink, toggleHelpCenter } = useCheckoutHelpCenter( {
+		isCheckout: false,
+	} );
 
 	return (
 		<ContactContainer>

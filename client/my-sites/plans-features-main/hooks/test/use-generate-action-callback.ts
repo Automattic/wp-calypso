@@ -1,6 +1,7 @@
 /**
  * @vitest-environment jsdom
  */
+import { recordTracksEvent } from '@automattic/calypso-analytics';
 import {
 	PLAN_FREE,
 	PLAN_PERSONAL,
@@ -113,6 +114,38 @@ describe( 'useGenerateActionCallback upgrade checkout URL', () => {
 		const url = await upgradeToPersonal( { checkoutAttribution: {} } );
 
 		expect( url.search ).toBe( '' );
+	} );
+} );
+
+describe( 'useGenerateActionCallback upgrade click event', () => {
+	beforeEach( () => {
+		vi.clearAllMocks();
+	} );
+
+	it( 'records where the visit came from', async () => {
+		await upgradeToPersonal( {
+			checkoutAttribution: { source: 'wp_ai_credits', aiSessionId: 'abc123' },
+		} );
+
+		expect( recordTracksEvent ).toHaveBeenCalledWith( 'calypso_plan_features_upgrade_click', {
+			current_plan: PLAN_FREE,
+			upgrading_to: PLAN_PERSONAL,
+			saw_free_trial_offer: false,
+			source: 'wp_ai_credits',
+			ai_session_id: 'abc123',
+		} );
+	} );
+
+	it.each( [
+		[ 'no attribution', undefined ],
+		[ 'empty values', { source: '', aiSessionId: '' } ],
+	] )( 'records none for %s', async ( _, checkoutAttribution ) => {
+		await upgradeToPersonal( { checkoutAttribution } );
+
+		expect( recordTracksEvent ).toHaveBeenCalledWith(
+			'calypso_plan_features_upgrade_click',
+			expect.objectContaining( { source: 'none', ai_session_id: 'none' } )
+		);
 	} );
 } );
 

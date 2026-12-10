@@ -18,6 +18,7 @@ import {
 	getIsErrorMessage,
 	isStaleOdieChat,
 } from '../../utils';
+import { isAttachment } from '../../utils/csat';
 import BotMessageActions from './bot-message-actions';
 import CustomALink from './custom-a-link';
 import { GetSupport } from './get-support';
@@ -76,6 +77,7 @@ export const UserMessage = ( {
 		isChatRestricted,
 		isChatLoaded,
 		chat,
+		humanSupportRouting,
 	} = useOdieAssistantContext();
 
 	const { data: currentSupportInteraction } = useCurrentSupportInteraction();
@@ -108,6 +110,11 @@ export const UserMessage = ( {
 			return getConversationLimitReachedMessage().content;
 		}
 
+		// A routing step takes the request even when the chat can't start, so offer a person.
+		if ( humanSupportRouting && ! isErrorMessage ) {
+			return getOdieForwardToZendeskMessage( !! hasRecentOpenConversation );
+		}
+
 		return getDisplayMessage(
 			!! hasRecentOpenConversation,
 			isUserEligibleForPaidSupport,
@@ -124,6 +131,7 @@ export const UserMessage = ( {
 			<div className="odie-chatbox-message__content">
 				<MarkdownOrChildren
 					messageContent={ messageContent() }
+					allowImages={ isAttachment( message ) }
 					components={ {
 						a: ( props: React.ComponentProps< 'a' > ) => <CustomALink { ...props } />,
 					} }
@@ -153,12 +161,14 @@ export const UserMessage = ( {
 							{ ! interactionHasZendeskEvent( currentSupportInteraction ) && (
 								<BotMessageActions message={ message } />
 							) }
-							<div className="chat-feedback-wrapper">
-								<Sources
-									message={ message }
-									isMessageShowingDisclaimer={ isMessageShowingDisclaimer }
-								/>
-							</div>
+							{ !! message.context?.sources?.length && (
+								<div className="chat-feedback-wrapper">
+									<Sources
+										message={ message }
+										isMessageShowingDisclaimer={ isMessageShowingDisclaimer }
+									/>
+								</div>
+							) }
 						</>
 					) }
 				</>

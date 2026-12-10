@@ -41,7 +41,6 @@ export function authQueryTransformer( queryObject ) {
 
 		// Optional
 		// TODO: verify
-		authApproved: !! queryObject.auth_approved,
 		alreadyAuthorized: !! queryObject.already_authorized,
 		hasConnectedOwner: !! queryObject.has_connected_owner,
 		blogname: queryObject.blogname || null,
@@ -70,7 +69,6 @@ export function authQueryTransformer( queryObject ) {
 }
 
 export const authQueryPropTypes = PropTypes.shape( {
-	authApproved: PropTypes.bool,
 	alreadyAuthorized: PropTypes.bool,
 	hasConnectedOwner: PropTypes.bool,
 	blogname: PropTypes.string,

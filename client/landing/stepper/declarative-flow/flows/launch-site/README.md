@@ -33,7 +33,7 @@ The plans step does look the site up in the user's preview sites (`/wow-funnel/p
 - `ref` – Passed on to checkout. `wp-admin` (or `wp-admin/…`) lands the user on that wp-admin screen after launch, ahead of `back_to`.
 - `coupon` – Applied at checkout. During the Black Friday 2026 sale, a link with `hide_free_plan=1` and no coupon gets the sale coupon.
 - `hide_free_plan` – `1` offers only paid plans.
-- `checkout_source` – Passed on to checkout as its `source`, which it records on the purchase.
+- `checkout_source` – Set as the `source` of every item the flow adds to the cart, which checkout records on the purchase. The checkout URL names no products, so checkout wouldn't read a `source` from it.
 - `dashboard` – Passed on to checkout when it is `a4a` or `dotcom`.
 - `new` – Pre-fills the domain search.
 

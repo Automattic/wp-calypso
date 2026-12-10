@@ -11,6 +11,7 @@ import { recordTracksEventWithClientId as recordTracksEvent } from 'calypso/stat
 import { connectSocialUser } from 'calypso/state/login/actions';
 import {
 	getSocialAccountLinkAuthInfo,
+	getSocialAccountLinkEmail,
 	getSocialAccountLinkService,
 	getRedirectToSanitized,
 } from 'calypso/state/login/selectors';
@@ -20,6 +21,7 @@ import './social-connect-prompt.scss';
 class SocialConnectPrompt extends Component {
 	static propTypes = {
 		linkingSocialAuthInfo: PropTypes.object,
+		linkingSocialEmail: PropTypes.string,
 		linkingSocialService: PropTypes.string,
 		onSuccess: PropTypes.func.isRequired,
 		redirectTo: PropTypes.string,
@@ -78,15 +80,28 @@ class SocialConnectPrompt extends Component {
 				</div>
 
 				<div className="login__social-connect-prompt-message">
-					{ this.props.translate(
-						'Connect your WordPress.com account to your %(service)s profile. ' +
-							'You will be able to use %(service)s to log in to WordPress.com.',
-						{
-							args: {
-								service: capitalize( this.props.linkingSocialService ),
-							},
-						}
-					) }
+					{ this.props.linkingSocialEmail
+						? this.props.translate(
+								'Connect your WordPress.com account to the %(service)s account %(email)s. ' +
+									'You will be able to use %(service)s to log in to WordPress.com.',
+								{
+									args: {
+										service: capitalize( this.props.linkingSocialService ),
+										email: this.props.linkingSocialEmail,
+									},
+									comment:
+										'%(service)s is a login provider such as Google, Apple or GitHub. %(email)s is the email address of the account at that provider.',
+								}
+							)
+						: this.props.translate(
+								'Connect your WordPress.com account to your %(service)s profile. ' +
+									'You will be able to use %(service)s to log in to WordPress.com.',
+								{
+									args: {
+										service: capitalize( this.props.linkingSocialService ),
+									},
+								}
+							) }
 				</div>
 
 				<div className="login__social-connect-prompt-action">
@@ -102,6 +117,7 @@ class SocialConnectPrompt extends Component {
 export default connect(
 	( state ) => ( {
 		linkingSocialAuthInfo: getSocialAccountLinkAuthInfo( state ),
+		linkingSocialEmail: getSocialAccountLinkEmail( state ),
 		linkingSocialService: getSocialAccountLinkService( state ),
 		redirectTo: getRedirectToSanitized( state ),
 	} ),

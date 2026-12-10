@@ -1,4 +1,4 @@
-import { useEffect, useId } from 'react';
+import { useEffect, useId, useState } from 'react';
 import { AiDisclosureLine } from './components/ai-disclosure-line';
 import { ClosedConversationFooter } from './components/closed-conversation-footer';
 import { MessagesContainer } from './components/message/messages-container';
@@ -21,6 +21,8 @@ import './style.scss';
 export const OdieAssistant: React.FC = () => {
 	const { trackEvent, currentUser, chat, aiDisclosureLine } = useOdieAssistantContext();
 	const aiDisclosureId = useId();
+	// What the routing step shows in the message box while it waits on the user.
+	const [ inputHint, setInputHint ] = useState< string | null >( null );
 	useRefreshChatOnFocus();
 	useTrackChatPanelClosed();
 	const { data: currentSupportInteraction, isLoading: isLoadingInteraction } =
@@ -69,7 +71,7 @@ export const OdieAssistant: React.FC = () => {
 				<AiDisclosureLine id={ aiDisclosureId } line={ aiDisclosureLine } />
 			) }
 			<div className="chat-box-message-container" id="odie-messages-container">
-				<MessagesContainer currentUser={ currentUser } />
+				<MessagesContainer currentUser={ currentUser } setInputHint={ setInputHint } />
 			</div>
 			{ ! isChatPending &&
 				( showClosedConversationFooter ? (
@@ -80,6 +82,7 @@ export const OdieAssistant: React.FC = () => {
 				) : (
 					<OdieSendMessageButton
 						aiDisclosureId={ showAiDisclosureLine ? aiDisclosureId : undefined }
+						inputHint={ inputHint }
 					/>
 				) ) }
 		</div>

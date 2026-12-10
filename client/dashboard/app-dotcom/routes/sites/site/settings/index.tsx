@@ -28,11 +28,11 @@ import SiteActions from '../../../../../sites/site-actions/components/site-actio
 import SiteRedirectSettingsSummary from '../../../../../sites/site-redirect/components/site-redirect-summary';
 import StaticFile404SettingsSummary from '../../../../../sites/static-file-404/components/static-file-404-summary';
 import SubscriptionGiftingSettingsSummary from '../../../../../sites/subscription-gifting/components/subscription-gifting-summary';
+import { getSiteTypeFeatureSupports } from '../../../../../sites/utils/type-feature-support';
 import SiteVisibilitySettingsSummary from '../../../../../sites/visibility/components/visibility-summary';
 import WebApplicationFirewallSettingsSummary from '../../../../../sites/web-application-firewall/components/web-application-firewall-summary';
 import WordPressSettingsSummary from '../../../../../sites/wordpress-version/components/wordpress-version-summary';
 import WpcomLoginSettingsSummary from '../../../../../sites/wpcom-login/components/wpcom-login-summary';
-import { getSiteTypeFeatureSupports } from '../../../../../utils/site-type-feature-support';
 import type { SiteSettings } from '@automattic/api-core';
 
 export default function SiteSettings( { siteSlug }: { siteSlug: string } ) {

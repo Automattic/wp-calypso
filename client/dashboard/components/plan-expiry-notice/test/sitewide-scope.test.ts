@@ -3,7 +3,6 @@
  */
 
 import { translationExists } from '@automattic/i18n-utils';
-import MockDate from 'mockdate';
 import { vi } from 'vitest';
 import {
 	getExpiryStateName,
@@ -27,10 +26,10 @@ const sitewide = ( purchase: Purchase, extra = {} ) =>
 	getPlanExpiryNotice( purchase, { scope: 'sitewide', viewOtherPlansUrl: '/plans/x', ...extra } );
 
 beforeEach( () => {
-	MockDate.set( NOW );
+	vi.setSystemTime( NOW );
 	vi.mocked( translationExists ).mockReturnValue( true );
 } );
-afterEach( () => MockDate.reset() );
+afterEach( () => vi.useRealTimers() );
 
 describe( 'sitewide scope: annual plan, auto-renew off', () => {
 	test( '61 days out: nothing', () => {

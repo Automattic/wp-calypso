@@ -7,7 +7,7 @@ import userEvent from '@testing-library/user-event';
 import nock from 'nock';
 import { vi } from 'vitest';
 import { render } from '../../../../../test-utils';
-import { DIFM_OFFER_EXPERIMENT } from '../../../../../utils/difm-offer';
+import { DIFM_OFFER_EXPERIMENT } from '../../../utils';
 import DIFMOfferCard from '../index';
 import type { Site } from '@automattic/api-core';
 
@@ -43,6 +43,23 @@ function assignExperiment( variationName: string | null ) {
 	);
 }
 
+// Keep ExPlat's request for the assignment pending until `resolveExperiment()` is called.
+function mockPendingExperiment() {
+	let resolveExperiment: () => void = () => {};
+	const experimentLoaded = new Promise< void >( ( resolve ) => {
+		resolveExperiment = resolve;
+	} );
+	const scope = nock( 'https://public-api.wordpress.com' )
+		.get( '/wpcom/v2/experiments/0.1.0/assignments/calypso' )
+		.query( true )
+		.reply( async () => {
+			await experimentLoaded;
+			return [ 200, { variations: {}, ttl: 3600 } ];
+		} );
+
+	return { scope, resolveExperiment };
+}
+
 // Serve the user's preferences, and echo any preference update back as saved.
 function mockPreferences( preferences: Record< string, string > = {} ) {
 	let savedBody: Record< string, unknown > | undefined;
@@ -51,9 +68,9 @@ function mockPreferences( preferences: Record< string, string > = {} ) {
 		.query( true )
 		.reply( 200, { calypso_preferences: preferences } )
 		.post( '/rest/v1.1/me/preferences' )
-		.reply( 200, ( _uri, body ) => {
-			savedBody = body as Record< string, unknown >;
-			return body;
+		.reply( 200, async ( request: Request ) => {
+			savedBody = ( await request.json() ) as Record< string, unknown >;
+			return savedBody;
 		} );
 
 	return { scope, getSavedBody: () => savedBody };
@@ -62,6 +79,10 @@ function mockPreferences( preferences: Record< string, string > = {} ) {
 describe( 'DIFMOfferCard', () => {
 	beforeEach( () => {
 		mockPreferences();
+		nock( 'https://public-api.wordpress.com' )
+			.get( '/rest/v1.1/products/' )
+			.query( true )
+			.reply( 200, {} );
 	} );
 
 	afterEach( () => {
@@ -147,14 +168,19 @@ describe( 'DIFMOfferCard', () => {
 		expect( screen.queryByRole( 'button', { name: 'See the offer' } ) ).not.toBeInTheDocument();
 	} );
 
-	test( 'renders neither card while an eligible user’s assignment loads', () => {
-		nock( 'https://public-api.wordpress.com' )
-			.get( /experiments\/0\.1\.0\/assignments\/calypso/ )
-			.reply( 200, { variations: {}, ttl: 3600 } );
+	test( 'renders neither card while an eligible user’s assignment loads', async () => {
+		const { scope, resolveExperiment } = mockPendingExperiment();
 
 		const { container } = render( <DIFMOfferCard site={ mockSite } /> );
+		await waitFor( () => expect( scope.isDone() ).toBe( true ) );
 
 		expect( container ).toBeEmptyDOMElement();
+
+		resolveExperiment();
+
+		expect(
+			await screen.findByRole( 'heading', { name: 'We’ll bring your vision to life' } )
+		).toBeVisible();
 	} );
 
 	test( 'does not show the offer on an A4A dev site in a treatment', () => {

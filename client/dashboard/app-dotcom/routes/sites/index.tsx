@@ -18,12 +18,11 @@ import { useAnalytics } from '../../../app/analytics';
 import { useAuth } from '../../../app/auth';
 import { useAppContext } from '../../../app/context';
 import { usePersistentView } from '../../../app/hooks/use-persistent-view';
-import { DataViewsEmptyStateLayout } from '../../../components/dataviews';
+import { DataViewsEmptyStateLayout } from '../../../components/dataviews-empty-state-layout';
 import { PageHeader } from '../../../components/page-header';
 import PageLayout from '../../../components/page-layout';
 import { InviteAcceptedFlashMessage } from '../../../sites/components/invite-accepted-flash-message';
 import { SitesNoticeArbiter } from '../../../sites/components/notice-arbiter';
-import { useHasOnlyDeletedSites } from '../../../sites/deleted-sites';
 import AddNewSite from '../../../sites/site-list/components/add-new-site';
 import {
 	EmptyDeletedSitesStateContent,
@@ -38,11 +37,16 @@ import {
 	recordViewChanges,
 	sanitizeFields,
 } from '../../../sites/site-list/dataviews';
+import { useHasOnlyDeletedSites } from '../../../sites/site-list/hooks/use-has-only-deleted-sites';
 import { useSiteListQuery } from '../../../sites/site-list/hooks/use-site-list-query';
+import type { DataViewsSearch } from '../../../utils/dataviews-search';
 import type { Site } from '@automattic/api-core';
 import type { View } from '@wordpress/dataviews';
 
-export type SitesSearch = Record< string, unknown >;
+export type SitesSearch = DataViewsSearch & {
+	restored?: boolean;
+	is_deleted?: boolean;
+};
 
 function filterSortAndPaginateSites( sites: Site[], view: View, totalItems: number ) {
 	return {

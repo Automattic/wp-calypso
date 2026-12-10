@@ -22,7 +22,7 @@ describe( '/sites/$siteSlug/settings/php', () => {
 	test( 'renders', async () => {
 		mockSite();
 
-		await renderRoute( `/sites/${ testSite.slug }/settings/php` );
+		renderRoute( `/sites/${ testSite.slug }/settings/php` );
 
 		expect( await screen.findByRole( 'heading', { name: 'PHP' } ) ).toBeVisible();
 	} );

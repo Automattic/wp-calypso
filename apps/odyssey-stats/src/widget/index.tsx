@@ -5,7 +5,7 @@ import clsx from 'clsx';
 import { useTranslate } from 'i18n-calypso';
 import { useState } from 'react';
 import JetpackLogo from 'calypso/components/jetpack-logo';
-import { PREMIUM_ANALYTICS_TRAFFIC_ROUTE } from 'calypso/dashboard/utils/premium-analytics-url';
+import { PREMIUM_ANALYTICS_TRAFFIC_ROUTE } from 'calypso/dashboard/sites/utils/premium-analytics-url';
 import { STATS_FEATURE_DATE_CONTROL } from 'calypso/my-sites/stats/constants';
 import useWPAdminTheme from 'calypso/my-sites/stats/hooks/use-wp-admin-theme';
 import config from '../lib/config-api';

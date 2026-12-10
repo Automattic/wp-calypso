@@ -3,6 +3,7 @@
  */
 import { screen, waitFor } from '@testing-library/react';
 import {
+	mockSiteOverview,
 	mockPreferences,
 	mockSite,
 	renderRoute,
@@ -25,7 +26,7 @@ describe( '/sites/$siteSlug/critical-error', () => {
 			options: { jetpack_recovery_mode_status: { recovery_mode_email_last_sent: 100 } },
 		} as unknown as Site );
 
-		await renderRoute( `/sites/${ testSite.slug }/critical-error` );
+		renderRoute( `/sites/${ testSite.slug }/critical-error` );
 
 		expect(
 			await screen.findByRole( 'heading', { name: 'Your site cannot currently be reached' } )
@@ -33,9 +34,10 @@ describe( '/sites/$siteSlug/critical-error', () => {
 	} );
 
 	test( 'redirects to /sites/$siteSlug when the site’s Jetpack has no critical error', async () => {
+		mockSiteOverview();
 		mockSite();
 
-		const { router } = await renderRoute( `/sites/${ testSite.slug }/critical-error` );
+		const { router } = renderRoute( `/sites/${ testSite.slug }/critical-error` );
 
 		await waitFor( () =>
 			expect( router.state.location.pathname ).toBe( `/sites/${ testSite.slug }` )

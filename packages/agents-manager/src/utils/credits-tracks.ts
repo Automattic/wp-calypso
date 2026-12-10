@@ -30,9 +30,12 @@ export function getCreditsState( status: CreditsStatus ): CreditsState {
 	return isCreditsLow( status ) ? 'low' : 'ok';
 }
 
-/** Any site admin can buy credits; `none` when the balance read didn't say. */
-export function getCreditsUserRole( canBuyCredits?: boolean ): 'admin' | 'non_admin' | 'none' {
-	if ( canBuyCredits === undefined ) {
+/** Any site admin can buy credits; `none` on a staging site, where nobody can, or when the balance read didn't say. */
+export function getCreditsUserRole(
+	canBuyCredits?: boolean,
+	isStaging?: boolean
+): 'admin' | 'non_admin' | 'none' {
+	if ( isStaging || canBuyCredits === undefined ) {
 		return 'none';
 	}
 

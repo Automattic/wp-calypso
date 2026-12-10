@@ -76,7 +76,6 @@ class SocialLoginForm extends Component {
 				<GithubSocialButton
 					responseHandler={ this.props.handleLogin }
 					onClick={ this.props.trackLoginAndRememberRedirect }
-					socialServiceResponse={ this.props.socialServiceResponse }
 					key="social-login-button-github"
 					isLogin
 				/>
@@ -89,7 +88,6 @@ class SocialLoginForm extends Component {
 				<PayPalSocialButton
 					responseHandler={ this.props.handleLogin }
 					onClick={ this.props.trackLoginAndRememberRedirect }
-					socialServiceResponse={ this.props.socialServiceResponse }
 					key="social-login-button-paypal"
 					isLogin
 				/>

@@ -90,8 +90,8 @@ const preferencesQueryKey = userPreferenceQuery(
 ).queryKey;
 let queryClient: QueryClient;
 let unmatchedRequests: string[];
-const recordUnmatchedRequest = ( req: { path?: string } ) => {
-	unmatchedRequests.push( req.path ?? '' );
+const recordUnmatchedRequest = ( request: Request ) => {
+	unmatchedRequests.push( new URL( request.url ).pathname );
 };
 
 /**

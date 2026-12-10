@@ -54,6 +54,7 @@ vi.mock( '@tanstack/react-router', async () => ( {
 const mockSite: DeepPartial< Site > = {
 	ID: mockSiteId,
 	slug: 'test-site',
+	options: { admin_url: 'https://testsite-slug/wp-admin/' },
 };
 
 const mockSiteWithBackups: DeepPartial< Site > = {
@@ -150,6 +151,10 @@ function renderActivityLogsDataViews(
 		.query( true )
 		.reply( 200, { calypso_preferences: {} } );
 	nock( API_BASE )
+		.get( `/wpcom/v2/sites/${ mockSiteId }/activity/count/group` )
+		.query( true )
+		.reply( 200, { groups: {} } );
+	nock( API_BASE )
 		.get( `/wpcom/v2/sites/${ mockSiteId }/activity` )
 		.query( true )
 		.reply( 200, {
@@ -170,14 +175,13 @@ function renderActivityLogsDataViews(
 			setAutoRefresh={ vi.fn() }
 			logType="activity"
 			hasActivityLogsAccess
-			searchParams={ {} }
 		/>
 	);
 }
 
-test( 'clicking backup action navigates to backup detail page', async () => {
+test( 'links a backup row to its backup detail page', async () => {
 	const user = userEvent.setup();
-	renderActivityLogsDataViews();
+	const { recordTracksEvent } = renderActivityLogsDataViews();
 
 	await waitFor(
 		() => {
@@ -186,12 +190,15 @@ test( 'clicking backup action navigates to backup detail page', async () => {
 		{ timeout: 5000 }
 	);
 
-	const backupButton = screen.getByRole( 'button', { name: /Manage backup/i } );
-	await user.click( backupButton );
+	const backupLink = screen.getByRole( 'link', { name: /Manage backup/i } );
+	expect( backupLink ).toHaveAttribute( 'href', '/sites/test-site/backups/rewind-123' );
 
-	expect( mockNavigate ).toHaveBeenCalledWith( {
-		to: '/sites/test-site/backups/rewind-123',
-	} );
+	await user.click( backupLink );
+
+	expect( recordTracksEvent ).toHaveBeenCalledWith(
+		'calypso_dashboard_sites_logs_activity_restore_point_click',
+		{ activity_id: 'activity-1', rewind_id: 'rewind-123', site_id: mockSiteId }
+	);
 } );
 
 test( 'shows the empty state describing the date range when there are no activities', async () => {
@@ -225,10 +232,29 @@ test( 'data is properly displayed', async () => {
 	);
 
 	// check the link
-	expect( screen.getByRole( 'link', { name: 'Jetpack 15.1' } ) ).toHaveAttribute(
-		'href',
-		'/plugins/jetpack/testsite-slug'
-	);
+	expect(
+		screen.getByRole( 'link', { name: 'Jetpack 15.1 (opens in a new tab)' } )
+	).toHaveAttribute( 'href', 'https://testsite-slug/wp-admin/plugins.php?s=jetpack' );
+} );
+
+test( 'links a published post to its wp-admin editor', async () => {
+	renderActivityLogsDataViews( {
+		activityLogs: [
+			{
+				activity_id: 'activity-2',
+				name: 'post__published',
+				summary: 'Post published',
+				published: '2023-01-01T12:00:00Z.531+00:00',
+				content: { text: 'Hello world' },
+				object: { type: 'Article', name: 'Hello world', object_id: 10 },
+				actor: { name: 'Jane Doe' },
+			},
+		],
+	} );
+
+	expect(
+		await screen.findByRole( 'link', { name: 'Hello world (opens in a new tab)' } )
+	).toHaveAttribute( 'href', 'https://testsite-slug/wp-admin/post.php?post=10&action=edit' );
 } );
 
 test( 'marks a backup known to contain threats', async () => {

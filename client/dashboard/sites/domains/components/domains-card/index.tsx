@@ -14,8 +14,8 @@ import {
 	useFields,
 	DEFAULT_VIEW,
 	DEFAULT_LAYOUTS,
-} from '../../../../domains/dataviews';
-import { isTransferrableToWpcom } from '../../../../utils/domain-types';
+} from '../../../../domains/domain-list/dataviews';
+import { isTransferrableToWpcom } from '../../../../domains/utils/domain-actions';
 import { isDashboardBackport } from '../../../../utils/is-dashboard-backport';
 import { isSelfHostedJetpackConnected } from '../../../../utils/site-types';
 import DomainTransferUpsellCard from '../domain-transfer-upsell-card';

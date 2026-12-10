@@ -118,6 +118,7 @@ const planUpgradeFlow: FlowV2< typeof initialize > = {
 		const query = useQuery();
 		const siteSlug = query.get( 'siteSlug' );
 		const redirectTo = query.get( 'redirect_to' );
+		const source = query.get( 'source' );
 
 		const extraProducts = query.get( 'products' );
 
@@ -158,6 +159,8 @@ const planUpgradeFlow: FlowV2< typeof initialize > = {
 										{ upgrade: 1 }
 									: { redirect_to: redirectTo || dashboardLink( '/sites' ) } ),
 								cancel_to: currentPath,
+								// Checkout records it as the purchase's source.
+								...( source && { source } ),
 							} );
 
 							window.location.assign( finalUrl );

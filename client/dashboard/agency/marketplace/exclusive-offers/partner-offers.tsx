@@ -174,6 +174,13 @@ export default function PartnerOffers( {
 		items: PartnerOffer[];
 	}[] = [
 		{
+			id: 'partner',
+			label: __( 'Partners' ),
+			title: __( 'Trusted partners' ),
+			description: __( 'Tools from Automattic partners we recommend for your clients.' ),
+			items: trustedPartners,
+		},
+		{
 			id: 'refer',
 			label: __( 'Refer' ),
 			title: __( 'Refer and earn' ),
@@ -186,13 +193,6 @@ export default function PartnerOffers( {
 			title: __( 'Resell and save' ),
 			description: __( 'Buy in bulk at a discount and bill your clients yourself.' ),
 			items: partnerOffers.filter( ( offer ) => offer.offerType === 'resell' ),
-		},
-		{
-			id: 'partner',
-			label: __( 'Partners' ),
-			title: __( 'Trusted partners' ),
-			description: __( 'Tools from Automattic partners we recommend for your clients.' ),
-			items: trustedPartners,
 		},
 	];
 

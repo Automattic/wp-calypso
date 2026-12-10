@@ -3,26 +3,24 @@ import { formatNumber } from '@automattic/number-formatters';
 import { __ } from '@wordpress/i18n';
 import { useMemo } from 'react';
 import SiteIcon from '../../../components/site-icon';
+import { Name } from '../../../components/site-name';
+import { URL } from '../../../components/site-url';
 import { Text } from '../../../components/text';
 import TimeSince from '../../../components/time-since';
 import { getSiteDisplayName } from '../../../utils/site-name';
 import { getSitePlanDisplayName } from '../../../utils/site-plan';
-import { getSiteProviderName, DEFAULT_PROVIDER_NAME } from '../../../utils/site-provider';
 import { getSiteBlockingStatus } from '../../../utils/site-status';
 import { isSelfHostedJetpackConnected } from '../../../utils/site-types';
 import { getSiteDisplayUrl } from '../../../utils/site-url';
 import { PHPVersion } from '../../php-version/components/php-version-field';
-import {
-	AsyncEngagementStat,
-	LastBackup,
-	MediaStorage,
-	Name,
-	Plan,
-	Preview,
-	URL,
-	Uptime,
-	Visibility,
-} from '../../site-fields';
+import { AsyncEngagementStat } from '../../site-fields/components/async-engagement-stat';
+import { LastBackup } from '../../site-fields/components/last-backup';
+import { MediaStorage } from '../../site-fields/components/media-storage';
+import { Plan } from '../../site-fields/components/plan';
+import { Preview } from '../../site-fields/components/preview';
+import { Uptime } from '../../site-fields/components/uptime';
+import { Visibility } from '../../site-fields/components/visibility';
+import { getSiteProviderName, DEFAULT_PROVIDER_NAME } from '../../utils/provider';
 import { getSiteVisibility, getVisibilityLabels } from '../../visibility/utils';
 import { getFormattedWordPressVersion } from '../../wordpress-version/utils';
 import type { Site } from '@automattic/api-core';

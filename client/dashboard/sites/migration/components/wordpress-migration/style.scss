@@ -172,11 +172,6 @@
 .wordpress-migration__note {
 	background: color-mix( in srgb, var( --dashboard-surface__background-color ) 98%, var( --wpds-color-foreground-content-neutral ) );
 	border-top-color: var( --dashboard-surface__border-color );
-	// The filled footer covers the card's inset box-shadow border, so redraw the covered edges.
-	box-shadow:
-		inset 1px 0 0 var( --dashboard-surface__border-color ),
-		inset -1px 0 0 var( --dashboard-surface__border-color ),
-		inset 0 -1px 0 var( --dashboard-surface__border-color );
 }
 
 // A domain is one long word, so let it break anywhere rather than run past the card.

@@ -25,6 +25,7 @@ import type { ComponentProps } from 'react';
 
 const mockUseAgentChat = vi.fn();
 const mockUpdateSessionId = vi.fn();
+const mockReplaceMessages = vi.fn();
 let mockManagerHasAgent = true;
 let mockConversationHistory: Array< {
 	role: string;
@@ -359,6 +360,7 @@ vi.mock( '@automattic/agenttic-client', () => ( {
 		hasAgent: () => mockManagerHasAgent,
 		isTurnInFlight: () => false,
 		getConversationHistory: () => mockConversationHistory,
+		replaceMessages: mockReplaceMessages,
 	} ),
 	useAgentChat: ( config: typeof mockAgentChatConfig ) => {
 		mockAgentChatConfig = config;
@@ -367,6 +369,7 @@ vi.mock( '@automattic/agenttic-client', () => ( {
 } ) );
 vi.mock( '@wordpress/components', () => ( {
 	Button: 'button',
+	VisuallyHidden: 'div',
 } ) );
 vi.mock( '@wordpress/data', async () => {
 	const { useEffect, useReducer, useRef } =
@@ -495,7 +498,7 @@ const mockTakeRefusalCode = vi.fn( (): string | undefined => undefined );
 const mockCreditsNotice = vi.fn( (): unknown => undefined );
 let mockCreditsCommand: unknown;
 const mockRefusalNotice = vi.fn( (): unknown => undefined );
-const mockTopUpsNotice = vi.fn( (): unknown => undefined );
+const mockTopUpConfirmationNotice = vi.fn( (): unknown => undefined );
 let mockCreditsOnTryAgain: ( ( message: string ) => void ) | undefined;
 let mockCreditsOnShowCredits: ( () => void ) | undefined;
 const mockCreditsOnTaskUpdate = vi.fn();
@@ -534,7 +537,7 @@ vi.mock( '../../hooks/use-credits', () => ( {
 			notice: mockCreditsNotice(),
 			creditsCommand: mockCreditsCommand,
 			refusalNotice: mockRefusalNotice(),
-			topUpsNotice: mockTopUpsNotice(),
+			topUpConfirmationNotice: mockTopUpConfirmationNotice(),
 		};
 	},
 } ) );
@@ -836,7 +839,7 @@ describe( 'OrchestratorChat', () => {
 		mockCreditsNotice.mockReturnValue( undefined );
 		mockCreditsCommand = undefined;
 		mockRefusalNotice.mockReturnValue( undefined );
-		mockTopUpsNotice.mockReturnValue( undefined );
+		mockTopUpConfirmationNotice.mockReturnValue( undefined );
 		mockUseImageUpload.mockReturnValue( createImageUpload() );
 		mockIsReaderChatAgent.mockReturnValue( false );
 		mockAgentConfig = { agentId: 'wp-orchestrator' };
@@ -4767,7 +4770,7 @@ describe( 'OrchestratorChat', () => {
 			expect( getBlockingMove() ).toEqual( { from: 'About', to: 'Contact' } );
 		} );
 
-		it( 'explains the cancellation in the thread, without sending it to the server', () => {
+		it( 'explains the cancellation in the thread, without starting another request', () => {
 			// An aborted turn otherwise stops mid-sentence and reads as a failure.
 			mockUseAgentChat.mockReturnValue( agentChatReturn( { isProcessing: true } ) );
 			const { addMessage } = mockUseAgentChat();
@@ -4788,6 +4791,101 @@ describe( 'OrchestratorChat', () => {
 			// `addMessage` only touches the UI list. Anything that dispatched to the
 			// agent would restart the request the abort just stopped.
 			expect( mockUseAgentChat().onSubmit ).not.toHaveBeenCalled();
+		} );
+
+		describe( 'telling the agent about the cancellation', () => {
+			const request = { role: 'user', messageId: 'request', parts: [] };
+			const toolResult = { role: 'agent', messageId: 'tool-result', parts: [] };
+
+			const renderChat = () => {
+				mockConversationHistory = [ request ];
+				const { rerender } = render( chat() );
+				bindToOpenCanvas();
+
+				return ( isProcessing: boolean ) => {
+					mockUseAgentChat.mockReturnValue( agentChatReturn( { isProcessing } ) );
+					rerender( chat() );
+
+					return mockUseAgentChat();
+				};
+			};
+
+			const stopRequest = () => {
+				const setProcessing = renderChat();
+				const { addMessage } = setProcessing( true );
+				openPage( CONTACT_PAGE );
+
+				return { setProcessing, shown: addMessage.mock.calls[ 0 ][ 0 ] };
+			};
+
+			it( 'waits for the turn to end, after a running tool writes its result', () => {
+				const { setProcessing, shown } = stopRequest();
+				expect( mockReplaceMessages ).not.toHaveBeenCalled();
+
+				mockConversationHistory = [ request, toolResult ];
+				setProcessing( false );
+
+				// Under the shown message's id, or the thread would show it twice.
+				expect( mockReplaceMessages ).toHaveBeenCalledExactlyOnceWith( 'wp-orchestrator', [
+					request,
+					toolResult,
+					expect.objectContaining( {
+						role: 'agent',
+						messageId: shown.id,
+						parts: shown.content,
+						metadata: { timestamp: shown.timestamp },
+					} ),
+				] );
+			} );
+
+			it( 'waits for the turn to end when the request is stopped as it starts', () => {
+				const setProcessing = renderChat();
+				openPage( CONTACT_PAGE );
+
+				setProcessing( true );
+				expect( mockReplaceMessages ).not.toHaveBeenCalled();
+
+				setProcessing( false );
+				expect( mockReplaceMessages ).toHaveBeenCalledTimes( 1 );
+			} );
+
+			it( 'tells the agent once', () => {
+				const { setProcessing } = stopRequest();
+				setProcessing( false );
+
+				startNewUserRequest();
+				setProcessing( true );
+				setProcessing( false );
+
+				expect( mockReplaceMessages ).toHaveBeenCalledTimes( 1 );
+			} );
+
+			it( 'leaves the history of another session alone', () => {
+				const { setProcessing } = stopRequest();
+
+				mockConversationHistory = [ { ...request, messageId: 'another-session' } ];
+				setProcessing( false );
+
+				expect( mockReplaceMessages ).not.toHaveBeenCalled();
+			} );
+
+			it( 'does nothing when the agent is gone', () => {
+				const { setProcessing } = stopRequest();
+
+				mockManagerHasAgent = false;
+				setProcessing( false );
+
+				expect( mockReplaceMessages ).not.toHaveBeenCalled();
+			} );
+
+			it( 'leaves a request nothing stopped alone', () => {
+				const setProcessing = renderChat();
+
+				setProcessing( true );
+				setProcessing( false );
+
+				expect( mockReplaceMessages ).not.toHaveBeenCalled();
+			} );
 		} );
 
 		it( 'leaves the request running while the canvas has not moved', () => {
@@ -5068,13 +5166,13 @@ describe( 'OrchestratorChat', () => {
 			expect( mockConversationConfig?.waitForReply ).toBe( true );
 		} );
 
-		it( 'shows the top-ups notice only once neither the credits notice nor a reply notice applies', () => {
+		it( 'shows the confirmation over the reply notice and below the credits warning', () => {
 			const creditsNotice = { message: '6k credits left.', dismissible: true };
 			const replyNotice = { message: 'Waiting for the reply…' };
-			const topUpsNotice = { message: 'Now using top-ups: 25k left.', dismissible: true };
+			const topUpConfirmationNotice = { message: '100,000 credits added' };
 			const noticeProp = () =>
 				( mockAgentChat.mock.calls.at( -1 )![ 0 ] as { notice?: unknown } ).notice;
-			mockTopUpsNotice.mockReturnValue( topUpsNotice );
+			mockTopUpConfirmationNotice.mockReturnValue( topUpConfirmationNotice );
 			mockCreditsNotice.mockReturnValue( creditsNotice );
 			mockUseConversation.mockReturnValue( { isLoading: false, notice: replyNotice } );
 			const { rerender } = render( chat() );
@@ -5084,12 +5182,31 @@ describe( 'OrchestratorChat', () => {
 			mockCreditsNotice.mockReturnValue( undefined );
 			rerender( chat() );
 
-			expect( noticeProp() ).toBe( replyNotice );
+			expect( noticeProp() ).toBe( topUpConfirmationNotice );
 
-			mockUseConversation.mockReturnValue( { isLoading: false } );
+			mockTopUpConfirmationNotice.mockReturnValue( undefined );
 			rerender( chat() );
 
-			expect( noticeProp() ).toBe( topUpsNotice );
+			expect( noticeProp() ).toBe( replyNotice );
+		} );
+
+		it( 'announces the confirmation only while the composer shows it', () => {
+			const announcement = () => screen.getByRole( 'status' ).textContent;
+			mockTopUpConfirmationNotice.mockReturnValue( { message: '100,000 credits added' } );
+			mockCreditsNotice.mockReturnValue( { message: '6k credits left.' } );
+			const { rerender } = render( chat( { isOpen: false } ) );
+
+			expect( announcement() ).toBe( '' );
+
+			rerender( chat() );
+			expect( announcement() ).toBe( '' );
+
+			mockCreditsNotice.mockReturnValue( undefined );
+			rerender( chat( { isOpen: false } ) );
+			expect( announcement() ).toBe( '' );
+
+			rerender( chat() );
+			expect( announcement() ).toBe( '100,000 credits added' );
 		} );
 
 		it( 'does not wait while a turn runs in this tab', () => {

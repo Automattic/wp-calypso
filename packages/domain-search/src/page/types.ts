@@ -104,6 +104,11 @@ export interface DomainSearchEvents {
 	 * Left out of the default events so other flows keep the plain notice.
 	 */
 	onSearchNoticeSkipClick?: ( domainName: string, status: DomainAvailabilityStatus ) => void;
+	/**
+	 * Opens support in place, such as the Help Center, for a premium domain bought through
+	 * support. Left out of the default events so other flows link to the contact page.
+	 */
+	onContactSupportClick?: ( domainName: string ) => void;
 	onMakePrimaryAddressClick: ( domainName: string ) => void;
 	onMoveDomainToSiteClick: ( otherSiteDomain: string, domainName: string ) => void;
 	onRegisterDomainClick: ( otherSiteDomain: string, domainName: string ) => void;
@@ -204,6 +209,11 @@ export interface DomainSearchConfig {
 	 * cart icon, so picking a domain reads less like a purchase.
 	 */
 	showSelectCta?: boolean;
+	/**
+	 * Name Pulse only. A result already in the cart offers Continue, as the classic results do,
+	 * instead of a pressed cart button that removes it.
+	 */
+	showContinueCtaInCart?: boolean;
 	/**
 	 * Hide the free *.wordpress.com subdomain skip card and offer only a plain "skip / set up a
 	 * domain later" control. Used by flows whose site never keeps a free subdomain (e.g. the

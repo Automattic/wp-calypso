@@ -9,7 +9,8 @@ import { __ } from '@wordpress/i18n';
 import { Icon, plus } from '@wordpress/icons';
 import useBuildCurrentRouteLink from '../../../../app/hooks/use-build-current-route-link';
 import RouterLinkMenuItem from '../../../../components/router-link-menu-item';
-import { canManageSite, canCreateStagingSite } from '../../../features';
+import { canManageSite } from '../../../../utils/site-permissions';
+import { canCreateStagingSite } from '../../utils';
 import Environment from '../environment';
 import type { Site } from '@automattic/api-core';
 

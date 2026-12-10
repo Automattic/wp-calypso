@@ -1,7 +1,7 @@
 import { LogType, PHPLog, ServerLog, SiteLogsParams } from '@automattic/api-core';
 import { siteLogsInfiniteQuery } from '@automattic/api-queries';
 import { keepPreviousData, useInfiniteQuery, useQueryClient } from '@tanstack/react-query';
-import { useRouter, useSearch } from '@tanstack/react-router';
+import { useSearch } from '@tanstack/react-router';
 import { ToggleControl, Button, Spinner } from '@wordpress/components';
 import { useDispatch } from '@wordpress/data';
 import { View, Filter, Field } from '@wordpress/dataviews';
@@ -14,7 +14,8 @@ import { useMemo, useEffect, useCallback, useRef, useLayoutEffect, useState } fr
 import { useAnalytics } from '../../../../app/analytics';
 import { usePersistentView } from '../../../../app/hooks/use-persistent-view';
 import { PerformanceTrackerStop } from '../../../../app/performance-tracking';
-import { DataViews, DataViewsEmptyStateLayout } from '../../../../components/dataviews';
+import { DataViews } from '../../../../components/dataviews';
+import { DataViewsEmptyStateLayout } from '../../../../components/dataviews-empty-state-layout';
 import { useActions } from '../../dataviews/actions';
 import { useFields } from '../../dataviews/fields';
 import {
@@ -33,8 +34,9 @@ import {
 import { LogsDownloader } from '../logs-downloader';
 import type { Site } from '@automattic/api-core';
 import type { Action } from '@wordpress/dataviews';
-import '../../dataviews/style.scss';
 import type { Dispatch, SetStateAction } from 'react';
+
+import './style.scss';
 
 export type SiteLogsDataViewsProps = {
 	dateRange: { start: Date; end: Date };
@@ -58,11 +60,10 @@ function SiteLogsDataViews( {
 	onAutoRefreshRequest,
 	site,
 }: SiteLogsDataViewsProps & { logType: typeof LogType.PHP | typeof LogType.SERVER } ) {
-	const router = useRouter();
 	const queryClient = useQueryClient();
 	const { recordTracksEvent } = useAnalytics();
 	const { createErrorNotice, createSuccessNotice } = useDispatch( noticesStore );
-	const search = router.state.location.search;
+	const search = useSearch( { strict: false } );
 	const rafIdRef = useRef< number | null >( null );
 	const dataviewsRef = useRef< HTMLDivElement | null >( null );
 	const {
@@ -87,7 +88,7 @@ function SiteLogsDataViews( {
 		[ persistedView, startPosition ]
 	);
 
-	const { from: urlFrom, to: urlTo } = useSearch( { strict: false } );
+	const { from: urlFrom, to: urlTo } = search;
 	const parseUrlSeconds =
 		urlFrom !== undefined && urlTo !== undefined ? { from: urlFrom, to: urlTo } : null;
 

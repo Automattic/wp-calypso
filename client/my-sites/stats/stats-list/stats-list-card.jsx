@@ -13,6 +13,7 @@ import { useState, useCallback } from 'react';
 import titlecase from 'to-title-case';
 import { gaRecordEvent } from 'calypso/lib/analytics/ga';
 import OpenLink from './action-link';
+import { isHttpUrl, openStatsExternalUrl } from './open-stats-external-url';
 import StatsListActions from './stats-list-actions';
 import StatsListCountryFlag from './stats-list-country-flag';
 import StatsListVideoThumbnail from './stats-list-video-thumbnail';
@@ -54,6 +55,9 @@ const StatsListCard = ( {
 		debug( 'clickHandler' );
 
 		if ( listItemData?.page ) {
+			if ( ! isHttpUrl( listItemData.page ) ) {
+				return;
+			}
 			gaRecordEvent( 'Stats', ` Clicked ${ moduleNameTitle } Summary Link in List` );
 			// `page` is usually an in-app path, but it can be a full URL when the
 			// destination lives outside the current app (e.g. Odyssey Stats in
@@ -77,9 +81,11 @@ const StatsListCard = ( {
 			}
 		} else if ( listItemData?.link ) {
 			// downloads component and some old search items (not all)
-			gaRecordEvent( 'Stats', ` Clicked ${ moduleNameTitle } External Link in List` );
+			if ( isHttpUrl( listItemData.link ) ) {
+				gaRecordEvent( 'Stats', ` Clicked ${ moduleNameTitle } External Link in List` );
+			}
 
-			window.open( listItemData?.link );
+			openStatsExternalUrl( listItemData.link );
 		}
 	};
 
@@ -105,7 +111,7 @@ const StatsListCard = ( {
 				inStatsListCard
 				onMobileMenuClick={ ( event ) => toggleMobileMenu( event, isVisible, key ) }
 			>
-				{ item?.link && (
+				{ isHttpUrl( item?.link ) && (
 					<OpenLink href={ item.link } key={ `link-${ key }` } moduleName={ moduleType } />
 				) }
 			</StatsListActions>
@@ -182,7 +188,8 @@ const StatsListCard = ( {
 				<HorizontalBarList>
 					{ data?.map( ( item, index ) => {
 						const leftSideItem = generateLeftItem( item );
-						const isInteractive = item?.link || item?.page || item?.children;
+						const isInteractive =
+							isHttpUrl( item?.link ) || isHttpUrl( item?.page ) || item?.children;
 						const key = item?.id ?? index; // not every item has an id
 
 						return (

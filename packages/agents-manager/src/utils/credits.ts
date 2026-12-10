@@ -4,7 +4,7 @@ import type { ContextProvider } from '@automattic/agenttic-client';
 export type CreditsPlan = 'free' | 'paid';
 export type CreditsPlanTier = 'personal' | 'premium' | 'business' | 'commerce';
 
-/** One balance shown as a row in the credits popover. */
+/** One balance in the credits popover; a top-ups pool with nothing left shows no row. */
 export type CreditsPool =
 	| {
 			id: 'free' | 'plan';
@@ -29,6 +29,8 @@ export type CreditsPool =
 interface CreditsStatusBase {
 	/** Known paid tier supplied by the server; absent for older or unsupported metadata. */
 	planTier?: CreditsPlanTier;
+	/** The monthly allowance of the plan an upgrade leads to, when the server names one, and its name when it can. */
+	upgrade?: { monthlyCredits: number; planName?: string };
 	/** Overall remaining share, 0–100; drives the free-plan meter, tooltip and notice. */
 	percent: number;
 	pools: CreditsPool[];
@@ -125,8 +127,8 @@ export function isCreditsOnTopUps( status: CreditsStatus ): boolean {
 }
 
 /**
- * The top-ups row's balance, as the credits Tracks events send it, so a used-up pack sends 0.
- * `none` when no row shows: no purchases, or unreadable ones.
+ * The top-up balance, as the credits Tracks events send it, so a used-up pack sends 0.
+ * `none` when there's no top-ups pool: no purchases, or unreadable ones.
  */
 export function getTopUpCreditsLeft( status: CreditsStatus ): number | 'none' {
 	return status.pools.find( ( pool ) => pool.id === 'topups' )?.remaining ?? 'none';

@@ -11,21 +11,18 @@ import { __ } from '@wordpress/i18n';
 import { useState } from 'react';
 import { useIntlLocale } from '../../../../../app/locale';
 import { PerformanceTrackerStop } from '../../../../../app/performance-tracking';
-import { siteRoute } from '../../../../../app/router/sites';
 import { PageHeader } from '../../../../../components/page-header';
 import PageLayout from '../../../../../components/page-layout';
 import { SitesNoticeArbiter } from '../../../../../sites/components/notice-arbiter';
 import HostingFeatureGatedWithCallout from '../../../../../sites/hosting-features/components/hosting-feature-gated-with-callout';
 import { getMonitoringCalloutProps } from '../../../../../sites/monitoring/components/monitoring-callout';
 import MonitoringHttpResponsesCard from '../../../../../sites/monitoring/components/monitoring-http-responses-card';
-import {
-	useSuccessHttpCodeSeries,
-	useErrorHttpCodeSeries,
-} from '../../../../../sites/monitoring/components/monitoring-http-responses-card/http-codes';
 import MonitoringPerformanceCard from '../../../../../sites/monitoring/components/monitoring-performance-card';
 import MonitoringRequestMethodsCard from '../../../../../sites/monitoring/components/monitoring-request-methods-card';
 import MonitoringResponseTypesCard from '../../../../../sites/monitoring/components/monitoring-response-types-card';
-import type { HTTPCodeSerie } from '../../../../../sites/monitoring/components/monitoring-http-responses-card/http-codes';
+import { useErrorHttpCodeSeries } from '../../../../../sites/monitoring/hooks/use-error-http-code-series';
+import { useSuccessHttpCodeSeries } from '../../../../../sites/monitoring/hooks/use-success-http-code-series';
+import type { HTTPCodeSerie } from '../../../../../sites/monitoring/types';
 import type { Site } from '@automattic/api-core';
 
 const hoursMap: Record< string, number > = {
@@ -99,7 +96,7 @@ function SiteMonitoringBody( {
 	);
 }
 
-export function SiteMonitoringContent( { siteSlug }: { siteSlug: string } ) {
+function SiteMonitoring( { siteSlug }: { siteSlug: string } ) {
 	const { data: site } = useQuery( siteBySlugQuery( siteSlug ) );
 	const locale = useIntlLocale();
 
@@ -148,11 +145,6 @@ export function SiteMonitoringContent( { siteSlug }: { siteSlug: string } ) {
 			</PageLayout>
 		</HostingFeatureGatedWithCallout>
 	);
-}
-
-function SiteMonitoring() {
-	const { siteSlug } = siteRoute.useParams();
-	return <SiteMonitoringContent siteSlug={ siteSlug } />;
 }
 
 export default SiteMonitoring;

@@ -229,6 +229,7 @@ const SiteSubscriptionDetails = ( {
 				<SiteIcon
 					iconUrl={ siteIcon }
 					size={ 116 }
+					hideSmallIcon
 					alt={ name }
 					href={ feedUrl }
 					title={ translate( 'View feed' ) }
@@ -280,10 +281,7 @@ const SiteSubscriptionDetails = ( {
 					) }
 
 					{ !! deliveryMethods.email?.send_posts && (
-						<>
-							<SubscribeToNewsletterCategories siteId={ blogId } />
-							<hr className="subscriptions__separator" />
-						</>
+						<SubscribeToNewsletterCategories siteId={ blogId } />
 					) }
 
 					{ /* TODO: Move to SiteSubscriptionInfo component when payment details are in. */ }

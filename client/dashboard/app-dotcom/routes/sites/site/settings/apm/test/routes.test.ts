@@ -33,10 +33,12 @@ describe( '/sites/$siteSlug/settings/apm', () => {
 	test( 'renders', async () => {
 		mockSite();
 
-		await renderRoute( `/sites/${ testSite.slug }/settings/apm` );
+		renderRoute( `/sites/${ testSite.slug }/settings/apm` );
 
 		expect(
-			await screen.findByRole( 'heading', { name: 'Application Performance Monitoring' } )
+			await screen.findByRole( 'heading', {
+				name: 'Application Performance Monitoring (unreleased, not enabled in production)',
+			} )
 		).toBeVisible();
 	} );
 } );

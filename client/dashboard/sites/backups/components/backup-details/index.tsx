@@ -22,6 +22,8 @@ import KnownThreatsNotice from '../known-threats-notice';
 import { ImagePreview } from './image-preview';
 import type { ActivityLogEntry, Site } from '@automattic/api-core';
 
+import './style.scss';
+
 interface BackupDetailsProps {
 	backup: ActivityLogEntry;
 	site: Site;
@@ -50,6 +52,7 @@ export function BackupDetails( {
 		{
 			dateStyle: 'medium',
 			timeStyle: 'short',
+			timeZoneName: 'longOffset',
 		},
 		timezoneString,
 		gmtOffset

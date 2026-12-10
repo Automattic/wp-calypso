@@ -47,6 +47,7 @@ const UseMyDomain: StepType< {
 		| {
 				mode: 'transfer' | 'connect';
 				domain: string;
+				replace?: boolean;
 		  }
 		| {
 				domainCartItem: MinimalRequestCartProduct;
@@ -175,8 +176,16 @@ const UseMyDomain: StepType< {
 		return inputMode.domainInput;
 	};
 
-	const handleOnNext = ( { mode, domain }: { mode: 'transfer' | 'connect'; domain: string } ) => {
-		submit?.( { mode, domain, shouldSkipSubmitTracking: true } );
+	const handleOnNext = ( {
+		mode,
+		domain,
+		replace,
+	}: {
+		mode: 'transfer' | 'connect';
+		domain: string;
+		replace?: boolean;
+	} ) => {
+		submit?.( { mode, domain, replace, shouldSkipSubmitTracking: true } );
 	};
 
 	const handleOnSkip = () => {
