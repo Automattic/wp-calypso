@@ -15,6 +15,7 @@ import { useMemo } from 'react';
 import { PerformanceTrackerStop } from '../../../../../app/performance-tracking';
 import { domainRoute } from '../../../../../app/router/domains';
 import { withSnackbar } from '../../../../../app/snackbars/with-snackbar';
+import { getContactFormAgreements } from '../../../../../components/domain-contact-details-form/agreements';
 import {
 	isCaDomain,
 	mapWhoisExtraToCaContactExtra,
@@ -162,6 +163,7 @@ export default function DomainContactInfo() {
 		<DomainContactDetailsLayout>
 			<ContactForm
 				domainNames={ [ domainName ] }
+				agreements={ getContactFormAgreements( [ domain ] ) }
 				isSubmitting={ isSubmitting }
 				onSubmit={ handleSubmit }
 				title={ __( 'Contact details' ) }

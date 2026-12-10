@@ -39,6 +39,11 @@ export interface UpdateEmailForwardResponse {
 	verified: boolean;
 }
 
+export interface DomainLegalAgreement {
+	url: string;
+	title: string;
+}
+
 export interface Domain extends DomainSummary {
 	a_records_required_for_mapping?: string[];
 	auth_code_required: boolean;
@@ -67,6 +72,7 @@ export interface Domain extends DomainSummary {
 	};
 	domain_locking_available: boolean;
 	domain_registrant_email: string | null;
+	domain_registration_agreement_url?: string;
 	has_wpcom_nameservers: boolean;
 	is_dnssec_enabled: boolean;
 	is_dnssec_supported: boolean;
@@ -109,6 +115,7 @@ export interface Domain extends DomainSummary {
 	titan_mail_subscription?: TitanEmailSubscription | null;
 	transfer_start_date?: string;
 	last_transfer_error: string;
+	legal_agreements?: DomainLegalAgreement[];
 	current_user_can_add_email: boolean;
 	tld_maintenance_end_time: number;
 }

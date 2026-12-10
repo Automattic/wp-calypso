@@ -17,6 +17,7 @@ import { useMemo } from 'react';
 import Breadcrumbs from '../../../../app/breadcrumbs';
 import { domainsContactInfoRoute, domainsIndexRoute } from '../../../../app/router/domains';
 import { withSnackbar } from '../../../../app/snackbars/with-snackbar';
+import { getContactFormAgreements } from '../../../../components/domain-contact-details-form/agreements';
 import {
 	isCaDomain,
 	mapWhoisExtraToCaContactExtra,
@@ -231,6 +232,7 @@ export default function DomainsContactInfo() {
 			<ContactForm
 				key={ key }
 				domainNames={ selectedDomains }
+				agreements={ getContactFormAgreements( domainDetails ) }
 				initialData={ initialData }
 				beforeForm={
 					<Notice
