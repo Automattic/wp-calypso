@@ -93,6 +93,7 @@ import {
 } from './utils/claude-connector';
 import { isFocusedSocialLinkingService } from './utils/focused-social-linking';
 import { isA4AReferralClient } from './utils/is-a4a-referral-for-client';
+import { clearPendingSocialLink } from './utils/pending-social-link';
 import { shouldUseMagicCode } from './utils/should-use-magic-code';
 
 import './login-form.scss';
@@ -372,6 +373,7 @@ export class LoginForm extends Component {
 		const { disableAutoFocus, socialAccountLinkService } = this.props;
 
 		this.props.cancelSocialAccountConnectLinking();
+		clearPendingSocialLink();
 		this.props.resetAuthAccountType();
 		this.props.resetMagicLoginRequestForm();
 
@@ -466,10 +468,9 @@ export class LoginForm extends Component {
 	}
 
 	/**
-	 * Keeps the connector as the place to return to after the other social login. Google answers
-	 * in a popup, so the pending link survives and the connect step links it. Logins that leave
-	 * the page (Apple, GitHub, or Google inside a popup window) keep only this return URL: the
-	 * pending link lives in memory, so they log in without linking the service.
+	 * Keeps the connector as the place to return to after the other social login. Logins that
+	 * leave the page (Apple, GitHub, or Google in redirect mode) find the pending link again in
+	 * sessionStorage (see `utils/pending-social-link`), then go through the connect step.
 	 */
 	trackSocialLinkLoginAndRememberRedirect = ( event, isLastUsedAuthenticationMethod = false ) => {
 		this.trackLoginAndRememberRedirect( event, isLastUsedAuthenticationMethod );
