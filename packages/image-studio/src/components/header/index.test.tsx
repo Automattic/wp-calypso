@@ -448,6 +448,7 @@ describe( 'Header', () => {
 			expect( screen.getByLabelText( 'Select an area of the image to edit' ) ).toBeDisabled();
 			expect( screen.getByLabelText( 'View or edit information about the image' ) ).toBeDisabled();
 			expect( screen.getByRole( 'button', { name: 'Rotate & flip' } ) ).toBeDisabled();
+			expect( screen.getByLabelText( 'Crop' ) ).toHaveAttribute( 'aria-disabled', 'true' );
 		} );
 
 		it.each( [
@@ -482,6 +483,16 @@ describe( 'Header', () => {
 			);
 		} );
 
+		it( 'disables crop with an explanation when the format cannot be edited', () => {
+			render(
+				<Header { ...defaultProps } mode={ ImageStudioMode.Edit } isTransformSupported={ false } />
+			);
+
+			const button = screen.getByRole( 'button', { name: 'Crop' } );
+			expect( button ).toHaveAttribute( 'aria-disabled', 'true' );
+			expect( button ).toHaveAccessibleDescription( "This image format can't be cropped." );
+		} );
+
 		it( 'disables rotate and flip while saving', () => {
 			render( <Header { ...defaultProps } mode={ ImageStudioMode.Edit } isSaving /> );
 
@@ -510,6 +521,49 @@ describe( 'Header', () => {
 			);
 
 			expect( screen.getByRole( 'button', { name: 'Rotate & flip' } ) ).toBeDisabled();
+		} );
+
+		it( 'enters crop mode and leaves annotation mode when Crop is clicked', async () => {
+			const setActiveToolbarOption = vi.fn();
+			const user = userEvent.setup();
+
+			render(
+				<Header
+					{ ...defaultProps }
+					mode={ ImageStudioMode.Edit }
+					activeToolbarOption={ ToolbarOption.Annotate }
+					setActiveToolbarOption={ setActiveToolbarOption }
+				/>
+			);
+
+			await user.click( screen.getByLabelText( 'Crop' ) );
+
+			expect( setActiveToolbarOption ).toHaveBeenCalledWith( ToolbarOption.Crop );
+			expect( mockSetAnnotationMode ).toHaveBeenCalledWith( false );
+			expect( mockTrackImageStudioToolClick ).toHaveBeenCalledWith( 'crop', 'open' );
+		} );
+
+		it( 'leaves crop mode when Crop is clicked again', async () => {
+			const setActiveToolbarOption = vi.fn();
+			const user = userEvent.setup();
+
+			render(
+				<Header
+					{ ...defaultProps }
+					mode={ ImageStudioMode.Edit }
+					activeToolbarOption={ ToolbarOption.Crop }
+					setActiveToolbarOption={ setActiveToolbarOption }
+				/>
+			);
+
+			const cropButton = screen.getByLabelText( 'Crop' );
+			expect( cropButton ).toHaveAttribute( 'aria-pressed', 'true' );
+			expect( screen.getByRole( 'button', { name: 'Rotate & flip' } ) ).toBeDisabled();
+
+			await user.click( cropButton );
+
+			expect( setActiveToolbarOption ).toHaveBeenCalledWith( null );
+			expect( mockTrackImageStudioToolClick ).toHaveBeenCalledWith( 'crop', 'close' );
 		} );
 
 		it( 'shows pressed state for active toolbar option', () => {
