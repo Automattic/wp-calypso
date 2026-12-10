@@ -4,7 +4,7 @@ import { BASIC_CATALOG_ID, LAYOUT_CATALOG_ID } from '../../capabilities';
 import { LAYOUT_CATALOG, createInteractiveUiCatalog } from '../../utils/catalog';
 import { createInteractiveUiRuntime } from '../../utils/runtime';
 import { InteractiveUiSurface } from '../interactive-ui-surface';
-import type { InteractiveUiRuntime } from '../../utils/runtime';
+import type { InteractiveUiMessage, InteractiveUiRuntime } from '../../utils/runtime';
 
 const CRASHING_CATALOG_ID = 'urn:test:crashing:v1';
 
@@ -97,21 +97,42 @@ function createSurface(
 	return surface;
 }
 
-it( 'keeps a literal TextField’s edit until the agent sends a new value', () => {
-	const updateName = ( label: string, value: string ) =>
-		runtime.processMessages(
-			[
-				{
-					version: 'v1.0',
-					updateComponents: {
-						surfaceId: 'surface',
-						components: [ { id: 'root', component: 'TextField', label, value } ],
-					},
-				},
-			],
-			'message'
-		);
+function sendMessage( message: InteractiveUiMessage ) {
+	act( () => {
+		runtime.processMessages( [ message ], 'message' );
+	} );
+}
 
+it( 'keeps a literal TextField’s edit until the agent sends a new value', () => {
+	const updateName = ( label: string, value?: string ) =>
+		sendMessage( {
+			version: 'v1.0',
+			updateComponents: {
+				surfaceId: 'surface',
+				components: [ { id: 'root', component: 'TextField', label, value } ],
+			},
+		} );
+
+	render(
+		<InteractiveUiSurface
+			surface={ createSurface( [ { id: 'root', component: 'TextField', label: 'Name' } ] ) }
+		/>
+	);
+
+	const input = screen.getByRole( 'textbox' );
+
+	fireEvent.change( input, { target: { value: 'Grace' } } );
+	updateName( 'Full name' );
+
+	expect( input ).toHaveAccessibleName( 'Full name' );
+	expect( input ).toHaveValue( 'Grace' );
+
+	updateName( 'Full name', '' );
+
+	expect( input ).toHaveValue( '' );
+} );
+
+it( 'shows the data model once the agent binds an edited literal TextField', () => {
 	render(
 		<InteractiveUiSurface
 			surface={ createSurface( [
@@ -120,16 +141,24 @@ it( 'keeps a literal TextField’s edit until the agent sends a new value', () =
 		/>
 	);
 
-	fireEvent.change( screen.getByRole( 'textbox', { name: 'Name' } ), {
-		target: { value: 'Grace' },
+	const input = screen.getByRole( 'textbox' );
+
+	fireEvent.change( input, { target: { value: 'Grace' } } );
+	sendMessage( {
+		version: 'v1.0',
+		updateDataModel: { surfaceId: 'surface', path: '/name', value: 'Ada' },
 	} );
-	act( () => updateName( 'Full name', 'Ada' ) );
+	sendMessage( {
+		version: 'v1.0',
+		updateComponents: {
+			surfaceId: 'surface',
+			components: [
+				{ id: 'root', component: 'TextField', label: 'Name', value: { '@path': '/name' } },
+			],
+		},
+	} );
 
-	expect( screen.getByRole( 'textbox', { name: 'Full name' } ) ).toHaveValue( 'Grace' );
-
-	act( () => updateName( 'Full name', 'Lin' ) );
-
-	expect( screen.getByRole( 'textbox', { name: 'Full name' } ) ).toHaveValue( 'Lin' );
+	expect( input ).toHaveValue( 'Ada' );
 } );
 
 it( 'shows data model updates in a bound TextField', () => {
@@ -144,20 +173,10 @@ it( 'shows data model updates in a bound TextField', () => {
 	const input = screen.getByRole( 'textbox', { name: 'Name' } );
 
 	fireEvent.change( input, { target: { value: 'Ada' } } );
-
-	expect( input ).toHaveValue( 'Ada' );
-
-	act( () =>
-		runtime.processMessages(
-			[
-				{
-					version: 'v1.0',
-					updateDataModel: { surfaceId: 'surface', path: '/name', value: 'Grace' },
-				},
-			],
-			'message'
-		)
-	);
+	sendMessage( {
+		version: 'v1.0',
+		updateDataModel: { surfaceId: 'surface', path: '/name', value: 'Grace' },
+	} );
 
 	expect( input ).toHaveValue( 'Grace' );
 } );

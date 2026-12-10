@@ -29,7 +29,7 @@ export const ChoicePicker = createComponentImplementation(
 		} ),
 	},
 	( { props } ) => {
-		const [ value, setValue ] = useInputValue( props.value ?? [], props.setValue );
+		const [ value, setValue ] = useInputValue( props.value, props.setValue, [] );
 		const { fieldProps, touch } = useFieldProps( props.validationErrors );
 		const descriptionId = useId();
 		const describedBy = fieldProps.description ? descriptionId : undefined;

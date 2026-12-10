@@ -1,24 +1,49 @@
-import { useState } from '@wordpress/element';
+import { useSignalValue } from '@a2ui/react';
+import { WritableBinding } from '@a2ui/web_core';
+import { createContext, createElement, useContext, useState } from '@wordpress/element';
+import type { NodeViewProps, ReactComponentImplementation } from '@a2ui/react';
+
+const IsValueBoundContext = createContext( false );
+
+/** Tells `useInputValue()` whether the input's `value` is bound, which its resolved props don't say. */
+export function withValueBinding( implementation: ReactComponentImplementation ) {
+	const View = implementation.view!;
+
+	function ValueBindingView( { node, buildChild }: NodeViewProps ) {
+		const isBound = useSignalValue( node.props ).value instanceof WritableBinding;
+
+		return createElement(
+			IsValueBoundContext.Provider,
+			{ value: isBound },
+			createElement( View, { node, buildChild } )
+		);
+	}
+
+	return { ...implementation, view: ValueBindingView };
+}
 
 /**
- * Keeps literal inputs editable, since their `setValue` writes nowhere, while following each new
- * value the surface resolves, from the data model or from the agent.
+ * Shows a bound input's data model value, and keeps a literal input editable, since its
+ * `setValue` writes nowhere, until the agent sends it a new value.
  */
 export function useInputValue< T extends string | number | boolean | string[] >(
-	value: T,
-	setValue: ( value: T ) => void
+	value: T | undefined,
+	setValue: ( value: T ) => void,
+	fallback: T
 ) {
-	const [ localValue, setLocalValue ] = useState( value );
-	const [ previousValue, setPreviousValue ] = useState( value );
-
+	const isBound = useContext( IsValueBoundContext );
 	// Resolved arrays are new on every update, so compare them by content.
-	if ( JSON.stringify( value ) !== JSON.stringify( previousValue ) ) {
-		setPreviousValue( value );
+	const valueKey = JSON.stringify( value );
+	const [ localValue, setLocalValue ] = useState( value );
+	const [ previousValueKey, setPreviousValueKey ] = useState( valueKey );
+
+	if ( valueKey !== previousValueKey ) {
+		setPreviousValueKey( valueKey );
 		setLocalValue( value );
 	}
 
 	return [
-		localValue,
+		( isBound ? value : localValue ) ?? fallback,
 		( nextValue: T ) => {
 			setLocalValue( nextValue );
 			setValue( nextValue );

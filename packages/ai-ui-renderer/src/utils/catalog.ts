@@ -25,6 +25,7 @@ import { Tabs } from '../components/tabs';
 import { Text } from '../components/text';
 import { TextField } from '../components/text-field';
 import { Video } from '../components/video';
+import { withValueBinding } from '../hooks/use-input-value';
 import { CHARTS_CATALOG_DOCUMENT } from './charts-catalog';
 import { toComponentImplementation, toFunctionImplementation } from './definitions';
 import { LAYOUT_CATALOG_DOCUMENT } from './layout-catalog';
@@ -37,7 +38,7 @@ import type { ComponentType } from 'react';
 // function call, and only the variants they render.
 const BASIC_COMPONENTS: readonly ReactComponentImplementation[] = [
 	Text,
-	TextField,
+	withValueBinding( TextField ),
 	Button,
 	Column,
 	Image,
@@ -46,14 +47,14 @@ const BASIC_COMPONENTS: readonly ReactComponentImplementation[] = [
 	List,
 	Card,
 	Divider,
-	CheckBox,
-	ChoicePicker,
-	DateTimeInput,
+	withValueBinding( CheckBox ),
+	withValueBinding( ChoicePicker ),
+	withValueBinding( DateTimeInput ),
 	Video,
 	AudioPlayer,
 	Tabs,
 	Modal,
-	Slider,
+	withValueBinding( Slider ),
 ];
 
 const VALIDATION_FUNCTION_NAMES = new Set(

@@ -17,7 +17,7 @@ export const TextField = createComponentImplementation(
 		} ),
 	},
 	( { props } ) => {
-		const [ value, onChange ] = useInputValue( props.value ?? '', props.setValue );
+		const [ value, setValue ] = useInputValue( props.value, props.setValue, '' );
 		const { fieldProps, touch } = useFieldProps( props.validationErrors );
 
 		const inputProps = {
@@ -25,7 +25,7 @@ export const TextField = createComponentImplementation(
 			label: props.label,
 			placeholder: props.placeholder,
 			value,
-			onValueChange: onChange,
+			onValueChange: setValue,
 			onBlur: touch,
 		};
 

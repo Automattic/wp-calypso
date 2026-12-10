@@ -22,7 +22,7 @@ export const DateTimeInput = createComponentImplementation(
 		} ),
 	},
 	( { props } ) => {
-		const [ value, onChange ] = useInputValue( props.value ?? '', props.setValue );
+		const [ value, setValue ] = useInputValue( props.value, props.setValue, '' );
 		const [ validationMessage, setValidationMessage ] = useState( '' );
 
 		const { fieldProps, touch } = useFieldProps(
@@ -75,7 +75,7 @@ export const DateTimeInput = createComponentImplementation(
 						setValidationMessage( event.currentTarget.validationMessage );
 					}
 				} }
-				onValueChange={ onChange }
+				onValueChange={ setValue }
 			/>
 		);
 	}
