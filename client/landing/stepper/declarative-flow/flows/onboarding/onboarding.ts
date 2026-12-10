@@ -495,6 +495,7 @@ const onboarding: FlowV2< typeof initialize > = {
 			);
 		const queryParams = useQuery();
 		const shouldSkipPlans = shouldSkipPlansStep( queryParams, planCartItem, ONBOARDING_FLOW );
+		const isFreePlanPreselected = isPreselectedFreePlan( queryParams, ONBOARDING_FLOW );
 		const coupon = queryParams.get( 'coupon' );
 		const refParameter = queryParams.get( 'ref' );
 		// A site-selected purchase finishes in this flow, but lands and completes as that flow.
@@ -708,10 +709,7 @@ const onboarding: FlowV2< typeof initialize > = {
 
 			// A domain that needs a paid plan can't stay on a preselected Free plan, so the grid
 			// asks for one, with Free hidden.
-			if (
-				! shouldSkipPlans ||
-				( requiresPaidPlan && isPreselectedFreePlan( queryParams, ONBOARDING_FLOW ) )
-			) {
+			if ( ! shouldSkipPlans || ( requiresPaidPlan && isFreePlanPreselected ) ) {
 				return navigate( 'plans' );
 			}
 
@@ -739,43 +737,31 @@ const onboarding: FlowV2< typeof initialize > = {
 						return navigate( useMyDomainURL as typeof currentStepSlug );
 					}
 
-					let siteUrl = providedDependencies.siteUrl as string;
-					let domainItem = providedDependencies.domainItem as MinimalRequestCartProduct | undefined;
-					let domainCart = providedDependencies.domainCart as MinimalRequestCartProduct[];
+					const submittedDomain = providedDependencies.domainItem as
+						MinimalRequestCartProduct | undefined;
+					const submittedCart = providedDependencies.domainCart as MinimalRequestCartProduct[];
+					const pickedPlan = isFreePlanPreselected
+						? ( providedDependencies.planCartItem as MinimalRequestCartProduct | null | undefined )
+						: undefined;
+					const domainCart =
+						pickedPlan === null ? getFreePlanDomainCartItems( submittedCart ?? [] ) : submittedCart;
 
-					// Staying on a preselected Free plan keeps only what Free allows, as the plans step does.
-					if (
-						! providedDependencies.planCartItem &&
-						isPreselectedFreePlan( queryParams, ONBOARDING_FLOW ) &&
-						domainCart?.length
-					) {
-						const freePlanDomainCart = getFreePlanDomainCartItems( domainCart );
-
-						if ( freePlanDomainCart.length && freePlanDomainCart.length !== domainCart.length ) {
-							domainCart = freePlanDomainCart;
-							domainItem = freePlanDomainCart[ 0 ];
-							siteUrl = domainItem.meta ?? siteUrl;
-						}
-					}
-
-					setSiteUrl( siteUrl );
+					setSiteUrl( providedDependencies.siteUrl as string );
 					setDomain( providedDependencies.suggestion as DomainSuggestion );
-					setDomainCartItem( domainItem );
+					setDomainCartItem( pickedPlan === null ? domainCart[ 0 ] : submittedDomain );
 					setDomainCartItems( domainCart );
 					setSignupDomainOrigin( providedDependencies.signupDomainOrigin as string );
 
-					// The visitor upgraded from a preselected Free plan in the paid-domain dialog.
-					if ( providedDependencies.planCartItem ) {
-						setPlanCartItem( providedDependencies.planCartItem as MinimalRequestCartProduct );
+					// The domain warning can replace a paid choice left over after going back.
+					if ( pickedPlan !== undefined ) {
+						setPlanCartItem( pickedPlan );
 						setSignupCompleteFlowName( flowName );
 
 						return navigate( 'create-site', undefined, false );
 					}
 
 					return navigateAfterDomain( {
-						requiresPaidPlan: isConnectedDomainMove(
-							providedDependencies.domainItem as MinimalRequestCartProduct | undefined
-						),
+						requiresPaidPlan: isConnectedDomainMove( submittedDomain ),
 					} );
 				}
 				case 'use-my-domain': {

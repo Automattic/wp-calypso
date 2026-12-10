@@ -20,6 +20,7 @@ const mockSetPlanCartItem = vi.fn();
 const mockSetProductCartItems = vi.fn();
 const mockSetDomainCartItem = vi.fn();
 const mockSetDomainCartItems = vi.fn();
+const mockSetSiteUrl = vi.fn();
 
 // The product catalog's feature list pulls @wordpress/components in through this, and that
 // chain needs a real @wordpress/data, which this file mocks. Only JSX uses these.
@@ -38,7 +39,7 @@ vi.mock( '@wordpress/data', () => ( {
 		setPlanCartItem: mockSetPlanCartItem,
 		setProductCartItems: mockSetProductCartItems,
 		setSignupDomainOrigin: vi.fn(),
-		setSiteUrl: vi.fn(),
+		setSiteUrl: mockSetSiteUrl,
 	} ),
 	useSelect: vi.fn( () => ( {} ) ),
 	resolveSelect: vi.fn(),
@@ -474,14 +475,26 @@ describe( 'onboarding flow domains navigation', () => {
 		expect( navigate ).toHaveBeenCalledWith( 'plans' );
 	} );
 
-	// Free keeps a registered move but no new registration, which nothing would ever check out.
-	it( 'drops a paid registration when a registered move stays on a preselected Free plan', () => {
-		const registration = { product_slug: 'dotcom_domain', meta: 'new.com' };
-		const registeredMove = { product_slug: 'domain_move_internal', meta: 'owned.com' };
-		const navigate = submitDomains( 'plan=free_plan', undefined, registration, {
-			domainCart: [ registration, registeredMove ],
+	it( 'clears a previously selected paid plan when the visitor chooses Free after going back', () => {
+		const navigate = submitDomains( 'plan=free_plan', 'personal-bundle', undefined, {
+			planCartItem: null,
+			domainCart: [],
 		} );
 
+		expect( mockSetPlanCartItem ).toHaveBeenCalledWith( null );
+		expect( navigate ).toHaveBeenCalledWith( 'create-site', undefined, false );
+	} );
+
+	it( 'keeps the suggested free address and only the eligible moved domain', () => {
+		const registration = { product_slug: 'dotcom_domain', meta: 'new.com' };
+		const registeredMove = { product_slug: 'domain_move_internal', meta: 'owned.com' };
+		const navigate = submitDomains( 'plan=free_plan', undefined, registeredMove, {
+			siteUrl: 'suggested-address',
+			domainCart: [ registeredMove, registration ],
+			planCartItem: null,
+		} );
+
+		expect( mockSetSiteUrl ).toHaveBeenCalledWith( 'suggested-address' );
 		expect( mockSetDomainCartItems ).toHaveBeenCalledWith( [ registeredMove ] );
 		expect( mockSetDomainCartItem ).toHaveBeenCalledWith( registeredMove );
 		expect( navigate ).toHaveBeenCalledWith( 'create-site', undefined, false );

@@ -95,8 +95,8 @@ type StepSubmission = {
 	domainItem?: MinimalRequestCartProduct;
 	domainCart?: MinimalRequestCartProduct[];
 	signupDomainOrigin?: string;
-	/** A plan picked in the paid-domain warning, replacing a preselected Free plan. */
-	planCartItem?: MinimalRequestCartProduct;
+	/** A choice in the domain warning. Null keeps Free. */
+	planCartItem?: MinimalRequestCartProduct | null;
 };
 
 const DomainSearchStep: StepType< {
@@ -287,7 +287,6 @@ const DomainSearchStep: StepType< {
 
 	// A preselected Free plan skips the plans grid, so its paid-domain warning shows here.
 	const isFreePlanPreselected = isPreselectedFreePlan( queryParams, flow );
-	const [ areUpsellPricesReady, setAreUpsellPricesReady ] = useState( false );
 	const [ pendingDomainCart, setPendingDomainCart ] = useState<
 		MinimalRequestCartProduct[] | null
 	>( null );
@@ -413,10 +412,7 @@ const DomainSearchStep: StepType< {
 			} ),
 			onContinue: ( domainCart: MinimalRequestCartProduct[] ) => {
 				if ( isFreePlanPreselected ) {
-					// The warning opens only once it can quote real prices.
-					if ( areUpsellPricesReady ) {
-						setPendingDomainCart( domainCart );
-					}
+					setPendingDomainCart( domainCart );
 					return;
 				}
 
@@ -440,7 +436,6 @@ const DomainSearchStep: StepType< {
 		submit,
 		submitDomainCart,
 		isFreePlanPreselected,
-		areUpsellPricesReady,
 		setQuery,
 		clearQuery,
 		resetQuery,
@@ -464,18 +459,19 @@ const DomainSearchStep: StepType< {
 		<Suspense fallback={ null }>
 			<FreePlanPaidDomainWarning
 				domainItem={ pendingDomainCart?.[ 0 ] }
-				onPricesReady={ setAreUpsellPricesReady }
 				onClose={ () => setPendingDomainCart( null ) }
 				onKeepDomain={ keepPendingDomain }
-				onUseFreeSubdomain={ ( subdomain ) =>
+				onUseFreeSubdomain={ ( subdomain, isDomainRetained ) => {
+					const domainCart = isDomainRetained ? ( pendingDomainCart ?? [] ) : [];
 					submit( {
 						siteUrl: subdomain.replace( '.wordpress.com', '' ),
-						domainItem: undefined,
-						domainCart: [],
+						domainItem: domainCart[ 0 ],
+						domainCart,
+						planCartItem: null,
 						suggestion: { domain_name: subdomain, is_free: true },
 						signupDomainOrigin: SIGNUP_DOMAIN_ORIGIN.FREE,
-					} )
-				}
+					} );
+				} }
 			/>
 		</Suspense>
 	);
