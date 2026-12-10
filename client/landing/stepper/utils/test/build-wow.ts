@@ -353,6 +353,28 @@ describe( 'build-wow utilities', () => {
 			expect( 'design_candidate' in post.mock.calls[ 1 ][ 1 ] ).toBe( false );
 		} );
 
+		it( 'leaves test mode when the server refuses the test, and keeps it on other errors', async () => {
+			window.history.replaceState(
+				null,
+				'',
+				'/setup/ai-site-builder-onboarding?preview_build_test=1'
+			);
+			isPreviewBuildEnabled();
+			window.history.replaceState( null, '', '/setup/ai-site-builder-spec/site-spec' );
+
+			post.mockRejectedValueOnce( { code: 'build_rate_limited', statusCode: 429 } );
+			await expect( requestPreviewBuild( 'spec-1' ) ).rejects.toMatchObject( {
+				code: 'build_rate_limited',
+			} );
+			expect( isPreviewBuildEnabled() ).toBe( true );
+
+			post.mockRejectedValueOnce( { code: 'preview_build_disabled', statusCode: 403 } );
+			await expect( requestPreviewBuild( 'spec-1' ) ).rejects.toMatchObject( {
+				code: 'preview_build_disabled',
+			} );
+			expect( isPreviewBuildEnabled() ).toBe( false );
+		} );
+
 		it( 'asks the server for an Automattician test only in a tab testing preview builds', async () => {
 			window.history.replaceState(
 				null,
