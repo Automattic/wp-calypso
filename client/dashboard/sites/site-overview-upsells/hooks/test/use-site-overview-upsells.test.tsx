@@ -3,12 +3,13 @@
  */
 
 import { DotcomPlans } from '@automattic/api-core';
-import { renderHook } from '@testing-library/react';
+import { act, renderHook } from '@testing-library/react';
 import { vi } from 'vitest';
 import { loadExperimentAssignment, useExperiment } from 'calypso/lib/explat';
+import { AnalyticsProvider } from '../../../../app/analytics';
 import {
 	loadSiteOverviewUpsells,
-	resetSiteOverviewUpsellsTimeoutsForTesting,
+	resetSiteOverviewUpsellsForTesting,
 } from '../../utils/load-assignments';
 import { useSiteOverviewUpsells } from '../use-site-overview-upsells';
 import type { Site } from '@automattic/api-core';
@@ -30,6 +31,16 @@ const freeSite = {
 	plan: { product_slug: DotcomPlans.FREE_PLAN, is_free: true },
 } as unknown as Site;
 
+const recordTracksEvent = vi.fn();
+
+function wrapper( { children }: { children: React.ReactNode } ) {
+	return (
+		<AnalyticsProvider client={ { recordTracksEvent, recordPageView: vi.fn() } }>
+			{ children }
+		</AnalyticsProvider>
+	);
+}
+
 function assign( variations: Record< string, string | null > ) {
 	mockUseExperiment.mockImplementation( ( experimentName ) => [
 		false,
@@ -42,11 +53,17 @@ function assign( variations: Record< string, string | null > ) {
 	] );
 }
 
+function renderUpsells( site: Site = freeSite ) {
+	return renderHook( () => useSiteOverviewUpsells( site ), { wrapper } );
+}
+
 describe( 'useSiteOverviewUpsells', () => {
 	beforeEach( () => {
 		mockUseExperiment.mockReset();
 		mockLoadExperimentAssignment.mockReset();
-		resetSiteOverviewUpsellsTimeoutsForTesting();
+		mockLoadExperimentAssignment.mockImplementation( () => new Promise( () => {} ) );
+		recordTracksEvent.mockReset();
+		resetSiteOverviewUpsellsForTesting();
 	} );
 
 	afterEach( () => {
@@ -60,7 +77,7 @@ describe( 'useSiteOverviewUpsells', () => {
 			plan: { product_slug: DotcomPlans.PERSONAL, is_free: false },
 		} as unknown as Site;
 
-		const { result } = renderHook( () => useSiteOverviewUpsells( paidSite ) );
+		const { result } = renderUpsells( paidSite );
 
 		expect( mockUseExperiment ).toHaveBeenCalledWith( PLAN_OFFER_EXPERIMENT, {
 			isEligible: false,
@@ -80,7 +97,7 @@ describe( 'useSiteOverviewUpsells', () => {
 			[ UPGRADE_BUTTON_EXPERIMENT ]: 'control',
 		} );
 
-		const { result } = renderHook( () => useSiteOverviewUpsells( freeSite ) );
+		const { result } = renderUpsells();
 
 		expect( result.current ).toEqual( {
 			planOffer: { isLoading: false, variation: 'plan_offer' },
@@ -94,7 +111,7 @@ describe( 'useSiteOverviewUpsells', () => {
 			null,
 		] );
 
-		const { result } = renderHook( () => useSiteOverviewUpsells( freeSite ) );
+		const { result } = renderUpsells();
 
 		expect( result.current.planOffer.isLoading ).toBe( false );
 		expect( result.current.upgradeButton.isLoading ).toBe( true );
@@ -103,7 +120,7 @@ describe( 'useSiteOverviewUpsells', () => {
 	test( 'returns control when the user is not assigned a variation', () => {
 		assign( {} );
 
-		const { result } = renderHook( () => useSiteOverviewUpsells( freeSite ) );
+		const { result } = renderUpsells();
 
 		expect( result.current.planOffer.variation ).toBe( 'control' );
 		expect( result.current.upgradeButton.variation ).toBe( 'control' );
@@ -111,7 +128,6 @@ describe( 'useSiteOverviewUpsells', () => {
 
 	test( 'stays on control after the loader timed out, even once the assignment arrives', async () => {
 		vi.useFakeTimers();
-		mockLoadExperimentAssignment.mockImplementation( () => new Promise( () => {} ) );
 		const load = loadSiteOverviewUpsells( freeSite );
 		await vi.advanceTimersByTimeAsync( 2000 );
 		await load;
@@ -120,11 +136,63 @@ describe( 'useSiteOverviewUpsells', () => {
 			[ UPGRADE_BUTTON_EXPERIMENT ]: 'upgrade_button',
 		} );
 
-		const { result } = renderHook( () => useSiteOverviewUpsells( freeSite ) );
+		const { result } = renderUpsells();
 
 		expect( result.current ).toEqual( {
 			planOffer: { isLoading: false, variation: 'control' },
 			upgradeButton: { isLoading: false, variation: 'control' },
 		} );
+	} );
+
+	test( 'caps the wait at two seconds when the loader didn’t settle it, as after a hover preload', async () => {
+		vi.useFakeTimers();
+		mockUseExperiment.mockReturnValue( [ true, null ] );
+
+		const { result } = renderUpsells();
+		expect( result.current.planOffer.isLoading ).toBe( true );
+
+		await act( () => vi.advanceTimersByTimeAsync( 2000 ) );
+
+		expect( result.current ).toEqual( {
+			planOffer: { isLoading: false, variation: 'control' },
+			upgradeButton: { isLoading: false, variation: 'control' },
+		} );
+	} );
+
+	test( 'reports each timed-out experiment to Tracks once', async () => {
+		vi.useFakeTimers();
+		mockUseExperiment.mockReturnValue( [ true, null ] );
+
+		const { rerender } = renderUpsells();
+		await act( () => vi.advanceTimersByTimeAsync( 2000 ) );
+		rerender();
+		renderUpsells();
+
+		for ( const experimentName of [ PLAN_OFFER_EXPERIMENT, UPGRADE_BUTTON_EXPERIMENT ] ) {
+			expect(
+				recordTracksEvent.mock.calls.filter(
+					( [ name, properties ] ) =>
+						name === 'calypso_dashboard_site_overview_upsell_assignment_timeout' &&
+						properties.experiment_name === experimentName
+				)
+			).toHaveLength( 1 );
+		}
+	} );
+
+	test( 'keeps a variation already shown when a later load times out', async () => {
+		vi.useFakeTimers();
+		assign( { [ PLAN_OFFER_EXPERIMENT ]: 'plan_offer' } );
+		const { result } = renderUpsells();
+		expect( result.current.planOffer.variation ).toBe( 'plan_offer' );
+
+		const load = loadSiteOverviewUpsells( freeSite );
+		await act( () => vi.advanceTimersByTimeAsync( 2000 ) );
+		await load;
+
+		expect( result.current.planOffer ).toEqual( { isLoading: false, variation: 'plan_offer' } );
+		expect( recordTracksEvent ).not.toHaveBeenCalledWith(
+			'calypso_dashboard_site_overview_upsell_assignment_timeout',
+			expect.objectContaining( { experiment_name: PLAN_OFFER_EXPERIMENT } )
+		);
 	} );
 } );

@@ -1,9 +1,4 @@
-.site-overview-upsells__check {
+.dashboard-plan-offer-card__check {
 	flex-shrink: 0;
 	color: var( --dashboard__foreground-color-success );
-}
-
-// Takes the rest of the row beside the button, or a row of its own when there's no room.
-.site-overview-upsells__price {
-	flex: 1 1 auto;
 }

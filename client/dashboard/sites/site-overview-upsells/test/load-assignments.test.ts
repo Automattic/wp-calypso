@@ -2,9 +2,11 @@ import { DotcomPlans } from '@automattic/api-core';
 import { vi } from 'vitest';
 import { loadExperimentAssignment } from 'calypso/lib/explat';
 import {
-	hasSiteOverviewUpsellTimedOut,
+	decideSiteOverviewUpsell,
+	getSiteOverviewUpsellDecision,
 	loadSiteOverviewUpsells,
-	resetSiteOverviewUpsellsTimeoutsForTesting,
+	resetSiteOverviewUpsellsForTesting,
+	settleSiteOverviewUpsell,
 } from '../utils/load-assignments';
 import type { Site } from '@automattic/api-core';
 
@@ -30,7 +32,7 @@ function assignment( experimentName: string, variationName: string | null ) {
 describe( 'loadSiteOverviewUpsells', () => {
 	beforeEach( () => {
 		mockLoadExperimentAssignment.mockReset();
-		resetSiteOverviewUpsellsTimeoutsForTesting();
+		resetSiteOverviewUpsellsForTesting();
 	} );
 
 	afterEach( () => {
@@ -46,17 +48,23 @@ describe( 'loadSiteOverviewUpsells', () => {
 		expect( mockLoadExperimentAssignment ).not.toHaveBeenCalled();
 	} );
 
-	test( 'loads both of a Free site’s assignments', async () => {
+	test( 'records both of a Free site’s variations', async () => {
 		mockLoadExperimentAssignment.mockImplementation( async ( name ) =>
-			assignment( name, 'control' )
+			assignment( name, name === PLAN_OFFER_EXPERIMENT ? 'plan_offer' : 'control' )
 		);
 
 		await loadSiteOverviewUpsells( freeSite );
 
 		expect( mockLoadExperimentAssignment ).toHaveBeenCalledWith( PLAN_OFFER_EXPERIMENT );
 		expect( mockLoadExperimentAssignment ).toHaveBeenCalledWith( UPGRADE_BUTTON_EXPERIMENT );
-		expect( hasSiteOverviewUpsellTimedOut( 'planOffer' ) ).toBe( false );
-		expect( hasSiteOverviewUpsellTimedOut( 'upgradeButton' ) ).toBe( false );
+		expect( getSiteOverviewUpsellDecision( 'planOffer' ) ).toEqual( {
+			variation: 'plan_offer',
+			timedOut: false,
+		} );
+		expect( getSiteOverviewUpsellDecision( 'upgradeButton' ) ).toEqual( {
+			variation: 'control',
+			timedOut: false,
+		} );
 	} );
 
 	test( 'stops waiting after two seconds and keeps only the slow experiment on control', async () => {
@@ -71,20 +79,46 @@ describe( 'loadSiteOverviewUpsells', () => {
 		await vi.advanceTimersByTimeAsync( 2000 );
 
 		await expect( load ).resolves.toBeUndefined();
-		expect( hasSiteOverviewUpsellTimedOut( 'planOffer' ) ).toBe( true );
-		expect( hasSiteOverviewUpsellTimedOut( 'upgradeButton' ) ).toBe( false );
+		expect( getSiteOverviewUpsellDecision( 'planOffer' ) ).toEqual( {
+			variation: 'control',
+			timedOut: true,
+		} );
+		expect( getSiteOverviewUpsellDecision( 'upgradeButton' ) ).toEqual( {
+			variation: 'upgrade_button',
+			timedOut: false,
+		} );
 	} );
 
-	test( 'doesn’t ask again for an experiment that already timed out', async () => {
+	test( 'keeps the first outcome, so a late assignment can’t change the page', async () => {
 		vi.useFakeTimers();
-		mockLoadExperimentAssignment.mockImplementation( () => new Promise( () => {} ) );
-		const first = loadSiteOverviewUpsells( freeSite );
-		await vi.advanceTimersByTimeAsync( 2000 );
-		await first;
-		mockLoadExperimentAssignment.mockClear();
+		let answer: ( value: ReturnType< typeof assignment > ) => void = () => {};
+		mockLoadExperimentAssignment.mockImplementation(
+			() => new Promise( ( resolve ) => ( answer = resolve ) )
+		);
 
+		const settling = settleSiteOverviewUpsell( 'planOffer' );
+		await vi.advanceTimersByTimeAsync( 2000 );
+		await settling;
+		answer( assignment( PLAN_OFFER_EXPERIMENT, 'plan_offer' ) );
+		decideSiteOverviewUpsell( 'planOffer', { variation: 'plan_offer', timedOut: false } );
+
+		expect( getSiteOverviewUpsellDecision( 'planOffer' ) ).toEqual( {
+			variation: 'control',
+			timedOut: true,
+		} );
+	} );
+
+	test( 'shares one wait between calls, and doesn’t ask again once decided', async () => {
+		mockLoadExperimentAssignment.mockImplementation( async ( name ) =>
+			assignment( name, 'control' )
+		);
+
+		await Promise.all( [
+			settleSiteOverviewUpsell( 'planOffer' ),
+			loadSiteOverviewUpsells( freeSite ),
+		] );
 		await loadSiteOverviewUpsells( freeSite );
 
-		expect( mockLoadExperimentAssignment ).not.toHaveBeenCalled();
+		expect( mockLoadExperimentAssignment ).toHaveBeenCalledTimes( 2 );
 	} );
 } );

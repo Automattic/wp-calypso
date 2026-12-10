@@ -3,13 +3,14 @@
  */
 
 import { DotcomPlans } from '@automattic/api-core';
-import { screen, waitFor } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import nock from 'nock';
 import { vi } from 'vitest';
 import { useExperiment } from 'calypso/lib/explat';
 import SiteOverview from '..';
 import { APP_CONTEXT_DEFAULT_CONFIG } from '../../../../../app/context';
+import { resetSiteOverviewUpsellsForTesting } from '../../../../../sites/site-overview-upsells/utils/load-assignments';
 import { render } from '../../../../../test-utils';
 import { mockMediaStorage, mockSiteOverview } from '../../../../../test-utils/render-route';
 import type { AppConfig } from '../../../../../app/context';
@@ -17,7 +18,8 @@ import type { Site, User } from '@automattic/api-core';
 
 vi.mock( 'calypso/lib/explat', () => ( {
 	useExperiment: vi.fn(),
-	loadExperimentAssignment: vi.fn(),
+	// Never answers, so a loading assignment stays loading until a test says otherwise.
+	loadExperimentAssignment: vi.fn( () => new Promise( () => {} ) ),
 } ) );
 
 const mockUseExperiment = vi.mocked( useExperiment );
@@ -128,6 +130,7 @@ describe( '<SiteOverview>', () => {
 	beforeEach( () => {
 		mockUseExperiment.mockReset();
 		mockUseExperiment.mockReturnValue( [ false, null ] );
+		resetSiteOverviewUpsellsForTesting();
 		mockOverviewApis();
 	} );
 
@@ -804,6 +807,19 @@ describe( '<SiteOverview>', () => {
 			expect( screen.getByRole( 'link', { name: /WP Admin/ } ) ).toHaveClass( 'is-primary' );
 		} );
 
+		test( 'lists what Personal adds, with a generic domain line when there is no suggestion', async () => {
+			assignVariations( { [ PLAN_OFFER_EXPERIMENT ]: 'plan_offer' } );
+			mockFreeSite();
+
+			render( <SiteOverview siteSlug={ site.slug } /> );
+
+			const features = await screen.findByRole( 'list', { name: 'Personal adds' } );
+			expect( within( features ).getAllByRole( 'listitem' ) ).toHaveLength( 3 );
+			await waitFor( () =>
+				expect( features ).toHaveTextContent( 'Your own domain, free for the first year' )
+			);
+		} );
+
 		test( 'says the price is for the first year when Personal has an introductory offer', async () => {
 			assignVariations( { [ PLAN_OFFER_EXPERIMENT ]: 'plan_offer' } );
 			mockFreeSite( {
@@ -829,9 +845,9 @@ describe( '<SiteOverview>', () => {
 
 			const planCard = await getCard( 'Personal adds' );
 			await waitFor( () =>
-				expect( planCard.querySelector( '.site-overview-upsells__price' ) ).toHaveTextContent(
-					/^$/
-				)
+				expect(
+					planCard.querySelector( '.dashboard-text-blur--is-blurred' )
+				).not.toBeInTheDocument()
 			);
 			expect( screen.queryByText( /billed yearly/ ) ).not.toBeInTheDocument();
 			expect( screen.getByRole( 'link', { name: 'Get Personal' } ) ).toBeVisible();

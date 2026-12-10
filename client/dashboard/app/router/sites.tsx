@@ -68,7 +68,7 @@ import { validatePerformanceFrontendSearch } from '../../sites/performance/utils
 import { canTransferSite } from '../../sites/site-actions/utils';
 import { ensureSiteCopyCompletedNoticeData } from '../../sites/site-copy/utils';
 import { ensureSiteExpiryNoticeData } from '../../sites/site-expiry-notice/utils/ensure-site-expiry-notice-data';
-import { isEligibleForSiteOverviewUpsells } from '../../sites/site-overview-upsells/utils/experiments';
+import { loadSiteOverviewUpsells } from '../../sites/site-overview-upsells/utils/load-assignments';
 import {
 	isAwaitingAtomicTransfer,
 	mayBeAwaitingAtomicTransfer,
@@ -324,13 +324,7 @@ export const siteOverviewRoute = createRoute( {
 
 			// The experiments decide what the page shows, so settle them before the first paint.
 			// A preload (hovering a link) would count the user as exposed without a visit.
-			! preload &&
-				isEligibleForSiteOverviewUpsells( site ) &&
-				import( '../../sites/site-overview-upsells/utils/load-assignments' )
-					.then( ( { loadSiteOverviewUpsells } ) => loadSiteOverviewUpsells( site ) )
-					.catch( () => {
-						// The overview loads the assignments itself and waits for them.
-					} ),
+			! preload && loadSiteOverviewUpsells( site ),
 
 			// Ensure storage specifically is loaded because the warning notice can cause a layout shift
 			queryClient.ensureQueryData( siteMediaStorageQuery( site.ID ) ).catch( () => {

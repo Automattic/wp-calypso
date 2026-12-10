@@ -6,6 +6,7 @@ import { screen, waitFor } from '@testing-library/react';
 import nock from 'nock';
 import { onTestFinished, vi } from 'vitest';
 import { loadExperimentAssignment } from 'calypso/lib/explat';
+import { resetSiteOverviewUpsellsForTesting } from '../../../../../sites/site-overview-upsells/utils/load-assignments';
 import {
 	mockPreferences,
 	mockSite,
@@ -289,17 +290,43 @@ describe( '/sites/$siteSlug', () => {
 	describe( 'free-site upsells experiments', () => {
 		beforeEach( () => {
 			mockLoadExperimentAssignment.mockClear();
+			mockLoadExperimentAssignment.mockImplementation( async ( experimentName ) => ( {
+				experimentName,
+				variationName: null,
+				retrievedTimestamp: Date.now(),
+				ttl: 60,
+			} ) );
+			resetSiteOverviewUpsellsForTesting();
 		} );
 
 		test( 'loads both of a Free site’s assignments before showing the overview', async () => {
+			const answers: Array< () => void > = [];
+			mockLoadExperimentAssignment.mockImplementation(
+				( experimentName ) =>
+					new Promise( ( resolve ) =>
+						answers.push( () =>
+							resolve( {
+								experimentName,
+								variationName: null,
+								retrievedTimestamp: Date.now(),
+								ttl: 60,
+							} )
+						)
+					)
+			);
 			mockSite( site );
 
 			renderRoute( `/sites/${ site.slug }`, { user } );
 
-			expect( await screen.findByRole( 'heading', { name: 'Test Site' } ) ).toBeVisible();
+			await waitFor( () => expect( answers ).toHaveLength( UPSELLS_EXPERIMENTS.length ) );
 			for ( const experiment of UPSELLS_EXPERIMENTS ) {
 				expect( mockLoadExperimentAssignment ).toHaveBeenCalledWith( experiment );
 			}
+			expect( screen.queryByRole( 'heading', { name: 'Test Site' } ) ).not.toBeInTheDocument();
+
+			answers.forEach( ( answer ) => answer() );
+
+			expect( await screen.findByRole( 'heading', { name: 'Test Site' } ) ).toBeVisible();
 		} );
 
 		test( 'doesn’t load an assignment for a paid site', async () => {
@@ -321,6 +348,7 @@ describe( '/sites/$siteSlug', () => {
 			const { router } = renderRoute( `/sites/${ site.slug }`, { user } );
 			await screen.findByRole( 'heading', { name: 'Test Site' } );
 			mockLoadExperimentAssignment.mockClear();
+			resetSiteOverviewUpsellsForTesting();
 			// A new import session id makes the router run the loader again instead of reusing it.
 			nock( 'https://public-api.wordpress.com' )
 				.get( '/wpcom/v2/static-site-import-session/preload-check' )

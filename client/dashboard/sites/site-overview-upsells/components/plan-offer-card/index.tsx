@@ -7,9 +7,11 @@ import {
 	__experimentalVStack as VStack,
 	Icon,
 } from '@wordpress/components';
+import { createInterpolateElement } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
 import { check, wordpress } from '@wordpress/icons';
 import { addQueryArgs } from '@wordpress/url';
+import { useId } from 'react';
 import { useIntlLocale } from '../../../../app/locale';
 import { getCurrentDashboard } from '../../../../app/routing';
 import OverviewCard from '../../../../components/overview-card';
@@ -78,8 +80,8 @@ function usePersonalMonthlyPriceLabel( site: Site ) {
 
 function Feature( { children }: { children: React.ReactNode } ) {
 	return (
-		<HStack spacing={ 1 } justify="flex-start" alignment="center">
-			<Icon className="site-overview-upsells__check" icon={ check } size={ 20 } />
+		<HStack role="listitem" spacing={ 1 } justify="flex-start" alignment="center">
+			<Icon className="dashboard-plan-offer-card__check" icon={ check } size={ 20 } />
 			<Text lineHeight="16px" size={ 12 }>
 				{ children }
 			</Text>
@@ -104,6 +106,7 @@ export default function PlanOfferCard( {
 	const { data: mediaStorage } = useQuery( siteMediaStorageQuery( site.ID ) );
 	const { isLoading: isLoadingPrice, priceLabel } = usePersonalMonthlyPriceLabel( site );
 	const planLinkProps = usePlanLinkProps( site );
+	const featuresLabelId = useId();
 
 	const backUrl = redirectToDashboardLink( { supportBackport: true } );
 	const checkoutUrl = addQueryArgs(
@@ -116,8 +119,6 @@ export default function PlanOfferCard( {
 		}
 	);
 
-	// Keep each text node mounted and vary only its text across loading, to dodge a Google
-	// Translate DOM crash (react/react#11538).
 	let domainLabel: string = __( 'Your own domain' );
 	if ( isLoadingDomain ) {
 		domainLabel = search;
@@ -137,36 +138,48 @@ export default function PlanOfferCard( {
 			bottom={
 				<VStack spacing={ 4 }>
 					<VStack spacing={ 1.5 }>
-						<Text variant="muted" lineHeight="16px" size={ 11 } weight={ 500 } upperCase>
+						<Text
+							id={ featuresLabelId }
+							variant="muted"
+							lineHeight="16px"
+							size={ 11 }
+							weight={ 500 }
+							upperCase
+						>
 							{
 								/* translators: Personal is a plan name. Introduces the list of what the plan adds to a Free site. */
 								__( 'Personal adds' )
 							}
 						</Text>
-						<Feature>
-							{ sprintf(
-								/* translators: %s: a domain name, such as example.com, or "Your own domain" when there is no suggestion */
-								__( '%s, free for the first year' ),
-								domainLabel
-							) }
-						</Feature>
-						<Feature>{ __( 'No ads on your site' ) }</Feature>
-						<Feature>
-							{ mediaStorage
-								? sprintf(
-										/* translators: %1$s: Personal's storage, such as "6 GB"; %2$s: the site's storage today, such as "1 GB" */
-										__( '%1$s storage, up from %2$s' ),
-										formatStorage( PERSONAL_STORAGE_BYTES, locale ),
-										formatStorage( mediaStorage.max_storage_bytes, locale )
-									)
-								: sprintf(
-										/* translators: %s: Personal's storage, such as "6 GB" */
-										__( '%s storage' ),
-										formatStorage( PERSONAL_STORAGE_BYTES, locale )
-									) }
-						</Feature>
+						<VStack role="list" aria-labelledby={ featuresLabelId } spacing={ 1.5 }>
+							<Feature>
+								{ createInterpolateElement(
+									/* translators: <domain />: a domain name, such as example.com, or "Your own domain" when there is no suggestion */
+									__( '<domain />, free for the first year' ),
+									{
+										// Keep it mounted and blur it while it loads, to dodge a Google Translate DOM
+										// crash (react/react#11538).
+										domain: <TextBlur isBlurred={ isLoadingDomain }>{ domainLabel }</TextBlur>,
+									}
+								) }
+							</Feature>
+							<Feature>{ __( 'No ads on your site' ) }</Feature>
+							<Feature>
+								{ mediaStorage
+									? sprintf(
+											/* translators: %1$s: Personal's storage, such as "6 GB"; %2$s: the site's storage today, such as "1 GB" */
+											__( '%1$s storage, up from %2$s' ),
+											formatStorage( PERSONAL_STORAGE_BYTES, locale ),
+											formatStorage( mediaStorage.max_storage_bytes, locale )
+										)
+									: sprintf(
+											/* translators: %s: Personal's storage, such as "6 GB" */
+											__( '%s storage' ),
+											formatStorage( PERSONAL_STORAGE_BYTES, locale )
+										) }
+							</Feature>
+						</VStack>
 					</VStack>
-					{ /* Wraps the price below the button when the card is too narrow for both. */ }
 					<HStack spacing={ 3 } justify="flex-start" wrap>
 						<UpsellCTAButton
 							__next40pxDefaultSize
@@ -178,12 +191,7 @@ export default function PlanOfferCard( {
 							tracksProperties={ { variation } }
 							text={ __( 'Get Personal' ) }
 						/>
-						<Text
-							className="site-overview-upsells__price"
-							variant="muted"
-							lineHeight="20px"
-							size={ 13 }
-						>
+						<Text variant="muted" lineHeight="20px" size={ 13 }>
 							<TextBlur isBlurred={ isLoadingPrice } length={ 18 }>
 								{ priceLabel }
 							</TextBlur>
