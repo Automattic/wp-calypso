@@ -72,14 +72,18 @@ class ReaderPostCard extends Component {
 		this.props.onClick( this.props.post );
 	};
 
+	recordTitleClickout = ( event ) => {
+		if ( event.target.closest( '.reader-post-card__title-link' ) ) {
+			stats.recordPermalinkClickEvent( 'card_title_with_modifier', this.props.post, event );
+		}
+	};
+
 	handleCardClick = ( event ) => {
 		const selection = window.getSelection && window.getSelection();
 
 		// if the click has modifier or was not primary, ignore it
 		if ( event.button > 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey ) {
-			if ( event.target.closest( '.reader-post-card__title-link' ) ) {
-				stats.recordPermalinkClick( 'card_title_with_modifier', this.props.post );
-			}
+			this.recordTitleClickout( event );
 			return;
 		}
 
@@ -246,7 +250,14 @@ class ReaderPostCard extends Component {
 
 		const onClick = ! isPostPhoto ? this.handleCardClick : noop;
 		return (
-			<Card ref={ this.props.itemRef } className={ classes } onClick={ onClick } tagName="article">
+			<Card
+				ref={ this.props.itemRef }
+				className={ classes }
+				onClick={ onClick }
+				onAuxClick={ this.recordTitleClickout }
+				onContextMenu={ this.recordTitleClickout }
+				tagName="article"
+			>
 				{ ! compact && postByline }
 				{ readerPostCard }
 				{ this.props.children }

@@ -40,6 +40,42 @@ export function recordPermalinkClick(
 	}
 }
 
+const permalinkClickTypes: Record< string, string > = {
+	click: 'click',
+	auxclick: 'middle_click',
+	contextmenu: 'context_menu',
+};
+
+/**
+ * Records a permalink click from a `click`, `auxclick` or `contextmenu` event.
+ *
+ * A middle-click opens the link in a new tab without firing `click`, and
+ * "Open in new tab" fires no click event at all, so `contextmenu` is the only
+ * signal for it, though the reader may pick another menu item. A right-click
+ * also fires `auxclick`, which is skipped so it isn't counted twice.
+ */
+export function recordPermalinkClickEvent(
+	source: string,
+	post: TrackPostData | undefined,
+	event: { type: string; button: number }
+) {
+	if ( event.type === 'auxclick' && event.button !== 1 ) {
+		return;
+	}
+
+	recordPermalinkClick( source, post, { click_type: permalinkClickTypes[ event.type ] } );
+}
+
+/**
+ * Returns the link props that record every way of following a permalink.
+ */
+export function getPermalinkClickHandlers( source: string, post: TrackPostData | undefined ) {
+	const handler = ( event: { type: string; button: number } ) =>
+		recordPermalinkClickEvent( source, post, event );
+
+	return { onClick: handler, onAuxClick: handler, onContextMenu: handler };
+}
+
 const matches = ( pattern: RegExp ) => ( value: string ) => pattern.test( value );
 
 const startsWith = ( path: string | string[] ) => ( value: string ) =>
