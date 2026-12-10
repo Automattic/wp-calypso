@@ -39,7 +39,7 @@
 		"@automattic/calypso-typescript-config": "workspace:^",
 		"@automattic/languages": "workspace:^",
 		"@automattic/zendesk-client": "workspace:^",
-		"@types/node": "^24.19.4",
+		"@types/node": "^26.6.11",
 		"@types/react": "^19.3.3",
 		"@typescript/native": "npm:typescript@^7.0.2",
 		"nock": "^15.0.7",
