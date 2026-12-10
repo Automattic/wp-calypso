@@ -17,6 +17,7 @@ const site = {
 	slug: 'example.com',
 	is_wpcom_atomic: true,
 	plan: { product_slug: 'business-bundle', product_name_short: 'Business' },
+	site_migration: {},
 } as unknown as Site;
 
 function mockMediaStorage() {
@@ -98,6 +99,38 @@ describe( '<PlanCard>', () => {
 		expect( screen.getByRole( 'link', { name: /Preview/ } ) ).toHaveAttribute(
 			'href',
 			expect.stringContaining( '/setup/launch-site' )
+		);
+	} );
+
+	test( 'sends a migrated preview straight to plans, without the Free and Enterprise plans', async () => {
+		const preview = {
+			...site,
+			slug: 'test.wpcomstaging.com',
+			plan: { is_free: true },
+			site_migration: { type: 'wordpress' },
+		} as Site;
+		nock( 'https://public-api.wordpress.com' )
+			.get( '/wpcom/v2/wow-funnel/pending' )
+			.query( true )
+			.reply( 200, {
+				preview_sites: [
+					{
+						blog_id: preview.ID,
+						site_slug: preview.slug,
+						expires_at: Date.UTC( 2026, 11, 16, 12 ) / 1000,
+					},
+				],
+			} );
+		mockMediaStorage().reply( 200, mediaStorage );
+
+		render( <PlanCard site={ preview } /> );
+
+		await screen.findByText( /deleted on December 16, 2026/ );
+		expect( screen.getByRole( 'link', { name: /Preview/ } ) ).toHaveAttribute(
+			'href',
+			expect.stringMatching(
+				/\/setup\/plan-upgrade\/plans\?siteSlug=test\.wpcomstaging\.com&hide_free_plan=1&hide_enterprise_plan=1/
+			)
 		);
 	} );
 

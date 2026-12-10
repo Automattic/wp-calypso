@@ -47,6 +47,7 @@ function makeAtomicFreeSite(): Site {
 			is_free: true,
 		} ),
 		is_wpcom_atomic: true,
+		site_migration: {},
 	} as Site;
 }
 
@@ -418,6 +419,24 @@ describe( '<Plan>', () => {
 		);
 		expect( container.textContent ).toContain( 'Preview' );
 		expect( container.textContent ).not.toContain( 'Free' );
+	} );
+
+	test( 'a migrated preview links straight to plans', async () => {
+		mockPendingFunnelSite( {
+			pending: false,
+			preview_sites: [ { blog_id: SITE_ID, site_slug: 'test.wordpress.com' } ],
+		} );
+
+		const { findByRole } = renderPlan( {
+			site: { ...makeAtomicFreeSite(), site_migration: { type: 'wordpress' } } as Site,
+		} );
+
+		expect( await findByRole( 'link' ) ).toHaveAttribute(
+			'href',
+			expect.stringContaining(
+				'/setup/plan-upgrade/plans?siteSlug=test.wordpress.com&hide_free_plan=1&hide_enterprise_plan=1'
+			)
+		);
 	} );
 
 	test( 'a preview site of another site leaves this row alone', async () => {

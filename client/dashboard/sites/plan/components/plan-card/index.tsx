@@ -33,7 +33,7 @@ import { isSelfHostedJetpackConnected } from '../../../../utils/site-types';
 import { getSitePlanUrl } from '../../../../utils/site-url';
 import { useSiteIsPreview } from '../../../hooks/use-site-is-preview';
 import SiteStorageStat from '../../../storage/components/site-storage-stat';
-import { getPreviewLaunchUrl } from '../../../utils/wow-funnel';
+import { getPreviewBuyUrl } from '../../../utils/wow-funnel';
 import SiteBandwidthStat from './site-bandwidth-stat';
 import type { Purchase, Site } from '@automattic/api-core';
 import './style.scss';
@@ -241,7 +241,7 @@ function PreviewPlanCard( { site, expiresAt }: { site: Site; expiresAt: Date } )
 				__( 'Choose a plan to keep your site. Without one, it is deleted on %s.' ),
 				formatDate( expiresAt, locale, { dateStyle: 'long' } )
 			) }
-			externalLink={ getPreviewLaunchUrl( site ) }
+			externalLink={ getPreviewBuyUrl( site ) }
 			tracksId="site-overview-plan"
 			bottom={ <SitePlanStats site={ site } /> }
 		/>

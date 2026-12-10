@@ -1,7 +1,7 @@
 import { domainsQuery, userPreferenceMutation, userPreferenceQuery } from '@automattic/api-queries';
 import { invokeSurvicateEventOnce } from '@automattic/survicate';
 import { useMutation, useQuery, useSuspenseQuery } from '@tanstack/react-query';
-import { __, sprintf } from '@wordpress/i18n';
+import { __, _n, sprintf } from '@wordpress/i18n';
 import { addQueryArgs } from '@wordpress/url';
 import { useEffect, useState } from 'react';
 import { useAnalytics } from '../../../../app/analytics';
@@ -11,7 +11,11 @@ import { getDomainConnectionSetupTemplateUrl } from '../../../../utils/domain-ur
 import { isDashboardBackport } from '../../../../utils/is-dashboard-backport';
 import { redirectToDashboardLink, wpcomLink } from '../../../../utils/link';
 import { isWordPressMigration } from '../../../../utils/site-status';
+import { useSiteIsPreview } from '../../../hooks/use-site-is-preview';
+import { getPreviewPlansUrl } from '../../../utils/wow-funnel';
 import type { Site } from '@automattic/api-core';
+
+const DAY_IN_MS = 24 * 60 * 60 * 1000;
 
 export interface MigrationCompletedSearch {
 	/** Set by the migration page when it hands over to the Overview. */
@@ -76,8 +80,16 @@ export function MigrationCompletedNotice( { site }: { site: Site } ) {
 			domains.some( ( domain ) => domain.domain === sourceDomain && domain.blog_id === site.ID ),
 	} );
 
-	if ( isDismissed ) {
+	// Until this answers, a preview would read as a Free site and get the domain notice.
+	const { isLoading: isLoadingPreview, expiresAt, shareUrl } = useSiteIsPreview( site );
+
+	if ( isDismissed || isLoadingPreview ) {
 		return null;
+	}
+
+	// Prioritize showing the preview notice. They need to buy a plan before we bother them about the domain.
+	if ( expiresAt ) {
+		return <PreviewReadyNotice site={ site } expiresAt={ expiresAt } shareUrl={ shareUrl } />;
 	}
 
 	const isSourceDomainPrimary = getPrimaryDomain( site ) === sourceDomain;
@@ -124,11 +136,7 @@ export function MigrationCompletedNotice( { site }: { site: Site } ) {
 								)
 							}
 						>
-							{ sprintf(
-								/* translators: %s: the domain of the site that was migrated, e.g. example.com. */
-								__( 'Connect %s' ),
-								sourceDomain
-							) }
+							{ __( 'Connect domain name' ) }
 						</NoticeActionLinkButton>
 					) }
 					<NoticeActionLinkButton
@@ -156,10 +164,73 @@ export function MigrationCompletedNotice( { site }: { site: Site } ) {
 					)
 				: sprintf(
 						/* translators: %s: the domain of the site that was migrated, e.g. example.com. */
-						__(
-							'%s is copied and running on WordPress.com. Connect your domain to send your visitors here.'
-						),
+						__( 'Connect %s so visitors land here.' ),
 						sourceDomain
+					) }
+		</Notice>
+	);
+}
+
+function PreviewReadyNotice( {
+	site,
+	expiresAt,
+	shareUrl,
+}: {
+	site: Site;
+	expiresAt: Date;
+	shareUrl?: string;
+} ) {
+	const { recordTracksEvent } = useAnalytics();
+	const daysLeft = Math.ceil( ( expiresAt.getTime() - Date.now() ) / DAY_IN_MS );
+
+	return (
+		<Notice
+			variant="success"
+			title={ __( 'Your site preview is ready, only you can see it.' ) }
+			actions={
+				<>
+					<NoticeActionLinkButton
+						variant="solid"
+						href={ getPreviewPlansUrl( site ) }
+						onClick={ () =>
+							recordTracksEvent(
+								'calypso_dashboard_wordpress_migration_completed_notice_choose_plan_click',
+								{ site_id: site.ID }
+							)
+						}
+					>
+						{ __( 'Choose a plan' ) }
+					</NoticeActionLinkButton>
+					<NoticeActionLinkButton
+						variant="outline"
+						// The share link takes the owner past Coming Soon without a login on the site.
+						href={ shareUrl || site.URL }
+						openInNewTab
+						rel="noopener noreferrer"
+						onClick={ () =>
+							recordTracksEvent(
+								'calypso_dashboard_wordpress_migration_completed_notice_view_site_click',
+								{ site_id: site.ID, is_preview: true }
+							)
+						}
+					>
+						{ __( 'View site' ) }
+					</NoticeActionLinkButton>
+				</>
+			}
+		>
+			{ daysLeft > 1
+				? sprintf(
+						/* translators: %d: the number of days until the preview site is deleted. */
+						_n(
+							'Choose a plan to keep this site and enable launching it. This preview site will be deleted in %d day without a purchased plan.',
+							'Choose a plan to keep this site and enable launching it. This preview site will be deleted in %d days without a purchased plan.',
+							daysLeft
+						),
+						daysLeft
+					)
+				: __(
+						'Choose a plan to keep this site and enable launching it. This preview site will be deleted in less than a day unless a plan is purchased.'
 					) }
 		</Notice>
 	);

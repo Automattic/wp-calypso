@@ -1,5 +1,6 @@
 import { addQueryArgs } from '@wordpress/url';
-import { wpcomLink } from '../../utils/link';
+import { redirectToDashboardLink, wpcomLink } from '../../utils/link';
+import { isWordPressMigration } from '../../utils/site-status';
 import type { Site, WowFunnelPendingSite } from '@automattic/api-core';
 
 /**
@@ -46,12 +47,28 @@ export function getPreviewLaunchUrl( site: Site ): string {
 }
 
 /**
- * Where the owner of a preview site buys it: any plan that includes Atomic keeps the site.
+ * Where the owner of a preview site buys it: the plan upgrade flow, offering only the paid plans
+ * that keep it, and coming back here when they leave.
  * @param site The preview.
  * @returns The URL to send the owner to.
  */
 export function getPreviewPlansUrl( site: Site ): string {
-	return wpcomLink( `/plans/${ site.slug }` );
+	return addQueryArgs( wpcomLink( '/setup/plan-upgrade/plans' ), {
+		siteSlug: site.slug,
+		hide_free_plan: 1,
+		hide_enterprise_plan: 1,
+		back_to: redirectToDashboardLink(),
+	} );
+}
+
+/**
+ * Where the owner of a preview site buys it from the dashboard. A migrated site typically keeps
+ * the domain it came with, so it skips the launch flow's domain step and goes straight to plans.
+ * @param site The preview.
+ * @returns The URL to send the owner to.
+ */
+export function getPreviewBuyUrl( site: Site ): string {
+	return isWordPressMigration( site ) ? getPreviewPlansUrl( site ) : getPreviewLaunchUrl( site );
 }
 
 /**
