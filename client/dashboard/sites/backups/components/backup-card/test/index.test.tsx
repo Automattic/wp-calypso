@@ -63,6 +63,7 @@ describe( '<BackupCard>', () => {
 				},
 			],
 		} );
+		mockSiteTimezone( '' );
 
 		render( <BackupCard site={ site } /> );
 
@@ -102,6 +103,7 @@ describe( '<BackupCard>', () => {
 				},
 			],
 		} );
+		mockSiteTimezone( '' );
 
 		render( <BackupCard site={ site } /> );
 
@@ -111,6 +113,7 @@ describe( '<BackupCard>', () => {
 
 	test( 'shows a failed backup with no successful one before it', async () => {
 		mockBackups( { latest: [ failedBackup ], lastSuccessful: [] } );
+		mockSiteTimezone( '' );
 
 		render( <BackupCard site={ site } /> );
 

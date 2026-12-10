@@ -21,7 +21,7 @@ import {
 	isStudioSshKey,
 	SSH_KEY_LABEL_MAX_LENGTH,
 } from '../../../../utils/ssh';
-import { getInvalidSshKeyMessage, getSshKeyHelpText } from '../../messages';
+import { getInvalidSshKeyMessage, getSshKeyHelpText } from '../../utils';
 import type { UserSshKey } from '@automattic/api-core';
 
 export default function EditSshKeyModal( {

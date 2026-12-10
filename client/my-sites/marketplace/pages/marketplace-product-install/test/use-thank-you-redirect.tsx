@@ -61,6 +61,7 @@ const baseProps: Props = {
 	automatedTransferStatus: transferStates.COMPLETE,
 	durableTransferCompleted: false,
 	isTransferredUpload: false,
+	installAuthorized: true,
 };
 // A zip upload whose transfer is running: no product slug in the route, and no plugin in the store,
 // since the list was last fetched while the site was still Simple.
@@ -138,6 +139,27 @@ describe( 'useThankYouRedirect', () => {
 		await waitFor( () => expect( mockRecoveryProps?.enabled ).toBe( true ) );
 		expect( mockRecoveryProps?.ownsActivation ).toBe( true );
 	} );
+
+	it.each( [
+		[ 'is absent', { installedPlugin: null, reinstallSlug: 'give' } ],
+		[ 'is inactive', {} ],
+	] )(
+		'does not install or activate a plugin that %s on a visit without authorization',
+		async ( _case: string, overrides: Partial< Props > ) => {
+			mockFreshSite = ATOMIC_READY;
+			render( {
+				...overrides,
+				atomicFlow: false,
+				currentStep: 0,
+				pluginActive: false,
+				installAuthorized: false,
+			} );
+			await waitFor( () => expect( mockRecoveryProps?.canActivate ).toBe( true ) );
+
+			expect( mockRecoveryProps?.enabled ).toBe( false );
+			expect( mockRecoveryProps?.reinstallSlug ).toBeNull();
+		}
+	);
 
 	it( 'enables recovery from a durable completion when the legacy status was lost', async () => {
 		mockFreshSite = ATOMIC_READY;

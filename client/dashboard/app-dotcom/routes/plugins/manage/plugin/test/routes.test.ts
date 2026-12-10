@@ -4,7 +4,12 @@
 
 import { screen } from '@testing-library/react';
 import nock from 'nock';
-import { mockPreferences, renderRoute, testSite } from '../../../../test-utils/render-route';
+import {
+	mockPreferences,
+	mockSite,
+	renderRoute,
+	testSite,
+} from '../../../../../../test-utils/render-route';
 import '../..';
 
 describe( '/plugins/manage/$pluginId', () => {
@@ -29,6 +34,23 @@ describe( '/plugins/manage/$pluginId', () => {
 					],
 				},
 			} );
+		mockSite();
+		nock( 'https://public-api.wordpress.com' )
+			.get( '/wpcom/v2/marketplace/products' )
+			.query( true )
+			.reply( 200, { results: {} } );
+		nock( 'https://public-api.wordpress.com' )
+			.get( '/rest/v1.3/marketplace/search' )
+			.query( true )
+			.reply( 200, { data: { results: [] } } );
+		nock( 'https://public-api.wordpress.com' )
+			.get( `/rest/v1.2/sites/${ testSite.ID }/plugins/zeta` )
+			.query( true )
+			.reply( 200, { id: 'zeta/zeta.php', slug: 'zeta', name: 'Zeta Plugin' } );
+		nock( 'https://api.wordpress.org' )
+			.get( '/plugins/info/1.2/' )
+			.query( true )
+			.reply( 200, { name: 'Zeta Plugin', slug: 'zeta' } );
 	} );
 
 	test( 'renders', async () => {

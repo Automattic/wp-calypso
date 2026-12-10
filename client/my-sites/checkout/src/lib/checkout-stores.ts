@@ -29,6 +29,8 @@ function updateContactDetails(
 	contactDetailsStore.set( updater( contactDetailsStore.get() ) );
 }
 
+let lastPrefilledEmail = '';
+
 export const contactDetailsActions = {
 	updateTaxFields: ( newDetails: ManagedContactDetails ) =>
 		updateContactDetails( ( details ) => updaters.updateTaxFields( details, newDetails ) ),
@@ -40,6 +42,16 @@ export const contactDetailsActions = {
 
 	updateEmail: ( email: string ) =>
 		updateContactDetails( ( details ) => updaters.updateEmail( details, email ) ),
+
+	prefillEmail: ( email: string ) =>
+		updateContactDetails( ( details ) => {
+			const currentEmail = details.email?.value ?? '';
+			if ( currentEmail && currentEmail !== lastPrefilledEmail ) {
+				return details;
+			}
+			lastPrefilledEmail = email;
+			return { ...details, email: { value: email, isTouched: false, errors: [] } };
+		} ),
 
 	touchContactFields: () => updateContactDetails( updaters.touchContactFields ),
 
@@ -81,9 +93,54 @@ export const resolvedRenewalDataStore = createValueStore< {
 	sitelessCheckoutType: SitelessCheckoutType;
 } | null >( null );
 
+/**
+ * True while a term the shopper picked in the redesign's plan card hasn't
+ * reached the cart yet, so Pay waits for it rather than offering the total in
+ * between.
+ */
+export const termPickPendingStore = createValueStore< boolean >( false );
+
+/**
+ * True while the contact step is completing (its details being validated and
+ * sent to the cart). The redesign keeps contact fields editable while the cart
+ * updates, but not then: what's sent must be what was checked.
+ */
+export const contactStepCompletingStore = createValueStore< boolean >( false );
+
+export interface WpcomGiftDetails {
+	buyerName: string;
+	buyerEmail: string;
+	recipientName: string;
+	recipientEmail: string;
+	message: string;
+}
+
+/**
+ * The gift details entered in the gift checkout form.
+ */
+export const wpcomGiftDetailsStore = createValueStore< WpcomGiftDetails >( {
+	buyerName: '',
+	buyerEmail: '',
+	recipientName: '',
+	recipientEmail: '',
+	message: '',
+} );
+
+export function useWpcomGiftDetails(): WpcomGiftDetails {
+	return useValueStore( wpcomGiftDetailsStore );
+}
+
+export function updateWpcomGiftDetails( changes: Partial< WpcomGiftDetails > ): void {
+	wpcomGiftDetailsStore.set( { ...wpcomGiftDetailsStore.get(), ...changes } );
+}
+
 export function resetCheckoutStores(): void {
 	contactDetailsStore.reset();
+	lastPrefilledEmail = '';
+	termPickPendingStore.reset();
+	contactStepCompletingStore.reset();
 	vatDetailsInFormStore.reset();
 	recaptchaClientIdStore.reset();
 	resolvedRenewalDataStore.reset();
+	wpcomGiftDetailsStore.reset();
 }

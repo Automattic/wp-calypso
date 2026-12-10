@@ -89,6 +89,8 @@ describe( 'DomainDns', () => {
 
 	test( 'shows EmailSetup when domain has WordPress.com nameservers', async () => {
 		mockDomainApiRequest( getDefaultDomainData( { has_wpcom_nameservers: true } ) );
+		mockDnsApiRequest( [] );
+		mockPreferencesApiRequest();
 
 		render( <DomainDns /> );
 
@@ -97,6 +99,8 @@ describe( 'DomainDns', () => {
 
 	test( 'hides EmailSetup when domain does not have WordPress.com nameservers', async () => {
 		mockDomainApiRequest( getDefaultDomainData( { has_wpcom_nameservers: false } ) );
+		mockDnsApiRequest( [] );
+		mockPreferencesApiRequest();
 
 		render( <DomainDns /> );
 
@@ -275,6 +279,7 @@ describe( 'DomainDns', () => {
 
 	test( 'filters DNS records by type', async () => {
 		mockDomainApiRequest( getDefaultDomainData() );
+		mockPreferencesApiRequest();
 		mockDnsApiRequest( [
 			{ ...defaultCnameRecord, id: '1' },
 			{ id: '2', type: 'A', name: domainName, data: '192.0.2.1' },
@@ -297,6 +302,7 @@ describe( 'DomainDns', () => {
 
 	test( 'shows an empty state when no records match the selected filters', async () => {
 		mockDomainApiRequest( getDefaultDomainData() );
+		mockPreferencesApiRequest();
 		mockDnsApiRequest( [ { id: '2', type: 'A', name: domainName, data: '192.0.2.1' } ] );
 		const user = userEvent.setup();
 
@@ -308,12 +314,15 @@ describe( 'DomainDns', () => {
 		await user.click( await screen.findByRole( 'menuitem', { name: 'Type' } ) );
 		await user.click( await screen.findByRole( 'option', { name: 'TXT' } ) );
 
-		expect( await screen.findByText( 'No DNS records match the selected filters.' ) ).toBeVisible();
+		expect(
+			await screen.findByRole( 'heading', { name: 'No DNS records match your filters' } )
+		).toBeVisible();
 		expect( screen.queryByText( '192.0.2.1' ) ).not.toBeInTheDocument();
 	} );
 
 	test( 'searches DNS records by name and value', async () => {
 		mockDomainApiRequest( getDefaultDomainData() );
+		mockPreferencesApiRequest();
 		mockDnsApiRequest( [
 			{ ...defaultCnameRecord, id: '1' },
 			{ id: '2', type: 'A', name: domainName, data: '192.0.2.1' },
@@ -345,11 +354,15 @@ describe( 'DomainDns', () => {
 		await user.clear( searchbox );
 		await user.type( searchbox, 'nomatch' );
 
-		expect( await screen.findByText( 'No DNS records match your search.' ) ).toBeVisible();
+		expect(
+			await screen.findByRole( 'heading', { name: 'No DNS records match your search' } )
+		).toBeVisible();
 	} );
 
 	test( 'shows the steps for pasting the verification value in email setup', async () => {
 		mockDomainApiRequest( getDefaultDomainData( { has_wpcom_nameservers: true } ) );
+		mockDnsApiRequest( [] );
+		mockPreferencesApiRequest();
 
 		render( <DomainDns /> );
 
@@ -365,6 +378,7 @@ describe( 'DomainDns', () => {
 
 	test( 'asks for confirmation before deleting a DNS record', async () => {
 		mockDomainApiRequest( getDefaultDomainData() );
+		mockPreferencesApiRequest();
 		mockDnsApiRequest( [ { id: '3', type: 'TXT', name: 'mail', data: 'v=spf1 -all' } ] );
 		const deleteRequest = nock( 'https://public-api.wordpress.com' )
 			.post( `/rest/v1.1/domains/${ domainName }/dns` )

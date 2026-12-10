@@ -9,7 +9,7 @@ import {
 	mockSite,
 	renderRoute,
 	testSite,
-} from '../../../../test-utils/render-route';
+} from '../../../../../../test-utils/render-route';
 import '..';
 import '../../layout';
 import type { User } from '@automattic/api-core';
@@ -28,6 +28,15 @@ describe( '/sites/$siteSlug/domains', () => {
 			.get( `/rest/v1.1/sites/${ testSite.ID }/domains/redirect` )
 			.query( true )
 			.reply( 200, {} );
+		nock( 'https://public-api.wordpress.com' )
+			.get( '/wpcom/v2/domains/bulk-actions' )
+			.query( true )
+			.reply( 200, {} );
+		nock( 'https://public-api.wordpress.com' )
+			.persist()
+			.get( '/rest/v1.2/upgrades' )
+			.query( true )
+			.reply( 200, [] );
 		nock( 'https://public-api.wordpress.com' )
 			.get( '/wpcom/v2/domains/bulk-actions' )
 			.query( true )

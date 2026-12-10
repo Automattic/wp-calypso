@@ -4,11 +4,7 @@ import {
 	__experimentalVStack as VStack,
 } from '@wordpress/components';
 import { Text } from '../../../../components/text';
-import {
-	metricsNames,
-	mapThresholdsToStatus,
-	metricsThresholds,
-} from '../../../../utils/site-performance';
+import { metricsNames, mapThresholdsToStatus, metricsThresholds } from '../../utils';
 import { MetricScore } from '../core-metrics-score';
 import { filterRecommendations } from '../performance-insights';
 import CoreMetricsChart from './core-metrics-chart';

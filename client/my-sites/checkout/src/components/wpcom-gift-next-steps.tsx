@@ -1,5 +1,6 @@
 import styled from '@emotion/styled';
 import { useTranslate } from 'i18n-calypso';
+import { useWpcomGiftDetails } from '../lib/checkout-stores';
 
 const WpcomGiftNextStepsWrapper = styled.div`
 	background: ${ ( props ) => props.theme.colors.surface };
@@ -31,12 +32,19 @@ const WpcomGiftNextStepsList = styled.ol`
 
 export default function WpcomGiftNextSteps() {
 	const translate = useTranslate();
+	const recipientName = useWpcomGiftDetails().recipientName.trim();
 
 	return (
 		<WpcomGiftNextStepsWrapper className="wpcom-gift-next-steps">
 			<WpcomGiftNextStepsHeader>{ translate( 'What happens next' ) }</WpcomGiftNextStepsHeader>
 			<WpcomGiftNextStepsList>
-				<li>{ translate( 'We email the gift to the recipient right after you pay.' ) }</li>
+				<li>
+					{ recipientName
+						? translate( 'We email the gift to %(recipientName)s right after you pay.', {
+								args: { recipientName },
+							} )
+						: translate( 'We email the gift to the recipient right after you pay.' ) }
+				</li>
 				<li>{ translate( 'They log in or sign up. No checkout, no payment details.' ) }</li>
 				<li>{ translate( 'They put the gift on a new or existing site and start building.' ) }</li>
 			</WpcomGiftNextStepsList>

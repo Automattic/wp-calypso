@@ -4,7 +4,12 @@
 
 import { screen } from '@testing-library/react';
 import nock from 'nock';
-import { mockPreferences, mockDomain, renderRoute } from '../../../../test-utils/render-route';
+import {
+	mockDomain,
+	mockPreferences,
+	mockSite,
+	renderRoute,
+} from '../../../../../../test-utils/render-route';
 import '..';
 import '../error';
 
@@ -20,6 +25,7 @@ describe( '/domains/$domainName/name-servers', () => {
 				is_using_default_nameservers: true,
 				default_nameservers: [ 'ns1.wordpress.com', 'ns2.wordpress.com' ],
 			} );
+		mockSite();
 	} );
 
 	test( 'renders', async () => {

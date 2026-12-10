@@ -10,6 +10,7 @@ import {
 } from '@tanstack/react-router';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import nock from 'nock';
 import { vi, type Mock } from 'vitest';
 import { AnalyticsProvider } from '../../../../app/analytics';
 import { AuthContext } from '../../../../app/auth';
@@ -27,6 +28,23 @@ type InboxProps = {
 	onViewSettings: () => void;
 	renderLayout: ( panes: { list: ReactNode; detail: ReactNode } ) => ReactNode;
 };
+
+const feedbackNotice = vi.hoisted( () => ( { isEnabled: true } ) );
+
+vi.mock( '@automattic/calypso-config', async ( importOriginal ) => {
+	const actual = await importOriginal< typeof import( '@automattic/calypso-config' ) >();
+	const isEnabled = ( flag: string ) =>
+		flag === 'dashboard/notifications-feedback-notice'
+			? feedbackNotice.isEnabled
+			: actual.isEnabled( flag );
+	return {
+		...actual,
+		default: Object.assign( ( key: string ) => actual.default( key ), actual.default, {
+			isEnabled,
+		} ),
+		isEnabled,
+	};
+} );
 
 // The inbox starts a notifications client that polls the API and opens a websocket.
 // Like the real one, it leaves closing the open note on a tab change to the page.
@@ -88,6 +106,12 @@ function setNarrowScreen( isNarrow: boolean ) {
 const recordTracksEvent = vi.fn();
 
 async function renderRouter( history: RouterHistory ) {
+	nock( 'https://public-api.wordpress.com' )
+		.persist()
+		.get( '/rest/v1.2/me/sites' )
+		.query( true )
+		.reply( 200, { sites: [] } );
+
 	const router = createRouter( {
 		routeTree: rootRoute.addChildren( createNotificationsRoutes() ),
 		history,
@@ -131,7 +155,10 @@ function renderHandedOffNote( noteId: string ) {
 describe( '<Notifications>', () => {
 	beforeAll( trackMediaQueryLists );
 
-	afterEach( () => setNarrowScreen( false ) );
+	afterEach( () => {
+		setNarrowScreen( false );
+		feedbackNotice.isEnabled = true;
+	} );
 
 	test( 'shows every notification by default', async () => {
 		await renderNotifications( '/notifications' );
@@ -337,6 +364,15 @@ describe( '<Notifications>', () => {
 		await renderNotifications( '/notifications' );
 
 		expect( await screen.findByText( 'This page is a work in progress' ) ).toBeVisible();
+	} );
+
+	test( 'leaves out the work in progress notice where its flag is off', async () => {
+		feedbackNotice.isEnabled = false;
+		await renderNotifications( '/notifications' );
+
+		expect( await screen.findByRole( 'button', { name: 'Show all' } ) ).toBeVisible();
+		expect( screen.queryByText( 'This page is a work in progress' ) ).not.toBeInTheDocument();
+		expect( screen.queryByRole( 'link', { name: /Leave feedback/ } ) ).not.toBeInTheDocument();
 	} );
 
 	test( 'links to the feedback post in a new tab and records the click', async () => {

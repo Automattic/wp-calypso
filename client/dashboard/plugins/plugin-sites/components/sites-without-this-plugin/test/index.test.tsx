@@ -4,6 +4,7 @@
 
 import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import nock from 'nock';
 import { SitesWithoutThisPlugin } from '..';
 import { render } from '../../../../../test-utils';
 import type { Site } from '@automattic/api-core';
@@ -26,6 +27,10 @@ function makeSite( id: number, name: string, planName: string ): Site {
 describe( '<SitesWithoutThisPlugin>', () => {
 	test( 'sorts sites by plan', async () => {
 		const user = userEvent.setup();
+		nock( 'https://public-api.wordpress.com' )
+			.get( '/rest/v1.2/upgrades' )
+			.query( true )
+			.reply( 200, [] );
 		render(
 			<SitesWithoutThisPlugin
 				pluginSlug="test-plugin"

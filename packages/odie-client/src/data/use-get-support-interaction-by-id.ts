@@ -15,6 +15,8 @@ export const getSupportInteractionQueryKey = (
 	isTestMode: boolean
 ) => [ 'support-interactions', 'get-interaction-by-id', interactionId, isTestMode ] as const;
 
+class SupportInteractionNotFoundError extends Error {}
+
 /**
  * Get the support interaction.
  * @param interactionId - The uuid of the Support Interaction.
@@ -24,25 +26,31 @@ export const useGetSupportInteractionById = ( interactionId: string | null ) => 
 	const isTestMode = isTestModeEnvironment();
 	const query = useQuery< SupportInteraction >( {
 		queryKey: getSupportInteractionQueryKey( interactionId, isTestMode ),
-		queryFn: () =>
-			handleSupportInteractionsFetch(
+		queryFn: async () => {
+			const interaction = ( await handleSupportInteractionsFetch(
 				'GET',
 				`/${ interactionId }`,
 				isTestMode
-			) as unknown as Promise< SupportInteraction >,
+			) ) as unknown as SupportInteraction;
+			const env = isTestMode ? 'staging' : 'production';
+			// Getting a support interaction by ID doesn't honor the isTestMode flag, so act as if an
+			// interaction from the other environment isn't found, and a new one gets created. This is
+			// needed for people who have access to both staging and production.
+			// Not in `select`: React Query keeps a `select` error until a later `select` succeeds, so the
+			// next interaction would read as not found too while it loads.
+			if ( interaction?.environment !== env ) {
+				throw new SupportInteractionNotFoundError( 'Support interaction not found' );
+			}
+			return interaction;
+		},
+		// Another try won't move the interaction to this environment. Other errors keep React Query's
+		// default of 3 retries.
+		retry: ( failureCount, error ) =>
+			! ( error instanceof SupportInteractionNotFoundError ) && failureCount < 3,
 		refetchOnWindowFocus: false,
 		refetchOnReconnect: false,
 		enabled: !! interactionId,
 		staleTime: 1000 * 10, // 10 seconds,
-		select: ( interaction ) => {
-			const env = isTestMode ? 'staging' : 'production';
-			// getting a support interaction by ID doesn't honor the isTestMode flag, so we need to throw an error if the interaction is in staging and we're not in test mode.
-			// this way to act as if the interaction is not found and create a new one. This is needed for people who have access to both staging and production.
-			if ( interaction?.environment !== env ) {
-				throw new Error( 'Support interaction not found' );
-			}
-			return interaction;
-		},
 	} );
 
 	return query;

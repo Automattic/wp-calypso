@@ -10,14 +10,14 @@ import { useState } from 'react';
 import { useIntlLocale } from '../../../../app/locale';
 import { ErrorBoundary } from '../../../../components/error-boundary';
 import { Stat } from '../../../../components/stat';
+import { isStagingSite } from '../../../../utils/site-types';
+import { hasStagingSite } from '../../../staging-site/utils';
 import {
 	formatStorage,
 	getSharedStorageTotal,
 	getStorageAlertLevel,
 	getStorageUsagePercent,
-} from '../../../../utils/site-storage';
-import { isStagingSite } from '../../../../utils/site-types';
-import { hasStagingSite } from '../../../staging-site/utils';
+} from '../../utils';
 import { AddStorageModal } from '../add-storage-modal';
 import type { Site } from '@automattic/api-core';
 

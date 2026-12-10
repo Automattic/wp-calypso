@@ -56,20 +56,20 @@ import type { MinimalRequestCartProduct, ResponseCart } from '@automattic/shoppi
 import type { Store } from 'redux';
 
 // The cart endpoint occasionally leaves a request unanswered while asking again succeeds at once,
-// so `findCartKeyFromSiteSlug` makes short attempts. The user waits on the processing screen.
+// so the read makes several attempts, with the same limit as `findCartKeyFromSiteSlug`. On a slow
+// connection, a cart can take over a second to answer. The user waits on the processing screen.
 const CART_READ_ATTEMPTS = 3;
-const CART_READ_ATTEMPT_TIMEOUT_MS = 1000;
+const CART_READ_ATTEMPT_TIMEOUT_MS = 5000;
 
-// The site's cart, or null when it doesn't answer in time.
-function readCart( siteId: number ): Promise< ResponseCart | null > {
+// The first cart to answer, or null when none answers in time. A request that runs out of time
+// cannot be aborted, so later attempts keep waiting on it, and a slow answer still counts.
+function readCart( requests: Promise< ResponseCart >[] ): Promise< ResponseCart | null > {
 	let timer: ReturnType< typeof setTimeout > | undefined;
 	const timeout = new Promise< null >( ( resolve ) => {
 		timer = setTimeout( () => resolve( null ), CART_READ_ATTEMPT_TIMEOUT_MS );
 	} );
 
-	return Promise.race( [ fetchShoppingCart( siteId ), timeout ] ).finally( () =>
-		clearTimeout( timer )
-	);
+	return Promise.race( [ ...requests, timeout ] ).finally( () => clearTimeout( timer ) );
 }
 
 /**
@@ -77,9 +77,12 @@ function readCart( siteId: number ): Promise< ResponseCart | null > {
  * own failures, so this reads back the cart checkout will open, which is keyed by site ID.
  */
 async function findMappingInCart( siteId: number, domain: string ): Promise< string | null > {
+	const requests: Promise< ResponseCart >[] = [];
+
 	try {
 		for ( let attempt = 1; attempt <= CART_READ_ATTEMPTS; attempt++ ) {
-			const cart = await readCart( siteId );
+			requests.push( fetchShoppingCart( siteId ) );
+			const cart = await readCart( requests );
 
 			if ( cart ) {
 				const mapping = cart.products.find(
@@ -429,7 +432,9 @@ const launchSiteFlow: FlowV2< typeof initialize > = {
 
 			try {
 				if ( cartItems ) {
-					await addProductsToCart( launchParams.siteSlug, LAUNCH_SITE_FLOW, cartItems );
+					await addProductsToCart( launchParams.siteSlug, LAUNCH_SITE_FLOW, cartItems, {
+						cartKey: siteId,
+					} );
 				}
 			} catch {
 				// Checkout opens on whatever made it into the cart.

@@ -75,6 +75,11 @@ describe( '<ReferHostingForm>', () => {
 	beforeEach( () => {
 		nock.cleanAll();
 		mockCountries();
+		nock( API )
+			.persist()
+			.get( '/wpcom/v2/agency' )
+			.query( true )
+			.reply( 200, [ { id: 1, approval_status: 'approved' } ] );
 	} );
 
 	test( 'shows the classic messages and does not submit while fields are missing', async () => {

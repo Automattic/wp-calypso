@@ -135,28 +135,23 @@ function mockApis( {
 	preferences?: Record< string, unknown >;
 	siteResponse?: Site;
 } = {} ) {
-	nock( 'https://public-api.wordpress.com' )
-		.get( `/rest/v1.1/sites/${ site.slug }` )
-		.query( true )
-		.reply( 200, siteResponse );
-
-	nock( 'https://public-api.wordpress.com' )
-		.get( '/rest/v1.2/all-domains' )
-		.query( true )
-		.reply( 200, { domains } );
-
-	nock( 'https://public-api.wordpress.com' )
-		.get( `/rest/v1.1/sites/${ SITE_ID }/domains/redirect` )
-		.query( true )
-		.reply( 200, {} );
-
-	nock( 'https://public-api.wordpress.com' )
+	const api = nock( 'https://public-api.wordpress.com' ).persist();
+	api.get( `/rest/v1.1/sites/${ site.slug }` ).query( true ).reply( 200, siteResponse );
+	api.get( '/rest/v1.2/all-domains' ).query( true ).reply( 200, { domains } );
+	api.get( `/rest/v1.1/sites/${ SITE_ID }/domains/redirect` ).query( true ).reply( 200, {} );
+	api
 		.get( '/rest/v1.1/me/preferences' )
 		.query( true )
 		.reply( 200, { calypso_preferences: preferences } );
+	api.get( '/wpcom/v2/domains/bulk-actions' ).query( true ).reply( 200, {} );
+	api.get( '/rest/v1.2/upgrades' ).query( true ).reply( 200, [] );
+	api
+		.get( `/rest/v1.2/upgrades/${ expiredDomain.subscription_id }` )
+		.query( true )
+		.reply( 200, { ID: expiredDomain.subscription_id } );
 
 	if ( ssl ) {
-		nock( 'https://public-api.wordpress.com' )
+		api
 			.get( `/wpcom/v2/domains/ssl/${ ssl.domain }/` )
 			.query( true )
 			.reply( 200, {
@@ -165,9 +160,14 @@ function mockApis( {
 					is_newly_registered: ssl.is_newly_registered ?? false,
 					is_expired: false,
 				},
-			} )
-			.persist();
+			} );
 	}
+	api
+		.get( /^\/wpcom\/v2\/domains\/ssl\/[^/]+\/$/ )
+		.query( true )
+		.reply( 200, {
+			data: { certificate_provisioned: true, is_newly_registered: false, is_expired: false },
+		} );
 }
 
 const SAVED_TABLE_VIEW = {
@@ -833,8 +833,7 @@ describe( '<SiteDomains>', () => {
 				primaryCandidateDomain,
 				domain,
 			] );
-			const api = nock( 'https://public-api.wordpress.com' );
-			api
+			nock( 'https://public-api.wordpress.com' )
 				.post( `/rest/v1.1/sites/${ SITE_ID }/domains/primary`, { domain: 'candidate.com' } )
 				.reply( 200, {} )
 				.post( '/wpcom/v2/domains/www-primary/candidate.com', { enabled: true } )
@@ -850,15 +849,14 @@ describe( '<SiteDomains>', () => {
 			expect( dialog ).toHaveTextContent( 'Add a CNAME record for www.' );
 
 			// The mutations refresh the app's own query client, so the test refreshes its client here.
-			api
-				.get( '/rest/v1.2/all-domains' )
-				.query( true )
-				.reply( 200, {
-					domains: [
-						{ ...primaryCandidateDomain, primary_domain: true },
-						{ ...domain, primary_domain: false, can_set_as_primary: true },
-					],
-				} );
+			nock.cleanAll();
+			mockApis( {
+				domains: [
+					{ ...primaryCandidateDomain, primary_domain: true },
+					{ ...domain, primary_domain: false, can_set_as_primary: true },
+				],
+				siteResponse: atomicSite,
+			} );
 			await queryClient.invalidateQueries( domainsQuery() );
 			await waitFor( () =>
 				expect( dialog ).toHaveTextContent(

@@ -6,9 +6,9 @@ import {
 } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
 import { useState } from 'react';
-import { TaxLocationForm, defaultTaxLocation } from '../../../../components/tax-location-form';
 import { Text } from '../../../../components/text';
 import { PaymentMethodDetails } from '../payment-method-details';
+import { TaxLocationForm, defaultTaxLocation } from '../tax-location-form';
 import type { StoredPaymentMethod, StoredPaymentMethodTaxLocation } from '@automattic/api-core';
 
 export function PaymentMethodEditDialog( {

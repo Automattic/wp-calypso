@@ -87,7 +87,7 @@ const domainUpsell: Flow = {
 			];
 
 			if ( cartItems.length > 0 ) {
-				await addProductsToCart( siteSlug, flowName, cartItems );
+				await addProductsToCart( siteSlug, flowName, cartItems, { cartKey: site?.ID } );
 			}
 
 			return window.location.assign(

@@ -1,14 +1,16 @@
-import creditCardAmexImage from './images/cc-amex.svg';
-import creditCardCartesBancairesImage from './images/cc-cb.svg';
-import creditCardDinersImage from './images/cc-diners.svg';
-import creditCardDiscoverImage from './images/cc-discover.svg';
-import creditCardJCBImage from './images/cc-jcb.svg';
-import creditCardMastercardImage from './images/cc-mastercard.svg';
-import creditCardPlaceholderImage from './images/cc-placeholder.svg';
-import creditCardUnionPayImage from './images/cc-unionpay.svg';
-import creditCardVisaImage from './images/cc-visa.svg';
-import payPalImage from './images/paypal.svg';
-import upiImage from './images/upi.svg';
+import creditCardAmexImage from './cc-amex.svg';
+import creditCardCartesBancairesImage from './cc-cb.svg';
+import creditCardDinersImage from './cc-diners.svg';
+import creditCardDiscoverImage from './cc-discover.svg';
+import creditCardJCBImage from './cc-jcb.svg';
+import creditCardMastercardImage from './cc-mastercard.svg';
+import creditCardPlaceholderImage from './cc-placeholder.svg';
+import creditCardUnionPayImage from './cc-unionpay.svg';
+import creditCardVisaImage from './cc-visa.svg';
+import payPalImage from './paypal.svg';
+import upiImage from './upi.svg';
+
+import './style.scss';
 
 export type PaymentMethodType =
 	| 'amex'

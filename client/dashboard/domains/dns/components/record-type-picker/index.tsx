@@ -7,7 +7,7 @@ import {
 } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
 import { useState } from 'react';
-import { DNS_RECORD_CONFIGS } from '../../records/dns-record-configs';
+import { DNS_RECORD_CONFIGS } from '../../dataviews/dns-record-configs';
 import type { DnsRecordType } from '@automattic/api-core';
 import './style.scss';
 

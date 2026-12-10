@@ -18,9 +18,11 @@ import {
 	getTitanTierName,
 	isLowerTitanTier,
 } from '../../../utils/titan-tiers';
+import poweredByTitanLogo from '../../images/powered-by-titan-caps.svg';
 import { getTrialMonths } from '../../utils/get-trial-months';
-import poweredByTitanLogo from './powered-by-titan-caps.svg';
 import type { Domain, EmailSubscription, Product } from '@automattic/api-core';
+
+import './style.scss';
 
 interface TitanPlan {
 	tier: TitanPlanTier;
@@ -232,7 +234,7 @@ export function TitanPlanGrid( {
 	};
 
 	return (
-		<div className="email-providers">
+		<div className="email-titan-plans">
 			{ plans.map( ( plan ) => {
 				const planName = getTitanTierName( plan.tier );
 				const details = getTierDetails( plan.tier );
@@ -274,18 +276,9 @@ export function TitanPlanGrid( {
 					( isDowngrade && ! isPendingDowngrade && ! isDowngradeAvailable );
 
 				return (
-					<VStack
-						className="email-provider email-titan-plan"
-						key={ `titan-plan-${ plan.tier }` }
-						spacing={ 4 }
-					>
+					<VStack className="email-titan-plan" key={ `titan-plan-${ plan.tier }` } spacing={ 4 }>
 						<VStack spacing={ 2 }>
-							<Text
-								as="h2"
-								size={ 28 }
-								lineHeight="36px"
-								className="email-provider-name email-titan-plan-name"
-							>
+							<Text as="h2" size={ 28 } lineHeight="36px">
 								{ planName }
 							</Text>
 							<Text className="email-titan-plan-description">{ details.description }</Text>
@@ -338,7 +331,7 @@ export function TitanPlanGrid( {
 						</VStack>
 						<Button
 							__next40pxDefaultSize
-							className="email-provider-action"
+							className="email-titan-plan-action"
 							variant={ plan.tier === primaryTier ? 'primary' : 'secondary' }
 							disabled={ isActionDisabled || Boolean( busyDowngradeTier ) }
 							isBusy={ busyDowngradeTier === plan.tier }
@@ -392,14 +385,14 @@ export function TitanPlanGrid( {
 										plan.everythingInName
 									) }
 							</Text>
-							<ul className="email-provider-features">
+							<ul className="email-titan-plan-features">
 								{ details.features.map( ( feature, featureIndex ) => (
 									<li key={ `feature-${ plan.tier }-${ featureIndex }` }>{ feature }</li>
 								) ) }
 							</ul>
 						</VStack>
 						<img
-							className="email-provider-powered-by"
+							className="email-titan-plan-powered-by"
 							src={ poweredByTitanLogo }
 							alt={ __( 'Powered by Titan' ) }
 						/>

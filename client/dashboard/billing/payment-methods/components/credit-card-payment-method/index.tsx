@@ -12,16 +12,18 @@ import { store as noticesStore } from '@wordpress/notices';
 import { Fragment, useState } from 'react';
 import { useAnalytics } from '../../../../app/analytics';
 import { CheckboxWithSupportLink } from '../../../../components/checkbox-with-support-link';
+import { CreditCardFields } from '../credit-card-fields';
+import { PaymentMethodImage } from '../payment-method-image';
 import {
 	TaxLocationForm,
 	defaultTaxLocation,
 	isBusinessUseTaxLocation,
-} from '../../../../components/tax-location-form';
-import { CreditCardFields } from '../credit-card-fields';
-import { PaymentMethodImage } from '../payment-method-image';
+} from '../tax-location-form';
 import type { StoredPaymentMethodTaxLocation } from '@automattic/api-core';
 import type { PaymentMethod, ProcessPayment } from '@automattic/composite-checkout';
 import type { StripeCardNumberElement } from '@stripe/stripe-js';
+
+import './style.scss';
 
 export interface CreditCardFormData {
 	cardholderName: string;

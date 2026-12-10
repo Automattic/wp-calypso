@@ -25,6 +25,8 @@ import {
 	formatDomainContactValidationResponse,
 	getSignupValidationErrorResponse,
 } from '../types/wpcom-store-state';
+import { wpcomGiftDetailsStore } from './checkout-stores';
+import { saveWpcomGiftDetailsForLogin } from './wpcom-gift-details';
 import type { RequestCartProduct, ResponseCart } from '@automattic/shopping-cart';
 import type {
 	ManagedContactDetails,
@@ -75,11 +77,12 @@ const getEmailTakenLoginRedirectMessage = (
 			components: {
 				a: (
 					<a
-						onClick={ () =>
+						onClick={ () => {
+							saveWpcomGiftDetailsForLogin( wpcomGiftDetailsStore.get() );
 							recordTracksEvent( 'calypso_checkout_composite_login_click', {
 								email: emailAddress,
-							} )
-						}
+							} );
+						} }
 						href={ loginUrl }
 					/>
 				),

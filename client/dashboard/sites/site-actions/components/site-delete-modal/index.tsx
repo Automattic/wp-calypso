@@ -26,7 +26,7 @@ import Notice from '../../../../components/notice';
 import RouterLinkButton from '../../../../components/router-link-button';
 import { isDashboardBackport } from '../../../../utils/is-dashboard-backport';
 import { wpcomLink } from '../../../../utils/link';
-import { useSiteIsPreview } from '../../../site-fields/plan-awaiting-checkout';
+import { useSiteIsPreview } from '../../../hooks/use-site-is-preview';
 import {
 	getProductionSiteId,
 	hasStagingSite,

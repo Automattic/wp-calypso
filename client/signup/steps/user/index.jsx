@@ -9,9 +9,11 @@ import PropTypes from 'prop-types';
 import React, { Component } from 'react';
 import { connect } from 'react-redux';
 import SignupForm from 'calypso/blocks/signup-form';
+import AsyncLoad from 'calypso/components/async-load';
 import LocaleSuggestions from 'calypso/components/locale-suggestions';
 import WooCommerceConnectCartHeader from 'calypso/components/woocommerce-connect-cart-header';
 import WPCloudLogo from 'calypso/components/wp-cloud-logo';
+import { getGiftClaimPath, parseGiftClaimPath } from 'calypso/gift-claim/claim-path';
 import { initGoogleRecaptcha, recordGoogleRecaptchaAction } from 'calypso/lib/analytics/recaptcha';
 import { getSocialServiceFromClientId } from 'calypso/lib/login';
 import {
@@ -57,6 +59,11 @@ import { getIsOnboardingAffiliateFlow } from 'calypso/state/signup/flow/selector
 import { saveSignupStep, submitSignupStep } from 'calypso/state/signup/progress/actions';
 import './style.scss';
 
+const loadGiftAttachedNotice = () =>
+	import(
+		/* webpackChunkName: "async-load-calypso-gift-claim-gift-attached-notice" */ 'calypso/gift-claim/gift-attached-notice'
+	);
+
 // Wrapper component to set headers in login context
 const LoginContextWrapper = ( { children, headerText, subHeaderText } ) => {
 	const { setHeaders } = useLoginContext();
@@ -71,6 +78,10 @@ const LoginContextWrapper = ( { children, headerText, subHeaderText } ) => {
 
 	return children;
 };
+
+function getGiftClaim( redirectTo ) {
+	return config.isEnabled( 'checkout/wpcom-gift' ) ? parseGiftClaimPath( redirectTo ) : null;
+}
 
 function getRedirectToAfterLoginUrl( {
 	oauth2Signup,
@@ -90,7 +101,8 @@ function getRedirectToAfterLoginUrl( {
 		return initialContext.query.oauth2_redirect;
 	}
 	if ( initialContext?.canonicalPath?.startsWith( '/start/account' ) ) {
-		return initialContext.query.redirect_to;
+		const giftClaim = getGiftClaim( initialContext.query.redirect_to );
+		return giftClaim ? getGiftClaimPath( giftClaim ) : initialContext.query.redirect_to;
 	}
 
 	const stepAfterRedirect =
@@ -131,7 +143,7 @@ function isOauth2RedirectValid( oauth2Redirect ) {
 
 	try {
 		const url = new URL( oauth2Redirect );
-		return url.host === 'public-api.wordpress.com';
+		return url.protocol === 'https:' && url.host === 'public-api.wordpress.com';
 	} catch {
 		return false;
 	}
@@ -184,12 +196,16 @@ export class UserStep extends Component {
 
 	getLoginUrl() {
 		const { oauth2Client, wccomFrom, sectionName, from, locale, step } = this.props;
-		const emailAddress = step?.form?.email?.value ?? step?.form?.email;
+		const redirectTo = getRedirectToAfterLoginUrl( this.props );
+		const giftEmail = getGiftClaim( redirectTo )
+			? this.props.initialContext?.query?.email_address || this.props.queryObject?.email_address
+			: undefined;
+		const emailAddress = step?.form?.email?.value ?? step?.form?.email ?? giftEmail;
 
 		return login( {
 			isJetpack: 'jetpack-connect' === sectionName,
 			from,
-			redirectTo: getRedirectToAfterLoginUrl( this.props ),
+			redirectTo,
 			locale,
 			oauth2ClientId: oauth2Client?.id,
 			wccomFrom,
@@ -663,8 +679,14 @@ export class UserStep extends Component {
 			return this.renderGravatarSignupStep();
 		}
 
+		const giftClaim = getGiftClaim( getRedirectToAfterLoginUrl( this.props ) );
+
 		if ( this.props.userLoggedIn ) {
-			page( this.getLoginUrl() );
+			if ( giftClaim ) {
+				page.replace( getGiftClaimPath( giftClaim ) );
+			} else {
+				page( this.getLoginUrl() );
+			}
 			return null;
 		}
 
@@ -673,12 +695,21 @@ export class UserStep extends Component {
 		const noThanksRedirectUrl = getNoThanksRedirectUrl( { currentQuery: query } );
 
 		const headerText = this.getHeaderText();
-		const subHeaderText = getHeadingSubText( {
+		let subHeaderText = getHeadingSubText( {
 			isSocialFirst: true,
 			twoFactorAuthType: false,
 			translate: this.props.translate,
 			isWooJPC: this.props.isWooJPC,
 		} );
+
+		if ( giftClaim ) {
+			subHeaderText = {
+				primary: this.props.translate(
+					'You need a WordPress.com account to claim your gift. It’s free.'
+				),
+				secondary: subHeaderText?.primary,
+			};
+		}
 
 		return (
 			<LoginContextProvider
@@ -693,6 +724,16 @@ export class UserStep extends Component {
 						loginUrl={ this.getLoginUrl() }
 						noThanksRedirectUrl={ noThanksRedirectUrl }
 						linkLogoToHome={ this.props.flowName === 'account' }
+						notice={
+							giftClaim && (
+								<AsyncLoad
+									require={ loadGiftAttachedNotice }
+									placeholder={ null }
+									blogId={ giftClaim.blogId }
+									claimKey={ giftClaim.claimKey }
+								/>
+							)
+						}
 					>
 						{ this.renderSignupForm() }
 					</OneLoginLayout>

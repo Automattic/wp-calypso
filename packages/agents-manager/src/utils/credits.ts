@@ -115,18 +115,6 @@ export function getCreditsRingPercent( status: CreditsStatus ): number {
 }
 
 /**
- * Plan credits used up while top-ups remain. Plan credits are spent first, so the combined
- * balance is then the top-ups left, even when their own fields were unreadable and dropped.
- */
-export function isCreditsOnTopUps( status: CreditsStatus ): boolean {
-	if ( status.plan !== 'paid' || status.remaining <= 0 ) {
-		return false;
-	}
-	const plan = status.pools.find( ( pool ) => pool.id === 'plan' );
-	return ( plan?.remaining ?? plan?.percent ) === 0;
-}
-
-/**
  * The top-up balance, as the credits Tracks events send it, so a used-up pack sends 0.
  * `none` when there's no top-ups pool: no purchases, or unreadable ones.
  */

@@ -5,12 +5,12 @@ import config from '@automattic/calypso-config';
 import { screen, waitFor } from '@testing-library/react';
 import nock from 'nock';
 import {
-	mockMediaStorage,
+	mockSiteOverview,
 	mockPreferences,
 	mockSite,
 	renderRoute,
 	testSite,
-} from '../../../../test-utils/render-route';
+} from '../../../../../../test-utils/render-route';
 import '..';
 import '../..';
 import '../../layout';
@@ -38,7 +38,7 @@ describe( '/sites/$siteSlug/plans', () => {
 	} );
 
 	test( 'redirects to /sites/$siteSlug without the dashboard/plans flag', async () => {
-		mockMediaStorage();
+		mockSiteOverview();
 		config.disable( 'dashboard/plans' );
 
 		const { router } = renderRoute( `/sites/${ testSite.slug }/plans` );

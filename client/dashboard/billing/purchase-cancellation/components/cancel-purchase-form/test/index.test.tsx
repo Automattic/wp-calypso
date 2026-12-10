@@ -5,16 +5,17 @@
 import { disable, enable } from '@automattic/calypso-config';
 import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import nock from 'nock';
 import { vi } from 'vitest';
 import { render } from '../../../../../test-utils';
-import CancelPurchaseForm from '../index';
 import {
 	ATOMIC_REVERT_STEP,
 	FEEDBACK_STEP,
 	NEXT_ADVENTURE_STEP,
 	REMOVE_PLAN_STEP,
 	UPSELL_STEP,
-} from '../steps';
+} from '../../../constants';
+import CancelPurchaseForm from '../index';
 import type { PlanProduct, Purchase } from '@automattic/api-core';
 
 const mockNavigate = vi.fn();
@@ -69,6 +70,7 @@ const personalPlan = makePurchase( {
 describe( '<CancelPurchaseForm />', () => {
 	beforeEach( () => {
 		vi.clearAllMocks();
+		nock( 'https://wpcom.zendesk.com' ).get( '/embeddable/config' ).reply( 200, {} );
 	} );
 
 	test( 'asks for a cancellation reason for a Google Workspace purchase', () => {

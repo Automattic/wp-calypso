@@ -60,6 +60,14 @@ function mockCountryRegions() {
 		.persist();
 }
 
+function mockPreferences( preferences: Record< string, unknown > = {} ) {
+	nock( API )
+		.get( '/rest/v1.1/me/preferences' )
+		.query( true )
+		.reply( 200, { calypso_preferences: preferences } )
+		.persist();
+}
+
 // The save is a PUT, and `agencyProfileMutation` throws unless the response
 // carries the saved profile back.
 function mockSave() {
@@ -82,6 +90,7 @@ describe( '<AgencyPartnerDirectoryDetails>', () => {
 	test( 'shows validation errors when saving an empty profile', async () => {
 		mockAgency();
 		mockCountryRegions();
+		mockPreferences();
 
 		render( <AgencyPartnerDirectoryDetails /> );
 
@@ -98,6 +107,7 @@ describe( '<AgencyPartnerDirectoryDetails>', () => {
 	test( 'prefills the form from the saved profile', async () => {
 		mockAgency( makeProfile() );
 		mockCountryRegions();
+		mockPreferences();
 
 		render( <AgencyPartnerDirectoryDetails /> );
 
@@ -112,6 +122,7 @@ describe( '<AgencyPartnerDirectoryDetails>', () => {
 	test( 'asks before leaving with unsaved changes', async () => {
 		mockAgency( makeProfile() );
 		mockCountryRegions();
+		mockPreferences();
 
 		render( <AgencyPartnerDirectoryDetails /> );
 
@@ -148,17 +159,11 @@ describe( '<AgencyPartnerDirectoryDetails>', () => {
 	test( 'returns straight to the Partner Directory for a partner who already answered', async () => {
 		mockAgency( makeProfile() );
 		mockCountryRegions();
-		nock( API )
-			.get( '/rest/v1.1/me/preferences' )
-			.query( true )
-			.reply( 200, {
-				calypso_preferences: {
-					'a4a-feedback': {
-						'partner-directory-details-added': { lastSkippedAt: 1757000000000 },
-					},
-				},
-			} )
-			.persist();
+		mockPreferences( {
+			'a4a-feedback': {
+				'partner-directory-details-added': { lastSkippedAt: 1757000000000 },
+			},
+		} );
 		mockSave();
 		const confirm = vi.spyOn( window, 'confirm' );
 

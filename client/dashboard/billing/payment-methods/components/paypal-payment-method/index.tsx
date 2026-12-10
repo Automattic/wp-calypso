@@ -9,9 +9,11 @@ import { __experimentalVStack as VStack } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
 import { Fragment, useState } from 'react';
 import { PayPalLogo } from '../../../../components/paypal-logo';
-import { TaxLocationForm, defaultTaxLocation } from '../../../../components/tax-location-form';
+import { TaxLocationForm, defaultTaxLocation } from '../tax-location-form';
 import type { StoredPaymentMethodTaxLocation } from '@automattic/api-core';
 import type { PaymentMethod, ProcessPayment } from '@automattic/composite-checkout';
+
+import './style.scss';
 
 const processorId = 'paypal-express';
 

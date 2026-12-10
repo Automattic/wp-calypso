@@ -42,6 +42,11 @@ test( 'announces missing saved contact options only to eligible native partners 
 		.reply( 200, { agency_id: agency.id, lead_matching_profile: profile } );
 	nock( API ).get( '/wpcom/v2/agency' ).query( true ).reply( 200, [ agency ] );
 	nock( API )
+		.get( `/wpcom/v2/agency/${ agency.id }/announcements` )
+		.query( true )
+		.reply( 200, [] )
+		.persist();
+	nock( API )
 		.get( '/rest/v1.1/me/preferences' )
 		.query( true )
 		.reply( 200, { calypso_preferences: {} } )

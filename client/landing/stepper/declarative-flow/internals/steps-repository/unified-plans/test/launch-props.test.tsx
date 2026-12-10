@@ -107,6 +107,12 @@ describe( 'PlansStepAdaptor skippable', () => {
 		} );
 	} );
 
+	it( 'names what skipping does when the flow says', () => {
+		renderAdaptor( { skippable: true, skipLabel: 'Skip for now' } );
+
+		expect( mockReceivedProps.skipLabel ).toBe( 'Skip for now' );
+	} );
+
 	it( 'offers no skip otherwise', () => {
 		renderAdaptor();
 

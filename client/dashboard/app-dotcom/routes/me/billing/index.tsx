@@ -10,7 +10,7 @@ import {
 	monetizeSubscriptionsRoute,
 	taxDetailsRoute,
 } from '../../../../app/router/me';
-import { getMonetizeSubscriptionsPageTitle } from '../../../../billing/memberships/title';
+import { getMonetizeSubscriptionsPageTitle } from '../../../../billing/memberships/utils';
 import { PageHeader } from '../../../../components/page-header';
 import PageLayout from '../../../../components/page-layout';
 import RouterLinkSummaryButton from '../../../../components/router-link-summary-button';

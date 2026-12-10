@@ -2,6 +2,7 @@ import { __experimentalText as Text, __experimentalHStack as HStack } from '@wor
 import { __ } from '@wordpress/i18n';
 import { addQueryArgs } from '@wordpress/url';
 import AvalaraLogo from './images/avalara.svg';
+import CheckoutComLogo from './images/checkout-com.svg';
 import EasyPostLogo from './images/easypost.svg';
 import JetpackLogo from './images/jetpack-descriptor.svg';
 // import PacklinkLogo from './images/packlink.svg';
@@ -262,6 +263,22 @@ export const getTrustedPartners = (): PartnerOffer[] => [
 		cta: {
 			label: __( 'Explore Avalara' ),
 			url: 'https://www.avalara.com/us/en/partners/partner-programs.html',
+			external: true,
+		},
+	},
+	{
+		id: 'checkout-com',
+		offerType: 'partner',
+		badge: __( 'Payments' ),
+		tracksEventName: 'calypso_a4a_exclusive_offers_trusted_partner_checkout_com_click',
+		logo: <img src={ CheckoutComLogo } alt="Checkout.com" />,
+		title: __( 'A better way to pay with Checkout.com' ),
+		description: __(
+			'Optimise your payment performance with Checkout.com. Offer shoppers card payments, digital wallets, eligible local payment methods and accept recurring payments with WooCommerce Subscriptions.'
+		),
+		cta: {
+			label: __( 'Install the free plugin' ),
+			url: 'https://woocommerce.com/products/checkout-com-payments-gateway/',
 			external: true,
 		},
 	},

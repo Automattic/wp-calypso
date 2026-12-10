@@ -2,8 +2,9 @@
 import {
 	notificationDeviceQuery,
 	notificationPushPermissionStateQuery,
+	queryClient,
 } from '@automattic/api-queries';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { QueryClientProvider } from '@tanstack/react-query';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import nock from 'nock';
@@ -11,20 +12,26 @@ import { vi } from 'vitest';
 import { BrowserNotificationCard } from '../index';
 
 describe( 'BrowserNotificationCard', () => {
-	const mockServiceWorkState = (
-		queryClient: QueryClient,
-		state: 'granted' | 'denied' | 'prompt' | 'not-supported'
-	) => {
+	const mockServiceWorkState = ( state: 'granted' | 'denied' | 'prompt' | 'not-supported' ) => {
 		queryClient.setQueryData( notificationPushPermissionStateQuery().queryKey, state );
 	};
 
-	const mockDeviceQuery = ( queryClient: QueryClient, deviceId: string ) => {
+	const mockDeviceQuery = ( deviceId: string ) => {
 		queryClient.setQueryData( notificationDeviceQuery().queryKey, {
 			ID: deviceId,
 		} );
 	};
 
 	beforeEach( () => {
+		queryClient.clear();
+		// jsdom has no push notifications, and the app checks for these before it asks for permission.
+		vi.stubGlobal(
+			'ServiceWorkerRegistration',
+			class {
+				showNotification() {}
+			}
+		);
+		vi.stubGlobal( 'PushManager', class {} );
 		Object.defineProperty( window, 'navigator', {
 			value: {
 				serviceWorker: {
@@ -36,20 +43,17 @@ describe( 'BrowserNotificationCard', () => {
 		} );
 	} );
 
-	const Wrapper =
-		( queryClient: QueryClient ) =>
-		( { children }: { children: React.ReactNode } ) => (
-			<QueryClientProvider client={ queryClient }>{ children }</QueryClientProvider>
+	// The mutations update the app's query client, so the card has to read from it too.
+	const renderCard = () =>
+		render(
+			<QueryClientProvider client={ queryClient }>
+				<BrowserNotificationCard />
+			</QueryClientProvider>
 		);
 
-	const renderWithProvider = ( ui: React.ReactElement, queryClient?: QueryClient ) => {
-		return render( ui, { wrapper: Wrapper( queryClient || new QueryClient() ) } );
-	};
-
 	test( 'renders the option to enable browser notifications', async () => {
-		const queryClient = new QueryClient();
-		mockServiceWorkState( queryClient, 'granted' );
-		renderWithProvider( <BrowserNotificationCard />, queryClient );
+		mockServiceWorkState( 'granted' );
+		renderCard();
 
 		await waitFor( () => {
 			expect(
@@ -59,9 +63,8 @@ describe( 'BrowserNotificationCard', () => {
 	} );
 
 	test( 'renders the option to disable browser notification when status is denied', () => {
-		const queryClient = new QueryClient();
-		mockServiceWorkState( queryClient, 'denied' );
-		renderWithProvider( <BrowserNotificationCard />, queryClient );
+		mockServiceWorkState( 'denied' );
+		renderCard();
 
 		expect(
 			screen.getByRole( 'checkbox', { name: 'Enable browser notifications' } )
@@ -69,10 +72,9 @@ describe( 'BrowserNotificationCard', () => {
 	} );
 
 	test( 'renders the option to disable browser notification when status is not supported', () => {
-		const queryClient = new QueryClient();
-		mockServiceWorkState( queryClient, 'not-supported' );
+		mockServiceWorkState( 'not-supported' );
 
-		renderWithProvider( <BrowserNotificationCard />, queryClient );
+		renderCard();
 
 		expect(
 			screen.getByRole( 'checkbox', { name: 'Enable browser notifications' } )
@@ -80,8 +82,7 @@ describe( 'BrowserNotificationCard', () => {
 	} );
 
 	test( 'registers a device when the feature is enabled', async () => {
-		const queryClient = new QueryClient();
-		mockServiceWorkState( queryClient, 'granted' );
+		mockServiceWorkState( 'granted' );
 
 		const browserSubscription = {
 			endpoint: 'https://fcm.googleapis.com/fcm/send/fcm_token',
@@ -107,9 +108,9 @@ describe( 'BrowserNotificationCard', () => {
 				device_family: 'browser',
 				device_name: 'Browser',
 			} )
-			.reply( 200 );
+			.reply( 200, { ID: 'device_id_1' } );
 
-		renderWithProvider( <BrowserNotificationCard />, queryClient );
+		renderCard();
 
 		await waitFor( () => {
 			expect( screen.getByLabelText( 'Enable browser notifications' ) ).toBeEnabled();
@@ -127,18 +128,16 @@ describe( 'BrowserNotificationCard', () => {
 	} );
 
 	test( 'removes a device when the checkbox is unchecked', async () => {
-		const queryClient = new QueryClient();
 		const deviceId = 'device_id_2';
 
-		mockServiceWorkState( queryClient, 'granted' );
-		mockDeviceQuery( queryClient, deviceId );
+		mockServiceWorkState( 'granted' );
+		mockDeviceQuery( deviceId );
 
-		nock( 'https://public-api.wordpress.com:443' )
-			.post( `/rest/v1.1/${ deviceId }/delete` )
-			.reply( 200 )
-			.persist();
+		const removal = nock( 'https://public-api.wordpress.com' )
+			.post( `/rest/v1.1/devices/${ deviceId }/delete` )
+			.reply( 200, {} );
 
-		renderWithProvider( <BrowserNotificationCard />, queryClient );
+		renderCard();
 
 		const browserSubscription = {
 			endpoint: 'https://fcm.googleapis.com/fcm/send/fcm_token',
@@ -173,5 +172,6 @@ describe( 'BrowserNotificationCard', () => {
 				screen.getByRole( 'checkbox', { name: 'Enable browser notifications' } )
 			).not.toBeChecked();
 		} );
+		await waitFor( () => expect( removal.isDone() ).toBe( true ) );
 	} );
 } );

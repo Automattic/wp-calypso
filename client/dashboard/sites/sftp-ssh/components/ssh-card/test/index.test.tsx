@@ -19,6 +19,7 @@ const sftpUsers = [ { username: 'example.wordpress.com', password: '' } ];
 describe( '<SshCard>', () => {
 	beforeEach( () => {
 		nock( 'https://public-api.wordpress.com' )
+			.persist()
 			.get( `/wpcom/v2/sites/${ siteId }/hosting/ssh-keys` )
 			.reply( 200, { ssh_keys: [] } );
 	} );
