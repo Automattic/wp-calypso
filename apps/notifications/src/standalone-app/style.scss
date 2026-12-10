@@ -48,3 +48,13 @@ body {
 		box-shadow: none;
 	}
 }
+
+.notes-frame-inset .wpnc__main {
+	inset: 8px;
+}
+
+html[data-notes-layout="side"] .wpnc-app {
+	max-width: none;
+	border: 0;
+	box-shadow: none;
+}
