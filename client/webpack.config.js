@@ -178,11 +178,11 @@ if ( isDevelopment ) {
 }
 
 const cssFilename = cssNameFromFilename( outputFilename ).replace(
-	/\[contenthash:12\]/,
+	/\[contenthash(:\d+)?\]/,
 	'[chunkhash]'
 );
 const cssChunkFilename = cssNameFromFilename( outputChunkFilename ).replace(
-	/\[contenthash:12\]/,
+	/\[contenthash(:\d+)?\]/,
 	'[chunkhash]'
 );
 
