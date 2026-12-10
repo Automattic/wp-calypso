@@ -102,10 +102,12 @@ describe( 'ai-site-builder-onboarding flow', () => {
 
 		beforeEach( () => {
 			vi.clearAllMocks();
+			window.sessionStorage.clear();
 			isEnabled.mockReturnValue( true );
 		} );
 
 		afterEach( () => {
+			window.sessionStorage.clear();
 			Object.defineProperty( window, 'location', { value: originalLocation, writable: true } );
 		} );
 
@@ -129,6 +131,19 @@ describe( 'ai-site-builder-onboarding flow', () => {
 				ref: 'landing',
 				source: 'hero',
 			} );
+		} );
+
+		it( 'takes an Automattician test to the spec where the preview flag is off', async () => {
+			isEnabled.mockImplementation( ( flag: string ) => flag !== 'site-spec/preview-build' );
+
+			const steps = await enterWith( '?prompt=a+bakery+website&preview_build_test=1' );
+
+			expect( steps ).toBe( false );
+			const destination = new URL(
+				( window.location.replace as Mock ).mock.calls[ 0 ][ 0 ],
+				'https://wordpress.com'
+			);
+			expect( destination.pathname ).toBe( '/setup/ai-site-builder-spec/site-spec' );
 		} );
 
 		it( 'keeps the paid funnel when preview builds are off', async () => {

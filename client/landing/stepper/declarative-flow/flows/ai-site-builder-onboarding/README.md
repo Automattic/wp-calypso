@@ -28,11 +28,11 @@ build-wow site spec with no site. Confirming the spec creates a preview site and
 The build ends on the preview's share link. The preview's badge leads to the launch flow, where the
 user picks a domain and a plan and pays to keep the site.
 
-The flag is off in production, where flag overrides do not apply, so test on a calypso.live build.
-Set a `flags=site-spec/preview-build` cookie there rather than the `?flags=` query argument: the
-flow moves on with a full page load, and a query argument does not survive it.
+The flag is off in production. To test there, add `?preview_build_test=1` to the entry URL: it
+turns preview builds on for that tab, through the redirect and the login, and asks the server to
+let an Automattician on the proxy through. `?preview_build_test=0` turns it off again.
 
-1. With AutoProxxy on, open `/setup/ai-site-builder-onboarding?prompt=a+bakery` on calypso.live.
+1. With AutoProxxy on, open `/setup/ai-site-builder-onboarding?prompt=a+bakery&preview_build_test=1`.
 2. Confirm the page goes to `/setup/ai-site-builder-spec/site-spec?build_wow=1` with the prompt and
    no `siteSlug`, and asks you to log in if you are logged out.
 3. Finish the interview and confirm. The build progress screen shows, and the share link opens when
