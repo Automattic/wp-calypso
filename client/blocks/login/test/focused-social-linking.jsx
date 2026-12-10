@@ -18,6 +18,7 @@ import {
 	MAGIC_LOGIN_REQUEST_LOGIN_EMAIL_FETCH,
 	MAGIC_LOGIN_REQUEST_LOGIN_EMAIL_SUCCESS,
 } from 'calypso/state/action-types';
+import { onError as onSendLoginEmailError } from 'calypso/state/data-layer/wpcom/auth/send-login-email';
 import loginReducer from 'calypso/state/login/reducer';
 import { getRedirectToSanitized } from 'calypso/state/login/selectors';
 import noticesReducer from 'calypso/state/notices/reducer';
@@ -241,14 +242,17 @@ describe( 'Login block with a focused Claude account link', () => {
 			act( () => {
 				store.dispatch( { type: MAGIC_LOGIN_REQUEST_LOGIN_EMAIL_FETCH } );
 			} );
+			// The send-login-email data layer's own error mapping, fed the error the v1.3 endpoint
+			// returns when WPCOM_Magic_Login refuses the account.
+			const failure = onSendLoginEmailError(
+				{ requestLoginEmailFormFlow: true, tokenType: 'code' },
+				{
+					error: 'unauthorized',
+					message: 'You’re not allowed to request a login link for this account.',
+				}
+			).find( ( action ) => action.type === MAGIC_LOGIN_REQUEST_LOGIN_EMAIL_ERROR );
 			act( () => {
-				store.dispatch( {
-					type: MAGIC_LOGIN_REQUEST_LOGIN_EMAIL_ERROR,
-					error: {
-						code: 'unauthorized',
-						message: 'You’re not allowed to request a login link for this account.',
-					},
-				} );
+				store.dispatch( failure );
 			} );
 		}
 

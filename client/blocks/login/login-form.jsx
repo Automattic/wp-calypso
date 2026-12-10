@@ -466,8 +466,10 @@ export class LoginForm extends Component {
 	}
 
 	/**
-	 * Keeps the connector as the place to return to after the other social login, including the
-	 * ones that leave the page (Apple, GitHub) and come back through their own callback.
+	 * Keeps the connector as the place to return to after the other social login. Google answers
+	 * in a popup, so the pending link survives and the connect step links it. Logins that leave
+	 * the page (Apple, GitHub, or Google inside a popup window) keep only this return URL: the
+	 * pending link lives in memory, so they log in without linking the service.
 	 */
 	trackSocialLinkLoginAndRememberRedirect = ( event, isLastUsedAuthenticationMethod = false ) => {
 		this.trackLoginAndRememberRedirect( event, isLastUsedAuthenticationMethod );
