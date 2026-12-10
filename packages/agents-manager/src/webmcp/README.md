@@ -14,7 +14,10 @@ Add a tool only if it needs the open page: it reads or changes the live page sta
 feeds an edit on the canvas. General site and account operations belong in the WordPress.com MCP
 server. Leave saving and publishing to the user: a tool that saves as a side effect, such as
 `big-sky/editor-navigate`, does not belong here. Return no personal data the edit doesn't need, such
-as email addresses: a tool's result reaches the browser agent's AI provider.
+as email addresses: a tool's result reaches the browser agent's AI provider. When an ability you
+don't own returns such a field, as `core/get-site-info` does with `admin_email`, list the field in
+`WEBMCP_PRIVATE_FIELDS` (`contracts.ts`). The tool then leaves it out of its `fields` options and
+drops it from the top level of its result.
 
 1. Register a client ability with a callback, in the `@wordpress/abilities` registry or through an
    Agents Manager provider. Report a failure by throwing or returning `success: false`.
