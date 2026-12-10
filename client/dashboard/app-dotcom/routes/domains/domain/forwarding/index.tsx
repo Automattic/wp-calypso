@@ -158,7 +158,7 @@ function DomainForwarding() {
 	const [ view, setView ] = useState< ForwardingView >( DEFAULT_VIEW );
 
 	const { data: filteredData, paginationInfo } = filterSortAndPaginate(
-		forwardingData ?? [],
+		forwardingData,
 		view,
 		fields
 	);
@@ -195,7 +195,7 @@ function DomainForwarding() {
 			}
 		>
 			<DomainForwardingNotice domainName={ domainName } domainData={ domainData } />
-			{ ! forwardingData?.length ? (
+			{ ! forwardingData.length ? (
 				<DataViewsEmptyStateLayout
 					isCompact
 					title={ __( 'Send visitors to another address' ) }

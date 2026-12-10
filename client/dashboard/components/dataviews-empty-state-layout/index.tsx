@@ -7,10 +7,6 @@ interface DataViewsEmptyStateLayoutProps {
 	description: ReactNode;
 	children?: ReactNode;
 	isBorderless?: boolean;
-	/**
-	 * Renders a card that is only as tall as its content, for screens where
-	 * the empty state should not fill the page.
-	 */
 	isCompact?: boolean;
 }
 
