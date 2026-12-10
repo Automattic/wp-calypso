@@ -78,14 +78,16 @@ export default function ApplicationDetailsModal( {
 	return (
 		<Modal onRequestClose={ onClose } title={ application.title } size="medium">
 			<VStack spacing={ 6 }>
-				<DetailItem
-					label={ __( 'Application website' ) }
-					value={
-						<Link openInNewTab href={ application.URL }>
-							{ application.URL }
-						</Link>
-					}
-				/>
+				{ application.URL && (
+					<DetailItem
+						label={ __( 'Application website' ) }
+						value={
+							<Link openInNewTab href={ application.URL }>
+								{ application.URL }
+							</Link>
+						}
+					/>
+				) }
 				<DetailItem
 					label={ __( 'Authorized on' ) }
 					value={ new Intl.DateTimeFormat( userLocale, {
