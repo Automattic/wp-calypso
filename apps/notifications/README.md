@@ -64,31 +64,58 @@ const obj = {
   `num_new` will indicate the number of new notes available (possibly 0). The
   type of the latest note will also be available as a string in `latest_type`.
 
-### Full-page app overlay
+### Clipped full-page app iframe
 
-The new standalone app advertises `supportsFullPageOverlay: true` in its
-`iFrameReady` message. A supporting parent sizes the iframe and its wrapper to
-cover the full visible viewport, including the toolbar, then sends
-`{ type: 'notesIframeMessage', action: 'overlayReady' }`. The child shows a desktop
-close control after this acknowledgement. Its existing iframe
-media queries now reflect the whole viewport: details appear beside the list
-at the large breakpoint (960px), and use Back navigation below it.
+The standalone app advertises `supportsIframeClipping: true` in `iFrameReady`.
+A supporting parent gives the iframe and its wrapper the full visible viewport,
+including the toolbar, then sends `{ action: 'clipReady' }`. All messages retain
+`type: 'notesIframeMessage'` and the existing JSON transport.
 
-The iframe stays full-page when details open or close. The parent does not send
-`resize` messages or handle `panelWidth` requests for this mode. Confirmation
-dialogs and their backdrops cover the entire iframe, so desktop dialogs are
-centered in the parent viewport rather than in a narrow panel.
+The iframe viewport never changes with selection. Its existing media queries
+choose side-by-side details at 960px and Back navigation below that breakpoint.
+The child reports the visible panel, floating menus, tooltips, and slide bounds as
+pixel insets from the iframe viewport:
 
-The parent must make the underlying page inert and lock its scrolling while the
-overlay is open, move focus into the iframe, and restore the previous inert/scroll
-state and notification-bell focus on dismissal. The child constrains tabbing,
-handles clicks outside the panes and Escape, and sends the existing `togglePanel` request
-to close. A modal or popover handles its own dismissal before the panel closes.
+```js
+{ action: 'panelInsets', top: 0, left: 816, right: 0, bottom: 0 }
+```
 
-Validate the sender origin, source window and message type. Use the known iframe
-origin for parent messages. Ignore legacy `widescreen` sizing after negotiating
-overlay mode; it is still sent for older hosts. Preserve legacy sizing when the
-capability is absent. Until `overlayReady` arrives, the new child keeps its
-existing close-control behavior. The panel adds no page-wide dimming; confirmation
-dialogs keep their own backdrops. Deploy the compatible parent
-first; see the companion patch referenced in the pull request.
+The parent validates finite nonnegative insets and applies
+`clip-path: inset(toppx rightpx bottompx leftpx)` to the iframe itself. The four
+values include a small shadow margin. Outside that rectangle, real clicks reach
+the parent. Full-page wrappers must not intercept these clicks. During browsing,
+do not make the parent inert, lock its scrolling, or use a modal parent dialog.
+The child also disables its panel-wide tab trap in this mode.
+
+Bounds are measured when content, layout, or viewport size changes. Measurements
+are batched into animation frames and unchanged messages are omitted. Active
+pane/popover animations are followed until they finish. The initial measurement
+runs without waiting for an animation frame, since a fully clipped iframe can be
+throttled. Keep the iframe full-size while awaiting the first panel insets; a
+fully clipped frame must not be hidden with `display: none` while measuring.
+
+Confirmation uses a separate handshake, without resizing the iframe:
+
+1. Child sends `{ action: 'clipModal', open: true, requestId }`.
+2. Parent removes clipping, makes the underlying page inert, locks its scrolling,
+   then sends `{ action: 'clipModalReady', requestId }`.
+3. Child mounts its existing modal only after the matching acknowledgement. The
+   modal supplies the full-page backdrop; do not add another backdrop.
+4. On close or unmount, child sends `{ action: 'clipModal', open: false, requestId }`.
+   Parent restores the latest panel insets and the previous inert/scroll state.
+
+While a modal is open, store new panel insets without applying them. Ignore stale
+modal acknowledgements and requests for a hidden/obsolete frame. Existing
+`togglePanel` messages handle showing and dismissal. Hiding the iframe or tearing
+it down must also restore parent state. Escape closes the modal first, then the
+panel; outside the clipped panel, clicks act on the parent without forwarding.
+
+Validate message type, source window and origin; send to the known iframe origin.
+Ignore legacy `widescreen` sizing after negotiating clipping. Without `clipReady`,
+the child reports no insets and opens modals normally. The previous
+`supportsFullPageOverlay` / `overlayReady` contract is retained for hosts already
+using it. Older clients and v1/v2 hosts keep their existing behavior.
+
+This mode requires both parent and child changes. Deploy a parent that gates
+clipping on `supportsIframeClipping` before deploying the new child. See the
+companion patch referenced in the pull request.

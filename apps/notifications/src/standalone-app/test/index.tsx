@@ -7,6 +7,9 @@ type HostMessage = {
 	action: string;
 	showing?: boolean;
 	supportsFullPageOverlay?: boolean;
+	supportsIframeClipping?: boolean;
+	requestId?: number;
+	open?: boolean;
 };
 type TracksWindow = Window & { _tkq: unknown[][] };
 
@@ -37,8 +40,9 @@ vi.mock( '../../standalone/client', () => ( {
 } ) );
 vi.mock( '../../standalone/messaging', () => ( {
 	receiveMessage: ( receiver: ( message: HostMessage ) => void ) => {
-		host.send = receiver;
-		return () => {};
+		host.send = ( message ) =>
+			window.dispatchEvent( new MessageEvent( 'message', { data: message } ) );
+		return ( event: MessageEvent ) => receiver( event.data );
 	},
 	sendMessage: ( message: HostMessage ) => {
 		host.received.push( message.action );
@@ -160,6 +164,7 @@ describe( 'Notifications iframe app', () => {
 			expect( host.messages ).toContainEqual( {
 				action: 'iFrameReady',
 				supportsFullPageOverlay: true,
+				supportsIframeClipping: true,
 			} );
 			expect( document.querySelector( '.wpnc-overlay-backdrop' ) ).not.toBeInTheDocument();
 			act( () => host.send( { action: 'overlayReady' } ) );
@@ -167,6 +172,58 @@ describe( 'Notifications iframe app', () => {
 			expect( host.received ).not.toContain( 'panelWidth' );
 			await user.click( document.body );
 			expect( host.received ).toContain( 'togglePanel' );
+		},
+		TEST_TIMEOUT
+	);
+
+	it(
+		'waits for unclipping before opening a modal and ignores stale acknowledgements',
+		async () => {
+			const user = userEvent.setup();
+			await openPanel( 'mark-all-as-read' );
+			act( () => host.send( { action: 'clipReady' } ) );
+			await user.click( await screen.findByRole( 'button', { name: 'Mark 21 as read' } ) );
+			const request = host.messages.find(
+				( message ) => message.action === 'clipModal' && message.open
+			);
+			expect( request ).toBeDefined();
+			expect( screen.queryByRole( 'dialog' ) ).not.toBeInTheDocument();
+			act( () => host.send( { action: 'clipModalReady', requestId: request!.requestId! + 1 } ) );
+			expect( screen.queryByRole( 'dialog' ) ).not.toBeInTheDocument();
+			act( () => host.send( { action: 'clipModalReady', requestId: request!.requestId } ) );
+			await user.click(
+				within( await screen.findByRole( 'dialog' ) ).getByRole( 'button', { name: 'Cancel' } )
+			);
+			expect( host.messages ).toContainEqual( {
+				action: 'clipModal',
+				open: false,
+				requestId: request!.requestId,
+			} );
+			expect( host.received ).not.toContain( 'togglePanel' );
+		},
+		TEST_TIMEOUT
+	);
+
+	it(
+		'cancels an outstanding modal request when the host hides the panel',
+		async () => {
+			const user = userEvent.setup();
+			await openPanel( 'mark-all-as-read' );
+			act( () => host.send( { action: 'clipReady' } ) );
+			await user.click( await screen.findByRole( 'button', { name: 'Mark 21 as read' } ) );
+			const request = host.messages.find(
+				( message ) => message.action === 'clipModal' && message.open
+			)!;
+			act( () => host.send( { action: 'togglePanel', showing: false } ) );
+			act( () => host.send( { action: 'clipModalReady', requestId: request.requestId } ) );
+			expect( screen.queryByRole( 'dialog' ) ).not.toBeInTheDocument();
+			expect( host.messages ).toContainEqual( {
+				action: 'clipModal',
+				open: false,
+				requestId: request.requestId,
+			} );
+			act( () => host.send( { action: 'togglePanel', showing: true } ) );
+			expect( screen.queryByRole( 'dialog' ) ).not.toBeInTheDocument();
 		},
 		TEST_TIMEOUT
 	);
