@@ -19,7 +19,6 @@ import DocumentHead from 'calypso/components/data/document-head';
 import Main from 'calypso/components/main';
 import PageViewTracker from 'calypso/lib/analytics/page-view-tracker';
 import { useCheckoutReceipt } from './receipt';
-import MasterbarStyled from './redesign-v2/masterbar-styled';
 import type { ReceiptData } from './receipt';
 import type { ReactNode } from 'react';
 
@@ -215,10 +214,12 @@ export default function WpcomGiftThankYou( { receiptId }: { receiptId?: number }
 			{ isLoading ? (
 				<Step.Loading />
 			) : (
-				<Main className="checkout-thank-you is-redesign-v2 is-wpcom-gift">
-					<MasterbarStyled showContact={ false } />
-					<WpcomGiftThankYouContent receipt={ receipt } />
-				</Main>
+				<>
+					<Step.TopBar />
+					<Main className="checkout-thank-you is-redesign-v2 is-wpcom-gift">
+						<WpcomGiftThankYouContent receipt={ receipt } />
+					</Main>
+				</>
 			) }
 		</>
 	);
