@@ -153,7 +153,7 @@ describe( 'Notifications iframe app', () => {
 	} );
 
 	it(
-		'enables a full-page backdrop only after the host acknowledges the overlay',
+		'acknowledges full-page mode and dismisses when clicking outside the panes',
 		async () => {
 			const user = userEvent.setup();
 			await openPanel( 'view-settings' );
@@ -163,10 +163,9 @@ describe( 'Notifications iframe app', () => {
 			} );
 			expect( document.querySelector( '.wpnc-overlay-backdrop' ) ).not.toBeInTheDocument();
 			act( () => host.send( { action: 'overlayReady' } ) );
-			expect( document.querySelector( '.wpnc-overlay-backdrop' ) ).toBeInTheDocument();
 			await openNote( user );
 			expect( host.received ).not.toContain( 'panelWidth' );
-			await user.click( document.querySelector( '.wpnc-overlay-backdrop' ) as HTMLElement );
+			await user.click( document.body );
 			expect( host.received ).toContain( 'togglePanel' );
 		},
 		TEST_TIMEOUT
@@ -193,16 +192,15 @@ describe( 'Notifications iframe app', () => {
 	);
 
 	it(
-		'removes the backdrop when hidden and reopens with no selected note',
+		'unmounts when hidden and reopens with no selected note',
 		async () => {
 			const user = userEvent.setup();
 			await openPanel( '' );
 			act( () => host.send( { action: 'overlayReady' } ) );
 			await openNote( user );
 			act( () => host.send( { action: 'togglePanel', showing: false } ) );
-			expect( document.querySelector( '.wpnc-overlay-backdrop' ) ).not.toBeInTheDocument();
+			expect( document.querySelector( '.wpnc-app' ) ).not.toBeInTheDocument();
 			act( () => host.send( { action: 'togglePanel', showing: true } ) );
-			expect( document.querySelector( '.wpnc-overlay-backdrop' ) ).toBeInTheDocument();
 			expect( document.querySelector( '.wpnc-app__detail-pane' ) ).not.toHaveClass( 'is-open' );
 		},
 		TEST_TIMEOUT

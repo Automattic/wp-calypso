@@ -69,8 +69,8 @@ const obj = {
 The new standalone app advertises `supportsFullPageOverlay: true` in its
 `iFrameReady` message. A supporting parent sizes the iframe and its wrapper to
 cover the full visible viewport, including the toolbar, then sends
-`{ type: 'notesIframeMessage', action: 'overlayReady' }`. The child shows a subtle
-backdrop and a close control after this acknowledgement. Its existing iframe
+`{ type: 'notesIframeMessage', action: 'overlayReady' }`. The child shows a desktop
+close control after this acknowledgement. Its existing iframe
 media queries now reflect the whole viewport: details appear beside the list
 at the large breakpoint (960px), and use Back navigation below it.
 
@@ -82,12 +82,13 @@ centered in the parent viewport rather than in a narrow panel.
 The parent must make the underlying page inert and lock its scrolling while the
 overlay is open, move focus into the iframe, and restore the previous inert/scroll
 state and notification-bell focus on dismissal. The child constrains tabbing,
-handles backdrop clicks and Escape, and sends the existing `togglePanel` request
+handles clicks outside the panes and Escape, and sends the existing `togglePanel` request
 to close. A modal or popover handles its own dismissal before the panel closes.
 
 Validate the sender origin, source window and message type. Use the known iframe
 origin for parent messages. Ignore legacy `widescreen` sizing after negotiating
 overlay mode; it is still sent for older hosts. Preserve legacy sizing when the
 capability is absent. Until `overlayReady` arrives, the new child keeps its
-existing appearance without a page-wide backdrop. Deploy the compatible parent
+existing close-control behavior. The panel adds no page-wide dimming; confirmation
+dialogs keep their own backdrops. Deploy the compatible parent
 first; see the companion patch referenced in the pull request.

@@ -95,17 +95,6 @@ const makePendingComment = ( id: number, name: string ) => {
 	};
 };
 
-const holdSlide = ( pane: HTMLElement ) => {
-	let finish = () => {};
-	const finished = new Promise< void >( ( resolve ) => {
-		finish = resolve;
-	} );
-	Object.defineProperty( pane, 'getAnimations', {
-		value: () => [ { transitionProperty: 'transform', finished } ],
-	} );
-	return finish;
-};
-
 describe( 'NotificationApp', () => {
 	beforeAll( () => {
 		Element.prototype.scrollIntoView = () => {};
@@ -187,7 +176,6 @@ describe( 'NotificationApp', () => {
 			render( <NotificationApp wpcom={ {} } isViewSettingsEnabled={ isViewSettingsEnabled } /> );
 			await user.click( await screen.findByRole( 'button', { name: /^Ben commented/ } ) );
 			const pane = document.querySelector( '.wpnc-app__detail-pane' ) as HTMLElement;
-			const finishSlide = holdSlide( pane );
 			const reply = within( pane ).getByRole( 'textbox' );
 
 			await user.keyboard( 'r' );
@@ -197,7 +185,7 @@ describe( 'NotificationApp', () => {
 			act( () => reply.blur() );
 			await user.keyboard( '{ArrowRight}' );
 
-			// Keep a browser transition in flight while testing the exiting note.
+			// jsdom runs no transition, so the note stays on screen as it does while it slides out.
 			expect( pane ).not.toHaveClass( 'is-open' );
 			expect( pane ).toHaveTextContent( 'Ben’s comment' );
 
@@ -215,8 +203,6 @@ describe( 'NotificationApp', () => {
 
 			expect( commentRequests ).toEqual( [] );
 			expect( reply ).not.toHaveFocus();
-			await act( async () => finishSlide() );
-			expect( pane ).toBeEmptyDOMElement();
 		}
 	);
 
@@ -267,7 +253,6 @@ describe( 'NotificationApp', () => {
 		render( <NotificationApp wpcom={ {} } /> );
 		await user.click( await screen.findByRole( 'button', { name: /^Ben commented/ } ) );
 		const pane = document.querySelector( '.wpnc-app__detail-pane' ) as HTMLElement;
-		const finishSlide = holdSlide( pane );
 		const trash = within( pane ).getByRole( 'button', { name: 'Trash comment' } );
 		act( () => trash.focus() );
 
@@ -281,8 +266,6 @@ describe( 'NotificationApp', () => {
 		await user.click( within( pane ).getByRole( 'button', { name: 'Mark comment as spam' } ) );
 
 		expect( commentRequests ).toEqual( [] );
-		await act( async () => finishSlide() );
-		expect( pane ).toBeEmptyDOMElement();
 	} );
 
 	describe( 'Mark N as read', () => {

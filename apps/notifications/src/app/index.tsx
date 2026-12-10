@@ -1,7 +1,7 @@
 import { __experimentalHStack as HStack } from '@wordpress/components';
 import { useConstrainedTabbing } from '@wordpress/compose';
 import clsx from 'clsx';
-import { useCallback, useEffect, useRef, useState, type MouseEvent } from 'react';
+import { useCallback, useEffect, useState, type MouseEvent, type TransitionEvent } from 'react';
 import { Provider } from 'react-redux';
 import repliesCache from '../panel/comment-replies-cache';
 import { isTyping, modifierKeyIsActive } from '../panel/helpers/input';
@@ -76,43 +76,26 @@ const NotificationContent = ( {
 	}, [] );
 
 	// Hold the last selected note id so it keeps rendering through the
-	// slide-out animation.
+	// slide-out animation, then clear it on transitionend.
 	const [ exitingNoteId, setExitingNoteId ] = useState< string | undefined >( undefined );
 	useEffect( () => {
 		if ( selectedNoteId !== undefined ) {
 			setExitingNoteId( selectedNoteId );
 		}
 	}, [ selectedNoteId ] );
-	const detailPane = useRef< HTMLDivElement >( null );
 	const displayedNoteId = selectedNoteId ?? exitingNoteId;
 
-	useEffect( () => {
-		if ( isDetailOpen || exitingNoteId === undefined ) {
+	const handleDetailPaneTransitionEnd = ( event: TransitionEvent< HTMLDivElement > ) => {
+		if ( event.target !== event.currentTarget ) {
 			return;
 		}
-
-		const slide = detailPane.current
-			?.getAnimations?.()
-			.find(
-				( animation ) =>
-					'transitionProperty' in animation && animation.transitionProperty === 'transform'
-			);
-		if ( ! slide ) {
+		if ( event.propertyName !== 'transform' ) {
+			return;
+		}
+		if ( ! isDetailOpen ) {
 			setExitingNoteId( undefined );
-			return;
 		}
-
-		let active = true;
-		const finish = () => {
-			if ( active ) {
-				setExitingNoteId( undefined );
-			}
-		};
-		slide.finished.then( finish, finish );
-		return () => {
-			active = false;
-		};
-	}, [ isDetailOpen, exitingNoteId ] );
+	};
 
 	const ignoreClick = ( event: MouseEvent< HTMLDivElement > ) => {
 		event.preventDefault();
@@ -134,7 +117,7 @@ const NotificationContent = ( {
 		>
 			<div
 				className={ clsx( 'wpnc-app__detail-pane', { 'is-open': isDetailOpen } ) }
-				ref={ detailPane }
+				onTransitionEnd={ handleDetailPaneTransitionEnd }
 				// A closed note keeps the focus while it slides out (see `inert` below), so a click
 				// on it, or Enter on one of its buttons, could still act on it.
 				onClickCapture={ isDetailOpen ? undefined : ignoreClick }
