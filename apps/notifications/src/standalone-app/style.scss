@@ -49,8 +49,12 @@ body {
 	}
 }
 
-.wpnc-overlay-backdrop {
-	position: fixed;
-	inset: 0;
-	background: rgba(0, 0, 0, 0.16);
+.notes-frame-inset .wpnc__main {
+	inset: 8px;
+}
+
+.wpnc-app[data-notes-layout="side"] {
+	max-width: none;
+	border: 0;
+	box-shadow: none;
 }

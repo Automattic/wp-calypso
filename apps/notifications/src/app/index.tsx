@@ -1,7 +1,7 @@
 import { __experimentalHStack as HStack } from '@wordpress/components';
 import { useConstrainedTabbing } from '@wordpress/compose';
 import clsx from 'clsx';
-import { useCallback, useEffect, useState, type MouseEvent, type TransitionEvent } from 'react';
+import { useCallback, useEffect, useRef, useState, type MouseEvent } from 'react';
 import { Provider } from 'react-redux';
 import repliesCache from '../panel/comment-replies-cache';
 import { isTyping, modifierKeyIsActive } from '../panel/helpers/input';
@@ -58,14 +58,19 @@ const NotificationContent = ( {
 	isDismissible,
 	constrainTabbing,
 	isMarkAllAsReadEnabled,
+	onDetailOpenChange,
+	sideBySide,
 }: {
 	isDismissible: boolean;
 	constrainTabbing: boolean;
 	isMarkAllAsReadEnabled: boolean;
+	onDetailOpenChange?: ( open: boolean ) => void;
+	sideBySide?: boolean;
 } ) => {
 	const [ filterName, setFilterName ] = useState< FilterName >( 'all' );
 	const [ selectedNoteId, setSelectedNoteId ] = useState< string | undefined >( undefined );
 	const isDetailOpen = selectedNoteId !== undefined;
+	const layout = sideBySide ? 'side' : 'navigation';
 
 	const changeFilter = useCallback( ( name: FilterName ) => {
 		setFilterName( name );
@@ -76,26 +81,49 @@ const NotificationContent = ( {
 	}, [] );
 
 	// Hold the last selected note id so it keeps rendering through the
-	// slide-out animation, then clear it on transitionend.
+	// slide-out animation.
 	const [ exitingNoteId, setExitingNoteId ] = useState< string | undefined >( undefined );
 	useEffect( () => {
 		if ( selectedNoteId !== undefined ) {
 			setExitingNoteId( selectedNoteId );
 		}
 	}, [ selectedNoteId ] );
+	const detailPane = useRef< HTMLDivElement >( null );
 	const displayedNoteId = selectedNoteId ?? exitingNoteId;
 
-	const handleDetailPaneTransitionEnd = ( event: TransitionEvent< HTMLDivElement > ) => {
-		if ( event.target !== event.currentTarget ) {
+	const detailVisible = displayedNoteId !== undefined;
+
+	useEffect( () => {
+		onDetailOpenChange?.( detailVisible );
+	}, [ detailVisible, onDetailOpenChange ] );
+
+	useEffect( () => {
+		if ( isDetailOpen || exitingNoteId === undefined ) {
 			return;
 		}
-		if ( event.propertyName !== 'transform' ) {
-			return;
-		}
-		if ( ! isDetailOpen ) {
+
+		const slide = detailPane.current
+			?.getAnimations?.()
+			.find(
+				( animation ) =>
+					'transitionProperty' in animation && animation.transitionProperty === 'transform'
+			);
+		if ( ! slide ) {
 			setExitingNoteId( undefined );
+			return;
 		}
-	};
+
+		let active = true;
+		const finish = () => {
+			if ( active ) {
+				setExitingNoteId( undefined );
+			}
+		};
+		slide.finished.then( finish, finish );
+		return () => {
+			active = false;
+		};
+	}, [ isDetailOpen, exitingNoteId ] );
 
 	const ignoreClick = ( event: MouseEvent< HTMLDivElement > ) => {
 		event.preventDefault();
@@ -109,6 +137,7 @@ const NotificationContent = ( {
 		<HStack
 			ref={ constrainTabbing ? constrainedTabbingRef : undefined }
 			className="wpnc-app"
+			data-notes-layout={ sideBySide === undefined ? undefined : layout }
 			spacing={ 0 }
 			alignment="stretch"
 			onClick={ ( event: MouseEvent< HTMLDivElement > ) =>
@@ -117,7 +146,7 @@ const NotificationContent = ( {
 		>
 			<div
 				className={ clsx( 'wpnc-app__detail-pane', { 'is-open': isDetailOpen } ) }
-				onTransitionEnd={ handleDetailPaneTransitionEnd }
+				ref={ detailPane }
 				// A closed note keeps the focus while it slides out (see `inert` below), so a click
 				// on it, or Enter on one of its buttons, could still act on it.
 				onClickCapture={ isDetailOpen ? undefined : ignoreClick }
@@ -133,6 +162,7 @@ const NotificationContent = ( {
 				<ErrorBoundary>
 					<NoteOpenContext.Provider value={ isDetailOpen }>
 						<Note
+							sideBySide={ sideBySide }
 							isDismissible={ isDismissible }
 							noteId={ displayedNoteId }
 							setSelectedNoteId={ setSelectedNoteId }
@@ -163,6 +193,8 @@ const NotificationApp = ( {
 	isMarkAsUnreadEnabled = false,
 	isMarkAllAsReadEnabled = false,
 	onOpenFullView,
+	onDetailOpenChange,
+	sideBySide,
 	tracksSurface,
 	actionHandlers = {},
 	wpcom,
@@ -175,6 +207,8 @@ const NotificationApp = ( {
 	/** Offers to mark every unread notification as read, under the tabs. */
 	isMarkAllAsReadEnabled?: boolean;
 	onOpenFullView?: ( view: FullView ) => void;
+	onDetailOpenChange?: ( open: boolean ) => void;
+	sideBySide?: boolean;
 	/** Where the host shows the panel, added to the Tracks events the panel records. */
 	tracksSurface?: TracksSurface;
 	actionHandlers?: any;
@@ -275,6 +309,8 @@ const NotificationApp = ( {
 					onOpenFullView={ onOpenFullView }
 				>
 					<NotificationContent
+						sideBySide={ sideBySide }
+						onDetailOpenChange={ onDetailOpenChange }
 						isDismissible={ isDismissible }
 						constrainTabbing={ constrainTabbing }
 						isMarkAllAsReadEnabled={ isMarkAllAsReadEnabled }

@@ -130,6 +130,20 @@ export default function MarkAllAsRead( { onFocusLost }: MarkAllAsReadProps ) {
 	// one counts.
 	const isConfirmingRef = useRef( false );
 
+	const [ expanded, setExpanded ] = useState( false );
+	useEffect( () => {
+		if ( ! isConfirming || ! document.documentElement.dataset.modalExpansion ) {
+			return;
+		}
+		const ready = () => setExpanded( true );
+		window.addEventListener( 'notesConfirmationReady', ready );
+		window.dispatchEvent( new CustomEvent( 'notesConfirmation', { detail: true } ) );
+		return () => {
+			window.removeEventListener( 'notesConfirmationReady', ready );
+			window.dispatchEvent( new CustomEvent( 'notesConfirmation', { detail: false } ) );
+		};
+	}, [ isConfirming ] );
+
 	const needsConfirm = hasMore || count > CONFIRM_ABOVE;
 
 	const markAll = async ( { fromModal = false } = {} ) => {
@@ -155,6 +169,7 @@ export default function MarkAllAsRead( { onFocusLost }: MarkAllAsReadProps ) {
 		if ( needsConfirm ) {
 			setHasError( false );
 			isConfirmingRef.current = true;
+			setExpanded( false );
 			setIsConfirming( true );
 			return;
 		}
@@ -263,7 +278,7 @@ export default function MarkAllAsRead( { onFocusLost }: MarkAllAsReadProps ) {
 			{ /* Laid out like the Dashboard's site delete modal (client/dashboard/sites/site-delete-modal);
 			   the HStack matches its ButtonStack, which this app can't import, and wraps where longer
 			   labels don't fit side by side. The modal returns the focus to the link as it closes. */ }
-			{ isConfirming && (
+			{ isConfirming && ( expanded || ! document.documentElement.dataset.modalExpansion ) && (
 				<Modal
 					title={ getQuestion() }
 					size="medium"

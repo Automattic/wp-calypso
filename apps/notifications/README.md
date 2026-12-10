@@ -64,30 +64,18 @@ const obj = {
   `num_new` will indicate the number of new notes available (possibly 0). The
   type of the latest note will also be available as a string in `latest_type`.
 
-### Full-page app overlay
+### Browsing and confirmation dialogs
 
-The new standalone app advertises `supportsFullPageOverlay: true` in its
-`iFrameReady` message. A supporting parent sizes the iframe and its wrapper to
-cover the full visible viewport, including the toolbar, then sends
-`{ type: 'notesIframeMessage', action: 'overlayReady' }`. The child shows a subtle
-backdrop and a close control after this acknowledgement. Its existing iframe
-media queries now reflect the whole viewport: details appear beside the list
-at the large breakpoint (960px), and use Back navigation below it.
+The standalone app advertises `supportsModalExpansion: true` on `iFrameReady`.
+The host sends its viewport width and height with `resize`; the app requests
+the width of its visible panes with `panelWidth`. At 960px and wider, details
+can sit beside the list. The parent page remains interactive while browsing.
+Clicking or focusing the parent leaves notifications open.
 
-The iframe stays full-page when details open or close. The parent does not send
-`resize` messages or handle `panelWidth` requests for this mode. Confirmation
-dialogs and their backdrops cover the entire iframe, so desktop dialogs are
-centered in the parent viewport rather than in a narrow panel.
-
-The parent must make the underlying page inert and lock its scrolling while the
-overlay is open, move focus into the iframe, and restore the previous inert/scroll
-state and notification-bell focus on dismissal. The child constrains tabbing,
-handles backdrop clicks and Escape, and sends the existing `togglePanel` request
-to close. A modal or popover handles its own dismissal before the panel closes.
-
-Validate the sender origin, source window and message type. Use the known iframe
-origin for parent messages. Ignore legacy `widescreen` sizing after negotiating
-overlay mode; it is still sent for older hosts. Preserve legacy sizing when the
-capability is absent. Until `overlayReady` arrives, the new child keeps its
-existing appearance without a page-wide backdrop. Deploy the compatible parent
-first; see the companion patch referenced in the pull request.
+Before displaying the bulk-read confirmation, the app sends
+`{ action: 'confirmation', open: true }`. The host expands the iframe into
+a full-page modal and acknowledges with `confirmationReady`. Dismissing the
+confirmation sends `{ action: 'confirmation', open: false }` and restores the
+browsing panel. Closing notifications uses the existing `togglePanel` message.
+Older hosts receive the existing `widescreen` signal. Deploy the companion
+parent first (269200-ghe-Automattic/wpcom).
