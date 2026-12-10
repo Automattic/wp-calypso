@@ -9,9 +9,8 @@ import ReaderFeaturedVideo from 'calypso/blocks/reader-featured-video';
 import ReaderPostOptionsMenu from 'calypso/blocks/reader-post-options-menu';
 import ReaderSuggestedFollowsDialog from 'calypso/blocks/reader-suggested-follows/dialog';
 import { SiteIcon } from 'calypso/blocks/site-icon';
-import { areEqualIgnoringWhitespaceAndCase } from 'calypso/lib/string';
 import { useSite } from 'calypso/reader/data/site';
-import { getSiteDomain } from 'calypso/reader/get-helpers';
+import { getBylineLabels } from 'calypso/reader/get-helpers';
 import { getPostUrl, getStreamUrl } from 'calypso/reader/route';
 
 const noop = () => {};
@@ -19,16 +18,11 @@ const noop = () => {};
 function AuthorAndSiteFollow( { post, site, onSiteClick, followSource, onFollowToggle } ) {
 	const siteUrl = getStreamUrl( post.feed_ID, post.site_ID );
 	const siteName = ( site && site.title ) || post.site_name;
-	const author = post.author;
-	const namesMatch =
-		!! author?.name &&
-		areEqualIgnoringWhitespaceAndCase( String( siteName ), String( author.name ) );
-	const siteDomain =
-		namesMatch && author.wpcom_login
-			? getSiteDomain( { site: { URL: post.site_URL } } )
-			: undefined;
-	const showAuthorLink = !! author?.name && ( ! namesMatch || !! siteDomain );
-	const siteLinkLabel = siteDomain || siteName;
+	const { showAuthorLink, siteLinkLabel } = getBylineLabels( {
+		author: post.author,
+		siteName,
+		siteUrl: post.site_URL,
+	} );
 
 	return (
 		<div className="reader-related-card__meta">
@@ -47,13 +41,13 @@ function AuthorAndSiteFollow( { post, site, onSiteClick, followSource, onFollowT
 				{ showAuthorLink && (
 					<span className="reader-related-card__byline-author">
 						<ReaderAuthorLink
-							author={ author }
+							author={ post.author }
 							siteUrl={ siteUrl }
 							post={ post }
 							onClick={ onSiteClick }
 							className="reader-related-card__link"
 						>
-							{ author.name }
+							{ post.author.name }
 						</ReaderAuthorLink>
 					</span>
 				) }
