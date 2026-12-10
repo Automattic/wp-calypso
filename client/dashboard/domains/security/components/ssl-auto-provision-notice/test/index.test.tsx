@@ -6,6 +6,7 @@ import { queryClient, rawUserPreferencesQuery, sslDetailsQuery } from '@automatt
 import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import nock from 'nock';
+import { useState } from 'react';
 import SslAutoProvisionNotice from '..';
 import { render } from '../../../../../test-utils';
 
@@ -27,9 +28,9 @@ const getMockedDomainData = ( customProps: Partial< Domain > = {} ): Domain =>
 		...customProps,
 	} ) as Domain;
 
-const interceptAutoProvision = () =>
+const interceptAutoProvision = ( name = domainName ) =>
 	nock( 'https://public-api.wordpress.com' ).post(
-		`/wpcom/v2/domains/ssl/${ domainName }/auto-provision`
+		`/wpcom/v2/domains/ssl/${ name }/auto-provision`
 	);
 
 const interceptSslDetails = ( details: object = {} ) =>
@@ -53,6 +54,20 @@ const interceptPreferences = ( preferences: object = {} ) =>
 // The mutations write to the shared api-queries query client, so the tests render against it.
 const renderNotice = ( domain: Domain ) =>
 	render( <SslAutoProvisionNotice domain={ domain } />, { queryClient } );
+
+const otherDomainName = 'example.org';
+
+// Mirrors DomainOverview, which keys the notice by domain because the route can stay mounted
+// while the customer moves to another domain.
+function DomainSwitcher() {
+	const [ name, setName ] = useState( domainName );
+	return (
+		<>
+			<button onClick={ () => setName( otherDomainName ) }>Switch domain</button>
+			<SslAutoProvisionNotice key={ name } domain={ getMockedDomainData( { domain: name } ) } />
+		</>
+	);
+}
 
 describe( '<SslAutoProvisionNotice>', () => {
 	beforeEach( () => {
@@ -82,6 +97,32 @@ describe( '<SslAutoProvisionNotice>', () => {
 			);
 		}
 	);
+
+	test( 'requests a retry for each domain the customer moves between', async () => {
+		const user = userEvent.setup();
+		const firstScope = interceptAutoProvision().reply( 200, { status: 'throttled' } );
+		const secondScope = interceptAutoProvision( otherDomainName ).reply( 200, {
+			status: 'throttled',
+		} );
+
+		render( <DomainSwitcher />, { queryClient } );
+
+		await waitFor( () => {
+			expect( firstScope.isDone() ).toBe( true );
+		} );
+		await waitFor( () => {
+			expect( screen.queryByText( RETRY_TEXT ) ).not.toBeInTheDocument();
+		} );
+
+		await user.click( screen.getByRole( 'button', { name: 'Switch domain' } ) );
+
+		await waitFor( () => {
+			expect( secondScope.isDone() ).toBe( true );
+		} );
+		await waitFor( () => {
+			expect( screen.queryByText( RETRY_TEXT ) ).not.toBeInTheDocument();
+		} );
+	} );
 
 	test( 'sends no retry for an active certificate', async () => {
 		const scope = interceptAutoProvision().reply( 200, { status: 'not_needed' } );
