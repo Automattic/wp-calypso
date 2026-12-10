@@ -2,12 +2,13 @@
  * @vitest-environment jsdom
  */
 
-import { act, renderHook } from '@testing-library/react';
+import { act, render, renderHook, screen } from '@testing-library/react';
 import { type Mock, vi } from 'vitest';
 import { logBuildWowEvent, requestBuildWowSite } from 'calypso/landing/stepper/utils/build-wow';
 import { pollForBuildWowStatus } from '../build-status-poller';
 import { getBuildWowApiOverride } from '../poller';
 import { useSiteGeneration } from '../use-site-generation';
+import { SiteGenerationView } from '../view';
 
 vi.mock( '../build-status-poller', async () => ( {
 	...( await vi.importActual< typeof import( '../build-status-poller' ) >(
@@ -295,7 +296,7 @@ describe( 'useSiteGeneration', () => {
 			expect( window.location.assign ).not.toHaveBeenCalled();
 			expect( result.current.status ).toBe( 'working' );
 			expect( result.current.isComplete ).toBe( true );
-			expect( result.current.isLocalPreview ).toBe( true );
+			expect( result.current.isOpeningEditor ).toBe( false );
 			expect( result.current.failureReason ).toBeUndefined();
 		} finally {
 			Object.defineProperty( window, 'location', {
@@ -328,7 +329,7 @@ describe( 'useSiteGeneration', () => {
 
 			expect( result.current.status ).toBe( 'working' );
 			expect( result.current.isComplete ).toBe( true );
-			expect( result.current.isLocalPreview ).toBe( true );
+			expect( result.current.isOpeningEditor ).toBe( false );
 			expect( result.current.failureReason ).toBeUndefined();
 		} finally {
 			vi.useRealTimers();
@@ -985,7 +986,7 @@ describe( 'useSiteGeneration', () => {
 			expect( window.location.assign ).not.toHaveBeenCalled();
 			expect( result.current.status ).toBe( 'working' );
 			expect( result.current.isComplete ).toBe( true );
-			expect( result.current.isLocalPreview ).toBe( true );
+			expect( result.current.isOpeningEditor ).toBe( false );
 			expect( result.current.failureReason ).toBeUndefined();
 		} finally {
 			Object.defineProperty( window, 'location', {
@@ -1106,43 +1107,54 @@ describe( 'useSiteGeneration', () => {
 		}
 	} );
 
+	const shareUrl = 'https://example.wordpress.com/?share=abc123';
+	const editorUrl = 'https://custom-domain.com/wp-admin/site-editor.php';
+	const editorDestination = editorUrl + '?source=sites-dashboard';
+	const editorMessage = 'Your site is ready. Opening your editor…';
+
 	it.each( [
-		[ true, 'https://example.wordpress.com/?share=abc123' ],
-		[ false, 'https://custom-domain.com/wp-admin/site-editor.php?source=sites-dashboard' ],
-	] )( 'uses preview_url only on a preview build (isPreview=%s)', ( isPreview, expectedUrl ) => {
-		Object.defineProperty( window, 'location', {
-			value: { ...originalLocation, assign: vi.fn() },
-			configurable: true,
-		} );
-
-		try {
-			renderHook( () =>
-				useSiteGeneration( {
-					siteIdentifier: '4242',
-					source: 'sites-dashboard',
-					isPreview,
-					steps: STEPS,
-				} )
-			);
-
-			const { onReady } = statusPollMock.mock.calls[ 0 ][ 0 ];
-			act( () => {
-				onReady( {
-					build_status: 'live',
-					preview_url: 'https://example.wordpress.com/?share=abc123',
-					site_editor_url: 'https://custom-domain.com/wp-admin/site-editor.php',
-				} );
-			} );
-
-			expect( window.location.assign ).toHaveBeenCalledTimes( 1 );
-			expect( window.location.assign ).toHaveBeenCalledWith( expectedUrl );
-		} finally {
+		[ true, shareUrl, shareUrl, 'Your site is ready.' ],
+		[ false, shareUrl, editorDestination, editorMessage ],
+		[ true, undefined, editorDestination, editorMessage ],
+	] as const )(
+		'shows the completion message for the selected destination (preview=%s, share=%s)',
+		( isPreview, previewUrl, expectedUrl, message ) => {
 			Object.defineProperty( window, 'location', {
-				value: originalLocation,
+				value: { ...originalLocation, assign: vi.fn() },
 				configurable: true,
 			} );
+
+			try {
+				const { result } = renderHook( () =>
+					useSiteGeneration( {
+						siteIdentifier: '4242',
+						source: 'sites-dashboard',
+						isPreview,
+						steps: STEPS,
+					} )
+				);
+
+				const { onReady } = statusPollMock.mock.calls[ 0 ][ 0 ];
+				act( () => {
+					onReady( {
+						build_status: 'live',
+						preview_url: previewUrl,
+						site_editor_url: editorUrl,
+					} );
+				} );
+
+				render( <SiteGenerationView state={ result.current } onReload={ vi.fn() } /> );
+				expect( screen.getByText( message ) ).toBeVisible();
+				expect( window.location.assign ).toHaveBeenCalledTimes( 1 );
+				expect( window.location.assign ).toHaveBeenCalledWith( expectedUrl );
+			} finally {
+				Object.defineProperty( window, 'location', {
+					value: originalLocation,
+					configurable: true,
+				} );
+			}
 		}
-	} );
+	);
 
 	it( 'goes to the preview page over the editor when both are valid', () => {
 		Object.defineProperty( window, 'location', {

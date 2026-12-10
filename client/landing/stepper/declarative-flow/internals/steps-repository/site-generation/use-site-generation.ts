@@ -31,7 +31,7 @@ export type SiteGenerationState = {
 	status: 'working' | 'failed';
 	hostState?: string;
 	isComplete?: boolean;
-	isLocalPreview?: boolean;
+	isOpeningEditor?: boolean;
 	failureReason?: SiteGenerationFailureReason;
 	failureLabel?: string;
 	failureDetail?: string;
@@ -144,8 +144,7 @@ export function useSiteGeneration( {
 	const completionDelayRef = useRef( completionDelayMs );
 	completionDelayRef.current = completionDelayMs;
 	const [ hostState, setHostState ] = useState< string >();
-	const [ isComplete, setIsComplete ] = useState( false );
-	const [ isLocalPreview, setIsLocalPreview ] = useState( false );
+	const [ completionTarget, setCompletionTarget ] = useState< 'editor' | 'preview' | null >( null );
 	const hasRequiredParameters = Boolean( siteIdentifier );
 	const generationTimeoutMs = graph === 'dsl' ? DSL_GENERATION_TIMEOUT_MS : GENERATION_TIMEOUT_MS;
 
@@ -154,8 +153,7 @@ export function useSiteGeneration( {
 			return;
 		}
 
-		setIsComplete( false );
-		setIsLocalPreview( false );
+		setCompletionTarget( null );
 		setHostState( undefined );
 		let redirectTimer: ReturnType< typeof setTimeout > | undefined;
 		let ready = false;
@@ -174,17 +172,16 @@ export function useSiteGeneration( {
 				window.clearTimeout( generationTimeout );
 				clearStoredStepTimer( siteIdentifier );
 				const isLocalBuild = Boolean( getBuildWowApiOverride() );
+				const previewUrl = isPreview ? getPreviewUrlFromStatus( response.preview_url ) : null;
 				const destination = isLocalBuild
 					? null
-					: ( ( isPreview ? getPreviewUrlFromStatus( response.preview_url ) : null ) ??
-						getEditorUrlFromStatus( response.site_editor_url, source ) );
+					: ( previewUrl ?? getEditorUrlFromStatus( response.site_editor_url, source ) );
 				if ( ! isLocalBuild && ! destination ) {
 					setFailure( { reason: 'editor-unavailable' } );
 					return;
 				}
 				setHostState( 'ready' );
-				setIsLocalPreview( isLocalBuild );
-				setIsComplete( true );
+				setCompletionTarget( isLocalBuild || previewUrl ? 'preview' : 'editor' );
 				if ( lastStreamInfo ) {
 					const finalStreamInfo = lastStreamInfo;
 					setStreamInfo( ( previous ) =>
@@ -292,8 +289,7 @@ export function useSiteGeneration( {
 			clearStoredStepTimer( siteIdentifier );
 			setStreamInfo( null );
 			setHostState( undefined );
-			setIsComplete( false );
-			setIsLocalPreview( false );
+			setCompletionTarget( null );
 			setFallbackStartedAt( Date.now() );
 			setServerSteps( null );
 			setFailure( null );
@@ -325,8 +321,8 @@ export function useSiteGeneration( {
 	return {
 		status: failureReason ? 'failed' : 'working',
 		hostState,
-		isComplete: ! failureReason && isComplete,
-		isLocalPreview,
+		isComplete: ! failureReason && completionTarget !== null,
+		isOpeningEditor: completionTarget === 'editor',
 		failureReason,
 		failureLabel: failedUi?.label,
 		failureDetail: failedUi?.detail,
