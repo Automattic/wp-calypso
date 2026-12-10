@@ -9,6 +9,9 @@ const args = yargs
 	.default( 'dest', 'build' )
 	.boolean( 'debug' ).argv;
 
+// Node never loads type declarations or docs, and refuses to run TypeScript from `node_modules/`.
+const UNUSED_FILE = /\.([cm]?tsx?|md|markdown)$/i;
+
 function debug( message ) {
 	args.debug && console.log( message );
 }
@@ -132,8 +135,13 @@ function shipDependencies( pkgList ) {
 			recursive: true,
 			verbatimSymlinks: true,
 			// Leave dotfiles such as .npmignore behind, but keep dot-named folders like .bin.
-			filter: ( src ) =>
-				! path.basename( src ).startsWith( '.' ) || fs.lstatSync( src ).isDirectory(),
+			filter: ( src ) => {
+				const name = path.basename( src );
+				return (
+					( ! name.startsWith( '.' ) && ! UNUSED_FILE.test( name ) ) ||
+					fs.lstatSync( src ).isDirectory()
+				);
+			},
 		} );
 	}
 }
