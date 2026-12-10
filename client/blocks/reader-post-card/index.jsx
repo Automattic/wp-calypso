@@ -255,7 +255,6 @@ class ReaderPostCard extends Component {
 				className={ classes }
 				onClick={ onClick }
 				onAuxClick={ this.recordTitleClickout }
-				onContextMenu={ this.recordTitleClickout }
 				tagName="article"
 			>
 				{ ! compact && postByline }

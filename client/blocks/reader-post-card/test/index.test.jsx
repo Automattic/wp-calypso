@@ -46,8 +46,8 @@ describe( 'ReaderPostCard clickouts', () => {
 		analyticsEvents.off( 'record-event', recordPermalinkClick );
 	} );
 
-	// Middle-clicks reach React as `auxclick`, and a right-click fires `contextmenu`
-	// followed by a right-button `auxclick`: each must record exactly one clickout.
+	// Middle-clicks reach React as `auxclick`. A right-click fires `contextmenu` and a
+	// right-button `auxclick`, but opening the menu doesn't follow the link.
 	it.each( [
 		[
 			'a ctrl-click',
@@ -56,19 +56,15 @@ describe( 'ReaderPostCard clickouts', () => {
 				await user.pointer( { keys: '[MouseLeft]', target } );
 				await user.keyboard( '{/Control}' );
 			},
-			'click',
+			[ { source: 'card_title_with_modifier', click_type: 'click' } ],
 		],
 		[
 			'a middle-click',
 			( user, target ) => user.pointer( { keys: '[MouseMiddle]', target } ),
-			'middle_click',
+			[ { source: 'card_title_with_modifier', click_type: 'middle_click' } ],
 		],
-		[
-			'a right-click',
-			( user, target ) => user.pointer( { keys: '[MouseRight]', target } ),
-			'context_menu',
-		],
-	] )( 'records %s on the title as one clickout', async ( _, press, clickType ) => {
+		[ 'a right-click', ( user, target ) => user.pointer( { keys: '[MouseRight]', target } ), [] ],
+	] )( 'records the clickouts from %s on the title', async ( _, press, expected ) => {
 		const user = userEvent.setup();
 		renderWithProvider( <ReaderPostCard post={ post } onClick={ () => {} } />, {
 			reducers: { preferences, route },
@@ -77,8 +73,6 @@ describe( 'ReaderPostCard clickouts', () => {
 
 		await press( user, screen.getByRole( 'link', { name: post.title } ) );
 
-		expect( permalinkClicks ).toStrictEqual( [
-			{ source: 'card_title_with_modifier', click_type: clickType },
-		] );
+		expect( permalinkClicks ).toStrictEqual( expected );
 	} );
 } );
