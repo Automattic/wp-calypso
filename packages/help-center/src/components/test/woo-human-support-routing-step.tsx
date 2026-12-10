@@ -711,7 +711,8 @@ describe( 'WooHumanSupportRoutingStep', () => {
 				{
 					event_source: 'help-center',
 					event_external_id: '7873852',
-					metadata: { type: 'woo_ticket', vendor_name: null },
+					// wpcom returns the JSON string the event was added with.
+					metadata: '{"type":"woo_ticket","vendor_name":null}',
 				},
 			] );
 			// The bot's unknown charge goes to a ticket without asking anything.

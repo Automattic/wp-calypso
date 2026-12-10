@@ -10,16 +10,21 @@ type WooTicketEventMetadata = { type: typeof EVENT_TYPE; vendor_name: string | n
 
 export type WooSentTicket = { vendorName: string | null };
 
-function getSentTicket( interaction: SupportInteraction | undefined ): WooSentTicket | null {
-	const event = interaction?.events.find(
-		( { event_source, metadata } ) =>
-			event_source === EVENT_SOURCE &&
-			( metadata as Partial< WooTicketEventMetadata > | undefined )?.type === EVENT_TYPE
-	);
+function parseMetadata( metadata: string | null | undefined ): Partial< WooTicketEventMetadata > {
+	try {
+		return JSON.parse( metadata ?? '' ) ?? {};
+	} catch {
+		return {};
+	}
+}
 
-	return event
-		? { vendorName: ( event.metadata as WooTicketEventMetadata ).vendor_name ?? null }
-		: null;
+function getSentTicket( interaction: SupportInteraction | undefined ): WooSentTicket | null {
+	const metadata = interaction?.events
+		.filter( ( { event_source } ) => event_source === EVENT_SOURCE )
+		.map( ( event ) => parseMetadata( event.metadata ) )
+		.find( ( { type } ) => type === EVENT_TYPE );
+
+	return metadata ? { vendorName: metadata.vendor_name ?? null } : null;
 }
 
 /**
