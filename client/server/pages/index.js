@@ -1541,9 +1541,17 @@ export default function pages() {
 		);
 	} );
 
+	// `/help` only shows the Help Center in its own window when asked to; otherwise it falls
+	// through to the legacy redirect below.
+	const helpSectionDefinition = sections.find( ( s ) => s.name === 'help' );
+	if ( helpSectionDefinition && isSectionEnabled( helpSectionDefinition ) ) {
+		handleSectionPath( helpSectionDefinition, '/help', undefined, ( req ) => 'popup' in req.query );
+	}
+
 	sections
 		.filter( ( section ) => ! section.envId || section.envId.indexOf( config( 'env_id' ) ) > -1 )
 		.filter( isSectionEnabled )
+		.filter( ( section ) => section !== helpSectionDefinition )
 		.forEach( ( section ) => {
 			section.paths.forEach( ( sectionPath ) => handleSectionPath( section, sectionPath ) );
 

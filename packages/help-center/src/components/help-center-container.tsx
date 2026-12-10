@@ -11,7 +11,7 @@ import {
 	useFocusReturn,
 	useMergeRefs,
 } from '@wordpress/compose';
-import { useSelect } from '@wordpress/data';
+import { useDispatch, useSelect } from '@wordpress/data';
 import clsx from 'clsx';
 import { useRef, useEffect, useCallback, FC, useState, type RefObject } from 'react';
 import Draggable, { DraggableProps } from 'react-draggable';
@@ -55,21 +55,39 @@ const OptionalDraggable: FC< OptionalDraggableProps > = ( { draggable, ...props 
 	);
 };
 
-const HelpCenterContainer: React.FC< Container > = ( { handleClose, hidden, currentRoute } ) => {
-	const { show, isMinimized } = useSelect( ( select ) => {
+const HelpCenterContainer: React.FC< Container > = ( {
+	handleClose,
+	hidden,
+	currentRoute,
+	fullScreen = false,
+} ) => {
+	const { isShown, isMinimizedInStore } = useSelect( ( select ) => {
 		const store = select( HELP_CENTER_STORE ) as HelpCenterSelect;
 		return {
-			show: store.isHelpCenterShown(),
-			isMinimized: store.getIsMinimized(),
+			isShown: store.isHelpCenterShown(),
+			isMinimizedInStore: store.getIsMinimized(),
 		};
 	}, [] );
+	const { setIsMinimized } = useDispatch( HELP_CENTER_STORE );
+	// A full-screen Help Center is all the page shows, so it is always open and never minimized.
+	const show = isShown || fullScreen;
+	const isMinimized = isMinimizedInStore && ! fullScreen;
+
+	useEffect( () => {
+		// The saved state of another page can arrive minimized; children read it from the store.
+		if ( fullScreen && isMinimizedInStore ) {
+			setIsMinimized( false );
+		}
+	}, [ fullScreen, isMinimizedInStore, setIsMinimized ] );
 	const { sectionName } = useHelpCenterContext();
 	const recordTracksEvent = useHelpCenterTracksEvent();
 	const nodeRef = useRef< HTMLDivElement >( null );
-	const isMobile = useMobileBreakpoint();
+	// The full-screen layout is the mobile sheet at any width.
+	const isMobile = useMobileBreakpoint() || fullScreen;
 	const [ node, setNode ] = useState< HTMLElement | null >( null );
 	const classNames = clsx( 'help-center__container', isMobile ? 'is-mobile' : 'is-desktop', {
 		'is-minimized': isMinimized,
+		'is-full-screen': fullScreen,
 	} );
 
 	useActionHooks();
@@ -103,7 +121,8 @@ const HelpCenterContainer: React.FC< Container > = ( { handleClose, hidden, curr
 
 	const shouldCloseOnEscapeRef = useRef( false );
 
-	shouldCloseOnEscapeRef.current = !! show && ! hidden && ! isMinimized;
+	// Escape would close the whole window when the Help Center is all it shows.
+	shouldCloseOnEscapeRef.current = !! show && ! hidden && ! isMinimized && ! fullScreen;
 
 	useEffect( () => {
 		const handleKeydown = ( e: KeyboardEvent ) => {
@@ -141,7 +160,7 @@ const HelpCenterContainer: React.FC< Container > = ( { handleClose, hidden, curr
 					aria-labelledby="header-text"
 					tabIndex={ -1 }
 				>
-					<HelpCenterHeader onDismiss={ onDismiss } />
+					<HelpCenterHeader onDismiss={ onDismiss } canMinimize={ ! fullScreen } />
 					{ ! isMinimized && <ZendeskStagingNotice /> }
 					<HelpCenterContent currentRoute={ currentRoute } />
 					{ ! isMinimized && <HelpCenterFooter /> }

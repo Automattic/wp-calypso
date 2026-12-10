@@ -1,10 +1,20 @@
 import { addQueryArgs } from '@wordpress/url';
 import { PLANS_PRESALES_LAUNCHER_CONTEXT } from './constants';
+import { getHelpCenterPopup } from './popup';
 import { HelpCenterThunkProps } from './types';
 import { getPersistedPreference } from './utils';
 
 export function isHelpCenterShown() {
 	return async ( { dispatch, select }: HelpCenterThunkProps ) => {
+		// Nothing to restore in place when the Help Center opens in its own window.
+		if ( getHelpCenterPopup() ) {
+			dispatch( {
+				type: 'HELP_CENTER_SET_SHOW',
+				show: false,
+			} as const );
+			return;
+		}
+
 		if ( select.hasLoggedOutOdieChat() ) {
 			// Presales reopens the saved conversation; other surfaces land on home.
 			const options = select.getHelpCenterOptions();

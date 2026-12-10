@@ -173,6 +173,14 @@ a[href^='https://smooch.io/live-web-chat'] {
 	}
 
 	/**
+	 * Full screen: the mobile sheet at any width, as the only content of its window.
+	 */
+	&.is-full-screen {
+		border-radius: 0;
+		box-shadow: none;
+	}
+
+	/**
 	* Animations
 	*/
 	@keyframes fadeIn {

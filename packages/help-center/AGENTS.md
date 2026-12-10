@@ -99,6 +99,14 @@ This "always include both" rule exists because nearly everything in `packages/he
 - **Data fetching**: Use TanStack Query hooks in `src/data/`. Follow existing patterns. See the API Endpoints section below for full details.
 - **Styling**: SCSS. Global styles in `src/styles.scss`.
 
+## Its own window
+
+The Help Center can open in a small separate WordPress.com window instead of in place.
+
+- **The page**: `wordpress.com/help?popup` (`client/help/`, section `help`) shows only the Help Center, with `fullScreen` set: it fills the window, has no minimize control, and its close button closes the window. It takes a `siteId` hint and a `link` to a WordPress.com support doc. Without `popup`, `/help` is still the legacy redirect.
+- **Opening it**: when the host page sets `window.helpCenterPopup` (`{ url, features }`), `setShowHelpCenter( true )` and `setShowSupportDoc()` open that window and leave the panel closed (`packages/data-stores/src/help-center/popup.ts`), so every entry point that goes through the store follows.
+- **Who sets it**: wp-admin, from `jetpack-help-center` behind its `help-center-popup` feature flag, and Calypso, behind the `help-center/popup` config flag (`client/layout/help-center-loader.tsx`).
+
 ## API Endpoints
 
 ### Dual-endpoint pattern

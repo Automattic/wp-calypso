@@ -63,6 +63,7 @@
 		"google-my-business": true,
 		"help": true,
 		"help-center/logged-out-fab": true,
+		"help-center/popup": false,
 		"help/gpt-response": true,
 		"hosting-server-settings-enhancements": true,
 		"hosting/edge-rules": true,

@@ -28,6 +28,7 @@ import '../styles.scss';
 const HelpCenter: React.FC< Container > = ( {
 	handleClose,
 	hidden,
+	fullScreen,
 	currentRoute = window.location.pathname + window.location.search + window.location.hash,
 } ) => {
 	const [ container, setContainer ] = useState< HTMLDivElement >();
@@ -83,6 +84,7 @@ const HelpCenter: React.FC< Container > = ( {
 				handleClose={ handleClose }
 				hidden={ hidden }
 				currentRoute={ currentRoute }
+				fullScreen={ fullScreen }
 			/>
 			{ canConnectToZendesk && (
 				<HelpCenterSmooch
@@ -99,17 +101,27 @@ export default function ContextualizedHelpCenter( {
 	hidden,
 	currentRoute,
 	handleClose,
+	fullScreen,
 	...props
 }: Container &
 	Partial< HelpCenterRequiredInformation > &
 	Pick< HelpCenterRequiredInformation, 'currentUser' | 'sectionName' > ) {
+	const productAppId = props.product && props.product !== 'wpcom' ? props.product : undefined;
+	// Its own window keeps its own open state, so it can't reopen the panel on other pages.
 	HelpCenterStore.setHelpCenterAppId(
-		props.product && props.product !== 'wpcom' ? props.product : undefined
+		fullScreen
+			? [ productAppId, HelpCenterStore.HELP_CENTER_WINDOW_APP_ID ].filter( Boolean ).join( '_' )
+			: productAppId
 	);
 
 	return (
 		<HelpCenterRequiredContextProvider value={ props }>
-			<HelpCenter hidden={ hidden } currentRoute={ currentRoute } handleClose={ handleClose } />
+			<HelpCenter
+				hidden={ hidden }
+				currentRoute={ currentRoute }
+				handleClose={ handleClose }
+				fullScreen={ fullScreen }
+			/>
 		</HelpCenterRequiredContextProvider>
 	);
 }

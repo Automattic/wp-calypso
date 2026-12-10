@@ -14,16 +14,26 @@ function HelpCenterContent() {
 	const canvasMode = useCanvasMode();
 
 	const sidebarActionsContainer = document.querySelector( '.edit-site-site-hub__actions' );
+	// Set by the host page when the Help Center opens in its own window.
+	const popup = window.helpCenterPopup;
 
 	const content = (
 		<>
 			<Button
 				className="help-center"
-				href="https://wordpress.com/help"
+				href={ popup?.url ?? 'https://wordpress.com/help' }
 				icon={ <HelpIcon /> }
 				label="Help"
 				size={ ! canvasMode || canvasMode === 'edit' ? 'compact' : undefined }
 				target="_blank"
+				onClick={
+					popup
+						? ( event ) => {
+								event.preventDefault();
+								window.open( popup.url, '_blank', popup.features );
+							}
+						: undefined
+				}
 			/>
 		</>
 	);

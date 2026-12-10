@@ -9,12 +9,17 @@ export interface Container {
 	isLoading?: boolean;
 	hidden?: boolean;
 	currentRoute?: string;
+	/**
+	 * Fill the whole window and offer no way to minimize, for a page that shows nothing else.
+	 */
+	fullScreen?: boolean;
 }
 export interface Header {
 	isMinimized?: boolean;
 	onMinimize?: () => void;
 	onMaximize?: () => void;
 	onDismiss: () => void;
+	canMinimize?: boolean;
 }
 
 export interface SitePicker {

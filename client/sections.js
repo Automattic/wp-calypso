@@ -645,6 +645,13 @@ const sections = [
 		trackLoadPerformance: true,
 		meta: [ { name: 'robots', content: 'noindex' } ],
 	},
+	// `/help?popup`: the Help Center on its own, for a small separate window.
+	{
+		name: 'help',
+		paths: [ '/help' ],
+		module: 'calypso/help',
+		meta: [ { name: 'robots', content: 'noindex' } ],
+	},
 	{
 		name: 'preview',
 		paths: [ '/view' ],
