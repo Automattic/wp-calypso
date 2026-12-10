@@ -6,7 +6,6 @@ import { setLocale } from 'i18n-calypso';
 import { useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import NotificationApp, { refreshNotes } from '../app';
-import { ModalHostContext } from '../app/modal';
 import { openFullViewInNewTab } from '../app/open-full-view';
 import { store } from '../panel/state';
 import { SET_IS_SHOWING } from '../panel/state/action-types';
@@ -19,6 +18,10 @@ import useIframeClipping from './use-iframe-clipping';
 import './style.scss';
 
 const debug = debugFactory( 'notifications:standalone-app' );
+
+if ( location.pathname.endsWith( '/rtl.html' ) ) {
+	document.documentElement.dir = 'rtl';
+}
 
 const localePattern = /[&?]locale=([\w_-]+)/;
 const match = localePattern.exec( document.location.search );
@@ -111,9 +114,7 @@ const NotesWrapper = ( { wpcom, featuresPromise } ) => {
 	const [ isShowing, setIsShowing ] = useState( false );
 	const [ isVisible, setIsVisible ] = useState( document.visibilityState === 'visible' );
 	const [ features, setFeatures ] = useState( hostFeatures ?? {} );
-	const [ isFullPageOverlay, setIsFullPageOverlay ] = useState( false );
-	const [ isClipping, setIsClipping ] = useState( false );
-	const modalHost = useIframeClipping( isClipping, isShowing );
+	useIframeClipping( isShowing );
 	const isMobileViewport = useViewportMatch( 'small', '<' );
 
 	useEffect( () => {
@@ -190,15 +191,6 @@ const NotesWrapper = ( { wpcom, featuresPromise } ) => {
 
 	useEffect( () => {
 		const handleMessages = ( { action, hidden, showing } ) => {
-			if ( action === 'clipReady' ) {
-				setIsClipping( true );
-				setIsFullPageOverlay( true );
-			}
-
-			if ( action === 'overlayReady' ) {
-				setIsFullPageOverlay( true );
-			}
-
 			debug( 'message received', { action, hidden, showing } );
 
 			if ( 'togglePanel' === action ) {
@@ -229,11 +221,7 @@ const NotesWrapper = ( { wpcom, featuresPromise } ) => {
 		window.addEventListener( 'message', onMessage );
 
 		// Let the host know the iframe has booted and is ready to be toggled.
-		sendMessage( {
-			action: 'iFrameReady',
-			supportsFullPageOverlay: true,
-			supportsIframeClipping: true,
-		} );
+		sendMessage( { action: 'iFrameReady' } );
 
 		sendMessage( { action: 'widescreen', widescreen: true } );
 
@@ -248,17 +236,15 @@ const NotesWrapper = ( { wpcom, featuresPromise } ) => {
 	}
 
 	return (
-		<ModalHostContext.Provider value={ modalHost }>
-			<NotificationApp
-				actionHandlers={ ACTION_HANDLERS }
-				locale={ locale }
-				wpcom={ wpcom }
-				isDismissible={ isFullPageOverlay || isMobileViewport }
-				constrainTabbing={ ! isClipping }
-				features={ features }
-				onOpenFullView={ openFullViewInNewTab }
-			/>
-		</ModalHostContext.Provider>
+		<NotificationApp
+			actionHandlers={ ACTION_HANDLERS }
+			locale={ locale }
+			wpcom={ wpcom }
+			isDismissible
+			constrainTabbing={ isMobileViewport }
+			features={ features }
+			onOpenFullView={ openFullViewInNewTab }
+		/>
 	);
 };
 

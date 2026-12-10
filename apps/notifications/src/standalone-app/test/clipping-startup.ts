@@ -15,7 +15,7 @@ test( 'reports asynchronously mounted content even when animation frames are thr
 		right: 900,
 		bottom: 700,
 	} as DOMRect );
-	const { unmount } = renderHook( () => useIframeClipping( true, true ) );
+	const { unmount } = renderHook( () => useIframeClipping( true ) );
 	try {
 		act( () => {
 			const app = document.createElement( 'div' );

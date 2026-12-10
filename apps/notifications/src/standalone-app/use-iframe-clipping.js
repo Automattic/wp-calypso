@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { receiveMessage, sendMessage } from '../standalone/messaging';
+import { useEffect } from 'react';
+import { sendMessage } from '../standalone/messaging';
 
 const PANES = '.wpnc-app__list-pane, .wpnc-app__detail-pane';
 const POPOVERS =
@@ -7,6 +7,9 @@ const POPOVERS =
 const PADDING = 8;
 
 export function getPanelInsets() {
+	if ( document.querySelector( '.components-modal__screen-overlay' ) ) {
+		return { top: 0, right: 0, bottom: 0, left: 0 };
+	}
 	const app = document.querySelector( '.wpnc-app' );
 	if ( ! app ) {
 		return null;
@@ -54,43 +57,9 @@ export function getPanelInsets() {
 	};
 }
 
-export default function useIframeClipping( enabled, showing ) {
-	const [ isReady, setIsReady ] = useState( false );
-	const requestId = useRef( 0 );
-	const modalOpen = useRef( false );
-	const scheduleInsets = useRef( () => {} );
-
-	const open = useCallback( () => {
-		modalOpen.current = true;
-		setIsReady( false );
-		sendMessage( { action: 'clipModal', open: true, requestId: ++requestId.current } );
-	}, [] );
-	const close = useCallback( () => {
-		modalOpen.current = false;
-		setIsReady( false );
-		sendMessage( { action: 'clipModal', open: false, requestId: requestId.current } );
-		scheduleInsets.current();
-	}, [] );
-
+export default function useIframeClipping( showing ) {
 	useEffect( () => {
-		if ( ! enabled ) {
-			return;
-		}
-		const onMessage = receiveMessage( ( message ) => {
-			if (
-				message.action === 'clipModalReady' &&
-				message.requestId === requestId.current &&
-				modalOpen.current
-			) {
-				setIsReady( true );
-			}
-		} );
-		window.addEventListener( 'message', onMessage );
-		return () => window.removeEventListener( 'message', onMessage );
-	}, [ enabled ] );
-
-	useEffect( () => {
-		if ( ! enabled || ! showing ) {
+		if ( ! showing ) {
 			return;
 		}
 		let frame = 0;
@@ -116,29 +85,14 @@ export default function useIframeClipping( enabled, showing ) {
 				frame = requestAnimationFrame( measure );
 			}
 		};
-		scheduleInsets.current = schedule;
 		const resize = new ResizeObserver( schedule );
-		const observed = new Set();
 		const refresh = () => {
-			const elements = new Set( document.querySelectorAll( `${ PANES }, ${ POPOVERS }` ) );
-			observed.forEach( ( element ) => {
-				if ( ! elements.has( element ) ) {
-					resize.unobserve( element );
-					observed.delete( element );
-				}
-			} );
-			elements.forEach( ( element ) => {
-				if ( ! observed.has( element ) ) {
-					resize.observe( element );
-					observed.add( element );
-				}
-			} );
-			if ( lastInsets ) {
-				schedule();
-			} else {
-				cancelAnimationFrame( frame );
-				measure();
-			}
+			resize.disconnect();
+			document
+				.querySelectorAll( `${ PANES }, ${ POPOVERS }` )
+				.forEach( ( el ) => resize.observe( el ) );
+			cancelAnimationFrame( frame );
+			measure();
 		};
 		const mutations = new MutationObserver( refresh );
 		mutations.observe( document.body, {
@@ -147,29 +101,15 @@ export default function useIframeClipping( enabled, showing ) {
 			attributes: true,
 			attributeFilter: [ 'class', 'style', 'hidden' ],
 		} );
-		const measureViewport = () => {
-			cancelAnimationFrame( frame );
-			measure();
-		};
-		window.addEventListener( 'resize', measureViewport );
-		document.addEventListener( 'transitionrun', schedule, true );
+		window.addEventListener( 'resize', schedule );
 		document.addEventListener( 'scroll', schedule, true );
 		refresh();
-		// A fully clipped iframe may have animation frames throttled until its first bounds arrive.
-		measureViewport();
 		return () => {
 			cancelAnimationFrame( frame );
 			resize.disconnect();
 			mutations.disconnect();
-			window.removeEventListener( 'resize', measureViewport );
-			document.removeEventListener( 'transitionrun', schedule, true );
+			window.removeEventListener( 'resize', schedule );
 			document.removeEventListener( 'scroll', schedule, true );
-			scheduleInsets.current = () => {};
 		};
-	}, [ enabled, showing ] );
-
-	return useMemo(
-		() => ( enabled ? { isReady, open, close } : null ),
-		[ enabled, isReady, open, close ]
-	);
+	}, [ showing ] );
 }
