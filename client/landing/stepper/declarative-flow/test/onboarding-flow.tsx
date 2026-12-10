@@ -15,6 +15,7 @@ import { renderWithProvider } from 'calypso/test-helpers/testing-library';
 import { ONBOARD_STORE } from '../../stores';
 import onboarding from '../flows/onboarding/onboarding';
 import { STEPS } from '../internals/steps';
+import { hasTransferIntent } from '../internals/steps-repository/post-checkout/transfer-intent';
 import { ProcessingResult } from '../internals/steps-repository/processing-step/constants';
 import { renderFlow } from './helpers';
 
@@ -269,6 +270,29 @@ describe( 'Onboarding Flow', () => {
 				const resumeUrl = new URL( window.location.replace.mock.calls[ 0 ][ 0 ], 'http://x' );
 				expect( resumeUrl.pathname ).toBe( '/setup/onboarding/post-checkout-onboarding' );
 				expect( resumeUrl.searchParams.get( 'siteId' ) ).toBe( '123' );
+			} );
+
+			// Without it, post-checkout onboarding can't tell this tab came from our checkout, and
+			// asks before starting a transfer the purchase needs.
+			it( 'carries a transfer intent this tab stored to post-checkout onboarding', async () => {
+				const returnUrl = await getReturnUrl();
+
+				expect( hasTransferIntent( returnUrl.searchParams.get( 'transfer_intent' ) ) ).toBe( true );
+			} );
+
+			it( 'keeps the transfer intent when processing is reloaded with nothing pending', async () => {
+				const { runUseStepNavigationSubmit } = renderFlow( onboarding );
+
+				await runUseStepNavigationSubmit( {
+					currentStep: STEPS.PROCESSING.slug,
+					currentURL:
+						'/setup/onboarding/processing?siteSlug=test-site.wordpress.com&transfer_intent=abc',
+					dependencies: { processingResult: ProcessingResult.NO_ACTION },
+				} );
+				await new Promise( ( resolve ) => setTimeout( resolve, 0 ) );
+
+				const resumeUrl = new URL( window.location.replace.mock.calls[ 0 ][ 0 ], 'http://x' );
+				expect( resumeUrl.searchParams.get( 'transfer_intent' ) ).toBe( 'abc' );
 			} );
 		} );
 

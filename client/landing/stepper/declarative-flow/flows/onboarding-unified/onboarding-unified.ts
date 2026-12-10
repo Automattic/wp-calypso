@@ -18,6 +18,7 @@ import { ONBOARD_STORE, USER_STORE } from '../../../stores';
 import { getOnboardingPostCheckoutDestination } from '../../helpers/get-onboarding-post-checkout-destination';
 import { usePurchasePlanNotification } from '../../internals/hooks/use-purchase-plan-notification';
 import { STEPS } from '../../internals/steps';
+import { createTransferIntent } from '../../internals/steps-repository/post-checkout/transfer-intent';
 import {
 	getProcessingErrorReason,
 	ProcessingResult,
@@ -91,7 +92,11 @@ const onboardingUnifiedFlow: FlowV2< typeof initialize > = {
 
 						// Set the post-checkout destination to go through onboarding-unified flow steps
 						// Use our own flow's post-checkout step instead of borrowing from regular onboarding
-						persistSignupDestination( `/setup/${ flowName }/post-checkout-onboarding` );
+						persistSignupDestination(
+							addQueryArgs( `/setup/${ flowName }/post-checkout-onboarding`, {
+								transfer_intent: createTransferIntent(),
+							} )
+						);
 
 						// Get the selected plan from cartItems
 						const planItem = providedDependencies.cartItems.find( ( item ) => item.product_slug );

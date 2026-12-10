@@ -22,9 +22,11 @@ import './style.scss';
 export default function HostingFeatureActivationModal( {
 	siteId,
 	onProceed,
+	isProceeding = false,
 }: {
 	siteId: number;
 	onProceed: ( options: { geo_affinity?: string } ) => void;
+	isProceeding?: boolean;
 } ) {
 	const { recordTracksEvent } = useAnalytics();
 	const { data } = useSuspenseQuery( siteAutomatedTransfersEligibilityQuery( siteId ) );
@@ -90,7 +92,8 @@ export default function HostingFeatureActivationModal( {
 					<Button
 						__next40pxDefaultSize
 						variant="primary"
-						disabled={ cannotActivate }
+						isBusy={ isProceeding }
+						disabled={ cannotActivate || isProceeding }
 						onClick={ handleClick }
 					>
 						{ needsPlanUpgrade ? __( 'Upgrade and continue' ) : __( 'Activate hosting features' ) }

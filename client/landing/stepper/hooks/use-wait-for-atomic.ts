@@ -78,6 +78,12 @@ export const useWaitForAtomic = ( {
 		return ! Number.isNaN( createdAt ) && Date.now() - createdAt < TRANSFER_GRACE_TIMEOUT_MS;
 	};
 
+	// Anyone can put the context in a link, so it asks for a transfer but never authorizes one:
+	// starting a new transfer for it needs the customer to confirm first. Our own entry points start
+	// the transfer from the customer's click and link here without the context, so they skip this.
+	const needsTransferConfirmation = async () =>
+		!! searchParams.get( 'initiate_transfer_context' ) && ! ( await hasTransferAlreadyInFlight() );
+
 	const waitForInitiateTransfer = async ( plugin?: string | null ) => {
 		const initiateTransferContext = searchParams.get( 'initiate_transfer_context' );
 		if ( ! initiateTransferContext && ! plugin ) {
@@ -271,6 +277,7 @@ export const useWaitForAtomic = ( {
 	};
 
 	return {
+		needsTransferConfirmation,
 		waitForInitiateTransfer,
 		waitForTransfer,
 		waitForFeature,
