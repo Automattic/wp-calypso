@@ -10,7 +10,8 @@ const args = yargs
 	.boolean( 'debug' ).argv;
 
 // Node never loads type declarations or docs, and refuses to run TypeScript from `node_modules/`.
-const UNUSED_FILE = /\.([cm]?tsx?|md|markdown)$/i;
+// License texts ship with their packages whatever their format.
+const UNUSED_FILE = /^(?!licen[cs]e|copying|notice).*\.([cm]?tsx?|md|markdown)$/i;
 
 function debug( message ) {
 	args.debug && console.log( message );
