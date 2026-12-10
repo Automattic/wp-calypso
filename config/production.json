@@ -163,6 +163,7 @@
 		"site-spec/build-wow-blocks-first": false,
 		"site-spec/build-wow-streaming": true,
 		"site-spec/design-candidates": true,
+		"site-spec/preview-build": false,
 		"ssr/prefetch-timebox": true,
 		"ssr/sample-log-cache-misses": true,
 		"stats/archive-breakdown": true,
