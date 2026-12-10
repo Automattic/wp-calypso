@@ -98,28 +98,12 @@ const ACTION_HANDLERS = {
 	],
 };
 
-const PANE_WIDTH = 448;
-const FRAME_GUTTER = 8;
-
 const NotesWrapper = ( { wpcom } ) => {
 	useEnableWpCompatOverlaySlot();
 	const [ isShowing, setIsShowing ] = useState( false );
 	const [ isVisible, setIsVisible ] = useState( document.visibilityState === 'visible' );
-	const [ parentWidth, setParentWidth ] = useState( null );
-	const [ detailOpen, setDetailOpen ] = useState( false );
-	const iframeIsMobile = useViewportMatch( 'small', '<' );
-	const isMobileViewport = parentWidth ? parentWidth < 600 : iframeIsMobile;
-	const sideBySide = parentWidth ? parentWidth >= 960 : undefined;
-
-	useEffect( () => {
-		if ( ! parentWidth ) {
-			return;
-		}
-
-		const panes = isShowing && detailOpen && sideBySide ? 2 : 1;
-		const width = isMobileViewport ? parentWidth : panes * PANE_WIDTH + 2 * FRAME_GUTTER;
-		sendMessage( { action: 'panelWidth', width: Math.min( parentWidth, width ) } );
-	}, [ parentWidth, sideBySide, detailOpen, isMobileViewport, isShowing ] );
+	const [ isFullPageOverlay, setIsFullPageOverlay ] = useState( false );
+	const isMobileViewport = useViewportMatch( 'small', '<' );
 
 	if ( locale && 'en' !== locale ) {
 		fetchLocale( locale );
@@ -194,29 +178,15 @@ const NotesWrapper = ( { wpcom } ) => {
 	}, [ isShowing ] );
 
 	useEffect( () => {
-		const handleMessages = ( { action, hidden, showing, width, height } ) => {
-			if ( action === 'confirmationReady' ) {
-				window.dispatchEvent( new Event( 'notesConfirmationReady' ) );
-			}
-			if (
-				action === 'resize' &&
-				Number.isFinite( width ) &&
-				width > 0 &&
-				Number.isFinite( height ) &&
-				height > 0
-			) {
-				document.documentElement.dataset.modalExpansion = 'true';
-				document.documentElement.classList.toggle( 'notes-frame-inset', width >= 600 );
-				setParentWidth( width );
+		const handleMessages = ( { action, hidden, showing } ) => {
+			if ( action === 'overlayReady' ) {
+				setIsFullPageOverlay( true );
 			}
 
 			debug( 'message received', { action, hidden, showing } );
 
 			if ( 'togglePanel' === action ) {
 				setIsShowing( !! showing );
-				if ( ! showing ) {
-					setDetailOpen( false );
-				}
 			}
 
 			if ( 'toggleVisibility' === action ) {
@@ -243,15 +213,13 @@ const NotesWrapper = ( { wpcom } ) => {
 		window.addEventListener( 'message', onMessage );
 
 		// Let the host know the iframe has booted and is ready to be toggled.
-		sendMessage( { action: 'iFrameReady', supportsModalExpansion: true } );
+		sendMessage( { action: 'iFrameReady', supportsFullPageOverlay: true } );
 
 		sendMessage( { action: 'widescreen', widescreen: true } );
 
 		return () => {
 			document.removeEventListener( 'visibilitychange', handleVisibilityChange );
 			window.removeEventListener( 'message', onMessage );
-			document.documentElement.classList.remove( 'notes-frame-inset' );
-			delete document.documentElement.dataset.modalExpansion;
 		};
 	}, [] );
 
@@ -260,19 +228,20 @@ const NotesWrapper = ( { wpcom } ) => {
 	}
 
 	return (
-		<NotificationApp
-			actionHandlers={ ACTION_HANDLERS }
-			onDetailOpenChange={ setDetailOpen }
-			sideBySide={ sideBySide }
-			locale={ locale }
-			wpcom={ wpcom }
-			isDismissible={ !! parentWidth || isMobileViewport }
-			constrainTabbing={ parentWidth ? isMobileViewport : true }
-			isViewSettingsEnabled={ isViewSettingsEnabled }
-			isMarkAsUnreadEnabled={ isMarkAsUnreadEnabled }
-			isMarkAllAsReadEnabled={ isMarkAllAsReadEnabled }
-			onOpenFullView={ isFullViewEnabled ? openFullViewInNewTab : undefined }
-		/>
+		<>
+			{ isFullPageOverlay && <div className="wpnc-overlay-backdrop" aria-hidden="true" /> }
+			<NotificationApp
+				actionHandlers={ ACTION_HANDLERS }
+				locale={ locale }
+				wpcom={ wpcom }
+				isDismissible={ isFullPageOverlay || isMobileViewport }
+				constrainTabbing
+				isViewSettingsEnabled={ isViewSettingsEnabled }
+				isMarkAsUnreadEnabled={ isMarkAsUnreadEnabled }
+				isMarkAllAsReadEnabled={ isMarkAllAsReadEnabled }
+				onOpenFullView={ isFullViewEnabled ? openFullViewInNewTab : undefined }
+			/>
+		</>
 	);
 };
 
