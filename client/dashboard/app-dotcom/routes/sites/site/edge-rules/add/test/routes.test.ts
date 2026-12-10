@@ -11,7 +11,7 @@ import {
 	mockSite,
 	renderRoute,
 	testSite,
-} from '../../../../../test-utils/render-route';
+} from '../../../../../../../test-utils/render-route';
 import '..';
 import '../../../layout';
 import type { Site } from '@automattic/api-core';
@@ -35,6 +35,14 @@ describe( '/sites/$siteSlug/edge-rules/add', () => {
 			.get( `/wpcom/v2/sites/${ testSite.ID }/hosting/edge-rules/catalog` )
 			.query( true )
 			.reply( 200, { catalog: [], matchers: null } );
+
+		nock( 'https://public-api.wordpress.com' )
+			.get( `/rest/v1.2/sites/${ testSite.ID }/domains` )
+			.query( true )
+			.reply( 200, { domains: [] } );
+		nock( 'https://public-api.wordpress.com' )
+			.get( `/wpcom/v2/sites/${ testSite.ID }/hosting/edge-cache/active` )
+			.reply( 200, false );
 
 		renderRoute( `/sites/${ testSite.slug }/edge-rules/add` );
 
