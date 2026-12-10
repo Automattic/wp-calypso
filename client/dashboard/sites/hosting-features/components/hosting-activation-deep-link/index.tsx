@@ -96,7 +96,7 @@ export default function HostingActivationDeepLink( { site }: { site: Site } ) {
 			>
 				<VStack spacing={ 6 }>
 					<Text as="p" variant="muted">
-						{ __( 'Upgrade to the Business plan to access these tools for your site.' ) }
+						{ __( 'Upgrade to a paid plan to access these tools for your site.' ) }
 					</Text>
 					<VStack
 						as="ul"
@@ -104,13 +104,13 @@ export default function HostingActivationDeepLink( { site }: { site: Site } ) {
 						spacing={ 3 }
 						style={ { margin: 0, padding: 0, listStyle: 'none' } }
 					>
+						{ /* Only tools every plan offered by `feature=sftp` includes. */ }
 						{ [
-							__( 'Optimize your site’s performance' ),
-							__( 'Monitor server stats' ),
-							__( 'Access detailed logs' ),
-							__( 'Scan for security threats' ),
+							__( 'Install plugins and themes' ),
+							__( 'Secure access via SFTP/SSH' ),
 							__( 'Deploy from GitHub' ),
-							__( 'Advanced settings' ),
+							__( 'Access detailed logs' ),
+							__( 'Advanced server settings' ),
 						].map( ( feature ) => (
 							<HStack as="li" key={ feature } justify="flex-start" spacing={ 3 }>
 								<Icon icon={ check } size={ 24 } style={ { flexShrink: 0 } } />
