@@ -1806,6 +1806,7 @@ __metadata:
     "@wordpress/hooks": "catalog:"
     "@wordpress/i18n": "catalog:"
     "@wordpress/icons": "catalog:"
+    "@wordpress/image-cropper": "npm:^2.2.0"
     "@wordpress/keycodes": "catalog:"
     "@wordpress/media-utils": "catalog:"
     "@wordpress/primitives": "catalog:"
@@ -11885,7 +11886,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@wordpress/image-cropper@npm:^2.3.0":
+"@wordpress/image-cropper@npm:^2.2.0, @wordpress/image-cropper@npm:^2.3.0":
   version: 2.3.0
   resolution: "@wordpress/image-cropper@npm:2.3.0"
   dependencies:

@@ -2,12 +2,13 @@ import { cn } from '@automattic/agenttic-ui';
 import { Button, DropdownMenu, Icon } from '@wordpress/components';
 import { useKeyboardShortcut } from '@wordpress/compose';
 import { useDispatch, useSelect } from '@wordpress/data';
-import { Fragment, useEffect } from '@wordpress/element';
+import { Fragment, type Ref, useEffect } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
 import {
 	chevronLeft,
 	chevronRight,
 	close,
+	crop,
 	external,
 	flipHorizontal,
 	flipVertical,
@@ -40,6 +41,7 @@ interface HeaderProps {
 	onAnnotationRedo?: () => void;
 	onTransform?: ( transform: ImageTransform ) => void;
 	isTransformSupported?: boolean;
+	cropButtonRef?: Ref< HTMLButtonElement >;
 	hasPendingAnnotations?: boolean;
 	hasUndoneAnnotations?: boolean;
 	setActiveToolbarOption: ( toolbarOption: ToolbarOption | null ) => void;
@@ -63,6 +65,7 @@ export const Header = ( {
 	onAnnotationRedo,
 	onTransform,
 	isTransformSupported = true,
+	cropButtonRef,
 	setActiveToolbarOption,
 	activeToolbarOption,
 	config,
@@ -132,11 +135,20 @@ export const Header = ( {
 	const isNavDisabled = hasDrafts || hasUpdatedMetadata || isAiProcessing || isSaving;
 	const isMediaLibraryDisabled = hasUnsavedChanges || isAiProcessing || isSaving;
 	const isTransformDisabled =
-		! isTransformSupported || isAiProcessing || isSaving || isAnnotationMode;
+		! isTransformSupported ||
+		isAiProcessing ||
+		isSaving ||
+		isAnnotationMode ||
+		activeToolbarOption === ToolbarOption.Crop;
 	const transformMenuLabel = __( 'Rotate & flip', __i18n_text_domain__ );
 	const transformUnsupportedReason = isTransformSupported
 		? undefined
 		: __( "This image format can't be rotated or flipped.", __i18n_text_domain__ );
+	const isCropDisabled = ! isTransformSupported || isAiProcessing || isSaving;
+	const cropLabel = __( 'Crop', __i18n_text_domain__ );
+	const cropUnsupportedReason = isTransformSupported
+		? undefined
+		: __( "This image format can't be cropped.", __i18n_text_domain__ );
 	const transformControls = [
 		{
 			name: 'rotate_left' as const,
@@ -360,6 +372,27 @@ export const Header = ( {
 										placement: 'bottom-start',
 									} }
 								/>
+								<Button
+									ref={ cropButtonRef }
+									variant="tertiary"
+									icon={ crop }
+									// `label` sets the tooltip text; `aria-label` keeps the button's name.
+									label={ cropUnsupportedReason ?? cropLabel }
+									aria-label={ cropLabel }
+									description={ cropUnsupportedReason }
+									showTooltip
+									disabled={ isCropDisabled }
+									// Stays focusable so focus can return here after cropping.
+									accessibleWhenDisabled
+									isPressed={ activeToolbarOption === ToolbarOption.Crop }
+									onClick={ () => {
+										const isCurrentlyOpen = activeToolbarOption === ToolbarOption.Crop;
+										trackImageStudioToolClick( 'crop', isCurrentlyOpen ? 'close' : 'open' );
+										handleToolbarClick( ToolbarOption.Crop );
+									} }
+								>
+									<span className="image-studio-header__button-text">{ cropLabel }</span>
+								</Button>
 								{ classicEditorUrl && onClassicMediaEditorNavigation && (
 									<Button
 										variant="tertiary"
