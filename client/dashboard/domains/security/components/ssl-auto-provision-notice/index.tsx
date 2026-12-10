@@ -111,7 +111,10 @@ export default function SslAutoProvisionNotice( { domain }: { domain: Domain } )
 					domain_name: domainName,
 				} );
 				setIsDismissed( true );
-				updateDismissedAt( autoProvisionedAt );
+				// Saving `undefined` deletes the preference.
+				if ( autoProvisionedAt !== undefined ) {
+					updateDismissedAt( autoProvisionedAt );
+				}
 			} }
 		>
 			{ __(
