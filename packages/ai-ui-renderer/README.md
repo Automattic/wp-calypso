@@ -53,16 +53,17 @@
   the surface's first invalid field outside a hidden tab.
 - A check of a path with no value runs on it as empty: `required`, `email` and `numeric` fail, and
   `length` and `regex` check an empty string. One that can't run, such as `numeric` given a text
-  field's string, also fails and is reported through `onError`.
+  field's string or a `regex` pattern with lookbehind, backreferences, named groups or `\p{…}`,
+  also fails and is reported through `onError`.
 - A failed check shows its own `message`, never the English one A2UI's validation functions
   return. A button reads all of its failing messages together, so give every check a `message` in
   the person's language that names the field and says what to enter. One without shows A2UI's
   generic English "Validation failed".
 - An `Image`'s `description` is its alt text, so one without it is decorative. An `AudioPlayer`'s
   shows above the player and names it.
-- Components ignore A2UI v1.0 properties they don't support, such as `weight`, a `Text`'s
-  `variant` and the `accessibility` of components other than `Modal`, instead of rejecting the
-  surface.
+- Components ignore A2UI v1.0 properties they don't support, such as `weight` and a `Text`'s
+  `variant`, instead of rejecting the surface. A2UI turns a component's `accessibility` label into
+  a named group around it; a `Modal`'s also titles its dialog.
 
 ## Component preview
 

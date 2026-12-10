@@ -165,15 +165,9 @@ export function createInteractiveUiRuntime( options: InteractiveUiRuntimeOptions
 					applied.push( message );
 				} catch ( error ) {
 					const errorMessage = error instanceof Error ? error.message : String( error );
-					const lastSurfaceError = surfaceErrors.at( -1 )?.[ 0 ];
-
 					// A2UI also sends this error to the message's surface, last. Drop that copy, so only
 					// the batch reports it.
-					if (
-						surfaceId !== undefined &&
-						lastSurfaceError?.surfaceId === surfaceId &&
-						lastSurfaceError.message === errorMessage
-					) {
+					if ( surfaceErrors.at( -1 )?.[ 0 ].message === errorMessage ) {
 						surfaceErrors.pop();
 					}
 
