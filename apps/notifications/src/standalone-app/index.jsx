@@ -116,7 +116,7 @@ const NotesWrapper = ( { wpcom, featuresPromise } ) => {
 	const [ detailOpen, setDetailOpen ] = useState( false );
 	const iframeIsMobile = useViewportMatch( 'small', '<' );
 	const isMobileViewport = viewport ? viewport.width < 600 : iframeIsMobile;
-	const sideBySide = viewport ? viewport.width >= 960 && viewport.width >= viewport.height : undefined;
+	const sideBySide = viewport ? viewport.width >= 2 * PANE_WIDTH + 2 * FRAME_GUTTER : undefined;
 
 	useEffect( () => {
 		if ( ! viewport ) {
@@ -124,12 +124,19 @@ const NotesWrapper = ( { wpcom, featuresPromise } ) => {
 		}
 
 		const root = document.documentElement;
-		root.dataset.notesLayout = sideBySide ? 'side' : 'navigation';
 		root.classList.toggle( 'notes-frame-inset', ! isMobileViewport );
-		const panes = detailOpen && sideBySide ? 2 : 1;
+		return () => root.classList.remove( 'notes-frame-inset' );
+	}, [ viewport, isMobileViewport ] );
+
+	useEffect( () => {
+		if ( ! viewport ) {
+			return;
+		}
+
+		const panes = isShowing && detailOpen && sideBySide ? 2 : 1;
 		const width = isMobileViewport ? viewport.width : panes * PANE_WIDTH + 2 * FRAME_GUTTER;
 		sendMessage( { action: 'panelWidth', width: Math.min( viewport.width, width ) } );
-	}, [ viewport, sideBySide, detailOpen, isMobileViewport ] );
+	}, [ viewport, sideBySide, detailOpen, isMobileViewport, isShowing ] );
 
 	useEffect( () => {
 		featuresPromise?.then( setFeatures );
@@ -207,10 +214,14 @@ const NotesWrapper = ( { wpcom, featuresPromise } ) => {
 		const handleMessages = ( { action, hidden, showing, width, height } ) => {
 			if (
 				action === 'resize' &&
-				Number.isFinite( width ) && width > 0 &&
-				Number.isFinite( height ) && height > 0
+				Number.isFinite( width ) &&
+				width > 0 &&
+				Number.isFinite( height ) &&
+				height > 0
 			) {
-				setViewport( { width, height } );
+				setViewport( ( previous ) =>
+					previous?.width === width && previous?.height === height ? previous : { width, height }
+				);
 			}
 
 			debug( 'message received', { action, hidden, showing } );
@@ -268,7 +279,7 @@ const NotesWrapper = ( { wpcom, featuresPromise } ) => {
 			locale={ locale }
 			wpcom={ wpcom }
 			isDismissible={ isMobileViewport }
-			constrainTabbing
+			constrainTabbing={ viewport ? isMobileViewport : true }
 			features={ features }
 			onOpenFullView={ openFullViewInNewTab }
 		/>

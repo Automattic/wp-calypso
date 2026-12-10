@@ -53,7 +53,7 @@ body {
 	inset: 8px;
 }
 
-html[data-notes-layout="side"] .wpnc-app {
+.wpnc-app[data-notes-layout="side"] {
 	max-width: none;
 	border: 0;
 	box-shadow: none;
