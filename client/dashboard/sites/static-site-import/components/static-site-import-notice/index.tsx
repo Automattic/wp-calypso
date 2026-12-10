@@ -260,7 +260,7 @@ export function StaticSiteImportNotice( {
 										requestHandoff();
 									} }
 								>
-									{ __( 'Something not right? Let our team fix it' ) }
+									{ __( 'Let our team fix it' ) }
 								</NoticeActionButton>
 							) }
 						</>

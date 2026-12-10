@@ -152,9 +152,7 @@ describe( 'StaticSiteImportNotice help with the move', () => {
 			</>
 		);
 
-		await userEvent.click(
-			screen.getByRole( 'button', { name: 'Something not right? Let our team fix it' } )
-		);
+		await userEvent.click( screen.getByRole( 'button', { name: 'Let our team fix it' } ) );
 		const confirmation = 'Our team has your move. We’ll email you to finish moving your site.';
 		await waitFor( () =>
 			expect(
@@ -180,15 +178,13 @@ describe( 'StaticSiteImportNotice help with the move', () => {
 			.reply( 429, { code: 'too_many_requests', message: 'Server message' } );
 		render( <StaticSiteImportNotice site={ site } siteImport={ { status: 'finished' } } /> );
 
-		await userEvent.click(
-			screen.getByRole( 'button', { name: 'Something not right? Let our team fix it' } )
-		);
+		await userEvent.click( screen.getByRole( 'button', { name: 'Let our team fix it' } ) );
 
 		expect(
 			await screen.findByText( /You’ve already sent us several migration requests today/ )
 		).toBeVisible();
 		expect(
-			screen.queryByRole( 'button', { name: 'Something not right? Let our team fix it' } )
+			screen.queryByRole( 'button', { name: 'Let our team fix it' } )
 		).not.toBeInTheDocument();
 	} );
 
