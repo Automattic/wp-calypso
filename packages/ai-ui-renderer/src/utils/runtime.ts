@@ -1,4 +1,10 @@
-import { A2uiError, DataModel, MessageProcessor, RELAXED_VALIDATION } from '@a2ui/web_core';
+import {
+	A2uiError,
+	DataModel,
+	MessageProcessor,
+	RELAXED_VALIDATION,
+	SpecVersion,
+} from '@a2ui/web_core';
 import { getInteractiveUiOperation } from './operation';
 import type { InteractiveUiActionMode } from '../capabilities';
 import type { InteractiveUiCatalog } from './catalog';
@@ -145,7 +151,7 @@ export function createInteractiveUiRuntime( options: InteractiveUiRuntimeOptions
 				try {
 					processor.processMessages( [
 						( message?.version === 'v1.0'
-							? { ...message, version: '1.0' }
+							? { ...message, version: SpecVersion.V1_0 }
 							: message ) as AgentToRendererMessage,
 					] );
 					applied.push( message );
