@@ -6,7 +6,8 @@ import PropTypes from 'prop-types';
 import ReaderAuthorLink from 'calypso/blocks/reader-author-link';
 import ReaderSiteStreamLink from 'calypso/blocks/reader-site-stream-link';
 import AutoDirection from 'calypso/components/auto-direction';
-import { getBylineLabels, getPostIcon } from 'calypso/reader/get-helpers';
+import { areEqualIgnoringWhitespaceAndCase } from 'calypso/lib/string';
+import { getPostIcon, getSiteDomain } from 'calypso/reader/get-helpers';
 import { getStreamUrl } from 'calypso/reader/route';
 import { getPermalinkClickHandlers } from 'calypso/reader/stats';
 import ReaderFullPostHeaderMeta from './header-meta';
@@ -37,11 +38,15 @@ const ReaderFullPostHeader = ( {
 	const isDefaultLayout = layout === 'default';
 	const iconSrc = getPostIcon( post );
 	const displaySiteName = siteName;
-	const { showAuthorLink, siteLinkLabel } = getBylineLabels( {
-		author,
-		siteName,
-		siteUrl: post.site_URL,
-	} );
+	const namesMatch =
+		!! author?.name &&
+		areEqualIgnoringWhitespaceAndCase( String( siteName ), String( author.name ) );
+	const siteDomain =
+		namesMatch && author.wpcom_login
+			? getSiteDomain( { site: { URL: post.site_URL } } )
+			: undefined;
+	const showAuthorLink = !! author?.name && ( ! namesMatch || !! siteDomain );
+	const siteLinkLabel = siteDomain || siteName;
 
 	/* eslint-disable react/jsx-no-target-blank */
 	return (

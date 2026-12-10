@@ -3,19 +3,24 @@ import PropTypes from 'prop-types';
 import ReaderAuthorLink from 'calypso/blocks/reader-author-link';
 import ReaderSiteStreamLink from 'calypso/blocks/reader-site-stream-link';
 import UserAvatar from 'calypso/blocks/user-avatar';
+import { areEqualIgnoringWhitespaceAndCase } from 'calypso/lib/string';
 import { AuthorAchievementBadges } from 'calypso/reader/components/achievements/author-achievement-badges';
 import { useFeedQuery } from 'calypso/reader/data/feed';
-import { getBylineLabels } from 'calypso/reader/get-helpers';
+import { getSiteDomain } from 'calypso/reader/get-helpers';
 import { getStreamUrl } from 'calypso/reader/route';
 
 const ReaderFullPostHeaderMeta = ( { post, author, siteName, feedId, siteId } ) => {
 	const streamUrl = getStreamUrl( feedId, siteId );
 	const { data: feed } = useFeedQuery( feedId );
-	const { showAuthorLink, siteLinkLabel } = getBylineLabels( {
-		author,
-		siteName,
-		siteUrl: post.site_URL,
-	} );
+	const namesMatch =
+		!! author?.name &&
+		areEqualIgnoringWhitespaceAndCase( String( siteName ), String( author.name ) );
+	const siteDomain =
+		namesMatch && author.wpcom_login
+			? getSiteDomain( { site: { URL: post.site_URL } } )
+			: undefined;
+	const showAuthorLink = !! author?.name && ( ! namesMatch || !! siteDomain );
+	const siteLinkLabel = siteDomain || siteName;
 	const avatarUrl =
 		! author?.avatar_URL && post.is_external ? feed?.site_icon || feed?.image : author?.avatar_URL;
 	return (

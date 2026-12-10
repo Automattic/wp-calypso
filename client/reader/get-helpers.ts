@@ -2,7 +2,6 @@ import { getUrlParts } from '@automattic/calypso-url';
 import { translate } from 'i18n-calypso';
 import { ReactNode } from 'react';
 import { decodeEntities, stripHTML } from 'calypso/lib/formatting';
-import { areEqualIgnoringWhitespaceAndCase } from 'calypso/lib/string';
 import { formatUrlForDisplay } from 'calypso/reader/lib/feed-display-helper';
 import { isSiteDescriptionBlocked } from 'calypso/reader/lib/site-description-blocklist';
 
@@ -124,29 +123,6 @@ export const getSiteDomain = ( { feed, site }: GetSiteDomainArgs = {} ): string 
 	const siteUrl = getSiteUrl( { feed, site } ) ?? '';
 	const hostname = getUrlParts( siteUrl ).hostname;
 	return formatUrlForDisplay( hostname === '' ? siteUrl : hostname );
-};
-
-interface GetBylineLabelsArgs {
-	author?: { name?: string; wpcom_login?: string } | null;
-	siteName?: string | null;
-	siteUrl?: string;
-}
-
-/**
- * When the author and site share a name, label the site link with its domain so the
- * author can still link to their Reader profile. Without a profile or a domain, hide
- * the author rather than show the same name twice.
- */
-export const getBylineLabels = ( { author, siteName, siteUrl }: GetBylineLabelsArgs ) => {
-	const namesMatch =
-		!! author?.name &&
-		areEqualIgnoringWhitespaceAndCase( String( siteName ), String( author.name ) );
-	const siteDomain =
-		namesMatch && author?.wpcom_login ? getSiteDomain( { site: { URL: siteUrl } } ) : undefined;
-	return {
-		showAuthorLink: !! author?.name && ( ! namesMatch || !! siteDomain ),
-		siteLinkLabel: siteDomain || siteName,
-	};
 };
 
 interface GetSiteNameArgs {
