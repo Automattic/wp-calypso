@@ -220,7 +220,7 @@ describe( 'build-wow utilities', () => {
 			vi.mocked( config.isEnabled ).mockReturnValue( false );
 		} );
 
-		it( 'sends a preview build to the account-level route', async () => {
+		it( 'sends a preview build to the account-level route, with the proxied test arg', async () => {
 			await requestPreviewBuild( 'spec-1' );
 
 			expect( post ).toHaveBeenCalledTimes( 1 );
@@ -229,9 +229,10 @@ describe( 'build-wow utilities', () => {
 					path: '/big-sky/preview-build',
 					apiNamespace: 'wpcom/v2',
 				},
+				{ preview_build_test: 1 },
 				{ spec_id: 'spec-1' }
 			);
-			expect( Object.keys( post.mock.calls[ 0 ][ 1 ] ) ).toEqual( [ 'spec_id' ] );
+			expect( Object.keys( post.mock.calls[ 0 ][ 2 ] ) ).toEqual( [ 'spec_id' ] );
 		} );
 
 		it( 'asks for the feed on a preview build only where streaming is on', async () => {
@@ -240,7 +241,7 @@ describe( 'build-wow utilities', () => {
 			await requestPreviewBuild( 'spec-1' );
 
 			expect( config.isEnabled ).toHaveBeenCalledWith( 'site-spec/build-wow-streaming' );
-			expect( post.mock.calls[ 0 ][ 1 ] ).toEqual( {
+			expect( post.mock.calls[ 0 ][ 2 ] ).toEqual( {
 				spec_id: 'spec-1',
 				stream_events: true,
 			} );
@@ -249,25 +250,25 @@ describe( 'build-wow utilities', () => {
 
 			await requestPreviewBuild( 'spec-2' );
 
-			expect( post.mock.calls[ 1 ][ 1 ] ).toEqual( { spec_id: 'spec-2' } );
-			expect( 'stream_events' in post.mock.calls[ 1 ][ 1 ] ).toBe( false );
+			expect( post.mock.calls[ 1 ][ 2 ] ).toEqual( { spec_id: 'spec-2' } );
+			expect( 'stream_events' in post.mock.calls[ 1 ][ 2 ] ).toBe( false );
 		} );
 
 		it( 'sends the graph and design candidate on a preview build', async () => {
 			await requestPreviewBuild( 'spec-1', 'dsl', '3' );
 
-			expect( post.mock.calls[ 0 ][ 1 ] ).toEqual( {
+			expect( post.mock.calls[ 0 ][ 2 ] ).toEqual( {
 				spec_id: 'spec-1',
 				graph: 'dsl',
 				design_candidate: 3,
 			} );
-			expect( typeof post.mock.calls[ 0 ][ 1 ].design_candidate ).toBe( 'number' );
+			expect( typeof post.mock.calls[ 0 ][ 2 ].design_candidate ).toBe( 'number' );
 
 			await requestPreviewBuild( 'spec-2' );
 
-			expect( post.mock.calls[ 1 ][ 1 ] ).toEqual( { spec_id: 'spec-2' } );
-			expect( 'graph' in post.mock.calls[ 1 ][ 1 ] ).toBe( false );
-			expect( 'design_candidate' in post.mock.calls[ 1 ][ 1 ] ).toBe( false );
+			expect( post.mock.calls[ 1 ][ 2 ] ).toEqual( { spec_id: 'spec-2' } );
+			expect( 'graph' in post.mock.calls[ 1 ][ 2 ] ).toBe( false );
+			expect( 'design_candidate' in post.mock.calls[ 1 ][ 2 ] ).toBe( false );
 		} );
 
 		it.each( [

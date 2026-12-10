@@ -23,7 +23,7 @@ import {
 import { setSelectedSiteId } from 'calypso/state/ui/actions';
 import { useQuery } from '../../../hooks/use-query';
 import { ONBOARD_STORE, SITE_STORE } from '../../../stores';
-import { getBuildWowSiteSpecUrl } from '../../../utils/build-wow';
+import { getBuildWowSiteSpecUrl, PREVIEW_BUILD_FLAG } from '../../../utils/build-wow';
 import { planSupportsBuildWow } from '../../../utils/build-wow-plans';
 import { stepsWithRequiredLogin } from '../../../utils/steps-with-required-login';
 import { STEPS } from '../../internals/steps';
@@ -65,6 +65,25 @@ function getBuildWowDestination( {
 }
 
 async function initialize( reduxStore: Store ) {
+	// A preview build skips domain, plan and checkout: the spec step builds the site on a new
+	// preview, and the preview's badge leads to the launch flow, where the user pays to keep it.
+	// The spec flow asks for the login itself. A spec_id is not carried over: with no site, the
+	// spec step starts a new interview rather than confirming one.
+	if ( config.isEnabled( 'site-spec' ) && config.isEnabled( PREVIEW_BUILD_FLAG ) ) {
+		const query = new URLSearchParams( window.location.search );
+		window.location.replace(
+			getBuildWowDestination( {
+				siteSlug: '',
+				siteId: '',
+				ref: query.get( 'ref' ),
+				source: query.get( 'source' ),
+				prompt: query.get( 'prompt' ) ?? '',
+				specId: null,
+			} )
+		);
+		return false;
+	}
+
 	const { resetOnboardStore } = dispatch( ONBOARD_STORE ) as OnboardActions;
 
 	await resetOnboardStore();
