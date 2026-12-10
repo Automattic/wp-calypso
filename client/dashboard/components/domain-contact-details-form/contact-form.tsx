@@ -312,7 +312,7 @@ export default function ContactForm( {
 											strong: <strong />,
 											agreementlink: (
 												<Link openInNewTab href={ agreements[ 0 ].url }>
-													{ __( 'Domain Registration Agreement' ) }
+													{ agreements[ 0 ].title }
 												</Link>
 											),
 											agentlink: <InlineSupportLink supportContext="domain-designated-agent" />,
