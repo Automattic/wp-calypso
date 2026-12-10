@@ -45,10 +45,8 @@ import PerformanceCard from '../../../../sites/performance/components/performanc
 import PlanCard from '../../../../sites/plan/components/plan-card';
 import ScanCard from '../../../../sites/scan/components/scan-card';
 import StagingSiteSyncDropdown from '../../../../sites/staging-site/components/staging-site-sync-dropdown';
-import {
-	StagingSiteSyncNotice,
-	useStagingSiteSyncForNotice,
-} from '../../../../sites/staging-site/components/staging-site-sync-notice';
+import { StagingSiteSyncNotice } from '../../../../sites/staging-site/components/staging-site-sync-notice';
+import { useStagingSiteSyncForNotice } from '../../../../sites/staging-site/hooks/use-staging-site-sync-for-notice';
 import { StaticSiteImportFailed } from '../../../../sites/static-site-import/components/static-site-import-failed';
 import { StaticSiteImportNotice } from '../../../../sites/static-site-import/components/static-site-import-notice';
 import { StaticSiteImportProgress } from '../../../../sites/static-site-import/components/static-site-import-progress';

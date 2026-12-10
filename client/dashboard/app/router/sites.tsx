@@ -54,7 +54,6 @@ import { isEnabled } from '@automattic/calypso-config';
 import { isSupportSession } from '@automattic/calypso-support-session';
 import { createLazyRoute, createRoute, lazyRouteComponent, notFound } from '@tanstack/react-router';
 import { __ } from '@wordpress/i18n';
-import { ensureSiteExpiryNoticeData } from '../../components/site-expiry-notice';
 import {
 	canViewApm,
 	hasBackendAccess,
@@ -66,6 +65,7 @@ import { isInJetpackCriticalErrorState } from '../../sites/jetpack-critical-erro
 import { VALUES_SEVERITY } from '../../sites/logs/dataviews/constants';
 import { validatePerformanceFrontendSearch } from '../../sites/performance/utils';
 import { canTransferSite } from '../../sites/site-actions/utils';
+import { ensureSiteExpiryNoticeData } from '../../sites/site-expiry-notice/utils/ensure-site-expiry-notice-data';
 import {
 	isAwaitingAtomicTransfer,
 	mayBeAwaitingAtomicTransfer,

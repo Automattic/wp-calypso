@@ -38,7 +38,7 @@ import {
 	SidebarExpandableMenuItem,
 	SidebarMenu,
 	SidebarMenuItem,
-} from '../../../components/sidebar';
+} from '../../../components/sidebar-menu';
 import { UnreleasedBadge } from '../../../components/unreleased-badge';
 import { wpcomLink } from '../../../utils/link';
 import { hasHostingFeature } from '../../../utils/site-features';

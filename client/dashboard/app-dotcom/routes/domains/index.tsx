@@ -9,12 +9,14 @@ import { usePersistentView } from '../../../app/hooks/use-persistent-view';
 import { PerformanceTrackerStop } from '../../../app/performance-tracking';
 import { domainsIndexRoute } from '../../../app/router/domains';
 import ComponentViewTracker from '../../../components/component-view-tracker';
-import { DataViews, DataViewsCard, DataViewsEmptyStateLayout } from '../../../components/dataviews';
+import { DataViews } from '../../../components/dataviews';
+import { DataViewsCard } from '../../../components/dataviews-card';
+import { DataViewsEmptyStateLayout } from '../../../components/dataviews-empty-state-layout';
 import { PageHeader } from '../../../components/page-header';
 import PageLayout from '../../../components/page-layout';
 import AddDomainButton from '../../../domains/domain-list/components/add-domain-button';
-import EmptyDomainsStateActions from '../../../domains/domain-list/components/empty-domains-state/actions';
-import { EmptyDomainsStateUpsell } from '../../../domains/domain-list/components/empty-domains-state/upsell';
+import EmptyDomainsStateActions from '../../../domains/domain-list/components/empty-domains-state-actions';
+import { EmptyDomainsStateUpsell } from '../../../domains/domain-list/components/empty-domains-state-upsell';
 import {
 	BulkActionsProgressNotice,
 	DOMAINS_TABLE_CLASS_NAME,

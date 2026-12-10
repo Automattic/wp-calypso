@@ -13,7 +13,7 @@ import {
 	pluginsScheduledUpdatesNewRoute,
 } from '../../../../app/router/plugins';
 import ConfirmModal from '../../../../components/confirm-modal';
-import { DataViewsCard } from '../../../../components/dataviews';
+import { DataViewsCard } from '../../../../components/dataviews-card';
 import { PageHeader } from '../../../../components/page-header';
 import PageLayout from '../../../../components/page-layout';
 import RouterLinkButton from '../../../../components/router-link-button';

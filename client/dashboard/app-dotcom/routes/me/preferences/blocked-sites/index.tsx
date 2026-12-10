@@ -10,7 +10,7 @@ import { Link } from '@wordpress/ui';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import Breadcrumbs from '../../../../../app/breadcrumbs';
 import { withSnackbar } from '../../../../../app/snackbars/with-snackbar';
-import { DataViewsCard } from '../../../../../components/dataviews';
+import { DataViewsCard } from '../../../../../components/dataviews-card';
 import EmptyState from '../../../../../components/empty-state';
 import InlineSupportLink from '../../../../../components/inline-support-link';
 import { PageHeader } from '../../../../../components/page-header';

@@ -16,7 +16,7 @@ import Breadcrumbs from '../../../../../app/breadcrumbs';
 import { useIntlCollator } from '../../../../../app/locale';
 import { withSnackbar } from '../../../../../app/snackbars/with-snackbar';
 import ConfirmModal from '../../../../../components/confirm-modal';
-import { DataViewsCard } from '../../../../../components/dataviews';
+import { DataViewsCard } from '../../../../../components/dataviews-card';
 import InlineSupportLink from '../../../../../components/inline-support-link';
 import { PageHeader } from '../../../../../components/page-header';
 import PageLayout from '../../../../../components/page-layout';

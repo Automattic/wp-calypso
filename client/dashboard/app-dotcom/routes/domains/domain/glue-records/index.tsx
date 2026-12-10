@@ -7,7 +7,7 @@ import { __ } from '@wordpress/i18n';
 import { useState, useMemo } from 'react';
 import { PerformanceTrackerStop } from '../../../../../app/performance-tracking';
 import { domainRoute, domainGlueRecordsEditRoute } from '../../../../../app/router/domains';
-import { DataViewsCard } from '../../../../../components/dataviews';
+import { DataViewsCard } from '../../../../../components/dataviews-card';
 import DomainGlueRecordDeleteModal from '../../../../../domains/glue-records/components/domain-glue-record-delete-modal';
 import { DomainGlueRecordsLayout } from './layout';
 import type { DomainGlueRecord } from '@automattic/api-core';

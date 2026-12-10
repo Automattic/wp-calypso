@@ -47,20 +47,16 @@ import {
 import { withSnackbar } from '../../../../../../../app/snackbars/with-snackbar';
 import { useIsSplitCancelRemoveEnabled } from '../../../../../../../billing/hooks/use-is-split-cancel-remove-enabled';
 import CancelPurchaseForm from '../../../../../../../billing/purchase-cancellation/components/cancel-purchase-form';
-import {
-	cancellationOptionsForPurchase,
-	nextAdventureOptionsForPurchase,
-} from '../../../../../../../billing/purchase-cancellation/components/cancel-purchase-form/options-for-product';
-import {
-	CANCELLATION_OFFER_STEP,
-	REMOVE_PLAN_STEP,
-	UPSELL_STEP,
-} from '../../../../../../../billing/purchase-cancellation/components/cancel-purchase-form/steps';
 import CancellationPreSurveyContent from '../../../../../../../billing/purchase-cancellation/components/cancellation-pre-survey-content';
 import DomainRemovalFlow from '../../../../../../../billing/purchase-cancellation/components/domain-removal-flow';
 import MarketPlaceSubscriptionsDialog from '../../../../../../../billing/purchase-cancellation/components/marketplace-subscriptions-dialog';
 import RefundEligibilityNotice from '../../../../../../../billing/purchase-cancellation/components/refund-eligibility-notice';
 import TimeRemainingNotice from '../../../../../../../billing/purchase-cancellation/components/time-remaining-notice';
+import {
+	CANCELLATION_OFFER_STEP,
+	REMOVE_PLAN_STEP,
+	UPSELL_STEP,
+} from '../../../../../../../billing/purchase-cancellation/constants';
 import { useCancelMutationOnConfirm } from '../../../../../../../billing/purchase-cancellation/hooks/use-cancel-mutation-on-confirm';
 import { useCancelOptionsExperiment } from '../../../../../../../billing/purchase-cancellation/hooks/use-cancel-options-experiment';
 import { useDomainReturnLocation } from '../../../../../../../billing/purchase-cancellation/hooks/use-domain-return-location';
@@ -78,6 +74,10 @@ import { getSolutionsForReason } from '../../../../../../../billing/purchase-can
 import { getUpsellType } from '../../../../../../../billing/purchase-cancellation/utils/get-upsell-type';
 import initialSurveyState from '../../../../../../../billing/purchase-cancellation/utils/initial-survey-state';
 import nextStep from '../../../../../../../billing/purchase-cancellation/utils/next-step';
+import {
+	cancellationOptionsForPurchase,
+	nextAdventureOptionsForPurchase,
+} from '../../../../../../../billing/purchase-cancellation/utils/options-for-product';
 import { Card, CardBody } from '../../../../../../../components/card';
 import { PageHeader } from '../../../../../../../components/page-header';
 import PageLayout from '../../../../../../../components/page-layout';
