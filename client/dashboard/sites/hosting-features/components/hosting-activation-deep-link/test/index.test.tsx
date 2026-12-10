@@ -83,7 +83,12 @@ describe( '<HostingActivationDeepLink>', () => {
 		const dialog = await screen.findByRole( 'dialog', { name: 'Upgrade your plan' } );
 		const upgrade = within( dialog ).getByRole( 'link', { name: 'Upgrade plan' } );
 		const destination = new URL( upgrade.getAttribute( 'href' )! );
-		expect( destination.pathname ).toBe( '/checkout/example.wordpress.com/business' );
+		expect( destination.pathname ).toBe( '/setup/plan-upgrade' );
+		expect( destination.searchParams.get( 'siteSlug' ) ).toBe( 'example.wordpress.com' );
+		expect( destination.searchParams.get( 'feature' ) ).toBe( 'sftp' );
+		expect( new URL( destination.searchParams.get( 'cancel_to' )! ).pathname ).toBe(
+			'/sites/example.wordpress.com'
+		);
 		expect( new URL( destination.searchParams.get( 'redirect_to' )! ).pathname ).toBe(
 			'/sites/example.wordpress.com'
 		);
