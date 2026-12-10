@@ -357,7 +357,9 @@ describe( '<ContactForm>', () => {
 
 		expect( await screen.findByText( /you agree to the agreements listed below/ ) ).toBeVisible();
 		for ( const agreement of agreements ) {
-			const link = screen.getByRole( 'link', { name: new RegExp( `^${ agreement.title }` ) } );
+			const link = screen.getByRole( 'link', {
+				name: ( name ) => name.startsWith( agreement.title ),
+			} );
 			expect( link ).toHaveAttribute( 'href', agreement.url );
 			expect( link ).toHaveAttribute( 'target', '_blank' );
 		}
