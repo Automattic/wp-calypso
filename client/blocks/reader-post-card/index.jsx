@@ -109,8 +109,13 @@ class ReaderPostCard extends Component {
 			return;
 		}
 
-		// ignore clicks when highlighting text
-		if ( selection && selection.toString() ) {
+		// ignore clicks when highlighting text, except on the title link: Chrome on macOS selects
+		// the title on right-click, and bailing here would let the link open the writer's site
+		if (
+			selection &&
+			selection.toString() &&
+			! event.target.closest( '.reader-post-card__title-link' )
+		) {
 			return;
 		}
 
