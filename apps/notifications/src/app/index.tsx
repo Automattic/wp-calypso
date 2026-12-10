@@ -59,11 +59,13 @@ const NotificationContent = ( {
 	constrainTabbing,
 	isMarkAllAsReadEnabled,
 	onDetailOpenChange,
+	sideBySide,
 }: {
 	isDismissible: boolean;
 	constrainTabbing: boolean;
 	isMarkAllAsReadEnabled: boolean;
 	onDetailOpenChange?: ( open: boolean ) => void;
+	sideBySide?: boolean;
 } ) => {
 	const [ filterName, setFilterName ] = useState< FilterName >( 'all' );
 	const [ selectedNoteId, setSelectedNoteId ] = useState< string | undefined >( undefined );
@@ -139,6 +141,7 @@ const NotificationContent = ( {
 				<ErrorBoundary>
 					<NoteOpenContext.Provider value={ isDetailOpen }>
 						<Note
+							sideBySide={ sideBySide }
 							isDismissible={ isDismissible }
 							noteId={ displayedNoteId }
 							setSelectedNoteId={ setSelectedNoteId }
@@ -170,6 +173,7 @@ const NotificationApp = ( {
 	isMarkAllAsReadEnabled = false,
 	onOpenFullView,
 	onDetailOpenChange,
+	sideBySide,
 	tracksSurface,
 	actionHandlers = {},
 	wpcom,
@@ -183,6 +187,7 @@ const NotificationApp = ( {
 	isMarkAllAsReadEnabled?: boolean;
 	onOpenFullView?: ( view: FullView ) => void;
 	onDetailOpenChange?: ( open: boolean ) => void;
+	sideBySide?: boolean;
 	/** Where the host shows the panel, added to the Tracks events the panel records. */
 	tracksSurface?: TracksSurface;
 	actionHandlers?: any;
@@ -283,6 +288,7 @@ const NotificationApp = ( {
 					onOpenFullView={ onOpenFullView }
 				>
 					<NotificationContent
+						sideBySide={ sideBySide }
 						onDetailOpenChange={ onDetailOpenChange }
 						isDismissible={ isDismissible }
 						constrainTabbing={ constrainTabbing }
