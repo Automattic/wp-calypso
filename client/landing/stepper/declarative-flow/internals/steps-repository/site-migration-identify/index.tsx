@@ -1,6 +1,5 @@
 import { getUrlParts } from '@automattic/calypso-url';
 import { localizeUrl, useLocale } from '@automattic/i18n-utils';
-import { formatNumber } from '@automattic/number-formatters';
 import { Step } from '@automattic/onboarding';
 import { useQueryClient } from '@tanstack/react-query';
 import { Notice, VisuallyHidden } from '@wordpress/components';
@@ -37,6 +36,9 @@ type ConnectionIssue = 'unreachable';
 
 // How long checking a site stays on screen at least, so a quick answer doesn't flash past.
 const MINIMUM_CHECK_DURATION_MS = 1500;
+
+// How long a check runs before the customer is offered a way back to the address.
+const SLOW_CHECK_MS = 5000;
 
 interface Props {
 	onComplete: ( siteInfo: Omit< UrlData, 'meta' >, hostingProviderSlug?: string ) => void;
@@ -369,10 +371,20 @@ const SiteMigrationIdentify: StepType< {
 	}, [] );
 
 	const isChecking = ! isVisible;
+	// A check usually takes a second or two, so the way out of one only shows once it's slow.
+	const [ isCheckSlow, setIsCheckSlow ] = useState( false );
+	useEffect( () => {
+		setIsCheckSlow( false );
+		if ( ! isChecking ) {
+			return;
+		}
+		const timer = setTimeout( () => setIsCheckSlow( true ), SLOW_CHECK_MS );
+		return () => clearTimeout( timer );
+	}, [ isChecking ] );
 	const contentRef = useRef< HTMLDivElement >( null );
 	const [ isReturningToAddress, setIsReturningToAddress ] = useState( false );
 	const changeAddress =
-		isChecking || connectionIssue
+		( isChecking && isCheckSlow ) || connectionIssue
 			? () => {
 					setSiteURL( '' );
 					setIsReturningToAddress( true );
@@ -496,14 +508,9 @@ const SiteMigrationIdentify: StepType< {
 						{ content }
 					</Step.CenteredColumnLayout>
 					<BrandPanel
-						headline={ translate( 'WordPress powers %(percent)s of the web', {
-							args: {
-								percent: formatNumber( 0.43, { numberFormatOptions: { style: 'percent' } } ),
-							},
-						} ) }
+						className="brand-panel--migration"
 						description={ translate(
-							'That’s %(count)s+ million sites. From Barbara’s business to Sam’s blog, your site will be in good company.',
-							{ args: { count: formatNumber( 472 ) } }
+							'From Barbara’s business to Sam’s blog, your site will be in good company.'
 						) }
 					/>
 				</Step.TwoColumnLayout>

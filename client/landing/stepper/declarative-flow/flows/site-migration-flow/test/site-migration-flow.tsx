@@ -1031,6 +1031,7 @@ describe( 'Site Migration Flow', () => {
 					);
 					expect( props.current[ STEPS.SITE_MIGRATION_IDENTIFY.slug ] ).toEqual( {
 						destinationSiteUrls: [],
+						renderV2: true,
 						checkOnArrival: true,
 					} );
 
@@ -1053,6 +1054,7 @@ describe( 'Site Migration Flow', () => {
 					rerender();
 					expect( props.current[ STEPS.SITE_MIGRATION_IDENTIFY.slug ] ).toEqual( {
 						destinationSiteUrls: [],
+						renderV2: true,
 						checkOnArrival: false,
 					} );
 				} finally {
@@ -1724,7 +1726,7 @@ describe( 'Site Migration Flow', () => {
 					);
 				} );
 
-				it( 'offers Personal first on plans, without Free', () => {
+				it( 'offers the standard plans, without Free or Enterprise', () => {
 					const { result } = renderHookWithProvider( () => siteMigrationFlow.useStepsProps(), {
 						wrapper: ( { children } ) => (
 							<MemoryRouter
@@ -1736,16 +1738,15 @@ describe( 'Site Migration Flow', () => {
 							</MemoryRouter>
 						),
 					} );
-					expect( result.current[ STEPS.UNIFIED_PLANS.slug ] ).toEqual(
+					const plans = result.current[ STEPS.UNIFIED_PLANS.slug ];
+					expect( plans ).toEqual(
 						expect.objectContaining( {
 							intent: 'plans-default-wpcom',
 							hideFreePlan: true,
 							hideEnterprisePlan: true,
-							highlightLabelOverrides: expect.objectContaining( {
-								[ PLAN_PERSONAL ]: 'Recommended',
-							} ),
 						} )
 					);
+					expect( plans ).not.toHaveProperty( 'highlightLabelOverrides' );
 				} );
 
 				it( 'tries a preview’s import again on a new preview', () => {

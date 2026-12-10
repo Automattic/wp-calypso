@@ -1,3 +1,4 @@
+import clsx from 'clsx';
 import { useTranslate } from 'i18n-calypso';
 import type { ReactNode } from 'react';
 import './style.scss';
@@ -36,13 +37,14 @@ const WALL_COLUMNS = [
 interface Props {
 	headline?: ReactNode;
 	description?: ReactNode;
+	className?: string;
 }
 
-export const BrandPanel = ( { headline, description }: Props ) => {
+export const BrandPanel = ( { headline, description, className }: Props ) => {
 	const translate = useTranslate();
 
 	return (
-		<div className="brand-panel">
+		<div className={ clsx( 'brand-panel', className ) }>
 			<div className="brand-panel__content">
 				<div className="brand-panel__wall-fade" aria-hidden="true">
 					<div className="brand-panel__wall">
