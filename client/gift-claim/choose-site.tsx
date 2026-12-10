@@ -144,7 +144,18 @@ export default function GiftClaimChooseSite( {
 				title,
 				'',
 				false,
-				null
+				null,
+				undefined,
+				undefined,
+				undefined,
+				undefined,
+				undefined,
+				undefined,
+				undefined,
+				undefined,
+				undefined,
+				undefined,
+				true
 			);
 			if ( ! site?.siteId ) {
 				throw new Error( 'The site was not created.' );
