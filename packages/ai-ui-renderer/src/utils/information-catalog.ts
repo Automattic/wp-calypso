@@ -20,6 +20,7 @@ export const INFORMATION_CATALOG_DOCUMENT: InteractiveUiCatalogDocument = {
 						required: [ 'label', 'value' ],
 					},
 				},
+				weight: { type: 'number' },
 			},
 			required: [ 'items' ],
 		},

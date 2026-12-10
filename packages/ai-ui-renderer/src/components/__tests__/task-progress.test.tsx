@@ -6,6 +6,7 @@ import { InteractiveUiSurface } from '../interactive-ui-surface';
 
 it.each( [
 	{ value: undefined, expected: null },
+	{ value: 0, expected: '0' },
 	{ value: 100, expected: '100' },
 ] )( 'renders shared task progress with value $value', ( { value, expected } ) => {
 	const runtime = createInteractiveUiRuntime( {

@@ -27,6 +27,7 @@ it( 'renders labeled values through the shared catalog', () => {
 							{
 								id: 'root',
 								component: 'KeyValueList',
+								weight: 1,
 								items: [
 									{ label: 'Current address', value: 'example.wordpress.com' },
 									{ label: 'After activation', value: 'example.wpcomstaging.com' },
