@@ -103,8 +103,8 @@ This "always include both" rule exists because nearly everything in `packages/he
 
 The Help Center can open in a small separate WordPress.com window instead of in place.
 
-- **The page**: `wordpress.com/help?popup` (`client/help/`, section `help`) shows only the Help Center, with `fullScreen` set: it fills the window, has no minimize control, and its close button closes the window. It takes a `siteId` hint and a `link` to a WordPress.com support doc. Without `popup`, `/help` is still the legacy redirect.
-- **Opening it**: when the host page sets `window.helpCenterPopup` (`{ url, features }`), `setShowHelpCenter( true )` and `setShowSupportDoc()` open that window and leave the panel closed (`packages/data-stores/src/help-center/popup.ts`), so every entry point that goes through the store follows.
+- **The page**: `wordpress.com/help?popup` (`client/help/`, section `help`) shows only the Help Center, with `fullScreen` set: it fills the window and has no minimize or close control, since the window has its own. It takes a `siteId` hint and a `link` to a WordPress.com support doc. Without `popup`, `/help` is still the legacy redirect.
+- **Opening it**: when the host page sets `window.helpCenterPopup` (`{ url, features, name }`), `setShowHelpCenter( true )` and `setShowSupportDoc()` open that window, or focus it when it is already open, and leave the panel closed (`packages/data-stores/src/help-center/popup.ts`), so every entry point that goes through the store follows.
 - **Who sets it**: wp-admin, from `jetpack-help-center` behind its `help-center-popup` feature flag, and Calypso, behind the `help-center/popup` config flag (`client/layout/help-center-loader.tsx`).
 
 ## API Endpoints

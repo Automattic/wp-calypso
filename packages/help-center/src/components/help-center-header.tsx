@@ -53,7 +53,7 @@ const MutedBellIcon = () => (
 	</div>
 );
 
-const EllipsisMenu = ( { canMinimize = true }: Pick< Header, 'canMinimize' > ) => {
+const EllipsisMenu = ( { canMinimize = true }: { canMinimize?: boolean } ) => {
 	const { __ } = useI18n();
 	const navigate = useNavigate();
 	const { recentConversations } = useGetHistoryChats();
@@ -223,7 +223,7 @@ const HeaderText = () => {
 	);
 };
 
-const HelpCenterHeader = ( { onDismiss, canMinimize = true }: Header ) => {
+const HelpCenterHeader = ( { onDismiss, hasPanelControls = true }: Header ) => {
 	const { __ } = useI18n();
 	const location = useLocation();
 	const { setIsMinimized } = useDispatch( HELP_CENTER_STORE );
@@ -287,8 +287,8 @@ const HelpCenterHeader = ( { onDismiss, canMinimize = true }: Header ) => {
 				{ shouldShowBackButton ? <BackButton /> : null }
 				<HeaderText />
 				{ isOdieRoute && <ZendeskStagingBadge /> }
-				{ featureConfig.header.ellipsisMenu && <EllipsisMenu canMinimize={ canMinimize } /> }
-				{ ! featureConfig.header.ellipsisMenu && canMinimize && (
+				{ featureConfig.header.ellipsisMenu && <EllipsisMenu canMinimize={ hasPanelControls } /> }
+				{ ! featureConfig.header.ellipsisMenu && hasPanelControls && (
 					<Button
 						label={ __( 'Minimize Help Center', __i18n_text_domain__ ) }
 						tooltipPosition="top left"
@@ -297,13 +297,15 @@ const HelpCenterHeader = ( { onDismiss, canMinimize = true }: Header ) => {
 					/>
 				) }
 
-				<Button
-					className="help-center-header__close"
-					label={ __( 'Close Help Center', __i18n_text_domain__ ) }
-					tooltipPosition="top left"
-					icon={ close }
-					onClick={ onDismiss }
-				/>
+				{ hasPanelControls && (
+					<Button
+						className="help-center-header__close"
+						label={ __( 'Close Help Center', __i18n_text_domain__ ) }
+						tooltipPosition="top left"
+						icon={ close }
+						onClick={ onDismiss }
+					/>
+				) }
 			</Flex>
 		</CardHeader>
 	);

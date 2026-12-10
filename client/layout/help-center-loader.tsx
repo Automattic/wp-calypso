@@ -1,6 +1,5 @@
 import { activeAgencyQuery, userPurchasesQuery } from '@automattic/api-queries';
 import config from '@automattic/calypso-config';
-import page from '@automattic/calypso-router';
 import { HelpCenter } from '@automattic/data-stores';
 import { useLocale } from '@automattic/i18n-utils';
 import { useBreakpoint } from '@automattic/viewport-react';
@@ -32,20 +31,11 @@ type Props = {
 export default function HelpCenterLoader( { sectionName, loadHelpCenter, currentRoute }: Props ) {
 	const { setShowHelpCenter } = useDispatch( HELP_CENTER_STORE );
 	const isDesktop = useBreakpoint( '>782px' );
-	// The `help` section is the Help Center's own window: it fills it, and closing it closes the window.
+	// The `help` section is the Help Center's own window, which it fills.
 	const isOwnWindow = sectionName === 'help';
 	const handleClose = useCallback( () => {
-		if ( isOwnWindow ) {
-			window.close();
-			// Only a window that a script opened can be closed.
-			if ( ! window.closed ) {
-				page( '/sites' );
-			}
-			return;
-		}
-
 		setShowHelpCenter( false, undefined, true );
-	}, [ isOwnWindow, setShowHelpCenter ] );
+	}, [ setShowHelpCenter ] );
 
 	const locale = useLocale();
 	// Only read purchases another screen already fetched; fetching here would add a request to every page load.

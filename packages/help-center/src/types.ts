@@ -10,7 +10,7 @@ export interface Container {
 	hidden?: boolean;
 	currentRoute?: string;
 	/**
-	 * Fill the whole window and offer no way to minimize, for a page that shows nothing else.
+	 * Fill the whole window, with no minimize or close control, for a page that shows nothing else.
 	 */
 	fullScreen?: boolean;
 }
@@ -19,7 +19,10 @@ export interface Header {
 	onMinimize?: () => void;
 	onMaximize?: () => void;
 	onDismiss: () => void;
-	canMinimize?: boolean;
+	/**
+	 * Whether to offer the minimize and close controls. The window has its own when the Help Center fills it.
+	 */
+	hasPanelControls?: boolean;
 }
 
 export interface SitePicker {

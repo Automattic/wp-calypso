@@ -29,8 +29,22 @@ function HelpCenterContent() {
 				onClick={
 					popup
 						? ( event ) => {
+								const opened = window.open( '', popup.name, popup.features );
+								if ( ! opened ) {
+									// Blocked: the link still opens the page in a tab.
+									return;
+								}
 								event.preventDefault();
-								window.open( popup.url, '_blank', popup.features );
+								let isBlank = false;
+								try {
+									isBlank = opened.location.href === 'about:blank';
+								} catch {
+									// Another origin's location can't be read: it already shows the Help Center.
+								}
+								if ( isBlank ) {
+									opened.location.href = popup.url;
+								}
+								opened.focus();
 							}
 						: undefined
 				}

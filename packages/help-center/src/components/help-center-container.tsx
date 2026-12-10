@@ -160,7 +160,7 @@ const HelpCenterContainer: React.FC< Container > = ( {
 					aria-labelledby="header-text"
 					tabIndex={ -1 }
 				>
-					<HelpCenterHeader onDismiss={ onDismiss } canMinimize={ ! fullScreen } />
+					<HelpCenterHeader onDismiss={ onDismiss } hasPanelControls={ ! fullScreen } />
 					{ ! isMinimized && <ZendeskStagingNotice /> }
 					<HelpCenterContent currentRoute={ currentRoute } />
 					{ ! isMinimized && <HelpCenterFooter /> }
