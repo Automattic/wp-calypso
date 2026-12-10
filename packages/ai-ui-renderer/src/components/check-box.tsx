@@ -11,7 +11,7 @@ export const CheckBox = createComponentImplementation(
 		schema: z.object( {
 			label: StringValueSchema,
 			value: BooleanValueSchema,
-			checks: ChecksSchema,
+			'@checks': ChecksSchema,
 		} ),
 	},
 	( { props, context } ) => {

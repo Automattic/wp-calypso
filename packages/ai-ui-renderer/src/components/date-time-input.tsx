@@ -18,7 +18,7 @@ export const DateTimeInput = createComponentImplementation(
 			enableTime: z.boolean().optional(),
 			min: StringValueSchema.optional(),
 			max: StringValueSchema.optional(),
-			checks: ChecksSchema,
+			'@checks': ChecksSchema,
 		} ),
 	},
 	( { props, context } ) => {
