@@ -11,7 +11,7 @@ import {
 	mockSiteSettings,
 	renderRoute,
 	testSite,
-} from '../../../../../../test-utils/render-route';
+} from '../../../../../../../../test-utils/render-route';
 import '..';
 import '../../../layout';
 import '../../../../layout';
@@ -25,6 +25,16 @@ describe( '/sites/$siteSlug/backups/$rewindId/download', () => {
 			.get( `/wpcom/v2/sites/${ testSite.ID }/rewind/backups` )
 			.query( true )
 			.reply( 200, [] );
+		nock( 'https://public-api.wordpress.com' )
+			.persist()
+			.get( `/wpcom/v2/sites/${ testSite.ID }/activity/rewindable` )
+			.query( true )
+			.reply( 200, { current: { orderedItems: [] } } );
+		nock( 'https://public-api.wordpress.com' )
+			.persist()
+			.get( `/wpcom/v2/sites/${ testSite.ID }/activity/rewindable/count/group` )
+			.query( true )
+			.reply( 200, { groups: {} } );
 	} );
 
 	test( 'renders', async () => {

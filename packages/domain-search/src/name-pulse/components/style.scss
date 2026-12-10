@@ -495,10 +495,14 @@ html:has( .name-pulse-search-input ) {
 
 	&__message,
 	&__action {
-		.components-button.is-link {
+		.components-button.is-link,
+		.components-external-link {
 			color: inherit;
 			font-size: inherit;
 			line-height: inherit;
+		}
+
+		.components-button.is-link {
 			text-decoration: underline;
 		}
 	}
@@ -532,4 +536,11 @@ html:has( .name-pulse-search-input ) {
 		var( --wpds-dimension-surface-width-sm, 320px ),
 		var( --available-width, 100vw )
 	);
+}
+
+// `@wordpress/ui` dialogs default to `z-index: auto`, so page content with a
+// z-index, such as the onboarding stepper, paints over the backdrop. Match the
+// `@wordpress/components` modal layer.
+.name-pulse-dialog-portal {
+	--wp-ui-dialog-z-index: 100000;
 }

@@ -12,17 +12,18 @@ import InlineSupportLink from '../../../../../components/inline-support-link';
 import Notice from '../../../../../components/notice';
 import { PageHeader } from '../../../../../components/page-header';
 import PageLayout from '../../../../../components/page-layout';
-import TimeMismatchNotice, {
-	useShouldShowTimeMismatchNotice,
-} from '../../../../../components/time-mismatch-notice';
 import SiteActivityLogsDataViews from '../../../../../sites/activity/components/activity-logs-dataviews';
 import { SitesNoticeArbiter } from '../../../../../sites/components/notice-arbiter';
+import TimeMismatchNotice, {
+	useShouldShowTimeMismatchNotice,
+} from '../../../../../sites/components/time-mismatch-notice';
 import { useDateRange } from '../../../../../sites/hooks/use-date-range';
 import HostingFeatureGatedWithCallout from '../../../../../sites/hosting-features/components/hosting-feature-gated-with-callout';
 import { getLogsCalloutProps } from '../../../../../sites/logs/components/logs-callout';
 import SiteLogsDataViews from '../../../../../sites/logs/components/logs-dataviews';
 import { hasHostingFeature, hasPlanFeature } from '../../../../../utils/site-features';
-import '../../../../../sites/logs/style.scss';
+
+import './style.scss';
 
 const selectTimeZone = ( s: SiteSettings | undefined ) => ( {
 	gmtOffset: Number( s?.gmt_offset ) || 0,

@@ -4,8 +4,9 @@ import {
 } from '@wordpress/components';
 import { Badge } from '@wordpress/ui';
 import clsx from 'clsx';
+import { useRef } from 'react';
 import { Text } from '../../../components/text';
-import { useRecordViewOnce } from '../../lib/use-record-view-once';
+import { useRecordViewWhenVisible } from '../../lib/use-record-view-once';
 import NewTabLabel from '../new-tab-label';
 import type { ReactNode } from 'react';
 
@@ -35,7 +36,7 @@ export interface SidebarPromoCardProps {
 		label: string;
 		href: string;
 	};
-	/** Called the first time the card renders in the page load. */
+	/** Called the first time the card is on screen in the page load. */
 	onView?: () => void;
 	onClick?: () => void;
 }
@@ -57,12 +58,14 @@ export default function SidebarPromoCard( {
 	onView,
 	onClick,
 }: SidebarPromoCardProps ) {
-	useRecordViewOnce( `sidebar-promo:${ id }`, onView ?? noop );
+	const ref = useRef< HTMLAnchorElement >( null );
+	useRecordViewWhenVisible( `sidebar-promo:${ id }`, ref, onView ?? noop );
 	const isExternal = /^https?:\/\//.test( cta.href );
 	const label = <span className="a4a-sidebar-promo-card__link-label">{ cta.label }</span>;
 
 	return (
 		<a
+			ref={ ref }
 			className={ clsx( 'a4a-sidebar-promo-card', className, {
 				'is-tone-dark': tone === 'dark',
 				'is-card': !! media,

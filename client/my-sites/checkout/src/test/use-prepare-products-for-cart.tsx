@@ -2,7 +2,6 @@
  * @vitest-environment jsdom
  */
 import { renderHook } from '@testing-library/react';
-import { vi } from 'vitest';
 import usePrepareProductsForCart from '../hooks/use-prepare-products-for-cart';
 import type { SitelessCheckoutType } from '@automattic/wpcom-checkout';
 
@@ -24,7 +23,6 @@ function renderPrepareProducts( {
 			cartKey: 'no-site',
 			productAliasFromUrl,
 			purchaseId,
-			siteSlug: undefined,
 			sitelessCheckoutType,
 			// The siteless route controller always sets this, so the 'wpcom' branch
 			// has to beat the localStorage path.
@@ -87,22 +85,6 @@ describe( 'usePrepareProductsForCart for WordPress.com siteless checkout', () =>
 
 		expect( result.current.productsForCart[ 0 ].product_slug ).toBe( 'personal-bundle' );
 		expect( result.current.productsForCart[ 0 ].quantity ).toBe( 500 );
-	} );
-
-	// Without 'wpcom' in `doNotStripProducts`, `useStripProductsFromUrl` rewrites the
-	// URL and the product is lost on reload.
-	it( 'leaves the product in the URL', () => {
-		const replaceState = vi.spyOn( window.history, 'replaceState' );
-		window.history.replaceState( null, '', '/checkout/wpcom/personal-bundle' );
-		replaceState.mockClear();
-
-		renderPrepareProducts( {
-			productAliasFromUrl: 'personal-bundle',
-			sitelessCheckoutType: 'wpcom',
-		} );
-
-		expect( replaceState ).not.toHaveBeenCalled();
-		replaceState.mockRestore();
 	} );
 } );
 

@@ -114,14 +114,16 @@ export const useSiteCopy = (
 	}, [ shouldShowSiteCopyItem, site?.ID, resetOnboardStore, prepareCopyCart ] );
 
 	const resumeSiteCopy = useCallback(
-		async ( destinationSiteSlug: string ) => {
+		async ( destinationSiteSlug: string, destinationSiteId?: number ) => {
 			if ( ! shouldShowSiteCopyItem || ! site?.ID ) {
 				return;
 			}
-			await addProductsToCart( destinationSiteSlug, COPY_SITE_FLOW, [
-				getPlanProduct( plan ),
-				...getMarketplaceProducts( purchases, site.ID ),
-			] );
+			await addProductsToCart(
+				destinationSiteSlug,
+				COPY_SITE_FLOW,
+				[ getPlanProduct( plan ), ...getMarketplaceProducts( purchases, site.ID ) ],
+				{ cartKey: destinationSiteId }
+			);
 		},
 		[ plan, purchases, shouldShowSiteCopyItem, site?.ID ]
 	);

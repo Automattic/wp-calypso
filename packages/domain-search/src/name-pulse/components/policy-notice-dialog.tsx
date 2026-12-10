@@ -29,7 +29,12 @@ export const NamePulsePolicyNoticeDialog = ( {
 
 	return (
 		<Dialog.Root open={ open } onOpenChange={ ( isOpen ) => ! isOpen && onClose() }>
-			<Dialog.Popup size="small" ref={ popupRef } initialFocus={ popupRef }>
+			<Dialog.Popup
+				size="small"
+				ref={ popupRef }
+				initialFocus={ popupRef }
+				portal={ <Dialog.Portal className="name-pulse-dialog-portal" /> }
+			>
 				<Dialog.Header>
 					<Dialog.Title>{ notice.title }</Dialog.Title>
 					<Dialog.CloseIconButton />

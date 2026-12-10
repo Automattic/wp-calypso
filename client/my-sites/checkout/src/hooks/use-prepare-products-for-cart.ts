@@ -7,7 +7,6 @@ import { useEffect, useMemo, useReducer } from 'react';
 import { getCartProductByBillingIntentId } from 'calypso/data/marketplace/use-marketplace-billing-intents';
 import getCartFromLocalStorage from '../lib/get-cart-from-local-storage';
 import { isWpcomSitelessCheckoutType } from '../lib/is-wpcom-siteless-checkout-type';
-import useStripProductsFromUrl from './use-strip-products-from-url';
 import type {
 	CartKey,
 	RequestCartProduct,
@@ -46,7 +45,6 @@ export default function usePrepareProductsForCart( {
 	cartKey,
 	productAliasFromUrl,
 	purchaseId: originalPurchaseId,
-	siteSlug,
 	sitelessCheckoutType,
 	isLoggedOutCart,
 	isNoSiteCart,
@@ -59,7 +57,6 @@ export default function usePrepareProductsForCart( {
 	cartKey: CartKey;
 	productAliasFromUrl: string | null | undefined;
 	purchaseId: string | number | null | undefined;
-	siteSlug: string | undefined;
 	sitelessCheckoutType: SitelessCheckoutType;
 	isLoggedOutCart?: boolean;
 	isNoSiteCart?: boolean;
@@ -81,8 +78,6 @@ export default function usePrepareProductsForCart( {
 			isLoggedOutCart,
 			'and sitelessCheckoutType',
 			sitelessCheckoutType,
-			'and siteSlug',
-			siteSlug,
 			'and isNoSiteCart',
 			isNoSiteCart,
 			'and jetpackSiteSlug',
@@ -141,27 +136,6 @@ export default function usePrepareProductsForCart( {
 		addHandler,
 	} );
 	useNothingToAdd( { addHandler, dispatch } );
-
-	// Do not strip products from url until the URL has been parsed
-	const areProductsRetrievedFromUrl = ! state.isLoading;
-
-	// For siteless checkout, we usually want to leave the products in the URL
-	// because the cart is not persisted, so if checkout reloads we need to
-	// recreate the cart from the URL again.
-	const doNotStripProducts = Boolean(
-		! areProductsRetrievedFromUrl ||
-		addHandler === 'doNotAdd' ||
-		addHandler === 'addRenewalBySubscriptionId' ||
-		sitelessCheckoutType === 'jetpack' ||
-		sitelessCheckoutType === 'akismet' ||
-		sitelessCheckoutType === 'marketplace' ||
-		sitelessCheckoutType === 'a4a' ||
-		sitelessCheckoutType === 'unified' ||
-		isWpcomSitelessCheckoutType( sitelessCheckoutType ) ||
-		sitelessCheckoutType === 'wpcom-gift' ||
-		isGiftPurchase
-	);
-	useStripProductsFromUrl( siteSlug, doNotStripProducts );
 
 	if ( ! state.isLoading ) {
 		debug( 'returning loaded data', state );

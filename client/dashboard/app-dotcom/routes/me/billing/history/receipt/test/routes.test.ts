@@ -4,7 +4,11 @@
 
 import { screen } from '@testing-library/react';
 import nock from 'nock';
-import { mockUserSettings, renderRoute } from '../../../../../test-utils/render-route';
+import {
+	mockSites,
+	mockUserSettings,
+	renderRoute,
+} from '../../../../../../../test-utils/render-route';
 import '..';
 
 describe( '/me/billing/history/$receiptId', () => {
@@ -24,6 +28,7 @@ describe( '/me/billing/history/$receiptId', () => {
 				cc_num: 'XXXX',
 			} );
 		nock( 'https://public-api.wordpress.com' )
+			.persist()
 			.get( '/rest/v1.3/me/billing-history/past' )
 			.query( true )
 			.reply( 200, { billing_history: [] } );
@@ -41,5 +46,25 @@ describe( '/me/billing/history/$receiptId', () => {
 		renderRoute( '/me/billing/history/123' );
 
 		expect( await screen.findByRole( 'heading', { name: 'Receipt' } ) ).toBeVisible();
+	} );
+
+	test( 'redirects a non-numeric receipt ID to the billing history', async () => {
+		mockSites();
+
+		const { router } = renderRoute( '/me/billing/history/purchases' );
+
+		expect( await screen.findByRole( 'heading', { name: 'Billing history' } ) ).toBeVisible();
+		expect( router.state.location.pathname ).toBe( '/me/billing/history' );
+	} );
+
+	test( 'shows not found for a receipt the API does not return', async () => {
+		nock( 'https://public-api.wordpress.com' )
+			.get( '/rest/v1.2/me/billing-history/receipt/456' )
+			.query( true )
+			.reply( 404, { error: 'unknown_receipt', message: 'Receipt not found.' } );
+
+		renderRoute( '/me/billing/history/456' );
+
+		expect( await screen.findByRole( 'heading', { name: '404 Not Found' } ) ).toBeVisible();
 	} );
 } );

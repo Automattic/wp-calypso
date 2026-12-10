@@ -68,6 +68,16 @@ export type AppConfig = {
 		/** Replaces the WordPress.com Help Center panel, which the omnibar's help node toggles. */
 		helpCenter?: React.FC;
 	};
+	/**
+	 * The checkouts for an agency's development sites, when the app serves them
+	 * itself. Without them, shared screens open the checkouts on agencies.automattic.com.
+	 */
+	agencyCheckouts?: {
+		/** The URL of the checkout that buys the plan that launches the site. */
+		getSiteLaunchUrl: ( siteSlug: string ) => string;
+		/** The route of the checkout that refers the site to a client. */
+		referralRoute: string;
+	};
 };
 
 export const APP_CONTEXT_DEFAULT_CONFIG: AppConfig = {

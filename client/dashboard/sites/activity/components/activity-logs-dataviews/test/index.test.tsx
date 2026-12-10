@@ -151,6 +151,10 @@ function renderActivityLogsDataViews(
 		.query( true )
 		.reply( 200, { calypso_preferences: {} } );
 	nock( API_BASE )
+		.get( `/wpcom/v2/sites/${ mockSiteId }/activity/count/group` )
+		.query( true )
+		.reply( 200, { groups: {} } );
+	nock( API_BASE )
 		.get( `/wpcom/v2/sites/${ mockSiteId }/activity` )
 		.query( true )
 		.reply( 200, {

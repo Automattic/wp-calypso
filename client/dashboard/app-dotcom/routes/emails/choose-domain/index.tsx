@@ -32,7 +32,7 @@ import {
 	isGoogleWorkspaceSupportedDomain,
 } from '../../../../utils/domain';
 
-import './styles.css';
+import './style.scss';
 
 // When false, the user goes to the per-domain plans page instead.
 function canBuyPlanDirectly( domain: Domain, provider: MailboxProvider ) {

@@ -1,13 +1,13 @@
 import { DomainSubtype, type Domain, type Purchase } from '@automattic/api-core';
 import { __experimentalVStack as VStack } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
-import { SectionHeader } from '../../../../components/section-header';
 import { SummaryButtonList } from '../../../../components/summary-button-list';
 import DomainContactDetailsSettingsSummary from '../../../contact-details/components/domain-contact-details-summary';
+import DomainRenewalSettingsSummary, {
+	getRenewalDate,
+} from '../../../renewal/components/domain-renewal-summary';
 import { useTrackOverviewItem } from '../../hooks/use-track-overview-item';
-import DomainRenewalSettingsSummary, { getRenewalDate } from '../domain-renewal-summary';
-
-import '../../style.scss';
+import { DomainOverviewSectionHeader } from '../overview-section-header';
 
 export default function DomainOverviewRegistration( {
 	domain,
@@ -29,11 +29,7 @@ export default function DomainOverviewRegistration( {
 
 	return (
 		<VStack spacing={ 3 }>
-			<SectionHeader
-				title={ __( 'Registration' ) }
-				level={ 3 }
-				className="domain-overview-section-header"
-			/>
+			<DomainOverviewSectionHeader title={ __( 'Registration' ) } />
 			<SummaryButtonList>
 				{ showRenewal ? (
 					<DomainRenewalSettingsSummary

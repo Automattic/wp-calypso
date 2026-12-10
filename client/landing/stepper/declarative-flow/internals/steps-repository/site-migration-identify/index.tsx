@@ -1,6 +1,5 @@
 import { getUrlParts } from '@automattic/calypso-url';
 import { localizeUrl, useLocale } from '@automattic/i18n-utils';
-import { formatNumber } from '@automattic/number-formatters';
 import { Step } from '@automattic/onboarding';
 import { useQueryClient } from '@tanstack/react-query';
 import { Notice, VisuallyHidden } from '@wordpress/components';
@@ -37,6 +36,9 @@ type ConnectionIssue = 'unreachable';
 
 // How long checking a site stays on screen at least, so a quick answer doesn't flash past.
 const MINIMUM_CHECK_DURATION_MS = 1500;
+
+// How long a check runs before the customer is offered a way back to the address.
+const SLOW_CHECK_MS = 5000;
 
 interface Props {
 	onComplete: ( siteInfo: Omit< UrlData, 'meta' >, hostingProviderSlug?: string ) => void;
@@ -197,7 +199,7 @@ export const Analyzer: FC< Props > = ( {
 						</Notice>
 						<p>
 							{ translate(
-								'Check the address and try again. If your site is down, our team can take a look and help you migrate it once it’s back.'
+								'Check the address and try again. If your site is down, our team can take a look and help you move it once it’s back.'
 							) }
 						</p>
 						<div className="site-migration-identify__actions">
@@ -220,7 +222,7 @@ export const Analyzer: FC< Props > = ( {
 					>
 						<span role="alert">
 							{ __(
-								'This is your destination site. Enter the address of the site you want to migrate from.'
+								'This is your destination site. Enter the address of the site you want to copy.'
 							) }
 						</span>
 					</Notice>
@@ -282,6 +284,8 @@ const SiteMigrationIdentify: StepType< {
 				host?: string;
 				isWpcom?: boolean;
 				staticSiteImportable?: boolean;
+				/** Set when a link handed over a source someone else already looked up. */
+				identifiedBy?: 'link';
 		  }
 		| undefined;
 } > = function ( {
@@ -306,6 +310,7 @@ const SiteMigrationIdentify: StepType< {
 				host?: string;
 				isWpcom?: boolean;
 				staticSiteImportable?: boolean;
+				identifiedBy?: 'link';
 			}
 		) => {
 			// If we have a URL of the source, we send requests to the mShots API to create screenshots
@@ -323,6 +328,30 @@ const SiteMigrationIdentify: StepType< {
 	const urlQueryParams = useQuery();
 
 	const isManualWordPress = urlQueryParams.get( 'manualPlatform' ) === 'wordpress';
+
+	// A landing page that already looked the source up hands over what it found, so it goes straight on.
+	const [ handedOver ] = useState( () => {
+		const from = urlQueryParams.get( 'from' ) || '';
+		const platform = urlQueryParams.get( 'platform' );
+		if ( ! checkOnArrival || isManualWordPress || ! platform || getUrlValidationError( from ) ) {
+			return undefined;
+		}
+		return {
+			from,
+			platform,
+			host: urlQueryParams.get( 'host' ) || undefined,
+			isWpcom: urlQueryParams.get( 'isWpcom' ) === 'true',
+			staticSiteImportable: urlQueryParams.get( 'staticSiteImportable' ) === 'true',
+			identifiedBy: 'link' as const,
+		};
+	} );
+	const hasHandedOver = useRef( false );
+	useEffect( () => {
+		if ( handedOver && ! hasHandedOver.current ) {
+			hasHandedOver.current = true;
+			handleSubmit( 'continue', handedOver );
+		}
+	}, [ handedOver, handleSubmit ] );
 
 	const [ siteURL, setSiteURL ] = useState( () => {
 		const from = urlQueryParams.get( 'from' ) || '';
@@ -342,10 +371,20 @@ const SiteMigrationIdentify: StepType< {
 	}, [] );
 
 	const isChecking = ! isVisible;
+	// A check usually takes a second or two, so the way out of one only shows once it's slow.
+	const [ isCheckSlow, setIsCheckSlow ] = useState( false );
+	useEffect( () => {
+		setIsCheckSlow( false );
+		if ( ! isChecking ) {
+			return;
+		}
+		const timer = setTimeout( () => setIsCheckSlow( true ), SLOW_CHECK_MS );
+		return () => clearTimeout( timer );
+	}, [ isChecking ] );
 	const contentRef = useRef< HTMLDivElement >( null );
 	const [ isReturningToAddress, setIsReturningToAddress ] = useState( false );
 	const changeAddress =
-		isChecking || connectionIssue
+		( isChecking && isCheckSlow ) || connectionIssue
 			? () => {
 					setSiteURL( '' );
 					setIsReturningToAddress( true );
@@ -375,6 +414,10 @@ const SiteMigrationIdentify: StepType< {
 		subTitle = translate(
 			'It may be offline, behind a login, or blocking automated visitors. Nothing has changed on your site.'
 		);
+	}
+
+	if ( handedOver ) {
+		return <Step.Loading />;
 	}
 
 	const stepContent = (
@@ -465,14 +508,9 @@ const SiteMigrationIdentify: StepType< {
 						{ content }
 					</Step.CenteredColumnLayout>
 					<BrandPanel
-						headline={ translate( 'WordPress powers %(percent)s of the web', {
-							args: {
-								percent: formatNumber( 0.43, { numberFormatOptions: { style: 'percent' } } ),
-							},
-						} ) }
+						className="brand-panel--migration"
 						description={ translate(
-							'That’s %(count)s+ million sites. From Barbara’s business to Sam’s blog, your site will be in good company.',
-							{ args: { count: formatNumber( 472 ) } }
+							'From Barbara’s business to Sam’s blog, your site will be in good company.'
 						) }
 					/>
 				</Step.TwoColumnLayout>

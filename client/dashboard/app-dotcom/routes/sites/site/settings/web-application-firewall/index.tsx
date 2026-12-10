@@ -15,11 +15,11 @@ import Notice from '../../../../../../components/notice';
 import { PageHeader } from '../../../../../../components/page-header';
 import PageLayout from '../../../../../../components/page-layout';
 import HostingFeatureGatedWithCallout from '../../../../../../sites/hosting-features/components/hosting-feature-gated-with-callout';
+import { isJetpackModuleAvailable } from '../../../../../../sites/utils/jetpack-modules';
 import AllowListForm from '../../../../../../sites/web-application-firewall/components/allow-list-form';
 import AutomaticRulesForm from '../../../../../../sites/web-application-firewall/components/automatic-rules-form';
 import BlockListForm from '../../../../../../sites/web-application-firewall/components/block-list-form';
 import ProtectForm from '../../../../../../sites/web-application-firewall/components/protect-form';
-import { isJetpackModuleAvailable } from '../../../../../../utils/site-jetpack-modules';
 import { isSimple } from '../../../../../../utils/site-types';
 
 export default function WebApplicationFirewallSettings( { siteSlug }: { siteSlug: string } ) {

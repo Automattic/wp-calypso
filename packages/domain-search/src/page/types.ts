@@ -235,6 +235,11 @@ export interface DomainSearchConfig {
 	showBundleSuggestions: boolean;
 	/** Set by the signup domain-only step. */
 	showNamePulseSearch: boolean;
+	/**
+	 * Name Pulse only. Where to manage a domain the user already owns. Without it, the notice
+	 * about such a domain has no link.
+	 */
+	getDomainManagementUrl?: ( domainName: string ) => string;
 }
 
 export interface DomainSearchProps {

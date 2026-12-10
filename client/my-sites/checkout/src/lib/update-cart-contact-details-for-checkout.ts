@@ -4,7 +4,11 @@ import {
 	getContactDetailsType,
 } from '@automattic/wpcom-checkout';
 import debugFactory from 'debug';
-import type { ResponseCart, UpdateTaxLocationInCart } from '@automattic/shopping-cart';
+import type {
+	ResponseCart,
+	TaxLocationUpdate,
+	UpdateTaxLocationInCart,
+} from '@automattic/shopping-cart';
 import type {
 	ManagedContactDetails,
 	CountryListItem,
@@ -14,15 +18,16 @@ import type {
 const debug = debugFactory( 'calypso:update-cart-contact-details-for-checkout' );
 
 /**
- * Update the shopping cart's tax location to adjust its prices.
+ * The tax location the cart should have for the contact details and VAT
+ * details in the form, or nothing when there are no contact details yet or the
+ * countries haven't loaded.
  */
-export async function updateCartContactDetailsForCheckout(
+export function getCartLocationFromContactDetails(
 	countriesList: CountryListItem[],
 	responseCart: ResponseCart,
-	updateLocation: UpdateTaxLocationInCart,
 	contactInfo: ManagedContactDetails | undefined,
 	vatDetails: VatDetails
-): Promise< void | ResponseCart > {
+): TaxLocationUpdate | undefined {
 	const areCountriesLoaded = !! countriesList.length;
 	const countryCode = vatDetails.country ?? contactInfo?.countryCode?.value ?? '';
 	const arePostalCodesSupported =
@@ -30,7 +35,6 @@ export async function updateCartContactDetailsForCheckout(
 			? getCountryPostalCodeSupport( countriesList, countryCode )
 			: false;
 	const contactDetailsType = getContactDetailsType( responseCart );
-	const taxRequirements = getCountryTaxRequirements( countriesList, countryCode ?? '' );
 
 	if ( ! contactInfo ) {
 		debug( 'not updating cart contact details; there is no contact info' );
@@ -40,6 +44,7 @@ export async function updateCartContactDetailsForCheckout(
 		debug( 'not updating cart contact details; countries are not loaded' );
 		return;
 	}
+	const taxRequirements = getCountryTaxRequirements( countriesList, countryCode ?? '' );
 	debug(
 		`postal codes ${ arePostalCodesSupported ? 'are' : 'are not' } supported by`,
 		countryCode
@@ -67,7 +72,7 @@ export async function updateCartContactDetailsForCheckout(
 		( taxRequirements.address ? contactInfo.address1?.value : undefined ) ??
 		'';
 
-	const cartLocationData = {
+	return {
 		// Typically the contact country code and the VAT country code will be the
 		// same, but the VAT form has special country codes it sometimes uses like
 		// `XI` for Northern Ireland so we keep track of them separately and will
@@ -81,6 +86,27 @@ export async function updateCartContactDetailsForCheckout(
 		city: ( taxRequirements.city ? contactInfo.city?.value : undefined ) ?? '',
 		isForBusiness: vatDetails?.isForBusiness ?? false,
 	};
+}
+
+/**
+ * Update the shopping cart's tax location to adjust its prices.
+ */
+export async function updateCartContactDetailsForCheckout(
+	countriesList: CountryListItem[],
+	responseCart: ResponseCart,
+	updateLocation: UpdateTaxLocationInCart,
+	contactInfo: ManagedContactDetails | undefined,
+	vatDetails: VatDetails
+): Promise< void | ResponseCart > {
+	const cartLocationData = getCartLocationFromContactDetails(
+		countriesList,
+		responseCart,
+		contactInfo,
+		vatDetails
+	);
+	if ( ! cartLocationData ) {
+		return;
+	}
 	debug( 'updating cart with', cartLocationData );
 	return updateLocation( cartLocationData );
 }

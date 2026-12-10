@@ -19,11 +19,8 @@ class JetpackConnectSiteOnly extends Component {
 		const { homeUrl, redirectAfterAuth } = this.props;
 		const slug = urlToSlug( homeUrl );
 
-		// Pull the purchase nonce out of the redirect uri
 		const urlParams = new URLSearchParams( window.location.search );
 		const calypsoEnv = urlParams.get( 'calypso_env' );
-		const redirectParams = new URLSearchParams( urlParams.get( 'redirect_to' ) );
-		const purchaseNonce = redirectParams.get( 'purchase_nonce' );
 
 		const port = config( 'port' ) ?? 3001;
 		const url =
@@ -36,7 +33,6 @@ class JetpackConnectSiteOnly extends Component {
 				redirect: redirectAfterAuth,
 				site: slug,
 				unlinked: '1',
-				purchaseNonce,
 			},
 			url
 		);

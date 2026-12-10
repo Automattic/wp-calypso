@@ -15,7 +15,8 @@ import { useAnalytics } from '../../../../app/analytics';
 import { usePersistentView } from '../../../../app/hooks/use-persistent-view';
 import { useLocale } from '../../../../app/locale';
 import { PerformanceTrackerStop } from '../../../../app/performance-tracking';
-import { DataViews, DataViewsEmptyStateLayout } from '../../../../components/dataviews';
+import { DataViews } from '../../../../components/dataviews';
+import { DataViewsEmptyStateLayout } from '../../../../components/dataviews-empty-state-layout';
 import { formatDate } from '../../../../utils/datetime';
 import { getActivityLogHiddenGroups, hasHostingFeature } from '../../../../utils/site-features';
 import { buildTimeRangeInSeconds } from '../../../logs/utils';
@@ -24,8 +25,8 @@ import { extractActivityLogTypeValues } from '../../dataviews/filters';
 import { DEFAULT_VIEW } from '../../dataviews/views';
 import { transformActivityLogEntry } from '../../utils';
 import { ActivityLogsCallout } from '../activity-logs-callout';
-import type { Activity } from '../../../../components/logs-activity/types';
 import type { SiteLogsDataViewsProps } from '../../../logs/components/logs-dataviews';
+import type { Activity } from '../../types';
 import './style.scss';
 
 type SiteActivityLogsDataViewsProps = SiteLogsDataViewsProps & {
@@ -225,7 +226,7 @@ function SiteActivityLogsDataViews( {
 
 	if ( isLoadingActivityLogQuery || isLoadingGroupCountsQuery ) {
 		return (
-			<div className="site-logs-loading">
+			<div className="activity-logs-loading">
 				<Spinner />
 			</div>
 		);

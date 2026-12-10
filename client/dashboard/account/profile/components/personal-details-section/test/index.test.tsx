@@ -8,9 +8,9 @@ import userEvent from '@testing-library/user-event';
 import { dispatch } from '@wordpress/data';
 import { store as noticesStore } from '@wordpress/notices';
 import nock from 'nock';
-import { vi } from 'vitest';
+import { onTestFinished, vi } from 'vitest';
 import Snackbars from '../../../../../app/snackbars';
-import { render } from '../../../../../test-utils';
+import { render as testUtilsRender } from '../../../../../test-utils';
 import PersonalDetailsSection from '../index';
 import type { User, UserSettings } from '@automattic/api-core';
 
@@ -62,7 +62,8 @@ function mockIsAutomattician( isAutomattician: boolean ) {
 function mockReminderPreferences() {
 	return nock( 'https://public-api.wordpress.com' )
 		.get( '/rest/v1.1/me/preferences' )
-		.reply( 200, { calypso_preferences: { 'account-email-recovery-snoozed-until': 0 } } );
+		.reply( 200, { calypso_preferences: { 'account-email-recovery-snoozed-until': 0 } } )
+		.persist();
 }
 
 function mockAccountRecovery( {
@@ -77,6 +78,26 @@ function mockAccountRecovery( {
 			phone,
 			phone_validated: false,
 		} );
+}
+
+// nock uses the first mock that matches, so a test can mock the account recovery itself.
+function render( ...args: Parameters< typeof testUtilsRender > ) {
+	mockReminderPreferences();
+	mockAccountRecovery().persist();
+	return testUtilsRender( ...args );
+}
+
+function mockLocationReplace() {
+	const originalLocation = window.location;
+	const replace = vi.fn();
+	Object.defineProperty( window, 'location', {
+		writable: true,
+		value: { ...originalLocation, replace },
+	} );
+	onTestFinished( () => {
+		Object.defineProperty( window, 'location', { writable: true, value: originalLocation } );
+	} );
+	return replace;
 }
 
 describe( '<PersonalDetailsSection>', () => {
@@ -371,6 +392,7 @@ describe( '<PersonalDetailsSection>', () => {
 			const scope = nock( 'https://public-api.wordpress.com' )
 				.post( '/rest/v1.1/me/username', { username: 'newusername', action: 'none' } )
 				.reply( 200, { success: true } );
+			const locationReplace = mockLocationReplace();
 
 			expect( dialog ).toHaveTextContent(
 				'Your username will change from johndoe to newusername. This can’t be undone.'
@@ -390,6 +412,9 @@ describe( '<PersonalDetailsSection>', () => {
 					{ action: 'none' }
 				);
 			} );
+			expect( locationReplace ).toHaveBeenCalledExactlyOnceWith(
+				expect.stringContaining( 'flash=username' )
+			);
 		} );
 
 		test( 'records the matching blog address choice', async () => {
@@ -409,6 +434,7 @@ describe( '<PersonalDetailsSection>', () => {
 			const scope = nock( 'https://public-api.wordpress.com' )
 				.post( '/rest/v1.1/me/username', { username: 'newusername', action: 'new' } )
 				.reply( 200, { success: true } );
+			const locationReplace = mockLocationReplace();
 
 			await user.click( within( dialog ).getByRole( 'button', { name: 'Change username' } ) );
 
@@ -421,6 +447,9 @@ describe( '<PersonalDetailsSection>', () => {
 					{ action: 'new' }
 				);
 			} );
+			expect( locationReplace ).toHaveBeenCalledExactlyOnceWith(
+				expect.stringContaining( 'flash=username' )
+			);
 		} );
 
 		test( 'records a cancelled username change', async () => {
@@ -554,7 +583,6 @@ describe( '<PersonalDetailsSection>', () => {
 		} );
 
 		test( 'warns when the account email uses a custom domain and no recovery method is set', async () => {
-			mockReminderPreferences();
 			mockUserSettings( {
 				...settings,
 				user_email: 'jane@mycustomdomain.com',
@@ -568,7 +596,6 @@ describe( '<PersonalDetailsSection>', () => {
 		} );
 
 		test( 'shows a CTA linking to the account recovery settings page', async () => {
-			mockReminderPreferences();
 			mockUserSettings( {
 				...settings,
 				user_email: 'jane@mycustomdomain.com',
@@ -584,7 +611,6 @@ describe( '<PersonalDetailsSection>', () => {
 		} );
 
 		test( 'warns when the backup email is unverified', async () => {
-			mockReminderPreferences();
 			mockUserSettings( {
 				...settings,
 				user_email: 'jane@mycustomdomain.com',
@@ -598,7 +624,6 @@ describe( '<PersonalDetailsSection>', () => {
 		} );
 
 		test( 'warns when the backup phone is unverified', async () => {
-			mockReminderPreferences();
 			mockUserSettings( {
 				...settings,
 				user_email: 'jane@mycustomdomain.com',
@@ -633,7 +658,6 @@ describe( '<PersonalDetailsSection>', () => {
 		} );
 
 		test( 'warns for a subdomain of a free email provider', async () => {
-			mockReminderPreferences();
 			mockUserSettings( {
 				...settings,
 				user_email: 'jane@mail.gmail.com',

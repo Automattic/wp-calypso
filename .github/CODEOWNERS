@@ -70,8 +70,7 @@
 /packages/wpcom-checkout/ @Automattic/shilling
 /client/dashboard/billing/ @Automattic/shilling @Automattic/lego
 /client/dashboard/app-dotcom/routes/me/billing/ @Automattic/shilling @Automattic/lego
-/client/dashboard/emails/email-plans/components/email-plan @Automattic/shilling @Automattic/lego
-/client/dashboard/utils/payment-method.ts @Automattic/shilling @Automattic/lego
+/client/dashboard/emails/plans/components/email-plan @Automattic/shilling @Automattic/lego
 /client/dashboard/utils/purchase.ts @Automattic/shilling @Automattic/lego
 /client/dashboard/utils/site-plan.ts @Automattic/shilling @Automattic/lego
 

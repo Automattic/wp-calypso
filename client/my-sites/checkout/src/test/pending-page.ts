@@ -291,6 +291,29 @@ describe( 'getRedirectFromPendingPage', () => {
 		).toEqual( { url: '/checkout/thank-you/no-site/12345' } );
 	} );
 
+	it( 'returns the gift thank-you url with the receipt interpolated', () => {
+		const actual = getRedirectFromPendingPage( {
+			isLoadingOrder: false,
+			redirectTo: '/checkout/thank-you/wpcom-gift/:receiptId',
+			receiptId: 12345,
+		} );
+		expect( actual ).toEqual( { url: '/checkout/thank-you/wpcom-gift/12345' } );
+	} );
+
+	it( 'returns the gift thank-you url with the receipt from a successful order', () => {
+		const actual = getRedirectFromPendingPage( {
+			isLoadingOrder: false,
+			redirectTo: '/checkout/thank-you/wpcom-gift/:receiptId',
+			transaction: {
+				orderId: 1,
+				userId: 1,
+				receiptId: 12345,
+				processingStatus: SUCCESS,
+			},
+		} );
+		expect( actual ).toEqual( { url: '/checkout/thank-you/wpcom-gift/12345' } );
+	} );
+
 	it( 'returns a receipt interpolated relative url if there is also a receipt', () => {
 		const actual = getRedirectFromPendingPage( {
 			isLoadingOrder: false,

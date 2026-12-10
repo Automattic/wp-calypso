@@ -3,11 +3,13 @@
  */
 
 import { screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import nock from 'nock';
+import { vi } from 'vitest';
 import SiteOverview from '..';
 import { APP_CONTEXT_DEFAULT_CONFIG } from '../../../../../app/context';
 import { render } from '../../../../../test-utils';
-import { mockMediaStorage } from '../../../test-utils/render-route';
+import { mockMediaStorage, mockSiteOverview } from '../../../../../test-utils/render-route';
 import type { AppConfig } from '../../../../../app/context';
 import type { Site, User } from '@automattic/api-core';
 
@@ -15,6 +17,7 @@ const site = {
 	ID: 1,
 	name: 'Test Site',
 	slug: 'test-site.wordpress.com',
+	URL: 'https://test-site.wordpress.com',
 	site_migration: {},
 	plan: {
 		product_name_short: 'Business',
@@ -30,6 +33,7 @@ const site = {
 
 function mockSite( mockedSite: Site ) {
 	nock( 'https://public-api.wordpress.com' )
+		.persist()
 		.get( `/rest/v1.1/sites/${ mockedSite.slug }` )
 		.query( true )
 		.reply( 200, mockedSite );
@@ -60,11 +64,13 @@ describe( '<SiteOverview>', () => {
 			.reply( 200, { calypso_preferences: {} } );
 
 		nock( 'https://public-api.wordpress.com' )
+			.persist()
 			.get( '/rest/v1.2/all-domains' )
 			.query( true )
 			.reply( 200, { domains: [] } );
 
 		nock( 'https://public-api.wordpress.com' )
+			.persist()
 			.get( `/rest/v1.4/sites/${ site.ID }/plans` )
 			.query( true )
 			.reply( 200, {
@@ -76,11 +82,30 @@ describe( '<SiteOverview>', () => {
 					},
 				},
 			} );
+
+		const api = nock( 'https://public-api.wordpress.com' ).persist();
+		api.get( '/rest/v1.1/products/' ).query( true ).reply( 200, {} );
+		api.get( '/rest/v1.2/upgrades' ).query( { site: site.ID } ).reply( 200, [] );
+		api.get( `/wp/v2/sites/${ site.ID }/themes` ).query( true ).reply( 200, [] );
+		api
+			.get( `/wpcom/v2/sites/${ site.ID }/launchpad` )
+			.query( true )
+			.reply( 200, { checklist: [] } );
+		api.get( `/wpcom/v2/sites/${ site.ID }/preview-links` ).query( true ).reply( 200, [] );
+		api
+			.get( `/wpcom/v2/sites/${ site.ID }/scan` )
+			.query( true )
+			.reply( 200, { state: 'idle', threats: [] } );
+		api.get( `/wpcom/v2/sites/${ site.ID }/site-profiler/pages` ).query( true ).reply( 200, [] );
+		api
+			.get( `/wpcom/v2/sites/${ site.ID }/staging-site/sync-state` )
+			.query( true )
+			.reply( 200, {} );
 	} );
 
 	describe( 'header', () => {
 		beforeEach( () => {
-			mockMediaStorage( site );
+			mockSiteOverview( site );
 		} );
 
 		test( 'shows a link to the site’s WP Admin', async () => {
@@ -104,7 +129,7 @@ describe( '<SiteOverview>', () => {
 					me: { billing: { monetizeSubscriptions: true }, security: { sshKey: true }, apps: true },
 				},
 			};
-			mockMediaStorage( site );
+			mockSiteOverview( site );
 			mockSite( {
 				...site,
 				jetpack: true,
@@ -126,6 +151,7 @@ describe( '<SiteOverview>', () => {
 
 		test( 'shows the migration-completed notice alongside the arbiter’s notice when arriving from a finished migration', async () => {
 			mockMediaStorage( site, { storage_used_bytes: 2000 } );
+			mockSiteOverview( site );
 			const migratedSite = {
 				...site,
 				site_migration: {
@@ -151,7 +177,7 @@ describe( '<SiteOverview>', () => {
 
 	describe( 'cards', () => {
 		beforeEach( () => {
-			mockMediaStorage( site );
+			mockSiteOverview( site );
 		} );
 
 		test( 'shows cards for a site with a free plan', async () => {
@@ -319,6 +345,341 @@ describe( '<SiteOverview>', () => {
 			expect( await getCard( 'Performance' ) ).toHaveTextContent( 'Connection issue' );
 			expect( await getCard( 'Visibility' ) ).toHaveTextContent( 'Connection issue' );
 			expect( await getCard( 'Plan' ) ).toBeVisible();
+		} );
+	} );
+
+	describe( 'static site import', () => {
+		const search = {
+			importSessionId: 'abc123',
+			from: 'busybearscleaning.com',
+			platform: 'wix',
+		};
+
+		const session = ( state: string, extra = {} ) => ( {
+			session_id: 'abc123',
+			status: 'new',
+			state,
+			source_digest: 'digest',
+			preview_summary: { pages: 12 },
+			site_url: '',
+			connectable_domain: 'busybearscleaning.com',
+			...extra,
+		} );
+
+		const mockNoPreviewSites = () =>
+			nock( 'https://public-api.wordpress.com' )
+				.get( '/wpcom/v2/wow-funnel/pending' )
+				.query( true )
+				.reply( 200, { pending: false } );
+
+		beforeEach( () => {
+			mockSite( site );
+			window.history.replaceState( {}, '', `/?${ new URLSearchParams( search ) }` );
+		} );
+
+		afterEach( () => window.history.replaceState( {}, '', '/' ) );
+
+		test( 'names this site as the destination while the site is still being read', async () => {
+			nock( 'https://public-api.wordpress.com' )
+				.get( '/wpcom/v2/static-site-import-session/abc123' )
+				.query( true )
+				.reply( 200, session( 'capturing' ) );
+			const approve = nock( 'https://public-api.wordpress.com' )
+				.post(
+					'/wpcom/v2/static-site-import-session/abc123/approve',
+					( body ) => body.destination_blog_id === site.ID && body.launch === false
+				)
+				.reply( 200, session( 'queued' ) );
+			nock( 'https://public-api.wordpress.com' )
+				.get( '/wpcom/v2/static-site-import-session/abc123' )
+				.query( true )
+				.reply( 200, session( 'queued' ) );
+
+			mockSiteOverview( site );
+			render( <SiteOverview siteSlug={ site.slug } search={ search } /> );
+
+			expect( await screen.findByRole( 'heading', { name: 'Copying your site' } ) ).toBeVisible();
+			await waitFor( () => expect( approve.isDone() ).toBe( true ) );
+		} );
+
+		test( 'does not approve again once delivery is bound to this site', async () => {
+			const sessionRequest = nock( 'https://public-api.wordpress.com' )
+				.get( '/wpcom/v2/static-site-import-session/abc123' )
+				.query( true )
+				.reply( 200, session( 'queued', { site_url: site.URL } ) );
+			const approve = nock( 'https://public-api.wordpress.com' )
+				.post( '/wpcom/v2/static-site-import-session/abc123/approve' )
+				.reply( 200, session( 'queued' ) );
+
+			mockSiteOverview( site );
+			render( <SiteOverview siteSlug={ site.slug } search={ search } /> );
+
+			await waitFor( () => expect( sessionRequest.isDone() ).toBe( true ) );
+			expect( screen.getByRole( 'heading', { name: 'Copying your site' } ) ).toBeVisible();
+			expect( approve.isDone() ).toBe( false );
+		} );
+
+		test( 'keeps moving while another approval holds the delivery', async () => {
+			nock( 'https://public-api.wordpress.com' )
+				.get( '/wpcom/v2/static-site-import-session/abc123' )
+				.times( 2 )
+				.query( true )
+				.reply( 200, session( 'building' ) );
+			const approve = nock( 'https://public-api.wordpress.com' )
+				.post( '/wpcom/v2/static-site-import-session/abc123/approve' )
+				.reply( 409, {
+					code: 'static_site_import_session_approval_in_progress',
+					message: 'Another approval is in progress.',
+				} );
+
+			mockSiteOverview( site );
+			render( <SiteOverview siteSlug={ site.slug } search={ search } /> );
+
+			await waitFor( () => expect( approve.isDone() ).toBe( true ) );
+			expect( screen.getByRole( 'heading', { name: 'Copying your site' } ) ).toBeVisible();
+		} );
+
+		test( 'offers to connect the kept domain and preview the site once it is ready', async () => {
+			mockNoPreviewSites();
+			nock( 'https://public-api.wordpress.com' )
+				.get( '/wpcom/v2/static-site-import-session/abc123' )
+				.query( true )
+				.reply( 200, session( 'finished', { site_url: site.URL } ) );
+
+			mockSiteOverview( site );
+			render( <SiteOverview siteSlug={ site.slug } search={ search } /> );
+
+			expect( await screen.findByText( 'Your site is ready' ) ).toBeVisible();
+			expect(
+				screen.getByText(
+					'busybearscleaning.com is copied and live on WordPress.com. Its visitors see your old site until you connect your domain.'
+				)
+			).toBeVisible();
+
+			const connect = screen.getByRole( 'link', { name: 'Connect busybearscleaning.com' } );
+			expect( connect ).toHaveAttribute(
+				'href',
+				expect.stringContaining( 'initialQuery=busybearscleaning.com' )
+			);
+
+			const preview = screen.getByRole( 'link', { name: /View site/ } );
+			expect( preview ).toHaveAttribute( 'href', site.URL );
+			expect( preview ).toHaveAttribute( 'target', '_blank' );
+		} );
+
+		describe( 'Tracks', () => {
+			beforeEach( () => {
+				mockNoPreviewSites();
+			} );
+
+			const finished = () =>
+				nock( 'https://public-api.wordpress.com' )
+					.get( '/wpcom/v2/static-site-import-session/abc123' )
+					.query( true )
+					.reply( 200, session( 'finished', { site_url: site.URL } ) );
+			const props = { site_id: site.ID, source_platform: 'wix' };
+
+			test( 'records the ready notice being shown once', async () => {
+				finished();
+				mockSiteOverview( site );
+				const { recordTracksEvent } = render(
+					<SiteOverview siteSlug={ site.slug } search={ search } />
+				);
+
+				await screen.findByText( 'Your site is ready' );
+				const impressions = vi
+					.mocked( recordTracksEvent )
+					.mock.calls.filter(
+						( [ name ] ) => name === 'calypso_dashboard_static_site_import_ready_notice_impression'
+					);
+				expect( impressions ).toEqual( [
+					[ 'calypso_dashboard_static_site_import_ready_notice_impression', props ],
+				] );
+			} );
+
+			test( 'records which button in the ready notice was clicked', async () => {
+				finished();
+				mockSiteOverview( site );
+				const { recordTracksEvent } = render(
+					<SiteOverview siteSlug={ site.slug } search={ search } />
+				);
+
+				const connect = await screen.findByRole( 'link', {
+					name: 'Connect busybearscleaning.com',
+				} );
+				await userEvent.click( connect );
+				expect( recordTracksEvent ).toHaveBeenCalledWith(
+					'calypso_dashboard_static_site_import_ready_notice_click',
+					{ ...props, action: 'connect_domain' }
+				);
+
+				await userEvent.click( screen.getByRole( 'link', { name: /View site/ } ) );
+				expect( recordTracksEvent ).toHaveBeenCalledWith(
+					'calypso_dashboard_static_site_import_ready_notice_click',
+					{ ...props, action: 'preview_site' }
+				);
+			} );
+
+			test( 'records the ready notice being closed', async () => {
+				finished();
+				mockSiteOverview( site );
+				const { recordTracksEvent } = render(
+					<SiteOverview siteSlug={ site.slug } search={ search } />
+				);
+
+				await screen.findByText( 'Your site is ready' );
+				await userEvent.click( screen.getByRole( 'button', { name: 'Dismiss' } ) );
+				expect( recordTracksEvent ).toHaveBeenCalledWith(
+					'calypso_dashboard_static_site_import_ready_notice_dismiss',
+					props
+				);
+			} );
+		} );
+
+		test( 'shows the failed move in place of the overview when the move failed', async () => {
+			nock( 'https://public-api.wordpress.com' )
+				.get( '/wpcom/v2/static-site-import-session/abc123' )
+				.query( true )
+				.reply( 200, session( 'failed' ) );
+
+			mockSiteOverview( site );
+			render( <SiteOverview siteSlug={ site.slug } search={ search } /> );
+
+			expect( await screen.findByText( 'Your move stopped' ) ).toBeVisible();
+			expect( screen.getByRole( 'button', { name: 'Let our team move it' } ) ).toBeVisible();
+		} );
+
+		describe( 'preview site', () => {
+			const shareUrl = 'https://busybears.wpcomstaging.com/?share=code';
+
+			test( 'offers to view and keep a finished preview instead of connecting a domain', async () => {
+				nock( 'https://public-api.wordpress.com' )
+					.get( '/wpcom/v2/static-site-import-session/abc123' )
+					.query( true )
+					.reply( 200, session( 'finished', { site_url: site.URL } ) );
+				nock( 'https://public-api.wordpress.com' )
+					.get( '/wpcom/v2/wow-funnel/pending' )
+					.query( true )
+					.reply( 200, {
+						pending: false,
+						preview_sites: [ { blog_id: site.ID, site_slug: site.slug, share_url: shareUrl } ],
+					} );
+
+				mockSiteOverview( site );
+				render( <SiteOverview siteSlug={ site.slug } search={ search } /> );
+
+				expect( await screen.findByText( 'Your preview is ready' ) ).toBeVisible();
+				expect( screen.getByRole( 'link', { name: /View site/ } ) ).toHaveAttribute(
+					'href',
+					shareUrl
+				);
+				expect( screen.getByRole( 'link', { name: 'Choose a plan' } ) ).toHaveAttribute(
+					'href',
+					expect.stringContaining( `/plans/${ site.slug }` )
+				);
+				expect( screen.queryByRole( 'link', { name: /Connect/ } ) ).not.toBeInTheDocument();
+			} );
+		} );
+
+		test( 'shows a neutral notice, not a failed move, when the move can’t be read', async () => {
+			// Another account's move, or a wrong or expired link.
+			nock( 'https://public-api.wordpress.com' )
+				.get( '/wpcom/v2/static-site-import-session/abc123' )
+				.query( true )
+				.reply( 404, { code: 'static_site_import_session_not_found', message: 'Not found' } );
+
+			mockSiteOverview( site );
+			render( <SiteOverview siteSlug={ site.slug } search={ search } /> );
+
+			expect( await screen.findByText( 'We can’t show this move' ) ).toBeVisible();
+			expect(
+				screen.queryByRole( 'heading', { name: 'Your move stopped' } )
+			).not.toBeInTheDocument();
+			expect( screen.queryByRole( 'link', { name: 'Get a refund' } ) ).not.toBeInTheDocument();
+		} );
+
+		test( 'offers to try again, not a refund, when naming the destination fails', async () => {
+			nock( 'https://public-api.wordpress.com' )
+				.get( '/wpcom/v2/static-site-import-session/abc123' )
+				.query( true )
+				.times( 2 )
+				.reply( 200, session( 'queued' ) );
+			nock( 'https://public-api.wordpress.com' )
+				.post( '/wpcom/v2/static-site-import-session/abc123/approve' )
+				.reply( 500, { code: 'internal_error', message: 'Something went wrong' } );
+
+			mockSiteOverview( site );
+			render( <SiteOverview siteSlug={ site.slug } search={ search } /> );
+
+			expect( await screen.findByText( 'Your move hasn’t started yet' ) ).toBeVisible();
+			expect( screen.getByRole( 'button', { name: 'Try again' } ) ).toBeVisible();
+			expect( screen.getByRole( 'button', { name: 'Contact us' } ) ).toBeVisible();
+			expect(
+				screen.queryByRole( 'button', { name: 'Let our team move it' } )
+			).not.toBeInTheDocument();
+			expect(
+				screen.queryByRole( 'heading', { name: 'Your move stopped' } )
+			).not.toBeInTheDocument();
+			nock.cleanAll();
+		} );
+
+		test( 'asks again to name the destination when trying again, even if the session has not changed', async () => {
+			const user = userEvent.setup();
+			nock( 'https://public-api.wordpress.com' )
+				.get( '/wpcom/v2/static-site-import-session/abc123' )
+				.query( true )
+				.times( 3 )
+				.reply( 200, session( 'preview_ready' ) );
+			nock( 'https://public-api.wordpress.com' )
+				.post( '/wpcom/v2/static-site-import-session/abc123/approve' )
+				.reply( 500, { code: 'internal_error', message: 'Something went wrong' } );
+			const secondApprove = nock( 'https://public-api.wordpress.com' )
+				.post( '/wpcom/v2/static-site-import-session/abc123/approve' )
+				.reply( 200, session( 'queued' ) );
+
+			mockSiteOverview( site );
+			render( <SiteOverview siteSlug={ site.slug } search={ search } /> );
+
+			await user.click( await screen.findByRole( 'button', { name: 'Try again' } ) );
+
+			await waitFor( () => expect( secondApprove.isDone() ).toBe( true ) );
+			nock.cleanAll();
+		} );
+
+		test( 'trusts the move over a stale approval error once it finishes', async () => {
+			mockNoPreviewSites();
+			nock( 'https://public-api.wordpress.com' )
+				.get( '/wpcom/v2/static-site-import-session/abc123' )
+				.query( true )
+				.reply( 200, session( 'queued' ) );
+			nock( 'https://public-api.wordpress.com' )
+				.post( '/wpcom/v2/static-site-import-session/abc123/approve' )
+				.reply( 500, { code: 'internal_error', message: 'Something went wrong' } );
+			nock( 'https://public-api.wordpress.com' )
+				.get( '/wpcom/v2/static-site-import-session/abc123' )
+				.query( true )
+				.reply( 200, session( 'finished', { site_url: site.URL } ) );
+
+			mockSiteOverview( site );
+			render( <SiteOverview siteSlug={ site.slug } search={ search } /> );
+
+			expect( await screen.findByText( 'Your site is ready' ) ).toBeVisible();
+			expect( screen.queryByText( 'Your move hasn’t started yet' ) ).not.toBeInTheDocument();
+		} );
+
+		test( 'stops at a refused site instead of offering to read it again', async () => {
+			nock( 'https://public-api.wordpress.com' )
+				.get( '/wpcom/v2/static-site-import-session/abc123' )
+				.query( true )
+				.reply(
+					200,
+					session( 'failed', { receipt: { success: false, code: 'static_site_capture_blocked' } } )
+				);
+
+			mockSiteOverview( site );
+			render( <SiteOverview siteSlug={ site.slug } search={ search } /> );
+
+			expect( await screen.findByText( 'We can’t import this site' ) ).toBeVisible();
 		} );
 	} );
 } );

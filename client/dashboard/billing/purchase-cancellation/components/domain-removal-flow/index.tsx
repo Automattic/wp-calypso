@@ -8,8 +8,6 @@ import DomainRemovalConfirmationStep from '../domain-removal-confirmation-step';
 import DomainRemovalWarningStep from '../domain-removal-warning-step';
 import type { Purchase } from '@automattic/api-core';
 
-import '../../style.scss';
-
 interface DomainRemovalFlowProps {
 	purchase: Purchase;
 	onCancel: () => void;
