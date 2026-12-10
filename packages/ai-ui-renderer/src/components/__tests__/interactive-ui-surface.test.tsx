@@ -103,16 +103,17 @@ function sendMessage( message: InteractiveUiMessage ) {
 	} );
 }
 
-it( 'keeps a literal TextField’s edit until the agent sends a new value', () => {
-	const sendTextField = ( label: string, value?: string ) =>
-		sendMessage( {
-			version: 'v1.0',
-			updateComponents: {
-				surfaceId: 'surface',
-				components: [ { id: 'root', component: 'TextField', label, value } ],
-			},
-		} );
+function sendTextField( props: Record< string, unknown > ) {
+	sendMessage( {
+		version: 'v1.0',
+		updateComponents: {
+			surfaceId: 'surface',
+			components: [ { id: 'root', component: 'TextField', label: 'Name', ...props } ],
+		},
+	} );
+}
 
+it( 'keeps a literal TextField’s edit until the agent sends a new value', () => {
 	render(
 		<InteractiveUiSurface
 			surface={ createSurface( [ { id: 'root', component: 'TextField', label: 'Name' } ] ) }
@@ -122,17 +123,17 @@ it( 'keeps a literal TextField’s edit until the agent sends a new value', () =
 	const input = screen.getByRole( 'textbox' );
 
 	fireEvent.change( input, { target: { value: 'Grace' } } );
-	sendTextField( 'Full name' );
+	sendTextField( { label: 'Full name' } );
 
 	expect( input ).toHaveAccessibleName( 'Full name' );
 	expect( input ).toHaveValue( 'Grace' );
 
-	sendTextField( 'Full name', '' );
+	sendTextField( { label: 'Full name', value: '' } );
 
 	expect( input ).toHaveValue( '' );
 } );
 
-it( 'shows the data model once the agent binds an edited literal TextField', () => {
+it( 'drops an edit when the agent binds a literal TextField, or unbinds it', () => {
 	render(
 		<InteractiveUiSurface
 			surface={ createSurface( [
@@ -148,15 +149,11 @@ it( 'shows the data model once the agent binds an edited literal TextField', () 
 		version: 'v1.0',
 		updateDataModel: { surfaceId: 'surface', path: '/name', value: 'Ada' },
 	} );
-	sendMessage( {
-		version: 'v1.0',
-		updateComponents: {
-			surfaceId: 'surface',
-			components: [
-				{ id: 'root', component: 'TextField', label: 'Name', value: { '@path': '/name' } },
-			],
-		},
-	} );
+	sendTextField( { value: { '@path': '/name' } } );
+
+	expect( input ).toHaveValue( 'Ada' );
+
+	sendTextField( { value: 'Ada' } );
 
 	expect( input ).toHaveValue( 'Ada' );
 } );

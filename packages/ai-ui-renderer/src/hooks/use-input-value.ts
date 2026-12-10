@@ -30,8 +30,8 @@ export function useInputValue< T extends string | number | boolean | string[] >(
 	fallback: T
 ) {
 	const isBound = useContext( IsValueBoundContext );
-	// Arrays arrive as new objects, so compare by content.
-	const valueKey = JSON.stringify( value );
+	// Arrays arrive as new objects, so compare by content. Binding or unbinding drops an edit.
+	const valueKey = JSON.stringify( [ isBound, value ] );
 	const [ localValue, setLocalValue ] = useState( value );
 	const [ previousValueKey, setPreviousValueKey ] = useState( valueKey );
 
