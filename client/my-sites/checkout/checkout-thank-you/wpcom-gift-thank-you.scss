@@ -1,6 +1,10 @@
 @import "@wordpress/base-styles/breakpoints";
 @import "@wordpress/base-styles/mixins";
 
+.layout.is-section-checkout-thank-you .layout__content:has( .step-container-v2 ) {
+	padding-block-start: 0;
+}
+
 .checkout-thank-you.is-redesign-v2.is-wpcom-gift.main {
 	max-inline-size: 1280px;
 }

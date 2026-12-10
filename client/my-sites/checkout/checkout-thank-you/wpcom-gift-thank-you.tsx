@@ -1,5 +1,6 @@
 import { wpcomGiftQuery } from '@automattic/api-queries';
 import { formatCurrency } from '@automattic/number-formatters';
+import { Step } from '@automattic/onboarding';
 import { useQuery } from '@tanstack/react-query';
 import {
 	Button,
@@ -15,7 +16,6 @@ import { useTranslate } from 'i18n-calypso';
 import { useEffect, useState } from 'react';
 import giftBoxImage from 'calypso/assets/images/gifting/gift-box.webp';
 import DocumentHead from 'calypso/components/data/document-head';
-import Loading from 'calypso/components/loading';
 import Main from 'calypso/components/main';
 import PageViewTracker from 'calypso/lib/analytics/page-view-tracker';
 import { useCheckoutReceipt } from './receipt';
@@ -205,15 +205,21 @@ export default function WpcomGiftThankYou( { receiptId }: { receiptId?: number }
 	const { data: receipt, isLoading } = useCheckoutReceipt( receiptId );
 
 	return (
-		<Main className="checkout-thank-you is-redesign-v2 is-wpcom-gift">
+		<>
 			<DocumentHead title={ translate( 'Thank You' ) } />
 			<PageViewTracker
 				path="/checkout/thank-you/wpcom-gift/:receipt_id"
 				properties={ { receipt_id: receiptId } }
 				title="Checkout Thank You"
 			/>
-			<MasterbarStyled showContact={ false } />
-			{ isLoading ? <Loading /> : <WpcomGiftThankYouContent receipt={ receipt } /> }
-		</Main>
+			{ isLoading ? (
+				<Step.Loading />
+			) : (
+				<Main className="checkout-thank-you is-redesign-v2 is-wpcom-gift">
+					<MasterbarStyled showContact={ false } />
+					<WpcomGiftThankYouContent receipt={ receipt } />
+				</Main>
+			) }
+		</>
 	);
 }
