@@ -143,7 +143,6 @@
 		"me/account/color-scheme-picker": true,
 		"me/email-tracking-consent": true,
 		"migration/non-wordpress-source": true,
-		"migration/preview-sites": true,
 		"notifications/full-view": true,
 		"notifications/mark-all-as-read": true,
 		"notifications/mark-as-unread": true,

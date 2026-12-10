@@ -1,4 +1,3 @@
-import config from '@automattic/calypso-config';
 import { getUrlParts, isAllowedRedirectUrl } from '@automattic/calypso-url';
 import { Onboard, type SiteDetails } from '@automattic/data-stores';
 import { localizeUrl, useLocale } from '@automattic/i18n-utils';
@@ -61,9 +60,6 @@ import type {
 
 /** Shown on plans when Skip couldn't build a preview. */
 const PREVIEW_UNAVAILABLE_NOTICE = 'site-migration-preview-unavailable';
-
-/** Skipping plans for a preview site, until its migration page and sign-in are ready for it. */
-const canSkipToPreview = () => config.isEnabled( 'migration/preview-sites' );
 
 const BASE_STEPS = [
 	STEPS.SITE_MIGRATION_IDENTIFY,
@@ -321,7 +317,7 @@ const siteMigration: FlowV2< typeof initialize > = {
 					hideFreePlan: true,
 					hideEnterprisePlan: true,
 				} ),
-				skippable: canSkipToPreview() && ! isPreviewUnavailable,
+				skippable: ! isPreviewUnavailable,
 				// Skipping leaves a free destination as it is and moves the source onto a new preview.
 				skipLabel: __( 'Preview my site for free' ),
 				// Someone who backed out of checkout gets Skip as a banner instead.
@@ -624,7 +620,7 @@ const siteMigration: FlowV2< typeof initialize > = {
 					if ( hasSite( siteId, siteSlug ) ) {
 						return showDestination( siteId, siteSlug, from );
 					}
-					if ( canSkipToPreview() && urlQueryParams.get( 'preview' ) === '1' ) {
+					if ( urlQueryParams.get( 'preview' ) === '1' ) {
 						return migrateIntoPreview( from );
 					}
 					return navigate( paths.plansPath( { from, importIssue: '' } ) );
@@ -683,6 +679,7 @@ const siteMigration: FlowV2< typeof initialize > = {
 								{ ...Object.fromEntries( urlQueryParams ), checkoutExit: 1 },
 								withLocale( `/setup/${ flowPath }/${ STEPS.UNIFIED_PLANS.slug }`, locale )
 							),
+							extraQueryParams: { flow: flowPath },
 						} );
 					}
 					// Checkout creates the site, then returns to set the migration up on it. Checkout supplies

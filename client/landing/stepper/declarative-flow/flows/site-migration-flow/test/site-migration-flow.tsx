@@ -1217,14 +1217,6 @@ describe( 'Site Migration Flow', () => {
 				);
 			} );
 
-			it( 'offers no Skip while preview sites are off', () => {
-				vi.spyOn( config, 'isEnabled' ).mockReturnValue( false );
-				const { result } = renderHookWithProvider( () => siteMigrationFlow.useStepsProps(), {
-					wrapper: MemoryRouter,
-				} );
-				expect( result.current[ STEPS.UNIFIED_PLANS.slug ].skippable ).toBe( false );
-			} );
-
 			it( 'stops offering the preview once one couldn’t be created, even after the notice goes', () => {
 				vi.mocked( getNotices ).mockReturnValue( [
 					{ noticeId: 'site-migration-preview-unavailable' },
@@ -1778,7 +1770,6 @@ describe( 'Site Migration Flow', () => {
 				} );
 
 				it( 'tries a preview’s import again on a new preview', () => {
-					vi.spyOn( config, 'isEnabled' ).mockReturnValue( true );
 					const query = { ...staticSource, siteId: '', importIssue: 'unavailable', preview: '1' };
 					const result = runNavigation( {
 						from: STEPS.SITE_MIGRATION_CHECK,
@@ -2139,7 +2130,6 @@ describe( 'Site Migration Flow', () => {
 							platform: 'wix',
 							siteId: String( newSite.siteId ),
 							ref: 'move-lp',
-							flags: 'migration/preview-sites',
 						},
 						dependencies: {
 							action: 'continue',
@@ -2156,7 +2146,6 @@ describe( 'Site Migration Flow', () => {
 							platform: 'wix',
 							launch: 'true',
 							ref: 'move-lp',
-							flags: 'migration/preview-sites',
 						},
 					} );
 				} );
@@ -2187,9 +2176,6 @@ describe( 'Site Migration Flow', () => {
 				} );
 
 				it( 'leaves the import’s error out of history when trying again', () => {
-					vi.spyOn( config, 'isEnabled' ).mockImplementation(
-						( flag ) => flag === 'migration/preview-sites'
-					);
 					const { result } = renderNavigation(
 						[
 							'/setup/previous-page',
@@ -2284,9 +2270,6 @@ describe( 'Site Migration Flow', () => {
 				} );
 
 				it( 'builds the preview once its confirmation is accepted', () => {
-					vi.spyOn( config, 'isEnabled' ).mockImplementation(
-						( flag ) => flag === 'migration/preview-sites'
-					);
 					const prepare = runNavigation( {
 						from: STEPS.SITE_MIGRATION_CHECK,
 						query: { from: context.from, platform: 'wordpress', siteId: '', preview: '1' },
@@ -2301,20 +2284,6 @@ describe( 'Site Migration Flow', () => {
 						from: context.from,
 						destination: 'preview',
 					} );
-				} );
-
-				it( 'shows plans for a preview’s confirmation while preview sites are off', () => {
-					vi.spyOn( config, 'isEnabled' ).mockReturnValue( false );
-					const plans = runNavigation( {
-						from: STEPS.SITE_MIGRATION_CHECK,
-						query: { from: context.from, platform: 'wordpress', siteId: '', preview: '1' },
-						dependencies: { action: 'continue', from: context.from, platform: 'wordpress' },
-					} );
-					expect( plans ).toMatchDestination( {
-						step: STEPS.UNIFIED_PLANS,
-						query: { from: context.from },
-					} );
-					expect( storedMoveIntent() ).toBeNull();
 				} );
 
 				it( 'returns to plans with a notice when the preview is refused', () => {
@@ -2558,9 +2527,11 @@ describe( 'Site Migration Flow', () => {
 					'https://example.com'
 				);
 				expect( checkoutUrl.searchParams.get( 'redirect_to' ) ).toBe( checkout.destination );
+				expect( checkoutUrl.searchParams.get( 'flow' ) ).toBe( 'site-migration' );
 				Object.assign( window.location, { href: checkoutUrl.href, search: checkoutUrl.search } );
 				leaveCheckout( { siteSlug: destination.siteSlug } );
-				expect( window.location.href ).toBe( cancelUrl.href );
+				// Plans takes checkout's place in history, so plans' Back doesn't return to checkout.
+				expect( window.location.replace.mock.lastCall[ 0 ] ).toBe( cancelUrl.href );
 				window.location.search = '';
 				expect( window.location.assign ).not.toHaveBeenCalled();
 			} );
