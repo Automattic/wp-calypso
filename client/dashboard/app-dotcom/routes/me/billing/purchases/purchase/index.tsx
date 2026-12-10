@@ -52,7 +52,7 @@ import SiteIcon from '../../../../../../components/site-icon';
 import {
 	EmailPlanMailboxCard,
 	isEmailPlanManagementEnabled,
-} from '../../../../../../emails/email-plans/components/email-plan';
+} from '../../../../../../emails/plans/components/email-plan';
 import { WPComResourceMeters } from '../../../../../../sites/plan/components/wpcom-resource-meters';
 import {
 	getTitleForDisplay,

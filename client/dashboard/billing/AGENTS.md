@@ -22,7 +22,7 @@ billing/                                 # Screens live in app-dotcom/routes/me/
 │       └── domain-removal-flow/         # Domain-specific removal steps
 ├── payment-methods/                     # use-create-* factory hooks (one per payment type), selector, dialogs
 ├── move-purchase/                       # Moving a purchase to another site
-├── site-level-actions/                  # Renew, cancel or remove all of a site's purchases
+├── site-actions/                        # Renew, cancel or remove all of a site's purchases
 ├── receipts/                            # Billing history DataViews, receipt sections and helpers
 ├── memberships/                         # Monetize subscriptions DataViews
 ├── tax-details/                         # Tax details form

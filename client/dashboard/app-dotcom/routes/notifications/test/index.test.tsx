@@ -26,10 +26,13 @@ type InboxProps = {
 	selectedNoteId: string | undefined;
 	setSelectedNoteId: ( noteId: string | undefined ) => void;
 	onViewSettings: () => void;
+	onFirstLoad?: ( result: 'loaded' | 'failed' ) => void;
 	renderLayout: ( panes: { list: ReactNode; detail: ReactNode } ) => ReactNode;
 };
 
 const feedbackNotice = vi.hoisted( () => ( { isEnabled: true } ) );
+// A first load the mock inbox reports as soon as it renders, before the page consumes its params.
+const firstLoad = vi.hoisted( () => ( { result: undefined as 'loaded' | 'failed' | undefined } ) );
 
 vi.mock( '@automattic/calypso-config', async ( importOriginal ) => {
 	const actual = await importOriginal< typeof import( '@automattic/calypso-config' ) >();
@@ -55,9 +58,15 @@ vi.mock( '@automattic/notifications/src/inbox', () => ( {
 		selectedNoteId,
 		setSelectedNoteId,
 		onViewSettings,
+		onFirstLoad,
 		renderLayout,
-	}: InboxProps ) =>
-		renderLayout( {
+	}: InboxProps ) => {
+		if ( firstLoad.result ) {
+			const { result } = firstLoad;
+			firstLoad.result = undefined;
+			onFirstLoad?.( result );
+		}
+		return renderLayout( {
 			list: (
 				<>
 					{ [ 'all', 'unread', 'comments' ].map( ( name ) => (
@@ -69,6 +78,7 @@ vi.mock( '@automattic/notifications/src/inbox', () => ( {
 						{ `Open a note from ${ filterName }` }
 					</button>
 					<button onClick={ onViewSettings }>Settings</button>
+					<button onClick={ () => onFirstLoad?.( 'failed' ) }>Fail the first load</button>
 				</>
 			),
 			detail: selectedNoteId && selectedNoteId !== '999' && (
@@ -76,7 +86,8 @@ vi.mock( '@automattic/notifications/src/inbox', () => ( {
 					{ `Close note ${ selectedNoteId }` }
 				</button>
 			),
-		} ),
+		} );
+	},
 } ) );
 
 /**
@@ -156,6 +167,8 @@ describe( '<Notifications>', () => {
 	beforeAll( trackMediaQueryLists );
 
 	afterEach( () => {
+		recordTracksEvent.mockClear();
+		firstLoad.result = undefined;
 		setNarrowScreen( false );
 		feedbackNotice.isEnabled = true;
 	} );
@@ -390,6 +403,71 @@ describe( '<Notifications>', () => {
 
 		expect( recordTracksEvent ).toHaveBeenCalledWith(
 			'calypso_dashboard_notifications_inbox_feedback_click'
+		);
+	} );
+
+	test( 'explains why the bell sent the user here, and records the arrival once', async () => {
+		const router = await renderNotifications(
+			'/notifications?filter=unread&notifications_fallback=1'
+		);
+
+		expect( await screen.findByText( /couldn't open on the page you were on/ ) ).toBeVisible();
+		expect(
+			screen.getByRole( 'link', { name: /Learn about third-party cookies/ } )
+		).toHaveAttribute( 'href', expect.stringContaining( '/support/third-party-cookies/' ) );
+		await waitFor( () =>
+			expect( router.state.location.href ).toBe( '/notifications?filter=unread' )
+		);
+		expect( screen.getByText( /couldn't open on the page you were on/ ) ).toBeVisible();
+		expect( recordTracksEvent ).toHaveBeenCalledTimes( 1 );
+		expect( recordTracksEvent ).toHaveBeenCalledWith(
+			'calypso_dashboard_notifications_fallback_arrival',
+			{ surface: 'dashboard_page' }
+		);
+	} );
+
+	test( 'records how the first load went for a user the bell sent here', async () => {
+		const user = userEvent.setup();
+		await renderNotifications( '/notifications?notifications_fallback=1' );
+
+		await user.click( await screen.findByRole( 'button', { name: 'Fail the first load' } ) );
+
+		expect( recordTracksEvent ).toHaveBeenCalledWith(
+			'calypso_dashboard_notifications_fallback_load',
+			{ surface: 'dashboard_page', result: 'failed' }
+		);
+	} );
+
+	test( 'records the arrival before a first load that ended earlier', async () => {
+		firstLoad.result = 'loaded';
+		await renderNotifications( '/notifications?notifications_fallback=1' );
+
+		await waitFor( () => expect( recordTracksEvent ).toHaveBeenCalledTimes( 2 ) );
+		expect( recordTracksEvent.mock.calls.map( ( [ name ] ) => name ) ).toEqual( [
+			'calypso_dashboard_notifications_fallback_arrival',
+			'calypso_dashboard_notifications_fallback_load',
+		] );
+	} );
+
+	test( 'shows no explanation and records nothing for other visits', async () => {
+		const user = userEvent.setup();
+		const router = await renderNotifications( '/notifications?notifications_fallback=yes' );
+
+		await user.click( await screen.findByRole( 'button', { name: 'Fail the first load' } ) );
+
+		expect( screen.queryByText( /couldn't open on the page you were on/ ) ).not.toBeInTheDocument();
+		expect( recordTracksEvent ).not.toHaveBeenCalled();
+		await waitFor( () => expect( router.state.location.href ).toBe( '/notifications' ) );
+	} );
+
+	test( 'takes the note and the marker out of the address together', async () => {
+		const router = await renderNotifications(
+			'/notifications?note=42&notifications_fallback=1&filter=comments'
+		);
+
+		expect( await screen.findByRole( 'button', { name: 'Close note 42' } ) ).toBeVisible();
+		await waitFor( () =>
+			expect( router.state.location.href ).toBe( '/notifications?filter=comments' )
 		);
 	} );
 } );
