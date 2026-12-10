@@ -6,9 +6,7 @@ import type { Root } from 'react-dom/client';
 type HostMessage = {
 	action: string;
 	showing?: boolean;
-	width?: number;
-	height?: number;
-	supportsParentViewport?: boolean;
+	supportsFullPageOverlay?: boolean;
 };
 type TracksWindow = Window & { _tkq: unknown[][] };
 
@@ -155,75 +153,55 @@ describe( 'Notifications iframe app', () => {
 	} );
 
 	it(
-		'fits the visible panes to parent space and preserves the selection across resizes',
+		'enables a full-page backdrop only after the host acknowledges the overlay',
 		async () => {
 			const user = userEvent.setup();
 			await openPanel( 'view-settings' );
 			expect( host.messages ).toContainEqual( {
 				action: 'iFrameReady',
-				supportsParentViewport: true,
+				supportsFullPageOverlay: true,
 			} );
-			const panel = document.querySelector( '.wpnc-app' );
-			expect( panel ).not.toHaveAttribute( 'data-notes-layout' );
-			expect( host.received ).not.toContain( 'panelWidth' );
-
-			act( () => host.send( { action: 'resize', width: 1000, height: 1400 } ) );
-			expect( panel ).toHaveAttribute( 'data-notes-layout', 'side' );
-			expect( host.messages.at( -1 ) ).toEqual( { action: 'panelWidth', width: 464 } );
+			expect( document.querySelector( '.wpnc-overlay-backdrop' ) ).not.toBeInTheDocument();
+			act( () => host.send( { action: 'overlayReady' } ) );
+			expect( document.querySelector( '.wpnc-overlay-backdrop' ) ).toBeInTheDocument();
 			await openNote( user );
-			expect( host.messages.at( -1 ) ).toEqual( { action: 'panelWidth', width: 912 } );
-
-			act( () => host.send( { action: 'resize', width: 911, height: 700 } ) );
-			expect( panel ).toHaveAttribute( 'data-notes-layout', 'navigation' );
-			expect( host.messages.at( -1 ) ).toEqual( { action: 'panelWidth', width: 464 } );
-			expect(
-				screen.getByRole( 'button', { name: 'First comment title, back to notifications' } )
-			).toBeVisible();
-
-			act( () => host.send( { action: 'resize', width: 375, height: 700 } ) );
-			expect( host.messages.at( -1 ) ).toEqual( { action: 'panelWidth', width: 375 } );
-			expect( document.documentElement ).not.toHaveClass( 'notes-frame-inset' );
-
-			act( () => host.send( { action: 'resize', width: 912, height: 1200 } ) );
-			expect( panel ).toHaveAttribute( 'data-notes-layout', 'side' );
-			expect( host.messages.at( -1 ) ).toEqual( { action: 'panelWidth', width: 912 } );
-			expect( screen.getByRole( 'heading', { name: 'First comment title' } ) ).toBeVisible();
-			await user.click( screen.getByRole( 'button', { name: 'First comment' } ) );
-			expect( host.messages.at( -1 ) ).toEqual( { action: 'panelWidth', width: 464 } );
-		},
-		TEST_TIMEOUT
-	);
-
-	it(
-		'ignores invalid and repeated parent dimensions without a resize feedback loop',
-		async () => {
-			await openPanel( '' );
-			for ( const width of [ 0, -1, NaN, Infinity ] ) {
-				act( () => host.send( { action: 'resize', width, height: 700 } ) );
-			}
-			act( () => host.send( { action: 'resize', width: 1200, height: 0 } ) );
 			expect( host.received ).not.toContain( 'panelWidth' );
-			act( () => host.send( { action: 'resize', width: 1200, height: 700 } ) );
-			const count = host.messages.length;
-			act( () => host.send( { action: 'resize', width: 1200, height: 700 } ) );
-			expect( host.messages ).toHaveLength( count );
+			await user.click( document.querySelector( '.wpnc-overlay-backdrop' ) as HTMLElement );
+			expect( host.received ).toContain( 'togglePanel' );
 		},
 		TEST_TIMEOUT
 	);
 
 	it(
-		'returns to one pane when the panel closes and reopens',
+		'keeps the overlay open when cancelling its confirmation dialog',
+		async () => {
+			const user = userEvent.setup();
+			await openPanel( 'view-settings,mark-all-as-read' );
+			act( () => host.send( { action: 'overlayReady' } ) );
+			await user.click( await screen.findByRole( 'button', { name: 'Mark 21 as read' } ) );
+			await user.click(
+				within( screen.getByRole( 'dialog' ) ).getByRole( 'button', { name: 'Cancel' } )
+			);
+			expect( screen.queryByRole( 'dialog' ) ).not.toBeInTheDocument();
+			expect( host.received ).not.toContain( 'togglePanel' );
+			await user.keyboard( '{Escape}' );
+			expect( host.received ).toContain( 'togglePanel' );
+		},
+		TEST_TIMEOUT
+	);
+
+	it(
+		'removes the backdrop when hidden and reopens with no selected note',
 		async () => {
 			const user = userEvent.setup();
 			await openPanel( '' );
-			act( () => host.send( { action: 'resize', width: 1200, height: 700 } ) );
+			act( () => host.send( { action: 'overlayReady' } ) );
 			await openNote( user );
-			expect( host.messages.at( -1 ) ).toEqual( { action: 'panelWidth', width: 912 } );
 			act( () => host.send( { action: 'togglePanel', showing: false } ) );
-			expect( host.messages.at( -1 ) ).toEqual( { action: 'panelWidth', width: 464 } );
+			expect( document.querySelector( '.wpnc-overlay-backdrop' ) ).not.toBeInTheDocument();
 			act( () => host.send( { action: 'togglePanel', showing: true } ) );
+			expect( document.querySelector( '.wpnc-overlay-backdrop' ) ).toBeInTheDocument();
 			expect( document.querySelector( '.wpnc-app__detail-pane' ) ).not.toHaveClass( 'is-open' );
-			expect( host.messages.at( -1 ) ).toEqual( { action: 'panelWidth', width: 464 } );
 		},
 		TEST_TIMEOUT
 	);

@@ -94,38 +94,12 @@ const ACTION_HANDLERS = {
 	],
 };
 
-const PANE_WIDTH = 448;
-const FRAME_GUTTER = 8;
-
 const NotesWrapper = ( { wpcom } ) => {
 	useEnableWpCompatOverlaySlot();
 	const [ isShowing, setIsShowing ] = useState( false );
 	const [ isVisible, setIsVisible ] = useState( document.visibilityState === 'visible' );
-	const [ viewport, setViewport ] = useState( null );
-	const [ detailOpen, setDetailOpen ] = useState( false );
-	const iframeIsMobile = useViewportMatch( 'small', '<' );
-	const isMobileViewport = viewport ? viewport.width < 600 : iframeIsMobile;
-	const sideBySide = viewport ? viewport.width >= 2 * PANE_WIDTH + 2 * FRAME_GUTTER : undefined;
-
-	useEffect( () => {
-		if ( ! viewport ) {
-			return;
-		}
-
-		const root = document.documentElement;
-		root.classList.toggle( 'notes-frame-inset', ! isMobileViewport );
-		return () => root.classList.remove( 'notes-frame-inset' );
-	}, [ viewport, isMobileViewport ] );
-
-	useEffect( () => {
-		if ( ! viewport ) {
-			return;
-		}
-
-		const panes = isShowing && detailOpen && sideBySide ? 2 : 1;
-		const width = isMobileViewport ? viewport.width : panes * PANE_WIDTH + 2 * FRAME_GUTTER;
-		sendMessage( { action: 'panelWidth', width: Math.min( viewport.width, width ) } );
-	}, [ viewport, sideBySide, detailOpen, isMobileViewport, isShowing ] );
+	const [ isFullPageOverlay, setIsFullPageOverlay ] = useState( false );
+	const isMobileViewport = useViewportMatch( 'small', '<' );
 
 	if ( locale && 'en' !== locale ) {
 		fetchLocale( locale );
@@ -200,26 +174,15 @@ const NotesWrapper = ( { wpcom } ) => {
 	}, [ isShowing ] );
 
 	useEffect( () => {
-		const handleMessages = ( { action, hidden, showing, width, height } ) => {
-			if (
-				action === 'resize' &&
-				Number.isFinite( width ) &&
-				width > 0 &&
-				Number.isFinite( height ) &&
-				height > 0
-			) {
-				setViewport( ( previous ) =>
-					previous?.width === width && previous?.height === height ? previous : { width, height }
-				);
+		const handleMessages = ( { action, hidden, showing } ) => {
+			if ( action === 'overlayReady' ) {
+				setIsFullPageOverlay( true );
 			}
 
 			debug( 'message received', { action, hidden, showing } );
 
 			if ( 'togglePanel' === action ) {
 				setIsShowing( !! showing );
-				if ( ! showing ) {
-					setDetailOpen( false );
-				}
 			}
 
 			if ( 'toggleVisibility' === action ) {
@@ -246,7 +209,7 @@ const NotesWrapper = ( { wpcom } ) => {
 		window.addEventListener( 'message', onMessage );
 
 		// Let the host know the iframe has booted and is ready to be toggled.
-		sendMessage( { action: 'iFrameReady', supportsParentViewport: true } );
+		sendMessage( { action: 'iFrameReady', supportsFullPageOverlay: true } );
 
 		sendMessage( { action: 'widescreen', widescreen: true } );
 
@@ -261,19 +224,20 @@ const NotesWrapper = ( { wpcom } ) => {
 	}
 
 	return (
-		<NotificationApp
-			actionHandlers={ ACTION_HANDLERS }
-			onDetailOpenChange={ setDetailOpen }
-			sideBySide={ sideBySide }
-			locale={ locale }
-			wpcom={ wpcom }
-			isDismissible={ isMobileViewport }
-			constrainTabbing={ viewport ? isMobileViewport : true }
-			isViewSettingsEnabled={ isViewSettingsEnabled }
-			isMarkAsUnreadEnabled={ isMarkAsUnreadEnabled }
-			isMarkAllAsReadEnabled={ isMarkAllAsReadEnabled }
-			onOpenFullView={ isFullViewEnabled ? openFullViewInNewTab : undefined }
-		/>
+		<>
+			{ isFullPageOverlay && <div className="wpnc-overlay-backdrop" aria-hidden="true" /> }
+			<NotificationApp
+				actionHandlers={ ACTION_HANDLERS }
+				locale={ locale }
+				wpcom={ wpcom }
+				isDismissible={ isFullPageOverlay || isMobileViewport }
+				constrainTabbing
+				isViewSettingsEnabled={ isViewSettingsEnabled }
+				isMarkAsUnreadEnabled={ isMarkAsUnreadEnabled }
+				isMarkAllAsReadEnabled={ isMarkAllAsReadEnabled }
+				onOpenFullView={ isFullViewEnabled ? openFullViewInNewTab : undefined }
+			/>
+		</>
 	);
 };
 
