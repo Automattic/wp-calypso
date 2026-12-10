@@ -69,9 +69,10 @@ describe( 'withRegistryAbilities', () => {
 				actions: { change: () => ( { type: 'CHANGE' } ) },
 				selectors: { getChanges: ( state: number ) => state },
 			} );
+
 		const wordPressStore = createChangingStore( 'webmcp-test/wordpress-abilities' );
 		const otherStore = createChangingStore( 'webmcp-test/other' );
-		const wordPressAbilities = {
+		const wordPressAbilitiesApi = {
 			getAbilities: vi
 				.fn()
 				.mockResolvedValue( [
@@ -88,7 +89,7 @@ describe( 'withRegistryAbilities', () => {
 		} );
 
 		beforeEach( () => {
-			vi.stubGlobal( 'wp', { abilities: wordPressAbilities } );
+			vi.stubGlobal( 'wp', { abilities: wordPressAbilitiesApi } );
 		} );
 
 		afterEach( () => {
@@ -115,7 +116,7 @@ describe( 'withRegistryAbilities', () => {
 			await expect( provider.executeAbility( 'test/registry-only', {} ) ).resolves.toBe(
 				'from registry'
 			);
-			expect( wordPressAbilities.executeAbility ).toHaveBeenCalledExactlyOnceWith(
+			expect( wordPressAbilitiesApi.executeAbility ).toHaveBeenCalledExactlyOnceWith(
 				'test/wordpress-only',
 				{}
 			);
@@ -124,7 +125,7 @@ describe( 'withRegistryAbilities', () => {
 		it( 'keeps the other abilities and warns once when it fails to load', async () => {
 			const warn = vi.spyOn( globalThis.console, 'warn' ).mockImplementation( () => {} );
 			onTestFinished( () => warn.mockRestore() );
-			wordPressAbilities.getAbilities
+			wordPressAbilitiesApi.getAbilities
 				.mockRejectedValueOnce( new Error( 'Blocked' ) )
 				.mockRejectedValueOnce( new Error( 'Blocked' ) );
 			const provider = withRegistryAbilities( toolProvider );
