@@ -44,9 +44,9 @@
 - Text fields keep their values as strings, choice pickers as string arrays, and date/time inputs
   as local ISO strings. A slider moves in whole numbers from its `min`, or in `steps` equal parts.
 - `Button`, `TextField`, `CheckBox`, `ChoicePicker`, `Slider` and `DateTimeInput` take A2UI's
-  `checks`. A `length` or `numeric` check needs a `min` or `max`, or A2UI rejects the component. A
-  button is disabled while any of its own checks fails, with their messages as its accessible
-  description.
+  `checks`. A `length` or `numeric` check needs a `min` or `max`, or A2UI rejects the message that
+  has it. A button is disabled while any of its own checks fails, with their messages as its
+  accessible description.
 - A field shows its first failed check once it's touched: when the person leaves a text or date
   field, or changes a check box, a choice or a slider. Every field shows it once the person clicks
   a disabled button whose checks fail, or presses Enter or Space on it, which also moves focus to
