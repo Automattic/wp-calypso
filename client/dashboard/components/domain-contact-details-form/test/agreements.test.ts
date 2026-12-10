@@ -62,13 +62,43 @@ describe( 'getContactFormAgreements', () => {
 			getContactFormAgreements( [
 				createDomain( { domain: 'example.com' } ),
 				createDomain( {
-					domain: 'example.uk',
+					domain: 'example.co.uk',
 					domain_registration_agreement_url: CENTRALNIC_AGREEMENT_URL,
 				} ),
 				createDomain( { domain: 'example.blog' } ),
 			] )
 		).toEqual( [
 			{ url: AUTOMATTIC_AGREEMENT_URL, title: 'Domain Registration Agreement (.com, .blog)' },
+			{ url: CENTRALNIC_AGREEMENT_URL, title: 'Domain Registration Agreement (.co.uk)' },
+		] );
+	} );
+
+	test( 'adds the domain names to the title when two standard agreements share a TLD', () => {
+		expect(
+			getContactFormAgreements( [
+				createDomain( { domain: 'first.com' } ),
+				createDomain( {
+					domain: 'second.com',
+					domain_registration_agreement_url: CENTRALNIC_AGREEMENT_URL,
+				} ),
+			] )
+		).toEqual( [
+			{ url: AUTOMATTIC_AGREEMENT_URL, title: 'Domain Registration Agreement (first.com)' },
+			{ url: CENTRALNIC_AGREEMENT_URL, title: 'Domain Registration Agreement (second.com)' },
+		] );
+	} );
+
+	test( 'gives the Automattic agreement to a domain without agreements in a bulk edit', () => {
+		expect(
+			getContactFormAgreements( [
+				createDomain( { domain: 'example.com', domain_registration_agreement_url: undefined } ),
+				createDomain( {
+					domain: 'example.uk',
+					domain_registration_agreement_url: CENTRALNIC_AGREEMENT_URL,
+				} ),
+			] )
+		).toEqual( [
+			{ url: AUTOMATTIC_AGREEMENT_URL, title: 'Domain Registration Agreement (.com)' },
 			{ url: CENTRALNIC_AGREEMENT_URL, title: 'Domain Registration Agreement (.uk)' },
 		] );
 	} );
