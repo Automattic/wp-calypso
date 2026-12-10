@@ -78,12 +78,10 @@ const isDarkFooterPage = ( state: AppState ) => {
 export function GlobalFooter( props: FooterProps ) {
 	const isDarkEnding = useSelector( isDarkFooterPage );
 	// `footer/light` forces the white footer, even on dark-ending pages.
-	const isForcedLight = isEnabled( 'footer/light' );
-	const colorway = props.colorway === 'white' && isDarkEnding ? 'dark' : props.colorway;
+	const colorway =
+		! isEnabled( 'footer/light' ) && ( isEnabled( 'footer/dark' ) || isDarkEnding )
+			? 'dark'
+			: 'white';
 
-	return props.colorway ? (
-		<Footer2026Privacy { ...props } colorway={ isForcedLight ? 'white' : colorway } />
-	) : (
-		<UniversalNavbarFooter { ...props } />
-	);
+	return <Footer2026Privacy { ...props } colorway={ colorway } />;
 }

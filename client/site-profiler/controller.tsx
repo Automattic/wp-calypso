@@ -1,6 +1,4 @@
-import { isEnabled } from '@automattic/calypso-config';
 import page, { type Callback } from '@automattic/calypso-router';
-import { getFooterColorway } from '@automattic/wpcom-template-parts';
 import Main from 'calypso/components/main';
 import BodySectionCssClass from 'calypso/layout/body-section-css-class';
 import { GlobalFooter } from 'calypso/layout/global-footer';
@@ -33,10 +31,6 @@ export const redirectToBaseSiteProfilerRoute: Callback = ( context ) => {
 
 export const siteProfilerContext: Callback = ( context, next ) => {
 	const isLoggedIn = isUserLoggedIn( context.store.getState() );
-	const footerColorway = getFooterColorway(
-		isEnabled( 'footer-redesign/2026' ),
-		isEnabled( 'footer/dark' )
-	);
 	const pathName = context.pathname || '';
 	const routerDomain = pathName.split( '/site-profiler/' )[ 1 ]?.trim() || '';
 
@@ -47,7 +41,7 @@ export const siteProfilerContext: Callback = ( context, next ) => {
 				<SiteProfiler routerDomain={ routerDomain } />
 			</Main>
 
-			<GlobalFooter isLoggedIn={ isLoggedIn } colorway={ footerColorway } />
+			<GlobalFooter isLoggedIn={ isLoggedIn } />
 		</>
 	);
 
@@ -56,10 +50,6 @@ export const siteProfilerContext: Callback = ( context, next ) => {
 
 export const siteProfilerReportContext: Callback = ( context, next ) => {
 	const isLoggedIn = isUserLoggedIn( context.store.getState() );
-	const footerColorway = getFooterColorway(
-		isEnabled( 'footer-redesign/2026' ),
-		isEnabled( 'footer/dark' )
-	);
 	const pathName = context.pathname || '';
 	const routerParams = pathName.split( '/site-profiler/report/' )[ 1 ]?.trim() || '';
 	const routerDomain = routerParams.split( '/' ).slice( 1 ).join( '/' );
@@ -71,7 +61,7 @@ export const siteProfilerReportContext: Callback = ( context, next ) => {
 				<SiteProfiler routerDomain={ routerDomain } />
 			</Main>
 
-			<GlobalFooter isLoggedIn={ isLoggedIn } colorway={ footerColorway } />
+			<GlobalFooter isLoggedIn={ isLoggedIn } />
 		</>
 	);
 

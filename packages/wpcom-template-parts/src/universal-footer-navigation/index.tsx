@@ -23,7 +23,7 @@ import {
 	XIconSvg,
 	YoutubeIconSvg,
 } from './svgs';
-import { getFooterColumns, getFooterColumns2026 } from './taxonomy';
+import { getFooterColumns2026 } from './taxonomy';
 import type { FooterProps, PureFooterProps } from '../types';
 import type { FooterColumn } from './taxonomy';
 
@@ -76,36 +76,16 @@ const APP_STORE_URL =
 const GOOGLE_PLAY_URL =
 	'https://play.google.com/store/apps/details?id=com.jetpack.android&referrer=utm_source%3Dwordpress.com%26utm_campaign%3Dfooter%26utm_medium%3Dwebsite';
 
-/**
- * Picks the footer colorway from the feature flags: `footer-redesign/2026`
- * turns the redesign on (preview it with `?flags=footer-redesign/2026`), and
- * `footer/dark` is the light/dark switch, which outlives the redesign flag.
- */
-export const getFooterColorway = (
-	isRedesignEnabled: boolean,
-	isDark: boolean
-): FooterProps[ 'colorway' ] => {
-	if ( ! isRedesignEnabled ) {
-		return undefined;
-	}
-
-	return isDark ? 'dark' : 'white';
-};
-
 const FooterStack = ( {
 	column,
 	open,
 	collapsible = true,
 	onToggle,
-	showLegalSlot = true,
-	additionalCompanyLinks,
 }: {
 	column: FooterColumn;
 	open: boolean;
 	collapsible?: boolean;
 	onToggle?: ( open: boolean ) => void;
-	showLegalSlot?: boolean;
-	additionalCompanyLinks?: React.ReactNode;
 } ) => (
 	<div className="lp-grid__column-span-4 lp-grid__column-span-1@L">
 		<details
@@ -136,12 +116,6 @@ const FooterStack = ( {
 						</a>
 					</li>
 				) ) }
-				{ /* The twin's do-not-sell script targets this exact class; the empty
-				     li must render even when the slot is unfilled so the anchor point
-				     exists. Fill it via the additionalCompanyLinks prop. */ }
-				{ column.id === 'company' && showLegalSlot && (
-					<li className="lp-block x-nav-footer--ccpa-dnsd">{ additionalCompanyLinks }</li>
-				) }
 			</ul>
 		</details>
 	</div>
@@ -240,7 +214,7 @@ const Footer2026Bottom = ( {
 					<div className="lp-block lp-mobile-badge lp-mobile-badge--type-google-play">
 						<a className="lp-mobile-badge__link" href={ GOOGLE_PLAY_URL }>
 							<span className="lp-mobile-badge__content">
-								<GooglePlayIconSvg redesigned />
+								<GooglePlayIconSvg />
 								<span className="lp-mobile-badge__content__label">
 									<span className="lp-mobile-badge__line lp-mobile-badge__line--is-top">
 										{ __( 'Get it on', __i18n_text_domain__ ) }
@@ -264,7 +238,7 @@ const Footer2026Bottom = ( {
 						<span className="lp-hidden">
 							{ __( 'WordPress.com on Facebook', __i18n_text_domain__ ) }
 						</span>
-						<FacebookIconSvg redesigned />
+						<FacebookIconSvg />
 					</a>
 				</li>
 				<li className="lp-block x-nav-footer--twitter">
@@ -276,7 +250,7 @@ const Footer2026Bottom = ( {
 						<span className="lp-hidden">
 							{ __( 'WordPress.com on X (Twitter)', __i18n_text_domain__ ) }
 						</span>
-						<XIconSvg redesigned />
+						<XIconSvg />
 					</a>
 				</li>
 				<li className="lp-block x-nav-footer--instagram">
@@ -288,7 +262,7 @@ const Footer2026Bottom = ( {
 						<span className="lp-hidden">
 							{ __( 'WordPress.com on Instagram', __i18n_text_domain__ ) }
 						</span>
-						<InstagramIconSvg redesigned />
+						<InstagramIconSvg />
 					</a>
 				</li>
 				<li className="lp-block x-nav-footer--youtube">
@@ -300,7 +274,7 @@ const Footer2026Bottom = ( {
 						<span className="lp-hidden">
 							{ __( 'WordPress.com on YouTube', __i18n_text_domain__ ) }
 						</span>
-						<YoutubeIconSvg redesigned />
+						<YoutubeIconSvg />
 					</a>
 				</li>
 			</ul>
@@ -354,8 +328,8 @@ export const PureUniversalNavbarFooter = ( {
 		: false,
 	additionalCompanyLinks = null,
 	localizeUrl = pureLocalizeUrl,
-	colorway,
-	automatticBranding = <AutomatticBrand redesigned={ Boolean( colorway ) } />,
+	colorway = 'white',
+	automatticBranding = <AutomatticBrand />,
 	locale,
 	currentRoute,
 	collapseStacks = false,
@@ -363,8 +337,7 @@ export const PureUniversalNavbarFooter = ( {
 }: PureFooterProps ) => {
 	// Which column is expanded on small screens; the twin's stacks.js allows one at a time.
 	const [ openStack, setOpenStack ] = useState< string | null >( null );
-	// The redesign has its own link list; legal moved to the bottom bar.
-	const columns = ( colorway ? getFooterColumns2026 : getFooterColumns )( {
+	const columns = getFooterColumns2026( {
 		localizeUrl,
 		locale,
 		isLoggedIn,
@@ -373,24 +346,14 @@ export const PureUniversalNavbarFooter = ( {
 		colorway === 'white'
 			? 'is-style-text-gray-100-background-white'
 			: 'is-style-text-white-background-gray-100';
-	let automatticBarColorwayClass = 'is-style-white-gray-mono';
-	if ( colorway === 'white' ) {
-		automatticBarColorwayClass = 'is-style-text-gray-100-background-white';
-	} else if ( colorway === 'dark' ) {
-		automatticBarColorwayClass = 'is-style-text-white-background-gray-100';
-	}
-
-	const Wrapper = colorway ? 'footer' : 'div';
 
 	return (
-		<Wrapper
-			className={ [
-				'wpcom-global-nav-footer',
-				colorway && 'wpcom-global-nav-footer--2026',
-				colorway === 'dark' && 'wpcom-global-nav-footer--dark',
-			]
-				.filter( Boolean )
-				.join( ' ' ) }
+		<footer
+			className={
+				colorway === 'dark'
+					? 'wpcom-global-nav-footer wpcom-global-nav-footer--2026 wpcom-global-nav-footer--dark'
+					: 'wpcom-global-nav-footer wpcom-global-nav-footer--2026'
+			}
 		>
 			<section
 				className={ `lp-block lp-footer-section lp-section ${ sectionColorwayClass } lp-padding-top-7 lp-padding-bottom-0` }
@@ -400,7 +363,7 @@ export const PureUniversalNavbarFooter = ( {
 					<div className="lp-wrapper lp-wrapper--layout-center-minus lp-wrapper--layout-wide@L">
 						<div className="lp-padding-bottom-5 lp-padding-bottom-6@L">
 							<h2 className="lp-hidden">WordPress.com</h2>
-							<FooterLogoSvg redesigned={ Boolean( colorway ) } />
+							<FooterLogoSvg />
 						</div>
 						<div className="lp-grid lp-grid--type-footer lp-grid--gutter-y-4">
 							{ columns.map( ( column ) => (
@@ -421,199 +384,23 @@ export const PureUniversalNavbarFooter = ( {
 											return current === column.id ? null : current;
 										} );
 									} }
-									showLegalSlot={ ! colorway }
-									additionalCompanyLinks={ additionalCompanyLinks }
 								/>
 							) ) }
 						</div>
-						{ colorway ? (
-							<Footer2026Bottom
-								colorway={ colorway }
-								isLoggedIn={ isLoggedIn }
-								locale={ locale }
-								currentRoute={ currentRoute }
-								localizeUrl={ localizeUrl }
-								automatticBranding={ automatticBranding }
-								additionalCompanyLinks={ additionalCompanyLinks }
-								showCaliforniaNotice={ showCaliforniaNotice }
-							/>
-						) : (
-							<div className="lp-grid lp-grid--type-footer lp-padding-top-7">
-								<div className="lp-grid__column-span-4 lp-grid__column-span-1@L lp-grid__order-1@L lp-pb-36 lp-pb-0@L">
-									{ ! isLoggedIn && (
-										<div
-											className="lp-language-picker"
-											role="combobox"
-											aria-expanded="false"
-											aria-controls="language-picker-select"
-											aria-label={ __( 'Change language', __i18n_text_domain__ ) }
-										>
-											<select
-												id="language-picker-select"
-												className="lp-language-picker__content"
-												title={ __( 'Change Language', __i18n_text_domain__ ) }
-												onChange={ defaultOnLanguageChange }
-												defaultValue={ locale }
-											>
-												{ languageEntries.map( ( [ code, label ] ) => (
-													<option key={ code } lang={ code } value={ code }>
-														{ label }
-													</option>
-												) ) }
-											</select>
-											<LanguageGlobeSvg />
-											<ChevronSvg className="lp-language-picker__chevron" />
-											{ languageEntries.map( ( [ code, label ] ) => {
-												const href =
-													code === 'en'
-														? `https://wordpress.com/${ currentRoute ?? '' }`
-														: `https://wordpress.com/${ code }/${ currentRoute ?? '' }`;
-												return (
-													<a
-														key={ code }
-														className="lp-language-picker__link lp-hidden"
-														lang={ code }
-														href={ href }
-														data-href={ href }
-														tabIndex={ -1 }
-													>
-														{ label }
-													</a>
-												);
-											} ) }
-										</div>
-									) }
-								</div>
-								<div className="lp-grid__column-span-4 lp-grid__column-span-4@L">
-									<div className="lp-flex@L lp-flex--align-center@L has-text-align-center">
-										<h3 className="lp-hidden">{ __( 'Mobile Apps', __i18n_text_domain__ ) }</h3>
-										<ul className="lp-flex lp-flex--justify-center lp-flex--wrap lp-flex--gap-1 has-normal-font-size">
-											<li>
-												<div className="lp-block lp-mobile-badge lp-mobile-badge--type-apple-app-store">
-													<a className="lp-mobile-badge__link" href={ APP_STORE_URL }>
-														<span className="lp-mobile-badge__content">
-															<AppStoreIconSvg />
-															<span className="lp-mobile-badge__content__label">
-																<span className="lp-mobile-badge__line lp-mobile-badge__line--is-top">
-																	{ __( 'Download on the', __i18n_text_domain__ ) }
-																</span>{ ' ' }
-																<span className="lp-mobile-badge__line lp-mobile-badge__line--is-bottom">
-																	App Store
-																</span>
-															</span>
-														</span>
-													</a>
-												</div>
-											</li>
-											<li>
-												<div className="lp-block lp-mobile-badge lp-mobile-badge--type-google-play">
-													<a className="lp-mobile-badge__link" href={ GOOGLE_PLAY_URL }>
-														<span className="lp-mobile-badge__content">
-															<GooglePlayIconSvg />
-															<span className="lp-mobile-badge__content__label">
-																<span className="lp-mobile-badge__line lp-mobile-badge__line--is-top">
-																	{ __( 'Get it on', __i18n_text_domain__ ) }
-																</span>{ ' ' }
-																<span className="lp-mobile-badge__line lp-mobile-badge__line--is-bottom">
-																	Google Play
-																</span>
-															</span>
-														</span>
-													</a>
-												</div>
-											</li>
-										</ul>
-										<h3 className="lp-hidden">{ __( 'Social Media', __i18n_text_domain__ ) }</h3>
-										<ul className="lp-footer-social-media lp-flex lp-flex--justify-center lp-pt-18 lp-pt-0@L lp-pl-24@L">
-											<li className="lp-block x-nav-footer--facebook lp-pl-8@L">
-												<a
-													className="lp-display-block lp-pt-12 lp-pr-8 lp-pb-12 lp-pl-8 lp-color"
-													href="https://www.facebook.com/WordPresscom/"
-													title="WordPress.com on Facebook"
-												>
-													<span className="lp-hidden">
-														{ __( 'WordPress.com on Facebook', __i18n_text_domain__ ) }
-													</span>
-													<FacebookIconSvg />
-												</a>
-											</li>
-											<li className="lp-block x-nav-footer--twitter">
-												<a
-													className="lp-display-block lp-pt-12 lp-pr-8 lp-pb-12 lp-pl-8 lp-color"
-													href="https://x.com/wordpressdotcom"
-													title="WordPress.com on X (Twitter)"
-												>
-													<span className="lp-hidden">
-														{ __( 'WordPress.com on X (Twitter)', __i18n_text_domain__ ) }
-													</span>
-													<XIconSvg />
-												</a>
-											</li>
-											<li className="lp-block x-nav-footer--instagram">
-												<a
-													className="lp-display-block lp-pt-12 lp-pr-8 lp-pb-12 lp-pl-8 lp-color"
-													href="https://www.instagram.com/wordpressdotcom/"
-													title="WordPress.com on Instagram"
-												>
-													<span className="lp-hidden">
-														{ __( 'WordPress.com on Instagram', __i18n_text_domain__ ) }
-													</span>
-													<InstagramIconSvg />
-												</a>
-											</li>
-											<li className="lp-block x-nav-footer--youtube">
-												<a
-													className="lp-display-block lp-pt-12 lp-pr-8 lp-pb-12 lp-pl-8 lp-color"
-													href="https://www.youtube.com/WordPressdotcom"
-													title="WordPress.com on YouTube"
-												>
-													<span className="lp-hidden">
-														{ __( 'WordPress.com on YouTube', __i18n_text_domain__ ) }
-													</span>
-													<YoutubeIconSvg />
-												</a>
-											</li>
-										</ul>
-									</div>
-								</div>
-							</div>
-						) }
+						<Footer2026Bottom
+							colorway={ colorway }
+							isLoggedIn={ isLoggedIn }
+							locale={ locale }
+							currentRoute={ currentRoute }
+							localizeUrl={ localizeUrl }
+							automatticBranding={ automatticBranding }
+							additionalCompanyLinks={ additionalCompanyLinks }
+							showCaliforniaNotice={ showCaliforniaNotice }
+						/>
 					</div>
-					{ ! colorway && (
-						<div className="lp-wrapper lp-wrapper--layout-full lp-padding-top-5">
-							<footer
-								className={ `lp-section ${ automatticBarColorwayClass } lp-padding-top-4 lp-padding-bottom-4` }
-							>
-								<div className="lp-section__content has-tiny-font-size has-text-align-center">
-									<h2 className="lp-hidden">Automattic</h2>
-									<div className="lp-wrapper lp-wrapper--layout-wide">
-										<div className="lp-grid lp-grid--type-footer lp-grid--align-baseline lp-grid--gutter-y-3">
-											<div className="lp-grid__column-span-4 lp-grid__column-span-2@M lp-text-left@M color-blue-50">
-												<a
-													className="lp-flex lp-flex--inline lp-link-invisible lp-no-wrap"
-													href="https://automattic.com"
-												>
-													{ automatticBranding }
-												</a>
-											</div>
-											<div className="lp-grid__column-span-4 lp-grid__column-span-2@M lp-text-right@M lp-color-primary">
-												<a
-													className="lp-link-invisible lp-link-chevron-external"
-													href="https://automattic.com/work-with-us/"
-													title={ __( 'Remote Jobs', __i18n_text_domain__ ) }
-												>
-													{ __( 'Work With Us', __i18n_text_domain__ ) }
-												</a>
-											</div>
-										</div>
-									</div>
-								</div>
-							</footer>
-						</div>
-					) }
 				</div>
 			</section>
-		</Wrapper>
+		</footer>
 	);
 };
 
@@ -650,8 +437,8 @@ const UniversalNavbarFooter = ( {
 	}, [] );
 
 	useIsomorphicEffect( () => {
-		setAutomatticBranding( getAutomatticBrandingNoun( translate, Boolean( colorway ) ) );
-	}, [ translate, colorway ] );
+		setAutomatticBranding( getAutomatticBrandingNoun( translate ) );
+	}, [ translate ] );
 
 	return (
 		<PureUniversalNavbarFooter

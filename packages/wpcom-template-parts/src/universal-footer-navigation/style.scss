@@ -3,7 +3,7 @@
  * provenance and the regeneration procedure. Extracted from the WPCOM
  * wpcom-global-nav footer bundle (Landpack) so this footer renders
  * identically to the twin in wp-content/a8c-plugins/wpcom-global-nav/.
- * All rules are scoped under .wpcom-global-nav-footer (a plain wrapper div)
+ * All rules are scoped under .wpcom-global-nav-footer (the footer element)
  * except the @font-face blocks, which are unavoidably global. */
 
 @font-face {
@@ -249,43 +249,17 @@
 	display:grid;
 }
 
-.wpcom-global-nav-footer :is(.lp-grid--gutter-y-3) {
-	grid-row-gap:var(--lp-pad-3);
-}
-
 .wpcom-global-nav-footer :is(.lp-grid--gutter-y-4) {
 	grid-row-gap:var(--lp-pad-4);
-}
-
-.wpcom-global-nav-footer :is(.lp-grid--align-baseline) {
-	align-items:baseline;
 }
 
 .wpcom-global-nav-footer :is(.lp-grid__column-span-4) {
 	grid-column:span 4;
 }
 
-@media(min-width:768px) {
-.wpcom-global-nav-footer :is(.lp-grid__column-span-2\@M) {
-	grid-column:span 2;
-}
-}
-
 @media(min-width:1152px) {
 .wpcom-global-nav-footer :is(.lp-grid__column-span-1\@L) {
 	grid-column:span 1;
-}
-}
-
-@media(min-width:1152px) {
-.wpcom-global-nav-footer :is(.lp-grid__column-span-4\@L) {
-	grid-column:span 4;
-}
-}
-
-@media(min-width:1152px) {
-.wpcom-global-nav-footer :is(.lp-grid__order-1\@L) {
-	order:1;
 }
 }
 
@@ -376,19 +350,6 @@
 .wpcom-global-nav-footer :is(.lp-wrapper--layout-center-minus) {
 	max-width:480px;
 }
-}
-
-@media(min-width:768px) {
-.wpcom-global-nav-footer :is(.lp-wrapper--layout-wide) {
-	max-width:1152px;
-}
-}
-
-.wpcom-global-nav-footer :is(.lp-wrapper--layout-full) {
-	--lp-offset:calc(var(--lp-section-padding-x)*-1);
-	margin-left:var(--lp-offset);
-	margin-right:var(--lp-offset);
-	max-width:unset;
 }
 
 @media(min-width:1152px) {
@@ -614,12 +575,6 @@
 	--lp-color-primary:255,255,255;
 }
 
-.wpcom-global-nav-footer :is(.is-style-white-gray-mono.is-style-white-gray-mono) {
-	--lp-background:255,255,255;
-	--lp-color:60,67,74;
-	--lp-color-primary:16,21,23;
-}
-
 .wpcom-global-nav-footer :is([class*=" is-style-text"].lp-section),
 .wpcom-global-nav-footer :is([class^=is-style-text].lp-section) {
 	--lp-background:255,255,255;
@@ -704,63 +659,13 @@
 	display:inline-flex;
 }
 
-.wpcom-global-nav-footer :is(.lp-flex--justify-center) {
-	justify-content:center;
-}
-
-.wpcom-global-nav-footer :is(.lp-flex--wrap) {
-	flex-wrap:wrap;
-}
-
-.wpcom-global-nav-footer :is(.lp-flex--gap-1) {
-	gap:var(--lp-pad-1);
-}
-
-@media(min-width:1152px) {
-.wpcom-global-nav-footer :is(.lp-flex\@L) {
-	display:flex;
-}
-}
-
-@media(min-width:1152px) {
-.wpcom-global-nav-footer :is(.lp-flex--align-center\@L) {
-	align-items:center;
-}
-}
-
-.wpcom-global-nav-footer :is(.has-tiny-font-size.has-tiny-font-size) {
-	font-size:var(--lp-font-size-tiny)!important;
-	line-height:var(--lp-line-height-tiny)!important;
-}
-
 .wpcom-global-nav-footer :is(.has-small-font-size.has-small-font-size) {
 	font-size:var(--lp-font-size-small)!important;
 	line-height:var(--lp-line-height-small)!important;
 }
 
-.wpcom-global-nav-footer :is(.has-normal-font-size.has-normal-font-size) {
-	font-size:var(--lp-font-size-normal)!important;
-	line-height:var(--lp-line-height-normal)!important;
-}
-
 .wpcom-global-nav-footer :is(.has-text-align-left.has-text-align-left) {
 	text-align:left!important;
-}
-
-.wpcom-global-nav-footer :is(.has-text-align-center.has-text-align-center) {
-	text-align:center!important;
-}
-
-@media(min-width:768px) {
-.wpcom-global-nav-footer :is(.lp-text-left\@M) {
-	text-align:left;
-}
-}
-
-@media(min-width:768px) {
-.wpcom-global-nav-footer :is(.lp-text-right\@M) {
-	text-align:right;
-}
 }
 
 .wpcom-global-nav-footer :is(.lp-hidden.lp-hidden) {
@@ -775,68 +680,8 @@
 	width:1px;
 }
 
-.wpcom-global-nav-footer :is(.lp-pr-8) {
-	padding-right:8px;
-}
-
-.wpcom-global-nav-footer :is(.lp-pl-8) {
-	padding-left:8px;
-}
-
-.wpcom-global-nav-footer :is(.lp-pt-12) {
-	padding-top:12px;
-}
-
-.wpcom-global-nav-footer :is(.lp-pb-12) {
-	padding-bottom:12px;
-}
-
-.wpcom-global-nav-footer :is(.lp-pt-18) {
-	padding-top:18px;
-}
-
-.wpcom-global-nav-footer :is(.lp-pb-36) {
-	padding-bottom:36px;
-}
-
-@media(min-width:1152px) {
-.wpcom-global-nav-footer :is(.lp-pt-0\@L) {
-	padding-top:0;
-}
-}
-
-@media(min-width:1152px) {
-.wpcom-global-nav-footer :is(.lp-pb-0\@L) {
-	padding-bottom:0;
-}
-}
-
-@media(min-width:1152px) {
-.wpcom-global-nav-footer :is(.lp-pl-8\@L) {
-	padding-left:8px;
-}
-}
-
-@media(min-width:1152px) {
-.wpcom-global-nav-footer :is(.lp-pl-24\@L) {
-	padding-left:24px;
-}
-}
-
 .wpcom-global-nav-footer :is(.lp-padding-bottom-0.lp-padding-bottom-0) {
 	padding-bottom:0;
-}
-
-.wpcom-global-nav-footer :is(.lp-padding-top-4.lp-padding-top-4) {
-	padding-top:var(--lp-pad-4);
-}
-
-.wpcom-global-nav-footer :is(.lp-padding-bottom-4.lp-padding-bottom-4) {
-	padding-bottom:var(--lp-pad-4);
-}
-
-.wpcom-global-nav-footer :is(.lp-padding-top-5.lp-padding-top-5) {
-	padding-top:var(--lp-pad-5);
 }
 
 .wpcom-global-nav-footer :is(.lp-padding-bottom-5.lp-padding-bottom-5) {
@@ -853,16 +698,12 @@
 }
 }
 
-.wpcom-global-nav-footer :is(.color-blue-50.color-blue-50) {
-	color:#3858e9;
-}
-
 .wpcom-global-nav-footer :is(.lp-footer-social-media .lp-icon) {
 	pointer-events:none;
 }
 /* stylelint-enable */
 
-/* 2026 footer preview: hand-written, scoped under .wpcom-global-nav-footer--2026
+/* 2026 footer: hand-written, scoped under .wpcom-global-nav-footer--2026
    and mirroring Landpack's block of the same name in wpcom, rule for rule.
    The vendored sheet above doubles utility classes; the repeats below out-specify it. */
 
