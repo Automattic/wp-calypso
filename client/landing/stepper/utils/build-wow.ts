@@ -277,7 +277,18 @@ export async function requestPreviewBuild(
 	// Asks the server to let an Automattician on the proxy through before its switch is set.
 	// It ignores the arg for everyone else, and for everyone once the switch is set either way.
 	if ( isPreviewBuildTest() ) {
-		return wpcom.req.post( params, { [ PREVIEW_BUILD_TEST_ARG ]: 1 }, body );
+		try {
+			return await wpcom.req.post( params, { [ PREVIEW_BUILD_TEST_ARG ]: 1 }, body );
+		} catch ( error ) {
+			// The server refused the test, so this tab is not on the proxy: a customer who followed a
+			// test link goes back to the ordinary onboarding next time.
+			if ( ( error as { code?: string } | null )?.code === 'preview_build_disabled' ) {
+				try {
+					window.sessionStorage.removeItem( PREVIEW_BUILD_TEST_KEY );
+				} catch {}
+			}
+			throw error;
+		}
 	}
 
 	return wpcom.req.post( params, body );
