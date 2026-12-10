@@ -39,6 +39,7 @@ import type { Crontab } from '@automattic/api-core';
 import type { View } from '@wordpress/dataviews';
 
 const metaIconStyle = { flexShrink: 0 } as const;
+const scheduleStyle = { whiteSpace: 'normal' } as const;
 
 function CrontabCreatedInfo( { item }: { item: Crontab } ) {
 	const timeSince = useTimeSince( item.created_at ?? '' );
@@ -167,7 +168,7 @@ export default function CrontabSettings( { siteSlug }: { siteSlug: string } ) {
 				const description = formatScheduleDescription( requestedSchedule, item.schedule, locale );
 
 				return (
-					<div>
+					<div style={ scheduleStyle }>
 						<Text>{ label }</Text>{ ' ' }
 						<Text variant="muted" size={ 12 }>
 							({ description })
