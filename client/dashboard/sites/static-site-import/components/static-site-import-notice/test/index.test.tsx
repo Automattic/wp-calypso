@@ -1,10 +1,13 @@
 /**
  * @vitest-environment jsdom
  */
-import { screen } from '@testing-library/react';
+import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { dispatch, select } from '@wordpress/data';
+import { store as noticesStore } from '@wordpress/notices';
 import nock from 'nock';
 import { StaticSiteImportNotice } from '..';
+import Snackbars from '../../../../../app/snackbars';
 import { render } from '../../../../../test-utils';
 import type { StaticSiteImportSearch } from '../../../types';
 import type { Site, StaticSiteImportSession } from '@automattic/api-core';
@@ -33,6 +36,12 @@ function setSearch( values: StaticSiteImportSearch ) {
 }
 
 beforeEach( () => setSearch( search ) );
+
+afterEach( () => {
+	for ( const notice of select( noticesStore ).getNotices() ) {
+		dispatch( noticesStore ).removeNotice( notice.id );
+	}
+} );
 
 const session = ( state: string, extra = {} ) => ( {
 	session_id: 'abc123',
@@ -137,13 +146,23 @@ describe( 'StaticSiteImportNotice help with the move', () => {
 			} )
 			.reply( 200, { success: true } );
 		const { recordTracksEvent } = render(
-			<StaticSiteImportNotice site={ site } siteImport={ { status: 'finished' } } />
+			<>
+				<StaticSiteImportNotice site={ site } siteImport={ { status: 'finished' } } />
+				<Snackbars />
+			</>
 		);
 
 		await userEvent.click(
 			screen.getByRole( 'button', { name: 'Something not right? Let our team fix it' } )
 		);
-		expect( await screen.findByText( /Our team has your move/ ) ).toBeVisible();
+		const confirmation = 'Our team has your move. We’ll email you to finish moving your site.';
+		// A toast as the request lands, and the line in the notice once the toast is gone.
+		await waitFor( () =>
+			expect(
+				screen.getByText( confirmation, { selector: '.components-snackbar__content' } )
+			).toBeVisible()
+		);
+		expect( screen.getByText( confirmation, { selector: 'span' } ) ).toBeVisible();
 		expect( ticket.isDone() ).toBe( true );
 		expect( recordTracksEvent ).toHaveBeenCalledWith(
 			'calypso_dashboard_static_site_import_ready_notice_click',
