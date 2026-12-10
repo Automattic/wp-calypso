@@ -5,12 +5,12 @@ import { render } from '@testing-library/react';
 import nock from 'nock';
 import { beforeEach, vi } from 'vitest';
 import { ColorSchemeProvider } from 'calypso/lib/color-scheme/query-provider';
-import { AnalyticsProvider } from '../../../app/analytics';
-import { AUTH_QUERY_KEY, AuthContext } from '../../../app/auth';
-import { APP_CONTEXT_DEFAULT_CONFIG, AppProvider } from '../../../app/context';
-import { createRouteTree } from '../../../app/router';
-import { defaultUser } from '../../../test-utils';
-import type { AppConfig } from '../../../app/context';
+import { AnalyticsProvider } from '../app/analytics';
+import { AUTH_QUERY_KEY, AuthContext } from '../app/auth';
+import { APP_CONTEXT_DEFAULT_CONFIG, AppProvider } from '../app/context';
+import { createRouteTree } from '../app/router';
+import { defaultUser } from '.';
+import type { AppConfig } from '../app/context';
 import type {
 	Domain,
 	Purchase,

@@ -9,7 +9,7 @@ import { vi } from 'vitest';
 import SiteOverview from '..';
 import { APP_CONTEXT_DEFAULT_CONFIG } from '../../../../../app/context';
 import { render } from '../../../../../test-utils';
-import { mockMediaStorage, mockSiteOverview } from '../../../test-utils/render-route';
+import { mockMediaStorage, mockSiteOverview } from '../../../../../test-utils/render-route';
 import type { AppConfig } from '../../../../../app/context';
 import type { Site, User } from '@automattic/api-core';
 

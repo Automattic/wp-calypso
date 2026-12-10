@@ -1,4 +1,24 @@
+@import '@automattic/color-studio/dist/color-variables';
+
 // Negative margin so the CTA overlaps its row instead of inflating it.
 .google-workspace-card-action {
 	margin-block: -10px;
+}
+
+.google-workspace-card-features {
+	padding: 0;
+	margin: 0;
+	line-height: 28px;
+	list-style: none;
+}
+
+.google-workspace-card-trial {
+	padding: 0 10px;
+	border-radius: 3px;
+	background-color: $studio-green-10;
+	color: $studio-green-90;
+	font-size: 12px;
+	line-height: 20px;
+	font-weight: 500;
+	width: fit-content;
 }

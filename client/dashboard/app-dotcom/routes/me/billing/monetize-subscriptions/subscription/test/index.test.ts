@@ -7,7 +7,7 @@ import userEvent from '@testing-library/user-event';
 import { dispatch } from '@wordpress/data';
 import { store as noticesStore } from '@wordpress/notices';
 import nock from 'nock';
-import { mockUserSettings, renderRoute } from '../../../../../test-utils/render-route';
+import { mockUserSettings, renderRoute } from '../../../../../../../test-utils/render-route';
 import '..';
 import type { MonetizeSubscription } from '@automattic/api-core';
 

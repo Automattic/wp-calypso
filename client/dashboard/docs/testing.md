@@ -66,7 +66,7 @@ Name the top-level `describe()` block after what the file tests: the component's
 
 Use `@testing-library/react` to test whole slices of the front-end dashboard and to allow more user-focused assertions.
 
-Render with the `render()` function from `client/dashboard/test-utils.tsx`, not the one from `@testing-library/react`. It wraps your component in the providers its hooks need (the query client, the app config, analytics, auth and a router), so hooks work as expected. You can also avoid some manual mocking by using `nock` to mock and assert against network requests.
+Render with the `render()` function from `client/dashboard/test-utils`, not the one from `@testing-library/react`. It wraps your component in the providers its hooks need (the query client, the app config, analytics, auth and a router), so hooks work as expected. You can also avoid some manual mocking by using `nock` to mock and assert against network requests.
 
 If the component uses `useSuspenseQuery()`, it shows nothing until its data loads. Wait for an element that shows once it has, such as the heading, with a `findBy` query before asserting anything else.
 
@@ -231,7 +231,7 @@ Mock a module only for what a test can't run or control any other way:
 
 Don't mock the dashboard's own components or hooks to make a test pass: render the real ones. Data from the API is mocked at the network level (see above).
 
-Lint reports a `vi.mock()`, `vi.doMock()` or `vi.importMock()` of these modules, or of a path inside them, in any file under `test/` and in `test-utils.tsx`:
+Lint reports a `vi.mock()`, `vi.doMock()` or `vi.importMock()` of these modules, or of a path inside them, in any file under `test/` and in `test-utils/`:
 
 - `@tanstack/react-query`, `@automattic/api-queries` and `@automattic/api-core`. Mock the network request with `nock`, or seed a `QueryClient` (see above).
 - `@wordpress/i18n`. In tests, `__()` and the other functions already return the strings they're given.

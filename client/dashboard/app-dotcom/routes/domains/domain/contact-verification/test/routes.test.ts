@@ -9,7 +9,7 @@ import {
 	mockDomain,
 	renderRoute,
 	testDomain,
-} from '../../../../test-utils/render-route';
+} from '../../../../../../test-utils/render-route';
 import '..';
 
 describe( '/domains/$domainName/contact-verification', () => {
