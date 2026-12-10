@@ -19,10 +19,6 @@ import './style.scss';
 
 const debug = debugFactory( 'notifications:standalone-app' );
 
-if ( location.pathname.endsWith( '/rtl.html' ) ) {
-	document.documentElement.dir = 'rtl';
-}
-
 const localePattern = /[&?]locale=([\w_-]+)/;
 const match = localePattern.exec( document.location.search );
 const locale = match ? match[ 1 ] : 'en';
@@ -229,8 +225,8 @@ const NotesWrapper = ( { wpcom } ) => {
 			actionHandlers={ ACTION_HANDLERS }
 			locale={ locale }
 			wpcom={ wpcom }
-			isDismissible
-			constrainTabbing={ isMobileViewport }
+			isDismissible={ isMobileViewport }
+			constrainTabbing
 			isViewSettingsEnabled={ isViewSettingsEnabled }
 			isMarkAsUnreadEnabled={ isMarkAsUnreadEnabled }
 			isMarkAllAsReadEnabled={ isMarkAllAsReadEnabled }
