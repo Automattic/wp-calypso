@@ -1,40 +1,28 @@
-import { agencyQuery } from '@automattic/api-queries';
-import { useQuery } from '@tanstack/react-query';
 import { __ } from '@wordpress/i18n';
 import { addQueryArgs } from '@wordpress/url';
-import { useCallback, useEffect, useRef } from 'react';
+import { useCallback } from 'react';
+import { useRecordViewOnce } from '../../lib/use-record-view-once';
 import DevToolSection from './dev-tool-section';
 import WordPressMcpIllustration from './wordpress-mcp-illustration';
+import type { RecordTracksEvent } from '../../tiers/types';
 
 const MCP_SETTINGS_URL = 'https://my.wordpress.com/me/preferences/mcp';
 const MCP_SETTINGS_SOURCE = 'a4a-dev-tools';
-
-interface WordPressMcpDevToolSectionProps {
-	recordTracksEvent: ( eventName: string, properties?: Record< string, unknown > ) => void;
-}
 
 /**
  * Static card on the Developer tools page that points agencies to their WordPress.com MCP settings.
  */
 export default function WordPressMcpDevToolSection( {
 	recordTracksEvent,
-}: WordPressMcpDevToolSectionProps ) {
-	const { data: agency } = useQuery( agencyQuery() );
-	const agencyId = agency?.id;
-
-	const recordedView = useRef( false );
-	useEffect( () => {
-		// Wait for the agency so the impression always carries its ID.
-		if ( ! agencyId || recordedView.current ) {
-			return;
-		}
-		recordedView.current = true;
-		recordTracksEvent( 'calypso_a4a_dev_tools_wordpress_mcp_view', { agency_id: agencyId } );
-	}, [ agencyId, recordTracksEvent ] );
-
-	const onClick = useCallback(
-		() => recordTracksEvent( 'calypso_a4a_dev_tools_wordpress_mcp_click', { agency_id: agencyId } ),
-		[ agencyId, recordTracksEvent ]
+}: {
+	recordTracksEvent: RecordTracksEvent;
+} ) {
+	useRecordViewOnce(
+		'wordpress-mcp-dev-tools',
+		useCallback(
+			() => recordTracksEvent( 'calypso_a4a_dev_tools_wordpress_mcp_view' ),
+			[ recordTracksEvent ]
+		)
 	);
 
 	return (
@@ -55,7 +43,7 @@ export default function WordPressMcpDevToolSection( {
 			cta={ {
 				label: __( 'Connect your AI agent' ),
 				href: addQueryArgs( MCP_SETTINGS_URL, { utm_source: MCP_SETTINGS_SOURCE } ),
-				onClick,
+				onClick: () => recordTracksEvent( 'calypso_a4a_dev_tools_wordpress_mcp_click' ),
 			} }
 			media={ <WordPressMcpIllustration /> }
 		/>
