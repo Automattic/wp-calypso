@@ -7,7 +7,7 @@ import {
 import type { SiteOverviewUpsellsExperiment, SiteOverviewUpsellsVariation } from './experiments';
 import type { Site } from '@automattic/api-core';
 
-// ExPlat waits up to ten seconds before it answers `control`. Past this, the overview shows
+// ExPlat can wait several seconds before it answers `control`. Past this, the overview shows
 // `control` for the rest of the visit.
 const MAX_WAIT_MS = 2000;
 const TIMED_OUT = Symbol( 'timed out' );
@@ -100,7 +100,11 @@ export function settleSiteOverviewUpsell(
 							timedOut: false,
 						}
 			);
-		} )().finally( () => pending.delete( experiment ) );
+		} )().finally( () => {
+			if ( pending.get( experiment ) === settling ) {
+				pending.delete( experiment );
+			}
+		} );
 		pending.set( experiment, settling );
 	}
 

@@ -59,12 +59,12 @@ function useSiteOverviewUpsell< E extends SiteOverviewUpsellsExperiment >(
 	// ExPlat still counts a timed-out user in their assigned group, so the analysis needs to know
 	// they saw `control`.
 	useEffect( () => {
-		if ( decision?.timedOut && claimSiteOverviewUpsellTimeoutReport( experiment ) ) {
+		if ( isEligible && decision?.timedOut && claimSiteOverviewUpsellTimeoutReport( experiment ) ) {
 			recordTracksEvent( 'calypso_dashboard_site_overview_upsell_assignment_timeout', {
 				experiment_name: name,
 			} );
 		}
-	}, [ decision, experiment, name, recordTracksEvent ] );
+	}, [ isEligible, decision, experiment, name, recordTracksEvent ] );
 
 	if ( ! isEligible ) {
 		return { isLoading: false, variation: 'control' };

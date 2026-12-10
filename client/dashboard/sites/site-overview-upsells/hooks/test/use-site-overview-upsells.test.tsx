@@ -179,7 +179,7 @@ describe( 'useSiteOverviewUpsells', () => {
 		}
 	} );
 
-	test( 'keeps a variation already shown when a later load times out', async () => {
+	test( 'keeps a variation already shown when a later load would time out', async () => {
 		vi.useFakeTimers();
 		assign( { [ PLAN_OFFER_EXPERIMENT ]: 'plan_offer' } );
 		const { result } = renderUpsells();
@@ -189,10 +189,31 @@ describe( 'useSiteOverviewUpsells', () => {
 		await act( () => vi.advanceTimersByTimeAsync( 2000 ) );
 		await load;
 
+		expect( mockLoadExperimentAssignment ).not.toHaveBeenCalledWith( PLAN_OFFER_EXPERIMENT );
 		expect( result.current.planOffer ).toEqual( { isLoading: false, variation: 'plan_offer' } );
+	} );
+
+	test( 'shows the assigned variation when it arrives within two seconds, as after a hover preload', async () => {
+		vi.useFakeTimers();
+		mockUseExperiment.mockReturnValue( [ true, null ] );
+		const { result, rerender } = renderUpsells();
+		expect( result.current.planOffer.isLoading ).toBe( true );
+
+		await act( () => vi.advanceTimersByTimeAsync( 1000 ) );
+		assign( {
+			[ PLAN_OFFER_EXPERIMENT ]: 'plan_offer',
+			[ UPGRADE_BUTTON_EXPERIMENT ]: 'upgrade_button',
+		} );
+		rerender();
+		await act( () => vi.advanceTimersByTimeAsync( 2000 ) );
+
+		expect( result.current ).toEqual( {
+			planOffer: { isLoading: false, variation: 'plan_offer' },
+			upgradeButton: { isLoading: false, variation: 'upgrade_button' },
+		} );
 		expect( recordTracksEvent ).not.toHaveBeenCalledWith(
 			'calypso_dashboard_site_overview_upsell_assignment_timeout',
-			expect.objectContaining( { experiment_name: PLAN_OFFER_EXPERIMENT } )
+			expect.anything()
 		);
 	} );
 } );

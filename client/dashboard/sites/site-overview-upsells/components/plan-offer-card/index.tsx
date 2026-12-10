@@ -119,12 +119,11 @@ export default function PlanOfferCard( {
 		}
 	);
 
-	let domainLabel: string = __( 'Your own domain' );
-	if ( isLoadingDomain ) {
-		domainLabel = search;
-	} else if ( suggestedDomain ) {
-		domainLabel = suggestedDomain.domain_name;
-	}
+	const domainLine =
+		isLoadingDomain || suggestedDomain
+			? /* translators: <domain />: a domain name, such as example.com */
+				__( '<domain />, free for the first year' )
+			: __( '<domain>Your own domain</domain>, free for the first year' );
 
 	return (
 		<OverviewCard
@@ -153,15 +152,15 @@ export default function PlanOfferCard( {
 						</Text>
 						<VStack role="list" aria-labelledby={ featuresLabelId } spacing={ 1.5 }>
 							<Feature>
-								{ createInterpolateElement(
-									/* translators: <domain />: a domain name, such as example.com, or "Your own domain" when there is no suggestion */
-									__( '<domain />, free for the first year' ),
-									{
-										// Keep it mounted and blur it while it loads, to dodge a Google Translate DOM
-										// crash (react/react#11538).
-										domain: <TextBlur isBlurred={ isLoadingDomain }>{ domainLabel }</TextBlur>,
-									}
-								) }
+								{ createInterpolateElement( domainLine, {
+									// Keep it mounted and blur it while it loads, to dodge a Google Translate DOM
+									// crash (react/react#11538).
+									domain: (
+										<TextBlur isBlurred={ isLoadingDomain }>
+											{ suggestedDomain?.domain_name ?? ( isLoadingDomain ? search : undefined ) }
+										</TextBlur>
+									),
+								} ) }
 							</Feature>
 							<Feature>{ __( 'No ads on your site' ) }</Feature>
 							<Feature>
