@@ -3,7 +3,7 @@
  */
 
 import { screen } from '@testing-library/react';
-import { mockUserSettings, renderRoute } from '../../../test-utils/render-route';
+import { mockUserSettings, renderRoute } from '../../../../../test-utils/render-route';
 import '..';
 
 describe( '/me/notifications', () => {

@@ -7,7 +7,7 @@ import {
 	FEEDBACK_STEP,
 	NEXT_ADVENTURE_STEP,
 	REMOVE_PLAN_STEP,
-} from '../../components/cancel-purchase-form/steps';
+} from '../../constants';
 import { getAllSurveySteps } from '../get-all-survey-steps';
 import type { CancelIntent } from '../../../../utils/purchase';
 import type { Purchase } from '@automattic/api-core';

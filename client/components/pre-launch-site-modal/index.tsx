@@ -4,7 +4,7 @@ import { PreLaunchModal } from '@automattic/site-launch-modals';
 import { QueryClientProvider, useQuery } from '@tanstack/react-query';
 import { useResizeObserver } from '@wordpress/compose';
 import { useEffect, useState } from 'react';
-import SitePreview from 'calypso/dashboard/sites/site-preview/components/site-preview';
+import SitePreview from 'calypso/dashboard/sites/components/site-preview';
 import { isSitePlanPaid, getSitePlanDisplayName } from 'calypso/dashboard/utils/site-plan';
 
 import './style.scss';

@@ -6,8 +6,8 @@ import { __ } from '@wordpress/i18n';
 import { backup } from '@wordpress/icons';
 import { ThemedIllustration } from '../../../../../components/themed-illustration';
 import { BackupFileBrowserProvider } from '../../../../../sites/backups/components/backup-file-browser-provider';
-import illustrationDarkUrl from '../../../../../sites/backups/components/upsell-illustration/upsell-illustration-dark.svg';
-import illustrationUrl from '../../../../../sites/backups/components/upsell-illustration/upsell-illustration.svg';
+import illustrationDarkUrl from '../../../../../sites/backups/images/upsell-illustration-dark.svg';
+import illustrationUrl from '../../../../../sites/backups/images/upsell-illustration.svg';
 import HostingFeatureGatedWithCallout from '../../../../../sites/hosting-features/components/hosting-feature-gated-with-callout';
 
 function SiteBackups( { siteSlug }: { siteSlug: string } ) {

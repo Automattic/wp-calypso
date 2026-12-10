@@ -16,7 +16,8 @@ import Breadcrumbs from '../../../../../app/breadcrumbs';
 import { useIntlCollator } from '../../../../../app/locale';
 import { withSnackbar } from '../../../../../app/snackbars/with-snackbar';
 import ConfirmModal from '../../../../../components/confirm-modal';
-import { DataViewsCard } from '../../../../../components/dataviews';
+import { DataViewsCard } from '../../../../../components/dataviews-card';
+import { DataViewsEmptyStateLayout } from '../../../../../components/dataviews-empty-state-layout';
 import InlineSupportLink from '../../../../../components/inline-support-link';
 import { PageHeader } from '../../../../../components/page-header';
 import PageLayout from '../../../../../components/page-layout';
@@ -156,22 +157,29 @@ export default function SecurityConnectedApps() {
 				/>
 			}
 		>
-			<DataViewsCard>
-				<DataViews< ConnectedApplication >
-					getItemId={ ( item ) => item.ID }
-					data={ sortedConnectedApplications }
-					fields={ totalItems > 0 ? fields : [] }
-					actions={ actions }
-					view={ view }
-					isLoading={ isLoading }
-					onChangeView={ () => {} }
-					defaultLayouts={ { table: {} } }
-					paginationInfo={ { totalItems, totalPages: 1 } }
-					empty={ <p>{ __( 'You haven’t connected any apps yet.' ) }</p> }
-				>
-					<DataViews.Layout />
-				</DataViews>
-			</DataViewsCard>
+			{ totalItems === 0 ? (
+				<DataViewsEmptyStateLayout
+					isCompact
+					title={ __( 'No connected applications' ) }
+					description={ __( 'Applications you connect to your account will appear here.' ) }
+				/>
+			) : (
+				<DataViewsCard>
+					<DataViews< ConnectedApplication >
+						getItemId={ ( item ) => item.ID }
+						data={ sortedConnectedApplications }
+						fields={ totalItems > 0 ? fields : [] }
+						actions={ actions }
+						view={ view }
+						isLoading={ isLoading }
+						onChangeView={ () => {} }
+						defaultLayouts={ { table: {} } }
+						paginationInfo={ { totalItems, totalPages: 1 } }
+					>
+						<DataViews.Layout />
+					</DataViews>
+				</DataViewsCard>
+			) }
 			<ConfirmModal
 				isOpen={ !! selectedApplicationToRemove }
 				confirmButtonProps={ {

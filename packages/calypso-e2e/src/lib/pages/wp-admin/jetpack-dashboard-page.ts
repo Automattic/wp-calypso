@@ -1,10 +1,6 @@
 import { Page } from 'playwright';
 import { completeJetpackSso } from './jetpack-sso';
 
-// The tabs Jetpack keeps on Settings once My Jetpack takes over the rest; the server picks
-// which of these a site shows.
-export type SettingsTabs = 'Security' | 'Traffic' | 'Monetize';
-
 /**
  * Represents the Jetpack Settings page in WP-Admin.
  */
@@ -33,24 +29,6 @@ export class JetpackDashboardPage {
 			{ timeout: 15 * 1000 }
 		);
 		await completeJetpackSso( this.page );
-	}
-
-	/**
-	 * Clicks on the specified Settings tab and waits for it to become active.
-	 *
-	 * @param {SettingsTabs} tab Tab to click on.
-	 */
-	async clickTab( tab: SettingsTabs ) {
-		// Settings tabs use @wordpress/ui.
-		const nav = this.page.getByRole( 'tablist', { name: 'Jetpack settings sections' } );
-
-		await nav.getByRole( 'tab', { name: tab, exact: true } ).click();
-
-		// Verify the clicked tab is now active.
-		await nav
-			.getByRole( 'tab', { name: tab, exact: true } )
-			.and( this.page.locator( '[aria-selected="true"]' ) )
-			.waitFor();
 	}
 
 	/**

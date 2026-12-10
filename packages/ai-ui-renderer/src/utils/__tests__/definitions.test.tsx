@@ -115,7 +115,7 @@ function renderSurface(
 		<InteractiveUiSurface surface={ surface } hostProps={ hostProps } disabled={ disabled } />
 	);
 
-	return { onAction, onError };
+	return { onAction, onError, runtime };
 }
 
 type ComponentJson = { id: string; component: string } & Record< string, unknown >;
@@ -323,5 +323,53 @@ describe( 'host functions', () => {
 		);
 
 		expect( await screen.findByRole( 'button', { name: 'Hi Ada' } ) ).toBeVisible();
+	} );
+
+	it( 'reports its failure from a later message’s data with the surface’s owner', async () => {
+		const runHost = vi.fn( ( { name }: { name: string } ) => {
+			if ( name === 'Bob' ) {
+				throw new Error( 'Failed' );
+			}
+
+			return name;
+		} );
+		const { onError, runtime } = renderSurface(
+			[
+				updateComponents( {
+					component: 'HostGreeting',
+					name: { '@call': 'hostRun', args: { name: { '@path': '/name' } }, returnType: 'string' },
+					onGreet: { event: { name: 'greet' } },
+				} ),
+				{ version: 'v1.0', updateDataModel: { surfaceId: 'surface', path: '/name', value: 'Ada' } },
+			],
+			{
+				runHost,
+				hostRunDocument: {
+					properties: {
+						'@call': { const: 'hostRun' },
+						args: {
+							type: 'object',
+							properties: { name: { $ref: 'common_types.json#/$defs/DynamicString' } },
+						},
+					},
+					returnType: 'string',
+					requiresUserActivation: false,
+				},
+			}
+		);
+
+		await screen.findByRole( 'button', { name: 'Hi Ada' } );
+
+		const applied = runtime.processMessages(
+			[
+				{ version: 'v1.0', updateDataModel: { surfaceId: 'surface', path: '/name', value: 'Bob' } },
+			],
+			'later'
+		);
+
+		expect( applied ).toHaveLength( 1 );
+		expect( onError.mock.calls ).toEqual( [
+			[ expect.objectContaining( { surfaceId: 'surface', message: 'Failed' } ), 'message' ],
+		] );
 	} );
 } );

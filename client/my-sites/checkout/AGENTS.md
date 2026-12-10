@@ -87,8 +87,8 @@ In core checkout:
   `CalypsoCheckoutHostProvider`. Existing URL reads are being replaced.
 - **Don't add Redux.** No new `calypso/state` selectors, dispatches or `connect()`. Fetch data
   with `@automattic/api-queries`, and keep checkout state in checkout stores or React state.
-  The empty cart's `getPreviousPath`, `jetpack-pro-redirect-modal` and the post-purchase
-  cache refresh are still Redux; don't add new uses while they're replaced.
+  The empty cart's `getPreviousPath` and the post-purchase cache refresh are still Redux;
+  don't add new uses while they're replaced.
 - **Show notices through the host.** Use `showNotice` and `removeNotice` from
   `useCheckoutNotices()`, not Calypso's notice actions, so the host can show them where the
   buyer sees them (Calypso's are `useCalypsoCheckoutNotices()`). Cart errors and confirmations

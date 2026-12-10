@@ -16,26 +16,24 @@ const matchedRouteId = ( appConfig: AppConfig, pathname: string ) =>
 
 describe( 'notifications routes', () => {
 	afterEach( () => {
-		config.disable( 'dashboard/notifications-inbox' );
+		config.disable( 'notifications/full-view' );
 	} );
 
-	test( 'serve the inbox, with no address for a note, when the flag is on', () => {
-		config.enable( 'dashboard/notifications-inbox' );
+	test.each( [ true, false ] )(
+		'serve the inbox, with no address for a note, whether "Open full view" is on or not (%s)',
+		( isOpenFullViewEnabled ) => {
+			if ( isOpenFullViewEnabled ) {
+				config.enable( 'notifications/full-view' );
+			}
 
-		expect( matchedRouteId( dashboardConfig( true ), '/notifications' ) ).toBe( '/notifications' );
-		expect( matchedRouteId( dashboardConfig( true ), '/notifications/123' ) ).toBe( '/$' );
-	} );
-
-	test( 'leave the inbox address unmatched when the flag is off', () => {
-		config.disable( 'dashboard/notifications-inbox' );
-
-		expect( matchedRouteId( dashboardConfig( true ), '/notifications' ) ).toBe( '/$' );
-		expect( matchedRouteId( dashboardConfig( true ), '/notifications/123' ) ).toBe( '/$' );
-	} );
+			expect( matchedRouteId( dashboardConfig( true ), '/notifications' ) ).toBe(
+				'/notifications'
+			);
+			expect( matchedRouteId( dashboardConfig( true ), '/notifications/123' ) ).toBe( '/$' );
+		}
+	);
 
 	test( 'leave the inbox address unmatched in a dashboard without notifications', () => {
-		config.enable( 'dashboard/notifications-inbox' );
-
 		expect( matchedRouteId( dashboardConfig( false ), '/notifications' ) ).toBe( '/$' );
 	} );
 

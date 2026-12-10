@@ -12,10 +12,10 @@ import Breadcrumbs from '../../../../app/breadcrumbs';
 import { chooseDomainRoute } from '../../../../app/router/emails';
 import { PageHeader } from '../../../../components/page-header';
 import PageLayout from '../../../../components/page-layout';
-import { GoogleWorkspaceCard } from '../../../../emails/email-plans/components/google-workspace-card';
-import { TitanPlanGrid } from '../../../../emails/email-plans/components/titan-plan-grid';
-import { useAnnualSavings } from '../../../../emails/email-plans/hooks/use-annual-savings';
 import { useEmailProduct } from '../../../../emails/hooks/use-email-product';
+import { GoogleWorkspaceCard } from '../../../../emails/plans/components/google-workspace-card';
+import { TitanPlanGrid } from '../../../../emails/plans/components/titan-plan-grid';
+import { useAnnualSavings } from '../../../../emails/plans/hooks/use-annual-savings';
 import { IntervalLength, MailboxProvider, TitanPlanTier } from '../../../../emails/types';
 
 import './style.scss';

@@ -1,7 +1,7 @@
 import { __experimentalHStack as HStack, Button } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
 import { chevronUpDown } from '@wordpress/icons';
-import { SidebarMenuSwitcherItem } from '../../../../components/sidebar';
+import { SidebarMenuSwitcherItem } from '../../../../components/sidebar-menu';
 import { Text } from '../../../../components/text';
 import ReferralSwitcher from '../referral-switcher';
 import type { Referral } from '@automattic/api-core';

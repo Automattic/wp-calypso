@@ -9,7 +9,7 @@ import { vi } from 'vitest';
 import SiteOverview from '..';
 import { APP_CONTEXT_DEFAULT_CONFIG } from '../../../../../app/context';
 import { render } from '../../../../../test-utils';
-import { mockMediaStorage, mockSiteOverview } from '../../../test-utils/render-route';
+import { mockMediaStorage, mockSiteOverview } from '../../../../../test-utils/render-route';
 import type { AppConfig } from '../../../../../app/context';
 import type { Site, User } from '@automattic/api-core';
 
@@ -545,7 +545,7 @@ describe( '<SiteOverview>', () => {
 			mockSiteOverview( site );
 			render( <SiteOverview siteSlug={ site.slug } search={ search } /> );
 
-			expect( await screen.findByRole( 'heading', { name: 'Your move stopped' } ) ).toBeVisible();
+			expect( await screen.findByText( 'Your move stopped' ) ).toBeVisible();
 			expect( screen.getByRole( 'button', { name: 'Let our team move it' } ) ).toBeVisible();
 		} );
 

@@ -1,14 +1,13 @@
-import { createComponentImplementation } from '@a2ui/react';
 import { useState } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
 import { InputControl } from '@wordpress/ui';
 import { z } from 'zod';
 import { useFieldProps } from '../hooks/use-field-props';
-import { useInputValue } from '../hooks/use-input-value';
+import { createInputImplementation, useInputValue } from '../hooks/use-input-value';
 import { ChecksSchema, StringValueSchema } from '../utils/schemas';
 import type { FocusEvent, InputEvent } from 'react';
 
-export const DateTimeInput = createComponentImplementation(
+export const DateTimeInput = createInputImplementation(
 	{
 		name: 'DateTimeInput',
 		schema: z.object( {
@@ -18,11 +17,11 @@ export const DateTimeInput = createComponentImplementation(
 			enableTime: z.boolean().optional(),
 			min: StringValueSchema.optional(),
 			max: StringValueSchema.optional(),
-			checks: ChecksSchema,
+			'@checks': ChecksSchema,
 		} ),
 	},
-	( { props, context } ) => {
-		const [ value, onChange ] = useInputValue( props.value ?? '', props.setValue, context );
+	( { props } ) => {
+		const [ value, setValue ] = useInputValue( props.value, props.setValue, '' );
 		const [ validationMessage, setValidationMessage ] = useState( '' );
 
 		const { fieldProps, touch } = useFieldProps(
@@ -75,7 +74,7 @@ export const DateTimeInput = createComponentImplementation(
 						setValidationMessage( event.currentTarget.validationMessage );
 					}
 				} }
-				onValueChange={ onChange }
+				onValueChange={ setValue }
 			/>
 		);
 	}

@@ -46,7 +46,7 @@ describe( 'StaticSiteImportFailed', () => {
 		render( <StaticSiteImportFailed site={ site } /> );
 		await waitFor( () => expect( purchases.isDone() ).toBe( true ) );
 
-		expect( screen.getByRole( 'heading', { name: 'Your move stopped' } ) ).toBeVisible();
+		expect( screen.getByText( 'Your move stopped' ) ).toBeVisible();
 		expect(
 			screen.getByText( 'Nothing is lost, and busybearscleaning.com is still online.' )
 		).toBeVisible();
@@ -140,7 +140,14 @@ describe( 'StaticSiteImportFailed', () => {
 		render( <StaticSiteImportFailed site={ site } /> );
 		await userEvent.click( screen.getByRole( 'button', { name: 'Let our team move it' } ) );
 
-		expect( await screen.findByText( 'Our team has your move' ) ).toBeVisible();
+		expect(
+			await screen.findByText(
+				'Our team has your move. We’ll email you to finish moving your site.'
+			)
+		).toBeVisible();
 		expect( ticket.isDone() ).toBe( true );
+		expect(
+			screen.queryByRole( 'button', { name: 'Let our team move it' } )
+		).not.toBeInTheDocument();
 	} );
 } );
