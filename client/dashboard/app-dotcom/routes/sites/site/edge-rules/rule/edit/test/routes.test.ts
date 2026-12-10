@@ -11,7 +11,7 @@ import {
 	mockSite,
 	renderRoute,
 	testSite,
-} from '../../../../../../test-utils/render-route';
+} from '../../../../../../../../test-utils/render-route';
 import '..';
 import '../../../../layout';
 import type { Site } from '@automattic/api-core';
