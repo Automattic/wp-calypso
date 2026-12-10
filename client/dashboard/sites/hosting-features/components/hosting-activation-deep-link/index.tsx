@@ -10,6 +10,7 @@ import { check, Icon } from '@wordpress/icons';
 import { addQueryArgs } from '@wordpress/url';
 import { useEffect, useState } from 'react';
 import { useConsumeSearchParams } from '../../../../app/hooks/use-consume-search-params';
+import { getCurrentDashboard } from '../../../../app/routing';
 import { ButtonStack } from '../../../../components/button-stack';
 import { Text } from '../../../../components/text';
 import { dashboardLink, dashboardOrigins, wpcomLink } from '../../../../utils/link';
@@ -95,7 +96,7 @@ export default function HostingActivationDeepLink( { site }: { site: Site } ) {
 			>
 				<VStack spacing={ 6 }>
 					<Text as="p" variant="muted">
-						{ __( 'Upgrade to the Business plan to access these tools for your site.' ) }
+						{ __( 'Upgrade to a paid plan to access these tools for your site.' ) }
 					</Text>
 					<VStack
 						as="ul"
@@ -103,11 +104,11 @@ export default function HostingActivationDeepLink( { site }: { site: Site } ) {
 						spacing={ 3 }
 						style={ { margin: 0, padding: 0, listStyle: 'none' } }
 					>
+						{ /* Only tools every plan offered by `feature=sftp` includes. */ }
 						{ [
-							__( 'Optimize your site’s performance' ),
-							__( 'Monitor server stats' ),
+							__( 'Install plugins and themes' ),
+							__( 'Secure access via SFTP/SSH' ),
 							__( 'Access detailed logs' ),
-							__( 'Scan for security threats' ),
 							__( 'Deploy from GitHub' ),
 							__( 'Advanced settings' ),
 						].map( ( feature ) => (
@@ -128,7 +129,12 @@ export default function HostingActivationDeepLink( { site }: { site: Site } ) {
 						<Button
 							__next40pxDefaultSize
 							variant="primary"
-							href={ addQueryArgs( wpcomLink( `/checkout/${ site.slug }/business` ), {
+							href={ addQueryArgs( wpcomLink( '/setup/plan-upgrade' ), {
+								siteSlug: site.slug,
+								// Only plans that include hosting features, not just Business.
+								feature: HostingFeatures.SFTP,
+								dashboard: getCurrentDashboard(),
+								cancel_to: dashboardLink( `/sites/${ site.slug }` ),
 								redirect_to: addQueryArgs(
 									dashboardLink( `/sites/${ site.slug }?activate-hosting=true` ),
 									{

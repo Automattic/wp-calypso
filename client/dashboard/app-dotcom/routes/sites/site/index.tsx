@@ -264,6 +264,7 @@ function SiteOverview( {
 					{ siteImport && ! showImportProgress && ! showImportFailed && (
 						<StaticSiteImportNotice site={ site } siteImport={ siteImport } />
 					) }
+					{ showImportFailed && <StaticSiteImportFailed site={ site } /> }
 					{ /* With the query string, show the notice even when the arbiter picks another. */ }
 					{ search.migration === 'completed' && migrationCompletedNotice }
 					<SitesNoticeArbiter>
@@ -290,7 +291,6 @@ function SiteOverview( {
 					isPreview={ Boolean( site.plan?.is_free ) }
 				/>
 			) }
-			{ showImportFailed && <StaticSiteImportFailed site={ site } /> }
 			{ ! showImportProgress && ! showImportFailed && (
 				<VStack alignment="stretch" spacing={ isSmallViewport ? 5 : 10 }>
 					<Grid { ...gridLayout } gap={ gap }>

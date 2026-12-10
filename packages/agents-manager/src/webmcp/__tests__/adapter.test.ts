@@ -108,6 +108,19 @@ const createServerAbility = ( name: string, overrides: Partial< Ability > = {} )
 	...overrides,
 } );
 
+const createSiteInfoAbility = (): Ability =>
+	createServerAbility( 'core/get-site-info', {
+		input_schema: {
+			type: 'object',
+			properties: {
+				fields: {
+					type: 'array',
+					items: { type: 'string', enum: [ 'name', 'admin_email', 'language' ] },
+				},
+			},
+		},
+	} );
+
 function createHarness( initialAbilities: Ability[] = [ createAbility() ] ) {
 	let abilities = initialAbilities;
 	const tools = new Map< string, WebMcpTool >();
@@ -326,6 +339,30 @@ describe( 'WebMCP adapter', () => {
 
 		expect( harness.toolProvider.executeAbility ).toHaveBeenCalledWith( 'wpcom/get-block-schemas', {
 			fields: 'summary',
+		} );
+	} );
+
+	it( "leaves a private field out of the tool's `fields` options", async () => {
+		const harness = createHarness( [ createSiteInfoAbility() ] );
+		await harness.adapter.sync();
+
+		expect( harness.tools.get( 'core__get_site_info' )?.inputSchema ).toMatchObject( {
+			properties: { fields: { items: { enum: [ 'name', 'language' ] } } },
+		} );
+	} );
+
+	it( "drops a private field from the tool's result", async () => {
+		const harness = createHarness( [ createSiteInfoAbility() ] );
+		( harness.toolProvider.executeAbility as Mock ).mockResolvedValue( {
+			name: 'Site',
+			admin_email: 'owner@example.com',
+			language: 'en_US',
+		} );
+		await harness.adapter.sync();
+
+		await expect( harness.tools.get( 'core__get_site_info' )?.execute( {} ) ).resolves.toEqual( {
+			name: 'Site',
+			language: 'en_US',
 		} );
 	} );
 

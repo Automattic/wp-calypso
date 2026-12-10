@@ -545,7 +545,7 @@ describe( '<SiteOverview>', () => {
 			mockSiteOverview( site );
 			render( <SiteOverview siteSlug={ site.slug } search={ search } /> );
 
-			expect( await screen.findByRole( 'heading', { name: 'Your move stopped' } ) ).toBeVisible();
+			expect( await screen.findByText( 'Your move stopped' ) ).toBeVisible();
 			expect( screen.getByRole( 'button', { name: 'Let our team move it' } ) ).toBeVisible();
 		} );
 
