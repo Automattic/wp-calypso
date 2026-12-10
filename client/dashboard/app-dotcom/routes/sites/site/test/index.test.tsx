@@ -575,7 +575,7 @@ describe( '<SiteOverview>', () => {
 				);
 				expect( screen.getByRole( 'link', { name: 'Choose a plan' } ) ).toHaveAttribute(
 					'href',
-					expect.stringContaining( `/plans/${ site.slug }` )
+					expect.stringContaining( `/setup/plan-upgrade/plans?siteSlug=${ site.slug }` )
 				);
 				expect( screen.queryByRole( 'link', { name: /Connect/ } ) ).not.toBeInTheDocument();
 			} );
