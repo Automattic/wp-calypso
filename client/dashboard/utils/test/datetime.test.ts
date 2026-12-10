@@ -43,6 +43,11 @@ describe( 'datetime utils (site-time)', () => {
 			expect( formatYmd( date, tz ) ).toBe( dateI18n( 'Y-m-d', date, tz ) );
 		} );
 
+		test( 'falls back to gmtOffset when the time zone is unknown', () => {
+			const date = new Date( '2025-09-22T23:30:00Z' );
+			expect( formatYmd( date, 'Not/AZone', 14 ) ).toBe( '2025-09-23' );
+		} );
+
 		test( 'falls back to gmtOffset when tz is missing', () => {
 			const date = new Date( 2025, 7, 13 );
 			expect( formatYmd( date, undefined, 12 ) ).toMatch( /^\d{4}-\d{2}-\d{2}$/ );

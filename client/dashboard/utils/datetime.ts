@@ -1,5 +1,4 @@
 import { translationExists } from '@automattic/i18n-utils';
-import { dateI18n } from '@wordpress/date';
 import { __, _n, sprintf } from '@wordpress/i18n';
 import { parse, isValid, format, differenceInCalendarDays } from 'date-fns';
 import { getIntlLocale } from './locale';
@@ -424,17 +423,23 @@ export function parseYmdLocal( value: string ): Date | null {
  * Format a date as a site calendar day (YYYY-MM-DD).
  */
 export function formatYmd( date: Date, timezoneString?: string, gmtOffset?: number ) {
-	if ( timezoneString ) {
-		return dateI18n( 'Y-m-d', date, timezoneString );
+	const timeZone = timezoneString && getSiteTimeZone( timezoneString );
+	if ( timeZone ) {
+		const parts = new Intl.DateTimeFormat( 'en-US', {
+			timeZone,
+			year: 'numeric',
+			month: '2-digit',
+			day: '2-digit',
+		} ).formatToParts( date );
+		const part = ( type: Intl.DateTimeFormatPartTypes ) =>
+			parts.find( ( p ) => p.type === type )?.value;
+		return `${ part( 'year' ) }-${ part( 'month' ) }-${ part( 'day' ) }`;
 	}
-	if ( typeof gmtOffset === 'number' ) {
-		const shifted = new Date( date.getTime() + gmtOffset * HOUR_MS );
-		const year = shifted.getUTCFullYear();
-		const month = String( shifted.getUTCMonth() + 1 ).padStart( 2, '0' );
-		const day = String( shifted.getUTCDate() ).padStart( 2, '0' );
-		return `${ year }-${ month }-${ day }`;
-	}
-	return dateI18n( 'Y-m-d', date );
+	const shifted = new Date( date.getTime() + ( gmtOffset ?? 0 ) * HOUR_MS );
+	const year = shifted.getUTCFullYear();
+	const month = String( shifted.getUTCMonth() + 1 ).padStart( 2, '0' );
+	const day = String( shifted.getUTCDate() ).padStart( 2, '0' );
+	return `${ year }-${ month }-${ day }`;
 }
 
 /**
