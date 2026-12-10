@@ -206,7 +206,7 @@ const NotesWrapper = ( { wpcom, featuresPromise } ) => {
 	useEffect( () => {
 		const handleMessages = ( { action, hidden, showing, width, height } ) => {
 			if (
-				action === 'parentViewport' &&
+				action === 'resize' &&
 				Number.isFinite( width ) && width > 0 &&
 				Number.isFinite( height ) && height > 0
 			) {
