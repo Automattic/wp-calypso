@@ -7,7 +7,7 @@ import { canInstallPlugins, type SiteExcerptData } from '@automattic/sites';
 import { useQueryClient } from '@tanstack/react-query';
 import { useDispatch } from '@wordpress/data';
 import { useI18n } from '@wordpress/react-i18n';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router';
 import { dashboardLink } from 'calypso/dashboard/utils/link';
 import { useFlowState } from 'calypso/landing/stepper/declarative-flow/internals/state-manager/store';
@@ -59,7 +59,7 @@ import type {
 	SubmitHandler,
 } from 'calypso/landing/stepper/declarative-flow/internals/types';
 
-/** Shown on plans when Skip couldn't build a preview; Skip stays hidden while it is. */
+/** Shown on plans when Skip couldn't build a preview. */
 const PREVIEW_UNAVAILABLE_NOTICE = 'site-migration-preview-unavailable';
 
 /** Skipping plans for a preview site, until its migration page and sign-in are ready for it. */
@@ -178,6 +178,7 @@ type FlowQuery = {
 	start: string;
 	preview: '';
 	importIssue: '';
+	checkoutExit: '';
 };
 
 /**
@@ -194,6 +195,7 @@ export const freshQuery = ( query: Partial< FlowQuery > = {} ): FlowQuery => ( {
 	start: '',
 	preview: '',
 	importIssue: '',
+	checkoutExit: '',
 	...query,
 } );
 
@@ -248,9 +250,16 @@ const siteMigration: FlowV2< typeof initialize > = {
 				: visibleSiteCount - ( getCurrentUserJetpackVisibleSiteCount( state ) ?? 0 );
 		} );
 		const isLoggedIn = useSelector( isUserLoggedIn );
-		const isPreviewUnavailable = useSelector( ( state ) =>
+		const hasPreviewUnavailableNotice = useSelector( ( state ) =>
 			getNotices( state ).some( ( notice ) => notice.noticeId === PREVIEW_UNAVAILABLE_NOTICE )
 		);
+		// Once a preview couldn't be built (such as at the account's limit), it isn't offered again, even
+		// after the notice is dismissed.
+		const [ wasPreviewUnavailable, setWasPreviewUnavailable ] = useState( false );
+		if ( hasPreviewUnavailableNotice && ! wasPreviewUnavailable ) {
+			setWasPreviewUnavailable( true );
+		}
+		const isPreviewUnavailable = hasPreviewUnavailableNotice || wasPreviewUnavailable;
 		const query = useQuery();
 		const flowContext = readFlowContext( query );
 		const checkSourceEligibility = flowContext.isWPcomSource && !! flowContext.sourceHostname;
@@ -314,9 +323,11 @@ const siteMigration: FlowV2< typeof initialize > = {
 				} ),
 				skippable: canSkipToPreview() && ! isPreviewUnavailable,
 				// Skipping leaves a free destination as it is and moves the source onto a new preview.
-				skipLabel: site?.plan?.is_free
-					? __( 'Skip for now, copy into a preview site' )
-					: __( 'Skip for now' ),
+				skipLabel: __( 'Preview my site for free' ),
+				// Someone who backed out of checkout gets Skip as a banner instead.
+				...( query.get( 'checkoutExit' ) === '1' && {
+					skipPromo: __( 'Not ready to choose a plan? Preview your site for free' ),
+				} ),
 			},
 		};
 	},
@@ -669,7 +680,7 @@ const siteMigration: FlowV2< typeof initialize > = {
 								withLocale( `/setup/${ flowPath }/${ STEPS.SITE_MIGRATION_PREPARE.slug }`, locale )
 							),
 							cancelDestination: addQueryArgs(
-								Object.fromEntries( urlQueryParams ),
+								{ ...Object.fromEntries( urlQueryParams ), checkoutExit: 1 },
 								withLocale( `/setup/${ flowPath }/${ STEPS.UNIFIED_PLANS.slug }`, locale )
 							),
 						} );
@@ -691,7 +702,7 @@ const siteMigration: FlowV2< typeof initialize > = {
 						) }&siteId=:siteId`,
 						// Empty, so plans doesn't pick up a destination chosen earlier in the session.
 						cancelDestination: addQueryArgs(
-							{ ...flowQuery, siteId: '', siteSlug: '' },
+							{ ...flowQuery, siteId: '', siteSlug: '', checkoutExit: 1 },
 							withLocale( `/setup/${ flowPath }/${ STEPS.UNIFIED_PLANS.slug }`, locale )
 						),
 						siteIntent: Onboard.SiteIntent.SiteMigration,

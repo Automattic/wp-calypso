@@ -33,7 +33,7 @@ import { isSelfHostedJetpackConnected } from '../../../../utils/site-types';
 import { getSitePlanUrl } from '../../../../utils/site-url';
 import { useSiteIsPreview } from '../../../hooks/use-site-is-preview';
 import SiteStorageStat from '../../../storage/components/site-storage-stat';
-import { getPreviewLaunchUrl } from '../../../utils/wow-funnel';
+import { getPreviewBuyUrl } from '../../../utils/wow-funnel';
 import SiteBandwidthStat from './site-bandwidth-stat';
 import type { Purchase, Site } from '@automattic/api-core';
 import './style.scss';
@@ -228,7 +228,15 @@ function WpcomStagingSitePlanCard( { site }: { site: Site } ) {
 
 // A preview reads as a Free site, but it is not one to upgrade: it is deleted unless a plan is
 // bought for it, on the date the server gives.
-function PreviewPlanCard( { site, expiresAt }: { site: Site; expiresAt: Date } ) {
+function PreviewPlanCard( {
+	site,
+	expiresAt,
+	launchUrl,
+}: {
+	site: Site;
+	expiresAt: Date;
+	launchUrl?: string;
+} ) {
 	const locale = useLocale();
 
 	return (
@@ -241,7 +249,7 @@ function PreviewPlanCard( { site, expiresAt }: { site: Site; expiresAt: Date } )
 				__( 'Choose a plan to keep your site. Without one, it is deleted on %s.' ),
 				formatDate( expiresAt, locale, { dateStyle: 'long' } )
 			) }
-			externalLink={ getPreviewLaunchUrl( site ) }
+			externalLink={ getPreviewBuyUrl( site, launchUrl ) }
 			tracksId="site-overview-plan"
 			bottom={ <SitePlanStats site={ site } /> }
 		/>
@@ -275,7 +283,7 @@ export default function PlanCard( { site }: { site: Site } ) {
 	const purchase = purchases?.find( ( sitePurchase ) => sitePurchase.ID === plan?.id );
 
 	// Until this answers, a preview would read as a Free site.
-	const { isLoading: isLoadingPreview, expiresAt } = useSiteIsPreview( site );
+	const { isLoading: isLoadingPreview, expiresAt, launchUrl } = useSiteIsPreview( site );
 
 	const isLoading = isLoadingPlan || isLoadingPurchases || isLoadingPreview;
 
@@ -292,7 +300,7 @@ export default function PlanCard( { site }: { site: Site } ) {
 	}
 
 	if ( expiresAt ) {
-		return <PreviewPlanCard site={ site } expiresAt={ expiresAt } />;
+		return <PreviewPlanCard site={ site } expiresAt={ expiresAt } launchUrl={ launchUrl } />;
 	}
 
 	return (

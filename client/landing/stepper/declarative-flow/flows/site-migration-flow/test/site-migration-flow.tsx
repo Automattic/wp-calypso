@@ -1225,21 +1225,26 @@ describe( 'Site Migration Flow', () => {
 				expect( result.current[ STEPS.UNIFIED_PLANS.slug ].skippable ).toBe( false );
 			} );
 
-			it( 'hides Skip while plans says a preview couldn’t be created', () => {
+			it( 'stops offering the preview once one couldn’t be created, even after the notice goes', () => {
 				vi.mocked( getNotices ).mockReturnValue( [
 					{ noticeId: 'site-migration-preview-unavailable' },
 				] as ReturnType< typeof getNotices > );
-				const { result } = renderHookWithProvider( () => siteMigrationFlow.useStepsProps(), {
-					wrapper: MemoryRouter,
-				} );
+				const { result, rerender } = renderHookWithProvider(
+					() => siteMigrationFlow.useStepsProps(),
+					{ wrapper: MemoryRouter }
+				);
+				expect( result.current[ STEPS.UNIFIED_PLANS.slug ].skippable ).toBe( false );
+
+				vi.mocked( getNotices ).mockReturnValue( [] );
+				rerender();
 				expect( result.current[ STEPS.UNIFIED_PLANS.slug ].skippable ).toBe( false );
 			} );
 
 			it.each( [
-				[ 'no destination', undefined, 'Skip for now' ],
-				[ 'a free destination', { is_free: true }, 'Skip for now, copy into a preview site' ],
-				[ 'a paid destination', { is_free: false }, 'Skip for now' ],
-			] )( 'offers to skip plans for a preview site, with %s', ( _, plan, skipLabel ) => {
+				[ 'no destination', undefined ],
+				[ 'a free destination', { is_free: true } ],
+				[ 'a paid destination', { is_free: false } ],
+			] )( 'offers to skip plans for a preview site, with %s', ( _, plan ) => {
 				vi.spyOn( siteData, 'useSiteData' ).mockReturnValue( {
 					siteId: plan ? 456 : 0,
 					siteSlug: plan ? 'selected.example.com' : '',
@@ -1249,7 +1254,30 @@ describe( 'Site Migration Flow', () => {
 					wrapper: MemoryRouter,
 				} );
 				expect( result.current[ STEPS.UNIFIED_PLANS.slug ] ).toEqual(
-					expect.objectContaining( { skippable: true, skipLabel } )
+					expect.objectContaining( { skippable: true, skipLabel: 'Preview my site for free' } )
+				);
+			} );
+
+			const renderPlansProps = ( query: string ) =>
+				renderHookWithProvider( () => siteMigrationFlow.useStepsProps(), {
+					wrapper: ( { children } ) => (
+						<MemoryRouter
+							initialEntries={ [
+								`/setup/site-migration/plans?from=https://example.com${ query }`,
+							] }
+						>
+							{ children }
+						</MemoryRouter>
+					),
+				} ).result.current[ STEPS.UNIFIED_PLANS.slug ];
+
+			it( 'offers the preview as a link before checkout', () => {
+				expect( renderPlansProps( '' ).skipPromo ).toBeUndefined();
+			} );
+
+			it( 'offers the preview as a banner once back from checkout', () => {
+				expect( renderPlansProps( '&checkoutExit=1' ).skipPromo ).toBe(
+					'Not ready to choose a plan? Preview your site for free'
 				);
 			} );
 
@@ -3425,6 +3453,7 @@ describe( 'freshQuery', () => {
 			start: '',
 			preview: '',
 			importIssue: '',
+			checkoutExit: '',
 		} );
 	} );
 
@@ -3439,6 +3468,7 @@ describe( 'freshQuery', () => {
 			start: '',
 			preview: '',
 			importIssue: '',
+			checkoutExit: '',
 		} );
 	} );
 } );
