@@ -1,0 +1,64 @@
+@import '@wordpress/theme/design-tokens.css';
+@import '@wordpress/base-styles/breakpoints';
+@import '@wordpress/base-styles/mixins';
+@import '@wordpress/base-styles/variables';
+@import '../../components/site-preview-panel/mixins';
+
+// The steps on the left; on wide screens, the window onto the site fills a blue panel on the right.
+.static-migration-progress-step__split {
+	@include site-preview-split;
+}
+
+.static-migration-progress-step__main {
+	width: 100%;
+	max-width: 432px;
+	margin-inline: auto;
+}
+
+.static-migration-progress-step__panel {
+	@include site-preview-panel;
+}
+
+.static-migration-progress-step .step-container-v2__heading {
+	h1 {
+		letter-spacing: 0.2px;
+		line-height: 1.18;
+		text-wrap: pretty;
+	}
+
+	p {
+		margin-block-start: 8px;
+		text-wrap: pretty;
+	}
+}
+
+.static-site-import-preview-window {
+	width: 100%;
+	// The site shows at the engine's 4:3 screenshot, so on short screens the window narrows to keep
+	// it, with its address bar, inside the panel.
+	max-width: min( 640px, calc( ( 100vh - 160px ) * 4 / 3 ) );
+}
+
+// While the copy is built, a frosted curtain with a blue edge comes down over the site and reveals it.
+@media ( prefers-reduced-motion: no-preference ) {
+	.static-migration-progress-step__panel
+		.static-site-import-snapshot.is-building
+		.static-site-import-snapshot__scan {
+		opacity: 1;
+		background: color-mix( in srgb, var( --color-surface ) 20%, transparent );
+		-webkit-backdrop-filter: blur( 2px );
+		backdrop-filter: blur( 2px );
+		border-block-start: 1px solid var( --wp-admin-theme-color );
+		animation: static-migration-progress-step__curtain 12s ease-in-out forwards;
+	}
+}
+
+@keyframes static-migration-progress-step__curtain {
+	from {
+		transform: translateY( 0 );
+	}
+
+	to {
+		transform: translateY( calc( 100% + 24px ) );
+	}
+}
