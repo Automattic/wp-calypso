@@ -222,10 +222,3 @@ $content-block-padding: 32px;
 		max-width: min( 640px, calc( ( 100vh - 160px ) * 4 / 3 ) );
 	}
 }
-
-// A stage that hasn't started yet.
-.static-site-import-fullscreen
-	.static-site-import-stage-progress__stage:not( .is-done, .is-current )
-	.static-site-import-stage-progress__label {
-	color: var( --wpds-color-foreground-content-neutral-weak, var( --color-text-subtle ) );
-}
