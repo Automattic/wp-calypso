@@ -302,8 +302,9 @@ test.describe(
 						response.ok()
 				);
 				await page.getByRole( 'button', { name: 'Enable' } ).click();
-				const enableResponse = await enableResponsePromise;
-				expect( ( await enableResponse.json() ).code ).toBe( 200 );
+				const enableEnvelope = await ( await enableResponsePromise ).json();
+				expect( enableEnvelope.code ).toBe( 200 );
+				expect( enableEnvelope.body.success ).toBe( true );
 			} );
 
 			await test.step( 'Then two-step authentication is enabled', async function () {
