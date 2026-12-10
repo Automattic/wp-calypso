@@ -44,6 +44,10 @@ import {
 import PerformanceCard from '../../../../sites/performance/components/performance-card';
 import PlanCard from '../../../../sites/plan/components/plan-card';
 import ScanCard from '../../../../sites/scan/components/scan-card';
+import {
+	SiteCopyCompletedNotice,
+	useShouldShowSiteCopyCompletedNotice,
+} from '../../../../sites/site-copy/components/site-copy-completed-notice';
 import StagingSiteSyncDropdown from '../../../../sites/staging-site/components/staging-site-sync-dropdown';
 import { StagingSiteSyncNotice } from '../../../../sites/staging-site/components/staging-site-sync-notice';
 import { useStagingSiteSyncForNotice } from '../../../../sites/staging-site/hooks/use-staging-site-sync-for-notice';
@@ -209,6 +213,7 @@ function SiteOverview( {
 	const migrationCompletedNotice = isMigrationCompletedNoticeVisible && (
 		<MigrationCompletedNotice key={ site.ID } site={ site } />
 	);
+	const isSiteCopyCompletedNoticeVisible = useShouldShowSiteCopyCompletedNotice( site );
 
 	const renderActions = () => {
 		if ( ! site.options?.admin_url ) {
@@ -272,6 +277,9 @@ function SiteOverview( {
 						{ !! getEmailBlock( site ) && <EmailBlockNotice site={ site } /> }
 						{ isStorageWarningVisible && <StorageWarningBanner site={ site } /> }
 						{ search.migration !== 'completed' && migrationCompletedNotice }
+						{ isSiteCopyCompletedNoticeVisible && (
+							<SiteCopyCompletedNotice key={ site.ID } site={ site } />
+						) }
 					</SitesNoticeArbiter>
 				</>
 			}

@@ -65,6 +65,7 @@ import { isInJetpackCriticalErrorState } from '../../sites/jetpack-critical-erro
 import { VALUES_SEVERITY } from '../../sites/logs/dataviews/constants';
 import { validatePerformanceFrontendSearch } from '../../sites/performance/utils';
 import { canTransferSite } from '../../sites/site-actions/utils';
+import { ensureSiteCopyCompletedNoticeData } from '../../sites/site-copy/utils';
 import { ensureSiteExpiryNoticeData } from '../../sites/site-expiry-notice/utils/ensure-site-expiry-notice-data';
 import {
 	isAwaitingAtomicTransfer,
@@ -323,6 +324,8 @@ export const siteOverviewRoute = createRoute( {
 			queryClient.ensureQueryData( siteMediaStorageQuery( site.ID ) ).catch( () => {
 				// Error gets logged at ErrorBoundary.
 			} ),
+
+			ensureSiteCopyCompletedNoticeData( site ),
 
 			// A move's progress and notices start from where the session is, not from scratch.
 			importSessionId &&
