@@ -199,20 +199,17 @@ export const getOdieThirdPartyMessageContent = (): string =>
 		__i18n_text_domain__
 	) }`;
 
-export const getOdieEmailFallbackMessageContent = ( isChatRestricted = false ): string => {
-	const unavailableMessage = isChatRestricted
+// Points to the email button below it, so users who want a person don't keep asking the bot.
+export const getOdieEmailFallbackMessageContent = ( isChatRestricted = false ): string =>
+	isChatRestricted
 		? __(
-				"I'm sorry, our human chat support is unavailable, but I'm here and ready to assist.",
+				"Sorry, our human chat support isn't available. Use the button below to email our support team, and they'll get back to you.",
 				__i18n_text_domain__
 			)
 		: __(
-				"I'm sorry, our human chat support is down for maintenance, but I'm here and ready to assist.",
+				"Sorry, our human chat support is down for maintenance. Use the button below to email our support team, and they'll get back to you.",
 				__i18n_text_domain__
 			);
-
-	const followUp = __( 'What can I help you with?', __i18n_text_domain__ );
-	return `${ unavailableMessage } \n\n ${ followUp }`;
-};
 
 export const getOdieEmailFallbackMessage = (): Message => ( {
 	content: getOdieEmailFallbackMessageContent(),
@@ -439,11 +436,6 @@ export const ODIE_DEFAULT_BOT_SLUG_LEGACY = 'wpcom-support-chat';
 export const ODIE_NEW_INTERACTIONS_BOT_SLUG = 'wpcom-workflow-support_chat';
 
 /**
- * Help Center bot for the Call an HE pilot. Sampled users start new chats on it, see isCallAnHESampledUser.
- */
-export const ODIE_CALL_AN_HE_BOT_SLUG = 'wpcom-workflow-support_chat_call_an_he';
-
-/**
  * The version of ODIE_NEW_INTERACTIONS_BOT_SLUG for the checkout support experiment's hybrid group,
  * which offers a Happiness Engineer sooner. Odie reads the version from the experiment's hybrid
  * variation, but that variation's value is `hybrid`, which isn't a version, so Odie falls back to
@@ -457,5 +449,4 @@ export const ODIE_ALLOWED_BOTS = [
 	ODIE_DEFAULT_BOT_SLUG_LEGACY,
 	ODIE_NEW_INTERACTIONS_BOT_SLUG,
 	'automattic-chat-support_a4a',
-	ODIE_CALL_AN_HE_BOT_SLUG,
 ];

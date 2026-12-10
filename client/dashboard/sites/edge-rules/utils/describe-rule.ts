@@ -305,6 +305,27 @@ export function describeRule(
 }
 
 /**
+ * What a rule type does, for choosing one. Falls back to the catalog's description,
+ * which isn't translated.
+ */
+export function getRuleTypeDescription( ruleKey: string, fallback = '' ): string {
+	switch ( ruleKey ) {
+		case 'managed.redirect':
+			return __( 'Send visitors from one URL to another, such as an old page to its new address.' );
+		case 'managed.cache_bypass':
+			return __(
+				'Never cache matching pages at the edge, so every visitor gets a fresh copy from your site.'
+			);
+		case 'managed.cache_ignore_args':
+			return __(
+				'Cache pages that differ only by tracking parameters, such as utm_source or gclid, as one page.'
+			);
+		default:
+			return fallback;
+	}
+}
+
+/**
  * The name of a rule's type, such as "Redirect".
  */
 export function getRuleTypeLabel( ruleKey: string ): string {

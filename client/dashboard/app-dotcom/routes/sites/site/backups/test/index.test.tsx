@@ -187,6 +187,18 @@ function renderBackupsListPage(
 		.query( true )
 		.reply( 200, { calypso_preferences: {} } );
 
+	nock( API_BASE )
+		.persist()
+		.get( `/wpcom/v2/sites/${ mockSiteId }/rewind/backups` )
+		.query( true )
+		.reply( 200, [] );
+
+	nock( API_BASE )
+		.persist()
+		.get( `/wpcom/v3/sites/${ mockSiteId }/rewind/backups` )
+		.query( true )
+		.reply( 200, { ok: true, totalPages: 1, backups: [] } );
+
 	return render( page );
 }
 

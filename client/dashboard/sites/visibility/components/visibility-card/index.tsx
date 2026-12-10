@@ -12,7 +12,7 @@ import { wpcomLink } from '../../../../utils/link';
 import { getSiteVisibilityURL } from '../../../../utils/site-url';
 import JetpackConnectionWarningCard from '../../../components/jetpack-connection-warning-card';
 import { useAiLaunchpad } from '../../../hooks/use-ai-launchpad';
-import { useSiteIsPreview } from '../../../site-fields/plan-awaiting-checkout';
+import { useSiteIsPreview } from '../../../hooks/use-site-is-preview';
 import type { Site } from '@automattic/api-core';
 import type { MouseEvent } from 'react';
 

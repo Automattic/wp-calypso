@@ -42,6 +42,8 @@ import { getOrdinaryTools } from '../../../../../../../me/mcp/group-intents';
 import { useMcpTracksAudienceProps } from '../../../../../../../me/mcp/tracks';
 import {
 	getAccountMcpAbilities,
+	getEnabledSiteIds,
+	getGroupIntents,
 	getSiteContextToolIds,
 	getSiteLevelEnabled,
 	getSiteMcpAbilities,
@@ -51,6 +53,8 @@ import {
 	isSiteMcpToolEnabled,
 	mergeSiteMcpAbilities,
 } from '../../../../../../../me/mcp/utils';
+import McpConnectCard from '../../../../../../account/mcp/components/mcp-connect-card';
+import { isWriteTool } from '../../../../../../account/mcp/utils/categories';
 import { useAnalytics } from '../../../../../../app/analytics';
 import Breadcrumbs from '../../../../../../app/breadcrumbs';
 import { useHelpCenter } from '../../../../../../app/help-center';
@@ -68,11 +72,9 @@ import { SectionHeader } from '../../../../../../components/section-header';
 import SummaryButton from '../../../../../../components/summary-button';
 import { SummaryButtonList } from '../../../../../../components/summary-button-list';
 import { ThemedIllustration } from '../../../../../../components/themed-illustration';
-import { isWriteTool } from '../../../../../../me/mcp/categories';
-import McpConnectCard from '../../../../../../me/mcp/connect-card';
 import { collectNamespaces } from '../../../../../../sites/ai-tools/components/remote-abilities-section';
-import upsellIllustrationDarkUrl from '../../../../../../sites/ai-tools/components/upsell-illustration/upsell-illustration-dark.svg';
-import upsellIllustrationUrl from '../../../../../../sites/ai-tools/components/upsell-illustration/upsell-illustration.svg';
+import upsellIllustrationDarkUrl from '../../../../../../sites/ai-tools/images/upsell-illustration-dark.svg';
+import upsellIllustrationUrl from '../../../../../../sites/ai-tools/images/upsell-illustration.svg';
 import UpsellCallout from '../../../../../../sites/hosting-features/components/hosting-feature-upsell-callout';
 import {
 	getAgentEmailAddress,
@@ -287,10 +289,9 @@ export default function AIToolsSettings( { siteSlug }: { siteSlug: string } ) {
 			)
 		: accountAbilities;
 	const mcpAbilities = mergeSiteMcpAbilities( siteAccountAbilities, siteAbilities );
-	// When there are no site-specific overrides, use site_level_enabled_default as the effective
-	// state. True when account MCP is on for sites, false when disabled. The site default never
-	// turns on an opt-in tool, so it keeps its account state.
+	// With nothing saved for the site, a tool follows the account while sites are on by default.
 	const hasSiteAbilityOverrides = Object.keys( siteAbilities ).length > 0;
+	const siteGrantsReads = getEnabledSiteIds( userSettings || {} ).includes( site.ID );
 	const defaultToolEnabled = userSettings?.mcp_abilities?.site_level_enabled_default ?? false;
 	const availableTools = ( Object.entries( mcpAbilities ) as Array< [ string, McpAbility ] > )
 		.filter( ( [ , tool ] ) => tool.visible !== false )
@@ -298,7 +299,12 @@ export default function AIToolsSettings( { siteSlug }: { siteSlug: string } ) {
 			toolId,
 			{
 				...tool,
-				enabled: isSiteMcpToolEnabled( tool, hasSiteAbilityOverrides, defaultToolEnabled ),
+				enabled: isSiteMcpToolEnabled(
+					tool,
+					hasSiteAbilityOverrides,
+					defaultToolEnabled,
+					siteGrantsReads
+				),
 			},
 		] );
 	const readTools = availableTools.filter( ( [ toolId, tool ] ) => ! isWriteTool( toolId, tool ) );
@@ -309,7 +315,7 @@ export default function AIToolsSettings( { siteSlug }: { siteSlug: string } ) {
 		tools.filter( ( [ , tool ] ) => tool.enabled ).length;
 
 	// The badges span the site-published abilities on the subpages too, so "All
-	// enabled" can't appear while those groups are still off (their default).
+	// enabled" can't appear while any of those is off.
 	const localeSlug = useLocale();
 	const wpLocale = languages.find( ( { langSlug } ) => langSlug === localeSlug )?.wpLocale;
 	const savedRemoteGroups = getSiteRemoteGroups( userSettings || {}, site.ID );
@@ -323,8 +329,10 @@ export default function AIToolsSettings( { siteSlug }: { siteSlug: string } ) {
 	// back to counting their keys.
 	const remoteCounts = ( category: 'read' | 'write' ) => {
 		const ordinaryTools = category === 'read' ? ordinaryReadTools : ordinaryWriteTools;
+		// The server refuses published abilities of a category the account turned off.
 		const defaultEnabled =
 			isMcpEnabled &&
+			getGroupIntents( userSettings || {} )[ category ] !== false &&
 			ordinaryTools.length > 0 &&
 			enabledToolCount( ordinaryTools ) === ordinaryTools.length;
 		let total = 0;

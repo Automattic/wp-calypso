@@ -12,7 +12,7 @@ import {
 	mockSiteSettings,
 	renderRoute,
 	testSite,
-} from '../../../../../../test-utils/render-route';
+} from '../../../../../../../../test-utils/render-route';
 import '..';
 import '../../../layout';
 import '../../../../layout';
@@ -46,7 +46,7 @@ describe( '/sites/$siteSlug/performance/backend/requests', () => {
 			},
 		} as unknown as Site );
 
-		const { router } = await renderRoute(
+		const { router } = renderRoute(
 			`/sites/${ testSite.slug }/performance/backend/requests?method=GET&route=%2F`
 		);
 

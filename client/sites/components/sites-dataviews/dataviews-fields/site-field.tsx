@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { NameRenderer } from 'calypso/dashboard/sites/site-fields';
+import { NameRenderer } from 'calypso/dashboard/components/site-name';
 import { navigate } from 'calypso/lib/navigate';
 import {
 	isP2Site as getIsP2Site,

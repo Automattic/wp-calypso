@@ -4,8 +4,8 @@
 
 import { screen } from '@testing-library/react';
 import nock from 'nock';
-import { mockPreferences, renderRoute } from '../../../test-utils/render-route';
-import '../../../../../emails/choose-domain';
+import { mockPreferences, renderRoute } from '../../../../../test-utils/render-route';
+import '..';
 
 describe( '/emails/choose-domain', () => {
 	beforeEach( () => {
@@ -25,7 +25,7 @@ describe( '/emails/choose-domain', () => {
 	} );
 
 	test( 'renders', async () => {
-		await renderRoute( '/emails/choose-domain' );
+		renderRoute( '/emails/choose-domain' );
 
 		expect( await screen.findByRole( 'heading', { name: 'Choose a domain' } ) ).toBeVisible();
 	} );

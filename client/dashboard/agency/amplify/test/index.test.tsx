@@ -73,6 +73,11 @@ describe( '<AgencyAmplify>', () => {
 	beforeEach( () => {
 		mockAgency();
 		mockSites();
+		nock( 'https://s0.wp.com' )
+			.persist()
+			.head( /^\/mshots\/v1\// )
+			.query( true )
+			.reply( 200 );
 	} );
 
 	test( 'shows the overview and the reports left to a new agency', async () => {

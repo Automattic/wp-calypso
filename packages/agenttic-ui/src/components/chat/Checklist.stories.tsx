@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { fn } from 'storybook/test';
 import { Checklist } from './Checklist';
 import type { ChecklistItem } from '../../types';
 import type { Meta, StoryObj } from '@storybook/react';
@@ -31,6 +32,8 @@ const meta = {
 	args: {
 		title: 'Launch checklist',
 		items: launchItems,
+		onCollapsedChange: fn(),
+		onSubmit: fn(),
 	},
 	render: ( args ) => (
 		<div style={ { maxWidth: 320 } }>

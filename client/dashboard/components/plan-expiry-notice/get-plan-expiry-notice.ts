@@ -8,6 +8,7 @@ import {
 	getRenewalUrlFromPurchase,
 	isDotcomPlan,
 	isExpiredAndInGracePeriod,
+	isReceivedGiftStillPrepaid,
 	isRemoved,
 	mightStillAutoRenew,
 } from '../../utils/purchase';
@@ -202,6 +203,29 @@ export function getPlanExpiryNotice(
 }
 
 function resolveNotice(
+	purchase: Purchase,
+	options: PlanExpiryNoticeOptions
+): ResolvedNotice | null {
+	const notice = buildNotice( purchase, options );
+	const giftBodySource = 'It was a gift from %(buyerName)s and won’t renew by itself.';
+	if (
+		! notice ||
+		! isReceivedGiftStillPrepaid( purchase ) ||
+		! translationExists( giftBodySource )
+	) {
+		return notice;
+	}
+	return {
+		...notice,
+		bodySource: giftBodySource,
+		// translators: %(buyerName)s is the name of the person who bought the plan as a gift
+		body: sprintf( __( 'It was a gift from %(buyerName)s and won’t renew by itself.' ), {
+			buyerName: purchase.wpcom_gift_buyer_name,
+		} ),
+	};
+}
+
+function buildNotice(
 	purchase: Purchase,
 	options: PlanExpiryNoticeOptions
 ): ResolvedNotice | null {

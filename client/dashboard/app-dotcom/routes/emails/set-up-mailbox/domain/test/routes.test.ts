@@ -5,8 +5,8 @@
 import { randomUUID } from 'node:crypto';
 import { screen } from '@testing-library/react';
 import nock from 'nock';
-import { mockPreferences, renderRoute, testSite } from '../../../../test-utils/render-route';
-import '../../../../../../emails/add-mailbox';
+import { mockPreferences, renderRoute, testSite } from '../../../../../../test-utils/render-route';
+import '../../../add-mailbox/domain/provider/interval';
 
 describe( '/emails/set-up-mailbox/$domain', () => {
 	beforeEach( () => {
@@ -39,10 +39,14 @@ describe( '/emails/set-up-mailbox/$domain', () => {
 					},
 				],
 			} );
+		nock( 'https://public-api.wordpress.com' )
+			.get( `/rest/v1.1/sites/${ testSite.ID }/products` )
+			.query( true )
+			.reply( 200, {} );
 	} );
 
 	test( 'renders', async () => {
-		await renderRoute( '/emails/set-up-mailbox/example.com' );
+		renderRoute( '/emails/set-up-mailbox/example.com' );
 
 		expect( await screen.findByRole( 'heading', { name: 'Set Up Mailbox' } ) ).toBeVisible();
 	} );

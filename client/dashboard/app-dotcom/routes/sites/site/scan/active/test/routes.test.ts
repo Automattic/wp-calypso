@@ -11,7 +11,7 @@ import {
 	mockSiteSettings,
 	renderRoute,
 	testSite,
-} from '../../../../../test-utils/render-route';
+} from '../../../../../../../test-utils/render-route';
 import '../..';
 import '../../../layout';
 import type { Site } from '@automattic/api-core';
@@ -21,6 +21,7 @@ describe( '/sites/$siteSlug/scan/active', () => {
 		mockPreferences();
 		mockSiteSettings();
 		nock( 'https://public-api.wordpress.com' )
+			.persist()
 			.get( `/wpcom/v2/sites/${ testSite.ID }/scan` )
 			.query( true )
 			.reply( 200, { state: 'idle', threats: [] } );
@@ -32,7 +33,7 @@ describe( '/sites/$siteSlug/scan/active', () => {
 			plan: { features: { active: [ HostingFeatures.SCAN_SELF_SERVE ] } },
 		} as unknown as Site );
 
-		await renderRoute( `/sites/${ testSite.slug }/scan/active` );
+		renderRoute( `/sites/${ testSite.slug }/scan/active` );
 
 		expect( await screen.findByRole( 'heading', { name: 'Active threats' } ) ).toBeVisible();
 	} );

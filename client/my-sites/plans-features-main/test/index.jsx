@@ -19,7 +19,7 @@ import {
 	PLAN_ENTERPRISE_GRID_WPCOM,
 } from '@automattic/calypso-products';
 import { Plans } from '@automattic/data-stores';
-import { act, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, screen } from '@testing-library/react';
 import { vi } from 'vitest';
 import {
 	BLACK_FRIDAY_2026_COUPON,
@@ -29,6 +29,7 @@ import usePlanDifferentiatorsExperiment from 'calypso/my-sites/plans-features-ma
 import usePlansGridRedesignExperiment from 'calypso/my-sites/plans-features-main/hooks/use-plans-grid-redesign-experiment';
 import { getSelectedSiteId } from 'calypso/state/ui/selectors';
 import { renderWithProvider } from 'calypso/test-helpers/testing-library';
+import useGenerateActionHook from '../hooks/use-generate-action-hook';
 import useIntentFromSiteMeta from '../hooks/use-plan-intent-from-site-meta';
 import PlansFeaturesMain from '../index';
 
@@ -57,6 +58,13 @@ vi.mock( '@automattic/plans-grid-next', async () => ( {
 	useRestructuredPlanFeaturesForComparisonGrid: vi.fn(),
 } ) );
 vi.mock( '../hooks/use-plan-intent-from-site-meta', () => ( { default: vi.fn() } ) );
+vi.mock( '../hooks/use-generate-action-hook', () => ( {
+	default: vi.fn( () => () => ( { primary: { callback: () => {} } } ) ),
+} ) );
+vi.mock( '../components/downgrade-confirmation-modal', () => ( {
+	default: ( { isOpen, onConfirm } ) =>
+		isOpen ? <button onClick={ onConfirm }>Confirm downgrade</button> : null,
+} ) );
 vi.mock( '../hooks/use-suggested-free-domain-from-paid-domain', () => ( {
 	default: () => ( {
 		wpcomFreeDomainSuggestion: { isLoading: false, result: { domain_name: 'suggestion.com' } },
@@ -619,6 +627,88 @@ describe( 'PlansFeaturesMain', () => {
 			await act( async () => {} );
 
 			expect( screen.queryByTestId( 'black-friday-2026-banner' ) ).not.toBeInTheDocument();
+		} );
+	} );
+	describe( 'PlansFeaturesMain. Checkout links built outside submit()', () => {
+		const originalLocation = window.location;
+		const siteState = {
+			sites: {
+				items: { 123: { ID: 123, URL: 'https://example.wordpress.com' } },
+				plans: {
+					123: {
+						data: [
+							{ productSlug: PLAN_BUSINESS, currentPlan: true, expired: true },
+							{ productSlug: PLAN_PERSONAL, availableForDowngrade: true },
+						],
+					},
+				},
+			},
+		};
+		const openCheckoutFromDowngrade = async () => {
+			Plans.useCurrentPlan.mockImplementation( () => ( {
+				planSlug: PLAN_BUSINESS,
+				productSlug: PLAN_BUSINESS,
+			} ) );
+			renderWithProvider(
+				<PlansFeaturesMain { ...props } siteId={ 123 } intent="plans-upgrade-or-downgrade" />,
+				{
+					initialState: siteState,
+				}
+			);
+			const { showModalAndExit } = useGenerateActionHook.mock.calls.at( -1 )[ 0 ];
+			await act( async () => {
+				await showModalAndExit( PLAN_PERSONAL );
+			} );
+			fireEvent.click( screen.getByText( 'Confirm downgrade' ) );
+		};
+		const openCheckoutFromRenew = () => {
+			Plans.useCurrentPlan.mockImplementation( () => ( {
+				planSlug: PLAN_BUSINESS,
+				productSlug: PLAN_BUSINESS,
+				purchaseId: 99,
+			} ) );
+			renderWithProvider(
+				<PlansFeaturesMain { ...props } siteId={ 123 } intent="plans-upgrade" />
+			);
+			useGenerateActionHook.mock.calls.at( -1 )[ 0 ].onRenewCurrentPlan();
+		};
+
+		beforeEach( () => {
+			Plans.useCurrentPlan.mockImplementation( () => ( { planSlug: PLAN_BUSINESS } ) );
+		} );
+
+		afterEach( () => {
+			Object.defineProperty( window, 'location', { configurable: true, value: originalLocation } );
+		} );
+
+		test.each( [
+			[
+				'downgrade from an expired plan',
+				openCheckoutFromDowngrade,
+				'/checkout/example.wordpress.com/personal-bundle',
+			],
+			[ 'Renew with a downgrade scheduled', openCheckoutFromRenew, '/checkout/renew/99' ],
+		] )( '%s: carries source from the URL, and omits it when absent', async ( _, open, path ) => {
+			const search = '?cancel_to=%2Fplans&source=my-jetpack';
+			const stubLocation = ( query ) =>
+				Object.defineProperty( window, 'location', {
+					configurable: true,
+					writable: true,
+					value: {
+						href: `https://wordpress.com/setup/plan-upgrade${ query }`,
+						search: query,
+						pathname: '/setup/plan-upgrade',
+					},
+				} );
+
+			stubLocation( search );
+			await open();
+			expect( window.location.href ).toBe( `${ path }?cancel_to=%2Fplans&source=my-jetpack` );
+
+			cleanup();
+			stubLocation( '?cancel_to=%2Fplans' );
+			await open();
+			expect( window.location.href ).toBe( `${ path }?cancel_to=%2Fplans` );
 		} );
 	} );
 } );
