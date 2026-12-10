@@ -104,7 +104,7 @@ function sendMessage( message: InteractiveUiMessage ) {
 }
 
 it( 'keeps a literal TextField’s edit until the agent sends a new value', () => {
-	const updateName = ( label: string, value?: string ) =>
+	const sendTextField = ( label: string, value?: string ) =>
 		sendMessage( {
 			version: 'v1.0',
 			updateComponents: {
@@ -122,12 +122,12 @@ it( 'keeps a literal TextField’s edit until the agent sends a new value', () =
 	const input = screen.getByRole( 'textbox' );
 
 	fireEvent.change( input, { target: { value: 'Grace' } } );
-	updateName( 'Full name' );
+	sendTextField( 'Full name' );
 
 	expect( input ).toHaveAccessibleName( 'Full name' );
 	expect( input ).toHaveValue( 'Grace' );
 
-	updateName( 'Full name', '' );
+	sendTextField( 'Full name', '' );
 
 	expect( input ).toHaveValue( '' );
 } );
