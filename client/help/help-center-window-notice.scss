@@ -1,0 +1,17 @@
+.help-center-window-notice {
+	position: fixed;
+	inset: 0;
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	gap: 16px;
+	padding: 24px;
+	background: var( --color-surface );
+	text-align: center;
+
+	p {
+		margin: 0;
+		font-size: 1rem;
+	}
+}

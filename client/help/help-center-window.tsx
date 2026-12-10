@@ -4,7 +4,7 @@ import { useTranslate } from 'i18n-calypso';
 import { useEffect } from 'react';
 import DocumentHead from 'calypso/components/data/document-head';
 import QuerySites from 'calypso/components/data/query-sites';
-import { claimHelpCenterWindow, getSupportDocLink } from './utils';
+import { getSupportDocLink } from './utils';
 
 const HELP_CENTER_STORE = HelpCenter.register();
 
@@ -37,9 +37,6 @@ export default function HelpCenterWindow( { siteId, link }: Props ) {
 			setShowHelpCenter( true );
 		}
 	}, [ supportDocLink, setShowHelpCenter, setShowSupportDoc ] );
-
-	// The newest window wins, and reopens where this one was from the saved route.
-	useEffect( () => claimHelpCenterWindow( () => window.close() ), [] );
 
 	return (
 		<>

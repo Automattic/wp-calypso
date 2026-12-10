@@ -24,7 +24,7 @@ const WINDOW_CHANNEL = 'wpcom-help-center-window';
 /**
  * Announces this Help Center window to the others, and calls back when a newer one announces itself.
  *
- * A page can only find a window it opened, so one opened from another tab can't be focused: it is replaced.
+ * A page can only find a window it opened, so another tab opens a second one; only the newest stays live.
  * @returns A function that stops listening.
  */
 export function claimHelpCenterWindow( onSuperseded: () => void ): () => void {
