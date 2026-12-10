@@ -3,7 +3,6 @@ import {
 	__experimentalText as Text,
 	__experimentalVStack as VStack,
 	Button,
-	Modal,
 } from '@wordpress/components';
 import { createInterpolateElement } from '@wordpress/element';
 import { __, _n, sprintf } from '@wordpress/i18n';
@@ -17,6 +16,7 @@ import { markAllRead } from '../../panel/state/notes/thunks';
 import getAllNotes from '../../panel/state/selectors/get-all-notes';
 import getIsNoteRead from '../../panel/state/selectors/get-is-note-read';
 import { useAppContext } from '../context';
+import Modal from '../modal';
 import type { Note } from '../types';
 import type { KeyboardEvent } from 'react';
 import type { UnknownAction } from 'redux';
