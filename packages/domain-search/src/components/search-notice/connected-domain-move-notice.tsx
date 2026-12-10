@@ -20,9 +20,21 @@ interface ConnectedDomainMoveNoticeProps {
 	availability: DomainAvailability & { other_site_domain: string };
 }
 
-export const ConnectedDomainMoveNotice = ( { availability }: ConnectedDomainMoveNoticeProps ) => {
+interface ConnectedDomainMoveDialogProps extends ConnectedDomainMoveNoticeProps {
+	isOpen: boolean;
+	onClose: () => void;
+}
+
+/**
+ * Confirms the move and adds it to the cart. Mounted while closed, so the other
+ * site's title is already loaded when it opens.
+ */
+export const ConnectedDomainMoveDialog = ( {
+	availability,
+	isOpen,
+	onClose,
+}: ConnectedDomainMoveDialogProps ) => {
 	const { cart, events } = useDomainSearch();
-	const [ isConfirmOpen, setIsConfirmOpen ] = useState( false );
 
 	const domain = availability.domain_name;
 	const site = availability.other_site_domain;
@@ -54,7 +66,7 @@ export const ConnectedDomainMoveNotice = ( { availability }: ConnectedDomainMove
 				suggestion.is_premium ?? false,
 				suggestion.vendor
 			);
-			setIsConfirmOpen( false );
+			onClose();
 		},
 		networkMode: 'always',
 		retry: false,
@@ -64,9 +76,86 @@ export const ConnectedDomainMoveNotice = ( { availability }: ConnectedDomainMove
 	const isMutating = !! useIsMutating();
 
 	const closeConfirm = () => {
-		setIsConfirmOpen( false );
+		onClose();
 		reset();
 	};
+
+	if ( ! isOpen ) {
+		return null;
+	}
+
+	return (
+		<Modal
+			size="medium"
+			title={
+				/* translators: %s is the domain name */
+				sprintf( __( 'Move %s to your new site?' ), domain )
+			}
+			onRequestClose={ closeConfirm }
+			isDismissible={ ! isPending }
+			shouldCloseOnClickOutside={ ! isPending }
+			shouldCloseOnEsc={ ! isPending }
+		>
+			<VStack spacing={ 4 }>
+				<p>
+					{ createInterpolateElement(
+						sprintf(
+							/* translators: %(site)s is the other site's title, or its domain when it has no title, %(domain)s is the domain name */
+							__(
+								'After checkout, <strong>%(site)s</strong> will stay online, but visitors won’t reach it at <strong>%(domain)s</strong> anymore.'
+							),
+							{ site: otherSiteName, domain }
+						),
+						{ strong: <strong /> }
+					) }
+				</p>
+				{ availability.moves_email_subscriptions && (
+					<p>
+						{ sprintf(
+							/* translators: %s is the domain name */
+							__( 'Your email subscriptions for %s will move along with it.' ),
+							domain
+						) }
+					</p>
+				) }
+				{ availability.requires_plan && <p>{ __( 'Connected domains require a paid plan.' ) }</p> }
+				{ error && (
+					<Notice status="error" isDismissible={ false }>
+						{ error.message }
+					</Notice>
+				) }
+				<HStack justify="flex-end">
+					<Button
+						variant="tertiary"
+						onClick={ closeConfirm }
+						disabled={ isPending }
+						__next40pxDefaultSize
+					>
+						{ __( 'Cancel' ) }
+					</Button>
+					<Button
+						variant="primary"
+						onClick={ () => {
+							events.onSuggestionInteract( suggestion );
+							moveDomain();
+						} }
+						isBusy={ isPending }
+						disabled={ isMutating }
+						__next40pxDefaultSize
+					>
+						{ __( 'Use this domain' ) }
+					</Button>
+				</HStack>
+			</VStack>
+		</Modal>
+	);
+};
+
+export const ConnectedDomainMoveNotice = ( { availability }: ConnectedDomainMoveNoticeProps ) => {
+	const [ isConfirmOpen, setIsConfirmOpen ] = useState( false );
+
+	const domain = availability.domain_name;
+	const site = availability.other_site_domain;
 
 	return (
 		<>
@@ -85,73 +174,11 @@ export const ConnectedDomainMoveNotice = ( { availability }: ConnectedDomainMove
 					}
 				) }
 			</DomainSearchNotice>
-			{ isConfirmOpen && (
-				<Modal
-					size="medium"
-					title={
-						/* translators: %s is the domain name */
-						sprintf( __( 'Move %s to your new site?' ), domain )
-					}
-					onRequestClose={ closeConfirm }
-					isDismissible={ ! isPending }
-					shouldCloseOnClickOutside={ ! isPending }
-					shouldCloseOnEsc={ ! isPending }
-				>
-					<VStack spacing={ 4 }>
-						<p>
-							{ createInterpolateElement(
-								sprintf(
-									/* translators: %(site)s is the other site's title, or its domain when it has no title, %(domain)s is the domain name */
-									__(
-										'After checkout, <strong>%(site)s</strong> will stay online, but visitors won’t reach it at <strong>%(domain)s</strong> anymore.'
-									),
-									{ site: otherSiteName, domain }
-								),
-								{ strong: <strong /> }
-							) }
-						</p>
-						{ availability.moves_email_subscriptions && (
-							<p>
-								{ sprintf(
-									/* translators: %s is the domain name */
-									__( 'Your email subscriptions for %s will move along with it.' ),
-									domain
-								) }
-							</p>
-						) }
-						{ availability.requires_plan && (
-							<p>{ __( 'Connected domains require a paid plan.' ) }</p>
-						) }
-						{ error && (
-							<Notice status="error" isDismissible={ false }>
-								{ error.message }
-							</Notice>
-						) }
-						<HStack justify="flex-end">
-							<Button
-								variant="tertiary"
-								onClick={ closeConfirm }
-								disabled={ isPending }
-								__next40pxDefaultSize
-							>
-								{ __( 'Cancel' ) }
-							</Button>
-							<Button
-								variant="primary"
-								onClick={ () => {
-									events.onSuggestionInteract( suggestion );
-									moveDomain();
-								} }
-								isBusy={ isPending }
-								disabled={ isMutating }
-								__next40pxDefaultSize
-							>
-								{ __( 'Use this domain' ) }
-							</Button>
-						</HStack>
-					</VStack>
-				</Modal>
-			) }
+			<ConnectedDomainMoveDialog
+				availability={ availability }
+				isOpen={ isConfirmOpen }
+				onClose={ () => setIsConfirmOpen( false ) }
+			/>
 		</>
 	);
 };

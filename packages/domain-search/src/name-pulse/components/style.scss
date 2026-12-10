@@ -495,7 +495,8 @@ html:has( .name-pulse-search-input ) {
 
 	&__message,
 	&__action {
-		.components-button.is-link {
+		.components-button.is-link,
+		.components-external-link {
 			color: inherit;
 			font-size: inherit;
 			line-height: inherit;
