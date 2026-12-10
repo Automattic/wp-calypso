@@ -79,7 +79,9 @@ export function isPreviewBuildTest(): boolean {
  * Whether the spec can build on a new preview site instead of a site the user already has.
  */
 export function isPreviewBuildEnabled(): boolean {
-	return config.isEnabled( PREVIEW_BUILD_FLAG ) || isPreviewBuildTest();
+	// Read the test arg first, so an explicit =1 or =0 is saved or cleared even where the flag is on.
+	const isTest = isPreviewBuildTest();
+	return isTest || config.isEnabled( PREVIEW_BUILD_FLAG );
 }
 
 type BuildWowAtomicState = {

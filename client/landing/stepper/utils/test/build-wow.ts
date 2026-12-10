@@ -12,6 +12,7 @@ import {
 	isBuildWowSiteEditorReady,
 	isPreviewBuildEnabled,
 	isPreviewBuildStarted,
+	isPreviewBuildTest,
 	requestBuildWowSite,
 	requestPreviewBuild,
 } from '../build-wow';
@@ -243,6 +244,44 @@ describe( 'build-wow utilities', () => {
 				'/setup/ai-site-builder-onboarding?preview_build_test=0'
 			);
 			expect( isPreviewBuildEnabled() ).toBe( false );
+		} );
+
+		const enablePreviewBuildFlag = () =>
+			vi
+				.mocked( config.isEnabled )
+				.mockImplementation( ( flag: string ) => flag === 'site-spec/preview-build' );
+
+		it( 'saves an explicit =1 where the flag is already on', () => {
+			enablePreviewBuildFlag();
+			window.history.replaceState(
+				null,
+				'',
+				'/setup/ai-site-builder-onboarding?preview_build_test=1'
+			);
+			expect( isPreviewBuildEnabled() ).toBe( true );
+
+			window.history.replaceState( null, '', '/setup/ai-site-builder-spec/site-spec' );
+			expect( isPreviewBuildTest() ).toBe( true );
+		} );
+
+		it( 'clears a saved test with an explicit =0 where the flag is already on', () => {
+			window.history.replaceState(
+				null,
+				'',
+				'/setup/ai-site-builder-onboarding?preview_build_test=1'
+			);
+			expect( isPreviewBuildEnabled() ).toBe( true );
+
+			enablePreviewBuildFlag();
+			window.history.replaceState(
+				null,
+				'',
+				'/setup/ai-site-builder-onboarding?preview_build_test=0'
+			);
+			expect( isPreviewBuildEnabled() ).toBe( true );
+
+			window.history.replaceState( null, '', '/setup/ai-site-builder-spec/site-spec' );
+			expect( isPreviewBuildTest() ).toBe( false );
 		} );
 	} );
 
