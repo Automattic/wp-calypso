@@ -7,7 +7,7 @@ import { CardElement, useElements } from '@stripe/react-stripe-js';
 import { useSelect } from '@wordpress/data';
 import { getQueryArg } from '@wordpress/url';
 import { TranslateResult, useTranslate } from 'i18n-calypso';
-import { useCallback, useMemo, useEffect } from 'react';
+import { useCallback, useMemo, useEffect, useRef, useState } from 'react';
 import CardHeading from 'calypso/components/card-heading';
 import AssignLicenseStepProgress from 'calypso/jetpack-cloud/sections/partner-portal/assign-license-step-progress';
 import CreditCardLoading from 'calypso/jetpack-cloud/sections/partner-portal/credit-card-fields/credit-card-loading';
@@ -107,6 +107,9 @@ function PaymentMethodAdd( { selectedSite }: { selectedSite?: SiteDetails | null
 
 	const { issueLicenses } = useIssueLicenses();
 
+	const [ hasAddedCard, setHasAddedCard ] = useState( false );
+	const hasResumedPurchase = useRef( false );
+
 	useReturnUrl( ! paymentMethodRequired );
 
 	const onGoToPaymentMethods = () => {
@@ -141,6 +144,8 @@ function PaymentMethodAdd( { selectedSite }: { selectedSite?: SiteDetails | null
 	);
 
 	const successCallback = useCallback( () => {
+		setHasAddedCard( true );
+
 		// returnQueryArg - will make sure the license issuing flow will be resumed
 		// when the user already has a license issued but not assigned, and will
 		// assign the license after adding a payment method.
@@ -160,43 +165,6 @@ function PaymentMethodAdd( { selectedSite }: { selectedSite?: SiteDetails | null
 		}
 	}, [ returnQueryArg, products, isSiteCreationFlow, reduxDispatch ] );
 
-	useEffect( () => {
-		if ( paymentMethodRequired ) {
-			return;
-		}
-
-		// If this is a site creation flow, we will need to resume on the creation of site.
-		if ( isSiteCreationFlow ) {
-			issueLicenses( [ { slug: product, quantity: 1 } ] );
-			page( '/dashboard?provisioning=true' );
-			return;
-		}
-
-		if ( ! products ) {
-			return;
-		}
-
-		dispatch(
-			recordTracksEvent( 'calypso_partner_portal_issue_multiple_licenses_submit', {
-				products,
-			} )
-		);
-
-		const itemsToIssue = parseQueryStringProducts( products );
-		issueAndAssignLicenses( itemsToIssue );
-		// Do not update the dependency array with products since
-		// it gets changed on every product change, which triggers this `useEffect` to run infinitely.
-		// eslint-disable-next-line react-hooks/exhaustive-deps
-	}, [ dispatch, issueAndAssignLicenses, paymentMethodRequired ] );
-
-	useEffect( () => {
-		if ( stripeLoadingError ) {
-			reduxDispatch( errorNotice( stripeLoadingError.message ) );
-		}
-	}, [ stripeLoadingError, reduxDispatch ] );
-
-	const elements = useElements();
-
 	const getPreviousPageLink = () => {
 		if ( isSiteCreationFlow ) {
 			return partnerPortalBasePath( '/create-site' );
@@ -214,6 +182,54 @@ function PaymentMethodAdd( { selectedSite }: { selectedSite?: SiteDetails | null
 		}
 		return partnerPortalBasePath( '/payment-methods/' );
 	};
+
+	useEffect( () => {
+		if ( paymentMethodRequired || hasResumedPurchase.current ) {
+			return;
+		}
+
+		if ( ! products && ! isSiteCreationFlow ) {
+			return;
+		}
+
+		// Without a card added here, let the partner confirm the purchase first.
+		if ( ! hasAddedCard ) {
+			if ( ! returnQueryArg ) {
+				hasResumedPurchase.current = true;
+				page.redirect( getPreviousPageLink() );
+			}
+			return;
+		}
+
+		hasResumedPurchase.current = true;
+
+		// If this is a site creation flow, we will need to resume on the creation of site.
+		if ( isSiteCreationFlow ) {
+			issueLicenses( [ { slug: product, quantity: 1 } ] );
+			page( '/dashboard?provisioning=true' );
+			return;
+		}
+
+		dispatch(
+			recordTracksEvent( 'calypso_partner_portal_issue_multiple_licenses_submit', {
+				products,
+			} )
+		);
+
+		const itemsToIssue = parseQueryStringProducts( products );
+		issueAndAssignLicenses( itemsToIssue );
+		// Do not update the dependency array with products since
+		// it gets changed on every product change, which triggers this `useEffect` to run infinitely.
+		// eslint-disable-next-line react-hooks/exhaustive-deps
+	}, [ dispatch, issueAndAssignLicenses, paymentMethodRequired, hasAddedCard ] );
+
+	useEffect( () => {
+		if ( stripeLoadingError ) {
+			reduxDispatch( errorNotice( stripeLoadingError.message ) );
+		}
+	}, [ stripeLoadingError, reduxDispatch ] );
+
+	const elements = useElements();
 
 	return (
 		<Layout className="payment-method-add" title={ translate( 'Payment Methods' ) }>
