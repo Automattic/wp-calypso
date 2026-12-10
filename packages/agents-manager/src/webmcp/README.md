@@ -68,8 +68,7 @@ Calypso and the Dashboard don't offer WebMCP tools yet, because they set neither
   `Failed to synchronize WebMCP tools` warning shows the first error of each sync.
 - **Server ability**: one the site doesn't list, or that isn't read-only, is hidden without a warning.
   If the list can't be fetched, a warning says so, and the next sync tries again.
-- **Not synced yet**: tools sync when WordPress's abilities registry, Agents Manager's bundled
-  `@wordpress/abilities` registry or the loaded providers change.
+- **Not synced yet**: tools sync when an abilities registry or the loaded providers change.
 
 ## How a call works
 

@@ -22,9 +22,9 @@ function getWordPressAbilities(): WordPressAbilities | undefined {
 }
 
 /**
- * Adds the bundled and WordPress abilities registries as a source, so a plugin that isn't a
- * provider can still expose a flagged ability. The provider wins a name clash: `withoutChatToolCalls()`
- * marks only its calls. Between the registries, the bundled one wins.
+ * Adds the abilities registries as a source, so a plugin that isn't a provider can still expose a
+ * flagged ability. The provider wins a name clash, because `withoutChatToolCalls()` marks only its
+ * calls, and the bundled registry wins over WordPress's.
  */
 export function withRegistryAbilities( toolProvider: ToolProvider ): ToolProvider {
 	let didWarnAboutWordPressAbilities = false;
