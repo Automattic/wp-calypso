@@ -177,6 +177,7 @@ function SurveyContent( {
 					cancellationInProgress={ cancellationInProgress }
 					cancellationReason={ questionOneText }
 					closeDialog={ closeDialog }
+					flowType={ flowType }
 					intent={ intent ?? undefined }
 					onClickFreeMonthOffer={ freeMonthOfferClick }
 					onDeclineUpsell={ isLastStep ? onSubmit : clickNext }

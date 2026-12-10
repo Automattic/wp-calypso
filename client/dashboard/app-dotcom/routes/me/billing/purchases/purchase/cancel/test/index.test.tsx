@@ -141,7 +141,7 @@ async function pickFoundBetterValue( user: ReturnType< typeof userEvent.setup > 
 	await user.click( screen.getByRole( 'button', { name: 'Continue removal' } ) );
 }
 
-const optionsListName = 'Before canceling, you can consider these options:';
+const optionsListName = 'Before you remove your plan, here are a few ways to keep building:';
 
 describe( '<CancelPurchase />', () => {
 	beforeEach( () => {

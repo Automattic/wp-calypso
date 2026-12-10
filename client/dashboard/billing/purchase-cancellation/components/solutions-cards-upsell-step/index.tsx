@@ -1,5 +1,5 @@
 import { PersonalPlans, SubscriptionBillPeriod } from '@automattic/api-core';
-import { englishLocales, localizeUrl } from '@automattic/i18n-utils';
+import { englishLocales, localizeUrl, useHasEnTranslation } from '@automattic/i18n-utils';
 // eslint-disable-next-line no-restricted-imports -- Zendesk eligibility gate for speak-with-support intervention
 import { useCanConnectToZendeskMessaging } from '@automattic/zendesk-client';
 import {
@@ -35,6 +35,7 @@ import { ButtonStack } from '../../../../components/button-stack';
 import DashboardSummaryButton from '../../../../components/summary-button';
 import { SummaryButtonList } from '../../../../components/summary-button-list';
 import { dashboardLink, wpcomLink } from '../../../../utils/link';
+import { CANCEL_FLOW_TYPE, type CancelFlowType } from '../../../../utils/purchase';
 import { getPurchaseSettingsUrl, getPurchasesListUrl } from '../../../../utils/site-url';
 import { getCancelFlowPlanChangeUrl } from '../../utils/get-cancel-flow-plan-change-url';
 import {
@@ -211,6 +212,37 @@ function getCardTitle( cardId: string ): string {
 	}
 }
 
+function getCardsListTitle(
+	intent: string | undefined,
+	flowType: CancelFlowType | undefined,
+	isSingleCard: boolean,
+	hasEnTranslation: ( single: string ) => boolean
+): string {
+	// Intent wins over flowType, as in getDisplayVariant().
+	const isRemoval = intent === 'remove' || ( ! intent && flowType === CANCEL_FLOW_TYPE.REMOVE );
+	const isCancelled = intent === 'cancel' || intent === 'auto-renew';
+
+	if ( isSingleCard ) {
+		if ( isRemoval && hasEnTranslation( 'Before you remove your plan, here’s an idea:' ) ) {
+			return __( 'Before you remove your plan, here’s an idea:' );
+		}
+		if ( isCancelled && hasEnTranslation( 'Not ready to let your plan go? Here’s an idea:' ) ) {
+			return __( 'Not ready to let your plan go? Here’s an idea:' );
+		}
+		return __( "Before you cancel, here's an idea:" );
+	}
+	if (
+		isRemoval &&
+		hasEnTranslation( 'Before you remove your plan, here are a few ways to keep building:' )
+	) {
+		return __( 'Before you remove your plan, here are a few ways to keep building:' );
+	}
+	if ( isCancelled && hasEnTranslation( 'Not ready to let your plan go? A few options:' ) ) {
+		return __( 'Not ready to let your plan go? A few options:' );
+	}
+	return __( 'Before canceling, you can consider these options:' );
+}
+
 function getCardDescription( cardId: string, planName: string ): string {
 	switch ( cardId ) {
 		case 'change-plan':
@@ -255,6 +287,7 @@ type SolutionsCardsUpsellStepProps = {
 	cancellationReason?: string;
 	cancellationInProgress?: boolean;
 	closeDialog?: () => void;
+	flowType?: CancelFlowType;
 	intent?: string;
 	onClickFreeMonthOffer?: () => void;
 	onDeclineUpsell?: () => void;
@@ -269,6 +302,7 @@ export default function SolutionsCardsUpsellStep( {
 	cancellationReason = '',
 	cancellationInProgress,
 	closeDialog,
+	flowType,
 	intent,
 	onClickFreeMonthOffer,
 	onDeclineUpsell,
@@ -288,6 +322,7 @@ export default function SolutionsCardsUpsellStep( {
 	const { setNewMessagingChat, setOpenOdieWithContext } = useHelpCenter();
 	const { data: canConnectToZendeskMessaging } = useCanConnectToZendeskMessaging();
 	const localeSlug = useLocaleSlug();
+	const hasEnTranslation = useHasEnTranslation();
 
 	const showSwitchToMonthly = isAnnualOrLongerPlan( purchase );
 
@@ -439,11 +474,12 @@ export default function SolutionsCardsUpsellStep( {
 	return (
 		<VStack spacing={ 6 }>
 			<SummaryButtonList
-				title={
-					filteredSolutions.length === 1
-						? __( "Before you cancel, here's an idea:" )
-						: __( 'Before canceling, you can consider these options:' )
-				}
+				title={ getCardsListTitle(
+					intent,
+					flowType,
+					filteredSolutions.length === 1,
+					hasEnTranslation
+				) }
 				density="medium-low"
 				actions={ cancellationInProgress ? <Spinner /> : undefined }
 			>
