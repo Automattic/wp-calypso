@@ -105,7 +105,7 @@ export function StaticSiteImportNotice( {
 				variant="warning"
 				title={ __( 'We can’t import this site' ) }
 				actions={
-					<NoticeActionButton variant="minimal" onClick={ () => setShowHelpCenter( true ) }>
+					<NoticeActionButton variant="solid" onClick={ () => setShowHelpCenter( true ) }>
 						{ __( 'Get help' ) }
 					</NoticeActionButton>
 				}
