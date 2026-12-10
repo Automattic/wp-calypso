@@ -87,12 +87,6 @@ const ACTION_HANDLERS = {
 			window.open( href, '_blank', 'noopener' );
 		},
 	],
-	// Note: the host widescreen resize is driven from the detail pane's
-	// `.is-open` class via a MutationObserver in NotesWrapper, not from the
-	// panel's SELECT_NOTE → SET_LAYOUT chain. The app dispatches SELECT_NOTE on
-	// open but never on close (it closes via React state), so SET_LAYOUT only
-	// ever fires 'widescreen' and never 'narrow' — observing the class lets us
-	// resize the iframe both ways and stays in sync with the side-by-side CSS.
 	VIEW_SETTINGS: [ () => window.open( 'https://wordpress.com/me/notifications' ) ],
 	CLOSE_SHORTCUTS_POPOVER: [ () => sendMessage( { action: 'closeShortcutsPopover' } ) ],
 	TOGGLE_SHORTCUTS_POPOVER: [ () => sendMessage( { action: 'toggleShortcutsPopover' } ) ],
@@ -109,6 +103,8 @@ const ACTION_HANDLERS = {
 		},
 	],
 };
+
+const reportDetailOpen = ( open ) => sendMessage( { action: 'detailVisibility', open } );
 
 const NotesWrapper = ( { wpcom, featuresPromise } ) => {
 	useEnableWpCompatOverlaySlot();
@@ -232,6 +228,7 @@ const NotesWrapper = ( { wpcom, featuresPromise } ) => {
 	return (
 		<NotificationApp
 			actionHandlers={ ACTION_HANDLERS }
+			onDetailOpenChange={ reportDetailOpen }
 			locale={ locale }
 			wpcom={ wpcom }
 			isDismissible={ isMobileViewport }
