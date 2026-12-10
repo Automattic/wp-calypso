@@ -97,6 +97,9 @@ import { shouldUseMagicCode } from './utils/should-use-magic-code';
 
 import './login-form.scss';
 
+// Logins offered on the focused account link screen as another way to prove ownership.
+const SOCIAL_LINK_CONFIRM_SERVICES = [ 'google', 'apple', 'github' ];
+
 export class LoginForm extends Component {
 	static propTypes = {
 		accountType: PropTypes.string,
@@ -418,9 +421,65 @@ export class LoginForm extends Component {
 				onPasswordSubmit={ this.onSubmitSocialLinkPassword }
 				onCodeVerified={ this.handleSocialLinkCodeVerified }
 				onUseDifferentAccount={ this.cancelFocusedSocialLinking }
+				socialButtons={ this.renderSocialLinkSocialButtons() }
 			/>
 		);
 	}
+
+	/**
+	 * The other social logins that can prove ownership of the account, for accounts that can't get
+	 * a code or have no password. Never the service being linked, and only those the page allows.
+	 */
+	renderSocialLinkSocialButtons() {
+		const { allowedSocialServices, socialAccountLinkService } = this.props;
+
+		if ( ! config.isEnabled( 'signup/social' ) ) {
+			return null;
+		}
+
+		const services = SOCIAL_LINK_CONFIRM_SERVICES.filter(
+			( service ) =>
+				service !== socialAccountLinkService &&
+				( ! allowedSocialServices || allowedSocialServices.includes( service ) )
+		);
+
+		if ( ! services.length ) {
+			return null;
+		}
+
+		return (
+			<SocialLoginForm
+				handleLogin={ this.handleSocialLogin }
+				handleSocialError={ this.handleSocialError }
+				trackLoginAndRememberRedirect={ this.trackSocialLinkLoginAndRememberRedirect }
+				resetLastUsedAuthenticationMethod={ this.resetLastUsedAuthenticationMethod }
+				socialServiceResponse={ this.props.socialServiceResponse }
+				isSocialFirst
+				allowedSocialServices={ services }
+				isJetpack={ this.props.isJetpack }
+				oauth2Client={ this.props.oauth2Client }
+				isWoo={ this.props.isWoo }
+				currentRoute={ this.props.currentRoute }
+				from={ this.props.currentQuery?.from }
+			/>
+		);
+	}
+
+	/**
+	 * Keeps the connector as the place to return to after the other social login, including the
+	 * ones that leave the page (Apple, GitHub) and come back through their own callback.
+	 */
+	trackSocialLinkLoginAndRememberRedirect = ( event, isLastUsedAuthenticationMethod = false ) => {
+		this.trackLoginAndRememberRedirect( event, isLastUsedAuthenticationMethod );
+
+		const returnTo = getClaudeConnectorFallbackRedirect(
+			this.props.redirectTo,
+			this.props.socialAccountLinkService
+		);
+		if ( returnTo && typeof window !== 'undefined' ) {
+			window.sessionStorage?.setItem( 'login_redirect_to', returnTo );
+		}
+	};
 
 	isFullView() {
 		const { accountType, hasAccountTypeLoaded, socialAccountIsLinking } = this.props;
@@ -897,6 +956,15 @@ export class LoginForm extends Component {
 
 			if ( ! redirectTo ) {
 				redirectTo = window.sessionStorage?.getItem( 'login_redirect_to' ) || connectorRedirectTo;
+			}
+
+			// Another social login proving ownership for a pending focused link returns to its
+			// connector, through the connect step.
+			if ( ! redirectTo && this.isFocusedSocialLinking() ) {
+				redirectTo = getClaudeConnectorFallbackRedirect(
+					null,
+					this.props.socialAccountLinkService
+				);
 			}
 
 			window.sessionStorage?.removeItem( 'login_redirect_to' );

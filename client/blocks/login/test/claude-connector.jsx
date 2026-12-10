@@ -1003,7 +1003,15 @@ describe( 'Focused Claude account link', () => {
 		const email = screen.getByLabelText( 'Email address' );
 		expect( email ).toHaveValue( LINK_EMAIL );
 		expect( email ).toHaveAttribute( 'readonly' );
-		expect( screen.queryByRole( 'button', { name: /Continue with/ } ) ).not.toBeInTheDocument();
+		// Other logins can prove ownership too, but never Claude itself. (Apple sits behind its
+		// own flag, which the test config leaves off.)
+		expect( screen.getByText( 'Or confirm with' ) ).toBeVisible();
+		expect(
+			Array.from( document.querySelectorAll( 'button[data-social-service]' ) ).map(
+				( button ) => button.dataset.socialService
+			)
+		).toEqual( [ 'google', 'github' ] );
+		expect( screen.queryByRole( 'link', { name: /login link/ } ) ).not.toBeInTheDocument();
 		expect( screen.queryByText( /By continuing with any of the options/ ) ).not.toBeInTheDocument();
 		expect( screen.queryByText( /already a WordPress\.com account for/ ) ).not.toBeInTheDocument();
 	} );

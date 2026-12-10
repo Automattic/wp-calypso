@@ -254,6 +254,22 @@ form {
 	}
 }
 
+.login__social-link-confirm-social {
+	margin-block-start: var( --wpds-dimension-gap-lg, 16px );
+
+	.card.auth-form__social {
+		box-shadow: none;
+		margin: 0;
+		padding: 0;
+	}
+}
+
+.login__social-link-confirm-social-label {
+	color: var( --color-text-subtle, #646970 );
+	margin-block-end: 8px;
+	text-align: center;
+}
+
 .login__social-link-confirm-links {
 	align-items: center;
 	display: flex;

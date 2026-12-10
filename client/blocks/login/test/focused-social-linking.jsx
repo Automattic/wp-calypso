@@ -9,14 +9,17 @@ import { applyMiddleware, createStore } from 'redux';
 import { thunk } from 'redux-thunk';
 import { vi } from 'vitest';
 import Login from 'calypso/blocks/login';
+import SocialConnectPrompt from 'calypso/blocks/login/social-connect-prompt';
 import { CLAUDE_CONNECTOR_REDIRECT_KEY } from 'calypso/blocks/login/utils/claude-connector';
 import {
 	LOGIN_AUTH_ACCOUNT_TYPE_REQUEST_SUCCESS,
 	LOGIN_EMAIL_SEND,
+	MAGIC_LOGIN_REQUEST_LOGIN_EMAIL_ERROR,
 	MAGIC_LOGIN_REQUEST_LOGIN_EMAIL_FETCH,
 	MAGIC_LOGIN_REQUEST_LOGIN_EMAIL_SUCCESS,
 } from 'calypso/state/action-types';
 import loginReducer from 'calypso/state/login/reducer';
+import { getRedirectToSanitized } from 'calypso/state/login/selectors';
 import noticesReducer from 'calypso/state/notices/reducer';
 import initialReducer from 'calypso/state/reducer';
 import routeReducer from 'calypso/state/route/reducer';
@@ -39,6 +42,31 @@ vi.mock( 'calypso/blocks/login/utils/get-blackbox-session-id', () => ( {
 } ) );
 
 vi.mock( 'calypso/blocks/login/blackbox-challenge' );
+
+vi.mock( 'wpcom-proxy-request', () => ( { reloadProxy: vi.fn() } ) );
+
+const mockWpcomPost = vi.hoisted( () => vi.fn() );
+vi.mock( 'calypso/lib/wp', () => ( {
+	default: { req: { post: ( ...args ) => mockWpcomPost( ...args ) } },
+} ) );
+
+// Google signs in through a popup, so its answer reaches the page without a page load. This
+// stand-in answers as the popup does once Google approves.
+vi.mock( 'calypso/components/social-buttons', async ( importOriginal ) => ( {
+	...( await importOriginal() ),
+	GoogleSocialButton: ( { responseHandler, onClick } ) => (
+		<button
+			type="button"
+			data-social-service="google"
+			onClick={ ( event ) => {
+				onClick?.( event );
+				responseHandler( { service: 'google', access_token: 'GOOGLE-TOKEN' } );
+			} }
+		>
+			Continue with Google
+		</button>
+	),
+} ) );
 
 const CONNECTOR_REDIRECT =
 	'https://public-api.wordpress.com/oauth2-1/authorize?client_id=99&idp_hint=claude&response_type=code&state=oauth-state';
@@ -195,6 +223,121 @@ describe( 'Login block with a focused Claude account link', () => {
 			expect( page ).not.toHaveBeenCalledWith( '/log-in/social-connect' );
 			expect( page.mock.calls.flat().join( ' ' ) ).not.toContain( 'jetpack' );
 			expect( store.getState().login.socialAccountLink.isLinking ).toBe( true );
+		} );
+	} );
+
+	describe( 'for an account that cannot get a code', () => {
+		const originalFetch = window.fetch;
+
+		beforeEach( () => {
+			mockWpcomPost.mockReset();
+		} );
+
+		afterEach( () => {
+			window.fetch = originalFetch;
+		} );
+
+		function refuseCode( store ) {
+			act( () => {
+				store.dispatch( { type: MAGIC_LOGIN_REQUEST_LOGIN_EMAIL_FETCH } );
+			} );
+			act( () => {
+				store.dispatch( {
+					type: MAGIC_LOGIN_REQUEST_LOGIN_EMAIL_ERROR,
+					error: {
+						code: 'unauthorized',
+						message: 'You’re not allowed to request a login link for this account.',
+					},
+				} );
+			} );
+		}
+
+		// Catches the raw server refusal leaving a passwordless account with no way forward.
+		test( 'points a passwordless account at the service it signed up with', async () => {
+			const { store } = createLinkingStore( { accountType: 'passwordless' } );
+
+			renderWithProvider( <Login footer={ <p>Footer links</p> } />, { store } );
+			await userEvent.click( screen.getByRole( 'button', { name: 'Email me a code' } ) );
+			refuseCode( store );
+
+			expect(
+				screen.getByText(
+					'This account can’t receive login codes. Log in with the service you used to create it.'
+				)
+			).toBeVisible();
+			expect( screen.queryByText( /not allowed to request a login link/ ) ).not.toBeInTheDocument();
+			expect( screen.getByRole( 'button', { name: 'Email me a code' } ) ).toBeDisabled();
+			expect( screen.getByRole( 'button', { name: 'Continue with Google' } ) ).toBeVisible();
+			expect(
+				screen.queryByRole( 'button', { name: 'Use your password instead' } )
+			).not.toBeInTheDocument();
+			expect( page ).not.toHaveBeenCalled();
+		} );
+
+		// Catches the refusal hiding the password option from an account that has one.
+		test( 'keeps the password option for an account that has a password', async () => {
+			const { store } = createLinkingStore();
+
+			renderWithProvider( <Login footer={ <p>Footer links</p> } />, { store } );
+			await userEvent.click( screen.getByRole( 'button', { name: 'Email me a code' } ) );
+			refuseCode( store );
+
+			expect( screen.getByText( /Use your password, or log in with the service/ ) ).toBeVisible();
+			expect( screen.getByRole( 'button', { name: 'Use your password instead' } ) ).toBeVisible();
+		} );
+
+		// Catches a Google login logging the user in but dropping the pending Claude link, or
+		// returning somewhere other than the Claude connector.
+		test( 'connects Claude after the account owner logs in with Google', async () => {
+			window.fetch = vi.fn( async ( url ) =>
+				url.includes( 'action=social-login-endpoint' )
+					? {
+							ok: true,
+							json: async () => ( { success: true, data: { redirect_to: CONNECTOR_REDIRECT } } ),
+						}
+					: { ok: false, status: 500, text: async () => '{}' }
+			);
+			mockWpcomPost.mockImplementation( async ( path ) =>
+				path === '/me/social-login/connect' ? { redirect_to: CONNECTOR_REDIRECT } : {}
+			);
+			const { store } = createLinkingStore( { accountType: 'passwordless' } );
+
+			const { unmount } = renderWithProvider( <Login footer={ <p>Footer links</p> } />, {
+				store,
+			} );
+			await userEvent.click( screen.getByRole( 'button', { name: 'Continue with Google' } ) );
+
+			await waitFor( () => expect( page ).toHaveBeenCalledWith( '/log-in/social-connect' ) );
+			const socialLogins = window.fetch.mock.calls.filter( ( [ url ] ) =>
+				url.includes( 'action=social-login-endpoint' )
+			);
+			expect( socialLogins ).toHaveLength( 1 );
+			const body = new URLSearchParams( socialLogins[ 0 ][ 1 ].body );
+			expect( body.get( 'service' ) ).toBe( 'google' );
+			expect( body.get( 'redirect_to' ) ).toBe( CONNECTOR_REDIRECT );
+			expect( store.getState().login.socialAccountLink ).toEqual(
+				expect.objectContaining( {
+					isLinking: true,
+					authInfo: { service: 'claude', access_token: 'GRANT' },
+				} )
+			);
+
+			unmount();
+
+			// The connect step the login block opens links Claude, then returns to the connector.
+			const onConnectSuccess = vi.fn();
+			renderWithProvider( <SocialConnectPrompt onSuccess={ onConnectSuccess } />, { store } );
+
+			await waitFor( () => expect( onConnectSuccess ).toHaveBeenCalledTimes( 1 ) );
+			expect( mockWpcomPost ).toHaveBeenCalledWith(
+				'/me/social-login/connect',
+				expect.objectContaining( {
+					service: 'claude',
+					access_token: 'GRANT',
+					redirect_to: CONNECTOR_REDIRECT,
+				} )
+			);
+			expect( getRedirectToSanitized( store.getState() ) ).toBe( CONNECTOR_REDIRECT );
 		} );
 	} );
 

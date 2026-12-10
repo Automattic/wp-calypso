@@ -34,6 +34,7 @@ export const SocialLinkConfirm = ( {
 	onPasswordSubmit,
 	onCodeVerified,
 	onUseDifferentAccount,
+	socialButtons,
 	isSendingCode,
 	publicToken,
 	sendCodeError,
@@ -110,6 +111,24 @@ export const SocialLinkConfirm = ( {
 
 	const serviceName = capitalize( service );
 
+	// The server won't email a code (or link) to some accounts, e.g. ones that turned login links
+	// off. They can still prove ownership with their password or the service they signed up with.
+	const cannotReceiveCode = sendCodeError?.code === 'unauthorized';
+
+	const getSendCodeErrorText = () => {
+		if ( cannotReceiveCode ) {
+			return canUsePassword
+				? translate(
+						'This account can’t receive login codes. Use your password, or log in with the service you used to create it.'
+					)
+				: translate(
+						'This account can’t receive login codes. Log in with the service you used to create it.'
+					);
+		}
+
+		return sendCodeError.message || translate( 'We couldn’t send the code. Please try again.' );
+	};
+
 	return (
 		<form className="login__social-link-confirm is-social-first" onSubmit={ onSubmit } noValidate>
 			<Card className="login__form">
@@ -147,12 +166,7 @@ export const SocialLinkConfirm = ( {
 					) }
 
 					{ ! isPasswordMode && sendCodeError && (
-						<FormInputValidation
-							isError
-							text={
-								sendCodeError.message || translate( 'We couldn’t send the code. Please try again.' )
-							}
-						/>
+						<FormInputValidation isError text={ getSendCodeErrorText() } />
 					) }
 				</div>
 
@@ -173,7 +187,7 @@ export const SocialLinkConfirm = ( {
 						<Button
 							variant="primary"
 							type="submit"
-							disabled={ isSendingCode }
+							disabled={ isSendingCode || cannotReceiveCode }
 							isBusy={ isSendingCode }
 							__next40pxDefaultSize
 						>
@@ -181,6 +195,15 @@ export const SocialLinkConfirm = ( {
 						</Button>
 					) }
 				</div>
+
+				{ socialButtons && (
+					<div className="login__social-link-confirm-social">
+						<p className="login__social-link-confirm-social-label">
+							{ translate( 'Or confirm with' ) }
+						</p>
+						{ socialButtons }
+					</div>
+				) }
 
 				<div className="login__social-link-confirm-links">
 					{ isPasswordMode && (
@@ -216,6 +239,8 @@ SocialLinkConfirm.propTypes = {
 	onPasswordSubmit: PropTypes.func.isRequired,
 	onCodeVerified: PropTypes.func.isRequired,
 	onUseDifferentAccount: PropTypes.func.isRequired,
+	// Other social logins that can prove ownership instead, rendered under "Or confirm with".
+	socialButtons: PropTypes.node,
 };
 
 export default connect(
