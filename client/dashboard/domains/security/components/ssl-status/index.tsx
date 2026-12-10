@@ -1,7 +1,7 @@
 import { DomainSubtype, DomainTransferStatus, type Domain } from '@automattic/api-core';
 import { Badge } from '@wordpress/ui';
-import { useSslStatusLabels } from '../../../security/hooks/use-ssl-status-labels';
-import { isCompletedTransferNotPointingToWpcom } from '../point-to-wpcom-notice';
+import { isCompletedTransferNotPointingToWpcom } from '../../../transfer/components/point-to-wpcom-notice';
+import { useSslStatusLabels } from '../../hooks/use-ssl-status-labels';
 
 export default function DomainOverviewSslStatus( { domain }: { domain: Domain } ) {
 	const sslStatusLabels = useSslStatusLabels();

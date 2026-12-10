@@ -32,7 +32,7 @@ import RouterLink from '../../../../../components/router-link';
 import DomainRegistrarBanner from '../../../../../domains/connection-setup/components/domain-registrar-banner';
 import LegacyDomainTransferSetup from '../../../../../domains/connection-setup/components/legacy-domain-transfer-setup';
 import SetupStep from '../../../../../domains/connection-setup/components/setup-step';
-import { shouldShowRemoveAction } from '../../../../../domains/utils/domain-actions';
+import { shouldShowRemoveAction } from '../../../../../domains/overview/utils/domain-actions';
 
 export default function DomainTransferSetupScreen() {
 	const { domainName } = domainTransferSetupRoute.useParams();

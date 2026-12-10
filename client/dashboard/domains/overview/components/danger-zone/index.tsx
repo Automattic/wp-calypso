@@ -17,6 +17,7 @@ import { ActionList } from '../../../../components/action-list';
 import InlineSupportLink from '../../../../components/inline-support-link';
 import RouterLinkButton from '../../../../components/router-link-button';
 import { SectionHeader } from '../../../../components/section-header';
+import { useTrackOverviewItem } from '../../hooks/use-track-overview-item';
 import {
 	shouldShowTransferAction,
 	shouldShowDisconnectAction,
@@ -25,9 +26,8 @@ import {
 	getDeleteTitle,
 	getDeleteLabel,
 	getDeleteDescription,
-} from '../../../utils/domain-actions';
-import { useTrackOverviewItem } from '../../hooks/use-track-overview-item';
-import { OverviewSectionHeader } from '../overview-section-header';
+} from '../../utils/domain-actions';
+import { DomainOverviewSectionHeader } from '../overview-section-header';
 import type { SnackbarBackTo } from '../../../../app/snackbar-back-button';
 
 import './style.scss';
@@ -36,7 +36,7 @@ function ActionTitle( { children }: { children: string } ) {
 	return <span className="domain-overview-action-title">{ children }</span>;
 }
 
-export default function Actions( { isDisabled }: { isDisabled?: boolean } ) {
+export default function DangerZone( { isDisabled }: { isDisabled?: boolean } ) {
 	const { domainName } = domainRoute.useParams();
 	const { back_to: domainBackTo } = useSearch( { strict: false } ) as {
 		back_to?: SnackbarBackTo;
@@ -86,7 +86,7 @@ export default function Actions( { isDisabled }: { isDisabled?: boolean } ) {
 
 	return (
 		<VStack spacing={ 4 }>
-			<OverviewSectionHeader title={ __( 'Danger zone' ) } />
+			<DomainOverviewSectionHeader title={ __( 'Danger zone' ) } />
 			<ActionList>
 				{ availableActions.transfer && (
 					<ActionList.ActionItem

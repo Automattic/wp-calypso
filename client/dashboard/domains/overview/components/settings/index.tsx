@@ -16,16 +16,16 @@ import { SummaryButtonList } from '../../../../components/summary-button-list';
 import { redirectToDashboardLink, wpcomLink } from '../../../../utils/link';
 import DomainConnectionSetupSummary from '../../../connection-setup/components/domain-connection-setup-summary';
 import DomainDiagnosticsSettingsSummary from '../../../diagnostics/components/domain-diagnostics-summary';
-import DnsSettingsSummary from '../../../dns/components/dns-summary';
+import DnsSettingsSummary from '../../../dns/components/domain-dns-summary';
 import DomainForwardingSettingsSummary from '../../../forwarding/components/domain-forwarding-summary';
 import DomainGlueRecordsSettingsSummary from '../../../glue-records/components/domain-glue-records-summary';
-import NameServersSettingsSummary from '../../../name-servers/components/name-servers-summary';
+import NameServersSettingsSummary from '../../../name-servers/components/domain-name-servers-summary';
 import DomainSecuritySettingsSummary from '../../../security/components/domain-security-summary';
-import { shouldShowTransferInAction } from '../../../utils/domain-actions';
 import { useTrackOverviewItem } from '../../hooks/use-track-overview-item';
+import { shouldShowTransferInAction } from '../../utils/domain-actions';
 import DomainEmailsSettingsSummary from '../domain-emails-summary';
 import DomainSiteSettingsSummary from '../domain-site-summary';
-import { OverviewSectionHeader } from '../overview-section-header';
+import { DomainOverviewSectionHeader } from '../overview-section-header';
 
 function getStorageKey( domainName: string ) {
 	return `dashboard-domain-overview-show-advanced:${ domainName }`;
@@ -203,7 +203,7 @@ export default function DomainOverviewSettings( {
 
 	return (
 		<VStack spacing={ 3 }>
-			<OverviewSectionHeader
+			<DomainOverviewSectionHeader
 				title={ __( 'Settings' ) }
 				actions={
 					advancedButtonListItems.length > 0 && (

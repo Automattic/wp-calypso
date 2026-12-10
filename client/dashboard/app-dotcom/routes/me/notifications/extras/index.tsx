@@ -6,9 +6,9 @@ import { isEnabled } from '@automattic/calypso-config';
 import { useMutation, useSuspenseQuery } from '@tanstack/react-query';
 import { __experimentalVStack as VStack } from '@wordpress/components';
 import { __, sprintf } from '@wordpress/i18n';
-import { AchievementsCard } from '../../../../../account/notification-extras/components/achievements-card';
-import { ExtrasToggleCard } from '../../../../../account/notification-extras/components/extras-toggle-card';
-import { OnThisDayCard } from '../../../../../account/notification-extras/components/on-this-day-card';
+import { AchievementsCard } from '../../../../../account/extra-notifications/components/achievements-card';
+import { ExtrasToggleCard } from '../../../../../account/extra-notifications/components/extras-toggle-card';
+import { OnThisDayCard } from '../../../../../account/extra-notifications/components/on-this-day-card';
 import {
 	WPCOM_OPTION_KEYS,
 	WPCOM_TITLES,
@@ -17,7 +17,7 @@ import {
 	JETPACK_TITLES,
 	JETPACK_DESCRIPTIONS,
 	getSettingsTitle,
-} from '../../../../../account/notification-extras/utils/extras-config';
+} from '../../../../../account/extra-notifications/utils/extras-config';
 import { EmailTrackingCard } from '../../../../../account/privacy/components/email-tracking-card';
 import { useAnalytics } from '../../../../../app/analytics';
 import Breadcrumbs from '../../../../../app/breadcrumbs';

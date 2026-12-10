@@ -48,8 +48,6 @@ A helper subcomponent that needs styles imports its own stylesheet, named after 
 
 A component's `index.tsx` can also export the subcomponents meant to be used inside it, such as a menu's items, each by name rather than with `export *`.
 
-A concept that's only one component goes in the area's `components/` until it grows.
-
 Put code at the narrowest scope that uses it, in the area that owns its data rather than the one that shows it.
 
 ## Import order

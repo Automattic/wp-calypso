@@ -6,7 +6,7 @@ import {
 	Purchase,
 } from '@automattic/api-core';
 import { __ } from '@wordpress/i18n';
-import { isExpiredOrRemoved, isIncludedWithPlan } from '../../utils/purchase';
+import { isExpiredOrRemoved, isIncludedWithPlan } from '../../../utils/purchase';
 
 export const transferableTypes: DomainSubtype[] = [
 	DomainSubtype.DEFAULT_ADDRESS,

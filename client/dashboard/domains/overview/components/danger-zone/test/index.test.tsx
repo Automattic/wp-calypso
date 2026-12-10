@@ -7,7 +7,7 @@ import { QueryClient } from '@tanstack/react-query';
 import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { vi } from 'vitest';
-import Actions from '..';
+import DangerZone from '..';
 import { render } from '../../../../../test-utils';
 
 vi.mock( '../../../../../app/router/domains', async () => ( {
@@ -40,7 +40,7 @@ function renderActions(
 	} as Purchase );
 	return render(
 		<>
-			<Actions />
+			<DangerZone />
 			<p>Rendered</p>
 		</>,
 		{ queryClient }
