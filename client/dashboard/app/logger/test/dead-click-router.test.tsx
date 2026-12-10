@@ -13,7 +13,7 @@ import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { vi } from 'vitest';
 import { logToLogstash } from 'calypso/lib/logstash';
-import { SidebarMenuItem } from '../../../components/sidebar';
+import { SidebarMenuItem } from '../../../components/sidebar-menu';
 import { AnalyticsProvider, type AnalyticsClient } from '../../analytics';
 import { DEAD_CLICK_TIMEOUT_MS, initDeadClickMonitor } from '../dead-click';
 
