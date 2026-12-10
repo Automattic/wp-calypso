@@ -4,8 +4,9 @@ import {
 	unregisterAbility,
 	unregisterAbilityCategory,
 } from '@wordpress/abilities';
-import { vi } from 'vitest';
-import { withRegistryAbilities } from '../registry-ability-provider';
+import { createReduxStore, dispatch, register } from '@wordpress/data';
+import { onTestFinished, vi } from 'vitest';
+import { subscribeToRegistryAbilities, withRegistryAbilities } from '../registry-ability-provider';
 import type { ToolProvider } from '../../extension-types';
 import type { Ability } from '@wordpress/abilities';
 
@@ -58,5 +59,96 @@ describe( 'withRegistryAbilities', () => {
 			'from registry'
 		);
 		expect( registryCallback ).toHaveBeenCalledTimes( 1 );
+	} );
+
+	describe( "with WordPress's own abilities registry", () => {
+		const createChangingStore = ( name: string ) =>
+			createReduxStore( name, {
+				reducer: ( state: number = 0, action: { type: string } ) =>
+					action.type === 'CHANGE' ? state + 1 : state,
+				actions: { change: () => ( { type: 'CHANGE' } ) },
+				selectors: { getChanges: ( state: number ) => state },
+			} );
+		const wordPressStore = createChangingStore( 'webmcp-test/wordpress-abilities' );
+		const otherStore = createChangingStore( 'webmcp-test/other' );
+		const wordPressAbilities = {
+			getAbilities: vi
+				.fn()
+				.mockResolvedValue( [
+					createAbility( 'test/registry-only' ),
+					createAbility( 'test/wordpress-only' ),
+				] ),
+			executeAbility: vi.fn().mockResolvedValue( 'from WordPress' ),
+			store: wordPressStore,
+		};
+
+		beforeAll( () => {
+			register( wordPressStore );
+			register( otherStore );
+		} );
+
+		beforeEach( () => {
+			vi.stubGlobal( 'wp', { abilities: wordPressAbilities } );
+		} );
+
+		afterEach( () => {
+			vi.unstubAllGlobals();
+		} );
+
+		it( 'adds its abilities, keeping the bundled one on a name clash', async () => {
+			const abilities = await withRegistryAbilities( toolProvider ).getAbilities();
+
+			expect( abilities.map( ( ability ) => ability.name ) ).toEqual( [
+				'test/shared',
+				'test/registry-only',
+				'test/wordpress-only',
+			] );
+			expect( abilities[ 1 ].callback ).toBe( registryCallback );
+		} );
+
+		it( "runs an ability only WordPress's registry has through that registry", async () => {
+			const provider = withRegistryAbilities( toolProvider );
+
+			await expect( provider.executeAbility( 'test/wordpress-only', {} ) ).resolves.toBe(
+				'from WordPress'
+			);
+			await expect( provider.executeAbility( 'test/registry-only', {} ) ).resolves.toBe(
+				'from registry'
+			);
+			expect( wordPressAbilities.executeAbility ).toHaveBeenCalledExactlyOnceWith(
+				'test/wordpress-only',
+				{}
+			);
+		} );
+
+		it( 'keeps the other abilities and warns once when it fails to load', async () => {
+			const warn = vi.spyOn( globalThis.console, 'warn' ).mockImplementation( () => {} );
+			onTestFinished( () => warn.mockRestore() );
+			wordPressAbilities.getAbilities
+				.mockRejectedValueOnce( new Error( 'Blocked' ) )
+				.mockRejectedValueOnce( new Error( 'Blocked' ) );
+			const provider = withRegistryAbilities( toolProvider );
+
+			await provider.getAbilities();
+			const abilities = await provider.getAbilities();
+
+			expect( abilities.map( ( ability ) => ability.name ) ).toEqual( [
+				'test/shared',
+				'test/registry-only',
+			] );
+			expect( warn ).toHaveBeenCalledOnce();
+		} );
+
+		it( 'calls the listener when its store changes, until unsubscribed', () => {
+			const listener = vi.fn();
+			const unsubscribe = subscribeToRegistryAbilities( listener );
+
+			dispatch( otherStore ).change();
+			dispatch( wordPressStore ).change();
+			unsubscribe();
+			dispatch( wordPressStore ).change();
+
+			expect( listener ).toHaveBeenCalledOnce();
+		} );
 	} );
 } );

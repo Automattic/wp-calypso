@@ -3,8 +3,8 @@ import { canExposeWebMcpTools, getWebMcpModelContext } from '../webmcp/eligibili
 import type { ToolProvider } from '../extension-types';
 import type { LoadedProviders } from '../utils/load-external-providers';
 
-// A site with no agent provider still offers the flagged abilities in the `@wordpress/abilities`
-// registry.
+// A site with no agent provider still offers the flagged abilities in WordPress's abilities
+// registry and the bundled `@wordpress/abilities` one.
 const NO_TOOL_PROVIDER: ToolProvider = {
 	getAbilities: async () => [],
 	executeAbility: async ( name ) => {
