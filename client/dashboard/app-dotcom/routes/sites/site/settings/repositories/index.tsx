@@ -132,7 +132,7 @@ function RepositoriesList( { siteSlug }: { siteSlug: string } ) {
 				description={ __( 'This site’s repositories will appear here once the app is installed.' ) }
 			>
 				<Button
-					variant="secondary"
+					variant="primary"
 					__next40pxDefaultSize
 					onClick={ () => installGithub( { onSuccess: () => refetchGithubInstallations() } ) }
 				>

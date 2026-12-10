@@ -22,8 +22,11 @@ export function DataViewsEmptyStateLayout( {
 			<DesignSystemEmptyState.Root>
 				<DesignSystemEmptyState.Title>{ title }</DesignSystemEmptyState.Title>
 				<DesignSystemEmptyState.Description>{ description }</DesignSystemEmptyState.Description>
+				{ isCompact && !! children && (
+					<DesignSystemEmptyState.Actions>{ children }</DesignSystemEmptyState.Actions>
+				) }
 			</DesignSystemEmptyState.Root>
-			{ !! children && <EmptyState.Content>{ children }</EmptyState.Content> }
+			{ ! isCompact && !! children && <EmptyState.Content>{ children }</EmptyState.Content> }
 		</EmptyState.Wrapper>
 	);
 }
