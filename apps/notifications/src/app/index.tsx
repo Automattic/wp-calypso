@@ -58,14 +58,20 @@ const NotificationContent = ( {
 	isDismissible,
 	constrainTabbing,
 	isMarkAllAsReadEnabled,
+	onDetailOpenChange,
 }: {
 	isDismissible: boolean;
 	constrainTabbing: boolean;
 	isMarkAllAsReadEnabled: boolean;
+	onDetailOpenChange?: ( open: boolean ) => void;
 } ) => {
 	const [ filterName, setFilterName ] = useState< FilterName >( 'all' );
 	const [ selectedNoteId, setSelectedNoteId ] = useState< string | undefined >( undefined );
 	const isDetailOpen = selectedNoteId !== undefined;
+
+	useEffect( () => {
+		onDetailOpenChange?.( isDetailOpen );
+	}, [ isDetailOpen, onDetailOpenChange ] );
 
 	const changeFilter = useCallback( ( name: FilterName ) => {
 		setFilterName( name );
@@ -163,6 +169,7 @@ const NotificationApp = ( {
 	isMarkAsUnreadEnabled = false,
 	isMarkAllAsReadEnabled = false,
 	onOpenFullView,
+	onDetailOpenChange,
 	tracksSurface,
 	actionHandlers = {},
 	wpcom,
@@ -175,6 +182,7 @@ const NotificationApp = ( {
 	/** Offers to mark every unread notification as read, under the tabs. */
 	isMarkAllAsReadEnabled?: boolean;
 	onOpenFullView?: ( view: FullView ) => void;
+	onDetailOpenChange?: ( open: boolean ) => void;
 	/** Where the host shows the panel, added to the Tracks events the panel records. */
 	tracksSurface?: TracksSurface;
 	actionHandlers?: any;
@@ -275,6 +283,7 @@ const NotificationApp = ( {
 					onOpenFullView={ onOpenFullView }
 				>
 					<NotificationContent
+						onDetailOpenChange={ onDetailOpenChange }
 						isDismissible={ isDismissible }
 						constrainTabbing={ constrainTabbing }
 						isMarkAllAsReadEnabled={ isMarkAllAsReadEnabled }
