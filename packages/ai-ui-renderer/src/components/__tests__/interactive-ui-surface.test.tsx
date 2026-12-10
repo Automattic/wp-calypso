@@ -97,6 +97,71 @@ function createSurface(
 	return surface;
 }
 
+it( 'keeps a literal TextField’s edit until the agent sends a new value', () => {
+	const updateName = ( label: string, value: string ) =>
+		runtime.processMessages(
+			[
+				{
+					version: 'v1.0',
+					updateComponents: {
+						surfaceId: 'surface',
+						components: [ { id: 'root', component: 'TextField', label, value } ],
+					},
+				},
+			],
+			'message'
+		);
+
+	render(
+		<InteractiveUiSurface
+			surface={ createSurface( [
+				{ id: 'root', component: 'TextField', label: 'Name', value: 'Ada' },
+			] ) }
+		/>
+	);
+
+	fireEvent.change( screen.getByRole( 'textbox', { name: 'Name' } ), {
+		target: { value: 'Grace' },
+	} );
+	act( () => updateName( 'Full name', 'Ada' ) );
+
+	expect( screen.getByRole( 'textbox', { name: 'Full name' } ) ).toHaveValue( 'Grace' );
+
+	act( () => updateName( 'Full name', 'Lin' ) );
+
+	expect( screen.getByRole( 'textbox', { name: 'Full name' } ) ).toHaveValue( 'Lin' );
+} );
+
+it( 'shows data model updates in a bound TextField', () => {
+	render(
+		<InteractiveUiSurface
+			surface={ createSurface( [
+				{ id: 'root', component: 'TextField', label: 'Name', value: { '@path': '/name' } },
+			] ) }
+		/>
+	);
+
+	const input = screen.getByRole( 'textbox', { name: 'Name' } );
+
+	fireEvent.change( input, { target: { value: 'Ada' } } );
+
+	expect( input ).toHaveValue( 'Ada' );
+
+	act( () =>
+		runtime.processMessages(
+			[
+				{
+					version: 'v1.0',
+					updateDataModel: { surfaceId: 'surface', path: '/name', value: 'Grace' },
+				},
+			],
+			'message'
+		)
+	);
+
+	expect( input ).toHaveValue( 'Grace' );
+} );
+
 it.each( [ 'resolve', 'reject' ] as const )(
 	'keeps only the activated button busy until its action %ss',
 	async ( outcome ) => {

@@ -21,8 +21,8 @@ export const DateTimeInput = createComponentImplementation(
 			'@checks': ChecksSchema,
 		} ),
 	},
-	( { props, context } ) => {
-		const [ value, onChange ] = useInputValue( props.value ?? '', props.setValue, context );
+	( { props } ) => {
+		const [ value, onChange ] = useInputValue( props.value ?? '', props.setValue );
 		const [ validationMessage, setValidationMessage ] = useState( '' );
 
 		const { fieldProps, touch } = useFieldProps(

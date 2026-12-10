@@ -14,8 +14,8 @@ export const CheckBox = createComponentImplementation(
 			'@checks': ChecksSchema,
 		} ),
 	},
-	( { props, context } ) => {
-		const [ value, setValue ] = useInputValue( props.value ?? false, props.setValue, context );
+	( { props } ) => {
+		const [ value, setValue ] = useInputValue( props.value ?? false, props.setValue );
 		const { fieldProps, touch } = useFieldProps( props.validationErrors );
 
 		return (

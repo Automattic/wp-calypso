@@ -28,8 +28,8 @@ export const ChoicePicker = createComponentImplementation(
 			'@checks': ChecksSchema,
 		} ),
 	},
-	( { props, context } ) => {
-		const [ value, setValue ] = useInputValue( props.value ?? [], props.setValue, context );
+	( { props } ) => {
+		const [ value, setValue ] = useInputValue( props.value ?? [], props.setValue );
 		const { fieldProps, touch } = useFieldProps( props.validationErrors );
 		const descriptionId = useId();
 		const describedBy = fieldProps.description ? descriptionId : undefined;

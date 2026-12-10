@@ -20,14 +20,10 @@ export const Slider = createComponentImplementation(
 			'@checks': ChecksSchema,
 		} ),
 	},
-	( { props, context } ) => {
+	( { props } ) => {
 		const id = useId();
 		const [ numberDraft, setNumberDraft ] = useState< string | null >( null );
-		const [ value, setValue ] = useInputValue(
-			props.value ?? props.min ?? 0,
-			props.setValue,
-			context
-		);
+		const [ value, setValue ] = useInputValue( props.value ?? props.min ?? 0, props.setValue );
 		const { fieldProps, touch } = useFieldProps( props.validationErrors );
 		const { className, description, ...controlProps } = fieldProps;
 		const min = props.min ?? 0;

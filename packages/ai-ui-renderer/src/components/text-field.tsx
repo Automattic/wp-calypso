@@ -1,9 +1,8 @@
 import { createComponentImplementation } from '@a2ui/react';
-import { DataBindingSchema } from '@a2ui/web_core/v1_0';
-import { useEffect, useRef, useState } from '@wordpress/element';
 import { InputControl, TextareaControl } from '@wordpress/ui';
 import { z } from 'zod';
 import { useFieldProps } from '../hooks/use-field-props';
+import { useInputValue } from '../hooks/use-input-value';
 import { ChecksSchema, StringValueSchema } from '../utils/schemas';
 
 export const TextField = createComponentImplementation(
@@ -17,35 +16,9 @@ export const TextField = createComponentImplementation(
 			'@checks': ChecksSchema,
 		} ),
 	},
-	( { props, context } ) => {
-		const [ localValue, setLocalValue ] = useState( props.value ?? '' );
-		const previousValue = useRef( context.componentModel.properties.value );
+	( { props } ) => {
+		const [ value, onChange ] = useInputValue( props.value ?? '', props.setValue );
 		const { fieldProps, touch } = useFieldProps( props.validationErrors );
-
-		useEffect( () => {
-			const subscription = context.componentModel.onUpdated.subscribe( () => {
-				const nextValue = context.componentModel.properties.value;
-
-				if (
-					nextValue !== previousValue.current &&
-					( typeof nextValue === 'string' || nextValue === undefined )
-				) {
-					setLocalValue( nextValue ?? '' );
-				}
-
-				previousValue.current = nextValue;
-			} );
-
-			return () => subscription.unsubscribe();
-		}, [ context.componentModel ] );
-
-		const rawValue = context.componentModel.properties.value;
-		const isBound = DataBindingSchema.safeParse( rawValue ).success;
-		const value = isBound ? ( props.value ?? '' ) : localValue;
-		const onChange = ( nextValue: string ) => {
-			setLocalValue( nextValue );
-			props.setValue( nextValue );
-		};
 
 		const inputProps = {
 			...fieldProps,
