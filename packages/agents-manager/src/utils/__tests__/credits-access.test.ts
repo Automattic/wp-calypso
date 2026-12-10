@@ -7,7 +7,6 @@ import {
 	getCreditsRefusalNotice,
 	getCreditsPurchaseAction,
 	getCreditsPurchaseOptions,
-	getCreditsTopUpsNotice,
 	parseCreditsAccess,
 } from '../credits-access';
 
@@ -196,25 +195,6 @@ describe( 'getCreditsNoticeMessage', () => {
 			'1 credit left. Ask a site admin to add more.'
 		);
 	} );
-
-	it.each( [
-		[ 'the plan buyer', undefined, 'Now using top-ups: 25k left.' ],
-		[
-			'someone who can’t buy',
-			'site-admin',
-			'Now using top-ups: 25k left. Ask a site admin to add more.',
-		],
-		[
-			'a staging site',
-			'production-site',
-			'Now using top-ups: 25k left. Credits are shared with your production site.',
-		],
-	] as const )(
-		'tells %s top-ups are paying, and how many are left',
-		( _who, askToUpgrade, message ) => {
-			expect( getCreditsNoticeMessage( 'top_ups', 25_000, askToUpgrade ) ).toBe( message );
-		}
-	);
 } );
 
 describe( 'getCreditsOutNotice', () => {
@@ -237,21 +217,6 @@ describe( 'getCreditsOutNotice', () => {
 			action: undefined,
 			secondaryAction: undefined,
 			dismissible: false,
-		} );
-	} );
-} );
-
-describe( 'getCreditsTopUpsNotice', () => {
-	it( 'can be closed, with the purchase action', () => {
-		const action = { label: 'Upgrade', href: UPGRADE_URL };
-		const onDismiss = vi.fn();
-		expect( getCreditsTopUpsNotice( 25_000, undefined, action, undefined, onDismiss ) ).toEqual( {
-			icon: false,
-			message: 'Now using top-ups: 25k left.',
-			action,
-			secondaryAction: undefined,
-			dismissible: true,
-			onDismiss,
 		} );
 	} );
 } );
