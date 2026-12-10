@@ -43,7 +43,7 @@ describe( 'Copy site quick link', () => {
 
 	it( 'hides the link from a non-owner administrator on the same eligible site', () => {
 		renderQuickLinks( 456 );
-		expect( screen.getByRole( 'link', { name: 'Explore Plugins' } ) ).toBeInTheDocument();
+		expect( screen.getByRole( 'link', { name: 'Explore Plugins' } ) ).toBeVisible();
 		expect( screen.queryByRole( 'link', { name: 'Copy site' } ) ).not.toBeInTheDocument();
 	} );
 
