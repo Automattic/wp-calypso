@@ -1,7 +1,7 @@
 import { DomainSubtype, DomainTransferStatus, type Domain } from '@automattic/api-core';
 import { Badge } from '@wordpress/ui';
-import { domainSecurityRoute } from '../../../../app/router/domains';
 import RouterLink from '../../../../components/router-link';
+import { isTldInMaintenance } from '../../../../utils/domain';
 import { isCompletedTransferNotPointingToWpcom } from '../../../transfer/components/point-to-wpcom-notice';
 import { useSslStatusLabels } from '../../hooks/use-ssl-status-labels';
 
@@ -29,11 +29,14 @@ export default function DomainOverviewSslStatus( { domain }: { domain: Domain } 
 		return hasNoCertificateToFix ? null : <Badge intent="high">{ sslStatusLabels.disabled }</Badge>;
 	}
 
-	const linkToSecurity = ( badge: React.ReactNode ) => (
-		<RouterLink to={ domainSecurityRoute.fullPath } params={ { domainName: domain.domain } }>
-			{ badge }
-		</RouterLink>
-	);
+	// The security route rejects pending registrations, and Settings hides or disables its row for
+	// other subtypes and during TLD maintenance.
+	const linkToSecurity = ( badge: React.ReactElement ) =>
+		hasNoCertificateToFix || isTldInMaintenance( domain ) ? (
+			badge
+		) : (
+			<RouterLink to={ `/domains/${ domain.domain }/security` }>{ badge }</RouterLink>
+		);
 
 	if ( domain.ssl_status === 'active' ) {
 		return linkToSecurity( <Badge intent="stable">{ sslStatusLabels.active }</Badge> );

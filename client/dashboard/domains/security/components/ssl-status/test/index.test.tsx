@@ -60,6 +60,20 @@ describe( 'DomainOverviewSslStatus', () => {
 		}
 	);
 
+	test.each( [
+		[
+			'a site redirect',
+			{ subtype: { id: DomainSubtype.SITE_REDIRECT, label: 'Site Redirect' } },
+		],
+		[ 'a pending registration', { pending_registration: true } ],
+		[ 'a TLD in maintenance', { tld_maintenance_end_time: 1 } ],
+	] )( 'shows an active badge without a link for %s', async ( _, props ) => {
+		renderStatus( { ssl_status: 'active', ...props } );
+
+		expect( await screen.findByText( 'SSL active' ) ).toBeVisible();
+		expect( screen.queryByRole( 'link' ) ).not.toBeInTheDocument();
+	} );
+
 	test( 'shows a disabled badge without a link for an expired domain', async () => {
 		renderStatus( { ssl_status: 'active', expired: true } );
 
