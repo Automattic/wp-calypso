@@ -56,6 +56,8 @@ export default function DevToolSection( {
 					aspectRatio: '8 / 5',
 					backgroundColor: 'var( --dashboard-resource-media__background-color )',
 					...IMAGE_POSITION_STYLES[ imagePosition ],
+					// CardMedia hides overflow, so let custom media grow past 8 / 5 on narrow cards.
+					...( media && { minHeight: 'min-content', paddingBlock: 24 } ),
 				} }
 			>
 				{ media ?? (
