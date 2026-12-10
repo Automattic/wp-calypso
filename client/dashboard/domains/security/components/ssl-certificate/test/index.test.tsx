@@ -130,6 +130,33 @@ describe( '<SslCertificate>', () => {
 		).not.toBeInTheDocument();
 	} );
 
+	test( 'shows an expired domain as disabled even when a certificate is provisioned', async () => {
+		renderCertificate(
+			{ certificate_provisioned: true, certificate_status: 'active' },
+			{ ssl_status: 'active', expired: true }
+		);
+
+		expect( await screen.findByText( 'SSL disabled' ) ).toBeVisible();
+		expect( screen.getByText( /Your domain has expired/ ) ).toBeVisible();
+		expect( screen.queryByText( 'SSL active' ) ).not.toBeInTheDocument();
+		expect(
+			screen.queryByRole( 'button', { name: 'Provision certificate' } )
+		).not.toBeInTheDocument();
+	} );
+
+	test( 'offers no retry or error details for an expired domain with a failed certificate', async () => {
+		renderCertificate(
+			{ certificate_status: 'failed', last_error: lastError, next_attempt: null },
+			{ ssl_status: 'failed', expired: true }
+		);
+
+		expect( await screen.findByText( 'SSL disabled' ) ).toBeVisible();
+		expect( screen.queryByText( 'Last error:' ) ).not.toBeInTheDocument();
+		expect(
+			screen.queryByRole( 'button', { name: 'Provision certificate' } )
+		).not.toBeInTheDocument();
+	} );
+
 	test( 'shows no attempt details for an active certificate', async () => {
 		renderCertificate( { certificate_provisioned: true, certificate_status: 'active' } );
 
