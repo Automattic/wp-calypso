@@ -19,6 +19,7 @@ import Grid, { type GapSize } from '../../../../components/grid';
 import { GuidedTourContextProvider, GuidedTourStep } from '../../../../components/guided-tour';
 import { PageHeader } from '../../../../components/page-header';
 import PageLayout from '../../../../components/page-layout';
+import DomainsCard from '../../../../domains/domain-list/components/domains-card';
 import LatestActivityCard from '../../../../sites/activity/components/latest-activity-card';
 import BackupCard from '../../../../sites/backups/components/backup-card';
 import AgencySiteShareCard from '../../../../sites/components/agency-site-share-card';
@@ -34,7 +35,7 @@ import TwoStepRequiredNotice, {
 import DIFMOfferCard from '../../../../sites/difm/components/difm-offer-card';
 import DifmOfferDeepLink from '../../../../sites/difm/components/difm-offer-card/deep-link';
 import DifmOfferThankYou from '../../../../sites/difm/components/difm-offer-card/thank-you';
-import DomainsCard from '../../../../sites/domains/components/domains-card';
+import HostingActivationDeepLink from '../../../../sites/hosting-features/components/hosting-activation-deep-link';
 import MigrateSiteCard from '../../../../sites/migration/components/migrate-site-card';
 import {
 	MigrationCompletedNotice,
@@ -43,17 +44,17 @@ import {
 import PerformanceCard from '../../../../sites/performance/components/performance-card';
 import PlanCard from '../../../../sites/plan/components/plan-card';
 import ScanCard from '../../../../sites/scan/components/scan-card';
+import {
+	SiteCopyCompletedNotice,
+	useShouldShowSiteCopyCompletedNotice,
+} from '../../../../sites/site-copy/components/site-copy-completed-notice';
 import StagingSiteSyncDropdown from '../../../../sites/staging-site/components/staging-site-sync-dropdown';
-import {
-	StagingSiteSyncNotice,
-	useStagingSiteSyncForNotice,
-} from '../../../../sites/staging-site/components/staging-site-sync-notice';
-import {
-	StaticSiteImportFailed,
-	StaticSiteImportNotice,
-	StaticSiteImportProgress,
-	useOpenPreviewWhenReady,
-} from '../../../../sites/static-site-import';
+import { StagingSiteSyncNotice } from '../../../../sites/staging-site/components/staging-site-sync-notice';
+import { useStagingSiteSyncForNotice } from '../../../../sites/staging-site/hooks/use-staging-site-sync-for-notice';
+import { StaticSiteImportFailed } from '../../../../sites/static-site-import/components/static-site-import-failed';
+import { StaticSiteImportNotice } from '../../../../sites/static-site-import/components/static-site-import-notice';
+import { StaticSiteImportProgress } from '../../../../sites/static-site-import/components/static-site-import-progress';
+import { useOpenPreviewWhenReady } from '../../../../sites/static-site-import/hooks/use-open-preview-when-ready';
 import {
 	StorageWarningBanner,
 	useShouldShowStorageWarningBanner,
@@ -62,7 +63,7 @@ import VisibilityCard from '../../../../sites/visibility/components/visibility-c
 import { getSiteDisplayName } from '../../../../utils/site-name';
 import { isSelfHostedJetpackConnected } from '../../../../utils/site-types';
 import type { MigrationCompletedSearch } from '../../../../sites/migration/components/migration-completed-notice';
-import type { StaticSiteImportSearch } from '../../../../sites/static-site-import';
+import type { StaticSiteImportSearch } from '../../../../sites/static-site-import/types';
 import type { Site } from '@automattic/api-core';
 import './style.scss';
 
@@ -185,14 +186,15 @@ function SiteOverview( {
 } ) {
 	const { data: site } = useSuspenseQuery( siteBySlugQuery( siteSlug ) );
 	const { supports } = useAppContext();
-	const isLargeViewport = useViewportMatch( breakpoints?.large ?? 'xlarge' );
+	const isLargeViewport = useViewportMatch( breakpoints?.large ?? 'wide' );
 	const isSmallViewport = useViewportMatch( breakpoints?.small ?? 'medium', '<' );
+	const isSingleColumnGrid = useViewportMatch( 'large', '<' );
 	const spacing = isSmallViewport ? SPACING.SMALL : SPACING.DEFAULT;
 	const gap = isSmallViewport ? 'lg' : 'xl';
 	const gridLayout = getGridLayout( {
 		count: 3,
 		isLargeViewport,
-		isSmallViewport,
+		isSmallViewport: isSmallViewport || isSingleColumnGrid,
 	} );
 
 	const { recordTracksEvent } = useAnalytics();
@@ -203,11 +205,15 @@ function SiteOverview( {
 	const isMigrationCompletedNoticeVisible = useShouldShowMigrationCompletedNotice( site );
 	const siteRequiresTwoStep = useSiteRequiresTwoStep( site );
 	const showTwoStepRequiredNotice = supports.me && siteRequiresTwoStep;
-	const siteImport = useStaticSiteImport( site.ID, search.importSessionId );
-	useOpenPreviewWhenReady( siteImport );
+	const siteImport = useStaticSiteImport( site.ID, search.importSessionId, {
+		launch: search.launch,
+	} );
+	const isOpeningPreview = useOpenPreviewWhenReady( siteImport );
+	const showImportProgress = siteImport?.status === 'moving' || isOpeningPreview;
 	const migrationCompletedNotice = isMigrationCompletedNoticeVisible && (
 		<MigrationCompletedNotice key={ site.ID } site={ site } />
 	);
+	const isSiteCopyCompletedNoticeVisible = useShouldShowSiteCopyCompletedNotice( site );
 
 	const renderActions = () => {
 		if ( ! site.options?.admin_url ) {
@@ -255,9 +261,10 @@ function SiteOverview( {
 					{ stagingSiteSyncForNotice && (
 						<StagingSiteSyncNotice site={ site } syncState={ stagingSiteSyncForNotice } />
 					) }
-					{ siteImport && siteImport.status !== 'moving' && ! showImportFailed && (
-						<StaticSiteImportNotice site={ site } siteImport={ siteImport } search={ search } />
+					{ siteImport && ! showImportProgress && ! showImportFailed && (
+						<StaticSiteImportNotice site={ site } siteImport={ siteImport } />
 					) }
+					{ showImportFailed && <StaticSiteImportFailed site={ site } /> }
 					{ /* With the query string, show the notice even when the arbiter picks another. */ }
 					{ search.migration === 'completed' && migrationCompletedNotice }
 					<SitesNoticeArbiter>
@@ -271,19 +278,20 @@ function SiteOverview( {
 						{ !! getEmailBlock( site ) && <EmailBlockNotice site={ site } /> }
 						{ isStorageWarningVisible && <StorageWarningBanner site={ site } /> }
 						{ search.migration !== 'completed' && migrationCompletedNotice }
+						{ isSiteCopyCompletedNoticeVisible && (
+							<SiteCopyCompletedNotice key={ site.ID } site={ site } />
+						) }
 					</SitesNoticeArbiter>
 				</>
 			}
 		>
-			{ siteImport?.status === 'moving' && (
+			{ siteImport && showImportProgress && (
 				<StaticSiteImportProgress
 					siteImport={ siteImport }
-					search={ search }
 					isPreview={ Boolean( site.plan?.is_free ) }
 				/>
 			) }
-			{ showImportFailed && <StaticSiteImportFailed site={ site } search={ search } /> }
-			{ siteImport?.status !== 'moving' && ! showImportFailed && (
+			{ ! showImportProgress && ! showImportFailed && (
 				<VStack alignment="stretch" spacing={ isSmallViewport ? 5 : 10 }>
 					<Grid { ...gridLayout } gap={ gap }>
 						<SiteOverviewPrimaryCards site={ site } gap={ gap } />
@@ -320,6 +328,7 @@ function SiteOverview( {
 			<FlashMessage id="migration-cancelled" message={ __( 'Migration cancelled.' ) } />
 			<DifmOfferThankYou />
 			<DifmOfferDeepLink site={ site } />
+			<HostingActivationDeepLink site={ site } />
 			<PerformanceTrackerStop />
 		</PageLayout>
 	);

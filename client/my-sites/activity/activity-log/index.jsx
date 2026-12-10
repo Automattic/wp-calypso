@@ -601,9 +601,9 @@ class ActivityLog extends Component {
 		const { context, rewindState } = this.props;
 
 		const rewindNoThanks = context?.query?.[ 'rewind-redirect' ] ?? '';
-		const rewindIsNotReady =
-			[ 'uninitialized', 'awaitingCredentials' ].includes( rewindState.state ) ||
-			'vp_can_transfer' === rewindState.reason;
+		const rewindIsNotReady = [ 'uninitialized', 'awaitingCredentials' ].includes(
+			rewindState.state
+		);
 
 		return (
 			<Main fullWidthLayout>

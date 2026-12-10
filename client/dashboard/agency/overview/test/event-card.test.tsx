@@ -21,7 +21,6 @@ describe( '<SingleEventCard>', () => {
 		);
 
 		const link = screen.getByRole( 'link', { name: 'Update your details' } );
-		link.addEventListener( 'click', ( event ) => event.preventDefault(), { once: true } );
 		await user.click( link );
 		expect( recordTracksEvent ).toHaveBeenCalledWith( 'calypso_a4a_overview_event_cta_click', {
 			event_id: 'a4a-lead-matching-contact-options',

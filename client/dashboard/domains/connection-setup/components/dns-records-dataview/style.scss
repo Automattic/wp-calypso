@@ -1,0 +1,11 @@
+// Keeps DNS values on one line and lets columns size to their content; see
+// the dns-records-table stylesheet for why.
+.dns-records-dataview .dataviews-view-table {
+	.dataviews-view-table__cell-content-wrapper {
+		min-width: 0;
+
+		> * {
+			white-space: nowrap;
+		}
+	}
+}

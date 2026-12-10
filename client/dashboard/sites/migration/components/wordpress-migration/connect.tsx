@@ -33,12 +33,12 @@ const MANUAL_INSTALL = 'manual-wpcom-install';
 export function Connect( {
 	site,
 	note,
-	sourceHost,
+	sourceAddress,
 	failure,
 }: {
 	site: Site;
 	note: React.ReactNode;
-	sourceHost: string;
+	sourceAddress: string;
 	failure?: WordPressMigrationFinding;
 } ) {
 	const snackbar = { error: __( 'Failed to start the migration.' ) };
@@ -91,7 +91,7 @@ export function Connect( {
 	const { title, actions, steps, fallbacks, isKeyInline, connected } = getConnectStep( {
 		failure,
 		isConnected,
-		sourceHost,
+		sourceAddress,
 		changeSourceUrl,
 		connectionOption,
 		isStarting,
@@ -155,7 +155,7 @@ export function Connect( {
 						__(
 							'The Migrate to WordPress.com plugin is active on your WordPress.com site, but it needs to be on <domain />. Click the button below to install it.'
 						),
-						sourceHost
+						sourceAddress
 					) }
 				</Notice>
 			) }
@@ -246,7 +246,7 @@ export function Connect( {
 					__(
 						'We haven’t been able to confirm that <domain /> is connected to WordPress.com. Only continue if you have connected the plugin or copied over the migration key manually.'
 					),
-					sourceHost
+					sourceAddress
 				) }
 			</ConfirmModal>
 		</MigrationCard>
@@ -259,7 +259,7 @@ export function Connect( {
 function getConnectStep( {
 	failure,
 	isConnected,
-	sourceHost,
+	sourceAddress,
 	changeSourceUrl,
 	connectionOption,
 	isStarting,
@@ -268,7 +268,7 @@ function getConnectStep( {
 }: {
 	failure?: WordPressMigrationFinding;
 	isConnected: boolean;
-	sourceHost: string;
+	sourceAddress: string;
 	changeSourceUrl: string;
 	connectionOption?: WordPressMigrationSourceConnectionOption;
 	isStarting: boolean;
@@ -326,7 +326,7 @@ function getConnectStep( {
 				withDomain(
 					/* translators: <domain /> is the domain of the site being migrated, e.g. example.com. */
 					__( 'On <domain />, copy the migration key into the plugin’s settings page.' ),
-					sourceHost
+					sourceAddress
 				),
 				__( 'Come back here and start the migration.' ),
 			],
@@ -337,7 +337,7 @@ function getConnectStep( {
 					__(
 						'Log in to the WordPress admin dashboard on <domain />, select “Migrate to WordPress.com” in the menu, then select Add Migration Key.'
 					),
-					sourceHost
+					sourceAddress
 				),
 				createInterpolateElement(
 					__(
@@ -362,7 +362,7 @@ function getConnectStep( {
 			withDomain(
 				/* translators: <domain /> is the domain of the site being migrated, e.g. example.com. */
 				__( 'On <domain />, install and activate the Migrate to WordPress.com plugin.' ),
-				sourceHost
+				sourceAddress
 			),
 			__( 'Open the plugin’s settings page and connect to WordPress.com.' ),
 			__( 'Come back here and start the migration.' ),
@@ -383,9 +383,9 @@ function getConnectStep( {
 				{ link: linkTo( connectionOption?.manual_url ) }
 			),
 			withDomain(
-				/* translators: <domain /> is the domain of the site being migrated, e.g. example.com. */
+				/* translators: <domain /> is the address of the site being migrated, e.g. example.com/shop/. */
 				__( 'Is <domain /> not the site you’re migrating from? <link>Change the address</link>' ),
-				sourceHost,
+				sourceAddress,
 				{ link: <Link href={ changeSourceUrl } /> }
 			),
 		],
@@ -399,7 +399,7 @@ function getConnectStep( {
 			title: sprintf(
 				/* translators: %s: the domain of the site being migrated, e.g. example.com. */
 				__( 'Ready to migrate %s' ),
-				sourceHost
+				sourceAddress
 			),
 			actions: startButton( onStart ),
 			connected: failure ? 'hint' : 'notice',
@@ -435,10 +435,13 @@ function getFailureMessage( { code, message, data }: WordPressMigrationFinding )
 	);
 }
 
-// The source's domain, set apart from the words around it so it reads as the address it is.
-function withDomain( text: string, sourceHost: string, elements?: Record< string, ReactElement > ) {
+function withDomain(
+	text: string,
+	sourceAddress: string,
+	elements?: Record< string, ReactElement >
+) {
 	return createInterpolateElement( text, {
-		domain: <code className="wordpress-migration__domain">{ sourceHost }</code>,
+		domain: <code className="wordpress-migration__domain">{ sourceAddress }</code>,
 		...elements,
 	} );
 }

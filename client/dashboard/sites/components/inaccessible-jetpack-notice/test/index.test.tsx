@@ -43,11 +43,11 @@ describe( '<InaccessibleJetpackNotice>', () => {
 	test( 'logs to Logstash on mount', async () => {
 		const scope = nock( 'https://public-api.wordpress.com' )
 			.post( '/rest/v1.1/logstash', ( body ) => {
-				const params = JSON.parse( body.params );
+				const params = typeof body?.params === 'string' ? JSON.parse( body.params ) : {};
 				return (
 					params.feature === 'calypso_client' &&
 					params.message === 'Connection timed out' &&
-					params.tags.includes( 'jetpack-inaccessible' )
+					params.tags?.includes( 'jetpack-inaccessible' )
 				);
 			} )
 			.reply( 200 );

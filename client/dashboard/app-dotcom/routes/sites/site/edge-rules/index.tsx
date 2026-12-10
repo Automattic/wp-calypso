@@ -1,7 +1,10 @@
 import { HostingFeatures } from '@automattic/api-core';
 import { siteBySlugQuery, siteEdgeRulesQuery } from '@automattic/api-queries';
 import { useQuery, useSuspenseQuery } from '@tanstack/react-query';
+import { useNavigate } from '@tanstack/react-router';
 import {
+	Button,
+	__experimentalHStack as HStack,
 	__experimentalHeading as Heading,
 	__experimentalVStack as VStack,
 	Spinner,
@@ -15,6 +18,7 @@ import { Notice } from '../../../../../components/notice';
 import { PageHeader } from '../../../../../components/page-header';
 import PageLayout from '../../../../../components/page-layout';
 import { Text } from '../../../../../components/text';
+import { UnreleasedBadge } from '../../../../../components/unreleased-badge';
 import RuleItem from '../../../../../sites/edge-rules/components/rule-item';
 import EdgeRulesTroubleshooting from '../../../../../sites/edge-rules/components/troubleshooting';
 import {
@@ -33,7 +37,9 @@ function EdgeRulesList( { site }: { site: Site } ) {
 	const { data, isLoading, error } = useQuery( siteEdgeRulesQuery( site.ID ) );
 	const rules = data?.rules ?? [];
 	const quota = data?.quota?.site;
+	const isQuotaFull = !! quota && quota.used >= quota.limit;
 	const groups = groupRulesByPhase( rules );
+	const navigate = useNavigate();
 
 	const renderRules = () => {
 		if ( isLoading ) {
@@ -79,7 +85,7 @@ function EdgeRulesList( { site }: { site: Site } ) {
 						{ group.rules.map( ( rule, index ) => (
 							<Fragment key={ rule.atomic_edge_rule_id }>
 								{ index > 0 && <CardDivider /> }
-								<RuleItem siteId={ site.ID } rule={ rule } />
+								<RuleItem siteId={ site.ID } siteSlug={ site.slug } rule={ rule } />
 							</Fragment>
 						) ) }
 					</VStack>
@@ -92,19 +98,36 @@ function EdgeRulesList( { site }: { site: Site } ) {
 		<PageLayout
 			header={
 				<PageHeader
-					title={ TITLE() }
+					title={
+						<HStack as="span" spacing={ 2 } justify="flex-start" expanded={ false }>
+							<span>{ TITLE() }</span>
+							<UnreleasedBadge />
+						</HStack>
+					}
 					description={ DESCRIPTION() }
 					actions={
-						quota && (
-							<Text variant="muted">
-								{ sprintf(
-									/* translators: %1$d: number of rules the site has, %2$d: the most rules it can have */
-									__( 'Rules used: %1$d of %2$d' ),
-									quota.used,
-									quota.limit
-								) }
-							</Text>
-						)
+						<HStack spacing={ 4 } justify="flex-end" expanded={ false }>
+							{ quota && (
+								<Text id="edge-rules-quota" variant="muted">
+									{ sprintf(
+										/* translators: %1$d: number of rules the site has, %2$d: the most rules it can have */
+										__( 'Rules used: %1$d of %2$d' ),
+										quota.used,
+										quota.limit
+									) }
+								</Text>
+							) }
+							<Button
+								variant="primary"
+								disabled={ isLoading || !! error || isQuotaFull }
+								accessibleWhenDisabled
+								aria-describedby={ isQuotaFull ? 'edge-rules-quota' : undefined }
+								onClick={ () => navigate( { to: `/sites/${ site.slug }/edge-rules/add` } ) }
+								__next40pxDefaultSize
+							>
+								{ __( 'Add rule' ) }
+							</Button>
+						</HStack>
 					}
 				/>
 			}

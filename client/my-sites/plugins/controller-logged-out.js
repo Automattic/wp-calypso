@@ -13,7 +13,7 @@ import {
 	getWPCOMPluginsQueryParams,
 	getWPCOMPluginQueryParams,
 } from 'calypso/data/marketplace/use-wpcom-plugins-query';
-import { decodeEntities } from 'calypso/lib/formatting';
+import { decodeEntities, stripHTML } from 'calypso/lib/formatting';
 import { getSiteFragment } from 'calypso/lib/route';
 import wpcom from 'calypso/lib/wp';
 import { isUserLoggedIn } from 'calypso/state/current-user/selectors';
@@ -409,7 +409,12 @@ export async function fetchPlugin( context, next ) {
 		return next();
 	}
 
-	const pluginSlug = decodeURIComponent( context.params.plugin );
+	let pluginSlug;
+	try {
+		pluginSlug = decodeURIComponent( context.params.plugin );
+	} catch {
+		return next( 'route' );
+	}
 	if ( UNLISTED_PLUGINS.includes( pluginSlug ) ) {
 		return next( 'route' );
 	}
@@ -462,9 +467,9 @@ export async function fetchPlugin( context, next ) {
 // Some answers are React elements with links and line breaks.
 const toPlainText = ( node ) =>
 	decodeEntities(
-		renderToStaticMarkup( createElement( Fragment, null, node ) )
-			.replace( /<br\s*\/?>/gi, ' ' )
-			.replace( /<[^>]+>/g, '' )
+		stripHTML(
+			renderToStaticMarkup( createElement( Fragment, null, node ) ).replace( /<br\s*\/?>/gi, ' ' )
+		)
 			.replace( /\s+/g, ' ' )
 			.trim()
 	);

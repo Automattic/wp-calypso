@@ -546,6 +546,37 @@ describe( 'index', () => {
 			} );
 		} );
 
+		test( 'resolves relative links against the post URL', () => {
+			const post = {
+				URL: 'https://example.com/2020/01/09/a-post/?p=1',
+				content:
+					'<a href="/2020/01/08/other/">root</a>' +
+					'<a href="sibling/">path</a>' +
+					'<a href="?page=2">query</a>' +
+					'<a href="//cdn.example.org/x">protocol</a>' +
+					'<a href="https://other.example.org/">absolute</a>',
+			};
+			const normalized = withContentDOM( [ makeContentLinksSafe ] )( post );
+
+			expect( normalized.content ).toBe(
+				'<a href="https://example.com/2020/01/08/other/">root</a>' +
+					'<a href="https://example.com/2020/01/09/a-post/sibling/">path</a>' +
+					'<a href="https://example.com/2020/01/09/a-post/?page=2">query</a>' +
+					'<a href="https://cdn.example.org/x">protocol</a>' +
+					'<a href="https://other.example.org/">absolute</a>'
+			);
+		} );
+
+		test( 'keeps in-page fragment links as they are', () => {
+			const post = {
+				URL: 'https://example.com/2020/01/09/a-post/',
+				content: '<a href="#section">jump</a>',
+			};
+			const normalized = withContentDOM( [ makeContentLinksSafe ] )( post );
+
+			expect( normalized.content ).toBe( post.content );
+		} );
+
 		test( 'removes unsafe xlink:href from SVG anchors', () => {
 			const post = {
 				content: '<svg><a xlink:href="javascript:alert(1)"><text>hi there</text></a></svg>',

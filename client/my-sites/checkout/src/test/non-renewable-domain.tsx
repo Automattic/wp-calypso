@@ -48,10 +48,14 @@ function CheckoutWrapper( {
 			user={ null }
 			sitelessCheckoutType={ undefined }
 			isGiftPurchase={ false }
+			isAgencyPurchase={ false }
 			getCheckoutUrl={ () => window.location.href }
 			pendingPageOrigin={ null }
 			signupFlow={ null }
 			onLeave={ () => {} }
+			logOut={ () => {} }
+			onQuantityChange={ () => {} }
+			notices={ { showNotice: () => {}, removeNotice: () => {} } }
 		>
 			<CheckoutProvider paymentMethods={ [] } paymentProcessors={ {} }>
 				{ children }

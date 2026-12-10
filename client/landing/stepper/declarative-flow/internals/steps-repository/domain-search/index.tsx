@@ -251,6 +251,7 @@ const DomainSearchStep: StepType< {
 			allowedTlds: resolvedAllowedTlds,
 			includeOwnedDomainInSuggestions: true,
 			showNamePulseSearch,
+			getDomainManagementUrl: ( domainName: string ) => dashboardLink( `/domains/${ domainName }` ),
 			allowsUsingOwnDomain:
 				! isAIBuilderFlow( flow ) &&
 				! isAIBuilderOnboardingFlow( flow ) &&
@@ -361,6 +362,10 @@ const DomainSearchStep: StepType< {
 					} );
 					window.location.assign( `/setup/${ SITE_MIGRATION_FLOW }?ref=${ flow }` );
 				},
+				onContactSupportClick: () => {
+					recordTracksEvent( 'calypso_onboarding_help_center_click', { flow, step: 'domains' } );
+					setShowHelpCenter( true );
+				},
 				onSearchNoticeSkipClick: ( domainName: string, status: DomainAvailabilityStatus ) => {
 					recordTracksEvent( 'calypso_domain_search_notice_skip_click', {
 						section: 'signup',
@@ -398,7 +403,17 @@ const DomainSearchStep: StepType< {
 				} );
 			},
 		};
-	}, [ submit, setQuery, clearQuery, resetQuery, showNamePulseSearch, flow, siteSlug, dashboard ] );
+	}, [
+		submit,
+		setQuery,
+		clearQuery,
+		resetQuery,
+		showNamePulseSearch,
+		flow,
+		siteSlug,
+		dashboard,
+		setShowHelpCenter,
+	] );
 
 	// For /setup flows, we want to show the free domain for a year discount for all flows
 	// except if we're in a site context or in the 100-year plan or domain flow
@@ -706,7 +721,8 @@ const DomainSearchStep: StepType< {
 						rightElement={ getTopBarRightElement() }
 					/>
 				}
-				columnWidth={ 10 }
+				// Name Pulse caps its own width at the design's 1248px, wider than 10 columns (1116px).
+				columnWidth={ showNamePulseSearch ? 12 : 10 }
 				className="step-container-v2--domain-search"
 				heading={
 					// On mobile, once the user has searched the persistent fixed

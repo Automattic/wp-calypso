@@ -1,7 +1,11 @@
 import { useSelector } from 'calypso/state';
 import { getCurrentUser } from 'calypso/state/current-user/selectors';
 import { getSelectedSiteId } from 'calypso/state/ui/selectors';
+import { AGENCY_CHECKOUT_PATH } from './agency-checkout/lib/agency-checkout-params';
 import { useCalypsoCheckoutLeave } from './calypso-checkout-leave';
+import { useCalypsoCheckoutLogOut } from './calypso-checkout-log-out';
+import { useCalypsoCheckoutNotices } from './calypso-checkout-notices';
+import { useCalypsoCheckoutQuantityChange } from './calypso-checkout-quantity-change';
 import { getCalypsoCheckoutUrl, getCalypsoPendingPageOrigin } from './calypso-checkout-return-urls';
 import { useCalypsoCheckoutSignupFlow } from './calypso-checkout-signup-flow';
 import { CheckoutHostProvider } from './src/hooks/use-checkout-host';
@@ -21,6 +25,15 @@ const SITELESS_CHECKOUT_PATH_PREFIXES: [ string, SitelessCheckoutType ][] = [
 ];
 
 /**
+ * Whether a path is the `/checkout/gift/:productSlug` route, which buys a new
+ * plan as a gift. Gifting a renewal also has `/gift/` in its paths
+ * (`/checkout/:product/gift/:purchaseId`, `/checkout/gift/thank-you/:site`).
+ */
+function isWpcomGiftCheckoutPath( pathname: string ): boolean {
+	return /^\/checkout\/gift\/(?!thank-you\/)/.test( pathname );
+}
+
+/**
  * Returns the siteless checkout type that the checkout route for a path starts
  * checkout with (see `index.js`).
  *
@@ -29,6 +42,9 @@ const SITELESS_CHECKOUT_PATH_PREFIXES: [ string, SitelessCheckoutType ][] = [
  * back `undefined`.
  */
 function getSitelessCheckoutTypeFromPath( pathname: string ): SitelessCheckoutType | undefined {
+	if ( isWpcomGiftCheckoutPath( pathname ) ) {
+		return 'wpcom-gift';
+	}
 	return SITELESS_CHECKOUT_PATH_PREFIXES.find( ( [ prefix ] ) =>
 		pathname.startsWith( prefix )
 	)?.[ 1 ];
@@ -57,17 +73,27 @@ export default function CalypsoCheckoutHostProvider( {
 	const signupFlow = useCalypsoCheckoutSignupFlow();
 	const siteId = useSelector( getSelectedSiteId );
 	const user = useSelector( getCurrentUser );
+	const logOut = useCalypsoCheckoutLogOut();
+	const notices = useCalypsoCheckoutNotices();
 	const { pathname } = window.location;
 	const sitelessCheckoutType = getSitelessCheckoutTypeFromPath( pathname );
+	const onQuantityChange = useCalypsoCheckoutQuantityChange( sitelessCheckoutType );
 	const hostProps: HostProps = {
 		cartKey,
 		siteId,
 		user,
 		sitelessCheckoutType,
-		isGiftPurchase: pathname.startsWith( '/checkout/' ) && pathname.includes( '/gift/' ),
+		isGiftPurchase:
+			pathname.startsWith( '/checkout/' ) &&
+			pathname.includes( '/gift/' ) &&
+			! isWpcomGiftCheckoutPath( pathname ),
+		isAgencyPurchase: pathname.startsWith( AGENCY_CHECKOUT_PATH ),
 		getCheckoutUrl: getCalypsoCheckoutUrl,
 		pendingPageOrigin: getCalypsoPendingPageOrigin( sitelessCheckoutType ),
 		signupFlow,
+		logOut,
+		onQuantityChange,
+		notices,
 	};
 	if ( canLeave ) {
 		return (

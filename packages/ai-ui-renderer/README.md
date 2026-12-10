@@ -44,7 +44,8 @@
 - Text fields keep their values as strings, choice pickers as string arrays, and date/time inputs
   as local ISO strings. A slider moves in whole numbers from its `min`, or in `steps` equal parts.
 - `Button`, `TextField`, `CheckBox`, `ChoicePicker`, `Slider` and `DateTimeInput` take A2UI's
-  `checks`. A button is disabled while any of its own checks fails, with their messages as its
+  `checks`. A `length` or `numeric` check needs a `min` or `max`, or A2UI rejects the message that
+  has it. A button is disabled while any of its own checks fails, with their messages as its
   accessible description.
 - A field shows its first failed check once it's touched: when the person leaves a text or date
   field, or changes a check box, a choice or a slider. Every field shows it once the person clicks
@@ -52,16 +53,17 @@
   the surface's first invalid field outside a hidden tab.
 - A check of a path with no value runs on it as empty: `required`, `email` and `numeric` fail, and
   `length` and `regex` check an empty string. One that can't run, such as `numeric` given a text
-  field's string, also fails and is reported through `onError`.
+  field's string or a `regex` pattern with lookbehind, backreferences, named groups or `\p{…}`,
+  also fails and is reported through `onError`.
 - A failed check shows its own `message`, never the English one A2UI's validation functions
   return. A button reads all of its failing messages together, so give every check a `message` in
   the person's language that names the field and says what to enter. One without shows A2UI's
   generic English "Validation failed".
 - An `Image`'s `description` is its alt text, so one without it is decorative. An `AudioPlayer`'s
   shows above the player and names it.
-- Components ignore A2UI v1.0 properties they don't support, such as `weight`, a `Text`'s
-  `variant` and the `accessibility` of components other than `Modal`, instead of rejecting the
-  surface.
+- Components ignore A2UI v1.0 properties they don't support, such as `weight` and a `Text`'s
+  `variant`, instead of rejecting the surface. A2UI turns a component's `accessibility` label into
+  a named group around it; a `Modal`'s also titles its dialog.
 
 ## Component preview
 
@@ -421,10 +423,10 @@ handle most of this:
   opens. Keep buttons focusable when disabled (`focusableWhenDisabled`, or `accessibleWhenDisabled`
   in `@wordpress/components`), since the surface disables them right after a click and a plainly
   `disabled` button drops keyboard focus.
-- Give an input `checks`. Once the person touches it or `isShowingErrors` is true, show its first
-  failed check as its description, with `aria-invalid` on its focusable control so an invalid
-  `Button` can focus it, and clear it once the value passes. Basic inputs get both from
-  `useFieldProps()`.
+- Give an input `checks`, declared as `'@checks': ChecksSchema` in a basic component's schema. Once
+  the person touches it or `isShowingErrors` is true, show its first failed check as its
+  description, with `aria-invalid` on its focusable control so an invalid `Button` can focus it,
+  and clear it once the value passes. Basic inputs get both from `useFieldProps()`.
 - Make every state look distinct (hover, focus, pressed, checked, invalid and disabled), never by
   color alone. While `disabled`, disable inputs and actions, but keep what only shows or reveals
   content usable.

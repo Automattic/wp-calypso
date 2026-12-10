@@ -20,17 +20,15 @@ interface HostCardsProps {
 	/** What the agency owns of each host, shown as a badge on its card. */
 	owned: Partial< Record< HostingSection, string > >;
 	isReferralMode: boolean;
-	/** The agency owns the largest Pressable plan, so there is nothing to upgrade to. */
-	isOnTopPressablePlan?: boolean;
 	onPick: ( host: HostingSection ) => void;
 }
 
-function getActionLabel( host: Host, leadsToMore: boolean ) {
+function getActionLabel( host: Host, isOwned: boolean ) {
 	if ( host.key === 'vip' ) {
 		return __( 'Explore VIP' );
 	}
-	if ( leadsToMore ) {
-		return host.key === 'wpcom' ? __( 'Add more sites' ) : __( 'Upgrade plan' );
+	if ( isOwned ) {
+		return host.key === 'wpcom' ? __( 'Add more sites' ) : __( 'Manage my plan' );
 	}
 	return sprintf(
 		/* translators: %s is the name of a hosting provider, e.g. Pressable. */
@@ -44,12 +42,7 @@ function getActionLabel( host: Host, leadsToMore: boolean ) {
  * WordPress.com is priced per site and Pressable per shared plan, so prices
  * wait for each host's own page.
  */
-export default function HostCards( {
-	owned,
-	isReferralMode,
-	isOnTopPressablePlan = false,
-	onPick,
-}: HostCardsProps ) {
+export default function HostCards( { owned, isReferralMode, onPick }: HostCardsProps ) {
 	// Every brand block keeps room for a badge once one card has it, so the rows line up.
 	const hasBadge = Object.values( owned ).some( Boolean );
 	const hosts = getHosts();
@@ -60,10 +53,7 @@ export default function HostCards( {
 				const host = hosts[ key ];
 				const ownedLabel = owned[ host.key ];
 				// Referrals are for a client, so what the agency owns doesn't change the action.
-				const leadsToMore =
-					!! ownedLabel &&
-					! isReferralMode &&
-					! ( host.key === 'pressable' && isOnTopPressablePlan );
+				const isOwned = !! ownedLabel && ! isReferralMode;
 				return (
 					<Card key={ host.key }>
 						<CardBody>
@@ -105,7 +95,7 @@ export default function HostCards( {
 										to={ getMarketplaceHostingSectionRoute( host.key ) }
 										onClick={ () => onPick( host.key ) }
 									>
-										<HStack justify="center">{ getActionLabel( host, leadsToMore ) }</HStack>
+										<HStack justify="center">{ getActionLabel( host, isOwned ) }</HStack>
 									</RouterLinkButton>
 								</VStack>
 								<Divider style={ { color: 'var(--dashboard-overview__divider-color)' } } />

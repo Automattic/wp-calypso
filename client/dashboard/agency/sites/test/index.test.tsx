@@ -48,6 +48,22 @@ function mockEndpoints( pendingSites: unknown[] = [] ) {
 		.query( true )
 		.reply( 200, { sites: mockSites, total: mockSites.length, perPage: 50, totalPages: 1 } );
 
+	nock( BASE ).persist().get( '/rest/v1.2/upgrades' ).query( true ).reply( 200, [] );
+
+	for ( const { blog_id, url, blogname } of mockSites ) {
+		nock( BASE )
+			.persist()
+			.get( `/rest/v1.1/sites/${ blog_id }` )
+			.query( true )
+			.reply( 200, {
+				ID: blog_id,
+				slug: url,
+				URL: `https://${ url }`,
+				name: blogname,
+				site_migration: {},
+			} );
+	}
+
 	nock( BASE )
 		.persist()
 		.get( `/wpcom/v2/agency/${ AGENCY_ID }/sites/pending` )

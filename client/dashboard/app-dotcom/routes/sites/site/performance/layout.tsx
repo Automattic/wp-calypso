@@ -4,7 +4,6 @@ import { Outlet } from '@tanstack/react-router';
 import { createInterpolateElement } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
 import { PerformanceTrackerStop } from '../../../../../app/performance-tracking';
-import { siteRoute } from '../../../../../app/router/sites';
 import EmptyState from '../../../../../components/empty-state';
 import InlineSupportLink from '../../../../../components/inline-support-link';
 import { PageHeader } from '../../../../../components/page-header';
@@ -14,14 +13,13 @@ import HostingFeatureGatedWithCallout from '../../../../../sites/hosting-feature
 import { getPerformanceCalloutProps } from '../../../../../sites/performance/components/performance-callout';
 import { SiteLaunchButton } from '../../../../../sites/site-launch/components/site-launch-button';
 
-export function SitePerformanceContent( { siteSlug }: { siteSlug: string } ) {
+function SitePerformance( { siteSlug }: { siteSlug: string } ) {
 	const { data: site } = useSuspenseQuery( siteBySlugQuery( siteSlug ) );
 
 	return (
 		<HostingFeatureGatedWithCallout site={ site } fullPage { ...getPerformanceCalloutProps() }>
 			{ site.is_coming_soon || site.is_private ? (
 				<PageLayout
-					size="small"
 					header={
 						<PageHeader
 							description={ createInterpolateElement(
@@ -52,11 +50,6 @@ export function SitePerformanceContent( { siteSlug }: { siteSlug: string } ) {
 			<PerformanceTrackerStop />
 		</HostingFeatureGatedWithCallout>
 	);
-}
-
-function SitePerformance() {
-	const { siteSlug } = siteRoute.useParams();
-	return <SitePerformanceContent siteSlug={ siteSlug } />;
 }
 
 export default SitePerformance;

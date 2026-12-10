@@ -34,7 +34,6 @@ interface BackupsPageProps {
 	site: Site;
 	navigation: BackupsNavigation;
 	rewindId?: string;
-	searchParams?: Record< string, unknown >;
 	hasBackups?: boolean;
 	extraNotices?: ReactNode;
 }
@@ -43,7 +42,6 @@ export function BackupsPage( {
 	site,
 	navigation,
 	rewindId,
-	searchParams,
 	hasBackups = true,
 	extraNotices,
 }: BackupsPageProps ) {
@@ -67,6 +65,8 @@ export function BackupsPage( {
 			site,
 			rewindId,
 			dateRange,
+			timezoneString,
+			gmtOffset,
 			enabled: hasBackups,
 		} );
 	const isMobileDetailsView = isSmallViewport && !! selectedBackup;
@@ -127,7 +127,6 @@ export function BackupsPage( {
 					dateRange={ dateRange }
 					timezoneString={ timezoneString }
 					gmtOffset={ gmtOffset }
-					searchParams={ searchParams }
 					restoreLinkTo={ navigation.restoreLinkTo }
 					onSelectBackup={ ( selected ) => navigation.selectBackup( selected?.rewind_id ?? null ) }
 					onRequestRestore={ ( selected ) => navigation.requestRestore( selected.rewind_id ) }

@@ -11,7 +11,6 @@ const CLIENT_ID = 98765;
 const SITE_SLUG = 'an.example.site';
 const DEFAULT_PROPS = {
 	authQuery: {
-		authApproved: false,
 		blogname: 'Example Blog',
 		clientId: CLIENT_ID,
 		from: 'banner-44-slide-1-dashboard',

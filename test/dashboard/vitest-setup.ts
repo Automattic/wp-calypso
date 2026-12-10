@@ -33,6 +33,10 @@ if ( isJsdom ) {
 			}
 		};
 	}
+
+	// ExPlat waits up to 5 seconds for the cookie that Tracks sets before it requests an experiment.
+	// Without it, only a slow test makes that request.
+	document.cookie = 'tk_ai=test-anonymous-id';
 }
 
 // nock patches `http` and `fetch` on import. Vitest runs no `beforeAll` or `afterAll` in a file
@@ -57,14 +61,25 @@ afterAll( async () => {
 	nock.restore();
 } );
 
-// Captured, so a test that leaves fake timers on can't stall the wait below.
-const realSetTimeout = globalThis.setTimeout;
-afterEach( async () => {
-	// nock matches a request a macrotask after it starts, so one a test leaves in flight would
-	// otherwise take a mock the next test sets up.
-	await new Promise( ( resolve ) => realSetTimeout( resolve, 0 ) );
+const unmockedRequests = new Set< string >();
+nock.emitter.on( 'no match', ( request: Request ) => {
+	unmockedRequests.add( `${ request.method } ${ request.url }` );
+} );
+
+afterEach( () => {
 	nock.cleanAll();
 	vi.clearAllMocks();
+
+	// The app handles a failed request, so without this a test can pass with a request it doesn't mock.
+	const requests = [ ...unmockedRequests ];
+	unmockedRequests.clear();
+	if ( requests.length > 0 ) {
+		throw new Error(
+			`This test made requests that it doesn't mock:\n\n${ requests.join( '\n' ) }\n\n` +
+				"Mock them with nock. If this test doesn't make them, a test before it ended while they were " +
+				'still running. See "Mocking Network Requests" in client/dashboard/docs/testing.md.'
+		);
+	}
 } );
 
 // For ReactDOMServer.
@@ -82,6 +97,21 @@ if (
 	globalThis.Element.prototype.scrollIntoView = function () {};
 }
 
+// jsdom has no layout and doesn't implement checkVisibility. Without it, Ariakit falls back to
+// measuring elements, so it treats every element as hidden and never moves focus to it.
+if (
+	typeof globalThis.Element !== 'undefined' &&
+	typeof globalThis.Element.prototype.checkVisibility !== 'function'
+) {
+	const isDisplayed = ( element: Element | null ): boolean =>
+		! element ||
+		( window.getComputedStyle( element ).display !== 'none' &&
+			isDisplayed( element.parentElement ) );
+	globalThis.Element.prototype.checkVisibility = function () {
+		return this.isConnected && isDisplayed( this );
+	};
+}
+
 // jsdom doesn't implement scrollTo: on an element it's missing, and on the window it logs a
 // "Not implemented" error. The Dashboard's DataViews wrapper calls one or the other after a page
 // change.
@@ -90,6 +120,19 @@ if ( typeof globalThis.Element !== 'undefined' ) {
 }
 if ( isJsdom ) {
 	window.scrollTo = function () {};
+}
+
+// jsdom logs an error when a link is clicked, because it can't really navigate. Yes, we know, so
+// prevent that log. See https://github.com/jsdom/jsdom/issues/2112.
+// Listen on the window, after React's handlers, because some of them, such as TanStack Router's,
+// ignore a click whose default is already prevented.
+if ( isJsdom ) {
+	window.addEventListener( 'click', ( event ) => {
+		const link = event.target instanceof Element && event.target.closest( 'a[href]' );
+		if ( link && ! link.getAttribute( 'href' )?.startsWith( '#' ) ) {
+			event.preventDefault();
+		}
+	} );
 }
 
 // @wordpress/dataviews' infinite-scroll hook needs IntersectionObserver, which jsdom lacks.

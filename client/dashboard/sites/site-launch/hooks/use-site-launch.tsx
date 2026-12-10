@@ -12,7 +12,7 @@ import {
 	isSitePlanLaunchable as getIsSitePlanLaunchable,
 	isSitePlanBigSkyTrial,
 	isSitePlanPaid,
-} from '../../plans';
+} from '../../../utils/site-plan';
 import SiteLaunchModal from '../components/site-launch-modal';
 import type { Site } from '@automattic/api-core';
 

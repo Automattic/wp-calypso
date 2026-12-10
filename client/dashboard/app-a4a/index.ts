@@ -1,3 +1,5 @@
+import { MARKETPLACE_REFERRAL_CHECKOUT_ROUTE } from '../agency/marketplace/paths';
+import { getSiteLaunchCheckoutUrl } from '../agency/marketplace/products/lib/checkout-url';
 import boot from '../app/boot';
 import A4AHelpCenter from './help-center';
 import { A4ALoadingLogo } from './loading-logo';
@@ -42,9 +44,14 @@ boot( {
 		domainOnlySites: false,
 		colorScheme: false,
 		darkMode: false,
+		backupDetailsLinks: false,
 	},
 	components: {
 		omnibar: A4AOmnibar,
 		helpCenter: A4AHelpCenter,
+	},
+	agencyCheckouts: {
+		getSiteLaunchUrl: getSiteLaunchCheckoutUrl,
+		referralRoute: MARKETPLACE_REFERRAL_CHECKOUT_ROUTE,
 	},
 } );

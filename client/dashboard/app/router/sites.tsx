@@ -34,6 +34,7 @@ import {
 	siteAdminBarQuery,
 	siteAdminMenuQuery,
 	siteCrontabsQuery,
+	siteEdgeRuleCatalogQuery,
 	siteEdgeRulesQuery,
 	sitePreviewLinksQuery,
 	sitePrimaryDataCenterQuery,
@@ -54,41 +55,41 @@ import { isEnabled } from '@automattic/calypso-config';
 import { isSupportSession } from '@automattic/calypso-support-session';
 import { createLazyRoute, createRoute, lazyRouteComponent, notFound } from '@tanstack/react-router';
 import { __ } from '@wordpress/i18n';
-import { ensureSiteExpiryNoticeData } from '../../components/site-expiry-notice';
 import {
 	canViewApm,
 	hasBackendAccess,
 	prefetchApmAccess,
 } from '../../sites/apm/utils/backend-access';
-import {
-	canManageSite,
-	canSwitchWordPressVersion,
-	canTransferSite,
-	canViewHundredYearPlanSettings,
-	isSiteMember,
-} from '../../sites/features';
+import { validateDeploymentsSearch } from '../../sites/deployments/utils/deployments-search';
+import { canViewHundredYearPlanSettings } from '../../sites/hundred-year-plan/utils';
+import { isInJetpackCriticalErrorState } from '../../sites/jetpack-critical-error/utils';
 import { VALUES_SEVERITY } from '../../sites/logs/dataviews/constants';
-import { validateDateRangeSearch } from '../../utils/date-range-search';
+import { validatePerformanceFrontendSearch } from '../../sites/performance/utils';
+import { canTransferSite } from '../../sites/site-actions/utils';
+import { ensureSiteCopyCompletedNoticeData } from '../../sites/site-copy/utils';
+import { ensureSiteExpiryNoticeData } from '../../sites/site-expiry-notice/utils/ensure-site-expiry-notice-data';
 import {
 	isAwaitingAtomicTransfer,
 	mayBeAwaitingAtomicTransfer,
-} from '../../utils/site-atomic-transfers';
+} from '../../sites/utils/atomic-transfers';
+import { getSiteTypeFeatureSupports } from '../../sites/utils/type-feature-support';
+import { canSwitchWordPressVersion } from '../../sites/wordpress-version/utils';
+import { validateDataViewsSearch } from '../../utils/dataviews-search';
+import { validateDateRangeSearch } from '../../utils/date-range-search';
 import {
 	getActivityLogHiddenGroups,
 	hasHostingFeature,
 	hasPlanFeature,
 } from '../../utils/site-features';
-import { isInJetpackCriticalErrorState } from '../../utils/site-jetpack-critical-error';
 import { getSiteDisplayName } from '../../utils/site-name';
-import { SitePermissionError } from '../../utils/site-permissions';
+import { canManageSite, isSiteMember, SitePermissionError } from '../../utils/site-permissions';
+import { hasSiteTrialEnded } from '../../utils/site-plan';
 import {
 	getSiteMigrationState,
 	isAssistedWordPressMigration,
-	isSiteMigrationInProgress,
 	isWordPressMigration,
+	shouldShowMigrationOverview,
 } from '../../utils/site-status';
-import { hasSiteTrialEnded } from '../../utils/site-trial';
-import { getSiteTypeFeatureSupports } from '../../utils/site-type-feature-support';
 import { isSelfHostedJetpackConnected } from '../../utils/site-types';
 import { userHasNoLiveSites } from '../../utils/user';
 import { AUTH_QUERY_KEY } from '../auth';
@@ -98,9 +99,12 @@ import {
 	redirectIfTwoStepReauthRequired,
 } from './redirect';
 import { rootRoute } from './root';
+import type { SitesSearch } from '../../app-dotcom/routes/sites';
+import type { SiteDomainsSearch } from '../../app-dotcom/routes/sites/site/domains';
+import type { SitePlansSearch } from '../../app-dotcom/routes/sites/site/plans';
 import type { DifmOfferSearch } from '../../sites/difm/components/difm-offer-card/thank-you';
 import type { MigrationCompletedSearch } from '../../sites/migration/components/migration-completed-notice';
-import type { StaticSiteImportSearch } from '../../sites/static-site-import';
+import type { StaticSiteImportSearch } from '../../sites/static-site-import/types';
 import type { AppConfig } from '../context';
 import type { DifmWebsiteContentResponse, Site, User } from '@automattic/api-core';
 import type { AnyRoute } from '@tanstack/react-router';
@@ -115,6 +119,11 @@ export const sitesRoute = createRoute( {
 	} ),
 	getParentRoute: () => rootRoute,
 	path: 'sites',
+	validateSearch: ( search ): SitesSearch => ( {
+		...validateDataViewsSearch( search ),
+		restored: search.restored ? true : undefined,
+		is_deleted: typeof search.is_deleted === 'boolean' ? search.is_deleted : undefined,
+	} ),
 	loader: async () => {
 		const user = queryClient.getQueryData< User >( AUTH_QUERY_KEY );
 		await Promise.all( [
@@ -142,6 +151,8 @@ async function isOwnerAwaitingAtomicTransfer( site: Site ) {
 		return false;
 	}
 }
+
+const SiteError = lazyRouteComponent( () => import( '../../app-dotcom/routes/sites/site/error' ) );
 
 export const siteRoute = createRoute( {
 	head: ( { loaderData }: { loaderData?: { site: Site } } ) => ( {
@@ -217,7 +228,7 @@ export const siteRoute = createRoute( {
 
 		const migrationUrl = `/sites/${ siteSlug }/migration-overview`;
 		if (
-			isSiteMigrationInProgress( site ) &&
+			shouldShowMigrationOverview( site ) &&
 			! isSupportSession() &&
 			! location.pathname.includes( migrationUrl )
 		) {
@@ -254,11 +265,13 @@ export const siteRoute = createRoute( {
 
 		return { site };
 	},
-	errorComponent: lazyRouteComponent( () => import( '../../app-dotcom/routes/sites/site/error' ) ),
+	errorComponent: ( { error } ) => (
+		<SiteError error={ error } siteSlug={ siteRoute.useParams().siteSlug } />
+	),
 } ).lazy( () =>
 	import( '../../app-dotcom/routes/sites/site/layout' ).then( ( d ) =>
 		createLazyRoute( 'site' )( {
-			component: d.default,
+			component: () => <d.default siteSlug={ siteRoute.useParams().siteSlug } />,
 		} )
 	)
 );
@@ -275,6 +288,8 @@ export const siteOverviewRoute = createRoute( {
 			importSessionId: asString( search.importSessionId ),
 			from: asString( search.from ),
 			platform: asString( search.platform ),
+			// The router reads `launch=true` as a boolean; a hand-typed string still counts.
+			launch: search.launch === true || search.launch === 'true' ? true : undefined,
 			difmOffer:
 				search.difmOffer === 'purchased' || search.difmOffer === 'open'
 					? search.difmOffer
@@ -311,6 +326,8 @@ export const siteOverviewRoute = createRoute( {
 				// Error gets logged at ErrorBoundary.
 			} ),
 
+			ensureSiteCopyCompletedNoticeData( site ),
+
 			// A move's progress and notices start from where the session is, not from scratch.
 			importSessionId &&
 				queryClient
@@ -344,6 +361,11 @@ export const siteEdgeRulesRoute = createRoute( {
 	} ),
 	getParentRoute: () => siteRoute,
 	path: 'edge-rules',
+} );
+
+export const siteEdgeRulesIndexRoute = createRoute( {
+	getParentRoute: () => siteEdgeRulesRoute,
+	path: '/',
 	loader: async ( { params: { siteSlug } } ) => {
 		const site = await queryClient.ensureQueryData( siteBySlugQuery( siteSlug ) );
 		if ( hasHostingFeature( site, HostingFeatures.EDGE_RULES ) ) {
@@ -356,6 +378,64 @@ export const siteEdgeRulesRoute = createRoute( {
 			component: function SiteEdgeRules() {
 				const { siteSlug } = siteRoute.useParams();
 				return <d.default siteSlug={ siteSlug } />;
+			},
+		} )
+	)
+);
+
+export const siteEdgeRulesAddRoute = createRoute( {
+	head: () => ( {
+		meta: [
+			{
+				title: __( 'Add edge rule' ),
+			},
+		],
+	} ),
+	getParentRoute: () => siteEdgeRulesRoute,
+	path: 'add',
+	loader: async ( { params: { siteSlug } } ) => {
+		const site = await queryClient.ensureQueryData( siteBySlugQuery( siteSlug ) );
+		if ( hasHostingFeature( site, HostingFeatures.EDGE_RULES ) ) {
+			queryClient.prefetchQuery( siteEdgeRuleCatalogQuery( site.ID ) );
+		}
+	},
+} ).lazy( () =>
+	import( '../../app-dotcom/routes/sites/site/edge-rules/add' ).then( ( d ) =>
+		createLazyRoute( 'site-edge-rules-add' )( {
+			component: function SiteEdgeRulesAdd() {
+				const { siteSlug } = siteRoute.useParams();
+				return <d.default siteSlug={ siteSlug } />;
+			},
+		} )
+	)
+);
+
+export const siteEdgeRulesEditRoute = createRoute( {
+	head: () => ( {
+		meta: [
+			{
+				title: __( 'Edit edge rule' ),
+			},
+		],
+	} ),
+	getParentRoute: () => siteEdgeRulesRoute,
+	path: '$ruleId/edit',
+	parseParams: ( params ) => ( {
+		ruleId: Number( params.ruleId ),
+	} ),
+	loader: async ( { params: { siteSlug } } ) => {
+		const site = await queryClient.ensureQueryData( siteBySlugQuery( siteSlug ) );
+		if ( hasHostingFeature( site, HostingFeatures.EDGE_RULES ) ) {
+			queryClient.prefetchQuery( siteEdgeRuleCatalogQuery( site.ID ) );
+			queryClient.prefetchQuery( siteEdgeRulesQuery( site.ID ) );
+		}
+	},
+} ).lazy( () =>
+	import( '../../app-dotcom/routes/sites/site/edge-rules/rule/edit' ).then( ( d ) =>
+		createLazyRoute( 'site-edge-rules-edit' )( {
+			component: function SiteEdgeRulesEdit() {
+				const { siteSlug, ruleId } = siteEdgeRulesEditRoute.useParams();
+				return <d.default siteSlug={ siteSlug } ruleId={ ruleId } />;
 			},
 		} )
 	)
@@ -375,7 +455,7 @@ export const siteDeploymentsRoute = createRoute( {
 } ).lazy( () =>
 	import( '../../app-dotcom/routes/sites/site/deployments/layout' ).then( ( d ) =>
 		createLazyRoute( 'site-deployments' )( {
-			component: d.default,
+			component: () => <d.default siteSlug={ siteRoute.useParams().siteSlug } />,
 		} )
 	)
 );
@@ -383,6 +463,7 @@ export const siteDeploymentsRoute = createRoute( {
 export const siteDeploymentsListRoute = createRoute( {
 	getParentRoute: () => siteDeploymentsRoute,
 	path: '/',
+	validateSearch: validateDeploymentsSearch,
 	loader: async ( { params: { siteSlug } } ) => {
 		const site = await queryClient.ensureQueryData( siteBySlugQuery( siteSlug ) );
 		queryClient.prefetchQuery( codeDeploymentsQuery( site.ID ) );
@@ -390,7 +471,12 @@ export const siteDeploymentsListRoute = createRoute( {
 } ).lazy( () =>
 	import( '../../app-dotcom/routes/sites/site/deployments' ).then( ( d ) =>
 		createLazyRoute( 'site-deployments-list' )( {
-			component: d.default,
+			component: () => (
+				<d.default
+					siteSlug={ siteRoute.useParams().siteSlug }
+					search={ siteDeploymentsListRoute.useSearch() }
+				/>
+			),
 		} )
 	)
 );
@@ -409,7 +495,7 @@ export const siteMonitoringRoute = createRoute( {
 } ).lazy( () =>
 	import( '../../app-dotcom/routes/sites/site/monitoring' ).then( ( d ) =>
 		createLazyRoute( 'site-monitoring' )( {
-			component: d.default,
+			component: () => <d.default siteSlug={ siteRoute.useParams().siteSlug } />,
 		} )
 	)
 );
@@ -544,7 +630,7 @@ export const siteScanActiveThreatsRoute = createRoute( {
 } ).lazy( () =>
 	import( '../../app-dotcom/routes/sites/site/scan' ).then( ( d ) =>
 		createLazyRoute( 'site-scan-active-threats' )( {
-			component: () => <d.default scanTab="active" />,
+			component: () => <d.default siteSlug={ siteRoute.useParams().siteSlug } scanTab="active" />,
 		} )
 	)
 );
@@ -562,7 +648,7 @@ export const siteScanHistoryRoute = createRoute( {
 } ).lazy( () =>
 	import( '../../app-dotcom/routes/sites/site/scan' ).then( ( d ) =>
 		createLazyRoute( 'site-scan-history' )( {
-			component: () => <d.default scanTab="history" />,
+			component: () => <d.default siteSlug={ siteRoute.useParams().siteSlug } scanTab="history" />,
 		} )
 	)
 );
@@ -596,7 +682,7 @@ export const siteBackupsRoute = createRoute( {
 } ).lazy( () =>
 	import( '../../app-dotcom/routes/sites/site/backups/layout' ).then( ( d ) =>
 		createLazyRoute( 'site-backups' )( {
-			component: d.default,
+			component: () => <d.default siteSlug={ siteRoute.useParams().siteSlug } />,
 		} )
 	)
 );
@@ -607,7 +693,7 @@ export const siteBackupsIndexRoute = createRoute( {
 } ).lazy( () =>
 	import( '../../app-dotcom/routes/sites/site/backups' ).then( ( d ) =>
 		createLazyRoute( 'site-backups-index' )( {
-			component: d.default,
+			component: () => <d.default siteSlug={ siteRoute.useParams().siteSlug } />,
 		} )
 	)
 );
@@ -630,7 +716,10 @@ export const siteBackupDetailIndexRoute = createRoute( {
 } ).lazy( () =>
 	import( '../../app-dotcom/routes/sites/site/backups' ).then( ( d ) =>
 		createLazyRoute( 'site-backup-detail' )( {
-			component: d.default,
+			component: () => {
+				const { siteSlug, rewindId } = siteBackupDetailRoute.useParams();
+				return <d.default siteSlug={ siteSlug } rewindId={ rewindId } />;
+			},
 		} )
 	)
 );
@@ -648,7 +737,10 @@ export const siteBackupRestoreRoute = createRoute( {
 } ).lazy( () =>
 	import( '../../app-dotcom/routes/sites/site/backups/backup/restore' ).then( ( d ) =>
 		createLazyRoute( 'site-backup-restore' )( {
-			component: d.default,
+			component: () => {
+				const { siteSlug, rewindId } = siteBackupRestoreRoute.useParams();
+				return <d.default siteSlug={ siteSlug } rewindId={ rewindId } />;
+			},
 		} )
 	)
 );
@@ -672,7 +764,16 @@ export const siteBackupDownloadRoute = createRoute( {
 } ).lazy( () =>
 	import( '../../app-dotcom/routes/sites/site/backups/backup/download' ).then( ( d ) =>
 		createLazyRoute( 'site-backup-download' )( {
-			component: d.default,
+			component: () => {
+				const { siteSlug, rewindId } = siteBackupDownloadRoute.useParams();
+				return (
+					<d.default
+						siteSlug={ siteSlug }
+						rewindId={ rewindId }
+						search={ siteBackupDownloadRoute.useSearch() }
+					/>
+				);
+			},
 		} )
 	)
 );
@@ -690,7 +791,8 @@ export const siteDomainsRoute = createRoute( {
 	path: 'domains',
 	// Deep link for Calypso's domain management page, which has no dashboard
 	// equivalent for the free address and redirects here instead.
-	validateSearch: ( search ): { action?: 'change-site-address' } => ( {
+	validateSearch: ( search ): SiteDomainsSearch => ( {
+		...validateDataViewsSearch( search ),
 		action: search.action === 'change-site-address' ? 'change-site-address' : undefined,
 	} ),
 	loader: async ( { params: { siteSlug } } ) => {
@@ -705,7 +807,12 @@ export const siteDomainsRoute = createRoute( {
 } ).lazy( () =>
 	import( '../../app-dotcom/routes/sites/site/domains' ).then( ( d ) =>
 		createLazyRoute( 'site-domains' )( {
-			component: d.default,
+			component: () => (
+				<d.default
+					siteSlug={ siteRoute.useParams().siteSlug }
+					search={ siteDomainsRoute.useSearch() }
+				/>
+			),
 		} )
 	)
 );
@@ -725,7 +832,7 @@ export const sitePerformanceRoute = createRoute( {
 } ).lazy( () =>
 	import( '../../app-dotcom/routes/sites/site/performance/layout' ).then( ( d ) =>
 		createLazyRoute( 'site-performance' )( {
-			component: d.default,
+			component: () => <d.default siteSlug={ siteRoute.useParams().siteSlug } />,
 		} )
 	)
 );
@@ -741,10 +848,16 @@ export const sitePerformanceIndexRoute = createRoute( {
 export const sitePerformanceFrontendRoute = createRoute( {
 	getParentRoute: () => sitePerformanceRoute,
 	path: 'frontend',
+	validateSearch: validatePerformanceFrontendSearch,
 } ).lazy( () =>
 	import( '../../app-dotcom/routes/sites/site/performance/frontend' ).then( ( d ) =>
 		createLazyRoute( 'site-performance-frontend' )( {
-			component: () => <d.default siteSlug={ siteRoute.useParams().siteSlug } />,
+			component: () => (
+				<d.default
+					siteSlug={ siteRoute.useParams().siteSlug }
+					search={ sitePerformanceFrontendRoute.useSearch() }
+				/>
+			),
 		} )
 	)
 );
@@ -1069,7 +1182,7 @@ export const siteSettingsAIToolsReadRoute = createRoute( {
 } ).lazy( () =>
 	import( '../../app-dotcom/routes/sites/site/settings/ai-tools/read' ).then( ( d ) =>
 		createLazyRoute( 'site-settings-ai-tools-read' )( {
-			component: d.default,
+			component: () => <d.default siteSlug={ siteRoute.useParams().siteSlug } />,
 		} )
 	)
 );
@@ -1094,7 +1207,7 @@ export const siteSettingsAIToolsWriteRoute = createRoute( {
 } ).lazy( () =>
 	import( '../../app-dotcom/routes/sites/site/settings/ai-tools/write' ).then( ( d ) =>
 		createLazyRoute( 'site-settings-ai-tools-write' )( {
-			component: d.default,
+			component: () => <d.default siteSlug={ siteRoute.useParams().siteSlug } />,
 		} )
 	)
 );
@@ -1119,7 +1232,7 @@ export const siteSettingsAIToolsSetupRoute = createRoute( {
 } ).lazy( () =>
 	import( '../../app-dotcom/routes/sites/site/settings/ai-tools/setup' ).then( ( d ) =>
 		createLazyRoute( 'site-settings-ai-tools-setup' )( {
-			component: d.default,
+			component: () => <d.default siteSlug={ siteRoute.useParams().siteSlug } />,
 		} )
 	)
 );
@@ -1551,7 +1664,7 @@ export const siteSettingsCrontabAddRoute = createRoute( {
 } ).lazy( () =>
 	import( '../../app-dotcom/routes/sites/site/settings/crontab/add' ).then( ( d ) =>
 		createLazyRoute( 'site-settings-crontab-add' )( {
-			component: d.default,
+			component: () => <d.default siteSlug={ siteRoute.useParams().siteSlug } />,
 		} )
 	)
 );
@@ -1576,7 +1689,10 @@ export const siteSettingsCrontabEditRoute = createRoute( {
 } ).lazy( () =>
 	import( '../../app-dotcom/routes/sites/site/settings/crontab/cron/edit' ).then( ( d ) =>
 		createLazyRoute( 'site-settings-crontab-edit' )( {
-			component: d.default,
+			component: () => {
+				const { siteSlug, cronId } = siteSettingsCrontabEditRoute.useParams();
+				return <d.default siteSlug={ siteSlug } cronId={ cronId } />;
+			},
 		} )
 	)
 );
@@ -1692,7 +1808,7 @@ export const siteSettingsRepositoriesIndexRoute = createRoute( {
 } ).lazy( () =>
 	import( '../../app-dotcom/routes/sites/site/settings/repositories' ).then( ( d ) =>
 		createLazyRoute( 'site-settings-repositories' )( {
-			component: d.default,
+			component: () => <d.default siteSlug={ siteRoute.useParams().siteSlug } />,
 		} )
 	)
 );
@@ -1713,7 +1829,7 @@ export const siteSettingsRepositoriesConnectRoute = createRoute( {
 } ).lazy( () =>
 	import( '../../app-dotcom/routes/sites/site/settings/repositories/connect' ).then( ( d ) =>
 		createLazyRoute( 'site-settings-repositories-connect' )( {
-			component: d.default,
+			component: () => <d.default siteSlug={ siteRoute.useParams().siteSlug } />,
 		} )
 	)
 );
@@ -1739,7 +1855,10 @@ export const siteSettingsRepositoriesManageRoute = createRoute( {
 	import( '../../app-dotcom/routes/sites/site/settings/repositories/manage/deployment' ).then(
 		( d ) =>
 			createLazyRoute( 'site-settings-repositories-manage' )( {
-				component: d.default,
+				component: () => {
+					const { siteSlug, deploymentId } = siteSettingsRepositoriesManageRoute.useParams();
+					return <d.default siteSlug={ siteSlug } deploymentId={ deploymentId } />;
+				},
 			} )
 	)
 );
@@ -1876,7 +1995,7 @@ export const siteMigrationOverviewRoute = createRoute( {
 		}
 
 		let site = await queryClient.ensureQueryData( siteBySlugQuery( siteSlug ) );
-		if ( ! isSiteMigrationInProgress( site ) ) {
+		if ( ! shouldShowMigrationOverview( site ) ) {
 			// A cached site can predate its migration, as when arriving from the flow that just started one.
 			// So read it again before turning anyone away, unless it was read moments ago for this navigation.
 			site = await queryClient
@@ -1884,7 +2003,7 @@ export const siteMigrationOverviewRoute = createRoute( {
 				.catch( () => site );
 		}
 
-		if ( ! isSiteMigrationInProgress( site ) ) {
+		if ( ! shouldShowMigrationOverview( site ) ) {
 			throw dashboardRedirect( { to: siteOverviewRoute.fullPath, params: { siteSlug } } );
 		}
 	},
@@ -1967,6 +2086,9 @@ export const sitePlansRoute = createRoute( {
 	} ),
 	getParentRoute: () => siteRoute,
 	path: 'plans',
+	validateSearch: ( search ): SitePlansSearch => ( {
+		redirect_to: typeof search.redirect_to === 'string' ? search.redirect_to : undefined,
+	} ),
 	beforeLoad: async ( { cause, params: { siteSlug } } ) => {
 		if ( cause === 'preload' ) {
 			return;
@@ -1982,7 +2104,12 @@ export const sitePlansRoute = createRoute( {
 } ).lazy( () =>
 	import( '../../app-dotcom/routes/sites/site/plans' ).then( ( d ) =>
 		createLazyRoute( 'site-plans' )( {
-			component: d.default,
+			component: () => (
+				<d.default
+					siteSlug={ siteRoute.useParams().siteSlug }
+					search={ sitePlansRoute.useSearch() }
+				/>
+			),
 		} )
 	)
 );
@@ -2000,7 +2127,15 @@ export const createSitesRoutes = ( config: AppConfig ) => {
 		siteMigrationOverviewRoute,
 		siteMigrationAssistedIntroRoute,
 		siteMigrationShareAccessRoute,
-		...( isEnabled( 'hosting/edge-rules' ) ? [ siteEdgeRulesRoute ] : [] ),
+		...( isEnabled( 'hosting/edge-rules' )
+			? [
+					siteEdgeRulesRoute.addChildren( [
+						siteEdgeRulesIndexRoute,
+						siteEdgeRulesAddRoute,
+						siteEdgeRulesEditRoute,
+					] ),
+				]
+			: [] ),
 		siteDeploymentsRoute.addChildren( [ siteDeploymentsListRoute ] ),
 		sitePerformanceRoute.addChildren( [
 			sitePerformanceIndexRoute,

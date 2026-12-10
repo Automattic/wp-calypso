@@ -57,9 +57,11 @@ const defaultHandlers = {
 const NotificationContent = ( {
 	isDismissible,
 	constrainTabbing,
+	isMarkAllAsReadEnabled,
 }: {
 	isDismissible: boolean;
 	constrainTabbing: boolean;
+	isMarkAllAsReadEnabled: boolean;
 } ) => {
 	const [ filterName, setFilterName ] = useState< FilterName >( 'all' );
 	const [ selectedNoteId, setSelectedNoteId ] = useState< string | undefined >( undefined );
@@ -142,6 +144,7 @@ const NotificationContent = ( {
 			<div className="wpnc-app__list-pane">
 				<NotePanel
 					isDismissible={ isDismissible }
+					showMarkAllAsRead={ isMarkAllAsReadEnabled }
 					filterName={ filterName }
 					setFilterName={ changeFilter }
 					selectedNoteId={ selectedNoteId }
@@ -158,6 +161,7 @@ const NotificationApp = ( {
 	constrainTabbing = false,
 	isViewSettingsEnabled = false,
 	isMarkAsUnreadEnabled = false,
+	isMarkAllAsReadEnabled = false,
 	onOpenFullView,
 	tracksSurface,
 	actionHandlers = {},
@@ -168,6 +172,8 @@ const NotificationApp = ( {
 	constrainTabbing?: boolean;
 	isViewSettingsEnabled?: boolean;
 	isMarkAsUnreadEnabled?: boolean;
+	/** Offers to mark every unread notification as read, under the tabs. */
+	isMarkAllAsReadEnabled?: boolean;
 	onOpenFullView?: ( view: FullView ) => void;
 	/** Where the host shows the panel, added to the Tracks events the panel records. */
 	tracksSurface?: TracksSurface;
@@ -271,6 +277,7 @@ const NotificationApp = ( {
 					<NotificationContent
 						isDismissible={ isDismissible }
 						constrainTabbing={ constrainTabbing }
+						isMarkAllAsReadEnabled={ isMarkAllAsReadEnabled }
 					/>
 				</AppProvider>
 			</Provider>

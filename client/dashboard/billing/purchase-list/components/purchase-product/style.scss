@@ -1,0 +1,15 @@
+a.is-link.billing-purchases__site-name {
+	text-decoration: none;
+	color: var( --dashboard__text-color );
+	font-weight: 500;
+}
+
+a.billing-purchases__site-url {
+	> span {
+		text-decoration: none;
+	}
+
+	> span[role='img'] {
+		display: none;
+	}
+}

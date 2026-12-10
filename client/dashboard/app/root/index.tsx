@@ -12,6 +12,7 @@ import {
 	useMemo,
 	useSyncExternalStore,
 } from 'react';
+import { setRouteRegion } from 'calypso/lib/bilmur-spa/module';
 import { LoadingLine } from '../../components/loading-line';
 import { PageViewTracker } from '../../components/page-view-tracker';
 import { isDashboardBackport } from '../../utils/is-dashboard-backport';
@@ -172,7 +173,7 @@ function Root() {
 					<ResponsiveSidebar isOpen={ isSidebarOpen } onClose={ closeSidebar } />
 				) }
 				<div className="dashboard-root__content">
-					<main>
+					<main ref={ setRouteRegion }>
 						<CatchNotFound fallback={ NotFound }>
 							<Outlet />
 						</CatchNotFound>
@@ -204,7 +205,7 @@ function Root() {
 					anchor
 					isInboxShown={ isNotificationsInboxShown }
 					onOpenInbox={
-						isEnabled( 'dashboard/notifications-inbox' ) ? openNotificationsInbox : undefined
+						isEnabled( 'notifications/full-view' ) ? openNotificationsInbox : undefined
 					}
 				/>
 			) }

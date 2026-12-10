@@ -142,7 +142,8 @@
 		}
 	}
 
-	.step-container-v2__content-wrapper {
+	// The two-column wrapper holds the panel, so only the form's own wrapper gets this spacing.
+	.step-container-v2__content-wrapper:not( :has( .site-migration-identify--two-column ) ) {
 		gap: 32px;
 
 		@media ( min-width: $break-large ) {
@@ -265,4 +266,35 @@
 		flex-wrap: wrap;
 		gap: 10px;
 	}
+}
+
+.step-container-v2:has( .site-migration-identify--v2 ) {
+	.account-template {
+		gap: 30px;
+	}
+
+	// Left-aligned, so fill each line rather than evening them out.
+	.step-container-v2__heading h1,
+	.step-container-v2__heading p {
+		text-wrap: pretty;
+	}
+
+	.step-container-v2__heading p {
+		color: var( --studio-gray-80 );
+	}
+
+	.import__capture .action-buttons__importer-list {
+		button {
+			color: var( --color-link );
+			font-weight: 400;
+			text-decoration: underline;
+			text-underline-offset: 3px;
+		}
+	}
+}
+
+.site-migration-identify--two-column > div:first-child {
+	display: flex;
+	flex-direction: column;
+	min-height: 100vh;
 }

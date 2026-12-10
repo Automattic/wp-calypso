@@ -36,6 +36,14 @@ const CORE_STORE = 'core';
 const selectCore = () => select( CORE_STORE ) as unknown as CoreSelectors;
 const getRecordId = ( recordRef: RecordRef ) => recordRef.join( ':' );
 
+// Each edit of a list such as `categories` is a new array, so equal items count as the same value.
+const isSameValue = ( a: unknown, b: unknown ) =>
+	a === b ||
+	( Array.isArray( a ) &&
+		Array.isArray( b ) &&
+		a.length === b.length &&
+		a.every( ( item, index ) => item === b[ index ] ) );
+
 function getUnsavedRecords() {
 	const core = selectCore();
 
@@ -71,7 +79,7 @@ function getNextStatus( { recordRef, field, valueBefore, status }: EditedField )
 
 	if ( field in edits ) {
 		// The value from before the tool is back, so its edit was undone.
-		return edits[ field ] === valueBefore ? 'discarded' : 'unsaved';
+		return isSameValue( edits[ field ], valueBefore ) ? 'discarded' : 'unsaved';
 	}
 
 	switch ( status ) {
@@ -137,7 +145,7 @@ function trackEdits(
 			...recordsBefore.get( recordId )?.edits,
 		};
 		const changedFields = Object.keys( edits ).filter(
-			( field ) => edits[ field ] !== valuesBefore[ field ]
+			( field ) => ! isSameValue( edits[ field ], valuesBefore[ field ] )
 		);
 
 		for ( const field of changedFields ) {

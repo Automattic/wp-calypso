@@ -84,6 +84,12 @@ const StaticSiteImportProgressStep: StepType< {
 	// The share link gets past Coming Soon, and the server makes it shortly after the move finishes.
 	const previewUrl = siteImport?.previewUrl;
 	const [ hasShareLinkWaitEnded, setHasShareLinkWaitEnded ] = useState( false );
+	// Only a move seen finishing here moves on by itself. Coming back to one that had finished, such
+	// as with Back from plans, stays on the step until the customer continues.
+	const [ hasSeenMoving, setHasSeenMoving ] = useState( false );
+	if ( status === 'moving' && ! hasSeenMoving ) {
+		setHasSeenMoving( true );
+	}
 
 	const submit = useEffectEvent(
 		( result: Exclude< StaticSiteImportProgressStepSubmits, { action: 'started' } > ) => {
@@ -146,6 +152,9 @@ const StaticSiteImportProgressStep: StepType< {
 			return submit( { action: 'stopped' } );
 		}
 		if ( isFinished ) {
+			if ( ! hasSeenMoving ) {
+				return;
+			}
 			if ( previewUrl || hasShareLinkWaitEnded ) {
 				return submit( { action: 'finished', previewUrl } );
 			}
@@ -165,6 +174,7 @@ const StaticSiteImportProgressStep: StepType< {
 		isRefused,
 		previewUrl,
 		hasShareLinkWaitEnded,
+		hasSeenMoving,
 	] );
 
 	if ( isRefusedError( sessionError ) ) {
@@ -221,10 +231,12 @@ const StaticSiteImportProgressStep: StepType< {
 						/>
 						<Step.PrimaryButton
 							className="static-site-import-progress-step__continue"
-							disabled={ ! started?.previewSiteSlug || isFinished }
-							onClick={ () => submit( { action: 'continue' } ) }
+							disabled={ ! started?.previewSiteSlug || ( isFinished && hasSeenMoving ) }
+							onClick={ () =>
+								submit( isFinished ? { action: 'finished', previewUrl } : { action: 'continue' } )
+							}
 						>
-							{ __( 'Continue while we’re copying' ) }
+							{ isFinished ? __( 'Continue' ) : __( 'Continue to choose a plan' ) }
 						</Step.PrimaryButton>
 					</VStack>
 					<aside className="static-site-import-progress-step__panel">

@@ -9,6 +9,7 @@ const Settings = require( '../lib/settings' );
 const settingConstants = require( '../lib/settings/constants' );
 const System = require( '../lib/system' );
 const { isTrustedSender, policies } = require( '../lib/trusted-sender' );
+const { isWordPressComUrl } = require( '../lib/wordpress-com-url' );
 
 /**
  * Module variables
@@ -24,7 +25,7 @@ function getInitialUrl() {
 	}
 
 	const lastLocation = Settings.getSetting( settingConstants.LAST_LOCATION );
-	if ( ! lastLocation || ! lastLocation.startsWith( 'http' ) ) {
+	if ( ! lastLocation || ! isWordPressComUrl( lastLocation ) ) {
 		return appUrl;
 	}
 

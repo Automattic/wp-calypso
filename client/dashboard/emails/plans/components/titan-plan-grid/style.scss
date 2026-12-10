@@ -1,0 +1,84 @@
+@import '@wordpress/base-styles/colors';
+@import '@wordpress/base-styles/variables';
+@import '@wordpress/base-styles/mixins';
+@import '@automattic/color-studio/dist/color-variables';
+
+.email-titan-plans {
+	border: 1px solid var( --dashboard-surface__border-color, #{$gray-200} );
+	border-radius: 8px;
+	display: flex;
+	flex-direction: column;
+	background-color: var( --dashboard-surface__background-color, #fff );
+
+	@include break-small {
+		flex-direction: row;
+	}
+}
+
+.email-titan-plan {
+	flex: 1 1 0;
+	min-width: 0;
+	padding: 20px;
+	justify-content: flex-start;
+
+	&:not( :first-child ) {
+		border-top: 1px solid var( --dashboard-surface__border-color, #{$gray-200} );
+
+		@include break-small {
+			border-top: none;
+			border-inline-start: 1px solid var( --dashboard-surface__border-color, #{$gray-200} );
+		}
+	}
+}
+
+.email-titan-plan-description {
+	min-height: 3rem;
+}
+
+// Mirrors `.plans-grid-next-header-price__badge` in the redesigned plans grid.
+.email-titan-plan-trial {
+	align-self: flex-start;
+	height: 20px;
+	padding-block: 0;
+	padding-inline: 8px;
+	border-radius: 2px;
+	box-shadow: inset 0 0 0 1px rgba( $black, 0.08 );
+	background-color: rgba( $studio-green-5, 0.68 );
+	color: $studio-green-80;
+	font-size: 11px;
+	font-weight: 500;
+	letter-spacing: 0;
+	line-height: 20px;
+	white-space: nowrap;
+
+	// Keeps prices aligned across cards when only some tiers have a trial.
+	&.is-hidden {
+		visibility: hidden;
+	}
+}
+
+// Match the price to the plan header typeface.
+.email-titan-plan-price {
+	font-family: inherit;
+}
+
+// Reserve the row so lists stay aligned when the first tier omits the title.
+.email-titan-plan-everything-in {
+	min-height: 1.5rem;
+}
+
+.email-titan-plan-action {
+	justify-content: center;
+}
+
+.email-titan-plan-features {
+	padding: 0;
+	margin: 0;
+	line-height: 28px;
+	list-style: none;
+}
+
+.email-titan-plan-powered-by {
+	width: 145px;
+	margin-block-start: auto;
+}

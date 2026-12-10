@@ -6,11 +6,8 @@ import { __ } from '@wordpress/i18n';
 import { key } from '@wordpress/icons';
 import RouterLinkSummaryButton from '../../../../components/router-link-summary-button';
 import { hasHostingFeature } from '../../../../utils/site-features';
-import {
-	isJetpackModuleAvailable,
-	isJetpackModuleActivated,
-} from '../../../../utils/site-jetpack-modules';
 import { isSimple } from '../../../../utils/site-types';
+import { isJetpackModuleAvailable, isJetpackModuleActivated } from '../../../utils/jetpack-modules';
 import type { Site } from '@automattic/api-core';
 import type { Density } from '@automattic/components/src/summary-button/types';
 

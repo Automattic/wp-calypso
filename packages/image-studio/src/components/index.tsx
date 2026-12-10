@@ -5,8 +5,10 @@ import {
 	__unstableAnimatePresence as AnimatePresence,
 	Modal,
 	__unstableMotion as motion,
+	VisuallyHidden,
 } from '@wordpress/components';
 import { useMediaQuery, withInstanceId } from '@wordpress/compose';
+import { store as coreStore } from '@wordpress/core-data';
 import { useDispatch, useSelect } from '@wordpress/data';
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
@@ -26,10 +28,17 @@ import { useImageStudioSuggestions } from '../hooks/use-image-studio-suggestions
 import { useImageUrl } from '../hooks/use-image-url';
 import { useRevertToOriginal } from '../hooks/use-revert-to-original';
 import { useSaveShortcut } from '../hooks/use-save-shortcut';
+import { useTransform } from '../hooks/use-transform';
 import { useUnsavedChangesConfirmation } from '../hooks/use-unsaved-changes-confirmation';
 import { type ImageStudioActions, store as imageStudioStore } from '../store';
-import { ImageStudioMode, type ImageStudioProps, ToolbarOption } from '../types';
+import {
+	ImageStudioMode,
+	type ImageStudioProps,
+	type MediaAttachment,
+	ToolbarOption,
+} from '../types';
 import { defaultAgentConfigFactory } from '../utils/agent-config';
+import { canEditImageMimeType } from '../utils/image-edit-modifiers';
 import { trackImageStudioError, trackImageStudioPromptSent } from '../utils/tracking';
 import AnnotationCanvas from './annotation-canvas';
 import { AspectRatioPicker } from './aspect-ratio-picker';
@@ -44,6 +53,13 @@ import { ImageStudioNotice } from './notice';
 import { ImageStudioAltTextSidebar } from './sidebar';
 import { StylePicker } from './style-picker';
 import './style.scss';
+
+// Revert also edits the canvas without the agent, so it gets the same non-AI loading state.
+const selectIsTransforming = ( selectors: {
+	getIsImageStudioAiProcessingSource: ( source: string ) => boolean;
+} ) =>
+	selectors.getIsImageStudioAiProcessingSource( 'transform' ) ||
+	selectors.getIsImageStudioAiProcessingSource( 'revert' );
 
 function ImageStudioAgentChat( {
 	agentConfig: agentConfigProp,
@@ -60,6 +76,7 @@ function ImageStudioAgentChat( {
 } ) {
 	const {
 		notice: creditsNotice,
+		announcement: creditsAnnouncement,
 		isLimitReached,
 		isLoading: isCheckingCredits,
 		meter: creditsMeter,
@@ -79,6 +96,14 @@ function ImageStudioAgentChat( {
 
 	const isAnnotationSaving = useSelect( ( select ) => {
 		return select( imageStudioStore ).getIsAnnotationSaving();
+	}, [] );
+
+	const isAiProcessing = useSelect( ( select ) => {
+		return select( imageStudioStore ).getImageStudioAiProcessing();
+	}, [] );
+
+	const isTransforming = useSelect( ( select ) => {
+		return selectIsTransforming( select( imageStudioStore ) );
 	}, [] );
 
 	useEffect( () => {
@@ -151,12 +176,15 @@ function ImageStudioAgentChat( {
 	useImageStudioErrorTracking( agentError, mode, attachmentId );
 	useErrorNotice( agentError, addNotice, mode );
 
-	const isProcessing = agentChatProps.isProcessing || isAnnotationSaving;
+	const isProcessing = agentChatProps.isProcessing || isAnnotationSaving || isAiProcessing;
+	// A rotate or flip shows the canvas spinner instead of "Thinking…"; the input stays disabled below.
+	const isChatProcessing =
+		agentChatProps.isProcessing || isAnnotationSaving || ( isAiProcessing && ! isTransforming );
 
 	const progressPhase = ( agentChatProps as unknown as { progressPhase?: string } ).progressPhase;
 	const isFinalizingPhase = progressPhase === 'uploading';
 
-	const isStopDisabled = isFinalizingPhase || isAnnotationSaving;
+	const isStopDisabled = isFinalizingPhase || isAnnotationSaving || isTransforming;
 
 	const suggestionsComponent = isLoadingSuggestions ? (
 		<div className="image-studio-suggestions-loading">
@@ -167,56 +195,61 @@ function ImageStudioAgentChat( {
 	);
 
 	return (
-		<AgentUI.Container
-			{ ...agentUiProps }
-			messages={ displayMessages as any }
-			variant="embedded"
-			placeholder={ placeholder }
-			className="image-studio-agent agenttic dark"
-			onSubmit={ handleSubmit }
-			onStop={ agentChatProps.abortCurrentRequest }
-			isProcessing={ isProcessing }
-			thinkingMessage={ agentChatProps.progressMessage ?? undefined }
-			inputValue={ inputValue }
-			onInputChange={ setInputValue }
-			onSuggestionClick={ handleSuggestionClick }
-			maxInputLength={ 1000 }
-			notice={ creditsNotice }
-			beforeSubmit={ creditsBeforeSubmit }
-			trailingActions={
-				creditsMeter && (
-					<CreditsMeter
-						status={ creditsMeter.status }
-						action={ creditsMeter.action }
-						purchaseHint={ creditsMeter.purchaseHint }
-						isOpen={ creditsMeter.isOpen }
-						onToggle={ creditsMeter.onToggle }
-					/>
-				)
-			}
-		>
-			<AgentUI.ConversationView showHeader={ false }>
-				<AgentUI.Messages />
-				<AgentUI.Footer>
-					{ /* Suggestions load during the credits check but wait for it to show, so they never flash and vanish. */ }
-					{ ! isLimitReached && ! isCheckingCredits && suggestionsComponent }
-					<AgentUI.Notice />
-					{ /* Stacked puts the pickers on the same row as the credits meter and send button. */ }
-					<AgentUI.Input
-						layout="stacked"
-						disabled={ isStopDisabled ? true : undefined }
-						leadingActions={
-							<>
-								{ mode === ImageStudioMode.Generate && (
-									<AspectRatioPicker disabled={ isProcessing } mode={ mode } />
-								) }
-								<StylePicker disabled={ isProcessing } mode={ mode } />
-							</>
-						}
-					/>
-				</AgentUI.Footer>
-			</AgentUI.ConversationView>
-		</AgentUI.Container>
+		<>
+			{ /* Mounted empty: a live region announces what changes after it is in the page. */ }
+			<VisuallyHidden role="status">{ creditsAnnouncement }</VisuallyHidden>
+			<AgentUI.Container
+				{ ...agentUiProps }
+				messages={ displayMessages as any }
+				variant="embedded"
+				placeholder={ placeholder }
+				className="image-studio-agent agenttic dark"
+				onSubmit={ handleSubmit }
+				onStop={ agentChatProps.abortCurrentRequest }
+				isProcessing={ isChatProcessing }
+				thinkingMessage={ agentChatProps.progressMessage ?? undefined }
+				inputValue={ inputValue }
+				onInputChange={ setInputValue }
+				onSuggestionClick={ handleSuggestionClick }
+				maxInputLength={ 1000 }
+				notice={ creditsNotice }
+				beforeSubmit={ () => ! isTransforming && creditsBeforeSubmit() }
+				trailingActions={
+					creditsMeter && (
+						<CreditsMeter
+							status={ creditsMeter.status }
+							action={ creditsMeter.action }
+							secondaryAction={ creditsMeter.secondaryAction }
+							purchaseHint={ creditsMeter.purchaseHint }
+							isOpen={ creditsMeter.isOpen }
+							onToggle={ creditsMeter.onToggle }
+						/>
+					)
+				}
+			>
+				<AgentUI.ConversationView showHeader={ false }>
+					<AgentUI.Messages />
+					<AgentUI.Footer>
+						{ /* Suggestions load during the credits check but wait for it to show, so they never flash and vanish. */ }
+						{ ! isLimitReached && ! isCheckingCredits && suggestionsComponent }
+						<AgentUI.Notice />
+						{ /* Stacked puts the pickers on the same row as the credits meter and send button. */ }
+						<AgentUI.Input
+							layout="stacked"
+							disabled={ isStopDisabled ? true : undefined }
+							leadingActions={
+								<>
+									{ mode === ImageStudioMode.Generate && (
+										<AspectRatioPicker disabled={ isProcessing } mode={ mode } />
+									) }
+									<StylePicker disabled={ isProcessing } mode={ mode } />
+								</>
+							}
+						/>
+					</AgentUI.Footer>
+				</AgentUI.ConversationView>
+			</AgentUI.Container>
+		</>
 	);
 }
 
@@ -269,12 +302,15 @@ const ImageStudioContent = withInstanceId(
 	} ) => {
 		const {
 			isAiProcessing,
+			isTransforming,
 			isAnnotationSaving,
 			displayImageUrl,
 			originalImageUrl,
 			isAnnotationMode,
 			attachmentId,
 			isCurrentAttachmentAnnotated,
+			isCurrentAttachmentTransformed,
+			isTransformSupported,
 			hasUnsavedChanges,
 			originalAttachmentId,
 			isSidebarOpen,
@@ -282,8 +318,18 @@ const ImageStudioContent = withInstanceId(
 			const selectors = select( imageStudioStore );
 			const currentAttachmentId = selectors.getImageStudioAttachmentId();
 			const annotatedAttachmentIds = selectors.getAnnotatedAttachmentIds();
+			const transformedAttachmentIds = selectors.getTransformedAttachmentIds();
+			const editableAttachmentId = currentAttachmentId ?? selectors.getOriginalAttachmentId();
+			const editableAttachment = editableAttachmentId
+				? ( select( coreStore ).getEntityRecord(
+						'postType',
+						'attachment',
+						editableAttachmentId
+					) as MediaAttachment | undefined )
+				: undefined;
 			return {
 				isAiProcessing: selectors.getImageStudioAiProcessing(),
+				isTransforming: selectIsTransforming( selectors ),
 				displayImageUrl: selectors.getImageStudioCurrentImageUrl(),
 				originalImageUrl: selectors.getImageStudioOriginalImageUrl(),
 				isAnnotationMode: selectors.getIsAnnotationMode(),
@@ -291,6 +337,9 @@ const ImageStudioContent = withInstanceId(
 				isAnnotationSaving: selectors.getIsAnnotationSaving(),
 				isCurrentAttachmentAnnotated:
 					currentAttachmentId !== null && annotatedAttachmentIds.includes( currentAttachmentId ),
+				isCurrentAttachmentTransformed:
+					currentAttachmentId !== null && transformedAttachmentIds.includes( currentAttachmentId ),
+				isTransformSupported: canEditImageMimeType( editableAttachment?.mime_type ),
 				hasUnsavedChanges: selectors.getHasUnsavedChanges(),
 				originalAttachmentId: selectors.getOriginalAttachmentId(),
 				isSidebarOpen: selectors.getIsSidebarOpen(),
@@ -308,6 +357,8 @@ const ImageStudioContent = withInstanceId(
 		} = useAnnotation( {
 			originalImageUrl,
 		} );
+
+		const { applyImageTransform } = useTransform();
 
 		const agentConfigState = useAgentConfig( agentConfigFactory, modalOpenKey );
 		// One balance for the chat and the sidebar's Regenerate buttons, which run their own turns.
@@ -405,7 +456,7 @@ const ImageStudioContent = withInstanceId(
 
 		const imageUrl = useImageUrl( originalImageUrl );
 		const finalDisplayUrl = displayImageUrl || imageUrl;
-		const showProcessingOverlay = isAiProcessing;
+		const showProcessingOverlay = isAiProcessing && ! isTransforming;
 		const isAiProcessed = ! isAnnotationSaving && ! isAiProcessing && !! displayImageUrl;
 
 		// Enable save keyboard shortcut (Cmd+S / Ctrl+S)
@@ -485,7 +536,11 @@ const ImageStudioContent = withInstanceId(
 		// original attachment — and not while annotating (suggestions differ there).
 		const isOriginalImage = attachmentId !== null && attachmentId === originalAttachmentId;
 		const showFeedbackButtons =
-			! isCurrentAttachmentAnnotated && !! isAiProcessed && !! finalDisplayUrl && ! isOriginalImage;
+			! isCurrentAttachmentAnnotated &&
+			! isCurrentAttachmentTransformed &&
+			!! isAiProcessed &&
+			!! finalDisplayUrl &&
+			! isOriginalImage;
 
 		// Show actions menu only in Edit mode after AI has made changes.
 		// canRevert already checks: originalAttachmentId exists, image changed, not processing
@@ -528,6 +583,8 @@ const ImageStudioContent = withInstanceId(
 							activeToolbarOption={ activeToolbarOption }
 							onAnnotationUndo={ handleAnnotationUndo }
 							onAnnotationRedo={ handleAnnotationRedo }
+							onTransform={ applyImageTransform }
+							isTransformSupported={ isTransformSupported }
 							// Any close from Header flows into the same confirmation logic
 							onClose={ handleRequestClose }
 							hasPendingAnnotations={ hasAnnotations }
@@ -545,6 +602,7 @@ const ImageStudioContent = withInstanceId(
 								imageUrl={ finalDisplayUrl }
 								image={ imageNode }
 								isAiProcessing={ isAiProcessing }
+								isTransforming={ isTransforming }
 								isAnnotationSaving={ isAnnotationSaving }
 								isAiProcessed={ isAiProcessed }
 								overlay={ annotationOverlay }
@@ -552,6 +610,7 @@ const ImageStudioContent = withInstanceId(
 								canvasControls={ canvasControls }
 								attachmentId={ attachmentId }
 								isCurrentAttachmentAnnotated={ isCurrentAttachmentAnnotated }
+								isCurrentAttachmentTransformed={ isCurrentAttachmentTransformed }
 								originalAttachmentId={ originalAttachmentId }
 							/>
 						) : (

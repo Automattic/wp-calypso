@@ -4,23 +4,9 @@
 
 import { screen } from '@testing-library/react';
 import nock from 'nock';
-import { vi } from 'vitest';
 import SitePlans from '..';
 import { render } from '../../../../../../test-utils';
 import type { Site, User } from '@automattic/api-core';
-
-vi.mock( '../../../../../../app/router/sites', async () => {
-	const actual = await vi.importActual< typeof import( '../../../../../../app/router/sites' ) >(
-		'../../../../../../app/router/sites'
-	);
-	return {
-		...actual,
-		siteRoute: {
-			useParams: () => ( { siteSlug: 'test-site.wordpress.com' } ),
-			fullPath: '/sites/$siteSlug',
-		},
-	};
-} );
 
 const SITE_ID = 1;
 const OWNER_USER_ID = 10;
@@ -178,7 +164,7 @@ describe( '<SitePlans>', () => {
 
 	test( 'shows upgrade CTAs on a free site for the site owner', async () => {
 		mockFreeSite();
-		render( <SitePlans />, { user: ownerUser } );
+		render( <SitePlans siteSlug="test-site.wordpress.com" />, { user: ownerUser } );
 
 		await screen.findByText( 'Personal' );
 
@@ -187,7 +173,7 @@ describe( '<SitePlans>', () => {
 
 	test( 'shows upgrade CTAs on a free site for a non-owner', async () => {
 		mockFreeSite();
-		render( <SitePlans />, { user: nonOwnerUser } );
+		render( <SitePlans siteSlug="test-site.wordpress.com" />, { user: nonOwnerUser } );
 
 		await screen.findByText( 'Personal' );
 
@@ -196,7 +182,7 @@ describe( '<SitePlans>', () => {
 
 	test( 'shows upgrade CTAs when the user owns the current paid plan', async () => {
 		mockPaidSite( { userIsOwner: true } );
-		render( <SitePlans />, { user: ownerUser } );
+		render( <SitePlans siteSlug="test-site.wordpress.com" />, { user: ownerUser } );
 
 		await screen.findByText( 'Business' );
 
@@ -205,7 +191,7 @@ describe( '<SitePlans>', () => {
 
 	test( 'hides upgrade CTAs when the current paid plan is owned by someone else', async () => {
 		mockPaidSite( { userIsOwner: false } );
-		render( <SitePlans />, { user: nonOwnerUser } );
+		render( <SitePlans siteSlug="test-site.wordpress.com" />, { user: nonOwnerUser } );
 
 		await screen.findByText( 'Business' );
 
@@ -214,7 +200,7 @@ describe( '<SitePlans>', () => {
 
 	test( 'shows "Your plan" indicator for current plan regardless of ownership', async () => {
 		mockPaidSite( { userIsOwner: false } );
-		render( <SitePlans />, { user: nonOwnerUser } );
+		render( <SitePlans siteSlug="test-site.wordpress.com" />, { user: nonOwnerUser } );
 
 		await screen.findByText( 'Personal' );
 

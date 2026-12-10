@@ -1,6 +1,7 @@
 import { Button, VisuallyHidden, __experimentalVStack as VStack } from '@wordpress/components';
 import { sprintf } from '@wordpress/i18n';
 import { useI18n } from '@wordpress/react-i18n';
+import { isFqdnQuery } from '../helpers';
 import { useDomainSearch } from '../page/context';
 import { DomainSearchNotice } from '../ui';
 import { NamePulseBundleCard, NamePulseBundleCardPlaceholder } from './components/bundle-card';
@@ -52,7 +53,9 @@ export const NamePulseResults = () => {
 	} = search;
 	const resultSet = useNamePulseSearchTracking( search );
 	const { bundle, isLoading: isLoadingBundle } = useNamePulseBundle( bundleAnchors );
-	const skipSuggestion = skippable && <NamePulseSkipSuggestion query={ settledQuery } />;
+	const skipSuggestion = skippable && ! isFqdnQuery( settledQuery ) && (
+		<NamePulseSkipSuggestion query={ settledQuery } />
+	);
 	const showSkipSuggestionOnTop = skipSuggestionPlacement === 'top';
 	const { onSearchNoticeSkipClick } = events;
 	const onNoticeSkipClick =
@@ -112,11 +115,15 @@ export const NamePulseResults = () => {
 						     verdict is announced here. A taken name gets the notice instead. */ }
 							<VisuallyHidden aria-live="polite">
 								{ exactMatch.availability &&
-									sprintf(
-										// translators: %(domain)s is the domain name the user searched for.
-										__( '%(domain)s is available.' ),
-										{ domain: exactMatch.domainName }
-									) }
+									( exactMatch.availability.is_price_limit_exceeded
+										? __(
+												"This premium domain is currently not available at WordPress.com. Please contact support if you're interested in this domain."
+											)
+										: sprintf(
+												// translators: %(domain)s is the domain name the user searched for.
+												__( '%(domain)s is available.' ),
+												{ domain: exactMatch.domainName }
+											) ) }
 							</VisuallyHidden>
 							{ exactMatch.availability ? (
 								<NamePulseExactMatchCard

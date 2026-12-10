@@ -4,13 +4,14 @@
 
 import { HostingFeatures } from '@automattic/api-core';
 import { screen } from '@testing-library/react';
+import nock from 'nock';
 import {
 	mockPreferences,
 	mockSite,
 	mockSiteSettings,
 	renderRoute,
 	testSite,
-} from '../../../../../test-utils/render-route';
+} from '../../../../../../../test-utils/render-route';
 import '../..';
 import '../../../layout';
 import type { Site } from '@automattic/api-core';
@@ -19,6 +20,10 @@ describe( '/sites/$siteSlug/logs/server', () => {
 	beforeEach( () => {
 		mockPreferences();
 		mockSiteSettings();
+		nock( 'https://public-api.wordpress.com' )
+			.get( `/wpcom/v2/sites/${ testSite.ID }/hosting/logs` )
+			.query( true )
+			.reply( 200, { data: { total_results: 0, logs: [], scroll_id: null } } );
 	} );
 
 	test( 'renders', async () => {
@@ -27,7 +32,7 @@ describe( '/sites/$siteSlug/logs/server', () => {
 			plan: { features: { active: [ HostingFeatures.LOGS ] } },
 		} as unknown as Site );
 
-		await renderRoute( `/sites/${ testSite.slug }/logs/server` );
+		renderRoute( `/sites/${ testSite.slug }/logs/server` );
 
 		expect( await screen.findByRole( 'heading', { name: 'Web server' } ) ).toBeVisible();
 	} );

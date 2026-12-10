@@ -1,7 +1,9 @@
 import { PLAN_FREE, PLAN_JETPACK_FREE } from '@automattic/calypso-products';
 import page from '@automattic/calypso-router';
 import { isSupportSession } from 'calypso/lib/user/support-user-interop';
+import wpcom from 'calypso/lib/wp';
 import { fetchModuleList } from 'calypso/state/jetpack/modules/actions';
+import getRawSite from 'calypso/state/selectors/get-raw-site';
 import isDIFMLiteInProgress from 'calypso/state/selectors/is-difm-lite-in-progress';
 import isDomainOnlySite from 'calypso/state/selectors/is-domain-only-site';
 import isJetpackModuleActive from 'calypso/state/selectors/is-jetpack-module-active';
@@ -15,6 +17,70 @@ import {
 	isJetpackModuleActive as isJetpackModuleActiveViaSiteOption,
 	isJetpackSite,
 } from 'calypso/state/sites/selectors';
+
+const REACHABILITY_TIMEOUT_MS = 5000;
+const REACHABLE_CACHE_MS = 10 * 60 * 1000;
+
+// Error codes for a site that answered but rejected the check: a firewall blocking XML-RPC, or a
+// certificate chain that browsers complete but WordPress.com doesn't.
+const REACHABLE_ERROR_CODES = [ 'xmlrpc_request_blocked', 'wpcom_ssl_verification_failed' ];
+
+const reachableCacheKey = ( siteId ) => `stats-redirect-reachable-${ siteId }`;
+
+function wasRecentlyReachable( siteId ) {
+	try {
+		const checkedAt = Number( window.sessionStorage.getItem( reachableCacheKey( siteId ) ) );
+		return Date.now() - checkedAt < REACHABLE_CACHE_MS;
+	} catch {
+		return false;
+	}
+}
+
+function rememberReachable( siteId ) {
+	try {
+		window.sessionStorage.setItem( reachableCacheKey( siteId ), String( Date.now() ) );
+	} catch {}
+}
+
+/**
+ * Whether WordPress.com can still reach a self-hosted site. A failed, slow or unrecognised check
+ * counts as unreachable, since the classic page works either way.
+ */
+async function isSiteReachable( siteId ) {
+	if ( wasRecentlyReachable( siteId ) ) {
+		return true;
+	}
+
+	let timeoutId;
+	const timeout = new Promise( ( resolve ) => {
+		timeoutId = setTimeout( () => resolve( null ), REACHABILITY_TIMEOUT_MS );
+	} );
+	const check = wpcom.req
+		.get( { path: `/jetpack-blogs/${ siteId }/test-connection`, apiVersion: '1.1' } )
+		.catch( () => null );
+
+	const result = await Promise.race( [ check, timeout ] );
+	clearTimeout( timeoutId );
+
+	const isReachable = Boolean(
+		result?.connected || REACHABLE_ERROR_CODES.includes( result?.error_code )
+	);
+
+	if ( isReachable ) {
+		rememberReachable( siteId );
+	}
+
+	return isReachable;
+}
+
+/**
+ * Unlike `isJetpackSite`, this holds for a site WordPress.com has marked disconnected, which it
+ * reports with `jetpack: false`.
+ */
+function isSelfHostedSite( state, siteId ) {
+	const site = getRawSite( state, siteId );
+	return Boolean( site?.jetpack_connection && ! site.options?.is_wpcom_atomic );
+}
 
 /**
  * Whether `siteSelection` keeps the site on a Calypso screen of its own whatever the route: an
@@ -88,6 +154,8 @@ export default async function redirectToWpAdminStats( context, next ) {
 	// to switch the module on instead. The module list usually isn't loaded yet on arrival, but the
 	// site's own list of active modules is. Ask the site for the module list, which can be slow, only
 	// when neither is known, and redirect only when the module is known to be on.
+	let hasSiteAnswered = false;
+
 	if ( isJetpackSite( getState(), siteId ) ) {
 		let isStatsActive =
 			isJetpackModuleActive( getState(), siteId, 'stats' ) ??
@@ -102,9 +170,27 @@ export default async function redirectToWpAdminStats( context, next ) {
 			}
 
 			isStatsActive = isJetpackModuleActive( getState(), siteId, 'stats' );
+			// The module list comes from the site itself, so if it loaded, the site is up. If it didn't,
+			// the module state is still unknown and this stays on the classic page below.
+			hasSiteAnswered = isStatsActive !== null;
 		}
 
 		if ( isStatsActive !== true ) {
+			next();
+			return;
+		}
+	}
+
+	// WordPress.com keeps a self-hosted site's details after its server is gone, so check the site
+	// still answers before sending the user to it. The classic page reads stats from WordPress.com.
+	if ( ! hasSiteAnswered && isSelfHostedSite( getState(), siteId ) ) {
+		const isReachable = await isSiteReachable( siteId );
+
+		if ( page.current !== context.path ) {
+			return;
+		}
+
+		if ( ! isReachable ) {
 			next();
 			return;
 		}

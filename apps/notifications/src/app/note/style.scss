@@ -342,8 +342,9 @@
 		font-weight: 500;
 	}
 
+	// The gray of the muted date beside it, which the dark theme remaps.
 	.wpnc__user-description-separator {
-		color: $gray-700;
+		color: var(--wp-components-color-gray-700, #{$gray-700});
 	}
 
 	a {
@@ -487,6 +488,20 @@
 	}
 }
 
+// Between the actions that keep the comment and those that remove it.
+.wpnc__actions-divider {
+	align-self: center;
+	flex: 0 0 auto;
+	width: 1px;
+	height: 20px;
+	margin: 0 4px;
+	background-color: var(--color-neutral-10, #c3c4c7);
+
+	@include ui-mixins.when-dark-theme {
+		background-color: var(--wpds-color-stroke-surface-neutral-strong);
+	}
+}
+
 .wpnc__actions-menu-dropdown {
 	flex-shrink: 0;
 
@@ -519,6 +534,11 @@
 	position: relative;
 	color: var(--wp-components-color-gray-600, #{$gray-600});
 
+	// The dark theme maps gray-600 to a border color; match the other note actions.
+	@include ui-mixins.when-dark-theme {
+		color: var(--wpnc-action__color);
+	}
+
 	// The unread dot where `bellUnread` drew it, 5px right of and above the icon's center, with
 	// a ring in the background color to separate it from the bell.
 	&::after {
@@ -544,8 +564,28 @@
 	}
 }
 
-.wpnc__actions-menu .components-menu-group + .components-menu-group {
+.wpnc__actions-menu .components-menu-group + .components-menu-group::before {
 	border-top-color: var( --wpnc-divider__color, #{$gray-100} );
+}
+
+// Shadows don't show on the dark surface, so lift the menu with a lighter surface and
+// an edge, like the Dashboard's own menus (`client/dashboard/app/_dark-theme.scss`).
+// It renders in a portal, outside the Dashboard's menu selectors.
+.wpnc__actions-menu .components-popover__content {
+	@include ui-mixins.when-dark-theme {
+		background: color-mix(
+			in srgb,
+			var(--wpds-color-background-surface-neutral-strong) 94%,
+			var(--wpds-color-foreground-content-neutral)
+		);
+		box-shadow:
+			0 0 0 1px var(--wpds-color-stroke-surface-neutral-strong),
+			0 4px 16px rgba(0, 0, 0, 0.4);
+
+		.components-menu-group + .components-menu-group::before {
+			border-top-color: var(--wpds-color-stroke-surface-neutral-strong);
+		}
+	}
 }
 
 /**

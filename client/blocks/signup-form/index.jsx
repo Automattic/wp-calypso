@@ -14,6 +14,7 @@ import Notice from 'calypso/components/notice';
 import { recordTracksEvent } from 'calypso/lib/analytics/tracks';
 import formState from 'calypso/lib/form-state';
 import { getLocaleSlug } from 'calypso/lib/i18n-utils';
+import { storeSocialConnectHandoff } from 'calypso/lib/login/social-connect-handoff-storage';
 import { isGravatarOAuth2Client } from 'calypso/lib/oauth2-clients';
 import { login, lostPassword } from 'calypso/lib/paths';
 import { isExistingAccountError } from 'calypso/lib/signup/is-existing-account-error';
@@ -211,17 +212,8 @@ class SignupForm extends Component {
 			// Reset the signup step so that we don't re trigger this logic when the user goes back from login screen.
 			this.props.resetSignup();
 
-			const loginLink = this.getLoginLink( { emailAddress: userExistsError.email } );
-			page(
-				addQueryArgs(
-					{
-						service: this.props.step?.service,
-						access_token: this.props.step?.access_token,
-						id_token: this.props.step?.id_token,
-					},
-					loginLink
-				)
-			);
+			storeSocialConnectHandoff( { email: userExistsError.email, ...socialInfo } );
+			page( this.getLoginLink( { emailAddress: userExistsError.email } ) );
 		}
 	}
 
@@ -655,16 +647,13 @@ class SignupForm extends Component {
 										onClick={ ( event ) => {
 											event.preventDefault();
 											recordTracksEvent( 'calypso_signup_social_existing_user_login_link_click' );
-											page(
-												addQueryArgs(
-													{
-														service: this.props.step?.service,
-														access_token: this.props.step?.access_token,
-														id_token: this.props.step?.id_token,
-													},
-													loginLink
-												)
-											);
+											storeSocialConnectHandoff( {
+												email: userExistsError.email,
+												service: this.props.step?.service,
+												access_token: this.props.step?.access_token,
+												id_token: this.props.step?.id_token,
+											} );
+											page( loginLink );
 										} }
 									/>
 								),

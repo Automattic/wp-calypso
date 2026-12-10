@@ -7,11 +7,6 @@
 	color: var(--studio-gray-60);
 	font-size: 0.75rem;
 	position: relative;
-	margin-block-start: 16px;
-
-	@include break-xlarge {
-		margin-block-start: 0;
-	}
 }
 
 .update-plugin__arrow-icon {

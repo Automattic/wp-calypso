@@ -63,21 +63,31 @@ const VALIDATION_FUNCTION_NAMES = new Set(
 	V10_VALIDATION_FUNCTION_IMPLEMENTATIONS.map( ( { name } ) => name )
 );
 
+// A2UI wraps the arguments of `length` and `numeric` in a rule that needs a `min` or `max`,
+// which this keeps.
+function withOptionalValue( schema: z.ZodTypeAny ): z.ZodTypeAny {
+	if ( schema instanceof z.ZodEffects ) {
+		return new z.ZodEffects( { ...schema._def, schema: withOptionalValue( schema.innerType() ) } );
+	}
+
+	return schema instanceof z.ZodObject
+		? schema.extend( { value: schema.shape.value.optional() } )
+		: schema;
+}
+
 // A2UI's validation functions return English messages, which would replace a check's own
 // `message`, so these return only whether the value is valid; a check without a `message` shows
 // A2UI's generic one. They also take a missing `value`, such as an unset path, as empty, where
 // A2UI's argument schema would reject the call.
 const BASIC_FUNCTIONS: readonly FunctionImplementation[] = A2UI_BASIC_FUNCTIONS.map(
 	( implementation ) => {
-		const { name, schema } = implementation;
-
-		if ( ! VALIDATION_FUNCTION_NAMES.has( name ) || ! ( schema instanceof z.ZodObject ) ) {
+		if ( ! VALIDATION_FUNCTION_NAMES.has( implementation.name ) ) {
 			return implementation;
 		}
 
 		return {
 			...implementation,
-			schema: schema.extend( { value: schema.shape.value.optional() } ),
+			schema: withOptionalValue( implementation.schema ),
 			execute: ( ...args ) => ( {
 				valid: ( implementation.execute( ...args ) as { valid: boolean } ).valid,
 			} ),

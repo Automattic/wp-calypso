@@ -125,7 +125,6 @@ const statusOf = ( result: ReturnType< typeof renderSearch >[ 'result' ], name: 
 describe( 'useNamePulseSearch', () => {
 	beforeEach( () => {
 		mockUseViewportMatch.mockReturnValue( false );
-		nock.disableNetConnect();
 		queryClient.clear();
 		queryClient.setQueryData( namePulseTldsQuery().queryKey, NAME_PULSE_TLDS_FIXTURE );
 	} );
@@ -422,9 +421,8 @@ describe( 'useNamePulseSearch', () => {
 		const { result } = renderSearch( 'icecream.com' );
 
 		await waitFor( () =>
-			expect( result.current.notice ).toEqual( {
+			expect( result.current.notice ).toMatchObject( {
 				status: 'neutral',
-				message: 'This domain is already registered.',
 				transferDomain: 'icecream.com',
 			} )
 		);

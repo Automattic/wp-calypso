@@ -1,3 +1,4 @@
+import { isWpError } from '@automattic/api-core';
 import {
 	accountRecoveryQuery,
 	allowedPaymentMethodsQuery,
@@ -33,19 +34,20 @@ import {
 	userSettingsQuery,
 	userTaxDetailsQuery,
 	userTransferredPurchasesQuery,
+	wpcomGiftQuery,
 } from '@automattic/api-queries';
 import { isEnabled } from '@automattic/calypso-config';
 import { localizeUrl } from '@automattic/i18n-utils';
-import { createRoute, createLazyRoute, Outlet } from '@tanstack/react-router';
+import { createRoute, createLazyRoute, notFound, Outlet } from '@tanstack/react-router';
 import { __, _x } from '@wordpress/i18n';
-import { getMonetizeSubscriptionsPageTitle } from '../../me/billing-monetize-subscriptions/title';
+import { getAppSetupTitle, getSMSSetupTitle } from '../../account/two-step-auth/utils/setup-titles';
+import { getMonetizeSubscriptionsPageTitle } from '../../billing/memberships/utils';
 import {
 	SITE_ACTION_TITLES,
 	getEligiblePurchases,
 	isSiteAction,
 	type SiteAction,
-} from '../../me/billing-purchases/site-level-actions/constants';
-import { getAppSetupTitle, getSMSSetupTitle } from '../../me/security-two-step-auth/title';
+} from '../../billing/site-actions/constants';
 import { isDashboardBackport } from '../../utils/is-dashboard-backport';
 import {
 	getTitleForDisplay,
@@ -54,6 +56,7 @@ import {
 	getRenewUrlForPurchases,
 	hasQueryableSite,
 	isDotcomPlan,
+	isGiftedPlanPurchase,
 	CANCEL_FLOW_TYPE,
 	type CancelIntent,
 } from '../../utils/purchase';
@@ -110,7 +113,7 @@ export const accountRoute = createRoute( {
 		] );
 	},
 } ).lazy( () =>
-	import( '../../me/account' ).then( ( d ) =>
+	import( '../../app-dotcom/routes/me/account' ).then( ( d ) =>
 		createLazyRoute( 'account' )( {
 			component: d.default,
 		} )
@@ -142,7 +145,7 @@ export const preferencesIndexRoute = createRoute( {
 		] );
 	},
 } ).lazy( () =>
-	import( '../../me/preferences' ).then( ( d ) =>
+	import( '../../app-dotcom/routes/me/preferences' ).then( ( d ) =>
 		createLazyRoute( 'preferences' )( {
 			component: d.default,
 		} )
@@ -165,7 +168,7 @@ export const billingIndexRoute = createRoute( {
 	getParentRoute: () => billingRoute,
 	path: '/',
 } ).lazy( () =>
-	import( '../../me/billing' ).then( ( d ) =>
+	import( '../../app-dotcom/routes/me/billing' ).then( ( d ) =>
 		createLazyRoute( 'billing' )( {
 			component: d.default,
 		} )
@@ -205,7 +208,7 @@ export const billingHistoryIndexRoute = createRoute( {
 		};
 	},
 } ).lazy( () =>
-	import( '../../me/billing-history' ).then( ( d ) =>
+	import( '../../app-dotcom/routes/me/billing/history' ).then( ( d ) =>
 		createLazyRoute( 'billing-history' )( {
 			component: d.default,
 		} )
@@ -222,8 +225,16 @@ export const receiptRoute = createRoute( {
 	} ),
 	getParentRoute: () => billingHistoryRoute,
 	loader: async ( { params: { receiptId } } ) => {
+		if ( ! /^[1-9]\d*$/.test( receiptId ) ) {
+			throw dashboardRedirect( { to: billingHistoryRoute.fullPath, replace: true } );
+		}
 		await Promise.all( [
-			queryClient.ensureQueryData( receiptQuery( parseInt( receiptId ) ) ),
+			queryClient.ensureQueryData( receiptQuery( parseInt( receiptId ) ) ).catch( ( error ) => {
+				if ( isWpError( error ) && error.statusCode === 404 ) {
+					throw notFound();
+				}
+				throw error;
+			} ),
 			queryClient.ensureQueryData( userReceiptsQuery() ),
 			queryClient.ensureQueryData( userTaxDetailsQuery() ),
 			queryClient.ensureQueryData( countryListQuery() ),
@@ -231,7 +242,7 @@ export const receiptRoute = createRoute( {
 	},
 	path: '$receiptId',
 } ).lazy( () =>
-	import( '../../me/billing-history/receipt' ).then( ( d ) =>
+	import( '../../app-dotcom/routes/me/billing/history/receipt' ).then( ( d ) =>
 		createLazyRoute( 'billing-history-receipt' )( {
 			component: d.default,
 		} )
@@ -281,7 +292,7 @@ export const purchasesIndexRoute = createRoute( {
 		};
 	},
 } ).lazy( () =>
-	import( '../../me/billing-purchases' ).then( ( d ) =>
+	import( '../../app-dotcom/routes/me/billing/purchases' ).then( ( d ) =>
 		createLazyRoute( 'purchases' )( {
 			component: d.default,
 		} )
@@ -297,6 +308,23 @@ export const purchaseSettingsRoute = createRoute( {
 		],
 	} ),
 	getParentRoute: () => purchasesRoute,
+	beforeLoad: async ( { location, params } ) => {
+		if (
+			! /\/(payment-method\/change|move|cancel|site-actions\/[^/]+)\/?$/.test( location.pathname )
+		) {
+			return;
+		}
+		const purchase = await queryClient
+			.ensureQueryData( purchaseQuery( parseInt( params.purchaseId ) ) )
+			.catch( () => undefined );
+		if ( purchase && isGiftedPlanPurchase( purchase ) ) {
+			throw dashboardRedirect( {
+				to: purchaseSettingsRoute.fullPath,
+				params,
+				replace: true,
+			} );
+		}
+	},
 	loader: async ( { params: { purchaseId } } ) => {
 		const purchase = await queryClient.ensureQueryData( purchaseQuery( parseInt( purchaseId ) ) );
 		return {
@@ -341,6 +369,11 @@ export const purchaseSettingsIndexRoute = createRoute( {
 	loader: async ( { params: { purchaseId } } ) => {
 		const purchase = await queryClient.ensureQueryData( purchaseQuery( parseInt( purchaseId ) ) );
 
+		if ( isGiftedPlanPurchase( purchase ) ) {
+			await queryClient.ensureQueryData( wpcomGiftQuery( purchase.blog_id ) ).catch( () => {} );
+			return;
+		}
+
 		// Preload site and storage data for wpcom plans
 		if ( purchase.site_slug && purchase.blog_id && ! purchase.is_attached_to_holding_site ) {
 			await Promise.all( [
@@ -366,7 +399,7 @@ export const purchaseSettingsIndexRoute = createRoute( {
 		}
 	},
 } ).lazy( () =>
-	import( '../../me/billing-purchases/purchase-settings' ).then( ( d ) =>
+	import( '../../app-dotcom/routes/me/billing/purchases/purchase' ).then( ( d ) =>
 		createLazyRoute( 'purchases-purchase-settings' )( {
 			component: d.default,
 		} )
@@ -393,10 +426,11 @@ export const changePaymentMethodRoute = createRoute( {
 		};
 	},
 } ).lazy( () =>
-	import( '../../me/billing-purchases/change-payment-method' ).then( ( d ) =>
-		createLazyRoute( 'purchases-purchase-settings-change-payment-method' )( {
-			component: d.default,
-		} )
+	import( '../../app-dotcom/routes/me/billing/purchases/purchase/payment-method/change' ).then(
+		( d ) =>
+			createLazyRoute( 'purchases-purchase-settings-change-payment-method' )( {
+				component: d.default,
+			} )
 	)
 );
 
@@ -412,7 +446,7 @@ export const movePurchaseRoute = createRoute( {
 	getParentRoute: () => purchaseSettingsRoute,
 	path: 'move',
 } ).lazy( () =>
-	import( '../../me/billing-purchases/move-purchase' ).then( ( d ) =>
+	import( '../../app-dotcom/routes/me/billing/purchases/purchase/move' ).then( ( d ) =>
 		createLazyRoute( 'purchases-purchase-settings-move' )( {
 			component: d.default,
 		} )
@@ -442,7 +476,7 @@ export const paymentMethodsIndexRoute = createRoute( {
 		);
 	},
 } ).lazy( () =>
-	import( '../../me/billing-payment-methods' ).then( ( d ) =>
+	import( '../../app-dotcom/routes/me/billing/payment-methods' ).then( ( d ) =>
 		createLazyRoute( 'payment-methods' )( {
 			component: d.default,
 		} )
@@ -460,7 +494,7 @@ export const addPaymentMethodRoute = createRoute( {
 	getParentRoute: () => paymentMethodsRoute,
 	path: 'add',
 } ).lazy( () =>
-	import( '../../me/billing-purchases/add-payment-method' ).then( ( d ) =>
+	import( '../../app-dotcom/routes/me/billing/payment-methods/add' ).then( ( d ) =>
 		createLazyRoute( 'purchases-purchase-settings-add-payment-method' )( {
 			component: d.default,
 		} )
@@ -540,7 +574,7 @@ export const cancelPurchaseRoute = createRoute( {
 		return { purchase, intent };
 	},
 } ).lazy( () =>
-	import( '../../me/billing-purchases/cancel-purchase' ).then( ( d ) =>
+	import( '../../app-dotcom/routes/me/billing/purchases/purchase/cancel' ).then( ( d ) =>
 		createLazyRoute( 'cancel-purchase' )( {
 			component: d.default,
 		} )
@@ -600,8 +634,8 @@ export const siteActionsRoute = createRoute( {
 		return { action };
 	},
 } ).lazy( () =>
-	import( '../../me/billing-purchases/site-level-actions' ).then( ( d ) =>
-		createLazyRoute( 'site-level-actions' )( { component: d.default } )
+	import( '../../app-dotcom/routes/me/billing/purchases/purchase/site-actions/action' ).then(
+		( d ) => createLazyRoute( 'site-level-actions' )( { component: d.default } )
 	)
 );
 
@@ -624,7 +658,7 @@ export const monetizeSubscriptionsIndexRoute = createRoute( {
 		queryClient.prefetchQuery( monetizeSubscriptionsQuery() );
 	},
 } ).lazy( () =>
-	import( '../../me/billing-monetize-subscriptions' ).then( ( d ) =>
+	import( '../../app-dotcom/routes/me/billing/monetize-subscriptions' ).then( ( d ) =>
 		createLazyRoute( 'monetize-subscriptions' )( {
 			component: d.default,
 		} )
@@ -642,7 +676,7 @@ export const monetizeSubscriptionRoute = createRoute( {
 	getParentRoute: () => monetizeSubscriptionsRoute,
 	path: '$subscriptionId',
 } ).lazy( () =>
-	import( '../../me/billing-monetize-subscriptions/monetize-subscription' ).then( ( d ) =>
+	import( '../../app-dotcom/routes/me/billing/monetize-subscriptions/subscription' ).then( ( d ) =>
 		createLazyRoute( 'monetize-subscription' )( {
 			component: d.default,
 		} )
@@ -667,7 +701,7 @@ export const taxDetailsRoute = createRoute( {
 		] );
 	},
 } ).lazy( () =>
-	import( '../../me/billing-tax-details' ).then( ( d ) =>
+	import( '../../app-dotcom/routes/me/billing/tax-details' ).then( ( d ) =>
 		createLazyRoute( 'tax-details' )( {
 			component: d.default,
 		} )
@@ -695,13 +729,11 @@ export const securityIndexRoute = createRoute( {
 			queryClient.ensureQueryData( accountRecoveryQuery() ),
 			queryClient.ensureQueryData( connectedApplicationsQuery() ),
 			queryClient.ensureQueryData( sshKeysQuery() ),
-			...( isEnabled( 'me/legacy-contact' )
-				? [ queryClient.ensureQueryData( legacyContactsQuery() ) ]
-				: [] ),
+			queryClient.ensureQueryData( legacyContactsQuery() ),
 		] );
 	},
 } ).lazy( () =>
-	import( '../../me/security' ).then( ( d ) =>
+	import( '../../app-dotcom/routes/me/security' ).then( ( d ) =>
 		createLazyRoute( 'security' )( {
 			component: d.default,
 		} )
@@ -719,7 +751,7 @@ export const securityPasswordRoute = createRoute( {
 	getParentRoute: () => securityRoute,
 	path: '/password',
 } ).lazy( () =>
-	import( '../../me/security-password' ).then( ( d ) =>
+	import( '../../app-dotcom/routes/me/security/password' ).then( ( d ) =>
 		createLazyRoute( 'security-password' )( {
 			component: d.default,
 		} )
@@ -743,7 +775,7 @@ export const securityAccountRecoveryRoute = createRoute( {
 		] );
 	},
 } ).lazy( () =>
-	import( '../../me/security-account-recovery' ).then( ( d ) =>
+	import( '../../app-dotcom/routes/me/security/account-recovery' ).then( ( d ) =>
 		createLazyRoute( 'security-account-recovery' )( {
 			component: d.default,
 		} )
@@ -772,7 +804,7 @@ export const securityTwoStepAuthIndexRoute = createRoute( {
 	getParentRoute: () => securityTwoStepAuthRoute,
 	path: '/',
 } ).lazy( () =>
-	import( '../../me/security-two-step-auth' ).then( ( d ) =>
+	import( '../../app-dotcom/routes/me/security/two-step-auth' ).then( ( d ) =>
 		createLazyRoute( 'security-two-step-auth' )( {
 			component: d.default,
 		} )
@@ -796,7 +828,7 @@ export const securityTwoStepAuthAppRoute = createRoute( {
 		] );
 	},
 } ).lazy( () =>
-	import( '../../me/security-two-step-auth-app' ).then( ( d ) =>
+	import( '../../app-dotcom/routes/me/security/two-step-auth/app' ).then( ( d ) =>
 		createLazyRoute( 'security-two-step-auth-app' )( {
 			component: d.default,
 		} )
@@ -820,7 +852,7 @@ export const securityTwoStepAuthSMSRoute = createRoute( {
 		] );
 	},
 } ).lazy( () =>
-	import( '../../me/security-two-step-auth-sms' ).then( ( d ) =>
+	import( '../../app-dotcom/routes/me/security/two-step-auth/sms' ).then( ( d ) =>
 		createLazyRoute( 'security-two-step-auth-sms' )( {
 			component: d.default,
 		} )
@@ -839,7 +871,7 @@ export const securityTwoStepAuthBackupCodesRoute = createRoute( {
 	path: '/backup-codes',
 	loader: () => queryClient.ensureQueryData( userSettingsQuery() ),
 } ).lazy( () =>
-	import( '../../me/security-two-step-auth-backup-codes' ).then( ( d ) =>
+	import( '../../app-dotcom/routes/me/security/two-step-auth/backup-codes' ).then( ( d ) =>
 		createLazyRoute( 'security-two-step-auth-backup-codes' )( {
 			component: d.default,
 		} )
@@ -863,7 +895,7 @@ export const securitySshKeyRoute = createRoute( {
 		};
 	},
 } ).lazy( () =>
-	import( '../../me/security-ssh-key' ).then( ( d ) =>
+	import( '../../app-dotcom/routes/me/security/ssh-key' ).then( ( d ) =>
 		createLazyRoute( 'security-ssh-key' )( {
 			component: d.default,
 		} )
@@ -882,7 +914,7 @@ export const securityConnectedAppsRoute = createRoute( {
 	path: '/connected-apps',
 	loader: () => queryClient.ensureQueryData( connectedApplicationsQuery() ),
 } ).lazy( () =>
-	import( '../../me/security-connected-apps' ).then( ( d ) =>
+	import( '../../app-dotcom/routes/me/security/connected-apps' ).then( ( d ) =>
 		createLazyRoute( 'security-connected-apps' )( {
 			component: d.default,
 		} )
@@ -900,7 +932,7 @@ export const securitySocialLoginsRoute = createRoute( {
 	getParentRoute: () => securityRoute,
 	path: '/social-logins',
 } ).lazy( () =>
-	import( '../../me/security-social-logins' ).then( ( d ) =>
+	import( '../../app-dotcom/routes/me/security/social-logins' ).then( ( d ) =>
 		createLazyRoute( 'security-social-logins' )( {
 			component: d.default,
 		} )
@@ -924,7 +956,7 @@ export const securityLegacyContactIndexRoute = createRoute( {
 	getParentRoute: () => securityLegacyContactRoute,
 	path: '/',
 } ).lazy( () =>
-	import( '../../me/security-legacy-contact' ).then( ( d ) =>
+	import( '../../app-dotcom/routes/me/security/legacy-contact' ).then( ( d ) =>
 		createLazyRoute( 'security-legacy-contact' )( {
 			component: d.default,
 		} )
@@ -950,7 +982,7 @@ export const securityLegacyContactPrintRoute = createRoute( {
 		}
 	},
 } ).lazy( () =>
-	import( '../../me/security-legacy-contact/print' ).then( ( d ) =>
+	import( '../../app-dotcom/routes/me/security/legacy-contact/print' ).then( ( d ) =>
 		createLazyRoute( 'security-legacy-contact-print' )( {
 			component: d.default,
 		} )
@@ -972,7 +1004,7 @@ export const privacyRoute = createRoute( {
 			? queryClient.ensureQueryData( userNotificationsSettingsQuery() )
 			: undefined,
 } ).lazy( () =>
-	import( '../../me/privacy' ).then( ( d ) =>
+	import( '../../app-dotcom/routes/me/preferences/privacy' ).then( ( d ) =>
 		createLazyRoute( 'privacy' )( {
 			component: d.default,
 		} )
@@ -995,7 +1027,7 @@ export const notificationsIndexRoute = createRoute( {
 	getParentRoute: () => notificationsRoute,
 	path: '/',
 } ).lazy( () =>
-	import( '../../me/notifications' ).then( ( d ) =>
+	import( '../../app-dotcom/routes/me/notifications' ).then( ( d ) =>
 		createLazyRoute( 'notifications' )( {
 			component: d.default,
 		} )
@@ -1013,7 +1045,7 @@ export const notificationsSitesRoute = createRoute( {
 	getParentRoute: () => notificationsRoute,
 	path: '/sites',
 } ).lazy( () =>
-	import( '../../me/notifications-sites' ).then( ( d ) =>
+	import( '../../app-dotcom/routes/me/notifications/sites' ).then( ( d ) =>
 		createLazyRoute( 'notifications-sites' )( {
 			component: d.default,
 		} )
@@ -1031,7 +1063,7 @@ export const notificationsEmailsRoute = createRoute( {
 	getParentRoute: () => notificationsRoute,
 	path: '/emails',
 } ).lazy( () =>
-	import( '../../me/notifications-emails' ).then( ( d ) =>
+	import( '../../app-dotcom/routes/me/notifications/emails' ).then( ( d ) =>
 		createLazyRoute( 'notifications-emails' )( {
 			component: d.default,
 		} )
@@ -1054,7 +1086,7 @@ export const notificationsCommentsRoute = createRoute( {
 			queryClient.ensureQueryData( userNotificationsDevicesQuery() ),
 		] ),
 } ).lazy( () =>
-	import( '../../me/notifications-comments' ).then( ( d ) =>
+	import( '../../app-dotcom/routes/me/notifications/comments' ).then( ( d ) =>
 		createLazyRoute( 'notifications-comments' )( {
 			component: d.default,
 		} )
@@ -1077,7 +1109,7 @@ export const notificationsExtrasRoute = createRoute( {
 			queryClient.ensureQueryData( rawUserPreferencesQuery() ),
 		] ),
 } ).lazy( () =>
-	import( '../../me/notifications-extras' ).then( ( d ) =>
+	import( '../../app-dotcom/routes/me/notifications/extras' ).then( ( d ) =>
 		createLazyRoute( 'notifications-extras' )( {
 			component: d.default,
 		} )
@@ -1095,7 +1127,7 @@ export const blockedSitesRoute = createRoute( {
 	getParentRoute: () => preferencesRoute,
 	path: 'blocked-sites',
 } ).lazy( () =>
-	import( '../../me/blocked-sites' ).then( ( d ) =>
+	import( '../../app-dotcom/routes/me/preferences/blocked-sites' ).then( ( d ) =>
 		createLazyRoute( 'blocked-sites' )( {
 			component: d.default,
 		} )
@@ -1116,7 +1148,7 @@ export const preferencesReaderRoute = createRoute( {
 		await queryClient.ensureQueryData( rawUserPreferencesQuery() );
 	},
 } ).lazy( () =>
-	import( '../../me/reader' ).then( ( d ) =>
+	import( '../../app-dotcom/routes/me/preferences/reader' ).then( ( d ) =>
 		createLazyRoute( 'preferences-reader' )( {
 			component: d.default,
 		} )
@@ -1145,7 +1177,7 @@ export const wordpressLabsRoute = createRoute( {
 		] );
 	},
 } ).lazy( () =>
-	import( '../../me/wordpress-labs' ).then( ( d ) =>
+	import( '../../app-dotcom/routes/me/preferences/wordpress-labs' ).then( ( d ) =>
 		createLazyRoute( 'wordpress-labs' )( {
 			component: d.default,
 		} )
@@ -1180,7 +1212,7 @@ export const appearanceRoute = createRoute( {
 		}
 	},
 } ).lazy( () =>
-	import( '../../me/appearance' ).then( ( d ) =>
+	import( '../../app-dotcom/routes/me/preferences/appearance' ).then( ( d ) =>
 		createLazyRoute( 'appearance' )( {
 			component: d.default,
 		} )
@@ -1201,7 +1233,7 @@ export const languageRoute = createRoute( {
 		await queryClient.ensureQueryData( userSettingsQuery() );
 	},
 } ).lazy( () =>
-	import( '../../me/language' ).then( ( d ) =>
+	import( '../../app-dotcom/routes/me/preferences/language' ).then( ( d ) =>
 		createLazyRoute( 'language' )( {
 			component: d.default,
 		} )
@@ -1225,7 +1257,7 @@ export const wordpressDefaultsRoute = createRoute( {
 		] );
 	},
 } ).lazy( () =>
-	import( '../../me/preferences-defaults' ).then( ( d ) =>
+	import( '../../app-dotcom/routes/me/preferences/defaults' ).then( ( d ) =>
 		createLazyRoute( 'preferences-defaults' )( {
 			component: d.default,
 		} )
@@ -1318,7 +1350,7 @@ export const agentRoute = createRoute( {
 	path: 'agent',
 	loader: async () => queryClient.ensureQueryData( isAutomatticianQuery() ),
 } ).lazy( () =>
-	import( '../../me/agent' ).then( ( d ) =>
+	import( '../../app-dotcom/routes/me/agent' ).then( ( d ) =>
 		createLazyRoute( 'agent' )( {
 			component: d.default,
 		} )
@@ -1348,7 +1380,7 @@ export const mcpIndexRoute = createRoute( {
 	getParentRoute: () => mcpRoute,
 	path: '/',
 } ).lazy( () =>
-	import( '../../me/mcp' ).then( ( d ) =>
+	import( '../../app-dotcom/routes/me/preferences/mcp' ).then( ( d ) =>
 		createLazyRoute( 'mcp' )( {
 			component: d.default,
 		} )
@@ -1366,7 +1398,7 @@ export const mcpSetupRoute = createRoute( {
 	getParentRoute: () => mcpRoute,
 	path: 'setup',
 } ).lazy( () =>
-	import( '../../me/mcp/setup' ).then( ( d ) =>
+	import( '../../app-dotcom/routes/me/preferences/mcp/setup' ).then( ( d ) =>
 		createLazyRoute( 'mcp-setup' )( {
 			component: d.default,
 		} )
@@ -1387,7 +1419,7 @@ export const mcpMcpSitesRoute = createRoute( {
 		await queryClient.ensureQueryData( userSettingsQuery() );
 	},
 } ).lazy( () =>
-	import( '../../me/mcp/mcp-sites' ).then( ( d ) =>
+	import( '../../app-dotcom/routes/me/preferences/mcp/mcp-sites' ).then( ( d ) =>
 		createLazyRoute( 'mcp-mcp-sites' )( {
 			component: d.default,
 		} )
@@ -1408,7 +1440,7 @@ export const mcpReadRoute = createRoute( {
 		await queryClient.ensureQueryData( userSettingsQuery() );
 	},
 } ).lazy( () =>
-	import( '../../me/mcp/read' ).then( ( d ) =>
+	import( '../../app-dotcom/routes/me/preferences/mcp/read' ).then( ( d ) =>
 		createLazyRoute( 'mcp-read' )( {
 			component: d.default,
 		} )
@@ -1429,7 +1461,7 @@ export const mcpWriteRoute = createRoute( {
 		await queryClient.ensureQueryData( userSettingsQuery() );
 	},
 } ).lazy( () =>
-	import( '../../me/mcp/write' ).then( ( d ) =>
+	import( '../../app-dotcom/routes/me/preferences/mcp/write' ).then( ( d ) =>
 		createLazyRoute( 'mcp-write' )( {
 			component: d.default,
 		} )
@@ -1524,14 +1556,10 @@ export const createMeRoutes = ( config: AppConfig ) => {
 				: [] ),
 			securityConnectedAppsRoute,
 			securitySocialLoginsRoute,
-			...( isEnabled( 'me/legacy-contact' )
-				? [
-						securityLegacyContactRoute.addChildren( [
-							securityLegacyContactIndexRoute,
-							securityLegacyContactPrintRoute,
-						] ),
-					]
-				: [] ),
+			securityLegacyContactRoute.addChildren( [
+				securityLegacyContactIndexRoute,
+				securityLegacyContactPrintRoute,
+			] ),
 		] )
 	);
 

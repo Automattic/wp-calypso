@@ -22,9 +22,9 @@ Consider a lighter, less abstracted way of writing tests, without page objects. 
 The unit tests run on [Vitest](https://vitest.dev/):
 
 ```bash
-yarn test-dashboard                      # Run every Dashboard test
-yarn test-dashboard client/dashboard/me  # Run the tests whose paths match
-yarn test-dashboard:watch                # Re-run the tests affected by each change
+yarn test-dashboard                           # Run every Dashboard test
+yarn test-dashboard client/dashboard/account  # Run the tests whose paths match
+yarn test-dashboard:watch                     # Re-run the tests affected by each change
 ```
 
 Vitest's globals (`describe`, `test`, `expect`) are available without an import; import `vi` from `vitest`.
@@ -50,11 +50,11 @@ A test verifies behavior a user can see or use, not how the code is built: what 
 
 Follow these tests as examples:
 
-- [`sites/test/index.test.tsx`](../sites/test/index.test.tsx): assertions on a DataViews list.
-- [`sites/overview/test/index.test.tsx`](../sites/overview/test/index.test.tsx): assertions on the cards and sections of a screen.
+- [`app-dotcom/routes/sites/test/index.test.tsx`](../app-dotcom/routes/sites/test/index.test.tsx): assertions on a DataViews list.
+- [`app-dotcom/routes/sites/site/test/index.test.tsx`](../app-dotcom/routes/sites/site/test/index.test.tsx): assertions on the cards and sections of a screen.
 - [`app-dotcom/routes/sites/site/settings/php/test/index.test.tsx`](../app-dotcom/routes/sites/site/settings/php/test/index.test.tsx): submitting a form.
 - [`app/survicate/test/use-visit-counter.test.tsx`](../app/survicate/test/use-visit-counter.test.tsx): a hook.
-- [`domains/dataviews/test/field-domain-name.test.tsx`](../domains/dataviews/test/field-domain-name.test.tsx): a component that needs the real route tree.
+- [`domains/domain-list/components/domain-name-field/test/index.test.tsx`](../domains/domain-list/components/domain-name-field/test/index.test.tsx): a component that needs the real route tree.
 
 ### File Naming and Structure
 
@@ -66,14 +66,15 @@ Name the top-level `describe()` block after what the file tests: the component's
 
 Use `@testing-library/react` to test whole slices of the front-end dashboard and to allow more user-focused assertions.
 
-Render with the `render()` function from `client/dashboard/test-utils.tsx`, not the one from `@testing-library/react`. It wraps your component in the providers its hooks need (the query client, the app config, analytics, auth and a router), so hooks work as expected. You can also avoid some manual mocking by using `nock` to mock and assert against network requests.
+Render with the `render()` function from `client/dashboard/test-utils`, not the one from `@testing-library/react`. It wraps your component in the providers its hooks need (the query client, the app config, analytics, auth and a router), so hooks work as expected. You can also avoid some manual mocking by using `nock` to mock and assert against network requests.
 
 If the component uses `useSuspenseQuery()`, it shows nothing until its data loads. Wait for an element that shows once it has, such as the heading, with a `findBy` query before asserting anything else.
 
-`render()` only registers a root route, so `useParams()` and `useSearch()` return nothing and links built from the app's route objects (e.g. `pluginRoute.fullPath`) don't resolve. Pick the setup by what the code needs:
+`render()` only registers a root route, so `useParams()` returns nothing and links built from the app's route objects (e.g. `pluginRoute.fullPath`) don't resolve. `useSearch( { strict: false } )` returns the search of the URL the test starts at. Pick the setup by what the code needs (see [Reading Params and Search Params](./router.md#reading-params-and-search-params)):
 
-- It only reads a param or search value: pass the value in as a prop and test the component with `render()`.
-- It reads or writes route search, or builds links from route objects: build the real route tree and a test router, as `domains/dataviews/test/field-domain-name.test.tsx` does, instead of mocking the router (see [Mocking Modules](#mocking-modules)).
+- A site screen: pass its params and search in as props.
+- A component that reads search: set the URL with `window.history.replaceState( {}, '', '/?search=foo' )` before `render()`, as `sites/static-site-import/components/static-site-import-notice/test/index.test.tsx` does. To change its props after the first render, render a wrapper with state instead of calling `rerender()`, which renders it without the router.
+- Code that builds links from route objects: build the real route tree and a test router, as `domains/domain-list/components/domain-name-field/test/index.test.tsx` does, instead of mocking the router (see [Mocking Modules](#mocking-modules)).
 
 Under `render()`, a component's first render sees the router as `idle`, so `useConsumeSearchParams` consumes on mount. A route's component mounts while its navigation is still `pending`, unless it suspends first. To get that in a test, seed the query cache so the component doesn't suspend, render a wrapper that shows it once `state.location.pathname` changes, then navigate with `await act( async () => router.history.push( … ) )`. A `usePersistentView` list suspends on the user's preferences, so seed `rawUserPreferencesQuery()` too: with only the request mocked, the list mounts after the navigation settles.
 
@@ -118,6 +119,16 @@ import nock from 'nock';
 
 Note: `nock.cleanAll()` is already called globally after each test, so you don't need `afterEach( () => nock.cleanAll() )` in your test files.
 
+A test fails when it makes a request that it doesn't mock, even if its assertions pass, and the error lists the requests. Otherwise the request would fail without a trace, and the test could pass while part of the component shows its failed state. When a test fails this way:
+
+- Mock the request, with a reply like the API's. A reply that lacks a field the app reads can crash the component.
+- If you already mock it, the component probably requests it again: a mock replies once, so add `.persist()`. Otherwise compare the URL, including the API version, with the one in the error.
+- If you seed the query cache instead, set `staleTime: Infinity` on the test's `QueryClient`, or the component requests the data again.
+
+nock uses the first mock that matches, so one with `.persist()` in `beforeEach` wins over one in the test. Put defaults that a test may need to change in the function that renders the component, after the test's own mocks.
+
+Don't end a test while a request it started is still running: wait for the response, for example with `waitFor`. nock answers a request a moment after it starts, so a request a test leaves behind can take the next test's mock, and that test fails instead. It also fails when it has no such mock, so fix the first failure in a file first.
+
 **URL path rules:**
 
 - `apiNamespace: 'wpcom/v2'` → path starts with `/wpcom/v2/…`
@@ -156,7 +167,7 @@ nock( 'https://public-api.wordpress.com' )
 
 **Tips:**
 
-- Avoid `nock.delay()` — it leaves open handles that keep the test run from exiting.
+- To check a pending state, prefer holding the reply on a promise the test resolves over `nock.delay()`, as [`site-visibility/test/index.test.tsx`](../app-dotcom/routes/sites/site/settings/site-visibility/test/index.test.tsx) does. `.delay()` keeps the request pending only for a fixed time, so the assertion races the timer.
 - Use `scope.isDone()` to assert the request was actually made.
 - Before asserting that asynchronous UI is absent, wait for the relevant query result or data-dependent UI to settle. `scope.isDone()` only proves the request matched; React may still show its initial state. To test that something disappears, first observe it, trigger the change, then wait for it to clear.
 - Use `.query( true )` when you don't care about specific query string values.
@@ -220,7 +231,7 @@ Mock a module only for what a test can't run or control any other way:
 
 Don't mock the dashboard's own components or hooks to make a test pass: render the real ones. Data from the API is mocked at the network level (see above).
 
-Lint reports a `vi.mock()`, `vi.doMock()` or `vi.importMock()` of these modules, or of a path inside them, in any file under `test/` and in `test-utils.tsx`:
+Lint reports a `vi.mock()`, `vi.doMock()` or `vi.importMock()` of these modules, or of a path inside them, in any file under `test/` and in `test-utils/`:
 
 - `@tanstack/react-query`, `@automattic/api-queries` and `@automattic/api-core`. Mock the network request with `nock`, or seed a `QueryClient` (see above).
 - `@wordpress/i18n`. In tests, `__()` and the other functions already return the strings they're given.
