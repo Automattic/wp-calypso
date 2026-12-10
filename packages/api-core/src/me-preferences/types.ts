@@ -97,4 +97,6 @@ export interface UserPreferences {
 	[ key: `site-copy-completed-notice-dismissed-${ number }` ]: boolean | undefined;
 	/** The places outside the agency dashboard the agency asked not to be warned about again. */
 	'a4a-crossover-dismissed'?: string[];
+	/** Set when a Jetpack agency partner dismisses checkout's modal pointing them to the partner portal. */
+	'agency-program-checkout-redirect-modal-dismissed'?: boolean;
 }
