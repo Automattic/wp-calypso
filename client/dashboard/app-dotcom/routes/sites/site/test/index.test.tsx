@@ -57,6 +57,8 @@ async function waitForPlanName( planName: string ) {
 
 describe( '<SiteOverview>', () => {
 	beforeEach( () => {
+		window.history.replaceState( {}, '', '/' );
+
 		nock( 'https://public-api.wordpress.com' )
 			.persist()
 			.get( '/rest/v1.1/me/preferences' )
@@ -376,8 +378,6 @@ describe( '<SiteOverview>', () => {
 			mockSite( site );
 			window.history.replaceState( {}, '', `/?${ new URLSearchParams( search ) }` );
 		} );
-
-		afterEach( () => window.history.replaceState( {}, '', '/' ) );
 
 		test( 'names this site as the destination while the site is still being read', async () => {
 			nock( 'https://public-api.wordpress.com' )

@@ -37,7 +37,7 @@ function setSearch( values: StaticSiteImportSearch ) {
 
 beforeEach( () => setSearch( search ) );
 
-afterEach( () => {
+beforeEach( () => {
 	for ( const notice of select( noticesStore ).getNotices() ) {
 		dispatch( noticesStore ).removeNotice( notice.id );
 	}
