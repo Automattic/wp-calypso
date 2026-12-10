@@ -35,7 +35,21 @@ export default function SslAutoProvisionNotice( { domain }: { domain: Domain } )
 		`hosting-dashboard-ssl-auto-provision-notice-dismissed-${ domainName }` as const;
 
 	const { recordTracksEvent } = useAnalytics();
-	const autoProvision = useMutation( autoProvisionSslCertificateMutation( domainName ) );
+	const autoProvisionMutation = autoProvisionSslCertificateMutation( domainName );
+	const autoProvision = useMutation( {
+		...autoProvisionMutation,
+		// The request can take up to 2 minutes. Callbacks passed to `mutate()` don't run after
+		// the customer leaves the overview, so record the success here.
+		onSuccess: ( ...args ) => {
+			autoProvisionMutation.onSuccess?.( ...args );
+			const [ result ] = args;
+			if ( result.status === 'certificate_provisioned' ) {
+				recordTracksEvent( 'calypso_dashboard_domain_ssl_auto_provision_success', {
+					domain_name: domainName,
+				} );
+			}
+		},
+	} );
 	const { mutate: autoProvisionMutate } = autoProvision;
 	const hasTriggered = useRef( false );
 	const [ isDismissed, setIsDismissed ] = useState( false );
@@ -68,15 +82,7 @@ export default function SslAutoProvisionNotice( { domain }: { domain: Domain } )
 			domain_name: domainName,
 			ssl_status: sslStatus,
 		} );
-		autoProvisionMutate( undefined, {
-			onSuccess: ( result ) => {
-				if ( result.status === 'certificate_provisioned' ) {
-					recordTracksEvent( 'calypso_dashboard_domain_ssl_auto_provision_success', {
-						domain_name: domainName,
-					} );
-				}
-			},
-		} );
+		autoProvisionMutate();
 	}, [ needsCertificate, domainName, sslStatus, autoProvisionMutate, recordTracksEvent ] );
 
 	if ( autoProvision.isPending ) {

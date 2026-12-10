@@ -27,10 +27,14 @@ export const autoProvisionSslCertificateMutation = ( domainName: string ) =>
 	mutationOptions( {
 		meta: { statId: 'domain-ssl-auto-provision' },
 		mutationFn: () => autoProvisionSslCertificate( domainName ),
-		onSuccess: ( result ) => {
+		onSettled: ( result ) => {
 			// The other statuses leave the certificate as it was. A failed order can still move it
-			// between pending and failed.
-			if ( result.status !== 'certificate_provisioned' && result.status !== 'provision_failed' ) {
+			// between pending and failed, and a request error doesn't say whether an order ran.
+			if (
+				result &&
+				result.status !== 'certificate_provisioned' &&
+				result.status !== 'provision_failed'
+			) {
 				return;
 			}
 			queryClient.invalidateQueries( sslDetailsQuery( domainName ) );
