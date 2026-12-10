@@ -3,12 +3,12 @@ import {
 	SITE_OVERVIEW_UPSELLS_EXPERIMENTS,
 	isEligibleForSiteOverviewUpsells,
 	normalizeSiteOverviewUpsellsVariation,
-} from '../../utils/site-overview-upsells';
-import { hasSiteOverviewUpsellTimedOut } from './load-site-overview-upsells';
+} from '../utils/experiments';
+import { hasSiteOverviewUpsellTimedOut } from '../utils/load-assignments';
 import type {
 	SiteOverviewUpsellsExperiment,
 	SiteOverviewUpsellsVariation,
-} from '../../utils/site-overview-upsells';
+} from '../utils/experiments';
 import type { Site } from '@automattic/api-core';
 
 interface SiteOverviewUpsell< E extends SiteOverviewUpsellsExperiment > {

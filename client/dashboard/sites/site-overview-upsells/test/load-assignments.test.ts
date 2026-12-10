@@ -5,7 +5,7 @@ import {
 	hasSiteOverviewUpsellTimedOut,
 	loadSiteOverviewUpsells,
 	resetSiteOverviewUpsellsTimeoutsForTesting,
-} from '../load-site-overview-upsells';
+} from '../utils/load-assignments';
 import type { Site } from '@automattic/api-core';
 
 vi.mock( 'calypso/lib/explat', () => ( {

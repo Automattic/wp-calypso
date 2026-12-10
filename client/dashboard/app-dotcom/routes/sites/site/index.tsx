@@ -48,11 +48,9 @@ import {
 	SiteCopyCompletedNotice,
 	useShouldShowSiteCopyCompletedNotice,
 } from '../../../../sites/site-copy/components/site-copy-completed-notice';
-import {
-	PlanOfferCard,
-	UpgradeButton,
-	useSiteOverviewUpsells,
-} from '../../../../sites/site-overview-upsells';
+import PlanOfferCard from '../../../../sites/site-overview-upsells/components/plan-offer-card';
+import UpgradeButton from '../../../../sites/site-overview-upsells/components/upgrade-button';
+import { useSiteOverviewUpsells } from '../../../../sites/site-overview-upsells/hooks/use-site-overview-upsells';
 import StagingSiteSyncDropdown from '../../../../sites/staging-site/components/staging-site-sync-dropdown';
 import { StagingSiteSyncNotice } from '../../../../sites/staging-site/components/staging-site-sync-notice';
 import { useStagingSiteSyncForNotice } from '../../../../sites/staging-site/hooks/use-staging-site-sync-for-notice';
@@ -68,8 +66,8 @@ import VisibilityCard from '../../../../sites/visibility/components/visibility-c
 import { getSiteDisplayName } from '../../../../utils/site-name';
 import { isSelfHostedJetpackConnected } from '../../../../utils/site-types';
 import type { MigrationCompletedSearch } from '../../../../sites/migration/components/migration-completed-notice';
+import type { SiteOverviewUpsellsVariation } from '../../../../sites/site-overview-upsells/utils/experiments';
 import type { StaticSiteImportSearch } from '../../../../sites/static-site-import/types';
-import type { SiteOverviewUpsellsVariation } from '../../../../utils/site-overview-upsells';
 import type { Site } from '@automattic/api-core';
 import './style.scss';
 

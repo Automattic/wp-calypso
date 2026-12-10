@@ -2,7 +2,7 @@ import { DotcomPlans } from '@automattic/api-core';
 import {
 	isEligibleForSiteOverviewUpsells,
 	normalizeSiteOverviewUpsellsVariation,
-} from '../site-overview-upsells';
+} from '../utils/experiments';
 import type { Site } from '@automattic/api-core';
 
 const freeSite = {

@@ -1,5 +1,5 @@
 import { DotcomPlans } from '@automattic/api-core';
-import { isSelfHostedJetpackConnected } from './site-types';
+import { isSelfHostedJetpackConnected } from '../../../utils/site-types';
 import type { Site } from '@automattic/api-core';
 
 /**

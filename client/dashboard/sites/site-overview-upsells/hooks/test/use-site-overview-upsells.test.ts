@@ -9,7 +9,7 @@ import { loadExperimentAssignment, useExperiment } from 'calypso/lib/explat';
 import {
 	loadSiteOverviewUpsells,
 	resetSiteOverviewUpsellsTimeoutsForTesting,
-} from '../load-site-overview-upsells';
+} from '../../utils/load-assignments';
 import { useSiteOverviewUpsells } from '../use-site-overview-upsells';
 import type { Site } from '@automattic/api-core';
 

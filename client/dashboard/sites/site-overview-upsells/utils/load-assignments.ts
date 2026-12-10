@@ -1,9 +1,6 @@
 import { loadExperimentAssignment } from 'calypso/lib/explat';
-import {
-	SITE_OVERVIEW_UPSELLS_EXPERIMENTS,
-	isEligibleForSiteOverviewUpsells,
-} from '../../utils/site-overview-upsells';
-import type { SiteOverviewUpsellsExperiment } from '../../utils/site-overview-upsells';
+import { SITE_OVERVIEW_UPSELLS_EXPERIMENTS, isEligibleForSiteOverviewUpsells } from './experiments';
+import type { SiteOverviewUpsellsExperiment } from './experiments';
 import type { Site } from '@automattic/api-core';
 
 // ExPlat waits up to ten seconds before it answers `control`. Past this, the overview shows

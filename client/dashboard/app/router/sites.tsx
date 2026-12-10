@@ -68,6 +68,7 @@ import { validatePerformanceFrontendSearch } from '../../sites/performance/utils
 import { canTransferSite } from '../../sites/site-actions/utils';
 import { ensureSiteCopyCompletedNoticeData } from '../../sites/site-copy/utils';
 import { ensureSiteExpiryNoticeData } from '../../sites/site-expiry-notice/utils/ensure-site-expiry-notice-data';
+import { isEligibleForSiteOverviewUpsells } from '../../sites/site-overview-upsells/utils/experiments';
 import {
 	isAwaitingAtomicTransfer,
 	mayBeAwaitingAtomicTransfer,
@@ -82,7 +83,6 @@ import {
 	hasPlanFeature,
 } from '../../utils/site-features';
 import { getSiteDisplayName } from '../../utils/site-name';
-import { isEligibleForSiteOverviewUpsells } from '../../utils/site-overview-upsells';
 import { canManageSite, isSiteMember, SitePermissionError } from '../../utils/site-permissions';
 import { hasSiteTrialEnded } from '../../utils/site-plan';
 import {
@@ -326,7 +326,7 @@ export const siteOverviewRoute = createRoute( {
 			// A preload (hovering a link) would count the user as exposed without a visit.
 			! preload &&
 				isEligibleForSiteOverviewUpsells( site ) &&
-				import( '../../sites/site-overview-upsells/load-site-overview-upsells' )
+				import( '../../sites/site-overview-upsells/utils/load-assignments' )
 					.then( ( { loadSiteOverviewUpsells } ) => loadSiteOverviewUpsells( site ) )
 					.catch( () => {
 						// The overview loads the assignments itself and waits for them.
