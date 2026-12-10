@@ -53,7 +53,7 @@ import LoadingSpinner from './loading-spinner';
 import { ImageStudioNotice } from './notice';
 import { ImageStudioAltTextSidebar } from './sidebar';
 import { StylePicker } from './style-picker';
-import type { ImageTransform } from '../utils/image-edit-modifiers';
+import type { ImageEditModifier } from '../utils/image-edit-modifiers';
 import './style.scss';
 
 // Revert also edits the canvas without the agent, so it gets the same non-AI loading state.
@@ -551,12 +551,12 @@ const ImageStudioContent = withInstanceId(
 			cropButtonRef.current?.focus();
 		}, [] );
 
-		// The cropper would hide the processing state of a chat request.
+		// The cropper would hide the processing state of a chat request, and can't edit unsupported formats.
 		useEffect( () => {
-			if ( isCropMode && isAiProcessing ) {
+			if ( isCropMode && ( isAiProcessing || ! isTransformSupported ) ) {
 				setActiveToolbarOption( null );
 			}
-		}, [ isCropMode, isAiProcessing ] );
+		}, [ isCropMode, isAiProcessing, isTransformSupported ] );
 
 		const handleCropLoadError = useCallback( () => {
 			leaveCropMode();
@@ -567,9 +567,9 @@ const ImageStudioContent = withInstanceId(
 		}, [ addNotice, leaveCropMode ] );
 
 		const handleCropApply = useCallback(
-			( transform: ImageTransform ) => {
+			( modifiers: ImageEditModifier[] ) => {
 				leaveCropMode();
-				applyImageTransform( transform );
+				applyImageTransform( modifiers );
 			},
 			[ applyImageTransform, leaveCropMode ]
 		);
@@ -636,7 +636,6 @@ const ImageStudioContent = withInstanceId(
 							activeToolbarOption={ activeToolbarOption }
 							onAnnotationUndo={ handleAnnotationUndo }
 							onAnnotationRedo={ handleAnnotationRedo }
-							onTransform={ applyImageTransform }
 							isTransformSupported={ isTransformSupported }
 							cropButtonRef={ cropButtonRef }
 							// Any close from Header flows into the same confirmation logic

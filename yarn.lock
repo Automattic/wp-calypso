@@ -1806,7 +1806,7 @@ __metadata:
     "@wordpress/hooks": "catalog:"
     "@wordpress/i18n": "catalog:"
     "@wordpress/icons": "catalog:"
-    "@wordpress/image-cropper": "npm:^2.2.0"
+    "@wordpress/image-editor": "npm:0.2.0"
     "@wordpress/keycodes": "catalog:"
     "@wordpress/media-utils": "catalog:"
     "@wordpress/primitives": "catalog:"
@@ -11886,7 +11886,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@wordpress/image-cropper@npm:^2.2.0, @wordpress/image-cropper@npm:^2.3.0":
+"@wordpress/image-cropper@npm:^2.3.0":
   version: 2.3.0
   resolution: "@wordpress/image-cropper@npm:2.3.0"
   dependencies:
@@ -11903,6 +11903,26 @@ __metadata:
     "@types/react":
       optional: true
   checksum: 10c0/51eaac4ed65425546d252a3ed8eab163d7c05bfecf54baa3f7f424ae56f20b035a093aefb51ee5214de8564ce0d8a5ed4b3a1f5e84e0b38542e04dfd426af6cf
+  languageName: node
+  linkType: hard
+
+"@wordpress/image-editor@npm:0.2.0":
+  version: 0.2.0
+  resolution: "@wordpress/image-editor@npm:0.2.0"
+  dependencies:
+    "@wordpress/a11y": "npm:^5.3.0"
+    "@wordpress/element": "npm:^10.3.0"
+    "@wordpress/i18n": "npm:^7.3.0"
+    clsx: "npm:^2.1.1"
+    gl-matrix: "npm:^3.4.3"
+  peerDependencies:
+    "@types/react": ^18 || ^19
+    react: ^18 || ^19
+    react-dom: ^18 || ^19
+  peerDependenciesMeta:
+    "@types/react":
+      optional: true
+  checksum: 10c0/70df7eaad5a56c341216567c8df8ead16a77531ce5377b0a1d5bf4ed931c07fe11bc6762996430a0c71acbe8a8edf537c631664e7b63652968839ab8d2625683
   languageName: node
   linkType: hard
 
@@ -17911,6 +17931,13 @@ __metadata:
   version: 2.0.0
   resolution: "github-slugger@npm:2.0.0"
   checksum: 10c0/21b912b6b1e48f1e5a50b2292b48df0ff6abeeb0691b161b3d93d84f4ae6b1acd6ae23702e914af7ea5d441c096453cf0f621b72d57893946618d21dd1a1c486
+  languageName: node
+  linkType: hard
+
+"gl-matrix@npm:^3.4.3":
+  version: 3.4.4
+  resolution: "gl-matrix@npm:3.4.4"
+  checksum: 10c0/9aa022ffac0d158212ad0cd29939864ad919ac31cd5dc5a5d35e9d66bb62679ddf152ff7b2173ded20131045e40572b87f31b26a920be2a7583a1516b13b5b4b
   languageName: node
   linkType: hard
 

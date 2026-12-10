@@ -9,11 +9,10 @@ import { useCallback, useEffect, useRef } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
 import { store as imageStudioStore } from '../store';
 import { ImageStudioMode } from '../types';
-import { getImageEditModifiers } from '../utils/image-edit-modifiers';
 import { trackImageStudioError } from '../utils/tracking';
 import type { ImageStudioActions } from '../store';
 import type { CurriedImageStudioSelectors } from '../types/wordpress';
-import type { ImageTransform } from '../utils/image-edit-modifiers';
+import type { ImageEditModifier } from '../utils/image-edit-modifiers';
 
 interface EditedAttachmentResponse {
 	id: number;
@@ -52,8 +51,8 @@ export function useTransform() {
 	};
 
 	const applyImageTransform = useCallback(
-		async ( transform: ImageTransform ) => {
-			if ( isTransformingRef.current ) {
+		async ( modifiers: ImageEditModifier[] ) => {
+			if ( isTransformingRef.current || modifiers.length === 0 ) {
 				return;
 			}
 
@@ -98,7 +97,7 @@ export function useTransform() {
 					method: 'POST',
 					data: {
 						src: imageUrl,
-						modifiers: getImageEditModifiers( transform ),
+						modifiers,
 						...metadata,
 					},
 				} );
@@ -142,7 +141,9 @@ export function useTransform() {
 				if ( ! isSessionOver() ) {
 					const errorCode = ( error as { code?: string } )?.code;
 					// Core accepts the flip modifier from WordPress 6.9.
-					const isFlipUnsupported = transform.type === 'flip' && errorCode === 'rest_invalid_param';
+					const isFlipUnsupported =
+						modifiers.some( ( modifier ) => modifier.type === 'flip' ) &&
+						errorCode === 'rest_invalid_param';
 					// Core returns the second code for any file its image editor can't load, not only unsupported formats.
 					const isFormatUnsupported =
 						errorCode === 'rest_cannot_edit_file_type' ||
@@ -157,7 +158,7 @@ export function useTransform() {
 							__i18n_text_domain__
 						);
 					} else if ( isFormatUnsupported ) {
-						message = __( "This image format can't be rotated or flipped.", __i18n_text_domain__ );
+						message = __( "This image format can't be edited.", __i18n_text_domain__ );
 					}
 					addNotice( message, 'error' );
 				}
