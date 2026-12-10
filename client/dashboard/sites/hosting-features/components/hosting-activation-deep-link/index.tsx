@@ -10,6 +10,7 @@ import { check, Icon } from '@wordpress/icons';
 import { addQueryArgs } from '@wordpress/url';
 import { useEffect, useState } from 'react';
 import { useConsumeSearchParams } from '../../../../app/hooks/use-consume-search-params';
+import { getCurrentDashboard } from '../../../../app/routing';
 import { ButtonStack } from '../../../../components/button-stack';
 import { Text } from '../../../../components/text';
 import { dashboardLink, dashboardOrigins, wpcomLink } from '../../../../utils/link';
@@ -128,7 +129,12 @@ export default function HostingActivationDeepLink( { site }: { site: Site } ) {
 						<Button
 							__next40pxDefaultSize
 							variant="primary"
-							href={ addQueryArgs( wpcomLink( `/checkout/${ site.slug }/business` ), {
+							href={ addQueryArgs( wpcomLink( '/setup/plan-upgrade' ), {
+								siteSlug: site.slug,
+								// Only plans that include hosting features, not just Business.
+								feature: HostingFeatures.SFTP,
+								dashboard: getCurrentDashboard(),
+								cancel_to: dashboardLink( `/sites/${ site.slug }` ),
 								redirect_to: addQueryArgs(
 									dashboardLink( `/sites/${ site.slug }?activate-hosting=true` ),
 									{
