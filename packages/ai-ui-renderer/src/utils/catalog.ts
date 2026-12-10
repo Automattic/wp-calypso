@@ -60,8 +60,8 @@ const VALIDATION_FUNCTION_NAMES = new Set(
 	V10_VALIDATION_FUNCTION_IMPLEMENTATIONS.map( ( { name } ) => name )
 );
 
-// `length` and `numeric` wrap their arguments in a refinement that needs a `min` or `max`, which
-// this keeps.
+// A2UI wraps the arguments of `length` and `numeric` in a rule that needs a `min` or `max`,
+// which this keeps.
 function withOptionalValue( schema: z.ZodTypeAny ): z.ZodTypeAny {
 	if ( schema instanceof z.ZodEffects ) {
 		return new z.ZodEffects( { ...schema._def, schema: withOptionalValue( schema.innerType() ) } );

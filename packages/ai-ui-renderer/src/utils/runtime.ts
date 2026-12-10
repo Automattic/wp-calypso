@@ -10,7 +10,7 @@ type WithLegacyVersion< Message > = Message extends unknown
 	? Omit< Message, 'version' > & { version: 'v1.0' }
 	: never;
 
-/** An A2UI v1.0 message as wpcom sends it, versioned `v1.0`, which A2UI 0.17 renamed `1.0`. */
+/** An A2UI v1.0 message as wpcom sends it, tagged `v1.0`. A2UI itself now uses `1.0`. */
 export type InteractiveUiMessage = WithLegacyVersion< AgentToRendererMessage >;
 
 /** A2UI's renderer data model, which a host sends the agent as `a2uiRendererDataModel` metadata. */
@@ -153,8 +153,8 @@ export function createInteractiveUiRuntime( options: InteractiveUiRuntimeOptions
 					const errorMessage = error instanceof Error ? error.message : String( error );
 					const [ lastSurfaceError ] = surfaceErrors.at( -1 ) ?? [];
 
-					// A2UI also reports the error it throws to the message's surface, last, which would
-					// credit it to the surface's owner instead of this batch.
+					// A2UI also sends this error to the message's surface, last. Drop that copy, so only
+					// the batch reports it.
 					if (
 						surfaceId !== undefined &&
 						lastSurfaceError?.surfaceId === surfaceId &&
