@@ -885,5 +885,19 @@ describe( '<SiteOverview>', () => {
 				);
 			}
 		);
+
+		test( 'records the variation when the plan_offer Plan card itself is clicked', async () => {
+			assignVariations( { [ PLAN_OFFER_EXPERIMENT ]: 'plan_offer' } );
+			mockFreeSite();
+
+			const { recordTracksEvent } = render( <SiteOverview siteSlug={ site.slug } /> );
+
+			await userEvent.click( await screen.findByRole( 'link', { name: /Plan.*Free forever/ } ) );
+
+			expect( recordTracksEvent ).toHaveBeenCalledWith(
+				'calypso_dashboard_overview_card_click',
+				expect.objectContaining( { card_id: 'site-overview-plan', variation: 'plan_offer' } )
+			);
+		} );
 	} );
 } );

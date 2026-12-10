@@ -133,6 +133,7 @@ export default function PlanOfferCard( {
 			description={ __( 'Free forever' ) }
 			{ ...planLinkProps }
 			tracksId="site-overview-plan"
+			tracksProperties={ { variation } }
 			bottom={
 				<VStack spacing={ 4 }>
 					<VStack spacing={ 1.5 }>
