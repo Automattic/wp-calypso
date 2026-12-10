@@ -13,6 +13,7 @@ import { store } from '../panel/state';
 import { NOTES_LOADED, NOTES_LOAD_FAILED } from '../panel/state/action-types';
 import { addListeners, removeListeners } from '../panel/state/create-listener-middleware';
 import getAllNotes from '../panel/state/selectors/get-all-notes';
+import hasLoadFailed from '../panel/state/selectors/has-load-failed';
 import { interceptLinks } from '../panel/utils/link-interceptor';
 import type { FilterName, Note as NoteObject } from '../app/types';
 
@@ -89,7 +90,7 @@ function useInboxClient( wpcom: unknown, locale: string ): boolean {
 
 /**
  * Calls back once with how the first load of the whole list (not a filtered tab) ended. A list
- * that loaded before the inbox mounted counts as loaded.
+ * that loaded, or failed to load, before the inbox mounted counts as that result.
  */
 function useFirstLoadResult(
 	onFirstLoadRef: RefObject< NotificationsInboxProps[ 'onFirstLoad' ] >
@@ -106,6 +107,12 @@ function useFirstLoadResult(
 
 		if ( ( getClient() as { listLoaded?: boolean } | undefined )?.listLoaded ) {
 			report( 'loaded' );
+			return;
+		}
+
+		// The Dashboard's bell can start the shared client before this lazy page mounts.
+		if ( hasLoadFailed( store.getState(), 'all' ) ) {
+			report( 'failed' );
 			return;
 		}
 

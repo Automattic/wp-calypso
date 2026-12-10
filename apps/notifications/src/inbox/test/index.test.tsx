@@ -325,6 +325,17 @@ describe( 'NotificationsInbox', () => {
 		expect( onFirstLoad ).toHaveBeenCalledWith( 'failed' );
 	} );
 
+	it( 'tells the host that the first load failed when it failed before the inbox mounted', () => {
+		const onFirstLoad = vi.fn();
+		store.dispatch( actions.ui.loadNotesFailed() );
+
+		renderInbox( undefined, { onFirstLoad } );
+		act( () => loadNotes( makeNote( 801, 'First' ) ) );
+
+		expect( onFirstLoad ).toHaveBeenCalledTimes( 1 );
+		expect( onFirstLoad ).toHaveBeenCalledWith( 'failed' );
+	} );
+
 	it( 'shows no open note until one is selected', () => {
 		loadNotes( makeNote( 801, 'First comment' ) );
 
