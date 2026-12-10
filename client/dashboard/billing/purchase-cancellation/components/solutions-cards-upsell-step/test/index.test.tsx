@@ -7,6 +7,7 @@ import { vi } from 'vitest';
 import SolutionsCardsUpsellStep from '..';
 import { setSessionLocale } from '../../../../../app/locale/session-locale';
 import { render } from '../../../../../test-utils';
+import { dashboardLink } from '../../../../../utils/link';
 import type { Purchase, User } from '@automattic/api-core';
 
 const mockSetNewMessagingChat = vi.fn();
@@ -107,6 +108,12 @@ describe( '<SolutionsCardsUpsellStep />', () => {
 			'business-bundle',
 			365,
 			'book-expert-session,built-by,ask-ai-assistant,speak-with-support',
+		],
+		[
+			'justExploring',
+			'personal-bundle-monthly',
+			31,
+			'change-plan,ask-ai-assistant,connect-ai-assistant,speak-with-support',
 		],
 	] )(
 		'fires view event on mount with visible card IDs %s %s',
@@ -380,6 +387,45 @@ describe( '<SolutionsCardsUpsellStep />', () => {
 		}
 	} );
 
+	test( 'the AI assistant card opens the AI and MCP settings in a new tab and records the click', async () => {
+		const user = userEvent.setup();
+		const recordEvent = vi.fn();
+		const open = vi.spyOn( window, 'open' ).mockImplementation( () => null );
+		const mcpSettingsUrl = dashboardLink( '/me/preferences/mcp' );
+
+		try {
+			render(
+				<SolutionsCardsUpsellStep
+					cancellationReason="justExploring"
+					purchase={ purchase }
+					closeDialog={ vi.fn() }
+					onDeclineUpsell={ vi.fn() }
+					recordEvent={ recordEvent }
+				/>
+			);
+
+			const link = await screen.findByRole( 'link', { name: /^Connect your AI assistant/ } );
+			expect(
+				within( link ).getByText( 'Use ChatGPT, Claude, or another AI to manage your site.' )
+			).toBeVisible();
+			expect( link ).toHaveAttribute( 'href', mcpSettingsUrl );
+
+			const documentClick = vi.fn( ( event: MouseEvent ) => event.defaultPrevented );
+			document.addEventListener( 'click', documentClick, { once: true } );
+			await user.click( link );
+
+			expect( open ).toHaveBeenCalledWith( mcpSettingsUrl, '_blank' );
+			// This tab stays on the cancel flow.
+			expect( documentClick ).toHaveReturnedWith( true );
+			expect( recordEvent ).toHaveBeenCalledWith( 'calypso_cancellation_solution_card_click', {
+				solution_id: 'connect-ai-assistant',
+				cancellation_reason: 'justExploring',
+			} );
+		} finally {
+			open.mockRestore();
+		}
+	} );
+
 	test.each( [
 		{ label: 'English', language: 'en', shown: true },
 		{ label: 'British English', language: 'en-gb', shown: true },
@@ -442,4 +488,25 @@ describe( '<SolutionsCardsUpsellStep />', () => {
 			);
 		}
 	);
+
+	test( 'shows the AI assistant card in a Spanish Dashboard', () => {
+		const recordEvent = vi.fn();
+
+		render(
+			<SolutionsCardsUpsellStep
+				cancellationReason="projectChanged"
+				purchase={ purchase }
+				closeDialog={ vi.fn() }
+				onDeclineUpsell={ vi.fn() }
+				recordEvent={ recordEvent }
+			/>,
+			{ user: { ID: 1, username: 'testuser', language: 'es' } as User }
+		);
+
+		expect( recordEvent ).toHaveBeenCalledWith( 'calypso_cancellation_solution_cards_view', {
+			solution_ids: 'change-plan,ask-ai-assistant,connect-ai-assistant,speak-with-support',
+			cancellation_reason: 'projectChanged',
+		} );
+		expect( screen.getByRole( 'link', { name: /^Connect your AI assistant/ } ) ).toBeVisible();
+	} );
 } );
