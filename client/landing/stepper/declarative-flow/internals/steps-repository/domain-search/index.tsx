@@ -447,9 +447,9 @@ const DomainSearchStep: StepType< {
 	] );
 
 	const keepPendingDomain = useCallback(
-		( planSlug?: string ) => {
+		( planSlug: string ) => {
 			if ( pendingDomainCart ) {
-				submitDomainCart( pendingDomainCart, planSlug ? { product_slug: planSlug } : null );
+				submitDomainCart( pendingDomainCart, { product_slug: planSlug } );
 			}
 		},
 		[ pendingDomainCart, submitDomainCart ]

@@ -9,7 +9,6 @@ import { Dialog } from '@automattic/components';
 import { Plans } from '@automattic/data-stores';
 import { ONBOARDING_FLOW } from '@automattic/onboarding';
 import { useI18n } from '@wordpress/react-i18n';
-import { useEffect } from 'react';
 import PlanUpsellModal from 'calypso/my-sites/plans-features-main/components/plan-upsell-modal';
 import { useModalResolutionCallback } from 'calypso/my-sites/plans-features-main/components/plan-upsell-modal/hooks/use-modal-resolution-callback';
 import useCheckPlanAvailabilityForPurchase from 'calypso/my-sites/plans-features-main/hooks/use-check-plan-availability-for-purchase';
@@ -23,7 +22,7 @@ type WarningProps = {
 	domainItem: MinimalRequestCartProduct;
 	onClose: () => void;
 	/** Keep the picked domain, on Free when no plan is given. */
-	onKeepDomain: ( planSlug?: PlanSlug ) => void;
+	onKeepDomain: ( planSlug: PlanSlug ) => void;
 	onUseFreeSubdomain: ( subdomain: string, isDomainRetained: boolean ) => void;
 };
 
@@ -34,11 +33,7 @@ type Props = Omit< WarningProps, 'domainItem' > & {
 
 const UPSELL_PLANS: PlanSlug[] = [ PLAN_PERSONAL, PLAN_PREMIUM ];
 
-/**
- * The plans grid's warning for Free with a paid domain, shown on the domain step for visits that
- * preselected Free and so never reach the grid. Mounted for the whole step, so prices load before
- * the visitor asks for the warning.
- */
+// Mount before a domain is selected so prices can load while the visitor searches.
 export default function FreePlanPaidDomainWarning( { domainItem, ...props }: Props ) {
 	const { __ } = useI18n();
 	const siteId = useSelector( getSelectedSiteId );
@@ -67,10 +62,10 @@ export default function FreePlanPaidDomainWarning( { domainItem, ...props }: Pro
 	return (
 		<Dialog
 			isVisible
-			showCloseIcon
 			labelledby="free-plan-prices-status"
 			onClose={ props.onClose }
 			buttons={ [
+				{ action: 'cancel', label: __( 'Cancel' ), onClick: props.onClose },
 				{
 					action: 'retry',
 					label: __( 'Try again' ),
@@ -108,13 +103,6 @@ function Warning( { domainItem, onClose, onKeepDomain, onUseFreeSubdomain }: War
 
 	const { wpcomFreeDomainSuggestion, invalidateDomainSuggestionCache } =
 		useGetFreeSubdomainSuggestion( paidDomainName );
-
-	// Nothing to warn about: carry on as if the dialog had never been needed.
-	useEffect( () => {
-		if ( ! modalType ) {
-			onKeepDomain();
-		}
-	}, [ modalType, onKeepDomain ] );
 
 	if ( ! modalType ) {
 		return null;

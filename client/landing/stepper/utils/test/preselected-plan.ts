@@ -8,6 +8,7 @@ import {
 	PLAN_HOSTING_TRIAL_MONTHLY,
 } from '@automattic/calypso-products';
 import { DOMAIN_FLOW, NEW_HOSTED_SITE_FLOW, ONBOARDING_FLOW } from '@automattic/onboarding';
+import { WOO_HOSTING_SOLUTIONS_REF } from 'calypso/landing/stepper/constants';
 import {
 	getPreselectedPlan,
 	isPreselectedFreePlan,
@@ -71,8 +72,21 @@ describe( 'a preselected Free plan', () => {
 	const query = new URLSearchParams( { plan: PLAN_FREE } );
 
 	it( 'is accepted by onboarding', () => {
-		expect( getPreselectedPlan( query ) ).toBe( PLAN_FREE );
+		expect( getPreselectedPlan( query, ONBOARDING_FLOW ) ).toBe( PLAN_FREE );
 		expect( isPreselectedFreePlan( query, ONBOARDING_FLOW ) ).toBe( true );
+	} );
+
+	it.each( [
+		`ref=${ WOO_HOSTING_SOLUTIONS_REF }`,
+		'wow_funnel=example',
+		'blueprint=example&build_dest=wow',
+		'intent=default_hosting',
+	] )( 'keeps the paid-only plans step for %s', ( params ) => {
+		const paidOnlyQuery = new URLSearchParams( params );
+		paidOnlyQuery.set( 'plan', PLAN_FREE );
+
+		expect( isPreselectedFreePlan( paidOnlyQuery, ONBOARDING_FLOW ) ).toBe( false );
+		expect( shouldSkipPlansStep( paidOnlyQuery, null, ONBOARDING_FLOW ) ).toBe( false );
 	} );
 
 	// Free never enters the cart: any plan there sends site creation to checkout.
@@ -89,6 +103,7 @@ describe( 'a preselected Free plan', () => {
 	// Other flows share the domain step and step counter, so a stray `plan=free_plan` must not
 	// change their steps.
 	it( 'is ignored outside onboarding', () => {
+		expect( getPreselectedPlan( query ) ).toBeNull();
 		for ( const flow of [ NEW_HOSTED_SITE_FLOW, DOMAIN_FLOW, undefined ] ) {
 			expect( isPreselectedFreePlan( query, flow ) ).toBe( false );
 			expect( shouldSkipPlansStep( query, null, flow ) ).toBe( false );

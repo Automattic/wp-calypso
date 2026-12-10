@@ -5,6 +5,7 @@ import {
 	isDomainMoveInternal,
 	isDomainTransfer,
 	PLAN_ECOMMERCE,
+	PLAN_FREE,
 } from '@automattic/calypso-products';
 import { OnboardActions, OnboardSelect } from '@automattic/data-stores';
 import { getLanguageSlugs } from '@automattic/i18n-utils';
@@ -432,7 +433,9 @@ const onboarding: FlowV2< typeof initialize > = {
 		// A Playground store reports Commerce from the Playground step on. Read from the URL alone,
 		// its plan would change once the Playground adds its ID, and record a second signup start.
 		const isPlaygroundStore = isPlaygroundStoreVisit( query );
-		const preselectedPlan = isPlaygroundStore ? PLAN_ECOMMERCE : getPreselectedPlan( query );
+		const preselectedPlan = isPlaygroundStore
+			? PLAN_ECOMMERCE
+			: getPreselectedPlan( query, ONBOARDING_FLOW );
 		// Reported raw, as the legacy flows reported their declared query dependencies. The
 		// coupon stands alone too: WordCamp coupon links name no plan.
 		const couponParam = query.get( 'coupon' );
@@ -1187,10 +1190,10 @@ const onboarding: FlowV2< typeof initialize > = {
 
 				// Must follow the reset above, not precede it.
 				const query = getCurrentQueryParams();
-				const preselectedPlan = getPreselectedPlan( query );
+				const preselectedPlan = getPreselectedPlan( query, ONBOARDING_FLOW );
 				const storageAddOn = getPreselectedStorageAddOn( query );
 
-				if ( preselectedPlan && ! isPreselectedFreePlan( query, ONBOARDING_FLOW ) ) {
+				if ( preselectedPlan && preselectedPlan !== PLAN_FREE ) {
 					setPlanCartItem( { product_slug: preselectedPlan } );
 				}
 
@@ -1240,7 +1243,7 @@ const onboarding: FlowV2< typeof initialize > = {
 		useEffect( () => {
 			const query = getCurrentQueryParams();
 
-			if ( getPreselectedPlan( query ) || isPlaygroundStoreVisit( query ) ) {
+			if ( getPreselectedPlan( query, ONBOARDING_FLOW ) || isPlaygroundStoreVisit( query ) ) {
 				return;
 			}
 

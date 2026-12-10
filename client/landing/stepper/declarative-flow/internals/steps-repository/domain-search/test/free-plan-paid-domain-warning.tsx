@@ -3,7 +3,8 @@
  */
 import { PLAN_PERSONAL, PLAN_PREMIUM } from '@automattic/calypso-products';
 import { Plans } from '@automattic/data-stores';
-import { fireEvent, render } from '@testing-library/react';
+import { render } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { type Mock, vi } from 'vitest';
 import FreePlanPaidDomainWarning from '../free-plan-paid-domain-warning';
 
@@ -75,17 +76,17 @@ describe( 'FreePlanPaidDomainWarning', () => {
 	it( 'shows progress for a pending domain and opens the warning when prices arrive', () => {
 		const { getByRole, queryByTestId, props, rerender } = renderWarning( null, true );
 		expect( getByRole( 'status' ).textContent ).toBe( 'Loading plan prices…' );
-		expect( queryByTestId( 'upsell-modal' ) ).toBeNull();
+		expect( queryByTestId( 'upsell-modal' ) ).not.toBeInTheDocument();
 
 		( Plans.usePricingMetaForGridPlans as Mock ).mockReturnValue( prices );
 		rerender( <FreePlanPaidDomainWarning { ...props } /> );
-		expect( queryByTestId( 'upsell-modal' ) ).not.toBeNull();
+		expect( queryByTestId( 'upsell-modal' ) ).toBeInTheDocument();
 	} );
 
-	it( 'provides the suggested free address when the visitor keeps a moved domain', () => {
+	it( 'provides the suggested free address when the visitor keeps a moved domain', async () => {
 		const { getByRole, props } = renderWarning( prices );
 
-		fireEvent.click( getByRole( 'button', { name: 'Continue with Free plan' } ) );
+		await userEvent.click( getByRole( 'button', { name: 'Continue with Free plan' } ) );
 		expect( props.onUseFreeSubdomain ).toHaveBeenCalledWith(
 			'suggested-address.wordpress.com',
 			true
@@ -95,11 +96,13 @@ describe( 'FreePlanPaidDomainWarning', () => {
 	it.each( [
 		[ 'missing a plan', { [ PLAN_PERSONAL ]: priced( 400 ) } ],
 		[ 'priced at zero', { [ PLAN_PERSONAL ]: priced( 0 ), [ PLAN_PREMIUM ]: priced( 800 ) } ],
-	] )( 'offers a retry instead of showing the warning when pricing is %s', ( _, pricing ) => {
-		const { getByRole, queryByTestId, refetch } = renderWarning( pricing );
+	] )( 'offers a retry instead of showing the warning when pricing is %s', async ( _, pricing ) => {
+		const { getByRole, queryByTestId, refetch, props } = renderWarning( pricing );
 
-		expect( queryByTestId( 'upsell-modal' ) ).toBeNull();
-		fireEvent.click( getByRole( 'button', { name: 'Try again' } ) );
+		expect( queryByTestId( 'upsell-modal' ) ).not.toBeInTheDocument();
+		await userEvent.click( getByRole( 'button', { name: 'Try again' } ) );
 		expect( refetch ).toHaveBeenCalledOnce();
+		await userEvent.click( getByRole( 'button', { name: 'Cancel' } ) );
+		expect( props.onClose ).toHaveBeenCalledOnce();
 	} );
 } );
