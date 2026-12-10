@@ -316,7 +316,7 @@ describe( '<ContactForm>', () => {
 		} );
 	} );
 
-	test( 'links the single agreement it is given from the consent paragraph', async () => {
+	test( 'links the single agreement it is given by its title from the consent paragraph', async () => {
 		render(
 			<ContactForm
 				initialData={ frIndividualContact }
@@ -334,10 +334,11 @@ describe( '<ContactForm>', () => {
 		);
 
 		expect( await screen.findByText( /you agree to the applicable/ ) ).toBeVisible();
-		expect( screen.getByRole( 'link', { name: /Domain Registration Agreement/ } ) ).toHaveAttribute(
-			'href',
-			'https://www.centralnicreseller.com/en/registration-agreement'
-		);
+		expect(
+			screen.getByRole( 'link', {
+				name: ( name ) => name.startsWith( 'CentralNic Reseller Registration Agreement' ),
+			} )
+		).toHaveAttribute( 'href', 'https://www.centralnicreseller.com/en/registration-agreement' );
 	} );
 
 	test( 'lists one link per agreement when it is given several', async () => {
