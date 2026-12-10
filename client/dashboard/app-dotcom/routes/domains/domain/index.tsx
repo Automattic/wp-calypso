@@ -18,7 +18,6 @@ import { PerformanceTrackerStop } from '../../../../app/performance-tracking';
 import { domainRoute } from '../../../../app/router/domains';
 import { PageHeader } from '../../../../components/page-header';
 import PageLayout from '../../../../components/page-layout';
-import PendingPrimaryDomainNotice from '../../../../components/pending-primary-domain-notice';
 import { TLDMaintenanceNotice } from '../../../../domains/components/maintenance-notice';
 import Actions from '../../../../domains/overview/components/actions';
 import { useRenewalNote } from '../../../../domains/overview/components/domain-renewal-summary';
@@ -30,6 +29,7 @@ import RenewalPaymentMethodNotice from '../../../../domains/overview/components/
 import DomainOverviewSettings from '../../../../domains/overview/components/settings';
 import DomainOverviewSslStatus from '../../../../domains/overview/components/ssl-status';
 import TransferredDomainDetails from '../../../../domains/overview/components/transferred-domain-details';
+import PendingPrimaryDomainNotice from '../../../../domains/primary-domain/components/pending-primary-domain-notice';
 import { formatDate } from '../../../../utils/datetime';
 import { getDomainTypeLabel, isTldInMaintenance } from '../../../../utils/domain';
 import { getRenewalUrlFromPurchase } from '../../../../utils/purchase';
