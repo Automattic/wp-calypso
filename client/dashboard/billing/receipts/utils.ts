@@ -410,3 +410,49 @@ function isOverrideCodeIntroductoryOffer( overrideCode: string ): boolean {
 	}
 	return false;
 }
+
+const BUSINESS_USE_TAX_STATES: Record< string, string > = {
+	CT: 'Connecticut',
+	OH: 'Ohio',
+};
+
+function getBusinessTaxStateName( state: string ): string {
+	return BUSINESS_USE_TAX_STATES[ state.toUpperCase() ] ?? state;
+}
+
+export function isBusinessUseTaxRegion(
+	receipt: Receipt
+): receipt is Receipt & { tax_state: string } {
+	if ( receipt.tax_country_code?.toUpperCase() !== 'US' || ! receipt.tax_state ) {
+		return false;
+	}
+
+	return Boolean( BUSINESS_USE_TAX_STATES[ receipt.tax_state.toUpperCase() ] );
+}
+
+export function mergeTaxIsForBusiness(
+	receiptValue?: boolean | null,
+	historyReceiptValue?: boolean | null
+): boolean | null | undefined {
+	if ( receiptValue === true || historyReceiptValue === true ) {
+		return true;
+	}
+
+	return receiptValue ?? historyReceiptValue;
+}
+
+export function getBusinessTaxSuffixLabel( receipt: Receipt ): string {
+	if ( ! receipt.tax_is_for_business || ! isBusinessUseTaxRegion( receipt ) ) {
+		return '';
+	}
+
+	return sprintf(
+		/* translators: %(state)s is a state name like "Ohio". */
+		__( '%(state)s business use taxrate' ),
+		{ state: getBusinessTaxStateName( receipt.tax_state ) }
+	);
+}
+
+export function hasBusinessUseTaxDetails( receipt: Receipt ): boolean {
+	return receipt.tax_is_for_business === true && isBusinessUseTaxRegion( receipt );
+}
