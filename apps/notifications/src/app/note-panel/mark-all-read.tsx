@@ -16,6 +16,7 @@ import { listNotes } from '../../panel/rest-client/wpcom';
 import { markAllRead } from '../../panel/state/notes/thunks';
 import getAllNotes from '../../panel/state/selectors/get-all-notes';
 import getIsNoteRead from '../../panel/state/selectors/get-is-note-read';
+import { sendMessage } from '../../standalone/messaging';
 import { useAppContext } from '../context';
 import type { Note } from '../types';
 import type { KeyboardEvent } from 'react';
@@ -137,10 +138,10 @@ export default function MarkAllAsRead( { onFocusLost }: MarkAllAsReadProps ) {
 		}
 		const ready = () => setExpanded( true );
 		window.addEventListener( 'notesConfirmationReady', ready );
-		window.dispatchEvent( new CustomEvent( 'notesConfirmation', { detail: true } ) );
+		sendMessage( { action: 'confirmation', open: true } );
 		return () => {
 			window.removeEventListener( 'notesConfirmationReady', ready );
-			window.dispatchEvent( new CustomEvent( 'notesConfirmation', { detail: false } ) );
+			sendMessage( { action: 'confirmation', open: false } );
 		};
 	}, [ isConfirming ] );
 

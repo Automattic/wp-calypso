@@ -116,31 +116,21 @@ const NotesWrapper = ( { wpcom, featuresPromise } ) => {
 	const [ isShowing, setIsShowing ] = useState( false );
 	const [ isVisible, setIsVisible ] = useState( document.visibilityState === 'visible' );
 	const [ features, setFeatures ] = useState( hostFeatures ?? {} );
-	const [ viewport, setViewport ] = useState( null );
+	const [ parentWidth, setParentWidth ] = useState( null );
 	const [ detailOpen, setDetailOpen ] = useState( false );
 	const iframeIsMobile = useViewportMatch( 'small', '<' );
-	const isMobileViewport = viewport ? viewport.width < 600 : iframeIsMobile;
-	const sideBySide = viewport ? viewport.width >= 960 : undefined;
+	const isMobileViewport = parentWidth ? parentWidth < 600 : iframeIsMobile;
+	const sideBySide = parentWidth ? parentWidth >= 960 : undefined;
 
 	useEffect( () => {
-		if ( ! viewport ) {
-			return;
-		}
-
-		const root = document.documentElement;
-		root.classList.toggle( 'notes-frame-inset', ! isMobileViewport );
-		return () => root.classList.remove( 'notes-frame-inset' );
-	}, [ viewport, isMobileViewport ] );
-
-	useEffect( () => {
-		if ( ! viewport ) {
+		if ( ! parentWidth ) {
 			return;
 		}
 
 		const panes = isShowing && detailOpen && sideBySide ? 2 : 1;
-		const width = isMobileViewport ? viewport.width : panes * PANE_WIDTH + 2 * FRAME_GUTTER;
-		sendMessage( { action: 'panelWidth', width: Math.min( viewport.width, width ) } );
-	}, [ viewport, sideBySide, detailOpen, isMobileViewport, isShowing ] );
+		const width = isMobileViewport ? parentWidth : panes * PANE_WIDTH + 2 * FRAME_GUTTER;
+		sendMessage( { action: 'panelWidth', width: Math.min( parentWidth, width ) } );
+	}, [ parentWidth, sideBySide, detailOpen, isMobileViewport, isShowing ] );
 
 	useEffect( () => {
 		featuresPromise?.then( setFeatures );
@@ -227,9 +217,8 @@ const NotesWrapper = ( { wpcom, featuresPromise } ) => {
 				height > 0
 			) {
 				document.documentElement.dataset.modalExpansion = 'true';
-				setViewport( ( previous ) =>
-					previous?.width === width && previous?.height === height ? previous : { width, height }
-				);
+				document.documentElement.classList.toggle( 'notes-frame-inset', width >= 600 );
+				setParentWidth( width );
 			}
 
 			debug( 'message received', { action, hidden, showing } );
@@ -261,8 +250,6 @@ const NotesWrapper = ( { wpcom, featuresPromise } ) => {
 		const handleVisibilityChange = () => setIsVisible( document.visibilityState === 'visible' );
 
 		document.addEventListener( 'visibilitychange', handleVisibilityChange );
-		const handleModal = ( event ) => sendMessage( { action: 'confirmation', open: event.detail } );
-		window.addEventListener( 'notesConfirmation', handleModal );
 		const onMessage = receiveMessage( handleMessages );
 		window.addEventListener( 'message', onMessage );
 
@@ -274,7 +261,7 @@ const NotesWrapper = ( { wpcom, featuresPromise } ) => {
 		return () => {
 			document.removeEventListener( 'visibilitychange', handleVisibilityChange );
 			window.removeEventListener( 'message', onMessage );
-			window.removeEventListener( 'notesConfirmation', handleModal );
+			document.documentElement.classList.remove( 'notes-frame-inset' );
 			delete document.documentElement.dataset.modalExpansion;
 		};
 	}, [] );
@@ -290,8 +277,8 @@ const NotesWrapper = ( { wpcom, featuresPromise } ) => {
 			sideBySide={ sideBySide }
 			locale={ locale }
 			wpcom={ wpcom }
-			isDismissible={ !! viewport || isMobileViewport }
-			constrainTabbing={ viewport ? isMobileViewport : true }
+			isDismissible={ !! parentWidth || isMobileViewport }
+			constrainTabbing={ parentWidth ? isMobileViewport : true }
 			features={ features }
 			onOpenFullView={ openFullViewInNewTab }
 		/>
