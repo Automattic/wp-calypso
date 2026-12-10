@@ -9,7 +9,7 @@ export const INFORMATION_CATALOG_DOCUMENT: InteractiveUiCatalogDocument = {
 	components: {
 		KeyValueList: {
 			type: 'object',
-			description: 'A compact list of labeled values with muted labels and emphasized values.',
+			description: 'A compact list of labeled values with muted labels.',
 			properties: {
 				items: {
 					type: 'array',

@@ -109,8 +109,8 @@ WordPress defaults and with optional themes.
 ## Information
 
 The information catalog (`INFORMATION_CATALOG_ID`) adds `TaskProgress`, a WordPress UI progress bar,
-and `KeyValueList`, a compact semantic list of labeled values. Its labels are muted and its
-values are emphasized; any host can use it for addresses, settings, or other facts.
+and `KeyValueList`, a compact semantic list of labeled values. Its labels are muted; any host
+can use it for addresses, settings, or other facts.
 Register `createInteractiveUiCatalog( INFORMATION_CATALOG )` beside Basic. Give it a visible
 `TaskProgress` label; omit `value` for indeterminate progress and use `100` only after completion.
 Pass `KeyValueList` an `items` array of `{ label, value }` pairs in reading order.
