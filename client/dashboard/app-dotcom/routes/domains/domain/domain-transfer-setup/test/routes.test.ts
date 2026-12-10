@@ -4,8 +4,12 @@
 
 import { screen } from '@testing-library/react';
 import nock from 'nock';
-import { mockPreferences, mockDomain, renderRoute } from '../../../../test-utils/render-route';
-import '../../../../../../domains/domain-connection-setup/legacy-transfer-setup';
+import {
+	mockPreferences,
+	mockDomain,
+	renderRoute,
+} from '../../../../../../test-utils/render-route';
+import '..';
 
 describe( '/domains/$domainName/domain-transfer-setup', () => {
 	beforeEach( () => {
@@ -22,7 +26,7 @@ describe( '/domains/$domainName/domain-transfer-setup', () => {
 	} );
 
 	test( 'renders', async () => {
-		await renderRoute( '/domains/example.com/domain-transfer-setup' );
+		renderRoute( '/domains/example.com/domain-transfer-setup' );
 
 		expect(
 			await screen.findByRole( 'heading', { name: 'Domain name transfer setup' } )

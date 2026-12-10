@@ -2,7 +2,7 @@ import { FEATURE_SITE_STAGING_SITES } from '@automattic/calypso-products';
 import { SiteExcerptData } from '@automattic/sites';
 import { useI18n } from '@wordpress/react-i18n';
 import React, { useMemo } from 'react';
-import { isAtomicTransferredSite } from 'calypso/dashboard/utils/site-atomic-transfers';
+import { isAtomicTransferredSite } from 'calypso/dashboard/sites/utils/atomic-transfers';
 import ItemView from 'calypso/layout/hosting-dashboard/item-view';
 import { useSetTabBreadcrumb } from 'calypso/sites/hooks/breadcrumbs/use-set-tab-breadcrumb';
 import { useStagingSite } from 'calypso/sites/staging-site/hooks/use-staging-site';

@@ -8,8 +8,8 @@ import {
 	mockPreferences,
 	mockDomain,
 	renderRoute,
-} from '../../../../../../test-utils/render-route';
-import '../../../../../../../../domains/domain-glue-records/edit';
+} from '../../../../../../../../test-utils/render-route';
+import '..';
 
 describe( '/domains/$domainName/glue-records/edit/$nameServer', () => {
 	beforeEach( () => {
@@ -22,7 +22,7 @@ describe( '/domains/$domainName/glue-records/edit/$nameServer', () => {
 	} );
 
 	test( 'renders', async () => {
-		await renderRoute( '/domains/example.com/glue-records/edit/ns1.example.com' );
+		renderRoute( '/domains/example.com/glue-records/edit/ns1.example.com' );
 
 		expect( await screen.findByRole( 'heading', { name: 'Edit glue record' } ) ).toBeVisible();
 	} );

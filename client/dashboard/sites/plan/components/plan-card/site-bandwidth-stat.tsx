@@ -3,8 +3,8 @@ import { useQuery } from '@tanstack/react-query';
 import { __ } from '@wordpress/i18n';
 import { useIntlLocale } from '../../../../app/locale';
 import { Stat } from '../../../../components/stat';
-import { formatStorage } from '../../../../utils/site-storage';
 import { getSiteDisplayUrl } from '../../../../utils/site-url';
+import { formatStorage } from '../../../storage/utils';
 import type { Site } from '@automattic/api-core';
 
 function getCurrentMonthRangeTimestamps() {

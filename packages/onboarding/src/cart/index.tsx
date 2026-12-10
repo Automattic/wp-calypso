@@ -1,6 +1,7 @@
+import { logToLogstash } from '@automattic/api-core';
 import config from '@automattic/calypso-config';
 import { getUrlParts } from '@automattic/calypso-url';
-import { NewSiteSuccessResponse, Site } from '@automattic/data-stores';
+import { normalizeNewSiteResponse, RawNewSiteSuccessResponse, Site } from '@automattic/data-stores';
 import { SiteGoal } from '@automattic/data-stores/src/onboard';
 import { getTld, isFreeSubdomainQuery } from '@automattic/domain-search';
 import { guessTimezone, getLanguage } from '@automattic/i18n-utils';
@@ -220,7 +221,7 @@ export const createSite = async (
 	// second signup in the same browser invalidates that JWT while the token stays good. The gate
 	// polls /me through the shared client, so it reports the account verified right up to the
 	// moment this request answers authorization_required.
-	const siteCreationResponse: NewSiteSuccessResponse = await wpcom.req.post(
+	const rawSiteCreationResponse: RawNewSiteSuccessResponse = await wpcom.req.post(
 		{
 			path: '/sites/new',
 			apiVersion: '1.1',
@@ -262,10 +263,11 @@ export const createSite = async (
 		}
 	);
 
-	if ( ! siteCreationResponse.success ) {
+	if ( ! rawSiteCreationResponse.success ) {
 		// TODO ebuccelli: Manage siteCreationResponse.errors
 		return;
 	}
+	const siteCreationResponse = normalizeNewSiteResponse( rawSiteCreationResponse );
 
 	// TODO - This is a temporary fix to ensure garden site URLs use HTTPS.
 	// Ensure garden site URLs use HTTPS
@@ -305,58 +307,52 @@ function prepareItemForAddingToCart( item: MinimalRequestCartProduct, lastKnownF
 
 type CartHelperOptions = { throwOnError?: boolean; cartKey?: CartKey };
 
-const CART_PROBE_ATTEMPTS = 3;
-const CART_PROBE_TIME_LIMIT_MS = 1000;
-
-// Right after site creation, the cart endpoint sometimes never answers, while the same request sent
-// again answers at once. The slug lookup retries for this reason, but the cart manager's own first
-// request has no time limit. So before the manager uses a known cart key, this sends the same
-// request with the retries of the slug lookup. An error is also an answer.
-//
-// A slow cart can answer after the limit of its attempt. Each attempt waits on every request sent so
-// far, so a late answer still counts and does not send the helper to the slug lookup.
-async function doesCartAnswer( cartKey: CartKey ): Promise< boolean > {
-	const requests: Promise< 'answer' >[] = [];
-	for ( let attempt = 1; attempt <= CART_PROBE_ATTEMPTS; attempt++ ) {
-		requests.push(
-			Promise.resolve()
-				.then( () => wpcomGetCart( cartKey ) )
-				.then(
-					() => 'answer' as const,
-					() => 'answer' as const
-				)
-		);
-		let timeoutId: ReturnType< typeof setTimeout > | undefined;
-		const timeLimit = new Promise< 'timeout' >( ( resolve ) => {
-			timeoutId = setTimeout( () => resolve( 'timeout' ), CART_PROBE_TIME_LIMIT_MS );
-		} );
-		const result = await Promise.race( [ ...requests, timeLimit ] );
-		clearTimeout( timeoutId );
-		if ( result === 'answer' ) {
-			return true;
-		}
-		debug( `cart probe attempt ${ attempt } timed out` );
-	}
-	return false;
-}
-
-// The lookup of a cart key from a site slug can time out and return `no-site`, which sends the
-// items to the cart of no site. A caller that knows the site ID passes it to skip the lookup.
-// When the cart of that key does not answer, the helper falls back to the lookup.
+// The lookup of a cart key from a site slug can fail or time out. A caller that knows the site ID
+// passes it to skip the lookup. The cart manager limits and retries its own fetch of that cart, so
+// a slow cart endpoint does not need the lookup either.
 async function getCartKey(
 	cartManagerClient: ShoppingCartManagerClient,
 	siteSlug: string,
 	cartKey: CartKey | undefined
 ): Promise< CartKey > {
-	if (
-		typeof cartKey === 'number' &&
-		Number.isInteger( cartKey ) &&
-		cartKey > 0 &&
-		( await doesCartAnswer( cartKey ) )
-	) {
+	if ( typeof cartKey === 'number' && Number.isInteger( cartKey ) && cartKey > 0 ) {
 		return cartKey;
 	}
 	return cartManagerClient.getCartKeyForSiteSlug( siteSlug );
+}
+
+// Kept apart from checkout's fatal errors, whose tag and severity a backend status check alerts on.
+function logCartKeyLookupError( siteSlug: string, error: unknown ): void {
+	logToLogstash( {
+		feature: 'calypso_client',
+		message: 'calypso_cart_key_lookup_error',
+		severity: config( 'env_id' ) === 'production' ? 'warning' : 'debug',
+		extra: {
+			env: config( 'env_id' ),
+			type: 'cart_key_lookup_error',
+			message: error instanceof Error ? error.message : String( error ),
+			site_slug: siteSlug,
+		},
+		tags: [ 'cart-key-lookup' ],
+	} ).catch( () => {} );
+}
+
+// Like a failed cart action, a failed lookup throws only when the caller asks for errors.
+async function getCartKeyOrThrow(
+	cartManagerClient: ShoppingCartManagerClient,
+	siteSlug: string,
+	options: CartHelperOptions
+): Promise< CartKey | undefined > {
+	try {
+		return await getCartKey( cartManagerClient, siteSlug, options.cartKey );
+	} catch ( error ) {
+		debug( 'cart key lookup had an error', error );
+		logCartKeyLookupError( siteSlug, error );
+		if ( options.throwOnError ) {
+			throw error;
+		}
+		return undefined;
+	}
 }
 
 // The server lower-cases the domain in a cart item's meta, so the comparison ignores case.
@@ -535,7 +531,10 @@ export async function replaceProductsInCart(
 	options: CartHelperOptions = {}
 ) {
 	const cartManagerClient = createCartManagerClient();
-	const cartKey = await getCartKey( cartManagerClient, siteSlug, options.cartKey );
+	const cartKey = await getCartKeyOrThrow( cartManagerClient, siteSlug, options );
+	if ( cartKey === undefined ) {
+		return;
+	}
 
 	try {
 		const updatedCart = await cartManagerClient
@@ -574,7 +573,10 @@ export async function addProductsToCart(
 
 		debug( 'adding products to cart', cartItems );
 		const cartManagerClient = createCartManagerClient();
-		const cartKey = await getCartKey( cartManagerClient, siteSlug, options.cartKey );
+		const cartKey = await getCartKeyOrThrow( cartManagerClient, siteSlug, options );
+		if ( cartKey === undefined ) {
+			return;
+		}
 
 		try {
 			const updatedCart = await cartManagerClient

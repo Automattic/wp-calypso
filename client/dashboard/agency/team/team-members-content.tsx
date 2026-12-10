@@ -1,7 +1,9 @@
 import { __experimentalHStack as HStack } from '@wordpress/components';
 import { DataViews as WPDataViews, filterSortAndPaginate } from '@wordpress/dataviews';
 import { __ } from '@wordpress/i18n';
-import { DataViews, DataViewsCard, DataViewsEmptyStateLayout } from '../../components/dataviews';
+import { DataViews } from '../../components/dataviews';
+import { DataViewsCard } from '../../components/dataviews-card';
+import { DataViewsEmptyStateLayout } from '../../components/dataviews-empty-state-layout';
 import { useTeamFields } from './dataviews/fields';
 import { DEFAULT_LAYOUTS } from './dataviews/views';
 import type { TeamMember } from '@automattic/api-core';

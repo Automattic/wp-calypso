@@ -4,7 +4,7 @@
 
 import { screen } from '@testing-library/react';
 import nock from 'nock';
-import { mockPreferences, renderRoute, testSite } from '../../../../test-utils/render-route';
+import { mockPreferences, renderRoute, testSite } from '../../../../../../test-utils/render-route';
 import '..';
 
 describe( '/emails/mailboxes-ready/$domain', () => {
@@ -31,7 +31,7 @@ describe( '/emails/mailboxes-ready/$domain', () => {
 	} );
 
 	test( 'renders', async () => {
-		await renderRoute( '/emails/mailboxes-ready/example.com?mailboxes=hello' );
+		renderRoute( '/emails/mailboxes-ready/example.com?mailboxes=hello' );
 
 		expect(
 			await screen.findByRole( 'heading', { name: 'Your mailbox is ready!' } )

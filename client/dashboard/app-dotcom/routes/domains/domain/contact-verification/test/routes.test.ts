@@ -9,8 +9,8 @@ import {
 	mockDomain,
 	renderRoute,
 	testDomain,
-} from '../../../../test-utils/render-route';
-import '../../../../../../domains/domain-contact-verification';
+} from '../../../../../../test-utils/render-route';
+import '..';
 
 describe( '/domains/$domainName/contact-verification', () => {
 	beforeEach( () => {
@@ -25,7 +25,7 @@ describe( '/domains/$domainName/contact-verification', () => {
 	} );
 
 	test( 'renders', async () => {
-		await renderRoute( '/domains/example.com/contact-verification' );
+		renderRoute( '/domains/example.com/contact-verification' );
 
 		expect( await screen.findByRole( 'heading', { name: 'Contact verification' } ) ).toBeVisible();
 	} );

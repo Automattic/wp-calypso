@@ -44,7 +44,7 @@ export const useSuggestionsList = () => {
 		enabled: config.skippable && ! isFqdn,
 	} );
 
-	// The bundle card is keyed on the featured suggestion, not the typed query
+	// The bundle card is keyed on a suggestion in the list, not the typed query
 	// (DOMAINS-2238): the backend anchors a bare-term bundle on the first
 	// trigger-TLD suggestion in its list, so the query runs for every query
 	// shape. It shares a query key with useInlineBundles' bundleTriggers (see

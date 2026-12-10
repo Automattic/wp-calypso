@@ -64,6 +64,10 @@ export interface HostingProvider {
 	is_cdn: boolean;
 	support_url?: string;
 	homepage_url?: string;
+	source?:
+		'blog_record' | 'domain_pattern' | 'ip_range' | 'asn' | 'nameserver' | 'dns_records' | 'none';
+	confidence?: 'confirmed' | 'likely' | 'unknown';
+	cdn?: { slug: string; name: string } | null;
 }
 
 export interface DomainAnalyzerQueryResponse {

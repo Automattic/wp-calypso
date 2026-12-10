@@ -34,6 +34,7 @@ function mockSite( mockedSite: Site ) {
 
 function mockPHPVersion( version: string, siteId: number = site.ID ) {
 	nock( 'https://public-api.wordpress.com' )
+		.persist()
 		.get( `/wpcom/v2/sites/${ siteId }/hosting/php-version` )
 		.query( true )
 		.reply( 200, JSON.stringify( version ), { 'Content-Type': 'application/json' } );
@@ -78,6 +79,7 @@ describe( '<PHPVersionSettings>', () => {
 
 		mockSite( site );
 		nock( 'https://public-api.wordpress.com' )
+			.persist()
 			.get( `/wpcom/v2/sites/${ site.ID }/hosting/php-version` )
 			.query( true )
 			.reply( 200, 'null', { 'Content-Type': 'application/json' } );
@@ -164,6 +166,9 @@ describe( '<PHPVersionSettings>', () => {
 
 	test( 'renders activation callout when the site has the plan feature but is not Atomic', async () => {
 		mockSite( { ...site, is_wpcom_atomic: false } as Site );
+		nock( 'https://public-api.wordpress.com' )
+			.get( `/rest/v1/sites/${ site.ID }/automated-transfers/eligibility` )
+			.reply( 200, { is_eligible: false, errors: [], warnings: {} } );
 
 		render( <PHPVersionSettings siteSlug={ site.slug } /> );
 		await screen.findByRole( 'heading', { name: 'PHP' } );

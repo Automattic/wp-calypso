@@ -35,8 +35,8 @@ export { submitFeedback, rateMessage } from './hooks/use-feedback-action';
 export { default as FeedbackInput } from './components/feedback-input';
 export { default as useAgentTraceIds } from './hooks/use-agent-trace-ids';
 
-// Site credits copy and rules, so other chats show the same amounts, low-balance rule and switch to top-ups
-export { formatCreditsShort, isCreditsLow, isCreditsOnTopUps } from './utils/credits';
+// Site credits copy and rules, so other chats show the same amounts and low-balance rule
+export { formatCreditsShort, isCreditsLow } from './utils/credits';
 // The top-ups balance and agent environment the credits Tracks events send, so other chats send the same values
 export { getAgentEnvironment, getTopUpCreditsLeft } from './utils/credits';
 
@@ -54,9 +54,15 @@ export {
 	getCreditsNoticeMessage,
 	getCreditsPurchaseAction,
 	getCreditsPurchaseOptions,
-	getCreditsTopUpsNotice,
 	parseCreditsAccess,
 } from './utils/credits-access';
+// The confirmation after a top-up, so other chats detect it and say it the same way
+export {
+	CREDITS_ADDED_NOTICE_DURATION,
+	getCreditsAdded,
+	getCreditsAddedNotice,
+	getTopUpCreditsPurchased,
+} from './utils/credits-added';
 export type { CreditsStatus } from './utils/credits';
 export type { CreditsPurchaseKind, CreditsPurchaseLink } from './utils/live-credits';
 export type {

@@ -78,8 +78,6 @@ export type OdieAssistantProviderProps = {
 	forceEmailSupport?: boolean;
 	isChatRestricted?: boolean;
 	launcherContext?: string;
-	/** The Calypso section the Help Center is open on, like `checkout`. */
-	sectionName?: string;
 	aiDisclosureLine?: string;
 	children?: ReactNode;
 	setChatStatus?: ( status: ChatStatus ) => void;

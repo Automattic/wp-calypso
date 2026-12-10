@@ -4,8 +4,12 @@
 
 import { screen } from '@testing-library/react';
 import nock from 'nock';
-import { mockPreferences, mockDomain, renderRoute } from '../../../../../test-utils/render-route';
-import '../../../../../../../domains/domain-transfer/transfer-domain-to-any-user';
+import {
+	mockPreferences,
+	mockDomain,
+	renderRoute,
+} from '../../../../../../../test-utils/render-route';
+import '..';
 
 describe( '/domains/$domainName/transfer/any-user', () => {
 	beforeEach( () => {
@@ -18,7 +22,7 @@ describe( '/domains/$domainName/transfer/any-user', () => {
 	} );
 
 	test( 'renders', async () => {
-		await renderRoute( '/domains/example.com/transfer/any-user' );
+		renderRoute( '/domains/example.com/transfer/any-user' );
 
 		expect(
 			await screen.findByRole( 'heading', { name: 'Transfer to another user' } )

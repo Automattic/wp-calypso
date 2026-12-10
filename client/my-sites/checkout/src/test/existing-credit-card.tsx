@@ -60,6 +60,8 @@ function TestWrapper( { paymentMethods, paymentProcessors = undefined } ) {
 					signupFlow={ null }
 					onLeave={ () => {} }
 					logOut={ () => {} }
+					onQuantityChange={ () => {} }
+					notices={ { showNotice: () => {}, removeNotice: () => {} } }
 				>
 					<CheckoutProvider
 						paymentMethods={ paymentMethods }

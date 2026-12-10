@@ -4,8 +4,12 @@
 
 import { screen } from '@testing-library/react';
 import nock from 'nock';
-import { mockPreferences, mockDomain, renderRoute } from '../../../../test-utils/render-route';
-import '../../../../../../domains/domain-connection-setup';
+import {
+	mockPreferences,
+	mockDomain,
+	renderRoute,
+} from '../../../../../../test-utils/render-route';
+import '..';
 
 describe( '/domains/$domainName/domain-connection-setup', () => {
 	beforeEach( () => {
@@ -23,7 +27,7 @@ describe( '/domains/$domainName/domain-connection-setup', () => {
 	} );
 
 	test( 'renders', async () => {
-		await renderRoute( '/domains/example.com/domain-connection-setup' );
+		renderRoute( '/domains/example.com/domain-connection-setup' );
 
 		expect(
 			await screen.findByRole( 'heading', { name: 'Connect your domain name' } )

@@ -36,9 +36,10 @@ import ClipboardInputControl from '../../../../components/clipboard-input-contro
 import InlineSupportLink from '../../../../components/inline-support-link';
 import RouterLinkButton from '../../../../components/router-link-button';
 import { SectionHeader } from '../../../../components/section-header';
+import { SshKeyExpiryBadge, SshKeyStudioBadge } from '../../../../components/ssh-key-badges';
 import { isDashboardBackport } from '../../../../utils/is-dashboard-backport';
 import { reauthRequiredLink } from '../../../../utils/link';
-import { getSshKeyLabel, MAX_SSH_KEYS } from '../../../../utils/ssh';
+import { getSshKeyLabel, hasReachedSshKeyLimit, isSshKeyExpired } from '../../../../utils/ssh';
 import type { SftpUser, SiteSshKey, UserSshKey } from '@automattic/api-core';
 import type { DataFormControlProps, Field } from '@wordpress/dataviews';
 
@@ -83,16 +84,20 @@ const SshKeyCard = ( {
 							<Text>{ title }</Text>
 							<Text variant="muted">{ siteSshKey.sha256 }</Text>
 						</VStack>
-						<Badge intent="informational" style={ { height: '24px' } }>
-							{ sprintf(
-								/* translators: %s is when the SSH key was attached. */
-								__( 'Attached on %s' ),
-								new Intl.DateTimeFormat( userLocale, {
-									dateStyle: 'long',
-									timeStyle: 'medium',
-								} ).format( new Date( siteSshKey.attached_at ) )
-							) }
-						</Badge>
+						<HStack spacing={ 2 } justify="flex-start" wrap>
+							<SshKeyStudioBadge sshKey={ siteSshKey } />
+							<Badge intent="informational" style={ { height: '24px' } }>
+								{ sprintf(
+									/* translators: %s is when the SSH key was attached. */
+									__( 'Attached on %s' ),
+									new Intl.DateTimeFormat( userLocale, {
+										dateStyle: 'long',
+										timeStyle: 'medium',
+									} ).format( new Date( siteSshKey.attached_at ) )
+								) }
+							</Badge>
+							<SshKeyExpiryBadge sshKey={ siteSshKey } />
+						</HStack>
 					</VStack>
 					<Button
 						icon={ trash }
@@ -201,6 +206,7 @@ export default function SshCard( {
 		() =>
 			( userSshKeys ?? [] ).filter(
 				( userSshKey: UserSshKey ) =>
+					! isSshKeyExpired( userSshKey ) &&
 					! siteSshKeys?.some(
 						( siteSshKey: SiteSshKey ) =>
 							siteSshKey.user_login === user.username && siteSshKey.name === userSshKey.name
@@ -214,7 +220,7 @@ export default function SshCard( {
 		? sshKey
 		: ( unattachedUserSshKeys[ 0 ]?.name ?? '' );
 	const showAttachSshKey = ! hasUserSshKeys || unattachedUserSshKeys.length > 0;
-	const showAddSshKey = ( userSshKeys?.length ?? 0 ) < MAX_SSH_KEYS;
+	const showAddSshKey = ! hasReachedSshKeyLimit( userSshKeys ?? [] );
 
 	const handleCopy = ( label?: React.ReactNode ) => {
 		if ( ! label ) {

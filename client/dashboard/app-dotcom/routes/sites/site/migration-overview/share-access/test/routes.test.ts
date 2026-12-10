@@ -8,7 +8,7 @@ import {
 	mockSite,
 	renderRoute,
 	testSite,
-} from '../../../../../test-utils/render-route';
+} from '../../../../../../../test-utils/render-route';
 import '..';
 import '../..';
 import '../../../layout';
@@ -29,6 +29,10 @@ describe( '/sites/$siteSlug/migration-overview/share-access', () => {
 			.get( '/wpcom/v2/imports/analyze-url' )
 			.query( true )
 			.reply( 200, { platform: 'wordpress', url: sourceUrl } );
+		nock( 'https://public-api.wordpress.com' )
+			.get( `/wpcom/v2/sites/${ testSite.ID }/wordpress-migration/configure` )
+			.query( true )
+			.reply( 200, {} );
 	} );
 
 	test( 'renders', async () => {
@@ -37,7 +41,7 @@ describe( '/sites/$siteSlug/migration-overview/share-access', () => {
 			site_migration: { type: 'assisted-wordpress', status_v2: 'pending' },
 		} as unknown as Site );
 
-		await renderRoute( `/sites/${ testSite.slug }/migration-overview/share-access` );
+		renderRoute( `/sites/${ testSite.slug }/migration-overview/share-access` );
 
 		expect(
 			await screen.findByRole( 'heading', { name: 'Authorize access to your WordPress site' } )
@@ -50,9 +54,7 @@ describe( '/sites/$siteSlug/migration-overview/share-access', () => {
 			site_migration: { type: 'wordpress', status_v2: 'pending' },
 		} as unknown as Site );
 
-		const { router } = await renderRoute(
-			`/sites/${ testSite.slug }/migration-overview/share-access`
-		);
+		const { router } = renderRoute( `/sites/${ testSite.slug }/migration-overview/share-access` );
 
 		await waitFor( () =>
 			expect( router.state.location.pathname ).toBe(

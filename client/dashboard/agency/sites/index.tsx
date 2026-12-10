@@ -17,7 +17,9 @@ import {
 	isRouteAllowedByCapabilities,
 	marketplaceRoute,
 } from '../../app/router/agency';
-import { DataViews, DataViewsCard, DataViewsEmptyStateLayout } from '../../components/dataviews';
+import { DataViews } from '../../components/dataviews';
+import { DataViewsCard } from '../../components/dataviews-card';
+import { DataViewsEmptyStateLayout } from '../../components/dataviews-empty-state-layout';
 import { PageHeader } from '../../components/page-header';
 import PageLayout from '../../components/page-layout';
 import RouterLink from '../../components/router-link';

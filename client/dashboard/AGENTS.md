@@ -4,17 +4,18 @@ This is the new hosting dashboard for WordPress.com.
 
 ## Sub-area Guides
 
-- **me/billing-purchases/** — Billing & purchase management (cancel flows, payment methods, DataViews)
+- **billing/** — Billing & purchase management (cancel flows, payment methods, DataViews)
 - **sites/** — `/sites/*` pages (single-notice invariant for on-load banners)
 
 ## Conventions
 
+- Read [docs/directory-structure.md](./docs/directory-structure.md) before adding or moving files: screens go in `app-dotcom/routes/`, in folders that follow the URL, and what they're built from goes in an area.
 - Use TanStack Query and TanStack Router.
 - Declare the search params a page keeps (filters, date ranges, page numbers) in the route's `validateSearch`, and change them with `router.navigate`. The router parses search values as JSON before `validateSearch` runs, so `?id=123` arrives as a number: validate a numeric param as a number there, not as a string. Read and remove one-shot params (flash ids, callbacks, notice flags) with `useConsumeSearchParams` from `app/hooks/use-consume-search-params`. Remove any other param in the one `router.navigate( { search, replace: true } )` its event makes: the app always registers a navigation blocker, which defers history writes, so a second navigation in the same task starts from the old search and puts the param back. Don't write the URL with `window.history`: a write without the entry's state drops the router's key and index, which `useCanGoBack` and scroll restoration read, and a router navigation in progress overwrites it. The exceptions are code that runs before the router is created and components that also render outside the dashboard router, like `sites/site-launch/components/site-launch-celebration-modal`. Some older code still writes `window.history` directly; don't copy it.
-- A route's component passes its screen the path params and search params the screen uses, as props. Below the screen, hooks and components get path params as props and read search params with `useSearch( { strict: false } )`. Only route components in `app/router/` read route objects. See [Reading Params and Search Params](./docs/router.md#reading-params-and-search-params).
+- Screens under `app-dotcom/routes/sites/` get their path params and search params as props, and nothing they render reads a route object, because A4A and Classic render them in their own route trees. See [Reading Params and Search Params](./docs/router.md#reading-params-and-search-params).
 - Don't use Redux and `calypso/state`.
 - **Never branch on `appConfig.name`** (e.g. `if (appConfig.name === 'dotcom')`). The dashboard has many variants; hardcoding behavior per variant doesn't scale. Some alternatives:
-  1. If the behavior depends on the **site** (e.g. available features, capabilities), use `siteTypeSupportsFeature()` or extend `SiteTypeFeatureSupports` in `utils/site-type-feature-support.ts`.
+  1. If the behavior depends on the **site** (e.g. available features, capabilities), use `siteTypeSupportsFeature()` or extend `SiteTypeFeatureSupports` in `sites/utils/type-feature-support.ts`.
   2. If the behavior genuinely differs per dashboard variant, add a property to `AppConfig` that each variant provides, and branch on that property instead of the name.
   3. Before doing either, ask: if this UX is better for one variant, wouldn't it be better for all users? Prefer a single code path when possible.
 

@@ -4,9 +4,13 @@
 
 import { screen } from '@testing-library/react';
 import nock from 'nock';
-import { mockPreferences, mockDomain, renderRoute } from '../../../../test-utils/render-route';
-import '../../../../../../domains/domain-glue-records';
-import '../../../../../../domains/domain-glue-records/error';
+import {
+	mockPreferences,
+	mockDomain,
+	renderRoute,
+} from '../../../../../../test-utils/render-route';
+import '..';
+import '../error';
 
 describe( '/domains/$domainName/glue-records', () => {
 	beforeEach( () => {
@@ -19,7 +23,7 @@ describe( '/domains/$domainName/glue-records', () => {
 	} );
 
 	test( 'renders', async () => {
-		await renderRoute( '/domains/example.com/glue-records' );
+		renderRoute( '/domains/example.com/glue-records' );
 
 		expect( await screen.findByRole( 'heading', { name: 'Glue records' } ) ).toBeVisible();
 	} );

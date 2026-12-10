@@ -29,7 +29,6 @@ const meta: Meta< typeof LaunchpadInternal > = {
 	},
 	argTypes: {
 		checklistSlug: {
-			defaultValue: 'free',
 			options: [ 'free' ],
 			control: { type: 'select' },
 		},

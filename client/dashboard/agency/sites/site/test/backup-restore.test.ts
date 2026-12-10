@@ -8,7 +8,7 @@ import { createRootRoute, createRoute } from '@tanstack/react-router';
 import { screen } from '@testing-library/react';
 import nock from 'nock';
 import { vi } from 'vitest';
-import { buildRealRoutes, renderAtPath } from '../../../../sites/backups/test/render-at-path';
+import { buildRealRoutes, renderAtPath } from '../../../../test-utils/render-at-path';
 import AgencySiteBackupRestore from '../backup-restore';
 import type { Site } from '@automattic/api-core';
 
@@ -77,6 +77,7 @@ const site = {
 test( 'links to the agency restore page of the latest backup without known threats', async () => {
 	nock( API_BASE ).get( '/rest/v1.1/sites/test-site' ).query( true ).reply( 200, site );
 	nock( API_BASE )
+		.persist()
 		.get( `/rest/v1.4/sites/${ siteId }/settings` )
 		.reply( 200, { settings: { gmt_offset: 0, timezone_string: '' } } );
 	nock( API_BASE )
@@ -108,6 +109,16 @@ test( 'links to the agency restore page of the latest backup without known threa
 		.get( /rewind\/backups\/.*/ )
 		.query( true )
 		.reply( 200, {} );
+
+	nock( API_BASE )
+		.persist()
+		.post( `/wpcom/v2/sites/${ siteId }/rewind/backup/ls` )
+		.reply( 200, { ok: true, error: '', contents: {} } );
+	nock( API_BASE )
+		.persist()
+		.get( `/wpcom/v2/sites/${ siteId }/activity` )
+		.query( true )
+		.reply( 200, { current: { orderedItems: [] }, totalItems: 0, totalPages: 0 } );
 
 	renderAtPath( agencyRestoreRoutes(), '/sites/test-site/backups/1792244294.123/restore' );
 

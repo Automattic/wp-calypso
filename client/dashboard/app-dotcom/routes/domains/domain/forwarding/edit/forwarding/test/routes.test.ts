@@ -8,8 +8,8 @@ import {
 	mockPreferences,
 	mockDomain,
 	renderRoute,
-} from '../../../../../../test-utils/render-route';
-import '../../../../../../../../domains/domain-forwarding/edit';
+} from '../../../../../../../../test-utils/render-route';
+import '..';
 
 describe( '/domains/$domainName/forwarding/edit/$forwardingId', () => {
 	beforeEach( () => {
@@ -34,7 +34,7 @@ describe( '/domains/$domainName/forwarding/edit/$forwardingId', () => {
 	} );
 
 	test( 'renders', async () => {
-		await renderRoute( '/domains/example.com/forwarding/edit/1' );
+		renderRoute( '/domains/example.com/forwarding/edit/1' );
 
 		expect(
 			await screen.findByRole( 'heading', { name: 'Edit domain forwarding' } )

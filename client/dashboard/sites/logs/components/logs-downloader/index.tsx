@@ -20,7 +20,7 @@ import { useAnalytics } from '../../../../app/analytics';
 import { csvEscape } from '../../../../utils/csv';
 import type { FilterType } from '@automattic/api-core';
 
-import '../../style.scss';
+import './style.scss';
 
 const MAX_LOGS_DOWNLOAD = 10_000;
 const MAX_BATCH_RETRIES = 3;

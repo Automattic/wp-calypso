@@ -4,8 +4,12 @@
 
 import { screen } from '@testing-library/react';
 import nock from 'nock';
-import { mockPreferences, mockDomain, renderRoute } from '../../../../../test-utils/render-route';
-import '../../../../../../../domains/dns/add';
+import {
+	mockPreferences,
+	mockDomain,
+	renderRoute,
+} from '../../../../../../../test-utils/render-route';
+import '..';
 
 describe( '/domains/$domainName/dns/add', () => {
 	beforeEach( () => {
@@ -18,7 +22,7 @@ describe( '/domains/$domainName/dns/add', () => {
 	} );
 
 	test( 'renders', async () => {
-		await renderRoute( '/domains/example.com/dns/add' );
+		renderRoute( '/domains/example.com/dns/add' );
 
 		expect( await screen.findByRole( 'heading', { name: 'Add a new DNS record' } ) ).toBeVisible();
 	} );

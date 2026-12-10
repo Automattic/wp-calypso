@@ -4,9 +4,14 @@
 
 import { screen } from '@testing-library/react';
 import nock from 'nock';
-import { mockPreferences, mockDomain, renderRoute } from '../../../../test-utils/render-route';
-import '../../../../../../domains/name-servers';
-import '../../../../../../domains/name-servers/error';
+import {
+	mockDomain,
+	mockPreferences,
+	mockSite,
+	renderRoute,
+} from '../../../../../../test-utils/render-route';
+import '..';
+import '../error';
 
 describe( '/domains/$domainName/name-servers', () => {
 	beforeEach( () => {
@@ -20,10 +25,11 @@ describe( '/domains/$domainName/name-servers', () => {
 				is_using_default_nameservers: true,
 				default_nameservers: [ 'ns1.wordpress.com', 'ns2.wordpress.com' ],
 			} );
+		mockSite();
 	} );
 
 	test( 'renders', async () => {
-		await renderRoute( '/domains/example.com/name-servers' );
+		renderRoute( '/domains/example.com/name-servers' );
 
 		expect( await screen.findByRole( 'heading', { name: 'Name servers' } ) ).toBeVisible();
 	} );

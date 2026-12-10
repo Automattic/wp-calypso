@@ -9,7 +9,7 @@ import {
 	mockSiteSettings,
 	renderRoute,
 	testSite,
-} from '../../../../../test-utils/render-route';
+} from '../../../../../../../test-utils/render-route';
 import '..';
 import '../../../layout';
 import type { Site } from '@automattic/api-core';
@@ -26,7 +26,7 @@ describe( '/sites/$siteSlug/settings/hundred-year-plan', () => {
 			plan: { features: { active: [ 'legacy-contact' ] } },
 		} as unknown as Site );
 
-		await renderRoute( `/sites/${ testSite.slug }/settings/hundred-year-plan` );
+		renderRoute( `/sites/${ testSite.slug }/settings/hundred-year-plan` );
 
 		expect( await screen.findByRole( 'heading', { name: 'Control your legacy' } ) ).toBeVisible();
 	} );

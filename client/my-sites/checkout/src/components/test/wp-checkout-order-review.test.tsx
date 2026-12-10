@@ -43,6 +43,8 @@ function renderOrderReview(
 			signupFlow={ null }
 			onLeave={ () => {} }
 			logOut={ () => {} }
+			onQuantityChange={ () => {} }
+			notices={ { showNotice: () => {}, removeNotice: () => {} } }
 		>
 			<CheckoutProvider paymentMethods={ [] } paymentProcessors={ {} }>
 				<WPCheckoutOrderReview

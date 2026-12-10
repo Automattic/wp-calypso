@@ -12,7 +12,7 @@ import {
 	mockSiteSettings,
 	renderRoute,
 	testSite,
-} from '../../../../../test-utils/render-route';
+} from '../../../../../../../test-utils/render-route';
 import '..';
 import '../../layout';
 import '../../../layout';
@@ -46,7 +46,7 @@ describe( '/sites/$siteSlug/performance/backend', () => {
 			},
 		} as unknown as Site );
 
-		const { router } = await renderRoute( `/sites/${ testSite.slug }/performance/backend` );
+		const { router } = renderRoute( `/sites/${ testSite.slug }/performance/backend` );
 
 		expect( await screen.findByRole( 'heading', { name: 'Performance' } ) ).toBeVisible();
 		expect( router.state.location.pathname ).toBe(

@@ -41,15 +41,12 @@ vi.mock( '@automattic/api-queries', async () => ( {
 	} ),
 } ) );
 
-vi.mock( 'calypso/dashboard/sites/plans', () => ( {
+vi.mock( 'calypso/dashboard/utils/site-plan', () => ( {
+	getSitePlanDisplayName: () => 'Business',
 	isSitePlanPaid: () => mockIsPaid,
 } ) );
 
-vi.mock( 'calypso/dashboard/utils/site-plan', () => ( {
-	getSitePlanDisplayName: () => 'Business',
-} ) );
-
-vi.mock( 'calypso/dashboard/sites/site-preview/components/site-preview', () => ( {
+vi.mock( 'calypso/dashboard/sites/components/site-preview', () => ( {
 	__esModule: true,
 	default: () => <div data-testid="site-preview" />,
 } ) );

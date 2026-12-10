@@ -4,8 +4,12 @@
 
 import { screen } from '@testing-library/react';
 import nock from 'nock';
-import { mockPreferences, mockDomain, renderRoute } from '../../../../../test-utils/render-route';
-import '../../../../../../../domains/domain-forwarding/add';
+import {
+	mockPreferences,
+	mockDomain,
+	renderRoute,
+} from '../../../../../../../test-utils/render-route';
+import '..';
 
 describe( '/domains/$domainName/forwarding/add', () => {
 	beforeEach( () => {
@@ -18,7 +22,7 @@ describe( '/domains/$domainName/forwarding/add', () => {
 	} );
 
 	test( 'renders', async () => {
-		await renderRoute( '/domains/example.com/forwarding/add' );
+		renderRoute( '/domains/example.com/forwarding/add' );
 
 		expect( await screen.findByRole( 'heading', { name: 'Add forwarding' } ) ).toBeVisible();
 	} );
