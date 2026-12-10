@@ -1,4 +1,4 @@
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { QueryClient, QueryClientProvider, focusManager } from '@tanstack/react-query';
 import { renderHook, waitFor } from '@testing-library/react';
 import nock from 'nock';
 import { useStaticSiteImport } from '../use-static-site-import';
@@ -78,5 +78,44 @@ describe( 'useStaticSiteImport', () => {
 				isLookingUpPreview: false,
 			} )
 		);
+	} );
+
+	it( 'stays off the lookup when the list refetches as the tab comes back into view', async () => {
+		nock( 'https://public-api.wordpress.com' )
+			.get( `/wpcom/v2/static-site-import-session/${ SESSION_ID }` )
+			.query( true )
+			.reply( 200, session( 'finished', { site_url: 'https://busybears.wordpress.com' } ) );
+		nock( 'https://public-api.wordpress.com' )
+			.get( '/wpcom/v2/wow-funnel/pending' )
+			.query( true )
+			.reply( 200, { pending: false, preview_sites: [] } );
+		const queryClient = new QueryClient( {
+			defaultOptions: { queries: { retry: false } },
+		} );
+
+		const { result } = renderStaticSiteImport( queryClient );
+
+		await waitFor( () =>
+			expect( result.current ).toMatchObject( {
+				status: 'finished',
+				isPreview: false,
+				isLookingUpPreview: false,
+			} )
+		);
+
+		const refetch = nock( 'https://public-api.wordpress.com' )
+			.get( '/wpcom/v2/wow-funnel/pending' )
+			.query( true )
+			.delay( 100 )
+			.reply( 200, { pending: false, preview_sites: [] } );
+		focusManager.setFocused( false );
+		focusManager.setFocused( true );
+
+		await waitFor( () =>
+			expect( queryClient.isFetching( { queryKey: [ 'wow-funnel' ] } ) ).toBe( 1 )
+		);
+		expect( result.current ).toMatchObject( { isLookingUpPreview: false } );
+		await waitFor( () => expect( refetch.isDone() ).toBe( true ) );
+		focusManager.setFocused( undefined );
 	} );
 } );

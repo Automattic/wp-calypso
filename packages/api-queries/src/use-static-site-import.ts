@@ -3,7 +3,7 @@ import {
 	getStaticSiteImportErrorCode,
 } from '@automattic/api-core';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { siteQueryFilter } from './site';
 import {
 	approveStaticSiteImportSessionMutation,
@@ -115,14 +115,22 @@ export function useStaticSiteImport(
 	const preview = isFinished
 		? pending?.preview_sites?.find( ( p ) => p.blog_id === siteId )
 		: undefined;
-	const pendingPolls =
-		queryClient.getQueryState( wowFunnelPendingQuery().queryKey )?.dataUpdateCount ?? 0;
+	const pendingState = queryClient.getQueryState( wowFunnelPendingQuery().queryKey );
+	const pendingPolls = pendingState?.dataUpdateCount ?? 0;
+	const pendingReads = pendingPolls + ( pendingState?.errorUpdateCount ?? 0 );
+	// Later reads, such as a refetch on window focus, aren't part of the lookup, or the
+	// Overview would flip back to the progress each time the tab comes back into view.
+	const [ readsAtFinish, setReadsAtFinish ] = useState< number | null >( null );
+	if ( isFinished && readsAtFinish === null ) {
+		setReadsAtFinish( pendingReads );
+	}
+	const hasReadSinceFinish = readsAtFinish !== null && pendingReads > readsAtFinish;
 	// A list read before the build landed may not name this site yet, so a refresh still counts.
 	const isLookingUpPreview =
 		isFinished &&
 		! preview?.share_url &&
 		( isPendingLoading ||
-			isFetchingPending ||
+			( isFetchingPending && ! hasReadSinceFinish ) ||
 			Boolean( preview && pendingPolls < PREVIEW_URL_MAX_POLLS ) );
 
 	if ( ! sessionId ) {
