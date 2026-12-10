@@ -1,14 +1,13 @@
-import { createComponentImplementation } from '@a2ui/react';
 import { useState } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
 import { InputControl } from '@wordpress/ui';
 import { z } from 'zod';
 import { useFieldProps } from '../hooks/use-field-props';
-import { useInputValue } from '../hooks/use-input-value';
+import { createInputImplementation, useInputValue } from '../hooks/use-input-value';
 import { ChecksSchema, StringValueSchema } from '../utils/schemas';
 import type { FocusEvent, InputEvent } from 'react';
 
-export const DateTimeInput = createComponentImplementation(
+export const DateTimeInput = createInputImplementation(
 	{
 		name: 'DateTimeInput',
 		schema: z.object( {

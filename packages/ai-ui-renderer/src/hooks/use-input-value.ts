@@ -1,12 +1,16 @@
-import { useSignalValue } from '@a2ui/react';
+import { createComponentImplementation, useSignalValue } from '@a2ui/react';
 import { WritableBinding } from '@a2ui/web_core';
 import { createContext, createElement, useContext, useState } from '@wordpress/element';
-import type { NodeViewProps, ReactComponentImplementation } from '@a2ui/react';
+import type { NodeViewProps } from '@a2ui/react';
 
 const IsValueBoundContext = createContext( false );
 
-/** Tells `useInputValue()` whether the input's `value` is bound, which its resolved props don't say. */
-export function withValueBinding( implementation: ReactComponentImplementation ) {
+/**
+ * Creates an input whose `useInputValue()` knows whether its `value` is bound, which its resolved
+ * props don't say.
+ */
+export const createInputImplementation: typeof createComponentImplementation = ( api, render ) => {
+	const implementation = createComponentImplementation( api, render );
 	const View = implementation.view!;
 
 	function ValueBindingView( { node, buildChild }: NodeViewProps ) {
@@ -20,7 +24,7 @@ export function withValueBinding( implementation: ReactComponentImplementation )
 	}
 
 	return { ...implementation, view: ValueBindingView };
-}
+};
 
 /**
  * Shows a bound input's data model value, and keeps a literal input editable, since its
