@@ -27,6 +27,7 @@ import PendingPrimaryDomainNotice from '../../../../domains/primary-domain/compo
 import PendingRegistrationNotice from '../../../../domains/registration/components/pending-registration-notice';
 import { useRenewalNote } from '../../../../domains/renewal/components/domain-renewal-summary';
 import RenewalPaymentMethodNotice from '../../../../domains/renewal/components/renewal-payment-method-notice';
+import SslAutoProvisionNotice from '../../../../domains/security/components/ssl-auto-provision-notice';
 import DomainOverviewSslStatus from '../../../../domains/security/components/ssl-status';
 import PointToWpcomNotice from '../../../../domains/transfer/components/point-to-wpcom-notice';
 import TransferredDomainDetails from '../../../../domains/transfer/components/transferred-domain-details';
@@ -147,6 +148,7 @@ export default function DomainOverview() {
 				<PendingRegistrationNotice domain={ domain } />
 				<RenewalPaymentMethodNotice domain={ domain } purchase={ purchase } />
 				<PointToWpcomNotice domain={ domain } isDisabled={ isTldInMaintenance( domain ) } />
+				<SslAutoProvisionNotice domain={ domain } />
 				{ domain.subtype.id === DomainSubtype.DOMAIN_TRANSFER && (
 					<TransferredDomainDetails domain={ domain } />
 				) }
