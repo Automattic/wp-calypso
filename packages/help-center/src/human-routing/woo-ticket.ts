@@ -42,8 +42,16 @@ const WOO_UNKNOWN_CHARGE_TAG = 'woo_unknown_charge';
 
 /** The support form's account topic for the same request, so the ticket reads the same. */
 const WOO_UNKNOWN_CHARGE_TOPIC = 'I need help with an unrecognized charge.';
-/** Lets HEs find, and answer first, the tickets that were chats until chat was switched off. */
-const WOO_CHAT_OFF_TAG = 'woo_chat_off';
+/**
+ * Why a request that would have started a chat gets a ticket. The tag lets HEs find, and answer first,
+ * the tickets that were chats, and keeps planned closures apart from times nobody was online.
+ */
+const WOO_CHAT_FALLBACK_TAGS = {
+	'chat-off': 'woo_chat_off',
+	'no-he-online': 'woo_no_he_online',
+} as const;
+
+export type WooChatFallback = keyof typeof WOO_CHAT_FALLBACK_TAGS;
 
 const HELP_CATEGORIES: Record< HumanSupportQuestionType, WooTicketHelpCategory > = {
 	'technical-support': 'broken',
@@ -169,7 +177,7 @@ export function getWooTicketPlan( {
 	flags,
 	chat,
 	hasMerchantData,
-	isChatOff = false,
+	chatFallback = null,
 }: {
 	question: HumanSupportQuestionType | null;
 	product: WooHandoffProduct | null;
@@ -180,8 +188,8 @@ export function getWooTicketPlan( {
 	flags: HumanRoutingFlags;
 	chat: { odieId?: number | null; messages: Message[] };
 	hasMerchantData: boolean;
-	/** The request would have started a chat, but chat is switched off. */
-	isChatOff?: boolean;
+	/** Set when the request would have started a chat. */
+	chatFallback?: WooChatFallback | null;
 } ): WooTicketPlan {
 	const helpCategory = getWooTicketHelpCategory( question );
 	const url = storeUrl ? normalizeStoreUrl( storeUrl ) : null;
@@ -215,7 +223,7 @@ export function getWooTicketPlan( {
 			WOO_HELP_CENTER_TAG,
 			...getWooEmergencyTags( flags ),
 			...( flags.isUnknownCharge ? [ WOO_UNKNOWN_CHARGE_TAG ] : [] ),
-			...( isChatOff ? [ WOO_CHAT_OFF_TAG ] : [] ),
+			...( chatFallback ? [ WOO_CHAT_FALLBACK_TAGS[ chatFallback ] ] : [] ),
 		],
 		...( chat.odieId && { aiChatId: chat.odieId } ),
 	};

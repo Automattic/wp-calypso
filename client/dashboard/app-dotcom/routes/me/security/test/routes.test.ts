@@ -22,6 +22,10 @@ describe( '/me/security', () => {
 			.get( '/wpcom/v2/me/ssh-keys' )
 			.query( true )
 			.reply( 200, [] );
+		nock( 'https://public-api.wordpress.com' )
+			.get( '/wpcom/v2/me/legacy-contacts' )
+			.query( true )
+			.reply( 200, [] );
 	} );
 
 	test( 'renders', async () => {
