@@ -3,12 +3,19 @@ import userEvent from '@testing-library/user-event';
 import { vi } from 'vitest';
 import type { Root } from 'react-dom/client';
 
-type HostMessage = { action: string; showing?: boolean };
+type HostMessage = {
+	action: string;
+	showing?: boolean;
+	width?: number;
+	height?: number;
+	supportsParentViewport?: boolean;
+};
 type TracksWindow = Window & { _tkq: unknown[][] };
 
 const host = vi.hoisted( () => ( {
 	send: ( () => {} ) as ( message: HostMessage ) => void,
 	received: [] as string[],
+	messages: [] as HostMessage[],
 	roots: [] as Root[],
 	me: Promise.resolve( { ID: 1, username: 'example' } ),
 	// More unread notes than Mark all as read marks without asking first.
@@ -35,7 +42,10 @@ vi.mock( '../../standalone/messaging', () => ( {
 		host.send = receiver;
 		return () => {};
 	},
-	sendMessage: ( message: HostMessage ) => host.received.push( message.action ),
+	sendMessage: ( message: HostMessage ) => {
+		host.received.push( message.action );
+		host.messages.push( message );
+	},
 } ) );
 vi.mock( '../../panel/rest-client', () => ( {
 	default: vi.fn( function () {
@@ -91,6 +101,7 @@ const openPanel = async (
 ) => {
 	vi.resetModules();
 	host.received = [];
+	host.messages = [];
 	host.me = me;
 	host.unreadCount = 21;
 	tracksQueue().length = 0;
@@ -142,6 +153,80 @@ describe( 'Notifications iframe app', () => {
 		act( () => host.roots.splice( 0 ).forEach( ( root ) => root.unmount() ) );
 		vi.restoreAllMocks();
 	} );
+
+	it(
+		'fits the visible panes to parent space and preserves the selection across resizes',
+		async () => {
+			const user = userEvent.setup();
+			await openPanel( 'view-settings' );
+			expect( host.messages ).toContainEqual( {
+				action: 'iFrameReady',
+				supportsParentViewport: true,
+			} );
+			const panel = document.querySelector( '.wpnc-app' );
+			expect( panel ).not.toHaveAttribute( 'data-notes-layout' );
+			expect( host.received ).not.toContain( 'panelWidth' );
+
+			act( () => host.send( { action: 'resize', width: 1000, height: 1400 } ) );
+			expect( panel ).toHaveAttribute( 'data-notes-layout', 'side' );
+			expect( host.messages.at( -1 ) ).toEqual( { action: 'panelWidth', width: 464 } );
+			await openNote( user );
+			expect( host.messages.at( -1 ) ).toEqual( { action: 'panelWidth', width: 912 } );
+
+			act( () => host.send( { action: 'resize', width: 911, height: 700 } ) );
+			expect( panel ).toHaveAttribute( 'data-notes-layout', 'navigation' );
+			expect( host.messages.at( -1 ) ).toEqual( { action: 'panelWidth', width: 464 } );
+			expect(
+				screen.getByRole( 'button', { name: 'First comment title, back to notifications' } )
+			).toBeVisible();
+
+			act( () => host.send( { action: 'resize', width: 375, height: 700 } ) );
+			expect( host.messages.at( -1 ) ).toEqual( { action: 'panelWidth', width: 375 } );
+			expect( document.documentElement ).not.toHaveClass( 'notes-frame-inset' );
+
+			act( () => host.send( { action: 'resize', width: 912, height: 1200 } ) );
+			expect( panel ).toHaveAttribute( 'data-notes-layout', 'side' );
+			expect( host.messages.at( -1 ) ).toEqual( { action: 'panelWidth', width: 912 } );
+			expect( screen.getByRole( 'heading', { name: 'First comment title' } ) ).toBeVisible();
+			await user.click( screen.getByRole( 'button', { name: 'First comment' } ) );
+			expect( host.messages.at( -1 ) ).toEqual( { action: 'panelWidth', width: 464 } );
+		},
+		TEST_TIMEOUT
+	);
+
+	it(
+		'ignores invalid and repeated parent dimensions without a resize feedback loop',
+		async () => {
+			await openPanel( '' );
+			for ( const width of [ 0, -1, NaN, Infinity ] ) {
+				act( () => host.send( { action: 'resize', width, height: 700 } ) );
+			}
+			act( () => host.send( { action: 'resize', width: 1200, height: 0 } ) );
+			expect( host.received ).not.toContain( 'panelWidth' );
+			act( () => host.send( { action: 'resize', width: 1200, height: 700 } ) );
+			const count = host.messages.length;
+			act( () => host.send( { action: 'resize', width: 1200, height: 700 } ) );
+			expect( host.messages ).toHaveLength( count );
+		},
+		TEST_TIMEOUT
+	);
+
+	it(
+		'returns to one pane when the panel closes and reopens',
+		async () => {
+			const user = userEvent.setup();
+			await openPanel( '' );
+			act( () => host.send( { action: 'resize', width: 1200, height: 700 } ) );
+			await openNote( user );
+			expect( host.messages.at( -1 ) ).toEqual( { action: 'panelWidth', width: 912 } );
+			act( () => host.send( { action: 'togglePanel', showing: false } ) );
+			expect( host.messages.at( -1 ) ).toEqual( { action: 'panelWidth', width: 464 } );
+			act( () => host.send( { action: 'togglePanel', showing: true } ) );
+			expect( document.querySelector( '.wpnc-app__detail-pane' ) ).not.toHaveClass( 'is-open' );
+			expect( host.messages.at( -1 ) ).toEqual( { action: 'panelWidth', width: 464 } );
+		},
+		TEST_TIMEOUT
+	);
 
 	it(
 		'opens the full page on the current tab, in a new browser tab and with the panel left open, when the host turns the full view on',

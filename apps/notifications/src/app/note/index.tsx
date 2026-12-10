@@ -74,7 +74,13 @@ type NoteProps = {
 	noteNavigation: NoteNavigation;
 };
 
-const Note = ( { sideBySide, isDismissible, noteId, setSelectedNoteId, noteNavigation }: NoteProps ) => {
+const Note = ( {
+	sideBySide,
+	isDismissible,
+	noteId,
+	setSelectedNoteId,
+	noteNavigation,
+}: NoteProps ) => {
 	const dispatch = useDispatch();
 	const largeViewport = useViewportMatch( 'large' );
 	const isLargeScreen = sideBySide ?? largeViewport;

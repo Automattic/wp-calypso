@@ -70,6 +70,7 @@ const NotificationContent = ( {
 	const [ filterName, setFilterName ] = useState< FilterName >( 'all' );
 	const [ selectedNoteId, setSelectedNoteId ] = useState< string | undefined >( undefined );
 	const isDetailOpen = selectedNoteId !== undefined;
+	const layout = sideBySide ? 'side' : 'navigation';
 
 	useEffect( () => {
 		onDetailOpenChange?.( isDetailOpen );
@@ -117,6 +118,7 @@ const NotificationContent = ( {
 		<HStack
 			ref={ constrainTabbing ? constrainedTabbingRef : undefined }
 			className="wpnc-app"
+			data-notes-layout={ sideBySide === undefined ? undefined : layout }
 			spacing={ 0 }
 			alignment="stretch"
 			onClick={ ( event: MouseEvent< HTMLDivElement > ) =>

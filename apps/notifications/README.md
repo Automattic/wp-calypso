@@ -63,3 +63,34 @@ const obj = {
 - `render`: Client sends this when the number of new notes changes. The property
   `num_new` will indicate the number of new notes available (possibly 0). The
   type of the latest note will also be available as a string in `latest_type`.
+
+### Fitted app iframe
+
+The new standalone app advertises `supportsParentViewport: true` in its
+`iFrameReady` message. A supporting parent replies with
+`{ type: 'notesIframeMessage', action: 'resize', width, height }` on startup,
+when reopening the panel, and whenever its available area changes. Dimensions
+are positive finite CSS pixels for the maximum area the parent can allocate
+below its toolbar, not the iframe's current narrow width. They must account for
+any host constraints; orientation alone does not determine the layout.
+
+The child requests `{ type: 'notesIframeMessage', action: 'panelWidth', width }`
+when the parent dimensions or detail selection change. It requests 464px for the
+list (448px plus two 8px gutters), or 912px with details beside it when the
+available width is at least 912px. Below 600px it requests the available width
+without gutters. At intermediate widths, details replace the list with Back
+navigation. Resizing preserves the selected notification.
+
+The parent applies the requested width to the iframe and its wrapper, capped by
+the available area, keeping the panel anchored at inline-end. It must not place
+a full-width transparent wrapper or backdrop over the rest of the page. Dialogs
+are modal only within the iframe; the parent page outside remains interactive.
+The child does not trap Tab inside the panel on a supporting desktop host.
+
+Validate the message type, sender origin and source window before handling width
+requests. Ignore legacy `widescreen` sizing after negotiating this protocol; the
+child still sends it for older parents. Parents must preserve the old sizing
+path when the capability is absent, and children retain their iframe-based
+responsive behavior until a valid `resize` message arrives. Deploy the compatible
+parent handler before the child. The host integration requires the companion
+patch referenced in the pull request.
