@@ -19,11 +19,12 @@
 	.step-container-v2__heading {
 		h1 {
 			line-height: 1.18;
-			text-wrap: balance;
+			text-wrap: pretty;
 		}
 
 		p {
 			margin-top: 8px;
+			text-wrap: pretty;
 		}
 	}
 
@@ -183,9 +184,16 @@
 	}
 }
 
+.site-migration-confirm__actions {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: 16px;
+	margin-block-start: 8px;
+}
+
 .site-migration-confirm__primary.step-container-v2__primary-button {
 	width: 100%;
-	margin-block-start: 8px;
 	justify-content: center;
 }
 

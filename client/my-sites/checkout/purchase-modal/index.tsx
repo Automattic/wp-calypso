@@ -25,6 +25,7 @@ import { getSiteId } from 'calypso/state/sites/selectors';
 import { setSelectedSiteId } from 'calypso/state/ui/actions';
 import { getSelectedSiteId, getSelectedSiteSlug } from 'calypso/state/ui/selectors';
 import { useCalypsoCheckoutLogOut } from '../calypso-checkout-log-out';
+import { useCalypsoCheckoutNotices } from '../calypso-checkout-notices';
 import { getCalypsoCheckoutUrl } from '../calypso-checkout-return-urls';
 import {
 	useCalypsoCheckoutSignupFlow,
@@ -154,6 +155,7 @@ function PurchaseModalWrapper( props: PurchaseModalProps ) {
 
 	const { stripe, stripeConfiguration } = useStripe();
 	const logOut = useCalypsoCheckoutLogOut();
+	const notices = useCalypsoCheckoutNotices();
 	const { responseCart, updateLocation, replaceProductsInCart, isPendingUpdate, applyCoupon } =
 		useShoppingCart( cartKey );
 	const selectedSiteSlug = useSelector( getSelectedSiteSlug );
@@ -280,6 +282,7 @@ function PurchaseModalWrapper( props: PurchaseModalProps ) {
 			onLeave={ handleOnClose }
 			logOut={ logOut }
 			onQuantityChange={ noop }
+			notices={ notices }
 		>
 			<CheckoutProvider
 				paymentMethods={ [] }

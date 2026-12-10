@@ -18,6 +18,7 @@ import {
 	getIsErrorMessage,
 	isStaleOdieChat,
 } from '../../utils';
+import { isAttachment } from '../../utils/csat';
 import BotMessageActions from './bot-message-actions';
 import CustomALink from './custom-a-link';
 import { GetSupport } from './get-support';
@@ -130,6 +131,7 @@ export const UserMessage = ( {
 			<div className="odie-chatbox-message__content">
 				<MarkdownOrChildren
 					messageContent={ messageContent() }
+					allowImages={ isAttachment( message ) }
 					components={ {
 						a: ( props: React.ComponentProps< 'a' > ) => <CustomALink { ...props } />,
 					} }

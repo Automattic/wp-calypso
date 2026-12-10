@@ -38,7 +38,7 @@
 		"bilmur-spa": true,
 		"calypso/ai-site-builder-flow": true,
 		"catch-js-errors": true,
-		"checkout/wpcom-gift": false,
+		"checkout/wpcom-gift": true,
 		"ciab/allow-domain-features": true,
 		"cookie-banner": true,
 		"dark-mode": true,

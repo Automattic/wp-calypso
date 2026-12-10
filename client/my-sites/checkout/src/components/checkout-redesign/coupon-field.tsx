@@ -1,9 +1,10 @@
 import { FormStatus, useFormStatus } from '@automattic/composite-checkout';
 import { useTranslate } from 'i18n-calypso';
 import { useEffect, useId, useRef, useState } from 'react';
-import { useCheckoutSignupFlow } from 'calypso/my-sites/checkout/src/hooks/use-checkout-host';
-import { useDispatch } from 'calypso/state';
-import { removeNotice } from 'calypso/state/notices/actions';
+import {
+	useCheckoutNotices,
+	useCheckoutSignupFlow,
+} from 'calypso/my-sites/checkout/src/hooks/use-checkout-host';
 import { Reveal } from './reveal';
 import type { CouponStatus } from '@automattic/shopping-cart';
 import type { CouponFieldStateProps } from 'calypso/my-sites/checkout/src/hooks/use-coupon-field-state';
@@ -50,15 +51,15 @@ export function SummaryCoupon( {
 
 	// The field says when a code doesn't apply and the totals show one that
 	// does; the cart's own coupon notice would only repeat it.
-	const reduxDispatch = useDispatch();
+	const { removeNotice } = useCheckoutNotices();
 	const signupFlow = useCheckoutSignupFlow();
 	useEffect( () => {
 		if ( couponStatus !== 'applied' && couponStatus !== 'rejected' ) {
 			return;
 		}
-		const timer = window.setTimeout( () => reduxDispatch( removeNotice( 'coupon-message' ) ) );
+		const timer = window.setTimeout( () => removeNotice( 'coupon-message' ) );
 		return () => window.clearTimeout( timer );
-	}, [ couponStatus, reduxDispatch ] );
+	}, [ couponStatus, removeNotice ] );
 
 	// An affiliate flow's coupon is already applied, so there's no field.
 	const isAffiliateFlow = !! signupFlow?.affiliateFlow;

@@ -17,7 +17,7 @@ import { useMemo, useState } from 'react';
 import { SiteLink } from '../../../../components/site-link';
 import { Name } from '../../../../components/site-name';
 import { URL } from '../../../../components/site-url';
-import { Plan } from '../../../../sites/site-fields';
+import { Plan } from '../../../../sites/plan/components/plan-field';
 import { redirectToDashboardLink, wpcomLink } from '../../../../utils/link';
 import { hasPlanFeature } from '../../../../utils/site-features';
 import { getSiteDisplayName } from '../../../../utils/site-name';

@@ -264,7 +264,7 @@ export default defineConfig( [
 	},
 	{
 		name: 'calypso/dashboard/vitest',
-		files: [ '**/test/**/*.{js,jsx,ts,tsx}', 'test-utils.tsx' ],
+		files: [ '**/test/**/*.{js,jsx,ts,tsx}', 'test-utils/**/*.{ts,tsx}' ],
 		plugins: { vitest, 'dashboard-tests': dashboardRules },
 		rules: {
 			...Object.fromEntries(
@@ -308,12 +308,10 @@ export default defineConfig( [
 			'app-dotcom/routes/domains/domain/forwarding/test/index.test.tsx',
 			'app-dotcom/routes/domains/domain/glue-records/test/index.test.tsx',
 			'app-dotcom/routes/domains/domain/test/index.test.tsx',
-			'app-dotcom/routes/domains/domain/test/overview-header.test.tsx',
 			'app-dotcom/routes/domains/test/index.test.tsx',
-			'app-dotcom/routes/domains/test/saved-layout-fallback.test.tsx',
 			'app-dotcom/routes/emails/test/index.test.tsx',
 			'app-dotcom/routes/me/billing/purchases/purchase/cancel/test/index.test.tsx',
-			'app-dotcom/routes/me/billing/purchases/test/purchase-removed-notice.test.tsx',
+			'app-dotcom/routes/me/billing/purchases/test/index.test.tsx',
 			'app-dotcom/routes/sites/site/backups/test/index.test.tsx',
 			'app-dotcom/routes/sites/site/domains/test/index.test.tsx',
 			'app-dotcom/routes/sites/site/settings/repositories/connect/test/index.test.tsx',
@@ -321,9 +319,8 @@ export default defineConfig( [
 			'app/test/layout.test.tsx',
 			'billing/purchase-cancellation/components/cancel-purchase-form/test/index.test.tsx',
 			'billing/purchase-status/components/purchase-notice/test/index.test.tsx',
-			'domains/domain-sidebar/test/index.test.tsx',
+			'domains/components/domain-sidebar/test/index.test.tsx',
 			'domains/overview/components/actions/test/index.test.tsx',
-			'domains/overview/test/overview-item-tracks.test.tsx',
 			'sites/activity/components/activity-logs-dataviews/test/index.test.tsx',
 			'sites/migration/components/started-difm-content-info/test/index.test.tsx',
 			'sites/staging-site/components/staging-site-delete-modal/test/index.test.tsx',

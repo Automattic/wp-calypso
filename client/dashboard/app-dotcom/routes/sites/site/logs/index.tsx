@@ -22,7 +22,8 @@ import HostingFeatureGatedWithCallout from '../../../../../sites/hosting-feature
 import { getLogsCalloutProps } from '../../../../../sites/logs/components/logs-callout';
 import SiteLogsDataViews from '../../../../../sites/logs/components/logs-dataviews';
 import { hasHostingFeature, hasPlanFeature } from '../../../../../utils/site-features';
-import '../../../../../sites/logs/style.scss';
+
+import './style.scss';
 
 const selectTimeZone = ( s: SiteSettings | undefined ) => ( {
 	gmtOffset: Number( s?.gmt_offset ) || 0,

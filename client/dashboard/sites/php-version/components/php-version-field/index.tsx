@@ -2,9 +2,9 @@ import { HostingFeatures } from '@automattic/api-core';
 import { siteEnvironmentPHPVersionQuery, sitePHPVersionQuery } from '@automattic/api-queries';
 import { useQuery } from '@tanstack/react-query';
 import { useInView } from 'react-intersection-observer';
+import { IneligibleIndicator } from '../../../../components/ineligible-indicator';
 import { TextBlur } from '../../../../components/text-blur';
 import { hasHostingFeature } from '../../../../utils/site-features';
-import { IneligibleIndicator } from '../../../site-fields';
 import { canViewPHPVersion } from '../../utils';
 import type { Site } from '@automattic/api-core';
 

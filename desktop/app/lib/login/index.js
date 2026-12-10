@@ -16,4 +16,20 @@ function isNonDesktopLoginUrl( url ) {
 	return path === '/log-in' || path === '/log-in/';
 }
 
-module.exports = { isNonDesktopLoginUrl };
+/**
+ * Tells whether a URL is the link the desktop login page uses to start the login
+ * in the external browser, on the site the app loads.
+ * @param {string} url The URL being navigated to.
+ * @param {string} baseURL The base URL of the site the app loads.
+ * @returns {boolean}
+ */
+function isDesktopStartLoginUrl( url, baseURL ) {
+	try {
+		const u = new URL( url );
+		return u.origin === new URL( baseURL ).origin && u.pathname === '/desktop-start-login';
+	} catch ( e ) {
+		return false;
+	}
+}
+
+module.exports = { isNonDesktopLoginUrl, isDesktopStartLoginUrl };

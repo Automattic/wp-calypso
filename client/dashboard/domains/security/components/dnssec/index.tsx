@@ -69,17 +69,17 @@ export default function DnsSec( { domainName, domain }: DnsSecProps ) {
 	return (
 		<Card>
 			<CardBody>
-				<SectionHeader
-					title={ __( 'DNSSEC' ) }
-					description={ createInterpolateElement(
-						__(
-							'A security feature that helps protect your domain from DNS hijacking. <learnMoreLink />'
-						),
-						{ learnMoreLink: <InlineSupportLink supportContext="domain-dnssec" /> }
-					) }
-					level={ 3 }
-				/>
-				<p>
+				<VStack spacing={ 4 }>
+					<SectionHeader
+						title={ __( 'DNSSEC' ) }
+						description={ createInterpolateElement(
+							__(
+								'A security feature that helps protect your domain from DNS hijacking. <learnMoreLink />'
+							),
+							{ learnMoreLink: <InlineSupportLink supportContext="domain-dnssec" /> }
+						) }
+						level={ 3 }
+					/>
 					{ ! domain.is_dnssec_supported ? (
 						<Text>{ __( 'DNSSEC is not supported for this domain.' ) }</Text>
 					) : (
@@ -113,7 +113,7 @@ export default function DnsSec( { domainName, domain }: DnsSecProps ) {
 							) }
 						</VStack>
 					) }
-				</p>
+				</VStack>
 			</CardBody>
 		</Card>
 	);

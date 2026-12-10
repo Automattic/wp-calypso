@@ -54,7 +54,6 @@ import { isEnabled } from '@automattic/calypso-config';
 import { isSupportSession } from '@automattic/calypso-support-session';
 import { createLazyRoute, createRoute, lazyRouteComponent, notFound } from '@tanstack/react-router';
 import { __ } from '@wordpress/i18n';
-import { ensureSiteExpiryNoticeData } from '../../components/site-expiry-notice';
 import {
 	canViewApm,
 	hasBackendAccess,
@@ -64,8 +63,10 @@ import { validateDeploymentsSearch } from '../../sites/deployments/utils/deploym
 import { canViewHundredYearPlanSettings } from '../../sites/hundred-year-plan/utils';
 import { isInJetpackCriticalErrorState } from '../../sites/jetpack-critical-error/utils';
 import { VALUES_SEVERITY } from '../../sites/logs/dataviews/constants';
-import { validatePerformanceFrontendSearch } from '../../sites/performance/frontend-search';
+import { validatePerformanceFrontendSearch } from '../../sites/performance/utils';
 import { canTransferSite } from '../../sites/site-actions/utils';
+import { ensureSiteCopyCompletedNoticeData } from '../../sites/site-copy/utils';
+import { ensureSiteExpiryNoticeData } from '../../sites/site-expiry-notice/utils/ensure-site-expiry-notice-data';
 import {
 	isAwaitingAtomicTransfer,
 	mayBeAwaitingAtomicTransfer,
@@ -102,7 +103,7 @@ import type { SiteDomainsSearch } from '../../app-dotcom/routes/sites/site/domai
 import type { SitePlansSearch } from '../../app-dotcom/routes/sites/site/plans';
 import type { DifmOfferSearch } from '../../sites/difm/components/difm-offer-card/thank-you';
 import type { MigrationCompletedSearch } from '../../sites/migration/components/migration-completed-notice';
-import type { StaticSiteImportSearch } from '../../sites/static-site-import';
+import type { StaticSiteImportSearch } from '../../sites/static-site-import/types';
 import type { AppConfig } from '../context';
 import type { DifmWebsiteContentResponse, Site, User } from '@automattic/api-core';
 import type { AnyRoute } from '@tanstack/react-router';
@@ -323,6 +324,8 @@ export const siteOverviewRoute = createRoute( {
 			queryClient.ensureQueryData( siteMediaStorageQuery( site.ID ) ).catch( () => {
 				// Error gets logged at ErrorBoundary.
 			} ),
+
+			ensureSiteCopyCompletedNoticeData( site ),
 
 			// A move's progress and notices start from where the session is, not from scratch.
 			importSessionId &&

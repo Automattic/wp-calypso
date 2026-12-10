@@ -9,7 +9,7 @@ import {
 	mockSite,
 	renderRoute,
 	testSite,
-} from '../../../../test-utils/render-route';
+} from '../../../../../../test-utils/render-route';
 import '../..';
 
 describe( '/plugins/manage/$pluginId', () => {

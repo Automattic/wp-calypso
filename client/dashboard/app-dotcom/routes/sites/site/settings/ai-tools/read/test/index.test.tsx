@@ -36,6 +36,9 @@ const OPT_IN_TOOL = {
 	},
 };
 
+// Saved off for the site, so the page starts with every ordinary tool off.
+const TOOLS_OFF = { 'wpcom-mcp/posts-list': false, 'wpcom-mcp/pages-list': false };
+
 function seed(
 	extraAccountTools: Record< string, unknown > = {},
 	siteAbilities: Record< string, boolean > = {},
@@ -207,7 +210,7 @@ describe( '<SiteAIToolsRead>', () => {
 
 	test( 'the page-level Enable all saves every tool and remote group on the page', async () => {
 		const user = userEvent.setup();
-		seed();
+		seed( {}, TOOLS_OFF );
 		render( <SiteAIToolsRead siteSlug={ JETPACK_SITE.slug } />, { queryClient } );
 
 		const saveScope = mockPageSave();
@@ -224,14 +227,10 @@ describe( '<SiteAIToolsRead>', () => {
 		{ scope: 'namespace', toggleIndex: 2, expected: false, individual: true },
 	] )( '$scope Enable all preserves the saved subscriber choice', async ( row ) => {
 		const user = userEvent.setup();
-		seed(
-			{},
-			{},
-			{
-				'read:jetpack-stats': true,
-				'read:jetpack-stats/get-subscribers': row.individual,
-			}
-		);
+		seed( {}, TOOLS_OFF, {
+			'read:jetpack-stats': true,
+			'read:jetpack-stats/get-subscribers': row.individual,
+		} );
 		const statsAbilities = [
 			[ 'get-subscribers', 'List remote subscribers' ],
 			[ 'get-views', 'Get views' ],
@@ -335,7 +334,7 @@ describe( '<SiteAIToolsRead>', () => {
 
 	test( 'the page-level Enable all leaves an opt-in tool off', async () => {
 		const user = userEvent.setup();
-		seed( OPT_IN_TOOL );
+		seed( OPT_IN_TOOL, TOOLS_OFF );
 		render( <SiteAIToolsRead siteSlug={ JETPACK_SITE.slug } />, { queryClient } );
 
 		// Same body as without the opt-in tool: it gets no site value, so it keeps its account state.
@@ -382,5 +381,97 @@ describe( '<SiteAIToolsRead>', () => {
 
 		// The page-level toggle is on only when the site's unsaved ability counts as on too.
 		expect( screen.getAllByRole( 'checkbox', { name: 'Enable all' } )[ 0 ] ).toBeChecked();
+	} );
+
+	test( 'a site with MCP switched on shows read tools on even when the account has them off', async () => {
+		const user = userEvent.setup();
+		seed();
+		render( <SiteAIToolsRead siteSlug={ JETPACK_SITE.slug } />, { queryClient } );
+
+		await user.click( screen.getAllByRole( 'button', { name: 'Show operations' } )[ 0 ] );
+		expect( screen.getByRole( 'checkbox', { name: 'List posts' } ) ).toBeChecked();
+	} );
+
+	test.each( [
+		{ readIntent: undefined, groupOn: true },
+		{ readIntent: false, groupOn: false },
+	] )(
+		'unsaved site-published abilities on a site with MCP switched on are on unless the account turned Read off (read: $readIntent)',
+		( { readIntent, groupOn } ) => {
+			seed();
+			const key = userSettingsQuery().queryKey;
+			const settings = queryClient.getQueryData( key ) as unknown as {
+				mcp_abilities: Record< string, unknown >;
+			};
+			queryClient.setQueryData( key, {
+				mcp_abilities: {
+					...settings.mcp_abilities,
+					group_intents: readIntent === undefined ? {} : { read: readIntent },
+				},
+			} as unknown as UserSettings );
+			render( <SiteAIToolsRead siteSlug={ JETPACK_SITE.slug } />, { queryClient } );
+
+			const group = screen.getByRole( 'group', { name: 'Jetpack Forms' } );
+			const toggle = within( group ).getByRole( 'checkbox', { name: 'Enable all' } );
+			expect( toggle ).toHaveProperty( 'checked', groupOn );
+		}
+	);
+
+	const firstSave = async ( expectedAbilities: Record< string, boolean > ) => {
+		const user = userEvent.setup();
+		render( <SiteAIToolsRead siteSlug={ JETPACK_SITE.slug } />, { queryClient } );
+		const saveScope = nock( 'https://public-api.wordpress.com' )
+			.post( '/rest/v1.1/me/settings', {
+				mcp_abilities: { sites: [ { blog_id: JETPACK_SITE.ID, abilities: expectedAbilities } ] },
+			} )
+			.reply( 200, {} );
+		await user.click( screen.getAllByRole( 'button', { name: 'Show operations' } )[ 0 ] );
+		await user.click( screen.getByRole( 'checkbox', { name: 'List posts' } ) );
+		return saveScope;
+	};
+	const turnAccountReadsOn = ( sites?: unknown[] ) => {
+		const key = userSettingsQuery().queryKey;
+		const { mcp_abilities: abilities } = queryClient.getQueryData( key ) as unknown as {
+			mcp_abilities: {
+				account: Record< string, { requires_opt_in?: boolean } >;
+				sites: unknown[];
+			};
+		};
+		const account = Object.fromEntries(
+			Object.entries( abilities.account ).map( ( [ id, tool ] ) => [
+				id,
+				{ ...tool, enabled: ! tool.requires_opt_in },
+			] )
+		);
+		queryClient.setQueryData( key, {
+			mcp_abilities: {
+				...abilities,
+				account,
+				site_level_enabled_default: true,
+				sites: sites ?? abilities.sites,
+			},
+		} as unknown as UserSettings );
+	};
+
+	test.each( [ false, true ] )(
+		'the first save on a site with MCP switched on also saves the read tools the site grants (account reads on: %s)',
+		async ( accountReadsOn ) => {
+			seed( OPT_IN_TOOL );
+			if ( accountReadsOn ) {
+				turnAccountReadsOn();
+			}
+			const saveScope = await firstSave( {
+				'wpcom-mcp/posts-list': false,
+				'wpcom-mcp/pages-list': true,
+			} );
+			await waitFor( () => expect( saveScope.isDone() ).toBe( true ) );
+		}
+	);
+
+	test( 'the first save on a site with nothing saved and no stored switch saves only the changed tool', async () => {
+		seed();
+		turnAccountReadsOn( [] );
+		const saveScope = await firstSave( { 'wpcom-mcp/posts-list': false } );
+		await waitFor( () => expect( saveScope.isDone() ).toBe( true ) );
 	} );
 } );

@@ -11,6 +11,8 @@ import { ButtonStack } from '../../../../components/button-stack';
 import { SectionHeader } from '../../../../components/section-header';
 import type { Field } from '@wordpress/dataviews';
 
+import './style.scss';
+
 const LEGACY_CONTACT_NOTES_MAX_LENGTH = 500;
 const LEGACY_CONTACT_NOTES_WARNING_THRESHOLD = 50;
 

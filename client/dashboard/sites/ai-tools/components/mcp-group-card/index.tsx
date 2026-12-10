@@ -13,6 +13,8 @@ import { useEffect, useId, useRef, useState } from 'react';
 import { Card, CardBody, CardDivider } from '../../../../components/card';
 import type { ReactNode } from 'react';
 
+import './style.scss';
+
 /**
  * A collapsible group card for MCP tool settings, mirroring the account-level
  * /me/preferences/mcp pages: collapsed by default, with a group intent toggle
@@ -105,7 +107,7 @@ export default function McpGroupCard( {
 			</CardBody>
 			{ open && children != null && (
 				<>
-					<CardDivider className="mcp-settings__sub-divider" />
+					<CardDivider className="mcp-group-card__divider" />
 					<CardBody>{ children }</CardBody>
 				</>
 			) }

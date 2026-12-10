@@ -5,6 +5,7 @@ import NotFound from '../404';
 import UnknownError from '../500';
 import { trackNavigations } from '../bilmur-spa';
 import { handleOnCatch, initLogger } from '../logger';
+import { initDeadClickMonitor } from '../logger/dead-click';
 import { normalizeRouteId, startPerformanceTracking } from '../performance-tracking';
 import { createAgencyRoutes } from './agency';
 import { createAgencyClientRoutes } from './agency-client';
@@ -142,6 +143,7 @@ export const getRouter = ( config: AppConfig ) => {
 	} );
 
 	initLogger( router );
+	initDeadClickMonitor( router );
 	trackNavigations( router );
 
 	// `onResolved` is emitted from a layout effect, i.e. after React commits. A

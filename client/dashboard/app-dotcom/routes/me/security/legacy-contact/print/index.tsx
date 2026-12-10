@@ -12,7 +12,8 @@ import PageLayout from '../../../../../../components/page-layout';
 import RouterLinkButton from '../../../../../../components/router-link-button';
 import { SectionHeader } from '../../../../../../components/section-header';
 import { Text } from '../../../../../../components/text';
-import '../style.scss';
+
+import './style.scss';
 
 function LegacyContactDetails( { legacyContactId }: { legacyContactId: number } ) {
 	// The access key is only returned by the single-contact endpoint, so fetch

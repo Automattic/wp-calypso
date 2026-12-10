@@ -307,73 +307,33 @@ function prepareItemForAddingToCart( item: MinimalRequestCartProduct, lastKnownF
 
 type CartHelperOptions = { throwOnError?: boolean; cartKey?: CartKey };
 
-const CART_PROBE_ATTEMPTS = 3;
-const CART_PROBE_TIME_LIMIT_MS = 1000;
-
-// Right after site creation, the cart endpoint sometimes never answers, while the same request sent
-// again answers at once. The slug lookup retries for this reason, but the cart manager's own first
-// request has no time limit. So before the manager uses a known cart key, this sends the same
-// request with the retries of the slug lookup. An error is also an answer.
-//
-// A slow cart can answer after the limit of its attempt. Each attempt waits on every request sent so
-// far, so a late answer still counts and does not send the helper to the slug lookup.
-async function doesCartAnswer( cartKey: CartKey ): Promise< boolean > {
-	const requests: Promise< 'answer' >[] = [];
-	for ( let attempt = 1; attempt <= CART_PROBE_ATTEMPTS; attempt++ ) {
-		requests.push(
-			Promise.resolve()
-				.then( () => wpcomGetCart( cartKey ) )
-				.then(
-					() => 'answer' as const,
-					() => 'answer' as const
-				)
-		);
-		let timeoutId: ReturnType< typeof setTimeout > | undefined;
-		const timeLimit = new Promise< 'timeout' >( ( resolve ) => {
-			timeoutId = setTimeout( () => resolve( 'timeout' ), CART_PROBE_TIME_LIMIT_MS );
-		} );
-		const result = await Promise.race( [ ...requests, timeLimit ] );
-		clearTimeout( timeoutId );
-		if ( result === 'answer' ) {
-			return true;
-		}
-		debug( `cart probe attempt ${ attempt } timed out` );
-	}
-	return false;
-}
-
 // The lookup of a cart key from a site slug can fail or time out. A caller that knows the site ID
-// passes it to skip the lookup. When the cart of that key does not answer, the helper falls back
-// to the lookup.
+// passes it to skip the lookup. The cart manager limits and retries its own fetch of that cart, so
+// a slow cart endpoint does not need the lookup either.
 async function getCartKey(
 	cartManagerClient: ShoppingCartManagerClient,
 	siteSlug: string,
 	cartKey: CartKey | undefined
 ): Promise< CartKey > {
-	if (
-		typeof cartKey === 'number' &&
-		Number.isInteger( cartKey ) &&
-		cartKey > 0 &&
-		( await doesCartAnswer( cartKey ) )
-	) {
+	if ( typeof cartKey === 'number' && Number.isInteger( cartKey ) && cartKey > 0 ) {
 		return cartKey;
 	}
 	return cartManagerClient.getCartKeyForSiteSlug( siteSlug );
 }
 
-// Logged like checkout's fatal errors, whose tag and severity a backend status check alerts on.
+// Kept apart from checkout's fatal errors, whose tag and severity a backend status check alerts on.
 function logCartKeyLookupError( siteSlug: string, error: unknown ): void {
 	logToLogstash( {
 		feature: 'calypso_client',
-		message: 'composite checkout load error',
-		severity: config( 'env_id' ) === 'production' ? 'error' : 'debug',
+		message: 'calypso_cart_key_lookup_error',
+		severity: config( 'env_id' ) === 'production' ? 'warning' : 'debug',
 		extra: {
 			env: config( 'env_id' ),
 			type: 'cart_key_lookup_error',
 			message: error instanceof Error ? error.message : String( error ),
 			site_slug: siteSlug,
 		},
-		tags: [ 'checkout-error-boundary' ],
+		tags: [ 'cart-key-lookup' ],
 	} ).catch( () => {} );
 }
 

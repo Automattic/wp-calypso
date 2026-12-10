@@ -31,8 +31,9 @@ import {
 } from '../../../../utils/site-plan';
 import { isSelfHostedJetpackConnected } from '../../../../utils/site-types';
 import { getSitePlanUrl } from '../../../../utils/site-url';
-import { getPreviewLaunchUrl, useSiteIsPreview } from '../../../site-fields/plan-awaiting-checkout';
+import { useSiteIsPreview } from '../../../hooks/use-site-is-preview';
 import SiteStorageStat from '../../../storage/components/site-storage-stat';
+import { getPreviewLaunchUrl } from '../../../utils/wow-funnel';
 import SiteBandwidthStat from './site-bandwidth-stat';
 import type { Purchase, Site } from '@automattic/api-core';
 import './style.scss';

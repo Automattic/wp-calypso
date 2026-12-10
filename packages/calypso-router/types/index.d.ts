@@ -316,8 +316,40 @@ interface RouteRegistry {
  */
 function createRouteRegistry( pageInstance?: Page ): RouteRegistry;
 
-export { Page, Callback, Context, Options, Route, RouteOptions, RouteRegistry };
+interface RoutePatternParameter {
+	/**
+	 * The parameter's name, or its position among the unnamed ones (a group or a `*`).
+	 */
+	name: string | number;
+	/**
+	 * The `/` or `.` in front of the parameter, if any.
+	 */
+	prefix: string;
+	delimiter: string;
+	optional: boolean;
+	repeat: boolean;
+	/**
+	 * The regular expression that the parameter's value has to match.
+	 */
+	pattern: string;
+}
 
-export { createRouteRegistry };
+/**
+ * Split a route pattern into its literal text and its parameters, in order.
+ */
+function parseRoutePattern( pattern: string ): Array< string | RoutePatternParameter >;
+
+export {
+	Page,
+	Callback,
+	Context,
+	Options,
+	Route,
+	RouteOptions,
+	RoutePatternParameter,
+	RouteRegistry,
+};
+
+export { createRouteRegistry, parseRoutePattern };
 
 export default page;

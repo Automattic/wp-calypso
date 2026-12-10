@@ -5,6 +5,7 @@ import { DomainSubtype, type Domain, type Purchase } from '@automattic/api-core'
 import { domainQuery, purchaseQuery } from '@automattic/api-queries';
 import { QueryClient } from '@tanstack/react-query';
 import { screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { vi } from 'vitest';
 import Actions from '..';
 import { render } from '../../../../../test-utils';
@@ -95,5 +96,27 @@ describe( 'domain overview actions', () => {
 			'href',
 			expect.stringContaining( 'back_to=domain&domain_back_to=site-domains' )
 		);
+	} );
+
+	const trackedClick = ( item: string ) => [
+		'calypso_dashboard_domain_overview_item_click',
+		{ item, subtype: DomainSubtype.DOMAIN_REGISTRATION, domain: 'example.com' },
+	];
+
+	test( 'tracks Detach and still opens its dialog', async () => {
+		const { recordTracksEvent } = renderActions( {} );
+
+		await userEvent.click( await screen.findByRole( 'button', { name: 'Detach' } ) );
+
+		expect( recordTracksEvent ).toHaveBeenCalledWith( ...trackedClick( 'action-disconnect' ) );
+		expect( await screen.findByRole( 'dialog' ) ).toBeVisible();
+	} );
+
+	test( 'tracks the Transfer action', async () => {
+		const { recordTracksEvent } = renderActions( {} );
+
+		await userEvent.click( await screen.findByRole( 'link', { name: 'Transfer' } ) );
+
+		expect( recordTracksEvent ).toHaveBeenCalledWith( ...trackedClick( 'action-transfer' ) );
 	} );
 } );
