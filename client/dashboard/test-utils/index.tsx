@@ -3,10 +3,10 @@ import { RouterProvider, createRouter, createRootRoute } from '@tanstack/react-r
 import { render as testingLibraryRender } from '@testing-library/react';
 import { Suspense } from 'react';
 import { vi } from 'vitest';
-import { type AnalyticsClient, AnalyticsProvider } from './app/analytics';
-import { AuthContext } from './app/auth';
-import { AppProvider, APP_CONTEXT_DEFAULT_CONFIG } from './app/context';
-import type { AppConfig } from './app/context';
+import { type AnalyticsClient, AnalyticsProvider } from '../app/analytics';
+import { AuthContext } from '../app/auth';
+import { AppProvider, APP_CONTEXT_DEFAULT_CONFIG } from '../app/context';
+import type { AppConfig } from '../app/context';
 import type { User } from '@automattic/api-core';
 import type { RenderOptions as TestingLibraryRenderOptions } from '@testing-library/react';
 

@@ -6,7 +6,7 @@
 - `app-dotcom/`, `app-a4a/`: each app's config and the parts of the shell that differ between apps, so shared code reads a config property instead of checking which app it's in.
 - `sites/`, `domains/`, `emails/`, `account/`, `billing/`, `plugins/`, `agency/`, `agency-client/`: areas.
 - `components/`, `hooks/`, `utils/`, `types/`, `images/`: code shared across areas.
-- `docs/`, `eslint-rules/`, `test-utils.tsx`, `section.ts` and the config files: the Dashboard's docs, its lint rules, its test helpers, and constants Calypso's server reads.
+- `docs/`, `eslint-rules/`, `test-utils/`, `section.ts` and the config files: the Dashboard's docs, its lint rules, its test helpers, and constants Calypso's server reads.
 
 `agency/` and `agency-client/` predate this layout. Don't copy them.
 
@@ -17,7 +17,7 @@ Dotcom's screens live in `app-dotcom/routes/`, in folders that follow the URL, w
 - `index.tsx`: the screen
 - `layout.tsx`, `error.tsx`: the route's layout and error components, when it has them
 - `style.scss`: the screen's stylesheet, when only that screen uses it
-- `test/`: `index.test.tsx` for the screen, `layout.test.tsx` for the layout and `routes.test.ts` for the route's wiring
+- `test/`: `index.test.tsx` for the screen (`index.test.ts` if it has no JSX), `layout.test.tsx` for the layout and `routes.test.ts` for the route's wiring
 - the folders of the URLs below it
 
 Everything else a screen uses lives in an area.

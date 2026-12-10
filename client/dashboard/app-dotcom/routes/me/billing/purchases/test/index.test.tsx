@@ -75,12 +75,12 @@ function mockRequests( purchases: Partial< Purchase >[] = [], purchasesDelay = 0
 		.persist();
 }
 
-describe( 'removed purchase notice', () => {
+describe( '<PurchasesList>', () => {
 	afterEach( () => {
 		window.history.replaceState( null, '', '/' );
 	} );
 
-	test( 'shows the notice from the URL, then removes its params', async () => {
+	test( 'shows the removed purchase notice from the URL, then removes its params', async () => {
 		mockRequests();
 		window.history.replaceState(
 			null,
@@ -98,7 +98,7 @@ describe( 'removed purchase notice', () => {
 		).toHaveAttribute( 'href', 'https://example.com/wp-admin/export.php' );
 	} );
 
-	test( 'hides the notice when the removed purchase comes back', async () => {
+	test( 'hides the removed purchase notice when the removed purchase comes back', async () => {
 		mockRequests( [ { ...PURCHASE, ID: '5', blog_id: '1', user_id: '1' } as never ], 200 );
 		window.history.replaceState( null, '', '/me/billing/purchases?removed=plan&removedId=5' );
 
@@ -112,7 +112,7 @@ describe( 'removed purchase notice', () => {
 		expect( screen.getByText( 'Personal' ) ).toBeVisible();
 	} );
 
-	test( 'keeps the notice hidden when the removed purchase came back before the page loaded', async () => {
+	test( 'keeps the removed purchase notice hidden when the removed purchase came back before the page loaded', async () => {
 		mockRequests();
 		const queryClient = new QueryClient( {
 			defaultOptions: { queries: { retry: false, staleTime: Infinity } },

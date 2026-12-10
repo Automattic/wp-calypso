@@ -8,31 +8,31 @@ import {
 import { __, isRTL } from '@wordpress/i18n';
 import { chevronLeft, chevronRight } from '@wordpress/icons';
 import { useState } from 'react';
-import { domainTransferSetupRoute } from '../../../../../app/router/domains';
-import { PageHeader } from '../../../../../components/page-header';
-import PageLayout from '../../../../../components/page-layout';
-import Progress from '../../../../../domains/connection-setup/components/progress';
+import { PageHeader } from '../../../../components/page-header';
+import PageLayout from '../../../../components/page-layout';
 import {
 	transferLockedDomainStepsDefinition,
 	transferUnlockedDomainStepsDefinition,
-} from '../../../../../domains/connection-setup/constants';
-import {
-	DomainTransferStepsMap,
-	StepName,
-	type StepNameValue,
-} from '../../../../../domains/connection-setup/types';
-import { getProgressStepList } from '../../../../../domains/connection-setup/utils/progress-step-list';
+} from '../../constants';
+import { DomainTransferStepsMap, StepName, type StepNameValue } from '../../types';
+import { getProgressStepList } from '../../utils/progress-step-list';
+import Progress from '../progress';
 
-export default function DomainTransferSetup() {
-	const { domainName } = domainTransferSetupRoute.useParams();
-
+/**
+ * The step-by-step transfer setup that the `domain-transfer-redesign` flag replaces.
+ */
+export default function LegacyDomainTransferSetup( {
+	domainName,
+	initialStepName,
+}: {
+	domainName: string;
+	initialStepName?: string;
+} ) {
 	const { data: domain } = useSuspenseQuery( domainQuery( domainName ) );
 
 	const { data: inboundTransferStatusInfo } = useSuspenseQuery(
 		domainInboundTransferStatusQuery( domainName )
 	);
-
-	const { step: initialStepName } = domainTransferSetupRoute.useSearch();
 
 	const [ currentStepName, setCurrentStepName ] = useState< StepNameValue >( () =>
 		initialStepName ? ( initialStepName as StepNameValue ) : StepName.TRANSFER_START

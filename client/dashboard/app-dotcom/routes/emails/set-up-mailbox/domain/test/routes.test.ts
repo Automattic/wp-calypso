@@ -5,7 +5,7 @@
 import { randomUUID } from 'node:crypto';
 import { screen } from '@testing-library/react';
 import nock from 'nock';
-import { mockPreferences, renderRoute, testSite } from '../../../../test-utils/render-route';
+import { mockPreferences, renderRoute, testSite } from '../../../../../../test-utils/render-route';
 import '../../../add-mailbox/domain/provider/interval';
 
 describe( '/emails/set-up-mailbox/$domain', () => {

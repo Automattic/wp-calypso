@@ -18,7 +18,7 @@ CRITICAL: consult these reference examples:
 - Put the test file under the `test/` subdirectory, with the same name as the component file but with the `.test.tsx` extension.
 - Use the component name (surrounded by `<>`) as the top-level `describe()` block.
 - Use `test()` instead of `it()` for test cases.
-- Use the custom `render()` function from @client/dashboard/test-utils.tsx — it wraps components with all required providers (QueryClient, Router, Auth, Analytics).
+- Use the custom `render()` function from @client/dashboard/test-utils — it wraps components with all required providers (QueryClient, Router, Auth, Analytics).
 - If the component uses `useSuspenseQuery()`, wait for a stable element (e.g., heading) before asserting.
 
 ## Assertions

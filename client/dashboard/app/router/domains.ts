@@ -21,7 +21,6 @@ import {
 	purchaseQuery,
 	siteUsersWpcomQuery,
 } from '@automattic/api-queries';
-import config from '@automattic/calypso-config';
 import { translationExists } from '@automattic/i18n-utils';
 import {
 	createRoute,
@@ -583,17 +582,11 @@ export const domainTransferSetupRoute = createRoute( {
 		] );
 	},
 } ).lazy( () =>
-	config.isEnabled( 'domain-transfer-redesign' )
-		? import( '../../app-dotcom/routes/domains/domain/domain-transfer-setup' ).then( ( d ) =>
-				createLazyRoute( 'domain-transfer-setup' )( {
-					component: d.default,
-				} )
-			)
-		: import( '../../app-dotcom/routes/domains/domain/domain-transfer-setup/legacy' ).then( ( d ) =>
-				createLazyRoute( 'domain-transfer-setup' )( {
-					component: d.default,
-				} )
-			)
+	import( '../../app-dotcom/routes/domains/domain/domain-transfer-setup' ).then( ( d ) =>
+		createLazyRoute( 'domain-transfer-setup' )( {
+			component: d.default,
+		} )
+	)
 );
 
 export const domainTransferRoute = createRoute( {
