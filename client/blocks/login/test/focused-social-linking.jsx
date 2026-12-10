@@ -3,7 +3,7 @@
  */
 import config from '@automattic/calypso-config';
 import page from '@automattic/calypso-router';
-import { act, screen } from '@testing-library/react';
+import { act, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { applyMiddleware, createStore } from 'redux';
 import { thunk } from 'redux-thunk';
@@ -136,6 +136,66 @@ describe( 'Login block with a focused Claude account link', () => {
 		expect( actions.filter( ( action ) => action.type === LOGIN_EMAIL_SEND ) ).toEqual( [] );
 		expect( page ).not.toHaveBeenCalled();
 		expect( screen.getByRole( 'button', { name: 'Email me a code' } ) ).toBeVisible();
+	} );
+
+	describe( 'after a verified code', () => {
+		const originalFetch = window.fetch;
+
+		afterEach( () => {
+			window.fetch = originalFetch;
+		} );
+
+		async function verifyCode( store, data ) {
+			window.fetch = vi.fn( async ( url ) =>
+				url.includes( 'action=magic-login' )
+					? { ok: true, json: async () => ( { success: true, data } ) }
+					: { ok: false, status: 500, text: async () => '{}' }
+			);
+
+			renderWithProvider( <Login footer={ <p>Footer links</p> } />, { store } );
+			await userEvent.click( screen.getByRole( 'button', { name: 'Email me a code' } ) );
+			act( () => {
+				store.dispatch( { type: MAGIC_LOGIN_REQUEST_LOGIN_EMAIL_FETCH } );
+			} );
+			act( () => {
+				store.dispatch( {
+					type: MAGIC_LOGIN_REQUEST_LOGIN_EMAIL_SUCCESS,
+					response: { public_token: 'public-token' },
+				} );
+			} );
+			await userEvent.click( await screen.findByLabelText( 'Verification code character 1 of 6' ) );
+			await userEvent.keyboard( '123456' );
+			await userEvent.click( screen.getByRole( 'button', { name: 'Verify code' } ) );
+		}
+
+		// Catches the code login leaving for redirect_to before the connect step links Claude.
+		test( 'opens the connect step for an account without two-step authentication', async () => {
+			const { store } = createLinkingStore();
+
+			await verifyCode( store, { redirect_to: CONNECTOR_REDIRECT } );
+
+			await waitFor( () => expect( page ).toHaveBeenCalledWith( '/log-in/social-connect' ) );
+			expect( store.getState().login.socialAccountLink.isLinking ).toBe( true );
+		} );
+
+		// Catches a code login skipping the second factor, or sending it to the Jetpack two-step
+		// screens, which don't lead back to the connect step.
+		test( 'sends a two-step account to its second factor with the link intact', async () => {
+			const { store } = createLinkingStore();
+
+			await verifyCode( store, {
+				redirect_to: CONNECTOR_REDIRECT,
+				user_id: 42,
+				two_step_notification_sent: 'none',
+				two_step_supported_auth_types: [ 'authenticator' ],
+				two_step_nonce_authenticator: 'nonce-abc',
+			} );
+
+			await waitFor( () => expect( page ).toHaveBeenCalledWith( '/log-in/authenticator' ) );
+			expect( page ).not.toHaveBeenCalledWith( '/log-in/social-connect' );
+			expect( page.mock.calls.flat().join( ' ' ) ).not.toContain( 'jetpack' );
+			expect( store.getState().login.socialAccountLink.isLinking ).toBe( true );
+		} );
 	} );
 
 	// Catches the footer's lost-password and signup links, which leave the app, on the link screen.
