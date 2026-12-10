@@ -48,23 +48,3 @@ body {
 		box-shadow: none;
 	}
 }
-
-// The iframe is wider than the panel, to leave room for the detail beside the list, and
-// it can't reach the page behind it. So a modal dims and centres on the panel, not on
-// the empty part of the iframe, with the WordPress modal's 16px gutter around it.
-@include break-small {
-	body .components-modal__screen-overlay {
-		inset: 8px;
-		inset-inline-start: auto;
-		width: min(448px, calc(100% - 16px));
-		box-sizing: border-box;
-		padding-inline: var(--wpds-dimension-gap-lg, 16px);
-		border-radius: 4px;
-	}
-}
-
-@include break-large {
-	body:has(.wpnc-app__detail-pane.is-open) .components-modal__screen-overlay {
-		width: min(896px, calc(100% - 16px));
-	}
-}

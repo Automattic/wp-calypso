@@ -145,6 +145,23 @@ const NotesWrapper = ( { wpcom } ) => {
 		}
 	}, [ isShowing ] );
 
+	// The iframe covers only part of the host page, so a modal's backdrop would dim just that
+	// part and centre the dialog in it. While one is open, ask the host to stretch the iframe
+	// over the viewport, so the modal dims the page and centres on it as anywhere else.
+	useEffect( () => {
+		let hasModal = false;
+		const observer = new MutationObserver( () => {
+			const isModalOpen = !! document.querySelector( '.components-modal__screen-overlay' );
+			if ( isModalOpen !== hasModal ) {
+				hasModal = isModalOpen;
+				sendMessage( { action: 'fullViewport', fullViewport: isModalOpen } );
+			}
+		} );
+
+		observer.observe( document.body, { childList: true, subtree: true } );
+		return () => observer.disconnect();
+	}, [] );
+
 	// The card sits inside a wider iframe, so the host can't detect clicks on
 	// the empty area around it. Dismiss from inside instead: close on any click
 	// outside the two panes. (Not gated on `isShowing` — when the panel is

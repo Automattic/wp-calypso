@@ -3,12 +3,13 @@ import userEvent from '@testing-library/user-event';
 import { vi } from 'vitest';
 import type { Root } from 'react-dom/client';
 
-type HostMessage = { action: string; showing?: boolean };
+type HostMessage = { action: string; showing?: boolean; fullViewport?: boolean };
 type TracksWindow = Window & { _tkq: unknown[][] };
 
 const host = vi.hoisted( () => ( {
 	send: ( () => {} ) as ( message: HostMessage ) => void,
 	received: [] as string[],
+	fullViewport: [] as boolean[],
 	roots: [] as Root[],
 	me: Promise.resolve( { ID: 1, username: 'example' } ),
 	// More unread notes than Mark all as read marks without asking first.
@@ -35,7 +36,12 @@ vi.mock( '../../standalone/messaging', () => ( {
 		host.send = receiver;
 		return () => {};
 	},
-	sendMessage: ( message: HostMessage ) => host.received.push( message.action ),
+	sendMessage: ( message: HostMessage ) => {
+		host.received.push( message.action );
+		if ( message.action === 'fullViewport' ) {
+			host.fullViewport.push( !! message.fullViewport );
+		}
+	},
 } ) );
 vi.mock( '../../panel/rest-client', () => ( {
 	default: vi.fn( function () {
@@ -91,6 +97,7 @@ const openPanel = async (
 ) => {
 	vi.resetModules();
 	host.received = [];
+	host.fullViewport = [];
 	host.me = me;
 	host.unreadCount = 21;
 	tracksQueue().length = 0;
@@ -236,6 +243,23 @@ describe( 'Notifications iframe app', () => {
 
 			expect( note.getByRole( 'button', { name: 'Mark as unread' } ) ).toBeVisible();
 			expect( screen.queryByRole( 'button', { name: 'Open full view' } ) ).not.toBeInTheDocument();
+		},
+		TEST_TIMEOUT
+	);
+
+	it(
+		'asks the host to cover the viewport while the Mark all as read modal is open',
+		async () => {
+			const user = userEvent.setup();
+			await openPanel( 'view-settings,mark-all-as-read' );
+
+			await user.click( await screen.findByRole( 'button', { name: 'Mark 21 as read' } ) );
+			await waitFor( () => expect( host.fullViewport ).toEqual( [ true ] ) );
+
+			await user.click(
+				within( screen.getByRole( 'dialog' ) ).getByRole( 'button', { name: 'Cancel' } )
+			);
+			await waitFor( () => expect( host.fullViewport ).toEqual( [ true, false ] ) );
 		},
 		TEST_TIMEOUT
 	);
