@@ -148,13 +148,10 @@ describe( '<SslAutoProvisionNotice>', () => {
 			{ transfer_status: DomainTransferStatus.COMPLETED, points_to_wpcom: false },
 		],
 	] )( 'sends no retry for %s', ( _, props ) => {
-		const scope = interceptAutoProvision().reply( 200, { status: 'not_ready' } );
-
 		const { recordTracksEvent } = renderNotice( getMockedDomainData( props ) );
 
 		expect( recordTracksEvent ).not.toHaveBeenCalled();
-		expect( scope.isDone() ).toBe( false );
-		expect( screen.queryByText( RETRY_TEXT ) ).not.toBeInTheDocument();
+		expect( queryClient.getMutationCache().getAll() ).toHaveLength( 0 );
 	} );
 
 	test( 'shows the retry notice while the request runs, then the success notice', async () => {
