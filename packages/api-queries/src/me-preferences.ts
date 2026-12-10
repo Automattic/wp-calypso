@@ -100,6 +100,7 @@ const dynamicPreferenceStatPrefixes: Record< string, string > = {
 	'cancel-purchase-survey-completed': 'cncsvy',
 	'cancellation-offer-accepted-notice-dismissed': 'cncofr',
 	'site-migration-completed-notice-dismissed': 'migdone',
+	'site-copy-completed-notice-dismissed': 'copydone',
 };
 
 function getUserPreferenceMutationStatId(

@@ -13,6 +13,7 @@
 		{ "path": "../agents-manager" },
 		{ "path": "../agenttic-client" },
 		{ "path": "../agenttic-ui" },
-		{ "path": "../calypso-analytics" }
+		{ "path": "../calypso-analytics" },
+		{ "path": "../i18n-utils" }
 	]
 }

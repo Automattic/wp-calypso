@@ -141,6 +141,8 @@ function TestWrapper( {
 						signupFlow={ null }
 						onLeave={ () => {} }
 						logOut={ () => {} }
+						onQuantityChange={ () => {} }
+						notices={ { showNotice: () => {}, removeNotice: () => {} } }
 					>
 						<ThemeProvider theme={ checkoutTheme }>{ children }</ThemeProvider>
 					</CheckoutHostProvider>

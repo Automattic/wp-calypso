@@ -34,18 +34,16 @@ If a loader throws, the route renders the error page instead of the screen. Only
 
 To add a new route to the dashboard:
 
-1. Create a new component for the route in an appropriate directory.
-2. Export a named `Route` component from the module (using `createLazyRoute`).
-3. Import the new route in the router configuration file and complete the route configuration (e.g., `app/router/index.ts`).
-4. Define loaders for any data requirements.
+1. Create the screen as the default export of `index.tsx` in the `app-dotcom/routes/` folder that follows the route's URL, as [Directory Structure](./directory-structure.md#screens) describes.
+2. Create the route in its section's file in `app/router/` (e.g., `app/router/sites.tsx`), lazy-loading the screen and, for a site screen, passing it its params as in [Reading Params and Search Params](#reading-params-and-search-params), and add it to that file's `create…Routes()` list.
+3. Define loaders for any data requirements.
 
 ## Reading Params and Search Params
 
-A4A and Classic render many of dotcom's screens and components in their own route trees, so only a route's component may depend on which tree it's in. A screen is the component that a route's component renders, such as the default export of a file under `app-dotcom/routes/`.
+A4A and Classic render dotcom's site screens, the ones under `app-dotcom/routes/sites/`, in their own route trees. So a site screen, and everything it renders, never reads a route object: `someRoute.useParams()`, `someRoute.useSearch()` or `useSearch( { from: someRoute.fullPath } )`. In a tree without that route, the route has no ID, so the call falls back to the nearest match: it works by accident, and throws once the route is in the tree but not matched. Instead:
 
-- **Screens** get their path params and search params as props. The route's component reads them from its own route objects and passes them in. A screen takes only the search params it uses itself. Declare those search params in the route's `validateSearch`, as the dashboard's `AGENTS.md` requires, and type the screen's `search` prop with what it returns.
-- **Hooks and components below a screen** get path params as props, and read search params with `useSearch( { strict: false } )`. They change search params with `router.navigate`, and read and remove one-shot params with `useConsumeSearchParams`.
-- **Only route components in `app/router/` read route objects**: `someRoute.useParams()`, `someRoute.useSearch()` and `useSearch( { from: someRoute.fullPath } )`. In a tree without that route, the route has no ID, so the call falls back to the nearest match: it works by accident, and throws once the route is in the tree but not matched.
+- **The route's component** in `app/router/` reads the params from its route objects and passes the screen the ones it uses as props. Declare the search params in the route's `validateSearch`, as the dashboard's `AGENTS.md` requires, and type the screen's `search` prop with what it returns.
+- **Hooks and components below the screen** get path params as props, and read search params with `useSearch( { strict: false } )`. They change search params with `router.navigate`, and read and remove one-shot params with `useConsumeSearchParams`.
 
 ```tsx
 export const sitePlansRoute = createRoute( {
@@ -67,7 +65,9 @@ export const sitePlansRoute = createRoute( {
 
 Don't call `useParams( { strict: false } )`: its type is a cast, and it returns `{}` in component tests, whose router has no `$siteSlug` route.
 
-The app's sidebars render outside any route's component, and only while their section's route matches, so they read that route's params from its route object. Code in `domains/`, `emails/`, `me/`, `plugins/`, `notifications/` and `agency/` was written before this rule and still reads route objects. Don't copy it.
+Before changing a site screen's props or moving it, update the routes that render it in `app/router/agency.tsx` and `client/sites/v2/`.
+
+Other screens render only in dotcom's tree, or with dotcom's route objects, and may read their own route objects. So may the app's sidebars, which render outside any route's component, and only while their section's route matches.
 
 ## Authorization and Protection
 

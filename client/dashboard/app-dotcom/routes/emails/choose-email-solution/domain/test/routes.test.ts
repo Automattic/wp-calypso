@@ -4,8 +4,13 @@
 
 import { screen } from '@testing-library/react';
 import nock from 'nock';
-import { mockPreferences, renderRoute, testSite } from '../../../../test-utils/render-route';
-import '../../../../../../emails/choose-email-solution';
+import {
+	mockPreferences,
+	mockSite,
+	renderRoute,
+	testSite,
+} from '../../../../../../test-utils/render-route';
+import '..';
 
 describe( '/emails/choose-email-solution/$domain', () => {
 	beforeEach( () => {
@@ -20,13 +25,15 @@ describe( '/emails/choose-email-solution/$domain', () => {
 			.query( true )
 			.reply( 200, testSite );
 		nock( 'https://public-api.wordpress.com' )
+			.persist()
 			.get( `/rest/v1.1/sites/${ testSite.ID }/products` )
 			.query( true )
 			.reply( 200, {} );
+		mockSite();
 	} );
 
 	test( 'renders', async () => {
-		await renderRoute( '/emails/choose-email-solution/example.com' );
+		renderRoute( '/emails/choose-email-solution/example.com' );
 
 		expect(
 			await screen.findByRole( 'heading', { name: 'Choose an email solution' } )

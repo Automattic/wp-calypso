@@ -99,6 +99,7 @@ describe( '<AgencySitePlanCard>', () => {
 	test( 'shows the agency’s Pressable plan on a Pressable site', async () => {
 		const queryClient = mockAgency();
 		mockLicenses( [ signature4License ] );
+		mockSitePlanQueries();
 
 		render( <AgencySitePlanCard agencySite={ pressableAgencySite } site={ site } />, {
 			queryClient,
@@ -111,6 +112,7 @@ describe( '<AgencySitePlanCard>', () => {
 	test( 'does not link the plan to the marketplace without marketplace access', async () => {
 		const queryClient = mockAgency( { capabilities: [] } );
 		mockLicenses( [ signature4License ] );
+		mockSitePlanQueries();
 
 		render( <AgencySitePlanCard agencySite={ pressableAgencySite } site={ site } />, {
 			queryClient,

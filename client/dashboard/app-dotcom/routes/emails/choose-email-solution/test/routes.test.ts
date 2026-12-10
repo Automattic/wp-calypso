@@ -5,8 +5,8 @@
 import config from '@automattic/calypso-config';
 import { screen } from '@testing-library/react';
 import nock from 'nock';
-import { mockPreferences, renderRoute } from '../../../test-utils/render-route';
-import '../../../../../emails/choose-email-plan';
+import { mockPreferences, renderRoute } from '../../../../../test-utils/render-route';
+import '..';
 
 describe( '/emails/choose-email-solution', () => {
 	beforeEach( () => {
@@ -23,7 +23,7 @@ describe( '/emails/choose-email-solution', () => {
 	} );
 
 	test( 'renders', async () => {
-		await renderRoute( '/emails/choose-email-solution' );
+		renderRoute( '/emails/choose-email-solution' );
 
 		expect( await screen.findByRole( 'heading', { name: 'Email plans' } ) ).toBeVisible();
 	} );

@@ -67,6 +67,7 @@ describe( '<WpcomSection>', () => {
 	} );
 
 	test( 'shows when the selected sites are already in the cart', async () => {
+		mockDevSiteModal();
 		sessionStorage.setItem( 'a4a-marketplace-slider-wpcom-quantity', '4' );
 		const onAddToCart = vi.fn();
 		const onOpenCart = vi.fn();
@@ -100,6 +101,7 @@ describe( '<WpcomSection>', () => {
 	} );
 
 	test( 'blocks the development CTA with no free licenses left', () => {
+		mockDevSiteModal();
 		renderSection( { availableDevSites: 0 } );
 
 		expect( devSiteButton() ).toBeDisabled();

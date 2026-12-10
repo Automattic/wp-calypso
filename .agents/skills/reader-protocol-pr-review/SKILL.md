@@ -47,11 +47,11 @@ See `references/common-smells.md` — checklist of 9+ recurring findings from th
 
 When two slice PRs are open simultaneously (CM-658 + CM-660 was the canonical case), review feedback on one almost always applies to the other. The architectural patterns mirror each other.
 
-After landing a fix on PR A, check whether PR B has the same issue:
+After landing a fix on PR A, check from the repo root whether PR B has the same issue:
 
 ```bash
-git -C /Users/pfefferle/Code/wp-calypso show <fix-commit-on-A> -- <relevant-paths>
-git -C /Users/pfefferle/Code/wp-calypso show <branch-of-B>:<relevant-path> | grep <smell>
+git show <fix-commit-on-A> -- <relevant-paths>
+git show <branch-of-B>:<relevant-path> | grep <smell>
 ```
 
 If yes, apply the fix to B too. Don't wait for the reviewer to file the same finding twice.
@@ -60,14 +60,14 @@ If yes, apply the fix to B too. Don't wait for the reviewer to file the same fin
 
 These are the Reader-protocol files that consistently need attention. Reviewers should check each:
 
-| File pattern | What to verify |
-|---|---|
-| `client/reader/social/components/post-card/{like,repost}-context.tsx` | `LikeAction`/`RepostAction` interface has no dead fields; null-action default mirrors the live shape. |
-| `client/reader/social/components/post-card/{like,repost}-button.tsx` | Renders a static-count fallback when `!action.supported` — **not** `null`. The fallback lives inside the button, not in `<PostCardCounts>`. |
-| `client/reader/social/components/post-card/post-card-counts.tsx` | Always renders `<LikeButton>` / `<RepostButton>` (no `connectionId` ternary for the like/repost slot — the button handles supported / unsupported internally). |
-| `client/reader/{atmosphere,mastodon}/use-{protocol}-{like,repost}-action.ts` | `errorMessageFor*` switch has a `default:` arm; `trackError` includes a `logToLogstash` call; cid/rkey guards before calling `mutate`. |
-| `packages/api-queries/src/reader-{atmosphere,mastodon}.ts` | Optimistic patcher is connection-scoped; `cancelQueries` is wrapped in `try`/`catch` in `onMutate`; mutation factories take `connectionId: number`, not `QueryClient`. |
-| `packages/api-core/src/reader-{atmosphere,mastodon}/fetchers.ts` | Path-interpolated wire IDs are `encodeURIComponent`-wrapped. |
+| File pattern                                                                 | What to verify                                                                                                                                                                                                        |
+| ---------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `client/reader/social/components/post-card/{like,repost}-context.tsx`        | `LikeAction`/`RepostAction` interface has no dead fields; null-action default mirrors the live shape.                                                                                                                 |
+| `client/reader/social/components/post-card/{like,repost}-button.tsx`         | Renders a static-count fallback when `!action.supported` — **not** `null`. The fallback lives inside the button, not in `<PostCardCounts>`.                                                                           |
+| `client/reader/social/components/post-card/post-card-counts.tsx`             | Renders `<LikeButton>` / `<RepostButton>` unless the `reactions` prop sets `like` / `repost` to `false` (no `connectionId` ternary for the like/repost slot — the button handles supported / unsupported internally). |
+| `client/reader/{atmosphere,mastodon}/use-{protocol}-{like,repost}-action.ts` | `errorMessageFor*` switch has a `default:` arm; `trackError` includes a `logToLogstash` call; cid/rkey guards before calling `mutate`.                                                                                |
+| `packages/api-queries/src/reader-{atmosphere,mastodon}.ts`                   | Optimistic patcher is connection-scoped; mutation hooks take `connectionId: number`, and composer mutation factories take the consumer's `QueryClient`.                                                               |
+| `packages/api-core/src/reader-{atmosphere,mastodon}/fetchers.ts`             | Path-interpolated wire IDs are `encodeURIComponent`-wrapped.                                                                                                                                                          |
 
 ## Reference
 

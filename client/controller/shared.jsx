@@ -1,8 +1,22 @@
+import { getLanguage } from '@automattic/i18n-utils';
 import { isUserLoggedIn } from 'calypso/state/current-user/selectors';
 import { setSection } from 'calypso/state/ui/actions';
 import { setLocale } from 'calypso/state/ui/language/actions';
 
 const noop = () => {};
+
+/**
+ * Resolve a user-supplied locale to a supported language slug, so arbitrary
+ * values never reach the store, the SSR caches or the translation file URLs.
+ * @param {unknown} locale The locale from the URL
+ * @returns {string|undefined} The supported language slug, or undefined
+ */
+function getSupportedLocaleSlug( locale ) {
+	if ( typeof locale !== 'string' ) {
+		return undefined;
+	}
+	return getLanguage( locale.toLowerCase() )?.langSlug;
+}
 
 export function makeLayoutMiddleware( LayoutComponent ) {
 	return ( context, next ) => {
@@ -59,13 +73,13 @@ export function setSectionMiddleware( section ) {
 
 export function setLocaleMiddleware( param = 'lang' ) {
 	return ( context, next ) => {
-		const queryLocale = context.query[ param ];
+		const queryLocale = getSupportedLocaleSlug( context.query[ param ] );
 		if ( queryLocale ) {
 			context.lang = queryLocale;
 			context.store.dispatch( setLocale( queryLocale ) );
 		}
 
-		const paramsLocale = context.params[ param ];
+		const paramsLocale = getSupportedLocaleSlug( context.params[ param ] );
 		if ( paramsLocale ) {
 			context.lang = paramsLocale;
 			context.store.dispatch( setLocale( paramsLocale ) );

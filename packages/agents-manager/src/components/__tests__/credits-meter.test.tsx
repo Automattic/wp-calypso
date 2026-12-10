@@ -32,7 +32,6 @@ vi.mock( '@automattic/agenttic-ui', () => ( {
 		/>
 	),
 } ) );
-vi.mock( 'i18n-calypso', () => ( { getBrowserSafeLocale: () => 'en' } ) );
 
 const freeFine: CreditsStatus = {
 	plan: 'free',
@@ -502,7 +501,8 @@ describe( 'CreditsMeter', () => {
 						...overrides,
 					} ),
 					123
-				)!
+				)!,
+				'en'
 			);
 		const topUps = {
 			credits_available: 77800,

@@ -1,7 +1,7 @@
 # Checkout — WordPress.com Purchase Flow
 
 Customer-facing checkout UI. Related billing areas:
-`client/me/purchases/` (Classic), `client/dashboard/me/billing-purchases/` (Dashboard).
+`client/me/purchases/` (Classic), `client/dashboard/billing/` (Dashboard).
 
 ## Project Knowledge
 
@@ -45,11 +45,14 @@ The sidebar/summary view is NOT a step — visibility is manually managed via
   logged-in user (`useCheckoutUser()`), the kind of checkout (`useCheckoutSitelessType()`,
   `useIsGiftCheckout()`, `useIsAgencyPurchase()`), what the flow that sent the buyer said
   (`useCheckoutSignupFlow()`), where to send the buyer back to (`useCheckoutReturnUrls()`;
-  processors get the same values in their options), what happens when the buyer leaves
-  (`useCheckoutLeave()`) and how to log them out (`useCheckoutLogOut()`).
+  processors get the same values in their options), whether they can go back to pick another
+  plan (`useCanChangePlan()`), what happens when the buyer leaves
+  (`useCheckoutLeave()`), how to log them out (`useCheckoutLogOut()`), what to do when a
+  quantity changes (`useCheckoutQuantityChange()`) and how to show notices
+  (`useCheckoutNotices()`).
   See [Decoupling from the host page](#decoupling-from-the-host-page-in-progress).
-- **Redux** — legacy, being removed from core checkout: notices and the empty cart's route
-  history. Don't add new uses.
+- **Redux** — legacy, being removed from core checkout: the empty cart's route history.
+  Don't add new uses.
 - **Checkout stores** (`checkout-stores.ts`) — module-level value stores (`value-store.ts`)
   for checkout-specific form state: contact details (including touched fields and domain
   validation errors; read with `useContactDetails()`, changed with `contactDetailsActions`),
@@ -84,8 +87,13 @@ In core checkout:
   `CalypsoCheckoutHostProvider`. Existing URL reads are being replaced.
 - **Don't add Redux.** No new `calypso/state` selectors, dispatches or `connect()`. Fetch data
   with `@automattic/api-queries`, and keep checkout state in checkout stores or React state.
-  Notices, the empty cart's `getPreviousPath`, `jetpack-pro-redirect-modal` and the
-  post-purchase cache refresh are still Redux; don't add new uses while they're replaced.
+  The empty cart's `getPreviousPath`, `jetpack-pro-redirect-modal` and the post-purchase
+  cache refresh are still Redux; don't add new uses while they're replaced.
+- **Show notices through the host.** Use `showNotice` and `removeNotice` from
+  `useCheckoutNotices()`, not Calypso's notice actions, so the host can show them where the
+  buyer sees them (Calypso's are `useCalypsoCheckoutNotices()`). Cart errors and confirmations
+  come from `CartMessages`, which the host renders with the cart provider (Calypso's is in
+  `CalypsoShoppingCartProvider`).
 - **Don't import other Calypso sections.** No new imports from `landing/stepper`, `signup`,
   `customer-home`, `plans-features-main`, `me/purchases`, `my-sites/email` or
   `calypso/dashboard`. Anything checkout needs from them should move into checkout or a
@@ -96,6 +104,10 @@ In core checkout:
   is `useCalypsoCheckoutLeave()` in `calypso-checkout-leave.ts`). Going on after a purchase
   will become the host's job too; until then, use the existing post-purchase callback instead
   of setting `window.location` or calling `page()`.
+- **Don't change the page's URL.** The address belongs to the host, so don't call
+  `history.replaceState` or `pushState`. Tell the host what changed, like
+  `onQuantityChange` from `useCheckoutQuantityChange()`, and let it update its own URL
+  (Calypso's is `useCalypsoCheckoutQuantityChange()`).
 - **Don't assume a full page.** Checkout may end up in a modal: don't add new `100vh` sizing,
   `.is-section-checkout` rules or dependencies on the layout or masterbar.
 
@@ -153,7 +165,7 @@ Two surfaces with opposite fates:
 1. Payment method component (`src/payment-methods/{name}.tsx`) and its test.
 2. Processor function (`src/lib/{name}-processor.ts`) and its registration in `checkout-main.tsx`.
 3. Create hook (`use-create-{name}.ts`) and its registration(s) in `use-create-payment-methods/index.tsx`.
-4. **Both directions** of the class↔slug mapping in `packages/wpcom-checkout/src/translate-payment-method-names.ts` AND the dashboard copy at `client/dashboard/me/billing-purchases/payment-methods/translate-payment-method-names.ts`.
+4. **Both directions** of the class↔slug mapping in `packages/wpcom-checkout/src/translate-payment-method-names.ts` AND the dashboard copy at `client/dashboard/billing/payment-methods/utils/translate-payment-method-names.ts`.
 5. Checkout-time UI: the `client/lib/checkout/validation.js` branch, `client/lib/cart-values` label, `payment-logo` name/style/svg, any `country-specific-payment-fields` reference.
 6. Feature flag in `config/*.json` and any dedicated client package (Razorpay had `@automattic/calypso-razorpay`; most methods have none).
 

@@ -6,6 +6,8 @@ interface BilmurSpa {
 	init( options: { beaconOrigin?: string } ): void;
 	startNavigation( routeName: string, routePath: string, navigationKey: object ): void;
 	completeNavigation( navigationKey: object ): void;
+	// Not in every version of `bilmur-spa.min.js` that can get loaded.
+	setRouteName?( routeName: string, navigationKey: object ): void;
 	setRouteRegion( element: Element | null ): void;
 }
 
@@ -15,7 +17,7 @@ const ONE_WEEK = 1000 * 60 * 60 * 24 * 7;
 
 // Manual cache-bust, to help with grabbing a new version before the weekly cycle.
 // Just increment this counter whenever a new version is needed.
-const MANUAL_COUNTER = 1;
+const MANUAL_COUNTER = 2;
 
 let bilmur: BilmurSpa | undefined;
 
@@ -72,6 +74,20 @@ export function startNavigation( routeName: string, routePath: string, navigatio
 export function completeNavigation( navigationKey: object ) {
 	try {
 		bilmur?.completeNavigation( navigationKey );
+	} catch {
+		// Same as above.
+	}
+}
+
+/**
+ * Renames a navigation, useful where a better name is only available after the
+ * navigation has started.
+ * If it's not present on `bilmur-spa.min.js`, nothing happens, and the initial name
+ * (provided on `startNavigation`) gets used.
+ */
+export function setRouteName( routeName: string, navigationKey: object ) {
+	try {
+		bilmur?.setRouteName?.( routeName, navigationKey );
 	} catch {
 		// Same as above.
 	}

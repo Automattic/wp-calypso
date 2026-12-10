@@ -5,6 +5,7 @@
 import { activeAgencyQuery } from '@automattic/api-queries';
 import { QueryClient } from '@tanstack/react-query';
 import { screen } from '@testing-library/react';
+import nock from 'nock';
 import { vi } from 'vitest';
 import { render } from '../../test-utils';
 import A4AHelpCenter from '../help-center';
@@ -48,6 +49,7 @@ describe( '<A4AHelpCenter />', () => {
 
 	test( 'configures the Help Center for the A4A product', async () => {
 		window.history.replaceState( {}, '', '/overview?help-center=home' );
+		nock( 'https://example.com' ).get( '/help-center/open-state' ).query( true ).reply( 200, {} );
 		const queryClient = new QueryClient( {
 			defaultOptions: { queries: { retry: false } },
 		} );

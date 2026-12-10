@@ -1,7 +1,11 @@
 import { __experimentalVStack as VStack } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
 import { category, people, receipt } from '@wordpress/icons';
-import { SidebarBackButton, SidebarMenu, SidebarMenuItem } from '../../../../components/sidebar';
+import {
+	SidebarBackButton,
+	SidebarMenu,
+	SidebarMenuItem,
+} from '../../../../components/sidebar-menu';
 import { useReferral } from '../hooks/use-referral';
 import ReferralSwitcherItem from './referral-switcher-item';
 

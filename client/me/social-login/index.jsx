@@ -68,9 +68,6 @@ class SocialLogin extends Component {
 					label="GitHub"
 					icon={ <GitHubIcon /> }
 					redirectUri={ redirectUri }
-					socialServiceResponse={
-						this.props.socialService === 'github' ? this.props.socialServiceResponse : null
-					}
 				/>
 
 				{ config.isEnabled( 'sign-in-with-paypal' ) && (
@@ -79,9 +76,6 @@ class SocialLogin extends Component {
 						label="PayPal"
 						icon={ <PayPalIcon /> }
 						redirectUri={ redirectUri }
-						socialServiceResponse={
-							this.props.socialService === 'paypal' ? this.props.socialServiceResponse : null
-						}
 					/>
 				) }
 			</div>
