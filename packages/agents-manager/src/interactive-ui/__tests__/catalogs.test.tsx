@@ -226,12 +226,13 @@ it( 'keeps only valid provider catalogs, the first with each ID', () => {
 		createCatalog( AGENTS_MANAGER_CATALOG_ID ),
 		createCatalog( BASIC_CATALOG_ID ),
 		createCatalog( CHARTS_CATALOG_ID ),
+		createCatalog( INFORMATION_CATALOG_ID ),
 		createCatalog( 'urn:broken:v1', {} ),
 		{} as InteractiveUiCatalogDefinition,
 	] );
 
 	expect( catalogs ).toEqual( [ first ] );
-	expect( consoleError ).toHaveBeenCalledTimes( 6 );
+	expect( consoleError ).toHaveBeenCalledTimes( 7 );
 	expect( consoleError ).toHaveBeenCalledWith(
 		'[AgentsManager] Skipped an interactive UI catalog:',
 		new Error( 'The interactive UI component WooAiProductCard has no implementation.' )
