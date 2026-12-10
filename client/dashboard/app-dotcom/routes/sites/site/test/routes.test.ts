@@ -11,7 +11,7 @@ import {
 	mockSiteOverview,
 	mockSiteSettings,
 	renderRoute,
-} from '../../../test-utils/render-route';
+} from '../../../../../test-utils/render-route';
 import '../critical-error';
 import '../site-building-in-progress';
 import '../migration-overview';

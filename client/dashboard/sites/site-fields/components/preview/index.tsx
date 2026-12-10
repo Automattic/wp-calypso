@@ -1,6 +1,6 @@
 import { useResizeObserver } from '@wordpress/compose';
 import SiteIcon from '../../../../components/site-icon';
-import SitePreview from '../../../site-preview/components/site-preview';
+import SitePreview from '../../../components/site-preview';
 import type { Site } from '@automattic/api-core';
 
 export function Preview( { site }: { site: Site } ) {

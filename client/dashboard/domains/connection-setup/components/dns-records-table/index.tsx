@@ -8,7 +8,7 @@ import { DataViews } from '@wordpress/dataviews';
 import { __ } from '@wordpress/i18n';
 import { Badge } from '@wordpress/ui';
 import { useMemo } from 'react';
-import { DataViewsCard } from '../../../../components/dataviews';
+import { DataViewsCard } from '../../../../components/dataviews-card';
 import { useDnsRecordNames } from '../../hooks/use-dns-record-names';
 import type { Field, ViewTable } from '@wordpress/dataviews';
 

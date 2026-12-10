@@ -1,15 +1,34 @@
 @import '@wordpress/base-styles/colors';
+@import '@wordpress/base-styles/variables';
+@import '@wordpress/base-styles/mixins';
 @import '@automattic/color-studio/dist/color-variables';
+
+.email-titan-plans {
+	border: 1px solid var( --dashboard-surface__border-color, #{$gray-200} );
+	border-radius: 8px;
+	display: flex;
+	flex-direction: column;
+	background-color: var( --dashboard-surface__background-color, #fff );
+
+	@include break-small {
+		flex-direction: row;
+	}
+}
 
 .email-titan-plan {
 	flex: 1 1 0;
 	min-width: 0;
-}
+	padding: 20px;
+	justify-content: flex-start;
 
-// The tier plan grid drops Recoleta and uses the default sans-serif to match
-// the updated pricing design.
-.email-titan-plan .email-titan-plan-name {
-	font-family: inherit;
+	&:not( :first-child ) {
+		border-top: 1px solid var( --dashboard-surface__border-color, #{$gray-200} );
+
+		@include break-small {
+			border-top: none;
+			border-inline-start: 1px solid var( --dashboard-surface__border-color, #{$gray-200} );
+		}
+	}
 }
 
 .email-titan-plan-description {
@@ -48,6 +67,18 @@
 	min-height: 1.5rem;
 }
 
-.email-titan-plan .email-provider-powered-by {
+.email-titan-plan-action {
+	justify-content: center;
+}
+
+.email-titan-plan-features {
+	padding: 0;
+	margin: 0;
+	line-height: 28px;
+	list-style: none;
+}
+
+.email-titan-plan-powered-by {
+	width: 145px;
 	margin-block-start: auto;
 }

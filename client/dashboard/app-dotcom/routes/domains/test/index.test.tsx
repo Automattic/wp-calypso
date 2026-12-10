@@ -11,10 +11,11 @@ import { QueryClient } from '@tanstack/react-query';
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import nock from 'nock';
-import { vi } from 'vitest';
+import { type Mock, vi } from 'vitest';
 import Domains from '..';
 import { DOMAINS_LIST_DEFAULT_VIEW } from '../../../../domains/domain-list/dataviews/views';
 import { render } from '../../../../test-utils';
+import type { View } from '@wordpress/dataviews';
 
 const mockSearch: { current: Record< string, string > } = { current: {} };
 
@@ -123,6 +124,29 @@ async function renderDomains(
 	] );
 	return render( <Domains />, { queryClient } );
 }
+
+// Media queries are read once and cached, so the answer has to change behind the same object.
+let isSmallScreen = false;
+
+beforeAll( () => {
+	vi.mocked( window.matchMedia ).mockImplementation(
+		( query: string ) =>
+			( {
+				get matches() {
+					return isSmallScreen && query.includes( 'max-width: 1080px' );
+				},
+				media: query,
+				addListener: vi.fn(),
+				removeListener: vi.fn(),
+				addEventListener: vi.fn(),
+				removeEventListener: vi.fn(),
+			} ) as unknown as MediaQueryList
+	);
+} );
+
+afterEach( () => {
+	isSmallScreen = false;
+} );
 
 const SAVED_CARDS_VIEW = {
 	'hosting-dashboard-dataviews-view-domains': { type: 'grid', titleField: 'domain', perPage: 12 },
@@ -499,5 +523,81 @@ describe( '<Domains>', () => {
 				} )
 			)
 		);
+	} );
+
+	describe( 'saved layouts', () => {
+		const SAVED_VIEW: Partial< View > = {
+			titleField: 'domain',
+			sort: { field: 'domain', direction: 'desc' },
+			fields: [ 'blog_name', 'domain_status' ],
+		};
+		const savedViewPreference = ( type: string ) => ( {
+			'hosting-dashboard-dataviews-view-domains': { ...SAVED_VIEW, type },
+		} );
+
+		test( 'shows a saved view with an unavailable layout as a table and records it once', async () => {
+			mockApis( mockDomains( 2 ), savedViewPreference( 'list' ) );
+
+			const { recordTracksEvent } = await renderDomains();
+
+			const table = await screen.findByRole( 'table' );
+			expect(
+				within( table )
+					.getAllByText( /^domain\d+\.com$/ )
+					.map( ( name ) => name.textContent )
+			).toEqual( [ 'domain01.com', 'domain00.com' ] );
+			expect( screen.getByRole( 'searchbox' ) ).toBeVisible();
+
+			expect( recordTracksEvent ).toHaveBeenCalledWith(
+				'calypso_dashboard_domains_saved_layout_fallback',
+				{ saved_layout: 'list', fallback_layout: 'table' }
+			);
+			const fallbackEventCount = ( recordTracksEvent as Mock ).mock.calls.filter(
+				( [ eventName ] ) => eventName === 'calypso_dashboard_domains_saved_layout_fallback'
+			).length;
+			expect( fallbackEventCount ).toBe( 1 );
+		} );
+
+		test( 'keeps a saved grid view on the cards', async () => {
+			mockApis( mockDomains( 2 ), savedViewPreference( 'grid' ) );
+
+			const { recordTracksEvent } = await renderDomains();
+
+			await screen.findByRole( 'group', { name: 'domain00.com' } );
+			expect( screen.queryByRole( 'table' ) ).not.toBeInTheDocument();
+			expect( recordTracksEvent ).not.toHaveBeenCalledWith(
+				'calypso_dashboard_domains_saved_layout_fallback',
+				expect.anything()
+			);
+		} );
+
+		test( 'records nothing when the saved layout is available', async () => {
+			mockApis( mockDomains( 2 ), savedViewPreference( 'table' ) );
+
+			const { recordTracksEvent } = await renderDomains();
+
+			await screen.findByRole( 'table' );
+			expect( recordTracksEvent ).not.toHaveBeenCalledWith(
+				'calypso_dashboard_domains_saved_layout_fallback',
+				expect.anything()
+			);
+		} );
+
+		test( 'keeps a saved table view saved when the view changes on a small screen', async () => {
+			isSmallScreen = true;
+			const { savedPreferences } = mockApis( mockDomains( 2 ), savedViewPreference( 'table' ) );
+			const user = userEvent.setup();
+
+			render( <Domains /> );
+
+			await screen.findByRole( 'group', { name: 'domain00.com' } );
+			await user.click( screen.getByRole( 'button', { name: 'View options' } ) );
+			await user.click( await screen.findByRole( 'radio', { name: 'Sort ascending' } ) );
+
+			await vi.waitFor( () => expect( savedPreferences ).toHaveLength( 1 ) );
+			expect( savedPreferences[ 0 ][ 'hosting-dashboard-dataviews-view-domains' ] ).toMatchObject( {
+				type: 'table',
+			} );
+		} );
 	} );
 } );

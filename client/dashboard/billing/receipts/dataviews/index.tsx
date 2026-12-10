@@ -197,7 +197,7 @@ export function getFields(
 			},
 			render: ( { item }: { item: Receipt } ) => {
 				return (
-					<VStack spacing={ 1 }>
+					<VStack spacing={ 1 } className="billing-history-service">
 						<Link
 							to={ receiptRoute.fullPath }
 							params={ { receiptId: item.id } }

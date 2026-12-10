@@ -49,16 +49,12 @@ import {
 	useShouldShowSiteCopyCompletedNotice,
 } from '../../../../sites/site-copy/components/site-copy-completed-notice';
 import StagingSiteSyncDropdown from '../../../../sites/staging-site/components/staging-site-sync-dropdown';
-import {
-	StagingSiteSyncNotice,
-	useStagingSiteSyncForNotice,
-} from '../../../../sites/staging-site/components/staging-site-sync-notice';
-import {
-	StaticSiteImportFailed,
-	StaticSiteImportNotice,
-	StaticSiteImportProgress,
-	useOpenPreviewWhenReady,
-} from '../../../../sites/static-site-import';
+import { StagingSiteSyncNotice } from '../../../../sites/staging-site/components/staging-site-sync-notice';
+import { useStagingSiteSyncForNotice } from '../../../../sites/staging-site/hooks/use-staging-site-sync-for-notice';
+import { StaticSiteImportFailed } from '../../../../sites/static-site-import/components/static-site-import-failed';
+import { StaticSiteImportNotice } from '../../../../sites/static-site-import/components/static-site-import-notice';
+import { StaticSiteImportProgress } from '../../../../sites/static-site-import/components/static-site-import-progress';
+import { useOpenPreviewWhenReady } from '../../../../sites/static-site-import/hooks/use-open-preview-when-ready';
 import {
 	StorageWarningBanner,
 	useShouldShowStorageWarningBanner,
@@ -67,7 +63,7 @@ import VisibilityCard from '../../../../sites/visibility/components/visibility-c
 import { getSiteDisplayName } from '../../../../utils/site-name';
 import { isSelfHostedJetpackConnected } from '../../../../utils/site-types';
 import type { MigrationCompletedSearch } from '../../../../sites/migration/components/migration-completed-notice';
-import type { StaticSiteImportSearch } from '../../../../sites/static-site-import';
+import type { StaticSiteImportSearch } from '../../../../sites/static-site-import/types';
 import type { Site } from '@automattic/api-core';
 import './style.scss';
 

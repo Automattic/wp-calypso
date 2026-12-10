@@ -5,7 +5,7 @@
 import config from '@automattic/calypso-config';
 import { screen } from '@testing-library/react';
 import nock from 'nock';
-import { mockUserSettings, renderRoute } from '../../../../../test-utils/render-route';
+import { mockUserSettings, renderRoute } from '../../../../../../../test-utils/render-route';
 import '..';
 
 describe( '/me/security/legacy-contact/print', () => {

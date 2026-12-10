@@ -249,7 +249,8 @@ describe( 'addPlanToCart()', () => {
 		);
 		expect( logToLogstash ).toHaveBeenCalledWith(
 			expect.objectContaining( {
-				tags: [ 'checkout-error-boundary' ],
+				message: 'calypso_cart_key_lookup_error',
+				tags: [ 'cart-key-lookup' ],
 				extra: expect.objectContaining( {
 					type: 'cart_key_lookup_error',
 					site_slug: 'example.wordpress.com',

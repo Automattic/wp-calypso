@@ -1,3 +1,6 @@
+/**
+ * @vitest-environment jsdom
+ */
 import { filterSortAndPaginate } from '@wordpress/dataviews';
 import { DEFAULT_VIEW, getFields } from '..';
 import type { Purchase } from '@automattic/api-core';

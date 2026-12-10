@@ -93,7 +93,8 @@
 
 @mixin dashboard-dark-theme-emails {
 	// The provider logo ships as a dark image; drop once it has a light variant.
-	.email-provider-powered-by {
+	.email-provider-powered-by,
+	.email-titan-plan-powered-by {
 		filter: brightness( 0 ) invert( 1 );
 	}
 }

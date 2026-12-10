@@ -8,7 +8,7 @@ import { chevronUpDown } from '@wordpress/icons';
 import { Link } from '@wordpress/ui';
 import { Suspense, lazy } from 'react';
 import { useAnalytics } from '../../../app/analytics';
-import { SidebarMenuSwitcherItem } from '../../../components/sidebar';
+import { SidebarMenuSwitcherItem } from '../../../components/sidebar-menu';
 import SiteIcon from '../../../components/site-icon';
 import { Text } from '../../../components/text';
 import { getSiteDisplayName } from '../../../utils/site-name';

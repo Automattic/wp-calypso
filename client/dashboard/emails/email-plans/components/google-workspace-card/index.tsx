@@ -90,7 +90,7 @@ export function GoogleWorkspaceCard( {
 							</Button>
 						</HStack>
 						{ showFeatures && (
-							<ul id={ featuresId } className="email-provider-features">
+							<ul id={ featuresId } className="google-workspace-card-features">
 								{ features.map( ( feature, featureIndex ) => (
 									<li key={ `feature-google-${ featureIndex }` }>{ feature }</li>
 								) ) }
@@ -108,7 +108,7 @@ export function GoogleWorkspaceCard( {
 							<Text variant="muted">{ __( 'Not available for this domain name.' ) }</Text>
 						) }
 						{ available && hasFreeTrial && (
-							<div className="email-provider-trial">{ __( '3 month free trial' ) }</div>
+							<div className="google-workspace-card-trial">{ __( '3 month free trial' ) }</div>
 						) }
 					</VStack>
 				</HStack>

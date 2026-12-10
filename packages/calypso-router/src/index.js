@@ -1259,6 +1259,8 @@ Route.prototype.match = function ( path, params ) {
 const globalPage = createPage();
 export default globalPage;
 
+export { parse as parseRoutePattern };
+
 /**
  * Create a registry that pairs route registration with a queryable record of the
  * registered paths. `registry.page( path, ...callbacks )` behaves exactly like

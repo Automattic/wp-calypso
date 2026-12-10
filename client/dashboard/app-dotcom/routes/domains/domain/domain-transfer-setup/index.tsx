@@ -5,6 +5,7 @@ import {
 	purchaseQuery,
 	siteByIdQuery,
 } from '@automattic/api-queries';
+import config from '@automattic/calypso-config';
 import { useSuspenseQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
 import {
@@ -29,11 +30,22 @@ import { PageHeader } from '../../../../../components/page-header';
 import PageLayout from '../../../../../components/page-layout';
 import RouterLink from '../../../../../components/router-link';
 import DomainRegistrarBanner from '../../../../../domains/connection-setup/components/domain-registrar-banner';
+import LegacyDomainTransferSetup from '../../../../../domains/connection-setup/components/legacy-domain-transfer-setup';
 import SetupStep from '../../../../../domains/connection-setup/components/setup-step';
 import { shouldShowRemoveAction } from '../../../../../domains/utils/domain-actions';
 
-export default function DomainTransferSetup() {
+export default function DomainTransferSetupScreen() {
 	const { domainName } = domainTransferSetupRoute.useParams();
+	const { step } = domainTransferSetupRoute.useSearch();
+
+	if ( ! config.isEnabled( 'domain-transfer-redesign' ) ) {
+		return <LegacyDomainTransferSetup domainName={ domainName } initialStepName={ step } />;
+	}
+
+	return <DomainTransferSetup domainName={ domainName } />;
+}
+
+function DomainTransferSetup( { domainName }: { domainName: string } ) {
 	const navigate = useNavigate();
 	const queryClient = useQueryClient();
 

@@ -248,9 +248,9 @@ export const STEPS = {
 		asyncComponent: () => import( './steps-repository/site-migration-check' ),
 	},
 
-	SITE_MIGRATION_CHECKOUT_RETURN: {
-		slug: 'site-migration-checkout-return',
-		asyncComponent: () => import( './steps-repository/site-migration-checkout-return' ),
+	SITE_MIGRATION_PREPARE: {
+		slug: 'site-migration-prepare',
+		asyncComponent: () => import( './steps-repository/site-migration-prepare' ),
 	},
 
 	SITE_MIGRATION_OTHER_PLATFORM_DETECTED_IMPORT: {
@@ -266,14 +266,6 @@ export const STEPS = {
 	SITE_MIGRATION_SUPPORT_INSTRUCTIONS: {
 		slug: 'migration-support-instructions',
 		asyncComponent: () => import( './steps-repository/site-migration-support-instructions' ),
-	},
-
-	STATIC_SITE_IMPORT_READING: {
-		slug: 'static-site-import-reading',
-		asyncComponent: () =>
-			import(
-				/* webpackChunkName: 'async-step-static-site-import' */ './steps-repository/static-site-import-reading'
-			),
 	},
 
 	STATIC_SITE_IMPORT_PROGRESS: {

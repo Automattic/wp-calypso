@@ -69,6 +69,8 @@ const PlansStepAdaptor: StepType< {
 		deemphasizeFreePlan?: boolean;
 		/** Offers a Skip button, which submits `{ action: 'skip_plan' }` without a plan. */
 		skippable?: boolean;
+		/** The Skip button's text, when "Skip" doesn't say what happens next. */
+		skipLabel?: string;
 		intent?: PlansIntent;
 		wrapperProps?: {
 			hideBack?: boolean;
@@ -100,6 +102,7 @@ const PlansStepAdaptor: StepType< {
 		isCustomDomainAllowedOnFreePlan,
 		deemphasizeFreePlan,
 		skippable,
+		skipLabel,
 		intent: intentOverride,
 	} = props;
 	const [ stepState, setStepState ] = useStepPersistedState< ProvidedDependencies >( 'plans-step' );
@@ -309,6 +312,7 @@ const PlansStepAdaptor: StepType< {
 			isLaunchPage={ isLaunchPage }
 			isCustomDomainAllowedOnFreePlan={ isCustomDomainAllowedOnFreePlan }
 			deemphasizeFreePlan={ deemphasizeFreePlan }
+			skipLabel={ skipLabel }
 			onSkip={
 				skippable
 					? () =>

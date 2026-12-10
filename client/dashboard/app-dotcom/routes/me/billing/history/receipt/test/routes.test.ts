@@ -4,7 +4,11 @@
 
 import { screen } from '@testing-library/react';
 import nock from 'nock';
-import { mockSites, mockUserSettings, renderRoute } from '../../../../../test-utils/render-route';
+import {
+	mockSites,
+	mockUserSettings,
+	renderRoute,
+} from '../../../../../../../test-utils/render-route';
 import '..';
 
 describe( '/me/billing/history/$receiptId', () => {
