@@ -3,8 +3,8 @@ import {
 	BASIC_CATALOG_ID,
 	CHARTS_CATALOG_DOCUMENT,
 	CHARTS_CATALOG_ID,
-	STATUS_CATALOG_DOCUMENT,
-	STATUS_CATALOG_ID,
+	INFORMATION_CATALOG_DOCUMENT,
+	INFORMATION_CATALOG_ID,
 	getInteractiveUiRendererCapabilities,
 } from '@automattic/ai-ui-renderer/capabilities';
 import OpenHelpCenterButton from '../components/open-help-center-button';
@@ -71,7 +71,7 @@ export function filterInteractiveUiCatalogs( catalogs: InteractiveUiCatalogDefin
 	const takenIds = new Set( [
 		BASIC_CATALOG_ID,
 		CHARTS_CATALOG_ID,
-		STATUS_CATALOG_ID,
+		INFORMATION_CATALOG_ID,
 		AGENTS_MANAGER_CATALOG_ID,
 	] );
 
@@ -99,7 +99,7 @@ export function getInteractiveUiCapabilities(
 ) {
 	return getInteractiveUiRendererCapabilities( [
 		{ catalog: CHARTS_CATALOG_DOCUMENT },
-		{ catalog: STATUS_CATALOG_DOCUMENT, agentComposable: false },
+		{ catalog: INFORMATION_CATALOG_DOCUMENT, agentComposable: false },
 		AGENTS_MANAGER_CATALOG,
 		...providerCatalogs,
 	] );
@@ -118,7 +118,7 @@ export function createInteractiveUiCatalogs(
 	const catalogs = [
 		renderer.createInteractiveUiCatalog(),
 		renderer.createInteractiveUiCatalog( renderer.CHARTS_CATALOG ),
-		renderer.createInteractiveUiCatalog( renderer.STATUS_CATALOG ),
+		renderer.createInteractiveUiCatalog( renderer.INFORMATION_CATALOG ),
 	];
 
 	for ( const definition of [ AGENTS_MANAGER_CATALOG, ...providerCatalogs ] ) {

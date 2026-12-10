@@ -1,6 +1,6 @@
 import { render, screen } from '@testing-library/react';
-import { STATUS_CATALOG_ID } from '../../capabilities';
-import { STATUS_CATALOG, createInteractiveUiCatalog } from '../../utils/catalog';
+import { INFORMATION_CATALOG_ID } from '../../capabilities';
+import { INFORMATION_CATALOG, createInteractiveUiCatalog } from '../../utils/catalog';
 import { createInteractiveUiRuntime } from '../../utils/runtime';
 import { InteractiveUiSurface } from '../interactive-ui-surface';
 
@@ -9,7 +9,7 @@ it.each( [
 	{ value: 100, expected: '100' },
 ] )( 'renders shared task progress with value $value', ( { value, expected } ) => {
 	const runtime = createInteractiveUiRuntime( {
-		catalogs: [ createInteractiveUiCatalog( STATUS_CATALOG ) ],
+		catalogs: [ createInteractiveUiCatalog( INFORMATION_CATALOG ) ],
 		onAction: async () => {
 			throw new Error( 'No action is expected from a progress indicator.' );
 		},
@@ -20,7 +20,10 @@ it.each( [
 	try {
 		runtime.processMessages(
 			[
-				{ version: 'v1.0', createSurface: { surfaceId: 'task', catalogId: STATUS_CATALOG_ID } },
+				{
+					version: 'v1.0',
+					createSurface: { surfaceId: 'task', catalogId: INFORMATION_CATALOG_ID },
+				},
 				{
 					version: 'v1.0',
 					updateComponents: {

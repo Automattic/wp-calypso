@@ -29,8 +29,8 @@ import { TextField } from '../components/text-field';
 import { Video } from '../components/video';
 import { CHARTS_CATALOG_DOCUMENT } from './charts-catalog';
 import { toComponentImplementation, toFunctionImplementation } from './definitions';
+import { INFORMATION_CATALOG_DOCUMENT } from './information-catalog';
 import { LAYOUT_CATALOG_DOCUMENT } from './layout-catalog';
-import { STATUS_CATALOG_DOCUMENT } from './status-catalog';
 import type { InteractiveUiCatalogDefinition } from './definitions';
 import type { ReactComponentImplementation } from '@a2ui/react';
 import type { FunctionImplementation } from '@a2ui/web_core';
@@ -92,8 +92,8 @@ export const LAYOUT_CATALOG: InteractiveUiCatalogDefinition = {
 	components: { Grid, Stack },
 };
 
-export const STATUS_CATALOG: InteractiveUiCatalogDefinition = {
-	catalog: STATUS_CATALOG_DOCUMENT,
+export const INFORMATION_CATALOG: InteractiveUiCatalogDefinition = {
+	catalog: INFORMATION_CATALOG_DOCUMENT,
 	agentComposable: false,
 	components: { KeyValueList, TaskProgress },
 };

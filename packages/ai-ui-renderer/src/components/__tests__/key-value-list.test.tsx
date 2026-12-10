@@ -1,12 +1,12 @@
 import { render, screen } from '@testing-library/react';
-import { STATUS_CATALOG_ID } from '../../capabilities';
-import { STATUS_CATALOG, createInteractiveUiCatalog } from '../../utils/catalog';
+import { INFORMATION_CATALOG_ID } from '../../capabilities';
+import { INFORMATION_CATALOG, createInteractiveUiCatalog } from '../../utils/catalog';
 import { createInteractiveUiRuntime } from '../../utils/runtime';
 import { InteractiveUiSurface } from '../interactive-ui-surface';
 
 it( 'renders labeled values through the shared catalog', () => {
 	const runtime = createInteractiveUiRuntime( {
-		catalogs: [ createInteractiveUiCatalog( STATUS_CATALOG ) ],
+		catalogs: [ createInteractiveUiCatalog( INFORMATION_CATALOG ) ],
 		onAction: async () => {},
 		onError: ( error ) => {
 			throw new Error( error.message );
@@ -15,7 +15,10 @@ it( 'renders labeled values through the shared catalog', () => {
 	try {
 		runtime.processMessages(
 			[
-				{ version: 'v1.0', createSurface: { surfaceId: 'facts', catalogId: STATUS_CATALOG_ID } },
+				{
+					version: 'v1.0',
+					createSurface: { surfaceId: 'facts', catalogId: INFORMATION_CATALOG_ID },
+				},
 				{
 					version: 'v1.0',
 					updateComponents: {

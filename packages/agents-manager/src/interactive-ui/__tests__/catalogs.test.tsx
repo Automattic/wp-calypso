@@ -2,7 +2,7 @@ import * as renderer from '@automattic/ai-ui-renderer';
 import {
 	BASIC_CATALOG_ID,
 	CHARTS_CATALOG_ID,
-	STATUS_CATALOG_ID,
+	INFORMATION_CATALOG_ID,
 } from '@automattic/ai-ui-renderer/capabilities';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { vi } from 'vitest';
@@ -49,7 +49,7 @@ it( 'builds the Basic catalog, the charts catalog, Agents Manager’s and each p
 	expect( catalogs.map( ( { id } ) => id ) ).toEqual( [
 		BASIC_CATALOG_ID,
 		CHARTS_CATALOG_ID,
-		STATUS_CATALOG_ID,
+		INFORMATION_CATALOG_ID,
 		AGENTS_MANAGER_CATALOG_ID,
 		WOO_CATALOG_ID,
 	] );
@@ -206,7 +206,7 @@ it( 'skips a catalog that fails to build, and keeps the others', () => {
 	expect( catalogs.map( ( { id } ) => id ) ).toEqual( [
 		BASIC_CATALOG_ID,
 		CHARTS_CATALOG_ID,
-		STATUS_CATALOG_ID,
+		INFORMATION_CATALOG_ID,
 		AGENTS_MANAGER_CATALOG_ID,
 		WOO_CATALOG_ID,
 	] );
@@ -271,7 +271,7 @@ it( 'describes the catalogs the chat renders as A2UI renderer capabilities, list
 			supportedCatalogIds: [
 				BASIC_CATALOG_ID,
 				CHARTS_CATALOG_ID,
-				STATUS_CATALOG_ID,
+				INFORMATION_CATALOG_ID,
 				AGENTS_MANAGER_CATALOG_ID,
 				WOO_CATALOG_ID,
 			],

@@ -1,7 +1,7 @@
 export {
 	CHARTS_CATALOG,
 	LAYOUT_CATALOG,
-	STATUS_CATALOG,
+	INFORMATION_CATALOG,
 	createInteractiveUiCatalog,
 } from './utils/catalog';
 export type { InteractiveUiCatalog } from './utils/catalog';

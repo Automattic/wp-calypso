@@ -4,7 +4,7 @@
 [A2UI v1.0](https://a2ui.org) surfaces with WordPress components.
 
 - **What's here:** the Basic catalog's components, the [charts catalog](#charts), the runtime,
-  the status catalog, `InteractiveUiSurface` and the styles, which every host shares.
+  the information catalog, `InteractiveUiSurface` and the styles, which every host shares.
 - **What isn't:** host-specific components. Put one in your own project, in your own catalog
   ([Catalogs](#catalogs)), not here. Chat, session, transport and error handling stay in the host.
 - **How hosts use it:** see [Capabilities](#capabilities), [Rendering](#rendering) and
@@ -68,7 +68,9 @@
 From the repository root, run `yarn workspace @automattic/ai-ui-renderer preview`
 and open the printed local URL. The preview uses synthetic data, with no account or MCP server.
 It exercises the actual renderer: responsive cards and detail layouts, the WordPress default,
-ChatGPT and a second token preset, light/dark mode, modals and pending actions.
+ChatGPT and a second token preset, light/dark mode, modals and pending actions. Scroll to
+**Shared components** to see `KeyValueList` with paired labels and values, plus `TaskProgress`
+in both indeterminate and measured (65%) modes.
 Click an action, then **Finish request** or **Fail request** to settle its promise. Close the
 modal before using the page controls. **Switch theme** inside the modal exercises live theme
 changes while it remains open.
@@ -104,12 +106,12 @@ Keep page width, branding, thumbnail cropping and app-specific visibility rules 
 Layout components do not style buttons, cards or text, so the same layout works with the
 WordPress defaults and with optional themes.
 
-## Status
+## Information
 
-The status catalog (`STATUS_CATALOG_ID`) adds `TaskProgress`, a WordPress UI progress bar,
+The information catalog (`INFORMATION_CATALOG_ID`) adds `TaskProgress`, a WordPress UI progress bar,
 and `KeyValueList`, a compact semantic list of labeled values. Its labels are muted and its
 values are emphasized; any host can use it for addresses, settings, or other facts.
-Register `createInteractiveUiCatalog( STATUS_CATALOG )` beside Basic. Give it a visible
+Register `createInteractiveUiCatalog( INFORMATION_CATALOG )` beside Basic. Give it a visible
 `TaskProgress` label; omit `value` for indeterminate progress and use `100` only after completion.
 Pass `KeyValueList` an `items` array of `{ label, value }` pairs in reading order.
 

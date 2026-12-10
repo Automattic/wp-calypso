@@ -1,9 +1,9 @@
 import type { InteractiveUiCatalogDocument } from './definitions';
 
-export const STATUS_CATALOG_ID = 'urn:automattic:ai-ui-renderer:status:v1';
+export const INFORMATION_CATALOG_ID = 'urn:automattic:ai-ui-renderer:information:v1';
 
-export const STATUS_CATALOG_DOCUMENT: InteractiveUiCatalogDocument = {
-	catalogId: STATUS_CATALOG_ID,
+export const INFORMATION_CATALOG_DOCUMENT: InteractiveUiCatalogDocument = {
+	catalogId: INFORMATION_CATALOG_ID,
 	instructions:
 		'Show TaskProgress only while a task is running or after it finishes. Omit value when progress cannot be measured; use 100 only when the task is complete.',
 	components: {
