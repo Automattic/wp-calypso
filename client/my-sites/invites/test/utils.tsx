@@ -2,11 +2,7 @@ import { vi } from 'vitest';
 import { getRedirectAfterAccept, isSameEmail } from '../utils';
 
 vi.mock( 'calypso/lib/logmein', () => ( {
-	logmeinUrl: ( _host: string, backUrl: string ) => backUrl,
-} ) );
-
-vi.mock( 'calypso/dashboard/utils/link', () => ( {
-	dashboardLink: ( path: string ) => `/dashboard${ path }`,
+	logmeinUrl: ( url: string, backUrl?: string ) => backUrl ?? url,
 } ) );
 
 function createInvite( overrides = {} ) {
@@ -36,7 +32,7 @@ describe( 'getRedirectAfterAccept', () => {
 				},
 			} );
 
-			expect( getRedirectAfterAccept( invite, false ) ).toBe( 'https://example.com/wp-admin/' );
+			expect( getRedirectAfterAccept( invite ) ).toBe( 'https://example.com/wp-admin/' );
 		} );
 
 		it( 'redirects to admin_url for garden site with shop_manager role', () => {
@@ -48,7 +44,7 @@ describe( 'getRedirectAfterAccept', () => {
 				},
 			} );
 
-			expect( getRedirectAfterAccept( invite, false ) ).toBe( 'https://example.com/wp-admin/' );
+			expect( getRedirectAfterAccept( invite ) ).toBe( 'https://example.com/wp-admin/' );
 		} );
 
 		it( 'redirects to site URL for garden site with viewer role', () => {
@@ -60,7 +56,7 @@ describe( 'getRedirectAfterAccept', () => {
 				},
 			} );
 
-			expect( getRedirectAfterAccept( invite, false ) ).toBe( 'https://example.com' );
+			expect( getRedirectAfterAccept( invite ) ).toBe( 'https://example.com' );
 		} );
 
 		it( 'redirects to site URL for garden site with follower role', () => {
@@ -72,33 +68,45 @@ describe( 'getRedirectAfterAccept', () => {
 				},
 			} );
 
-			expect( getRedirectAfterAccept( invite, false ) ).toBe( 'https://example.com' );
+			expect( getRedirectAfterAccept( invite ) ).toBe( 'https://example.com' );
 		} );
 
 		it( 'does not treat is_garden_site=false as a garden site', () => {
 			const invite = createInvite( {
+				role: 'viewer',
 				site: {
 					...createInvite().site,
 					is_garden_site: false,
 				},
 			} );
 
-			const result = getRedirectAfterAccept( invite, false );
-			expect( result ).not.toBe( 'https://example.com/wp-admin/' );
+			const result = getRedirectAfterAccept( invite );
+			expect( result ).not.toBe( 'https://example.com' );
 		} );
 	} );
 
 	describe( 'non-garden, non-vip sites', () => {
-		it( 'redirects to /sites for administrator without garden', () => {
-			const invite = createInvite();
+		it.each( [ 'administrator', 'editor', 'author', 'contributor', 'shop_manager', 'subscriber' ] )(
+			'redirects to the joined site’s wp-admin for the %s role',
+			( role ) => {
+				const invite = createInvite( { role } );
 
-			expect( getRedirectAfterAccept( invite, false ) ).toBe( 'https://wordpress.com/sites' );
+				expect( getRedirectAfterAccept( invite ) ).toBe( 'https://example.com/wp-admin/' );
+			}
+		);
+
+		it( 'falls back to the posts list when the site has no admin_url', () => {
+			const invite = createInvite( {
+				site: { ...createInvite().site, admin_url: '' },
+			} );
+
+			expect( getRedirectAfterAccept( invite ) ).toBe( '/posts/123' );
 		} );
 
 		it( 'redirects to /reader for viewer without garden', () => {
 			const invite = createInvite( { role: 'viewer' } );
 
-			expect( getRedirectAfterAccept( invite, false ) ).toBe( 'https://wordpress.com/reader' );
+			expect( getRedirectAfterAccept( invite ) ).toBe( 'https://wordpress.com/reader' );
 		} );
 	} );
 } );

@@ -117,7 +117,6 @@ test.describe( 'Signup: Blackbox invite accept', { tag: [ tags.AUTHENTICATION ] 
 	test( 'As an invited new user, I can sign up when Blackbox returns allow', async ( {
 		page,
 		clientEmail,
-		componentDashboardSnackbar,
 	}, workerInfo ) => {
 		test.skip(
 			workerInfo.project.name !== 'authentication',
@@ -168,11 +167,11 @@ test.describe( 'Signup: Blackbox invite accept', { tag: [ tags.AUTHENTICATION ] 
 			expect( newUserDetails.body.bearer_token ).toBeTruthy();
 		} );
 
-		await test.step( 'And I land on the site as its new member', async function () {
-			// Signup redirects into Calypso. Closing the context mid-navigation can
-			// leave Chromium's context disposal unanswered, timing out teardown:
+		await test.step( 'And I land in the site’s wp-admin as its new member', async function () {
+			// Signup redirects to the site's wp-admin. Closing the context mid-navigation
+			// can leave Chromium's context disposal unanswered, timing out teardown:
 			// https://github.com/Altinn/altinn-studio/pull/21665
-			await componentDashboardSnackbar.noticeShown( `now an ${ inviteRole } of`, { exact: false } );
+			await page.waitForURL( /\/wp-admin\// );
 		} );
 	} );
 
