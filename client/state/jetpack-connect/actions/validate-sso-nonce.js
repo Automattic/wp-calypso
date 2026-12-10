@@ -24,7 +24,9 @@ export function validateSSONonce( siteId, ssoNonce ) {
 		} );
 
 		return wpcom.req
-			.post( `/jetpack-blogs/${ siteId }/sso-validate`, { sso_nonce: ssoNonce } )
+			.post( `/jetpack-blogs/${ encodeURIComponent( siteId ) }/sso-validate`, {
+				sso_nonce: ssoNonce,
+			} )
 			.then( async ( data ) => {
 				let blogDetails = data.blog_details;
 				const siteUrl = data.blog_details?.URL;
