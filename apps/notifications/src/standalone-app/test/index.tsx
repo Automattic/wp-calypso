@@ -6,10 +6,6 @@ import type { Root } from 'react-dom/client';
 type HostMessage = {
 	action: string;
 	showing?: boolean;
-	supportsFullPageOverlay?: boolean;
-	supportsIframeClipping?: boolean;
-	requestId?: number;
-	open?: boolean;
 };
 type TracksWindow = Window & { _tkq: unknown[][] };
 
@@ -157,17 +153,14 @@ describe( 'Notifications iframe app', () => {
 	} );
 
 	it(
-		'acknowledges full-page mode and dismisses when clicking outside the panes',
+		'dismisses when clicking outside the panes',
 		async () => {
 			const user = userEvent.setup();
 			await openPanel( 'view-settings' );
 			expect( host.messages ).toContainEqual( {
 				action: 'iFrameReady',
-				supportsFullPageOverlay: true,
-				supportsIframeClipping: true,
 			} );
 			expect( document.querySelector( '.wpnc-overlay-backdrop' ) ).not.toBeInTheDocument();
-			act( () => host.send( { action: 'overlayReady' } ) );
 			await openNote( user );
 			expect( host.received ).not.toContain( 'panelWidth' );
 			await user.click( document.body );
@@ -177,65 +170,20 @@ describe( 'Notifications iframe app', () => {
 	);
 
 	it(
-		'waits for unclipping before opening a modal and ignores stale acknowledgements',
-		async () => {
-			const user = userEvent.setup();
-			await openPanel( 'mark-all-as-read' );
-			act( () => host.send( { action: 'clipReady' } ) );
-			await user.click( await screen.findByRole( 'button', { name: 'Mark 21 as read' } ) );
-			const request = host.messages.find(
-				( message ) => message.action === 'clipModal' && message.open
-			);
-			expect( request ).toBeDefined();
-			expect( screen.queryByRole( 'dialog' ) ).not.toBeInTheDocument();
-			act( () => host.send( { action: 'clipModalReady', requestId: request!.requestId! + 1 } ) );
-			expect( screen.queryByRole( 'dialog' ) ).not.toBeInTheDocument();
-			act( () => host.send( { action: 'clipModalReady', requestId: request!.requestId } ) );
-			await user.click(
-				within( await screen.findByRole( 'dialog' ) ).getByRole( 'button', { name: 'Cancel' } )
-			);
-			expect( host.messages ).toContainEqual( {
-				action: 'clipModal',
-				open: false,
-				requestId: request!.requestId,
-			} );
-			expect( host.received ).not.toContain( 'togglePanel' );
-		},
-		TEST_TIMEOUT
-	);
-
-	it(
-		'cancels an outstanding modal request when the host hides the panel',
-		async () => {
-			const user = userEvent.setup();
-			await openPanel( 'mark-all-as-read' );
-			act( () => host.send( { action: 'clipReady' } ) );
-			await user.click( await screen.findByRole( 'button', { name: 'Mark 21 as read' } ) );
-			const request = host.messages.find(
-				( message ) => message.action === 'clipModal' && message.open
-			)!;
-			act( () => host.send( { action: 'togglePanel', showing: false } ) );
-			act( () => host.send( { action: 'clipModalReady', requestId: request.requestId } ) );
-			expect( screen.queryByRole( 'dialog' ) ).not.toBeInTheDocument();
-			expect( host.messages ).toContainEqual( {
-				action: 'clipModal',
-				open: false,
-				requestId: request.requestId,
-			} );
-			act( () => host.send( { action: 'togglePanel', showing: true } ) );
-			expect( screen.queryByRole( 'dialog' ) ).not.toBeInTheDocument();
-		},
-		TEST_TIMEOUT
-	);
-
-	it(
 		'opens confirmation without requesting expansion and keeps the overlay open on cancel',
 		async () => {
 			const user = userEvent.setup();
 			await openPanel( 'view-settings,mark-all-as-read' );
-			act( () => host.send( { action: 'overlayReady' } ) );
 			await user.click( await screen.findByRole( 'button', { name: 'Mark 21 as read' } ) );
-			expect( host.received ).not.toContain( 'confirmation' );
+			await waitFor( () =>
+				expect( host.messages ).toContainEqual( {
+					action: 'panelInsets',
+					top: 0,
+					right: 0,
+					bottom: 0,
+					left: 0,
+				} )
+			);
 			expect( host.received ).not.toContain( 'panelWidth' );
 			await user.click(
 				within( screen.getByRole( 'dialog' ) ).getByRole( 'button', { name: 'Cancel' } )
@@ -253,7 +201,6 @@ describe( 'Notifications iframe app', () => {
 		async () => {
 			const user = userEvent.setup();
 			await openPanel( '' );
-			act( () => host.send( { action: 'overlayReady' } ) );
 			await openNote( user );
 			act( () => host.send( { action: 'togglePanel', showing: false } ) );
 			expect( document.querySelector( '.wpnc-app' ) ).not.toBeInTheDocument();

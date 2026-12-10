@@ -64,58 +64,17 @@ const obj = {
   `num_new` will indicate the number of new notes available (possibly 0). The
   type of the latest note will also be available as a string in `latest_type`.
 
-### Clipped full-page app iframe
+### Iframe clipping
 
-The standalone app advertises `supportsIframeClipping: true` in `iFrameReady`.
-A supporting parent gives the iframe and its wrapper the full visible viewport,
-including the toolbar, then sends `{ action: 'clipReady' }`. All messages retain
-`type: 'notesIframeMessage'` and the existing JSON transport.
-
-The iframe viewport never changes with selection. Its existing media queries
-choose side-by-side details at 960px and Back navigation below that breakpoint.
-The child reports the visible panel, floating menus, tooltips, and slide bounds as
-pixel insets from the iframe viewport:
+While the panel is open, the standalone app sends the visible bounds of its
+panes and floating controls through the existing JSON message transport:
 
 ```js
-{ action: 'panelInsets', top: 0, left: 816, right: 0, bottom: 0 }
+{ type: 'notesIframeMessage', action: 'panelInsets', top: 0, right: 0, bottom: 0, left: 816 }
 ```
 
-The parent validates finite nonnegative insets and applies
-`clip-path: inset(toppx rightpx bottompx leftpx)` to the iframe itself. The four
-values include a small shadow margin. Outside that rectangle, real clicks reach
-the parent. Full-page wrappers must not intercept these clicks. During browsing,
-do not make the parent inert, lock its scrolling, or use a modal parent dialog.
-The child also disables its panel-wide tab trap in this mode.
-
-Bounds are measured when content, layout, or viewport size changes. Measurements
-are batched into animation frames and unchanged messages are omitted. Active
-pane/popover animations are followed until they finish. The initial measurement
-runs without waiting for an animation frame, since a fully clipped iframe can be
-throttled. Keep the iframe full-size while awaiting the first panel insets; a
-fully clipped frame must not be hidden with `display: none` while measuring.
-
-Confirmation uses a separate handshake, without resizing the iframe:
-
-1. Child sends `{ action: 'clipModal', open: true, requestId }`.
-2. Parent removes clipping, makes the underlying page inert, locks its scrolling,
-   then sends `{ action: 'clipModalReady', requestId }`.
-3. Child mounts its existing modal only after the matching acknowledgement. The
-   modal supplies the full-page backdrop; do not add another backdrop.
-4. On close or unmount, child sends `{ action: 'clipModal', open: false, requestId }`.
-   Parent restores the latest panel insets and the previous inert/scroll state.
-
-While a modal is open, store new panel insets without applying them. Ignore stale
-modal acknowledgements and requests for a hidden/obsolete frame. Existing
-`togglePanel` messages handle showing and dismissal. Hiding the iframe or tearing
-it down must also restore parent state. Escape closes the modal first, then the
-panel; outside the clipped panel, clicks act on the parent without forwarding.
-
-Validate message type, source window and origin; send to the known iframe origin.
-Ignore legacy `widescreen` sizing after negotiating clipping. Without `clipReady`,
-the child reports no insets and opens modals normally. The previous
-`supportsFullPageOverlay` / `overlayReady` contract is retained for hosts already
-using it. Older clients and v1/v2 hosts keep their existing behavior.
-
-This mode requires both parent and child changes. Deploy a parent that gates
-clipping on `supportsIframeClipping` before deploying the new child. See the
-companion patch referenced in the pull request.
+All four insets are physical CSS-pixel distances from the iframe edges. A
+supporting parent clips its wrapper so clicks outside reach the underlying page.
+The child sends four zeros while a confirmation is displayed and measures the
+panes again when it closes. Reporting starts on the existing opening
+`togglePanel` message. Older parents ignore the insets.
