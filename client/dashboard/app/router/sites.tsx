@@ -34,6 +34,7 @@ import {
 	siteAdminBarQuery,
 	siteAdminMenuQuery,
 	siteCrontabsQuery,
+	siteEdgeRuleCatalogQuery,
 	siteEdgeRulesQuery,
 	sitePreviewLinksQuery,
 	sitePrimaryDataCenterQuery,
@@ -54,7 +55,6 @@ import { isEnabled } from '@automattic/calypso-config';
 import { isSupportSession } from '@automattic/calypso-support-session';
 import { createLazyRoute, createRoute, lazyRouteComponent, notFound } from '@tanstack/react-router';
 import { __ } from '@wordpress/i18n';
-import { ensureSiteExpiryNoticeData } from '../../components/site-expiry-notice';
 import {
 	canViewApm,
 	hasBackendAccess,
@@ -64,8 +64,10 @@ import { validateDeploymentsSearch } from '../../sites/deployments/utils/deploym
 import { canViewHundredYearPlanSettings } from '../../sites/hundred-year-plan/utils';
 import { isInJetpackCriticalErrorState } from '../../sites/jetpack-critical-error/utils';
 import { VALUES_SEVERITY } from '../../sites/logs/dataviews/constants';
-import { validatePerformanceFrontendSearch } from '../../sites/performance/frontend-search';
+import { validatePerformanceFrontendSearch } from '../../sites/performance/utils';
 import { canTransferSite } from '../../sites/site-actions/utils';
+import { ensureSiteCopyCompletedNoticeData } from '../../sites/site-copy/utils';
+import { ensureSiteExpiryNoticeData } from '../../sites/site-expiry-notice/utils/ensure-site-expiry-notice-data';
 import {
 	isAwaitingAtomicTransfer,
 	mayBeAwaitingAtomicTransfer,
@@ -102,7 +104,7 @@ import type { SiteDomainsSearch } from '../../app-dotcom/routes/sites/site/domai
 import type { SitePlansSearch } from '../../app-dotcom/routes/sites/site/plans';
 import type { DifmOfferSearch } from '../../sites/difm/components/difm-offer-card/thank-you';
 import type { MigrationCompletedSearch } from '../../sites/migration/components/migration-completed-notice';
-import type { StaticSiteImportSearch } from '../../sites/static-site-import';
+import type { StaticSiteImportSearch } from '../../sites/static-site-import/types';
 import type { AppConfig } from '../context';
 import type { DifmWebsiteContentResponse, Site, User } from '@automattic/api-core';
 import type { AnyRoute } from '@tanstack/react-router';
@@ -324,6 +326,8 @@ export const siteOverviewRoute = createRoute( {
 				// Error gets logged at ErrorBoundary.
 			} ),
 
+			ensureSiteCopyCompletedNoticeData( site ),
+
 			// A move's progress and notices start from where the session is, not from scratch.
 			importSessionId &&
 				queryClient
@@ -357,6 +361,11 @@ export const siteEdgeRulesRoute = createRoute( {
 	} ),
 	getParentRoute: () => siteRoute,
 	path: 'edge-rules',
+} );
+
+export const siteEdgeRulesIndexRoute = createRoute( {
+	getParentRoute: () => siteEdgeRulesRoute,
+	path: '/',
 	loader: async ( { params: { siteSlug } } ) => {
 		const site = await queryClient.ensureQueryData( siteBySlugQuery( siteSlug ) );
 		if ( hasHostingFeature( site, HostingFeatures.EDGE_RULES ) ) {
@@ -369,6 +378,64 @@ export const siteEdgeRulesRoute = createRoute( {
 			component: function SiteEdgeRules() {
 				const { siteSlug } = siteRoute.useParams();
 				return <d.default siteSlug={ siteSlug } />;
+			},
+		} )
+	)
+);
+
+export const siteEdgeRulesAddRoute = createRoute( {
+	head: () => ( {
+		meta: [
+			{
+				title: __( 'Add edge rule' ),
+			},
+		],
+	} ),
+	getParentRoute: () => siteEdgeRulesRoute,
+	path: 'add',
+	loader: async ( { params: { siteSlug } } ) => {
+		const site = await queryClient.ensureQueryData( siteBySlugQuery( siteSlug ) );
+		if ( hasHostingFeature( site, HostingFeatures.EDGE_RULES ) ) {
+			queryClient.prefetchQuery( siteEdgeRuleCatalogQuery( site.ID ) );
+		}
+	},
+} ).lazy( () =>
+	import( '../../app-dotcom/routes/sites/site/edge-rules/add' ).then( ( d ) =>
+		createLazyRoute( 'site-edge-rules-add' )( {
+			component: function SiteEdgeRulesAdd() {
+				const { siteSlug } = siteRoute.useParams();
+				return <d.default siteSlug={ siteSlug } />;
+			},
+		} )
+	)
+);
+
+export const siteEdgeRulesEditRoute = createRoute( {
+	head: () => ( {
+		meta: [
+			{
+				title: __( 'Edit edge rule' ),
+			},
+		],
+	} ),
+	getParentRoute: () => siteEdgeRulesRoute,
+	path: '$ruleId/edit',
+	parseParams: ( params ) => ( {
+		ruleId: Number( params.ruleId ),
+	} ),
+	loader: async ( { params: { siteSlug } } ) => {
+		const site = await queryClient.ensureQueryData( siteBySlugQuery( siteSlug ) );
+		if ( hasHostingFeature( site, HostingFeatures.EDGE_RULES ) ) {
+			queryClient.prefetchQuery( siteEdgeRuleCatalogQuery( site.ID ) );
+			queryClient.prefetchQuery( siteEdgeRulesQuery( site.ID ) );
+		}
+	},
+} ).lazy( () =>
+	import( '../../app-dotcom/routes/sites/site/edge-rules/rule/edit' ).then( ( d ) =>
+		createLazyRoute( 'site-edge-rules-edit' )( {
+			component: function SiteEdgeRulesEdit() {
+				const { siteSlug, ruleId } = siteEdgeRulesEditRoute.useParams();
+				return <d.default siteSlug={ siteSlug } ruleId={ ruleId } />;
 			},
 		} )
 	)
@@ -2060,7 +2127,15 @@ export const createSitesRoutes = ( config: AppConfig ) => {
 		siteMigrationOverviewRoute,
 		siteMigrationAssistedIntroRoute,
 		siteMigrationShareAccessRoute,
-		...( isEnabled( 'hosting/edge-rules' ) ? [ siteEdgeRulesRoute ] : [] ),
+		...( isEnabled( 'hosting/edge-rules' )
+			? [
+					siteEdgeRulesRoute.addChildren( [
+						siteEdgeRulesIndexRoute,
+						siteEdgeRulesAddRoute,
+						siteEdgeRulesEditRoute,
+					] ),
+				]
+			: [] ),
 		siteDeploymentsRoute.addChildren( [ siteDeploymentsListRoute ] ),
 		sitePerformanceRoute.addChildren( [
 			sitePerformanceIndexRoute,

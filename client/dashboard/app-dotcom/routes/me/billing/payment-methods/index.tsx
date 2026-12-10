@@ -29,7 +29,7 @@ import { PaymentMethodDetails } from '../../../../../billing/payment-methods/com
 import { PaymentMethodEditDialog } from '../../../../../billing/payment-methods/components/payment-method-edit-dialog';
 import { PaymentMethodImage } from '../../../../../billing/payment-methods/components/payment-method-image';
 import { isCreditCard } from '../../../../../billing/payment-methods/utils/payment-method';
-import { DataViewsCard } from '../../../../../components/dataviews';
+import { DataViewsCard } from '../../../../../components/dataviews-card';
 import { PageHeader } from '../../../../../components/page-header';
 import PageLayout from '../../../../../components/page-layout';
 import { Text } from '../../../../../components/text';

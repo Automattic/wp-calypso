@@ -363,21 +363,30 @@ export function doesResponseCartContainProductMatching(
 
 const timedOut = new Error( 'request timed out' );
 
+const cartKeyLookupAttempts = 3;
+
+// The same limit as the cart manager's fetch. On a slow connection, a cart can
+// take over a second to answer.
+const cartKeyLookupAttemptTimeoutMs = 5000;
+
 export async function findCartKeyFromSiteSlug(
 	slug: string,
 	getCart: GetCart
 ): Promise< CartKey > {
 	// The cart endpoint occasionally never responds when queried right after
 	// site creation, while re-issuing the identical request succeeds
-	// immediately. Try up to three sequential attempts, each capped at 1s.
-	// An abandoned attempt cannot be aborted (the transport exposes no abort
-	// API) and is left to idle out.
+	// immediately. Try up to three attempts, each capped at 5s. An attempt
+	// that runs out of time cannot be aborted (the transport exposes no abort
+	// API), so later attempts keep waiting on it, and a slow answer still
+	// counts.
 	//
 	// A failure rejects rather than resolving to 'no-site', since callers would
 	// otherwise add products to the cart of no site instead of the site's.
-	for ( let attempt = 1; attempt <= 3; attempt++ ) {
+	const requests: Promise< ResponseCart >[] = [];
+	for ( let attempt = 1; attempt <= cartKeyLookupAttempts; attempt++ ) {
+		requests.push( Promise.resolve().then( () => getCart( slug as CartKey ) ) );
 		try {
-			const cart = await withTimeout( getCart( slug as CartKey ), 1000 );
+			const cart = await withTimeout( Promise.race( requests ), cartKeyLookupAttemptTimeoutMs );
 			return cart.cart_key;
 		} catch ( error ) {
 			if ( error !== timedOut ) {

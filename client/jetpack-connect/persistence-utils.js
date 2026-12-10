@@ -37,17 +37,78 @@ export const isCalypsoStartedConnection = ( siteSlug ) => {
 	return cookies.jetpack_connect_session_url === urlToSlug( siteSlug );
 };
 
-export const persistSsoApproved = ( siteId ) => {
-	const options = {
-		maxAge: 300,
-		path: '/',
-	};
-	document.cookie = cookie.serialize( 'jetpack_sso_approved', siteId, options );
+const AUTH_APPROVAL_TTL_SECONDS = 10 * 60;
+
+const isSecureOrigin = () => window.location.protocol === 'https:';
+
+// Browsers refuse a `__Host-` cookie that sets a Domain, so no other *.wordpress.com host
+// can plant an approval for Calypso. The prefix also requires Secure, so plain-http dev
+// servers (http://calypso.localhost) use the unprefixed name.
+const getAuthApprovalCookieName = () =>
+	isSecureOrigin() ? '__Host-jetpack_connect_auth_approved' : 'jetpack_connect_auth_approved';
+
+// Client IDs are digits and WordPress.com usernames have no colon, so the value is unambiguous.
+const getAuthApprovalValue = ( clientId, state, username ) =>
+	`${ clientId }:${ state }:${ username }`;
+
+// Lax rather than Strict: this cookie is only read by Calypso's own JavaScript, and
+// some browsers hide Strict cookies from `document.cookie` on a page reached by a
+// cross-site redirect, which is how the remote site sends the user back.
+const getAuthApprovalCookieOptions = ( maxAge ) => ( {
+	maxAge,
+	path: '/',
+	sameSite: 'lax',
+	secure: isSecureOrigin(),
+} );
+
+/**
+ * Records that the user approved connecting the local user `state` of site `clientId`
+ * to the WordPress.com account `username`, so the authorize page can continue without
+ * asking again when the user returns to it, e.g. after signup or re-issuing an expired secret.
+ *
+ * Only call this from a user action in Calypso, never from URL values: anything a
+ * link can set must not skip the Approve screen.
+ * @param {number} clientId The remote site's WordPress.com blog ID.
+ * @param {string} state    The remote site's local user ID, from the authorize URL.
+ * @param {string} username The WordPress.com username that approved.
+ */
+export const persistAuthApproval = ( clientId, state, username ) => {
+	if ( ! clientId || ! state || ! username ) {
+		return;
+	}
+	document.cookie = cookie.serialize(
+		getAuthApprovalCookieName(),
+		getAuthApprovalValue( clientId, state, username ),
+		getAuthApprovalCookieOptions( AUTH_APPROVAL_TTL_SECONDS )
+	);
 };
 
-export const isSsoApproved = ( siteId ) => {
+/**
+ * Whether the current WordPress.com user already approved connecting this site and local user.
+ * @param {number} clientId The remote site's WordPress.com blog ID.
+ * @param {string} state    The remote site's local user ID, from the authorize URL.
+ * @param {string} username The current WordPress.com username.
+ * @returns {boolean} True if a matching approval was recorded.
+ */
+export const isAuthApprovalPersisted = ( clientId, state, username ) => {
+	if ( ! clientId || ! state || ! username ) {
+		return false;
+	}
 	const cookies = cookie.parse( document.cookie );
-	return siteId === parseInt( cookies.jetpack_sso_approved, 10 );
+	return (
+		cookies[ getAuthApprovalCookieName() ] === getAuthApprovalValue( clientId, state, username )
+	);
+};
+
+/**
+ * Removes the approval recorded by `persistAuthApproval()`, once it has been used.
+ */
+export const clearAuthApproval = () => {
+	document.cookie = cookie.serialize(
+		getAuthApprovalCookieName(),
+		'',
+		getAuthApprovalCookieOptions( 0 )
+	);
 };
 
 export const persistMobileRedirect = ( url ) => {

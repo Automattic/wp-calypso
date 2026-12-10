@@ -36,7 +36,7 @@ import { fetchSitesAndUser } from 'calypso/lib/signup/step-actions/fetch-sites-a
 import getToSAcceptancePayload from 'calypso/lib/tos-acceptance-tracking';
 import wpcom from 'calypso/lib/wp';
 import { cartManagerClient } from 'calypso/my-sites/checkout/cart-manager-client';
-import { logStashLoadErrorEvent } from 'calypso/my-sites/checkout/src/lib/analytics';
+import { convertErrorToString, logStashEvent } from 'calypso/my-sites/checkout/src/lib/analytics';
 import flows from 'calypso/signup/config/flows';
 import steps from 'calypso/signup/config/steps';
 import { getTitanEmailItem, isTitanTier } from 'calypso/signup/steps/emails/titan-email-item';
@@ -681,7 +681,16 @@ async function lookUpCartKey( siteSlug ) {
 	try {
 		return await cartManagerClient.getCartKeyForSiteSlug( siteSlug );
 	} catch ( error ) {
-		logStashLoadErrorEvent( 'cart_key_lookup_error', error, { site_slug: siteSlug } );
+		logStashEvent(
+			'calypso_cart_key_lookup_error',
+			{
+				type: 'cart_key_lookup_error',
+				message: convertErrorToString( error ),
+				site_slug: siteSlug,
+				tags: [ 'cart-key-lookup' ],
+			},
+			'warning'
+		);
 		throw error;
 	}
 }

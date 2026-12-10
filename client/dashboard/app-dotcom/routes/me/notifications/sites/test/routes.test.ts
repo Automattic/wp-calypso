@@ -8,7 +8,7 @@ import {
 	mockSites,
 	mockUserSettings,
 	renderRoute,
-} from '../../../../test-utils/render-route';
+} from '../../../../../../test-utils/render-route';
 import '..';
 
 describe( '/me/notifications/sites', () => {

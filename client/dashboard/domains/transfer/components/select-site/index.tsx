@@ -4,7 +4,7 @@ import { __experimentalHStack as HStack } from '@wordpress/components';
 import { DataViews, filterSortAndPaginate } from '@wordpress/dataviews';
 import { __ } from '@wordpress/i18n';
 import { useMemo, useState, useCallback } from 'react';
-import { DataViewsCard } from '../../../../components/dataviews';
+import { DataViewsCard } from '../../../../components/dataviews-card';
 import SiteIcon from '../../../../components/site-icon';
 import { Text } from '../../../../components/text';
 import { canManageSite } from '../../../../utils/site-permissions';

@@ -24,7 +24,7 @@ import {
 } from '../../../../../utils/email-utils';
 import { wpcomLink } from '../../../../../utils/link';
 
-import './styles.scss';
+import './style.scss';
 
 const SUPPORT_CONTACT_URL = wpcomLink( '/support/contact' );
 

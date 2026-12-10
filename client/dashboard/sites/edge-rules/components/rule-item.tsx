@@ -18,9 +18,11 @@ import { useState } from 'react';
 import { useLocale } from '../../../app/locale';
 import { withSnackbar } from '../../../app/snackbars/with-snackbar';
 import ConfirmModal from '../../../components/confirm-modal';
+import RouterLinkMenuItem from '../../../components/router-link-menu-item';
 import { Text } from '../../../components/text';
 import { formatDate } from '../../../utils/datetime';
 import { describeRule, getRuleTypeLabel } from '../utils/describe-rule';
+import { canEditInWizard } from '../utils/rule-form';
 import RuleStatusBadge from './rule-status-badge';
 import type { EdgeRule } from '@automattic/api-core';
 
@@ -35,7 +37,15 @@ function getScopeLabel( rule: EdgeRule ) {
 	}
 }
 
-export default function RuleItem( { siteId, rule }: { siteId: number; rule: EdgeRule } ) {
+export default function RuleItem( {
+	siteId,
+	siteSlug,
+	rule,
+}: {
+	siteId: number;
+	siteSlug: string;
+	rule: EdgeRule;
+} ) {
 	const locale = useLocale();
 	const [ isConfirmingDelete, setIsConfirmingDelete ] = useState( false );
 	const isDesktop = useViewportMatch( 'medium' );
@@ -113,6 +123,14 @@ export default function RuleItem( { siteId, rule }: { siteId: number; rule: Edge
 					>
 						{ ( { onClose } ) => (
 							<MenuGroup>
+								{ rule.edge_state !== 'invalid' && canEditInWizard( rule ) && (
+									<RouterLinkMenuItem
+										to={ `/sites/${ siteSlug }/edge-rules/${ rule.atomic_edge_rule_id }/edit` }
+										onClick={ onClose }
+									>
+										{ __( 'Edit' ) }
+									</RouterLinkMenuItem>
+								) }
 								{ isEnabled ? (
 									<MenuItem
 										onClick={ () => {

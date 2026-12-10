@@ -35,6 +35,7 @@ function renderDropdown( onQuantityChange: ( change: CheckoutQuantityChange ) =>
 			onLeave={ () => {} }
 			logOut={ () => {} }
 			onQuantityChange={ onQuantityChange }
+			notices={ { showNotice: () => {}, removeNotice: () => {} } }
 		>
 			<CheckoutProvider paymentMethods={ [] } paymentProcessors={ {} }>
 				<AkismetProQuantityDropDown

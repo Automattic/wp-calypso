@@ -22,7 +22,7 @@ import {
 import type { CountryListItem, Receipt, Site } from '@automattic/api-core';
 import type { Fields, Operator, SortDirection, View } from '@wordpress/dataviews';
 
-import '../style.scss';
+import './style.scss';
 
 export const WIDE_FIELDS = [ 'date', 'service', 'type', 'amount' ];
 export const DESKTOP_FIELDS = [ 'date', 'service' ];
@@ -197,7 +197,7 @@ export function getFields(
 			},
 			render: ( { item }: { item: Receipt } ) => {
 				return (
-					<VStack spacing={ 1 }>
+					<VStack spacing={ 1 } className="billing-history-service">
 						<Link
 							to={ receiptRoute.fullPath }
 							params={ { receiptId: item.id } }

@@ -4,6 +4,7 @@ import { getSelectedSiteId } from 'calypso/state/ui/selectors';
 import { AGENCY_CHECKOUT_PATH } from './agency-checkout/lib/agency-checkout-params';
 import { useCalypsoCheckoutLeave } from './calypso-checkout-leave';
 import { useCalypsoCheckoutLogOut } from './calypso-checkout-log-out';
+import { useCalypsoCheckoutNotices } from './calypso-checkout-notices';
 import { useCalypsoCheckoutQuantityChange } from './calypso-checkout-quantity-change';
 import { getCalypsoCheckoutUrl, getCalypsoPendingPageOrigin } from './calypso-checkout-return-urls';
 import { useCalypsoCheckoutSignupFlow } from './calypso-checkout-signup-flow';
@@ -73,6 +74,7 @@ export default function CalypsoCheckoutHostProvider( {
 	const siteId = useSelector( getSelectedSiteId );
 	const user = useSelector( getCurrentUser );
 	const logOut = useCalypsoCheckoutLogOut();
+	const notices = useCalypsoCheckoutNotices();
 	const { pathname } = window.location;
 	const sitelessCheckoutType = getSitelessCheckoutTypeFromPath( pathname );
 	const onQuantityChange = useCalypsoCheckoutQuantityChange( sitelessCheckoutType );
@@ -91,6 +93,7 @@ export default function CalypsoCheckoutHostProvider( {
 		signupFlow,
 		logOut,
 		onQuantityChange,
+		notices,
 	};
 	if ( canLeave ) {
 		return (
