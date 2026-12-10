@@ -68,6 +68,7 @@ import { validatePerformanceFrontendSearch } from '../../sites/performance/utils
 import { canTransferSite } from '../../sites/site-actions/utils';
 import { ensureSiteCopyCompletedNoticeData } from '../../sites/site-copy/utils';
 import { ensureSiteExpiryNoticeData } from '../../sites/site-expiry-notice/utils/ensure-site-expiry-notice-data';
+import { loadSiteOverviewUpsells } from '../../sites/site-overview-upsells/utils/load-assignments';
 import {
 	isAwaitingAtomicTransfer,
 	mayBeAwaitingAtomicTransfer,
@@ -320,6 +321,10 @@ export const siteOverviewRoute = createRoute( {
 
 		await Promise.all( [
 			queryClient.ensureQueryData( rawUserPreferencesQuery() ),
+
+			// The experiments decide what the page shows, so settle them before the first paint.
+			// A preload (hovering a link) would count the user as exposed without a visit.
+			! preload && loadSiteOverviewUpsells( site ),
 
 			// Ensure storage specifically is loaded because the warning notice can cause a layout shift
 			queryClient.ensureQueryData( siteMediaStorageQuery( site.ID ) ).catch( () => {

@@ -48,6 +48,9 @@ import {
 	SiteCopyCompletedNotice,
 	useShouldShowSiteCopyCompletedNotice,
 } from '../../../../sites/site-copy/components/site-copy-completed-notice';
+import PlanOfferCard from '../../../../sites/site-overview-upsells/components/plan-offer-card';
+import UpgradeButton from '../../../../sites/site-overview-upsells/components/upgrade-button';
+import { useSiteOverviewUpsells } from '../../../../sites/site-overview-upsells/hooks/use-site-overview-upsells';
 import StagingSiteSyncDropdown from '../../../../sites/staging-site/components/staging-site-sync-dropdown';
 import { StagingSiteSyncNotice } from '../../../../sites/staging-site/components/staging-site-sync-notice';
 import { useStagingSiteSyncForNotice } from '../../../../sites/staging-site/hooks/use-staging-site-sync-for-notice';
@@ -63,6 +66,7 @@ import VisibilityCard from '../../../../sites/visibility/components/visibility-c
 import { getSiteDisplayName } from '../../../../utils/site-name';
 import { isSelfHostedJetpackConnected } from '../../../../utils/site-types';
 import type { MigrationCompletedSearch } from '../../../../sites/migration/components/migration-completed-notice';
+import type { SiteOverviewUpsellsVariation } from '../../../../sites/site-overview-upsells/utils/experiments';
 import type { StaticSiteImportSearch } from '../../../../sites/static-site-import/types';
 import type { Site } from '@automattic/api-core';
 import './style.scss';
@@ -105,10 +109,22 @@ function getGridLayout( {
 	};
 }
 
-function SiteOverviewPrimaryCards( { site, gap }: { site: Site; gap: GapSize } ) {
+function SiteOverviewPrimaryCards( {
+	site,
+	gap,
+	planOfferVariation,
+}: {
+	site: Site;
+	gap: GapSize;
+	planOfferVariation: SiteOverviewUpsellsVariation< 'planOffer' >;
+} ) {
 	return (
 		<>
-			<PlanCard site={ site } />
+			{ planOfferVariation === 'plan_offer' ? (
+				<PlanOfferCard site={ site } variation={ planOfferVariation } />
+			) : (
+				<PlanCard site={ site } />
+			) }
 			<Grid columns={ 1 } rows={ 2 } gap={ gap }>
 				<VisibilityCard site={ site } />
 				<BackupCard site={ site } />
@@ -214,9 +230,12 @@ function SiteOverview( {
 		<MigrationCompletedNotice key={ site.ID } site={ site } />
 	);
 	const isSiteCopyCompletedNoticeVisible = useShouldShowSiteCopyCompletedNotice( site );
+	const { planOffer, upgradeButton } = useSiteOverviewUpsells( site );
+	const isUpgradeButtonVariation = upgradeButton.variation === 'upgrade_button';
 
 	const renderActions = () => {
-		if ( ! site.options?.admin_url ) {
+		// Wait for the assignment, so WP Admin doesn't flash as the main button before Upgrade.
+		if ( ! site.options?.admin_url || upgradeButton.isLoading ) {
 			return null;
 		}
 
@@ -226,7 +245,7 @@ function SiteOverview( {
 				<Button
 					ref={ wpAdminButtonRef }
 					__next40pxDefaultSize
-					variant="primary"
+					variant={ isUpgradeButtonVariation ? 'secondary' : 'primary' }
 					href={ site.options.admin_url }
 					icon={ wordpress }
 					onClick={ () =>
@@ -237,6 +256,9 @@ function SiteOverview( {
 				>
 					{ __( 'WP Admin' ) }
 				</Button>
+				{ isUpgradeButtonVariation && (
+					<UpgradeButton site={ site } variation={ upgradeButton.variation } />
+				) }
 				<PageHeader.ActionMenu>
 					<SiteActionMenu site={ site } />
 				</PageHeader.ActionMenu>
@@ -291,10 +313,15 @@ function SiteOverview( {
 					isPreview={ Boolean( site.plan?.is_free ) }
 				/>
 			) }
-			{ ! showImportProgress && ! showImportFailed && (
+			{ /* The route loader settles the assignment first, so this waits only when it was skipped. */ }
+			{ ! showImportProgress && ! showImportFailed && ! planOffer.isLoading && (
 				<VStack alignment="stretch" spacing={ isSmallViewport ? 5 : 10 }>
 					<Grid { ...gridLayout } gap={ gap }>
-						<SiteOverviewPrimaryCards site={ site } gap={ gap } />
+						<SiteOverviewPrimaryCards
+							site={ site }
+							gap={ gap }
+							planOfferVariation={ planOffer.variation }
+						/>
 					</Grid>
 					<SiteOverviewSecondaryCards
 						site={ site }

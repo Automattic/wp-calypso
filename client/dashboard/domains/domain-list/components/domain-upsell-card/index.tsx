@@ -25,7 +25,7 @@ const requiresPlanUpgrade = ( site: Site ) => {
 	return site.plan?.is_free || site.plan?.billing_period === 'Monthly';
 };
 
-const useDomainSuggestion = ( site: Site ) => {
+export const useDomainSuggestion = ( site: Site ) => {
 	const search = site.slug.split( '.' )[ 0 ];
 	const { data: allDomainSuggestions, isLoading } = useQuery(
 		domainSuggestionsQuery( search, {
