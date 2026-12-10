@@ -97,4 +97,6 @@ export interface UserPreferences {
 	[ key: `site-copy-completed-notice-dismissed-${ number }` ]: boolean | undefined;
 	/** The places outside the agency dashboard the agency asked not to be warned about again. */
 	'a4a-crossover-dismissed'?: string[];
+	/** Agency announcements the user closed, so they don't open by default again. */
+	'a4a-collapsed-announcements'?: string[];
 }

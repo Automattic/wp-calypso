@@ -4,6 +4,7 @@ import { Fragment, useState } from 'react';
 import { useAnalytics } from '../../app/analytics';
 import { Card, CardDivider } from '../../components/card';
 import { NewsRow } from '../overview/news';
+import { useCollapsedAnnouncements } from '../overview/news/use-collapsed-announcements';
 import type { AnnouncementPlacement } from '../overview/news/announcement-parts';
 import type { AgencyAnnouncement, AgencyAnnouncementLogo } from '@automattic/api-core';
 
@@ -35,16 +36,22 @@ export default function MarketplacePromos( {
 	const announcements = data.filter( ( item ) => logos.includes( item.logo ) );
 	const { recordTracksEvent } = useAnalytics();
 	const [ openId, setOpenId ] = useState< string | null | undefined >( undefined );
+	const { collapsedIds, isLoading, collapse } = useCollapsedAnnouncements(
+		data.map( ( { id } ) => id )
+	);
 
 	if ( ! announcements.length ) {
 		return null;
 	}
 
-	// As on the Overview, the first item opens until someone picks another or closes it.
+	// As on the Overview, the first item opens until someone picks another or closes it,
+	// and stays closed on later visits once closed.
+	const firstId = announcements[ 0 ].id;
+	const defaultOpenId = isLoading || collapsedIds.includes( firstId ) ? null : firstId;
 	const openItemId =
 		openId === undefined ||
 		( openId !== null && ! announcements.some( ( { id } ) => id === openId ) )
-			? announcements[ 0 ].id
+			? defaultOpenId
 			: openId;
 
 	return (
@@ -60,6 +67,7 @@ export default function MarketplacePromos( {
 						onToggle={ () => {
 							if ( openItemId === announcement.id ) {
 								setOpenId( null );
+								collapse( announcement.id );
 								return;
 							}
 							recordTracksEvent( 'calypso_a4a_overview_news_item_open', {
