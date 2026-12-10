@@ -1,0 +1,221 @@
+/**
+ * @vitest-environment jsdom
+ */
+import { DomainSubtype, DomainTransferStatus, type Domain } from '@automattic/api-core';
+import { queryClient, rawUserPreferencesQuery, sslDetailsQuery } from '@automattic/api-queries';
+import { screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import nock from 'nock';
+import SslAutoProvisionNotice from '..';
+import { render } from '../../../../../test-utils';
+
+const domainName = 'example.com';
+const AUTO_PROVISIONED_AT = 1765360000;
+const PREFERENCE = `hosting-dashboard-ssl-auto-provision-notice-dismissed-${ domainName }`;
+const RETRY_TEXT = 'We’re retrying to provision your SSL certificate right now.';
+const SUCCESS_TITLE = 'SSL certificate issued';
+
+const getMockedDomainData = ( customProps: Partial< Domain > = {} ): Domain =>
+	( {
+		domain: domainName,
+		ssl_status: 'pending',
+		points_to_wpcom: true,
+		transfer_status: null,
+		pending_registration: false,
+		pending_registration_at_registry: false,
+		subtype: { id: DomainSubtype.DOMAIN_REGISTRATION, label: 'Domain Registration' },
+		...customProps,
+	} ) as Domain;
+
+const interceptAutoProvision = () =>
+	nock( 'https://public-api.wordpress.com' ).post(
+		`/wpcom/v2/domains/ssl/${ domainName }/auto-provision`
+	);
+
+const interceptSslDetails = ( details: object = {} ) =>
+	nock( 'https://public-api.wordpress.com' )
+		.get( `/wpcom/v2/domains/ssl/${ domainName }/` )
+		.reply( 200, {
+			data: {
+				certificate_provisioned: true,
+				is_newly_registered: false,
+				is_expired: false,
+				...details,
+			},
+		} );
+
+const interceptPreferences = ( preferences: object = {} ) =>
+	nock( 'https://public-api.wordpress.com' )
+		.get( '/rest/v1.1/me/preferences' )
+		.query( true )
+		.reply( 200, { calypso_preferences: preferences } );
+
+// The mutations write to the shared api-queries query client, so the tests render against it.
+const renderNotice = ( domain: Domain ) =>
+	render( <SslAutoProvisionNotice domain={ domain } />, { queryClient } );
+
+describe( '<SslAutoProvisionNotice>', () => {
+	beforeEach( () => {
+		queryClient.clear();
+	} );
+
+	test.each( [ 'pending', 'failed' ] as const )(
+		'requests one automatic retry for a %s certificate',
+		async ( sslStatus ) => {
+			// The interceptor replies once, so a second request would fail the test as unmocked.
+			const scope = interceptAutoProvision().reply( 200, { status: 'throttled' } );
+
+			const { recordTracksEvent } = renderNotice(
+				getMockedDomainData( { ssl_status: sslStatus } )
+			);
+
+			await waitFor( () => {
+				expect( scope.isDone() ).toBe( true );
+			} );
+			await waitFor( () => {
+				expect( screen.queryByText( RETRY_TEXT ) ).not.toBeInTheDocument();
+			} );
+			expect( recordTracksEvent ).toHaveBeenCalledTimes( 1 );
+			expect( recordTracksEvent ).toHaveBeenCalledWith(
+				'calypso_dashboard_domain_ssl_auto_provision_trigger',
+				{ domain_name: domainName, ssl_status: sslStatus }
+			);
+		}
+	);
+
+	test( 'sends no retry for an active certificate', async () => {
+		const scope = interceptAutoProvision().reply( 200, { status: 'not_needed' } );
+		interceptSslDetails();
+
+		const { recordTracksEvent } = renderNotice( getMockedDomainData( { ssl_status: 'active' } ) );
+
+		await waitFor( () => {
+			expect( queryClient.getQueryState( sslDetailsQuery( domainName ).queryKey )?.status ).toBe(
+				'success'
+			);
+		} );
+		expect( scope.isDone() ).toBe( false );
+		expect( recordTracksEvent ).not.toHaveBeenCalled();
+		expect( screen.queryByText( SUCCESS_TITLE ) ).not.toBeInTheDocument();
+	} );
+
+	test.each< [ string, Partial< Domain > ] >( [
+		[ 'a pending registration', { pending_registration: true } ],
+		[ 'a transfer', { subtype: { id: DomainSubtype.DOMAIN_TRANSFER, label: 'Domain Transfer' } } ],
+		[
+			'a completed transfer not pointing here',
+			{ transfer_status: DomainTransferStatus.COMPLETED, points_to_wpcom: false },
+		],
+	] )( 'sends no retry for %s', ( _, props ) => {
+		const scope = interceptAutoProvision().reply( 200, { status: 'not_ready' } );
+
+		const { recordTracksEvent } = renderNotice( getMockedDomainData( props ) );
+
+		expect( recordTracksEvent ).not.toHaveBeenCalled();
+		expect( scope.isDone() ).toBe( false );
+		expect( screen.queryByText( RETRY_TEXT ) ).not.toBeInTheDocument();
+	} );
+
+	test( 'shows the retry notice while the request runs, then the success notice', async () => {
+		const { promise: released, resolve: release } = Promise.withResolvers< void >();
+		const scope = interceptAutoProvision().reply( async () => {
+			await released;
+			return [
+				200,
+				{
+					status: 'certificate_provisioned',
+					data: {
+						certificate_provisioned: true,
+						certificate_expiration_date: '2027-03-10T00:00:00+00:00',
+						auto_provisioned_at: AUTO_PROVISIONED_AT,
+					},
+				},
+			];
+		} );
+		interceptPreferences();
+
+		const { recordTracksEvent } = renderNotice( getMockedDomainData() );
+
+		expect( await screen.findByText( RETRY_TEXT ) ).toBeVisible();
+		release();
+
+		expect( await screen.findByText( SUCCESS_TITLE ) ).toBeVisible();
+		expect( scope.isDone() ).toBe( true );
+		expect( screen.queryByText( RETRY_TEXT ) ).not.toBeInTheDocument();
+		expect( recordTracksEvent ).toHaveBeenCalledWith(
+			'calypso_dashboard_domain_ssl_auto_provision_success',
+			{ domain_name: domainName }
+		);
+	} );
+
+	test( 'shows nothing when the live checks are not ready', async () => {
+		const scope = interceptAutoProvision().reply( 200, {
+			status: 'not_ready',
+			data: { certificate_provisioned: false, failure_reasons: [] },
+		} );
+
+		const { recordTracksEvent } = renderNotice( getMockedDomainData( { ssl_status: 'failed' } ) );
+
+		await waitFor( () => {
+			expect( scope.isDone() ).toBe( true );
+		} );
+		await waitFor( () => {
+			expect( screen.queryByText( RETRY_TEXT ) ).not.toBeInTheDocument();
+		} );
+		expect( screen.queryByText( SUCCESS_TITLE ) ).not.toBeInTheDocument();
+		expect( recordTracksEvent ).not.toHaveBeenCalledWith(
+			'calypso_dashboard_domain_ssl_auto_provision_success',
+			expect.anything()
+		);
+	} );
+
+	test( 'shows the success notice for a certificate an automatic retry issued', async () => {
+		interceptSslDetails( { auto_provisioned_at: AUTO_PROVISIONED_AT } );
+		interceptPreferences();
+
+		renderNotice( getMockedDomainData( { ssl_status: 'active' } ) );
+
+		expect( await screen.findByText( SUCCESS_TITLE ) ).toBeVisible();
+	} );
+
+	test( 'hides the success notice when the user dismissed it for that certificate', async () => {
+		interceptSslDetails( { auto_provisioned_at: AUTO_PROVISIONED_AT } );
+		interceptPreferences( { [ PREFERENCE ]: AUTO_PROVISIONED_AT } );
+
+		renderNotice( getMockedDomainData( { ssl_status: 'active' } ) );
+
+		await waitFor( () => {
+			expect( queryClient.getQueryState( rawUserPreferencesQuery().queryKey )?.status ).toBe(
+				'success'
+			);
+		} );
+		expect( screen.queryByText( SUCCESS_TITLE ) ).not.toBeInTheDocument();
+	} );
+
+	test( 'saves the dismissal for that certificate', async () => {
+		const user = userEvent.setup();
+		interceptSslDetails( { auto_provisioned_at: AUTO_PROVISIONED_AT } );
+		interceptPreferences();
+		let body: unknown;
+		const saveScope = nock( 'https://public-api.wordpress.com' )
+			.post( '/rest/v1.1/me/preferences' )
+			.reply( 200, async ( request: Request ) => {
+				body = await request.json();
+				return { calypso_preferences: {} };
+			} );
+
+		const { recordTracksEvent } = renderNotice( getMockedDomainData( { ssl_status: 'active' } ) );
+
+		await user.click( await screen.findByRole( 'button', { name: 'Dismiss' } ) );
+
+		expect( screen.queryByText( SUCCESS_TITLE ) ).not.toBeInTheDocument();
+		await waitFor( () => {
+			expect( saveScope.isDone() ).toBe( true );
+		} );
+		expect( body ).toEqual( { calypso_preferences: { [ PREFERENCE ]: AUTO_PROVISIONED_AT } } );
+		expect( recordTracksEvent ).toHaveBeenCalledWith(
+			'calypso_dashboard_domain_ssl_auto_provision_notice_dismiss',
+			{ domain_name: domainName }
+		);
+	} );
+} );

@@ -1,4 +1,9 @@
-import { fetchSslDetails, isWpError, provisionSslCertificate } from '@automattic/api-core';
+import {
+	autoProvisionSslCertificate,
+	fetchSslDetails,
+	isWpError,
+	provisionSslCertificate,
+} from '@automattic/api-core';
 import { mutationOptions, queryOptions } from '@tanstack/react-query';
 import { domainQuery } from './domain';
 import { queryClient } from './query-client';
@@ -34,6 +39,16 @@ export const provisionSslCertificateMutation = ( domainName: string ) =>
 		meta: { statId: 'domain-ssl-provision' },
 		mutationFn: () => provisionSslCertificate( domainName ),
 		onSettled: () => {
+			queryClient.invalidateQueries( sslDetailsQuery( domainName ) );
+			queryClient.invalidateQueries( { ...domainQuery( domainName ), exact: true } );
+		},
+	} );
+
+export const autoProvisionSslCertificateMutation = ( domainName: string ) =>
+	mutationOptions( {
+		meta: { statId: 'domain-ssl-auto-provision' },
+		mutationFn: () => autoProvisionSslCertificate( domainName ),
+		onSuccess: () => {
 			queryClient.invalidateQueries( sslDetailsQuery( domainName ) );
 			queryClient.invalidateQueries( { ...domainQuery( domainName ), exact: true } );
 		},

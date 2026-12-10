@@ -1,0 +1,117 @@
+import { DomainSubtype, DomainTransferStatus, type Domain } from '@automattic/api-core';
+import {
+	autoProvisionSslCertificateMutation,
+	sslDetailsQuery,
+	userPreferenceMutation,
+	userPreferenceQuery,
+} from '@automattic/api-queries';
+import { useMutation, useQuery } from '@tanstack/react-query';
+import { __ } from '@wordpress/i18n';
+import { useEffect, useRef, useState } from 'react';
+import { useAnalytics } from '../../../../app/analytics';
+import Notice from '../../../../components/notice';
+import { isCompletedTransferNotPointingToWpcom } from '../../../transfer/components/point-to-wpcom-notice';
+
+// Matches the domains DomainOverviewSslStatus gives a certificate badge to. The others have no
+// certificate for us to issue.
+function isEligible( domain: Domain ) {
+	return (
+		!! domain.ssl_status &&
+		domain.transfer_status !== DomainTransferStatus.PENDING_ASYNC &&
+		( domain.subtype.id === DomainSubtype.DOMAIN_CONNECTION ||
+			domain.subtype.id === DomainSubtype.DOMAIN_REGISTRATION ) &&
+		! isCompletedTransferNotPointingToWpcom( domain ) &&
+		! domain.pending_registration &&
+		! domain.pending_registration_at_registry
+	);
+}
+
+export default function SslAutoProvisionNotice( { domain }: { domain: Domain } ) {
+	const { domain: domainName, ssl_status: sslStatus } = domain;
+	const isDomainEligible = isEligible( domain );
+	const needsCertificate =
+		isDomainEligible && ( sslStatus === 'pending' || sslStatus === 'failed' );
+	const preferenceName =
+		`hosting-dashboard-ssl-auto-provision-notice-dismissed-${ domainName }` as const;
+
+	const { recordTracksEvent } = useAnalytics();
+	const autoProvision = useMutation( autoProvisionSslCertificateMutation( domainName ) );
+	const { mutate: autoProvisionMutate } = autoProvision;
+	const hasTriggered = useRef( false );
+	const [ isDismissed, setIsDismissed ] = useState( false );
+
+	// Once the certificate is issued the domain reports `active`, and only the SSL details say
+	// whether an automatic retry issued it.
+	const { data: sslDetails } = useQuery( {
+		...sslDetailsQuery( domainName ),
+		enabled: isDomainEligible && sslStatus === 'active',
+	} );
+
+	const isProvisioned = autoProvision.data?.status === 'certificate_provisioned';
+	const autoProvisionedAt = isProvisioned
+		? autoProvision.data?.data?.auto_provisioned_at
+		: sslDetails?.auto_provisioned_at;
+	const hasSuccess = isProvisioned || !! autoProvisionedAt;
+
+	const { data: dismissedAt, isPending: isDismissedAtPending } = useQuery( {
+		...userPreferenceQuery( preferenceName ),
+		enabled: hasSuccess,
+	} );
+	const { mutate: updateDismissedAt } = useMutation( userPreferenceMutation( preferenceName ) );
+
+	useEffect( () => {
+		if ( ! needsCertificate || hasTriggered.current ) {
+			return;
+		}
+		hasTriggered.current = true;
+
+		recordTracksEvent( 'calypso_dashboard_domain_ssl_auto_provision_trigger', {
+			domain_name: domainName,
+			ssl_status: sslStatus,
+		} );
+		autoProvisionMutate( undefined, {
+			onSuccess: ( result ) => {
+				if ( result.status === 'certificate_provisioned' ) {
+					recordTracksEvent( 'calypso_dashboard_domain_ssl_auto_provision_success', {
+						domain_name: domainName,
+					} );
+				}
+			},
+		} );
+	}, [ needsCertificate, domainName, sslStatus, autoProvisionMutate, recordTracksEvent ] );
+
+	if ( autoProvision.isPending ) {
+		return (
+			<Notice variant="info">
+				{ __( 'We’re retrying to provision your SSL certificate right now.' ) }
+			</Notice>
+		);
+	}
+
+	if (
+		! hasSuccess ||
+		isDismissed ||
+		isDismissedAtPending ||
+		( autoProvisionedAt !== undefined && dismissedAt === autoProvisionedAt )
+	) {
+		return null;
+	}
+
+	return (
+		<Notice
+			variant="success"
+			title={ __( 'SSL certificate issued' ) }
+			onClose={ () => {
+				recordTracksEvent( 'calypso_dashboard_domain_ssl_auto_provision_notice_dismiss', {
+					domain_name: domainName,
+				} );
+				setIsDismissed( true );
+				updateDismissedAt( autoProvisionedAt );
+			} }
+		>
+			{ __(
+				'Your domain now has an SSL certificate, so your site loads over a secure connection.'
+			) }
+		</Notice>
+	);
+}
