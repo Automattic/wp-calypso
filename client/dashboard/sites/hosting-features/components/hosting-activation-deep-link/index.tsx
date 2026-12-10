@@ -108,9 +108,9 @@ export default function HostingActivationDeepLink( { site }: { site: Site } ) {
 						{ [
 							__( 'Install plugins and themes' ),
 							__( 'Secure access via SFTP/SSH' ),
-							__( 'Deploy from GitHub' ),
 							__( 'Access detailed logs' ),
-							__( 'Advanced server settings' ),
+							__( 'Deploy from GitHub' ),
+							__( 'Advanced settings' ),
 						].map( ( feature ) => (
 							<HStack as="li" key={ feature } justify="flex-start" spacing={ 3 }>
 								<Icon icon={ check } size={ 24 } style={ { flexShrink: 0 } } />
