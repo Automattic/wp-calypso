@@ -10,7 +10,7 @@ import {
 	mockUserSettings,
 	renderRoute,
 	testPurchase,
-} from '../../../../../../../test-utils/render-route';
+} from '../../../../../../../../../test-utils/render-route';
 import '..';
 
 describe( '/me/billing/purchases/$purchaseId/site-actions/$action', () => {

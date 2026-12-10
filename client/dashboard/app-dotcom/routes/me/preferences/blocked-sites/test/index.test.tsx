@@ -88,7 +88,7 @@ describe( '<BlockedSites>', () => {
 		// message built from the latest render would have no name to show.
 		mockBlockedSites( [] );
 		await queryClient.invalidateQueries( { queryKey: [ 'me', 'blocked-sites' ] } );
-		expect( await screen.findByText( "You haven't blocked any sites yet." ) ).toBeVisible();
+		expect( await screen.findByText( 'No blocked sites' ) ).toBeVisible();
 		respond();
 
 		await waitFor( () => expect( getSnackbar( 'Cat Blog was unblocked.' ) ).toBeVisible() );

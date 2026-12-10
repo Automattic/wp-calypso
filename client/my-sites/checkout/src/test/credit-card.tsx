@@ -17,6 +17,8 @@ import { useState } from 'react';
 import { Provider as ReduxProvider } from 'react-redux';
 import { vi } from 'vitest';
 import GlobalNotices from 'calypso/components/global-notices';
+import { useCalypsoCheckoutNotices } from 'calypso/my-sites/checkout/calypso-checkout-notices';
+import { CheckoutHostProvider } from 'calypso/my-sites/checkout/src/hooks/use-checkout-host';
 import {
 	createCreditCardPaymentMethodStore,
 	createCreditCardMethod,
@@ -65,8 +67,23 @@ function TestWrapper( { paymentProcessors = undefined, additionalMethodArgs = un
 function TestWrapperInner( { paymentProcessors = undefined, additionalMethodArgs = undefined } ) {
 	const creditCardStore = useCreateCreditCardStore();
 	const paymentMethod = useCreateCreditCardMethod( creditCardStore, additionalMethodArgs );
+	const notices = useCalypsoCheckoutNotices();
 	return (
-		<>
+		<CheckoutHostProvider
+			cartKey="no-site"
+			siteId={ null }
+			user={ null }
+			sitelessCheckoutType={ undefined }
+			isGiftPurchase={ false }
+			isAgencyPurchase={ false }
+			getCheckoutUrl={ () => window.location.href }
+			pendingPageOrigin={ null }
+			signupFlow={ null }
+			onLeave={ () => {} }
+			logOut={ () => {} }
+			onQuantityChange={ () => {} }
+			notices={ notices }
+		>
 			<GlobalNotices />
 			<StripeHookProvider fetchStripeConfiguration={ fetchStripeConfiguration }>
 				<CheckoutProvider
@@ -81,7 +98,7 @@ function TestWrapperInner( { paymentProcessors = undefined, additionalMethodArgs
 					</CheckoutStepGroup>
 				</CheckoutProvider>
 			</StripeHookProvider>
-		</>
+		</CheckoutHostProvider>
 	);
 }
 

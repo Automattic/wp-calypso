@@ -10,7 +10,7 @@ import {
 	mockSite,
 	renderRoute,
 	testSite,
-} from '../../../../../../test-utils/render-route';
+} from '../../../../../../../../test-utils/render-route';
 import '..';
 
 describe( '/emails/add-mailbox/$domain/$provider/$interval', () => {

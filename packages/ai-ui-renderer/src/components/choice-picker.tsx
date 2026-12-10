@@ -25,7 +25,7 @@ export const ChoicePicker = createComponentImplementation(
 			options: z.array( z.object( { label: StringValueSchema, value: z.string() } ) ),
 			value: z.union( [ z.array( z.string() ), DataBindingSchema ] ),
 			displayStyle: z.enum( [ 'checkbox', 'chips' ] ).optional(),
-			checks: ChecksSchema,
+			'@checks': ChecksSchema,
 		} ),
 	},
 	( { props, context } ) => {

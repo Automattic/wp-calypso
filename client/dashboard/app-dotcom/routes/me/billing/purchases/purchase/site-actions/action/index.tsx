@@ -24,7 +24,7 @@ import {
 	getEligiblePurchases,
 	SITE_ACTION_TITLES,
 	type SiteAction,
-} from '../../../../../../../../billing/site-level-actions/constants';
+} from '../../../../../../../../billing/site-actions/constants';
 import { Card, CardBody, CardFooter, CardHeader } from '../../../../../../../../components/card';
 import { PageHeader } from '../../../../../../../../components/page-header';
 import PageLayout from '../../../../../../../../components/page-layout';

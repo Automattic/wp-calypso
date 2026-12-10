@@ -1,4 +1,4 @@
-import { createContext, useContext, useMemo, type PropsWithChildren } from 'react';
+import { createContext, useContext, useMemo, type PropsWithChildren, type ReactNode } from 'react';
 import type { User } from '@automattic/api-core';
 import type { CartKey } from '@automattic/shopping-cart';
 import type { SitelessCheckoutType } from '@automattic/wpcom-checkout';
@@ -68,6 +68,38 @@ export interface CheckoutQuantityChange {
 	quantity: number | null;
 }
 
+/**
+ * A message checkout wants to show the buyer, like a payment error or a cart
+ * error.
+ */
+export interface CheckoutNotice {
+	/**
+	 * Identifies the notice, so that a new notice with the same ID replaces it
+	 * rather than stacking, and so that `removeNotice()` can take it away.
+	 */
+	id?: string;
+	status: 'error' | 'success' | 'info';
+	content: ReactNode;
+	/** How long to show the notice, in milliseconds, or until the buyer dismisses it if not set. */
+	duration?: number;
+	/** Whether to keep showing the notice after the page changes, like a cart error. */
+	isPersistent?: boolean;
+	/**
+	 * Whether a screen reader should announce the notice right away, rather
+	 * than when the buyer is idle, like when a click on the pay button did
+	 * nothing because a field is invalid.
+	 */
+	isUrgent?: boolean;
+}
+
+/**
+ * How checkout shows the buyer notices (see `CheckoutNotice`).
+ */
+export interface CheckoutNotices {
+	showNotice: ( notice: CheckoutNotice ) => void;
+	removeNotice: ( id: string ) => void;
+}
+
 interface CheckoutHost extends CheckoutReturnUrls {
 	cartKey: CartKey;
 	siteId: number | null;
@@ -80,6 +112,7 @@ interface CheckoutHost extends CheckoutReturnUrls {
 	onLeave: ( request: CheckoutLeaveRequest ) => void;
 	logOut: ( redirectTo: string ) => void;
 	onQuantityChange: ( change: CheckoutQuantityChange ) => void;
+	notices: CheckoutNotices;
 }
 
 const CheckoutHostContext = createContext< CheckoutHost | null >( null );
@@ -92,8 +125,9 @@ const CheckoutHostContext = createContext< CheckoutHost | null >( null );
  * URLs to send the buyer back to (see `CheckoutReturnUrls`), whether the buyer
  * can go back to pick another plan (see `useCanChangePlan()`), what happens
  * when the buyer leaves (see `useCheckoutLeave()`), how to log them out (see
- * `useCheckoutLogOut()`) and what to do when a quantity changes (see
- * `useCheckoutQuantityChange()`).
+ * `useCheckoutLogOut()`), what to do when a quantity changes (see
+ * `useCheckoutQuantityChange()`) and how to show notices (see
+ * `useCheckoutNotices()`).
  *
  * The host decides these; checkout does not work them out itself. Before,
  * checkout read them from Calypso's Redux store (the selected site and the
@@ -122,6 +156,7 @@ export function CheckoutHostProvider( {
 	onLeave,
 	logOut,
 	onQuantityChange,
+	notices,
 	children,
 }: PropsWithChildren<
 	CheckoutReturnUrls & {
@@ -136,6 +171,7 @@ export function CheckoutHostProvider( {
 		onLeave: ( request: CheckoutLeaveRequest ) => void;
 		logOut: ( redirectTo: string ) => void;
 		onQuantityChange: ( change: CheckoutQuantityChange ) => void;
+		notices: CheckoutNotices;
 	}
 > ) {
 	const value = useMemo(
@@ -153,6 +189,7 @@ export function CheckoutHostProvider( {
 			onLeave,
 			logOut,
 			onQuantityChange,
+			notices,
 		} ),
 		[
 			cartKey,
@@ -168,6 +205,7 @@ export function CheckoutHostProvider( {
 			onLeave,
 			logOut,
 			onQuantityChange,
+			notices,
 		]
 	);
 	return <CheckoutHostContext.Provider value={ value }>{ children }</CheckoutHostContext.Provider>;
@@ -333,4 +371,17 @@ export function useCheckoutLogOut(): ( redirectTo: string ) => void {
  */
 export function useCheckoutQuantityChange(): ( change: CheckoutQuantityChange ) => void {
 	return useCheckoutHost().onQuantityChange;
+}
+
+/**
+ * Returns the host's functions to show the buyer a notice and to remove one
+ * (see `CheckoutNotices`).
+ *
+ * The host decides where notices appear: Calypso shows them with its other
+ * notices at the top of the page, and a modal would show them inside the
+ * modal. Call these instead of dispatching Calypso's Redux notices in any code
+ * that checkout renders.
+ */
+export function useCheckoutNotices(): CheckoutNotices {
+	return useCheckoutHost().notices;
 }

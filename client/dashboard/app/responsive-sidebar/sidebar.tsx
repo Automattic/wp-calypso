@@ -4,7 +4,11 @@ import MeSidebar from '../../account/components/account-sidebar';
 import ReferralSidebar from '../../agency/earn/referrals/referral-sidebar';
 import AgencySiteSidebar from '../../agency/sites/site-sidebar';
 import RouterLinkButton from '../../components/router-link-button';
-import { SidebarExpandableMenuItem, SidebarMenu, SidebarMenuItem } from '../../components/sidebar';
+import {
+	SidebarExpandableMenuItem,
+	SidebarMenu,
+	SidebarMenuItem,
+} from '../../components/sidebar-menu';
 import SidebarNavigator from '../../components/sidebar-navigator';
 import DomainSidebar from '../../domains/components/domain-sidebar';
 import SiteSidebar from '../../sites/components/site-sidebar';

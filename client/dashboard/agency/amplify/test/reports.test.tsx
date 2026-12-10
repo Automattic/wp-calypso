@@ -5,7 +5,7 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import nock from 'nock';
-import { vi } from 'vitest';
+import { onTestFinished, vi } from 'vitest';
 import Snackbars from '../../../app/snackbars';
 import { render } from '../../../test-utils';
 import AmplifyReportsList from '../reports';
@@ -66,6 +66,10 @@ describe( '<AmplifyReportsList>', () => {
 	test( 'downloads a completed report’s PDF', async () => {
 		URL.createObjectURL = vi.fn( () => 'blob:report' );
 		URL.revokeObjectURL = vi.fn();
+		const anchorClick = vi
+			.spyOn( HTMLAnchorElement.prototype, 'click' )
+			.mockImplementation( () => {} );
+		onTestFinished( () => anchorClick.mockRestore() );
 		const scope = nock( API )
 			.get( `/wpcom/v2/agency/${ AGENCY_ID }/amplify/reports/1/pdf` )
 			.reply( 200, { filename: 'amplify-report-1.pdf', data: btoa( '%PDF-1.4' ) } );
@@ -79,6 +83,7 @@ describe( '<AmplifyReportsList>', () => {
 
 		await waitFor( () => expect( scope.isDone() ).toBe( true ) );
 		await waitFor( () => expect( URL.createObjectURL ).toHaveBeenCalled() );
+		expect( anchorClick ).toHaveBeenCalledOnce();
 	} );
 
 	test( 'explains a failed report without the API’s failure reason', async () => {

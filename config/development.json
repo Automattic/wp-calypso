@@ -148,6 +148,7 @@
 		"migration/preview-sites": true,
 		"notifications/mark-all-as-read": true,
 		"notifications/mark-as-unread": true,
+		"notifications/no-cookie-full-page": true,
 		"notifications/redesign": true,
 		"notifications/subscriber-alerts": true,
 		"notifications/subscriber-alerts-default-on": true,

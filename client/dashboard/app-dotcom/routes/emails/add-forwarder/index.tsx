@@ -31,12 +31,12 @@ import { PageHeader } from '../../../../components/page-header';
 import PageLayout from '../../../../components/page-layout';
 import { Text } from '../../../../components/text';
 import AddNewDomain from '../../../../emails/components/add-new-domain';
-import { DnsRequirementsNotice } from '../../../../emails/email-forwarding/components/dns-requirements-notice';
+import { DnsRequirementsNotice } from '../../../../emails/forwarding/components/dns-requirements-notice';
 import {
 	DEFAULT_MAX_DOMAIN_FORWARDS,
 	useDomainMaxForwards,
-} from '../../../../emails/email-forwarding/hooks/use-domain-max-forwards';
-import { useForwardingAddresses } from '../../../../emails/email-forwarding/hooks/use-forwarding-addresses';
+} from '../../../../emails/forwarding/hooks/use-domain-max-forwards';
+import { useForwardingAddresses } from '../../../../emails/forwarding/hooks/use-forwarding-addresses';
 import { wpcomLink } from '../../../../utils/link';
 import type { Field } from '@wordpress/dataviews';
 

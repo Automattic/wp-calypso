@@ -146,6 +146,7 @@ export * from './site-backup-download';
 export * from './site-backup-restore';
 export * from './site-backup-known-threats';
 export * from './site-backups';
+export * from './site-copy';
 export * from './site-do-it-for-me';
 export * from './site-domains';
 export * from './site-plan-change-features';

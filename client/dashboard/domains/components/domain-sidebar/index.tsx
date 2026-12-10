@@ -16,7 +16,7 @@ import {
 	getTransientQueryParamsAtPathname,
 	setTransientQueryParamsAtPathname,
 } from '../../../app/transient-query-params';
-import { SidebarBackButton, SidebarMenu, SidebarMenuItem } from '../../../components/sidebar';
+import { SidebarBackButton, SidebarMenu, SidebarMenuItem } from '../../../components/sidebar-menu';
 import DomainSwitcherItem from './domain-switcher-item';
 
 export default function DomainSidebar() {

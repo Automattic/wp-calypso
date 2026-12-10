@@ -97,6 +97,21 @@ if (
 	globalThis.Element.prototype.scrollIntoView = function () {};
 }
 
+// jsdom has no layout and doesn't implement checkVisibility. Without it, Ariakit falls back to
+// measuring elements, so it treats every element as hidden and never moves focus to it.
+if (
+	typeof globalThis.Element !== 'undefined' &&
+	typeof globalThis.Element.prototype.checkVisibility !== 'function'
+) {
+	const isDisplayed = ( element: Element | null ): boolean =>
+		! element ||
+		( window.getComputedStyle( element ).display !== 'none' &&
+			isDisplayed( element.parentElement ) );
+	globalThis.Element.prototype.checkVisibility = function () {
+		return this.isConnected && isDisplayed( this );
+	};
+}
+
 // jsdom doesn't implement scrollTo: on an element it's missing, and on the window it logs a
 // "Not implemented" error. The Dashboard's DataViews wrapper calls one or the other after a page
 // change.
@@ -105,6 +120,19 @@ if ( typeof globalThis.Element !== 'undefined' ) {
 }
 if ( isJsdom ) {
 	window.scrollTo = function () {};
+}
+
+// jsdom logs an error when a link is clicked, because it can't really navigate. Yes, we know, so
+// prevent that log. See https://github.com/jsdom/jsdom/issues/2112.
+// Listen on the window, after React's handlers, because some of them, such as TanStack Router's,
+// ignore a click whose default is already prevented.
+if ( isJsdom ) {
+	window.addEventListener( 'click', ( event ) => {
+		const link = event.target instanceof Element && event.target.closest( 'a[href]' );
+		if ( link && ! link.getAttribute( 'href' )?.startsWith( '#' ) ) {
+			event.preventDefault();
+		}
+	} );
 }
 
 // @wordpress/dataviews' infinite-scroll hook needs IntersectionObserver, which jsdom lacks.
