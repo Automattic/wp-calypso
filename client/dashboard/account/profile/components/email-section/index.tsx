@@ -17,7 +17,6 @@ import {
 	hasVerifiedAccountRecovery,
 	isAccountEmailAtRisk,
 } from '../../utils/account-email-recovery';
-import { getDescriptionProps } from '../../utils/field-description';
 import AccountEmailRecoveryNotice from '../account-email-recovery-notice';
 import type { UserSettings } from '@automattic/api-core';
 import type { DataFormControlProps, Field, Form, FormValidity } from '@wordpress/dataviews';
@@ -72,7 +71,8 @@ function EmailEdit( { data, field, onChange, validity }: DataFormControlProps< E
 			ref={ inputRef }
 			customValidity={ validity?.custom }
 			label={ field.label }
-			{ ...getDescriptionProps( field ) }
+			description={ typeof field.description === 'string' ? field.description : undefined }
+			details={ typeof field.description === 'string' ? undefined : field.description }
 			value={ field.getValue( { item: data } ) ?? '' }
 			onValueChange={ ( value ) => onChange( field.setValue( { item: data, value } ) ) }
 			disabled={ field.isDisabled( { item: data, field } ) }

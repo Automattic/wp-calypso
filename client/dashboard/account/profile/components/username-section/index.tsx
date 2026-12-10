@@ -13,7 +13,6 @@ import { useMemo, useRef, useState, useCallback } from 'react';
 import { useAnalytics } from '../../../../app/analytics';
 import { withSnackbar } from '../../../../app/snackbars/with-snackbar';
 import { reloadWithFlashMessage } from '../../../../components/flash-message';
-import { getDescriptionProps } from '../../utils/field-description';
 import {
 	validateUsernameInternal,
 	isUsernameValid,
@@ -52,7 +51,7 @@ const UsernameEdit = ( {
 		prefix={ <InputLayout.Slot>@</InputLayout.Slot> }
 		customValidity={ validity?.custom }
 		label={ field.label }
-		{ ...getDescriptionProps( field ) }
+		description={ typeof field.description === 'string' ? field.description : undefined }
 		value={ field.getValue( { item: data } ) ?? '' }
 		onValueChange={ ( value ) => onChange( field.setValue( { item: data, value } ) ) }
 		disabled={ field.isDisabled( { item: data, field } ) }

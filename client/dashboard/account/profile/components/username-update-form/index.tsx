@@ -6,7 +6,6 @@ import { __ } from '@wordpress/i18n';
 import { InputLayout, ValidatedInputControl } from '@wordpress/ui';
 import { useMemo } from 'react';
 import { ButtonStack } from '../../../../components/button-stack';
-import { getDescriptionProps } from '../../utils/field-description';
 import {
 	isUsernameValid,
 	getUsernameValidationMessage,
@@ -45,7 +44,7 @@ const UsernameConfirmEdit = ( {
 		autoCorrect="off"
 		customValidity={ validity?.custom }
 		label={ field.label }
-		{ ...getDescriptionProps( field ) }
+		description={ typeof field.description === 'string' ? field.description : undefined }
 		value={ field.getValue( { item: data } ) ?? '' }
 		onValueChange={ ( value ) => onChange( field.setValue( { item: data, value } ) ) }
 		disabled={ field.isDisabled( { item: data, field } ) }
