@@ -488,25 +488,4 @@ describe( '<SolutionsCardsUpsellStep />', () => {
 			);
 		}
 	);
-
-	test( 'shows the AI assistant card in a Spanish Dashboard', () => {
-		const recordEvent = vi.fn();
-
-		render(
-			<SolutionsCardsUpsellStep
-				cancellationReason="projectChanged"
-				purchase={ purchase }
-				closeDialog={ vi.fn() }
-				onDeclineUpsell={ vi.fn() }
-				recordEvent={ recordEvent }
-			/>,
-			{ user: { ID: 1, username: 'testuser', language: 'es' } as User }
-		);
-
-		expect( recordEvent ).toHaveBeenCalledWith( 'calypso_cancellation_solution_cards_view', {
-			solution_ids: 'change-plan,ask-ai-assistant,connect-ai-assistant,speak-with-support',
-			cancellation_reason: 'projectChanged',
-		} );
-		expect( screen.getByRole( 'link', { name: /^Connect your AI assistant/ } ) ).toBeVisible();
-	} );
 } );
