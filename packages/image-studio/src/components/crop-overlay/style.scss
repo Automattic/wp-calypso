@@ -1,6 +1,11 @@
+@use "@wordpress/image-editor/build-style/style.css";
 @import "../styles/variables";
 
 .image-studio-crop {
+	--wp-image-editor-surface-color: #{$color-background};
+	--wp-image-editor-foreground-color: #{$color-foreground};
+	--wp-image-editor-dimming-color: rgba(0, 0, 0, 0.55);
+
 	position: absolute;
 	inset: 0;
 	background-color: $color-background;
@@ -38,6 +43,7 @@
 	}
 
 	&__aspect-ratios,
+	&__transforms,
 	&__actions {
 		display: flex;
 		gap: 8px;

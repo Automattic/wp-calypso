@@ -1,45 +1,75 @@
-/* eslint-disable import/order */
 import { render, screen, waitFor } from '@testing-library/react';
 import { vi } from 'vitest';
+import { createLazyCropOverlay } from './lazy';
 
-let mockShouldThrow = false;
+const FakeOverlay = () => <div>Loaded overlay</div>;
 
-vi.mock( './index', () => ( {
-	CropOverlay: () => {
-		if ( mockShouldThrow ) {
-			throw new Error( 'Chunk failed' );
-		}
-		return <div>Cropper loaded</div>;
-	},
-} ) );
-
-import { LazyCropOverlay } from './lazy';
-
-describe( 'LazyCropOverlay', () => {
-	const props = {
-		imageUrl: 'https://example.com/image.jpg',
-		onApply: vi.fn(),
-		onCancel: vi.fn(),
-	};
-
+describe( 'createLazyCropOverlay', () => {
 	beforeEach( () => {
-		mockShouldThrow = false;
+		vi.spyOn( window.console, 'error' ).mockImplementation( () => {} );
 	} );
 
-	it( 'renders the crop overlay once it loads', async () => {
-		render( <LazyCropOverlay { ...props } onLoadError={ vi.fn() } /> );
-
-		expect( await screen.findByText( 'Cropper loaded' ) ).toBeInTheDocument();
+	afterEach( () => {
+		vi.restoreAllMocks();
 	} );
 
-	it( 'reports a failure instead of rendering', async () => {
-		mockShouldThrow = true;
-		vi.spyOn( console, 'error' ).mockImplementation( () => {} );
+	it( 'retries once and renders when the second load succeeds', async () => {
+		const load = vi
+			.fn()
+			.mockRejectedValueOnce( new Error( 'Chunk failed' ) )
+			.mockResolvedValueOnce( { default: FakeOverlay } );
 		const onLoadError = vi.fn();
+		const LazyOverlay = createLazyCropOverlay( load, 0 );
 
-		render( <LazyCropOverlay { ...props } onLoadError={ onLoadError } /> );
+		render(
+			<LazyOverlay
+				imageUrl="https://example.com/image.jpg"
+				onApply={ vi.fn() }
+				onCancel={ vi.fn() }
+				onLoadError={ onLoadError }
+			/>
+		);
 
-		await waitFor( () => expect( onLoadError ).toHaveBeenCalledTimes( 1 ) );
-		expect( screen.queryByText( 'Cropper loaded' ) ).not.toBeInTheDocument();
+		expect( await screen.findByText( 'Loaded overlay' ) ).toBeInTheDocument();
+		expect( load ).toHaveBeenCalledTimes( 2 );
+		expect( onLoadError ).not.toHaveBeenCalled();
+	} );
+
+	it( 'calls onLoadError after two failures and recovers on a later mount', async () => {
+		const load = vi
+			.fn()
+			.mockRejectedValueOnce( new Error( 'Chunk failed 1' ) )
+			.mockRejectedValueOnce( new Error( 'Chunk failed 2' ) )
+			.mockResolvedValueOnce( { default: FakeOverlay } );
+		const onLoadError = vi.fn();
+		const LazyOverlay = createLazyCropOverlay( load, 0 );
+
+		const { unmount } = render(
+			<LazyOverlay
+				imageUrl="https://example.com/image.jpg"
+				onApply={ vi.fn() }
+				onCancel={ vi.fn() }
+				onLoadError={ onLoadError }
+			/>
+		);
+
+		await waitFor( () => {
+			expect( onLoadError ).toHaveBeenCalledTimes( 1 );
+		} );
+		expect( load ).toHaveBeenCalledTimes( 2 );
+		unmount();
+
+		render(
+			<LazyOverlay
+				imageUrl="https://example.com/image.jpg"
+				onApply={ vi.fn() }
+				onCancel={ vi.fn() }
+				onLoadError={ onLoadError }
+			/>
+		);
+
+		expect( await screen.findByText( 'Loaded overlay' ) ).toBeInTheDocument();
+		expect( load ).toHaveBeenCalledTimes( 3 );
+		expect( onLoadError ).toHaveBeenCalledTimes( 1 );
 	} );
 } );

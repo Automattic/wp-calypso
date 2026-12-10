@@ -1,35 +1,76 @@
 import { Button, RangeControl } from '@wordpress/components';
 import { useEffect, useRef, useState } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
-import { ImageCropper, ImageCropperProvider, useImageCropper } from '@wordpress/image-cropper';
-import { getCropTransform, type ImageTransform } from '../../utils/image-edit-modifiers';
+import { flipHorizontal, flipVertical, rotateLeft, rotateRight } from '@wordpress/icons';
+import { createImageEditorState, ImageEditorCanvas, useImageEditor } from '@wordpress/image-editor';
+import { trackImageStudioToolClick } from '../../utils/tracking';
+import { getImageEditModifiers } from './modifiers';
+import type { ImageEditModifier } from '../../utils/image-edit-modifiers';
 import './style.scss';
 
 export interface CropOverlayProps {
 	imageUrl: string;
 	disabled?: boolean;
-	onApply: ( transform: ImageTransform ) => void;
+	onApply: ( modifiers: ImageEditModifier[] ) => void;
 	onCancel: () => void;
+	onImageError?: () => void;
 }
 
-const MIN_ZOOM = 1;
-const MAX_ZOOM = 5;
+const FULL_CROP_RECT = { x: 0, y: 0, width: 1, height: 1 };
 
-function CropTool( { imageUrl, disabled = false, onApply, onCancel }: CropOverlayProps ) {
+export function CropOverlay( {
+	imageUrl,
+	disabled = false,
+	onApply,
+	onCancel,
+	onImageError,
+}: CropOverlayProps ) {
 	const rootRef = useRef< HTMLDivElement >( null );
-	const { cropperState, setCropperState } = useImageCropper();
+	const [ state, setState ] = useState( () => createImageEditorState() );
+	const controller = useImageEditor( {
+		state,
+		onChange: ( next ) => setState( next ),
+	} );
 	const [ aspectRatioSlug, setAspectRatioSlug ] = useState( 'original' );
-	const { mediaSize, croppedArea, zoom } = cropperState;
 
-	const originalAspectRatio = mediaSize ? mediaSize.naturalWidth / mediaSize.naturalHeight : 1;
 	const aspectRatios = [
-		{ slug: 'original', label: __( 'Original', __i18n_text_domain__ ), value: originalAspectRatio },
+		{ slug: 'original', label: __( 'Original', __i18n_text_domain__ ), value: undefined },
 		{ slug: '1:1', label: __( 'Square', __i18n_text_domain__ ), value: 1 },
 		{ slug: '4:3', label: '4:3', value: 4 / 3 },
 		{ slug: '16:9', label: '16:9', value: 16 / 9 },
 	];
 
-	const cropTransform = mediaSize && croppedArea ? getCropTransform( croppedArea ) : null;
+	const transformButtons = [
+		{
+			name: 'rotate_left' as const,
+			icon: rotateLeft,
+			label: __( 'Rotate left', __i18n_text_domain__ ),
+			onClick: () => controller.snapRotate90( -1 ),
+		},
+		{
+			name: 'rotate_right' as const,
+			icon: rotateRight,
+			label: __( 'Rotate right', __i18n_text_domain__ ),
+			onClick: () => controller.snapRotate90( 1 ),
+		},
+		{
+			name: 'flip_horizontal' as const,
+			icon: flipHorizontal,
+			label: __( 'Flip horizontally', __i18n_text_domain__ ),
+			isPressed: controller.state.flip.horizontal,
+			onClick: () => controller.toggleFlip( 'horizontal' ),
+		},
+		{
+			name: 'flip_vertical' as const,
+			icon: flipVertical,
+			label: __( 'Flip vertically', __i18n_text_domain__ ),
+			isPressed: controller.state.flip.vertical,
+			onClick: () => controller.toggleFlip( 'vertical' ),
+		},
+	];
+
+	const modifiers = getImageEditModifiers( controller.state );
+	const canApply = modifiers.length > 0;
 
 	// Escape also closes the modal or opens the unsaved-changes prompt from a document
 	// capture listener. Capturing on window runs first, so Escape only leaves crop mode.
@@ -63,18 +104,15 @@ function CropTool( { imageUrl, disabled = false, onApply, onCancel }: CropOverla
 			ref={ rootRef }
 			className="image-studio-crop"
 			role="group"
-			aria-label={ __( 'Crop image', __i18n_text_domain__ ) }
+			aria-label={ __( 'Crop and rotate image', __i18n_text_domain__ ) }
 		>
 			<div className="image-studio-crop__cropper">
-				<ImageCropper
+				<ImageEditorCanvas
 					src={ imageUrl }
-					minZoom={ MIN_ZOOM }
-					maxZoom={ MAX_ZOOM }
-					onLoad={ ( size ) => {
-						if ( aspectRatioSlug === 'original' ) {
-							setCropperState( { aspectRatio: size.naturalWidth / size.naturalHeight } );
-						}
-					} }
+					controller={ controller }
+					freeformCrop={ false }
+					disabled={ disabled }
+					onImageError={ onImageError }
 				/>
 			</div>
 			<div className="image-studio-crop__controls">
@@ -84,14 +122,36 @@ function CropTool( { imageUrl, disabled = false, onApply, onCancel }: CropOverla
 							key={ aspectRatio.slug }
 							variant="tertiary"
 							size="compact"
+							disabled={ disabled }
 							isPressed={ aspectRatioSlug === aspectRatio.slug }
 							onClick={ () => {
 								setAspectRatioSlug( aspectRatio.slug );
-								setCropperState( { aspectRatio: aspectRatio.value } );
+								controller.setAspectRatio( aspectRatio.value );
+								if ( aspectRatio.value === undefined ) {
+									controller.setCropRect( FULL_CROP_RECT );
+								}
 							} }
 						>
 							{ aspectRatio.label }
 						</Button>
+					) ) }
+				</div>
+				<div className="image-studio-crop__transforms">
+					{ transformButtons.map( ( button ) => (
+						<Button
+							key={ button.name }
+							variant="tertiary"
+							size="compact"
+							icon={ button.icon }
+							label={ button.label }
+							showTooltip
+							disabled={ disabled }
+							isPressed={ button.isPressed }
+							onClick={ () => {
+								trackImageStudioToolClick( button.name );
+								button.onClick();
+							} }
+						/>
 					) ) }
 				</div>
 				<RangeControl
@@ -101,11 +161,12 @@ function CropTool( { imageUrl, disabled = false, onApply, onCancel }: CropOverla
 					label={ __( 'Zoom', __i18n_text_domain__ ) }
 					hideLabelFromVision
 					withInputField={ false }
-					min={ MIN_ZOOM }
-					max={ MAX_ZOOM }
+					disabled={ disabled }
+					min={ controller.minZoom }
+					max={ controller.maxZoom }
 					step={ 0.1 }
-					value={ zoom }
-					onChange={ ( value ) => setCropperState( { zoom: value ?? MIN_ZOOM } ) }
+					value={ controller.state.zoom }
+					onChange={ ( value ) => controller.setZoom( value ?? controller.minZoom ) }
 				/>
 				<div className="image-studio-crop__actions">
 					<Button variant="tertiary" size="compact" onClick={ onCancel }>
@@ -114,11 +175,11 @@ function CropTool( { imageUrl, disabled = false, onApply, onCancel }: CropOverla
 					<Button
 						variant="primary"
 						size="compact"
-						disabled={ disabled || ! cropTransform }
+						disabled={ disabled || ! canApply }
 						accessibleWhenDisabled
 						onClick={ () => {
-							if ( ! disabled && cropTransform ) {
-								onApply( cropTransform );
+							if ( ! disabled && canApply ) {
+								onApply( modifiers );
 							}
 						} }
 					>
@@ -127,13 +188,5 @@ function CropTool( { imageUrl, disabled = false, onApply, onCancel }: CropOverla
 				</div>
 			</div>
 		</div>
-	);
-}
-
-export function CropOverlay( props: CropOverlayProps ) {
-	return (
-		<ImageCropperProvider>
-			<CropTool { ...props } />
-		</ImageCropperProvider>
 	);
 }
