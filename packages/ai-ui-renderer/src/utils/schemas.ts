@@ -11,7 +11,7 @@ export const BooleanValueSchema = z.union( [ z.boolean(), DataBindingSchema ] );
 export const ChildIdsSchema = markChildRef( z.array( z.string().min( 1 ) ), 'child-list' );
 
 /**
- * A2UI's `checks`, unchanged: their `CheckRule` tag is what makes A2UI evaluate them into the
- * component's `isValid` and `validationErrors`.
+ * A2UI's `@checks`, unchanged: their `CheckRule` tag is what makes A2UI evaluate them into the
+ * component's `isValid` and `validationErrors`. A2UI reads an agent's bare `checks` into it too.
  */
-export const ChecksSchema = CheckableSchema.shape.checks;
+export const ChecksSchema = CheckableSchema.shape[ '@checks' ];

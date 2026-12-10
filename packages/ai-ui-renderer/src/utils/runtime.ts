@@ -6,7 +6,12 @@ import type { ReactComponentImplementation } from '@a2ui/react';
 import type { A2uiErrorPayload, ActionPayload, SurfaceModel } from '@a2ui/web_core';
 import type { AgentToRendererMessage } from '@a2ui/web_core/v1_0';
 
-export type InteractiveUiMessage = AgentToRendererMessage;
+type WithLegacyVersion< Message > = Message extends unknown
+	? Omit< Message, 'version' > & { version: 'v1.0' }
+	: never;
+
+/** An A2UI v1.0 message as wpcom sends it, versioned `v1.0`, which A2UI 0.17 renamed `1.0`. */
+export type InteractiveUiMessage = WithLegacyVersion< AgentToRendererMessage >;
 
 /** A2UI's renderer data model, which a host sends the agent as `a2uiRendererDataModel` metadata. */
 export interface InteractiveUiDataModel {
@@ -61,6 +66,7 @@ export function createInteractiveUiRuntime( options: InteractiveUiRuntimeOptions
 	const { catalogs, onError } = options;
 	const surfaceOwnerIds = new Map< string, string >();
 	let currentOwnerId = '';
+	let heldSurfaceErrors: [ A2uiErrorPayload, string ][] | undefined;
 
 	// Relaxed validation still rejects cycles and over-deep layouts, which would never finish
 	// rendering, even across updates.
@@ -96,7 +102,13 @@ export function createInteractiveUiRuntime( options: InteractiveUiRuntimeOptions
 		const ownerId = currentOwnerId;
 
 		surfaceOwnerIds.set( surface.id, ownerId );
-		surface.onError.subscribe( ( error ) => onError( error, ownerId ) );
+		surface.onError.subscribe( ( error ) => {
+			if ( heldSurfaceErrors ) {
+				heldSurfaceErrors.push( [ error, ownerId ] );
+			} else {
+				onError( error, ownerId );
+			}
+		} );
 	} );
 
 	const deletedSubscription = processor.onSurfaceDeleted( ( id ) => surfaceOwnerIds.delete( id ) );
@@ -126,11 +138,31 @@ export function createInteractiveUiRuntime( options: InteractiveUiRuntimeOptions
 				}
 
 				const isNewSurface = surfaceId !== undefined && ! processor.getSurface( surfaceId );
+				const surfaceErrors: [ A2uiErrorPayload, string ][] = [];
+
+				heldSurfaceErrors = surfaceErrors;
 
 				try {
-					processor.processMessages( [ message ] );
+					processor.processMessages( [
+						( message?.version === 'v1.0'
+							? { ...message, version: '1.0' }
+							: message ) as AgentToRendererMessage,
+					] );
 					applied.push( message );
 				} catch ( error ) {
+					const errorMessage = error instanceof Error ? error.message : String( error );
+					const [ lastSurfaceError ] = surfaceErrors.at( -1 ) ?? [];
+
+					// A2UI also reports the error it throws to the message's surface, last, which would
+					// credit it to the surface's owner instead of this batch.
+					if (
+						surfaceId !== undefined &&
+						lastSurfaceError?.surfaceId === surfaceId &&
+						lastSurfaceError.message === errorMessage
+					) {
+						surfaceErrors.pop();
+					}
+
 					if ( surfaceId !== undefined ) {
 						failedSurfaceIds.add( surfaceId );
 					}
@@ -142,12 +174,16 @@ export function createInteractiveUiRuntime( options: InteractiveUiRuntimeOptions
 					onError(
 						{
 							code: error instanceof A2uiError ? error.code : 'UNKNOWN_ERROR',
-							message: error instanceof Error ? error.message : String( error ),
+							message: errorMessage,
 							surfaceId,
 						},
 						ownerId
 					);
+				} finally {
+					heldSurfaceErrors = undefined;
 				}
+
+				surfaceErrors.forEach( ( [ error, surfaceOwnerId ] ) => onError( error, surfaceOwnerId ) );
 			}
 
 			return applied;
@@ -191,7 +227,6 @@ export function createInteractiveUiRuntime( options: InteractiveUiRuntimeOptions
 		dispose: () => {
 			createdSubscription.unsubscribe();
 			deletedSubscription.unsubscribe();
-			processor.model.dispose();
 			processor.dispose();
 		},
 	};

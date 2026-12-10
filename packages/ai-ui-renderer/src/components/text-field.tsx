@@ -14,7 +14,7 @@ export const TextField = createComponentImplementation(
 			value: StringValueSchema.optional(),
 			placeholder: StringValueSchema.optional(),
 			variant: z.enum( [ 'shortText', 'longText', 'number', 'obscured' ] ).optional(),
-			checks: ChecksSchema,
+			'@checks': ChecksSchema,
 		} ),
 	},
 	( { props, context } ) => {

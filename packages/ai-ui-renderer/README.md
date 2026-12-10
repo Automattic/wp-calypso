@@ -410,10 +410,10 @@ handle most of this:
   opens. Keep buttons focusable when disabled (`focusableWhenDisabled`, or `accessibleWhenDisabled`
   in `@wordpress/components`), since the surface disables them right after a click and a plainly
   `disabled` button drops keyboard focus.
-- Give an input `checks`. Once the person touches it or `isShowingErrors` is true, show its first
-  failed check as its description, with `aria-invalid` on its focusable control so an invalid
-  `Button` can focus it, and clear it once the value passes. Basic inputs get both from
-  `useFieldProps()`.
+- Give an input `checks`, declared as `'@checks': ChecksSchema` in a basic component's schema. Once
+  the person touches it or `isShowingErrors` is true, show its first failed check as its
+  description, with `aria-invalid` on its focusable control so an invalid `Button` can focus it,
+  and clear it once the value passes. Basic inputs get both from `useFieldProps()`.
 - Make every state look distinct (hover, focus, pressed, checked, invalid and disabled), never by
   color alone. While `disabled`, disable inputs and actions, but keep what only shows or reveals
   content usable.
