@@ -4,6 +4,7 @@
 import config from '@automattic/calypso-config';
 import { resolveSelect, useDispatch, useSelect } from '@wordpress/data';
 import { type Mock, vi } from 'vitest';
+import { loadExperimentAssignment } from 'calypso/lib/explat';
 import wpcom from 'calypso/lib/wp';
 import { persistSignupDestination } from 'calypso/signup/storageUtils';
 import { STEPS } from '../../../internals/steps';
@@ -67,6 +68,10 @@ vi.mock( 'calypso/state/ui/actions', () => ( {
 	setSelectedSiteId: vi.fn(),
 } ) );
 
+vi.mock( 'calypso/lib/explat', () => ( {
+	loadExperimentAssignment: vi.fn(),
+} ) );
+
 vi.mock( '../../../../utils/steps-with-required-login', () => ( {
 	stepsWithRequiredLogin: ( steps: unknown ) => steps,
 } ) );
@@ -75,16 +80,126 @@ describe( 'ai-site-builder-onboarding flow', () => {
 	const isEnabled = vi.spyOn( config, 'isEnabled' );
 
 	it( 'initializes domain → plans → create-site → processing → error', async () => {
+		isEnabled.mockImplementation( ( flag: string ) => flag !== 'site-spec/preview-build' );
 		const reduxStore = { dispatch: vi.fn(), getState: vi.fn() } as never;
 		const steps = await aiSiteBuilderOnboarding.initialize( reduxStore );
 
-		expect( steps.map( ( step ) => step.slug ) ).toEqual( [
+		expect( steps && steps.map( ( step ) => step.slug ) ).toEqual( [
 			STEPS.DOMAIN_SEARCH.slug,
 			STEPS.UNIFIED_PLANS.slug,
 			STEPS.SITE_CREATION_STEP.slug,
 			STEPS.PROCESSING.slug,
 			STEPS.ERROR.slug,
 		] );
+	} );
+
+	describe( 'preview builds', () => {
+		const originalLocation = window.location;
+		const reduxStore = { dispatch: vi.fn(), getState: vi.fn() } as never;
+
+		const enterWith = async ( search: string ) => {
+			Object.defineProperty( window, 'location', {
+				value: { search, assign: vi.fn(), replace: vi.fn() },
+				writable: true,
+			} );
+			return aiSiteBuilderOnboarding.initialize( reduxStore );
+		};
+
+		const assignVariation = ( variationName: string | null ) =>
+			vi.mocked( loadExperimentAssignment ).mockResolvedValue( { variationName } as never );
+
+		const expectPaidFunnel = ( steps: Awaited< ReturnType< typeof enterWith > > ) => {
+			expect( window.location.replace ).not.toHaveBeenCalled();
+			expect( steps && steps.map( ( step ) => step.slug ) ).toContain( STEPS.DOMAIN_SEARCH.slug );
+		};
+
+		beforeEach( () => {
+			vi.clearAllMocks();
+			window.sessionStorage.clear();
+			isEnabled.mockReturnValue( true );
+			assignVariation( null );
+		} );
+
+		afterEach( () => {
+			window.sessionStorage.clear();
+			Object.defineProperty( window, 'location', { value: originalLocation, writable: true } );
+		} );
+
+		it( 'keeps the paid funnel by default where preview builds are on', async () => {
+			expectPaidFunnel( await enterWith( '?prompt=a+bakery+website' ) );
+			expect( loadExperimentAssignment ).toHaveBeenCalledWith(
+				'calypso_ai_site_builder_preview_first_202612'
+			);
+		} );
+
+		it( 'keeps the paid funnel for the control variation', async () => {
+			assignVariation( 'control' );
+
+			expectPaidFunnel( await enterWith( '?prompt=a+bakery+website' ) );
+			expect( loadExperimentAssignment ).toHaveBeenCalledTimes( 1 );
+		} );
+
+		it( 'keeps the paid funnel when the experiment cannot be loaded', async () => {
+			vi.mocked( loadExperimentAssignment ).mockRejectedValue( new Error( 'offline' ) );
+
+			expectPaidFunnel( await enterWith( '?prompt=a+bakery+website' ) );
+			expect( loadExperimentAssignment ).toHaveBeenCalledTimes( 1 );
+		} );
+
+		it( 'sends the treatment variation straight to the spec with no site, before any domain, plan or checkout', async () => {
+			assignVariation( 'treatment' );
+
+			const steps = await enterWith(
+				'?prompt=a+bakery+website&ref=landing&source=hero&spec_id=11111111-2222-3333-4444-555555555555'
+			);
+
+			// false stops Stepper, so the onboarding flow never renders on the way out.
+			expect( steps ).toBe( false );
+			expect( window.location.replace ).toHaveBeenCalledTimes( 1 );
+			const destination = new URL(
+				( window.location.replace as Mock ).mock.calls[ 0 ][ 0 ],
+				'https://wordpress.com'
+			);
+			expect( destination.pathname ).toBe( '/setup/ai-site-builder-spec/site-spec' );
+			expect( Object.fromEntries( destination.searchParams ) ).toEqual( {
+				build_wow: '1',
+				graph: 'dsl',
+				prompt: 'a bakery website',
+				ref: 'landing',
+				source: 'hero',
+			} );
+		} );
+
+		it( 'takes an Automattician test to the spec where the preview flag is off', async () => {
+			isEnabled.mockImplementation( ( flag: string ) => flag !== 'site-spec/preview-build' );
+
+			const steps = await enterWith( '?prompt=a+bakery+website&preview_build_test=1' );
+
+			expect( steps ).toBe( false );
+			const destination = new URL(
+				( window.location.replace as Mock ).mock.calls[ 0 ][ 0 ],
+				'https://wordpress.com'
+			);
+			expect( destination.pathname ).toBe( '/setup/ai-site-builder-spec/site-spec' );
+			// A test is not counted in the experiment.
+			expect( loadExperimentAssignment ).not.toHaveBeenCalled();
+		} );
+
+		it( 'keeps the paid funnel, without asking the experiment, when preview builds are off', async () => {
+			isEnabled.mockImplementation( ( flag: string ) => flag !== 'site-spec/preview-build' );
+			assignVariation( 'treatment' );
+
+			expectPaidFunnel( await enterWith( '?prompt=a+bakery+website' ) );
+			expect( loadExperimentAssignment ).not.toHaveBeenCalled();
+		} );
+
+		it( 'keeps the paid funnel without the site-spec feature, whose spec flow would bounce back', async () => {
+			isEnabled.mockImplementation( ( flag: string ) => flag !== 'site-spec' );
+			assignVariation( 'treatment' );
+
+			expectPaidFunnel( await enterWith( '?prompt=a+bakery+website' ) );
+			expect( loadExperimentAssignment ).not.toHaveBeenCalled();
+		} );
 	} );
 
 	describe( 'processing → checkout', () => {

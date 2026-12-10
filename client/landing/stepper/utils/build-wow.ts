@@ -47,6 +47,43 @@ export const BUILD_WOW_STREAMING_FLAG = 'site-spec/build-wow-streaming';
 
 export const PREVIEW_BUILD_FLAG = 'site-spec/preview-build';
 
+/**
+ * Opening the onboarding with ?preview_build_test=1 turns preview builds on for this tab where
+ * the flag is off, production included, so an Automattician can try them before launch.
+ * ?preview_build_test=0 turns them off again.
+ */
+export const PREVIEW_BUILD_TEST_ARG = 'preview_build_test';
+
+const PREVIEW_BUILD_TEST_KEY = 'wpcom_build_wow_preview_build_test';
+
+/**
+ * Whether this tab is testing preview builds. The choice is kept in sessionStorage so it lasts
+ * through the redirect to the spec, the login and the build screen, which drop the query arg.
+ */
+export function isPreviewBuildTest(): boolean {
+	try {
+		const asked = new URLSearchParams( window.location.search ).get( PREVIEW_BUILD_TEST_ARG );
+		if ( asked === '1' ) {
+			window.sessionStorage.setItem( PREVIEW_BUILD_TEST_KEY, '1' );
+		} else if ( asked === '0' ) {
+			window.sessionStorage.removeItem( PREVIEW_BUILD_TEST_KEY );
+		}
+		return window.sessionStorage.getItem( PREVIEW_BUILD_TEST_KEY ) === '1';
+	} catch {
+		// Private mode can throw on sessionStorage.
+		return false;
+	}
+}
+
+/**
+ * Whether the spec can build on a new preview site instead of a site the user already has.
+ */
+export function isPreviewBuildEnabled(): boolean {
+	// Read the test arg first, so an explicit =1 or =0 is saved or cleared even where the flag is on.
+	const isTest = isPreviewBuildTest();
+	return isTest || config.isEnabled( PREVIEW_BUILD_FLAG );
+}
+
 type BuildWowAtomicState = {
 	is_atomic?: boolean;
 	is_transfer_active?: boolean;
@@ -226,18 +263,35 @@ export async function requestPreviewBuild(
 ): Promise< PreviewBuildResponse > {
 	const streamEvents = config.isEnabled( BUILD_WOW_STREAMING_FLAG );
 
-	return wpcom.req.post(
-		{
-			path: '/big-sky/preview-build',
-			apiNamespace: 'wpcom/v2',
-		},
-		{
-			spec_id: specId,
-			...( graph ? { graph } : {} ),
-			...( streamEvents ? { stream_events: true } : {} ),
-			...( designCandidate ? { design_candidate: Number( designCandidate ) } : {} ),
+	const params = {
+		path: '/big-sky/preview-build',
+		apiNamespace: 'wpcom/v2',
+	};
+	const body = {
+		spec_id: specId,
+		...( graph ? { graph } : {} ),
+		...( streamEvents ? { stream_events: true } : {} ),
+		...( designCandidate ? { design_candidate: Number( designCandidate ) } : {} ),
+	};
+
+	// Asks the server to let an Automattician on the proxy through before its switch is set.
+	// It ignores the arg for everyone else, and for everyone once the switch is set either way.
+	if ( isPreviewBuildTest() ) {
+		try {
+			return await wpcom.req.post( params, { [ PREVIEW_BUILD_TEST_ARG ]: 1 }, body );
+		} catch ( error ) {
+			// The server refused the test, so this tab is not on the proxy: a customer who followed a
+			// test link goes back to the ordinary onboarding next time.
+			if ( ( error as { code?: string } | null )?.code === 'preview_build_disabled' ) {
+				try {
+					window.sessionStorage.removeItem( PREVIEW_BUILD_TEST_KEY );
+				} catch {}
+			}
+			throw error;
 		}
-	);
+	}
+
+	return wpcom.req.post( params, body );
 }
 
 export async function waitForBuildWowSiteEditorReady(

@@ -37,7 +37,7 @@ import {
 	isPreviewBuildStarted,
 	logBuildWowEvent,
 	getDesignCandidate,
-	PREVIEW_BUILD_FLAG,
+	isPreviewBuildEnabled as isPreviewBuildOn,
 	rememberBuildWowInterview,
 	requestBuildWowSite,
 	requestPreviewBuild,
@@ -180,7 +180,7 @@ const SiteSpec: StepType = function SiteSpec( { navigation } ) {
 		siteSlug: queryParams.get( 'siteSlug' ),
 		siteId: queryParams.get( 'siteId' ),
 	} );
-	const isPreviewBuildEnabled = config.isEnabled( PREVIEW_BUILD_FLAG );
+	const isPreviewBuildEnabled = isPreviewBuildOn();
 	// An Automattician gets the design picker on every build-wow run while the flag is off.
 	// `?design_picker=0` turns it off for one run. A carried spec with a picked design starts the
 	// build with no interview, so the step waits for the answer and does not drop the pick.
