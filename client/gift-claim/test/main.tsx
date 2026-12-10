@@ -208,7 +208,7 @@ describe( 'GiftClaim', () => {
 		const firstCreate = mockCreateSite( '21', 'adasbakery.wordpress.com' );
 		mockClaim( 500, { code: 'gift_claim_failed' }, 21 );
 
-		const nameInput = screen.getByRole( 'textbox', { name: 'Site name' } );
+		const nameInput = screen.getByRole( 'textbox', { name: 'Give your new site a name' } );
 		await user.type( nameInput, '  Ada’s Bakery ' );
 		await user.click( screen.getByRole( 'button', { name: 'Apply gift' } ) );
 
