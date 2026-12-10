@@ -18,23 +18,3 @@ export function getSupportDocLink( link?: string ): string | undefined {
 		return undefined;
 	}
 }
-
-const WINDOW_CHANNEL = 'wpcom-help-center-window';
-
-/**
- * Announces this Help Center window to the others, and calls back when a newer one announces itself.
- *
- * A page can only find a window it opened, so another tab opens a second one; only the newest stays live.
- * @returns A function that stops listening.
- */
-export function claimHelpCenterWindow( onSuperseded: () => void ): () => void {
-	if ( typeof BroadcastChannel === 'undefined' ) {
-		return () => {};
-	}
-
-	const channel = new BroadcastChannel( WINDOW_CHANNEL );
-	channel.onmessage = () => onSuperseded();
-	channel.postMessage( 'opened' );
-
-	return () => channel.close();
-}

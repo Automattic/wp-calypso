@@ -5,13 +5,11 @@ import { useLocale } from '@automattic/i18n-utils';
 import { useBreakpoint } from '@automattic/viewport-react';
 import { useQuery } from '@tanstack/react-query';
 import { useDispatch } from '@wordpress/data';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect } from 'react';
 import { useSelector } from 'react-redux';
 import AsyncLoad from 'calypso/components/async-load';
 import { isAllowedA4ADashboardHostname } from 'calypso/dashboard/app-a4a/routing';
 import { hasCancelablePurchases } from 'calypso/dashboard/utils/purchase';
-import HelpCenterWindowNotice from 'calypso/help/help-center-window-notice';
-import { claimHelpCenterWindow } from 'calypso/help/utils';
 import isA8CForAgencies from 'calypso/lib/a8c-for-agencies/is-a8c-for-agencies';
 import { getGoogleMailServiceFamily } from 'calypso/lib/gsuite';
 import { onboardingUrl } from 'calypso/lib/paths';
@@ -49,16 +47,6 @@ export default function HelpCenterLoader( { sectionName, loadHelpCenter, current
 	const user = useSelector( getCurrentUser );
 	const { site } = useHelpCenterSite();
 
-	// Only the newest Help Center window is live; an older one says so instead of closing unasked.
-	const [ isSuperseded, setIsSuperseded ] = useState( false );
-	useEffect( () => {
-		if ( ! isOwnWindow ) {
-			return;
-		}
-
-		return claimHelpCenterWindow( () => setIsSuperseded( true ) );
-	}, [ isOwnWindow ] );
-
 	const opensInPopup = config.isEnabled( 'help-center/popup' ) && ! isOwnWindow;
 	const popupSiteId = site?.ID;
 	useEffect( () => {
@@ -90,10 +78,6 @@ export default function HelpCenterLoader( { sectionName, loadHelpCenter, current
 
 	if ( ! loadHelpCenter || opensInPopup ) {
 		return null;
-	}
-
-	if ( isSuperseded ) {
-		return <HelpCenterWindowNotice />;
 	}
 
 	const additionalHelpCenterProps = isAgencyHelpCenter

@@ -105,7 +105,7 @@ The Help Center can open in a small separate WordPress.com window instead of in 
 
 - **The page**: `wordpress.com/help?popup` (`client/help/`, section `help`) shows only the Help Center, with `fullScreen` set: it fills the window and has no minimize or close control, since the window has its own. It takes a `siteId` hint and a `link` to a WordPress.com support doc. Without `popup`, `/help` is still the legacy redirect.
 - **Opening it**: when the host page sets `window.helpCenterPopup` (`{ url, features, name }`), `setShowHelpCenter( true )` and `setShowSupportDoc()` open that window, or focus it when the same page already opened it, and leave the panel closed (`packages/data-stores/src/help-center/popup.ts`), so every entry point that goes through the store follows.
-- **One live window**: a page can only find a window it opened, so another tab opens a new one. That window announces itself over a `BroadcastChannel`, and the older one swaps the Help Center for a notice with a "Use it here" button. Whichever window is live reopens where the other was, from the saved route.
+- **One window per tab**: a page can only find a window it opened, so each browser tab opens its own. They don't coordinate.
 - **Who sets it**: wp-admin, from `jetpack-help-center` behind its `help-center-popup` feature flag, and Calypso, behind the `help-center/popup` config flag (`client/layout/help-center-loader.tsx`).
 
 ## API Endpoints
