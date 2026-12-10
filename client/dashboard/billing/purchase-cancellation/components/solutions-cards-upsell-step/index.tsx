@@ -1,5 +1,5 @@
 import { PersonalPlans, SubscriptionBillPeriod } from '@automattic/api-core';
-import { englishLocales, localizeUrl } from '@automattic/i18n-utils';
+import { englishLocales, localizeUrl, useHasEnTranslation } from '@automattic/i18n-utils';
 // eslint-disable-next-line no-restricted-imports -- Zendesk eligibility gate for speak-with-support intervention
 import { useCanConnectToZendeskMessaging } from '@automattic/zendesk-client';
 import {
@@ -297,6 +297,7 @@ export default function SolutionsCardsUpsellStep( {
 	const { setNewMessagingChat, setOpenOdieWithContext } = useHelpCenter();
 	const { data: canConnectToZendeskMessaging } = useCanConnectToZendeskMessaging();
 	const localeSlug = useLocaleSlug();
+	const hasEnTranslation = useHasEnTranslation();
 
 	const showSwitchToMonthly = isAnnualOrLongerPlan( purchase );
 
@@ -307,6 +308,12 @@ export default function SolutionsCardsUpsellStep( {
 	const showSwitchToYearly = ! isAnnualOrLongerPlan( purchase ) && !! yearlyPlanSlug;
 
 	const isEnglish = englishLocales.includes( localeSlug );
+
+	// Shows the card once its title and description are translated. Keep these in sync with getCardTitle and getCardDescription.
+	const isConnectAiAssistantTranslated = [
+		'Connect your AI assistant',
+		'Use ChatGPT, Claude, or another AI to manage your site.',
+	].every( ( text ) => hasEnTranslation( text ) );
 
 	const filteredSolutions = solutions?.filter( ( card ) => {
 		if ( card.id === 'switch-to-monthly' && ! showSwitchToMonthly ) {
@@ -319,6 +326,9 @@ export default function SolutionsCardsUpsellStep( {
 			return false;
 		}
 		if ( card.id === 'book-expert-session' && ! isEnglish ) {
+			return false;
+		}
+		if ( card.id === 'connect-ai-assistant' && ! isConnectAiAssistantTranslated ) {
 			return false;
 		}
 		return true;
