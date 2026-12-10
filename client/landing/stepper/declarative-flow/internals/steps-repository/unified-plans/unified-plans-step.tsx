@@ -296,8 +296,8 @@ function UnifiedPlansStep( {
 	selectedFeature,
 }: UnifiedPlansStepProps ) {
 	const [ isSkipPromoDismissed, setIsSkipPromoDismissed ] = useState( false );
-	const showSkipPromo = !! onSkip && !! skipPromo && ! isSkipPromoDismissed;
 	const [ isContentReady, setIsContentReady ] = useState( ! useStepContainerV2 );
+	const showSkipPromo = !! onSkip && !! skipPromo && ! isSkipPromoDismissed;
 	const handlePlansReady = useCallback( () => setIsContentReady( true ), [] );
 	const [ isDesktop, setIsDesktop ] = useState< boolean | undefined >( isDesktopViewport() );
 	const dispatch = reduxUseDispatch();
@@ -792,8 +792,14 @@ function UnifiedPlansStep( {
 				{ ! isContentReady && <Step.Loading /> }
 				<div aria-hidden={ ! isContentReady ? true : undefined }>
 					<MarketingMessage path="signup/plans" />
-					{ showSkipPromo && (
-						<PromoBanner onClick={ onSkip } onDismiss={ () => setIsSkipPromoDismissed( true ) }>
+					{ showSkipPromo && isContentReady && (
+						<PromoBanner
+							onClick={ () => {
+								recordTracksEvent( 'calypso_signup_plans_skip_promo_click', { flow: flowName } );
+								onSkip?.();
+							} }
+							onDismiss={ () => setIsSkipPromoDismissed( true ) }
+						>
 							{ skipPromo }
 						</PromoBanner>
 					) }

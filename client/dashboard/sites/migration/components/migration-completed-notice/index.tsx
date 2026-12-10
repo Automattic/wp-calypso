@@ -181,11 +181,12 @@ function PreviewReadyNotice( {
 	shareUrl?: string;
 } ) {
 	const { recordTracksEvent } = useAnalytics();
-	const daysLeft = Math.ceil( ( expiresAt.getTime() - Date.now() ) / DAY_IN_MS );
+	const msLeft = expiresAt.getTime() - Date.now();
+	const daysLeft = Math.ceil( msLeft / DAY_IN_MS );
 
 	return (
 		<Notice
-			variant="success"
+			variant={ msLeft < 3 * DAY_IN_MS ? 'warning' : 'success' }
 			title={ __( 'Your site preview is ready, only you can see it.' ) }
 			actions={
 				<>

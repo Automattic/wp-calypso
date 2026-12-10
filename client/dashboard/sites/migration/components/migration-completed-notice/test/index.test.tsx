@@ -150,6 +150,10 @@ test( 'asks the owner of a preview to choose a plan before connecting its domain
 			/\/setup\/plan-upgrade\/plans\?siteSlug=example\.wpcomstaging\.com&hide_free_plan=1&hide_enterprise_plan=1/
 		)
 	);
+	expect( screen.getByRole( 'link', { name: 'Choose a plan' } ) ).toHaveAttribute(
+		'href',
+		expect.stringContaining( encodeURIComponent( '/sites/example.wpcomstaging.com' ) )
+	);
 	expect( screen.queryByText( 'Your site is ready' ) ).not.toBeInTheDocument();
 	expect( screen.getByRole( 'link', { name: /View site/ } ) ).toHaveAttribute(
 		'href',
@@ -185,7 +189,7 @@ test( 'tells the owner of a preview with hours left that it goes in less than a 
 	);
 
 	expect(
-		await screen.findByText( /will be deleted in less than a day without a purchased plan\./ )
+		await screen.findByText( /will be deleted in less than a day unless a plan is purchased\./ )
 	).toBeVisible();
 } );
 

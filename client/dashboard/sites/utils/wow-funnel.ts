@@ -1,5 +1,5 @@
 import { addQueryArgs } from '@wordpress/url';
-import { redirectToDashboardLink, wpcomLink } from '../../utils/link';
+import { dashboardLink, redirectToDashboardLink, wpcomLink } from '../../utils/link';
 import { isWordPressMigration } from '../../utils/site-status';
 import type { Site, WowFunnelPendingSite } from '@automattic/api-core';
 
@@ -58,6 +58,7 @@ export function getPreviewPlansUrl( site: Site ): string {
 		hide_free_plan: 1,
 		hide_enterprise_plan: 1,
 		back_to: redirectToDashboardLink(),
+		redirect_to: dashboardLink( `/sites/${ site.slug }` ),
 	} );
 }
 
