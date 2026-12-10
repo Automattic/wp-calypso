@@ -76,6 +76,7 @@ describe( 'withRegistryAbilities', () => {
 			getAbilities: vi
 				.fn()
 				.mockResolvedValue( [
+					createAbility( 'test/shared' ),
 					createAbility( 'test/registry-only' ),
 					createAbility( 'test/wordpress-only' ),
 				] ),
@@ -96,7 +97,7 @@ describe( 'withRegistryAbilities', () => {
 			vi.unstubAllGlobals();
 		} );
 
-		it( 'adds its abilities, keeping the bundled one on a name clash', async () => {
+		it( 'adds its abilities, keeping the provider and then the bundled one on a name clash', async () => {
 			const abilities = await withRegistryAbilities( toolProvider ).getAbilities();
 
 			expect( abilities.map( ( ability ) => ability.name ) ).toEqual( [
@@ -104,6 +105,7 @@ describe( 'withRegistryAbilities', () => {
 				'test/registry-only',
 				'test/wordpress-only',
 			] );
+			expect( abilities[ 0 ] ).toBe( providerAbility );
 			expect( abilities[ 1 ].callback ).toBe( registryCallback );
 		} );
 
