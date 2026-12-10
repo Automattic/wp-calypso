@@ -35,6 +35,7 @@ import { APIError } from 'calypso/state/partner-portal/types';
 import getSites from 'calypso/state/selectors/get-sites';
 import CreditCardLoading from '../credit-card-fields/credit-card-loading';
 import useIssueLicenses from '../hooks/use-issue-licenses';
+import ensurePartnerPortalReturnUrl from '../lib/ensure-partner-portal-return-url';
 import { parseQueryStringProducts } from '../lib/querystring-products';
 
 import './style.scss';
@@ -121,8 +122,11 @@ function PaymentMethodForm() {
 
 	const { issueLicenses } = useIssueLicenses();
 
-	const [ hasAddedCard, setHasAddedCard ] = useState( false );
-	const hasResumedPurchase = useRef( false );
+	// Redirects between URLs of this page don't remount it, so track which URL the card was added on.
+	const [ cardAddedUrl, setCardAddedUrl ] = useState< string | null >( null );
+	const hasAddedCard = cardAddedUrl === window.location.href;
+	const hasIssuedLicenses = useRef( false );
+	const redirectedTo = useRef< string | null >( null );
 
 	useReturnUrl( ! paymentMethodRequired );
 
@@ -161,7 +165,7 @@ function PaymentMethodForm() {
 	);
 
 	const successCallback = useCallback( () => {
-		setHasAddedCard( true );
+		setCardAddedUrl( window.location.href );
 
 		// returnQueryArg - will make sure the license issuing flow will be resumed
 		// when the user already has a license issued but not assigned, and will
@@ -201,7 +205,7 @@ function PaymentMethodForm() {
 	};
 
 	useEffect( () => {
-		if ( paymentMethodRequired || hasResumedPurchase.current ) {
+		if ( paymentMethodRequired || hasIssuedLicenses.current ) {
 			return;
 		}
 
@@ -211,14 +215,17 @@ function PaymentMethodForm() {
 
 		// Without a card added here, let the partner confirm the purchase first.
 		if ( ! hasAddedCard ) {
-			if ( ! returnQueryArg ) {
-				hasResumedPurchase.current = true;
-				page.redirect( getPreviousPageLink() );
+			const redirectTo = returnQueryArg
+				? ensurePartnerPortalReturnUrl( returnQueryArg )
+				: getPreviousPageLink();
+			if ( redirectedTo.current !== redirectTo ) {
+				redirectedTo.current = redirectTo;
+				page.redirect( redirectTo );
 			}
 			return;
 		}
 
-		hasResumedPurchase.current = true;
+		hasIssuedLicenses.current = true;
 
 		// If this is a site creation flow, we will need to resume on the creation of site.
 		if ( isSiteCreationFlow ) {

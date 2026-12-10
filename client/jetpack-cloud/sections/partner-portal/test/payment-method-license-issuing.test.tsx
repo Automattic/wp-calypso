@@ -137,6 +137,7 @@ describe.each( [
 			'/partner-portal/issue-license?products=jetpack-backup-t1%3A2&site_id=123',
 		],
 		[ 'source=create-site&product=wpcom-hosting-business', '/partner-portal/create-site' ],
+		[ 'products=jetpack-backup-t1:2&return=/partner-portal/licenses', '/partner-portal/licenses' ],
 	] )( 'sends a partner with a card from ?%s to confirm, issuing nothing', ( query, target ) => {
 		visit( query );
 
@@ -146,6 +147,36 @@ describe.each( [
 		expectNothingIssued();
 		expect( page.redirect ).toHaveBeenCalledTimes( 1 );
 		expect( page.redirect ).toHaveBeenCalledWith( target );
+	} );
+
+	it( 'keeps redirecting a partner with a card through nested return URLs', () => {
+		const nested =
+			'/partner-portal/payment-methods/add?products=jetpack-scan:1&return=/partner-portal';
+		visit( `products=jetpack-backup-t1:2&return=${ encodeURIComponent( nested ) }` );
+
+		const { rerender } = renderPage( Component, true );
+		expect( page.redirect ).toHaveBeenLastCalledWith( nested );
+
+		window.history.replaceState( {}, '', nested );
+		rerender( <Component /> );
+
+		expectNothingIssued();
+		expect( page.redirect ).toHaveBeenLastCalledWith( '/partner-portal' );
+	} );
+
+	it( 'does not issue products from a URL the partner was redirected to after adding a card', async () => {
+		visit( 'return=/partner-portal/payment-methods/add' );
+
+		const { rerender } = renderPage( Component, false );
+		await addCard();
+
+		visit( 'products=jetpack-backup-t1:2' );
+		rerender( <Component /> );
+
+		expectNothingIssued();
+		expect( page.redirect ).toHaveBeenLastCalledWith(
+			'/partner-portal/issue-license?products=jetpack-backup-t1%3A2'
+		);
 	} );
 
 	it( 'issues the selected products once, after a card is added', async () => {
