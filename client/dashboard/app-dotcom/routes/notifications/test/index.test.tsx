@@ -8,7 +8,7 @@ import {
 	createRouter,
 	type RouterHistory,
 } from '@tanstack/react-router';
-import { render, screen, waitFor } from '@testing-library/react';
+import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import nock from 'nock';
 import { vi, type Mock } from 'vitest';
@@ -132,17 +132,19 @@ async function renderRouter( history: RouterHistory ) {
 	// The route loads the page lazily. Load it first, so no test spends its wait on the import.
 	await router.load();
 
-	render(
-		<QueryClientProvider client={ new QueryClient() }>
-			<AppProvider config={ APP_CONTEXT_DEFAULT_CONFIG }>
-				<AnalyticsProvider client={ { recordTracksEvent, recordPageView: vi.fn() } }>
-					<AuthContext.Provider value={ { user: { ID: 1 } as User, logout: vi.fn() } }>
-						<RouterProvider router={ router } />
-					</AuthContext.Provider>
-				</AnalyticsProvider>
-			</AppProvider>
-		</QueryClientProvider>
-	);
+	await act( async () => {
+		render(
+			<QueryClientProvider client={ new QueryClient() }>
+				<AppProvider config={ APP_CONTEXT_DEFAULT_CONFIG }>
+					<AnalyticsProvider client={ { recordTracksEvent, recordPageView: vi.fn() } }>
+						<AuthContext.Provider value={ { user: { ID: 1 } as User, logout: vi.fn() } }>
+							<RouterProvider router={ router } />
+						</AuthContext.Provider>
+					</AnalyticsProvider>
+				</AppProvider>
+			</QueryClientProvider>
+		);
+	} );
 
 	return router;
 }
@@ -248,7 +250,7 @@ describe( '<Notifications>', () => {
 		await user.click( screen.getByRole( 'button', { name: 'Show unread' } ) );
 		await screen.findByRole( 'button', { name: 'Open a note from unread' } );
 
-		router.history.back();
+		act( () => router.history.back() );
 
 		expect( await screen.findByRole( 'button', { name: 'Open a note from likes' } ) ).toBeVisible();
 		expect( router.state.location.href ).toBe( '/notifications?filter=likes' );

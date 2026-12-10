@@ -148,7 +148,7 @@ describe( '<CancelPurchase />', () => {
 		window.history.replaceState( {}, '', '/?intent=remove' );
 	} );
 
-	afterEach( () => {
+	beforeEach( () => {
 		dispatch( noticesStore ).removeAllNotices( 'snackbar' );
 	} );
 
