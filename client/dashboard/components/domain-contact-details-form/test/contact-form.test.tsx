@@ -28,6 +28,13 @@ const frIndividualContact: DomainContactDetails = {
 	extra: { fr: { registrantType: 'individual' } },
 };
 
+const automatticAgreement = [
+	{
+		url: 'https://wordpress.com/automattic-domain-name-registration-agreement/',
+		title: 'Domain Registration Agreement',
+	},
+];
+
 const alwaysValid = vi.fn( () =>
 	Promise.resolve( { success: true } )
 ) as unknown as ContactFormProps[ 'validate' ];
@@ -67,6 +74,7 @@ describe( '<ContactForm>', () => {
 					extra: {},
 				} }
 				domainNames={ [ 'example.com' ] }
+				agreements={ automatticAgreement }
 				isSubmitting={ false }
 				onSubmit={ vi.fn() }
 				validate={ alwaysValid }
@@ -94,6 +102,7 @@ describe( '<ContactForm>', () => {
 					extra: {},
 				} }
 				domainNames={ [ 'example.com' ] }
+				agreements={ automatticAgreement }
 				isSubmitting={ false }
 				onSubmit={ onSubmit }
 				validate={ alwaysValid }
@@ -115,6 +124,7 @@ describe( '<ContactForm>', () => {
 			<ContactForm
 				initialData={ frIndividualContact }
 				domainNames={ [ 'example.fr' ] }
+				agreements={ automatticAgreement }
 				isSubmitting={ false }
 				onSubmit={ vi.fn() }
 				validate={ alwaysValid }
@@ -136,6 +146,7 @@ describe( '<ContactForm>', () => {
 			<ContactForm
 				initialData={ frIndividualContact }
 				domainNames={ [ 'example.com' ] }
+				agreements={ automatticAgreement }
 				isSubmitting={ false }
 				onSubmit={ vi.fn() }
 				validate={ alwaysValid }
@@ -180,6 +191,7 @@ describe( '<ContactForm>', () => {
 				title="Contact details"
 				initialData={ frIndividualContact }
 				domainNames={ [ 'example.com' ] }
+				agreements={ automatticAgreement }
 				isSubmitting={ false }
 				onSubmit={ vi.fn() }
 				validate={ alwaysValid }
@@ -196,6 +208,7 @@ describe( '<ContactForm>', () => {
 			<ContactForm
 				initialData={ frIndividualContact }
 				domainNames={ [ 'example.fr' ] }
+				agreements={ automatticAgreement }
 				isSubmitting={ false }
 				onSubmit={ vi.fn() }
 				validate={ alwaysValid }
@@ -239,6 +252,7 @@ describe( '<ContactForm>', () => {
 			<ContactForm
 				initialData={ frIndividualContact }
 				domainNames={ [ 'example.fr' ] }
+				agreements={ automatticAgreement }
 				isSubmitting={ false }
 				onSubmit={ vi.fn() }
 				validate={ alwaysValid }
@@ -274,6 +288,7 @@ describe( '<ContactForm>', () => {
 			<ContactForm
 				initialData={ { ...frIndividualContact, address2: 'Second floor' } }
 				domainNames={ [ 'example.fr' ] }
+				agreements={ automatticAgreement }
 				isSubmitting={ false }
 				onSubmit={ vi.fn() }
 				validate={ alwaysValid }
@@ -299,5 +314,64 @@ describe( '<ContactForm>', () => {
 			expect( screen.queryByText( 'Value is too short.' ) ).not.toBeInTheDocument();
 			expect( save ).toBeEnabled();
 		} );
+	} );
+
+	test( 'links the single agreement it is given from the consent paragraph', async () => {
+		render(
+			<ContactForm
+				initialData={ frIndividualContact }
+				domainNames={ [ 'example.de' ] }
+				agreements={ [
+					{
+						url: 'https://www.centralnicreseller.com/en/registration-agreement',
+						title: 'CentralNic Reseller Registration Agreement',
+					},
+				] }
+				isSubmitting={ false }
+				onSubmit={ vi.fn() }
+				validate={ alwaysValid }
+			/>
+		);
+
+		expect( await screen.findByText( /you agree to the applicable/ ) ).toBeVisible();
+		expect( screen.getByRole( 'link', { name: /Domain Registration Agreement/ } ) ).toHaveAttribute(
+			'href',
+			'https://www.centralnicreseller.com/en/registration-agreement'
+		);
+	} );
+
+	test( 'lists one link per agreement when it is given several', async () => {
+		const agreements = [
+			{
+				url: 'https://www.denic.de/fileadmin/public/documents/DENIC-Domainbedingungen_EN.pdf',
+				title: '.de Terms and Conditions',
+			},
+			{
+				url: 'https://www.centralnicreseller.com/en/terms-conditions',
+				title: 'CentralNic Reseller Terms and Conditions',
+			},
+			{
+				url: 'https://www.centralnicreseller.com/en/registration-agreement',
+				title: 'CentralNic Reseller Registration Agreement',
+			},
+		];
+
+		render(
+			<ContactForm
+				initialData={ frIndividualContact }
+				domainNames={ [ 'example.de' ] }
+				agreements={ agreements }
+				isSubmitting={ false }
+				onSubmit={ vi.fn() }
+				validate={ alwaysValid }
+			/>
+		);
+
+		expect( await screen.findByText( /you agree to the agreements listed below/ ) ).toBeVisible();
+		for ( const agreement of agreements ) {
+			const link = screen.getByRole( 'link', { name: new RegExp( `^${ agreement.title }` ) } );
+			expect( link ).toHaveAttribute( 'href', agreement.url );
+			expect( link ).toHaveAttribute( 'target', '_blank' );
+		}
 	} );
 } );

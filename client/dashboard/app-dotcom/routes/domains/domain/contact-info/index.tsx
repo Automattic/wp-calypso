@@ -14,6 +14,7 @@ import { Stack } from '@wordpress/ui';
 import { useMemo } from 'react';
 import { PerformanceTrackerStop } from '../../../../../app/performance-tracking';
 import { withSnackbar } from '../../../../../app/snackbars/with-snackbar';
+import { getContactFormAgreements } from '../../../../../components/domain-contact-details-form/agreements';
 import {
 	isCaDomain,
 	mapWhoisExtraToCaContactExtra,
@@ -162,6 +163,7 @@ export default function DomainContactInfoScreen() {
 		<DomainContactDetailsLayout>
 			<ContactForm
 				domainNames={ [ domainName ] }
+				agreements={ getContactFormAgreements( [ domain ] ) }
 				isSubmitting={ isSubmitting }
 				onSubmit={ handleSubmit }
 				title={ __( 'Contact details' ) }
