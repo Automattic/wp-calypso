@@ -1,0 +1,7 @@
+@import '@wordpress/base-styles/colors';
+
+.purchase-settings__divider {
+	border: none;
+	border-block-start: 1px solid $gray-100;
+	margin: 0;
+}
