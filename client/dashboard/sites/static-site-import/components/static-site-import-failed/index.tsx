@@ -2,24 +2,16 @@ import { getStaticSiteImportHost } from '@automattic/api-core';
 import { sitePurchasesQuery } from '@automattic/api-queries';
 import { useQuery } from '@tanstack/react-query';
 import { useSearch } from '@tanstack/react-router';
-import {
-	Button,
-	__experimentalHStack as HStack,
-	__experimentalHeading as Heading,
-	__experimentalText as Text,
-	__experimentalVStack as VStack,
-} from '@wordpress/components';
+import { __experimentalVStack as VStack } from '@wordpress/components';
 import { __, sprintf } from '@wordpress/i18n';
-import { Icon, caution } from '@wordpress/icons';
-import { Card, CardBody } from '../../../../components/card';
-import Notice from '../../../../components/notice';
+import Notice, { NoticeActionButton, NoticeActionLink } from '../../../../components/notice';
 import { wpcomLink } from '../../../../utils/link';
 import { useMoveHandoff } from '../../hooks/use-move-handoff';
 import { getHandoffErrorMessage } from '../../utils';
 import type { StaticSiteImportSearch } from '../../types';
 import type { Site } from '@automattic/api-core';
 
-/** Takes the place of the progress card when a move fails. */
+/** Tops the Overview, in place of the progress card, when a move fails. */
 export function StaticSiteImportFailed( { site }: { site: Site } ) {
 	const search = useSearch( { strict: false } ) as StaticSiteImportSearch;
 	const { handoff, requestHandoff, canRequestHandoff } = useMoveHandoff( site, search );
@@ -34,58 +26,50 @@ export function StaticSiteImportFailed( { site }: { site: Site } ) {
 		? wpcomLink( `/me/purchases/${ site.slug }/${ planPurchase.ID }/cancel` )
 		: undefined;
 
+	const canRefund = !! refundUrl && ! handoff.isSuccess;
+	const hasActions = canRequestHandoff || canRefund;
+
 	return (
-		<Card>
-			<CardBody>
-				<VStack spacing={ 6 }>
-					<HStack justify="flex-start" spacing={ 2 }>
-						<Icon
-							icon={ caution }
-							size={ 24 }
-							style={ { color: 'var(--dashboard__foreground-color-error)' } }
-						/>
-						<Heading level={ 2 } size={ 20 } weight={ 600 }>
-							{ __( 'Your move stopped' ) }
-						</Heading>
-					</HStack>
-					<Text>
-						{ sourceHost
-							? sprintf(
-									/* translators: %s: the address of the site being moved, e.g. example.com. */
-									__( 'Nothing is lost, and %s is still online.' ),
-									sourceHost
-								)
-							: __( 'Nothing is lost, and your current site is still online.' ) }
-					</Text>
-					{ handoff.isError && (
-						<Notice variant="error">{ getHandoffErrorMessage( handoff.error ) }</Notice>
-					) }
-					{ handoff.isSuccess ? (
-						<Notice variant="success" title={ __( 'Our team has your move' ) }>
-							{ __( 'We’ll email you to finish moving your site.' ) }
-						</Notice>
-					) : (
-						<HStack justify="flex-start" spacing={ 4 } wrap>
-							{ canRequestHandoff && (
-								<Button
-									__next40pxDefaultSize
-									variant="primary"
-									isBusy={ handoff.isPending }
-									disabled={ handoff.isPending }
-									onClick={ requestHandoff }
-								>
-									{ __( 'Let our team move it' ) }
-								</Button>
-							) }
-							{ refundUrl && (
-								<Button variant="link" href={ refundUrl }>
-									{ __( 'Get a refund' ) }
-								</Button>
-							) }
-						</HStack>
-					) }
-				</VStack>
-			</CardBody>
-		</Card>
+		<Notice
+			variant="error"
+			title={ __( 'Your move stopped' ) }
+			actions={
+				hasActions && (
+					<>
+						{ canRequestHandoff && (
+							<NoticeActionButton
+								variant="solid"
+								loading={ handoff.isPending }
+								disabled={ handoff.isPending }
+								onClick={ requestHandoff }
+							>
+								{ __( 'Let our team move it' ) }
+							</NoticeActionButton>
+						) }
+						{ canRefund && (
+							<NoticeActionLink href={ refundUrl }>{ __( 'Get a refund' ) }</NoticeActionLink>
+						) }
+					</>
+				)
+			}
+		>
+			<VStack spacing={ 2 }>
+				<span>
+					{ sourceHost
+						? sprintf(
+								/* translators: %s: the address of the site being moved, e.g. example.com. */
+								__( 'Nothing is lost, and %s is still online.' ),
+								sourceHost
+							)
+						: __( 'Nothing is lost, and your current site is still online.' ) }
+				</span>
+				{ handoff.isError && <span>{ getHandoffErrorMessage( handoff.error ) }</span> }
+				{ handoff.isSuccess && (
+					<span>
+						{ __( 'Our team has your move. We’ll email you to finish moving your site.' ) }
+					</span>
+				) }
+			</VStack>
+		</Notice>
 	);
 }
