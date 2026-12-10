@@ -57,13 +57,19 @@ const defaultHandlers = {
 const NotificationContent = ( {
 	isDismissible,
 	constrainTabbing,
+	onDetailOpenChange,
 }: {
 	isDismissible: boolean;
 	constrainTabbing: boolean;
+	onDetailOpenChange?: ( open: boolean ) => void;
 } ) => {
 	const [ filterName, setFilterName ] = useState< FilterName >( 'all' );
 	const [ selectedNoteId, setSelectedNoteId ] = useState< string | undefined >( undefined );
 	const isDetailOpen = selectedNoteId !== undefined;
+
+	useEffect( () => {
+		onDetailOpenChange?.( isDetailOpen );
+	}, [ isDetailOpen, onDetailOpenChange ] );
 
 	const changeFilter = useCallback( ( name: FilterName ) => {
 		setFilterName( name );
@@ -158,6 +164,7 @@ const NotificationApp = ( {
 	constrainTabbing = false,
 	features = {},
 	onOpenFullView,
+	onDetailOpenChange,
 	tracksSurface,
 	actionHandlers = {},
 	wpcom,
@@ -167,6 +174,7 @@ const NotificationApp = ( {
 	constrainTabbing?: boolean;
 	features?: NotificationFeatures;
 	onOpenFullView?: ( view: FullView ) => void;
+	onDetailOpenChange?: ( open: boolean ) => void;
 	/** Where the host shows the panel, added to the Tracks events the panel records. */
 	tracksSurface?: TracksSurface;
 	actionHandlers?: any;
@@ -266,6 +274,7 @@ const NotificationApp = ( {
 					onOpenFullView={ onOpenFullView }
 				>
 					<NotificationContent
+						onDetailOpenChange={ onDetailOpenChange }
 						isDismissible={ isDismissible }
 						constrainTabbing={ constrainTabbing }
 					/>
