@@ -201,22 +201,22 @@ $wpnc-slide-easing: cubic-bezier(0.33, 0, 0, 1);
 	// overflow. The panes carry no shadow at this breakpoint, so nothing is cut.
 	// Only the panel has sliding panes: the inbox sits in the host's card, whose
 	// border this would cut off.
-	.wpnc-app:has(> .wpnc-app__detail-pane) {
+	html:not([data-notes-layout="side"]) .wpnc-app:has(> .wpnc-app__detail-pane) {
 		overflow: hidden;
 	}
 
-	.wpnc-app__detail-pane.is-open ~ .wpnc-app__list-pane {
+	html:not([data-notes-layout="side"]) .wpnc-app__detail-pane.is-open ~ .wpnc-app__list-pane {
 		transform: translateX(-100%);
+	}
 
-		[dir="rtl"] & {
-			transform: translateX(100%);
-		}
+	html[dir="rtl"]:not([data-notes-layout="side"]) .wpnc-app__detail-pane.is-open ~ .wpnc-app__list-pane {
+		transform: translateX(100%);
 	}
 }
 
 // At xlarge: side-by-side. List pinned right, detail pinned left, sharing the
 // list's left border as the divider (so detail has no right border).
-@include break-large {
+@mixin side-by-side-panes {
 	.wpnc-app__list-pane {
 		inset-inline-start: auto;
 		width: $wpnc-pane-width;
@@ -255,6 +255,16 @@ $wpnc-slide-easing: cubic-bezier(0.33, 0, 0, 1);
 		border-end-start-radius: 0;
 		box-shadow: none;
 	}
+}
+
+@include break-large {
+	html:not([data-notes-layout]) {
+		@include side-by-side-panes;
+	}
+}
+
+html[data-notes-layout="side"] {
+	@include side-by-side-panes;
 }
 
 .wpnc-app__full-view.components-button {
