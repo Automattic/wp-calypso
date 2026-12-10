@@ -12,7 +12,7 @@ export default function useFetchReportById( reportId: number | null ) {
 		queryFn: async () => {
 			return wpcom.req.get( {
 				apiNamespace: 'wpcom/v2',
-				path: `/agency/${ agencyId }/reports/${ reportId }`,
+				path: `/agency/${ encodeURIComponent( String( agencyId ) ) }/reports/${ encodeURIComponent( String( reportId ) ) }`,
 			} );
 		},
 		enabled: !! agencyId && !! reportId,

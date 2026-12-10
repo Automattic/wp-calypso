@@ -83,7 +83,9 @@ class InviteAccept extends Component {
 	async fetchInvite() {
 		try {
 			const { siteId, inviteKey, activationKey, authKey } = this.props;
-			const response = await wpcom.req.get( `/sites/${ siteId }/invites/${ inviteKey }` );
+			const response = await wpcom.req.get(
+				`/sites/${ encodeURIComponent( siteId ) }/invites/${ encodeURIComponent( inviteKey ) }`
+			);
 			const invite = {
 				...normalizeInvite( response ),
 				activationKey,
