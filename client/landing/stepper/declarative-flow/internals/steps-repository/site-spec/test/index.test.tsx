@@ -820,6 +820,7 @@ describe( 'SiteSpec early provisioning step', () => {
 					path: '/big-sky/preview-build',
 					apiNamespace: 'wpcom/v2',
 				},
+				{ preview_build_test: 1 },
 				{
 					spec_id: 'spec-preview',
 					graph: 'dsl',
