@@ -47,7 +47,7 @@ import {
 	getEligiblePurchases,
 	isSiteAction,
 	type SiteAction,
-} from '../../billing/site-level-actions/constants';
+} from '../../billing/site-actions/constants';
 import { isDashboardBackport } from '../../utils/is-dashboard-backport';
 import {
 	getTitleForDisplay,

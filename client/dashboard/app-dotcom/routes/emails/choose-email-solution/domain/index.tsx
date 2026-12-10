@@ -14,16 +14,16 @@ import { addMailboxRoute, chooseEmailSolutionRoute } from '../../../../../app/ro
 import { PageHeader } from '../../../../../components/page-header';
 import PageLayout from '../../../../../components/page-layout';
 import { EmailNonDomainOwnerNotice } from '../../../../../emails/components/email-non-domain-owner-notice';
-import { EmailProviderCards } from '../../../../../emails/email-plans/components/email-provider-cards';
-import { ExistingForwardsNotice } from '../../../../../emails/email-plans/components/existing-forwards-notice';
-import { GoogleWorkspaceCard } from '../../../../../emails/email-plans/components/google-workspace-card';
-import { TitanDowngradeModal } from '../../../../../emails/email-plans/components/titan-downgrade-modal';
-import { TitanPlanGrid } from '../../../../../emails/email-plans/components/titan-plan-grid';
-import { useAnnualSavings } from '../../../../../emails/email-plans/hooks/use-annual-savings';
-import { useTitanDowngrade } from '../../../../../emails/email-plans/hooks/use-titan-downgrade';
-import { getTitanTierUpgradeUrl } from '../../../../../emails/email-plans/utils/get-tier-upgrade-url';
 import { useDomainFromUrlParam } from '../../../../../emails/hooks/use-domain-from-url-param';
 import { useEmailProduct } from '../../../../../emails/hooks/use-email-product';
+import { EmailProviderCards } from '../../../../../emails/plans/components/email-provider-cards';
+import { ExistingForwardsNotice } from '../../../../../emails/plans/components/existing-forwards-notice';
+import { GoogleWorkspaceCard } from '../../../../../emails/plans/components/google-workspace-card';
+import { TitanDowngradeModal } from '../../../../../emails/plans/components/titan-downgrade-modal';
+import { TitanPlanGrid } from '../../../../../emails/plans/components/titan-plan-grid';
+import { useAnnualSavings } from '../../../../../emails/plans/hooks/use-annual-savings';
+import { useTitanDowngrade } from '../../../../../emails/plans/hooks/use-titan-downgrade';
+import { getTitanTierUpgradeUrl } from '../../../../../emails/plans/utils/get-tier-upgrade-url';
 import { IntervalLength, MailboxProvider, TitanPlanTier } from '../../../../../emails/types';
 import { isEligibleForIntroductoryOffer } from '../../../../../emails/utils/is-eligible-for-introductory-offer';
 import { isMonthlyEmailProduct } from '../../../../../emails/utils/is-monthly-email-product';
@@ -35,7 +35,7 @@ import {
 	hasTitanMailWithUs,
 	isGoogleWorkspaceSupportedDomain,
 } from '../../../../../utils/domain';
-import type { PendingTitanDowngrade } from '../../../../../emails/email-plans/components/titan-downgrade-modal';
+import type { PendingTitanDowngrade } from '../../../../../emails/plans/components/titan-downgrade-modal';
 
 import './style.scss';
 

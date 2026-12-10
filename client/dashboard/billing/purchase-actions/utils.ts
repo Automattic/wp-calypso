@@ -1,6 +1,6 @@
 import config from '@automattic/calypso-config';
 import { __, _x } from '@wordpress/i18n';
-import { isEmailPlanAtHighestTier } from '../../emails/email-plans/components/email-plan';
+import { isEmailPlanAtHighestTier } from '../../emails/plans/components/email-plan';
 import { isExpiredOrRemoved, isStorageUpgradeEligible, isTitanMail } from '../../utils/purchase';
 import {
 	getSitePurchaseUpgradeUrl,

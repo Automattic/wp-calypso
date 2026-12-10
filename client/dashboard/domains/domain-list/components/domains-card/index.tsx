@@ -11,7 +11,7 @@ import RouterLinkButton from '../../../../components/router-link-button';
 import { SectionHeader } from '../../../../components/section-header';
 import { isDashboardBackport } from '../../../../utils/is-dashboard-backport';
 import { isSelfHostedJetpackConnected } from '../../../../utils/site-types';
-import { isTransferrableToWpcom } from '../../../utils/domain-actions';
+import { isTransferrableToWpcom } from '../../../overview/utils/domain-actions';
 import { useFields, DEFAULT_VIEW, DEFAULT_LAYOUTS } from '../../dataviews';
 import { filterSortAndPaginateDomains } from '../../utils/filter-sort-and-paginate';
 import { getDomainId } from '../../utils/get-domain-id';

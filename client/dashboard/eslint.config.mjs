@@ -320,7 +320,7 @@ export default defineConfig( [
 			'billing/purchase-cancellation/components/cancel-purchase-form/test/index.test.tsx',
 			'billing/purchase-status/components/purchase-notice/test/index.test.tsx',
 			'domains/components/domain-sidebar/test/index.test.tsx',
-			'domains/overview/components/actions/test/index.test.tsx',
+			'domains/overview/components/danger-zone/test/index.test.tsx',
 			'sites/activity/components/activity-logs-dataviews/test/index.test.tsx',
 			'sites/migration/components/started-difm-content-info/test/index.test.tsx',
 			'sites/staging-site/components/staging-site-delete-modal/test/index.test.tsx',
