@@ -231,6 +231,10 @@ export async function requestPreviewBuild(
 			path: '/big-sky/preview-build',
 			apiNamespace: 'wpcom/v2',
 		},
+		// Lets an Automattician on the proxy try the route before its server switch is set. The
+		// server ignores it for everyone else, and for everyone once the switch is set either way,
+		// so turning the switch off still stops every preview build.
+		{ preview_build_test: 1 },
 		{
 			spec_id: specId,
 			...( graph ? { graph } : {} ),

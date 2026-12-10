@@ -21,6 +21,28 @@ Paid-only onboarding for the AI Site Builder (Big Sky). Replaces the free-trial
    a query argument set at step 1 is gone by then and the run silently passes through build-wow.
    Commerce does not wait for its Atomic transfer on this path, so test it with another plan.
 
+## Preview builds (`site-spec/preview-build`)
+
+With this flag on, the flow skips domain, plan and checkout. It sends the user straight to the
+build-wow site spec with no site. Confirming the spec creates a preview site and builds it there.
+The build ends on the preview's share link. The preview's badge leads to the launch flow, where the
+user picks a domain and a plan and pays to keep the site.
+
+The flag is off in production, where flag overrides do not apply, so test on a calypso.live build.
+Set a `flags=site-spec/preview-build` cookie there rather than the `?flags=` query argument: the
+flow moves on with a full page load, and a query argument does not survive it.
+
+1. With AutoProxxy on, open `/setup/ai-site-builder-onboarding?prompt=a+bakery` on calypso.live.
+2. Confirm the page goes to `/setup/ai-site-builder-spec/site-spec?build_wow=1` with the prompt and
+   no `siteSlug`, and asks you to log in if you are logged out.
+3. Finish the interview and confirm. The build progress screen shows, and the share link opens when
+   the build is live.
+4. On the preview, the badge's launch button opens `/setup/launch-site` with the free plan hidden.
+   Do not buy.
+
+Until the server switch `big_sky_preview_build_enabled` is set, the preview build route works only
+for Automatticians on the proxy. Without AutoProxxy, step 3 ends on the error screen.
+
 ## Owned by
 
 DOTPROD team
