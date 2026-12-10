@@ -1,7 +1,8 @@
 /**
  * @vitest-environment jsdom
  */
-import { fireEvent, render, screen } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { useDispatch } from 'react-redux';
 import { vi } from 'vitest';
 import { updateBackupRetention } from 'calypso/state/rewind/retention/actions';
@@ -36,6 +37,11 @@ vi.mock( 'i18n-calypso', async () => ( {
 vi.mock( 'calypso/components/data/query-site-products', () => ( {
 	default: () => 'query-site-products',
 } ) );
+// A hash URL, as jsdom doesn't implement other navigations.
+vi.mock( 'calypso/my-sites/plans/jetpack-plans/get-purchase-url-callback', () => ( {
+	buildCheckoutURL: () => '#checkout',
+} ) );
+
 vi.mock( 'calypso/state/ui/selectors', () => ( {
 	getSelectedSiteId: vi.fn().mockImplementation( () => EXAMPLE_SITE_ID ),
 } ) );
@@ -193,13 +199,13 @@ describe( 'BackupRetentionManagement', () => {
 			);
 		} );
 
-		test( 'should remember the chosen retention when going to checkout', () => {
+		test( 'should remember the chosen retention when going to checkout', async () => {
 			getBackupRetentionDays.mockReturnValue( 7 );
 			getRewindBytesAvailable.mockReturnValue( 10 * GB_IN_BYTES );
 			useDispatch.mockReturnValue( vi.fn() );
 
 			render( <BackupRetentionManagement defaultRetention={ 120 } /> );
-			fireEvent.click( screen.getByRole( 'button', { name: 'Purchase and update' } ) );
+			await userEvent.click( screen.getByRole( 'button', { name: 'Purchase and update' } ) );
 
 			expect( consumePendingRetention( EXAMPLE_SITE_ID, 120 ) ).toBe( true );
 		} );
