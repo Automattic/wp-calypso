@@ -16,7 +16,6 @@ import { listNotes } from '../../panel/rest-client/wpcom';
 import { markAllRead } from '../../panel/state/notes/thunks';
 import getAllNotes from '../../panel/state/selectors/get-all-notes';
 import getIsNoteRead from '../../panel/state/selectors/get-is-note-read';
-import { sendMessage } from '../../standalone/messaging';
 import { useAppContext } from '../context';
 import type { Note } from '../types';
 import type { KeyboardEvent } from 'react';
@@ -131,20 +130,6 @@ export default function MarkAllAsRead( { onFocusLost }: MarkAllAsReadProps ) {
 	// one counts.
 	const isConfirmingRef = useRef( false );
 
-	const [ expanded, setExpanded ] = useState( false );
-	useEffect( () => {
-		if ( ! isConfirming || ! document.documentElement.dataset.modalExpansion ) {
-			return;
-		}
-		const ready = () => setExpanded( true );
-		window.addEventListener( 'notesConfirmationReady', ready );
-		sendMessage( { action: 'confirmation', open: true } );
-		return () => {
-			window.removeEventListener( 'notesConfirmationReady', ready );
-			sendMessage( { action: 'confirmation', open: false } );
-		};
-	}, [ isConfirming ] );
-
 	const needsConfirm = hasMore || count > CONFIRM_ABOVE;
 
 	const markAll = async ( { fromModal = false } = {} ) => {
@@ -170,7 +155,6 @@ export default function MarkAllAsRead( { onFocusLost }: MarkAllAsReadProps ) {
 		if ( needsConfirm ) {
 			setHasError( false );
 			isConfirmingRef.current = true;
-			setExpanded( false );
 			setIsConfirming( true );
 			return;
 		}
@@ -279,7 +263,7 @@ export default function MarkAllAsRead( { onFocusLost }: MarkAllAsReadProps ) {
 			{ /* Laid out like the Dashboard's site delete modal (client/dashboard/sites/site-delete-modal);
 			   the HStack matches its ButtonStack, which this app can't import, and wraps where longer
 			   labels don't fit side by side. The modal returns the focus to the link as it closes. */ }
-			{ isConfirming && ( expanded || ! document.documentElement.dataset.modalExpansion ) && (
+			{ isConfirming && (
 				<Modal
 					title={ getQuestion() }
 					size="medium"

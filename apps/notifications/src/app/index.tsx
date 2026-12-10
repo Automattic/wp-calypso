@@ -57,18 +57,13 @@ const defaultHandlers = {
 const NotificationContent = ( {
 	isDismissible,
 	constrainTabbing,
-	onDetailOpenChange,
-	sideBySide,
 }: {
 	isDismissible: boolean;
 	constrainTabbing: boolean;
-	onDetailOpenChange?: ( open: boolean ) => void;
-	sideBySide?: boolean;
 } ) => {
 	const [ filterName, setFilterName ] = useState< FilterName >( 'all' );
 	const [ selectedNoteId, setSelectedNoteId ] = useState< string | undefined >( undefined );
 	const isDetailOpen = selectedNoteId !== undefined;
-	const layout = sideBySide ? 'side' : 'navigation';
 
 	const changeFilter = useCallback( ( name: FilterName ) => {
 		setFilterName( name );
@@ -88,12 +83,6 @@ const NotificationContent = ( {
 	}, [ selectedNoteId ] );
 	const detailPane = useRef< HTMLDivElement >( null );
 	const displayedNoteId = selectedNoteId ?? exitingNoteId;
-
-	const detailVisible = displayedNoteId !== undefined;
-
-	useEffect( () => {
-		onDetailOpenChange?.( detailVisible );
-	}, [ detailVisible, onDetailOpenChange ] );
 
 	useEffect( () => {
 		if ( isDetailOpen || exitingNoteId === undefined ) {
@@ -135,7 +124,6 @@ const NotificationContent = ( {
 		<HStack
 			ref={ constrainTabbing ? constrainedTabbingRef : undefined }
 			className="wpnc-app"
-			data-notes-layout={ sideBySide === undefined ? undefined : layout }
 			spacing={ 0 }
 			alignment="stretch"
 			onClick={ ( event: MouseEvent< HTMLDivElement > ) =>
@@ -160,7 +148,6 @@ const NotificationContent = ( {
 				<ErrorBoundary>
 					<NoteOpenContext.Provider value={ isDetailOpen }>
 						<Note
-							sideBySide={ sideBySide }
 							isDismissible={ isDismissible }
 							noteId={ displayedNoteId }
 							setSelectedNoteId={ setSelectedNoteId }
@@ -188,8 +175,6 @@ const NotificationApp = ( {
 	constrainTabbing = false,
 	features = {},
 	onOpenFullView,
-	onDetailOpenChange,
-	sideBySide,
 	tracksSurface,
 	actionHandlers = {},
 	wpcom,
@@ -199,8 +184,6 @@ const NotificationApp = ( {
 	constrainTabbing?: boolean;
 	features?: NotificationFeatures;
 	onOpenFullView?: ( view: FullView ) => void;
-	onDetailOpenChange?: ( open: boolean ) => void;
-	sideBySide?: boolean;
 	/** Where the host shows the panel, added to the Tracks events the panel records. */
 	tracksSurface?: TracksSurface;
 	actionHandlers?: any;
@@ -300,8 +283,6 @@ const NotificationApp = ( {
 					onOpenFullView={ onOpenFullView }
 				>
 					<NotificationContent
-						sideBySide={ sideBySide }
-						onDetailOpenChange={ onDetailOpenChange }
 						isDismissible={ isDismissible }
 						constrainTabbing={ constrainTabbing }
 					/>
