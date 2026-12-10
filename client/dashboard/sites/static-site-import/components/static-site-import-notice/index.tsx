@@ -49,9 +49,6 @@ function getReadyMessage( sourceHost: string, isHidden: boolean ) {
 			);
 }
 
-const HANDOFF_SUCCESS_MESSAGE = () =>
-	__( 'Our team has your move. We’ll email you to finish moving your site.' );
-
 /** Tops the regular overview once the move has finished or failed. */
 export function StaticSiteImportNotice( {
 	site,
@@ -66,9 +63,11 @@ export function StaticSiteImportNotice( {
 	const search = useSearch( { strict: false } ) as StaticSiteImportSearch;
 	const { from, platform } = search;
 	const { createSuccessNotice } = useDispatch( noticesStore );
-	// The toast confirms the request as it lands; the line in the notice keeps saying so after.
 	const { handoff, requestHandoff, canRequestHandoff } = useMoveHandoff( site, search, () =>
-		createSuccessNotice( HANDOFF_SUCCESS_MESSAGE(), { type: 'snackbar' } )
+		createSuccessNotice(
+			__( 'Our team has your move. We’ll email you to finish moving your site.' ),
+			{ type: 'snackbar' }
+		)
 	);
 	const sourceHost = getStaticSiteImportHost( from );
 	// What the move found that may need our team, already in the reader's language.
@@ -271,7 +270,6 @@ export function StaticSiteImportNotice( {
 						<span>{ getReadyMessage( sourceHost, isHidden ) }</span>
 						{ reviewNote && <span>{ reviewNote }</span> }
 						{ handoff.isError && <span>{ getHandoffErrorMessage( handoff.error ) }</span> }
-						{ handoff.isSuccess && <span>{ HANDOFF_SUCCESS_MESSAGE() }</span> }
 					</VStack>
 				</Notice>
 			) }

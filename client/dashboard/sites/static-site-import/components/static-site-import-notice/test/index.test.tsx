@@ -1,7 +1,7 @@
 /**
  * @vitest-environment jsdom
  */
-import { screen, waitFor } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { dispatch, select } from '@wordpress/data';
 import { store as noticesStore } from '@wordpress/notices';
@@ -156,13 +156,17 @@ describe( 'StaticSiteImportNotice help with the move', () => {
 			screen.getByRole( 'button', { name: 'Something not right? Let our team fix it' } )
 		);
 		const confirmation = 'Our team has your move. We’ll email you to finish moving your site.';
-		// A toast as the request lands, and the line in the notice once the toast is gone.
 		await waitFor( () =>
 			expect(
 				screen.getByText( confirmation, { selector: '.components-snackbar__content' } )
 			).toBeVisible()
 		);
-		expect( screen.getByText( confirmation, { selector: 'span' } ) ).toBeVisible();
+		// Only the snackbar says it, not the notice too.
+		expect(
+			within(
+				screen.getByText( 'Your site is ready' ).closest( '.dashboard-notice' ) as HTMLElement
+			).queryByText( confirmation )
+		).not.toBeInTheDocument();
 		expect( ticket.isDone() ).toBe( true );
 		expect( recordTracksEvent ).toHaveBeenCalledWith(
 			'calypso_dashboard_static_site_import_ready_notice_click',
