@@ -102,7 +102,7 @@ export function StaticSiteImportNotice( {
 	if ( siteImport.isRefused ) {
 		return (
 			<Notice
-				variant="error"
+				variant="warning"
 				title={ __( 'We can’t import this site' ) }
 				actions={
 					<NoticeActionButton variant="minimal" onClick={ () => setShowHelpCenter( true ) }>
