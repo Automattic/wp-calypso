@@ -17,7 +17,7 @@ export const Slider = createComponentImplementation(
 			max: z.number(),
 			steps: z.number().int().positive().optional(),
 			value: NumberValueSchema,
-			checks: ChecksSchema,
+			'@checks': ChecksSchema,
 		} ),
 	},
 	( { props, context } ) => {
