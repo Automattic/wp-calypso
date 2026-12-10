@@ -82,6 +82,7 @@ import {
 	hasPlanFeature,
 } from '../../utils/site-features';
 import { getSiteDisplayName } from '../../utils/site-name';
+import { isEligibleForSiteOverviewUpsells } from '../../utils/site-overview-upsells';
 import { canManageSite, isSiteMember, SitePermissionError } from '../../utils/site-permissions';
 import { hasSiteTrialEnded } from '../../utils/site-plan';
 import {
@@ -320,6 +321,16 @@ export const siteOverviewRoute = createRoute( {
 
 		await Promise.all( [
 			queryClient.ensureQueryData( rawUserPreferencesQuery() ),
+
+			// The experiments decide what the page shows, so settle them before the first paint.
+			// A preload (hovering a link) would count the user as exposed without a visit.
+			! preload &&
+				isEligibleForSiteOverviewUpsells( site ) &&
+				import( '../../sites/site-overview-upsells/load-site-overview-upsells' )
+					.then( ( { loadSiteOverviewUpsells } ) => loadSiteOverviewUpsells( site ) )
+					.catch( () => {
+						// The overview loads the assignments itself and waits for them.
+					} ),
 
 			// Ensure storage specifically is loaded because the warning notice can cause a layout shift
 			queryClient.ensureQueryData( siteMediaStorageQuery( site.ID ) ).catch( () => {
