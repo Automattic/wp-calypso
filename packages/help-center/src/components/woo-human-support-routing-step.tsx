@@ -1,5 +1,6 @@
 import { useOdieAssistantContext } from '@automattic/odie-client';
 import { ThinkingPlaceholder } from '@automattic/odie-client/src/components/message/thinking-placeholder';
+import { useZendeskMessagingAvailability } from '@automattic/zendesk-client';
 import { useMutation } from '@tanstack/react-query';
 import { Button, ExternalLink, SelectControl, Spinner, TextControl } from '@wordpress/components';
 import { createInterpolateElement } from '@wordpress/element';
@@ -27,7 +28,7 @@ import {
 } from './woo-human-support-route-outcome';
 import type { WooHumanSupportOutcome, WooTicketStatus } from './woo-human-support-route-outcome';
 import type { HumanRoutingDecision, HumanSupportQuestionType } from '../human-routing/types';
-import type { WooTicketPlan } from '../human-routing/woo-ticket';
+import type { WooChatFallback, WooTicketPlan } from '../human-routing/woo-ticket';
 import type { HumanSupportRouting, HumanSupportRoutingStepProps } from '@automattic/odie-client';
 import './woo-human-support-routing-step.scss';
 
@@ -56,6 +57,7 @@ export function WooHumanSupportRoutingStep( {
 	setInputHint,
 }: HumanSupportRoutingStepProps ) {
 	const { data: handoff, isPending } = useWooHandoff();
+	const { data: messagingAvailability } = useZendeskMessagingAvailability( 'woo_messaging' );
 	const wooHandoff = handoff?.merchant ?? null;
 	const recordTracksEvent = useHelpCenterTracksEvent();
 	const { chat, isChatLoaded } = useOdieAssistantContext();
@@ -95,6 +97,14 @@ export function WooHumanSupportRoutingStep( {
 	const flagsDecision = getWooHumanSupportRouteFromFlags( request.flags );
 	const isSupportBlocked = !! handoff?.isSupportBlocked;
 	const isChatOff = !! wooHandoff?.isChatOff;
+	// Unknown when the check fails or hasn't answered yet, and then the chat starts as before.
+	const isHeOnline = messagingAvailability?.is_available ?? null;
+	let chatFallback: WooChatFallback | null = null;
+	if ( isChatOff ) {
+		chatFallback = 'chat-off';
+	} else if ( isHeOnline === false ) {
+		chatFallback = 'no-he-online';
+	}
 
 	const stores = wooHandoff?.connectedStores ?? [];
 	const products = wooHandoff?.supportedProducts ?? [];
@@ -150,6 +160,7 @@ export function WooHumanSupportRoutingStep( {
 			is_emergency: request.flags.isEmergency,
 			is_unknown_charge: request.flags.isUnknownCharge,
 			is_chat_off: isChatOff,
+			is_he_online: isHeOnline,
 			created_from: request.createdFrom,
 		} );
 
@@ -168,10 +179,10 @@ export function WooHumanSupportRoutingStep( {
 			return;
 		}
 
-		// Anything that would start a chat files a ticket instead while chat is switched off, including an
-		// externally supported product without a support link, or when the chat can't start, for example
-		// with third-party cookies blocked.
-		if ( route === 'ticket' || route === 'vendor-ticket' || isChatOff || ! isChatLoaded ) {
+		// Anything that would start a chat files a ticket instead while chat is switched off or no HE is
+		// online, including an externally supported product without a support link, or when the chat
+		// can't start, for example with third-party cookies blocked.
+		if ( route === 'ticket' || route === 'vendor-ticket' || chatFallback || ! isChatLoaded ) {
 			const plan = getWooTicketPlan( {
 				question: answers.question,
 				product: showProduct ? product : null,
@@ -180,7 +191,7 @@ export function WooHumanSupportRoutingStep( {
 				flags: request.flags,
 				chat,
 				hasMerchantData: !! wooHandoff,
-				isChatOff: isChatOff && route !== 'ticket' && route !== 'vendor-ticket',
+				chatFallback: route !== 'ticket' && route !== 'vendor-ticket' ? chatFallback : null,
 			} );
 			const vendorName = route === 'vendor-ticket' ? ( product?.name ?? null ) : null;
 
