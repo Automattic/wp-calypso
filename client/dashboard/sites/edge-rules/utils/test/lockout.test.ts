@@ -1,0 +1,71 @@
+import { getLockoutRisk } from '../lockout';
+import { createCondition, getDefaultFormData } from '../rule-form';
+import type { ConditionDraft } from '../rule-form';
+
+const visitor = { ip: '203.0.113.10', country: 'PL' };
+
+const fence = ( conditions: ConditionDraft[], action = 'block' ) => ( {
+	...getDefaultFormData( 'managed.security_fence' ),
+	action,
+	conditions,
+} );
+
+const country = ( value: string, fields: Partial< ConditionDraft > = {} ) =>
+	createCondition( { field: 'geo.country', op: 'in', value, ...fields } );
+
+const ip = ( value: string, fields: Partial< ConditionDraft > = {} ) =>
+	createCondition( { field: 'ip.src', op: 'in_cidr', value, ...fields } );
+
+const path = ( value: string ) =>
+	createCondition( { field: 'http.path', op: 'starts_with', value } );
+
+describe( 'getLockoutRisk', () => {
+	test.each( [
+		[ 'blocks your country', [ country( 'pl, DE' ) ], 'match' ],
+		[ 'blocks another country', [ country( 'CN, RU' ) ], null ],
+		[ 'blocks every country but yours', [ country( 'PL', { negate: true } ) ], null ],
+		[ 'blocks every country but others', [ country( 'CN', { negate: true } ) ], 'match' ],
+		[ 'blocks your IP range', [ ip( '203.0.113.0/24' ) ], 'match' ],
+		[ 'blocks another IP range', [ ip( '198.51.100.0/24' ) ], null ],
+		[ 'blocks your IP address with eq', [ ip( '203.0.113.10', { op: 'eq' } ) ], 'match' ],
+		[ 'blocks every IP but yours, with neq', [ ip( '203.0.113.10', { op: 'neq' } ) ], null ],
+		[ 'narrows your country to one path', [ country( 'PL' ), path( '/wp-admin' ) ], 'match' ],
+		[
+			'blocks your country except your IP',
+			[ country( 'PL' ), ip( '203.0.113.10', { op: 'eq', negate: true } ) ],
+			null,
+		],
+		[ 'matches only on the path', [ path( '/xmlrpc.php' ) ], null ],
+		[ 'has an IP range it can’t read', [ ip( 'nope' ) ], 'unknown' ],
+	] )( 'a block rule that %s → %s', ( _, conditions, expected ) => {
+		expect( getLockoutRisk( fence( conditions ), visitor ) ).toBe( expected );
+	} );
+
+	test( 'can’t tell when it doesn’t know where you are', () => {
+		expect( getLockoutRisk( fence( [ country( 'CN' ) ] ), {} ) ).toBe( 'unknown' );
+		expect( getLockoutRisk( fence( [ ip( '198.51.100.0/24' ) ] ), { country: 'PL' } ) ).toBe(
+			'unknown'
+		);
+		expect(
+			getLockoutRisk( fence( [ country( 'PL' ), ip( '198.51.100.0/24' ) ] ), { country: 'PL' } )
+		).toBe( 'unknown' );
+	} );
+
+	test( 'rules you out when one condition is known not to match', () => {
+		expect(
+			getLockoutRisk( fence( [ country( 'CN' ), ip( '198.51.100.0/24' ) ] ), { country: 'PL' } )
+		).toBeNull();
+	} );
+
+	test( 'doesn’t warn about a rule that only challenges', () => {
+		expect( getLockoutRisk( fence( [ country( 'PL' ) ], 'challenge' ), visitor ) ).toBeNull();
+	} );
+
+	test( 'doesn’t warn about other rule types', () => {
+		const allowlist = {
+			...getDefaultFormData( 'managed.ip_allowlist' ),
+			conditions: [ country( 'PL' ) ],
+		};
+		expect( getLockoutRisk( allowlist, visitor ) ).toBeNull();
+	} );
+} );
