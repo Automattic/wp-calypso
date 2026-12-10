@@ -137,6 +137,39 @@ describe( 'ReaderFullPostHeaderMeta author and site names', () => {
 		expect( screen.queryByText( '•' ) ).not.toBeInTheDocument();
 	} );
 
+	it( 'shows only the site name when names match and the author name is blocklisted', () => {
+		renderHeaderMeta( {
+			post,
+			author: { name: 'admin', wpcom_login: 'someuser' },
+			siteName: 'Admin',
+			siteId: 2,
+		} );
+
+		expect( screen.getAllByRole( 'link' ) ).toHaveLength( 1 );
+		expect( screen.getByRole( 'link', { name: 'Admin' } ) ).toHaveAttribute(
+			'href',
+			'/reader/feeds/123'
+		);
+		expect( screen.queryByText( 'janedoe.blog' ) ).not.toBeInTheDocument();
+		expect( screen.queryByText( '•' ) ).not.toBeInTheDocument();
+	} );
+
+	it( 'shows only the site name when names match and the name is the site domain', () => {
+		renderHeaderMeta( {
+			post,
+			author: { name: 'janedoe.blog', wpcom_login: 'janedoe' },
+			siteName: 'janedoe.blog',
+			siteId: 2,
+		} );
+
+		expect( screen.getAllByRole( 'link' ) ).toHaveLength( 1 );
+		expect( screen.getByRole( 'link', { name: 'janedoe.blog' } ) ).toHaveAttribute(
+			'href',
+			'/reader/feeds/123'
+		);
+		expect( screen.queryByText( '•' ) ).not.toBeInTheDocument();
+	} );
+
 	it( 'keeps the site name when names differ', () => {
 		renderHeaderMeta( {
 			post,

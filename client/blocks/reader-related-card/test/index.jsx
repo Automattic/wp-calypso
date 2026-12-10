@@ -66,6 +66,20 @@ describe( 'RelatedPostCard byline', () => {
 		);
 	} );
 
+	it( 'shows only the site name when names match and the author name is blocklisted', () => {
+		const { container } = renderCard(
+			{ name: 'admin', wpcom_login: 'someuser' },
+			{ site_name: 'Admin' }
+		);
+
+		expect( screen.getByRole( 'link', { name: 'Admin' } ) ).toHaveAttribute(
+			'href',
+			'/reader/feeds/1'
+		);
+		expect( screen.queryByText( 'janedoe.blog' ) ).not.toBeInTheDocument();
+		expect( container.querySelector( '.reader-related-card__byline-author' ) ).toBeNull();
+	} );
+
 	it( 'keeps the site name when names differ', () => {
 		renderCard( { name: 'Jane', wpcom_login: 'janedoe' } );
 

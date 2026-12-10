@@ -12,6 +12,7 @@ import { SiteIcon } from 'calypso/blocks/site-icon';
 import { areEqualIgnoringWhitespaceAndCase } from 'calypso/lib/string';
 import { useSite } from 'calypso/reader/data/site';
 import { getSiteDomain } from 'calypso/reader/get-helpers';
+import { isAuthorNameBlocked } from 'calypso/reader/lib/author-name-blocklist';
 import { getPostUrl, getStreamUrl } from 'calypso/reader/route';
 
 const noop = () => {};
@@ -24,11 +25,13 @@ function AuthorAndSiteFollow( { post, site, onSiteClick, followSource, onFollowT
 		!! author?.name &&
 		areEqualIgnoringWhitespaceAndCase( String( siteName ), String( author.name ) );
 	const siteDomain =
-		namesMatch && author.wpcom_login
+		namesMatch && author.wpcom_login && ! isAuthorNameBlocked( author.name )
 			? getSiteDomain( { site: { URL: post.site_URL } } )
 			: undefined;
-	const showAuthorLink = !! author?.name && ( ! namesMatch || !! siteDomain );
-	const siteLinkLabel = siteDomain || siteName;
+	const showSiteDomain =
+		!! siteDomain && siteDomain.toLowerCase() !== author.name.trim().toLowerCase();
+	const showAuthorLink = !! author?.name && ( ! namesMatch || showSiteDomain );
+	const siteLinkLabel = showSiteDomain ? siteDomain : siteName;
 
 	return (
 		<div className="reader-related-card__meta">

@@ -7,6 +7,7 @@ import { areEqualIgnoringWhitespaceAndCase } from 'calypso/lib/string';
 import { AuthorAchievementBadges } from 'calypso/reader/components/achievements/author-achievement-badges';
 import { useFeedQuery } from 'calypso/reader/data/feed';
 import { getSiteDomain } from 'calypso/reader/get-helpers';
+import { isAuthorNameBlocked } from 'calypso/reader/lib/author-name-blocklist';
 import { getStreamUrl } from 'calypso/reader/route';
 
 const ReaderFullPostHeaderMeta = ( { post, author, siteName, feedId, siteId } ) => {
@@ -16,11 +17,13 @@ const ReaderFullPostHeaderMeta = ( { post, author, siteName, feedId, siteId } ) 
 		!! author?.name &&
 		areEqualIgnoringWhitespaceAndCase( String( siteName ), String( author.name ) );
 	const siteDomain =
-		namesMatch && author.wpcom_login
+		namesMatch && author.wpcom_login && ! isAuthorNameBlocked( author.name )
 			? getSiteDomain( { site: { URL: post.site_URL } } )
 			: undefined;
-	const showAuthorLink = !! author?.name && ( ! namesMatch || !! siteDomain );
-	const siteLinkLabel = siteDomain || siteName;
+	const showSiteDomain =
+		!! siteDomain && siteDomain.toLowerCase() !== author.name.trim().toLowerCase();
+	const showAuthorLink = !! author?.name && ( ! namesMatch || showSiteDomain );
+	const siteLinkLabel = showSiteDomain ? siteDomain : siteName;
 	const avatarUrl =
 		! author?.avatar_URL && post.is_external ? feed?.site_icon || feed?.image : author?.avatar_URL;
 	return (
