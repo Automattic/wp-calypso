@@ -80,6 +80,7 @@ import isWooJPCFlow from 'calypso/state/selectors/is-woo-jpc-flow';
 import ErrorNotice from './error-notice';
 import OneTapAuthLoaderOverlay from './one-tap-auth-loader-overlay';
 import SocialLoginForm from './social';
+import SocialLinkConfirm from './social-link-confirm';
 import {
 	clearStoredClaudeConnectorRedirect,
 	getClaudeConnectorFallbackRedirect,
@@ -90,6 +91,7 @@ import {
 	resetClaudeConnectorAutoStart,
 	startClaudeConnectorAutoStart,
 } from './utils/claude-connector';
+import { isFocusedSocialLinkingService } from './utils/focused-social-linking';
 import { isA4AReferralClient } from './utils/is-a4a-referral-for-client';
 import { shouldUseMagicCode } from './utils/should-use-magic-code';
 
@@ -152,6 +154,9 @@ export class LoginForm extends Component {
 		claudeConnectorSignup: null,
 		isCreatingClaudeAccount: false,
 		claudeConnectorLogin: null,
+		// The service whose focused account link the user turned down with "Use a different
+		// account", so a login with another account still returns to that service's connector.
+		cancelledLinkingService: null,
 	};
 
 	isCreatingClaudeAccount = false;
@@ -163,6 +168,12 @@ export class LoginForm extends Component {
 
 		if ( this.maybeAutoStartClaudeConnector() ) {
 			return;
+		}
+
+		// A link already under way when the form mounts still needs the account type, which decides
+		// whether the focused screen offers a password.
+		if ( this.isFocusedSocialLinking() && ! this.props.hasAccountTypeLoaded ) {
+			this.props.getAuthAccountType( this.props.socialAccountLinkEmail, this.props.blackbox );
 		}
 
 		// eslint-disable-next-line react/no-did-mount-set-state
@@ -320,6 +331,97 @@ export class LoginForm extends Component {
 		} );
 	};
 
+	isFocusedSocialLinking() {
+		const { socialAccountIsLinking, socialAccountLinkEmail, socialAccountLinkService } = this.props;
+
+		return Boolean(
+			socialAccountIsLinking &&
+			socialAccountLinkEmail &&
+			isFocusedSocialLinkingService( socialAccountLinkService )
+		);
+	}
+
+	onSubmitSocialLinkPassword = ( event ) => {
+		event.preventDefault();
+
+		if ( this.props.blackbox.isSubmitBlocked ) {
+			return;
+		}
+
+		this.setState( { usernameOrEmail: this.props.socialAccountLinkEmail }, () => this.loginUser() );
+	};
+
+	handleSocialLinkCodeVerified = () => {
+		const { redirectTo, socialAccountLinkService } = this.props;
+
+		this.props.recordTracksEvent( 'calypso_login_social_link_code_success', {
+			social_account_type: socialAccountLinkService,
+		} );
+
+		// The parent decides what comes next: the second factor when the account has one, then the
+		// social connect step, which links the account without asking again.
+		this.props.onSuccess(
+			getClaudeConnectorFallbackRedirect( redirectTo, socialAccountLinkService )
+		);
+	};
+
+	cancelFocusedSocialLinking = () => {
+		const { disableAutoFocus, socialAccountLinkService } = this.props;
+
+		this.props.cancelSocialAccountConnectLinking();
+		this.props.resetAuthAccountType();
+		this.props.resetMagicLoginRequestForm();
+
+		this.setState(
+			{
+				usernameOrEmail: '',
+				password: '',
+				cancelledLinkingService: socialAccountLinkService,
+			},
+			() => {
+				! disableAutoFocus &&
+					setTimeout( () => this.usernameOrEmail && this.usernameOrEmail.focus(), 0 );
+			}
+		);
+	};
+
+	renderSocialLinkConfirm() {
+		const {
+			accountType,
+			blackbox,
+			isFormDisabled,
+			redirectTo,
+			requestError,
+			socialAccountLinkEmail,
+			socialAccountLinkService,
+		} = this.props;
+
+		// A magic link would leave the app and drop the pending link, so a wrong password only
+		// shows the message; the screen already offers a code instead.
+		const passwordError =
+			requestError && [ 'password', 'usernameOrEmail' ].includes( requestError.field )
+				? requestError.message
+				: null;
+
+		return (
+			<SocialLinkConfirm
+				service={ socialAccountLinkService }
+				email={ socialAccountLinkEmail }
+				redirectTo={ getClaudeConnectorFallbackRedirect( redirectTo, socialAccountLinkService ) }
+				canUsePassword={ isRegularAccount( accountType ) }
+				password={ this.state.password }
+				passwordError={ passwordError }
+				isPasswordFormDisabled={ !! isFormDisabled }
+				isPasswordSubmitBlocked={ blackbox.isSubmitBlocked }
+				challenge={ blackbox.challenge }
+				onPasswordChange={ this.onChangeField }
+				onPasswordSubmit={ this.onSubmitSocialLinkPassword }
+				onCodeVerified={ this.handleSocialLinkCodeVerified }
+				onUseDifferentAccount={ this.cancelFocusedSocialLinking }
+			/>
+		);
+	}
+
 	isFullView() {
 		const { accountType, hasAccountTypeLoaded, socialAccountIsLinking } = this.props;
 
@@ -366,8 +468,11 @@ export class LoginForm extends Component {
 	loginUser() {
 		const { password, usernameOrEmail } = this.state;
 		const { onSuccess, domain, socialAccountIsLinking, socialAccountLinkService } = this.props;
-		const redirectTo = socialAccountIsLinking
-			? getClaudeConnectorFallbackRedirect( this.props.redirectTo, socialAccountLinkService )
+		const linkingService = socialAccountIsLinking
+			? socialAccountLinkService
+			: this.state.cancelledLinkingService;
+		const redirectTo = linkingService
+			? getClaudeConnectorFallbackRedirect( this.props.redirectTo, linkingService )
 			: this.props.redirectTo;
 
 		const isLastUsedPassword =
@@ -1280,6 +1385,10 @@ export class LoginForm extends Component {
 					<p className="login__form-terms">{ this.renderTerms() }</p>
 				</Card>
 			);
+		}
+
+		if ( this.isFocusedSocialLinking() ) {
+			return this.renderSocialLinkConfirm();
 		}
 
 		return (

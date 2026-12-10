@@ -20,6 +20,10 @@ interface Props {
 	isManualRenewalImmediateLoginAttempt: boolean;
 	socialConnect: boolean;
 	linkingSocialService: string;
+	/**
+	 * The service being linked on the focused "confirm it's you" screen, when that screen shows.
+	 */
+	focusedLinkingService?: string | null;
 	action: string;
 	oauth2Client: ReturnType< typeof getOAuth2Client >;
 	currentQuery: ReturnType< typeof getCurrentQueryArguments >;
@@ -103,6 +107,7 @@ export function getHeaderText( {
 	isManualRenewalImmediateLoginAttempt,
 	socialConnect,
 	linkingSocialService,
+	focusedLinkingService,
 	action,
 	oauth2Client,
 	isWooJPC,
@@ -234,6 +239,14 @@ export function getHeaderText( {
 
 	if ( twoStepNonce ) {
 		headerText = translate( 'Two-Step Authentication' );
+	}
+
+	if ( focusedLinkingService && ! twoFactorAuthType && ! twoStepNonce && ! socialConnect ) {
+		headerText = translate( 'Connect %(service)s to your WordPress.com account', {
+			args: {
+				service: capitalize( focusedLinkingService ),
+			},
+		} );
 	}
 
 	if ( socialConnect ) {

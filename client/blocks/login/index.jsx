@@ -58,6 +58,7 @@ import ErrorNotice from './error-notice';
 import LoginForm from './login-form';
 import SignupExistingAccountNotice from './signup-existing-account-notice';
 import { getDefaultTwoFactorAuthType } from './two-factor-authentication/get-default-two-factor-auth-type';
+import { isFocusedSocialLinkingService } from './utils/focused-social-linking';
 import { shouldUseMagicCode } from './utils/should-use-magic-code';
 
 import './style.scss';
@@ -79,6 +80,7 @@ class Login extends Component {
 	static propTypes = {
 		disableAutoFocus: PropTypes.bool,
 		isLinking: PropTypes.bool,
+		isFocusedSocialLinking: PropTypes.bool,
 		isJetpack: PropTypes.bool.isRequired,
 		isFromAkismet: PropTypes.bool,
 		isFromPassport: PropTypes.bool,
@@ -155,10 +157,12 @@ class Login extends Component {
 			window.scrollTo( 0, 0 );
 		}
 
+		// The focused account link screen sends its own code, and a link would leave the app.
 		if (
 			! prevProps.accountType &&
 			! this.props.requestError?.code &&
-			isPasswordlessAccount( this.props.accountType )
+			isPasswordlessAccount( this.props.accountType ) &&
+			! this.props.isFocusedSocialLinking
 		) {
 			this.props.sendEmailLogin();
 		}
@@ -173,8 +177,12 @@ class Login extends Component {
 			} );
 		}
 
-		// Passwordless email link sent.
-		if ( prevProps.isSendingEmail && this.props.emailRequested ) {
+		// Passwordless email link sent. The focused account link screen enters its code in place.
+		if (
+			prevProps.isSendingEmail &&
+			this.props.emailRequested &&
+			! this.props.isFocusedSocialLinking
+		) {
 			this.handleTwoFactorRequested( 'link' );
 		}
 
@@ -534,8 +542,18 @@ class Login extends Component {
 		);
 	}
 
+	isFocusedSocialLinkingView() {
+		const { action, isFocusedSocialLinking, socialConnect } = this.props;
+
+		return Boolean(
+			isFocusedSocialLinking && ! socialConnect && ! action && ! this.isTwoFactorStep()
+		);
+	}
+
 	renderFooter() {
-		return ! this.showContinueAsUser() && this.props.footer;
+		// The focused account link screen carries its own links, and the footer's lost-password
+		// and signup links would leave the app and drop the pending link.
+		return ! this.showContinueAsUser() && ! this.isFocusedSocialLinkingView() && this.props.footer;
 	}
 
 	render() {
@@ -614,6 +632,9 @@ export default connect(
 		twoFactorSupportedAuthTypes: getTwoFactorSupportedAuthTypes( state ),
 		oauth2Client: getCurrentOAuth2Client( state ),
 		isLinking: getSocialAccountIsLinking( state ),
+		isFocusedSocialLinking:
+			getSocialAccountIsLinking( state ) &&
+			isFocusedSocialLinkingService( getSocialAccountLinkService( state ) ),
 		isManualRenewalImmediateLoginAttempt: wasManualRenewalImmediateLoginAttempted( state ),
 		linkingSocialService: getSocialAccountLinkService( state ),
 		partnerSlug: getPartnerSlugFromQuery( state ),

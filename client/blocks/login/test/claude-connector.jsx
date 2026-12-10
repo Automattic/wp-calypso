@@ -17,7 +17,12 @@ import {
 } from 'calypso/blocks/login/utils/claude-connector';
 import { ClaudeSocialButton } from 'calypso/components/social-buttons';
 import getToSAcceptancePayload from 'calypso/lib/tos-acceptance-tracking';
-import { LOGIN_AUTH_ACCOUNT_TYPE_REQUEST_SUCCESS } from 'calypso/state/action-types';
+import {
+	LOGIN_AUTH_ACCOUNT_TYPE_REQUEST_SUCCESS,
+	LOGIN_EMAIL_SEND,
+	MAGIC_LOGIN_REQUEST_LOGIN_EMAIL_FETCH,
+	MAGIC_LOGIN_REQUEST_LOGIN_EMAIL_SUCCESS,
+} from 'calypso/state/action-types';
 import loginReducer from 'calypso/state/login/reducer';
 import { getRedirectToSanitized, isTwoFactorEnabled } from 'calypso/state/login/selectors';
 import noticesReducer from 'calypso/state/notices/reducer';
@@ -689,9 +694,7 @@ describe( 'Claude connector login flow', () => {
 			{ store }
 		);
 
-		await waitFor( () =>
-			expect( screen.getByText( /already a WordPress\.com account for/i ) ).toBeVisible()
-		);
+		await screen.findByRole( 'button', { name: 'Email me a code' } );
 		expect( window.sessionStorage.getItem( CLAUDE_CONNECTOR_REDIRECT_KEY ) ).toBe(
 			CONNECTOR_REDIRECT
 		);
@@ -703,9 +706,10 @@ describe( 'Claude connector login flow', () => {
 			} );
 		} );
 
+		await userEvent.click( screen.getByRole( 'button', { name: 'Use your password instead' } ) );
 		await waitFor( () => expect( screen.getByLabelText( /^password$/i ) ).toBeEnabled() );
 		await userEvent.type( screen.getByLabelText( /^password$/i ), 'secret-password' );
-		await userEvent.click( screen.getByRole( 'button', { name: /^Log in$/ } ) );
+		await userEvent.click( screen.getByRole( 'button', { name: 'Log in and connect Claude' } ) );
 
 		await waitFor( () => expect( onLoginSuccess ).toHaveBeenCalledWith( CONNECTOR_REDIRECT ) );
 
@@ -714,15 +718,17 @@ describe( 'Claude connector login flow', () => {
 		);
 		expect( passwordLoginCalls ).toHaveLength( 1 );
 		const passwordLoginBody = new URLSearchParams( passwordLoginCalls[ 0 ][ 1 ].body );
+		expect( passwordLoginBody.get( 'username' ) ).toBe( 'existing@example.com' );
 		expect( passwordLoginBody.get( 'redirect_to' ) ).toBe( CONNECTOR_REDIRECT );
 
 		unmount();
 
+		// The password proved ownership, so the connect step links without a second click.
 		const onConnectSuccess = vi.fn();
 		renderWithProvider( <SocialConnectPrompt onSuccess={ onConnectSuccess } />, { store } );
 
-		await userEvent.click( screen.getByRole( 'button', { name: 'Connect' } ) );
 		await waitFor( () => expect( onConnectSuccess ).toHaveBeenCalledTimes( 1 ) );
+		expect( screen.queryByRole( 'button', { name: 'Connect' } ) ).not.toBeInTheDocument();
 
 		expect( mockWpcomPost ).toHaveBeenCalledWith(
 			'/me/social-login/connect',
@@ -756,7 +762,6 @@ describe( 'Claude connector login flow', () => {
 
 		renderWithProvider( <SocialConnectPrompt onSuccess={ onConnectSuccess } />, { store } );
 
-		await userEvent.click( screen.getByRole( 'button', { name: 'Connect' } ) );
 		await waitFor( () => expect( onConnectSuccess ).toHaveBeenCalledTimes( 1 ) );
 
 		expect( mockWpcomPost ).toHaveBeenCalledWith(
@@ -895,5 +900,302 @@ describe( 'Claude connector login flow', () => {
 		await userEvent.click( screen.getByRole( 'button', { name: 'Continue with Claude' } ) );
 		expect( window.sessionStorage.getItem( CLAUDE_CONNECTOR_REDIRECT_KEY ) ).toBeNull();
 		expect( window.sessionStorage.getItem( 'login_redirect_to' ) ).toBeNull();
+	} );
+} );
+
+describe( 'Focused Claude account link', () => {
+	const LINK_EMAIL = 'existing@example.com';
+	const originalFetch = window.fetch;
+	const originalScrollTo = window.scrollTo;
+	const mockFetch = vi.fn();
+
+	beforeAll( () => {
+		config.disable( 'blackbox' );
+	} );
+
+	beforeEach( () => {
+		mockFlags.claude = true;
+		window.fetch = mockFetch;
+		window.scrollTo = vi.fn();
+		mockFetch.mockReset();
+		mockWpcomPost.mockReset();
+		window.sessionStorage.clear();
+		// Saved when the connector auto-started the Claude login, before the callback page.
+		window.sessionStorage.setItem( CLAUDE_CONNECTOR_REDIRECT_KEY, CONNECTOR_REDIRECT );
+	} );
+
+	afterEach( () => {
+		window.fetch = originalFetch;
+		window.scrollTo = originalScrollTo;
+		window.sessionStorage.clear();
+		vi.unstubAllGlobals();
+		vi.restoreAllMocks();
+	} );
+
+	// The state the callback page reaches when the Claude email belongs to an unlinked account.
+	function createLinkingStore( { service = 'claude', accountType = 'regular' } = {} ) {
+		const actions = [];
+		const recordActions = () => ( next ) => ( action ) => {
+			if ( action && typeof action === 'object' ) {
+				actions.push( action );
+			}
+			return next( action );
+		};
+		const reducer = initialReducer
+			.addReducer( [ 'login' ], loginReducer )
+			.addReducer( [ 'route' ], routeReducer )
+			.addReducer( [ 'notices' ], noticesReducer );
+		const query = { service };
+		const store = createStore(
+			reducer,
+			{
+				login: {
+					authAccountType: accountType,
+					socialAccountLink: {
+						isLinking: true,
+						email: LINK_EMAIL,
+						authInfo: { service, access_token: GRANT },
+					},
+				},
+				route: {
+					path: { current: `/log-in/${ service }/callback` },
+					query: { current: query, initial: query },
+				},
+			},
+			applyMiddleware( thunk, recordActions )
+		);
+		return { store, actions };
+	}
+
+	function respondToCodeLogin( data ) {
+		mockFetch.mockImplementation( async ( url ) => {
+			if ( url.includes( 'action=magic-login' ) ) {
+				return { ok: true, json: async () => ( { success: true, data } ) };
+			}
+			return errorResponse( 500, { errors: [ { code: 'unexpected', message: url } ] } );
+		} );
+	}
+
+	async function requestAndEnterCode( store ) {
+		await userEvent.click( screen.getByRole( 'button', { name: 'Email me a code' } ) );
+		// The send-login-email data layer isn't in the test store; answer it as the API does.
+		act( () => {
+			store.dispatch( { type: MAGIC_LOGIN_REQUEST_LOGIN_EMAIL_FETCH } );
+			store.dispatch( {
+				type: MAGIC_LOGIN_REQUEST_LOGIN_EMAIL_SUCCESS,
+				response: { public_token: 'public-token' },
+			} );
+		} );
+		await userEvent.click( await screen.findByLabelText( 'Verification code character 1 of 6' ) );
+		await userEvent.keyboard( '123456' );
+		await userEvent.click( screen.getByRole( 'button', { name: 'Verify code' } ) );
+	}
+
+	// Catches a Claude link falling back to the generic login page with every social button.
+	test( 'shows only the confirm screen for a Claude link', () => {
+		const { store } = createLinkingStore();
+
+		renderWithProvider( <LoginForm onSuccess={ vi.fn() } />, { store } );
+
+		expect( screen.getByRole( 'button', { name: 'Email me a code' } ) ).toBeVisible();
+		expect( screen.getByRole( 'button', { name: 'Use your password instead' } ) ).toBeVisible();
+		expect( screen.getByRole( 'button', { name: 'Use a different account' } ) ).toBeVisible();
+		const email = screen.getByLabelText( 'Email address' );
+		expect( email ).toHaveValue( LINK_EMAIL );
+		expect( email ).toHaveAttribute( 'readonly' );
+		expect( screen.queryByRole( 'button', { name: /Continue with/ } ) ).not.toBeInTheDocument();
+		expect( screen.queryByText( /By continuing with any of the options/ ) ).not.toBeInTheDocument();
+		expect( screen.queryByText( /already a WordPress\.com account for/ ) ).not.toBeInTheDocument();
+	} );
+
+	// Catches the focused screen leaking into Google, Apple or GitHub links.
+	test( 'keeps the generic login and its notice for a Google link', () => {
+		const { store } = createLinkingStore( { service: 'google' } );
+
+		renderWithProvider( <LoginForm onSuccess={ vi.fn() } />, { store } );
+
+		expect( screen.getByText( /already a WordPress\.com account for/ ) ).toBeVisible();
+		expect( screen.queryByRole( 'button', { name: 'Email me a code' } ) ).not.toBeInTheDocument();
+	} );
+
+	// Catches a password option for an account that has no password.
+	test( 'offers no password for a passwordless account', () => {
+		const { store } = createLinkingStore( { accountType: 'passwordless' } );
+
+		renderWithProvider( <LoginForm onSuccess={ vi.fn() } />, { store } );
+
+		expect( screen.getByRole( 'button', { name: 'Email me a code' } ) ).toBeVisible();
+		expect(
+			screen.queryByRole( 'button', { name: 'Use your password instead' } )
+		).not.toBeInTheDocument();
+	} );
+
+	// Catches a magic link, which leaves the app and drops the pending link, in place of a code.
+	test( 'emails a login code to the linked address with the connector redirect', async () => {
+		const { store, actions } = createLinkingStore();
+
+		renderWithProvider( <LoginForm onSuccess={ vi.fn() } />, { store } );
+		await userEvent.click( screen.getByRole( 'button', { name: 'Email me a code' } ) );
+
+		const sends = actions.filter( ( action ) => action.type === LOGIN_EMAIL_SEND );
+		expect( sends ).toEqual( [
+			expect.objectContaining( {
+				email: LINK_EMAIL,
+				tokenType: 'code',
+				redirect_to: CONNECTOR_REDIRECT,
+				requestLoginEmailFormFlow: true,
+			} ),
+		] );
+	} );
+
+	// Catches VerifyLoginCode navigating to redirect_to, which skips connectSocialUser and ends the
+	// link, instead of handing off to the connect step.
+	test( 'connects Claude after a verified code, before the browser leaves', async () => {
+		const { hrefWrites } = stubTrackedLocation(
+			'https://wordpress.com/log-in/claude/callback?service=claude'
+		);
+		respondToCodeLogin( { redirect_to: CONNECTOR_REDIRECT } );
+		mockWpcomPost.mockImplementation( async ( path ) =>
+			path === '/me/social-login/connect' ? { redirect_to: CONNECTOR_REDIRECT } : {}
+		);
+		const { store } = createLinkingStore();
+		const onLoginSuccess = vi.fn();
+
+		const { unmount } = renderWithProvider( <LoginForm onSuccess={ onLoginSuccess } />, {
+			store,
+		} );
+		await requestAndEnterCode( store );
+
+		await waitFor( () => expect( onLoginSuccess ).toHaveBeenCalledWith( CONNECTOR_REDIRECT ) );
+		expect( hrefWrites ).toEqual( [] );
+		expect( store.getState().login.socialAccountLink.isLinking ).toBe( true );
+		const codeLogins = mockFetch.mock.calls.filter( ( [ url ] ) =>
+			url.includes( 'action=magic-login' )
+		);
+		expect( codeLogins ).toHaveLength( 1 );
+		const codeLoginBody = new URLSearchParams( codeLogins[ 0 ][ 1 ].body );
+		expect( codeLoginBody.get( 'redirect_to' ) ).toBe( CONNECTOR_REDIRECT );
+
+		unmount();
+
+		// The login block's success handler opens the connect step, which links without a click.
+		const onConnectSuccess = vi.fn();
+		renderWithProvider( <SocialConnectPrompt onSuccess={ onConnectSuccess } />, { store } );
+
+		await waitFor( () => expect( onConnectSuccess ).toHaveBeenCalledTimes( 1 ) );
+		const connectCall = mockWpcomPost.mock.calls.findIndex(
+			( [ path ] ) => path === '/me/social-login/connect'
+		);
+		expect( connectCall ).toBeGreaterThanOrEqual( 0 );
+		expect( mockWpcomPost.mock.calls[ connectCall ][ 1 ] ).toEqual(
+			expect.objectContaining( {
+				service: 'claude',
+				access_token: GRANT,
+				redirect_to: CONNECTOR_REDIRECT,
+			} )
+		);
+		expect( mockWpcomPost.mock.invocationCallOrder[ connectCall ] ).toBeLessThan(
+			onConnectSuccess.mock.invocationCallOrder[ 0 ]
+		);
+		expect( getRedirectToSanitized( store.getState() ) ).toBe( CONNECTOR_REDIRECT );
+		expect( window.sessionStorage.getItem( CLAUDE_CONNECTOR_REDIRECT_KEY ) ).toBeNull();
+	} );
+
+	// Catches a code login skipping the second factor, or ending the link before it.
+	test( 'leaves a two-step account to its second factor with the link intact', async () => {
+		const { hrefWrites } = stubTrackedLocation(
+			'https://wordpress.com/log-in/claude/callback?service=claude'
+		);
+		respondToCodeLogin( {
+			redirect_to: CONNECTOR_REDIRECT,
+			user_id: 42,
+			two_step_notification_sent: 'none',
+			two_step_supported_auth_types: [ 'authenticator' ],
+			two_step_nonce_authenticator: 'nonce-abc',
+		} );
+		const { store } = createLinkingStore();
+		const onLoginSuccess = vi.fn();
+
+		renderWithProvider( <LoginForm onSuccess={ onLoginSuccess } />, { store } );
+		await requestAndEnterCode( store );
+
+		// The login block routes a two-step account to its second factor, then to the connect step.
+		await waitFor( () => expect( onLoginSuccess ).toHaveBeenCalledTimes( 1 ) );
+		expect( isTwoFactorEnabled( store.getState() ) ).toBe( true );
+		expect( store.getState().login.socialAccountLink.isLinking ).toBe( true );
+		expect( hrefWrites ).toEqual( [] );
+		expect( mockWpcomPost ).not.toHaveBeenCalled();
+	} );
+
+	// Catches a wrong code being taken as a login.
+	test( 'shows the code error and stays on the code step for a wrong code', async () => {
+		mockFetch.mockImplementation( async () =>
+			errorResponse( 400, { errors: [ { code: 'invalid_token', message: 'Bad code' } ] } )
+		);
+		const { store } = createLinkingStore();
+		const onLoginSuccess = vi.fn();
+
+		renderWithProvider( <LoginForm onSuccess={ onLoginSuccess } />, { store } );
+		await requestAndEnterCode( store );
+
+		expect( await screen.findByText( /that's the wrong code/ ) ).toBeVisible();
+		expect( onLoginSuccess ).not.toHaveBeenCalled();
+		expect( store.getState().login.socialAccountLink.isLinking ).toBe( true );
+	} );
+
+	// Catches "Use a different account" leaving the user stuck on the link screen.
+	test( 'cancels the link and shows the normal login on "Use a different account"', async () => {
+		const { store } = createLinkingStore();
+
+		renderWithProvider( <LoginForm onSuccess={ vi.fn() } />, { store } );
+		await userEvent.click( screen.getByRole( 'button', { name: 'Use a different account' } ) );
+
+		expect( store.getState().login.socialAccountLink.isLinking ).toBe( false );
+		expect( screen.queryByRole( 'button', { name: 'Email me a code' } ) ).not.toBeInTheDocument();
+		expect( screen.getByLabelText( /username/i ) ).toHaveValue( '' );
+	} );
+
+	// Catches the automatic connect spreading to services that still ask before connecting.
+	test( 'connects a Google link only when the user clicks Connect', async () => {
+		mockWpcomPost.mockResolvedValue( {} );
+		const { store } = createLinkingStore( { service: 'google' } );
+		const onConnectSuccess = vi.fn();
+
+		renderWithProvider( <SocialConnectPrompt onSuccess={ onConnectSuccess } />, { store } );
+
+		expect( mockWpcomPost ).not.toHaveBeenCalledWith(
+			'/me/social-login/connect',
+			expect.anything()
+		);
+		await userEvent.click( screen.getByRole( 'button', { name: 'Connect' } ) );
+		await waitFor( () => expect( onConnectSuccess ).toHaveBeenCalledTimes( 1 ) );
+	} );
+
+	// Catches a failed automatic connect leaving a spinner with no way forward.
+	test( 'falls back to the error notice and a Connect button when the automatic connect fails', async () => {
+		mockWpcomPost.mockImplementation( async ( path ) => {
+			if ( path === '/me/social-login/connect' ) {
+				throw { error: 'claude_grant_invalid', message: 'The Claude grant has expired.' };
+			}
+			return {};
+		} );
+		const { store } = createLinkingStore();
+		const onConnectSuccess = vi.fn();
+
+		renderWithProvider(
+			<>
+				<ErrorNotice />
+				<SocialConnectPrompt onSuccess={ onConnectSuccess } />
+			</>,
+			{ store }
+		);
+
+		expect( await screen.findByRole( 'button', { name: 'Connect' } ) ).toBeVisible();
+		expect( screen.getByText( 'The Claude grant has expired.' ) ).toBeVisible();
+		expect( screen.getByRole( 'link', { name: 'Continue' } ) ).toHaveAttribute(
+			'href',
+			CONNECTOR_REDIRECT
+		);
+		expect( onConnectSuccess ).not.toHaveBeenCalled();
 	} );
 } );

@@ -1,5 +1,6 @@
 import { Button, Card } from '@automattic/components';
 import { capitalize } from '@automattic/js-utils';
+import { Spinner } from '@wordpress/components';
 import { localize } from 'i18n-calypso';
 import PropTypes from 'prop-types';
 import { Component } from 'react';
@@ -19,6 +20,7 @@ import {
 	clearStoredClaudeConnectorRedirect,
 	getClaudeConnectorFallbackRedirect,
 } from './utils/claude-connector';
+import { isFocusedSocialLinkingService } from './utils/focused-social-linking';
 
 import './social-connect-prompt.scss';
 
@@ -32,38 +34,86 @@ class SocialConnectPrompt extends Component {
 		translate: PropTypes.func.isRequired,
 	};
 
-	handleClick = ( event ) => {
-		const { linkingSocialAuthInfo, linkingSocialService, onSuccess, redirectTo } = this.props;
+	// The account owner already proved it on the focused link screen (code, password or second
+	// factor), so asking them to click "Connect" again adds nothing.
+	state = {
+		isAutoConnecting: Boolean(
+			this.props.linkingSocialAuthInfo &&
+			isFocusedSocialLinkingService( this.props.linkingSocialService )
+		),
+	};
 
-		event.preventDefault();
+	hasAutoConnected = false;
+
+	componentDidMount() {
+		if ( ! this.state.isAutoConnecting || this.hasAutoConnected ) {
+			return;
+		}
+
+		this.hasAutoConnected = true;
+		this.connect( { isAutomatic: true } ).then( ( isConnected ) => {
+			// A failed connect leaves the prompt and its button for a retry under the error notice.
+			// A successful one keeps the spinner up while the browser leaves.
+			if ( ! isConnected ) {
+				this.setState( { isAutoConnecting: false } );
+			}
+		} );
+	}
+
+	connect( { isAutomatic = false } = {} ) {
+		const { linkingSocialAuthInfo, linkingSocialService, onSuccess, redirectTo } = this.props;
 
 		const effectiveRedirectTo = getClaudeConnectorFallbackRedirect(
 			redirectTo,
 			linkingSocialService
 		);
 
-		this.props.connectSocialUser( linkingSocialAuthInfo, effectiveRedirectTo ).then(
+		return this.props.connectSocialUser( linkingSocialAuthInfo, effectiveRedirectTo ).then(
 			() => {
 				if ( linkingSocialService === 'claude' ) {
 					clearStoredClaudeConnectorRedirect();
 				}
 				this.props.recordTracksEvent( 'calypso_login_social_connect_success', {
 					social_account_type: linkingSocialService,
+					...( isAutomatic && { is_automatic: true } ),
 				} );
 
 				onSuccess();
+				return true;
 			},
 			( error ) => {
 				this.props.recordTracksEvent( 'calypso_login_social_connect_failure', {
 					social_account_type: linkingSocialService,
 					error_code: error.code,
 					error_message: error.message,
+					...( isAutomatic && { is_automatic: true } ),
 				} );
+				return false;
 			}
 		);
+	}
+
+	handleClick = ( event ) => {
+		event.preventDefault();
+		this.connect();
 	};
 
 	render() {
+		if ( this.state.isAutoConnecting ) {
+			return (
+				<Card className="login__social-connect-prompt">
+					<div className="login__social-connect-prompt-loader" role="status" aria-live="polite">
+						<Spinner />
+						<span>
+							{ this.props.translate( 'Connecting your %(service)s account…', {
+								args: { service: capitalize( this.props.linkingSocialService ) },
+							} ) }
+						</span>
+					</div>
+				</Card>
+			);
+		}
+
 		return (
 			<Card className="login__social-connect-prompt">
 				<div className="login__social-connect-prompt-logos">
