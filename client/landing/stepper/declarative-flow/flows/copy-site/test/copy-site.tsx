@@ -294,6 +294,20 @@ describe( 'copy site source validation', () => {
 		expect( window.location.assign ).toHaveBeenCalledWith( '/sites' );
 	} );
 
+	it( 'redirects an administrator who does not own the source site before checkout', async () => {
+		const nonOwnedSource = { ...source, site_owner: 456, capabilities: { manage_options: true } };
+		vi.mocked( wpcomRequest ).mockImplementation( ( { path } ) =>
+			Promise.resolve( path === `/sites/${ destinationSlug }` ? destination : nonOwnedSource )
+		);
+		vi.mocked( wpcom.req.get ).mockResolvedValue( { active: [ WPCOM_FEATURES_COPY_SITE ] } );
+
+		const { result } = renderAssertions();
+
+		await waitFor( () => expect( result.current?.state ).toBe( AssertConditionState.FAILURE ) );
+		expect( wpcom.req.get ).toHaveBeenCalledWith( '/sites/1/features' );
+		expect( vi.mocked( window.location.assign ).mock.calls ).toEqual( [ [ '/sites' ] ] );
+	} );
+
 	it.each( [ 'unavailable feature', 'failed features request' ] )(
 		'rejects the source: %s',
 		async ( outcome ) => {
