@@ -65,6 +65,7 @@ const getClasses = ( {
 };
 
 type NoteProps = {
+	sideBySide?: boolean;
 	isDismissible?: boolean;
 	// The note id to render — equals the user's selection while open and
 	// the exiting id during the slide-out animation.
@@ -73,9 +74,10 @@ type NoteProps = {
 	noteNavigation: NoteNavigation;
 };
 
-const Note = ( { isDismissible, noteId, setSelectedNoteId, noteNavigation }: NoteProps ) => {
+const Note = ( { sideBySide, isDismissible, noteId, setSelectedNoteId, noteNavigation }: NoteProps ) => {
 	const dispatch = useDispatch();
-	const isLargeScreen = useViewportMatch( 'large' );
+	const largeViewport = useViewportMatch( 'large' );
+	const isLargeScreen = sideBySide ?? largeViewport;
 
 	// Spam and trash go back once their request lands, and by then another note may be open, in
 	// this Note or in a new one.
