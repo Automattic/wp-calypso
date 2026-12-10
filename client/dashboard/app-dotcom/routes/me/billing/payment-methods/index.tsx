@@ -17,12 +17,13 @@ import {
 import { useResizeObserver } from '@wordpress/compose';
 import { DataViews, filterSortAndPaginate } from '@wordpress/dataviews';
 import { __, sprintf } from '@wordpress/i18n';
-import { info, caution as warning } from '@wordpress/icons';
+import { info, caution as warning, payment, receipt } from '@wordpress/icons';
 import { useState, useMemo } from 'react';
 import { useAnalytics } from '../../../../../app/analytics';
 import Breadcrumbs from '../../../../../app/breadcrumbs';
+import { useAppContext } from '../../../../../app/context';
 import { PerformanceTrackerStop } from '../../../../../app/performance-tracking';
-import { addPaymentMethodRoute } from '../../../../../app/router/me';
+import { addPaymentMethodRoute, purchasesRoute } from '../../../../../app/router/me';
 import { withSnackbar } from '../../../../../app/snackbars/with-snackbar';
 import { PaymentMethodDeleteDialog } from '../../../../../billing/payment-methods/components/payment-method-delete-dialog';
 import { PaymentMethodDetails } from '../../../../../billing/payment-methods/components/payment-method-details';
@@ -30,8 +31,11 @@ import { PaymentMethodEditDialog } from '../../../../../billing/payment-methods/
 import { PaymentMethodImage } from '../../../../../billing/payment-methods/components/payment-method-image';
 import { isCreditCard } from '../../../../../billing/payment-methods/utils/payment-method';
 import { DataViewsCard } from '../../../../../components/dataviews-card';
+import { DataViewsEmptyStateLayout } from '../../../../../components/dataviews-empty-state-layout';
+import EmptyState from '../../../../../components/empty-state';
 import { PageHeader } from '../../../../../components/page-header';
 import PageLayout from '../../../../../components/page-layout';
+import RouterLinkButton from '../../../../../components/router-link-button';
 import { Text } from '../../../../../components/text';
 import { adjustDataViewFieldsForWidth } from '../../../../../utils/dataviews-width';
 import { formatCreditCardExpiry } from '../../../../../utils/datetime';
@@ -79,6 +83,7 @@ function getItemId( item: StoredPaymentMethod ): string {
 
 export default function PaymentMethods() {
 	const navigate = useNavigate();
+	const supportsMe = Boolean( useAppContext().supports.me );
 	const [ removeDialogPaymentMethod, setRemoveDialogPaymentMethod ] = useState<
 		StoredPaymentMethod | undefined
 	>();
@@ -101,6 +106,7 @@ export default function PaymentMethods() {
 	const {
 		data: paymentMethods = [],
 		isLoading: isLoadingPaymentMethods,
+		isSuccess: hasLoadedPaymentMethods,
 		isRefetching: isUpdatingPaymentMethods,
 	} = useQuery(
 		userPaymentMethodsQuery( {
@@ -123,6 +129,7 @@ export default function PaymentMethods() {
 		} )
 	);
 	const { recordTracksEvent } = useAnalytics();
+	const isEmpty = hasLoadedPaymentMethods && paymentMethods.length === 0;
 	const recordActionClick = (
 		paymentMethod: StoredPaymentMethod,
 		action: string,
@@ -243,35 +250,100 @@ export default function PaymentMethods() {
 					title={ __( 'Payment methods' ) }
 					description={ __( 'Manage your saved payment methods and billing information.' ) }
 					actions={
-						<Button
-							__next40pxDefaultSize
-							variant="primary"
-							onClick={ () => {
-								recordTracksEvent( 'calypso_dashboard_payment_method_add_click' );
-								navigate( { to: addPaymentMethodRoute.to } );
-							} }
-						>
-							{ __( 'Add payment method' ) }
-						</Button>
+						isEmpty ? null : (
+							<Button
+								__next40pxDefaultSize
+								variant="primary"
+								onClick={ () => {
+									recordTracksEvent( 'calypso_dashboard_payment_method_add_click' );
+									navigate( { to: addPaymentMethodRoute.to } );
+								} }
+							>
+								{ __( 'Add payment method' ) }
+							</Button>
+						)
 					}
 				/>
 			}
 		>
 			<div ref={ ref }>
-				<DataViewsCard>
-					{ ! isLoadingPaymentMethods && <PerformanceTrackerStop /> }
-					<DataViews
-						isLoading={ isLoadingPaymentMethods }
-						data={ filteredPaymentMethods ?? [] }
-						fields={ paymentMethodFields }
-						view={ currentView }
-						onChangeView={ setView }
-						defaultLayouts={ { table: {} } }
-						getItemId={ getItemId }
-						paginationInfo={ paginationInfo }
-						actions={ actions }
-					/>
-				</DataViewsCard>
+				{ ! isLoadingPaymentMethods && <PerformanceTrackerStop /> }
+				{ isEmpty ? (
+					<DataViewsEmptyStateLayout
+						title={ __( 'Add your first payment method' ) }
+						description={ __( 'Pay for plans, domains, and renewals with a saved card.' ) }
+					>
+						<EmptyState.ActionList>
+							<EmptyState.ActionItem
+								title={ __( 'Add payment method' ) }
+								description={ __( 'Save a credit or debit card.' ) }
+								decoration={ <Icon icon={ payment } size={ 24 } /> }
+								actions={
+									<Button
+										variant="primary"
+										onClick={ () => {
+											recordTracksEvent(
+												'calypso_dashboard_payment_method_empty_state_action_click',
+												{ action: 'add-payment-method' }
+											);
+											navigate( { to: addPaymentMethodRoute.to } );
+										} }
+										size="compact"
+										__next40pxDefaultSize
+									>
+										{ __( 'Add payment method' ) }
+									</Button>
+								}
+							/>
+							{ supportsMe && (
+								<EmptyState.ActionItem
+									title={ __( 'Active upgrades' ) }
+									description={ __( 'See the plans and purchases on your account.' ) }
+									decoration={ <Icon icon={ receipt } size={ 24 } /> }
+									actions={
+										<RouterLinkButton
+											variant="secondary"
+											to={ purchasesRoute.fullPath }
+											onClick={ () =>
+												recordTracksEvent(
+													'calypso_dashboard_payment_method_empty_state_action_click',
+													{ action: 'view-active-upgrades' }
+												)
+											}
+											size="compact"
+											__next40pxDefaultSize
+										>
+											{ __( 'View active upgrades' ) }
+										</RouterLinkButton>
+									}
+								/>
+							) }
+						</EmptyState.ActionList>
+					</DataViewsEmptyStateLayout>
+				) : (
+					<DataViewsCard>
+						<DataViews
+							isLoading={ isLoadingPaymentMethods }
+							data={ filteredPaymentMethods ?? [] }
+							fields={ paymentMethodFields }
+							view={ currentView }
+							onChangeView={ setView }
+							defaultLayouts={ { table: {} } }
+							getItemId={ getItemId }
+							paginationInfo={ paginationInfo }
+							actions={ actions }
+							empty={
+								currentView.search ? (
+									<DataViewsEmptyStateLayout
+										isBorderless
+										title={ __( 'No payment methods match your search' ) }
+										description={ __( 'Try a different search term.' ) }
+									/>
+								) : undefined
+							}
+						/>
+					</DataViewsCard>
+				) }
 				{ ! isDeletingPaymentMethod && editAddressDialogPaymentMethod && (
 					<PaymentMethodEditDialog
 						paymentMethod={ editAddressDialogPaymentMethod }

@@ -2,9 +2,10 @@ import { siteScanHistoryQuery } from '@automattic/api-queries';
 import { useQuery } from '@tanstack/react-query';
 import { useSearch } from '@tanstack/react-router';
 import { filterSortAndPaginate } from '@wordpress/dataviews';
-import { __, sprintf } from '@wordpress/i18n';
+import { __ } from '@wordpress/i18n';
 import { usePersistentView } from '../../../../app/hooks/use-persistent-view';
 import { PerformanceTrackerStop } from '../../../../app/performance-tracking';
+import { Card, CardBody } from '../../../../components/card';
 import { DataViews } from '../../../../components/dataviews';
 import { DataViewsEmptyStateLayout } from '../../../../components/dataviews-empty-state-layout';
 import { getActions } from '../../dataviews/scan-history-actions';
@@ -62,46 +63,56 @@ export function ScanHistoryDataViews( {
 	const actions = getActions( site );
 	const { data: filteredData, paginationInfo } = filterSortAndPaginate( threats, view, fields );
 
-	const NoArchivedThreatsFound = () => {
-		let title: string = __( 'No history yet' );
-		let description: string = __( 'So far, there are no archived threats on your site.' );
+	const hasFilters = ( view.filters?.length ?? 0 ) > 0;
+	const hasLoaded = scanHistory !== undefined;
 
-		if ( view.search || view.filters ) {
-			title = __( 'No history found' );
-
-			if ( view.search ) {
-				description = sprintf(
-					/** translators: %s: search query string */
-					__( 'Your search for “%s” did not return any results.' ),
-					view.search
-				);
-			}
-
-			if ( view.filters ) {
-				description = __( 'No archived threats found for the selected filters.' );
-			}
-		}
-
-		return <DataViewsEmptyStateLayout isBorderless title={ title } description={ description } />;
-	};
+	if ( hasLoaded && threats.length === 0 && ! view.search && ! hasFilters ) {
+		return (
+			<>
+				<PerformanceTrackerStop />
+				<DataViewsEmptyStateLayout
+					title={ __( 'No history yet' ) }
+					description={ __( 'Fixed and ignored threats will appear here.' ) }
+				/>
+			</>
+		);
+	}
 
 	return (
-		<>
-			{ ! isLoading && <PerformanceTrackerStop /> }
-			<DataViews< Threat >
-				actions={ actions }
-				data={ filteredData }
-				defaultLayouts={ { table: {} } }
-				empty={ <NoArchivedThreatsFound /> }
-				fields={ fields }
-				getItemId={ ( item ) => item.id.toString() }
-				isLoading={ isLoading }
-				onChangeView={ updateView }
-				onReset={ resetView }
-				paginationInfo={ paginationInfo }
-				searchLabel={ __( 'Search' ) }
-				view={ view }
-			/>
-		</>
+		<Card>
+			<CardBody>
+				{ ! isLoading && <PerformanceTrackerStop /> }
+				<DataViews< Threat >
+					actions={ actions }
+					data={ filteredData }
+					defaultLayouts={ { table: {} } }
+					empty={
+						hasLoaded && ( view.search || hasFilters ) ? (
+							<DataViewsEmptyStateLayout
+								isBorderless
+								title={
+									view.search
+										? __( 'No threats match your search' )
+										: __( 'No threats match your filters' )
+								}
+								description={
+									view.search
+										? __( 'Try a different search term.' )
+										: __( 'Try different filters, or reset them.' )
+								}
+							/>
+						) : undefined
+					}
+					fields={ fields }
+					getItemId={ ( item ) => item.id.toString() }
+					isLoading={ isLoading }
+					onChangeView={ updateView }
+					onReset={ resetView }
+					paginationInfo={ paginationInfo }
+					searchLabel={ __( 'Search' ) }
+					view={ view }
+				/>
+			</CardBody>
+		</Card>
 	);
 }
