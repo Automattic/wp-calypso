@@ -4,6 +4,7 @@
 import config from '@automattic/calypso-config';
 import { resolveSelect, useDispatch, useSelect } from '@wordpress/data';
 import { type Mock, vi } from 'vitest';
+import { loadExperimentAssignment } from 'calypso/lib/explat';
 import wpcom from 'calypso/lib/wp';
 import { persistSignupDestination } from 'calypso/signup/storageUtils';
 import { STEPS } from '../../../internals/steps';
@@ -67,6 +68,10 @@ vi.mock( 'calypso/state/ui/actions', () => ( {
 	setSelectedSiteId: vi.fn(),
 } ) );
 
+vi.mock( 'calypso/lib/explat', () => ( {
+	loadExperimentAssignment: vi.fn(),
+} ) );
+
 vi.mock( '../../../../utils/steps-with-required-login', () => ( {
 	stepsWithRequiredLogin: ( steps: unknown ) => steps,
 } ) );
@@ -100,10 +105,19 @@ describe( 'ai-site-builder-onboarding flow', () => {
 			return aiSiteBuilderOnboarding.initialize( reduxStore );
 		};
 
+		const assignVariation = ( variationName: string | null ) =>
+			vi.mocked( loadExperimentAssignment ).mockResolvedValue( { variationName } as never );
+
+		const expectPaidFunnel = ( steps: Awaited< ReturnType< typeof enterWith > > ) => {
+			expect( window.location.replace ).not.toHaveBeenCalled();
+			expect( steps && steps.map( ( step ) => step.slug ) ).toContain( STEPS.DOMAIN_SEARCH.slug );
+		};
+
 		beforeEach( () => {
 			vi.clearAllMocks();
 			window.sessionStorage.clear();
 			isEnabled.mockReturnValue( true );
+			assignVariation( null );
 		} );
 
 		afterEach( () => {
@@ -111,7 +125,30 @@ describe( 'ai-site-builder-onboarding flow', () => {
 			Object.defineProperty( window, 'location', { value: originalLocation, writable: true } );
 		} );
 
-		it( 'goes straight to the spec with no site, before any domain, plan or checkout', async () => {
+		it( 'keeps the paid funnel by default where preview builds are on', async () => {
+			expectPaidFunnel( await enterWith( '?prompt=a+bakery+website' ) );
+			expect( loadExperimentAssignment ).toHaveBeenCalledWith(
+				'calypso_ai_site_builder_preview_first_202612'
+			);
+		} );
+
+		it( 'keeps the paid funnel for the control variation', async () => {
+			assignVariation( 'control' );
+
+			expectPaidFunnel( await enterWith( '?prompt=a+bakery+website' ) );
+			expect( loadExperimentAssignment ).toHaveBeenCalledTimes( 1 );
+		} );
+
+		it( 'keeps the paid funnel when the experiment cannot be loaded', async () => {
+			vi.mocked( loadExperimentAssignment ).mockRejectedValue( new Error( 'offline' ) );
+
+			expectPaidFunnel( await enterWith( '?prompt=a+bakery+website' ) );
+			expect( loadExperimentAssignment ).toHaveBeenCalledTimes( 1 );
+		} );
+
+		it( 'sends the treatment variation straight to the spec with no site, before any domain, plan or checkout', async () => {
+			assignVariation( 'treatment' );
+
 			const steps = await enterWith(
 				'?prompt=a+bakery+website&ref=landing&source=hero&spec_id=11111111-2222-3333-4444-555555555555'
 			);
@@ -144,24 +181,24 @@ describe( 'ai-site-builder-onboarding flow', () => {
 				'https://wordpress.com'
 			);
 			expect( destination.pathname ).toBe( '/setup/ai-site-builder-spec/site-spec' );
+			// A test is not counted in the experiment.
+			expect( loadExperimentAssignment ).not.toHaveBeenCalled();
 		} );
 
-		it( 'keeps the paid funnel when preview builds are off', async () => {
+		it( 'keeps the paid funnel, without asking the experiment, when preview builds are off', async () => {
 			isEnabled.mockImplementation( ( flag: string ) => flag !== 'site-spec/preview-build' );
+			assignVariation( 'treatment' );
 
-			const steps = await enterWith( '?prompt=a+bakery+website' );
-
-			expect( window.location.replace ).not.toHaveBeenCalled();
-			expect( steps && steps.map( ( step ) => step.slug ) ).toContain( STEPS.DOMAIN_SEARCH.slug );
+			expectPaidFunnel( await enterWith( '?prompt=a+bakery+website' ) );
+			expect( loadExperimentAssignment ).not.toHaveBeenCalled();
 		} );
 
 		it( 'keeps the paid funnel without the site-spec feature, whose spec flow would bounce back', async () => {
 			isEnabled.mockImplementation( ( flag: string ) => flag !== 'site-spec' );
+			assignVariation( 'treatment' );
 
-			const steps = await enterWith( '?prompt=a+bakery+website' );
-
-			expect( window.location.replace ).not.toHaveBeenCalled();
-			expect( steps && steps.map( ( step ) => step.slug ) ).toContain( STEPS.DOMAIN_SEARCH.slug );
+			expectPaidFunnel( await enterWith( '?prompt=a+bakery+website' ) );
+			expect( loadExperimentAssignment ).not.toHaveBeenCalled();
 		} );
 	} );
 
