@@ -1,9 +1,9 @@
-import { PAGINATED_PAGE_SIZE } from './constants';
+import { DEFAULT_PAGE_SIZE } from './constants';
 
 // The Marketplace search API accepts starting offsets up to and including 200.
 const MAX_SEARCH_OFFSET = 200;
 
-export const getLastSearchPage = ( pageSize = PAGINATED_PAGE_SIZE ) =>
+export const getLastSearchPage = ( pageSize = DEFAULT_PAGE_SIZE ) =>
 	Math.floor( MAX_SEARCH_OFFSET / pageSize ) + 1;
 
 export function getPluginsPage( value: unknown, lastPage = Infinity ): number {

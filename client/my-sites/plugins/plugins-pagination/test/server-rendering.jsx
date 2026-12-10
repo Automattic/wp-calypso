@@ -4,7 +4,6 @@ import i18n from 'i18n-calypso';
 import { renderToString } from 'react-dom/server';
 import { Provider } from 'react-redux';
 import { createStore } from 'redux';
-import { PAGINATED_PAGE_SIZE } from 'calypso/data/marketplace/constants';
 import { getESPluginsQueryParams } from 'calypso/data/marketplace/use-es-query';
 import wpcom from 'calypso/lib/wp';
 import { getPluginsPageUrl } from '..';
@@ -87,7 +86,7 @@ test.each( [
 		};
 		setPluginsResultsPageSSR( context, jest.fn() );
 		expect( context.serverSideRender ).toBe( true );
-		const completeList = Array.from( { length: 65 }, ( _, index ) => ( {
+		const completeList = Array.from( { length: 45 }, ( _, index ) => ( {
 			slug: `local-${ index }`,
 			name: `Local ${ index }`,
 		} ) );
@@ -139,7 +138,7 @@ test.each( [
 		);
 		i18n.setLocale();
 		const local = [ 'paid', 'featured' ].includes( category );
-		const offset = ( currentPage - 1 ) * PAGINATED_PAGE_SIZE;
+		const offset = ( currentPage - 1 ) * 20;
 		expect( html ).toContain( local ? `Local ${ offset }` : `Offset ${ offset }` );
 		expect( html.includes( local ? '>Local 0<' : '>Offset 0<' ) ).toBe( currentPage === 1 );
 		expect( html.includes( 'rel="prev"' ) ).toBe( currentPage > 1 );
@@ -159,10 +158,10 @@ test.each( [
 test( 'prefetches page 1 when an Elasticsearch URL exceeds the API window', async () => {
 	const prefetchQuery = jest.fn( () => Promise.resolve() );
 	const context = {
-		path: '/plugins/browse/popular?page=10',
+		path: '/plugins/browse/popular?page=12',
 		lang: 'en',
 		params: { category: 'popular' },
-		query: { page: '10' },
+		query: { page: '12' },
 		isServerSide: true,
 		queryClient: { prefetchQuery, fetchQuery: () => Promise.resolve( {} ) },
 		store: { dispatch: jest.fn() },

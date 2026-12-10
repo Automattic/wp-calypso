@@ -51,16 +51,16 @@ test.each( [
 ] )( 'defaults malformed page %p to 1', ( page ) => expect( getPluginsPage( page ) ).toBe( 1 ) );
 
 test( 'accepts the last reachable page and defaults later pages to 1', () => {
-	expect( getLastSearchPage() ).toBe( 9 );
-	expect( getPluginsPage( '9', getLastSearchPage() ) ).toBe( 9 );
-	expect( getPluginsPage( '10', getLastSearchPage() ) ).toBe( 1 );
+	expect( getLastSearchPage() ).toBe( 11 );
+	expect( getPluginsPage( '11', getLastSearchPage() ) ).toBe( 11 );
+	expect( getPluginsPage( '12', getLastSearchPage() ) ).toBe( 1 );
 } );
 
 test.each( [
 	[ 1, 0 ],
-	[ 2, 24 ],
-	[ 9, 192 ],
-	[ 10, 0 ],
+	[ 2, 20 ],
+	[ 11, 200 ],
+	[ 12, 0 ],
 ] )( 'page %i requests offset %i without a cursor', async ( page, offset ) => {
 	wpcom.req.get.mockResolvedValue( response( 'plugin' ) );
 	await getESPluginsQueryParams( { locale: 'en', category: 'popular', page }, 'en' ).queryFn();
@@ -68,7 +68,7 @@ test.each( [
 		{ path: '/marketplace/search' },
 		expect.objectContaining( {
 			from: offset,
-			size: 24,
+			size: 20,
 			page_handle: undefined,
 			group_id: 'wporg',
 			sort: 'active_installs',
@@ -86,7 +86,7 @@ test( 'preserves search encoding, author extraction and localized requests', asy
 	expect( wpcom.req.get ).toHaveBeenCalledWith(
 		{ path: '/marketplace/search' },
 		expect.objectContaining( {
-			from: 48,
+			from: 40,
 			lang: 'es_ES',
 			query: 'contact%20form',
 			group_id: 'marketplace',
@@ -124,7 +124,7 @@ test( 'keeps each page, locale and filter in its own cache entry', async () => {
 	expect( result.current.data.plugins[ 0 ].name ).toBe( 'plugin-0 & tools' );
 	rerender( { locale: 'en', page: 2 } );
 	expect( result.current.data ).toBeUndefined();
-	await waitFor( () => expect( result.current.data?.plugins[ 0 ].slug ).toBe( 'plugin-24' ) );
+	await waitFor( () => expect( result.current.data?.plugins[ 0 ].slug ).toBe( 'plugin-20' ) );
 	rerender( { locale: 'en', page: 1 } );
 	expect( result.current.data.plugins[ 0 ].slug ).toBe( 'plugin-0' );
 	expect( wpcom.req.get ).toHaveBeenCalledTimes( 2 );
@@ -144,12 +144,12 @@ test( 'keeps each page, locale and filter in its own cache entry', async () => {
 	queryClient.clear();
 } );
 
-test( 'caps navigation at page 9 while retaining the full result count', async () => {
+test( 'caps navigation at page 11 while retaining the full result count', async () => {
 	const { wrapper, queryClient } = setup();
 	wpcom.req.get.mockResolvedValue( response( 'last-page', 75000 ) );
-	const { result } = renderHook( () => useESPlugins( { locale: 'en', page: 9 } ), { wrapper } );
+	const { result } = renderHook( () => useESPlugins( { locale: 'en', page: 11 } ), { wrapper } );
 	await waitFor( () => expect( result.current.isSuccess ).toBe( true ) );
-	expect( result.current.data.pagination ).toEqual( { page: 9, pages: 9, results: 75000 } );
+	expect( result.current.data.pagination ).toEqual( { page: 11, pages: 11, results: 75000 } );
 	queryClient.clear();
 } );
 

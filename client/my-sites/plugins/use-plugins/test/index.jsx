@@ -41,13 +41,14 @@ test.each( [ 'paid', 'featured' ] )(
 			wrapper,
 			initialProps: 1,
 		} );
-		await waitFor( () => expect( result.current.plugins ).toHaveLength( 24 ) );
+		await waitFor( () => expect( result.current.plugins ).toHaveLength( 20 ) );
 		expect( result.current.plugins[ 0 ].slug ).toBe( 'plugin-0' );
 		rerender( 2 );
-		expect( result.current.plugins[ 0 ].slug ).toBe( 'plugin-24' );
-		expect( result.current.pagination ).toEqual( { page: 2, pages: 2, results: 45 } );
-		expect( result.current.plugins ).toHaveLength( 21 );
+		expect( result.current.plugins[ 0 ].slug ).toBe( 'plugin-20' );
+		expect( result.current.pagination ).toEqual( { page: 2, pages: 3, results: 45 } );
 		rerender( 3 );
+		expect( result.current.plugins ).toHaveLength( 5 );
+		rerender( 4 );
 		expect( result.current.plugins ).toHaveLength( 0 );
 		expect( wpcom.req.get ).toHaveBeenCalledTimes( 1 );
 		expect( wpcom.req.get.mock.calls[ 0 ][ 0 ].path ).toBe(
@@ -68,7 +69,7 @@ test.each( [ 'paid', 'featured' ] )(
 		expect( result.current.isFetching ).toBe( true );
 		await waitFor( () => expect( result.current.isError ).toBe( true ) );
 		await act( () => result.current.retry() );
-		await waitFor( () => expect( result.current.plugins ).toHaveLength( 24 ) );
+		await waitFor( () => expect( result.current.plugins ).toHaveLength( 20 ) );
 		queryClient.clear();
 	}
 );

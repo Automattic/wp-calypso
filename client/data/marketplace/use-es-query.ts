@@ -16,7 +16,7 @@ import {
 } from 'calypso/lib/plugins/utils';
 import { useSelector } from 'calypso/state';
 import { getCurrentUserLocale } from 'calypso/state/current-user/selectors';
-import { DEFAULT_PAGE_SIZE, PAGINATED_PAGE_SIZE } from './constants';
+import { DEFAULT_PAGE_SIZE } from './constants';
 import { getLastSearchPage, getPluginsPage } from './pagination';
 import { search, searchBySlug } from './search-api';
 import { getPluginsListKey } from './utils';
@@ -123,7 +123,7 @@ export const useESPlugin = (
 type PageParam = string | number;
 
 export const getESPluginsQueryParams = ( options: PluginQueryOptions, locale: string ) => {
-	const pageSize = options.pageSize ?? PAGINATED_PAGE_SIZE;
+	const pageSize = options.pageSize ?? DEFAULT_PAGE_SIZE;
 	const page = getPluginsPage( options.page, getLastSearchPage( pageSize ) );
 	const resolvedLocale = options.locale || locale;
 	const [ searchTerm, author ] = extractSearchInformation( options.searchTerm );
@@ -153,7 +153,7 @@ export const useESPlugins = (
 	{ enabled = true }: { enabled?: boolean } = {}
 ) => {
 	const locale = useSelector( getCurrentUserLocale );
-	const pageSize = options.pageSize ?? PAGINATED_PAGE_SIZE;
+	const pageSize = options.pageSize ?? DEFAULT_PAGE_SIZE;
 	const lastPage = getLastSearchPage( pageSize );
 	const page = getPluginsPage( options.page, lastPage );
 

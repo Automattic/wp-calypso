@@ -1,6 +1,6 @@
 import config from '@automattic/calypso-config';
 import { useTranslate } from 'i18n-calypso';
-import { PAGINATED_PAGE_SIZE } from 'calypso/data/marketplace/constants';
+import { DEFAULT_PAGE_SIZE } from 'calypso/data/marketplace/constants';
 import { getPluginsPage } from 'calypso/data/marketplace/pagination';
 import { Plugin } from 'calypso/data/marketplace/types';
 import { useESPlugins, useESPluginsInfinite } from 'calypso/data/marketplace/use-es-query';
@@ -117,16 +117,16 @@ const usePlugins = ( {
 		const query = category === 'paid' ? paidPluginsQuery : featuredPluginsQuery;
 		const allPlugins = query.data ?? [];
 		const currentPage = getPluginsPage( page );
-		const offset = ( currentPage - 1 ) * PAGINATED_PAGE_SIZE;
+		const offset = ( currentPage - 1 ) * DEFAULT_PAGE_SIZE;
 		return {
-			plugins: allPlugins.slice( offset, offset + PAGINATED_PAGE_SIZE ),
+			plugins: allPlugins.slice( offset, offset + DEFAULT_PAGE_SIZE ),
 			isFetching: query.isLoading,
 			isError: query.isError,
 			retry: query.refetch,
 			fetchNextPage: () => {},
 			pagination: {
 				page: currentPage,
-				pages: Math.ceil( allPlugins.length / PAGINATED_PAGE_SIZE ),
+				pages: Math.ceil( allPlugins.length / DEFAULT_PAGE_SIZE ),
 				results: allPlugins.length,
 			},
 		};
