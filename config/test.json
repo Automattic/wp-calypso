@@ -72,6 +72,7 @@
 		"me/account-close": true,
 		"migration/non-wordpress-source": true,
 		"migration/preview-sites": true,
+		"notifications/no-cookie-full-page": false,
 		"onboarding/create-course": false,
 		"onboarding/import-from-blogger": true,
 		"onboarding/import-from-medium": true,
